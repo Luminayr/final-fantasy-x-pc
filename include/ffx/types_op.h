@@ -49,8 +49,8 @@ enum {
 
 /* The high address bit selects the second interpreter pass. */
 typedef union OpusTaskPCs {
-    u16 *pc[OPUS_TASK_COUNT];
-    sptr tagged[OPUS_TASK_COUNT];
+    EE_PTR(u16) pc[OPUS_TASK_COUNT];
+    s32 tagged[OPUS_TASK_COUNT];
 } OpusTaskPCs;
 
 #define OPUS_TASKS_CLEAR(tasks) __builtin_memset(&(tasks), 0, sizeof(tasks))
@@ -58,19 +58,19 @@ typedef union OpusTaskPCs {
 /* Commands attach one work buffer to a slot. Draw selector 3 releases
  * its particle slot through the pool callback instead of the script heap. */
 typedef union OpusSlotWork {
-    void *ptr;
-    u8 *bytes;
-    struct PppMngFull *particle;
-    struct OpuSplBuf *spline;
-    struct OpPointFifo *fifo;
-    struct OppAnimList *animations;
-    struct OpWeaponTrail *trail;
-    struct OpPaletteSnapshot *palette;
-    struct SavedLight *lights;
-    struct EncGrid *grid;
-    struct EncWork *surface;
-    struct EncModels *models;
-    struct OpuMimicWork *mimic;
+    EE_PTR(void) ptr;
+    EE_PTR(u8) bytes;
+    EE_PTR(struct PppMngFull) particle;
+    EE_PTR(struct OpuSplBuf) spline;
+    EE_PTR(struct OpPointFifo) fifo;
+    EE_PTR(struct OppAnimList) animations;
+    EE_PTR(struct OpWeaponTrail) trail;
+    EE_PTR(struct OpPaletteSnapshot) palette;
+    EE_PTR(struct SavedLight) lights;
+    EE_PTR(struct EncGrid) grid;
+    EE_PTR(struct EncWork) surface;
+    EE_PTR(struct EncModels) models;
+    EE_PTR(struct OpuMimicWork) mimic;
 } OpusSlotWork;
 
 typedef struct OpusSlotFlags {
@@ -120,7 +120,7 @@ typedef struct ScriptSub {
     u16 parentIndex;
     u8 resourceIndex;           /* selects OpusPool.resources and scopes slot serials */
     u8 pad1F[1];
-    u16 *returnPc[OPUS_TASK_COUNT]; /* one saved return address per task */
+    EE_PTR(u16) returnPc[OPUS_TASK_COUNT]; /* one saved return address per task */
     OpusParameterVector params[2]; /* 0x30 and 0x40, advanced by velocity on each tick */
     OpusParameterVector velocity[2];
     OpusParameterVector acceleration[2]; /* opu_s_div ramps selected velocities to zero */
@@ -128,12 +128,12 @@ typedef struct ScriptSub {
     OpusMotionOperands motion;
     float interpolationStartX; /* selector 11 keeps Y and Z in params[1] */
     union {
-        u16 *p;
+        EE_PTR(u16) p;
         u16 operands[2];
-        s16 *drawArgs;
+        EE_PTR(s16) drawArgs;
         s8 drawModes[2];        /* the two w lanes control scale, alpha or UV offsets */
-        struct OppAnimList *animations;
-        struct MdcBreakWork *breakWork;
+        EE_PTR(struct OppAnimList) animations;
+        EE_PTR(struct MdcBreakWork) breakWork;
         u32 trailColor;
         int afterimageId;
         int w;
@@ -141,7 +141,7 @@ typedef struct ScriptSub {
         s8 b;
         u8 ub[4];               /* two 3-bit fields stored by ope_md */
     } a8;                       /* 0xA8: scratch word, accessed at several widths */
-    u16 *pAC;                   /* jump target saved by opu_et_ovl */
+    EE_PTR(u16) pAC;                   /* jump target saved by opu_et_ovl */
     OpusSlotFlags flags;
     union {
         u8 loopcnt[6];
@@ -182,11 +182,11 @@ typedef struct ScriptSub {
             ModelTextureOffsets textureOffsets;
             u8 padD4[0xC];
             union {
-                int *resource;
+                EE_PTR(int) resource;
                 struct {
-                    ShapeAnimation *animation;
-                    ShapeFrame *current;
-                    OpShapePacket *packet;
+                    EE_PTR(ShapeAnimation) animation;
+                    EE_PTR(ShapeFrame) current;
+                    EE_PTR(OpShapePacket) packet;
                     u16 index;
                     u16 delay;
                     u16 tick;
@@ -194,7 +194,7 @@ typedef struct ScriptSub {
                     s16 rotation;
                 } anim;
                 struct {
-                    OpShapePacket **packets;
+                    EE_PTR(DISC_WORD(OpShapePacket *)) packets;
                     u32 phase;
                     u16 count;
                 } yodare;
@@ -206,7 +206,7 @@ typedef struct ScriptSub {
             u8 padC2[6];
             u8 color[4];
             u8 padCC[4];
-            HeapCfg *config;
+            EE_PTR(HeapCfg) config;
             u8 partIndex;
             u8 padD5[7];
             float scale;
@@ -232,15 +232,15 @@ struct Oef2Hdr;
 struct PppMngFull;
 
 typedef struct OpusPoolCallbacks {
-    void (*prepareParticle)(ScriptSub *);
-    int (*startParticle)(ScriptSub *);
-    int (*runParticle)(ScriptSub *);
-    void (*f4C)(int);
-    int (*releaseParticles)(int);
-    void (*releaseSub)(ScriptSub *);
-    void (*clearTable8Refs)(struct Oef2Hdr *); /* +0x58, see 09065 func_01B01008 */
-    int (*f5C)(int);
-    void (*initMemory)(struct OpusPool *);
+    EE_PTR(void (ScriptSub *)) prepareParticle;
+    EE_PTR(int (ScriptSub *)) startParticle;
+    EE_PTR(int (ScriptSub *)) runParticle;
+    EE_PTR(void (int)) f4C;
+    EE_PTR(int (int)) releaseParticles;
+    EE_PTR(void (ScriptSub *)) releaseSub;
+    EE_PTR(void (struct Oef2Hdr *)) clearTable8Refs; /* +0x58, see 09065 func_01B01008 */
+    EE_PTR(int (int)) f5C;
+    EE_PTR(void (struct OpusPool *)) initMemory;
 } OpusPoolCallbacks;
 
 /* Only runParticle has a consumed result among the particle operations.
@@ -250,14 +250,14 @@ typedef struct OpusCallbacks {
     BattleEffectOverlay effect;
     OpusPoolCallbacks pool;
     union {
-        void (*stub)(void);
+        EE_PTR(void (void)) stub;
         /* DEBT(TYPE): 09168 and 09169 use an overlay-local object here. */
-        void (*bindParticles)(void *, struct PppMngFull *, int, int);
+        EE_PTR(void (void *, struct PppMngFull *, int, int)) bindParticles;
     } callback64;
     u32 reserved68[3];
-    OpTimedHandler timed;
-    OpusDrawHandler *draw;         /* slot draw selector has bit 7 set */
-    OpusCommandHandler *commands;  /* opcode has bit 8 set */
+    EE_FN(OpTimedHandler) timed;
+    EE_PTR(DISC_WORD(OpusDrawHandler)) draw;         /* slot draw selector has bit 7 set */
+    EE_PTR(DISC_WORD(OpusCommandHandler)) commands;  /* opcode has bit 8 set */
 } OpusCallbacks;
 
 
@@ -268,22 +268,22 @@ typedef struct IdList {
     u16 kind;
     s16 serial;
     u32 flags;
-    u16 *entryPc;
-    u8 *memory;
-    s16 *lists[OPUS_EXEC_LIST_COUNT];
-    s16 *draw_list;
-    ScriptSub *subs;
-    struct OpusPool *owner;
-    void *workBuffer;          /* 0x28: model conversion and draw scratch space */
-    void *buffer2C;            /* initialized alongside workBuffer */
+    EE_PTR(u16) entryPc;
+    EE_PTR(u8) memory;
+    EE_PTR(s16) lists[OPUS_EXEC_LIST_COUNT];
+    EE_PTR(s16) draw_list;
+    EE_PTR(ScriptSub) subs;
+    EE_PTR(struct OpusPool) owner;
+    EE_PTR(void) workBuffer;          /* 0x28: model conversion and draw scratch space */
+    EE_PTR(void) buffer2C;            /* initialized alongside workBuffer */
     u8 pad30[4];
     u16 count;
     u16 max_used;
 } IdList;
 
 typedef union OpusResource {
-    struct Oef2Hdr *effect;
-    struct OppAnmBlk *animation;
+    EE_PTR(struct Oef2Hdr) effect;
+    EE_PTR(struct OppAnmBlk) animation;
 } OpusResource;
 
 typedef struct OpusPool {
@@ -293,14 +293,14 @@ typedef struct OpusPool {
     s8 breakSlots;              /* one bit per active MDC break buffer */
     u8 pad3C[4];
     float initialVector[4];
-    OpusCallbacks *callbacks;
-    u8 *packetCursor;
-    u8 *packetBase;             /* NULL selects the shared packet buffer at g_OpEffectPacketBufPtr */
+    EE_PTR(OpusCallbacks) callbacks;
+    EE_PTR(u8) packetCursor;
+    EE_PTR(u8) packetBase;             /* NULL selects the shared packet buffer at g_OpEffectPacketBufPtr */
     int camera;
     OpusResource resources[16];
-    u8 *buffer;
+    EE_PTR(u8) buffer;
     int bufferSize;
-    void *heap;
+    EE_PTR(void) heap;
     int heapSize;
     int packetSize;
 } OpusPool;
@@ -332,8 +332,8 @@ typedef union OpusCommandResult {
     float values[3][4];
     u32 bits[4];
     s32 words[4];
-    ScriptSub *unit;
-    struct ScriptThread *self;
+    EE_PTR(ScriptSub) unit;
+    EE_PTR(struct ScriptThread) self;
     s8 targeted[OPUS_VISIBILITY_COUNT];
     ShapeDrawParams shape __attribute__((packed)); /* retain thread alignment */
 } OpusCommandResult;
@@ -362,8 +362,8 @@ typedef struct ScriptThread {
     u8 secondPass;
     s8 inBattle;                /* MsBattleChrStart selects live character dimensions */
     s8 skipFirstPass;
-    ScriptSub *sub;
-    s16 *activeList;
+    EE_PTR(ScriptSub) sub;
+    EE_PTR(s16) activeList;
     u8 pad228[0x58];
     float localMatrix[4][4];
     float m2C0[4][4];
@@ -411,8 +411,8 @@ typedef union OppAnimAcceleration {
 } OppAnimAcceleration;
 
 typedef struct AnimWork {
-    u8 *pc;
-    ShapeAnimation *animation;
+    EE_PTR(u8) pc;
+    EE_PTR(ShapeAnimation) animation;
     union {
         int word;
         struct {
@@ -494,7 +494,7 @@ enum { OP_EFFECT_STATUS_COUNT = 0x200 };
 /* Script thread slot table (0x20 byte records). */
 typedef struct OpEffectStatus {
     int key;
-    ScriptSub *sub;
+    EE_PTR(ScriptSub) sub;
     u8 targetCount;
     u8 sourceCount;
     u8 padA[2];

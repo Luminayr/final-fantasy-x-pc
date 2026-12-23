@@ -40,11 +40,11 @@ void opp_main(unsigned short);
 
 void func_206C3F8(int, int, int);
 
-extern OvlR6Obj *D_0054D5EC;
+extern EePtr D_0054D5EC;
 
 void opus_ovl_run_after(void)
 {
-    OvlR6Obj *o = D_0054D5EC;
+    OvlR6Obj *o = EE_GET(OvlR6Obj *, D_0054D5EC);
     int mask = *(volatile u32 *)ffxFixedAddress(0x10000000) & 0xFFFF;
     int w58;
 

@@ -126,7 +126,7 @@ typedef struct V6DebugState {
 
 extern int g_OpEffectPacketCursor;
 
-extern OvlR6Obj *D_0054D5E8[];
+extern EePtr D_0054D5E8[];
 
 extern u16 g_OpEffectRunBeforeTime;
 
@@ -234,7 +234,7 @@ void func_01B00A40(void)
 
 void opus_ovl_run_before(void)
 {
-    OvlR6Obj *o = D_0054D5E8[1];
+    OvlR6Obj *o = EE_GET(OvlR6Obj *, D_0054D5E8[1]);
     u16 t0 = *(volatile u32 *)ffxFixedAddress(0x10000000);
 
     if (o->w58 != 0) {
@@ -254,7 +254,7 @@ void opus_ovl_run_before(void)
 
 void opus_ovl_run_after(void)
 {
-    OvlR6Obj *o = D_0054D5E8[1];
+    OvlR6Obj *o = EE_GET(OvlR6Obj *, D_0054D5E8[1]);
     u16 t0 = *(volatile u32 *)ffxFixedAddress(0x10000000);
 
     if (o->w58 != 0) {
@@ -284,7 +284,7 @@ void func_01B00BF8(void)
 
 void opus_ovl_run_post(void)
 {
-    OvlR6Obj *o = D_0054D5E8[1];
+    OvlR6Obj *o = EE_GET(OvlR6Obj *, D_0054D5E8[1]);
 
     (void)*(volatile u32 *)ffxFixedAddress(0x10000000);
     if (o != 0) {

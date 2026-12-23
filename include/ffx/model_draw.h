@@ -120,8 +120,8 @@ typedef struct MdcBreakPiece {
 typedef struct MdcBreakWork {
     s32 w00;
     s32 count;
-    MdcHdr *model;
-    MdcBreakParams *params;
+    EE_PTR(MdcHdr) model;
+    EE_PTR(MdcBreakParams) params;
     u_long128 center;
     float ground;
     u8 pad24[0xC];

@@ -820,15 +820,15 @@ u8 *op_md_prim_ot(OmdH *omd, OpMdDrawReq *reqArg)
 
     spIdx = g_OpScratchStackIdx;
     {
-        u8 **spTab = g_OpScratchStack.cursor;
+        EE_PTR(u8) *spTab = g_OpScratchStack.cursor;
         u8 *nextSpr;
-        spr = spTab[spIdx];
+        spr = EE_GET(u8 *, spTab[spIdx]);
         spIdx++;
         g_OpScratchStackIdx = spIdx;
         nextSpr = spr + 0x2800;
         spr2 = spr;
         reqBuf = &MODEL_RENDER(spr)->state.request;
-        spTab[spIdx] = nextSpr;
+        spTab[spIdx] = EE_PUT(nextSpr);
     }
 
     OP_MD_COPY_REQUEST(reqBuf, reqPtr, 0);
@@ -1181,13 +1181,13 @@ u8 *op_md_prim_ot_fog(OmdH *omd, OpMdDrawReq *reqArg)
     spIdx = g_OpScratchStackIdx;
     {
         r5 = g_OpScratchStack.cursor;
-        spr = ((u8 **)r5)[spIdx];
+        spr = EE_GET(u8 *, ((EePtr *)r5)[spIdx]);
         spIdx++;
         g_OpScratchStackIdx = spIdx;
         r3 = (sptr)(spr + 0x2800);
         spr2 = spr;
         reqBuf = &MODEL_RENDER(spr)->state.request;
-        ((u8 **)r5)[spIdx] = (u8 *)r3;
+        ((EePtr *)r5)[spIdx] = EE_PUT((u8 *)r3);
     }
 
     OP_MD_COPY_REQUEST(reqBuf, reqPtr, 0);
@@ -1424,12 +1424,12 @@ u8 *op_md_path3(OmdH *model, OpMdDrawReq *req)
 
     spIdx = g_OpScratchStackIdx;
     {
-        u8 **spTab = g_OpScratchStack.cursor;
-        spr = spTab[spIdx];
+        EE_PTR(u8) *spTab = g_OpScratchStack.cursor;
+        spr = EE_GET(u8 *, spTab[spIdx]);
         spIdx++;
         g_OpScratchStackIdx = spIdx;
         spr2 = spr;
-        spTab[spIdx] = spr + 0x1800;
+        spTab[spIdx] = EE_PUT(spr + 0x1800);
     }
     reqBuf = op_md_spr_init(omd, reqBuf, spr);
     MMI_SQ_ZERO(0x1E0, spr2);
@@ -1767,13 +1767,13 @@ u8 *op_md_path3_fog(OmdH *omd, OpMdDrawReq *reqArg)
     {
         u8 *nextSpr;
         r5 = g_OpScratchStack.cursor;
-        spr = ((u8 **)r5)[spIdx];
+        spr = EE_GET(u8 *, ((EePtr *)r5)[spIdx]);
         spIdx++;
         g_OpScratchStackIdx = spIdx;
         spr2 = spr;
         nextSpr = spr + 0x1800;
         reqBuf = &MODEL_RENDER(spr)->state.request;
-        ((u8 **)r5)[spIdx] = nextSpr;
+        ((EePtr *)r5)[spIdx] = EE_PUT(nextSpr);
     }
 
     OP_MD_COPY_REQUEST(reqBuf, reqPtr, 0);
@@ -1959,13 +1959,13 @@ u8 *op_md_path3_clip(OmdH *omd, OpMdDrawReq *reqArg)
     {
         u8 *nextSpr;
         r2_6_1 = g_OpScratchStack.cursor;
-        spr = ((u8 **)r2_6_1)[spIdx];
+        spr = EE_GET(u8 *, ((EePtr *)r2_6_1)[spIdx]);
         spIdx++;
         g_OpScratchStackIdx = spIdx;
         spr2 = spr;
         nextSpr = spr + 0x1800;
         reqBuf = &MODEL_RENDER(spr)->state.request;
-        ((u8 **)r2_6_1)[spIdx] = nextSpr;
+        ((EePtr *)r2_6_1)[spIdx] = EE_PUT(nextSpr);
     }
 
     {
@@ -2301,15 +2301,15 @@ u8 *op_md_one8(OmdH *omd, OpMdDrawReq *reqArg)
 
     spIdx = g_OpScratchStackIdx;
     {
-        u8 **spTab = g_OpScratchStack.cursor;
+        EE_PTR(u8) *spTab = g_OpScratchStack.cursor;
         u8 *nextSpr;
-        spr = spTab[spIdx];
+        spr = EE_GET(u8 *, spTab[spIdx]);
         spIdx++;
         g_OpScratchStackIdx = spIdx;
         nextSpr = spr + 0x2800;
         spr2 = spr;
         reqBuf = &MODEL_RENDER(spr)->state.request;
-        spTab[spIdx] = nextSpr;
+        spTab[spIdx] = EE_PUT(nextSpr);
     }
 
     OP_MD_COPY_REQUEST(reqBuf, reqPtr, 0);
@@ -2567,14 +2567,14 @@ u8 *op_md_one8_fog(OmdH *omd, OpMdDrawReq *reqArg)
 
     spIdx = g_OpScratchStackIdx;
     {
-        u8 **spTab = g_OpScratchStack.cursor;
-        spr = spTab[spIdx];
+        EE_PTR(u8) *spTab = g_OpScratchStack.cursor;
+        spr = EE_GET(u8 *, spTab[spIdx]);
         spIdx++;
         g_OpScratchStackIdx = spIdx;
         st3 = (OpDrawStats *)(spr + 0x2800);
         spr2 = spr;
         reqBuf = &MODEL_RENDER(spr)->state.request;
-        spTab[spIdx] = (u8 *)st3;
+        spTab[spIdx] = EE_PUT((u8 *)st3);
     }
 
     OP_MD_COPY_REQUEST(reqBuf, reqPtr, 0);
@@ -2788,13 +2788,13 @@ u8 *op_md_chara_path3(OmdH *omd, OpMdDrawReq *reqArg)
     spIdx = g_OpScratchStackIdx;
     {
         r5 = g_OpScratchStack.cursor;
-        spr = ((u8 **)r5)[spIdx];
+        spr = EE_GET(u8 *, ((EePtr *)r5)[spIdx]);
         spIdx++;
         g_OpScratchStackIdx = spIdx;
         r3 = (uptr)(spr + 0x1800);
         spr2 = spr;
         reqBuf = &MODEL_RENDER(spr)->state.request;
-        ((u8 **)r5)[spIdx] = (u8 *)r3;
+        ((EePtr *)r5)[spIdx] = EE_PUT((u8 *)r3);
     }
 
     OP_MD_COPY_REQUEST(reqBuf, reqPtr, 0);
@@ -3094,12 +3094,12 @@ u8 *op_md_draw_zbuf(OmdH *omdArg, OpMdDrawReq *reqArg, s32 zValArg, u32 alphaReg
     reqBuf->flags |= 8;
     spIdx = g_OpScratchStackIdx;
     {
-        u8 **spTab = g_OpScratchStack.cursor;
-        spr = spTab[spIdx];
+        EE_PTR(u8) *spTab = g_OpScratchStack.cursor;
+        spr = EE_GET(u8 *, spTab[spIdx]);
         spIdx++;
         g_OpScratchStackIdx = spIdx;
         spr2 = spr;
-        spTab[spIdx] = spr + 0x1800;
+        spTab[spIdx] = EE_PUT(spr + 0x1800);
     }
     reqBuf = op_md_spr_init(omd, reqBuf, spr);
     MMI_SQ_ZERO(0x1E0, spr2);

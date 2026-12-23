@@ -22,7 +22,7 @@ void Ch_ModelSetAlpha(Chr *, s32, float);
 u16 *opu_rgba_en(ScriptThread *th, u16 *instruction)
 {
     s16 *pc = (s16 *)instruction;
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     sptr r2 = (sptr)EE_ADDR(0x01AFFFFF);
 
@@ -228,13 +228,13 @@ u16 *opu_ffxlight(ScriptThread *o, u16 *instruction)
 {
     s16 *p = (s16 *)instruction;
     OpusPool *pool = &o->pool;
-    ScriptSub *t = o->sub;
+    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
     SavedLight *buf;
 
     switch (o->flags & 0xF000) {
     case 0x0000: {
-        SavedLight *m = op_malloc(o->pool.heap, 4 * sizeof(*m));
-        t->work.lights = m;
+        SavedLight *m = op_malloc(EE_GET(void *, o->pool.heap), 4 * sizeof(*m));
+        t->work.lights = EE_PUT(m);
         buf = m;
         Sg_LightGetDir(0, &buf[0].direction);
         Sg_LightGetDir(1, &buf[1].direction);
@@ -247,7 +247,7 @@ u16 *opu_ffxlight(ScriptThread *o, u16 *instruction)
         break;
     }
     case 0x1000:
-        buf = t->work.lights;
+        buf = EE_GET(struct SavedLight *, t->work.lights);
         Sg_LightSetDir(0, &buf[0].direction);
         Sg_LightSetDir(1, &buf[1].direction);
         Sg_LightSetDir(2, &buf[2].direction);
@@ -255,12 +255,12 @@ u16 *opu_ffxlight(ScriptThread *o, u16 *instruction)
         Sg_LightSetColor(1, &buf[1].color);
         Sg_LightSetColor(2, &buf[2].color);
         Sg_LightSetColor(3, &buf[3].color);
-        op_free(o->pool.heap, t->work.ptr);
+        op_free(EE_GET(void *, o->pool.heap), EE_GET(void *, t->work.ptr));
         t->work.ptr = 0;
         p += 1;
         break;
     case 0x2000:
-        buf = t->work.lights;
+        buf = EE_GET(struct SavedLight *, t->work.lights);
         if (buf != 0) {
             u8 *lp[6];
             u8 *dst = (u8 *)o;
@@ -355,10 +355,10 @@ u16 *opu_tc_load(ScriptThread *o, u16 *instruction)
 {
     s16 *p = (s16 *)instruction;
     int arg = p[1];
-    ScriptSub *t = o->sub;
+    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
     u16 flags = o->flags;
     u32 mask = 0x80000000U;
-    Oef2Hdr *src = o->pool.resources[t->resourceIndex].effect;
+    Oef2Hdr *src = EE_GET(struct Oef2Hdr *, o->pool.resources[t->resourceIndex].effect);
 
     int idx;
 
@@ -568,9 +568,9 @@ static inline s16 opClutColorCount(const Oef2Clut *clut)
 u16 *opu_clut_load(ScriptThread *o, u16 *instruction)
 {
     s16 *p = (s16 *)instruction;
-    ScriptSub *t = o->sub;
+    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
     Chr *chr = owu_chr_hd[t->characterId];
-    Oef2Hdr *src = o->pool.resources[t->resourceIndex].effect;
+    Oef2Hdr *src = EE_GET(struct Oef2Hdr *, o->pool.resources[t->resourceIndex].effect);
     int n;
     u8 *x;
 
@@ -583,9 +583,9 @@ u16 *opu_clut_load(ScriptThread *o, u16 *instruction)
         Ch_ClutCreate(chr);
         n = op_chara_hsv_size_get(chr);
         if (n != 0) {
-            op_free(o->pool.heap, t->work.ptr);
-            t->work.palette = op_malloc(o->pool.heap, n);
-            op_chara_hsv_make(chr, t->work.palette);
+            op_free(EE_GET(void *, o->pool.heap), EE_GET(void *, t->work.ptr));
+            t->work.palette = EE_PUT(op_malloc(EE_GET(void *, o->pool.heap), n));
+            op_chara_hsv_make(chr, EE_GET(struct OpPaletteSnapshot *, t->work.palette));
         } else {
             t->work.palette = 0;
         }
@@ -593,7 +593,7 @@ u16 *opu_clut_load(ScriptThread *o, u16 *instruction)
         break;
     case 0x2000:
         if (t->work.palette != 0) {
-            op_chara_hsv(chr, t->work.palette, (int)t->params[1].xyz[0], (int)t->params[1].xyz[1],
+            op_chara_hsv(chr, EE_GET(struct OpPaletteSnapshot *, t->work.palette), (int)t->params[1].xyz[0], (int)t->params[1].xyz[1],
                          (int)t->params[1].xyz[2], (int)t->params[0].w);
         }
         p += 1;
@@ -604,7 +604,7 @@ u16 *opu_clut_load(ScriptThread *o, u16 *instruction)
             int v = e->statusFlags;
 
             e->statusFlags = v & ~OP_STATUS_STONE;
-            op_chara_hsv(chr, t->work.palette, (int)t->params[1].xyz[0], (int)t->params[1].xyz[1],
+            op_chara_hsv(chr, EE_GET(struct OpPaletteSnapshot *, t->work.palette), (int)t->params[1].xyz[0], (int)t->params[1].xyz[1],
                          (int)t->params[1].xyz[2], (int)t->params[0].w);
             e->statusFlags = v;
         }
@@ -612,7 +612,7 @@ u16 *opu_clut_load(ScriptThread *o, u16 *instruction)
         break;
     case 0x3000:
         if (t->work.palette != 0) {
-            op_free(o->pool.heap, t->work.ptr);
+            op_free(EE_GET(void *, o->pool.heap), EE_GET(void *, t->work.ptr));
             t->work.ptr = 0;
         }
         Ch_ClutDispose(chr);
@@ -639,7 +639,7 @@ u16 *opu_clut_load(ScriptThread *o, u16 *instruction)
 
         p += 2;
         s = op_oef2_a_get(src, 3, v);
-        big = op_malloc(o->pool.heap, 8 * sizeof(*big));
+        big = op_malloc(EE_GET(void *, o->pool.heap), 8 * sizeof(*big));
         cursor = &big[v & 7];
         slot = cursor;
         *(u_long128 *)((u8 *)cursor + offsetof(OpPaletteScratch, descriptor)) = *(u_long128 *)s;
@@ -651,7 +651,7 @@ u16 *opu_clut_load(ScriptThread *o, u16 *instruction)
         clut = cursor;
         clut->data = DISC_ADDR(x);
         op_oef2_clut_load(clut, 1);
-        op_free(o->pool.heap, big);
+        op_free(EE_GET(void *, o->pool.heap), big);
         break;
     }
     }
@@ -662,8 +662,8 @@ u16 *opu_clut_load(ScriptThread *o, u16 *instruction)
 u16 *opu_texture_load(ScriptThread *o, u16 *instruction)
 {
     s16 *p = (s16 *)instruction;
-    ScriptSub *t = o->sub;
-    Oef2Hdr *src = o->pool.resources[t->resourceIndex].effect;
+    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
+    Oef2Hdr *src = EE_GET(struct Oef2Hdr *, o->pool.resources[t->resourceIndex].effect);
     Chr *chr = owu_chr_hd[t->characterId];
     int *s;
     u_long128 *d;
@@ -704,7 +704,7 @@ u16 *opu_texture_load(ScriptThread *o, u16 *instruction)
 u16 *ope_blur(ScriptThread *c, u16 *pc) {
     ScriptSub *a;
 
-    a = c->sub;
+    a = EE_GET(ScriptSub *, c->sub);
     switch ((s16)c->flags & 0xF000) {
     case 0:
         a->a8.h = 0;
@@ -726,7 +726,7 @@ extern void opus_frame_grab_path3(ScriptThread *, u8 *, int);
 u16 *opu_gs_etc(ScriptThread *o, u16 *instruction)
 {
     s16 *p = (s16 *)instruction;
-    ScriptSub *t = o->sub;
+    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
 
     switch ((s16)o->flags & 0xF000) {
     case 0: {
@@ -739,13 +739,13 @@ u16 *opu_gs_etc(ScriptThread *o, u16 *instruction)
         if (v & 0x8000) {
             v = (v & 0x3FFF) + 0x1A00;
         }
-        tex = op_oef2_a_get(o->pool.resources[t->resourceIndex].effect, 2, p[1]);
+        tex = op_oef2_a_get(EE_GET(struct Oef2Hdr *, o->pool.resources[t->resourceIndex].effect), 2, p[1]);
         q = (u16 *)((u8 *)p + ((u16 *)p)[3]);
         lo = q[0];
         hi = q[1];
-        o->pool.packetCursor = op_tex_draw_to_frame_packet(o->pool.packetCursor, tex, v, (hi << 16) | lo, p[4],
+        o->pool.packetCursor = EE_PUT(op_tex_draw_to_frame_packet(EE_GET(u8 *, o->pool.packetCursor), tex, v, (hi << 16) | lo, p[4],
                                                   (int)t->params[1].xyz[0], (int)t->params[1].xyz[1],
-                                                  t->data.draw.color.word, t->data.draw.mode.alpha.low, t->data.draw.mode.alpha.high);
+                                                  t->data.draw.color.word, t->data.draw.mode.alpha.low, t->data.draw.mode.alpha.high));
         p += 5;
         break;
     }
@@ -1250,7 +1250,7 @@ void opus_all_clut_dispose(void) {
 
 u16 *opu_local_link(ScriptThread *o, u16 *p)
 {
-    ScriptSub *t = o->sub;
+    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
 
     switch ((s16)o->flags & 0xF000) { /* DEBT(TYPE): preserve the signed halfword load for this opcode. */
     case 0:

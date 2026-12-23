@@ -11,7 +11,7 @@ void op_effect_init(int unused)
     Slot80 *s = g_OpPartSlots;
     int i;
 
-    g_OpusResidentStorage.header.pool.callbacks = &g_OpusCallbacks;
+    g_OpusResidentStorage.header.pool.callbacks = EE_PUT(&g_OpusCallbacks);
     for (i = 0; i < OP_PARTICLE_SLOTS; i++) {
         func_002EF0D0(s, 0, sizeof(Slot80));
         s->slotIndex = i;
@@ -42,17 +42,17 @@ void op_effect_run_before(void)
     if (g_OpDebugMode != 0 && v->b2 != 0) {
         func_002B4280(v->h42 << 8);
     }
-    o = D_0054D5E8[0];
+    o = EE_GET(OpusPool *, D_0054D5E8[0]);
     if (o->packetBase != 0) {
         o->packetCursor = o->packetBase;
         g_OpEffectPacketEnd = 0;
     } else {
-        o->packetCursor = g_OpEffectPacketCursor;
+        o->packetCursor = EE_PUT(g_OpEffectPacketCursor);
         g_OpEffectPacketEnd = g_OpEffectPacketBufPtr + 0xF0000;
     }
     opu_main_host(0, 0);
     if (o->packetBase == 0) {
-        g_OpEffectPacketCursor = o->packetCursor;
+        g_OpEffectPacketCursor = EE_GET(u8 *, o->packetCursor);
     }
     {
         volatile u32 *t0p = &EE_T0_COUNT; /* volatile: EE T0_COUNT (HW MMIO) */
@@ -78,18 +78,18 @@ void op_effect_run_after(void)
     if (g_OpDebugMode != 0 && v->b2 != 0) {
         func_002B4280(v->h42 << 8);
     }
-    o = D_0054D5E8[0];
+    o = EE_GET(OpusPool *, D_0054D5E8[0]);
     if (o->packetBase == 0) {
-        o->packetCursor = g_OpEffectPacketCursor;
+        o->packetCursor = EE_PUT(g_OpEffectPacketCursor);
         g_OpEffectPacketEnd = g_OpEffectPacketBufPtr + 0xF0000;
     }
     MsCopyCameraMatrix(g_OpCameraMatrix);
     MsCopyScreenMatrix(g_OpScreenMatrix);
     opu_main_host(0, 1);
     opp_main(0);
-    o = D_0054D5E8[0];
+    o = EE_GET(OpusPool *, D_0054D5E8[0]);
     if (o->packetBase == 0) {
-        g_OpEffectPacketCursor = o->packetCursor;
+        g_OpEffectPacketCursor = EE_GET(u8 *, o->packetCursor);
     }
     {
         volatile u32 *t0p = (volatile u32 *)EE_ADDR(0x10000000); /* volatile: EE T0_COUNT (HW MMIO) */
@@ -103,22 +103,22 @@ void func_002B19C0(void) {
 
 void opu_run_battle_host(void)
 {
-    OpusPool *o = D_0054D5E8[0];
+    OpusPool *o = EE_GET(OpusPool *, D_0054D5E8[0]);
 
     if (o->packetBase == 0) {
-        o->packetCursor = g_OpEffectPacketCursor;
+        o->packetCursor = EE_PUT(g_OpEffectPacketCursor);
         g_OpEffectPacketEnd = g_OpEffectPacketBufPtr + 0xF0000;
     }
     opu_main_host(0, 2);
     if (o->packetBase == 0) {
-        g_OpEffectPacketCursor = o->packetCursor;
+        g_OpEffectPacketCursor = EE_GET(u8 *, o->packetCursor);
     }
     g_OpEffectPacketEnd = 0;
 }
 
 void op_part_fp_init(ScriptSub *o)
 {
-    HeapCfg *c = o->data.particle.config;
+    HeapCfg *c = EE_GET(HeapCfg *, o->data.particle.config);
     HeapMgr *m = &g_OpPartHeapMgr;
 
     m->res = EE_PUT(DISC_PTR(struct T6_LtRes, c->res));
@@ -133,7 +133,7 @@ void op_part_fp_init(ScriptSub *o)
 extern char g_OpPartAllUsedMsg[];
 void op_part_init(ScriptSub *o)
 {
-    HeapCfg *c = o->data.particle.config;
+    HeapCfg *c = EE_GET(HeapCfg *, o->data.particle.config);
     HeapMgr *m = &g_OpPartHeapMgr;
     s16 i;
     int key;
@@ -161,16 +161,16 @@ found:
     g_PppCurrentHeapMgr = &g_OpPartHeapMgr;
     g_OpPartSlotKeys[i] = key;
     {
-        Slot80 **particle = &o->work.particle;
-        *particle = &g_OpPartSlots[i];
+        EE_PTR(struct PppMngFull) *particle = &o->work.particle;
+        *particle = EE_PUT(&g_OpPartSlots[i]);
     }
-    _pppStartPart(&g_OpPartSlots[i], 0x1000, DISC_PTR(PppPdt, DISC_PTR(DISC_WORD(PppPdt), o->data.particle.config->parts)[o->data.particle.partIndex]), 1);
+    _pppStartPart(&g_OpPartSlots[i], 0x1000, DISC_PTR(PppPdt, DISC_PTR(DISC_WORD(PppPdt), EE_GET(HeapCfg *, o->data.particle.config)->parts)[o->data.particle.partIndex]), 1);
 }
 
 int op_part_run(ScriptSub *o)
 {
-    Slot80 *s = o->work.particle;
-    HeapCfg *c = o->data.particle.config;
+    Slot80 *s = EE_GET(struct PppMngFull *, o->work.particle);
+    HeapCfg *c = EE_GET(HeapCfg *, o->data.particle.config);
     HeapMgr *m = &g_OpPartHeapMgr;
     int r;
 
@@ -207,8 +207,8 @@ void opu_free_all_pobjects(int unused)
 void op_part_free(ScriptSub *sub)
 {
     if (sub->drawSelector == OPUS_PARTICLE_DRAW) {
-        Slot80 **particle = &sub->work.particle;
-        Slot80 *slot = *particle;
+        EE_PTR(struct PppMngFull) *particle = &sub->work.particle;
+        Slot80 *slot = EE_GET(Slot80 *, *particle);
         if (slot != 0) {
             /* DEBT(FAKE): split the g_PppCurrentHeapMgr store to put its high half
              * in the branch delay slot before loading the manager address. */

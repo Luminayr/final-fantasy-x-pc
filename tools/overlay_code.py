@@ -22,11 +22,15 @@ class Problem(Exception):
     pass
 
 
+# Pointer variables of the resident program that are 32-bit words there too (EE_PTR)
+WORDS = {"D_0054D5E8", "D_0054D5EC"}
+
+
 class Unit:
     """`resident`: names that belong to the resident program. `wide`: function -> signature (gen_overlays.signature) of the
     resident functions that take or return an address as an integer."""
     def __init__(self, c, index, path, resident, wide):
-        self.c, self.path, self.resident, self.wide = c, path, resident, wide
+        self.c, self.path, self.resident, self.wide = c, path, resident - WORDS, wide
         self.notes = []
         self.read(index)
 

@@ -31,7 +31,7 @@ u16 *opu_world(ScriptThread *o, u16 *p)
     float *f = o->result.values[0];
     int idx;
 
-    t = o->sub;
+    t = EE_GET(ScriptSub *, o->sub);
 
     if (o->flags & 0x400) {
         f[0] = cmd->xyz[0];
@@ -74,7 +74,7 @@ extern float g_OpuLocalEtcUpVec[];
 u16 *opu_local_etc(ScriptThread *s2, u16 *s4)
 {
     void *s0 = &s2->pool;
-    ScriptSub *s3 = s2->sub;
+    ScriptSub *s3 = EE_GET(ScriptSub *, s2->sub);
     ScriptSub *s1 = opus_no_get(s0, s3, (s16)s4[1]);
     ScriptSub *a0 = opus_no_get(s0, s3, (s16)s4[2]);
 
@@ -117,7 +117,7 @@ void op_trans_m(void *a, void *b, void *c);
 
 u16 *opu_matrix_etc(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     Chr *chr = owu_chr_hd[sub->characterId];
     u16 savedLocalId;
     void *p;
@@ -188,44 +188,44 @@ void *opus_local_get(ScriptThread *th, ScriptSub *sub)
     }
     if (id >= 0) {
 search:
-        p = slots->lists[1];
+        p = EE_GET(s16 *, slots->lists[1]);
         for (idx = *p; idx >= 0; idx = *++p) {
-            sub = &slots->subs[idx];
+            sub = &EE_GET(ScriptSub *, slots->subs)[idx];
             if (sub->serial == id) {
                 return sub->data.localMatrix;
             }
         }
-        p = slots->lists[0];
+        p = EE_GET(s16 *, slots->lists[0]);
         for (idx = *p; idx >= 0; idx = *++p) {
-            sub = &slots->subs[idx];
+            sub = &EE_GET(ScriptSub *, slots->subs)[idx];
             if (sub->serial == id) {
                 return sub->data.localMatrix;
             }
         }
-        p = slots->lists[2];
+        p = EE_GET(s16 *, slots->lists[2]);
         for (idx = *p; idx >= 0; idx = *++p) {
-            sub = &slots->subs[idx];
+            sub = &EE_GET(ScriptSub *, slots->subs)[idx];
             if (sub->serial == id) {
                 return sub->data.localMatrix;
             }
         }
-        return slots->subs[0].data.localMatrix;
+        return EE_GET(ScriptSub *, slots->subs)[0].data.localMatrix;
     }
     if (id == -0x100) {
         return sub->data.localMatrix;
     }
     if (id == -1) {
-        sub = &slots->subs[sub->parentIndex];
+        sub = &EE_GET(ScriptSub *, slots->subs)[sub->parentIndex];
         return sub->data.localMatrix;
     }
     if ((id & 0xFF00) == 0xFE00) {
         OpEffectStatus *e = &owu_eff_status[sub->effectIndex];
-        sub = e->sub;
+        sub = EE_GET(ScriptSub *, e->sub);
         id = (sub->serial & 0x7FF0) | (id & 0xF);
         goto search; /* DEBT(GOTO): preserve ee-gcc CFG */
     }
     for (; id < 0; id++) {
-        sub = &slots->subs[sub->parentIndex];
+        sub = &EE_GET(ScriptSub *, slots->subs)[sub->parentIndex];
     }
     return sub->data.localMatrix;
 }
@@ -240,10 +240,10 @@ u16 *ope_md(ScriptThread *thread, u16 *op)
     int *entry;
     ScriptSub *state;
 
-    state = thread->sub;
-    entry = op_oef2_a_get(thread->pool.resources[state->resourceIndex].effect, 4, op[1]);
+    state = EE_GET(ScriptSub *, thread->sub);
+    entry = op_oef2_a_get(EE_GET(struct Oef2Hdr *, thread->pool.resources[state->resourceIndex].effect), 4, op[1]);
     state->drawSelector = 2;
-    state->data.draw.playback.resource = entry;
+    state->data.draw.playback.resource = EE_PUT(entry);
     state->data.draw.flags = 0x80;
     state->data.draw.mode.drawId = 0x48;
 
@@ -270,21 +270,21 @@ static inline u64 opuReadTex0(const s16 *words)
 
 u16 *opu_md_etc(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
-    Oef2Hdr *res = th->pool.resources[sub->resourceIndex].effect;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
+    Oef2Hdr *res = EE_GET(struct Oef2Hdr *, th->pool.resources[sub->resourceIndex].effect);
     OmdH *md = op_oef2_a_get(res, 4, pc[1]);
     u64 tex0;
 
     switch ((s16)th->flags & 0xF000) {
     case 0x0000: {
-        void *buf = (void *)op_malloc(th->pool.heap, op_md_size_get(md));
+        void *buf = (void *)op_malloc(EE_GET(void *, th->pool.heap), op_md_size_get(md));
         op_md_copy(md, buf);
         op_oef2_a_set(res, 4, (s16)pc[2], buf);
         pc += 3;
         break;
     }
     case 0x1000:
-        op_free(th->pool.heap, md);
+        op_free(EE_GET(void *, th->pool.heap), md);
         pc += 2;
         break;
     case 0x2000: {
@@ -321,7 +321,7 @@ u16 *opu_md_etc(ScriptThread *th, u16 *pc)
         op_mul_m(m40, g_OpScreenMatrix, g_OpCameraMatrix);
         op_mul_m(mC0, loc, th);
         op_mul_m(mC0, g_OpScreenMatrix, mC0);
-        opu_md_etc_draw(m, mC0, th, m40, th->pool.slots.workBuffer);
+        opu_md_etc_draw(m, mC0, th, m40, EE_GET(void *, th->pool.slots.workBuffer));
         break;
     }
     case 0x6000: {
@@ -350,7 +350,7 @@ void opus_md_tex0_reset_multi(Oef2Hdr *a, int lo, int hi, u64 arg)
 
 u16 *ope_draw(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     switch ((s16)th->flags & 0xF000) {
     case 0x0000: {
@@ -368,7 +368,7 @@ u16 *ope_draw(ScriptThread *th, u16 *pc)
         break;
     case 0x2000:
         sub->drawSelector = pc[1];
-        sub->a8.p = pc + 3;
+        sub->a8.p = EE_PUT(pc + 3);
         opus_draw_on(&th->pool.slots, th->slotIndex);
         pc = (u16 *)((u8 *)pc + (u16)((s16)pc[2] * 2) + 6);
         break;
@@ -387,8 +387,8 @@ u16 *ope_draw(ScriptThread *th, u16 *pc)
 
 u16 *opu_part_init(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
-    Oef2Hdr *res = th->pool.resources[sub->resourceIndex].effect;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
+    Oef2Hdr *res = EE_GET(struct Oef2Hdr *, th->pool.resources[sub->resourceIndex].effect);
     OpusPoolCallbacks *ops;
     float h, w;
     int v;
@@ -396,13 +396,13 @@ u16 *opu_part_init(ScriptThread *th, u16 *pc)
     switch ((s16)th->flags & 0xF000) {
     case 0:
         v = (s16)pc[2];
-        sub->data.particle.config = op_oef2_a_get(res, 8, (s16)pc[1]);
+        sub->data.particle.config = EE_PUT(op_oef2_a_get(res, 8, (s16)pc[1]));
         sub->data.particle.partIndex = v;
         sub->data.particle.scale = (s16)pc[3] * 0.00390625f;
         pc += 4;
-        ops = &th->pool.callbacks->pool;
-        ops->prepareParticle(sub);
-        ops->startParticle(sub);
+        ops = &EE_GET(OpusCallbacks *, th->pool.callbacks)->pool;
+        EE_GET(void (*)(struct ScriptSub *), ops->prepareParticle)(sub);
+        EE_GET(int (*)(struct ScriptSub *), ops->startParticle)(sub);
         sub->drawSelector = OPUS_PARTICLE_DRAW;
         break;
     case 0x1000:
@@ -443,7 +443,7 @@ u16 *opu_part_init(ScriptThread *th, u16 *pc)
 
 u16 *opu_part_run(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     Slot80 *p;
     u8 *e;
     float *f = th->result.values[0];
@@ -461,7 +461,7 @@ u16 *opu_part_run(ScriptThread *th, u16 *pc)
         g_pppChrScale.y = 1.0f;
         g_pppChrScale.z = 1.0f;
         g_pppChrScale.w = 1.0f;
-        p = sub->work.particle;
+        p = EE_GET(struct PppMngFull *, sub->work.particle);
         if (owu_chr_drawoff_back[sub->characterId] & sub->flags.drawOffMask) {
             p->scale[0] = 0;
             p->scale[1] = 0;
@@ -474,7 +474,7 @@ u16 *opu_part_run(ScriptThread *th, u16 *pc)
             p->scale[2] = c[2] << 5;
             p->scale[3] = c[3] << 5;
         }
-        base = (u8 *)sub->data.particle.config;
+        base = (u8 *)EE_GET(HeapCfg *, sub->data.particle.config);
         e = base + (sub->data.particle.partIndex * 16 + 0x20);
         p->pose.position.x = sub->pos[0];
         p->pose.position.y = sub->pos[1];
@@ -513,13 +513,13 @@ u16 *opu_part_run(ScriptThread *th, u16 *pc)
         if (sub->flags.mode & OPUS_GLOBAL_PACKET) {
             g_pppPacketPtr = (u8 *)g_OpGlobalPacketCursor;
         } else {
-            g_pppPacketPtr = th->pool.packetCursor;
+            g_pppPacketPtr = EE_GET(u8 *, th->pool.packetCursor);
         }
-        r = th->pool.callbacks->pool.runParticle(th->sub);
+        r = EE_GET(int (*)(struct ScriptSub *), EE_GET(OpusCallbacks *, th->pool.callbacks)->pool.runParticle)(EE_GET(ScriptSub *, th->sub));
         if (sub->flags.mode & OPUS_GLOBAL_PACKET) {
             g_OpGlobalPacketCursor = (sptr)g_pppPacketPtr;
         } else {
-            th->pool.packetCursor = g_pppPacketPtr;
+            th->pool.packetCursor = EE_PUT(g_pppPacketPtr);
         }
         if (r == 0) {
             goto next; /* DEBT(GOTO): preserve ee-gcc CFG */
@@ -532,7 +532,7 @@ next:
 
 u16 *opu_part_kill(ScriptThread *o, u16 *pc)
 {
-    o->pool.callbacks->pool.releaseSub(o->sub);
+    EE_GET(void (*)(struct ScriptSub *), EE_GET(OpusCallbacks *, o->pool.callbacks)->pool.releaseSub)(EE_GET(ScriptSub *, o->sub));
     return pc + 1;
 }
 
@@ -547,7 +547,7 @@ void Ch_ClothReset2(Chr *chr);
 
 u16 *opu_motion(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     switch ((s16)th->flags & 0xF000) {
     case 0x0000:
@@ -601,7 +601,7 @@ extern int g_OpuMotionIdTable[];
 /* Speed / end-motion commands of the unit's character */
 u16 *opu_motion_etc(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *u = th->sub;
+    ScriptSub *u = EE_GET(ScriptSub *, th->sub);
     Chr *c = owu_chr_hd[u->characterId];
 
     switch ((s16)th->flags & 0xF000) {
@@ -632,7 +632,7 @@ void opus_rt_m_chara(void *dst, int id, float scale, void *a2, void *a3, int liv
 
 u16 *opu_matrix_chara(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     Chr *chr = owu_chr_hd[sub->characterId];
     void *loc;
 
@@ -722,7 +722,7 @@ u16 *opu_v_en_bone(ScriptThread *th, u16 *pc)
 {
     float *r2_2_1;
     s32 r2_7_1;
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     int flag1 = th->flags & 1;
     u16 bone = pc[1];
     Chr *chr = owu_chr_hd[sub->characterId];
@@ -959,8 +959,8 @@ int opus_get_chr_status_index(Chr *, int, int);
 u16 *opu_mdc(ScriptThread *th, u16 *pc)
 {
     OpusPool *pool = &th->pool;
-    ScriptSub *sub = th->sub;
-    Oef2Hdr *resource = pool->resources[sub->resourceIndex].effect;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
+    Oef2Hdr *resource = EE_GET(struct Oef2Hdr *, pool->resources[sub->resourceIndex].effect);
     void *slot;
     Chr *chr = owu_chr_hd[sub->characterId];
     void *m80;
@@ -978,7 +978,7 @@ u16 *opu_mdc(ScriptThread *th, u16 *pc)
             s16 id;
             int st;
 
-            opus_mdc_free(resource, chr, th->pool.heap);
+            opus_mdc_free(resource, chr, EE_GET(void *, th->pool.heap));
             idx = (s16)pc[2];
             Ch_TextureSetImageBase(chr, -1, 0x3C00);
             Ch_TextureSetClutBase(chr, -1, 0x2EE0);
@@ -986,13 +986,13 @@ u16 *opu_mdc(ScriptThread *th, u16 *pc)
             if (size == 0) {
                 return pc + 3;
             }
-            mem = op_malloc(th->pool.heap, size);
+            mem = op_malloc(EE_GET(void *, th->pool.heap), size);
             id = (s16)pc[1];
             op_oef2_a_set(resource, 4, id, mem);
             if (th->flags & 0x800) {
-                op_mdc_all_make(mem, chr, idx, pool->slots.workBuffer);
+                op_mdc_all_make(mem, chr, idx, EE_GET(void *, pool->slots.workBuffer));
             } else {
-                op_mdc_all_make_delhide(mem, chr, idx, pool->slots.workBuffer);
+                op_mdc_all_make_delhide(mem, chr, idx, EE_GET(void *, pool->slots.workBuffer));
             }
             st = opus_get_chr_status_index(chr, 0, 0);
             {
@@ -1009,7 +1009,7 @@ u16 *opu_mdc(ScriptThread *th, u16 *pc)
             break;
         }
     case 0x1000:
-        opus_mdc_free(resource, chr, th->pool.heap);
+        opus_mdc_free(resource, chr, EE_GET(void *, th->pool.heap));
         pc += 2;
         break;
     case 0x2000:
@@ -1037,7 +1037,7 @@ u16 *opu_mdc(ScriptThread *th, u16 *pc)
         m100->flags |= 0x40;
         EE_PROTO(int (*)(OpMdDrawReq *, ScriptThread *, OpusPool *, ScriptSub *, const s16 *), opps_mdc_point4_init)(m100, th, pool, sub, (s16 *)pc + 1);
         pc += 6;
-        pool->packetCursor = op1_mdc_draw(mdc, m100, slot, th->localMatrix[0], th->m2C0[0]);
+        pool->packetCursor = EE_PUT(op1_mdc_draw(mdc, m100, slot, th->localMatrix[0], th->m2C0[0]));
         break;
     case 0x3000:
         break;
@@ -1110,7 +1110,7 @@ u16 *opu_mdc(ScriptThread *th, u16 *pc)
 u16 *opu_situation(ScriptThread *th, u16 *pc)
 {
     u_long128 buf[64];
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     switch ((s16)th->flags & 0xF000) {
     case 0:
@@ -1138,7 +1138,7 @@ u16 *opu_situation(ScriptThread *th, u16 *pc)
 /* DEBT(FAKE): This C reconstruction reproduces handwritten assembly for assembler delay-slot control, assembly control flow. */
 u16 *opu_matrix_bone(ScriptThread *s2, u16 *s3)
 {
-    ScriptSub *s4 = s2->sub;
+    ScriptSub *s4 = EE_GET(ScriptSub *, s2->sub);
     Chr *s5 = owu_chr_hd[s4->characterId];
     int s0;
     void *m40, *m80, *mC0;
@@ -1183,7 +1183,7 @@ void MsEffectWaitFlag(int a);
 u16 *opu_mdc_break(ScriptThread *th, u16 *pc)
 {
     OpusPool *pool = &th->pool;
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     Chr *chr = owu_chr_hd[sub->characterId];
     MdcBreakWork *work;
     int i;
@@ -1211,10 +1211,10 @@ u16 *opu_mdc_break(ScriptThread *th, u16 *pc)
             Ch_TextureSetImageBase(chr, -1, 0x3C00);
             center = th->m40;
             Ch_TextureSetClutBase(chr, -1, 0x2EE0);
-            op_mdc_all_make_delhide((MdcHdr *)EE_ADDR(MDC_BREAK_MODEL), chr, 0, pool->slots.workBuffer);
+            op_mdc_all_make_delhide((MdcHdr *)EE_ADDR(MDC_BREAK_MODEL), chr, 0, EE_GET(void *, pool->slots.workBuffer));
             op_mdc_mem_transfer_cue_free(chr);
             params = (MdcBreakParams *)((u8 *)pc + (s16)pc[1]);
-            sub->a8.breakWork = work;
+            sub->a8.breakWork = EE_PUT(work);
             opus_rt_m_chara(th, sub->characterId, sub->params[0].w, sub->params[0].xyz, sub->pos, th->inBattle);
             pc += 2;
             opus_get_bone_vertex(center, chr, 0x8010);
@@ -1222,7 +1222,7 @@ u16 *opu_mdc_break(ScriptThread *th, u16 *pc)
         }
         break;
     case 0x1000:
-        work = sub->a8.breakWork;
+        work = EE_GET(struct MdcBreakWork *, sub->a8.breakWork);
         Ch_TextureLoadImage(chr, -1);
         pc += 1;
         Ch_TextureLoadClut(chr, -1);
@@ -1234,7 +1234,7 @@ u16 *opu_mdc_break(ScriptThread *th, u16 *pc)
         opu_code_name_print(th, pc);
         Ch_TextureSetImageBase(chr, -1, -1);
         Ch_TextureSetClutBase(chr, -1, -1);
-        i = ((u8 *)sub->a8.breakWork - (u8 *)EE_ADDR(MDC_BREAK_BASE)) / MDC_BREAK_STRIDE;
+        i = ((u8 *)EE_GET(struct MdcBreakWork *, sub->a8.breakWork) - (u8 *)EE_ADDR(MDC_BREAK_BASE)) / MDC_BREAK_STRIDE;
         bit = 1;
         while (i > 0) {
             bit <<= 1;

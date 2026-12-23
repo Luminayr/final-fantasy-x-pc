@@ -46,7 +46,7 @@ void opu_main_host(int id_, int chr_)
 
     u16 *pc;
     s16 *seq;
-    s32 flag;
+    s32 flag, word;
     s32 idx;
 
     u8 *cnt;
@@ -58,13 +58,13 @@ void opu_main_host(int id_, int chr_)
 
         u8 *s;
         u8 *d;
-        OpusPool **slot;
+        EePtr *slot;
         D_0054D5E0 = th;
         r2_2_1 = (uptr)D_0054D5E8;
-        slot = &((OpusPool **)r2_2_1)[id];
+        slot = &((EePtr *)r2_2_1)[id];
         s = (u8 *)g_OpCameraMatrix;
 
-        res = *slot;
+        res = EE_GET(OpusPool *, *slot);
         d = (u8 *)th->localMatrix;
         O4_M_COPY(d, 0, s, 0);
     }
@@ -92,7 +92,7 @@ void opu_main_host(int id_, int chr_)
     } else {
         th->updatesPaused = 0;
     }
-    seq = th->activeList;
+    seq = EE_GET(s16 *, th->activeList);
     flag = th->secondPass;
 loop:
     idx = seq[th->listCursor];
@@ -105,33 +105,34 @@ loop:
         th->listCursor = 0;
         goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
     }
-    sub = &th->pool.slots.subs[idx];
+    sub = &EE_GET(ScriptSub *, th->pool.slots.subs)[idx];
     th->slotIndex = idx;
     th->taskIndex = 0;
-    th->sub = sub;
+    th->sub = EE_PUT(sub);
 inner:
     if (th->skipFirstPass != 0 && (s8)flag == 0) {
         goto vu; /* DEBT(GOTO): preserve ee-gcc CFG */
     }
     n = (u16)th->taskIndex;
 
-    pc = sub->tasks.pc[(s16)n];
-    if (pc != 0) {
+    word = sub->tasks.tagged[(s16)n];
+    if (word != 0) {
         n0 = n;
         /* DEBT(FAKE): the task index copy stays a plain copy (not a shared shifted value) */
         if ((s8)flag == 0) {
-            if ((sptr)pc <= 0) {
+            if (word <= 0) {
                 goto skip; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
             if (th->updatesPaused != 0) {
                 goto skip; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
+            pc = EE_GET(u16 *, word);
             goto run; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
-        if ((sptr)pc >= 0) {
+        if (word >= 0) {
             goto skip; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
-        pc = (u16 *)((uptr)pc & ~OPUS_PC_SECOND_PASS);
+        pc = EE_GET(u16 *, word & ~OPUS_PC_SECOND_PASS);
         goto run; /* DEBT(GOTO): preserve ee-gcc CFG */
     }
 skip:
@@ -196,7 +197,7 @@ vu:
     }
 next:
     th->listCursor = (u16)th->listCursor + 1;
-    seq = th->activeList;
+    seq = EE_GET(s16 *, th->activeList);
     goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
 run:
     cnt = sub->waitTicks;
@@ -216,7 +217,7 @@ op_loop:
         s16 op = *pc;
         th->flags = op;
         if (op & 0x100) {
-            pc = res->callbacks->commands[op & 0xFF](th, pc);
+            pc = EE_GET(OpusCommandHandler, EE_GET(u32 *, EE_GET(OpusCallbacks *, res->callbacks)->commands)[op & 0xFF])(th, pc);
         } else {
             pc = g_OpusCommandHandlerTable[op & 0xFF](th, pc);
         }
@@ -236,12 +237,13 @@ op_loop:
         *(u8 *)r2_2_1 = v;
     }
     th->yieldTicks = 0;
-    if (pc != 0 && (s8)th->secondPass != 0) {
-        pc = (u16 *)((uptr)pc | OPUS_PC_SECOND_PASS);
+    word = EE_PUT(pc);
+    if (word != 0 && (s8)th->secondPass != 0) {
+        word |= OPUS_PC_SECOND_PASS;
     }
     n = (u16)th->taskIndex;
 
-    sub->tasks.pc[(s16)n] = pc;
+    sub->tasks.tagged[(s16)n] = word;
     flag = th->secondPass;
     goto skip; /* DEBT(GOTO): preserve ee-gcc CFG */
 done:
@@ -252,13 +254,13 @@ done:
 
 u16 *opu_end(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     OpEffectStatus *e;
 
     if (th->taskIndex == 0) {
         OPUS_TASKS_CLEAR(sub->tasks);
         e = &owu_eff_status[sub->effectIndex];
-        if (e->sub == sub && (e->key & 0xF0000000) == 0x40000000) {
+        if (EE_GET(ScriptSub *, e->sub) == sub && (e->key & 0xF0000000) == 0x40000000) {
             th->yieldTicks = 0x78;
             return pc;
         }
@@ -275,7 +277,7 @@ u16 *opu_end(ScriptThread *th, u16 *pc)
 
 u16 *opu_et_end(ScriptThread *th, u16 *pc)
 {
-    OpEffectStatus *e = &owu_eff_status[th->sub->effectIndex];
+    OpEffectStatus *e = &owu_eff_status[EE_GET(ScriptSub *, th->sub)->effectIndex];
     int key = e->key;
     int type;
 
@@ -308,7 +310,7 @@ u16 *opu_end_no(ScriptThread *th, u16 *pc)
 {
     OpusPool *o = &th->pool;
 
-    if (opus_no_get(o, th->sub, (s16)pc[1]) == o->slots.subs) {
+    if (opus_no_get(o, EE_GET(ScriptSub *, th->sub), (s16)pc[1]) == EE_GET(ScriptSub *, o->slots.subs)) {
         return opu_end(th, pc);
     }
     th->yieldTicks = 1;
@@ -322,7 +324,7 @@ u16 *opu_wait(ScriptThread *th, u16 *pc) {
 
 u16 *opu_wait_cond(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     switch ((s16)th->flags & 0xF000) {
     case 0:
@@ -345,7 +347,7 @@ u16 *opu_wait_cond(ScriptThread *th, u16 *pc)
         }
         break;
     case 0x8000:
-        if (opus_no_get(&th->pool, sub, (s16)pc[1]) == th->pool.slots.subs) {
+        if (opus_no_get(&th->pool, sub, (s16)pc[1]) == EE_GET(ScriptSub *, th->pool.slots.subs)) {
             pc += 2;
         } else {
             th->yieldTicks = 1;
@@ -364,7 +366,7 @@ u16 *opu_wait_cond(ScriptThread *th, u16 *pc)
 
 u16 *opu_float_move(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     ScriptSub *tgt;
     u16 flags = th->flags;
     u32 raw;
@@ -464,16 +466,16 @@ u16 *opu_gw(ScriptThread *th, u16 *pc)
     float *dp;
 
     if (flags & 0x400) {
-        src = opus_no_get(&th->pool, th->sub, (s16)pc[1]);
+        src = opus_no_get(&th->pool, EE_GET(ScriptSub *, th->sub), (s16)pc[1]);
         flags = th->flags;
         if ((flags & 0xFF) == 0xA9) {
             dst = src;
         } else {
-            dst = th->sub;
+            dst = EE_GET(ScriptSub *, th->sub);
         }
         pc += 1;
     } else {
-        dst = th->sub;
+        dst = EE_GET(ScriptSub *, th->sub);
         src = dst;
     }
     if (flags & 0x800) {
@@ -538,11 +540,11 @@ u16 *opu_float_cmp(ScriptThread *th, u16 *instruction)
         void *_a0;
         no = *(s16 *)(p + 4);
         _a0 = &th->pool;
-        sub = opus_no_get(_a0, th->sub, no);
+        sub = opus_no_get(_a0, EE_GET(ScriptSub *, th->sub), no);
         p += 2;
         flags = th->flags;
     } else {
-        sub = th->sub;
+        sub = EE_GET(ScriptSub *, th->sub);
     }
     if (flags & 0x800) {
         step = 6;
@@ -613,7 +615,7 @@ int MsGetDamageInfo(int a, int b, int *x, int *y, int *z);
 
 u16 *opu_gw_etc(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     s32 op = (s16)th->flags & 0xF000;
     OpEffectStatus *es = &owu_eff_status[sub->effectIndex];
     s32 off = ((u8 *)pc)[2];
@@ -677,7 +679,7 @@ u16 *opu_gw_etc(ScriptThread *th, u16 *pc)
 }
 
 void opus_osu_init_group(u16 i, u16 n) {
-    u_long128 *p = (u_long128 *)D_0054D5E8[i]->slots.subs;
+    u_long128 *p = (u_long128 *)EE_GET(ScriptSub *, EE_GET(OpusPool *, D_0054D5E8[i])->slots.subs);
     int cnt = n;
 
     for (; cnt != 0; cnt--) {
@@ -696,7 +698,7 @@ void opus_osu_init(ScriptSub *b) {
 void opus_osu_copy(OpusPool *p, ScriptSub *b, ScriptSub *parent)
 {
     OPUS_PARAM_QUAD(b->params[0]) = OPUS_PARAM_QUAD(parent->params[0]);
-    b->parentIndex = (u32)((u8 *)parent - (u8 *)p->slots.subs) / sizeof(*parent);
+    b->parentIndex = (u32)((u8 *)parent - (u8 *)EE_GET(ScriptSub *, p->slots.subs)) / sizeof(*parent);
     OPUS_PARAM_QUAD(b->params[1]) = OPUS_PARAM_QUAD(parent->params[1]);
     *(u_long128 *)b->pos = *(u_long128 *)parent->pos;
     b->resourceIndex = parent->resourceIndex;
@@ -728,7 +730,7 @@ int opus_prog_on(OpusPool *pool, int key)
 {
     OpusPool *o = pool;
     u16 max = o->slots.count - 1;
-    s16 *list = o->slots.lists[key];
+    s16 *list = EE_GET(s16 *, o->slots.lists[key]);
     s16 i;
     s16 j;
 
@@ -758,7 +760,7 @@ int opus_prog_on_id(OpusPool *pool, s16 id, int key)
 {
     OpusPool *o = pool;
     u16 max = o->slots.count - 1;
-    s16 *list = o->slots.lists[key];
+    s16 *list = EE_GET(s16 *, o->slots.lists[key]);
     s16 *p;
     s16 i;
     s16 j;
@@ -790,8 +792,8 @@ found_slot:
 /* Load the work pointer before testing which release path owns it. */
 static inline void *slotWorkPointer(ScriptSub *sub)
 {
-    void **ptr = &sub->work.ptr;
-    return *ptr;
+    EE_PTR(void) *ptr = &sub->work.ptr;
+    return EE_GET(void *, *ptr);
 }
 
 void opus_prog_off(OpusPool *pool, s16 id)
@@ -805,21 +807,21 @@ void opus_prog_off(OpusPool *pool, s16 id)
     } else {
         o = pool;
     }
-    p = o->slots.lists[1];
+    p = EE_GET(s16 *, o->slots.lists[1]);
     while ((v = *p) >= 0) {
         if (v == id) {
             goto found; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
         p++;
     }
-    p = o->slots.lists[0];
+    p = EE_GET(s16 *, o->slots.lists[0]);
     while ((v = *p) >= 0) {
         if (v == id) {
             goto found; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
         p++;
     }
-    p = o->slots.lists[2];
+    p = EE_GET(s16 *, o->slots.lists[2]);
     while ((v = *p) >= 0) {
         if (v == id) {
             goto found; /* DEBT(GOTO): preserve ee-gcc CFG */
@@ -835,16 +837,16 @@ found:
             p++;
         }
         *p = -1;
-        sub = &o->slots.subs[id];
+        sub = &EE_GET(ScriptSub *, o->slots.subs)[id];
         {
             OPUS_TASKS_CLEAR(sub->tasks);
         }
         if (slotWorkPointer(sub) != 0) {
             if (sub->drawSelector != 3) {
-                op_free(o->heap, sub->work.ptr);
+                op_free(EE_GET(void *, o->heap), EE_GET(void *, sub->work.ptr));
                 sub->work.ptr = 0;
             } else {
-                o->callbacks->pool.releaseSub(sub);
+                EE_GET(void (*)(struct ScriptSub *), EE_GET(OpusCallbacks *, o->callbacks)->pool.releaseSub)(sub);
             }
             sub->work.ptr = 0;
         }
@@ -855,7 +857,7 @@ found:
 void opus_draw_on(IdList *o, s16 id)
 {
     u16 n = o->count - 1;
-    s16 *list = o->draw_list;
+    s16 *list = EE_GET(s16 *, o->draw_list);
     int i;
 
     for (i = 0; i < n; i++) {
@@ -871,7 +873,7 @@ done:
 }
 
 void opus_draw_off(IdList *o, s16 id) {
-    s16 *p = o->draw_list;
+    s16 *p = EE_GET(s16 *, o->draw_list);
     int value;
     while ((value = *p) >= 0) {
         if (value == id) {
@@ -898,40 +900,40 @@ ScriptSub *opus_no_get(OpusPool *o, ScriptSub *sub, s16 id)
 
     if (id >= 0) {
     search:
-        p = o->slots.lists[1];
+        p = EE_GET(s16 *, o->slots.lists[1]);
         while ((idx = *p) >= 0) {
-            cur = &o->slots.subs[idx];
+            cur = &EE_GET(ScriptSub *, o->slots.subs)[idx];
             p++;
             r2_3_1 = cur->serial;
             if (r2_3_1 == id && cur->resourceIndex == sub->resourceIndex) {
                 return cur;
             }
         }
-        p = o->slots.lists[0];
+        p = EE_GET(s16 *, o->slots.lists[0]);
         while ((idx = *p) >= 0) {
-            cur = &o->slots.subs[idx];
+            cur = &EE_GET(ScriptSub *, o->slots.subs)[idx];
             p++;
             r2_3_1 = cur->serial;
             if (r2_3_1 == id && cur->resourceIndex == sub->resourceIndex) {
                 return cur;
             }
         }
-        p = o->slots.lists[2];
+        p = EE_GET(s16 *, o->slots.lists[2]);
         while ((idx = *p) >= 0) {
-            cur = &o->slots.subs[idx];
+            cur = &EE_GET(ScriptSub *, o->slots.subs)[idx];
             p++;
             r2_3_1 = cur->serial;
             if (r2_3_1 == id && cur->resourceIndex == sub->resourceIndex) {
                 return cur;
             }
         }
-        return o->slots.subs;
+        return EE_GET(ScriptSub *, o->slots.subs);
     }
     if (id == -0x100) {
         return sub;
     }
     if (id == -1) {
-        cur = &o->slots.subs[sub->parentIndex];
+        cur = &EE_GET(ScriptSub *, o->slots.subs)[sub->parentIndex];
         goto check_live; /* DEBT(GOTO): shares live-check tail with parent-walk loop */
     }
     if (id < -0x3000) {
@@ -942,20 +944,20 @@ ScriptSub *opus_no_get(OpusPool *o, ScriptSub *sub, s16 id)
     }
     if ((id & 0xFF00) == 0xFE00) {
         OpEffectStatus *tbl = owu_eff_status;
-        cur = tbl[sub->effectIndex].sub;
+        cur = EE_GET(ScriptSub *, tbl[sub->effectIndex].sub);
         id = (cur->serial & 0x7FF0) | (id & 0xF);
         goto search; /* DEBT(GOTO): jumps back to positive-id search */
     }
     cur = sub;
     while (id < 0) {
-        cur = &o->slots.subs[cur->parentIndex];
+        cur = &EE_GET(ScriptSub *, o->slots.subs)[cur->parentIndex];
         id++;
     }
 check_live:
     if (cur->tasks.tagged[0] != 0) {
         return cur;
     }
-    return o->slots.subs;
+    return EE_GET(ScriptSub *, o->slots.subs);
 }
 
 ScriptSub *opus_get_osu_by_draw(OpusPool *o, ScriptSub *sub, u8 type, int any)
@@ -966,9 +968,9 @@ ScriptSub *opus_get_osu_by_draw(OpusPool *o, ScriptSub *sub, u8 type, int any)
     u8 id;
 
     if (o == 0) {
-        o = D_0054D5E8[0];
+        o = EE_GET(OpusPool *, D_0054D5E8[0]);
         any = 1;
-        sub = o->slots.subs;
+        sub = EE_GET(ScriptSub *, o->slots.subs);
         goto start; /* DEBT(GOTO): return block sits between the default-arg block and the loop */
     } else {
         goto start; /* DEBT(GOTO): preserve ee-gcc CFG */
@@ -976,10 +978,10 @@ ScriptSub *opus_get_osu_by_draw(OpusPool *o, ScriptSub *sub, u8 type, int any)
 found:
     return cur;
 start:
-    p = o->slots.draw_list;
+    p = EE_GET(s16 *, o->slots.draw_list);
     id = sub->resourceIndex;
     for (; (idx = *p) >= 0; p++) {
-        cur = &o->slots.subs[idx];
+        cur = &EE_GET(ScriptSub *, o->slots.subs)[idx];
         if (cur->drawSelector == type) {
             if (any != 0 || cur->resourceIndex == id) {
                 goto found; /* DEBT(GOTO): preserve ee-gcc CFG */

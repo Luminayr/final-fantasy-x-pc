@@ -15,8 +15,8 @@ typedef struct BattleEffectScript {
 /* Slots at +8, +0x14 and +0x18 include integer-returning and bare return stubs.
  * The resident code does not establish a common call signature. */
 typedef union BattleEffectEntry {
-    int (*withResult)(void);
-    void (*withoutResult)(void);
+    EE_PTR(int (void)) withResult;
+    EE_PTR(void (void)) withoutResult;
 } BattleEffectEntry;
 
 /* Names describe the call sites in Sg_Main. Either phase can advance a scene. */
@@ -28,13 +28,13 @@ enum BattleEffectPhase {
 /* Common 0x40-byte EE prefix. Some overlays replace both phase callbacks
  * after loading. Only Opus images continue with OpusPoolCallbacks. */
 typedef struct BattleEffectOverlay {
-    int (*start)(int effectId);
-    int (*release)(int); /* DEBT(TYPE): event cleanup needs the int return convention, but ignores the result. */
+    EE_PTR(int (int effectId)) start;
+    EE_PTR(int (int)) release; /* DEBT(TYPE): event cleanup needs the int return convention, but ignores the result. */
     BattleEffectEntry callback08;
-    void (*beforeCamera)(int);
-    void (*drawPass)(int);
+    EE_PTR(void (int)) beforeCamera;
+    EE_PTR(void (int)) drawPass;
     BattleEffectEntry callbacks14[2];
-    BattleEffectScript *script;
+    EE_PTR(BattleEffectScript) script;
     BattleEffectEntry callbacks20[8]; /* optional vectors at 0x20 through 0x3c */
 } BattleEffectOverlay;
 

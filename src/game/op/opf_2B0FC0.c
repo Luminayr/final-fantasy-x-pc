@@ -13,7 +13,7 @@ u16 *opf_normal(ScriptThread *thread, u16 *pc)
 {
     u16 *ret;
 
-    OPF_POS_FROM_PARAM(ret, thread->sub, pc);
+    OPF_POS_FROM_PARAM(ret, EE_GET(ScriptSub *, thread->sub), pc);
     return ret;
 }
 
@@ -31,7 +31,7 @@ static inline u32 opfAngleBits(const ScriptSub *sub)
 
 static inline u16 *opfOrbit(ScriptThread *th, u16 *pc, int relativeHeight)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     ScriptSub *origin = opus_no_get(&th->pool, sub, sub->motion.id[0]);
     u32 ang;
     float *sineTable;
@@ -93,7 +93,7 @@ u16 *opf_cir_y(ScriptThread *th, u16 *pc)
 
 u16 *opf_cir2(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     ScriptSub *s1;
     ScriptSub *s2;
     u32 ang;
@@ -166,7 +166,7 @@ u16 *opf_cir2(ScriptThread *th, u16 *pc)
 
 static inline u16 *opfCircle(ScriptThread *th, u16 *pc, int xy)
 {
-    ScriptSub *s = th->sub;
+    ScriptSub *s = EE_GET(ScriptSub *, th->sub);
     float angle = *OPUS_FLOAT_AT(s, s->motion.circle.angleOffset);
     float radius = *OPUS_FLOAT_AT(s, s->motion.circle.radiusOffset);
     float height = (s->motion.circle.heightOffset != 0) ? *OPUS_FLOAT_AT(s, s->motion.circle.heightOffset) : 0.0f;
@@ -200,7 +200,7 @@ u16 *opf_cirz_gw(ScriptThread *th, u16 *pc)
 
 u16 *opf_sph(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     float *point = th->m40[0];
     ScriptSub *origin = opus_no_get(&th->pool, sub, sub->motion.id[0]);
     u_long128 q;
@@ -228,7 +228,7 @@ static inline void opfStorePosition(float *dst, u_long128 q)
 
 u16 *opf_rel(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     OpusPool *pool = &th->pool;
     ScriptSub *first;
     ScriptSub *second;
@@ -260,7 +260,7 @@ u16 *opf_rel(ScriptThread *th, u16 *pc)
 
 u16 *opf_rel2(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     ScriptSub *target = opus_no_get(&th->pool, sub, sub->motion.id[0]);
     float x = sub->interpolationStartX;
     float *dst;
@@ -285,15 +285,15 @@ void func_002EA328(int status) __attribute__((noreturn));
 
 void opf_spl_gw(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     ScriptSub *base = opus_no_get(&th->pool, sub, sub->motion.spline.source);
-    OpuSplBuf *sp = base->work.spline;
+    OpuSplBuf *sp = EE_GET(struct OpuSplBuf *, base->work.spline);
 
     if (sp == 0) {
         DebugPrintf(g_OpfSplNoTableMsg);
         func_002EA328(1);
     }
-    op_spline_xyz(th->result.values[0], *OPUS_FLOAT_AT(sub, sub->motion.spline.factorOffset) * (1.0f / 256.0f), sp->path.values, sp->table, sp->count);
+    op_spline_xyz(th->result.values[0], *OPUS_FLOAT_AT(sub, sub->motion.spline.factorOffset) * (1.0f / 256.0f), EE_GET(float *, sp->path.values), EE_GET(float *, sp->table), sp->count);
     if (sp->local != 0) {
         op_xyz_scale(sub->pos, th->result.values[0], 16.0f);
     } else {

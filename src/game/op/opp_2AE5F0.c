@@ -230,7 +230,7 @@ u8 *opp_anmm_gw_bscale(ScriptThread *o, OpusPool *arg1, u8 *pc, AnimWork *w)
     float scale;
     u8 off = p->dst;
 
-    MsGetChrScale(o->sub->characterId, o->mC0[0]);
+    MsGetChrScale(EE_GET(ScriptSub *, o->sub)->characterId, o->mC0[0]);
     scale = o->mC0[0][1];
     if (scale < 0.0f) {
         scale = -scale;
@@ -252,7 +252,7 @@ u8 *opp_anmm_seq(ScriptThread *o, OpusPool *r, u8 *pc, AnimWork *w)
 
     cnt = t0->count;
     base = t0->first;
-    animation = w->animation;
+    animation = EE_GET(ShapeAnimation *, w->animation);
     if (cnt == -1) {
         r2 = (u16)animation->frameCount;
         r2 -= base;
@@ -287,7 +287,7 @@ u8 *opp_anmm_fin_en_bone5(ScriptThread *arg0, OpusPool *r, u8 *pc, AnimWork *w)
 
     tbl = (s16 *)(pc + p->arg);
     count = *tbl;
-    sub = &r->slots.subs[w->subIndex];
+    sub = &EE_GET(ScriptSub *, r->slots.subs)[w->subIndex];
     idx = op_irandom_p(count);
     if (idx >= count) {
         idx = count - 1;
@@ -320,7 +320,7 @@ float opus_cwidth_scale_get(int id, int v);
 u8 *opp_anmm_scale_cscale(ScriptThread *o, OpusPool *r, u8 *pc, AnimWork *w)
 {
     OppCmdScaleRange *p = (OppCmdScaleRange *)pc;
-    ScriptSub *sub = &r->slots.subs[w->subIndex];
+    ScriptSub *sub = &EE_GET(ScriptSub *, r->slots.subs)[w->subIndex];
     int mode = o->flags & 0xE00;
     s16 *dst = oppAnimField(w, g_OppAnimChannelOffsetTable[(o->flags & 0x7000) >> 12]);
     s16 v = *dst;
@@ -441,10 +441,10 @@ void opp_blur(ScriptThread *o, OpusPool *b)
 
     v0 = g->frame.ad.data & 0x1FF;
     OPP_KEEP(v0);
-    p = (OppSpritePacket *)b->packetCursor;
+    p = (OppSpritePacket *)EE_GET(u8 *, b->packetCursor);
     OPP_SEQ();
     fl = v0 & 0xFFFF;
-    t = o->sub;
+    t = EE_GET(ScriptSub *, o->sub);
     if (fl == 0) {
         fl = 0xD00;
     } else {
@@ -566,7 +566,7 @@ void opp_blur(ScriptThread *o, OpusPool *b)
         }
     }
     p++;
-    b->packetCursor = (u8 *)p;
+    b->packetCursor = EE_PUT((u8 *)p);
 }
 
 

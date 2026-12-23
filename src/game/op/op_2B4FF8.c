@@ -263,8 +263,8 @@ void op_spline_xyz(float *dst, float t, float *pts, float *tbl, int n)
 
     idx = g_OpScratchStackIdx;
     nxt = idx + 1;
-    buf = g_OpScratchStack.samples[idx];
-    g_OpScratchStack.samples[nxt] = buf + ((n + 3) & 0xFC);
+    buf = EE_GET(float *, g_OpScratchStack.samples[idx]);
+    g_OpScratchStack.samples[nxt] = EE_PUT(buf + ((n + 3) & 0xFC));
     g_OpScratchStackIdx = nxt;
     mx = tbl + n;
     my = mx + n;

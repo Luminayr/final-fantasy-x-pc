@@ -32,8 +32,8 @@ typedef struct OpWeaponTrail {
     s16 visiblePairs;
     s16 firstPair;
     u8 pad0C[0xC];
-    OpTrailPair *history;
-    OpTrailPair *pairs;
+    EE_PTR(OpTrailPair) history;
+    EE_PTR(OpTrailPair) pairs;
 } OpWeaponTrail;
 
 u8 *weaponShadowDraw(OpWeaponTrail *trail, s32 progress, u8 *packet, u32 startColor, u32 endColor, s16 alphaMode);
@@ -42,9 +42,9 @@ u8 *weaponShadowDraw(OpWeaponTrail *trail, s32 progress, u8 *packet, u32 startCo
  * Entry zero holds the initial cursor. Each allocation pushes one address. */
 enum { OP_SCRATCH_DEPTH = 32 };
 typedef union OpScratchStack {
-    uptr address[OP_SCRATCH_DEPTH];
-    u8 *cursor[OP_SCRATCH_DEPTH];
-    float *samples[OP_SCRATCH_DEPTH];
+    u32 address[OP_SCRATCH_DEPTH];
+    EE_PTR(u8) cursor[OP_SCRATCH_DEPTH];
+    EE_PTR(float) samples[OP_SCRATCH_DEPTH];
 } OpScratchStack;
 
 extern OpScratchStack g_OpScratchStack;
@@ -174,10 +174,10 @@ typedef struct OpuSplBuf {
     u8 pad02[5];
     s8 local;
     union {
-        OpuSplinePoint *points;
-        float *values; /* Flat view for the shared spline routines. */
+        EE_PTR(OpuSplinePoint) points;
+        EE_PTR(float) values; /* Flat view for the shared spline routines. */
     } path;
-    float *table;
+    EE_PTR(float) table;
 } OpuSplBuf;
 
 void op_spline_xyz_table(float *tbl, float *pts, int n);

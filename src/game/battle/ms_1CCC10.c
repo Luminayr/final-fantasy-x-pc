@@ -241,7 +241,7 @@ void MsEffectStart(void)
                 MsMagicEffectEnd(i);
                 FlushCache(0);
                 FlushCache(2);
-                fx->start(eff_id);
+                EE_GET(int (*)(int), fx->start)(eff_id);
                 Sg_EffectRoutineEnable(1);
             }
             break;
@@ -337,10 +337,10 @@ void MsEffectProcess(int mode) {
 
     switch (mode) {
     case EFFECT_BEFORE_CAMERA:
-        g_OpusCallbacks.effect.beforeCamera(0);
+        EE_GET(void (*)(int), g_OpusCallbacks.effect.beforeCamera)(0);
         break;
     case EFFECT_DRAW_PASS:
-        g_OpusCallbacks.effect.drawPass(0);
+        EE_GET(void (*)(int), g_OpusCallbacks.effect.drawPass)(0);
         break;
     }
     if (MsGetChrTop() != 0) {
@@ -356,10 +356,10 @@ void MsEffectProcess(int mode) {
                     }
                     continue;
                 }
-                obj->beforeCamera(0);
+                EE_GET(void (*)(int), obj->beforeCamera)(0);
                 continue;
             loop_c1:
-                obj->drawPass(0);
+                EE_GET(void (*)(int), obj->drawPass)(0);
             }
         }
     }
@@ -373,10 +373,10 @@ void MsEffectProcess(int mode) {
             }
             return;
         }
-        obj->beforeCamera(0);
+        EE_GET(void (*)(int), obj->beforeCamera)(0);
         return;
     end_c1:
-        obj->drawPass(0);
+        EE_GET(void (*)(int), obj->drawPass)(0);
     }
 }
 
@@ -407,7 +407,7 @@ void MsEffectFree(int id) {
                 {
                     BattleEffectOverlay *fx = c->effectOverlay;
 
-                    fx->release(0);
+                    EE_GET(int (*)(int), fx->release)(0);
                 }
                 FlushCache(0);
                 op_ovl_effect_free();
@@ -424,7 +424,7 @@ void MsEffectCamRegist(BtlChr *o) {
     if (g_MsDebugEffectScript != 0) {
         MsAtelCamRegist(g_MsDebugEffectScript);
     } else if (p != 0 && p->script != 0) {
-        MsAtelCamRegist(p->script);
+        MsAtelCamRegist(EE_GET(BattleEffectScript *, p->script));
     }
 }
 
@@ -892,7 +892,7 @@ void MsEventEffectProcess(void)
     if (D_00662618 == 6) {
         if (g_MsEventEffectOverlay != 0) {
             FlushCache(0);
-            g_MsEventEffectOverlay->release(0);
+            EE_GET(int (*)(int), g_MsEventEffectOverlay->release)(0);
             FlushCache(0);
             MsEffectCameraEnd(1);
             op_ovl_effect_free();
@@ -928,7 +928,7 @@ int MsEventEffectStart(int a) {
         cb = g_MsEventEffectOverlay;
         FlushCache(0);
         FlushCache(2);
-        cb->start(id);
+        EE_GET(int (*)(int), cb->start)(id);
         g_MsEventEffectCounter++;
     }
     return D_00662618;

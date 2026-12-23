@@ -54,7 +54,7 @@ typedef struct OvlR6Obj {
 
 extern int g_OpEffectPacketCursor;
 
-extern OvlR6Obj *D_0054D5E8[];
+extern EePtr D_0054D5E8[];
 
 void opu_main_host(int, int);
 
@@ -72,7 +72,7 @@ extern int func_002EF240(char *, ...);
 
 void opus_ovl_run_post_unchecked(void)
 {
-    OvlR6Obj *o = D_0054D5E8[1];
+    OvlR6Obj *o = EE_GET(OvlR6Obj *, D_0054D5E8[1]);
 
     (void)*(volatile u32 *)ffxFixedAddress(0x10000000);
     if (o->w58 == 0) {

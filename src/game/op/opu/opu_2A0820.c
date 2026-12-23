@@ -20,14 +20,14 @@ ScriptSub *opus_osu_set(OpusPool *p, ScriptSub *arg, u16 *pc, int key)
     if (i < 0) {
         return 0;
     }
-    b = &p->slots.subs[i];
+    b = &EE_GET(ScriptSub *, p->slots.subs)[i];
     opus_osu_init(b);
     opus_osu_copy(p, b, arg);
     b->serial = p->slots.serial;
     if ((u16)++p->slots.serial > 0xFFEF) {
         p->slots.serial = -0x8000;
     }
-    b->tasks.pc[0] = pc;
+    b->tasks.pc[0] = EE_PUT(pc);
     return b;
 }
 
@@ -42,12 +42,12 @@ u16 *opu_unit(ScriptThread *th, u16 *pc)
     int serial;
 
     if (th->updatesPaused != 0) {
-        th->result.self = th;
+        th->result.self = EE_PUT(th);
         return pc + 2;
     }
     pool = &th->pool;
-    parent = th->sub;
-    unit = &th->pool.slots.subs[opus_prog_on(pool, (th->flags & 0x3000) >> 12)];
+    parent = EE_GET(ScriptSub *, th->sub);
+    unit = &EE_GET(ScriptSub *, th->pool.slots.subs)[opus_prog_on(pool, (th->flags & 0x3000) >> 12)];
     opus_osu_init(unit);
     opus_osu_copy(pool, unit, parent);
     unit->serial = (u16)th->pool.slots.serial;
@@ -56,14 +56,14 @@ u16 *opu_unit(ScriptThread *th, u16 *pc)
     if ((u16)serial > 0xFFEF) {
         th->pool.slots.serial = -0x8000;
     }
-    unit->tasks.pc[0] = opusJumpAt(pc, 1);
-    th->result.unit = unit;
+    unit->tasks.pc[0] = EE_PUT(opusJumpAt(pc, 1));
+    th->result.unit = EE_PUT(unit);
     return pc + 2;
 }
 
 u16 *opu_unit_en(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     OpEffectStatus *e = &owu_eff_status[sub->effectIndex];
     u16 base;
     int i;
@@ -78,7 +78,7 @@ u16 *opu_unit_en(ScriptThread *th, u16 *pc)
         }
         for (i = 0; i < e->targetCount; i++) {
             opu_unit(th, pc);
-            b = th->result.unit;
+            b = EE_GET(ScriptSub *, th->result.unit);
             id = e->targets[i];
             b->serial = base + i;
             b->characterId = id;
@@ -88,7 +88,7 @@ u16 *opu_unit_en(ScriptThread *th, u16 *pc)
         break;
     case 0x4000:
         opu_unit(th, pc);
-        b = th->result.unit;
+        b = EE_GET(ScriptSub *, th->result.unit);
         b->serial = sub->serial + pc[2];
         pc += 3;
         break;
@@ -139,7 +139,7 @@ u16 *opu_unit_ex(ScriptThread *th, u16 *pc)
     if ((th->flags & 0xF00) == 0) {
         opu_unit(th, pc);
         tbl = (OpuPackedParameter *)opusJumpAt(pc, 2);
-        b = th->result.unit;
+        b = EE_GET(ScriptSub *, th->result.unit);
         pc += 3;
         b->params[0].xyz[0] = tbl[0].xyz[0];
         b->params[0].xyz[1] = tbl[0].xyz[1];
@@ -155,7 +155,7 @@ u16 *opu_unit_ex(ScriptThread *th, u16 *pc)
 
 u16 *opu_task(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     uptr flag = (th->flags & 0x8000) ? OPUS_PC_SECOND_PASS : 0;
     u8 i = (th->flags & 0x3000) >> 12;
 
@@ -167,7 +167,7 @@ u16 *opu_task(ScriptThread *th, u16 *pc)
         }
     } else {
 found:
-        sub->tasks.tagged[i] = (sptr)opusJumpAt(pc, 1) | flag;
+        sub->tasks.tagged[i] = EE_PUT(opusJumpAt(pc, 1)) | flag;
         sub->waitTicks[i] = 0;
     }
     return pc + 2;
@@ -175,7 +175,7 @@ found:
 
 u16 *opu_task_off(ScriptThread *th, u16 *pc) {
     u16 idx = th->flags >> 12;
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     if (idx == 0) {
         sub->tasks.tagged[3] = 0;
@@ -213,7 +213,7 @@ u16 *opu_et_eff(ScriptThread *th, u16 *pc)
 u16 *opu_unit_etc(ScriptThread *th, u16 *pc)
 {
     OpusPool *pool = &th->pool;
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     s16 flags = th->flags;
     int s;
     void *v1_ptr;
@@ -226,7 +226,7 @@ u16 *opu_unit_etc(ScriptThread *th, u16 *pc)
 
         s = cmd->operand.jump;
         p = opus_no_get(pool, sub, id);
-        v1_ptr = pool->slots.subs;
+        v1_ptr = EE_GET(ScriptSub *, pool->slots.subs);
 
         if (p == (ScriptSub *)v1_ptr) {
             if (id != 0) {
@@ -249,8 +249,8 @@ u16 *opu_unit_etc(ScriptThread *th, u16 *pc)
         break;
     }
     case 0x1000: {
-        ScriptSub *first = pool->slots.subs;
-        s16 *tbl = pool->slots.lists[0];
+        ScriptSub *first = EE_GET(ScriptSub *, pool->slots.subs);
+        s16 *tbl = EE_GET(s16 *, pool->slots.lists[0]);
         int idx = (s16)(sub - first);
         int v = *tbl;
 
@@ -291,7 +291,7 @@ u16 *opu_unit_etc(ScriptThread *th, u16 *pc)
         if (s != 0) {
             int sh = s * (int)sizeof(ScriptSub);
             int task = redirect->task;
-            ScriptSub *first = pool->slots.subs;
+            ScriptSub *first = EE_GET(ScriptSub *, pool->slots.subs);
             uptr mask = OPUS_PC_SECOND_PASS;
             int off = redirect->jump;
             ScriptSub *base = (ScriptSub *)((u8 *)first + sh);
@@ -302,18 +302,18 @@ u16 *opu_unit_etc(ScriptThread *th, u16 *pc)
             s = task & (OPUS_TASK_COUNT - 1);
             v1_ptr = &base->tasks.tagged[s];
             bp = (u8 *)base + s;
-            old = *(sptr *)v1_ptr;
+            old = *(u32 *)v1_ptr;
             one = 1;
             nv = old & mask;
-            nv = (uptr)pc + nv + off;
-            *(sptr *)v1_ptr = nv;
+            nv = EE_PUT(pc) + nv + off;
+            *(u32 *)v1_ptr = nv;
             bp[offsetof(ScriptSub, waitTicks)] = one;
         }
         pc += 4;
         break;
     }
     case 0x4000: {
-        OpTimedHandler fn = pool->callbacks->timed;
+        OpTimedHandler fn = EE_GET(OpTimedHandler, EE_GET(OpusCallbacks *, pool->callbacks)->timed);
         s = (s16)pc[1];
 
         if (s == 0) {
@@ -345,7 +345,7 @@ u16 *opu_unit_etc(ScriptThread *th, u16 *pc)
 
 u16 *ope_fin(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     int mode;
     OpuMotionCommand *motion = (OpuMotionCommand *)pc;
 
@@ -386,7 +386,7 @@ typedef struct {
 
 u16 *opu_spl(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     OpuSplBuf *buf;
     s16 i;
 
@@ -400,14 +400,14 @@ u16 *opu_spl(ScriptThread *th, u16 *pc)
         OpuSplinePoint *dst;
 
         n = cmd->count;
-        op_free(th->pool.heap, sub->work.ptr);
-        b = op_malloc(th->pool.heap, sizeof(OpuSplBuf) + n * (sizeof(OpuSplinePoint) + 4 * sizeof(float)));
-        sub->work.spline = b;
+        op_free(EE_GET(void *, th->pool.heap), EE_GET(void *, sub->work.ptr));
+        b = op_malloc(EE_GET(void *, th->pool.heap), sizeof(OpuSplBuf) + n * (sizeof(OpuSplinePoint) + 4 * sizeof(float)));
+        sub->work.spline = EE_PUT(b);
         buf = b;
         buf->count = n;
-        buf->path.points = (OpuSplinePoint *)(buf + 1);
-        buf->table = (float *)(buf->path.points + n);
-        dst = buf->path.points;
+        buf->path.points = EE_PUT((OpuSplinePoint *)(buf + 1));
+        buf->table = EE_PUT((float *)(EE_GET(OpuSplinePoint *, buf->path.points) + n));
+        dst = EE_GET(OpuSplinePoint *, buf->path.points);
         tbl = (s16 *)((u8 *)pc + cmd->serialsOffset);
         mode = cmd->mode;
         for (i = 0; i < n; i++, tbl++) {
@@ -424,7 +424,7 @@ u16 *opu_spl(ScriptThread *th, u16 *pc)
             dst++;
         }
         pc += 4;
-        op_spline_xyz_table(b->table, b->path.values, n);
+        op_spline_xyz_table(EE_GET(float *, b->table), EE_GET(float *, b->path.values), n);
         if (mode == 0) {
             b->local = 1;
         } else {
@@ -441,8 +441,8 @@ u16 *opu_spl(ScriptThread *th, u16 *pc)
         } else {
             t = sub;
         }
-        buf = t->work.spline;
-        op_spline_xyz(th->result.values[0], sub->params[1].w * (1.0f / 256.0f), buf->path.values, buf->table, buf->count);
+        buf = EE_GET(struct OpuSplBuf *, t->work.spline);
+        op_spline_xyz(th->result.values[0], sub->params[1].w * (1.0f / 256.0f), EE_GET(float *, buf->path.values), EE_GET(float *, buf->table), buf->count);
         if (cmd->scale == 0) {
             op_xyz_scale(sub->params[1].xyz, th->result.values[0], 1.0f);
         } else {
@@ -462,15 +462,15 @@ u16 *opu_spl(ScriptThread *th, u16 *pc)
         } else {
             t = sub;
         }
-        buf = t->work.spline;
+        buf = EE_GET(struct OpuSplBuf *, t->work.spline);
         f = sub->params[1].w;
-        op_spline_xyz(th->result.values[0], f * (1.0f / 256.0f), buf->path.values, buf->table, buf->count);
+        op_spline_xyz(th->result.values[0], f * (1.0f / 256.0f), EE_GET(float *, buf->path.values), EE_GET(float *, buf->table), buf->count);
         if (sub->velocity[1].w == 0.0f) {
             f += 0.000001f;
         } else {
             f += sub->velocity[1].w;
         }
-        op_spline_xyz(th->result.values[1], f * (1.0f / 256.0f), buf->path.values, buf->table, buf->count);
+        op_spline_xyz(th->result.values[1], f * (1.0f / 256.0f), EE_GET(float *, buf->path.values), EE_GET(float *, buf->table), buf->count);
         if (cmd->scale == 0) {
             op_xyz_scale(sub->params[1].xyz, th->result.values[0], 1.0f);
         } else {
@@ -496,13 +496,13 @@ u16 *opu_spl(ScriptThread *th, u16 *pc)
 
 u16 *ope_anm(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
-    ShapeAnimation *a = (ShapeAnimation *)op_oef2_a_get(th->pool.resources[sub->resourceIndex].effect, 4, pc[1]);
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
+    ShapeAnimation *a = (ShapeAnimation *)op_oef2_a_get(EE_GET(struct Oef2Hdr *, th->pool.resources[sub->resourceIndex].effect), 4, pc[1]);
 
     sub->drawSelector = 1;
     sub->data.draw.flags = 0x80;
     sub->data.draw.mode.drawId = 0x48;
-    sub->data.draw.playback.anim.animation = a;
+    sub->data.draw.playback.anim.animation = EE_PUT(a);
     sub->data.draw.playback.anim.scale = 0x100;
     sub->data.draw.playback.anim.rotation = 0;
     sub->data.draw.params.word = 0;
@@ -513,8 +513,8 @@ u16 *ope_anm(ScriptThread *th, u16 *pc)
         p[2] = *(u8 *)&th->flags - 0x24;
     }
     opus_draw_on(&th->pool.slots, th->slotIndex);
-    sub->data.draw.playback.anim.current = a->frames;
-    sub->data.draw.playback.anim.packet = (OpShapePacket *)(a->frames[0].offset + (sptr)a);
+    sub->data.draw.playback.anim.current = EE_PUT(a->frames);
+    sub->data.draw.playback.anim.packet = EE_PUT((OpShapePacket *)(a->frames[0].offset + (sptr)a));
     sub->data.draw.playback.anim.index = 0xFFFF;
     sub->data.draw.playback.anim.delay = 0x200;
     sub->data.draw.playback.anim.tick = 0x200;
@@ -523,7 +523,7 @@ u16 *ope_anm(ScriptThread *th, u16 *pc)
 
 u16 *opu_anm_etc(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     u16 flags = th->flags;
     int a;
     int b;
@@ -565,7 +565,7 @@ u16 *opu_anm_etc(ScriptThread *th, u16 *pc)
 }
 
 u16 *opu_otz(ScriptThread *th, u16 *pc) {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     s16 val = pc[1];
 
     if (th->flags & 0x1000) {
@@ -577,7 +577,7 @@ u16 *opu_otz(ScriptThread *th, u16 *pc) {
 }
 
 u16 *opu_alpha(ScriptThread *th, u16 *pc) {
-    th->sub->data.draw.mode.drawId = pc[1];
+    EE_GET(ScriptSub *, th->sub)->data.draw.mode.drawId = pc[1];
     return pc + 2;
 }
 
@@ -585,7 +585,7 @@ void ope_flash_final(void *slot, void *command);
 
 u16 *ope_flash(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     sub->a8.operands[0] = pc[1];
     switch ((s16)th->flags & 0xF000) {
@@ -626,8 +626,8 @@ void ope_flash_final(void *slot, void *command)
 
 u16 *ope_anm_sippo(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
-    ShapeAnimation *a = op_oef2_a_get(th->pool.resources[sub->resourceIndex].effect, 4, pc[1]);
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
+    ShapeAnimation *a = op_oef2_a_get(EE_GET(struct Oef2Hdr *, th->pool.resources[sub->resourceIndex].effect), 4, pc[1]);
     int i;
     int cnt;
     int extra;
@@ -652,27 +652,27 @@ u16 *ope_anm_sippo(ScriptThread *th, u16 *pc)
         }
         sum /= 256;
         sub->data.draw.playback.yodare.count = sum;
-        sz = (sum * (int)sizeof(OpShapePacket *) + 0xF) & 0x7FFFFFF0;
+        sz = (sum * (int)sizeof(DISC_WORD(OpShapePacket *)) + 0xF) & 0x7FFFFFF0;
         cnt = (s16)pc[2];
         extra = cnt * (int)sizeof(OpFifoPoint);
         base_sz = extra + sizeof(OpPointFifo);
         if ((th->flags & 0x1000) == 0) {
             extra = 0;
         }
-        sub->work.fifo = op_malloc(th->pool.heap, base_sz + sz + extra);
-        op_mfifo_init(sub->work.fifo, 0, 0x8001, cnt);
+        sub->work.fifo = EE_PUT(op_malloc(EE_GET(void *, th->pool.heap), base_sz + sz + extra));
+        op_mfifo_init(EE_GET(struct OpPointFifo *, sub->work.fifo), 0, 0x8001, cnt);
         {
-            u8 *base = sub->work.bytes;
+            u8 *base = EE_GET(u8 *, sub->work.bytes);
             p = p0;
             i = 0;
             cur = (base + base_sz) + extra;
-            sub->data.draw.playback.yodare.packets = (OpShapePacket **)cur;
+            sub->data.draw.playback.yodare.packets = EE_PUT(cur);
             for (; i < a->packetCount; i++) {
                 OpShapePacket *ent = shapePacketAt(a, p->offset);
                 int j;
                 for (j = 0; j < p->duration; j += 0x100) {
-                    *(OpShapePacket **)cur = ent;
-                    cur += sizeof(OpShapePacket *);
+                    *(DISC_WORD(OpShapePacket *) *)cur = EE_PUT(ent);
+                    cur += sizeof(DISC_WORD(OpShapePacket *));
                 }
                 p++;
             }
@@ -687,8 +687,8 @@ u16 *ope_anm_sippo(ScriptThread *th, u16 *pc)
     case 0x1000: {
         u8 *base;
         sub->drawSelector = 17;
-        EE_PROTO(int (*)(OpPointFifo *, const float *, u16), op_mfifo_reset_data)(sub->work.fifo, sub->pos, 0);
-        base = sub->work.bytes;
+        EE_PROTO(int (*)(OpPointFifo *, const float *, u16), op_mfifo_reset_data)(EE_GET(struct OpPointFifo *, sub->work.fifo), sub->pos, 0);
+        base = EE_GET(u8 *, sub->work.bytes);
         cur = base + base_sz;
         for (i = 0; i < cnt; i++) {
             *(u_long128 *)cur = *(u_long128 *)sub->pos;
@@ -708,7 +708,7 @@ u16 *ope_anm_sippo(ScriptThread *th, u16 *pc)
 
 u16 *ope_anmm(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     ScriptSub *orig_sub = sub;
     OppAnimList *list;
     AnimWork *entry HOST_ONLY(= 0);
@@ -721,8 +721,8 @@ u16 *ope_anmm(ScriptThread *th, u16 *pc)
         sub->drawSelector = OPUS_ANIM_LIST_DRAW;
         cnt = pc[1];
         {
-            OppAnimList *p = op_malloc(th->pool.heap, cnt * sizeof(AnimWork) + sizeof(OppAnimList) + sizeof(AnimWork));
-            sub->work.animations = p;
+            OppAnimList *p = op_malloc(EE_GET(void *, th->pool.heap), cnt * sizeof(AnimWork) + sizeof(OppAnimList) + sizeof(AnimWork));
+            sub->work.animations = EE_PUT(p);
             list = p;
         }
         list->count = cnt;
@@ -731,7 +731,7 @@ u16 *ope_anmm(ScriptThread *th, u16 *pc)
         list->drawParams.half[0] = sub->data.draw.params.half[0];
         list->drawParams.half[1] = sub->data.draw.params.half[1];
         list->color.word = sub->data.draw.color.word;
-        sub->a8.animations = list;
+        sub->a8.animations = EE_PUT(list);
         while (cnt != 0) {
             entry->pc = 0;
             cnt--;
@@ -751,7 +751,7 @@ u16 *ope_anmm(ScriptThread *th, u16 *pc)
                 u32 next_cur;
                 u32 idx;
 
-                list = sub->a8.animations;
+                list = EE_GET(struct OppAnimList *, sub->a8.animations);
                 cur = list->writeCursor;
                 max = list->count;
                 next_cur = cur + 1;
@@ -764,10 +764,10 @@ u16 *ope_anmm(ScriptThread *th, u16 *pc)
                     s32 v = (s16)pc[1];
                     entry->control.state.commandDelay = 1;
                     entry->animation = 0;
-                    entry->pc = (u8 *)pc + v;
+                    entry->pc = EE_PUT((u8 *)pc + v);
                     OPU_CLEAR_ANIM_TAIL(entry);
                     {
-                        u32 d = ((uptr)orig_sub - (uptr)th->pool.slots.subs) / sizeof(ScriptSub);
+                        u32 d = ((uptr)orig_sub - (uptr)EE_GET(ScriptSub *, th->pool.slots.subs)) / sizeof(ScriptSub);
                         entry->subIndex = d;
                     }
                     {
@@ -806,7 +806,7 @@ u16 *opu_rgba(ScriptThread *th, u16 *instruction)
     s16 *pc = (s16 *)instruction;
     s16 *s0 = pc;
     OpusPool *pool = &th->pool;
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     ScriptSub *p;
     u32 rgba;
 
@@ -866,7 +866,7 @@ void opus_map_back_color_set(const float *rgba);
 
 u16 *opu_rgba_map(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     switch (th->flags & 0xF000) {
     case 0x0000:

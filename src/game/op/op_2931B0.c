@@ -101,7 +101,7 @@ void op_init_ffx(void)
         int (*fn)(s32);
         s32 b10_2;
         opu_et_init();
-        fn = g_OpusCallbacks.effect.start;
+        fn = EE_GET(int (*)(int), g_OpusCallbacks.effect.start);
         fn(0);
         g_OpusHandlePool.encounter = EE_PUT((struct Oef2Hdr *)g_OpEncounterOef2Buf);
         b10_2 = g_OpRuntimeState.mirror;
@@ -263,7 +263,7 @@ void op_loop_end_ffx(void)
         sync = TkGetSyncH(3);
         g_OpLoopEndSyncH = sync;
         EE_PROTO(int (*)(int), TkRestartSyncH)(3);
-        func_206C3F8(opd_heap_seg_size_sum((u8 *)g_OpusResidentStorage.header.pool.heap), 0x60000, 0x800);
+        func_206C3F8(opd_heap_seg_size_sum((u8 *)EE_GET(void *, g_OpusResidentStorage.header.pool.heap)), 0x60000, 0x800);
         heap = &g_OpPartHeapMgr.main;
         cue = (sptr)EE_GET(HBlk *, heap->last) - (sptr)EE_GET(HBlk *, heap->first);
         func_206C3F8(heap->used, cue / 2, 0x801);

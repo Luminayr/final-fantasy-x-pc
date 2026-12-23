@@ -19,7 +19,7 @@ void opus_v_chara_all(float *out);
 u16 *opu_f(ScriptThread *th, u16 *pc)
 {
     IdList *t = &th->pool.slots;
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     u32 mask = pc[1];
     int n;
 
@@ -76,7 +76,7 @@ u16 *opu_f(ScriptThread *th, u16 *pc)
 
 u16 *opu_f0(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     s16 mask = pc[1];
     int n;
 
@@ -130,7 +130,7 @@ u16 *opu_f0(ScriptThread *th, u16 *pc)
 
 u16 *opu_fu(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = opus_no_get(&th->pool, th->sub, (s16)pc[1]);
+    ScriptSub *sub = opus_no_get(&th->pool, EE_GET(ScriptSub *, th->sub), (s16)pc[1]);
     s16 mask = pc[2];
     int n;
 
@@ -184,7 +184,7 @@ u16 *opu_fu(ScriptThread *th, u16 *pc)
 
 u16 *opu_fc(ScriptThread *th, u16 *pc)
 {
-    OpEffectStatus *e = &owu_eff_status[th->sub->effectIndex];
+    OpEffectStatus *e = &owu_eff_status[EE_GET(ScriptSub *, th->sub)->effectIndex];
     u32 mask = pc[1] | (pc[2] << 16);
 
     switch ((th->flags & 0x7000) >> 12) {
@@ -230,7 +230,7 @@ u16 *opu_fc(ScriptThread *th, u16 *pc)
 
 u16 *opu_level(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     int level;
     int sig;
     u16 val;
@@ -338,7 +338,7 @@ static inline float *opuVector(ScriptSub *sub, int n)
 static inline u16 *opuVectorEnd(ScriptThread *th, u16 *pc)
 {
     if (th->flags & 0x200) {
-        jtbl_00373518[th->sub->updateSelector](th, pc);
+        jtbl_00373518[EE_GET(ScriptSub *, th->sub)->updateSelector](th, pc);
     }
     return pc;
 }
@@ -347,7 +347,7 @@ static inline u16 *opuVectorEnd(ScriptThread *th, u16 *pc)
 u16 *opu_v(ScriptThread *th, u16 *pc)
 {
     int n = (th->flags & 0x1FF) - 0x0A;
-    int used = opVectorSet(opuVector(th->sub, n), (s16 *)pc + 1, D_003735C0[n][0], th->flags, 4);
+    int used = opVectorSet(opuVector(EE_GET(ScriptSub *, th->sub), n), (s16 *)pc + 1, D_003735C0[n][0], th->flags, 4);
 
     return opuVectorEnd(th, pc + 1 + used);
 }
@@ -357,7 +357,7 @@ u16 *opu_v(ScriptThread *th, u16 *pc)
 u16 *opu_v_256(ScriptThread *th, u16 *pc)
 {
     int n = th->flags >> 9 & 7;
-    int used = opVectorSet(opuVector(th->sub, n), (s16 *)pc + 1, D_00373620[n][0], th->flags, 4);
+    int used = opVectorSet(opuVector(EE_GET(ScriptSub *, th->sub), n), (s16 *)pc + 1, D_00373620[n][0], th->flags, 4);
 
     return opuVectorEnd(th, pc + 1 + used);
 }
@@ -366,7 +366,7 @@ u16 *opu_v_256(ScriptThread *th, u16 *pc)
 u16 *opu_vr(ScriptThread *th, u16 *pc)
 {
     int n = (th->flags & 0x1FF) - 0xD6;
-    int used = opVectorAdd(opuVector(th->sub, n), (s16 *)pc + 1, D_003735C0[n][0], th->flags, 4, 0);
+    int used = opVectorAdd(opuVector(EE_GET(ScriptSub *, th->sub), n), (s16 *)pc + 1, D_003735C0[n][0], th->flags, 4, 0);
 
     return opuVectorEnd(th, pc + 1 + used);
 }
@@ -381,7 +381,7 @@ u16 *opu_vran(ScriptThread *th, u16 *pc)
 {
     const s16 *operand = (const s16 *)pc + 1;
     int n = (th->flags & 0x1FF) - 0x12;
-    float *v = opuVector(th->sub, n);
+    float *v = opuVector(EE_GET(ScriptSub *, th->sub), n);
     s32 scale = D_003735C0[n][0];
     float random[4];
     u32 seed;
@@ -417,7 +417,7 @@ static inline void opusClearXYZ(float *xyz)
 
 u16 *opu_vzero(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     switch ((s16)th->flags & 0xF000) {
     case 0x0000:
@@ -449,7 +449,7 @@ u16 *opu_vzero(ScriptThread *th, u16 *pc)
 
 u16 *opu_v_get(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     ScriptSub *tgt = opus_no_get(&th->pool, sub, (s16)pc[2]);
     s16 op = pc[1];
     int ofs = (op & 7) * sizeof(Vec4) + offsetof(ScriptSub, params);
@@ -492,7 +492,7 @@ u16 *opu_v_get(ScriptThread *th, u16 *pc)
 
 u16 *opu_v_en(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     float h;
     int bone;
 
@@ -559,7 +559,7 @@ float MsGetChrBtlDir(int id);
 
 u16 *opu_v_en_move(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     OpEffectStatus *e = &owu_eff_status[sub->effectIndex];
     float f;
     float dir;
@@ -667,7 +667,7 @@ u16 *opu_v_en_move(ScriptThread *th, u16 *pc)
 
 u16 *opu_v_lerp(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     OpusPool *pool = &th->pool;
     ScriptSub *a = opus_no_get(pool, sub, (s16)pc[1]);
     ScriptSub *b = opus_no_get(pool, sub, (s16)pc[2]);
@@ -679,7 +679,7 @@ u16 *opu_v_lerp(ScriptThread *th, u16 *pc)
 
 u16 *opu_v_u2(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     ScriptSub *s1;
     ScriptSub *s2;
     float weight;
@@ -741,7 +741,7 @@ u16 *opu_v_u2(ScriptThread *th, u16 *pc)
 
 u16 *opu_r_en(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     float dir;
     u8 ofs1;
     u8 ofs2;
@@ -796,7 +796,7 @@ u16 *opu_r_en(ScriptThread *th, u16 *pc)
 
 u16 *opu_r_u(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     ScriptSub *tgt = opus_no_get(&th->pool, sub, (s16)pc[1]);
     float deg = op_deg_get(th->result.values[0], sub->pos[0], sub->pos[2], tgt->pos[0], tgt->pos[2]);
     u8 ofs1 = ((u8 *)pc)[4];
@@ -839,7 +839,7 @@ typedef struct OpusRotateAdd {
 
 u16 *opu_v_etc(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     float y;
 
     switch ((s16)th->flags & 0xF000) {
@@ -909,7 +909,7 @@ u16 *opu_v_etc(ScriptThread *th, u16 *pc)
         break;
     case 0x5000:
         {
-            OpPointFifo *fifo = sub->work.fifo;
+            OpPointFifo *fifo = EE_GET(struct OpPointFifo *, sub->work.fifo);
             OpFifoPoint *base = fifo->points;
             s32 previous = (s32)fifo->head - 1;
             s32 capacity = fifo->capacity;
@@ -960,7 +960,7 @@ u16 *opu_v_etc(ScriptThread *th, u16 *pc)
 
 u16 *opu_r_etc(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     u8 ofs;
     s16 d_i;
     float f;
@@ -996,7 +996,7 @@ u16 *opu_r_etc(ScriptThread *th, u16 *pc)
 u16 *opu_v_scale(ScriptThread *th, u16 *pc)
 {
     s16 mask = pc[1];
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     float s;
     float *v;
     int i;
@@ -1051,7 +1051,7 @@ u16 *opu_ground(ScriptThread *th, u16 *pc)
     float h;
 
     opu_code_name_print(th, pc);
-    sub = th->sub;
+    sub = EE_GET(ScriptSub *, th->sub);
     h = MsGetChrGround(sub->characterId);
     switch ((s16)th->flags & 0xF000) {
     case 0x0000:
@@ -1074,7 +1074,7 @@ u16 *opu_ground(ScriptThread *th, u16 *pc)
 
 u16 *opu_s_div(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     float n = pc[1];
 
     switch (th->flags & 0xE00) {
@@ -1112,7 +1112,7 @@ u16 *opu_s_div(ScriptThread *th, u16 *pc)
 
 u16 *opu_v_rev(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     u16 flags = th->flags;
     u16 op = pc[1];
     float *v = OPUS_FLOAT_AT(sub, g_OpuVRevOffsetTable[op & 0xF]);
@@ -1155,7 +1155,7 @@ extern void op_rt_m(void *, void *, void *, void *);
 
 u16 *opu_vran_etc(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     switch ((s16)th->flags & 0xF000) {
     case 0x0000: {
@@ -1211,7 +1211,7 @@ u16 *opu_vran_etc(ScriptThread *th, u16 *pc)
 
 u16 *opu_length(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     ScriptSub *tgt;
     u16 ofs;
 
@@ -1230,7 +1230,7 @@ void op_rtp_w1(u_long128 *dst, const Vec4 *matrix, const Vec4 *src);
 
 u16 *opu_v_2d(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     ScriptSub *tgt;
     int *projected = th->result.words;
 

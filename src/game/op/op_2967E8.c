@@ -226,7 +226,7 @@ OpusPool *opu_init(int poolKind, u16 *entryPc, struct Oef2Hdr *effect, OpusPool 
     int idx;
     ScriptSub *sub;
 
-    D_0054D5E8[kind] = obj;
+    D_0054D5E8[kind] = EE_PUT(obj);
     if (effectKey >= 0) {
         g_OpuLastEffectKey = effectKey;
     }
@@ -244,14 +244,14 @@ OpusPool *opu_init(int poolKind, u16 *entryPc, struct Oef2Hdr *effect, OpusPool 
     q1 = q0 + half;
     cnt = sh & 0xFFFF;
     q2 = q1 + half;
-    obj->slots.lists[0] = (s16 *)q0;
+    obj->slots.lists[0] = EE_PUT((s16 *)q0);
     q3 = q2 + half;
-    obj->slots.lists[1] = (s16 *)q1;
+    obj->slots.lists[1] = EE_PUT((s16 *)q1);
     p = (u_long128 *)(q3 + half);
-    obj->slots.lists[2] = (s16 *)q2;
-    obj->slots.subs = (ScriptSub *)p;
+    obj->slots.lists[2] = EE_PUT((s16 *)q2);
+    obj->slots.subs = EE_PUT((ScriptSub *)p);
     ones = -1;
-    obj->slots.draw_list = (s16 *)q3;
+    obj->slots.draw_list = EE_PUT((s16 *)q3);
     i = 0;
     if (cnt != 0) {
         long long c;
@@ -271,17 +271,17 @@ OpusPool *opu_init(int poolKind, u16 *entryPc, struct Oef2Hdr *effect, OpusPool 
         obj->slots.count = n;
         k = U128(3F8000003F800000, 3F8000003F800000);
         obj->cur_used = one;
-        obj->slots.owner = obj;
+        obj->slots.owner = EE_PUT(obj);
         obj->slots.kind = kind;
         obj->slots.max_used = one;
         obj->slots.serial = m;
-        obj->slots.entryPc = entryPc;
+        obj->slots.entryPc = EE_PUT(entryPc);
         __builtin_memcpy(obj->initialVector, &k, sizeof(k));
         idx = opus_get_resource_index(obj, effect, 1);
     }
-    obj->slots.lists[0][0] = 0;
+    EE_GET(s16 *, obj->slots.lists[0])[0] = 0;
     opus_osu_init_group(kind, n);
-    sub = obj->slots.subs;
+    sub = EE_GET(ScriptSub *, obj->slots.subs);
     EE_PROTO(s32 (*)(ScriptSub *), opus_osu_init)(sub);
     {
         u16 *w;
@@ -290,10 +290,10 @@ OpusPool *opu_init(int poolKind, u16 *entryPc, struct Oef2Hdr *effect, OpusPool 
         OpEffectStatus *st;
         u32 b;
         g_OpuCurrentScriptSub = sub;
-        w = obj->slots.entryPc;
+        w = EE_GET(u16 *, obj->slots.entryPc);
         sub->serial = 0;
         sub->resourceIndex = idx;
-        sub->tasks.pc[0] = w;
+        sub->tasks.pc[0] = EE_PUT(w);
         i = opus_get_eff_status_index(effectKey, idx & 0xFF, 1);
         sub->effectIndex = i;
         base = (u8 *)owu_eff_status;
@@ -301,7 +301,7 @@ OpusPool *opu_init(int poolKind, u16 *entryPc, struct Oef2Hdr *effect, OpusPool 
         st = (OpEffectStatus *)((uptr)st + (uptr)base);
         ff = 0xFF;
         b = st->targets[0];
-        st->sub = sub;
+        st->sub = EE_PUT(sub);
         if (b == ff) {
             b = st->sources[0];
         }
@@ -318,7 +318,7 @@ extern char g_OpuEtUnitFmt[];
 
 u32 opu_et_unit(struct Oef2Hdr *effect, int table, int entry, int effectKey)
 {
-    OpusPool *obj = D_0054D5E8[0];
+    OpusPool *obj = EE_GET(OpusPool *, D_0054D5E8[0]);
     int idx;
     ScriptSub *sub;
     s32 *offsets;
@@ -332,16 +332,16 @@ u32 opu_et_unit(struct Oef2Hdr *effect, int table, int entry, int effectKey)
     if (idx == 0xFF) {
         return 0xFFFFFFFFU;
     }
-    sub = &obj->slots.subs[opus_prog_on(obj, 0)];
+    sub = &EE_GET(ScriptSub *, obj->slots.subs)[opus_prog_on(obj, 0)];
     opus_osu_init(sub);
     g_OpuCurrentScriptSub = sub;
     sub->resourceIndex = idx;
-    offsets = op_oef2_a_get(obj->resources[idx].effect, 1, table);
-    sub->tasks.pc[0] = oef2ObjectAt(offsets, entry);
+    offsets = op_oef2_a_get(EE_GET(struct Oef2Hdr *, obj->resources[idx].effect), 1, table);
+    sub->tasks.pc[0] = EE_PUT(oef2ObjectAt(offsets, entry));
     i = opus_get_eff_status_index(effectKey, idx, 1);
     sub->effectIndex = i;
     st = &owu_eff_status[i];
-    st->sub = sub;
+    st->sub = EE_PUT(sub);
     if ((effectKey & 0x70000000) != 0) {
         sub->flags.drawOffMask = 0x7F;
     }
@@ -359,13 +359,13 @@ u32 opu_et_unit(struct Oef2Hdr *effect, int table, int entry, int effectKey)
         id = (s16)((entry << 8) + 0x10);
         for (;;) {
             for (i = 0; (v = g_OpusResidentExecList0[i]) >= 0; i++) {
-                ScriptSub *e = &obj->slots.subs[v];
+                ScriptSub *e = &EE_GET(ScriptSub *, obj->slots.subs)[v];
                 if (e->serial == id && e->resourceIndex == idx) {
                     goto bump; /* goto: search hit: continue the outer loop from the inner scan */
                 }
             }
             for (i = 0; (v = g_OpusResidentExecList1[i]) >= 0; i++) {
-                ScriptSub *e = &obj->slots.subs[v];
+                ScriptSub *e = &EE_GET(ScriptSub *, obj->slots.subs)[v];
                 if (e->serial == id && e->resourceIndex == idx) {
                     goto bump; /* goto: search hit: continue the outer loop from the inner scan */
                 }
@@ -391,13 +391,13 @@ void opu_et_init(void)
     o = &g_OpusResidentStorage.header.pool;
     op_et_eff_init_all();
     o = opu_init(0, g_OpuEtDummyEntryPc, &_g_OpuEtDummyEntryPc, o, OPUS_RESIDENT_CAPACITY, 0, -1);
-    o->heap = op_heap_init(g_OpuEtHeapBuf, 0x60000);
+    o->heap = EE_PUT(op_heap_init(g_OpuEtHeapBuf, 0x60000));
     o->packetBase = 0;
-    o->slots.buffer2C = o->slots.workBuffer = g_SgPacketPtr;
+    o->slots.buffer2C = EE_PUT(o->slots.workBuffer = EE_PUT(g_SgPacketPtr));
     g_OpuEtInitBusy = 0;
     opus_prog_off(o, 0);
     o->cur_used = 0;
-    o->slots.subs[0].tasks.tagged[0] = 0;
+    EE_GET(ScriptSub *, o->slots.subs)[0].tasks.tagged[0] = 0;
 }
 
 int opu_et_unit_ofs(u8 *a, int b, int c, int d)
@@ -422,21 +422,21 @@ void opu_unit_free_by_oef2(OpusPool *obj, struct Oef2Hdr *a)
             }
         }
         opus_free_resource(o, a);
-        for (p = o->slots.lists[0]; (idx = *p) >= 0; p++) {
+        for (p = EE_GET(s16 *, o->slots.lists[0]); (idx = *p) >= 0; p++) {
             if (opusSlotAt(o, idx)->resourceIndex == eff) {
                 opus_prog_off(o, idx);
                 p--;
                 opus_draw_off(&o->slots, idx);
             }
         }
-        for (p = o->slots.lists[1]; (idx = *p) >= 0; p++) {
+        for (p = EE_GET(s16 *, o->slots.lists[1]); (idx = *p) >= 0; p++) {
             if (opusSlotAt(o, idx)->resourceIndex == eff) {
                 opus_prog_off(o, idx);
                 p--;
                 opus_draw_off(&o->slots, idx);
             }
         }
-        for (p = o->slots.lists[2]; (idx = *p) >= 0; p++) {
+        for (p = EE_GET(s16 *, o->slots.lists[2]); (idx = *p) >= 0; p++) {
             if (opusSlotAt(o, idx)->resourceIndex == eff) {
                 opus_prog_off(o, idx);
                 p--;
@@ -447,7 +447,7 @@ void opu_unit_free_by_oef2(OpusPool *obj, struct Oef2Hdr *a)
 }
 
 void opu_et_oef2_free(struct Oef2Hdr *a) {
-    opu_unit_free_by_oef2(D_0054D5E8[0], a);
+    opu_unit_free_by_oef2(EE_GET(OpusPool *, D_0054D5E8[0]), a);
 }
 
 void opu_unit_free_by_id(OpusPool *obj, int a)
@@ -459,21 +459,21 @@ void opu_unit_free_by_id(OpusPool *obj, int a)
 
     if (eff >= 0) {
         opus_free_eff_status(a);
-        for (p = o->slots.lists[0]; (idx = *p) >= 0; p++) {
+        for (p = EE_GET(s16 *, o->slots.lists[0]); (idx = *p) >= 0; p++) {
             if (opusSlotAt(o, idx)->effectIndex == eff) {
                 opus_prog_off(o, idx);
                 p--;
                 opus_draw_off(&o->slots, idx);
             }
         }
-        for (p = o->slots.lists[1]; (idx = *p) >= 0; p++) {
+        for (p = EE_GET(s16 *, o->slots.lists[1]); (idx = *p) >= 0; p++) {
             if (opusSlotAt(o, idx)->effectIndex == eff) {
                 opus_prog_off(o, idx);
                 p--;
                 opus_draw_off(&o->slots, idx);
             }
         }
-        for (p = o->slots.lists[2]; (idx = *p) >= 0; p++) {
+        for (p = EE_GET(s16 *, o->slots.lists[2]); (idx = *p) >= 0; p++) {
             if (opusSlotAt(o, idx)->effectIndex == eff) {
                 opus_prog_off(o, idx);
                 p--;
@@ -484,7 +484,7 @@ void opu_unit_free_by_id(OpusPool *obj, int a)
 }
 
 void opu_et_unit_free_by_id(int a) {
-    opu_unit_free_by_id(D_0054D5E8[0], a);
+    opu_unit_free_by_id(EE_GET(OpusPool *, D_0054D5E8[0]), a);
 }
 
 void opu_et_oef2_start(struct Oef2Hdr *a) {
@@ -632,7 +632,7 @@ void op_et_monster_free(Chr *key)
                 opu_et_oef2_free(EE_GET(struct Oef2Hdr *, _mfree_g_OpusHandlePool.resources[idx]));
                 _mfree_g_OpusHandlePool.resources[idx] = 0;
                 _mfree_g_OpusHandlePool.textureMask.bits[idx] = 0;
-                opus_mdc_free(e->effect, key, o->heap);
+                opus_mdc_free(e->effect, key, EE_GET(void *, o->heap));
             }
         }
     }
@@ -755,7 +755,7 @@ void op_et_battle_effect_init(void) {
     g_OpBattleEffect = 1;
     op_ovl_effect_free();
     if (D_0054D5E8[0] != 0) {
-        D_0054D5E8[0]->genkoCounter = 0;
+        EE_GET(OpusPool *, D_0054D5E8[0])->genkoCounter = 0;
     }
 }
 
@@ -967,7 +967,7 @@ void op_et_eff_off_signal(int id)
     if (i >= 0) {
         OpEffectStatus *e = &owu_eff_status[i];
 
-        e->sub->flags.events |= 0x4000;
+        EE_GET(ScriptSub *, e->sub)->flags.events |= 0x4000;
         DebugPrintf(g_OpEtEffOffSignalFmt, id);
     }
 }
@@ -980,7 +980,7 @@ void op_et_eff_send_signal(int key, int b)
     if (i >= 0) {
         OpEffectStatus *e = &owu_eff_status[i];
 
-        e->sub->flags.events |= bits;
+        EE_GET(ScriptSub *, e->sub)->flags.events |= bits;
         DebugPrintf(g_OpEtEffSendSignalFmt, key, bits);
     }
 }
@@ -993,7 +993,7 @@ void op_et_eff_send_andsignal(int key, int b)
     if (i >= 0) {
         OpEffectStatus *e = &owu_eff_status[i];
 
-        e->sub->flags.events &= bits;
+        EE_GET(ScriptSub *, e->sub)->flags.events &= bits;
         DebugPrintf(g_OpEtEffSendAndSignalFmt, key, bits);
     }
 }
@@ -1380,7 +1380,7 @@ void opus_change_chrhd_ffx_to_battle(void)
             } while (j < OP_EXTRA_HANDLES);
         }
     }
-    opus_change_osu_en_by_chr_status(D_0054D5E8[0]);
+    opus_change_osu_en_by_chr_status(EE_GET(OpusPool *, D_0054D5E8[0]));
     opus_change_eff_status_en();
     opus_change_chr_status_en();
 }
@@ -1405,7 +1405,7 @@ void opus_change_chrhd_battle_to_ffx(void)
             } while (j < OP_EXTRA_HANDLES);
         }
     }
-    opus_change_osu_en_by_chr_status(D_0054D5E8[0]);
+    opus_change_osu_en_by_chr_status(EE_GET(OpusPool *, D_0054D5E8[0]));
     opus_change_eff_status_en();
     opus_change_chr_status_en();
 }
@@ -1444,7 +1444,7 @@ void op_chr_status_reset_exception(Chr *key) {
 void op_chr_status_reset_exception_wrap(Chr *key) {
     ScriptThread *active = D_0054D5E0;
 
-    if (active != 0 && (sptr)active->pool.slots.subs > (sptr)EE_ADDR(0x1AFFFFF)) {
+    if (active != 0 && (sptr)EE_GET(ScriptSub *, active->pool.slots.subs) > (sptr)EE_ADDR(0x1AFFFFF)) {
         D_0054D5E0 = 0;
     }
     op_chr_status_reset_exception(key);
@@ -1657,7 +1657,7 @@ void op_et_bindeff2(Chr *key)
 
     if (g_OpEtBindEffOff == 0) {
         h = EE_GET(struct Oef2Hdr *, g_OpEtEncountOef2Hdr);
-        idx = opus_get_resource_index(D_0054D5E8[0], h, 1);
+        idx = opus_get_resource_index(EE_GET(OpusPool *, D_0054D5E8[0]), h, 1);
         if (idx != 0xFF) {
             i = opus_get_chr_status_index(key, 0, 0);
             if (i >= 0) {
@@ -1735,7 +1735,7 @@ void op_et_bindeff2_walk(Chr *key, float *src, int unused1, int unused2)
             if (e > 0) {
                 OpEffectStatus *se = &owu_eff_status[e];
 
-                b = opus_osu_set(D_0054D5E8[0], se->sub, op_oef2_obj_a_get(EE_GET(struct Oef2Hdr *, g_OpEtEncountOef2Hdr), 0, 0x20), 1);
+                b = opus_osu_set(EE_GET(OpusPool *, D_0054D5E8[0]), EE_GET(ScriptSub *, se->sub), op_oef2_obj_a_get(EE_GET(struct Oef2Hdr *, g_OpEtEncountOef2Hdr), 0, 0x20), 1);
                 if (b != 0) {
                     op_xyz_scale(b->params[1].xyz, src, 16.0f);
                 }
@@ -1904,8 +1904,8 @@ void opus_change_osu_en_by_chr_status(OpusPool *arg)
 
     if (opus_check_chr_status_en(&map) != 0) {
         for (list = 0; list < 3; list++) {
-            for (p = o->slots.lists[list]; (idx = *p) >= 0; p++) {
-                ScriptSub *sub = &o->slots.subs[idx];
+            for (p = EE_GET(s16 *, o->slots.lists[list]); (idx = *p) >= 0; p++) {
+                ScriptSub *sub = &EE_GET(ScriptSub *, o->slots.subs)[idx];
 
                 sub->characterId = opusRemapCharacter(&map, sub->characterId);
             }
@@ -1924,7 +1924,7 @@ u8 opus_get_resource_index(OpusPool *o, struct Oef2Hdr *key, int add)
         return 0xFF;
     }
     for (i = 0; i < 16; i++) {
-        if (o->resources[i].effect == key) {
+        if (EE_GET(struct Oef2Hdr *, o->resources[i].effect) == key) {
             return i;
         }
     }
@@ -1933,7 +1933,7 @@ u8 opus_get_resource_index(OpusPool *o, struct Oef2Hdr *key, int add)
     }
     for (i = 0; i < 16; i++) {
         if (o->resources[i].effect == 0) {
-            o->resources[i].effect = key;
+            o->resources[i].effect = EE_PUT(key);
             return i;
         }
     }
@@ -1945,7 +1945,7 @@ void opus_free_resource(OpusPool *pool, struct Oef2Hdr *key) {
     int i;
 
     for (i = 15; i >= 0; i--) {
-        if (p->effect == key) {
+        if (EE_GET(struct Oef2Hdr *, p->effect) == key) {
             p->effect = 0;
         }
         p++;
@@ -2125,7 +2125,7 @@ u16 *opu_end_all(ScriptThread *h, u16 *pc)
     ScriptSub *u;
 
     h->listCursor = 0;
-    u = h->sub;
+    u = EE_GET(ScriptSub *, h->sub);
     h->slotIndex = 0;
     OPUS_TASKS_CLEAR(u->tasks);
     h->yieldTicks = 1;
@@ -2139,7 +2139,7 @@ extern char _oeas_g_OpuEndAllOvlTerminateFmt[] __asm__(PORT_SYMBOL("g_OpuEndAllO
 void opus_end_all_sub(int a)
 {
 
-    u8 *o = ((u8 **)D_0054D5E8)[1];
+    u8 *o = EE_GET(u8 *, D_0054D5E8[1]);
     OpEffectStatus *e;
     uptr key;
 
@@ -2152,11 +2152,11 @@ void opus_end_all_sub(int a)
         ones = -1;
         n >>= 3;
         if (i < n) {
-            u8 *p3 = *(u8 **)(o + offsetof(IdList, draw_list));
-            u8 *p0 = *(u8 **)(o + offsetof(IdList, lists[0]));
-            u8 *p1 = *(u8 **)(o + offsetof(IdList, lists[1]));
+            u8 *p3 = EE_GET(u8 *, ((IdList *)o)->draw_list);
+            u8 *p0 = EE_GET(u8 *, ((IdList *)o)->lists[0]);
+            u8 *p1 = EE_GET(u8 *, ((IdList *)o)->lists[1]);
             long long c;
-            o = *(u8 **)(o + offsetof(IdList, lists[2]));
+            o = EE_GET(u8 *, ((IdList *)o)->lists[2]);
             do {
                 OP_FILL4_STORE(ones, p0, p1, o, p3);
                 OP_FILL4_NEXT(o, p3);
@@ -2168,13 +2168,13 @@ void opus_end_all_sub(int a)
     }
     if (a >= 0) {
         e = &owu_eff_status[a];
-        key = (uptr)e->sub;
+        key = (uptr)EE_GET(ScriptSub *, e->sub);
     } else {
         long long j;
         e = owu_eff_status;
         for (j = 0; j < OP_EFFECT_STATUS_COUNT; j++, e++) {
             if (e->key != 0) {
-                key = (uptr)e->sub;
+                key = (uptr)EE_GET(ScriptSub *, e->sub);
                 if (key >= EE_INT(0x1B00000)) {
                     goto found; /* goto: search hit: skip the not-found error report */
                 }
@@ -2221,7 +2221,7 @@ void op_et_astatus_effect_change(Chr *key, int v)
         } else {
             OpEffectStatus *se = &_astatus_owu_eff_status[e];
 
-            sub = se->sub;
+            sub = EE_GET(ScriptSub *, se->sub);
         }
         bits = (v & 1) << 1;
         if (v & 4) {
@@ -2237,13 +2237,13 @@ void op_et_astatus_effect_change(Chr *key, int v)
         if (!(bits & 8)) {
             if (!(sub->flags.events & 0xF)) {
                 MMI_ZERO_20(sub);
-                sub->tasks.pc[0] = (u16 *)((char *)p + *p);
+                sub->tasks.pc[0] = EE_PUT((u16 *)((char *)p + *p));
             }
         } else {
             if (!(sub->flags.events & 8)) {
                 p++;
                 MMI_ZERO_20(sub);
-                sub->tasks.pc[0] = (u16 *)((char *)p + *p);
+                sub->tasks.pc[0] = EE_PUT((u16 *)((char *)p + *p));
             }
         }
         sub->flags.events = bits;

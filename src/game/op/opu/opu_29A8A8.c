@@ -149,8 +149,8 @@ void opu_debug_check(void)
     if (hw->h40 & OP_TEST_EXTRA) {
         mode = 1;
     }
-    obj0 = D_0054D5E8[0];
-    obj1 = D_0054D5E8[1];
+    obj0 = EE_GET(OpusPool *, D_0054D5E8[0]);
+    obj1 = EE_GET(OpusPool *, D_0054D5E8[1]);
     if (obj0 == 0) {
         return;
     }
@@ -158,9 +158,9 @@ void opu_debug_check(void)
     if (!(pad[0] & 0x30)) {
         if (pad[0] & 0x800) {
             if (pad[2] & 0x100) {
-                obj0->callbacks->pool.releaseParticles(0);
+                EE_GET(int (*)(int), EE_GET(OpusCallbacks *, obj0->callbacks)->pool.releaseParticles)(0);
                 if (obj1 != 0) {
-                    obj1->callbacks->pool.releaseParticles(0);
+                    EE_GET(int (*)(int), EE_GET(OpusCallbacks *, obj1->callbacks)->pool.releaseParticles)(0);
                 }
                 opu_test_data_read(mode);
                 if (hw->b4 != 0) {
@@ -193,8 +193,8 @@ do_reload:
             {
                 struct Oef2Hdr *h0 = EE_GET(struct Oef2Hdr *, g_OpusHandlePool.cur);
                 opu_et_init();
-                obj0 = D_0054D5E8[0];
-                obj0->callbacks = &g_OpusCallbacks;
+                obj0 = EE_GET(OpusPool *, D_0054D5E8[0]);
+                obj0->callbacks = EE_PUT(&g_OpusCallbacks);
                 op_et_battle_init(h0);
                 op_et_ffx_init(EE_GET(struct Oef2Hdr *, g_OpusHandlePool.encounter));
             }
@@ -217,13 +217,13 @@ do_reload:
                 }
             }
             if (obj1 != 0) {
-                OpusCallbacks *vt = obj1->callbacks;
+                OpusCallbacks *vt = EE_GET(OpusCallbacks *, obj1->callbacks);
                 OpusPoolCallbacks *pool = &vt->pool;
                 s8 saved = DBG.b15;
                 DBG.b15 = 0;
-                pool->f4C(0);
-                vt->effect.start(DBG.w34);
-                pool->f5C(0);
+                EE_GET(void (*)(int), pool->f4C)(0);
+                EE_GET(int (*)(int), vt->effect.start)(DBG.w34);
+                EE_GET(int (*)(int), pool->f5C)(0);
                 DBG.b15 = saved;
             }
             goto tail; /* DEBT(GOTO): preserve ee-gcc CFG */
@@ -284,10 +284,10 @@ do_reload:
     {
         s16 bank = (s16)DBG.h8;
         s16 idx = DBG.h6;
-        s16 *tbl = obj0->slots.lists[bank];
+        s16 *tbl = EE_GET(s16 *, obj0->slots.lists[bank]);
         s16 slot = tbl[idx];
         if (slot >= 0) {
-            ScriptSub *sub = &obj0->slots.subs[slot];
+            ScriptSub *sub = &EE_GET(ScriptSub *, obj0->slots.subs)[slot];
             if (pad[0] & 0x20) {
                 p3 = pad[3];
                 if (p3 & 0x8000) sub->params[1].xyz[0] -= 8.0f;
@@ -514,7 +514,7 @@ void opd_camera_change(int a) {
 }
 
 void opu_et_release_particles(void) {
-    D_0054D5E8[0]->callbacks->pool.releaseParticles(0);
+    EE_GET(int (*)(int), EE_GET(OpusCallbacks *, EE_GET(OpusPool *, D_0054D5E8[0])->callbacks)->pool.releaseParticles)(0);
 }
 
 void opus_ffxfocus_free_thunk(OpusPool *unusedPool) {
@@ -528,7 +528,7 @@ void func_0029B818(void) {
 }
 
 int op_et_battle_genko_counter_get(void) {
-    return D_0054D5E8[0]->genkoCounter;
+    return EE_GET(OpusPool *, D_0054D5E8[0])->genkoCounter;
 }
 
 int op_et_cue_busy_check(int a) {
@@ -571,7 +571,7 @@ void op_et_encount_effect_on(int a, int b)
 u16 *opu_unit_max(ScriptThread *th, u16 *pc) {
     s16 max = pc[1];
     s16 n = max - th->pool.slots.count;
-    ScriptSub *p = th->pool.slots.subs + th->pool.slots.count;
+    ScriptSub *p = EE_GET(ScriptSub *, th->pool.slots.subs) + th->pool.slots.count;
 
     for (; n > 0; n--, p++) {
         OPUS_TASKS_CLEAR(p->tasks);
@@ -595,7 +595,7 @@ float Sg_GetSuimen(void);
 
 u16 *opu_jump_etc(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     int v;
     int target;
     int ofs;
@@ -832,7 +832,7 @@ int Sg_MemGetMaxFree(int a);
 
 u16 *opu_jump_etc2(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     OpEffectStatus *e = &owu_eff_status[sub->effectIndex];
     s16 inv = th->flags & 0x800;
     OpCharacterStatus *re;
@@ -956,24 +956,24 @@ done:
 }
 
 u16 *opu_call(ScriptThread *th, u16 *pc) {
-    th->sub->returnPc[th->taskIndex] = pc + 2;
+    EE_GET(ScriptSub *, th->sub)->returnPc[th->taskIndex] = EE_PUT(pc + 2);
     return opusJumpAt(pc, 1);
 }
 
 u16 *opu_ret(ScriptThread *th, u16 *pc) {
-    return th->sub->returnPc[th->taskIndex];
+    return EE_GET(u16 *, EE_GET(ScriptSub *, th->sub)->returnPc[th->taskIndex]);
 }
 
 u16 *opu_no(ScriptThread *th, u16 *pc) {
-    th->sub->serial = pc[1];
+    EE_GET(ScriptSub *, th->sub)->serial = pc[1];
     return pc + 2;
 }
 
 u16 *opu_et_no(ScriptThread *th, u16 *pc) {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     OpEffectStatus *e = &owu_eff_status[sub->effectIndex];
 
-    sub->serial = pc[1] + (e->sub->serial & 0x7FF0);
+    sub->serial = pc[1] + (EE_GET(ScriptSub *, e->sub)->serial & 0x7FF0);
     return pc + 2;
 }
 
@@ -985,7 +985,7 @@ int MsGetDamageInfo(int a, int b, int *x, int *y, int *z);
 
 u16 *opu_sloop(ScriptThread *th, u16 *pc) {
     u16 flags = th->flags;
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     int arg = pc[1];
     u32 idx = flags >> 12;
     OpEffectStatus *e;
@@ -1037,7 +1037,7 @@ u16 *opu_sloop(ScriptThread *th, u16 *pc) {
 }
 
 u16 *opu_jloop(ScriptThread *th, u16 *pc) {
-    u8 *cnt = th->sub->control.loopcnt;
+    u8 *cnt = EE_GET(ScriptSub *, th->sub)->control.loopcnt;
 
     cnt += th->flags >> 12;
     if (--*cnt != 0) {
@@ -1053,7 +1053,7 @@ u16 *opu_en_lock(ScriptThread *th, u16 *pc)
     int off;
     OpCharacterStatus *re;
     u8 v;
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     OpEffectStatus *e = &owu_eff_status[sub->effectIndex];
     Chr *w;
     s16 id;
@@ -1154,7 +1154,7 @@ int Ch_SetHideEvent(Chr *c, int mode);
 
 u16 *opu_en_on(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     OpEffectStatus *eff = &owu_eff_status[sub->effectIndex];
     Chr *chr = owu_chr_hd[sub->characterId];
     int on;
@@ -1271,7 +1271,7 @@ int MsCameraIsCurrentID(int cam);
 u16 *opu_camera(ScriptThread *arg0, u16 *pc)
 {
     ScriptThread *th = arg0;
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     int sw = th->flags >> 12;
     int cam = th->pool.camera;
     s16 s1;
@@ -1366,7 +1366,7 @@ u16 *opu_camera(ScriptThread *arg0, u16 *pc)
 
 /* The displacement is relative to the scratch word and may reach other slot fields. */
 u16 *opu_etc(ScriptThread *th, u16 *pc) {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     s16 idx = pc[1];
     s16 val = pc[2];
 
@@ -1392,14 +1392,14 @@ u8 *op_heap_init(u8 *buf, int size);
 
 u16 *opu_mem(ScriptThread *th, u16 *pc) {
     OpusPool *o = &th->pool;
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     int s1, s2, s3;
     u8 *p1, *p2;
 
     switch ((s16)th->flags & 0xF000) {
     case 0x0000:
         if (sub->work.ptr != 0) {
-            op_free(th->pool.heap, sub->work.ptr);
+            op_free(EE_GET(void *, th->pool.heap), EE_GET(void *, sub->work.ptr));
             sub->work.ptr = 0;
         }
         pc += 1;
@@ -1408,19 +1408,19 @@ u16 *opu_mem(ScriptThread *th, u16 *pc) {
         s1 = pc[1] << 8;
         s2 = pc[2] << 8;
         s3 = pc[3] << 8;
-        o->heap = op_heap_init(o->slots.memory, s1);
+        o->heap = EE_PUT(op_heap_init(EE_GET(u8 *, o->slots.memory), s1));
         pc += 4;
         o->heapSize = s1;
         o->bufferSize = s2;
         o->packetSize = s3;
-        p1 = o->slots.memory + s1;
-        o->buffer = p1;
+        p1 = EE_GET(u8 *, o->slots.memory) + s1;
+        o->buffer = EE_PUT(p1);
         p2 = p1 + s2;
-        o->packetCursor = p2;
-        o->packetBase = p2;
-        o->slots.workBuffer = g_SgPacketPtr;
-        o->slots.buffer2C = g_SgPacketPtr;
-        o->callbacks->pool.initMemory(o);
+        o->packetCursor = EE_PUT(p2);
+        o->packetBase = EE_PUT(p2);
+        o->slots.workBuffer = EE_PUT(g_SgPacketPtr);
+        o->slots.buffer2C = EE_PUT(g_SgPacketPtr);
+        EE_GET(void (*)(struct OpusPool *), EE_GET(OpusCallbacks *, o->callbacks)->pool.initMemory)(o);
         break;
     }
     return pc;
@@ -1429,7 +1429,7 @@ u16 *opu_mem(ScriptThread *th, u16 *pc) {
 u16 *opu_mfifo(ScriptThread *th, u16 *pc)
 {
     OpusPool *o = &th->pool;
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     ScriptSub *tgt = opus_no_get(&th->pool, sub, (s16)pc[1]);
     int self;
     u32 idx;
@@ -1441,15 +1441,15 @@ u16 *opu_mfifo(ScriptThread *th, u16 *pc)
             idx = 0;
         } else {
             self = 0;
-            idx = (u32)((u8 *)sub - (u8 *)o->slots.subs) / sizeof(*sub);
+            idx = (u32)((u8 *)sub - (u8 *)EE_GET(ScriptSub *, o->slots.subs)) / sizeof(*sub);
         }
         if (th->updatesPaused == 0) {
-            op_mfifo_set(tgt->work.fifo, sub->pos, self, (u16)idx);
+            op_mfifo_set(EE_GET(struct OpPointFifo *, tgt->work.fifo), sub->pos, self, (u16)idx);
         }
         break;
     case 17:
         if (th->updatesPaused == 0) {
-            op_mfifo_set(sub->work.fifo, sub->pos, 0, 0);
+            op_mfifo_set(EE_GET(struct OpPointFifo *, sub->work.fifo), sub->pos, 0, 0);
         }
         break;
     }
@@ -1463,7 +1463,7 @@ u16 *opu_damage(ScriptThread *th, u16 *pc)
     int mode;
 
     opu_code_name_print(th, pc);
-    sub = th->sub;
+    sub = EE_GET(ScriptSub *, th->sub);
     e = &owu_eff_status[sub->effectIndex];
     if (th->flags & 0x800) {
         mode = 2;
@@ -1497,7 +1497,7 @@ u16 *opu_damage_motion(ScriptThread *th, u16 *pc)
     int id;
 
     opu_code_name_print(th, pc);
-    sub = th->sub;
+    sub = EE_GET(ScriptSub *, th->sub);
     e = &owu_eff_status[sub->effectIndex];
     switch ((s16)th->flags & 0xF000) {
     case 0x0000:
@@ -1518,7 +1518,7 @@ u16 *opu_damage_motion(ScriptThread *th, u16 *pc)
 
 u16 *opu_dbg(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     switch ((s16)pc[1]) {
     case 1:
@@ -1548,10 +1548,10 @@ u16 *opu_dbg(ScriptThread *th, u16 *pc)
 
 u16 *ope_dbg_draw(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     s16 n = pc[1];
 
-    sub->a8.p = pc + 2;
+    sub->a8.p = EE_PUT(pc + 2);
     sub->drawSelector = 8;
     opus_draw_on(&th->pool.slots, th->slotIndex);
     return pc + 3 + n;
@@ -1559,7 +1559,7 @@ u16 *ope_dbg_draw(ScriptThread *th, u16 *pc)
 
 u16 *opu_fin_type(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     ScriptSub *other;
 
     switch ((s16)th->flags & 0xF000) {
@@ -1582,7 +1582,7 @@ u16 *opu_death(ScriptThread *th, u16 *pc) {
     ScriptSub *sub;
 
     opu_code_name_print(th, pc);
-    sub = th->sub;
+    sub = EE_GET(ScriptSub *, th->sub);
     if (((s16)th->flags & 0xF000) == 0) {
         if (MsGetDeathLevel(sub->characterId) == 0) {
             th->yieldTicks = 1;
@@ -1595,7 +1595,7 @@ u16 *opu_death(ScriptThread *th, u16 *pc) {
 
 u16 *opu_sys(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     switch ((s16)th->flags & 0xF000) {
     case 0x0000:
@@ -1626,7 +1626,7 @@ u16 *opu_sys(ScriptThread *th, u16 *pc)
 
 u16 *opu_ffx(ScriptThread *th, u16 *pc)
 {
-    OpEffectStatus *e = &owu_eff_status[th->sub->effectIndex];
+    OpEffectStatus *e = &owu_eff_status[EE_GET(ScriptSub *, th->sub)->effectIndex];
 
     switch ((s16)(pc[1] - 1)) {
     case 0:
@@ -1700,7 +1700,7 @@ u16 *opu_signal(ScriptThread *o, u16 *p)
 void Ch_WindSet(Chr *chr, float a, float b, float c);
 
 u16 *opu_en_etc(ScriptThread *th, u16 *pc) {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     s16 op = pc[1];
     Chr *chr = owu_chr_hd[sub->characterId];
     float f0, f1;

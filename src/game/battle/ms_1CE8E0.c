@@ -80,7 +80,7 @@ void MsEffectForceFree(int a) {
         FlushCache(0);
         EE_PROTO(int (*)(int), FlushCache)(2);
         if (g_MsEventEffectOverlay != 0) {
-            ((void (*)(int))g_MsEventEffectOverlay->callbacks20[0].withoutResult)(g_MsEventEffectId);
+            ((void (*)(int))EE_GET(void (*)(void), g_MsEventEffectOverlay->callbacks20[0].withoutResult))(g_MsEventEffectId);
         }
     }
 }

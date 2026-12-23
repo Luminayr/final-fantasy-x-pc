@@ -208,8 +208,8 @@ void func_002B37B8(void) {
 
 void ops_init_spr(void)
 {
-    g_OpScratchStack.address[0] = EE_INT(0x70000000);
-    g_OpSprTailStack.address[0] = EE_INT(0x70004000);
+    g_OpScratchStack.address[0] = 0x70000000;
+    g_OpSprTailStack.address[0] = 0x70004000;
     g_OpScratchStackIdx = 0;
     g_OpSprTailTop = 0;
 }
@@ -258,16 +258,16 @@ void func_002EA328(int) __attribute__((noreturn));
 
 void *op_spr_alloc(s32 a) {
     s32 idx = g_OpScratchStackIdx;
-    sptr v6;
-    sptr v7;
+    s32 v6;
+    s32 v7;
     if (idx < OP_SCRATCH_DEPTH - 1) {
         v6 = g_OpScratchStack.address[idx];
         v7 = v6 + a;
-        if (v7 <= (sptr)g_OpSprTailStack.address[g_OpSprTailTop]) {
+        if (v7 <= (s32)g_OpSprTailStack.address[g_OpSprTailTop]) {
             idx++;
             g_OpScratchStackIdx = idx;
             g_OpScratchStack.address[idx] = v7;
-            return (void *)v6;
+            return EE_GET(void *, v6);
         }
     }
     *(s32 *)EE_ADDR(0x70003FE0) = a;
@@ -278,16 +278,16 @@ void *op_spr_alloc(s32 a) {
 
 sptr op_spr_rev_alloc(s32 arg0) {
     s32 idx = g_OpSprTailTop;
-    sptr v6;
-    sptr v4;
+    s32 v6;
+    s32 v4;
     if (idx < OP_SCRATCH_DEPTH - 1) {
         v6 = g_OpSprTailStack.address[idx];
         v4 = v6 - arg0;
-        if (v4 >= (sptr)g_OpScratchStack.address[idx]) {
+        if (v4 >= (s32)g_OpScratchStack.address[idx]) {
             idx++;
             g_OpSprTailTop = idx;
             g_OpSprTailStack.address[idx] = v6;
-            return v4;
+            return (sptr)EE_GET(u8 *, v4);
         }
     }
     DebugPrintf(g_OpSprRevAllocErrMsg);
@@ -328,14 +328,14 @@ void op_spr_rev_free(s32 n) {
 }
 
 s32 op_spr_rev_check(s32 arg0) {
-    if (arg0 + (sptr)&g_OpScratchStack > (sptr)g_OpSprTailStack.address[g_OpSprTailTop + 1]) {
+    if (arg0 + (s32)EE_PUT(&g_OpScratchStack) > (s32)g_OpSprTailStack.address[g_OpSprTailTop + 1]) {
         return -1;
     }
     return 0;
 }
 
 s32 op_spr_check(s32 arg0) {
-    if ((sptr)&g_OpSprTailStack - arg0 < (sptr)g_OpScratchStack.address[g_OpScratchStackIdx + 1]) {
+    if ((s32)EE_PUT(&g_OpSprTailStack) - arg0 < (s32)g_OpScratchStack.address[g_OpScratchStackIdx + 1]) {
         return -1;
     }
     return 0;

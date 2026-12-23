@@ -16,7 +16,7 @@ input devices and the battle effects are missing: see "Stubs" in [docs/PLATFORM.
 
 ## Run
 
-    build/ffx --disc PATH_TO_THE_DISC_IMAGE --pad tests/new_game.pad --clock 20260101120000 --vsyncs 68000
+    build/ffx --disc PATH_TO_THE_DISC_IMAGE --pad tests/new_game.pad --clock 20260101120000 --vsyncs 69500
     FFX_DISC=PATH_TO_THE_DISC_IMAGE python3 tests/smoke.py build/ffx
 
 It prints what the game does. [docs/PLATFORM.md](docs/PLATFORM.md) lists the options and describes threads, memory and backends.

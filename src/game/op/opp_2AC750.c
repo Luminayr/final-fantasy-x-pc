@@ -50,8 +50,8 @@ void opp_main(u16 id)
         z = &th->yieldTicks;
         MIPS_LO(tab, tab, D_0054D5E8);
         x += (sptr)tab;
-        r = *(OpusPool **)x;
-        base = r->slots.subs;
+        r = EE_GET(OpusPool *, *(EePtr *)x);
+        base = EE_GET(ScriptSub *, r->slots.subs);
         MMI_SQ_ZERO(0, z);
     }
     if ((g_OpRuntimeState.pauseMasks[0] & g_OpRuntimeState.pauseMasks[1]) || Sg_GetCurExecFrames() == 0) {
@@ -69,7 +69,7 @@ void opp_main(u16 id)
     OPP_COPY_MATRIX(m, src);
     {
         s32 h = th->listCursor;
-        seq = r->slots.draw_list;
+        seq = EE_GET(s16 *, r->slots.draw_list);
         i = seq[h];
     }
     if (i >= 0) {
@@ -78,18 +78,18 @@ void opp_main(u16 id)
             s32 n;
             th->slotIndex = i;
             sub = &base[i];
-            th->sub = sub;
+            th->sub = EE_PUT(sub);
             if (sub->matrixFlags & OPUS_ALT_MATRIX) {
                 OPP_COPY_MATRIX(m, g_OpViewScreenMatrix);
             }
             c = sub->drawSelector;
             if (c & OPUS_POOL_DRAW) {
-                OpusCallbacks *callbacks = r->callbacks;
+                OpusCallbacks *callbacks = EE_GET(OpusCallbacks *, r->callbacks);
 
-                OpusDrawHandler *tb;
+                DISC_WORD(OpusDrawHandler) *tb;
                 c &= 0x7F;
-                tb = callbacks->draw;
-                tb[c](th, r);
+                tb = EE_GET(u32 *, callbacks->draw);
+                EE_GET(OpusDrawHandler, tb[c])(th, r);
             } else {
                 g_OppDrawHandlerTable[c](th, r);
             }
@@ -114,7 +114,7 @@ void op_xyz_scale(float *dst, const Vec4 *src, float scale);
 
 void opp_anm(ScriptThread *thread, OpusPool *b)
 {
-    ScriptSub *sub = thread->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, thread->sub);
     ShapeDrawParams *dst = &thread->result.shape;
     s8 *t;
     float f0;
@@ -186,7 +186,7 @@ void opp_anm(ScriptThread *thread, OpusPool *b)
         op_mul_m(p, m2C0, a2);
     }
     {
-        r3 = (uptr)b->packetCursor;
+        r3 = (uptr)EE_GET(u8 *, b->packetCursor);
         dst->matrix = EE_PUT(p);
         dst->packet = EE_PUT((void *)r3);
     }
@@ -204,7 +204,7 @@ void opp_anm(ScriptThread *thread, OpusPool *b)
     }
     dst->params.otIndex = sub->data.draw.params.half[0];
     if (thread->updatesPaused == 0) {
-        ShapeAnimation *a = sub->data.draw.playback.anim.animation;
+        ShapeAnimation *a = EE_GET(ShapeAnimation *, sub->data.draw.playback.anim.animation);
         sub->data.draw.playback.anim.delay -= sub->data.draw.playback.anim.tick;
         if ((s16)sub->data.draw.playback.anim.delay == 0) {
             u32 n;
@@ -228,14 +228,14 @@ void opp_anm(ScriptThread *thread, OpusPool *b)
                 }
             }
             e = n + a->frames;
-            sub->data.draw.playback.anim.current = e;
-            sub->data.draw.playback.anim.packet = (OpShapePacket *)(e->offset + (sptr)a);
+            sub->data.draw.playback.anim.current = EE_PUT(e);
+            sub->data.draw.playback.anim.packet = EE_PUT((OpShapePacket *)(e->offset + (sptr)a));
             e = (ShapeFrame *)(uptr)(u16)e->duration; /* DEBT(TYPE): the frame pointer variable is reused to hold the frame duration so it stays in v0 */
             sub->data.draw.playback.anim.delay = (u32)(uptr)e;
         }
     }
     if (!(owu_chr_drawoff_back[sub->characterId] & sub->flags.drawOffMask)) {
-        b->packetCursor = op_shape_draw(sub->data.draw.playback.anim.packet, dst);
+        b->packetCursor = EE_PUT(op_shape_draw(EE_GET(OpShapePacket *, sub->data.draw.playback.anim.packet), dst));
     }
 }
 
@@ -256,7 +256,7 @@ typedef struct {
 } OppTrailDrawState;
 
 /* DEBT(CAST): A byte pointer load keeps the pool spill after the slot lookup. */
-#define TRAIL_SLOT(th) ((ScriptSub *)*(u8 **)((u8 *)(th) + offsetof(ScriptThread, sub)))
+#define TRAIL_SLOT(th) EE_GET(ScriptSub *, (th)->sub)
 
 /* The two callbacks keep the draw state in different saved registers.
  * Expand the VU blocks in place to preserve those operands. */
@@ -269,8 +269,8 @@ typedef struct {
         u32 r; \
         fr >>= 8; \
         r = fr % dv; \
-        (reg3) = (uptr)(sub)->data.draw.playback.yodare.packets; \
-        md = ((OpShapePacket **)(reg3))[r]; \
+        (reg3) = (uptr)EE_GET(DISC_WORD(OpShapePacket *) *, (sub)->data.draw.playback.yodare.packets); \
+        md = EE_GET(OpShapePacket *, ((DISC_WORD(OpShapePacket *) *)(reg3))[r]); \
     } \
  \
     (reg4) = (__typeof__(reg4))(*(u8**)&(buffer)); \
@@ -342,7 +342,7 @@ void opp_anm_sippo(ScriptThread *th_, OpusPool *b_)
             return;
         }
     }
-    res = sub->work.fifo;
+    res = EE_GET(struct OpPointFifo *, sub->work.fifo);
     {
         u32 k;
         ScriptSub *o;
@@ -353,7 +353,7 @@ void opp_anm_sippo(ScriptThread *th_, OpusPool *b_)
         a0 = (uptr)sp.b;
         a1 = (sptr)res->points;
         k |= 0x3F00;
-        o = ((OpusPool *)a0)->slots.subs;
+        o = EE_GET(ScriptSub *, ((OpusPool *)a0)->slots.subs);
         sp.base = (OpFifoPoint *)a1;
         sp.k = k;
         h = res->parameter;
@@ -438,7 +438,7 @@ void opp_anm_sippo(ScriptThread *th_, OpusPool *b_)
         *(u32 *)&th->result.shape.params.otIndex = r2;
         idx = res->head;
         a1 = (sptr)sp.b;
-        pkt = ((OpusPool *)a1)->packetCursor;
+        pkt = EE_GET(u8 *, ((OpusPool *)a1)->packetCursor);
     }
     if (n0 > 0) {
         u32 d;
@@ -562,7 +562,7 @@ done:
     }
     {
         r3 = (uptr)sp.b;
-        ((OpusPool *)r3)->packetCursor = pkt;
+        ((OpusPool *)r3)->packetCursor = EE_PUT(pkt);
     }
 }
 
@@ -644,7 +644,7 @@ void opp_anm_yodare(ScriptThread *th_, OpusPool *b_)
         big = 10000.0f;
         lim = (float)h;
     }
-    res = sub->work.fifo;
+    res = EE_GET(struct OpPointFifo *, sub->work.fifo);
     if (big <= lim) {
         lim = 65536.0f;
     } else {
@@ -799,7 +799,7 @@ void opp_anm_yodare(ScriptThread *th_, OpusPool *b_)
         s3 = TRAIL_POINT_AT(base, r2);
         idx = c4 & 0xFFFF;
         r2 = (uptr)sp.b;
-        r2 = (uptr)((OpusPool *)r2)->packetCursor;
+        r2 = (uptr)EE_GET(u8 *, ((OpusPool *)r2)->packetCursor);
         sp.pkt = (u8 *)r2;
     }
     if (n0 > 0) {
@@ -922,7 +922,7 @@ done:
     {
         o6 = (ScriptSub *)sp.pkt;
         p4 = sp.b;
-        ((OpusPool *)p4)->packetCursor = (u8 *)o6;
+        ((OpusPool *)p4)->packetCursor = EE_PUT((u8 *)o6);
     }
 }
 
@@ -931,11 +931,11 @@ void *op_flash_ot(u8 *p, u32 col, u8 a2, u8 a3);
 
 void opp_flash(ScriptThread *o, OpusPool *b)
 {
-    ScriptSub *t = o->sub;
+    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
     int rgba;
 
     OPP_PACK_COLOR(rgba, t);
-    b->packetCursor = op_flash_ot(b->packetCursor, rgba, t->a8.ub[0], t->a8.ub[1]);
+    b->packetCursor = EE_PUT(op_flash_ot(EE_GET(u8 *, b->packetCursor), rgba, t->a8.ub[0], t->a8.ub[1]));
 }
 
 void op_packet_add_ot_model(OpChain10 *pkt, int qwc, int prio, int unused);
@@ -945,7 +945,7 @@ void op_packet_add_ot_model(OpChain10 *pkt, int qwc, int prio, int unused);
 
 void opp_dtt(ScriptThread *th, OpusPool *b)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     u16 *tp;
     GsEnvPacket *g;
     KeHazeArg *w;
@@ -961,7 +961,7 @@ void opp_dtt(ScriptThread *th, OpusPool *b)
     if (owu_chr_drawoff_back[sub->characterId] & sub->flags.drawOffMask) {
         return;
     }
-    tp = sub->a8.p;
+    tp = EE_GET(u16 *, sub->a8.p);
     g = &g_GsEnvInitPacket;
     w = (KeHazeArg *)th->scratch.bytes;
     MMI_SQ_ZERO(0, w);
@@ -1046,7 +1046,7 @@ void opp_dtt(ScriptThread *th, OpusPool *b)
         u64 bits = 0x24020000;
         u64 hi = 0x200000000ULL;
         bits = fl | bits;
-        pkt = b->packetCursor;
+        pkt = EE_GET(u8 *, b->packetCursor);
         {
             KeHazeArg *wa = w;
             u8 *e;
@@ -1065,7 +1065,7 @@ void opp_dtt(ScriptThread *th, OpusPool *b)
     }
     if (KeHaze_MkGifPk(w)) {
         u8 *e = EE_GET(u8 *, w->out);
-        b->packetCursor = e;
+        b->packetCursor = EE_PUT(e);
         op_packet_add_ot_model((OpChain10 *)pkt, (s32)(e - pkt) >> 4, w->depth / 0x3000, 0);
     }
 }
@@ -1149,8 +1149,8 @@ void opp_anmm(ScriptThread *th_, OpusPool *b_)
 
     sp.b = b_;
     {
-        ScriptSub *sub = th->sub;
-        hd = sub->a8.animations;
+        ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
+        hd = EE_GET(struct OppAnimList *, sub->a8.animations);
         th->yieldTicks = 0;
         e = hd->entries;
         {
@@ -1175,7 +1175,7 @@ void opp_anmm(ScriptThread *th_, OpusPool *b_)
         th->result.words[3] = h4;
         h4 = (uptr)sp.b;
         cnt = hd->count;
-        h4 = (uptr)((OpusPool *)h4)->packetCursor;
+        h4 = (uptr)EE_GET(u8 *, ((OpusPool *)h4)->packetCursor);
         sp.pkt = (u8 *)h4;
     }
     if (cnt == 0) {
@@ -1185,7 +1185,7 @@ void opp_anmm(ScriptThread *th_, OpusPool *b_)
     do {
     } while (0);
 top:
-    pc = e->pc;
+    pc = EE_GET(u8 *, e->pc);
     {
         bb = sp.b;
         if (pc == 0) {
@@ -1193,7 +1193,7 @@ top:
         }
         {
             u32 h = e->subIndex;
-            ScriptSub *slots = bb->slots.subs;
+            ScriptSub *slots = EE_GET(ScriptSub *, bb->slots.subs);
             r = &slots[h];
             if (th->updatesPaused != 0) {
                 th->result.shape.color.word = e->position.parts.color.word;
@@ -1233,7 +1233,7 @@ top:
                 goto again; /* do-while emits .p2align 3 nop before the loop header */ /* DEBT(GOTO): rotated loop; structured loop likely original */
             }
             e->control.state.commandDelay = th->yieldTicks;
-            e->pc = pc;
+            e->pc = EE_PUT(pc);
             th->yieldTicks = 0;
             if (pc == 0) {
                 goto cont_reload; /* DEBT(GOTO): rotated loop; structured loop likely original */
@@ -1302,7 +1302,7 @@ dispatch:
         s32 f212 = th->updatesPaused;
         ShapeAnimation *an;
         if (f212 == 0) {
-            an = e->animation;
+            an = EE_GET(ShapeAnimation *, e->animation);
             if (an == 0) {
                 goto cont_reload; /* DEBT(GOTO): rotated loop; structured loop likely original */
             }
@@ -1335,7 +1335,7 @@ dispatch:
         if (owu_chr_drawoff_back[r->characterId] & r->flags.drawOffMask) {
             goto cont_reload; /* DEBT(GOTO): rotated loop; structured loop likely original */
         }
-        an = e->animation;
+        an = EE_GET(ShapeAnimation *, e->animation);
         a1 = (uptr)&th->result.shape;
         if (an == 0) {
             goto cont_reload; /* DEBT(GOTO): rotated loop; structured loop likely original */
@@ -1369,7 +1369,7 @@ out:
     {
         h4 = (uptr)sp.pkt;
         bb = AMM_V(OpusPool *, sp.b);
-        bb->packetCursor = (u8 *)h4;
+        bb->packetCursor = EE_PUT((u8 *)h4);
     }
 }
 
@@ -1412,10 +1412,10 @@ u8 *opp_anmm_wait_random(ScriptThread *o, OpusPool *b, u8 *p, AnimWork *w)
 u8 *opp_anmm_anm(ScriptThread *o, OpusPool *r, u8 *pc, AnimWork *w)
 {
     OppCmd16 *p = (OppCmd16 *)pc;
-    ScriptSub *sub = &r->slots.subs[w->subIndex];
-    OppAnmBlk *blk = r->resources[sub->resourceIndex].animation;
+    ScriptSub *sub = &EE_GET(ScriptSub *, r->slots.subs)[w->subIndex];
+    OppAnmBlk *blk = EE_GET(struct OppAnmBlk *, r->resources[sub->resourceIndex].animation);
 
-    w->animation = DISC_PTR(ShapeAnimation, ((DISC_WORD(ShapeAnimation) *)(blk->tbl_off + (sptr)blk))[p->arg]);
+    w->animation = EE_PUT(DISC_PTR(ShapeAnimation, ((DISC_WORD(ShapeAnimation) *)(blk->tbl_off + (sptr)blk))[p->arg]));
     w->control.word = 0xFF010000;
     w->control.state.flags = sub->flags.drawOffMask;
     w->scale.word = 0x100;

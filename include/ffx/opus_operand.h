@@ -6,18 +6,14 @@
 /* The opcode determines whether to sign-extend a byte or halfword before
  * addressing the slot. A vector operand points to its first component. */
 /* DEBT(CAST): the bytecode addresses aligned floats by byte displacement. */
-/* Scripts know the slot as it lies on the EE. Pointers in front of a member move it on a host. */
 static inline u8 *opusSlotByte(const void *sub, int offset)
 {
-    if (sizeof(void *) == 8) {
-        offset += offset < 0x10 ? offset : offset < 0x30 ? 0x10 : offset < 0xB0 ? 0x20 : offset < 0xC0 ? 0x28 : 0x30;
-    }
     return (u8 *)sub + offset;
 }
 #define OPUS_FLOAT_AT(sub, byteOffset) ((float *)opusSlotByte(sub, byteOffset))
 
 /* The top bit of a stored task pc marks an instruction of the second pass. No valid pointer has this bit. */
-#define OPUS_PC_SECOND_PASS ((uptr)1 << (sizeof(uptr) * 8 - 1))
+#define OPUS_PC_SECOND_PASS 0x80000000u
 
 /* Slot operands count bytes, including signed displacements from a8.
  * Halfword instructions require an aligned destination. */

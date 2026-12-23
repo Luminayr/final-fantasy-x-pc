@@ -9,13 +9,11 @@
 #ifdef FFX_OVERLAYS
 #include "overlay_tables.h"
 #endif
-#include <string.h>
 
 void MsEffectReady(int key, int endMotion);
 void MsEffectTerminate(int key);
 
 enum { IDLE, STARTED, READY };
-enum { BASE = 0x01B00000 };
 static int s_File, s_Key, s_State;
 
 static int start(int key)
@@ -61,13 +59,14 @@ static BattleEffectOverlay *standIn(int file)
     static BattleEffectOverlay overlay;
     unsigned i;
 
-    overlay = (BattleEffectOverlay){ start, release, { 0 }, beforeCamera, drawPass };
-    overlay.callback08.withoutResult = nothing;
+    overlay = (BattleEffectOverlay){ .start = EE_PUT(start), .release = EE_PUT(release), .beforeCamera = EE_PUT(beforeCamera),
+                                     .drawPass = EE_PUT(drawPass) };
+    overlay.callback08.withoutResult = EE_PUT(nothing);
     for (i = 0; i < 2; i++) {
-        overlay.callbacks14[i].withoutResult = nothing;
+        overlay.callbacks14[i].withoutResult = EE_PUT(nothing);
     }
     for (i = 0; i < 8; i++) {
-        overlay.callbacks20[i].withoutResult = nothing;
+        overlay.callbacks20[i].withoutResult = EE_PUT(nothing);
     }
     s_File = file;
     s_State = IDLE;
@@ -76,7 +75,6 @@ static BattleEffectOverlay *standIn(int file)
 
 #ifdef FFX_OVERLAYS
 static const OvlOverlay *s_Next;                 /* the game is reading this one */
-static BattleEffectOverlay s_Table;              /* the table at the start of the overlay, for the game */
 
 static const OvlOverlay *find(int file)
 {
@@ -88,64 +86,6 @@ static const OvlOverlay *find(int file)
         }
     }
     return 0;
-}
-
-/* The table of the overlay in memory, which the game reaches through pointers of the host. The first functions can change it. */
-static u32 tableWord(u32 offset)
-{
-    u32 word;
-
-    memcpy(&word, ffxImage + FFX_OVERLAY_START + offset, 4);
-    return word;
-}
-
-static void *tablePointer(u32 offset)
-{
-    return ffxGetPointer(tableWord(offset));
-}
-
-static void readTable(void);
-
-static int startOverlay(int effect)
-{
-    int result = ((int (*)(int))tablePointer(0))(effect);
-
-    readTable();
-    return result;
-}
-
-static int releaseOverlay(int unused)
-{
-    int result = ((int (*)(int))tablePointer(4))(unused);
-
-    readTable();
-    return result;
-}
-
-static void beforeCameraOverlay(int unused)
-{
-    ((void (*)(int))tablePointer(0xC))(unused);
-    readTable();
-}
-
-static void drawPassOverlay(int unused)
-{
-    ((void (*)(int))tablePointer(0x10))(unused);
-    readTable();
-}
-
-static void readTable(void)
-{
-    unsigned i;
-
-    s_Table = (BattleEffectOverlay){ startOverlay, releaseOverlay, { tablePointer(8) }, beforeCameraOverlay, drawPassOverlay };
-    s_Table.script = tablePointer(0x1C);
-    for (i = 0; i < 2; i++) {
-        s_Table.callbacks14[i].withResult = tablePointer(0x14 + 4 * i);
-    }
-    for (i = 0; i < 8; i++) {
-        s_Table.callbacks20[i].withResult = tablePointer(0x20 + 4 * i);
-    }
 }
 
 static void load(const OvlOverlay *o)
@@ -180,7 +120,6 @@ static void load(const OvlOverlay *o)
             *ovlSlots[unit->slot + j] = ffxGetPointer(ovlAddresses[ovlPlaces[i].addresses + j]);
         }
     }
-    readTable();
 }
 
 BattleEffectOverlay *ffxEffectOverlay(int file)
@@ -190,7 +129,7 @@ BattleEffectOverlay *ffxEffectOverlay(int file)
         return standIn(file);
     }
     ffxLog("effect overlay %d", file);
-    return &s_Table;
+    return (BattleEffectOverlay *)(ffxImage + FFX_OVERLAY_START);
 }
 
 void ffxEffectOverlayRead(void)

@@ -12,13 +12,13 @@ extern char g_OpFpEffectFreeMsg[];
 extern char g_OpEtBattleEffectInitMsg[];
 extern char g_OpEtPrayEffSendReadThroughMsg[];
 extern u8 g_OpBattleEffect;
-extern OpusPool *D_0054D5E8[];
+extern EE_PTR(OpusPool) D_0054D5E8[];
 ScriptSub *opus_no_get(OpusPool *pool, ScriptSub *sub, s16 id);
 
 /* DEBT(CAST): direct indexing swaps the EE address registers in the removal loops. */
 static inline ScriptSub *opusSlotAt(OpusPool *pool, int index)
 {
-    return &pool->slots.subs[index];
+    return &EE_GET(ScriptSub *, pool->slots.subs)[index];
 }
 
 

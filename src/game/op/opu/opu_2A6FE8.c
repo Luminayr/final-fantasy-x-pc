@@ -298,9 +298,9 @@ void opus_mdc_break_make_VitaSafe(MdcHdr *mdc, MdcBreakWork *out, MdcBreakParams
 
     out->ground = f;
     out->count = 0;
-    out->params = prm;
+    out->params = EE_PUT(prm);
     out->center = *center;
-    out->model = mdc;
+    out->model = EE_PUT(mdc);
     OPU_BREAK_SET_CENTER(center);
     e = out->pieces;
     ent = mdc->entries;
@@ -467,7 +467,7 @@ void opus_mdc_break_calc_draw(MdcBreakWork *work, ScriptSub *sub, void *local, v
     }
 
     if (alive == 0) {
-        sub->flags.events |= work->params->completionFlags;
+        sub->flags.events |= EE_GET(MdcBreakParams *, work->params)->completionFlags;
     } else {
         /* Quadword loads preserve the order of the GS setup stores. */
         GsEnvPacket *env = &g_GsEnvInitPacket;
@@ -531,7 +531,7 @@ typedef struct {
 
 u16 *opu_weapon_etc(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     switch (((s16)th->flags & 0xF000) >> 12) {
     case 0: {
@@ -545,8 +545,8 @@ u16 *opu_weapon_etc(ScriptThread *th, u16 *pc)
         sub->data.shadow.firstBone = pc[2];
         sub->data.shadow.secondBone = pc[3];
         pc += 4;
-        p = op_malloc(th->pool.heap, sz);
-        sub->work.trail = p;
+        p = op_malloc(EE_GET(void *, th->pool.heap), sz);
+        sub->work.trail = EE_PUT(p);
         opus_mdc_rec_init(p, 8, 16, sub->data.shadow.count);
         opus_draw_on(&th->pool.slots, th->slotIndex);
         break;
@@ -566,7 +566,7 @@ u16 *opu_weapon_etc(ScriptThread *th, u16 *pc)
                 opus_get_bone_matrix(matrices->second, c, sub->data.shadow.secondBone);
                 op_mul_m(matrices->first, matrices->root, matrices->first);
                 op_mul_m(matrices->second, matrices->root, matrices->second);
-                op_2point_shadow(sub->work.trail, matrices->first[3], matrices->second[3]);
+                op_2point_shadow(EE_GET(struct OpWeaponTrail *, sub->work.trail), matrices->first[3], matrices->second[3]);
             }
         }
         pc += 1;
@@ -580,7 +580,7 @@ u16 *opu_weapon_etc(ScriptThread *th, u16 *pc)
             int *afterimageId = &sub->a8.afterimageId;
             *afterimageId = r;
         }
-        if (pool->slots.owner == D_0054D5E8[0]) {
+        if (EE_GET(struct OpusPool *, pool->slots.owner) == EE_GET(OpusPool *, D_0054D5E8[0])) {
             pool->cur_used++;
             if (pool->slots.max_used < pool->cur_used) {
                 pool->slots.max_used = pool->cur_used;
@@ -627,8 +627,8 @@ void opus_mdc_rec_init(OpWeaponTrail *l, int history, int subdivisions, int segm
     l->subdivisions = subdivisions;
     l->segmentCapacity = segments;
     l->visiblePairs = 0;
-    l->history = (OpTrailPair *)(l + 1);
-    l->pairs = l->history + history;
+    l->history = EE_PUT((OpTrailPair *)(l + 1));
+    l->pairs = EE_PUT(EE_GET(OpTrailPair *, l->history) + history);
 }
 
 /* The quadword load needs a literal offset for each edge of the trail. */
@@ -643,7 +643,7 @@ void opus_mdc_rec_init(OpWeaponTrail *l, int history, int subdivisions, int segm
                 idx = t2 >> 16; \
             } \
             { \
-                u8 *src = (u8 *)&s->history[idx]; \
+                u8 *src = (u8 *)&EE_GET(OpTrailPair *, s->history)[idx]; \
                 OPU_COPY_TRAIL_POINT(dst, src, offset); \
                 (reg3) = idx + 1; \
                 idx = (s16)(reg3); \
@@ -748,7 +748,7 @@ void op_2point_shadow(OpWeaponTrail *s, void *a1, void *a2)
             t = tbl[n - 2];
             c4 = ((s16)s->subdivisions);
             dt = 1.0f - t;
-            base = (u8 *)s->pairs;
+            base = (u8 *)EE_GET(OpTrailPair *, s->pairs);
             w0 = s->sampleCount;
             rem <<= 16;
             rem2 = rem >> 16;
@@ -809,7 +809,7 @@ void op_2point_shadow(OpWeaponTrail *s, void *a1, void *a2)
             c4 = ((s16)s->subdivisions);
             t = tbl[n - 2];
             dt = 1.0f - t;
-            base = (u8 *)s->pairs;
+            base = (u8 *)EE_GET(OpTrailPair *, s->pairs);
             w0 = s->sampleCount;
             w6 = s->segmentCapacity;
             w4 = s->subdivisions;
@@ -975,7 +975,7 @@ u8 *weaponShadowDraw(OpWeaponTrail *l, s32 prog, u8 *pkt_arg, u32 col0, u32 col1
         s32 total2 = h4 * h6;
         for (i = 0; i < count; i++, cur += 0x40, idx++) {
             Shadow2PPair *pair = (Shadow2PPair *)cur;
-            u8 *vsrc = (u8 *)&l->pairs[idx % total2];
+            u8 *vsrc = (u8 *)&EE_GET(OpTrailPair *, l->pairs)[idx % total2];
         u32 *xyz;
 
         pair->rgba0[0] = 0;
@@ -1069,11 +1069,11 @@ typedef struct {
 
 u16 *opu_se(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     u8 resourceIndex = sub->resourceIndex;
     OpuSoundCommand *cmd = (OpuSoundCommand *)pc;
     u16 cue = cmd->first.cue;
-    Oef2Hdr *res = th->pool.resources[resourceIndex].effect;
+    Oef2Hdr *res = EE_GET(struct Oef2Hdr *, th->pool.resources[resourceIndex].effect);
     int mask = 8;
     int i;
 
@@ -1161,12 +1161,12 @@ u16 *opu_se(ScriptThread *th, u16 *pc)
 
 u16 *opu_vibration(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     OpuVibrationCommand *cmd = (OpuVibrationCommand *)pc;
     AtelRumbleBank *bank;
 
     if (((s16)th->flags & 0xF000) == 0) {
-        bank = op_oef2_a_get(th->pool.resources[sub->resourceIndex].effect, 5, cmd->bankIndex);
+        bank = op_oef2_a_get(EE_GET(struct Oef2Hdr *, th->pool.resources[sub->resourceIndex].effect), 5, cmd->bankIndex);
         TkStopVibrate(7);
         TkSetVibrateStream(7, cmd->effect, bank);
         pc = (u16 *)(cmd + 1);
@@ -1176,7 +1176,7 @@ u16 *opu_vibration(ScriptThread *th, u16 *pc)
 
 u16 *opu_et_ovl(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     u16 *dst = opusJumpAt(pc, 2);
     s16 v = pc[1];
 
@@ -1185,7 +1185,7 @@ u16 *opu_et_ovl(ScriptThread *th, u16 *pc)
         break;
     case 0x1000:
         sub->a8.h = v;
-        sub->pAC = dst;
+        sub->pAC = EE_PUT(dst);
         sub->drawSelector = 11;
         opus_draw_on(&th->pool.slots, th->slotIndex);
         break;
@@ -1196,7 +1196,7 @@ u16 *opu_et_ovl(ScriptThread *th, u16 *pc)
 u16 *opu_et_etc(ScriptThread *th, u16 *pc)
 {
     OpusPool *pool = &th->pool;
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     u8 chrid = sub->characterId;
     Chr *chr = owu_chr_hd[chrid];
     int a1;
@@ -1332,7 +1332,7 @@ check_status:
 
 u16 *opu_bind2(ScriptThread *th, u16 *pc)
 {
-    Chr *c = owu_chr_hd[th->sub->characterId];
+    Chr *c = owu_chr_hd[EE_GET(ScriptSub *, th->sub)->characterId];
     int n;
     u16 *t;
 
@@ -1350,7 +1350,7 @@ u16 *opu_bind2(ScriptThread *th, u16 *pc)
 
 u16 *opu_astatus(ScriptThread *th, u16 *pc)
 {
-    OpCharacterStatus *e = &owu_chr_status[opus_get_chr_status_index(owu_chr_hd[th->sub->characterId], 0, 0)];
+    OpCharacterStatus *e = &owu_chr_status[opus_get_chr_status_index(owu_chr_hd[EE_GET(ScriptSub *, th->sub)->characterId], 0, 0)];
 
     switch ((s16)th->flags & 0xF000) {
     case 0:
@@ -1367,7 +1367,7 @@ u16 *opu_astatus(ScriptThread *th, u16 *pc)
 
 u16 *opu_mdmap(ScriptThread *th, u16 *pc)
 {
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     switch ((s16)th->flags & 0xF000) {
     case 0:
@@ -1397,7 +1397,7 @@ enum { ENC_GRID_SIDE = 12 };
 typedef struct EncGrid {
     s16 h0;
     u16 width, height, depth;
-    OmdH *model;
+    EE_PTR(OmdH) model;
     u8 pad0C[0x14];
     float v20[3];
     u32 pad2C;
@@ -1426,9 +1426,9 @@ enum { ENC_MODEL_MOVING = 1 };
 typedef struct EncModel {
     u8 active, flags;
     u16 age;
-    OmdH *model;
-    Vec4 *vertices;
-    Vec4 *normals;
+    EE_PTR(OmdH) model;
+    EE_PTR(Vec4) vertices;
+    EE_PTR(Vec4) normals;
     float position[4];
     Vec4 displacement;
     Vec4 velocity;
@@ -1443,8 +1443,8 @@ typedef struct EncModels {
     s32 mode;
     u16 first, count;
     u8 pad08[8];
-    OpusPool *pool;
-    ScriptSub *sub;
+    EE_PTR(OpusPool) pool;
+    EE_PTR(ScriptSub) sub;
     u8 pad18[0x48];
     float local[4][4];
     u8 padA0[0x40];
@@ -1513,11 +1513,11 @@ typedef struct EncSurfaceCommand {
 } EncSurfaceCommand;
 
 typedef struct EncWork {
-    OpusPool *pool;
-    ScriptSub *sub;
-    ScriptSub *target;
-    Oef2Hdr *resource;
-    EncSurfaceCommand *command;
+    EE_PTR(OpusPool) pool;
+    EE_PTR(ScriptSub) sub;
+    EE_PTR(ScriptSub) target;
+    EE_PTR(Oef2Hdr) resource;
+    EE_PTR(EncSurfaceCommand) command;
     u8 pad14[0xC];
     float scale[4][4];
     float local[4][4];
@@ -1527,46 +1527,46 @@ typedef struct EncWork {
 u16 *opu_encount(ScriptThread *th, u16 *instruction)
 {
     s16 *pc = (s16 *)instruction;
-    ScriptSub *sub = th->sub;
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     s16 mode = pc[1];
-    Oef2Hdr *res = th->pool.resources[sub->resourceIndex].effect;
+    Oef2Hdr *res = EE_GET(struct Oef2Hdr *, th->pool.resources[sub->resourceIndex].effect);
     u8 stack_pad[0x20];
 
     switch (mode) {
     case 0: {
         Oef2Hdr *a0;
-        EncGrid *p0 = op_malloc(th->pool.heap, sizeof(EncGrid));
+        EncGrid *p0 = op_malloc(EE_GET(void *, th->pool.heap), sizeof(EncGrid));
         EncGrid *p = p0;
         int c12 = ENC_GRID_SIDE;
         int a1;
-        sub->work.grid = p0;
+        sub->work.grid = EE_PUT(p0);
         a0 = res;
         a1 = 4;
         p->width = c12;
         p->height = c12;
         p->depth = c12;
-        p->model = op_oef2_a_get(a0, a1, pc[2]);
+        p->model = EE_PUT(op_oef2_a_get(a0, a1, pc[2]));
         pc += 3;
         opus_encount0_init(p);
         break;
     }
     case 1:
-        opus_encount0_draw(th, sub, sub->work.grid);
+        opus_encount0_draw(th, sub, EE_GET(struct EncGrid *, sub->work.grid));
         pc += 2;
         break;
     case 2: {
-        EncWork *p = sub->work.surface;
+        EncWork *p = EE_GET(struct EncWork *, sub->work.surface);
         void *m;
         if (p == 0) {
-            EncWork *p0 = op_malloc(th->pool.heap, sizeof(EncWork));
-            sub->work.surface = p0;
+            EncWork *p0 = op_malloc(EE_GET(void *, th->pool.heap), sizeof(EncWork));
+            sub->work.surface = EE_PUT(p0);
             p = p0;
         }
         p->pool = th->pool.slots.owner;
-        p->sub = sub;
-        p->target = opus_no_get(&th->pool, sub, pc[2]);
-        p->resource = res;
-        p->command = (EncSurfaceCommand *)pc;
+        p->sub = EE_PUT(sub);
+        p->target = EE_PUT(opus_no_get(&th->pool, sub, pc[2]));
+        p->resource = EE_PUT(res);
+        p->command = EE_PUT((EncSurfaceCommand *)pc);
         pc += sizeof(EncSurfaceCommand) / sizeof(*pc);
         op_unit_m_scale(p->scale, 0.0625f);
         m = opus_local_get(th, sub);
@@ -1586,11 +1586,11 @@ u16 *opu_encount(ScriptThread *th, u16 *instruction)
         }
         break;
     case 8: {
-        EncModels *p = op_malloc(th->pool.heap, opus_encount4_size_get(res, pc[2], pc[3]));
+        EncModels *p = op_malloc(EE_GET(void *, th->pool.heap), opus_encount4_size_get(res, pc[2], pc[3]));
         EncModelInitCommand *old_pc = (EncModelInitCommand *)pc;
         OpusPool *p324;
-        p324 = th->pool.slots.owner;
-        sub->work.models = p;
+        p324 = EE_GET(struct OpusPool *, th->pool.slots.owner);
+        sub->work.models = EE_PUT(p);
         pc += 5;
         opus_encount4_init(p, res, p324, sub, old_pc);
         break;
@@ -1598,7 +1598,7 @@ u16 *opu_encount(ScriptThread *th, u16 *instruction)
     case 9: {
         OpusPool *obj300 = &th->pool;
         ScriptSub *no = opus_no_get(obj300, sub, pc[2]);
-        if (opus_encount4_calc(sub->work.models, th, obj300, sub, no, pc) == 0) {
+        if (opus_encount4_calc(EE_GET(struct EncModels *, sub->work.models), th, obj300, sub, no, pc) == 0) {
             sub->flags.events |= 0x8000;
         }
         pc += 3;
@@ -1606,7 +1606,7 @@ u16 *opu_encount(ScriptThread *th, u16 *instruction)
     }
     case 10:
     case 11: {
-        EncModels *p = sub->work.models;
+        EncModels *p = EE_GET(struct EncModels *, sub->work.models);
         void *m = opus_local_get(th, sub);
         op_m_copy(p->local, m);
         if (mode == 10) {
@@ -1628,7 +1628,7 @@ u16 *opu_encount(ScriptThread *th, u16 *instruction)
         MMI_SQ_ZERO(0, th);
         th->result.vectors[0].x = 2048.0f;
         th->result.vectors[0].y = 2048.0f;
-        opus_encount5_draw(th, sub, (EncRayWork *)EE_ADDR(ENC_RAY_ADDRESS), sub->pos, th->pool.slots.workBuffer);
+        opus_encount5_draw(th, sub, (EncRayWork *)EE_ADDR(ENC_RAY_ADDRESS), sub->pos, EE_GET(void *, th->pool.slots.workBuffer));
         pc += 1;
         break;
     }
@@ -1719,7 +1719,7 @@ void opus_encount0_draw(ScriptThread *th_arg, ScriptSub *sub_arg, EncGrid *p_arg
         rz = sub->velocity[0].xyz[2];
         {
             u32 offsets;
-            p4 = *(void *volatile *)&pool->slots.workBuffer;
+            p4 = EE_GET(void *, *(volatile u32 *)&pool->slots.workBuffer);
             offsets = sub->data.draw.textureOffsets.packed;
             *(volatile u32 *)&ctx->specular = 0;
             ctx->textureOffsets.packed = offsets;
@@ -1771,10 +1771,10 @@ void opus_encount0_draw(ScriptThread *th_arg, ScriptSub *sub_arg, EncGrid *p_arg
             u8 *packet;
             OmdH *mdl;
             ctx->viewMatrix = EE_PUT(th->m80);
-            packet = ((volatile OpusPool *)pool)->packetCursor; /* DEBT(FAKE): keeps the load order */
-            mdl = ((volatile EncGrid *)grid)->model; /* DEBT(FAKE): keeps the load order */
+            packet = EE_GET(typeof(u8) *volatile, ((volatile OpusPool *)pool)->packetCursor); /* DEBT(FAKE): keeps the load order */
+            mdl = EE_GET(typeof(OmdH) *volatile, ((volatile EncGrid *)grid)->model); /* DEBT(FAKE): keeps the load order */
             ctx->packet = EE_PUT(packet);
-            pool->packetCursor = op1_md_draw((OmdH *)mdl, ctx);
+            pool->packetCursor = EE_PUT(op1_md_draw((OmdH *)mdl, ctx));
         }
     }
 }
@@ -1806,16 +1806,16 @@ void op_zbuf_fill(s32);void op_ota_encount1_draw(void *arg0, void *slot)
     Oef2TextureCopy buf;
     EncSurface *surface;
     ScriptThread *mem = op_spr_alloc(OPUS_THREAD_SIZE);
-    EncSurfaceCommand *command = w->command;
+    EncSurfaceCommand *command = EE_GET(EncSurfaceCommand *, w->command);
     OpMdDrawReq *request = &mem->scratch.draw;
-    ScriptSub *source = w->sub;
+    ScriptSub *source = EE_GET(ScriptSub *, w->sub);
     void *scaleMatrix = mem->m80;
-    OpusPool *pool = w->pool;
+    OpusPool *pool = EE_GET(OpusPool *, w->pool);
     void *projected = mem->mC0;
-    ScriptSub *target = w->target;
+    ScriptSub *target = EE_GET(ScriptSub *, w->target);
 
-    op_oef2_tex0_get(w->resource, command->texture, &buf);
-    surface = pool->slots.workBuffer;
+    op_oef2_tex0_get(EE_GET(Oef2Hdr *, w->resource), command->texture, &buf);
+    surface = EE_GET(void *, pool->slots.workBuffer);
     {
         ScriptSub *_a1 = target;
         ScriptSub *_a0 = source;
@@ -2251,8 +2251,8 @@ void opus_encount4_init(EncModels *p_arg, Oef2Hdr *res, OpusPool *p324, ScriptSu
     w->lower.z = 65536.0f;
     w->lower.y = 65536.0f;
     w->lower.x = 65536.0f;
-    w->pool = p324;
-    w->sub = sub;
+    w->pool = EE_PUT(p324);
+    w->sub = EE_PUT(sub);
     w->maxRadius = 0.0f;
 
     vbuf = (Vec4 *)(p + w->count);
@@ -2287,7 +2287,7 @@ void opus_encount4_init(EncModels *p_arg, Oef2Hdr *res, OpusPool *p324, ScriptSu
             sy = sz;
             voff = mdl->va;
             nv1_sh = (s32)nv1_u << 16;
-            p->model = mdl;
+            p->model = EE_PUT(mdl);
             vp = (T6_LtPt *)((u8 *)mdl + voff);
             sx = sz;
             if (nv1_sh > 0) {
@@ -2362,7 +2362,7 @@ void opus_encount4_init(EncModels *p_arg, Oef2Hdr *res, OpusPool *p324, ScriptSu
             vp = (T6_LtPt *)((u8 *)mdl + voff2);
             nv2_sh <<= 16;
             j = 0;
-            p->vertices = vbuf;
+            p->vertices = EE_PUT(vbuf);
             if (nv2_sh > 0) {
                 noff = mdl->na;
                 nn_s = (u16)mdl->nc;
@@ -2403,7 +2403,7 @@ void opus_encount4_init(EncModels *p_arg, Oef2Hdr *res, OpusPool *p324, ScriptSu
                 r2 = (s32)((u32)nn_s << 16);
                 dst = vbuf;
                 nn_s = r2 >> 16;
-                p->normals = dst;
+                p->normals = EE_PUT(dst);
                 if (nn_s > 0) {
                     T6_LtPt *vp3 = (T6_LtPt *)((u8 *)mdl + noff);
                     float scale = 1.0f / 4096.0f;
@@ -2581,8 +2581,8 @@ void opus_encount4_draw(void *models, void *command)
     float vec_pos[4];
     EncModels *group = models;
     EncModel *p = group->entries;
-    OpusPool *pool = group->pool;
-    ScriptSub *source = group->sub;
+    OpusPool *pool = EE_GET(OpusPool *, group->pool);
+    ScriptSub *source = EE_GET(ScriptSub *, group->sub);
     ScriptSub *no;
     int i = 0;
     float sc = 1.0f / 512.0f;
@@ -2596,7 +2596,7 @@ void opus_encount4_draw(void *models, void *command)
     no = opus_no_get(pool, source, pc->slot);
     opus_view_screen_matrix(camera);
 
-    workBuffer = pool->slots.workBuffer;
+    workBuffer = EE_GET(void *, pool->slots.workBuffer);
     drawId = &no->data.draw.mode.drawId;
     block.request.flags = 0x45C;
     ctx = &block.request;
@@ -2631,9 +2631,9 @@ void opus_encount4_draw(void *models, void *command)
                     op_rt_m(localMatrix, localMatrix, vec_rot, vec_pos);
                     op_mul_m(projectedMatrix, camera, group->local);
                     op_mul_m(projectedMatrix, projectedMatrix, localMatrix);
-                    ctx->geometry.vectors.points = EE_PUT(p->vertices);
-                    ctx->geometry.vectors.normals = EE_PUT(p->normals);
-                    op1_md_draw(p->model, ctx);
+                    ctx->geometry.vectors.points = EE_PUT(EE_GET(Vec4 *, p->vertices));
+                    ctx->geometry.vectors.normals = EE_PUT(EE_GET(Vec4 *, p->normals));
+                    op1_md_draw(EE_GET(OmdH *, p->model), ctx);
                     n = group->count;
                 }
                 i++;
@@ -2658,8 +2658,8 @@ void opus_encount4_ref_draw(void *models, void *command)
     float vec_pos[4];
     EncModels *group = models;
     EncModel *p = group->entries;
-    OpusPool *pool = group->pool;
-    ScriptSub *source = group->sub;
+    OpusPool *pool = EE_GET(OpusPool *, group->pool);
+    ScriptSub *source = EE_GET(ScriptSub *, group->sub);
     ScriptSub *no;
     const Oef2Texture *tex;
     int i = 0;
@@ -2677,7 +2677,7 @@ void opus_encount4_ref_draw(void *models, void *command)
         drawId = &no->data.draw.mode.drawId;
         block.request.flags = 0x45C;
         ctx = &block.request;
-        ctx->workBuffer = EE_PUT(pool->slots.workBuffer);
+        ctx->workBuffer = EE_PUT(EE_GET(void *, pool->slots.workBuffer));
         ctx->drawId = *drawId;
         /* DEBT(CAST): word stores keep the UV loads after the scale constant. */
         *(u32 *)&ctx->textureOffsets = 0;
@@ -2698,7 +2698,7 @@ void opus_encount4_ref_draw(void *models, void *command)
 
     {
         u32 n = source->resourceIndex;
-        tex = op_oef2_a_get(pool->resources[n].effect, 2, 1);
+        tex = op_oef2_a_get(EE_GET(struct Oef2Hdr *, pool->resources[n].effect), 2, 1);
         n = group->count;
         if (n != 0) {
             do {
@@ -2715,9 +2715,9 @@ void opus_encount4_ref_draw(void *models, void *command)
                     op_mul_m(projectedMatrix, projectedMatrix, localMatrix);
                     {
                         float f = no->params[1].w * 16.0f;
-                        ctx->geometry.vectors.points = EE_PUT(p->vertices);
-                        ctx->geometry.vectors.normals = EE_PUT(p->normals);
-                        op_md_ref_nolight(p->model, ctx, tex, f);
+                        ctx->geometry.vectors.points = EE_PUT(EE_GET(Vec4 *, p->vertices));
+                        ctx->geometry.vectors.normals = EE_PUT(EE_GET(Vec4 *, p->normals));
+                        op_md_ref_nolight(EE_GET(OmdH *, p->model), ctx, tex, f);
                     }
                     n = group->count;
                 }
@@ -3033,7 +3033,7 @@ u16 *opu_file(ScriptThread *th, u16 *p)
 }
 
 typedef struct MimicPart {
-    ScriptSub *sub;
+    EE_PTR(ScriptSub) sub;
     u16 modelIdx;
     u16 boneIdx;
     u8 pad8[8];
@@ -3043,9 +3043,9 @@ typedef struct MimicPart {
 VU0_CHECK_OFFSET(MimicPart, pos, 0x10);
 
 typedef struct OpuMimicWork {
-    OpCharacterStatus *srcEntry;
-    OpCharacterStatus *dstEntry;
-    void *mdcBuf;                 /* EE address returned by MsGetEffectMemory */
+    EE_PTR(OpCharacterStatus) srcEntry;
+    EE_PTR(OpCharacterStatus) dstEntry;
+    EE_PTR(void) mdcBuf;                 /* EE address returned by MsGetEffectMemory */
     s16 maxParts;
     u16 numParts;
     u8 paused;
@@ -3063,20 +3063,20 @@ extern char g_OpuMdcMakeMallocFallbackMsg[];
 u16 *opu_mimic(ScriptThread *th, u16 *instruction)
 {
     s16 *p = (s16 *)instruction;
-    ScriptSub *t = th->sub;
+    ScriptSub *t = EE_GET(ScriptSub *, th->sub);
     OpuMimicWork *m;
     s32 i;
 
     switch ((s16)th->flags & 0xF000) {
     case 0: {
         i = p[1];
-        t->work.mimic = op_malloc(th->pool.heap, i * sizeof(MimicPart) + sizeof(OpuMimicWork));
-        m = t->work.mimic;
+        t->work.mimic = EE_PUT(op_malloc(EE_GET(void *, th->pool.heap), i * sizeof(MimicPart) + sizeof(OpuMimicWork)));
+        m = EE_GET(struct OpuMimicWork *, t->work.mimic);
         m->maxParts = i;
         m->numParts = 0;
         m->paused = 0;
-        m->srcEntry = &owu_chr_status[opus_get_chr_status_index_by_chrno(p[2])];
-        m->dstEntry = &owu_chr_status[opus_get_chr_status_index_by_chrno(p[3])];
+        m->srcEntry = EE_PUT(&owu_chr_status[opus_get_chr_status_index_by_chrno(p[2])]);
+        m->dstEntry = EE_PUT(&owu_chr_status[opus_get_chr_status_index_by_chrno(p[3])]);
         p += 4;
         t->drawSelector = 0x12;
         opus_draw_on(&th->pool.slots, th->slotIndex);
@@ -3087,12 +3087,12 @@ u16 *opu_mimic(ScriptThread *th, u16 *instruction)
         s32 idx;
         u_long128 q;
 
-        m = opus_no_get(&th->pool, t, p[1])->work.mimic;
+        m = EE_GET(struct OpuMimicWork *, opus_no_get(&th->pool, t, p[1])->work.mimic);
         parts = m->parts;
         idx = m->numParts;
         parts[idx].modelIdx = (s32)t->params[1].xyz[0];
         parts[idx].boneIdx = (s32)t->params[1].w;
-        parts[idx].sub = t;
+        parts[idx].sub = EE_PUT(t);
         OPU_COPY_PARAM_TO_PART(&parts[idx], t, q);
         parts[idx].pos[3] = 0.0f;
         m->numParts++;
@@ -3104,8 +3104,8 @@ u16 *opu_mimic(ScriptThread *th, u16 *instruction)
         s32 nb;
         Chr *chr;
 
-        m = opus_get_osu_by_draw(0, 0, 0x12, 1)->work.mimic;
-        chr = m->dstEntry->chr;
+        m = EE_GET(struct OpuMimicWork *, opus_get_osu_by_draw(0, 0, 0x12, 1)->work.mimic);
+        chr = EE_GET(OpCharacterStatus *, m->dstEntry)->chr;
         Ch_TextureSetImageBase(chr, -1, 0x3C00);
         Ch_TextureSetClutBase(chr, -1, 0x2EE0);
         if (op_mdc_size_get_main(chr, 2, 1, 0) == 0) {
@@ -3120,8 +3120,8 @@ u16 *opu_mimic(ScriptThread *th, u16 *instruction)
             DebugPrintf(g_OpuMdcMakeMallocFallbackMsg);
             buf = (void *)EE_ADDR(0x01E80000);
         }
-        m->mdcBuf = buf;
-        op_mdc_all_make_main(buf, chr, 2, 0, 0, th->pool.slots.workBuffer);
+        m->mdcBuf = EE_PUT(buf);
+        op_mdc_all_make_main(buf, chr, 2, 0, 0, EE_GET(void *, th->pool.slots.workBuffer));
         op_mdc_mem_transfer_cue_free(chr);
         nb = Ch_GetNbModel(chr);
         for (i = 0; i < nb; i++) {
@@ -3183,18 +3183,18 @@ void opp_mimic(ScriptThread *thread, OpusPool *drawPool)
         b = (u8 *)thread->m80;
         mC0 = (u8 *)thread->mC0;
         req = &thread->scratch.draw;
-        s0 = thread->sub;
+        s0 = EE_GET(ScriptSub *, thread->sub);
         OPP_MIMIC_NV(m80) = b;
         sub = s0;
         pool = a;
         {
-            u8 **bytes = &s0->work.bytes;
-            w = (OpuMimicWork *)*bytes; /* DEBT(CAST): preserve the work load after the pool pointer spill. */
+            EE_PTR(u8) *bytes = &s0->work.bytes;
+            w = EE_GET(OpuMimicWork *, *bytes); /* DEBT(CAST): preserve the work load after the pool pointer spill. */
         }
     }
     {
-        r2 = (uptr)w->srcEntry;
-        r3p = (u8 *)w->dstEntry;
+        r2 = (uptr)EE_GET(OpCharacterStatus *, w->srcEntry);
+        r3p = (u8 *)EE_GET(OpCharacterStatus *, w->dstEntry);
         r2 = (uptr)((OpCharacterStatus *)r2)->chr;
         chr = (Chr *)r2;
         a0v = (void *)r2;
@@ -3214,14 +3214,14 @@ void opp_mimic(ScriptThread *thread, OpusPool *drawPool)
         m40 = (u8 *)thread->m40;
         v50 = (u8 *)thread->m40[1];
         do {
-            partSub = p->sub;
+            partSub = EE_GET(ScriptSub *, p->sub);
             if (w->paused != 0) {
                 partSub->params[0].xyz[1] = p->pos[3];
             } else {
                 p->pos[3] = partSub->params[0].xyz[1];
             }
             {
-                OpCharacterStatus *h = w->srcEntry;
+                OpCharacterStatus *h = EE_GET(OpCharacterStatus *, w->srcEntry);
                 u8 *a0v;
                 void *a1v;
                 int a2v;
@@ -3245,16 +3245,16 @@ void opp_mimic(ScriptThread *thread, OpusPool *drawPool)
             p++;
         } while (i < w->numParts);
     }
-    if (Ch_GetHide(w->srcEntry->chr) != 0) {
+    if (Ch_GetHide(EE_GET(OpCharacterStatus *, w->srcEntry)->chr) != 0) {
         return;
     }
     if (Ch_DrawGetModelAlpha(chr, -1) <= 0.0f) {
         return;
     }
-    Ch_TextureSetImageBase(w->srcEntry->chr, -1, 0x3C00);
-    Ch_TextureSetClutBase(w->srcEntry->chr, -1, 0x2EE0);
-    Ch_TextureLoadImage(w->srcEntry->chr, -1);
-    Ch_TextureLoadClut(w->srcEntry->chr, -1);
+    Ch_TextureSetImageBase(EE_GET(OpCharacterStatus *, w->srcEntry)->chr, -1, 0x3C00);
+    Ch_TextureSetClutBase(EE_GET(OpCharacterStatus *, w->srcEntry)->chr, -1, 0x2EE0);
+    Ch_TextureLoadImage(EE_GET(OpCharacterStatus *, w->srcEntry)->chr, -1);
+    Ch_TextureLoadClut(EE_GET(OpCharacterStatus *, w->srcEntry)->chr, -1);
     Ch_DrawCalcShade(chr, &thread->result.vectors[0].x, &thread->result.vectors[0].y, &thread->result.vectors[0].z);
     thread->result.vectors[0].w = Ch_DrawGetModelAlpha(chr, -1);
     op_xyzw_scale(&thread->result.vectors[0], &thread->result.vectors[0], 128.0f);
@@ -3267,7 +3267,7 @@ void opp_mimic(ScriptThread *thread, OpusPool *drawPool)
         ((ScriptSub *)r7p)->data.draw.color.word = v;
     }
     {
-        u8 *md = w->mdcBuf;
+        u8 *md = EE_GET(void *, w->mdcBuf);
         r3p = root;
         rootp = r3p;
         k = 15;
@@ -3307,7 +3307,7 @@ void opp_mimic(ScriptThread *thread, OpusPool *drawPool)
         t280 = (u8 *)thread->localMatrix;
         t2C0 = (u8 *)thread->m2C0;
         do {
-            partSub = p->sub;
+            partSub = EE_GET(ScriptSub *, p->sub);
             opps_mdc_init_notc(req, thread, (OpusPool *)pool, partSub, -1);
             i++;
             opps_mdc_point4_init(req, thread, (OpusPool *)pool, partSub, buf);
@@ -3383,8 +3383,8 @@ int opus_mdc_size_get_mimic(int mode, int flag)
     if (osu == 0) {
         return 0;
     }
-    w = osu->work.mimic;
-    chr = w->dstEntry->chr;
+    w = EE_GET(struct OpuMimicWork *, osu->work.mimic);
+    chr = EE_GET(OpCharacterStatus *, w->dstEntry)->chr;
     e = &w->parts[0];
     total = 0;
     for (i = 0; i < w->numParts; i++, e++) {
@@ -3416,12 +3416,12 @@ void opus_mdc_make_mimic(MdcHdr *hdr, int mode, void *work)
         return;
     }
     entry = hdr->entries;
-    mimic = osu->work.mimic;
+    mimic = EE_GET(struct OpuMimicWork *, osu->work.mimic);
     count = 0;
     part = &mimic->parts[0];
     {
-        Chr *owner = mimic->srcEntry->chr;
-        chr = mimic->dstEntry->chr;
+        Chr *owner = EE_GET(OpCharacterStatus *, mimic->srcEntry)->chr;
+        chr = EE_GET(OpCharacterStatus *, mimic->dstEntry)->chr;
         hdr->mode = mode;
         hdr->chr = EE_PUT(owner);
     }

@@ -47,7 +47,7 @@ extern Slot80 D_01B09EB0[64];
 
 extern HeapMgr D_01B0BEB0;
 
-extern OvlR6Obj *D_0054D5EC;
+extern EePtr D_0054D5EC;
 
 void opus_ovl_init_debug_direct(OvlR6Obj *th)
 {
