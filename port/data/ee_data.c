@@ -1,0 +1,244 @@
+/* Fills the variables of the game from the original executable. See docs/DATA.md. */
+#include "ee_tables.h"
+#include "ee_data.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { FILE_BASE = 0xFF000, DATA_START = 0x300500, DATA_END = 0x57CB0C };      /* .data, .rodata, .lit4; .bss follows */
+
+static const unsigned char s_Sha1[20] = {
+    0xea, 0x64, 0x22, 0xdd, 0xfd, 0x80, 0x38, 0x36, 0x70, 0x1a, 0x38, 0xae, 0x3c, 0xc8, 0xcc, 0x64, 0x20, 0xa7, 0x03, 0x63,
+};
+
+static u32 rotl(u32 x, int n)
+{
+    return x << n | x >> (32 - n);
+}
+
+static void sha1Block(u32 h[5], const u8 *p)
+{
+    u32 w[80], a = h[0], b = h[1], c = h[2], d = h[3], e = h[4];
+    int i;
+
+    for (i = 0; i < 80; i++) {
+        u32 f, k, t;
+
+        w[i] = i < 16 ? (u32)p[i * 4] << 24 | p[i * 4 + 1] << 16 | p[i * 4 + 2] << 8 | p[i * 4 + 3]
+                      : rotl(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
+        f = i < 20 ? (b & c) | (~b & d) : i < 40 || i >= 60 ? b ^ c ^ d : (b & c) | (b & d) | (c & d);
+        k = i < 20 ? 0x5A827999 : i < 40 ? 0x6ED9EBA1 : i < 60 ? 0x8F1BBCDC : 0xCA62C1D6;
+        t = rotl(a, 5) + f + e + k + w[i];
+        e = d, d = c, c = rotl(b, 30), b = a, a = t;
+    }
+    h[0] += a, h[1] += b, h[2] += c, h[3] += d, h[4] += e;
+}
+
+static void sha1(const u8 *data, unsigned long long size, u8 out[20])
+{
+    u32 h[5] = { 0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0 };
+    u8 tail[128] = { 0 };
+    unsigned long long whole = size & ~63ull, i;
+    u32 rest = (u32)(size - whole), end = rest < 56 ? 64 : 128;
+
+    for (i = 0; i < whole; i += 64) {
+        sha1Block(h, data + i);
+    }
+    memcpy(tail, data + whole, rest);
+    tail[rest] = 0x80;
+    for (i = 0; i < 8; i++) {
+        tail[end - 1 - i] = (u8)(size * 8 >> i * 8);
+    }
+    for (i = 0; i < end; i += 64) {
+        sha1Block(h, tail + i);
+    }
+    for (i = 0; i < 20; i++) {
+        out[i] = (u8)(h[i / 4] >> (24 - i % 4 * 8));
+    }
+}
+
+/* Offset in an array of `count` elements of a type, from one layout to the other; -1 if there is no member. */
+static long long convertOffset(u32 type, u32 count, u32 offset, int toHost)
+{
+    const FfxType *t = &ffxTypes[type];
+    u32 from = toHost ? t->ee : t->host, to = toHost ? t->host : t->ee;
+    u32 index = offset / from, inside = offset % from, i;
+
+    if (index >= count) {
+        return -1;
+    }
+    if (type <= FFX_ADDRESS || inside == 0) {
+        return (long long)index * to + inside;
+    }
+    for (i = t->field; i < t->field + t->fields; i++) {
+        const FfxField *f = &ffxFields[i];
+        u32 start = toHost ? f->ee : f->host;
+        u32 size = f->count * (toHost ? ffxTypes[f->type].ee : ffxTypes[f->type].host);
+
+        if (inside >= start && inside < start + size) {
+            long long r = convertOffset(f->type, f->count, inside - start, toHost);
+
+            return r < 0 ? r : (long long)index * to + (toHost ? f->host : f->ee) + r;
+        }
+    }
+    return -1;
+}
+
+static const FfxObject *findObject(u32 key, int byHost)
+{
+    u32 low = 0, high = ffxObjectCount;
+
+    while (low < high) {      /* both columns ascend */
+        u32 middle = (low + high) / 2;
+
+        if ((byHost ? ffxObjectTable[middle].host : ffxObjectTable[middle].ee) <= key) {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    return low ? &ffxObjectTable[low - 1] : 0;
+}
+
+static const FfxFunction *findFunction(u32 address)
+{
+    u32 low = 0, high = ffxFunctionCount;
+
+    while (low < high) {
+        u32 middle = (low + high) / 2;
+
+        if (ffxFunctions[middle].ee < address) {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    return low < ffxFunctionCount && ffxFunctions[low].ee == address ? &ffxFunctions[low] : 0;
+}
+
+void *ffxHostAddress(u32 address)
+{
+    const FfxObject *o = findObject(address, 0);
+    const FfxFunction *f;
+
+    if (address == 0) {
+        return 0;
+    }
+    if (o && address - o->ee < o->count * ffxTypes[o->type].ee) {
+        long long offset = convertOffset(o->type, o->count, address - o->ee, 1);
+
+        if (offset < 0) {
+            fprintf(stderr, "ffx: address 0x%X is in no member of the object at 0x%X\n", address, o->ee);
+            abort();
+        }
+        return ffxObjects + o->host + offset;
+    }
+    if ((f = findFunction(address)) != 0) {
+        return (void *)(uptr)f->host;
+    }
+    return address < FFX_IMAGE_SIZE ? ffxImage + address : (void *)(uptr)address;
+}
+
+u32 ffxEeAddress(const void *pointer)
+{
+    uptr p = (uptr)pointer;
+    u32 i;
+
+    if (p - (uptr)ffxImage < FFX_IMAGE_SIZE) {
+        return (u32)(p - (uptr)ffxImage);
+    }
+    if (p - (uptr)ffxObjects < ffxObjectBytes) {
+        u32 at = (u32)(p - (uptr)ffxObjects);
+        const FfxObject *o = findObject(at, 1);
+        long long offset = convertOffset(o->type, o->count, at - o->host, 0);
+
+        if (offset >= 0) {
+            return o->ee + (u32)offset;
+        }
+    }
+    for (i = 0; i < ffxFunctionCount; i++) {
+        if ((uptr)ffxFunctions[i].host == p) {
+            return ffxFunctions[i].ee;
+        }
+    }
+    if (p >> 32) {
+        fprintf(stderr, "ffx: %p has no 32-bit address\n", pointer);
+        abort();
+    }
+    return (u32)p;
+}
+
+static void convert(u8 *host, const u8 *ee, u32 type, u32 count)
+{
+    const FfxType *t = &ffxTypes[type];
+    u32 i, j;
+
+    if (type == FFX_BYTES) {
+        memcpy(host, ee, count);
+        return;
+    }
+    for (i = 0; i < count; i++, host += t->host, ee += t->ee) {
+        if (type == FFX_ADDRESS) {
+            u32 word;
+            void *p;
+
+            memcpy(&word, ee, 4);
+            /* a small value is a number that the code keeps in a pointer or in a union with one */
+            p = word < 0x100000 ? (void *)(uptr)word : ffxHostAddress(word);
+            memcpy(host, &p, sizeof(p));
+        } else {
+            for (j = t->field; j < t->field + t->fields; j++) {
+                convert(host + ffxFields[j].host, ee + ffxFields[j].ee, ffxFields[j].type, ffxFields[j].count);
+            }
+        }
+    }
+}
+
+const char *ffxLoadExecutable(const void *file, unsigned long long size)
+{
+    const u8 *data = file;
+    u8 digest[20];
+    u32 at = DATA_START, i;
+
+    sha1(data, size, digest);
+    if (memcmp(digest, s_Sha1, 20) != 0) {
+        return "this is not the executable SCES_504.90 of the PAL version";
+    }
+    memset(ffxImage + DATA_START, 0, 0x795368 - DATA_START);
+    memset(ffxObjects, 0, ffxObjectBytes);
+    for (i = 0; i <= ffxObjectCount; i++) {
+        const FfxObject *o = &ffxObjectTable[i];
+        u32 start = i < ffxObjectCount && o->ee < DATA_END ? o->ee : DATA_END;
+
+        if (start > at) {      /* the space between converted objects */
+            memcpy(ffxImage + at, data + at - FILE_BASE, start - at);
+        }
+        if (start == DATA_END) {
+            break;
+        }
+        convert(ffxObjects + o->host, data + o->ee - FILE_BASE, o->type, o->count);
+        at = o->ee + o->count * ffxTypes[o->type].ee;
+    }
+    return 0;
+}
+
+const char *ffxLoadExecutableFile(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    const char *error = "cannot read the executable";
+    long size;
+    void *data;
+
+    if (!f) {
+        return error;
+    }
+    if (fseek(f, 0, SEEK_END) == 0 && (size = ftell(f)) > 0 && (data = malloc(size)) != 0) {
+        rewind(f);
+        if (fread(data, 1, size, f) == (size_t)size) {
+            error = ffxLoadExecutable(data, size);
+        }
+        free(data);
+    }
+    fclose(f);
+    return error;
+}

@@ -6,4 +6,6 @@
 #define PORT_STR(x) PORT_STR2(x)
 #define PORT_SYMBOL(name) PORT_STR(__USER_LABEL_PREFIX__) name
 
+#include "ee_data.h"
+
 #endif
