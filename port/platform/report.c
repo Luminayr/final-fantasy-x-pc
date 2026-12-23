@@ -55,6 +55,28 @@ static void checkHeap(void)
     last = ffxVsyncCount;
 }
 
+/* In a battle: who loses or wins hit points, and who acts */
+static void watchBattle(void)
+{
+    enum { FIGHTERS = 31 };
+    static s32 hp[FIGHTERS];
+    static s8 effect[FIGHTERS];
+    int i;
+
+    for (i = 0; i < FIGHTERS && MsGetChrTop() != 0; i++) {
+        const BtlChr *c = MsGetChr(i);
+
+        if (c->chr && c->params.currentHp != hp[i]) {
+            ffxLog("fighter %d: %d of %d HP", i, c->params.currentHp, c->params.maxHp);
+        }
+        hp[i] = c->params.currentHp;
+        if (c->chr && c->effectState != effect[i] && c->effectState == 1) {
+            ffxLog("fighter %d: command %X", i, c->currentCommandId);
+        }
+        effect[i] = c->effectState;
+    }
+}
+
 /* At every vertical blank: logs changes of the scene */
 void ffxWatchGame(void)
 {
@@ -70,6 +92,9 @@ void ffxWatchGame(void)
     change("event", &event, save->location.eventId);
     change("map", &map, save->location.map);
     change("battle status", &battle, MsBattleGetStatus());
+    if (battle == 1) {
+        watchBattle();
+    }
     change("movie mode", &movie, g_MovieMode);
     change("menu mode", &menu, g_TkMenuMainMode);
     for (i = 0; i < MESSAGE_WINDOWS; i++) {

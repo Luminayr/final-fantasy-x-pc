@@ -958,14 +958,13 @@ int op_3d_vol_pan_get(const float *pos, int vol, int *out_vol)
     float v1[4];
     float pad[8];
     Op3dSoundParam *s = &g_Op3dSoundParam;
-    float *vp = v0;
     float d;
     float f;
     int v;
     float deg;
 
     op_apply_m_w1((struct Vec4 *)v0, (const struct Vec4 *)g_OpCameraMatrix, (const struct Vec4 *)pos);
-    MMI_SQ_ZERO(0x10, vp);
+    MMI_SQ_ZERO(0, v1);
     f = op_length_get(v0, v1) * s->volumeSlope + s->volumeIntercept;
     if (f > s->maxVolume) {
         f = s->maxVolume;
