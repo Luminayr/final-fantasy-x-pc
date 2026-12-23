@@ -1,5 +1,8 @@
 /* libpad: a DualShock 2 without vibration in port 1. Its state comes from a script, see "Pads" in docs/PLATFORM.md. */
 #include "platform.h"
+#ifdef FFX_SDL
+#include "sdl_host.h"
+#endif
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -96,6 +99,9 @@ void ffxPadVsync(void)
             memcpy(s_Stick, s_Events[i].stick, 4);
         }
     }
+#ifdef FFX_SDL
+    sdlPad(&s_Buttons, s_Stick);
+#endif
 }
 
 int scePadInit(int mode)

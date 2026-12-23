@@ -189,33 +189,28 @@ FN uint gsMix(uint a, uint b, uint w)
 /* u and v in 1/16 texel of level 0 */
 FN uint gsSample(int u, int v, uint level, bool linear)
 {
-    int iu, iv;
-    uint fu, fv, c00, c10, c01, c11, m00, m10, m01, m11, even, odd;
+    int i;
+    uint fu = 0u, fv = 0u, even = 0u, odd = 0u;
 
     u >>= level;
     v >>= level;
-    if (!linear) {
-        return gsTexel(u >> 4, v >> 4, level);
+    if (linear) {
+        u -= 8;
+        v -= 8;
+        fu = uint(u & 15);
+        fv = uint(v & 15);
     }
-    u -= 8;
-    v -= 8;
-    iu = u >> 4;
-    iv = v >> 4;
-    fu = uint(u & 15);
-    fv = uint(v & 15);
-    c00 = gsTexel(iu, iv, level);
-    c10 = gsTexel(iu + 1, iv, level);
-    c01 = gsTexel(iu, iv + 1, level);
-    c11 = gsTexel(iu + 1, iv + 1, level);
-    m00 = (16u - fu) * (16u - fv);
-    m10 = fu * (16u - fv);
-    m01 = (16u - fu) * fv;
-    m11 = fu * fv;
     /* the sums of two components at a time: 8 bits + 8 bits of weight fit into 16 */
-    even = (((c00 & 0xFF00FFu) * m00 + (c10 & 0xFF00FFu) * m10 + (c01 & 0xFF00FFu) * m01 + (c11 & 0xFF00FFu) * m11) >> 8) & 0xFF00FFu;
-    odd = (((c00 >> 8) & 0xFF00FFu) * m00 + ((c10 >> 8) & 0xFF00FFu) * m10 + ((c01 >> 8) & 0xFF00FFu) * m01 +
-           ((c11 >> 8) & 0xFF00FFu) * m11) & 0xFF00FF00u;
-    return even | odd;
+    for (i = 0; i < 4; i++) {
+        uint weight = ((i & 1) != 0 ? fu : 16u - fu) * ((i & 2) != 0 ? fv : 16u - fv), c;
+
+        if (weight != 0u) {
+            c = gsTexel((u >> 4) + (i & 1), (v >> 4) + (i >> 1), level);
+            even += (c & 0xFF00FFu) * weight;
+            odd += ((c >> 8) & 0xFF00FFu) * weight;
+        }
+    }
+    return ((even >> 8) & 0xFF00FFu) | (odd & 0xFF00FF00u);
 }
 
 /* log2(x) in 1/16, for x > 0 */
@@ -229,7 +224,7 @@ FN int gsLog2(float x)
 FN uint gsTexture(int dx, int dy)
 {
     int u, v, lod;
-    uint level;
+    uint level, between, texel;
     bool linear;
     float q = 1.0f;
 
@@ -244,30 +239,33 @@ FN uint gsTexture(int dx, int dy)
         u = gsToInt(floor((P.s + P.sx * fx + P.sy * fy) / q + 0.03125f));
         v = gsToInt(floor((P.t + P.tx * fx + P.ty * fy) / q + 0.03125f));
     }
-    if (S.mxl == 0u && ((S.flags & GS_MAG_LINEAR) != 0u) == ((S.mmin & 1u) != 0u) && S.mmin < 2u) {
-        return gsSample(u, v, 0u, S.mmin == 1u);
+    level = 0u;
+    between = 0u;
+    linear = (S.flags & GS_MAG_LINEAR) != 0u;
+    if (S.mxl != 0u || linear != ((S.mmin & 1u) != 0u) || S.mmin >= 2u) {
+        if ((S.flags & GS_LCM) != 0u || (S.flags & GS_FIXED_UV) != 0u || q == 0.0f) {
+            lod = S.lodK;
+        } else {
+            lod = -(gsLog2(abs(q)) << S.lodL) + S.lodK;
+        }
+        if (lod > 0 && S.mmin < 2u) {
+            linear = S.mmin == 1u;
+        } else if (lod > 0) {
+            linear = S.mmin >= 4u;
+            if ((S.mmin & 1u) == 0u) {      /* the nearest level */
+                level = uint(lod + 8) >> 4;
+            } else {                        /* between two */
+                level = uint(lod) >> 4;
+                between = level < S.mxl ? uint(lod & 15) : 0u;
+            }
+            level = min(level, S.mxl);
+        }
     }
-    if ((S.flags & GS_LCM) != 0u || (S.flags & GS_FIXED_UV) != 0u) {
-        lod = S.lodK;
-    } else {
-        lod = q == 0.0f ? S.lodK : -(gsLog2(abs(q)) << S.lodL) + S.lodK;
+    texel = gsSample(u, v, level, linear);
+    if (between != 0u) {
+        texel = gsMix(texel, gsSample(u, v, level + 1u, linear), between);
     }
-    if (lod <= 0) {
-        return gsSample(u, v, 0u, (S.flags & GS_MAG_LINEAR) != 0u);
-    }
-    if (S.mmin < 2u) {
-        return gsSample(u, v, 0u, S.mmin == 1u);
-    }
-    linear = S.mmin >= 4u;
-    if ((S.mmin & 1u) == 0u) {      /* the nearest level */
-        level = uint(lod + 8) >> 4;
-        return gsSample(u, v, level > S.mxl ? S.mxl : level, linear);
-    }
-    level = uint(lod) >> 4;
-    if (level >= S.mxl) {
-        return gsSample(u, v, S.mxl, linear);
-    }
-    return gsMix(gsSample(u, v, level, linear), gsSample(u, v, level + 1u, linear), uint(lod & 15));
+    return texel;
 }
 
 /* ---- one pixel ---- */

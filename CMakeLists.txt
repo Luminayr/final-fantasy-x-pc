@@ -39,6 +39,17 @@ target_include_directories(ffx PRIVATE port/include include)
 target_compile_options(ffx PRIVATE -std=gnu11 -fsigned-char -fwrapv -fno-strict-aliasing -ffp-contract=off -Wall -Wextra -Wno-sign-compare -Wno-missing-field-initializers)
 target_link_libraries(ffx PRIVATE game gamedata gamelibm Threads::Threads)
 
+# A window, the GPU renderer and controllers. Without SDL 3 there are still the software renderer and runs without a picture.
+find_package(SDL3 QUIET CONFIG)
+option(FFX_SDL "Window, GPU renderer and input through SDL 3" ${SDL3_FOUND})
+if(FFX_SDL)
+  find_package(SDL3 REQUIRED CONFIG)
+  file(GLOB SDL_SOURCES CONFIGURE_DEPENDS port/sdl/*.c)
+  target_sources(ffx PRIVATE ${SDL_SOURCES})
+  target_compile_definitions(ffx PRIVATE FFX_SDL)
+  target_link_libraries(ffx PRIVATE SDL3::SDL3)
+endif()
+
 enable_testing()
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)

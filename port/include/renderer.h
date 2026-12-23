@@ -41,6 +41,8 @@ typedef struct FfxRenderer {
     void (*show)(const FfxDisplayState *display, FfxPicture *picture);
     /* A vertical blank: a good time to hand over work */
     void (*vsync)(void);
+    /* Prints numbers at the end of the program; may be 0 */
+    void (*report)(void);
 } FfxRenderer;
 
 extern const FfxRenderer ffxRendererSoft;

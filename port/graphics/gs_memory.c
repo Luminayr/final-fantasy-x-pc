@@ -111,7 +111,7 @@ typedef struct Circuit {
     u32 bp, bw, psm;
 } Circuit;
 
-static Circuit circuit(int on, u64 dispfb, u64 display, int field)
+static Circuit circuit(int on, u64 dispfb, u64 display)
 {
     Circuit c;
     int magh = (int)(display >> 23 & 15) + 1, magv = (int)(display >> 27 & 3) + 1;
@@ -121,10 +121,6 @@ static Circuit circuit(int on, u64 dispfb, u64 display, int field)
     c.y = (int)(display >> 12 & 0x7FF) / magv;
     c.w = ((int)(display >> 32 & 0xFFF) + 1) / magh;
     c.h = ((int)(display >> 44 & 0x7FF) + 1) / magv;
-    if (field) {      /* interlaced in field mode: the buffer has the lines of one field, each is shown twice */
-        c.h = (c.h + 1) / 2;
-        c.y /= 2;
-    }
     c.bp = (u32)(dispfb & 0x1FF) * 32;
     c.bw = (u32)(dispfb >> 9 & 63);
     c.psm = (u32)(dispfb >> 15 & 31);
@@ -133,7 +129,45 @@ static Circuit circuit(int on, u64 dispfb, u64 display, int field)
     return c;
 }
 
-int gsDisplayFetch(const Circuit *c, int x, int y, u32 *color)
+static void describeCircuit(s32 *out, const Circuit *c)
+{
+    int on = c->on && gsKnownFormat(c->psm);
+
+    out[0] = c->x;
+    out[1] = c->y;
+    out[2] = on ? c->w : 0;
+    out[3] = c->h;
+    out[4] = c->sx;
+    out[5] = c->sy;
+    out[6] = (s32)c->psm;
+    out[8] = (s32)c->bp;
+    out[9] = (s32)c->bw;
+}
+
+void gsDescribeDisplay(GsDisplay *out, const FfxDisplayState *d)
+{
+    Circuit c1 = circuit(d->pmode & 1, d->dispfb1, d->display1), c2 = circuit(d->pmode >> 1 & 1, d->dispfb2, d->display2);
+    const Circuit *big = c2.on ? &c2 : &c1;
+
+    memset(out, 0, sizeof(*out));
+    if (!big->on) {
+        return;
+    }
+    out->width = big->w < FFX_PICTURE_WIDTH ? big->w : FFX_PICTURE_WIDTH;
+    out->height = big->h < FFX_PICTURE_HEIGHT ? big->h : FFX_PICTURE_HEIGHT;
+    describeCircuit(&out->uniforms[0], &c1);
+    describeCircuit(&out->uniforms[12], &c2);
+    out->uniforms[24] = big->x;
+    out->uniforms[25] = big->y;
+    out->uniforms[26] = out->width;
+    out->uniforms[27] = out->height;
+    out->uniforms[28] = d->pmode >> 5 & 1;
+    out->uniforms[29] = d->pmode >> 8 & 255;
+    out->uniforms[30] = d->pmode >> 7 & 1;
+    out->uniforms[31] = d->bgcolor & 0xFFFFFF;
+}
+
+static int fetch(const Circuit *c, int x, int y, u32 *color)
 {
     x -= c->x;
     y -= c->y;
@@ -152,13 +186,12 @@ int gsDisplayFetch(const Circuit *c, int x, int y, u32 *color)
 /* The two read circuits and the background, merged as PMODE says. The picture is cut to the circuits' common frame. */
 void gsReadDisplay(const FfxDisplayState *d, FfxPicture *picture)
 {
-    int field = (d->smode2 & 3) == 1, x, y, i;      /* interlaced, and every second line of a frame */
-    Circuit c1 = circuit(d->pmode & 1, d->dispfb1, d->display1, 0);
-    Circuit c2 = circuit(d->pmode >> 1 & 1, d->dispfb2, d->display2, 0);
+    int x, y, i;
+    Circuit c1 = circuit(d->pmode & 1, d->dispfb1, d->display1);
+    Circuit c2 = circuit(d->pmode >> 1 & 1, d->dispfb2, d->display2);
     const Circuit *big = c2.on ? &c2 : &c1;
     int left = big->x, top = big->y;
 
-    (void)field;
     picture->width = big->on ? big->w : 0;
     picture->height = big->on ? big->h : 0;
     if (picture->width > FFX_PICTURE_WIDTH) {
@@ -170,9 +203,9 @@ void gsReadDisplay(const FfxDisplayState *d, FfxPicture *picture)
     for (y = 0; y < picture->height; y++) {
         for (x = 0; x < picture->width; x++) {
             u32 a = 0, b, out = 0;
-            int in1 = gsDisplayFetch(&c1, x + left, y + top, &a);
+            int in1 = fetch(&c1, x + left, y + top, &a);
 
-            if (d->pmode >> 7 & 1 || !gsDisplayFetch(&c2, x + left, y + top, &b)) {
+            if (d->pmode >> 7 & 1 || !fetch(&c2, x + left, y + top, &b)) {
                 b = (u32)d->bgcolor & 0xFFFFFF;
             }
             if (in1) {

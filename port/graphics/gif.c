@@ -120,7 +120,10 @@ static void loadClut(u64 tex0)
     if (csm) {
         gsPagesOf(&pages, psmClut, cbp, s_TexClut & 63, (s_TexClut >> 6 & 63) * 16, s_TexClut >> 12 & 1023, entries, 1);
     } else {
-        gsPagesOf(&pages, psmClut, cbp, 1, 0, 0, 16, 16);
+        u32 last = cbp + (entries == 16 ? 0 : cpsm < 2 ? 3 : 1);      /* blocks; gsPagesOf would only count whole pages */
+
+        pages.bits[(cbp / 32 & 511) / 64] |= 1ull << cbp / 32 % 64;
+        pages.bits[(last / 32 & 511) / 64] |= 1ull << last / 32 % 64;
     }
     readBack(&pages);
     s_StateDirty = s_PaletteDirty = 1;
@@ -194,10 +197,13 @@ static u32 maskFor(u32 psm, u32 mask)
     return psm == PSMCT24 || psm == PSMZ24 ? mask | 0xFF000000u : mask;
 }
 
-/* Pages that the primitives of a state can read as a texture */
-static void texturePages(const GsState *s, GsPages *pages)
+/* Pages that the primitives of a state can read as a texture. The game declares some textures larger than they are; what
+ * would lie behind the end of the memory, at its beginning, does not count. */
+void gsTexturePages(const GsState *s, GsPages *pages)
 {
     u32 i, w = 1u << s->tw, h = 1u << s->th;
+    u32 wide = s->tpsm == PSMT8 || s->tpsm == PSMT4 ? 128 : 64;
+    u32 high = s->tpsm == PSMT4 ? 128 : s->tpsm == PSMT8 || (s->tpsm & 7) == 2 ? 64 : 32;
 
     if (s->wms == 2) {
         w = s->maxu + 1;
@@ -206,7 +212,13 @@ static void texturePages(const GsState *s, GsPages *pages)
         h = s->maxv + 1;
     }
     for (i = 0; i <= (s->mmin >= 2 ? s->mxl : 0); i++) {
-        gsPagesOf(pages, s->tpsm, (&s->tbp0)[i], (&s->tbw0)[i], 0, 0, (w >> i) + !(w >> i), (h >> i) + !(h >> i));
+        u32 bp = (&s->tbp0)[i], bw = (&s->tbw0)[i], row = (wide == 128 ? bw >> 1 : bw) * 32, rows, fit;
+
+        rows = ((h >> i) + high - 1) / high;
+        fit = row ? (GS_BLOCKS - bp) / row : rows;
+        rows = rows > fit ? fit : rows;
+        rows = rows ? rows : 1;
+        gsPagesOf(pages, s->tpsm, bp, bw, 0, 0, (w >> i) + !(w >> i), (rows - 1) * high + 1);
     }
 }
 
@@ -302,7 +314,7 @@ static void buildState(void)
 
             s_Indexed = gsBitsPerPixel(psm) <= 8;
             s->flags |= s_Indexed ? GS_INDEXED : 0;
-            texturePages(s, &texture);
+            gsTexturePages(s, &texture);
             if (gsBitsPerPixel(s->fpsm) == 16 || (textureBits(psm) & ~s->fbmsk)) {
                 gsPagesOf(&target, s->fpsm, s->fbp, s->fbw, 0, 0, s->fbw * 64, (u32)(c->scissor >> 48 & 0x7FF) + 1);
             }

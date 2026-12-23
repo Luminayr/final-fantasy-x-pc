@@ -2,6 +2,9 @@
  * primitives to the renderer module that is switched on. See docs/RENDERER.md. */
 #include "gs.h"
 #include "../platform/platform.h"
+#ifdef FFX_SDL
+#include "sdl_host.h"
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -105,11 +108,18 @@ static void frontStore(u64 bitbltbuf, u64 trxpos, u64 trxreg, void *out, u32 siz
     gsStoreImage(bitbltbuf, trxpos, trxreg, out, size);
 }
 
+static FfxDisplayState displayState(void)
+{
+    FfxDisplayState d = { GS_REGISTER(PMODE), GS_REGISTER(SMODE2), GS_REGISTER(DISPFB1), GS_REGISTER(DISPLAY1),
+                          GS_REGISTER(DISPFB2), GS_REGISTER(DISPLAY2), GS_REGISTER(BGCOLOR) };
+
+    return d;
+}
+
 static const FfxPicture *picture(void)
 {
     static FfxPicture s_Picture = { 0, 0, s_Pixels };
-    FfxDisplayState d = { GS_REGISTER(PMODE), GS_REGISTER(SMODE2), GS_REGISTER(DISPFB1), GS_REGISTER(DISPLAY1),
-                          GS_REGISTER(DISPFB2), GS_REGISTER(DISPLAY2), GS_REGISTER(BGCOLOR) };
+    FfxDisplayState d = displayState();
 
     gsFlush();
     if (s_Module) {
@@ -186,8 +196,16 @@ static void frontVsync(unsigned int count)
     }
     screenshots(count);
     if (s_Module) {
+        gsFlush();
         s_Module->vsync();
     }
+#ifdef FFX_SDL
+    if (sdlWindowIsOpen()) {
+        FfxDisplayState d = displayState();
+
+        sdlWindowVsync(&d, picture, s_Module ? s_Module->name : "null");
+    }
+#endif
 }
 
 static const FfxGraphics s_Graphics = {
@@ -226,9 +244,16 @@ void ffxRendererNext(void)
 
 void ffxRendererReport(void)
 {
+    int i;
+
     if (ffxGraphics == &s_Graphics) {
         fprintf(stderr, "ffx: %llu primitives, %llu VU1 programs with %llu instructions\n", s_Primitives, vu1Stats.programs,
                 vu1Stats.instructions);
+        for (i = 0; i < MODULES; i++) {
+            if (s_Modules[i]->report) {
+                s_Modules[i]->report();
+            }
+        }
         if (ffxOptions.vu1 == VU1_CHECK) {
             fprintf(stderr, "ffx: %llu VU1 programs differ between blocks and steps\n", vu1Stats.different);
         }

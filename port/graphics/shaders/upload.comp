@@ -1,0 +1,25 @@
+#version 450
+/* Writes blocks of 64 words that the program sent into the GS's local memory. */
+#extension GL_GOOGLE_include_directive : require
+#define READ_BUFFERS 2
+#include "bindings.glsl"
+
+layout(local_size_x = 64) in;
+
+READ_BUFFER(0) Blocks { uvec4 blocks[]; };      /* number of the block, first word of the data, of the mask or ~0 */
+READ_BUFFER(1) Data { uint data[]; };
+WRITE_BUFFER(0) Memory { uint memory[]; };
+UNIFORMS Batch { uint firstBlock; };
+
+void main()
+{
+    uvec4 b = blocks[firstBlock + gl_WorkGroupID.x];
+    uint i = gl_LocalInvocationIndex, to = b.x * 64u + i, value = data[b.y + i];
+
+    if (b.z != 0xFFFFFFFFu) {
+        uint mask = data[b.z + i];
+
+        value = (memory[to] & ~mask) | (value & mask);
+    }
+    memory[to] = value;
+}

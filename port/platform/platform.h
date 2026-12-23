@@ -30,6 +30,8 @@ typedef struct FfxOptions {
     unsigned int sparse;       /* draw only so many vertical blanks before each picture, 0: always */
     const char *tracePath;     /* what is drawn in one frame, as text */
     unsigned int trace;
+    int window, fullscreen;    /* with FFX_SDL */
+    int fast;                  /* a window does not wait for the time of a television */
 } FfxOptions;
 extern FfxOptions ffxOptions;
 void ffxStop(const char *reason);      /* prints how far the program came and exits */

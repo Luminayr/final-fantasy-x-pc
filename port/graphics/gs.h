@@ -9,6 +9,11 @@
 #include "renderer.h"
 #include <stdio.h>
 
+enum { GS_WORDS = 0x100000, GS_PAGES = 512, GS_BLOCKS = 0x4000 };
+typedef struct GsPages {
+    u64 bits[GS_PAGES / 64];
+} GsPages;
+
 /* ---- vif.c, vu1.c ---- */
 void vifReset(void);
 void vifDma(const FfxDma *transfer);                       /* a transfer on channel VIF1 or GIF */
@@ -36,6 +41,7 @@ int gifIdle(int path);                                     /* no packet is unfin
 void gsWriteRegister(u32 reg, u64 value);
 void gsStoreImage(u64 bitbltbuf, u64 trxpos, u64 trxreg, void *out, u32 size);
 void gsStoreCurrent(void *out, u32 size);                  /* the rectangle of the registers */
+void gsTexturePages(const GsState *state, GsPages *pages);  /* adds the pages that a state can read as a texture */
 void gsFlush(void);                                        /* hands everything that waits to the module */
 
 /* ---- frontend.c ---- */
@@ -45,10 +51,6 @@ int pngWrite(const char *path, const FfxPicture *picture); /* 0 on success */
 
 /* ---- gs_memory.c ---- */
 extern u32 *gsMemory;                                      /* 4 MB: what the program sent, and what was drawn if the pages are read */
-enum { GS_WORDS = 0x100000, GS_PAGES = 512, GS_BLOCKS = 0x4000 };
-typedef struct GsPages {
-    u64 bits[GS_PAGES / 64];
-} GsPages;
 u32 gsPixelAddress(u32 psm, u32 bp, u32 bw, u32 x, u32 y);  /* in units of 4 bits */
 void gsPagesOf(GsPages *pages, u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 w, u32 h);      /* adds the pages of a rectangle */
 int gsPagesMeet(const GsPages *a, const GsPages *b);
@@ -56,6 +58,12 @@ u32 gsReadPixel(u32 psm, u32 bp, u32 bw, u32 x, u32 y);
 void gsWritePixel(u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 value);
 int gsBitsPerPixel(u32 psm);                               /* in a transfer; 0 if there is no such format */
 int gsKnownFormat(u32 psm);
+/* What the display controller does with the registers; uniforms as in shaders/display.comp */
+typedef struct GsDisplay {
+    int width, height;
+    s32 uniforms[32];
+} GsDisplay;
+void gsDescribeDisplay(GsDisplay *out, const FfxDisplayState *display);
 /* A picture for the display from local memory, 0xAABBGGRR. */
 void gsReadDisplay(const FfxDisplayState *display, FfxPicture *picture);
 
