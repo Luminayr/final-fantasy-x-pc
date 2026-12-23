@@ -397,7 +397,8 @@ retry:
     if (h->b00 != 0) {
         Ch_MemRelinkBack(h);
     }
-    aligned_sz = (size + 0xF) & 0xFFFFFFF0;
+    /* A free rest must hold a header, so sizes are multiples of it */
+    aligned_sz = (size + (sizeof(R0Blk) - 1)) & ~(u32)(sizeof(R0Blk) - 1);
     if (from_tail != 0) {
         blk = h->last;
         for (;;) {
@@ -574,8 +575,8 @@ void *Sg_MemRealloc(s32 a, s32 b, void *c, s32 d) {
         return Sg_MemGet(0, a, 0xE, d, 0);
     }
     hdr = (R0Blk *)c - 1;
-    d += 0xF;
-    aligned_sz = d & 0xFFFFFFF0;
+    d += sizeof(R0Blk) - 1;
+    aligned_sz = d & ~(u32)(sizeof(R0Blk) - 1);
     _Sg_MemCheckMCBerr(hdr);
     end = hdr->end;
     cur_sz = ((u8 *)end - (u8 *)hdr) - sizeof(R0Blk);
