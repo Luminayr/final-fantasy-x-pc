@@ -8,7 +8,7 @@
 enum { PAD_DISCONNECTED = 0, PAD_STABLE = 6, MODE_DUALSHOCK = 7, MODE_DIGITAL = 4, REPLY_BYTES = 32 };
 
 typedef struct Event {
-    u32 first, count;
+    u32 first, count, every, until;   /* if every is not 0, again after so many until the last beginning */
     u16 buttons;
     u8 stick[4];               /* right x, right y, left x, left y */
 } Event;
@@ -23,7 +23,8 @@ static u8 s_Stick[4] = { 0x80, 0x80, 0x80, 0x80 };
 static int s_Open, s_Pressure;
 
 /* Lines "first count word word ...": from vertical blank `first`, for `count` of them, the named buttons are pressed.
- * RX=, RY=, LX= and LY= set a stick to a value from 0 to 255. # begins a comment. */
+ * RX=, RY=, LX= and LY= set a stick to a value from 0 to 255. EVERY=n UNTIL=m repeats the press n vertical blanks after its
+ * beginning, and so on, up to and including m. # begins a comment. */
 static void readScript(const char *path)
 {
     static const char *const sticks[4] = { "RX=", "RY=", "LX=", "LY=" };
@@ -35,7 +36,7 @@ static void readScript(const char *path)
         ffxFatal("cannot read the pad script %s", path);
     }
     while (fgets(line, sizeof(line), f)) {
-        Event e = { 0, 0, 0, { 0x80, 0x80, 0x80, 0x80 } };
+        Event e = { 0, 0, 0, ~0u, 0, { 0x80, 0x80, 0x80, 0x80 } };
         int used = 0;
 
         number++;
@@ -54,6 +55,9 @@ static void readScript(const char *path)
             }
             if (i < 16) {
                 e.buttons |= 1 << i;
+                continue;
+            }
+            if (sscanf(word, "EVERY=%u", &e.every) == 1 || sscanf(word, "UNTIL=%u", &e.until) == 1) {
                 continue;
             }
             for (i = 0; i < 4 && strncmp(word, sticks[i], 3) != 0; i++) {
@@ -79,7 +83,15 @@ void ffxPadVsync(void)
     s_Buttons = 0;
     memset(s_Stick, 0x80, 4);
     for (i = 0; i < s_EventCount; i++) {
-        if (ffxVsyncCount - s_Events[i].first < s_Events[i].count) {
+        const Event *e = &s_Events[i];
+        u32 age = ffxVsyncCount - e->first;
+
+        if (ffxVsyncCount >= e->first && e->every) {
+            u32 times = age / e->every, most = (e->until - e->first) / e->every;
+
+            age -= (times < most ? times : most) * e->every;
+        }
+        if (ffxVsyncCount >= e->first && age < e->count) {
             s_Buttons |= s_Events[i].buttons;
             memcpy(s_Stick, s_Events[i].stick, 4);
         }

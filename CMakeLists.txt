@@ -38,3 +38,11 @@ add_executable(ffx ${PLATFORM_SOURCES})
 target_include_directories(ffx PRIVATE port/include include)
 target_compile_options(ffx PRIVATE -std=gnu11 -fsigned-char -fwrapv -fno-strict-aliasing -ffp-contract=off -Wall -Wextra -Wno-sign-compare -Wno-missing-field-initializers)
 target_link_libraries(ffx PRIVATE game gamedata gamelibm Threads::Threads)
+
+enable_testing()
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+  # Needs the user's disc image in the environment variable FFX_DISC; skipped without it
+  add_test(NAME smoke COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/smoke.py $<TARGET_FILE:ffx>)
+  set_tests_properties(smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
+endif()
