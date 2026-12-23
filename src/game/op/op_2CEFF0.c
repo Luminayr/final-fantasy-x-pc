@@ -555,7 +555,7 @@ void *op_tim2_upload_packet(u8 *pkt, int a1, OpTim2 *tim2, s16 tbp, s16 cbp)
         tag = (*(u32 *)(0x60 + cur) & 0x7FFF) | 0x30000000;
         MMI_SQ_ZERO(0x70, cur);
         *(u32 *)(cur + 0x70) = tag;
-        *(u32 *)(cur + 0x74) = (u32)(uptr)clut;
+        *(u32 *)(cur + 0x74) = DISC_ADDR(clut);
         cur += 0x80;
     }
     if (tim2->bF != 0) {
@@ -576,7 +576,7 @@ void *op_tim2_upload_packet(u8 *pkt, int a1, OpTim2 *tim2, s16 tbp, s16 cbp)
     {
         u32 tag = (*(u32 *)(cur + 0x60) & 0x7FFF) | 0x30000000;
         MMI_SQ_ZERO(0x70, cur);
-        *(u32 *)(cur + 0x74) = (u32)(uptr)data;
+        *(u32 *)(cur + 0x74) = DISC_ADDR(data);
         *(u32 *)(cur + 0x70) = tag;
     }
     op_packet_add_ot_main(pkt, 1, a1, 0);

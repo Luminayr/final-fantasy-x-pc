@@ -1,0 +1,427 @@
+/* What the GS does with one pixel. This file is C and GLSL at once: the software renderer (soft.c) compiles it as C, the GPU
+ * renderer (shaders/raster.comp) as a compute shader, so both follow the same rules. Only what both languages know may be
+ * used: int, uint, float, bool, structures of them, no pointers, no initialisers of structures, no arrays in functions.
+ *
+ * The includer defines
+ *   MEMORY(i)    word i of the GS's local memory, for the frame and depth buffers
+ *   TEXEL(i)     the same for textures. Differs from MEMORY if a primitive reads the buffer that it draws to.
+ *   PALETTE(i)   colour i of the palette of the current state, 32 bits
+ *   S            the current GsState, P the current GsPrim
+ *   FN           what stands before a function
+ */
+
+/* C lacks a few things of GLSL. They are taken away again at the end of the file. */
+#ifndef GLSL
+#include <math.h>
+#include <string.h>
+#define int(x) ((int)(x))
+#define uint(x) ((uint)(x))
+#define float(x) ((float)(x))
+#define floor(x) floorf(x)
+#define abs(x) fabsf(x)
+#define min(a, b) ((a) < (b) ? (a) : (b))
+typedef int bool;
+#define true 1
+#define false 0
+FN uint floatBitsToUint(float x)
+{
+    uint bits;
+
+    memcpy(&bits, &x, sizeof(bits));
+    return bits;
+}
+#endif
+
+/* ---- local memory ---- */
+
+/* Where a pixel lies: in units of 4 bits, 23 bits long. The memory consists of pages of 8 KB, 32 blocks each, 4 columns each.
+ * bp counts blocks, bw 64 pixels. */
+FN uint gsAddress(uint psm, uint bp, uint bw, uint x, uint y)
+{
+    uint page, block, column, word, swapped;
+
+    if (psm == PSMT8) {
+        page = (y >> 6) * (bw >> 1) + (x >> 7);
+        block = ((x >> 4) & 1u) | ((x >> 3) & 4u) | ((x >> 2) & 16u) | ((y >> 3) & 2u) | ((y >> 2) & 8u);
+        column = (y >> 2) & 3u;
+        swapped = (((y >> 1) ^ column) & 1u) << 2;
+        x ^= swapped;
+        word = (x & 1u) | ((y & 1u) << 1) | ((x & 6u) << 1);
+        return ((((bp + page * 32u + block) & 0x3FFFu) * 64u + column * 16u + word) << 3) + ((y & 2u) | ((x & 8u) >> 1));
+    }
+    if (psm == PSMT4) {
+        page = (y >> 7) * (bw >> 1) + (x >> 7);
+        block = ((x >> 4) & 2u) | ((x >> 3) & 8u) | ((y >> 4) & 1u) | ((y >> 3) & 4u) | ((y >> 2) & 16u);
+        column = (y >> 2) & 3u;
+        swapped = (((y >> 1) ^ column) & 1u) << 2;
+        x ^= swapped;
+        word = (x & 1u) | ((y & 1u) << 1) | ((x & 6u) << 1);
+        return ((((bp + page * 32u + block) & 0x3FFFu) * 64u + column * 16u + word) << 3) + (((y >> 1) & 1u) | ((x >> 2) & 6u));
+    }
+    if ((psm & 7u) == 2u) {      /* 16 bits */
+        page = (y >> 6) * bw + (x >> 6);
+        if ((psm & 8u) != 0u) {
+            block = ((x >> 3) & 2u) | ((x >> 1) & 16u) | ((y >> 3) & 1u) | ((y >> 1) & 8u) | ((y >> 3) & 4u);
+        } else {
+            block = ((x >> 3) & 2u) | ((x >> 2) & 8u) | ((y >> 3) & 1u) | ((y >> 2) & 4u) | ((y >> 1) & 16u);
+        }
+        if (psm >= PSMZ32) {
+            block ^= 24u;
+        }
+        word = ((y & 6u) << 3) | (x & 1u) | ((y & 1u) << 1) | ((x & 6u) << 1);
+        return ((((bp + page * 32u + block) & 0x3FFFu) * 64u + word) << 3) + ((x & 8u) >> 1);
+    }
+    page = (y >> 5) * bw + (x >> 6);
+    block = ((x >> 3) & 1u) | ((x >> 2) & 4u) | ((x >> 1) & 16u) | ((y >> 2) & 2u) | ((y >> 1) & 8u);
+    if (psm >= PSMZ32) {
+        block ^= 24u;
+    }
+    word = ((y & 6u) << 3) | (x & 1u) | ((y & 1u) << 1) | ((x & 6u) << 1);
+    return ((((bp + page * 32u + block) & 0x3FFFu) * 64u + word) << 3) +
+           (psm == PSMT8H || psm == PSMT4HL ? 6u : psm == PSMT4HH ? 7u : 0u);
+}
+
+/* ---- arithmetic ---- */
+
+/* base + step * n, modulo 2^64; 0 <= n < 65536 */
+FN GsWide gsWideStep(GsWide base, uint lo, uint hi, uint n)
+{
+    GsWide r;
+    uint low = (lo & 0xFFFFu) * n, middle = (lo >> 16) * n, sum = low + (middle << 16);
+    uint high = (middle >> 16) + hi * n + (sum < low ? 1u : 0u);
+
+    r.lo = base.lo + sum;
+    r.hi = base.hi + high + (r.lo < base.lo ? 1u : 0u);
+    return r;
+}
+
+FN int gsClampInt(int x, int low, int high)
+{
+    return x < low ? low : x > high ? high : x;
+}
+
+/* A float to an integer, without the cases that C or a GPU leaves undefined */
+FN int gsToInt(float x)
+{
+    return x > 1.0e9f ? 1000000000 : x < -1.0e9f ? -1000000000 : x == x ? int(x) : 0;
+}
+
+FN uint gsPack(int r, int g, int b, int a)
+{
+    return uint(r) | uint(g) << 8 | uint(b) << 16 | uint(a) << 24;
+}
+
+/* 16 bits as the GS expands them in the frame buffer */
+FN uint gsExpand16(uint c)
+{
+    return ((c & 0x1Fu) << 3) | ((c & 0x3E0u) << 6) | ((c & 0x7C00u) << 9) | ((c & 0x8000u) << 16);
+}
+
+FN uint gsReduce16(uint c)
+{
+    return ((c >> 3) & 0x1Fu) | ((c >> 6) & 0x3E0u) | ((c >> 9) & 0x7C00u) | ((c >> 16) & 0x8000u);
+}
+
+/* ---- textures ---- */
+
+FN int gsWrap(int x, uint mode, int size, int low, int high, uint level)
+{
+    if (mode == 0u) {
+        return x & (size - 1);
+    }
+    if (mode == 1u) {
+        return gsClampInt(x, 0, size - 1);
+    }
+    if (mode == 2u) {
+        return gsClampInt(x, low >> level, high >> level);
+    }
+    return (x & (low >> level)) | (high >> level);
+}
+
+FN uint gsTexel(int u, int v, uint level)
+{
+    uint bp, bw, address, c, a;
+    int w = 1 << (S.tw > level ? S.tw - level : 0u), h = 1 << (S.th > level ? S.th - level : 0u);
+
+    if (level == 0u) {
+        bp = S.tbp0, bw = S.tbw0;
+    } else if (level == 1u) {
+        bp = S.tbp1, bw = S.tbw1;
+    } else if (level == 2u) {
+        bp = S.tbp2, bw = S.tbw2;
+    } else if (level == 3u) {
+        bp = S.tbp3, bw = S.tbw3;
+    } else if (level == 4u) {
+        bp = S.tbp4, bw = S.tbw4;
+    } else if (level == 5u) {
+        bp = S.tbp5, bw = S.tbw5;
+    } else {
+        bp = S.tbp6, bw = S.tbw6;
+    }
+    u = gsWrap(u, S.wms, w, int(S.minu), int(S.maxu), level);
+    v = gsWrap(v, S.wmt, h, int(S.minv), int(S.maxv), level);
+    address = gsAddress(S.tpsm, bp, bw, uint(u), uint(v));
+    c = TEXEL(address >> 3) >> ((address & 7u) * 4u);
+    if ((S.flags & GS_INDEXED) != 0u) {
+        return PALETTE(S.tpsm == PSMT8 || S.tpsm == PSMT8H ? c & 0xFFu : c & 0xFu);
+    }
+    if ((S.tpsm & 7u) == 2u) {
+        c &= 0xFFFFu;
+        a = (c & 0x8000u) != 0u ? S.ta1 : (S.flags & GS_AEM) != 0u && c == 0u ? 0u : S.ta0;
+        return (gsExpand16(c) & 0xFFFFFFu) | a << 24;
+    }
+    if ((S.tpsm & 1u) != 0u) {
+        c &= 0xFFFFFFu;
+        return c | ((S.flags & GS_AEM) != 0u && c == 0u ? 0u : S.ta0) << 24;
+    }
+    return c;
+}
+
+/* Two colours, weight 0 to 16 for the second */
+FN uint gsMix(uint a, uint b, uint w)
+{
+    uint even = ((a & 0xFF00FFu) * (16u - w) + (b & 0xFF00FFu) * w) >> 4;
+    uint odd = (((a >> 8) & 0xFF00FFu) * (16u - w) + ((b >> 8) & 0xFF00FFu) * w) >> 4;
+
+    return (even & 0xFF00FFu) | (odd & 0xFF00FFu) << 8;
+}
+
+/* u and v in 1/16 texel of level 0 */
+FN uint gsSample(int u, int v, uint level, bool linear)
+{
+    int iu, iv;
+    uint fu, fv, c00, c10, c01, c11, m00, m10, m01, m11, even, odd;
+
+    u >>= level;
+    v >>= level;
+    if (!linear) {
+        return gsTexel(u >> 4, v >> 4, level);
+    }
+    u -= 8;
+    v -= 8;
+    iu = u >> 4;
+    iv = v >> 4;
+    fu = uint(u & 15);
+    fv = uint(v & 15);
+    c00 = gsTexel(iu, iv, level);
+    c10 = gsTexel(iu + 1, iv, level);
+    c01 = gsTexel(iu, iv + 1, level);
+    c11 = gsTexel(iu + 1, iv + 1, level);
+    m00 = (16u - fu) * (16u - fv);
+    m10 = fu * (16u - fv);
+    m01 = (16u - fu) * fv;
+    m11 = fu * fv;
+    /* the sums of two components at a time: 8 bits + 8 bits of weight fit into 16 */
+    even = (((c00 & 0xFF00FFu) * m00 + (c10 & 0xFF00FFu) * m10 + (c01 & 0xFF00FFu) * m01 + (c11 & 0xFF00FFu) * m11) >> 8) & 0xFF00FFu;
+    odd = (((c00 >> 8) & 0xFF00FFu) * m00 + ((c10 >> 8) & 0xFF00FFu) * m10 + ((c01 >> 8) & 0xFF00FFu) * m01 +
+           ((c11 >> 8) & 0xFF00FFu) * m11) & 0xFF00FF00u;
+    return even | odd;
+}
+
+/* log2(x) in 1/16, for x > 0 */
+FN int gsLog2(float x)
+{
+    uint bits = floatBitsToUint(x);
+
+    return (int((bits >> 23) & 0xFFu) - 127) * 16 + int((bits >> 19) & 15u);
+}
+
+FN uint gsTexture(int dx, int dy)
+{
+    int u, v, lod;
+    uint level;
+    bool linear;
+    float q = 1.0f;
+
+    if ((S.flags & GS_FIXED_UV) != 0u) {
+        u = (P.u + P.ux * dx + P.uy * dy) >> 16;
+        v = (P.v + P.vx * dx + P.vy * dy) >> 16;
+    } else {
+        float fx = float(dx), fy = float(dy);
+
+        q = P.q + P.qx * fx + P.qy * fy;
+        /* 1/32: a quotient that should be a whole number must not fall below it */
+        u = gsToInt(floor((P.s + P.sx * fx + P.sy * fy) / q + 0.03125f));
+        v = gsToInt(floor((P.t + P.tx * fx + P.ty * fy) / q + 0.03125f));
+    }
+    if (S.mxl == 0u && ((S.flags & GS_MAG_LINEAR) != 0u) == ((S.mmin & 1u) != 0u) && S.mmin < 2u) {
+        return gsSample(u, v, 0u, S.mmin == 1u);
+    }
+    if ((S.flags & GS_LCM) != 0u || (S.flags & GS_FIXED_UV) != 0u) {
+        lod = S.lodK;
+    } else {
+        lod = q == 0.0f ? S.lodK : -(gsLog2(abs(q)) << S.lodL) + S.lodK;
+    }
+    if (lod <= 0) {
+        return gsSample(u, v, 0u, (S.flags & GS_MAG_LINEAR) != 0u);
+    }
+    if (S.mmin < 2u) {
+        return gsSample(u, v, 0u, S.mmin == 1u);
+    }
+    linear = S.mmin >= 4u;
+    if ((S.mmin & 1u) == 0u) {      /* the nearest level */
+        level = uint(lod + 8) >> 4;
+        return gsSample(u, v, level > S.mxl ? S.mxl : level, linear);
+    }
+    level = uint(lod) >> 4;
+    if (level >= S.mxl) {
+        return gsSample(u, v, S.mxl, linear);
+    }
+    return gsMix(gsSample(u, v, level, linear), gsSample(u, v, level + 1u, linear), uint(lod & 15));
+}
+
+/* ---- one pixel ---- */
+
+FN int gsDither(uint x, uint y)
+{
+    uint n = (((y & 1u) * 4u + (x & 3u)) * 4u), d = (((y & 2u) != 0u ? S.dimx1 : S.dimx0) >> n) & 7u;
+
+    return int(d) - int((d & 4u) << 1);
+}
+
+FN int gsBlend(int cs, int cd, int as, int ad, uint alpha, int fix)
+{
+    uint a = alpha & 3u, b = (alpha >> 2) & 3u, c = (alpha >> 4) & 3u, d = (alpha >> 6) & 3u;
+    int va = a == 0u ? cs : a == 1u ? cd : 0;
+    int vb = b == 0u ? cs : b == 1u ? cd : 0;
+    int vc = c == 0u ? as : c == 1u ? ad : fix;
+    int vd = d == 0u ? cs : d == 1u ? cd : 0;
+
+    return (((va - vb) * vc) >> 7) + vd;
+}
+
+FN bool gsCompare(uint mode, uint a, uint ref)
+{
+    return mode == 1u || (mode == 2u && a < ref) || (mode == 3u && a <= ref) || (mode == 4u && a == ref) ||
+           (mode == 5u && a >= ref) || (mode == 6u && a > ref) || (mode == 7u && a != ref);
+}
+
+/* Draws primitive P at pixel (x, y), which must be inside its bounds */
+FN GsPixel gsDraw(GsPixel old, int x, int y)
+{
+    GsPixel result = old;
+    GsWide wide;
+    int dx = x - P.x0, dy = y - P.y0;
+    int r, g, b, a, dr, dg, db, da;
+    uint z, texel, dest, color, mask = S.fbmsk;
+    bool writeColor = true, writeZ = (S.flags & GS_Z_WRITE) != 0u, frame16 = (S.fpsm & 2u) != 0u;
+
+    if ((P.e0 + P.e0x * dx + P.e0y * dy) < 0 || (P.e1 + P.e1x * dx + P.e1y * dy) < 0 || (P.e2 + P.e2x * dx + P.e2y * dy) < 0) {
+        return result;
+    }
+    wide.lo = P.zlo;
+    wide.hi = P.zhi;
+    wide = gsWideStep(wide, P.zxlo, P.zxhi, uint(dx));
+    wide = gsWideStep(wide, P.zylo, P.zyhi, uint(dy));
+    z = (wide.hi << 16) | (wide.lo >> 16);
+    /* the depth test comes last on the GS, but nothing before it leaves a trace if it fails */
+    if ((S.test & 0x10000u) != 0u) {
+        uint mode = (S.test >> 17) & 3u, zd = S.zpsm == PSMZ24 ? old.z & 0xFFFFFFu : old.z;
+
+        if (mode == 0u || (mode == 2u && z < zd) || (mode == 3u && z <= zd)) {
+            return result;
+        }
+    }
+    r = (P.r + P.rx * dx + P.ry * dy) >> 16 & 0xFF;
+    g = (P.g + P.gx * dx + P.gy * dy) >> 16 & 0xFF;
+    b = (P.b + P.bx * dx + P.by * dy) >> 16 & 0xFF;
+    a = (P.a + P.ax * dx + P.ay * dy) >> 16 & 0xFF;
+
+    if ((S.flags & GS_TEXTURE) != 0u) {
+        int tr, tg, tb, ta;
+        bool tcc = (S.flags & GS_TCC) != 0u;
+
+        texel = gsTexture(dx, dy);
+        tr = int(texel & 0xFFu);
+        tg = int((texel >> 8) & 0xFFu);
+        tb = int((texel >> 16) & 0xFFu);
+        ta = int(texel >> 24);
+        if (S.tfx == 1u) {              /* decal */
+            r = tr;
+            g = tg;
+            b = tb;
+            a = tcc ? ta : a;
+        } else {
+            int add = S.tfx == 0u ? 0 : a;
+
+            r = min((tr * r >> 7) + add, 255);
+            g = min((tg * g >> 7) + add, 255);
+            b = min((tb * b >> 7) + add, 255);
+            if (tcc) {
+                a = S.tfx == 0u ? min(ta * a >> 7, 255) : S.tfx == 2u ? min(ta + a, 255) : ta;
+            }
+        }
+    }
+    if ((S.flags & GS_FOG) != 0u) {
+        int f = (P.fog + P.fogx * dx + P.fogy * dy) >> 16 & 0xFF;
+
+        r = (r * f + int(S.fogcol & 0xFFu) * (256 - f)) >> 8;
+        g = (g * f + int((S.fogcol >> 8) & 0xFFu) * (256 - f)) >> 8;
+        b = (b * f + int((S.fogcol >> 16) & 0xFFu) * (256 - f)) >> 8;
+    }
+    if ((S.test & 1u) != 0u && !gsCompare((S.test >> 1) & 7u, uint(a), (S.test >> 4) & 0xFFu)) {
+        uint fail = (S.test >> 12) & 3u;
+
+        if (fail == 0u) {
+            return result;
+        }
+        writeColor = fail != 2u;
+        writeZ = writeZ && fail == 2u;
+        if (fail == 3u) {      /* RGB only; the mask is in the format of the buffer */
+            mask |= frame16 ? 0x8000u : 0xFF000000u;
+        }
+    }
+    dest = frame16 ? gsExpand16(old.color) : S.fpsm == PSMCT24 ? (old.color & 0xFFFFFFu) | 0x80000000u : old.color;
+    if ((S.test & 0x4000u) != 0u && S.fpsm != PSMCT24 && (dest >> 31) != ((S.test >> 15) & 1u)) {
+        return result;
+    }
+    if (writeZ) {
+        result.z = S.zpsm == PSMZ24 ? (old.z & 0xFF000000u) | (z & 0xFFFFFFu) : S.zpsm == PSMZ32 ? z : z & 0xFFFFu;
+    }
+    if (!writeColor) {
+        return result;
+    }
+    if ((S.flags & GS_BLEND) != 0u && ((S.flags & GS_PABE) == 0u || a >= 128)) {
+        dr = int(dest & 0xFFu);
+        dg = int((dest >> 8) & 0xFFu);
+        db = int((dest >> 16) & 0xFFu);
+        da = int(dest >> 24);
+        r = gsBlend(r, dr, a, da, S.alpha, int(S.fix));
+        g = gsBlend(g, dg, a, da, S.alpha, int(S.fix));
+        b = gsBlend(b, db, a, da, S.alpha, int(S.fix));
+    }
+    if ((S.flags & GS_DITHER) != 0u && frame16) {
+        int d = gsDither(uint(x), uint(y));
+
+        r += d;
+        g += d;
+        b += d;
+    }
+    if ((S.flags & GS_CLAMP_COLOR) != 0u) {
+        r = gsClampInt(r, 0, 255);
+        g = gsClampInt(g, 0, 255);
+        b = gsClampInt(b, 0, 255);
+    } else {
+        r &= 255;
+        g &= 255;
+        b &= 255;
+    }
+    if ((S.flags & GS_FBA) != 0u) {
+        a |= 128;
+    }
+    color = gsPack(r, g, b, a);
+    if (frame16) {
+        color = gsReduce16(color);
+    }
+    result.color = (color & ~mask) | (old.color & mask);
+    return result;
+}
+
+#ifndef GLSL
+#undef int
+#undef uint
+#undef float
+#undef floor
+#undef abs
+#undef min
+#endif

@@ -435,7 +435,7 @@ void func_0010B968(s32 v)
 R0Pkt *Ch_EffectPacketAddRefTag(Chr *unused, R0Pkt *p)
 {
     p->w0 = 0x30000008;
-    p->w4 = (u32)(uptr)Ch_EffectPacketGetBuffer();
+    p->w4 = DISC_ADDR(Ch_EffectPacketGetBuffer());
     p->q8 = 0;
     return p + 1;
 }
@@ -662,7 +662,7 @@ Pkt16 *Ch_TextureUploadFixed(Chr *chr, Pkt16 *pkt)
                     TexDataHdr *h;
 
                     pkt->s.w0 = 0x30000006;
-                    pkt->s.w4 = (u32)(uptr)t;
+                    pkt->s.w4 = DISC_ADDR(t);
                     pkt->s.q8 = 0;
                     pkt++;
                     h = DISC_PTR(TexDataHdr, t->data - 0x8000);

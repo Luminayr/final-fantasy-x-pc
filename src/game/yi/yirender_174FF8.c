@@ -682,7 +682,7 @@ void yiRender_addUnpackBlock(Sys597F00 *s0, u32 addr, void *src0, u32 count)
     if (s->wBCB3C >= s->wBCB40) {
         BREAK();
     }
-    tag->w[1] = (u32)(uptr)p;
+    tag->w[1] = DISC_ADDR(p);
     tag->w[2] = 0;
     tag->w[0] = ((count + 1) & 0xFFFF) | 0x30000000;
     tag->w[3] = 0;
@@ -722,7 +722,7 @@ void yiRender_addDirectBlock(Sys597F00 *s0, void *src0, u32 count)
     if (s->wBCB3C >= s->wBCB40) {
         BREAK();
     }
-    tag->w[1] = (u32)(uptr)p;
+    tag->w[1] = DISC_ADDR(p);
     tag->w[2] = 0;
     tag->w[0] = ((count + 1) & 0xFFFF) | 0x30000000;
     tag->w[3] = 0;
@@ -948,7 +948,7 @@ static inline void r778_ref(R778Sys *s, void *addr, u32 qwc)
     }
     tag = DISC_PTR(YiQw, s->pBCB34);
     tag->w[0] = (qwc & 0xFFFF) | 0x30000000;
-    tag->w[1] = (u32)(uptr)addr;
+    tag->w[1] = DISC_ADDR(addr);
     tag->w[2] = 0;
     tag->w[3] = 0;
     s->pBCB34 = DISC_ADDR((u_long128 *)(tag + 1));
@@ -965,7 +965,7 @@ static inline void r778_pkt(R778Sys *s, void *pk)
     }
     tag = DISC_PTR(YiQw, s->pBCB34);
     tag->w[0] = (*(u32 *)pk & 0xFFFF) | 0x30000000;
-    tag->w[1] = (u32)(uptr)((YiQw *)pk + 1);
+    tag->w[1] = DISC_ADDR((YiQw *)pk + 1);
     tag->w[2] = 0;
     tag->w[3] = 0;
     s->pBCB34 = DISC_ADDR((u_long128 *)(tag + 1));

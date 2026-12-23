@@ -27,7 +27,7 @@ target_include_directories(gamelibm PRIVATE port/include include)
 target_compile_options(gamelibm PRIVATE ${GAME_OPTIONS})
 
 # What the PlayStation 2 did, see docs/PLATFORM.md.
-file(GLOB PLATFORM_SOURCES CONFIGURE_DEPENDS port/platform/*.c)
+file(GLOB PLATFORM_SOURCES CONFIGURE_DEPENDS port/platform/*.c port/graphics/*.c)
 if(WIN32)
   list(FILTER PLATFORM_SOURCES EXCLUDE REGEX "host_posix\\.c$")
 else()

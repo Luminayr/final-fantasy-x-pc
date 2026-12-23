@@ -269,7 +269,7 @@ void op_vram_clear(s32 x0, s32 n)
             k0 = 0x70000000;
             *(u32 *)p = k0;
             addr = 0x80000100;
-            addr = (u32)(uptr)buf + addr;
+            addr = DISC_ADDR(buf) + addr;
             d = (volatile u32 *)EE_ADDR(0x10008000); /* volatile: DMA D0_CHCR (VIF0) (HW MMIO) */
             j = 4;
             chcr = 0x105;

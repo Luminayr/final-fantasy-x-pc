@@ -310,7 +310,7 @@ Pkt16 *Ch_TextureSendSpecular(Pkt16 *pkt)
 
     t = &g_ChrSpecularImageUpload;
     pkt->s.w0 = 0x30000006;
-    pkt->s.w4 = (u32)(uptr)t;
+    pkt->s.w4 = DISC_ADDR(t);
     pkt->s.q8 = 0;
     pkt++;
     {
@@ -325,7 +325,7 @@ Pkt16 *Ch_TextureSendSpecular(Pkt16 *pkt)
     pkt++;
     t = &g_ChrSpecularClutUpload;
     pkt->s.w0 = 0x30000006;
-    pkt->s.w4 = (u32)(uptr)t;
+    pkt->s.w4 = DISC_ADDR(t);
     pkt->s.q8 = 0;
     pkt++;
     {

@@ -1,6 +1,7 @@
 /* The program: options, loading of the data, the game's main function, and the report at the end. */
 #include "platform.h"
 #include "host.h"
+#include "renderer.h"
 #include "vu0_math.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,6 +21,7 @@ void ffxStop(const char *reason)
     ffxLog("stop: %s", reason);
     ffxReport();
     ffxStubSummary();
+    ffxRendererReport();
     fflush(stdout);
     fflush(stderr);
     _Exit(0);      /* other coroutines still have their stacks */
@@ -56,6 +58,10 @@ static void usage(void)
          "  --clock TIME       fixed date and time, YYYYMMDDhhmmss\n"
          "  --frames N         stop after N frames\n"
          "  --vsyncs N         stop after N vertical blanks\n"
+         "  --renderer NAME    soft: software; null: no picture                    (FFX_RENDERER)\n"
+         "  --render-from N    draw nothing before vertical blank N\n"
+         "  --screenshot N PATH    write the picture at vertical blank N as a PNG file\n"
+         "  --screenshots N DIR    write a picture every N vertical blanks into a folder\n"
          "  --check-heap       stop as soon as the list of heap blocks is broken\n"
          "  --hang SECONDS     abort if no time passes for so long, 0: never       (30)");
 }
@@ -101,7 +107,8 @@ int main(int argc, char **argv)
     char *arguments[] = { name, 0 };
     int i;
 
-    ffxOptions = (FfxOptions){ getenv("FFX_DISC"), getenv("FFX_EXE"), getenv("FFX_CARD"), getenv("FFX_PAD"), 0, 0, 0, 0, 30 };
+    ffxOptions = (FfxOptions){ getenv("FFX_DISC"), getenv("FFX_EXE"), getenv("FFX_CARD"), getenv("FFX_PAD"), 0, 0, 0, 0, 30,
+                                getenv("FFX_RENDERER") };
     for (i = 1; i < argc; i++) {
         const char *a = argv[i];
 
@@ -119,6 +126,16 @@ int main(int argc, char **argv)
             ffxOptions.frames = (u32)strtoul(value(argc, argv, &i), 0, 0);
         } else if (!strcmp(a, "--vsyncs")) {
             ffxOptions.vsyncs = (u32)strtoul(value(argc, argv, &i), 0, 0);
+        } else if (!strcmp(a, "--renderer")) {
+            ffxOptions.renderer = value(argc, argv, &i);
+        } else if (!strcmp(a, "--render-from")) {
+            ffxOptions.renderFrom = (u32)strtoul(value(argc, argv, &i), 0, 0);
+        } else if (!strcmp(a, "--screenshot") || !strcmp(a, "--screenshots")) {
+            FfxShot *shot = &ffxOptions.shots[ffxOptions.shotCount++ % 32];
+
+            shot->vsync = (u32)strtoul(value(argc, argv, &i), 0, 0);
+            shot->every = a[12] ? shot->vsync : 0;
+            shot->path = value(argc, argv, &i);
         } else if (!strcmp(a, "--check-heap")) {
             ffxOptions.checkHeap = 1;
         } else if (!strcmp(a, "--hang")) {
@@ -130,6 +147,14 @@ int main(int argc, char **argv)
     }
     if (!ffxOptions.disc) {
         usage();
+        return 2;
+    }
+    if (ffxOptions.shotCount > 32) {
+        fputs("ffx: too many pictures, use --screenshots\n", stderr);
+        return 2;
+    }
+    if (ffxRendererSelect(ffxOptions.renderer ? ffxOptions.renderer : "null") != 0) {
+        fprintf(stderr, "ffx: there is no renderer %s\n", ffxOptions.renderer);
         return 2;
     }
     if (ffxDiscOpen(ffxOptions.disc) != 0) {

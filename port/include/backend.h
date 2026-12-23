@@ -5,6 +5,7 @@
  * a transfer or a call; to the program it is complete when they return. The default backends (null_backend.c) log the first
  * use and do nothing. All calls come from the thread that runs the game. */
 #include "common.h"
+#include "ffx/types.h"
 
 enum { FFX_DMA_VIF0, FFX_DMA_VIF1, FFX_DMA_GIF, FFX_DMA_FROM_IPU, FFX_DMA_TO_IPU, FFX_DMA_FROM_SPR = 8, FFX_DMA_TO_SPR };
 

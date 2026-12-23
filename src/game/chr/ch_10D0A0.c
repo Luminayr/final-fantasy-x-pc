@@ -79,7 +79,7 @@ void ch_TextureLoad(ChrTextureUpload *arg0, int cnt, int c)
             if (p != 0) {
                 sceDmaSync(dmaGif, 0, 0);
                 loaded = 1;
-                ((s32 *)pkt)[1] = (s32)(uptr)tbl + 0x10;
+                ((s32 *)pkt)[1] = DISC_ADDR((u8 *)tbl + 0x10);
                 ((s32 *)pkt)[0] = 0x30000005;
                 pkt[1] = 0;
                 pkt[3] = 0;

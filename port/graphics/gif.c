@@ -1,0 +1,911 @@
+/* GIF packets, the registers of the GS, transfers to its memory, palettes, and vertices up to complete primitives. */
+#include "gs.h"
+#include "../platform/platform.h"
+#include <stdlib.h>
+#include <string.h>
+
+/* ---- registers ---- */
+
+typedef struct Context {
+    u64 tex0, tex1, clamp, miptbp1, miptbp2, xyoffset, scissor, alpha, test, fba, frame, zbuf;
+} Context;
+
+static Context s_Context[2];
+static u64 s_Prim, s_PrMode, s_PrModeCont, s_TexClut, s_TexA, s_FogCol, s_Dimx, s_Dthe, s_ColClamp, s_Pabe;
+static u64 s_BitBltBuf, s_TrxPos, s_TrxReg, s_TrxDir = 3;
+static u32 s_CsaBase[2];
+static u16 s_Clut[512];                 /* the palette memory: 512 x 16 bits; for 32 bits, the upper halves are 256 further on */
+
+/* ---- what waits for the module ---- */
+
+enum { MAX_PRIMS = 8192, MAX_STATES = 1024, MAX_PALETTES = 512 };
+static GsPrim s_Prims[MAX_PRIMS];
+static GsState s_States[MAX_STATES];
+static u32 s_Palettes[MAX_PALETTES][256];
+static u32 s_PrimCount, s_StateCount, s_PaletteCount;
+static GsWindow s_Window;
+static int s_StateDirty = 1, s_PaletteDirty = 1, s_Indexed;
+static u32 s_PaletteIndex, s_PaletteKey;
+static GsPages s_Targets;               /* that the waiting primitives draw to */
+
+static void finishWrites(void);
+
+void gsFlush(void)
+{
+    const FfxRenderer *module = frontModule();
+
+    if (s_PrimCount && module) {
+        finishWrites();
+        module->draw(s_States, s_StateCount, (const u32 (*)[256])s_Palettes, s_PaletteCount, s_Prims, s_PrimCount);
+    }
+    s_PrimCount = s_StateCount = s_PaletteCount = 0;
+    s_StateDirty = s_PaletteDirty = 1;
+    memset(&s_Targets, 0, sizeof(s_Targets));
+}
+
+/* Brings the pages up to date in gsMemory */
+static void readBack(const GsPages *pages)
+{
+    if (s_PrimCount && gsPagesMeet(pages, &s_Targets)) {
+        gsFlush();
+    }
+    if (frontModule()) {
+        finishWrites();
+        frontModule()->read(pages->bits);
+    }
+}
+
+/* ---- palette ---- */
+
+static u32 expand16(u16 c)
+{
+    u32 a = c & 0x8000 ? (u32)(s_TexA >> 32 & 255) : (s_TexA >> 15 & 1) && !c ? 0 : (u32)(s_TexA & 255);
+
+    return (c & 0x1F) << 3 | (c & 0x3E0) << 6 | (c & 0x7C00) << 9 | a << 24;
+}
+
+/* TEX0 was written: the GS copies the palette from local memory if CLD says so. */
+static void loadClut(u64 tex0)
+{
+    u32 cbp = tex0 >> 37 & 0x3FFF, cpsm = tex0 >> 51 & 15, csm = tex0 >> 55 & 1, csa = tex0 >> 56 & 31, cld = tex0 >> 61 & 7;
+    u32 psm = tex0 >> 20 & 63, entries, i, psmClut;
+    GsPages pages = { 0 };
+
+    if (psm == PSMT8 || psm == PSMT8H) {
+        entries = 256;
+    } else if (psm == PSMT4 || psm == PSMT4HL || psm == PSMT4HH) {
+        entries = 16;
+    } else {
+        return;
+    }
+    if (cld == 0 || (cld == 4 && s_CsaBase[0] == cbp) || (cld == 5 && s_CsaBase[1] == cbp)) {
+        return;
+    }
+    if (cld == 2 || cld == 4) {
+        s_CsaBase[0] = cbp;
+    } else if (cld == 3 || cld == 5) {
+        s_CsaBase[1] = cbp;
+    }
+    psmClut = cpsm;
+    if (csm) {
+        gsPagesOf(&pages, psmClut, cbp, s_TexClut & 63, (s_TexClut >> 6 & 63) * 16, s_TexClut >> 12 & 1023, entries, 1);
+    } else {
+        gsPagesOf(&pages, psmClut, cbp, 1, 0, 0, 16, 16);
+    }
+    readBack(&pages);
+    s_StateDirty = s_PaletteDirty = 1;
+    for (i = 0; i < entries; i++) {
+        u32 x, y, color, width = 1;
+
+        if (csm) {
+            width = s_TexClut & 63;
+            x = (u32)(s_TexClut >> 6 & 63) * 16 + i;
+            y = s_TexClut >> 12 & 1023;
+        } else if (entries == 256) {
+            x = (i & 7) | (i & 16) >> 1;
+            y = (i >> 5) * 2 | (i >> 3 & 1);
+        } else {
+            x = i & 7;
+            y = i >> 3;
+        }
+        color = gsReadPixel(psmClut, cbp, width, x, y);
+        if (cpsm < 2) {
+            u32 at = (csa * 16 + i) & 255;
+
+            s_Clut[at] = (u16)color;
+            s_Clut[at + 256] = (u16)(color >> 16);
+        } else {
+            s_Clut[(csa * 16 + i) & 511] = (u16)color;
+        }
+    }
+}
+
+static void buildPalette(u64 tex0)
+{
+    u32 cpsm = tex0 >> 51 & 15, csa = tex0 >> 56 & 31, psm = tex0 >> 20 & 63, i;
+    u32 entries = psm == PSMT8 || psm == PSMT8H ? 256 : 16;
+    u32 *out;
+
+    if (s_PaletteCount == MAX_PALETTES) {
+        gsFlush();
+    }
+    out = s_Palettes[s_PaletteCount++];
+    for (i = 0; i < entries; i++) {
+        if (cpsm < 2) {
+            u32 at = (csa * 16 + i) & 255, c = s_Clut[at] | (u32)s_Clut[at + 256] << 16;
+
+            if (cpsm == 1) {
+                c &= 0xFFFFFF;
+                c |= ((s_TexA >> 15 & 1) && !c ? 0 : (u32)(s_TexA & 255)) << 24;
+            }
+            out[i] = c;
+        } else {
+            out[i] = expand16(s_Clut[(csa * 16 + i) & 511]);
+        }
+    }
+    for (; i < 256; i++) {
+        out[i] = 0;
+    }
+}
+
+/* ---- state ---- */
+
+/* PRIM holds the type; its other bits come from PRMODE if PRMODECONT is 0 */
+static u32 mode(void)
+{
+    return (u32)(s_PrModeCont & 1 ? s_Prim : (s_Prim & 7) | (s_PrMode & 0x7F8));
+}
+
+static u32 maskFor(u32 psm, u32 mask)
+{
+    if ((psm & 7) == 2) {
+        return (mask >> 3 & 0x1F) | (mask >> 6 & 0x3E0) | (mask >> 9 & 0x7C00) | (mask >> 16 & 0x8000);
+    }
+    return psm == PSMCT24 || psm == PSMZ24 ? mask | 0xFF000000u : mask;
+}
+
+/* Pages that the primitives of a state can read as a texture */
+static void texturePages(const GsState *s, GsPages *pages)
+{
+    u32 i, w = 1u << s->tw, h = 1u << s->th;
+
+    if (s->wms == 2) {
+        w = s->maxu + 1;
+    }
+    if (s->wmt == 2) {
+        h = s->maxv + 1;
+    }
+    for (i = 0; i <= (s->mmin >= 2 ? s->mxl : 0); i++) {
+        gsPagesOf(pages, s->tpsm, (&s->tbp0)[i], (&s->tbw0)[i], 0, 0, (w >> i) + !(w >> i), (h >> i) + !(h >> i));
+    }
+}
+
+static void buildState(void)
+{
+    u32 prim = mode();
+    const Context *c = &s_Context[prim >> 9 & 1];
+    GsState *s;
+    u32 psm;
+
+    if (s_StateCount == MAX_STATES) {
+        gsFlush();
+    }
+    s = &s_States[s_StateCount];
+    memset(s, 0, sizeof(*s));
+    s->fbp = (u32)(c->frame & 0x1FF) * 32;
+    s->fbw = c->frame >> 16 & 63;
+    s->fpsm = c->frame >> 24 & 63;
+    s->fbmsk = maskFor(s->fpsm, (u32)(c->frame >> 32));
+    s->zbp = (u32)(c->zbuf & 0x1FF) * 32;
+    s->zpsm = (c->zbuf >> 24 & 15) | 48;
+    s->test = (u32)c->test & 0x7FFFF;
+    s->alpha = (u32)c->alpha & 255;
+    s->fix = c->alpha >> 32 & 255;
+    s->flags = (prim & 0x20 ? GS_FOG : 0) | (prim & 0x40 ? GS_BLEND : 0) | (s_Dthe & 1 ? GS_DITHER : 0) |
+               (s_ColClamp & 1 ? GS_CLAMP_COLOR : 0) | (s_Pabe & 1 ? GS_PABE : 0) | (c->fba & 1 ? GS_FBA : 0) |
+               (c->zbuf >> 32 & 1 ? 0 : GS_Z_WRITE);
+    s->fogcol = (u32)s_FogCol & 0xFFFFFF;
+    s->dimx0 = (u32)s_Dimx;
+    s->dimx1 = (u32)(s_Dimx >> 32);
+    /* rows 0 and 1 are in the low word, 2 and 3 in the high one */
+    if (prim & 0x80) {
+        FFX_STUB("GS antialiasing", "edges of primitives with AA1 are drawn without it");
+    }
+    if (!gsKnownFormat(s->fpsm) || !gsKnownFormat(s->zpsm)) {
+        FFX_STUB("GS frame format", "unknown format of a frame or depth buffer");
+        s->fbmsk = 0xFFFFFFFFu;
+        s->flags &= ~GS_Z_WRITE;
+        s->fpsm = PSMCT32;
+        s->zpsm = PSMZ32;
+    }
+    s_Indexed = 0;
+    if (prim & 0x10) {
+        u64 t = c->tex0;
+
+        s->flags |= GS_TEXTURE | (prim & 0x100 ? GS_FIXED_UV : 0) | (t >> 34 & 1 ? GS_TCC : 0) | (s_TexA >> 15 & 1 ? GS_AEM : 0) |
+                    (c->tex1 & 1 ? GS_LCM : 0) | (c->tex1 >> 5 & 1 ? GS_MAG_LINEAR : 0);
+        s->tbp0 = t & 0x3FFF;
+        s->tbw0 = t >> 14 & 63;
+        psm = s->tpsm = t >> 20 & 63;
+        s->tw = t >> 26 & 15;
+        s->th = t >> 30 & 15;
+        s->tw = s->tw > 10 ? 10 : s->tw;
+        s->th = s->th > 10 ? 10 : s->th;
+        s->tfx = t >> 35 & 3;
+        s->mxl = c->tex1 >> 2 & 7;
+        s->mxl = s->mxl > 6 ? 6 : s->mxl;
+        s->mmin = c->tex1 >> 6 & 7;
+        s->mmin = s->mmin > 5 ? 5 : s->mmin;
+        s->lodL = c->tex1 >> 19 & 3;
+        s->lodK = (s32)((u32)(c->tex1 >> 32) << 20) >> 20;
+        s->tbp1 = c->miptbp1 & 0x3FFF;
+        s->tbw1 = c->miptbp1 >> 14 & 63;
+        s->tbp2 = c->miptbp1 >> 20 & 0x3FFF;
+        s->tbw2 = c->miptbp1 >> 34 & 63;
+        s->tbp3 = c->miptbp1 >> 40 & 0x3FFF;
+        s->tbw3 = c->miptbp1 >> 54 & 63;
+        s->tbp4 = c->miptbp2 & 0x3FFF;
+        s->tbw4 = c->miptbp2 >> 14 & 63;
+        s->tbp5 = c->miptbp2 >> 20 & 0x3FFF;
+        s->tbw5 = c->miptbp2 >> 34 & 63;
+        s->tbp6 = c->miptbp2 >> 40 & 0x3FFF;
+        s->tbw6 = c->miptbp2 >> 54 & 63;
+        s->wms = c->clamp & 3;
+        s->wmt = c->clamp >> 2 & 3;
+        s->minu = c->clamp >> 4 & 1023;
+        s->maxu = c->clamp >> 14 & 1023;
+        s->minv = c->clamp >> 24 & 1023;
+        s->maxv = c->clamp >> 34 & 1023;
+        s->ta0 = s_TexA & 255;
+        s->ta1 = s_TexA >> 32 & 255;
+        if (!gsKnownFormat(psm)) {
+            FFX_STUB("GS texture format", "drawn without the texture");
+            s->flags &= ~GS_TEXTURE;
+        } else {
+            GsPages texture = { 0 }, target = { 0 };
+
+            s_Indexed = gsBitsPerPixel(psm) <= 8;
+            s->flags |= s_Indexed ? GS_INDEXED : 0;
+            texturePages(s, &texture);
+            gsPagesOf(&target, s->fpsm, s->fbp, s->fbw, 0, 0, s->fbw * 64, (u32)(c->scissor >> 48 & 0x7FF) + 1);
+            if (s->flags & GS_Z_WRITE) {
+                gsPagesOf(&target, s->zpsm, s->zbp, s->fbw, 0, 0, s->fbw * 64, (u32)(c->scissor >> 48 & 0x7FF) + 1);
+            }
+            if (gsPagesMeet(&texture, &target)) {
+                s->flags |= GS_FEEDBACK;
+            }
+        }
+    }
+    s_Window.ofx = c->xyoffset & 0xFFFF;
+    s_Window.ofy = c->xyoffset >> 32 & 0xFFFF;
+    s_Window.x0 = c->scissor & 0x7FF;
+    s_Window.x1 = (int)(c->scissor >> 16 & 0x7FF) + 1;
+    s_Window.y0 = c->scissor >> 32 & 0x7FF;
+    s_Window.y1 = (int)(c->scissor >> 48 & 0x7FF) + 1;
+    if (s_Window.x1 > (int)s->fbw * 64) {      /* further right lies the next row of pages */
+        s_Window.x1 = (int)s->fbw * 64;
+    }
+    if (s_Indexed) {
+        u32 key = (u32)(c->tex0 >> 51 & 0x3EF) << 8 | s->tpsm;      /* format of the palette, its place, format of the texture */
+
+        if (s_PaletteDirty || key != s_PaletteKey) {
+            GsState saved = *s;
+
+            buildPalette(c->tex0);
+            s_States[s_StateCount] = saved;      /* gsFlush, to make room, has moved the place */
+        }
+        s_PaletteIndex = s_PaletteCount - 1;
+        s_PaletteKey = key;
+        s_PaletteDirty = 0;
+    }
+    s = &s_States[s_StateCount++];
+    gsPagesOf(&s_Targets, s->fpsm, s->fbp, s->fbw, 0, 0, s->fbw * 64, (u32)s_Window.y1);
+    if (s->flags & GS_Z_WRITE) {
+        gsPagesOf(&s_Targets, s->zpsm, s->zbp, s->fbw, 0, 0, s->fbw * 64, (u32)s_Window.y1);
+    }
+    s_StateDirty = 0;
+}
+
+/* ---- vertices ---- */
+
+static GsVertex s_Current, s_Queue[3];
+static int s_Queued;
+
+static void drawPrimitive(int kind, const GsVertex *v, int gouraud)
+{
+    if (!frontModule()) {
+        return;
+    }
+    if (s_PrimCount == MAX_PRIMS) {
+        gsFlush();
+    }
+    if (s_StateDirty) {
+        buildState();
+    }
+    if (gsSetup(&s_Prims[s_PrimCount], kind, v, gouraud, &s_States[s_StateCount - 1], &s_Window)) {
+        s_Prims[s_PrimCount].state = s_StateCount - 1;
+        s_Prims[s_PrimCount].palette = s_Indexed ? s_PaletteIndex : 0;
+        s_PrimCount++;
+        frontCount(1);
+    }
+}
+
+static void vertex(u32 x, u32 y, u32 z, int draw)
+{
+    u32 prim = mode();
+    int gouraud = prim >> 3 & 1;
+
+    s_Current.x = (s32)x;
+    s_Current.y = (s32)y;
+    s_Current.z = z;
+    s_Queue[s_Queued++] = s_Current;
+    switch (prim & 7) {
+    case 0:
+        if (draw) {
+            drawPrimitive(GS_POINT, s_Queue, 1);
+        }
+        s_Queued = 0;
+        break;
+    case 1:
+    case 2:
+        if (s_Queued == 2) {
+            if (draw) {
+                drawPrimitive(GS_LINE, s_Queue, gouraud);
+            }
+            s_Queue[0] = s_Queue[1];
+            s_Queued = (prim & 7) == 2;
+        }
+        break;
+    case 3:
+        if (s_Queued == 3) {
+            if (draw) {
+                drawPrimitive(GS_TRIANGLE, s_Queue, gouraud);
+            }
+            s_Queued = 0;
+        }
+        break;
+    case 4:
+    case 5:
+        if (s_Queued == 3) {
+            if (draw) {
+                drawPrimitive(GS_TRIANGLE, s_Queue, gouraud);
+            }
+            if ((prim & 7) == 4) {
+                s_Queue[0] = s_Queue[1];
+            }
+            s_Queue[1] = s_Queue[2];
+            s_Queued = 2;
+        }
+        break;
+    case 6:
+        if (s_Queued == 2) {
+            if (draw) {
+                drawPrimitive(GS_SPRITE, s_Queue, gouraud);
+            }
+            s_Queued = 0;
+        }
+        break;
+    default:
+        s_Queued = 0;
+        break;
+    }
+}
+
+/* ---- transfers ---- */
+
+static u32 s_X, s_Y, s_Left;            /* the next pixel of the transfer; pixels to come */
+static u8 s_Rest[16];
+static u32 s_RestBytes;
+static u32 s_Mask[GS_WORDS];            /* bits written by the transfer */
+static u8 s_Touched[GS_BLOCKS];
+static u32 s_Blocks[GS_BLOCKS], s_BlockCount;
+
+static void touch(u32 address, u32 bits)
+{
+    u32 word = address >> 3, block = word >> 6;
+
+    if (!s_Touched[block]) {
+        s_Touched[block] = 1;
+        s_Blocks[s_BlockCount++] = block;
+    }
+    s_Mask[word] |= bits;
+}
+
+/* Tells the module what was written */
+static void finishWrites(void)
+{
+    static FfxBlockWrite writes[GS_BLOCKS];
+    u32 i, j;
+
+    if (!s_BlockCount) {
+        return;
+    }
+    for (i = 0; i < s_BlockCount; i++) {
+        const u32 *mask = &s_Mask[s_Blocks[i] * 64];
+
+        for (j = 0; j < 64 && mask[j] == ~0u; j++) {
+        }
+        writes[i].block = s_Blocks[i];
+        writes[i].mask = j < 64 ? mask : 0;
+    }
+    if (frontModule()) {
+        frontModule()->written(writes, s_BlockCount);
+    }
+    for (i = 0; i < s_BlockCount; i++) {
+        memset(&s_Mask[s_Blocks[i] * 64], 0, 64 * sizeof(u32));
+        s_Touched[s_Blocks[i]] = 0;
+    }
+    s_BlockCount = 0;
+}
+
+static void put(u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 value, int bits)
+{
+    u32 a = gsPixelAddress(psm, bp, bw, x & 2047, y & 2047), shift = (a & 7) * 4;
+    u32 mask = (bits == 32 ? ~0u : (1u << bits) - 1) << shift;
+
+    gsMemory[a >> 3] = (gsMemory[a >> 3] & ~mask) | (value << shift & mask);
+    touch(a, mask);
+}
+
+static void copyLocal(void)
+{
+    u32 sbp = s_BitBltBuf & 0x3FFF, sbw = s_BitBltBuf >> 16 & 63, spsm = s_BitBltBuf >> 24 & 63;
+    u32 dbp = s_BitBltBuf >> 32 & 0x3FFF, dbw = s_BitBltBuf >> 48 & 63, dpsm = s_BitBltBuf >> 56 & 63;
+    u32 sx = s_TrxPos & 2047, sy = s_TrxPos >> 16 & 2047, dx = s_TrxPos >> 32 & 2047, dy = s_TrxPos >> 48 & 2047;
+    u32 w = s_TrxReg & 4095, h = s_TrxReg >> 32 & 4095, x, y, dir = s_TrxPos >> 59 & 3;
+    int bits = gsBitsPerPixel(spsm);
+    GsPages pages = { 0 };
+    u32 *copy;
+
+    if (!bits || bits != gsBitsPerPixel(dpsm)) {
+        FFX_STUB("GS local copy", "not done, the formats differ in size");
+        return;
+    }
+    if (dir) {
+        FFX_STUB("GS local copy direction", "ignored; overlapping copies read the old contents");
+    }
+    gsPagesOf(&pages, spsm, sbp, sbw, sx, sy, w, h);
+    readBack(&pages);
+    copy = malloc((size_t)w * h * 4 + 4);
+    for (y = 0; y < h; y++) {
+        for (x = 0; x < w; x++) {
+            copy[y * w + x] = gsReadPixel(spsm, sbp, sbw, (sx + x) & 2047, (sy + y) & 2047);
+        }
+    }
+    for (y = 0; y < h; y++) {
+        for (x = 0; x < w; x++) {
+            put(dpsm, dbp, dbw, dx + x, dy + y, copy[y * w + x], bits);
+        }
+    }
+    free(copy);
+    finishWrites();
+}
+
+static void startTransfer(void)
+{
+    s_X = s_Y = s_RestBytes = 0;
+    s_Left = (u32)(s_TrxReg & 4095) * (u32)(s_TrxReg >> 32 & 4095);
+    if (s_TrxDir == 2) {
+        copyLocal();
+    } else if (s_TrxDir == 0 && !gsKnownFormat(s_BitBltBuf >> 56 & 63)) {
+        FFX_STUB("GS transfer format", "the data is dropped");
+        s_Left = 0;
+    }
+}
+
+static void imageData(const u8 *data, u32 bytes)
+{
+    u32 dbp = s_BitBltBuf >> 32 & 0x3FFF, dbw = s_BitBltBuf >> 48 & 63, psm = s_BitBltBuf >> 56 & 63;
+    u32 dx = s_TrxPos >> 32 & 2047, dy = s_TrxPos >> 48 & 2047, w = s_TrxReg & 4095;
+    int bits = gsBitsPerPixel(psm);
+    u32 i = 0;
+
+    if (s_TrxDir != 0 || !s_Left) {
+        return;
+    }
+#define NEXT(value) \
+    do { \
+        put(psm, dbp, dbw, dx + s_X, dy + s_Y, value, bits); \
+        if (++s_X == w) { \
+            s_X = 0; \
+            s_Y++; \
+        } \
+        s_Left--; \
+    } while (0)
+    switch (bits) {
+    case 32:
+        for (; i + 4 <= bytes && s_Left; i += 4) {
+            NEXT(*(const u32 *)(data + i));
+        }
+        break;
+    case 24:      /* a pixel may lie in two pieces of data */
+        for (; i < bytes && s_Left; i++) {
+            s_Rest[s_RestBytes++] = data[i];
+            if (s_RestBytes == 3) {
+                NEXT(s_Rest[0] | (u32)s_Rest[1] << 8 | (u32)s_Rest[2] << 16);
+                s_RestBytes = 0;
+            }
+        }
+        break;
+    case 16:
+        for (; i + 2 <= bytes && s_Left; i += 2) {
+            NEXT(*(const u16 *)(data + i));
+        }
+        break;
+    case 8:
+        for (; i < bytes && s_Left; i++) {
+            NEXT(data[i]);
+        }
+        break;
+    case 4:
+        for (; i < bytes && s_Left; i++) {
+            NEXT(data[i] & 15);
+            if (s_Left) {
+                NEXT(data[i] >> 4);
+            }
+        }
+        break;
+    }
+    if (!s_Left) {
+        finishWrites();
+    }
+}
+
+/* The other direction: the rectangle of the registers in the form in which the GS would send it. */
+void gsStoreImage(u64 bitbltbuf, u64 trxpos, u64 trxreg, void *out, u32 size)
+{
+    u32 bp = bitbltbuf & 0x3FFF, bw = bitbltbuf >> 16 & 63, psm = bitbltbuf >> 24 & 63;
+    u32 sx = trxpos & 2047, sy = trxpos >> 16 & 2047, w = trxreg & 4095, h = trxreg >> 32 & 4095, x, y;
+    u8 *p = out, *end = p + size;
+    int bits = gsBitsPerPixel(psm), half = 0;
+    GsPages pages = { 0 };
+
+    gsFlush();
+    gsPagesOf(&pages, psm, bp, bw, sx, sy, w, h);
+    readBack(&pages);
+    memset(out, 0, size);
+    for (y = 0; y < h; y++) {
+        for (x = 0; x < w && p + (bits + 7) / 8 <= end; x++) {
+            u32 c = gsReadPixel(psm, bp, bw, (sx + x) & 2047, (sy + y) & 2047);
+
+            if (bits == 4) {
+                *p |= c << half * 4;
+                p += half;
+                half ^= 1;
+            } else {
+                memcpy(p, &c, bits / 8);
+                p += bits / 8;
+            }
+        }
+    }
+}
+
+void gsStoreCurrent(void *out, u32 size)
+{
+    gsStoreImage(s_BitBltBuf, s_TrxPos, s_TrxReg, out, size);
+}
+
+/* ---- register writes ---- */
+
+static void setState(u64 *reg, u64 value)
+{
+    if (*reg != value) {
+        *reg = value;
+        s_StateDirty = 1;
+    }
+}
+
+static void setTex0(Context *c, u64 value)
+{
+    setState(&c->tex0, value);
+    if (value >> 61 & 7) {      /* CLD: the palette may change */
+        loadClut(value);
+    }
+    if (c->tex1 >> 9 & 1) {      /* MTBA: levels 1 to 3 follow the texture */
+        u32 bp = value & 0x3FFF, bw = value >> 14 & 63, i;
+        u32 size = ((1u << (value >> 26 & 15)) * (1u << (value >> 30 & 15)) * (u32)gsBitsPerPixel(value >> 20 & 63)) / 2048;
+        u64 levels = 0;
+
+        for (i = 0; i < 3; i++) {
+            bp += size;
+            size /= 4;
+            bw = bw > 1 ? bw / 2 : 1;
+            levels |= (u64)((bp & 0x3FFF) | bw << 14) << i * 20;
+        }
+        c->miptbp1 = levels;
+    }
+}
+
+void gsWriteRegister(u32 reg, u64 value)
+{
+    Context *c = &s_Context[reg & 1];
+
+    switch (reg) {
+    case 0x00:
+        if ((s_Prim ^ value) & 0x7F8) {
+            s_StateDirty = 1;
+        }
+        s_Prim = value & 0x7FF;
+        s_Queued = 0;
+        break;
+    case 0x01: {
+        u32 color = (u32)value, q = (u32)(value >> 32);
+
+        memcpy(s_Current.rgba, &color, 4);
+        memcpy(&s_Current.q, &q, 4);
+        break;
+    }
+    case 0x02: {
+        u32 s = (u32)value, t = (u32)(value >> 32);
+
+        memcpy(&s_Current.s, &s, 4);
+        memcpy(&s_Current.t, &t, 4);
+        break;
+    }
+    case 0x03:
+        s_Current.u = value & 0x3FFF;
+        s_Current.v = value >> 16 & 0x3FFF;
+        break;
+    case 0x04:
+    case 0x0C:
+        s_Current.fog = (u8)(value >> 56);
+        vertex(value & 0xFFFF, value >> 16 & 0xFFFF, value >> 32 & 0xFFFFFF, reg == 0x04);
+        break;
+    case 0x05:
+    case 0x0D:
+        vertex(value & 0xFFFF, value >> 16 & 0xFFFF, (u32)(value >> 32), reg == 0x05);
+        break;
+    case 0x06:
+    case 0x07:
+        setTex0(c, value);
+        break;
+    case 0x08:
+    case 0x09:
+        setState(&c->clamp, value);
+        break;
+    case 0x0A:
+        s_Current.fog = (u8)(value >> 56);
+        break;
+    case 0x0F:
+        break;
+    case 0x14:
+    case 0x15:
+        setState(&c->tex1, value);
+        break;
+    case 0x16:
+    case 0x17:      /* TEX2: the parts of TEX0 for the format and the palette */
+        setTex0(c, (c->tex0 & ~0xFFFFFFE003F00000ull) | (value & 0xFFFFFFE003F00000ull));
+        break;
+    case 0x18:
+    case 0x19:
+        setState(&c->xyoffset, value);
+        break;
+    case 0x1A:
+        setState(&s_PrModeCont, value);
+        break;
+    case 0x1B:
+        setState(&s_PrMode, value);
+        break;
+    case 0x1C:
+        s_TexClut = value;
+        break;
+    case 0x22:
+        if (value & 3) {
+            FFX_STUB("GS SCANMSK", "every line is drawn");
+        }
+        break;
+    case 0x34:
+    case 0x35:
+        setState(&c->miptbp1, value);
+        break;
+    case 0x36:
+    case 0x37:
+        setState(&c->miptbp2, value);
+        break;
+    case 0x3B:
+        if (s_TexA != value) {
+            s_PaletteDirty = 1;
+        }
+        setState(&s_TexA, value);
+        break;
+    case 0x3D:
+        setState(&s_FogCol, value);
+        break;
+    case 0x3F:      /* TEXFLUSH: textures are always read from memory */
+        break;
+    case 0x40:
+    case 0x41:
+        setState(&c->scissor, value);
+        break;
+    case 0x42:
+    case 0x43:
+        setState(&c->alpha, value);
+        break;
+    case 0x44:
+        setState(&s_Dimx, value);
+        break;
+    case 0x45:
+        setState(&s_Dthe, value);
+        break;
+    case 0x46:
+        setState(&s_ColClamp, value);
+        break;
+    case 0x47:
+        setState(&s_Context[0].test, value);
+        break;
+    case 0x48:
+        setState(&s_Context[1].test, value);
+        break;
+    case 0x49:
+        setState(&s_Pabe, value);
+        break;
+    case 0x4A:
+    case 0x4B:
+        setState(&c->fba, value);
+        break;
+    case 0x4C:
+    case 0x4D:
+        setState(&c->frame, value);
+        break;
+    case 0x4E:
+    case 0x4F:
+        setState(&c->zbuf, value);
+        break;
+    case 0x50:
+        s_BitBltBuf = value;
+        break;
+    case 0x51:
+        s_TrxPos = value;
+        break;
+    case 0x52:
+        s_TrxReg = value;
+        break;
+    case 0x53:
+        finishWrites();
+        gsFlush();
+        s_TrxDir = value & 3;
+        startTransfer();
+        break;
+    case 0x54:
+        gsFlush();
+        imageData((const u8 *)&value, 8);
+        break;
+    case 0x60:
+    case 0x61:
+    case 0x62:      /* SIGNAL, FINISH, LABEL: nobody waits */
+        break;
+    default:
+        FFX_STUB("GS register", "a write to an unknown register is ignored");
+        break;
+    }
+}
+
+/* ---- GIF ---- */
+
+typedef struct Path {
+    u32 loops, regCount, reg, format;
+    u64 regs;
+    int last;
+} Path;
+
+static Path s_Paths[3];
+static float s_Q = 1.0f;      /* the Q of the last packed ST; packed RGBAQ takes it */
+
+static void packed(u32 descriptor, const u32 *d)
+{
+    switch (descriptor) {
+    case 0x0:
+        gsWriteRegister(0, d[0] & 0x7FF);
+        break;
+    case 0x1:
+        s_Current.rgba[0] = (u8)d[0];
+        s_Current.rgba[1] = (u8)d[1];
+        s_Current.rgba[2] = (u8)d[2];
+        s_Current.rgba[3] = (u8)d[3];
+        s_Current.q = s_Q;
+        break;
+    case 0x2:
+        memcpy(&s_Current.s, &d[0], 4);
+        memcpy(&s_Current.t, &d[1], 4);
+        memcpy(&s_Q, &d[2], 4);
+        break;
+    case 0x3:
+        s_Current.u = d[0] & 0x3FFF;
+        s_Current.v = d[1] & 0x3FFF;
+        break;
+    case 0x4:
+    case 0xC:
+        s_Current.fog = (u8)(d[3] >> 4);
+        vertex(d[0] & 0xFFFF, d[1] & 0xFFFF, d[2] >> 4 & 0xFFFFFF, descriptor == 0x4 && !(d[3] & 0x8000));
+        break;
+    case 0x5:
+    case 0xD:
+        vertex(d[0] & 0xFFFF, d[1] & 0xFFFF, d[2], descriptor == 0x5 && !(d[3] & 0x8000));
+        break;
+    case 0xA:
+        s_Current.fog = (u8)(d[3] >> 4);
+        break;
+    case 0xE:
+        gsWriteRegister(d[2] & 0xFF, d[0] | (u64)d[1] << 32);
+        break;
+    case 0xF:
+        break;
+    default:      /* TEX0, CLAMP: the lower 64 bits as they are */
+        gsWriteRegister(descriptor, d[0] | (u64)d[1] << 32);
+        break;
+    }
+}
+
+u32 gifWrite(int path, const void *data, u32 quadwords)
+{
+    Path *p = &s_Paths[path];
+    const u32 *d = data;
+    u32 used = 0;
+
+    while (used < quadwords) {
+        if (!p->loops) {
+            u64 tag = d[0] | (u64)d[1] << 32;
+
+            p->regs = d[2] | (u64)d[3] << 32;
+            p->loops = tag & 0x7FFF;
+            p->last = tag >> 15 & 1;
+            p->format = tag >> 58 & 3;
+            p->regCount = tag >> 60 ? (u32)(tag >> 60) : 16;
+            p->reg = 0;
+            d += 4;
+            used++;
+            if (p->loops) {
+                s_Q = 1.0f;
+                if (p->format == 0 && tag >> 46 & 1) {
+                    gsWriteRegister(0, tag >> 47 & 0x7FF);
+                }
+            }
+        } else if (p->format == 0) {
+            packed(p->regs >> p->reg * 4 & 15, d);
+            d += 4;
+            used++;
+            if (++p->reg == p->regCount) {
+                p->reg = 0;
+                p->loops--;
+            }
+        } else if (p->format == 1) {
+            int half;
+
+            for (half = 0; half < 2 && p->loops; half++) {
+                u32 descriptor = p->regs >> p->reg * 4 & 15;
+
+                if (descriptor != 0xE && descriptor != 0xF) {
+                    gsWriteRegister(descriptor, d[half * 2] | (u64)d[half * 2 + 1] << 32);
+                }
+                if (++p->reg == p->regCount) {
+                    p->reg = 0;
+                    p->loops--;
+                }
+            }
+            d += 4;
+            used++;
+        } else {
+            u32 n = p->loops < quadwords - used ? p->loops : quadwords - used;
+
+            gsFlush();
+            imageData((const u8 *)d, n * 16);
+            d += n * 4;
+            used += n;
+            p->loops -= n;
+        }
+        if (!p->loops && p->last && path == GIF_PATH1) {
+            break;
+        }
+    }
+    return used;
+}
+
+void gifReset(void)
+{
+    memset(s_Paths, 0, sizeof(s_Paths));
+}
+
+int gifIdle(int path)
+{
+    return !s_Paths[path].loops && s_Paths[path].last;
+}

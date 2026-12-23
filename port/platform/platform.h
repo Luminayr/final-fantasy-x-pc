@@ -7,6 +7,11 @@
 #include "ffx/dma_channel.h"
 
 /* ---- options (main.c) ---- */
+typedef struct FfxShot {
+    const char *path;          /* a PNG file, or a folder for files with the number as their name */
+    unsigned int vsync, every; /* every: again after so many vertical blanks, 0: once */
+} FfxShot;
+
 typedef struct FfxOptions {
     const char *disc;          /* disc image */
     const char *executable;    /* SCES_504.90, if it is not taken from the disc */
@@ -17,6 +22,10 @@ typedef struct FfxOptions {
     unsigned int vsyncs;       /* stop after this many vertical blanks, 0: never */
     int checkHeap;             /* walk the main heap at every vertical blank */
     int hangSeconds;           /* report a hang after this time without a vertical blank, 0: never */
+    const char *renderer;      /* a module of port/include/renderer.h, or null */
+    unsigned int renderFrom;   /* the renderer is switched on at this vertical blank */
+    FfxShot shots[32];         /* pictures to write */
+    unsigned int shotCount;
 } FfxOptions;
 extern FfxOptions ffxOptions;
 void ffxStop(const char *reason);      /* prints how far the program came and exits */

@@ -301,7 +301,7 @@ u32 *setLoadImageTagsTexAnim(u32 *tag, u32 *data, u32 x, u32 y, int w, int h, in
     data[3] = (qwc + 1) | 0x50000000;
     TexAnim_SetGifTag(data + 4, 0, 0, 2, 0, 0, 1, qwc);
     tag[28] = (qwc + 2) | 0x30000000;
-    tag[29] = (u32)(uptr)data & 0x7FFFFFFF;
+    tag[29] = DISC_ADDR(data) & 0x7FFFFFFF;
     tag[30] = 0;
     tag[31] = 0;
     return tag + 32;

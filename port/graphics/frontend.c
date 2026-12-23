@@ -1,0 +1,193 @@
+/* The front end: what the platform layer calls. It keeps the state of the PS2's graphics path, whatever draws, and hands
+ * primitives to the renderer module that is switched on. See docs/RENDERER.md. */
+#include "gs.h"
+#include "../platform/platform.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static const FfxRenderer *const s_Modules[] = {
+#ifdef FFX_SDL
+    &ffxRendererGpu,
+#endif
+    &ffxRendererSoft,
+};
+enum { MODULES = sizeof(s_Modules) / sizeof(*s_Modules) };
+
+static const FfxRenderer *s_Module, *s_Wanted;
+static unsigned long long s_Primitives;
+static u32 s_Pixels[FFX_PICTURE_WIDTH * FFX_PICTURE_HEIGHT];
+
+#define GS_REGISTER(address) (*(u64 *)ffxRegister(address))
+enum { PMODE = 0x12000000, SMODE2 = 0x12000020, DISPFB1 = 0x12000070, DISPLAY1 = 0x12000080, DISPFB2 = 0x12000090,
+       DISPLAY2 = 0x120000A0, BGCOLOR = 0x120000E0 };
+
+const FfxRenderer *frontModule(void)
+{
+    return s_Module;
+}
+
+void frontCount(u32 primitives)
+{
+    s_Primitives += primitives;
+}
+
+static void change(const FfxRenderer *module)
+{
+    static const GsPages all = { { ~0ull, ~0ull, ~0ull, ~0ull, ~0ull, ~0ull, ~0ull, ~0ull } };
+    const char *error;
+
+    gsFlush();
+    if (s_Module) {
+        s_Module->read(all.bits);
+        s_Module->close();
+    }
+    s_Module = module;
+    error = module ? module->open() : 0;
+    if (error) {
+        ffxLog("renderer %s: %s", module->name, error);
+        s_Module = s_Wanted = 0;
+    }
+    ffxLog("renderer: %s", s_Module ? s_Module->name : "null");
+}
+
+static void frontReset(void)
+{
+    vifReset();
+    gifReset();
+}
+
+static void frontDma(const FfxDma *transfer)
+{
+    switch (transfer->channel) {
+    case FFX_DMA_VIF1:
+    case FFX_DMA_GIF:
+        if (transfer->toMemory) {
+            gsStoreCurrent((void *)transfer->data, transfer->quadwords * 16);
+        } else {
+            vifDma(transfer);
+        }
+        break;
+    case FFX_DMA_VIF0:
+        FFX_STUB("DMA to VIF0", "VU0 microprograms and data are ignored");
+        break;
+    case FFX_DMA_TO_IPU:
+        ipuInput(transfer);
+        break;
+    case FFX_DMA_FROM_IPU:
+        ipuOutput((void *)transfer->data, transfer->quadwords);
+        break;
+    default:
+        break;
+    }
+}
+
+static void frontFifo(int channel, const void *data, u32 quadwords)
+{
+    (void)channel;
+    vifFifo(data, quadwords);
+}
+
+/* sceGsPutDispEnv. The game may change the registers afterwards. */
+static void frontDisplay(const FfxDisplay *d)
+{
+    GS_REGISTER(PMODE) = d->pmode;
+    GS_REGISTER(SMODE2) = d->smode2;
+    GS_REGISTER(DISPFB2) = d->dispfb;
+    GS_REGISTER(DISPLAY2) = d->display;
+    GS_REGISTER(BGCOLOR) = d->bgcolor;
+}
+
+static void frontStore(u64 bitbltbuf, u64 trxpos, u64 trxreg, void *out, u32 size)
+{
+    gsStoreImage(bitbltbuf, trxpos, trxreg, out, size);
+}
+
+static const FfxPicture *picture(void)
+{
+    static FfxPicture s_Picture = { 0, 0, s_Pixels };
+    FfxDisplayState d = { GS_REGISTER(PMODE), GS_REGISTER(SMODE2), GS_REGISTER(DISPFB1), GS_REGISTER(DISPLAY1),
+                          GS_REGISTER(DISPFB2), GS_REGISTER(DISPLAY2), GS_REGISTER(BGCOLOR) };
+
+    gsFlush();
+    if (s_Module) {
+        s_Module->show(&d, &s_Picture);
+    } else {
+        s_Picture.width = s_Picture.height = 0;
+    }
+    return &s_Picture;
+}
+
+static void screenshots(unsigned int count)
+{
+    u32 i;
+
+    for (i = 0; i < ffxOptions.shotCount; i++) {
+        const FfxShot *shot = &ffxOptions.shots[i];
+
+        if (count == shot->vsync || (shot->every && count > shot->vsync && (count - shot->vsync) % shot->every == 0)) {
+            char path[1024];
+
+            if (shot->every) {
+                snprintf(path, sizeof(path), "%s/%06u.png", shot->path, count);
+            } else {
+                snprintf(path, sizeof(path), "%s", shot->path);
+            }
+            if (pngWrite(path, picture()) != 0) {
+                fprintf(stderr, "ffx: no picture at vertical blank %u for %s\n", count, path);
+            }
+        }
+    }
+}
+
+static void frontVsync(unsigned int count)
+{
+    if (s_Wanted != s_Module && count >= ffxOptions.renderFrom) {
+        change(s_Wanted);
+    }
+    screenshots(count);
+    if (s_Module) {
+        s_Module->vsync();
+    }
+}
+
+static const FfxGraphics s_Graphics = {
+    frontReset, frontDma, frontFifo, frontDisplay, frontStore, ipuCommand, frontVsync,
+};
+
+int ffxRendererSelect(const char *name)
+{
+    int i;
+
+    if (!strcmp(name, "null")) {
+        return 0;
+    }
+    for (i = 0; i < MODULES; i++) {
+        if (!strcmp(name, s_Modules[i]->name)) {
+            s_Wanted = s_Modules[i];
+            vu1Reset();
+            ipuReset();
+            ffxGraphics = &s_Graphics;
+            return 0;
+        }
+    }
+    return -1;
+}
+
+/* gs, soft, null, gs ... */
+void ffxRendererNext(void)
+{
+    int i;
+
+    for (i = 0; i < MODULES && s_Modules[i] != s_Wanted; i++) {
+    }
+    s_Wanted = i == MODULES ? s_Modules[0] : i + 1 < MODULES ? s_Modules[i + 1] : 0;
+}
+
+void ffxRendererReport(void)
+{
+    if (ffxGraphics == &s_Graphics) {
+        fprintf(stderr, "ffx: %llu primitives, %llu VU1 programs with %llu instructions\n", s_Primitives, vu1Stats.programs,
+                vu1Stats.instructions);
+    }
+}

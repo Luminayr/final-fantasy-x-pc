@@ -1,0 +1,196 @@
+/* The local memory of the GS: 4 MB, in which the order of the pixels depends on the format, and the display controller. */
+#include "gs.h"
+#include <string.h>
+
+static u32 s_Memory[GS_WORDS];
+u32 *gsMemory = s_Memory;
+
+#define FN static __attribute__((unused))
+#define S (*(const GsState *)0)      /* only the address calculation is used here */
+#define P (*(const GsPrim *)0)
+#define MEMORY(i) s_Memory[i]
+#define TEXEL(i) s_Memory[i]
+#define PALETTE(i) 0u
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wnull-dereference"
+#include "gs_pixel.h"
+#pragma clang diagnostic pop
+#undef S
+#undef P
+
+int gsKnownFormat(u32 psm)
+{
+    return gsBitsPerPixel(psm) != 0;
+}
+
+int gsBitsPerPixel(u32 psm)
+{
+    switch (psm) {
+    case PSMCT32:
+    case PSMZ32:
+        return 32;
+    case PSMCT24:
+    case PSMZ24:
+        return 24;
+    case PSMCT16:
+    case PSMCT16S:
+    case PSMZ16:
+    case PSMZ16S:
+        return 16;
+    case PSMT8:
+    case PSMT8H:
+        return 8;
+    case PSMT4:
+    case PSMT4HL:
+    case PSMT4HH:
+        return 4;
+    }
+    return 0;
+}
+
+static u32 pixelMask(u32 psm)
+{
+    int bits = gsBitsPerPixel(psm);
+
+    return bits == 32 ? ~0u : (1u << bits) - 1;
+}
+
+u32 gsReadPixel(u32 psm, u32 bp, u32 bw, u32 x, u32 y)
+{
+    u32 a = gsAddress(psm, bp, bw, x, y);
+
+    return s_Memory[a >> 3] >> (a & 7) * 4 & pixelMask(psm);
+}
+
+void gsWritePixel(u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 value)
+{
+    u32 a = gsAddress(psm, bp, bw, x, y), shift = (a & 7) * 4, mask = pixelMask(psm) << shift;
+
+    s_Memory[a >> 3] = (s_Memory[a >> 3] & ~mask) | (value << shift & mask);
+}
+
+void gsPagesOf(GsPages *pages, u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 w, u32 h)
+{
+    u32 pageW = psm == PSMT8 || psm == PSMT4 ? 128 : 64;
+    u32 pageH = psm == PSMT4 ? 128 : psm == PSMT8 || (psm & 7) == 2 ? 64 : 32;
+    u32 perRow = pageW == 128 ? bw >> 1 : bw, px, py;
+
+    if (!w || !h) {
+        return;
+    }
+    for (py = y / pageH; py <= (y + h - 1) / pageH; py++) {
+        for (px = x / pageW; px <= (x + w - 1) / pageW; px++) {
+            u32 block = bp + (py * perRow + px) * 32, page = block / 32 % GS_PAGES;
+
+            pages->bits[page / 64] |= 1ull << page % 64;
+            if (block % 32) {
+                page = (page + 1) % GS_PAGES;
+                pages->bits[page / 64] |= 1ull << page % 64;
+            }
+        }
+    }
+}
+
+int gsPagesMeet(const GsPages *a, const GsPages *b)
+{
+    int i;
+
+    for (i = 0; i < GS_PAGES / 64; i++) {
+        if (a->bits[i] & b->bits[i]) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* ---- display controller ---- */
+
+typedef struct Circuit {
+    int on, x, y, w, h;        /* on the screen, in pixels of the frame buffer and lines */
+    int sx, sy;                /* first pixel in the buffer */
+    u32 bp, bw, psm;
+} Circuit;
+
+static Circuit circuit(int on, u64 dispfb, u64 display, int field)
+{
+    Circuit c;
+    int magh = (int)(display >> 23 & 15) + 1, magv = (int)(display >> 27 & 3) + 1;
+
+    c.on = on;
+    c.x = (int)(display & 0xFFF) / magh;
+    c.y = (int)(display >> 12 & 0x7FF) / magv;
+    c.w = ((int)(display >> 32 & 0xFFF) + 1) / magh;
+    c.h = ((int)(display >> 44 & 0x7FF) + 1) / magv;
+    if (field) {      /* interlaced in field mode: the buffer has the lines of one field, each is shown twice */
+        c.h = (c.h + 1) / 2;
+        c.y /= 2;
+    }
+    c.bp = (u32)(dispfb & 0x1FF) * 32;
+    c.bw = (u32)(dispfb >> 9 & 63);
+    c.psm = (u32)(dispfb >> 15 & 31);
+    c.sx = (int)(dispfb >> 32 & 0x7FF);
+    c.sy = (int)(dispfb >> 43 & 0x7FF);
+    return c;
+}
+
+int gsDisplayFetch(const Circuit *c, int x, int y, u32 *color)
+{
+    x -= c->x;
+    y -= c->y;
+    if (!c->on || x < 0 || y < 0 || x >= c->w || y >= c->h || !gsKnownFormat(c->psm)) {
+        return 0;
+    }
+    *color = gsReadPixel(c->psm, c->bp, c->bw, (u32)(c->sx + x) & 2047, (u32)(c->sy + y) & 2047);
+    if ((c->psm & 7) == 2) {
+        *color = gsExpand16(*color);
+    } else if (c->psm & 1) {
+        *color |= 0x80000000u;
+    }
+    return 1;
+}
+
+/* The two read circuits and the background, merged as PMODE says. The picture is cut to the circuits' common frame. */
+void gsReadDisplay(const FfxDisplayState *d, FfxPicture *picture)
+{
+    int field = (d->smode2 & 3) == 1, x, y, i;      /* interlaced, and every second line of a frame */
+    Circuit c1 = circuit(d->pmode & 1, d->dispfb1, d->display1, 0);
+    Circuit c2 = circuit(d->pmode >> 1 & 1, d->dispfb2, d->display2, 0);
+    const Circuit *big = c2.on ? &c2 : &c1;
+    int left = big->x, top = big->y;
+
+    (void)field;
+    picture->width = big->on ? big->w : 0;
+    picture->height = big->on ? big->h : 0;
+    if (picture->width > FFX_PICTURE_WIDTH) {
+        picture->width = FFX_PICTURE_WIDTH;
+    }
+    if (picture->height > FFX_PICTURE_HEIGHT) {
+        picture->height = FFX_PICTURE_HEIGHT;
+    }
+    for (y = 0; y < picture->height; y++) {
+        for (x = 0; x < picture->width; x++) {
+            u32 a = 0, b, out = 0;
+            int in1 = gsDisplayFetch(&c1, x + left, y + top, &a);
+
+            if (d->pmode >> 7 & 1 || !gsDisplayFetch(&c2, x + left, y + top, &b)) {
+                b = (u32)d->bgcolor & 0xFFFFFF;
+            }
+            if (in1) {
+                int alpha = d->pmode >> 5 & 1 ? (int)(d->pmode >> 8 & 255) : (int)(a >> 24) * 2;
+
+                alpha = alpha > 255 ? 255 : alpha;
+                for (i = 0; i < 24; i += 8) {
+                    out |= (((a >> i & 255) * alpha + (b >> i & 255) * (255 - alpha)) / 255) << i;
+                }
+            } else {
+                out = b & 0xFFFFFF;
+            }
+            picture->pixels[y * FFX_PICTURE_WIDTH + x] = out | 0xFF000000u;
+        }
+    }
+}
+
+u32 gsPixelAddress(u32 psm, u32 bp, u32 bw, u32 x, u32 y)
+{
+    return gsAddress(psm, bp, bw, x, y);
+}
