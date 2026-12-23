@@ -47,6 +47,17 @@ static void graphicsStore(u64 bitbltbuf, u64 trxpos, u64 trxreg, void *out, u32 
     memset(out, 0, size);
 }
 
+/* Reads no bit stream: every command finds the start code that ends the picture, so each picture of a movie ends after its
+ * first macroblock. */
+static u32 graphicsIpu(u32 command, u32 *control)
+{
+    enum { START_CODE = 0x8000, VDEC = 3, END_OF_SLICE = 4 };
+
+    FFX_STUB("IPU command", "every picture of a movie ends at once");
+    *control |= START_CODE;
+    return command >> 28 == VDEC ? END_OF_SLICE : 0;
+}
+
 static void vsync(unsigned int count)
 {
     (void)count;
@@ -85,7 +96,7 @@ static void soundVsync(unsigned int count)
 }
 
 static const FfxGraphics s_Graphics = {
-    graphicsReset, graphicsDma, graphicsFifo, graphicsDisplay, graphicsStore, vsync,
+    graphicsReset, graphicsDma, graphicsFifo, graphicsDisplay, graphicsStore, graphicsIpu, vsync,
 };
 static const FfxSound s_Sound = { soundCall, soundTransfer, soundVsync };
 const FfxGraphics *ffxGraphics = &s_Graphics;

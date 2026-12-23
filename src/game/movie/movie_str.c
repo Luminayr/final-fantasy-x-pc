@@ -372,7 +372,7 @@ void MovieViewer_PlayLoop(void)
                 SndSetStraightStreamVolumeDirect(_movm_D_0030DDF0->w506D0);
             }
             MovieViewer_FrameOutWithMessage();
-            n = *(s32 *)(_movm_D_0030DDF0->p5059C + 8);
+            n = *DISC_PTR(s32, _movm_D_0030DDF0->p5059C + 8);
             n += 0x10;
             _movm_D_0030DDF0->p5059C += n;
             MovieViewer_CameraSetup();
@@ -919,19 +919,7 @@ int MovieViewer_IntraDecode(void *arg)
     }
     while ((*(volatile u32 *)EE_ADDR(0x1000B400) >> 8) & 1) /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
         ;
-    {
-        typedef struct {
-            u8 pad[0x59C];
-            u8 *p59C;
-        } MovOff59C;
-        r2_5_1 = 0x50000;
-        {
-            MovOff59C *base = (MovOff59C *)(D_0030DDF0 + (int)r2_5_1);
-            r2_4_1 = (uptr)base->p59C;
-            r2_5_1 = sz;
-            base->p59C = (u8 *)r2_4_1 + (int)r2_5_1;
-        }
-    }
+    *(u32 *)(D_0030DDF0 + 0x5059C) += sz;
     return 0;
 }
 

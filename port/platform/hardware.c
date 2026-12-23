@@ -8,7 +8,7 @@
 
 enum { CHCR_DIR = 1, CHCR_CHAIN = 4, CHCR_MODE = 0xC, CHCR_TTE = 0x40, CHCR_STR = 0x100 };
 enum { D_CTRL = 0x1000E000, D_STAT = 0x1000E010, D_RBSR = 0x1000E040, D_RBOR = 0x1000E050, D_ENABLER = 0x1000F520, D_ENABLEW = 0x1000F590 };
-enum { IPU_CTRL = 0x10002010, IPU_BUSY = 0x80000000u, T0_COUNT = 0x10000000, GS_CSR = 0x12001000 };
+enum { IPU_CMD = 0x10002000, IPU_CTRL = 0x10002010, IPU_BUSY = 0x80000000u, IPU_RESET = 0x40000000, IPU_STATUS = 0xC000, T0_COUNT = 0x10000000, GS_CSR = 0x12001000 };
 enum { CSR_SIGNAL = 1, CSR_FINISH = 2, CSR_HSINT = 4, CSR_VSINT = 8, CSR_FIELD = 0x2000, CSR_EMPTY = 0x4000 };
 
 #define REG(address) (*(volatile u32 *)ffxRegister(address))
@@ -17,7 +17,7 @@ static const u32 s_Channels[10] = {
     0x10008000, 0x10009000, 0x1000A000, 0x1000B000, 0x1000B400, 0x1000C000, 0x1000C400, 0x1000C800, 0x1000D000, 0x1000D400,
 };
 static u32 s_Status, s_Csr = CSR_FINISH | CSR_EMPTY | 0x551B0000;
-static u32 s_LastAddress;
+static u32 s_LastAddress, s_IpuResult;
 
 static DmaChannelRegs *channel(int i)
 {
@@ -108,8 +108,14 @@ static void settle(void)
             ffxDmaStart(i, c->qwc || i >= FFX_DMA_FROM_SPR ? ffxDmaAddress(c->madr) : 0, c->qwc, 0);
         }
     }
-    if (REG(IPU_CTRL) & (IPU_BUSY | 0x40000000)) {
-        REG(IPU_CTRL) &= ~(IPU_BUSY | 0x40000000);
+    if (REG(IPU_CTRL) & (IPU_BUSY | IPU_RESET)) {
+        REG(IPU_CTRL) &= ~(IPU_BUSY | IPU_RESET | IPU_STATUS);
+    }
+    if (REG(IPU_CMD) != s_IpuResult) {      /* a command was written */
+        u32 control = REG(IPU_CTRL);
+
+        REG(IPU_CMD) = s_IpuResult = ffxGraphics->ipu(REG(IPU_CMD), &control);
+        REG(IPU_CTRL) = control;
     }
     REG(D_ENABLER) = REG(D_ENABLEW);
 }
