@@ -18,6 +18,7 @@ void ego_death_burst_spawner_start(u8 *a0, void *a1) {
     Args3_09689_87e0 arg;
     s32 i;
     u8 *sp_;
+    HOST_ONLY(void *pair[2]; sp_ = (u8 *)pair - 80;)
 
     {
         Args3_09689_87e0 *p = &arg;

@@ -812,7 +812,7 @@ again:
 
             int n;
 
-            u8 *stack;
+            u8 *stack HOST_ONLY(= (u8 *)&a - 0x10);
             float *result, *position;
             float inverse;
             float *pv;

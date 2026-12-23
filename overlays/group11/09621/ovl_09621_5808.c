@@ -714,7 +714,7 @@ again:
         }
         for (i = 0; i < D_01B007C0; i++) {
             if (MsEffectGetTargetFlag(D_01B007C8[i])) {
-                { u8 *sp_r; MsGetChrBtlPos(D_01B007C8[i], (float *)(sp_r + 16)); }
+                { u8 *sp_r HOST_ONLY(= (u8 *)&a - 16); MsGetChrBtlPos(D_01B007C8[i], (float *)(sp_r + 16)); }
                 OVL_VEC3_SUB(p->center.position, p->center.position, p->center.origin);
                 { float *sm = a.center.sum; OVL_VEC3_ADD(sm, sm, p->center.position); }
                 count++;

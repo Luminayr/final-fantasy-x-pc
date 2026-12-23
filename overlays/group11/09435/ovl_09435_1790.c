@@ -36,7 +36,8 @@ typedef struct {
 
 #define ADD7(x) ({ float _r = (x); float _s = 7.0f;  _r = _r + _s; _r; })
 /* DEBT(FAKE): reads sp+off directly to prevent CSE reusing s4/s5 saved pointers */
-#define SP_OFF(off) ({ u8 *_sp;  (float *)(_sp + (off)); })
+/* the vectors lie one behind the other at sp */
+#define SP_OFF(off) ({ u8 *_sp; HOST_ONLY(float *_v[] = { vec0, vec1, vec2, vec3, vec4, vec5, vec6, vec7, vec8 }; _sp = (u8 *)_v[(off) / 16] - (off);) (float *)(_sp + (off)); })
 
 extern void slice_dice_intersect_arena_circle(float *, float *, float *, float);
 extern void slice_dice_select_preset_waypoint(State9435_1790 *);

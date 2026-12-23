@@ -1,3 +1,4 @@
+#include "common.h"
 #include "ovl_resident.h"
 extern int D_01B00688;
 extern int D_01B0068C;
@@ -24,4 +25,5 @@ int effect_wait_ready_gated(void) {
             return 1;
         }
     }
+    HOST_ONLY(return 1;) /* the original leaves a value other than 0 in $v0 */
 }

@@ -942,7 +942,7 @@ retry:
     case 101:
         if (s->timer >= 1) {
 
-            u8 *stack;
+            u8 *stack HOST_ONLY(= (u8 *)&m60 - 0x60);
             MsgU *command;
             void *matrix;
             float z = -50.0f;

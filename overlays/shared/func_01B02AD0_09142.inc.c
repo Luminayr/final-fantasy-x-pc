@@ -21,4 +21,5 @@ int SHARED_FN(void)
             return 1;
         }
     }
+    HOST_ONLY(return 1;) /* the original leaves a value other than 0 in $v0 */
 }

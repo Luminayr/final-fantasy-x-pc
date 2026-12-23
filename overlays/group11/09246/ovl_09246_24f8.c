@@ -356,7 +356,7 @@ retry:
 
 
             int targetStride;
-            u8 *sp_reg;
+            u8 *sp_reg HOST_ONLY(= (u8 *)&stk);
             u8 *poolBytes = (u8 *)&D_01B00A20;
             u8 *rotationBytes = (u8 *)D_01B00FC0;
             u8 *transformBytes = (u8 *)D_01B01690;

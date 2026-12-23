@@ -39,7 +39,7 @@ typedef struct {
 } MotionVectors;
 
 #define FRAME_VECTOR(field) ({ \
-    MotionVectors *frame; \
+    MotionVectors *frame HOST_ONLY(= &vectors); \
     /* DEBT(FAKE): Assumes EE GCC places the local MotionVectors at sp. */ \
      \
     frame->field; \

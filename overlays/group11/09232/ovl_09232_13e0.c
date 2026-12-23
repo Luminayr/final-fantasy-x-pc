@@ -19,4 +19,5 @@ int doom_miss_damage_update(void)
         MsSetDamage(D_01B007F0, D_01B00A48, 0);
         return 1;
     }
+    HOST_ONLY(return 1;) /* the original leaves a value other than 0 in $v0 */
 }

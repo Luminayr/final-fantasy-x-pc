@@ -464,7 +464,7 @@ again:
 
         TrackingTransform *tracking;
 
-        u8 *stack;
+        u8 *stack HOST_ONLY(= (u8 *)&a - sizeof(Vec));
 
         float *base;
 
