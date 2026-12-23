@@ -109,6 +109,11 @@ static void settle(void)
         }
     }
     if (REG(IPU_CTRL) & (IPU_BUSY | IPU_RESET)) {
+        u32 control = 0;
+
+        if (REG(IPU_CTRL) & IPU_RESET) {
+            ffxGraphics->ipu(0, &control);      /* the command BCLR: forgets the data */
+        }
         REG(IPU_CTRL) &= ~(IPU_BUSY | IPU_RESET | IPU_STATUS);
     }
     if (REG(IPU_CMD) != s_IpuResult) {      /* a command was written */
