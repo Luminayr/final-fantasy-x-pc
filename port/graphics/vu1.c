@@ -38,6 +38,13 @@ typedef struct Flags {
     u32 value;
 } Flags;
 
+/* MAC flags are read rarely, so only what they are made of is kept. The status flags add up over all instructions and are only
+ * kept if a program that reads them is loaded. */
+typedef struct Mac {
+    I4 result;
+    u32 cycle, dest;
+} Mac;
+
 enum { HISTORY = 8 };
 _Alignas(16) u8 vu1Memory[0x4000];
 _Alignas(16) float vu1Vf[32][4];
@@ -50,8 +57,10 @@ static float s_I, s_Q, s_P, s_NextQ, s_NextP;
 static u32 s_R = 0x3F800000, s_Top, s_Itop, s_Pc;
 static u32 s_Cycle, s_QReady, s_PReady, s_QBusy, s_PBusy;
 static u32 s_VfReady[32][4], s_ViReady[16];
-static Flags s_Mac[HISTORY], s_Status[HISTORY], s_Clip[HISTORY];
+static Mac s_Mac[HISTORY];
+static Flags s_Status[HISTORY], s_Clip[HISTORY];
 static u32 s_MacAt, s_StatusAt, s_ClipAt, s_ClipNow, s_StatusNow;
+static int s_NeedsStatus;
 static u32 s_OldVi, s_OldValue, s_OldCycle;
 
 #define VF(n) (*(F4 *)vu1Vf[n])
@@ -216,6 +225,7 @@ static void decodeLower(Op *o, u32 code)
             o->imm = (s32)(code & 0xFFFFFF);
         } else if (o->lower >= L_FSEQ && o->lower <= L_FSOR) {
             o->imm = (s32)((code >> 10 & 0x800) | (code & 0x7FF));
+            s_NeedsStatus = 1;
         }
     } else if (op < 0x3C) {
         o->lower = op == 0x30 ? L_IADD : op == 0x31 ? L_ISUB : op == 0x32 ? L_IADDI : op == 0x34 ? L_IAND : op == 0x35 ? L_IOR : L_NOP;
@@ -353,10 +363,9 @@ static F4 blend(F4 old, F4 new, u32 dest)
 }
 
 /* MAC flags: zero in bits 0 to 3 (w first), sign in 4 to 7, underflow, overflow */
-static void setFlags(F4 result, u32 dest)
+static u32 macFlags(I4 bits, u32 dest)
 {
-    I4 bits = (I4)result;
-    u32 mac = 0, i, status;
+    u32 mac = 0, i;
 
     for (i = 0; i < 4; i++) {
         if (dest & 8 >> i) {
@@ -365,10 +374,36 @@ static void setFlags(F4 result, u32 dest)
             mac |= (b & 0x7FFFFFFF ? 0 : 1u) << (3 - i) | (b >> 31) << (7 - i) | ((b & 0x7FFFFFFF) == 0x7F7FFFFF ? 1u : 0) << (15 - i);
         }
     }
-    status = (mac & 15 ? 1 : 0) | (mac & 0xF0 ? 2 : 0) | (mac & 0xF000 ? 8 : 0);
-    s_StatusNow = (s_StatusNow & 0xFF0) | status | status << 6;
-    push(s_Mac, &s_MacAt, mac);
-    push(s_Status, &s_StatusAt, s_StatusNow);
+    return mac;
+}
+
+static void setFlags(F4 result, u32 dest)
+{
+    Mac *m = &s_Mac[s_MacAt = (s_MacAt + 1) % HISTORY];
+
+    m->result = (I4)result;
+    m->dest = dest;
+    m->cycle = s_Cycle + FLAG_DELAY;
+    if (s_NeedsStatus) {
+        u32 mac = macFlags(m->result, dest), status = (mac & 15 ? 1 : 0) | (mac & 0xF0 ? 2 : 0) | (mac & 0xF000 ? 8 : 0);
+
+        s_StatusNow = (s_StatusNow & 0xFF0) | status | status << 6;
+        push(s_Status, &s_StatusAt, s_StatusNow);
+    }
+}
+
+static u32 currentMac(void)
+{
+    u32 i;
+
+    for (i = 0; i < HISTORY; i++) {
+        const Mac *m = &s_Mac[(s_MacAt + HISTORY - i) % HISTORY];
+
+        if ((s32)(m->cycle - s_Cycle) <= 0) {
+            return macFlags(m->result, m->dest);
+        }
+    }
+    return 0;
 }
 
 static F4 convertToInt(F4 v, int fraction)
@@ -748,9 +783,9 @@ static void run(void)
             s_StatusNow = (s_StatusNow & 0x3F) | ((u32)o->imm & 0xFC0);
             push(s_Status, &s_StatusAt, s_StatusNow);
             break;
-        case L_FMEQ: setVi(o->ft & 15, current(s_Mac, s_MacAt) == vu1Vi[o->fs & 15]); break;
-        case L_FMAND: setVi(o->ft & 15, current(s_Mac, s_MacAt) & vu1Vi[o->fs & 15]); break;
-        case L_FMOR: setVi(o->ft & 15, current(s_Mac, s_MacAt) | vu1Vi[o->fs & 15]); break;
+        case L_FMEQ: setVi(o->ft & 15, currentMac() == vu1Vi[o->fs & 15]); break;
+        case L_FMAND: setVi(o->ft & 15, currentMac() & vu1Vi[o->fs & 15]); break;
+        case L_FMOR: setVi(o->ft & 15, currentMac() | vu1Vi[o->fs & 15]); break;
         case L_B: taken = 1, target = pc + 1 + (u32)o->imm; break;
         case L_BAL:
             taken = 1, target = pc + 1 + (u32)o->imm;
@@ -918,7 +953,8 @@ void vu1Continue(u32 top, u32 itop)
         memset(s_VfReady, 0, sizeof(s_VfReady));
         memset(s_ViReady, 0, sizeof(s_ViReady));
         for (i = 0; i < HISTORY; i++) {
-            s_Mac[i].cycle = s_Status[i].cycle = s_Clip[i].cycle = 0;
+            s_Mac[i].cycle = 0;
+            s_Status[i].cycle = s_Clip[i].cycle = 0;
         }
     }
     run();

@@ -133,6 +133,17 @@ static void execute(void)
 {
     u32 code = s_Vif.code, cmd = code >> 24 & 0x7F, imm = code & 0xFFFF;
 
+    if (gsTrace) {
+        fprintf(gsTrace, "vif %08X\n", code);
+        if (cmd == 0x6C && s_Vif.need <= 80) {
+            u32 i;
+
+            for (i = 0; i < s_Vif.need; i++) {
+                fprintf(gsTrace, "%s%g", i % 4 ? " " : "\n    ", *(float *)&s_Data[i]);
+            }
+            fputc('\n', gsTrace);
+        }
+    }
     switch (cmd) {
     case 0x00:      /* NOP */
     case 0x07:      /* MARK */
@@ -161,9 +172,17 @@ static void execute(void)
         break;
     case 0x14:
     case 0x15:
+        if (!frontModule()) {      /* nobody would draw the result */
+            swapBuffers();
+            break;
+        }
         vu1Start(imm, swapBuffers(), s_Vif.itops);
         break;
     case 0x17:
+        if (!frontModule()) {
+            swapBuffers();
+            break;
+        }
         vu1Continue(swapBuffers(), s_Vif.itops);
         break;
     case 0x20:
@@ -329,6 +348,9 @@ static void chain(int channel, const u32 *tag, int tags)
                 return;
             }
         }
+        if (gsTrace) {
+            fprintf(gsTrace, "channel %d tag %08X %08X %08X %08X\n", channel, tag[0], tag[1], tag[2], tag[3]);
+        }
         if (tags && channel == FFX_DMA_VIF1) {
             vifWrite(tag + 2, 2);
         }
@@ -391,6 +413,9 @@ void vifFifo(const void *data, u32 quadwords)
         }
         id = p[0] >> 28 & 7;
         n = p[0] & 0xFFFF;
+        if (gsTrace) {
+            fprintf(gsTrace, "mfifo tag %08X %08X %08X %08X\n", p[0], p[1], p[2], p[3]);
+        }
         vifWrite(p + 2, 2);
         if (id == REF || id == REFS || id == REFE) {
             const u32 *source = n ? dmaSource(p, n) : 0;

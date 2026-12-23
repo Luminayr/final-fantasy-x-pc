@@ -1,6 +1,7 @@
 /* GIF packets, the registers of the GS, transfers to its memory, palettes, and vertices up to complete primitives. */
 #include "gs.h"
 #include "../platform/platform.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -30,12 +31,41 @@ static GsPages s_Targets;               /* that the waiting primitives draw to *
 
 static void finishWrites(void);
 
+FILE *gsTrace;
+
+/* For looking for mistakes: what is drawn, in text. See --trace-gs. */
+static void trace(void)
+{
+    u32 i, last = ~0u;
+
+    for (i = 0; i < s_PrimCount; i++) {
+        const GsPrim *p = &s_Prims[i];
+
+        if (p->state != last) {
+            const GsState *s = &s_States[last = p->state];
+
+            fprintf(gsTrace, "state flags %X frame %X/%u/%u mask %08X z %X/%u test %05X alpha %02X/%u", s->flags, s->fbp, s->fbw, s->fpsm,
+                    s->fbmsk, s->zbp, s->zpsm, s->test, s->alpha, s->fix);
+            if (s->flags & GS_TEXTURE) {
+                fprintf(gsTrace, " tex %X/%u/%u %ux%u tfx %u min %u mxl %u L %u K %d wrap %u %u (%u %u %u %u)", s->tbp0, s->tbw0, s->tpsm,
+                        1u << s->tw, 1u << s->th, s->tfx, s->mmin, s->mxl, s->lodL, s->lodK, s->wms, s->wmt, s->minu, s->maxu, s->minv, s->maxv);
+            }
+            fputc('\n', gsTrace);
+        }
+        fprintf(gsTrace, "  %d,%d-%d,%d rgba %d %d %d %d z %X uv %d %d stq %g %g %g\n", p->x0, p->y0, p->x1, p->y1, p->r >> 16, p->g >> 16,
+                p->b >> 16, p->a >> 16, p->zhi << 16 | p->zlo >> 16, p->u >> 20, p->v >> 20, p->s, p->t, p->q);
+    }
+}
+
 void gsFlush(void)
 {
     const FfxRenderer *module = frontModule();
 
     if (s_PrimCount && module) {
         finishWrites();
+        if (gsTrace) {
+            trace();
+        }
         module->draw(s_States, s_StateCount, (const u32 (*)[256])s_Palettes, s_PaletteCount, s_Prims, s_PrimCount);
     }
     s_PrimCount = s_StateCount = s_PaletteCount = 0;
@@ -485,6 +515,10 @@ static void startTransfer(void)
 {
     s_X = s_Y = s_RestBytes = 0;
     s_Left = (u32)(s_TrxReg & 4095) * (u32)(s_TrxReg >> 32 & 4095);
+    if (gsTrace) {
+        fprintf(gsTrace, "transfer %d buf %016llX pos %016llX size %016llX\n", (int)s_TrxDir, (unsigned long long)s_BitBltBuf,
+                (unsigned long long)s_TrxPos, (unsigned long long)s_TrxReg);
+    }
     if (s_TrxDir == 2) {
         copyLocal();
     } else if (s_TrxDir == 0 && !gsKnownFormat(s_BitBltBuf >> 56 & 63)) {

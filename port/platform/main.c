@@ -62,6 +62,8 @@ static void usage(void)
          "  --render-from N    draw nothing before vertical blank N\n"
          "  --screenshot N PATH    write the picture at vertical blank N as a PNG file\n"
          "  --screenshots N DIR    write a picture every N vertical blanks into a folder\n"
+         "  --sparse           draw only what the pictures need: fast, but effects that need older frames are wrong\n"
+         "  --trace-gs N PATH  list what is drawn after vertical blank N in a file\n"
          "  --check-heap       stop as soon as the list of heap blocks is broken\n"
          "  --hang SECONDS     abort if no time passes for so long, 0: never       (30)");
 }
@@ -136,6 +138,11 @@ int main(int argc, char **argv)
             shot->vsync = (u32)strtoul(value(argc, argv, &i), 0, 0);
             shot->every = a[12] ? shot->vsync : 0;
             shot->path = value(argc, argv, &i);
+        } else if (!strcmp(a, "--sparse")) {
+            ffxOptions.sparse = 8;
+        } else if (!strcmp(a, "--trace-gs")) {
+            ffxOptions.trace = (u32)strtoul(value(argc, argv, &i), 0, 0);
+            ffxOptions.tracePath = value(argc, argv, &i);
         } else if (!strcmp(a, "--check-heap")) {
             ffxOptions.checkHeap = 1;
         } else if (!strcmp(a, "--hang")) {

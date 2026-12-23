@@ -7,6 +7,7 @@
 #include "ffx/types.h"
 #include "backend.h"
 #include "renderer.h"
+#include <stdio.h>
 
 /* ---- vif.c, vu1.c ---- */
 void vifReset(void);
@@ -25,6 +26,7 @@ extern u32 vu1Vi[16];                                      /* for tests */
 extern float vu1Vf[32][4];
 
 /* ---- gif.c ---- */
+extern FILE *gsTrace;
 enum { GIF_PATH1, GIF_PATH2, GIF_PATH3 };
 void gifReset(void);
 u32 gifWrite(int path, const void *data, u32 quadwords);   /* returns how many were used: PATH1 stops after a tag with EOP */

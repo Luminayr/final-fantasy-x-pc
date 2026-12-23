@@ -48,7 +48,9 @@ static void change(const FfxRenderer *module)
         ffxLog("renderer %s: %s", module->name, error);
         s_Module = s_Wanted = 0;
     }
-    ffxLog("renderer: %s", s_Module ? s_Module->name : "null");
+    if (!ffxOptions.sparse) {
+        ffxLog("renderer: %s", s_Module ? s_Module->name : "null");
+    }
 }
 
 static void frontReset(void)
@@ -140,10 +142,47 @@ static void screenshots(unsigned int count)
     }
 }
 
+/* With --sparse, only what is needed for the pictures is drawn. Eight vertical blanks fill both frame buffers. */
+static int needed(unsigned int count)
+{
+    u32 i;
+
+    if (count < ffxOptions.renderFrom) {
+        return 0;
+    }
+    if (!ffxOptions.sparse) {
+        return 1;
+    }
+    for (i = 0; i < ffxOptions.shotCount; i++) {
+        const FfxShot *shot = &ffxOptions.shots[i];
+        u32 next = shot->vsync;
+
+        if (shot->every && count > next) {
+            next += (count - next + shot->every - 1) / shot->every * shot->every;
+        }
+        if (count <= next && next - count <= ffxOptions.sparse) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static void frontVsync(unsigned int count)
 {
-    if (s_Wanted != s_Module && count >= ffxOptions.renderFrom) {
-        change(s_Wanted);
+    const FfxRenderer *module = needed(count) ? s_Wanted : 0;
+
+    if (ffxOptions.tracePath) {      /* from one vertical blank to the second next: a whole frame */
+        if (count == ffxOptions.trace) {
+            gsFlush();
+            gsTrace = fopen(ffxOptions.tracePath, "w");
+        } else if (gsTrace && count == ffxOptions.trace + 2) {
+            gsFlush();
+            fclose(gsTrace);
+            gsTrace = 0;
+        }
+    }
+    if (module != s_Module) {
+        change(module);
     }
     screenshots(count);
     if (s_Module) {
