@@ -183,8 +183,8 @@ s32 Native_0006_ChrAttachModel(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int modelId = AtelPopStackInteger(a, ctx);
     u32 slot = AtelPopStackInteger(a, ctx);
     Chr *character;
-    ActorAttachment *characterEntry;
-    ActorAttachment *elementEntry;
+    Chr **characterEntry;
+    int *elementEntry;
 
     AtelPushStackInteger(a, ctx, slot);
     Native_0007_ChrDetachModel(a, op, ctx);
@@ -195,22 +195,18 @@ s32 Native_0006_ChrAttachModel(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
         return 0;
     }
     character = TkCh_Allocate(modelId);
-    {
-        ActorAttachment *characters = a->attachments.bindings.entries;
-        ActorAttachment *elements = a->attachments.bindings.entries + 2;
-        characterEntry = &characters[slot];
-        elementEntry = &elements[slot];
-        characterEntry->character = character;
-        elementEntry->value = elementId;
-    }
-    Ch_SoundSetId(characterEntry->character, 0xF);
-    if (characterEntry->character != 0) {
-        TkCh_BindToElem(a->bindingId, characterEntry->character, a->character, elementEntry->value, slot);
-        Ch_SetGravMode(characterEntry->character, 0);
-        Ch_EnMapID(characterEntry->character, 0);
-        Ch_SetShadowMode(characterEntry->character, 0);
-        Ch_EnClip(characterEntry->character, a->attachments.clipFlags[slot].enabled);
-        Ch_Vu1SetClipmode(characterEntry->character, a->attachments.clipFlags[slot].mode);
+    characterEntry = &a->attachments.characters[slot];
+    elementEntry = &a->attachments.elementIds[slot];
+    *characterEntry = character;
+    *elementEntry = elementId;
+    Ch_SoundSetId(*characterEntry, 0xF);
+    if (*characterEntry != 0) {
+        TkCh_BindToElem(a->bindingId, *characterEntry, a->character, *elementEntry, slot);
+        Ch_SetGravMode(*characterEntry, 0);
+        Ch_EnMapID(*characterEntry, 0);
+        Ch_SetShadowMode(*characterEntry, 0);
+        Ch_EnClip(*characterEntry, a->attachments.clipFlags[slot].enabled);
+        Ch_Vu1SetClipmode(*characterEntry, a->attachments.clipFlags[slot].mode);
         a->attachmentMask |= 1 << slot;
         a->attachments.modelIds[slot] = modelId;
     }

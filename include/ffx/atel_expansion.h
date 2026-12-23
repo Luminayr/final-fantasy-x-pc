@@ -376,8 +376,8 @@ int AtelGetKeepBattleParty(Actor *a);
 int AtelGetKeepBattlePartyFromID(int id);
 int AtelGetBgNumber_thunk(ScrBlobQ *bin);
 float func_0013B2D8(ScrBlobQ *bin);
-int AtelGetElemHandle(Actor *a, int i);
-void AtelSetElemHandle(Actor *a, int i, int v);
+Chr *AtelGetElemHandle(Actor *a, int i);
+void AtelSetElemHandle(Actor *a, int i, Chr *v);
 
 void AtelSetMoveArrivalRadius(Actor *a, int i, float f);
 
@@ -394,8 +394,8 @@ float AtelGetMovePitchFromID(int id);
 int AtelIsBind(int id);
 int AtelIsElemBind(int id, int idx);
 Chr *AtelGetCharHandleFromBindPC2(int id);
-int AtelGetElemHandleFromBindPC(int id, int idx);
-int AtelGetElemHandleFromBindPC2(int id, int idx);
+Chr *AtelGetElemHandleFromBindPC(int id, int idx);
+Chr *AtelGetElemHandleFromBindPC2(int id, int idx);
 void Ch_SetPos3_thunk(Chr *c, float x, float y, float z);
 
 void Atel_SetLevelVectors(Actor *a, float x, float y, float z);

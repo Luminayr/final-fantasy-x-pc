@@ -635,21 +635,10 @@ typedef union ActorWork {
 
 typedef struct ActorClipFlags { unsigned enabled : 1; unsigned mode : 1; unsigned rest : 30; } ActorClipFlags;
 
-typedef union ActorAttachment {
-    Chr *character;
-    int value;
-} ActorAttachment;
-
-/* The menu uses the two attachment slots for weapon and armor. Script
- * accessors also address the character and binding arrays as four words. */
+/* The menu uses the two attachment slots for weapon and armor. */
 typedef struct ActorAttachments {
-    union {
-        ActorAttachment entries[4];
-        struct {
-            Chr *characters[2];
-            int elementIds[2];
-        } parts;
-    } bindings;
+    Chr *characters[2];
+    int elementIds[2];
     u16 modelIds[2];
     ActorClipFlags clipFlags[2];
 } ActorAttachments;

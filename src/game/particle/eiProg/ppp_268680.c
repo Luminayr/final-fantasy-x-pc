@@ -136,7 +136,7 @@ void pppSetFpPdt(FpPdtTbl *pdt)
         dst->status = src->initialStatus;
         dst->bounds[2] = src->bounds[2];
         attachment->flags = 0;
-        attachment->target.raw = 0;
+        attachment->target.character = 0;
         attachment->boneIndex = 0;
         sceVu0UnitMatrix(attachment->mtx);
         if (src->kind == 2) {
@@ -338,7 +338,7 @@ void pppFpLoopMatrix(Slot80 *s80, ParticleAttachment *attachment, FpPdtEntry *en
         ParticleModelMatrix *g = g_pppWorldMatrix;
         g->x = g->y = g->z = 0.0f;
         sceVu0UnitMatrix(m);
-        if (attachment->target.raw != 0) {
+        if (attachment->target.character != 0) {
             if (attachment->flags & FP_ATTACH_CHARACTER) {
                 s32 k;
                 float *p1;
@@ -831,7 +831,7 @@ void pppFpResetStick(int id)
     ParticleAttachment *attachment = getParticleAttachment(id);
 
     if (attachment != 0) {
-        attachment->target.raw = 0;
+        attachment->target.character = 0;
         attachment->boneIndex = 0;
         attachment->flags &= ~FP_ATTACH_MASK;
     }

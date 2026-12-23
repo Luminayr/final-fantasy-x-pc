@@ -237,11 +237,11 @@ again:
         int id = AtelGetBoundPcId(w);
         if (w->attachmentMask & 1) {
             if (g_TkMenuEquipCharWeaponIds[id] != TkMenuGetWeapon(id)) {
-                if (w->attachments.bindings.parts.characters[0] != 0) {
-                    TkCh_Dispose(w->attachments.bindings.parts.characters[0]);
+                if (w->attachments.characters[0] != 0) {
+                    TkCh_Dispose(w->attachments.characters[0]);
                 }
                 ChN_DataDispose(w->attachments.modelIds[0], 0);
-                w->attachments.bindings.parts.characters[0] = 0;
+                w->attachments.characters[0] = 0;
                 w->attachments.modelIds[0] = MsGetSaveChrWeaponModel(id);
                 Ch_DataRead(w->attachments.modelIds[0]);
                 *stp = 4;
@@ -265,11 +265,11 @@ again:
     case 5: {
         Actor *w = AtelGetBasicWork(g_TkMn2ArmsRefreshIndex);
         Chr *ch = TkCh_Allocate(w->attachments.modelIds[0]);
-        w->attachments.bindings.parts.characters[0] = ch;
+        w->attachments.characters[0] = ch;
         Ch_SoundSetId(ch, 0xF);
-        TkCh_BindToElem(w->bindingId, w->attachments.bindings.parts.characters[0], w->character, w->attachments.bindings.parts.elementIds[0], 0);
-        Ch_EnClip(w->attachments.bindings.parts.characters[0], w->attachments.clipFlags[0].enabled);
-        Ch_Vu1SetClipmode(w->attachments.bindings.parts.characters[0], w->attachments.clipFlags[0].mode);
+        TkCh_BindToElem(w->bindingId, w->attachments.characters[0], w->character, w->attachments.elementIds[0], 0);
+        Ch_EnClip(w->attachments.characters[0], w->attachments.clipFlags[0].enabled);
+        Ch_Vu1SetClipmode(w->attachments.characters[0], w->attachments.clipFlags[0].mode);
         st = 6;
         goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
     }
@@ -278,13 +278,13 @@ again:
         int id = AtelGetBoundPcId(w);
         if (w->attachmentMask & 2) {
             if (g_TkMenuEquipCharArmorIds[id] != TkMenuGetArmor(id)) {
-                if (w->attachments.bindings.parts.characters[1] != 0) {
-                    TkCh_Dispose(w->attachments.bindings.parts.characters[1]);
+                if (w->attachments.characters[1] != 0) {
+                    TkCh_Dispose(w->attachments.characters[1]);
                 }
                 if (w->attachments.modelIds[1] != 0) {
                     ChN_DataDispose(w->attachments.modelIds[1], 0);
                 }
-                w->attachments.bindings.parts.characters[1] = 0;
+                w->attachments.characters[1] = 0;
                 w->attachments.modelIds[1] = MsGetSaveChrArmorModel(id);
                 if (w->attachments.modelIds[1] != 0) {
                     Ch_DataRead(w->attachments.modelIds[1]);
@@ -311,11 +311,11 @@ again:
     case 8: {
         Actor *w = AtelGetBasicWork(g_TkMn2ArmsRefreshIndex);
         Chr *ch = TkCh_Allocate(w->attachments.modelIds[1]);
-        w->attachments.bindings.parts.characters[1] = ch;
+        w->attachments.characters[1] = ch;
         Ch_SoundSetId(ch, 0xF);
-        TkCh_BindToElem(w->bindingId, w->attachments.bindings.parts.characters[1], w->character, w->attachments.bindings.parts.elementIds[1], 1);
-        Ch_EnClip(w->attachments.bindings.parts.characters[1], w->attachments.clipFlags[1].enabled);
-        Ch_Vu1SetClipmode(w->attachments.bindings.parts.characters[1], w->attachments.clipFlags[1].mode);
+        TkCh_BindToElem(w->bindingId, w->attachments.characters[1], w->character, w->attachments.elementIds[1], 1);
+        Ch_EnClip(w->attachments.characters[1], w->attachments.clipFlags[1].enabled);
+        Ch_Vu1SetClipmode(w->attachments.characters[1], w->attachments.clipFlags[1].mode);
         st = 9;
         goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
     }

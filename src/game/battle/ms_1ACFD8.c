@@ -986,16 +986,16 @@ void MsBtlBridgeEvent2Btl(void)
                 for (w = 0; w < 2; w++) {
                     BtlChr *wp = MsGetWeapon(chr_idx, w);
                     int wid = AtelGetEventElemCharIDFromID(i, w);
-                    ActorAttachment attachment;
-                    attachment.value = AtelGetEventElemHandleFromID(i, w);
-                    if (wid != 0 && attachment.character != 0) {
+                    Chr *attachment;
+                    attachment = AtelGetEventElemHandleFromID(i, w);
+                    if (wid != 0 && attachment != 0) {
                         int ok = 0;
                         int st = AtelGetEventElemPosFromID(i, w);
                         if (wp->chr == 0) {
                             volatile BtlChr *target = wp; /* DEBT(FAKE): forces reloads of the target */
                             target->fD = st;
                             ok = 1;
-                            target->chr = attachment.character;
+                            target->chr = attachment;
                             target->modelId = wid;
                         }
                         if (!ok) {
@@ -1114,20 +1114,20 @@ void MsBtlBridgeBtl2Event(void) {
                 for (k = 0; k < 2; k++) {
                     if (AtelGetEventElemStatus(i, k) != 0) {
                         BtlChr *w = MsGetWeapon(chr_idx, k);
-                        ActorAttachment attachment;
+                        Chr *attachment;
                         int wid = w->modelId;
                         int pos = w->fD;
-                        attachment.character = w->chr;
-                        if (attachment.character != 0 && wid != 0) {
-                            AtelSetEventElemHandleFromID(i, k, attachment.value);
+                        attachment = w->chr;
+                        if (attachment != 0 && wid != 0) {
+                            AtelSetEventElemHandleFromID(i, k, attachment);
                             AtelSetEventElemPosFromID(i, k, pos);
                             AtelSetEventElemCharIDFromID(i, k, wid);
                             AtelSetEventElemStatus(i, k, 1);
                             MsChrCreatePacket(w);
                             if (hide != 0) {
-                                Ch_SetHideEvent(attachment.character, 1);
+                                Ch_SetHideEvent(attachment, 1);
                             } else {
-                                Ch_SetHideEvent(attachment.character, 0);
+                                Ch_SetHideEvent(attachment, 0);
                             }
                             w->chr = 0;
                             w->modelDisposeFlag = 0;

@@ -156,7 +156,7 @@ void AtelSetMenuExecStatus(int);
 void Atel_ResetMsgWindowBank(int);
 void TkMenuInitDummyControler(void);
 void AtelSetOverlayStatus(u8 v);
-int AtelGetElemHandle(Actor *a, int i);
+Chr *AtelGetElemHandle(Actor *a, int i);
 int Atel_TransSepGroup(ScrBlobQ *p, AtelSepHeader *hdr, int sep_only, int idx, int flag);
 int AtelGetGuideMapActorNumber(void);
 #include "ffx/guide_actor.h"
@@ -260,7 +260,7 @@ void AtelClearForcePlaceId(void);
 int AtelGetEventActorTotal(void);
 int AtelGetEventActorType(int a);
 Chr *AtelGetEventCharHandleFromID(int id);
-void AtelSetEventElemHandleFromID(int a, int b, int c);
+void AtelSetEventElemHandleFromID(int a, int b, Chr *c);
 void AtelClearSepLoadCount(void);
 int AtelGetGideMapActorNumber(void);
 u8 AtelIsPartyBackupValid(void);

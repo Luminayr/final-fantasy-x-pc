@@ -1856,9 +1856,9 @@ int Native_01d4_ChrSetEnClip(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     if (x != 0) {
         x = 1;
     }
-    if (a->attachments.bindings.parts.characters[i] != 0) {
+    if (a->attachments.characters[i] != 0) {
         if ((a->attachmentMask >> i) & 1) {
-            Ch_EnClip(a->attachments.bindings.parts.characters[i], x);
+            Ch_EnClip(a->attachments.characters[i], x);
         }
     }
     a->attachments.clipFlags[i].enabled = x;
@@ -1872,9 +1872,9 @@ int Native_022f_ChrSetVu1Clipmode(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     if (x != 0) {
         x = 1;
     }
-    if (a->attachments.bindings.parts.characters[i] != 0) {
+    if (a->attachments.characters[i] != 0) {
         if ((a->attachmentMask >> i) & 1) {
-            Ch_Vu1SetClipmode(a->attachments.bindings.parts.characters[i], x);
+            Ch_Vu1SetClipmode(a->attachments.characters[i], x);
         }
     }
     a->attachments.clipFlags[i].mode = x;

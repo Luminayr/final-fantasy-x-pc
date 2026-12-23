@@ -571,7 +571,7 @@ void AtelActorRemove(void)
 
         if (a->bindingType == ATEL_BIND_CHARACTER) {
             int j;
-            Chr **p = &a->attachments.bindings.parts.characters[0];
+            Chr **p = &a->attachments.characters[0];
 
             for (j = 1; j >= 0; j--, p++) {
                 if (*p != 0) {

@@ -1143,7 +1143,7 @@ void AtelBindElemOff(Actor *actor, s32 index)
 
 
     offset = index * sizeof(Chr *);
-    base = actor->attachments.bindings.parts.characters;
+    base = actor->attachments.characters;
     /* DEBT(CAST): byte displacement; indexing base[index] schedules the address add differently. */
     entry = (Chr **)((u8 *)base + offset);
     chr = *entry;

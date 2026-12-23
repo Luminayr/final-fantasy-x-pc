@@ -159,10 +159,10 @@ Chr *AtelGetEventCharHandleFromID(int id)
     return chr;
 }
 
-int AtelGetEventElemHandleFromID(int id, int i)
+Chr *AtelGetEventElemHandleFromID(int id, int i)
 {
     EvGameState *old = AtelChangeCurrentCtrl(0);
-    int r = AtelGetElemHandle(AtelGetBasicWork(id), i);
+    Chr *r = AtelGetElemHandle(AtelGetBasicWork(id), i);
 
     AtelSetCurrentCtrl(old);
     return r;
@@ -197,7 +197,7 @@ void AtelSetEventElemStatus(int id, int bit, int on)
     AtelSetCurrentCtrl(saved);
 }
 
-void AtelSetEventElemHandleFromID(int a, int b, int c)
+void AtelSetEventElemHandleFromID(int a, int b, Chr *c)
 {
     EvGameState *v1;
 
@@ -211,7 +211,7 @@ s32 AtelGetEventElemPosFromID(s32 arg0, s32 arg1) {
     EvGameState *temp_17_2;
 
     temp_17_2 = AtelChangeCurrentCtrl(0);
-    temp_17 = AtelGetBasicWork(arg0)->attachments.bindings.parts.elementIds[arg1];
+    temp_17 = AtelGetBasicWork(arg0)->attachments.elementIds[arg1];
     AtelSetCurrentCtrl(temp_17_2);
     return temp_17;
 }
@@ -222,7 +222,7 @@ void AtelSetEventElemPosFromID(int id, int index, int value)
     Actor *actor;
     saved = AtelChangeCurrentCtrl(0);
     actor = AtelGetBasicWork(id);
-    actor->attachments.bindings.parts.elementIds[index] = value;
+    actor->attachments.elementIds[index] = value;
     AtelSetCurrentCtrl(saved);
 }
 

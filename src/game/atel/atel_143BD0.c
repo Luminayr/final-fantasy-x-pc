@@ -412,8 +412,8 @@ void AtelInitBasicWork(AtelBasicInitInfo *arg, int clearMyWork)
         break;
     case 1:
         for (i = 0; i < 2; i++) {
-            a->attachments.bindings.parts.characters[i] = 0;
-            a->attachments.bindings.parts.elementIds[i] = 0;
+            a->attachments.characters[i] = 0;
+            a->attachments.elementIds[i] = 0;
             a->attachments.modelIds[i] = 0;
             a->attachments.clipFlags[i].enabled = 1;
             a->attachments.clipFlags[i].mode = 0;

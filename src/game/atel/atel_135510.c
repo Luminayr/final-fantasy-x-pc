@@ -112,8 +112,8 @@ int Native_024b_ChrSetHideEvent(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     }
     if ((a->attachmentMask >> i) & 1) {
         if (a->attachments.modelIds[i] != 0xFF) {
-            if (a->attachments.bindings.parts.characters[i] != 0) {
-                Ch_SetHideEvent(a->attachments.bindings.parts.characters[i], x);
+            if (a->attachments.characters[i] != 0) {
+                Ch_SetHideEvent(a->attachments.characters[i], x);
             }
         }
     }

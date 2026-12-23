@@ -297,7 +297,7 @@ Chr *AtelGetCharHandleFromBindPC2(int id) {
     return 0;
 }
 
-int AtelGetElemHandleFromBindPC(int id, int idx) {
+Chr *AtelGetElemHandleFromBindPC(int id, int idx) {
     int i = AtelGetIDFromBindPC(id);
 
     if (i < 0) {
@@ -309,7 +309,7 @@ int AtelGetElemHandleFromBindPC(int id, int idx) {
     return 0;
 }
 
-int AtelGetElemHandleFromBindPC2(int id, int idx) {
+Chr *AtelGetElemHandleFromBindPC2(int id, int idx) {
     int i = AtelGetIDFromBindPC(id);
 
     if (i < 0) {
@@ -365,12 +365,12 @@ Chr *AtelGetCharHandle(Actor *a) {
     return a->character;
 }
 
-int AtelGetElemHandle(Actor *a, int i) {
-    return a->attachments.bindings.entries[i].value;
+Chr *AtelGetElemHandle(Actor *a, int i) {
+    return a->attachments.characters[i];
 }
 
-void AtelSetElemHandle(Actor *a, int i, int v) {
-    a->attachments.bindings.entries[i].value = v;
+void AtelSetElemHandle(Actor *a, int i, Chr *v) {
+    a->attachments.characters[i] = v;
 }
 
 void AtelSetMoveFrameLimitAll(Actor *a, int v) {
@@ -539,7 +539,7 @@ int AtelIsBind(int id) {
 int AtelIsElemBind(int id, int idx) {
     Actor *a = AtelGetBasicWork(id);
 
-    if (a->bindingType == ATEL_BIND_CHARACTER && a->character && a->attachments.bindings.entries[idx].value) {
+    if (a->bindingType == ATEL_BIND_CHARACTER && a->character && a->attachments.characters[idx]) {
         return 1;
     }
     return 0;
