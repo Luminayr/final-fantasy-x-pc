@@ -52,6 +52,9 @@ static void vsync(unsigned int count)
     (void)count;
 }
 
+/* The driver writes 16 status words into the game's memory at this address, all the time */
+static u32 *s_SoundStatus;
+
 /* Plays nothing, so every status in the reply is 0 */
 static void soundCall(u32 server, int command, const void *send, int sendSize, void *receive, int receiveSize)
 {
@@ -59,6 +62,9 @@ static void soundCall(u32 server, int command, const void *send, int sendSize, v
     if (server == 0x1001 && command == 0 && sendSize >= 8 && receiveSize >= 4) {
         memcpy(receive, (const u8 *)send + 4, 4);      /* SqsReportStandby: this many requests are done */
         return;
+    }
+    if (server == 0x1000 && command == 1 && sendSize >= 8) {
+        s_SoundStatus = ffxHostAddress(((const u32 *)send)[1]);
     }
     FFX_STUB("sound driver", "calls are accepted, nothing is played");
 }
@@ -69,9 +75,18 @@ static void soundTransfer(u32 iopAddress, const void *data, int size)
     FFX_STUB("sceSifSetDma", "sound data is dropped");
 }
 
+/* Music, voices and streams end at the vertical blank after their start: the event scripts wait for the end of a voice. */
+static void soundVsync(unsigned int count)
+{
+    (void)count;
+    if (s_SoundStatus) {
+        memset(s_SoundStatus, 0, 16 * sizeof(u32));
+    }
+}
+
 static const FfxGraphics s_Graphics = {
     graphicsReset, graphicsDma, graphicsFifo, graphicsDisplay, graphicsStore, vsync,
 };
-static const FfxSound s_Sound = { soundCall, soundTransfer, vsync };
+static const FfxSound s_Sound = { soundCall, soundTransfer, soundVsync };
 const FfxGraphics *ffxGraphics = &s_Graphics;
 const FfxSound *ffxSound = &s_Sound;

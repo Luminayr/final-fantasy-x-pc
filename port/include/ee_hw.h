@@ -42,4 +42,7 @@ static __inline__ void *ffxFixedAddress(unsigned int address)
  * in calls to the platform layer only. */
 void ffxIdle(void);
 
+/* An event script waits in this function of the script function tables (for the report) */
+void ffxNoteScriptWait(unsigned int function, const void *actor);
+
 #endif

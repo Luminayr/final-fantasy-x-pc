@@ -279,6 +279,7 @@ int AtelPollNative(u32 id, Actor *a, AtelOpState *state)
 {
     AtelOperation *o = AtelGetOperation(id);
 
+    ffxNoteScriptWait(id, a);
     if (o->poll) {
         return o->poll(a, state);
     }

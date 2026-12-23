@@ -1370,7 +1370,7 @@ retry:
     g_SqsIopInitArg = a;
     g_SqsRpcSendBuf[0] = a;
     g_SqsStandbyEndFunc = 0;
-    g_SqsRpcSendBuf[1] = (u32)(uptr)D_0069BF80;
+    g_SqsRpcSendBuf[1] = DISC_ADDR(D_0069BF80);
     Sqs_CallRpc(1, 1);
     g_SqsIopMusicBufAddr = g_SqsRpcRecvBuf[0];
     g_SqsIopWaveInfoBuf = g_SqsRpcRecvBuf[1];

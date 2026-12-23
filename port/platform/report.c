@@ -62,12 +62,48 @@ void ffxWatchGame(void)
     }
 }
 
+/* The event scripts call a function again every frame until it says "done". The report names those functions. */
+typedef struct ScriptWait {
+    const void *actor;
+    u32 function, vsync;
+} ScriptWait;
+
+static ScriptWait s_Waits[32];
+
+void ffxNoteScriptWait(unsigned int function, const void *actor)
+{
+    enum { HALT = 0x5F };
+    ScriptWait *w = s_Waits, *oldest = s_Waits;
+
+    if (function == HALT) {
+        return;
+    }
+    for (; w < s_Waits + sizeof(s_Waits) / sizeof(s_Waits[0]); w++) {
+        if (w->actor == actor) {
+            oldest = w;
+            break;
+        }
+        if (w->vsync < oldest->vsync) {
+            oldest = w;
+        }
+    }
+    oldest->actor = actor;
+    oldest->function = function;
+    oldest->vsync = ffxVsyncCount;
+}
+
 void ffxReport(void)
 {
+    u32 i;
     const SaveData *save = TkGetSaveEventAddress();
 
     ffxLog("frames %u, vertical blanks %u", ffxFrameCount, ffxVsyncCount);
     ffxLog("event %d, map %d, battle status %d, movie mode %d", save->location.eventId, save->location.map,
            MsBattleGetStatus(), g_MovieMode);
+    for (i = 0; i < sizeof(s_Waits) / sizeof(s_Waits[0]); i++) {
+        if (s_Waits[i].vsync + 4 >= ffxVsyncCount) {
+            ffxLog("an event script waits in function %04x", s_Waits[i].function);
+        }
+    }
     ffxKernelDump();
 }
