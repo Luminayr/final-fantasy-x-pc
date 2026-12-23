@@ -38,5 +38,8 @@ typedef struct BattleEffectOverlay {
     BattleEffectEntry callbacks20[8]; /* optional vectors at 0x20 through 0x3c */
 } BattleEffectOverlay;
 
+/* The table of the overlay in this file of the disc. The file itself is still read to 0x01B00000: it holds data as well. */
+BattleEffectOverlay *ffxEffectOverlay(int file);
+
 
 #endif

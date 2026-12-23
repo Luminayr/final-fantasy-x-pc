@@ -81,7 +81,9 @@ void MsEffectForceFree(int a) {
     } else {
         FlushCache(0);
         ((int (*)(int))FlushCache)(2); /* DEBT(CAST): FlushCache returns int, declared void in funcs.h */
-        (*(void (**)(int))EE_ADDR(0x1B00020))(g_MsEventEffectId); /* DEBT(CAST): indirect call through fixed vector */
+        if (g_MsEventEffectOverlay != 0) {
+            ((void (*)(int))g_MsEventEffectOverlay->callbacks20[0].withoutResult)(g_MsEventEffectId);
+        }
     }
 }
 
