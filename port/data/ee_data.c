@@ -1,6 +1,6 @@
 /* Fills the variables of the game from the original executable. See docs/DATA.md. */
 #include "ee_tables.h"
-#include "ee_data.h"
+#include "ee_hw.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -10,6 +10,10 @@ enum { FILE_BASE = 0xFF000, DATA_START = 0x300500, DATA_END = 0x57CB0C };      /
 static const unsigned char s_Sha1[20] = {
     0xea, 0x64, 0x22, 0xdd, 0xfd, 0x80, 0x38, 0x36, 0x70, 0x1a, 0x38, 0xae, 0x3c, 0xc8, 0xcc, 0x64, 0x20, 0xa7, 0x03, 0x63,
 };
+
+/* Storage of the scratchpad and of the hardware registers and VU memories that the program can address */
+_Alignas(0x4000) unsigned char ffxScratchpad[FFX_SCRATCHPAD_SIZE];
+_Alignas(64) unsigned char ffxRegisters[FFX_REGISTERS_SIZE];
 
 static u32 rotl(u32 x, int n)
 {
@@ -136,7 +140,21 @@ void *ffxHostAddress(u32 address)
     if ((f = findFunction(address)) != 0) {
         return (void *)(uptr)f->host;
     }
+    if (address - FFX_SCRATCHPAD < FFX_SCRATCHPAD_SIZE) {
+        return ffxScratchpad + (address - FFX_SCRATCHPAD);
+    }
+    if (ffxRegister(address)) {
+        return ffxRegister(address);
+    }
     return address < FFX_IMAGE_SIZE ? ffxImage + address : (void *)(uptr)address;
+}
+
+/* 0x1000xxxx: timers, IPU, GIF, VIF, DMA; 0x1100xxxx: VU memories; 0x1200xxxx: GS */
+void *ffxRegister(u32 address)
+{
+    u32 block = (address >> 16) - 0x1000;
+
+    return block <= 0x200 && !(block & 0xFF) ? ffxRegisters + ((block >> 8) << 16) + (address & 0xFFFF) : 0;
 }
 
 u32 ffxEeAddress(const void *pointer)
@@ -146,6 +164,14 @@ u32 ffxEeAddress(const void *pointer)
 
     if (p - (uptr)ffxImage < FFX_IMAGE_SIZE) {
         return (u32)(p - (uptr)ffxImage);
+    }
+    if (p - (uptr)ffxScratchpad <= FFX_SCRATCHPAD_SIZE) {
+        return (u32)(p - (uptr)ffxScratchpad) + FFX_SCRATCHPAD;
+    }
+    if (p - (uptr)ffxRegisters < FFX_REGISTERS_SIZE) {
+        u32 at = (u32)(p - (uptr)ffxRegisters);
+
+        return 0x10000000 + ((at >> 16) << 24) + (at & 0xFFFF);
     }
     if (p - (uptr)ffxObjects < ffxObjectBytes) {
         u32 at = (u32)(p - (uptr)ffxObjects);

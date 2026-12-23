@@ -2037,7 +2037,7 @@ void AbmapDrawGridMarks(void)
                     u32 four = 4;
 
                     *stat = four;
-                    *madr = (u32)(uptr)p | hi;
+                    *madr = DISC_ADDR(p) | hi;
                     *qp = qwc;
                     *cp = 0x100;
                 }

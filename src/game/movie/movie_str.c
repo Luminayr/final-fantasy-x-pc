@@ -1445,8 +1445,8 @@ void GsSetFrameRegs(void *dst, sptr src, int size)
 {
     *(volatile int *)EE_ADDR(0x1000E030) = 0xFF0000; /* volatile: DMA D_SQWC (HW MMIO) */
     *(int *)EE_ADDR(0x1000E000) &= 0x7CF;
-    *(volatile int *)EE_ADDR(0x1000D410) = src; /* volatile: DMA D9_MADR (toSPR) (HW MMIO) */
-    *(volatile int *)EE_ADDR(0x1000D480) = (u32)(uptr)dst; /* volatile: DMA D9_SADR (toSPR) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000D410) = DISC_ADDR(src); /* volatile: DMA D9_MADR (toSPR) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000D480) = DISC_ADDR(dst); /* volatile: DMA D9_SADR (toSPR) (HW MMIO) */
     *(volatile int *)EE_ADDR(0x1000D420) = size / 16; /* volatile: DMA D9_QWC (toSPR) (HW MMIO) */
     *(volatile int *)EE_ADDR(0x1000D400) = 0x101; /* volatile: DMA D9_CHCR (toSPR) (HW MMIO) */
 }
@@ -1455,8 +1455,8 @@ void TexAnim_LoadImageRegs(sptr dst, const void *src, int size)
 {
     *(volatile int *)EE_ADDR(0x1000E030) = 0xFF0000; /* volatile: DMA D_SQWC (HW MMIO) */
     *(int *)EE_ADDR(0x1000E000) &= 0x7CF;
-    *(volatile int *)EE_ADDR(0x1000D010) = dst; /* volatile: DMA D8_MADR (fromSPR) (HW MMIO) */
-    *(volatile int *)EE_ADDR(0x1000D080) = (u32)(uptr)src; /* volatile: DMA D8_SADR (fromSPR) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000D010) = DISC_ADDR(dst); /* volatile: DMA D8_MADR (fromSPR) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000D080) = DISC_ADDR(src); /* volatile: DMA D8_SADR (fromSPR) (HW MMIO) */
     *(volatile int *)EE_ADDR(0x1000D020) = size / 16; /* volatile: DMA D8_QWC (fromSPR) (HW MMIO) */
     *(volatile int *)EE_ADDR(0x1000D000) = 0x100; /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
 }
@@ -1816,7 +1816,7 @@ void MovieMemDecodeTask(MovieWork *work) {
 
 void IpuToDmaStartChain(sptr a)
 {
-    *(volatile int *)EE_ADDR(0x1000B430) = a; /* volatile: DMA D4_TADR (toIPU) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000B430) = DISC_ADDR(a); /* volatile: DMA D4_TADR (toIPU) (HW MMIO) */
     *(volatile int *)EE_ADDR(0x1000B420) = 0; /* volatile: DMA D4_QWC (toIPU) (HW MMIO) */
     *(volatile int *)EE_ADDR(0x1000B400) = 0x105; /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
 }

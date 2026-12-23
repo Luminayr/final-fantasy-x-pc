@@ -1075,8 +1075,8 @@ void TkInit(void)
     }
     cd = GetCD();
     cfg = TkGetFFXCofingAdrs();
-    (*(void (**)(int))((u8 *)cd + 0x7C))((s8)cfg[0xA]);
-    (*(void (**)(int))((u8 *)cd + 0x84))((s8)cfg[0xF]);
+    ((SysVt *)cd)->f7C((s8)cfg[0xA]);
+    ((SysVt *)cd)->f84((s8)cfg[0xF]);
     TkPrintMsgStub(g_TkMsgMapInfo);
     TkLoadMapInfo();
     TkPrintMsgStub(g_TkMsgToInit);

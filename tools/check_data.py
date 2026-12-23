@@ -212,7 +212,7 @@ def main():
             continue
         ee = g.address(label)
         key = (label, repr(t))
-        if key in seen or path.endswith(gen_data.SKIPPED):
+        if key in seen:
             continue
         seen.add(key)
         checked.add(label)

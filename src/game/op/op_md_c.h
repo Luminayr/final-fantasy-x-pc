@@ -66,8 +66,8 @@ static inline void opMdStartGif(const void *chain, u32 control)
 static inline void opMdCopyFromSpr(const void *scratch, void *memory, u32 qwc)
 {
     opMdWaitDma(DMA_FROM_SPR_CHANNEL);
-    DMA_FROM_SPR_CHANNEL->sadr = (u32)(uptr)scratch;
-    DMA_FROM_SPR_CHANNEL->madr = (u32)(uptr)memory;
+    DMA_FROM_SPR_CHANNEL->sadr = DISC_ADDR(scratch);
+    DMA_FROM_SPR_CHANNEL->madr = DISC_ADDR(memory);
     DMA_FROM_SPR_CHANNEL->qwc = qwc;
     DMA_FROM_SPR_CHANNEL->chcr.word = 0x100;
 }

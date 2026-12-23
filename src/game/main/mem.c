@@ -203,13 +203,13 @@ void Sg_MemSetup(void)
     Sg_MemSetFast(0);
     if (ffx_debugmode != 0)
     {
-        Sg_MemInit(0, 0xA00000, 0x01B00000);
-        Sg_MemInit(1, 0x03000000, 0x05D00000);
+        Sg_MemInit(0, EE_INT(0xA00000), EE_INT(0x01B00000));
+        Sg_MemInit(1, EE_INT(0x03000000), EE_INT(0x05D00000));
         Sg_MemClearStrAll();
     }
     else
     {
-        Sg_MemInit(0, 0xA00000, 0x01B00000);
+        Sg_MemInit(0, EE_INT(0xA00000), EE_INT(0x01B00000));
     }
     Sg_MemSetMoveHeapStartAddr(g_SgMemHeaps->first);
 }

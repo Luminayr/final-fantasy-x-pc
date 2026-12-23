@@ -867,7 +867,7 @@ QwPkt *Ch_CreateVu1Packet(ChrEnt *arg)
             for (j = 0; j < part->count; j++) {
                 spad = (u8 *)Sg_GetSpadPtr() + 0x1C00;
                 *(volatile s32 *)EE_ADDR(0x1000D480) = (s32)(uptr)spad & 0x3FF0; /* volatile: DMA D9_SADR (toSPR) (HW MMIO) */
-                *(volatile s32 *)EE_ADDR(0x1000D410) = (s32)(uptr)sub; /* volatile: DMA D9_MADR (toSPR) (HW MMIO) */
+                *(volatile s32 *)EE_ADDR(0x1000D410) = DISC_ADDR(sub); /* volatile: DMA D9_MADR (toSPR) (HW MMIO) */
                 *(volatile s32 *)EE_ADDR(0x1000D420) = sub->quadwords; /* volatile: DMA D9_QWC (toSPR) (HW MMIO) */
                 *(volatile s32 *)EE_ADDR(0x1000D400) = 0x100; /* volatile: DMA D9_CHCR (toSPR) (HW MMIO) */
                 m = sub->vertexCount * 3;

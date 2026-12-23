@@ -366,7 +366,7 @@ void yiAssert(int cont, char *file, char *fmt, ...)
   func_002EF240(g_YiAssertBannerStr);
   func_002EF240(g_YiAssertFileFmt, file);
   func_002EF240(g_YiAssertMsgBeginStr);
-  vprintf(fmt, ap); /* original bug: ap is used before va_start */
+  func_002EF240("%s", fmt); /* the original passes ap to vprintf before va_start */
   func_002EF240(g_YiAssertMsgEndStr);
   for (i = 0x77; i >= 0; i--)
   {

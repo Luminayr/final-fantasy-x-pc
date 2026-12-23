@@ -148,7 +148,7 @@ int SqsSifDmaStart(int unused, const void *source, int iopAddress, int size)
     int r;
 
     FlushCache(0);
-    g_SqsSifDmaTransfers[0].eeAddress = (u32)(uptr)source;
+    g_SqsSifDmaTransfers[0].eeAddress = DISC_ADDR(source);
     g_SqsSifDmaTransfers[0].iopAddress = iopAddress;
     g_SqsSifDmaTransfers[0].size = size;
     g_SqsSifDmaTransfers[0].attributes.word = SIF_DMA_NORMAL;
@@ -1002,7 +1002,7 @@ void SqsStraightStreamingDataSend(sptr a0, sptr a1, sptr a2, int a3)
     n = 0;
     transfer = g_SqsSifDmaTransfers;
     if (a1 != 0) {
-        g_SqsSifDmaTransfers[0].eeAddress = a1;
+        g_SqsSifDmaTransfers[0].eeAddress = DISC_ADDR(a1);
         transfer->iopAddress = buf_addr;
         n = 1;
         if (g_SqsStraightStreamAreaSize % 0x3000 != 0) {
@@ -1014,13 +1014,13 @@ void SqsStraightStreamingDataSend(sptr a0, sptr a1, sptr a2, int a3)
         transfer++;
     }
     if (a0 != 0) {
-        transfer->eeAddress = a0;
+        transfer->eeAddress = DISC_ADDR(a0);
         transfer->iopAddress = dst;
         n++;
         transfer->size = g_SqsStraightStreamAreaSize / 2;
         transfer->attributes.word = SIF_DMA_NORMAL;
     } else if (a2 != 0) {
-        transfer->eeAddress = a2;
+        transfer->eeAddress = DISC_ADDR(a2);
         transfer->iopAddress = g_SqsIopMusicBufAddr;
         n++;
         transfer->size = 0x5000;
@@ -1083,7 +1083,7 @@ void SqsBattleStreamingDataSend(sptr a, sptr b)
         n = 0;
         p = g_SqsSifDmaTransfers;
         if (a != 0) {
-            g_SqsSifDmaTransfers[0].eeAddress = a;
+            g_SqsSifDmaTransfers[0].eeAddress = DISC_ADDR(a);
             p->iopAddress = g_SqsIopWaveBufAddr;
             n = 1;
             p->size = ((int *)a)[3] << 11;
@@ -1093,7 +1093,7 @@ void SqsBattleStreamingDataSend(sptr a, sptr b)
             if (n != 0) {
                 p++;
             }
-            p->eeAddress = b;
+            p->eeAddress = DISC_ADDR(b);
             p->iopAddress = g_SqsIopWaveBufAddr + 0x10000;
             n++;
             p->size = ((int *)b)[3] << 11;
@@ -1122,17 +1122,17 @@ void SqsShoutStreamingDataSend(sptr a, int b) {
         FlushCache(0);
         p = g_SqsSifDmaTransfers;
         if (b > 0xA0000) {
-            g_SqsSifDmaTransfers[0].eeAddress = a;
+            g_SqsSifDmaTransfers[0].eeAddress = DISC_ADDR(a);
             g_SqsSifDmaTransfers[0].size = 0x80000;
             g_SqsSifDmaTransfers[0].iopAddress = g_SqsIopShoutBufAddr;
             g_SqsSifDmaTransfers[0].attributes.word = SIF_DMA_NORMAL;
             p++;
             n = 2;
-            p->eeAddress = a + 0x80000;
+            p->eeAddress = DISC_ADDR(a + 0x80000);
             p->iopAddress = g_SqsIopShoutBufAddr + 0x80000;
             p->size = b - 0x80000;
         } else {
-            g_SqsSifDmaTransfers[0].eeAddress = a;
+            g_SqsSifDmaTransfers[0].eeAddress = DISC_ADDR(a);
             n = 1;
             g_SqsSifDmaTransfers[0].size = b;
             g_SqsSifDmaTransfers[0].iopAddress = g_SqsIopShoutBufAddr;

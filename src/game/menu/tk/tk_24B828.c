@@ -61,7 +61,7 @@ extern char g_MenuItemSortGearMaskPosFmt[];
 extern char g_MenuItemSortGearMaskBitFmt[];
 extern char g_MenuItemSortGearSrcDstFmt[];
 extern char g_MenuItemSortGearExchangeFmt[];
-int func_002EF240();
+int func_002EF240(char *fmt, ...);
 
 void MenuItem_SortGear(SysEntry *tbl, int ofs, int count)
 {

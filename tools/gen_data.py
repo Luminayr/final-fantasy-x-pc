@@ -19,9 +19,6 @@ DATA, BSS, END = 0x300500, 0x57CB0C, 0x795368      # sections of the executable:
 RAM = 0x3000000                                    # 32 MB, and the start of the devkit memory above it that debug code names
 
 
-SKIPPED = ("ke_2803C0.c", "particle_28FDD8.c", "ppp_289808.c")      # GNU nested functions: clang does not compile these yet
-
-
 class Layouts:
     """Types as in ctypes_scan, with the EE and the host layout side by side."""
     def __init__(self, ee, host):
@@ -168,7 +165,7 @@ class Generator:
             scans = json.load(open(scan_file))
         else:
             os.chdir(ROOT)
-            files = sorted(f for f in glob.glob("src/game/**/*.c", recursive=True) if not f.endswith(".inc.c"))
+            files = sorted(f for f in glob.glob("src/game/**/*.c", recursive=True) if not f.endswith(".inc.c")) + sorted(glob.glob("port/libm/*.c"))
             scans = {t: ctypes_scan.scan(ROOT, files, t) for t in [ctypes_scan.EE, *ctypes_scan.HOSTS]}
             if scan_file:
                 json.dump(scans, open(scan_file, "w"))
@@ -201,7 +198,7 @@ class Generator:
         for name, address in labels.items():
             self.symbols.setdefault(name, address)
         # The disassembler also invents labels, from numbers that look like addresses. They end no table unless the code names them.
-        text = "".join(open(f, encoding="utf-8", errors="replace").read() for d in ("src/game", "include", "overlays")
+        text = "".join(open(f, encoding="utf-8", errors="replace").read() for d in ("src/game", "include", "overlays", "port/libm")
                        for f in glob.glob(os.path.join(ROOT, d, "**/*.[ch]"), recursive=True))
         known = set(re.findall(r"\bD_[0-9A-Fa-f]{6,8}\b", text))
         for n in re.findall(r"\bfunc_00([0-9A-F]{6})\b", text):      # functions that the decomp found inside others

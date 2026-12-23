@@ -15,6 +15,10 @@
 #define FFX_SCRATCHPAD_SIZE 0x4000u
 extern unsigned char ffxScratchpad[];
 
+#define FFX_REGISTERS_SIZE 0x30000u
+extern unsigned char ffxRegisters[];
+void *ffxRegister(unsigned int address);      /* the storage alone, 0 if the address is not a register */
+
 void *ffxHardware(unsigned int address);      /* port/platform/hardware.c */
 
 static __inline__ void *ffxFixedAddress(unsigned int address)

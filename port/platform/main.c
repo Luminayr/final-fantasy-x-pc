@@ -1,0 +1,142 @@
+/* The program: options, loading of the data, the game's main function, and the report at the end. */
+#include "platform.h"
+#include "host.h"
+#include "vu0_math.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+FfxOptions ffxOptions;
+unsigned int ffxFrameCount;
+Vu0Regs vu0_regs;
+Vu0Vec vu0_data_mem[256];
+
+void Sg_Main(int argc, char **argv);
+
+void ffxReport(void);
+
+void ffxStop(const char *reason)
+{
+    ffxLog("stop: %s", reason);
+    ffxReport();
+    ffxStubSummary();
+    fflush(stdout);
+    fflush(stderr);
+    _Exit(0);      /* other coroutines still have their stacks */
+}
+
+/* Runs on its own thread: only reads, and only when the game is stuck anyway */
+static void watch(void)
+{
+    static unsigned int last;
+    static int seconds;
+
+    seconds = ffxVsyncCount == last ? seconds + 1 : 0;
+    last = ffxVsyncCount;
+    if (seconds >= ffxOptions.hangSeconds) {
+        ffxLog("hang: no vertical blank for %d seconds", seconds);
+        ffxReport();
+        ffxStubSummary();
+        abort();
+    }
+}
+
+static void usage(void)
+{
+    puts("usage: ffx [options]\n"
+         "  --disc PATH        disc image, or a folder that contains one          (FFX_DISC)\n"
+         "  --exe PATH         the executable SCES_504.90, if not from the disc    (FFX_EXE)\n"
+         "  --card PATH        folder that serves as the memory card in slot 1     (FFX_CARD)\n"
+         "  --pad PATH         script with button presses, see docs/PLATFORM.md    (FFX_PAD)\n"
+         "  --clock TIME       fixed date and time, YYYYMMDDhhmmss\n"
+         "  --frames N         stop after N frames\n"
+         "  --vsyncs N         stop after N vertical blanks\n"
+         "  --hang SECONDS     abort if no time passes for so long, 0: never       (30)");
+}
+
+static const char *value(int argc, char **argv, int *i)
+{
+    if (*i + 1 >= argc) {
+        usage();
+        exit(2);
+    }
+    return argv[++*i];
+}
+
+static void loadExecutable(void)
+{
+    u32 sector, size, sectors;
+    void *data;
+    const char *error;
+
+    if (ffxOptions.executable) {
+        error = ffxLoadExecutableFile(ffxOptions.executable);
+    } else {
+        if (ffxDiscFind("cdrom0:\\SCES_504.90;1", &sector, &size) != 0) {
+            ffxFatal("SCES_504.90 is not on the disc: this program needs the European version");
+        }
+        sectors = (size + DISC_SECTOR - 1) / DISC_SECTOR;
+        data = malloc((size_t)sectors * DISC_SECTOR);
+        if (!data || ffxDiscRead(sector, sectors, data) != 0) {
+            ffxFatal("cannot read the executable from the disc");
+        }
+        error = ffxLoadExecutable(data, size);
+        free(data);
+    }
+    if (error) {
+        fprintf(stderr, "ffx: %s\n", error);
+        exit(1);
+    }
+}
+
+int main(int argc, char **argv)
+{
+    static char name[] = "cdrom0:\\SCES_504.90;1";
+    char *arguments[] = { name, 0 };
+    int i;
+
+    ffxOptions = (FfxOptions){ getenv("FFX_DISC"), getenv("FFX_EXE"), getenv("FFX_CARD"), getenv("FFX_PAD"), 0, 0, 0, 30 };
+    for (i = 1; i < argc; i++) {
+        const char *a = argv[i];
+
+        if (!strcmp(a, "--disc")) {
+            ffxOptions.disc = value(argc, argv, &i);
+        } else if (!strcmp(a, "--exe")) {
+            ffxOptions.executable = value(argc, argv, &i);
+        } else if (!strcmp(a, "--card")) {
+            ffxOptions.card = value(argc, argv, &i);
+        } else if (!strcmp(a, "--pad")) {
+            ffxOptions.padScript = value(argc, argv, &i);
+        } else if (!strcmp(a, "--clock")) {
+            ffxOptions.clock = value(argc, argv, &i);
+        } else if (!strcmp(a, "--frames")) {
+            ffxOptions.frames = (u32)strtoul(value(argc, argv, &i), 0, 0);
+        } else if (!strcmp(a, "--vsyncs")) {
+            ffxOptions.vsyncs = (u32)strtoul(value(argc, argv, &i), 0, 0);
+        } else if (!strcmp(a, "--hang")) {
+            ffxOptions.hangSeconds = atoi(value(argc, argv, &i));
+        } else {
+            usage();
+            return 2;
+        }
+    }
+    if (!ffxOptions.disc) {
+        usage();
+        return 2;
+    }
+    if (ffxDiscOpen(ffxOptions.disc) != 0) {
+        fprintf(stderr, "ffx: no disc image at %s\n", ffxOptions.disc);
+        return 1;
+    }
+    if (ffxOptions.card && hostMakeDirectory(ffxOptions.card) != 0) {
+        fprintf(stderr, "ffx: cannot create the folder %s\n", ffxOptions.card);
+        return 1;
+    }
+    loadExecutable();
+    if (ffxOptions.hangSeconds > 0) {
+        hostStartWatchdog(watch);
+    }
+    Sg_Main(1, arguments);
+    ffxStop("Sg_Main returned");
+    return 0;
+}
