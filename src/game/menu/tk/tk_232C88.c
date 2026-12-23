@@ -897,13 +897,13 @@ Task *TkMenuOpenNameEntryWindow(int a0, int a1)
         TkGetSaveEventAddress();
         MenuNameEntry_ParseName((u8 *)g_TkMenuNameEntryEmptyName);
     }
-    g_TkMenuNameEntryWindow = (R5A *)t;
+    g_TkMenuNameEntryWindow = t;
     return t;
 }
 
 void MenuNameEntry_SleepWhenDone(void)
 {
-    if (g_TkMenuNameEntryWindow->h30 != 0) {
+    if (g_TkMenuNameEntryWindow->itemCount != 0) {
         TkMenuMainSleepMenu(0xE);
         TOClearAllEntries();
     }

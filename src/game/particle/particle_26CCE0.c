@@ -189,22 +189,15 @@ void pppDrawMatrixWoodSta(void) {
     sceVu0MulMatrix(g_pppWoodScreenMatrix, g_pppScreenMatrix, q);
 }
 
-typedef union {
-    ScriptWork script;
-    u_long128 rows[sizeof(ScriptWork) / sizeof(u_long128)];
-} ScriptWorkRows;
-
-void pppDrawMatrixWood(ScriptWorkRows *storage)
+void pppDrawMatrixWood(ScriptWork *work)
 {
-    ScriptWork *work = &storage->script;
     T6_ColMgr *manager = ppvMng;
     float (*output)[4] = work->m50;
 
     sceVu0ScaleVector(output, &work->m10[0], manager->pose.scale[0]);
     sceVu0ScaleVector(work->m50[1], &work->m10[1], manager->pose.scale[1]);
     sceVu0ScaleVector(work->m50[2], &work->m10[2], manager->pose.scale[2]);
-    storage->rows[offsetof(ScriptWork, m50[3]) / sizeof(u_long128)] =
-        storage->rows[offsetof(ScriptWork, position) / sizeof(u_long128)];
+    sceVu0CopyVector(work->m50[3], &work->position.vector);
     sceVu0MulMatrix(output, g_pppWoodScreenMatrix, output);
     sceVu0ApplyMatrix(work->m50[3], g_pppWorldScreenMatrix, &work->position.vector);
 }
@@ -360,8 +353,8 @@ void pppDrawShape0(u8 *base, u8 *k, T6_PrEnt *ctx)
         return;
     }
     entry = g_PppCurrentHeapMgr->tbl + *(u32 *)(k + 4);
-    shapeWork.draw.secondMatrix = base + 0x50;
-    shapeWork.draw.matrix = base + 0x50;
+    shapeWork.draw.secondMatrix = ((ScriptWork *)base)->m50;
+    shapeWork.draw.matrix = ((ScriptWork *)base)->m50;
     shapeWork.draw.flags = 0x80;
     __builtin_memset(&shapeWork.draw.params, 0, sizeof(ShapeParams));
     shapeWork.draw.field18 = 0;
@@ -391,56 +384,28 @@ void pppDrawShape0(u8 *base, u8 *k, T6_PrEnt *ctx)
 }
 
 
-typedef struct P26Node {
-    struct P26Node *next;
-    u8 pad4[8];
-    int wC;
-} P26Node;
-
-typedef struct P26List {
-    u8 pad0[4];
-    P26Node *head;
-    u8 pad8[4];
-    u16 count;
-} P26List;
-
-typedef struct P26Arg1 {
-    u8 pad0[0xC];
-    int b0 : 1;
-    u8 pad10[0x10];
-    int ofs20;
-} P26Arg1;
-
-typedef struct P26Arg2 {
-    u8 pad0[4];
-    u16 step4;
-} P26Arg2;
-
-
-void pppDrawShape(P26List *a0, P26Arg1 *a1, P26Arg2 *a2, int a3)
+/* A runClass handler: it steps the events of property a3 and draws all objects of the class. */
+void pppDrawShape(T6_PrCls *cls, T6_PrDef *def, T6_PrEnt *property, int index)
 {
-    P26Node *s0;
-    int s1;
-    int **slot;
-    int *p;
-    int *next;
+    ScriptWork *object = cls->first;
+    int count;
 
-    s0 = a0->head;
-    switch (a1->b0) {
+    switch (def->skipAfterFrame) {
     case 0:
-        s1 = a0->count;
+        count = cls->count;
         do {
-            slot = (int **)((char *)s0 + a1->ofs20 + a3 * 4);
-            p = *slot;
-            next = (int *)((char *)p + a2->step4);
-            if (*next == s0->wC) {
-                p = next;
-                *slot = p;
+            u8 **slot = (u8 **)((u8 *)object + EVENT_TABLE_OFFSET(def)) + index;
+            u8 *event = *slot;
+            u8 *next = event + property->eventSize;
+
+            if (*(s32 *)next == object->frameTime) {
+                event = next;
+                *slot = event;
             }
-            pppDrawShape0((u8 *)s0, (u8 *)p, (T6_PrEnt *)a2);
-            s1--;
-            s0 = s0->next;
-        } while (s1 != 0);
+            pppDrawShape0((u8 *)object, event, property);
+            count--;
+            object = object->next;
+        } while (count != 0);
         break;
     }
 }

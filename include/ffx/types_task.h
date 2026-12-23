@@ -301,13 +301,13 @@ typedef struct W3Pool {
     int iD0;
     int iD4;
     int iD8;
-    int iDC;
+    float fDC;
     int iE0;
     int iE4;
     float fE8;
     int iEC;
     float fF0;
-    int iF4;
+    float fF4;
     int iF8;
     float fFC;
     int i100;

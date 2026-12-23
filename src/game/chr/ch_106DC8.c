@@ -30,31 +30,19 @@ void Ch_SoundFootEffect(Chr *chr)
     }
 }
 
-typedef struct ChrSeView {
-    u8 pad000[0x190];
-    s8 b190;
-    u8 pad191[7];
-    s32 w198;
-    u8 pad19C[4];
-    struct {
-        u64 pad0 : 29;
-        u32 bit29 : 1;
-    } f1A0;
-    u8 pad1A8[0x830 - 0x1A8];
-    struct {
-        u64 pad0 : 32;
-        u32 bf32 : 2;
-        u32 bf34 : 1;
-        u32 bf35 : 2;
-    } f830;
-} ChrSeView;
+/* Counters of the foot sounds at Chr +0x834 */
+typedef struct ChrFootSounds {
+    u32 bf32 : 2;
+    u32 bf34 : 1;
+    u32 bf35 : 2;
+} ChrFootSounds;
 
 void SndKickFoot(int a, int b, int c, int d);
 int MsChrSEplayMotion(s32 a, s32 b);
 
 void Ch_Sound(Chr *chr, s32 arg1)
 {
-    ChrSeView *v = (ChrSeView *)chr;
+    ChrFootSounds *sounds = (ChrFootSounds *)chr->pad834;
     s32 lo = arg1 & 0xFF;
     s32 hi = (arg1 >> 8) & 0xFF;
     s32 cnt = 0;
@@ -62,30 +50,30 @@ void Ch_Sound(Chr *chr, s32 arg1)
     if (hi == 0) {
         switch (lo) {
         case 1:
-            SndKickFoot(1, v->b190, Ch_IdGetSound(chr), v->f830.bf32++);
+            SndKickFoot(1, chr->b190, Ch_IdGetSound(chr), sounds->bf32++);
             Ch_SoundFootEffect(chr);
             break;
         case 2:
-            SndKickFoot(0, v->b190, Ch_IdGetSound(chr), v->f830.bf32++);
+            SndKickFoot(0, chr->b190, Ch_IdGetSound(chr), sounds->bf32++);
             Ch_SoundFootEffect(chr);
             break;
         case 10:
         case 11:
-            SndKickFoot(0, v->b190, Ch_IdGetSound(chr), v->f830.bf32++);
+            SndKickFoot(0, chr->b190, Ch_IdGetSound(chr), sounds->bf32++);
             break;
         case 3:
-            SndKickFoot(4, v->b190, Ch_IdGetSound(chr), v->f830.bf34++);
+            SndKickFoot(4, chr->b190, Ch_IdGetSound(chr), sounds->bf34++);
             break;
         case 4:
             Ch_GetDumpMotEv();
-            if (v->f1A0.bit29 != 0) {
-                SndKickFoot(3, v->b190, Ch_IdGetSound(chr), v->f830.bf35++);
+            if (((u64)chr->flags.raw >> 29) & 1) {
+                SndKickFoot(3, chr->b190, Ch_IdGetSound(chr), sounds->bf35++);
             } else {
-                SndKickFoot(2, v->b190, Ch_IdGetSound(chr), v->f830.bf35++);
+                SndKickFoot(2, chr->b190, Ch_IdGetSound(chr), sounds->bf35++);
             }
             break;
         case 5:
-            SndKickFoot(5, v->b190, Ch_IdGetSound(chr), 0);
+            SndKickFoot(5, chr->b190, Ch_IdGetSound(chr), 0);
             break;
         case 17:
             cnt++;
@@ -100,11 +88,11 @@ void Ch_Sound(Chr *chr, s32 arg1)
         case 12:
             cnt += 2;
             Ch_GetDumpMotEv();
-            SndKickFoot(0xFF, v->b190, 0, cnt);
+            SndKickFoot(0xFF, chr->b190, 0, cnt);
             break;
         }
     } else if (hi == 1) {
-        MsChrSEplayMotion(v->w198, lo);
+        MsChrSEplayMotion(chr->w198, lo);
         if (lo == 6) {
             Ch_SoundFootEffect(chr);
         }

@@ -1352,14 +1352,14 @@ void pppKeTh(u8 *base, KeThEv *ev, T6_PrEnt *ctx)
     if (g_pppUpdatePaused != 0) {
         return;
     }
-    sceVu0CopyMatrix(mat, base + 0x10);
+    sceVu0CopyMatrix(mat, ((ScriptWork *)base)->m10);
     *(u_long128 *)(mat + 0x30) = 0;
     *(float *)(mat + 0x3C) = 1.0f;
     sceVu0ApplyMatrix(&dir, mat, v_in);
     sceVu0Normalize(&dir, &dir);
-    sceVu0CopyVector(&pos, (Vec4 *)(base + 0x40));
-    if (*(s32 *)(base + 0xC) == ev->w00) {
-        if (*(s32 *)(base + 0xC) == 0) {
+    sceVu0CopyVector(&pos, (Vec4 *)&((ScriptWork *)base)->position);
+    if (((ScriptWork *)base)->frameTime == ev->w00) {
+        if (((ScriptWork *)base)->frameTime == 0) {
             Pool *pool = SLOT_WORK(Pool, base, ctx, 1);
             void *src = (ev->source.classIndex != SCRIPT_CLASS_NONE) ? scriptWorkRef(&ev->source) : (void *)&g_KeLensDummy;
             if (w->paths == (void *)&g_KeLensDummy) {

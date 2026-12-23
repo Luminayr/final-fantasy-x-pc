@@ -1628,7 +1628,7 @@ loop:
     case 17: {
         int n;
 
-        ((struct { u8 pad[0x2C]; s16 arr[2]; } *)o)->arr[o->selectionStep] = o->selection;
+        o->results[o->selectionStep] = o->selection;
         if (++o->selectionStep >= o->requiredSelections) {
             *state = 18;
             st = 18;
@@ -1647,7 +1647,7 @@ loop:
             st = 20;
             goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
-        o->selection = ((struct { u8 pad[0x2C]; s16 arr[2]; } *)o)->arr[o->selectionStep];
+        o->selection = o->results[o->selectionStep];
         o->targetRow = o->firstRow = MENU_GRID(o)->positions[o->selectionStep + o->requiredSelections];
         *state = 2;
         break;

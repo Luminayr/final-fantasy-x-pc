@@ -147,8 +147,8 @@ int MsParseCommand(BattleCommand *ent)
         c->fACF = 0;
     }
     for (i = 0; i < 4; i++) {
-        ((struct { u8 pad[0xAC0]; u8 b[4]; u16 h[4]; } *)c)->b[i] = 0xFF;
-        ((struct { u8 pad[0xAC0]; u8 b[4]; u16 h[4]; } *)c)->h[i] = 0xFFFF;
+        c->presentation.motion[i] = 0xFF;
+        c->presentation.camera[i] = 0xFFFF;
     }
     eff_num = MsGetMagicEffNum(id, cmd_id, cmd);
     MsSetSaveCommandUse(id, cmd_id, 1);

@@ -822,7 +822,6 @@ void Ch_SetShadeID(Chr *chr, float v, s32 frames);
 
 void Ch_IdShadeCalc(Chr *chr)
 {
-    ChrShadeView *sv = (ChrShadeView *)chr;
     float v[4];
 
     if (Sg_IdExistShade() == 0) {
@@ -831,9 +830,9 @@ void Ch_IdShadeCalc(Chr *chr)
     if (!FLAGS_BIT(chr, 18)) {
         return;
     }
-    v[0] = Sg_VectorGetLength2(sv->pos40, sv->pos90);
-    v[1] = Sg_VectorGetLength2(sv->pos40, sv->posA0);
-    v[2] = Sg_VectorGetLength2(sv->pos40, sv->posB0);
+    v[0] = Sg_VectorGetLength2(chr->mapPosition, chr->triangle[0]);
+    v[1] = Sg_VectorGetLength2(chr->mapPosition, chr->triangle[1]);
+    v[2] = Sg_VectorGetLength2(chr->mapPosition, chr->triangle[2]);
     sceVu0Normalize(v, v);
     v[0] = 1.0f - v[0];
     v[1] = 1.0f - v[1];

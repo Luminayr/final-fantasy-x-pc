@@ -185,8 +185,8 @@ void op_clut_dma_upload(u8 *addr, int n_, int tbp_, int flag)
         k = 0x30000005;
         p->count.tag = k;
         k = 0x80000000;
-        k = (u32)(uptr)buf - k;
-        p->count.next = (void *)(uptr)k;
+        k = DISC_ADDR(buf) - k;
+        p->count.next = k;
         p = (OpClutTransfer *)&buf[17];
 
         func_002DA610(0, 0);
@@ -210,7 +210,7 @@ void op_clut_dma_upload(u8 *addr, int n_, int tbp_, int flag)
                     k = 0x30000040;
                     p->reference.tag = k;
                     ORD(p);
-                    p->reference.next = addr;
+                    p->reference.next = DISC_ADDR(addr);
                     ORD(p);
                     tbp += 4;
                     addr += 0x400;

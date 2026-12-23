@@ -82,11 +82,11 @@ static inline OpChain10 *opMdBucket(void *table, s32 depth)
  * is where it is now, address where it will be. */
 static inline void opMdLinkPacket(OpChain10 *bucket, void *written, void *address)
 {
-    OpChain10 *last = bucket->last;
+    OpChain10 *last = DISC_PTR(OpChain10, bucket->last);
 
-    bucket->last = address;
-    last->next = address;
-    __builtin_memcpy((u8 *)written + __builtin_offsetof(OpChain10, next), &(void *){ bucket + 1 }, sizeof(void *));
+    bucket->last = DISC_ADDR(address);
+    last->next = DISC_ADDR(address);
+    __builtin_memcpy((u8 *)written + __builtin_offsetof(OpChain10, next), &(u32){ DISC_ADDR(bucket + 1) }, sizeof(u32));
 }
 
 /* ---- faces ---- */
@@ -365,7 +365,7 @@ static inline const u8 *opMdDrawSorted(const void *prim, s32 count, void *spr, c
                 /* While the batch is built, the last packet of the bucket is the one in the scratchpad, so that the
                  * next face can still write its link; the address in memory replaces it below. */
                 opMdLinkPacket(bucket[faces], out, packet + scratch->packetBytes * faces);
-                bucket[faces]->last = (OpChain10 *)out;
+                bucket[faces]->last = DISC_ADDR(out);
                 out = end;
                 faces++;
             }
@@ -376,7 +376,7 @@ static inline const u8 *opMdDrawSorted(const void *prim, s32 count, void *spr, c
             continue;
         }
         for (i = 0; i < faces; i++) {
-            bucket[i]->last = (OpChain10 *)(packet + scratch->packetBytes * i);
+            bucket[i]->last = DISC_ADDR(packet + scratch->packetBytes * i);
         }
         opMdCopyFromSpr(base, packet, scratch->packetQwords * faces);
         scratch->state.request.packet = packet + scratch->packetQwords * faces * 16;

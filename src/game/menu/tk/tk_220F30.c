@@ -408,8 +408,8 @@ again:
         *state = 3;
         break;
     case 3: {
-        CdObj *cd = (CdObj *)GetCD();
-        if (TkSndReportStatus() == 0 && cd->fn8(1) == 0) {
+        SysVt *cd = GetCD();
+        if (TkSndReportStatus() == 0 && ((int (*)(int))cd->f8)(1) == 0) {
             *state = 4;
         }
         break;

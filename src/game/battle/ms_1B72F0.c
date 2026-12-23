@@ -219,8 +219,8 @@ int MsGetChrInfoOne(int id, int kind, int arg2, float f, float *out) {
         MsGetChrBtlPos(id, sp0);
         break;
     case 6:
-        sp0[0] = ((BtlChrDirView *)c)->f1D4[c->f1D1];
-        sp0[1] = ((BtlChrDirView *)c)->f1E4[c->f1D1];
+        sp0[0] = c->f1D4[c->f1D1];
+        sp0[1] = c->f1D4[4 + c->f1D1];
         break;
     case 7:
         sp0[0] = MsGetChrTargetDir(id, f);

@@ -285,7 +285,7 @@ OpusPool *opu_init(int poolKind, u16 *entryPc, struct Oef2Hdr *effect, OpusPool 
         obj->slots.max_used = one;
         obj->slots.serial = m;
         obj->slots.entryPc = entryPc;
-        header->clear[offsetof(OpusPool, initialVector) / sizeof(u_long128)] = k;
+        __builtin_memcpy(obj->initialVector, &k, sizeof(k));
         idx = opus_get_resource_index(obj, effect, 1);
     }
     obj->slots.lists[0][0] = 0;

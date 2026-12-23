@@ -248,13 +248,12 @@ void pppKeZCrctDraw(u8 *base, u8 *param, T6_PrEnt *ctx)
     Vec4 mat[4];
     s32 slot0 = PROPERTY_SLOTS(ctx)[0];
     u8 *p20 = param + 0x20;
-    u8 *mng = (u8 *)ppvMng;
     u8 *b10;
-    u8 *dst = base + (slot0 + 0xA0);
+    u8 *dst = base + (WORK_OFFSET(slot0) + sizeof(ScriptWork));
 
-    b10 = base + 0x10;
+    b10 = (u8 *)((ScriptWork *)base)->m10;
     vu0_scale_basis_vf9(mat, b10, p20);
-    *(u_long128 *)&mat[3] = *(u_long128 *)(base + 0x40);
+    *(u_long128 *)&mat[3] = *(u_long128 *)&((ScriptWork *)base)->position;
 
     switch (*(u8 *)(param + 0x30)) {
     case 0:
@@ -281,7 +280,7 @@ void pppKeZCrctDraw(u8 *base, u8 *param, T6_PrEnt *ctx)
             VU0_ABM_MUL_MATRIX_SRC_FIRST(mat, g_pppWorldMatrix, mat);
             p10 = 0x10 + param;
             m3 = &mat[3];
-            VU0_MUL_ADD_XYZ_VF10(m3, p10, mng + 0x60);
+            VU0_MUL_ADD_XYZ_VF10(m3, p10, (u8 *)ppvMng->pose.scale);
             VU0_ABM_MUL_MATRIX_SRC_FIRST(mat, g_pppCameraMatrix, mat);
         }
         break;
@@ -295,9 +294,9 @@ void pppKeZCrctShpDraw(u8 *base, u8 *param, T6_PrEnt *ctx)
     Vec4 mat[4];
     Vec4 v;
     s32 slot0 = PROPERTY_SLOTS(ctx)[0];
-    u8 *b10 = base + 0x10;
-    u8 *mng60 = (u8 *)ppvMng + 0x60;
-    u8 *dst = base + (slot0 + 0xA0);
+    u8 *b10 = (u8 *)((ScriptWork *)base)->m10;
+    u8 *mng60 = (u8 *)ppvMng->pose.scale;
+    u8 *dst = base + (WORK_OFFSET(slot0) + sizeof(ScriptWork));
     Vec4 *vp;
     u8 *b40;
     u8 *p20;
@@ -309,7 +308,7 @@ void pppKeZCrctShpDraw(u8 *base, u8 *param, T6_PrEnt *ctx)
 
     vp = &v;
     p20 = param + 0x20;
-    b40 = base + 0x40;
+    b40 = (u8 *)&((ScriptWork *)base)->position;
     vu0_mul_xyz_vf10(vp, b40, p20);
 
     switch (*(u8 *)(param + 0x30)) {
@@ -676,61 +675,33 @@ typedef struct {
     u16 frame;
 } Wk28F408;
 
-typedef struct P28Node {
-    struct P28Node *next;
-    u8 pad4[8];
-    s32 wC;
-} P28Node;
-
-typedef struct P28List {
-    u8 pad0[4];
-    P28Node *head;
-    u8 pad8[4];
-    u16 count;
-} P28List;
-
-typedef struct P28Arg1 {
-    u8 pad0[0xC];
-    int b0 : 1;
-    u8 pad10[0x10];
-    s32 ofs20;
-} P28Arg1;
-
-typedef struct P28Arg2 {
-    u8 pad0[4];
-    u16 step4;
-    u8 pad6[6];
-    s32 *info;
-} P28Arg2;
-
-
-void pppDrawShapeX(P28List *a0, P28Arg1 *a1, P28Arg2 *a2, s32 a3)
+void pppDrawShapeX(T6_PrCls *a0, T6_PrDef *a1, T6_PrEnt *a2, int a3)
 {
     ShapeDrawWork shapeWork;
-    P28Node *node;
+    ScriptWork *node;
     s32 count;
 
-    node = a0->head;
-    switch (a1->b0) {
+    node = a0->first;
+    switch (a1->skipAfterFrame) {
     case 0:
         count = a0->count;
         {
             u32 *colPtr = &shapeWork.draw.color.word;
             do {
-                u8 **slot = (u8 **)((u8 *)node + a1->ofs20 + a3 * 4);
+                u8 **slot = (u8 **)((u8 *)node + EVENT_TABLE_OFFSET(a1)) + a3;
                 u8 *p = *slot;
-                u8 *next = p + a2->step4;
+                u8 *next = p + a2->eventSize;
                 s32 *info;
                 Wk28F408 *w;
                 u8 *colSrc;
 
-                if (*(s32 *)next == node->wC) {
+                if (*(s32 *)next == node->frameTime) {
                     p = next;
                     *slot = p;
                 }
-                info = a2->info;
-                w = (Wk28F408 *)((u8 *)node + (info[0] + 0xA0));
-                colSrc = (u8 *)node + (info[1] + 0xA0);
+                info = PROPERTY_SLOTS(a2);
+                w = (Wk28F408 *)((u8 *)node + (WORK_OFFSET(info[0]) + sizeof(ScriptWork)));
+                colSrc = (u8 *)node + (WORK_OFFSET(info[1]) + sizeof(ScriptWork));
                 if (*(u32 *)(p + 4) != 0xFFFF) {
                     DISC_WORD(ShapeAnimation) *entry = g_PppCurrentHeapMgr->tbl + *(u32 *)(p + 4);
                     ShapeAnimation *hdr;
@@ -745,11 +716,11 @@ void pppDrawShapeX(P28List *a0, P28Arg1 *a1, P28Arg2 *a2, s32 a3)
                         shapeWork.draw.flags |= 0x400;
                     }
                     if (p[0xE] != 0) {
-                        shapeWork.draw.secondMatrix = (u8 *)node + (info[3] + 0xA0);
+                        shapeWork.draw.secondMatrix = (u8 *)node + (WORK_OFFSET(info[3]) + sizeof(ScriptWork));
                     } else {
                         shapeWork.draw.secondMatrix = 0;
                     }
-                    shapeWork.draw.matrix = (u8 *)node + 0x50;
+                    shapeWork.draw.matrix = node->m50;
                     __builtin_memset(&shapeWork.draw.params, 0, sizeof(ShapeParams));
                     shapeWork.draw.field18 = 0;
                     MMI_MUL_COLOR(colPtr, colSrc, ppvMng->scale);

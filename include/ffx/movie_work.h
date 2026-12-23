@@ -32,13 +32,6 @@ void MovieDebug_PrintStub(s32 x, s32 y, char *str); /* debug text print, stubbed
 /* c_1402F8 */
 float AtelGetPolarMoveSpeedScale(void);
 void Math_PolarToVector(float *out, float a, float b, float c);
-/* DEBT(NAME): record written by the script opcode handler Script_OpReqSw */
-typedef struct OpRes1406 {
-    u8 pad0[0x1F];
-    u8 valid;
-    u8 pad20[0xC];
-    s16 v[3];
-} OpRes1406;
 
 /* c_173EA0 */
 extern Blk64 g_YiRenderMatrices[5]; /* DEBT(TYPE): five matrices, handed to sceVu0CopyMatrix / sceVu0MulMatrix */

@@ -420,7 +420,7 @@ void Yn_SceneWaveC0Start(int a, float f, int b, int c, int d)
         pool->iD0 = b;
         pool->iD4 = c;
         pool->iD8 = d;
-        pool->iDC = 0;
+        pool->fDC = 0;
         pool->iE0 = 0;
     }
 }
@@ -477,7 +477,7 @@ void Yn_SceneSetDC(int a, float f, int b, float g)
         pool->fE8 = f;
         pool->iEC = b;
         pool->fF0 = g;
-        pool->iF4 = 0;
+        pool->fF4 = 0;
         pool->iF8 = 0;
     }
 }

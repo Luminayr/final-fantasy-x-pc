@@ -405,12 +405,6 @@ const FfxField ffxFields[] = {
     { 0x24, 0x40, 1, 1 },
     { 0x28, 0x48, 48, 0 },
     { 0x58, 0x78, 1, 73 },
-    { 0x0, 0x0, 4, 0 },
-    { 0x4, 0x8, 1, 1 },
-    { 0x8, 0x10, 1, 1 },
-    { 0xc, 0x18, 4, 0 },
-    { 0x0, 0x0, 1, 75 },
-    { 0x10, 0x20, 160, 0 },
     { 0x0, 0x0, 44, 0 },
     { 0x2c, 0x30, 1, 1 },
     { 0x30, 0x38, 1, 1 },
@@ -422,8 +416,8 @@ const FfxField ffxFields[] = {
     { 0x4, 0x8, 1, 1 },
     { 0x8, 0x10, 1, 1 },
     { 0xc, 0x18, 4, 0 },
-    { 0x0, 0x0, 1, 78 },
-    { 0x10, 0x20, 1, 78 },
+    { 0x0, 0x0, 1, 76 },
+    { 0x10, 0x20, 1, 76 },
     { 0x20, 0x40, 1, 1 },
     { 0x24, 0x48, 1, 1 },
     { 0x28, 0x50, 1, 1 },
@@ -466,7 +460,7 @@ const FfxField ffxFields[] = {
     { 0x28, 0x48, 1, 1 },
     { 0x2c, 0x50, 1, 1 },
     { 0x30, 0x58, 8, 0 },
-    { 0x0, 0x0, 1, 88 },
+    { 0x0, 0x0, 1, 86 },
     { 0x38, 0x60, 24, 0 },
     { 0x50, 0x78, 1, 1 },
     { 0x54, 0x80, 1, 1 },
@@ -477,14 +471,14 @@ const FfxField ffxFields[] = {
     { 0xa4, 0x120, 4, 0 },
     { 0xa8, 0x128, 1, 1 },
     { 0xac, 0x130, 8, 0 },
-    { 0x0, 0x0, 1, 89 },
+    { 0x0, 0x0, 1, 87 },
     { 0x0, 0x0, 4, 1 },
     { 0x0, 0x0, 1, 1 },
     { 0x0, 0x0, 32, 0 },
-    { 0x20, 0x20, 1, 92 },
+    { 0x20, 0x20, 1, 90 },
     { 0x38, 0x48, 8, 0 },
-    { 0x0, 0x0, 1, 93 },
     { 0x0, 0x0, 1, 91 },
+    { 0x0, 0x0, 1, 89 },
     { 0x10, 0x20, 16, 0 },
     { 0x20, 0x30, 4, 1 },
     { 0x30, 0x50, 120, 0 },
@@ -492,10 +486,10 @@ const FfxField ffxFields[] = {
     { 0xac, 0xd0, 1, 1 },
     { 0xb0, 0xd8, 12, 0 },
     { 0xbc, 0xe8, 1, 1 },
-    { 0xc0, 0xf0, 1, 94 },
-    { 0x0, 0x0, 1, 90 },
+    { 0xc0, 0xf0, 1, 92 },
+    { 0x0, 0x0, 1, 88 },
     { 0x100, 0x140, 4096, 0 },
-    { 0x1100, 0x1140, 512, 95 },
+    { 0x1100, 0x1140, 512, 93 },
     { 0x0, 0x0, 4, 0 },
     { 0x4, 0x8, 1, 1 },
     { 0x8, 0x10, 1, 1 },
@@ -552,7 +546,7 @@ const FfxField ffxFields[] = {
     { 0x0, 0x0, 4, 0 },
     { 0x4, 0x8, 1, 1 },
     { 0x8, 0x10, 4, 0 },
-    { 0xc, 0x18, 1, 104 },
+    { 0xc, 0x18, 1, 102 },
     { 0x1c, 0x38, 4, 0 },
     { 0x20, 0x40, 1, 1 },
     { 0x24, 0x48, 20, 0 },
@@ -579,12 +573,12 @@ const FfxField ffxFields[] = {
     { 0x0, 0x0, 1, 1 },
     { 0x4, 0x8, 1, 1 },
     { 0x0, 0x0, 128, 0 },
-    { 0x80, 0x80, 1, 110 },
-    { 0x88, 0x90, 1, 110 },
-    { 0x90, 0xa0, 1, 110 },
-    { 0x98, 0xb0, 1, 110 },
+    { 0x80, 0x80, 1, 108 },
+    { 0x88, 0x90, 1, 108 },
+    { 0x90, 0xa0, 1, 108 },
+    { 0x98, 0xb0, 1, 108 },
     { 0xa0, 0xc0, 8, 0 },
-    { 0xa8, 0xc8, 1, 110 },
+    { 0xa8, 0xc8, 1, 108 },
     { 0xb0, 0xd8, 3152, 0 },
 };
 
@@ -664,43 +658,41 @@ const FfxType ffxTypes[] = {
     { 0x4, 0x8, 390, 1 }, /* 72: include/ffx/types_menu.h:339:5 */
     { 0x40, 0x70, 391, 1 }, /* 73: MenuWindowData */
     { 0x98, 0xe8, 392, 11 }, /* 74: Task */
-    { 0x10, 0x20, 403, 4 }, /* 75: OpChain10 */
-    { 0xb0, 0xc0, 407, 2 }, /* 76: GsEnvPacket */
-    { 0x80, 0xa0, 409, 7 }, /* 77: PppMngFull */
-    { 0x10, 0x20, 416, 4 }, /* 78: HHead */
-    { 0x2c, 0x58, 420, 5 }, /* 79: HeapMgr */
-    { 0x50, 0x58, 425, 3 }, /* 80: ParticleAttachment */
-    { 0x110, 0x198, 428, 3 }, /* 81: Oef2SoundQueue */
-    { 0x10, 0x20, 431, 4 }, /* 82: OpTimedCallback */
-    { 0x10, 0x18, 435, 3 }, /* 83: MdcTransferCue */
-    { 0x100, 0x1c0, 438, 10 }, /* 84: HandlePool */
-    { 0x80, 0x100, 448, 1 }, /* 85: OpScratchStack */
-    { 0x304, 0x508, 449, 3 }, /* 86: Oef2UploadQueue */
-    { 0x250, 0x350, 452, 2 }, /* 87: Oef2ResidentSet */
-    { 0x38, 0x60, 454, 10 }, /* 88: IdList */
-    { 0xb4, 0x138, 464, 11 }, /* 89: OpusPool */
-    { 0x100, 0x140, 475, 1 }, /* 90: OpusPoolHeader */
-    { 0x10, 0x20, 476, 1 }, /* 91: OpusTaskPCs */
-    { 0x18, 0x28, 477, 1 }, /* 92: include/ffx/types_op.h:183:13 */
-    { 0x40, 0x50, 478, 3 }, /* 93: include/ffx/types_op.h:167:9 */
-    { 0x40, 0x50, 481, 1 }, /* 94: include/ffx/types_op.h:155:5 */
-    { 0x100, 0x140, 482, 9 }, /* 95: ScriptSub */
-    { 0x21100, 0x29140, 491, 3 }, /* 96: OpusResidentStorage */
-    { 0x30, 0x48, 494, 6 }, /* 97: ThreadParam */
-    { 0x1c, 0x28, 500, 4 }, /* 98: PadSlot */
-    { 0x30, 0x38, 504, 4 }, /* 99: McDescParam */
-    { 0x414, 0x418, 508, 3 }, /* 100: McNameParam */
-    { 0x90, 0x98, 511, 4 }, /* 101: SifReadCompletion */
-    { 0x30, 0x38, 515, 3 }, /* 102: TexAnimSlot */
-    { 0x94, 0xf8, 518, 28 }, /* 103: SysVt */
-    { 0x10, 0x20, 546, 1 }, /* 104: include/ffx/types_core.h:164:5 */
-    { 0x38, 0x60, 547, 7 }, /* 105: CdReadRequest */
-    { 0x14, 0x20, 554, 4 }, /* 106: W11Ring */
-    { 0x20, 0x38, 558, 6 }, /* 107: SifCmdState */
-    { 0x2c, 0x48, 564, 8 }, /* 108: SifRpcState */
-    { 0x8, 0x10, 572, 2 }, /* 109: FioCallback */
-    { 0x8, 0x10, 574, 2 }, /* 110: OpTestResource */
-    { 0xd00, 0xd28, 576, 8 }, /* 111: HwRegs2008250 */
+    { 0x80, 0xa0, 403, 7 }, /* 75: PppMngFull */
+    { 0x10, 0x20, 410, 4 }, /* 76: HHead */
+    { 0x2c, 0x58, 414, 5 }, /* 77: HeapMgr */
+    { 0x50, 0x58, 419, 3 }, /* 78: ParticleAttachment */
+    { 0x110, 0x198, 422, 3 }, /* 79: Oef2SoundQueue */
+    { 0x10, 0x20, 425, 4 }, /* 80: OpTimedCallback */
+    { 0x10, 0x18, 429, 3 }, /* 81: MdcTransferCue */
+    { 0x100, 0x1c0, 432, 10 }, /* 82: HandlePool */
+    { 0x80, 0x100, 442, 1 }, /* 83: OpScratchStack */
+    { 0x304, 0x508, 443, 3 }, /* 84: Oef2UploadQueue */
+    { 0x250, 0x350, 446, 2 }, /* 85: Oef2ResidentSet */
+    { 0x38, 0x60, 448, 10 }, /* 86: IdList */
+    { 0xb4, 0x138, 458, 11 }, /* 87: OpusPool */
+    { 0x100, 0x140, 469, 1 }, /* 88: OpusPoolHeader */
+    { 0x10, 0x20, 470, 1 }, /* 89: OpusTaskPCs */
+    { 0x18, 0x28, 471, 1 }, /* 90: include/ffx/types_op.h:183:13 */
+    { 0x40, 0x50, 472, 3 }, /* 91: include/ffx/types_op.h:167:9 */
+    { 0x40, 0x50, 475, 1 }, /* 92: include/ffx/types_op.h:155:5 */
+    { 0x100, 0x140, 476, 9 }, /* 93: ScriptSub */
+    { 0x21100, 0x29140, 485, 3 }, /* 94: OpusResidentStorage */
+    { 0x30, 0x48, 488, 6 }, /* 95: ThreadParam */
+    { 0x1c, 0x28, 494, 4 }, /* 96: PadSlot */
+    { 0x30, 0x38, 498, 4 }, /* 97: McDescParam */
+    { 0x414, 0x418, 502, 3 }, /* 98: McNameParam */
+    { 0x90, 0x98, 505, 4 }, /* 99: SifReadCompletion */
+    { 0x30, 0x38, 509, 3 }, /* 100: TexAnimSlot */
+    { 0x94, 0xf8, 512, 28 }, /* 101: SysVt */
+    { 0x10, 0x20, 540, 1 }, /* 102: include/ffx/types_core.h:164:5 */
+    { 0x38, 0x60, 541, 7 }, /* 103: CdReadRequest */
+    { 0x14, 0x20, 548, 4 }, /* 104: W11Ring */
+    { 0x20, 0x38, 552, 6 }, /* 105: SifCmdState */
+    { 0x2c, 0x48, 558, 8 }, /* 106: SifRpcState */
+    { 0x8, 0x10, 566, 2 }, /* 107: FioCallback */
+    { 0x8, 0x10, 568, 2 }, /* 108: OpTestResource */
+    { 0xd00, 0xd28, 570, 8 }, /* 109: HwRegs2008250 */
 };
 
 const FfxObject ffxObjectTable[] = {
@@ -1096,70 +1088,67 @@ const FfxObject ffxObjectTable[] = {
     { 0x69c8f4, 0x36840, 1, 1 }, /* g_SqsStandbyEndFunc */
     { 0x6a3190, 0x36860, 16, 1 }, /* g_ReadChgNamePatterns */
     { 0x6a31d0, 0x368f0, 16, 1 }, /* g_ReadChgNameReplacements */
-    { 0x6a3510, 0x36980, 1, 76 }, /* g_AbmapGsEnvPacket */
-    { 0x6a3604, 0x36a50, 1, 1 }, /* lpamng */
-    { 0x6a3610, 0x36a70, 1, 77 }, /* g_AbmapPppMng */
-    { 0x6a3690, 0x36b20, 1, 79 }, /* g_AbmapHeapMgr */
-    { 0x6a38f0, 0x36b90, 1, 1 }, /* g_AbmapExcelTable */
-    { 0x6a38f4, 0x36bb0, 1, 1 }, /* g_AbmapSphereParams */
-    { 0x6a38f8, 0x36bd0, 1, 1 }, /* g_AbmapOef */
-    { 0x6a3900, 0x36bf0, 2, 1 }, /* g_AbmapGifPackets */
-    { 0x6a391c, 0x36c10, 1, 1 }, /* g_AbmapMenuState */
-    { 0x6a3920, 0x36c30, 1, 1 }, /* ppvMng */
-    { 0x6a3924, 0x36c50, 1, 1 }, /* g_PppCurrentHeapMgr */
-    { 0x6a3bc8, 0x36c70, 1, 1 }, /* g_pppSlotCallbackTable */
-    { 0x6a3bcc, 0x36c90, 1, 1 }, /* g_pppPacketPtr */
-    { 0x6e3bd0, 0x36cb0, 128, 77 }, /* g_pppFpSlotTable */
-    { 0x6e7bd0, 0x3bcc0, 1, 79 }, /* g_pppFpHeapMgr */
-    { 0x6e7bfc, 0x3bd30, 1, 1 }, /* g_pppFpPdt */
-    { 0x6e7c00, 0x3bd50, 128, 80 }, /* g_pppFpAttachments */
-    { 0x6ea790, 0x3e960, 1, 81 }, /* D_006EA790 */
-    { 0x6ea8a0, 0x3eb10, 2, 1 }, /* g_OpOef2StreamCueRefs */
-    { 0x6eacb0, 0x3eb30, 256, 77 }, /* g_OpPartSlots */
-    { 0x6f2cb0, 0x48b40, 1, 79 }, /* g_OpPartHeapMgr */
-    { 0x6f2ce0, 0x48bb0, 1, 76 }, /* g_GsEnvInitPacket */
-    { 0x6f2d90, 0x48c80, 1, 76 }, /* g_OpMdGsEnvPacket */
-    { 0x6f2fe0, 0x48d50, 128, 82 }, /* g_OpTimedCallbacks */
-    { 0x6f37e0, 0x49d60, 8, 83 }, /* D_006F37E0 */
-    { 0x6f3960, 0x49e30, 4156, 75 }, /* g_OpOtBucketMain */
-    { 0x703e20, 0x6a5c0, 1, 84 }, /* g_OpusHandlePool */
-    { 0x703f20, 0x6a790, 1, 85 }, /* g_OpScratchStack */
-    { 0x764130, 0x6a8a0, 1, 85 }, /* g_OpSprTailStack */
-    { 0x764430, 0x6a9b0, 1, 86 }, /* g_OpOef2CueRing */
-    { 0x764740, 0x6aed0, 1, 87 }, /* g_OpOef2TexClutOvlSet */
-    { 0x764a30, 0x6b230, 1, 96 }, /* g_OpusResidentStorage */
-    { 0x788b30, 0x94380, 3, 97 }, /* g_TkThreadParams */
-    { 0x78ac20, 0x94470, 1, 97 }, /* g_TkBGThreadParams */
-    { 0x78ac60, 0x944d0, 2, 1 }, /* g_TkBgThreadFuncs */
-    { 0x78acb0, 0x944f0, 3, 1 }, /* g_TkThreadFuncs */
-    { 0x78ba4c, 0x94520, 1, 1 }, /* g_SndFoot3dCtrl */
-    { 0x78ba50, 0x94540, 1, 1 }, /* g_SndEventSoundTable */
-    { 0x78bc40, 0x94560, 2, 34 }, /* g_PadRpcClients */
-    { 0x78bc90, 0x945f0, 8, 98 }, /* g_PadSlots */
-    { 0x78c000, 0x94740, 1, 34 }, /* g_McRpcClient */
-    { 0x78c028, 0x94790, 1, 1 }, /* g_McInfoTypePtr */
-    { 0x78c02c, 0x947b0, 1, 1 }, /* g_McInfoFreePtr */
-    { 0x78c030, 0x947d0, 1, 1 }, /* g_McInfoFormatPtr */
-    { 0x78c080, 0x947f0, 1, 99 }, /* g_McDescParam */
-    { 0x78c0b0, 0x94840, 1, 100 }, /* g_McNameParam */
-    { 0x78c500, 0x94c70, 1, 101 }, /* g_McReadCompletion */
-    { 0x78d600, 0x94d20, 1, 1 }, /* g_CdCallback */
-    { 0x78d604, 0x94d40, 1, 1 }, /* g_CdPowerOffCallback */
-    { 0x78d618, 0x94d60, 1, 97 }, /* g_CdCallerThreadParam */
-    { 0x78d648, 0x94dc0, 1, 97 }, /* g_CdCallbackThreadParam */
-    { 0x78d898, 0x94e20, 64, 102 }, /* D_0078D898 */
-    { 0x78e498, 0x95c30, 1, 103 }, /* D_0078E498 */
-    { 0x78e530, 0x95d40, 64, 105 }, /* g_CdChannels */
-    { 0x791e80, 0x97550, 1, 106 }, /* g_TtyQueue */
-    { 0x792398, 0x97580, 1, 107 }, /* g_SifCmdState */
-    { 0x793d40, 0x975d0, 1, 108 }, /* g_SifRpcState */
-    { 0x795100, 0x97630, 1, 109 }, /* g_FioCallbacks */
-    { 0x795340, 0x97650, 1, 34 }, /* D_795340 */
-    { 0x2000088, 0x976a0, 1, 1 }, /* 0x02000088 */
-    { 0x2008250, 0x976c0, 1, 111 }, /* D_2008250 */
+    { 0x6a3604, 0x36980, 1, 1 }, /* lpamng */
+    { 0x6a3610, 0x369a0, 1, 75 }, /* g_AbmapPppMng */
+    { 0x6a3690, 0x36a50, 1, 77 }, /* g_AbmapHeapMgr */
+    { 0x6a38f0, 0x36ac0, 1, 1 }, /* g_AbmapExcelTable */
+    { 0x6a38f4, 0x36ae0, 1, 1 }, /* g_AbmapSphereParams */
+    { 0x6a38f8, 0x36b00, 1, 1 }, /* g_AbmapOef */
+    { 0x6a3900, 0x36b20, 2, 1 }, /* g_AbmapGifPackets */
+    { 0x6a391c, 0x36b40, 1, 1 }, /* g_AbmapMenuState */
+    { 0x6a3920, 0x36b60, 1, 1 }, /* ppvMng */
+    { 0x6a3924, 0x36b80, 1, 1 }, /* g_PppCurrentHeapMgr */
+    { 0x6a3bc8, 0x36ba0, 1, 1 }, /* g_pppSlotCallbackTable */
+    { 0x6a3bcc, 0x36bc0, 1, 1 }, /* g_pppPacketPtr */
+    { 0x6e3bd0, 0x36be0, 128, 75 }, /* g_pppFpSlotTable */
+    { 0x6e7bd0, 0x3bbf0, 1, 77 }, /* g_pppFpHeapMgr */
+    { 0x6e7bfc, 0x3bc60, 1, 1 }, /* g_pppFpPdt */
+    { 0x6e7c00, 0x3bc80, 128, 78 }, /* g_pppFpAttachments */
+    { 0x6ea790, 0x3e890, 1, 79 }, /* D_006EA790 */
+    { 0x6ea8a0, 0x3ea40, 2, 1 }, /* g_OpOef2StreamCueRefs */
+    { 0x6eacb0, 0x3ea60, 256, 75 }, /* g_OpPartSlots */
+    { 0x6f2cb0, 0x48a70, 1, 77 }, /* g_OpPartHeapMgr */
+    { 0x6f2fe0, 0x48ae0, 128, 80 }, /* g_OpTimedCallbacks */
+    { 0x6f37e0, 0x49af0, 8, 81 }, /* D_006F37E0 */
+    { 0x6f3960, 0x49bc0, 66496, 0 }, /* g_OpOtBucketMain */
+    { 0x703e20, 0x59f90, 1, 82 }, /* g_OpusHandlePool */
+    { 0x703f20, 0x5a160, 1, 83 }, /* g_OpScratchStack */
+    { 0x764130, 0x5a270, 1, 83 }, /* g_OpSprTailStack */
+    { 0x764430, 0x5a380, 1, 84 }, /* g_OpOef2CueRing */
+    { 0x764740, 0x5a8a0, 1, 85 }, /* g_OpOef2TexClutOvlSet */
+    { 0x764a30, 0x5ac00, 1, 94 }, /* g_OpusResidentStorage */
+    { 0x788b30, 0x83d50, 3, 95 }, /* g_TkThreadParams */
+    { 0x78ac20, 0x83e40, 1, 95 }, /* g_TkBGThreadParams */
+    { 0x78ac60, 0x83ea0, 2, 1 }, /* g_TkBgThreadFuncs */
+    { 0x78acb0, 0x83ec0, 3, 1 }, /* g_TkThreadFuncs */
+    { 0x78ba4c, 0x83ef0, 1, 1 }, /* g_SndFoot3dCtrl */
+    { 0x78ba50, 0x83f10, 1, 1 }, /* g_SndEventSoundTable */
+    { 0x78bc40, 0x83f30, 2, 34 }, /* g_PadRpcClients */
+    { 0x78bc90, 0x83fc0, 8, 96 }, /* g_PadSlots */
+    { 0x78c000, 0x84110, 1, 34 }, /* g_McRpcClient */
+    { 0x78c028, 0x84160, 1, 1 }, /* g_McInfoTypePtr */
+    { 0x78c02c, 0x84180, 1, 1 }, /* g_McInfoFreePtr */
+    { 0x78c030, 0x841a0, 1, 1 }, /* g_McInfoFormatPtr */
+    { 0x78c080, 0x841c0, 1, 97 }, /* g_McDescParam */
+    { 0x78c0b0, 0x84210, 1, 98 }, /* g_McNameParam */
+    { 0x78c500, 0x84640, 1, 99 }, /* g_McReadCompletion */
+    { 0x78d600, 0x846f0, 1, 1 }, /* g_CdCallback */
+    { 0x78d604, 0x84710, 1, 1 }, /* g_CdPowerOffCallback */
+    { 0x78d618, 0x84730, 1, 95 }, /* g_CdCallerThreadParam */
+    { 0x78d648, 0x84790, 1, 95 }, /* g_CdCallbackThreadParam */
+    { 0x78d898, 0x847f0, 64, 100 }, /* D_0078D898 */
+    { 0x78e498, 0x85600, 1, 101 }, /* D_0078E498 */
+    { 0x78e530, 0x85710, 64, 103 }, /* g_CdChannels */
+    { 0x791e80, 0x86f20, 1, 104 }, /* g_TtyQueue */
+    { 0x792398, 0x86f50, 1, 105 }, /* g_SifCmdState */
+    { 0x793d40, 0x86fa0, 1, 106 }, /* g_SifRpcState */
+    { 0x795100, 0x87000, 1, 107 }, /* g_FioCallbacks */
+    { 0x795340, 0x87020, 1, 34 }, /* D_795340 */
+    { 0x2000088, 0x87070, 1, 1 }, /* 0x02000088 */
+    { 0x2008250, 0x87090, 1, 109 }, /* D_2008250 */
 };
-const u32 ffxObjectCount = 453;
-const u32 ffxObjectBytes = 0x98400;
+const u32 ffxObjectCount = 450;
+const u32 ffxObjectBytes = 0x87dd0;
 
 extern void Native_100a_Echo(void);
 extern void Native_100b_ShiftLeft15(void);

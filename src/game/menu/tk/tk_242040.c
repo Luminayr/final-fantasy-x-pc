@@ -1549,7 +1549,7 @@ void TkMenuStart(int a)
     Sg_SetTkAntiXYB(2, 1, 0x80);
     Sg_SetTkAntiEnable(1);
     if (g_TkMenuMainSaTask != 0) {
-        ((TkSaTask *)g_TkMenuMainSaTask)->leave();
+        ((void (**)(void))g_TkMenuMainSaTask)[1]();
     }
     g_TkMenuMainSaTask = 0;
 }

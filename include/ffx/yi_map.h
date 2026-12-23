@@ -456,7 +456,7 @@ typedef struct S58FE54 { /* DEBT(NAME): named after g_MovieWork; large object, o
     s32 w50548;
     s32 w5054C[1];
     u8 pad_50550[0x4C];
-    u8 *p5059C;
+    DISC_WORD(u8) p5059C;
     u8 pad_505A0[0x20];
     u32 w505C0;
     u8 pad_505C4[0x104];

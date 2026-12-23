@@ -185,9 +185,9 @@ void pppKeOfsMatXYZ(ScriptWork *base, PropertyEvent *event, T6_PrEnt *ctx)
     Vec4 transformed;
     Vec4 *matrix = base->m10;
     s32 *slots = PROPERTY_SLOTS(ctx);
-    s32 scaleOffset = slots[2] + sizeof(ScriptWork);
-    s32 workOffset = slots[0] + sizeof(ScriptWork);
-    s32 angleOffset = slots[1] + sizeof(ScriptWork);
+    s32 scaleOffset = WORK_OFFSET(slots[2]) + sizeof(ScriptWork);
+    s32 workOffset = WORK_OFFSET(slots[0]) + sizeof(ScriptWork);
+    s32 angleOffset = WORK_OFFSET(slots[1]) + sizeof(ScriptWork);
     Vec4 *scale;
     KeOfsPtWork *work;
     Vec4 *row;

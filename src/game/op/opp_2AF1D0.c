@@ -520,7 +520,9 @@ void op_rt_m(void *, void *, void *, void *);
 
 void opp_md(ScriptThread *o, OpusPool *b)
 {
-    OpMdDrawReq *req = (OpMdDrawReq *)o;
+    /* The original builds it at the start of the thread; with 64-bit pointers it would reach into m80. */
+    OpMdDrawReq request;
+    OpMdDrawReq *req = &request;
     ScriptSub *sub = o->sub;
     void *p80;
     void *pC0;

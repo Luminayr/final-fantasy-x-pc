@@ -48,24 +48,11 @@ extern u16 g_BtlChrSeTable[];
 extern u16 g_BtlChrSeTableOther[];
 extern u16 g_BtlChrSeTableMonster[];
 
-typedef struct {
-    u8 pad0[0x14];
-    u8 b14;
-    u8 pad15[0xBA];
-    s8 bCF;
-    s8 bD0;
-    u8 padD1[0x9BB];
-    s8 bA8C;
-    u8 padA8D[0xDF];
-    u32 wB6C[32];
-    u8 bBEC;
-} BtlChr1DFD60;
-
 u32 MsChrSeGet(u32 id, int idx)
 {
     u32 res = 0;
     u16 *tbl;
-    BtlChr1DFD60 *chr;
+    BtlChr *chr;
     int ok;
 
     if ((s32)id < 8) {
@@ -78,10 +65,10 @@ u32 MsChrSeGet(u32 id, int idx)
         tbl = g_BtlChrSeTableOther;
     }
 
-    chr = (BtlChr1DFD60 *)MsGetChr(id);
+    chr = MsGetChr(id);
     ok = 1;
     if (idx == 6) {
-        if (chr->bCF == 0 || chr->bA8C != 0) {
+        if ((s8)chr->fCF == 0 || chr->condition.bytes.death != 0) {
             ok = 0;
         }
     }
@@ -91,12 +78,12 @@ u32 MsChrSeGet(u32 id, int idx)
         int add = 0;
 
         if ((v & 0x100) != 0) {
-            add = (s8)(chr->bD0 % 4);
-            chr->bD0 = (chr->bD0 % 4) + 1;
+            add = (s8)((s8)chr->padD0[0] % 4);
+            chr->padD0[0] = ((s8)chr->padD0[0] % 4) + 1;
         }
         if ((v & 0x200) != 0) {
-            add = (s8)((s8)(u8)chr->bD0 % 2);
-            chr->bD0 = ((s8)(u8)chr->bD0 % 2) + 1;
+            add = (s8)((s8)chr->padD0[0] % 2);
+            chr->padD0[0] = ((s8)chr->padD0[0] % 2) + 1;
         }
         if ((v & 0x400) != 0) {
             add = (u8)g_BtlUnderwater & 1;
@@ -125,9 +112,9 @@ u32 MsChrSeGet(u32 id, int idx)
         default:
             v &= 0xFF;
             v += add;
-            chr = (BtlChr1DFD60 *)MsGetChr(chr->b14);
-            if (chr->bBEC != 0 && v < 0x20) {
-                res = chr->wB6C[v];
+            chr = MsGetChr(chr->f14);
+            if (chr->soundReady != 0 && v < 0x20) {
+                res = chr->sepIds[v];
             }
             break;
         }

@@ -501,8 +501,8 @@ void op_ot_chain_init(void)
     do {
         init_bucket_tag(bucket, val);
         next = bucket + 1;
-        bucket->last = bucket;
-        bucket->next = next;
+        bucket->last = DISC_ADDR(bucket);
+        bucket->next = DISC_ADDR(next);
         remaining -= 1;
         bucket = next;
     } while (remaining >= 0);
@@ -527,8 +527,8 @@ void op_wot_chain_init(void) {
     do {
         init_bucket_tag(bucket, val);
         next = bucket + 1;
-        bucket->next = next;
-        bucket->last = bucket;
+        bucket->next = DISC_ADDR(next);
+        bucket->last = DISC_ADDR(bucket);
         remaining -= 1;
         bucket = next;
     } while (remaining >= 0);
@@ -552,34 +552,13 @@ static inline int init_ordered_packet(OpChain10 *pkt, int qwc, int prio)
     return p;
 }
 
-typedef struct OpBucket10 {
-    u32 tag;
-    struct OpBucket10 *next;
-    struct OpBucket10 *last;
-    u32 pad;
-} OpBucket10;
-
-static inline void link_ordered_packet(OpChain10 *pkt_, int priority, OpChain10 *table, int limit)
+static inline void link_ordered_packet(OpChain10 *pkt, int priority, OpChain10 *table, int limit)
 {
+    OpChain10 *head = table + (priority >= limit ? limit - 1 : priority);
 
-    int p = priority;
-
-    OpBucket10 *head;
-
-    OpBucket10 *last;
-    OpBucket10 *pkt = (OpBucket10 *)pkt_;
-
-    head = (OpBucket10 *)table;
-    if (p >= limit) {
-        p = limit - 1;
-    }
-    head += p;
-
-    last = head->last;
-    last->next = pkt;
-
-    pkt->next = head + 1;
-    head->last = pkt;
+    DISC_PTR(OpChain10, head->last)->next = DISC_ADDR(pkt);
+    pkt->next = DISC_ADDR(head + 1);
+    head->last = DISC_ADDR(pkt);
 }
 
 void op_packet_add_wot(OpChain10 *pkt, int qwc, int prio, int unused)
@@ -630,7 +609,7 @@ void op_ot_chain_check(void)
             MIPS_CRASH();
         }
         prev = p;
-        p = (OpChain10 *)p->next;
+        p = DISC_PTR(OpChain10, p->next);
     } while (1);
 }
 

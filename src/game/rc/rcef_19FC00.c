@@ -682,22 +682,11 @@ void rcefObjCalcLocalMatrix(RcefObj *o)
     op_rt_m_yxz(o->localMatrix, (float *)m0, pRot, pos);
 }
 
-typedef struct {
-    u64 pad0[0x17];
-    u32 wB8;
-    u32 pad_b0 : 8;
-    u32 b8 : 1;
-    u32 pad_b9 : 3;
-    u32 b12 : 1;
-} RcefFlagsObj;
-
 extern void rcefObjCalcParentMatrix(RcefObj *o, Vec4 *rows);
 
 void rcefObjCalcWorldMatrix(RcefObj *o)
 {
-    RcefFlagsObj *f = (RcefFlagsObj *)o;
-
-    if (!f->b12 || f->b8) {
+    if (!(o->flagsBC & 0x1000) || (o->flagsBC & 0x100)) {
         rcefObjCalcParentMatrix(o, o->parentMatrix);
         o->flagsBC |= 0x1000;
     }

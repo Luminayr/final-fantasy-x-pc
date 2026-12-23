@@ -231,19 +231,12 @@ void rcPacketDataSetAdr(sptr *p, sptr v);
 void rcbgLayerDraw(void *, int);
 void rcbgRestoreReg(void);
 
-typedef struct RcbgVoice {
-    s32 flags;
-    u8 pad4[0x10];
-    float z;
-    u8 pad18[0xA8];
-} RcbgVoice;
-
 void rcbgSceneDrawLayerSorted(W3Pool *p, int a1, int a2)
 {
     Blk64 tag = g_RcbgSceneLayerGsRegsInit;
     int i;
     int j;
-    RcbgVoice *v;
+    W3Voice *v;
 
     if (a1 != 0 || a2 != 0) {
         rcPacketDataSetAdr((sptr *)&p->w110, (sptr)W3_CORE()->buf0C);
@@ -261,19 +254,19 @@ void rcbgSceneDrawLayerSorted(W3Pool *p, int a1, int a2)
     ((u64 *)&tag)[2] = 0x5000FULL;
     ((u64 *)&tag)[4] = 0x8000008080ULL;
     rcbgSetReg((void *)&tag);
-    v = (RcbgVoice *)p->voices;
+    v = p->voices;
     for (i = 0; i < p->count; i++, v++) {
         v->flags &= ~0x8000;
     }
     for (i = 0; i < p->count; i++) {
         int best = -1;
         float bestZ = -1.0f;
-        RcbgVoice *voices = (RcbgVoice *)p->voices;
+        W3Voice *voices = p->voices;
 
         v = voices;
         for (j = 0; j < p->count; j++, v++) {
-            if ((v->flags & 0x8000) == 0 && v->z > bestZ) {
-                bestZ = v->z;
+            if ((v->flags & 0x8000) == 0 && v->f14 > bestZ) {
+                bestZ = v->f14;
                 best = j;
             }
         }
@@ -286,21 +279,21 @@ void rcbgSceneDrawLayerSorted(W3Pool *p, int a1, int a2)
 
             v = &voices[best];
             if (a2 != 0) {
-                if (p->f108 > v->z) {
+                if (p->f108 > v->f14) {
                     mode = 0;
                     doDraw = 0;
                 } else {
-                    doDraw = !((v->flags >> 6) & 1);
-                    mode = v->flags >> 4;
+                    doDraw = !(((s32)v->flags >> 6) & 1);
+                    mode = (s32)v->flags >> 4;
                     mode &= 1;
                 }
             } else if (a1 != 0) {
                 mode = 0;
-                doDraw = v->flags >> 6;
+                doDraw = (s32)v->flags >> 6;
                 doDraw &= 1;
             } else {
-                doDraw = !((v->flags >> 6) & 1);
-                mode = v->flags >> 4;
+                doDraw = !(((s32)v->flags >> 6) & 1);
+                mode = (s32)v->flags >> 4;
                 mode &= 1;
             }
             if (doDraw != 0) {
@@ -349,43 +342,13 @@ int func_001999A0(void)
     return 0;
 }
 
-typedef struct {
-    u8 pad00[0x64];
-    int i64;
-    u8 pad68[8];
-    float v70[4];
-    float v80[4];
-    float v90[4];
-    u8 padA0[0x10];
-    float fB0;
-    float fB4;
-    float fB8;
-    float fBC;
-    float fC0;
-    float fC4;
-    int iC8;
-    float fCC;
-    int iD0;
-    int iD4;
-    int iD8;
-    float fDC;
-    int iE0;
-    int iE4;
-    float fE8;
-    int iEC;
-    float fF0;
-    float fF4;
-    int iF8;
-    float fFC;
-} RcbgScenePool;
-
 float rcbgSetProjectionMatrixSub(void *out, int a1, float fov, float *out_f, float ox, float oy);
 void rcbgSetClipMatrix(float a, float b, float c, float d, float e);
 void rcbgSetViewMatrix(float *out, float *eye, float *tgt, float *up, float ang);
 
 void rcbgSceneWaveC0Update(W3Pool *pool)
 {
-    RcbgScenePool *p = (RcbgScenePool *)pool;
+    W3Pool *p = pool;
     float s;
     float f;
     int odd;
@@ -429,7 +392,7 @@ void rcbgSceneWaveC0Stop(W3Pool *pool)
 
 void rcbgSceneWaveDCProc(W3Pool *pool)
 {
-    RcbgScenePool *p = (RcbgScenePool *)pool;
+    W3Pool *p = pool;
     float s;
 
     if (p->iE4 != 0) {
@@ -471,23 +434,23 @@ void rcbgSceneSetPal(W3Pool *pool)
 
 void rcbgSceneSetMatrix(W3Pool *pool)
 {
-    RcbgScenePool *p = (RcbgScenePool *)pool;
+    W3Pool *p = pool;
     float m0[16];
     float m1[16];
     float fov;
     Chr *chr;
     MsScreen *scr = ms_screen;
 
-    if (p->fB0 != 0.0f) {
+    if (*(float *)&p->iB0 != 0.0f) {
         chr = Sg_GetPlayer();
         if (chr != 0) {
             Ch_SetClipZ(chr, 1000.0f);
         }
-        p->fB8 = rcbgSetProjectionMatrixSub(m0, 1, p->fB0, &fov, p->fC0, p->fC4 + (float)p->i64);
+        p->fB8 = rcbgSetProjectionMatrixSub(m0, 1, *(float *)&p->iB0, &fov, p->fC0, p->fC4 + (float)p->i64);
         p->fBC = p->fB8 * (7.0f / 6.0f);
         rcbgSetClipMatrix(512.0f / p->fB8, 416.0f / p->fBC, scr->f1C, scr->f08, scr->f0C);
-        rcbgSetViewMatrix(m1, p->v70, p->v80, p->v90, p->fB4);
+        rcbgSetViewMatrix(m1, (float *)p->blk70, (float *)p->blk80, (float *)p->blk90, p->fB4);
         fov += 256.0f;
-        MsSetCameraMatrix(fov, 1, m0, m1, p->v80, p->v70);
+        MsSetCameraMatrix(fov, 1, m0, m1, (float *)p->blk80, (float *)p->blk70);
     }
 }

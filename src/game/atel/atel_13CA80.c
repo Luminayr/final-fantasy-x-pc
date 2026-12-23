@@ -1861,7 +1861,7 @@ int AtelAllowSignalDefault(void) {
     return 1;
 }
 
-int Script_OpReqSw(u8 op, Actor *a, OpRes1406 *r, ScriptCtx *ctx, int unusedRunning)
+int Script_OpReqSw(u8 op, Actor *a, ActorBind *r, ScriptCtx *ctx, int unusedRunning)
 {
     int ok = 1;
     int x, y, z;
@@ -1897,17 +1897,17 @@ int Script_OpReqSw(u8 op, Actor *a, OpRes1406 *r, ScriptCtx *ctx, int unusedRunn
     }
     AtelPushStackInteger(a, ctx, res);
     if (res) {
-        s16 *v = r->v;
+        s16 *v = (s16 *)&r->pending;
 
         v[0] = x;
         v[1] = y;
         v[2] = z;
-        r->valid = 1;
+        r->waitKind = 1;
     }
     return 0;
 }
 
-int Script_OpReqEw(u8 op, Actor *a, OpRes1406 *r, ScriptCtx *ctx, int unusedRunning)
+int Script_OpReqEw(u8 op, Actor *a, ActorBind *r, ScriptCtx *ctx, int unusedRunning)
 {
     int ok = 1;
     int x, y, z;
@@ -1943,12 +1943,12 @@ int Script_OpReqEw(u8 op, Actor *a, OpRes1406 *r, ScriptCtx *ctx, int unusedRunn
     }
     AtelPushStackInteger(a, ctx, res);
     if (res) {
-        s16 *v = r->v;
+        s16 *v = (s16 *)&r->pending;
 
         v[0] = x;
         v[1] = y;
         v[2] = z;
-        r->valid = 1;
+        r->waitKind = 1;
     }
     return 0;
 }
@@ -2670,7 +2670,7 @@ check_wait:
     case 0x4C:
     case 0x4D:
     case 0x4E:
-        running = Script_OpReqSw(op, a, (OpRes1406 *)bind, ctx, running);
+        running = Script_OpReqSw(op, a, bind, ctx, running);
         a->flags34.w = (a->flags34.w & ~0x1C00) | 0x800;
         break;
     case 0x3B: {
@@ -2702,7 +2702,7 @@ check_wait:
     case 0x51:
     case 0x52:
     case 0x53:
-        running = Script_OpReqEw(op, a, (OpRes1406 *)bind, ctx, running);
+        running = Script_OpReqEw(op, a, bind, ctx, running);
         a->flags34.w = (a->flags34.w & ~0x1C00) | 0x800;
         break;
     case 0x78: {

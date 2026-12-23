@@ -326,8 +326,8 @@ typedef struct ParticleGifPacket {
 
 typedef struct OpChain10 {
     u32 tag;
-    void *next;
-    struct OpChain10 *last;
+    DISC_WORD(void) next;
+    DISC_WORD(struct OpChain10) last;
     u32 padC;
 } OpChain10;
 

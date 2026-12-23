@@ -679,7 +679,7 @@ void pppKeGrvEff(ScriptWork *object, const ParticlePullKey *msg, T6_PrEnt *ctx)
     Vec4 delta;
     ScriptWork *base = object;
     s32 *slots = PROPERTY_SLOTS(ctx);
-    ParticlePullWork *wk = (ParticlePullWork *)(base->data + slots[2]);
+    ParticlePullWork *wk = (ParticlePullWork *)(base->data + WORK_OFFSET(slots[2]));
     s32 frame = base->frameTime;
 
     if (frame == msg->frameTime) {
@@ -691,8 +691,8 @@ void pppKeGrvEff(ScriptWork *object, const ParticlePullKey *msg, T6_PrEnt *ctx)
     if (g_pppUpdatePaused == 0) {
         ParticlePullField *tgt = wk->field;
         if (tgt != PARTICLE_NO_TARGET) {
-            Vec4 *position = (Vec4 *)(base->data + slots[0]);
-            Vec4 *velocity = (Vec4 *)(base->data + slots[1]);
+            Vec4 *position = (Vec4 *)(base->data + WORK_OFFSET(slots[0]));
+            Vec4 *velocity = (Vec4 *)(base->data + WORK_OFFSET(slots[1]));
             float len;
 
             sceVu0SubVector(&delta, tgt->center, position);

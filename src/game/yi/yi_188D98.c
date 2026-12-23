@@ -579,7 +579,7 @@ void yiScreff_CaptureFrameAfterDelay(Sys597F00 *s)
         YiGifQword *q = p++;
         q->w[0] = 0;
         q->w[1] = 0;
-        *(void **)&q->w[2] = (void *)0x3F;
+        q->w[2] = 0x3F;
         q->w[3] = 0;
     }
     yi_gif_ad(p++, (u64)((s->w9F1F8 >> 11) | 0x01000000) | ((u64)1 << 32), 0x4E);

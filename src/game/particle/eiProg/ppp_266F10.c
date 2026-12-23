@@ -95,7 +95,7 @@ void pppPartCall18(T6_ColMgr *grp)
 /* Unlike work slots, the event table offset is measured from the object start. */
 static inline PropertyEvent **scriptEvents(ScriptWork *object, T6_PrDef *def)
 {
-    return (PropertyEvent **)((u8 *)object + def->eventTableOffset); /* DEBT(CAST): class-specific offset to the event pointer table */
+    return (PropertyEvent **)((u8 *)object + EVENT_TABLE_OFFSET(def)); /* DEBT(CAST): class-specific offset to the event pointer table */
 }
 
 static inline PropertyEvent *currentEvent(ScriptWork *object, T6_PrDef *def, T6_PrEnt *property, int index)
@@ -151,7 +151,7 @@ ScriptWork *pppCreatePObject(T6_ColMgr *m, T6_PrCls *cls)
     ScriptWork **prev;
     int prio;
 
-    o = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, def->eventTableOffset + def->n * sizeof(PropertyEvent *));
+    o = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EVENT_TABLE_OFFSET(def) + def->n * sizeof(PropertyEvent *));
     if (o == 0) {
         return 0;
     }

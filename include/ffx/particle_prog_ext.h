@@ -13,12 +13,16 @@ void KeMdl_Draw(ScriptWork *base, s32 modelIndex, ParticleColor16 *color, s32 pa
 /* Byte offsets of the work areas of one property. */
 #define PROPERTY_SLOTS(ctx) DISC_PTR(s32, (ctx)->slot)
 
+/* The offsets are for structures with 32-bit pointers. No structure more than doubles with 64-bit pointers, so areas at
+ * twice the distance cannot overlap. pppCreatePObject reserves the memory with EVENT_TABLE_OFFSET. */
+#define WORK_OFFSET(offset) ((offset) * (int)(sizeof(void *) / 4))
+
 /* DEBT(CAST): work-area element types unknown, accessed at base + slot offset + literal */
 #define SLOT_WORK(type, base, ctx, i) \
-    ((type *)((char *)(base) + (PROPERTY_SLOTS(ctx)[i] + (int)sizeof(ScriptWork))))
+    ((type *)((char *)(base) + (WORK_OFFSET(PROPERTY_SLOTS(ctx)[i]) + (int)sizeof(ScriptWork))))
 
 #define SLOT_FIELD(type, base, ctx, i, ofs) \
-    (*(type *)(PROPERTY_SLOTS(ctx)[i] + (base) + (ofs)))
+    (*(type *)(WORK_OFFSET(PROPERTY_SLOTS(ctx)[i]) + (base) + (ofs)))
 
 
 typedef struct IdTable {

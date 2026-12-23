@@ -442,6 +442,9 @@ struct T6_PrDef {
     T6_PrEnt ent[1];
 };
 
+/* The file counts eventTableOffset from the start of an object with the PS2 size of ScriptWork, 0xA0. */
+#define EVENT_TABLE_OFFSET(def) (((def)->eventTableOffset - 0xA0) * (sizeof(void *) / 4) + sizeof(ScriptWork))
+
 /* Objects of a class are contiguous in the manager list. */
 struct T6_PrCls {
     T6_PrDef *def;

@@ -1058,7 +1058,7 @@ struct ScriptWork {
     T6_LtPt *pts;               /* 0x90: optional point table override */
     void *normals;              /* 0x94: optional normal table override */
     u8 pad98[8];
-    char data[0];               /* variable-length work area */
+    char data[0] __attribute__((aligned(16))); /* variable-length work area; the PS2 offset is 0xA0 */
 };
 
 #endif /* FFX_TYPES_ATEL_H */

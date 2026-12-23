@@ -177,7 +177,7 @@ void yiRender_setfogparam(Sys597F00 *s)
     s->f68380 = -(255.0f / (far_f - near_f));
     s->f68384 = 255.0f - s->f68374;
     s->f68388 = -near_f;
-    *(void **)&s->w6838C = 0;
+    s->w6838C = 0;
     if (s->w67F20 & 8) {
         s->f68384 = 255.0f;
     }

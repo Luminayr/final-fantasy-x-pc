@@ -400,8 +400,8 @@ void pppRefract_BuildPackets(Req6630 *req);
 void pppRefract_Step(ScriptWork *base, Ev6630 *msg, T6_PrEnt *ctx) {
     T6_ColMgr *mgr = ppvMng;
     int *slot = PROPERTY_SLOTS(ctx);
-    void *w2 = (char *)base + (slot[2] + 0xA0);
-    Wk6630 *s0 = (Wk6630 *)((char *)base + (slot[0] + 0xA0));
+    void *w2 = (char *)base + (WORK_OFFSET(slot[2]) + sizeof(ScriptWork));
+    Wk6630 *s0 = (Wk6630 *)((char *)base + (WORK_OFFSET(slot[0]) + sizeof(ScriptWork)));
     s16 *t1;
     int a;
     Req6630 req;
@@ -424,7 +424,7 @@ void pppRefract_Step(ScriptWork *base, Ev6630 *msg, T6_PrEnt *ctx) {
     if (msg->idx == 0xFFFF) {
         return;
     }
-    t1 = (s16 *)((char *)base + (slot[1] + 0xA0));
+    t1 = (s16 *)((char *)base + (WORK_OFFSET(slot[1]) + sizeof(ScriptWork)));
     a = t1[3] * ppvMng->scale[3];
     if (a == 0) {
         return;
