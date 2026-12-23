@@ -72,7 +72,9 @@ typedef struct SceneParticle {
 
 extern EePtr g_PppCurrentHeapMgr;
 
-SceneParticle *particle_mgr_start(ParticleManager *, SceneParticle *, int, int, int, int, float);
+typedef void (*ParticleUpdate_09088)(void *);
+
+SceneParticle *particle_mgr_start(ParticleManager *, SceneParticle *, int, int, int, ParticleUpdate_09088, float);
 
 int effect_list_push_back(ParticleList *, void *);
 
@@ -121,7 +123,7 @@ extern EePtr g_pppPacketPtr;
 
 extern void _pppStartPart(Slot80 *, s32, PppPdt *, s32);
 
-extern void particle_obj_init(void *, s32, s32, void *);
+extern void particle_obj_init(void *, s32, s32, ParticleUpdate_09088);
 
 extern void effect_copy_screen_camera_mtx(void *, void *);
 
@@ -129,16 +131,16 @@ extern void sceVu0CopyVectorXYZ(void *, void *);
 
 extern s32 effect_sound_seq_update_2d(SoundSequence *);
 
-SceneParticle *particle_mgr_start(ParticleManager *mgr, SceneParticle *obj, s32 idx, s32 a3, s32 t0, s32 t1, float scale)
+SceneParticle *particle_mgr_start(ParticleManager *mgr, SceneParticle *obj, s32 idx, s32 a3, s32 t0, ParticleUpdate_09088 t1, float scale)
 {
-    EE_ARGUMENT(mgr); EE_ARGUMENT(obj);
+    EE_ARGUMENT(mgr); EE_ARGUMENT(obj); EE_ARGUMENT(t1);
     obj->position[0] = obj->position[1] = obj->position[2] = 0.0f;
     obj->position[3] = 1.0f;
     obj->scaleX = obj->scaleY = obj->scaleZ = obj->scaleW = scale;
     g_PppCurrentHeapMgr = EE_PUT(mgr);
     obj->angles[0] = obj->angles[1] = obj->angles[2] = obj->angles[3] = 0;
     _pppStartPart((Slot80 *)obj, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(struct HeapCfg *, mgr->cfg)->parts)))[idx]))), 1);
-    particle_obj_init(obj, a3, t0, EE_GET(void *, t1));
+    particle_obj_init(obj, a3, t0, t1);
     effect_list_push_back(&mgr->list, obj);
     return obj;
 }

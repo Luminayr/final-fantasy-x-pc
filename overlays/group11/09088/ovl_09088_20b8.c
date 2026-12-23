@@ -15,12 +15,12 @@ extern u8 g_pppChrScale[];
 extern void *g_pppPacketPtr;
 
 extern void _pppStartPart(Slot80 *, s32, PppPdt *, s32);
-extern void particle_obj_init(void *, s32, s32, void *);
+extern void particle_obj_init(void *, s32, s32, ParticleUpdate_09088);
 extern void effect_copy_screen_camera_mtx(void *, void *);
 extern void sceVu0CopyVectorXYZ(void *, void *);
 extern s32 effect_sound_seq_update_2d(SoundSequence *);
 
-SceneParticle *particle_mgr_start(ParticleManager *mgr, SceneParticle *obj, s32 idx, s32 a3, s32 t0, s32 t1, float scale)
+SceneParticle *particle_mgr_start(ParticleManager *mgr, SceneParticle *obj, s32 idx, s32 a3, s32 t0, ParticleUpdate_09088 t1, float scale)
 {
     obj->position[0] = obj->position[1] = obj->position[2] = 0.0f;
     obj->position[3] = 1.0f;

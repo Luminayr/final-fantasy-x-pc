@@ -153,7 +153,8 @@ void camisade_landing_burst_start(Ovl09557Work_09557_32c8 *a0, Ovl09557Src *a1, 
         func_01B0C038(p);
     }
     {
-        Args20_09557_32c8 *p = (Args20_09557_32c8 *)&a00;
+
+        Args20_09557_32c8 *p = &a10;
         p->p00 = EE_PUT(a0->f200);
         p->p04 = EE_PUT(D_01B00A48);
         p->p08 = EE_PUT(a0->f20);

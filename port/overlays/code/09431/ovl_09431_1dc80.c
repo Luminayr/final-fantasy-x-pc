@@ -23,9 +23,9 @@ extern void func_01B2A578(void *);
 
 extern void total_annihilation_laser_start(void *, void *, void *);
 
-void total_annihilation_dual_laser_start(u8 *obj, u8 *src, float *position, void *arg3, void *arg4)
+void total_annihilation_dual_laser_start(u8 *obj, u8 *src, float *position, int arg3, int arg4)
 {
-    EE_ARGUMENT(obj); EE_ARGUMENT(src); EE_ARGUMENT(position); EE_ARGUMENT(arg3); EE_ARGUMENT(arg4);
+    EE_ARGUMENT(obj); EE_ARGUMENT(src); EE_ARGUMENT(position);
     EePtr msg[12];
     u8 *translation = obj + 0x30;
     u8 *rotation = obj + 0x180;
@@ -98,7 +98,7 @@ void total_annihilation_dual_laser_start(u8 *obj, u8 *src, float *position, void
     *(float *)(obj + 0x8AB0) = -9.5f;
     *(float *)(obj + 0x8AB4) = 1.0f;
     *(float *)(obj + 0x8AB8) = -10.5f;
-    *(int *)(obj + 0x28) = EE_PUT(arg4);
-    *(int *)(obj + 0x24) = EE_PUT(arg3);
+    *(int *)(obj + 0x28) = arg4;
+    *(int *)(obj + 0x24) = arg3;
     *(int *)(obj + 0x18) = 0;
 }

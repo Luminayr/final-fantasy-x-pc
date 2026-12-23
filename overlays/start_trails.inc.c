@@ -1,3 +1,4 @@
+#include "common.h"
 #include "model_trail.h"
 #include "vu0.h"
 #include "vu0_overlay.h"
@@ -9,7 +10,7 @@ extern void sceVu0UnitMatrix(void *);
 extern void sceVu0RotMatrixY(void *, void *, float);
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 extern void APPLY_ROTATION(int, void *, float *);
-extern void SET_SCALE(int, int, float, float, float);
+extern void SET_SCALE(int, EE_ONLY(int,) float, float, float HOST_ONLY(, int));
 extern void **RESOURCE(void *, int);
 extern void INIT_TRAIL(ModelTrail *, TrailRes *);
 extern void UPDATE_TRAILS(void);
@@ -79,7 +80,7 @@ void START_TRAILS(void)
     state->target[2] += offset[2];
     state->velocity[0] /= 100.0f;
     state->velocity[2] /= 100.0f;
-    SET_SCALE(-1, 1, 0.5f, 0.5f, 0.5f);
+    SET_SCALE(-1, EE_ONLY(1,) 0.5f, 0.5f, 0.5f HOST_ONLY(, 1));
     resource = *RESOURCE(MANAGER, 8);
     trail = state->set.trails;
     for (i = 0; i < 4; i++) {

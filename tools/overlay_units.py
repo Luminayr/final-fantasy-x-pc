@@ -49,6 +49,13 @@ def prepare(decomp):
 RENAMED = {"doze_ball_impact_cb": "func_01B00F60"}
 
 
+# functions that the decomp has no C for, written from the instructions: file, overlay, start, end, [(offset, function)], symbols used
+WRITTEN = [
+    ("overlays/group11/09357/ovl_09357_port_0558.c", 9357, 0x01B00558, 0x01B00764, [(0, "func_01B00558")],
+     ["D_01B01108", "D_01B01118", "D_01B01124", "D_01B01128", "D_01B0112C"], {"flamethrower_wait_ready_seq": 0x01B00768}),
+]
+
+
 class Unit:
     """One compiled copy of a C file. `spots`: overlay -> [(start, end, {symbol: address})]."""
     def __init__(self, src, functions, undefined):
@@ -95,6 +102,9 @@ def load(decomp):
             assert unit.functions == sorted(functions)
             for l in u.get("container_layouts") or [dict(u, cid=c) for c in u["containers"]]:
                 unit.spots[l["cid"]].append((l["text_start"], l["text_end"], l["syms"]))
+    for name, overlay, start, end, functions, data, called in WRITTEN:
+        unit = units[name] = Unit(name, functions, [*data, *called])
+        unit.spots[overlay].append((start, end, {**{n: int(n[2:], 16) for n in data}, **called}))
     return list(units.values()), names
 
 

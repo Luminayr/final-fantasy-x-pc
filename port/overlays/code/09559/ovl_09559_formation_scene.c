@@ -101,7 +101,7 @@ extern void scene_curve_pool_init(void); extern void scene_actors_place_in_circl
 
 extern void _pppAllFreePObject(void *); extern void scene_camera_start_script(void *);
 
-extern void scene_curve_init(Sprite *, void *, int, int, int, int, void *, float, float, float, int, int, int);
+extern void scene_curve_init(Sprite *, void *, int, int, int, int, void *, int, float, float, float, int, int);
 
 extern void scene_ppp_start_part(void *, int, float, float, float, float, float, float, float, float, float);
 
@@ -238,7 +238,7 @@ extern u8 D_01B00CE0[], D_01B0CB00[];
 
 extern float ratio_clamped_inv(int, int);
 
-extern void vec3_from_yaw_len(float *, s16, float); extern void scene_actors_hide_shadows(void);
+extern void vec3_from_yaw_len(float *, float, int); extern void scene_actors_hide_shadows(void);
 
 typedef struct {
     float position[4], velocity[3], spin[3];
@@ -440,7 +440,7 @@ int delta_attack_formation_scene_update(void)
                 Actor *a = D_01B0D2A0;
                 for (i = 0; i < 3; i++, a++) {
                     float pos[4];
-                    vec3_from_yaw_len(pos, a->yaw, 2 * a->width);
+                    vec3_from_yaw_len(pos, 2 * a->width , a->yaw);
                     pos[0] += a->transform.coordinates[0];
                     pos[1] = a->transform.coordinates[1] - a->height * 0.25f;
                     pos[2] += a->transform.coordinates[2];
@@ -701,8 +701,7 @@ int delta_attack_formation_scene_update(void)
                     u8 *obj = D_01B0CD80[i];
                     float *p = D_01B01030[i][0];
                     scene_ppp_start_part(obj, 3, p[0], p[1], p[2], zero, zero, zero, 1.2f, 1.2f, 1.2f);
-                    scene_curve_init(&D_01B0F590[i], p, 3, 76, 0, 0, D_01BE99B0, 2, -0.2f, 0.04f,
-                                D_01B00A00[i], D_01B00A10[i], 4);
+                    scene_curve_init(&D_01B0F590[i], p, 3, 76, 0, 0, D_01BE99B0, D_01B00A00[i], 2, -0.2f, 0.04f, D_01B00A10[i], 4);
                 }
             }
             if (D_01B0B9A8 >= 0)
@@ -736,8 +735,8 @@ int delta_attack_formation_scene_update(void)
                     u_long128 p = party[i].transform.position;
                     u_long128 *mp = &D_01B01130[i].position;
                     D_01B0C9C0[i].position = *mp = p;
-                    scene_curve_init(&D_01B0F590[i], &D_01B01130[i], 4, 64, 0, 0, D_01BE99B0, 2.0f,
-                                -0.2f, 0.04f, D_01B00A00[i], D_01B00A10[i], 2);
+                    scene_curve_init(&D_01B0F590[i], &D_01B01130[i], 4, 64, 0, 0, D_01BE99B0, D_01B00A00[i], 2.0f,
+                                -0.2f, 0.04f, D_01B00A10[i], 2);
                 }
             }
             scene_ppp_start_part(D_01B0CB80, 21, 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0.5f);
@@ -787,8 +786,7 @@ int delta_attack_formation_scene_update(void)
                 path[2][0] = x + n[0] * 10;
                 path[2][1] = path[1][1] = path[0][1] = y;
                 path[2][2] = z + n[2] * 10;
-                scene_curve_init(&D_01B0F590[i], path, 3, 20, 0, 0, D_01BE99B0, 2, -0.2f, 0.04f,
-                            D_01B00A00[i], D_01B00A10[i], 8);
+                scene_curve_init(&D_01B0F590[i], path, 3, 20, 0, 0, D_01BE99B0, D_01B00A00[i], 2, -0.2f, 0.04f, D_01B00A10[i], 8);
             }
             for (i = 0; i < 3; i++)
                 { u8 *obj; g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); obj = (D_01B0CD80[i]); _pppAllFreePObject(obj); *(u16 *)(obj + 0x1e) = 0; };
@@ -896,8 +894,8 @@ int delta_attack_formation_scene_update(void)
                                 path[1][3] = 1;
                                 sprite = scene_curve_pool_alloc();
                                 if (sprite)
-                                    scene_curve_init(sprite, path, 3, (steps >> 2) + 5, 1, j & 1, D_01BE9DA0, 0.05f,
-                                                0.0015625f, 0, 0x80808ca0, 0x04040404, 1);
+                                    scene_curve_init(sprite, path, 3, (steps >> 2) + 5, 1, j & 1, D_01BE9DA0, 0x80808ca0, 0.05f,
+                                                0.0015625f, 0, 0x04040404, 1);
                             } else if (j == 0)
                                 scene_line_trail_pool_add(path[0], path[2], steps, D_01BE9DA0, 0x40808080, 1, w);
                             else
@@ -1023,8 +1021,7 @@ int delta_attack_formation_scene_update(void)
                     sceVu0CopyVector(D_01B0BAA0[0], D_01B0D210.coordinates);
                     sceVu0CopyVector(D_01B0BAA0[1], D_01B0D210.coordinates);
                     D_01B0BAA0[1][1] += 2000;
-                    scene_curve_init(D_01B0F590, D_01B0BAA0, 2, 60, 0, 0, D_01BE9A20, 4, -0.4f, 0.08f,
-                                0x10808ca0, 0, 8);
+                    scene_curve_init(D_01B0F590, D_01B0BAA0, 2, 60, 0, 0, D_01BE9A20, 0x10808ca0, 4, -0.4f, 0.08f, 0, 8);
                     scene_ppp_start_part(D_01B0CD00, 14, 0, D_01B0D210.coordinates[1] + 100, 0, 0, 0, 0, 1, 1, 1);
                 }
             }
@@ -1070,8 +1067,7 @@ int delta_attack_formation_scene_update(void)
                 sceVu0CopyVector(D_01B0BAC0[0], D_01B0D210.coordinates);
                 sceVu0CopyVector(D_01B0BAC0[1], D_01B0D210.coordinates);
                 D_01B0BAC0[0][1] -= 2000;
-                scene_curve_init(D_01B0F590, D_01B0BAC0, 2, 15, 0, 0, D_01BE9A20, 5.6f, -0.4f, 0.08f,
-                            0x40808ca0, 0x02000000, 4);
+                scene_curve_init(D_01B0F590, D_01B0BAC0, 2, 15, 0, 0, D_01BE9A20, 0x40808ca0, 5.6f, -0.4f, 0.08f, 0x02000000, 4);
             }
             frame = (s16)*(u16 *)&D_01B0D1F8;
             if (frame >= delay + 15 && frame < delay + 30) {

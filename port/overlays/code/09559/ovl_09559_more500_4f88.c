@@ -20,12 +20,14 @@ typedef struct {
 
 int MsEffectSetMotion(int, int);
 
-void scene_actor_set_motion(SceneActor *p, int a)
+int scene_actor_set_motion(SceneActor *p, int a)
 {
     EE_ARGUMENT(p);
     if (p->id != 255) {
         p->motion = a;
         p->counter = 0;
         p->motionResult = MsEffectSetMotion(p->id, a);
+        return p->motionResult;
     }
+    return 0;
 }

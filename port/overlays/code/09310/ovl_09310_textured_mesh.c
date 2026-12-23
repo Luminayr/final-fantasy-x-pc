@@ -132,9 +132,9 @@ static inline void copy_qword(void *dst, void *src)
     vu0m_store(dst, vu0_regs.gpr[7]);
 }
 
-void mesh_draw_animated_uv(int unused, MdcHdr *mesh, Matrix model, Matrix texture, u64 tex0, float u, int alpha, float v)
+void mesh_draw_animated_uv(void *unused, MdcHdr *mesh, Matrix model, Matrix texture, u64 tex0, float u, int alpha, float v)
 {
-    EE_ARGUMENT(mesh);
+    EE_ARGUMENT(unused); EE_ARGUMENT(mesh);
     Matrix screen, camera, transform;
     Vec bias, scale;
 

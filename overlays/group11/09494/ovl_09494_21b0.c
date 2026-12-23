@@ -1,3 +1,4 @@
+#include "common.h"
 #include "vu0.h"
 
 #include "../../types/Ctx21B0.h"
@@ -9,7 +10,7 @@ extern int D_01B00748[];
 
 extern float op_random(float);
 extern void effect_target_get_pos(int, void *, int);
-extern int particle_mgr_start(void *, void *, float, int, int, int, void *);
+extern int particle_mgr_start(void *, void *, EE_ONLY(float,) int, int, int, void * HOST_ONLY(, float));
 
 static inline void copy_vec(float *dst, float *src)
 {

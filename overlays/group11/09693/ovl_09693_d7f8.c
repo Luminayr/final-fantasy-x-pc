@@ -1,3 +1,4 @@
+#include "common.h"
 #include "p6_short_visit.h"
 
 #include "ovl_resident.h"
@@ -68,11 +69,12 @@ void EgoThCst_visit(CtxD7F8 *s1) {
 
     {
         u8 *sp_p1 = (u8 *)pad00;
+        HOST_ONLY(sp_p1 = (u8 *)&vec40 - 0x40;) /* pad00 and vec40 follow each other on the stack */
         if (s1->flag4 & 1) {
             EgoThCst *s0 = s1->node;
             sceVu0ScaleVector(sp_p1 + 0x40, s0->p48 + 0xC0, -1.0f);
             {
-                sp_p1 = (u8 *)pad00;
+                EE_ONLY(sp_p1 = (u8 *)pad00;)
                 sceVu0Normalize(sp_p1 + 0x40, sp_p1 + 0x40);
             }
             vec40.f[3] = 1.0f;

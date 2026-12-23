@@ -107,7 +107,8 @@ void OVL_9190_FUNC(UpdateCtx *ctx)
         { \
             u8 *mptr = (u8 *)mat; \
  \
-            sceVu0ApplyMatrix(mptr + 0x40, mptr, mptr + 0x40); \
+            EE_ONLY(sceVu0ApplyMatrix(mptr + 0x40, mptr, mptr + 0x40);) \
+            HOST_ONLY(sceVu0ApplyMatrix(dir.v, mptr, dir.v);) /* mat and dir follow each other on the stack */ \
         }
 
 #ifndef OVL_9190_ROT_AFTER_HELPER

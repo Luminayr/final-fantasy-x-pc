@@ -1590,6 +1590,7 @@ set(OVERLAY_UNITS
   "port/overlays/code/09356/ovl_09356.c|09356|0|ovl_09356__"
   "port/overlays/code/09357/ovl_09357_tail.c|09357|0|ovl_09357_tail__"
   "port/overlays/code/09357/ovl_09357_main.c|09357|1|ovl_09357_main__"
+  "port/overlays/code/09357/ovl_09357_port_0558.c|09357|2|ovl_09357_port_0558__"
   "port/overlays/code/09358/ovl_09358_0df8.c|09358|0|ovl_09358_0df8__"
   "port/overlays/code/09358/ovl_09358_0b10.c|09358|1|ovl_09358_0b10__"
   "port/overlays/code/09360/ovl_09360_0cb0.c|09360|0|ovl_09360_0cb0__"

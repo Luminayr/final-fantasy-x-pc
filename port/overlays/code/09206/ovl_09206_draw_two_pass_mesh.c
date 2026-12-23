@@ -183,9 +183,9 @@ static inline void copy_qword(void *dst, void *src)
     vu0m_store(dst, vu0_regs.gpr[7]);
 }
 
-void mesh_draw_two_pass(int unused, MdcHdr *mesh, Matrix model, Matrix normalMatrix, Matrix light, Matrix texture, int litAlpha, int secondAlpha, int winding)
+void mesh_draw_two_pass(void *unused, MdcHdr *mesh, Matrix model, Matrix normalMatrix, Matrix light, Matrix texture, int litAlpha, int secondAlpha, int winding)
 {
-    EE_ARGUMENT(mesh);
+    EE_ARGUMENT(unused); EE_ARGUMENT(mesh);
     Matrix screen, camera, transform, lighting;
     Vec neutral, bias, scale;
     u32 color[4];

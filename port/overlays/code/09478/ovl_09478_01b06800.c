@@ -5,7 +5,7 @@ extern int Ch_EnClip(void *, int);
 
 extern EePtr D_01B102F0;
 
-extern void effect_target_make_scale_rot_mtx(int, void *);
+extern void effect_target_make_scale_rot_mtx(int, void *, void *);
 
 extern u8 D_01B00EE8[];
 
@@ -39,7 +39,7 @@ void zanmato_alloc_blade_prop(void)
         u_long128 *dst = (u_long128 *)(s0 + 0xC90);
         vu0m_copy(dst, src);
     }
-    effect_target_make_scale_rot_mtx(0, s2);
+    effect_target_make_scale_rot_mtx(0, s2 , (void *)(s0 + 0xC80));
     zanmato_capture_blade_mdc();
     effect_target_set_hide_effect(0, 1);
 }

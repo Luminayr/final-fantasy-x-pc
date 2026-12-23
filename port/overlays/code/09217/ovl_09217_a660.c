@@ -210,7 +210,7 @@ void EgoThCst_visit(UpdateCtx *ctx)
             n->flag54 &= ~1;
         }
 
-        EE_GET(void (*)(void *, void *), g_fn_a660)(mat, EE_GET(EgoThCst *, n->p48)->f20); { u8 *mptr = (u8 *)mat; sceVu0ApplyMatrix(mptr + 0x40, mptr, mptr + 0x40); };
+        EE_GET(void (*)(void *, void *), g_fn_a660)(mat, EE_GET(EgoThCst *, n->p48)->f20); { u8 *mptr = (u8 *)mat; sceVu0ApplyMatrix(dir.v, mptr, dir.v); };
 
         {
             void *a1 = EE_GET(EgoThCst *, n->p4C)->f20;

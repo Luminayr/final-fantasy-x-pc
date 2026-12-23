@@ -168,11 +168,12 @@ void EgoThCst_visit(CtxD7F8 *s1)
 
     {
         u8 *sp_p1 = (u8 *)pad00;
+        sp_p1 = (u8 *)&vec40 - 0x40;
         if (s1->flag4 & 1) {
             EgoThCst *s0 = EE_GET(EgoThCst *, s1->node);
             sceVu0ScaleVector(sp_p1 + 0x40, EE_GET(u8 *, s0->p48) + 0xC0, -1.0f);
             {
-                sp_p1 = (u8 *)pad00;
+
                 sceVu0Normalize(sp_p1 + 0x40, sp_p1 + 0x40);
             }
             vec40.f[3] = 1.0f;

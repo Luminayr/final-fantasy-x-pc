@@ -3,7 +3,7 @@
 
 extern Scene9478 *D_01B102F0;
 
-extern void effect_target_make_scale_rot_mtx(int, void *);
+extern void effect_target_make_scale_rot_mtx(int, void * HOST_ONLY(, float *));
 extern void effect_task_free(void *);
 
 void zanmato_blade_draw_stop(void)
@@ -24,7 +24,7 @@ void zanmato_blade_draw_stop(void)
 
         MMI_COPY_VEC_A3(dst, src);
     }
-    effect_target_make_scale_rot_mtx(0, s0->scene.transforms[1].r);
+    effect_target_make_scale_rot_mtx(0, s0->scene.transforms[1].r HOST_ONLY(, s0->scene.poses[1].rotation.f)); /* $a2 is left from above */
     p = s0->scene.poseTask;
     if (p != 0) {
         effect_task_free(p);

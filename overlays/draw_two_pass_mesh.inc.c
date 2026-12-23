@@ -58,7 +58,7 @@ static inline void copy_qword(void *dst, void *src)
     MMI_COPY_SQ_A3(dst);
 }
 
-void DRAW_TWO_PASS_MESH(int unused, MdcHdr *mesh, Matrix model, Matrix normalMatrix, Matrix light, Matrix texture,
+void DRAW_TWO_PASS_MESH(void *unused, MdcHdr *mesh, Matrix model, Matrix normalMatrix, Matrix light, Matrix texture,
                         int litAlpha, int secondAlpha, int winding)
 {
     Matrix screen, camera, transform, lighting;

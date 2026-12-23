@@ -145,7 +145,7 @@ typedef struct {
 
 extern EePtr D_01B102F0;
 
-extern void effect_target_make_scale_rot_mtx(int, void *);
+extern void effect_target_make_scale_rot_mtx(int, void *, float *);
 
 extern void effect_task_free(void *);
 
@@ -167,7 +167,7 @@ void zanmato_blade_draw_stop(void)
 
         vu0m_copy(dst, src);
     }
-    effect_target_make_scale_rot_mtx(0, s0->scene.transforms[1].r);
+    effect_target_make_scale_rot_mtx(0, s0->scene.transforms[1].r , s0->scene.poses[1].rotation.f);
     p = EE_GET(P8Task *, s0->scene.poseTask);
     if (p != 0) {
         effect_task_free(p);

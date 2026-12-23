@@ -11,11 +11,11 @@ void Ch_GetPos(void *, float *, float *, float *);
 
 void *effect_target_get_handle(int);
 
-void effect_target_set_rot(float);
+void effect_target_set_rot(int, float);
 
 float effect_target_get_height(int);
 
-void hellbiter_set_target_yaw(float a0)
+void hellbiter_set_target_yaw(int idx, float a0)
 {
     float c = 4.712389f;
     float f = c - a0;
@@ -25,7 +25,7 @@ void hellbiter_set_target_yaw(float a0)
     } else if (f < -3.1415927f) {
         f += 6.2831855f;
     }
-    effect_target_set_rot(f);
+    effect_target_set_rot(idx, f);
 }
 
 void hellbiter_target_get_pos(int a0, float *a1, int a2)

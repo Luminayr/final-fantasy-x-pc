@@ -32,7 +32,7 @@ void zanmato_alloc_blade_prop(void)
         u_long128 *dst = (u_long128 *)(s0 + 0xC90);
         MMI_COPY_VEC_A3(dst, src);
     }
-    effect_target_make_scale_rot_mtx(0, s2);
+    effect_target_make_scale_rot_mtx(0, s2 HOST_ONLY(, (void *)(s0 + 0xC80))); /* $a2 is left from above */
     zanmato_capture_blade_mdc();
     effect_target_set_hide_effect(0, 1);
 }

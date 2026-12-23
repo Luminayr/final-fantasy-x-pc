@@ -399,7 +399,7 @@ extern EePtr *particle_mgr_get_shape_anim(P8PppMgr *, s32);
 
 extern float effect_target_get_ground_y(s32);
 
-extern void effect_target_get_bone_pos(s32, s32, s32, float *);
+extern void effect_target_get_bone_pos(s32, s32, void *, float *);
 
 extern void sceVu0UnitMatrix(float (*)[4]);
 

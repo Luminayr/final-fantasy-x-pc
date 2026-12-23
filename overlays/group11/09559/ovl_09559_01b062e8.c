@@ -9,7 +9,7 @@ typedef struct ChrMin_09559_01b062e8 {
 typedef struct PartEnt_09559_01b062e8 {
     float pos[4];      /* 0x00 */
     u8 pad10[0x18];
-    int a28;           /* 0x28 */
+    void *a28;           /* 0x28 */
     int a2c;           /* 0x2C */
     void *cb;          /* 0x30 */
     float f34;         /* 0x34 */
@@ -28,7 +28,7 @@ void Ch_ElemGetPos(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out)
 PartEnt_09559_01b062e8 *scene_slot80_pool_alloc(void);
 void scene_sprite_step_anim(void *, void *);
 
-void scene_sprite_pool_spawn_on_bones(ChrMin_09559_01b062e8 *c, int a1, int n, float scale)
+void scene_sprite_pool_spawn_on_bones(ChrMin_09559_01b062e8 *c, void *a1, int n, float scale)
 {
     int nbones;
     PartEnt_09559_01b062e8 *p;

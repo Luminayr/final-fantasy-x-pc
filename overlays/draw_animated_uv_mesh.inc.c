@@ -47,7 +47,7 @@ static inline void copy_qword(void *dst, void *src)
 #ifndef MATERIAL_UV_ALPHA_ARGS
 #define MATERIAL_UV_ALPHA_ARGS float u, int alpha, float v
 #endif
-void DRAW_TEXTURED_MESH(int unused, MdcHdr *mesh, Matrix model, Matrix texture, u64 tex0, MATERIAL_UV_ALPHA_ARGS)
+void DRAW_TEXTURED_MESH(void *unused, MdcHdr *mesh, Matrix model, Matrix texture, u64 tex0, MATERIAL_UV_ALPHA_ARGS)
 {
     Matrix screen, camera, transform;
     Vec bias, scale;

@@ -76,7 +76,7 @@ extern void sceVu0ApplyMatrix(void *, void *, void *);
 
 extern void effect_target_make_scale_rot_mtx(int, void *, float *);
 
-extern void effect_target_set_shade_color(int, int, float, float, float);
+extern void effect_target_set_shade_color(int, float, float, float, int);
 
 extern EePtr *particle_mgr_get_shape_anim(void *, int);
 
@@ -151,7 +151,7 @@ void bahamut_summon_start_wing_trails(void)
     state->target[2] += offset[2];
     state->velocity[0] /= 100.0f;
     state->velocity[2] /= 100.0f;
-    effect_target_set_shade_color(-1, 1, 0.5f, 0.5f, 0.5f);
+    effect_target_set_shade_color(-1, 0.5f, 0.5f, 0.5f , 1);
     resource = EE_GET(void *, *particle_mgr_get_shape_anim(D_01B0A7A0, 8));
     trail = state->set.trails;
     for (i = 0; i < 4; i++) {

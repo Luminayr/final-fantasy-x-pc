@@ -1,4 +1,5 @@
 /* Initialize the sixteen cubic splines used by the fading particle effect. */
+#include "common.h"
 #include "vu0.h"
 #include "vu0_overlay.h"
 
@@ -24,14 +25,14 @@ extern u8 RESOURCES[];
 extern void sceVu0UnitMatrix(float *), sceVu0RotMatrixY(float *, float *, float);
 extern void sceVu0RotMatrixZ(float *, float *, float), sceVu0RotMatrixX(float *, float *, float);
 extern void sceVu0ApplyMatrix(float *, float *, float *), sceVu0MulMatrix(float *, float *, float *);
-extern int *GET_RESOURCE(void *, int);
+extern void **GET_RESOURCE(void *, int);
 extern void GET_ANGLES(float *, float *, float *);
 extern float op_random(float), op_random_p(float);
 extern int func_002EFD78(void);
-extern void INIT_RENDER(void *, int, float *);
+extern void INIT_RENDER(void *, void *, float *);
 extern void UPDATE_SPLINES(void), QUEUE_UPDATE(u8 *);
 extern u8 *CREATE_UPDATE(void (*)(void));
-extern void INIT_TRACK(void *, int, int, float, float);
+extern void INIT_TRACK(void *, EE_ONLY(int, int,) float, float HOST_ONLY(, int, int));
 
 /* Scale xyz in place, preserving the homogeneous component. */
 #define SCALE_XYZ(control, factor)                                                                 \
@@ -47,7 +48,7 @@ void INIT_SPLINES(void) {
 #ifndef SPLINE_HEIGHT_JITTER
     int color;
 #endif
-    int resource;
+    void *resource;
     Spline *s;
 #ifndef SPLINE_HEIGHT_JITTER
     float *offsetPtr;
@@ -154,6 +155,6 @@ void INIT_SPLINES(void) {
         body->color[7] = 0;
     }
     QUEUE_UPDATE(CREATE_UPDATE(UPDATE_SPLINES));
-    INIT_TRACK(track, 20, 45, 0.5f, 0.5f);
+    INIT_TRACK(track, EE_ONLY(20, 45,) 0.5f, 0.5f HOST_ONLY(, 20, 45));
     track[4] = 0.6f;
 }

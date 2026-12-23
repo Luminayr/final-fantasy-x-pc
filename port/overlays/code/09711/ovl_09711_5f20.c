@@ -19,7 +19,7 @@ typedef struct ChrMin_09711_5f20 {
 typedef struct PartEnt_09711_5f20 {
     float pos[4];
     u8 pad10[0x18];
-    int a28;
+    EePtr a28;
     int a2c;
     EePtr cb;
     float f34;
@@ -43,9 +43,9 @@ PartEnt_09711_5f20 *scene_slot80_pool_alloc(void);
 
 void scene_sprite_step_anim(void *, void *);
 
-void scene_sprite_pool_spawn_on_bones(ChrMin_09711_5f20 *c, int a1, int n, float scale)
+void scene_sprite_pool_spawn_on_bones(ChrMin_09711_5f20 *c, void *a1, int n, float scale)
 {
-    EE_ARGUMENT(c);
+    EE_ARGUMENT(c); EE_ARGUMENT(a1);
     int nbones;
     PartEnt_09711_5f20 *p;
     float r;
@@ -58,7 +58,7 @@ void scene_sprite_pool_spawn_on_bones(ChrMin_09711_5f20 *c, int a1, int n, float
         }
         p->a2c = 0;
         p->cb = EE_PUT(scene_sprite_step_anim);
-        p->a28 = a1;
+        p->a28 = EE_PUT(a1);
         p->col = 0x40808080;
         r = frnd() - 1.0f;
         p->s4a = 0;

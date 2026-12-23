@@ -21,7 +21,7 @@ extern P8PppMgr RESOURCES[];
 
 extern ShapeAnimation **GET_ANIMATION(P8PppMgr *a0, s32 a1);
 extern float GET_HEIGHT(s32 a0);
-extern void GET_JOINT(s32 a0, s32 a1, s32 a2, float *a3);
+extern void GET_JOINT(s32 a0, s32 a1, void *a2, float *a3);
 extern void sceVu0UnitMatrix(float (*m)[4]);
 extern void ROTATE_MATRIX(float (*m)[4], float *v);
 extern void sceVu0RotMatrixX(float (*dst)[4], float (*src)[4], float a0);

@@ -38,4 +38,12 @@
 #define flamethrower_wait_ready_seq FFX_OVERLAY_NAME(flamethrower_wait_ready_seq)
 #define rcef_ovl_init FFX_OVERLAY_NAME(rcef_ovl_init)
 #define rcef_seq_task_finish FFX_OVERLAY_NAME(rcef_seq_task_finish)
+#elif FFX_OVERLAY_UNIT == 2
+#define D_01B01108 (*FFX_OVERLAY_NAME(D_01B01108))
+#define D_01B01118 (*FFX_OVERLAY_NAME(D_01B01118))
+#define D_01B01124 (*FFX_OVERLAY_NAME(D_01B01124))
+#define D_01B01128 (*FFX_OVERLAY_NAME(D_01B01128))
+#define D_01B0112C (*FFX_OVERLAY_NAME(D_01B0112C))
+#define flamethrower_wait_ready_seq (*FFX_OVERLAY_NAME(flamethrower_wait_ready_seq))
+#define func_01B00558 FFX_OVERLAY_NAME(func_01B00558)
 #endif

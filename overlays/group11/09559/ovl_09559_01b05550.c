@@ -13,9 +13,9 @@ typedef struct ChrEnt {
 } ChrEnt;
 
 extern int D_01B0D294;
-void scene_actors_place_in_circle(ChrEnt *, int, float *, u16, u16);
+void scene_actors_place_in_circle(ChrEnt *, int, float *, u16, u16 HOST_ONLY(, float));
 
-void delta_attack_place_targets(ChrEnt *arr, int count, float *base, u16 a3, u16 dir)
+void delta_attack_place_targets(ChrEnt *arr, int count, float *base, u16 a3, u16 dir HOST_ONLY(, float radius))
 {
     int i;
     ChrEnt *p;
@@ -38,6 +38,6 @@ void delta_attack_place_targets(ChrEnt *arr, int count, float *base, u16 a3, u16
             p->dir16 = dir;
         }
     } else {
-        scene_actors_place_in_circle(arr, count, base, a3, dir);
+        scene_actors_place_in_circle(arr, count, base, a3, dir HOST_ONLY(, radius)); /* the radius passes through in $f12 */
     }
 }

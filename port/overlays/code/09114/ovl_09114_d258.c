@@ -1054,7 +1054,8 @@ retry:
             ComponentTransformNode *xf;
             MsEffectSetMotion(D_01B00B90, 0xD9);
             f70 = &D_01B00F70;
-            m = (Msg60 *)(vec50 + 8);
+
+            m = (Msg60 *)((u8 *)&m60 + 0x10);
             m60.m70.p0 = EE_PUT(pos);
             xf4 = &D_01B05210[4];
             c80 = &D_01B04C80[0];

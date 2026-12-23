@@ -148,7 +148,8 @@ typedef struct SceneParticle {
 
 extern ParticleManager *g_PppCurrentHeapMgr;
 void particle_mgr_init(ParticleManager *, void *, void *, int);
-SceneParticle *particle_mgr_start(ParticleManager *, SceneParticle *, int, int, int, int, float);
+typedef void (*ParticleUpdate_09088)(void *);
+SceneParticle *particle_mgr_start(ParticleManager *, SceneParticle *, int, int, int, ParticleUpdate_09088, float);
 void effect_list_init(ParticleList *);
 int effect_list_push_back(ParticleList *, void *);
 int effect_list_remove(ParticleList *, void *);

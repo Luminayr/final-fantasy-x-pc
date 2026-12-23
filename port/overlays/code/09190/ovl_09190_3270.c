@@ -194,7 +194,7 @@ void EgoThCst_visit(UpdateCtx *ctx)
         sub2.seq = ctx->seq;
         EE_GET(void (*)(struct EgoIter *), EE_GET(EgoClass *, EE_GET(EgoThCst *, sub2.node)->klass)->methods[EGO_NODE_VISIT].visit)((EgoIter *)&sub2);
 
-        EE_GET(void (*)(void *, void *), D_01B019F8)(mat, EE_GET(EgoThCst *, n->p48)->f20); { u8 *mptr = (u8 *)mat; sceVu0ApplyMatrix(mptr + 0x40, mptr, mptr + 0x40); };
+        EE_GET(void (*)(void *, void *), D_01B019F8)(mat, EE_GET(EgoThCst *, n->p48)->f20); { u8 *mptr = (u8 *)mat; sceVu0ApplyMatrix(dir.v, mptr, dir.v); };
 
         if (n->flag54 & 1) {
             HelperArg *hp = &h;

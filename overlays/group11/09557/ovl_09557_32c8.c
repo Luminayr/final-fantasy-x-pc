@@ -123,7 +123,8 @@ void camisade_landing_burst_start(Ovl09557Work_09557_32c8 *a0, Ovl09557Src *a1, 
         func_01B0C038(p);
     }
     {
-        Args20_09557_32c8 *p = (Args20_09557_32c8 *)&a00;
+        EE_ONLY(Args20_09557_32c8 *p = (Args20_09557_32c8 *)&a00;) /* reaches into a10, which is free by now */
+        HOST_ONLY(Args20_09557_32c8 *p = &a10;)
         p->p00 = a0->f200;
         p->p04 = D_01B00A48;
         p->p08 = a0->f20;

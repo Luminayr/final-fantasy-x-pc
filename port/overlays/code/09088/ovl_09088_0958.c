@@ -99,7 +99,9 @@ typedef struct SceneParticle {
 
 void particle_mgr_init(ParticleManager *, void *, void *, int);
 
-SceneParticle *particle_mgr_start(ParticleManager *, SceneParticle *, int, int, int, int, float);
+typedef void (*ParticleUpdate_09088)(void *);
+
+SceneParticle *particle_mgr_start(ParticleManager *, SceneParticle *, int, int, int, ParticleUpdate_09088, float);
 
 extern u8 D_01B6F3C0[];
 
