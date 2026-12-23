@@ -165,7 +165,7 @@ u32 ffxEeAddress(const void *pointer)
     if (p - (uptr)ffxImage < FFX_IMAGE_SIZE) {
         return (u32)(p - (uptr)ffxImage);
     }
-    if (p - (uptr)ffxScratchpad <= FFX_SCRATCHPAD_SIZE) {
+    if (p - (uptr)ffxScratchpad < FFX_SCRATCHPAD_SIZE) {
         return (u32)(p - (uptr)ffxScratchpad) + FFX_SCRATCHPAD;
     }
     if (p - (uptr)ffxRegisters < FFX_REGISTERS_SIZE) {
@@ -186,6 +186,9 @@ u32 ffxEeAddress(const void *pointer)
         if ((uptr)ffxFunctions[i].host == p) {
             return ffxFunctions[i].ee;
         }
+    }
+    if (p - (uptr)ffxScratchpad == FFX_SCRATCHPAD_SIZE) {      /* its end. Another object may begin there, so this comes last */
+        return FFX_SCRATCHPAD + FFX_SCRATCHPAD_SIZE;
     }
     if (p >> 32) {
         fprintf(stderr, "ffx: %p has no 32-bit address\n", pointer);

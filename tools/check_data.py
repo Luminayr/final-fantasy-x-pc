@@ -62,7 +62,7 @@ void checkPointer(unsigned ee, const void *value, unsigned long long size, const
     }
     if (word < 0x100000 || word >= 0x10000000) {
         s_Nulls++;
-        if ((unsigned long long)value != word) {
+        if ((unsigned long long)value != word && value != ffxHostAddress(word)) {      /* registers have storage */
             bad("null or number", ee, text);
         }
         return;
@@ -237,7 +237,7 @@ def main():
         parts = [lines[j:j + 2000] for j in range(0, len(lines), 2000)]
         body = "".join(f"static void check{i}_{j}(void)\n{{\n" + "\n".join(p) + "\n}\n" for j, p in enumerate(parts))
         calls = "\n".join(f"    check{i}_{j}();" for j in range(len(parts)))
-        write(f"check{i}.c", f'#include "{path[4:]}"\n#include "check.h"\n{body}void check{i}(void)\n{{\n{calls}\n}}\n')
+        write(f"check{i}.c", f'#include "{os.path.join(ROOT, path)}"\n#include "check.h"\n{body}void check{i}(void)\n{{\n{calls}\n}}\n')
         objects.append((path, f"check{i}"))
     write("check.h", HEADER)
     write("check_all.c", "".join(f"void check{i}(void);\n" for i in range(len(files))) + "void checkAll(void)\n{\n" +
