@@ -1,96 +1,104 @@
 #!/usr/bin/env python3
-"""Lists calls between the overlays' C files, and from them into the game, whose prototype disagrees with the definition.
+"""Lists calls between the overlays' C files whose prototype disagrees with the function that is called.
 
-usage: python3 tools/overlay_calls.py PATH_TO_DECOMP --scan FILE [--all]
+usage: python3 tools/overlay_calls.py PATH_TO_DECOMP
 
-The C files are compiled one by one, and the PS2 passes addresses and numbers alike, so nothing else notices this. Prints the
-declaration, the definition and both shapes: result(arguments) with v nothing, p address, w as wide as one, f float, d double, or
-the size of a number. Without --all only what is wrong on a 64-bit host: an address that is cut, a result that does not exist,
-missing arguments, and `order`: numbers and floats
-in another order, which only matters on Windows."""
-import argparse, collections, glob, os, sys
+The C files are compiled one by one, and the PS2 passes addresses and numbers alike, so nothing else notices this. (Calls into the
+game are checked by tools/gen_overlays.py, which sees both prototypes.) In every overlay, the function at the address that a file
+binds is compared with the file's declaration. Shapes: P address, I number, F float, ? anything else. Reported are
+
+    args     an address passed as a number or the other way round: it is cut to 32 bits
+    few      missing arguments, which the original leaves in their registers
+    order    numbers and floats in another order: they have registers of their own on the PS2, on Linux and on macOS, but not on Windows
+    result   the result of a function that returns none, or an address as a number"""
+import collections, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-import gen_overlays as g
 import overlay_units
 
+FUNCTION = re.compile(r"(?:^|[;}\n])\s*((?:extern\s+|static\s+)?(?:struct\s+)?\w[\w\s]*?[\s*]+)(\w+)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*([;{])")
+KEYWORDS = ("if", "while", "for", "switch", "return")
+Shape = collections.namedtuple("Shape", "args result used")
 
-def parse(s):
-    r, a = s.split("(", 1)
-    return r, a
+
+def kind(parameter):
+    parameter = parameter.strip()
+    if parameter in ("void", ""):
+        return ""
+    if "*" in parameter or "[" in parameter:
+        return "P"
+    if re.search(r"\b(float|double)\b", parameter):
+        return "F"
+    if re.search(r"\b(int|[su](8|16|32|64)|char|short|long|unsigned|signed)\b", parameter):
+        return "I"
+    return "?"
 
 
-def wrong(declared, defined):
-    r, a = parse(declared)
-    q, b = parse(defined)
-    out = []
-    if r != "v" and r != q:
-        if q == "v":
-            out.append("no result")
-        elif {r, q} & {"f", "d"} or {r, q} & {"p", "w", "8"} and {r, q} & {"4"} or "r" in (r, q):
-            out.append("result")
-    if "?" in a + b:
-        return out + ["no prototype"]
-    a, b = a.replace("...", "."), b.replace("...", ".")
-    if "." in a + b and a != b:
-        return out + ["variable arguments"]
-    if len(a) < len(b):
-        out.append("arguments missing")
-    same = lambda a, b: all(x == y or {x, y} <= {"p", "w", "8"} for x, y in zip(a, b))
-    if not same(a, b):
-        pick = lambda s: ([x for x in s if x not in "fd"], [x for x in s if x in "fd"])
-        # macOS and Linux count numbers and floats separately, as the EE does; Windows does not
-        out.append("order" if all(same(x, y) for x, y in zip(pick(a), pick(b))) else "argument")
+def split(arguments):
+    out, depth, at = [], 0, 0
+    for i, c in enumerate(arguments):
+        depth += (c == "(") - (c == ")")
+        if c == "," and depth == 0:
+            out.append(arguments[at:i])
+            at = i + 1
+    return out + [arguments[at:]]
+
+
+def read(path):
+    """({defined function: Shape}, {declared function: Shape}) of a file"""
+    if not os.path.exists(path):
+        return {}, {}
+    text = re.sub(r"^#.*$", "", open(path, encoding="latin-1").read(), flags=re.M)
+    body = re.sub(r"extern[^;]*;", "", text)
+    out = {}, {}
+    for m in FUNCTION.finditer(text):
+        result, name, arguments, end = m.groups()
+        if name in KEYWORDS or "return" in result or "typedef" in result:
+            continue
+        result = re.sub(r"\b(extern|static|__inline__|inline)\b", "", result).strip()
+        used = end == ";" and re.search(r"(=|return|\(|,|!|&&|\|\|)\s*(\([^()]*\)\s*)?%s\(" % name, body)
+        out[end == ";"][name] = Shape("".join(kind(x) for x in split(arguments)) + ("." if "..." in arguments else ""), result, bool(used))
     return out
 
 
+def problems(declared, defined):
+    pairs = list(zip(declared.args, defined.args))
+    if any({a, b} == {"P", "I"} for a, b in pairs):
+        yield "args"
+    if len(declared.args) < len(defined.args) and "." not in defined.args:
+        yield "few"
+    if any("F" in (a, b) and a != b and "?" not in (a, b) and "." not in (a, b) for a, b in pairs):
+        yield "order"
+    if declared.used and declared.result != "void" and (defined.result == "void" or ("*" in declared.result) != ("*" in defined.result)):
+        yield "result"
+
+
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("decomp")
-    p.add_argument("--scan", required=True)
-    p.add_argument("--all", action="store_true")
-    a = p.parse_args()
-    os.chdir(ROOT)
-    units, names = overlay_units.load(a.decomp)
-    scans = g.scan([u.src for u in units] + [g.HEADER], a.scan)["files"]
-    game = g.scan(sorted(f for d in ("src/game", "port/platform", "port/libm") for f in glob.glob(d + "/**/*.c", recursive=True) if not f.endswith(".inc.c")), g.GAME)["files"]
-    defined = {}
-    for f, s in game.items():
-        for name, (label, body, static, sig, where) in s["functions"].items():
-            if body and not static:
-                defined[label] = sig, where
-    placed = collections.defaultdict(dict)
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    units, _ = overlay_units.load(sys.argv[1])
+    files = {u.src: read(os.path.join(ROOT, u.src.replace("overlays/group11/", "port/overlays/code/"))) for u in units}
+    at = collections.defaultdict(dict)
     for u in units:
-        fs = scans[u.src]["functions"]
-        for number, spots in u.spots.items():
-            for start, end, symbols in spots:
+        for overlay, spots in u.spots.items():
+            for start, _, _ in spots:
                 for offset, name in u.functions:
-                    if name in fs and fs[name][1]:
-                        placed[number].setdefault(start + offset, (fs[name][3], fs[name][4], name))
+                    at[overlay][start + offset] = (u.src, name)
     found = collections.defaultdict(set)
-    data = collections.defaultdict(set)
     for u in units:
-        for name, (label, body, static, sig, where) in scans[u.src]["functions"].items():
-            if body or label not in u.undefined:
-                continue
-            for number, spots in u.spots.items():
-                for start, end, symbols in spots:
-                    at = symbols.get(label)
-                    if at is None or at < overlay_units.BASE:
-                        d = defined.get(label) or defined.get(names.get(label))
-                        if d and (a.all and d[0] != sig or wrong(sig, d[0])):
-                            found[where, name, sig, *d].add(number)
-                    elif at in placed[number]:
-                        d = placed[number][at]
-                        if a.all and d[0] != sig or wrong(sig, d[0]):
-                            found[where, name, sig, *d[:2]].add(number)
-                    else:
-                        data[where, name].add((number, hex(at)))
-    for (where, name, sig, other, there), numbers in sorted(found.items()):
-        print(f"{where}: {name} {sig}  but {other} at {there}: {', '.join(wrong(sig, other))}  [{len(numbers)} overlays, {min(numbers)}]")
-    for (where, name), numbers in sorted(data.items()):
-        print(f"{where}: {name} is no function in {len(numbers)} overlays, {min(numbers)}")
+        for overlay, spots in u.spots.items():
+            for _, _, symbols in spots:
+                for name, address in symbols.items():
+                    declared = files[u.src][1].get(name)
+                    source, function = at[overlay].get(address, (None, None))
+                    defined = files.get(source, ({}, {}))[0].get(function)
+                    if declared and defined:
+                        for p in problems(declared, defined):
+                            found[p, u.src, name, declared.args, source, function, defined.args, declared.result, defined.result].add(overlay)
+    for (p, file, name, a, source, function, b, r, q), overlays in sorted(found.items()):
+        print(f"{p:6} {file}: {r} {name}({a}), but {source}: {q} {function}({b}) in {', '.join(map(str, sorted(overlays)))}")
+    print(f"{len(found)} calls")
 
 
 if __name__ == "__main__":
