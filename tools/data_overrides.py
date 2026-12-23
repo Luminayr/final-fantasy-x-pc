@@ -33,8 +33,8 @@ TYPES = {
     "g_OpModelOrderingTable": pick("OpChain10", 0x1000),
     # Ch_InitAll clears 40; labels of members would end it at 36.
     "chrblk": array_of(40),
-    # The label after the first camera is a member of it.
-    "g_MsCameras": pick("MsCameraState", 2),
+    # MsCameraInit clears three. The label after the first camera is a member of it.
+    "g_MsCameras": pick("MsCameraState", 3),
     # Begins inside the first camera, so the last of its elements would end behind the table. One shows that the layouts agree.
     "g_MsCameraTracks": pick("MsCameraTrackPair", 1),
     # Eight lists each; the lists themselves follow and have no label.
