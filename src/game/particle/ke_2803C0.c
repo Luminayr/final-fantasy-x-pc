@@ -96,11 +96,60 @@ extern union {
 #define KE_BP_BEFORE_V (offsetof(KeThBP, v) - sizeof(KeThVtx))
 
 /*
- * Draws one trail as a triangle strip.  The five stages below are GNU C nested functions: each is entered with the
- * static chain in $v0 (`daddu $v0, $sp, $zero` in front of every call) and reaches the strip state `st`, which lives
- * in the frame of KeThBP_MkGifPk, through it.  They also share the VU0 registers set up here ($vf1-$vf4 camera matrix,
- * $vf5/$vf6 colours and $vf8/$vf9 their steps, $vf7/$vf10 scale and clip constants, $vf11-$vf13 the last three points).
+ * The stages of KeThBP_MkGifPk, which draws one trail as a triangle strip.  In the original they are GNU C nested functions
+ * that reach the strip state through the static chain; here it is a parameter.  They also share the VU0 registers that
+ * KeThBP_MkGifPk sets up ($vf1-$vf4 camera matrix, $vf5/$vf6 colours and $vf8/$vf9 their steps, $vf7/$vf10 scale and clip
+ * constants, $vf11-$vf13 the last three points).
  */
+
+/* first triangle of the strip: projects the points in $vf11/$vf12, loads the third */
+static void KeThBP_MkGifPkStripStart(KeStrip *s)
+{
+    KeQw *tags = g_KeThGifTagTable;
+
+    KE_STRIP_START(s, tags);
+    s->left--;
+}
+
+/* strip body: one segment (two vertices) per pass */
+static void KeThBP_MkGifPkStripBody(KeStrip *s)
+{
+    KeQw *tags = g_KeThGifTagTable;
+
+    KE_STRIP_BODY(s, tags);
+}
+
+/* strip end */
+static void KeThBP_MkGifPkStripEnd(KeStrip *s)
+{
+    KeQw *tags = g_KeThGifTagTable;
+
+    s->tagAt = s->pkt;
+    KE_STRIP_END(s, tags);
+    s->pkt = (KeQw *)((u8 *)s->pkt + 0xD0);
+}
+
+/* next segment position into $vf11 */
+static void func_00280F90(KeStrip *s)
+{
+    u8 *cur = s->cur;
+
+    KE_STRIP_LOAD_FIRST(cur);
+    s->cur = cur + s->stride;
+    s->left--;
+}
+
+/* next segment position into $vf12 */
+static void func_00280FD0(KeStrip *s)
+{
+    u8 *cur = s->cur;
+
+    KE_STRIP_LOAD_SECOND(cur);
+    s->cur = cur + s->stride;
+    s->left--;
+}
+
+/* Draws one trail as a triangle strip */
 int KeThBP_MkGifPk(KeThDrawArg *a)
 {
     KeStrip *st;
@@ -108,59 +157,6 @@ int KeThBP_MkGifPk(KeThDrawArg *a)
     KeThBP *bp;
     u8 *start;
     KeStripEnd *end;
-
-    /* first triangle of the strip: projects the points in $vf11/$vf12, loads the third */
-    void KeThBP_MkGifPkStripStart(void)
-    {
-        KeQw *tags = g_KeThGifTagTable;
-        KeStrip *s = st;
-
-        KE_STRIP_START(s, tags);
-        {
-            s32 n = s->left;
-            n--;
-            s->left = n;
-        }
-    }
-    /* strip body: one segment (two vertices) per pass */
-    void KeThBP_MkGifPkStripBody(void)
-    {
-        KeQw *tags = g_KeThGifTagTable;
-        KeStrip *s = st;
-
-        KE_STRIP_BODY(s, tags);
-    }
-    /* strip end */
-    void KeThBP_MkGifPkStripEnd(void)
-    {
-        KeQw *tags = g_KeThGifTagTable;
-        KeStrip *s;
-
-        st->tagAt = st->pkt;
-        s = st;
-        KE_STRIP_END(s, tags);
-        s->pkt = (KeQw *)((u8 *)s->pkt + 0xD0);
-    }
-    /* next segment position into $vf11 */
-    void func_00280F90(void)
-    {
-        KeStrip *s = st;
-        u8 *cur = s->cur;
-
-        KE_STRIP_LOAD_FIRST(cur);
-        s->cur = cur + s->stride;
-        st->left--;
-    }
-    /* next segment position into $vf12 */
-    void func_00280FD0(void)
-    {
-        KeStrip *s = st;
-        u8 *cur = s->cur;
-
-        KE_STRIP_LOAD_SECOND(cur);
-        s->cur = cur + s->stride;
-        st->left--;
-    }
 
     if (a->bp->activeTail + a->bp->activeHead < 3) {
         return 0;
@@ -208,23 +204,23 @@ int KeThBP_MkGifPk(KeThDrawArg *a)
     if (st->count0 != 0) {
         st->left = st->count0;
         st->cur = st->src0;
-        func_00280F90();
+        func_00280F90(st);
         if (st->left == 0) {
             st->cur = st->src1;
             st->left = st->count1;
             goto second; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
-        func_00280FD0();
+        func_00280FD0(st);
         if (st->left == 0) {
             st->cur = st->src1;
             st->left = st->count1;
             goto third; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
-        KeThBP_MkGifPkStripStart();
+        KeThBP_MkGifPkStripStart(st);
         st->count0--;
-        KeThBP_MkGifPkStripBody();
+        KeThBP_MkGifPkStripBody(st);
         if (st->count1 == 0) {
-            KeThBP_MkGifPkStripEnd();
+            KeThBP_MkGifPkStripEnd(st);
             goto done; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
         st->left = st->count1;
@@ -233,14 +229,14 @@ int KeThBP_MkGifPk(KeThDrawArg *a)
     } else {
         st->cur = st->src1;
         st->left = st->count1;
-        func_00280F90();
+        func_00280F90(st);
     second:
-        func_00280FD0();
+        func_00280FD0(st);
     third:
-        KeThBP_MkGifPkStripStart();
+        KeThBP_MkGifPkStripStart(st);
     rest:
-        KeThBP_MkGifPkStripBody();
-        KeThBP_MkGifPkStripEnd();
+        KeThBP_MkGifPkStripBody(st);
+        KeThBP_MkGifPkStripEnd(st);
     }
 done:
     end = (KeStripEnd *)st->pkt;

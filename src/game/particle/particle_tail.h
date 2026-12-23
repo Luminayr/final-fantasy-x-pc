@@ -99,6 +99,18 @@ extern float eff_sin_t[];
     *(u_long128 *)(uptr)&(rows)[3] = ((u_long128 *)(source))[3]; \
 }
 
+/* A GNU C nested function of the two drawers in the original.
+ * VU0_TAIL_LOAD_RING replaces the initial scratch values loaded by
+ * VU0_TAIL_SETUP before the renderer uses them. */
+static inline void tailSetup(TailBuf *buf, ScriptWork *base, T6_ColMgr *mng)
+{
+    TAIL_COPY_MATRIX(buf->view, g_pppWorldViewMatrix);
+    TAIL_COPY_MATRIX(buf->proj, g_pppScreenMatrix);
+    buf->out[0].w = 0.0f;
+    buf->out[1].w = 0.0f;
+    VU0_TAIL_SETUP(buf, base->m10, mng->pose.scale);
+}
+
 static inline void tailClearColors(TailStorage *w)
 {
     w->colorGroups[0] = 0;
