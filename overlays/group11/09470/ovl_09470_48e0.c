@@ -1,3 +1,4 @@
+#include "ovl_resident.h"
 #include "ffx/model_work.h"
 #include "common.h"
 
@@ -23,9 +24,8 @@ typedef struct {
 } Arg49A8;
 
 struct Chr;
-extern s32 op_mdc_size_get(void *chr, u32 mode, u32 flag);
 
-void ovl_09470_48e0(Arg48E0 *s0)
+void EgoChrOvr_build_mdc(Arg48E0 *s0)
 {
     Ovl09341Obj_28b0 *s2 = s0->obj;
     void *s1 = s2->p88->p58;
@@ -45,7 +45,7 @@ void ovl_09470_48e0(Arg48E0 *s0)
     }
 }
 
-void ovl_09470_49a8(Arg49A8 *a)
+void EgoChrOvr_set_tex_mode(Arg49A8 *a)
 {
     Ovl09341Obj_28b0 *a1 = a->obj;
 

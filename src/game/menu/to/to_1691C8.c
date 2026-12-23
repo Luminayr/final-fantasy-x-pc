@@ -935,8 +935,6 @@ done:
     return dst;
 }
 
-int sceGsSetDefLoadImage(void *, s16, s16, s16, s16, s16, s16, s16);
-int sceGsExecLoadImage(void *, void *);
 
 void HddKabe_LoadImage(s32 *a0, s32 *a1, s32 *a2)
 {
@@ -1045,7 +1043,8 @@ extern void hdd_DrawProgress(void);
 extern void hdd_kabe_disp(void);
 extern void menu_list_drawShape(u8 *, To16AC00Ent *, int, int);
 extern void GsPkt_TexturedSprite(u8 *, s32, s32, int, int, int, int);
-extern void HddKabe_FramePacket();
+union ToGifQword;
+void HddKabe_FramePacket(union ToGifQword *p, int x, int y, int w, int h);
 extern u8 *TOAdpValueFontLClutRight(u8 *, int, int, int, int);
 extern u8 *TOAddPktMesValue(u8 *, int, int, int, int);
 extern u8 *TOAddPktBaseMesFontLClutRGBA(u8 *, int, u8 *, int, int, int, int, int, int, int);
@@ -1576,7 +1575,7 @@ sptr HelpMem_Get(int a0, int a1)
     ret = TOMenuGetHelpWorkAdrs() + g_HelpMemUsed;
     g_HelpMemUsed += a1;
     if (g_HelpMemUsed >= max) {
-        ((void (*)(int, char *, char *, int, int))yiAssert)(0, g_AssertErrPrefix, g_HelpMemGetAssertMsg, g_HelpMemUsed, max); /* DEBT(CAST) */
+        yiAssert(0, g_AssertErrPrefix, g_HelpMemGetAssertMsg, g_HelpMemUsed, max); /* DEBT(CAST) */
     }
     return ret;
 }
@@ -1621,11 +1620,9 @@ extern s32 D_0057CB8C;
 extern s32 g_HddProgressFrame;
 void TOMenuClearControlPadBuff(void);
 struct FtcHdr;
-int TOFTCTransfer(struct FtcHdr *p);
 int sa_task_buff_size_get(int);
 SaTaskGroup *sa_task_init2(int n, SaTaskGroup *grp, int owned);
 void SetFileTables(void);
-void disk_open_check_set(u8);
 void hdd_ins_size_check(void);
 
 void sa_menu_start(u32 arg0)
@@ -1783,7 +1780,7 @@ sptr SaMenuGetFtcBuf(void) {
     return g_SaMenuFtcBuf;
 }
 
-typedef union {
+typedef union ToGifQword {
     u_long128 q;
     struct {
         u64 d0;

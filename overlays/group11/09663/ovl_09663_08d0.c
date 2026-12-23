@@ -15,8 +15,8 @@ extern ScriptSlotCallback g_tbl_428[];
 extern P8SeqCmd g_tbl_480[];
 extern P8Targets g_tbl_4d0;
 extern P8Fade g_fade_4f30[2];
-extern void fn_ovl_0bb0(struct ScriptWork *, int);
-extern void fn_ovl_0b28(P8Task *);
+extern void blizzara_uw_draw_ice_cb(struct ScriptWork *, int);
+extern void effect_env_tri_particles_task(P8Task *);
 extern void particle_apply_damage(P8PObj *);
 
 extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
@@ -32,7 +32,7 @@ extern void effect_set_map_color_mod(int);
 extern P8Task *effect_task_alloc(P8TaskFn);
 extern void effect_task_enqueue(P8Task *);
 
-int ovl_09663_08d0(void)
+int snow_flurry_uw_scene_init(void)
 {
     s8 order[16];
     u8 *heap = g_heap_base;
@@ -51,7 +51,7 @@ int ovl_09663_08d0(void)
     effect_targets_pick_weighted_hits(order);
     obj = g_obj_5000;
     heading = effect_target_get_yaw(-1);
-    g_tbl_428[15] = fn_ovl_0bb0;
+    g_tbl_428[15] = blizzara_uw_draw_ice_cb;
 
     for (i = 0; i < g_tbl_4d0.total; i++) {
         int slot = order[i];
@@ -74,6 +74,6 @@ int ovl_09663_08d0(void)
     effect_screen_fade_gray_start(g_fade_4f30, 1.0f, 0.5f, 8, 0);
     effect_screen_fade_gray_start(&g_fade_4f30[1], 0.5f, 1.0f, 0x10, delay + 0x14);
     effect_set_map_color_mod(1);
-    effect_task_enqueue(effect_task_alloc(fn_ovl_0b28));
+    effect_task_enqueue(effect_task_alloc(effect_env_tri_particles_task));
     return 0;
 }

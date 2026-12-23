@@ -63,8 +63,8 @@ extern u8 D_01B01710[];
 
 float MsGetChrHeight(s32);
 float MsGetChrBtlPosHeight(s32);
-void func_01B02E70(void *);
-void func_01B042C8(void *);
+void heave_launch_task(void *);
+void EgoChrDraw_init(void *);
 void func_01B05650(void *);
 void func_01B05768(void *);
 void func_01B05848(void *);
@@ -91,7 +91,7 @@ typedef struct {
 DEF_CALL3(EgoTask_init)
 DEF_CALL2(EgoTaskTag_push_back)
 DEF_CALL2(func_01B05B20)
-DEF_CALL4(func_01B042C8)
+DEF_CALL4(EgoChrDraw_init)
 DEF_CALL2(func_01B08CE8)
 DEF_CALL2(func_01B05B90)
 DEF_CALL2(func_01B091B8)
@@ -108,11 +108,11 @@ static __inline__ void call_func_01B05768(void *a, u8 b)
     func_01B05768(&m);
 }
 
-void func_01B03308(Ovl09245Task *a0, EgoChr *a1, Ovl09245Table_09245_01b03308 *a2, s32 a3)
+void heave_launch_start(Ovl09245Task *a0, EgoChr *a1, Ovl09245Table_09245_01b03308 *a2, s32 a3)
 {
     s32 i;
 
-    call_EgoTask_init(a0, func_01B02E70, a0);
+    call_EgoTask_init(a0, heave_launch_task, a0);
     call_EgoTaskTag_push_back(D_01B00A30.f00, a0);
 
     a0->w20 = a3;
@@ -125,7 +125,7 @@ void func_01B03308(Ovl09245Task *a0, EgoChr *a1, Ovl09245Table_09245_01b03308 *a
         call_func_01B05768(&a2->entries[i], 0xFF);
     }
 
-    call_func_01B042C8(D_01B02050, D_01B00A68, a2, (void *)0xFF);
+    call_EgoChrDraw_init(D_01B02050, D_01B00A68, a2, (void *)0xFF);
     call_func_01B08CE8(D_01B01260.f30, D_01B00A30.f18);
     call_func_01B05B90(a1, &D_01B01260.f50);
     D_01B01260.f5C = 1.0f;

@@ -928,7 +928,7 @@ void *opps_mdc_init(OpMdDrawReq *a0, ScriptThread *a1, OpusPool *a2, ScriptSub *
     a0->lightColors = (Vec4 *)r_a1;
     hd = owu_chr_hd[a3->characterId];
     Ch_TextureLoadImage(hd, -1);
-    Ch_TextureLoadClut(hd, -1);
+    EE_PROTO(int (*)(Chr *, int), Ch_TextureLoadClut)(hd, -1);
     if (a4 != -1) {
         return (void *)op_oef2_a_get(a2->resources[a3->resourceIndex].effect, 4, a4);
     }
@@ -1002,7 +1002,7 @@ void opps_mdc_parallel4_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *p
 }
 
 
-int opps_mdc_point4_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool, ScriptSub *sub, const s16 *args)
+void opps_mdc_point4_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool, ScriptSub *sub, const s16 *args)
 {
     OpusPool *lightPool = pool;
     OpMdDrawReq *draw = req;

@@ -3,7 +3,7 @@
 A native port of Final Fantasy X (PS2, PAL) built from the
 [decompilation](https://github.com/khasinski/final-fantasy-x-decomp). Targets: macOS arm64, Linux arm64 and x86-64, Windows x86-64.
 
-**Status: the game runs without a picture and without sound.** On macOS arm64 the program loads everything from the user's own copy
+**Status: the game runs without picture and sound on macOS arm64, from the logos through the first two battles (scripted input).** On macOS arm64 the program loads everything from the user's own copy
 and plays from the logos through New Game, Dream Zanarkand and the first battles, with scripted input. A renderer, a sound system,
 input devices and the battle effects are missing: see "Stubs" in [docs/PLATFORM.md](docs/PLATFORM.md). The repository holds no game data.
 

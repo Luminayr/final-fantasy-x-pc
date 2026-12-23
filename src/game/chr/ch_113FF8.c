@@ -208,7 +208,7 @@ void Ch_ClothReset2(void *a)
     Ch_ClothResetRelation(chr);
 }
 
-s32 Ch_ClothReset(void *a) /* DEBT(TYPE): declared in funcs.h as returning s32, no value is produced */
+void Ch_ClothReset(void *a)
 {
     Ch_ReserveCalcNorm2(a);
     Ch_ClothReset2(a);
@@ -385,14 +385,12 @@ typedef struct ClothHdrB {
 
 void Sg_CreateVectorFromHV(void *out, float a, float b);
 void sceVu0TransposeMatrix(void *a, void *b);
-void sceVu0InversMatrix(void *a, void *b);
-void sceVu0ApplyMatrix(void *out, void *m, void *in);
 
 #define SPR ((ClothVec4 *)EE_ADDR(0x70000000))
 #define BONE(n) ((u8 *)chr->slots[n].u90)
 
 /* DEBT(TYPE): non-void (no value is produced): v0 stays live at the exit, which keeps the first flag test out of the delay slot */
-s32 Sg_ClothStep(Chr *chr)
+int Sg_ClothStep(Chr *chr)
 {
     float m0[16];
     float m1[16];
@@ -423,10 +421,10 @@ s32 Sg_ClothStep(Chr *chr)
     ClothVec4 *spr = (ClothVec4 *)EE_ADDR(0x70000000);
 
     if (!((s32)(((s64)chr->flags.raw << 11) >> 32) & 1)) {
-        return;
+        NO_RESULT;
     }
     if (!((s32)(((s64)chr->flags.raw << 10) >> 32) & 1)) {
-        return;
+        NO_RESULT;
     }
     scale = chr->param->f3C;
     if ((u32)(chr->u828.flags2 >> 35) & 1) {
@@ -757,6 +755,7 @@ s32 Sg_ClothStep(Chr *chr)
     } while (repeat-- != 0);
     chr->h81C = 0;
     chr->flags.raw &= ~0x800000;
+    NO_RESULT;
 }
 
 void Sg_VecAdd(Vec4 *dst, const Vec4 *a, const Vec4 *b)

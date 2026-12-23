@@ -331,7 +331,7 @@ void op_ffxlight_to_omdlight(u8 *a0, u8 *a1, u32 *a2)
     Sg_LightGetColor(1, a0 + 0x10);
     Sg_LightGetColor(2, a0 + 0x20);
     MMI_SQ_ZERO(0x30, a0);
-    Sg_LightGetColor(3, col);
+    EE_PROTO(int (*)(int, void *), Sg_LightGetColor)(3, col);
     OP_LIGHT_COLOR_RGBA(res, col);
     *a2 = res;
 }
@@ -342,7 +342,7 @@ u32 op_ffxambient_to_omdambient(void)
     float col[4] __attribute__((aligned(16)));
     u32 res;
 
-    Sg_LightGetColor(3, col);
+    EE_PROTO(int (*)(int, void *), Sg_LightGetColor)(3, col);
     OP_LIGHT_COLOR_RGB(res, col);
     return res;
 }
@@ -434,11 +434,6 @@ extern float g_OpMdEtcLightPositions[16];
 extern u8 g_OpMdEtcPacket[];
 extern u_long128 g_OpMdEtcLightMarkerColors[];
 extern u8 g_OpMdEtcLightColors[];
-double _b7590_cos(double) __asm__(PORT_SYMBOL("func_002E8278"));
-double _b7590_sin(double) __asm__(PORT_SYMBOL("func_002E7B28"));
-void sceVu0RotTransPers(void *, void *, void *, int);
-void _b7590_op_packet_add_ot_after_ppp(void *, int, int, int) __asm__(PORT_SYMBOL("op_packet_add_ot_after_ppp"));
-void _b7590_sceVu0InversMatrix(volatile u_long128 *dst, const volatile u_long128 *src) __asm__(PORT_SYMBOL("sceVu0InversMatrix")); /* DEBT(FAKE): qualifiers only steer the call site */
 
 #define B7590_RAD(a) ((a) * 3.1415920257568359375f * 0.00048828125f)
 
@@ -468,19 +463,19 @@ void opu_md_etc_draw(void *model, void *matrix, void *local, void *transform, vo
     v3 = g_OpMdEtcLightVec3;
     m = g_OpMdEtcLightPositions;
 
-    v0[0] = _b7590_cos(B7590_RAD(g_OpMdEtcLightAngle0)) * 40.0;
+    v0[0] = func_002E8278(B7590_RAD(g_OpMdEtcLightAngle0)) * 40.0;
     v0[1] = 0.0f;
-    v0[2] = _b7590_sin(B7590_RAD(g_OpMdEtcLightAngle0)) * 40.0;
+    v0[2] = func_002E7B28(B7590_RAD(g_OpMdEtcLightAngle0)) * 40.0;
     v1[0] = 0.0f;
-    v1[1] = _b7590_cos(B7590_RAD(g_OpMdEtcLightAngle1)) * 40.0;
-    v1[2] = _b7590_sin(B7590_RAD(g_OpMdEtcLightAngle1)) * 40.0;
-    v2[0] = _b7590_cos(B7590_RAD(g_OpMdEtcLightAngle2)) * 0.0;
-    v2[1] = _b7590_cos(B7590_RAD(g_OpMdEtcLightAngle2)) * 40.0;
-    r = _b7590_sin(B7590_RAD(g_OpMdEtcLightAngle2)) * 40.0;
+    v1[1] = func_002E8278(B7590_RAD(g_OpMdEtcLightAngle1)) * 40.0;
+    v1[2] = func_002E7B28(B7590_RAD(g_OpMdEtcLightAngle1)) * 40.0;
+    v2[0] = func_002E8278(B7590_RAD(g_OpMdEtcLightAngle2)) * 0.0;
+    v2[1] = func_002E8278(B7590_RAD(g_OpMdEtcLightAngle2)) * 40.0;
+    r = func_002E7B28(B7590_RAD(g_OpMdEtcLightAngle2)) * 40.0;
     v2[2] = r;
-    v3[0] = _b7590_cos(B7590_RAD(g_OpMdEtcLightAngle3)) * 50.0;
-    v3[1] = _b7590_sin(B7590_RAD(g_OpMdEtcLightAngle3)) * 80.0;
-    r = _b7590_sin(B7590_RAD(g_OpMdEtcLightAngle3)) * 80.0;
+    v3[0] = func_002E8278(B7590_RAD(g_OpMdEtcLightAngle3)) * 50.0;
+    v3[1] = func_002E7B28(B7590_RAD(g_OpMdEtcLightAngle3)) * 80.0;
+    r = func_002E7B28(B7590_RAD(g_OpMdEtcLightAngle3)) * 80.0;
     v3[2] = r;
 
     m[0] = -v0[0];
@@ -520,8 +515,8 @@ void opu_md_etc_draw(void *model, void *matrix, void *local, void *transform, vo
         *(u_long128 *)q = *src++;
         q += 0x30;
     }
-    _b7590_op_packet_add_ot_after_ppp((u8 *)m, (q - (u8 *)m) / 16, 0, 0);
-    _b7590_sceVu0InversMatrix((u_long128 *)local, (const u_long128 *)local);
+    op_packet_add_ot_after_ppp((u8 *)m, (q - (u8 *)m) / 16, 0, 0);
+    sceVu0InversMatrix((u_long128 *)local, (const u_long128 *)local);
     block.request.flags = 0x41C;
     block.request.workBuffer = packet;
     block.request.drawId = 0x88;
@@ -538,7 +533,6 @@ void opu_md_etc_draw(void *model, void *matrix, void *local, void *transform, vo
     block.request.x40 = 0;
     op_md_chara_path3(model, &block.request);
 }
-
 
 void op_md_draw_map_test(OmdH *model, void *matrix, void *packet)
 {
@@ -558,7 +552,6 @@ void op_md_draw_map_test(OmdH *model, void *matrix, void *packet)
     req.x40 = 0;
     op_md_path3(model, &req);
 }
-
 
 extern s32 g_Op1MdDrawSavedRa;
 extern u8 g_OpCameraMatrix[];
@@ -600,7 +593,6 @@ u8 *op1_md_draw(OmdH *a, OpMdDrawReq *req)
     }
 }
 
-
 u8 *op1_mdc_draw(MdcHdr *mdc, OpMdDrawReq *req, void *m2, void *m3, void *m4)
 {
     u8 m0[0x40];
@@ -608,7 +600,7 @@ u8 *op1_mdc_draw(MdcHdr *mdc, OpMdDrawReq *req, void *m2, void *m3, void *m4)
     u8 m80[0x40];
     u8 pad[0x80]; /* DEBT(PADDING): unused stack space */
     void *saved_20;
-    void *saved_2C;
+    void *saved_2C HOST_ONLY(= req->localMatrix); /* never set in the original: a wrong pointer is restored */
     MdcModelEntry *e;
     int i;
     u8 *ret;
@@ -643,7 +635,7 @@ sptr op1_mdc_ref_nolight(MdcHdr *mdc, OpMdDrawReq *req, void *m2, void *m3, void
     u8 m80[0x40];
     u8 pad[0x80]; /* DEBT(PADDING): unused stack space */
     void *saved_20;
-    void *saved_2C;
+    void *saved_2C HOST_ONLY(= req->localMatrix); /* never set in the original: a wrong pointer is restored */
     MdcModelEntry *e;
     int i;
 
@@ -745,11 +737,8 @@ extern char g_OpMdOnefLightErrMsg[];
 extern char g_OpMdCharaPath3Fmt[];
 extern char g_OpMdDrawZbufLightErrMsg[];
 extern void op_matrix_light4_vector(void *, void *, void *);
-extern void op_md_white_vectors(void *, void *, void *);
 extern void op_md_vertex_point4_s16(void *, void *, void *);
 extern void op_md_vertex_point4_float(void *, void *, void *);
-extern void op_unit_m(void *);
-extern int op_gif_dma_wait(void); /* DEBT(TYPE): implicit int in C89 reserves $v0 after call */
 extern OpMdDrawReq *op_md_spr_init(OmdH *omd, OpMdDrawReq *req, void *spr);
 extern void op_md_ref_uv_make(void *omd, void *req, void *spr, void *envBuf, int param, int w, int h);
 void op_md_normal_light4_plus_ffx(void *omd, void *req, void *spr);
@@ -1185,7 +1174,6 @@ u8 *op_md_prim_ot_fog(OmdH *omd, OpMdDrawReq *reqArg)
     sptr r3;
     void *r5;
 
-
     if (op_md_packet_size_check(omd, reqArg->packet, 1) != 0) {
         return reqArg->packet;
     }
@@ -1431,6 +1419,7 @@ u8 *op_md_path3(OmdH *model, OpMdDrawReq *req)
     s32 tmp2;
 
     (void)stackPad;
+    HOST_ONLY(reqBuf = req; omd = model;)
     (reqBuf = req, omd = model);
 
     spIdx = g_OpScratchStackIdx;
@@ -1493,7 +1482,7 @@ u8 *op_md_path3(OmdH *model, OpMdDrawReq *req)
                         }
                     }
                 } else {
-                    op_md_white_vectors(omd, reqBuf, spr);
+                    op_md_white_vectors(omd, (sptr)reqBuf, spr);
                 }
             }
         } else {
@@ -1709,8 +1698,9 @@ next_prim:
             MODEL_EXTRA(spr)->tex0.reg = six;
         }
         {
-            u_long128 t9;
-            savedT9 = t9;
+            /* Saves the EE over the call below. */
+            EE_ONLY(u_long128 t9;)
+            EE_ONLY(savedT9 = t9;)
         }
         func_002B37A0();
         OP_MD_KICK_STATE(spr2);
@@ -3098,6 +3088,7 @@ u8 *op_md_draw_zbuf(OmdH *omdArg, OpMdDrawReq *reqArg, s32 zValArg, u32 alphaReg
     int spIdx;
     sptr tmp3;
 
+    HOST_ONLY(reqBuf = reqArg; alphaReg = alphaRegArg; zVal = zValArg; omd = omdArg;)
     (reqBuf = reqArg, alphaReg = alphaRegArg, zVal = zValArg, omd = omdArg);
 
     reqBuf->flags |= 8;
@@ -3457,7 +3448,7 @@ void *op_shape_draw(OpShapePacket *shapeArg, ShapeDrawParams *draw)
             qwc = (s32)(pkt - (u8 *)hdr) / 16;
             if (flags & 4) {
                 hdr->dma = qwc + 0x6FFFFFFF;
-                op_gif_dma_wait();
+                EE_PROTO(int (*)(void), op_gif_dma_wait)();
                 sceDmaSend(g_OpDmaGif, DMA_SCRATCHPAD_CHAIN(hdr));
                 op_gif_dma_wait();
                 op_spr_free(0x1800);

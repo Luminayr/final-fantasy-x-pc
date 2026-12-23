@@ -7,7 +7,7 @@ extern u8 D_01B01300[];
 
 extern void EgoNdPart_free(void *);
 extern void func_01B0D400(void *);
-extern void func_01B04FF8(void *);
+extern void EgoShake_start(void *);
 extern void func_01B0A210(void *);
 extern void func_01B0A118(void *);
 extern void func_01B0A690(void *);
@@ -40,7 +40,7 @@ typedef struct {
     void *f14;
 } Param6_09247_29e8;
 
-void func_01B029E8(Arg29E8_09247_29e8 *arg) {
+void meteor_rock_task(Arg29E8_09247_29e8 *arg) {
     union {
         Param6_09247_29e8 p6;
         Param4FF8 p7;
@@ -103,7 +103,7 @@ case_0:
         u.p7.f10 = f * 8.0f + 4.0f;
         u.p7.f14 = 30.0f;
         u.p7.f18 = 0;
-        func_01B04FF8(&u.p7);
+        EgoShake_start(&u.p7);
 
         rnd = MsRnd();
         for (i = 0; i < *(s32 *)(s + 0x4A8); i++) {

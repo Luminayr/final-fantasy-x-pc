@@ -50,10 +50,10 @@ extern u8 D_01B0E130[];
 extern void *D_01B0E15C;
 extern int D_01B018C8;
 
-extern void func_01B024C0(void *, void *, void *);
-extern void func_01B03200(void *);
-extern void func_01B034B0(void *);
-extern void func_01B034C8(void *);
+extern void ego_build_ground_omd_256(void *, void *, void *);
+extern void EgoChrs_init(void *);
+extern void EgoChrDraw_mark_done(void *);
+extern void EgoChrDraw_init(void *);
 extern void func_01B04258(void *);
 extern void func_01B07CA8(void *);
 extern void func_01B07D30(void *);
@@ -71,7 +71,7 @@ typedef union {
     u32 u;
 } Reg26A0;
 
-void ovl_09316_26a0(EgoTaskCall *arg0)
+void leaping_swing_scene_task(EgoTaskCall *arg0)
 {
     u8 *r_3_1;
     Reg26A0 r_4_1;
@@ -98,7 +98,7 @@ again:
             p10 = (void *)0x10;
             args.parent = p908;
             args.pC = p10;
-            func_01B03200(a0);
+            EgoChrs_init(a0);
         }
         for (i = 0; i < p950->count; i++) {
             if (p950->entries[i].actor == *D_01B00540) {
@@ -124,7 +124,7 @@ again:
             a0 = &args;
             args.pC = pff;
             args.p8 = p950;
-            func_01B034C8(a0);
+            EgoChrDraw_init(a0);
             args.p8 = st->node;
             args.node = p1460;
             args.parent = p908_s0;
@@ -177,7 +177,7 @@ again:
             r_4_1.p = st->sub40;
             p1420 = (u8 *)EE_ADDR(0x01B00000);
             p1420 += 0x1420;
-            func_01B024C0(r_4_1.p, p1460, p1420);
+            ego_build_ground_omd_256(r_4_1.p, p1460, p1420);
         }
         st->state = 10;
         goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
@@ -320,7 +320,7 @@ again:
     case 10000:
         if (D_01B018C8 & 4) {
             detach = D_01B00E80;
-            func_01B034B0(&detach);
+            EgoChrDraw_mark_done(&detach);
             MsEffectEndMotion(D_01B00530, 0);
             release = &arg0->task->link;
             EgoListItm_unlink(&release);

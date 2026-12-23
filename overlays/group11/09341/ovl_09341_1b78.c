@@ -74,14 +74,14 @@ extern u8 D_01B010D0[];
 extern u8 D_01B01240[];
 extern ObjPT *D_01B0DEEC;
 
-extern void func_01B02580(void *);
-extern void func_01B02878(void *);
-extern void func_01B028B0(void *);
-extern void func_01B02960(void *);
-extern void func_01B029B8(void *);
-extern void func_01B029E8(void *);
-extern void func_01B02A28(void *);
-extern void func_01B02A40(void *);
+extern void EgoChrMat2_init(void *);
+extern void EgoChrOvr_set_fade_range(void *);
+extern void EgoChrOvr_build_mdc(void *);
+extern void EgoChrOvr_set_tex_mode(void *);
+extern void EgoChrOvr_set_blend_params(void *);
+extern void EgoChrOvr_start_alpha_fade(void *);
+extern void EgoChrOvr_enable(void *);
+extern void EgoChrOvr_init(void *);
 extern void EgoFlash_init(void *);
 extern void EgoFlash_start_fade_and_detach(void *);
 extern void func_01B04798(void *);
@@ -99,11 +99,11 @@ extern void func_01B0B2A8(void *);
 extern void func_01B0BB18(void *);
 extern void EgoListItm_unlink(void *);
 
-static __inline__ void call_2a28(void *p) { void *m = p; func_01B02A28(&m); }
+static __inline__ void call_2a28(void *p) { void *m = p; EgoChrOvr_enable(&m); }
 static __inline__ void call_50c0(void *p) { void *m = p; func_01B050C0(&m); }
 static __inline__ void call_cb70(void *p) { void *m = p; EgoListItm_unlink(&m); }
 
-void ovl_09341_1b78(OvlCtx1B78 *ctx)
+void ego_chr_ovr_death_scene_task(OvlCtx1B78 *ctx)
 {
     u8 *r_3_1;
     u8 *r_2_1;
@@ -153,13 +153,13 @@ again:
         msg.w[0].p = p1300;
         msg.w[1].p = p9b8;
         msg.w[2].p = pA60;
-        func_01B02580(&msg);
+        EgoChrMat2_init(&msg);
 
         msg.w[0].p = p1240;
         msg.w[1].p = D_01B009D8;
         msg.w[2].p = pA60;
         msg.w[3].p = p1300;
-        func_01B02A40(&msg);
+        EgoChrOvr_init(&msg);
 
         p1 = msg.s1.w1;
         msg.s1.w1[1].u = D_01B009F4;
@@ -169,7 +169,7 @@ again:
         msg.s1.w1[0].p = p1240;
         p1[4].u = one;
         msg.s1.w1[5].u = 0;
-        func_01B028B0(p1);
+        EgoChrOvr_build_mdc(p1);
 
         {
             s32 a1 = 2;
@@ -182,12 +182,12 @@ again:
             msg.w[1].u = k2;
             msg.w[2].p = ret;
             msg.w[0].p = p1240;
-            func_01B02960(a0p);
+            EgoChrOvr_set_tex_mode(a0p);
         }
 
         msg.w[1].p = op_oef2_a_get(D_01B00578_b, 3, 6);
         msg.w[0].p = p1240;
-        func_01B029B8(&msg);
+        EgoChrOvr_set_blend_params(&msg);
 
         call_2a28(p1240);
 
@@ -394,7 +394,7 @@ again:
             p1[2].f = f200;
             p1[3].f = fm2000;
             p1[4].f = fm4;
-            func_01B02878(a0p);
+            EgoChrOvr_set_fade_range(a0p);
         }
 
         obj->timer = 0;
@@ -462,7 +462,7 @@ again:
         msg.s1.w1[0].p = D_01B01240;
         p1[1].u = 0x78;
         p1[2].u = 0x10;
-        func_01B029E8(p1);
+        EgoChrOvr_start_alpha_fade(p1);
 
         obj->state++;
         break;

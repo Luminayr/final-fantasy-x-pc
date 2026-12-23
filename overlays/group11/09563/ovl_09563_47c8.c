@@ -2,12 +2,12 @@
 
 #include "ovl_resident.h"
 
-extern int op_get_chrhd_all_list(int *);
+extern int op_get_chrhd_all_list(struct Chr **);
 
 
-void func_01B047C8(void)
+void event_hide_all_chr_effects(void)
 {
-    int buf[256];
+    struct Chr *buf[256];
     int n = op_get_chrhd_all_list(buf);
     int i;
     for (i = 0; i < n; i++) {
@@ -15,9 +15,9 @@ void func_01B047C8(void)
     }
 }
 
-void func_01B04820(void)
+void event_show_all_chr_effects(void)
 {
-    int buf[256];
+    struct Chr *buf[256];
     int n = op_get_chrhd_all_list(buf);
     int i;
     for (i = 0; i < n; i++) {

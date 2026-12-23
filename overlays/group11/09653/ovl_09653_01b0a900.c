@@ -28,7 +28,7 @@ extern u8 D_01B07760[];
 extern u8 D_01B08240[];
 extern u8 D_01B092C0[];
 
-extern void func_01B0D5F8(void *);
+extern void EgoTgts_start_fall(void *);
 extern void func_01B14B40(void *);
 extern void func_01B10F60(void *);
 extern float MsGetChrWidth(int);
@@ -47,7 +47,7 @@ typedef union {
     int i;
 } RegA900;
 
-void func_01B0A900(MsgA900 *a0)
+void thors_hammer_short_hits_task(MsgA900 *a0)
 {
     RegA900 b;
     u8 *d760;
@@ -99,7 +99,7 @@ void func_01B0A900(MsgA900 *a0)
 
             frame.u.m0[0] = b.p;
             frame.u.m0[1] = 0;
-            func_01B0D5F8(a0_c20);
+            EgoTgts_start_fall(a0_c20);
         }
         s5->f34 = 7;
         s5->state++;

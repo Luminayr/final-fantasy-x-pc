@@ -29,9 +29,9 @@ extern void *g_ovl_ptr_6528;
 
 extern u8 *MsGetTargetRandomList2(int, int *);
 extern void shape_draw_work_reset_packet(void);
-extern void fn_ovl_0bc8(void);
+extern void effect_motion_particles_anim_wait_task(void);
 extern int effect_targets_find_chr_index(int);
-extern void fn_ovl_1290(void);
+extern void drain_beam_flight_task(void);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_set_map_color_mod(int);
 extern OvlTaskObj_09391_0960 *effect_task_alloc(void *);
@@ -40,7 +40,7 @@ extern void particle_mgr_init(void *, void *, void *, int);
 extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 extern void animated_particle_pool_init(void *, int);
 
-int ovl_09391_0960(void)
+int drain_fury_scene_init(void)
 {
     int count;
     u8 *p = g_ovl_buf;
@@ -66,7 +66,7 @@ int ovl_09391_0960(void)
         work->w51C = 12;
         work->w520 = delay;
         delay += 25;
-        t = effect_task_alloc((void *)fn_ovl_1290);
+        t = effect_task_alloc((void *)drain_beam_flight_task);
         t->w14 = work;
         effect_task_enqueue(t);
     }
@@ -83,7 +83,7 @@ int ovl_09391_0960(void)
     t->b18 = 1;
     effect_task_enqueue(t);
     animated_particle_pool_init(p + 0x180000, 512);
-    t = effect_task_alloc((void *)fn_ovl_0bc8);
+    t = effect_task_alloc((void *)effect_motion_particles_anim_wait_task);
     t->b18 = 2;
     effect_task_enqueue(t);
     return 0;

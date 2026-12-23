@@ -68,13 +68,13 @@ void MsSetChrShadow(u8, s32);
 int MsCheckChrDisableJump(s32);
 int MsSetDamage(int a, int v, int z);
 
-void func_01B02C90(void *, void *, void *);
-void func_01B03308(void *, void *, void *, void *);
-void func_01B044D0(void *);
-void func_01B04530(void *);
+void heave_build_ground_omd(void *, void *, void *);
+void heave_launch_start(void *, void *, void *, void *);
+void EgoShake_start(void *);
+void EgoShake_init(void *);
 void effect_clear_screen_offset(void *);
 void EgoNode_detach(void *);
-void func_01B04930(void *);
+void EgoChrs_init(void *);
 void func_01B05A08(void *);
 void func_01B05AE8(void *);
 void func_01B05C38(void *);
@@ -173,7 +173,7 @@ typedef union {
     Ovl09245Table *p;
 } Reg3628Flag;
 
-void func_01B03628(Ovl09245Arg3628 *arg)
+void heave_scene_task(Ovl09245Arg3628 *arg)
 {
     void *r2_7_1;
     Reg3628Flag flag;
@@ -196,7 +196,7 @@ retry:
                 st.m4930.c = D_01B00670;
                 st.m4930.d = (void *)0x10;
                 st.m4930.a = pA90;
-                func_01B04930(&st.m4930);
+                EgoChrs_init(&st.m4930);
             }
             count = pA90->count;
             for (i = 0; i < count; i++) {
@@ -262,11 +262,11 @@ retry:
                 }
 
                 p1B00->b14C = 1;
-                func_01B02C90(ctx->sub70, &D_01B01410.a, ctx->sub40);
+                heave_build_ground_omd(ctx->sub70, &D_01B01410.a, ctx->sub40);
 
                 st.p[0] = D_01B00FC0;
                 st.p[1] = D_01B00A68;
-                func_01B04530(st.p);
+                EgoShake_init(st.p);
                 ctx->state = 10;
             }
         }
@@ -539,13 +539,13 @@ retry:
                         m44->f = f10;
                         m44->c = f1;
                         st.s10.u10.m44d0.g = 0;
-                        func_01B044D0(a0);
+                        EgoShake_start(a0);
                     }
                 }
                 {
                     r2_7_1 = p1120;
                     flag.p = pA90;
-                    func_01B03308(D_01B020E8, ctx->p1C, flag.p, r2_7_1);
+                    heave_launch_start(D_01B020E8, ctx->p1C, flag.p, r2_7_1);
                 }
                 MsSetChrShadow(D_01B00680, 0);
             } else {

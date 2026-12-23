@@ -32,7 +32,7 @@ extern u8 g_ovl_dat_09b8[];
 extern u8 g_ovl_mgr[];
 extern void *g_ovl_res;
 
-extern void fn_ovl_2968(void);
+extern void ego_multi_hit_strike_damage_task_09s(void);
 extern void fn_ovl_4808(void *);
 extern void fn_ovl_8500(void *);
 extern void fn_ovl_9688(ComponentTransformInit *msg);
@@ -42,7 +42,7 @@ extern void fn_ovl_b7e8(void *);
 extern void EgoTask_init(void *);
 extern void EgoTaskTag_push_back(void *);
 
-void ovl_09729_2ab8(Ovl9729Eff *eff, void *tgt, float scale) {
+void flash_flood_uw_burst_start(Ovl9729Eff *eff, void *tgt, float scale) {
     ComponentCommandBuffer message;
     u8 *p288 = eff->b120;
     u8 *p336 = eff->b150;
@@ -52,7 +52,7 @@ void ovl_09729_2ab8(Ovl9729Eff *eff, void *tgt, float scale) {
     u8 *p998;
 
     message.words[0] = eff;
-    message.words[1] = (void *)fn_ovl_2968;
+    message.words[1] = (void *)ego_multi_hit_strike_damage_task_09s;
     message.words[2] = eff;
     EgoTask_init(message.words);
 

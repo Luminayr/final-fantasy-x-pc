@@ -6,6 +6,8 @@
 #include "oef_overlay.h"
 #include "vu0_overlay.h"
 
+int func_002EF240(const char *format, ...); /* printf */
+
 
 #define DK(sym) ({ double _k; \
     OVL_LD_CONST_A1(_k, sym); _k; })
@@ -42,24 +44,24 @@ extern u8 D_01B06490[];
 extern u8 D_01B86880[];
 
 void Ch_GetPos(void *chr, float *x, float *y, float *z);
-void func_01B005F8(void *res);
-void func_01B00790(Slot80 *o, int bone, float dx);
+void oef2_cue_tex_and_sound_100(void *res);
+void oblitzerator_dust_slot_update(Slot80 *o, int bone, float dx);
 
-void func_01B005F8(void *res)
+void oef2_cue_tex_and_sound_100(void *res)
 {
     op_oef2_set2(res);
     op_oef2_tex_clut_cue_multi(res, 0, 1000, 0x100);
     op_oef2_sound_cue_multi(res, 0, 1000, 0x100);
 }
 
-int func_01B00640(int eff_id)
+int oblitzerator_dust_init(int eff_id)
 {
     D_01B01230 = eff_id;
     func_00266F40();
     func_002EF240(D_01B011D8);
     D_01B01570 = AtelGetCharHandleFromBindPC2(20);
     func_002EF240(D_01B011F0, D_01B01570);
-    func_01B005F8(D_01B06490);
+    oef2_cue_tex_and_sound_100(D_01B06490);
     D_01B0156C = D_01B01574 = D_01B01578 = D_01B0157C = D_01B01580 = D_01B01584 = D_01B01588 = 0;
     return 0;
 }
@@ -74,7 +76,7 @@ int func_01B006E0(void)
     return 0;
 }
 
-int func_01B006E8(void)
+int oblitzerator_dust_ready_poll(void)
 {
     float unused[20];
 
@@ -96,7 +98,7 @@ int func_01B006E8(void)
     return 0;
 }
 
-void func_01B00790(Slot80 *o, int bone, float dx)
+void oblitzerator_dust_slot_update(Slot80 *o, int bone, float dx)
 {
     if (o->slotIndex != 0) {
         o->pose.angles[2] = 0;
@@ -120,7 +122,7 @@ void func_01B00790(Slot80 *o, int bone, float dx)
     }
 }
 
-int func_01B008A8(void)
+int oblitzerator_dust_update(void)
 {
     float a[4];
     float b[4];
@@ -188,8 +190,8 @@ int func_01B008A8(void)
             }
         }
         if (D_01B0157C >= 58) {
-            func_01B00790(&D_01B01440, 12, -2.0f);
-            func_01B00790(&D_01B014C0, 8, 2.0f);
+            oblitzerator_dust_slot_update(&D_01B01440, 12, -2.0f);
+            oblitzerator_dust_slot_update(&D_01B014C0, 8, 2.0f);
         }
         if (g_pppUpdatePaused == 0) {
             D_01B0157C++;

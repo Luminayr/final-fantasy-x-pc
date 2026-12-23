@@ -7,9 +7,9 @@ extern int D_01B01AC4;
 extern float D_01B01AD0[16][4];
 extern int D_01B01BD0[16];
 
-extern void func_01B01300(W3Task *);
+extern void rcef_spark_trail_parent_task(W3Task *);
 
-void func_01B01400(W3Task *t)
+void rcef_spark_trail_hit_check_task(W3Task *t)
 {
     float pos[4];
     Vec4 diff;
@@ -23,5 +23,5 @@ void func_01B01400(W3Task *t)
             D_01B01BD0[i] = 1;
         }
     }
-    func_01B01300(t);
+    rcef_spark_trail_parent_task(t);
 }

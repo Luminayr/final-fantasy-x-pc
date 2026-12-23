@@ -45,7 +45,7 @@ static inline void link_node(EgoNode *n, EgoNode *parent)
     }
 }
 
-void ovl_09431_1f268(RingInit *message)
+void EgoLzrMv_init(RingInit *message)
 {
     RingInit *msg = message;
     RingNode_09431 *n = msg->obj;

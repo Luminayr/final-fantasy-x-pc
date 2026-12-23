@@ -30,8 +30,8 @@ extern int g_ovl_5398;
 extern int g_ovl_539c;
 
 extern void shape_draw_work_reset_packet(P8Task *);
-extern void fn_ovl_0738(P8Task *);
-extern void fn_ovl_07e8(P8Task *);
+extern void provoke_uw_main_task(P8Task *);
+extern void effect_timed_opt1_particle_burst_task(P8Task *);
 extern int effect_get_caster_chr_id(int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern P8Task *effect_task_alloc(P8TaskFn);
@@ -40,7 +40,7 @@ extern void *animated_particle_pool_init(void *, int);
 extern void effect_target_shade_pulse_start(OvlParam_09109_0578 *);
 extern void effect_sound_follower_start(P8SoundFollower *, void *, int *, int);
 
-int ovl_09109_0578(void)
+int provoke_uw_scene_init(void)
 {
     u8 *p = g_ovl_buf;
     int a0;
@@ -84,10 +84,10 @@ int ovl_09109_0578(void)
     animated_particle_pool_init(p + 0x20000, 0x80);
     switch (flag) {
     case 1:
-        effect_task_enqueue(effect_task_alloc(fn_ovl_07e8));
+        effect_task_enqueue(effect_task_alloc(effect_timed_opt1_particle_burst_task));
         break;
     }
-    t = effect_task_alloc(fn_ovl_0738);
+    t = effect_task_alloc(provoke_uw_main_task);
     t->group = 2;
     effect_task_enqueue(t);
     return 0;

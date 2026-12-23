@@ -11,10 +11,10 @@ typedef struct {
 extern Ovl9478Global D_01B00EE8;
 extern Scene9478 *D_01B102F0;
 
-extern void func_01B03970(P8Task *arg0);
-extern void func_01B03A60(void);
+extern void effect_gs_restore_zbuf_clamp_fog(P8Task *arg0);
+extern void effect_gs_restore_zbuf(void);
 extern void func_01B03AF0(void *p, float m[4][4], void *a2, int a3);
-extern void func_01B07A08(int idx, int a1, float f);
+extern void zanmato_spawn_slice_sparks(int idx, int a1, float f);
 extern void *effect_target_get_chr_id(int idx);
 extern void *effect_target_get_handle(int idx);
 extern void effect_target_set_motion_speed(int idx, int a1);
@@ -37,7 +37,7 @@ static inline void vu0_add_xyz(float *dst, float *src) {
     VU0_ADD_XYZ_INPLACE(dst, src);
 }
 
-void func_01B07CD8(P8Task *arg0) {
+void zanmato_sliced_targets_task(P8Task *arg0) {
     float m0[4][4];
     float m1[4][4];
     float v80[4];
@@ -46,7 +46,7 @@ void func_01B07CD8(P8Task *arg0) {
     int i;
     void *tex;
 
-    func_01B03970(arg0);
+    effect_gs_restore_zbuf_clamp_fog(arg0);
     work = D_01B102F0;
     item = work->scene.effects.items;
 
@@ -94,7 +94,7 @@ void func_01B07CD8(P8Task *arg0) {
 
             item->m0[3][1] -= item->speed;
             item->speed -= item->deceleration;
-            func_01B07A08(i, item->alpha, item->height);
+            zanmato_spawn_slice_sparks(i, item->alpha, item->height);
         }
 
         tex = effect_target_get_handle(i);
@@ -130,5 +130,5 @@ void func_01B07CD8(P8Task *arg0) {
         Ch_TextureSetClutBase(tex, -1, -1);
     }
 
-    func_01B03A60();
+    effect_gs_restore_zbuf();
 }

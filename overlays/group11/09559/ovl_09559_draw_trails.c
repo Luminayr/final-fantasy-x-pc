@@ -16,12 +16,13 @@ typedef struct {
 extern Trail_09559 D_01B10B90[512];
 extern float g_pppCameraMatrix[4][4], g_pppScreenMatrix[4][4];
 extern int func_002EC198(double, double);
+extern void *op_shape_draw(void *, ShapeDraw *);
 
 /* Interpolate the xyz coordinates of two trail endpoints. */
 #define LERP_POINT(dst, start, end, t) \
     OVL_LERP_XYZ(dst, start, end, t)
 
-void func_01B05C68(void)
+void scene_line_trail_pool_draw(void)
 {
     ShapeDraw draw;
     float model[4][4], projected[4][4], depth[4][4], point[4];

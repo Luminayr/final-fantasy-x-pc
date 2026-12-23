@@ -89,17 +89,17 @@ void sceVu0CopyVector(void *, void *);
 int MsGetSummonerNum(int);
 u8 *MsGetBattleList(int, int *);
 int MsGetDamageInfo(int a, int b, int *outA, int *outB, int *outC);
-void func_01B05010(BattleActorSlot *);
+void scene_actor_init_from_chr(BattleActorSlot *);
 int scene_actor_find_by_id(BattleActorSlot *, int, int);
 void scene_cue_dual_oef2_textures(void);
 void effect_camera_init_prio8(int);
-void func_01B02528(int);
-void func_01B05EB0(void);
-void func_01B05270(void);
-void func_01B057F0(void);
-void func_01B06608(void *arg0, void *arg1);
+void effect_camera_set_active(int);
+void scene_slot80_pool_clear(void);
+void scene_curve_pool_init(void);
+void scene_slot64_pool_clear(void);
+void scene_after_ot3d_draw_pools(void *arg0, void *arg1);
 
-int func_01B06640(int eff_id)
+int delta_attack_formation_init(int eff_id)
 {
     int cnt;
     int i;
@@ -118,7 +118,7 @@ int func_01B06640(int eff_id)
     }
     for (i = 0; i < 3; i++) {
         BattleActorSlot *p = &D_01B0CBA0[i];
-        func_01B05010(p);
+        scene_actor_init_from_chr(p);
         D_01B0CB30[0] += p->pos1[0];
         D_01B0CB30[2] += p->pos1[2];
     }
@@ -131,14 +131,14 @@ int func_01B06640(int eff_id)
     tlist = MsGetTargetList(D_01B0B400, &D_01B0CB80);
     for (i = 0; i < D_01B0CB80; i++) {
         D_01B0CE10[i].id = tlist[i];
-        func_01B05010(&D_01B0CE10[i]);
+        scene_actor_init_from_chr(&D_01B0CE10[i]);
     }
     if (MsGetRamChrMonster(D_01B0CBA0[0].id) == 0) {
         D_01B0EDC0.id = MsGetSummonerNum(D_01B0CBA0[0].id);
     } else {
         D_01B0EDC0.id = 255;
     }
-    func_01B05010(&D_01B0EDC0);
+    scene_actor_init_from_chr(&D_01B0EDC0);
 
     blist = MsGetBattleList(16, &cnt);
     D_01B0CB84 = 0;
@@ -149,7 +149,7 @@ int func_01B06640(int eff_id)
             !scene_actor_find_by_id(&D_01B0EDC0, 1, id)) {
             BattleActorSlot *q = &D_01B0D490[D_01B0CB84++];
             q->id = id;
-            func_01B05010(q);
+            scene_actor_init_from_chr(q);
         }
     }
     scene_cue_dual_oef2_textures();
@@ -198,10 +198,10 @@ int func_01B06640(int eff_id)
     D_01B0CAD4 = 0;
     D_01B0CB88 = 0;
     effect_camera_init_prio8(0);
-    func_01B02528(0);
-    func_01B05EB0();
-    func_01B05270();
-    func_01B057F0();
-    D_01B0CB8C = op_func_after_ot3d_set(func_01B06608, 0, 0, 0);
+    effect_camera_set_active(0);
+    scene_slot80_pool_clear();
+    scene_curve_pool_init();
+    scene_slot64_pool_clear();
+    D_01B0CB8C = op_func_after_ot3d_set(scene_after_ot3d_draw_pools, 0, 0, 0);
     return 0;
 }

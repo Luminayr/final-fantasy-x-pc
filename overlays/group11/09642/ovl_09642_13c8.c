@@ -12,9 +12,9 @@ extern void effect_chr_dispose_with_mgrp(int);
 extern void effect_motion_seq_end(void *, int);
 extern void effect_camera_free(void);
 
-void func_01B013C8(void)
+void shiva_summon_short_scene_cleanup(void)
 {
-    int p;
+    struct Chr *p;
 
     Ch_Dispose(effect_target_get_handle(1));
     effect_chr_dispose_with_mgrp(0x3013);
@@ -37,8 +37,8 @@ void func_01B013C8(void)
     effect_camera_free();
 }
 
-int func_01B014A0(void)
+int shiva_summon_short_scene_cleanup_cb(void)
 {
-    func_01B013C8();
+    shiva_summon_short_scene_cleanup();
     return 0;
 }

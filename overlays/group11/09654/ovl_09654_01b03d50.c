@@ -11,9 +11,9 @@ extern Tbl0AA8_3D50 g_tbl_0aa8;
 extern Scene9654 *g_ptr_db20;
 
 extern void effect_chr_load_start(s32 a0);
-extern s32 func_01B05940(s32 a0);
+extern s32 zanmato_target_can_slice(s32 a0);
 
-void ovl_09654_01b03d50(void)
+void zanmato_short_load_props_check_slice(void)
 {
     s32 flag = 1;
     s32 arg = 0;
@@ -28,7 +28,7 @@ void ovl_09654_01b03d50(void)
     g_ptr_db20 = m;
 
     for (i = 0; i < g_tbl_0aa8.count; i++) {
-        if (func_01B05940(i) == 0) {
+        if (zanmato_target_can_slice(i) == 0) {
             flag = 0;
             arg = 1;
             break;

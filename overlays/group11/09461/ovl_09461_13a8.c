@@ -2,12 +2,12 @@
 #include "externs.h"
 extern ScaledImpactParticle *D_01B06D68;
 extern s32 D_01B06D6C;
-extern void D_01B014D8(P8Task *);
+extern void stone_breath_particles_draw_task(P8Task *);
 
 extern P8Task *effect_task_alloc(P8TaskFn);
 extern void effect_task_enqueue(P8Task *);
 
-P8Task *ovl_09461_13a8(ScaledImpactParticle *a0, s32 a1)
+P8Task *scaled_impact_particle_pool_init(ScaledImpactParticle *a0, s32 a1)
 {
     s32 i;
     P8Task *s0;
@@ -20,12 +20,12 @@ P8Task *ovl_09461_13a8(ScaledImpactParticle *a0, s32 a1)
     D_01B06D6C = 0;
     D_01B06D70 = a1;
     D_01B06D74 = 0;
-    s0 = effect_task_alloc(&D_01B014D8);
+    s0 = effect_task_alloc(&stone_breath_particles_draw_task);
     effect_task_enqueue(s0);
     return s0;
 }
 
-ScaledImpactParticle *ovl_09461_1440(void)
+ScaledImpactParticle *scaled_impact_particle_pool_alloc(void)
 {
     s32 i;
     s32 idx;

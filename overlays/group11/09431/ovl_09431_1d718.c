@@ -65,7 +65,7 @@ typedef union {
     u8 *b;
     int i;
 } Reg1D718; /* DEBT(TYPE): splitting $2/$5/$18 into separate int and pointer vars alters reg allocation */
-void ovl_09431_1d718(Update_09431 *ctx)
+void total_annihilation_dual_laser_task(Update_09431 *ctx)
 {
     Reg1D718 r2;
     Reg1D718 r5;
@@ -201,7 +201,7 @@ again:
                 msg.eff.f2 = y;
                 msg.eff.f3 = z;
             }
-            func_01B1EC60(updateArgs);
+            EgoShake_start(updateArgs);
             r5.i = obj->index;
 
             if (r5.i == 0) {

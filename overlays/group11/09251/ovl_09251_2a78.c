@@ -136,7 +136,7 @@ static __inline__ void call_f2f0(void *p)
 /* DEBT(FAKE): Some overlay addresses in cases 20-22 are split into 0x01B00000/0x01B10000
  * bases plus offsets to prevent ee-gcc CSE/GCSE from hoisting repeated addresses into
  * callee-saved registers across calls. */
-void func_01B02A78(GravityTask *a0)
+void electrocute_scene_task(GravityTask *a0)
 {
     u8 *r_16_1;
     register union { void *p; s32 i; } r_2_1; /* DEBT(TYPE): unpinned int/ptr causes GCSE hoist (-8B) on pinned $v0 */
@@ -390,7 +390,7 @@ retry:
             msg.copy.target = s2;
             msg.copy.parent = s3;
             msg.copy.source = &((CharacterTransform *)hs1)->transform;
-            func_01B03BA8(&msg.copy);
+            EgoFixMat_init(&msg.copy);
 
             {
                 void *res = D_01B1065C;
@@ -428,7 +428,7 @@ retry:
                 msg.copy.parent = s3;
                 msg.copy.source = &s7->transform;
                 msg.copy.target = p1860;
-                func_01B03BA8(a0p);
+                EgoFixMat_init(a0p);
             }
 
             {

@@ -23,7 +23,7 @@ typedef struct {
     u8 sub594[0x40];
 } Work9662_09662;
 
-extern void fn_ovl_38b8(void);
+extern void ego_multi_hit_strike_damage_task_025s(void);
 extern void EgoTask_init(void *);
 extern void EgoTaskTag_push_back(void *);
 extern void fn_ovl_c1a8(void *);
@@ -33,7 +33,7 @@ extern u8 g_ovl_dat_8b0[];
 extern void *g_ovl_ptr_4d8;
 extern void *g_ovl_ptr_eddc;
 
-void ovl_09662_3cc8(Work9662_09662 *w, void *target, float scale)
+void heat_blaster_uw_burst_start(Work9662_09662 *w, void *target, float scale)
 {
     void *p[10];
     u8 *sub220 = w->sub220;
@@ -47,7 +47,7 @@ void ovl_09662_3cc8(Work9662_09662 *w, void *target, float scale)
     float cm5;
 
     {
-        void *v0_ = (void *)fn_ovl_38b8;
+        void *v0_ = (void *)ego_multi_hit_strike_damage_task_025s;
         p[0] = w;
         p[2] = w;
         p[1] = v0_;

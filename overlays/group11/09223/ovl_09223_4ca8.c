@@ -17,7 +17,7 @@ extern float ego_vec_angle_xz(void *);
 extern int MsSetChrRot(s32, float);
 struct Oef2Hdr;
 extern s32 MsGetDamageResult(s32, u8, void *, void *, void *);
-extern void func_01B04C48(void);
+extern void ego_effect_start_task_clear_frame(void);
 
 extern void *D_01B0004C;
 extern T6_PrOps D_01B00050;
@@ -48,7 +48,7 @@ extern HeapCfg *D_01B0D1F4;
 extern u8 D_01D58200[];
 extern u8 D_01B58200[];
 
-s32 func_01B04CA8(void) {
+s32 seed_burst_init(void) {
     union {
         Args6 p;
         struct {
@@ -175,6 +175,6 @@ s32 func_01B04CA8(void) {
     op_oef2_tex_clut_cue_multi(D_01B004D8, 0, 1000, 2);
     op_oef2_sound_cue_multi(D_01B004D8, 0, 1000, 2);
     D_01B00E14 = (MsGetDamageResult(D_01B004E8, D_01B004F8, &tmp, &tmp, &tmp) == 1);
-    func_01B04C48();
+    ego_effect_start_task_clear_frame();
     return 0;
 }

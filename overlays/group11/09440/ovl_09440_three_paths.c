@@ -110,7 +110,7 @@ static __inline__ PathFrame *stackFrame(PathFrame *base)
     spline->center = 0; \
 } while (0)
 
-void func_01B02D18(void)
+void banishing_blade_three_paths_start(void)
 {
     PathFrame frame;
 
@@ -232,7 +232,7 @@ void func_01B02D18(void)
         delay += 6;
         record->spline.frames = 50;
         record->spline.mode = 2;
-        task = effect_task_alloc(func_01B01FF0);
+        task = effect_task_alloc(banishing_blade_path_task);
         record++;
         task->work = path;
         effect_task_enqueue(task);

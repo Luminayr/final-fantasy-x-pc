@@ -79,21 +79,21 @@ extern void *D_01B1C15C;
 struct AtelRumbleBank;
 extern s32 MsGetSummonerNum(s32);
 
-extern void func_01B0AFE8(void *, void *, void *, void *, void *, void *);
-extern void func_01B0DC20(ParticleTrackerInit *);
+extern void thors_hammer_arcs_start(void *, void *, void *, void *, void *, void *);
+extern void EgoThLine_init(ParticleTrackerInit *);
 extern void func_01B0DCA0(void *);
-extern void func_01B0DDC8(void *);
-extern void func_01B0DE30(void *);
-extern void func_01B0F7F8(ParticleNodeInit *);
+extern void EgoThLine_detach(void *);
+extern void EgoGrpPos_init(void *);
+extern void EgoThCst_init(ParticleNodeInit *);
 extern void func_01B0F8B8(void *);
 extern void func_01B0FAA0(void *);
 extern void EgoThTgt_init(LinkedEffectInit *);
 extern void func_01B0FB78(LinkedEffectNode **);
-extern void func_01B0FCC8(LinkedEffectNode **);
+extern void EgoThTgt_detach(LinkedEffectNode **);
 extern void EgdBlur2_init(BlurNodeInit *);
 extern void func_01B0FDD8(void *);
 extern void func_01B103A8(void *);
-extern void func_01B10410(ColorAndScalarFade *);
+extern void ego_color_scalar_fade_start(ColorAndScalarFade *);
 extern void EgoFlash_init(void *);
 extern void EgoFlash_start_fade(ColorTransitionMessage *);
 extern void EgoFlash_start_fade_and_detach(ColorTransitionMessage *);
@@ -178,7 +178,7 @@ static inline void setup_animation(Msg50 *msg, Msg50 *m, AnimationNode *node,
     m->animation.index = selected;
 }
 
-void func_01B0C000(ArgC000 *arg)
+void ixion_thors_hammer_scene_task(ArgC000 *arg)
 {
     /* DEBT(TYPE): unpinned int/ptr locals change regalloc on pinned $3/$5 */
     typedef union { void *p; int i; } RegS;
@@ -304,7 +304,7 @@ retry:
         m->p.p4 = &D_01B00CF0;
         m50.p.p0 = p6df0;
         m50.p.p8 = p5440;
-        func_01B0DE30(m);
+        EgoGrpPos_init(m);
         {
             void *position;
             r2 = &m50.m60.message;
@@ -353,7 +353,7 @@ retry:
         m50.particle.pool = pool70;
         m50.particle.p40 = p860;
         m50.particle.p48 = p6bd0;
-        func_01B0F7F8(&m->particle);
+        EgoThCst_init(&m->particle);
         m->particle.parent = &D_01B00D30;
         m50.particle.node = p5180;
         m50.particle.p4C = p5230;
@@ -361,16 +361,16 @@ retry:
         m50.particle.pool = pool1fd0;
         m50.particle.p40 = p8b0;
         m50.particle.p48 = p6bd0;
-        func_01B0F7F8(&m->particle);
+        EgoThCst_init(&m->particle);
         m->tracker.parent = &D_01B00D30;
         m50.tracker.node = p5280;
         m50.tracker.particle = p5120;
-        func_01B0DC20(&m->tracker);
+        EgoThLine_init(&m->tracker);
         m->tracker.parent = &D_01B00D30;
         m50.tracker.node = p52c0;
         m50.tracker.particle = p5120;
-        func_01B0DC20(&m->tracker);
-        func_01B0AFE8(&D_01B09DF8, p5120, p5180, p51e0, p5230, p5280);
+        EgoThLine_init(&m->tracker);
+        thors_hammer_arcs_start(&D_01B09DF8, p5120, p5180, p51e0, p5230, p5280);
         {
             struct Oef2Hdr *res = D_01B00848;
             void *src = &D_01B00AB0;
@@ -876,7 +876,7 @@ retry:
             m->blur.transform = &D_01B00AB0;
             m->blur.object = p6e30;
             EgdBlur2_init(&m->blur);
-            START_BLUR_FADE_29(m50, m, colorFade, p6e30, func_01B10410);
+            START_BLUR_FADE_29(m50, m, colorFade, p6e30, ego_color_scalar_fade_start);
             s7->w2C = 0;
             s7->state++;
         }
@@ -921,11 +921,11 @@ retry:
             mB4 = p8fb0;
             func_01B19DC0(&mB4);
             mB8 = p5280;
-            func_01B0DDC8(&mB8);
+            EgoThLine_detach(&mB8);
             mBC = p5280;
             func_01B0DCA0(&mBC);
             mC0 = p52c0;
-            func_01B0DDC8(&mC0);
+            EgoThLine_detach(&mC0);
             mC4 = p52c0;
             func_01B0DCA0(&mC4);
             mC8 = p5120;
@@ -937,11 +937,11 @@ retry:
             mD4 = p5180;
             func_01B0F8B8(&mD4);
             mD8 = p51e0;
-            func_01B0FCC8(&mD8);
+            EgoThTgt_detach(&mD8);
             mDC = p51e0;
             func_01B0FB78(&mDC);
             mE0 = p5230;
-            func_01B0FCC8(&mE0);
+            EgoThTgt_detach(&mE0);
             mE4 = p5230;
             func_01B0FB78(&mE4);
             s7->state++;

@@ -62,10 +62,8 @@ extern u8 D_01B150A0[];
 extern void *D_01B150CC;
 
 struct Chr;
-extern void *Ch_Allocate(s32 id);
 extern s8 Ch_SetShadowMode(struct Chr *chr, int v);
 extern void Ch_ResetMotion(void *);
-extern int Ch_SetHideEffect(void *, s32);
 extern void Ch_SetOrgMatrix(struct Chr *, float *);
 extern void Ch_SetSysMotion(void *, s32, s32);
 extern void Ch_MotionSetHokan(void *, s32);
@@ -81,7 +79,7 @@ extern void func_01B0A900(void *);
 extern void func_01B0A7F8(void *);
 extern void EgoListItm_unlink(void *);
 
-void func_01B07100(Arg7100 *a0) {
+void unused_anima_summon_scene_task(Arg7100 *a0) {
     Work7100 *s5 = a0->f04;
     u8 *p2830 = D_01B02830;
     void *msg[10];

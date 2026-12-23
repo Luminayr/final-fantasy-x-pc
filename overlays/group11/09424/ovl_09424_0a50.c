@@ -43,16 +43,16 @@ extern P8Task *effect_task_alloc(P8TaskFn);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_sound_follower_start(void *, void *, void *, s32);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern void *func_01B01330(void);
+extern void *desperado_get_actor_handle(void);
 extern void effect_screen_blur_start(BlurTrack *, s32);
 extern void effect_screen_shake_start(ParticleShake *, s32);
-extern void func_01B00D10(P8Task *);
-extern void func_01B00DD8(P8Task *);
-extern void func_01B010D0(P8Task *);
+extern void desperado_main_task(P8Task *);
+extern void desperado_shot_task(P8Task *);
+extern void desperado_hit_scan_task(P8Task *);
 extern void func_01B012A8(P8PObj *);
-extern void func_01B012B0(void);
+extern void desperado_muzzle_attach_cb(void);
 
-s32 ovl_09424_0a50(void)
+s32 desperado_scene_init(void)
 {
     u8 *p = D_01B99D80;
     P8PppMgr *mgr;
@@ -78,10 +78,10 @@ s32 ovl_09424_0a50(void)
     p568 = D_01B00568;
     for (i = 0; i < 5; i++, p6990++) {
         s32 val = *p568;
-        particle_mgr_start(mgr, e, 2, val, 0, (void *)func_01B012B0, 0.08f);
+        particle_mgr_start(mgr, e, 2, val, 0, (void *)desperado_muzzle_attach_cb, 0.08f);
         e++;
         p6990->w4D0 = val;
-        t = effect_task_alloc(func_01B00DD8);
+        t = effect_task_alloc(desperado_shot_task);
         p568++;
         t->arg.work = p6990;
         effect_task_enqueue(t);
@@ -98,7 +98,7 @@ s32 ovl_09424_0a50(void)
     effect_sound_follower_start(D_01B082A0, D_01B0D9B0, D_01B00580, 0);
     effect_motion_seq_init(-1, &D_01B06358, D_01B005B0);
     effect_motion_seq_init(-1, &D_01B06378, D_01B005C8);
-    D_01B06378.handle.chr = func_01B01330();
+    D_01B06378.handle.chr = desperado_get_actor_handle();
     D_01B06378.kind = 2;
 
     D_01B08250.onFinish = 0;
@@ -118,9 +118,9 @@ s32 ovl_09424_0a50(void)
     D_01B08270.remaining = 0;
     D_01B08270.flags |= 7;
 
-    t = effect_task_alloc(func_01B010D0);
+    t = effect_task_alloc(desperado_hit_scan_task);
     effect_task_enqueue(t);
-    t = effect_task_alloc(func_01B00D10);
+    t = effect_task_alloc(desperado_main_task);
     t->group = 2;
     effect_task_enqueue(t);
 

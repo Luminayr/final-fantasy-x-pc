@@ -17,18 +17,18 @@ extern u8 g_pppScreenMatrix;
 extern u8 g_pppWorldScreenMatrix;
 
 extern int func_01B063F0(char *, ...);
-extern AnimatedParticle *func_01B06B48(void *, void *);
+extern AnimatedParticle *anim_particle_pool_alloc(void *, void *);
 
 int func_01B053F8(void)
 {
     return 1;
 }
 
-void func_01B05400(void *a0, void *a1, float *a2)
+void blitzoff_spawn_bubble(void *a0, void *a1, float *a2)
 {
     AnimatedParticle *p;
 
-    p = func_01B06B48(a0, a1);
+    p = anim_particle_pool_alloc(a0, a1);
     if (p == 0) {
         return;
     }
@@ -42,7 +42,7 @@ void func_01B05400(void *a0, void *a1, float *a2)
     p->anim.scale = ((float)(func_002EFD78() & 0x7FFF) / 32767.0f) * 0.0625f * 0.100000001f;
 }
 
-void func_01B05588(void)
+void blitzoff_spinball_init(void)
 {
     func_01B063F0(D_01B07008, D_01B051A4);
     g_PppCurrentHeapMgr = &D_01B004C0;
@@ -65,7 +65,7 @@ void func_01B05588(void)
     D_01B053D0[3] = 1.0f;
 }
 
-#define SHARED_FN func_01B05660
+#define SHARED_FN blitzoff_spinball_update
 #define SHARED_S1 D_01B004F0
 #define SHARED_S2 D_01B053D0
 #include "shared/func_01B05660_09549.inc.c"

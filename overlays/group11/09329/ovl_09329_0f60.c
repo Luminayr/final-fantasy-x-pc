@@ -16,11 +16,11 @@ extern u8 effect_apply_damage_all[];
 
 extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 
-void ovl_09329_0f60(u8 *s1)
+void doze_ball_impact_cb(u8 *s1)
 {
     Obj130_09329_0f60 *s0 = &D_01B06D20;
 
     particle_mgr_start(D_01B07358, s0, ARG_A2, 0, 0, effect_apply_damage_all, 0.1f);
     sceVu0CopyVector(s0->vecD0, s1 + 0x260);
-    func_01B010B8(s1);
+    shape_projectile_spawn_bounce_debris(s1);
 }

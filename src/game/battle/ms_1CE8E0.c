@@ -1,5 +1,4 @@
 /* tu_197 0x1ce8e0-0x1d00d8: low; ~Ms (config/tu_map.tsv) */
-#define MsSetWeaponEffectAttribute _hdr_MsSetWeaponEffectAttribute
 #include "common.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
@@ -7,7 +6,6 @@
 #include "ffx/battle_number_event.h"
 #include "ffx/battle_fx_ext.h"
 #include "ffx/battle_core_ext.h"
-#undef MsSetWeaponEffectAttribute
 
 s32 MsEffectGetLastMagicNum(void) {
     return g_BtlLastMagic2;
@@ -80,7 +78,7 @@ void MsEffectForceFree(int a) {
         op_ovl_effect_forced_free();
     } else {
         FlushCache(0);
-        ((int (*)(int))FlushCache)(2); /* DEBT(CAST): FlushCache returns int, declared void in funcs.h */
+        EE_PROTO(int (*)(int), FlushCache)(2);
         if (g_MsEventEffectOverlay != 0) {
             ((void (*)(int))g_MsEventEffectOverlay->callbacks20[0].withoutResult)(g_MsEventEffectId);
         }
@@ -135,7 +133,7 @@ void MsEtEffectReadTex(void) {
     buf = user_malloc(size, 5, g_MsEtEffectTexMemLabel, -1);
     GetCD()->readFile(6, buf, 0, 0);
     GetCD()->f8(0);
-    ((void (*)(void *))func_002D0938)(buf); /* DEBT(TYPE): called with the buffer although defined without parameters */
+    EE_PROTO(void (*)(void *), func_002D0938)(EE_ONLY(buf)); /* DEBT(TYPE): called with the buffer although defined without parameters */
     user_free(buf, 5);
 }
 

@@ -208,7 +208,7 @@ extern AnimationNode D_01B061D0[9];
 extern EgoAncBldDirectional D_01B06AD0;
 extern ResourceNode D_01B0AB50[6];
 
-extern SceneControllerState D_01B0ACA8; /* Updated by func_01B0B778. */
+extern SceneControllerState D_01B0ACA8; /* Updated by ixion_summon_camera_task. */
 extern AnimationPrograms *D_01B1EB7C;
 extern AnimationPrograms *D_01B1EB7C_c62b __asm__(PORT_SYMBOL("D_01B1EB7C"));
 
@@ -218,19 +218,19 @@ extern s32 MsEffectCheckMotion(s32);
 extern void op_et_bindeff(struct Chr *);
 extern int op_oef2_tex_clut_cue_check(s32);
 
-extern void func_01B0F810(void *);
+extern void EgoChrDraw_init_simple(void *);
 extern void func_01B0F878(void *);
-extern void func_01B0F960(void *);
-extern void func_01B0FEF8(EgoAncBldDirectionalInit *);
-extern void func_01B119D8(void *);
+extern void EgoChrDraw_detach(void *);
+extern void EgoAncBld_init_directional(EgoAncBldDirectionalInit *);
+extern void EgoThCst_init(void *);
 extern void func_01B11A98(void *);
 extern void func_01B11C78(void *);
 extern void EgoThTgt_init(void *);
-extern void func_01B11F30(void *);
-extern void func_01B121B0(void *);
+extern void EgoMoveVec_init(void *);
+extern void EgoThTgt_clear_active(void *);
 extern void EgdBlur2_init(BlurNodeInit *);
 extern void func_01B12258(void *);
-extern void func_01B12890(ColorAndScalarFade *);
+extern void ego_color_scalar_fade_start(ColorAndScalarFade *);
 extern void EgoFlash_start_fade(ColorTransitionMessage *);
 extern void EgoFlash_start_fade_and_detach(ColorTransitionMessage *);
 extern void func_01B136B8(void *);
@@ -275,7 +275,7 @@ extern EgoIVec D_01B05150_c52b __asm__(PORT_SYMBOL("D_01B05150"));
 extern u8 D_01B00CA0_c93[] __asm__(PORT_SYMBOL("D_01B00CA0"));
 
 #define p5210 (&D_01B05210[0])
-void ovl_09114_d258(ArgD258 *update)
+void ixion_summon_scene_task(ArgD258 *update)
 {
     ResourceNode *r_17_1;
     void *r_18_p;
@@ -633,7 +633,7 @@ retry:
 
             m60.blur.object = &D_01B042B0;
             EgdBlur2_init(&m60.blur);
-            START_BLUR_FADE(m60, command, colorFade, &D_01B042B0, func_01B12890, 0.05f);
+            START_BLUR_FADE(m60, command, colorFade, &D_01B042B0, ego_color_scalar_fade_start, 0.05f);
             s8->state = 60;
         }
         break;
@@ -700,7 +700,7 @@ retry:
             EgoFlash_start_fade(&m->color);
             r_f20 = 1.0f;
             m90 = &D_01B042B0;
-            func_01B121B0(&m90);
+            EgoThTgt_clear_active(&m90);
             r_21_p = &D_01B00F70;
             m60.p.p0 = p50c0;
             m->p.p4 = r_21_p;
@@ -934,7 +934,7 @@ retry:
             r_21_p = &D_01B04650;
             m60.p.p0 = r_21_p;
             m->p.p4 = f70;
-            func_01B11F30(m);
+            EgoMoveVec_init(m);
             sceVu0CopyVector(((PositionTransition *)r_21_p)->position, p5210->matrix[3]);
             {
                 EgoNode *parent = &D_01B00FB0;
@@ -946,7 +946,7 @@ retry:
                 m->w.w8 = 0xFF;
                 m->p.p4 = parent;
             }
-            func_01B0F810(m);
+            EgoChrDraw_init_simple(m);
             {
                 EgoVec *trailPosition = position;
                 m60.p.p0 = trailPosition;
@@ -1058,7 +1058,7 @@ retry:
                 m60.p.p14 = p970;
                 m60.p.p18 = joint;
                 m60.p.p0 = owner;
-                func_01B119D8(m);
+                EgoThCst_init(m);
                 D_01B0ACA8.state = 400;
                 owner->flags34 |= 0x18;
                 owner->flags54 |= 1;
@@ -1328,7 +1328,7 @@ retry:
             m60.emitter.storage = 0;
             m60.emitter.capacity = 0;
             m60.emitter.stride = 0;
-            func_01B0FEF8(&command->emitter);
+            EgoAncBld_init_directional(&command->emitter);
             emitter->anims[0] = op_oef2_a_get(D_01B00960, 9, 0);
             *(ShapeAnimation *volatile *)&emitter->anims[1] = op_oef2_a_get(D_01B00960, 9, 0);
             {
@@ -1643,7 +1643,7 @@ retry:
         mCC = &D_01B061D0[0];
         func_01B1C7E0(&mCC);
         mD0 = p44f0;
-        func_01B0F960(&mD0);
+        EgoChrDraw_detach(&mD0);
         mD4 = p44f0;
         func_01B0F878(&mD4);
         mD8 = &D_01B042B0;

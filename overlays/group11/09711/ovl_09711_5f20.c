@@ -25,10 +25,10 @@ unsigned short Ch_GetNbElem(void *);
 struct Chr;
 struct Vec4;
 void Ch_ElemGetPos(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out);
-PartEnt_09711_5f20 *func_01B05EE8(void);
-void func_01B05B50(void);
+PartEnt_09711_5f20 *scene_slot80_pool_alloc(void);
+void scene_sprite_step_anim(void);
 
-void func_01B05F20(ChrMin_09711_5f20 *c, int a1, int n, float scale)
+void scene_sprite_pool_spawn_on_bones(ChrMin_09711_5f20 *c, int a1, int n, float scale)
 {
     int nbones;
     PartEnt_09711_5f20 *p;
@@ -36,12 +36,12 @@ void func_01B05F20(ChrMin_09711_5f20 *c, int a1, int n, float scale)
 
     nbones = Ch_GetNbElem(c->hnd);
     while (--n != -1) {
-        p = func_01B05EE8();
+        p = scene_slot80_pool_alloc();
         if (p == 0) {
             break;
         }
         p->a2c = 0;
-        p->cb = func_01B05B50;
+        p->cb = scene_sprite_step_anim;
         p->a28 = a1;
         p->col = 0x40808080;
         r = frnd() - 1.0f;

@@ -192,7 +192,7 @@ extern sptr g_TOPktBuffKickLimit;
 s32 TOGetWordCount(s32 id, u8 *text);
 int TOGetWordCountLimit(int id, u8 *text, int limit);
 s32 TOTextScrollStepLang(MenuCmd *win);
-s32 _TOCloseMessageWaitNormal();
+s32 _TOCloseMessageWaitNormal(MenuCmd *m);
 
 void *TOAdpSetEnvScreenScissor(void *list);
 
@@ -310,7 +310,7 @@ extern Ent8 g_TOBtlCursorQueue[];
 
 void TOInitWindowCallBack(MenuSlot *s);
 
-s32 TOWinGrowRightEnd();
+s32 TOWinGrowRightEnd(MenuSlot *s);
 
 void *TOAdpCursorFlipRGBA(void *list, int a, int b, int c, u8 d, u8 e, u8 f, u8 g);
 
@@ -440,7 +440,6 @@ extern s16 g_TOBtlLimitWinTextY;
 
 extern s32 g_TkMenuSummonCmdCount;
 
-int msVoiceCheckStanby(int a);
 
 extern R4Ptrs *D_0068F0A8[];
 
@@ -488,7 +487,6 @@ extern s32 g_TkBtlEndSpoilWeaponCursor[];
 
 extern u16 *g_BtlEndSaveWeaponList;
 
-int SwapSaveGear(int a, int b);
 
 void _TOBtlGetMainPad(BattleMenuWindow *wk);
 
@@ -502,9 +500,6 @@ extern s32 g_TkMenuEquipListOpen;
 
 void TkMn2GetStatusWeaponMesPos(s16 *out, int a);
 
-u32 MsEtCriticalEffect(int id, int v);
-
-int MsCheckRestMotion(int id, BtlChr *c);
 
 void AtelCommonSetUp(int ctrl_id, u8 *actorWork, ScrBlobQ *bin, AtelTextEntry *messages, int arg4, AtelDbgWork *dbg);
 
