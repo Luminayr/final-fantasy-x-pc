@@ -45,6 +45,10 @@ pointers and numbers. It refuses what it cannot translate, and the tool lists ca
 lists are empty now. `EE_ARGUMENT(x)` at the start of a function accepts a word in place of a pointer, because callbacks are called
 through types that say `int`.
 
+Where a file declares a function of the game with a pointer for a number, or the other way round, the call converts the argument. This matters
+for the key of an effect (serial number, kind, fighter): from a fighter's 17th effect on it looks like an address of the executable. The test
+always uses such a key.
+
 `tools/overlay_units.py` reads from the decomp which file is at which address in which overlay, and what its symbols are there.
 
 ## Names
@@ -82,6 +86,7 @@ An effect is made for certain fighters, places and scripts, which are not there.
 - fighters who are missing are replaced by those who are there, also when an effect looks for one by number or model, and for weapons,
 - movements that the actor does not have last 45 frames, and movements end at fixed times,
 - the marks in movements and the flags that an event script would set come at fixed times,
+- everybody returns to the own place before the next effect,
 - there are always two hits, and water stands at a fixed height.
 
 If an effect does not end on an enemy, it is tried on the party, as that of a monster, on six targets, on itself, and as that of an event. "Ran to its

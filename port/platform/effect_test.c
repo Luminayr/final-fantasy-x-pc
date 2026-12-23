@@ -19,11 +19,17 @@ int MsEventEffectStart(int actor);
 s8 MsEventEffectGetStat(void);
 void MsEventEffectProcess(void);
 BtlChr *MsGetChr(int id);
+int MsSetChrPos(int id, float *pos);
+float Ch_GetRot(struct Chr *chr);
 struct Chr *MsGetWeaponHandle(int id, int n);
 s32 MsGetChrModelID(int arg);
 float Sg_GetSuimen(void);
+extern s32 g_MsEventEffectCounter;
 
 #define ACTOR ((int)ffxOptions.effectActor)
+/* The key of an effect holds a serial number. As the 17th of a fighter, a key looks like the address of a function (0x100200),
+ * and an overlay that treats it as a pointer goes wrong. */
+enum { LATE_SERIAL = 16 };
 enum { PARTY = 7, FIRST_ENEMY = 20, FIGHTERS = 31, PAUSE = 30, CAST_TIME = 60, SIGNAL_TIME = 30, MOVE_TIME = 90, FLAG_TIME = 180, GAME_OVER_TIME = 600, FLAGS = 30, HITS = 2, NEXT = 0, READING, RUNNING };
 /* states of a character's effect, and of an event effect */
 enum { EFFECT_NONE = 0, EFFECT_READ = 1, EFFECT_LOADED = 3, EFFECT_RUNS = 4, EFFECT_OVER = 6, EFFECT_START = 11 };
@@ -253,6 +259,27 @@ static int asEvent(void)
     return ffxOptions.eventEffects || isGameOver(s_Effect);
 }
 
+/* In a battle, the one who acts returns to the own place. Without that, one effect after the other moves the actor, at last out
+ * of the arena, where Slice & Dice looks for the way back to it and does not find any. */
+static void returnToPlaces(void)
+{
+    static struct { struct Chr *chr; float at[4], rotation; } places[FIGHTERS];
+    int i;
+
+    for (i = 0; i < FIGHTERS; i++) {
+        struct Chr *chr = MsGetChr(i)->chr;
+
+        if (chr && places[i].chr != chr) {
+            places[i].chr = chr;
+            MsGetChrPos(i, places[i].at);
+            places[i].rotation = Ch_GetRot(chr);
+        } else if (chr) {
+            MsSetChrPos(i, places[i].at);
+            Ch_SetRot(chr, places[i].rotation);
+        }
+    }
+}
+
 /* For the test of a lost battle: the party dies as from a hit of the first enemy. */
 static void loseBattle(void)
 {
@@ -292,6 +319,8 @@ void ffxEffectTest(void)
         }
         heal();
         AtelAllClearEffectFlag();
+        returnToPlaces();
+        c->magicEffectSerial = g_MsEventEffectCounter = LATE_SERIAL;
         s_ModelsAsked = 0;
         s_Effect = nextEffect();
         if (s_Effect < 0) {
