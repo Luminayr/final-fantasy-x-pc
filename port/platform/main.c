@@ -26,6 +26,11 @@ void ffxStop(const char *reason)
 }
 
 /* Runs on its own thread: only reads, and only when the game is stuck anyway */
+static void crashed(void)
+{
+    ffxLog("crash in frame %u", ffxFrameCount);
+}
+
 static void watch(void)
 {
     static unsigned int last;
@@ -133,6 +138,7 @@ int main(int argc, char **argv)
         return 1;
     }
     loadExecutable();
+    hostCatchCrashes(crashed);
     if (ffxOptions.hangSeconds > 0) {
         hostStartWatchdog(watch);
     }

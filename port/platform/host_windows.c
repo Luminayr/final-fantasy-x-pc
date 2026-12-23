@@ -110,6 +110,21 @@ void hostStartWatchdog(void (*fn)(void))
     }
 }
 
+static void (*s_Crashed)(void);
+
+static LONG WINAPI crash(EXCEPTION_POINTERS *e)
+{
+    s_Crashed();
+    fprintf(stderr, "exception %08lX at %p\n", e->ExceptionRecord->ExceptionCode, e->ExceptionRecord->ExceptionAddress);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+void hostCatchCrashes(void (*fn)(void))
+{
+    s_Crashed = fn;
+    SetUnhandledExceptionFilter(crash);
+}
+
 int hostIsDirectory(const char *path)
 {
     DWORD attributes = GetFileAttributesA(path);

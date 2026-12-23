@@ -1,7 +1,9 @@
 /* Operating system functions for macOS and Linux. */
 #include "host.h"
 #include <dirent.h>
+#include <execinfo.h>
 #include <pthread.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -139,6 +141,35 @@ void hostStartWatchdog(void (*fn)(void))
     s_Fn = fn;
     if (pthread_create(&thread, 0, watchdog, &s_Fn) == 0) {
         pthread_detach(thread);
+    }
+}
+
+static void (*s_Crashed)(void);
+
+static void crash(int number)
+{
+    void *frames[48];
+
+    signal(number, SIG_DFL);
+    s_Crashed();
+    backtrace_symbols_fd(frames, backtrace(frames, 48), STDERR_FILENO);
+    raise(number);
+}
+
+void hostCatchCrashes(void (*fn)(void))
+{
+    static const int numbers[] = { SIGSEGV, SIGBUS, SIGILL, SIGFPE };
+    struct sigaction action, old;
+    unsigned i;
+
+    s_Crashed = fn;
+    memset(&action, 0, sizeof(action));
+    action.sa_handler = crash;
+    action.sa_flags = SA_NODEFER;
+    for (i = 0; i < sizeof(numbers) / sizeof(*numbers); i++) {
+        if (sigaction(numbers[i], 0, &old) == 0 && old.sa_handler == SIG_DFL) {      /* a sanitizer keeps its own */
+            sigaction(numbers[i], &action, 0);
+        }
     }
 }
 

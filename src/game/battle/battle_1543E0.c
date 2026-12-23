@@ -9,7 +9,7 @@
 void MsAtelCameraRect(Actor *a, AtelOpState *op, ScriptCtx *ctx, int which)
 {
     int h = MsAtelGetCamera(a, 0, 0);
-    float v[3];
+    float v[4] = { 0 }; /* read as a quadword */
 
     v[2] = AtelPopStackFloat(a, ctx);
     v[1] = AtelPopStackFloat(a, ctx);
@@ -75,7 +75,7 @@ void MsAtelCameraEyeAddArea(Actor *a, AtelOpState *op, ScriptCtx *ctx, int which
 void MsAtelCameraFocus(Actor *a, AtelOpState *op, ScriptCtx *ctx, int which)
 {
     int h = MsAtelGetCamera(a, 0, 0);
-    float v[3];
+    float v[4] = { 0 }; /* read as a quadword */
     int n1;
 
     v[0] = 0.0f;

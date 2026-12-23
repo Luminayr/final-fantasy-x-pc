@@ -5,6 +5,7 @@
 #include "opp_vu0.h"
 #include "ffx/platform_cd.h"
 #include "ffx/op_trail.h"
+#include "ffx/opus_operand.h"
 #include "ffx/particle_work_ext.h"
 #include "ffx/op_packed_resource.h"
 #include "ffx/particle_vector.h"
@@ -54,12 +55,23 @@ typedef struct {
     s16 count;
 } OppCmdFrameRange;
 
+/* Scripts select a field of AnimWork by its byte offset in the original structure, whose two pointers take 4 bytes each. */
+static inline void *oppAnimField(AnimWork *w, int offset)
+{
+    enum { CONTROL = 2 * sizeof(u32), POSITION = CONTROL + 2 * sizeof(u32) };
+
+    if (offset >= POSITION) {
+        return (u8 *)&w->position + (offset - POSITION);
+    }
+    return (u8 *)&w->control + (offset - CONTROL);
+}
+
 u8 *opp_anmm_scale(ScriptThread *o, OpusPool *b, u8 *pc, AnimWork *w)
 {
     OppCmd16 *p = (OppCmd16 *)pc;
     u16 v = p->arg;
 
-    *(u16 *)((u8 *)w + g_OppAnimChannelOffsetTable[(o->flags & 0x7000) >> 12]) = v;
+    *(u16 *)oppAnimField(w, g_OppAnimChannelOffsetTable[(o->flags & 0x7000) >> 12]) = v;
     return pc + sizeof(*p);
 }
 
@@ -83,7 +95,7 @@ static inline OppCmd16 *oppAddRandomScale(ScriptThread *o, OppCmd16 *p, AnimWork
         idx += (uptr)tbl;
         off = *(s16 *)idx;
         ret = p6 + 1;
-        dst = (u16 *)((u8 *)w + off);
+        dst = oppAnimField(w, off);
         rv += *dst;
         *dst = rv;
         return ret;
@@ -207,7 +219,7 @@ u8 *opp_anmm_rgba3(ScriptThread *o, OpusPool *b, u8 *pc, AnimWork *w)
 u8 *opp_anmm_gw_lf(ScriptThread *o, OpusPool *r, u8 *pc, AnimWork *w)
 {
     OppCmdCopy *p = (OppCmdCopy *)pc;
-    *(float *)((u8 *)w + p->dst) = *(float *)((u8 *)opusSlotAt(r, w->subIndex) + p->src);
+    *(float *)oppAnimField(w, p->dst) = *OPUS_FLOAT_AT(opusSlotAt(r, w->subIndex), p->src);
     return pc + sizeof(*p);
 }
 
@@ -223,7 +235,7 @@ u8 *opp_anmm_gw_bscale(ScriptThread *o, OpusPool *arg1, u8 *pc, AnimWork *w)
     if (scale < 0.0f) {
         scale = -scale;
     }
-    dst = (float *)((u8 *)w + off);
+    dst = oppAnimField(w, off);
     *dst *= scale;
     return pc + sizeof(*p);
 }
@@ -310,7 +322,7 @@ u8 *opp_anmm_scale_cscale(ScriptThread *o, OpusPool *r, u8 *pc, AnimWork *w)
     OppCmdScaleRange *p = (OppCmdScaleRange *)pc;
     ScriptSub *sub = &r->slots.subs[w->subIndex];
     int mode = o->flags & 0xE00;
-    s16 *dst = (s16 *)((u8 *)w + g_OppAnimChannelOffsetTable[(o->flags & 0x7000) >> 12]);
+    s16 *dst = oppAnimField(w, g_OppAnimChannelOffsetTable[(o->flags & 0x7000) >> 12]);
     s16 v = *dst;
     float f = v;
 
@@ -367,7 +379,7 @@ u8 *opp_anmm_gw_wscale(ScriptThread *o, OpusPool *r, u8 *pc, AnimWork *w)
     OppCmd8 *p = (OppCmd8 *)pc;
     u8 ofs = p->arg;
 
-    *(float *)((u8 *)w + ofs) *= opus_cwidth_scale_get(opusSlotAt(r, w->subIndex)->characterId, o->inBattle);
+    *(float *)oppAnimField(w, ofs) *= opus_cwidth_scale_get(opusSlotAt(r, w->subIndex)->characterId, o->inBattle);
     return pc + sizeof(*p);
 }
 

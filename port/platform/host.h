@@ -15,6 +15,9 @@ void hostCoroDestroy(HostCoro *coro);              /* throws a suspended corouti
 /* Calls fn about once per second on a thread of its own. */
 void hostStartWatchdog(void (*fn)(void));
 
+/* On a crash: calls fn (which must do no more than a crashed program can), prints the call stack, ends the program. */
+void hostCatchCrashes(void (*fn)(void));
+
 int hostIsDirectory(const char *path);
 int hostMakeDirectory(const char *path);           /* 0 if it exists afterwards */
 int hostRemove(const char *path);                  /* a file or an empty directory; 0 on success */
