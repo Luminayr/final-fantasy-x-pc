@@ -210,6 +210,12 @@ static void texturePages(const GsState *s, GsPages *pages)
     }
 }
 
+/* Bits of a word that a texture format uses. The game keeps textures in the top byte of its 24-bit frame and depth buffers. */
+static u32 textureBits(u32 psm)
+{
+    return psm == PSMT8H ? 0xFF000000u : psm == PSMT4HL ? 0x0F000000u : psm == PSMT4HH ? 0xF0000000u : psm == PSMCT24 || psm == PSMZ24 ? 0x00FFFFFFu : ~0u;
+}
+
 static void buildState(void)
 {
     u32 prim = mode();
@@ -297,8 +303,10 @@ static void buildState(void)
             s_Indexed = gsBitsPerPixel(psm) <= 8;
             s->flags |= s_Indexed ? GS_INDEXED : 0;
             texturePages(s, &texture);
-            gsPagesOf(&target, s->fpsm, s->fbp, s->fbw, 0, 0, s->fbw * 64, (u32)(c->scissor >> 48 & 0x7FF) + 1);
-            if (s->flags & GS_Z_WRITE) {
+            if (gsBitsPerPixel(s->fpsm) == 16 || (textureBits(psm) & ~s->fbmsk)) {
+                gsPagesOf(&target, s->fpsm, s->fbp, s->fbw, 0, 0, s->fbw * 64, (u32)(c->scissor >> 48 & 0x7FF) + 1);
+            }
+            if ((s->flags & GS_Z_WRITE) && (s->zpsm != PSMZ24 || (textureBits(psm) & 0xFFFFFF))) {
                 gsPagesOf(&target, s->zpsm, s->zbp, s->fbw, 0, 0, s->fbw * 64, (u32)(c->scissor >> 48 & 0x7FF) + 1);
             }
             if (gsPagesMeet(&texture, &target)) {
