@@ -1,0 +1,163 @@
+#include "particle_projectile.h"
+#include "vu0.h"
+
+#include "ovl_vec.h"
+#include "ovl_resident.h"
+static inline void copy_vec(void *dst, void *src)
+{
+    MMI_COPY_VEC_A3(dst, src);
+}
+
+extern s32 D_01B00368[];
+extern s32 D_01B00308[];
+extern s32 D_01B00328[];
+extern float D_01B00348[];
+extern u8 D_01B00388[];
+extern P8PObj D_01B06010[];
+extern CoinEffect *D_01B06008;
+extern u8 D_01B063A0[];
+extern P8PppMgr D_01B06420[];
+extern u8 D_01B0C2B0[];
+
+extern s32 effect_target_get_chr_id(s32);
+extern s32 MsGetBtlGilAmount(s32);
+extern s32 effect_get_caster_chr_id(void);
+extern void effect_target_get_bone_pos(s32, s32, s32, void *);
+extern void effect_target_get_pos(s32, void *, s32);
+extern void vec3_dir_to_pitch_yaw(void *, void *, void *);
+extern float vec3_distance(void *, void *);
+extern void sceVu0DivVectorXYZ(void *, void *, float);
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+extern float effect_target_get_width(s32);
+extern float effect_target_get_ground_y(s32);
+extern void vec3_add_rotated_offset(void *, void *, void *);
+extern void effect_sound_seq_init(void *, void *, void *);
+extern void particle_projectile_start(void *, s32, float);
+extern void effect_script_particles_poll(P8Task *);
+extern void func_01B00E90(ParticleProjectile *);
+extern void func_01B00FE8(ParticleProjectile *);
+
+void ovl_09063_0978(P8Task *task)
+{
+    Vec4 v00;
+    Vec4 v10;
+    Vec4 v20;
+    Vec4 v30;
+    Vec4 v40;
+    s32 s5;
+    s32 s0;
+    s32 s6;
+    s32 i;
+    CoinEffect *coin;
+    s32 s3;
+    float fs2;
+    float fs0f;
+    P8PppMgr *mgr;
+
+    if (--task->arg.value > 0) {
+        return;
+    }
+
+    s5 = MsGetBtlGilAmount(effect_target_get_chr_id(-1));
+    if (s5 < 0) {
+        s5 = 1;
+    }
+    if (s5 >= 10000) {
+        s5 = 9999;
+    }
+
+    {
+        s32 r = effect_get_caster_chr_id();
+        effect_target_get_bone_pos(-1, D_01B00368[r], 0, &v00);
+    }
+    effect_target_get_pos(0, &v10, 4);
+    vec3_dir_to_pitch_yaw(&v20, &v00, &v10);
+    s0 = (s32)(vec3_distance(&v00, &v10) / 3.0f);
+
+    if (s5 >= 6000) {
+        s6 = 3;
+    } else if (s5 >= 3000) {
+        s6 = 2;
+    } else if (s5 >= 1000) {
+        s6 = 1;
+    } else {
+        s6 = 0;
+    }
+
+    mgr = D_01B06420;
+    if (s6 > 0) {
+        s32 step;
+        s32 delay;
+        P8PObj *p;
+        sceVu0SubVector(&v30, &v10, &v00);
+        sceVu0DivVectorXYZ(&v30, &v30, (float)s6 + 1.0f);
+        copy_vec(&v40, &v00);
+        step = s0 / (s6 + 1);
+        delay = step;
+        p = D_01B06010;
+        for (i = 0; i < s6; i++, p++) {
+            P8PObj *r = particle_mgr_start(mgr, p, 8, delay, 0, 0, 0.0075f);
+            sceVu0AddVector(&v40, &v40, &v30);
+            copy_vec(&p->trans.q, &v40);
+            p->trans.f[3] = 1.0f;
+            p->rot.v.x = v20.x;
+            p->rot.v.y = v20.y;
+            *(p->rot.f + 2) = op_random(3.1415927f);
+            r->channels[3] = 0x800;
+            delay += step;
+        }
+    }
+
+    coin = D_01B06008;
+    s3 = 0;
+    v20.x = 0.0f;
+    i = 0;
+    fs2 = -effect_target_get_width(0) * 0.5f;
+    fs0f = effect_target_get_ground_y(0);
+    while (s5 > 0) {
+        float d;
+        if (s5 < D_01B00308[i]) {
+            i++;
+            if (i >= 7) {
+                break;
+            }
+            continue;
+        }
+        if (s3 >= 24) {
+            break;
+        }
+        particle_mgr_start(mgr, &coin->flight.object, D_01B00328[i], 0, 0, 0, 0.01f);
+        copy_vec(&coin->flight.object.trans.q, &v00);
+        copy_vec(coin->flight.target, &v10);
+        d = 3.0f;
+        v30.x = op_random(5.0f);
+        v30.y = op_random(5.0f);
+        v30.z = fs2 + op_random(d);
+        vec3_add_rotated_offset(&v20, coin->flight.target, &v30);
+        if (fs0f < coin->flight.target[1]) {
+            coin->flight.target[1] = fs0f;
+        }
+        coin->flight.manager = D_01B06420;
+        coin->flight.delay = -1;
+        coin->flight.onMove = func_01B00E90;
+        coin->flight.onHit = func_01B00FE8;
+        coin->flight.flags = 2;
+        coin->flight.index = s3;
+        if (s3 == 0) {
+            effect_sound_seq_init(D_01B063A0, D_01B0C2B0, D_01B00388);
+            coin->flight.object.attachment = D_01B063A0;
+        } else {
+            d += op_random(1.0f);
+        }
+        particle_projectile_start(&coin->flight, 1, d);
+        s3++;
+        coin->spin[0] = op_random(0.31415927f);
+        coin->spin[1] = op_random(0.31415927f);
+        coin->spin[2] = op_random(0.31415927f);
+        coin->impactScale = D_01B00348[i];
+        s5 -= D_01B00308[i];
+        coin++;
+    }
+
+    task->top->fn = effect_script_particles_poll;
+}

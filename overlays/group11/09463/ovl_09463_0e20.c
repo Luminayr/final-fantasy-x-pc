@@ -1,0 +1,51 @@
+#include "animated_particle_slot.h"
+#include "ffx/oef2.h"
+
+#include "ovl_resident.h"
+extern s32 D_01B06630;
+extern Oef2Hdr D_01B0C420;
+
+extern void effect_target_get_bone_pos(int, int, int, AnimatedParticleSlot *);
+extern void effect_task_free(void);
+extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
+extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
+
+void ovl_09463_0e20(void)
+{
+    int i;
+
+    s32 v0 = D_01B06630;
+
+    if (v0 <= 0) {
+        effect_task_free();
+        return;
+    }
+    i = 0;
+    do {
+        AnimatedParticleSlot *p = animated_particle_pool_alloc();
+        if (p == 0) {
+            break;
+        }
+        shape_player_init(&p->animation, op_oef2_a_get(&D_01B0C420, 9, 0));
+        effect_target_get_bone_pos(-1, (func_002EFD78() % 155) + 2, 0, p);
+        p->velocity[0] = (frnd() - 1.5f) * 0.5f;
+        p->velocity[1] = (frnd() - 1.0f) * 0.4f;
+        p->velocity[2] = (frnd() - 1.5f) * 0.5f;
+        p->angle = op_random(3.1415927f);
+        p->acceleration[0] = 0.0f;
+        p->acceleration[1] = -0.02f;
+        p->acceleration[2] = 0.0f;
+        p->accelerationScale = 1.0f;
+        p->baseScale = (op_random_p(0.9f) + 0.1f) * 0.1f;
+        p->life = 32;
+        p->colorDuration = 32;
+        p->startColor.rgba[0] = 0xD0;
+        p->startColor.rgba[1] = 0x70;
+        p->startColor.rgba[2] = 0x20;
+        p->endColor.rgba[0] = 0xD0;
+        p->endColor.rgba[1] = 0x70;
+        p->endColor.rgba[2] = 0x20;
+        p->endColor.rgba[3] = 0;
+        i++;
+    } while (i < 2);
+}

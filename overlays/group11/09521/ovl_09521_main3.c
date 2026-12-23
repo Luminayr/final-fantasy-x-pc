@@ -1,0 +1,81 @@
+#include "common.h"
+
+#include "ovl_resident.h"
+#include "externs.h"
+#include "vu0_overlay.h"
+typedef struct PPool_09521_main3 {
+    u8 data[0x70];
+} PPool_09521_main3;
+
+extern void *g_pppPacketPtr;
+
+extern void *D_01B00500;
+extern u8 D_01B009D0[];
+
+extern PPool_09521_main3 D_01B18100[2];
+
+extern char D_01B1B108[];
+
+int func_01B1A348(char *, ...);
+void func_01B1A950(void *);
+void *func_01B1AAE8(void *, void *, void *, float);
+int func_01B1AD18(void *);
+int func_01B1AE70(void *);
+
+void func_01B1A008(void)
+{
+    int i;
+
+    i = 1000000;
+    do { i--; MIPS_NOP(); } while (i != 0);
+    i = 1000000;
+    do { i--; MIPS_NOP(); } while (i != 0);
+    i = 1000000;
+    do { i--; MIPS_NOP(); } while (i != 0);
+    i = 1000000;
+    do { i--; MIPS_NOP(); } while (i != 0);
+    i = 1000000;
+    do { i--; MIPS_NOP(); } while (i != 0);
+}
+
+int func_01B1A0D8(void)
+{
+    int i;
+
+    if (Sg_GetCurExecFrames() == 0 || D_01B004F0 == 0) {
+        return 0;
+    }
+    g_pppPacketPtr = D_01B004F8;
+    D_01B00500 = D_01B004FC;
+    if (AtelGetEffectFlag(1) != 0) {
+        func_01B1AD18(D_01B181F0);
+    }
+    if (AtelGetEffectFlag(2) != 0) {
+        func_01B1AD18(D_01B18300);
+    }
+    if (AtelGetEffectFlag(3) != 0) {
+        func_01B1AD18(D_01B18410);
+    }
+    if (AtelGetEffectFlag(4) != 0) {
+        func_01B1AD18(D_01B18520);
+    }
+    if (AtelGetEffectFlag(5) != 0) {
+        if (func_01B1AD18(D_01B18630) == 0) {
+            func_01B1A348(D_01B1B108, D_01B181E8);
+            MsEffectTerminate(D_01B00504);
+            return 1;
+        }
+    }
+    if (AtelGetEffectFlag(6) != 0) {
+        func_01B1AE70(D_01B18630);
+        func_01B1A348(D_01B1B108, D_01B181E8);
+        MsEffectTerminate(D_01B00504);
+        return 1;
+    }
+    for (i = 0; i < 2; i++) {
+        func_01B1A950(&D_01B18100[i]);
+        D_01B00500 = func_01B1AAE8(&D_01B18100[i], D_01B009D0, D_01B00500, 0.0f);
+    }
+    D_01B181E8++;
+    return 1;
+}

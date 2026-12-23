@@ -1,0 +1,88 @@
+#include "rcef_overlay.h"
+#include "vu0.h"
+#include "vu0_overlay.h"
+
+void rcefGetChrPosOpt(int chr_id, int idx, float *out);
+
+#define VEC3_ADD(d, a, b) RC_VEC3_ADD(d, a, b)
+
+void func_01B01048(W3Task *t);
+void func_01B00BE8(W3Task *t);
+
+/* Launch the effect from caster joint 6 toward the average target position. */
+void func_01B00D68(W3Task *t)
+{
+    RcefObj *o = (RcefObj *)t;
+    float p[4];
+    float c[4];
+    float a[4];
+    float g[4];
+    float tmp[4];
+    float m[20];
+    float kf;
+    float z;
+
+    float h;
+    float thirty;
+    int n = 60;
+    int i;
+    int clear;
+    int caster = D_00313CB0.caster;
+
+    rcefGetChrPosOpt(caster, 6, p);
+    rcefGetChrMatrixOpt(caster, 6, m);
+    kf = -150.0f;
+    VEC3_SCALE(tmp, m + 8, kf);
+    VEC3_ADD(p, p, tmp);
+    kf = 20.0f;
+    VEC3_SCALE(tmp, m + 4, kf);
+    VEC3_ADD(p, p, tmp);
+    z = 0.0f;
+    c[3] = z;
+    c[2] = z;
+    c[1] = z;
+    c[0] = z;
+    for (i = 0; i < D_00313CB0.target_count; i++) {
+        rcefGetChrPosOpt(D_00313CB0.targets[i], 0, tmp);
+        VEC3_ADD(c, c, tmp);
+    }
+    VEC3_SCALE(c, c, 1.0f / (float)D_00313CB0.target_count);
+    VEC3_SUB(a, c, p);
+    /* The original keeps this zero in s7 across the effect setup calls. */
+    /* DEBT(FAKE): Handwritten template uses move to control the emitted instructions. */
+    OVL_MOVE_ZERO(clear);
+    VEC3_SCALE(a, a, 1.0f / (float)n);
+    h = 0.1f;
+    thirty = 30.0f;
+
+    g[0] = 0;
+    g[1] = h;
+    a[1] -= thirty * h;
+    g[2] = 0;
+    g[3] = 0;
+    rcefMainCreateTask(&D_00313CB0, func_01B01048);
+    o->pos[0] = p[0];
+    o->pos[1] = p[1];
+    o->pos[2] = p[2];
+    o->vel[0] = a[0];
+    o->vel[1] = a[1];
+    o->vel[2] = a[2];
+    o->acc[0] = g[0];
+    o->acc[1] = g[1];
+    o->acc[2] = g[2];
+    o->pos[3] = 0;
+    o->vel[3] = 0;
+    o->acc[3] = 0;
+    o->scale[3] = 0;
+    o->scale[0] = 0.26f;
+    o->scale[1] = 0.26f;
+    o->scale[2] = 0.26f;
+    rcefMainKickPar(&D_00313CB0, o, 0, 2);
+    rcefTaskSetSeq(t, func_01B00BE8);
+    {
+
+        int held = clear;
+
+    }
+    rcefTaskWait(t, 54);
+}

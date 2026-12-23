@@ -1,0 +1,35 @@
+/* Twin 3D clipped line + axes helpers for 09575 (0x01B02738..0x01B02A18) and 09574 (0x01B02798..0x01B02A78). */
+#include "common.h"
+#include "externs.h"
+
+#include "ovl_resident.h"
+#include "clip_vert.h"
+typedef unsigned long long u64;
+
+extern u8 g_pppCameraMatrix[];
+extern u8 g_pppScreenMatrix[];
+extern float D_01B00B00[3];
+
+extern void func_01B02458(u32 x0, u32 y0, u32 z0, u32 x1, u32 y1, u32 z1, u64 rgba);
+extern void vu0_ftoi4_xy(s32 *dst, float *src);
+extern void sceVu0DivVectorXYZ(float *, float *, float);
+
+#define SHARED_FN func_01B02738
+#define SHARED_S1 func_01B023F8
+#define SHARED_S2 vu0_ftoi4_xy
+#define SHARED_S3 func_01B02458
+#define SHARED_S4 func_01B02438
+#include "shared/func_01B03E68_09142.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3
+#undef SHARED_S4
+
+#define SHARED_FN func_01B028F8
+#define SHARED_S1 D_01B00B00
+#define SHARED_S2 func_01B02738
+#include "shared/func_01B04028_09142.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2

@@ -1,0 +1,57 @@
+#ifndef FFX_09441_SCENE_H
+#define FFX_09441_SCENE_H
+
+#include "p8_motion.h"
+#include "particle_emit_types.h"
+#include "target_track.h"
+
+/* The orbit and return callbacks reuse the same eight transform records. */
+typedef struct {
+    float matrix[4][4];
+    float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
+    float angle, angularVelocity, angularAcceleration;
+    float startRadius, endRadius;
+    int frames, delay;
+    u8 padAC[4];
+} TargetMotion_09441;
+
+typedef struct {
+    P8PObj objects[5];
+    P8PObj followers[8], impacts[8];
+    float origin[4], center[4], destination[4];
+    ColorTrack colors[3];
+    TargetTrack tracks[8];
+    P8EffectTrack effects[2];
+    u8 attachments[8][0x40];
+    TargetMotion_09441 motion[8];
+    P8Task *motionTask;
+    float initialYaw, targetYaw;
+    int turnFrames, moveFrames, characterKey, ready;
+} SceneWork_09441;
+typedef SceneWork_09441 SceneWork;
+
+extern P8Motion D_01B09388;
+extern SceneWork_09441 *D_01B093A8;
+extern P8PppMgr D_01B092E0;
+extern P8Targets D_01B007C0;
+
+P8Task *effect_task_alloc(P8TaskFn);
+void effect_task_enqueue(P8Task *);
+void effect_task_free(P8Task *);
+void func_01B01850(P8Task *);
+void func_01B018E8(P8Task *);
+void func_01B01F40(P8Task *);
+void func_01B02460(P8Task *);
+void func_01B02738(P8PObj *);
+void func_01B02750(P8PObj *);
+s32 particle_mgr_start(P8PppMgr *, P8PObj *, float, int, int, int, P8PObjFn);
+void particle_mgr_free(P8PppMgr *, P8PObj *);
+
+void effect_target_get_pos(int, float *, int);
+void effect_target_make_scale_rot_mtx(int, float (*)[4], float *);
+void vec3_dir_to_pitch_yaw(float *, float *, float *);
+void vec3_add_rotated_offset(float *, float *, float *);
+void effect_screen_fade_gray_start(P8EffectTrack *, int, int, float, float);
+void effect_color_flash_start(ColorTrack *, int);
+
+#endif

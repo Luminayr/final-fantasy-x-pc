@@ -1,0 +1,61 @@
+#include "scene.h"
+
+s32 ovl_09228_01b008d0(s32 arg0) {
+    Mat4 m00;
+    SceneVector v40;
+    Vec4 v50 __attribute__((aligned(16)));
+    Vec4 v60 __attribute__((aligned(16)));
+    s32 sp70;
+
+    D_01B01940 = arg0;
+    D_01D023C4 = MsGetEff2Chr(arg0);
+    D_01D023C8 = MsGetTargetList(D_01B01940, &sp70)[0];
+    D_01D023CC = MsGetChrHandle(D_01D023C4);
+    D_01D023D0 = MsGetChrHandle(D_01D023C8);
+    MsGetChrPos(D_01D023C8, D_01D023F0);
+    D_01D02600 = (double)MsGetChrHeight(D_01D023C8) * 0.3;
+    D_01D023D4 = -1;
+    D_01D023DC = 0;
+    Ch_GetRootGlobalMatrix(D_01D023D0, D_01D025C0);
+    *(u_long128 *)D_01D025C0[3] = 0;
+    D_01D025C0[3][3] = 1.0f;
+    Ch_ElemGetPos(D_01D023CC, 0xA8, 0, &v50);
+    Ch_ElemGetPos(D_01D023CC, 0xEB, 0, &v60);
+    SetBoneMidpoint(D_01D02420, &v50, &v60);
+    sceVu0UnitMatrix(D_01D024C0);
+    *(u_long128 *)D_01D024C0[3] = *(u_long128 *)D_01D02420;
+    D_01D024C0[3][3] = 1.0f;
+    pppGetRotMatrixX(m00, 0);
+    sceVu0MulMatrix(D_01D02580, D_01D025C0, m00);
+    v40[0] = v40[2] = 0.0f;
+    v40[1] = D_01D02600 * 100.0f;
+    v40[3] = 1.0f;
+    sceVu0ApplyMatrix(v40, D_01D02580, v40);
+    v40[1] -= D_01D02600;
+    D_01D02580[3][0] = D_01D024C0[3][0] + v40[0];
+    D_01D02580[3][1] = D_01D024C0[3][1] + v40[1] + D_01D02600;
+    D_01D02580[3][2] = D_01D024C0[3][2] + v40[2];
+    D_01D02580[3][3] = 1.0f;
+    Ch_SetOrgMatrix(D_01D023D0, D_01D02580[0]);
+    D_01D023D8 = 0;
+    D_01D023C0 = 0x47;
+    func_01B00800(D_01D0C970);
+    func_0029B810(0, 0, -1);
+    _pppInitData(&D_01D02620, D_01B00040);
+    pppInitEnv(&D_01B01B60, &D_01D02620, D_01B01B90, 0x100000);
+    SelectParticleHeap(&D_01B01B60);
+    _pppStartPart(&D_01B01960, 0x1000, PARTICLE_PART(D_01D02620.parts, 0), 1);
+    SelectParticleHeap(&D_01B01B60);
+    _pppStartPart(&D_01B019E0, 0x1000, PARTICLE_PART(D_01D02620.parts, 1), 1);
+    SelectParticleHeap(&D_01B01B60);
+    _pppStartPart(&D_01B01A60, 0x1000, PARTICLE_PART(D_01D02620.parts, 2), 1);
+    SelectParticleHeap(&D_01B01B60);
+    _pppStartPart(&D_01B01AE0, 0x1000, PARTICLE_PART(D_01D02620.parts, 3), 1);
+    D_01B01AE0.slotIndex = 1;
+    D_01B01A60.slotIndex = 1;
+    D_01B019E0.slotIndex = 1;
+    D_01B01960.slotIndex = 1;
+    func_01B00468();
+    func_002EF240(D_01B018F8, D_01B01908, 0x142);
+    return 0;
+}

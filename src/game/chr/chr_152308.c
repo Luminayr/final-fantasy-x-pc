@@ -1,0 +1,52 @@
+/* tu_092 0x152308-0x152420: low; unk_152308 (config/tu_map.tsv) */
+#include "common.h"
+#include "ffx/atel_rumble.h"
+#include "ffx/chr_menu_ext.h"
+#include "ffx/atel_movie.h"
+#include "ffx/chr_atel_ext.h"
+#include "ffx/cd_hdd_install.h"
+
+int Native_504a_ChrMotionActiveOf(Actor *a, AtelOpState *op, ScriptCtx *ctx)
+{
+    Chr *c = AtelGetCharHandle(AtelGetBasicWork(AtelPopStackInteger(a, ctx)));
+
+    if (c == 0) {
+        return 0;
+    }
+    return c->vm.b2A != 0;
+}
+
+int Native_504b_ChrResetMotionOf(Actor *a, AtelOpState *op, ScriptCtx *ctx)
+{
+    Chr *c = AtelGetCharHandle(AtelGetBasicWork(AtelPopStackInteger(a, ctx)));
+
+    if (c == 0) {
+        return 0;
+    }
+    Ch_ResetMotion(c);
+    return 0;
+}
+
+int Native_504c_ChrMotionSpeedOf(Actor *a, AtelOpState *op, ScriptCtx *ctx)
+{
+    int r1;
+    int r2;
+    Actor *r3;
+    Chr *r4;
+
+    r1 = AtelPopStackInteger(a, ctx);
+    r2 = AtelPopStackInteger(a, ctx);
+    r3 = AtelGetBasicWork(r2);
+    r4 = AtelGetCharHandle(r3);
+    if (r4 == 0) {
+        return 0;
+    }
+    Ch_SetMotionSpeed(r4, r1);
+    return 0;
+}
+
+float Native_504d_ChrAllSetThickness(Actor *a, AtelOpState *op, ScriptCtx *ctx)
+{
+    Ch_AllSetThicknessEvent(AtelPopStackFloat(a, ctx));
+    return 0;
+}

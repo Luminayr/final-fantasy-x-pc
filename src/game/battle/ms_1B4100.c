@@ -1,0 +1,580 @@
+/* tu_183 0x1b4100-0x1b5298: low; ~Ms (config/tu_map.tsv) */
+#define MsBtlChrRegist _hdr_MsBtlChrRegist
+#define MsBtlWeaponRegist _hdr_MsBtlWeaponRegist
+#include "common.h"
+#include "ffx/yi_scene_ext.h"
+#include "ffx/battle_excel.h"
+#include "ffx/field_particle.h"
+#include "ffx/battle_party_stats.h"
+#include "ffx/yi_snd_req.h"
+#include "ffx/battle_fx_ext.h"
+#undef MsBtlChrRegist
+#undef MsBtlWeaponRegist
+
+void MsBtlChrInit(void);
+
+void MsBtlChrInitMem(void) {
+    g_MsBtlChrMemBase = 0;
+    g_MsBtlMonTable = 0;
+    g_MsBtlChrWeaponMem = 0;
+}
+
+void MsBtlChrGetMem(void) {
+    void *p = user_malloc(0x17DB0, 5, g_MsBtlChrMemLabel, -1);
+
+    g_MsBtlChrMemBase = p;
+    g_MsBtlMonTable = (BtlChr *)((u8 *)p + 0xF640);
+    g_MsBtlChrWeaponMem = user_malloc(0x1360, 5, g_MsBtlWeaponMemLabel, -1);
+    MsBtlChrInit();
+}
+
+u8 *MsGetChrTop(void) {
+    return g_MsBtlChrMemBase;
+}
+
+void MsBtlChrFreeMem(void) {
+    if (g_MsBtlChrMemBase != 0) {
+        user_free(g_MsBtlChrMemBase, 5);
+    }
+    if (g_MsBtlChrWeaponMem != 0) {
+        user_free(g_MsBtlChrWeaponMem, 5);
+    }
+    MsBtlChrInitMem();
+}
+
+void MsBtlChrInit(void) {
+    int off = 0;
+    int i = 0x1E;
+
+    do {
+        MsStructClear(g_MsBtlChrMemBase + off, 0xC50);
+        i--;
+        off += 0xC50;
+    } while (i >= 0);
+    MsStructClear(g_MsBtlDummyChr, 0xC50);
+    off = 0;
+    i = 0x3D;
+    do {
+        MsStructClear(g_MsBtlChrWeaponMem + off, 0x50);
+        i--;
+        off += 0x50;
+    } while (i >= 0);
+}
+
+int MsBtlChrNumCheck(int id) {
+    return (u8)id < 0x1F;
+}
+
+BtlChr *MsGetChr(int id) {
+    id &= 0xFF;
+    if (id < 0x1F) {
+        return (BtlChr *)(g_MsBtlChrMemBase + id * 0xC50);
+    }
+    if (id < 0x5D) {
+        return (BtlChr *)(g_MsBtlChrWeaponMem + (id * 0x50 - 0x9B0));
+    }
+    return (BtlChr *)g_MsBtlDummyChr;
+}
+
+BtlChr *MsGetMon(int id) {
+    return &g_MsBtlMonTable[(u8)id];
+}
+
+BtlChr *MsGetWeapon(int id, int flag) {
+    id &= 0xFF;
+    if (id < 0x1F) {
+        if (flag == 0) {
+            return (BtlChr *)(g_MsBtlChrWeaponMem + id * 0x50); /* DEBT(CAST): the 0x50-byte weapon records are handed out as BtlChr */
+        }
+        return (BtlChr *)(g_MsBtlChrWeaponMem + (id * 0x50 + 0x9B0));
+    }
+    return 0;
+}
+
+int MsChrDispose(int id, BtlChr *p, int flags) {
+    int r = 0;
+    Chr *chr = p->chr;
+    s32 a;
+    int b;
+    int m;
+
+    if (chr != 0) {
+        if (flags & 8) {
+            Ch_ModelPurgePacket(chr, 1);
+            p->f3A = 1;
+        }
+        if (flags & 1) {
+            Ch_Dispose(chr);
+            p->chr = 0;
+        }
+    }
+    if (p->f11 != 0 && p->f12 == 0) {
+        r = 1;
+        MsEffectWeaponFree(id);
+        m = p->modelId;
+        a = p->motionGroupId;
+        b = p->f20;
+        if (a != 0 && (flags & 4) && p->f3E == 0) {
+            ChN_DisposeSystemMGRP(a, b);
+            p->f38 = 0;
+        }
+        if (m != 0 && (flags & 2) && p->f3E == 0) {
+            ChN_DataDispose(m, 0);
+        }
+        if (p->file.buffer != 0) {
+            user_free(p->file.buffer, 5);
+            p->file.buffer = 0;
+        }
+        if (id < 31) {
+            MsSEPchrClear(p, 0);
+        }
+    }
+    return r;
+}
+
+void MsBtlChrFreeAll(void)
+{
+    BtlChr *c;
+    int flags;
+    int i;
+
+    for (i = 0; i < 0x5D; i++) {
+        c = MsGetChr(i);
+        if (c->chr != 0 && c->f12 == 0) {
+            Ch_Dispose(c->chr);
+        }
+    }
+    for (i = 0; i < 0x5D; i++) {
+        c = MsGetChr(i);
+        flags = 0;
+        if (c->modelDisposeFlag != 0) {
+            flags |= 2;
+        }
+        if (c->motionDisposeFlag != 0) {
+            flags |= 4;
+        }
+        c->f3E = 0;
+        MsChrDispose(i, c, flags);
+    }
+}
+
+int MsChrCreatePacket(BtlChr *c) {
+    Chr *chr = c->chr;
+    int r = 0;
+
+    if (c->f3A != 0 && chr != 0) {
+        r = 1;
+        Ch_ModelCreatePacket(chr);
+    }
+    c->f3A = 0;
+    return r;
+}
+
+void MsBtlChrFree(s32 id, s32 v)
+{
+    BtlChr *chr;
+    s32 i;
+
+    i = 0;
+    chr = MsGetChr(id);
+    MsSetChrVisibleAppear(id, 0);
+    MsResetBindEffect(id);
+    MsStatusEffectClear(id);
+    MsAtelRequestCancel(2, 0, id + 5);
+    MsChrDispose(id, chr, v);
+    do
+    {
+        MsWeaponDispose(id, i, v, MsGetWeapon(id, i));
+        i += 1;
+    } while (i < 2);
+    MsBtlChrInfoFree(chr);
+}
+
+void MsBtlChrInfoFree(BtlChr *chr) {
+    chr->adjustPos = 0;
+    chr->fF2 = 0;
+    chr->directionFramesLeft = 0;
+    chr->directionChangeFlag = 0;
+    chr->fD5 = 0;
+    chr->effectResource = 0;
+}
+
+extern s8 g_BtlPlaceChrsOnRead;
+extern void MsSetChrEngine(Chr *chr, BtlChr *c);
+
+
+Chr *MsBtlChrRegist(int a, s32 model)
+{
+    u8 id = a;
+    float pos[3];
+    int created = 0;
+    BtlChr *c = MsGetChr(id);
+    Chr *chr;
+    float weight;
+    int show;
+
+    MsChrCreatePacket(c);
+    chr = c->chr;
+    if (chr == 0) {
+        created = 1;
+        c->chr = Ch_Allocate(model);
+        chr = c->chr;
+    }
+    Ch_SetBattleChrNum(chr, id);
+    MsSetChrHeight(id);
+    if (created != 0 || g_BtlPlaceChrsOnRead != 0 || c->f1C6 != 0) {
+        MsGetChrBtlPos(id, pos);
+        Ch_SetPos3(chr, pos[0], pos[1], pos[2]);
+        Ch_ClothReset(chr);
+    } else {
+        Ch_GetPos(chr, &pos[0], &pos[1], &pos[2]);
+    }
+    if (c->f10C == 0) {
+        c->f1A4 = Ch_GetThicknessBtl(chr);
+    }
+    if (c->f10D == 0) {
+        c->damageNumberPos = (MsGetChrHeight(id) * 13.0f) / 14.0f;
+    }
+    weight = c->f19C;
+    if (c->condition.bytes.stone != 0) {
+        weight = -1.0f;
+    }
+    Ch_SetMotionSpeed(chr, c->motionSpeedNormal);
+    Ch_SetThickness(chr, c->f1A4);
+    Ch_SetWeight(chr, weight);
+    Ch_SetDirF(chr, c->f1D4[c->f1D1]);
+    Ch_SetScale(chr, 7, c->f60, c->f64, c->f68);
+    Ch_BindSetScale(chr, c->f6C);
+    Ch_SetSp(chr, 0.0f);
+    Ch_SetTransparent(chr, 1.0f, 0);
+    Ch_EffectSetEffectLevel(chr, c->fAEC);
+    MsSetNormalCalc(c);
+    MsSetMotBinAddress(c, c->motionNumber);
+    MsSetChrEngine(chr, c);
+    if (c->effectResource == 0) {
+        c->effectResource = Ch_EffectGetResidentPtr(chr);
+    }
+    op_et_chrhd_bind_en();
+    show = 1;
+    {
+        int fd = c->appearMotionFlag;
+        if (fd & 1) {
+            c->appearInvisibleFlag |= 1;
+            show = 0;
+        }
+        if (fd & 4) {
+            show = 0;
+        }
+        if (created != 0 && (fd & 8)) {
+            c->appearInvisibleFlag |= 1;
+            show = 0;
+        }
+    }
+    if (c->f1E != 0) {
+        c->f1F = 1;
+        op_et_bindeff(chr);
+    }
+    MsSetChrVisibleAppear(id, show);
+    return chr;
+}
+
+int MsSetNormalCalc(BtlChr *p) {
+    int r = p->normalCalc.flags != 0;
+    if (p->chr != 0) {
+        Ch_SetCalcNorm2(p->chr, r);
+    }
+    return r;
+}
+
+int MsResetNormalCalc(void) {
+    int n = 0;
+    int i;
+    for (i = 0; i < 31; i++) {
+        BtlChr *c = MsGetChr(i);
+        if (c->normalCalc.bytes.temporary != 0) {
+            n++;
+            c->normalCalc.bytes.temporary = 0;
+            MsSetNormalCalc(c);
+        }
+    }
+    return n;
+}
+
+BtlChr *MsGetWeaponSpecial(int kind, int flag) {
+    BtlChr *r = 0;
+
+    if (flag == 0) {
+        switch (kind) {
+        case 4:
+            r = MsGetChr(0x1C);
+            break;
+        case 5:
+            r = MsGetChr(0x1D);
+            break;
+        case 14:
+            r = MsGetChr(0x1E);
+            break;
+        }
+    }
+    return r;
+}
+
+extern int MsSetChrPosReset(int, float *);
+extern int MsSetChrDirF(int, float);
+extern int MsSetWeaponEffectAttribute(int, void *);
+
+void *MsBtlWeaponRegist(int chr_id, int a1, int slot)
+{
+    float pos[4];
+    BtlChr *chr = MsGetChr(chr_id);
+    int f2E;
+    int f2B;
+    int f175;
+    int f34;
+    int f32;
+    int created = 0;
+    BtlChr *wep = MsGetWeapon(chr_id, slot);
+    int model = MsGetSaveWeaponModel(chr->params.equipmentIds[slot]);
+    Chr *hdl;
+
+    if (wep->modelId != model) {
+        wep->modelId = model;
+        if (wep->chr != 0) {
+            Ch_Dispose(wep->chr);
+            ChN_DataDispose(wep->modelId, 0);
+            wep->chr = 0;
+        }
+    }
+    hdl = wep->chr;
+    MsChrCreatePacket(wep);
+    if (model != 0 && hdl == 0) {
+        created = 1;
+        hdl = Ch_Allocate(model);
+        wep->chr = hdl;
+    }
+    if (hdl != 0) {
+        BtlChr *sp = MsGetWeaponSpecial(chr_id, slot);
+
+        f175 = 1;
+        f32 = 0;
+        f34 = 1;
+        f2E = 0;
+        f2B = 0;
+
+        if (sp != 0) {
+            u8 sp_id = sp->f0C;
+            sp->chr = hdl;
+            switch (sp_id) {
+            case 0x1C:
+                f34 = 0;
+                break;
+            case 0x1E:
+                sp->battlePosition.formation = 0;
+                sp->battlePosition.index = chr_id;
+                sp->battlePosition.kind = 0xE;
+                f175 = 0;
+                MsPushBtlPos(sp);
+                MsGetChrBtlPos(0x1E, pos);
+                MsSetChrPosReset(0x1E, pos);
+                sp->f1D4[0] = chr->f1D4[0];
+                sp->f1D4[1] = chr->f1D4[1];
+                MsSetChrDirF(0x1E, sp->f1D4[sp->f1D1]);
+            case 0x1D:
+                f2E = 1;
+                f2B = 1;
+                f32 = 1;
+                break;
+            }
+            chr->specialWeaponId = sp_id;
+            sp->f14 = chr_id;
+            sp->f12 = 1;
+            sp->f15 = 1;
+            sp->f2A[1] = f2B;
+            sp->f2E[0] = f2E;
+            sp->f32 = f32;
+            sp->f34 = f34;
+            MsSetMotBinAddress(sp, sp->motionNumber);
+            Ch_SetBattleChrNum(hdl, sp_id);
+            Ch_SetWeight(hdl, sp->f19C);
+            if (wep->motionGroupId != 0) {
+                sp->f38 = 1;
+                MsSetMotion(sp_id, 0x27, 0, 0, 1, 0, 0);
+                MsSetMotion(sp_id, 0, 0, 0, 1, 0, 0);
+            }
+        }
+        wep->f2A[1] = f2B;
+        wep->f2E[0] = f2E;
+        wep->f32 = f32;
+        wep->f34 = f34;
+        MsSetChrEngine(hdl, wep);
+        chr->f175 = f175;
+        if (f175 == 0 || chr->weaponVisible == 0) {
+            Ch_SetHideBattle(hdl, 1);
+            Ch_SetHideEffect(hdl, 1);
+        } else if (created != 0) {
+            Ch_SetTransparent(hdl, 0.0f, 0);
+            Ch_SetTransparent(hdl, 1.0f, 8);
+        }
+        MsAttachWeapon(chr_id, slot);
+        if (a1 == 0) {
+            MsSetWeaponEffectAttribute(chr_id, chr);
+        }
+    }
+    return hdl;
+}
+
+void MsSetChrEngine(Chr *chr, BtlChr *c)
+{
+    Ch_SetOffset(chr, 0, 0, 0);
+    Ch_SetHideCalc(chr, c->f37);
+    Ch_SetMotionType(chr, c->f20);
+    Ch_SetFieldMode(chr, c->f20);
+    Ch_EnMapID(chr, c->f32);
+    Ch_SetGravMode(chr, c->f34);
+    Ch_SetCalcNorm(chr, c->f33);
+    ((void (*)(Chr *, int))Ch_EngineSetFast)(chr, c->fastModelFlag); /* DEBT(TYPE): funcs.h declares Ch_EngineSetFast (void) */
+    Ch_EnClip(chr, 0);
+    Ch_SetClipZ(chr, 5000.0f);
+    msSetChrBodyHit(c, 2, 1);
+    msSetChrShadowReq(c, 2, -1);
+}
+
+s32 MsGetChrModelID(int arg) {
+    u8 id = arg;
+    if (MsBtlChrNumCheck(id)) {
+        return MsGetChr(id)->modelId;
+    }
+    return 0;
+}
+
+Chr *MsGetChrHandle(int arg) {
+    u8 id = arg;
+    Chr *r = 0;
+    if (MsBtlChrNumCheck(id)) {
+        r = MsGetChr(id)->chr;
+    }
+    return r;
+}
+
+Chr *MsGetWeaponHandle(int id, int n)
+{
+    BtlChr *s;
+    BtlChr *b;
+    Chr *chr;
+    int cnt;
+    int i;
+
+    id &= 0xFF;
+    chr = 0;
+    s = MsGetWeapon(id, n);
+    if (s != 0 && (chr = s->chr) == 0 && s->f100 != 0) {
+        cnt = 0;
+        for (i = 0; i < 0x1F; i++) {
+            b = MsGetChr(i);
+            if (b->fFF == id) {
+                cnt++;
+                chr = b->chr;
+                if (cnt > n) {
+                    break;
+                }
+            }
+        }
+    }
+    return chr;
+}
+
+int MsAttachWeapon(int id, int i)
+{
+    BtlChr *c;
+    BtlChr *s;
+    BtlChr *b;
+    Chr *chr;
+    Chr *t;
+    int out;
+
+    id &= 0xFF;
+    c = MsGetChr(id);
+    s = MsGetWeapon(id, i);
+    chr = s->chr;
+    t = MsGetChrHandle(id);
+    if (chr != 0 && t != 0 && c->f175 != 0) {
+        MsHideArm(id, 1);
+        Ch_BindToElem(chr, t, s->fD);
+        if (c->f176[i] != 0) {
+            c->f176[i] = 0;
+            if (id == 5) {
+                b = MsGetWeaponSpecial(5, i);
+                if (b != 0) {
+                    MsGetChrStatInfo(5, 0xDB, -0xD, &out);
+                    MsSetChrDirTarget(5, 1, 0, -1, out, 0);
+                    b->motionLevel = 2;
+                }
+            }
+        }
+        return 1;
+    }
+    return 0;
+}
+
+int MsDetachWeapon(int id, int i)
+{
+    BtlChr *c;
+    BtlChr *s;
+    Chr *chr;
+    Chr *t;
+    float pos[4];
+    float f;
+
+    id &= 0xFF;
+    c = MsGetChr(id);
+    s = MsGetWeaponSpecial(id, i);
+    if (s != 0) {
+        s->f15C = c->f15C;
+    }
+    s = MsGetWeapon(id, i);
+    chr = s->chr;
+    t = MsGetChrHandle(id);
+    if (chr != 0 && c->f175 != 0) {
+        c->f176[i] = 1;
+        MsHideArm(id, 0);
+        Ch_OptposGet(t, s->fD, pos);
+        f = Ch_GetRot(t);
+        Ch_BindToElem(chr, 0, 0);
+        Ch_SetPos3(chr, pos[0], pos[1], pos[2]);
+        Ch_SetDirF(chr, f);
+        return 1;
+    }
+    return 0;
+}
+
+void MsHideArm(int id, int a) {
+    Chr *p;
+
+    if (id == 6) {
+        if (MsGetChr(6)->modelId == 7) {
+            p = MsGetChrHandle(6);
+            if (p) {
+                Ch_ModelSetHide(p, 1, a);
+            }
+        }
+    }
+}
+
+int MsGetChrInBattle(u8 id) {
+    BtlChr *c;
+    if (MsBtlChrNumCheck(id)) {
+        c = MsGetChr(id);
+        if (c->f10 != 0) {
+            return c->participation.bytes.active;
+        }
+    }
+    return 0;
+}
+
+s8 MsGetChrFormation(int arg) {
+    u8 id = arg;
+    if (MsBtlChrNumCheck(id)) {
+        return MsGetChr(id)->battlePosition.formation;
+    }
+    return 0;
+}

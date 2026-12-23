@@ -1,0 +1,85 @@
+/* EE battle-effect overlay 09661: byte-exact C.
+ * .text 0x01B00BC0..0x01B00D80.
+ * Shared vector/matrix, particle scene, and timed callback helpers.
+ */
+#include "timed_effect.h"
+#include "particle_runtime.h"
+
+#include "ovl_resident.h"
+extern int D_01B005B0;
+extern int D_01B005B4;
+extern int D_01B005B8;
+extern u8 *D_01B005C0;
+extern int D_01B005C4;
+extern HeapMgr D_01B005D0;
+extern int D_01B00784;
+extern TtRing D_01B00788;
+extern char D_01B01588[];
+extern char D_01B01598[];
+
+extern u8 g_pppCameraMatrix[];
+extern u8 g_pppScreenMatrix[];
+extern void *g_pppPacketPtr;
+
+int func_01B011C0(char *fmt, ...);
+int func_01B01218(char *fmt, ...);
+void func_01B01258(int a, int b);
+int func_01B01318(TtRing *r);
+int func_01B01470(TtRing *r);
+
+int func_01B00BC0(void)
+{
+    return 1;
+}
+
+#define SHARED_FN func_01B00BC8
+#define SHARED_S1 D_01B005B0
+#define SHARED_S2 D_01B005B4
+#define SHARED_S3 D_01B005C4
+#define SHARED_S4 D_01B005B8
+#include "shared/func_01B010A0_09299.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3
+#undef SHARED_S4
+
+#define SHARED_FN func_01B00C80
+#define SHARED_S1 D_01B005B8
+#define SHARED_S2 D_01B005D0
+#define SHARED_S3 D_01B005C0
+#define SHARED_S4 func_01B01258
+#define SHARED_S5 func_01B01218
+#define SHARED_S6 D_01B01588
+#define SHARED_S7 D_01B00788
+#define SHARED_S8 func_01B01318
+#define SHARED_S9 func_01B01470
+#define SHARED_S10 func_01B011C0
+#define SHARED_S11 D_01B01598
+#define SHARED_S12 D_01B00784
+#define SHARED_S13 D_01B005C4
+#include "shared/func_01B00990_09337.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3
+#undef SHARED_S4
+#undef SHARED_S5
+#undef SHARED_S6
+#undef SHARED_S7
+#undef SHARED_S8
+#undef SHARED_S9
+#undef SHARED_S10
+#undef SHARED_S11
+#undef SHARED_S12
+#undef SHARED_S13
+
+int func_01B00D70(void)
+{
+    return 1;
+}
+
+int func_01B00D78(void)
+{
+    return 1;
+}

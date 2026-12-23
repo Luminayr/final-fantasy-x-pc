@@ -1,0 +1,324 @@
+/* tu_150 0x1944c0-0x194f80: medium; rcbgMain (config/tu_map.tsv) */
+#include "common.h"
+#include "ffx/yi_scene_ext.h"
+#include "ffx/yi_map.h"
+#include "ffx/field_particle.h"
+#include "ffx/yi_image.h"
+#include "ffx/yi_snd_req.h"
+#include "ffx/battle_fx_ext.h"
+
+void rcbgTrxTexLoad(W3ImgPair *o, W3Reader *r) {
+    rcdtParseGetBin(r, &o->width, 2);
+    rcdtParseGetBin(r, &o->height, 2);
+    rcdtParseAdvance(r, 12);
+    rcbgTrxLoad(&o->image, r);
+    rcbgTrxLoad(&o->palette, r);
+}
+
+void rcbgInit(void) {
+    if (g_pMainWork != 0) {
+        rcbgFini();
+    }
+    g_pMainWork = _rcCalloc(1, 0x1C, g_RcbgMainSrcFileName, 46);
+    g_pMainWork->sub = rcbgGuideNew();
+    sceVu0UnitMatrix(g_RcbgWorldMatrix);
+    sceVu0UnitMatrix(g_RcbgScreenWorldMatrix);
+    sceVu0UnitMatrix(D_00313910);
+    sceVu0UnitMatrix(g_RcbgClipWorldMatrix);
+    if (FFXIsDebug() && FFXIsPC()) {
+        rcbgDebugInitStub();
+    }
+}
+
+void rcbgFini(void) {
+    if (g_pMainWork != 0) {
+        if (g_pMainWork->core != 0) {
+            rcbgPreFini();
+        }
+        if (FFXIsDebug() && FFXIsPC()) {
+            rcbgDebugFiniStub();
+        }
+        if (g_pMainWork->sub != 0) {
+            rcbgGuideDelete(g_pMainWork->sub);
+            g_pMainWork->sub = 0;
+        }
+        if (g_pMainWork->buf10 != 0) {
+            rcdtChunkDelete(g_pMainWork->buf10);
+            g_pMainWork->buf10 = 0;
+        }
+        if (g_pMainWork->buf14 != 0) {
+            rcdtChunkDelete(g_pMainWork->buf14);
+            g_pMainWork->buf14 = 0;
+        }
+        if (g_pMainWork->buf18 != 0) {
+            rcdtChunkDelete(g_pMainWork->buf18);
+            g_pMainWork->buf18 = 0;
+        }
+        if (g_pMainWork != 0) {
+            _rcFree(g_pMainWork);
+            g_pMainWork = 0;
+        }
+    }
+}
+
+void rcbgProc(void) {
+    if (FFXIsDebug() && FFXIsPC()) {
+        Yn_BattleCaptureNum();
+    }
+    if (g_pMainWork->w08 == 0) {
+        rcbgPreAddFpObjects();
+    }
+    if (g_pMainWork != 0 && g_pMainWork->core != 0) {
+        rcbgPreProc();
+    }
+    if (FFXIsDebug() && FFXIsPC()) {
+        rcbgDebugDraw();
+    }
+}
+
+void rcbgDraw(void) {
+    if (g_pMainWork != 0 && g_pMainWork->core != 0) {
+        rcbgPreDraw();
+    }
+}
+
+void rcbgDrawLayerChadist(void) {
+    if (g_pMainWork != 0 && g_pMainWork->core != 0) {
+        rcbgPreDrawLayerChadist();
+    }
+}
+
+void Yn_BattleCaptureNum(void) {
+    int v;
+
+    if (g_pMainWork->w0C == 0) {
+        v = MsBattleGetNum();
+        if (v != 0) {
+            g_pMainWork->w0C = v;
+            g_pMainWork->w08 = 0;
+        }
+    }
+}
+
+void rcbgPreAddFpObjects(void) {
+    if (g_pMainWork == 0 || g_pMainWork->core == 0) {
+        rcbgPreDummyInit();
+    }
+    if (FFXIsDebug() && FFXIsPC() && g_pMainWork->w08 == 0) {
+        rcbgFpSaveSub();
+    }
+    rcbgPreAddFp(rcbgPreGetMapNo());
+    g_pMainWork->w08 = 1;
+}
+
+int rcbgPreGetMapNo(void) {
+    int v = MsBattleGetNum();
+
+    if (v != 0) {
+        switch (v) {
+        case 0x610000:
+            v = 0x61;
+            break;
+        case 0x2350000:
+            v = 0x235;
+            break;
+        case 0x2360000:
+            v = 0x236;
+            break;
+        default:
+            v = 0;
+            break;
+        }
+    } else {
+        v = AtelGetNowEventJumpMapNo();
+    }
+    return v;
+}
+
+void rcbgPreAddFp(int id) {
+    switch (id) {
+    case 0x235:
+    case 0x236:
+        rcbgPreAddObject(rcbgFPm565New());
+        break;
+    case 0x61:
+        rcbgPreAddObject(rcbgFPm097New());
+        break;
+    case 0xAD:
+        rcbgPreAddObject(rcbgFPm173New());
+        break;
+    }
+}
+
+void rcbgPreAddObject(void *a) {
+    if (G2_GetCore() == 0) {
+        rcbgPreDummyInit();
+    }
+    rcbgSceneAddObject(G2_GetPool(), a);
+}
+
+extern int rcbgSceneCountObjects(W3Pool *p, int a);
+
+int Yn_SceneCountObjects(int a) {
+    W3Core *c;
+    int ret;
+    W3Pool *p;
+
+    c = W3_CORE();
+    ret = 0;
+    if (c != 0) {
+        p = G2_GetPool();
+        if (p != 0) {
+            ret = rcbgSceneCountObjects(p, a);
+        }
+    }
+    return ret;
+}
+
+void *Yn_SceneGetObject(int a, int b) {
+    W3Core *c;
+    void *ret;
+    W3Pool *p;
+
+    c = W3_CORE();
+    ret = 0;
+    if (c != 0) {
+        p = G2_GetPool();
+        if (p != 0) {
+            ret = rcbgSceneGetObject(p, a, b);
+        }
+    }
+    return ret;
+}
+
+W3Item *Yn_SceneFindObject(int a, int b) {
+    W3Core *c;
+    W3Item *ret;
+    W3Pool *p;
+    int i;
+
+    c = W3_CORE();
+    ret = 0;
+    if (c != 0) {
+        p = G2_GetPool();
+        if (p != 0) {
+            ret = rcbgSceneGetObject(p, a, b);
+            if (ret == 0) {
+                for (i = 0; i < c->npool; i++) {
+                    ret = rcbgSceneGetObject(&c->pools[i], a, b);
+                    if (ret != 0) {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    return ret;
+}
+
+void rcbgDelObject(void *a) {
+    rcbgSceneDelObject(G2_GetPool(), a);
+}
+
+void rcbgDelObjects(int id) {
+    if (G2_GetCore() != 0 && G2_GetPool() != 0) {
+        rcbgSceneDelObjects(G2_GetPool(), id);
+    }
+}
+
+void rcbgLoadBin(YnChunk *c) {
+    W3Pair blk;
+    W3Reader rd;
+    W3Pool *pool;
+    W3Pool *p;
+    W3Core *core;
+    YnChunk *h;
+    void *o;
+    int npool;
+    int id;
+    int size;
+
+    pool = 0;
+    if (rcbgChkId(c->tag) != 0) {
+        return;
+    }
+    c++;
+    npool = 0;
+    for (;;) {
+        h = c;
+        id = rcbgChkId(c->tag);
+        size = c->size * 16;
+        c++;
+        rcdtChunkSetBin(&blk, c);
+        rcdtParseInit(&rd);
+        rcdtParseSet(&rd, &blk);
+        switch (id) {
+        case 1:
+            rcbgPreInit();
+            rcbgPreLoad(&rd);
+            break;
+        case 2:
+            pool = &W3_CORE()->pools[npool++];
+            rcbgSceneLoad(pool, &rd);
+            break;
+        case 5:
+            rcbgSceneModelLoad(pool, &rd);
+            break;
+        case 6:
+            rcbgSceneTrxLoad(pool, &rd);
+            break;
+        case 8:
+            o = rcbgTrxTexNew();
+            rcbgTrxTexLoad(o, &rd);
+            rcbgPreAddObject(o);
+            break;
+        case 10:
+            o = rcbgFpTrxTexNew();
+            rcbgTrxTexLoad(o, &rd);
+            rcbgPreAddObject(o);
+            break;
+        case 11:
+            core = W3_CORE();
+            if (core == 0) {
+                rcbgPreDummyInit();
+                core = W3_CORE();
+            }
+            p = &core->pools[h->index];
+            if (p->items[p->numItems] != 0) {
+                rcbgModelDelete(p->items[p->numItems]);
+            }
+            o = rcbgModelNew();
+            rcbgModelLoad(o, &rd);
+            p->items[p->numItems] = o;
+            p->numItems++;
+            break;
+        case 7:
+            break;
+        case 12:
+            return;
+        default:
+            rcPrint(g_RcbgMainErrorFmt, g_RcbgMainSrcFileName, 0x1F1);
+            rcPrint(g_RcbgBinHeaderErrorMsg);
+            break;
+        }
+        rcdtParseFini(&rd);
+        c = (YnChunk *)((u8 *)c + size);
+    }
+}
+
+char *rcbgChunkTag(int id) {
+    return g_rcbgChunkTags[id];
+}
+
+int rcbgChkId(char *tag) {
+    int i;
+    int r = -1;
+
+    for (i = 0; g_rcbgChunkTags[i] != 0; i++) {
+        if (func_002F0A58(tag, g_rcbgChunkTags[i], 4) == 0) {
+            r = i;
+            break;
+        }
+    }
+    return r;
+}

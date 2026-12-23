@@ -1,0 +1,338 @@
+#include "p8_motion.h"
+/* EE Battle-Effect Overlay: group 0x11, file 09440 (0x01B01868..0x01B0227C)
+ * .text: 15 functions (2,580 bytes)
+ */
+#include "effect_script.h"
+#include "common.h"
+#include "paths.h"
+
+#include "ovl_resident.h"
+#include "externs.h"
+#include "vu0.h"
+extern void *D_01B00974;
+extern void *D_01B0A2C8;
+extern u8 *D_01B0A23C;
+extern int D_01B0A2B4;
+extern EffectScript D_01B0A240;
+extern P8Motion D_01B0A2A0;
+extern u8 D_01B00658[];
+extern void effect_apply_damage_all(P8PObj *);
+
+void shape_draw_work_reset(void);
+int effect_script_run(EffectScript *);
+extern int effect_motion_seq_update(P8Motion *);
+void effect_task_free(void *a0);
+int particle_mgr_update(void *a0, void *a1);
+void effect_target_get_pos(int a0, void *a1, int a2);
+float effect_target_get_yaw(int a0);
+void func_01B00C58(void);
+void *effect_target_get_handle(int a0);
+void effect_vibrate_stream_play(void *a0, int a1, int a2);
+void effect_se_play(void *a0, int a1, int a2, int a3);
+void effect_sound_seq_init(void *a0, void *a1, void *a2);
+void *effect_target_get_weapon_handle(int a0, int a1);
+float Ch_GetDataScale(void *a0);
+void effect_color_flash_start(void *a0, int a1);
+float curve_blend_5pt(float f0, float f1, float f2, float f3, float f4, float f5);
+float float_table_sample_smooth(float f0, void *a0, int a1, int a2);
+float vec3_distance(void *a0, void *a1);
+void vec3_dir_to_pitch_yaw(void *a0, void *a1, void *a2);
+void animated_trail_draw(void *a0, void *a1, void *a2);
+void particle_mgr_free(void *a0, void *a1);
+
+void func_01B019D8(void);
+
+void func_01B01868(void *a0)
+{
+    EffectWork *w = D_01B0A2C0;
+    int r;
+
+    shape_draw_work_reset();
+    D_01B00974 = D_01B0A2C8;
+    r = effect_script_run(&D_01B0A240);
+    if (Sg_GetPause() == 0) {
+        int r2 = effect_motion_seq_update(&D_01B0A2A0);
+        if (r != 0 && r2 != 0) {
+            w->ready = 1;
+            func_01B019D8();
+            effect_task_free(a0);
+        }
+    }
+}
+
+void func_01B01910(void)
+{
+    EffectWork *w = D_01B0A2C0;
+    int r;
+
+    if (Sg_GetPause() == 0) {
+        r = particle_mgr_update(&D_01B0A1F8, D_01B0A23C);
+    } else {
+        r = 0;
+    }
+    if (r == 1 && w->ready == 1) {
+        MsEffectTerminate(D_01B0A1F0);
+    }
+}
+
+void func_01B01980(void)
+{
+    EffectWork *w = D_01B0A2C0;
+
+    effect_target_get_pos(-1, w->origin, 0);
+    w->angle = effect_target_get_yaw(-1);
+    w->ready = 0;
+    w->characterKey = -1;
+    D_01B0A2B4 = 1;
+    func_01B00C58();
+}
+
+void func_01B019D8(void)
+{
+    Sg_SetPause(0);
+}
+
+void func_01B019E0(void)
+{
+    EffectWork *w = D_01B0A2C0;
+
+    w->characterKey = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
+}
+
+void func_01B01A30(void)
+{
+    EffectWork *w = D_01B0A2C0;
+
+    op_et_weapon_afterimage_fade(w->characterKey);
+    w->characterKey = -1;
+}
+
+void func_01B01A68(void)
+{
+    int a1;
+
+    if (D_01B0A2D8 != 0) {
+        effect_vibrate_stream_play(D_01B10910, 0, 1);
+        a1 = 3;
+    } else {
+        effect_vibrate_stream_play(D_01B10910, 0, 2);
+        a1 = 1;
+    }
+    effect_se_play(D_01B10910, a1, 0x40, 0x100);
+}
+
+void func_01B01AD0(void)
+{
+    int a1;
+
+    if (D_01B0A2D8 != 0) {
+        a1 = 4;
+    } else {
+        a1 = 2;
+    }
+    effect_se_play(D_01B10910, a1, 0x40, 0x100);
+}
+
+void func_01B01AF8(void)
+{
+    EffectWork *w = D_01B0A2C0;
+
+    if (D_01B0A2D8 != 0) {
+        P8PObj *s1 = &w->objects[6];
+        float ang;
+        u8 *s0;
+
+        particle_mgr_start(&D_01B0A1F8, s1, 6, 0, 0, 0, 0.2f);
+        {
+            float *dst = s1->trans.f;
+            float *src = w->origin;
+            MMI_COPY_VEC_A3(dst, src);
+        }
+        s1->trans.f[1] -= 14.8f;
+        s1->offset.f[0] = 0.5f;
+        s1->offset.f[2] = -4.8f;
+        s1->rot.f[0] = -0.47123894f;
+        ang = w->angle + 0.3455752f;
+        if (ang > 3.1415927f) {
+            ang -= 6.2831855f;
+        } else if (ang < -3.1415927f) {
+            ang += 6.2831855f;
+        }
+        s1->rot.f[1] = ang;
+        s0 = w->attachment;
+        effect_sound_seq_init(s0, D_01B10910, D_01B00658);
+        s1->attachment = s0;
+    }
+}
+
+void func_01B01C48(P8PObj *obj)
+{
+    float m0[4][4];
+    float m1[4][4];
+    void *s1;
+    float sc;
+
+    s1 = effect_target_get_weapon_handle(-1, 0);
+    Ch_ElemGetMatrix(s1, 1, m0);
+    sc = 1000.0f / Ch_GetDataScale(s1);
+    sceVu0ScaleVectorXYZ(m0[0], m0[0], sc);
+    sceVu0ScaleVectorXYZ(m0[1], m0[1], sc);
+    sceVu0ScaleVectorXYZ(m0[2], m0[2], sc);
+    sceVu0UnitMatrix(m1);
+    sceVu0RotMatrixZ(m1, m1, 1.5707964f);
+    sceVu0MulMatrix(obj->basis.matrix, m0, m1);
+    Ch_OptposGet(s1, 0xE, obj->trans.f);
+}
+
+void func_01B01D30(P8PObj *obj)
+{
+    int c = obj->param.countdown - 1;
+    int v;
+
+    obj->param.countdown = c;
+    v = (c << 12) / 30;
+    obj->channels[3] = v;
+    obj->channels[2] = v;
+    obj->channels[1] = v;
+    obj->channels[0] = v;
+    if (c == 0) {
+        obj->on_tick = 0;
+    }
+}
+
+void func_01B01D78(P8PObj *obj)
+{
+    obj->param.countdown = 0x1E;
+    obj->on_tick = func_01B01D30;
+}
+
+void func_01B01D90(void)
+{
+    EffectWork *w = D_01B0A2C0;
+    int idx;
+    P8PObj *s0;
+
+    if (D_01B0A2D8 != 0) {
+        idx = 8;
+        effect_screen_fade_gray_start(&w->tracks[0], 1.0f, 0.7f, 0x28, 0);
+    } else {
+        idx = 7;
+    }
+    s0 = &w->objects[idx];
+    particle_mgr_start(&D_01B0A1F8, s0, idx, 0, 0x9B, func_01B01D78, 0.02f);
+    s0->rot.f[1] = w->angle;
+    s0->on_tick = func_01B01C48;
+    s0->mode = 2;
+}
+
+void func_01B01E60(void)
+{
+    EffectWork *w = D_01B0A2C0;
+    P8PObj *s0 = &w->objects[9];
+    float ang;
+    u8 *v0;
+
+    particle_mgr_start(&D_01B0A1F8, s0, 9, 0, 0, 0, 0.08f);
+    {
+        float *dst = s0->trans.f;
+        float *src = w->origin;
+        MMI_COPY_VEC_A3(dst, src);
+    }
+    s0->trans.f[1] -= 0.5f;
+    s0->offset.f[2] = -20.0f;
+    ang = w->angle - 0.31415927f;
+    if (ang > 3.1415927f) {
+        ang -= 6.2831855f;
+    } else if (ang < -3.1415927f) {
+        ang += 6.2831855f;
+    }
+    s0->rot.f[1] = ang;
+    v0 = w->effect;
+    v0[0x80] = 0x80;
+    v0[0x81] = 0x40;
+    v0[0x82] = 0x40;
+    v0[0x83] = 0x80;
+    v0[0x84] = 0x80;
+    v0[0x85] = 0x40;
+    v0[0x86] = 0x40;
+    v0[0x87] = 0;
+    *(int *)(v0 + 0x88) = 0;
+    v0[0x98] = 0x48;
+    v0[0x99] = 0;
+    effect_color_flash_start(v0, 0x14);
+    if (D_01B0A2D8 != 0) {
+        P8EffectTrack *track = &w->tracks[1];
+        effect_screen_fade_gray_start(track, 0.7f, 0.6f, 0x28, 0);
+        track->value10 = 0.7f;
+    }
+}
+
+void func_01B01FF0(PathTask *arg)
+{
+    float m[4][4];
+    float pos[4];
+    CurvedPath *path = arg->work;
+
+    if (path->spline.delay > 0) {
+        path->spline.delay--;
+        return;
+    }
+    if (path->spline.frames > 0) {
+        path->spline.frames--;
+    }
+    if (path->spline.frames >= 0) {
+        float t = curve_blend_5pt(6.0f, 2.0f, 1.5f, 4.0f, 0.0f, (float)path->spline.frames / 50.0f);
+        pos[0] = float_table_sample_smooth(t, &path->startCopy[0], 7, 4);
+        pos[1] = float_table_sample_smooth(t, &path->startCopy[1], 7, 4);
+        pos[2] = float_table_sample_smooth(t, &path->startCopy[2], 7, 4);
+        if (path->spline.mode == 2) {
+            if (vec3_distance(path->moving.trans.f, pos) > 0.0f) {
+                vec3_dir_to_pitch_yaw(path->moving.rot.f, path->moving.trans.f, pos);
+            }
+        }
+        MMI_COPY_VEC_A3(path->moving.trans.f, pos);
+    } else {
+        if (path->intensity < 2) {
+            effect_task_free(arg);
+            return;
+        }
+        path->intensity -= 2;
+        MMI_COPY_VEC_A3(pos, path->moving.trans.f);
+    }
+    if (path->spline.mode == 2) {
+        sceVu0UnitMatrix(m);
+        m[0][0] = m[1][1] = m[2][2] = 0.1f;
+        animated_trail_draw(path->sprite, m, pos);
+    }
+    if (path->spline.frames == 0) {
+        int effectId;
+        P8PObjFn cb;
+        P8PObj *impact;
+
+        particle_mgr_free(&D_01B0A1F8, &path->moving);
+        switch (path->spline.mode) {
+        case 0:
+            effectId = 4;
+            break;
+        case 1:
+            effectId = 5;
+            break;
+        default:
+            effectId = 3;
+            break;
+        }
+        cb = (path->spline.center == 1) ? effect_apply_damage_all : 0;
+        impact = &path->impact;
+        particle_mgr_start(&D_01B0A1F8, impact, effectId, 0, 0, cb, 0.05f);
+        impact->rot.f[1] = path->moving.rot.f[1];
+        {
+            float *dst = path->impact.trans.f;
+            MMI_COPY_VEC_A3(dst, pos);
+        }
+        if (path->spline.mode != 2) {
+            effect_task_free(arg);
+        } else {
+            path->spline.frames = -1;
+        }
+    }
+}

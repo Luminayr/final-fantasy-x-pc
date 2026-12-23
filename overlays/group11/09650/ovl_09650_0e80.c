@@ -1,0 +1,51 @@
+#include "common.h"
+#include "ffx/dma_channel.h"
+
+#include "ovl_qword.h"
+#include "ovl_resident.h"
+typedef unsigned long long u64;
+
+extern void effect_get_fog_params(s32 *, s32 *);
+
+void func_01B00E80(void) {
+    s32 a[4];
+    s32 b[4];
+    DmaChannel *ch;
+    Qword *p;
+
+    func_002DA610(0, 0);
+    effect_get_fog_params(a, b);
+    ch = sceDmaGetChan(2);
+
+    p = (Qword *)0x70000000;
+    p->q = 0;
+    p->w[0] = 0x70000006;
+    p++;
+
+    p->q = 0;
+    p->d[0] = 0x1000000000008005ULL;
+    p->d[1] = 0xEULL;
+    p++;
+
+    p->d[0] = 0x5000DULL;
+    p->d[1] = 0x47ULL;
+    p++;
+
+    p->d[0] = 0x21ULL;
+    p->d[1] = 0x14ULL;
+    p++;
+
+    p->d[0] = 0x0000000131000108ULL;
+    p->d[1] = 0x4EULL;
+    p++;
+
+    p->d[0] = 0ULL;
+    p->d[1] = 0x08ULL;
+    p++;
+
+    p->d[0] = (u64)b[0] | ((u64)b[1] << 8) | ((u64)b[2] << 16);
+    p->d[1] = 0x3DULL;
+
+    sceDmaSend(ch, (void *)0xF0000000U);
+    func_002DA610(0, 0);
+}

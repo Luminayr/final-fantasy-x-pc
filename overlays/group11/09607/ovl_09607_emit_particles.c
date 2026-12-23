@@ -1,0 +1,16 @@
+#define PARTICLE_SCENE ParticleScene9607
+#define MODEL_ID 8
+#define ROTATION -0.08726647f
+#define HORIZONTAL_SPEED 0.12f
+#define VERTICAL_SPEED -6.0f
+#define VERTICAL_JITTER 1.0f
+#define EMIT_PARTICLES func_01B03988
+#define EFFECT D_01B0BC98
+#define RESOURCES D_01B0BB70
+#define OBJECTS D_01B00E98
+#define INIT_MODEL particle_mgr_start
+#define MODEL_UPDATE func_01B03940
+#define INIT_COLOR effect_color_flash_start
+#define SET_OBJECT effect_target_set_damage_motion
+#define INIT_BURST effect_zoom_blur_start
+#include "../../emit_model_particles.inc.c"

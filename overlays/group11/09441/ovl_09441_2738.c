@@ -1,0 +1,17 @@
+#include "scene.h"
+
+extern u8 D_01B10250[];
+
+void effect_apply_damage(int a0, int a1);
+void effect_vibrate_stream_play(void *a0, int a1, int a2);
+
+void func_01B02738(P8PObj *a0)
+{
+    effect_target_get_pos(a0->param.chr, a0->trans.f, 4);
+}
+
+void func_01B02750(P8PObj *a0)
+{
+    effect_apply_damage(a0->param.chr, 0);
+    effect_vibrate_stream_play(D_01B10250, 0, 3);
+}

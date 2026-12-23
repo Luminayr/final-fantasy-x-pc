@@ -1,0 +1,1664 @@
+/* tu_248 0x220f30-0x224430: medium; ~Tk (config/tu_map.tsv) */
+#include "common.h"
+#include "ffx/menu_aeon.h"
+#include "ffx/menu_queue.h"
+#include "ffx/menu_to_ext.h"
+#include "ffx/menu_popup.h"
+#include "ffx/menu_layout.h"
+#include "ffx/menu_tk_ext.h"
+#include "ffx/tk_sprite.h"
+#include "ffx/menu_tk_ui_ext.h"
+
+int TkBtlEndCheckLegendWeapon(void)
+{
+    u8 *buf;
+    int i;
+    u8 *text;
+    int n = 0;
+    SaveEquipment *e;
+
+    for (i = 0; i < 8; i++) {
+        e = MsGetSaveWeapon(btlgetdata.equipmentIds[i], &buf);
+        if (e->occupied != 0 && ((e->flags >> 2) & 1 || e->flags & 1 || (e->flags >> 3) & 1)) {
+            n++;
+            text = MsGetSaveWeaponName(btlgetdata.equipmentIds[i]);
+        }
+    }
+    if (n == 1) {
+        TOSetMacroCommandBaseType(7, 0, 0);
+        TOSetMacroCommandNumber(7, 0, (sptr)text);
+        TOApplyMacroCommandBaseType(7);
+        g_BtlEndLegendText = TkBtlEndGetText(0x401B);
+    } else {
+        g_BtlEndLegendText = TkBtlEndGetText(0x401C);
+    }
+    return n;
+}
+
+void TOSetPair(u8 *a, u8 *b)
+{
+    if (a == 0) {
+        g_BtlEndMessagePrev = g_BtlEndMessage;
+    } else {
+        g_BtlEndMessagePrev = a;
+    }
+    g_BtlEndMessage = b;
+    if (g_BtlEndMessagePrev == b) {
+        g_BtlEndFadeTicker = 0x1000;
+    } else {
+        g_BtlEndFadeTicker = 0;
+    }
+}
+
+void *TkBtlEndGetText(int a)
+{
+    return MsMenuGetBtlEndText(a, MsGetSaveConfigHiragana());
+}
+
+void BtlEnd_SetFlag(void)
+{
+    g_TkBtlEndDrawFlag = 1;
+}
+
+void TOBtlEndSetFlagMark(int a0, int a1)
+{
+    Rec0E *r;
+
+    BtlEnd_SetFlag();
+    r = g_BtlEndListEntries + a1;
+    r->b0A = 0xF;
+}
+
+int BtlEnd_GetSP(int id)
+{
+    return MsGetSaveSP(id);
+}
+
+s32 BtlEnd_GetApLeft(s32 i)
+{
+    return btlgetdata.nextAP[i];
+}
+
+void BtlEnd_SetApLeft(s32 i, s32 v)
+{
+    btlgetdata.nextAP[i] = v;
+}
+
+int BtlEnd_AddSaveAP(int id, int ap)
+{
+    return MsSaveAddAP(id, ap);
+}
+
+int BtlEnd_GetNextAP(int a)
+{
+    return MsGetNextAP(a);
+}
+
+s32 BtlEnd_GetSaveNextAP(int id)
+{
+    return MsGetSaveNextAP(id);
+}
+
+s32 BtlEnd_GetGil(void)
+{
+    return MsGetGIL();
+}
+
+void BtlEnd_AddGil(s32 cost)
+{
+    MsPayGIL(-cost);
+}
+
+u32 BtlEnd_ApStep(int a)
+{
+    u32 r = (u32)BtlEnd_GetNextAP(a) / 0xBD | 1;
+
+    if (r % 5 == 0) {
+        r += 2;
+    }
+    return r;
+}
+
+s32 BtlEnd_GetDataGil(void)
+{
+    return g_BtlGetDataGil;
+}
+
+void BtlEnd_AddAP(s32 id, s32 pos, s32 c)
+{
+    s32 sum1;
+    s32 cmp;
+    s32 cur = BtlEnd_GetSaveNextAP(id);
+    s32 next = BtlEnd_GetNextAP(id);
+
+    sum1 = cur + pos;
+    cmp = sum1 < next;
+    if (!cmp) {
+        s32 r = BtlEnd_GetSP(id);
+        s32 diff = next - cur;
+        if (r == 0x62) {
+            pos = diff;
+        }
+        sum1 = cur + pos;
+        cmp = sum1 < next;
+        if (!cmp) {
+            TOBtlEndSetFlagMark(id, c);
+        }
+    }
+    BtlEnd_AddSaveAP(id, pos);
+}
+
+int BtlEnd_CountApStep(int id, int c)
+{
+    int r = 1;
+    int n = BtlEnd_ApStep(id);
+    int left = BtlEnd_GetApLeft(id);
+
+    if (BtlEnd_GetSP(id) >= 0x63) {
+        BtlEnd_SetApLeft(id, 0);
+        return 0;
+    }
+    if (n >= left) {
+        n = left;
+        r = 0;
+    }
+    left -= n;
+    BtlEnd_AddAP(id, n, c);
+    BtlEnd_SetApLeft(id, left);
+    return r;
+}
+
+int BtlEnd_CountApSteps(void)
+{
+    int r = 0;
+    int i;
+
+    for (i = 0; i < g_TkBtlEndListCount; i++) {
+        r |= BtlEnd_CountApStep(g_BtlEndListEntries[i].h6, i);
+    }
+    return r;
+}
+
+int BtlEnd_StepGil(void)
+{
+    u32 a = g_TkBtlEndGilStep;
+    u32 b = g_BtlEndGilLeft;
+    int r = 1;
+
+    if (a >= b) {
+        a = b;
+        r = 0;
+    }
+    g_BtlEndGilLeft = b - a;
+    BtlEnd_AddGil(a);
+    return r;
+}
+
+void BtlEnd_SetListState(int v)
+{
+    int i;
+    Rec0E *e;
+
+    for (i = 0; i < g_TkBtlEndListCount; i++) {
+        e = &g_BtlEndListEntries[i];
+        e->h4 = v;
+        if (v == 3) {
+            e->h2 = (g_TkBtlEndListCount - i - 1) * 2;
+        }
+    }
+}
+
+int BtlEnd_StepEntry(int idx)
+{
+    Rec0E *r = &g_BtlEndListEntries[idx];
+    int ret = 0;
+
+    switch (r->h4) {
+    case 0:
+        r->h2 -= 1;
+        if ((s16)r->h2 < 0) {
+            r->h2 = 0;
+            r->h4 = 1;
+        }
+        return 0;
+    case 1:
+        r->h2 += 0xE3;
+        if ((s16)r->h2 >= 0x1000) {
+            r->h2 = 0x1000;
+            r->h4 = 2;
+        }
+        break;
+    case 2:
+        r->h2 = 0x1000;
+        r->h4 = 2;
+        ret = 1;
+        break;
+    case 3:
+        r->h2 -= 1;
+        if ((s16)r->h2 < 0) {
+            r->h2 = 0;
+            r->h4 = 4;
+        }
+        break;
+    case 4:
+        r->h2 += 0xE3;
+        if ((s16)r->h2 >= 0x1000) {
+            r->h2 = 0x1000;
+            r->h4 = 5;
+        }
+        break;
+    case 5:
+        ret = 1;
+        break;
+    }
+    if (BtlEnd_GetSP(r->h6) >= 0x63) {
+        BtlEnd_SetApLeft(r->h6, 0);
+    }
+    return ret;
+}
+
+void MsExchangeSaveWeapon(void)
+{
+    SwapSaveGear(g_BtlEndSaveWeaponList[g_BtlEndSpoilWeaponTop + g_TkBtlEndSpoilWeaponCursor[0]], btlgetdata.equipmentIds[g_TkBtlEndSpoilWeaponCursor[1]]);
+}
+
+void BtlEnd_SelectedWeapon(void)
+{
+    u8 *pos;
+    int id = g_BtlEndSpoilWeaponSide;
+
+    if (g_BtlEndSwapping != 0) {
+        id = !id;
+    }
+    if (id == 0) {
+        id = g_BtlEndSaveWeaponList[g_BtlEndSpoilWeaponTop + g_TkBtlEndSpoilWeaponCursor[0]];
+    } else {
+        id = btlgetdata.equipmentIds[g_BtlEndEquipSlot];
+    }
+    MsGetSaveWeapon(id, &pos);
+}
+
+void TOMenuFieldMusic(void)
+{
+    int cur;
+
+    if (AtelGetKeepPlayStatusNoStopFanfare() == 0) {
+        if (AtelGetKeepPlayStatusRecover() != 0) {
+            if (AtelGetMusicNumber() >= 0) {
+                cur = AtelGetMusicNumber();
+                if (cur != SndGetNowPlayMusic()) {
+                    SndMusicCrossStart(AtelGetMusicNumber(), 0x78);
+                }
+            } else {
+                SndMusicVolumeFadeOut(SndGetNowPlayMusic(), 0x78);
+            }
+        } else {
+            AtelRegistMusicNumber(-1);
+            SndMusicVolumeFadeOut(SndGetNowPlayMusic(), 0x78);
+        }
+    }
+}
+
+typedef struct {
+    s32 w0;
+    s32 w4;
+    int (*fn8)(int);
+} CdObj;
+
+extern s16 g_BtlEndFadeMain;
+extern s16 g_TkBtlEndFadeMainStep;
+extern s16 g_BtlEndFadeGil;
+extern s16 g_BtlEndFadeGilSpeed;
+extern s16 g_BtlEndFadeSpoils;
+extern s16 g_BtlEndFadeSpoilsSpeed;
+extern s16 g_BtlEndFadeNotice;
+extern s16 g_TkBtlEndFadeNoticeStep;
+extern s32 g_BtlEndTextFrames;
+extern s32 D_00693318;
+extern s32 g_BtlEndEquipOverflow;
+extern s32 g_BtlEndSpoilWeaponCount;
+extern s32 g_BtlEndSpoilWeaponScroll;
+extern s32 g_BtlEndSpoilWeaponTarget;
+extern s32 g_BtlEndSpoilWeaponSpeed;
+extern u8 g_TkBtlEndHasAp;
+extern u32 g_BtlGetDataCounts;
+extern char g_TkBtlEndSeqScene4[];
+extern char g_TkBtlEndSeqScene5[];
+extern char g_TkBtlEndSeqScene6[];
+void TODebugClearPrintFlag(void);
+int AtelGetKeepPlayStatusFanfare(void);
+int TkSndReportStatus(void);
+int SndSyncMusicStandby(int a);
+s8 AtelCheckMenuOtakaraFlag(void);
+int AtelGetKeepPlayStatusFadeIn(void);
+void Sg_FadeIn(int a);
+
+void TkBtlEndCtrl(void)
+{
+    u8 *buf;
+    int pad_type;
+    int rep;
+    int trg;
+    s32 *state;
+    int st;
+    int i;
+    int ok;
+
+    pad_type = TOMenuGetControlPad();
+    rep = TOMenuGetControlPadRep();
+    trg = TOMenuGetControlPadTrg();
+
+    g_BtlEndFadeMain += g_TkBtlEndFadeMainStep;
+    if (g_BtlEndFadeMain > 0x1000) {
+        g_BtlEndFadeMain = 0x1000;
+    }
+    if (g_BtlEndFadeMain < 0) {
+        g_BtlEndFadeMain = 0;
+    }
+
+    g_BtlEndFadeGil += g_BtlEndFadeGilSpeed;
+    if (g_BtlEndFadeGil > 0x1000) {
+        g_BtlEndFadeGil = 0x1000;
+    }
+    if (g_BtlEndFadeGil < 0) {
+        g_BtlEndFadeGil = 0;
+    }
+
+    g_BtlEndFadeSpoils += g_BtlEndFadeSpoilsSpeed;
+    if (g_BtlEndFadeSpoils > 0x1000) {
+        g_BtlEndFadeSpoils = 0x1000;
+    }
+    if (g_BtlEndFadeSpoils < 0) {
+        g_BtlEndFadeSpoils = 0;
+    }
+
+    g_BtlEndFadeTicker += 0x100;
+    if (g_BtlEndFadeTicker > 0x1000) {
+        g_BtlEndFadeTicker = 0x1000;
+    }
+
+    g_BtlEndFadeNotice += g_TkBtlEndFadeNoticeStep;
+    if (g_BtlEndFadeNotice > 0x1000) {
+        g_BtlEndFadeNotice = 0x1000;
+    }
+    if (g_BtlEndFadeNotice < 0) {
+        g_BtlEndFadeNotice = 0;
+    }
+
+    if (trg == 0x100) {
+        TODebugClearPrintFlag();
+    }
+
+    st = g_TkBtlEndState;
+    state = &g_TkBtlEndState;
+again:
+    switch (st) {
+    case 0:
+        *state = 9;
+        st = 9;
+        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+    case 1:
+        if (AtelGetKeepPlayStatusFanfare() != 0) {
+            *state = 2;
+        } else {
+            *state = 0;
+        }
+        break;
+    case 2:
+        *state = 3;
+        break;
+    case 3: {
+        CdObj *cd = (CdObj *)GetCD();
+        if (TkSndReportStatus() == 0 && cd->fn8(1) == 0) {
+            *state = 4;
+        }
+        break;
+    }
+    case 4:
+        if (SndGetNowPlayMusic() != 0x8A) {
+            SndMusicRead(0x8A);
+            *state = 5;
+        } else {
+            *state = 0;
+        }
+        break;
+    case 5:
+        if (SndSyncMusicStandby(0) == 0) {
+            SndMusicStart(0x8A);
+            *state = 0;
+        }
+        break;
+    case 9:
+        TOSeqStartScene(1, g_TkBtlEndSeqScene4);
+        if (g_TkBtlEndHasAp == 0) {
+            st = 0x10;
+            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        }
+        *state = 0xA;
+    case 10:
+        ok = 1;
+        for (i = 0; i < g_TkBtlEndListCount; i++) {
+            ok &= BtlEnd_StepEntry(i);
+        }
+        if (ok != 0) {
+            *state = 0xB;
+        }
+        break;
+    case 11:
+        *state = 0xC;
+        for (i = 0; i < g_TkBtlEndListCount; i++) {
+            if (BtlEnd_GetSP(g_BtlEndListEntries[i].h6) < 0x63) {
+                SndSepPlaySimple(0x80000018);
+                break;
+            }
+        }
+    case 12:
+        if (BtlEnd_CountApSteps() == 0) {
+            *state = 0xD;
+        }
+        if (rep & 0x20) {
+            SndSepPlaySimple(0x80000001);
+            while (BtlEnd_CountApSteps() != 0) {
+            }
+            *state = 0xD;
+        }
+        break;
+    case 13:
+        SndSepStop(0x80000018);
+        *state = 0xE;
+        break;
+    case 14:
+        if (rep & 0x20) {
+            SndSepPlaySimple(0x80000001);
+            BtlEnd_SetListState(3);
+            *state = 0xF;
+        }
+        break;
+    case 15:
+        ok = 1;
+        for (i = 0; i < g_TkBtlEndListCount; i++) {
+            int r = BtlEnd_StepEntry(i);
+            if (i == g_TkBtlEndListCount - 1) {
+                if (r != 0) {
+                    g_BtlEndFadeGilSpeed = 0x80;
+                }
+            }
+            ok &= r;
+        }
+        if (ok != 0) {
+            *state = 0x14;
+        }
+        break;
+    case 16:
+        *state = 0x11;
+        break;
+    case 17:
+        if (g_BtlEndFadeMain == 0x1000) {
+            g_TkBtlEndFadeNoticeStep = 0x200;
+            *state = 0x12;
+        }
+        break;
+    case 18:
+        if (g_BtlEndFadeNotice == 0x1000) {
+            *state = 0x13;
+        }
+        break;
+    case 19:
+        if (rep & 0x20) {
+            SndSepPlaySimple(0x80000001);
+            g_TkBtlEndFadeNoticeStep = -0x200;
+            g_BtlEndFadeGilSpeed = 0x80;
+            *state = 0x14;
+        }
+        break;
+    case 20:
+        *state = 0x15;
+        g_BtlEndTextFrames = 0;
+        TOSetPair(0, TkBtlEndGetText(0x4006));
+        break;
+    case 21:
+        TOSeqStartScene(1, g_TkBtlEndSeqScene5);
+        if (g_BtlEndFadeNotice == 0) {
+            g_BtlEndTextFrames++;
+            g_BtlEndLegendText = TkBtlEndGetText(0x4014);
+            D_00693318 = 0x105;
+            if (g_BtlEndTextFrames >= 7) {
+                if ((g_BtlGetDataCounts & 0xFF00FF) == 0) {
+                    g_TkBtlEndFadeNoticeStep = 0x200;
+                }
+                *state = 0x16;
+            }
+        }
+        break;
+    case 22:
+        if (g_BtlEndFadeGil == 0x1000) {
+            *state = 0x17;
+        }
+        break;
+    case 23:
+        if (g_BtlEndGilLeft != 0) {
+            SndSepPlaySimple(0x80000018);
+        }
+        *state = 0x18;
+    case 24:
+        if (BtlEnd_StepGil() == 0) {
+            *state = 0x19;
+            st = 0x19;
+            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        }
+        if (rep & 0x20) {
+            SndSepPlaySimple(0x80000001);
+            while (BtlEnd_StepGil() != 0) {
+            }
+            *state = 0x19;
+        }
+        break;
+    case 25:
+        SndSepStop(0x80000018);
+        if (g_BtlEndEquipOverflow == 0) {
+            g_BtlEndCaptionText = TkBtlEndGetText(0x4005);
+        }
+        *state = 0x1A;
+        break;
+    case 26:
+        if (rep & 0x20) {
+            SndSepPlaySimple(0x80000001);
+            g_TkBtlEndFadeNoticeStep = -0x200;
+            g_BtlEndFadeGilSpeed = -0x80;
+            if (g_BtlEndEquipOverflow == 0) {
+                *state = 0x1B;
+                g_TkBtlEndFadeMainStep = -0x80;
+            } else {
+                *state = 0x1C;
+            }
+        }
+        break;
+    case 27:
+        if (g_BtlEndFadeGil == 0) {
+            *state = 6;
+        }
+        break;
+    case 28:
+        TOSeqStartScene(1, g_TkBtlEndSeqScene6);
+        g_BtlEndFadeSpoilsSpeed = 0x80;
+        TOSetPair(0, TkBtlEndGetText(0x4009));
+        *state = 0x1E;
+        break;
+    case 29: {
+        u8 *t0, *t1;
+        TOSeqStartScene(1, g_TkBtlEndSeqScene5);
+        TOSeqStartScene(1, g_TkBtlEndSeqScene6);
+        g_BtlEndFadeSpoilsSpeed = 0x80;
+        t0 = TkBtlEndGetText(0x4009);
+        t1 = TkBtlEndGetText(0x4009);
+        TOSetPair(t0, t1);
+        *state = 0x1E;
+        break;
+    }
+    case 30:
+        if (g_BtlEndFadeSpoils == 0x1000) {
+            *state = 0x1F;
+        }
+        break;
+    case 31:
+        g_BtlEndCaptionText = TkBtlEndGetText(0x400A);
+        *state = 0x20;
+        break;
+    case 32:
+        if (trg & 0x100) {
+            if (TkBtlEndCheckLegendWeapon() == 0) {
+                SndSepPlaySimple(0x80000001);
+                *state = 0x2A;
+                st = 0x2A;
+                goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            }
+            SndSepPlaySimple(0x80000003);
+            *state = 0x22;
+            st = 0x22;
+            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        }
+        if (trg & 0x20) {
+            if (((u8 *(*)(void))BtlEnd_SelectedWeapon)()[6] != 0xFF) {
+                SndSepPlaySimple(0x80000003);
+            } else {
+                SndSepPlaySimple(0x80000001);
+                *state = 0x24;
+            }
+        } else if (trg & 0x40) {
+            SndSepPlaySimple(0x80000003);
+        } else if (rep & 0x1000) {
+            if (g_BtlEndSpoilWeaponSide == 0) {
+                g_TkBtlEndSpoilWeaponCursor[0]--;
+                if (g_TkBtlEndSpoilWeaponCursor[0] >= 0) {
+                    SndSepPlaySimple(0x80000001);
+                } else {
+                    g_TkBtlEndSpoilWeaponCursor[0] = 0;
+                    if (g_BtlEndSpoilWeaponTop > 0) {
+                        g_BtlEndSpoilWeaponTop--;
+                        g_BtlEndSpoilWeaponScroll = -0x1000;
+                        g_BtlEndSpoilWeaponTarget = g_BtlEndSpoilWeaponTop;
+                        g_BtlEndSpoilWeaponSpeed = 0x333;
+                        SndSepPlaySimple(0x80000001);
+                        *state = 0x21;
+                        st = 0x21;
+                        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                    }
+                }
+            } else {
+                g_TkBtlEndSpoilWeaponCursor[g_BtlEndSpoilWeaponSide]--;
+                if (g_TkBtlEndSpoilWeaponCursor[g_BtlEndSpoilWeaponSide] >= 0) {
+                    SndSepPlaySimple(0x80000001);
+                } else {
+                    g_TkBtlEndSpoilWeaponCursor[g_BtlEndSpoilWeaponSide] = 0;
+                }
+            }
+        } else if (rep & 0x4000) {
+            if (g_BtlEndSpoilWeaponSide == 0) {
+                g_TkBtlEndSpoilWeaponCursor[0]++;
+                if (g_TkBtlEndSpoilWeaponCursor[0] < 6) {
+                    SndSepPlaySimple(0x80000001);
+                } else {
+                    g_TkBtlEndSpoilWeaponCursor[0] = 5;
+                    if (g_BtlEndSpoilWeaponTop <= g_BtlEndSpoilWeaponCount - 7) {
+                        g_BtlEndSpoilWeaponTop++;
+                        g_BtlEndSpoilWeaponScroll = 0x1000;
+                        g_BtlEndSpoilWeaponTarget = g_BtlEndSpoilWeaponTop;
+                        g_BtlEndSpoilWeaponSpeed = 0x333;
+                        SndSepPlaySimple(0x80000001);
+                        *state = 0x21;
+                        st = 0x21;
+                        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                    }
+                }
+            } else {
+                g_TkBtlEndSpoilWeaponCursor[g_BtlEndSpoilWeaponSide]++;
+                if (g_TkBtlEndSpoilWeaponCursor[g_BtlEndSpoilWeaponSide] < 8) {
+                    SndSepPlaySimple(0x80000001);
+                } else {
+                    g_TkBtlEndSpoilWeaponCursor[g_BtlEndSpoilWeaponSide] = 7;
+                }
+            }
+        } else if (trg & 0x8000) {
+            if (g_BtlEndSpoilWeaponSide == 1) {
+                g_BtlEndSpoilWeaponSide = 0;
+                SndSepPlaySimple(0x80000001);
+            }
+        } else if (trg & 0x2000) {
+            if (g_BtlEndSpoilWeaponSide == 0) {
+                g_BtlEndSpoilWeaponSide = 1;
+                SndSepPlaySimple(0x80000001);
+            }
+        } else {
+            if ((rep & 1) && pad_type == 1 && g_BtlEndSpoilWeaponSide == 0) {
+                g_BtlEndSpoilWeaponTarget = g_BtlEndSpoilWeaponTop - 6;
+                if (g_BtlEndSpoilWeaponTarget < 0) {
+                    g_BtlEndSpoilWeaponTarget = 0;
+                }
+                if (g_BtlEndSpoilWeaponTarget != g_BtlEndSpoilWeaponTop) {
+                    SndSepPlaySimple(0x80000001);
+                    g_BtlEndSpoilWeaponScroll = -0x1000;
+                    g_BtlEndSpoilWeaponSpeed = 0x111;
+                    *state = 0x21;
+                    st = 0x21;
+                    goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                }
+            }
+            if (rep & 2) {
+                if (pad_type != 2) {
+                    break;
+                }
+                if (g_BtlEndSpoilWeaponSide != 0) {
+                    break;
+                }
+                g_BtlEndSpoilWeaponTarget = g_BtlEndSpoilWeaponTop + 6;
+                if (g_BtlEndSpoilWeaponTarget >= g_BtlEndSpoilWeaponCount - 6) {
+                    g_BtlEndSpoilWeaponTarget = g_BtlEndSpoilWeaponCount - 6;
+                    if (g_BtlEndSpoilWeaponTarget < 0) {
+                        g_BtlEndSpoilWeaponTarget = 0;
+                    }
+                }
+                if (g_BtlEndSpoilWeaponTarget != g_BtlEndSpoilWeaponTop) {
+                    SndSepPlaySimple(0x80000001);
+                    g_BtlEndSpoilWeaponSpeed = 0x111;
+                    g_BtlEndSpoilWeaponScroll = 0x1000;
+                    *state = 0x21;
+                    st = 0x21;
+                    goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                }
+            }
+        }
+        break;
+    case 33:
+        if (g_BtlEndSpoilWeaponScroll > 0) {
+            g_BtlEndSpoilWeaponScroll -= g_BtlEndSpoilWeaponSpeed;
+            if (g_BtlEndSpoilWeaponScroll <= 0) {
+                g_BtlEndSpoilWeaponScroll = 0;
+                g_BtlEndSpoilWeaponTop = g_BtlEndSpoilWeaponTarget;
+                *state = 0x20;
+                st = 0x20;
+                goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            }
+        } else {
+            g_BtlEndSpoilWeaponScroll += g_BtlEndSpoilWeaponSpeed;
+            if (g_BtlEndSpoilWeaponScroll >= 0) {
+                g_BtlEndSpoilWeaponScroll = 0;
+                g_BtlEndSpoilWeaponTop = g_BtlEndSpoilWeaponTarget;
+                *state = 0x20;
+                st = 0x20;
+                goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            }
+        }
+        break;
+    case 34:
+        g_TkBtlEndFadeNoticeStep = 0x200;
+        *state = 0x23;
+        break;
+    case 35:
+        if (trg != 0 && g_BtlEndFadeNotice == 0x1000) {
+            g_TkBtlEndFadeNoticeStep = -0x200;
+            g_BtlEndSpoilWeaponTop = g_BtlEndSpoilWeaponTarget;
+            *state = 0x20;
+        }
+        break;
+    case 36:
+        g_BtlEndSwapping = 1;
+        *state = 0x25;
+    case 37:
+        if (trg & 0x100) {
+            if (TkBtlEndCheckLegendWeapon() == 0) {
+                SndSepPlaySimple(0x80000001);
+                *state = 0x2A;
+                st = 0x2A;
+                goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            }
+            SndSepPlaySimple(0x80000003);
+            *state = 0x28;
+            st = 0x28;
+            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        }
+        if (trg & 0x40) {
+            SndSepPlaySimple(0x80000004);
+            st = 0x27;
+            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        }
+        if (trg & 0x20) {
+            SaveEquipment *w = MsGetSaveWeapon(g_BtlEndSaveWeaponList[g_BtlEndSpoilWeaponTop + g_TkBtlEndSpoilWeaponCursor[0]], &buf);
+            if (w->equippedBy == 0xFF || !w->occupied) {
+                SndSepPlaySimple(0x80000001);
+                MsExchangeSaveWeapon();
+                st = 0x27;
+                goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            }
+            SndSepPlaySimple(0x80000003);
+        } else if (rep & 0x1000) {
+            if (g_BtlEndSpoilWeaponSide != 0) {
+                g_TkBtlEndSpoilWeaponCursor[0]--;
+                if (g_TkBtlEndSpoilWeaponCursor[0] >= 0) {
+                    SndSepPlaySimple(0x80000001);
+                } else {
+                    g_TkBtlEndSpoilWeaponCursor[0] = 0;
+                    if (g_BtlEndSpoilWeaponTop > 0) {
+                        SndSepPlaySimple(0x80000001);
+                        g_BtlEndSpoilWeaponTop--;
+                        g_BtlEndSpoilWeaponScroll = -0x1000;
+                        g_BtlEndSpoilWeaponTarget = g_BtlEndSpoilWeaponTop;
+                        g_BtlEndSpoilWeaponSpeed = 0x333;
+                        *state = 0x26;
+                        st = 0x26;
+                        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                    }
+                }
+            } else {
+                g_TkBtlEndSpoilWeaponCursor[1]--;
+                if (g_TkBtlEndSpoilWeaponCursor[1] >= 0) {
+                    SndSepPlaySimple(0x80000001);
+                } else {
+                    g_TkBtlEndSpoilWeaponCursor[1] = 0;
+                }
+            }
+        } else if (rep & 0x4000) {
+            if (g_BtlEndSpoilWeaponSide != 0) {
+                g_TkBtlEndSpoilWeaponCursor[0]++;
+                if (g_TkBtlEndSpoilWeaponCursor[0] < 6) {
+                    SndSepPlaySimple(0x80000001);
+                } else {
+                    g_TkBtlEndSpoilWeaponCursor[0] = 5;
+                    if (g_BtlEndSpoilWeaponTop <= g_BtlEndSpoilWeaponCount - 7) {
+                        g_BtlEndSpoilWeaponTop++;
+                        g_BtlEndSpoilWeaponScroll = 0x1000;
+                        g_BtlEndSpoilWeaponTarget = g_BtlEndSpoilWeaponTop;
+                        g_BtlEndSpoilWeaponSpeed = 0x333;
+                        SndSepPlaySimple(0x80000001);
+                        *state = 0x26;
+                        st = 0x26;
+                        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                    }
+                }
+            } else {
+                g_TkBtlEndSpoilWeaponCursor[1]++;
+                if (g_TkBtlEndSpoilWeaponCursor[1] >= 8) {
+                    g_TkBtlEndSpoilWeaponCursor[1] = 7;
+                } else {
+                    SndSepPlaySimple(0x80000001);
+                }
+            }
+        } else {
+            if ((rep & 1) && g_BtlEndSpoilWeaponSide != 0) {
+                g_BtlEndSpoilWeaponTarget = g_BtlEndSpoilWeaponTop - 6;
+                if (g_BtlEndSpoilWeaponTarget < 0) {
+                    g_BtlEndSpoilWeaponTarget = 0;
+                }
+                if (g_BtlEndSpoilWeaponTarget != g_BtlEndSpoilWeaponTop) {
+                    SndSepPlaySimple(0x80000001);
+                    g_BtlEndSpoilWeaponScroll = -0x1000;
+                    g_BtlEndSpoilWeaponSpeed = 0x111;
+                    *state = 0x26;
+                    st = 0x26;
+                    goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                }
+            }
+            if ((rep & 2) && g_BtlEndSpoilWeaponSide != 0) {
+                g_BtlEndSpoilWeaponTarget = g_BtlEndSpoilWeaponTop + 6;
+                if (g_BtlEndSpoilWeaponTarget >= g_BtlEndSpoilWeaponCount - 6) {
+                    g_BtlEndSpoilWeaponTarget = g_BtlEndSpoilWeaponCount - 6;
+                    if (g_BtlEndSpoilWeaponTarget < 0) {
+                        g_BtlEndSpoilWeaponTarget = 0;
+                    }
+                }
+                if (g_BtlEndSpoilWeaponTarget != g_BtlEndSpoilWeaponTop) {
+                    SndSepPlaySimple(0x80000001);
+                    g_BtlEndSpoilWeaponSpeed = 0x111;
+                    g_BtlEndSpoilWeaponScroll = 0x1000;
+                    *state = 0x26;
+                    st = 0x26;
+                    goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                }
+            }
+        }
+        break;
+    case 38:
+        if (g_BtlEndSpoilWeaponScroll > 0) {
+            g_BtlEndSpoilWeaponScroll -= g_BtlEndSpoilWeaponSpeed;
+            if (g_BtlEndSpoilWeaponScroll <= 0) {
+                g_BtlEndSpoilWeaponScroll = 0;
+                g_BtlEndSpoilWeaponTop = g_BtlEndSpoilWeaponTarget;
+                *state = 0x25;
+                st = 0x25;
+                goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            }
+        } else {
+            g_BtlEndSpoilWeaponScroll += g_BtlEndSpoilWeaponSpeed;
+            if (g_BtlEndSpoilWeaponScroll >= 0) {
+                g_BtlEndSpoilWeaponScroll = 0;
+                g_BtlEndSpoilWeaponTop = g_BtlEndSpoilWeaponTarget;
+                *state = 0x25;
+                st = 0x25;
+                goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            }
+        }
+        break;
+    case 39:
+        *state = 0x20;
+        g_BtlEndSwapping = 0;
+        break;
+    case 40:
+        g_TkBtlEndFadeNoticeStep = 0x200;
+        *state = 0x29;
+        break;
+    case 41:
+        if (trg != 0 && g_BtlEndFadeNotice == 0x1000) {
+            g_TkBtlEndFadeNoticeStep = -0x200;
+            *state = 0x25;
+        }
+        break;
+    case 42:
+        g_TkBtlEndFadeMainStep = -0x80;
+        g_BtlEndFadeSpoilsSpeed = -0x80;
+        *state = 0x2B;
+        break;
+    case 43:
+        if (g_BtlEndFadeSpoils == 0) {
+            *state = 6;
+        }
+        break;
+    case 6:
+        *state = 7;
+    case 7:
+        if (AtelCheckMenuOtakaraFlag() == 0) {
+            TOMenuFieldMusic();
+            *state = 8;
+        }
+        break;
+    case 8:
+        if (g_BtlEndFadeMain == 0) {
+            g_TkBtlEndFinished = 1;
+            if (AtelGetKeepPlayStatusFadeIn() != 0) {
+                Sg_FadeIn(0xF);
+            }
+        }
+        break;
+    }
+}
+
+void TkBtlEndBGRect(void)
+{
+    TkMenuDrawRect(0, 0, 0x200, 0x1A0, 0x80BA8C00, 0x80832400);
+}
+
+void BtlEnd_TakeSpoils(void)
+{
+    int i;
+
+    for (i = 0; i < btlgetdata.itemCount; i++) {
+        MsSaveItemUse(btlgetdata.itemIds[i], btlgetdata.quantities[i]);
+    }
+}
+
+int MsAddEquipment(void *a);
+void Math_SemicircleTable(void *a, int b, int c);
+int MsGetSaveWeaponAmount(s32 *a);
+extern s32 D_00693344;
+extern s32 D_00693348;
+extern s32 D_0069334C;
+extern s32 D_00693350;
+extern s32 D_00693354;
+extern s32 D_00693358;
+extern s32 D_0069335C;
+extern u8 g_TkBtlEndSemicircleTable21[];
+extern u8 g_TkBtlEndSemicircleTable121[];
+extern u8 g_TkBtlEndSemicircleTable44[];
+extern u8 g_TkBtlEndSemicircleTable34[];
+
+void TkMenuDrawSp3(int a, int b, int c);
+void TkMenuDrawIconSpriteTriple(int a, int b);
+void TkMenuDrawBaseMesClutNonEmpty(char *s, int x, int y, int a);
+
+void BtlEnd_DrawChrSpRow(Rec0E *r, int x)
+{
+    int a;
+    int px;
+    int y0;
+    int py;
+    int x2;
+    u16 h;
+
+    px = 0xD8;
+    x2 = x + px;
+    y0 = r->h0;
+    h = r->h0;
+    if (r->b0A > 0) {
+        a = 15 - r->b0A;
+        if (a >= 3) {
+            a = 2;
+        }
+        if (a < 0) {
+            a = 0;
+        }
+        TkMenuDrawSp3(x + 0xE0, y0 + 3, 0x10 + a);
+        r->b0A--;
+        h = r->h0;
+    }
+    TkMenuDrawIconSpriteTriple(x + 0xB2, (s16)h - 2);
+    px = x + 0x26;
+    py = r->h0 + 4;
+    TkMenuDrawBaseMesClutNonEmpty((char *)TOGetSaveChrName(r->h6), px, py, (s8)r->pad8[0]);
+    px = x2;
+    py = r->h0 + 6;
+    TkMenuDrawValueFontSRight(MsGetSaveSP(r->h6), px, py, 0);
+}
+
+void BtlEnd_DrawChrApValues(s16 *rec, int y)
+{
+    int py;
+    int px;
+
+    py = y + 0x1C6;
+    px = rec[0] + 6;
+    TkMenuDrawValueFontSRight(BtlEnd_GetApLeft(rec[3]), py, px, 0);
+    py = y + 0x14A;
+    px = rec[0] + 6;
+    TkMenuDrawValueFontSRight(abs(MsGetNextAP(rec[3]) - MsGetSaveNextAP(rec[3])), py, px, 0);
+}
+
+void TkBtlEndDrawEntry(int i)
+{
+    Rec0E *r;
+    int s0;
+    int s2;
+    int s3;
+    int n;
+    int a;
+
+    r = &g_BtlEndListEntries[i];
+    s3 = 0;
+    s2 = 0;
+    switch (r->h4) {
+    case 0:
+    case 5:
+        return;
+    case 1:
+        s0 = -(Math_ExpEaseLookupReverse((s16)r->h2) << 9) / 4096;
+        s3 = s0 * 2 / 3;
+        s2 = s0;
+        break;
+    case 2:
+    case 3:
+        s3 = 0;
+        s2 = 0;
+        break;
+    case 4:
+        s0 = 0x1000 - Math_ExpEaseLookup(0x1000 - (s16)r->h2);
+        s0 = -(s0 << 9) / 4096;
+        s3 = s0 * 2 / 3;
+        s2 = s0;
+        break;
+    }
+    TOMenuOpenPktBuffTmp();
+    TODrawMenuPlateXYWC2_Rfix(0xCC, 0xCD, s3, r->h0, g_TOChrPlateWidth, g_TOChrPlateColor0, g_TOChrPlateColor1);
+    TOMkpBaseMesFontPlain(TOGetSaveChrName(r->h6), s3 + g_TOChrPlateNameX, r->h0 + g_TOChrPlateNameY);
+    TOMkpShapeXY(0xEB, s3 + 0x111, r->h0 + 0xB);
+    TOMkpValueFont3d80(BtlEnd_GetApLeft(r->h6), s3 + 0x10C, r->h0 + 0xC, 0x25);
+    TOMkpShapeXYWHC2(0xE7, 0, r->h0, 0x200, 0, 0x80808080, 0x80808080);
+    TOMkpShapeXY(0x107, s2 + g_TOChrPlateApBaseX + 0x68, r->h0 + g_TOChrPlateApBaseY);
+    TOMkpValueFontMClutRight(TkMenuGetSP(r->h6), s2 + g_TOChrPlateApBaseX + g_TOChrPlateSLvValueDX, r->h0 + g_TOChrPlateApBaseY + g_TOChrPlateSLvValueDY, 0);
+    if (BtlEnd_GetSP(r->h6) >= 99) {
+        TOMkpFont3d80StringColour(g_TkBtlEndMaxSLvApStr, s2 + g_TOChrPlateApBaseX + 0x59, r->h0 + g_TOChrPlateApBaseY - 13, 0x25);
+    } else {
+        s0 = MsGetNextAP(r->h6);
+        TOMkpValueFont3d80(s0 - MsGetSaveNextAP(r->h6), s2 + g_TOChrPlateApBaseX + 0x8B, r->h0 + g_TOChrPlateApBaseY - 13, 0x25);
+    }
+    if (r->b0A > 0) {
+        a = 15 - r->b0A;
+        if (a >= 3) {
+            a = 2;
+        }
+        if (a < 0) {
+            a = 0;
+        }
+        TOMkpShapeXY(0xFA + a, s3 + (g_TOChrPlateSLvValueDX + g_TOChrPlateApBaseX) + 3, r->h0 + g_TOChrPlateApBaseY + g_TOChrPlateSLvValueDY - 2);
+        r->b0A--;
+    }
+    TOMenuDrawKickTmp();
+}
+
+void BtlEnd_DrawThreePartBarW480(int a)
+{
+    TkMenuDrawThreePartBarH14(0x10, a, 0x1E0);
+}
+
+void BtlEnd_DrawCursor(void)
+{
+    Rec0E *r;
+
+    r = g_BtlEndListEntries;
+    switch (r->h4) {
+    case 0:
+    case 5:
+        return;
+    case 1:
+        Math_ExpEaseLookupReverse((s16)r->h2);
+        break;
+    case 2:
+    case 3:
+        break;
+    case 4:
+        Math_ExpEaseLookup(0x1000 - (s16)r->h2);
+        break;
+    }
+    BtlEnd_DrawSheetCellPlate(10, 0x94, 0x2D);
+}
+
+/* DEBT(TYPE): both are void (menu_1F4818 / to_1F5060); this unit was compiled against int-returning declarations */
+int TOMkpShapeByKind(int x, int y, int sel);
+int TOMkpMenuIconItemName(int a, int x, int y, int d);
+void TOMkpMenuIconWeaponName(int id, int x, int y, int d);
+
+void BtlEnd_DrawItemPage(s32 x)
+{
+    int px = x + 0x1E;
+    int py = 0x46;
+    int i;
+
+    TOMenuOpenPktBuffTmp();
+    TODrawScissorXYWH(0, 0, 0x1FF, 0x19F);
+    TOMenuDrawKickTmp();
+    BtlEnd_DrawSheetCellPlate(0xB, x + 0x1C, 0x2D);
+    TOMenuOpenPktBuffTmp();
+    for (i = 0; i < btlgetdata.itemCount; i++) {
+        TOMkpShapeByKind(px, py, 0xA);
+        TOMkpMenuIconItemName(btlgetdata.itemIds[i], px, py, 0);
+        TOMkpValueFontMClutRight(btlgetdata.quantities[i], x + 0xF1, py + 6, 0);
+        py += 0x20;
+    }
+    TOMenuDrawKickTmp();
+}
+
+void BtlEnd_DrawWeaponPage(int x)
+{
+    u8 *buf[4];
+    int i;
+    int px = x + 0x118;
+    int py = 0x46;
+    SaveEquipment *e;
+
+    TOMenuOpenPktBuffTmp();
+    TODrawScissorXYWH(0, 0, 0x1FF, 0x19F);
+    TOMenuDrawKickTmp();
+    BtlEnd_DrawSheetCellPlate(6, x + 0x115, 0x2D);
+    TOMenuOpenPktBuffTmp();
+    for (i = 0; i < 8; i++, py += 0x20) {
+        e = MsGetSaveWeapon(btlgetdata.equipmentIds[i], buf);
+        if (e->occupied != 0) {
+            TOMkpShapeByKind(px, py, 1);
+            TOMkpMenuIconWeaponName(btlgetdata.equipmentIds[i], px, py, 0);
+        }
+    }
+    TOMenuDrawKickTmp();
+}
+
+void BtlEnd_DrawGilPage(int y)
+{
+    s32 w[2];
+
+    BtlEnd_DrawSheetCellPlate(12, y + 0x1C, 0x14A);
+    TOMenuOpenPktBuffTmp();
+    TOSeqGetPoint(1, g_TkBtlEndSeqPosGilshape2, (s16 *)&w[0], (s16 *)&w[1]); /* DEBT(CAST): filled as words here */
+    TOMkpShapeXY(0xD5, y + 0xB8, 0x163);
+    TOMkpShapeXY(0xD6, y + w[0] + 0xB8, 0x163);
+    TOMkpValueFont3d80(g_BtlEndGilLeft, y + 0xB8, 0x167, 0x25);
+    TOMkpShapeXY(0xD5, y + 0xB8, 0x175);
+    TOMkpShapeXY(0xD6, y + w[0] + 0xB8, 0x175);
+    TOMkpValueFont3d80(BtlEnd_GetGil(), y + 0xB8, 0x179, 0x25);
+    TOMenuDrawKickTmp();
+}
+
+void BtlEnd_DrawGilPages(void)
+{
+    int v;
+    int y;
+
+    if (g_BtlEndFadeGil != 0) {
+        if (g_BtlEndFadeGil != 0x1000) {
+            if (g_BtlEndFadeGilSpeed > 0) {
+                v = Math_ExpEaseLookupReverse(g_BtlEndFadeGil);
+            } else {
+                v = 0x1000 - Math_ExpEaseLookup(g_BtlEndFadeGil);
+                v = (v * 5) / 4;
+            }
+        } else {
+            v = 0;
+        }
+        y = v / 8;
+        BtlEnd_DrawItemPage(-y);
+        BtlEnd_DrawWeaponPage(y);
+        BtlEnd_DrawGilPage(-y);
+    }
+}
+
+void BtlEnd_DrawWeaponPlate(s32 idx, s32 x, s32 y, s32 fixed)
+{
+    u8 *buf[4];
+    u16 id;
+    SaveEquipment *w;
+
+    if (idx < g_BtlEndSpoilWeaponCount && idx >= 0) {
+        id = g_BtlEndSaveWeaponList[idx];
+        if (fixed == 0) {
+            y += g_BtlEndSpoilWeaponScroll / 128;
+        }
+        w = MsGetSaveWeapon(id, buf);
+        if (w->occupied != 0) {
+            TOMkpShapeByKind(x, y, 1);
+            if (w->equippedBy != 0xFF) {
+                TOMkpMenuIconWeaponName(id, x, y, 1);
+                return;
+            }
+            TOMkpMenuIconWeaponName(id, x, y, 0);
+        }
+    }
+}
+
+
+void BtlEnd_DrawSpoilListPage(int y)
+{
+    int x = y + 0x1E;
+    int i;
+    int py;
+
+    TOMenuOpenPktBuffTmp();
+    TODrawScissorXYWH(0, 0, 0x1FF, 0x19F);
+    TOMenuDrawKickTmp();
+    BtlEnd_DrawSheetCellPlate(0xD, x, 0x2D);
+    TOMenuOpenPktBuffTmp();
+    if (g_BtlEndSpoilWeaponSide == 0) {
+        if (g_BtlEndSwapping == 0 || ((TkMenuGetFrameCount() / 2) & 1) != 0) {
+            TOMakePktShapeCursor(0, x, g_TkBtlEndSpoilWeaponCursor[0] * 32 + 0x46);
+        }
+    } else {
+        if (g_BtlEndSwapping != 0) {
+            TOMakePktShapeCursor(0, x, g_TkBtlEndSpoilWeaponCursor[0] * 32 + 0x46);
+        }
+    }
+    TODrawScissorXYWH(0x1E, 0x46, 0xDB, 0xC0);
+    py = 0x26;
+    if (g_BtlEndSpoilWeaponTop == g_BtlEndSpoilWeaponTarget) {
+        for (i = -1; i < 7; i++, py += 0x20) {
+            BtlEnd_DrawWeaponPlate(g_BtlEndSpoilWeaponTop + i, x, py, 0);
+        }
+    } else {
+        py = 0x46;
+        for (i = 0; i < 6; i++, py += 0x20) {
+            BtlEnd_DrawWeaponPlate(g_BtlEndSpoilWeaponTop + i, x, py, 2);
+        }
+        py = (g_BtlEndSpoilWeaponScroll * 0xC0) / 0x1000 + 0x46;
+        for (i = 0; i < 6; i++, py += 0x20) {
+            BtlEnd_DrawWeaponPlate(g_BtlEndSpoilWeaponTarget + i, x, py, 1);
+        }
+    }
+    if (y == 0) {
+        TODrawScissorXYWH(0, 0, 0x1FF, 0x19F);
+        TODrawScrollBar(0x100, 0x36, 0xA, 0xD0, g_BtlEndSpoilWeaponTop, 6, g_BtlEndSpoilWeaponCount);
+    }
+    TOMenuDrawKickTmp();
+}
+
+void TOMkpMenuIconAbilityName(int, int, int, int);
+int TkMenuGetFrameCount(void);
+void TOMakePktShapeCursor(int, int, int);
+void BtlEnd_DrawSheetCellPlate(int, int, int);
+
+void BtlEnd_DrawExchangePage(int x)
+{
+    int px;
+    int y;
+    int i;
+    u8 *buf;
+
+    px = x + 0x118;
+    y = 0x46;
+    TOMenuOpenPktBuffTmp();
+    TODrawScissorXYWH(0, 0, 0x1FF, 0x19F);
+    TOMenuDrawKickTmp();
+    {
+        int a0 = 0xE;
+        BtlEnd_DrawSheetCellPlate(a0, x + 0x117, 0x2D);
+    }
+    TOMenuOpenPktBuffTmp();
+    TODrawScissorXYWH(0, 0, 0x1FF, 0x19F);
+    if (g_BtlEndSpoilWeaponSide == 1) {
+        if (g_BtlEndSwapping == 0 || ((TkMenuGetFrameCount() / 2) & 1)) {
+            TOMakePktShapeCursor(0, px, g_BtlEndEquipSlot * 32 + 0x46);
+        }
+    } else if (g_BtlEndSwapping != 0) {
+        TOMakePktShapeCursor(0, px, g_BtlEndEquipSlot * 32 + 0x46);
+    }
+    for (i = 0; i < 8; i++, y += 0x20) {
+        SaveEquipment *w = MsGetSaveWeapon(btlgetdata.equipmentIds[i], &buf);
+        if (w->occupied != 0) {
+            int col = 0;
+            if (((w->flags >> 2) & 1) || (w->flags & 1) || ((w->flags >> 3) & 1)) {
+                col = 1;
+            }
+            TOMkpShapeByKind(px, y, 1);
+            TOMkpMenuIconWeaponName(btlgetdata.equipmentIds[i], px, y, col);
+        }
+    }
+    TOMenuDrawKickTmp();
+}
+
+void BtlEnd_DrawWeaponAbilities(int x)
+{
+    int i;
+    int y;
+    int px;
+    int side;
+    int id;
+    SaveEquipment *w;
+    u8 *buf;
+
+    px = x + 0x1E;
+    y = 0x123;
+    TOMenuOpenPktBuffTmp();
+    TODrawScissorXYWH(0, 0, 0x1FF, 0x19F);
+    TOMenuDrawKickTmp();
+    {
+        int a0 = 7;
+        BtlEnd_DrawSheetCellPlate(a0, x + 0x1C, 0x10A);
+    }
+    TOMenuOpenPktBuffTmp();
+    side = g_BtlEndSpoilWeaponSide;
+    if (g_BtlEndSwapping != 0) {
+        side = !side;
+    }
+    if (side == 0) {
+        side = g_BtlEndSaveWeaponList[g_BtlEndSpoilWeaponTop + g_TkBtlEndSpoilWeaponCursor[0]];
+    } else {
+        side = btlgetdata.equipmentIds[g_BtlEndEquipSlot];
+    }
+    w = MsGetSaveWeapon(side, &buf);
+    if (w->occupied != 0) {
+        for (i = 0; i < w->slots; i++) {
+            u16 ab = w->abilities[i];
+            if (ab == 0 || ab == 0xFF) {
+                TOMkpShapeByKind(px, y, 0x11);
+            } else {
+                TOMkpShapeByKind(px, y, 0x11);
+                TOMkpMenuIconAbilityName(ab, px, y, 0);
+            }
+            y += 0x20;
+        }
+    }
+    TOMenuDrawKickTmp();
+}
+
+void BtlEnd_DrawSpoilPages(void)
+{
+    int v;
+    int y;
+
+    if (g_BtlEndFadeSpoils != 0) {
+        if (g_BtlEndFadeSpoils != 0x1000) {
+            if (g_BtlEndFadeSpoilsSpeed > 0) {
+                v = Math_ExpEaseLookupReverse(g_BtlEndFadeSpoils);
+            } else {
+                v = 0x1000 - Math_ExpEaseLookup(g_BtlEndFadeSpoils);
+                v = (v * 5) / 4;
+            }
+        } else {
+            v = 0;
+        }
+        y = v / 8;
+        BtlEnd_DrawSpoilListPage(-y);
+        BtlEnd_DrawExchangePage(y);
+        BtlEnd_DrawWeaponAbilities(-y);
+    }
+}
+
+void BtlEnd_DrawCaptionFixed(void)
+{
+    TOMenuOpenPktBuffTmp();
+    TOMkpWindowPlain(0x10B, 0xC4, 0xE8, 0x16);
+    if (g_BtlEndCaptionText != 0) {
+        TOMkpBaseMesFontPlain(g_BtlEndCaptionText, 0x11F, 0xC8);
+    }
+    TOMakePktScissor(0, 0, 0x1FF, 0x19F);
+    TOMenuDrawKickTmp();
+}
+
+void BtlEnd_DrawCaption(void)
+{
+    s16 w;
+    s16 h;
+    int y;
+
+    TOMenuOpenPktBuffTmp();
+    _TOGetMessageWH(7, g_BtlEndCaptionText, &w, &h, 0, 0);
+    w = 0xE8;
+    h += 0x10;
+    y = 0x198 - h;
+    TOMakePktScissor(0, 0, 0x1FF, 0x19F);
+    TOMkpWindowPlain(0x118, y, w, h);
+    if (g_BtlEndCaptionText != 0) {
+        TOMkpBaseMesFontPlain(g_BtlEndCaptionText, 0x128, y + 8);
+    }
+    TOMakePktScissor(0, 0, 0x1FF, 0x19F);
+    TOMenuDrawKickTmp();
+}
+
+void TOMkpBaseMesFontL(int font, u8 *text, int x, int y);
+
+void TkBtlEndDrawLegendNotice(void)
+{
+    s16 size[2];
+    int textx, y, x;
+    if(g_BtlEndFadeNotice && g_BtlEndLegendText) {
+        TOMenuOpenPktBuffTmp();
+        size[0]=0;
+        size[1]=0;
+        _TOGetMessageWH(7,g_BtlEndLegendText,&size[0],&size[1],0,0);
+        size[0]+=36;
+        size[1]+=10;
+        textx=(512-size[0])/2;
+        y=(416-size[1])/2;
+        size[0]=size[0]*g_BtlEndFadeNotice/4096;
+        x=(512-size[0])/2;
+        TOMkpWindowPlain(x,y,size[0],size[1]);
+        TODrawScissorXYWH(x,y,size[0],size[1]);
+        TOMkpBaseMesFontL(7,g_BtlEndLegendText,textx+18,y+5);
+        TODrawScissorXYWH(0,0,511,415);
+        TOMenuDrawKickTmp();
+    }
+}
+
+void BtlEnd_DrawFrame(void)
+{
+    TOMenuOpenPktBuffTmp();
+    ((int (*)())TODrawMenuPlateXYWC2_Rfix)(0x45, 0x46, g_TOHelpWinX, g_TOHelpWinY, g_TOHelpWinW, g_TOHelpWinColor0, g_TOHelpWinColor1); /* DEBT(TYPE): called as returning int */
+    TODrawMenuPlateXYWC2_Rfix(6, 7, g_TOHelpPlateX, g_TOHelpPlateY, g_TOHelpPlateW, g_TOHelpPlateColor0, g_TOHelpPlateColor1);
+    TOMkpShapeXY(0x3E, g_TOHelpWinX + 0x50, g_TOHelpWinY);
+    if (g_BtlEndMessage != 0) {
+        TOMkpBaseMesFontPlain(g_BtlEndMessage, g_TOHelpPlateX + g_TOHelpTextOfsX, g_TOHelpPlateY + g_TOHelpTextOfsY);
+    }
+    TOMenuDrawKickTmp();
+}
+
+
+void TkBtlEndDraw(void)
+{
+    TkVU1SyncPath();
+    TkMenuDrawScissorClear();
+    switch (g_TkBtlEndDrawState) {
+    case 0:
+        g_TkBtlEndDrawState = 1;
+    case 1: {
+        int i;
+        for (i = 0; i < g_TkBtlEndListCount; i++) {
+            TkBtlEndDrawEntry(i);
+        }
+        if (g_TkBtlEndListCount != 0) {
+            BtlEnd_DrawCursor();
+        }
+        BtlEnd_DrawGilPages();
+        BtlEnd_DrawSpoilPages();
+        break;
+    }
+    }
+    if (g_TkBtlEndDrawFlag != 0) {
+        SndSepStop(0x80000017);
+        SndSepPlaySimple(0x80000017);
+    }
+    g_TkBtlEndDrawFlag = 0;
+    BtlEnd_DrawCaption();
+    TkBtlEndDrawLegendNotice();
+    BtlEnd_DrawFrame();
+    if (g_BtlEndFadeMain != 0x1000) {
+        u32 col = (0x1000 - g_BtlEndFadeMain) / 32;
+        col <<= 24;
+        if (AtelGetKeepPlayStatusWhiteInOut() != 0) {
+            col |= 0xFFFFFF;
+        }
+        TkMenuDrawRect(0, 0, 0x200, 0x1A0, col, col);
+    }
+    TkMenuDrawScissorClear();
+    TkMenuDrawKick();
+    TkMenuDrawKick();
+    if (g_TkBtlEndFinished != 0) {
+        TOMenuToggleOpenParamHigh(0x10000);
+        BtlEnd_TakeSpoils();
+        MsBtlGetInit();
+        TkMenuMainRemoveMenu(0x11);
+    }
+}
+
+int BtlEnd_InParty(int v) {
+    int a[3];
+    int i;
+
+    MsGetSavePartyMember(&a[0], &a[1], &a[2]);
+    for (i = 0; i < 3; i++) {
+        if (v == a[i] && v != 0xFF) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int TkMenuGetPlayerDamegedColor(int id) { return MenuPlayer_DamageClass(id); }
+
+int BtlEnd_RowPosPitch20(int a0, int a1) {
+    return ((140 - a1 * 20) >> 1) + (a0 * 20 + 46);
+}
+
+int BtlEnd_RowX(int a0, int a1) {
+    return ((308 - a1 * 44) >> 1) + (a0 * 44 + 76);
+}
+
+void BtlEnd_BuildList(void)
+{
+    int total = 0;
+    int i;
+    int row;
+    Rec0E *entry;
+    g_TkBtlEndHasAp = 0;
+    for (i = 0; i < 8; i++) {
+        if (btlgetdata.present[i] != 0) {
+            if (btlgetdata.nextAP[i] != 0) {
+                g_TkBtlEndHasAp = 1;
+            }
+            total++;
+        }
+    }
+    row = 0;
+    for (i = 0; i < 8; i++) {
+        if (btlgetdata.present[i] != 0) {
+            entry = &g_BtlEndListEntries[row];
+            entry->h2 = row * 6;
+            entry->h4 = 0;
+            entry->h6 = i;
+            entry->pad8[0] = TkMenuGetPlayerDamegedColor(i);
+            entry->pad8[1] = BtlEnd_InParty(i);
+            entry->h0 = BtlEnd_RowX(row, total);
+            entry->b0A = 0;
+            row++;
+        }
+    }
+    g_TkBtlEndListCount = total;
+}
+
+void BtlEnd_InitState(int a)
+{
+    switch ((u8)a) {
+    default:
+        AtelSetBattleEndKeepRecoverType(a);
+        g_TkBtlEndState = 1;
+        break;
+    case 1:
+        g_TkBtlEndState = 0x1D;
+        break;
+    case 2:
+        g_TkBtlEndState = 0;
+        break;
+    }
+    g_TkBtlEndDrawState = 0;
+    g_TkBtlEndDrawFlag = 0;
+    g_TkBtlEndFinished = 0;
+    BtlEnd_BuildList();
+}
+
+void BtlEnd_InitGilStep(void)
+{
+    g_BtlEndGilLeft = BtlEnd_GetDataGil();
+    g_TkBtlEndGilStep = (g_BtlEndGilLeft / 189) | 1;
+    if (g_TkBtlEndGilStep % 5 == 0) {
+        g_TkBtlEndGilStep += 2;
+    }
+}
+
+void TkBtlEndInit(int a0, int a1)
+{
+    u8 *buf0;
+    s32 amount;
+    u8 *buf1;
+    u8 *buf2;
+    int i;
+    int found = 0;
+    int top;
+    u8 *t0;
+    u8 *t1;
+
+    g_BtlEndCaptionText = TkBtlEndGetText(0x4004);
+    g_BtlEndLegendText = TkBtlEndGetText(0x4013);
+    D_00693318 = 0xD0;
+    g_BtlEndSpoilWeaponSide = 0;
+    g_TkBtlEndSpoilWeaponCursor[1] = 0;
+    g_TkBtlEndSpoilWeaponCursor[0] = 0;
+    D_00693344 = 0;
+    D_00693348 = 0;
+    D_0069334C = 0;
+    D_00693350 = 0;
+    D_00693354 = 0;
+    D_00693358 = 0;
+    D_0069335C = 0;
+    BtlEnd_InitState(a1);
+    BtlEnd_InitGilStep();
+    g_BtlEndFadeMain = 0;
+    g_TkBtlEndFadeMainStep = 0x80;
+    g_BtlEndFadeGil = 0;
+    g_BtlEndFadeGilSpeed = 0;
+    g_BtlEndFadeSpoils = 0;
+    g_BtlEndFadeSpoilsSpeed = 0;
+    g_BtlEndFadeNotice = 0;
+    g_TkBtlEndFadeNoticeStep = 0;
+    g_BtlEndSpoilWeaponScroll = 0;
+    g_BtlEndSwapping = 0;
+    g_BtlEndSaveWeaponList = MsGetSaveWeaponList(-1, -1, 0, &g_BtlEndSpoilWeaponCount);
+    top = 0;
+    for (i = 0; i < g_BtlEndSpoilWeaponCount; i++) {
+        if (MsGetSaveWeapon(g_BtlEndSaveWeaponList[i], &buf0)->occupied == 0) {
+            found = i;
+            top = found - 3;
+            break;
+        }
+    }
+    if (top + 6 >= g_BtlEndSpoilWeaponCount) {
+        top = g_BtlEndSpoilWeaponCount - 7;
+    }
+    if (top < 0) {
+        top = 0;
+    }
+    g_BtlEndSpoilWeaponTop = top;
+    g_BtlEndSpoilWeaponTarget = top;
+    g_TkBtlEndSpoilWeaponCursor[0] = found - top;
+    if (g_TkBtlEndSpoilWeaponCursor[0] < 0) {
+        g_TkBtlEndSpoilWeaponCursor[0] = 0;
+    }
+    if (g_TkBtlEndSpoilWeaponCursor[0] >= 6) {
+        g_TkBtlEndSpoilWeaponCursor[0] = 5;
+    }
+    MsGetSaveWeaponAmount(&amount);
+    for (i = btlgetdata.equipmentCount; i < 8; i++) {
+        MsGetSaveWeapon(btlgetdata.equipmentIds[i], &buf1)->occupied = 0;
+    }
+    if (amount < btlgetdata.equipmentCount) {
+        g_BtlEndEquipOverflow = 1;
+    } else {
+        g_BtlEndEquipOverflow = 0;
+        for (i = 0; i < btlgetdata.equipmentCount; i++) {
+            MsAddEquipment(MsGetSaveWeapon(btlgetdata.equipmentIds[i], &buf2));
+        }
+    }
+    t0 = TkBtlEndGetText(0x4000);
+    t1 = TkBtlEndGetText(0x4000);
+    TOSetPair(t0, t1);
+    Math_SemicircleTable(g_TkBtlEndSemicircleTable21, 0x15, 0xC);
+    Math_SemicircleTable(g_TkBtlEndSemicircleTable121, 0x79, 0xC);
+    Math_SemicircleTable(g_TkBtlEndSemicircleTable44, 0x2C, 0xC);
+    Math_SemicircleTable(g_TkBtlEndSemicircleTable34, 0x22, 0xC);
+}
+
+void BtlEnd_DrawSheetCellPlate(int a0, int a1, int a2) {
+    TOMenuOpenPktBuffTmp();
+    TOMkpShapePair(0xDA, 0xDB, a1, a2, 0xD5, 0x80000000, 0x80000000);
+    TOMkpMenuSheetCell(a0, a1 + 0x15, a2 + 5);
+    TOMenuDrawKickTmp();
+}

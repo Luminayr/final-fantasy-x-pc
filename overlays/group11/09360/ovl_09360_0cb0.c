@@ -1,0 +1,153 @@
+#include "p8_particle_setup.h"
+#include "p8_motion.h"
+#include "effect_script.h"
+#include "p8_types.h"
+
+typedef struct {
+    u8 pad000[0xA0];
+    u8 subA0[0x40];
+    u8 subE0[0x40];
+    int w120;
+    int w124;
+} Obj9360;
+
+extern u8 D_01BB6840[];
+extern u8 D_01B00040[];
+extern u8 D_01B00658[];
+extern u8 D_01B00670[];
+extern EffectScriptWord D_01B00698[];
+extern const P8MotCmd D_01B00760[];
+extern int D_01B007B8[];
+extern u8 *D_01B009C4;
+extern void effect_task_terminate_after_delay(P8Task *);
+extern int D_01B08310;
+extern EffectScript D_01B08318;
+extern P8Motion D_01B08378;
+extern u8 *D_01B08398;
+extern Obj9360 *D_01B0839C;
+extern P8PppMgr D_01B083A0;
+extern P8PObj D_01B083E0[2];
+extern u8 *D_01B08640;
+extern u8 *D_01B08644;
+extern u8 D_01B0DBB0[];
+
+extern void effect_targets_init_field(int);
+extern void particle_mgr_init(void *, void *, void *, int);
+extern float effect_target_get_yaw(int);
+extern void particle_mgr_start(void *, void *, float, int, int, int, void *);
+extern void effect_target_get_pos(int, void *, int);
+extern void effect_sound_seq_init(void *, void *, void *);
+extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern void effect_set_map_color_mod(int);
+extern void effect_se_play(void *, int, int, int);
+extern void effect_script_start(EffectScript *, EffectScriptWord *);
+extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
+extern void animated_particle_pool_init(void *, int);
+extern void shape_draw_work_reset(void);
+extern int effect_script_run(EffectScript *);
+extern int effect_motion_seq_update(P8Motion *);
+extern int particle_mgr_update(void *, void *);
+extern void func_01B010F0(P8Task *);
+extern void func_01B01250(void);
+extern void func_01B01270(void);
+
+void func_01B01008(P8Task *);
+void func_01B01068(P8Task *a0);
+
+int func_01B00CB0(void)
+{
+    u8 *s4 = D_01BB6840;
+    P8PppMgr *s1;
+    P8PObj *s3;
+    u8 *p1;
+    u8 *p2;
+    Obj9360 *obj;
+    P8Task *task;
+    float fs0;
+
+    D_01B08640 = s4;
+    D_01B08644 = s4 + 0x40000;
+    D_01B08398 = s4 + 0x140000;
+    D_01B007B8[0] = 0x14;
+    D_01B007B8[1] = 0;
+    effect_targets_init_field(D_01B08310);
+
+    s1 = &D_01B083A0;
+    s1->cfg = P8ParticleConfig(D_01B0DBB0, 0);
+    particle_mgr_init(s1, D_01B00040, D_01B08640, 0x40000);
+
+    fs0 = effect_target_get_yaw(-1);
+    s3 = &D_01B083E0[1];
+    particle_mgr_start(s1, s3, 0.3f, 1, 0xB9, 0x78, func_01B01250);
+    effect_target_get_pos(-1, &s3->trans.v.x, 3);
+    s3->trans.v.y -= 0.5f;
+    s3->rot.v.y = fs0;
+    p1 = s4 + 0x180130;
+    effect_sound_seq_init(p1, D_01B0DBB0, D_01B00658);
+    s3->attachment = p1;
+
+    s3 = &D_01B083E0[0];
+    particle_mgr_start(s1, s3, 0.5f, 0, 0x131, 0x3C, func_01B01270);
+    effect_target_get_pos(-1, &s3->trans.v.x, 0);
+    {
+        float f2 = fs0 + 3.1415927410125732f;
+        if (f2 > 3.1415927410125732f) {
+            f2 -= 6.2831854820251465f;
+        } else if (f2 < -3.1415927410125732f) {
+            f2 += 6.2831854820251465f;
+        }
+        s3->rot.v.y = f2;
+    }
+    s3->trans.v.y -= 5.0f;
+    p2 = s4 + 0x180170;
+    effect_sound_seq_init(p2, D_01B0DBB0, D_01B00670);
+    s3->attachment = p2;
+
+    obj = (Obj9360 *)(s4 + 0x180000);
+    D_01B0839C = obj;
+    effect_screen_fade_gray_start(obj->subA0, 0x40, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(obj->subE0, 0x34, 0x1C7, 0.5f, 1.0f);
+    effect_set_map_color_mod(1);
+    effect_se_play(D_01B0DBB0, 0, 0x40, 0x100);
+    effect_se_play(D_01B0DBB0, 1, 0x40, 0x100);
+    effect_script_start(&D_01B08318, D_01B00698);
+    effect_motion_seq_init(-1, &D_01B08378, D_01B00760);
+
+    task = effect_task_alloc(func_01B01008);
+    task->group = 1;
+    effect_task_enqueue(task);
+
+    animated_particle_pool_init(s4 + 0x170000, 0x200);
+
+    task = effect_task_alloc(func_01B010F0);
+    task->arg.value = 0xA0;
+    effect_task_enqueue(task);
+
+    task = effect_task_alloc(func_01B01068);
+    task->group = 2;
+    effect_task_enqueue(task);
+
+    return 0;
+}
+
+void func_01B01008(P8Task *task)
+{
+    Obj9360 *s0 = D_01B0839C;
+
+    shape_draw_work_reset();
+    D_01B009C4 = D_01B08398;
+    s0->w124 = effect_script_run(&D_01B08318);
+    s0->w120 = effect_motion_seq_update(&D_01B08378);
+}
+
+void func_01B01068(P8Task *a0)
+{
+    Obj9360 *s0 = D_01B0839C;
+
+    if (particle_mgr_update(&D_01B083A0, D_01B08644) == 1 && s0->w120 == 1 && s0->w124 == 1) {
+        a0->arg.value = 3;
+        a0->top->fn = effect_task_terminate_after_delay;
+    }
+}

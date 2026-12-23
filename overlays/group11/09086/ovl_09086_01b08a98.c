@@ -1,0 +1,235 @@
+#include "p6_short_visit.h"
+#include "vu0.h"
+
+#include "ovl_resident.h"
+#include "vu0_overlay.h"
+typedef struct EgdBlur2 {
+    EgoClass *klass;              /* 0x00 */
+    u32 unk04;                  /* 0x04 */
+    struct EgdBlur2 *next; /* 0x08 */
+    u32 unk0C;                  /* 0x0C */
+    struct EgdBlur2 *head; /* 0x10 */
+    u32 unk14;                  /* 0x14 */
+    u16 unk18;                  /* 0x18 */
+    u8 b1A;                     /* 0x1A */
+    u8 pad1B[5];
+    float v20[4];               /* 0x20 */
+    float v30[4];               /* 0x30 */
+    float v40[4];               /* 0x40 */
+    float v50[2];               /* 0x50..0x57 */
+    float f58;                  /* 0x58 */
+    float f5C;                  /* 0x5C */
+    float f60;                  /* 0x60 */
+    float f64;                  /* 0x64 */
+    float f68;                  /* 0x68 */
+    u32 flags;                  /* 0x6C */
+    u8 *p70;                    /* 0x70 */
+    u8 *p74;                    /* 0x74 */
+    u8 b78;                     /* 0x78 */
+} EgdBlur2;
+
+typedef struct Ovl09086BCtx {
+    EgdBlur2 *cur;
+    u8 b04;
+    u8 b05;
+} Ovl09086BCtx;
+
+typedef union {
+    unsigned long long ul;
+    u32 w[2];
+    float f[2];
+} GsDword;
+
+typedef struct {
+    void *mat;                  /* 0x00 (0x40) */
+    float *pos3d;               /* 0x04 (0x44) */
+    float *col_f;               /* 0x08 (0x48) */
+    u8 pad0C[0x14];
+    unsigned long long frame;        /* 0x20 (0x60) */
+    unsigned long long alpha;        /* 0x28 (0x68) */
+    unsigned long long xyoff;        /* 0x30 (0x70) */
+    float zoom;                 /* 0x38 (0x78) */
+    u8 *pkt;                    /* 0x3C (0x7C) */
+    u8 ctx;                     /* 0x40 (0x80) */
+    u8 b41;                     /* 0x41 (0x81) */
+    u8 pad42[0xE];
+} BlurParams3D; /* 0x50 */
+
+extern u8 *D_01B00048;
+extern float D_01B00AC0[4][4];
+
+
+void func_01B08A98(Ovl09086BCtx *arg0) {
+    float mat[4][4];            /* 0x00 */
+    BlurParams3D p;             /* 0x40 */
+    float proj[4];              /* 0x90 */
+    s32 xyoff_i[4];             /* 0xA0 */
+    s32 col[4];                 /* 0xB0 */
+    s32 dbIdx;                  /* 0xC0 */
+    EgdBlur2 *s2;
+
+    s2 = arg0->cur;
+    if (s2->b1A == arg0->b05) {
+        arg0->b04 = 0;
+    } else {
+        EgdBlur2 *s0 = s2->head;
+        while (s0 != s2) {
+            arg0->cur = s0;
+            s0 = s0->next;
+            arg0->cur->klass->methods[EGO_NODE_VISIT].visitShort((EgoShortVisit *)arg0);
+        }
+        arg0->cur = s2;
+        s2->b1A = arg0->b05;
+        arg0->b04 = 1;
+    }
+
+    if (!(arg0->b04 & 1)) {
+        return;
+    }
+
+    s2 = arg0->cur;
+    if ((s2->flags & 1) && s2->v20[3] > 0.0f) {
+        u8 *dbuf;
+        u8 *base;
+        GsDword *t2;
+        GsDword *t1;
+        unsigned long long xyoff;
+        unsigned long long f;
+        s32 ox, oy;
+        float *v20;
+        float inv1024;
+        float s0_u, t0_v, s1_u, t1_v;
+        float *pos3d;
+        float *pproj;
+        s32 *pxy;
+
+        sceVu0MulMatrix(mat, D_01B00AC0, (float (*)[4])(s2->p74 + 0xA0));
+        v20 = s2->v20;
+        dbuf = (u8 *)Sg_GetDBuffDC(&dbIdx);
+
+        inv1024 = 1.0f / 1024.0f;
+        p.frame = *(unsigned long long *)(dbuf + ((dbIdx + arg0->cur->b78) & 1) * 40 + 16);
+        base = D_01B00048;
+        pos3d = (float *)(s2->p70 + 0x20);
+        p.pos3d = pos3d;
+        p.pkt = base + 0x10;
+        p.mat = mat;
+        p.col_f = v20;
+        xyoff = *(unsigned long long *)(dbuf + 128);
+        p.ctx = 0;
+        ox = (s32)((xyoff & 0xFFFF) - 8);
+        oy = (s32)(((xyoff >> 32) & 0xFFFF) - 8);
+        p.alpha = 0x44;
+        p.zoom = s2->f60;
+        p.b41 = 1;
+        xyoff_i[0] = ox;
+        xyoff_i[1] = oy;
+        p.xyoff = xyoff;
+        pproj = proj;
+        pxy = xyoff_i;
+        OVL_SCREEN_OFFSET_SPLIT(pproj, mat, pos3d, pxy);
+
+        col[0] = (s32)s2->v20[0];
+        col[1] = (s32)v20[1];
+        col[2] = (s32)v20[2];
+        col[3] = (s32)v20[3];
+
+        t2 = (GsDword *)(base + 0x10);
+        t1 = (GsDword *)(base + 0x70);
+        t2[0].ul = 0x5000000000000001UL;
+        t2[1].ul = 0x000EEEEEUL;
+
+        f = p.frame;
+        {
+            unsigned long long a = ((f & 0x1FF) << 5) | (0xA000UL << 18);
+            unsigned long long b = (((f >> 15) & 0x1F) << 20) | ((f & 0x7E00) << 5);
+            t2[2].ul = (a | b) | 0x28000000UL;
+        }
+        t2[3].ul = p.ctx + 6;
+        t2[4].ul = 0x3001;
+        t2[5].ul = p.ctx + 71;
+        t2[6].ul = p.alpha;
+        t2[7].ul = p.ctx + 66;
+        t2[8].ul = 97;
+        t2[9].ul = p.ctx + 20;
+        t2[10].ul = 0x067C007FC00AUL;
+        t2[11].ul = p.ctx + 8;
+
+        t1[0].ul = ((((unsigned long long)p.ctx << 9) | 92UL) << 47) | 0x9000400000008001UL;
+        t1[1].ul = 0x000424242412UL;
+
+        s0_u = (proj[0] - proj[0] * p.zoom) * inv1024;
+        t1[2].f[0] = s0_u;
+        t0_v = (proj[1] - proj[1] * p.zoom) * inv1024;
+        t1[2].f[1] = t0_v;
+        t1[3].f[0] = 1.0f;
+
+        {
+            typedef union { u_long128 q; s32 w[4]; } QWord;
+            ((QWord *)&t1[4])->q = ((QWord *)col)->q;
+        }
+        t1[6].w[0] = xyoff_i[0];
+        t1[6].w[1] = xyoff_i[1];
+        t1[7].ul = 0;
+
+        s1_u = (proj[0] + (512.0f - proj[0]) * p.zoom) * inv1024;
+        t1[8].f[0] = s1_u;
+        t1[8].f[1] = t0_v;
+        t1[10].w[0] = xyoff_i[0] + 0x2000;
+        t1[10].w[1] = xyoff_i[1];
+        t1[12].f[0] = s0_u;
+        t1[11].ul = 0;
+
+        t1_v = (proj[1] + (416.0f - proj[1]) * p.zoom) * inv1024;
+        t1[12].f[1] = t1_v;
+        t1[14].w[0] = xyoff_i[0];
+        t1[14].w[1] = xyoff_i[1] + 0x1A00;
+        t1[15].ul = 0;
+
+        t1[16].f[0] = s1_u;
+        t1[16].f[1] = t1_v;
+        t1[18].w[0] = xyoff_i[0] + 0x2000;
+        t1[18].w[1] = xyoff_i[1] + 0x1A00;
+        t1[19].ul = 0;
+
+        p.pkt += 0x100;
+        op_packet_add_ot_after_ppp(base, (u32)(p.pkt - base) >> 4, 0, 0);
+        D_01B00048 = p.pkt;
+    }
+
+    if (s2->flags & 2) {
+        float *v30 = s2->v30;
+        float *v50;
+        float f60;
+        float f64;
+        v50 = s2->v50;
+        OVL_APPROACH(s2->v20, v30, v50);
+        f60 = s2->f60;
+        f64 = s2->f64;
+        s2->f60 = f60 + (f64 - f60) * s2->f58;
+    } else {
+        float t = s2->v50[1];
+        if (t >= 1.0f) {
+        set_v30:
+            VU0_COPY_VEC_VF31(s2->v20, s2->v30);
+        } else {
+            float *v40 = s2->v40;
+            float *v50;
+            v50 = s2->v50;
+            OVL_STEP(s2->v20, v40, v50);
+            if (t >= 1.0f) {
+                goto set_v30; /* DEBT(GOTO): preserve ee-gcc CFG */
+            }
+        }
+        if (s2->f5C >= 1.0f) {
+        set_f64:
+            s2->f60 = s2->f64;
+        } else {
+            s2->f5C += s2->f58;
+            s2->f60 += s2->f68 * s2->f58;
+            if (t >= 1.0f) {
+                goto set_f64; /* DEBT(GOTO): preserve ee-gcc CFG */
+            }
+        }
+    }
+}

@@ -1,0 +1,28 @@
+/* EE Battle-Effect Overlay: group 0x11, file 09089
+ * .text: 0x01B01A00..0x01B01ABC (2 functions).
+ */
+#include "common.h"
+
+#include "ovl_resident.h"
+extern int D_01B005D8;
+extern int D_01B005DC;
+extern int D_01B005E0;
+extern int D_01B005EC;
+
+
+int func_01B01A00(void)
+{
+    return 1;
+}
+
+#define SHARED_FN func_01B01A08
+#define SHARED_S1 D_01B005D8
+#define SHARED_S2 D_01B005DC
+#define SHARED_S3 D_01B005EC
+#define SHARED_S4 D_01B005E0
+#include "shared/func_01B01A08_09089.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3
+#undef SHARED_S4

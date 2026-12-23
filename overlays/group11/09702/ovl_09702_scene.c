@@ -1,0 +1,174 @@
+#include "ffx/particle_step.h"
+/* Overlay 09702: scene; byte-exact C. */
+#include "ffx/oef2.h"
+#include "timed_effect.h"
+#include "particle_runtime.h"
+
+#include "ovl_resident.h"
+extern int D_01B00620;
+extern int D_01B00624;
+extern int D_01B00628;
+extern u8 *D_01B0062C;
+extern u8 *D_01B00630;
+extern int D_01B00634;
+extern Oef2Hdr *D_01B00638;
+extern HeapCfg *D_01B0063C;
+extern HeapMgr D_01B00640;
+extern char D_01B014A8[];
+extern int D_01B006F0;
+extern TtRing D_01B006F8;
+extern TtEnt D_01B00608[];
+extern T6_PrOps D_01B00040[];
+extern u8 D_01B01550[];
+extern u8 D_01B38840[];
+extern char D_01B014C0[];
+extern char D_01B014D8[];
+extern char D_01B014E8[];
+
+extern u8 g_pppWorldMatrix[];
+extern u8 g_pppCameraMatrix[];
+extern u8 g_pppWorldViewMatrix[];
+extern u8 g_pppScreenMatrix[];
+extern u8 g_pppWorldScreenMatrix[];
+extern void *g_pppPacketPtr;
+
+int func_01B01110(char *fmt, ...);
+void func_01B011C8(TtRing *r, TtEnt *tbl, int n);
+int func_01B01278(TtRing *r);
+int func_01B013D0(TtRing *r);
+
+int func_01B00810(Slot80 *p)
+{
+    func_01B01110(D_01B014A8, D_01B006F0);
+    g_PppCurrentHeapMgr = &D_01B00640;
+    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B0063C->parts, 0), 1);
+    p->pose.position.x = 0.0f;
+    p->pose.position.y = -2.0f;
+    p->pose.position.z = -30.59998893737793f;
+    p->pose.position.w = 1.0f;
+    p->pose.angles[0] = 0;
+    p->pose.angles[1] = 0;
+    p->pose.angles[2] = 0;
+    p->pose.angles[3] = 1;
+    p->pose.scale[0] = 0.208064004778862f;
+    p->pose.scale[1] = 0.208064004778862f;
+    p->pose.scale[2] = 0.208064004778862f;
+    p->pose.scale[3] = 1.0f;
+    return 1;
+}
+
+int func_01B008D8(Slot80 *p)
+{
+    pppSetMatrix(p);
+    sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
+    sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
+    g_PppCurrentHeapMgr = &D_01B00640;
+    return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
+}
+
+int func_01B00960(Slot80 *p)
+{
+    func_01B01110(D_01B014C0, D_01B006F0);
+    g_PppCurrentHeapMgr = &D_01B00640;
+    _pppAllFreePObject(p);
+    return 1;
+}
+
+#define SHARED_FN func_01B009B0
+#define SHARED_S1 func_01B01110
+#define SHARED_S2 D_01B014D8
+#define SHARED_S3 D_01B38840
+#define SHARED_S4 D_01B0062C
+#define SHARED_S5 D_01B00630
+#define SHARED_S6 D_01B00634
+#define SHARED_S7 D_01B00638
+#define SHARED_S8 D_01B01550
+#define SHARED_S9 D_01B0063C
+#define SHARED_S10 D_01B00640
+#define SHARED_S11 func_01B011C8
+#define SHARED_S12 D_01B006F8
+#define SHARED_S13 D_01B00608
+#include "shared/func_01B007B0_09337.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3
+#undef SHARED_S4
+#undef SHARED_S5
+#undef SHARED_S6
+#undef SHARED_S7
+#undef SHARED_S8
+#undef SHARED_S9
+#undef SHARED_S10
+#undef SHARED_S11
+#undef SHARED_S12
+#undef SHARED_S13
+
+int func_01B00AC8(void)
+{
+    return 1;
+}
+
+int func_01B00AD0(void)
+{
+    return 1;
+}
+
+#define SHARED_FN func_01B00AD8
+#define SHARED_S1 D_01B00620
+#define SHARED_S2 D_01B00624
+#define SHARED_S3 D_01B00634
+#define SHARED_S4 D_01B00628
+#include "shared/func_01B010A0_09299.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3
+#undef SHARED_S4
+
+#define SHARED_FN func_01B00B90
+#define SHARED_S1 D_01B00628
+#define SHARED_S2 D_01B00640
+#define SHARED_S3 D_01B00630
+#define SHARED_S4 func_01B01278
+#define SHARED_S5 D_01B006F8
+#define SHARED_S6 func_01B013D0
+#define SHARED_S7 func_01B01110
+#define SHARED_S8 D_01B014E8
+#define SHARED_S9 D_01B006F0
+#define SHARED_S10 D_01B00634
+#include "shared/func_01B01158_09299.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3
+#undef SHARED_S4
+#undef SHARED_S5
+#undef SHARED_S6
+#undef SHARED_S7
+#undef SHARED_S8
+#undef SHARED_S9
+#undef SHARED_S10
+
+int func_01B00C58(void)
+{
+    return 1;
+}
+
+int func_01B00C60(void)
+{
+    return 1;
+}
+
+void func_01B00C68(float *m)
+{
+    sceVu0Normalize(m, m);
+    sceVu0Normalize(m + 4, m + 4);
+    sceVu0Normalize(m + 8, m + 8);
+}
+
+void func_01B00CA8(void *chr, int bone, float *m)
+{
+    Ch_ElemGetMatrix(chr, bone, m);
+    func_01B00C68(m);
+}

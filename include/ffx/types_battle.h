@@ -1,0 +1,864 @@
+#ifndef FFX_TYPES_BATTLE_H
+#define FFX_TYPES_BATTLE_H
+
+#include "ffx/effect_overlay.h"
+
+/* ======== types from the 0x1A8850-0x1D0D48 battle/party/system code (w4) ======== */
+
+/* Worker 4 header: 0x1A8850-0x1D0D48. This range looks like the battle character / party / system
+   config code: 31 BtlChr records (stride 0xC50, array pointer g_MsBtlMonTable, id validated by
+   MsBtlChrNumCheck), 18 party slots (stride 0x94) and a big system block at D_003172F0.
+   No source file name string for this range was found in the ELF (neighbours: "BtlResident",
+   "INIT BATTLE"). All struct and member names below are guesses unless noted (DEBT(NAME)). */
+
+/* The battle loops test pairs of state bytes with a single word load. */
+typedef union BattleParticipation {
+    struct {
+        s8 active;
+        s8 savedActive;
+        u8 scriptFlag295;
+        s8 fA8B;
+    } bytes;
+    u32 packed;
+} BattleParticipation;
+
+typedef union BattleCondition {
+    struct {
+        s8 death;
+        s8 escaped;
+        s8 stone;
+        s8 fA8F;
+    } bytes;
+    u32 packed;
+} BattleCondition;
+
+#define BATTLE_ACTIVE_OR_SCRIPT_MASK 0x00FF00FFu
+#define BATTLE_DEATH_OR_STONE_MASK 0x00FF00FFu
+
+/* Battle/party character record, stride 0xC50, array at g_MsBtlMonTable (see MsGetMon).
+   Only members touched by decompiled code are named. */
+typedef struct BattlePositionRef {
+    s8 formation, kind, index;
+} BattlePositionRef;
+
+enum {
+    BTL_POS_PARTY = 3, BTL_POS_SUMMON, BTL_POS_MONSTER,
+    BTL_POS_ESCAPE_DELTA = 3
+};
+
+/* Only the first record supplies the format and formation count.
+ * Every vector offset is relative to the beginning of the table. */
+typedef struct BattleFormation {
+    s8 compact, formationCount;
+    s8 result9, result10;
+    s8 partyCount, summonCount, monsterCount;
+    u8 pad07[2];
+    s8 scalarCount;
+    u8 pad0A[6];
+    s32 partyOffset;
+    s32 partyEscapeOffset;
+    s32 summonOffset;
+    s32 summonEscapeOffset;
+} BattleFormation;
+
+typedef struct BattleFormationFull {
+    BattleFormation header;
+    s32 monsterOffset;
+    s32 monsterEscapeOffset;
+    u8 pad28[4];
+    s32 scalarOffset;
+    float origin[4];
+    float vector9[4], vector10[4];
+} BattleFormationFull;
+
+
+/* ======== types from the 0x1D1DF8-0x1F9938 battle actor helpers and event-script opcodes (w5) ======== */
+
+/* Up to four actions are queued together. MsGetCommand resolves either ID. */
+typedef struct BattleAction {
+    u16 commandIds[2];
+    u8 pad4[4];
+    s32 targets;
+    s32 result;
+} BattleAction;
+
+typedef struct BattleCommand {
+    u8 id;
+    u8 sub;
+    u8 actionIndex;
+    u8 actionCount;
+    u8 f4;
+    u8 reflectStep;
+    u8 f6;
+    u8 f7;
+    BattleAction actions[4];
+} BattleCommand;
+
+/* g_BtlCommandCue is also the tail of the input and command queues in GameState. */
+typedef struct BattleCommandQueue {
+    BattleCommand entries[62];
+    s8 inputCount;
+    s8 count;
+    u8 ctbTicks;
+    u8 ctbInterval;
+} BattleCommandQueue;
+
+
+/* ======== types from the 0x1A8850-0x1D0D48 battle/party/system code (w4) ======== */
+
+/* Battle/party character record, stride 0xC50, array at g_MsBtlMonTable (see MsGetMon), returned by MsGetChr(id).
+   DEBT(NAME): merged from the w4 "BtlChr" and the w5 "Chr" (same record: both come from MsGetChr) -- member names
+   are f<hex offset>; only members touched by decompiled code are named. Signedness of fB3/fE0/f1C5/f1C8 differs between
+   the two views (see the DEBT(TYPE) notes). */
+/* Each map byte selects a four-byte record after the even-padded map.
+ * A record points to a counted list of signal entries relative to the header. */
+typedef struct MsAtelRequestTable {
+    u8 actorCount;
+    u8 count;
+    u8 map[1];
+} MsAtelRequestTable;
+
+typedef struct MsAtelTarget {
+    u8 actor;
+    u8 b1;
+    s16 listOffset;
+} MsAtelTarget;
+
+typedef struct MsAtelEntryList {
+    u16 count;
+    u16 entries[1];
+} MsAtelEntryList;
+
+enum BattleTimedStatus {
+    BTL_SLEEP, BTL_SILENCE, BTL_DARKNESS, BTL_SHELL, BTL_PROTECT, BTL_REFLECT,
+    BTL_NUL_TIDE, BTL_NUL_BLAZE, BTL_NUL_SHOCK, BTL_NUL_FROST,
+    BTL_REGEN, BTL_HASTE, BTL_SLOW, BTL_TIMED_COUNT
+};
+
+/* Bit numbers of statusFlags and the other "flags" status masks. */
+enum BattleStatusBit {
+    BTL_ST_DEATH, BTL_ST_ZOMBIE, BTL_ST_STONE, BTL_ST_POISON, BTL_ST_POWER_BREAK,
+    BTL_ST_MAGIC_BREAK, BTL_ST_ARMOR_BREAK, BTL_ST_MENTAL_BREAK, BTL_ST_CONFUSE, BTL_ST_BERSERK,
+    BTL_ST_PROVOKE, BTL_ST_THREATEN
+};
+
+/* Bit numbers of statusFlags2, "flags2" and extraStatusResist. */
+enum BattleStatus2Bit {
+    BTL_ST2_SCAN, BTL_ST2_DISTILL_POWER, BTL_ST2_DISTILL_MANA, BTL_ST2_DISTILL_SPEED,
+    BTL_ST2_DISTILL_MOVE, BTL_ST2_DISTILL_ABILITY, BTL_ST2_SHIELD, BTL_ST2_BOOST, BTL_ST2_EJECT,
+    BTL_ST2_AUTO_LIFE, BTL_ST2_CURSE, BTL_ST2_DEFEND, BTL_ST2_GUARD, BTL_ST2_SENTINEL, BTL_ST2_DOOM
+};
+
+/* Bit numbers of abilityFlags[0]; DARK is only read by the property switch. */
+enum BattleAbilityBit0 {
+    BTL_AB0_SENSOR, BTL_AB0_FIRST_STRIKE, BTL_AB0_INITIATIVE, BTL_AB0_COUNTER,
+    BTL_AB0_EVADE_COUNTER, BTL_AB0_MAGIC_COUNTER, BTL_AB0_MAGIC_BOOSTER, BTL_AB0_DARK,
+    BTL_AB0_ALCHEMY = 9, BTL_AB0_AUTO_POTION, BTL_AB0_AUTO_MED, BTL_AB0_AUTO_PHOENIX,
+    BTL_AB0_PIERCING, BTL_AB0_HALF_MP, BTL_AB0_ONE_MP
+};
+
+/* Bit numbers of abilityFlags[1]. */
+enum BattleAbilityBit1 {
+    BTL_AB1_DOUBLE_OVERDRIVE, BTL_AB1_TRIPLE_OVERDRIVE, BTL_AB1_SOS_OVERDRIVE,
+    BTL_AB1_OVERDRIVE_TO_AP, BTL_AB1_DOUBLE_AP, BTL_AB1_TRIPLE_AP, BTL_AB1_NO_AP,
+    BTL_AB1_PICKPOCKET, BTL_AB1_MASTER_THIEF, BTL_AB1_BREAK_HP_LIMIT, BTL_AB1_BREAK_MP_LIMIT,
+    BTL_AB1_BREAK_DAMAGE_LIMIT, BTL_AB1_GILLIONAIRE = 14, BTL_AB1_HP_STROLL
+};
+
+/* Bit numbers of abilityFlags[2]. */
+enum BattleAbilityBit2 {
+    BTL_AB2_MP_STROLL, BTL_AB2_NO_ENCOUNTERS, BTL_AB2_CAPTURE
+};
+
+/* Element masks. */
+enum BattleElement {
+    BTL_ELEM_FIRE = 1, BTL_ELEM_ICE = 2, BTL_ELEM_THUNDER = 4, BTL_ELEM_WATER = 8, BTL_ELEM_HOLY = 0x10
+};
+
+enum BattleStatusEffectFlags {
+    BTL_TICK_ROUND = 1,
+    BTL_UPDATE_ROUND_EFFECT = 2,
+    BTL_TICK_TURN = 4,
+    BTL_UPDATE_TURN_EFFECT = 8,
+    BTL_SKIP_EFFECT = 0x10,
+    BTL_STATUS_GROUP_20 = 0x20,
+    BTL_STATUS_GROUP_40 = 0x40,
+    BTL_STATUS_GROUP_80 = 0x80
+};
+
+/* Rate indices 0..11 select status bits. Indices 12..24 have turn counters. */
+typedef struct BattleStatusRates {
+    u8 rate[25];
+    u8 turns[BTL_TIMED_COUNT];
+} BattleStatusRates;
+
+typedef struct BattleStatusMask {
+    u16 flags;
+    u16 timed;
+    u16 flags2;
+} BattleStatusMask;
+
+/* Shared by the customization and aeon growth tables (group 0x2F). */
+typedef struct BattleUpgrade {
+    u8 targetMask;
+    u8 pad1;
+    u16 resultId;
+    u16 materialId;
+    u8 amount; /* material cost for abilities, stat increment for growth */
+    u8 isStat;
+} BattleUpgrade;
+
+typedef struct BattleTextOffset {
+    u16 offset;
+    u16 metadata;
+} BattleTextOffset;
+
+typedef union BattleTextPair {
+    BattleTextOffset parts[2];
+    u32 packed[2];
+} BattleTextPair;
+
+typedef struct BattleText {
+    BattleTextPair name;
+    BattleTextPair help;
+} BattleText;
+
+/* Auto-ability record read through GameState.autoAbilityTable (group 0x0D, file 9). */
+typedef struct BattleAutoAbility {
+    BattleTextPair name;
+    BattleTextPair help;
+    u8 flags;
+    u8 attackElements;
+    u8 elements[4];
+    BattleStatusRates attackStatus;
+    u8 statusResist[25];
+    u8 statPercent;
+    u16 statMask;
+    BattleStatusMask autoStatus;
+    u16 attackStatusFlags;
+    u16 resistFlags;
+    u16 abilityFlags[3];
+    u8 icon;
+    u8 group;
+    u8 rank;
+    u8 variant;
+} BattleAutoAbility;
+
+/* One hit. MsMergeDamage sums HP, MP and CTB changes across a slot. */
+typedef struct BtlDamageEntry {
+    s8 b0;
+    s8 b1;
+    u8 b2;
+    u8 mode;
+    u8 b4;
+    u8 pad5;
+    u8 specialBuffs;
+    u8 statusTurns[BTL_TIMED_COUNT];
+    u16 statusFlags;
+    u16 statusFlags2;
+    u16 hitFlags;
+    u16 originalHitFlags;
+    s32 baseDamage;
+    s32 value[3];
+} BtlDamageEntry;
+
+typedef struct BtlDamageSlot {
+    u8 first;
+    u8 count;
+    u8 id; /* 0xFF when free */
+    u8 sub;
+    u8 flags;
+    u8 processingFlags;
+    u8 b6;
+    u8 itemPending;
+    s16 stolenQuantity;
+    u16 stolenItem;
+    u8 gilPending;
+    u8 padD[3];
+    s32 stolenGil;
+    u8 overdriveKind;
+    u8 b15;
+    u8 b16;
+    u8 lastTarget;
+    BtlDamageEntry ent[16];
+} BtlDamageSlot;
+
+/* Each battle character owns a command window and two equipment lists. */
+typedef struct BtlPlyWin {
+    u16 commands[20];
+    u16 left[8];
+    u16 f38[8];
+    u16 f48[24];
+    u16 f78[24];
+    u16 fA8[32];
+    u16 fE8[32];
+    u16 f128[24];
+    u16 weapons[200];
+    u16 armor[200];
+} BtlPlyWin;
+
+typedef struct BattleDropTable {
+    u16 itemIds[4];
+    u8 quantities[4];
+} BattleDropTable;
+
+typedef struct BtlItemSlot {
+    u16 gil;
+    u16 ap[2];
+    u16 learnCommand;
+    u8 dropRates[2];
+    u8 stealRate;
+    u8 equipmentRate;
+    BattleDropTable drops[2]; /* normal, overkill */
+    u16 stealItems[2];
+    u8 stealQuantities[2];
+    u16 bribeItem;
+    u8 bribeQuantity;
+    u8 slotRollBase;
+    u8 equipmentDamageFormula;
+    u8 equipmentCritBonus;
+    u8 equipmentAttackPower;
+    u8 abilityRollBase;
+    u16 equipmentAbilities[7][2][8]; /* owner, weapon/armor, ability */
+    u8 zanmatoLevel; /* stat_monster_value_max */
+    u8 gilStealBase;
+    u8 pad114[4];
+} BtlItemSlot;
+
+typedef struct MonsterTextEntry {
+    u16 offset;
+    u16 metadata;
+} MonsterTextEntry;
+
+typedef struct MonsterData {
+    MonsterTextEntry name;
+    MonsterTextEntry info[2];
+    MonsterTextEntry detail[2];
+    s32 hp;
+    s32 mp;
+    s32 overkill;
+    u8 stats[8];
+    u16 specialFlags; /* stat_sp_*, see BattleChrParams.specialFlags */
+    u8 poisonPercent;
+    u8 elements[4];
+    u8 statusResist[25];
+    u16 autoStatusFlags;
+    u16 autoStatusTimed;
+    u16 autoStatusFlags2;
+    u16 extraStatusResist;
+    u16 commands[16];
+    u16 forcedCommand;
+    u8 pad72[2];
+    u16 motionGroupId; /* copied to BtlChr.motionGroupId */
+    u8 iconType;
+    u8 doomDuration;
+    u16 captureId;
+    u8 pad7A[6];
+    u8 text[1];
+} MonsterData;
+
+/* The same character slot owns a monster bundle or a sound bank. */
+typedef struct BattleSoundBank {
+    s32 sectionCount;
+    s32 soundOffset;
+    s32 extraOffset;
+} BattleSoundBank;
+
+typedef struct BattleMonsterFile {
+    s32 sectionCount;
+    s32 scriptOffset;
+    s32 requestsOffset;
+    s32 dataOffset;
+    s32 offset10;
+    s32 itemsOffset;
+    s32 soundOffset;
+    s32 alternateDataOffset;
+} BattleMonsterFile;
+
+/* The block cleared by MsSetRamChr at BtlChr + 0x200. */
+typedef struct BattleChrParams {
+    u8 name[0x28];
+    u8 displayName[0x28];
+    u8 flags250;
+    u8 partyFlags;
+    u8 equipmentIds[2]; /* weapon, armor */
+    s32 maxHp;
+    s32 maxMp;
+    s32 baseMaxHp, baseMaxMp, overkillThreshold;
+    u8 strength;
+    u8 defense;
+    u8 magic;
+    u8 magicDefense;
+    u8 agility;
+    u8 luck;
+    u8 evasion, accuracy;
+    u8 statBonuses[8];
+    u16 specialFlags; /* stat_sp_*: 0 armored, 1 no fractional damage, 2 no Life, 3 no Sensor, 4 no Scan, 5 no physical, 6 no magic, 7 no damage, 8 no delay, 9 no Zanmato, 10 no bribe */
+    u8 poisonPercent; /* stat_poison_per */
+    u8 overdriveMode; /* stat_limit_type */
+    u8 overdrive;
+    u8 maxOverdrive;
+    u8 savedOverdrive;
+    u8 summonOverdriveSaved;
+    u8 usingOverdrive; /* the action has an overdrive cost */
+    u8 damageFormula;
+    u8 iconType; /* CTB list icon */
+    u8 iconNumber; /* stat_icon_number */
+    u8 provokerId; /* stat_prov_chr */
+    u8 threatenedBy; /* 0xFF: nobody */
+    u8 threatTargetId; /* 0xFF: nobody */
+    u8 attackPower;
+    u8 doomCount;
+    u8 doomDuration;
+    u8 autoLifeBoosted; /* cast with Magic Booster */
+    u8 provokeCommandFlag; /* stat_prov_command_flag */
+    s32 ap;
+    s32 currentHp;
+    s32 currentMp;
+    u8 critBonus;
+    u8 attackElements;
+    u8 elementAbsorb; /* stat_abs_* */
+    u8 elementNull; /* stat_inv_* */
+    u8 elementResist; /* stat_half_* */
+    u8 elementWeak; /* stat_weak_* */
+    BattleStatusRates attackStatus;
+    u16 attackStatusFlags;
+    u16 statusFlags;
+    u8 statusTurns[BTL_TIMED_COUNT];
+    u8 pad2D5[0x1];
+    u16 statusFlags2;
+    u16 savedStatusFlags;
+    u8 savedStatusTurns[BTL_TIMED_COUNT];
+    u8 pad2E7[0x1];
+    u16 savedStatusFlags2;
+    BattleStatusMask autoStatus;
+    BattleStatusMask baseAutoStatus;
+    BattleStatusMask extraAutoStatus;
+    u8 hasConditionalAuto; /* SOS auto-abilities equipped */
+    u8 weakState; /* stat_weak */
+    u8 weakLevel; /* MsCalcWeakLevel: 0 ok .. 3 dead */
+    u8 appliedWeakLevel; /* weakLevel the auto statuses were set for */
+    u8 specialBuffs; /* bits set by BattleActionData.specialBuffs */
+    u8 statusResist[25];
+    u16 extraStatusResist; /* stat_def_live .. stat_def_death_sentence */
+    u8 ctb; /* stat_ctb */
+    u8 baseCtb; /* from agility (MsGetRomCTBcount) */
+    u8 statLevels[6];
+    u16 knownCommands[22];
+    u16 commandUseFlags[22];
+    u16 abilityFlags[3];
+    u8 pad382[4];
+    u16 forcedCommand; /* used when provoked, confused or berserk */
+    u16 skipCommand; /* MsMenuGetChrSkipCommand */
+    u8 dieAfterAction;
+    u8 extraCommandCount;
+    u8 useMp; /* stat_use_mp */
+    u8 useOverdrive; /* stat_use_limit */
+    u8 useMp0; /* stat_use_mp0 */
+    u8 useOverdriveAll; /* stat_use_limit_all */
+    u8 doublecast;
+    u8 summonerId; /* stat_summoner */
+    u8 regenCounter; /* CTB ticks since the last Regen heal */
+    u8 guardAttackerId; /* set on the guarding character */
+    u8 guardedId;
+    u8 pad395;
+    u16 captureId;
+    u8 recoveryBattles;
+    u8 recoveryDuration;
+    u8 blockedHit; /* Defend, Sentinel or Shield cut the damage */
+    u8 attackCount; /* stat_attack_num */
+    u8 counterPending;
+    u8 f39D;
+    u8 mimicPending; /* the next command is replaced by 0x3028 */
+    u8 actionsTaken;
+    u8 consent; /* stat_consent, Yojimbo */
+    u8 energy; /* stat_energy, Magus sisters */
+    u8 pad3A2[2];
+    s32 hpBeforeDamage, mpBeforeDamage, ctbBeforeDamage;
+    s32 creditedModeMask;
+    s32 expectedDamage; /* larger of the physical and magic estimates (MsSetChrImageDamageAttack) */
+    s32 statusColor; /* MsGetColorStatus */
+    s32 shownStatusColor;
+    u8 deathStatus; /* stat_death_status */
+    u8 deathCause; /* 2 bribe, 3 command 0x30E2, 4 command 0x3120 */
+    u8 deathMode;
+    u8 pad3C3;
+    s32 bribeGil;
+    s32 bribeThreshold;
+    float apMultiplier;
+    u8 pad3D0[2];
+    s16 gilStealRate;
+    u8 gainPending; /* btlSetUpLimit */
+    u8 gainHit; /* the action did something: use entry 1 of the gains */
+    u8 commandInputActive;
+    u8 mixResolved;
+    u8 limitBarFlag; /* stat_limit_bar_flag */
+    u8 limitBarFlagCam; /* stat_limit_bar_flag_cam */
+    u16 extraCommands[4];
+    u8 extraCommandPositions[4];
+    s8 energyGain[2]; /* miss, hit */
+    s8 overdriveGain[2]; /* miss, hit */
+    u8 pad3EA[0x2];
+} BattleChrParams;
+
+/* Phases 0 and 1 supply the two motion and camera requests for an action. */
+typedef struct BattleActionPresentation {
+    u8 motion[2];
+    u8 pad02[2];
+    u16 camera[2];
+    u16 cameraArg[2];
+} BattleActionPresentation;
+
+typedef struct BattleScreenPoint {
+    s32 x;
+    s32 y;
+} BattleScreenPoint;
+
+typedef struct BtlChr {
+    Chr *chr; /* 3D model character (Ch_GetWaitMotion/Ch_EffectGetEffectLevel take it) */
+    s32 modelId; /* loaded with Ch_DataRead */
+    s32 motionGroupId; /* loaded with ChN_ReadSystemMGRP, 0: none */
+    u8 f0C;
+    u8 fD;
+    u16 fE;
+    s8 f10;
+    s8 f11;
+    s8 f12;
+    u8 specialWeaponId;
+    u8 f14;
+    s8 f15;
+    s8 visible[4]; /* stat_visible, stat_hide (inverted), stat_visible_eff, stat_visible_cam */
+    s8 f1A;
+    u8 visibleOut; /* stat_visible_out */
+    s8 visibleOutOn; /* stat_visible_out_on */
+    s8 weaponVisible;
+    s8 f1E; /* bind effect pending (MsBtlChrRegist) */
+    u8 f1F;
+    s8 f20;
+    s8 motionDisposeFlag; /* stat_motion_dispose_flag */
+    s8 modelDisposeFlag; /* stat_model_dispose_flag */
+    u8 fastModelFlag; /* stat_fast_model_flag */
+    s8 modelOn; /* stat_model */
+    s8 f25;         /* selected entry of f26 (msSetChrShadowReq) */
+    s8 f26[3];
+    s8 f29;
+    s8 f2A[3];
+    s8 bodyHitFlag; /* stat_bodyhit_flag; all f2E set (msSetChrBodyHit) */
+    s8 f2E[4];
+    s8 f32;
+    s8 f33;
+    s8 f34;
+    s8 f35;
+    u8 f36;
+    s8 f37;
+    s8 f38;
+    s8 f39;
+    s8 f3A;
+    u8 eternalRelife; /* stat_eternal_relife */
+    union {
+        u16 flags;
+        struct { u8 base; s8 temporary; } bytes;
+    } normalCalc;
+    u8 f3E;
+    u8 pad3F[0x1];
+    float f40;
+    float f44;
+    union {
+        void *buffer;
+        BattleMonsterFile *monsterFile;
+        BattleSoundBank *soundBank;
+    } file;
+    struct Oef2Hdr *effectResource;
+    float f50[3]; /* battle position copied by MsInitBallSpline */
+    s32 f5C;
+    float f60;
+    float f64;
+    float f68;
+    float f6C;
+    float positionOverride[4];
+    float f80[4];
+    float moveTargetPos[4];
+    float directionTarget[4];
+    u8 fB0;
+    u8 fB1;
+    u8 fB2;
+    s8 fB3;
+    u8 fB4;
+    u8 deathPattern; /* stat_death_pattern */
+    u8 fB6;
+    u8 fB7;
+    u8 centerChrFlag; /* stat_center_chr_flag */
+    u8 deathReturn; /* stat_death_return */
+    u8 fBA;
+    u8 fBB;
+    u16 fBC;
+    u8 padBE[0x2];
+    u16 motionSpeedNormal; /* stat_motion_speed_normal */
+    s16 fC2;
+    u8 fC4;
+    u8 motionSpeedNormalStart; /* stat_motion_speed_normal_start */
+    u8 scaleMultiplier;
+    s8 fC7;
+    u8 attackMotionType; /* stat_attack_motion_type */
+    u8 returnMotionType; /* stat_return_motion_type */
+    u8 attackReturnFlag; /* stat_attack_return_flag */
+    u8 fCB;
+    u8 attackNormalFrame; /* stat_attack_normal_frame */
+    u8 attackNearFrame; /* stat_attack_near_frame */
+    u8 attackMotionFrame; /* stat_attack_motion_frame */
+    u8 fCF;
+    u8 padD0[0x1];
+    u8 fD1;
+    u8 moveFlag; /* stat_move_flag */
+    u8 fD3;
+    u8 fD4;
+    u8 fD5;
+    u8 moveTargetId;
+    u8 fD7;
+    u8 fD8;
+    s8 moveArc;
+    u8 fDA;
+    u8 directionFixFlag; /* stat_direction_fix_flag */
+    u8 directionChangeFlag; /* stat_direction_change_flag */
+    u8 directionChangeEffect; /* stat_direction_change_effect */
+    u8 disableMoveFlag; /* stat_disable_move_flag */
+    u8 disableJumpFlag; /* stat_disable_jump_flag */
+    s8 motionLevel; /* stat_motionlv */
+    u8 padE1[0x1];
+    s8 damageChr; /* stat_damage_chr */
+    u8 appearInvisibleFlag; /* stat_appear_invisible_flag */
+    u8 appearCount; /* stat_appear_count */
+    u8 avoidFlag; /* stat_avoid_flag */
+    u8 adjustPosFlag; /* stat_adjust_pos_flag */
+    u8 fE7;
+    u8 fE8;
+    u8 fE9;
+    u8 fEA;
+    u8 fEB;
+    u8 fEC;
+    u8 directionCached;
+    u8 directionFramesLeft;
+    u8 directionRampFrames;
+    u8 directionHoldFrames;
+    u8 directionTargetId;
+    s8 fF2;
+    s8 hitTerminateFlag; /* stat_hit_terminate_flag */
+    s8 fF4;
+    u8 fF5;
+    s8 fF6;
+    u8 neckTargetFlag; /* stat_neck_target_flag */
+    u8 fF8;
+    u8 fF9;
+    s8 victoryMotionStarted;
+    s8 winPose; /* stat_win_pose */
+    u8 winSe; /* stat_win_se */
+    s8 appearMotionFlag; /* stat_appear_motion_flag; display flags read by MsBtlChrRegist */
+    u8 liveMotion; /* stat_live_motion */
+    u8 fFF;
+    u8 f100;
+    u8 f101;
+    u8 numberPrintElement; /* stat_num_print_element */
+    u8 pad103[3];
+    u8 commandType; /* stat_command_type */
+    s8 hitReactionFlags;
+    s8 waitMotionFlag; /* stat_wait_motion_flag */
+    u8 f109;
+    s8 nearMotion; /* stat_near_motion */
+    s8 nearMotionSet; /* stat_near_motion_set */
+    s8 f10C;
+    s8 f10D;
+    s8 damageDirection; /* stat_dmg_dir */
+    u8 weakMotion; /* stat_weak_motion */
+    u8 f110;
+    u8 magicLevel; /* stat_magiclv */
+    u16 f112;
+    u16 accelFrames;          /* also the spline index in spline mode */
+    u16 cruiseFrames;
+    u16 brakeFrames;
+    u16 f11A;
+    float initialSpeed;
+    float moveSpeed;
+    float maxSpeed;
+    float moveAccel;
+    float f12C;
+    float moveYaw;
+    float yawSpeed;
+    float yawAccel;
+    float movePitch;
+    float pitchSpeed;
+    float pitchAccel;
+    float targetOffset;
+    float f14C;
+    float f150[3];
+    float f15C;
+    float distanceMoved;
+    float moveDistance;
+    float verticalAccel;
+    u32 flags;
+    u16 turnFrames, returnTurnFrames; /* stat_round_return; stat_round, scaled by motionSpeedNormal */
+    u8 ownAttackNear; /* stat_own_attack_near */
+    u8 f175;
+    u8 f176[2];
+    s8 idle2Probability; /* stat_idle2_prob */
+    u8 attackIncSpeed, attackDecSpeed; /* stat_attack_dec_speed; stat_attack_inc_speed */
+    u8 motionNumber; /* stat_motion_num; motion bin index (MsSetMotBinAddress) */
+    float f17C;
+    float f180;
+    float f184;
+    float f188;
+    float f18C;
+    float f190;
+    float f194;
+    float f198;
+    float f19C;
+    u8 pad1A0[0x4];
+    float f1A4;
+    float damageNumberPos; /* stat_damage_num_pos */
+    float limitBarPos; /* stat_limit_bar_pos */
+    float f1B0;
+    float fixedDirection;
+    void *f1B8;
+    BattlePositionRef battlePosition;
+    s8 distance; /* stat_far */
+    BattlePositionRef returnPosition;
+    u8 pad1C3[0x1];
+    u8 group; /* stat_group */
+    s8 flying; /* stat_fly */
+    s8 f1C6;
+    u8 pad1C7[0x1];
+    s8 adjustPos; /* stat_adjust_pos */
+    BattlePositionRef movePosition; /* stat_move_area, stat_move_pos */
+    s8 f1CC;
+    s8 heightOn; /* stat_height_on */
+    u8 sleepRecoverFlag; /* stat_sleep_recover_flag */
+    u8 f1CF;
+    s8 f1D0;
+    s8 f1D1;
+    s8 f1D2;
+    u8 pad1D3;
+    float f1D4[8];
+    float f1F4;
+    float f1F8;
+    float f1FC;
+    BattleChrParams params;
+    BattleCommand f3EC;
+    BtlDamageSlot damage[2];
+    u8 f9E4;
+    u8 f9E5;
+    u8 f9E6;
+    u8 pad9E7[0x1];
+    s32 f9E8;
+    float f9EC;
+    float f9F0;
+    s32 damageHp, damageMp, damageCtb; /* stat_damage_ctb; stat_damage_mp; stat_damage_hp */
+    u8 fA00[0x20]; /* DEBT(NAME): id list filled by MsGetTargetListWakka */
+    u8 linkedTargets[0x20];
+    u8 hitTargets[0x40]; /* one target ID per hit, including repeats */
+    s32 fA80;
+    s32 fA84;
+    BattleParticipation participation;
+    BattleCondition condition;
+    s8 captureOnDeath;
+    s8 captureResult;
+    s8 existFlag; /* stat_exist_flag */
+    s8 blowExistFlag; /* stat_blow_exist_flag */
+    s8 fA94;
+    s8 fA95;
+    s8 actionOn; /* stat_action */
+    s8 ctbListOn; /* stat_ctb_list */
+    s8 hpListOn; /* stat_hp_list */
+    s8 cursorOn; /* stat_cursor */
+    s8 effectTargetFlag; /* stat_effect_target_flag */
+    s8 regenDamageFlag; /* stat_regen_damage_flag */
+    u8 padA9C[0x1];
+    s8 eventChr; /* stat_event_chr */
+    u16 fA9E;
+    u8 padAA0[0x4];
+    u8 fAA4;
+    u8 fAA5;
+    u8 fAA6;
+    u8 fAA7;
+    u8 fAA8;
+    u8 fAA9;
+    s8 fAAA;
+    u8 stealCount; /* stat_steal_count */
+    u8 willDie; /* stat_will_die */
+    s8 actionSourceId;
+    s8 deathSourceId;
+    u8 fAAF;
+    s8 fAB0;
+    s8 activeCommandSub;
+    u8 fAB2;
+    s8 fAB3;
+    u8 fAB4;
+    s8 scriptBin;
+    s8 scriptActorCount;
+    s8 inputActionRequested; /* suppress duplicate requests while the input cue waits */
+    s8 fAB8;
+    s8 cursorElement; /* stat_cursor_element */
+    u8 padABA;
+    s8 effectState;
+    s8 specialWeaponMotionPending;
+    s8 readPending;
+    s8 fABE;
+    s8 fABF;
+    BattleActionPresentation presentation;
+    u8 effectVar; /* stat_effvar */
+    s8 fACD;
+    u8 effectHitCount; /* stat_effect_hit_num */
+    u8 fACF;
+    u8 magicEffectGround; /* stat_magic_effect_ground */
+    u8 magicEffectWater; /* stat_magic_effect_water */
+    u8 fAD2;
+    u8 fAD3;
+    u8 deferEffectCamera;
+    s8 fAD5;
+    s8 fAD6;
+    u8 fAD7;
+    u8 padAD8[0x1];
+    s8 fAD9;
+    s16 soundHitCount; /* stat_sound_hit_num */
+    u16 magicEffectSerial;
+    u16 sharedEffectSerial;
+    u16 statusEffectSerial;
+    u16 fAE2;
+    u16 fAE4;
+    u16 reflectEffectSerial;
+    u8 padAE8[0x2];
+    u16 fAEA;
+    s32 fAEC; /* effect level (Ch_EffectSetEffectLevel) */
+    s32 statusEffects[24];
+    s32 fB50[4];
+    int prayerEffectId;
+    s32 reflectEffectKey;
+    int afterimageId;
+    s32 sepIds[32];
+    u8 soundReady;
+    u8 pendingSoundTransfers; /* pending sound transfers of this character (MsSEPtransProcess) */
+    u8 soundTransferCount;
+    u8 padBEF[5];
+    BattleScreenPoint projectedCursor;
+    BattleScreenPoint cursor;
+    BattleScreenPoint numberPos;
+    BattleScreenPoint clampedNumberPos;
+    BattleScreenPoint groundPosition;
+    u16 currentCommandId;
+    u8 fC1E;
+    u8 overkillAchieved;
+    s32 overkillRemaining;
+    u8 fC24;
+    u8 fC25;
+    s16 fC26;
+    float selectionScore;
+    float countdownPhase;
+    float deathPositionY;
+    u8 infoIndex, detailIndex;
+    u16 fC36;
+    ScrBlobQ *battleScript;
+    MsAtelRequestTable *requests;
+    MonsterData *monsterData[2];
+    BtlItemSlot *items;
+    BattleEffectOverlay *effectOverlay;
+} BtlChr;
+
+#endif /* FFX_TYPES_BATTLE_H */

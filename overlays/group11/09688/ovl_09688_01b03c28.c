@@ -1,0 +1,94 @@
+#include "scene.h"
+#include "animated_particle_slot.h"
+
+#include "ovl_resident.h"
+extern u32 D_00307F2C;
+
+extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
+extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
+
+void reels_elem_spawn_ice_particles(float *a0)
+{
+    ShapeAnimation *tex = *particle_mgr_get_shape_anim(&D_01B0DBE0, 1);
+    AnimatedParticleSlot *p = animated_particle_pool_alloc();
+
+    if (p != 0) {
+        shape_player_init(&p->animation, tex);
+        p->pos[0] = a0[0] + op_random(2.0f);
+        p->pos[1] = a0[1];
+        p->pos[2] = a0[2] + op_random(2.0f);
+        p->pos[3] = 1.0f;
+        p->velocity[0] = op_random(0.1f);
+        p->velocity[1] = -(op_random_p(0.1f) + 0.2f);
+        p->velocity[2] = op_random(0.1f);
+        p->angle = op_random(3.1415927f);
+        p->acceleration[0] = 0.0f;
+        p->acceleration[2] = 0.0f;
+        p->accelerationScale = 1.0f;
+        p->acceleration[1] = 0.01f;
+        p->baseScale = (op_random(0.2f) + 1.0f) * 0.2f;
+        {
+            u8 r = 0x8C, g = 0x96, b = 0xB4, a = 0x18;
+            p->endColor.rgba[0] = r;
+            p->endColor.rgba[3] = a;
+            p->endColor.rgba[1] = g;
+            p->endColor.rgba[2] = b;
+        }
+        p->colorDuration = 0;
+        p->life = -1;
+
+        if ((D_00307F2C & 7) == 0) {
+            p = animated_particle_pool_alloc();
+            if (p != 0) {
+                tex = *particle_mgr_get_shape_anim(&D_01B0DBE0, 13);
+                shape_player_init(&p->animation, tex);
+                p->pos[0] = a0[0] + op_random(2.0f);
+                p->pos[1] = a0[1];
+                p->pos[2] = a0[2] + op_random(2.0f);
+                p->pos[3] = 1.0f;
+                p->velocity[0] = op_random(0.25f);
+                p->velocity[1] = -op_random_p(0.5f);
+                p->velocity[2] = op_random(0.25f);
+                p->angle = op_random(3.1415927f);
+                p->acceleration[0] = 0.0f;
+                p->acceleration[2] = 0.0f;
+                p->accelerationScale = 1.0f;
+                p->acceleration[1] = 0.025f;
+                p->baseScale = (op_random(0.2f) + 1.0f) * 0.02f;
+                p->life = -1;
+                p->colorDuration = 0;
+            }
+        }
+    }
+}
+
+void reels_elem_spawn_water_particles(float *a0)
+{
+    AnimatedParticleSlot *p;
+    ShapeAnimation *tex;
+
+    if ((D_00307F2C & 3) == 0) {
+        p = animated_particle_pool_alloc();
+        if (p != 0) {
+            tex = *particle_mgr_get_shape_anim(&D_01B0DBE0, 10);
+            shape_player_init(&p->animation, tex);
+            p->pos[0] = a0[0] + op_random(2.0f);
+            p->pos[1] = a0[1];
+            p->pos[2] = a0[2] + op_random(2.0f);
+            p->pos[3] = 1.0f;
+            p->velocity[0] = op_random(0.1f);
+            p->velocity[1] = op_random_p(0.05f) + 0.1f;
+            p->velocity[2] = op_random(0.1f);
+            p->angle = op_random(3.1415927f);
+            p->acceleration[0] = 0.0f;
+            p->acceleration[2] = 0.0f;
+            p->accelerationScale = 1.0f;
+            p->acceleration[1] = -0.01f;
+            p->baseScale = (op_random(0.2f) + 1.0f) * 0.02f;
+            p->startColor.rgba[3] = 0xA0;
+            p->endColor.rgba[3] = 0;
+            p->life = 0x20;
+            p->colorDuration = 0x20;
+        }
+    }
+}

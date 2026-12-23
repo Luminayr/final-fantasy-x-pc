@@ -1,0 +1,428 @@
+/* tu_205 0x1dc7a0-0x1dd7b8: low; ~Ms (config/tu_map.tsv) */
+#include "common.h"
+#include "ffx/battle_excel.h"
+#include "ffx/battle_tables.h"
+#include "ffx/menu_aeon.h"
+#include "ffx/battle_party_stats.h"
+#include "ffx/battle_number_event.h"
+#include "ffx/battle_fx_ext.h"
+
+#ifndef NULL
+#define NULL ((void *)0)
+#endif
+
+int MsEffectSetMotionAlias(int id, int b)
+{
+    return MsEffectSetMotion(id, b);
+}
+
+int MsTestCheckMotion(int v)
+{
+    return MsEffectCheckMotion(v);
+}
+
+void MsBtlGetInit(void) {
+    MsBtlGetClear(&btlgetdata, 7);
+}
+
+void MsBtlGetClear(BattleRewards *b, int n)
+{
+    int i;
+
+    MsStructClear(b, sizeof(*b));
+    for (i = 0; i < 8; i++) {
+        b->equipmentIds[i] = (n << 12) + i;
+    }
+}
+
+void MsBtlStartAP(void)
+{
+    int i;
+
+    for (i = 0; i < 18; i++) {
+        btlgetdata.currentAP[i] = btlgetdata.nextAP[i];
+    }
+}
+
+void MsBtlGetTerm(void) {
+    int i;
+    for (i = 0; i < 18; i++) {
+        BtlChr *c = MsGetChr(i);
+        if (btlgetdata.participated[i] == 0 || c->condition.bytes.death != 0 || c->condition.bytes.stone != 0) {
+            btlgetdata.nextAP[i] = btlgetdata.currentAP[i];
+        }
+        if (btlgetdata.present[i] != 0) {
+            MsSaveAddInfoData(i, 0);
+        }
+    }
+    for (i = 0; i < 8; i++) {
+    }
+    btlgetdata.valueC8 = 0;
+}
+
+void BattleRewards_AddItem(int id, int n, BattleRewards *s) {
+    if (id != 0 && n > 0) {
+        int cnt = s->itemCount;
+        int i;
+        for (i = 0; i < cnt; i++) {
+            if (id == s->itemIds[i]) {
+                s->quantities[i] = MsCheckRange(s->quantities[i] + n, 0, 99);
+                return;
+            }
+        }
+        if (cnt < 8) {
+            s->itemIds[cnt] = id;
+            s->quantities[cnt] = MsCheckRange(n, 0, 99);
+            s->itemCount++;
+        }
+    }
+}
+
+int BattleRewards_NewGear(BattleRewards *rewards) {
+    int n = rewards->equipmentCount;
+    if (n < 8) {
+        MsStructClear(&rewards->equipment[n], sizeof(SaveEquipment));
+        rewards->equipmentCount++;
+        return n;
+    }
+    return -1;
+}
+
+int MsGetAbilityGroup(int id)
+{
+    if (id != 0) {
+        BattleAutoAbility *e = MsGetExcelData(id & 0xFFF, g_MsRomAbilityTable, 0);
+
+        return e->group;
+    }
+    return -1;
+}
+
+int BattleRewards_AddGear(int chr_id, BtlItemSlot *tbl, BattleRewards *rewards)
+{
+    int n = BattleRewards_NewGear(rewards);
+
+    if (n >= 0) {
+        int joined = 0;
+        int i;
+        int owner;
+        int rnd;
+        int cnt;
+        int r1;
+        int r2;
+        int num_abil;
+        int slots;
+        u16 a;
+        SaveEquipment *r = &rewards->equipment[n];
+        u16 *abil_base;
+        u16 *abil_tbl;
+        int is_ply;
+
+        r->occupied = 1;
+        r->flags = 0;
+        i = 0;
+        is_ply = chr_id < 7;
+        abil_base = &tbl->equipmentAbilities[0][0][0];
+        for (; i < 7; i++) {
+            if (MsGetSavePlyJoined(i)) {
+                joined++;
+            }
+        }
+        if (is_ply) {
+            joined += 3;
+            owner = chr_id;
+        } else {
+            owner = 0;
+        }
+        rnd = brnd(12) % joined;
+        cnt = 0;
+        for (i = 0; i < 7; i++) {
+            if (MsGetSavePlyJoined(i)) {
+                cnt++;
+                if (cnt > rnd) {
+                    owner = i;
+                    break;
+                }
+            }
+        }
+        r->owner = owner;
+        r->kind = brnd(12) & 1;
+        r->equippedBy = 0xFF;
+        r->damageFormula = tbl->equipmentDamageFormula;
+        r->attackPower = tbl->equipmentAttackPower;
+        r->critBonus = tbl->equipmentCritBonus;
+        r1 = (brnd(12) & 7) + 1;
+        r2 = (brnd(12) & 7) + 1;
+        r->slots = MsCheckRange((tbl->slotRollBase + r1 - 5) / 4, 1, 4);
+        abil_tbl = abil_base + ((r->owner << 4) + (r->kind << 3));
+        num_abil = (tbl->abilityRollBase + r2 - 5) / 8;
+        slots = 0;
+        a = abil_tbl[0];
+        if (slots < r->slots) {
+            if (a != 0) {
+                r->abilities[0] = a;
+                slots = 1;
+            }
+        }
+        for (; num_abil > 0; num_abil--) {
+            int idx;
+
+            if (slots < r->slots) {
+                idx = (brnd(13) % 7) + 1;
+                a = abil_tbl[idx];
+                if (a != 0) {
+                    int g = MsGetAbilityGroup(a);
+
+                    for (i = 0; i < slots; i++) {
+                        if (MsGetAbilityGroup(r->abilities[i]) == g) {
+                            a = 0;
+                            break;
+                        }
+                    }
+                    if (a != 0) {
+                        r->abilities[slots++] = a;
+                    }
+                }
+            } else {
+                break;
+            }
+        }
+        for (; slots < 4; slots++) {
+            r->abilities[slots] = 0xFF;
+        }
+        r->nameId = MsWeaponNameNum(r);
+        MsWeaponName(r->nameId, r->owner, 0, &r->model);
+        return 0;
+    }
+    return -1;
+}
+
+void MsSetWeaponName(SaveEquipment *r)
+{
+    r->nameId = MsWeaponNameNum(r);
+    MsWeaponName(r->nameId, r->owner, 0, &r->model);
+}
+
+int MsApUp(int idx, BtlChr *c, int v, int r) {
+    if (c->condition.bytes.escaped == 0) {
+        int add = 0;
+        if (!((c->params.abilityFlags[1] >> BTL_AB1_NO_AP) & 1)) add = v;
+        if (c->participation.bytes.active != 0 && c->condition.bytes.death == 0) {
+            if ((c->params.abilityFlags[1] >> BTL_AB1_GILLIONAIRE) & 1) r = 2;
+            if ((c->params.abilityFlags[1] >> BTL_AB1_TRIPLE_AP) & 1) {
+                add *= 3;
+            } else {
+                add <<= (c->params.abilityFlags[1] >> BTL_AB1_DOUBLE_AP) & 1;
+            }
+        }
+        btlgetdata.nextAP[idx] = MsCheckRange(btlgetdata.nextAP[idx] + add, 0, 999999999);
+    }
+    return r;
+}
+
+float sqrtf(float x);
+
+void MsGetItem(int a0, BtlChr *a1, BtlItemSlot *a2, int a3, int a4) {
+    u16 *item_id;
+    u8 *item_cnt;
+    int ap;
+    int gil;
+    int r;
+    int i;
+
+    if (a2 != 0) {
+        if (a3 != 0) {
+            ap = a2->ap[1];
+            item_id = a2->drops[1].itemIds;
+            item_cnt = a2->drops[1].quantities;
+        } else {
+            ap = a2->ap[0];
+            item_id = a2->drops[0].itemIds;
+            item_cnt = a2->drops[0].quantities;
+        }
+        if (D_003172F0.multiplyAP100 != 0) {
+            ap *= 100;
+        }
+        gil = a2->gil;
+        r = 1;
+        if (D_003172F0.multiplyGil100 != 0) {
+            gil *= 100;
+        }
+        for (i = 0; i < 18; i++) {
+            r = MsApUp(i, MsGetChr(i), ap, r);
+        }
+        if (a1->params.deathCause == 2) {
+            int r1 = brnd(MsGetRndChr(a0, 0));
+            int r2 = brnd(MsGetRndChr(a0, 0));
+            int cnt = MsCheckRange((int)((a2->bribeQuantity * sqrtf((float)a1->params.bribeThreshold) * 0.0625f * ((r1 % 11) + 20)) / 25.0f + (r2 & 1)), 1, 99);
+            BattleRewards_AddItem(a2->bribeItem, cnt, &btlgetdata);
+        } else {
+            BattleRewards *bg = &btlgetdata;
+            bg->gil = MsCheckRange(bg->gil + gil * r, 0, 999999999);
+            for (i = 0; i < 2; i++) {
+                if (brnd(10) % 255 < a2->dropRates[i] || (D_003172F0.forceHit != 0 && a2->dropRates[i] != 0)) {
+                    int rare;
+                    int idx;
+                    u16 id;
+                    int cnt;
+                    if ((brnd(11) & 0xFF) < 0x20 || D_003172F0.forceRareDrop != 0) {
+                        rare = 1;
+                    } else {
+                        rare = 0;
+                    }
+                    idx = i * 2 + rare;
+                    id = item_id[idx];
+                    cnt = item_cnt[idx];
+                    if ((a4 >> 1) & 1) {
+                        id = 0x2046;
+                    } else if ((a4 >> 2) & 1) {
+                        id = 0x2047;
+                    } else if ((a4 >> 3) & 1) {
+                        id = 0x2048;
+                    } else if ((a4 >> 4) & 1) {
+                    } else if ((a4 >> 5) & 1) {
+                        id = 0x2049;
+                    }
+                    BattleRewards_AddItem(id, cnt, &btlgetdata);
+                }
+            }
+        }
+        if (brnd(10) % 255 < a2->equipmentRate || (D_003172F0.forceHit != 0 && a2->equipmentRate != 0)) {
+            BattleRewards_AddGear(a0, a2, &btlgetdata);
+        }
+    }
+}
+
+s32 MsDebugAddWeapon(s32 arg0, s32 arg1, s32 arg2) {
+    SaveEquipment *var_16;
+    s32 temp_2;
+    s32 var_5;
+
+    var_16 = NULL;
+    if (arg0 != 0) {
+        temp_2 = BattleRewards_NewGear(&btlgetdata);
+        if (temp_2 >= 0) {
+            var_16 = &btlgetdata.equipment[temp_2];
+        }
+    } else {
+        for (var_5 = 0; var_5 < 0xC8; var_5++) {
+            SaveEquipment *temp_2_2 = &g_SaveEquipment[var_5];
+            if (temp_2_2->occupied == 0) {
+                var_16 = temp_2_2;
+                break;
+            }
+        }
+    }
+    if (var_16 != NULL) {
+        var_16->nameId = arg2;
+        var_16->occupied = 1;
+        var_16->flags = 0;
+        var_16->owner = arg1;
+        var_16->kind = 0;
+        var_16->equippedBy = 0xFF;
+        var_16->damageFormula = 1;
+        var_16->attackPower = 1;
+        var_16->critBonus = 0;
+        var_16->slots = 1;
+        for (var_5 = 0; var_5 < 4; var_5++) {
+            var_16->abilities[var_5] = 0xFF;
+        }
+        return 0;
+    }
+    return -1;
+}
+
+void MsFieldItemRead(void) {
+    GetCD()->f10(0xD);
+    g_MsFieldItemTable0Size = GetCD()->f14(0x19);
+    Sg_MemSetAlign(0x40);
+    g_MsFieldItemTable0 = user_malloc(g_MsFieldItemTable0Size, 5, g_MsFieldItemMemLabel, -1);
+    MsMemCheckRegist(g_MsFieldItemTable0, g_MsFieldItemTable0Size);
+    GetCD()->readFile(0x19, g_MsFieldItemTable0, 0, 0);
+    g_MsFieldItemTable1Size = GetCD()->f14(0x1A);
+    Sg_MemSetAlign(0x40);
+    g_MsFieldItemTable1 = user_malloc(g_MsFieldItemTable1Size, 5, g_MsFieldItemWeaponMemLabel, -1);
+    MsMemCheckRegist(g_MsFieldItemTable1, g_MsFieldItemTable1Size);
+    GetCD()->readFile(0x1A, g_MsFieldItemTable1, 0, 0);
+}
+
+void MsFieldItemFree(void) {
+    if (g_MsFieldItemTable0 != 0) {
+        user_free(g_MsFieldItemTable0, 5);
+        g_MsFieldItemTable0 = 0;
+    }
+    if (g_MsFieldItemTable1 != 0) {
+        user_free(g_MsFieldItemTable1, 5);
+        g_MsFieldItemTable1 = 0;
+    }
+}
+
+BattleRewards *MsFieldItemGet(int a)
+{
+    MsFieldItemGetRewards(a, &btlgetdata);
+    return &btlgetdata;
+}
+
+BattleRewards *MsFieldItemGetMes(int a)
+{
+    MsBtlGetClear(&btlgetdata_mes, 0xB);
+    MsFieldItemGetRewards(a, &btlgetdata_mes);
+    return &btlgetdata_mes;
+}
+
+void MsFieldItemGetRewards(int idx, BattleRewards *buf)
+{
+    FieldReward *ent;
+    int slot;
+
+    ent = MsGetExcelData(idx, g_MsFieldItemTable0, 0);
+    switch (ent->kind) {
+    case 2:
+        BattleRewards_AddItem(ent->id, ent->quantity, buf);
+        break;
+    case 10:
+        buf->hasKeyItem = 1;
+        buf->keyItemId = ent->id;
+        break;
+    case 5:
+        slot = BattleRewards_NewGear(buf);
+        if (slot >= 0) {
+            FieldEquipment *wrom = MsGetExcelData(ent->id, g_MsFieldItemTable1, 0);
+            SaveEquipment *w = &buf->equipment[slot];
+            int slots;
+            int n;
+            int i;
+
+            w->occupied = 1;
+            w->flags = wrom->flags;
+            w->owner = wrom->owner;
+            w->kind = wrom->kind;
+            w->equippedBy = 0xFF;
+            w->damageFormula = wrom->damageFormula;
+            w->attackPower = wrom->attackPower;
+            w->critBonus = wrom->critBonus;
+            slots = wrom->slots;
+            n = 0;
+            for (i = 0; i < 4; i++) {
+                int ab = wrom->abilities[i];
+                if (ab == 0) {
+                    ab = 0xFF;
+                }
+                w->abilities[i] = ab;
+                if (ab != 0xFF) {
+                    n++;
+                }
+            }
+            if (slots < n) {
+                slots = n;
+            }
+            w->slots = slots;
+            w->nameId = MsWeaponNameNum(w);
+            MsWeaponName(w->nameId, w->owner, 0, &w->model);
+        }
+        break;
+    default:
+        buf->gil += ent->quantity * 100;
+        break;
+    }
+}

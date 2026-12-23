@@ -1,0 +1,59 @@
+#include "particle_part_scene.h"
+
+extern PartScene9348 *D_01B0AB88;
+extern void func_01B02A60(struct ScriptWork *, void *);
+extern void func_01B02A90(struct ScriptWork *, void *);
+extern void func_01B02AC0(void);
+extern void func_01B02D98(void);
+extern void effect_screen_blur_start(BlurTrack *, s32);
+extern void effect_screen_shake_start(ParticleShake *, s32);
+
+void func_01B031A0(void) {
+    PartScene9348 *base = D_01B0AB88;
+    PartCallback *firstCallbacks = base->parts.firstCallbacks;
+    ParticlePart *firstParts = base->parts.first;
+    P8PObj *firstObject = &base->parts.objects[3];
+    PartCallback *secondCallbacks = base->parts.secondCallbacks;
+    ParticlePart *secondParts = base->parts.second;
+    P8PObj *secondObject = &base->parts.objects[5];
+    BlurTrack *blur = &base->blurs[0];
+    ParticleShake *shake = &base->shakes[0];
+    ParticlePart *p;
+    s32 i;
+
+    for (i = 0x2F; i >= 0; i--) {
+        firstCallbacks[i] = 0;
+    }
+    for (i = 0x16; i < 0x30; i++) {
+        firstCallbacks[i] = func_01B02A60;
+    }
+    p = firstParts;
+    for (i = 0; i < 0x1A; i++, p++) {
+        p->state = 0;
+    }
+    firstObject->partCallbacks = firstCallbacks;
+
+    for (i = 0x1E; i >= 0; i--) {
+        secondCallbacks[i] = 0;
+    }
+    for (i = 4; i < 0x1F; i++) {
+        secondCallbacks[i] = func_01B02A90;
+    }
+    p = secondParts;
+    for (i = 0; i < 0x1B; i++, p++) {
+        p->state = 0;
+    }
+    secondObject->partCallbacks = secondCallbacks;
+
+    func_01B02AC0();
+    func_01B02D98();
+
+    ClearBlurCallback(&base->blurs[0]);
+    blur->start = 0x64;
+    blur->end = 0x28;
+    blur->delay = 0;
+    effect_screen_blur_start(blur, 0x50);
+
+    effect_screen_shake_start(shake, 0x28);
+    SetPartShake(shake);
+}

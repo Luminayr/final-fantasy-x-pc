@@ -1,0 +1,35 @@
+#include "animated_particle.h"
+#include "vu0_overlay.h"
+
+void func_01B04540(AnimatedParticlePool *pool, float *matrix, float gravity, float drag)
+{
+    float *destination = pool->matrix;
+
+    float *source = matrix;
+    float zero = 0.0f;
+
+    if (gravity != zero) {
+        pool->gravity_on = 1;
+        pool->gravity = gravity;
+    } else {
+        pool->gravity_on = 0;
+
+    }
+    zero = 0.0f;
+
+    /* DEBT(FAKE): Reproduce the explicit nop before the drag comparison. */
+    MIPS_NOP();
+    if (drag != zero) {
+        pool->drag_on = 1;
+        pool->drag = drag;
+    } else {
+        pool->drag_on = 0;
+    }
+
+    if (source != 0) {
+        pool->matrix_on = 1;
+        sceVu0CopyMatrix(destination, matrix);
+    } else {
+        pool->matrix_on = 0;
+    }
+}

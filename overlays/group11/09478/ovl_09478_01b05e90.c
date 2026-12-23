@@ -1,0 +1,61 @@
+#include "paired_scene.h"
+#include "vu0.h"
+
+extern Scene9478 *g_state_ptr;
+extern s32 g_flag_2c4;
+extern s32 g_flag_2e4;
+
+extern void effect_target_get_pos(s32, void *, s32);
+extern float effect_target_get_yaw(s32);
+extern void effect_target_set_org_mtx(s32, void *);
+extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
+extern void effect_set_other_allies_visible(s32);
+
+static inline void copy_vec(void *dst, void *src)
+{
+    MMI_COPY_VEC_A3(dst, src);
+}
+
+void ovl_09478_01b05e90(void)
+{
+    float v0[4];
+    float v1[4];
+    Scene9478 *base = g_state_ptr;
+    P8Vec *matrix;
+    float *position;
+    float *p_v1;
+
+    effect_target_get_pos(-1, v0, 0);
+    copy_vec(base->scene.origin.f, v0);
+
+    v1[0] = 0.0f;
+    v1[1] = effect_target_get_yaw(-1);
+    {
+        float *rotation = base->scene.poses[0].rotation.f;
+        v1[2] = 0.0f;
+        v1[3] = 0.0f;
+        p_v1 = v1;
+        copy_vec(rotation, p_v1);
+    }
+    position = base->scene.poses[0].position.f;
+    copy_vec(position, v0);
+
+    matrix = base->scene.transforms[0].r;
+    effect_target_set_org_mtx(-1, matrix);
+    effect_target_make_scale_rot_mtx(-1, matrix, p_v1);
+
+    copy_vec(base->scene.transforms[0].r[3].f, position);
+    base->scene.heading = v1[1];
+
+    effect_set_other_allies_visible(0);
+
+    base->finished = 0;
+    base->cleanedUp = 0;
+    {
+        s32 one = 1;
+        g_flag_2c4 = one;
+        base->scene.reflectionTask = 0;
+        base->scene.poseTask = 0;
+        g_flag_2e4 = one;
+    }
+}

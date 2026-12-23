@@ -1,0 +1,15 @@
+#include "particle_runtime.h"
+/* Overlay 09709: particle update and cleanup callbacks. */
+extern HeapMgr D_01B00658;
+extern int D_01B00A90;
+extern char D_01B025B0[];
+void sceVu0MulMatrix(void *, void *, void *);
+int func_01B02170(char *, ...);
+
+int func_01B013C0(Slot80 *p)
+{
+    func_01B02170(D_01B025B0, D_01B00A90);
+    g_PppCurrentHeapMgr = &D_01B00658;
+    _pppAllFreePObject(p);
+    return 1;
+}

@@ -1,0 +1,536 @@
+#include "effect_script.h"
+#include "blur_track.h"
+#include "particle_shake.h"
+#include "color_track.h"
+#include "p8_particle_setup.h"
+#include "animated_particle_slot.h"
+#include "p8_types.h"
+#include "vu0.h"
+
+#include "ovl_resident.h"
+#include "externs.h"
+typedef struct {
+    u8 pad00[0x60];
+    float f60;
+    float f64;
+    float f68;
+    float f6C;
+    u16 h70;
+    u16 h72;
+    u16 h74;
+    u16 h76;
+    u8 pad78[0x08];
+    float m80[16];
+    u8 padC0[0x04];
+    float fC4;
+    u8 padC8[0x08];
+    float pos[4];
+    u8 padE0[0x04];
+    float fE4;
+    u8 padE8[0x1C];
+    void *p104;
+    u8 pad108[0x18];
+    int w120;
+    u16 h124;
+    u8 b126;
+    u8 pad127[0x09];
+} Ovl09717Obj;
+
+typedef struct {
+    u8 pad00[0xF0];
+    u8 bF0;
+    u8 bF1;
+    u8 bF2;
+    u8 bF3;
+    u8 padF4[0x04];
+    int wF8;
+    float fFC;
+    float f100;
+    u8 pad104[0x0C];
+    int w110;
+    int w114;
+    int w118;
+    u8 pad11C[0x08];
+    u16 h124;
+} OvlFadeObj;
+
+typedef struct {
+    Ovl09717Obj objs[0x2E];
+    Ovl09717Obj objs2[0x1C];
+    ColorTrack flashes[3];
+    BlurTrack blur0;
+    BlurTrack blur1;
+    ParticleShake lights[10];
+    u8 pad5BD8[0x1A8];
+    OvlFadeObj fade;
+    u8 pad5EA8[0x18];
+    float f5EC0;
+    int w5EC4;
+} Ovl09717Work;
+
+typedef struct {
+    float pos[4];
+    float f10;
+    float f14;
+    int w18;
+    int w1C;
+} OvlTbl660;
+
+typedef struct {
+    float f00;
+    float f04;
+    float f08;
+    float f0C;
+    float f10;
+    float f14;
+    int w18;
+    int w1C;
+} OvlTblD00;
+
+typedef struct {
+    u8 pad00[0x2C];
+    int w2C;
+    int w30;
+    int w34;
+    int w38;
+} OvlEvt;
+
+extern P8PppMgr g_ovl_9888;
+extern void *g_ovl_98c8;
+extern void *g_ovl_98cc;
+extern EffectScript g_ovl_98d0;
+extern EffectScript g_ovl_9930;
+extern Ovl09717Work *g_ovl_998c;
+extern void *g_ovl_9990;
+extern u8 g_work_1beb540[];
+extern int g_ovl_1540[2];
+extern void *g_ovl_1754;
+extern u8 g_data_0040[];
+extern EffectScriptWord g_data_0f40[];
+extern EffectScriptWord g_data_0f90[];
+extern OvlTbl660 g_tbl_0660[];
+extern float g_tbl_0c20[][4];
+extern OvlTblD00 g_tbl_0d00[];
+
+extern void effect_targets_init_field(int);
+extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
+extern void effect_script_start(EffectScript *, EffectScriptWord *);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
+extern void animated_particle_pool_init(void *, int);
+extern void shape_draw_work_reset(void);
+extern int effect_script_run(EffectScript *);
+extern void effect_task_free(void *);
+extern int particle_mgr_update(void *, void *);
+extern void particle_mgr_free_all(void *);
+extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
+extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
+extern void effect_target_get_bone_pos(int, int, int, void *);
+extern int particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void particle_mgr_free(void *, void *);
+extern void effect_copy_screen_camera_mtx(void *, void *);
+extern float effect_camera_get_depth_scale(void);
+extern void effect_color_flash_start(void *, int);
+extern void effect_screen_shake_start(ParticleShake *, int);
+extern void effect_zoom_blur_start(void *, int);
+extern void effect_screen_blur_start(BlurTrack *, int);
+
+void ovl_09717_1b60(P8Task *a0);
+void ovl_09717_1be8(P8Task *);
+void ovl_09717_1c50(void);
+void ovl_09717_1c60(void);
+
+int ovl_09717_1a20(void)
+{
+    u8 *p;
+    P8PppMgr *mgr;
+    P8Task *t;
+
+    p = g_work_1beb540;
+    g_ovl_98c8 = p;
+    g_ovl_98cc = p + 0x100000;
+    g_ovl_9990 = p + 0x200000;
+    g_ovl_998c = (Ovl09717Work *)(p + 0x230000);
+    g_ovl_1540[0] = 20;
+    g_ovl_1540[1] = 0;
+    effect_targets_init_field(g_ovl_9880);
+    mgr = &g_ovl_9888;
+    mgr->cfg = P8ParticleConfig(&g_ovl_f140, 0);
+    particle_mgr_init(mgr, g_data_0040, g_ovl_98c8, 0x100000);
+    ovl_09717_1c50();
+    effect_script_start(&g_ovl_98d0, g_data_0f40);
+    effect_script_start(&g_ovl_9930, g_data_0f90);
+    t = effect_task_alloc(ovl_09717_1b60);
+    t->group = 1;
+    effect_task_enqueue(t);
+    animated_particle_pool_init(p + 0x220000, 0x200);
+    t = effect_task_alloc(ovl_09717_1be8);
+    t->group = 2;
+    effect_task_enqueue(t);
+    return 0;
+}
+
+void ovl_09717_1b60(P8Task *a0)
+{
+    Ovl09717Work *w;
+
+    w = g_ovl_998c;
+    shape_draw_work_reset();
+    g_ovl_1754 = g_ovl_9990;
+    effect_script_run(&g_ovl_98d0);
+    if (effect_script_run(&g_ovl_9930)) {
+        w->w5EC4 = 1;
+        ovl_09717_1c60();
+        effect_task_free(a0);
+    }
+}
+
+void ovl_09717_1be8(P8Task *task)
+{
+    Ovl09717Work *w;
+
+    w = g_ovl_998c;
+    if (particle_mgr_update(&g_ovl_9888, g_ovl_98cc) == 1 && w->w5EC4 == 1) {
+        MsEffectTerminate(g_ovl_9880);
+    }
+}
+
+void ovl_09717_1c50(void)
+{
+    g_ovl_998c->w5EC4 = 0;
+}
+
+void ovl_09717_1c60(void)
+{
+    particle_mgr_free_all(&g_ovl_9888);
+}
+
+void ovl_09717_1c70(void)
+{
+    AnimatedParticleSlot *p;
+
+    p = animated_particle_pool_alloc();
+    if (p != 0) {
+        shape_player_init(&p->animation, op_oef2_a_get(&g_ovl_f140, 9, 0));
+        effect_target_get_bone_pos(-1, 10, 0, p);
+        p->pos[0] += op_random(2.0f);
+        p->pos[2] += op_random(2.0f);
+        p->velocity[0] = op_random(0.1f);
+        p->velocity[1] = op_random(0.2f);
+        p->velocity[2] = op_random(0.1f);
+        p->angle = op_random(3.1415927f);
+        p->acceleration[0] = 0.0f;
+        p->acceleration[1] = -0.005f;
+        p->acceleration[2] = 0.0f;
+        p->accelerationScale = 1.0f;
+        p->baseScale = (op_random(0.5f) + 1.0f) * 0.5f;
+        p->life = -1;
+        p->colorDuration = 0;
+    }
+}
+
+Ovl09717Obj *ovl_09717_1db8(int idx)
+{
+    OvlTbl660 *t;
+    Ovl09717Obj *obj;
+
+    t = &g_tbl_0660[idx];
+    obj = &g_ovl_998c->objs[idx];
+    particle_mgr_start(&g_ovl_9888, obj, t->w18, 0, 0, 0, t->f10);
+    MMI_COPY_VEC_A3(obj->pos, t->pos);
+    obj->fC4 = t->f14;
+    return obj;
+}
+
+void ovl_09717_1e40(OvlEvt *e)
+{
+    ovl_09717_1db8(e->w2C);
+}
+
+void ovl_09717_1e48(OvlEvt *e)
+{
+    particle_mgr_free(&g_ovl_9888, &g_ovl_998c->objs[e->w30]);
+}
+
+void ovl_09717_1e70(Ovl09717Obj *obj)
+{
+    float m0[16];
+    float m1[16];
+    float v[4];
+    float f;
+
+    effect_copy_screen_camera_mtx(m0, m1);
+    sceVu0InversMatrix(obj->m80, m1);
+    v[0] = 0.0f;
+    v[1] = 0.0f;
+    v[2] = 5.0f;
+    v[3] = 1.0f;
+    sceVu0ApplyMatrix(obj->pos, obj->m80, v);
+    obj->pos[3] = 1.0f;
+    f = effect_camera_get_depth_scale() * 0.01f;
+    obj->f6C = f;
+    obj->f68 = f;
+    obj->f64 = f;
+    obj->f60 = f;
+}
+
+void ovl_09717_1f20(void)
+{
+    Ovl09717Work *w;
+    ColorTrack *fl;
+
+    w = g_ovl_998c;
+    w->objs[0].p104 = ovl_09717_1e70;
+    w->objs[0].b126 = 2;
+
+    fl = &w->flashes[0];
+    fl->start[0] = fl->start[1] = fl->start[2] = 0xFF;
+    fl->start[3] = 0;
+    fl->end[0] = 0xFF;
+    fl->end[1] = 0xFF;
+    fl->end[2] = 0xFF;
+    fl->end[3] = 0x80;
+    fl->delay = 4;
+    fl->blend = 0x48;
+    fl->fix = 0;
+    effect_color_flash_start(fl, 6);
+
+    fl = &w->flashes[1];
+    fl->start[0] = fl->start[1] = fl->start[2] = 0xFF;
+    fl->start[3] = 0x80;
+    fl->end[0] = 0xFF;
+    fl->end[1] = 0xFF;
+    fl->end[2] = 0xFF;
+    fl->end[3] = 0;
+    fl->delay = 10;
+    fl->blend = 0x48;
+    fl->fix = 0;
+    effect_color_flash_start(fl, 15);
+}
+
+void ovl_09717_1ff8(void)
+{
+    ColorTrack *fl;
+
+    fl = &g_ovl_998c->flashes[2];
+    fl->start[0] = fl->start[1] = fl->start[2] = 0x80;
+    fl->start[3] = 0x80;
+    fl->end[0] = 0x80;
+    fl->end[1] = 0x80;
+    fl->end[2] = 0x80;
+    fl->end[3] = 0;
+    fl->delay = 0;
+    fl->blend = 0x48;
+    fl->fix = 0;
+    effect_color_flash_start(fl, 45);
+}
+
+void ovl_09717_2048(Ovl09717Obj *obj, int n)
+{
+    int t;
+    int v;
+
+    t = --obj->w120;
+    if (t < n) {
+        if (t > 0) {
+            v = (t << 12) / n;
+            obj->h76 = v;
+            obj->h74 = v;
+            obj->h72 = v;
+            obj->h70 = v;
+        } else {
+            obj->h124 |= 0x4000;
+        }
+    }
+}
+
+void ovl_09717_20a0(Ovl09717Obj *obj)
+{
+    ovl_09717_2048(obj, 64);
+}
+
+void ovl_09717_20a8(int idx)
+{
+    Ovl09717Obj *obj;
+
+    obj = ovl_09717_1db8(idx);
+    obj->p104 = ovl_09717_20a0;
+    obj->w120 = 0x90;
+}
+
+void ovl_09717_20d8(int idx)
+{
+    Ovl09717Obj *obj;
+    float f;
+
+    obj = ovl_09717_1db8(idx);
+    f = (op_random_p(0.5f) + 1.0f) * 0.6f;
+    obj->f6C = f;
+    obj->f68 = f;
+    obj->f64 = f;
+    obj->f60 = f;
+    obj->p104 = ovl_09717_20a0;
+    obj->w120 = 0x90;
+}
+
+void ovl_09717_2150(void)
+{
+    ovl_09717_20a8(3);
+    ovl_09717_20a8(4);
+    ovl_09717_20a8(5);
+    ovl_09717_20a8(6);
+    ovl_09717_20d8(7);
+    ovl_09717_20d8(8);
+    ovl_09717_20d8(9);
+}
+
+void ovl_09717_2198(void)
+{
+    ovl_09717_20a8(11);
+    ovl_09717_20a8(12);
+}
+
+void ovl_09717_21b8(Ovl09717Obj *obj)
+{
+    obj->fE4 = g_ovl_998c->f5EC0;
+}
+
+void ovl_09717_21d0(int idx)
+{
+    Ovl09717Obj *obj;
+
+    obj = ovl_09717_1db8(idx);
+    obj->p104 = ovl_09717_21b8;
+}
+
+void ovl_09717_21f8(int idx)
+{
+    Ovl09717Obj *obj;
+
+    obj = ovl_09717_1db8(idx);
+    obj->p104 = ovl_09717_20a0;
+    obj->w120 = 0xC2;
+}
+
+void ovl_09717_2228(void)
+{
+    ovl_09717_21f8(15);
+    ovl_09717_21f8(16);
+    ovl_09717_21d0(19);
+    ovl_09717_21d0(20);
+    ovl_09717_21d0(21);
+    ovl_09717_21d0(22);
+    ovl_09717_21d0(23);
+    ovl_09717_21d0(24);
+    ovl_09717_21d0(25);
+    ovl_09717_21d0(26);
+    ovl_09717_21d0(27);
+    ovl_09717_21d0(28);
+}
+
+void ovl_09717_2298(Ovl09717Obj *obj)
+{
+    obj->fE4 = g_ovl_998c->f5EC0;
+    ovl_09717_2048(obj, 16);
+}
+
+void ovl_09717_22b8(OvlEvt *e)
+{
+    Ovl09717Obj *obj;
+    float *pos;
+    int idx;
+    int k;
+    float f;
+
+    idx = e->w34;
+    k = idx * 2;
+    obj = &g_ovl_998c->objs2[k];
+    pos = g_tbl_0c20[idx];
+    f = (op_random(0.1f) + 1.0f) * 0.3f;
+    particle_mgr_start(&g_ovl_9888, obj, 5, 0, 0, 0, f);
+    MMI_COPY_VEC_A3(obj->pos, pos);
+    obj++;
+    f = (op_random(0.1f) + 1.0f) * 0.3f;
+    particle_mgr_start(&g_ovl_9888, obj, 7, 30, 0, 0, f);
+    MMI_COPY_VEC_A3(obj->pos, pos);
+    obj->p104 = ovl_09717_2298;
+    obj->w120 = 36;
+}
+
+void ovl_09717_23e0(OvlEvt *e)
+{
+    ParticleShake *lt;
+    OvlTblD00 *t;
+    int idx;
+
+    idx = e->w38;
+    lt = &g_ovl_998c->lights[idx];
+    t = &g_tbl_0d00[idx];
+    effect_screen_shake_start(lt, t->w18);
+    lt->curve[0][0] = t->f00;
+    lt->delay = t->w1C;
+    lt->curve[0][1] = t->f04;
+    lt->flags |= 3;
+    lt->curve[0][2] = t->f08;
+    lt->curve[1][0] = t->f0C;
+    lt->curve[1][1] = t->f10;
+    lt->curve[1][2] = t->f14;
+}
+
+void ovl_09717_2480(void)
+{
+    OvlFadeObj *f;
+
+    f = &g_ovl_998c->fade;
+    f->bF0 = 0x80;
+    f->bF1 = 0x80;
+    f->bF2 = 0x80;
+    f->bF3 = 0x30;
+    f->w114 = 0x100;
+    f->w118 = 0xD0;
+    f->h124 = 0;
+    f->w110 = 0;
+    f->wF8 = 0;
+    f->f100 = f->fFC = 0.06f;
+    effect_zoom_blur_start(f, 0x82);
+}
+
+void ovl_09717_24e0(void)
+{
+    BlurTrack *b = &g_ovl_998c->blur0;
+    b->onFinish = 0;
+    b->start = 80;
+    b->end = 0;
+    b->delay = 0;
+    effect_screen_blur_start(b, 60);
+}
+
+void ovl_09717_2510(void)
+{
+    BlurTrack *b = &g_ovl_998c->blur1;
+    b->onFinish = 0;
+    b->start = 0;
+    b->end = 60;
+    b->delay = 0;
+    effect_screen_blur_start(b, 45);
+}
+
+void ovl_09717_2540(void)
+{
+    g_ovl_998c->f5EC0 = 0.0f;
+}
+
+void ovl_09717_2550(void)
+{
+    g_ovl_998c->f5EC0 += 0.2f;
+}
+
+void ovl_09717_2578(void)
+{
+    g_ovl_998c->f5EC0 = 60.0f;
+}
+
+void ovl_09717_2590(void)
+{
+    g_ovl_998c->f5EC0 = 78.0f;
+}

@@ -1,0 +1,57 @@
+#ifndef COMMON_H
+#define COMMON_H
+
+typedef unsigned char u8;
+typedef signed char s8;
+typedef unsigned short u16;
+typedef signed short s16;
+typedef unsigned int u32;
+typedef signed int s32;
+
+/* An address held in an integer. The EE has 32-bit pointers, so here it is u32/s32; a 64-bit host needs
+ * the full width. Use it wherever a pointer is cast to an integer and back (tools/lp64check.py lists the rest). */
+#if defined(__LP64__) || defined(_WIN64)
+typedef unsigned long long uptr;
+typedef signed long long sptr;
+#else
+typedef unsigned int uptr;
+typedef signed int sptr;
+#endif
+
+/* The period compiler bundle has no stddef.h. */
+#ifndef offsetof
+#define offsetof(type, member) ((u32)(uptr)&((type *)0)->member)
+#endif
+
+#include "port_symbol.h"
+
+/* 128-bit integer (one GPR, moved with lq/sq). Assigning (u_long128)0 gives `por rt,zero,zero; sq`. */
+typedef unsigned int u_long128 __attribute__((mode(TI)));
+
+/* U128(hi, lo): two 16-digit hex halves without 0x. Only the period compiler accepts a literal over 64 bits. */
+#define U128(hi, lo) (((u_long128)0x##hi##ULL << 64) | 0x##lo##ULL)
+#define TEXT_SECTION
+
+/* Single-instruction inline asm (see docs/ASM_POLICY.md for when asm is allowed at all).
+ * sync == sync.l (encoding 0x0000000f); sync.p is the pipeline barrier (0x0000040f). */
+#define SYNC() __sync_synchronize()
+#define SYNC_P() __sync_synchronize()
+#define EI() ((void)0)
+#define DI() ((void)0)
+#define BREAK() __builtin_trap()
+#define VU0_STORE_VF0(p) __builtin_memcpy(p, ((const float[4]){ 0.0f, 0.0f, 0.0f, 1.0f }), 16)
+#define SYNC_DMA() __sync_synchronize()
+
+/* Assembler directives that shape the PS2 build only; no code.
+ *   TEXT_PADDING(n)            n zero bytes in .text at file scope, in front of a table that the original keeps there
+ *   ASM_EXTERN_SIZE(sym, n)    tells the assembler that the undefined symbol has n bytes, so that it is not small data
+ *   ASM_SET_MIPS3(), _MIPS4()  instruction set for the statements that follow: under MIPS III gas puts a nop between a
+ *                              floating point compare and its branch
+ *   ASM_SET_MIPS3_NOP_BC1TL()  the same, and the next bc1tl gets one more nop in front (the macro removes itself) */
+#define TEXT_PADDING(n) struct TextPaddingUnused
+#define ASM_EXTERN_SIZE(sym, n) struct AsmExternUnused
+#define ASM_SET_MIPS3() ((void)0)
+#define ASM_SET_MIPS4() ((void)0)
+#define ASM_SET_MIPS3_NOP_BC1TL() ((void)0)
+
+#endif /* COMMON_H */

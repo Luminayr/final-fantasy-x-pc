@@ -1,0 +1,84 @@
+#include "vector_ops.h"
+
+#include "ovl_resident.h"
+#include "vu0_overlay.h"
+typedef struct {
+    u8 bytes[0x290];
+} Target_09208;
+
+typedef struct {
+    u8 pad00[0xB0];
+    float origin[4];
+    Target_09208 targets[8];
+    u8 gap[0x1720 - 0xC0 - 8 * sizeof(Target_09208)];
+    int count;
+    u8 pad1724[0x10];
+    u8 flags;
+} TargetGroup_09208;
+
+typedef struct {
+    Target_09208 *target;
+    float *result;
+} PositionQuery;
+
+typedef struct {
+    float position[4];
+    float sum[4];
+    float origin[4];
+    PositionQuery query;
+} __attribute__((aligned(16))) CenterFrame;
+
+typedef struct {
+    TargetGroup_09208 *group;
+    float *result;
+    const float *origin;
+} CenterCommand;
+
+extern void func_01B13A60(PositionQuery *);
+
+void func_01B100E8(CenterCommand *cmd)
+{
+    CenterFrame buffers;
+
+
+    CenterFrame *frame;
+    CenterCommand *command = cmd;
+    TargetGroup_09208 *group = command->group;
+    int i;
+    float *result;
+    float inverseCount;
+
+
+    if (group->flags & 8) {
+        sceVu0SubVector(command->result, group->origin, command->origin);
+        result = command->result;
+    } else {
+        i = 0;
+        sceVu0CopyVector(frame->origin, command->origin);
+        frame = &buffers;
+        buffers.sum[0] = 0.0f;
+        buffers.sum[1] = 0.0f;
+        buffers.sum[2] = 0.0f;
+        buffers.sum[3] = 1.0f;
+        for (; i < group->count; i++) {
+            frame = &buffers;
+            {
+                int stride = sizeof(Target_09208);
+                int offset;
+                TargetGroup_09208 *entry;
+                buffers.query.result = buffers.position;
+                offset = i * stride;
+                entry = (TargetGroup_09208 *)((u8 *)group + offset);
+                buffers.query.target = entry->targets;
+            }
+            func_01B13A60(&frame->query);
+            OVL_VEC3_SUB(buffers.position, buffers.position, buffers.origin);
+            OVL_VEC3_ADD(buffers.sum, buffers.sum, buffers.position);
+        }
+        inverseCount = 1.0f / group->count;
+        OVL_VEC3_SCALE_SPLIT(buffers.position, buffers.sum, inverseCount);
+        result = command->result;
+        OVL_VEC3_ADD(result, buffers.origin, buffers.position);
+    }
+    result[3] = 1.0f;
+}

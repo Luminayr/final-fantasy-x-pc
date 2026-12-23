@@ -1,0 +1,26 @@
+#include "common.h"
+
+#include "ovl_resident.h"
+typedef struct {
+    u8 pad00[0x2E30];
+    u8 sub2E30[0x10];
+} Work3C20;
+
+extern Work3C20 *D_01B0B1F8;
+extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern void *effect_camera_get_slot(int);
+extern void effect_targets_get_center_pos(void *);
+
+void func_01B03C20(void)
+{
+    effect_screen_fade_gray_start(D_01B0B1F8->sub2E30, 30, 0, 0.5f, 1.0f);
+}
+
+void func_01B03C48(void *dst)
+{
+    float mtx[16];
+    float vec[4];
+    sceVu0InversMatrix(mtx, effect_camera_get_slot(0));
+    effect_targets_get_center_pos(vec);
+    sceVu0ApplyMatrix(dst, mtx, vec);
+}

@@ -1,0 +1,76 @@
+#include "p8_motion.h"
+#include "p8_particle_setup.h"
+#include "externs.h"
+
+typedef struct {
+    u8 pad00[0x14];
+    int f14;
+    u8 pad18[0x90];
+    int fa8;
+} Sub5610;
+
+extern u8 g_heap_buf[];
+extern void *g_5bc0;
+extern P8PppMgr g_57e8;
+extern u8 g_hdr_40[];
+extern int g_400[];
+extern Sub5610 g_5610;
+extern int g_55fc;
+extern P8Motion g_55c8;
+extern const P8MotCmd g_508[];
+
+extern void particle_mgr_init(void *, void *, void *, int);
+extern float effect_target_get_width(int);
+extern void vec3_add_rotated_offset(void *, void *, void *);
+extern float vec3_distance(void *, void *);
+extern void effect_chr_path_start(void *, int, void *, int, float, float, float);
+extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
+extern void ovl_0b20(P8Task *);
+
+int ovl_09111_0958(void)
+{
+    float v0[4];
+    float v1[4];
+    float v2[4];
+    float v3[4];
+    u8 *heap = g_heap_buf;
+    P8PppMgr *mgr = &g_57e8;
+    int dist;
+    int t;
+    int d;
+
+    g_5bc4 = heap + 0x40000;
+    g_5bc0 = heap;
+    mgr->cfg = P8ParticleConfig(g_res_data, 0);
+    particle_mgr_init(mgr, g_hdr_40, g_5bc0, 0x40000);
+
+    effect_target_get_pos(-1, v0, 0);
+    effect_target_get_pos(0, v1, 0);
+    vec3_dir_to_pitch_yaw(v2, v0, v1);
+    v2[0] = 0.0f;
+    v3[0] = 0.0f;
+    v3[1] = 0.0f;
+    v3[2] = effect_target_get_width(0) + 12.0f;
+    vec3_add_rotated_offset(v2, v1, v3);
+
+    dist = (int)(vec3_distance(v0, v1) * 0.5f);
+    {
+        int idx = effect_get_caster_chr_id();
+        t = g_400[idx];
+    }
+    effect_chr_path_start(&g_5610, -1, v1, dist, 0.2f, 1.1f, 1.0f);
+    g_5610.f14 = 1;
+    g_5610.fa8 = t;
+    d = dist + t - 7;
+    g_57d4 = d;
+    if (d <= 0) {
+        g_57d4 = 1;
+    }
+    g_55fc = 1;
+    g_57e0 = 0;
+    effect_motion_seq_init(-1, &g_55c8, g_508);
+    effect_task_enqueue(effect_task_alloc(ovl_0b20));
+    return 0;
+}

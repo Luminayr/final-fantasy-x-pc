@@ -1,0 +1,109 @@
+#include "target_motion.h"
+#include "task_transition.h"
+#include "vu0.h"
+
+#include "ovl_resident.h"
+extern s32 D_01B0058C;
+extern void effect_task_terminate_after_delay(P8Task *);
+extern P8Motion D_01B055F8;
+extern TargetMotion_09342 D_01B05670[];
+extern u8 D_01B05970[];
+extern u8 *D_01B05AE4;
+
+extern void *MsGetWeaponHandle(u32, int);
+
+extern void effect_target_get_pos(int, MotionVector *, int);
+extern void effect_target_set_pos(int, MotionVector *);
+extern s32 effect_target_set_gravity(int, int);
+extern void effect_apply_damage(s32, int);
+extern int effect_motion_seq_update(P8Motion *);
+extern void effect_task_free(P8Task *);
+extern int particle_mgr_update(void *, void *);
+
+void ovl_09342_10d0(int a0);
+void ovl_09342_1128(u8 *a0, int a1, int a2);
+
+void ovl_09342_0ed0(P8Task *a0)
+{
+    int r1 = effect_motion_seq_update(&D_01B055F8);
+    int r2 = particle_mgr_update(D_01B05970, D_01B05AE4);
+    int i;
+    int n;
+
+    Ch_DrawMainSituation(1);
+    if (r2 == 1 && r1 == 1) {
+        n = D_01B0058C;
+        for (i = 0; i < n; i++) {
+            if (D_01B05670[i].done == 0) {
+                break;
+            }
+        }
+        if (i == n) {
+            ovl_09342_10d0(0);
+            SetTaskCountdown(a0, 3, effect_task_terminate_after_delay);
+        }
+    }
+}
+
+void ovl_09342_0fb0(P8Task *a0)
+{
+    MotionVector v00;
+    TargetMotion_09342 *e = a0->arg.work;
+
+    if (e->delay > 0) {
+        e->delay--;
+        return;
+    }
+    if (e->motion.done == 0 && effect_motion_seq_update(&e->motion) == 1) {
+        effect_apply_damage(e->motion.slot, 2);
+    }
+    VU0_ADD_XYZ_INPLACE(&e->velocity, &e->acceleration);
+
+    effect_target_get_pos(e->target, &v00, 0);
+    VU0_ADD_XYZ_INPLACE(&v00, &e->velocity);
+    effect_target_set_pos(e->target, &v00);
+
+    if (e->remaining > 0) {
+        if (--e->remaining > 0) {
+            return;
+        }
+    }
+    e->velocity.x *= 0.9f;
+    e->velocity.y = 0.0f;
+    e->velocity.z *= 0.9f;
+    e->acceleration.y = 0.0f;
+    if (e->motion.done == 1) {
+        e->done = 1;
+        effect_target_set_gravity(e->target, e->savedState);
+        effect_task_free(a0);
+    }
+}
+
+void ovl_09342_10d0(int a0)
+{
+    s32 n;
+    u8 *p;
+
+    p = MsGetBattleList(9, &n);
+    ovl_09342_1128(p, n, a0);
+    p = MsGetBattleList(11, &n);
+    ovl_09342_1128(p, n, a0);
+}
+
+void ovl_09342_1128(u8 *a0, int a1, int a2)
+{
+    int i;
+    for (i = 0; i < a1; i++) {
+        u32 id = a0[i];
+        void *p;
+        Ch_DrawSetSituation(MsGetChrHandle(id), a2);
+        p = MsGetWeaponHandle(id, 0);
+        if (p != 0) {
+            Ch_DrawSetSituation(p, a2);
+        }
+        p = MsGetWeaponHandle(id, 1);
+        if (p != 0) {
+            Ch_DrawSetSituation(p, a2);
+        }
+    }
+}

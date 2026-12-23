@@ -1,0 +1,14 @@
+#include "scene_camera.h"
+
+extern SceneCamera D_01B0B300[];
+
+void func_01B02368(SceneCamera *);
+
+void func_01B02320(void)
+{
+    int i;
+    SceneCamera *p = D_01B0B300;
+    for (i = 2; i >= 0; i--, p++) {
+        func_01B02368(p);
+    }
+}

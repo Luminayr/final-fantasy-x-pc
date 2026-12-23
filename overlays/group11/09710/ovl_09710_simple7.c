@@ -1,0 +1,26 @@
+#include "ffx/particle_step.h"
+#include "particle_runtime.h"
+#include "ovl_globals.h"
+
+extern HeapMgr D_01B00808;
+extern int D_01B012C0;
+void sceVu0MulMatrix(void *a, void *b, void *c);
+int func_01B03970(char *fmt, ...);
+extern char D_01B04CE8[];
+
+int func_01B027C8(Slot80 *p)
+{
+    pppSetMatrix(p);
+    sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
+    sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
+    g_PppCurrentHeapMgr = &D_01B00808;
+    return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
+}
+
+int func_01B02850(Slot80 *p)
+{
+    func_01B03970(D_01B04CE8, D_01B012C0);
+    g_PppCurrentHeapMgr = &D_01B00808;
+    _pppAllFreePObject(p);
+    return 1;
+}

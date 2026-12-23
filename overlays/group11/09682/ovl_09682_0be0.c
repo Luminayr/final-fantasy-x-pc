@@ -1,0 +1,45 @@
+#include "p8_types.h"
+/* 09682 spawn helper & wrapper (144 B, 2 funcs). */
+
+#include "vu0.h"
+
+typedef struct {
+    float x, y, z, w;
+} __attribute__((aligned(16))) Vec4;
+
+typedef struct {
+    Vec4 pos;
+    float f10;
+    float f14;
+    int w18;
+    int w1C;
+} SpawnTbl_09682_0be0;
+
+typedef struct {
+    u8 pad00[0x2C];
+    int idx;
+} OvlArg_09682_0be0;
+
+extern P8PObj *g_ovl_work;
+extern SpawnTbl_09682_0be0 g_ovl_tbl[];
+extern u8 g_ovl_mgr[];
+
+extern int particle_mgr_start(void *, void *, int, int, float, int, int);
+
+P8PObj *ovl_09682_0be0(int idx)
+{
+    SpawnTbl_09682_0be0 *e = &g_ovl_tbl[idx];
+    P8PObj *ctx = &g_ovl_work[idx];
+    P8Vec *dst;
+
+    particle_mgr_start(g_ovl_mgr, ctx, e->w18, 0, e->f10, 0, 0);
+    dst = &ctx->trans;
+    MMI_COPY_VEC_A3(dst, &e->pos);
+    ctx->rot.v.y = e->f14;
+    return ctx;
+}
+
+void ovl_09682_0c68(OvlArg_09682_0be0 *arg)
+{
+    ovl_09682_0be0(arg->idx);
+}

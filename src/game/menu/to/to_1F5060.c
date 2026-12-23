@@ -1,0 +1,935 @@
+/* tu_221 0x1f5060-0x1f8418: low; ~TOAdpMenuIconWeaponName2 (config/tu_map.tsv) */
+#include "common.h"
+#include "ffx/menu_queue.h"
+#include "ffx/menu_caption.h"
+#include "ffx/menu_panel.h"
+#include "ffx/menu_track.h"
+#include "ffx/menu_layout.h"
+#include "ffx/menu_popup.h"
+
+void *TOAddPktCommandIconName(void *list, int id, int x, int y, int d)
+{
+    u8 *base;
+    BattleActionData *t = MsGetComData(id, &base);
+    u8 *text = base + t->name.parts[0].offset;
+
+    y++;
+    list = TOAddPktMenuIcon(list, x + 0xC, y, t->icon);
+    return TOAddPktBaseMesFont(list, text, x + 0x1D, y, d);
+}
+
+void *TOAdpMenuIconItemAbmap(void *list, int id, int x, int y, int d)
+{
+    u8 *base;
+    BattleItemData *t = MsGetRomItem(id, &base);
+    u8 *text = base + t->action.name.parts[0].offset;
+
+    y++;
+    list = TOAddPktMenuIcon(list, x + 0xC, y, t->action.icon);
+    return TOAddPktBaseMesFont(list, text, x + 0x1D, y, d);
+}
+
+void *TOAdpMenuIconWeaponName2(void *list, SaveEquipment *it, int x, int y, int d)
+{
+    u8 *text = MsWeaponName(it->nameId, it->owner, MsGetSaveConfigHiragana(), 0);
+    list = TOAddPktMenuIcon(list, x + 0xC, y + 1, it->kind + it->owner * 2 + 1);
+    list = TOAddPktBaseMesFont(list, text, x + 0x1D, y + 1, d);
+    if (it->owner == it->equippedBy) {
+        list = TOAddPktMenuIcon(list, x + 0xC, y + 1, 0x31);
+    }
+    return list;
+}
+
+void *TOAdpMenuIconWeaponName(void *list, int id, int x, int y, int d)
+{
+    u8 *buf;
+    SaveEquipment *it = MsGetSaveWeapon(id, &buf);
+    int y1 = y + 1;
+    u8 *text = MsGetSaveWeaponName(id);
+
+    list = TOAddPktMenuIcon(list, x + 0xC, y1, (it->kind + it->owner * 2 + 1) & 0xFF);
+    list = TOAddPktBaseMesFont(list, text, x + 0x1D, y1, d);
+    if (it->owner == it->equippedBy) {
+        list = TOAddPktMenuIcon(list, x + 0xC, y1, 0x31);
+    }
+    return list;
+}
+
+void *TOAdpMenuIconAbilityName(void *list, int id, int x, int y, int d)
+{
+    u8 *base;
+    BattleAutoAbility *t = MsGetRomAbility(id, &base);
+    u8 *text = base + t->name.parts[0].offset;
+
+    y++;
+    list = TOAddPktMenuIcon(list, x + 0xC, y, t->icon);
+    return TOAddPktBaseMesFont(list, text, x + 0x1D, y, d);
+}
+
+void *TOAdpMenuIconImportantName(void *list, int id, int x, int y, int d)
+{
+    u8 *base;
+    KeyItemData *t = MsImportantPtr(id, &base);
+    u8 *text = base + t->name.parts[0].offset;
+
+    y++;
+    list = TOAddPktMenuIcon(list, x + 0xC, y, t->icon);
+    return TOAddPktBaseMesFont(list, text, x + 0x1D, y, d);
+}
+
+void *TOAdpMenuIconChrName(void *list, int id, int x, int y, int d)
+{
+    u8 *text = TOGetSaveChrName(id);
+
+    y++;
+    list = TOAddPktMenuIcon(list, x + 0xC, y, 0x13);
+    return TOAddPktBaseMesFont(list, text, x + 0x1D, y, d);
+}
+
+void TOMkpMenuIconCommandName(int a, int b, int c, int d)
+{
+    g_TOPktCursor = TOAddPktCommandIconName(g_TOPktCursor, a, b, c, d);
+    TOCtrlPkt();
+}
+
+void TOMkpMenuIconItemName(int a, int b, int c, int d)
+{
+    g_TOPktCursor = TOAdpMenuIconItemAbmap(g_TOPktCursor, a, b, c, d);
+    TOCtrlPkt();
+}
+
+void TOMkpMenuIconWeaponName(int a, int b, int c, int d)
+{
+    g_TOPktCursor = TOAdpMenuIconWeaponName(g_TOPktCursor, a, b, c, d);
+    TOCtrlPkt();
+}
+
+void TOMkpMenuIconAbilityName(int a, int b, int c, int d)
+{
+    g_TOPktCursor = TOAdpMenuIconAbilityName(g_TOPktCursor, a, b, c, d);
+    TOCtrlPkt();
+}
+
+void TOMkpMenuIconImportantName(int a, int b, int c, int d)
+{
+    g_TOPktCursor = TOAdpMenuIconImportantName(g_TOPktCursor, a, b, c, d);
+    TOCtrlPkt();
+}
+
+void TOMkpMenuIconChrName(int a, int b, int c, int d)
+{
+    g_TOPktCursor = TOAdpMenuIconChrName(g_TOPktCursor, a, b, c, d);
+    TOCtrlPkt();
+}
+
+void TOMkpSetEnvSubFont(void)
+{
+    g_TOPktCursor = TOAdpSetEnvSubFont(g_TOPktCursor);
+    TOCtrlPkt();
+}
+
+void *TOAdpSetEnvSubFont(void *list)
+{
+    Qword *p = (Qword *)list;
+
+    GIFP_AD_TAG(p, 5);
+    GIFP_AD(p, 0, 0x3F);
+    GIFP_AD(p, 0x8000000044UL, 0x42);
+    GIFP_AD(p, 0xF, 0x47);
+    GIFP_AD(p, 0x60, 0x14);
+    GIFP_AD(p, 5, 8);
+    return p;
+}
+
+void TOMkpStrFontMCode(u8 *a, int b, int c)
+{
+    g_TOPktCursor = TOAdpStrFontMCode(g_TOPktCursor, a, b, c, 0, 0x80, 0x80, 0x80, 0x80);
+    TOCtrlPkt();
+}
+
+void TOMkpStrFontMCodeColour(u8 *a, int b, int c, int d)
+{
+    g_TOPktCursor = TOAdpStrFontMCode(g_TOPktCursor, a, b, c, d, 0x80, 0x80, 0x80, 0x80);
+    TOCtrlPkt();
+}
+
+void TOMkpStrFontMCodeAlpha(u8 *a, int b, int c, int d, int e)
+{
+    g_TOPktCursor = TOAdpStrFontMCode(g_TOPktCursor, a, b, c, d, 0x80, 0x80, 0x80, e);
+    TOCtrlPkt();
+}
+
+void TOMkpStrFontMCodeRGBA(u8 *a, int b, int c, int d, int e, int f, int g, int h)
+{
+    g_TOPktCursor = TOAdpStrFontMCode(g_TOPktCursor, a, b, c, d, e, f, g, h);
+    TOCtrlPkt();
+}
+
+void *TOAdpStrFontMCode(void *list, u8 *s, int x, int y, int a, int b, int c, int d, int e)
+{
+    list = TOAdpSetEnvSubFont(list);
+    while (*s != 0) {
+        list = TOAdpFontMCode(list, s, x, y, a, b, c, d, e);
+        x += 12;
+        s = TOSkipCode(s);
+    }
+    return list;
+}
+
+void *TOAdpFontMCode(void *list, u8 *s, int x, int y, int a, int r, int g, int b, int alpha)
+{
+    Qword *p = (Qword *)list;
+    int ch;
+    int u0;
+    int v0;
+    int csa0;
+    int csa1;
+
+    if (*s < 0x30) {
+        ch = s[1] + 0xA0;
+    } else {
+        ch = *s - 0x30;
+    }
+    u0 = ((ch % 24) / 2) * 10;
+    v0 = (ch / 24) * 12;
+    csa0 = (a & 0xF) * 2 + (ch & 1);
+    csa1 = ((a >> 4) & 0xF) * 2 + (ch & 1);
+
+    p->ul64[0] = 0xE0AB400000008001UL;
+    p->ul64[1] = 0x43431EE43431EEUL;
+    p++;
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x13, 7, 8, 1, 0, 0x2EBC, 0, 0, 0, 1);
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x14, 7, 8, 1, 0, 0x2EBC, 0, 0, csa1, 0);
+    p = (Qword *)TOAdpWords4((Quad32 *)p, r, g, b, alpha);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0, v0);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x + 1, y + 1);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0 + 10, v0 + 12);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x + 11, y + 13);
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x13, 7, 8, 1, 0, 0x2EB8, 0, 0, 0, 1);
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x14, 7, 8, 1, 0, 0x2EB8, 0, 0, csa0, 0);
+    p = (Qword *)TOAdpWords4((Quad32 *)p, r, g, b, alpha);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0, v0);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x, y);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0 + 10, v0 + 12);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x + 10, y + 12);
+    return p;
+}
+
+void TOMkpEasyStrFontM(char *a, int b, int c)
+{
+    g_TOPktCursor = TOAdpStrFontM(g_TOPktCursor, a, b, c, 0, 0x80, 0x80, 0x80, 0x80);
+    TOCtrlPkt();
+}
+
+void TOMkpStrFontM(char *a, int b, int c, int d)
+{
+    g_TOPktCursor = TOAdpStrFontM(g_TOPktCursor, a, b, c, d, 0x80, 0x80, 0x80, 0x80);
+    TOCtrlPkt();
+}
+
+void TOMkpStrFontMAlpha(char *a, int b, int c, int d, int e)
+{
+    g_TOPktCursor = TOAdpStrFontM(g_TOPktCursor, a, b, c, d, 0x80, 0x80, 0x80, e);
+    TOCtrlPkt();
+}
+
+void TOMkpStrFontMRGBA(char *a, int b, int c, int d, int e, int f, int g, int h)
+{
+    g_TOPktCursor = TOAdpStrFontM(g_TOPktCursor, a, b, c, d, e, f, g, h);
+    TOCtrlPkt();
+}
+
+void TOMkpValueFontM(int a, int b, int c, int d)
+{
+    g_TOPktCursor = TOAdpValueFontM(g_TOPktCursor, a, b, c, d);
+}
+
+void TOMkpValueFontMClutRight(int a, int b, int c, int d)
+{
+    g_TOPktCursor = TOAdpValueFontMClutRight(g_TOPktCursor, a, b, c, d);
+}
+
+void *TOAdpValueFontM(void *list, int n, int x, int y, int d)
+{
+    char buf[32];
+
+    func_002F0008(buf, g_TOFmtDecimal, n);
+    return TOAdpStrFontM(list, buf, x, y, d, 0x80, 0x80, 0x80, 0x80);
+}
+
+void *TOAdpValueFontMClutRight(void *list, int n, int x, int y, int d)
+{
+    char buf[32];
+
+    func_002F0008(buf, g_TOFmtDecimal, n);
+    x += 2;
+    return TOAdpStrFontM(list, buf, x - func_002F0840(buf) * 12, y, d, 0x80, 0x80, 0x80, 0x80);
+}
+
+void *TOAdpStrFontM(void *list, char *s, int x, int y, int a, int b, int c, int d, int e)
+{
+
+    list = TOAdpSetEnvSubFont(list);
+    while (*s != 0) {
+        list = TOAdpFontM_ASCII(list, s, x, y, a, b, c, d, e);
+        s++;
+        x += 12;
+    }
+    return list;
+}
+
+void TOMkpFontM_ASCII(char *a, int b, int c)
+{
+    g_TOPktCursor = TOAdpFontM_ASCII(g_TOPktCursor, a, b, c, 0, 0x80, 0x80, 0x80, 0x80);
+    TOCtrlPkt();
+}
+
+void *TOAdpFontM_ASCII(void *list, char *s, int x, int y, int a, int r, int g, int b, int alpha)
+{
+    Qword *p = (Qword *)list;
+    int ch = *s - 0x20;
+    int u0 = ((ch % 24) / 2) * 10;
+    int v0 = (ch / 24) * 12 + 0x90;
+    int csa0 = (a & 0xF) * 2 + (ch & 1);
+    int csa1 = ((a >> 4) & 0xF) * 2 + (ch & 1);
+
+    p->ul64[0] = 0xE0AB400000008001UL;
+    p->ul64[1] = 0x43431EE43431EEUL;
+    p++;
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x13, 7, 8, 1, 0, 0x2EBC, 0, 0, 0, 1);
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x14, 7, 8, 1, 0, 0x2EBC, 0, 0, csa1, 0);
+    p = (Qword *)TOAdpWords4((Quad32 *)p, r, g, b, alpha);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0, v0);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x + 1, y + 1);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0 + 10, v0 + 12);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x + 11, y + 13);
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x13, 7, 8, 1, 0, 0x2EB8, 0, 0, 0, 1);
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x14, 7, 8, 1, 0, 0x2EB8, 0, 0, csa0, 0);
+    p = (Qword *)TOAdpWords4((Quad32 *)p, r, g, b, alpha);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0, v0);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x, y);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0 + 10, v0 + 12);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x + 10, y + 12);
+    return p;
+}
+
+void TOMkpValueFont3d80(int a, int b, int c, int d)
+{
+    g_TOPktCursor = TOAdpValueFont3d80(g_TOPktCursor, a, b, c, d);
+}
+
+void *TOAdpValueFont3d80(void *list, int n, int x, int y, int d)
+{
+    char buf[32];
+
+    func_002F0008(buf, g_TOFmtDecimal, n);
+    x += 2;
+    return TODrawFont3d80String(list, buf, x - func_002F0840(buf) * 10, y, d, 0x80, 0x80, 0x80, 0x80);
+}
+
+void TOMkpFont3d80String(char *a, int b, int c)
+{
+    g_TOPktCursor = TODrawFont3d80String(g_TOPktCursor, a, b, c, 0, 0x80, 0x80, 0x80, 0x80);
+    TOCtrlPkt();
+}
+
+void TOMkpFont3d80StringColour(char *a, int b, int c, int d)
+{
+    g_TOPktCursor = TODrawFont3d80String(g_TOPktCursor, a, b, c, d, 0x80, 0x80, 0x80, 0x80);
+    TOCtrlPkt();
+}
+
+void TOMkpFont3d80StringAlpha(char *a, int b, int c, int d, int e)
+{
+    g_TOPktCursor = TODrawFont3d80String(g_TOPktCursor, a, b, c, d, 0x80, 0x80, 0x80, e);
+    TOCtrlPkt();
+}
+
+void TOMkpFont3d80StringRGBA(char *a, int b, int c, int d, int e, int f, int g, int h)
+{
+    g_TOPktCursor = TODrawFont3d80String(g_TOPktCursor, a, b, c, d, e, f, g, h);
+    TOCtrlPkt();
+}
+
+void *TODrawFont3d80String(void *list, char *s, int x, int y, int a, int b, int c, int d, int e)
+{
+
+    list = TOAdpSetEnvSubFont(list);
+    while (*s != 0) {
+        list = TODrawFont3d80Glyph(list, s, x, y, a, b, c, d, e);
+        s++;
+        x += 10;
+    }
+    return list;
+}
+
+void *TODrawFont3d80Glyph(void *list, char *s, int x, int y, int a, int r, int g, int b, int alpha)
+{
+    Qword *p = (Qword *)list;
+    int ch = *s - 0x20;
+    int u0 = ((ch % 32) / 2) * 8;
+    int v0 = (ch / 32) * 10 + 0xC0;
+    int csa0 = (a & 0xF) * 2 + (ch & 1);
+    int csa1 = ((a >> 4) & 0xF) * 2 + (ch & 1);
+
+    p->ul64[0] = 0xE0AB400000008001UL;
+    p->ul64[1] = 0x43431EE43431EEUL;
+    p++;
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x13, 7, 8, 1, 0, 0x2EBC, 0, 0, 0, 1);
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x14, 7, 8, 1, 0, 0x2EBC, 0, 0, csa1, 0);
+    p = (Qword *)TOAdpWords4((Quad32 *)p, r, g, b, alpha);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0, v0);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x + 1, y + 1);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0 + 8, v0 + 10);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x + 9, y + 11);
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x13, 7, 8, 1, 0, 0x2EB8, 0, 0, 0, 1);
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x14, 7, 8, 1, 0, 0x2EB8, 0, 0, csa0, 0);
+    p = (Qword *)TOAdpWords4((Quad32 *)p, r, g, b, alpha);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0, v0);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x, y);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0 + 8, v0 + 10);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x + 8, y + 10);
+    return p;
+}
+
+void TOMkpFont3d80SmallString(char *a, int b, int c)
+{
+    g_TOPktCursor = TODrawFont3d80SmallString(g_TOPktCursor, a, b, c, 0, 0x80, 0x80, 0x80, 0x80);
+    TOCtrlPkt();
+}
+
+void TOMkpFont3d80SmallStringColour(char *a, int b, int c, int d)
+{
+    g_TOPktCursor = TODrawFont3d80SmallString(g_TOPktCursor, a, b, c, d, 0x80, 0x80, 0x80, 0x80);
+    TOCtrlPkt();
+}
+
+void TOMkpFont3d80SmallStringAlpha(char *a, int b, int c, int d, int e)
+{
+    g_TOPktCursor = TODrawFont3d80SmallString(g_TOPktCursor, a, b, c, d, 0x80, 0x80, 0x80, e);
+    TOCtrlPkt();
+}
+
+void TOMkpFont3d80SmallStringRGBA(char *a, int b, int c, int d, int e, int f, int g, int h)
+{
+    g_TOPktCursor = TODrawFont3d80SmallString(g_TOPktCursor, a, b, c, d, e, f, g, h);
+    TOCtrlPkt();
+}
+
+void *TODrawFont3d80SmallString(void *list, char *s, int b, int c, int d, int e, int f, int g, int h)
+{
+
+    list = TOAdpSetEnvSubFont(list);
+    while (*s != 0) {
+        list = TODrawFont3d80SmallGlyph(list, s, b, c, d, e, f, g, h);
+        s++;
+        b += 10;
+    }
+    return list;
+}
+
+void *TODrawFont3d80SmallGlyph(void *list, char *s, int x, int y, int a, int r, int g, int b, int alpha)
+{
+    Qword *p = (Qword *)list;
+    int ch = *s - 0x20;
+    int u0 = ((ch % 32) / 2) * 8;
+    int v0 = (ch / 32) * 8 + 0xF0;
+    int csa0 = (a & 0xF) * 2 + (ch & 1);
+    int csa1 = ((a >> 4) & 0xF) * 2 + (ch & 1);
+
+    p->ul64[0] = 0xE0AB400000008001UL;
+    p->ul64[1] = 0x43431EE43431EEUL;
+    p++;
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x13, 7, 8, 1, 0, 0x2EBC, 0, 0, 0, 1);
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x14, 7, 8, 1, 0, 0x2EBC, 0, 0, csa1, 0);
+    p = (Qword *)TOAdpWords4((Quad32 *)p, r, g, b, alpha);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0, v0);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x + 1, y + 1);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0 + 8, v0 + 8);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x + 9, y + 9);
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x13, 7, 8, 1, 0, 0x2EB8, 0, 0, 0, 1);
+    p = (Qword *)TOAdpTEX0((GsAdPacket *)p, 0x3D80, 2, 0x14, 7, 8, 1, 0, 0x2EB8, 0, 0, csa0, 0);
+    p = (Qword *)TOAdpWords4((Quad32 *)p, r, g, b, alpha);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0, v0);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x, y);
+    p = (Qword *)TOAdpXY2((Quad32 *)p, u0 + 8, v0 + 8);
+    p = (Qword *)TOAdpXYZ2Offset((Quad32 *)p, x + 8, y + 8);
+    return p;
+}
+
+void TOInitAddPkt(void)
+{
+    g_TOAddPktEnabled = 0;
+}
+
+void TOSetAddPkt(void)
+{
+    g_TOAddPktEnabled = 1;
+}
+
+u64 TOGetGsRegWord(void)
+{
+    return 0x2005D40621313E00UL;
+}
+
+s32 func_001F6EC0(void)
+{
+    return 0x2EDC;
+}
+
+void *TOAdpSetEnvScreenScissor(void *list)
+{
+    g_TOPktCursor = list;
+    GIF_CUR()->ul64[0] = 0x1000000000008005UL;
+    GIF_CUR()->ul64[1] = 0xE;
+    GIF_NEXT();
+    TOGsTEXFLUSH();
+    GIF_AD(0x019F000001FF0000UL, 0x40);
+    GIF_AD(0, 0x08);
+    GIF_AD(0x8000000044UL, 0x42);
+    GIF_AD(0xF, 0x47);
+    return g_TOPktCursor;
+}
+
+void *TOAdpWindowFrameSheet3E00(void *list, int x0, int y0, int x1, int y1)
+{
+    int ww;
+    int hh;
+
+    g_TOPktCursor = list;
+    GIF_CUR()->ul64[0] = 0x1000000000000006UL;
+    GIF_CUR()->ul64[1] = 0xE;
+    GIF_NEXT();
+    TOGsTEXFLUSH();
+    GIF_AD(0x019F000001FF0000UL, 0x40);
+    GIF_AD(0, 8);
+    GIF_AD(0x8000000044UL, 0x42);
+    GIF_AD(0xF, 0x47);
+    GIF_AD(0x4005D40621313E00UL, 6);
+    GIF_CUR()->ul64[0] = 0x50AB400000008009UL;
+    GIF_CUR()->ul64[1] = 0x43431;
+    GIF_NEXT();
+    ww = (x1 - x0) - 0x22;
+    hh = (y1 - y0) - 0x14;
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x88, 0);
+    TOGsXYZ2Offset(x0, y0);
+    TOGsXY2(0x99, 0xA);
+    TOGsXYZ2Offset(x0 + 0x11, y0 + 0xA);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x99, 0);
+    TOGsXYZ2Offset(x0 + 0x11, y0);
+    TOGsXY2(0x9C, 0xA);
+    TOGsXYZ2Offset(x0 + 0x11 + ww, y0 + 0xA);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x9D, 0);
+    TOGsXYZ2Offset(x0 + 0x11 + ww, y0);
+    TOGsXY2(0xAE, 0xA);
+    TOGsXYZ2Offset(x0 + 0x11 + ww + 0x11, y0 + 0xA);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x88, 0xA);
+    TOGsXYZ2Offset(x0, y0 + 0xA);
+    TOGsXY2(0x99, 0xD);
+    TOGsXYZ2Offset(x0 + 0x11, y0 + 0xA + hh);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x99, 0xA);
+    TOGsXYZ2Offset(x0 + 0x11, y0 + 0xA);
+    TOGsXY2(0x9C, 0xD);
+    TOGsXYZ2Offset(x0 + 0x11 + ww, y0 + 0xA + hh);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x9D, 0xA);
+    TOGsXYZ2Offset(x0 + 0x11 + ww, y0 + 0xA);
+    TOGsXY2(0xAE, 0xD);
+    TOGsXYZ2Offset(x0 + 0x11 + ww + 0x11, y0 + 0xA + hh);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x88, 0xE);
+    TOGsXYZ2Offset(x0, y0 + 0xA + hh);
+    TOGsXY2(0x99, 0x18);
+    TOGsXYZ2Offset(x0 + 0x11, y0 + 0xA + hh + 0xA);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x99, 0xE);
+    TOGsXYZ2Offset(x0 + 0x11, y0 + 0xA + hh);
+    TOGsXY2(0x9C, 0x18);
+    TOGsXYZ2Offset(x0 + 0x11 + ww, y0 + 0xA + hh + 0xA);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x9D, 0xE);
+    TOGsXYZ2Offset(x0 + 0x11 + ww, y0 + 0xA + hh);
+    TOGsXY2(0xAE, 0x18);
+    TOGsXYZ2Offset(x0 + 0x11 + ww + 0x11, y0 + 0xA + hh + 0xA);
+
+    return g_TOPktCursor;
+}
+
+void *TOAdpWindowFrameSheet3F00(void *list, int x0, int y0, int x1, int y1)
+{
+    int ww;
+    int hh;
+
+    g_TOPktCursor = list;
+    GIF_CUR()->ul64[0] = 0x1000000000000006UL;
+    GIF_CUR()->ul64[1] = 0xE;
+    GIF_NEXT();
+    TOGsTEXFLUSH();
+    GIF_AD(0x019F000001FF0000UL, 0x40);
+    GIF_AD(0, 8);
+    GIF_AD(0x8000000044UL, 0x42);
+    GIF_AD(0xF, 0x47);
+    GIF_AD(0x4005D48621313F00UL, 6);
+    GIF_CUR()->ul64[0] = 0x50AB400000008009UL;
+    GIF_CUR()->ul64[1] = 0x43431;
+    GIF_NEXT();
+    ww = (x1 - x0) - 0x11;
+    hh = (y1 - y0) - 0x11;
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x93, 0x98);
+    TOGsXYZ2Offset(x0, y0);
+    TOGsXY2(0x9B, 0xA0);
+    TOGsXYZ2Offset(x0 + 8, y0 + 8);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x9B, 0x98);
+    TOGsXYZ2Offset(x0 + 8, y0);
+    TOGsXY2(0xA0, 0xA0);
+    TOGsXYZ2Offset(x0 + 8 + ww, y0 + 8);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0xA0, 0x98);
+    TOGsXYZ2Offset(x0 + 8 + ww, y0);
+    TOGsXY2(0xA9, 0xA0);
+    TOGsXYZ2Offset(x0 + 8 + ww + 9, y0 + 8);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x93, 0xA0);
+    TOGsXYZ2Offset(x0, y0 + 8);
+    TOGsXY2(0x9B, 0xA3);
+    TOGsXYZ2Offset(x0 + 8, y0 + 8 + hh);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x9B, 0xA0);
+    TOGsXYZ2Offset(x0 + 8, y0 + 8);
+    TOGsXY2(0xA0, 0xA3);
+    TOGsXYZ2Offset(x0 + 8 + ww, y0 + 8 + hh);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0xA0, 0xA0);
+    TOGsXYZ2Offset(x0 + 8 + ww, y0 + 8);
+    TOGsXY2(0xA9, 0xA3);
+    TOGsXYZ2Offset(x0 + 8 + ww + 9, y0 + 8 + hh);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x93, 0xA3);
+    TOGsXYZ2Offset(x0, y0 + 8 + hh);
+    TOGsXY2(0x9B, 0xAC);
+    TOGsXYZ2Offset(x0 + 8, y0 + 8 + hh + 9);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0x9B, 0xA3);
+    TOGsXYZ2Offset(x0 + 8, y0 + 8 + hh);
+    TOGsXY2(0xA0, 0xAC);
+    TOGsXYZ2Offset(x0 + 8 + ww, y0 + 8 + hh + 9);
+
+    TOGsWords4(0x80, 0x80, 0x80, 0x80);
+    TOGsXY2(0xA0, 0xA3);
+    TOGsXYZ2Offset(x0 + 8 + ww, y0 + 8 + hh);
+    TOGsXY2(0xA9, 0xAC);
+    TOGsXYZ2Offset(x0 + 8 + ww + 9, y0 + 8 + hh + 9);
+
+    return g_TOPktCursor;
+}
+
+extern R4CharInfo g_TOGlyphInfo;
+extern TextItem g_TOTextItem;
+
+void *TOAddPktMesFontLChar(void *list, u8 *a, int b, int c)
+{
+    R4CharInfo *glyph = &g_TOGlyphInfo;
+    TextItem *it;
+
+    func_002EF0D0(glyph, 0, 0x20);
+    func_002EF0D0(&g_TOTextItem, 0, 0x14);
+    g_TOPktCursor = list;
+    it = &g_TOTextItem;
+    it->box.x0 = b;
+    it->box.y0 = c;
+    it->col.c[0] = 0x80;
+    it->col.c[1] = 0x80;
+    it->col.c[2] = 0x80;
+    it->col.c[3] = 0x80;
+    it->f13 = 0;
+    it->f12 = 0;
+    TOGetFontInfo(a, glyph);
+    _TOMakePktFont1612Shadow(it, glyph);
+    _TOMakePktFont1612Font(it, glyph);
+    it->box.x0 += glyph->h10 + 2;
+    return g_TOPktCursor;
+}
+
+void *TOAddPktMesFontL(void *list, u8 *a, int b, int c)
+{
+    return TOAddPktMesFontLRGBA(list, a, b, c, 0, 0x80, 0x80, 0x80, 0x80);
+}
+
+void *TOAddPktMesFontLStyle(void *list, void *a, int b, int c, int d)
+{
+    return TOAddPktMesFontLRGBA(list, a, b, c, d, 0x80, 0x80, 0x80, 0x80);
+}
+
+void *TOAddPktMesFontLStyleAlpha(void *list, u8 *a, int b, int c, int d, int e)
+{
+    return TOAddPktMesFontLRGBA(list, a, b, c, d, 0x80, 0x80, 0x80, e);
+}
+
+void *TOAddPktMesFontLRGBA(void *list, u8 *s, int x, int y, int style, int r, int g, int b, int a)
+{
+    int rx = x;
+    R4CharInfo *glyph = &g_TOGlyphInfo;
+    TextItem *it = &g_TOTextItem;
+
+    func_002EF0D0(glyph, 0, 0x20);
+    func_002EF0D0(it, 0, 0x14);
+    g_TOPktCursor = list;
+    it->box.x0 = rx;
+    it->box.y0 = y;
+    it->col.c[0] = r;
+    it->col.c[1] = g;
+    it->col.c[2] = b;
+    it->col.c[3] = a;
+    it->f12 = 0;
+    it->f13 = style;
+    while (*s != 0) {
+        switch (TOGetGroup(*s)) {
+        case 4:
+            TOGetFontInfo(s, glyph);
+            _TOMakePktFont1612Shadow(it, glyph);
+            _TOMakePktFont1612Font(it, glyph);
+            it->box.x0 += glyph->h10 + 2;
+            break;
+        case 2:
+            if (*s == 10) {
+                if ((s[1] & 0xF) != 0) {
+                    it->f13 = (it->f13 & 0xF0) | ((s[1] & 0xF) - 1);
+                }
+                if ((s[1] & 0xF0) >= 0x40) {
+                    it->f13 = (it->f13 & 0xF) | ((s[1] & 0xF0) - 0x40);
+                }
+            }
+            if (*s == 11) {
+                *(void *volatile *)&g_TOPktCursor = TOAdpButtonIcon(g_TOPktCursor, s[1], it->box.x0, it->box.y0);
+                it->box.x0 += 0x16;
+            }
+            break;
+        }
+        s = TOSkipCode(s);
+    }
+    return g_TOPktCursor;
+}
+
+void *TOAddPktMesFontLKey(void *list, int a, u8 *b, int c, int d)
+{
+    return TOAddPktMesFontLKeyRGBA(list, a, b, c, d, 0, 0x80, 0x80, 0x80, 0x80);
+}
+
+void *TOAddPktMesFontLKeyStyle(void *list, int a, u8 *b, int c, int d, int e)
+{
+    return TOAddPktMesFontLKeyRGBA(list, a, b, c, d, e, 0x80, 0x80, 0x80, 0x80);
+}
+
+void *TOAddPktMesFontLKeyStyleAlpha(void *list, int a, u8 *b, int c, int d, int e, int f)
+{
+    return TOAddPktMesFontLKeyRGBA(list, a, b, c, d, e, 0x80, 0x80, 0x80, f);
+}
+
+void *TOAddPktChangeMacro(int a0, u8 *s, TextItem *it);
+
+void *TOAddPktMesFontLKeyRGBA(void *list, int a1, u8 *s, int x, int y, int style, int r, int g, int b, int a)
+{
+    TextItem *it = &g_TOTextItem;
+    R4CharInfo *glyph = &g_TOGlyphInfo;
+
+    func_002EF0D0(glyph, 0, 0x20);
+    func_002EF0D0(it, 0, 0x14);
+    g_TOPktCursor = list;
+    it->box.x0 = x;
+    it->box.y0 = y;
+    it->col.c[0] = r;
+    it->col.c[1] = g;
+    it->col.c[2] = b;
+    it->col.c[3] = a;
+    it->f12 = 0;
+    it->f13 = style;
+    while (*s != 0) {
+        switch (TOGetGroup(*s)) {
+        case 4:
+            TOGetFontInfo(s, glyph);
+            _TOMakePktFont1612Shadow(it, glyph);
+            _TOMakePktFont1612Font(it, glyph);
+            it->box.x0 += glyph->h10 + 2;
+            break;
+        case 1:
+            it->box.x0 = x;
+            it->box.y0 += 0x14;
+            break;
+        case 2:
+            if (*s == 0x10 && (u32)(s[1] - 0x50) < 8) {
+                TOAddPktChangeMacro(a1, s, it);
+                break;
+            }
+            if (*s == 10) {
+                if ((s[1] & 0xF) != 0) {
+                    it->f13 = (it->f13 & 0xF0) | ((s[1] & 0xF) - 1);
+                }
+                if ((s[1] & 0xF0) >= 0x40) {
+                    it->f13 = (it->f13 & 0xF) | ((s[1] & 0xF0) - 0x40);
+                }
+            } else if (*s == 11) {
+                g_TOPktCursor = TOAdpButtonIcon(g_TOPktCursor, s[1], it->box.x0, it->box.y0);
+                it->box.x0 += 0x16;
+            }
+            break;
+        case 3:
+            TOAddPktChangeMacro(a1, s, it);
+            break;
+        }
+        s = TOSkipCode(s);
+    }
+    return g_TOPktCursor;
+}
+
+void *TOAddPktChangeMacro(int a0, u8 *s, TextItem *it)
+{
+    R4CharInfo *glyph = &g_TOGlyphInfo;
+    u8 c;
+
+    func_002EF0D0(glyph, 0, 0x20);
+    s = TOGetChangeMacroAddress(a0, s);
+    if (s == 0) {
+        return g_TOPktCursor;
+    }
+    while ((c = *s) != 0) {
+        if (c == 7) {
+            if ((u8)(s[1] + 0x20) < 0x10) {
+                it->box.x0 += (s[1] + 0xFF20);
+            }
+            s = TOSkipCode(s);
+        } else if ((u32)(c - 0x12) < 0x11) {
+            TOAddPktChangeMacro(a0, s, it);
+            s = TOSkipCode(s);
+        } else {
+            s = TOGetFontInfo(s, glyph);
+            if (it->f12 == 1) {
+                _TOMakePktFont1612Edge(it, glyph);
+                _TOMakePktFont1612Font(it, glyph);
+                it->box.x0 += glyph->h10 + 4;
+            } else {
+                _TOMakePktFont1612Shadow(it, glyph);
+                _TOMakePktFont1612Font(it, glyph);
+                it->box.x0 += glyph->h10 + 2;
+            }
+        }
+    }
+    return g_TOPktCursor;
+}
+
+void *TOAdpStrFontS(void *list, void *p, int x, int y, int style)
+{
+    int rx = x;
+    u8 *s = (u8 *)p;
+    TextItem *it = &g_TOTextItem;
+    R4CharInfo *glyph = &g_TOGlyphInfo;
+
+    func_002EF0D0(glyph, 0, 32);
+    func_002EF0D0(it, 0, 20);
+    g_TOPktCursor = list;
+    it->box.x0 = rx;
+    it->box.y0 = y;
+    it->col.c[0] = 0x80;
+    it->col.c[1] = 0x80;
+    it->col.c[2] = 0x80;
+    it->col.c[3] = 0x80;
+    it->f12 = 0;
+    it->f13 = style;
+    for (; *s; s = TOSkipCode(s)) {
+        TOFontGlyphSprite(s, glyph);
+        TOGlyphAdvance(it, glyph);
+    }
+    return g_TOPktCursor;
+}
+
+void *TOAdpNumStrFontS(void *list, const char *text, int x, int y, int d)
+{
+    char buf[64];
+
+    TONumberFontString(text, buf);
+    return TOAdpStrFontS(list, buf, x, y, d);
+}
+
+void *TOAdpValueFontS(void *list, int number, int x, int y, int style)
+{
+    char buf[32];
+    u8 *s;
+    TextItem *it;
+    R4CharInfo *glyph = &g_TOGlyphInfo;
+    func_002EF0D0(glyph, 0, 32);
+    func_002EF0D0(&g_TOTextItem, 0, 20);
+    g_TOPktCursor = list;
+    func_002F0008(buf, g_TOFmtDecimal, number);
+    it = &g_TOTextItem;
+    it->box.x0 = x;
+    it->box.y0 = y;
+    it->col.c[0] = 0x80;
+    it->col.c[1] = 0x80;
+    it->col.c[2] = 0x80;
+    it->col.c[3] = 0x80;
+    it->f12 = 0;
+    it->f13 = style;
+    for (s = (u8 *)buf; *s; s = TOSkipCode(s)) {
+        TOFontGlyphSprite(s, glyph);
+        TOGlyphAdvance(it, glyph);
+    }
+    return g_TOPktCursor;
+}
+
+void *TOAdpValueFontSRight(void *list, int number, int x, int y, int style)
+{
+    char buf[32];
+    u8 *s;
+    TextItem *it;
+    R4CharInfo *glyph = &g_TOGlyphInfo;
+    func_002EF0D0(glyph, 0, 32);
+    func_002EF0D0(&g_TOTextItem, 0, 20);
+    g_TOPktCursor = list;
+    func_002F0008(buf, g_TOFmtDecimal, number);
+    x -= func_002F0840(buf) * 11;
+    it = &g_TOTextItem;
+    it->box.x0 = x;
+    it->box.y0 = y;
+    it->col.c[0] = 0x80;
+    it->col.c[1] = 0x80;
+    it->col.c[2] = 0x80;
+    it->col.c[3] = 0x80;
+    it->f12 = 0;
+    it->f13 = style;
+    for (s = (u8 *)buf; *s; s = TOSkipCode(s)) {
+        TOFontGlyphSprite(s, glyph);
+        TOGlyphAdvance(it, glyph);
+    }
+    return g_TOPktCursor;
+}
+
+void *TOAdpValueFontLRight(void *list, int v, int x, int y, int d)
+{
+    char buf[32];
+
+    func_002F0008(buf, g_TOFmtDecimal, v);
+    return TOAddPktMesFontLStyle(list, buf, x - func_002F0840(buf) * 12, y, d);
+}

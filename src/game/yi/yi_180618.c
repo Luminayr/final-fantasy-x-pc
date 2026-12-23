@@ -1,0 +1,175 @@
+/* tu_131 0x180618-0x180b70: low; unk_180618 (config/tu_map.tsv) */
+#include "common.h"
+#include "ffx/yi_scene_ext.h"
+#include "ffx/yi_map.h"
+#include "ffx/field_particle.h"
+#include "ffx/yi_image.h"
+#include "ffx/yi_snd_req.h"
+
+typedef struct YiSub180618 {
+    u32 w00;
+    u32 imgIdx;
+    u8 pad_08[0x118];
+} YiSub180618;
+
+typedef struct YiObj180618 {
+    u8 pad_00[0x20];
+    YiSub180618 *subs;
+    u32 count;
+} YiObj180618;
+
+void yiImage_CountReferences(Sys597F00 *s)
+{
+    u32 i, j;
+
+    for (i = 0; i < s->objectCount; i++) {
+        for (j = 0; j < s->objects[i]->count; j++) {
+            YiSub180618 *sub = &s->objects[i]->subs[j];
+            if (sub->imgIdx != 0) {
+                s->images[sub->imgIdx - 1].referenceCount++;
+            }
+        }
+    }
+}
+
+int yiImage_ClampClutAlpha(Sys597F00 *s)
+{
+    u32 i;
+    int j;
+    int n;
+    u32 *clut;
+
+    for (i = 0; i < s->imageCount; i++) {
+        switch (s->images[i].psm) {
+        case 0x14:
+            n = 0x10;
+            break;
+        case 0x13:
+            n = 0x100;
+            break;
+        default:
+            n = 0;
+            break;
+        }
+        clut = s->images[i].clutData;
+        for (j = 0; j < n; j++, clut++) {
+            if ((*clut >> 24) >= 0x80) {
+                *clut = (*clut & 0x00FFFFFF) | 0x7F000000;
+            }
+        }
+    }
+}
+
+int Yi_OpenHostFile(char *name) {
+    char path[0x100];
+    int fd;
+    int n;
+
+    n = 2;
+    __builtin_memcpy(path, g_YiHostPathPrefix, 7); /* strcpy(path, "host0:") with the literal kept in rodata */
+    func_002F032C(path, name);
+    FlushCache(0);
+    do {
+        fd = sceOpen(path, 1);
+        if (fd >= 0) {
+            break;
+        }
+    } while (--n > 0);
+    return fd;
+}
+
+int Yi_ReadFileChunked(int fd, char *buf, int size) {
+    int n;
+
+    while (size > 0) {
+        n = sceRead(fd, buf, size > 0x40000 ? 0x40000 : size);
+        if (n < 0) {
+            sceClose(fd);
+            func_002EF240(g_YiFileReadErrorMsg);
+            return -1;
+        }
+        size -= n;
+        buf += n;
+    }
+    FlushCache(0);
+}
+
+int Yi_FileSeek(int a, int b, int c) {
+    return sceLseek(a, b, c);
+}
+
+int Yi_FileGetSize(int a) {
+    int x = Yi_FileSeek(a, 0, 1);
+    int y = Yi_FileSeek(a, 0, 2);
+
+    Yi_FileSeek(a, x, 0);
+    return y;
+}
+
+void Yi_FileClose(int a) {
+    if (a >= 0) {
+        sceClose(a);
+    }
+}
+
+extern char g_YiPackedFileNames[][0x80];
+extern char g_YiMapFileNameBadGroupMsg[];
+extern char g_YiMapFileNameInFuncMsg[];
+extern char g_YiMapFileNameOffsetFmt[];
+extern char g_YiMapFileNameIndexFmt[];
+extern char g_YiMapFileNameSizeFmt[];
+extern char g_YiMapFileNameResultFmt[];
+extern char g_YiPackedFileName[];
+void func_002EA328(int a) __attribute__((noreturn));
+
+char *TkResolveMapFileName(u32 group, int idx)
+{
+    int hdr[2];
+    int fd;
+
+    if (group >= 2) {
+        func_002EF240(g_YiMapFileNameBadGroupMsg);
+        func_002EA328(0);
+    }
+    g_YiPackedFileName[0] = 0;
+    fd = Yi_OpenHostFile(g_YiPackedFileNames[group]);
+    Yi_FileSeek(fd, 0, 0);
+    Yi_FileSeek(fd, idx * 8, 0);
+    Yi_ReadFileChunked(fd, (char *)hdr, 8);
+    Yi_FileSeek(fd, hdr[0], 0);
+    Yi_ReadFileChunked(fd, g_YiPackedFileName, hdr[1]);
+    Yi_FileClose(fd);
+    func_002EF240(g_YiMapFileNameInFuncMsg);
+    func_002EF240(g_YiMapFileNameOffsetFmt, hdr[0]);
+    func_002EF240(g_YiMapFileNameIndexFmt, idx);
+    func_002EF240(g_YiMapFileNameSizeFmt, hdr[1]);
+    func_002EF240(g_YiMapFileNameResultFmt, g_YiPackedFileName);
+    return g_YiPackedFileName;
+}
+
+void TkReadMapFile(u32 group, int idx, char *buf) {
+    char *name = TkResolveMapFileName(group, idx);
+    int fd;
+    int size;
+
+    func_002EF240(g_YiReadMapFileFmt, name);
+    fd = Yi_OpenHostFile(name);
+    size = Yi_FileGetSize(fd);
+    Yi_FileSeek(fd, 0, 0);
+    Yi_ReadFileChunked(fd, buf, size);
+    Yi_FileClose(fd);
+}
+
+int Yi_GetPackedFileSize(u32 group, int idx) {
+    int h;
+    int size;
+
+    h = Yi_OpenHostFile(TkResolveMapFileName(group, idx));
+    if (h >= 0) {
+        size = Yi_FileGetSize(h);
+        Yi_FileClose(h);
+    } else {
+        size = -1;
+    }
+    return size;
+}

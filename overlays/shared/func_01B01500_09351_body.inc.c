@@ -1,0 +1,14 @@
+    D_01B0D6B0 = a0;
+    effect_targets_init_battle();
+    effect_save_screen_color();
+    effect_task_pool_init();
+    effect_list_pool_init();
+    op_vram_clear(0x3400, 0x800);
+    func_01B01700();
+    op_oef2_set2(D_01B13FE0);
+    effect_tex_clut_cue_range(D_01B13FE0, 0, 1000);
+    effect_sound_cue_range(D_01B13FE0, 0, 1000);
+    op_oef2_set2(D_01BE9C10);
+    effect_sound_cue_range(D_01BE9C10, 0, 1000);
+    D_01B0D6B4 = 0;
+    return 0;

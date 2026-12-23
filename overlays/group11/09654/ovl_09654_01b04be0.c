@@ -1,0 +1,86 @@
+#include "../../ribbon.h"
+#include "ovl_resident.h"
+#include "externs.h"
+
+extern u32 g_tbl_0770[];
+
+extern void g_fn_43c0(Ribbon *, RibbonVector *, RibbonVector *);
+extern void g_fn_4398(DelayedRibbon *);
+extern void *effect_task_alloc(void *);
+extern void effect_task_enqueue(void *);
+extern u8 *particle_obj_pool_alloc(void);
+extern void effect_target_get_bone_pos(int, u32, int, void *);
+extern float effect_target_get_ground_y(int);
+extern void *effect_target_get_handle(int);
+struct Chr;
+extern void Ch_EffectSetMotionEventFunc(struct Chr *chr, void (*a)(void *, int), s32 b);
+extern void g_fn_4bd0(void *);
+
+void func_01B04BE0(void *a0)
+{
+    RibbonVector right;
+    RibbonVector left;
+    u8 *st = g_state_db20;
+    DelayedRibbon *trail;
+
+    effect_target_get_opt_pos(0, 12, &right);
+    effect_target_get_opt_pos(0, 11, &left);
+    trail = (DelayedRibbon *)(st + 0x1350);
+    if (trail->fadeDelay > 0) {
+        trail->fadeDelay -= 1;
+    } else if (trail->ribbon.colors[1].channel[3] >= 2) {
+        trail->ribbon.colors[1].channel[3] -= 2;
+    } else {
+        effect_task_free(a0);
+        return;
+    }
+    g_fn_43c0(&trail->ribbon, &left, &right);
+}
+
+void func_01B04C88(void)
+{
+    g_fn_4398((DelayedRibbon *)(g_state_db20 + 0x1350));
+    effect_task_enqueue(effect_task_alloc(func_01B04BE0));
+}
+
+void func_01B04CC0(void *a0, int a1)
+{
+    if (a1 < 2) {
+        u8 *st = g_state_db20;
+        u8 *obj = particle_obj_pool_alloc();
+        if (obj != 0) {
+            float r = op_random_p(1.0f);
+            particle_mgr_start(g_sym_d9d8, obj, 4, 0, 0, 0, (r + 0.5f) * 0.01f);
+            effect_target_get_bone_pos(-1, g_tbl_0770[a1], 0, obj + 0xD0);
+            *(float *)(obj + 0xC4) = *(float *)(st + 0x1B08);
+            *(float *)(obj + 0xD4) = effect_target_get_ground_y(-1);
+        }
+    }
+}
+
+void func_01B04D98(void)
+{
+    Ch_EffectSetMotionEventFunc(effect_target_get_handle(-1), func_01B04CC0, 0);
+}
+
+void func_01B04DC8(void)
+{
+    Ch_EffectSetMotionEventFunc(effect_target_get_handle(-1), 0, 0);
+}
+
+void func_01B04DF0(u8 *a0)
+{
+    s32 cnt = *(s32 *)(a0 + 0x2C) + 1;
+    *(s32 *)(a0 + 0x2C) = cnt;
+    if ((cnt & 1) == 0) {
+        u8 *st = g_state_db20;
+        u8 *obj = particle_obj_pool_alloc();
+        if (obj != 0) {
+            float r = op_random_p(1.0f);
+            particle_mgr_start(g_sym_d9d8, obj, 3, 0, 0, 0, (r + 0.5f) * 0.015f);
+            g_fn_4bd0(obj + 0xD0);
+            *(float *)(obj + 0xC4) = *(float *)(st + 0x1B08);
+            *(float *)(obj + 0xD4) = effect_target_get_ground_y(-1);
+        }
+    }
+}

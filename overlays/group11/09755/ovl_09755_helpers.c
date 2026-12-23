@@ -1,0 +1,119 @@
+/* EE battle-effect overlay 09755: byte-exact C.
+ * .text 0x01B00D88..0x01B01504.
+ * Shared vector/matrix, particle scene, and timed callback helpers.
+ */
+#include "timed_effect.h"
+
+#include "ovl_vec_helpers.h"
+#include "ovl_resident.h"
+extern float D_01B01850[4];
+#include "../../types/TtVec.h"
+
+void func_01B00D88(float *dst, float *src)
+{
+    sceVu0CopyVector(dst, src + 8);
+}
+
+void func_01B00D90(float *dst, float *src)
+{
+    sceVu0CopyVector(dst, src + 8);
+}
+
+void func_01B00D98(float *v)
+{
+    OVL_VEC3_RANDOM_UNIT_BODY(v);
+}
+
+void func_01B00E68(float *m, float scale)
+{
+    sceVu0UnitMatrix(m);
+    m[10] = scale;
+    m[5] = scale;
+    m[0] = scale;
+}
+
+void func_01B00EA8(float *a, float *b)
+{
+    float tmp[4];
+
+    sceVu0CopyVector(tmp, a);
+    sceVu0CopyVector(a, b);
+    sceVu0CopyVector(b, tmp);
+}
+
+#define SHARED_FN func_01B00EF8
+#define SHARED_S1 D_01B01850
+#include "shared/func_01B01DC8_09089.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+
+#define SHARED_FN func_01B00FF0
+#define SHARED_S1 D_01B01850
+#include "shared/func_01B01EC0_09089.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+
+float func_01B01110(float *v)
+{
+    OVL_VEC3_NORMALIZE_LEN_BODY(v);
+}
+
+int func_01B011D0(char *fmt, ...)
+{
+    return 0;
+}
+
+void func_01B01200(char *fmt, ...)
+{
+}
+
+int func_01B01228(char *fmt, ...)
+{
+    return 0;
+}
+
+void func_01B01258(void)
+{
+}
+
+void func_01B01260(void)
+{
+}
+
+void func_01B01268(int a, int b)
+{
+}
+
+void func_01B01270(void)
+{
+}
+
+void func_01B01278(void)
+{
+}
+
+void func_01B01280(void)
+{
+}
+
+void func_01B01288(TtRing *r, TtEnt *tbl, int n)
+{
+    int i;
+
+    func_002EF0D0(r, 0, sizeof(*r));
+    r->entries = tbl;
+    r->count = n;
+    r->active = n;
+    for (i = 0; i < n; i++) {
+        r->slot[i].enabled = 1;
+    }
+}
+
+int func_01B01308(TtRing *r)
+{
+#include "timed_effect_update.inc"
+}
+
+#define SHARED_FN func_01B01460
+#include "shared/func_01B034E0_09142.inc.c"
+#undef SHARED_FN

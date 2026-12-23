@@ -1,0 +1,53 @@
+/* tu_071 0x13a7e0-0x13a940: low; ~TOSetHideSubtitleFlag (config/tu_map.tsv) */
+#include "common.h"
+#include "ffx/atel_expansion.h"
+#include "ffx/atel_chr_cmd.h"
+#include "ffx/atel_actor_table.h"
+
+char *AtelGetTextEntryString(AtelTextEntry *p, int i) {
+    AtelTextEntry *entry = &p[i];
+
+    return (char *)p + entry->offset;
+}
+
+char *AtelGetTextEntryAltString(AtelTextEntry *p, int i) {
+    int offset = i * (int)sizeof(*p) | (int)offsetof(AtelTextEntry, secondaryOffset);
+
+    return (char *)p + *(u16 *)((char *)p + offset);
+}
+
+int AtelGetTextEntryOptions(AtelTextEntry *p, int i) {
+    AtelTextEntry *entry = &p[i];
+
+    return entry->options;
+}
+
+char *Msg_Get(int idx, int mode, int which) {
+    EvGameState *g = AtelGetCurCtrlWork();
+    void *t = which ? g->alternateMessages : g->messages;
+
+    if (t != 0) {
+        t = mode ? AtelGetTextEntryAltString(t, idx) : AtelGetTextEntryString(t, idx);
+    } else {
+        t = g_AtelEmptyMessage;
+    }
+    return t;
+}
+
+char *Msg_Text(int a) {
+    return Msg_Get(a, 0, 0);
+}
+
+char *Msg_TextAlt(int a) {
+    return Msg_Get(a, 1, 0);
+}
+
+char *Msg_Text1(int a) {
+    return Msg_Get(a, 0, 1);
+}
+
+int AtelGetMessageOptions(int i, int unused) {
+    EvGameState *g = AtelGetCurCtrlWork();
+
+    return g->messages ? AtelGetTextEntryOptions(g->messages, i) : 0;
+}

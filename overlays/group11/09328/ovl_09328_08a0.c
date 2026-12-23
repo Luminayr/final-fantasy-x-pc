@@ -1,0 +1,163 @@
+#include "p8_motion.h"
+#include "particle_flight.h"
+#include "bounce_particle.h"
+#include "p8_particle_setup.h"
+#include "vu0.h"
+
+#include "ovl_resident.h"
+#include "externs.h"
+static inline void copy_vec(void *dst, void *src)
+{
+    MMI_COPY_VEC_A3(dst, src);
+}
+
+extern u8 D_01B71CC0[];
+extern u8 *D_01B06568;
+extern u8 *D_01B0656C;
+extern u8 *D_01B06520;
+extern P8PppMgr D_01B06528;
+extern u8 D_01B00040[];
+extern float D_01B003D8[];
+extern P8Targets D_01B00478;
+extern u8 D_01B003F0[];
+extern P8Motion D_01B064B8;
+extern const P8MotCmd D_01B00420[];
+
+extern void particle_mgr_init(void *, void *, void *, s32);
+extern void particle_obj_pool_init(void *, s32);
+extern float effect_target_get_yaw(s32);
+extern void vec3_add_rotated_offset(void *, void *, void *);
+extern P8PObj *particle_obj_pool_alloc(void);
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+extern void func_01B010D8(Flight *);
+extern int effect_targets_pick_weighted_hits(s8 *);
+extern void effect_sound_seq_init(void *, void *, void *);
+extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
+extern P8Task *bounce_particle_pool_init(BounceParticle *, s32);
+extern void shape_draw_work_reset_packet(P8Task *);
+extern void func_01B00E18(P8Task *);
+extern void func_01B00ED8(Flight *);
+extern void func_01B01040(Flight *);
+
+s32 ovl_09328_08a0(void)
+{
+    float m00[16];
+    float m40[16];
+    float v80[4];
+    float v90[4];
+    float vA0[4];
+    float vB0[4];
+    s8 arrC0[16];
+    u8 *p = D_01B71CC0;
+    Flight *s1;
+    float fs0f;
+    float fs0;
+    s32 s2;
+    s32 s3 = 20;
+    s32 s4 = 0;
+    P8PObj *s0;
+    P8Task *t;
+    P8PppMgr *mgr;
+
+    D_01B06568 = p;
+    D_01B0656C = p + 0x40000;
+    D_01B06520 = p + 0x140000;
+    mgr = &D_01B06528;
+    mgr->cfg = P8ParticleConfig(D_01B0B8E0, 0);
+    particle_mgr_init(mgr, D_01B00040, D_01B06568, 0x40000);
+    particle_obj_pool_init(p + 0x164980, 0x80);
+
+    s1 = (Flight *)(p + 0x160A80);
+    v80[0] = 0.0f;
+    v80[1] = 0.0f;
+    v80[2] = -150.0f;
+    v80[3] = 1.0f;
+
+    fs0f = effect_target_get_yaw(-1);
+    fs0 = fs0f - 0.7853982f;
+    if (fs0 > 3.1415927f) {
+        fs0 -= 6.2831855f;
+    } else if (fs0 < -3.1415927f) {
+        fs0 += 6.2831855f;
+    }
+
+    sceVu0UnitMatrix(m40);
+    vA0[0] = 0.0f;
+    vA0[1] = fs0f;
+    vA0[2] = 0.0f;
+    vA0[3] = 0.0f;
+    vB0[0] = 0.0f;
+    vB0[1] = 0.0f;
+    vB0[2] = -13.0f;
+    vB0[3] = 1.0f;
+
+    effect_target_get_pos(-1, v90, 0);
+    v90[1] -= 41.0f;
+    vec3_add_rotated_offset(vA0, v90, vB0);
+
+    for (s2 = 0; s2 < 14; s2++) {
+        float ang;
+        s0 = particle_obj_pool_alloc();
+        if (s0 == 0) {
+            break;
+        }
+        particle_mgr_start(mgr, s0, 1, s3, 0, 0, 0.12f);
+        copy_vec(s0->trans.f, v90);
+        s0->rot.v.y = fs0f;
+        s0->trans.f[1] += D_01B003D8[s4];
+        copy_vec(&s1->pos, s0->trans.f);
+        v80[1] = 60.0f - op_random_p(50.0f);
+        ang = fs0 + op_random_p(1.5707964f);
+        if (ang > 3.1415927f) {
+            ang -= 6.2831855f;
+        } else if (ang < -3.1415927f) {
+            ang += 6.2831855f;
+        }
+        sceVu0RotMatrixY(m00, m40, ang);
+        s4++;
+        sceVu0ApplyMatrix(&s1->target, m00, v80);
+        s1->delay = s3;
+        s1->index = s2;
+        s1->cbHit = 0;
+        s1->cbMove = func_01B00ED8;
+        func_01B010D8(s1);
+        s3 += 3;
+        s1++;
+        if (s4 >= 5) {
+            s4 = 0;
+        }
+    }
+
+    effect_targets_pick_weighted_hits(arrC0);
+    s3 = 23;
+    s1 = (Flight *)(p + 0x162F40);
+    for (s2 = 0; s2 < D_01B00478.total; s2++) {
+        s32 id = arrC0[s2];
+        copy_vec(&s1->pos, v90);
+        s1->pos.y += D_01B003D8[func_002EFD78() % 5];
+        effect_target_get_pos(id, &s1->target, 1);
+        s1->target.x += op_random(1.0f);
+        s1->target.y += op_random(4.0f);
+        s1->target.z += op_random(1.0f);
+        s1->delay = s3;
+        s1->index = id;
+        s1->cbMove = 0;
+        s1->cbHit = func_01B01040;
+        func_01B010D8(s1);
+        s1++;
+        s3 += 2 + func_002EFD78() % 3;
+    }
+
+    effect_sound_seq_init(D_01B064E0, D_01B0B8E0, D_01B003F0);
+    effect_motion_seq_init(-1, &D_01B064B8, D_01B00420);
+    t = effect_task_alloc(shape_draw_work_reset_packet);
+    t->group = 1;
+    effect_task_enqueue(t);
+    bounce_particle_pool_init((BounceParticle *)(p + 0x160000), 0x18);
+    t = effect_task_alloc(func_01B00E18);
+    t->group = 2;
+    effect_task_enqueue(t);
+    return 0;
+}

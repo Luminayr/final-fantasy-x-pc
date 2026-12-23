@@ -1,0 +1,311 @@
+#include "common.h"
+#include "ffx/dma_channel.h"
+#include "vu0.h"
+#include "vu0_overlay.h"
+#include "ovl_globals.h"
+
+typedef unsigned long long u_long64;
+
+typedef struct F7Particle {
+    u16 h00;
+    u8 b02;
+    u8 pad03[5];
+    float f08;
+    float f0C;
+    float f10;
+    float f14;
+    float f18;
+    s16 h1C;
+    s16 h1E;
+    u_long128 v20;
+} F7Particle; /* size 0x30 */
+
+typedef struct F7Pool {
+    u32 count;
+    u32 cur_idx;
+    u8 pad08[8];
+    F7Particle ents[1];
+} F7Pool;
+
+typedef struct F7EmitEntry {
+    u8 pad00[9];
+    s8 b09;
+    u8 pad0A[0x66];
+    float f70;
+    float f74;
+    float f78;
+    u8 pad7C[4];
+} F7EmitEntry; /* size 0x80 */
+
+typedef struct F7EmitList {
+    u16 count;
+    u8 pad02[0x3E];
+    F7EmitEntry ents[1];
+} F7EmitList;
+
+typedef struct F7Sub {
+    u8 pad00[0x30];
+    float f30;
+    float f34;
+    u8 pad38[4];
+    float f3C;
+    float f40;
+    float f44;
+    float f48;
+    float f4C;
+    u8 pad50[0x72];
+    u8 bC2;
+    u8 bC3;
+} F7Sub;
+
+typedef struct F7Node {
+    u8 pad00[0x30];
+    float f30;
+    float f34;
+    u8 pad38[0x58];
+    union {
+        u_long128 q;
+        float f[4];
+    } v90;
+} F7Node;
+
+typedef struct F7SetupPkt {
+    u_long64 dma_lo;
+    u_long64 dma_hi;
+    u_long64 gif_lo;
+    u_long64 gif_hi;
+    u32 alpha_lo;
+    u32 alpha_hi;
+    u_long64 alpha_reg;
+    u_long128 reg30;
+    u_long64 test_val;
+    u_long64 test_reg;
+} F7SetupPkt;
+
+typedef struct F7VertPkt {
+    union {
+        u_long128 q;
+        struct {
+            u8 pad[12];
+            u8 a;
+            u8 pad2[3];
+        } b;
+    } rgba;
+    struct {
+        u32 xyz[3];
+        u32 pad;
+    } xyz2;
+} F7VertPkt; /* size 0x20 */
+
+typedef union {
+    u8 *p;
+    u32 u;
+} F7Ptr; /* DEBT(TYPE): alias-set-0 union keeps pkt_cur/start from reordering past *(u32 *)start |= 0x8000 and pool->count */
+
+typedef struct F7Buf {
+    union {
+        F7SetupPkt setup;
+        u8 bank[2][0x800];
+        u8 data[0x1020];
+    } pkt;
+    u32 u1020;
+    u32 total_verts;
+    u32 u1028;
+    u32 u102C;
+    u32 buf_idx;
+    u32 u1034;
+    u32 u1038;
+    u32 u103C;
+    F7Ptr pkt_start;
+    F7Ptr pkt_cur;
+    F7Ptr last_giftag;
+    u8 pad104C[0xB4];
+    union {
+        u_long128 q;
+        struct {
+            u_long64 lo;
+            u_long64 hi;
+        } u64;
+    } tag0;
+} F7Buf;
+
+extern u_long128 g_GsEnvInitPacket[];
+extern u32 g_OpDrawStats[];
+
+void *op_spr_alloc(s32 size);
+u32 func_002DA610(s32 a0, s32 a1);
+float op_random(float a0);
+float op_deg_get(float *a0, float f0, float f1, float f2, float f3);
+void op_gs1_transfer(void);
+void op_spr_free(s32 size);
+
+static inline void d2_wait(void)
+{
+wait:
+    if (*(volatile u32 *)0x1000A000 & 0x100) { /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
+        goto wait; /* DEBT(GOTO): DMA polling loop; while loop likely original */
+    }
+}
+
+void opus_orbit_particles_draw(F7Pool *pool, F7EmitList *emit, F7Sub *sub, F7Node *node_arg, void *mtx1_arg, void *mtx2_arg, s32 flag)
+{
+    F7Buf *buf;
+
+    s32 diff;
+
+    u8 *cur;
+    F7Particle *pt;
+    s32 i;
+    u32 nvert;
+    u8 *start;
+
+    buf = (F7Buf *)op_spr_alloc(0x1300);
+    {
+        F7SetupPkt *setup = &buf->pkt.setup;
+        setup->dma_lo = 0x70000004ULL;
+        setup->dma_hi = 0;
+        setup->gif_lo = 0x3000000000008001ULL;
+        setup->gif_hi = 0xEEEEEEEEULL;
+        setup->alpha_lo = sub->bC2;
+        setup->alpha_hi = sub->bC3;
+        setup->alpha_reg = 0x42ULL;
+        setup->reg30 = g_GsEnvInitPacket[3];
+        setup->test_val = 0x3000DULL;
+        setup->test_reg = 0x47ULL;
+    }
+    func_002DA610(0, 0);
+    sceDmaSend(g_OpDmaGif, (void *)((uptr)buf | 0x80000000U));
+    func_002DA610(0, 0);
+
+    {
+        void *v90p = &node_arg->v90;
+        buf->tag0.u64.lo = 0x2024400000000001ULL;
+        buf->tag0.u64.hi = 0x41ULL;
+
+        OVL_LOAD_MATRICES(mtx1_arg, mtx2_arg, v90p);
+    }
+
+    if (flag == 0) {
+        F7EmitEntry *e = emit->ents;
+        s32 acc = 0;
+
+        for (i = 0; i < emit->count; e++, i++) {
+            if (e->b09 != 0) {
+                acc += (s32)sub->f3C;
+                while (acc > 0) {
+                    F7Particle *p_base = pool->ents;
+                    float r;
+                    u32 idx = pool->cur_idx % pool->count;
+
+                    pt = (F7Particle *)((u8 *)p_base + idx * 48);
+                    pt->f10 = e->f70 + op_random(2.0f);
+                    pt->f14 = sub->f40 * (1.0f / 256.0f);
+                    pt->f18 = sub->f44 * (1.0f / 4096.0f);
+                    r = op_deg_get(&pt->f08, node_arg->v90.f[1], node_arg->v90.f[2], e->f74, e->f78);
+                    pt->f08 = (node_arg->f30 - node_arg->f34) + op_random(2.0f);
+                    pt->f0C = (sub->f48 + op_random(sub->f48 * (1.0f / 64.0f))) * (1.0f / 256.0f);
+                    pt->h1C = (s16)(s32)r;
+                    pt->h1E = (s16)((float)(s16)(s32)(sub->f30 + op_random(sub->f34)) * (1.0f / 256.0f));
+                    pt->v20 = node_arg->v90.q;
+
+                    acc -= 256;
+                    pool->cur_idx++;
+                    pt->h00 = (u16)(s32)sub->f4C;
+                }
+            }
+        }
+    }
+
+    OVL_ZERO_2(buf, 0x1020, 0x1030);
+
+    i = 0;
+    buf->pkt_start.p = (u8 *)&buf->pkt.setup.gif_lo;
+    pt = pool->ents;
+    buf->pkt_cur.p = (u8 *)&buf->pkt.setup.gif_lo;
+    nvert = 0;
+
+    if (pool->count != 0) {
+        do {
+            if (pt->h00 != 0) {
+
+                u8 *pkt;
+
+                if (flag == 0) {
+                    pt->f14 += pt->f18;
+                    pt->h00--;
+                    pt->f08 += pt->f0C;
+                    pt->f10 += pt->f14;
+                    pt->h1C += pt->h1E;
+                    if (pt->h00 >= 32) {
+                        pt->b02 = 128;
+                    } else {
+                        pt->b02 = (pt->h00 * 128) / 32;
+                    }
+                }
+
+                OVL_PUT_ORBIT_POINT(pkt, pt, buf, eff_sin_t);
+                pkt += 0x20;
+                nvert++;
+                buf->pkt_cur.p = pkt;
+
+                {
+
+                    u32 lt = ((s32)nvert < 32);
+                    if (!lt) {
+                        u32 idx;
+                        u8 *next;
+
+                        start = buf->last_giftag.p;
+                        *(u32 *)start |= 0x8000;
+                        start = buf->pkt_start.p;
+                        cur = buf->pkt_cur.p;
+                        diff = cur - start;
+                        start -= 0x10;
+                        MMI_SQ_ZERO(0, start);
+                        diff = (diff / 16) + 0x70000000;
+                        *(u32 *)start = diff;
+                        d2_wait();
+                        OVL_GIF_DMA_KICK_AT(start, 0x80000000U);
+                        idx = (buf->buf_idx + 1) & 1;
+                        buf->total_verts += nvert;
+                        buf->buf_idx = idx;
+                        next = buf->pkt.bank[idx];
+                        nvert = 0;
+                        buf->pkt_cur.p = next;
+                        buf->pkt_start.p = next;
+                    }
+                }
+            }
+            {
+
+                F7Particle *next_p = pt + 1;
+
+                i++;
+                pt = next_p;
+            }
+        } while ((u32)i < pool->count);
+    }
+
+    if (nvert != 0) {
+        start = buf->last_giftag.p;
+        *(u32 *)start |= 0x8000;
+        start = buf->pkt_start.p;
+        cur = buf->pkt_cur.p;
+        diff = cur - start;
+        start -= 0x10;
+        MMI_SQ_ZERO(0, start);
+        diff = (diff / 16) + 0x70000000;
+        *(u32 *)start = diff;
+        d2_wait();
+        OVL_GIF_DMA_KICK(start);
+        buf->total_verts += nvert;
+    }
+    {
+        u32 *st = g_OpDrawStats;
+        st[1] += buf->total_verts;
+        st[4] += buf->total_verts;
+    }
+    d2_wait();
+    op_gs1_transfer();
+    op_spr_free(0x1300);
+}

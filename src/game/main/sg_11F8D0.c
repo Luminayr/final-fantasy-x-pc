@@ -1,0 +1,104 @@
+/* tu_036 0x11f8d0-0x11fc58: low; ~Sg (config/tu_map.tsv) */
+#include "common.h"
+#include "ffx/chr_cmd.h"
+#include "ffx/atel_chr_cmd.h"
+#include "ffx/atel_actor_table.h"
+#include "ffx/chr_motion_names.h"
+
+void Sg_CaptureToFile(char *);
+
+s32 Sg_CaptureGetGuiHide(void)
+{
+    s32 r = 0;
+
+    if (D_00307FE0 != 0) {
+        r = g_SgCaptureGuiHide != 0;
+    }
+    return r;
+}
+
+void Sg_CaptureEnable(void)
+{
+    D_00307FE0 = 1;
+    g_SgCaptureGuiHide = 1 - (g_SgCaptureGui & 1);
+    g_SgCaptureDelay = 3;
+    g_SgCaptureId = 0;
+    g_SgCaptureContinuous = 0;
+    g_SgCaptureTimestamp[0] = D_02004A28;
+    g_SgCaptureTimestamp[1] = D_02004A2C;
+    g_SgCaptureTimestamp[2] = D_02004A1C;
+    g_SgCaptureTimestamp[3] = D_02004A20;
+    g_SgCaptureTimestamp[4] = D_02004A24;
+}
+
+void Sg_CaptureEnable_Kari(int a, int b)
+{
+    if (b != 0) {
+        g_SgCaptureId = a;
+        D_00307FE0 = b;
+        g_SgCaptureGuiHide = 1;
+        g_SgCaptureDelay = 3;
+        g_SgCaptureContinuous = 0;
+        g_SgCaptureCounter = 0;
+        g_SgCaptureTimestamp[0] = D_02004A28;
+        g_SgCaptureTimestamp[1] = D_02004A2C;
+        g_SgCaptureTimestamp[2] = D_02004A1C;
+        g_SgCaptureTimestamp[3] = D_02004A20;
+        g_SgCaptureTimestamp[4] = D_02004A24;
+    }
+}
+
+void Sg_CaptureEnable_KariOn(int v)
+{
+    g_SgCaptureId = v;
+    D_00307FE0 = 1;
+    g_SgCaptureGuiHide = 1;
+    g_SgCaptureContinuous = 1;
+    g_SgCaptureCounter = 0;
+    g_SgCaptureTimestamp[0] = D_02004A28;
+    g_SgCaptureTimestamp[1] = D_02004A2C;
+    g_SgCaptureTimestamp[2] = D_02004A1C;
+    g_SgCaptureTimestamp[3] = D_02004A20;
+    g_SgCaptureTimestamp[4] = D_02004A24;
+}
+
+void Sg_CaptureEnable_KariOff(void)
+{
+    D_00307FE0 = 0;
+}
+
+extern s32 g_SgCaptureNeedMkdir;
+extern char g_SgCaptureMkdirCmdFmt[];
+extern char g_SgCaptureChmodCmdFmt[];
+extern char g_SgCaptureUserPathFmt[];
+extern char g_SgCapturePathFmt[];
+s32 Sg_Capture(void) {
+    char buf[0x200];
+
+    if (D_00307FE0 == 0) {
+        return 0;
+    }
+    if (Sg_GetUserName() != 0) {
+        if (g_SgCaptureNeedMkdir != 0) {
+            func_002F0008(buf, g_SgCaptureMkdirCmdFmt, Sg_GetUserName());
+            func_202CF08(buf, buf);
+            func_002F0008(buf, g_SgCaptureChmodCmdFmt, Sg_GetUserName());
+            func_202CF08(buf, buf);
+            g_SgCaptureNeedMkdir = 0;
+        }
+        func_002F0008(buf, g_SgCaptureUserPathFmt, Sg_GetUserName(), g_SgCaptureId, g_SgCaptureTimestamp[0], g_SgCaptureTimestamp[1], g_SgCaptureTimestamp[2], g_SgCaptureTimestamp[3], (s32) g_SgCaptureTimestamp[4], g_SgCaptureCounter);
+    } else {
+        func_002F0008(buf, g_SgCapturePathFmt, g_SgCaptureId, (s32) g_SgCaptureTimestamp[0], g_SgCaptureTimestamp[1], g_SgCaptureTimestamp[2], g_SgCaptureTimestamp[3], g_SgCaptureTimestamp[4], g_SgCaptureCounter);
+    }
+    if (g_SgCaptureContinuous != 0) {
+        Sg_CaptureToFile(buf);
+        g_SgCaptureCounter += 1;
+    } else if (g_SgCaptureDelay == 0) {
+        Sg_CaptureToFile(buf);
+        g_SgCaptureCounter += 1;
+        D_00307FE0 -= 1;
+    } else {
+        g_SgCaptureDelay -= 1;
+    }
+    return 1;
+}

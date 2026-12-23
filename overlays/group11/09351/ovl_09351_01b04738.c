@@ -1,0 +1,17 @@
+#define JOINT_COUNT 1
+#define PARTICLE_SCENE ParticleScene9351
+#define EFFECT D_01B0E828
+#define RESOURCES D_01B0D6B8
+#define GET_ANIMATION particle_mgr_get_shape_anim
+#define GET_HEIGHT effect_target_get_ground_y
+#define GET_JOINT effect_target_get_bone_pos
+#define ROTATE_MATRIX mtx_rot_zxy
+#define ALLOC_SLOT animated_particle_pool_alloc
+#define PLAY_SHAPE shape_player_init
+#define EMIT_JOINT func_01B049F8
+#define ANIMATION_ID 2
+#define SCALE_MATRIX mtx_scale_xyz
+#define END_TASK effect_task_free
+#define EMIT_SLOTS func_01B04738
+#include "../../emit_timed_slots.inc.c"
+#include "../../emit_joint_slots.inc.c"

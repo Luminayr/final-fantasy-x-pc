@@ -1,0 +1,8 @@
+/build*/
+/data/
+.DS_Store
+*.elf
+*.iso
+*.bin
+SLES_*
+SCES_*

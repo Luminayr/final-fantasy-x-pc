@@ -1,0 +1,47 @@
+#include "particle_runtime.h"
+#include "ovl_09468_node.h"
+#include "ovl_resident.h"
+
+extern EgoClass g_ovl_dat_1650; /* EgoWotPart */
+extern void fn_ovl_2728(void *arg0, void *arg1);
+
+void ovl_09468_2ac8(Msg2AC8 *m) {
+    Ovl9468Node *o = m->obj;
+    Ovl9468Node *p = m->parent;
+    o->klass = &g_ovl_dat_1650;
+    o->b1A = 0xFF;
+    o->head = o;
+    o->tail = o;
+    o->parent = p;
+    o->b1B = 0;
+    if (p != 0) {
+        o->prev = p;
+        o->next = p->head;
+        if (p->head == p) { p->tail = o; } else { p->head->prev = o; }
+        p->head = o;
+        p->child_cnt++;
+    }
+    o->flags = 0;
+    o->delay = 0;
+    {
+        ParticleNodeConfig *cfg = m->cfg;
+        int idx = m->idx;
+        HeapMgr *mgr = m->mgr;
+        PppPdt *part = PARTICLE_PART(cfg->config.parts, idx);
+        o->mgr = mgr;
+        o->owner = m->owner;
+        g_PppCurrentHeapMgr = mgr;
+        _pppStartPart(&o->particle, 0x1000, part, 1);
+    }
+    {
+
+        volatile Msg2AC8 *msg = m;
+        int idx = msg->idx;
+        Ovl9468Node *node = msg->obj;
+        ParticleNodeConfig *cfg = msg->cfg;
+        sceVu0CopyVector(node->pos20, cfg->vecs[idx]);
+    }
+    o->wF8 = 0;
+    o->partCallbacks = 0;
+    o->callbackId = op_func_before_wot_set(fn_ovl_2728, o, 0, 0);
+}

@@ -1,0 +1,275 @@
+#include "p6_node.h"
+#include "vu0.h"
+
+#include "ovl_resident.h"
+#include "ovl_globals.h"
+#include "vu0_overlay.h"
+struct Ovl09114Ctx1280_09621_c380;
+
+typedef struct Ovl09114VecNode1280_09621_c380 {
+    EgoClass *klass;
+    u8 pad4[0x1C];
+    float vec20[4];
+} Ovl09114VecNode1280_09621_c380;
+
+typedef struct EgoCam {
+    EgoClass *klass;            /* 0x00 */
+    u8 pad4[4];
+    struct EgoCam *next;  /* 0x08 */
+    u8 padC[4];
+    struct EgoCam *child; /* 0x10 */
+    u8 pad14[6];
+    u8 tick;                           /* 0x1A */
+    u8 pad1B[5];
+    float vec20[4];                    /* 0x20 (base + 0x00) */
+    float vec30[4];                    /* 0x30 (base + 0x10) */
+    float vec40[4];                    /* 0x40 (base + 0x20) */
+    float vec50[4];                    /* 0x50 (base + 0x30) */
+    float vec60[2];                    /* 0x60 (base + 0x40) */
+    float unk68;                       /* 0x68 */
+    float unk6C;                       /* 0x6C */
+    float unk70[3];                    /* 0x70 */
+    float unk7C;                       /* 0x7C */
+    float unk80[3];                    /* 0x80 */
+    float unk8C;                       /* 0x8C */
+    s16 unk90[6];                      /* 0x90 */
+    s16 unk9C;                         /* 0x9C */
+    u8 pad9E[2];
+    float unkA0[4];                    /* 0xA0 (base + 0x80) */
+    float unkB0;                       /* 0xB0 (base + 0x90) */
+    float unkB4;                       /* 0xB4 */
+    u8 padB8[0x14];
+    float unkCC;                       /* 0xCC */
+    u8 padD0[0xC];
+    float unkDC;                       /* 0xDC */
+    u8 padE0[0xC];
+    float unkEC;                       /* 0xEC */
+    u8 padF0[0xC];
+    float unkFC;                       /* 0xFC */
+    float unk100[4];                   /* 0x100 */
+    float unk110[4];                   /* 0x110 */
+    float unk120;                      /* 0x120 */
+    float unk124;                      /* 0x124 */
+    Ovl09114VecNode1280_09621_c380 *unk128;       /* 0x128 */
+    Ovl09114VecNode1280_09621_c380 *unk12C;       /* 0x12C */
+    u32 unk130;                        /* 0x130 */
+    s32 unk134;                        /* 0x134 */
+    u8 unk138;                         /* 0x138 */
+    u8 unk139;                         /* 0x139 */
+    u8 unk13A;                         /* 0x13A */
+    u8 unk13B;                         /* 0x13B */
+} EgoCam;
+
+typedef struct Ovl09114Ctx1280_09621_c380 {
+    void *node;
+    u8 dirty;
+    u8 tick;
+    u8 pad6[10];
+} Ovl09114Ctx1280_09621_c380;
+
+
+extern void ego_mtx_mul(void *dst, void *m1, void *m2);
+extern void MsCameraSetRect(s32 cam, s32 idx, float *v);
+extern void MsCameraSetRoll(s32 cam, float v);
+
+static inline void make_rot_zxy(void *dst, s32 *rot) {
+    float m0[4][4];
+    float m1[4][4];
+    float s;
+    float c;
+
+    s = eff_sin_t[(s32)(rot[2] & 0xFFFF) >> 4];
+    c = eff_sin_t[(s32)((rot[2] + 0x4000) & 0xFFFF) >> 4];
+
+    m0[0][0] = c;
+    m0[0][1] = s;
+    m0[0][2] = 0.0f;
+    m0[0][3] = 0.0f;
+    m0[1][0] = -s;
+    m0[1][1] = c;
+    m0[1][2] = 0.0f;
+    m0[1][3] = 0.0f;
+    m0[2][0] = 0.0f;
+    m0[2][1] = 0.0f;
+    m0[2][2] = 1.0f;
+    m0[2][3] = 0.0f;
+    m0[3][0] = 0.0f;
+    m0[3][1] = 0.0f;
+    m0[3][2] = 0.0f;
+    m0[3][3] = 1.0f;
+
+    s = eff_sin_t[(s32)(rot[0] & 0xFFFF) >> 4];
+    c = eff_sin_t[(s32)((rot[0] + 0x4000) & 0xFFFF) >> 4];
+
+    m1[0][0] = 1.0f;
+    m1[0][1] = 0.0f;
+    m1[0][2] = 0.0f;
+    m1[0][3] = 0.0f;
+    m1[1][0] = 0.0f;
+    m1[1][1] = c;
+    m1[1][2] = s;
+    m1[1][3] = 0.0f;
+    m1[2][0] = 0.0f;
+    m1[2][1] = -s;
+    m1[2][2] = c;
+    m1[2][3] = 0.0f;
+    m1[3][0] = 0.0f;
+    m1[3][1] = 0.0f;
+    m1[3][2] = 0.0f;
+    m1[3][3] = 1.0f;
+
+    {
+        void *r_s1 = m0;
+        ego_mtx_mul(m1, m1, r_s1);
+    }
+
+    s = eff_sin_t[(s32)(rot[1] & 0xFFFF) >> 4];
+    c = eff_sin_t[(s32)((rot[1] + 0x4000) & 0xFFFF) >> 4];
+
+    m0[0][0] = c;
+    m0[0][1] = 0.0f;
+    m0[0][2] = -s;
+    m0[0][3] = 0.0f;
+    m0[1][0] = 0.0f;
+    m0[1][1] = 1.0f;
+    m0[1][2] = 0.0f;
+    m0[1][3] = 0.0f;
+    m0[2][0] = s;
+    m0[2][1] = 0.0f;
+    m0[2][2] = c;
+    m0[2][3] = 0.0f;
+
+    {
+        void *r_s1 = m0;
+        ego_mtx_mul(dst, r_s1, m1);
+    }
+}
+
+void EgoCam_visit_no_screen_offset(Ovl09114Ctx1280_09621_c380 *ctx) {
+    float m0[4][4];
+    s32 ang[4];
+    Ovl09114Ctx1280_09621_c380 sub0;
+    Ovl09114Ctx1280_09621_c380 sub1;
+    EgoCam *node = (EgoCam *)ctx->node;
+
+    if (node->tick == ctx->tick) {
+        ctx->dirty = 0;
+    } else {
+        EgoCam *child = node->child;
+
+        while (child != node) {
+            ctx->node = child;
+            child = child->next;
+            ((EgoCam *)ctx->node)->klass->methods[EGO_NODE_VISIT].visit((EgoIter *)ctx);
+        }
+        ctx->node = node;
+        node->tick = ctx->tick;
+        ctx->dirty = 1;
+    }
+
+    if (ctx->dirty & 1) {
+        float *base;
+        s32 i;
+
+        node = (EgoCam *)ctx->node;
+
+        if (node->unk128 != 0) {
+            sub0.node = node->unk128;
+            sub0.tick = ctx->tick;
+            ((Ovl09114VecNode1280_09621_c380 *)sub0.node)->klass->methods[EGO_NODE_VISIT].visit((EgoIter *)&sub0);
+            {
+                float *src = ((Ovl09114VecNode1280_09621_c380 *)sub0.node)->vec20;
+                float *dst = node->vec30;
+                VU0_COPY_VEC_VF31(dst, src);
+            }
+        }
+
+        if (node->unk12C != 0) {
+            sub1.node = node->unk12C;
+            sub1.tick = ctx->tick;
+            ((Ovl09114VecNode1280_09621_c380 *)sub1.node)->klass->methods[EGO_NODE_VISIT].visit((EgoIter *)&sub1);
+            {
+                float *src = ((Ovl09114VecNode1280_09621_c380 *)sub1.node)->vec20;
+                float *dst = node->vec50;
+                VU0_COPY_VEC_VF31(dst, src);
+            }
+        }
+
+        switch (node->unk13A) {
+        case 0:
+            base = node->vec20;
+            OVL_CAMERA_TRACK_X(base);
+            break;
+        case 1:
+            node->unk120 -= (1.0f / 30.0f);
+            if (node->unk120 < 0.0f) {
+                node->unk120 = 0.0f;
+            }
+            sceVu0ScaleVector(m0[0], node->unk110, node->unk120 / node->unk124);
+            base = node->vec20;
+            sceVu0SubVector(base, node->unk100, m0[0]);
+            node->vec20[3] = 1.0f;
+            break;
+        default:
+            base = node->vec20;
+            break;
+        }
+
+        if (node->unk139 == 0) {
+            OVL_CAMERA_TRACK_Y(base);
+        }
+
+        if (node->unk9C == 0) {
+            node->unkEC *= node->unkFC;
+            node->unk68 = node->unkCC + node->unkDC * node->unkEC;
+        }
+
+        switch (node->unk138) {
+        case 0:
+            node->unk70[0] *= node->unk80[0];
+            node->unk70[1] *= node->unk80[1];
+            node->unk70[2] *= node->unk80[2];
+            break;
+        case 1:
+            for (i = 0; i < 3; i++) {
+                if (node->unk80[i] > 0.0f) {
+                    node->unk70[i] -= node->unk80[i];
+                    if (node->unk70[i] <= 0.0f) {
+                        node->unk70[i] = 0.0f;
+                    }
+                } else {
+                    node->unk70[i] -= node->unk80[i];
+                    if (node->unk70[i] > 0.0f) {
+                        node->unk70[i] = 0.0f;
+                    }
+                }
+            }
+            break;
+        }
+
+        for (i = 0; i < 3; i++) {
+            if (node->unk70[i] < 0.0f) {
+                ang[i] = -node->unk90[i];
+            } else {
+                ang[i] = node->unk90[i];
+            }
+            ang[i] -= (s32)((float)node->unk90[i] * node->unk70[i]);
+        }
+
+        node->unk7C = node->unk8C + (float)ang[2] * 3.1415927f * (1.0f / 32768.0f);
+        ang[2] = 0;
+
+        make_rot_zxy(m0, ang);
+
+        if ((node->unk130 & 8) != 0) {
+            if ((node->unk130 & 1) != 0) {
+                OVL_CAMERA_BACK(base, m0);
+            }
+        }
+
+        MsCameraSetRect(node->unk134, 1, node->vec40);
+        MsCameraSetRect(node->unk134, 0, base);
+        MsCameraSetRoll(node->unk134, node->unk7C);
+        MsCameraSetScrDpt(node->unk134, node->unk68);
+    }
+}

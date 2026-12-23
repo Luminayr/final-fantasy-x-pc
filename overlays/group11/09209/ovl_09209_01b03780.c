@@ -1,0 +1,124 @@
+#include "common.h"
+
+typedef struct {
+    int w00;
+    int count;
+} InfoE48;
+
+typedef struct {
+    u8 pad00[0x124];
+    u16 flags124;
+    u8 pad126[0x0A];
+} Item130;
+
+typedef struct {
+    u8 pad00[0xC0];
+    float fC0;
+    float fC4;
+    u8 padC8[0x08];
+    float vecD0[4];
+} Sub720_09209_01b03780;
+
+typedef struct {
+    u8 pad00[0xF0];
+    u8 bF0;
+    u8 bF1;
+    u8 bF2;
+    u8 bF3;
+    u8 padF4[0x04];
+    float fF8;
+    float fFC;
+    int w100;
+    u8 pad104[0x0C];
+    int w110;
+    u8 pad114[0x0C];
+    int w120;
+    u16 h124;
+    u8 pad126[0x02];
+} Sub5DC0;
+
+typedef struct {
+    Item130 items[6];
+    Sub720_09209_01b03780 sub720;
+    u8 pad800[0x5560];
+    u8 sub5D60[0x60];
+    Sub5DC0 sub5DC0;
+    u8 pad5EE8[0x390];
+    float f6278;
+    int arr627C[12];
+    int idx62AC;
+} OvlState_09209_01b03780;
+
+typedef struct {
+    u8 pad00[0x30];
+    int w30;
+} Work38B8;
+
+extern InfoE48 D_01B00E48;
+extern OvlState_09209_01b03780 *D_01B0BD58;
+
+extern void effect_target_set_motion_speed(int, int);
+extern void effect_target_set_shade_color(int, float, float, float, int);
+extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+
+void func_01B03780(void)
+{
+    int i;
+
+    for (i = 0; i < D_01B00E48.count; i++) {
+        effect_target_set_shade_color(i, 0.7f, 0.7f, 1.4f, 0x3C);
+    }
+}
+
+void func_01B03808(void)
+{
+    OvlState_09209_01b03780 *s = D_01B0BD58;
+    int i;
+
+    for (i = 0; i < D_01B00E48.count; i++) {
+        effect_target_set_shade_color(i, 1.0f, 1.0f, 1.0f, 0x3C);
+    }
+    effect_screen_fade_gray_start(s->sub5D60, 0x1E, 0x32, 0.5f, 1.0f);
+}
+
+void func_01B038B8(Work38B8 *w)
+{
+    OvlState_09209_01b03780 *s = D_01B0BD58;
+    int t = w->w30;
+    int i;
+
+    if (t > 0) {
+        t--;
+        w->w30 = t;
+    }
+    for (i = 0; i < D_01B00E48.count; i++) {
+        effect_target_set_motion_speed(i, (s->arr627C[i] * t) / 60);
+    }
+}
+
+void func_01B03968(void)
+{
+    int i;
+
+    for (i = 0; i < D_01B00E48.count; i++) {
+        effect_target_set_motion_speed(i, -1);
+    }
+}
+
+void func_01B039C8(void)
+{
+    OvlState_09209_01b03780 *s = D_01B0BD58;
+    Item130 *it = &s->items[s->idx62AC];
+
+    it->flags124 |= 1;
+    s->items[4].flags124 |= 1;
+}
+
+void func_01B03A00(void)
+{
+    OvlState_09209_01b03780 *s = D_01B0BD58;
+    Item130 *it = &s->items[s->idx62AC];
+
+    it->flags124 &= ~1;
+    s->items[4].flags124 &= ~1;
+}

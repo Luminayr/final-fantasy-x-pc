@@ -1,0 +1,145 @@
+#include "common.h"
+#include "ovl_resident.h"
+#include "externs.h"
+
+typedef struct {
+    u8 pad00[0x20];
+    float f20;
+    float f24;
+    float f28;
+    float f2C;
+} Ovl9120SubA;
+
+typedef struct {
+    u8 pad00[0x20];
+    float f20;
+    float f24;
+    float f28;
+    float f2C;
+} Ovl9120SubB;
+
+typedef struct {
+    u8 pad00[0x150];
+} Ovl9120SubC;
+
+typedef struct {
+    u8 pad00[0x100];
+} Ovl9120SubD;
+
+typedef struct {
+    u8 pad00[0x20];
+    Ovl9120SubD d[4];
+    Ovl9120SubA a[4];
+    u8 b4E0[0x20];
+    u8 b500[0x10];
+    Ovl9120SubB b[4];
+    Ovl9120SubC c[4];
+    float fB10;
+    int wB14;
+} Ovl9120Eff;
+
+typedef struct {
+    void *self;
+    Ovl9120Eff *eff;
+} Ovl9120Task;
+
+extern float g_ovl_tbl_0378[];
+extern int g_ovl_p38c;
+extern u8 g_ovl_dat_0510[];
+extern void *g_ovl_res;
+extern u8 g_ovl_mgr[];
+
+extern void fn_ovl_7408(void *msg);
+extern void fn_ovl_9568(void *msg);
+extern void EgoListItm_unlink(void *msg);
+
+/* DEBT(CAST): stride-48/256/336 base-offset helpers match ee-gcc addu + offset addressing */
+#define EFF_OFF48(eff, idx) ((Ovl9120Eff *)((u8 *)(eff) + (idx) * 48))
+
+#define EFF_OFF256(eff, idx) ((Ovl9120Eff *)(((idx) << 8) + (sptr)(eff)))
+#define EFF_OFF336(eff, idx) ((Ovl9120Eff *)((u8 *)(eff) + (idx) * 336))
+
+void ovl_09120_19f8(Ovl9120Task *task) {
+    void *m0[10];
+    void *m_end;
+    Ovl9120Eff *eff = task->eff;
+
+    eff->fB10 += 1.0f / 30.0f;
+    if (eff->fB10 >= g_ovl_tbl_0378[eff->wB14]) {
+        u8 *p768;
+        if (eff->wB14 >= 2) {
+            MsSetDamage(g_ovl_p38c, -5, 0);
+        }
+
+        p768 = g_ovl_dat_0768;
+        m0[0] = &EFF_OFF48(eff, eff->wB14)->a[0];
+        m0[1] = p768;
+        fn_ovl_6280(m0);
+
+        sceVu0CopyVector(&EFF_OFF48(eff, eff->wB14)->a[0].f20, eff->b500);
+
+        EFF_OFF48(eff, eff->wB14)->a[0].f20 += (frnd() - 1.0f) * 8.0f - 4.0f;
+        EFF_OFF48(eff, eff->wB14)->a[0].f24 += 2.5f - (frnd() - 1.0f) * 7.0f;
+        {
+            float r = (frnd() - 1.0f) * 8.0f - 4.0f;
+            Ovl9120Eff *e = EFF_OFF48(eff, eff->wB14);
+            e->a[0].f28 += r;
+            e->a[0].f2C = 1.0f;
+            m0[0] = &e->b[0];
+            m0[1] = p768;
+            fn_ovl_6280(m0);
+        }
+
+        {
+            Ovl9120Eff *e = EFF_OFF48(eff, eff->wB14);
+            e->b[0].f20 = 1.0f;
+            e->b[0].f24 = 1.0f;
+            e->b[0].f28 = 1.0f;
+        }
+        {
+            float r = (frnd() - 1.0f) * 0.6f + 0.9f;
+            /* DEBT(FAKE): pin v1/a2/a3/t0 for 7408 message at 16(sp) */
+
+            int idx = eff->wB14;
+            void *p540 = g_ovl_dat_0540;
+            void *p510;
+            Ovl9120Eff *e;
+            void **v0;
+            p510 = g_ovl_dat_0510;
+            m0[4] = &EFF_OFF336(eff, idx)->c[0];
+            e = EFF_OFF48(eff, idx);
+            v0 = m0 + 4;
+            e->b[0].f2C = r;
+            v0[1] = p768;
+            {
+                void *ea = &e->a[0];
+                void *eb;
+                void **a0;
+                v0[2] = p540;
+                eb = &e->b[0];
+                m0[7] = ea;
+                a0 = v0;
+                v0[4] = p510;
+                m0[9] = eb;
+                fn_ovl_7408(a0);
+            }
+        }
+
+        {
+            int idx = eff->wB14;
+            m0[0] = &EFF_OFF256(eff, idx)->d[0];
+            m0[1] = g_ovl_dat_0788;
+            m0[2] = &EFF_OFF336(eff, idx)->c[0];
+            m0[3] = g_ovl_res;
+            m0[4] = g_ovl_mgr;
+            m0[5] = 0;
+            fn_ovl_9568(m0);
+        }
+
+        eff->wB14++;
+        if (eff->wB14 >= 4) {
+            m_end = task->self;
+            EgoListItm_unlink(&m_end);
+        }
+    }
+}

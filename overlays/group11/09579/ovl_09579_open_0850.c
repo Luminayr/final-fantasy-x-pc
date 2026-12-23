@@ -1,0 +1,24 @@
+#include "rcef_overlay.h"
+
+
+extern int D_01B01AC4;
+extern void rcef_0970(W3Task *);
+extern void rcef_0ea8(W3Task *);
+extern void func_01B017E0(W3Task *);
+
+void func_01B00850(W3Task *t)
+{
+    int caster;
+    int i;
+
+    caster = D_00313CB0.caster;
+    for (i = 0; i < D_01B01AC4; i++) {
+        W3Task *c = RcefStartTask(&D_00313CB0, func_01B017E0);
+        c->frame[c->sp].count = i;
+    }
+    rcefPlaySe(0);
+    rcefMainCreateTask(&D_00313CB0, rcef_0ea8);
+    rcefTaskSetSeq(t, rcef_0970);
+    rcefTaskCallSeq(t, rcefTaskWaitMotionSeq);
+    t->frame[t->sp].count = caster;
+}

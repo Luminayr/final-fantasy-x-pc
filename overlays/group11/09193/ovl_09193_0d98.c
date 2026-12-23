@@ -1,0 +1,37 @@
+#include "p8_motion.h"
+#include "p8_types.h"
+#include "externs.h"
+
+extern P8Motion g_ovl_dat_5048;
+extern char g_ovl_mgr[];
+extern void *g_ovl_ptr_5974;
+extern char g_ovl_res[];
+
+extern void effect_task_terminate_after_delay(P8Task *);
+extern int effect_motion_seq_update(P8Motion *);
+extern void effect_vibrate_stream_play(void *, int, int);
+extern int particle_mgr_update(void *, void *);
+
+void ovl_09193_0d98(P8Task *t) {
+    int r0;
+    int r1;
+
+    if (g_ovl_t0 > 0) {
+        g_ovl_t0--;
+        if (g_ovl_t0 == 0) {
+            effect_vibrate_stream_play(g_ovl_res, 0, 0);
+        }
+    }
+    if (g_ovl_t1 > 0) {
+        g_ovl_t1--;
+        if (g_ovl_t1 == 0) {
+            effect_vibrate_stream_play(g_ovl_res, 0, 1);
+        }
+    }
+    r0 = effect_motion_seq_update(&g_ovl_dat_5048);
+    r1 = particle_mgr_update(g_ovl_mgr, g_ovl_ptr_5974);
+    if (r1 == 1 && r0 == 1) {
+        t->arg.value = 3;
+        t->top->fn = effect_task_terminate_after_delay;
+    }
+}

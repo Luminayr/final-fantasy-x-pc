@@ -1,0 +1,354 @@
+/* Construct a disc-shaped OMD model with 32 angular sectors and 32 radial bands. */
+#include "vu0.h"
+#include "ring_mesh.h"
+
+extern float eff_sin_t[];
+
+void op_mul_m(Vec4 *dst, const Vec4 *a, const Vec4 *b);
+void op_rtp_w1(u_long128 *dst, const Vec4 *matrix, const Vec4 *src);
+float op_deg_get(float *v, float x0, float z0, float x1, float z1);
+
+/* Only the twisted variant scales its texture coordinates by the ring's texture scale. */
+#ifdef RING_MESH_TWIST
+#define RING_UV_SCALE(v) ((v) * sc)
+#else
+#define RING_UV_SCALE(v) (v)
+#endif
+
+/* DEBT(TYPE): pinned $6 holds angle index in loop 2 and normal column pointer in loop 3; unpinned Vec4 * shrinks ovl_09335_ringmesh .text from 0x7ec to 0x7e4. */
+typedef union {
+    int i;
+    Vec4 *p;
+} RegRing6;
+
+void *RING_MESH_FUNCTION(const P2Wave *wv, const P2Ring *rg, const P2Texture *tex, P2Mesh *out, const Vec4 *m0, const Vec4 *m1,
+                     const Vec4 *m2)
+{
+    float c_f0_0;
+    float r_f1;
+    RegRing6 r6;
+    Vec4 m[4] __attribute__((aligned(16)));
+    union {
+        u_long128 packed;
+        int xyzw[4];
+    } projected;
+    Vec4 point __attribute__((aligned(16)));
+    P2PrimHdr *hdr;
+    P2Mesh *mesh;
+    P2Prim *pr;
+    Vec4 *vp;
+    Vec4 *np;
+    int k;
+    int i;
+    int j;
+    int a;
+    int c;
+    int cur;
+    int n;
+    int q;
+    float r;
+    float dr;
+    float te;
+    float ang;
+    float t;
+    float rEnd;
+    float cs;
+    float ox;
+    float oy;
+    float x0;
+    float horizontalExtent;
+    float y0;
+    float y1;
+#ifdef RING_MESH_TWIST
+    float sc;
+#else
+    float sc;
+#endif
+    float s1;
+    float height;
+    float height2;
+    float g;
+
+    hdr = &out->hdr;
+    out->flags = 0x10;
+    out->primitiveCount = 0x400;
+    out->normalCount = out->vertexCount = 0x441;
+    out->primitiveOffset = 0x20;
+    out->vertexOffset = 0xc040;
+    out->normalOffset = 0x10450;
+    hdr->type = 7;
+    mesh = out;
+    {
+        u64 tex0 = tex->tex0;
+        hdr->count = out->primitiveCount;
+        hdr->tex = tex0;
+    }
+    np = (Vec4 *)((u8 *)mesh + mesh->normalOffset);
+    vp = (Vec4 *)((u8 *)mesh + mesh->vertexOffset);
+    for (i = 0; i < 33; i++) {
+#ifdef RING_MESH_TWIST
+        r = wv->params[0].xyz[0];
+        t = 0.0f;
+        height = t;
+#else
+        t = 0.0f;
+        r = wv->params[0].xyz[0];
+        /* Sector 32 reads the sine table at 4096 for the closing seam. */
+        a = i * 128;
+        c = (a + 0x400) & 0xFFF;
+#endif
+        for (j = 32; j >= 0; j--) {
+#ifdef RING_MESH_TWIST
+            a = (int)(i * 128.0f + height) & 0xFFF;
+            c = (a + 0x400) & 0xFFF;
+#endif
+            {
+                float vx;
+                float vy;
+                np->x = eff_sin_t[c];
+                np->y = eff_sin_t[a];
+#ifdef RING_MESH_TWIST
+                r_f1 = eff_sin_t[a];
+                vy = r_f1 * t;
+                vx = eff_sin_t[c] * t;
+                vp->y = vy;
+                vp->x = vx;
+#else
+                vx = eff_sin_t[c] * t;
+                r_f1 = eff_sin_t[a];
+                vy = r_f1 * t;
+                vp->x = vx;
+                vp->y = vy;
+#endif
+            }
+            np++;
+            vp++;
+            r += wv->params[0].xyz[1];
+#ifdef RING_MESH_TWIST
+            height += rg->step;
+#endif
+            t += r;
+        }
+    }
+
+    t = rg->r;
+    r = rg->dr;
+    ang = rg->a;
+    g = rg->da;
+    for (i = 32; i >= 0; i--) {
+        r += rg->ddr;
+        g += rg->dda;
+        t += r;
+        ang += g;
+    }
+    te = t;
+    ox = ang;
+    t = rg->r;
+    r = rg->dr;
+    ang = rg->a;
+    g = rg->da;
+    for (i = 0; i < 33; i++) {
+        int off;
+
+        off = i * 16;
+        vp = (Vec4 *)((u8 *)mesh + mesh->vertexOffset + off);
+        r6.i = (int)(ox - ang) & 0xFFF;
+        r_f1 = te - t;
+        r_f1 = eff_sin_t[r6.i] * r_f1;
+        if (r6.i < 0x800) {
+            k = r6.i / 2;
+        } else {
+            k = r6.i - 0x800;
+            k = k / 2;
+        }
+        k += 0x200;
+        cs = eff_sin_t[k];
+        {
+            float root;
+            c_f0_0 = cs * cs;
+            VU0_SQRT(root, c_f0_0);
+
+        }
+        for (j = 32; j >= 0; j--) {
+            vp->z = r_f1;
+            vp->w = 1.0f;
+            vp += 33;
+        }
+        r += rg->ddr;
+        g += rg->dda;
+        t += r;
+        ang += g;
+    }
+
+    vp = (Vec4 *)((u8 *)mesh + mesh->vertexOffset);
+    ang = op_deg_get(0, vp[0].x, vp[0].z, vp[1].x, vp[1].z);
+    n = (int)ang;
+    n = ((u32)n - 0x400U) & 0xFFFU;
+    for (i = 0; i < 33; i++) {
+
+        if (i == 0) {
+            cur = n;
+        } else {
+            if (i == 32) {
+
+            } else {
+                vp = (Vec4 *)((u8 *)mesh + mesh->vertexOffset) + i;
+                ang = op_deg_get(0, vp[1].x, vp[1].z, vp[0].x, vp[0].z);
+            }
+            cur = (int)ang;
+            cur = ((u32)cur - 0x400U) & 0xFFFU;
+        }
+        if (cur >= 0x800) {
+            cur -= 0x1000;
+        }
+        if (n >= 0x800) {
+            n -= 0x1000;
+        }
+        n = ((cur + n) / 2) & 0xFFF;
+        {
+            Vec4 *q;
+            q = (Vec4 *)((u8 *)mesh + mesh->normalOffset);
+            r6.p = q + i;
+        }
+        horizontalExtent = eff_sin_t[n];
+        cs = eff_sin_t[(n + 0x400) & 0xFFF];
+        for (j = 32; j >= 0; j--) {
+            r6.p->z = cs;
+            r6.p->x *= horizontalExtent;
+            r6.p->y *= horizontalExtent;
+            r6.p += 33;
+        }
+    }
+
+    s1 = 0.0f;
+    r = wv->params[0].xyz[0];
+    for (i = 32; i >= 0; i--) {
+        r += wv->params[0].xyz[1];
+        s1 += r;
+    }
+    op_mul_m(m, m1, m0);
+    op_mul_m(m, m2, m);
+    MMI_SQ_ZERO(0, &point);
+    op_rtp_w1(&projected.packed, m, &point);
+    point.x = s1;
+    height2 = (s32)((u32)projected.xyzw[0] - 0x7000U) * (1.0f / 8192.0f);
+    oy = (s32)((u32)projected.xyzw[1] - 0x7300U) * (1.0f / 8192.0f);
+    op_rtp_w1(&projected.packed, m, &point);
+    x0 = (s32)((u32)projected.xyzw[0] - 0x7000U) * (1.0f / 8192.0f);
+    point.x = -s1;
+    op_rtp_w1(&projected.packed, m, &point);
+    horizontalExtent = (s32)((u32)projected.xyzw[0] - 0x7000U) * (1.0f / 8192.0f);
+    MMI_SQ_ZERO(0, &point);
+    point.y = s1;
+    op_rtp_w1(&projected.packed, m, &point);
+    y0 = (s32)((u32)projected.xyzw[1] - 0x7300U) * (1.0f / 8192.0f);
+    point.y = -s1;
+    op_rtp_w1(&projected.packed, m, &point);
+    y1 = (s32)((u32)projected.xyzw[1] - 0x7300U) * (1.0f / 8192.0f);
+    x0 = x0 - height2;
+    if (x0 < 0.0f) {
+        x0 = 0.0f - x0;
+    }
+    horizontalExtent = horizontalExtent - height2;
+    if (horizontalExtent < 0.0f) {
+        horizontalExtent = 0.0f - horizontalExtent;
+    }
+    y0 = y0 - oy;
+    if (y0 < 0.0f) {
+        y0 = 0.0f - y0;
+    }
+    y1 = y1 - oy;
+    if (y1 < 0.0f) {
+        y1 = 0.0f - y1;
+    }
+    x0 = (x0 + horizontalExtent) / (s1 + s1);
+    y0 = (y0 + y1) / (s1 + s1);
+#ifdef RING_MESH_TWIST
+    {
+        r_f1 = rg->scale;
+        c_f0_0 = 1.0f / 256.0f;
+        sc = r_f1 * c_f0_0;
+    }
+#else
+    sc = 1.0f;
+#endif
+
+    pr = mesh->prim;
+    rEnd = wv->params[0].xyz[0];
+    dr = wv->params[0].xyz[1];
+    for (i = 0; i < 32; i++) {
+        a = i * 128;
+        c = (a + 0x400) & 0xFFF;
+        t = 0.0f;
+        r = rEnd;
+        k = i * 33;
+        for (j = 0; j < 32; j++) {
+            float x, y, ax, ay, bx, by, cx, cy, dx, dy;
+            int n1;
+            int n33;
+            int n34;
+            int a4;
+            q = k + j;
+            a4 = j * 4;
+            n34 = q + 34;
+            n1 = q + 1;
+            n33 = q + 33;
+            pr->vertex[0] = q;
+            pr->normal[0] = q;
+            pr->normal[1] = n1;
+            pr->normal[2] = n33;
+            pr->normal[3] = n34;
+            pr->vertex[1] = n1;
+            pr->vertex[2] = n33;
+            pr->vertex[3] = n34;
+            q = 128 - a4;
+
+            {
+                u64 al;
+                u64 cc;
+                al = (u8)q;
+                al <<= 24;
+
+                cc = 0x808080;
+                /* DEBT(FAKE): keeps the grey constant from folding into the OR. */
+                cc |= al;
+                /* DEBT(FAKE): keeps the discarded alpha color alive; the retail code computes it without a use. */
+            }
+            n1 = (int)0x80808080;
+            pr->rgba[1] = (u32)n1;
+            pr->rgba[2] = (u32)n1;
+            pr->rgba[3] = (u32)n1;
+            pr->rgba[0] = (u32)n1;
+
+            x = eff_sin_t[c] * t;
+            y = eff_sin_t[a] * t;
+            r += dr;
+            ax = x * x0;
+            ay = y * y0;
+            x = eff_sin_t[(c + 0x80) & 0xFFF] * t;
+            y = eff_sin_t[(a + 0x80) & 0xFFF] * t;
+            t += r;
+            bx = x * x0;
+            by = y * y0;
+            x = eff_sin_t[c] * t;
+            y = eff_sin_t[a] * t;
+            cx = x * x0;
+            cy = y * y0;
+            x = eff_sin_t[(c + 0x80) & 0xFFF] * t;
+            y = eff_sin_t[(a + 0x80) & 0xFFF] * t;
+            dx = x * x0;
+            dy = y * y0;
+            pr->uv[0][0] = (int)((RING_UV_SCALE(ax) + height2) * 4096.0f);
+            pr->uv[0][1] = (int)((RING_UV_SCALE(ay) + oy) * 4096.0f);
+            pr->uv[2][0] = (int)((RING_UV_SCALE(bx) + height2) * 4096.0f);
+            pr->uv[2][1] = (int)((RING_UV_SCALE(by) + oy) * 4096.0f);
+            pr->uv[1][0] = (int)((RING_UV_SCALE(cx) + height2) * 4096.0f);
+            pr->uv[1][1] = (int)((RING_UV_SCALE(cy) + oy) * 4096.0f);
+            pr->uv[3][0] = (int)((RING_UV_SCALE(dx) + height2) * 4096.0f);
+            pr->uv[3][1] = (int)((RING_UV_SCALE(dy) + oy) * 4096.0f);
+            pr++;
+        }
+    }
+    ((P2PrimHdr *)pr)->type = -1;
+    return (u8 *)mesh + mesh->normalOffset + mesh->normalCount * 16;
+}

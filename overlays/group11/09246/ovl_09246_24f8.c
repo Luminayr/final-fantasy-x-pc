@@ -1,0 +1,579 @@
+/* PAL 0x01B024F8. Seven-state target effect, including per-target direction tests and instance creation. */
+#include "p6_character_group.h"
+#include "ovl_resident.h"
+
+typedef float Vector[4];
+typedef struct {
+    EgoTask task;
+    u32 state;
+    u8 pad1C[0x0C];
+    int frame, timer;
+    int pending[8];
+} Effect;
+typedef struct {
+    EgoTask *node;
+    Effect *effect;
+} Task_09246_24f8;
+typedef union {
+    void *p;
+    u8 *b;
+    int *ip;
+    EgoTgts *grp;
+    uptr u;
+    int i;
+} Reg24F8;
+
+extern int D_01B005C8, D_01B005CC, D_01B005D0;
+extern u8 D_01B006F0[], D_01B00720[], D_01B00750[], D_01B00780[];
+extern u8 D_01B009A8[], D_01B009C8[], D_01B009E8[], D_01B01050[];
+extern EgoTgts D_01B00A20, D_01B00A20_2;
+extern EgoIVec D_01B00F60, D_01B00F90, D_01B00FC0[];
+extern EgoVec D_01B010F0, D_01B01120[], D_01B01180[], D_01B01210[];
+extern EgoStdMat D_01B012A0[2], D_01B013F0, D_01B01540, D_01B01690[];
+extern EgoNdPart D_01B01A80, D_01B01B80[];
+extern u8 D_01B0CB50[];
+extern void *D_01B0CB7C;
+
+extern float sceVu0InnerProduct(Vector, Vector);
+extern void EgoTgts_init(void *);
+extern void func_01B041E8(void *);
+extern void func_01B042C8(void *);
+extern void func_01B045A0(void *);
+extern void func_01B046B8(void *);
+extern void func_01B046F0(void *);
+extern void func_01B04728(void *);
+extern void func_01B074C8(void *);
+extern void func_01B07998(void *);
+extern void func_01B08650(void *);
+extern void func_01B09F08(void *);
+extern void func_01B09F40(void *);
+extern void func_01B0A7B0(void *);
+extern void func_01B048D0(void *);
+extern void func_01B047C8(void *);
+extern void EgoListItm_unlink(void *);
+
+typedef union {
+    struct { EgoTgts *pool; EgoNode *parent; int source, mode; u8 flags; u8 pad[3]; } init;
+    struct { void *node; EgoNode *parent; int actor; u8 flags; u8 pad[3]; } bind;
+    struct { void *node; void *arg; } pair;
+    struct { void *node; EgoNode *parent; void *resource; EgoVec *position; int id, mode; } setup;
+    struct { void *node; int value; } control;
+    EgoStdMatInit link;
+    EgoPartArg part;
+    struct { EgoChr *target; EgoInt4 *angles; float *origin; } aim;
+} MsgBuf;
+
+typedef struct {
+    Vector direction;   /* 0x00 */
+    Vector reference;   /* 0x10 */
+    MsgBuf u;           /* 0x20 */
+    u8 pad38[8];        /* 0x38 */
+    void *m48d0;        /* 0x40 */
+    void *m47c8;        /* 0x44 */
+    void *mb808;        /* 0x48 */
+    int any_pending;    /* 0x4C (76) */
+    int pendingOffset;        /* 0x50 (80) */
+    int *pend_ptr;      /* 0x54 (84) */
+    float *ref_ptr;     /* 0x58 (88) */
+} Frame;
+
+/* DEBT(FAKE): This C reconstruction reproduces split overlay addresses,
+ * stack-relative message setup and the original LO-to-v0 transfer by hand. */
+void func_01B024F8(Task_09246_24f8 *task)
+{
+    Reg24F8 r2;
+    Reg24F8 r3;
+    uptr r4;
+    Reg24F8 r5;
+    uptr r16;
+    uptr r17;
+    uptr r18 = 0x01B00000;
+    uptr r19;
+    int *s5;
+    Frame stk;
+    Effect *effect = task->effect;
+
+retry:
+    switch (effect->state) {
+    case 0: {
+        MsgBuf *s0;
+        u8 *s1;
+        EgoVec *s2;
+        void *a0;
+
+        {
+            r2.ip = &D_01B005CC;
+            r19 = 0x01B00000;
+            s0 = &stk.u;
+            r19 = r19 + 0x9A8;
+            r5.i = *r2.ip;
+            r3.u = 1;
+            *(&s0->init.parent) = (EgoNode *)r19;
+            r2.u = r18 + 0xA20;
+            r17 = 0x01B00000;
+            stk.u.init.pool = (EgoTgts *)r2.u;
+            s1 = (u8 *)(r17 + 0x1050);
+            a0 = s0;
+            stk.u.init.source = r5.i;
+            stk.u.init.flags = (u8)r3.u;
+            stk.u.init.mode = 0;
+            EgoTgts_init(a0);
+        }
+
+        s0->bind.parent = (EgoNode *)r19;
+        stk.u.bind.actor = D_01B005D0;
+        stk.u.bind.node = s1;
+        stk.u.bind.flags = 0;
+        func_01B04728(s0);
+
+        s2 = &D_01B010F0;
+        s0->pair.arg = (EgoNode *)r19;
+        stk.u.pair.node = s2;
+        func_01B074C8(s0);
+
+        stk.u.pair.node = s1;
+        s0->pair.arg = &s2->v;
+        func_01B045A0(s0);
+
+        {
+            int id = D_01B005C8;
+            float f0 = 1.0f;
+            void *a0;
+            r17 = 0x01B00000;
+            s2->v.w = f0;
+            s0->setup.parent = (EgoNode *)r19;
+            s0->setup.resource = D_01B00780;
+            s1 = (u8 *)(r17 + 0x9E8);
+            s0->setup.position = s2;
+            a0 = s0;
+            stk.u.setup.id = id;
+            stk.u.setup.node = s1;
+            stk.u.setup.mode = 0;
+            func_01B09F40(a0);
+        }
+
+        stk.u.control.node = s1;
+        stk.u.control.value = 0;
+        func_01B09F08(s0);
+        effect->state = 10;
+        break;
+    }
+    case 10: {
+        void *v0 = D_01B01050;
+        MsgBuf *a1 = &stk.u;
+        int v1 = 0xC2;
+        void *a0;
+        stk.u.control.node = v0;
+        a0 = a1;
+        a1->control.value = v1;
+        func_01B042C8(a0);
+        effect->timer = 0;
+        effect->state++;
+        break;
+    }
+    case 11: {
+        if (effect->timer < 26)
+            break;
+        {
+            EgoVec *s0;
+            EgoVec *s1;
+            EgoIVec *s2;
+            EgoNode *s3;
+            EgoStdMat *s4;
+            MsgBuf *s7;
+
+            int s8;
+            float f20;
+            {
+                uptr s4_h;
+                uptr s1_h;
+                u8 *c1050;
+                s2 = &D_01B00F90;
+                r2.u = 0x01B00000;
+                s7 = &stk.u;
+                s3 = (EgoNode *)(r2.u + 0x9A8);
+                stk.u.pair.node = s2;
+                s4_h = 0x01B00000;
+                s1_h = 0x01B00000;
+                r16 = 0x01B00000;
+                s1 = (EgoVec *)(s1_h + 0x1120);
+                s4 = (EgoStdMat *)(s4_h + 0x1540);
+                c1050 = (u8 *)(r16 + 0x1050);
+                s7->pair.arg = s3;
+                func_01B07998(s7);
+                f20 = 1.0f;
+                stk.u.pair.node = c1050;
+                s7->pair.arg = &s2->v;
+                func_01B046B8(s7);
+                s0 = &s1[1];
+            }
+            {
+                void *v1_p = &D_01B013F0;
+                void *v0_p;
+                void *v1_p2;
+                r4 = 0x01B00000;
+                r2.u = 0x01B00000;
+                stk.u.link.obj = v1_p;
+                r5.u = r4 + 0x720;
+                v0_p = (void *)(r2.u + 0x780);
+                v1_p2 = (void *)&s1[-1];
+                s7->link.parent = v0_p;
+                s7->link.n0 = v1_p2;
+                s8 = 0;
+                s7->link.n1 = s2;
+                s7->link.n2 = (void *)r5.u;
+                s7->link.ringParent = s3;
+                func_01B08650(s7);
+            }
+            {
+                stk.u.pair.node = &s1[0];
+                s7->pair.arg = s3;
+                func_01B074C8(s7);
+            }
+            {
+                s1[0].v.y = 10.0f;
+                s1[0].v.z = -32.0f;
+                s1[0].v.x = 0.0f;
+                s1[0].v.w = f20;
+                stk.u.pair.node = s0;
+                s7->pair.arg = s3;
+                func_01B074C8(s7);
+            }
+            {
+                float f1 = -1.0f;
+                uptr v1_h = 0x01B00000;
+                float f0 = 2.2f;
+                void *v1_p;
+                uptr v0_h;
+                void *v0_p;
+                v1_p = (void *)(v1_h + 0x13F0);
+                stk.u.link.obj = s4;
+                v0_h = 0x01B00000;
+                s0->v.y = f20;
+                v0_p = (void *)(v0_h + 0x750);
+                s0->v.z = f1;
+                r4 = (uptr)s7;
+                s0->v.w = f0;
+                s7->link.ringParent = s3;
+                s7->link.parent = v1_p;
+                stk.u.link.n0 = &s1[0];
+                s7->link.n1 = v0_p;
+                stk.u.link.n2 = s0;
+                s0->v.x = f20;
+                func_01B08650((void *)r4);
+            }
+            {
+                void *a2 = D_01B0CB7C;
+                r4 = (uptr)&D_01B01A80;
+                stk.u.part.obj = (void *)r4;
+                s4->order = 1;
+                r3.p = D_01B009C8;
+                s7->part.parent = r3.p;
+                r5.p = D_01B0CB50;
+                stk.u.part.transform = s4;
+                stk.u.part.res = a2;
+                s7->part.heap = r5.p;
+                stk.u.part.idx = 0;
+                func_01B0A7B0(s7);
+            }
+            {
+                uptr r60_h;
+                EgoStdMat *d12a0;
+                EgoNode *s2_9a8;
+                r3.grp = &D_01B00A20;
+                if (r3.grp->count > 0) {
+                    int off;
+                    s5 = effect->pending;
+                    r60_h = 0x01B00000;
+                    r17 = 0x01B00000;
+                    r19 = 0x01B00000;
+                    do {
+                        uptr a0_ph;
+                        off = s8 << 2;
+                        r4 = 1;
+                        r2.ip = (int *)((u8 *)s5 + off);
+                        s8++;
+                        *r2.ip = (int)r4;
+                        a0_ph = 0x01B00000;
+                        r4 = a0_ph + 0xA20;
+                        r3.i = ((EgoTgts *)r4)->count;
+                        if (!(s8 < r3.i))
+                            break;
+                    } while (1);
+                    r16 = r60_h + 0xF60;
+                } else {
+                    r16 = 0x01B00000;
+                    r17 = 0x01B00000;
+                    r19 = 0x01B00000;
+                    r16 = r16 + 0xF60;
+                }
+                r2.u = 0x01B00000;
+                s2_9a8 = (EgoNode *)(r2.u + 0x9A8);
+                stk.u.pair.node = (EgoIVec *)r16;
+                r4 = (uptr)s7;
+                s7->pair.arg = s2_9a8;
+                func_01B07998((void *)r4);
+                {
+                    void *a1_p;
+                    void *v0_p;
+                    d12a0 = (EgoStdMat *)(r17 + 0x12A0);
+                    r4 = 0x01B00000;
+                    stk.u.link.obj = d12a0;
+                    a1_p = (void *)(r4 + 0x720);
+                    r3.u = r19 + 0x6F0;
+                    v0_p = (void *)&d12a0[1];
+                    s7->link.ringParent = s2_9a8;
+                    r4 = (uptr)s7;
+                    s7->link.parent = v0_p;
+                    s7->link.n0 = (void *)r3.u;
+                    s7->link.n1 = (EgoIVec *)r16;
+                    s7->link.n2 = a1_p;
+                    ((EgoIVec *)r16)->v.y = 0;
+                    ((EgoIVec *)r16)->v.z = 0;
+                    ((EgoIVec *)r16)->v.x = 0;
+                    func_01B08650((void *)r4);
+                    d12a0[0].order = 1;
+                }
+            }
+        }
+        effect->timer = 0;
+        effect->state++;
+        break;
+    }
+    case 12:
+        effect->timer = 3;
+        effect->state = 13;
+        effect->frame = 0;
+        /* fall through */
+    case 13: {
+        int i = 0;
+        EgoTgts *v0_p = &D_01B00A20_2;
+        int cnt;
+        cnt = v0_p->count;
+        stk.any_pending = 0;
+        if (cnt > 0) {
+            float *ref_v1 = stk.reference;
+
+
+            int targetStride;
+            u8 *sp_reg;
+            u8 *poolBytes = (u8 *)&D_01B00A20;
+            u8 *rotationBytes = (u8 *)D_01B00FC0;
+            u8 *transformBytes = (u8 *)D_01B01690;
+            s5 = effect->pending;
+            stk.ref_ptr = ref_v1;
+            do {
+                float *s2;
+                int *pptr;
+                u8 *tptr;
+                {
+                    targetStride = sizeof(EgoChrSlot);
+                    tptr = poolBytes + i * targetStride;
+                    stk.u.pair.arg = stk.direction;
+                    r4 = (uptr)&((Frame *)sp_reg)->u;
+                }
+                s2 = (float *)&D_01B010F0.v;
+                r3.i = i << 2;
+                pptr = (int *)((u8 *)s5 + r3.i);
+                stk.pendingOffset = r3.i;
+                stk.pend_ptr = pptr;
+                stk.u.pair.node = &((EgoTgts *)tptr)->slots[0].character;
+                func_01B045A0((void *)r4);
+
+                {
+                    float *a0_d = stk.direction;
+                    float *a1_d = stk.direction;
+                    sceVu0SubVector(a0_d, a1_d, s2);
+                }
+                sceVu0Normalize(stk.direction, stk.direction);
+                {
+                    uptr a1_h = 0x01B00000;
+                    float *a1_m;
+                    a1_m = (float *)(a1_h + 0x1340);
+                    sceVu0Normalize(stk.ref_ptr, a1_m);
+                }
+                {
+                    int pv0;
+                    r4 = (uptr)stk.pend_ptr;
+                    pv0 = *(int *)r4;
+                    if (pv0 != 0) {
+                        float *a1_r = stk.ref_ptr;
+                        float dot;
+                        float lim;
+                        dot = sceVu0InnerProduct(stk.direction, a1_r);
+                        lim = -0.9f;
+                        if (dot <= lim) {
+                            MsgBuf *s0;
+                            int rotationStride;
+                            EgoNode *s3;
+                            EgoIVec *s4;
+                            EgoVec *s2_pos;
+                            EgoVec *s1_scl;
+                            float f20;
+                            {
+                                void *rv0;
+                                uptr s3_h;
+                                rotationStride = sizeof(EgoIVec);
+                                s3_h = 0x01B00000;
+                                s0 = &((Frame *)sp_reg)->u;
+                                rv0 = rotationBytes + i * rotationStride;
+                                s3 = (EgoNode *)(s3_h + 0x9A8);
+                                s0->pair.arg = s3;
+                                f20 = 1.0f;
+                                stk.u.pair.node = rv0;
+                                func_01B07998(s0);
+                            }
+                            {
+                                EgoChr *tv0;
+                                EgoIVec *rv1;
+                                s0->aim.origin = s2;
+                                tv0 = &((EgoTgts *)(poolBytes + i * targetStride))->slots[0].character;
+                                rv1 = (EgoIVec *)(rotationBytes + i * rotationStride);
+                                stk.u.aim.target = tv0;
+                                stk.u.aim.angles = &rv1->v;
+                                func_01B046F0(s0);
+                            }
+                            {
+                                uptr v0_h2;
+                                uptr v0_r;
+                                uptr v1_h2;
+                                uptr v1_s;
+                                r17 = (u32)(i * rotationStride);
+                                v0_h2 = 0x01B00000;
+                                v0_r = v0_h2 + 0xFC0;
+                                v1_h2 = 0x01B00000;
+                                r3.u = v1_h2 + 0x1180;
+                                s0->pair.arg = s3;
+                                r4 = (uptr)s0;
+                                s4 = (EgoIVec *)(r17 + v0_r);
+                                s2_pos = (EgoVec *)(r17 + r3.u);
+                                r2.i = s4->v.y;
+                                v1_s = (uptr)D_01B01210;
+                                stk.u.pair.node = s2_pos;
+                                r2.i -= 0x2000;
+                                s1_scl = (EgoVec *)(r17 + v1_s);
+                                s4->v.y = r2.i;
+                                func_01B074C8((void *)r4);
+                            }
+                            {
+                                EgoChr *tv1;
+                                tv1 = &((EgoTgts *)(poolBytes + i * targetStride))->slots[0].character;
+                                stk.u.pair.arg = &s2_pos->v;
+                                stk.u.pair.node = tv1;
+                                func_01B045A0(s0);
+                            }
+                            {
+                                float f1 = s2_pos->v.y;
+                                float f0 = 0.1f;
+                                s2_pos->v.w = f20;
+                                f1 = f1 - f0;
+                                stk.u.pair.node = s1_scl;
+                                s0->pair.arg = s3;
+                                s2_pos->v.y = f1;
+                                func_01B074C8(s0);
+                            }
+                            {
+                                float f0 = 0.7f;
+                                void *xf;
+                                s1_scl->v.z = f20;
+                                s1_scl->v.w = f0;
+                                xf = transformBytes + i * sizeof(EgoStdMat);
+                                s0->link.ringParent = s3;
+                                r2.p = D_01B00780;
+                                stk.u.link.obj = xf;
+                                s0->link.parent = r2.p;
+                                stk.u.link.n0 = s2_pos;
+                                stk.u.link.n1 = s4;
+                                stk.u.link.n2 = s1_scl;
+                                s1_scl->v.y = f20;
+                                s1_scl->v.x = f20;
+                                func_01B08650(s0);
+                            }
+                            {
+                                void *xf __asm__(PORT_SYMBOL("lo")) = transformBytes + i * sizeof(EgoStdMat);
+                                void *v1_b;
+                                void *a2_p;
+                                int a3_1;
+                                void *t0_p;
+                                int v0_1;
+                                r4 = (uptr)D_01B01B80;
+                                v1_b = (void *)(r4 + (i * sizeof(EgoNdPart)));
+                                r5.p = D_01B009C8;
+                                a2_p = D_01B0CB50;
+                                a3_1 = 1;
+                                stk.u.part.transform = r2.p;
+                                t0_p = D_01B0CB7C;
+                                r4 = (uptr)*(EgoStdMat *volatile *)&stk.u.part.transform; /* DEBT(FAKE): volatile stack read steers load order */
+                                v0_1 = 1;
+                                ((EgoStdMat *)r4)->order = v0_1;
+                                stk.u.part.obj = v1_b;
+                                s0->part.parent = r5.p;
+                                stk.u.part.res = t0_p;
+                                s0->part.heap = a2_p;
+                                s0->part.idx = a3_1;
+                                func_01B0A7B0(s0);
+                            }
+                            {
+                                r3.b = poolBytes + i * targetStride;
+                                MsSetDamage(D_01B005D0, ((EgoTgts *)r3.b)->slots[0].character.id, 0);
+                            }
+                            {
+                                r3.ip = stk.pend_ptr;
+                                *r3.ip = 0;
+                            }
+                        }
+                    }
+                }
+                {
+                    int *pv0;
+                    uptr a0_h;
+                    int pcnt;
+                    int pval;
+                    int ap;
+                    int cond;
+                    r4 = (u32)stk.pendingOffset;
+                    i++;
+                    pv0 = (int *)((u8 *)s5 + r4);
+                    a0_h = 0x01B00000;
+                    r4 = a0_h + 0xA20;
+                    pcnt = ((EgoTgts *)r4)->count;
+                    pval = *pv0;
+                    ap = stk.any_pending;
+                    cond = (i < pcnt);
+                    ap |= pval;
+                    stk.any_pending = ap;
+                    if (!cond)
+                        break;
+                }
+            } while (1);
+        }
+        {
+            EgoIVec *rot;
+            r3.i = stk.any_pending;
+            r4 = 0x01B00000;
+            if (r3.i == 0)
+                effect->state++;
+            rot = (EgoIVec *)(r4 + 0xF60);
+            rot->v.y -= 0x1000;
+        }
+        break;
+    }
+    case 14:
+        stk.u.control.node = D_01B01050;
+        func_01B041E8(&stk.u);
+        if (stk.u.control.value) {
+            effect->state = 10000;
+            goto retry; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
+        }
+        break;
+    case 10000:
+        stk.m48d0 = D_01B01050;
+        func_01B048D0(&stk.m48d0);
+        stk.m47c8 = D_01B01050;
+        func_01B047C8(&stk.m47c8);
+        stk.mb808 = task->node;
+        EgoListItm_unlink(&stk.mb808);
+        break;
+    }
+    effect->timer++;
+}

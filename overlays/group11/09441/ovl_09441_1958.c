@@ -1,0 +1,55 @@
+#include "scene.h"
+#include "ovl_resident.h"
+
+extern s32 D_01B00590[];
+
+extern float effect_target_get_yaw(s32);
+extern void effect_get_enemies_center_pos(void *);
+extern void func_01B00C70(P8Motion *);
+
+void func_01B01958(void) {
+    float v[4];
+    SceneWork_09441 *s = D_01B093A8;
+    s32 id;
+    s32 *p;
+    s32 res;
+    s32 idx;
+
+    effect_target_get_pos(-1, s->origin, 0);
+    s->initialYaw = effect_target_get_yaw(-1);
+    id = MsGetBattleScene();
+    res = -1;
+    p = D_01B00590;
+    idx = 0;
+    while (*p != -1) {
+        if (*p == id) {
+            res = idx;
+            break;
+        }
+        p++;
+        idx++;
+    }
+    if (res < 0) {
+        effect_get_enemies_center_pos(s->center);
+    } else {
+        effect_target_get_pos(0, s->center, 4);
+    }
+    s->center[1] = s->origin[1];
+    vec3_dir_to_pitch_yaw(v, s->origin, s->center);
+    {
+
+        float y = *(volatile float *)&v[1];
+
+        volatile SceneWork_09441 *state = s;
+        state->turnFrames = 0x10;
+        state->characterKey = -1;
+        state->ready = 0;
+        {
+
+            P8Motion *q = &D_01B09388;
+            s->targetYaw = y;
+            q->done = 1;
+            func_01B00C70(q);
+        }
+    }
+}

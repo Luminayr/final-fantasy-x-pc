@@ -1,0 +1,10 @@
+#define TT_RING_STR_INIT D_01B042A8
+#define TT_RING_STR_END D_01B042B8
+#define TT_RING_FN_LOG func_01B03408
+#define TT_RING_FN_ERR func_01B03438
+
+#define TT_RING_FN_INIT func_01B03D28
+#define TT_RING_FN_UPDATE func_01B03DD8
+#define TT_RING_FN_END func_01B03F30
+
+#include "../../timed_effect_ring.inc.c"

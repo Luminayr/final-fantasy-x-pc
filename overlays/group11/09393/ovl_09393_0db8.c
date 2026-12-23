@@ -1,0 +1,71 @@
+#include "p8_motion.h"
+/* EE Battle-Effect Overlay: group 0x11, file 09393 (shared 0x01B00DB8..0x01B00EB4, also in 09635)
+ * Load base: 0x01B00000, .text: 0x01B00DB8..0x01B00EB4 (1 function)
+ */
+#include "effect_script.h"
+#include "common.h"
+#include "vu0.h"
+
+typedef struct Vec4_09393_0db8 {
+    float x, y, z, w;
+} Vec4_09393_0db8;
+
+
+typedef struct Mat40 {
+    u8 pad00[0x30];
+    Vec4_09393_0db8 pos;
+} Mat40;
+
+typedef struct Work09393 {
+    u8 pad0000[0x18F0];
+    Mat40 unk18F0[3];    /* 0x18F0 */
+    Vec4_09393_0db8 unk19B0[3];     /* 0x19B0 */
+    Vec4_09393_0db8 unk19E0[3];     /* 0x19E0 */
+    u8 pad1A10[0x250];
+    int unk1C60;         /* 0x1C60 */
+} Work09393;
+
+extern EffectScript D_01B07B30;
+extern P8Motion D_01B07B90;
+extern P8Motion D_01B07BB0[3];
+extern Work09393 *D_01B07C10;
+
+int effect_script_run(EffectScript *);
+extern int effect_motion_seq_update(P8Motion *);
+void func_01B00FB0(void);
+void effect_task_free(void *a0);
+
+void func_01B00DB8(void *a0)
+{
+    int r2;
+    int r1;
+    Work09393 *w = D_01B07C10;
+    int i;
+
+    r1 = effect_script_run(&D_01B07B30);
+    r2 = effect_motion_seq_update(&D_01B07B90);
+    {
+        P8Motion *p = D_01B07BB0;
+
+        for (i = 0; i < 3; i++) {
+            effect_motion_seq_update(&p[i]);
+        }
+    }
+
+    {
+        Vec4_09393_0db8 *src = w->unk19E0;
+        u8 *dp = (u8 *)&w->unk18F0[0].pos;
+        for (i = 0; i < 3; ) {
+            MMI_COPY_VEC_A3(dp, src);
+            i++;
+            src++;
+            dp += 0x40;
+
+        }
+    }
+    if (1 == r1 && r2 == r1) {
+        w->unk1C60 = 1;
+        func_01B00FB0();
+        effect_task_free(a0);
+    }
+}

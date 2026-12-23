@@ -1,0 +1,41 @@
+#include "scene.h"
+#include "ovl_resident.h"
+
+extern TargetDamage D_01B006D4[];
+
+s32 ovl_09088_1418(s8 *out)
+{
+    s32 cnt[8];
+    s8 pool[0x100];
+    s32 total = D_01B00620.totalHits;
+    s32 n_targets = D_01B00620.count;
+    s32 j;
+    s32 i;
+
+    if (n_targets >= 2) {
+        for (i = 0; i < n_targets; i++) {
+            TargetDamage *src = &D_01B006D4[i];
+            cnt[i] = src->hits;
+        }
+
+        for (i = 0; i < total; i++) {
+            s32 n = 0;
+            s8 pick;
+            for (j = 0; j < n_targets; j++) {
+                s32 k;
+                for (k = 0; k < cnt[j]; k++) {
+                    pool[n++] = j;
+                }
+            }
+            pick = pool[MsRnd() % n];
+            out[i] = pick;
+            cnt[pick]--;
+        }
+    } else {
+        for (i = 0; i < total; i++) {
+            out[i] = 0;
+        }
+    }
+
+    return total;
+}

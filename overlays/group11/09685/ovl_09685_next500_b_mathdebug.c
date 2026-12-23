@@ -1,0 +1,99 @@
+/* Battle-effect overlay 09685: byte-exact C helpers and callbacks. */
+#include "common.h"
+
+#include "ovl_vec_helpers.h"
+#include "ovl_resident.h"
+extern float D_01B04550[4];
+#include "../../types/TtVec.h"
+
+void func_01B02468(float *m)
+{
+    sceVu0Normalize(m, m);
+    sceVu0Normalize(m + 4, m + 4);
+    sceVu0Normalize(m + 8, m + 8);
+}
+void func_01B024A8(void *a, int b, float *m)
+{
+    Ch_ElemGetMatrix(a, b, m);
+    func_01B02468(m);
+}
+void func_01B024D0(float *dst, float *src)
+{
+    sceVu0CopyVector(dst, src + 8);
+}
+
+void func_01B024D8(float *v)
+{
+    OVL_VEC3_RANDOM_UNIT_BODY(v);
+}
+
+void func_01B025A8(float *m, float scale)
+{
+    sceVu0UnitMatrix(m);
+    m[10] = scale;
+    m[5] = scale;
+    m[0] = scale;
+}
+
+void func_01B025E8(float *a, float *b)
+{
+    float tmp[4];
+
+    sceVu0CopyVector(tmp, a);
+    sceVu0CopyVector(a, b);
+    sceVu0CopyVector(b, tmp);
+}
+
+#define SHARED_FN func_01B02638
+#define SHARED_S1 D_01B04550
+#include "shared/func_01B01DC8_09089.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+
+#define SHARED_FN func_01B02730
+#define SHARED_S1 D_01B04550
+#include "shared/func_01B01EC0_09089.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+
+float func_01B02850(float *v)
+{
+    OVL_VEC3_NORMALIZE_LEN_BODY(v);
+}
+
+int func_01B02910(char *fmt, ...)
+{
+    return 0;
+}
+
+void func_01B02940(char *fmt, ...)
+{
+}
+
+int func_01B02968(char *fmt, ...)
+{
+    return 0;
+}
+
+void func_01B02998(void)
+{
+}
+
+void func_01B029A0(void)
+{
+}
+
+void func_01B029A8(int a, int b)
+{
+}
+
+void func_01B029B0(void)
+{
+}
+
+void func_01B029B8(void)
+{
+}
+void func_01B029C0(void)
+{
+}

@@ -1,0 +1,64 @@
+#ifndef FFX_VU0_DEV_H
+#define FFX_VU0_DEV_H
+
+/* Control registers and data memory of the vector units, for the device library (sceDevVu0*, sceDevVu1*, sceVu0Mem*).
+ * A port has no vector unit that could run a microprogram: in C the status registers read 0 (idle), starting a program does
+ * nothing, and the other registers and the data memory are plain variables (vu0_regs, VU0_DATA_MEM). */
+
+#include "vu0.h"
+
+/* VU0_GET_CONTROL(v, n), VU0_SET_CONTROL(n, v): control register n: 0-15 = integer registers, 16 = status flags, 17 = MAC flags,
+ * 18 = clip flags, 20 = R, 21 = I, 22 = Q. The _NV form is not volatile, so the compiler may move it. n is a literal. */
+static inline u32 vu0m_get_control(int n)
+{
+    switch (n) {
+    case 16: return vu0_regs.status;
+    case 17: return (u32)vu0_regs.mac;
+    case 18: return vu0_regs.clip;
+    case 20: return vu0_regs.r;
+    case 21: return (u32)vu0m_bits(vu0_regs.i);
+    case 22: return (u32)vu0m_bits(vu0_regs.q);
+    }
+    return n < 16 ? vu0_regs.vi[n] : 0;
+}
+static inline void vu0m_set_control(int n, u32 v)
+{
+    switch (n) {
+    case 16: vu0_regs.status = v; break;
+    case 17: vu0_regs.mac = (s32)v; break;
+    case 18: vu0_regs.clip = v; break;
+    case 20: vu0_regs.r = v & 0x7FFFFF; break;
+    case 21: vu0_regs.i = vu0m_float((s32)v); break;
+    case 22: vu0_regs.q = vu0m_float((s32)v); break;
+    default:
+        if (n > 0 && n < 16) {
+            vu0_regs.vi[n] = (u16)v; /* vi0 is always 0 */
+        }
+    }
+}
+#define VU0_GET_CONTROL(v, n) ((v) = vu0m_get_control(n))
+#define VU0_GET_CONTROL_NV(v, n) ((v) = vu0m_get_control(n))
+#define VU0_SET_CONTROL(n, v) vu0m_set_control(n, v)
+
+/* FBRST: reset, force-break and D/T-bit enables, bits 0-3 for VU0 and 8-11 for VU1. VPU-STAT: run state, bits 0-3 for VU0 and
+ * 8-11 for VU1. TPC: address of the VU0 microprogram. VU0_EXEC and VU1_EXEC start the microprogram at an address. */
+#define VU0_GET_FBRST(v) ((v) = 0)
+#define VU0_SET_FBRST(v) ((void)(v))
+#define VU0_GET_VPU_STAT(v) ((v) = 0)
+#define VU0_GET_TPC(v) ((v) = 0)
+#define VU0_EXEC(addr) ((void)(addr))
+#define VU1_EXEC(addr) ((void)(addr))
+
+/* Resets VU0 (FBRST bit 1) and waits for the pipeline, as one block through $t0 */
+#define VU0_RESET_SYNC() ((void)0)
+
+/* Quadword access to VU0 data memory through $vf1 at the quadword address in $vi1, which goes up by one:
+ *   VU0_GET_VF1(q), VU0_GET_VF1_NV(q), VU0_SET_VF1(q)   $vf1 to and from a 128-bit variable
+ *   VU0_MEM_STORE_VF1(), VU0_MEM_LOAD_VF1()             memory[$vi1++] = $vf1, $vf1 = memory[$vi1++] */
+#define VU0_GET_VF1(q) ((void)__builtin_memcpy(&(q), &vu0_regs.vf[1], 16))
+#define VU0_GET_VF1_NV(q) VU0_GET_VF1(q)
+#define VU0_SET_VF1(q) ((void)({ __typeof__(q) _q = (q); __builtin_memcpy(&vu0_regs.vf[1], &_q, 16); }))
+#define VU0_MEM_STORE_VF1() (VU0_DATA_MEM[vu0_regs.vi[1]++ & 0xFF] = vu0_regs.vf[1])
+#define VU0_MEM_LOAD_VF1() (vu0_regs.vf[1] = VU0_DATA_MEM[vu0_regs.vi[1]++ & 0xFF])
+
+#endif /* FFX_VU0_DEV_H */

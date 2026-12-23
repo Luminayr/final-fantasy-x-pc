@@ -1,0 +1,450 @@
+/* tu_204 0x1dbb50-0x1dc7a0: low; ~Ms (config/tu_map.tsv) */
+#include "common.h"
+#include "ffx/battle_core_ext.h"
+#include "ffx/battle_excel.h"
+#include "ffx/battle_tables.h"
+#include "ffx/battle_party_stats.h"
+#include "ffx/battle_number_event.h"
+#include "ffx/menu_aeon.h"
+
+int MsPaymentProcess(BtlChr *c)
+{
+    return c->fF2 == 0;
+}
+
+void MsMenuReadTextDone(CdReadRequest *req) {
+    u32 i = req->user.battle.id;
+    if (i < 0x11) {
+        g_BtlMenuText[i].loading = 0;
+    }
+}
+
+void MsMenuInitText(void) {
+    int i;
+    for (i = 0; i < 17; i++) {
+        MsStructClear(&g_BtlMenuText[i], 0xC);
+    }
+}
+
+int MsMenuReadText(int i, int flag) {
+    if ((u32)i < 0x11) {
+        CdReadArgs arg;
+        BattleExcelFile *r = &g_BtlMenuText[i];
+        arg.key = i;
+        r->loading = 1;
+        r->size = MsGetFileSize(0x27, flag ? 9 : 0x27, i);
+        if (r->data == 0) {
+            Sg_MemSetAlign(0x40);
+            r->data = user_malloc(r->size, 5, g_MsMenuTextMemLabel, i);
+            MsMemCheckRegist(r->data, r->size);
+        }
+        GetCD()->readFile(i, r->data, MsMenuReadTextDone, &arg);
+        return 0;
+    }
+    return -1;
+}
+
+int MsMenuFreeText(u32 i) {
+    BattleExcelFile *r;
+    if (i <= 16) {
+        r = &g_BtlMenuText[i];
+        if (r->data != 0) {
+            if (r->loading != 0) {
+                return -1;
+            }
+            user_free(r->data, 5);
+            MsStructClear(&r, 0xC); /* clears the local pointer, not the record (as compiled) */
+            return 0;
+        }
+    }
+    return -1;
+}
+
+int MsMenuGetTextStatus(u32 i) {
+    if (i < 0x11) {
+        BattleExcelFile *r = &g_BtlMenuText[i];
+        if (r->data != 0) {
+            return r->loading;
+        }
+    }
+    return 0;
+}
+
+u8 *MsMenuGetText(int kind, int id, int hira)
+{
+    u8 *pos;
+    BattleExcelFile *r = &g_BtlMenuText[kind];
+    u8 *res;
+
+    id &= 0xFFF;
+    res = 0;
+    if (r->data != 0 && r->loading == 0) {
+        switch (kind) {
+        case 3:
+        case 16:
+            if (MsGetSaveConfigEnglish() == 1) {
+                r = &g_BtlMenuText[16];
+            }
+            if (r->data != 0 && r->loading == 0) {
+                BattleText *p = MsGetExcelData(id, r->data, &pos);
+                res = pos + p->name.parts[hira & 1].offset;
+            }
+            break;
+        case 7:
+        case 14:
+            if (MsGetSaveConfigEnglish() == 1) {
+                r = &g_BtlMenuText[14];
+            }
+            if (r->data != 0 && r->loading == 0) {
+                BattleText *p = MsGetExcelData(id, r->data, &pos);
+                res = pos + p->name.parts[hira & 1].offset;
+            }
+            break;
+        case 9:
+        case 15:
+            if (MsGetSaveConfigEnglish() == 1) {
+                r = &g_BtlMenuText[15];
+            }
+            if (r->data != 0 && r->loading == 0) {
+                BattleText *p = MsGetExcelData(id, r->data, &pos);
+                res = pos + p->name.parts[hira & 1].offset;
+            }
+            break;
+        case 0:
+            {
+                BattleText *p = MsGetExcelData(id, r->data, &pos);
+                res = pos + p->name.parts[hira & 1].offset;
+            }
+            break;
+        case 1:
+            {
+                BattleText *p = MsGetExcelData(id, r->data, &pos);
+                res = pos + p->name.parts[hira & 1].offset;
+            }
+            break;
+        case 2:
+        case 4:
+        case 5:
+        case 6:
+        case 8:
+        case 10:
+        case 11:
+        case 12:
+        case 13:
+            {
+                BattleText *p = MsGetExcelData(id, r->data, &pos);
+                res = pos + p->name.parts[hira & 1].offset;
+            }
+            break;
+        default:
+            res = 0;
+            break;
+        }
+    }
+    return res;
+}
+
+u8 *MsMenuGetHelp(int kind, int id, int hira)
+{
+    u8 *pos;
+    BattleExcelFile *r = &g_BtlMenuText[kind];
+    u8 *res;
+
+    id &= 0xFFF;
+    res = 0;
+    if (r->data != 0 && r->loading == 0) {
+        switch (kind) {
+        case 0:
+            {
+                BattleText *p = MsGetExcelData(id, r->data, &pos);
+                res = pos + p->name.parts[hira & 1].offset;
+            }
+            break;
+        case 3:
+        case 16:
+            if (MsGetSaveConfigEnglish() == 1) {
+                r = &g_BtlMenuText[16];
+            }
+            if (r->data != 0 && r->loading == 0) {
+                BattleText *p = MsGetExcelData(id, r->data, &pos);
+                res = pos + p->help.parts[hira & 1].offset;
+            }
+            break;
+        case 7:
+        case 14:
+            if (MsGetSaveConfigEnglish() == 1) {
+                r = &g_BtlMenuText[14];
+            }
+            if (r->data != 0 && r->loading == 0) {
+                BattleText *p = MsGetExcelData(id, r->data, &pos);
+                res = pos + p->help.parts[hira & 1].offset;
+            }
+            break;
+        case 9:
+        case 15:
+            if (MsGetSaveConfigEnglish() == 1) {
+                r = &g_BtlMenuText[15];
+            }
+            if (r->data != 0 && r->loading == 0) {
+                BattleText *p = MsGetExcelData(id, r->data, &pos);
+                res = pos + p->help.parts[hira & 1].offset;
+            }
+            break;
+        case 1:
+            {
+                BattleText *p = MsGetExcelData(id, r->data, &pos);
+                res = pos + p->help.parts[hira & 1].offset;
+            }
+            break;
+        case 2:
+        case 4:
+        case 5:
+        case 6:
+        case 8:
+        case 10:
+        case 11:
+        case 12:
+        case 13:
+            {
+                BattleText *p = MsGetExcelData(id, r->data, &pos);
+                res = pos + p->help.parts[hira & 1].offset;
+            }
+            break;
+        default:
+            res = 0;
+            break;
+        }
+    }
+    return res;
+}
+
+u8 *MsMenuGetBtlEndText(int a, int b)
+{
+    return MsMenuGetText(4, a, b);
+}
+
+u8 *MsGetRomBtlText(int a, int b)
+{
+    return MsMenuGetText(0, a, b);
+}
+
+MenuCommandEntry *MsMenuStatusNum(int a, u8 **b)
+{
+    return MsGetExcelData(a, g_StatusRom, b);
+}
+
+int MsMenuStatusNumSize(void)
+{
+    return MsGetExcelDataNum(g_StatusRom, 0);
+}
+
+int MsMenuCheckLook(void) {
+    int i;
+    if (g_BtlDebugLookAll != 0) {
+        return -1;
+    }
+    for (i = 0; i < 18; i++) {
+        BtlChr *c = MsGetChr(i);
+        if ((c->params.abilityFlags[0] & 1) && c->condition.bytes.death == 0 && MsAutoCommandStatusCheck(c, 1, 1, 0) != 0) {
+            return -1;
+        }
+    }
+    return 0;
+}
+
+int MsMenuCheckChrLook(int id)
+{
+    BtlChr *c;
+
+    if (g_BtlDebugLookAll == 0) {
+        id &= 0xFF;
+        c = MsGetChr(id);
+        if (MsGetRamChrMonster(id) == 0 || ((c->params.specialFlags >> 3) & 1)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int MsMenuCheckChrLive(int arg)
+{
+    u8 id = arg;
+    return MsGetChr(id)->params.statusFlags2 & 1;
+}
+
+u8 MsMenuAbsElement(u8 id)
+{
+    return MsGetChr(id)->params.elementAbsorb;
+}
+
+u8 MsMenuInvElement(u8 id)
+{
+    return MsGetChr(id)->params.elementNull;
+}
+
+u8 MsMenuHalfElement(u8 id)
+{
+    return MsGetChr(id)->params.elementResist;
+}
+
+u8 MsMenuWeakElement(u8 id)
+{
+    return MsGetChr(id)->params.elementWeak;
+}
+
+int MsMenuBitStatus(int arg)
+{
+    u8 id = arg;
+    return MsGetChr(id)->params.statusFlags;
+}
+
+u8 *MsMenuCountStatus(int arg)
+{
+    u8 id = arg;
+    return MsGetChr(id)->params.statusTurns;
+}
+
+int MsMenuBitStatus2(int arg)
+{
+    u8 id = arg;
+    return MsGetChr(id)->params.statusFlags2;
+}
+
+u8 *MsMenuDefBitStatus(int id)
+{
+    return &MsGetChr((u8)id)->params.statusResist[0];
+}
+
+u8 *MsMenuDefCountStatus(int id)
+{
+    return &MsGetChr((u8)id)->params.statusResist[12];
+}
+
+u16 MsMenuDefBitStatus2(int id)
+{
+    return MsGetChr((u8)id)->params.extraStatusResist;
+}
+
+int MsCheckLeftWindow(int id)
+{
+    int ret = 0;
+    BtlChr *c = MsGetChr(id);
+    int i;
+
+    for (i = 0; i < 8; i++) {
+        u16 cmd = btl_ply_win[id].left[i];
+        if (cmd != 0xFF) {
+            BattleActionData *com = MsGetComData(cmd, 0);
+            if (MsGetCommandUse(id, cmd) == 0) {
+                if (com->overdriveCost != 0) {
+                    if (c->params.overdrive >= c->params.maxOverdrive || D_003172F0.f3C != 0) {
+                        ret |= 2;
+                    }
+                } else {
+                    ret |= 1;
+                }
+            }
+        }
+    }
+    return ret;
+}
+
+void *MsGetMenuChrInfo(int id, int kind)
+{
+    u8 *result = 0;
+    int hira = MsGetSaveConfigHiragana();
+
+    if ((id >> 12) != 0) {
+        BattleText *com = MsGetComData(id, &result);
+        return result = result + com->help.packed[hira];
+    } else {
+        BtlChr *chr = 0;
+        if (MsGetChrTop() != 0) {
+            u8 *tbl;
+            int idx;
+
+            chr = MsGetChr(id);
+            tbl = g_BtlFileText;
+            idx = 0xFF;
+            switch (kind) {
+            case 1:
+                idx = chr->infoIndex;
+                break;
+            case 2:
+                idx = chr->detailIndex;
+                break;
+            }
+            if (idx != 0xFF && tbl != 0) {
+                result = tbl + *(u16 *)(((idx * 2 + hira) << 2) + (uptr)tbl);
+            }
+        }
+        if (result != 0) {
+            return result;
+        }
+        if (MsGetRamChrMonster(id) == 0) {
+            u8 *base;
+            BattleText *p = MsGetExcelData(id, g_MsPlayerDataTable, &base);
+
+            switch (kind) {
+            case 0:
+                return result = base + p->name.parts[hira].offset;
+            case 1:
+                return result = base + p->help.parts[hira].offset;
+            case 2:
+                return result = base + p->help.parts[hira].offset;
+            }
+        } else if (chr != 0) {
+            MonsterData *tbl = chr->monsterData[MsGetSaveConfigEnglish()];
+
+            switch (kind) {
+            case 0:
+                break;
+            case 1:
+                return result = tbl->text + tbl->info[hira].offset;
+            case 2:
+                return result = tbl->text + tbl->detail[hira].offset;
+            }
+        }
+    }
+    return result;
+}
+
+int MsMenuGetChrSkipCommand(int id)
+{
+    int r = 0;
+
+    if (D_003172F0.f52 != 0) {
+        r = 0xFF;
+    } else if (D_003172F0.f2130 != 0) {
+        r = MsGetChr(id)->params.skipCommand;
+    }
+    return r;
+}
+
+void MsMenuOpenTitleWindow(int a, int v)
+{
+    if (TOBtlOpenSignWindow(a)) {
+        D_003172F0.f2101 = v;
+        D_003172F0.f2102 = v;
+    }
+}
+
+void MsMenuCloseTitleWindow(int keep) {
+    if (keep != 0 && D_003172F0.f2101 > D_003172F0.f2102 - 45) {
+        D_003172F0.f2101 = 45 - (D_003172F0.f2102 - D_003172F0.f2101);
+        return;
+    }
+    D_003172F0.f2101 = 0;
+    D_003172F0.f2102 = 0;
+    TOBtlCloseSignWindow();
+}
+
+void MsSetBtlSetCommandFlag(u8 v)
+{
+    g_BtlSetCommandFlag = v;
+}
+
+u8 *MsMenuGetMenu1Text(int a, int b)
+{
+    return MsMenuGetText(1, a, b);
+}

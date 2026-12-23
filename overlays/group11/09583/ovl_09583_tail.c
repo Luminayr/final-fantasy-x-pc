@@ -1,0 +1,73 @@
+/* Overlay 9583: scalar normalization, debug stubs and timed callbacks. */
+
+#include "timed_effect.h"
+extern char D_01B01BC0[];
+extern char D_01B01BD0[];
+
+void *func_002EF0D0(void *p, int v, int n);
+double func_002ED038(float f);
+double func_002E9290(double d);
+float func_002EC440(double d);
+
+int func_01B016E8(void)
+{
+    return 1;
+}
+
+int func_01B016F0(void)
+{
+    return 1;
+}
+
+#define SHARED_FN func_01B016F8
+#include "shared/func_01B00F60_09528.inc.c"
+#undef SHARED_FN
+
+int func_01B017B8(char *fmt, ...)
+{
+    return 0;
+}
+
+void func_01B017E8(char *fmt, ...)
+{
+}
+
+int func_01B01810(char *fmt, ...)
+{
+    return 0;
+}
+
+void func_01B01840(void)
+{
+}
+
+void func_01B01848(void)
+{
+}
+
+void func_01B01850(int a, int b)
+{
+}
+
+#define SHARED_FN func_01B01858
+#define SHARED_S1 func_01B017B8
+#define SHARED_S2 D_01B01BC0
+#define SHARED_S3 func_01B017E8
+#include "shared/func_01B02158_09089.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3
+
+int func_01B01908(TtRing *r)
+{
+#include "timed_effect_update.inc"
+}
+
+#define SHARED_FN func_01B01A60
+#define SHARED_S1 func_01B017E8
+#define SHARED_S2 D_01B01BD0
+#include "shared/func_01B01098_09336.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2

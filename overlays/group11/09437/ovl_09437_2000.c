@@ -1,0 +1,28 @@
+#include "common.h"
+
+#include "vector_ops.h"
+#include "ovl_resident.h"
+typedef struct {
+    float x, y, z, w;
+} __attribute__((aligned(16))) Vec4;
+
+#include "../../types/Sub260.h"
+
+#include "../../types/Ovl09494Work_09437.h"
+
+extern Ovl09494Work_09437 *D_01B0A310;
+
+extern void *effect_target_get_handle(int);
+
+void func_01B01F90(void)
+{
+    Ovl09494Work_09437 *w = D_01B0A310;
+    w->w1F14 = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
+}
+
+void func_01B01FE0(void)
+{
+    Ovl09494Work_09437 *w = D_01B0A310;
+    op_et_weapon_afterimage_fade(w->w1F14);
+    w->w1F14 = -1;
+}

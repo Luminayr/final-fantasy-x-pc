@@ -1,0 +1,111 @@
+#include "scene.h"
+
+#include "vector_ops.h"
+#include "ovl_resident.h"
+#include "externs.h"
+
+extern P8PppMgr D_01B08FE0;
+extern Scene9642 *D_01B09148;
+
+extern void effect_target_set_org_mtx(int, void *);
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+extern void effect_color_flash_start(ColorTrack *, int);
+extern void effect_zoom_blur_start(Burst *, int);
+
+void func_01B01590(void)
+{
+    Scene9642 *w = D_01B09148;
+    P8PObj *p;
+    float a;
+
+    p = &w->objects[4];
+    particle_mgr_start(&D_01B08FE0, p, 0, 0, 0, 0, 0.00069999998f);
+    copy_vec4_a3(&p->trans.v, &w->emissionPosition.v);
+    p->rot.v.y = w->heading;
+    p->trans.v.y -= 15.0f;
+
+    p = &w->objects[5];
+    particle_mgr_start(&D_01B08FE0, p, 0, 0, 0, 0, 0.000525f);
+    copy_vec4_a3(&p->trans.v, &w->emissionPosition.v);
+    {
+        float f_d48 = w->heading;
+        float f_pi4 = 0.785398185f;
+        float a1;
+        a1 = f_d48 + f_pi4;
+        if (a1 > 3.14159274f) {
+            a1 -= 6.28318548f;
+        } else if (a1 < -3.14159274f) {
+            a1 += 6.28318548f;
+        }
+        p->rot.v.y = a1;
+    }
+    {
+        float f15 = 15.0f;
+        p->rot.v.z = 0.785398185f;
+        p->trans.v.y -= f15;
+        p->offset.v.x = f15;
+    }
+
+    p++;
+    particle_mgr_start(&D_01B08FE0, p, 0, 0, 0, 0, 0.00034999999f);
+    copy_vec4_a3(&p->trans.v, &w->emissionPosition.v);
+    a = w->heading + -0.785398185f;
+    if (a > 3.14159274f) {
+        a -= 6.28318548f;
+    } else if (a < -3.14159274f) {
+        a += 6.28318548f;
+    }
+    p->rot.v.y = a;
+    {
+        float y = p->trans.v.y;
+        float fifteen = 15.0f;
+        float c8 = -0.785398185f;
+        float e0 = -15.0f;
+        y -= fifteen;
+        p->rot.v.z = c8;
+        p->trans.v.y = y;
+        p->offset.v.x = e0;
+    }
+
+    copy_vec4_a3(&w->poses[1].position.v, &w->restorePosition.v);
+    effect_target_set_org_mtx(1, w->transforms[2].r);
+    copy_vec4_a3(&w->poses[2].rotation.v, &w->poses[1].rotation.v);
+    copy_vec4_a3(&w->poses[2].position.v, &w->poses[1].position.v);
+    effect_target_make_scale_rot_mtx(1, w->transforms[2].r, &w->poses[2].rotation.v);
+    copy_vec4_a3(&w->transforms[2].r[3].v, &w->poses[2].position.v);
+    effect_target_set_calc_norm(1, 1);
+
+    {
+        ColorTrack *s9a0 = &w->flash;
+        s9a0->start[2] = 0x80;
+        s9a0->start[1] = 0x80;
+        s9a0->start[0] = 0x80;
+        s9a0->start[3] = 0x80;
+        s9a0->end[0] = 0x80;
+        s9a0->end[1] = 0x80;
+        s9a0->end[2] = 0x80;
+        s9a0->blend = 0x48;
+        s9a0->end[3] = 0;
+        s9a0->delay = 0;
+        s9a0->fix = 0;
+        effect_color_flash_start(s9a0, 0x18);
+    }
+
+    {
+        Burst *sc00 = &w->burst;
+        sc00->color[0] = 0x80;
+        sc00->color[1] = 0x80;
+        sc00->color[2] = 0x80;
+        sc00->color[3] = 0x30;
+        sc00->mode = 4;
+        sc00->scale = 0.05f;
+        sc00->phase = 0;
+        sc00->timer = 0;
+        sc00->start = 0;
+        sc00->end = 0;
+        effect_zoom_blur_start(sc00, 0x32);
+    }
+
+    Sg_SetFocus(0, 0);
+    Sg_SetFocus(1, 0);
+}

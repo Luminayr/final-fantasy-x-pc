@@ -1,0 +1,18 @@
+#include "ffx/model_work.h"
+#include "common.h"
+
+extern void *D_01B0A488;
+
+void *effect_target_get_handle(int a0);
+void effect_target_set_texture_base(int a0, int a1, int a2);
+void *Sg_PacketGetPtr(void);
+struct Chr;
+
+void func_01B01F28(void)
+{
+    void *s0 = effect_target_get_handle(0);
+
+    effect_target_set_texture_base(0, 0x3C00, 0x2EE0);
+    op_mdc_all_make_delhide(D_01B0A488, s0, 2, Sg_PacketGetPtr());
+    effect_target_set_texture_base(0, -1, -1);
+}

@@ -1,0 +1,16 @@
+#include "common.h"
+
+#include "ovl_resident.h"
+extern void func_01B03508(void *, int, void *);
+extern void func_01B03608(void *, float);
+extern void func_01B03698(void *, void *);
+
+#define SHARED_FN func_01B01628
+#define SHARED_S1 func_01B03508
+#define SHARED_S2 func_01B03698
+#define SHARED_S3 func_01B03608
+#include "shared/func_01B00D60_09089.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3

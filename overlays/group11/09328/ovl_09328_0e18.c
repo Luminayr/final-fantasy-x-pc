@@ -1,0 +1,82 @@
+#include "effect_vector_copy.h"
+#include "p8_motion.h"
+#include "particle_flight.h"
+#include "vu0.h"
+#include "ovl_resident.h"
+#include "externs.h"
+
+extern P8Motion D_01B064B8;
+extern P8PppMgr D_01B06528;
+extern void *D_01B0656C;
+extern void effect_task_terminate_after_delay(P8Task *);
+extern void particle_apply_damage(P8PObj *);
+
+extern int effect_motion_seq_update(P8Motion *);
+extern void effect_vec_copy(void *, void *);
+extern s32 effect_sound_seq_update(void *);
+extern s32 particle_mgr_update(void *, void *);
+extern P8PObj *particle_obj_pool_alloc(void);
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+extern void func_01B011C0(Flight *);
+extern s32 effect_target_get_chr_id(s32);
+
+void ovl_09328_0e18(P8Task *s2)
+{
+    EffectVec v;
+    s32 s1 = effect_motion_seq_update(&D_01B064B8);
+    s32 s0;
+    s32 r;
+
+    effect_target_get_pos(-1, &v, 0);
+    effect_vec_copy(D_01B064E0, &v);
+    s0 = effect_sound_seq_update(D_01B064E0);
+    r = particle_mgr_update(&D_01B06528, D_01B0656C);
+    if (r == 1 && s1 == 1 && s0 == 1) {
+        s2->arg.value = 3;
+        s2->top->fn = effect_task_terminate_after_delay;
+    }
+}
+
+void ovl_09328_0ed8(Flight *s0)
+{
+    if (s0->pos.x > -55.0f && s0->pos.x < 55.0f && s0->pos.z > -91.0f && s0->pos.y >= 0.0f) {
+        P8PObj *obj;
+
+        s0->flags |= 2;
+        if (s0->vel.y != 0.0f) {
+            float t = 1.0f - (-(s0->pos.y - s0->vel.y) / s0->vel.y);
+            s0->pos.x -= s0->vel.x * t;
+            s0->pos.z -= s0->vel.z * t;
+        }
+        s0->pos.y = 0.0f;
+        {
+            u_long128 *dst = (u_long128 *)&s0->target;
+            u_long128 *src = (u_long128 *)&s0->pos;
+
+            copyEffectVector(dst, src);
+            obj = particle_obj_pool_alloc();
+            if (obj != 0) {
+                u_long128 *out;
+
+                particle_mgr_start(&D_01B06528, obj, 0, 0, 0, 0, 0.12f);
+                out = (u_long128 *)&obj->trans;
+
+                copyEffectVector(out, dst);
+            }
+        }
+        s0->cbMove = 0;
+        func_01B011C0(s0);
+    }
+}
+
+void ovl_09328_1040(Flight *s1)
+{
+    P8PObj *s0 = particle_obj_pool_alloc();
+
+    if (s0 != 0) {
+        particle_mgr_start(&D_01B06528, s0, 0, 0, 0, particle_apply_damage, 0.12f);
+        sceVu0CopyVector(&s0->trans, &s1->target);
+        s0->param.chr = effect_target_get_chr_id(s1->index);
+        func_01B011C0(s1);
+    }
+}

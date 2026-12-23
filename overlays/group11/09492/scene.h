@@ -1,0 +1,46 @@
+#ifndef OVL_09492_SCENE_H
+#define OVL_09492_SCENE_H
+
+#include "p8_motion.h"
+#include "effect_script.h"
+#include "vu0_overlay.h"
+
+typedef struct {
+    P8PObj parts[6];
+    float initialRotation[4], targetRotation[4], turnRotation[4]; /* 0x720 */
+    float destination[4], approach[4], waypoint[4];
+    u8 pad780[0x20];
+    float pivot[4], start[4], end[4];
+    u8 attachments[6][0x40];
+    int side, next, count; /* 0x950 */
+    int remaining, duration, turnFrames, phase;
+    int preset, alternate, limitRadius, alternateSide, unk97C;
+    u8 targets[16];
+} TargetMotion_09492;
+
+typedef struct {
+    u8 pad00[0x260];
+    float origin[4];
+    u8 pad270[0x10];
+    TargetMotion_09492 motion; /* 0x280 */
+    u8 padC10[0x120];
+    float yaw;
+    int character, done;
+} TargetScene;
+
+typedef struct {
+    int unk0, count;
+} TargetList;
+
+extern P8Motion D_01B09078;
+extern TargetList D_01B00678;
+extern P8PppMgr D_01B08FD0;
+extern TargetScene *D_01B09098;
+
+static __inline__ void copy_vec4_a3(void *dst, void *src)
+{
+    MMI_COPY_LQ_A3_SRC(src);
+    MMI_COPY_SQ_A3(dst);
+}
+
+#endif

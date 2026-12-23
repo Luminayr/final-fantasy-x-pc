@@ -1,0 +1,112 @@
+/* tu_158 0x199e00-0x19a1a0: medium; rcbgTrx (config/tu_map.tsv) */
+#include "common.h"
+#include "ffx/yi_scene_ext.h"
+#include "ffx/yi_map.h"
+#include "ffx/rc_bg_ext.h"
+#include "ffx/field_particle.h"
+#include "ffx/yi_snd_req.h"
+
+u8 *rcbgSceneGetLayerPixelsStub(W3Pool *p, int idx, int *w, int *h)
+{
+    return 0;
+}
+
+int rcbgSceneGetLayerAlpha(W3Pool *p, int idx, int x, int y)
+{
+    W3Voice *v = &p->voices[idx];
+    int dx;
+    int dy;
+    int size[2];
+    int w;
+    int h;
+    u8 *pix;
+    u8 *pal;
+
+    dx = x - v->i0C;
+    dy = y - v->i10;
+    w = v->i04;
+    h = v->i08;
+    size[0] = w;
+    size[1] = h;
+    if (dx < 0 || dy < 0 || dx >= w || dy >= h) {
+        return 0;
+    }
+    pix = rcbgSceneGetLayerPixelsStub(p, idx, &size[0], &size[1]);
+    pal = rcbgLayerGetPalData(v);
+    return pal[pix[dx + v->i24 + (dy + v->i28) * size[0]] * 4 + 3];
+}
+
+W3Img *rcbgTrxNew(void) {
+    W3Img *p = _rcAlloc(sizeof(W3Img), g_RcbgTrxSrcFileName, 0x1C);
+
+    rcbgTrxInit(p);
+    return p;
+}
+
+void rcbgTrxDelete(W3Item *item)
+{
+    W3Img *img = (W3Img *)item;
+
+    rcbgTrxFini(img);
+    _rcFree(img);
+}
+
+void rcbgTrxInit(W3Img *o) {
+    o->item.id = 0x20002;
+    o->item.dtor = rcbgTrxDelete;
+    o->item.update = 0;
+    o->item.draw = rcbgTrxDraw;
+    o->flags = 0;
+    o->trxreg = 0;
+    o->trxpos = 0;
+    o->bitbltbuf = 0;
+    o->frameCount = 0;
+    o->stride = 0;
+    o->buf = 0;
+    o->pendingFrame = -1;
+}
+
+void rcbgTrxFini(W3Img *img)
+{
+    if (img->flags & 1) {
+        if (img->buf != 0) {
+            _rcFree(img->buf);
+            img->buf = 0;
+        }
+    }
+}
+
+void rcbgTrxSetRegsAlloc(void *o, short a, short b, short c, short d, short e, short f, short g, int x) {
+    rcbgTrxSetRegs(o, a, b, c, d, e, f, g);
+    rcbgTrxAllocEntries(o, c, f, g, x);
+}
+
+/* old-style definition: the shorts arrive promoted to int (callers use the int prototype) */
+void rcbgTrxSetRegs(p, a, b, c, d, e, f, g)
+    void *p;
+    short a, b, c, d, e, f, g;
+{
+    W3Img *img = p;
+
+    img->bitbltbuf = (s64)a << 32 | (s64)b << 48 | (s64)c << 56;
+    img->trxpos = (s64)d << 32 | (s64)e << 48;
+    img->trxreg = (s64)f | (s64)g << 32;
+}
+
+void rcbgTrxAllocEntries(void *p, short kind, short w, short h, int n)
+{
+    W3Img *img = p;
+
+    img->frameCount = n;
+    switch (kind) {
+    case 0x13:
+        img->stride = w * h + 0x10;
+        break;
+    case 0:
+        img->stride = w * h * 4 + 0x10;
+        break;
+    }
+    img->buf = _rcAlloc(img->stride * img->frameCount, g_RcbgTrxSrcFileName, 0x6B);
+    img->flags |= 1;
+    rcbgTrxInitImageTags(img);
+}

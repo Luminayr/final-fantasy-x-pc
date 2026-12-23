@@ -1,0 +1,23 @@
+#include "externs.h"
+/* 09391 rank helper (112 B). */
+
+
+extern int MsGetDamageInfoNext(int a, int b, int *outA, int *outB, int *outC);
+
+int ovl_09391_0cd0(void)
+{
+    int dmg;
+
+    MsGetDamageInfoNext(g_ovl_6430, effect_target_get_chr_id(-1), &dmg, 0, 0);
+    if (dmg >= 0) {
+        return 0;
+    }
+    dmg = -dmg;
+    if (dmg < 100) {
+        return 0;
+    }
+    if (dmg < 500) {
+        return 1;
+    }
+    return 2;
+}

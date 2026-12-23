@@ -1,0 +1,44 @@
+#include "common.h"
+
+#include "ovl_resident.h"
+#include "externs.h"
+extern u8 D_01B090E8[];
+extern u8 D_01B09108[];
+
+extern void *effect_target_get_handle(int);
+extern void effect_set_opponents_visible(int);
+extern void effect_target_set_org_mtx(int, int);
+extern void effect_chr_dispose_with_mgrp(int);
+extern void effect_motion_seq_end(void *, int);
+extern void effect_camera_free(void);
+
+void func_01B013C8(void)
+{
+    int p;
+
+    Ch_Dispose(effect_target_get_handle(1));
+    effect_chr_dispose_with_mgrp(0x3013);
+    effect_target_set_org_mtx(0, 0);
+    effect_target_set_org_mtx(-1, 0);
+    effect_motion_seq_end(D_01B090E8, 0);
+    effect_motion_seq_end(D_01B09108, 0);
+    effect_target_set_visible(0, 1);
+    effect_target_set_visible(-1, 1);
+    effect_target_set_calc_norm(-1, 0);
+    effect_target_set_effect_level(-1, 1);
+    effect_set_opponents_visible(1);
+    Sg_SetFocus(0, 0);
+    Sg_SetFocus(1, 0);
+    Sg_Blur(0);
+    p = effect_target_get_weapon_handle(0, 1);
+    if (p != 0) {
+        Ch_SetHideEffect(p, 0);
+    }
+    effect_camera_free();
+}
+
+int func_01B014A0(void)
+{
+    func_01B013C8();
+    return 0;
+}

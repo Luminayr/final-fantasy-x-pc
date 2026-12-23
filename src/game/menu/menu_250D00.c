@@ -1,0 +1,85 @@
+/* tu_274 0x250d00-0x250f68: low; ~Tk (config/tu_map.tsv) */
+#include "common.h"
+#include "ffx/particle_vector.h"
+#include "ffx/particle_abm_ext.h"
+#include "ffx/particle_entry.h"
+#include "ffx/status_history.h"
+#include "ffx/particle_tables.h"
+#include "ffx/tk_sprite.h"
+
+extern void (*g_MenuHelpStartFunc)(int);
+extern void (*g_MenuHelpStepFunc)(void);
+
+void TkMenuCtrlHelp(Task *o)
+{
+    s32 *state = &o->control.step;
+
+    TOMenuGetControlPad();
+    TOMenuGetControlPadRep();
+    TOMenuGetControlPadTrg();
+    switch (o->control.step) {
+    case 0:
+        *state = 1;
+    case 1:
+        if (TOMenuGetFirstReadEndFlag() != 0) {
+            if (g_TkMenuHelpParam == 0) {
+                g_MenuHelpStartFunc(1);
+                g_TkMenuHelpAppliedParam = 0;
+            } else {
+                g_MenuHelpStartFunc(g_TkMenuHelpParam);
+                g_TkMenuHelpAppliedParam = g_TkMenuHelpParam;
+            }
+            *state = 2;
+        }
+        break;
+    case 2:
+        *state = 3;
+    case 3:
+        g_MenuHelpStepFunc();
+        break;
+    }
+}
+
+void TkMenuHelpDrawExt(void) {
+    TkVU1SyncPath();
+    TOMenuOpenPktBuffTmp();
+    TODrawScissorXYWH(0, 0, 0x1FF, 0x19F);
+    TODrawBoxXYWHC2(0, 0, 0x200, 0x1A0, 0x80000000, 0x80000000);
+    TOMenuDrawKickTmp();
+    TkVU1SyncPath();
+    g_MenuHelpDrawFunc();
+    TkVU1SyncPath();
+    TODapsDraw();
+}
+
+void HddMenuEnter(void)
+{
+    g_TkMenuHelpAppliedParam = 0;
+    g_TkMenuHelpParamLow = 0;
+    g_HddMenuEnterFunc();
+}
+
+void TkMenuHelpSetParam(Task *t, int v) {
+    g_TkMenuHelpParam = v & 0xFFFF;
+    g_TkMenuHelpParamLow = v & 0xFFF;
+    t->control.step = 0;
+}
+
+void HddMenuFunc(void)
+{
+    g_HddMenuFunc();
+}
+
+void TOMenuTermHelp(void)
+{
+    if (g_TkMenuHelpParamLow == 3) {
+        SndSepPlaySimple(0x8000006C);
+    } else {
+        SndSepPlaySimple(0x80000004);
+    }
+    TkMenuMainSleepMenu(11);
+    if (g_TkMenuHelpAppliedParam == 0) {
+        TkMenuMainActiveMenu(1, 0);
+    }
+    g_TkMenuHelpParamLow = 0;
+}

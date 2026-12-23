@@ -1,0 +1,67 @@
+/* Overlay 09702: vector/matrix helpers and disabled debug output.
+ * .text 0x01B00CD0..0x01B01194; the effect scene remains undecompiled.
+ */
+#include "common.h"
+
+#include "ovl_vec_helpers.h"
+#include "ovl_resident.h"
+#include "../../types/TtVec.h"
+extern float D_01B01510[4];
+
+void func_01B00CD0(float *dst, float *src)
+{
+    sceVu0CopyVector(dst, src + 8);
+}
+
+void func_01B00CD8(float *v)
+{
+    OVL_VEC3_RANDOM_UNIT_BODY(v);
+}
+
+void func_01B00DA8(float *m, float scale)
+{
+    sceVu0UnitMatrix(m);
+    m[10] = scale;
+    m[5] = scale;
+    m[0] = scale;
+}
+
+void func_01B00DE8(float *a, float *b)
+{
+    float tmp[4];
+
+    sceVu0CopyVector(tmp, a);
+    sceVu0CopyVector(a, b);
+    sceVu0CopyVector(b, tmp);
+}
+
+#define SHARED_FN func_01B00E38
+#define SHARED_S1 D_01B01510
+#include "shared/func_01B01DC8_09089.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+
+#define SHARED_FN func_01B00F30
+#define SHARED_S1 D_01B01510
+#include "shared/func_01B01EC0_09089.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+
+float func_01B01050(float *v)
+{
+    OVL_VEC3_NORMALIZE_LEN_BODY(v);
+}
+
+int func_01B01110(char *fmt, ...)
+{
+    return 0;
+}
+
+void func_01B01140(char *fmt, ...)
+{
+}
+
+int func_01B01168(char *fmt, ...)
+{
+    return 0;
+}

@@ -1,0 +1,475 @@
+/* tu_017 0x110cd8-0x111b50: medium; cache (config/tu_map.tsv) */
+#include "common.h"
+#include "ffx/chr_cmd.h"
+#include "ffx/atel_chr_cmd.h"
+#include "ffx/atel_actor_table.h"
+#include "ffx/chr_gs_packet.h"
+#include "ffx/chr_fx_slot.h"
+
+void Cache_DumpEntryStub(Handle *h) {
+}
+
+void Cache_Dump(void)
+{
+    int i;
+
+    for (i = 0; i < 100; i++) {
+        Cache_DumpEntryStub(g_CacheHandleList[i]);
+    }
+}
+
+/* DEBT(TYPE): global type guessed from the access width only */
+void func_00110D28(s32 v)
+{
+    D_0057F5E0 = v;
+}
+
+void Cache_FreeEntry(void *p)
+{
+    Handle *h = p;
+
+    h->w0 = -1;
+    user_free(h->payload, 6);
+    h->payload = 0;
+}
+
+void Cache_SweepBGAll(void);
+
+s32 Cache_OverFlow(void)
+{
+    s32 i;
+    Handle *h;
+    s32 min_st = 100;
+    s32 min_wC = 0xFFFFFFF;
+    Handle *best = 0;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload != 0) {
+            if (h->b6 == 0) {
+                if (h->b5 == 0) {
+                    if ((h->u8.w & 7) != 7) {
+                        if (h->u8.b.st < min_st) {
+                            best = h;
+                            min_st = h->u8.b.st;
+                        }
+                        if (h->u8.b.st == min_st && (s32)DISC_ADDR(h->payload) < min_wC) {
+                            best = h;
+                            min_wC = (s32)DISC_ADDR(h->payload);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (best != 0) {
+        Cache_FreeEntry(best);
+        Cache_SweepBGAll();
+        return 0;
+    }
+    return 1;
+}
+
+s32 Cache_Dispose(s32 kind, s32 id, s32 force)
+{
+    int i;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload != 0 && h->w0 == id && h->b4 == kind) {
+            if (h->b5 != 0 && force != 0) {
+                return -1;
+            }
+            Cache_FreeEntry(h);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+void Cache_DisposeAll(s32 kind, s32 force)
+{
+    int i;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload != 0 && h->b4 == kind && (h->b5 == 0 || force == 0)) {
+            Cache_FreeEntry(h);
+        }
+    }
+}
+
+void Cache_Clear(void)
+{
+    s32 i;
+
+    for (i = 0; i < 100; i++) {
+        Handle *h = g_CacheHandleList[i];
+
+        if (h->payload && h->b5 == 0) {
+            Cache_FreeEntry(h);
+        }
+    }
+    Cache_SweepBGAll();
+}
+
+void Cache_ClearFast(void)
+{
+    s32 i;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload != 0 && h->b5 == 0 && (h->u8.w & 7) != 5 && (h->u8.w & 7) != 7) {
+            Cache_FreeEntry(h);
+        }
+    }
+    Cache_SweepBGAll();
+}
+
+int Cache_ToTop(int a, int b)
+{
+    s32 i, j;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload != 0 && h->w0 == b && h->b4 == a) {
+            for (j = i; j < 99; j++) {
+                g_CacheHandleList[j] = g_CacheHandleList[j + 1];
+            }
+            g_CacheHandleList[99] = h;
+            if ((h->u8.w & 7) != 7) {
+                h->u8.w = (h->u8.w & ~7) | 5;
+            }
+            return 0;
+        }
+    }
+    return 1;
+}
+
+void Cache_DisposeCheck(void)
+{
+    s32 i;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload != 0 && (h->u8.w & 7) == 0) {
+            Cache_FreeEntry(h);
+        }
+    }
+}
+
+void Cache_ClearCheck(void)
+{
+    s32 i;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->u8.b.st != 0 && h->u8.b.st != 7) {
+            h->u8.b.st--;
+        }
+    }
+}
+
+extern char g_CacheAssertModuleName[], g_CacheNotReadyFmt[];
+
+sptr Cache_Exist(s32 a, s32 b)
+{
+    s32 i;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload != 0 && h->w0 == b && h->b4 == a) {
+            if (h->b6 != 0) {
+                yiAssert(0, g_CacheAssertModuleName, g_CacheNotReadyFmt, a, b, h->payload);
+            }
+            return (sptr)h->payload;
+        }
+    }
+    return 0;
+}
+
+void Cache_SetLock(s32 a, s32 b, s32 v)
+{
+    s32 i;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload != 0 && h->w0 == b && h->b4 == a) {
+            h->b7 = v;
+            return;
+        }
+    }
+}
+
+s32 Cache_CheckYet(s32 a, s32 b)
+{
+    s32 i;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload != 0 && h->w0 == b && h->b4 == a) {
+            if (h->b6) {
+                return 1;
+            }
+            return 0;
+        }
+    }
+    return 2;
+}
+
+s32 Cache_Exist2(s32 kind, s32 id)
+{
+    s32 r = Cache_CheckYet(kind, id);
+
+    if (r == 2) {
+        yiAssert(0, g_CacheExist2AssertName, g_CacheFileMissingFmt, ch_create_name(id));
+    }
+    return r;
+}
+
+void *Cache_Exist3(s32 a, s32 b)
+{
+    s32 i;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload != 0 && h->w0 == b && h->b4 == a) {
+            return h->payload;
+        }
+    }
+    return 0;
+}
+
+void Cache_Lock(s32 a, s32 b)
+{
+    s32 i;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload != 0 && h->w0 == b && h->b4 == a) {
+            h->u8.w |= 7;
+            return;
+        }
+    }
+}
+
+s32 Cache_Use(int a, int b)
+{
+    s32 i;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload != 0 && h->w0 == b && h->b4 == a) {
+            h->b5 = 1;
+            Cache_ToTop(a, b);
+            if (h->b4 == 1) {
+                Sg_MemSetType(h->payload, 2);
+            } else if (h->b4 == 2) {
+                Sg_MemSetType(h->payload, 3);
+            }
+            return;
+        }
+    }
+}
+
+void Cache_Unuse(s32 a, s32 b)
+{
+    s32 i;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload != 0 && h->w0 == b && h->b4 == a) {
+            h->b5 = 0;
+            h->u8.w = (h->u8.w & ~0xF8) | 0x40;
+            Sg_MemSetType(h->payload, 4);
+            return;
+        }
+    }
+}
+
+
+void Cache_Entry_NotYet(int a, int b, int c)
+{
+    s32 i;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload != 0 && h->w0 == b && h->b4 == a) {
+            h->b6 = c;
+            return;
+        }
+    }
+    ((s32 (*)(s32))Sg_MemDump)(0);
+    yiAssert(0, g_CacheAssertModuleName, g_CacheNotFoundFmt, c, ch_create_name(b), b >> 16, a == 1 ? g_CacheKindNameChr : (a == 2 ? g_CacheKindNameMot : g_CacheAssertEmptyTypeName));
+}
+
+void Cache_Entry(s32 a, s32 b, void *c)
+{
+    s32 i;
+    Handle *h;
+
+retry:
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload == 0) {
+            h->w0 = b;
+            h->b4 = a;
+            h->u8.b.st = 5;
+            h->u8.b.rest = 0;
+            h->payload = c;
+            h->b5 = 0;
+            h->b6 = 0;
+            h->b7 = 0;
+            Sg_MemSetType(c, 4);
+            return;
+        }
+    }
+    if (Cache_OverFlow() == 0) {
+        goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+    }
+}
+
+void Cache_Init(void)
+{
+    s32 i;
+    Handle *h;
+
+    for (i = 0; i < 100; i++) {
+        h = &g_CacheHandles[i];
+        g_CacheHandleList[i] = h;
+        h->payload = 0;
+    }
+    D_0057F5E0 = 0;
+}
+
+void Cache_SortSweepList(int n, int desc)
+{
+    s32 i, j, k;
+    Handle *t;
+
+    for (i = 0; i < n; i++) {
+        k = i;
+        for (j = i; j < n; j++) {
+            if (desc) {
+                if ((uptr)g_CacheSweepList[k]->payload < (uptr)g_CacheSweepList[j]->payload) {
+                    k = j;
+                }
+            } else {
+                if ((uptr)g_CacheSweepList[j]->payload < (uptr)g_CacheSweepList[k]->payload) {
+                    k = j;
+                }
+            }
+        }
+        t = g_CacheSweepList[i];
+        g_CacheSweepList[i] = g_CacheSweepList[k];
+        g_CacheSweepList[k] = t;
+    }
+}
+
+extern char g_CacheSrcPath[];
+void *Sg_MemCache_SerchFree(void *mem);
+
+s32 Cache_SweepBG(s32 flag)
+{
+    s32 count = 0;
+    s32 i;
+    Handle *h;
+    void *old;
+    void *free_ptr;
+
+    for (i = 0; i < 100; i++) {
+        h = g_CacheHandleList[i];
+        if (h->payload == 0) {
+            continue;
+        }
+        if (h->b7 != 0) {
+            continue;
+        }
+        if (h->b6 != 0) {
+            continue;
+        }
+        if (flag != 0 && (h->u8.w & 0xF8) != 0) {
+            /* DEBT(TYPE): 5-bit counter at bits 3..7 of u8.w accessed as 32-bit word */
+            h->u8.w = (h->u8.w & ~0xF8) | ((((((u32)h->u8.w >> 3) & 0x1F) - 1) & 0x1F) << 3);
+        } else {
+            g_CacheSweepList[count++] = h;
+        }
+    }
+    if (count == 0) {
+        return 0;
+    }
+    Ch_Check(g_CacheSrcPath, 0x1F9);
+    Sg_MemRelinkHeap0();
+    Cache_SortSweepList(count, 1);
+    for (i = 0; i < count; i++) {
+        h = g_CacheSweepList[i];
+        old = h->payload;
+        h->payload = Sg_MemCache_SlideNextFree(old);
+        if (old != h->payload) {
+            Cache_DumpEntryStub(h);
+            if (h->b4 == 1) {
+                Ch_MoveChrBlk(h->payload, old);
+            } else if (h->b4 == 2) {
+                Ch_MgrpMove((sptr)h->payload, (sptr)old);
+            }
+            return 1;
+        }
+    }
+    Ch_Check(g_CacheSrcPath, 0x20B);
+    for (i = count - 1; i != 0; i--) {
+        h = g_CacheSweepList[i];
+        free_ptr = Sg_MemCache_SerchFree(h->payload);
+        if (free_ptr != 0) {
+            old = h->payload;
+            Cache_DumpEntryStub(h);
+            h->payload = Sg_MemCache_MoveToFree(free_ptr, h->payload);
+            if (h->b4 == 1) {
+                Ch_MoveChrBlk(h->payload, old);
+            } else if (h->b4 == 2) {
+                Ch_MgrpMove((sptr)h->payload, (sptr)old);
+            }
+            return 1;
+        }
+    }
+    Ch_Check(g_CacheSrcPath, 0x21B);
+    return 0;
+}
+
+void Cache_SweepBGAll(void)
+{
+    while (Cache_SweepBG(0) != 0) {
+    }
+}
+
+void Sg_CacheClear(void)
+{
+    Cache_Clear();
+}
+
+void Sg_CacheClearFast(void)
+{
+    Cache_ClearFast();
+}
+
+int Sg_CacheDisposeChr(int v)
+{
+    Cache_Dispose(2, v, 1);
+    Cache_Dispose(2, v | 0x10000, 1);
+    Cache_Dispose(2, v | 0x20000, 1);
+    Cache_Dispose(2, v | 0x30000, 1);
+    return Cache_Dispose(1, v, 1);
+}

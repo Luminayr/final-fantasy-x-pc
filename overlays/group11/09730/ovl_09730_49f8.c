@@ -1,0 +1,55 @@
+#include "common.h"
+
+#include "ovl_resident.h"
+extern int D_01B00784;
+extern int D_01B00788;
+extern int D_01B0078C;
+extern int D_01B00794;
+extern int D_01B007A0;
+extern struct PtrHolder8 *D_01B007A8;
+extern u8 D_01B007B8;
+extern int D_01B009F0;
+extern float D_01B00A00[4];
+extern int D_01B032C8;
+
+extern void *g_PppCurrentHeapMgr;
+extern u8 g_pppCameraMatrix;
+extern u8 g_pppScreenMatrix;
+extern int g_pppUpdatePaused;
+extern int g_pppPacketPtr;
+
+extern int func_01B05220(void *);
+
+#define SHARED_FN func_01B049F8
+#define SHARED_S1 D_01B00784
+#define SHARED_S2 D_01B00788
+#define SHARED_S3 D_01B007A0
+#define SHARED_S4 D_01B0078C
+#include "shared/func_01B02AD0_09142.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3
+#undef SHARED_S4
+
+#define SHARED_FN func_01B04AB8
+#define SHARED_S1 D_01B0078C
+#define SHARED_S2 D_01B007B8
+#define SHARED_S3 D_01B00794
+#define SHARED_S4 func_01B05220
+#define SHARED_S5 D_01B032C8
+#define SHARED_S6 D_01B007A0
+#define SHARED_S7 D_01B007A8
+#define SHARED_S8 D_01B00A00
+#define SHARED_S9 D_01B009F0
+#include "shared/func_01B04BC0_09487.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3
+#undef SHARED_S4
+#undef SHARED_S5
+#undef SHARED_S6
+#undef SHARED_S7
+#undef SHARED_S8
+#undef SHARED_S9

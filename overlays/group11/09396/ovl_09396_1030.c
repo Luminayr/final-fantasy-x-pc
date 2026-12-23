@@ -1,0 +1,117 @@
+/* EE Battle-Effect Overlay: group 0x11, file 09396 (0x01B01030..0x01B01374)
+ * .text: 2 functions (836 bytes)
+ */
+#include "common.h"
+#include "ffx/dma_channel.h"
+
+typedef unsigned long long u64;
+
+#include "../../types/SprQword.h"
+
+extern u8 *D_01B07B68;
+extern u8 *D_01B07B6C;
+extern u64 g_GsEnvInitPacket[];
+
+void func_01B00F20(void *a0, float *a1);
+int func_002DA610(int a0, int a1);
+int sceGsSetDefLoadImage(void *a0, short a1, short a2, short a3, short a4, short a5, short a6, short a7);
+void FlushCache(int a0);
+int sceGsExecLoadImage(void *a0, void *a1);
+void effect_task_free(void *a0);
+
+void func_01B01030(u8 *a0)
+{
+    u8 buf[0x60];
+    DmaChannel *ch;
+    SprQword *p;
+
+    func_01B00F20(a0 + 0x80, (float *)(a0 + 0xD0));
+    func_002DA610(0, 0);
+    sceGsSetDefLoadImage(buf, 0x1A00, 8, 10, 0, 0, 0x200, 0x1A0);
+    FlushCache(0);
+    sceGsExecLoadImage(buf, D_01B07B6C);
+    func_002DA610(0, 0);
+    ch = sceDmaGetChan(2);
+
+    p = (SprQword *)0x70000000;
+    p->q = 0;
+    p->w[0] = 0x70000002;
+    p++;
+    p->q = 0;
+    p->d[0] = 0x1000000000008001ULL;
+    p->d[1] = 0x0EULL;
+    p++;
+    p->d[0] = 0;
+    p->d[1] = 0x3FULL;
+    sceDmaSend(ch, (void *)0xF0000000U);
+    func_002DA610(0, 0);
+}
+
+void func_01B01110(void *a0)
+{
+    u8 *w = D_01B07B68;
+    DmaChannel *ch;
+    SprQword *p;
+    int a;
+
+    if (*(int *)(w + 0xC04) <= 0) {
+        if (*(int *)(w + 0xC08) <= 0) {
+            effect_task_free(a0);
+            return;
+        }
+        *(int *)(w + 0xC08) -= 1;
+    } else {
+        *(int *)(w + 0xC04) -= 1;
+    }
+
+    ch = sceDmaGetChan(2);
+    p = (SprQword *)0x70000000;
+    p->q = 0;
+    p->w[0] = 0x7000000D;
+    p++;
+    p->q = 0;
+    p->d[0] = 0x1000000000008003ULL;
+    p->d[1] = 0x0EULL;
+    p++;
+    p->d[0] = 0x0005000DULL;
+    p->d[1] = 0x47ULL;
+    p++;
+    p->d[0] = 0x31000108ULL;
+    p->d[1] = 0x4EULL;
+    p++;
+    p->d[0] = 0x0000008000000048ULL;
+    p->d[1] = 0x42ULL;
+    p++;
+    p->q = 0;
+    p->d[0] = 0x5022400000008001ULL;
+    p->d[1] = 0x00055551ULL;
+    p++;
+    {
+        int c = 0xFF;
+        a = (*(int *)(w + 0xC08) * c) / 0x3C;
+        p->w[0] = c;
+        p->w[1] = c;
+        p->w[2] = c;
+        p->w[3] = a;
+    }
+    p++;
+    p->w[0] = 0x6FF8; p->w[1] = 0x72F8; p->w[2] = 0x300000; p->w[3] = 0;
+    p++;
+    p->w[0] = 0x8FF8; p->w[1] = 0x72F8; p->w[2] = 0x300000; p->w[3] = 0;
+    p++;
+    p->w[0] = 0x6FF8; p->w[1] = 0x8CF8; p->w[2] = 0x300000; p->w[3] = 0;
+    p++;
+    p->w[0] = 0x8FF8; p->w[1] = 0x8CF8; p->w[2] = 0x300000; p->w[3] = 0;
+    p++;
+    p->q = 0;
+    p->d[0] = 0x1000000000008002ULL;
+    p->d[1] = 0x0EULL;
+    p++;
+    p->d[0] = g_GsEnvInitPacket[12];
+    p->d[1] = 0x47ULL;
+    p++;
+    p->d[0] = g_GsEnvInitPacket[6];
+    p->d[1] = 0x4EULL;
+    sceDmaSend(ch, (void *)0xF0000000U);
+    func_002DA610(0, 0);
+}

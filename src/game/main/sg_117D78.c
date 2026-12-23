@@ -1,0 +1,760 @@
+/* tu_025 0x117d78-0x1194e0: low; ~Sg (config/tu_map.tsv) */
+#define g_SgAccClearMode _hdr_g_SgAccClearMode
+#define g_SgAccClearR _hdr_g_SgAccClearR
+#define g_SgAccClearG _hdr_g_SgAccClearG
+#define g_SgAccClearB _hdr_g_SgAccClearB
+#include "common.h"
+#include "ffx/chr_cmd.h"
+#include "ffx/atel_chr_cmd.h"
+#include "ffx/atel_actor_table.h"
+#include "ffx/chr_fx_slot.h"
+#include "ffx/chr_gs_packet.h"
+#undef g_SgAccClearMode
+#undef g_SgAccClearR
+#undef g_SgAccClearG
+#undef g_SgAccClearB
+
+typedef struct {
+    u8 kind;
+    u8 b1;
+    u8 b2;
+    u8 b3;
+    s16 h4;
+    s16 h6;
+    s16 h8;
+    s16 hA;
+    s32 wC;
+} FxSlotSigned;
+
+typedef struct {
+    u64 tbp0 : 14; u64 tbw : 6; u64 psm : 6; u64 tw : 4; u64 th : 4; u64 tcc : 1; u64 tfx : 2;
+    u64 cbp : 14; u64 cpsm : 4; u64 csm : 1; u64 csa : 5; u64 cld : 3;
+} GsTex0;
+
+typedef u32 u128 __attribute__((mode(TI)));
+
+typedef union {
+    u128 q;
+    struct {
+        union {
+            GsTex0 tex0;
+            u64 raw;
+        } u;
+        s64 addr;
+    } s;
+} GsTex0Pkt;
+
+Cmd16 *Sg_GsGet(void);
+void Sg_GsInc(void);
+void Sg_GsTexHokan(int a);
+void Sg_GsALPHA(int a, int b, int c, int d, int e);
+void Sg_GsUV(int x, int y);
+void Sg_GsUV2(int x, int y);
+void Sg_GsTEXFLUSH(void);
+void Sg_GsXYZF2V(int x, int y, int z);
+void Sg_GsTEST(int a, int b, int c, int d, int e, int f, int g, int h);
+void Sg_DrawFilterDispQuad(int a);
+void yiGetBackColor(int *v);
+extern s32 g_SgDebugFillY;
+extern s8 g_SgDrawTargetPrev;
+extern s8 g_SgAccClearMode;
+extern s8 g_SgAccClearR;
+extern s8 g_SgAccClearG;
+extern s8 g_SgAccClearB;
+
+void Sg_Flash(int a, int b, int c, int d)
+{
+    g_SgFlashCmd.b0 = 6;
+    g_SgFilterActiveMask |= 4;
+    g_SgFlashCmd.h4 = a;
+    g_SgFlashCmd.h6 = a;
+    g_SgFlashCmd.b1 = b;
+    g_SgFlashCmd.b2 = c;
+    g_SgFlashCmd.b3 = d;
+}
+
+extern FxSlot _sg_fx_slots[] __asm__(PORT_SYMBOL("g_SgFxSlots"));
+extern FxSlotSigned _sg_fx_signed[] __asm__(PORT_SYMBOL("g_SgFxSlots"));
+
+void Sg_Fade_Common(int a, int b, int c)
+{
+    FxSlot *s = &_sg_fx_slots[4];
+
+    g_SgFilterActiveMask |= 0x10;
+    if (b) {
+        s->kind = c ? 4 : 2;
+    } else {
+        s->kind = c ? 5 : 3;
+    }
+    s->h4 = a;
+    s->h6 = a;
+    s->b3 = 0xFF;
+    s->b2 = 0xFF;
+    s->b1 = 0xFF;
+}
+
+void Sg_FadeOutW(int v)
+{
+    Sg_Fade_Common(v, 0, 1);
+}
+
+void Sg_FadeOut(int v)
+{
+    Sg_Fade_Common(v, 0, 0);
+}
+
+void Sg_FadeInW(int v)
+{
+    Sg_Fade_Common(v, 1, 1);
+}
+
+void Sg_FadeIn(int v)
+{
+    Sg_Fade_Common(v, 1, 0);
+}
+
+s16 Sg_GetBlur(void)
+{
+    return g_SgBlurAmount;
+}
+
+int Sg_Blur(int a)
+{
+    g_SgBlurCmd.b0 = 1;
+    g_SgFilterActiveMask |= 2;
+    if (a) {
+        g_SgBlurCmd.h6 = a;
+        g_SgBlurCmd.h4 = 1;
+    } else {
+        g_SgBlurCmd.h4 = 0;
+        g_SgBlurCmd.h6 = 0;
+    }
+}
+
+s16 Sg_AccGetAlpha(void)
+{
+    return g_SgAccAlpha;
+}
+
+void Sg_AccSetAlpha(int a, int b)
+{
+    FxSlotSigned *s = _sg_fx_signed;
+
+    s->kind = 0;
+    g_SgFilterActiveMask |= 1;
+    s->h4 = b;
+    if (b != 0) {
+        s16 a16 = a;
+        s32 diff;
+        s32 var_lo;
+
+        s->h8 = a;
+        diff = s->h6 - a16;
+        if (diff >= 0) {
+            var_lo = diff / b;
+        } else {
+            var_lo = (a16 - s->h6) / b;
+        }
+        b = var_lo;
+        s->hA = b;
+        if ((s16)b == 0) {
+            s->hA = 1;
+        }
+    } else {
+        s->h6 = a;
+    }
+    if (s->h6 != 0) {
+        if (s->h4 == 0) {
+            s->h4 = 1;
+        }
+    }
+}
+
+void Sg_FilterAdd(int a, int b, int c, int d)
+{
+    FxSlot *s = (FxSlot *)&g_SgFilterCmd;
+
+    s->kind = 7;
+    g_SgFilterActiveMask |= 8;
+    if (d != 0) {
+        s->h4 = 1;
+        s->b2 = b;
+        s->b3 = c;
+        s->h6 = d;
+        s->b1 = a;
+    } else {
+        s->h4 = 0;
+    }
+}
+
+void Sg_FilterSub(int a, int b, int c, int d)
+{
+    Sg_FilterAdd(a, b, c, d);
+    g_SgFilterCmd = 8;
+}
+
+void Sg_FlashReset(void)
+{
+    g_SgFlashCounter = 0;
+}
+
+void Sg_FilterReset(void)
+{
+    g_SgFilterCounter = 0;
+}
+
+void Sg_FadeReset(void)
+{
+    g_SgFadeCounter = 0;
+}
+
+s16 Sg_FadeGetCounter(void)
+{
+    return g_SgFadeCounter;
+}
+
+void Sg_DrawFilterFill(FxSlot *s, int v)
+{
+    Sg_GsRGBAQ(s->b1, s->b2, s->b3, v);
+    Sg_GsPRIM(0x46);
+    Sg_GsXYZF2(0, 0);
+    Sg_GsXYZF2(g_SgScreenWidth, g_SgScreenHeight);
+}
+
+s32 Sg_EnFocus(s32 v)
+{
+    s32 old = g_SgFocusEnable;
+
+    g_SgFocusEnable = v & 1;
+    return old;
+}
+
+s32 Sg_GetFocusEnable(void)
+{
+    return g_SgFocusEnable & 0x1;
+}
+
+s32 Sg_GetFocus(s32 i)
+{
+    return g_SgFocusTable[i];
+}
+
+void Sg_SetFocus(s32 i, s32 v)
+{
+    g_SgFocusTable[i] = v;
+    if (v != 0) {
+        g_SgFocusMask |= 1 << v;
+        Sg_EnFocus(1);
+    } else {
+        g_SgFocusMask &= ~1;
+    }
+}
+
+void Sg_ToggleEnableFocus(void)
+{
+    g_SgFocusEnable = (g_SgFocusEnable + 1) & 1;
+    if (g_SgFocusEnable) {
+        Sg_SetFocus(0, Sg_GetFocus(0));
+        Sg_SetFocus(1, Sg_GetFocus(1));
+    }
+}
+
+void Sg_FocusReset(void)
+{
+    Sg_SetFocus(0, 0x10000);
+    Sg_SetFocus(1, 0x20000);
+    Sg_EnFocus(0);
+}
+
+void Sg_InitFilter(void)
+{
+    CALL_func_002ED0E0_INT(g_SgFxSlots, 0x50U);
+    g_SgFilterActiveMask = 0;
+    g_SgFocusMask = 0;
+    Sg_FocusReset();
+}
+
+void Sg_DrawFilterDispQuad(int a)
+{
+    GsTex0Pkt *p = (GsTex0Pkt *)Sg_GsGet();
+
+    p->q = 0;
+    p->s.u.tex0.tbp0 = (u32)g_SgVramAddrDisp >> 6;
+    p->s.u.tex0.tbw = 8;
+    p->s.u.tex0.psm = 1;
+    p->s.u.tex0.tw = 9;
+    p->s.u.tex0.th = 9;
+    p->s.u.tex0.tcc = 0;
+    p->s.u.tex0.tfx = 1;
+    p->s.addr = 6;
+    Sg_GsInc();
+    Sg_GsTexHokan(0);
+    Sg_GsALPHA(0, 1, 2, 1, a);
+    Sg_GsPRIM(0x156);
+    Sg_GsUV(0, 0);
+    Sg_GsXYZF2(0, 0);
+    Sg_GsUV2(0x200, 0x1A0);
+    Sg_GsXYZF2(0x200, 0x1A0);
+}
+
+void Sg_DrawFilterQuad(int a)
+{
+    GsTex0Pkt *p;
+
+    Sg_GsTEXFLUSH();
+    p = (GsTex0Pkt *)Sg_GsGet();
+    p->s.u.tex0.tbp0 = (u32)g_SgVramAddrDraw >> 6;
+    p->s.u.tex0.tbw = 8;
+    p->s.u.tex0.psm = 1;
+    p->s.u.tex0.tw = 9;
+    p->s.u.tex0.th = 9;
+    p->s.u.tex0.tcc = 0;
+    p->s.u.tex0.tfx = 1;
+    p->s.addr = 6;
+    Sg_GsInc();
+    Sg_GsTexHokan(1);
+    Sg_GsALPHA(0, 1, 2, 1, 0x40);
+    Sg_GsRGBAQ(0xFF, 0, 0, 0);
+    Sg_GsPRIM(0x156);
+    Sg_GsUV(2, 2);
+    Sg_GsXYZF2V(0, 0, a);
+    Sg_GsUV2(0x200, 0x1A0);
+    Sg_GsXYZF2V(0x1FE, 0x19E, a);
+}
+
+void Sg_DrawFilter(void)
+{
+    s32 i;
+
+    if (g_SgFilterActiveMask == 0 && g_SgFocusMask == 0) {
+        return;
+    }
+    Sg_GsSetPacket(g_SgDrawEnvPacket);
+    Sg_GsStart();
+    if (g_SgFocusEnable != 0 && g_SgFocusMask != 0) {
+        Sg_GsTEST(1, 1, 0, 0, 0, 0, 1, 2);
+        if (g_SgFocusTable[0] != 0) {
+            Sg_DrawFilterQuad(g_SgFocusTable[0]);
+        }
+        if (g_SgFocusTable[1] != 0) {
+            Sg_DrawFilterQuad(g_SgFocusTable[1]);
+        }
+    }
+    Sg_GsTEST(1, 1, 0, 0, 0, 0, 1, 1);
+    for (i = 0; i < 5; i++) {
+        FxSlotSigned *s = &((FxSlotSigned *)g_SgFxSlots)[i];
+        s32 v;
+
+        if (s->h4 == 0) {
+            g_SgFilterActiveMask &= ~(1 << i);
+            continue;
+        }
+        switch (s->kind) {
+        case 6:
+            v = (s->h4 * 127) / s->h6;
+            Sg_GsALPHA(0, 1, 2, 1, v);
+            Sg_DrawFilterFill((FxSlot *)s, v);
+            s->h4--;
+            break;
+        case 4:
+            v = (s->h4 * 255) / s->h6;
+            Sg_GsALPHA(0, 1, 2, 1, v);
+            Sg_DrawFilterFill((FxSlot *)s, v);
+            s->h4--;
+            break;
+        case 5:
+            s->h4--;
+            if (s->h4 == 0) {
+                s->h4 = 1;
+                v = 0xFF;
+            } else {
+                v = 0xFF - (s->h4 * 255) / s->h6;
+            }
+            Sg_GsALPHA(0, 1, 2, 1, v);
+            Sg_DrawFilterFill((FxSlot *)s, v);
+            break;
+        case 2:
+            s->h4--;
+            v = 0x7F - (s->h4 * 127) / s->h6;
+            Sg_GsALPHA(1, 2, 2, 2, v);
+            Sg_DrawFilterFill((FxSlot *)s, v);
+            break;
+        case 3:
+            s->h4--;
+            if (s->h4 == 0) {
+                s->h4 = 1;
+                v = 0;
+            } else {
+                v = (s->h4 * 127) / s->h6;
+            }
+            Sg_GsALPHA(1, 2, 2, 2, v);
+            Sg_DrawFilterFill((FxSlot *)s, v);
+            break;
+        case 1:
+            if (g_SgScreenWidth == 0x200) {
+                Sg_DrawFilterDispQuad(s->h6);
+            }
+            break;
+        case 0:
+            s->h4--;
+            if (s->h8 != s->h6) {
+                if (s->h6 < s->h8) {
+                    s->h6 += s->hA;
+                    if (s->h8 < s->h6) {
+                        s->h6 = s->h8;
+                    }
+                } else {
+                    s->h6 -= s->hA;
+                    if (s->h6 < s->h8) {
+                        s->h6 = s->h8;
+                    }
+                }
+            }
+            if (s->h6 != 0 && s->h4 == 0) {
+                s->h4 = 1;
+            }
+            if (g_SgAccCurrentRequest == 0 && g_SgScreenWidth == 0x200) {
+                Sg_AccDrawAlphaQuad(s->h6);
+            }
+            break;
+        case 7:
+            Sg_GsALPHA(0, 1, 2, 1, s->h6);
+            Sg_DrawFilterFill((FxSlot *)s, 0);
+            break;
+        case 8:
+            Sg_GsALPHA(1, 0, 2, 2, s->h6);
+            Sg_DrawFilterFill((FxSlot *)s, 0);
+            break;
+        }
+    }
+    Sg_GsEnd();
+}
+
+void Sg_DebugFill(s32 a)
+{
+    s32 temp_2;
+
+    Sg_GsSetPacket(0);
+    Sg_GsStart();
+    Sg_GsFRAME(0, 0);
+    Sg_GsSCISSOR(0, 0x200, 0, 0x340);
+    Sg_GsTEST(1, 1, 0, 0, 0, 0, 1, 1);
+    Sg_GsPRIM(6);
+    if (a == -1) {
+        Sg_GsRGBAQ(0, 0, 0, 0);
+        Sg_GsXYZF2(0, 0);
+        Sg_GsXYZF2(0x200, 0x340);
+    } else {
+        Sg_GsRGBAQ((a & 2) ? 0xFF : 0, (a & 4) ? 0xFF : 0, (a & 1) ? 0xFF : 0, 0);
+        Sg_GsXYZF2(0, g_SgDebugFillY);
+        Sg_GsXYZF2(0x200, g_SgDebugFillY + 4);
+        if (a & 0xF0) {
+            a >>= 4;
+            Sg_GsRGBAQ((a & 2) ? 0xFF : 0, (a & 4) ? 0xFF : 0, (a & 1) ? 0xFF : 0, 0);
+            Sg_GsXYZF2(0, g_SgDebugFillY);
+            Sg_GsXYZF2(0x100, g_SgDebugFillY + 4);
+        }
+    }
+    temp_2 = g_SgDebugFillY + 6;
+    g_SgDebugFillY = temp_2;
+    if (temp_2 >= 0xDD) {
+        g_SgDebugFillY = 0;
+    }
+    Sg_GsEnd();
+}
+
+void Sg_AccRequestCurrent(int unused)
+{
+    g_SgAccCurrentRequest = 0x1;
+}
+
+void Sg_AccSetDrawMap(s8 v)
+{
+    g_SgAccDrawMapEnable = v;
+}
+
+void Sg_AccSetDrawChr(s8 v)
+{
+    g_SgAccDrawChrEnable = v;
+}
+
+void Sg_AccEnableBG(s8 v)
+{
+    g_SgAccBgEnable = v;
+}
+
+void Sg_AccDrawAlphaQuad(int a)
+{
+    GsTex0Pkt *p;
+
+    Sg_GsTEXFLUSH();
+    p = (GsTex0Pkt *)Sg_GsGet();
+    p->s.u.tex0.tbp0 = 0x1A00;
+    p->s.u.tex0.tbw = 8;
+    p->s.u.tex0.psm = 0xA;
+    p->s.u.tex0.tw = 9;
+    p->s.u.tex0.th = 9;
+    p->s.u.tex0.tcc = 0;
+    p->s.u.tex0.tfx = 1;
+    p->s.addr = 6;
+    Sg_GsInc();
+    Sg_GsTexHokan(0);
+    Sg_GsALPHA(0, 1, 2, 1, a);
+    Sg_GsPRIM(0x156);
+    Sg_GsUV(0, 0);
+    Sg_GsXYZF2(0, 0);
+    Sg_GsUV2(0x200, 0x1A0);
+    Sg_GsXYZF2(0x200, 0x1A0);
+}
+
+void sg_AccSetCurrent(void)
+{
+    if (g_SgAccCurrentRequest != 0) {
+        GsTex0Pkt *p;
+
+        Sg_GsSetPacket(g_SgDrawEnvPacket);
+        Sg_GsStart();
+        Sg_GsFRAME_16(0xD0, 0);
+        Sg_GsTEXFLUSH();
+        p = (GsTex0Pkt *)Sg_GsGet();
+        p->s.u.raw = 0;
+        p->s.u.tex0.tbp0 = (u32)g_SgVramAddrDraw >> 6;
+        p->s.u.tex0.tbw = 8;
+        p->s.u.tex0.psm = 1;
+        p->s.u.tex0.tw = 9;
+        p->s.u.tex0.th = 9;
+        p->s.u.tex0.tcc = 0;
+        p->s.u.tex0.tfx = 1;
+        p->s.addr = 6;
+        Sg_GsInc();
+        Sg_GsTexHokan(0);
+        Sg_GsPRIM(0x116);
+        Sg_GsUV(0, 0);
+        Sg_GsXYZF2(0, 0);
+        Sg_GsUV2(0x200, 0x1A0);
+        Sg_GsXYZF2(0x200, 0x1A0);
+        Sg_GsFRAME((u32)g_SgVramAddrDraw >> 11, 0);
+        g_SgAccCurrentRequest = 0;
+        Sg_GsEnd();
+    }
+}
+
+void Sg_DrawSetFrame(void)
+{
+    switch (g_SgDrawTarget) {
+    case 0:
+        Sg_GsFRAME((s32)((u32)g_SgVramAddrDraw >> 0xB), 0);
+        Sg_GsFRAME2((s32)((u32)g_SgVramAddrDraw >> 0xB), 0);
+        break;
+    case 1:
+        Sg_GsFRAME_16(0xD0, 0);
+        Sg_GsFRAME2_16(0xD0, 0);
+        break;
+    case 2:
+        ((s32 (*)(s32, s32))Sg_GsFRAME_16)(((s32)g_SgDrawTargetAddr / 2048), 0);
+        Sg_GsFRAME2_16(((s32)g_SgDrawTargetAddr / 2048), 0);
+        break;
+    }
+}
+
+
+void Sg_AccSetFrameChr(void)
+{
+    GsDmaPkt *buffer;
+
+    buffer = Sg_GetSpadPtr();
+    if (g_SgAccDrawChrEnable != 0)
+    {
+        Sg_GsSetPacket(buffer);
+        Sg_GsStartVIF();
+        if (g_SgAccDrawChrEnable != 0)
+        {
+            Sg_GsFRAME_16(0xD0, 0);
+            Sg_GsFRAME2_16(0xD0, 0);
+        }
+        else
+        {
+            Sg_DrawSetFrame();
+        }
+        SendSpadToMFIFO(Sg_GsEnd2());
+    }
+}
+
+void Sg_AccDrawBG(void)
+{
+    Sg_GsSetPacket(Sg_GetSpadPtr());
+    Sg_GsStartVIF();
+    if (g_SgAccBgEnable) {
+        Sg_GsFRAME_16(0xD0, 0);
+        Sg_GsFRAME2_16(0xD0, 0);
+    } else {
+        Sg_DrawSetFrame();
+    }
+    SendSpadToMFIFO(Sg_GsEnd2());
+}
+
+void Sg_AccSetFrameMap(void)
+{
+    GsDmaPkt *buffer;
+
+    buffer = Sg_GetSpadPtr();
+    if (g_SgAccDrawMapEnable != 0)
+    {
+        Sg_GsSetPacket(buffer);
+        Sg_GsStartVIF();
+        Sg_GsTEST(0, 0, 0, 0, 0, 0, 1, 1);
+        Sg_GsZBUF(1);
+        Sg_AccDrawAlphaQuad(0x80);
+        Sg_GsZBUF(0);
+        SendSpadToMFIFO(Sg_GsEnd2());
+    }
+}
+
+void Sg_AccSetClear(int a, int b, int c, int d)
+{
+    g_SgAccClearMode = a;
+    g_SgAccClearR = b;
+    g_SgAccClearG = c;
+    g_SgAccClearB = d;
+}
+
+void Sg_AccInit(void)
+{
+    Sg_AccSetAlpha(0, 0);
+    Sg_AccSetDrawMap(0);
+    Sg_AccRequestCurrent(0);
+    Sg_AccSetDrawChr(0);
+    Sg_AccEnableBG(0);
+    Sg_AccSetClear(0, 0, 0, 0);
+}
+
+s32 Sg_DrawGetBase(void)
+{
+    return g_SgVramAddrDraw;
+}
+
+s32 Sg_VramGetAddrZ(void)
+{
+    return 0x84000;
+}
+
+s32 Sg_VramGetAddrDisp(void)
+{
+    return g_SgVramAddrDisp;
+}
+
+s32 Sg_VramGetAddrDraw(void)
+{
+    return g_SgVramAddrDraw;
+}
+
+void Sg_DrawSetClearIgnore(s8 v)
+{
+    g_SgClearIgnoreCount = v;
+}
+
+void Sg_DrawSetClearIgnoreZ(s8 v)
+{
+    g_SgClearIgnoreZFlag = v;
+}
+
+void Sg_DrawSetEnvironmentInit(void)
+{
+    s32 col[4];
+
+    g_SgVramAddrDraw = (D_00307F2C & 1) ? 0 : 0x34000;
+    g_SgVramAddrDisp = (D_00307F2C & 1) ? 0x34000 : 0;
+    if (g_SgClearIgnoreZFlag != 0) {
+        g_SgDrawTargetPrev = -1;
+        g_SgClearIgnoreZFlag = 0;
+    } else {
+        g_SgDrawTargetPrev = 0;
+    }
+    yiGetBackColor(col);
+    Sg_GsSetPacket(g_SgDrawEnvPacket);
+    Sg_GsStart();
+    Sg_GsDIMX();
+    Sg_GsDTHE(0);
+    Sg_GsFRAME((s32)((u32)g_SgVramAddrDraw >> 0xB), 0);
+    Sg_GsXYOFFSET(0, 0);
+    Sg_GsSCISSOR(0, g_SgScreenWidth, 0, g_SgScreenHeight);
+    Sg_GsZBUF(0);
+    Sg_GsFRAME2((s32)((u32)g_SgVramAddrDraw >> 0xB), 0);
+    Sg_GsXYOFFSET2(0, 0);
+    Sg_GsSCISSOR2(0, g_SgScreenWidth, 0, g_SgScreenHeight);
+    Sg_GsZBUF2(0);
+    if (g_SgClearIgnoreCount == 0) {
+        Sg_GsTEST2(0, 0, 0, 0, 0, 0, 1, 1);
+        Sg_GsPRIM(0x206);
+        Sg_GsRGBAQ(col[0], col[1], col[2], 0);
+        Sg_GsXYZF2(0, 0);
+        Sg_GsXYZF2(g_SgScreenWidth, g_SgScreenHeight);
+        if (g_SgAccClearMode != 0) {
+            if (g_SgAccClearMode == 2) {
+                Sg_GsRGBAQ(g_SgAccClearR, g_SgAccClearG, g_SgAccClearB, 0);
+            }
+            Sg_GsFRAME2_16(0xD0, 0);
+            Sg_GsXYZF2(0, 0);
+            Sg_GsXYZF2(g_SgScreenWidth, g_SgScreenHeight);
+        }
+    } else {
+        g_SgClearIgnoreCount = g_SgClearIgnoreCount - 1;
+    }
+    Sg_GsEnd();
+    Sg_GsSync();
+    func_002DA610(0, 0);
+}
+
+s32 Sg_DrawSetEnvironmentInitMovie(void)
+{
+    s32 pad[4];
+
+    g_SgVramAddrDraw = (D_00307F2C & 1) ? 0 : (g_SgScreenWidth * g_SgScreenHeight);
+    Sg_GsSetPacket(g_SgDrawEnvPacket);
+    Sg_GsStart();
+    Sg_GsFRAME((u32)g_SgVramAddrDraw >> 0xB, 0);
+    Sg_GsXYOFFSET(0, 0);
+    Sg_GsSCISSOR(0, g_SgScreenWidth, 0, g_SgScreenHeight);
+    Sg_GsZBUF(1);
+    Sg_GsFRAME2((u32)g_SgVramAddrDraw >> 0xB, 0);
+    Sg_GsXYOFFSET2(0, 0);
+    Sg_GsSCISSOR2(0, g_SgScreenWidth, 0, g_SgScreenHeight);
+    Sg_GsZBUF2(1);
+    Sg_GsEnd();
+    Sg_GsSync();
+    return func_002DA610(0, 0);
+}
+
+void Sg_DrawSetEnvironment(void)
+{
+    s32 sp10;
+    s32 sp14;
+    s32 sp18;
+    s32 sp1C;
+    s32 pad[4];
+    GsDmaPkt *temp_16;
+    s8 temp_16_2;
+
+    temp_16 = Sg_GetSpadPtr();
+    g_SgDrawTarget = MsGetScreenData(&sp10, &sp14, &sp18, &sp1C, &g_SgDrawTargetAddr);
+    sp18 += 1;
+    sp1C += 1;
+    Sg_GsSetPacket(temp_16);
+    Sg_GsStartVIF();
+    temp_16_2 = g_SgDrawTarget;
+    Sg_DrawSetFrame();
+    if (temp_16_2 != g_SgDrawTargetPrev) {
+        Sg_GsXYOFFSET2(0, 0);
+        Sg_GsSCISSOR2(0, 0x200, 0, 0x1A1);
+        Sg_GsTEST2(1, 0, 0, 2, 0, 0, 1, 1);
+        Sg_GsPRIM(0x206);
+        Sg_GsXYZF2(sp10, sp14);
+        Sg_GsXYZF2(sp10 + sp18, sp14 + sp1C);
+    }
+    g_SgDrawTargetPrev = temp_16_2;
+    Sg_GsXYOFFSET2(sp10, sp14);
+    Sg_GsSCISSOR2(sp10, sp10 + sp18, sp14, sp14 + sp1C);
+    Sg_GsXYOFFSET(sp10, sp14);
+    Sg_GsSCISSOR(sp10, sp10 + sp18, sp14, sp14 + sp1C);
+    SendSpadToMFIFO(Sg_GsEnd2());
+}

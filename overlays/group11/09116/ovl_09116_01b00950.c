@@ -1,0 +1,125 @@
+#include "p8_motion.h"
+#include "impact_particle.h"
+#include "p8_particle_setup.h"
+
+typedef struct Ovl09116Fade {
+    u8 pad00[0x40];
+} Ovl09116Fade;
+
+extern u8 D_01B00040[];
+extern u8 D_01B004A0[];
+extern u8 D_01B004B8[];
+extern const P8MotCmd D_01B004D0[];
+extern int D_01B0052C;
+extern void shape_draw_work_reset_packet(P8Task *);
+extern void D_01B00D28(P8Task *);
+extern void D_01B01830(P8PObj *);
+extern u8 particle_apply_damage[];
+extern P8Motion D_01B062E8;
+extern P8PObj D_01B06310[];
+extern Ovl09116Fade D_01B06C90[];
+extern u8 *D_01B06D10;
+extern int D_01B06D14;
+extern int D_01B06D18;
+extern int D_01B06D1C;
+extern int D_01B06D20;
+extern float D_01B06D24;
+extern P8PppMgr D_01B06D38;
+extern P8PObj D_01B06D80;
+extern u8 *D_01B06FE0;
+extern u8 *D_01B06FE4;
+extern u8 D_01B0C730[];
+extern u8 D_01B7E0C0[];
+
+int func_002EFD78(void);
+P8Task *func_01B01320(ImpactParticle *a0, int a1);
+int effect_target_get_chr_id(int a0);
+void effect_target_get_pos(int a0, float *a1, int a2);
+extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+void effect_set_map_color_mod(int a0);
+void effect_sound_seq_init(void *a0, void *a1, void *a2);
+P8Task *effect_task_alloc(P8TaskFn);
+void effect_task_enqueue(P8Task *a0);
+void particle_mgr_init(void *a0, void *a1, void *a2, int a3);
+void *particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float a6);
+void vec3_dir_to_pitch_yaw(float *a0, float *a1, float *a2);
+float vec3_distance(float *a0, float *a1);
+void effect_screen_fade_gray_start(void *a0, int a1, int a2, float a3, float a4);
+
+int func_01B00950(void)
+{
+    u8 *base = D_01B7E0C0;
+    float v00[4];
+    float v10[4];
+    float v20[4];
+    float max_dist = 0.0f;
+    float d;
+    int n;
+    int i = 0;
+    int d_int;
+    int delay;
+    P8PppMgr *mgr;
+    P8PObj *obj;
+    P8Task *t;
+
+    D_01B06FE0 = base;
+    D_01B06FE4 = base + 0x40000;
+    D_01B06D10 = base + 0x140000;
+
+    mgr = &D_01B06D38;
+    mgr->cfg = P8ParticleConfig(D_01B0C730, 0);
+    particle_mgr_init(mgr, D_01B00040, D_01B06FE0, 0x40000);
+
+    obj = &D_01B06D80;
+    particle_mgr_start(mgr, obj, 0, 0x1D, 0, 0, 0.12f);
+    effect_target_get_pos(-1, obj->trans.f, 1);
+    obj->on_tick = D_01B01830;
+    effect_sound_seq_init(base + 0x18E000, D_01B0C730, D_01B004A0);
+    obj->attachment = base + 0x18E000;
+
+    effect_target_get_pos(-1, v00, 1);
+    n = D_01B0052C;
+    for (; i < n; i++) {
+        effect_target_get_pos(i, v10, 1);
+        d = vec3_distance(v00, v10);
+        if (max_dist < d) {
+            max_dist = d;
+        }
+    }
+
+    D_01B06D24 = max_dist;
+    d_int = (int)(max_dist / 2.5f);
+    D_01B06D14 = d_int;
+    delay = d_int + 0x49;
+
+    obj = D_01B06310;
+    for (i = 0; i < n; i++, obj++) {
+        particle_mgr_start(mgr, obj, 1, delay + (func_002EFD78() % 10), 0, particle_apply_damage, 0.2f);
+        effect_target_get_pos(i, obj->trans.f, 1);
+        obj->param.chr = effect_target_get_chr_id(i);
+        vec3_dir_to_pitch_yaw(v20, obj->trans.f, v00);
+        obj->rot.v.y = v20[1];
+        effect_sound_seq_init(base + (i * 0x40 + 0x18E040), D_01B0C730, D_01B004B8);
+        obj->attachment = base + (i * 0x40 + 0x18E040);
+    }
+
+    effect_screen_fade_gray_start(&D_01B06C90[0], 0x20, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(&D_01B06C90[1], 0x20, 0x94, 0.5f, 1.0f);
+    effect_set_map_color_mod(1);
+    D_01B06D18 = 0x1D;
+    D_01B06D1C = 0x59;
+    D_01B06D20 = 0x1E;
+    effect_motion_seq_init(-1, &D_01B062E8, D_01B004D0);
+
+    t = effect_task_alloc(shape_draw_work_reset_packet);
+    t->group = 1;
+    effect_task_enqueue(t);
+
+    func_01B01320((ImpactParticle *)(base + 0x180000), 0x200);
+
+    t = effect_task_alloc(D_01B00D28);
+    t->group = 2;
+    effect_task_enqueue(t);
+
+    return 0;
+}

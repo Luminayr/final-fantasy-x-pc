@@ -1,0 +1,29 @@
+#include "effect_camera.h"
+#include "particle_part_scene.h"
+
+#include "ovl_resident.h"
+#include "vu0.h"
+static inline void copy_vec(void *src, void *dst)
+{
+
+    MMI_COPY_LQ_A3_SRC(src);
+    MMI_COPY_SQ_A3(dst);
+}
+
+extern PartScene9348 *D_01B0AB88;
+
+extern void effect_camera_init(int);
+extern EffectCamera *effect_camera_get_slot(int);
+
+void func_01B02218(void)
+{
+    PartScene9348 *s = D_01B0AB88;
+    EffectCamera *p;
+
+    effect_camera_init(0);
+    p = effect_camera_get_slot(0);
+    p->useTransform = 1;
+    sceVu0UnitMatrix(p);
+    sceVu0RotMatrixY(p, p, s->f1840);
+    copy_vec(s->vec1540, p->transform.m[3]);
+}

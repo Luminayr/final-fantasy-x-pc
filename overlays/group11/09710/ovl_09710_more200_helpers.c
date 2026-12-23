@@ -1,0 +1,124 @@
+/* Overlay 09710: vector, matrix, and timed callback helpers. */
+#include "timed_effect.h"
+
+#include "ovl_vec_helpers.h"
+#include "ovl_resident.h"
+extern float D_01B04E00[4];
+extern char D_01B04E10[];
+extern char D_01B04E20[];
+
+#include "../../types/TtVec.h"
+
+void func_01B034C8(float *m)
+{
+    sceVu0Normalize(m, m);
+    sceVu0Normalize(m + 4, m + 4);
+    sceVu0Normalize(m + 8, m + 8);
+}
+
+void func_01B03508(void *chr, int bone, float *m)
+{
+    Ch_ElemGetMatrix(chr, bone, m);
+    func_01B034C8(m);
+}
+void func_01B03530(float *dst, float *src)
+{
+    sceVu0CopyVector(dst, src + 8);
+}
+
+void func_01B03538(float *v)
+{
+    OVL_VEC3_RANDOM_UNIT_BODY(v);
+}
+
+void func_01B03608(float *m, float scale)
+{
+    sceVu0UnitMatrix(m);
+    m[10] = scale;
+    m[5] = scale;
+    m[0] = scale;
+}
+
+void func_01B03648(float *a, float *b)
+{
+    float tmp[4];
+
+    sceVu0CopyVector(tmp, a);
+    sceVu0CopyVector(a, b);
+    sceVu0CopyVector(b, tmp);
+}
+
+#define SHARED_FN func_01B03698
+#define SHARED_S1 D_01B04E00
+#include "shared/func_01B01DC8_09089.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+
+#define SHARED_FN func_01B03790
+#define SHARED_S1 D_01B04E00
+#include "shared/func_01B01EC0_09089.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+
+float func_01B038B0(float *v)
+{
+    OVL_VEC3_NORMALIZE_LEN_BODY(v);
+}
+
+int func_01B03970(char *fmt, ...)
+{
+    return 0;
+}
+
+void func_01B039A0(char *fmt, ...)
+{
+}
+
+int func_01B039C8(char *fmt, ...)
+{
+    return 0;
+}
+
+void func_01B039F8(void)
+{
+}
+
+void func_01B03A00(void)
+{
+}
+
+void func_01B03A08(int a, int b)
+{
+}
+
+void func_01B03A10(void)
+{
+}
+
+void func_01B03A18(void) {}
+void func_01B03A20(void) {}
+
+#define SHARED_FN func_01B03A28
+#define SHARED_S1 func_01B03970
+#define SHARED_S2 D_01B04E10
+#define SHARED_S3 func_01B039A0
+#include "shared/func_01B02158_09089.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3
+
+int func_01B03AD8(TtRing *r)
+{
+#include "timed_effect_update.inc"
+}
+
+#define SHARED_FN func_01B03C30
+#define SHARED_S1 func_01B03970
+#define SHARED_S2 D_01B04E20
+#define SHARED_S3 func_01B039A0
+#include "shared/func_01B02360_09089.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3

@@ -1,0 +1,137 @@
+/* PAL overlay 09556 at 0x01B05200. */
+#include "common.h"
+
+#include "ovl_resident.h"
+#include "externs.h"
+typedef struct
+{
+  u8 pad00[0xA0];
+  float mA0[16];
+  u8 padE0[0x00];
+} Arg5200_A1;
+typedef struct
+{
+  u8 pad00[0xD4];
+  float fD4;
+} Arg5200_A1_D4;
+typedef struct
+{
+  u8 pad00[0x24];
+  float f24;
+} Arg5200_A2;
+typedef struct
+{
+  u8 pad00[0x18];
+  s32 state;
+  s32 w1C;
+  s32 timer;
+  s32 w24;
+  float f28;
+  u32 pad2C;
+  u8 sub30[0x160];
+  u8 sub190[0x160];
+  u8 sub2F0[0x20];
+  float v310[4];
+  u8 sub320[0x20];
+  float v340[4];
+  u8 sub350[0x20];
+  float v370[4];
+} Obj5200;
+extern u8 D_01B04FB0[];
+extern void EgoTask_init(void *m);
+extern void EgoTaskTag_push_back(void *m);
+extern void func_01B0B7B0(void *m);
+extern void func_01B06338(void *m);
+void ovl_09556_01b05200(Obj5200 *s0, u8 *a1, Arg5200_A2 *s7, s32 s6, s32 t0)
+{
+  float tmp[4];
+  void *(*new_var)[10];
+  void *msg[10];
+  void **p0;
+  float *p370;
+  float f20;
+  p0 = *(new_var = &msg);
+  p370 = s0->v370;
+  p0[1] = D_01B04FB0;
+  msg[0] = s0;
+  msg[2] = s0;
+  f20 = 1.0f;
+  EgoTask_init(p0);
+  msg[0] = D_01B008D0;
+  msg[1] = s0;
+  EgoTaskTag_push_back(*(new_var = &msg));
+  msg[0] = s0->sub350;
+  (*(new_var = &msg))[1] = D_01B008E8;
+  func_01B0B7B0(*(new_var = &msg));
+
+  {
+    float f2 = 1500.0f;
+    float f1 = -1500.0f;
+    float f0 = (float)(1 - (s6 << 1));
+    float *a0p;
+    u8 *va1;
+    float *a2p;
+    float *a1p;
+    a0p = p370;
+    va1 = a1;
+    a2p = tmp;
+    *(float *)&tmp[3] = f20;
+    f0 = f0 * f2;
+    *(float *)&tmp[1] = 0.0f;
+    tmp[2] = f1;
+    a1p = (float *) (va1 + 0xA0);
+    tmp[0] = f0;
+    sceVu0ApplyMatrix(a0p, a1p, a2p);
+  }
+
+  s0->v310[1] -= 0.2f;
+  msg[0] = s0->sub2F0;
+  p0[1] = D_01B008E8;
+  func_01B0B7B0(p0);
+  sceVu0CopyVector(s0->v310, p370);
+  s0->v310[1] -= ((float) t0) * 10.0f;
+  msg[0] = s0->sub320;
+  p0[1] = D_01B008E8;
+  func_01B0B7B0(p0);
+  {
+    float f0 = (float) s6;
+    float f1;
+    float f2;
+    float f3;
+    void *v0;
+    void **v1;
+    void **a0p;
+    s0->v340[3] = f20;
+    f1 = 0.4f;
+    v0 = s0->sub30;
+    f2 = -0.5f;
+    v1 = msg + 4;
+    f0 = f0 + f0;
+    f3 = 0.82f;
+    s0->v340[1] = f1;
+    a0p = v1;
+    s0->v340[2] = f2;
+    f20 = f20 - f0;
+    msg[6] = s0->sub2F0;
+    msg[4] = v0;
+    v1[1] = D_01B008E8;
+    f20 = f20 * f3;
+    msg[7] = s0->sub320;
+    msg[8] = s7;
+    msg[9] = 0;
+    s0->v340[0] = f20;
+    func_01B06338(a0p);
+  }
+  p0[1] = D_01B008E8;
+  msg[0] = s0->sub190;
+  msg[2] = s0->sub350;
+  msg[3] = s0->sub320;
+  msg[4] = s7;
+  p0[5] = (void *) 1;
+  func_01B06338(p0);
+  s0->state = 0;
+  s0->w1C = t0;
+  s0->w24 = (1 - s6) * 10;
+  s0->timer = ((1 - s6) * 11) + 10;
+  s0->f28 = s7->f24 - (*((float *) (a1 + 0xD4)));
+}

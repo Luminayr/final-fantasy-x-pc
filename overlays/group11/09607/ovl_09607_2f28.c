@@ -1,0 +1,64 @@
+#include "model_particle_scene.h"
+#include "vu0.h"
+
+extern u8 D_01B0BB70[];
+extern ParticleScene9607 *D_01B0BC98;
+
+extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
+extern s32 particle_mgr_start(void *, ParticleModel *, int, int, int, ParticleModelUpdate, float);
+extern void effect_screen_shake_start(ParticleShake *, s32);
+extern void effect_zoom_blur_start(Burst *, s32);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
+extern void func_01B02CE0(P8Task *);
+
+void func_01B02F28(void) {
+    ParticleScene9607 *scene = D_01B0BC98;
+    ParticleModel *model;
+    ParticleShake *shake;
+    P8Task *task;
+    float ang;
+
+    scene->facing[0] = 0;
+    ang = scene->heading - 0.5235988f;
+    if (ang > 3.1415927f) {
+        ang -= 6.2831855f;
+    } else if (ang < -3.1415927f) {
+        ang += 6.2831855f;
+    }
+    scene->facing[1] = ang;
+    scene->facing[2] = 0;
+
+    effect_target_make_scale_rot_mtx(-1, scene->transform, scene->facing);
+    MMI_COPY_VEC_A3(scene->source, scene->offsetPoint);
+
+    model = &scene->burstModel;
+    particle_mgr_start(D_01B0BB70, model, 6, 17, 0, 0, 0.12f);
+    MMI_COPY_VEC_A3(scene->burstModel.position, scene->offsetPoint);
+    model->heading = scene->facing[1];
+    model->position[1] -= 1.0f;
+    model->scale[0] = 10.0f;
+    model->scale[2] = 30.0f;
+
+    shake = &scene->shakes[0];
+    effect_screen_shake_start(shake, 0x10);
+    shake->curve[0][0] = 2.0f;
+    shake->curve[0][1] = 1.0f;
+    shake->curve[0][2] = 0;
+    shake->flags |= 3;
+    shake->curve[1][0] = 2.0f;
+    shake->curve[1][1] = 1.0f;
+    shake->curve[1][2] = 0;
+    shake->delay = 15;
+
+    shake++;
+    effect_screen_shake_start(shake, 0x65);
+    SetImpactShake(shake);
+    SetImpactBurst(&scene->impact, 124);
+    effect_zoom_blur_start(&scene->impact, 0x50);
+
+    task = effect_task_alloc(func_01B02CE0);
+    task->arg.half[0] = 10;
+    task->arg.half[1] = 46;
+    effect_task_enqueue(task);
+}

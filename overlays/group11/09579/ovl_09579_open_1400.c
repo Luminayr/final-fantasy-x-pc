@@ -1,0 +1,27 @@
+#include "rcef_overlay.h"
+#include "vu0.h"
+
+#define VEC3_COPY(d, a) RC_VEC4_COPY(d, a)
+
+extern int D_01B01AC4;
+extern float D_01B01AD0[16][4];
+extern int D_01B01BD0[16];
+
+extern void func_01B01300(W3Task *);
+
+void func_01B01400(W3Task *t)
+{
+    float pos[4];
+    Vec4 diff;
+    int i;
+
+    VEC3_COPY(pos, ((RcefObj *)t)->pos);
+    pos[1] = 0.0f;
+    for (i = 0; i < D_01B01AC4; i++) {
+        VEC3_SUB(&diff, D_01B01AD0[i], pos);
+        if (rcVec3fLength(&diff) < 10.0f) {
+            D_01B01BD0[i] = 1;
+        }
+    }
+    func_01B01300(t);
+}

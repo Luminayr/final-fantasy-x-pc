@@ -1,0 +1,36 @@
+#include "ego.h"
+
+/* F2 TU rank 57: task ring maintenance. Compiled with -O0. */
+
+extern int D_01B00040;
+
+void EgoTaskTag_push_back(EgoTaskArg *a)
+{
+    EgoListItm *ring = &a->task->ring;
+    EgoListItm *link = a->link;
+
+    link->prev = ring->prev;
+    link->next = ring;
+    ring->prev->next = link;
+    ring->prev = link;
+    a->task->flags &= ~1;
+}
+
+void EgoTaskTag_run_tasks(EgoTaskTag **a)
+{
+    EgoTaskTag *task = *a;
+    EgoListItm *ring = &task->ring;
+    EgoListItm *n = ring->prev;
+    EgoTaskMsg m;
+
+    if (D_01B00040 == 0) {
+        while (n != ring) {
+            m.obj = (EgoTask *)n;
+            n = n->prev;
+            m.obj->link.klass->methods[EGO_TASK_RUN].run(&m);
+        }
+    }
+    if (ring->prev == ring) {
+        task->flags |= 1;
+    }
+}

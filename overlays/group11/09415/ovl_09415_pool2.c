@@ -1,0 +1,14 @@
+#define ANIM_PART_POOL_EXT_DRAW_ANIM particle_anim_draw_zbias
+#define ANIM_PART_POOL_EXT_SPAWN_ONE func_01B01FC0
+#define ANIM_PART_POOL_EXT_RESET_ONE func_01B02020
+#define ANIM_PART_POOL_EXT_STEP_ONE particle_anim_step
+
+#define ANIM_PART_POOL_FN_SET_ALPHA func_01B02230
+#define ANIM_PART_POOL_FN_INIT func_01B02238
+#define ANIM_PART_POOL_FN_UPDATE func_01B022B0
+#define ANIM_PART_POOL_FN_ALLOC func_01B023E8
+#define ANIM_PART_POOL_FN_DRAW func_01B02448
+#define ANIM_PART_POOL_FN_SET_FORCES func_01B02520
+#define ANIM_PART_POOL_FN_COUNT_ACTIVE func_01B02588
+
+#include "../../animated_particle_pool.inc.c"

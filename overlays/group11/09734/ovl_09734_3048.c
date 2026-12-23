@@ -1,0 +1,11 @@
+#include "debug_packet.h"
+
+#define SHARED_FN func_01B03048
+#define SHARED_S1 D_01B00BE8
+#define SHARED_S2 D_01B04A00
+#define SHARED_S3 func_01B02F88
+#include "shared/func_01B01A18_09541.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3

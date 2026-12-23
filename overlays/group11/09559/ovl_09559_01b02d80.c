@@ -1,0 +1,129 @@
+#include "scene_camera.h"
+
+#include "ovl_vec.h"
+#include "ovl_resident.h"
+extern int D_01B000E0;
+extern char D_01B0B4E0[];
+extern char D_01B0B520[];
+extern char D_01B0B548[];
+extern char D_01B0B558[];
+extern char D_01B0B568[];
+extern char D_01B0B578[];
+extern char D_01B0B588[];
+extern char D_01B0B5A0[];
+extern char D_01B0B5B8[];
+extern char D_01B0B5D0[];
+extern char D_01B0B5E8[];
+extern char D_01B0B5F8[];
+extern char D_01B0B608[];
+extern char D_01B0B618[];
+extern char D_01B0B630[];
+extern char D_01B0B640[];
+extern char D_01B0B650[];
+extern int D_01B0BAFC;
+extern Vec3 D_01B0BFC0[];
+extern Vec3 D_01B0C2C0[];
+extern float D_01B0C5C0[];
+extern float D_01B0C6C0[];
+extern int D_01B0C7C0;
+
+int func_01B023D8(int);
+int func_01B02408(int);
+int effect_camera_get_active_index(void);
+void func_01B02780(int);
+SceneCamera *func_01B02810(int);
+void vec3_dir_to_pitch_yaw(float *, float *, float *);
+void effect_camera_track_set_table(SceneCamera *, int, Vec3 *, int, int);
+void effect_camera_roll_set_table(SceneCamera *, float *, int, int);
+void effect_camera_depth_set_table(SceneCamera *, float *, int, int);
+void effect_get_map_center(float *);
+float vec3_distance(float *, float *);
+
+void op_num(const char *, ...);
+double fptodp(float);
+void Cam_GetPos(int, int, float *, float *, float *);
+
+static inline void wrap_add(float *p, float d)
+{
+    float v = *p + d;
+    if (v > 3.1415927f) {
+        v -= 6.2831855f;
+    } else if (v < -3.1415927f) {
+        v += 6.2831855f;
+    }
+    *p = v;
+}
+
+#define SHARED_FN func_01B02D80
+#define SHARED_S1 func_01B023D8
+#define SHARED_S2 func_01B02408
+#define SHARED_S3 D_01B0B520
+#define SHARED_S4 D_01B0B548
+#define SHARED_S5 effect_camera_get_active_index
+#define SHARED_S6 func_01B02780
+#define SHARED_S7 D_01B000E0
+#define SHARED_S8 func_01B02810
+#define SHARED_S9 D_01B0B558
+#define SHARED_S10 D_01B0B568
+#define SHARED_S11 vec3_dir_to_pitch_yaw
+#define SHARED_S12 D_01B0B578
+#define SHARED_S13 D_01B0B588
+#define SHARED_S14 D_01B0B5A0
+#define SHARED_S15 D_01B0B5B8
+#define SHARED_S16 D_01B0B5D0
+#define SHARED_S17 D_01B0C7C0
+#define SHARED_S18 effect_camera_track_set_table
+#define SHARED_S19 D_01B0BFC0
+#define SHARED_S20 D_01B0C2C0
+#define SHARED_S21 effect_camera_roll_set_table
+#define SHARED_S22 D_01B0C5C0
+#define SHARED_S23 effect_camera_depth_set_table
+#define SHARED_S24 D_01B0C6C0
+#define SHARED_S25 D_01B0B5E8
+#define SHARED_S26 D_01B0B5F8
+#define SHARED_S27 D_01B0B608
+#define SHARED_S28 D_01B0B618
+#define SHARED_S29 effect_get_map_center
+#define SHARED_S30 D_01B0BAFC
+#define SHARED_S31 D_01B0B4E0
+#define SHARED_S32 vec3_distance
+#define SHARED_S33 D_01B0B630
+#define SHARED_S34 D_01B0B640
+#define SHARED_S35 D_01B0B650
+#include "shared/func_01B02D80_09559.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3
+#undef SHARED_S4
+#undef SHARED_S5
+#undef SHARED_S6
+#undef SHARED_S7
+#undef SHARED_S8
+#undef SHARED_S9
+#undef SHARED_S10
+#undef SHARED_S11
+#undef SHARED_S12
+#undef SHARED_S13
+#undef SHARED_S14
+#undef SHARED_S15
+#undef SHARED_S16
+#undef SHARED_S17
+#undef SHARED_S18
+#undef SHARED_S19
+#undef SHARED_S20
+#undef SHARED_S21
+#undef SHARED_S22
+#undef SHARED_S23
+#undef SHARED_S24
+#undef SHARED_S25
+#undef SHARED_S26
+#undef SHARED_S27
+#undef SHARED_S28
+#undef SHARED_S29
+#undef SHARED_S30
+#undef SHARED_S31
+#undef SHARED_S32
+#undef SHARED_S33
+#undef SHARED_S34
+#undef SHARED_S35

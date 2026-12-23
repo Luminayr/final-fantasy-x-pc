@@ -1,0 +1,43 @@
+#include "common.h"
+
+#include "ovl_resident.h"
+extern u8 *g_state_db20;
+typedef struct {
+    float x, y, z;
+} Vec3_6158;
+
+extern Vec3_6158 g_vec_08e0[];
+
+extern void *effect_camera_get_slot(int);
+
+void func_01B06100(void *a0)
+{
+    u8 mat[0x40];
+    u8 *st = g_state_db20;
+
+    sceVu0InversMatrix(mat, effect_camera_get_slot(0));
+    sceVu0ApplyMatrix(a0, mat, st + 0xCB0);
+}
+
+void func_01B06158(void)
+{
+    float v[4];
+    Vec3_6158 *p;
+    float x;
+    float y;
+    float z;
+    float c1;
+    float y1;
+    float c4;
+    float y2;
+
+    func_01B06100(v);
+    p = g_vec_08e0;
+    p->x = v[0] + 5.9999f;
+    p->y = v[1] - 15.0f;
+    p->z = v[2] - 6.4552f;
+    p++;
+    p->x = v[0] + 5.9999f;
+    p->y = v[1] - 40.0f;
+    p->z = v[2] - 6.4552f;
+}

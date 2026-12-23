@@ -1,0 +1,105 @@
+/* tu_002 0x1041c8-0x104528: low; ~Sg (config/tu_map.tsv) */
+#define Sg_RegUploadVram _hdr_Sg_RegUploadVram
+#include "common.h"
+#include "ffx/gs_image.h"
+#include "ffx/chr_cmd.h"
+#include "ffx/atel_chr_cmd.h"
+#include "ffx/chr_fx_slot.h"
+#include "ffx/atel_actor_table.h"
+#include "ffx/chr_gs_packet.h"
+#undef Sg_RegUploadVram
+
+s32 Sg_RegSetValue(int i, int v)
+{
+    RegEntry *e = &g_SgRegTable[i];
+
+    switch (e->kind) {
+    case 1:
+        g_SgRegBytes[e->off] = v;
+        break;
+    case 2:
+        g_SgRegBytes[e->off] = v;
+        g_SgRegBytes[e->off + 1] = v >> 8;
+        break;
+    }
+    return g_SgRegDirty = 1;
+}
+
+void Sg_RegSetString(int idx, char *str)
+{
+    if ((u32)func_002F0840(str) < g_SgRegTable[idx].kind) {
+        func_002F072C((char *)g_SgRegBytes + g_SgRegTable[idx].off, str);
+        g_SgRegDirty = 1;
+    }
+}
+
+u8 *Sg_RegGetPtr(s32 idx)
+{
+    return g_SgRegBytes + g_SgRegTable[idx].off;
+}
+
+int Sg_RegGetValue(int i, int def)
+{
+    RegEntry *e = &g_SgRegTable[i];
+
+    switch (e->kind) {
+    case 1:
+        return g_SgRegBytes[g_SgRegTable[i].off];
+    case 2:
+        return (g_SgRegBytes[e->off + 1] << 8) | g_SgRegBytes[e->off];
+    default:
+        return def;
+    }
+}
+
+void Sg_RegUploadVram(void) {
+    GsLoadImage sp;
+    if ((g_SgRegBytes[0] != 0x29) || (g_SgRegBytes[1] != 0xFF)) {
+        CALL_func_002ED0E0_INT(g_SgRegBytes, 0x400);
+        g_SgRegBytes[0] = 0x29;
+        g_SgRegBytes[1] = 0xFFU;
+    }
+    sceGsSetDefLoadImage(&sp, 0x2EFC, 1, 0, 0, 0, 0x10, 0x10);
+    FlushCache(0);
+    sceGsExecLoadImage(&sp, g_SgRegBytes);
+    func_002DA610(0, 0);
+}
+
+void Sg_LoadVramResource(void)
+{
+    GsStoreImage ctx;
+    u32 i;
+    s32 off = 2;
+
+    for (i = 0; i < 20; i++) {
+        g_SgRegTable[i].off = off;
+        off += g_SgRegTable[i].kind;
+    }
+    sceGsSetDefStoreImage(&ctx, 0x2EFC, 1, 0, 0, 0, 0x10, 0x10);
+    FlushCache(0);
+    sceGsExecStoreImage(&ctx, g_SgRegBytes);
+    func_002DA610(0, 0);
+    FlushCache(0);
+    if (g_SgRegBytes[0] != 0x29 || g_SgRegBytes[1] != 0xFF) {
+        Sg_RegUploadVram();
+    }
+}
+
+void Sg_RegUpdate(void)
+{
+    if (g_SgRegDirty != 0) {
+        g_SgRegFlushTimer = 30;
+    }
+    g_SgRegDirty = 0;
+    if (g_SgRegFlushTimer != 0) {
+        g_SgRegFlushTimer--;
+        if (g_SgRegFlushTimer == 0) {
+            Sg_RegUploadVram();
+        }
+    }
+}
+
+void Sg_RegStoreResource9(int a)
+{
+    Sg_RegSetValue(9, 1 - a);
+}

@@ -1,0 +1,63 @@
+/* Overlay 09232: math helpers; ee-gcc 2.96 with period assembler. */
+#include "ffx/types.h"
+
+#include "ovl_vec_helpers.h"
+#include "ovl_resident.h"
+extern float D_01B03BE0[4];
+extern float D_01B03BF0[4];
+#include "../../types/TtVec.h"
+
+void func_01B02498(float *m)
+{
+    sceVu0Normalize(m, m);
+    sceVu0Normalize(m + 4, m + 4);
+    sceVu0Normalize(m + 8, m + 8);
+}
+void func_01B024D8(void *a, int b, float *m)
+{
+    Ch_ElemGetMatrix(a, b, m);
+    func_01B02498(m);
+}
+void func_01B02500(float *dst, float *src)
+{
+    sceVu0CopyVector(dst, src + 8);
+}
+
+void func_01B02518(float *dst, float *src)
+{
+    sceVu0CopyVector(dst, src + 8);
+}
+
+void func_01B02530(float *v)
+{
+    OVL_VEC3_RANDOM_UNIT_BODY(v);
+}
+
+void func_01B02610(float *m, float scale)
+{
+    sceVu0UnitMatrix(m);
+    m[10] = scale;
+    m[5] = scale;
+    m[0] = scale;
+}
+
+void func_01B02650(float *a, float *b)
+{
+    float tmp[4];
+
+    sceVu0CopyVector(tmp, a);
+    sceVu0CopyVector(a, b);
+    sceVu0CopyVector(b, tmp);
+}
+
+#define SHARED_FN func_01B026A0
+#define SHARED_S1 D_01B03BE0
+#include "shared/func_01B02F20_09142.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+
+#define SHARED_FN func_01B02798
+#define SHARED_S1 D_01B03BF0
+#include "shared/func_01B03018_09142.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1

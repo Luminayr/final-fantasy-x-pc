@@ -1,0 +1,217 @@
+#include "vu0.h"
+#include "p8_particle_setup.h"
+#include "p8_motion.h"
+#include "effect_script.h"
+#include "effect_camera.h"
+#include "common.h"
+
+static __inline__ void copy_vec4(void *dst, void *src)
+{
+
+    MMI_COPY_LQ_A3_SRC(src);
+    MMI_COPY_SQ_A3(dst);
+}
+
+extern u8 D_01BEC010[];
+extern u8 D_01CD5A40[];
+extern u8 D_01B0F920[];
+extern u8 D_01B00040[];
+extern EffectScriptWord D_01B00848[];
+extern EffectScriptWord D_01B00C88[];
+extern P8PppMgr D_01B0A0B8;
+extern EffectScript D_01B0A100;
+extern EffectScript D_01B0A160;
+extern P8Motion D_01B0A1C0;
+extern u32 D_01B0A0B0;
+extern u32 D_01B0A0F8;
+extern void *D_01B0A0FC;
+extern u32 D_01B0A1D4;
+extern u8 *D_01B0A1E0;
+extern void *D_01B0A1E4;
+extern void *D_01B0A1E8;
+extern void *D_01B01244;
+
+void op_oef2_set2(void *a0);
+void particle_mgr_init(P8PppMgr *a0, void *a1, void *a2, int a3);
+void func_01B017B8(void);
+void func_01B01A70(void);
+void func_01B018D0(void);
+void effect_script_start(EffectScript *, EffectScriptWord *);
+void effect_set_map_color_mod(int a0);
+void op_et_tex_load_triger(int a0);
+int MsPauseChrEffectAll(int a0);
+u8 *effect_task_alloc(void *fn);
+void effect_task_enqueue(void *a0);
+void func_01B01698(void *a0);
+void func_01B01750(void);
+void shape_draw_work_reset(void);
+int effect_script_run(EffectScript *);
+extern int effect_motion_seq_update(P8Motion *);
+void func_01B019D8(void *a0);
+void effect_camera_update_all(void);
+void func_01B01940(void);
+void effect_task_free(void *a0);
+int particle_mgr_update(P8PppMgr *a0, void *a1);
+extern void MsEffectTerminate(int);
+void effect_target_get_pos(int a0, void *a1, int a2);
+float effect_target_get_yaw(int a0);
+void effect_target_set_org_mtx(int a0, void *a1);
+void effect_target_make_scale_rot_mtx(int a0, void *a1, void *a2);
+void effect_target_set_visible_appear(int a0, int a1);
+void effect_target_set_visible(int a0, int a1);
+void func_01B019A8(void *a0, int a1);
+void effect_camera_init(int a0);
+EffectCamera *effect_camera_get_slot(int a0);
+void sceVu0UnitMatrix(void *a0);
+void sceVu0RotMatrixY(void *a0, void *a1, float a2);
+void effect_target_set_draw_en_effect(int a0, int a1);
+void effect_target_set_shadow(int a0, int a1);
+void effect_target_set_transparent(int a0, int a1, float a2);
+void effect_camera_free(void);
+void effect_target_bindeff_on(int a0);
+void effect_set_map_render(int a0);
+
+int func_01B01548(void)
+{
+    u8 *s0;
+    P8PppMgr *s1;
+    u8 *p;
+
+    op_oef2_set2(D_01BEC010);
+    s0 = D_01CD5A40;
+    D_01B0A0F8 = 0;
+    D_01B0A0FC = s0 + 0x40000;
+    D_01B0A1E8 = s0 + 0x140000;
+    D_01B0A1E4 = s0 + 0x180000;
+    D_01B0A1E0 = s0 + 0x1C0000;
+    s1 = &D_01B0A0B8;
+    s1->cfg = P8ParticleConfig(D_01B0F920, 0);
+    particle_mgr_init(s1, D_01B00040, s0, 0x40000);
+    func_01B017B8();
+    func_01B01A70();
+    func_01B018D0();
+    effect_script_start(&D_01B0A100, D_01B00848);
+    effect_script_start(&D_01B0A160, D_01B00C88);
+    effect_set_map_color_mod(1);
+    op_et_tex_load_triger(0);
+    MsPauseChrEffectAll(0);
+    p = effect_task_alloc(func_01B01698);
+    p[0x18] = 1;
+    effect_task_enqueue(p);
+    p = effect_task_alloc(func_01B01750);
+    p[0x18] = 2;
+    effect_task_enqueue(p);
+    return 0;
+}
+
+void func_01B01698(void *a0)
+{
+    u8 *s1 = D_01B0A1E0;
+    int s0;
+
+    shape_draw_work_reset();
+    D_01B01244 = D_01B0A1E8;
+    s0 = effect_script_run(&D_01B0A100);
+    effect_script_run(&D_01B0A160);
+    if (s0 == 0) {
+        copy_vec4(s1 + 0x9B0, s1 + 0xA50);
+        effect_motion_seq_update(&D_01B0A1C0);
+        func_01B019D8(s1 + 0xE40);
+        effect_camera_update_all();
+    } else {
+        *(int *)(s1 + 0x3158) = 1;
+        func_01B01940();
+        effect_task_free(a0);
+    }
+}
+
+void func_01B01750(void)
+{
+    u8 *s0 = D_01B0A1E0;
+
+    if (particle_mgr_update(&D_01B0A0B8, D_01B0A0FC) == 1) {
+        if (*(int *)(s0 + 0x3158) == 1) {
+            MsEffectTerminate(D_01B0A0B0);
+        }
+    }
+}
+
+void func_01B017B8(void)
+{
+    float v0[4];
+    float v1[4];
+    u8 *s1 = D_01B0A1E0;
+    u8 *s0;
+    u8 *p;
+
+    effect_target_get_pos(-1, v0, 0);
+    copy_vec4(s1 + 0xA60, v0);
+    v1[0] = 0.0f;
+    v1[1] = effect_target_get_yaw(-1);
+    v1[2] = 0.0f;
+    v1[3] = 0.0f;
+    {
+        u8 *dst = s1 + 0xA40;
+        MMI_COPY_VEC_A3(dst, v1);
+    }
+    copy_vec4(s1 + 0xA50, v0);
+    s0 = s1 + 0x980;
+    effect_target_set_org_mtx(-1, s0);
+    effect_target_make_scale_rot_mtx(-1, s0, v1);
+    copy_vec4(s1 + 0x9B0, s1 + 0xA50);
+    effect_target_set_visible_appear(-1, 1);
+    effect_target_set_visible(-1, 0);
+    *(float *)(s1 + 0x3148) = v1[1];
+    p = s1 + 0xE40;
+    *(int *)(s1 + 0xE40) = 0;
+    *(int *)(p + 0x04) = 0;
+    *(int *)(p + 0x08) = 0;
+    *(int *)(p + 0x0C) = 0x80;
+    func_01B019A8(p, 1);
+    *(int *)(s1 + 0x3140) = 0;
+    *(int *)(s1 + 0x3144) = 0;
+    *(int *)(s1 + 0x3158) = 0;
+    D_01B0A1D4 = 1;
+}
+
+void func_01B018D0(void)
+{
+    u8 *s1 = D_01B0A1E0;
+    EffectCamera *s0;
+
+    effect_camera_init(0);
+    s0 = effect_camera_get_slot(0);
+    s0->useTransform = 1;
+    sceVu0UnitMatrix(s0);
+    sceVu0RotMatrixY(s0, s0, *(float *)(s1 + 0x3148));
+    copy_vec4(s0->transform.m[3], s1 + 0xA50);
+}
+
+void func_01B01940(void)
+{
+    effect_target_set_draw_en_effect(-1, 0);
+    effect_target_set_shadow(-1, -1);
+    effect_target_set_transparent(-1, 1, 1.0f);
+    effect_camera_free();
+    op_et_tex_load_triger(1);
+    MsPauseChrEffectAll(1);
+    effect_target_bindeff_on(-1);
+    effect_set_map_render(1);
+}
+
+void func_01B019A8(void *a0, int a1)
+{
+    u8 *v0 = D_01B0A1E0;
+    u8 *a2 = v0 + 0xE40;
+
+    {
+        u8 *dst = v0 + 0xE50;
+        MMI_COPY_VEC_A3(dst, a2);
+    }
+    {
+        u8 *dst = v0 + 0xE60;
+        MMI_COPY_VEC_A3(dst, a0);
+    }
+    *(int *)(a2 + 0x34) = a1;
+    *(int *)(a2 + 0x30) = a1;
+}

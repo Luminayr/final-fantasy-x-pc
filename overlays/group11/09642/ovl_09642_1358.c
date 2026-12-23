@@ -1,0 +1,22 @@
+#include "effect_camera.h"
+#include "scene.h"
+
+#include "vector_ops.h"
+#include "ovl_resident.h"
+extern Scene9642 *D_01B09148;
+
+extern void effect_camera_init(int);
+extern EffectCamera *effect_camera_get_slot(int);
+
+void func_01B01358(void)
+{
+    Scene9642 *w = D_01B09148;
+    EffectCamera *o;
+
+    effect_camera_init(0);
+    o = effect_camera_get_slot(0);
+    o->useTransform = 1;
+    sceVu0UnitMatrix(o);
+    sceVu0RotMatrixY(o, o, w->heading);
+    copy_vec4_a3(o->transform.m[3], w->poses[0].position.f);
+}

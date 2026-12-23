@@ -1,0 +1,227 @@
+/* tu_007 0x106dc8-0x1074a8: low; ~Ch (config/tu_map.tsv) */
+#include "common.h"
+#include "ffx/chr_cmd.h"
+#include "ffx/atel_chr_cmd.h"
+#include "ffx/atel_actor_table.h"
+#include "ffx/chr_gs_packet.h"
+#include "ffx/chr_motion_names.h"
+
+void Ch_SoundSetId(Chr *chr, int vArg)
+{
+    s8 v = vArg;
+    chr->b190 = v;
+}
+
+struct Chr;
+void Ch_OptposGet(struct Chr *chr, int index, void *dst);
+void op_et_bindeff2_walk(Chr *chr, void *pos, int a, int b);
+
+void Ch_SoundFootEffect(Chr *chr)
+{
+    float a[4];
+    float b[4];
+
+    Ch_OptposGet(chr, 8, a);
+    Ch_OptposGet(chr, 7, b);
+    if (a[1] > b[1]) {
+        op_et_bindeff2_walk(chr, a, 0, 0);
+    } else {
+        op_et_bindeff2_walk(chr, b, 0, 0);
+    }
+}
+
+typedef struct ChrSeView {
+    u8 pad000[0x190];
+    s8 b190;
+    u8 pad191[7];
+    s32 w198;
+    u8 pad19C[4];
+    struct {
+        u64 pad0 : 29;
+        u32 bit29 : 1;
+    } f1A0;
+    u8 pad1A8[0x830 - 0x1A8];
+    struct {
+        u64 pad0 : 32;
+        u32 bf32 : 2;
+        u32 bf34 : 1;
+        u32 bf35 : 2;
+    } f830;
+} ChrSeView;
+
+void SndKickFoot(int a, int b, int c, int d);
+int MsChrSEplayMotion(s32 a, s32 b);
+
+void Ch_Sound(Chr *chr, s32 arg1)
+{
+    ChrSeView *v = (ChrSeView *)chr;
+    s32 lo = arg1 & 0xFF;
+    s32 hi = (arg1 >> 8) & 0xFF;
+    s32 cnt = 0;
+
+    if (hi == 0) {
+        switch (lo) {
+        case 1:
+            SndKickFoot(1, v->b190, Ch_IdGetSound(chr), v->f830.bf32++);
+            Ch_SoundFootEffect(chr);
+            break;
+        case 2:
+            SndKickFoot(0, v->b190, Ch_IdGetSound(chr), v->f830.bf32++);
+            Ch_SoundFootEffect(chr);
+            break;
+        case 10:
+        case 11:
+            SndKickFoot(0, v->b190, Ch_IdGetSound(chr), v->f830.bf32++);
+            break;
+        case 3:
+            SndKickFoot(4, v->b190, Ch_IdGetSound(chr), v->f830.bf34++);
+            break;
+        case 4:
+            Ch_GetDumpMotEv();
+            if (v->f1A0.bit29 != 0) {
+                SndKickFoot(3, v->b190, Ch_IdGetSound(chr), v->f830.bf35++);
+            } else {
+                SndKickFoot(2, v->b190, Ch_IdGetSound(chr), v->f830.bf35++);
+            }
+            break;
+        case 5:
+            SndKickFoot(5, v->b190, Ch_IdGetSound(chr), 0);
+            break;
+        case 17:
+            cnt++;
+        case 16:
+            cnt++;
+        case 15:
+            cnt++;
+        case 14:
+            cnt++;
+        case 13:
+            cnt++;
+        case 12:
+            cnt += 2;
+            Ch_GetDumpMotEv();
+            SndKickFoot(0xFF, v->b190, 0, cnt);
+            break;
+        }
+    } else if (hi == 1) {
+        MsChrSEplayMotion(v->w198, lo);
+        if (lo == 6) {
+            Ch_SoundFootEffect(chr);
+        }
+    }
+}
+
+void Ch_BindToElemDirect(Chr *chr, Chr *other, s32 v)
+{
+    float *p;
+
+    chr->p1A8 = other;
+    if (other) {
+        chr->w1C4 = other->w19C;
+    } else {
+        chr->w1C4 = -1;
+    }
+    chr->w1AC = v;
+    p = chr->v1B0;
+    p[0] = p[1] = p[2] = 0.0f;
+    chr->v1B0[3] = 1.0f;
+}
+
+void Ch_BindToElemDirectOfs(Chr *chr, Chr *other, s32 v, float x, float y, float z)
+{
+    chr->p1A8 = other;
+    if (other) {
+        chr->w1C4 = other->w19C;
+    } else {
+        chr->w1C4 = -1;
+    }
+    chr->w1AC = v;
+    chr->v1B0[0] = x * 100.0f * chr->param->f38;
+    chr->v1B0[1] = y * 100.0f * chr->param->f38;
+    chr->v1B0[2] = z * 100.0f * chr->param->f38;
+    chr->v1B0[3] = 1.0f;
+}
+
+void Ch_BindSetScale(Chr *chr, float v)
+{
+    chr->f1C0 = v;
+}
+
+void Ch_BindToElem(Chr *chr, Chr *target, s32 v)
+{
+    chr->p1A8 = target;
+    if (target) {
+        chr->w1C4 = target->w19C;
+        Ch_ElemGetAttr(target, v, &chr->w1AC, chr->v1B0);
+    } else {
+        chr->w1C4 = -1;
+    }
+}
+
+void Ch_ElemGetMatrix(Chr *chr, int i, void *dst)
+{
+    ChrSlot *s = &chr->slots[i];
+
+    if (dst) {
+        sceVu0MulMatrix(dst, chr->rootBone.matrix10, s->u90);
+    }
+}
+
+void *Ch_ElemGetBaseMatrix(Chr *chr, s32 i, void *src)
+{
+    ChrSlot *slot = &chr->slots[i];
+    void *dst;
+
+    if (src) {
+        dst = &slot->u90;
+        sceVu0CopyMatrix(src, dst);
+    } else {
+        dst = &slot->u90;
+    }
+    return dst;
+}
+
+void *Ch_GetRootGlobalMatrix(Chr *chr, void *src)
+{
+    void *dst;
+
+    if (src) {
+        dst = &chr->rootBone.matrix10;
+        sceVu0CopyMatrix(src, dst);
+    } else {
+        dst = &chr->rootBone.matrix10;
+    }
+    return dst;
+}
+
+void *Ch_GetRootLightMatrix(Chr *chr, void *src)
+{
+    void *dst;
+
+    if (src) {
+        dst = &chr->rootBone.matrix50;
+        sceVu0CopyMatrix(src, dst);
+    } else {
+        dst = &chr->rootBone.matrix50;
+    }
+    return dst;
+}
+
+s32 Ch_ElemGetParent(Chr *chr, s32 i)
+{
+    return chr->slots[i].parent->index;
+}
+
+/* DEBT(TYPE): legacy callers declare an integer result; no return value is consumed here. */
+void Ch_ElemGetPos(Chr *chr, int bone, Vec4 *in, Vec4 *out)
+{
+    float matrix[4][4];
+    sceVu0MulMatrix(matrix, chr->rootBone.matrix10, chr->slots[bone].u90);
+    if (in != 0) {
+        sceVu0ApplyMatrix(out, matrix, in);
+    } else {
+        out->x = matrix[3][0];
+        out->y = matrix[3][1];
+        out->z = matrix[3][2];
+    }
+}

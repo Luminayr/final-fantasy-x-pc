@@ -1,0 +1,310 @@
+/* tu_207 0x1df1c0-0x1dfc50: low; ~Ms (config/tu_map.tsv) */
+#include "common.h"
+#include "ffx/battle_excel.h"
+#include "ffx/battle_tables.h"
+#include "ffx/battle_party_stats.h"
+#include "ffx/battle_number_event.h"
+
+void MsSEPtransInit(void) {
+    int i;
+    g_SepTransHead = 0;
+    g_SepTransCount = 0;
+    D_00662EE8 = 0;
+    for (i = 127; i >= 0; i--) {
+        D_003172F0.w175C[i] = 0;
+    }
+    D_003172F0.f1759 = 0;
+    D_003172F0.f175A = 0;
+}
+
+int MsSEPtransCheck(void) {
+    return g_SepTransCount != 0 ? -1 : 0;
+}
+
+int MsSEPtransCheckWave(void) {
+    int r = 0;
+    if (g_SepTransCount > 0) {
+        BattleSoundTransfer *e = &g_SepTransQueue[g_SepTransHead];
+        r = 2;
+        if (e->status.fields.wave == 0) {
+            r = 1;
+        }
+    }
+    return r;
+}
+
+void MsSEPtransRegist(s32 owner, void *data, s32 size, s32 wave) {
+    BattleSoundTransfer *entry;
+    s32 tail;
+
+    while (g_SepTransCount >= 0x10) {
+        MsSEPtransProcess();
+    }
+    tail = g_SepTransHead + g_SepTransCount;
+    g_SepTransCount += 1;
+    entry = &g_SepTransQueue[tail % 16];
+    entry->data = data;
+    entry->size = size;
+    entry->status.fields.owner = owner;
+    entry->status.fields.wave = wave;
+    entry->status.fields.state = 0;
+}
+
+int MsSEPtransProcess(void)
+{
+    if (g_SepTransCount > 0) {
+        BattleSoundTransfer *e = &g_SepTransQueue[g_SepTransHead];
+        if (e->status.fields.state == 0) {
+            e->status.fields.state = 1;
+            if (e->status.fields.wave == 0) {
+                SndSepTransSepOnly(e->data, e->size);
+            } else {
+                SndStandbyBattleWave(e->data, e->size);
+            }
+        } else if (SndSyncWaveTrans(0) == 0) {
+            if ((e->status.flags & 0xFF00FF) == 0x10001) { /* wave == 1 and state == 1 */
+                e->status.fields.state = 2;
+                SndStandbySepWave();
+            } else {
+                g_SepTransCount--;
+                if (e->status.fields.owner != 0xFF) {
+                    BtlChr *c = MsGetChr(e->status.fields.owner);
+                    if (--c->pendingSoundTransfers == 0) {
+                        c->soundReady = 1;
+                    }
+                } else {
+                    if (--D_003172F0.f175A == 0) {
+                        D_003172F0.f1759 = 1;
+                        MsBtlReadSceneFree();
+                    }
+                }
+                g_SepTransHead = (g_SepTransHead + 1) % 16;
+            }
+        }
+        return -1;
+    }
+    return 0;
+}
+
+int MsRegistSEdata(BtlChr *chr, u8 *data) {
+    int count;
+    int i;
+    u32 off;
+
+    if (data != 0) {
+        /* Both tables start with a count. All offsets are relative to data. */
+        count = *(int *)data;
+        for (i = 0; i < count; i++) {
+            off = ((u32 *)data)[1 + i];
+            if (off != 0) {
+                u32 *sub = (u32 *)(data + off);
+                int first = 0;
+                int found;
+                int sub_cnt;
+                int j;
+
+                if (i == 0) {
+                    sub_cnt = sub[0];
+                    found = 0;
+                    for (j = 0; j < sub_cnt; j++) {
+                        off = sub[1 + j];
+                        if (off != 0) {
+                            SepHeader *p = (SepHeader *)(data + off);
+                            if (first == 0) {
+                                first = off;
+                            }
+                            found++;
+                            if (chr != 0) {
+                                if (j < 0x20) {
+                                    chr->sepIds[j] = SndGetSepNumber(p);
+                                }
+                            } else {
+                                if (j < 0x80) {
+                                    D_003172F0.w175C[j] = SndGetSepNumber(p);
+                                }
+                            }
+                        }
+                    }
+                    if (found != 0) {
+                        off = sub[1 + j];
+                        if (chr != 0) {
+                            chr->soundTransferCount++;
+                            chr->pendingSoundTransfers++;
+                            MsSEPtransRegist(chr->f0C, data + first, off - first, i);
+                        } else {
+                            D_003172F0.f175A++;
+                            MsSEPtransRegist(0xFF, data + first, off - first, i);
+                        }
+                    }
+                } else {
+                    sub_cnt = sub[0];
+                    found = 0;
+                    for (j = 0; j < sub_cnt; j++) {
+                        off = sub[1 + j];
+                        if (off != 0) {
+                            if (first == 0) {
+                                first = off;
+                            }
+                            found++;
+                        }
+                    }
+                    if (found != 0) {
+                        off = sub[1 + j];
+                        if (chr != 0) {
+                            chr->soundTransferCount++;
+                            chr->pendingSoundTransfers++;
+                            MsSEPtransRegist(chr->f0C, data + first, off - first, i);
+                        } else {
+                            D_003172F0.f175A++;
+                            MsSEPtransRegist(0xFF, data + first, off - first, i);
+                        }
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+    return -1;
+}
+
+void MsSEPbattleClear(void)
+{
+    int i;
+
+    for (i = 0; i < 128; i++) {
+        if (D_003172F0.w175C[i] != 0) {
+            SndSepClear(D_003172F0.w175C[i]);
+            D_003172F0.w175C[i] = 0;
+        }
+    }
+    D_003172F0.f1759 = 0;
+}
+
+void MsSEPchrClear(BtlChr *c, int clr) {
+    int me;
+    int i;
+    int j;
+    int k;
+    s32 h;
+    BtlChr *d;
+
+    if (clr) {
+        me = c->f0C;
+        for (i = 0; i < 32; i++) {
+            h = c->sepIds[i];
+            if (h == 0) {
+                continue;
+            }
+            for (j = 0; j < 31; j++) {
+                if (j == me) {
+                    continue;
+                }
+                d = MsGetChr(j);
+                for (k = 0; k < 32; k++) {
+                    if (h == d->sepIds[k]) {
+                        goto found; /* DEBT(GOTO): leaves both search loops */
+                    }
+                }
+            }
+            continue;
+        found:
+            c->sepIds[i] = 0;
+        }
+    }
+    for (i = 0; i < 32; i++) {
+        h = c->sepIds[i];
+        if (h != 0) {
+            SndSepClear(h);
+            c->sepIds[i] = 0;
+        }
+    }
+    c->soundReady = 0;
+}
+
+void MsSEPclearAll(void)
+{
+    int i;
+
+    MsSEPbattleClear();
+    for (i = 0; i < 31; i++) {
+        MsSEPchrClear(MsGetChr(i), 0);
+    }
+}
+
+void MsSEPclearPlayers(void)
+{
+    int i;
+
+    MsSEPbattleClear();
+    for (i = 0; i < 18; i++) {
+        MsSEPchrClear(MsGetChr(i), 0);
+    }
+}
+
+int MsSoundStreamPlay(int a, int b) {
+    if (SndIsReadShoutVoiceStatus() != 0) return -1;
+    if ((u32)a < 8 && (u32)b < 8) {
+        u8 v = *(g_BtlShoutStreams[a] + b);
+        if (v != 0xFF) {
+            SndStartShoutStream(v, 0x3F, 0x7F);
+            return 0;
+        }
+    } else {
+        if (a >= 0) return -1;
+        SndStartShoutStream(b, 0x3F, 0x7F);
+    }
+    return 0;
+}
+
+int MsSetVoice(int id, int a, int b, Actor *c, int *d) {
+    int k2 = 0x4D;
+    int r = 0;
+
+    if (MsGetRamChrMonster(id)) {
+        k2 = 0x4E;
+    }
+    MsGetChr(id);
+    if (a >= 0) {
+        MsAtelRequestInit();
+        id += 0x4F;
+        MsAtelRequestAdd(2, 1, id, a);
+        MsAtelRequestAdd(2, 1, k2, a);
+        MsAtelRequestAdd(2, 0, id, a);
+        MsAtelRequestAdd(2, 0, k2, a);
+        if (MsAtelRequestExe(2, 0, id, b, c, d) >= 0) {
+            r = 1;
+        }
+    }
+    return r;
+}
+
+int MsSetVoiceCheck(int id, int n, int a, Actor *b, int *c) {
+    int r = 0;
+    MsGetChr(id);
+    if (n >= 0) {
+        MsAtelRequestInit();
+        id += 0x6D;
+        MsAtelRequestAdd(2, 1, id, n);
+        if (MsGetVoiceEventFlag() != 0) {
+            MsAtelRequestAdd(2, 0, id, n);
+        }
+        if (MsAtelRequestExe(2, 0, id, a, b, c) >= 0) r = 1;
+    }
+    return r;
+}
+
+s32 MsSEPtransAmount(void) {
+    return g_SepTransCount;
+}
+
+void MsMusicReadStart(int a)
+{
+    int h;
+
+    MsSEPbattleClear();
+    MsEffectSepClearAll();
+    h = SndGetNowPlayMusic();
+    SndMusicStop(h);
+    SndMusicClear(h);
+    SndMusicRead(a);
+}
