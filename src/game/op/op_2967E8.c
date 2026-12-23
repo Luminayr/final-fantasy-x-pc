@@ -1891,39 +1891,33 @@ void op_et_chr_field_mode_save(void) {
     }
 }
 
+/* The original also looks up scripts without a character (0xFF), which is behind the end of the map */
+static u32 opusRemapCharacter(const OpCharacterRemap *map, u32 id)
+{
+    u32 v;
+
+    if (id >= sizeof(map->newIndex) / sizeof(map->newIndex[0])) {
+        return OP_SCRIPT_NO_CHARACTER;
+    }
+    v = map->newIndex[id];
+    return v >= OP_SCRIPT_NO_CHARACTER ? OP_SCRIPT_NO_CHARACTER : v;
+}
+
 void opus_change_osu_en_by_chr_status(OpusPool *arg)
 {
     OpusPool *o = arg;
     OpCharacterRemap map;
     s16 *p;
     int idx;
-    ScriptSub *sub;
-    u32 v;
+    int list;
 
     if (opus_check_chr_status_en(&map) != 0) {
-        for (p = o->slots.lists[0]; (idx = *p) >= 0; p++) {
-            sub = &o->slots.subs[idx];
-            v = map.newIndex[sub->characterId];
-            if (v >= OP_SCRIPT_NO_CHARACTER) {
-                v = OP_SCRIPT_NO_CHARACTER;
+        for (list = 0; list < 3; list++) {
+            for (p = o->slots.lists[list]; (idx = *p) >= 0; p++) {
+                ScriptSub *sub = &o->slots.subs[idx];
+
+                sub->characterId = opusRemapCharacter(&map, sub->characterId);
             }
-            sub->characterId = v;
-        }
-        for (p = o->slots.lists[1]; (idx = *p) >= 0; p++) {
-            sub = &o->slots.subs[idx];
-            v = map.newIndex[sub->characterId];
-            if (v >= OP_SCRIPT_NO_CHARACTER) {
-                v = OP_SCRIPT_NO_CHARACTER;
-            }
-            sub->characterId = v;
-        }
-        for (p = o->slots.lists[2]; (idx = *p) >= 0; p++) {
-            sub = &o->slots.subs[idx];
-            v = map.newIndex[sub->characterId];
-            if (v >= OP_SCRIPT_NO_CHARACTER) {
-                v = OP_SCRIPT_NO_CHARACTER;
-            }
-            sub->characterId = v;
         }
     }
 }

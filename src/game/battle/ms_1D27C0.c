@@ -34,7 +34,7 @@ int MsCheckStartEffect(int id, int mask) {
 
 s32 MsGetChrTargetInfo(s32 arg0, s32 arg1, float *arg2, float *arg3, float *arg4)
 {
-    float value;
+    float value[4]; /* MsGetChrInfo writes a vector */
     BtlChr *chr;
     s32 result;
     s32 resource;
@@ -43,15 +43,15 @@ s32 MsGetChrTargetInfo(s32 arg0, s32 arg1, float *arg2, float *arg3, float *arg4
     resource = MsEffectCheckTarget(chr->fA80);
     result = msCheckSameTarget(arg0, chr, resource);
     MsGetChrInfo(arg1, resource, 0, arg2);
-    MsGetChrInfo(4, resource, 0, &value);
+    MsGetChrInfo(4, resource, 0, value);
     if (arg3 != 0)
     {
-        *arg3 = value;
+        *arg3 = value[0];
     }
-    MsGetChrInfo(3, resource, 0, &value);
+    MsGetChrInfo(3, resource, 0, value);
     if (arg4 != 0)
     {
-        *arg4 = value;
+        *arg4 = value[0];
     }
     return result;
 }
