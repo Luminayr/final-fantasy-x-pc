@@ -360,14 +360,14 @@ u16 *MenuScene_TrackJump(u16 *pc, MenuTrack *a, u8 *root, int pos, s32 *ofs, int
         a->previousPosition = a->position;
     }
     a->position = pos;
-    return (u16 *)(root + ofs[a->idAndFlags]) + pos;
+    return (u16 *)(root + ofs[a->idAndFlags & 0x3FFFFFFF]) + pos;
 }
 
 int MenuScene_TrackStep(u8 *root, MenuTrackGroup *grp, MenuTrack *an, s32 *ofs)
 {
     int ret = 1;
     int loop = 1;
-    u16 *code = (u16 *)(root + ofs[an->idAndFlags]);
+    u16 *code = (u16 *)(root + ofs[an->idAndFlags & 0x3FFFFFFF]);
     u16 *pc = code + an->position;
 
     if (an->remainingFrames != 0) {
