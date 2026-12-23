@@ -4,34 +4,7 @@
  * because flags, Q and P can be read before they change, and the microprograms rely on it.
  * Numbers: no infinity and no NaN (exponent 255 is a normal number, here the largest one), denormals are 0, results are
  * cut off, not rounded. */
-#include "gs.h"
-#include "../platform/platform.h"
-#include <math.h>
-#include <string.h>
-
-typedef float F4 __attribute__((vector_size(16)));
-typedef s32 I4 __attribute__((vector_size(16)));
-
-enum { PROGRAM_SIZE = 2048, FLAG_DELAY = 4 };
-enum { X = 8, Y = 4, Z = 2, W = 1 };      /* bits of the dest field */
-
-/* how the second operand of an upper instruction is made */
-enum { FT, FT_X, FT_Y, FT_Z, FT_W, REG_I, REG_Q };
-enum { U_NOP, U_ADD, U_SUB, U_MUL, U_MADD, U_MSUB, U_MAX, U_MINI, U_OPMULA, U_OPMSUB, U_ITOF, U_FTOI, U_ABS, U_CLIP };
-enum {
-    L_NOP, L_LQ, L_SQ, L_ILW, L_ISW, L_IADDIU, L_ISUBIU, L_FCEQ, L_FCSET, L_FCAND, L_FCOR, L_FSEQ, L_FSSET, L_FSAND, L_FSOR,
-    L_FMEQ, L_FMAND, L_FMOR, L_FCGET, L_B, L_BAL, L_JR, L_JALR, L_IBEQ, L_IBNE, L_IBLTZ, L_IBGTZ, L_IBLEZ, L_IBGEZ,
-    L_IADD, L_ISUB, L_IADDI, L_IAND, L_IOR, L_MOVE, L_MR32, L_LQI, L_SQI, L_LQD, L_SQD, L_DIV, L_SQRT, L_RSQRT, L_WAITQ,
-    L_MTIR, L_MFIR, L_ILWR, L_ISWR, L_RNEXT, L_RGET, L_RINIT, L_RXOR, L_MFP, L_XTOP, L_XITOP, L_XGKICK, L_EFU, L_WAITP, L_BAD
-};
-
-typedef struct Op {
-    u8 valid, upper, source, scale;      /* scale: fraction bits of ITOF and FTOI */
-    u8 toAcc, udest, ufs, uft, ufd;
-    u8 lower, ldest, fs, ft, fd, fsf, ftf, efu;
-    u8 end, hasI, readsFt;
-    s32 imm;
-} Op;
+#include "vu1.h"
 
 typedef struct Flags {
     u32 cycle;                 /* when it can be read */
@@ -50,64 +23,17 @@ _Alignas(16) u8 vu1Memory[0x4000];
 _Alignas(16) float vu1Vf[32][4];
 u32 vu1Vi[16];
 VuStats vu1Stats;
-static u32 s_Code[PROGRAM_SIZE * 2];
+VuState vu1State = { .r = 0x3F800000 };
+u32 vu1Code[PROGRAM_SIZE * 2];
 static Op s_Ops[PROGRAM_SIZE];
-static F4 s_Acc;
-static float s_I, s_Q, s_P, s_NextQ, s_NextP;
-static u32 s_R = 0x3F800000, s_Top, s_Itop, s_Pc;
 static u32 s_Cycle, s_QReady, s_PReady, s_QBusy, s_PBusy;
 static u32 s_VfReady[32][4], s_ViReady[16];
 static Mac s_Mac[HISTORY];
 static Flags s_Status[HISTORY], s_Clip[HISTORY];
-static u32 s_MacAt, s_StatusAt, s_ClipAt, s_ClipNow, s_StatusNow;
+static u32 s_MacAt, s_StatusAt, s_ClipAt;
 static int s_NeedsStatus;
+int vu1Mode = VU1_BLOCKS;
 static u32 s_OldVi, s_OldValue, s_OldCycle;
-
-#define VF(n) (*(F4 *)vu1Vf[n])
-#define SPLAT(x) ((F4){ (x), (x), (x), (x) })
-
-/* ---- the host's floating point unit ---- */
-
-#if defined(__aarch64__)
-static u64 setMode(void)
-{
-    u64 old, mode;
-
-    __asm__ volatile("mrs %0, fpcr" : "=r"(old));
-    mode = (old & ~0x3C00000ull) | 1ull << 24 | 3ull << 22;      /* denormals are 0, round to zero */
-    __asm__ volatile("msr fpcr, %0" : : "r"(mode));
-    return old;
-}
-
-static void restoreMode(u64 old)
-{
-    __asm__ volatile("msr fpcr, %0" : : "r"(old));
-}
-#elif defined(__x86_64__) || defined(_M_X64)
-#include <immintrin.h>
-static u64 setMode(void)
-{
-    u32 old = _mm_getcsr();
-
-    _mm_setcsr(old | 0xE040);
-    return old;
-}
-
-static void restoreMode(u64 old)
-{
-    _mm_setcsr((u32)old);
-}
-#else
-static u64 setMode(void)
-{
-    return 0;
-}
-
-static void restoreMode(u64 old)
-{
-    (void)old;
-}
-#endif
 
 /* ---- decoding ---- */
 
@@ -225,7 +151,6 @@ static void decodeLower(Op *o, u32 code)
             o->imm = (s32)(code & 0xFFFFFF);
         } else if (o->lower >= L_FSEQ && o->lower <= L_FSOR) {
             o->imm = (s32)((code >> 10 & 0x800) | (code & 0x7FF));
-            s_NeedsStatus = 1;
         }
     } else if (op < 0x3C) {
         o->lower = op == 0x30 ? L_IADD : op == 0x31 ? L_ISUB : op == 0x32 ? L_IADDI : op == 0x34 ? L_IAND : op == 0x35 ? L_IOR : L_NOP;
@@ -246,14 +171,103 @@ static void decodeLower(Op *o, u32 code)
     }
 }
 
-static const Op *decode(u32 pc)
+/* The registers that a pair waits for */
+static void listReads(Op *o)
+{
+    static const u8 order[4] = { X, Y, Z, W };
+
+    if (o->upper != U_NOP) {
+        u32 fields = o->upper == U_OPMULA || o->upper == U_OPMSUB || o->upper == U_CLIP ? 14 : o->udest;
+
+        o->reads[0].reg = o->ufs;
+        o->reads[0].fields = fields;
+        if (o->readsFt) {
+            o->reads[1].reg = o->uft;
+            o->reads[1].fields = o->source == FT ? fields : order[o->source - FT_X];
+        }
+    }
+    o->reads[2].reg = o->fs;
+    o->reads[3].reg = o->ft;
+    switch (o->lower) {
+    case L_SQ:
+    case L_SQI:
+    case L_SQD:
+        o->reads[2].fields = o->ldest;
+        o->readsVi[0] = o->ft & 15;
+        break;
+    case L_MOVE:
+        o->reads[2].fields = o->ldest;
+        break;
+    case L_MR32:
+        o->reads[2].fields = 15;
+        break;
+    case L_DIV:
+    case L_RSQRT:
+        o->reads[2].fields = order[o->fsf];
+        /* fall through */
+    case L_SQRT:
+        o->reads[3].fields = order[o->ftf];
+        o->waitsQ = 1;
+        break;
+    case L_MTIR:
+    case L_RINIT:
+    case L_RXOR:
+        o->reads[2].fields = order[o->fsf];
+        break;
+    case L_EFU:
+        o->reads[2].fields = o->efu >= 7 ? order[o->fsf] : 15;
+        o->waitsP = 1;
+        break;
+    case L_WAITQ:
+        o->waitsQ = 1;
+        break;
+    case L_WAITP:
+        o->waitsP = 1;
+        break;
+    case L_LQ:
+    case L_LQI:
+    case L_LQD:
+    case L_ILW:
+    case L_ILWR:
+    case L_IADDIU:
+    case L_ISUBIU:
+    case L_IADDI:
+    case L_FMEQ:
+    case L_FMAND:
+    case L_FMOR:
+    case L_JR:
+    case L_JALR:
+    case L_IBLTZ:
+    case L_IBGTZ:
+    case L_IBLEZ:
+    case L_IBGEZ:
+    case L_MFIR:
+    case L_XGKICK:
+        o->readsVi[0] = o->fs & 15;
+        break;
+    case L_ISW:
+    case L_ISWR:
+    case L_IADD:
+    case L_ISUB:
+    case L_IAND:
+    case L_IOR:
+    case L_IBEQ:
+    case L_IBNE:
+        o->readsVi[0] = o->fs & 15;
+        o->readsVi[1] = o->ft & 15;
+        break;
+    }
+}
+
+const Op *vu1Decode(u32 pc)
 {
     Op *o = &s_Ops[pc];
 
     if (!o->valid) {
         memset(o, 0, sizeof(*o));
-        decodeUpper(o, s_Code[pc * 2 + 1]);
-        decodeLower(o, s_Code[pc * 2]);
+        decodeUpper(o, vu1Code[pc * 2 + 1]);
+        decodeLower(o, vu1Code[pc * 2]);
+        listReads(o);
         o->valid = 1;
     }
     return o;
@@ -331,52 +345,6 @@ static u32 current(const Flags *history, u32 at)
 
 /* ---- arithmetic ---- */
 
-static F4 finite(F4 v)
-{
-    I4 bits = (I4)v, special = (bits & 0x7F800000) == 0x7F800000;
-
-    return (F4)((bits & ~special) | (((bits & (s32)0x80000000) | 0x7F7FFFFF) & special));
-}
-
-static float finite1(float v)
-{
-    u32 bits;
-
-    memcpy(&bits, &v, 4);
-    if ((bits & 0x7F800000) == 0x7F800000) {
-        bits = (bits & 0x80000000u) | 0x7F7FFFFF;
-        memcpy(&v, &bits, 4);
-    }
-    return v;
-}
-
-static F4 blend(F4 old, F4 new, u32 dest)
-{
-    static const I4 masks[16] = {
-        { 0, 0, 0, 0 }, { 0, 0, 0, -1 }, { 0, 0, -1, 0 }, { 0, 0, -1, -1 }, { 0, -1, 0, 0 }, { 0, -1, 0, -1 }, { 0, -1, -1, 0 },
-        { 0, -1, -1, -1 }, { -1, 0, 0, 0 }, { -1, 0, 0, -1 }, { -1, 0, -1, 0 }, { -1, 0, -1, -1 }, { -1, -1, 0, 0 },
-        { -1, -1, 0, -1 }, { -1, -1, -1, 0 }, { -1, -1, -1, -1 },
-    };
-    I4 mask = masks[dest];
-
-    return (F4)(((I4)new & mask) | ((I4)old & ~mask));
-}
-
-/* MAC flags: zero in bits 0 to 3 (w first), sign in 4 to 7, underflow, overflow */
-static u32 macFlags(I4 bits, u32 dest)
-{
-    u32 mac = 0, i;
-
-    for (i = 0; i < 4; i++) {
-        if (dest & 8 >> i) {
-            u32 b = (u32)bits[i];
-
-            mac |= (b & 0x7FFFFFFF ? 0 : 1u) << (3 - i) | (b >> 31) << (7 - i) | ((b & 0x7FFFFFFF) == 0x7F7FFFFF ? 1u : 0) << (15 - i);
-        }
-    }
-    return mac;
-}
-
 static void setFlags(F4 result, u32 dest)
 {
     Mac *m = &s_Mac[s_MacAt = (s_MacAt + 1) % HISTORY];
@@ -387,8 +355,8 @@ static void setFlags(F4 result, u32 dest)
     if (s_NeedsStatus) {
         u32 mac = macFlags(m->result, dest), status = (mac & 15 ? 1 : 0) | (mac & 0xF0 ? 2 : 0) | (mac & 0xF000 ? 8 : 0);
 
-        s_StatusNow = (s_StatusNow & 0xFF0) | status | status << 6;
-        push(s_Status, &s_StatusAt, s_StatusNow);
+        vu1State.status = (vu1State.status & 0xFF0) | status | status << 6;
+        push(s_Status, &s_StatusAt, vu1State.status);
     }
 }
 
@@ -406,26 +374,6 @@ static u32 currentMac(void)
     return 0;
 }
 
-static F4 convertToInt(F4 v, int fraction)
-{
-    static const float scales[16] = { [0] = 1, [4] = 16, [12] = 4096, [15] = 32768 };
-    I4 r, high, low;
-
-    v = finite(v) * SPLAT(scales[fraction]);
-    high = v >= SPLAT(2147483648.0f);
-    low = v <= SPLAT(-2147483648.0f);
-    v = (F4)((I4)v & ~(high | low));
-    r = __builtin_convertvector(v, I4);
-    return (F4)(r | (high & 0x7FFFFFFF) | (low & (s32)0x80000000));
-}
-
-static F4 convertToFloat(F4 v, int fraction)
-{
-    static const float scales[16] = { [0] = 1, [4] = 1.0f / 16, [12] = 1.0f / 4096, [15] = 1.0f / 32768 };
-
-    return __builtin_convertvector((I4)v, F4) * SPLAT(scales[fraction]);
-}
-
 /* ---- divisions and the elementary function unit ---- */
 
 static float largest(float sign)
@@ -433,7 +381,7 @@ static float largest(float sign)
     return signbit(sign) ? -3.40282347e+38f : 3.40282347e+38f;
 }
 
-static float quotient(float a, float b)
+float vu1Quotient(float a, float b)
 {
     a = finite1(a);
     b = finite1(b);
@@ -458,12 +406,16 @@ static float polynomialAtan(float x)      /* the series that the unit uses, for 
     return (float)(sum * x + 0.785398185253143);
 }
 
-static float elementary(u32 function, const float *v, float s, u32 *cycles)
+u32 vu1ElementaryCycles(u32 function)
 {
-    double x = finite1(v[0]), y = finite1(v[1]), z = finite1(v[2]), sum = x * x + y * y + z * z, r;
     static const u8 times[16] = { 11, 18, 18, 24, 54, 54, 12, 12, 12, 18, 29, 54, 44, 0, 0, 0 };
 
-    *cycles = times[function];
+    return times[function];
+}
+
+float vu1Elementary(u32 function, const float *v, float s)
+{
+    double x = finite1(v[0]), y = finite1(v[1]), z = finite1(v[2]), sum = x * x + y * y + z * z, r;
     s = finite1(s);
     switch (function) {
     case 0x0:      /* ESADD */
@@ -486,7 +438,7 @@ static float elementary(u32 function, const float *v, float s, u32 *cycles)
         r = x + y + z + finite1(v[3]);
         break;
     case 0x7:      /* ERCPR */
-        return quotient(1.0f, s);
+        return vu1Quotient(1.0f, s);
     case 0x8:      /* ESQRT */
         r = sqrt(fabs((double)s));
         break;
@@ -544,12 +496,19 @@ static s32 branchVi(u32 reg)
     return (s16)(reg && reg == s_OldVi && s_OldCycle + 1 == s_Cycle ? s_OldValue : vu1Vi[reg]);
 }
 
-static void kick(u32 address)
+static u32 sendGif(const void *data, u32 quadwords)
+{
+    return gifWrite(GIF_PATH1, data, quadwords);
+}
+
+u32 (*vu1Gif)(const void *data, u32 quadwords) = sendGif;
+
+void vu1Kick(u32 address)
 {
     u32 total = 0;
 
     for (;;) {      /* a packet may continue at the beginning of the memory */
-        u32 left = 0x400 - (address & 0x3FF), used = gifWrite(GIF_PATH1, quadword(address), left);
+        u32 left = 0x400 - (address & 0x3FF), used = vu1Gif(quadword(address), left);
 
         total += used;
         address += used;
@@ -565,85 +524,35 @@ static void kick(u32 address)
 
 /* ---- running ---- */
 
-static void run(void)
+u32 vu1RunSteps(void)
 {
     static const u8 order[4] = { X, Y, Z, W };
-    u32 pc = s_Pc, target = 0, branch = 0, ending = 0, count = 0;
+    u32 i, pc = vu1State.pc, target = 0, branch = 0, ending = 0, count = 0;
     u64 mode = setMode();
 
     for (;;) {
-        const Op *o = decode(pc);
+        const Op *o = vu1Decode(pc);
         F4 result = { 0, 0, 0, 0 }, loaded = { 0, 0, 0, 0 };
         u32 write = 0, load = 0, loadDest = o->ldest, taken = 0;
 
         count++;
         /* ---- wait until all operands are ready ---- */
-        if (o->upper != U_NOP) {
-            u32 fields = o->upper == U_OPMULA || o->upper == U_OPMSUB || o->upper == U_CLIP ? 14 : o->udest;
-
-            if (o->ufs) {
-                waitVf(o->ufs, fields);
-            }
-            if (o->readsFt && o->uft) {
-                waitVf(o->uft, o->source == FT ? fields : order[o->source - FT_X]);
-            }
+        for (i = 0; i < 4; i++) {
+            waitVf(o->reads[i].reg, o->reads[i].fields);
         }
-        switch (o->lower) {
-        case L_SQ:
-            waitVf(o->fs, o->ldest);
-            waitFor(s_ViReady[o->ft & 15]);
-            break;
-        case L_SQI:
-        case L_SQD:
-            waitVf(o->fs, o->ldest);
-            waitFor(s_ViReady[o->ft & 15]);
-            break;
-        case L_MOVE:
-            waitVf(o->fs, o->ldest);
-            break;
-        case L_MR32:
-            waitVf(o->fs, 15);
-            break;
-        case L_DIV:
-        case L_SQRT:
-        case L_RSQRT:
-            waitVf(o->fs, o->lower == L_SQRT ? 0 : order[o->fsf]);
-            waitVf(o->ft, order[o->ftf]);
+        waitFor(s_ViReady[o->readsVi[0]]);
+        waitFor(s_ViReady[o->readsVi[1]]);
+        if (o->waitsQ) {
             waitFor(s_QBusy);
-            break;
-        case L_MTIR:
-        case L_RINIT:
-        case L_RXOR:
-            waitVf(o->fs, order[o->fsf]);
-            break;
-        case L_EFU:
-            waitVf(o->fs, o->efu >= 7 ? order[o->fsf] : 15);
+        }
+        if (o->waitsP) {
             waitFor(s_PBusy);
-            break;
-        case L_WAITQ:
-            waitFor(s_QBusy);
-            break;
-        case L_WAITP:
-            waitFor(s_PBusy);
-            break;
-        case L_NOP:
-        case L_BAD:
-            break;
-        case L_LQ:
-        case L_LQI:
-        case L_LQD:
-            waitFor(s_ViReady[o->fs & 15]);
-            break;
-        default:
-            waitFor(s_ViReady[o->fs & 15]);
-            waitFor(s_ViReady[o->ft & 15]);
-            break;
         }
         if ((s32)(s_QReady - s_Cycle) <= 0) {
-            s_Q = s_NextQ;
+            vu1State.q = vu1State.nextQ;
         }
         if ((s32)(s_PReady - s_Cycle) <= 0) {
-            s_P = s_NextP;
+            vu1State.p = vu1State.nextP;
         }
 
         /* ---- upper ---- */
@@ -652,8 +561,8 @@ static void run(void)
 
             switch (o->source) {
             case FT: b = finite(VF(o->uft)); break;
-            case REG_I: b = SPLAT(finite1(s_I)); break;
-            case REG_Q: b = SPLAT(finite1(s_Q)); break;
+            case REG_I: b = SPLAT(vu1State.i); break;
+            case REG_Q: b = SPLAT(vu1State.q); break;
             default: b = SPLAT(finite1(vu1Vf[o->uft][o->source - FT_X])); break;
             }
             write = 1;
@@ -661,8 +570,8 @@ static void run(void)
             case U_ADD: result = a + b; break;
             case U_SUB: result = a - b; break;
             case U_MUL: result = a * b; break;
-            case U_MADD: result = s_Acc + a * b; break;
-            case U_MSUB: result = s_Acc - a * b; break;
+            case U_MADD: result = vu1State.acc + a * b; break;
+            case U_MSUB: result = vu1State.acc - a * b; break;
             case U_MAX: {
                 I4 m = a > b;
 
@@ -679,7 +588,7 @@ static void run(void)
             case U_OPMSUB: {
                 F4 p = (F4){ a[1], a[2], a[0], 0 } * (F4){ b[2], b[0], b[1], 0 };
 
-                result = o->upper == U_OPMULA ? p : s_Acc - p;
+                result = o->upper == U_OPMULA ? p : vu1State.acc - p;
                 break;
             }
             case U_ITOF: result = convertToFloat(VF(o->ufs), o->scale); break;
@@ -689,8 +598,8 @@ static void run(void)
                 float w = fabsf(b[3]);
                 u32 bits = (a[0] > w) | (a[0] < -w) << 1 | (a[1] > w) << 2 | (a[1] < -w) << 3 | (a[2] > w) << 4 | (a[2] < -w) << 5;
 
-                s_ClipNow = (s_ClipNow << 6 | bits) & 0xFFFFFF;
-                push(s_Clip, &s_ClipAt, s_ClipNow);
+                vu1State.clip = (vu1State.clip << 6 | bits) & 0xFFFFFF;
+                push(s_Clip, &s_ClipAt, vu1State.clip);
                 write = 0;
                 break;
             }
@@ -752,7 +661,7 @@ static void run(void)
         }
         case L_ISW:
         case L_ISWR: {
-            u32 *to = quadword(vu1Vi[o->fs & 15] + (o->lower == L_ISW ? (u32)o->imm : 0)), i;
+            u32 *to = quadword(vu1Vi[o->fs & 15] + (o->lower == L_ISW ? (u32)o->imm : 0));
 
             for (i = 0; i < 4; i++) {
                 if (o->ldest & order[i]) {
@@ -773,15 +682,15 @@ static void run(void)
         case L_FCOR: setVi(1, (current(s_Clip, s_ClipAt) | (u32)o->imm) == 0xFFFFFF); break;
         case L_FCGET: setVi(o->ft & 15, current(s_Clip, s_ClipAt) & 0xFFF); break;
         case L_FCSET:
-            s_ClipNow = (u32)o->imm;
-            push(s_Clip, &s_ClipAt, s_ClipNow);
+            vu1State.clip = (u32)o->imm;
+            push(s_Clip, &s_ClipAt, vu1State.clip);
             break;
         case L_FSEQ: setVi(o->ft & 15, current(s_Status, s_StatusAt) == (u32)o->imm); break;
         case L_FSAND: setVi(o->ft & 15, current(s_Status, s_StatusAt) & (u32)o->imm); break;
         case L_FSOR: setVi(o->ft & 15, current(s_Status, s_StatusAt) | (u32)o->imm); break;
         case L_FSSET:
-            s_StatusNow = (s_StatusNow & 0x3F) | ((u32)o->imm & 0xFC0);
-            push(s_Status, &s_StatusAt, s_StatusNow);
+            vu1State.status = (vu1State.status & 0x3F) | ((u32)o->imm & 0xFC0);
+            push(s_Status, &s_StatusAt, vu1State.status);
             break;
         case L_FMEQ: setVi(o->ft & 15, currentMac() == vu1Vi[o->fs & 15]); break;
         case L_FMAND: setVi(o->ft & 15, currentMac() & vu1Vi[o->fs & 15]); break;
@@ -824,15 +733,13 @@ static void run(void)
             float a = vu1Vf[o->fs][o->fsf], b = vu1Vf[o->ft][o->ftf];
             u32 cycles = o->lower == L_RSQRT ? 13 : 7;
 
-            s_NextQ = o->lower == L_DIV ? quotient(a, b) : o->lower == L_SQRT ? sqrtf(fabsf(finite1(b))) : quotient(a, sqrtf(fabsf(finite1(b))));
+            vu1State.nextQ = o->lower == L_DIV ? vu1Quotient(a, b) : o->lower == L_SQRT ? sqrtf(fabsf(finite1(b))) : vu1Quotient(a, sqrtf(fabsf(finite1(b))));
             s_QReady = s_QBusy = s_Cycle + cycles;
             break;
         }
         case L_EFU: {
-            u32 cycles;
-
-            s_NextP = elementary(o->efu, vu1Vf[o->fs], vu1Vf[o->fs][o->fsf], &cycles);
-            s_PReady = s_PBusy = s_Cycle + cycles;
+            vu1State.nextP = vu1Elementary(o->efu, vu1Vf[o->fs], vu1Vf[o->fs][o->fsf]);
+            s_PReady = s_PBusy = s_Cycle + vu1ElementaryCycles(o->efu);
             break;
         }
         case L_MTIR: {
@@ -850,14 +757,14 @@ static void run(void)
             break;
         }
         case L_MFP:
-            loaded = SPLAT(s_P);
+            loaded = SPLAT(vu1State.p);
             load = o->ft;
             break;
         case L_RNEXT:
-            s_R = 0x3F800000 | ((s_R << 1 | ((s_R >> 4 ^ s_R >> 22) & 1)) & 0x7FFFFF);
+            vu1State.r = 0x3F800000 | ((vu1State.r << 1 | ((vu1State.r >> 4 ^ vu1State.r >> 22) & 1)) & 0x7FFFFF);
             /* fall through */
         case L_RGET:
-            loaded = (F4)(I4){ (s32)s_R, (s32)s_R, (s32)s_R, (s32)s_R };
+            loaded = (F4)(I4){ (s32)vu1State.r, (s32)vu1State.r, (s32)vu1State.r, (s32)vu1State.r };
             load = o->ft;
             break;
         case L_RINIT:
@@ -865,14 +772,14 @@ static void run(void)
             u32 bits;
 
             memcpy(&bits, &vu1Vf[o->fs][o->fsf], 4);
-            s_R = 0x3F800000 | ((o->lower == L_RXOR ? s_R ^ bits : bits) & 0x7FFFFF);
+            vu1State.r = 0x3F800000 | ((o->lower == L_RXOR ? vu1State.r ^ bits : bits) & 0x7FFFFF);
             break;
         }
-        case L_XTOP: setVi(o->ft & 15, s_Top); break;
-        case L_XITOP: setVi(o->ft & 15, s_Itop); break;
+        case L_XTOP: setVi(o->ft & 15, vu1State.top); break;
+        case L_XITOP: setVi(o->ft & 15, vu1State.itop); break;
         case L_XGKICK:
             restoreMode(mode);
-            kick(vu1Vi[o->fs & 15]);
+            vu1Kick(vu1Vi[o->fs & 15]);
             setMode();
             break;
         }
@@ -886,14 +793,15 @@ static void run(void)
         }
         if (write) {
             if (o->toAcc) {
-                s_Acc = blend(s_Acc, result, o->upper == U_OPMULA ? 14 : o->udest);
+                vu1State.acc = blend(vu1State.acc, result, o->upper == U_OPMULA ? 14 : o->udest);
             } else if (o->ufd) {
                 VF(o->ufd) = blend(VF(o->ufd), result, o->udest);
                 busyVf(o->ufd, o->udest);
             }
         }
         if (o->hasI) {
-            memcpy(&s_I, &s_Code[pc * 2], 4);
+            memcpy(&vu1State.i, &vu1Code[pc * 2], 4);
+            vu1State.i = finite1(vu1State.i);
         }
         s_Cycle++;
         pc = (pc + 1) & (PROGRAM_SIZE - 1);
@@ -913,10 +821,9 @@ static void run(void)
             break;
         }
     }
-    s_Pc = pc;
+    vu1State.pc = pc;
     restoreMode(mode);
-    vu1Stats.instructions += count;
-    vu1Stats.programs++;
+    return count;
 }
 
 void vu1Reset(void)
@@ -927,15 +834,124 @@ void vu1Reset(void)
     vu1Vf[0][3] = 1.0f;
 }
 
+int vu1ReadsStatus(void)
+{
+    u32 i;
+
+    for (i = 0; i < PROGRAM_SIZE; i++) {
+        u32 group = vu1Code[i * 2] >> 25;
+
+        if (group >= 0x14 && group <= 0x17 && !(vu1Code[i * 2 + 1] >> 31)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void vu1Load(u32 address, const void *code, u32 bytes)
 {
-    u32 i, first = address / 8;
+    u32 i, changed = 0, first = address / 8;
 
     for (i = 0; i < bytes / 8; i++) {
         u32 at = (first + i) & (PROGRAM_SIZE - 1);
 
-        memcpy(&s_Code[at * 2], (const u8 *)code + i * 8, 8);
-        s_Ops[at].valid = 0;
+        if (memcmp(&vu1Code[at * 2], (const u8 *)code + i * 8, 8)) {
+            memcpy(&vu1Code[at * 2], (const u8 *)code + i * 8, 8);
+            s_Ops[at].valid = 0;
+            changed = 1;
+        }
+    }
+    if (changed) {
+        s_NeedsStatus = vu1ReadsStatus();
+        vu1BlocksChanged();
+    }
+}
+
+/* Runs a program both ways and compares what they leave, and what they send */
+static u32 s_Sent;
+
+static u32 countGif(const void *data, u32 quadwords)
+{
+    const u32 *w = data;
+    u32 i, used = gifWrite(GIF_PATH1, data, quadwords);
+
+    for (i = 0; i < used * 4; i++) {
+        s_Sent = (s_Sent ^ w[i]) * 16777619u;
+    }
+    return used;
+}
+
+static u32 skipGif(const void *data, u32 quadwords)      /* finds the end of the packet in the same way, without drawing */
+{
+    const u32 *w = data;
+    static u32 rest;
+    u32 used = 0, i;
+
+    while (used < quadwords) {
+        if (rest & 0x7FFFFFFF) {
+            used++;
+            rest--;
+        } else if (rest) {
+            break;
+        } else {
+            const u32 *tag = w + used * 4;
+            u32 loops = tag[0] & 0x7FFF, registers = tag[1] >> 28 ? tag[1] >> 28 : 16, mode = tag[1] >> 26 & 3;
+
+            rest = mode == 0 ? loops * registers : mode == 1 ? (loops * registers + 1) / 2 : loops;
+            rest |= (tag[0] & 0x8000) << 16;
+            used++;
+        }
+        if (rest == 0x80000000u) {
+            rest = 0;
+            break;
+        }
+    }
+    for (i = 0; i < used * 4; i++) {
+        s_Sent = (s_Sent ^ w[i]) * 16777619u;
+    }
+    return used;
+}
+
+static void checkRun(void)
+{
+    static u8 memory[2][sizeof(vu1Memory)];
+    static float vf[2][32][4];
+    static u32 vi[2][16], different;
+    static VuState state[2];
+    u32 sent, first = vu1State.pc, count[2];
+
+    memcpy(memory[0], vu1Memory, sizeof(vu1Memory));
+    memcpy(vf[0], vu1Vf, sizeof(vu1Vf));
+    memcpy(vi[0], vu1Vi, sizeof(vu1Vi));
+    state[0] = vu1State;
+    s_Sent = 0;
+    vu1Gif = skipGif;
+    count[0] = vu1RunSteps();
+    sent = s_Sent;
+    memcpy(memory[1], vu1Memory, sizeof(vu1Memory));
+    memcpy(vf[1], vu1Vf, sizeof(vu1Vf));
+    memcpy(vi[1], vu1Vi, sizeof(vu1Vi));
+    state[1] = vu1State;
+    memcpy(vu1Memory, memory[0], sizeof(vu1Memory));
+    memcpy(vu1Vf, vf[0], sizeof(vu1Vf));
+    memcpy(vu1Vi, vi[0], sizeof(vu1Vi));
+    vu1State = state[0];
+    s_Sent = 0;
+    vu1Gif = countGif;
+    count[1] = vu1RunBlocks();
+    vu1Gif = sendGif;
+    vu1Stats.instructions += count[1];
+    vu1Stats.programs++;
+    if (memcmp(memory[1], vu1Memory, sizeof(vu1Memory)) || memcmp(vf[1], vu1Vf, sizeof(vu1Vf)) || memcmp(vi[1], vu1Vi, sizeof(vu1Vi)) ||
+        memcmp(&state[1].acc, &vu1State.acc, 16) || state[1].clip != vu1State.clip || state[1].pc != vu1State.pc || sent != s_Sent ||
+        count[0] != count[1]) {
+        vu1Stats.different++;
+        if (different++ < 10) {
+            ffxLog("VU1: the program at %u differs: memory %d vf %d vi %d acc %d clip %d pc %u/%u sent %d count %u/%u", first,
+                   memcmp(memory[1], vu1Memory, sizeof(vu1Memory)) != 0, memcmp(vf[1], vu1Vf, sizeof(vu1Vf)) != 0,
+                   memcmp(vi[1], vu1Vi, sizeof(vu1Vi)) != 0, memcmp(&state[1].acc, &vu1State.acc, 16) != 0, state[1].clip != vu1State.clip,
+                   state[1].pc, vu1State.pc, sent != s_Sent, count[0], count[1]);
+        }
     }
 }
 
@@ -943,8 +959,8 @@ void vu1Continue(u32 top, u32 itop)
 {
     u32 i;
 
-    s_Top = top;
-    s_Itop = itop;
+    vu1State.top = top;
+    vu1State.itop = itop;
     vu1Vf[0][3] = 1.0f;
     s_Cycle += 64;      /* the last program has long left the pipeline */
     if (s_Cycle > 1u << 30) {
@@ -957,11 +973,16 @@ void vu1Continue(u32 top, u32 itop)
             s_Status[i].cycle = s_Clip[i].cycle = 0;
         }
     }
-    run();
+    if (vu1Mode == VU1_CHECK) {
+        checkRun();
+        return;
+    }
+    vu1Stats.instructions += vu1Mode == VU1_STEPS ? vu1RunSteps() : vu1RunBlocks();
+    vu1Stats.programs++;
 }
 
 void vu1Start(u32 address, u32 top, u32 itop)
 {
-    s_Pc = address & (PROGRAM_SIZE - 1);
+    vu1State.pc = address & (PROGRAM_SIZE - 1);
     vu1Continue(top, itop);
 }

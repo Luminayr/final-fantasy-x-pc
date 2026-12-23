@@ -14,10 +14,12 @@ void vifReset(void);
 void vifDma(const FfxDma *transfer);                       /* a transfer on channel VIF1 or GIF */
 void vifFifo(const void *data, u32 quadwords);             /* more of the chain in the MFIFO */
 typedef struct VuStats {
-    unsigned long long instructions, programs;
+    unsigned long long instructions, programs, different;      /* different: found by VU1_CHECK */
 } VuStats;
 extern VuStats vu1Stats;
 extern _Alignas(16) u8 vu1Memory[0x4000];
+enum { VU1_BLOCKS, VU1_STEPS, VU1_CHECK };                  /* the fast way, the reference, both compared */
+extern int vu1Mode;
 void vu1Reset(void);
 void vu1Load(u32 address, const void *code, u32 bytes);    /* MPG; address in bytes */
 void vu1Start(u32 address, u32 top, u32 itop);             /* in instructions; runs until the E bit */

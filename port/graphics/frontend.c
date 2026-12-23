@@ -204,6 +204,7 @@ int ffxRendererSelect(const char *name)
     for (i = 0; i < MODULES; i++) {
         if (!strcmp(name, s_Modules[i]->name)) {
             s_Wanted = s_Modules[i];
+            vu1Mode = ffxOptions.vu1;
             vu1Reset();
             ipuReset();
             ffxGraphics = &s_Graphics;
@@ -228,5 +229,8 @@ void ffxRendererReport(void)
     if (ffxGraphics == &s_Graphics) {
         fprintf(stderr, "ffx: %llu primitives, %llu VU1 programs with %llu instructions\n", s_Primitives, vu1Stats.programs,
                 vu1Stats.instructions);
+        if (ffxOptions.vu1 == VU1_CHECK) {
+            fprintf(stderr, "ffx: %llu VU1 programs differ between blocks and steps\n", vu1Stats.different);
+        }
     }
 }
