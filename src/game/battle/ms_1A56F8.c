@@ -210,7 +210,7 @@ void MsCameraProcess(void)
             }
             area->b01 = MsCameraMoveStep(rec, other, area, area->b00);
         }
-        sz = 0x620;
+        sz = sizeof(MsCameraTrack);
         c1 = 1;
         for (j = 0; j < 2; j++) {
             rec = (MsCameraTrack *)((u8 *)cam->rec + j * sz);
