@@ -63,6 +63,7 @@ static void runVsync(void)
         }
     }
     s_InInterrupt = 0;
+    ffxWatchGame();
     if (ffxOptions.vsyncs && ffxVsyncCount >= ffxOptions.vsyncs) {
         ffxStop("the requested number of vertical blanks");
     }

@@ -47,6 +47,7 @@ void ffxHardwareVsync(void);
 void ffxCdVsync(void);
 void ffxSifVsync(void);
 void ffxPadVsync(void);
+void ffxWatchGame(void);
 
 /* ---- hardware (hardware.c) ---- */
 void ffxDmaStart(int channel, const void *data, u32 quadwords, int chain);

@@ -1,8 +1,73 @@
 /* What the game is doing, for the log and the smoke test. */
 #include "platform.h"
+#include "common.h"
+#include "ffx/menu_queue.h"
+#include "ffx/funcs_menu.h"
+
+enum { MESSAGE_WINDOWS = 8, TEXT_BYTES = 160 };
+
+s8 MsBattleGetStatus(void);
+extern int g_MovieMode, g_TkMenuMainMode;
+
+/* The game's text code: letters, digits and punctuation only; everything else is a dot */
+static void decode(char *out, const u8 *text)
+{
+    int i;
+
+    for (i = 0; i < TEXT_BYTES - 1 && text[i]; i++) {
+        u8 c = text[i];
+
+        out[i] = c == 3 ? '/' : c >= 0x30 && c <= 0x39 ? c : c >= 0x3A && c <= 0x49 ? c - 0x1A :
+                 c >= 0x4A && c <= 0x4F ? c - 0x10 : c >= 0x50 && c <= 0x89 ? c - 0xF : '.';
+    }
+    out[i] = 0;
+}
+
+static void change(const char *name, int *old, int now)
+{
+    if (*old != now) {
+        ffxLog("%s: %d", name, now);
+        *old = now;
+    }
+}
+
+/* At every vertical blank: logs changes of the scene */
+void ffxWatchGame(void)
+{
+    static int event = -1, map = -1, battle, movie, menu = -1;
+    static const u8 *shown[MESSAGE_WINDOWS];
+    static u8 first[MESSAGE_WINDOWS];
+    const SaveData *save = TkGetSaveEventAddress();
+    int i;
+
+    change("event", &event, save->location.eventId);
+    change("map", &map, save->location.map);
+    change("battle status", &battle, MsBattleGetStatus());
+    change("movie mode", &movie, g_MovieMode);
+    change("menu mode", &menu, g_TkMenuMainMode);
+    for (i = 0; i < MESSAGE_WINDOWS; i++) {
+        const R4Ptrs *w = D_0068F0A8[i];
+        const u8 *text = w && w->w00 && w->p14 ? (const u8 *)w->p14->messageStart : 0;
+
+        if (text != shown[i] || (text && *text != first[i])) {
+            shown[i] = text;
+            if (text) {
+                char line[TEXT_BYTES];
+
+                first[i] = *text;
+                decode(line, text);
+                ffxLog("message window %d: %s", i, line);
+            }
+        }
+    }
+}
 
 void ffxReport(void)
 {
+    const SaveData *save = TkGetSaveEventAddress();
+
     ffxLog("frames %u, vertical blanks %u", ffxFrameCount, ffxVsyncCount);
+    ffxLog("event %d, map %d, battle status %d, movie mode %d", save->location.eventId, save->location.map,
+           MsBattleGetStatus(), g_MovieMode);
     ffxKernelDump();
 }
