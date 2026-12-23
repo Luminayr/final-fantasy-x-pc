@@ -29,13 +29,13 @@ typedef struct ParticleIntVectorKey { s32 frameTime; u8 pad4[0xC]; int delta[3];
 typedef struct ParticleFloatVectorWork {
     float x, y, z;
     u8 padC[4];
-    ParticleFloatVectorKey *key;
+    EE_PTR(ParticleFloatVectorKey) key;
 } ParticleFloatVectorWork;
 
 typedef struct ParticleIntVectorWork {
     int x, y, z;
     u8 padC[4];
-    ParticleIntVectorKey *key;
+    EE_PTR(ParticleIntVectorKey) key;
 } ParticleIntVectorWork;
 
 typedef union ConeDirection {
@@ -121,14 +121,14 @@ extern char g_pppDumpPobjAddrFmt[];
 extern char g_pppDumpHeapBlockFmt[];
 void op_mdc_mem_transfer_cue_free_all(void);
 
-typedef struct R6Link { struct R6Link *next; } R6Link;
+typedef struct R6Link { EE_PTR(struct R6Link) next; } R6Link;
 
 typedef struct R6Blk {      /* DEBT(NAME): heap block header printed by pppDumpHeap */
-    struct R6Blk *next;
+    EE_PTR(struct R6Blk) next;
     int w4;
     int w8;
 } R6Blk;
-typedef struct R6BlkHead { u8 pad0[4]; R6Blk *first; } R6BlkHead;
+typedef struct R6BlkHead { u8 pad0[4]; EE_PTR(R6Blk) first; } R6BlkHead;
 
 void func_206C440(int a, int b);
 

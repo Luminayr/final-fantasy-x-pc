@@ -122,9 +122,9 @@ W3Obj *rcbgFpGetWork(int id, int i, int j)
 
     pppFpGetMngPtr(id, &s, 0);
     if (s != 0) {
-        m = s->list;
+        m = EE_GET(ScriptWork *, s->list);
         if (m != 0 && m->cls != 0) {
-            h = m->cls->def;
+            h = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, m->cls)->def);
             if (h != 0) {
                 e = &h->ent[i];
                 if (e != 0) {
@@ -147,14 +147,14 @@ W3Obj *rcbgFpGetWork2(int id, int n, int i, int j)
 
     pppFpGetMngPtr(id, &s, 0);
     if (s != 0) {
-        m = s->list;
+        m = EE_GET(ScriptWork *, s->list);
         for (k = 0; k < n; k++) {
             if (m != 0) {
-                m = m->next;
+                m = EE_GET(struct ScriptWork *, m->next);
             }
         }
         if (m != 0 && m->cls != 0) {
-            h = m->cls->def;
+            h = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, m->cls)->def);
             if (h != 0) {
                 e = &h->ent[i];
                 if (e != 0) {

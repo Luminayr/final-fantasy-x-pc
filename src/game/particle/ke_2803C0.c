@@ -18,7 +18,7 @@ void KeThVtx_DetachChildren(KeThVtx *vertex, int flags) {
     KeThBP *n;
 
     flags |= 8;
-    for (n = vertex->chain; n != 0; n = n->link.next) {
+    for (n = EE_GET(KeThBP *, vertex->chain); n != 0; n = EE_GET(KeThBP *, n->link.next)) {
         n->link.pprev = 0;
         n->flags |= flags;
     }
@@ -30,7 +30,7 @@ typedef struct KeThBPInitArg {
 } KeThBPInitArg;
 
 typedef struct KeThCp {
-    KeThBP *head;
+    EE_PTR(KeThBP) head;
     u8 flags;
 } KeThCp;
 
@@ -400,12 +400,12 @@ void KeThBP_Update(KeThBPUpdateArg *a)
         adv = 0;
         if (fl & 0x100) {
             p = a->paths;
-            o->path = p;
+            o->path = EE_PUT(p);
         } else {
-            p = o->path;
+            p = EE_GET(KeThPath *, o->path);
         }
     } else {
-        p = o->path;
+        p = EE_GET(KeThPath *, o->path);
         pos += adv;
         if (!p) {
             o->flags |= 0x10;
@@ -487,10 +487,10 @@ void KeThBP_Update(KeThBPUpdateArg *a)
                 /* DEBT(GOTO): a break here makes ee-gcc rotate the loop (stmt.c expand_end_loop) */
                 goto done;
             }
-            p = p->next;
+            p = EE_GET(struct KeThPath *, p->next);
             sceVu0CopyVector(&tgt, p->pos);
             if (i == 0) {
-                o->path = p;
+                o->path = EE_PUT(p);
             }
             q.r1 = p->r1;
             q.r0 = p->r0;
@@ -543,12 +543,12 @@ void KeThBP_Update(KeThBPUpdateArg *a)
                 f = 0.0f;
             }
             v->f1c += (f - v->f1c) * a->cfg->lerp;
-            for (ch = v->chain; ch; ch = ch->link.next) {
+            for (ch = EE_GET(KeThBP *, v->chain); ch; ch = EE_GET(KeThBP *, ch->link.next)) {
                 cv = &ch->v[ch->headIdx];
                 KeVu0CopyVecXYZ(cv->pos, &sB0);
                 KeVu0CopyVecXYZ(&cv->dir, &sA0);
                 cv->f1c = v->f1c;
-                ch->path = p;
+                ch->path = EE_PUT(p);
             }
         } else {
             v->chain = 0;
@@ -569,27 +569,27 @@ void KeThBP_Update(KeThBPUpdateArg *a)
                     msg.maxSegs = a->pool->size;
                     KeThBP_Init(&msg);
                     no->flags |= o->flags & 0x1400;
-                    no->path = p;
+                    no->path = EE_PUT(p);
                     no->depth = o->depth;
                     no->f30 = o->f30 + (float)ti + (float)i - (float)rem;
                     KeVu0CopyVecXYZ(no->v[0].pos, &sB0);
                     KeVu0CopyVecXYZ(&no->v[0].dir, &sA0);
                     no->v[0].f1c = prev->f1c;
                     if (o->next) {
-                        o->next->pprev = &no->next;
+                        EE_GET(KeThBP *, o->next)->pprev = EE_PUT(&no->next);
                     }
                     no->next = o->next;
-                    no->pprev = &o->next;
-                    o->next = no;
+                    no->pprev = EE_PUT(&o->next);
+                    o->next = EE_PUT(no);
                     {
                         KeThLink *ln = &no->link;
                         if (v->chain) {
-                            v->chain->link.pprev = &ln->next;
+                            EE_GET(KeThBP *, v->chain)->link.pprev = EE_PUT(&ln->next);
                         }
                         ln->next = v->chain;
-                        ln->pprev = &v->chain;
+                        ln->pprev = EE_PUT(&v->chain);
                     }
-                    v->chain = no;
+                    v->chain = EE_PUT(no);
                 } else {
                     ok = 0;
                 }
@@ -637,7 +637,7 @@ void KeThBP_Init(KeThBPInitArg *a)
     KeThTailTag *tail;
 
     o->flags = 0;
-    o->self = o;
+    o->self = EE_PUT(o);
     o->maxSegs = a->maxSegs;
     o->v[0].w = 1.0f;
     o->qwc = ((u32)o->maxSegs * sizeof(KeThVtx) >> 4) + 2;
@@ -678,14 +678,14 @@ void KeThBP_Quit(KeThBP *o)
     }
     if (o->link.pprev != 0) {
         if (o->link.next != 0) {
-            o->link.next->link.pprev = o->link.pprev;
+            EE_GET(KeThBP *, o->link.next)->link.pprev = o->link.pprev;
         }
-        *o->link.pprev = o->link.next;
+        *EE_GET(EePtr *, o->link.pprev) = o->link.next;
     }
 }
 
 KeThBP *KeThResHd_BPAlloc(Pool *pool) {
-    KeThBP *node = pool->free;
+    KeThBP *node = EE_GET(KeThBP *, pool->free);
 
     if (node == 0) {
         return 0;
@@ -702,13 +702,13 @@ void KeThResHd_Init(Pool *pool, u8 count, u8 size) {
     pool->count = count;
     pool->size = size;
     node = (KeThBP *)(pool + 1);
-    pool->free = node;
+    pool->free = EE_PUT(node);
     stride = (u8)(size - 1) * sizeof(KeThVtx) + sizeof(KeThBP) + sizeof(KeThTailTag);
     pool->stride = stride;
     for (i = count - 1; i > 0; i--) {
         KeThBP *cur = node;
         node = (KeThBP *)((char *)node + stride);
-        cur->next = node;
+        cur->next = EE_PUT(node);
     }
     node->next = 0;
 }
@@ -720,10 +720,10 @@ void KeThCp_Reset(KeThBP **list, Pool *pool)
 
     while (n != 0) {
         cur = n;
-        n = n->next;
+        n = EE_GET(KeThBP *, n->next);
         KeThBP_Quit(cur);
         cur->next = pool->free;
-        pool->free = cur;
+        pool->free = EE_PUT(cur);
     }
     *list = 0;
 }
@@ -759,11 +759,11 @@ void KeThCp_AddBp(KeThCp *cp, Pool *pool, void *a2, void *a3)
     KeVu0CopyVecXYZ(o->v[0].pos, a2);
     KeVu0CopyVecXYZ(&o->v[0].dir, a3);
     if (cp->head != 0) {
-        cp->head->pprev = &o->next;
+        EE_GET(KeThBP *, cp->head)->pprev = EE_PUT(&o->next);
     }
     o->next = cp->head;
-    o->pprev = &cp->head;
-    cp->head = o;
+    o->pprev = EE_PUT(&cp->head);
+    cp->head = EE_PUT(o);
 }
 
 void KeThCp_Update(KeThCpUpdateArg *a)
@@ -781,7 +781,7 @@ void KeThCp_Update(KeThCpUpdateArg *a)
     u.paths = a->paths;
     u.pool = a->pool;
     u.cfg = a->cfg;
-    o = cp->head;
+    o = EE_GET(KeThBP *, cp->head);
     while (o != 0) {
         if (o->flags & 0x200) {
             KeVu0CopyVecXYZ(o->v[o->headIdx].pos, a->pos);
@@ -794,16 +794,16 @@ void KeThCp_Update(KeThCpUpdateArg *a)
         KeThBP_Update(&u);
         if (o->flags & 0x10) {
             KeThBP *cur = o;
-            o = o->next;
+            o = EE_GET(KeThBP *, o->next);
             if (cur->next != 0) {
-                cur->next->pprev = cur->pprev;
+                EE_GET(KeThBP *, cur->next)->pprev = cur->pprev;
             }
-            *cur->pprev = cur->next;
+            *EE_GET(EePtr *, cur->pprev) = cur->next;
             KeThBP_Quit(cur);
             cur->next = a->pool->free;
-            a->pool->free = cur;
+            a->pool->free = EE_PUT(cur);
         } else {
-            o = o->next;
+            o = EE_GET(KeThBP *, o->next);
         }
     }
 }
@@ -813,7 +813,7 @@ void KeThCp_Draw(KeThCp *cp, void *a1, void *a2, void *a3, u8 **pbuf, u64 a5, u6
     KeThDrawArg d;
     u8 *cur = *pbuf;
     KeDmaFields *prev = (KeDmaFields *)cur;
-    KeThBP *o = cp->head;
+    KeThBP *o = EE_GET(KeThBP *, cp->head);
 
     d.color = a3;
     d.camMtx = a1;
@@ -832,7 +832,7 @@ void KeThCp_Draw(KeThCp *cp, void *a1, void *a2, void *a3, u8 **pbuf, u64 a5, u6
             prev->qwc = ((u32)(cur - (u8 *)prev) >> 4) - 1;
             d.pktPtr += sizeof(KeStripDmaTag);
         }
-        o = o->next;
+        o = EE_GET(KeThBP *, o->next);
     }
     if (cur != *pbuf) {
         DmaChannel *ch = sceDmaGetChan(2);
@@ -1076,14 +1076,14 @@ u16 KeIdPoolAlloc(IdPool *pool) {
         return 0xFFFF;
     }
     head = pool->head;
-    pool->head = pool->next[head];
+    pool->head = EE_GET(u16 *, pool->next)[head];
     return head;
 }
 
 void KeIdPoolInit(IdPool *pool, u16 *next, u16 count) {
     u16 i;
 
-    pool->next = next;
+    pool->next = EE_PUT(next);
     pool->head = 0;
     pool->count = count;
     for (i = 1; i < count; i++) {
@@ -1204,11 +1204,11 @@ void KeMdl_Draw(ScriptWork *base, s32 mdl_idx, ParticleColor16 *col_src, s32 pal
     }
     if (flags_in & 0x10) {
         draw.flags |= 0x2000;
-        draw.viewMatrix = mat;
+        draw.viewMatrix = EE_PUT(mat);
         sceVu0MulMatrix(mat, g_pppWorldViewMatrix, base->m10);
     }
     if (flags_in & 0x20) {
-        draw.secondMatrix = secondMatrix;
+        draw.secondMatrix = EE_PUT(secondMatrix);
     } else {
         draw.secondMatrix = 0;
     }
@@ -1216,15 +1216,15 @@ void KeMdl_Draw(ScriptWork *base, s32 mdl_idx, ParticleColor16 *col_src, s32 pal
     draw.specular = specular;
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
-    draw.workBuffer = g_SgPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
     draw.textureOffsets.base.palette = paletteOffset;
     draw.uv.offset.u = u_off << 16;
     draw.uv.offset.v = v_off << 16;
-    draw.matrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = base->m10;
-    draw.packet = g_pppPacketPtr;
+    draw.matrix = EE_PUT(base->m50);
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(base->m10);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     draw.textureOffsets.base.texture = 0;
     draw.x40 = 0;
     draw.x0A = 0;
@@ -1272,8 +1272,8 @@ void KeHaze_InitDrawRegs(KeHazeArg *a)
     buf->origin[0] = x;
     buf->origin[1] = y;
     {
-        void *mtx = a->mtx;
-        void *tbl = a->tbl;
+        void *mtx = EE_GET(void *, a->mtx);
+        void *tbl = EE_GET(void *, a->tbl);
 
         KE_HAZE_SETUP(buf, tbl, mtx, a);
     }
@@ -1284,14 +1284,14 @@ void KeHaze_InitDrawRegs(KeHazeArg *a)
 int KeHaze_MkGifPk(KeHazeArg *arg)
 {
     s32 pos[4];
-    u8 *out = arg->out;
+    u8 *out = EE_GET(u8 *, arg->out);
     s32 clip;
     s32 rejected;
 
     KE_HAZE_DRAW(clip, arg, out, pos);
     MIPS_ADDIU0(rejected, 0x80);
     if (clip != rejected) {
-        arg->out = out + 0x260;
+        arg->out = EE_PUT(out + 0x260);
         arg->depth = pos[2];
         return 1;
     }
@@ -1328,8 +1328,8 @@ typedef struct KeThWork {
     u8 pad08[8];
     KeThCfg sub;
     u8 pad54[0xC];
-    Pool *p60;
-    KeThPath *paths;
+    EE_PTR(Pool) p60;
+    EE_PTR(KeThPath) paths;
     float f68;
     float f6C;
     u16 h70[16];
@@ -1362,11 +1362,11 @@ void pppKeTh(u8 *base, KeThEv *ev, T6_PrEnt *ctx)
         if (((ScriptWork *)base)->frameTime == 0) {
             Pool *pool = SLOT_WORK(Pool, base, ctx, 1);
             void *src = (ev->source.classIndex != SCRIPT_CLASS_NONE) ? scriptWorkRef(&ev->source) : (void *)&g_KeLensDummy;
-            if (w->paths == (void *)&g_KeLensDummy) {
+            if (EE_GET(KeThPath *, w->paths) == (void *)&g_KeLensDummy) {
                 return;
             }
-            w->paths = src;
-            w->p60 = pool;
+            w->paths = EE_PUT(src);
+            w->p60 = EE_PUT(pool);
             if (ev->b5A == 0) {
                 w->cp.flags |= 8;
             }
@@ -1379,7 +1379,7 @@ void pppKeTh(u8 *base, KeThEv *ev, T6_PrEnt *ctx)
             if (ev->b5B != 0) {
                 w->cp.flags |= 0x20;
             }
-            KeThCp_AddBp(&w->cp, w->p60, &pos, &dir);
+            KeThCp_AddBp(&w->cp, EE_GET(Pool *, w->p60), &pos, &dir);
         }
         w->h70[0] += ev->h10[0];
         w->h70[1] += ev->h10[1];
@@ -1399,7 +1399,7 @@ void pppKeTh(u8 *base, KeThEv *ev, T6_PrEnt *ctx)
         w->h70[15] += ev->h10[15];
         w->f68 = ev->f30;
         w->f6C += ev->f4C;
-        sub->limit = w->p60->size - 1;
+        sub->limit = EE_GET(Pool *, w->p60)->size - 1;
         sub->f0C += ev->f34;
         sub->f30 = ev->f3C;
         sub->f38 = ev->f40;
@@ -1439,8 +1439,8 @@ void pppKeTh(u8 *base, KeThEv *ev, T6_PrEnt *ctx)
     upd.cfg = sub;
     upd.pos = &pos;
     upd.dir = &dir;
-    upd.pool = w->p60;
-    upd.paths = w->paths;
+    upd.pool = EE_GET(Pool *, w->p60);
+    upd.paths = EE_GET(KeThPath *, w->paths);
     upd.cp = &w->cp;
     KeThCp_Update(&upd);
 }
@@ -1528,8 +1528,8 @@ void pppKeThPath(ScriptWork *base, Ke3BA0Key *k, T6_PrEnt *ctx)
         w->r1 = k->f8;
         w->r0 = k->f4;
         w->dw = k->fC;
-        w->next = (k->source.classIndex != SCRIPT_CLASS_NONE) ? scriptWorkRef(&k->source) : (void *)&g_KeLensDummy;
-        if (w->next == (void *)&g_KeLensDummy) {
+        w->next = EE_PUT((k->source.classIndex != SCRIPT_CLASS_NONE) ? scriptWorkRef(&k->source) : (void *)&g_KeLensDummy);
+        if (EE_GET(struct KeThPath *, w->next) == (void *)&g_KeLensDummy) {
             w->next = 0;
         }
     }
@@ -1730,13 +1730,13 @@ void KeThBPTail_Step(ScriptWork *frame, KeTh4138Ev *ev, T6_PrEnt *ctx)
                     if (m == 0) {
                         return;
                     }
-                    m->user = frame;
+                    m->user = EE_PUT(frame);
                 } else {
                     m = 0;
                 }
                 KeVu0CopyVecXYZ(SCRIPT_WORK_FIELD(m, &ev->tailPosition), o->v[o->tailIdx].pos);
             }
-            o = o->next;
+            o = EE_GET(KeThBP *, o->next);
         }
     } else {
         while (o != 0) {
@@ -1748,13 +1748,13 @@ void KeThBPTail_Step(ScriptWork *frame, KeTh4138Ev *ev, T6_PrEnt *ctx)
                     if (m == 0) {
                         return;
                     }
-                    m->user = frame;
+                    m->user = EE_PUT(frame);
                 } else {
                     m = 0;
                 }
                 KeVu0CopyVecXYZ(SCRIPT_WORK_FIELD(m, &ev->tailPosition), o->v[o->tailIdx].pos);
             }
-            o = o->next;
+            o = EE_GET(KeThBP *, o->next);
         }
     }
 }
@@ -1867,16 +1867,16 @@ void KeBornPtPaired_Step(ScriptWork *base, const ParticlePairedPointKey *ev, T6_
         return;
     }
     res = g_PppCurrentHeapMgr;
-    directionGroup = (T6_LtGrp *)(ev->directionGroup * sizeof(T6_LtGrp) + (uptr)res->grp); /* DEBT(CAST): preserve the EE add operand order for the direction group */
+    directionGroup = (T6_LtGrp *)(ev->directionGroup * sizeof(T6_LtGrp) + (uptr)EE_GET(struct T6_LtGrp *, res->grp)); /* DEBT(CAST): preserve the EE add operand order for the direction group */
     nextPoint = SLOT_WORK(u16, base, ctx, 0);
-    directionPoints = DISC_PTR(T6_LtPt, res->res[directionGroup->res].pts);
-    positionGroup = &res->grp[ev->positionGroup];
-    positionPoints = base->pts;
+    directionPoints = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, res->res)[directionGroup->res].pts);
+    positionGroup = &EE_GET(struct T6_LtGrp *, res->grp)[ev->positionGroup];
+    positionPoints = EE_GET(T6_LtPt *, base->pts);
     if (positionGroup->n != directionGroup->n) {
         return;
     }
     if (positionPoints == 0) {
-        positionPoints = DISC_PTR(T6_LtPt, res->res[positionGroup->res].pts);
+        positionPoints = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, res->res)[positionGroup->res].pts);
     }
     transform = base->m10;
     randomOrder = ev->burst.randomOrder;
@@ -1901,7 +1901,7 @@ void KeBornPtPaired_Step(ScriptWork *base, const ParticlePairedPointKey *ev, T6_
             if (m == 0) {
                 return;
             }
-            m->user = base;
+            m->user = EE_PUT(base);
         }
         {
             Vec4 *position = SCRIPT_WORK_FIELD(m, &ev->position);
@@ -1950,7 +1950,7 @@ static inline void spawnPointDirection(ScriptWork *base, const ParticleDirection
         if (m == 0) {
             return;
         }
-        m->user = base;
+        m->user = EE_PUT(base);
     }
     v.x = point->x;
     v.y = point->y;
@@ -2006,7 +2006,7 @@ void KeBornPtOri_Spawn(ScriptWork *base, const ParticlePointEvent *event, const 
         if (m == 0) {
             return;
         }
-        m->user = base;
+        m->user = EE_PUT(base);
     }
     v.x = point->x;
     v.y = point->y;
@@ -2057,7 +2057,7 @@ void KeBornPtNrm_Spawn(ScriptWork *base, const ParticlePointEvent *event, const 
         if (m == 0) {
             return;
         }
-        m->user = base;
+        m->user = EE_PUT(base);
     }
     v.x = point->x;
     v.y = point->y;
@@ -2115,10 +2115,10 @@ void KeBornPtNrm_Step(ScriptWork *base, const ParticlePointEvent *event, T6_PrEn
         }
         res = g_PppCurrentHeapMgr;
         wk = SLOT_WORK(u16, base, ctx, 0);
-        ent = &res->grp[ev->groupIndex];
-        ptr = base->pts;
+        ent = &EE_GET(struct T6_LtGrp *, res->grp)[ev->groupIndex];
+        ptr = EE_GET(T6_LtPt *, base->pts);
         if (ptr == 0) {
-            ptr = DISC_PTR(T6_LtPt, res->res[ent->res].pts);
+            ptr = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, res->res)[ent->res].pts);
         }
         mode = ev->burst.randomOrder;
         if (mode != 0) {
@@ -2143,7 +2143,7 @@ void KeBornPtNrm_Step(ScriptWork *base, const ParticlePointEvent *event, T6_PrEn
                 if (m == 0) {
                     return;
                 }
-                m->user = base;
+                m->user = EE_PUT(base);
             }
             vi = DISC_PTR(u16, ent->idx)[idx];
             at = SCRIPT_WORK_FIELD(m, &ev->position);
@@ -2247,7 +2247,7 @@ void KeBornPtOriTimed_Spawn(ScriptWork *base, const ParticlePointEvent *event, c
         if (m == 0) {
             return;
         }
-        m->user = base;
+        m->user = EE_PUT(base);
     }
     v.x = point->x;
     v.y = point->y;

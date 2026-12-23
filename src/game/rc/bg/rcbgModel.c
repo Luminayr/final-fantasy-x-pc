@@ -142,14 +142,14 @@ void rcbgModelCreate(S2Vt *o, RcModelDesc *desc) {
             c44 = 0x44;
             o->data = hdr;
             c80 = 0x80;
-            sub->viewMatrix = p30;
-            sub->workBuffer = p04;
+            sub->viewMatrix = EE_PUT(p30);
+            sub->workBuffer = EE_PUT(p04);
             sub->drawId = c44;
             sub->x0A = 0;
             sub->textureOffsets.packed = 0;
             sub->uv.packed = 0;
             sub->color.channel[0] = sub->color.channel[1] = sub->color.channel[2] = sub->color.channel[3] = c80;
-            sub->matrix = p20;
+            sub->matrix = EE_PUT(p20);
         }
     }
     sub->specular = 0;

@@ -87,7 +87,7 @@ void op_mdc_all_make_main(void *buffer, Chr *chr, s32 mode, s32 flag, s32 check_
         e = &hdr->entries[0];
         nb = Ch_GetNbModel(chr);
         i = 0;
-        hdr->chr = chr;
+        hdr->chr = EE_PUT(chr);
         count = 0;
         dst = (u8 *)&hdr->entries[nb];
         hdr->mode = mode;
@@ -102,8 +102,8 @@ void op_mdc_all_make_main(void *buffer, Chr *chr, s32 mode, s32 flag, s32 check_
             } else {
                 e->flags |= 1;
             }
-            e->pkt = dst;
-            e->mat = Ch_ModelGetBaseMatrix(chr, i, 0);
+            e->pkt = EE_PUT(dst);
+            e->mat = EE_PUT(Ch_ModelGetBaseMatrix(chr, i, 0));
             e->model_idx = i;
             sz = Ch_ModelCalcSizeEffectPacket(chr, i);
             Ch_ModelCreateEffectPacket(chr, i, (sptr)dst);
@@ -131,7 +131,7 @@ void op_mdc_all_make_delhide(void *buffer, Chr *chr, s32 mode, void *work) {
 }
 
 u8 *opus_hd_ptr_get(const MdcHdr *model, s32 index) {
-    return model->entries[index].pkt;
+    return EE_GET(u8 *, model->entries[index].pkt);
 }
 
 
@@ -214,7 +214,7 @@ void op_mdc_mem_transfer(void)
                 OmdH *packet = mdcModel(entry);
                 packet->va = (s32)(Ch_ModelGetVtexPtr(chr, entry->model_idx) - (sptr)packet);
                 packet->na = (s32)(Ch_ModelGetNromPtr(chr, entry->model_idx) - (sptr)packet);
-                entry->mat = Ch_ModelGetBaseMatrix(chr, entry->model_idx, 0);
+                entry->mat = EE_PUT(Ch_ModelGetBaseMatrix(chr, entry->model_idx, 0));
             }
         }
     }
@@ -312,7 +312,7 @@ void opus_mdc_break_make_VitaSafe(MdcHdr *mdc, MdcBreakWork *out, MdcBreakParams
         MdcTriangleGroup *h;
         MdcTriangle *t;
 
-        op_mul_m(mtx, m, ent->mat);
+        op_mul_m(mtx, m, EE_GET(void *, ent->mat));
         OPU_BREAK_SET_MATRIX(mtx);
         obj = mdcModel(ent);
         w8 = obj->va;
@@ -1266,7 +1266,7 @@ u16 *opu_et_etc(ScriptThread *th, u16 *pc)
         Oef2Hdr *effect;
         a1 = opus_get_weapon_index_by_chrid(chrid);
         hp = &g_OpusHandlePool;
-        effect = hp->weapon[a1];
+        effect = EE_GET(struct Oef2Hdr *, hp->weapon[a1]);
         if (effect == 0) {
             pc += 3;
         } else {
@@ -1729,8 +1729,8 @@ void opus_encount0_draw(ScriptThread *th_arg, ScriptSub *sub_arg, EncGrid *p_arg
         {
             u32 w40 = sub->data.draw.params.word;
             ctx->x40 = w40;
-            ctx->matrix = mC0;
-            ctx->workBuffer = p4;
+            ctx->matrix = EE_PUT(mC0);
+            ctx->workBuffer = EE_PUT(p4);
         }
         op_unit_m_scale(m40, sc);
     }
@@ -1770,10 +1770,10 @@ void opus_encount0_draw(ScriptThread *th_arg, ScriptSub *sub_arg, EncGrid *p_arg
         {
             u8 *packet;
             OmdH *mdl;
-            ctx->viewMatrix = th->m80;
+            ctx->viewMatrix = EE_PUT(th->m80);
             packet = ((volatile OpusPool *)pool)->packetCursor; /* DEBT(FAKE): keeps the load order */
             mdl = ((volatile EncGrid *)grid)->model; /* DEBT(FAKE): keeps the load order */
-            ctx->packet = packet;
+            ctx->packet = EE_PUT(packet);
             pool->packetCursor = op1_md_draw((OmdH *)mdl, ctx);
         }
     }
@@ -1830,7 +1830,7 @@ void op_zbuf_fill(s32);void op_ota_encount1_draw(void *arg0, void *slot)
         uptr c1f8 = EE_INT(0x01F80000);
         mem->scratch.draw.flags = c44c;
         *(volatile u32 *)&request->specular = 0;
-        *(void *volatile *)&request->workBuffer = (void *)(uptr)c1f8;
+        *(volatile EePtr *)&request->workBuffer = EE_PUT(c1f8);
         opps_md_point4_init(request, mem, pool, source, command->lights);
     }
     {
@@ -2600,7 +2600,7 @@ void opus_encount4_draw(void *models, void *command)
     drawId = &no->data.draw.mode.drawId;
     block.request.flags = 0x45C;
     ctx = &block.request;
-    ctx->workBuffer = workBuffer;
+    ctx->workBuffer = EE_PUT(workBuffer);
     ctx->drawId = *drawId;
     ctx->textureOffsets.packed = 0;
     ctx->uv.packed = 0;
@@ -2608,10 +2608,10 @@ void opus_encount4_draw(void *models, void *command)
     ctx->specular = no->data.draw.color.word;
     localMatrix = local;
     projectedMatrix = projected;
-    ctx->lightColors = lightColors;
-    ctx->lightPositions = lightPositions;
-    ctx->matrix = projectedMatrix;
-    ctx->localMatrix = localMatrix;
+    ctx->lightColors = EE_PUT(lightColors);
+    ctx->lightPositions = EE_PUT(lightPositions);
+    ctx->matrix = EE_PUT(projectedMatrix);
+    ctx->localMatrix = EE_PUT(localMatrix);
     ctx->secondMatrix = 0;
     lightArgs = (s16 *)((u8 *)pc + pc->lightOffset) - 1;
     opps_md_point4_init(ctx, 0, pool, source, lightArgs);
@@ -2631,8 +2631,8 @@ void opus_encount4_draw(void *models, void *command)
                     op_rt_m(localMatrix, localMatrix, vec_rot, vec_pos);
                     op_mul_m(projectedMatrix, camera, group->local);
                     op_mul_m(projectedMatrix, projectedMatrix, localMatrix);
-                    ctx->geometry.vectors.points = p->vertices;
-                    ctx->geometry.vectors.normals = p->normals;
+                    ctx->geometry.vectors.points = EE_PUT(p->vertices);
+                    ctx->geometry.vectors.normals = EE_PUT(p->normals);
                     op1_md_draw(p->model, ctx);
                     n = group->count;
                 }
@@ -2677,7 +2677,7 @@ void opus_encount4_ref_draw(void *models, void *command)
         drawId = &no->data.draw.mode.drawId;
         block.request.flags = 0x45C;
         ctx = &block.request;
-        ctx->workBuffer = pool->slots.workBuffer;
+        ctx->workBuffer = EE_PUT(pool->slots.workBuffer);
         ctx->drawId = *drawId;
         /* DEBT(CAST): word stores keep the UV loads after the scale constant. */
         *(u32 *)&ctx->textureOffsets = 0;
@@ -2687,10 +2687,10 @@ void opus_encount4_ref_draw(void *models, void *command)
         ctx->specular = 0;
         localMatrix = local;
         projectedMatrix = projected;
-        ctx->lightColors = lightColors;
-        ctx->lightPositions = lightPositions;
-        ctx->matrix = projectedMatrix;
-        ctx->localMatrix = localMatrix;
+        ctx->lightColors = EE_PUT(lightColors);
+        ctx->lightPositions = EE_PUT(lightPositions);
+        ctx->matrix = EE_PUT(projectedMatrix);
+        ctx->localMatrix = EE_PUT(localMatrix);
         ctx->secondMatrix = 0;
     }
     lightArgs = (s16 *)((u8 *)pc + pc->lightOffset) - 1;
@@ -2715,8 +2715,8 @@ void opus_encount4_ref_draw(void *models, void *command)
                     op_mul_m(projectedMatrix, projectedMatrix, localMatrix);
                     {
                         float f = no->params[1].w * 16.0f;
-                        ctx->geometry.vectors.points = p->vertices;
-                        ctx->geometry.vectors.normals = p->normals;
+                        ctx->geometry.vectors.points = EE_PUT(p->vertices);
+                        ctx->geometry.vectors.normals = EE_PUT(p->normals);
                         op_md_ref_nolight(p->model, ctx, tex, f);
                     }
                     n = group->count;
@@ -3326,14 +3326,14 @@ void opp_mimic(ScriptThread *thread, OpusPool *drawPool)
                     req->baseLevel = r2;
                     req->lightLevel = 0;
                     req->specular = 0;
-                    req->matrix = mC0;
+                    req->matrix = EE_PUT(mC0);
                     {
                         u32 n = p->modelIdx;
                         u8 *m = m80;
                         p++;
                         req->color.packed = (u32)(uptr)r3p;
                         n *= sizeof(MdcModelEntry);
-                        *(u8 **)&req->localMatrix = m;
+                        req->localMatrix = EE_PUT(m);
                         n += sizeof(MdcHdr);
                         {
                             r3p = mdc;
@@ -3423,7 +3423,7 @@ void opus_mdc_make_mimic(MdcHdr *hdr, int mode, void *work)
         Chr *owner = mimic->srcEntry->chr;
         chr = mimic->dstEntry->chr;
         hdr->mode = mode;
-        hdr->chr = owner;
+        hdr->chr = EE_PUT(owner);
     }
     packet = (u8 *)&entry[mimic->numParts];
     for (i = 0; i < mimic->numParts; i++, part++, entry++, count++) {
@@ -3432,8 +3432,8 @@ void opus_mdc_make_mimic(MdcHdr *hdr, int mode, void *work)
         if (Ch_ModelGetHide(chr, part->modelIdx) != 0) {
             entry->flags |= 1;
         }
-        entry->pkt = packet;
-        entry->mat = part->mat;
+        entry->pkt = EE_PUT(packet);
+        entry->mat = EE_PUT(part->mat);
         sz = Ch_ModelCalcSizeEffectPacket(chr, part->modelIdx);
         Ch_ModelCreateEffectPacket(chr, part->modelIdx, (sptr)packet);
         next = packet + ((sz + 0xF) & 0xFFFFFF0);

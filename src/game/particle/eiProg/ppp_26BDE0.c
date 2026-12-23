@@ -139,9 +139,9 @@ void pppGetRotMatrixZYX(void *dst, s32 *angles)
 
 /* Script slots 0, 1 and 2 hold translation, Euler angles and scale. */
 #define RESOLVE_TRANSFORM(o, slots, position, angles, scale) { \
-    int scaleOffset = WORK_OFFSET((slots)[2]) + (int)sizeof(*(o)); \
-    int positionOffset = WORK_OFFSET((slots)[0]) + (int)sizeof(*(o)); \
-    (angles) = WORK_OFFSET((slots)[1]) + (int)sizeof(*(o)); \
+    int scaleOffset = (slots)[2] + (int)sizeof(*(o)); \
+    int positionOffset = (slots)[0] + (int)sizeof(*(o)); \
+    (angles) = (slots)[1] + (int)sizeof(*(o)); \
     (scale) = (Vec4 *)((char *)(o) + scaleOffset); \
     (position) = (ScriptTranslation *)((char *)(o) + positionOffset); \
  \

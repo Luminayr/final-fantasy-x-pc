@@ -158,7 +158,7 @@ void pppKeOfsPt(ScriptWork *base, KeOfsPtKey *key, T6_PrEnt *ctx)
         if (key->model == 0xFFFF) {
             return;
         }
-        h = DISC_PTR(OmdH, g_PppCurrentHeapMgr->res[key->model].shape);
+        h = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[key->model].shape);
         KeOfsPtCenter(&w->center, h);
     }
     w->translation.x += key->translationDelta[0];
@@ -185,9 +185,9 @@ void pppKeOfsMatXYZ(ScriptWork *base, PropertyEvent *event, T6_PrEnt *ctx)
     Vec4 transformed;
     Vec4 *matrix = base->m10;
     s32 *slots = PROPERTY_SLOTS(ctx);
-    s32 scaleOffset = WORK_OFFSET(slots[2]) + sizeof(ScriptWork);
-    s32 workOffset = WORK_OFFSET(slots[0]) + sizeof(ScriptWork);
-    s32 angleOffset = WORK_OFFSET(slots[1]) + sizeof(ScriptWork);
+    s32 scaleOffset = slots[2] + sizeof(ScriptWork);
+    s32 workOffset = slots[0] + sizeof(ScriptWork);
+    s32 angleOffset = slots[1] + sizeof(ScriptWork);
     Vec4 *scale;
     KeOfsPtWork *work;
     Vec4 *row;
@@ -239,8 +239,8 @@ typedef struct ParticleLightColor {
 
 typedef struct PointLightWork {
     LightMotion radius;
-    Vec4 *pos;
-    ParticleLightColor *color;
+    EE_PTR(Vec4) pos;
+    EE_PTR(ParticleLightColor) color;
 } PointLightWork;
 
 typedef struct PointLightEvent {
@@ -265,8 +265,8 @@ void pppNeiPointLight(ScriptWork *base, const PointLightEvent *event, T6_PrEnt *
     if (g_pppUpdatePaused == 0) {
         if (event->frameTime == base->frameTime) {
             work->radius.acceleration += event->radius.acceleration;
-            work->pos = SLOT_WORK(Vec4, base, ctx, 1);
-            work->color = SLOT_WORK(ParticleLightColor, base, ctx, 2);
+            work->pos = EE_PUT(SLOT_WORK(Vec4, base, ctx, 1));
+            work->color = EE_PUT(SLOT_WORK(ParticleLightColor, base, ctx, 2));
             work->radius.velocity += event->radius.velocity;
             work->radius.value += event->radius.value;
         }
@@ -348,8 +348,8 @@ void name(V2Vec4 *pos, V2Vec4 *color, const ScriptWorkRef *ref) \
  \
     if (ref->classIndex != SCRIPT_CLASS_NONE) { \
         w = scriptWorkRef(ref); \
-        channels = w->color; \
-        source = w->pos; \
+        channels = EE_GET(ParticleLightColor *, w->color); \
+        source = EE_GET(Vec4 *, w->pos); \
         pos->vec.x = source->x; \
         pos->vec.y = source->y; \
         pos->vec.z = source->z; \
@@ -381,7 +381,7 @@ void pppNeiDrawMdlPointLightDraw(ScriptWork *base, const ModelEvent *param, T6_P
         return;
     }
     {
-        T6_LtRes *res = &g_PppCurrentHeapMgr->res[param->model];
+        T6_LtRes *res = &EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[param->model];
         mdl = DISC_PTR(OmdH, res->shape);
     }
     if (mdl->flag & 1) {
@@ -407,12 +407,12 @@ void pppNeiDrawMdlPointLightDraw(ScriptWork *base, const ModelEvent *param, T6_P
         pppNeiMdlLightSetup(&g_pppLightPositions.rows[2], &g_pppLightColors.rows[2], &param->lights.light[2]);
         pppNeiMdlLightSetup(&g_pppLightPositions.rows[3], &g_pppLightColors.rows[3], &param->lights.light[3]);
     }
-    draw.workBuffer = g_SgPacketPtr;
-    draw.matrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = base->m10;
-    draw.packet = g_pppPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.matrix = EE_PUT(base->m50);
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(base->m10);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     draw.textureOffsets.packed = 0;
     draw.uv.packed = 0;
     draw.x40 = 0;
@@ -437,7 +437,7 @@ void pppNeiDrawMdlSemiPointLightDraw(ScriptWork *base, const ModelDrawEvent *par
     }
     draw.flags = 0xC0;
     {
-        T6_LtRes *res = &g_PppCurrentHeapMgr->res[param->model];
+        T6_LtRes *res = &EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[param->model];
         mdl = DISC_PTR(OmdH, res->shape);
     }
     if (!(mdl->flag & 2)) {
@@ -461,13 +461,13 @@ void pppNeiDrawMdlSemiPointLightDraw(ScriptWork *base, const ModelDrawEvent *par
     draw.textureOffsets.packed = 0;
     draw.uv.packed = 0;
     draw.x40 = 0;
-    draw.workBuffer = g_SgPacketPtr;
-    draw.matrix = base->m50;
-    draw.secondMatrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = base->m10;
-    draw.packet = g_pppPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.matrix = EE_PUT(base->m50);
+    draw.secondMatrix = EE_PUT(base->m50);
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(base->m10);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     g_pppPacketPtr = op1_md_draw((OmdH *)mdl, &draw);
 }
 
@@ -499,7 +499,7 @@ void pppNeiDrawMdlTsPointLightDraw(ScriptWork *base, const ModelScrollEvent *par
         return;
     }
     {
-        T6_LtRes *res = &g_PppCurrentHeapMgr->res[param->motion.resIdx];
+        T6_LtRes *res = &EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[param->motion.resIdx];
         mdl = DISC_PTR(OmdH, res->shape);
     }
     if (mdl->flag & 1) {
@@ -525,14 +525,14 @@ void pppNeiDrawMdlTsPointLightDraw(ScriptWork *base, const ModelScrollEvent *par
         pppNeiMdlTsLightSetup(&g_pppLightPositions.rows[2], &g_pppLightColors.rows[2], &param->lights.light[2]);
         pppNeiMdlTsLightSetup(&g_pppLightPositions.rows[3], &g_pppLightColors.rows[3], &param->lights.light[3]);
     }
-    draw.workBuffer = g_SgPacketPtr;
-    draw.matrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.matrix = EE_PUT(base->m50);
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
     draw.uv.offset.u = (s32)(work->u * 65536.0f);
-    draw.lightPositions = g_pppLightPositions.vectors;
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
     draw.uv.offset.v = (s32)(work->v * 65536.0f);
-    draw.localMatrix = base->m10;
-    draw.packet = g_pppPacketPtr;
+    draw.localMatrix = EE_PUT(base->m10);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     draw.textureOffsets.packed = 0;
     draw.x40 = 0;
     draw.secondMatrix = 0;
@@ -560,11 +560,11 @@ void pppNeiPointLightAdd(ScriptWork *base, const ScriptWorkRef *param, float *ou
         return;
     }
     {
-        src = SCRIPT_WORK_FIELD(ppvMng->classes[param->classIndex].first, param);
+        src = SCRIPT_WORK_FIELD(EE_GET(ScriptWork *, EE_GET(struct T6_PrCls *, ppvMng->classes)[param->classIndex].first), param);
     }
     objectPosition = &base->position.vector;
-    p = src->pos;
-    col = src->color;
+    p = EE_GET(Vec4 *, src->pos);
+    col = EE_GET(ParticleLightColor *, src->color);
     pos.vec.x = p->x;
     pos.vec.y = p->y;
     pos.vec.z = p->z;
@@ -640,16 +640,16 @@ void pppNeiDrawShapePointLightDraw(ScriptWork *base, const ShapeLightEvent *para
     }
 
     {
-        DISC_WORD(ShapeAnimation) *entry = g_PppCurrentHeapMgr->tbl + param->shape;
+        DISC_WORD(ShapeAnimation) *entry = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + param->shape;
         s32 ofs;
         shapeWork.draw.field18 = 0;
         *(u64 *)&shapeWork.draw.params = 0; /* DEBT(CAST): preserve the single doubleword clear after the matrix store. */
-        shapeWork.draw.matrix = shapeWork.draw.secondMatrix = base->m50;
+        shapeWork.draw.matrix = EE_PUT(shapeWork.draw.secondMatrix = EE_PUT(base->m50));
         shapeWork.draw.flags = 0x80;
         hdr = DISC_PTR(ShapeAnimation, *entry);
         key = &hdr->frames[w->frame.word];
         ofs = key->offset;
-        shapeWork.draw.packet = g_pppPacketPtr;
+        shapeWork.draw.packet = EE_PUT(g_pppPacketPtr);
         g_pppPacketPtr = op_shape_draw(shapePacketAt(hdr, ofs), &shapeWork.draw);
     }
     if (g_pppUpdatePaused == 0) {
@@ -677,9 +677,9 @@ void pppPObjPosRot(V2Vec4 *position, V2Vec4 *color, const ScriptWorkRef *ref) {
     if (idx != SCRIPT_CLASS_NONE) {
         float sp00[4];
         T6_ColMgr *mng = ppvMng;
-        PointLightWork *p = SCRIPT_WORK_FIELD(mng->classes[idx].first, ref);
-        Vec4 *src = p->pos;
-        const ParticleLightColor *channels = p->color;
+        PointLightWork *p = SCRIPT_WORK_FIELD(EE_GET(ScriptWork *, EE_GET(struct T6_PrCls *, mng->classes)[idx].first), ref);
+        Vec4 *src = EE_GET(Vec4 *, p->pos);
+        const ParticleLightColor *channels = EE_GET(ParticleLightColor *, p->color);
         sp00[0] = src->x;
         sp00[1] = src->y;
         sp00[2] = src->z;

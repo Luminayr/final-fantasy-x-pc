@@ -74,12 +74,12 @@ static inline void opMdLight4Matrix(void *output, const void *input, const void 
 static inline void OP_MD_LIGHT_NORMALS_FFX(const OmdH *omd, const OpMdDrawReq *req, const ModelRenderScratch *scratch, const u8 *w)
 {
     Vu0Vec color[4], row[4], fxColor[4], fxRow[4];
-    const Vu0Vec *in = (const Vu0Vec *)req->geometry.vectors.normals;
-    Vu0Vec *out = (Vu0Vec *)scratch->normals;
+    const Vu0Vec *in = (const Vu0Vec *)EE_GET(struct Vec4 *, req->geometry.vectors.normals);
+    Vu0Vec *out = (Vu0Vec *)EE_GET(u8 *, scratch->normals);
     float level = req->baseLevel / 128.0f;
     int i;
 
-    vu0m_load4(color, req->lightColors);
+    vu0m_load4(color, EE_GET(struct Vec4 *, req->lightColors));
     vu0m_load4(row, w + 0x40);
     vu0m_load4(fxColor, w + 0x80);
     vu0m_load4(fxRow, w + 0xC0);
@@ -107,21 +107,21 @@ static inline void OP_MD_POINT_LIGHT_FFX_FOG(const OmdH *omd, const OpMdDrawReq 
                                              const u8 *vna)
 {
     const float *curve = (const float *)&g_OpFogParam + 4;
-    const Vu0Vec *points = (const Vu0Vec *)req->geometry.vectors.points, *normals = (const Vu0Vec *)req->geometry.vectors.normals;
-    struct { Vu0Vec pos; float unused[3]; s32 fog; } *vertex = (void *)scratch->vertices;
-    Vu0Vec *out = (Vu0Vec *)scratch->normals;
+    const Vu0Vec *points = (const Vu0Vec *)EE_GET(struct Vec4 *, req->geometry.vectors.points), *normals = (const Vu0Vec *)EE_GET(struct Vec4 *, req->geometry.vectors.normals);
+    struct { Vu0Vec pos; float unused[3]; s32 fog; } *vertex = (void *)EE_GET(u8 *, scratch->vertices);
+    Vu0Vec *out = (Vu0Vec *)EE_GET(u8 *, scratch->normals);
     const u16 *list = (const u16 *)vna;
     Vu0Vec projection[4], color[4], light[4], local[4], fxColor[4], fxRow[4], axis[3];
     float baseLevel = req->baseLevel / 128.0f, lightLevel = req->lightLevel / 128.0f;
     int i, n;
 
-    vu0m_load4(projection, req->matrix);
-    vu0m_load4(color, req->lightColors);
-    vu0m_load4(light, req->lightPositions);
-    vu0m_load4(local, req->localMatrix);
+    vu0m_load4(projection, EE_GET(void *, req->matrix));
+    vu0m_load4(color, EE_GET(struct Vec4 *, req->lightColors));
+    vu0m_load4(light, EE_GET(struct Vec4 *, req->lightPositions));
+    vu0m_load4(local, EE_GET(void *, req->localMatrix));
     vu0m_load4(fxColor, w + 0x80);
     vu0m_load4(fxRow, w + 0xC0);
-    opMdLoadAxes(axis, req->localMatrix);
+    opMdLoadAxes(axis, EE_GET(void *, req->localMatrix));
     for (i = 0; i < (u16)omd->vc; i++, vertex++) {
         Vu0Vec row[4], p;
         float q;
@@ -147,8 +147,8 @@ static inline void OP_MD_POINT_LIGHT_FFX_FOG(const OmdH *omd, const OpMdDrawReq 
 }
 
 #define OP_MD_POINT_LIGHT_LOAD(req) \
-    (vu0m_load4(&vu0_regs.vf[16], (req)->matrix), vu0m_load4(&vu0_regs.vf[20], (req)->lightColors), \
-     vu0m_load4(&vu0_regs.vf[24], (req)->lightPositions), vu0m_load4(&vu0_regs.vf[28], (req)->localMatrix))
+    (vu0m_load4(&vu0_regs.vf[16], EE_GET(void *, (req)->matrix)), vu0m_load4(&vu0_regs.vf[20], EE_GET(struct Vec4 *, (req)->lightColors)), \
+     vu0m_load4(&vu0_regs.vf[24], EE_GET(struct Vec4 *, (req)->lightPositions)), vu0m_load4(&vu0_regs.vf[28], EE_GET(void *, (req)->localMatrix)))
 
 /* (v[0], v[1], v[2]) / 2^frac, w = 1 / 2^frac */
 static inline Vu0Vec opMdPackedVector(const s16 *v, int frac)
@@ -161,8 +161,8 @@ static inline Vu0Vec opMdPackedVector(const s16 *v, int frac)
 static inline void opMdPointLight(const OmdH *omd, const OpMdDrawReq *req, const ModelRenderScratch *scratch, int packed)
 {
     const Vu0Vec *projection = &vu0_regs.vf[16], *color = &vu0_regs.vf[20], *light = &vu0_regs.vf[24], *local = &vu0_regs.vf[28];
-    const u8 *points = (const u8 *)req->geometry.tables.points, *normals = req->geometry.tables.normals;
-    Vu0Vec *vertex = (Vu0Vec *)scratch->vertices, *out = (Vu0Vec *)scratch->normals;
+    const u8 *points = (const u8 *)EE_GET(struct T6_LtPt *, req->geometry.tables.points), *normals = EE_GET(void *, req->geometry.tables.normals);
+    Vu0Vec *vertex = (Vu0Vec *)EE_GET(u8 *, scratch->vertices), *out = (Vu0Vec *)EE_GET(u8 *, scratch->normals);
     Vu0Vec axis[3];
     float baseLevel = req->baseLevel / 128.0f, lightLevel = req->lightLevel / 128.0f;
     int i, k;
@@ -199,7 +199,7 @@ static inline void opMdPointLight(const OmdH *omd, const OpMdDrawReq *req, const
 
 static inline void OP_MD_REFLECT_UV(const OmdH *omd, const OpMdDrawReq *req, void *uv, s32 w, s32 h)
 {
-    const Vu0Vec *points = (const Vu0Vec *)req->geometry.vectors.points, *normals = (const Vu0Vec *)req->geometry.vectors.normals;
+    const Vu0Vec *points = (const Vu0Vec *)EE_GET(struct Vec4 *, req->geometry.vectors.points), *normals = (const Vu0Vec *)EE_GET(struct Vec4 *, req->geometry.vectors.normals);
     const u16 *list = omd->vna != 0 ? (const u16 *)((const u8 *)omd + omd->vna + 0x10) : 0;
     Vu0Vec *out = uv;
     Vu0Vec axis[4], shift[4];

@@ -43,7 +43,7 @@ void pppDrawMdlLoopDraw(ScriptWork *base, const ParticleScrollKey *k, T6_PrEnt *
     if (k->motion.resIdx == 0xFFFF) {
         return;
     }
-    mdl = DISC_PTR(OmdH, g_PppCurrentHeapMgr->res[k->motion.resIdx].shape);
+    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[k->motion.resIdx].shape);
     if (w->src == 0) {
         pppDrawMdlLoopInit(k, w);
     }
@@ -74,24 +74,24 @@ void pppDrawMdlLoopDraw(ScriptWork *base, const ParticleScrollKey *k, T6_PrEnt *
     }
     if (k->useMatrix != 0) {
         draw.flags = (draw.flags & ~0x10) | 0x2000;
-        draw.viewMatrix = mat;
+        draw.viewMatrix = EE_PUT(mat);
         sceVu0MulMatrix(mat, g_pppWorldViewMatrix, base->m10);
     } else {
         draw.viewMatrix = 0;
     }
-    draw.workBuffer = g_SgPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
     if (k->drawId.low == 0xFF) {
         draw.drawId = omdDrawId(mdl);
     } else {
         draw.drawId = k->drawId.value;
     }
-    draw.matrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
+    draw.matrix = EE_PUT(base->m50);
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
     draw.uv.offset.u = (s32)(w->uv.u * 65536.0f);
-    draw.localMatrix = base->m10;
+    draw.localMatrix = EE_PUT(base->m10);
     draw.uv.offset.v = (s32)(w->uv.v * 65536.0f);
-    draw.packet = g_pppPacketPtr;
+    draw.packet = EE_PUT(g_pppPacketPtr);
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
     draw.x0A = 0;
@@ -103,7 +103,7 @@ void pppDrawMdlLoopDraw(ScriptWork *base, const ParticleScrollKey *k, T6_PrEnt *
 }
 
 void pppPointLoopRestart(ParticleFloatVectorKey *key, ParticleFloatVectorWork *v) {
-    v->key = key;
+    v->key = EE_PUT(key);
     v->x = v->y = v->z = 0.0f;
 }
 
@@ -116,9 +116,9 @@ void pppPointLoopCon(ScriptWork *base, T6_PrEnt *ctx) {
 void pppPointLoopCon2(ScriptWork *base, T6_PrEnt *ctx) {
     ParticleFloatVectorWork *w = SLOT_WORK(ParticleFloatVectorWork, base, ctx, 0);
 
-    w->x -= w->key->delta[0];
-    w->y -= w->key->delta[1];
-    w->z -= w->key->delta[2];
+    w->x -= EE_GET(ParticleFloatVectorKey *, w->key)->delta[0];
+    w->y -= EE_GET(ParticleFloatVectorKey *, w->key)->delta[1];
+    w->z -= EE_GET(ParticleFloatVectorKey *, w->key)->delta[2];
 }
 
 void pppPointLoop(ScriptWork *base, ParticleFloatVectorKey *k, T6_PrEnt *ctx)
@@ -138,7 +138,7 @@ void pppPointLoop(ScriptWork *base, ParticleFloatVectorKey *k, T6_PrEnt *ctx)
 }
 
 void pppAngleLoopRestart(ParticleIntVectorKey *key, ParticleIntVectorWork *w) {
-    w->key = key;
+    w->key = EE_PUT(key);
     w->y = 0;
     w->x = 0;
     w->z = 0;
@@ -153,9 +153,9 @@ void pppAngleLoopCon(ScriptWork *base, T6_PrEnt *ctx) {
 void pppAngleLoopCon2(ScriptWork *base, T6_PrEnt *ctx) {
     ParticleIntVectorWork *w = SLOT_WORK(ParticleIntVectorWork, base, ctx, 0);
 
-    w->x -= w->key->delta[0];
-    w->y -= w->key->delta[1];
-    w->z -= w->key->delta[2];
+    w->x -= EE_GET(ParticleIntVectorKey *, w->key)->delta[0];
+    w->y -= EE_GET(ParticleIntVectorKey *, w->key)->delta[1];
+    w->z -= EE_GET(ParticleIntVectorKey *, w->key)->delta[2];
 }
 
 void pppAngleLoop(ScriptWork *base, ParticleIntVectorKey *k, T6_PrEnt *ctx)
@@ -175,7 +175,7 @@ void pppAngleLoop(ScriptWork *base, ParticleIntVectorKey *k, T6_PrEnt *ctx)
 }
 
 void pppScaleLoopRestart(ParticleFloatVectorKey *key, ParticleFloatVectorWork *v) {
-    v->key = key;
+    v->key = EE_PUT(key);
     v->x = v->y = v->z = 0.0f;
 }
 
@@ -188,9 +188,9 @@ void pppScaleLoopCon(ScriptWork *base, T6_PrEnt *ctx) {
 void pppScaleLoopCon2(ScriptWork *base, T6_PrEnt *ctx) {
     ParticleFloatVectorWork *w = SLOT_WORK(ParticleFloatVectorWork, base, ctx, 0);
 
-    w->x -= w->key->delta[0];
-    w->y -= w->key->delta[1];
-    w->z -= w->key->delta[2];
+    w->x -= EE_GET(ParticleFloatVectorKey *, w->key)->delta[0];
+    w->y -= EE_GET(ParticleFloatVectorKey *, w->key)->delta[1];
+    w->z -= EE_GET(ParticleFloatVectorKey *, w->key)->delta[2];
 }
 
 void pppScaleLoop(ScriptWork *base, ParticleFloatVectorKey *k, T6_PrEnt *ctx)
@@ -304,7 +304,7 @@ typedef struct TextureMotionKey {
 } TextureMotionKey;
 
 typedef struct TextureMotionWork {
-    const TextureMotionKey *src;
+    EE_PTR(const TextureMotionKey) src;
     ParticleUvMotion uv;
     u8 scrolling;
     ParticleTextureCursor animation;
@@ -315,12 +315,12 @@ void pppDrawMdlCameraLoopInit(const TextureMotionKey *s, TextureMotionWork *d)
     OmdH *shape;
     W3ImgPair *h;
 
-    shape = DISC_PTR(OmdH, g_PppCurrentHeapMgr->res[s->motion.resIdx].shape);
+    shape = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[s->motion.resIdx].shape);
     d->uv.u = s->motion.delta.u;
     d->uv.v = s->motion.delta.v;
     PARTICLE_STOP_SCROLL(d);
     d->scrolling = 0;
-    d->src = s;
+    d->src = EE_PUT(s);
     if (s->motion.delta.vu != 0.0f || s->motion.delta.au != 0.0f || s->motion.delta.vv != 0.0f || s->motion.delta.av != 0.0f) {
         d->scrolling = 1;
     }
@@ -366,7 +366,7 @@ void pppDrawMdlCameraLoopDraw(ScriptWork *base, const TextureMotionKey *k, T6_Pr
     if (k->motion.resIdx == 0xFFFF) {
         return;
     }
-    mdl = DISC_PTR(OmdH, g_PppCurrentHeapMgr->res[k->motion.resIdx].shape);
+    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[k->motion.resIdx].shape);
     if (mdl == 0) {
         return;
     }
@@ -423,23 +423,23 @@ void pppDrawMdlCameraLoopDraw(ScriptWork *base, const TextureMotionKey *k, T6_Pr
     }
     if (k->flag2000 != 0) {
         draw.flags = (draw.flags & ~0x10) | 0x2000;
-        draw.viewMatrix = mat4;
+        draw.viewMatrix = EE_PUT(mat4);
         sceVu0MulMatrix(mat4, g_pppWorldViewMatrix, base->m10);
     } else {
         draw.viewMatrix = 0;
     }
-    draw.workBuffer = g_SgPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
     if ((u8)k->drawId == 0xFF) {
         draw.drawId = omdDrawId(mdl);
     } else {
         draw.drawId = k->drawId;
     }
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.matrix = mat2;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = mat3;
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.matrix = EE_PUT(mat2);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(mat3);
     draw.uv.offset.u = (s32)(w->uv.u * 65536.0f);
-    draw.packet = g_pppPacketPtr;
+    draw.packet = EE_PUT(g_pppPacketPtr);
     draw.uv.offset.v = (s32)(w->uv.v * 65536.0f);
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
@@ -474,7 +474,7 @@ void pppBornVertexRel(ScriptWork *base, EvPointSpawn *ev, T6_LtPt *pt)
             if (m == 0) {
                 return;
             }
-            m->user = base;
+            m->user = EE_PUT(base);
         }
         v.x = pt->x;
         v.y = pt->y;
@@ -503,10 +503,10 @@ void pppVertexApDisPos(ScriptWork *base, EvPointSpawn *ev, T6_PrEnt *ctx)
         return;
     }
     if (w->delay == 0) {
-        grp = &g_PppCurrentHeapMgr->grp[ev->groupIndex];
-        pts = base->pts;
+        grp = &EE_GET(struct T6_LtGrp *, g_PppCurrentHeapMgr->grp)[ev->groupIndex];
+        pts = EE_GET(T6_LtPt *, base->pts);
         if (pts == 0) {
-            pts = DISC_PTR(T6_LtPt, g_PppCurrentHeapMgr->res[grp->res].pts);
+            pts = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[grp->res].pts);
         }
         i = ev->burst.count;
         switch (ev->burst.randomOrder) {

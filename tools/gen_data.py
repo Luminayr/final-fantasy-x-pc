@@ -201,6 +201,9 @@ class Generator:
         text = "".join(open(f, encoding="utf-8", errors="replace").read() for d in ("src/game", "include", "overlays", "port/libm")
                        for f in glob.glob(os.path.join(ROOT, d, "**/*.[ch]"), recursive=True))
         known = set(re.findall(r"\bD_[0-9A-Fa-f]{6,8}\b", text))
+        self.defined = set(re.findall(r"^(?!extern)[\w* ]*?\b(\w+)\([^;\n]*$", text, re.M))
+        for m in re.findall(r"^[A-Z][A-Z0-9_]+\((.*)", text, re.M):      # or defined by a macro
+            self.defined |= set(re.findall(r"\w+", m))
         for n in re.findall(r"\bfunc_00([0-9A-F]{6})\b", text):      # functions that the decomp found inside others
             self.functions.setdefault(int(n, 16), "func_00" + n)
         self.labels = sorted({a for n, a in self.symbols.items() if a < END and (n in known or not re.match(r"D_[0-9A-F]+$", n))} | {END})
@@ -370,6 +373,9 @@ class Generator:
             self.used_functions.clear()
             self.values.clear()
             self.notes.clear()
+        for a, v in self.words.items():      # EE_FN and other words that keep the address of a function
+            if self.functions.get(v) in self.defined and not self.find(a):
+                self.used_functions[v] = self.functions[v]
 
     def check_object(self, o):
         """Refuse the object, and return the reason, if one of its addresses leads nowhere."""

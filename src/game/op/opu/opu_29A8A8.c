@@ -191,15 +191,15 @@ do_reload:
                 }
             }
             {
-                struct Oef2Hdr *h0 = g_OpusHandlePool.cur;
+                struct Oef2Hdr *h0 = EE_GET(struct Oef2Hdr *, g_OpusHandlePool.cur);
                 opu_et_init();
                 obj0 = D_0054D5E8[0];
                 obj0->callbacks = &g_OpusCallbacks;
                 op_et_battle_init(h0);
-                op_et_ffx_init(g_OpusHandlePool.encounter);
+                op_et_ffx_init(EE_GET(struct Oef2Hdr *, g_OpusHandlePool.encounter));
             }
             if (!(hw->h40 & 0xFE) && (hw->h40 & OP_TEST_BATTLE) && reload != 0) {
-                opu_et_unit(g_OpusHandlePool.cur, 0, hw->battleIndex, -2);
+                opu_et_unit(EE_GET(struct Oef2Hdr *, g_OpusHandlePool.cur), 0, hw->battleIndex, -2);
             }
             if ((hw->h40 & OP_TEST_ENCOUNTER) && reload != 0 && hw->encounterIndex != 0) {
                 opu_et_unit(hw->encounter.header, 0, hw->encounterIndex, -3);
@@ -557,13 +557,13 @@ void op_et_encount_effect_on(int a, int b)
 
     if (g_OpDebugMode == 0) {
         if (g_OpEtEncountOef2Hdr != 0) {
-            ((EncounterUnitCall)opu_et_unit)(g_OpEtEncountOef2Hdr, 0, a + 8, b);
+            ((EncounterUnitCall)opu_et_unit)(EE_GET(struct Oef2Hdr *, g_OpEtEncountOef2Hdr), 0, a + 8, b);
         }
     } else if (hw->h40 & OP_TEST_ENCOUNTER) {
         ((EncounterUnitCall)opu_et_unit)(hw->encounter.header, 0, hw->encounterIndex, b);
     } else {
         if (g_OpEtEncountOef2Hdr != 0) {
-            ((EncounterUnitCall)opu_et_unit)(g_OpEtEncountOef2Hdr, 0, a + 8, b);
+            ((EncounterUnitCall)opu_et_unit)(EE_GET(struct Oef2Hdr *, g_OpEtEncountOef2Hdr), 0, a + 8, b);
         }
     }
 }

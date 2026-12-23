@@ -26,12 +26,12 @@ extern s32 D_004F4140[];
     } else { \
         vp = (pointsArg); \
     } \
-    np = (req)->geometry.tables.normals; \
+    np = EE_GET(void *, (req)->geometry.tables.normals); \
     if (np == 0) { \
         np = (u8 *)(model) + (model)->na; \
     } \
-    (req)->geometry.tables.points = vp; \
-    (req)->geometry.tables.normals = np; \
+    (req)->geometry.tables.points = EE_PUT(vp); \
+    (req)->geometry.tables.normals = EE_PUT(np); \
 }
 
 s32 op_md_size_get(void *model)
@@ -388,15 +388,15 @@ OpMdDrawReq *op_md_spr_init(OmdH *omd, OpMdDrawReq *req, void *spr)
     __builtin_memcpy(copy, req, MODEL_REQUEST_PREFIX);
     vu0m_zero(&scratch->triangles, 16);
     if (copy->geometry.tables.points == 0) {
-        copy->geometry.tables.points = (void *)((u8 *)omd + omd->va);
+        copy->geometry.tables.points = EE_PUT((void *)((u8 *)omd + omd->va));
     }
     if (copy->geometry.tables.normals == 0) {
-        copy->geometry.tables.normals = (u8 *)omd + omd->na;
+        copy->geometry.tables.normals = EE_PUT((u8 *)omd + omd->na);
     }
-    work = copy->workBuffer;
-    scratch->vertices = work;
-    scratch->normals = work + omd->vc * 16;
-    scratch->fog = scratch->normals + omd->nc * 16;
+    work = EE_GET(void *, copy->workBuffer);
+    scratch->vertices = EE_PUT(work);
+    scratch->normals = EE_PUT(work + omd->vc * 16);
+    scratch->fog = EE_PUT(EE_GET(u8 *, scratch->normals) + omd->nc * 16);
 
     draw->head.dma[0] = 0x70000005; /* end tag, 5 quadwords */
     draw->head.dma[1] = 0;
@@ -518,17 +518,17 @@ void opu_md_etc_draw(void *model, void *matrix, void *local, void *transform, vo
     op_packet_add_ot_after_ppp((u8 *)m, (q - (u8 *)m) / 16, 0, 0);
     sceVu0InversMatrix((u_long128 *)local, (const u_long128 *)local);
     block.request.flags = 0x41C;
-    block.request.workBuffer = packet;
+    block.request.workBuffer = EE_PUT(packet);
     block.request.drawId = 0x88;
     block.request.textureOffsets.packed = 0;
     block.request.color.packed = 0x80808080;
     block.request.specular = 0x40404040;
-    block.request.secondMatrix = matrix;
-    block.request.matrix = matrix;
-    block.request.lightColors = (Vec4 *)g_OpMdEtcLightColors;
-    block.request.lightPositions = (Vec4 *)g_OpMdEtcLightPositions;
-    block.request.localMatrix = local;
-    block.request.packet = (u8 *)EE_ADDR(0x6C00000);
+    block.request.secondMatrix = EE_PUT(matrix);
+    block.request.matrix = EE_PUT(matrix);
+    block.request.lightColors = EE_PUT((Vec4 *)g_OpMdEtcLightColors);
+    block.request.lightPositions = EE_PUT((Vec4 *)g_OpMdEtcLightPositions);
+    block.request.localMatrix = EE_PUT(local);
+    block.request.packet = EE_PUT((u8 *)EE_ADDR(0x6C00000));
     block.request.geometry.packed = 0;
     block.request.x40 = 0;
     op_md_chara_path3(model, &block.request);
@@ -538,8 +538,8 @@ void op_md_draw_map_test(OmdH *model, void *matrix, void *packet)
 {
     OpMdDrawReq req;
 
-    req.matrix = matrix;
-    req.workBuffer = packet;
+    req.matrix = EE_PUT(matrix);
+    req.workBuffer = EE_PUT(packet);
     req.drawId = 0x88;
     req.color.packed = 0x80808080;
     req.flags = 0x41C;
@@ -600,14 +600,14 @@ u8 *op1_mdc_draw(MdcHdr *mdc, OpMdDrawReq *req, void *m2, void *m3, void *m4)
     u8 m80[0x40];
     u8 pad[0x80]; /* DEBT(PADDING): unused stack space */
     void *saved_20;
-    void *saved_2C HOST_ONLY(= req->localMatrix); /* never set in the original: a wrong pointer is restored */
+    void *saved_2C HOST_ONLY(= EE_GET(void *, req->localMatrix)); /* never set in the original: a wrong pointer is restored */
     MdcModelEntry *e;
     int i;
     u8 *ret;
 
-    saved_20 = req->matrix;
-    req->matrix = m40;
-    req->localMatrix = m80;
+    saved_20 = EE_GET(void *, req->matrix);
+    req->matrix = EE_PUT(m40);
+    req->localMatrix = EE_PUT(m80);
     if (m3 == 0) {
         m3 = g_OpCameraMatrix;
     }
@@ -617,14 +617,14 @@ u8 *op1_mdc_draw(MdcHdr *mdc, OpMdDrawReq *req, void *m2, void *m3, void *m4)
     op_mul_m(m0, m4, m3);
     e = mdc->entries;
     i = mdc->count;
-    ret = req->packet;
+    ret = EE_GET(u8 *, req->packet);
     for (; i > 0; i--, e++) {
-        op_mul_m(m80, m2, e->mat);
+        op_mul_m(m80, m2, EE_GET(void *, e->mat));
         op_mul_m(m40, m0, m80);
         op_md_chara_path3(mdcModel(e), req);
     }
-    req->matrix = saved_20;
-    req->localMatrix = saved_2C;
+    req->matrix = EE_PUT(saved_20);
+    req->localMatrix = EE_PUT(saved_2C);
     return ret;
 }
 
@@ -635,13 +635,13 @@ sptr op1_mdc_ref_nolight(MdcHdr *mdc, OpMdDrawReq *req, void *m2, void *m3, void
     u8 m80[0x40];
     u8 pad[0x80]; /* DEBT(PADDING): unused stack space */
     void *saved_20;
-    void *saved_2C HOST_ONLY(= req->localMatrix); /* never set in the original: a wrong pointer is restored */
+    void *saved_2C HOST_ONLY(= EE_GET(void *, req->localMatrix)); /* never set in the original: a wrong pointer is restored */
     MdcModelEntry *e;
     int i;
 
-    saved_20 = req->matrix;
-    req->matrix = m40;
-    req->localMatrix = m80;
+    saved_20 = EE_GET(void *, req->matrix);
+    req->matrix = EE_PUT(m40);
+    req->localMatrix = EE_PUT(m80);
     if (m3 == 0) {
         m3 = g_OpCameraMatrix;
     }
@@ -651,14 +651,14 @@ sptr op1_mdc_ref_nolight(MdcHdr *mdc, OpMdDrawReq *req, void *m2, void *m3, void
     op_mul_m(m0, m4, m3);
     e = mdc->entries;
     for (i = mdc->count; i > 0; i--, e++) {
-        op_mul_m(m80, m2, e->mat);
+        op_mul_m(m80, m2, EE_GET(void *, e->mat));
         op_mul_m(m40, m0, m80);
-        op_mul_m(m80, m6, e->mat);
+        op_mul_m(m80, m6, EE_GET(void *, e->mat));
         op_md_ref_nolight(mdcModel(e), req, envTex, f);
     }
-    req->matrix = saved_20;
-    req->localMatrix = saved_2C;
-    return (sptr)req->packet;
+    req->matrix = EE_PUT(saved_20);
+    req->localMatrix = EE_PUT(saved_2C);
+    return (sptr)EE_GET(u8 *, req->packet);
 }
 
 int op_mdc_triangle_count(MdcHdr *mdc)
@@ -718,11 +718,11 @@ void op_md_list_bounds(MdcHdr *model, void *view, float *min, float *max)
     n = model->count;
     part = model->entries;
     for (; n > 0; n--, part++) {
-        OmdH *mesh = (OmdH *)part->pkt;
+        OmdH *mesh = (OmdH *)EE_GET(u8 *, part->pkt);
         Vec4 *v = (Vec4 *)(mesh->va + (sptr)mesh);
         int k = mesh->vc;
 
-        op_mul_m(m, view, part->mat);
+        op_mul_m(m, view, EE_GET(void *, part->mat));
         OP_MD_BBOX_TRANSFORM_VERTS(m, v, k);
     }
     VU0_SQC2(16, 0, min);
@@ -814,8 +814,8 @@ u8 *op_md_prim_ot(OmdH *omd, OpMdDrawReq *reqArg)
 
     (void)stackPad;
 
-    if (op_md_packet_size_check(omd, reqArg->packet, 1) != 0) {
-        return reqArg->packet;
+    if (op_md_packet_size_check(omd, EE_GET(u8 *, reqArg->packet), 1) != 0) {
+        return EE_GET(u8 *, reqArg->packet);
     }
 
     spIdx = g_OpScratchStackIdx;
@@ -842,11 +842,11 @@ u8 *op_md_prim_ot(OmdH *omd, OpMdDrawReq *reqArg)
     reqPtr = (u8 *)reqBuf;
     MMI_SQ_ZERO(0x1E0, spr2);
     {
-        uptr p34 = (uptr)reqBuf->packet;
+        uptr p34 = (uptr)EE_GET(u8 *, reqBuf->packet);
         uptr mask = EE_ADDRESS_MASK & ~(uptr)0x3F;
-        void *points = reqBuf->geometry.tables.points;
+        void *points = EE_GET(struct T6_LtPt *, reqBuf->geometry.tables.points);
         p34 = (p34 + 0x3F) & mask;
-        reqBuf->packet = (u8 *)p34;
+        reqBuf->packet = EE_PUT((u8 *)p34);
         OP_MD_RESOLVE_GEOMETRY(reqBuf, omd, points);
     }
 
@@ -854,15 +854,15 @@ u8 *op_md_prim_ot(OmdH *omd, OpMdDrawReq *reqArg)
 
     {
         s32 vc = omd->vc;
-        u8 *vb = reqBuf->workBuffer;
+        u8 *vb = EE_GET(void *, reqBuf->workBuffer);
         u8 *nb = vb + (vc << 4);
         u32 flags;
         u8 *nbOut;
         u8 *vbOut;
         s32 primOfs;
         u32 blendVal;
-        MODEL_RENDER(spr)->vertices = vb;
-        MODEL_RENDER(spr)->normals = nb;
+        MODEL_RENDER(spr)->vertices = EE_PUT(vb);
+        MODEL_RENDER(spr)->normals = EE_PUT(nb);
         flags = reqBuf->flags;
         if (!(flags & 0x40)) {
             {
@@ -876,15 +876,15 @@ u8 *op_md_prim_ot(OmdH *omd, OpMdDrawReq *reqArg)
             if (omd->nc != 0) {
                 u32 f20 = flags & 0x20;
                 if (f20 == 0) {
-                    u8 *nbDst = MODEL_RENDER(spr)->normals;
-                    op_matrix_light4_vector(mtxBuf, reqBuf->lightPositions, reqBuf->localMatrix);
+                    u8 *nbDst = EE_GET(u8 *, MODEL_RENDER(spr)->normals);
+                    op_matrix_light4_vector(mtxBuf, EE_GET(struct Vec4 *, reqBuf->lightPositions), EE_GET(void *, reqBuf->localMatrix));
                     OP_MD_LOAD_LIGHT_MATRICES(mtxBuf, reqBuf);
                     {
                         s32 ncnt = omd->nc;
-                        u8 *nsrc = reqBuf->geometry.tables.normals;
+                        u8 *nsrc = EE_GET(void *, reqBuf->geometry.tables.normals);
                         if (ncnt > 0) {
-                            nbOut = MODEL_RENDER(spr)->normals;
-                            vbOut = MODEL_RENDER(spr)->vertices;
+                            nbOut = EE_GET(u8 *, MODEL_RENDER(spr)->normals);
+                            vbOut = EE_GET(u8 *, MODEL_RENDER(spr)->vertices);
                             primOfs = omd->pa;
                             blendVal = reqBuf->drawId;
                             do {
@@ -898,8 +898,8 @@ u8 *op_md_prim_ot(OmdH *omd, OpMdDrawReq *reqArg)
                     }
                 }
             }
-            nbOut = MODEL_RENDER(spr)->normals;
-            vbOut = MODEL_RENDER(spr)->vertices;
+            nbOut = EE_GET(u8 *, MODEL_RENDER(spr)->normals);
+            vbOut = EE_GET(u8 *, MODEL_RENDER(spr)->vertices);
             primOfs = omd->pa;
             blendVal = reqBuf->drawId;
             goto gs_setup; /* DEBT(GOTO): preserve ee-gcc CFG */
@@ -907,8 +907,8 @@ u8 *op_md_prim_ot(OmdH *omd, OpMdDrawReq *reqArg)
             op_md_vertex_point4_s16(omd, reqBuf, spr);
         }
 
-        nbOut = MODEL_RENDER(spr)->normals;
-        vbOut = MODEL_RENDER(spr)->vertices;
+        nbOut = EE_GET(u8 *, MODEL_RENDER(spr)->normals);
+        vbOut = EE_GET(u8 *, MODEL_RENDER(spr)->vertices);
         primOfs = omd->pa;
         blendVal = reqBuf->drawId;
 
@@ -949,7 +949,7 @@ u8 *op_md_prim_ot(OmdH *omd, OpMdDrawReq *reqArg)
                 ModelClipData *clipTab = &g_OpClipBounds;
                 MODEL_FULL(spr)->clamp.reg = c8;
                 OP_MD_LOAD_CLIP_BOUNDS(clipTab);
-                MODEL_RENDER(spr)->orderingTable = g_OpModelOrderingTable;
+                MODEL_RENDER(spr)->orderingTable = EE_PUT(g_OpModelOrderingTable);
             }
         }
     }
@@ -1153,7 +1153,7 @@ u8 *op_md_prim_ot(OmdH *omd, OpMdDrawReq *reqArg)
             }
         }
     }
-    return MODEL_RENDER(spr)->state.request.packet;
+    return EE_GET(u8 *, MODEL_RENDER(spr)->state.request.packet);
 }
 
 u8 *op_md_prim_ot_fog(OmdH *omd, OpMdDrawReq *reqArg)
@@ -1174,8 +1174,8 @@ u8 *op_md_prim_ot_fog(OmdH *omd, OpMdDrawReq *reqArg)
     sptr r3;
     void *r5;
 
-    if (op_md_packet_size_check(omd, reqArg->packet, 1) != 0) {
-        return reqArg->packet;
+    if (op_md_packet_size_check(omd, EE_GET(u8 *, reqArg->packet), 1) != 0) {
+        return EE_GET(u8 *, reqArg->packet);
     }
 
     spIdx = g_OpScratchStackIdx;
@@ -1202,24 +1202,24 @@ u8 *op_md_prim_ot_fog(OmdH *omd, OpMdDrawReq *reqArg)
     MMI_SQ_ZERO(0x1E0, spr2);
     {
         uptr mask = EE_ADDRESS_MASK & ~(uptr)0x3F;
-        void *points = reqBuf->geometry.tables.points;
-        ptShift = (sptr)reqBuf->packet;
+        void *points = EE_GET(struct T6_LtPt *, reqBuf->geometry.tables.points);
+        ptShift = (sptr)EE_GET(u8 *, reqBuf->packet);
         ptShift = ((uptr)ptShift + 0x3F) & mask;
-        reqBuf->packet = (u8 *)ptShift;
+        reqBuf->packet = EE_PUT((u8 *)ptShift);
         OP_MD_RESOLVE_GEOMETRY(reqBuf, omd, points);
     }
 
     OP_MD_SETUP_COLOR_SPECULAR(reqBuf, spr2);
 
     {
-        u8 *vb = reqBuf->workBuffer;
+        u8 *vb = EE_GET(void *, reqBuf->workBuffer);
         u8 *fogTab = g_OpFogParam;
         s32 vc;
         u8 *fb;
-        MODEL_RENDER(spr)->vertices = vb;
+        MODEL_RENDER(spr)->vertices = EE_PUT(vb);
         vc = omd->vc;
         fb = vb + (vc << 4);
-        MODEL_RENDER(spr)->fog = fb;
+        MODEL_RENDER(spr)->fog = EE_PUT(fb);
         vbTmp = vb;
         fbTmp = fb;
         OP_MD_TRANSFORM_VERTS_S16_FOG(omd, reqPtr, spr2, fogTab);
@@ -1263,7 +1263,7 @@ u8 *op_md_prim_ot_fog(OmdH *omd, OpMdDrawReq *reqArg)
         ModelClipData *clipTab = &g_OpClipBounds;
         OP_MD_LOAD_CLIP_BOUNDS(clipTab);
     }
-    MODEL_RENDER(spr)->orderingTable = g_OpModelOrderingTable;
+    MODEL_RENDER(spr)->orderingTable = EE_PUT(g_OpModelOrderingTable);
     {
         u32 ptByte = (u8)prim->ptype;
         OP_MD_WAIT_SPR_DMA(ptByte);
@@ -1396,7 +1396,7 @@ u8 *op_md_prim_ot_fog(OmdH *omd, OpMdDrawReq *reqArg)
         s32 idx = g_OpScratchStackIdx;
         g_OpScratchStackIdx = idx - 1;
     }
-    return MODEL_RENDER(spr)->state.request.packet + 0x40;
+    return EE_GET(u8 *, MODEL_RENDER(spr)->state.request.packet) + 0x40;
 }
 
 u8 *op_md_path3(OmdH *model, OpMdDrawReq *req)
@@ -1437,7 +1437,7 @@ u8 *op_md_path3(OmdH *model, OpMdDrawReq *req)
     OP_MD_SETUP_COLOR_SPECULAR(reqBuf, spr2);
 
     {
-        u8 *vb = reqBuf->workBuffer;
+        u8 *vb = EE_GET(void *, reqBuf->workBuffer);
         u8 *nb;
         u32 flags;
         u8 *nbOut;
@@ -1445,8 +1445,8 @@ u8 *op_md_path3(OmdH *model, OpMdDrawReq *req)
         tmp2 = omd->vc;
         vcnt = (u16)omd->vc;
         nb = vb + (tmp2 << 4);
-        MODEL_RENDER(spr)->vertices = vb;
-        MODEL_RENDER(spr)->normals = nb;
+        MODEL_RENDER(spr)->vertices = EE_PUT(vb);
+        MODEL_RENDER(spr)->normals = EE_PUT(nb);
         flags = reqBuf->flags;
         if (!(flags & 0x40)) {
             {
@@ -1461,15 +1461,15 @@ u8 *op_md_path3(OmdH *model, OpMdDrawReq *req)
                 u32 f20 = flags & 0x20;
                 if (f20 == 0) {
                     vcnt = (uptr)mtxBuf;
-                    nbS1 = MODEL_RENDER(spr)->normals;
-                    op_matrix_light4_vector((u8 *)vcnt, reqBuf->lightPositions, reqBuf->localMatrix);
+                    nbS1 = EE_GET(u8 *, MODEL_RENDER(spr)->normals);
+                    op_matrix_light4_vector((u8 *)vcnt, EE_GET(struct Vec4 *, reqBuf->lightPositions), EE_GET(void *, reqBuf->localMatrix));
                     OP_MD_LOAD_LIGHT_MATRICES((u8 *)vcnt, reqBuf);
                     {
-                        u8 *nsrc = reqBuf->geometry.tables.normals;
+                        u8 *nsrc = EE_GET(void *, reqBuf->geometry.tables.normals);
                         ncnt = omd->nc;
                         if (ncnt > 0) {
-                            nbOut = MODEL_RENDER(spr)->normals;
-                            vbOut = MODEL_RENDER(spr)->vertices;
+                            nbOut = EE_GET(u8 *, MODEL_RENDER(spr)->normals);
+                            vbOut = EE_GET(u8 *, MODEL_RENDER(spr)->vertices);
                             tmp2 = omd->pa;
                             do {
                                 OP_MD_LIGHT_NORMAL_S16(nsrc, nbS1);
@@ -1513,8 +1513,8 @@ u8 *op_md_path3(OmdH *model, OpMdDrawReq *req)
         }
 
     load_clip:
-        nbOut = MODEL_RENDER(spr)->normals;
-        vbOut = MODEL_RENDER(spr)->vertices;
+        nbOut = EE_GET(u8 *, MODEL_RENDER(spr)->normals);
+        vbOut = EE_GET(u8 *, MODEL_RENDER(spr)->vertices);
         tmp2 = omd->pa;
         prim = (OmdPrimH *)((u8 *)omd + tmp2);
 
@@ -1740,7 +1740,7 @@ next_prim:
     OP_MD_WAIT_GIF_DMA();
     tmp2 = g_OpScratchStackIdx;
     g_OpScratchStackIdx = tmp2 - 1;
-    return MODEL_RENDER(spr)->state.request.packet;
+    return EE_GET(u8 *, MODEL_RENDER(spr)->state.request.packet);
 }
 
 u8 *op_md_path3_fog(OmdH *omd, OpMdDrawReq *reqArg)
@@ -1788,33 +1788,33 @@ u8 *op_md_path3_fog(OmdH *omd, OpMdDrawReq *reqArg)
     MMI_SQ_ZERO(0x1E0, spr2);
 
     {
-        void *vp0 = (void *)reqBuf->geometry.tables.points;
+        void *vp0 = (void *)EE_GET(struct T6_LtPt *, reqBuf->geometry.tables.points);
         void *vp = vp0;
         void *np;
         if (vp0 == 0) {
             tmp2 = omd->va;
             vp = (u8 *)omd + tmp2;
         }
-        np = reqBuf->geometry.tables.normals;
+        np = EE_GET(void *, reqBuf->geometry.tables.normals);
         if (np == 0) {
             np = (u8 *)omd + omd->na;
         }
-        reqBuf->geometry.tables.points = vp;
-        reqBuf->geometry.tables.normals = np;
+        reqBuf->geometry.tables.points = EE_PUT(vp);
+        reqBuf->geometry.tables.normals = EE_PUT(np);
     }
 
     OP_MD_SETUP_COLOR_SPECULAR(reqBuf, spr2);
 
     {
-        u8 *vb = reqBuf->workBuffer;
+        u8 *vb = EE_GET(void *, reqBuf->workBuffer);
         u8 *fogTab = g_OpFogParam;
         u8 *fb;
         GsEnvPacket *env0;
         GsEnvPacket *env1;
 
-        MODEL_RENDER(spr)->vertices = vb;
+        MODEL_RENDER(spr)->vertices = EE_PUT(vb);
         fb = vb + (omd->vc << 4);
-        MODEL_RENDER(spr)->fog = fb;
+        MODEL_RENDER(spr)->fog = EE_PUT(fb);
         OP_MD_TRANSFORM_VERTS_S16_FOG(omd, reqPtr, spr2, fogTab);
         vbTmp = vb;
         fbTmp = fb;
@@ -1934,7 +1934,7 @@ next_prim:
     OP_MD_WAIT_GIF_DMA();
     tmp2 = g_OpScratchStackIdx;
     g_OpScratchStackIdx = tmp2 - 1;
-    return MODEL_RENDER(spr)->state.request.packet;
+    return EE_GET(u8 *, MODEL_RENDER(spr)->state.request.packet);
 }
 
 u8 *op_md_path3_clip(OmdH *omd, OpMdDrawReq *reqArg)
@@ -1982,7 +1982,7 @@ u8 *op_md_path3_clip(OmdH *omd, OpMdDrawReq *reqArg)
     MMI_SQ_ZERO(0x1E0, spr2);
 
     {
-        u8 *vs = (void *)reqBuf->geometry.tables.points;
+        u8 *vs = (void *)EE_GET(struct T6_LtPt *, reqBuf->geometry.tables.points);
         vertSrc = vs;
         if (vs == 0) {
             tmp2 = omd->va;
@@ -1990,13 +1990,13 @@ u8 *op_md_path3_clip(OmdH *omd, OpMdDrawReq *reqArg)
         }
     }
     {
-        u8 *normSrc = reqBuf->geometry.tables.normals;
+        u8 *normSrc = EE_GET(void *, reqBuf->geometry.tables.normals);
         if (normSrc == 0) {
             normSrc = (u8 *)omd + omd->na;
         }
-        reqBuf->geometry.tables.normals = normSrc;
+        reqBuf->geometry.tables.normals = EE_PUT(normSrc);
     }
-    reqBuf->geometry.tables.points = (T6_LtPt *)vertSrc;
+    reqBuf->geometry.tables.points = EE_PUT((T6_LtPt *)vertSrc);
 
     tmp15 = reqBuf->color.packed;
     OP_MD_UNPACK_COLOR(tmp15);
@@ -2020,19 +2020,19 @@ u8 *op_md_path3_clip(OmdH *omd, OpMdDrawReq *reqArg)
             mtx[10] = f1;
             mtx[14] = f0;
         }
-        op_mul_m(mtx, mtx, reqBuf->viewMatrix);
+        op_mul_m(mtx, mtx, EE_GET(void *, reqBuf->viewMatrix));
     }
 
     {
-        u8 *scrBuf = reqBuf->workBuffer;
+        u8 *scrBuf = EE_GET(void *, reqBuf->workBuffer);
         sptr vcnt;
         u8 *clipBuf;
         sptr tmp3;
         u32 gsFlag;
-        mvp = reqBuf->matrix;
+        mvp = EE_GET(void *, reqBuf->matrix);
         tmp15 = 0;
 
-        MODEL_RENDER(spr)->normals = scrBuf;
+        MODEL_RENDER(spr)->normals = EE_PUT(scrBuf);
         {
             u_long128 q0;
             u_long128 q1;
@@ -2046,9 +2046,9 @@ u8 *op_md_path3_clip(OmdH *omd, OpMdDrawReq *reqArg)
             q1 = *(u_long128 *)(mvp + 0x10);
             r2_6_1 = scrBuf + tmp3;
             clipBuf = scrBuf + sh5;
-            MODEL_RENDER(spr)->vertices = r2_6_1;
+            MODEL_RENDER(spr)->vertices = EE_PUT(r2_6_1);
             *(u_long128 *)(spr + offsetof(ModelRenderScratch, modelMatrix.row[1])) = q1;
-            MODEL_RENDER(spr)->clip = clipBuf;
+            MODEL_RENDER(spr)->clip = EE_PUT(clipBuf);
         }
         *(u_long128 *)(spr + offsetof(ModelRenderScratch, modelMatrix.row[2])) = *(u_long128 *)(mvp + 0x20);
         {
@@ -2275,7 +2275,7 @@ next_prim:
         s32 idx = g_OpScratchStackIdx;
         g_OpScratchStackIdx = idx - 1;
     }
-    return MODEL_RENDER(spr)->state.request.packet;
+    return EE_GET(u8 *, MODEL_RENDER(spr)->state.request.packet);
 }
 
 u8 *op_md_one8(OmdH *omd, OpMdDrawReq *reqArg)
@@ -2295,8 +2295,8 @@ u8 *op_md_one8(OmdH *omd, OpMdDrawReq *reqArg)
 
     (void)stackPad;
 
-    if (op_md_packet_size_check(omd, reqArg->packet, 1) != 0) {
-        return reqArg->packet;
+    if (op_md_packet_size_check(omd, EE_GET(u8 *, reqArg->packet), 1) != 0) {
+        return EE_GET(u8 *, reqArg->packet);
     }
 
     spIdx = g_OpScratchStackIdx;
@@ -2323,9 +2323,9 @@ u8 *op_md_one8(OmdH *omd, OpMdDrawReq *reqArg)
     reqPtr = (u8 *)reqBuf;
     MMI_SQ_ZERO(0x1E0, spr2);
     {
-        uptr pkt = (uptr)reqBuf->packet + 0x3F;
-        void *points = reqBuf->geometry.tables.points;
-        reqBuf->packet = (u8 *)(pkt & (EE_ADDRESS_MASK & ~(uptr)0x3F));
+        uptr pkt = (uptr)EE_GET(u8 *, reqBuf->packet) + 0x3F;
+        void *points = EE_GET(struct T6_LtPt *, reqBuf->geometry.tables.points);
+        reqBuf->packet = EE_PUT((u8 *)(pkt & (EE_ADDRESS_MASK & ~(uptr)0x3F)));
         OP_MD_RESOLVE_GEOMETRY(reqBuf, omd, points);
     }
 
@@ -2333,14 +2333,14 @@ u8 *op_md_one8(OmdH *omd, OpMdDrawReq *reqArg)
 
     {
         s32 vc = omd->vc;
-        u8 *vb = reqBuf->workBuffer;
+        u8 *vb = EE_GET(void *, reqBuf->workBuffer);
         u8 *nb = vb + (vc << 4);
         u32 flags;
         u8 *vbOut;
         s32 primOfs;
         u32 blendVal;
-        MODEL_RENDER(spr)->vertices = vb;
-        MODEL_RENDER(spr)->normals = nb;
+        MODEL_RENDER(spr)->vertices = EE_PUT(vb);
+        MODEL_RENDER(spr)->normals = EE_PUT(nb);
         flags = reqBuf->flags;
         if (!(flags & 0x40)) {
             OP_MD_TRANSFORM_VERTS_ONE8(omd, reqPtr, spr2);
@@ -2355,14 +2355,14 @@ u8 *op_md_one8(OmdH *omd, OpMdDrawReq *reqArg)
             }
             {
                 nbDst = nb;
-                op_matrix_light4_vector(mtxBuf, reqBuf->lightPositions, reqBuf->localMatrix);
+                op_matrix_light4_vector(mtxBuf, EE_GET(struct Vec4 *, reqBuf->lightPositions), EE_GET(void *, reqBuf->localMatrix));
                 OP_MD_LOAD_LIGHT_MATRICES(mtxBuf, reqBuf);
                 {
                     s32 ncnt = omd->nc;
-                    u8 *nsrc = reqBuf->geometry.tables.normals;
+                    u8 *nsrc = EE_GET(void *, reqBuf->geometry.tables.normals);
                     if (ncnt > 0) {
-                        vbOut = MODEL_RENDER(spr)->vertices;
-                        vb = MODEL_RENDER(spr)->normals;
+                        vbOut = EE_GET(u8 *, MODEL_RENDER(spr)->vertices);
+                        vb = EE_GET(u8 *, MODEL_RENDER(spr)->normals);
                         primOfs = omd->pa;
                         blendVal = reqBuf->drawId;
                         do {
@@ -2390,8 +2390,8 @@ u8 *op_md_one8(OmdH *omd, OpMdDrawReq *reqArg)
         blendVal = reqBuf->drawId;
         goto gs_setup; /* DEBT(GOTO): for(;;)+switch dispatch likely original */
     reload_gs:
-        vbOut = MODEL_RENDER(spr)->vertices;
-        vb = MODEL_RENDER(spr)->normals;
+        vbOut = EE_GET(u8 *, MODEL_RENDER(spr)->vertices);
+        vb = EE_GET(u8 *, MODEL_RENDER(spr)->normals);
         primOfs = omd->pa;
         blendVal = reqBuf->drawId;
 
@@ -2438,7 +2438,7 @@ u8 *op_md_one8(OmdH *omd, OpMdDrawReq *reqArg)
             MODEL_RENDER(spr)->adTag.control = 0x1000000000008001ULL;
             MODEL_RENDER(spr)->adTag.registers = 0xEULL;
             OP_MD_LOAD_CLIP_BOUNDS(&g_OpClipBounds);
-            MODEL_RENDER(spr)->orderingTable = g_OpModelOrderingTable;
+            MODEL_RENDER(spr)->orderingTable = EE_PUT(g_OpModelOrderingTable);
         }
     }
 
@@ -2537,7 +2537,7 @@ next_prim:
         s32 idx = g_OpScratchStackIdx;
         g_OpScratchStackIdx = idx - 1;
     }
-    return MODEL_RENDER(spr)->state.request.packet + 0x40;
+    return EE_GET(u8 *, MODEL_RENDER(spr)->state.request.packet) + 0x40;
 }
 
 u8 *op_md_one8_fog(OmdH *omd, OpMdDrawReq *reqArg)
@@ -2561,8 +2561,8 @@ u8 *op_md_one8_fog(OmdH *omd, OpMdDrawReq *reqArg)
 
     (void)stackPad;
 
-    if (op_md_packet_size_check(omd, reqArg->packet, 1) != 0) {
-        return reqArg->packet;
+    if (op_md_packet_size_check(omd, EE_GET(u8 *, reqArg->packet), 1) != 0) {
+        return EE_GET(u8 *, reqArg->packet);
     }
 
     spIdx = g_OpScratchStackIdx;
@@ -2589,24 +2589,24 @@ u8 *op_md_one8_fog(OmdH *omd, OpMdDrawReq *reqArg)
     MMI_SQ_ZERO(0x1E0, spr2);
     {
         uptr mask = EE_ADDRESS_MASK & ~(uptr)0x3F;
-        void *points = reqBuf->geometry.tables.points;
-        tmp2 = (sptr)reqBuf->packet;
+        void *points = EE_GET(struct T6_LtPt *, reqBuf->geometry.tables.points);
+        tmp2 = (sptr)EE_GET(u8 *, reqBuf->packet);
         tmp2 = ((uptr)tmp2 + 0x3F) & mask;
-        reqBuf->packet = (u8 *)tmp2;
+        reqBuf->packet = EE_PUT((u8 *)tmp2);
         OP_MD_RESOLVE_GEOMETRY(reqBuf, omd, points);
     }
 
     OP_MD_SETUP_COLOR_SPECULAR(reqBuf, spr2);
 
     {
-        u8 *vb = reqBuf->workBuffer;
+        u8 *vb = EE_GET(void *, reqBuf->workBuffer);
         u8 *fogTab = g_OpFogParam;
         s32 vc;
         u8 *fb;
-        MODEL_RENDER(spr)->vertices = vb;
+        MODEL_RENDER(spr)->vertices = EE_PUT(vb);
         vc = omd->vc;
         fb = vb + (vc << 4);
-        MODEL_RENDER(spr)->fog = fb;
+        MODEL_RENDER(spr)->fog = EE_PUT(fb);
         vbTmp = vb;
         OP_MD_TRANSFORM_VERTS_S16_FOG(omd, reqPtr, spr2, fogTab);
         fbTmp = fb;
@@ -2662,7 +2662,7 @@ u8 *op_md_one8_fog(OmdH *omd, OpMdDrawReq *reqArg)
     }
 
     OP_MD_LOAD_CLIP_BOUNDS(&g_OpClipBounds);
-    MODEL_RENDER(spr)->orderingTable = g_OpModelOrderingTable;
+    MODEL_RENDER(spr)->orderingTable = EE_PUT(g_OpModelOrderingTable);
     OP_MD_INIT_ONE8_OT(spr2);
 
 next_prim:
@@ -2764,7 +2764,7 @@ next_prim:
         s32 idx = g_OpScratchStackIdx;
         g_OpScratchStackIdx = idx - 1;
     }
-    return MODEL_RENDER(spr)->state.request.packet + 0x40;
+    return EE_GET(u8 *, MODEL_RENDER(spr)->state.request.packet) + 0x40;
 }
 
 u8 *op_md_chara_path3(OmdH *omd, OpMdDrawReq *reqArg)
@@ -2811,18 +2811,18 @@ u8 *op_md_chara_path3(OmdH *omd, OpMdDrawReq *reqArg)
     {
         void *vp;
         void *np;
-        r2 = (uptr)reqBuf->geometry.tables.points;
+        r2 = (uptr)EE_GET(struct T6_LtPt *, reqBuf->geometry.tables.points);
         vp = (void *)r2;
         if (r2 == 0) {
             s32 vofs = omd->va;
             vp = (u8 *)omd + vofs;
         }
-        np = reqBuf->geometry.tables.normals;
+        np = EE_GET(void *, reqBuf->geometry.tables.normals);
         if (np == 0) {
             np = (u8 *)omd + omd->na;
         }
-        reqBuf->geometry.tables.points = vp;
-        reqBuf->geometry.tables.normals = np;
+        reqBuf->geometry.tables.points = EE_PUT(vp);
+        reqBuf->geometry.tables.normals = EE_PUT(np);
     }
 
     {
@@ -2840,9 +2840,9 @@ u8 *op_md_chara_path3(OmdH *omd, OpMdDrawReq *reqArg)
 
     {
         s32 vertCnt = omd->vc;
-        u8 *vb = reqBuf->workBuffer;
-        MODEL_RENDER(spr)->vertices = vb;
-        MODEL_RENDER(spr)->normals = vb + (vertCnt << 5);
+        u8 *vb = EE_GET(void *, reqBuf->workBuffer);
+        MODEL_RENDER(spr)->vertices = EE_PUT(vb);
+        MODEL_RENDER(spr)->normals = EE_PUT(vb + (vertCnt << 5));
     }
 
     {
@@ -2871,8 +2871,8 @@ u8 *op_md_chara_path3(OmdH *omd, OpMdDrawReq *reqArg)
         MODEL_DRAW(spr)->tex0.reg = 6ULL;
 
         prim = (OmdPrimH *)((u8 *)omd + omd->pa);
-        vtxBuf = MODEL_RENDER(spr)->vertices;
-        normBuf = MODEL_RENDER(spr)->normals;
+        vtxBuf = EE_GET(u8 *, MODEL_RENDER(spr)->vertices);
+        normBuf = EE_GET(u8 *, MODEL_RENDER(spr)->normals);
 
         if ((s16)reqBuf->drawId != 0) {
             MODEL_DRAW(spr)->blend.alpha = MODEL_ALPHA(reqBuf);
@@ -2945,7 +2945,7 @@ done_prims:
     OP_MD_WAIT_GIF_DMA();
     r2 = g_OpScratchStackIdx;
     g_OpScratchStackIdx = r2 - 1;
-    return MODEL_RENDER(spr)->state.request.packet;
+    return EE_GET(u8 *, MODEL_RENDER(spr)->state.request.packet);
 }
 
 void op_md_ref_nolight(OmdH *omd, OpMdDrawReq *reqBuf, const Oef2Texture *envTex, float param)
@@ -2976,7 +2976,7 @@ void op_md_ref_nolight(OmdH *omd, OpMdDrawReq *reqBuf, const Oef2Texture *envTex
 
     {
         s32 normCnt = omd->nc;
-        envBuf = MODEL_RENDER(spr)->normals + (normCnt << 4);
+        envBuf = EE_GET(u8 *, MODEL_RENDER(spr)->normals) + (normCnt << 4);
         *(u8 **)(spr + 0x400) = envBuf;
     }
 
@@ -2985,8 +2985,8 @@ void op_md_ref_nolight(OmdH *omd, OpMdDrawReq *reqBuf, const Oef2Texture *envTex
 
     {
         OmdPrimH *p = (OmdPrimH *)((u8 *)omd + omd->pa);
-        vtxBuf = MODEL_RENDER(spr)->vertices;
-        normBuf = MODEL_RENDER(spr)->normals;
+        vtxBuf = EE_GET(u8 *, MODEL_RENDER(spr)->vertices);
+        normBuf = EE_GET(u8 *, MODEL_RENDER(spr)->normals);
         prim = p;
     }
     OP_MD_LOAD_CLIP_BOUNDS(&g_OpClipBounds);
@@ -3107,11 +3107,11 @@ u8 *op_md_draw_zbuf(OmdH *omdArg, OpMdDrawReq *reqArg, s32 zValArg, u32 alphaReg
     OP_MD_SETUP_COLOR_SPECULAR(reqBuf, spr2);
 
     {
-        u8 *vb = reqBuf->workBuffer;
+        u8 *vb = EE_GET(void *, reqBuf->workBuffer);
         tmp3 = omd->vc;
         vertCnt = (u16)omd->vc;
-        MODEL_RENDER(spr)->vertices = vb;
-        MODEL_RENDER(spr)->normals = vb + (tmp3 << 4);
+        MODEL_RENDER(spr)->vertices = EE_PUT(vb);
+        MODEL_RENDER(spr)->normals = EE_PUT(vb + (tmp3 << 4));
     }
 
     if ((reqBuf->flags | omd->flag) & 0x400) {
@@ -3126,7 +3126,7 @@ u8 *op_md_draw_zbuf(OmdH *omdArg, OpMdDrawReq *reqArg, s32 zValArg, u32 alphaReg
         u8 *vp;
         s32 w2;
         n16 = (s32)vertCnt << 16;
-        vp = MODEL_RENDER(spr)->vertices;
+        vp = EE_GET(u8 *, MODEL_RENDER(spr)->vertices);
         if (n16 > 0) {
             count = 0;
             do {
@@ -3184,8 +3184,8 @@ u8 *op_md_draw_zbuf(OmdH *omdArg, OpMdDrawReq *reqArg, s32 zValArg, u32 alphaReg
     sceDmaSend(g_OpDmaGif, DMA_SCRATCHPAD_CHAIN(&((ModelGsScratch *)spr)->setup));
 
     prim = (OmdPrimH *)((u8 *)omd + omd->pa);
-    vtxBuf = MODEL_RENDER(spr)->vertices;
-    normBuf = MODEL_RENDER(spr)->normals;
+    vtxBuf = EE_GET(u8 *, MODEL_RENDER(spr)->vertices);
+    normBuf = EE_GET(u8 *, MODEL_RENDER(spr)->normals);
     OP_MD_LOAD_CLIP_BOUNDS(&g_OpClipBounds);
 
     {
@@ -3274,7 +3274,7 @@ next_prim:
     op_gif_dma_wait();
     tmp3 = g_OpScratchStackIdx;
     g_OpScratchStackIdx = tmp3 - 1;
-    return MODEL_RENDER(spr)->state.request.packet;
+    return EE_GET(u8 *, MODEL_RENDER(spr)->state.request.packet);
 }
 
 #include "op_shape_vu0.h"
@@ -3327,7 +3327,7 @@ void *op_shape_draw(OpShapePacket *shapeArg, ShapeDrawParams *draw)
     (void)stackPad;
     flags = draw->flags;
     if (!(flags & 4)) {
-        uptr p = (uptr)draw->packet + 0xF;
+        uptr p = (uptr)EE_GET(void *, draw->packet) + 0xF;
         uptr mask = ~(uptr)0xF;
         pkt = (u8 *)(p & mask);
     } else {
@@ -3452,7 +3452,7 @@ void *op_shape_draw(OpShapePacket *shapeArg, ShapeDrawParams *draw)
                 sceDmaSend(g_OpDmaGif, DMA_SCRATCHPAD_CHAIN(hdr));
                 op_gif_dma_wait();
                 op_spr_free(0x1800);
-                return draw->packet;
+                return EE_GET(void *, draw->packet);
             }
 
             if (flags & 0x20) {

@@ -808,7 +808,7 @@ void abmap_draw_cursor_ring(void)
     param.color.packed = g_AbmapPlayerCursorRingColors[((GlobalWork *)base)->currentPlayer];
     param.color.channel[3] = lpamng->pulseLevel >> 1;
     param.drawId = 0x48;
-    param.workBuffer = (void *)EE_ADDR(0x01F00000);
+    param.workBuffer = EE_PUT((void *)EE_ADDR(0x01F00000));
     param.specular = 0;
     param.x0A = 0;
     param.geometry.tables.normals = 0;
@@ -816,8 +816,8 @@ void abmap_draw_cursor_ring(void)
     param.textureOffsets.packed = 0;
     param.uv.packed = 0;
     param.x40 = 0;
-    param.matrix = viewMatrix;
-    param.secondMatrix = placementMatrix;
+    param.matrix = EE_PUT(viewMatrix);
+    param.secondMatrix = EE_PUT(placementMatrix);
     param.localMatrix = 0;
     param.lightPositions = 0;
     param.lightColors = 0;
@@ -892,8 +892,8 @@ void AbmapDrawNodesEamap(void)
     placement = placementMatrix;
     __builtin_memset(&shapeWork.draw.params, 0, sizeof(ShapeParams));
     shapeWork.draw.field18 = 0;
-    shapeWork.draw.matrix = view;
-    shapeWork.draw.secondMatrix = placement;
+    shapeWork.draw.matrix = EE_PUT(view);
+    shapeWork.draw.secondMatrix = EE_PUT(placement);
     MMI_ZERO_MAT4(placement);
     shapeWork.draw.flags = 0x14;
     placementMatrix[14] = 16384.0f;
@@ -981,7 +981,7 @@ void AbmapDrawNodeHalos(void)
     }
     alpha8 = (alpha << 8) & 0xFFFF;
     ang = lpamng->frameCounter << 11;
-    param.workBuffer = (void *)EE_ADDR(0x01F00000);
+    param.workBuffer = EE_PUT((void *)EE_ADDR(0x01F00000));
     view = viewMatrix;
     placement = placementMatrix;
     param.specular = 0;
@@ -991,11 +991,11 @@ void AbmapDrawNodeHalos(void)
     param.textureOffsets.packed = 0;
     param.uv.packed = 0;
     param.x40 = 0;
-    param.matrix = view;
-    param.secondMatrix = placement;
+    param.matrix = EE_PUT(view);
+    param.secondMatrix = EE_PUT(placement);
     param.lightPositions = 0;
     param.lightColors = 0;
-    param.localMatrix = modelMatrix;
+    param.localMatrix = EE_PUT(modelMatrix);
     MMI_SQ_ZERO(0x0, placement);
     MMI_SQ_ZERO(0x10, placement);
     MMI_SQ_ZERO(0x20, placement);
@@ -1004,10 +1004,10 @@ void AbmapDrawNodeHalos(void)
     {
         GlobalWork *b = lpamng;
         float f = b->lightRadius;
-        param.lightPositions = b->lightPositions;
+        param.lightPositions = EE_PUT(b->lightPositions);
         r2 = f * f;
         rinv = 65536.0f / f;
-        param.lightColors = b->lightColors;
+        param.lightColors = EE_PUT(b->lightColors);
     }
     if (n-- != 0) {
         matoff = offsetof(GlobalWork, m113D0);
@@ -2062,8 +2062,8 @@ void AbmapDrawBoard(void)
     flags = EE_INT(0x01F00000);
     view = viewMatrix;
     param.color.packed = 0x40808080;
-    param.workBuffer = (void *)flags;
-    param.secondMatrix = placementMatrix;
+    param.workBuffer = EE_PUT((void *)flags);
+    param.secondMatrix = EE_PUT(placementMatrix);
     param.specular = 0;
     param.x0A = 0;
     param.geometry.tables.normals = 0;
@@ -2071,10 +2071,10 @@ void AbmapDrawBoard(void)
     param.textureOffsets.packed = 0;
     param.uv.packed = 0;
     param.x40 = 0;
-    param.matrix = view;
+    param.matrix = EE_PUT(view);
     param.lightPositions = 0;
     param.lightColors = 0;
-    param.localMatrix = modelMatrix;
+    param.localMatrix = EE_PUT(modelMatrix);
     MMI_ZERO_MAT4(placementMatrix);
     placementMatrix[14] = 16640.0f;
     placementMatrix[15] = 1.0f;
@@ -2139,12 +2139,12 @@ void abmap_draw_chr_rings_and_labels(void)
         key = ((AbmGridPoint *)(record + offsetof(GlobalWork, points)))->nodeIndex;
     }
     flags = EE_INT(0x01F00000);
-    param.workBuffer = (void *)flags;
+    param.workBuffer = EE_PUT((void *)flags);
     param.specular = 0;
     ang0 = (*(u16 *)(base + offsetof(GlobalWork, frameCounter)) << 11) & 0xFFFF;
     e = lpamng->points;
     {
-        void **normals = &param.geometry.tables.normals;
+        EePtr *normals = &param.geometry.tables.normals;
         *normals = 0;
     }
     view = viewMatrix;
@@ -2152,14 +2152,14 @@ void abmap_draw_chr_rings_and_labels(void)
     placement = placementMatrix;
     param.x0A = 0;
     {
-        T6_LtPt **points = &param.geometry.tables.points;
+        EePtr *points = &param.geometry.tables.points;
         *points = 0;
     }
     param.textureOffsets.packed = 0;
     param.uv.packed = 0;
     param.x40 = 0;
-    param.matrix = view;
-    param.secondMatrix = placement;
+    param.matrix = EE_PUT(view);
+    param.secondMatrix = EE_PUT(placement);
     param.localMatrix = 0;
     param.lightPositions = 0;
     param.lightColors = 0;

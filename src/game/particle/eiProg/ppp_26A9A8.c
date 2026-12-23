@@ -14,11 +14,11 @@ void pppSetUpdatePaused(int a0)
 }
 
 void pppDumpHeap(R6BlkHead *h) {
-    R6Blk *b = h->first;
+    R6Blk *b = EE_GET(R6Blk *, h->first);
 
     do {
-        func_002EF240(g_pppDumpHeapBlockFmt, b->w8, b, b->next, b->w4, (int)((sptr)b->next - (sptr)b));
-        b = b->next;
+        func_002EF240(g_pppDumpHeapBlockFmt, b->w8, b, EE_GET(struct R6Blk *, b->next), b->w4, (int)((sptr)EE_GET(struct R6Blk *, b->next) - (sptr)b));
+        b = EE_GET(struct R6Blk *, b->next);
     } while (b != 0);
 }
 
@@ -27,12 +27,12 @@ void pppCreateHeap(HHead *h, HBlk *buf, int size)
     HBlk *end = (HBlk *)((char *)buf + size) - 1;
 
 
-    buf->next = end;
-    h->first = buf;
+    buf->next = EE_PUT(end);
+    h->first = EE_PUT(buf);
     buf->prev = 0;
     buf->used = 0;
-    end->prev = buf;
-    h->last = end;
+    end->prev = EE_PUT(buf);
+    h->last = EE_PUT(end);
     h->cur = 0;
     end->next = 0;
     end->used = 1;
@@ -50,14 +50,14 @@ void *pppAlloc(HHead *h, int size)
     if (h->cur == 0) {
         goto init; /* DEBT(GOTO): preserve ee-gcc CFG */
     }
-    b = h->cur->next;
+    b = EE_GET(struct HBlk *, EE_GET(HBlk *, h->cur)->next);
     goto search; /* DEBT(GOTO): preserve ee-gcc CFG */
 wrap:
-    b = h->last;
+    b = EE_GET(HBlk *, h->last);
     h->cur = 0;
     goto search; /* DEBT(GOTO): preserve ee-gcc CFG */
 init:
-    b = h->first->next;
+    b = EE_GET(struct HBlk *, EE_GET(HBlk *, h->first)->next);
     h->cur = h->first;
 search:
     for (;;) {
@@ -67,18 +67,18 @@ search:
             }
             return 0;
         }
-        b = b->prev;
+        b = EE_GET(struct HBlk *, b->prev);
         if (b->used == 0) {
-            n = b->next;
+            n = EE_GET(struct HBlk *, b->next);
             if ((char *)n - (char *)b >= size) {
                 h->used += size;
                 nb = (HBlk *)((char *)n - size);
                 if (nb != b && (u32)((char *)nb - (char *)b) >= 16) {
-                    nb->prev = b;
-                    nb->next = n;
-                    n->prev = nb;
-                    h->cur = b;
-                    b->next = nb;
+                    nb->prev = EE_PUT(b);
+                    nb->next = EE_PUT(n);
+                    n->prev = EE_PUT(nb);
+                    h->cur = EE_PUT(b);
+                    b->next = EE_PUT(nb);
                     b = nb;
                 } else {
                     h->cur = 0;
@@ -97,20 +97,20 @@ void pppFree(HHead *h, HBlk *p)
     HBlk *next;
 
     b->used = 0;
-    h->used -= (char *)b->next - (char *)b;
-    h->cur = b;
-    prev = b->prev;
+    h->used -= (char *)EE_GET(struct HBlk *, b->next) - (char *)b;
+    h->cur = EE_PUT(b);
+    prev = EE_GET(struct HBlk *, b->prev);
     if (prev != 0 && prev->used == 0) {
         prev->next = b->next;
-        next = b->next;
-        next->prev = prev;
+        next = EE_GET(struct HBlk *, b->next);
+        next->prev = EE_PUT(prev);
         b = prev;
     }
-    next = b->next;
+    next = EE_GET(struct HBlk *, b->next);
     if (next->used == 0) {
         b->next = next->next;
-        next = next->next;
-        next->prev = b;
+        next = EE_GET(struct HBlk *, next->next);
+        next->prev = EE_PUT(b);
     }
 }
 
@@ -148,7 +148,7 @@ void pppCallSlotCallback(ScriptWork *base, EvW4 *ev, T6_PrEnt *ctx)
 
     *SLOT_WORK(int, base, ctx, 0) = ev->w4;
     if (tbl != 0) {
-        fn = tbl[base->cls->callbackIndex];
+        fn = tbl[EE_GET(struct T6_PrCls *, base->cls)->callbackIndex];
         if (fn != 0) {
             fn(base, ev->w4);
         }

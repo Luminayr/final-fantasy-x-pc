@@ -23,7 +23,7 @@ extern s32 g_RcefMainCaster;
 
 void rcefTaskWaitOnlyTaskSeq(W3Task *t)
 {
-    if (g_RcefTaskSched.head.next == t && g_RcefTaskSched.tail.prev == g_RcefTaskSched.head.next) {
+    if (EE_GET(struct W3Task *, g_RcefTaskSched.head.next) == t && EE_GET(struct W3Task *, g_RcefTaskSched.tail.prev) == EE_GET(struct W3Task *, g_RcefTaskSched.head.next)) {
         rcefTaskRetSeqCont(t);
     }
 }
@@ -80,8 +80,8 @@ void rcefTaskWaitSoundCueSeq(W3Task *t)
 
 typedef struct RcefObj100 {
     s32 w00;
-    Chr *chr;
-    MdcHdr *buf;
+    EE_PTR(Chr) chr;
+    EE_PTR(MdcHdr) buf;
     u8 pad0C[4];
     OpMdDrawBlock draw;
     float m80[16];
@@ -113,16 +113,16 @@ void rcefChrInit(void *arg0)
     obj->buf = 0;
     func_002EF0D0(&obj->draw, 0, sizeof(obj->draw));
     sub->flags = 0x1C;
-    sub->workBuffer = g_SgPacketPtr;
+    sub->workBuffer = EE_PUT(g_SgPacketPtr);
     *(u8 *)&sub->drawId = 0x44;
     sub->color.channel[3] = 0x80;
     sub->color.channel[2] = 0x80;
     sub->color.channel[1] = 0x80;
     sub->color.channel[0] = 0x80;
-    sub->matrix = obj->m80;
-    sub->lightColors = (Vec4 *)Sg_GetLightColorMatrix();
-    sub->lightPositions = (Vec4 *)Sg_GetLightDirMatrix();
-    sub->localMatrix = obj->mC0;
+    sub->matrix = EE_PUT(obj->m80);
+    sub->lightColors = EE_PUT((Vec4 *)Sg_GetLightColorMatrix());
+    sub->lightPositions = EE_PUT((Vec4 *)Sg_GetLightDirMatrix());
+    sub->localMatrix = EE_PUT(obj->mC0);
     sub->lightLevel = 0x80;
     sub->baseLevel = 0x80;
     sceVu0UnitMatrix(obj->m80);
@@ -133,10 +133,10 @@ void rcefChrFini(void *arg0) {
     RcefObj100 *obj = arg0;
     void *buf;
 
-    Ch_TextureSetImageBase(obj->chr, -1, -1);
-    Ch_TextureSetClutBase(obj->chr, -1, -1);
-    Ch_DrawEnEffect(obj->chr, 0);
-    buf = obj->buf;
+    Ch_TextureSetImageBase(EE_GET(Chr *, obj->chr), -1, -1);
+    Ch_TextureSetClutBase(EE_GET(Chr *, obj->chr), -1, -1);
+    Ch_DrawEnEffect(EE_GET(Chr *, obj->chr), 0);
+    buf = EE_GET(MdcHdr *, obj->buf);
     if (buf != 0) {
         pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, buf);
         obj->buf = 0;
@@ -149,18 +149,18 @@ void rcefChrNew(RcefObj100 *o, int id, int a2, int a3)
 {
     int size;
 
-    o->chr = rcefGetChrHandle(id);
-    size = op_mdc_size_get(o->chr, a2, a3);
-    o->buf = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, size);
-    Ch_TextureSetImageBase(o->chr, -1, 0x3C00);
-    Ch_TextureSetClutBase(o->chr, -1, 0x2EE0);
+    o->chr = EE_PUT(rcefGetChrHandle(id));
+    size = op_mdc_size_get(EE_GET(Chr *, o->chr), a2, a3);
+    o->buf = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, size));
+    Ch_TextureSetImageBase(EE_GET(Chr *, o->chr), -1, 0x3C00);
+    Ch_TextureSetClutBase(EE_GET(Chr *, o->chr), -1, 0x2EE0);
     if (a3 == 0) {
-        op_mdc_all_make(o->buf, o->chr, a2, g_SgPacketPtr);
+        op_mdc_all_make(EE_GET(MdcHdr *, o->buf), EE_GET(Chr *, o->chr), a2, g_SgPacketPtr);
     } else {
-        op_mdc_all_make_delhide(o->buf, o->chr, a2, g_SgPacketPtr);
+        op_mdc_all_make_delhide(EE_GET(MdcHdr *, o->buf), EE_GET(Chr *, o->chr), a2, g_SgPacketPtr);
     }
-    Ch_GetRootGlobalMatrix(o->chr, o->mC0);
-    Ch_DrawEnEffect(o->chr, 1);
+    Ch_GetRootGlobalMatrix(EE_GET(Chr *, o->chr), o->mC0);
+    Ch_DrawEnEffect(EE_GET(Chr *, o->chr), 1);
 }
 
 void rcefChrDraw(RcefObj100 *obj) {
@@ -169,9 +169,9 @@ void rcefChrDraw(RcefObj100 *obj) {
 
     sceVu0MulMatrix(m80, D_003142A0, mC0);
     sceVu0MulMatrix(m80, g_ScreenMatrix, m80);
-    Ch_TextureLoadImage(obj->chr, -1);
-    Ch_TextureLoadClut(obj->chr, -1);
-    op1_mdc_draw(obj->buf, &obj->draw.request, mC0, 0, 0);
+    Ch_TextureLoadImage(EE_GET(Chr *, obj->chr), -1);
+    Ch_TextureLoadClut(EE_GET(Chr *, obj->chr), -1);
+    op1_mdc_draw(EE_GET(MdcHdr *, obj->buf), &obj->draw.request, mC0, 0, 0);
 }
 
 typedef struct RcefTarget {
@@ -1006,22 +1006,22 @@ void rcefCalcRotMatrix(float *m, float *rot)
 }
 
 void rcefPlaySe(s32 id) {
-    Oef2SoundCue *se = op_oef2_a_get(D_00313CB0.res, 6, id);
+    Oef2SoundCue *se = op_oef2_a_get(EE_GET(struct Oef2Hdr *, D_00313CB0.res), 6, id);
 
     op_oef2_sep_number_get(se);
     op_oef2_se_on(se, 0x40, 0x100);
 }
 
 void rcefPlayStream(s32 id, s32 cue) {
-    op_oef2_stream_cue(op_oef2_a_get(D_00313CB0.res, 6, id), cue, 0x800);
+    op_oef2_stream_cue(op_oef2_a_get(EE_GET(struct Oef2Hdr *, D_00313CB0.res), 6, id), cue, 0x800);
 }
 
 void rcefPlaySeIfCueIdle(s32 id) {
     if (op_oef2_sound_cue_check(0x800) == 0) {
-        op_oef2_se_on(op_oef2_a_get(D_00313CB0.res, 6, id), 0x40, 0x100);
+        op_oef2_se_on(op_oef2_a_get(EE_GET(struct Oef2Hdr *, D_00313CB0.res), 6, id), 0x40, 0x100);
     }
 }
 
 void rcefSetVibrate(s32 id, s32 b) {
-    TkSetVibrateStream(7, b, op_oef2_a_get(D_00313CB0.res, 5, id));
+    TkSetVibrateStream(7, b, op_oef2_a_get(EE_GET(struct Oef2Hdr *, D_00313CB0.res), 5, id));
 }

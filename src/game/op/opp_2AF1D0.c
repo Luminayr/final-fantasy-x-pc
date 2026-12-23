@@ -583,7 +583,7 @@ void opp_md(ScriptThread *o, OpusPool *b)
     work = b->slots.workBuffer;
     a1 = (u8 *)req;
     req->specular = 0;
-    req->workBuffer = work;
+    req->workBuffer = EE_PUT(work);
     params = sub->data.draw.params.word;
     {
 
@@ -592,10 +592,10 @@ void opp_md(ScriptThread *o, OpusPool *b)
         packet = source->packetCursor;
         draw->x40 = params;
     }
-    req->matrix = pC0;
-    req->viewMatrix = p80;
+    req->matrix = EE_PUT(pC0);
+    req->viewMatrix = EE_PUT(p80);
     req->secondMatrix = 0;
-    req->packet = packet;
+    req->packet = EE_PUT(packet);
     req->geometry.packed = 0;
     b->packetCursor = op1_md_draw((OmdH *)sub->data.draw.playback.resource, (OpMdDrawReq *)a1);
 }
@@ -649,20 +649,20 @@ void *opps_md_init_notc(OpMdDrawReq *d, ScriptThread *arg1, OpusPool *p2, Script
     v1 = p3->data.draw.flags;
     *(volatile u8 *)&d->lightLevel = c80;
     *(volatile u8 *)&d->baseLevel = c80;
-    *(uptr *)&d->workBuffer = v0;
+    *(EePtr *)&d->workBuffer = EE_PUT(v0);
     *(u32 *)&d->flags = v1;
     v0 = (uptr)p2->packetCursor;
     v1 = *(u16 *)&p3->data.draw.mode.drawId;
-    *(uptr *)&d->packet = v0;
+    *(EePtr *)&d->packet = EE_PUT(v0);
     d->drawId = v1;
-    d->lightPositions = (Vec4 *)p40;
-    d->localMatrix = p80;
-    d->matrix = pC0;
+    d->lightPositions = EE_PUT((Vec4 *)p40);
+    d->localMatrix = EE_PUT(p80);
+    d->matrix = EE_PUT(pC0);
     d->secondMatrix = 0;
     d->textureOffsets.packed = 0;
     d->x40 = 0;
     d->geometry.packed = 0;
-    d->lightColors = (Vec4 *)p1;
+    d->lightColors = EE_PUT((Vec4 *)p1);
     if (arg4 >= 0) {
         return op_oef2_a_get(p2->resources[p3->resourceIndex].effect, 4, arg4);
     }
@@ -710,8 +710,8 @@ static inline void opParallelLights(OpMdDrawReq *req, ScriptThread *thread, Opus
     OpMdDrawReq *draw = req;
     ScriptSub *source = sub;
     const s16 *p = args + 1;
-    Vec4 *colors = draw->lightColors;
-    Vec4 *positions = draw->lightPositions;
+    Vec4 *colors = EE_GET(struct Vec4 *, draw->lightColors);
+    Vec4 *positions = EE_GET(struct Vec4 *, draw->lightPositions);
     u32 scratchAddr;
     s32 i;
 
@@ -742,8 +742,8 @@ void opps_md_point4_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool,
     OpusPool *lightPool = pool;
     OpMdDrawReq *draw = req;
     ScriptSub *source = sub;
-    Vec4 *colors = draw->lightColors;
-    Vec4 *positions = draw->lightPositions;
+    Vec4 *colors = EE_GET(struct Vec4 *, draw->lightColors);
+    Vec4 *positions = EE_GET(struct Vec4 *, draw->lightPositions);
     u32 scratchAddr;
     u32 fp;
     const s16 *p = args + 1;
@@ -911,21 +911,21 @@ void *opps_mdc_init(OpMdDrawReq *a0, ScriptThread *a1, OpusPool *a2, ScriptSub *
     params = a3->data.draw.params.word;
     *(volatile u8 *)&a0->lightLevel = c80;
     a0->baseLevel = c80;
-    a0->workBuffer = (void *)v1;
+    a0->workBuffer = EE_PUT((void *)v1);
     v1 = a3->data.draw.mode.drawId;
     pkt = (uptr)a2->packetCursor;
     a0->x40 = params;
-    *(volatile uptr *)&a0->packet = pkt;
+    *(volatile EePtr *)&a0->packet = EE_PUT(pkt);
     a0->drawId = v1;
-    a0->lightPositions = (Vec4 *)p40;
-    a0->localMatrix = p80;
-    a0->matrix = pC0;
+    a0->lightPositions = EE_PUT((Vec4 *)p40);
+    a0->localMatrix = EE_PUT(p80);
+    a0->matrix = EE_PUT(pC0);
     a0->secondMatrix = 0;
     {
         unsigned long long *pair = &a0->geometry.packed;
         *pair = 0;
     }
-    a0->lightColors = (Vec4 *)r_a1;
+    a0->lightColors = EE_PUT((Vec4 *)r_a1);
     hd = owu_chr_hd[a3->characterId];
     Ch_TextureLoadImage(hd, -1);
     EE_PROTO(int (*)(Chr *, int), Ch_TextureLoadClut)(hd, -1);
@@ -976,20 +976,20 @@ void *opps_mdc_init_notc(OpMdDrawReq *a0, ScriptThread *a1, OpusPool *a2, Script
     {
         volatile OpMdDrawReq *draw = a0; /* DEBT(FAKE): forces reloads of the request */
         draw->lightLevel = c80;
-        draw->workBuffer = (void *)wb;
+        draw->workBuffer = EE_PUT((void *)wb);
         draw->baseLevel = c80;
     }
     a0->x40 = params;
     pkt = (uptr)r_a2->packetCursor;
     did = r_a3->data.draw.mode.drawId;
-    a0->packet = (u8 *)pkt;
+    a0->packet = EE_PUT((u8 *)pkt);
     a0->drawId = did;
-    a0->lightPositions = (Vec4 *)p40;
-    a0->localMatrix = p80;
-    a0->matrix = pC0;
+    a0->lightPositions = EE_PUT((Vec4 *)p40);
+    a0->localMatrix = EE_PUT(p80);
+    a0->matrix = EE_PUT(pC0);
     a0->secondMatrix = 0;
     a0->geometry.packed = 0;
-    a0->lightColors = (Vec4 *)a1;
+    a0->lightColors = EE_PUT((Vec4 *)a1);
     if (r_a4 != neg1) {
         return op_oef2_a_get(r_a2->resources[r_a3->resourceIndex].effect, 4, r_a4);
     }
@@ -1007,8 +1007,8 @@ void opps_mdc_point4_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool
     OpusPool *lightPool = pool;
     OpMdDrawReq *draw = req;
     ScriptSub *source = sub;
-    Vec4 *colors = draw->lightColors;
-    Vec4 *positions = draw->lightPositions;
+    Vec4 *colors = EE_GET(struct Vec4 *, draw->lightColors);
+    Vec4 *positions = EE_GET(struct Vec4 *, draw->lightPositions);
     u32 scratchAddr;
     u32 fp;
     const s16 *p = args + 1;

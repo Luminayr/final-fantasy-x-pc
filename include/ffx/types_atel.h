@@ -879,11 +879,11 @@ typedef struct ShapeDrawParams {
     u16 flags;
     union { u32 word; u8 channel[4]; } color;
     ShapeParams params;
-    void *matrix;
-    void *packet;
+    EE_PTR(void) matrix;
+    EE_PTR(void) packet;
     u8 field18;
     u8 pad19[3];
-    void *secondMatrix;
+    EE_PTR(void) secondMatrix;
 } ShapeDrawParams;
 
 /* Standalone callers reserve a trailing quadword. Particle players embed
@@ -895,7 +895,7 @@ typedef struct ShapeDrawWork {
 
 typedef struct RcefAnimation {
     u32 flags;
-    ShapeAnimation *animation;
+    EE_PTR(ShapeAnimation) animation;
     u8 pad08[8];
     ShapeDrawParams draw;
     u8 pad30[16];
@@ -903,8 +903,8 @@ typedef struct RcefAnimation {
     s16 frame;
     s16 step;
     u8 pad46[2];
-    void *matrix;
-    float *color;
+    EE_PTR(void) matrix;
+    EE_PTR(float) color;
     float transformed[16];
 } RcefAnimation;
 
@@ -1037,21 +1037,17 @@ typedef union ScriptPosition {
 
 /* Property slots start at offset 0xA0 from the script object. */
 struct ScriptWork {
-    struct ScriptWork *next;
-    struct ScriptWork *user;    /* script that spawned this object */
-    struct T6_PrCls *cls;
+    EE_PTR(struct ScriptWork) next;
+    EE_PTR(struct ScriptWork) user;    /* script that spawned this object */
+    EE_PTR(struct T6_PrCls) cls;
     s32 frameTime;              /* advances by 0x1000 per unpaused frame */
     Vec4 m10[3];                /* basis vectors of the local transform */
     ScriptPosition position;    /* 0x40: translation of the local transform */
     float m50[4][4];
-    T6_LtPt *pts;               /* 0x90: optional point table override */
-    void *normals;              /* 0x94: optional normal table override */
+    EE_PTR(T6_LtPt) pts;               /* 0x90: optional point table override */
+    EE_PTR(void) normals;              /* 0x94: optional normal table override */
     u8 pad98[8];
-    char data[0] __attribute__((aligned(16))); /* variable-length work area; the PS2 offset is 0xA0 */
+    char data[0] __attribute__((aligned(16))); /* variable-length work area at 0xA0, without host pointers */
 };
-
-/* The offsets are for structures with 32-bit pointers. No structure more than doubles with 64-bit pointers, so areas at
- * twice the distance cannot overlap. pppCreatePObject reserves the memory with EVENT_TABLE_OFFSET. */
-#define WORK_OFFSET(offset) ((offset) * (int)(sizeof(void *) / 4))
 
 #endif /* FFX_TYPES_ATEL_H */

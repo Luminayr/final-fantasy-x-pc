@@ -13,7 +13,7 @@ void pppCallbackListRemove(ObjTable *t, ListNode *n)
 {
     u16 *count = &t->u.head.count;
 
-    n->next->prev = n->prev;
+    EE_GET(struct ListNode *, n->next)->prev = n->prev;
     (*count)--;
-    n->prev->next = n->next;
+    EE_GET(struct ListNode *, n->prev)->next = n->next;
 }

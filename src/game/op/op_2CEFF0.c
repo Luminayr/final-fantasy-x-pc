@@ -1015,10 +1015,10 @@ void op_tex_pool_load(void)
             if (pool->textureMask.used[i] != 0) {
                 for (j = 0; j < 2; j++) {
                     if (pool->tex[i][j] != 0) {
-                        op_oef2_texture_load(pool->tex[i][j], 1);
+                        op_oef2_texture_load(EE_GET(struct Oef2Texture *, pool->tex[i][j]), 1);
                     }
                     if (pool->clut[i][j] != 0) {
-                        op_oef2_clut_load(pool->clut[i][j], 1);
+                        op_oef2_clut_load(EE_GET(struct Oef2Clut *, pool->clut[i][j]), 1);
                     }
                 }
             }

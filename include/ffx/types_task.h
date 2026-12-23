@@ -343,7 +343,7 @@ struct W3Task;
 typedef void (*W3TaskFn)();
 
 typedef struct W3Frame {
-    sptr count;  /* e.g. remaining wait ticks; some tasks keep their parent W3Task * here */
+    s32 count;   /* e.g. remaining wait ticks */
     int arg1;
     int arg2;
     int arg3;
@@ -351,13 +351,13 @@ typedef struct W3Frame {
 
 typedef struct W3Task {
     u32 flags;               /* 1: alive, 2: re-run, 4: finished */
-    struct W3Task *prev;
-    struct W3Task *next;
-    W3TaskFn fn[8];          /* 0x0C: handler stack */
+    EE_PTR(struct W3Task) prev;
+    EE_PTR(struct W3Task) next;
+    EE_FN(W3TaskFn) fn[8];          /* 0x0C: handler stack */
     W3Frame frame[8];        /* 0x2C: per-handler data */
     int sp;                  /* 0xAC */
-    W3TaskFn fnExit;         /* 0xB0 */
-    W3TaskFn fnCleanup;      /* 0xB4 */
+    EE_FN(W3TaskFn) fnExit;         /* 0xB0 */
+    EE_FN(W3TaskFn) fnCleanup;      /* 0xB4 */
     int prio;                /* 0xB8 */
 } W3Task; /* 0xBC */
 

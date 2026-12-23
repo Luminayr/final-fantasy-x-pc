@@ -92,8 +92,8 @@ void pppKeShpTail3XDraw(ScriptWork *base, TailMatrixKey *ev, T6_PrEnt *ctx)
     seg = n;
     sceVu0SubVector(&wk.previous, &wk.color, &wk.current);
     sceVu0DivVector(&wk.colorStep, &wk.previous, seg);
-    ref = &g_PppCurrentHeapMgr->tbl[ev->tail.animation];
-    wk.shape.draw.matrix = buf->out;
+    ref = &EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[ev->tail.animation];
+    wk.shape.draw.matrix = EE_PUT(buf->out);
     wk.shape.draw.flags = 0x80;
     wk.shape.draw.params.depthBias = 0;
     wk.shape.draw.params.otIndex = 0;
@@ -107,7 +107,7 @@ void pppKeShpTail3XDraw(ScriptWork *base, TailMatrixKey *ev, T6_PrEnt *ctx)
         wk.shape.draw.flags |= 0x400;
     }
     if (ev->useSlot3 != 0) {
-        wk.shape.draw.secondMatrix = SLOT_WORK(void, base, ctx, 3);
+        wk.shape.draw.secondMatrix = EE_PUT(SLOT_WORK(void, base, ctx, 3));
     } else {
         wk.shape.draw.secondMatrix = 0;
     }
@@ -159,7 +159,7 @@ void pppKeShpTail3XDraw(ScriptWork *base, TailMatrixKey *ev, T6_PrEnt *ctx)
         }
         /* the original never builds the third column (vf4) but still projects and stores it: see VU0_TAIL_PROJECT */
         VU0_TAIL_PROJECT();
-        wk.shape.draw.packet = g_pppPacketPtr;
+        wk.shape.draw.packet = EE_PUT(g_pppPacketPtr);
         VU0_TAIL_STORE(buf);
         g_pppPacketPtr = op_shape_draw(shape, &wk.shape.draw);
         VU0_TAIL_LOAD_STATE(buf);

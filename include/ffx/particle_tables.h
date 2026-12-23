@@ -134,8 +134,8 @@ typedef struct YanagiStreak {
 } YanagiStreak;
 
 typedef struct YanagiFieldWork {
-    YanagiFieldKey *key;
-    YanagiStreak *particles;
+    EE_PTR(YanagiFieldKey) key;
+    EE_PTR(YanagiStreak) particles;
 } YanagiFieldWork;
 
 int pppDrawRainAlloc(YanagiFieldKey *key, YanagiFieldWork *w);
@@ -153,7 +153,7 @@ typedef struct U4WrapKey {
     u8 alpha, fix;
 } U4WrapKey;
 typedef struct U4WrapPos {
-    U4WrapKey *key;
+    EE_PTR(U4WrapKey) key;
     int x;
     int y;
 } U4WrapPos;
@@ -166,7 +166,7 @@ void MenuItem_SortGear(SysEntry *tbl, int ofs, int size);
 typedef struct U4VecSrc {
     float v[3];
     u8 padC[4];
-    float *src;
+    EE_PTR(float) src;
 } U4VecSrc;
 
 /* flag tables picked by MenuConfig_SelectRowList */

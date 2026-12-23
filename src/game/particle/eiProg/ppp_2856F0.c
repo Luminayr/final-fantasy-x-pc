@@ -42,7 +42,7 @@ void KeBornPtOriTimed_Con(ScriptWork *base, T6_PrEnt *ctx) {
 }
 
 typedef struct {
-    Vec4 *previous;
+    EE_PTR(Vec4) previous;
     u8 pad4[4];
     float step;
 } ParticleInterpolationWork;
@@ -63,7 +63,7 @@ void KeBornPtCmlp(ScriptWork *base, const ParticleInterpolateKey *p, T6_PrEnt *c
         if (m == 0) {
             return;
         }
-        m->user = base;
+        m->user = EE_PUT(base);
     }
     position = SCRIPT_WORK_FIELD(*out, &p->position);
     KeVu0CopyVecXYZ(position, SLOT_WORK(Vec4, base, ctx, 1));
@@ -71,7 +71,7 @@ void KeBornPtCmlp(ScriptWork *base, const ParticleInterpolateKey *p, T6_PrEnt *c
     if (work->previous == 0) {
         work->step = 1.0f / (float)(p->count + 1);
     } else {
-        sceVu0CopyVector(&previous, work->previous);
+        sceVu0CopyVector(&previous, EE_GET(Vec4 *, work->previous));
         sceVu0SubVector(&delta, position, &previous);
         remaining = p->count;
         step = work->step;
@@ -88,7 +88,7 @@ void KeBornPtCmlp(ScriptWork *base, const ParticleInterpolateKey *p, T6_PrEnt *c
                 if (m == 0) {
                     return;
                 }
-                m->user = base;
+                m->user = EE_PUT(base);
             }
             t = step * remaining;
             sample = SCRIPT_WORK_FIELD(*out, &p->position);
@@ -97,7 +97,7 @@ void KeBornPtCmlp(ScriptWork *base, const ParticleInterpolateKey *p, T6_PrEnt *c
             KeVu0AddVecXYZ(sample, &previous, &offset);
         }
     }
-    work->previous = position;
+    work->previous = EE_PUT(position);
 }
 
 void pppKeBornPtCmpl(ScriptWork *base, const ParticleInterpolateKey *p, T6_PrEnt *ctx) {
@@ -386,7 +386,7 @@ typedef struct {
     float f4;
     union {
         float f8;
-        int *p8;
+        EE_PTR(int) p8;
     } u;
 } Wk6630;
 
@@ -400,8 +400,8 @@ void pppRefract_BuildPackets(Req6630 *req);
 void pppRefract_Step(ScriptWork *base, Ev6630 *msg, T6_PrEnt *ctx) {
     T6_ColMgr *mgr = ppvMng;
     int *slot = PROPERTY_SLOTS(ctx);
-    void *w2 = (char *)base + (WORK_OFFSET(slot[2]) + sizeof(ScriptWork));
-    Wk6630 *s0 = (Wk6630 *)((char *)base + (WORK_OFFSET(slot[0]) + sizeof(ScriptWork)));
+    void *w2 = (char *)base + (slot[2] + sizeof(ScriptWork));
+    Wk6630 *s0 = (Wk6630 *)((char *)base + (slot[0] + sizeof(ScriptWork)));
     s16 *t1;
     int a;
     Req6630 req;
@@ -424,7 +424,7 @@ void pppRefract_Step(ScriptWork *base, Ev6630 *msg, T6_PrEnt *ctx) {
     if (msg->idx == 0xFFFF) {
         return;
     }
-    t1 = (s16 *)((char *)base + (WORK_OFFSET(slot[1]) + sizeof(ScriptWork)));
+    t1 = (s16 *)((char *)base + (slot[1] + sizeof(ScriptWork)));
     a = t1[3] * ppvMng->scale[3];
     if (a == 0) {
         return;
@@ -438,12 +438,12 @@ void pppRefract_Step(ScriptWork *base, Ev6630 *msg, T6_PrEnt *ctx) {
     req.x30 = col;
     req.x34 = col;
     req.x18 = g_pppPacketPtr;
-    req.x1C = DISC_PTR(OmdH, g_PppCurrentHeapMgr->res[msg->idx].shape);
+    req.x1C = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[msg->idx].shape);
     req.x20 = s0->f0 * mgr->pose.scale[0];
     req.x24 = msg->b15;
-    req.x44 = base->pts;
+    req.x44 = EE_GET(T6_LtPt *, base->pts);
     if (msg->b14 >= 4 && s0->u.p8 != 0) {
-        int v = *s0->u.p8;
+        int v = *EE_GET(int *, s0->u.p8);
         req.x3C = msg->b14 & 8;
         req.x40 = 1;
         req.x38 = v;
@@ -462,7 +462,7 @@ void pppRefract_Step(ScriptWork *base, Ev6630 *msg, T6_PrEnt *ctx) {
     pppRefract_BuildPackets(&req);
     g_pppPacketPtr = req.x18;
     if (msg->b14 >= 4 && s0->u.p8 != 0) {
-        *s0->u.p8 = req.x38;
+        *EE_GET(int *, s0->u.p8) = req.x38;
     }
 }
 
@@ -641,9 +641,9 @@ void pppKeMdlBmpBuild(ScriptWork *base, Ev287058 *arg, T6_PrEnt *ctx)
             return;
         }
         buf = op_spr_alloc(0x50);
-        q = DISC_PTR(OmdH, g_PppCurrentHeapMgr->res[arg->shape].shape);
+        q = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[arg->shape].shape);
         vtx = omdVertices(q);
-        q = DISC_PTR(OmdH, g_PppCurrentHeapMgr->res[arg->tri].shape);
+        q = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[arg->tri].shape);
         p = omdPrimitives(q);
         do {
             ent = (OmdGT3 *)(p + 1);
@@ -754,8 +754,8 @@ void pppKeMdlBmpBuild(ScriptWork *base, Ev287058 *arg, T6_PrEnt *ctx)
     sceVu0SubVector((Vec4 *)v, (Vec4 *)m[3], (Vec4 *)dst);
     sceVu0Normalize(v, v);
     req.proj = base->m50;
-    req.mdl = DISC_PTR(OmdH, g_PppCurrentHeapMgr->res[arg->shape].shape);
-    req.mdl2 = DISC_PTR(OmdH, g_PppCurrentHeapMgr->res[arg->tri].shape);
+    req.mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[arg->shape].shape);
+    req.mdl2 = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[arg->tri].shape);
     req.mtx = m;
     req.col = col;
     req.v1C = col;

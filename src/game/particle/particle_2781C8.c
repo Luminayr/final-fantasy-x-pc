@@ -85,7 +85,7 @@ void pppFpPointLightModel(ScriptWork *base, T6_LtKey *k, T6_PrEnt *ctx)
         x = pos[0] + cam->x;
         y = pos[1] + cam->y;
         z = pos[2] + cam->z;
-        shape = DISC_PTR(OmdH, g_PppCurrentHeapMgr->res[k->id].shape);
+        shape = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[k->id].shape);
         if (size == 0.0f) {
             size = 2.0f;
         }
@@ -141,7 +141,7 @@ void pppFpPointLightModelScl(ScriptWork *base, T6_LtKey *k, T6_PrEnt *ctx)
         x = pos[0] + cam->x;
         y = pos[1] + cam->y;
         z = pos[2] + cam->z;
-        shape = DISC_PTR(OmdH, g_PppCurrentHeapMgr->res[k->id].shape);
+        shape = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[k->id].shape);
         if (size == 0.0f) {
             size = 2.0f;
         }
@@ -170,7 +170,7 @@ void pppFpPointLightVsf(ScriptWork *base, T6_LtKeyG *k, T6_PrEnt *ctx)
 {
     T6_LtRot *rot = SLOT_WORK(T6_LtRot, base, ctx, 1);
     float *pos = SLOT_WORK(float, base, ctx, 2);
-    T6_LtGrp *grp = &g_PppCurrentHeapMgr->grp[k->grp];
+    T6_LtGrp *grp = &EE_GET(struct T6_LtGrp *, g_PppCurrentHeapMgr->grp)[k->grp];
     ParticleModelMatrix *cam;
     T6_LtPt *pts;
     T6_LtPt *pt;
@@ -188,9 +188,9 @@ void pppFpPointLightVsf(ScriptWork *base, T6_LtKeyG *k, T6_PrEnt *ctx)
     int i;
 
     if (grp != 0) {
-        pts = base->pts;
+        pts = EE_GET(T6_LtPt *, base->pts);
         if (pts == 0) {
-            pts = DISC_PTR(T6_LtPt, g_PppCurrentHeapMgr->res[grp->res].pts);
+            pts = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[grp->res].pts);
         }
         cam = g_pppWorldMatrix;
         sc = (s16)rot->s >> 7;
@@ -230,7 +230,7 @@ void pppFpPointLightVsfScl(ScriptWork *base, T6_LtKeyG *k, T6_PrEnt *ctx)
     T6_LtRot *rot = SLOT_WORK(T6_LtRot, base, ctx, 1);
     float *pos = SLOT_WORK(float, base, ctx, 2);
     float *scl = SLOT_WORK(float, base, ctx, 3);
-    T6_LtGrp *grp = &g_PppCurrentHeapMgr->grp[k->grp];
+    T6_LtGrp *grp = &EE_GET(struct T6_LtGrp *, g_PppCurrentHeapMgr->grp)[k->grp];
     ParticleModelMatrix *cam;
     T6_LtPt *pts;
     T6_LtPt *pt;
@@ -248,9 +248,9 @@ void pppFpPointLightVsfScl(ScriptWork *base, T6_LtKeyG *k, T6_PrEnt *ctx)
     int i;
 
     if (grp != 0) {
-        pts = base->pts;
+        pts = EE_GET(T6_LtPt *, base->pts);
         if (pts == 0) {
-            pts = DISC_PTR(T6_LtPt, g_PppCurrentHeapMgr->res[grp->res].pts);
+            pts = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[grp->res].pts);
         }
         cam = g_pppWorldMatrix;
         sc = (s16)rot->s >> 7;

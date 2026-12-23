@@ -154,15 +154,15 @@ void pppDrawMdl2Draw(ScriptWork *base, ParticleModelKey *param, T6_PrEnt *ctx)
     draw.specular = ppvMng->specular;
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
-    draw.workBuffer = g_SgPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
     draw.textureOffsets.packed = 0;
     draw.uv.packed = 0;
     draw.x40 = 0;
-    draw.matrix = draw.secondMatrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = base->m10;
-    draw.packet = g_pppPacketPtr;
+    draw.matrix = EE_PUT(draw.secondMatrix = EE_PUT(base->m50));
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(base->m10);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     g_pppPacketPtr = op1_md_draw(mdl, &draw);
 }
 
@@ -188,15 +188,15 @@ void pppDrawMdlSemi2Draw(ScriptWork *base, ParticleDrawIdKey *param, T6_PrEnt *c
     draw.specular = ppvMng->specular;
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
-    draw.workBuffer = g_SgPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
     draw.textureOffsets.packed = 0;
     draw.uv.packed = 0;
     draw.x40 = 0;
-    draw.matrix = draw.secondMatrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = base->m10;
-    draw.packet = g_pppPacketPtr;
+    draw.matrix = EE_PUT(draw.secondMatrix = EE_PUT(base->m50));
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(base->m10);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     g_pppPacketPtr = op1_md_draw(mdl, &draw);
 }
 
@@ -232,14 +232,14 @@ void pppDrawMdlTs2Draw(ScriptWork *base, const ParticleUvKey *param, T6_PrEnt *c
     draw.geometry.tables.normals = base->normals;
     draw.uv.offset.u = (s32)(work->u * 65536.0f);
     draw.uv.offset.v = (s32)(work->v * 65536.0f);
-    draw.workBuffer = g_SgPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
     draw.textureOffsets.packed = 0;
     draw.x40 = 0;
-    draw.matrix = draw.secondMatrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = base->m10;
-    draw.packet = g_pppPacketPtr;
+    draw.matrix = EE_PUT(draw.secondMatrix = EE_PUT(base->m50));
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(base->m10);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     g_pppPacketPtr = op1_md_draw(mdl, &draw);
 }
 
@@ -249,7 +249,7 @@ void pppKeZCrctDraw(u8 *base, u8 *param, T6_PrEnt *ctx)
     s32 slot0 = PROPERTY_SLOTS(ctx)[0];
     u8 *p20 = param + 0x20;
     u8 *b10;
-    u8 *dst = base + (WORK_OFFSET(slot0) + sizeof(ScriptWork));
+    u8 *dst = base + (slot0 + sizeof(ScriptWork));
 
     b10 = (u8 *)((ScriptWork *)base)->m10;
     vu0_scale_basis_vf9(mat, b10, p20);
@@ -296,7 +296,7 @@ void pppKeZCrctShpDraw(u8 *base, u8 *param, T6_PrEnt *ctx)
     s32 slot0 = PROPERTY_SLOTS(ctx)[0];
     u8 *b10 = (u8 *)((ScriptWork *)base)->m10;
     u8 *mng60 = (u8 *)ppvMng->pose.scale;
-    u8 *dst = base + (WORK_OFFSET(slot0) + sizeof(ScriptWork));
+    u8 *dst = base + (slot0 + sizeof(ScriptWork));
     Vec4 *vp;
     u8 *b40;
     u8 *p20;
@@ -398,11 +398,11 @@ void pppDrawMdl3Draw(ScriptWork *base, ParticleModelKey *param, T6_PrEnt *ctx)
     }
     if (param->options.useMatrix) {
         draw.flags |= 0x2000;
-        draw.viewMatrix = mat;
+        draw.viewMatrix = EE_PUT(mat);
         sceVu0MulMatrix(mat, g_pppWorldViewMatrix, base->m10);
     }
     if (param->options.useExtraWork) {
-        draw.secondMatrix = SLOT_WORK(ParticleModelMatrix, base, ctx, 2);
+        draw.secondMatrix = EE_PUT(SLOT_WORK(ParticleModelMatrix, base, ctx, 2));
     } else {
         draw.secondMatrix = 0;
     }
@@ -410,12 +410,12 @@ void pppDrawMdl3Draw(ScriptWork *base, ParticleModelKey *param, T6_PrEnt *ctx)
     draw.specular = ppvMng->specular;
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
-    draw.workBuffer = g_SgPacketPtr;
-    draw.matrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = base->m10;
-    draw.packet = g_pppPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.matrix = EE_PUT(base->m50);
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(base->m10);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     draw.textureOffsets.packed = 0;
     draw.uv.packed = 0;
     draw.x40 = 0;
@@ -449,11 +449,11 @@ void pppDrawMdlSemi3Draw(ScriptWork *base, ParticleDrawIdKey *param, T6_PrEnt *c
     }
     if (param->options.useMatrix) {
         draw.flags |= 0x2000;
-        draw.viewMatrix = mat;
+        draw.viewMatrix = EE_PUT(mat);
         sceVu0MulMatrix(mat, g_pppWorldViewMatrix, base->m10);
     }
     if (param->options.useExtraWork) {
-        draw.secondMatrix = SLOT_WORK(ParticleModelMatrix, base, ctx, 2);
+        draw.secondMatrix = EE_PUT(SLOT_WORK(ParticleModelMatrix, base, ctx, 2));
     } else {
         draw.secondMatrix = 0;
     }
@@ -462,12 +462,12 @@ void pppDrawMdlSemi3Draw(ScriptWork *base, ParticleDrawIdKey *param, T6_PrEnt *c
     draw.specular = ppvMng->specular;
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
-    draw.workBuffer = g_SgPacketPtr;
-    draw.matrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = base->m10;
-    draw.packet = g_pppPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.matrix = EE_PUT(base->m50);
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(base->m10);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     draw.textureOffsets.packed = 0;
     draw.uv.packed = 0;
     draw.x40 = 0;
@@ -508,11 +508,11 @@ void pppDrawMdlTs3Draw(ScriptWork *base, const ParticleUvKey *param, T6_PrEnt *c
     }
     if (param->options.useMatrix) {
         draw.flags |= 0x2000;
-        draw.viewMatrix = mat;
+        draw.viewMatrix = EE_PUT(mat);
         sceVu0MulMatrix(mat, g_pppWorldViewMatrix, base->m10);
     }
     if (param->options.useExtraWork) {
-        draw.secondMatrix = SLOT_WORK(ParticleModelMatrix, base, ctx, 3);
+        draw.secondMatrix = EE_PUT(SLOT_WORK(ParticleModelMatrix, base, ctx, 3));
     } else {
         draw.secondMatrix = 0;
     }
@@ -521,12 +521,12 @@ void pppDrawMdlTs3Draw(ScriptWork *base, const ParticleUvKey *param, T6_PrEnt *c
     draw.specular = ppvMng->specular;
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
-    draw.workBuffer = g_SgPacketPtr;
-    draw.matrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = base->m10;
-    draw.packet = g_pppPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.matrix = EE_PUT(base->m50);
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(base->m10);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     draw.textureOffsets.packed = 0;
     draw.uv.offset.u = (s32)(w->u * 65536.0f);
     draw.uv.offset.v = (s32)(w->v * 65536.0f);
@@ -681,15 +681,15 @@ void pppDrawShapeX(T6_PrCls *a0, T6_PrDef *a1, T6_PrEnt *a2, int a3)
     ScriptWork *node;
     s32 count;
 
-    node = a0->first;
+    node = EE_GET(ScriptWork *, a0->first);
     switch (a1->skipAfterFrame) {
     case 0:
         count = a0->count;
         {
             u32 *colPtr = &shapeWork.draw.color.word;
             do {
-                u8 **slot = (u8 **)((u8 *)node + EVENT_TABLE_OFFSET(a1)) + a3;
-                u8 *p = *slot;
+                DISC_WORD(u8) *slot = (DISC_WORD(u8) *)((u8 *)node + EVENT_TABLE_OFFSET(a1)) + a3;
+                u8 *p = DISC_PTR(u8, *slot);
                 u8 *next = p + a2->eventSize;
                 s32 *info;
                 Wk28F408 *w;
@@ -697,13 +697,13 @@ void pppDrawShapeX(T6_PrCls *a0, T6_PrDef *a1, T6_PrEnt *a2, int a3)
 
                 if (*(s32 *)next == node->frameTime) {
                     p = next;
-                    *slot = p;
+                    DISC_STORE(*slot, p);
                 }
                 info = PROPERTY_SLOTS(a2);
-                w = (Wk28F408 *)((u8 *)node + (WORK_OFFSET(info[0]) + sizeof(ScriptWork)));
-                colSrc = (u8 *)node + (WORK_OFFSET(info[1]) + sizeof(ScriptWork));
+                w = (Wk28F408 *)((u8 *)node + (info[0] + sizeof(ScriptWork)));
+                colSrc = (u8 *)node + (info[1] + sizeof(ScriptWork));
                 if (*(u32 *)(p + 4) != 0xFFFF) {
-                    DISC_WORD(ShapeAnimation) *entry = g_PppCurrentHeapMgr->tbl + *(u32 *)(p + 4);
+                    DISC_WORD(ShapeAnimation) *entry = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + *(u32 *)(p + 4);
                     ShapeAnimation *hdr;
                     ShapeFrame *key;
                     s32 ofs;
@@ -716,18 +716,18 @@ void pppDrawShapeX(T6_PrCls *a0, T6_PrDef *a1, T6_PrEnt *a2, int a3)
                         shapeWork.draw.flags |= 0x400;
                     }
                     if (p[0xE] != 0) {
-                        shapeWork.draw.secondMatrix = (u8 *)node + (WORK_OFFSET(info[3]) + sizeof(ScriptWork));
+                        shapeWork.draw.secondMatrix = EE_PUT((u8 *)node + (info[3] + sizeof(ScriptWork)));
                     } else {
                         shapeWork.draw.secondMatrix = 0;
                     }
-                    shapeWork.draw.matrix = node->m50;
+                    shapeWork.draw.matrix = EE_PUT(node->m50);
                     __builtin_memset(&shapeWork.draw.params, 0, sizeof(ShapeParams));
                     shapeWork.draw.field18 = 0;
                     MMI_MUL_COLOR(colPtr, colSrc, ppvMng->scale);
                     hdr = DISC_PTR(ShapeAnimation, *entry);
                     key = &hdr->frames[w->frame];
                     ofs = key->offset;
-                    shapeWork.draw.packet = g_pppPacketPtr;
+                    shapeWork.draw.packet = EE_PUT(g_pppPacketPtr);
                     g_pppPacketPtr = op_shape_draw(shapePacketAt(hdr, ofs), &shapeWork.draw);
                     if (g_pppUpdatePaused == 0) {
                         w->time += *(u16 *)(p + 8);
@@ -749,7 +749,7 @@ void pppDrawShapeX(T6_PrCls *a0, T6_PrDef *a1, T6_PrEnt *a2, int a3)
                     }
                 }
                 count--;
-                node = node->next;
+                node = EE_GET(struct ScriptWork *, node->next);
             } while (count != 0);
         }
         break;

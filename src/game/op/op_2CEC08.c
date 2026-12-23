@@ -33,7 +33,7 @@ void op_shape_draw_at(void *a0, void *a1, void *a2) {
     sceVu0ApplyMatrix(&q[3], &g_OpCameraMatrix, pos);
     sceVu0MulMatrix(q, &g_OpScreenMatrix, q);
     ctx->secondMatrix = 0;
-    ctx->matrix = q;
+    ctx->matrix = EE_PUT(q);
     op_shape_draw(a0, ctx);
 }
 
@@ -45,8 +45,8 @@ void op_shape_draw_at_dual(void *a0, void *a1, void *a2) {
     pos->w = 0x3F800000;
     sceVu0ApplyMatrix(&q[3], &g_OpCameraMatrix, pos);
     sceVu0MulMatrix(q, &g_OpScreenMatrix, q);
-    ctx->matrix = q;
-    ctx->secondMatrix = q;
+    ctx->matrix = EE_PUT(q);
+    ctx->secondMatrix = EE_PUT(q);
     op_shape_draw_dual(a0, ctx);
 }
 
@@ -60,8 +60,8 @@ void op_shape_draw_at_rot_dual(void *a0, void *a1, void *a2, void *a3) {
     pos->w = 0x3F800000;
     sceVu0ApplyMatrix(&q[3], &g_OpCameraMatrix, pos);
     sceVu0MulMatrix(q, &g_OpScreenMatrix, q);
-    ctx->matrix = q;
-    ctx->secondMatrix = q;
+    ctx->matrix = EE_PUT(q);
+    ctx->secondMatrix = EE_PUT(q);
     op_shape_draw_dual(a0, ctx);
 }
 

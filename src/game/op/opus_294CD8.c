@@ -1013,7 +1013,7 @@ int opus_get_monster_index(struct Oef2Hdr *v) {
         return -1;
     }
     for (i = 0; i < 8; i++) {
-        if (g_OpusHandlePool.resources[i] == v) {
+        if (EE_GET(struct Oef2Hdr *, g_OpusHandlePool.resources[i]) == v) {
             return i;
         }
     }
@@ -1066,7 +1066,7 @@ int opus_get_weapon_index(struct Oef2Hdr *v) {
     int i;
 
     for (i = 0; i < 4; i++) {
-        if (g_OpusHandlePool.weapon[i] == v) {
+        if (EE_GET(struct Oef2Hdr *, g_OpusHandlePool.weapon[i]) == v) {
             return i;
         }
     }
@@ -1089,7 +1089,7 @@ struct Oef2Hdr *opus_get_weapon_a_by_chrid(int flag) {
 
     for (i = 0; i < 4; i++) {
         if (g_OpusHandlePool.flags[i] == flag) {
-            return g_OpusHandlePool.weapon[i];
+            return EE_GET(struct Oef2Hdr *, g_OpusHandlePool.weapon[i]);
         }
     }
     return 0;

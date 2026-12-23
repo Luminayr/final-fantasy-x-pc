@@ -37,7 +37,7 @@ void pppMatrixParentLoc(ScriptWork *base, ParentTransformKey *key) {
 
     if (key->classIndex != SCRIPT_CLASS_NONE) {
         v = &base->position.vector;
-        m = base->user->m10;
+        m = EE_GET(struct ScriptWork *, base->user)->m10;
         VU0_ABM_APPLY_POINT(v, m, v);
     }
 }
@@ -228,12 +228,12 @@ void pppDrawMdlDraw(ScriptWork *base, ParticleModelKey *param, T6_PrEnt *ctx)
     draw.specular = ppvMng->specular;
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
-    draw.workBuffer = g_SgPacketPtr;
-    draw.matrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = base->m10;
-    draw.packet = g_pppPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.matrix = EE_PUT(base->m50);
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(base->m10);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     draw.textureOffsets.packed = 0;
     draw.uv.packed = 0;
     draw.x40 = 0;
@@ -263,15 +263,15 @@ void pppDrawMdlSemiDraw(ScriptWork *base, ParticleDrawIdKey *param, T6_PrEnt *ct
     draw.specular = ppvMng->specular;
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
-    draw.workBuffer = g_SgPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
     draw.textureOffsets.packed = 0;
     draw.uv.packed = 0;
     draw.x40 = 0;
-    draw.secondMatrix = draw.matrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = base->m10;
-    draw.packet = g_pppPacketPtr;
+    draw.secondMatrix = EE_PUT(draw.matrix = EE_PUT(base->m50));
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(base->m10);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     g_pppPacketPtr = op1_md_draw(mdl, &draw);
 }
 
@@ -312,12 +312,12 @@ void pppDrawMdlTsDraw(ScriptWork *base, const ParticleModelUv *param, T6_PrEnt *
     draw.specular = ppvMng->specular;
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
-    draw.workBuffer = g_SgPacketPtr;
-    draw.matrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = base->m10;
-    draw.packet = g_pppPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.matrix = EE_PUT(base->m50);
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(base->m10);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     draw.textureOffsets.packed = 0;
     draw.uv.offset.u = (s32)(w->u * 65536.0f);
     draw.uv.offset.v = (s32)(w->v * 65536.0f);
@@ -352,9 +352,9 @@ void pppDrawShape0(u8 *base, u8 *k, T6_PrEnt *ctx)
     if (*(u32 *)(k + 4) == 0xFFFF) {
         return;
     }
-    entry = g_PppCurrentHeapMgr->tbl + *(u32 *)(k + 4);
-    shapeWork.draw.secondMatrix = ((ScriptWork *)base)->m50;
-    shapeWork.draw.matrix = ((ScriptWork *)base)->m50;
+    entry = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + *(u32 *)(k + 4);
+    shapeWork.draw.secondMatrix = EE_PUT(((ScriptWork *)base)->m50);
+    shapeWork.draw.matrix = EE_PUT(((ScriptWork *)base)->m50);
     shapeWork.draw.flags = 0x80;
     __builtin_memset(&shapeWork.draw.params, 0, sizeof(ShapeParams));
     shapeWork.draw.field18 = 0;
@@ -362,7 +362,7 @@ void pppDrawShape0(u8 *base, u8 *k, T6_PrEnt *ctx)
     data = DISC_PTR(ShapeAnimation, *entry);
     frame = &data->frames[w->h2];
     ofs = frame->offset;
-    shapeWork.draw.packet = g_pppPacketPtr;
+    shapeWork.draw.packet = EE_PUT(g_pppPacketPtr);
     g_pppPacketPtr = op_shape_draw(shapePacketAt(data, ofs), &shapeWork.draw);
     if (g_pppUpdatePaused == 0) {
         w->h0 += *(u16 *)(k + 8);
@@ -387,24 +387,24 @@ void pppDrawShape0(u8 *base, u8 *k, T6_PrEnt *ctx)
 /* A runClass handler: it steps the events of property a3 and draws all objects of the class. */
 void pppDrawShape(T6_PrCls *cls, T6_PrDef *def, T6_PrEnt *property, int index)
 {
-    ScriptWork *object = cls->first;
+    ScriptWork *object = EE_GET(ScriptWork *, cls->first);
     int count;
 
     switch (def->skipAfterFrame) {
     case 0:
         count = cls->count;
         do {
-            u8 **slot = (u8 **)((u8 *)object + EVENT_TABLE_OFFSET(def)) + index;
-            u8 *event = *slot;
+            DISC_WORD(u8) *slot = (DISC_WORD(u8) *)((u8 *)object + EVENT_TABLE_OFFSET(def)) + index;
+            u8 *event = DISC_PTR(u8, *slot);
             u8 *next = event + property->eventSize;
 
             if (*(s32 *)next == object->frameTime) {
                 event = next;
-                *slot = event;
+                DISC_STORE(*slot, event);
             }
             pppDrawShape0((u8 *)object, event, property);
             count--;
-            object = object->next;
+            object = EE_GET(struct ScriptWork *, object->next);
         } while (count != 0);
         break;
     }

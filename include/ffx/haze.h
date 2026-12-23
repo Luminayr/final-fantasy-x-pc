@@ -8,9 +8,9 @@
 typedef struct KeHazeArg {
     float pos[4];
     float color[4];
-    void *tbl;
-    u8 *out;
-    void *mtx;
+    EE_PTR(void) tbl;
+    EE_PTR(u8) out;
+    EE_PTR(void) mtx;
     s32 depth;
     float offset[4];
     u64 tex0;

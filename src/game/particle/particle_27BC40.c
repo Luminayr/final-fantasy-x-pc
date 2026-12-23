@@ -43,7 +43,7 @@ void pppDrawMdlLoopZDraw(ScriptWork *base, const ParticleScrollKey *k, T6_PrEnt 
     if (k->motion.resIdx == 0xFFFF) {
         return;
     }
-    mdl = DISC_PTR(OmdH, g_PppCurrentHeapMgr->res[k->motion.resIdx].shape);
+    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[k->motion.resIdx].shape);
     if (w->src == 0) {
         pppDrawMdlLoopZInit(k, w);
     }
@@ -74,12 +74,12 @@ void pppDrawMdlLoopZDraw(ScriptWork *base, const ParticleScrollKey *k, T6_PrEnt 
     }
     if (k->useMatrix != 0) {
         draw.flags = (draw.flags & ~0x10) | 0x2000;
-        draw.viewMatrix = mat;
+        draw.viewMatrix = EE_PUT(mat);
         sceVu0MulMatrix(mat, g_pppWorldViewMatrix, base->m10);
     } else {
         draw.viewMatrix = 0;
     }
-    draw.workBuffer = g_SgPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
     if (k->drawId.low == 0xFF) {
         draw.drawId = omdDrawId(mdl);
     } else {
@@ -90,15 +90,15 @@ void pppDrawMdlLoopZDraw(ScriptWork *base, const ParticleScrollKey *k, T6_PrEnt 
     draw.uv.offset.u = (s32)(w->uv.u * 65536.0f);
     draw.uv.offset.v = (s32)(w->uv.v * 65536.0f);
     if (k->useExtraWork != 0) {
-        draw.secondMatrix = SLOT_WORK(ParticleModelMatrix, base, ctx, 3);
+        draw.secondMatrix = EE_PUT(SLOT_WORK(ParticleModelMatrix, base, ctx, 3));
     } else {
         draw.secondMatrix = 0;
     }
-    draw.matrix = base->m50;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = base->m10;
-    draw.packet = g_pppPacketPtr;
+    draw.matrix = EE_PUT(base->m50);
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(base->m10);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
     draw.specular = 0;
@@ -141,7 +141,7 @@ void pppDrawMdlLoopDisPosDraw(ScriptWork *base, const ParticleScrollKey *k, T6_P
     if (k->motion.resIdx == 0xFFFF) {
         return;
     }
-    mdl = DISC_PTR(OmdH, g_PppCurrentHeapMgr->res[k->motion.resIdx].shape);
+    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[k->motion.resIdx].shape);
     if (w->src == 0) {
         pppDrawMdlLoopDisPosInit(k, w);
     }
@@ -179,12 +179,12 @@ void pppDrawMdlLoopDisPosDraw(ScriptWork *base, const ParticleScrollKey *k, T6_P
     }
     if (k->useMatrix != 0) {
         draw.flags = (draw.flags & ~0x10) | 0x2000;
-        draw.viewMatrix = mat3;
+        draw.viewMatrix = EE_PUT(mat3);
         sceVu0MulMatrix(mat3, g_pppWorldViewMatrix, mat0);
     } else {
         draw.viewMatrix = 0;
     }
-    draw.workBuffer = g_SgPacketPtr;
+    draw.workBuffer = EE_PUT(g_SgPacketPtr);
     if (k->drawId.low == 0xFF) {
         draw.drawId = omdDrawId(mdl);
     } else {
@@ -195,15 +195,15 @@ void pppDrawMdlLoopDisPosDraw(ScriptWork *base, const ParticleScrollKey *k, T6_P
     draw.uv.offset.u = (s32)(w->uv.u * 65536.0f);
     draw.uv.offset.v = (s32)(w->uv.v * 65536.0f);
     if (k->useExtraWork != 0) {
-        draw.secondMatrix = SLOT_WORK(ParticleModelMatrix, base, ctx, 3);
+        draw.secondMatrix = EE_PUT(SLOT_WORK(ParticleModelMatrix, base, ctx, 3));
     } else {
         draw.secondMatrix = 0;
     }
-    draw.matrix = mat1;
-    draw.lightColors = g_pppLightColors.vectors;
-    draw.lightPositions = g_pppLightPositions.vectors;
-    draw.localMatrix = mat0;
-    draw.packet = g_pppPacketPtr;
+    draw.matrix = EE_PUT(mat1);
+    draw.lightColors = EE_PUT(g_pppLightColors.vectors);
+    draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    draw.localMatrix = EE_PUT(mat0);
+    draw.packet = EE_PUT(g_pppPacketPtr);
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
     draw.specular = 0;
@@ -248,22 +248,22 @@ typedef struct ParticleAccelKey {
 
 typedef struct ParticleTrackWork {
     float matrix[4][4];
-    Particle *parts;
-    void *aux;
+    EE_PTR(Particle) parts;
+    EE_PTR(void) aux;
     int delay;
     u32 next;
-    ParticleColor16 *colors;
-    Vec4 *velocities;
+    EE_PTR(ParticleColor16) colors;
+    EE_PTR(Vec4) velocities;
     u32 nrec;
     int done;
 } ParticleTrackWork;
 
 typedef struct ParticleAccelWork {
     float matrix[4][4];
-    ParticleExt *parts;
+    EE_PTR(ParticleExt) parts;
     int delay;
     u32 next;
-    ParticleColor16 *colors;
+    EE_PTR(ParticleColor16) colors;
     u32 nrec;
     int done;
 } ParticleAccelWork;
@@ -272,31 +272,31 @@ int pppDrawShapeFieldSpdAlloc(ScriptWork *o, ParticleTrackKey *k, T6_PrEnt *ctx)
 {
     ParticleTrackWork *s = SLOT_WORK(ParticleTrackWork, o, ctx, 0);
 
-    s->parts = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, k->count * sizeof(*s->parts));
+    s->parts = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, k->count * sizeof(*EE_GET(Particle *, s->parts))));
     if (s->parts == 0) {
         return 0;
     }
-    func_002EF0D0(s->parts, 0, k->count * sizeof(*s->parts));
-    s->aux = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, sizeof(*s->aux));
+    func_002EF0D0(EE_GET(Particle *, s->parts), 0, k->count * sizeof(*EE_GET(Particle *, s->parts)));
+    s->aux = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, sizeof(*EE_GET(void *, s->aux))));
     if (s->aux == 0) {
         return 0;
     }
-    s->colors = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->nrec * sizeof(*s->colors));
+    s->colors = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->nrec * sizeof(*EE_GET(ParticleColor16 *, s->colors))));
     if (s->colors == 0) {
         return 0;
     }
-    func_002EF0D0(s->colors, 0, s->nrec * sizeof(*s->colors));
-    s->velocities = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->nrec * sizeof(*s->velocities));
+    func_002EF0D0(EE_GET(ParticleColor16 *, s->colors), 0, s->nrec * sizeof(*EE_GET(ParticleColor16 *, s->colors)));
+    s->velocities = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->nrec * sizeof(*EE_GET(Vec4 *, s->velocities))));
     if (s->velocities == 0) {
         return 0;
     }
-    func_002EF0D0(s->velocities, 0, s->nrec * sizeof(*s->velocities));
+    func_002EF0D0(EE_GET(Vec4 *, s->velocities), 0, s->nrec * sizeof(*EE_GET(Vec4 *, s->velocities)));
     return 1;
 }
 
 void pppDrawShapeFieldSpdCon(ScriptWork *o, T6_PrEnt *ctx)
 {
-    T6_PrDef *life = o->cls->def;
+    T6_PrDef *life = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, o->cls)->def);
     ParticleTrackWork *s = SLOT_WORK(ParticleTrackWork, o, ctx, 0);
 
     sceVu0UnitMatrix(s->matrix);
@@ -315,16 +315,16 @@ void pppDrawShapeFieldSpdDes(ScriptWork *o, T6_PrEnt *ctx)
     ParticleTrackWork *s = SLOT_WORK(ParticleTrackWork, o, ctx, 0);
 
     if (s->parts != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->parts);
+        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(Particle *, s->parts));
         s->parts = 0;
     }
-    pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->aux);
+    pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(void *, s->aux));
     if (s->colors != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->colors);
+        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(ParticleColor16 *, s->colors));
         s->colors = 0;
     }
     if (s->velocities != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->velocities);
+        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(Vec4 *, s->velocities));
         s->velocities = 0;
     }
 }
@@ -336,7 +336,7 @@ void pppDrawShapeFieldSpdStep(ParticleTrackKey *, ParticleTrackWork *);
 void pppDrawShapeFieldSpdDraw(ScriptWork *o, ParticleTrackKey *k, T6_PrEnt *ctx)
 {
     ParticleTrackWork *s = SLOT_WORK(ParticleTrackWork, o, ctx, 0);
-    T6_PrDef *life = o->cls->def;
+    T6_PrDef *life = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, o->cls)->def);
     ParticleColor16 *src;
     Particle *p;
     int t;
@@ -346,7 +346,7 @@ void pppDrawShapeFieldSpdDraw(ScriptWork *o, ParticleTrackKey *k, T6_PrEnt *ctx)
     if (k->id == 0xFFFF) {
         return;
     }
-    if (g_PppCurrentHeapMgr->tbl[k->id] == 0) {
+    if (EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[k->id] == 0) {
         return;
     }
     if (s->parts == 0 && !pppDrawShapeFieldSpdAlloc(o, k, ctx)) {
@@ -356,17 +356,17 @@ void pppDrawShapeFieldSpdDraw(ScriptWork *o, ParticleTrackKey *k, T6_PrEnt *ctx)
     n = t / 4096;
     if (s->done == 0 && (u32)n < s->nrec) {
         src = SLOT_WORK(ParticleColor16, o, ctx, 1);
-        s->velocities[n].x = k->velocity.x;
-        s->colors[n].channel[0] = src->channel[0];
-        s->velocities[n].y = k->velocity.y;
-        s->colors[n].channel[1] = src->channel[1];
-        s->velocities[n].z = k->velocity.z;
-        s->colors[n].channel[2] = src->channel[2];
-        s->velocities[n].w = 0.0f;
-        s->colors[n].channel[3] = src->channel[3];
+        EE_GET(Vec4 *, s->velocities)[n].x = k->velocity.x;
+        EE_GET(ParticleColor16 *, s->colors)[n].channel[0] = src->channel[0];
+        EE_GET(Vec4 *, s->velocities)[n].y = k->velocity.y;
+        EE_GET(ParticleColor16 *, s->colors)[n].channel[1] = src->channel[1];
+        EE_GET(Vec4 *, s->velocities)[n].z = k->velocity.z;
+        EE_GET(ParticleColor16 *, s->colors)[n].channel[2] = src->channel[2];
+        EE_GET(Vec4 *, s->velocities)[n].w = 0.0f;
+        EE_GET(ParticleColor16 *, s->colors)[n].channel[3] = src->channel[3];
     }
     if (t >= life->endTime - 0x1000) {
-        p = s->parts;
+        p = EE_GET(Particle *, s->parts);
         n = k->count;
         for (i = 0; i < n; i++, p++) {
             if (p->flags & 1) {
@@ -430,7 +430,7 @@ void pppDrawShapeFieldSpdEmit(ScriptWork *o, ParticleTrackKey *k, T6_PrEnt *ctx)
         return;
     }
     for (i = 0; i < k->draw.burst; i++) {
-        Particle *p = &s->parts[s->next];
+        Particle *p = &EE_GET(Particle *, s->parts)[s->next];
         u32 idx;
         pppShapeFieldSpdInitParticle(p, k, s);
         VU0_STORE_UNIT_W(&p->position);
@@ -468,7 +468,7 @@ void pppDrawShapeFieldSpdRender(ScriptWork *o, ParticleTrackKey *k, T6_PrEnt *ct
     if (k->id == 0xFFFF) {
         return;
     }
-    entry = g_PppCurrentHeapMgr->tbl + k->id;
+    entry = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + k->id;
     shapeWork.draw.flags = 0;
     if (k->draw.flag800 != 0) {
         shapeWork.draw.flags = 0x800;
@@ -477,7 +477,7 @@ void pppDrawShapeFieldSpdRender(ScriptWork *o, ParticleTrackKey *k, T6_PrEnt *ct
         shapeWork.draw.flags |= 0x400;
     }
     if (k->draw.secondMatrix != 0) {
-        shapeWork.draw.secondMatrix = m70;
+        shapeWork.draw.secondMatrix = EE_PUT(m70);
     } else {
         shapeWork.draw.secondMatrix = 0;
     }
@@ -485,7 +485,7 @@ void pppDrawShapeFieldSpdRender(ScriptWork *o, ParticleTrackKey *k, T6_PrEnt *ct
     data = DISC_PTR(ShapeAnimation, *entry);
     zero = 0.0f;
     __builtin_memset(&shapeWork.draw.params, 0, sizeof(ShapeParams));
-    shapeWork.draw.matrix = m30;
+    shapeWork.draw.matrix = EE_PUT(m30);
     sceVu0CopyMatrix(mF0, g_pppCameraMatrix);
     mF0[3][2] = zero;
     mF0[3][1] = zero;
@@ -516,13 +516,13 @@ void pppDrawShapeFieldSpdRender(ScriptWork *o, ParticleTrackKey *k, T6_PrEnt *ct
     sceVu0UnitMatrix(m130);
     VU0_MUL_MATRIX(m1B0, g_pppScreenMatrix, g_pppCameraMatrix);
     VU0_MUL_MATRIX(m1F0, m1B0, g_pppWorldMatrix);
-    part = s->parts;
+    part = EE_GET(Particle *, s->parts);
     w = SLOT_WORK(float, o, ctx, 2);
     n = k->count;
     for (i = 0; i < n; i++, part++) {
         if (part->flags & 1) {
             shape = shapePacketAt(data, (part->frame + data->frames)->offset);
-            MMI_MUL_COLOR(shapeWork.draw.color.channel, &s->colors[part->age], ppvMng->scale);
+            MMI_MUL_COLOR(shapeWork.draw.color.channel, &EE_GET(ParticleColor16 *, s->colors)[part->age], ppvMng->scale);
             sceVu0UnitMatrix(mB0);
             mB0[0][0] = part->scale.x;
             mB0[1][1] = part->scale.y;
@@ -557,7 +557,7 @@ void pppDrawShapeFieldSpdRender(ScriptWork *o, ParticleTrackKey *k, T6_PrEnt *ct
                     break;
                 }
             }
-            shapeWork.draw.packet = g_pppPacketPtr;
+            shapeWork.draw.packet = EE_PUT(g_pppPacketPtr);
             g_pppPacketPtr = op_shape_draw(shape, &shapeWork.draw);
         }
     }
@@ -566,8 +566,8 @@ void pppDrawShapeFieldSpdRender(ScriptWork *o, ParticleTrackKey *k, T6_PrEnt *ct
 
 void pppDrawShapeFieldSpdStep(ParticleTrackKey *e, ParticleTrackWork *o)
 {
-    ShapeAnimation *anim = DISC_PTR(ShapeAnimation, g_PppCurrentHeapMgr->tbl[e->id]);
-    Particle *p = o->parts;
+    ShapeAnimation *anim = DISC_PTR(ShapeAnimation, EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[e->id]);
+    Particle *p = EE_GET(Particle *, o->parts);
     ShapeFrame *k;
     int i;
     u16 f;
@@ -576,7 +576,7 @@ void pppDrawShapeFieldSpdStep(ParticleTrackKey *e, ParticleTrackWork *o)
     for (i = 0; i < n; i++, p++) {
         if (p->flags & 1) {
             k = &anim->frames[p->frame];
-            sceVu0AddVector(&p->position, &p->position, &o->velocities[p->age]);
+            sceVu0AddVector(&p->position, &p->position, &EE_GET(Vec4 *, o->velocities)[p->age]);
             p->scaleStep.x += e->scaleAccel.x;
             p->scaleStep.y += e->scaleAccel.y;
             p->scaleStep.z += e->scaleAccel.z;
@@ -652,22 +652,22 @@ int pppDrawShapeFieldGlobalAlloc(ScriptWork *o, ParticleAccelKey *k, T6_PrEnt *c
 {
     ParticleAccelWork *s = SLOT_WORK(ParticleAccelWork, o, ctx, 0);
 
-    s->parts = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, k->count * sizeof(*s->parts));
+    s->parts = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, k->count * sizeof(*EE_GET(ParticleExt *, s->parts))));
     if (s->parts == 0) {
         return 0;
     }
-    func_002EF0D0(s->parts, 0, k->count * sizeof(*s->parts));
-    s->colors = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->nrec * sizeof(*s->colors));
+    func_002EF0D0(EE_GET(ParticleExt *, s->parts), 0, k->count * sizeof(*EE_GET(ParticleExt *, s->parts)));
+    s->colors = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->nrec * sizeof(*EE_GET(ParticleColor16 *, s->colors))));
     if (s->colors == 0) {
         return 0;
     }
-    func_002EF0D0(s->colors, 0, s->nrec * sizeof(*s->colors));
+    func_002EF0D0(EE_GET(ParticleColor16 *, s->colors), 0, s->nrec * sizeof(*EE_GET(ParticleColor16 *, s->colors)));
     return 1;
 }
 
 void pppDrawShapeFieldGlobalCon(ScriptWork *o, T6_PrEnt *ctx)
 {
-    T6_PrDef *life = o->cls->def;
+    T6_PrDef *life = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, o->cls)->def);
     ParticleAccelWork *s = SLOT_WORK(ParticleAccelWork, o, ctx, 0);
 
     sceVu0UnitMatrix(s->matrix);
@@ -684,11 +684,11 @@ void pppDrawShapeFieldGlobalDes(ScriptWork *base, T6_PrEnt *ctx)
     ParticleAccelWork *w = SLOT_WORK(ParticleAccelWork, base, ctx, 0);
 
     if (w->parts != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, w->parts);
+        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(ParticleExt *, w->parts));
         w->parts = 0;
     }
     if (w->colors != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, w->colors);
+        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(ParticleColor16 *, w->colors));
         w->colors = 0;
     }
 }
@@ -700,7 +700,7 @@ void pppDrawShapeFieldGlobalStep(ParticleAccelKey *, ParticleAccelWork *);
 void pppDrawShapeFieldGlobalDraw(ScriptWork *o, ParticleAccelKey *k, T6_PrEnt *ctx)
 {
     ParticleAccelWork *s = SLOT_WORK(ParticleAccelWork, o, ctx, 0);
-    T6_PrDef *life = o->cls->def;
+    T6_PrDef *life = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, o->cls)->def);
     ParticleColor16 *src;
     ParticleExt *p;
     int t;
@@ -710,7 +710,7 @@ void pppDrawShapeFieldGlobalDraw(ScriptWork *o, ParticleAccelKey *k, T6_PrEnt *c
     if (k->id == 0xFFFF) {
         return;
     }
-    if (g_PppCurrentHeapMgr->tbl[k->id] == 0) {
+    if (EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[k->id] == 0) {
         return;
     }
     if (s->parts == 0 && !pppDrawShapeFieldGlobalAlloc(o, k, ctx)) {
@@ -720,13 +720,13 @@ void pppDrawShapeFieldGlobalDraw(ScriptWork *o, ParticleAccelKey *k, T6_PrEnt *c
     n = t / 4096;
     if (s->done == 0 && (u32)n < s->nrec) {
         src = SLOT_WORK(ParticleColor16, o, ctx, 1);
-        s->colors[n].channel[0] = src->channel[0];
-        s->colors[n].channel[1] = src->channel[1];
-        s->colors[n].channel[2] = src->channel[2];
-        s->colors[n].channel[3] = src->channel[3];
+        EE_GET(ParticleColor16 *, s->colors)[n].channel[0] = src->channel[0];
+        EE_GET(ParticleColor16 *, s->colors)[n].channel[1] = src->channel[1];
+        EE_GET(ParticleColor16 *, s->colors)[n].channel[2] = src->channel[2];
+        EE_GET(ParticleColor16 *, s->colors)[n].channel[3] = src->channel[3];
     }
     if (t >= life->endTime - 0x1000) {
-        p = s->parts;
+        p = EE_GET(ParticleExt *, s->parts);
         n = k->count;
         for (i = 0; i < n; i++, p++) {
             if (p->flags & 1) {
@@ -792,7 +792,7 @@ void pppDrawShapeFieldGlobalEmit(ScriptWork *o, ParticleAccelKey *k, T6_PrEnt *c
     sceVu0CopyMatrix(mat, &g_pppWorldMatrix);
     mat[3][0] = mat[3][1] = mat[3][2] = 0.0f;
     for (i = 0; i < k->draw.burst; i++) {
-        ParticleExt *p = &s->parts[s->next];
+        ParticleExt *p = &EE_GET(ParticleExt *, s->parts)[s->next];
         Vec4 *q;
         pppDrawShapeFieldSpdInit(p, k, s);
         q = &p->position;
@@ -831,7 +831,7 @@ void pppDrawShapeFieldGlobalRender(ScriptWork *o, ParticleAccelKey *k, T6_PrEnt 
     if (k->id == 0xFFFF) {
         return;
     }
-    entry = g_PppCurrentHeapMgr->tbl + k->id;
+    entry = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + k->id;
     shapeWork.draw.flags = 0;
     if (k->draw.flag800 != 0) {
         shapeWork.draw.flags = 0x800;
@@ -840,7 +840,7 @@ void pppDrawShapeFieldGlobalRender(ScriptWork *o, ParticleAccelKey *k, T6_PrEnt 
         shapeWork.draw.flags |= 0x400;
     }
     if (k->draw.secondMatrix != 0) {
-        shapeWork.draw.secondMatrix = m70;
+        shapeWork.draw.secondMatrix = EE_PUT(m70);
     } else {
         shapeWork.draw.secondMatrix = 0;
     }
@@ -848,7 +848,7 @@ void pppDrawShapeFieldGlobalRender(ScriptWork *o, ParticleAccelKey *k, T6_PrEnt 
     data = DISC_PTR(ShapeAnimation, *entry);
     zero = 0.0f;
     __builtin_memset(&shapeWork.draw.params, 0, sizeof(ShapeParams));
-    shapeWork.draw.matrix = m30;
+    shapeWork.draw.matrix = EE_PUT(m30);
     sceVu0CopyMatrix(mF0, g_pppCameraMatrix);
     mF0[3][2] = zero;
     mF0[3][1] = zero;
@@ -869,13 +869,13 @@ void pppDrawShapeFieldGlobalRender(ScriptWork *o, ParticleAccelKey *k, T6_PrEnt 
     m170[3][2] = k->draw.local.translation.z;
     sceVu0UnitMatrix(m130);
     VU0_MUL_MATRIX(m1B0, g_pppScreenMatrix, g_pppCameraMatrix);
-    part = s->parts;
+    part = EE_GET(ParticleExt *, s->parts);
     w = SLOT_WORK(float, o, ctx, 2);
     n = k->count;
     for (i = 0; i < n; i++, part++) {
         if (part->flags & 1) {
             shape = shapePacketAt(data, (part->frame + data->frames)->offset);
-            MMI_MUL_COLOR(shapeWork.draw.color.channel, &s->colors[part->age], ppvMng->scale);
+            MMI_MUL_COLOR(shapeWork.draw.color.channel, &EE_GET(ParticleColor16 *, s->colors)[part->age], ppvMng->scale);
             sceVu0UnitMatrix(mB0);
             mB0[0][0] = part->scale.x;
             mB0[1][1] = part->scale.y;
@@ -910,7 +910,7 @@ void pppDrawShapeFieldGlobalRender(ScriptWork *o, ParticleAccelKey *k, T6_PrEnt 
                     break;
                 }
             }
-            shapeWork.draw.packet = g_pppPacketPtr;
+            shapeWork.draw.packet = EE_PUT(g_pppPacketPtr);
             g_pppPacketPtr = op_shape_draw(shape, &shapeWork.draw);
         }
     }
@@ -919,8 +919,8 @@ void pppDrawShapeFieldGlobalRender(ScriptWork *o, ParticleAccelKey *k, T6_PrEnt 
 
 void pppDrawShapeFieldGlobalStep(ParticleAccelKey *e, ParticleAccelWork *o)
 {
-    ShapeAnimation *anim = DISC_PTR(ShapeAnimation, g_PppCurrentHeapMgr->tbl[e->id]);
-    ParticleExt *p = o->parts;
+    ShapeAnimation *anim = DISC_PTR(ShapeAnimation, EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[e->id]);
+    ParticleExt *p = EE_GET(ParticleExt *, o->parts);
     ShapeFrame *k;
     int i;
     u16 f;

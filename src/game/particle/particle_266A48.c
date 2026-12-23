@@ -406,18 +406,18 @@ void pppCallbackListRun(ObjTable *tbl)
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
     frame = tbl->u.head.frame;
-    n = tbl->prev;
+    n = EE_GET(struct ListNode *, tbl->prev);
     for (i = 0; i < tbl->u.head.count; i++) {
-        n->callback(n->u.context, i, frame);
-        n = n->prev;
+        EE_GET(ListCallback, n->callback)(EE_GET(void *, n->u.context), i, frame);
+        n = EE_GET(struct ListNode *, n->prev);
     }
     tbl->u.head.frame++;
 }
 
 void pppCallbackListInit(ListNode *n)
 {
-    n->next = n;
-    n->prev = n;
+    n->next = EE_PUT(n);
+    n->prev = EE_PUT(n);
     n->u.head.count = 0;
     n->u.head.frame = 0;
 }

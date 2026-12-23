@@ -176,10 +176,10 @@ int pppFpGetHeapSize(void)
     int size = 0;
 
     if (g_pppFpHeapMgr.main.last != 0 && g_pppFpHeapMgr.main.first != 0) {
-        size = (u8 *)g_pppFpHeapMgr.main.last - (u8 *)g_pppFpHeapMgr.main.first + 0x10;
+        size = (u8 *)EE_GET(HBlk *, g_pppFpHeapMgr.main.last) - (u8 *)EE_GET(HBlk *, g_pppFpHeapMgr.main.first) + 0x10;
     }
     if (g_pppFpHeapMgr.sub.last != 0 && g_pppFpHeapMgr.sub.first != 0) {
-        size += 0x10 + ((u8 *)g_pppFpHeapMgr.sub.last - (u8 *)g_pppFpHeapMgr.sub.first);
+        size += 0x10 + ((u8 *)EE_GET(HBlk *, g_pppFpHeapMgr.sub.last) - (u8 *)EE_GET(HBlk *, g_pppFpHeapMgr.sub.first));
     }
     return size;
 }

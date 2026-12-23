@@ -53,11 +53,11 @@ typedef struct PppMngFull {
     u8 stopMode;
     u16 slotIndex;             /* ABM uses this as an active flag on its standalone slot */
     float bounds[3];
-    struct T6_PrDef *p2C;
-    ScriptWork *list;
-    DISC_WORD(struct T6_PrOps) *callbacks;
-    DISC_WORD(struct T6_PrDef) *definitions;
-    struct T6_PrCls *classes;
+    EE_PTR(struct T6_PrDef) p2C;
+    EE_PTR(ScriptWork) list;
+    EE_PTR(DISC_WORD(struct T6_PrOps)) callbacks;
+    EE_PTR(DISC_WORD(struct T6_PrDef)) definitions;
+    EE_PTR(struct T6_PrCls) classes;
     ParticlePose pose;
     u16 scale[4];              /* 4.12 fixed-point colour multipliers */
     u32 specular;

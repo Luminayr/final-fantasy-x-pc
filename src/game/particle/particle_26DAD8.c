@@ -24,14 +24,14 @@ void pppCopyVecFromRef(ScriptWork *base, VectorSourceEvent *k, T6_PrEnt *ctx)
         w = SLOT_WORK(U4VecSrc, base, ctx, 0);
         if (k->frameTime == base->frameTime) {
             if (k->source.classIndex != SCRIPT_CLASS_NONE) {
-                w->src = scriptWorkRef(&k->source);
+                w->src = EE_PUT(scriptWorkRef(&k->source));
             } else {
-                w->src = g_KeLensDummy.vector;
+                w->src = EE_PUT(g_KeLensDummy.vector);
             }
         }
-        w->v[0] = w->src[0];
-        w->v[1] = w->src[1];
-        w->v[2] = w->src[2];
+        w->v[0] = EE_GET(float *, w->src)[0];
+        w->v[1] = EE_GET(float *, w->src)[1];
+        w->v[2] = EE_GET(float *, w->src)[2];
     }
 }
 
@@ -74,7 +74,7 @@ void pppSpawnChildAtOrigin(ScriptWork *base, ParticleCopyPositionKey *k, T6_PrEn
             if (child == 0) {
                 return;
             }
-            child->user = base;
+            child->user = EE_PUT(base);
         }
         dst = SCRIPT_WORK_FIELD(child, &k->destination);
         dst->x = origin->x;
@@ -130,7 +130,7 @@ void pppSpawnChildRadial(ScriptWork *base, ParticleRadialSpawnKey *k, T6_PrEnt *
             if (child == 0) {
                 return;
             }
-            child->user = base;
+            child->user = EE_PUT(base);
         }
         VU0_RAND_UNIT(ra);
         ang = ra * 32768.0f - 16384.0f;

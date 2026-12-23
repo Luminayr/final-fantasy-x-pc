@@ -27,14 +27,14 @@ void pppPointGroupPickWorld(ScriptWork *base, P26B218Key *k, T6_PrEnt *ctx)
 
     if (k->id != 0xFFFFFFFF && k->grp >= 0) {
         idxp = SLOT_WORK(u16, base, ctx, 0);
-        grp = &g_PppCurrentHeapMgr->grp[k->grp];
-        pt = &DISC_PTR(T6_LtPt, g_PppCurrentHeapMgr->res[grp->res].pts)[DISC_PTR(u16, grp->idx)[*idxp]];
+        grp = &EE_GET(struct T6_LtGrp *, g_PppCurrentHeapMgr->grp)[k->grp];
+        pt = &DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[grp->res].pts)[DISC_PTR(u16, grp->idx)[*idxp]];
         dst = SLOT_WORK(R6Vec3, base, ctx, 1);
         v.x = pt->x;
         v.y = pt->y;
         v.z = pt->z;
         v.w = 1.0f;
-        sceVu0ApplyMatrix(&v, base->user->m10, &v);
+        sceVu0ApplyMatrix(&v, EE_GET(struct ScriptWork *, base->user)->m10, &v);
         dst->x = v.x;
         dst->y = v.y;
         dst->z = v.z;
@@ -63,7 +63,7 @@ void pppPointSpawnWorldOne(ScriptWork *base, EvPointSpawn *ev, T6_LtPt *pt)
             if (m == 0) {
                 return;
             }
-            m->user = base;
+            m->user = EE_PUT(base);
         }
         v.x = pt->x;
         v.y = pt->y;
@@ -92,10 +92,10 @@ void pppPointSpawnWorldStep(ScriptWork *base, EvPointSpawn *ev, T6_PrEnt *ctx)
         return;
     }
     if (w->delay == 0) {
-        grp = &g_PppCurrentHeapMgr->grp[ev->groupIndex];
-        pts = base->pts;
+        grp = &EE_GET(struct T6_LtGrp *, g_PppCurrentHeapMgr->grp)[ev->groupIndex];
+        pts = EE_GET(T6_LtPt *, base->pts);
         if (pts == 0) {
-            pts = DISC_PTR(T6_LtPt, g_PppCurrentHeapMgr->res[grp->res].pts);
+            pts = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[grp->res].pts);
         }
         i = ev->burst.count;
         switch (ev->burst.randomOrder) {
@@ -147,7 +147,7 @@ void pppPointSpawnLocalOne(ScriptWork *base, EvPointSpawn *ev, const T6_LtPt *po
             if (child == 0) {
                 return;
             }
-            child->user = base;
+            child->user = EE_PUT(base);
         }
         dst = SCRIPT_WORK_FIELD(child, &ev->destination);
         dst->x = point->x;
@@ -171,10 +171,10 @@ void pppPointSpawnLocalStep(ScriptWork *base, EvPointSpawn *ev, T6_PrEnt *ctx)
         return;
     }
     if (w->delay == 0) {
-        grp = &g_PppCurrentHeapMgr->grp[ev->groupIndex];
-        pts = base->pts;
+        grp = &EE_GET(struct T6_LtGrp *, g_PppCurrentHeapMgr->grp)[ev->groupIndex];
+        pts = EE_GET(T6_LtPt *, base->pts);
         if (pts == 0) {
-            pts = DISC_PTR(T6_LtPt, g_PppCurrentHeapMgr->res[grp->res].pts);
+            pts = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[grp->res].pts);
         }
         i = ev->burst.count;
         switch (ev->burst.randomOrder) {
@@ -220,7 +220,7 @@ void pppPointSpawnIndexOne(ScriptWork *base, EvPointSpawn *ev, u16 pointIndex)
             if (m == 0) {
                 return;
             }
-            m->user = base;
+            m->user = EE_PUT(base);
         }
         destination = SCRIPT_WORK_FIELD(m, &ev->destination);
         *destination = pointIndex;
@@ -240,7 +240,7 @@ void pppPointSpawnIndexStep(ScriptWork *base, EvPointSpawn *ev, T6_PrEnt *ctx)
         return;
     }
     if (w->delay == 0) {
-        grp = &g_PppCurrentHeapMgr->grp[ev->groupIndex];
+        grp = &EE_GET(struct T6_LtGrp *, g_PppCurrentHeapMgr->grp)[ev->groupIndex];
         i = ev->burst.count;
         switch (ev->burst.randomOrder) {
         case 0:
@@ -272,7 +272,7 @@ typedef struct PointMorphKey {
 
 typedef struct PointMorphWork {
     float weight, speed, acceleration;
-    T6_LtPt *points;
+    EE_PTR(T6_LtPt) points;
 } PointMorphWork;
 
 void pppPointMorphStep(ScriptWork *base, PointMorphKey *k, T6_PrEnt *ctx)
@@ -297,14 +297,14 @@ void pppPointMorphStep(ScriptWork *base, PointMorphKey *k, T6_PrEnt *ctx)
     if (k->resourceA == 0xFFFF && k->resourceB == 0xFFFF) {
         return;
     }
-    a = DISC_PTR(T6_LtPt, g_PppCurrentHeapMgr->res[k->resourceA].pts);
-    b = DISC_PTR(T6_LtPt, g_PppCurrentHeapMgr->res[k->resourceB].pts);
-    n = g_PppCurrentHeapMgr->res[k->resourceA].pointCount;
+    a = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[k->resourceA].pts);
+    b = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[k->resourceB].pts);
+    n = EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[k->resourceA].pointCount;
     t = w->weight;
-    dst = w->points;
+    dst = EE_GET(T6_LtPt *, w->points);
     if (dst == 0) {
         T6_LtPt *p = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, n << 3);
-        w->points = p;
+        w->points = EE_PUT(p);
         if (p == 0) {
             return;
         }
@@ -315,7 +315,7 @@ void pppPointMorphStep(ScriptWork *base, PointMorphKey *k, T6_PrEnt *ctx)
     while (n-- != 0) {
         VU0_MORPH_S16_POINT(out, a, b);
     }
-    base->pts = dst;
+    base->pts = EE_PUT(dst);
 }
 
 
@@ -338,7 +338,7 @@ void pppPointMorphFree(ScriptWork *base, T6_PrEnt *ctx) {
     PointMorphWork *w = SLOT_WORK(PointMorphWork, base, ctx, 0);
 
     if (w->points != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, w->points);
+        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(T6_LtPt *, w->points));
         w->points = 0;
     }
 }

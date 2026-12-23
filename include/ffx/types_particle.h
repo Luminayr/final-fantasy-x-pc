@@ -130,46 +130,46 @@ typedef struct ParticleColor16 {
 
 typedef struct T6_PSysW {
     Vec4 matrix[4];
-    Particle *parts;            /* 0xA0-byte particles, flag word first */
-    void *aux;
+    EE_PTR(Particle) parts;            /* 0xA0-byte particles, flag word first */
+    EE_PTR(void) aux;
     int delay;
     u32 next;
-    ParticleColor16 *colors;
+    EE_PTR(ParticleColor16) colors;
     u32 nrec;
     int done;
 } T6_PSysW, PtOwner;
 
 typedef struct T6_PSysB {
     Vec4 matrix[4];
-    Particle *parts;
+    EE_PTR(Particle) parts;
     int delay;
     u32 next;
-    ParticleColor16 *colors;
+    EE_PTR(ParticleColor16) colors;
     u32 nrec;
     int done;
 } T6_PSysB, PtOwnerB;
 
 /* Each allocation has a 16-byte header. The last block is a used sentinel. */
 typedef struct HBlk {
-    struct HBlk *next;
-    struct HBlk *prev;
+    EE_PTR(struct HBlk) next;
+    EE_PTR(struct HBlk) prev;
     int used;
     int pad;
 } HBlk;
 
 typedef struct HHead {
-    HBlk *cur;
-    HBlk *first;
-    HBlk *last;
+    EE_PTR(HBlk) cur;
+    EE_PTR(HBlk) first;
+    EE_PTR(HBlk) last;
     int used;
 } HHead;
 
 typedef struct HeapMgr {
     HHead main;
     HHead sub;
-    struct T6_LtRes *res;
-    DISC_WORD(ShapeAnimation) *tbl;
-    struct T6_LtGrp *grp;
+    EE_PTR(struct T6_LtRes) res;
+    EE_PTR(DISC_WORD(ShapeAnimation)) tbl;
+    EE_PTR(struct T6_LtGrp) grp;
 } HeapMgr;
 
 typedef struct {
@@ -217,15 +217,15 @@ typedef struct ParticleLensWork {
 } ParticleLensWork;
 
 typedef struct ParticleLensUpdate {
-    ParticleLensWork *work;
-    Vec4 *position;
-    Vec4 *view;
-    void *projection;
+    EE_PTR(ParticleLensWork) work;
+    EE_PTR(Vec4) position;
+    EE_PTR(Vec4) view;
+    EE_PTR(void) projection;
 } ParticleLensUpdate;
 
 typedef struct {
-    ParticleLensWork *lens;
-    DISC_WORD(ShapeAnimation) *anim;
+    EE_PTR(ParticleLensWork) lens;
+    EE_PTR(DISC_WORD(ShapeAnimation)) anim;
     u8 count;
     u8 flags;
     s16 spacing;
@@ -236,8 +236,8 @@ typedef struct {
 } KeLnsSlot;
 
 typedef struct AttachWork {
-    ParticleLensWork *lens;
-    DISC_WORD(ShapeAnimation) *anim;
+    EE_PTR(ParticleLensWork) lens;
+    EE_PTR(DISC_WORD(ShapeAnimation)) anim;
     ParticleFrameCursor cursor;
     u16 hC;
     u8 bE;
@@ -249,30 +249,30 @@ typedef union ParticleDrawColor {
 } ParticleDrawColor;
 
 typedef struct ParticleAttachDraw {
-    AttachWork *work;
+    EE_PTR(AttachWork) work;
     ParticleDrawColor color;
-    void *matrix;
+    EE_PTR(void) matrix;
     float scale;
-    float *axisScale;
+    EE_PTR(float) axisScale;
 } ParticleAttachDraw;
 
 typedef struct ParticleLineDraw {
-    KeLnsSlot *slot;
+    EE_PTR(KeLnsSlot) slot;
     ParticleDrawColor color;
-    void *matrix;
+    EE_PTR(void) matrix;
     float scale;
     float length;
-    float *axisScale;
+    EE_PTR(float) axisScale;
 } ParticleLineDraw;
 
 typedef struct ParticleTimedDraw {
-    AttachWork *work;
+    EE_PTR(AttachWork) work;
     ParticleDrawColor color;
-    void *matrix;
+    EE_PTR(void) matrix;
     float scale;
     u16 duration;
     u16 mode; /* fade duration or two per-axis scale modes */
-    float *axisScale;
+    EE_PTR(float) axisScale;
 } ParticleTimedDraw;
 
 typedef struct ParticleAttachMessage {

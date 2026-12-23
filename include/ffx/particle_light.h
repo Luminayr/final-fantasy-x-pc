@@ -174,7 +174,7 @@ s8 pppSRandDownHCV_Scale(s16 a, float s);
 /* ---- ppp_mdl_rev_random_flags ---- */
 
 #define PARTICLE_RESOURCE(index) \
-    ((T6_LtRes *)((u8 *)g_PppCurrentHeapMgr->res + ((u32)(index) << 5)))
+    ((T6_LtRes *)((u8 *)EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res) + ((u32)(index) << 5)))
 
 /* Model events start with the trigger time and a resource index.
  * The draw options follow the optional draw ID or UV animation data. */
@@ -343,15 +343,15 @@ extern T6_ColMgr *ppvMng;
 #define SCRIPT_CLASS_NONE 0xFFFFFFFFU
 
 /* Check SCRIPT_CLASS_NONE before resolving the reference. */
-#define SCRIPT_WORK_CLASS(ref) (&ppvMng->classes[(ref)->classIndex])
+#define SCRIPT_WORK_CLASS(ref) (&EE_GET(struct T6_PrCls *, ppvMng->classes)[(ref)->classIndex])
 
 /* A spawned child may differ from the first live object of its class. The offset is that of a property's work area. */
-#define SCRIPT_WORK_FIELD(object, ref) ((void *)((object)->data + WORK_OFFSET((ref)->offset)))
+#define SCRIPT_WORK_FIELD(object, ref) ((void *)((object)->data + (ref)->offset))
 
 /* Readers use the first live object. */
 static inline void *scriptWorkRef(const ScriptWorkRef *ref)
 {
-    return SCRIPT_WORK_FIELD(SCRIPT_WORK_CLASS(ref)->first, ref);
+    return SCRIPT_WORK_FIELD(EE_GET(ScriptWork *, SCRIPT_WORK_CLASS(ref)->first), ref);
 }
 
 ScriptWork *pppCreatePObject(T6_ColMgr *mgr, T6_PrCls *cls);
@@ -453,13 +453,13 @@ typedef struct ParticleHitMessage {
 
 typedef struct ParticleSphere {
     float radius;
-    Vec4 *center;
+    EE_PTR(Vec4) center;
 } ParticleSphere;
 
 typedef struct ParticleHit {
     Vec4 position;
     u8 flags;
-    ParticleSphere *sphere;
+    EE_PTR(ParticleSphere) sphere;
 } ParticleHit;
 
 enum {
@@ -472,7 +472,7 @@ enum {
 typedef struct ParticlePullField {
     float radius;
     float strength;
-    Vec4 *center;
+    EE_PTR(Vec4) center;
 } ParticlePullField;
 
 /* ---- pppKeDMatFrDraw ---- */

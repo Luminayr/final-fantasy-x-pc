@@ -20,7 +20,7 @@ typedef struct ParticleScrollKey {
 } ParticleScrollKey;
 
 typedef struct ParticleScrollWork {
-    const ParticleScrollKey *src;
+    EE_PTR(const ParticleScrollKey) src;
     ParticleUvMotion uv;
 } ParticleScrollWork;
 
@@ -33,7 +33,7 @@ extern double func_002E8D40(double, double);
 /* Set the starting coordinates once. Later keys change only the rates. */
 #define PARTICLE_START_SCROLL(w, key) { \
     (w)->uv.u = (key)->motion.delta.u; \
-    (w)->src = (key); \
+    (w)->src = EE_PUT(key); \
     (w)->uv.v = (key)->motion.delta.v; \
     PARTICLE_STOP_SCROLL(w); \
 }

@@ -13,7 +13,7 @@ typedef union ModelTextureOffsets {
 /* Model draw parameters shared by particle callbacks and the OP renderer. */
 typedef struct OpMdDrawReq {
     s32 flags;
-    void *workBuffer;
+    EE_PTR(void) workBuffer;
     u16 drawId;
     u8 x0A;
     u8 pad0B;
@@ -27,27 +27,27 @@ typedef struct OpMdDrawReq {
         u8 channel[4];
     } color;
     u32 specular;
-    void *matrix;
-    struct Vec4 *lightColors;
-    struct Vec4 *lightPositions;
-    void *localMatrix;
-    void *viewMatrix;
-    u8 *packet;
+    EE_PTR(void) matrix;
+    EE_PTR(struct Vec4) lightColors;
+    EE_PTR(struct Vec4) lightPositions;
+    EE_PTR(void) localMatrix;
+    EE_PTR(void) viewMatrix;
+    EE_PTR(u8) packet;
     /* A null pair selects the model's own vertex and normal tables. */
     union {
         struct {
-            struct T6_LtPt *points;
-            void *normals;
+            EE_PTR(struct T6_LtPt) points;
+            EE_PTR(void) normals;
         } tables;
         /* Encounter fragments supply expanded four-float rows. */
         struct {
-            struct Vec4 *points;
-            struct Vec4 *normals;
+            EE_PTR(struct Vec4) points;
+            EE_PTR(struct Vec4) normals;
         } vectors;
         unsigned long long packed;
     } geometry;
     u32 x40;
-    void *secondMatrix;
+    EE_PTR(void) secondMatrix;
     u32 x48;
     u8 baseLevel;
     u8 lightLevel;

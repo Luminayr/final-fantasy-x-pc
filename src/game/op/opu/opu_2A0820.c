@@ -194,7 +194,7 @@ u16 *opu_et_eff(ScriptThread *th, u16 *pc)
 
     switch ((s16)th->flags & 0xF000) {
     case 0:
-        opu_et_unit(g_OpusHandlePool.cur, start->table, start->entry, -2);
+        opu_et_unit(EE_GET(struct Oef2Hdr *, g_OpusHandlePool.cur), start->table, start->entry, -2);
         pc += 3;
         break;
     case 0x1000:

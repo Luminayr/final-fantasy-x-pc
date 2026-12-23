@@ -408,7 +408,7 @@ void rcbgGuideSetModelSub(GuideMap *g) {
     float *bounds = model->v90.v;
     float width, depth, extent;
 
-    model->drawState.request.matrix = g->matrix;
+    model->drawState.request.matrix = EE_PUT(g->matrix);
     rcbgModelSetAlpha(model, 0x80);
     rcBBoxGetCenter(bounds, g->center);
     width = bounds[4] - bounds[0];

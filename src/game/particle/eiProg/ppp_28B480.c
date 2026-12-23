@@ -31,10 +31,10 @@ void pppKeLnsLpDraw(ScriptWork *base, ParticleLensMessage *msg, T6_PrEnt *ctx)
     w->position[0] = base->position.vector.x;
     w->position[1] = base->position.vector.y;
     w->position[2] = base->position.vector.z;
-    req.position = &base->position.vector;
-    req.view = g_pppWorldViewMatrix;
-    req.projection = g_pppScreenMatrix;
-    req.work = w;
+    req.position = EE_PUT(&base->position.vector);
+    req.view = EE_PUT(g_pppWorldViewMatrix);
+    req.projection = EE_PUT(g_pppScreenMatrix);
+    req.work = EE_PUT(w);
     KeLnsLp_Update(&req);
 }
 
@@ -58,13 +58,13 @@ void KeLnsAttach_Msg(ScriptWork *base, ScriptMsg *msg, T6_PrEnt *ctx) {
     DISC_WORD(ShapeAnimation) *p;
 
     if (msg->id == base->frameTime) {
-        w->lens = SLOT_WORK(ParticleLensWork, base, ctx, 1);
+        w->lens = EE_PUT(SLOT_WORK(ParticleLensWork, base, ctx, 1));
         if (msg->idx == 0xFFFF) {
             w->anim = 0;
         } else {
-            p = g_PppCurrentHeapMgr->tbl + msg->idx;
-            if (p != w->anim) {
-                w->anim = p;
+            p = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + msg->idx;
+            if (p != EE_GET(u32 *, w->anim)) {
+                w->anim = EE_PUT(p);
                 w->cursor.elapsed = DISC_PTR(ShapeAnimation, *p)->frames[0].duration;
                 w->cursor.frame.index = 0;
             }
@@ -82,10 +82,10 @@ void KeLnsAttach_Step(ScriptWork *base, ParticleAttachMessage *msg, T6_PrEnt *ct
     req.color.channel[1] = (msg->color[1] * ppvMng->scale[1]) >> 12;
     req.color.channel[2] = (msg->color[2] * ppvMng->scale[2]) >> 12;
     req.color.channel[3] = (msg->color[3] * ppvMng->scale[3]) >> 12;
-    req.matrix = g_pppScreenMatrix;
+    req.matrix = EE_PUT(g_pppScreenMatrix);
     req.scale = msg->scale;
-    req.axisScale = mgr->pose.scale;
-    req.work = SLOT_WORK(void, base, ctx, 0);
+    req.axisScale = EE_PUT(mgr->pose.scale);
+    req.work = EE_PUT(SLOT_WORK(void, base, ctx, 0));
     KeLnsAttach_Draw(&req, 0);
 }
 
@@ -98,12 +98,12 @@ void KeLnsLine_Msg(ScriptWork *base, ParticleLineMessage *msg, T6_PrEnt *ctx) {
     DISC_WORD(ShapeAnimation) *p;
 
     if (msg->draw.animation.id == base->frameTime) {
-        w->lens = SLOT_WORK(ParticleLensWork, base, ctx, 1);
+        w->lens = EE_PUT(SLOT_WORK(ParticleLensWork, base, ctx, 1));
         if (msg->draw.animation.idx == 0xFFFF) {
             w->anim = 0;
         } else {
-            p = g_PppCurrentHeapMgr->tbl + msg->draw.animation.idx;
-            if (p != w->anim) {
+            p = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + msg->draw.animation.idx;
+            if (p != EE_GET(u32 *, w->anim)) {
                 KeLnsLine_SetShp(w, p, msg->seed);
             }
         }
@@ -125,9 +125,9 @@ void KeLnsLine_Step(ScriptWork *base, ParticleLineMessage *msg, T6_PrEnt *ctx)
     req.color.channel[3] = (msg->draw.color[3] * ppvMng->scale[3]) >> 12;
     req.scale = msg->draw.scale;
     req.length = msg->length;
-    req.matrix = g_pppScreenMatrix;
-    req.axisScale = mgr->pose.scale;
-    req.slot = SLOT_WORK(void, base, ctx, 0);
+    req.matrix = EE_PUT(g_pppScreenMatrix);
+    req.axisScale = EE_PUT(mgr->pose.scale);
+    req.slot = EE_PUT(SLOT_WORK(void, base, ctx, 0));
     KeLnsLine_Draw(&req, 0);
 }
 
@@ -143,12 +143,12 @@ void KeLnsStretch_Msg(ScriptWork *base, ScriptMsg *msg, T6_PrEnt *ctx) {
     DISC_WORD(ShapeAnimation) *p;
 
     if (msg->id == base->frameTime) {
-        w->lens = SLOT_WORK(ParticleLensWork, base, ctx, 1);
+        w->lens = EE_PUT(SLOT_WORK(ParticleLensWork, base, ctx, 1));
         if (msg->idx == 0xFFFF) {
             w->anim = 0;
         } else {
-            p = g_PppCurrentHeapMgr->tbl + msg->idx;
-            if (p != w->anim) {
+            p = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + msg->idx;
+            if (p != EE_GET(u32 *, w->anim)) {
                 KeLnsAttach_SetShp(w, p);
             }
         }
@@ -168,9 +168,9 @@ void KeLnsStretch_Step(ScriptWork *base, ParticleTimedMessage *msg, T6_PrEnt *ct
     req.duration = msg->duration;
     req.mode = msg->mode;
     req.scale = msg->draw.scale;
-    req.matrix = g_pppScreenMatrix;
-    req.axisScale = mgr->pose.scale;
-    req.work = SLOT_WORK(void, base, ctx, 0);
+    req.matrix = EE_PUT(g_pppScreenMatrix);
+    req.axisScale = EE_PUT(mgr->pose.scale);
+    req.work = EE_PUT(SLOT_WORK(void, base, ctx, 0));
     KeLnsStretch_Draw(&req, 0);
 }
 
@@ -183,13 +183,13 @@ void KeLnsScale_Msg(ScriptWork *base, ScriptMsg *msg, T6_PrEnt *ctx) {
     DISC_WORD(ShapeAnimation) *p;
 
     if (msg->id == base->frameTime) {
-        w->lens = SLOT_WORK(ParticleLensWork, base, ctx, 1);
+        w->lens = EE_PUT(SLOT_WORK(ParticleLensWork, base, ctx, 1));
         if (msg->idx == 0xFFFF) {
             w->anim = 0;
         } else {
-            p = g_PppCurrentHeapMgr->tbl + msg->idx;
-            if (p != w->anim) {
-                w->anim = p;
+            p = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + msg->idx;
+            if (p != EE_GET(u32 *, w->anim)) {
+                w->anim = EE_PUT(p);
                 w->cursor.elapsed = DISC_PTR(ShapeAnimation, *p)->frames[0].duration;
                 w->cursor.frame.index = 0;
             }
@@ -208,11 +208,11 @@ void KeLnsScale_Step(ScriptWork *base, ParticleTimedMessage *msg, T6_PrEnt *ctx)
     req.color.channel[2] = (msg->draw.color[2] * ppvMng->scale[2]) >> 12;
     req.color.channel[3] = (msg->draw.color[3] * ppvMng->scale[3]) >> 12;
     req.scale = msg->draw.scale;
-    req.matrix = g_pppScreenMatrix;
+    req.matrix = EE_PUT(g_pppScreenMatrix);
     req.duration = msg->duration;
     req.mode = msg->mode;
-    req.axisScale = mgr->pose.scale;
-    req.work = SLOT_WORK(void, base, ctx, 0);
+    req.axisScale = EE_PUT(mgr->pose.scale);
+    req.work = EE_PUT(SLOT_WORK(void, base, ctx, 0));
     KeLnsScale_Draw(&req, 0);
 }
 
@@ -406,11 +406,11 @@ void KeLnsAttachOt_Draw(void *context, int index, int frame) {
     ParticleAttachEmitter *o = context;
     ParticleAttachDraw req;
 
-    req.work = &o->work;
+    req.work = EE_PUT(&o->work);
     req.color.word = o->color.word;
     req.scale = o->scale;
-    req.matrix = g_pppScreenMatrix;
-    req.axisScale = o->axisScale;
+    req.matrix = EE_PUT(g_pppScreenMatrix);
+    req.axisScale = EE_PUT(o->axisScale);
     KeLnsAttach_Draw(&req, 4);
 }
 
@@ -446,12 +446,12 @@ void KeLnsLineOt_Draw(void *context, int index, int frame) {
     ParticleLineEmitter *o = context;
     ParticleLineDraw req;
 
-    req.slot = &o->slot;
+    req.slot = EE_PUT(&o->slot);
     req.length = o->length;
     req.color.word = o->color.word;
     req.scale = o->scale;
-    req.matrix = g_pppScreenMatrix;
-    req.axisScale = o->axisScale;
+    req.matrix = EE_PUT(g_pppScreenMatrix);
+    req.axisScale = EE_PUT(o->axisScale);
     KeLnsLine_Draw(&req, 4);
 }
 
@@ -490,13 +490,13 @@ void KeLnsStretchOt_Draw(void *context, int index, int frame)
     ParticleTimedEmitter *o = context;
     ParticleTimedDraw req;
 
-    req.work = &o->draw.work;
+    req.work = EE_PUT(&o->draw.work);
     req.color.word = o->draw.color.word;
     req.duration = o->duration;
     req.mode = o->fade;
     req.scale = o->draw.scale;
-    req.matrix = g_pppScreenMatrix;
-    req.axisScale = o->draw.axisScale;
+    req.matrix = EE_PUT(g_pppScreenMatrix);
+    req.axisScale = EE_PUT(o->draw.axisScale);
     KeLnsStretch_Draw(&req, 4);
 }
 
@@ -534,13 +534,13 @@ void KeLnsScaleOt_Draw(void *context, int index, int frame)
     ParticleAxisEmitter *o = context;
     ParticleTimedDraw req;
 
-    req.work = &o->draw.work;
+    req.work = EE_PUT(&o->draw.work);
     req.color.word = o->draw.color.word;
     req.scale = o->draw.scale;
     req.duration = o->duration;
     req.mode = o->mode;
-    req.matrix = g_pppScreenMatrix;
-    req.axisScale = o->draw.axisScale;
+    req.matrix = EE_PUT(g_pppScreenMatrix);
+    req.axisScale = EE_PUT(o->draw.axisScale);
     KeLnsScale_Draw(&req, 4);
 }
 
@@ -594,15 +594,15 @@ void KeLnsLens_DeltaCon(ScriptWork *base, T6_PrEnt *ctx) {
 #define PARTICLE_BIND_TARGET(dst, ref) \
     { \
         if ((ref)->classIndex != SCRIPT_CLASS_NONE) { \
-            (dst) = scriptWorkRef(ref); \
+            (dst) = EE_PUT(scriptWorkRef(ref)); \
         } else { \
-            (dst) = PARTICLE_NO_TARGET; \
+            (dst) = EE_PUT(PARTICLE_NO_TARGET); \
         } \
     }
 
 typedef struct {
     float blend;
-    Vec4 *target;
+    EE_PTR(Vec4) target;
 } ParticleHomingWork;
 
 typedef union {
@@ -629,12 +629,12 @@ void pppKeHmgEff(ScriptWork *base, const ParticleHomingKey *msg, T6_PrEnt *ctx)
             return;
         }
     }
-    if (g_pppUpdatePaused == 0 && w->target != PARTICLE_NO_TARGET) {
+    if (g_pppUpdatePaused == 0 && EE_GET(Vec4 *, w->target) != PARTICLE_NO_TARGET) {
         Vec4 *position = SLOT_WORK(Vec4, base, ctx, 0);
         Vec4 *velocity = SLOT_WORK(Vec4, base, ctx, 1);
         float speed;
 
-        sceVu0SubVector(&toward.vector, w->target, position);
+        sceVu0SubVector(&toward.vector, EE_GET(Vec4 *, w->target), position);
         sceVu0Normalize(&toward.vector, &toward.vector);
         sceVu0CopyVector(&direction.vector, velocity);
         speed = KeVu0VecLen(&direction.vector);
@@ -659,7 +659,7 @@ void pppKeGrvTgt(ScriptWork *base, const ParticlePullFieldKey *msg, T6_PrEnt *ct
     if (base->frameTime == msg->frameTime) {
         w = SLOT_WORK(ParticlePullField, base, ctx, 1);
         w->radius = msg->radius;
-        w->center = SLOT_WORK(Vec4, base, ctx, 0);
+        w->center = EE_PUT(SLOT_WORK(Vec4, base, ctx, 0));
         w->strength = msg->strength;
     }
 }
@@ -671,7 +671,7 @@ void pppKeGrvTgtCon(ScriptWork *base, T6_PrEnt *ctx) {
 }
 
 typedef struct {
-    ParticlePullField *field;
+    EE_PTR(ParticlePullField) field;
 } ParticlePullWork;
 
 void pppKeGrvEff(ScriptWork *object, const ParticlePullKey *msg, T6_PrEnt *ctx)
@@ -679,7 +679,7 @@ void pppKeGrvEff(ScriptWork *object, const ParticlePullKey *msg, T6_PrEnt *ctx)
     Vec4 delta;
     ScriptWork *base = object;
     s32 *slots = PROPERTY_SLOTS(ctx);
-    ParticlePullWork *wk = (ParticlePullWork *)(base->data + WORK_OFFSET(slots[2]));
+    ParticlePullWork *wk = (ParticlePullWork *)(base->data + slots[2]);
     s32 frame = base->frameTime;
 
     if (frame == msg->frameTime) {
@@ -689,13 +689,13 @@ void pppKeGrvEff(ScriptWork *object, const ParticlePullKey *msg, T6_PrEnt *ctx)
         }
     }
     if (g_pppUpdatePaused == 0) {
-        ParticlePullField *tgt = wk->field;
+        ParticlePullField *tgt = EE_GET(ParticlePullField *, wk->field);
         if (tgt != PARTICLE_NO_TARGET) {
-            Vec4 *position = (Vec4 *)(base->data + WORK_OFFSET(slots[0]));
-            Vec4 *velocity = (Vec4 *)(base->data + WORK_OFFSET(slots[1]));
+            Vec4 *position = (Vec4 *)(base->data + slots[0]);
+            Vec4 *velocity = (Vec4 *)(base->data + slots[1]);
             float len;
 
-            sceVu0SubVector(&delta, tgt->center, position);
+            sceVu0SubVector(&delta, EE_GET(Vec4 *, tgt->center), position);
             len = KeVu0VecLen(&delta);
             sceVu0Normalize(&delta, &delta);
             if (len < tgt->radius) {
@@ -714,7 +714,7 @@ void pppKeHitBall(ScriptWork *base, const ParticleSphereKey *msg, T6_PrEnt *ctx)
 
     if (base->frameTime == msg->frameTime) {
         w = SLOT_WORK(ParticleSphere, base, ctx, 1);
-        w->center = SLOT_WORK(Vec4, base, ctx, 0);
+        w->center = EE_PUT(SLOT_WORK(Vec4, base, ctx, 0));
         w->radius = msg->radius;
     }
 }
@@ -752,7 +752,7 @@ void pppKeHitBornStep(ScriptWork *base, ParticleHitMessage *msg, T6_PrEnt *ctx)
                 if (m == 0) {
                     return;
                 }
-                m->user = base;
+                m->user = EE_PUT(base);
             }
             src = SLOT_WORK(Vec4, base, ctx, 0);
             dst = SCRIPT_WORK_FIELD(m, &msg->target);
@@ -794,20 +794,20 @@ void pppKeHitChkPxB(ScriptWork *base, ParticleHitMessage *msg, T6_PrEnt *ctx)
         }
     }
     if (g_pppUpdatePaused == 0) {
-        sphere = hit->sphere;
+        sphere = EE_GET(ParticleSphere *, hit->sphere);
         if (sphere != PARTICLE_NO_TARGET) {
             position = SLOT_WORK(Vec4, base, ctx, 0);
             velocity = SLOT_WORK(Vec4, base, ctx, 1);
             if (sphere->radius != 0.0f) {
                 ball.radius = sphere->radius;
-                sceVu0SubVector(&ball.origin, position, sphere->center);
+                sceVu0SubVector(&ball.origin, position, EE_GET(Vec4 *, sphere->center));
                 sceVu0CopyVector(&ball.displacement, velocity);
                 if (KeVu0ItrsBallLine(&ball) != 0) {
                     if (!(ball.t < D_005744A8) && !(ball.t > 1.0f)) {
                         hit->flags |= PARTICLE_HIT_FOUND;
                         sceVu0ScaleVector(&offset, &ball.displacement, ball.t);
                         sceVu0AddVector(&offset, &offset, &ball.origin);
-                        sceVu0AddVector(&hit->position, hit->sphere->center, &offset);
+                        sceVu0AddVector(&hit->position, EE_GET(Vec4 *, EE_GET(ParticleSphere *, hit->sphere)->center), &offset);
                         if (hit->flags & PARTICLE_HIT_STOP) {
                             KeVu0SubVecXYZ(velocity, &hit->position, position);
                             base->frameTime = 0xFFFF0000;
@@ -885,7 +885,7 @@ void pppKeMatSNCon(ScriptWork *base, T6_PrEnt *ctx) {
 
 void pppKeParMatR(ScriptWork *o)
 {
-    ScriptWork *p = o->user;
+    ScriptWork *p = EE_GET(struct ScriptWork *, o->user);
     float rot[4][4];
     Vec4 pos;
 
@@ -946,7 +946,7 @@ void pppKeTkFadeDraw(ScriptWork *base, ParticleClutKey *key, T6_PrEnt *ctx)
 
         col0 = key->endColor;
         buf->steps.quad[1] = q;
-        e = &g_PppCurrentHeapMgr->res[idx];
+        e = &EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[idx];
         {
             u64 packed = ((u64)e->tex0Hi << 32) | (u64)e->tex0Lo;
             __builtin_memcpy(&tex0, &packed, sizeof(tex0));

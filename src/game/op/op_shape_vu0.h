@@ -49,12 +49,12 @@ static inline u8 *opShapeTransform(const OpShapePacket *shape, const ShapeDrawPa
                                    u8 *out, u32 *drawn, int corners, const Vu0Vec *fog)
 {
     const Vu0Vec *bounds = &vu0_regs.vf[12];
-    const void *depthMatrix = draw->secondMatrix != 0 || fog == 0 ? draw->secondMatrix : draw->matrix;
+    const void *depthMatrix = draw->secondMatrix != 0 || fog == 0 ? EE_GET(void *, draw->secondMatrix) : EE_GET(void *, draw->matrix);
     Vu0Vec matrix[4], second[4], scale = vu0m_scalev(opMdBytes(draw->color.word), 1.0f / 128.0f, 4);
     u64 tex0 = (u64)shape->tex0.value + (((u64)(u16)draw->params.p1 << 37) | (u16)draw->params.p0);
     int i, k;
 
-    vu0m_load4(matrix, draw->matrix);
+    vu0m_load4(matrix, EE_GET(void *, draw->matrix));
     if (depthMatrix != 0) {
         vu0m_load4(second, depthMatrix);
     }

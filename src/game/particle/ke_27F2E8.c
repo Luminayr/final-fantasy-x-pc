@@ -16,16 +16,16 @@ void KeLnsShpPlay_Reset(ParticleFrameCursor *dst, DISC_WORD(ShapeAnimation) *p) 
 
 void KeLnsShpPlay_Step(ParticleShapePlayer *p)
 {
-    ParticleFrameCursor *pos = p->pos;
+    ParticleFrameCursor *pos = EE_GET(ParticleFrameCursor *, p->pos);
     ShapeFrame *key;
     union { u8 b; } prev; /* DEBT(TYPE): preserve the previous byte without an extra zero extension. */
 
     pos->elapsed += 0x200;
-    key = &DISC_PTR(ShapeAnimation, *p->anim)->frames[pos->frame.index];
+    key = &DISC_PTR(ShapeAnimation, *EE_GET(u32 *, p->anim))->frames[pos->frame.index];
     if ((s16)pos->elapsed >= key->duration) {
         pos->elapsed -= key->duration;
         prev.b = pos->frame.index++;
-        if (pos->frame.index >= DISC_PTR(ShapeAnimation, *p->anim)->packetCount) {
+        if (pos->frame.index >= DISC_PTR(ShapeAnimation, *EE_GET(u32 *, p->anim))->packetCount) {
             if (key->flags & 0x80) {
                 pos->frame.index = 0;
                 pos->elapsed = 0;
@@ -39,14 +39,14 @@ void KeLnsShpPlay_Step(ParticleShapePlayer *p)
 
 void KeLnsShpPlay_Draw(ParticleShapePlayer *p)
 {
-    DISC_WORD(ShapeAnimation) *anim = p->anim;
-    ParticleFrameCursor *pos = p->pos;
+    DISC_WORD(ShapeAnimation) *anim = EE_GET(u32 *, p->anim);
+    ParticleFrameCursor *pos = EE_GET(ParticleFrameCursor *, p->pos);
     ShapeFrame *key = &DISC_PTR(ShapeAnimation, *anim)->frames[pos->frame.index];
 
     p->draw.field18 = 0;
     *(u32 *)&p->draw.params = 0; /* DEBT(CAST): clear the first two parameters with one word store. */
     p->draw.params.otIndex = 0x11;
-    p->draw.packet = g_pppPacketPtr;
+    p->draw.packet = EE_PUT(g_pppPacketPtr);
     p->draw.flags |= 0xB0;
     g_pppPacketPtr = op_shape_draw(shapePacketAt(DISC_PTR(ShapeAnimation, *anim), key->offset), &p->draw);
 }
@@ -66,14 +66,14 @@ void KeLnsLp_Update(ParticleLensUpdate *arg)
     ParticleLensWork *w;
     float len;
 
-    w = arg->work;
-    sceVu0CopyMatrix(mat1, arg->view);
+    w = EE_GET(ParticleLensWork *, arg->work);
+    sceVu0CopyMatrix(mat1, EE_GET(Vec4 *, arg->view));
     if (w->directional != 0) {
         sceVu0CopyMatrix(mat0, mat1);
         mat0[3].x = 0.0f;
         mat0[3].y = 0.0f;
         mat0[3].z = 0.0f;
-        sceVu0ApplyMatrix(&v0.vec, mat0, arg->position);
+        sceVu0ApplyMatrix(&v0.vec, mat0, EE_GET(Vec4 *, arg->position));
         sceVu0ScaleVector(&v1.vec, &mat1[3], -1.0f);
         sceVu0SubVector(&delta, &v1.vec, &v0.vec);
     } else {
@@ -99,7 +99,7 @@ void KeLnsLp_Update(ParticleLensUpdate *arg)
     }
 
     sceVu0UnitMatrix(w->transform);
-    sceVu0ApplyMatrix(&w->transform[3], mat1, arg->position);
+    sceVu0ApplyMatrix(&w->transform[3], mat1, EE_GET(Vec4 *, arg->position));
     if (delta.x == 0.0f && delta.y == 0.0f) {
         sceVu0CopyVector(&w->basis.rows[3], &w->transform[3]);
     } else {
@@ -190,8 +190,8 @@ void KeLnsLine_Draw(ParticleLineDraw *arg, int flags)
     float m1[4][4];
     ParticleShapePlayer pl;
     u8 pad[0x10];
-    KeLnsSlot *s = arg->slot;
-    ParticleLensWork *lens = s->lens;
+    KeLnsSlot *s = EE_GET(KeLnsSlot *, arg->slot);
+    ParticleLensWork *lens = EE_GET(ParticleLensWork *, s->lens);
     float py;
     float px;
     float sx;
@@ -216,12 +216,12 @@ void KeLnsLine_Draw(ParticleLineDraw *arg, int flags)
         m0[3][2] = g_pppWorldViewTranslationZ + lens->position[2];
     }
     {
-        DISC_WORD(ShapeAnimation) *anim = s->anim;
-        pl.anim = anim;
+        DISC_WORD(ShapeAnimation) *anim = EE_GET(u32 *, s->anim);
+        pl.anim = EE_PUT(anim);
     }
     pl.draw.color.word = arg->color.word;
     pl.draw.flags = flags;
-    pl.draw.matrix = m1;
+    pl.draw.matrix = EE_PUT(m1);
     pl.draw.secondMatrix = 0;
     __builtin_memset(&pl.draw.params, 0, sizeof(u32));
     pl.draw.params.otIndex = 0;
@@ -264,7 +264,7 @@ void KeLnsLine_Draw(ParticleLineDraw *arg, int flags)
     while (cnt > 0) {
         float f = it->fraction;
 
-        pl.pos = &it->cursor;
+        pl.pos = EE_PUT(&it->cursor);
         KeLnsShpPlay_Step(&pl);
         cnt--;
         it++;
@@ -274,9 +274,9 @@ void KeLnsLine_Draw(ParticleLineDraw *arg, int flags)
         m0[3][1] = py;
         pl.draw.color.channel[3] = (u8)(u32)((double)t * ((double)f * 0.75 + 0.25));
         f *= arg->scale;
-        m0[0][0] = lens->transform[0].x * f * arg->axisScale[0];
-        m0[1][1] = lens->transform[1].y * f * arg->axisScale[1];
-        sceVu0MulMatrix(m1, arg->matrix, m0);
+        m0[0][0] = lens->transform[0].x * f * EE_GET(float *, arg->axisScale)[0];
+        m0[1][1] = lens->transform[1].y * f * EE_GET(float *, arg->axisScale)[1];
+        sceVu0MulMatrix(m1, EE_GET(void *, arg->matrix), m0);
         KeLnsShpPlay_Draw(&pl);
     }
 }
@@ -285,7 +285,7 @@ void KeLnsLine_SetShp(KeLnsSlot *s, DISC_WORD(ShapeAnimation) *anim, int seed)
 {
     int i;
 
-    s->anim = anim;
+    s->anim = EE_PUT(anim);
     for (i = 0; i < s->count; i++) {
         KeLnsShpPlay_Reset(&s->items[i].cursor, anim);
     }
@@ -302,7 +302,7 @@ void KeLnsLine_SetShp(KeLnsSlot *s, DISC_WORD(ShapeAnimation) *anim, int seed)
 void KeLnsLine_Init(KeLnsSlot *o) {
     o->anim = 0;
     o->flags = 0;
-    o->lens = (void *)&g_KeLensDummy;
+    o->lens = EE_PUT((void *)&g_KeLensDummy);
 }
 
 
@@ -311,8 +311,8 @@ void KeLnsAttach_Draw(ParticleAttachDraw *arg, int flags)
     float m[4][4];
     ParticleShapePlayer pl;
     u8 pad[0x10];
-    AttachWork *w = arg->work;
-    ParticleLensWork *lens = w->lens;
+    AttachWork *w = EE_GET(AttachWork *, arg->work);
+    ParticleLensWork *lens = EE_GET(ParticleLensWork *, w->lens);
     float s;
 
     if (lens != (void *)&g_KeLensDummy && w->anim != 0 && lens->basis.offset.intensity != 0.0f) {
@@ -327,22 +327,22 @@ void KeLnsAttach_Draw(ParticleAttachDraw *arg, int flags)
         s = arg->scale;
         m[0][0] *= s;
         m[1][1] *= s;
-        sceVu0ScaleVector(m[0], m[0], arg->axisScale[0]);
-        sceVu0ScaleVector(m[1], m[1], arg->axisScale[1]);
-        sceVu0ScaleVector(m[2], m[2], arg->axisScale[2]);
-        sceVu0MulMatrix(m, arg->matrix, m);
+        sceVu0ScaleVector(m[0], m[0], EE_GET(float *, arg->axisScale)[0]);
+        sceVu0ScaleVector(m[1], m[1], EE_GET(float *, arg->axisScale)[1]);
+        sceVu0ScaleVector(m[2], m[2], EE_GET(float *, arg->axisScale)[2]);
+        sceVu0MulMatrix(m, EE_GET(void *, arg->matrix), m);
         {
             u32 col = arg->color.word;
             ParticleFrameCursor *pos = &w->cursor;
             float alpha = lens->basis.offset.intensity;
             pl.draw.color.word = col;
-            pl.pos = pos;
+            pl.pos = EE_PUT(pos);
             pl.draw.color.channel[3] = (u8)((float)pl.draw.color.channel[3] * alpha);
         }
         pl.anim = w->anim;
         KeLnsShpPlay_Step(&pl);
         pl.draw.flags = flags;
-        pl.draw.matrix = m;
+        pl.draw.matrix = EE_PUT(m);
         pl.draw.secondMatrix = 0;
         __builtin_memset(&pl.draw.params, 0, sizeof(u32));
         __builtin_memset((u8 *)&pl.draw.params + offsetof(ShapeParams, otIndex), 0, sizeof(u32));
@@ -352,7 +352,7 @@ void KeLnsAttach_Draw(ParticleAttachDraw *arg, int flags)
 
 void KeLnsAttach_Init(AttachWork *o) {
     o->anim = 0;
-    o->lens = (void *)&g_KeLensDummy;
+    o->lens = EE_PUT((void *)&g_KeLensDummy);
 }
 
 void KeLnsStretch_Draw(ParticleTimedDraw *arg, int flags)
@@ -360,8 +360,8 @@ void KeLnsStretch_Draw(ParticleTimedDraw *arg, int flags)
     float m[4][4];
     ParticleShapePlayer pl;
     u8 pad[0x10];
-    AttachWork *w = arg->work;
-    ParticleLensWork *lens = w->lens;
+    AttachWork *w = EE_GET(AttachWork *, arg->work);
+    ParticleLensWork *lens = EE_GET(ParticleLensWork *, w->lens);
     float s;
     float a;
 
@@ -386,10 +386,10 @@ void KeLnsStretch_Draw(ParticleTimedDraw *arg, int flags)
         m[3][1] = g_pppWorldViewMatrix[3].y + lens->position[1];
         m[3][2] = g_pppWorldViewMatrix[3].z + lens->position[2];
     }
-    sceVu0ScaleVector(m[0], m[0], arg->axisScale[0]);
-    sceVu0ScaleVector(m[1], m[1], arg->axisScale[1]);
-    sceVu0ScaleVector(m[2], m[2], arg->axisScale[2]);
-    sceVu0MulMatrix(m, arg->matrix, m);
+    sceVu0ScaleVector(m[0], m[0], EE_GET(float *, arg->axisScale)[0]);
+    sceVu0ScaleVector(m[1], m[1], EE_GET(float *, arg->axisScale)[1]);
+    sceVu0ScaleVector(m[2], m[2], EE_GET(float *, arg->axisScale)[2]);
+    sceVu0MulMatrix(m, EE_GET(void *, arg->matrix), m);
     s = lens->distanceXY / (float)arg->mode;
     pl.draw.color.word = arg->color.word;
     a = (s > 1.0f) ? 1.0f : s;
@@ -397,13 +397,13 @@ void KeLnsStretch_Draw(ParticleTimedDraw *arg, int flags)
         u8 b = pl.draw.color.channel[3];
         ParticleFrameCursor *pos = &w->cursor;
         float alpha = lens->basis.offset.intensity;
-        pl.pos = pos;
+        pl.pos = EE_PUT(pos);
         pl.draw.color.channel[3] = (u8)((float)b * alpha * a);
     }
     pl.anim = w->anim;
     KeLnsShpPlay_Step(&pl);
     pl.draw.flags = flags;
-    pl.draw.matrix = m;
+    pl.draw.matrix = EE_PUT(m);
     pl.draw.secondMatrix = 0;
     __builtin_memset(&pl.draw.params, 0, sizeof(u32));
     pl.draw.params.otIndex = 0;
@@ -412,13 +412,13 @@ void KeLnsStretch_Draw(ParticleTimedDraw *arg, int flags)
 }
 
 void KeLnsAttach_SetShp(AttachWork *w, DISC_WORD(ShapeAnimation) *p) {
-    w->anim = p;
+    w->anim = EE_PUT(p);
     KeLnsShpPlay_Reset(&w->cursor, p);
 }
 
 void KeLnsStretch_Init(AttachWork *o) {
     o->anim = 0;
-    o->lens = (void *)&g_KeLensDummy;
+    o->lens = EE_PUT((void *)&g_KeLensDummy);
 }
 
 void KeLnsScale_Draw(ParticleTimedDraw *arg, int flags)
@@ -426,8 +426,8 @@ void KeLnsScale_Draw(ParticleTimedDraw *arg, int flags)
     float m[4][4];
     ParticleShapePlayer pl;
     u8 pad[0x10];
-    AttachWork *w = arg->work;
-    ParticleLensWork *lens = w->lens;
+    AttachWork *w = EE_GET(AttachWork *, arg->work);
+    ParticleLensWork *lens = EE_GET(ParticleLensWork *, w->lens);
     float r;
     float inv;
     float s;
@@ -473,21 +473,21 @@ void KeLnsScale_Draw(ParticleTimedDraw *arg, int flags)
         m[1][1] = r * arg->scale + arg->scale;
         break;
     }
-    sceVu0ScaleVector(m[0], m[0], arg->axisScale[0]);
-    sceVu0ScaleVector(m[1], m[1], arg->axisScale[1]);
-    sceVu0MulMatrix(m, arg->matrix, m);
+    sceVu0ScaleVector(m[0], m[0], EE_GET(float *, arg->axisScale)[0]);
+    sceVu0ScaleVector(m[1], m[1], EE_GET(float *, arg->axisScale)[1]);
+    sceVu0MulMatrix(m, EE_GET(void *, arg->matrix), m);
     {
         u32 col = arg->color.word;
         ParticleFrameCursor *pos = &w->cursor;
         float alpha = lens->basis.offset.intensity;
         pl.draw.color.word = col;
-        pl.pos = pos;
+        pl.pos = EE_PUT(pos);
         pl.draw.color.channel[3] = (u8)((float)pl.draw.color.channel[3] * alpha * inv);
     }
     pl.anim = w->anim;
     KeLnsShpPlay_Step(&pl);
     pl.draw.flags = flags;
-    pl.draw.matrix = m;
+    pl.draw.matrix = EE_PUT(m);
     pl.draw.secondMatrix = 0;
     __builtin_memset(&pl.draw.params, 0, sizeof(u32));
     pl.draw.params.otIndex = 0;
@@ -497,5 +497,5 @@ void KeLnsScale_Draw(ParticleTimedDraw *arg, int flags)
 
 void KeLnsScale_Init(AttachWork *o) {
     o->anim = 0;
-    o->lens = (void *)&g_KeLensDummy;
+    o->lens = EE_PUT((void *)&g_KeLensDummy);
 }

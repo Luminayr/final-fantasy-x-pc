@@ -97,7 +97,7 @@ void AtelExecDrawShape(void) {
     shapeWork.draw.flags = 0x70;
     mode = 1;
     shapeWork.draw.field00 = 0;
-    shapeWork.draw.matrix = &mat;
+    shapeWork.draw.matrix = EE_PUT(&mat);
     shapeWork.draw.secondMatrix = 0;
     shapeWork.draw.params.p0 = 0;
     shapeWork.draw.params.p1 = 0;
@@ -129,7 +129,7 @@ void AtelExecDrawShape(void) {
                 }
                 mode = e->drawMode;
             }
-            shapeWork.draw.packet = ptr;
+            shapeWork.draw.packet = EE_PUT(ptr);
             if (g_AtelShapeBufferLimit > (uptr)ptr + op_shape_packet_size(shape)) {
                 ptr = op_shape_draw(shape, &shapeWork.draw);
             } else {

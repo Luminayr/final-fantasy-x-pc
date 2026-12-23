@@ -187,14 +187,14 @@ void opp_anm(ScriptThread *thread, OpusPool *b)
     }
     {
         r3 = (uptr)b->packetCursor;
-        dst->matrix = p;
-        dst->packet = (void *)r3;
+        dst->matrix = EE_PUT(p);
+        dst->packet = EE_PUT((void *)r3);
     }
     p = thread->scratch.bytes;
     if (sub->data.draw.params.half[1] != 0) {
         {
             u8 *a1 = m80;
-            dst->secondMatrix = p;
+            dst->secondMatrix = EE_PUT(p);
             op_m_copy(p, a1);
         }
         thread->scratch.matrix[3][2] += (float)sub->data.draw.params.half[1] * 0.0625f;
@@ -434,7 +434,7 @@ void opp_anm_sippo(ScriptThread *th_, OpusPool *b_)
         r2 = sub->data.draw.params.word;
         ACD_SEQ();
         th->result.shape.field18 = 0;
-        *(u8 **)&th->result.shape.matrix = m80;
+        th->result.shape.matrix = EE_PUT(m80);
         *(u32 *)&th->result.shape.params.otIndex = r2;
         idx = res->head;
         a1 = (sptr)sp.b;
@@ -484,7 +484,7 @@ void opp_anm_sippo(ScriptThread *th_, OpusPool *b_)
         {
             a0 = (u32)n0;
             if (sub->data.draw.params.half[1] != 0) {
-                th->result.shape.secondMatrix = (u8 *)n0;
+                th->result.shape.secondMatrix = EE_PUT((u8 *)n0);
                 {
                     u8 *a2m;
                     s32 h;
@@ -503,7 +503,7 @@ void opp_anm_sippo(ScriptThread *th_, OpusPool *b_)
                 th->result.shape.secondMatrix = 0;
             }
         }
-        th->result.shape.packet = pkt;
+        th->result.shape.packet = EE_PUT(pkt);
         {
             DRAW_TRAIL_SEGMENT(rv, w, sub, sp.dst, th, r3, a0);
         }
@@ -788,7 +788,7 @@ void opp_anm_yodare(ScriptThread *th_, OpusPool *b_)
         c80 = 0x80;
         th->result.shape.field18 = 0;
         m80 = (u8 *)th->m80;
-        *(u8 **)&th->result.shape.matrix = m80;
+        th->result.shape.matrix = EE_PUT(m80);
         th->result.shape.flags = c80;
         c4 = res->capacity;
         th->result.words[2] = 0;
@@ -853,14 +853,14 @@ void opp_anm_yodare(ScriptThread *th_, OpusPool *b_)
                 op_mul_m(m80a, (u8 *)n0, m100);
             }
             if (sub->data.draw.params.half[1] != 0) {
-                th->result.shape.secondMatrix = m100;
+                th->result.shape.secondMatrix = EE_PUT(m100);
                 lim = (float)sub->data.draw.params.half[1];
                 th->scratch.matrix[3][2] += lim * 0.0625f;
                 op_mul_m(m100, (u8 *)n0, m100);
             } else {
                 th->result.shape.secondMatrix = 0;
             }
-            th->result.shape.packet = sp.pkt;
+            th->result.shape.packet = EE_PUT(sp.pkt);
             YOD_SEQ();
             {
                 DRAW_TRAIL_SEGMENT(rv, w, sub, sp.dst, th, r3, p4);
@@ -1003,8 +1003,8 @@ void opp_dtt(ScriptThread *th, OpusPool *b)
 
         v0p = (u8 *)th->m2C0;
         dim = tp[1];
-        w->tbl = v0p;
-        w->mtx = v0p;
+        w->tbl = EE_PUT(v0p);
+        w->mtx = EE_PUT(v0p);
         DTT_SEQ();
         f2 = (float)(s32)dim * k;
         f4 = 0.00390625f;
@@ -1055,7 +1055,7 @@ void opp_dtt(ScriptThread *th, OpusPool *b)
             bits |= hi;
             e = pkt + 0x10;
             w->tex0 = bits;
-            w->out = e;
+            w->out = EE_PUT(e);
             q50 = g->scissor.ad.data;
             w->scissor = q50;
             q40 = g->xyoffset.ad.data;
@@ -1064,7 +1064,7 @@ void opp_dtt(ScriptThread *th, OpusPool *b)
         }
     }
     if (KeHaze_MkGifPk(w)) {
-        u8 *e = w->out;
+        u8 *e = EE_GET(u8 *, w->out);
         b->packetCursor = e;
         op_packet_add_ot_model((OpChain10 *)pkt, (s32)(e - pkt) >> 4, w->depth / 0x3000, 0);
     }
@@ -1169,9 +1169,9 @@ void opp_anmm(ScriptThread *th_, OpusPool *b_)
         h4 = hd->drawParams.word;
         n = 0;
         draw->field18 = 0;
-        draw->secondMatrix = m80;
+        draw->secondMatrix = EE_PUT(m80);
         AMM_SEQ();
-        *(u8 **)&draw->matrix = m80;
+        draw->matrix = EE_PUT(m80);
         th->result.words[3] = h4;
         h4 = (uptr)sp.b;
         cnt = hd->count;
@@ -1347,7 +1347,7 @@ dispatch:
             offset = (e->control.state.frame + an->frames)->offset;
             pk = sp.pkt;
             packet = (OpShapePacket *)(offset + (sptr)an);
-            th->result.shape.packet = pk;
+            th->result.shape.packet = EE_PUT(pk);
             sp.pkt = op_shape_draw(packet, (ShapeDrawParams *)a1);
         }
         goto cont_reload; /* DEBT(GOTO): rotated loop; structured loop likely original */

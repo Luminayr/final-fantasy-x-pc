@@ -121,9 +121,9 @@ void op_part_fp_init(ScriptSub *o)
     HeapCfg *c = o->data.particle.config;
     HeapMgr *m = &g_OpPartHeapMgr;
 
-    m->res = DISC_PTR(struct T6_LtRes, c->res);
-    m->tbl = DISC_PTR(DISC_WORD(ShapeAnimation), c->tbl);
-    m->grp = DISC_PTR(struct T6_LtGrp, c->grp);
+    m->res = EE_PUT(DISC_PTR(struct T6_LtRes, c->res));
+    m->tbl = EE_PUT(DISC_PTR(DISC_WORD(ShapeAnimation), c->tbl));
+    m->grp = EE_PUT(DISC_PTR(struct T6_LtGrp, c->grp));
     g_PppCurrentHeapMgr = m;
     if (op_part_init_check(c) == 0) {
         _pppInitData(c, D_0036F210);
@@ -138,9 +138,9 @@ void op_part_init(ScriptSub *o)
     s16 i;
     int key;
 
-    m->res = DISC_PTR(struct T6_LtRes, c->res);
-    m->tbl = DISC_PTR(DISC_WORD(ShapeAnimation), c->tbl);
-    m->grp = DISC_PTR(struct T6_LtGrp, c->grp);
+    m->res = EE_PUT(DISC_PTR(struct T6_LtRes, c->res));
+    m->tbl = EE_PUT(DISC_PTR(DISC_WORD(ShapeAnimation), c->tbl));
+    m->grp = EE_PUT(DISC_PTR(struct T6_LtGrp, c->grp));
     g_PppCurrentHeapMgr = m;
     key = (o->resourceIndex << 16) + o->serial;
     for (i = 0; i < OP_PARTICLE_SLOTS; i++) {
@@ -175,9 +175,9 @@ int op_part_run(ScriptSub *o)
     int r;
 
     g_PppCurrentHeapMgr = m;
-    m->res = DISC_PTR(struct T6_LtRes, c->res);
-    m->tbl = DISC_PTR(DISC_WORD(ShapeAnimation), c->tbl);
-    m->grp = DISC_PTR(struct T6_LtGrp, c->grp);
+    m->res = EE_PUT(DISC_PTR(struct T6_LtRes, c->res));
+    m->tbl = EE_PUT(DISC_PTR(DISC_WORD(ShapeAnimation), c->tbl));
+    m->grp = EE_PUT(DISC_PTR(struct T6_LtGrp, c->grp));
     r = _pppRunPart(s, 0x30);
     if (r != 0) {
         g_PppCurrentHeapMgr = m;

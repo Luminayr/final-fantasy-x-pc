@@ -1089,15 +1089,15 @@ u16 *opu_mdc(ScriptThread *th, u16 *pc)
             {
                 float *fp_v1 = OPUS_FLOAT_AT(sub, (s16)pc[6]);
                 float fv, fv2;
-                m100->matrix = mC0;
-                m100->localMatrix = slot;
+                m100->matrix = EE_PUT(mC0);
+                m100->localMatrix = EE_PUT(slot);
                 fv = *fp_v1;
                 pc += 7;
                 fv2 = fv;
                 entryIndex = (int)fv2;
             }
             ent = &mdc->entries[entryIndex];
-            op_mul_m(slot, slot, ent->mat);
+            op_mul_m(slot, slot, EE_GET(void *, ent->mat));
             op_mul_m(mC0, loc, slot);
             op_mul_m(mC0, th->m2C0[0], mC0);
             op_md_chara_path3(mdcModel(ent), m100);

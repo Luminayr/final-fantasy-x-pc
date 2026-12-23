@@ -15,8 +15,8 @@ u8 *TOAdpShapeCursorId8Id9(void *a, int b, int c, int d);
 
 
 typedef struct ParticleShapePlayer {
-    DISC_WORD(ShapeAnimation) *anim;
-    ParticleFrameCursor *pos;
+    EE_PTR(DISC_WORD(ShapeAnimation)) anim;
+    EE_PTR(ParticleFrameCursor) pos;
     u8 pad8[8];
     ShapeDrawParams draw;
 } ParticleShapePlayer;
@@ -25,7 +25,7 @@ void KeLnsShpPlay_Step(ParticleShapePlayer *p);
 void KeLnsShpPlay_Draw(ParticleShapePlayer *p);
 
 /* ---- #88 c_29B560 ---- */
-extern struct Oef2Hdr *g_OpEtEncountOef2Hdr;
+extern EE_PTR(struct Oef2Hdr) g_OpEtEncountOef2Hdr;      /* a member of g_OpusHandlePool */
 void op_et_encount_effect_on(int a, int b);
 
 /* ---- #91, #92 c_2D1D68 ---- */

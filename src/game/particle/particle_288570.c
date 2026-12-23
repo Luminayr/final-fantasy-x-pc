@@ -207,11 +207,11 @@ void KeShpTrail_Draw(ScriptWork *base, ParticleTrailKey *ev, T6_PrEnt *ctx)
     sceVu0DivVector(&wk.colorStep, &wk.previous, seg);
     w = SLOT_WORK(ParticleTrail, base, ctx, 0);
     wk.shape.draw.flags = 0x80;
-    ref = &g_PppCurrentHeapMgr->tbl[ev->id];
+    ref = &EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[ev->id];
     wk.shape.draw.field18 = 0;
     anm = DISC_PTR(ShapeAnimation, *ref);
     ent = &anm->frames[w->frame];
-    wk.shape.draw.matrix = wk.projected;
+    wk.shape.draw.matrix = EE_PUT(wk.projected);
     __builtin_memset(&wk.shape.draw.params, 0, sizeof(u32));
     wk.shape.draw.secondMatrix = 0;
     wk.shape.draw.params.otIndex = 0;
@@ -249,7 +249,7 @@ void KeShpTrail_Draw(ScriptWork *base, ParticleTrailKey *ev, T6_PrEnt *ctx)
         VU0_KE_SCALE_XYZ(&wk.projected[1], &wk.basis[1], t);
         VU0_KE_APPLY_MATRIX(&wk.projected[3], g_pppWorldViewMatrix, &wk.current);
         VU0_MUL_MATRIX(wk.projected, g_pppScreenMatrix, wk.projected);
-        wk.shape.draw.packet = g_pppPacketPtr;
+        wk.shape.draw.packet = EE_PUT(g_pppPacketPtr);
         g_pppPacketPtr = op_shape_draw(shape, &wk.shape.draw);
         if (n == 0) {
             goto done; /* DEBT(FAKE): a break here makes the compiler rotate the loop */ /* DEBT(GOTO): preserve ee-gcc CFG */
@@ -342,11 +342,11 @@ void KeShpTrailGrad_Draw(ScriptWork *base, ParticleGradientKey *ev, T6_PrEnt *ct
     sceVu0DivVector(&wk.colorStep, &wk.previous, seg);
     w = SLOT_WORK(ParticleTrail, base, ctx, 0);
     wk.shape.draw.flags = 0x80;
-    ref = &g_PppCurrentHeapMgr->tbl[ev->id];
+    ref = &EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[ev->id];
     wk.shape.draw.field18 = 0;
     anm = DISC_PTR(ShapeAnimation, *ref);
     ent = &anm->frames[w->frame];
-    wk.shape.draw.matrix = wk.projected;
+    wk.shape.draw.matrix = EE_PUT(wk.projected);
     wk.shape.draw.params.depthBias = 0;
     wk.shape.draw.params.otIndex = 0;
     wk.shape.draw.params.p1 = 0;
@@ -388,7 +388,7 @@ void KeShpTrailGrad_Draw(ScriptWork *base, ParticleGradientKey *ev, T6_PrEnt *ct
         VU0_KE_SCALE_XYZ(&wk.projected[1], &wk.basis[1], t);
         VU0_KE_APPLY_MATRIX(&wk.projected[3], g_pppWorldViewMatrix, &wk.current);
         VU0_MUL_MATRIX(wk.projected, g_pppScreenMatrix, wk.projected);
-        wk.shape.draw.packet = g_pppPacketPtr;
+        wk.shape.draw.packet = EE_PUT(g_pppPacketPtr);
         g_pppPacketPtr = op_shape_draw(shape, &wk.shape.draw);
     skip:
         if (n == 0) {

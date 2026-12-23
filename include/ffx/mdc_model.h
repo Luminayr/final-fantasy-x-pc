@@ -5,8 +5,8 @@
 
 /* One entry per model exported by op_mdc_all_make_main or opus_mdc_make_mimic. */
 typedef struct MdcModelEntry {
-    u8 *pkt;
-    void *mat;
+    EE_PTR(u8) pkt;
+    EE_PTR(void) mat;
     u16 flags;
     u16 model_idx;
     u32 padC;
@@ -15,11 +15,11 @@ typedef struct MdcModelEntry {
 /* Character effect packets expose an OMD header after construction. */
 static inline struct OmdH *mdcModel(const MdcModelEntry *entry)
 {
-    return (struct OmdH *)entry->pkt;
+    return (struct OmdH *)EE_GET(u8 *, entry->pkt);
 }
 
 typedef struct MdcHdr {
-    struct Chr *chr;
+    EE_PTR(struct Chr) chr;
     u16 count;
     u8 mode;
     u8 pad7[9];

@@ -11,7 +11,7 @@
 #include "ffx/op_sif_ext.h"
 
 void pppDrawFilterScrollInit(U4WrapKey *key, U4WrapPos *w) {
-    w->key = key;
+    w->key = EE_PUT(key);
     w->y = 0;
     w->x = 0;
 }
@@ -175,10 +175,10 @@ int KeBornPtBurst(ScriptWork *base, const ParticlePointEvent *event, ParticlePoi
     u8 count = burstCount;
     int idx;
 
-    pts = base->pts;
-    grp = &g_PppCurrentHeapMgr->grp[(s16)groupIndex];
+    pts = EE_GET(T6_LtPt *, base->pts);
+    grp = &EE_GET(struct T6_LtGrp *, g_PppCurrentHeapMgr->grp)[(s16)groupIndex];
     if (pts == 0) {
-        pts = DISC_PTR(T6_LtPt, g_PppCurrentHeapMgr->res[grp->res].pts);
+        pts = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[grp->res].pts);
     }
     if (rand_mode != 0) {
         idx = KeVu0RndI() % grp->n;

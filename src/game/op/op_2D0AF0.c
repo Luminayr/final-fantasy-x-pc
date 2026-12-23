@@ -29,7 +29,7 @@ void op_md_white_vectors(W10MultiplierCount *info, sptr unused, void *arg2)
 {
     ModelRenderScratch *scratch = arg2;
     int remaining = info->count;
-    Vec4 *value = (Vec4 *)scratch->normals;
+    Vec4 *value = (Vec4 *)EE_GET(u8 *, scratch->normals);
 
     if (remaining > 0) {
         do {
@@ -49,12 +49,12 @@ void func_002D0F50(void) {
 
 void op_md_normal_light4_plus_ffx(OmdH *a0, OpMdDrawReq *a1, ModelRenderScratch *a2)
 {
-    u8 *w = a2->normals;
+    u8 *w = EE_GET(u8 *, a2->normals);
     u8 *w_c0 = w + 0xC0;
 
     op_ffxlight_to_omdlight(w + 0x80, w_c0, w + 0x100);
-    op_matrix_light4_vector((Vec4 *)(w + 0x40), a1->lightPositions, (Vec4 *)a1->localMatrix);
-    op_matrix_light4_vector((Vec4 *)w_c0, (Vec4 *)w_c0, (Vec4 *)a1->localMatrix);
+    op_matrix_light4_vector((Vec4 *)(w + 0x40), EE_GET(struct Vec4 *, a1->lightPositions), (Vec4 *)EE_GET(void *, a1->localMatrix));
+    op_matrix_light4_vector((Vec4 *)w_c0, (Vec4 *)w_c0, (Vec4 *)EE_GET(void *, a1->localMatrix));
     OP_MD_LIGHT_NORMALS_FFX(a0, a1, a2, w);
 }
 
@@ -64,12 +64,12 @@ extern u_long128 _op_md_vertex_point4_plus_ffx_fog_env[] __asm__(PORT_SYMBOL("g_
 void op_md_vertex_point4_plus_ffx_fog(OmdH *p0, OpMdDrawReq *p1, ModelRenderScratch *p2)
 {
     u_long128 unused[16];
-    u8 *w = p2->normals;
+    u8 *w = EE_GET(u8 *, p2->normals);
     u8 *w_c0 = w + 0xC0;
     u8 *vna;
 
     op_ffxlight_to_omdlight(w + 0x80, w_c0, (u32 *)(w + 0x100));
-    op_matrix_light4_vector((Vec4 *)w_c0, (Vec4 *)w_c0, (Vec4 *)p1->localMatrix);
+    op_matrix_light4_vector((Vec4 *)w_c0, (Vec4 *)w_c0, (Vec4 *)EE_GET(void *, p1->localMatrix));
     {
         u_long128 *env = _op_md_vertex_point4_plus_ffx_fog_env;
         OP_MD_KEEP_FOG(env, p2);
@@ -105,12 +105,12 @@ void op_md_ref_uv_make(OmdH *p0, OpMdDrawReq *p1, u8 *p2, Vec4 *p3, int p4, u32 
 
     {
         void *a1;
-        a1 = p1->localMatrix;
+        a1 = EE_GET(void *, p1->localMatrix);
         m4 = &p3[4];
         sceVu0Normalize(p3, a1);
     }
-    sceVu0Normalize(&p3[1], (Vec4 *)p1->localMatrix + 1);
-    sceVu0Normalize(&p3[2], (Vec4 *)p1->localMatrix + 2);
+    sceVu0Normalize(&p3[1], (Vec4 *)EE_GET(void *, p1->localMatrix) + 1);
+    sceVu0Normalize(&p3[2], (Vec4 *)EE_GET(void *, p1->localMatrix) + 2);
     op_unit_m_scale(m4, (float)p4 * 0.000244140625f);
     op_mul_m(m4, p3, m4);
     p3[7].x = 1048576.0f;

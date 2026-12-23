@@ -104,20 +104,52 @@ static const FfxObject *findObject(u32 key, int byHost)
     return low ? &ffxObjectTable[low - 1] : 0;
 }
 
-static const FfxFunction *findFunction(u32 address)
+/* Functions by both addresses. Each table is small enough to be built again when an effect overlay comes into memory. */
+enum { FUNCTIONS = 1 << 15, CODE = 0x100000, CODE_END = 0x300000 };
+static const FfxFunction *s_ByHost[FUNCTIONS];                  /* open hash table */
+static const FfxFunction *s_ByAddress[(CODE_END - CODE) / 4];
+static int s_FunctionsReady;
+
+static const FfxFunction **functionSlot(const void *host)
 {
-    u32 low = 0, high = ffxFunctionCount;
+    u32 i = (u32)(((unsigned long long)(uptr)host >> 2) * 0x9E3779B97F4A7C15ull >> 49);
 
-    while (low < high) {
-        u32 middle = (low + high) / 2;
+    while (s_ByHost[i] && (const void *)(uptr)s_ByHost[i]->host != host) {
+        i = (i + 1) % FUNCTIONS;
+    }
+    return &s_ByHost[i];
+}
 
-        if (ffxFunctions[middle].ee < address) {
-            low = middle + 1;
-        } else {
-            high = middle;
+void ffxAddFunctions(const FfxFunction *functions, u32 count)
+{
+    u32 i;
+
+    for (i = 0; i < count; i++) {
+        const FfxFunction **slot = functionSlot((const void *)(uptr)functions[i].host);
+        u32 at = functions[i].ee - CODE;
+
+        if (!*slot) {
+            *slot = &functions[i];
+        }
+        if (at < CODE_END - CODE && !(at & 3) && !s_ByAddress[at / 4]) {
+            s_ByAddress[at / 4] = &functions[i];
         }
     }
-    return low < ffxFunctionCount && ffxFunctions[low].ee == address ? &ffxFunctions[low] : 0;
+}
+
+void ffxResetFunctions(void)
+{
+    s_FunctionsReady = 1;
+    memset(s_ByHost, 0, sizeof(s_ByHost));
+    ffxAddFunctions(ffxFunctions, ffxFunctionCount);
+}
+
+static const FfxFunction *findFunction(u32 address)
+{
+    if (!s_FunctionsReady) {
+        ffxResetFunctions();
+    }
+    return address - CODE < CODE_END - CODE && !(address & 3) ? s_ByAddress[(address - CODE) / 4] : 0;
 }
 
 void *ffxHostAddress(u32 address)
@@ -125,8 +157,9 @@ void *ffxHostAddress(u32 address)
     const FfxObject *o = findObject(address, 0);
     const FfxFunction *f;
 
-    if (address == 0) {
-        return 0;
+    if (address < CODE_END) {
+        f = findFunction(address);
+        return f ? (void *)(uptr)f->host : address ? ffxImage + address : 0;
     }
     if (o && address - o->ee < o->count * ffxTypes[o->type].ee) {
         long long offset = convertOffset(o->type, o->count, address - o->ee, 1);
@@ -136,9 +169,6 @@ void *ffxHostAddress(u32 address)
             abort();
         }
         return ffxObjects + o->host + offset;
-    }
-    if ((f = findFunction(address)) != 0) {
-        return (void *)(uptr)f->host;
     }
     if (address - FFX_SCRATCHPAD < FFX_SCRATCHPAD_SIZE) {
         return ffxScratchpad + (address - FFX_SCRATCHPAD);
@@ -160,7 +190,6 @@ void *ffxRegister(u32 address)
 int ffxFindEeAddress(const void *pointer, u32 *address)
 {
     uptr p = (uptr)pointer;
-    u32 i;
 
     if (p - (uptr)ffxImage < FFX_IMAGE_SIZE) {
         *address = (u32)(p - (uptr)ffxImage);
@@ -186,11 +215,12 @@ int ffxFindEeAddress(const void *pointer, u32 *address)
             return 1;
         }
     }
-    for (i = 0; i < ffxFunctionCount; i++) {
-        if ((uptr)ffxFunctions[i].host == p) {
-            *address = ffxFunctions[i].ee;
-            return 1;
-        }
+    if (!s_FunctionsReady) {
+        ffxResetFunctions();
+    }
+    if (*functionSlot(pointer)) {
+        *address = (*functionSlot(pointer))->ee;
+        return 1;
     }
     if (p - (uptr)ffxScratchpad == FFX_SCRATCHPAD_SIZE) {      /* its end. Another object may begin there, so this comes last */
         *address = FFX_SCRATCHPAD + FFX_SCRATCHPAD_SIZE;

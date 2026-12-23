@@ -12,22 +12,22 @@ int pppDrawShapeCameraDisPosAlloc(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx)
 {
     T6_PSysB *s = SLOT_WORK(T6_PSysB, o, ctx, 0);
 
-    s->parts = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, k->count * sizeof(*s->parts));
+    s->parts = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, k->count * sizeof(*EE_GET(Particle *, s->parts))));
     if (s->parts == 0) {
         return 0;
     }
-    func_002EF0D0(s->parts, 0, k->count * sizeof(*s->parts));
-    s->colors = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->nrec * sizeof(*s->colors));
+    func_002EF0D0(EE_GET(Particle *, s->parts), 0, k->count * sizeof(*EE_GET(Particle *, s->parts)));
+    s->colors = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->nrec * sizeof(*EE_GET(ParticleColor16 *, s->colors))));
     if (s->colors == 0) {
         return 0;
     }
-    func_002EF0D0(s->colors, 0, s->nrec * sizeof(*s->colors));
+    func_002EF0D0(EE_GET(ParticleColor16 *, s->colors), 0, s->nrec * sizeof(*EE_GET(ParticleColor16 *, s->colors)));
     return 1;
 }
 
 void pppDrawShapeCameraDisPosCon(ScriptWork *o, T6_PrEnt *ctx)
 {
-    T6_PrDef *life = o->cls->def;
+    T6_PrDef *life = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, o->cls)->def);
     T6_PSysB *s = SLOT_WORK(T6_PSysB, o, ctx, 0);
 
     sceVu0UnitMatrix(s->matrix);
@@ -44,18 +44,18 @@ void pppDrawShapeCameraDisPosDes(ScriptWork *base, T6_PrEnt *ctx)
     T6_PSysB *w = SLOT_WORK(T6_PSysB, base, ctx, 0);
 
     if (w->parts != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, w->parts);
+        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(Particle *, w->parts));
         w->parts = 0;
     }
     if (w->colors != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, w->colors);
+        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(ParticleColor16 *, w->colors));
         w->colors = 0;
     }
 }
 
 void pppDrawShapeCameraDisPosDraw(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx)
 {
-    T6_PrDef *life = o->cls->def;
+    T6_PrDef *life = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, o->cls)->def);
     T6_PSysB *s = SLOT_WORK(T6_PSysB, o, ctx, 0);
     ParticleColor16 *src;
     Particle *p;
@@ -66,7 +66,7 @@ void pppDrawShapeCameraDisPosDraw(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx)
     if (k->id == 0xFFFF) {
         return;
     }
-    if (g_PppCurrentHeapMgr->tbl[k->id] == 0) {
+    if (EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[k->id] == 0) {
         return;
     }
     if (s->parts == 0 && !pppDrawShapeCameraDisPosAlloc(o, k, ctx)) {
@@ -76,13 +76,13 @@ void pppDrawShapeCameraDisPosDraw(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx)
     n = t / 4096;
     if (s->done == 0 && n < s->nrec) {
         src = SLOT_WORK(ParticleColor16, o, ctx, 1);
-        s->colors[n].channel[0] = src->channel[0];
-        s->colors[n].channel[1] = src->channel[1];
-        s->colors[n].channel[2] = src->channel[2];
-        s->colors[n].channel[3] = src->channel[3];
+        EE_GET(ParticleColor16 *, s->colors)[n].channel[0] = src->channel[0];
+        EE_GET(ParticleColor16 *, s->colors)[n].channel[1] = src->channel[1];
+        EE_GET(ParticleColor16 *, s->colors)[n].channel[2] = src->channel[2];
+        EE_GET(ParticleColor16 *, s->colors)[n].channel[3] = src->channel[3];
     }
     if (t >= life->endTime - 0x1000) {
-        p = s->parts;
+        p = EE_GET(Particle *, s->parts);
         n = k->count;
         for (i = 0; i < n; i++, p++) {
             if (p->flags & 1) {
@@ -146,7 +146,7 @@ void pppShapeCameraDisPosEmit(ScriptWork *o, struct PtEmitterB *k, T6_PrEnt *ctx
     }
     sceVu0InversMatrix(mat, g_pppCameraMatrix);
     for (i = 0; i < k->draw.burst; i++) {
-        Particle *p = &s->parts[s->next];
+        Particle *p = &EE_GET(Particle *, s->parts)[s->next];
         pppShapeCameraDisPosInitParticle(p, k, s);
         VU0_COPY_VEC_VF31(&p->position.x, &mat[3][0]);
         KeVecAddRandom(&p->position.x, k->spread, k->spreadMode);
@@ -183,7 +183,7 @@ void pppDrawShapeCameraDisPosRender(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx,
     if (k->id == 0xFFFF) {
         return;
     }
-    entry = g_PppCurrentHeapMgr->tbl + k->id;
+    entry = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + k->id;
     shapeWork.draw.flags = 0;
     if (k->draw.flag800 != 0) {
         shapeWork.draw.flags = 0x800;
@@ -192,7 +192,7 @@ void pppDrawShapeCameraDisPosRender(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx,
         shapeWork.draw.flags |= 0x400;
     }
     if (k->draw.secondMatrix != 0) {
-        shapeWork.draw.secondMatrix = m70;
+        shapeWork.draw.secondMatrix = EE_PUT(m70);
     } else {
         shapeWork.draw.secondMatrix = 0;
     }
@@ -200,7 +200,7 @@ void pppDrawShapeCameraDisPosRender(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx,
     data = DISC_PTR(ShapeAnimation, *entry);
     zero = 0.0f;
     __builtin_memset(&shapeWork.draw.params, 0, sizeof(ShapeParams));
-    shapeWork.draw.matrix = m30;
+    shapeWork.draw.matrix = EE_PUT(m30);
     sceVu0CopyMatrix(mF0, g_pppCameraMatrix);
     mF0[3][2] = zero;
     mF0[3][1] = zero;
@@ -231,7 +231,7 @@ void pppDrawShapeCameraDisPosRender(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx,
     sceVu0UnitMatrix(m130);
     VU0_MUL_MATRIX(m1B0, g_pppScreenMatrix, g_pppCameraMatrix);
     VU0_MUL_MATRIX(m1F0, m1B0, g_pppWorldMatrix);
-    part = s->parts;
+    part = EE_GET(Particle *, s->parts);
     w = SLOT_WORK(float, o, ctx, 2);
     n = k->count;
     pos[0] = w[0] - ((float *)g_pppWorldMatrix)[12];
@@ -241,7 +241,7 @@ void pppDrawShapeCameraDisPosRender(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx,
     for (i = 0; i < n; i++, part++) {
         if (part->flags & 1) {
             shape = shapePacketAt(data, (part->frame + data->frames)->offset);
-            MMI_MUL_COLOR(shapeWork.draw.color.channel, &s->colors[part->age], ppvMng->scale);
+            MMI_MUL_COLOR(shapeWork.draw.color.channel, &EE_GET(ParticleColor16 *, s->colors)[part->age], ppvMng->scale);
             sceVu0UnitMatrix(mB0);
             mB0[0][0] = part->scale.x;
             mB0[1][1] = part->scale.y;
@@ -276,7 +276,7 @@ void pppDrawShapeCameraDisPosRender(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx,
                     break;
                 }
             }
-            shapeWork.draw.packet = g_pppPacketPtr;
+            shapeWork.draw.packet = EE_PUT(g_pppPacketPtr);
             g_pppPacketPtr = op_shape_draw(shape, &shapeWork.draw);
         }
     }
@@ -285,8 +285,8 @@ void pppDrawShapeCameraDisPosRender(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx,
 
 void pppShapeCameraDisPosStep(PtEmitterB *e, PtOwnerB *o)
 {
-    ShapeAnimation *anim = DISC_PTR(ShapeAnimation, g_PppCurrentHeapMgr->tbl[e->id]);
-    Particle *p = o->parts;
+    ShapeAnimation *anim = DISC_PTR(ShapeAnimation, EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[e->id]);
+    Particle *p = EE_GET(Particle *, o->parts);
     ShapeFrame *k;
     int i;
     u16 f;

@@ -44,8 +44,8 @@ class Scanner:
     def type(self, t, pointee=False):
         k = self.c.TypeKind
         while t.kind in (k.TYPEDEF, k.ELABORATED):
-            if t.kind == k.TYPEDEF and t.get_declaration().spelling in ("ffx_disc_word", "uptr", "sptr"):
-                return ["n", t.get_size(), {"f": "d", "u": "w", "s": "w"}[t.get_declaration().spelling[0]]]
+            if t.kind == k.TYPEDEF and t.get_declaration().spelling in ("ffx_disc_word", "EePtr", "uptr", "sptr"):
+                return ["n", t.get_size(), {"f": "d", "E": "d", "u": "w", "s": "w"}[t.get_declaration().spelling[0]]]
             t = t.get_named_type() if t.kind == k.ELABORATED else t.get_declaration().underlying_typedef_type
         if t.kind == k.POINTER:
             return ["p", self.type(t.get_pointee(), True)]

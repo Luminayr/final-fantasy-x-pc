@@ -15,10 +15,10 @@ void KeMdl_Draw(ScriptWork *base, s32 modelIndex, ParticleColor16 *color, s32 pa
 
 /* DEBT(CAST): work-area element types unknown, accessed at base + slot offset + literal */
 #define SLOT_WORK(type, base, ctx, i) \
-    ((type *)((char *)(base) + (WORK_OFFSET(PROPERTY_SLOTS(ctx)[i]) + (int)sizeof(ScriptWork))))
+    ((type *)((char *)(base) + (PROPERTY_SLOTS(ctx)[i] + (int)sizeof(ScriptWork))))
 
 #define SLOT_FIELD(type, base, ctx, i, ofs) \
-    (*(type *)(WORK_OFFSET(PROPERTY_SLOTS(ctx)[i]) + (base) + (ofs)))
+    (*(type *)(PROPERTY_SLOTS(ctx)[i] + (base) + (ofs)))
 
 
 typedef struct IdTable {

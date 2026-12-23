@@ -11,15 +11,15 @@
 
 void pppCallbackListAdd(ObjTable *tbl, ListNode *node, ListCallback cb, void *context)
 {
-    ListNode *tail = tbl->next;
+    ListNode *tail = EE_GET(struct ListNode *, tbl->next);
     int count = tbl->u.head.count;
 
-    node->prev = tbl;
+    node->prev = EE_PUT(tbl);
     count++;
-    tail->prev = node;
+    tail->prev = EE_PUT(node);
     tbl->u.head.count = count;
-    node->callback = cb;
-    node->u.context = context;
-    node->next = tail;
-    tbl->next = node;
+    node->callback = EE_PUT(cb);
+    node->u.context = EE_PUT(context);
+    node->next = EE_PUT(tail);
+    tbl->next = EE_PUT(node);
 }

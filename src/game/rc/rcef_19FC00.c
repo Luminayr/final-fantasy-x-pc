@@ -24,11 +24,11 @@ void rcefMainInit(RcefMainCtx *o, int a1, u8 *a2, sptr a3, int t0, u8 *t1, int t
     g_PppCurrentHeapMgr = env;
     o->state = 0;
     o->eff_id = a1;
-    o->res = (struct Oef2Hdr *)(a2 + 0x10);
-    o->drawBuffer = t1;
-    o->heap = env;
+    o->res = EE_PUT((struct Oef2Hdr *)(a2 + 0x10));
+    o->drawBuffer = EE_PUT(t1);
+    o->heap = EE_PUT(env);
     o->par_count = t2;
-    o->par_tbl = pppMemAlloc(&env->main, &env->sub, t2 * sizeof(*o->par_tbl));
+    o->par_tbl = EE_PUT(pppMemAlloc(&env->main, &env->sub, t2 * sizeof(*EE_GET(EePtr *, o->par_tbl))));
     rcefTaskCtrlInit(&o->sched);
     if (rcefIsBattle() != 0) {
         s8 *list;
@@ -44,19 +44,19 @@ void rcefMainInit(RcefMainCtx *o, int a1, u8 *a2, sptr a3, int t0, u8 *t1, int t
     for (i = 0; i < t2; i++) {
         FpPdtTbl *d;
 
-        op_oef2_set2(o->res);
-        d = op_oef2_a_get(o->res, 8, i);
-        o->par_tbl[i] = d;
-        o->heap->res = DISC_PTR(struct T6_LtRes, d->header.res);
-        o->heap->tbl = DISC_PTR(DISC_WORD(ShapeAnimation), d->header.tbl);
-        o->heap->grp = DISC_PTR(struct T6_LtGrp, d->header.grp);
+        op_oef2_set2(EE_GET(struct Oef2Hdr *, o->res));
+        d = op_oef2_a_get(EE_GET(struct Oef2Hdr *, o->res), 8, i);
+        EE_GET(EePtr *, o->par_tbl)[i] = EE_PUT(d);
+        EE_GET(HeapMgr *, o->heap)->res = EE_PUT(DISC_PTR(struct T6_LtRes, d->header.res));
+        EE_GET(HeapMgr *, o->heap)->tbl = EE_PUT(DISC_PTR(DISC_WORD(ShapeAnimation), d->header.tbl));
+        EE_GET(HeapMgr *, o->heap)->grp = EE_PUT(DISC_PTR(struct T6_LtGrp, d->header.grp));
         _pppInitData(&d->header, t3[i]);
     }
     if (FFXIsDebug() != 0 && FFXIsPC() != 0) {
         *(RcefMainCtx **)EE_ADDR(0x01B0003C) = o;
     }
-    op_oef2_tex_clut_cue_multi(o->res, 0, 1000, 2048);
-    op_oef2_sound_cue_multi(o->res, 0, 1000, 2048);
+    op_oef2_tex_clut_cue_multi(EE_GET(struct Oef2Hdr *, o->res), 0, 1000, 2048);
+    op_oef2_sound_cue_multi(EE_GET(struct Oef2Hdr *, o->res), 0, 1000, 2048);
 }
 
 void rcefMainFini(void *p) {
@@ -64,8 +64,8 @@ void rcefMainFini(void *p) {
     HeapMgr *temp_4;
     void *temp_6;
 
-    temp_4 = o->heap;
-    temp_6 = o->par_tbl;
+    temp_4 = EE_GET(HeapMgr *, o->heap);
+    temp_6 = EE_GET(EePtr *, o->par_tbl);
     g_PppCurrentHeapMgr = temp_4;
     if (temp_6 != 0) {
         pppMemFree(&temp_4->main, &temp_4->sub, temp_6);
@@ -76,12 +76,12 @@ void rcefMainFini(void *p) {
 
 void rcefMainSetEnv(RcefMainCtx *o)
 {
-    g_PppCurrentHeapMgr = o->heap;
+    g_PppCurrentHeapMgr = EE_GET(HeapMgr *, o->heap);
 }
 
 void rcefMainSetEnv2(RcefMainCtx *o)
 {
-    g_PppCurrentHeapMgr = o->heap;
+    g_PppCurrentHeapMgr = EE_GET(HeapMgr *, o->heap);
 }
 
 
@@ -97,13 +97,13 @@ void rcefMainProcRunAfter(RcefMainCtx *o)
 {
     W3Sched *sched = &o->sched;
 
-    g_PppCurrentHeapMgr = o->heap;
+    g_PppCurrentHeapMgr = EE_GET(HeapMgr *, o->heap);
     MsCopyCameraMatrix(g_pppCameraMatrix);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     sceVu0CopyMatrix(D_00313EF0, g_pppCameraMatrix);
     D_00313EF0[12] = D_00313EF0[13] = D_00313EF0[14] = 0.0f;
     sceVu0InversMatrix(D_00313EF0, D_00313EF0);
-    g_pppPacketPtr = o->drawBuffer;
+    g_pppPacketPtr = EE_GET(u8 *, o->drawBuffer);
     rcefTaskCtrlProc(&sched->head);
     if (rcefTaskCtrlIsEnd(sched) != 0) {
         MsEffectTerminate(o->eff_id);
@@ -136,15 +136,15 @@ void rcefAnimeStart(RcefAnimation *r, void *mdl, void *mtx, void *col);
 void rcefSetupDraw(RcefDrawObj *o, int *mdl, float *mtx, float *col);
 
 void rcefMainKickPar(RcefMainCtx *arg0, RcefObj *arg1, s32 arg2, s32 arg3) {
-    rcefParSetup(&arg1->particle, arg0->par_tbl[arg2], arg3, arg1->worldMatrix, arg1->particleScale, arg1->rgba);
+    rcefParSetup(&arg1->particle, EE_GET(FpPdtTbl *, EE_GET(EePtr *, arg0->par_tbl)[arg2]), arg3, arg1->worldMatrix, arg1->particleScale, arg1->rgba);
 }
 
 void rcefObjAnimeStart(RcefMainCtx *arg0, RcefObj *arg1, s32 arg2) {
-    rcefAnimeStart(&arg1->animation, op_oef2_a_get(arg0->res, 4, arg2), arg1->worldMatrix, arg1->rgba);
+    rcefAnimeStart(&arg1->animation, op_oef2_a_get(EE_GET(struct Oef2Hdr *, arg0->res), 4, arg2), arg1->worldMatrix, arg1->rgba);
 }
 
 void rcefObjSetupDraw(RcefMainCtx *arg0, RcefObj *arg1, s32 arg2) {
-    rcefSetupDraw(&arg1->draw, op_oef2_a_get(arg0->res, 4, arg2), arg1->worldMatrix, arg1->rgba);
+    rcefSetupDraw(&arg1->draw, op_oef2_a_get(EE_GET(struct Oef2Hdr *, arg0->res), 4, arg2), arg1->worldMatrix, arg1->rgba);
 }
 
 void rcefObjAttachChr(RcefObj *, s32, s32);
@@ -157,7 +157,7 @@ void rcefMainSetPar(RcefMainCtx *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4,
     if (rcefTaskCtrlIsEnd(&arg0->sched) != 0) {
         obj = rcefMainCreateObj(arg0);
     } else {
-        obj = (RcefObj *)arg0->sched.head.next;
+        obj = (RcefObj *)EE_GET(struct W3Task *, arg0->sched.head.next);
         if (arg9 == 0 && rcefObjIsParEnd(obj) == 0) {
             return;
         }
@@ -547,8 +547,8 @@ void rcefObjInit(void *p)
     rcefTaskInit(&o->task);
     o->scale[3] = 0;
     o->particleScale[3] = 0;
-    o->task.fnCleanup = rcefObjFini;
-    o->task.fnExit = rcefObjProc;
+    o->task.fnCleanup = EE_PUT(rcefObjFini);
+    o->task.fnExit = EE_PUT(rcefObjProc);
     o->scale[2] = o->scale[1] = o->scale[0] = 1.0f;
     o->particleScale[2] = o->particleScale[1] = o->particleScale[0] = 1.0f;
     o->rgba[2] = o->rgba[1] = o->rgba[0] = 1.0f;
@@ -696,7 +696,7 @@ void rcefObjCalcParentMatrix(RcefObj *o, Vec4 *rows)
 
     if ((o->flagsBC & 6) == 0) {
         if (o->parent != 0) {
-            sceVu0CopyMatrix(rows, o->parent->worldMatrix);
+            sceVu0CopyMatrix(rows, EE_GET(struct RcefObj *, o->parent)->worldMatrix);
         } else {
             sceVu0UnitMatrix(rows);
         }
@@ -758,13 +758,13 @@ void rcefObjLinkLast(RcefObj *first, RcefObj *sibling);
 void rcefObjAddChild(RcefObj *arg0, RcefObj *arg1) {
     RcefObj *temp_4;
 
-    temp_4 = arg0->firstChild;
+    temp_4 = EE_GET(struct RcefObj *, arg0->firstChild);
     if (temp_4 == 0) {
-        arg0->firstChild = arg1;
+        arg0->firstChild = EE_PUT(arg1);
     } else {
         rcefObjLinkLast(temp_4, arg1);
     }
-    arg1->parent = arg0;
+    arg1->parent = EE_PUT(arg0);
 }
 
 void rcefObjLinkLast(RcefObj *arg0, RcefObj *arg1) {
@@ -773,16 +773,16 @@ void rcefObjLinkLast(RcefObj *arg0, RcefObj *arg1) {
     RcefObj *var_4;
 
     var_4 = arg0;
-    var_3 = var_4->nextSibling;
+    var_3 = EE_GET(struct RcefObj *, var_4->nextSibling);
     if (var_3 != 0) {
         do {
             var_4 = var_3;
-            temp_2 = var_4->nextSibling;
+            temp_2 = EE_GET(struct RcefObj *, var_4->nextSibling);
             var_3 = temp_2;
         } while (temp_2 != 0);
     }
-    var_4->nextSibling = arg1;
-    arg1->prevSibling = var_4;
+    var_4->nextSibling = EE_PUT(arg1);
+    arg1->prevSibling = EE_PUT(var_4);
 }
 
 void rcefObjUnlink(RcefObj *o)
@@ -791,43 +791,43 @@ void rcefObjUnlink(RcefObj *o)
     RcefObj *next;
     RcefObj *tmp;
 
-    cur = o->firstChild;
+    cur = EE_GET(struct RcefObj *, o->firstChild);
     if (cur != 0) {
         if (o->parent != 0) {
-            if (o->parent->firstChild == o) {
-                o->parent->firstChild = cur;
+            if (EE_GET(struct RcefObj *, EE_GET(struct RcefObj *, o->parent)->firstChild) == o) {
+                EE_GET(struct RcefObj *, o->parent)->firstChild = EE_PUT(cur);
             }
             do {
                 cur->parent = o->parent;
-                cur = cur->nextSibling;
+                cur = EE_GET(struct RcefObj *, cur->nextSibling);
             } while (cur != 0);
         }
         if (o->prevSibling != 0) {
-            o->prevSibling->nextSibling = o->firstChild;
-            o->firstChild->prevSibling = o->prevSibling;
+            EE_GET(struct RcefObj *, o->prevSibling)->nextSibling = o->firstChild;
+            EE_GET(struct RcefObj *, o->firstChild)->prevSibling = o->prevSibling;
         }
         if (o->nextSibling != 0) {
-            cur = o->firstChild;
-            next = cur->nextSibling;
+            cur = EE_GET(struct RcefObj *, o->firstChild);
+            next = EE_GET(struct RcefObj *, cur->nextSibling);
             if (next != 0) {
                 do {
                     cur = next;
-                    tmp = cur->nextSibling;
+                    tmp = EE_GET(struct RcefObj *, cur->nextSibling);
                     next = tmp;
                 } while (tmp != 0);
             }
-            o->nextSibling->prevSibling = cur;
+            EE_GET(struct RcefObj *, o->nextSibling)->prevSibling = EE_PUT(cur);
             cur->nextSibling = o->nextSibling;
         }
     } else {
-        if (o->parent != 0 && o->parent->firstChild == o) {
-            o->parent->firstChild = o->nextSibling;
+        if (o->parent != 0 && EE_GET(struct RcefObj *, EE_GET(struct RcefObj *, o->parent)->firstChild) == o) {
+            EE_GET(struct RcefObj *, o->parent)->firstChild = o->nextSibling;
         }
         if (o->prevSibling != 0) {
-            o->prevSibling->nextSibling = o->nextSibling;
+            EE_GET(struct RcefObj *, o->prevSibling)->nextSibling = o->nextSibling;
         }
         if (o->nextSibling != 0) {
-            o->nextSibling->prevSibling = o->prevSibling;
+            EE_GET(struct RcefObj *, o->nextSibling)->prevSibling = o->prevSibling;
         }
     }
     o->prevSibling = 0;
@@ -882,13 +882,13 @@ void rcefParFini(void *b) {
 
 void rcefParSetup(RcefPar *o, FpPdtTbl *tbl, int n, void *a, void *b, void *c) {
     o->flags = 1;
-    o->tbl = tbl;
+    o->tbl = EE_PUT(tbl);
     o->idx = n;
     o->part.pose.scale[0] = o->part.pose.scale[1] = o->part.pose.scale[2] = 1.0f;
-    o->entry = &tbl->ents[n];
-    o->mtx = a;
-    o->scale = b;
-    o->rgba = c;
+    o->entry = EE_PUT(&tbl->ents[n]);
+    o->mtx = EE_PUT(a);
+    o->scale = EE_PUT(b);
+    o->rgba = EE_PUT(c);
 }
 
 void rcefParProc(void *b)
@@ -905,15 +905,15 @@ void rcefParProc(void *b)
     struct T6_LtGrp *grp;
 
     if (o->flags & 1) {
-        t = &o->tbl->header;
+        t = &EE_GET(FpPdtTbl *, o->tbl)->header;
         pp = &o->part;
         h = g_PppCurrentHeapMgr;
         res = DISC_PTR(struct T6_LtRes, t->res);
         tbl = DISC_PTR(DISC_WORD(ShapeAnimation), t->tbl);
         grp = DISC_PTR(struct T6_LtGrp, t->grp);
-        h->res = res;
-        h->tbl = tbl;
-        h->grp = grp;
+        h->res = EE_PUT(res);
+        h->tbl = EE_PUT(tbl);
+        h->grp = EE_PUT(grp);
         if (!(o->flags & 2)) {
             g_PppCurrentHeapMgr = h;
             _pppStartPart(pp, 0x1000, DISC_PTR(PppPdt, DISC_PTR(DISC_WORD(PppPdt), t->parts)[o->idx]), 1);
@@ -921,14 +921,14 @@ void rcefParProc(void *b)
         }
         pppSetMatrix(pp);
         if (o->mtx != 0) {
-            sceVu0CopyMatrix(g_pppWorldMatrix, o->mtx);
+            sceVu0CopyMatrix(g_pppWorldMatrix, EE_GET(void *, o->mtx));
         }
-        if ((s = o->scale) != 0) {
+        if ((s = EE_GET(float *, o->scale)) != 0) {
             g_pppChrScale.x = s[0] * o->sx;
             g_pppChrScale.y = s[1] * o->sy;
             g_pppChrScale.z = s[2] * o->sz;
         }
-        if ((c = o->rgba) != 0) {
+        if ((c = EE_GET(float *, o->rgba)) != 0) {
             for (i = 0; i < 4; i++) {
                 if (c[i] < 0.0f) {
                     pp->scale[i] = 0;
@@ -964,10 +964,10 @@ void rcefAnimeFini(void *b) {
 
 void rcefAnimeStart(RcefAnimation *r, void *mdl, void *mtx, void *col) {
     r->flags = 1;
-    r->animation = mdl;
-    r->matrix = mtx;
-    r->color = col;
-    r->draw.matrix = r->transformed;
+    r->animation = EE_PUT(mdl);
+    r->matrix = EE_PUT(mtx);
+    r->color = EE_PUT(col);
+    r->draw.matrix = EE_PUT(r->transformed);
 }
 
 void rcefAnimeProc(void *b) {
@@ -980,16 +980,16 @@ void rcefAnimeProc(void *b) {
 }
 
 void rcefAnimeDraw(RcefAnimation *o) {
-    ShapeAnimation *anim = o->animation;
+    ShapeAnimation *anim = EE_GET(ShapeAnimation *, o->animation);
     ShapeDrawParams *draw = &o->draw;
     ShapeFrame *frame = &anim->frames[o->frame];
     float *matrix = o->transformed;
     float *color;
     int red, green, blue, alpha;
 
-    sceVu0MulMatrix(matrix, g_pppCameraMatrix, o->matrix);
+    sceVu0MulMatrix(matrix, g_pppCameraMatrix, EE_GET(void *, o->matrix));
     sceVu0MulMatrix(matrix, g_pppScreenMatrix, matrix);
-    color = o->color;
+    color = EE_GET(float *, o->color);
     red = (int)(color[0] * 128.0f);
     green = (int)(color[1] * 128.0f);
     blue = (int)(color[2] * 128.0f);
@@ -1014,19 +1014,19 @@ void rcefAnimeDraw(RcefAnimation *o) {
     } else {
         draw->color.channel[3] = 0;
     }
-    draw->packet = g_pppPacketPtr;
+    draw->packet = EE_PUT(g_pppPacketPtr);
     g_pppPacketPtr = op_shape_draw(shapePacketAt(anim, frame->offset), draw);
 }
 
 void rcefAnimeStep(RcefAnimation *o)
 {
-    ShapeFrame *frame = &o->animation->frames[o->frame];
+    ShapeFrame *frame = &EE_GET(ShapeAnimation *, o->animation)->frames[o->frame];
 
     o->elapsed += o->step;
     if (o->elapsed >= frame->duration) {
         o->elapsed -= frame->duration;
         o->frame++;
-        if (o->frame >= o->animation->packetCount) {
+        if (o->frame >= EE_GET(ShapeAnimation *, o->animation)->packetCount) {
             if (frame->flags & 0x80) {
                 o->frame = 0;
                 o->elapsed = 0;
@@ -1053,17 +1053,17 @@ void rcefSetupDraw(RcefDrawObj *o, int *mdl, float *mtx, float *col)
     OpMdDrawReq *req = &o->draw.request;
 
     o->flags = 1;
-    o->model = mdl;
-    o->matrix = mtx;
-    o->color = col;
+    o->model = EE_PUT(mdl);
+    o->matrix = EE_PUT(mtx);
+    o->color = EE_PUT(col);
     req->flags = 0x1C;
-    req->workBuffer = g_SgPacketPtr;
+    req->workBuffer = EE_PUT(g_SgPacketPtr);
     /* The EE writes only the low byte of drawId. */
     ((u8 *)&req->drawId)[0] = 0x44;
-    req->matrix = o->transformed;
-    req->lightColors = g_pppLightColors.vectors;
-    req->lightPositions = g_pppLightPositions.vectors;
-    req->localMatrix = mtx;
+    req->matrix = EE_PUT(o->transformed);
+    req->lightColors = EE_PUT(g_pppLightColors.vectors);
+    req->lightPositions = EE_PUT(g_pppLightPositions.vectors);
+    req->localMatrix = EE_PUT(mtx);
 }
 
 void rcefObjDrawModel(RcefDrawObj *effect);
@@ -1090,9 +1090,9 @@ void rcefObjDrawModel(RcefDrawObj *effect) {
     float *color;
     s32 r, g, b, a;
 
-    sceVu0MulMatrix(transform, g_pppCameraMatrix, effect->matrix);
+    sceVu0MulMatrix(transform, g_pppCameraMatrix, EE_GET(float *, effect->matrix));
     sceVu0MulMatrix(transform, g_pppScreenMatrix, transform);
-    color = effect->color;
+    color = EE_GET(float *, effect->color);
     r = (s32)(color[0] * 128.0f);
     g = (s32)(color[1] * 128.0f);
     b = (s32)(color[2] * 128.0f);
@@ -1105,8 +1105,8 @@ void rcefObjDrawModel(RcefDrawObj *effect) {
     storeEffectChannel(&request->color.channel[1], g);
     storeEffectChannel(&request->color.channel[2], b);
     storeEffectChannel(&request->color.channel[3], a);
-    request->packet = g_pppPacketPtr;
-    g_pppPacketPtr = op1_md_draw((OmdH *)effect->model, request);
+    request->packet = EE_PUT(g_pppPacketPtr);
+    g_pppPacketPtr = op1_md_draw((OmdH *)EE_GET(int *, effect->model), request);
 }
 
 void func_001A1BE8(RcefDrawObj *unused)
@@ -1117,7 +1117,7 @@ void rcefTaskInit(W3Task *t)
 {
     func_002EF0D0(t, 0, sizeof(W3Task));
     t->flags |= 1;
-    t->fnCleanup = rcefTaskFini;
+    t->fnCleanup = EE_PUT(rcefTaskFini);
     t->prio = 0x8000;
 }
 
@@ -1130,24 +1130,24 @@ void rcefTaskProc(W3Task *t)
     do {
         t->flags &= ~2;
         if (t->fn[t->sp] != 0) {
-            t->fn[t->sp](t);
+            EE_GET(W3TaskFn, t->fn[t->sp])(t);
         }
     } while (t->flags & 2);
     if (t->fnExit != 0 && !(t->flags & 4)) {
-        t->fnExit(t);
+        EE_GET(W3TaskFn, t->fnExit)(t);
     }
 }
 
 void rcefTaskDestruct(W3Task *t)
 {
     if (t->fnCleanup != 0) {
-        t->fnCleanup(t);
+        EE_GET(W3TaskFn, t->fnCleanup)(t);
     }
 }
 
 void rcefTaskSetSeq(W3Task *t, W3TaskFn fn)
 {
-    t->fn[t->sp] = fn;
+    t->fn[t->sp] = EE_PUT(fn);
 }
 
 void rcefTaskSetSeqCont(W3Task *t, W3TaskFn fn)
@@ -1160,7 +1160,7 @@ void rcefTaskCallSeq(W3Task *t, W3TaskFn fn)
 {
     if (t->sp < 7) {
         t->sp++;
-        t->fn[t->sp] = fn;
+        t->fn[t->sp] = EE_PUT(fn);
     }
 }
 
@@ -1201,8 +1201,8 @@ void rcefTaskWaitSeq(W3Task *t)
 
 void rcefTaskKill(W3Task *t)
 {
-    t->prev->next = t->next;
-    t->next->prev = t->prev;
+    EE_GET(struct W3Task *, t->prev)->next = t->next;
+    EE_GET(struct W3Task *, t->next)->prev = t->prev;
     rcefTaskDestruct(t);
     pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, t);
 }
@@ -1211,17 +1211,17 @@ void rcefTaskCtrlInit(W3Sched *s)
 {
     rcefTaskInit(&s->head);
     rcefTaskInit(&s->tail);
-    s->head.next = &s->tail;
+    s->head.next = EE_PUT(&s->tail);
     s->tail.prio = 0xFFFF;
     s->head.prio = 0;
-    s->tail.prev = &s->head;
+    s->tail.prev = EE_PUT(&s->head);
     s->i178 = 0;
 }
 
 void rcefTaskCtrlFini(W3Sched *s)
 {
-    while (s->tail.prev != &s->head) {
-        rcefTaskKill(s->tail.prev);
+    while (EE_GET(struct W3Task *, s->tail.prev) != &s->head) {
+        rcefTaskKill(EE_GET(struct W3Task *, s->tail.prev));
     }
 }
 
@@ -1231,28 +1231,28 @@ void rcefTaskCtrlProc(W3Task *t)
     W3Task *cur;
 
     first = t;
-    for (; t != 0; t = t->next) {
+    for (; t != 0; t = EE_GET(struct W3Task *, t->next)) {
         rcefTaskProc(t);
     }
     t = first;
     while (t != 0) {
         if (t->flags & 4) {
             cur = t;
-            t = t->next;
+            t = EE_GET(struct W3Task *, t->next);
             rcefTaskKill(cur);
         } else {
-            t = t->next;
+            t = EE_GET(struct W3Task *, t->next);
         }
     }
 }
 
 void rcefTaskCtrlAdd(W3Task *t, W3Task *n) {
-    for (; t != 0; t = t->next) {
+    for (; t != 0; t = EE_GET(struct W3Task *, t->next)) {
         if (t->prio > n->prio) {
-            t->prev->next = n;
+            EE_GET(struct W3Task *, t->prev)->next = EE_PUT(n);
             n->prev = t->prev;
-            t->prev = n;
-            n->next = t;
+            t->prev = EE_PUT(n);
+            n->next = EE_PUT(t);
             break;
         }
     }
@@ -1260,7 +1260,7 @@ void rcefTaskCtrlAdd(W3Task *t, W3Task *n) {
 
 int rcefTaskCtrlIsEnd(W3Sched *s)
 {
-    return s->head.next == &s->tail;
+    return EE_GET(struct W3Task *, s->head.next) == &s->tail;
 }
 
 void rcefTaskWaitCueIdleSeq(W3Task *t)

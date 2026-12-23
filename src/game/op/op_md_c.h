@@ -345,7 +345,7 @@ static inline const u8 *opMdDrawSorted(const void *prim, s32 count, void *spr, c
     while (count > 0) {
         u8 *base = (u8 *)spr + 0x800 + (buffer << 12), *out = base;
         OpChain10 *bucket[MD_BATCH_FACES];
-        u8 *packet = scratch->state.request.packet;
+        u8 *packet = EE_GET(u8 *, scratch->state.request.packet);
         int faces = 0, i;
 
         do {
@@ -361,7 +361,7 @@ static inline const u8 *opMdDrawSorted(const void *prim, s32 count, void *spr, c
                 }
                 vu0m_copy(face - 0x20, settings + 0x30);
                 vu0m_copy(face - 0x10, settings + 0x60);
-                bucket[faces] = opMdBucket(scratch->orderingTable, depth / (form & MD_QUAD ? 0xC000 : 0x9000));
+                bucket[faces] = opMdBucket(EE_GET(u8 *, scratch->orderingTable), depth / (form & MD_QUAD ? 0xC000 : 0x9000));
                 /* While the batch is built, the last packet of the bucket is the one in the scratchpad, so that the
                  * next face can still write its link; the address in memory replaces it below. */
                 opMdLinkPacket(bucket[faces], out, packet + scratch->packetBytes * faces);
@@ -379,7 +379,7 @@ static inline const u8 *opMdDrawSorted(const void *prim, s32 count, void *spr, c
             bucket[i]->last = DISC_ADDR(packet + scratch->packetBytes * i);
         }
         opMdCopyFromSpr(base, packet, scratch->packetQwords * faces);
-        scratch->state.request.packet = packet + scratch->packetQwords * faces * 16;
+        scratch->state.request.packet = EE_PUT(packet + scratch->packetQwords * faces * 16);
         opMdWaitDma(DMA_FROM_SPR_CHANNEL);
         buffer ^= 1;
     }
@@ -389,14 +389,14 @@ static inline const u8 *opMdDrawSorted(const void *prim, s32 count, void *spr, c
 /* Closes the primitive at primitiveStart: GIF tag with the number of faces up to request.packet. Returns that number. */
 static inline s32 opMdOne8ClosePrimitive(ModelRenderScratch *scratch)
 {
-    s32 faces = (s32)(scratch->state.request.packet - scratch->primitiveStart) / scratch->packetBytes;
+    s32 faces = (s32)(EE_GET(u8 *, scratch->state.request.packet) - EE_GET(u8 *, scratch->primitiveStart)) / scratch->packetBytes;
 
     if (faces != 0) {
         u32 loops = (u32)faces | 0x8000;
 
         opMdWaitDma(DMA_FROM_SPR_CHANNEL);
-        vu0m_copy(scratch->primitiveStart, &scratch->primitiveTag);
-        __builtin_memcpy(scratch->primitiveStart, &loops, sizeof(loops));
+        vu0m_copy(EE_GET(u8 *, scratch->primitiveStart), &scratch->primitiveTag);
+        __builtin_memcpy(EE_GET(u8 *, scratch->primitiveStart), &loops, sizeof(loops));
     }
     return faces;
 }
@@ -404,12 +404,12 @@ static inline s32 opMdOne8ClosePrimitive(ModelRenderScratch *scratch)
 /* Writes the DMA tag at dmaStart for the data up to request.packet and appends it to the bucket of the model */
 static inline void opMdOne8CloseChain(ModelRenderScratch *scratch)
 {
-    u8 *start = scratch->dmaStart;
+    u8 *start = EE_GET(u8 *, scratch->dmaStart);
     u32 tag[4] = { 0, 0, 0, 0 };
 
-    tag[0] = 0x20000000 | (u16)((scratch->state.request.packet - start) / 16 - 1);
+    tag[0] = 0x20000000 | (u16)((EE_GET(u8 *, scratch->state.request.packet) - start) / 16 - 1);
     __builtin_memcpy(start, tag, sizeof(tag));
-    opMdLinkPacket((OpChain10 *)scratch->bucket, start, start);
+    opMdLinkPacket((OpChain10 *)EE_GET(u8 *, scratch->bucket), start, start);
 }
 
 /* All faces of the model in one packet in memory, with one depth. OP_MD_INIT_ONE8_OT starts the packet and
@@ -420,7 +420,7 @@ static inline const u8 *opMdDrawOne8(const void *prim, s32 count, void *spr, con
 {
     ModelRenderScratch *scratch = spr;
     const u8 *record = prim;
-    u8 *packet = scratch->state.request.packet;
+    u8 *packet = EE_GET(u8 *, scratch->state.request.packet);
     int buffer = 0;
 
     opMdSetPacketSize(scratch, 0);
@@ -429,8 +429,8 @@ static inline const u8 *opMdDrawOne8(const void *prim, s32 count, void *spr, con
         vu0m_copy(packet + 0x10, (const u8 *)spr + 0x120);
         packet += 0x20;
     }
-    scratch->primitiveStart = packet;
-    scratch->state.request.packet = packet + 0x10;
+    scratch->primitiveStart = EE_PUT(packet);
+    scratch->state.request.packet = EE_PUT(packet + 0x10);
     while (count > 0) {
         u8 *base = (u8 *)spr + 0x800 + (buffer << 12), *out = base;
         int faces = 0;
@@ -449,15 +449,15 @@ static inline const u8 *opMdDrawOne8(const void *prim, s32 count, void *spr, con
         if (faces == 0) {
             continue;
         }
-        opMdCopyFromSpr(base, scratch->state.request.packet, scratch->packetQwords * faces);
-        scratch->state.request.packet += scratch->packetQwords * faces * 16;
+        opMdCopyFromSpr(base, EE_GET(u8 *, scratch->state.request.packet), scratch->packetQwords * faces);
+        EE_STEP(u8 *, scratch->state.request.packet, + (scratch->packetQwords * faces * 16));
         buffer ^= 1;
-        if (scratch->state.request.packet - scratch->dmaStart >= MD_ONE8_CHAIN_LIMIT) {
+        if (EE_GET(u8 *, scratch->state.request.packet) - EE_GET(u8 *, scratch->dmaStart) >= MD_ONE8_CHAIN_LIMIT) {
             opMdOne8ClosePrimitive(scratch);
             opMdOne8CloseChain(scratch);
             scratch->dmaStart = scratch->state.request.packet;
-            scratch->primitiveStart = scratch->dmaStart + 0x10;
-            scratch->state.request.packet = scratch->dmaStart + 0x20;
+            scratch->primitiveStart = EE_PUT(EE_GET(u8 *, scratch->dmaStart) + 0x10);
+            scratch->state.request.packet = EE_PUT(EE_GET(u8 *, scratch->dmaStart) + 0x20);
         }
     }
     if (opMdOne8ClosePrimitive(scratch) == 0) {
@@ -523,8 +523,8 @@ static inline u8 *opMdWriteClipped(u8 *out, ModelRenderScratch *scratch, const O
         int from = n == 4 && k >= 2 ? 5 - k : k;
         OpMdCorner *corner = &polygon[0][k];
 
-        corner->clip = vu0m_load((const Vu0Vec *)scratch->clip + face->v[from]);
-        corner->view = vu0m_load((const Vu0Vec *)scratch->vertices + face->v[from]);
+        corner->clip = vu0m_load((const Vu0Vec *)EE_GET(u8 *, scratch->clip) + face->v[from]);
+        corner->view = vu0m_load((const Vu0Vec *)EE_GET(u8 *, scratch->vertices) + face->v[from]);
         corner->color = opMdFaceColor(scratch, form, face, from, 0);
         if (form & MD_TEX) {
             corner->uv = opMdFaceUv(scratch, form, face, from, 0);
@@ -536,7 +536,7 @@ static inline u8 *opMdWriteClipped(u8 *out, ModelRenderScratch *scratch, const O
         n = opMdCutPolygon(polygon[now ^ 1], polygon[now], n, cut[k].axis, cut[k].side);
         now ^= 1;
     }
-    opMdCloseTag((u8 *)scratch->activeTag, out);
+    opMdCloseTag((u8 *)EE_GET(ModelGifTag *, scratch->activeTag), out);
     vu0m_copy(out, &scratch->clipTag);
     out[0] = n;
     out += 0x10;
@@ -557,7 +557,7 @@ static inline u8 *opMdWriteClipped(u8 *out, ModelRenderScratch *scratch, const O
         out += 0x20;
     }
     vu0m_copy(out, &scratch->primitiveTag);
-    scratch->activeTag = (ModelGifTag *)out;
+    scratch->activeTag = EE_PUT((ModelGifTag *)out);
     *corners = n;
     return out + 0x10;
 }
@@ -602,7 +602,7 @@ static inline const u8 *opMdDrawClipped(const void *prim, s32 count, void *spr, 
         base = (u8 *)spr + 0x800 + (buffer << 11);
         out = base + 0x20;
         vu0m_copy(base + 0x10, &scratch->primitiveTag);
-        scratch->activeTag = (ModelGifTag *)(base + 0x10);
+        scratch->activeTag = EE_PUT((ModelGifTag *)(base + 0x10));
         do {
             OpMdFace face;
             Vu0Vec p[4], clip[4];
@@ -612,7 +612,7 @@ static inline const u8 *opMdDrawClipped(const void *prim, s32 count, void *spr, 
             count--;
             for (k = 0; k < corners; k++) {
                 p[k] = vu0m_load((const Vu0Vec *)vtx + face.v[k]);
-                clip[k] = vu0m_load((const Vu0Vec *)scratch->clip + face.v[k]);
+                clip[k] = vu0m_load((const Vu0Vec *)EE_GET(u8 *, scratch->clip) + face.v[k]);
             }
             if (opMdBackFace(scratch, form, p) || opMdSameSideOut(clip, corners)) {
                 continue;
@@ -650,7 +650,7 @@ static inline const u8 *opMdDrawClipped(const void *prim, s32 count, void *spr, 
             continue;
         }
         control = opMdWaitDma(DMA_GIF_CHANNEL);
-        opMdCloseTag((u8 *)scratch->activeTag, out);
+        opMdCloseTag((u8 *)EE_GET(ModelGifTag *, scratch->activeTag), out);
         *(u16 *)base = (out - base) / 16 - 1;
         base[3] = 0x70;
         opMdStartGif(base, control);
@@ -733,15 +733,15 @@ static inline const u8 *opMdDrawClipped(const void *prim, s32 count, void *spr, 
 static inline void OP_MD_INIT_ONE8_OT(void *spr)
 {
     ModelRenderScratch *scratch = spr;
-    u8 *packet = scratch->state.request.packet;
-    const Vu0Vec *matrix = scratch->state.request.secondMatrix;
+    u8 *packet = EE_GET(u8 *, scratch->state.request.packet);
+    const Vu0Vec *matrix = EE_GET(void *, scratch->state.request.secondMatrix);
 
     opMdCopyFromSpr((u8 *)spr + 0x100, packet, 7);
-    scratch->dmaStart = packet;
+    scratch->dmaStart = EE_PUT(packet);
     scratch->primitiveStart = 0;
-    scratch->state.request.packet = packet + 7 * 16;
-    scratch->bucket = (u8 *)opMdBucket(scratch->orderingTable,
-                                       vu0m_ftoi(matrix[3].f[2] * vu0m_div(1.0f, matrix[3].f[3]) * 16.0f) / 0x3000);
+    scratch->state.request.packet = EE_PUT(packet + 7 * 16);
+    scratch->bucket = EE_PUT((u8 *)opMdBucket(EE_GET(u8 *, scratch->orderingTable),
+                                       vu0m_ftoi(matrix[3].f[2] * vu0m_div(1.0f, matrix[3].f[3]) * 16.0f) / 0x3000));
 }
 
 /* Links the packet if its last primitive is not empty */
@@ -749,7 +749,7 @@ static inline void OP_MD_FLUSH_ONE8_OT(void *spr)
 {
     ModelRenderScratch *scratch = spr;
 
-    if ((scratch->state.request.packet - scratch->primitiveStart) / scratch->packetBytes != 0) {
+    if ((EE_GET(u8 *, scratch->state.request.packet) - EE_GET(u8 *, scratch->primitiveStart)) / scratch->packetBytes != 0) {
         opMdWaitDma(DMA_FROM_SPR_CHANNEL);
         opMdOne8CloseChain(scratch);
     }
@@ -839,13 +839,13 @@ static inline float opMdLimit(float v, float hi, float lo)
  * curves for each. */
 static inline void opMdTransform(const OmdH *omd, OpMdDrawReq *req, ModelRenderScratch *scratch, int packed, const Vu0Vec *fog)
 {
-    const void *points = req->geometry.tables.points;
-    Vu0Vec *out = (Vu0Vec *)scratch->vertices, *fogOut = (Vu0Vec *)scratch->fog;
-    const Vu0Vec *depthMatrix = req->secondMatrix;
+    const void *points = EE_GET(struct T6_LtPt *, req->geometry.tables.points);
+    Vu0Vec *out = (Vu0Vec *)EE_GET(u8 *, scratch->vertices), *fogOut = (Vu0Vec *)EE_GET(u8 *, scratch->fog);
+    const Vu0Vec *depthMatrix = EE_GET(void *, req->secondMatrix);
     Vu0Vec matrix[4], second[4], value, scale;
     int i;
 
-    vu0m_load4(matrix, req->matrix);
+    vu0m_load4(matrix, EE_GET(void *, req->matrix));
     if (depthMatrix != 0) {
         vu0m_load4(second, depthMatrix);
     } else {
@@ -889,14 +889,14 @@ static inline void opMdTransform(const OmdH *omd, OpMdDrawReq *req, ModelRenderS
 static inline void opMdTransformWide(const OmdH *omd, OpMdDrawReq *req, ModelRenderScratch *scratch)
 {
     extern u8 g_OpFogParamScale[];
-    struct { Vu0Vec screen, fog; } *out = (void *)scratch->vertices;
+    struct { Vu0Vec screen, fog; } *out = (void *)EE_GET(u8 *, scratch->vertices);
     Vu0Vec matrix[4], curve = vu0m_load(g_OpFogParamScale);
     int i;
 
-    vu0m_load4(matrix, req->matrix);
+    vu0m_load4(matrix, EE_GET(void *, req->matrix));
     req->secondMatrix = req->matrix;
     for (i = 0; i < (u16)omd->vc; i++) {
-        Vu0Vec v = opMdPoint(req->geometry.tables.points, i, 0);
+        Vu0Vec v = opMdPoint(EE_GET(struct T6_LtPt *, req->geometry.tables.points), i, 0);
         Vu0Vec p = vu0m_xform(matrix, v.f[0], v.f[1], v.f[2], v.f[3]);
 
         if (!(p.f[3] > 0.0f)) {
@@ -944,7 +944,7 @@ static inline Vu0Vec opMdLight(const Vu0Vec *direction, const Vu0Vec *color, Vu0
     return vu0m_clampv(vu0m_xform(color, v.f[0], v.f[1], v.f[2], v.f[3]), 0.0f, VU0_FLT_MAX, 4);
 }
 #define OP_MD_LOAD_LIGHT_MATRICES(directions, req) \
-    (vu0m_load4(&vu0_regs.vf[20], directions), vu0m_load4(&vu0_regs.vf[24], ((const OpMdDrawReq *)(req))->lightColors))
+    (vu0m_load4(&vu0_regs.vf[20], directions), vu0m_load4(&vu0_regs.vf[24], EE_GET(struct Vec4 *, ((const OpMdDrawReq *)(req))->lightColors)))
 #define OP_MD_LIGHT_NORMAL_S16(normal, out) \
     vu0m_store(out, opMdLight(&vu0_regs.vf[20], &vu0_regs.vf[24], vu0m_scalev(opMdPoint(normal, 0, 1), 1.0f / 4096.0f, 3)))
 
@@ -953,14 +953,14 @@ static inline Vu0Vec opMdLight(const Vu0Vec *direction, const Vu0Vec *color, Vu0
 static inline void opMdTransformAndLight(const OpMdDrawReq *req, const OmdH *omd, int count, Vu0Vec *light, Vu0Vec *out)
 {
     const u16 *source = (const u16 *)((const u8 *)omd + omd->vna + 0x10), *list = source + omd->nc;
-    const Vu0Vec *points = (const Vu0Vec *)req->geometry.vectors.points, *normals = (const Vu0Vec *)req->geometry.vectors.normals;
+    const Vu0Vec *points = (const Vu0Vec *)EE_GET(struct Vec4 *, req->geometry.vectors.points), *normals = (const Vu0Vec *)EE_GET(struct Vec4 *, req->geometry.vectors.normals);
     Vu0Vec projection[4], color[4], position[4], local[4], axis[3];
     int i, k, r;
 
-    vu0m_load4(projection, req->matrix);
-    vu0m_load4(color, req->lightColors);
-    vu0m_load4(position, req->lightPositions);
-    vu0m_load4(local, req->localMatrix);
+    vu0m_load4(projection, EE_GET(void *, req->matrix));
+    vu0m_load4(color, EE_GET(struct Vec4 *, req->lightColors));
+    vu0m_load4(position, EE_GET(struct Vec4 *, req->lightPositions));
+    vu0m_load4(local, EE_GET(void *, req->localMatrix));
     for (r = 0; r < 3; r++) {
         axis[r] = vu0m_normalizev(local[r]);
     }

@@ -17,7 +17,7 @@ typedef struct KeThPath {
     float r1;                   /* 0x10 */
     float dw;                   /* 0x14 */
     float r0;                   /* 0x18 */
-    struct KeThPath *next;      /* 0x1C */
+    EE_PTR(struct KeThPath) next;      /* 0x1C */
 } KeThPath;
 
 typedef struct KeThCfg {
@@ -45,25 +45,25 @@ struct KeThVtx {
     float pos[3];
     float w;                    /* 0x0C */
     u8 pad10[8];
-    KeThBP *chain;              /* 0x18 */
+    EE_PTR(KeThBP) chain;              /* 0x18 */
     float f1c;                  /* 0x1C */
     Vec4 dir;                   /* 0x20 */
 };
 
 typedef struct KeThLink {
-    KeThBP *next;
-    KeThBP **pprev;
+    EE_PTR(KeThBP) next;
+    EE_PTR(EePtr) pprev;
 } KeThLink;
 
 /* Each pool entry has a 0x40-byte header followed by maxSegs vertices (0x30
  * bytes each) and a 0x10-byte DMA tail. The first list links all active
  * nodes. A second link attaches a child to a vertex of its parent. */
 struct KeThBP {
-    KeThBP *next;               /* 0x00 */
-    KeThBP **pprev;             /* 0x04 */
+    EE_PTR(KeThBP) next;               /* 0x00 */
+    EE_PTR(EePtr) pprev;             /* 0x04 */
     KeThLink link;              /* 0x08: chain on the parent vertex */
-    KeThBP *self;               /* 0x10 */
-    KeThPath *path;             /* 0x14 */
+    EE_PTR(KeThBP) self;               /* 0x10 */
+    EE_PTR(KeThPath) path;             /* 0x14 */
     float t;                    /* 0x18 */
     u16 pos;                    /* 0x1C */
     u8 depth;                   /* 0x1E */

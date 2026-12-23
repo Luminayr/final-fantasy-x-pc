@@ -5,13 +5,13 @@
 
 typedef struct RcefPar {
     u32 flags;
-    FpPdtTbl *tbl;
+    EE_PTR(FpPdtTbl) tbl;
     s32 idx;
-    FpPdtEntry *entry;
+    EE_PTR(FpPdtEntry) entry;
     Slot80 part;
-    void *mtx;
-    float *scale;
-    float *rgba;
+    EE_PTR(void) mtx;
+    EE_PTR(float) scale;
+    EE_PTR(float) rgba;
     u8 pad9C[4];
     float sx, sy, sz;
     int wAC;
@@ -20,11 +20,11 @@ typedef struct RcefPar {
 /* Cleared by rcefModelInit, then submitted by rcefObjDrawModel. */
 typedef struct RcefDrawObj {
     u32 flags;
-    int *model;
+    EE_PTR(int) model;
     u8 pad08[8];
     OpMdDrawBlock draw;
-    float *matrix;
-    float *color;
+    EE_PTR(float) matrix;
+    EE_PTR(float) color;
     u8 pad88[8];
     float transformed[4][4];
 } RcefDrawObj;
@@ -33,10 +33,10 @@ typedef struct RcefDrawObj {
 typedef struct RcefObj {
     W3Task task;
     u32 flagsBC;
-    struct RcefObj *parent;
-    struct RcefObj *firstChild;
-    struct RcefObj *prevSibling;
-    struct RcefObj *nextSibling;
+    EE_PTR(struct RcefObj) parent;
+    EE_PTR(struct RcefObj) firstChild;
+    EE_PTR(struct RcefObj) prevSibling;
+    EE_PTR(struct RcefObj) nextSibling;
     float pos[4];               /* 0x0D0 */
     float vel[4];
     float acc[4];
@@ -98,11 +98,11 @@ typedef struct RcefBlur {
 typedef struct RcefMainCtx {
     s32 state;              /* 0x000 */
     s32 eff_id;             /* 0x004 (g_RcefMainEffId) */
-    struct Oef2Hdr *res;              /* 0x008 (g_RcefMainEffResource): embedded resource payload + 0x10 */
-    u8 *drawBuffer;              /* 0x00C */
-    HeapMgr *heap;          /* 0x010 */
+    EE_PTR(struct Oef2Hdr) res;              /* 0x008 (g_RcefMainEffResource): embedded resource payload + 0x10 */
+    EE_PTR(u8) drawBuffer;              /* 0x00C */
+    EE_PTR(HeapMgr) heap;          /* 0x010 */
     s32 par_count;          /* 0x014 */
-    FpPdtTbl **par_tbl;         /* 0x018 */
+    EE_PTR(EePtr) par_tbl;         /* 0x018 */
     W3Sched sched;          /* 0x01C (g_RcefTaskSched, 0x17C bytes) */
     s32 caster;             /* 0x198 (g_RcefMainCaster): MsGetEff2Chr(eff_id) */
     s32 target_count;       /* 0x19C (D_00313E4C) */

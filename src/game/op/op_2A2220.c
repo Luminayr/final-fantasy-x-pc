@@ -419,20 +419,20 @@ u16 *opu_tc_load(ScriptThread *o, u16 *instruction)
                     *(s8 *)(base + offsetof(HandlePool, textureMask.used)) = bit;
 
                     {
-                        r4 = off0 | sizeof(Oef2Texture *);
+                        r4 = off0 | sizeof(EePtr);
                         {
-                            void **c0;
+                            EePtr *c0;
 
-                            void **c1;
-                            void **t0;
-                            c0 = (void **)((uptr)off0_c + (uptr)clut_b);
-                            c1 = (void **)((uptr)r4 + (uptr)clut_b);
+                            EePtr *c1;
+                            EePtr *t0;
+                            c0 = (EePtr *)((uptr)off0_c + (uptr)clut_b);
+                            c1 = (EePtr *)((uptr)r4 + (uptr)clut_b);
 
-                            t0 = (void **)((uptr)off0_c + (uptr)tex_b);
+                            t0 = (EePtr *)((uptr)off0_c + (uptr)tex_b);
                             *t0 = 0;
 
                             {
-                                void **t1 = (void **)((uptr)r4 + (uptr)tex_b);
+                                EePtr *t1 = (EePtr *)((uptr)r4 + (uptr)tex_b);
 
                                 *c0 = 0;
                                 *t1 = 0;
@@ -484,25 +484,25 @@ u16 *opu_tc_load(ScriptThread *o, u16 *instruction)
 
                     int off;
                     u8 *tex_p;
-                    Oef2Texture **tp;
-                    Oef2Texture **tp_cur;
+                    EePtr *tp;
+                    EePtr *tp_cur;
                     off = idx * sizeof(g_OpusHandlePool.tex[0]);
                     tex_p = (u8 *)((HandlePool *)pool)->tex;
                     p_next = p + 2;
-                    tp = (Oef2Texture **)((uptr)off + (uptr)tex_p);
+                    tp = (EePtr *)((uptr)off + (uptr)tex_p);
 
                     r4 = 0;
                     tp_cur = tp;
                     do {
                         int off_s = off;
 
-                        Oef2Texture **tp_s = tp_cur;
+                        EePtr *tp_s = tp_cur;
                         if (*tp == 0) {
 
                             u8 *cptr = pool + off;
 
-                            *tp_cur = tex;
-                            *(Oef2Clut **)(cptr + offsetof(HandlePool, clut)) = clut;
+                            *tp_cur = EE_PUT(tex);
+                            *(EePtr *)(cptr + offsetof(HandlePool, clut)) = EE_PUT(clut);
                             break;
                         }
                         r4++;

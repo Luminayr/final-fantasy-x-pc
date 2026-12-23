@@ -13,19 +13,19 @@ typedef struct Pool {
     u8 count;                   /* number of nodes */
     u8 size;                    /* node size selector, see KeThResHd_Init */
     u16 stride;                 /* bytes per node */
-    KeThBP *free;               /* head of the free list */
+    EE_PTR(KeThBP) free;               /* head of the free list */
     int pad[2];
 } Pool;
 
 /* Index free-list: next[i] chains unused slot indices, 0xFFFF ends the chain. */
 typedef struct IdPool {
-    u16 *next;
+    EE_PTR(u16) next;
     u16 count;
     u16 head;
 } IdPool;
 
 typedef struct Pair {
-    void *ptr;
+    EE_PTR(void) ptr;
     u8 flag;
 } Pair;
 
@@ -509,13 +509,13 @@ typedef struct OpEffectStatus {
 /* ops_init_work clears 0x100 bytes. Each of the eight resource handles
  * owns two texture/palette pairs, reloaded together by op_tex_pool_load. */
 typedef struct HandlePool {
-    struct Oef2Hdr *cur;
-    struct Oef2Hdr *ovl;
-    struct Oef2Hdr *encounter;
+    EE_PTR(struct Oef2Hdr) cur;
+    EE_PTR(struct Oef2Hdr) ovl;
+    EE_PTR(struct Oef2Hdr) encounter;
     u8 flags[4];
-    struct Oef2Hdr *weapon[4];              /* 0x10 */
+    EE_PTR(struct Oef2Hdr) weapon[4];              /* 0x10 */
     u8 pad20[0x20];
-    struct Oef2Hdr *resources[8];           /* 0x40 */
+    EE_PTR(struct Oef2Hdr) resources[8];           /* 0x40 */
     union {
         u8 bits[8];             /* opus_get_monster_gstex and opus_get_monster_gsclut */
         s8 used[8];             /* opu_tc_load tests bit 7 */
@@ -523,8 +523,8 @@ typedef struct HandlePool {
     u8 weaponSequence[4];       /* 0x68 */
     s8 weaponLevel[4];          /* 0x6C */
     u8 pad70[0x10];
-    struct Oef2Texture *tex[8][2]; /* 0x80 */
-    struct Oef2Clut *clut[8][2];   /* 0xC0 */
+    EE_PTR(struct Oef2Texture) tex[8][2]; /* 0x80 */
+    EE_PTR(struct Oef2Clut) clut[8][2];   /* 0xC0 */
 } HandlePool;
 
 enum {

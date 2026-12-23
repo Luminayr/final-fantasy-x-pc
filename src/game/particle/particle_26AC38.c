@@ -15,21 +15,21 @@ void pppFloat4KeyAdd(char *a0, int *a1, char *a2) {
 
     if (g_pppUpdatePaused == 0 && a1[0] == ((ScriptWork *)a0)->frameTime) {
         q = a1 + 4;
-        off = WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a2)[0]) + (int)sizeof(ScriptWork);
+        off = PROPERTY_SLOTS((T6_PrEnt *)a2)[0] + (int)sizeof(ScriptWork);
         p = a0 + off;
         VU0_ADD_XYZW_VF10(p, p, q);
     }
 }
 
 void pppFloat4KeyClear(char *a0, char *a1) {
-    a0 += WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a1)[0]) + (int)sizeof(ScriptWork);
+    a0 += PROPERTY_SLOTS((T6_PrEnt *)a1)[0] + (int)sizeof(ScriptWork);
     VU0_STORE_UNIT_W_NOP(a0);
 }
 
 void pppFloat4KeyIntegrate(char *a0, int *a1, char *a2) {
     int *offs = PROPERTY_SLOTS((T6_PrEnt *)a2);
-    char *p0 = a0 + (WORK_OFFSET(offs[0]) + (int)sizeof(ScriptWork));
-    char *p1 = a0 + (WORK_OFFSET(offs[1]) + (int)sizeof(ScriptWork));
+    char *p0 = a0 + (offs[0] + (int)sizeof(ScriptWork));
+    char *p1 = a0 + (offs[1] + (int)sizeof(ScriptWork));
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
@@ -41,14 +41,14 @@ void pppFloat4KeyIntegrate(char *a0, int *a1, char *a2) {
 }
 
 void pppFloat4KeyClearRate(char *a0, char *a1) {
-    a0 += WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a1)[1]) + (int)sizeof(ScriptWork);
+    a0 += PROPERTY_SLOTS((T6_PrEnt *)a1)[1] + (int)sizeof(ScriptWork);
     VU0_STORE_UNIT_W_NOP(a0);
 }
 
 void pppFloat4KeyIntegrateB(char *a0, int *a1, char *a2) {
     int *offs = PROPERTY_SLOTS((T6_PrEnt *)a2);
-    char *p0 = a0 + (WORK_OFFSET(offs[0]) + (int)sizeof(ScriptWork));
-    char *p1 = a0 + (WORK_OFFSET(offs[1]) + (int)sizeof(ScriptWork));
+    char *p0 = a0 + (offs[0] + (int)sizeof(ScriptWork));
+    char *p1 = a0 + (offs[1] + (int)sizeof(ScriptWork));
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
@@ -60,7 +60,7 @@ void pppFloat4KeyIntegrateB(char *a0, int *a1, char *a2) {
 }
 
 void pppFloat4KeyClearRateB(char *a0, char *a1) {
-    a0 += WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a1)[1]) + (int)sizeof(ScriptWork);
+    a0 += PROPERTY_SLOTS((T6_PrEnt *)a1)[1] + (int)sizeof(ScriptWork);
     VU0_STORE_UNIT_W_NOP(a0);
 }
 
@@ -71,21 +71,21 @@ void pppInt4KeyAdd(char *a0, int *a1, char *a2) {
 
     if (g_pppUpdatePaused == 0 && a1[0] == ((ScriptWork *)a0)->frameTime) {
         q = a1 + 4;
-        off = WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a2)[0]) + (int)sizeof(ScriptWork);
+        off = PROPERTY_SLOTS((T6_PrEnt *)a2)[0] + (int)sizeof(ScriptWork);
         p = a0 + off;
         mmi_add_s32x4(p, p, q);
     }
 }
 
 void pppInt4KeyClear(char *a0, char *a1) {
-    a0 += WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a1)[0]) + (int)sizeof(ScriptWork);
+    a0 += PROPERTY_SLOTS((T6_PrEnt *)a1)[0] + (int)sizeof(ScriptWork);
     MMI_SQ_ZERO(0, a0);
 }
 
 void pppInt4KeyIntegrate(char *a0, int *a1, char *a2) {
     int *offs = PROPERTY_SLOTS((T6_PrEnt *)a2);
-    char *p0 = a0 + (WORK_OFFSET(offs[0]) + (int)sizeof(ScriptWork));
-    char *p1 = a0 + (WORK_OFFSET(offs[1]) + (int)sizeof(ScriptWork));
+    char *p0 = a0 + (offs[0] + (int)sizeof(ScriptWork));
+    char *p1 = a0 + (offs[1] + (int)sizeof(ScriptWork));
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
@@ -97,14 +97,14 @@ void pppInt4KeyIntegrate(char *a0, int *a1, char *a2) {
 }
 
 void pppInt4KeyClearRate(char *a0, char *a1) {
-    a0 += WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a1)[1]) + (int)sizeof(ScriptWork);
+    a0 += PROPERTY_SLOTS((T6_PrEnt *)a1)[1] + (int)sizeof(ScriptWork);
     MMI_SQ_ZERO(0, a0);
 }
 
 void pppInt4KeyIntegrateB(char *a0, int *a1, char *a2) {
     int *offs = PROPERTY_SLOTS((T6_PrEnt *)a2);
-    char *p0 = a0 + (WORK_OFFSET(offs[0]) + (int)sizeof(ScriptWork));
-    char *p1 = a0 + (WORK_OFFSET(offs[1]) + (int)sizeof(ScriptWork));
+    char *p0 = a0 + (offs[0] + (int)sizeof(ScriptWork));
+    char *p1 = a0 + (offs[1] + (int)sizeof(ScriptWork));
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
@@ -116,7 +116,7 @@ void pppInt4KeyIntegrateB(char *a0, int *a1, char *a2) {
 }
 
 void pppInt4KeyClearRateB(char *a0, char *a1) {
-    a0 += WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a1)[1]) + (int)sizeof(ScriptWork);
+    a0 += PROPERTY_SLOTS((T6_PrEnt *)a1)[1] + (int)sizeof(ScriptWork);
     MMI_SQ_ZERO(0, a0);
 }
 
@@ -127,21 +127,21 @@ void pppFloat4Key2Add(char *a0, int *a1, char *a2) {
 
     if (g_pppUpdatePaused == 0 && a1[0] == ((ScriptWork *)a0)->frameTime) {
         q = a1 + 4;
-        off = WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a2)[0]) + (int)sizeof(ScriptWork);
+        off = PROPERTY_SLOTS((T6_PrEnt *)a2)[0] + (int)sizeof(ScriptWork);
         p = a0 + off;
         VU0_ADD_XYZW_VF10(p, p, q);
     }
 }
 
 void pppFloat4Key2Clear(char *a0, char *a1) {
-    a0 += WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a1)[0]) + (int)sizeof(ScriptWork);
+    a0 += PROPERTY_SLOTS((T6_PrEnt *)a1)[0] + (int)sizeof(ScriptWork);
     VU0_STORE_UNIT_W_NOP(a0);
 }
 
 void pppFloat4Key2Integrate(char *a0, int *a1, char *a2) {
     int *offs = PROPERTY_SLOTS((T6_PrEnt *)a2);
-    char *p0 = a0 + (WORK_OFFSET(offs[0]) + (int)sizeof(ScriptWork));
-    char *p1 = a0 + (WORK_OFFSET(offs[1]) + (int)sizeof(ScriptWork));
+    char *p0 = a0 + (offs[0] + (int)sizeof(ScriptWork));
+    char *p1 = a0 + (offs[1] + (int)sizeof(ScriptWork));
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
@@ -153,14 +153,14 @@ void pppFloat4Key2Integrate(char *a0, int *a1, char *a2) {
 }
 
 void pppFloat4Key2ClearRate(char *a0, char *a1) {
-    a0 += WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a1)[1]) + (int)sizeof(ScriptWork);
+    a0 += PROPERTY_SLOTS((T6_PrEnt *)a1)[1] + (int)sizeof(ScriptWork);
     VU0_STORE_UNIT_W_NOP(a0);
 }
 
 void pppFloat4Key2IntegrateB(char *a0, int *a1, char *a2) {
     int *offs = PROPERTY_SLOTS((T6_PrEnt *)a2);
-    char *p0 = a0 + (WORK_OFFSET(offs[0]) + (int)sizeof(ScriptWork));
-    char *p1 = a0 + (WORK_OFFSET(offs[1]) + (int)sizeof(ScriptWork));
+    char *p0 = a0 + (offs[0] + (int)sizeof(ScriptWork));
+    char *p1 = a0 + (offs[1] + (int)sizeof(ScriptWork));
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
@@ -172,7 +172,7 @@ void pppFloat4Key2IntegrateB(char *a0, int *a1, char *a2) {
 }
 
 void pppFloat4Key2ClearRateB(char *a0, char *a1) {
-    a0 += WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a1)[1]) + (int)sizeof(ScriptWork);
+    a0 += PROPERTY_SLOTS((T6_PrEnt *)a1)[1] + (int)sizeof(ScriptWork);
     VU0_STORE_UNIT_W_NOP(a0);
 }
 
@@ -183,21 +183,21 @@ void pppShort4KeyAdd(char *a0, int *a1, char *a2) {
 
     if (g_pppUpdatePaused == 0 && a1[0] == ((ScriptWork *)a0)->frameTime) {
         q = a1 + 2;
-        off = WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a2)[0]) + (int)sizeof(ScriptWork);
+        off = PROPERTY_SLOTS((T6_PrEnt *)a2)[0] + (int)sizeof(ScriptWork);
         p = a0 + off;
         mmi_add_s16x4(p, p, q);
     }
 }
 
 void pppShort4KeyClear(char *a0, char *a1) {
-    a0 += WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a1)[0]) + (int)sizeof(ScriptWork);
+    a0 += PROPERTY_SLOTS((T6_PrEnt *)a1)[0] + (int)sizeof(ScriptWork);
     MMI_SD_ZERO_NOP(a0);
 }
 
 void pppShort4KeyIntegrate(char *a0, int *a1, char *a2) {
     int *offs = PROPERTY_SLOTS((T6_PrEnt *)a2);
-    char *p0 = a0 + (WORK_OFFSET(offs[0]) + (int)sizeof(ScriptWork));
-    char *p1 = a0 + (WORK_OFFSET(offs[1]) + (int)sizeof(ScriptWork));
+    char *p0 = a0 + (offs[0] + (int)sizeof(ScriptWork));
+    char *p1 = a0 + (offs[1] + (int)sizeof(ScriptWork));
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
@@ -209,14 +209,14 @@ void pppShort4KeyIntegrate(char *a0, int *a1, char *a2) {
 }
 
 void pppShort4KeyClearRate(char *a0, char *a1) {
-    a0 += WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a1)[1]) + (int)sizeof(ScriptWork);
+    a0 += PROPERTY_SLOTS((T6_PrEnt *)a1)[1] + (int)sizeof(ScriptWork);
     MMI_SD_ZERO_NOP(a0);
 }
 
 void pppShort4KeyIntegrateB(char *a0, int *a1, char *a2) {
     int *offs = PROPERTY_SLOTS((T6_PrEnt *)a2);
-    char *p0 = a0 + (WORK_OFFSET(offs[0]) + (int)sizeof(ScriptWork));
-    char *p1 = a0 + (WORK_OFFSET(offs[1]) + (int)sizeof(ScriptWork));
+    char *p0 = a0 + (offs[0] + (int)sizeof(ScriptWork));
+    char *p1 = a0 + (offs[1] + (int)sizeof(ScriptWork));
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
@@ -228,6 +228,6 @@ void pppShort4KeyIntegrateB(char *a0, int *a1, char *a2) {
 }
 
 void pppShort4KeyClearRateB(char *a0, char *a1) {
-    a0 += WORK_OFFSET(PROPERTY_SLOTS((T6_PrEnt *)a1)[1]) + (int)sizeof(ScriptWork);
+    a0 += PROPERTY_SLOTS((T6_PrEnt *)a1)[1] + (int)sizeof(ScriptWork);
     MMI_SD_ZERO_NOP(a0);
 }

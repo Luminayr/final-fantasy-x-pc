@@ -103,22 +103,22 @@ void op_init_ffx(void)
         opu_et_init();
         fn = g_OpusCallbacks.effect.start;
         fn(0);
-        g_OpusHandlePool.encounter = (struct Oef2Hdr *)g_OpEncounterOef2Buf;
+        g_OpusHandlePool.encounter = EE_PUT((struct Oef2Hdr *)g_OpEncounterOef2Buf);
         b10_2 = g_OpRuntimeState.mirror;
         if (b10_2 != 0) {
             EE_PROTO(s32 (*)(int), opu_test_data_read)(0);
             if (g_OpRuntimeState.userNameMatch != 0) {
                 if (d2->h40 & OP_TEST_BATTLE) {
                     struct Oef2Hdr *v = d2->battle.header;
-                    g_OpusHandlePool.cur = v;
+                    g_OpusHandlePool.cur = EE_PUT(v);
                     op_et_battle_init(v);
                 }
                 if (d2->h40 & OP_TEST_ENCOUNTER) {
-                    g_OpusHandlePool.encounter = d2->encounter.header;
+                    g_OpusHandlePool.encounter = EE_PUT(d2->encounter.header);
                 }
             }
         }
-        op_et_ffx_init(g_OpusHandlePool.encounter);
+        op_et_ffx_init(EE_GET(struct Oef2Hdr *, g_OpusHandlePool.encounter));
     }
     if (g_OpRuntimeState.w1C != 0) {
         func_002B4220(0x3000);
@@ -265,7 +265,7 @@ void op_loop_end_ffx(void)
         EE_PROTO(int (*)(int), TkRestartSyncH)(3);
         func_206C3F8(opd_heap_seg_size_sum((u8 *)g_OpusResidentStorage.header.pool.heap), 0x60000, 0x800);
         heap = &g_OpPartHeapMgr.main;
-        cue = (sptr)heap->last - (sptr)heap->first;
+        cue = (sptr)EE_GET(HBlk *, heap->last) - (sptr)EE_GET(HBlk *, heap->first);
         func_206C3F8(heap->used, cue / 2, 0x801);
         func_206C3F8(g_OpEffectPacketCursor - g_OpEffectPacketBufPtr, 0xC0000, 0x802);
         if (hw->b1 != 0) {

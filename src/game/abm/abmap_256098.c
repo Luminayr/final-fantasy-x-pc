@@ -293,8 +293,8 @@ void abmap_draw_shape(u8 *arg0, float x, float y, float z)
     shapeWork.draw.flags = 0x90;
     shapeWork.draw.color.word = 0x80808080;
     shapeWork.draw.color.channel[3] = lpamng->f11569;
-    shapeWork.draw.matrix = mat;
-    shapeWork.draw.secondMatrix = m2;
+    shapeWork.draw.matrix = EE_PUT(mat);
+    shapeWork.draw.secondMatrix = EE_PUT(m2);
     __builtin_memset(&shapeWork.draw.params, 0, sizeof(ShapeParams));
     shapeWork.draw.field18 = 0;
     MMI_ZERO_MAT4(m2);
@@ -305,7 +305,7 @@ void abmap_draw_shape(u8 *arg0, float x, float y, float z)
     mats[1][3][1] = y + 1840.0f;
     {
         void *pkt = shapePacketAt(arg0, ((ShapeAnimation *)arg0)->frames[0].offset);
-        shapeWork.draw.packet = g_pppPacketPtr;
+        shapeWork.draw.packet = EE_PUT(g_pppPacketPtr);
         g_pppPacketPtr = op_shape_draw(pkt, &shapeWork.draw);
     }
 }

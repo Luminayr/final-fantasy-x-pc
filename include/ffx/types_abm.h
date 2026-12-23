@@ -8,11 +8,11 @@
 /* The sentinel holds the count and frame in place of the callback context. */
 typedef void (*ListCallback)(void *context, int index, int frame);
 typedef struct ListNode {
-    struct ListNode *prev;
-    struct ListNode *next;
-    ListCallback callback;
+    EE_PTR(struct ListNode) prev;
+    EE_PTR(struct ListNode) next;
+    EE_FN(ListCallback) callback;
     union {
-        void *context;
+        EE_PTR(void) context;
         struct {
             u16 count;
             u16 frame;
@@ -409,15 +409,15 @@ typedef void (*PropertyManagerCb)(T6_ColMgr *manager);
 
 typedef struct T6_PrOps {
     u8 pad0[4];
-    void (*runClass)(T6_PrCls *cls, T6_PrDef *def, T6_PrEnt *property, int index);
-    PropertyFrameCb onFrame;
-    PropertyFrameCb afterFrame;
-    PropertyManagerCb onStart;
-    PropertyManagerCb beforeStep;
-    PropertyManagerCb afterStep;
-    PropertyObjectCb onCreate;
-    PropertyObjectCb onLoop;
-    PropertyObjectCb onDelete;
+    EE_PTR(void (T6_PrCls *cls, T6_PrDef *def, T6_PrEnt *property, int index)) runClass;
+    EE_FN(PropertyFrameCb) onFrame;
+    EE_FN(PropertyFrameCb) afterFrame;
+    EE_FN(PropertyManagerCb) onStart;
+    EE_FN(PropertyManagerCb) beforeStep;
+    EE_FN(PropertyManagerCb) afterStep;
+    EE_FN(PropertyObjectCb) onCreate;
+    EE_FN(PropertyObjectCb) onLoop;
+    EE_FN(PropertyObjectCb) onDelete;
 } T6_PrOps;
 
 struct T6_PrEnt {
@@ -442,13 +442,13 @@ struct T6_PrDef {
     T6_PrEnt ent[1];
 };
 
-/* The file counts eventTableOffset from the start of an object with the PS2 size of ScriptWork, 0xA0. */
-#define EVENT_TABLE_OFFSET(def) (((def)->eventTableOffset - 0xA0) * (sizeof(void *) / 4) + sizeof(ScriptWork))
+/* The file counts eventTableOffset from the start of an object. */
+#define EVENT_TABLE_OFFSET(def) ((def)->eventTableOffset)
 
 /* Objects of a class are contiguous in the manager list. */
 struct T6_PrCls {
-    T6_PrDef *def;
-    ScriptWork *first;
+    EE_PTR(T6_PrDef) def;
+    EE_PTR(ScriptWork) first;
     s32 spawnTime;
     u16 count;
     u8 callbackIndex;

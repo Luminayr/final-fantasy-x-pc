@@ -37,4 +37,9 @@ extern const FfxFunction ffxFunctions[];    /* by address */
 extern const u32 ffxFunctionCount;
 extern u8 ffxObjects[];
 
+/* The functions that addresses can name: at first those of ffxFunctions. Of two entries for the same function or address the
+ * first one counts. The table that is added must stay where it is. */
+void ffxResetFunctions(void);
+void ffxAddFunctions(const FfxFunction *functions, u32 count);
+
 #endif

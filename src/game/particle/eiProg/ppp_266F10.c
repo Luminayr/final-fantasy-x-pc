@@ -20,7 +20,7 @@ void func_00266F40(void) {
 
 void dump_pobj(R6Link *n) {
     func_002EF240(g_pppDumpPobjMsg);
-    for (; n != 0; n = n->next) {
+    for (; n != 0; n = EE_GET(struct R6Link *, n->next)) {
         func_002EF240(g_pppDumpPobjAddrFmt, n);
     }
 }
@@ -45,7 +45,7 @@ void pppMemFree(HHead *heap, HHead *sub, void *p)
     HBlk *blk = p;
 
     if (p != 0) {
-        if (blk <= heap->last) {
+        if (blk <= EE_GET(HBlk *, heap->last)) {
             EE_PROTO(int (*)(HHead *, void *), pppFree)(heap, p);
         } else {
             EE_PROTO(int (*)(HHead *, void *), pppFree)(sub, p);
@@ -58,10 +58,10 @@ void pppPartCall10(T6_ColMgr *grp)
     int i;
 
     for (i = 0; i < grp->callbackCount; i++) {
-        T6_PrOps *c = DISC_PTR(T6_PrOps, grp->callbacks[i]);
+        T6_PrOps *c = DISC_PTR(T6_PrOps, EE_GET(u32 *, grp->callbacks)[i]);
 
         if (c->onStart != 0) {
-            c->onStart(grp);
+            EE_GET(PropertyManagerCb, c->onStart)(grp);
         }
     }
 }
@@ -71,10 +71,10 @@ void pppPartCall14(T6_ColMgr *grp)
     int i;
 
     for (i = 0; i < grp->callbackCount; i++) {
-        T6_PrOps *c = DISC_PTR(T6_PrOps, grp->callbacks[i]);
+        T6_PrOps *c = DISC_PTR(T6_PrOps, EE_GET(u32 *, grp->callbacks)[i]);
 
         if (c->beforeStep != 0) {
-            c->beforeStep(grp);
+            EE_GET(PropertyManagerCb, c->beforeStep)(grp);
         }
     }
 }
@@ -84,106 +84,106 @@ void pppPartCall18(T6_ColMgr *grp)
     int i;
 
     for (i = 0; i < grp->callbackCount; i++) {
-        T6_PrOps *c = DISC_PTR(T6_PrOps, grp->callbacks[i]);
+        T6_PrOps *c = DISC_PTR(T6_PrOps, EE_GET(u32 *, grp->callbacks)[i]);
 
         if (c->afterStep != 0) {
-            c->afterStep(grp);
+            EE_GET(PropertyManagerCb, c->afterStep)(grp);
         }
     }
 }
 
 /* Unlike work slots, the event table offset is measured from the object start. */
-static inline PropertyEvent **scriptEvents(ScriptWork *object, T6_PrDef *def)
+static inline DISC_WORD(PropertyEvent) *scriptEvents(ScriptWork *object, T6_PrDef *def)
 {
-    return (PropertyEvent **)((u8 *)object + EVENT_TABLE_OFFSET(def)); /* DEBT(CAST): class-specific offset to the event pointer table */
+    return (DISC_WORD(PropertyEvent) *)((u8 *)object + EVENT_TABLE_OFFSET(def)); /* DEBT(CAST): class-specific offset to the event pointer table */
 }
 
 static inline PropertyEvent *currentEvent(ScriptWork *object, T6_PrDef *def, T6_PrEnt *property, int index)
 {
-    PropertyEvent **cursor = scriptEvents(object, def) + index;
-    PropertyEvent *event = *cursor;
+    DISC_WORD(PropertyEvent) *cursor = scriptEvents(object, def) + index;
+    PropertyEvent *event = DISC_PTR(PropertyEvent, *cursor);
     PropertyEvent *next = (PropertyEvent *)((u8 *)event + property->eventSize);
 
     if (next->frameTime == object->frameTime) {
         event = next;
-        *cursor = event;
+        DISC_STORE(*cursor, event);
     }
     return event;
 }
 
 void pppPObjectCon2(ScriptWork *o)
 {
-    T6_PrDef *def = o->cls->def;
-    PropertyEvent **w = scriptEvents(o, def);
+    T6_PrDef *def = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, o->cls)->def);
+    DISC_WORD(PropertyEvent) *w = scriptEvents(o, def);
     T6_PrEnt *e;
     int i;
 
     for (i = 0; i < def->n; i++) {
         e = &def->ent[i];
-        *w++ = DISC_PTR(PropertyEvent, e->initialEvent);
+        *w++ = e->initialEvent;
         if (e->ops != 0 && DISC_PTR(T6_PrOps, e->ops)->onLoop != 0) {
-            DISC_PTR(T6_PrOps, e->ops)->onLoop(o, e);
+            EE_GET(PropertyObjectCb, DISC_PTR(T6_PrOps, e->ops)->onLoop)(o, e);
         }
     }
 }
 
 void pppPObjectCon(ScriptWork *o)
 {
-    T6_PrDef *def = o->cls->def;
-    PropertyEvent **w = scriptEvents(o, def);
+    T6_PrDef *def = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, o->cls)->def);
+    DISC_WORD(PropertyEvent) *w = scriptEvents(o, def);
     T6_PrEnt *e;
     int i;
 
     for (i = 0; i < def->n; i++) {
         e = &def->ent[i];
-        *w++ = DISC_PTR(PropertyEvent, e->initialEvent);
+        *w++ = e->initialEvent;
         if (e->ops != 0 && DISC_PTR(T6_PrOps, e->ops)->onCreate != 0) {
-            DISC_PTR(T6_PrOps, e->ops)->onCreate(o, e);
+            EE_GET(PropertyObjectCb, DISC_PTR(T6_PrOps, e->ops)->onCreate)(o, e);
         }
     }
 }
 
 ScriptWork *pppCreatePObject(T6_ColMgr *m, T6_PrCls *cls)
 {
-    T6_PrDef *def = cls->def;
+    T6_PrDef *def = EE_GET(T6_PrDef *, cls->def);
     ScriptWork *o;
     ScriptWork *cur;
-    ScriptWork **prev;
+    EePtr *prev;
     int prio;
 
-    o = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EVENT_TABLE_OFFSET(def) + def->n * sizeof(PropertyEvent *));
+    o = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EVENT_TABLE_OFFSET(def) + def->n * sizeof(DISC_WORD(PropertyEvent)));
     if (o == 0) {
         return 0;
     }
-    cur = m->list;
+    cur = EE_GET(ScriptWork *, m->list);
     o->frameTime = 0;
     o->pts = 0;
     o->normals = 0;
-    o->cls = cls;
+    o->cls = EE_PUT(cls);
     if (cur == 0) {
-        cls->first = o;
-        m->list = o;
+        cls->first = EE_PUT(o);
+        m->list = EE_PUT(o);
         o->next = 0;
     } else if (cls->first != 0) {
-        ScriptWork **next = &o->next;
-        *next = cls->first->next;
-        cls->first->next = o;
+        EePtr *next = &o->next;
+        *next = EE_GET(ScriptWork *, cls->first)->next;
+        EE_GET(ScriptWork *, cls->first)->next = EE_PUT(o);
     } else {
         prio = def->prio;
         prev = &m->list;
-        cur = m->list;
+        cur = EE_GET(ScriptWork *, m->list);
         do {
-            if (cur->cls->def->prio >= prio) {
-                cls->first = o;
-                *prev = o;
-                o->next = cur;
+            if (EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, cur->cls)->def)->prio >= prio) {
+                cls->first = EE_PUT(o);
+                *prev = EE_PUT(o);
+                o->next = EE_PUT(cur);
                 goto done; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
             prev = &cur->next;
-            cur = cur->next;
+            cur = EE_GET(struct ScriptWork *, cur->next);
         } while (cur != 0);
-        cls->first = o;
-        *prev = o;
+        cls->first = EE_PUT(o);
+        *prev = EE_PUT(o);
         o->next = 0;
     }
 done:
@@ -194,20 +194,20 @@ done:
 
 void pppDeletePObject(ScriptWork *o)
 {
-    T6_PrCls *cls = o->cls;
-    T6_PrDef *def = cls->def;
+    T6_PrCls *cls = EE_GET(struct T6_PrCls *, o->cls);
+    T6_PrDef *def = EE_GET(T6_PrDef *, cls->def);
     T6_PrEnt *e;
     int i;
 
     for (i = 0; i < def->n; i++) {
         e = &def->ent[i];
         if (e->ops != 0 && DISC_PTR(T6_PrOps, e->ops)->onDelete != 0) {
-            DISC_PTR(T6_PrOps, e->ops)->onDelete(o, e);
+            EE_GET(PropertyObjectCb, DISC_PTR(T6_PrOps, e->ops)->onDelete)(o, e);
         }
     }
     if (--cls->count == 0) {
         cls->first = 0;
-    } else if (cls->first == o) {
+    } else if (EE_GET(ScriptWork *, cls->first) == o) {
         cls->first = o->next;
     }
     pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, o);
@@ -218,13 +218,13 @@ void _pppAllFreePObject(Slot80 *s)
     ScriptWork *o;
     ScriptWork *next;
 
-    for (o = s->list; o != 0; o = next) {
-        next = o->next;
+    for (o = EE_GET(ScriptWork *, s->list); o != 0; o = next) {
+        next = EE_GET(struct ScriptWork *, o->next);
         pppDeletePObject(o);
     }
     s->list = 0;
     if (s->classes != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->classes);
+        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(struct T6_PrCls *, s->classes));
         s->classes = 0;
     }
     g_pppSlotCallbackTable = 0;
@@ -290,13 +290,13 @@ void _pppStartPart(T6_ColMgr *mng, s32 a1, PppPdt *part, s32 a3)
     }
     classWords = (u32 *)(base + *pdt++);
     mng->callbackCount = *callbackWords++;
-    mng->callbacks = (DISC_WORD(T6_PrOps) *)callbackWords;
+    mng->callbacks = EE_PUT((DISC_WORD(T6_PrOps) *)callbackWords);
     cnt = *classWords++;
-    mng->definitions = (DISC_WORD(T6_PrDef) *)classWords;
+    mng->definitions = EE_PUT((DISC_WORD(T6_PrDef) *)classWords);
     mng->count = cnt;
     if (cnt != 0) {
         void *mem = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, cnt * sizeof(T6_PrCls));
-        mng->classes = mem;
+        mng->classes = EE_PUT(mem);
         if (mem == 0) {
             mng->status = PPP_SLOT_IDLE;
             return;
@@ -313,16 +313,16 @@ void _pppStartPart(T6_ColMgr *mng, s32 a1, PppPdt *part, s32 a3)
     if (mng->count == 0) {
         mng->p2C = 0;
     } else {
-        mng->p2C = node;
+        mng->p2C = EE_PUT(node);
     }
     mng->step = a1;
     mng->list = 0;
-    slot = mng->classes;
+    slot = EE_GET(struct T6_PrCls *, mng->classes);
     idx = 0;
     do {
         s32 w10 = node->startTime;
         slot->callbackIndex = idx++;
-        slot->def = node;
+        slot->def = EE_PUT(node);
         slot->spawnTime = w10;
         slot->first = 0;
         slot->count = 0;
@@ -422,9 +422,9 @@ void pppInitEnv(HeapMgr *m, HeapCfg *cfg, void *buf, int size)
 {
     g_PppCurrentHeapMgr = m;
     if (cfg != 0) {
-        m->res = DISC_PTR(T6_LtRes, cfg->res);
-        m->tbl = DISC_PTR(DISC_WORD(ShapeAnimation), cfg->tbl);
-        m->grp = DISC_PTR(T6_LtGrp, cfg->grp);
+        m->res = EE_PUT(DISC_PTR(T6_LtRes, cfg->res));
+        m->tbl = EE_PUT(DISC_PTR(DISC_WORD(ShapeAnimation), cfg->tbl));
+        m->grp = EE_PUT(DISC_PTR(T6_LtGrp, cfg->grp));
     }
     pppCreateHeap(&m->main, buf, size);
     m->sub.first = 0;
@@ -443,10 +443,10 @@ static inline void advanceProperties(T6_ColMgr *m, int fp)
     int j;
     u32 mask;
     ScriptWork *obj;
-    ScriptWork **prev;
+    EePtr *prev;
 
     for (i = 0; i < m->count; i++) {
-        T6_PrCls *cls = &m->classes[i];
+        T6_PrCls *cls = &EE_GET(struct T6_PrCls *, m->classes)[i];
         T6_PrDef *def;
 
         if (fp && m->classes == 0) {
@@ -455,7 +455,7 @@ static inline void advanceProperties(T6_ColMgr *m, int fp)
         if (cls == 0) {
             continue;
         }
-        def = cls->def;
+        def = EE_GET(T6_PrDef *, cls->def);
         if (def == 0) {
             continue;
         }
@@ -473,18 +473,18 @@ static inline void advanceProperties(T6_ColMgr *m, int fp)
 
             if (ops != 0) {
                 if (ops->runClass != 0) {
-                    ops->runClass(cls, def, pr, j);
+                    EE_GET(void (*)(struct T6_PrCls *, struct T6_PrDef *, struct T6_PrEnt *, int), ops->runClass)(cls, def, pr, j);
                 } else {
-                    onFrame = ops->onFrame;
-                    afterFrame = ops->afterFrame;
-                    cur = cls->first;
+                    onFrame = EE_GET(PropertyFrameCb, ops->onFrame);
+                    afterFrame = EE_GET(PropertyFrameCb, ops->afterFrame);
+                    cur = EE_GET(ScriptWork *, cls->first);
                     if (onFrame != 0) {
                         if (afterFrame == 0) {
                             cnt = cls->count;
                             do {
                                 PropertyEvent *p = currentEvent(cur, def, pr, j);
                                 ScriptWork *next;
-                                next = cur->next;
+                                next = EE_GET(struct ScriptWork *, cur->next);
                                 onFrame(cur, p, pr);
                                 if (fp && D_0036F204 != 0) {
                                     return;
@@ -496,7 +496,7 @@ static inline void advanceProperties(T6_ColMgr *m, int fp)
                             do {
                                 PropertyEvent *p = currentEvent(cur, def, pr, j);
                                 ScriptWork *next;
-                                next = cur->next;
+                                next = EE_GET(struct ScriptWork *, cur->next);
                                 onFrame(cur, p, pr);
                                 if (fp && D_0036F204 != 0) {
                                     return;
@@ -519,7 +519,7 @@ static inline void advanceProperties(T6_ColMgr *m, int fp)
                                 if (fp && D_0036F204 != 0) {
                                     return;
                                 }
-                                cur = cur->next;
+                                cur = EE_GET(struct ScriptWork *, cur->next);
                             } while (--cnt != 0);
                         }
                     }
@@ -529,12 +529,12 @@ static inline void advanceProperties(T6_ColMgr *m, int fp)
             }
         }
         if (g_pppUpdatePaused == 0) {
-            ScriptWork *cur = cls->first;
+            ScriptWork *cur = EE_GET(ScriptWork *, cls->first);
             int cnt = cls->count;
 
             do {
                 cur->frameTime += 0x1000;
-                cur = cur->next;
+                cur = EE_GET(struct ScriptWork *, cur->next);
             } while (--cnt != 0);
         }
     }
@@ -545,9 +545,9 @@ static inline void advanceProperties(T6_ColMgr *m, int fp)
     prev = &m->list;
     {
         ScriptWork *next;
-        for (obj = m->list; obj != 0; obj = next) {
-            T6_PrDef *def = obj->cls->def;
-            next = obj->next;
+        for (obj = EE_GET(ScriptWork *, m->list); obj != 0; obj = next) {
+            T6_PrDef *def = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, obj->cls)->def);
+            next = EE_GET(struct ScriptWork *, obj->next);
 
             if (m->stopMode == PPP_STOP_NONE && obj->frameTime >= def->loopEnd) {
                 obj->frameTime = def->loopStart;
@@ -556,7 +556,7 @@ static inline void advanceProperties(T6_ColMgr *m, int fp)
                 u32 lim = def->endTime;
                 mask |= lim;
                 if ((u32)obj->frameTime >= lim) {
-                    *prev = next;
+                    *prev = EE_PUT(next);
                     pppDeletePObject(obj);
                     continue;
                 }
@@ -565,10 +565,10 @@ static inline void advanceProperties(T6_ColMgr *m, int fp)
         }
     }
     if (m->stopMode != PPP_STOP_NONE && mask == 0x70000000) {
-        obj = m->list;
+        obj = EE_GET(ScriptWork *, m->list);
         while (obj != 0) {
             ScriptWork *del = obj;
-            obj = obj->next;
+            obj = EE_GET(struct ScriptWork *, obj->next);
             pppDeletePObject(del);
         }
         m->list = 0;
@@ -585,7 +585,7 @@ void pppBornPObjects(T6_ColMgr *m)
     int i;
 
     for (i = 0; i < m->count; i++) {
-        e = &m->classes[i];
+        e = &EE_GET(struct T6_PrCls *, m->classes)[i];
         if (m->classes == 0 || e == 0) {
             continue;
         }
@@ -669,13 +669,13 @@ int _pppRunPartFp(void *a, int flags)
 
 void pppCallObjectCallbacks(Slot80 *owner, PartCallback *tbl, void *context)
 {
-    ScriptWork *n = owner->list;
+    ScriptWork *n = EE_GET(ScriptWork *, owner->list);
     ScriptWork *next;
 
     while (n != 0) {
-        PartCallback fn = tbl[n->cls->callbackIndex];
+        PartCallback fn = tbl[EE_GET(struct T6_PrCls *, n->cls)->callbackIndex];
 
-        next = n->next;
+        next = EE_GET(struct ScriptWork *, n->next);
         if (fn != 0) {
             fn(n, context);
         }
