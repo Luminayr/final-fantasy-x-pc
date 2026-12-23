@@ -369,7 +369,7 @@ extern ScrBlobQ *g_MsAtelCamScript;
 extern MsAtelRequestTable *g_MsAtelCamRequestTable;
 extern u8 *g_MsBtlChrMemBase; /* 31 BtlChr records (0xC50 each), allocated by MsBtlChrGetMem */
 extern BtlChr *g_MsBtlMonTable;
-extern u8 *g_MsBtlChrWeaponMem; /* 0x50-byte weapon records (MsGetWeapon) */
+extern u8 *g_MsBtlChrWeaponMem; /* weapon records, the first part of a BtlChr (MsGetWeapon) */
 extern BtlItemSlot *g_BtlItemMem;
 extern s32 D_006625E8;
 extern u8 g_BtlOrders[];

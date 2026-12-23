@@ -7,6 +7,7 @@
 #include "ffx/chr_fx_slot.h"
 #include "ffx/menu_to_ext.h"
 #include "ffx/chr_gs_packet.h"
+#include "ffx/host_hooks.h"
 
 char *Sg_GetFuncName(uptr a);
 
@@ -318,6 +319,7 @@ void _Sg_MemCheckMCBerr(R0Blk *b)
 
 void Sg_MemErrMCB(R0Blk *blk, char *msg, int c) /* DEBT(TYPE): msg and c are passed by the callers but unused here */
 {
+    ffxHostHeapError(blk + 1, msg);
     func_0011CB08(blk, 0);
     _Sg_MemDump(&g_SgMemHeaps[(blk->flags >> 27) & 3]);
 }

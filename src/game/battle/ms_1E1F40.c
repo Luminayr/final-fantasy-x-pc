@@ -9,7 +9,7 @@
 
 void MsSEP3Dinit(void) {
     g_Sep3dList = 0;
-    MsStructClear(g_MsSEP3DNodeTable, 0x200);
+    MsStructClear(g_MsSEP3DNodeTable, 16 * sizeof(Q4Node));
 }
 
 void MsSEP3DPos(int mode, int a, float *pos)

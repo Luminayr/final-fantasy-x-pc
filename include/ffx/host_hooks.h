@@ -28,4 +28,8 @@ void saTaskBody(SaTask *task); /* supplied by the game */
 extern void (*g_SaPrintfHook)(void);
 void saHostPrint(const char *text);
 
+/* ---- heap (mem.c) ----
+ * The game found an error in its heap: a block freed twice or with the wrong owner. The original shows nothing. */
+void ffxHostHeapError(const void *block, const char *message);
+
 #endif

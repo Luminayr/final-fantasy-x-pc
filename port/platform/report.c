@@ -5,6 +5,7 @@
 #include "ffx/funcs_menu.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
+#include "ffx/host_hooks.h"
 
 enum { MESSAGE_WINDOWS = 8, TEXT_BYTES = 160 };
 
@@ -41,7 +42,8 @@ static void checkHeap(void)
     int found = b == 0;
 
     for (; b && (next = b->end) != 0; b = next) {
-        if (next <= b || next > g_SgMemHeaps[0].last || next->next != b) {
+        /* the links back may be old: Sg_MemCache_SlideNextFree leaves them to Sg_MemRelinkHeap0 */
+        if (next <= b || next > g_SgMemHeaps[0].last) {
             ffxFatal("the heap is broken behind the block at %p (user %p, kind %d, allocated at %X, size 0x%X); it was good at vertical blank %u",
                      (const void *)b, (const void *)(b + 1), b->kind, b->pc << 2, (u32)((const u8 *)next - (const u8 *)b), last);
         }
@@ -53,6 +55,11 @@ static void checkHeap(void)
         ffxFatal("the heap's first free block, %p, is no block; it was good at vertical blank %u", (const void *)g_SgMemHeaps[0].free_min, last);
     }
     last = ffxVsyncCount;
+}
+
+void ffxHostHeapError(const void *block, const char *message)
+{
+    ffxLog("the game's heap reports an error for the block at %p: %s", block, message);
 }
 
 /* In a battle: who loses or wins hit points, and who acts */

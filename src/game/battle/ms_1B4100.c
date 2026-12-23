@@ -1,6 +1,7 @@
 /* tu_183 0x1b4100-0x1b5298: low; ~Ms (config/tu_map.tsv) */
 #define MsBtlChrRegist _hdr_MsBtlChrRegist
 #define MsBtlWeaponRegist _hdr_MsBtlWeaponRegist
+#include <stddef.h>
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/battle_excel.h"
@@ -10,6 +11,9 @@
 #include "ffx/battle_fx_ext.h"
 #undef MsBtlChrRegist
 #undef MsBtlWeaponRegist
+
+/* The weapon records are the first part of a BtlChr (0x50 bytes on the EE) */
+#define BTL_WEAPON_SIZE ((int)offsetof(BtlChr, f50))
 
 void MsBtlChrInit(void);
 
@@ -24,7 +28,7 @@ void MsBtlChrGetMem(void) {
 
     g_MsBtlChrMemBase = p;
     g_MsBtlMonTable = (BtlChr *)p + 20;
-    g_MsBtlChrWeaponMem = user_malloc(0x1360, 5, g_MsBtlWeaponMemLabel, -1);
+    g_MsBtlChrWeaponMem = user_malloc(2 * 31 * BTL_WEAPON_SIZE, 5, g_MsBtlWeaponMemLabel, -1);
     MsBtlChrInit();
 }
 
@@ -51,13 +55,13 @@ void MsBtlChrInit(void) {
         i--;
         off += sizeof(BtlChr);
     } while (i >= 0);
-    MsStructClear(g_MsBtlDummyChr, 0xC50);
+    MsStructClear(g_MsBtlDummyChr, sizeof(BtlChr));
     off = 0;
     i = 0x3D;
     do {
-        MsStructClear(g_MsBtlChrWeaponMem + off, 0x50);
+        MsStructClear(g_MsBtlChrWeaponMem + off, BTL_WEAPON_SIZE);
         i--;
-        off += 0x50;
+        off += BTL_WEAPON_SIZE;
     } while (i >= 0);
 }
 
@@ -71,7 +75,7 @@ BtlChr *MsGetChr(int id) {
         return (BtlChr *)g_MsBtlChrMemBase + id;
     }
     if (id < 0x5D) {
-        return (BtlChr *)(g_MsBtlChrWeaponMem + (id * 0x50 - 0x9B0));
+        return (BtlChr *)(g_MsBtlChrWeaponMem + ((id - 0x1F) * BTL_WEAPON_SIZE));
     }
     return (BtlChr *)g_MsBtlDummyChr;
 }
@@ -84,9 +88,9 @@ BtlChr *MsGetWeapon(int id, int flag) {
     id &= 0xFF;
     if (id < 0x1F) {
         if (flag == 0) {
-            return (BtlChr *)(g_MsBtlChrWeaponMem + id * 0x50); /* DEBT(CAST): the 0x50-byte weapon records are handed out as BtlChr */
+            return (BtlChr *)(g_MsBtlChrWeaponMem + id * BTL_WEAPON_SIZE); /* DEBT(CAST): the 0x50-byte weapon records are handed out as BtlChr */
         }
-        return (BtlChr *)(g_MsBtlChrWeaponMem + (id * 0x50 + 0x9B0));
+        return (BtlChr *)(g_MsBtlChrWeaponMem + ((id + 0x1F) * BTL_WEAPON_SIZE));
     }
     return 0;
 }
