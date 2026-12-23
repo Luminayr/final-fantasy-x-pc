@@ -10,8 +10,9 @@
  *     stores a register whose w is left over from earlier code, the helper says so and the C version also uses the
  *     first source
  *   - sums run in the order of the ACC chain: ((x + y) + z) + w
- *   - x / 0 is the largest float with the sign of x / 0, scaling by it stays finite, the square root ignores the sign.
- *     Other sums and products are not clamped: the VU never produces Inf or NaN, these can if their inputs are huge
+ *   - x / 0 is the largest float with the sign of x / 0, the square root ignores the sign
+ *   - there is no Inf and no NaN. Bits that would be one elsewhere count as the largest float, and results that are too
+ *     large are cut to it. Game code needs this: it leaves the w of vectors unset and multiplies it by 0
  *   - float -> int cuts towards zero and saturates
  * What is not kept: the VU rounds towards zero and has no denormals, so the last bit of a result can differ.
  * Unlike lqc2/sqc2, which drop the low four bits of an address, the C versions read and write where they are told. */
@@ -98,6 +99,17 @@ static inline float vu0m_clamp(float x)
     return x > VU0_FLT_MAX ? VU0_FLT_MAX : x < -VU0_FLT_MAX ? -VU0_FLT_MAX : x;
 }
 
+static inline float vu0m_num(float x)
+{
+    s32 bits = vu0m_bits(x);
+
+    return (bits & 0x7F800000) == 0x7F800000 ? vu0m_float((bits & (-0x7FFFFFFF - 1)) | 0x7F7FFFFF) : x;
+}
+
+static inline float vu0m_fadd(float a, float b) { return vu0m_num(vu0m_num(a) + vu0m_num(b)); }
+static inline float vu0m_fsub(float a, float b) { return vu0m_num(vu0m_num(a) - vu0m_num(b)); }
+static inline float vu0m_fmul(float a, float b) { return vu0m_num(vu0m_num(a) * vu0m_num(b)); }
+
 static inline float vu0m_sqrt(float x)
 {
     return __builtin_sqrtf(x < 0.0f ? -x : x);
@@ -119,7 +131,7 @@ static inline Vu0Vec vu0m_addv(Vu0Vec a, Vu0Vec b, int n)
     int i;
 
     for (i = 0; i < n; i++) {
-        a.f[i] += b.f[i];
+        a.f[i] = vu0m_fadd(a.f[i], b.f[i]);
     }
     return a;
 }
@@ -129,7 +141,7 @@ static inline Vu0Vec vu0m_subv(Vu0Vec a, Vu0Vec b, int n)
     int i;
 
     for (i = 0; i < n; i++) {
-        a.f[i] -= b.f[i];
+        a.f[i] = vu0m_fsub(a.f[i], b.f[i]);
     }
     return a;
 }
@@ -139,7 +151,7 @@ static inline Vu0Vec vu0m_mulv(Vu0Vec a, Vu0Vec b, int n)
     int i;
 
     for (i = 0; i < n; i++) {
-        a.f[i] *= b.f[i];
+        a.f[i] = vu0m_fmul(a.f[i], b.f[i]);
     }
     return a;
 }
@@ -149,14 +161,14 @@ static inline Vu0Vec vu0m_scalev(Vu0Vec a, float s, int n)
     int i;
 
     for (i = 0; i < n; i++) {
-        a.f[i] = vu0m_clamp(a.f[i] * s);
+        a.f[i] = vu0m_fmul(a.f[i], s);
     }
     return a;
 }
 
 static inline float vu0m_dot3v(Vu0Vec a, Vu0Vec b)
 {
-    return (a.f[0] * b.f[0] + a.f[1] * b.f[1]) + a.f[2] * b.f[2];
+    return vu0m_fadd(vu0m_fadd(vu0m_fmul(a.f[0], b.f[0]), vu0m_fmul(a.f[1], b.f[1])), vu0m_fmul(a.f[2], b.f[2]));
 }
 
 static inline float vu0m_len3v(Vu0Vec a)
@@ -171,7 +183,8 @@ static inline Vu0Vec vu0m_xform(const Vu0Vec *row, float x, float y, float z, fl
     int i;
 
     for (i = 0; i < 4; i++) {
-        r.f[i] = ((row[0].f[i] * x + row[1].f[i] * y) + row[2].f[i] * z) + row[3].f[i] * w;
+        r.f[i] = vu0m_fadd(vu0m_fadd(vu0m_fadd(vu0m_fmul(row[0].f[i], x), vu0m_fmul(row[1].f[i], y)),
+                                     vu0m_fmul(row[2].f[i], z)), vu0m_fmul(row[3].f[i], w));
     }
     return r;
 }
@@ -199,8 +212,9 @@ static inline Vu0Vec vu0m_itofv(Vu0Vec a, int frac, int n)
 
 static inline Vu0Vec vu0m_crossv(Vu0Vec a, Vu0Vec b)
 {
-    return vu0m_vec(a.f[1] * b.f[2] - b.f[1] * a.f[2], a.f[2] * b.f[0] - b.f[2] * a.f[0],
-                    a.f[0] * b.f[1] - b.f[0] * a.f[1], 0.0f);
+    return vu0m_vec(vu0m_fsub(vu0m_fmul(a.f[1], b.f[2]), vu0m_fmul(b.f[1], a.f[2])),
+                    vu0m_fsub(vu0m_fmul(a.f[2], b.f[0]), vu0m_fmul(b.f[2], a.f[0])),
+                    vu0m_fsub(vu0m_fmul(a.f[0], b.f[1]), vu0m_fmul(b.f[0], a.f[1])), 0.0f);
 }
 
 /* Screen test of the packet builders: p is the projected point before (w) and after (x, y) the divide. True if
@@ -406,7 +420,7 @@ static inline void vu0m_store2(void *d, Vu0Vec a)
 /* |v.xy| */
 static inline float vu0m_len_xy(Vu0Vec v)
 {
-    return vu0m_sqrt(v.f[0] * v.f[0] + v.f[1] * v.f[1]);
+    return vu0m_sqrt(vu0m_fadd(vu0m_fmul(v.f[0], v.f[0]), vu0m_fmul(v.f[1], v.f[1])));
 }
 
 static inline float vu0m_max(float a, float b) { return a > b ? a : b; }
