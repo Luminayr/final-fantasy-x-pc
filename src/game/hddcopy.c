@@ -43,9 +43,9 @@ extern s32 g_CdReadFuncsMode;
 extern char g_HddProductPassPathFmt[];
 extern char g_HddFileCheckInMsg[];
 extern char g_HddFileCheckOutMsg[];
-extern s32 *D_0057CB84 __asm__("g_CdDecodeWork+4");
-extern s32 D_0057CB88 __asm__("g_CdDecodeWork+8");
-extern s32 D_0057CB8C __asm__("g_CdDecodeWork+12");
+extern s32 *D_0057CB84 __asm__(PORT_SYMBOL("g_CdDecodeWork+4"));
+extern s32 D_0057CB88 __asm__(PORT_SYMBOL("g_CdDecodeWork+8"));
+extern s32 D_0057CB8C __asm__(PORT_SYMBOL("g_CdDecodeWork+12"));
 extern int g_HddProgressFrame;
 s32 sceIoctl2(s32 fd, s32 arg1, void *arg2, u32 arg3, s32 arg4, u32 arg5);
 int hdd_ins_check(HddInstallEntry *out);
@@ -690,7 +690,7 @@ void hdd_DvdReadThreadMain(void)
 
 extern u8 *g_HddCopyBuf1;
 extern void *dvd_hdd_copy_system_cnf_buff;
-extern Rec597490 _D_00597498[] __asm__("D_00597490+8");
+extern Rec597490 _D_00597498[] __asm__(PORT_SYMBOL("D_00597490+8"));
 
 int hdd_CopyDvdFiles(void)
 {

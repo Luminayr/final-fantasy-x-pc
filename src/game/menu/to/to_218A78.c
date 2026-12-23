@@ -433,7 +433,7 @@ extern char g_TOBtlLibraSeqDumm3[];
 extern char g_TOBtlLibraSeqDumm1[];
 extern char g_TOBtlLibraSeqDum39[];
 extern char g_TOBtlLibraSeqDum30[];
-extern s16 D_0069261E __asm__("g_TOBtlLibraWinRectY+2");
+extern s16 D_0069261E __asm__(PORT_SYMBOL("g_TOBtlLibraWinRectY+2"));
 extern s16 g_TOBtlLibraWinRectH;
 extern s16 g_TOBtlLibraNameRectX;
 extern s16 g_TOBtlLibraNameRectY;

@@ -26,7 +26,7 @@ TOKEN = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|/\*.*?\*/|//[^\n
 PINNED = re.compile(r'\b(?:register\s+)?([^;{}()=\n]*?\b\w+)\s*(?:__asm__|\basm)\s*\(\s*"\$?(?:[a-z]\d|f?\d+|sp|fp|gp|ra|at|zero)"\s*\)')
 PIN = re.compile(r'\s*(?:__asm__|\basm)\s*\(\s*"\$?(?:[a-z]\d|f?\d+|sp|fp|gp|ra|at|zero)"\s*\)')
 EMPTY = re.compile(r'\b(?:__asm__|asm)\s*(?:volatile|__volatile__)?\s*\(\s*""')
-ALIAS = re.compile(r'\b__asm__\s*\(\s*("[A-Za-z_][\w.]*")\s*\)')
+ALIAS = re.compile(r'\b__asm__\s*\(\s*("[A-Za-z0-9_][\w.+]*")\s*\)')
 LONG = re.compile(r"\blong\s+long\b|\blong\b(?!\s+double)")
 
 
