@@ -3,7 +3,7 @@
 
     python3 tests/effects.py build/ffx [--effects 0,5-9] [--jobs 6] [--log FOLDER] [--expect FILE]
 
-An effect runs as that of a character's command first, and if it does not end, as that of an event. The program plays the
+An effect runs as that of a command of Tidus on an enemy first; if it does not end, as one on the party, then as that of an event. The program plays the
 beginning of the game up to the second battle (tests/new_game.pad), runs effects one after the other, and starts again behind
 one that crashes or does not end. An effect that fails after others is tried again alone.
 
@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 START = 60000       # vertical blank: the battle waits for a command
 EFFECTS = 712       # numbers that the game's table of effects has
+VARIANTS = {"enemy": ["--effect-targets", str(1 << 20)], "party": ["--effect-targets", str(1 << 0 | 1 << 2)], "event": ["--event-effects"]}
 
 
 def pad(folder):
@@ -44,13 +45,11 @@ class Runner:
     def __init__(self, args, folder):
         self.args, self.folder, self.pad = args, folder, pad(folder)
 
-    def run(self, effects, event):
+    def run(self, effects, variant):
         """{effect: (result, detail)} of one run; the effects behind the first failure are missing"""
         command = [self.args.program, "--disc", self.args.disc, "--clock", "20260101120000", "--pad", self.pad, "--check-heap",
-                   "--effect-start", str(START + 200), "--effects", ",".join(map(str, effects)), "--effect-time", str(self.args.time)]
-        if event:
-            command.append("--event-effects")
-        name = os.path.join(self.args.log or self.folder, f"{'event' if event else 'command'}-{effects[0]}.log")
+                   "--effect-start", str(START + 200), "--effects", ",".join(map(str, effects)), "--effect-time", str(self.args.time)] + VARIANTS[variant]
+        name = os.path.join(self.args.log or self.folder, f"{variant}-{effects[0]}.log")
         with open(name, "wb") as log:
             try:
                 code = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, timeout=self.args.timeout).returncode
@@ -75,13 +74,13 @@ class Runner:
             results[current] = ("crash", " < ".join(found) + (" | " + fatal[-1][:150] if fatal else "") or f"exit code {code}")
         return results
 
-    def group(self, effects, event):
+    def group(self, effects, variant):
         out, left = {}, list(effects)
         while left:
-            results = self.run(left, event)
+            results = self.run(left, variant)
             bad = [e for e in results if results[e][0] in ("crash", "hang")]
             if bad and bad[0] != left[0]:      # not the first of this run: is it to blame itself?
-                results[bad[0]] = self.run(bad, event)[bad[0]]
+                results[bad[0]] = self.run(bad, variant)[bad[0]]
             out.update(results)
             left = [e for e in left if e not in results]
         return out
@@ -106,15 +105,15 @@ def main():
     effects = numbers(args.effects)
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(args.jobs) as pool:
         runner, results = Runner(args, folder), {}
-        for event in (False, True):
+        for variant in VARIANTS:
             todo = [e for e in effects if results.get(e, ("",))[0] not in ("ok", "none")]
             size = max(1, min(32, -(-len(todo) // args.jobs)))
-            for part in pool.map(lambda g: runner.group(g, event), [todo[i:i + size] for i in range(0, len(todo), size)]):
+            for part in pool.map(lambda g: runner.group(g, variant), [todo[i:i + size] for i in range(0, len(todo), size)]):
                 for e, (result, detail) in part.items():
-                    if event and result != "ok":
-                        detail = f"command: {results[e][0]} {results[e][1]}; event: {result} {detail}"
+                    if e in results and result != "ok":
+                        detail = f"{results[e][1]}; {variant}: {result} {detail}"
                         result = results[e][0]
-                    results[e] = (result, detail, "event" if event else "command")
+                    results[e] = (result, detail, variant)
     known = set()
     if args.expect:
         known = {int(line.split()[0]) for line in open(args.expect) if re.match(r"\d", line)}
@@ -123,7 +122,7 @@ def main():
             print(f"effect {e}: {results[e][0]} {results[e][1]}{' (known)' if e in known else ''}")
     count = collections.Counter(results[e][0] for e in effects)
     kinds = collections.Counter(results[e][2] for e in effects if results[e][0] == "ok")
-    print(f"{count['ok']} effects ran to their end ({kinds['command']} as a command, {kinds['event']} as an event), "
+    print(f"{count['ok']} effects ran to their end ({kinds['enemy']} on an enemy, {kinds['party']} on the party, {kinds['event']} as an event), "
           f"{count['crash']} crashed, {count['hang']} did not end, {count['none']} numbers have no file")
     new = [e for e in effects if results[e][0] in ("crash", "hang") and e not in known]
     return 1 if new else 0

@@ -16,7 +16,7 @@ s8 MsEventEffectGetStat(void);
 void MsEventEffectProcess(void);
 BtlChr *MsGetChr(int id);
 
-enum { ACTOR = 0, FIGHTERS = 31, PAUSE = 30, CAST_TIME = 60, SIGNAL_TIME = 30, NEXT = 0, READING, RUNNING };
+enum { ACTOR = 0, FIGHTERS = 31, PAUSE = 30, CAST_TIME = 60, SIGNAL_TIME = 30, MOVE_TIME = 90, HITS = 2, NEXT = 0, READING, RUNNING };
 /* states of a character's effect, and of an event effect */
 enum { EFFECT_NONE = 0, EFFECT_READ = 1, EFFECT_LOADED = 3, EFFECT_RUNS = 4, EFFECT_OVER = 6, EFFECT_START = 11 };
 
@@ -60,13 +60,62 @@ static void heal(void)
     }
 }
 
-/* Effects of weapon attacks wait for marks in the movements of the fighters. Nobody moves here. */
-static void signalMovement(int marks)
+/* Effects wait for marks in the movements of the fighters and for the end of a movement.
+ * The fighters of this battle lack most of the movements, so time stands in for them. */
+static void signalMovement(int marks, int end)
 {
     int i;
 
     for (i = 0; i < FIGHTERS; i++) {
-        MsGetChr(i)->f5C = marks;
+        BtlChr *c = MsGetChr(i);
+
+        c->f5C = marks;
+        if (end && c->chr) {
+            c->chr->vm.b2A = 0;
+        }
+    }
+}
+
+static void setTargets(void)
+{
+    BattleCommand *command = MsGetChrCommand2(ACTOR);
+    int i;
+
+    MsGetChr(ACTOR)->fA80 = (s32)ffxOptions.effectTargets;
+    if (command) {
+        command->actions[command->actionIndex].targets = (s32)ffxOptions.effectTargets;
+    }
+    for (i = 0; i < FIGHTERS; i++) {
+        BtlChr *c = MsGetChr(i);
+
+        c->effectTargetFlag = ffxOptions.effectTargets >> i & 1;
+        if (c->effectTargetFlag) {      /* effects of attacks with several hits have one part for each */
+            BtlDamageSlot *hits = &c->damage[0];
+
+            hits->id = ACTOR;
+            hits->sub = MsGetChrCommand(ACTOR)->actionIndex;
+            hits->first = 0;
+            hits->count = HITS;
+        }
+    }
+}
+
+/* Effects of aeons and bosses expect their fighter. The one who acts stands in for all that are not in this battle. */
+static void fillFighters(int fill)
+{
+    static u32 filled;
+    int i;
+
+    for (i = 0; i < FIGHTERS; i++) {
+        BtlChr *c = MsGetChr(i);
+
+        if (fill && !c->chr) {
+            c->chr = MsGetChr(ACTOR)->chr;
+            filled |= 1u << i;
+        } else if (!fill && filled >> i & 1) {
+            c->chr = 0;
+            filled &= ~(1u << i);
+        }
     }
 }
 
@@ -110,6 +159,8 @@ void ffxEffectTest(void)
             ffxLog("effect %d: no file", s_Effect);
             break;
         }
+        setTargets();
+        fillFighters(1);
         s_State = READING;
         break;
     case READING:
@@ -117,6 +168,7 @@ void ffxEffectTest(void)
             MsEventEffectStart(ACTOR);
             state = MsEventEffectGetStat();
         } else if (!ffxOptions.eventEffects && c->readPending == 0 && state <= EFFECT_LOADED) {
+            setTargets();
             c->effectState = EFFECT_START;      /* without the movements that lead to it */
         }
         if (state >= EFFECT_RUNS && state <= EFFECT_OVER) {
@@ -129,7 +181,7 @@ void ffxEffectTest(void)
         heal();
         if (ffxVsyncCount - s_Since > CAST_TIME) {
             c->fACD = 1;      /* the point in the movement of the actor that many effects wait for */
-            signalMovement(ffxVsyncCount / SIGNAL_TIME % 2 ? -1 : 0);
+            signalMovement(ffxVsyncCount / SIGNAL_TIME % 2 ? -1 : 0, ffxVsyncCount % MOVE_TIME == 0);
         }
         if (state == EFFECT_OVER) {      /* the battle and the event script do this in the story */
             if (ffxOptions.eventEffects) {
@@ -142,6 +194,7 @@ void ffxEffectTest(void)
         }
         if (state == EFFECT_NONE) {
             ffxLog("effect %d: ended after %u vertical blanks", s_Effect, ffxVsyncCount - s_Since);
+            fillFighters(0);
             s_State = NEXT;
             s_Since = ffxVsyncCount;
         }

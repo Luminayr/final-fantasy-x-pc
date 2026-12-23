@@ -18,6 +18,7 @@ typedef struct FfxOptions {
     int checkHeap;             /* walk the main heap at every vertical blank */
     const char *effects;       /* run these effects in the first battle after effectStart: "3,5-9" */
     int eventEffects;          /* as effects of an event, not of a character's command */
+    unsigned int effectTargets; /* one bit for each fighter */
     unsigned int effectStart;  /* vertical blank */
     unsigned int effectTime;   /* vertical blanks until an effect must have ended */
     int hangSeconds;           /* report a hang after this time without a vertical blank, 0: never */
