@@ -44,11 +44,14 @@ static __inline__ EePtr ffxPutPointer(const void *pointer)
     __extension__({ EePtr *word_ = &(word); type value_ = EE_GET(type, *word_); *word_ = EE_PUT(value_ change); value_; })
 #define EE_WIDE(word) ((__UINTPTR_TYPE__)ffxGetPointer((EePtr)(word)))
 
-/* tools/overlay_code.py reads such members as pointers */
+/* EE_PTR(type) is a pointer to `type`; EE_FN(type) has a type that is a pointer already, for a function. For the tools that parse
+ * the sources (FFX_PARSE) they are pointers with a mark. */
 #ifdef FFX_PARSE
-#define EE_PTR(type) __typeof__(type) *
+#define EE_PTR(type) __typeof__(type) * __attribute__((annotate("ee")))
+#define EE_FN(type) __attribute__((annotate("ee"))) type
 #else
 #define EE_PTR(type) EePtr
+#define EE_FN(type) EePtr
 #endif
 
 #endif
