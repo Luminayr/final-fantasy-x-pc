@@ -13,11 +13,11 @@ extern P8PObj g_ovl_ctx[];
 
 extern void particle_mgr_init(void *, void *, void *, int);
 extern float effect_target_get_yaw(int);
-extern void particle_mgr_start(void *, void *, int, int, float, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_target_get_pos(int, void *, int);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void effect_set_map_color_mod(int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_poll_particles_and_terminate(P8Task *);
 extern void boss_attach_bone151_cb(P8PObj *);
@@ -42,7 +42,7 @@ int boss_negation_alt_scene_init(void) {
         ang += 6.2831855f;
     }
     ctx = g_ovl_ctx;
-    particle_mgr_start(mgr, ctx, 0, 70, 0.2f, 130, effect_apply_damage_all);
+    particle_mgr_start(mgr, ctx, 0, 70, 130, effect_apply_damage_all, 0.2f);
     effect_target_get_pos(-1, &ctx->trans.v.x, 0);
     ctx->rot.v.y = ang;
     ctx->offset.v.x = 120.0f;
@@ -51,7 +51,7 @@ int boss_negation_alt_scene_init(void) {
     effect_sound_seq_init(q, g_ovl_res, g_ovl_dat_0540);
     ctx->attachment = q;
     ctx++;
-    particle_mgr_start(mgr, ctx, 1, 0, 0.8f, 0, 0);
+    particle_mgr_start(mgr, ctx, 1, 0, 0, 0, 0.8f);
     ctx->rot.v.y = effect_target_get_yaw(-1);
     ctx->on_tick = boss_attach_bone151_cb;
     q2 = p + 0x140040;

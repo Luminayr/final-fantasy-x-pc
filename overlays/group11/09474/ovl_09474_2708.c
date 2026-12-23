@@ -4,7 +4,7 @@
 extern u8 D_01B0A2F8[];
 extern u8 *D_01B0A480;
 
-int particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float f0);
+void *particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float f0);
 void vec3_add_rotated_offset(void *a0, void *a1, void *a2);
 void yojimbo_summon_get_staff_tip_pos(void *a0);
 

@@ -8,8 +8,8 @@ extern HeapCfg *D_01B00800;
 extern HeapMgr D_01B00808;
 extern Slot80 D_01B00940[];
 extern int D_01B012C0;
-extern int D_01B012C4;
-extern int D_01B012C8;
+extern void *D_01B012C4;
+extern void *D_01B012C8;
 extern char D_01B04BB0[];
 
 extern u8 g_pppWorldMatrix;
@@ -18,7 +18,7 @@ extern u8 g_pppWorldViewMatrix;
 extern u8 g_pppScreenMatrix;
 extern u8 g_pppWorldScreenMatrix;
 
-extern void lake_build_surface_mtx_bone3(void *, int, float, float);
+extern void lake_build_surface_mtx_bone3(void *, void *, float, float);
 extern int func_01B03970(char *, ...);
 
 #define SHARED_FN lake_ripple_light_init

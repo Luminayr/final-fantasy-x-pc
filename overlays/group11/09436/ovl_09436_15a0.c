@@ -8,9 +8,9 @@ extern P8Motion D_01B09338;
 extern const P8MotCmd D_01B00898[];
 extern u8 *D_01B09358;
 
-int effect_target_get_handle(int a0);
-int op_et_weapon_afterimage(int a0, int a1, int a2, int a3, int a4, int a5, int a6);
-int particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float f0);
+void *effect_target_get_handle(int a0);
+int op_et_weapon_afterimage(void *a0, int a1, int a2, int a3, int a4, int a5, int a6);
+void *particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float f0);
 void effect_target_make_scale_rot_mtx(int a0, void *a1, void *a2);
 void effect_target_set_org_mtx(int a0, void *a1);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);

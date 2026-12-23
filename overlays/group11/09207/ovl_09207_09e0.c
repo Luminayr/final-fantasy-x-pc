@@ -30,10 +30,10 @@ extern int effect_target_is_flying(int);
 extern void effect_set_map_color_mod(int);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void effect_vibrate_stream_play(void *, int, int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, int);
-extern int particle_mgr_start(void *, void *, float, int, int, int, void *);
+extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern int particle_mgr_update(void *, void *);
 extern void effect_color_flash_start(void *, int);
 extern void effect_screen_shake_start(ParticleShake *, int);
@@ -73,7 +73,7 @@ int heavenly_strike_scene_init(void)
     }
 
     ctx = &D_01B05D10[1];
-    particle_mgr_start(mgr, ctx, 0.08f, 1, 0, 0, 0);
+    particle_mgr_start(mgr, ctx, 1, 0, 0, 0, 0.08f);
     copy_vec(&ctx->trans, &pos0);
     ctx->rot.v.y = rot;
     ctx->trans.v.y -= 14.0f;
@@ -84,7 +84,7 @@ int heavenly_strike_scene_init(void)
     MMI_COPY_VEC_A3(pos1p, &ctx->trans);
 
     ctx = &D_01B05D10[0];
-    particle_mgr_start(mgr, ctx, 0.06f, 0, 16, 0, effect_apply_damage_all);
+    particle_mgr_start(mgr, ctx, 0, 16, 0, effect_apply_damage_all, 0.06f);
     copy_vec(&ctx->trans, &pos0);
     ctx->rot.v.y = rot;
     ctx->trans.v.y -= 14.0f;
@@ -96,13 +96,13 @@ int heavenly_strike_scene_init(void)
 
     if (effect_target_is_flying(0) == 0) {
         ctx = &D_01B05D10[3];
-        particle_mgr_start(mgr, ctx, 0.06f, 3, 16, 0, 0);
+        particle_mgr_start(mgr, ctx, 3, 16, 0, 0, 0.06f);
         copy_vec(&ctx->trans, &pos0);
         ctx->rot.v.y = rot;
         ctx->trans.v.y -= 0.5f;
 
         ctx = &D_01B05D10[4];
-        particle_mgr_start(mgr, ctx, 0.08f, 4, 14, 0, 0);
+        particle_mgr_start(mgr, ctx, 4, 14, 0, 0, 0.08f);
         copy_vec(&ctx->trans, &pos0);
         ctx->rot.v.y = rot;
         ctx->trans.v.y -= 14.0f;
@@ -114,7 +114,7 @@ int heavenly_strike_scene_init(void)
     for (i = 0; i < 3; i++, ctx++) {
         delay += 2;
         pos1.v.y += 18.75f;
-        particle_mgr_start(mgr, ctx, 0.08f, 2, delay, 0, 0);
+        particle_mgr_start(mgr, ctx, 2, delay, 0, 0, 0.08f);
         ctx->rot.v.y = rot;
         copy_vec(&ctx->trans, pos1p);
     }

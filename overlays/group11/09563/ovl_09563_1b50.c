@@ -13,7 +13,7 @@ void effect_camera_roll_step_checked(CameraRoll *, float *);
 void effect_camera_depth_step_checked(CameraDepth *, float *);
 void effect_camera_shake_apply(void *);
 int func_002EF240(const char *, ...);
-void effect_debug_error_screen(int, const char *, int);
+void effect_debug_error_screen(int, char *, int);
 void sceVu0ApplyMatrix(void *, void *, void *);
 void MsCameraSetRect(int, int, void *);
 void MsCameraSetRoll(int, float);

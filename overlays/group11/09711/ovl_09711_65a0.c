@@ -10,9 +10,9 @@ extern int D_01B1D4A4;
 extern int D_01B1D4A8;
 
 int scene_camera_frame_inc(void);
-int scene_camera_apply_keyframe(StepEnt *);
+void scene_camera_apply_keyframe(StepEnt *);
 
-int scene_camera_seq_step(void)
+void scene_camera_seq_step(void)
 {
     int v;
 
@@ -23,7 +23,7 @@ int scene_camera_seq_step(void)
             D_01B1D4A0++;
             D_01B1D4A4 = 0;
             D_01B1D4A8++;
-            return scene_camera_apply_keyframe(D_01B1D4A0);
+            scene_camera_apply_keyframe(D_01B1D4A0);
         }
     }
 }

@@ -27,7 +27,7 @@ extern void effect_target_set_visible(int, int);
 extern void effect_set_other_allies_visible(int);
 extern void effect_set_opponents_visible(int);
 extern void effect_target_set_calc_norm(int, int);
-extern void effect_target_set_org_mtx(int, int);
+extern void effect_target_set_org_mtx(int, void *);
 extern void effect_chr_load_start(int);
 extern void *effect_chr_alloc_with_mgrp(int);
 extern void effect_chr_dispose_with_mgrp(int);
@@ -37,7 +37,7 @@ extern void effect_camera_init(int);
 extern void effect_camera_free(void);
 extern EffectCamera *effect_camera_get_slot(int);
 extern void effect_screen_blur_start(BlurTrack *, int);
-extern void effect_screen_fade_gray_start(P8Fade *, int, int, float, float);
+extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 
 void shiva_summon_camera_init(void)
 {
@@ -103,7 +103,7 @@ void shiva_summon_fade_blur_in(void)
     MeshEffect09630 *w = D_01B0C0B0;
     BlurTrack *p;
 
-    effect_screen_fade_gray_start(&w->fades[0], 0x1E, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(&w->fades[0], 1.0f, 0.5f, 0x1E, 0);
     p = &w->blur;
     p->start = 0x64;
     p->onFinish = 0;

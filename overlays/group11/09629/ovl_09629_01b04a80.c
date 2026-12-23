@@ -58,7 +58,7 @@ extern s32 g_SgPacketPtr;
 extern s32 D_01B00048;
 extern u8 D_01B009E0[];
 
-int op1_mdc_ref_nolight(void *mdc, void *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
+uptr op1_mdc_ref_nolight(void *mdc, void *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
 extern void func_01B04A78(void *msg);
 extern void EgoNode_detach(void *msg);
 

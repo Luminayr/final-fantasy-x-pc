@@ -21,7 +21,7 @@ extern void hellfire_particle_task(P8Task *);
 extern void hellfire_init_arena_layout(void);
 extern void hellfire_camera_init(void);
 extern void effect_set_map_color_mod(s32);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, s32);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);

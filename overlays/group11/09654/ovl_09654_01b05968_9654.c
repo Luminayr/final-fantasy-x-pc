@@ -5,7 +5,7 @@
 extern Scene9654 *g_state_2f0;
 extern void zanmato_sliced_targets_task(P8Task *);
 
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 void zanmato_slice_targets_start(void)

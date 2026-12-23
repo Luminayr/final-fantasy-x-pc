@@ -7,9 +7,9 @@ extern u8 *D_01B07154;
 extern void effect_target_get_root_mtx(int, float *);
 extern void effect_target_get_root_light_mtx(int, float *);
 extern void effect_get_light_color_mtx(float *);
-extern int effect_target_get_handle(int);
+extern void *effect_target_get_handle(int);
 extern void effect_gs_set_overlay_blend_state(void);
-extern void mesh_draw_animated_uv(int, void *, float *, float *, unsigned long long, float, int, float);
+extern void mesh_draw_animated_uv(void *, void *, float *, float *, unsigned long long, float, int, float);
 extern void effect_gs_restore_test_zbuf(void);
 
 void blender_draw_uv_overlay(void)
@@ -19,7 +19,7 @@ void blender_draw_uv_overlay(void)
     float m2[16];
     float m3[16];
     int alpha;
-    int tmp;
+    void *tmp;
     unsigned long long *p;
 
     switch (D_01B07168) {

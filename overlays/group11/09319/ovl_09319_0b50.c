@@ -54,10 +54,10 @@ extern void voodoo_set_clone_scale(void);
 extern float effect_target_get_yaw(int);
 extern void effect_target_get_pos(int, Vec4 *, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
-extern void particle_mgr_start(P8PppMgr *, ObjEff *, int, float, int, int, void *);
+extern void particle_mgr_start(P8PppMgr *, ObjEff *, int, int, int, void *, float);
 extern void effect_sound_follower_start(P8SoundFollower *, void *, void *, int);
 
 int voodoo_scene_init(void)
@@ -82,7 +82,7 @@ int voodoo_scene_init(void)
     w = D_01B056EC;
     ang = effect_target_get_yaw(-1);
     eff = &D_01B059A0;
-    particle_mgr_start(mgr, eff, 2, 0.05f, 50, 0, 0);
+    particle_mgr_start(mgr, eff, 2, 50, 0, 0, 0.05f);
     effect_target_get_pos(-1, &eff->vD0, 3);
     eff->fC4 = ang;
     eff->fE8 = -6.0f;

@@ -3,7 +3,7 @@
 #include "common.h"
 
 #include "ovl_resident.h"
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void EgoTaskTag_init(void *);
 extern void func_01B04B50(void *);
 extern void ego_effect_start_task(void *);
@@ -22,7 +22,7 @@ extern HeapCfg *D_01B0EA8C;
 extern u8 D_01BCBF80[];
 extern u8 D_01CCBF80[];
 
-int ultima_fury_init(void)
+int ultima_fury_init(int effectId)
 {
     void *msg[2];
     void *msg2;
@@ -30,7 +30,7 @@ int ultima_fury_init(void)
     HeapCfg *p;
     int r;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     D_01B0004C = D_01CCBF80;
     msg2 = D_01B00AE0;
     EgoTaskTag_init(&msg2);

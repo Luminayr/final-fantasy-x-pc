@@ -37,13 +37,13 @@ extern s32 effect_target_get_chr_id(s32);
 extern float effect_target_get_yaw(s32);
 extern void effect_target_get_pos(s32, float *, int);
 extern s32 effect_target_is_party(s32);
-extern void effect_target_set_transparent(s32, int, float);
+extern void effect_target_set_transparent(s32, float, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_se_play(void *, int, int, int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, float, int, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 
 int party_withdraw_scene_init(void)
 {
@@ -90,33 +90,33 @@ int party_withdraw_scene_init(void)
             switch (who) {
             case -1:
                 s = g_slot_4750;
-                particle_mgr_start(mgr, s, 1, 0.3f, 0xB, 0, 0);
+                particle_mgr_start(mgr, s, 1, 0xB, 0, 0, 0.3f);
                 effect_target_get_pos(-1, s->trans.f, 3);
                 s->rot.v.y = effect_target_get_yaw(-1);
                 s->trans.f[1] -= 0.5f;
                 s++;
-                particle_mgr_start(mgr, s, 2, 0.3f, 0x27, 0, 0);
+                particle_mgr_start(mgr, s, 2, 0x27, 0, 0, 0.3f);
                 effect_target_get_pos(-1, s->trans.f, 3);
                 s->rot.v.y = effect_target_get_yaw(-1);
                 s->trans.f[1] -= 0.5f;
                 break;
             case 0:
                 s = g_slot_4620;
-                particle_mgr_start(mgr, s, 0, 0.3f, 8, 0, 0);
+                particle_mgr_start(mgr, s, 0, 8, 0, 0, 0.3f);
                 effect_target_get_pos(0, s->trans.f, 3);
                 s->rot.v.y = effect_target_get_yaw(0);
                 s->trans.f[1] -= 0.5f;
                 break;
             case 1:
                 s = g_slot_49b0;
-                particle_mgr_start(mgr, s, 3, 0.3f, 8, 0, 0);
+                particle_mgr_start(mgr, s, 3, 8, 0, 0, 0.3f);
                 effect_target_get_pos(1, s->trans.f, 3);
                 s->rot.v.y = effect_target_get_yaw(1);
                 s->trans.f[1] -= 0.5f;
                 break;
             }
         } else {
-            effect_target_set_transparent(who, 0x1E, 0.0f);
+            effect_target_set_transparent(who, 0.0f, 0x1E);
             g_arr_4568[i].done = 1;
             g_arr_45c8[i] = 0;
         }

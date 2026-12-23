@@ -6,9 +6,9 @@ extern u8 D_01B0D6B8[];
 extern ParticleModel D_01B0DF50;
 extern ParticleScene9351 *D_01B0E828;
 
-extern void particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_camera_free(void);
-extern void effect_screen_fade_gray_start(ParticleTransition *, int, int, float, float);
+extern void effect_screen_fade_gray_start(ParticleTransition *, float, float, int, int);
 
 void hellfire_camera_free(void)
 {
@@ -19,7 +19,7 @@ void hellfire_darken_focus_start(void)
 {
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x20000);
-    effect_screen_fade_gray_start(&D_01B0E828->transitions[0], 30, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(&D_01B0E828->transitions[0], 1.0f, 0.5f, 30, 0);
 }
 
 void hellfire_ifrit_leap_init(void)

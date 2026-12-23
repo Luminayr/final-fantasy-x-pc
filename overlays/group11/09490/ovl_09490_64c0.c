@@ -8,7 +8,7 @@ typedef struct {
 
 typedef struct {
     MotionEntry *entries;
-    void *unk04;
+    int unk04;
     int unk08;
     void *unk0C;
     s32 idx;
@@ -24,7 +24,7 @@ extern void Ch_ResetMotion(void *);
 extern int Ch_SetSequence(void *, s32);
 extern void Ch_SetSysMotion(void *chr, int grp, int idx);
 extern s32 Ch_GetSeqFrame(void *);
-extern void effect_target_cloth_reset_with_norm(void *);
+extern void effect_target_cloth_reset_with_norm(int);
 extern void effect_motion_seq_set_speed(MotionCtrl *, s32);
 extern void effect_motion_seq_end(MotionCtrl *, s32);
 

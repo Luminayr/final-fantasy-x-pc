@@ -17,7 +17,7 @@ extern P8PppCfg *g_sym_c15c;
 extern u8 g_buf_start[];
 extern u8 g_buf_end[];
 
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void EgoTaskTag_init(void *);
 extern void g_fn_0cf0(void *);
 extern void ego_effect_start_task_reset_frame(void *);
@@ -26,13 +26,13 @@ extern void g_fn_bfa0(void *);
 extern void _pppInitData(P8PppCfg *, void *);
 extern void pppInitEnv(struct HeapMgr *, P8PppCfg *, void *, int);
 
-int ego_effect_init_1m_no_mask4(void)
+int ego_effect_init_1m_no_mask4(int effectId)
 {
     void *m[4];
     void *p1;
     void *p2;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     g_sym_004c = g_buf_end;
     p1 = g_sym_0cc0;
     EgoTaskTag_init(&p1);

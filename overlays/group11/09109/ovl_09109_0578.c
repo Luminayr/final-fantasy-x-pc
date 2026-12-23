@@ -34,7 +34,7 @@ extern void provoke_uw_main_task(P8Task *);
 extern void effect_timed_opt1_particle_burst_task(P8Task *);
 extern int effect_get_caster_chr_id(int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void *animated_particle_pool_init(void *, int);
 extern void effect_target_shade_pulse_start(OvlParam_09109_0578 *);

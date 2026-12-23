@@ -26,9 +26,9 @@ typedef struct {
     Obj9557_09557_2c48 *o;
 } TaskArg_09557_2c48;
 
-extern void camisade_cindy_anim_task(void);
+extern void camisade_cindy_anim_task(void *);
 
-void camisade_cindy_anim_start(Obj9557_09557_2c48 *o, int a1, int a2, void *a3)
+void camisade_cindy_anim_start(Obj9557_09557_2c48 *o, void *a1, void *a2, void *a3)
 {
     Msg3_09557_2c48 m;
     m.p0 = o;

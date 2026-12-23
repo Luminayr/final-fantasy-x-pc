@@ -1,12 +1,12 @@
 #include "common.h"
 #include "externs.h"
 
-extern s32 D_01B00BAC;
-extern s32 D_01B00BB0[2];
+extern void *D_01B00BAC;
+extern void *D_01B00BB0[2];
 extern u8 D_01B00BD0[];
 
 void ChN_DataDispose(s32, s32);
-void Ch_Dispose(s32);
+void Ch_Dispose(void *);
 void ChN_DisposeSystemMGRP(s32, s32);
 struct Chr;
 void Ch_SetOrgMatrix(struct Chr *, float *);

@@ -10,7 +10,7 @@ extern char D_01B03BE0[];
 void sceVu0CopyVector(float *, float *);
 int celestial_mirror_find_active_slot(void);
 int func_01B03748(char *, ...);
-void func_01B03778(char *);
+void func_01B03778(char *, ...);
 
 int celestial_mirror_flash_init(Slot80 *p)
 {

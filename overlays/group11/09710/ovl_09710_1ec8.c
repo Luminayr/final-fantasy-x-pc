@@ -6,7 +6,7 @@ extern float D_01B007D0;
 extern HeapCfg *D_01B00800;
 extern HeapMgr D_01B00808;
 extern int D_01B012C0;
-extern int D_01B012C8;
+extern void *D_01B012C8;
 extern char D_01B04C40[];
 
 extern u8 g_pppWorldMatrix;
@@ -16,6 +16,8 @@ extern u8 g_pppScreenMatrix;
 extern u8 g_pppWorldScreenMatrix;
 
 extern void mtx_make_scale_uniform(void *, float);
+extern void chr_get_elem_mtx_normalized(void *chr, int bone, void *m);
+extern void mtx_look_dir(void *dst, void *dir);
 extern int func_01B03970(char *, ...);
 extern void func_01B04860(void *, float);
 

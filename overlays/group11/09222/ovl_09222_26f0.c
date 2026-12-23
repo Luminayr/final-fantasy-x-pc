@@ -38,7 +38,7 @@ extern u8 D_01C73120[];
 extern int MsSetChrRot(s32, float);
 struct Oef2Hdr;
 
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void func_01B01EF8(void);
 extern void func_01B02580(void);
 extern void ego_effect_start_task_clear_frame(void);
@@ -53,7 +53,7 @@ extern void func_01B0AAA8(void *);
 extern void EgoTaskTag_init(void *);
 extern float ego_vec_angle_xz(float *);
 
-int seed_cannon_init(void)
+int seed_cannon_init(int effectId)
 {
 
     ParticleScene410 *scene = (ParticleScene410 *)EE_ADDR(0x01B00000);
@@ -79,7 +79,7 @@ int seed_cannon_init(void)
     } u;
     u8 *ca0;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
 
     D_01B0004C = D_01C73120;
 

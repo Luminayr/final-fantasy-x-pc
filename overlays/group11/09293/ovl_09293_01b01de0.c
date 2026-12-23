@@ -29,7 +29,7 @@ extern P8Motion D_01B074D8;
 extern Ovl09293Node D_01B07E80[];
 extern u8 *D_01B08180;
 extern u8 D_01B08190[];
-extern int D_01B081D4;
+extern void *D_01B081D4;
 
 struct Chr;
 
@@ -44,8 +44,8 @@ void effect_target_get_root_light_mtx(int a0, void *a1);
 void effect_get_light_color_mtx(void *a0);
 void effect_target_set_texture_base(int a0, int a1, int a2);
 extern int effect_motion_seq_update(P8Motion *);
-void effect_task_free(void);
-int particle_mgr_update(void *a0, int a1);
+void effect_task_free(void *);
+int particle_mgr_update(void *a0, void *a1);
 float bezier_eval_quad(float a0, float a1, float a2, float a3);
 void shape_player_init(ShapeParticle *a0, void *a1);
 ShapeParticle *simple_particle_pool_alloc(void);
@@ -88,7 +88,7 @@ void death_blade_spark_emitter_task(Ovl09293Sub *a0)
 
         a0->h16 = v;
         if (t == 0) {
-            effect_task_free();
+            effect_task_free(a0);
             return;
         }
     }

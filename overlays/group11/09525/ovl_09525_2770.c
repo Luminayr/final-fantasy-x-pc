@@ -24,7 +24,7 @@ extern u_long128 D_01B06340;
 
 extern void sceVu0DivVectorXYZ(void *dst, const void *src, float divisor);
 extern int func_002EF240(const char *, ...);
-extern void effect_debug_pad_transform_ctrl(void *, int, int);
+extern void effect_debug_pad_transform_ctrl(void *, void *, void *);
 extern void effect_debug_line_pkt_alloc(void);
 extern void effect_debug_line_pkt_free(void);
 extern void effect_debug_emit_line_xy(u32, u32, u32, u32, u64);

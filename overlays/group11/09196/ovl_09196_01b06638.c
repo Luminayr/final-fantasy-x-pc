@@ -38,7 +38,7 @@ typedef struct {
 extern u8 g_sym_0b18[];
 extern u8 g_sym_0b50[];
 
-extern void anima_summon_viewport_task(void);
+extern void anima_summon_viewport_task(void *);
 extern void EgoTask_init(void *);
 extern void EgoTaskTag_push_back(void *);
 extern void fn_01b11270(void *);

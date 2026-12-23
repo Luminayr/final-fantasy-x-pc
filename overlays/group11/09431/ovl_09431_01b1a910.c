@@ -2,7 +2,7 @@
 
 #include "ovl_resident.h"
 
-extern void total_annihilation_bolt_start(void *, float, void *, void *, int, int, void *, int, void *);
+extern void total_annihilation_bolt_start(void *, void *, void *, int, int, void *, int, void *, float);
 extern void func_01B261F0(void *);
 extern void func_01B26240(void *);
 extern void func_01B26338(void *);
@@ -138,9 +138,9 @@ again:
             prod = side * m336;
             sceVu0ApplyMatrix(point, (prod + (u8 *)obj) + 0x66C0, point);
         }
-        total_annihilation_bolt_start(&obj->slots[i], strength, point, obj->target_mat[target],
-                      rnd & 0x3FFF, side * 2 - 1, obj->targets->entry[target].node,
-                      (obj->flag28 != 0 && obj->remaining < 21), obj->targets);
+        total_annihilation_bolt_start(&obj->slots[i], point, obj->target_mat[target], rnd & 0x3FFF,
+                      side * 2 - 1, obj->targets->entry[target].node, (obj->flag28 != 0 && obj->remaining < 21),
+                      obj->targets, strength);
         if (obj->flag28 != 0 && obj->remaining < 21) {
             obj->flag28 = 0;
         }

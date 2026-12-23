@@ -49,8 +49,8 @@ extern u8 D_01B009D0[];
 extern u8 D_01B00B20[];
 extern ObjC30_09126_1c38 D_01B00C30;
 
-extern void fira_single_task(void);
-extern void fira_multi_task(void);
+extern void fira_single_task(void *);
+extern void fira_multi_task(void *);
 extern int ego_chr_is_flying(u32);
 extern void func_01B03730(void *);
 extern void func_01B064D0(void *);

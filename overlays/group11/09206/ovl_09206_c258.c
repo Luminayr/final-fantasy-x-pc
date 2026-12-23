@@ -41,7 +41,7 @@ typedef struct TaskObj {
 
 extern QWord g_GsEnvTestEntry;
 
-TaskObj *effect_task_alloc(void (*fn)(TaskObj *));
+TaskObj *effect_task_alloc(void *);
 void effect_task_enqueue(TaskObj *t);
 void effect_task_free(TaskObj *t);
 void effect_project_target_to_screen(BlurObj *obj);

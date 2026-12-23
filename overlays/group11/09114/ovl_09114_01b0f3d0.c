@@ -31,7 +31,7 @@ extern u8 g_sym_1b1aca8[];
 extern void ixion_summon_update(void *arg0, void *arg1);
 extern int g_word_1b2fbd8;
 
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void EgoTaskTag_init(void *);
 extern void g_fn_13180(void *);
 extern void _pppInitData(P8PppCfg *, void *);
@@ -40,7 +40,7 @@ extern int MsSetChrVisibleAppear(int, int);
 extern void ixion_summon_scene_start(void *);
 extern void ixion_summon_camera_start(void *);
 
-int ixion_summon_init(void)
+int ixion_summon_init(int effectId)
 {
     u8 pad00[0x10];
     void *m1[4];
@@ -49,7 +49,7 @@ int ixion_summon_init(void)
     int i;
     (void)pad00;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     {
         u8 *p = g_sym_1d1c6d0;
         g_ptr_1b2fbd0 = p;

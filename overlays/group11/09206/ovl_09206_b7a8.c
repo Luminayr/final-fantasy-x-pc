@@ -4,7 +4,7 @@
 extern float D_01B00F6C;
 extern float D_01B00F70;
 
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_enqueue(P8Task *t);
 void effect_task_free(P8Task *t);
 float bezier_eval_quad(float a0, float a1, float a2, float a3);

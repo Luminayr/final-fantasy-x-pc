@@ -21,18 +21,18 @@ extern void *D_01B0F780;
 extern u8 D_01C05DC0[];
 extern u8 D_01D05DC0[];
 
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void ego_effect_start_task(void *);
 extern void func_01B05840(void *);
 extern void EgoTaskTag_init(void **);
 
-int meteor_init(void)
+int meteor_init(int effectId)
 {
     void *args[2];
     void *p;
     u8 *base;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     base = D_01D05DC0;
     D_01B0F780 = base;
     D_01B0004C = base + 0x40000;

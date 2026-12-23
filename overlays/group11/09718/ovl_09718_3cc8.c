@@ -22,8 +22,8 @@ typedef struct {
 } Work9718;
 
 extern s32 ego_chr_is_flying(s32);
-extern void ego_multi_hit_strike_damage_task_025s(void);
-extern void ego_multi_hit_strike_burst_damage_task_025s(void);
+extern void ego_multi_hit_strike_damage_task_025s(void *);
+extern void ego_multi_hit_strike_burst_damage_task_025s(void *);
 extern void EgoTask_init(void *);
 extern void EgoTaskTag_push_back(void *);
 extern void fn_ovl_9730(void *);

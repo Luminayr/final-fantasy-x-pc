@@ -125,7 +125,7 @@ extern void fn_01b0d4f8(void *);
 extern void EgoBgVal_start_fade(void *);
 extern void EgoBgVal_start_fade_with_threshold(void *);
 extern void fn_01b0e1b0(void *);
-extern int fn_01b0fef0(void *);
+extern void fn_01b0fef0(void *);
 extern void fn_01b10ba8(void *);
 extern void EgoListItm_unlink(void *);
 

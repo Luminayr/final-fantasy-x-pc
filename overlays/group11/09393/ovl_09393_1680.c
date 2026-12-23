@@ -6,7 +6,7 @@
 extern u8 D_01B00740[];
 
 int func_002EFD78(void);
-void hellbiter_bite_strike_task(void);
+void hellbiter_bite_strike_task(void *);
 u8 *effect_task_alloc(void *fn);
 void effect_task_enqueue(void *p);
 

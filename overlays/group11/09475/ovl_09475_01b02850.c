@@ -14,7 +14,7 @@ typedef struct {
 
 extern SceneResources D_01B00628;
 
-extern int Ch_EnClip(s32, s32);
+extern int Ch_EnClip(void *, s32);
 struct Oef2Hdr;
 extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
 extern void sceVu0MulMatrix(float (*)[4], float (*)[4], float (*)[4]);
@@ -29,7 +29,7 @@ extern void *effect_target_get_handle(s32);
 extern void effect_target_get_root_mtx(s32, void *);
 extern void effect_target_set_hide_effect(s32, s32);
 extern void effect_target_set_org_mtx(s32, void *);
-extern s32 effect_chr_alloc_with_mgrp(s32);
+extern void *effect_chr_alloc_with_mgrp(s32);
 extern void func_01B05078(float (*)[4], float (*)[4]);
 extern void func_01B05228(float (*)[4]);
 extern void func_01B05258(float (*)[4]);
@@ -71,7 +71,7 @@ void kozuka_draw_glint_task(SceneTask *task) {
 void kozuka_alloc_props_start(void) {
     SceneResources *tbl = &D_01B00628;
     TriangleScene *work;
-    s32 id;
+    void *id;
 
     id = effect_chr_alloc_with_mgrp(0x3019);
     tbl->ids[0] = id;

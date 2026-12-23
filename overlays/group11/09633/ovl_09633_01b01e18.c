@@ -56,12 +56,12 @@ void magus_summon_set_back_color(int a0, int a1, int a2);
 void effect_target_set_org_mtx_scale(int a0, float a1);
 void effect_target_make_scale_rot_mtx(int a0, void *a1, void *a2);
 void effect_get_saved_back_color(int *a0);
-void particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, int a5, float a6);
+void particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float a6);
 void particle_mgr_free(void *a0, void *a1);
 void vec3_add_rotated_offset(float *a0, float *a1, float *a2);
 void mtx_scale_xyz(void *a0, float a1);
 void effect_color_flash_start(void *a0, int a1);
-void effect_screen_fade_gray_start(void *a0, int a1, int a2, float a3, float a4);
+void effect_screen_fade_gray_start(void *a0, float a3, float a4, int a1, int a2);
 void effect_zoom_blur_start(void *a0, int a1);
 
 static inline void copy_vec(void *dst, void *src)
@@ -102,7 +102,7 @@ void magus_summon_restore_battle_backdrop(void)
     s->fC4 = w->f2270;
     effect_get_saved_back_color(col);
     magus_summon_set_back_color(col[0], col[1], col[2]);
-    effect_screen_fade_gray_start(w->b1BF0, 0x1E, 0, 0.0f, 0.34f);
+    effect_screen_fade_gray_start(w->b1BF0, 0.0f, 0.34f, 0x1E, 0);
 }
 
 void magus_summon_start_magic_circle(void)
@@ -274,7 +274,7 @@ void magus_summon_reveal_sister_center(void)
     ob->params[2] = 0;
     effect_zoom_blur_start(ob, 0x32);
 
-    effect_screen_fade_gray_start(w->b1BF0, 0x14, 0xA, 0.34f, 1.0f);
+    effect_screen_fade_gray_start(w->b1BF0, 0.34f, 1.0f, 0x14, 0xA);
 }
 
 void magus_summon_reveal_sister_left(void)
@@ -317,8 +317,8 @@ void magus_summon_reveal_sister_left(void)
     ob->params[2] = 0;
     effect_zoom_blur_start(ob, 0x32);
 
-    effect_screen_fade_gray_start(w->b1BB0, 1, 0, 1.0f, 0.34f);
-    effect_screen_fade_gray_start(w->b1BF0, 0x14, 0xA, 0.34f, 1.0f);
+    effect_screen_fade_gray_start(w->b1BB0, 1.0f, 0.34f, 1, 0);
+    effect_screen_fade_gray_start(w->b1BF0, 0.34f, 1.0f, 0x14, 0xA);
 }
 
 void magus_summon_reveal_sister_right(void)
@@ -361,8 +361,8 @@ void magus_summon_reveal_sister_right(void)
     ob->params[2] = 0;
     effect_zoom_blur_start(ob, 0x32);
 
-    effect_screen_fade_gray_start(w->b1BB0, 1, 0, 1.0f, 0.34f);
-    effect_screen_fade_gray_start(w->b1BF0, 0x14, 0xA, 0.34f, 1.0f);
+    effect_screen_fade_gray_start(w->b1BB0, 1.0f, 0.34f, 1, 0);
+    effect_screen_fade_gray_start(w->b1BF0, 0.34f, 1.0f, 0x14, 0xA);
 }
 
 void magus_summon_start_trio_formation(void)

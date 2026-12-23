@@ -16,13 +16,13 @@ extern u8 *D_01B0BD5C;
 extern u8 *D_01B0BD60;
 extern u8 D_01B123A0[];
 
-extern void diamond_dust_script_task(void);
+extern void diamond_dust_script_task(void *);
 extern void diamond_dust_particle_task(void);
 extern void diamond_dust_init_state(void);
 extern void diamond_dust_capture_shiva_mdc(void);
 extern void diamond_dust_camera_init(void);
 extern void effect_set_map_color_mod(int);
-extern u8 *effect_task_alloc(void (*)(void));
+extern u8 *effect_task_alloc(void *);
 extern void effect_task_enqueue(void *);
 extern void particle_mgr_init(void *, void *, void *, int);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);

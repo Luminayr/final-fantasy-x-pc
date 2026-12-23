@@ -89,7 +89,7 @@ extern u8 D_01B01788[];
 extern u8 D_01B0E2B0[];
 
 extern int MsGetChrModelID(int);
-extern int MsSetChrTransparent(int, int, float);
+extern int MsSetChrTransparent(int, float, int);
 extern int MsSetChrShadow(int, int);
 extern void ego_effect_start_task(void *);
 extern void EgoTgts_init_link_list(void *);
@@ -165,7 +165,7 @@ retry:
                         goto next_item; /* DEBT(GOTO): preserve ee-gcc CFG */
                     }
                 }
-                MsSetChrTransparent(*p, 10, 0.0f);
+                MsSetChrTransparent(*p, 0.0f, 10);
                 st->arr34[st->h74] = *p;
                 st->h74++;
             next_item:;
@@ -347,7 +347,7 @@ retry:
             int i;
             for (i = 0; i < st->h74; i++) {
                 MsSetChrVisible(st->arr34[i], 1);
-                MsSetChrTransparent(st->arr34[i], 15, 1.0f);
+                MsSetChrTransparent(st->arr34[i], 1.0f, 15);
             }
             st->state++;
             st->frame = 0;

@@ -49,7 +49,7 @@ extern struct Oef2Hdr D_01B0FA30;
 
 extern void warp_grid_draw(float, int);
 extern void yojimbo_summon_get_staff_tip_pos(void *);
-extern void particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 

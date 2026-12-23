@@ -33,7 +33,7 @@ extern Obj9716_2 *D_01B07ED0;
 extern void *D_01B07ED8;
 
 extern Part9716 *particle_obj_pool_alloc(void);
-extern void particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 struct Chr;
 extern struct Chr *effect_target_get_handle(int);
 extern void op_chara_hsv(struct Chr *, void *, int, int, int, int);

@@ -1,7 +1,7 @@
 #include "effect_character.h"
 #include "transform_node_init.h"
 
-extern void fn_ovl_28c8(void);
+extern void fn_ovl_28c8(void *);
 extern void EgoTask_init(void *msg);
 extern void EgoTaskTag_push_back(void *msg);
 extern void fn_ovl_84f8(void *msg);

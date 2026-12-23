@@ -14,7 +14,7 @@ extern char D_01B04990[];
 extern void func_01B027D8(char *, ...);
 extern void func_01B033E8(void *, int, int, float, int, float);
 extern void func_01B04678(void *, float);
-extern void op_spline_xyz(void *, void *, void *, int, float);
+extern void op_spline_xyz(void *, float, void *, void *, int);
 
 int yu_yevon_s1_path_init(void)
 {

@@ -27,18 +27,18 @@ extern void *D_01B0EEA0;
 extern u8 D_01BC4920[];
 extern u8 D_01DC4920[];
 
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void ego_effect_start_task(void *);
 extern void func_01B05C18(Arg8_09317_4498 *);
 extern void EgoTaskTag_init(Arg4 *);
 
-int double_reaper_init(void)
+int double_reaper_init(int effectId)
 {
     Arg8_09317_4498 a0;
     Arg4 a1;
     u8 *p;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     p = D_01DC4920;
     D_01B0EEA0 = p;
     D_01B0004C = p + 0x40000;

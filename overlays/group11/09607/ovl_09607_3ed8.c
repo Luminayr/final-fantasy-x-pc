@@ -2,7 +2,7 @@
 
 extern ParticleScene9607 *D_01B0BC98;
 extern struct YiMesh1854D8 *D_01B0BC9C;
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void hellfire_slab_emitter_task(P8Task *);
 extern void func_01B03168(P8Task *);

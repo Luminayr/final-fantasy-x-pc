@@ -26,14 +26,14 @@ typedef struct Global3008 {
 extern Global3008 *D_01B0BD58;
 extern u8 D_01B0BC30[];
 
-extern void effect_task_free(void);
+extern void effect_task_free(void *);
 extern void diamond_dust_get_hand_pos(float *);
 extern void animated_trail_draw(void *, float (*)[4], float *);
 extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 extern ShapeAnimation **particle_mgr_get_shape_anim(void *, s32);
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 extern void animated_trail_init(void *, void *, float *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 void diamond_dust_hand_trail_task(P8Task *task)
@@ -49,7 +49,7 @@ void diamond_dust_hand_trail_task(P8Task *task)
         if (g->sub6040.w228 >= 2) {
             g->sub6040.w228 -= 2;
         } else {
-            effect_task_free();
+            effect_task_free(task);
             return;
         }
     }

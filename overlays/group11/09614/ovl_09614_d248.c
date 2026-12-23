@@ -664,7 +664,7 @@ retry:
             {
                 /* DEBT(FAKE): Use a local name for the same actor so its address
                  * is formed here independently of the shared p4b90 pointer. */
-                extern Obj4B90 trailActor __asm__(PORT_SYMBOL("D_01B04B90"));
+                extern Obj4B90 trailActor __asm__(OVERLAY_SYMBOL("D_01B04B90"));
                 r_2.p = &trailActor;
 
                 character = ((Obj4B90 *)r_2.p)->chr;
@@ -740,7 +740,7 @@ retry:
                     {
                         /* DEBT(FAKE): Name this parent separately so GCC forms its address
                          * here and reloads the next animation table address in a1. */
-                        extern u8 trailRoot[] __asm__(PORT_SYMBOL("D_01B00FB0"));
+                        extern u8 trailRoot[] __asm__(OVERLAY_SYMBOL("D_01B00FB0"));
                         r_5.p = trailRoot;
                         m60.h.particle.transform = xf;
                         command->particle.index = index;
@@ -982,7 +982,7 @@ retry:
         if (s->timer >= 12) {
             SceneTranslation *base = &D_01B04C80[0];
             /* DEBT(FAKE): Alias the matrix table so GCC builds its address here instead of reloading p5600. */
-            extern ComponentTransformNode rows[] __asm__(PORT_SYMBOL("D_01B05210"));
+            extern ComponentTransformNode rows[] __asm__(OVERLAY_SYMBOL("D_01B05210"));
             EgoNode *root = (EgoNode *)D_01B00FB0;
             ComponentTransformNode *matrix = &rows[3];
             EgoAncBldDirectionalInit *emitter = &m60.h.emitter;
@@ -1053,7 +1053,7 @@ retry:
         MsgU *msg = &m60.h;
         float *vec = p4f70->vector;
         /* DEBT(FAKE): Alias the actor so its address is independent of the earlier matrix reload. */
-        extern Obj4B90 localActor __asm__(PORT_SYMBOL("D_01B04AF0"));
+        extern Obj4B90 localActor __asm__(OVERLAY_SYMBOL("D_01B04AF0"));
         r_5.p = &localActor;
         m60.h.p.p4 = vec;
         m60.h.p.p0 = r_5.p;

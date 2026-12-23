@@ -17,7 +17,7 @@ typedef struct {
 extern u8 D_01B0C708[];
 extern Work1970 *D_01B0C870;
 
-extern void effect_target_get_bone_pos(int, int, int, void *);
+extern void effect_target_get_bone_pos(int, int, void *, void *);
 extern ShapeAnimation **particle_mgr_get_shape_anim(void *, int);
 extern void vec3_add_rotated_offset(void *, void *, void *);
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);

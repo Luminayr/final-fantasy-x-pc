@@ -31,12 +31,12 @@ extern s32 effect_target_get_model_id(s32);
 extern float effect_target_get_ground_y(s32);
 extern void effect_target_get_pos(s32, P8Vec *, s32);
 extern float effect_target_get_yaw(s32);
-extern int particle_mgr_start(void *, void *, s32, s32, float, s32, void *);
+extern void *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_screen_fade_gray_start(P8Fade *, float, float, s32, s32);
 extern void effect_set_map_color_mod(s32);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 s32 demi_fury_scene_init(void)
@@ -87,7 +87,7 @@ s32 demi_fury_scene_init(void)
         s32 off;
 
         s = (op_random_p(0.2f) + 1.0f) * 0.27f;
-        particle_mgr_start(mgr, ctx, 0, delay, s, 30, effect_apply_damage_all);
+        particle_mgr_start(mgr, ctx, 0, delay, 30, effect_apply_damage_all, s);
         MMI_COPY_VEC_A3(&ctx->trans, &v1);
         ctx->rot.v.y = ang;
         off = (i << 6) + 0x140000;
@@ -96,7 +96,7 @@ s32 demi_fury_scene_init(void)
         ctx->attachment = q;
         ctx++;
 
-        particle_mgr_start(mgr, ctx, 1, delay, s, 0, 0);
+        particle_mgr_start(mgr, ctx, 1, delay, 0, 0, s);
         MMI_COPY_VEC_A3(&ctx->trans, &v1);
         ctx->rot.v.y = ang;
         delay += 75;

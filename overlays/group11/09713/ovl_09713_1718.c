@@ -15,7 +15,7 @@ extern char D_01B049F8[];
 
 extern void func_01B027D8(char *, ...);
 extern void anim_particle_pool_init(void *, void *, int);
-extern void anim_particle_pool_set_forces(void *, int, float, float);
+extern void anim_particle_pool_set_forces(void *, void *, float, float);
 
 int yu_yevon_s1_tail_genko_init(void)
 {

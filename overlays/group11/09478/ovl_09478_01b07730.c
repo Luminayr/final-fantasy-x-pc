@@ -4,7 +4,7 @@
 extern Scene9478 *g_state_ptr;
 extern void zanmato_screen_slash_sync_cam(P8PObj *);
 
-extern void particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 
 void zanmato_screen_slash_blur_start(void)
 {

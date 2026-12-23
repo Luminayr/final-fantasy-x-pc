@@ -18,7 +18,7 @@ extern s32 effect_chr_load_poll(s32);
 extern void particle_mgr_init(void *, void *, void *, s32);
 extern void rising_actor_work_init(void);
 extern void effect_set_map_color_mod(s32);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void animated_particle_pool_init(void *, s32);
 

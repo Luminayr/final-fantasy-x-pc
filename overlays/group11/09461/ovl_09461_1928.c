@@ -5,7 +5,7 @@ typedef struct {
     u32 w104;
 } Obj1940;
 
-extern void effect_target_get_bone_pos(s32, s32, s32, void *);
+extern void effect_target_get_bone_pos(s32, s32, void *, void *);
 extern void effect_vibrate_stream_play(void *, s32, s32);
 
 extern u8 D_01B0D3E0;

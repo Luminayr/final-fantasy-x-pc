@@ -3,8 +3,8 @@
 extern int D_01B0B128;
 extern u8 D_01B0B130[];
 extern ParticleScene9649 *D_01B0B1F8;
-extern int D_01B0B200;
-extern int particle_mgr_update(void *, int);
+extern void *D_01B0B200;
+extern int particle_mgr_update(void *, void *);
 extern void MsEffectTerminate(int);
 void hellfire_particle_task(void)
 {

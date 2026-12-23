@@ -4,7 +4,7 @@ extern BounceParticle *D_01B0CC60;
 extern s32 D_01B0CC64;
 extern s32 D_01B0CC68;
 
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void bounce_particle_pool_update(P8Task *);
 

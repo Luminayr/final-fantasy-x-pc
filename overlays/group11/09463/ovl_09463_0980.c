@@ -25,18 +25,18 @@ extern void bomb_self_destruct_vibrate_cb(P8PObj *);
 extern float effect_target_get_yaw(s32);
 extern void effect_target_get_pos(s32, float *, s32);
 extern float effect_target_get_width(s32);
-extern void effect_target_set_shade_color(s32, s32, float, float, float);
+extern void effect_target_set_shade_color(s32, float, float, float, s32);
 extern void effect_motion_seq_init(s32, P8Motion *, const P8MotCmd *);
 extern void effect_set_map_color_mod(s32);
 extern void effect_sound_seq_init(void *, void *, void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, s32);
-extern void particle_mgr_start(void *, void *, s32, s32, float, s32, void *);
+extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
 extern void vec3_add_rotated_offset(float *, float *, float *);
 extern float vec3_distance(float *, float *);
-extern void effect_chr_path_start(P8CharacterPath *, s32, float *, float, float, float, s32);
+extern void effect_chr_path_start(P8CharacterPath *, s32, float *, s32, float, float, float);
 extern void effect_color_flash_start(void *, s32, s32);
 extern void effect_screen_fade_gray_start(void *, float, float, s32, s32);
 extern void animated_particle_pool_init(void *, s32);
@@ -75,7 +75,7 @@ s32 bomb_self_destruct_scene_init(void) {
         vec3_add_rotated_offset(vec2, pvec1, vec3);
 
         n = (s32)(vec3_distance(vec0, pvec1) / 3.0f);
-        particle_mgr_start(s6638, &D_01B06680, 0, n + 3, 0.07f, 2, effect_apply_damage_all);
+        particle_mgr_start(s6638, &D_01B06680, 0, n + 3, 2, effect_apply_damage_all, 0.07f);
         effect_target_get_pos(-1, &D_01B06680.trans.v.x, 3);
         D_01B06680.rot.v.y = effect_target_get_yaw(-1);
         D_01B06680.trans.v.y -= 20.0f;
@@ -87,12 +87,12 @@ s32 bomb_self_destruct_scene_init(void) {
         D_01B06680.trans.v.x = vec1[0];
         D_01B06680.trans.v.z = vec1[2];
 
-        effect_chr_path_start(&D_01B06450, -1, pvec1, 0.25f, 0.7f, 1.0f, n);
+        effect_chr_path_start(&D_01B06450, -1, pvec1, n, 0.25f, 0.7f, 1.0f);
     }
     effect_motion_seq_init(-1, &D_01B06450.motion, D_01B00508);
     D_01B06450.flags = P8_PATH_RUN_SEQUENCE_DURING_DELAY;
     D_01B06450.delay = 9;
-    effect_target_set_shade_color(-1, n, 2.0f, 0.3f, 0.3f);
+    effect_target_set_shade_color(-1, 2.0f, 0.3f, 0.3f, n);
 
     {
         ColorTrack *s6510 = &D_01B06510;

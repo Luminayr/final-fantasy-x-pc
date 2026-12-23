@@ -108,7 +108,7 @@ static __inline__ void call_func_01B05768(void *a, u8 b)
     func_01B05768(&m);
 }
 
-void heave_launch_start(Ovl09245Task *a0, EgoChr *a1, Ovl09245Table_09245_01b03308 *a2, s32 a3)
+void heave_launch_start(Ovl09245Task *a0, EgoChr *a1, Ovl09245Table_09245_01b03308 *a2, void *a3)
 {
     s32 i;
 

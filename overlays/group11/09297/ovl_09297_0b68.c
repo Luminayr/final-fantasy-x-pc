@@ -30,7 +30,7 @@ extern void effect_camera_init(int);
 extern void effect_camera_set_active(int);
 extern EffectCamera *effect_camera_get_slot(int);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern int effect_script_run(EffectScript *);
 extern int particle_mgr_update(P8PppMgr *, void *);
@@ -42,8 +42,8 @@ extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn,
 extern void effect_target_get_pos(int, void *, int);
 extern float effect_target_get_yaw(int);
 extern void effect_target_set_gravity(int, int);
-extern int effect_target_get_handle(int);
-extern void Ch_EnMapID(int, int);
+extern void *effect_target_get_handle(int);
+extern void Ch_EnMapID(void *, int);
 extern void effect_camera_track_set_table(EffectCamera *, int, float *, int, int);
 extern void effect_screen_shake_start(ParticleShake *, int);
 

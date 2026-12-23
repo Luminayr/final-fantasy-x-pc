@@ -14,7 +14,7 @@ typedef struct {
 } Msg3_09556_5fd8;
 
 extern u8 D_01B008D0[];
-extern void razzia_scene_task(void);
+extern void razzia_scene_task(void *);
 extern void EgoTask_init(void *);
 extern void EgoTaskTag_push_back(void *);
 

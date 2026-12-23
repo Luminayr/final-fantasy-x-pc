@@ -19,7 +19,7 @@ extern void effect_color_flash_start(ColorTrack *, s32);
 extern void effect_screen_blur_start(BlurTrack *, s32);
 extern void effect_screen_shake_start(ParticleShake *, s32);
 extern void particle_mgr_free(void *, void *);
-extern int particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 
 void hellfire_meteor_impact_cb(ParticleImpactModel *a0)
 {

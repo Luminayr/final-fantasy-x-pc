@@ -17,9 +17,9 @@ extern Work2788 *D_01B09E00;
 extern u8 *D_01B09E04;
 extern Oef2Hdr D_01B0F490;
 extern void effect_gs_set_overlay_blend_state(void);
-extern s32 effect_target_get_handle(s32);
+extern void *effect_target_get_handle(s32);
 extern void effect_target_get_root_mtx(s32, float *);
-extern void mesh_draw_animated_uv(s32, void *, float *, float *, u64, float, float, s32);
+extern void mesh_draw_animated_uv(void *, void *, float *, float *, u64, float, float, s32);
 extern void effect_gs_restore_test_zbuf(void);
 extern void effect_task_free(void *);
 
@@ -29,7 +29,7 @@ void dissolve_death_uv_shell_task(void *a0)
     float m1[16];
     Work2788 *w = D_01B09E00;
     s32 alpha;
-    s32 id;
+    void *id;
     u64 tex;
     float f;
 

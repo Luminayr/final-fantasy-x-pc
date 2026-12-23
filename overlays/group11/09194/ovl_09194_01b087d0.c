@@ -69,13 +69,7 @@ void EgoLookAng_visit(Ovl09194Ctx87D0 *ctx) {
 
         sceVu0SubVector(vec, cur->src0->vec20, cur->src1->vec20);
 
-        VU0_LQC2(31, 0, vec);
-        VU0_OP("vmul.xz $vf31, $vf31, $vf31");
-        VU0_OP("vaddz.x $vf31, $vf31, $vf31");
-        VU0_OP("vsqrt Q, $vf31x");
-        VU0_OP("vwaitq");
-        VU0_OP("vaddq.x $vf31, $vf0, Q");
-        VU0_QMFC2(len, 31);
+        len = vu0m_sqrt(vu0m_fadd(vu0m_fmul(vec[0], vec[0]), vu0m_fmul(vec[2], vec[2])));      /* without y */
         {
             {
                 float *p = vec;

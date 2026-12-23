@@ -53,7 +53,7 @@ typedef struct {
 } ArgsB;
 
 extern void *D_01B1055C;
-extern void camisade_landing_burst_task(void);
+extern void camisade_landing_burst_task(void *);
 
 extern void func_01B09718(void *);
 

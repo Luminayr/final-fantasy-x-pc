@@ -96,9 +96,9 @@ static inline void drawShards(const P4Shard *p, Scratch *s)
         }
         depth /= 0x9000;
         bucket = s->buckets.p + (depth < 0 ? 0 : depth > 4095 ? 4095 : depth);
-        bucket->last->next = (void *)out;
-        bucket->last = (void *)out;
-        out->header.dma.chain.next = bucket + 1;
+        DISC_PTR(OpChain10, bucket->last)->next = DISC_ADDR(out);
+        bucket->last = DISC_ADDR(out);
+        out->header.dma.chain.next = DISC_ADDR(bucket + 1);
         out++;
         s->drawn++;
     }

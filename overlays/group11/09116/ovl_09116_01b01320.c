@@ -5,7 +5,7 @@ extern int D_01B06D30;
 extern int D_01B06D34;
 extern void impact_particle_pool_update(P8Task *);
 
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_enqueue(P8Task *);
 
 P8Task *impact_particle_pool_init(ImpactParticle *a0, int a1)

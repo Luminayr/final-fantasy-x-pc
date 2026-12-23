@@ -23,7 +23,7 @@ int particle_mgr_update(void *a0, void *a1);
 float effect_target_get_yaw(int a0);
 void effect_target_get_pos(int a0, void *a1, int a2);
 u8 *particle_mgr_get_resource(void *a0, int a1);
-void op_md_tex0_reset(int a0, u64 a1);
+void op_md_tex0_reset(void *a0, u64 a1);
 void particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float f0);
 void effect_target_get_bone_pos(int a0, int a1, void *a2, void *a3);
 float MsCameraGetScrDpt(void);

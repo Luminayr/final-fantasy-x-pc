@@ -23,7 +23,7 @@ typedef struct {
     u8 sub594[0x40];
 } Work9662_09662;
 
-extern void ego_multi_hit_strike_damage_task_025s(void);
+extern void ego_multi_hit_strike_damage_task_025s(void *);
 extern void EgoTask_init(void *);
 extern void EgoTaskTag_push_back(void *);
 extern void fn_ovl_c1a8(void *);

@@ -16,12 +16,12 @@ extern P8PppMgr g_ovl_mgr;
 extern P8PObj g_ovl_ctx[];
 
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, int, float, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_target_get_pos(int, void *, int);
 extern float effect_target_get_yaw(int);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_script_particles_poll(P8Task *);
 extern void boss_attach_bone153_cb(P8PObj *);
@@ -39,7 +39,7 @@ int boss_gravija_alt_scene_init(void)
     mgr->cfg = P8ParticleConfig(res, 0);
     particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_4730, 0x40000);
     ctx = g_ovl_ctx;
-    particle_mgr_start(mgr, ctx, 0, 70, 1.5f, 130, effect_apply_damage_all);
+    particle_mgr_start(mgr, ctx, 0, 70, 130, effect_apply_damage_all, 1.5f);
     effect_target_get_pos(-1, &ctx->trans.v.x, 0);
     ctx->rot.v.y = effect_target_get_yaw(-1);
     ctx->offset.v.x = -400.0f;
@@ -49,7 +49,7 @@ int boss_gravija_alt_scene_init(void)
     effect_sound_seq_init(q, res, g_ovl_dat_05b8);
     ctx->attachment = q;
     ctx++;
-    particle_mgr_start(mgr, ctx, 1, 0, 2.0f, 0, 0);
+    particle_mgr_start(mgr, ctx, 1, 0, 0, 0, 2.0f);
     ctx->rot.v.y = effect_target_get_yaw(-1);
     ctx->on_tick = boss_attach_bone153_cb;
     p += 0x140040;

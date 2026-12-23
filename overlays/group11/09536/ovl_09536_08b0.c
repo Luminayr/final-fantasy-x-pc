@@ -52,7 +52,7 @@ extern P8PppMgr g_ovl_mgr;
 extern P8PObj g_ovl_objs[];
 extern unsigned char g_ovl_dat_c870[];
 
-extern int bio_fury_main_task(void);
+extern void bio_fury_main_task(void *);
 extern int effect_target_get_chr_id(int);
 extern float effect_target_get_yaw(int);
 extern void effect_target_get_pos(int, P8Vec *, int);
@@ -61,7 +61,7 @@ extern int effect_targets_pick_weighted_hits(signed char *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_set_map_color_mod(int);
 extern void effect_sound_seq_init(void *, void *, void *);
-extern Ovl09536Task *effect_task_alloc(int (*)(void));
+extern Ovl09536Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(Ovl09536Task *);
 extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
 extern void particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, void *, float);

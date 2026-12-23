@@ -23,7 +23,7 @@ extern int g_tbl_2e8[];
 extern void particle_mgr_init(void *, void *, void *, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern int effect_motion_seq_update(P8Motion *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern int effect_get_caster_chr_id(void);
 extern void spare_change_uw_drift_coins_task(P8Task *);

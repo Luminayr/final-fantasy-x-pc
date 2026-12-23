@@ -13,7 +13,7 @@ extern void shape_draw_work_reset(void);
 extern int effect_script_run(EffectScript *);
 extern int effect_motion_seq_update(P8Motion *);
 extern void effect_camera_update_all(void);
-extern void func_01B020C8(void);
+extern void func_01B020C8(void *);
 extern void effect_task_free(P8Task *);
 
 void dark_hellfire_script_task(P8Task *a0)
@@ -31,7 +31,7 @@ void dark_hellfire_script_task(P8Task *a0)
         effect_camera_update_all();
     } else {
         s1->finished = 1;
-        func_01B020C8();
+        func_01B020C8(a0);
         effect_task_free(a0);
     }
 }

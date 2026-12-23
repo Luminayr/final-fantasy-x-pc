@@ -15,7 +15,7 @@ extern u8 g_pppChrScale[];
 extern void *g_pppPacketPtr;
 
 extern void _pppStartPart(Slot80 *, s32, PppPdt *, s32);
-extern void particle_obj_init(void *, s32, s32, s32);
+extern void particle_obj_init(void *, s32, s32, void *);
 extern void effect_copy_screen_camera_mtx(void *, void *);
 extern void sceVu0CopyVectorXYZ(void *, void *);
 extern s32 effect_sound_seq_update_2d(SoundSequence *);

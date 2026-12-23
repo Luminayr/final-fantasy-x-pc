@@ -13,13 +13,13 @@ extern u8 wakizashi_track_sword_bone[];
 extern u8 D_01B087A0[];
 extern Ovl09476Work_1490 *D_01B08868;
 
-extern void particle_mgr_start(void *, void *, int, int, float, int, int);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 
 void wakizashi_sword_glint_start(void)
 {
     Ovl09476Work_1490 *s0 = D_01B08868;
 
-    particle_mgr_start(D_01B087A0, s0, 0, 0, 0.01f, 0, 0);
+    particle_mgr_start(D_01B087A0, s0, 0, 0, 0, 0, 0.01f);
     s0->fC4 = s0->f3380;
     s0->fn104 = wakizashi_track_sword_bone;
 }

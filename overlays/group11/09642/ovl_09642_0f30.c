@@ -20,7 +20,7 @@ extern void shiva_summon_particle_task(P8Task *task);
 extern void shiva_summon_short_init_state(void);
 extern void shiva_summon_camera_init(void);
 extern void effect_set_map_color_mod(int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, int);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);

@@ -10,7 +10,7 @@ typedef struct {
     u8 pad08[0x0C];
     u8 b14;
     u8 pad15[0xA7];
-    s32 wBC;
+    void *wBC;
 } Obj670;
 
 typedef struct {
@@ -41,27 +41,27 @@ extern u8 *D_01B05194;
 extern u8 D_01B0A560[];
 extern u8 D_01B48380[];
 
-extern s32 effect_target_get_weapon_handle(int, int);
+extern void *effect_target_get_weapon_handle(int, int);
 extern float effect_target_get_yaw(int);
 extern void effect_target_set_yaw(int, float);
 extern void effect_target_get_pos(int, Vec4 *, int);
 extern void effect_target_set_pos(int, float *);
 extern void effect_target_set_visible(int, int);
-extern void effect_target_set_transparent(int, int, float);
+extern void effect_target_set_transparent(int, float, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_motion_seq_init_sys(int, P8Motion *, const P8MotCmd *);
 extern int effect_motion_seq_update(P8Motion *);
 extern void effect_motion_seq_end(P8Motion *, int);
 extern void effect_se_play(void *, int, int, int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_free(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, int, float, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern int particle_mgr_update(void *, void *);
-extern float float_table_sample_smooth(float, float *, int, int);
+extern float float_table_sample_smooth(float *, int, int, float);
 extern void vec3_dir_to_pitch_yaw(Vec4 *, Vec4 *, Vec4 *);
-extern float angle_table_sample_smooth(float, float *, int, int);
+extern float angle_table_sample_smooth(float *, int, int, float);
 
 void target_flee_main_task(P8Task *a0);
 void target_flee_path_start(void);
@@ -86,7 +86,7 @@ int target_flee_scene_init(void)
     mgr->cfg = P8ParticleConfig(res, 0);
     particle_mgr_init(mgr, D_01B00040, D_01B05190, 0x40000);
     ctx = &D_01B05060;
-    particle_mgr_start(mgr, ctx, 0, 10, 0.8f, 0, 0);
+    particle_mgr_start(mgr, ctx, 0, 10, 0, 0, 0.8f);
     effect_target_get_pos(-1, &ctx->pos, 0);
     ctx->pos.y -= 0.5f;
     ctx->fC4 = effect_target_get_yaw(-1);
@@ -171,14 +171,14 @@ void target_flee_path_task(P8Task *a0)
         return;
     }
     if (D_01B05014 == 10) {
-        effect_target_set_transparent(0, 10, 0.0f);
+        effect_target_set_transparent(0, 0.0f, 10);
     }
     t = D_01B05010 + 0.1f;
     D_01B05010 = t;
-    pos[0] = float_table_sample_smooth(t, &D_01B04FD0[0].x, 4, 4);
+    pos[0] = float_table_sample_smooth(&D_01B04FD0[0].x, 4, 4, t);
     pos[1] = D_01B04FD0[0].y;
-    pos[2] = float_table_sample_smooth(t, &D_01B04FD0[0].z, 4, 4);
+    pos[2] = float_table_sample_smooth(&D_01B04FD0[0].z, 4, 4, t);
     pos[3] = 1.0f;
-    effect_target_set_yaw(0, angle_table_sample_smooth(t, &D_01B04FD0[0].w, 4, 4));
+    effect_target_set_yaw(0, angle_table_sample_smooth(&D_01B04FD0[0].w, 4, 4, t));
     effect_target_set_pos(0, pos);
 }

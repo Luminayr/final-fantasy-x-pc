@@ -47,10 +47,10 @@ extern float effect_target_get_yaw(int);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_motion_particles_done_task(P8Task *);
-extern void sonic_tail_attach_bone77_cb(void);
+extern void sonic_tail_attach_bone77_cb(void *);
 extern void sonic_tail_strip_fade_task(P8Task *);
 
 int sonic_tail_scene_init(void)

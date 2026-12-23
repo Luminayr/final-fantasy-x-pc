@@ -55,9 +55,9 @@ extern u8 D_01B5E7D0[];
 
 void besaid_splash_spawn_ball_spray(void *, void *, float *);
 int func_01B1A348(char *, ...);
-void func_01B1A378(char *);
+void func_01B1A378(char *, ...);
 void anim_particle_pool_init(void *, void *, int);
-void anim_particle_pool_set_forces(void *, int, float, float);
+void anim_particle_pool_set_forces(void *, void *, float, float);
 void timed_effect_ring_init(void *, void *, int);
 struct Chr;
 void Ch_ElemGetPos(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out);

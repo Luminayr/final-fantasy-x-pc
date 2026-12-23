@@ -15,10 +15,10 @@ extern void effect_gs_restore_zbuf_clamp_fog(P8Task *arg0);
 extern void effect_gs_restore_zbuf(void);
 extern void func_01B03AF0(void *p, float m[4][4], void *a2, int a3);
 extern void zanmato_spawn_slice_sparks(int idx, int a1, float f);
-extern void *effect_target_get_chr_id(int idx);
+extern int effect_target_get_chr_id(int idx);
 extern void *effect_target_get_handle(int idx);
 extern void effect_target_set_motion_speed(int idx, int a1);
-extern void effect_apply_damage(void *p, int a1);
+extern void effect_apply_damage(int p, int a1);
 extern void effect_task_free(P8Task *arg0);
 extern void mtx_rot_zxy(float m[4][4], float *rot);
 

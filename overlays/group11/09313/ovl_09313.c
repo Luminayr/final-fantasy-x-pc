@@ -61,12 +61,12 @@ void effect_set_map_color_mod(int a0);
 void particle_obj_pool_init(void *a0, int a1);
 void effect_sound_follower_start(void *a0, void *a1, void *a2, int a3);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-P8Task *effect_task_alloc(P8TaskFn fn);
+P8Task *effect_task_alloc(void *fn);
 void effect_task_enqueue(P8Task *t);
 void *Sg_PacketGetPtr(void);
 extern int effect_motion_seq_update(P8Motion *);
 float effect_target_get_yaw(int a0);
-P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
+P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
 void effect_target_get_pos(int a0, void *a1, int a2);
 void effect_targets_pick_weighted_hits(void *a0);
 int particle_mgr_update(P8PppMgr *a0, void *a1);
@@ -171,14 +171,14 @@ void gatling_gun_fire_start_task(P8Task *a0)
     s0 = &D_01B06338;
     ang = effect_target_get_yaw(-1);
     s1 = D_01B05CB0;
-    particle_mgr_start(s0, s1, 3, 0.12f, 0, 0, 0);
+    particle_mgr_start(s0, s1, 3, 0, 0, 0, 0.12f);
     effect_target_get_pos(-1, s1->trans.f, 0);
     s1->rot.v.y = ang;
     s1->trans.v.y -= 21.6f;
     s1->offset.v.z = -19.2f;
     s1++;
 
-    particle_mgr_start(s0, s1, 3, 0.07f, 0, 0, 0);
+    particle_mgr_start(s0, s1, 3, 0, 0, 0, 0.07f);
     effect_target_get_pos(-1, s1->trans.f, 0);
     s1->rot.v.y = ang;
     s1->trans.v.y -= 19.2f;
@@ -186,7 +186,7 @@ void gatling_gun_fire_start_task(P8Task *a0)
     s1->offset.v.z = -10.8f;
     s1++;
 
-    particle_mgr_start(s0, s1, 3, 0.07f, 0, 0, 0);
+    particle_mgr_start(s0, s1, 3, 0, 0, 0, 0.07f);
     effect_target_get_pos(-1, s1->trans.f, 0);
     s1->rot.v.y = ang;
     s1->trans.v.y -= 19.2f;
@@ -194,7 +194,7 @@ void gatling_gun_fire_start_task(P8Task *a0)
     s1->offset.v.z = -10.8f;
 
     s1 = &D_01B06040;
-    particle_mgr_start(s0, s1, 0, 0.2f, 0, 0, 0);
+    particle_mgr_start(s0, s1, 0, 0, 0, 0, 0.2f);
     effect_target_get_pos(-1, s1->trans.f, 3);
     s1->rot.v.y = ang;
     s1->trans.v.y -= 1.0f;
@@ -450,7 +450,7 @@ void gatling_gun_hit_spawner_task(P8Task *a0)
         P8PObj *r = particle_obj_pool_alloc();
         if (r != 0) {
             s0 = r;
-            particle_mgr_start(&D_01B06338, s0, 1, 0.2f, 0, 0, particle_apply_damage);
+            particle_mgr_start(&D_01B06338, s0, 1, 0, 0, particle_apply_damage, 0.2f);
             effect_target_get_pos(id, s0->trans.f, 1);
             s0->rot.v.y = effect_target_get_yaw(id);
             s0->param.chr = effect_target_get_chr_id(id);
@@ -458,7 +458,7 @@ void gatling_gun_hit_spawner_task(P8Task *a0)
         r = particle_obj_pool_alloc();
         if (r != 0) {
             s0 = r;
-            particle_mgr_start(&D_01B06338, s0, 2, 0.15f, 2, 0, 0);
+            particle_mgr_start(&D_01B06338, s0, 2, 2, 0, 0, 0.15f);
             effect_target_get_pos(id, s0->trans.f, 3);
             s0->rot.v.y = effect_target_get_yaw(id);
             s0->trans.v.y -= 1.0f;

@@ -25,10 +25,10 @@ extern void effect_target_set_visible(int, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_set_map_color_mod(int);
 extern void effect_sound_seq_init(void *, void *, void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(P8PppMgr *, P8PObj *, float, int, int, int, P8PObjFn);
+extern void particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
 extern int particle_mgr_update(void *, void *);
 extern void vec3_dir_to_pitch_yaw(P8Vec *, P8Vec *, P8Vec *);
 extern void vec3_add_rotated_offset(P8Vec *, P8Vec *, P8Vec *);
@@ -56,7 +56,7 @@ int flan_self_destruct_scene_init(void)
     particle_mgr_init(mgr, D_01B00040, D_01B05780, 0x40000);
 
     ctx = &D_01B05650;
-    particle_mgr_start(mgr, ctx, 0.07f, 0, 30, 2, effect_apply_damage_all);
+    particle_mgr_start(mgr, ctx, 0, 30, 2, effect_apply_damage_all, 0.07f);
     effect_target_get_pos(-1, &ctx->trans, 3);
     ctx->rot.v.y = effect_target_get_yaw(-1);
     ctx->trans.v.y -= 20.0f;

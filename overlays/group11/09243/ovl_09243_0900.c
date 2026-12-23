@@ -36,10 +36,10 @@ extern float effect_target_get_yaw(int);
 extern void effect_target_get_pos(int, Vec4 *, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern int effect_motion_seq_update(P8Motion *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, float, int, int, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern int particle_mgr_update(void *, void *);
 extern void vec3_dir_to_pitch_yaw(Vec4 *, Vec4 *, Vec4 *);
 extern void vec3_add_rotated_offset(Vec4 *, Vec4 *, Vec4 *);
@@ -69,7 +69,7 @@ int gnaw_scene_init(void)
     ctx = D_01B05190;
     rot = effect_target_get_yaw(0);
     for (i = 0; i < 2; i++, ctx++) {
-        particle_mgr_start(mgr, ctx, 0.35f, 0, 28, 0, 0);
+        particle_mgr_start(mgr, ctx, 0, 28, 0, 0, 0.35f);
         effect_target_get_pos(0, &ctx->pos, 1);
         ctx->pos.x += op_random(2.0f);
         ctx->pos.y += op_random(4.0f);
@@ -78,7 +78,7 @@ int gnaw_scene_init(void)
         ctx->w114 += func_002EFD78() % 8;
     }
 
-    particle_mgr_start(mgr, ctx, 0.35f, 0, 28, 0, effect_apply_damage_all);
+    particle_mgr_start(mgr, ctx, 0, 28, 0, effect_apply_damage_all, 0.35f);
     effect_target_get_pos(0, &ctx->pos, 1);
     ctx->fC4 = rot;
 

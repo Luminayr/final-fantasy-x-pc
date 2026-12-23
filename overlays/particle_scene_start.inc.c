@@ -34,7 +34,7 @@ void func_01B012B8(void);
 void func_01B01A90(void);
 void effect_set_map_color_mod(int a0);
 void effect_script_start(EffectScript *, EffectScriptWord *);
-P8Task *effect_task_alloc(P8TaskFn fn);
+P8Task *effect_task_alloc(void *fn);
 void effect_task_enqueue(P8Task *task);
 void animated_particle_pool_init(void *a0, int a1);
 void func_01B011A0(P8Task *task);

@@ -21,7 +21,7 @@ typedef struct {
 extern Work2D40_09437_2f78 *D_01B0A310;
 extern u8 D_01B0A228[];
 
-extern void particle_mgr_start(void *, void *, float, int, int, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern ShapeAnimation **particle_mgr_get_shape_anim(void *, int);
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
@@ -41,7 +41,7 @@ void blitz_ace_ball_shot_sparks_emit(void)
         Ctx2D40_09437_2f78 *s1 = particle_obj_pool_alloc();
         if (s1 != 0) {
             float s = (op_random(0.2f) + 1.0f) * 0.02f;
-            particle_mgr_start(D_01B0A228, s1, s, 11, 0, 0, 0);
+            particle_mgr_start(D_01B0A228, s1, 11, 0, 0, 0, s);
             copy_vec(s1->pos, s0->vec1C00);
             s1->rot[0] = s0->vec1C50[0];
             s1->rot[1] = s0->vec1C50[1];

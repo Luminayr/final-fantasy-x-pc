@@ -57,7 +57,7 @@ extern void func_01B22798(void *), EgoTgts_init(void *), EgoShake_init(void *), 
     func_01B212F8(void *), func_01B22940(void *), func_01B22838(void *), EgoListItm_unlink(void *);
 extern void total_annihilation_caster_motion_start(void *, void *), total_annihilation_bolt_volley_start(void *, void *, void *, void *),
     total_annihilation_barrage_start(void *, void *, void *, void *), total_annihilation_damage_seq_start(void *, void *),
-    total_annihilation_dual_laser_start(void *, void *, void *, void *, void *);
+    total_annihilation_dual_laser_start(void *, void *, void *, int, int);
 #define FIELD(type, p, off) (*(type *)((u8 *)(p) + (off)))
 
 typedef struct {

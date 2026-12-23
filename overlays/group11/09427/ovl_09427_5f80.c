@@ -1,27 +1,26 @@
 /* Shared 09427-cluster script ops 5f80..600c (140 B span / 136 B code, 3 funcs). */
 
 #include "common.h"
-
-#include "../../types/Cmd2_09427.h"
+#include "effect_script.h"
 
 extern void effect_target_set_hide_effect(int, int);
 extern void fn_op_1cc8(int);
 extern void effect_set_opponents_visible(int);
 
-void *effect_script_op_target_hide_model(void *ctx, Cmd2_09427 *cmd)
+EffectScriptWord *effect_script_op_target_hide_model(EffectScript *vm, EffectScriptWord *pc)
 {
-    effect_target_set_hide_effect(cmd->a, cmd->b);
-    return cmd + 1;
+    effect_target_set_hide_effect(pc->signedHalf[1], pc[1].number);
+    return pc + 2;
 }
 
-void *effect_script_op_targets_visible(void *ctx, Cmd2_09427 *cmd)
+EffectScriptWord *effect_script_op_targets_visible(EffectScript *vm, EffectScriptWord *pc)
 {
-    fn_op_1cc8(cmd->b);
-    return cmd + 1;
+    fn_op_1cc8(pc[1].number);
+    return pc + 2;
 }
 
-void *effect_script_op_opponents_visible(void *ctx, Cmd2_09427 *cmd)
+EffectScriptWord *effect_script_op_opponents_visible(EffectScript *vm, EffectScriptWord *pc)
 {
-    effect_set_opponents_visible(cmd->b);
-    return cmd + 1;
+    effect_set_opponents_visible(pc[1].number);
+    return pc + 2;
 }

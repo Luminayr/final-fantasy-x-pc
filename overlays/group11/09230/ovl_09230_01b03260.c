@@ -14,7 +14,7 @@ extern T6_PrOps D_01B00050;
 extern HeapMgr D_01B106A0;
 extern u8 D_01B02068[];
 
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void EgoTaskTag_init(void *);
 extern void func_01B055B8(void *);
 extern void ego_effect_start_task(void *);
@@ -22,11 +22,11 @@ extern void ego_effect_start_task(void *);
 static __inline__ void call_f608(void *a) { void *m[1]; m[0] = a; EgoTaskTag_init(m); }
 static __inline__ void call_55b8(void *a, void *b) { void *m[2]; m[0] = a; m[1] = b; func_01B055B8(m); }
 
-int blast_punch_init(void)
+int blast_punch_init(int effectId)
 {
     HeapCfg *v0;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     D_01B0004C = D_01CC0330;
     call_f608(D_01B009C0);
     call_55b8(D_01B009D8, 0);

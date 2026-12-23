@@ -27,11 +27,11 @@ extern Info968 D_01B00968;
 extern u8 D_01B0A350[];
 extern OvlState_09650_26b0 *D_01B0A478;
 
-extern void effect_target_get_bone_pos(int, int, int, void *);
+extern void effect_target_get_bone_pos(int, int, void *, void *);
 extern void effect_target_set_motion_speed(int, int);
 extern void effect_target_set_shade_color(int, float, float, float, int);
-extern void particle_mgr_start(void *, void *, int, int, int, int, float);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 
 void diamond_dust_short_gray_fade_in(void)
 {
@@ -39,7 +39,7 @@ void diamond_dust_short_gray_fade_in(void)
 
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x20000);
-    effect_screen_fade_gray_start(s->sub5D20, 0x14, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(s->sub5D20, 1.0f, 0.5f, 0x14, 0);
 }
 
 void diamond_dust_get_hand_pos(void *a0)
@@ -64,7 +64,7 @@ void diamond_dust_targets_thaw_fade_out(void)
     for (i = 0; i < D_01B00968.count; i++) {
         effect_target_set_shade_color(i, 1.0f, 1.0f, 1.0f, 0x3C);
     }
-    effect_screen_fade_gray_start(s->sub5D60, 0x1E, 0x32, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(s->sub5D60, 0.5f, 1.0f, 0x1E, 0x32);
 }
 
 void diamond_dust_targets_freeze_stop(void)

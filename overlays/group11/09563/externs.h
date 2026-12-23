@@ -15,7 +15,7 @@ extern int D_01B06FE0;
 extern int D_01B06FE4;
 extern int D_01B06FE8;
 extern int D_01B07014;
-extern int D_01B07CD4;
+extern void *D_01B07CD4;
 extern void event_particle_group_bind_chr(void *, int);
 
 #endif /* OVL_09563_EXTERNS_H */

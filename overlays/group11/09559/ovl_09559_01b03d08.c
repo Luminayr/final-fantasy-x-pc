@@ -2,7 +2,7 @@
 #include "scene_camera.h"
 
 float curve_blend_5pt(float, float, float, float, float, float);
-float float_table_sample_smooth(float, float *, int, int);
+float float_table_sample_smooth(float *, int, int, float);
 
 void effect_camera_track_step_table_eased(CameraTrack *a0, float *a1) {
     CameraPoint *p = a0->points;
@@ -15,9 +15,9 @@ void effect_camera_track_step_table_eased(CameraTrack *a0, float *a1) {
         if (t >= (float)a0->count) {
             t = (float)a0->count - 1e-6;
         }
-        a1[0] = float_table_sample_smooth(t, &p->x, a0->count, 3);
-        a1[1] = float_table_sample_smooth(t, &p->y, a0->count, 3);
-        a1[2] = float_table_sample_smooth(t, &p->z, a0->count, 3);
+        a1[0] = float_table_sample_smooth(&p->x, a0->count, 3, t);
+        a1[1] = float_table_sample_smooth(&p->y, a0->count, 3, t);
+        a1[2] = float_table_sample_smooth(&p->z, a0->count, 3, t);
     } else {
         a0->mode = 0;
         p += a0->count - 1;

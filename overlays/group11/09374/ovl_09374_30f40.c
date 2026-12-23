@@ -1,7 +1,7 @@
 #include "externs.h"
 typedef unsigned char u8;
 
-extern void boss_fire_burst_task(void);
+extern void boss_fire_burst_task(void *);
 extern void EgoTask_init(void *msg);
 extern void EgoTaskTag_push_back(void *msg);
 extern void fn_ovl_32858(void *msg);

@@ -11,7 +11,7 @@ extern void effect_poll_particles_and_terminate(P8Task *);
 extern SceneParticle D_01B02C80;
 extern ParticleManager D_01B02C48;
 
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 int effect_simple_single_particle_start(void)

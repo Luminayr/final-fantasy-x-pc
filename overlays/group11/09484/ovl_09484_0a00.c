@@ -34,7 +34,7 @@ extern int effect_targets_pick_weighted_hits(s8 *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_set_map_color_mod(int);
 extern void effect_sound_seq_init(P8SoundSequence *, void *, P8SeqCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
 extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);

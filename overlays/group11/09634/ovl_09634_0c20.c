@@ -2,7 +2,7 @@
 
 #include "../../types/Ovl09513Ctx.h"
 
-extern void effect_target_get_bone_pos(int, int, int, void *);
+extern void effect_target_get_bone_pos(int, int, void *, void *);
 
 void boss_attach_bone151_cb(Ovl09513Ctx *ctx)
 {

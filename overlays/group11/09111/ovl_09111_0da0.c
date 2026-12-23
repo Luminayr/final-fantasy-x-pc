@@ -25,12 +25,12 @@ extern u8 g_4f0[];
 
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_sound_follower_start(void *, void *, void *, int);
-extern OvlTask9111 *effect_task_alloc(void (*)(void *));
+extern OvlTask9111 *effect_task_alloc(void *);
 extern void effect_task_enqueue(OvlTask9111 *);
 extern void effect_task_free(void *);
-extern void effect_target_set_transparent(int, int, float);
-extern float float_table_sample_smooth(float, void *, int, int);
-extern float angle_table_sample_smooth(float, void *, int, int);
+extern void effect_target_set_transparent(int, float, int);
+extern float float_table_sample_smooth(void *, int, int, float);
+extern float angle_table_sample_smooth(void *, int, int, float);
 extern int effect_target_get_chr_id(int);
 extern void MsSetChrDirF(int, float);
 extern void effect_target_set_pos(int, void *);
@@ -94,17 +94,17 @@ void bribe_uw_flee_task(void *task)
     }
 
     if (g_57dc == 10) {
-        effect_target_set_transparent(0, 10, 0.0f);
+        effect_target_set_transparent(0, 0.0f, 10);
     }
 
     t = g_57d0 + 0.1f;
     g_57d0 = t;
-    pos[0] = float_table_sample_smooth(t, &g_56d0[0][0], 6, 4);
+    pos[0] = float_table_sample_smooth(&g_56d0[0][0], 6, 4, t);
     pos[1] = g_56d0[0][1];
-    pos[2] = float_table_sample_smooth(t, &g_56d0[0][2], 6, 4);
+    pos[2] = float_table_sample_smooth(&g_56d0[0][2], 6, 4, t);
     pos[3] = 1.0f;
 
-    ang = 4.712389f - angle_table_sample_smooth(t, &g_56d0[0][3], 6, 4);
+    ang = 4.712389f - angle_table_sample_smooth(&g_56d0[0][3], 6, 4, t);
     if (ang > 3.1415927f) {
         ang -= 6.2831855f;
     } else if (ang < -3.1415927f) {

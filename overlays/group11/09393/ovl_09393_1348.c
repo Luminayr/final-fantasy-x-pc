@@ -34,11 +34,11 @@ extern Work09393_09393_1348 *D_01B07C10;
 extern u8 D_01B0DB50[];
 
 extern void hellbiter_snap_par_to_head_cb(P8PObj *);
-extern void hellbiter_trigger_hit_motion_cb(void);
-extern void particle_apply_damage(void);
-extern void particle_apply_hit_motion_only(void);
+extern void hellbiter_trigger_hit_motion_cb(void *);
+extern void particle_apply_damage(void *);
+extern void particle_apply_hit_motion_only(void *);
 
-void particle_mgr_start(void *, void *, int, int, float, int, void *);
+void particle_mgr_start(void *, void *, int, int, int, void *, float);
 void func_01B01CA0(int, void *, int);
 extern void effect_motion_seq_init_sys(int, P8Motion *, const P8MotCmd *);
 void effect_target_make_scale_rot_mtx(int, void *, void *);
@@ -80,7 +80,7 @@ void hellbiter_bite_strike_task(Task09393 *t)
         tgt = slot + 3;
         fp_tgt = tgt;
 
-        particle_mgr_start(D_01B07AE8, ctx, 2, 2, 0.1f, 0, 0);
+        particle_mgr_start(D_01B07AE8, ctx, 2, 2, 0, 0, 0.1f);
         ctx->rot.v.y = w->unk1A14;
         ctx->on_tick = hellbiter_snap_par_to_head_cb;
         ctx->param.chr = chr;
@@ -128,7 +128,7 @@ void hellbiter_bite_strike_task(Task09393 *t)
             int off = idx * 304;
             ctx = (P8PObj *)((u8 *)w->ctxB + off);
         }
-        particle_mgr_start(D_01B07AE8, ctx, 0, 6, sc, 0, cb);
+        particle_mgr_start(D_01B07AE8, ctx, 0, 6, 0, cb, sc);
         ctx->rot.v.y = w->unk1A14;
         func_01B01CA0(tgt, ctx->trans.f, 3);
         ctx->trans.f[1] -= 10.0f;

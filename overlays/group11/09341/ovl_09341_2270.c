@@ -22,19 +22,19 @@ extern void *D_01B009F4;
 extern void *D_01B00578;
 extern void *D_01B0DEEC;
 
-extern void ego_targets_init_simple(void);
+extern void ego_targets_init_simple(int);
 extern void EgoTaskTag_init(CallCE18 *);
 extern void func_01B041F0(Call41F0 *);
 extern void _pppInitData(void *, void *);
 extern void pppInitEnv(void *, void *, void *, int);
 extern void ego_group_effect_start(void *);
 
-int ego_chr_ovr_death_init(void) {
+int ego_chr_ovr_death_init(int effectId) {
     Call41F0 c0;
     CallCE18 c1;
     u8 *p;
 
-    ego_targets_init_simple();
+    ego_targets_init_simple(effectId);
     p = D_01C17FD0;
     D_01B009F4 = p;
     D_01B0004C = p + 0x80000;

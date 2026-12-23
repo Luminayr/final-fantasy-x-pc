@@ -4,12 +4,12 @@
 extern int g_ovl_504c;
 extern int g_ovl_5060;
 extern u8 g_ovl_5068[];
-extern int g_ovl_5444;
+extern void *g_ovl_5444;
 extern void effect_task_terminate_after_delay(P8Task *);
 
 extern void vu0_env_tri_add_rot(float, float);
-extern void vu0_env_tri_set_pkt_buf(int);
-extern int particle_mgr_update(void *, int);
+extern void vu0_env_tri_set_pkt_buf(void *);
+extern int particle_mgr_update(void *, void *);
 
 void effect_env_tri_particles_task(P8Task *a0)
 {

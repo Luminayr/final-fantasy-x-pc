@@ -23,7 +23,7 @@ typedef struct SCC08Obj {
     SCC08Src *src;
 } SCC08Obj;
 
-extern void total_annihilation_damage_seq_task(void);
+extern void total_annihilation_damage_seq_task(void *);
 extern void EgoTask_init(void *a0);
 extern void EgoTaskTag_push_back(void *a0);
 extern u8 D_01B00AF0[];

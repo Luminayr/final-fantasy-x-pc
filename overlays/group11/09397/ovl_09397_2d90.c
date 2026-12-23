@@ -76,7 +76,7 @@ extern void effect_get_light_color_mtx(void *);
 extern struct Chr *effect_target_get_handle(int);
 extern void mesh_draw_influence_spheres(struct Chr *, void *, void *, void *, void *, void *, int);
 extern void effect_task_free(void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_light_mgr_set_dir(void *, int, void *, int);
 extern void effect_light_mgr_set_color(void *, int, void *, int);

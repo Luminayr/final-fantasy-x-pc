@@ -7,7 +7,7 @@ extern char D_01B0B6C8[];
 void effect_camera_roll_step_lerp(CameraRoll *, float *);
 void effect_camera_roll_step_table(CameraRoll *, float *);
 int func_002EF240(const char *, ...);
-void effect_debug_error_screen(int, const char *, int);
+void effect_debug_error_screen(int, char *, int);
 
 void effect_camera_roll_step_checked(CameraRoll *a0, float *a1) {
     switch (a0->mode) {

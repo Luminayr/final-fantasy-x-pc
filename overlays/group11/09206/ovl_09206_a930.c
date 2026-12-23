@@ -1,6 +1,6 @@
 #include "effect_script.h"
 
-void effect_motion_seq_init(int a, u32 b, u32 c);
+void effect_motion_seq_init(int a, void *b, void *c);
 
 EffectScriptWord *effect_script_op_wait(EffectScript *vm, EffectScriptWord *pc)
 {
@@ -94,6 +94,6 @@ EffectScriptWord *effect_script_op_stop(EffectScript *vm, EffectScriptWord *pc)
 
 EffectScriptWord *effect_script_op_motion_start(EffectScript *vm, EffectScriptWord *pc)
 {
-    effect_motion_seq_init(pc->signedHalf[1], pc[1].value, pc[2].value);
+    effect_motion_seq_init(pc->signedHalf[1], pc[1].pointer, pc[2].pointer);
     return pc + 3;
 }

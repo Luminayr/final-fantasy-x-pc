@@ -24,19 +24,19 @@ extern u8 D_01B0DBD0[];
 extern u8 D_01BC70C0[];
 extern u8 D_01CC70C0[];
 
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void EgoTaskTag_init(void *);
 extern void func_01B035F0(Arg35F0 *);
 extern void _pppInitData(void *, void *);
 extern void pppInitEnv(void *, void *, void *, int);
 extern void ego_effect_start_task(void *);
 
-int ultima_init(void)
+int ultima_init(int effectId)
 {
     Arg35F0 arg;
     void *p;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     D_01B0004C = D_01CC70C0;
     p = D_01B00AD0;
     EgoTaskTag_init(&p);

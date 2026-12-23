@@ -20,9 +20,9 @@ extern void particle_mgr_init(void *, void *, void *, int);
 extern void spiral_cut_init_state(void);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);
 extern void effect_set_map_color_mod(int);
-extern Ovl09491Task *effect_task_alloc(void (*)(void));
+extern Ovl09491Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(Ovl09491Task *);
-extern void spiral_cut_script_task(void);
+extern void spiral_cut_script_task(void *);
 extern void spiral_cut_particle_task(void);
 
 int effect_script_scene_init(void)

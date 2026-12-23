@@ -7,7 +7,7 @@ extern PartScene9612 *D_01B0A568;
 extern P8PObj *particle_mgr_start(void *, P8PObj *, int, int, int, P8PObjFn, float);
 extern void effect_screen_blur_start(BlurTrack *, int);
 extern void effect_screen_shake_start(ParticleShake *, int);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 extern void effect_zoom_blur_start(void *, int);
 
 void dark_ifrit_summon_drop_prepare(void) {
@@ -65,5 +65,5 @@ void dark_ifrit_summon_landing_impact_start(void) {
     *(float *)(p + 0x100) = 0.0f;
     effect_zoom_blur_start(p, 48);
 
-    effect_screen_fade_gray_start(s->buf15D0, 16, 180, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(s->buf15D0, 0.5f, 1.0f, 16, 180);
 }

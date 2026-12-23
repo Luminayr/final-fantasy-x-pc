@@ -40,7 +40,7 @@ extern void particle_mgr_init(void *, void *, void *, int);
 extern void particle_obj_pool_init(void *, int);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);
 extern void effect_set_map_color_mod(int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_light_mgr_init(void *);
 extern int effect_script_run(EffectScript *);

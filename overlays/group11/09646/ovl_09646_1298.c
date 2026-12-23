@@ -114,7 +114,7 @@ extern s32 effect_target_get_chr_id(s32);
 extern void particle_mgr_init(void *, void *, void *, s32);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);
 extern void effect_set_map_color_mod(s32);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void animated_particle_pool_init(void *, s32);
 extern void shape_draw_work_reset(void);
@@ -139,9 +139,9 @@ extern void *effect_chr_alloc_with_mgrp(s32);
 extern void vec3_add_rotated_offset(void *, void *, void *);
 extern void mtx_scale_xyz(void *, float);
 extern void effect_target_set_org_mtx_scale(s32, float);
-extern void effect_screen_fade_gray_start(void *, s32, s32, float, float);
+extern void effect_screen_fade_gray_start(void *, float, float, s32, s32);
 extern void particle_mgr_free(void *, void *);
-extern s32 particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 extern void effect_color_flash_start(void *, s32);
 extern void effect_zoom_blur_start(void *, s32);
 
@@ -425,7 +425,7 @@ void magus_summon_short_dim_focus(void)
     Work9646 *w = D_01B098A0;
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x20000);
-    effect_screen_fade_gray_start(w->b1C10, 1, 0, 1.0f, 0.34f);
+    effect_screen_fade_gray_start(w->b1C10, 1.0f, 0.34f, 1, 0);
 }
 
 void magus_summon_reveal_sister_center(void)
@@ -474,7 +474,7 @@ void magus_summon_reveal_sister_center(void)
     b->params[2] = 0;
     effect_zoom_blur_start(b, 50);
 
-    effect_screen_fade_gray_start(w->b1C50, 20, 10, 0.34f, 1.0f);
+    effect_screen_fade_gray_start(w->b1C50, 0.34f, 1.0f, 20, 10);
 }
 
 void magus_summon_reveal_sister_left(void)
@@ -516,8 +516,8 @@ void magus_summon_reveal_sister_left(void)
     b->params[2] = 0;
     effect_zoom_blur_start(b, 50);
 
-    effect_screen_fade_gray_start(w->b1C10, 1, 0, 1.0f, 0.34f);
-    effect_screen_fade_gray_start(w->b1C50, 20, 10, 0.34f, 1.0f);
+    effect_screen_fade_gray_start(w->b1C10, 1.0f, 0.34f, 1, 0);
+    effect_screen_fade_gray_start(w->b1C50, 0.34f, 1.0f, 20, 10);
 }
 
 void magus_summon_reveal_sister_right(void)
@@ -559,8 +559,8 @@ void magus_summon_reveal_sister_right(void)
     b->params[2] = 0;
     effect_zoom_blur_start(b, 50);
 
-    effect_screen_fade_gray_start(w->b1C10, 1, 0, 1.0f, 0.34f);
-    effect_screen_fade_gray_start(w->b1C50, 20, 10, 0.34f, 1.0f);
+    effect_screen_fade_gray_start(w->b1C10, 1.0f, 0.34f, 1, 0);
+    effect_screen_fade_gray_start(w->b1C50, 0.34f, 1.0f, 20, 10);
 }
 
 void magus_summon_start_trio_formation(void)

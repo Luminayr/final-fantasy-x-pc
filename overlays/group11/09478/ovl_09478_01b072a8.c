@@ -5,7 +5,7 @@ extern Scene9478 *g_state_ptr;
 extern void zanmato_blade_draw_task(P8Task *);
 
 extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 void zanmato_blade_draw_start(void)

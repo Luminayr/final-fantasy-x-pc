@@ -43,10 +43,10 @@ extern u8 D_01B087F8[];
 extern Work09640_09640 *D_01B08940;
 
 extern void Sg_SetFocus(int, int);
-extern void particle_mgr_start(void *, void *, int, float, int, int, int);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_screen_blur_start(BlurTrack *, int);
 extern void effect_screen_shake_start(ParticleShake *, int);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 extern void effect_zoom_blur_start(void *, int);
 
 void rock_swirl_darken_and_focus(void)
@@ -55,7 +55,7 @@ void rock_swirl_darken_and_focus(void)
 
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x20000);
-    effect_screen_fade_gray_start(s0->sub510, 20, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(s0->sub510, 1.0f, 0.5f, 20, 0);
 }
 
 void rock_swirl_burst_and_zoom_blur(void)
@@ -68,7 +68,7 @@ void rock_swirl_burst_and_zoom_blur(void)
     float y;
     s32 n50;
 
-    particle_mgr_start(D_01B087F8, s2, 2, 0.3f, 21, 0, 0);
+    particle_mgr_start(D_01B087F8, s2, 2, 21, 0, 0, 0.3f);
     VEC_COPY(&s1->eff260.vD0, &s1->v450);
     {
         float f0 = s2->vD0.y;
@@ -118,7 +118,7 @@ void rock_swirl_burst_and_zoom_blur(void)
     v0->params[0] = 0;
     v0->params[2] = 0;
     effect_zoom_blur_start(v0, 48);
-    effect_screen_fade_gray_start(s1->sub550, 16, 180, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(s1->sub550, 0.5f, 1.0f, 16, 180);
 }
 
 void rock_swirl_sync_anchor_y(void)

@@ -3,10 +3,10 @@
 #include "ovl_resident.h"
 #include "externs.h"
 extern u8 D_01B00A50;
-extern int D_01B00A94;
+extern void *D_01B00A94;
 extern u8 D_01B05C90;
 
-extern void reaper_compute_anchor_mtx(void *, int);
+extern void reaper_compute_anchor_mtx(void *, void *);
 extern void effect_sys_motion_seq_update(void *);
 
 int death_fury_chr_update(void)

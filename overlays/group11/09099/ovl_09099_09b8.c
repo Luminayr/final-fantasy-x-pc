@@ -28,7 +28,7 @@ extern float vec3_distance(void *, void *);
 extern int effect_get_caster_chr_id(void);
 extern void effect_chr_path_start(void *, int, void *, int, float, float, float);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void bribe_main_task(P8Task *);
 

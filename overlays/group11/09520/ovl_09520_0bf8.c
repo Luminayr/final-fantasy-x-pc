@@ -49,10 +49,10 @@ extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern int effect_motion_seq_update(P8Motion *);
 extern void effect_set_map_color_mod(int);
 extern void effect_se_play(void *, int, int, int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, int);
-extern int particle_mgr_start(void *, void *, float, int, int, int, void *);
+extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern int particle_mgr_update(void *, void *);
 extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 
@@ -84,24 +84,24 @@ int sin_death_scene_init(void)
     f20 = effect_target_get_yaw(-1);
 
     ctx = &D_01B04BA0[2];
-    particle_mgr_start(mgr, ctx, 0.4f, 2, 0, 0, 0);
+    particle_mgr_start(mgr, ctx, 2, 0, 0, 0, 0.4f);
     MMI_COPY_VEC_A3(&ctx->pos, &pos);
     ctx->fC4 = f20;
     ctx->fE8 = -14.0f;
 
     ctx = &D_01B04BA0[0];
-    particle_mgr_start(mgr, ctx, 0.4f, 0, 30, 0, 0);
+    particle_mgr_start(mgr, ctx, 0, 30, 0, 0, 0.4f);
     MMI_COPY_VEC_A3(&ctx->pos, &pos);
     ctx->fC4 = f20;
 
     ctx = &D_01B04BA0[3];
-    particle_mgr_start(mgr, ctx, 1.5f, 3, 150, 0, 0);
+    particle_mgr_start(mgr, ctx, 3, 150, 0, 0, 1.5f);
     MMI_COPY_VEC_A3(&ctx->pos, &pos);
     ctx->fC4 = f20;
     ctx->pos.y += 40.0f;
 
     ctx = &D_01B04BA0[1];
-    particle_mgr_start(mgr, ctx, 0.6f, 1, 300, 0, 0);
+    particle_mgr_start(mgr, ctx, 1, 300, 0, 0, 0.6f);
     MMI_COPY_VEC_A3(&ctx->pos, &pos);
     ctx->fC4 = f20;
 

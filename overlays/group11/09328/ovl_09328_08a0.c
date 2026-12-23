@@ -33,7 +33,7 @@ extern void shape_projectile_launch_trail(Flight *);
 extern int effect_targets_pick_weighted_hits(s8 *);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern P8Task *bounce_particle_pool_init(BounceParticle *, s32);
 extern void shape_draw_work_reset_packet(P8Task *);

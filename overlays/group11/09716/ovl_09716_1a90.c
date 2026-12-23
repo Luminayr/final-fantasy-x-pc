@@ -11,7 +11,7 @@ typedef struct {
 
 extern Obj1A90 *D_01B07ED0;
 extern void boss_hsv_death_uv_shell_task(P8Task *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 void boss_hsv_death_uv_shell_start(void)

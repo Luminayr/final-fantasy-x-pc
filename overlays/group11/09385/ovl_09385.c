@@ -49,7 +49,7 @@ extern u8 D_01B98D10[];
 struct Chr;
 struct Vec4;
 /* DEBT(TYPE): original caller requires this return convention for allocation. */
-int func_00107428_i(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out) __asm__(PORT_SYMBOL("Ch_ElemGetPos"));
+void func_00107428_i(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out) __asm__(PORT_SYMBOL("Ch_ElemGetPos"));
 void Ch_GetPos(void *chr, float *x, float *y, float *z);
 void pppGetRotMatrixY(float *mtx, int angle);
 #define ROW_SCALE(row, f, ki) \

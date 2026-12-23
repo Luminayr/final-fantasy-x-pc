@@ -6,7 +6,7 @@ extern int g_ovl_8fdc;
 extern u8 g_ovl_e8a0[];
 extern u8 g_ovl_1bc6ba0[];
 
-extern void effect_targets_init_battle(void);
+extern void effect_targets_init_battle(int);
 extern void effect_save_screen_color(void);
 extern void effect_task_pool_init(void);
 extern void effect_list_pool_init(void);
@@ -18,7 +18,7 @@ extern void effect_sound_stream_cue(void *, int, int);
 int shiva_summon_short_effect_init(int a0)
 {
     g_ovl_8fd8 = a0;
-    effect_targets_init_battle();
+    effect_targets_init_battle(a0);
     effect_save_screen_color();
     effect_task_pool_init();
     effect_list_pool_init();

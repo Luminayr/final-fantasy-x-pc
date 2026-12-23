@@ -51,7 +51,7 @@ extern u8 meteor_rock_task[];
 
 extern void func_01B0A598(void *);
 
-void meteor_rock_start(Obj9247 *obj, void *a1, int a2, int a3, int a4)
+void meteor_rock_start(Obj9247 *obj, void *a1, int a2, void *a3, int a4)
 {
     u8 *p050 = obj->s050;
     float f20;

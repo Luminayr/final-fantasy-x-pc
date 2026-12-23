@@ -82,7 +82,7 @@ static __inline__ void call_4798(void *p0, s32 p1, s32 p2, s32 p3, s32 p4, s32 p
     EgoChrOvr_build_mdc(&m);
 }
 
-void draws_sword_chr_glow_start(Obj35A8 *a0, s32 a1, s32 a2, s32 a3, s32 a4)
+void draws_sword_chr_glow_start(Obj35A8 *a0, void *a1, void *a2, void *a3, s32 a4)
 {
     void *sub = a0->sub50;
 

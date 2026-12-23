@@ -1,4 +1,6 @@
 /* One function shared by containers 09487, 09730: the includer defines SHARED_FN and declares the types and externs. */
+int death_fury_ppp_start_part(void *slot, void *pos);
+
 int SHARED_FN(Elem3900 *p)
 {
     int flag;

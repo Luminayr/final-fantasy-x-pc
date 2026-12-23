@@ -9,10 +9,10 @@ extern ParticleModel D_01B0D960[];
 extern ParticleScene9351 *D_01B0E828;
 
 extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-extern int particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 extern void effect_screen_shake_start(ParticleShake *, s32);
 extern void effect_zoom_blur_start(Burst *, s32);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 void hellfire_rear_stance_start(void)

@@ -1,6 +1,6 @@
 typedef unsigned char u8;
 
-extern void fn_ovl_29d8(void);
+extern void fn_ovl_29d8(void *);
 extern void EgoTask_init(void *msg);
 extern void EgoTaskTag_push_back(void *msg);
 extern void fn_ovl_8558(void *msg);

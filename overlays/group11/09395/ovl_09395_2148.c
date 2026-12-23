@@ -25,7 +25,7 @@ extern float D_01B011D0[];
 extern float D_01B011E0[];
 extern const s32 D_01B011EC;
 
-extern void op_spline_xyz(void *, void *, void *, s32, float);
+extern void op_spline_xyz(void *, float, void *, void *, s32);
 extern void op_oef2_se_3d_move(void *, void *, s32);
 
 s32 mega_death_soul_spline_update(Slot80 *s3)
@@ -48,7 +48,7 @@ s32 mega_death_soul_spline_update(Slot80 *s3)
         if (*p11d0 > 1.0f) {
             *p11d0 = 1.0f;
         }
-        op_spline_xyz(&D_01B01020[idx], &D_01B01110[idx], &D_01B01050[i], 4, *p11d0);
+        op_spline_xyz(&D_01B01020[idx], *p11d0, &D_01B01110[idx], &D_01B01050[i], 4);
     }
     D_01B01020[i].v[3] = 1.0f;
     sceVu0CopyVector(&s3->pose.position.x, &D_01B01020[i]);

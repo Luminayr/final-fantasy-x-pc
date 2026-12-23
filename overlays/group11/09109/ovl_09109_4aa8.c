@@ -22,7 +22,7 @@ extern int g_pool_idx;
 extern int g_pool_max;
 extern int g_pool_cnt;
 
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void ovl_73b8(P8Task *);
 

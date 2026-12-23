@@ -147,7 +147,7 @@ void sceVu0AddVector(float *d, float *a, float *b);
 void *op_spr_alloc(int n);
 void op_spr_free(int n);
 void op_md_chara_path3(void *sub, void *ctx);
-int op1_mdc_ref_nolight(void *mdc, void *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
+uptr op1_mdc_ref_nolight(void *mdc, void *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
 struct Chr;
 struct T6_PackBuf;
 void func_002A3BD8_v(struct Chr *chr, struct T6_PackBuf *buf) __asm__(PORT_SYMBOL("op_chara_hsv_make"));

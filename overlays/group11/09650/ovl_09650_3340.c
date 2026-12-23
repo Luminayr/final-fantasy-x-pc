@@ -6,7 +6,7 @@ extern u8 *D_01B0A478;
 extern void diamond_dust_shards_update_task(P8Task *);
 extern void effect_color_flash_start(ColorTrack *, s32);
 extern void effect_screen_blur_start(BlurTrack *, s32);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 void diamond_dust_shatter_start(void) {

@@ -87,7 +87,7 @@ extern void EgoChrs_init(void *), func_01B06670(void *), func_01B0A0C8(void *), 
     EgoNdPartL_init(void *), EgoFlash_init(void *), EgoFlash_start_fade(void *), EgoFlash_start_fade_and_detach(void *),
     EgoBgVal_start_fade_with_threshold(void *), EgoChrDraw_enable(void *), EgoListItm_unlink(void *);
 extern void meteor_caster_motion_start(void *, Actor *);
-extern void meteor_rock_start(Child_09247_summon_scene *, float *, int, Actor **, int);
+extern void meteor_rock_start(Child_09247_summon_scene *, float *, int, void *, int);
 extern void meteor_decal_init(void *, VectorNode_09247_summon_scene *, Rotation *);
 extern s8 MsEffectGetTargetFlag(u8 id);
 extern int MsGetSaveChrSummon(int a);

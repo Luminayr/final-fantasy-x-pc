@@ -2,7 +2,7 @@
 
 #include "ovl_resident.h"
 #include "externs.h"
-extern int D_01B006B8;
+extern void *D_01B006B8;
 extern void *D_01B00CB4;
 struct Chr;
 extern struct Chr *D_01B00DA4;
@@ -36,7 +36,7 @@ int ss_liki_smoke_update(void *pool)
     ss_liki_spawn_smoke_particle(pool, D_01B00CB4, pos, dir);
     anim_particle_pool_update(pool);
     {
-        int prev = D_01B006B8;
+        void *prev = D_01B006B8;
         D_01B006B8 = anim_particle_pool_draw(pool, &D_01B00C80, prev, 0.0f);
     }
     return 1;

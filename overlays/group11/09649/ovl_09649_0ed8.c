@@ -16,12 +16,12 @@ extern u8 *D_01B0B1FC;
 extern u8 *D_01B0B204;
 extern u8 D_01B10960[];
 
-extern void hellfire_script_task(void);
+extern void hellfire_script_task(void *);
 extern void hellfire_particle_task(void);
 extern void hellfire_init_arena_layout(void);
 extern void hellfire_camera_init(void);
 extern void effect_set_map_color_mod(s32);
-extern u8 *effect_task_alloc(void (*)(void));
+extern u8 *effect_task_alloc(void *);
 extern void effect_task_enqueue(void *);
 extern void particle_mgr_init(void *, void *, void *, s32);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);

@@ -349,7 +349,7 @@ int obliteration_update(void)
     float ry;
     float sz;
     P49Ent *e2;
-    static void *keep[5] = { &&L_c0, &&L_c1, &&L_c2, &&L_c3, &&L_c4 };
+    EE_ONLY(static void *keep[5] = { &&L_c0, &&L_c1, &&L_c2, &&L_c3, &&L_c4 };)
 
     if (D_01B00540 == 0) {
         if (func_0029B830_i(D_01B01BB0) != 0) {
@@ -386,7 +386,14 @@ int obliteration_update(void)
         if (sw >= 5) {
             continue;
         }
-        goto *D_01B019B0[sw]; /* DEBT(GOTO): computed goto jump table; switch likely original */
+        HOST_ONLY(switch (sw) {
+            case 0: goto L_c0;
+            case 1: goto L_c1;
+            case 2: goto L_c2;
+            case 3: goto L_c3;
+            default: goto L_c4;
+        })
+        EE_ONLY(goto *D_01B019B0[sw];) /* DEBT(GOTO): computed goto jump table; switch likely original */
     L_c0:
         if (e->cnt == e->dur) {
             penance_actor_set_motion(e, 0xC1);

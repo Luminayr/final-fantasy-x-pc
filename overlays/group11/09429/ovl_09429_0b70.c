@@ -49,7 +49,7 @@ extern void particle_apply_hit_motion_only(P8PObj *);
 
 extern void particle_mgr_init(void *, void *, void *, int);
 extern void effect_target_get_yaw(int);
-extern void particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
+extern void particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
 extern void effect_target_get_pos(int, void *, int);
 extern int effect_target_get_chr_id(int);
 extern void particle_obj_pool_init(void *, int);
@@ -97,11 +97,11 @@ int rainbow_scene_init(void)
         obj = (P8PObj *)(heap + 0x165000);
         o1 = obj + 1;
         for (i = 0; i < 11; i++) {
-            particle_mgr_start(mgr, obj, 1, 0.15f, t, 0, 0);
+            particle_mgr_start(mgr, obj, 1, t, 0, 0, 0.15f);
             obj->param.chr = k0;
             obj->on_tick = rainbow_attach_bone_cb;
             obj->mode = 2;
-            particle_mgr_start(mgr, o1, 1, 0.15f, t, 0, 0);
+            particle_mgr_start(mgr, o1, 1, t, 0, 0, 0.15f);
             o1->param.chr = k1;
             o1->on_tick = rainbow_attach_bone_cb;
             o1->mode = 2;
@@ -125,7 +125,7 @@ int rainbow_scene_init(void)
             P8PObjFn cb;
             t += func_002EFD78() % 8 + 13;
             cb = (j == 2) ? particle_apply_damage : particle_apply_hit_motion_only;
-            particle_mgr_start(&g_mgr_68e0, obj, 0, 0.2f, t, 0, cb);
+            particle_mgr_start(&g_mgr_68e0, obj, 0, t, 0, cb, 0.2f);
             obj->rot.v.x = op_random(0.17453293f);
             obj->rot.v.y = op_random(6.2831855f);
             obj->rot.v.z = op_random(0.17453293f);

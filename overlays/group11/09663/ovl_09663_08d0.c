@@ -29,7 +29,7 @@ extern void effect_sound_seq_init(P8SoundSequence *, void *, P8SeqCmd *);
 extern void vu0_env_tri_set_rot(float, float);
 extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 extern void effect_set_map_color_mod(int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 int snow_flurry_uw_scene_init(void)

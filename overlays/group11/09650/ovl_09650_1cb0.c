@@ -14,8 +14,8 @@ extern float effect_target_get_yaw(s32);
 extern void effect_target_set_org_mtx(s32, void *);
 extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
 extern void effect_target_set_effect_level(s32, s32);
-extern void *effect_targets_get_focus_pos(void *);
-extern float effect_target_get_ground_y(void *);
+extern int effect_targets_get_focus_pos(void *);
+extern float effect_target_get_ground_y(int);
 extern void effect_set_other_allies_visible(s32);
 extern void diamond_dust_ice_shards_init(void);
 
@@ -23,7 +23,7 @@ void diamond_dust_short_init_state(void) {
     float v0[4];
     float v1[4];
     u8 *s = D_01B0A478;
-    void *p;
+    int p;
     float y;
 
     effect_target_get_pos(-1, v0, 0);

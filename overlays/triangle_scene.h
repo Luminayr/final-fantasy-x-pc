@@ -50,7 +50,7 @@ typedef struct {
 extern MdcHdr *D_01B0A074;
 extern MdcHdr *D_01B0A078;
 extern TriangleScene *D_01B0A068;
-SceneTask *effect_task_alloc(void (*callback)(SceneTask *));
+SceneTask *effect_task_alloc(void *);
 void effect_task_enqueue(SceneTask *);
 void effect_task_free(SceneTask *);
 void kozuka_script_task(SceneTask *);

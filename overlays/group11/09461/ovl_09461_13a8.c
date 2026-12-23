@@ -4,7 +4,7 @@ extern ScaledImpactParticle *D_01B06D68;
 extern s32 D_01B06D6C;
 extern void stone_breath_particles_draw_task(P8Task *);
 
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 P8Task *scaled_impact_particle_pool_init(ScaledImpactParticle *a0, s32 a1)

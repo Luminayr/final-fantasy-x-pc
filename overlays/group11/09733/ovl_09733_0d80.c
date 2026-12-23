@@ -31,14 +31,14 @@ extern Ovl09733Ctx *g_ovl_work;
 extern SpawnTbl g_ovl_tbl[];
 extern u8 g_ovl_mgr[];
 
-extern int particle_mgr_start(void *, void *, int, int, float, int, int);
+extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
 
 Ovl09733Ctx *overpass_expl2_start_entry(int idx)
 {
     SpawnTbl *e = &g_ovl_tbl[idx];
     Ovl09733Ctx *ctx = &g_ovl_work[idx];
 
-    particle_mgr_start(g_ovl_mgr, ctx, e->w18, 0, e->f10, 0, 0);
+    particle_mgr_start(g_ovl_mgr, ctx, e->w18, 0, 0, 0, e->f10);
     MMI_COPY_VEC_A3(&ctx->vD0, &e->pos);
     ctx->fC4 = e->f14;
     return ctx;

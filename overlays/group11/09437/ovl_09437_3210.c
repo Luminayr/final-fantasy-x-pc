@@ -6,7 +6,7 @@ extern u8 effect_apply_damage_all[];
 
 extern void blitz_ace_ball_shot_sparks_emit(void);
 extern void effect_target_set_visible(s32, s32);
-extern s32 particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
+extern void *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 extern void effect_color_flash_start(void *, s32);
 
 static inline void lerp_vec(void *dst, float *a, float *b, float t) {

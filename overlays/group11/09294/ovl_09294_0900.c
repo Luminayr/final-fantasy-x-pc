@@ -37,7 +37,7 @@ extern void effect_target_get_pos(s32, void *, s32);
 extern void effect_target_get_btl_pos(s32, void *);
 extern void effect_motion_seq_init(s32, P8Motion *, const P8MotCmd *);
 extern void effect_sound_follower_start(P8SoundFollower *, void *, void *, s32);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void simple_particle_pool_init(void *, s32);
 extern P8Task *bounce_particle_pool_init(BounceParticle *, s32);

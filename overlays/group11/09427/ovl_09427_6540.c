@@ -5,10 +5,10 @@
 extern void effect_target_bindeff_off(int);
 extern void effect_set_other_allies_visible(int);
 extern void *effect_camera_get_slot(int);
-extern void effect_camera_track_set_table_eased(void *, int, int, int, int, int);
-extern void effect_camera_track_set_orbit_eased(void *, int, int, int, int, int);
+extern void effect_camera_track_set_table_eased(void *, int, void *, void *, int, int);
+extern void effect_camera_track_set_orbit_eased(void *, int, void *, void *, int, int);
 extern void effect_set_map_render(int);
-extern void effect_vibrate_stream_play(int, int, int);
+extern void effect_vibrate_stream_play(void *, int, int);
 extern void effect_set_party_visible(int);
 extern void effect_hide_opponents_if_allowed(void);
 
@@ -26,13 +26,13 @@ EffectScriptWord *effect_script_op_other_allies_visible(EffectScript *ctx, Effec
 
 EffectScriptWord *effect_script_op_camera_track_table_eased(EffectScript *ctx, EffectScriptWord *pc)
 {
-    effect_camera_track_set_table_eased(effect_camera_get_slot(pc->cmd.arg), pc[1].number, pc[2].number, pc[3].number, pc[4].number, pc[5].number);
+    effect_camera_track_set_table_eased(effect_camera_get_slot(pc->cmd.arg), pc[1].number, pc[2].pointer, pc[3].pointer, pc[4].number, pc[5].number);
     return pc + 6;
 }
 
 EffectScriptWord *effect_script_op_camera_track_orbit_eased(EffectScript *ctx, EffectScriptWord *pc)
 {
-    effect_camera_track_set_orbit_eased(effect_camera_get_slot(pc->cmd.arg), pc[1].number, pc[2].number, pc[3].number, pc[4].number, pc[5].number);
+    effect_camera_track_set_orbit_eased(effect_camera_get_slot(pc->cmd.arg), pc[1].number, pc[2].pointer, pc[3].pointer, pc[4].number, pc[5].number);
     return pc + 6;
 }
 
@@ -52,7 +52,7 @@ EffectScriptWord *effect_script_op_goto_if_native(EffectScript *ctx, EffectScrip
 
 EffectScriptWord *effect_script_op_vibrate(EffectScript *ctx, EffectScriptWord *pc)
 {
-    effect_vibrate_stream_play(pc[1].number, pc->signedHalf[1], pc[2].number);
+    effect_vibrate_stream_play(pc[1].pointer, pc->signedHalf[1], pc[2].number);
     return pc + 3;
 }
 

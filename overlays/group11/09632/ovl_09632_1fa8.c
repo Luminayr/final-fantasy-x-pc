@@ -30,7 +30,7 @@ typedef struct {
 extern u8 D_01B09558[];
 extern Ovl09632State_1fa8 *D_01B096A0;
 
-extern void particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_color_flash_start(void *, int);
 extern void yiSetBackColor(int *);
 

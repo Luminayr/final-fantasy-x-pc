@@ -42,7 +42,7 @@ extern u8 D_01B8F220[];
 
 void seymour_pyrefly_before_ot_cb(void *arg0, void *arg1);
 int func_01B023F0(char *, ...);
-void func_01B02420(char *);
+void func_01B02420(char *, ...);
 void timed_effect_ring_init(void *, void *, int);
 void timed_effect_ring_update(void *);
 int timed_effect_ring_end(void *);

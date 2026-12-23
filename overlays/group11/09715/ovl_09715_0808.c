@@ -16,7 +16,7 @@ extern P8PppMgr g_ovl_mgr;
 
 extern void particle_mgr_init(void *, void *, void *, int);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern int effect_script_run(EffectScript *);
 extern void MsEffectTerminate(int);

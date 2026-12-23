@@ -1,4 +1,9 @@
 /* One function shared by containers 09194, 09647: the includer defines SHARED_FN and declares the types and externs. */
+void fn_01b10348(void *msg);
+void fn_01b14ea8(void *msg);
+void fn_01b15718(void *msg);
+void EgoListItm_unlink(void *msg);
+
 void SHARED_FN(TaskCtx5008 *s7) {
     void *msg[10];
     void *m3[1];

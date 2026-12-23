@@ -6,7 +6,7 @@ extern u8 D_01B00FA0[];
 extern void *D_01B009A8;
 extern void *D_01B00978;
 
-int op1_mdc_ref_nolight(void *mdc, void *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
+uptr op1_mdc_ref_nolight(void *mdc, void *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
 
 void mega_death_draw_glow_model(float f20)
 {

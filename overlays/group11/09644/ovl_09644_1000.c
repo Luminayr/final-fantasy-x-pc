@@ -32,7 +32,7 @@ extern void yojimbo_summon_camera_init(void);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);
 extern void effect_set_map_color_mod(int);
 extern void particle_obj_pool_init(void *, int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void animated_particle_pool_init(void *, int);
 extern void yojimbo_summon_short_script_task(P8Task *);

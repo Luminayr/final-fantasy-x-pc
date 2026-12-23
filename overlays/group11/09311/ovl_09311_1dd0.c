@@ -28,7 +28,7 @@ extern Ovl65C0_09311_1dd0 D_01B065C0;
 extern int D_01B06720;
 
 extern void effect_target_bindeff_off(int);
-extern void effect_target_set_visible(int, void *);
+extern void effect_target_set_visible(int, int);
 extern void effect_target_make_scale_mtx(int, void *);
 
 static __inline__ void wrap_angle(float *p, float d)

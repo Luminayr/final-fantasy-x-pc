@@ -25,7 +25,7 @@ extern void *D_01B1B0C0;
 extern u8 D_01C072E0[];
 extern u8 D_01D072E0[];
 
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void EgoTaskTag_init(void *);
 extern void func_01B0EC00(void *);
 struct Oef2Hdr;
@@ -38,14 +38,14 @@ typedef struct {
     void *p4;
 } Msg2_09641_cdb8;
 
-s32 aerospark_uw_init(void) {
+s32 aerospark_uw_init(int effectId) {
     Msg2_09641_cdb8 msg;
     void *sp10;
     void *sp14;
     s32 i;
     u8 *p;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     D_01B1B0C0 = D_01D072E0;
     D_01B0004C = D_01D072E0 + 0x5190;
 

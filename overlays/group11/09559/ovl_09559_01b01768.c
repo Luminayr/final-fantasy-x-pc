@@ -32,7 +32,7 @@ int func_01B02408(int);
 u16 TkGetControlerTrigHist(int, int, int);
 u16 TkGetControlerReptHist(int, int, int);
 
-void effect_debug_error_screen(int a0, int a1, int a2) {
+void effect_debug_error_screen(int a0, char *a1, int a2) {
     DBuff db;
     char str[256];
     int frame = 0;

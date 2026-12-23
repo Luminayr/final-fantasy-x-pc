@@ -28,7 +28,7 @@ extern u8 D_01B026E0[];
 extern u8 D_01B57840[];
 
 int func_01B02170(char *, ...);
-void func_01B021A0(char *);
+void func_01B021A0(char *, ...);
 void timed_effect_ring_init(void *, void *, int);
 void timed_effect_ring_update(void *);
 int timed_effect_ring_end(void *);

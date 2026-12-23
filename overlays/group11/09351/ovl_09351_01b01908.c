@@ -13,7 +13,7 @@ extern void *D_01B0E830;
 extern void *D_01B0E834;
 
 extern void MsEffectTerminate(int);
-extern void hellfire_camera_free(void);
+extern void hellfire_camera_free(void *);
 extern int effect_motion_seq_update(P8Motion *);
 extern void effect_task_free(P8Task *);
 extern int particle_mgr_update(void *, void *);
@@ -33,7 +33,7 @@ void hellfire_script_task(P8Task *a0)
         effect_camera_update_all();
     } else if (s->finished == 1) {
         s->acknowledged = 1;
-        hellfire_camera_free();
+        hellfire_camera_free(a0);
         effect_task_free(a0);
     }
 }

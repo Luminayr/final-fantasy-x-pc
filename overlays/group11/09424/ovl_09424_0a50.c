@@ -38,8 +38,8 @@ extern BlurTrack D_01B08250;
 extern ParticleShake D_01B08270;
 
 extern void particle_mgr_init(void *, void *, void *, s32);
-extern int particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern void *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_sound_follower_start(void *, void *, void *, s32);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
@@ -50,7 +50,7 @@ extern void desperado_main_task(P8Task *);
 extern void desperado_shot_task(P8Task *);
 extern void desperado_hit_scan_task(P8Task *);
 extern void func_01B012A8(P8PObj *);
-extern void desperado_muzzle_attach_cb(void);
+extern void desperado_muzzle_attach_cb(void *);
 
 s32 desperado_scene_init(void)
 {

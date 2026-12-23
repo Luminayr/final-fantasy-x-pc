@@ -42,10 +42,10 @@ extern float effect_target_get_ground_y(int);
 extern int effect_target_set_gravity(int, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_sound_seq_init(void *, void *, void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, int);
-extern int particle_mgr_start(void *, void *, float, int, int, int, void *);
+extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void vec3_dir_to_pitch_yaw(void *, void *, void *);
 extern void vec3_add_rotated_offset(void *, void *, void *);
 extern void effect_screen_blur_start(BlurTrack *, int);
@@ -82,7 +82,7 @@ int earthquake_crack_scene_init(void)
     particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_5ae0, 0x40000);
 
     ctx = &g_ovl_59b0;
-    particle_mgr_start(mgr, ctx, 1.2f, 0, 66, 0, 0);
+    particle_mgr_start(mgr, ctx, 0, 66, 0, 0, 1.2f);
     effect_target_get_pos(-1, ctx->trans.f, 3);
     ctx->rot.f[1] = effect_target_get_yaw(-1);
     p += 0x240000;

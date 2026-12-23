@@ -56,7 +56,7 @@ extern void boss_flash_death_main_task(P8Task *);
 extern float effect_target_get_yaw(int);
 extern void effect_target_get_pos(int, OvlVec3_09369_0d18 *, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern void particle_mgr_start(void *, OvlObj_09369_0d18 *, int, float, int, int, void *);
+extern void particle_mgr_start(void *, OvlObj_09369_0d18 *, int, int, int, void *, float);
 extern void effect_color_flash_start(OvlColor *, int);
 extern void effect_sound_follower_start(P8SoundFollower *, void *, void *, int);
 
@@ -77,14 +77,14 @@ void boss_flash_death_burst_task(P8Task *t) {
     rot = effect_target_get_yaw(-1);
 
     obj = &g_ovl_obj0;
-    particle_mgr_start(mgr, obj, 0, 0.18f, 0, 0, 0);
+    particle_mgr_start(mgr, obj, 0, 0, 0, 0, 0.18f);
     effect_target_get_pos(-1, &obj->pos, 1);
     obj->fC4 = rot;
     obj->fE8 = 5.0f;
 
     obj = g_ovl_objs;
     for (i = 0; i < 6; i++, obj++) {
-        particle_mgr_start(mgr, obj, 1, 0.2f, g_ovl_delays[i], 0, 0);
+        particle_mgr_start(mgr, obj, 1, g_ovl_delays[i], 0, 0, 0.2f);
         effect_target_get_pos(-1, &obj->pos, 1);
         obj->fE0 = g_ovl_fx[i];
         obj->fE4 = g_ovl_fy[i];
@@ -93,7 +93,7 @@ void boss_flash_death_burst_task(P8Task *t) {
     }
 
     obj = &g_ovl_obj2;
-    particle_mgr_start(mgr, obj, 2, 0.32f, 180, 0, 0);
+    particle_mgr_start(mgr, obj, 2, 180, 0, 0, 0.32f);
     effect_target_get_pos(-1, &obj->pos, 1);
     obj->fC4 = rot;
     obj->fE8 = 5.0f;

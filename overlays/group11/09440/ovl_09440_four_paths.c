@@ -4,7 +4,7 @@
 extern void **particle_mgr_get_shape_anim(P8PppMgr *, int);
 extern void vec3_add_rotated_offset(void *, void *, void *), effect_target_get_pos(int, void *, int);
 extern void animated_trail_init(void *, void *, void *);
-extern PathTask *effect_task_alloc(void (*)(PathTask *));
+extern PathTask *effect_task_alloc(void *);
 extern void effect_task_enqueue(PathTask *);
 
 

@@ -28,10 +28,10 @@ extern struct Oef2Hdr D_01B167A0;
 extern void zanmato_get_blade_tip_pos(float *out);
 extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-extern void particle_mgr_start(void *a0, void *a1, s32 a2, s32 a3, s32 t0, s32 t1, float f);
-extern void effect_target_get_bone_pos(s32 a0, s32 a1, s32 a2, void *a3);
+extern void particle_mgr_start(void *a0, void *a1, s32 a2, s32 a3, s32 t0, void *t1, float f);
+extern void effect_target_get_bone_pos(s32 a0, s32 a1, void *a2, void *a3);
 extern void effect_color_flash_start(void *a0, s32 a1);
-extern void effect_screen_fade_gray_start(void *a0, s32 a1, s32 a2, float f12, float f13);
+extern void effect_screen_fade_gray_start(void *a0, float f12, float f13, s32 a1, s32 a2);
 
 extern void *effect_target_get_handle(s32 a0);
 extern void effect_gs_set_test_gequal_zbuf_clamp(void);
@@ -122,7 +122,7 @@ void zanmato_slash_flash_start(void)
     v0->blend = 72;
     v0->fix = 0;
     effect_color_flash_start(v0, 20);
-    effect_screen_fade_gray_start(g->scene.effects.screen.sub17F0, 30, 0, 0.7f, 0.5f);
+    effect_screen_fade_gray_start(g->scene.effects.screen.sub17F0, 0.7f, 0.5f, 30, 0);
 }
 
 void zanmato_blade_draw_task(void)

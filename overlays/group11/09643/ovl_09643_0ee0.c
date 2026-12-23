@@ -9,7 +9,7 @@ extern int D_01B0935C;
 extern u8 D_01B0EBE0[];
 extern u8 D_01BDE0A0[];
 
-void effect_targets_init_battle(void);
+void effect_targets_init_battle(int);
 void effect_save_screen_color(void);
 void effect_task_pool_init(void);
 void effect_list_pool_init(void);
@@ -20,7 +20,7 @@ void effect_sound_stream_cue(void *a0, int a1, int a2);
 int bahamut_summon_short_init(int a0)
 {
     D_01B09358 = a0;
-    effect_targets_init_battle();
+    effect_targets_init_battle(a0);
     effect_save_screen_color();
     effect_task_pool_init();
     effect_list_pool_init();

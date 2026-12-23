@@ -19,7 +19,7 @@ extern void anim_particle_pool_init(void *, void *, int);
 extern void anim_particle_pool_update(void *);
 extern AnimatedParticle *anim_particle_pool_alloc(void *, void *);
 extern void *anim_particle_pool_draw(void *, void *, void *, float);
-extern void anim_particle_pool_set_forces(void *, int, float, float);
+extern void anim_particle_pool_set_forces(void *, void *, float, float);
 struct Chr;
 struct Vec4;
 extern void Ch_ElemGetPos(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out);

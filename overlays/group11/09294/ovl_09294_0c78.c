@@ -11,12 +11,12 @@ typedef struct {
 extern Ovl09294Hdr g_04d8;
 extern P8CharacterPath g_6a40[];
 extern P8Motion g_6a18;
-extern int g_7f84;
+extern void *g_7f84;
 extern P8PppMgr g_7ba8;
 extern void effect_task_terminate_after_delay(P8Task *);
 
 extern int effect_motion_seq_update(P8Motion *);
-extern int particle_mgr_update(void *, int);
+extern int particle_mgr_update(void *, void *);
 extern ShapeParticle *simple_particle_pool_alloc(void);
 extern ShapeAnimation **particle_mgr_get_shape_anim(P8PppMgr *, int);
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);

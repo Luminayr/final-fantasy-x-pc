@@ -115,10 +115,10 @@ static inline void copy_qword(void *dst, void *src)
         map++;                                                                                     \
         p++;                                                                                       \
         reflection++;                                                                              \
-        VU0_LQC2(1, 0, projected[k]);                                                              \
-        VU0_OP("vftoi4.xy $vf2,$vf1");                                                             \
-        VU0_OP("vftoi0.zw $vf2,$vf1");                                                             \
-        VU0_SQC2(2, 0, p);                                                                         \
+        p->w[0] = vu0m_ftoi(projected[k][0] * 16.0f);                                              \
+        p->w[1] = vu0m_ftoi(projected[k][1] * 16.0f);                                              \
+        p->w[2] = vu0m_ftoi(projected[k][2]);                                                      \
+        p->w[3] = vu0m_ftoi(projected[k][3]);                                                      \
         copy_qword(map, p);                                                                        \
         copy_qword(reflection, p);                                                                 \
         p++;                                                                                       \

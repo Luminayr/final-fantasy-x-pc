@@ -18,9 +18,9 @@ extern P8Motion D_01B0E808;
 
 extern void effect_target_get_pos(s32, void *, s32);
 extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-extern s32 particle_mgr_start(void *, ParticleModel *, s32, s32, s32, ParticleModelUpdate, float);
+extern void *particle_mgr_start(void *, ParticleModel *, s32, s32, s32, ParticleModelUpdate, float);
 extern void effect_screen_shake_start(ParticleShake *, s32);
-extern void effect_target_set_org_mtx(s32, s32);
+extern void effect_target_set_org_mtx(s32, void *);
 extern void effect_motion_seq_end(P8Motion *, s32);
 extern void effect_set_other_allies_visible(s32);
 

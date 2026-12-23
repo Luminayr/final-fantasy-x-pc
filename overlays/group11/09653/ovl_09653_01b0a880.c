@@ -5,7 +5,7 @@ extern u8 thors_hammer_short_caster_task[];
 
 extern void g_fn_10c88(void *);
 
-void thors_hammer_short_caster_start(u8 *a0, int a1)
+void thors_hammer_short_caster_start(u8 *a0, void *a1)
 {
     union {
         void *p[4];

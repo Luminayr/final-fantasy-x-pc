@@ -16,7 +16,7 @@ extern int g_part_cur;
 extern int g_part_max;
 extern int g_part_unk;
 
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void simple_particle_pool_update(P8Task *);
 

@@ -41,13 +41,13 @@ extern char D_01B043E8[];
 extern void jecht_shot_window_flags_clear(void);
 extern void jecht_shot_window_flags_poll(void);
 extern void jecht_shot_windows_state_update(int);
-extern void func_01B02910(const char *);
-extern void func_01B02940(const char *);
+extern void func_01B02910(const char *, ...);
+extern void func_01B02940(const char *, ...);
 extern void anim_particle_pool_init(void *, void *, int);
 extern void anim_particle_pool_update(void *);
 extern PObj9685 *anim_particle_pool_alloc(void *, void *);
 extern u8 *anim_particle_pool_draw(void *, void *, void *, float);
-extern void anim_particle_pool_set_forces(void *, int, float, float);
+extern void anim_particle_pool_set_forces(void *, void *, float, float);
 extern void timed_effect_ring_update(void *);
 
 struct Chr;

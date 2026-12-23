@@ -4,7 +4,7 @@
 
 extern void effect_target_make_scale_mtx(s32, float *);
 extern void effect_target_make_scale_rot_mtx(s32, float *, float *);
-extern void effect_target_set_transparent(s32, s32, float);
+extern void effect_target_set_transparent(s32, float, s32);
 extern void effect_target_set_visible_appear(s32, s32);
 
 void shooting_star_eject_flight_task(P8Task *a0)
@@ -53,7 +53,7 @@ void shooting_star_eject_flight_task(P8Task *a0)
 
     work->flightFrames--;
     if (work->flightFrames == 10) {
-        effect_target_set_transparent(0, 10, 0.0f);
+        effect_target_set_transparent(0, 0.0f, 10);
     }
     if (work->flightFrames <= 0) {
         effect_target_set_visible_appear(0, 0);

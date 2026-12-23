@@ -33,7 +33,7 @@ extern P8Motion D_01B09338;
 extern const P8MotCmd D_01B008A0[];
 extern u8 D_01B09290[];
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern void particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 extern void effect_target_set_damage_motion(s32, s32);
 
 void energy_rain_vault_step(EffectScript *a0)

@@ -15,7 +15,7 @@ extern P8Motion D_01B0A548;
 extern void shape_draw_work_reset(void);
 extern s32 effect_script_run(EffectScript *);
 extern int effect_motion_seq_update(P8Motion *);
-extern void func_01B02010(void);
+extern void func_01B02010(void *);
 extern void effect_task_free(void *);
 
 void dark_ifrit_summon_script_task(void *a0) {
@@ -32,7 +32,7 @@ void dark_ifrit_summon_script_task(void *a0) {
         effect_camera_update_all();
     } else {
         s->finished = 1;
-        func_01B02010();
+        func_01B02010(a0);
         effect_task_free(a0);
     }
 }

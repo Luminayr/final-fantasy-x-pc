@@ -44,7 +44,7 @@ extern HeapCfg *D_01B0D82C;
 extern u8 D_01BBD370[];
 extern u8 D_01DBD370[];
 
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void EgoTaskTag_init(void *);
 extern void func_01B02308(void *);
 extern void func_01B07060(void *);
@@ -72,12 +72,12 @@ static __inline__ void call_9300(void *a0, void *a1, void *a2, void *a3, void *a
     func_01B09300(m);
 }
 
-int watera_init(void)
+int watera_init(int effectId)
 {
     void *m0[2];
     u8 b;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     D_01B0004C = D_01DBD370;
 
     call_c760(D_01B008A0);

@@ -10,7 +10,7 @@ extern void effect_target_get_pos(s32, float *, s32);
 extern float vec3_distance(float *, float *);
 extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
 extern float effect_target_get_yaw(s32);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 void hellfire_targets_lift_start(void) {

@@ -7,7 +7,7 @@ extern void *g_52d0;
 extern int g_52d4;
 extern u8 g_b410[];
 
-extern void fn_0a58(void);
+extern void fn_0a58(int);
 extern void effect_save_screen_color(void);
 extern void effect_task_pool_init(void);
 extern void effect_list_pool_init(void);
@@ -18,7 +18,7 @@ extern void effect_sound_cue_range(void *, int, int);
 int effect_ovl_init_with_setup(void *a0)
 {
     g_52d0 = a0;
-    fn_0a58();
+    fn_0a58(a0);
     effect_save_screen_color();
     effect_task_pool_init();
     effect_list_pool_init();

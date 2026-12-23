@@ -33,13 +33,13 @@ extern Ovl09517Work *D_01B087B0;
 extern MdcHdr *D_01B087B4;
 extern Oef2Hdr D_01B0DF20;
 
-void effect_task_free(void);
+void effect_task_free(void *);
 void *effect_target_get_handle(s32);
 void effect_target_get_root_mtx(s32, Mat4);
 void effect_gs_set_test_tex1_zbuf_texa(void);
 void effect_gs_restore_test_zbuf(void);
 
-void giga_graviton_uv_shell_task(void) {
+void giga_graviton_uv_shell_task(void *task) {
     Mat4 m10;
     Mat4 m50;
     Mat4 m90;
@@ -54,7 +54,7 @@ void giga_graviton_uv_shell_task(void) {
     if (work->w658 > 0) {
         work->w658--;
     } else if (work->w660 <= 0) {
-        effect_task_free();
+        effect_task_free(task);
         return;
     } else {
         work->w660--;

@@ -23,8 +23,8 @@ extern void effect_task_free(void *);
 extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 extern void effect_target_get_pos(int, float *, int);
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-extern void effect_target_set_shade_color(int, int, float, float, float);
-extern void effect_target_set_transparent(int, int, float);
+extern void effect_target_set_shade_color(int, float, float, float, int);
+extern void effect_target_set_transparent(int, float, int);
 extern void effect_target_set_visible(int, int);
 extern void effect_color_flash_start(void *, int);
 
@@ -64,12 +64,12 @@ void spark_death_ambient_sparks_task(Timer9360 *a0)
 
 void spark_death_brighten_target(void)
 {
-    effect_target_set_shade_color(-1, 0x10, 2.0f, 2.0f, 2.0f);
+    effect_target_set_shade_color(-1, 2.0f, 2.0f, 2.0f, 0x10);
 }
 
 void spark_death_fade_out_cb(Part1270_9360 *a0)
 {
-    effect_target_set_transparent(-1, 0x1E, 0.0f);
+    effect_target_set_transparent(-1, 0.0f, 0x1E);
     a0->w11C = 0x5A;
     a0->p100 = spark_death_hide_target_cb;
 }

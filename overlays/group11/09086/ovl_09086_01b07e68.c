@@ -67,13 +67,13 @@ extern u8 D_01D1E680[];
 
 struct Oef2Hdr;
 
-void ego_targets_init_simple(void);
+void ego_targets_init_simple(int);
 void anima_summon_event_camera_start(void *);
 void anima_summon_event_scene_start(void *);
 void func_01B0AD18(void *);
 void func_01B0B250(void *);
 void func_01B0B330(void *);
-int func_01B0B790(void *);
+void func_01B0B790(void *);
 void func_01B0BAD8(void *);
 void func_01B0BB48(void *);
 void func_01B0F5A0(void *);
@@ -122,9 +122,9 @@ static __inline__ void call_func_01B0BB48(void *a, void *b, s32 c, u8 d)
     func_01B0BB48(&m);
 }
 
-s32 anima_summon_event_init(void)
+s32 anima_summon_event_init(int effectId)
 {
-    ego_targets_init_simple();
+    ego_targets_init_simple(effectId);
     D_01B0004C = D_01D1E680;
     op_oef2_set2(D_01B00730);
     op_oef2_set2(D_01B00734);

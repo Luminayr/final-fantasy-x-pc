@@ -16,13 +16,13 @@ extern P8PObj g_ovl_ctx[];
 extern P8SoundFollower g_ovl_obj;
 
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, int, float, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_target_get_pos(int, void *, int);
 extern float effect_target_get_yaw(int);
 extern void effect_sound_follower_start(P8SoundFollower *, void *, void *, int);
 extern void effect_target_set_motion_level(int, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_script_particles_poll(P8Task *);
 
@@ -39,12 +39,12 @@ int enter_shell_scene_init(void)
     mgr->cfg = P8ParticleConfig(g_ovl_res, 0);
     particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_4ef0, 0x40000);
     ctx = g_ovl_ctx;
-    particle_mgr_start(mgr, ctx, 0, 100, 0.6f, 0, 0);
+    particle_mgr_start(mgr, ctx, 0, 100, 0, 0, 0.6f);
     effect_target_get_pos(-1, &ctx->trans.v.x, 0);
     ctx->rot.v.y = effect_target_get_yaw(-1);
     ctx->trans.v.y -= 0.5f;
     ctx++;
-    particle_mgr_start(mgr, ctx, 1, 75, 0.6f, 0, 0);
+    particle_mgr_start(mgr, ctx, 1, 75, 0, 0, 0.6f);
     effect_target_get_pos(-1, &ctx->trans.v.x, 0);
     ctx->rot.v.y = effect_target_get_yaw(-1);
     ctx->trans.v.y -= 0.5f;

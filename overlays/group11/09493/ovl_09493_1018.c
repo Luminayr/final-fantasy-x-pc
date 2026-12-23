@@ -23,7 +23,7 @@ extern u8 D_01B00748[];
 extern Ovl09493Work_1018 *D_01B08E28;
 
 extern void effect_target_set_org_mtx(int, void *);
-extern int particle_mgr_start(void *, void *, int, int, float, int, int);
+extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
 
 void energy_rain_uw_launch_start(void)
 {
@@ -31,7 +31,7 @@ void energy_rain_uw_launch_start(void)
     P8PObj *s1 = &s0->sub;
     u_long128 *src;
 
-    particle_mgr_start(D_01B08D60, s1, 8, 0, 0.15f, 0, 0);
+    particle_mgr_start(D_01B08D60, s1, 8, 0, 0, 0, 0.15f);
     src = &s0->vF70;
     {
         u_long128 *dst = &s1->trans.q;

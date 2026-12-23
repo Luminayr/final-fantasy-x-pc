@@ -15,7 +15,7 @@ typedef struct {
     int w5D0;           /* 0x5D0 */
 } Obj9716;
 
-extern int D_01B07E4C;
+extern void *D_01B07E4C;
 extern EffectScript D_01B07E50;
 extern P8Motion D_01B07EB0;
 extern int D_01B07EC4;
@@ -23,7 +23,7 @@ extern Obj9716 *D_01B07ED0;
 
 extern int effect_script_run(EffectScript *);
 extern int effect_motion_seq_update(P8Motion *);
-extern int particle_mgr_update(void *, int);
+extern int particle_mgr_update(void *, void *);
 extern void boss_hsv_death_cleanup(void);
 extern void MsEffectTerminate(int);
 extern float effect_target_get_yaw(int);

@@ -4,9 +4,9 @@
 #include "ovl_resident.h"
 #include "externs.h"
 
-extern void blitz_ace_speedlines_update(void);
+extern void blitz_ace_speedlines_update(void *);
 extern void *effect_target_get_handle(s32);
-extern void particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 
 void blitz_ace_kick_pose_start(void)
 {

@@ -46,17 +46,17 @@ extern void *g_ovl_ptr_62d4;
 
 extern void shape_draw_work_reset_packet(P8Task *);
 extern void pollen_main_task(P8Task *);
-extern void pollen_emit_spores_cb(void);
+extern void pollen_emit_spores_cb(void *);
 extern void pollen_emit_cloud_task(P8Task *);
 extern int effect_target_get_chr_id(int);
 extern float effect_target_get_yaw(int);
 extern void effect_target_get_pos(int, void *, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_sound_seq_init(void *, void *, void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, int);
-extern int particle_mgr_start(void *, void *, int, int, int, void *, float);
+extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void animated_particle_pool_init(void *, int);
 
 int pollen_scene_init(void)

@@ -103,8 +103,8 @@ extern void effect_target_set_org_mtx_scale(s32, float);
 extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
 extern void effect_get_saved_back_color(s32 *);
 extern void effect_set_map_render(s32);
-extern void effect_task_free(void);
-extern void particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void effect_task_free(void *);
+extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 extern ShapeAnimation **particle_mgr_get_shape_anim(void *, s32);
 extern void mtx_scale_xyz(void *, float);
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
@@ -116,7 +116,7 @@ void magus_summon_clear_zbuf_cb(void);
 void magus_summon_set_back_color(s32 a0, s32 a1, s32 a2);
 void magus_summon_get_staff_tip_pos(float *a0);
 void magus_summon_follow_staff_tip_cb(Sub130_09555_1d08 *a0);
-void magus_summon_staff_trail_task(void);
+void magus_summon_staff_trail_task(void *);
 
 void magus_summon_cleanup(void)
 {
@@ -496,7 +496,7 @@ void magus_summon_start_staff_glow(void)
     s->cb104 = (void *)magus_summon_follow_staff_tip_cb;
 }
 
-void magus_summon_staff_trail_task(void)
+void magus_summon_staff_trail_task(void *task)
 {
     float mat[4][4];
     float pos[4];
@@ -509,7 +509,7 @@ void magus_summon_staff_trail_task(void)
     }
     if (w->w22F8 <= 0) {
         if (w->trail.w228 <= 8) {
-            effect_task_free();
+            effect_task_free(task);
             return;
         }
         w->trail.w228 -= 8;

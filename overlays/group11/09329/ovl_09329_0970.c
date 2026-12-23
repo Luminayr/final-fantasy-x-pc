@@ -47,13 +47,13 @@ extern void particle_mgr_init(void *, void *, void *, s32);
 extern float effect_target_get_yaw(s32);
 extern void effect_target_get_pos(s32, void *, s32);
 extern void vec3_add_rotated_offset(void *, void *, void *);
-extern void particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void shape_projectile_launch_trail(void *);
 extern void doze_ball_impact_cb(void *);
 extern void shape_projectile_ground_impact_cb(void *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void bounce_particle_pool_init(void *, s32);
 

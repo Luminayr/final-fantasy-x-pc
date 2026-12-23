@@ -18,10 +18,10 @@ typedef struct {
 extern int D_01B00F58, D_01B00F60[3], D_01B011F8;
 extern float D_01B01020[3][4], D_01B00748[17];
 extern Pool D_01B00EE0;
-extern int D_01B009B4;
+extern void *D_01B009B4;
 extern void mega_death_wisp_spawn(Pool *, void *, float *);
 extern void anim_particle_pool_update(Pool *);
-extern int anim_particle_pool_draw(Pool *, void *, int, float);
+extern void *anim_particle_pool_draw(Pool *, void *, void *, float);
 
 int mega_death_wisp_pool_update(Pool *pool)
 {
@@ -57,7 +57,7 @@ int mega_death_wisp_pool_update(Pool *pool)
     }
     anim_particle_pool_update(&D_01B00EE0);
     {
-        int packet = D_01B009B4;
+        void *packet = D_01B009B4;
         D_01B009B4 = anim_particle_pool_draw(&D_01B00EE0, D_01B00EA0, packet, 0.0f);
     }
     return 1;

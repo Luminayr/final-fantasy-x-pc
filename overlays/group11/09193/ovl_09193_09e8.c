@@ -23,10 +23,10 @@ extern void sonic_wings_main_task(P8Task *);
 extern void effect_target_get_pos(int, P8Vec *, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_sound_seq_init(void *, void *, void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
-extern void particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, void *);
+extern void particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, void *, float);
 extern void vec3_dir_to_pitch_yaw(P8Vec *, P8Vec *, P8Vec *);
 extern void effect_sound_follower_start(P8SoundFollower *, void *, void *, int);
 
@@ -48,7 +48,7 @@ int sonic_wings_scene_init(void) {
     particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_5970, 0x80000);
 
     obj = &g_ovl_objs[3];
-    particle_mgr_start(mgr, obj, 3, 0.06f, 38, 0, 0);
+    particle_mgr_start(mgr, obj, 3, 38, 0, 0, 0.06f);
     effect_target_get_pos(-1, &obj->trans, 1);
     effect_target_get_pos(0, &pos2, 1);
     vec3_dir_to_pitch_yaw(&ang, &obj->trans, &pos2);
@@ -61,7 +61,7 @@ int sonic_wings_scene_init(void) {
     cam->target = -1;
 
     obj--;
-    particle_mgr_start(mgr, obj, 2, 0.06f, 48, 2, effect_apply_damage_all);
+    particle_mgr_start(mgr, obj, 2, 48, 2, effect_apply_damage_all, 0.06f);
     effect_target_get_pos(0, &obj->trans, 1);
     {
         float a1 = ang.v.x + 3.1415927f;
@@ -79,7 +79,7 @@ int sonic_wings_scene_init(void) {
     obj->attachment = slot;
 
     obj = &g_ovl_objs[0];
-    particle_mgr_start(mgr, obj, 0, 0.04f, 48, 0, 0);
+    particle_mgr_start(mgr, obj, 0, 48, 0, 0, 0.04f);
     effect_target_get_pos(0, &obj->trans, 3);
     obj->rot.v.x = 1.5707964f;
     a = ang.v.y + 3.1415927f;
@@ -93,7 +93,7 @@ int sonic_wings_scene_init(void) {
     obj->offset.v.y = -15.0f;
 
     obj = &g_ovl_obj_5070;
-    particle_mgr_start(mgr, obj, 1, 0.04f, 43, 0, 0);
+    particle_mgr_start(mgr, obj, 1, 43, 0, 0, 0.04f);
     obj->rot.v.x = ang.v.x;
     obj->rot.v.y = ang.v.y;
     sceVu0InterVectorXYZ(&obj->trans, &g_ovl_objs[3].trans, &g_ovl_objs[2].trans, 0.5f);

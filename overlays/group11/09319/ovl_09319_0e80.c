@@ -33,7 +33,7 @@ extern void effect_target_get_pos(int, P8Vec *, int);
 extern void effect_target_make_scale_rot_mtx(int, P8Vec *, Work09319_09319 *);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void effect_task_free(void *);
-extern int particle_mgr_start(void *, P8PObj *, int, float, int, int, void *);
+extern void *particle_mgr_start(void *, P8PObj *, int, int, int, void *, float);
 
 void voodoo_doll_task(void *task)
 {
@@ -59,12 +59,12 @@ void voodoo_doll_task(void *task)
     case 1:
         if (cnt == 0) {
             eff = &D_01B05740[3];
-            particle_mgr_start(D_01B056F8, eff, 3, 0.1f, 85, 0, 0);
+            particle_mgr_start(D_01B056F8, eff, 3, 85, 0, 0, 0.1f);
             VEC_COPY(&eff->trans, &w->v10);
             *(eff->trans.f + 1) -= 4.5f;
             *(eff->rot.f + 1) = w->f04;
             eff = &D_01B05740[0];
-            particle_mgr_start(D_01B056F8, eff, 0, 0.18f, 95, 0, effect_apply_damage_all);
+            particle_mgr_start(D_01B056F8, eff, 0, 95, 0, effect_apply_damage_all, 0.18f);
             effect_target_get_pos(0, &eff->trans, 1);
             *(eff->rot.f + 1) = effect_target_get_yaw(0);
             effect_sound_seq_init(w->sub60, D_01B0B310, D_01B006C0);
@@ -93,7 +93,7 @@ void voodoo_doll_task(void *task)
     case 2:
         if (cnt == 0) {
             eff = &D_01B05740[1];
-            particle_mgr_start(D_01B056F8, eff, 1, 0.05f, 0, 0, 0);
+            particle_mgr_start(D_01B056F8, eff, 1, 0, 0, 0, 0.05f);
             VEC_COPY(&eff->trans, &w->v10);
             *(eff->rot.f + 1) = w->f04;
             w->w10C = 40;

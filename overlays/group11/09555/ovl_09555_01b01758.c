@@ -102,7 +102,7 @@ void effect_target_set_org_mtx(s32, void *);
 void effect_target_make_scale_rot_mtx(s32, void *, void *);
 extern int effect_motion_seq_update(P8Motion *);
 void effect_set_map_color_mod(s32);
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_free(void *);
 void effect_task_enqueue(P8Task *);
 void particle_mgr_init(void *, void *, void *, s32);

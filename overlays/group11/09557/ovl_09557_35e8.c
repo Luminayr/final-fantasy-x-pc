@@ -31,7 +31,7 @@ typedef struct {
     void *p1C;
 } Args20_09557_35e8;
 
-extern void camisade_impact_hit_task(void);
+extern void camisade_impact_hit_task(void *);
 
 extern void func_01B05388(void *);
 

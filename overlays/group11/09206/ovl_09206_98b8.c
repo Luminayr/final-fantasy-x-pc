@@ -11,7 +11,7 @@ int MsEffectCameraGet(s32 a, u32 b, s32 c);
 int MsCameraResetMove(int camera, s32 idx);
 void effect_pause_special_camera(void);
 void effect_camera_stop_tracks(EffectCamera *s);
-P8Task *effect_task_alloc(P8TaskFn fn);
+P8Task *effect_task_alloc(void *fn);
 void effect_task_enqueue(P8Task *n);
 void effect_task_free(P8Task *n);
 void func_01B09A78(EffectCamera *s);

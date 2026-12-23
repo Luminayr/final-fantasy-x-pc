@@ -1,4 +1,6 @@
 /* One function shared by containers 09487, 09730: the includer defines SHARED_FN and declares the types and externs. */
+void mtx_normalize_3x3(float *m);
+
 void SHARED_FN(float (*dst)[4], struct Chr *a1)
 {
     float mat[4][4];

@@ -2,7 +2,7 @@
 
 #include "common.h"
 
-extern void effect_target_get_bone_pos(int, int, int, void *);
+extern void effect_target_get_bone_pos(int, int, void *, void *);
 
 void sonic_tail_attach_bone77_cb(u8 *a0)
 {

@@ -9,7 +9,7 @@ extern P8Motion D_01B0B1D8;
 extern ParticleScene9649 *D_01B0B1F8;
 extern u8 *D_01B0B200;
 
-extern void func_01B01CE0(void);
+extern void func_01B01CE0(void *);
 extern int effect_motion_seq_update(P8Motion *);
 extern void effect_task_free(P8Task *);
 extern void shape_draw_work_reset(void);
@@ -28,7 +28,7 @@ void hellfire_script_task(P8Task *a0)
         effect_camera_update_all();
     } else if (s0->finished == 1) {
         s0->acknowledged = 1;
-        func_01B01CE0();
+        func_01B01CE0(a0);
         effect_task_free(a0);
     }
 }

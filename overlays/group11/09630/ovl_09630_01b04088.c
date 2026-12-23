@@ -2,7 +2,7 @@
 
 extern MeshEffect09630 *D_01B0C0B0;
 extern void effect_target_set_calc_norm(int, int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void dark_shiva_summon_blend_draw_task(P8Task *);
 

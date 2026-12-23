@@ -50,7 +50,7 @@ typedef struct {
 extern float D_01B007C0[];
 extern Work9555_09555_2fa8 *D_01B0ABE8;
 
-extern int particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 extern void effect_zoom_blur_start(void *, s32);
 
 void magus_summon_reveal_sister_center(void)

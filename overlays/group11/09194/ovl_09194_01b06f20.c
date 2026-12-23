@@ -108,7 +108,7 @@ void sceVu0AddVector(float *, float *, float *);
 void sceVu0SubVector(float *, float *, float *);
 void sceVu0CopyVector(float *, float *);
 
-void ego_targets_init_battle(void);
+void ego_targets_init_battle(int);
 void energy_ray_camera_start(void);
 void energy_ray_scene_start(void *);
 void func_01B0BAC0(void *);
@@ -147,7 +147,7 @@ static __inline__ void call_func_01B11AB0(void *node, u8 b)
 #include "shared/calc_center_09194.inc.c"
 #undef SHARED_FN
 
-s32 energy_ray_init(void)
+s32 energy_ray_init(int effectId)
 {
     float dir[4];
     float ofs[4];
@@ -156,7 +156,7 @@ s32 energy_ray_init(void)
     /* DEBT(FAKE): an empty asm that claims to write dir[0]. It emits nothing, but the call
        below must wait for it, which delays that call one issue slot in the first scheduling
        pass and gives retail's order for the setup that follows it. */
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     {
         u8 *base = D_01C8B2A0;
         D_01B00A40 = base;

@@ -79,7 +79,7 @@ typedef struct S0fb8Res {
 } S0fb8Res;
 
 S0fb8Node *opus_no_get(S0fb8Ctx *ctx, S0fb8Node *node, s32 idx);
-void op_spline_xyz(float *dst, void *p08, void *p0C, s32 h00, float t);
+void op_spline_xyz(float *dst, float t, void *p08, void *p0C, s32 h00);
 void op_unit_m_scale(void *mat, float s);
 void op_rt_m(void *dst, void *src, void *p30, void *p90);
 void *opus_local_get(S0fb8Obj *obj, S0fb8Node *node);
@@ -116,7 +116,7 @@ void opus_draw_spline_shapes(S0fb8Obj *obj_arg, S0fb8Ctx *ctx_arg)
     t = 0.0f;
     pts = ctx->p28;
     for (i = 0; i < count; i++, pts++, t += step) {
-        op_spline_xyz(*pts, curve->p08, curve->p0C, curve->h00, t);
+        op_spline_xyz(*pts, t, curve->p08, curve->p0C, curve->h00);
     }
 
     matC0 = obj_arg->matC0;

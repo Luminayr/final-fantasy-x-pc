@@ -7,7 +7,7 @@ extern const P8MotCmd D_01B00A90[];
 extern P8Motion D_01B0A5B0;
 
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern s32 particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 
 static inline void wrap_angle(float *p, float d) {
     float a = *p + d;

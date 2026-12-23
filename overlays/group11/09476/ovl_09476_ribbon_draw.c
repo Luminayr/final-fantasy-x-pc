@@ -39,6 +39,8 @@ static __inline__ void packXyz(RibbonVector *dst, RibbonVector *src)
     OVL_FTOI4XY(dst, src);
 }
 
+void RIBBON_MATRICES(void *screen, void *camera);
+
 void RIBBON_DRAW(Ribbon *r, RibbonVector *left, RibbonVector *right)
 {
     RibbonVector matrix[4], m1[4], m2[4];

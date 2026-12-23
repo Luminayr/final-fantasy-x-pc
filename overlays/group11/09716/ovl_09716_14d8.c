@@ -24,7 +24,7 @@ extern void boss_hsv_death_init_hsv(void);
 extern void particle_obj_pool_init(void *, int);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);
 extern void effect_set_map_color_mod(int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void boss_hsv_death_script_task(P8Task *);
 extern void boss_hsv_death_particles_task(P8Task *);

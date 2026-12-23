@@ -49,7 +49,7 @@ extern s32 D_01B07E84;
 
 extern void effect_targets_init_field(s32);
 extern void particle_mgr_init(void *, void *, void *, s32);
-extern void particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 extern void effect_target_get_pos(s32, void *, s32);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);
@@ -57,7 +57,7 @@ extern void effect_camera_init(s32);
 extern void effect_camera_set_active(s32);
 extern CamObj_09347_0ce0 *effect_camera_get_slot(s32);
 extern void effect_sound_follower_start(P8SoundFollower *, void *, void *, s32);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void simple_particle_pool_init(void *, s32);
 

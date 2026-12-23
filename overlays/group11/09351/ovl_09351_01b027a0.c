@@ -9,7 +9,7 @@ extern ParticleScene9351 *D_01B0E828;
 extern u8 D_01B0D6B8[];
 extern void particle_model_track_caster_bone(ParticleModel *);
 
-extern void particle_mgr_start(void *a0, void *a1, s32 a2, s32 a3, s32 a4, s32 a5, float f0);
+extern void particle_mgr_start(void *a0, void *a1, s32 a2, s32 a3, s32 a4, void *a5, float f0);
 extern float bezier_eval_cubic(float a0, float a1, float a2, float a3, float a4);
 extern void particle_mgr_free(void *a0, void *a1);
 extern AnimatedParticleSlot *animated_particle_pool_alloc(void);

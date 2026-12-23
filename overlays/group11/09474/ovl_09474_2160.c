@@ -7,7 +7,7 @@ extern u8 D_01B0A2F8[];
 
 void *effect_target_get_handle(int a0);
 void effect_chr_dispose_with_mgrp(int a0);
-void effect_target_set_org_mtx(int a0, int a1);
+void effect_target_set_org_mtx(int a0, void *a1);
 void effect_motion_seq_end(void *a0, int a1);
 void effect_target_set_visible(int a0, int a1);
 void effect_set_opponents_visible(int a0);

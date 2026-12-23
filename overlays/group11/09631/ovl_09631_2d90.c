@@ -9,7 +9,7 @@ void model_trail_init(ModelTrail *trail, TrailRes *resource);
 void particle_mgr_free(void *a0, void *a1);
 void particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float f0);
 void effect_target_make_scale_rot_mtx(int a0, void *a1, void *a2);
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_enqueue(P8Task *);
 void bahamut_summon_fading_model_task(P8Task *);
 

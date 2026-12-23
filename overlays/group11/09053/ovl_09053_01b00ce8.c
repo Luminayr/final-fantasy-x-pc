@@ -4,8 +4,8 @@
 
 void effect_task_terminate_after_delay(P8Task *);
 extern u8 D_01B05BA8[];
-extern int D_01B05E54;
-int func_01B041E8(void *a, int b);
+extern void *D_01B05E54;
+int func_01B041E8(void *a, void *b);
 
 void effect_poll_particles_and_terminate(P8Task *t)
 {

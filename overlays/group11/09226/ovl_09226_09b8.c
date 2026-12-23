@@ -17,13 +17,13 @@ extern P8PppMgr g_ovl_mgr;
 extern P8PObj g_ovl_ctx[];
 
 extern void particle_mgr_init(void *, void *, void *, int);
-extern Ovl09226Obj *particle_mgr_start(void *, void *, int, int, float, int, void *);
+extern Ovl09226Obj *particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_target_get_pos(int, void *, int);
 extern void effect_targets_get_center_pos(void *);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void vec3_dir_to_pitch_yaw(float *, float *, void *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_script_particles_poll(P8Task *);
 
@@ -42,7 +42,7 @@ int sonic_boom_scene_init(void)
     mgr->cfg = P8ParticleConfig(res, 0);
     particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_4df0, 0x40000);
     ctx = g_ovl_ctx;
-    obj = particle_mgr_start(mgr, ctx, 0, 20, 0.12f, 0, effect_apply_damage_all);
+    obj = particle_mgr_start(mgr, ctx, 0, 20, 0, effect_apply_damage_all, 0.12f);
     effect_target_get_pos(0, &ctx->trans.v.x, 1);
     effect_targets_get_center_pos(&ctx->trans.v.x);
     p += 0x140000;

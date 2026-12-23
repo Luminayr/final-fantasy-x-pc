@@ -32,7 +32,7 @@ extern u8 g_ovl_dat_09b8[];
 extern u8 g_ovl_mgr[];
 extern void *g_ovl_res;
 
-extern void ego_multi_hit_strike_damage_task_09s(void);
+extern void ego_multi_hit_strike_damage_task_09s(void *);
 extern void fn_ovl_4808(void *);
 extern void fn_ovl_8500(void *);
 extern void fn_ovl_9688(ComponentTransformInit *msg);

@@ -39,7 +39,7 @@ typedef struct {
     void *p1C;
 } Args20_09617_3168;
 
-extern void triumphant_grasp_caster_motion_task(void);
+extern void triumphant_grasp_caster_motion_task(void *);
 
 extern void func_01B05B50(void *);
 extern int MsGetMotionNum(s32);

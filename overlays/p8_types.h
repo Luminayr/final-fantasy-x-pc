@@ -33,7 +33,7 @@ typedef struct P8Dmg {
 } P8Dmg;
 
 /* Target set of the running effect (file09053: D_01B005A0, .bss; P7Targets with the
- * damage records split out of handles[]). */
+ * damage records). */
 typedef struct P8Targets {
     int chr;            /* 0x000 effect owner */
     int count;          /* 0x004 number of targets */
@@ -41,7 +41,7 @@ typedef struct P8Targets {
     int mode;           /* 0x00C */
     void *handle;       /* 0x010 */
     u8 ids[48];         /* 0x014 */
-    int handles[48];    /* 0x044 indexed by chr id; DEBT(TYPE): character handles */
+    void *handles[48];  /* 0x044 indexed by chr id */
     P8Dmg dmg[8];       /* 0x104 */
     int total;          /* 0x1E4 sum of dmg[].amount */
     int arg;            /* 0x1E8 */

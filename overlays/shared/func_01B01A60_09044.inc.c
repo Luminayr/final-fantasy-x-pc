@@ -80,7 +80,7 @@ void SHARED_FN(P4SrcModel *src, P4Shards *dst, P4Param *prm)
         e->life = prm->life;
         e->wait = op_irandom(prm->wait_rnd) + prm->wait;
         if (dst->mode == 1) {
-            e->pos[2] = op_deg_get_5(0.0f, 0.0f, cx, cz, &dist);
+            e->pos[2] = op_deg_get_5(&dist, 0.0f, 0.0f, cx, cz);
             e->pos[0] = dist;
         }
         scale = prm->scale;

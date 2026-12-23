@@ -18,9 +18,9 @@ extern void effect_target_get_pos(int, void *, int);
 extern float effect_target_get_width(int);
 extern void effect_target_set_org_mtx(int, void *);
 extern void effect_target_make_scale_rot_mtx(int, void *, void *);
-extern int particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void vec3_add_rotated_offset(void *, void *, void *);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 
 void blitz_ace_afterimage_start(void)
 {
@@ -52,7 +52,7 @@ void blitz_ace_uw_dash_start(void)
     copy_vec(&w->v1B80, &w->v1C10);
     copy_vec(&w->v1BA0, &w->v1C10);
     effect_target_set_org_mtx(-1, w->f1B50);
-    effect_screen_fade_gray_start(w->f1DD0, 30, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(w->f1DD0, 1.0f, 0.5f, 30, 0);
 }
 
 void blitz_ace_uw_approach_target(void)

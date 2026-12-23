@@ -31,7 +31,7 @@ extern void *D_01B07020;
 extern void *D_01B07024;
 
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, float, int, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_target_get_pos(int, void *, int);
 extern float effect_target_get_yaw(int);
 extern int effect_target_get_chr_id(int);
@@ -41,7 +41,7 @@ extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
 extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 extern void effect_set_map_color_mod(int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern P8Task *scaled_impact_particle_pool_init(ScaledImpactParticle *, int);
 extern void stone_breath_attach_bone11_cb(P8PObj *);
@@ -70,7 +70,7 @@ int stone_breath_scene_init(void)
     particle_mgr_init(mgr, D_01B00040, D_01B07020, 0x80000);
 
     ctx = &D_01B06DC0;
-    particle_mgr_start(mgr, ctx, 0, 0.03f, 0x1D, 0, stone_breath_vibrate_cb);
+    particle_mgr_start(mgr, ctx, 0, 0x1D, 0, stone_breath_vibrate_cb, 0.03f);
     effect_target_get_pos(-1, ctx->trans.f, 1);
     ctx->rot.v.y = effect_target_get_yaw(-1);
     ctx->offset.v.z = -0.5f;
@@ -100,7 +100,7 @@ int stone_breath_scene_init(void)
         int t49 = t + 0x49;
         for (i = 0; i < n; i++, ctx++) {
             int r = func_002EFD78() % 10;
-            particle_mgr_start(mgr, ctx, 1, 0.2f, t49 + r, 0, particle_apply_damage);
+            particle_mgr_start(mgr, ctx, 1, t49 + r, 0, particle_apply_damage, 0.2f);
             effect_target_get_pos(i, ctx->trans.f, 1);
             ctx->param.chr = effect_target_get_chr_id(i);
             vec3_dir_to_pitch_yaw(v2, ctx->trans.f, v0);

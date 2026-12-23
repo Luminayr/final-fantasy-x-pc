@@ -17,13 +17,13 @@ void tornado_burst_impact_start(void) {
     c04 = 0.04f;
 
     obj = &s->objects[1];
-    particle_mgr_start(&D_01B092E0, obj, c04, 1, 0, 0, 0);
+    particle_mgr_start(&D_01B092E0, obj, 1, 0, 0, 0, c04);
     copy_vec(s->objects[1].trans.f, s->center);
     obj->rot.v.y = s->targetYaw;
     *(obj->trans.f + 1) -= 0.5f;
 
     obj = &s->objects[3];
-    particle_mgr_start(&D_01B092E0, obj, c04, 3, 0, 0, effect_apply_damage_all);
+    particle_mgr_start(&D_01B092E0, obj, 3, 0, 0, effect_apply_damage_all, c04);
     copy_vec(s->objects[3].trans.f, s->center);
     obj->rot.v.y = s->targetYaw;
     *(obj->trans.f + 1) -= 0.5f;

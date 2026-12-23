@@ -38,7 +38,7 @@ extern u8 D_01B00EE0[];
 extern ObjF80_09138_2278 D_01B00F80;
 extern void *D_01B0E3FC;
 
-extern void thundaga_task(void);
+extern void thundaga_task(void *);
 extern void EgoTask_init(void *);
 extern void EgoTaskTag_push_back(void *);
 extern void func_01B03D08(void *);

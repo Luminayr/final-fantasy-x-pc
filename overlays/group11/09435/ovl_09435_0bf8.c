@@ -27,7 +27,7 @@ extern void slice_dice_init_state(void);
 extern void slice_dice_restore_target_weights(void);
 extern int effect_motion_seq_update(P8Motion *);
 extern void effect_set_map_color_mod(int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_free(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(P8PppMgr *, void *, void *, int);

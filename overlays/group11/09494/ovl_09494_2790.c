@@ -69,7 +69,7 @@ extern void effect_target_set_pos(int, void *);
 extern void effect_target_get_opt_pos(int, int, void *);
 extern void effect_target_set_org_mtx(int, void *);
 extern void effect_copy_screen_camera_mtx(void *, void *);
-extern int particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void particle_mgr_free(void *, void *);
 extern float effect_camera_get_depth_scale(void);
 

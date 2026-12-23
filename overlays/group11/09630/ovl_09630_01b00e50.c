@@ -5,7 +5,7 @@
 extern int D_01B0BF44;
 extern u8 D_01BCD340[];
 
-extern void effect_targets_init_battle(void);
+extern void effect_targets_init_battle(int);
 extern void effect_save_screen_color(void);
 extern void effect_task_pool_init(void);
 extern void effect_list_pool_init(void);
@@ -16,7 +16,7 @@ extern void effect_sound_stream_cue(void *, int, int);
 int dark_shiva_summon_effect_init(int a0)
 {
     D_01B0BF40 = a0;
-    effect_targets_init_battle();
+    effect_targets_init_battle(a0);
     effect_save_screen_color();
     effect_task_pool_init();
     effect_list_pool_init();

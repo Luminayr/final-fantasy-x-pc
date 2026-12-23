@@ -7,7 +7,7 @@ extern s32 D_01B00BEC;
 extern float D_01B00BF0[4];
 extern u8 D_01B03A00[];
 
-void effect_debug_pad_transform_ctrl(void *, s32, s32);
+void effect_debug_pad_transform_ctrl(void *, void *, void *);
 void fn_01b035d8(void *, s32);
 void effect_debug_draw_axis_cross(void);
 

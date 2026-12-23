@@ -64,7 +64,7 @@ void EgoChrOvr_set_fade_range(MsgCEA8 *a0)
     n->f88 = a0->f10;
 }
 
-int EgoChrOvr_build_mdc(MsgCEE0 *a0)
+void EgoChrOvr_build_mdc(MsgCEE0 *a0)
 {
     NodeCE90 *s2 = a0->node;
     void *s1 = s2->p68->p58;

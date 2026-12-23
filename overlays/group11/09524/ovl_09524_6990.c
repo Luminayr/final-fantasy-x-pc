@@ -24,7 +24,7 @@ typedef struct {
 extern void Sg_LightGetDir(s32, float *);
 extern void Sg_LightGetColor(s32, float *);
 extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_light_mgr_task(P8Task *);
 

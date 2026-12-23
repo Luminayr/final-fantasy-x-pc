@@ -6,7 +6,7 @@ extern s32 D_01B087F4;
 extern u8 D_01B0E0A0[];
 extern u8 D_01B64940[];
 
-extern void effect_targets_init_battle(void);
+extern void effect_targets_init_battle(int);
 extern void effect_save_screen_color(void);
 extern void effect_task_pool_init(void);
 extern void effect_list_pool_init(void);
@@ -17,7 +17,7 @@ extern void effect_sound_stream_cue(void *, int, int);
 int rock_swirl_init(void *a0)
 {
     D_01B087F0 = a0;
-    effect_targets_init_battle();
+    effect_targets_init_battle(a0);
     effect_save_screen_color();
     effect_task_pool_init();
     effect_list_pool_init();

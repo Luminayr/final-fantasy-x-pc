@@ -49,7 +49,7 @@ extern u8 D_01B00768[];
 extern u8 D_01B00790[];
 
 extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-extern void effect_screen_fade_gray_start(void *, s32, s32, float, float);
+extern void effect_screen_fade_gray_start(void *, float, float, s32, s32);
 extern float float_table_sample_smooth(void *, s32, s32, float);
 extern float angle_table_sample_smooth(void *, s32, s32, float);
 
@@ -57,7 +57,7 @@ void blitz_ace_uw_landing_start(void) {
     Ovl09494Work_09494_3188 *w = D_01B0A310;
 
     copy_vec(&w->v1BA0, &w->v1C10);
-    effect_screen_fade_gray_start(w->f1E10, 30, 60, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(w->f1E10, 0.5f, 1.0f, 30, 60);
 }
 
 void blitz_ace_uw_return_start(void) {
@@ -89,7 +89,7 @@ void blitz_ace_uw_return_update(void) {
         w->v1B90.x = a;
         effect_target_make_scale_rot_mtx(-1, w->f1B50, &w->v1B90);
         if (w->w1F28 == 0) {
-            effect_screen_fade_gray_start(w->f1E10, 30, 0, 0.5f, 1.0f);
+            effect_screen_fade_gray_start(w->f1E10, 0.5f, 1.0f, 30, 0);
         }
     }
 }

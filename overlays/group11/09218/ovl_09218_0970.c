@@ -75,16 +75,16 @@ extern double sqrt(double);
 extern s32 effect_target_get_chr_id(int);
 extern void effect_target_get_pos(int, Vec4 *, int);
 extern float effect_target_get_ground_y(int);
-extern void effect_target_get_bone_pos(int, int, int, Vec4 *);
+extern void effect_target_get_bone_pos(int, int, void *, Vec4 *);
 extern void effect_target_get_bone_mtx_unscaled(int, int, float (*)[4]);
 extern void effect_target_set_shade_color(int, float, float, float, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern int effect_motion_seq_update(P8Motion *);
 extern void effect_sound_seq_init(void *, void *, void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, int);
-extern PartObj_09218_0970 *particle_mgr_start(void *, void *, float, int, int, int, void *);
+extern PartObj_09218_0970 *particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern int particle_mgr_update(void *, void *);
 
 void shade_breath_main_task(P8Task *a0);
@@ -114,7 +114,7 @@ int shade_breath_scene_init(void)
     particle_mgr_init(mgr, D_01B00040, D_01B057F0, 0x40000);
 
     ctx = &D_01B05460[0];
-    obj = particle_mgr_start(mgr, ctx, 0.04f, 0, 16, 0, 0);
+    obj = particle_mgr_start(mgr, ctx, 0, 16, 0, 0, 0.04f);
     effect_target_get_pos(-1, &ctx->pos, 1);
     obj->f68 *= 1.9f;
     ctx->p104 = (void *)shade_breath_attach_mouth_cb;
@@ -123,7 +123,7 @@ int shade_breath_scene_init(void)
     ctx->p110 = p;
 
     ctx += 2;
-    obj = particle_mgr_start(mgr, ctx, 0.09f, 2, 16, 0, 0);
+    obj = particle_mgr_start(mgr, ctx, 2, 16, 0, 0, 0.09f);
     effect_target_get_pos(-1, &ctx->pos, 3);
     obj->f68 *= 1.2f;
     ctx->p104 = (void *)shade_breath_attach_ground_cb;
@@ -199,7 +199,7 @@ int shade_breath_update_targets(void)
                 sceVu0AddVector(&tmp, &tmp, &e->v140);
                 sceVu0SubVector(&diff, &tmp, &e->v130);
                 if ((float)sqrt((double)(diff.x * diff.x + diff.z * diff.z)) < e->f150 * e->f150 * 0.0018f) {
-                    particle_mgr_start(&D_01B05420, e, 0.1f, 1, 0, 0, particle_apply_damage);
+                    particle_mgr_start(&D_01B05420, e, 1, 0, 0, particle_apply_damage, 0.1f);
                     effect_target_get_pos(i, &e->pos, 1);
                     e->w120 = effect_target_get_chr_id(i);
                     e->w154 = 40;

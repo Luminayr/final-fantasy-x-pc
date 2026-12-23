@@ -5,7 +5,7 @@ typedef struct { char pad[0x8C]; int w8C; int w90; int w94; } Ovl09518Obj;
 
 extern Ovl09145Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(Ovl09145Task *);
-extern void fn_ovl_4548(void);
+extern void fn_ovl_4548(void *);
 
 void effect_color_flash_start(Ovl09518Obj *obj, int val)
 {

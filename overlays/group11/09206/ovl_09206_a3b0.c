@@ -4,9 +4,9 @@
 #include "ovl_vec.h"
 #include "ovl_resident.h"
 float curve_blend_5pt(float a, float b, float c, float d, float e, float t);
-float float_table_sample_smooth(float t, float *p, s32 n, int stride);
+float float_table_sample_smooth(float *p, s32 n, int stride, float t);
 void mtx_rot_zxy(void *m, float *rot);
-float angle_table_sample_smooth(float t, float *p, s32 n, int stride);
+float angle_table_sample_smooth(float *p, s32 n, int stride, float t);
 
 void effect_camera_track_step_orbit(EffectTrack *tr, float *dst)
 {
@@ -18,9 +18,9 @@ void effect_camera_track_step_orbit(EffectTrack *tr, float *dst)
 
     if (--tr->total != 0) {
         tr->pos += tr->step;
-        rot[0] = angle_table_sample_smooth(tr->pos, &p->x, tr->count, 3);
-        rot[1] = angle_table_sample_smooth(tr->pos, &p->y, tr->count, 3);
-        z = float_table_sample_smooth(tr->pos, &p->z, tr->count, 3);
+        rot[0] = angle_table_sample_smooth(&p->x, tr->count, 3, tr->pos);
+        rot[1] = angle_table_sample_smooth(&p->y, tr->count, 3, tr->pos);
+        z = float_table_sample_smooth(&p->z, tr->count, 3, tr->pos);
     } else {
         tr->type = 0;
         p += tr->count - 1;
@@ -56,9 +56,9 @@ void effect_camera_track_step_orbit_eased(EffectTrack *tr, float *dst)
         float *c = tr->arg;
         tr->pos += tr->step;
         t = curve_blend_5pt(c[0], c[1], c[2], c[3], c[4], tr->pos);
-        rot[0] = angle_table_sample_smooth(t, &p->x, tr->count, 3);
-        rot[1] = angle_table_sample_smooth(t, &p->y, tr->count, 3);
-        z = float_table_sample_smooth(t, &p->z, tr->count, 3);
+        rot[0] = angle_table_sample_smooth(&p->x, tr->count, 3, t);
+        rot[1] = angle_table_sample_smooth(&p->y, tr->count, 3, t);
+        z = float_table_sample_smooth(&p->z, tr->count, 3, t);
     } else {
         tr->type = 0;
         p += tr->count - 1;

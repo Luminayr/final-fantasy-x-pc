@@ -18,7 +18,7 @@ extern float effect_target_get_yaw(int);
 extern void effect_target_get_pos(int, P8Vec *, int);
 extern float effect_target_get_ground_y(int);
 extern void effect_sound_seq_init(void *, void *, void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
 extern void particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, void *, float);

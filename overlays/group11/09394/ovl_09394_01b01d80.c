@@ -12,7 +12,7 @@ extern Work1D80 *D_01B097A8;
 extern s32 D_01B006A8[5];
 extern u8 D_01B096E0[];
 
-extern void effect_target_get_bone_pos(s32, s32, s32, float *);
+extern void effect_target_get_bone_pos(s32, s32, void *, float *);
 extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 extern ShapeAnimation **particle_mgr_get_shape_anim(void *, s32);
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);

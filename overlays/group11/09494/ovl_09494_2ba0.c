@@ -33,11 +33,11 @@ typedef struct {
 extern Work2BA0 *D_01B0A310;
 extern u8 D_01B0A228[];
 
-extern void blitz_ace_ball_trail_track(void);
+extern void blitz_ace_ball_trail_track(void *);
 extern void effect_target_get_pos(int, void *, int);
 extern void effect_target_set_org_mtx(int, void *);
 extern void effect_target_make_scale_rot_mtx(int, void *, void *);
-extern void particle_mgr_start(void *, void *, float, int, int, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void particle_mgr_free(void *, void *);
 extern void vec3_dir_to_pitch_yaw(void *, void *, void *);
 extern void vec3_add_rotated_offset(void *, void *, void *);
@@ -83,7 +83,7 @@ void blitz_ace_ball_shot_init(void)
     copy_vec(s0->vec1C00, v00);
     effect_target_set_org_mtx(1, s0->unk1BB0);
     ctx = &s0->ctx130;
-    particle_mgr_start(s2, ctx, 0.04f, 1, 0, 0, 0);
+    particle_mgr_start(s2, ctx, 1, 0, 0, 0, 0.04f);
     vec3_dir_to_pitch_yaw(v10, s4, s5);
     ctx->rot[0] = v10[0];
     ctx->p104 = (void *)blitz_ace_ball_trail_track;

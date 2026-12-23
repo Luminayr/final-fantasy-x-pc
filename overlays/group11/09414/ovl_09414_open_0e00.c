@@ -30,7 +30,7 @@ extern void anim_particle_pool_init(void *, void *, int);
 extern void anim_particle_pool_update(void *);
 extern AnimatedParticle *anim_particle_pool_alloc(void *, void *);
 extern void *anim_particle_pool_draw(void *, void *, void *, float);
-extern void anim_particle_pool_set_forces(void *, float, float, int);
+extern void anim_particle_pool_set_forces(void *, void *, float, float);
 struct Chr;
 struct Vec4;
 extern void Ch_ElemGetPos(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out);
@@ -87,7 +87,7 @@ void sahagin_eaten_blood_init(void)
     }
     for (i = 0; i < 2; i++) {
         anim_particle_pool_init(&D_01B00AE0[i], D_01B00AD0[i], 500);
-        anim_particle_pool_set_forces(&D_01B00AE0[i], 0.0f, 0.0f, 0);
+        anim_particle_pool_set_forces(&D_01B00AE0[i], 0, 0.0f, 0.0f);
     }
 }
 

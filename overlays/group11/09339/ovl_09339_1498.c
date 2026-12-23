@@ -49,7 +49,7 @@ extern void *g_7d8c;
 
 struct Chr;
 extern struct Chr *MsGetChrHandle(int arg);
-extern void MsSetMove(int, int, int, int, int, int, float, float, float, float, float);
+extern void MsSetMove(int, int, int, float, int, int, int, float, float, float, float);
 extern int MsSetChrDirTarget(int, int, int, int, int, int);
 extern void MsEffectEndMotion(int, int);
 
@@ -106,7 +106,7 @@ void contamination_scene_task(Ovl09339Ctx *a0)
 
     case 10:
         MsEffectSetMotion(20, 0xB0);
-        MsSetMove(20, 11, g_0428, 30, 64, 16, 0.0f, 70.0f, 1.0f, 0.0f, 0.0f);
+        MsSetMove(20, 11, g_0428, 0.0f, 30, 64, 16, 70.0f, 1.0f, 0.0f, 0.0f);
         MsSetChrDirTarget(20, 2, 0, g_0428, 5, 15);
         st->state = 20;
         /* fallthrough */
@@ -236,7 +236,7 @@ void contamination_scene_task(Ovl09339Ctx *a0)
             break;
         }
         MsEffectSetMotion(20, 0xB4);
-        MsSetMove(20, 1, g_0428, 28, 64, 16, 0.0f, 0.0f, 0.7f, 0.0f, 0.0f);
+        MsSetMove(20, 1, g_0428, 0.0f, 28, 64, 16, 0.0f, 0.7f, 0.0f, 0.0f);
         st->state++;
         /* fallthrough */
 

@@ -21,7 +21,7 @@ void particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
 ShapeAnimation **particle_mgr_get_shape_anim(P8PppMgr *, int);
 void shape_player_init(ShapePlayer *, ShapeAnimation *);
 void shape_projectile_start(Flight *, float);
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_enqueue(P8Task *);
 
 #endif

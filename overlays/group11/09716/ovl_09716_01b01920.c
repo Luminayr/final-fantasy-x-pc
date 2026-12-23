@@ -17,9 +17,9 @@ extern Work1920 *D_01B07ED0;
 extern u8 *D_01B07ED4;
 extern Oef2Hdr D_01B0D630;
 extern void effect_gs_set_overlay_blend_state(void);
-extern s32 effect_target_get_handle(s32);
+extern void *effect_target_get_handle(s32);
 extern void effect_target_get_root_mtx(s32, float *);
-extern void mesh_draw_animated_uv(s32, void *, float *, float *, u64, s32, float, float);
+extern void mesh_draw_animated_uv(void *, void *, float *, float *, u64, s32, float, float);
 extern void effect_gs_restore_test_zbuf(void);
 extern void effect_task_free(void *);
 

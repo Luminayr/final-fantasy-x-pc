@@ -62,7 +62,7 @@ extern void func_01B0B4F0(void *);
 extern void func_01B0B528(void *);
 extern void func_01B0BD98(void *);
 
-extern void MsSetMove(int, int, int, int, int, int, float, float, float, float, float);
+extern void MsSetMove(int, int, int, float, int, int, int, float, float, float, float);
 extern void MsEffectEndMotion(int, int);
 
 /* DEBT(TYPE): pinned $4 holds D_01B00530 (u32) in case 0 init and split overlay pointers later; separate local reorders lui D_01B01460/D_01B00908 and moves $17=0 into jal delay slot. */
@@ -201,7 +201,7 @@ again:
             int r = MsEffectSetMotion(D_01B00530, 0xB9);
             float f1 = 1.0f;
             MsSetMove(D_01B00530, 2, st->node->actor,
-                          r, 0, 0, 0.0f, 0.0f, f1, 0.0f, 0.0f);
+                          0.0f, r, 0, 0, 0.0f, f1, 0.0f, 0.0f);
             p14e0 = p1510 - 0x30;
             p908 = D_01B00908;
             args.node = p1510;
@@ -297,7 +297,7 @@ again:
         {
             int r = MsEffectSetMotion(D_01B00530, 0xBB);
             MsSetMove(D_01B00530, 1, st->node->actor,
-                          r, 0, 0, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
+                          0.0f, r, 0, 0, 0.0f, 1.0f, 0.0f, 0.0f);
         }
         st->state++;
         break;

@@ -19,7 +19,7 @@ extern void *g_ovl_ptr_4720;
 extern void particle_mgr_init(void *, void *, void *, int);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void crane_main_task(P8Task *);
 

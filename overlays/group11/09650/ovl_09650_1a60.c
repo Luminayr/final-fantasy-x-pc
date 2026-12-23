@@ -21,10 +21,10 @@ extern void diamond_dust_short_init_state(void);
 extern void diamond_dust_camera_init(void);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);
 extern void effect_set_map_color_mod(s32);
-extern u8 *effect_task_alloc(void (*)(void));
+extern u8 *effect_task_alloc(void *);
 extern void effect_task_enqueue(void *);
 extern void animated_particle_pool_init(void *, s32);
-extern void diamond_dust_script_task(void);
+extern void diamond_dust_script_task(void *);
 extern void diamond_dust_particle_task(void);
 
 s32 diamond_dust_short_scene_start(void) {

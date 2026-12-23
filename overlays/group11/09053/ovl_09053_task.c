@@ -6,7 +6,7 @@
 extern P8Task *D_01B07B18; /* free ring */
 extern u16 D_01B07B20;     /* free count */
 
-P8Task *effect_task_alloc(P8TaskFn fn)
+P8Task *effect_task_alloc(void *fn)
 {
     P8Task *t;
 

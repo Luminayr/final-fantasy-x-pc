@@ -5,14 +5,14 @@
 extern u8 D_01B0BB70[];
 extern ParticleScene9607 *D_01B0BC98;
 
-extern s32 particle_mgr_start(void *, ParticleModel *, int, int, int, ParticleModelUpdate, float);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern void *particle_mgr_start(void *, ParticleModel *, int, int, int, ParticleModelUpdate, float);
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 
 void hellfire_darken_focus_start(void)
 {
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x20000);
-    effect_screen_fade_gray_start(D_01B0BC98->effect, 0x1E, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(D_01B0BC98->effect, 1.0f, 0.5f, 0x1E, 0);
 }
 
 void hellfire_ifrit_leap_init(void)

@@ -19,11 +19,11 @@ extern u8 D_01B81A40[];
 
 void effect_targets_init_field(s32 a0);
 void particle_mgr_init(P8PppMgr *sys, void *a1, void *a2, u32 a3);
-void particle_mgr_start(P8PppMgr *sys, P8PObj *obj, s32 a2, s32 a3, float f0, s32 t0, void *t1);
+void particle_mgr_start(P8PppMgr *sys, P8PObj *obj, s32 a2, s32 a3, s32 t0, void *t1, float f0);
 void effect_target_get_pos(s32 a0, float *pos, s32 a2);
 float effect_target_get_yaw(s32 a0);
 void effect_target_set_visible(s32 a0, s32 a1);
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_enqueue(P8Task *);
 
 s32 reappear_scene_init(void)
@@ -42,7 +42,7 @@ s32 reappear_scene_init(void)
     mgr->cfg = P8ParticleConfig(D_01B09510, 0);
     particle_mgr_init(mgr, D_01B00040, D_01B04290, 0x40000);
     ctx = &D_01B04160;
-    particle_mgr_start(mgr, ctx, 0, 0, 0.04f, 0x96, reappear_show_caster_cb);
+    particle_mgr_start(mgr, ctx, 0, 0, 0x96, reappear_show_caster_cb, 0.04f);
     effect_target_get_pos(-1, ctx->trans.f, 0);
     ctx->rot.v.y = effect_target_get_yaw(-1);
     ctx->trans.f[1] -= 0.5f;

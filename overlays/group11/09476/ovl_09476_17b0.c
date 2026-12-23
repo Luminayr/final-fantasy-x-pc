@@ -41,12 +41,12 @@ extern Work638 D_01B00638;
 extern Work8868 *D_01B08868;
 
 extern void effect_target_get_pos(int, QVec *, int);
-extern void wakizashi_wave_trail_cb(void);
+extern void wakizashi_wave_trail_cb(void *);
 extern void particle_projectile_start(void *, int, float);
 extern float vec3_distance(QVec *, QVec *);
 extern int effect_target_is_flying(int);
-extern void particle_apply_damage(void);
-extern int particle_mgr_start(void *, void *, int, int, int, void *, float);
+extern void particle_apply_damage(void *);
+extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void wakizashi_hit_vibrate_cb(P8PObj *);
 extern s32 effect_target_get_chr_id(int);
 extern void effect_sound_seq_init(void *, void *, void *);

@@ -15,18 +15,18 @@ extern HeapCfg *D_01B0CCBC;
 extern u8 D_01B4DB70[];
 extern u8 D_01C4DB70[];
 
-extern void func_01B02A60(void);
+extern void func_01B02A60(int);
 extern void func_01B02F38(struct EgoGroupEffect *);
 extern void func_01B03A40(void *);
 extern void EgoTaskTag_init(EgoTaskTag **);
 
-int ego_effect_init(void)
+int ego_effect_init(int effectId)
 {
     void *msg[2];
     EgoTaskTag *root;
     HeapCfg *p;
 
-    func_01B02A60();
+    func_01B02A60(effectId);
     D_01B0004C = D_01C4DB70;
     root = &D_01B008A0;
     EgoTaskTag_init(&root);

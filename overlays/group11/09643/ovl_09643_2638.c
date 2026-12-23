@@ -13,7 +13,7 @@ void Sg_SetFocus(int a0, int a1);
 void particle_mgr_free(void *a0, void *a1);
 void vec3_add_rotated_offset(void *a0, void *a1, void *a2);
 void effect_target_make_scale_rot_mtx(int a0, void *a1, void *a2);
-int particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float f0);
+void *particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float f0);
 void effect_screen_blur_start(BlurTrack *a0, int a1);
 void effect_screen_shake_start(ParticleShake *a0, int a1);
 void effect_set_map_draw_group2(int a0);

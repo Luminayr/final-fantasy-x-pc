@@ -1,4 +1,6 @@
 /* One function shared by containers 09109, 09286, 09437: the includer defines SHARED_FN and declares the types and externs. */
+void effect_copy_screen_camera_mtx(void *screen, void *camera);
+
 void SHARED_FN(AnimatedTrail *tr, EffectVec *basis, EffectVec *curPos)
 {
     EffectVec mat0[4];

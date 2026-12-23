@@ -16,7 +16,7 @@ extern HeapCfg *D_01B0F4FC;
 extern u8 D_01BC3480;
 extern u8 D_01CC3480;
 
-extern void ego_targets_init_simple(void);
+extern void ego_targets_init_simple(int);
 extern void geosgano_collapse_debris_start(void *);
 extern void geosgano_collapse_scene_task(void *);
 extern void func_01B04EE8(void *);
@@ -54,7 +54,7 @@ void geosgano_collapse_scene_start(OvlB_09418_01b045a0 *a0) {
     a0->f28 = 0;
 }
 
-int geosgano_collapse_init(void) {
+int geosgano_collapse_init(int effectId) {
     struct {
         void *p00;
         int p04;
@@ -63,7 +63,7 @@ int geosgano_collapse_init(void) {
     } arg0;
     void *tmp10;
 
-    ego_targets_init_simple();
+    ego_targets_init_simple(effectId);
     D_01B0004C = &D_01CC3480;
     tmp10 = &D_01B00B40;
     EgoTaskTag_init(&tmp10);

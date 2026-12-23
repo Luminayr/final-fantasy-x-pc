@@ -1,6 +1,9 @@
 #include "p6_short_visit.h"
 
 /* One function shared by containers 09557, 09621: the includer defines SHARED_FN and declares the types and externs. */
+void EgoNode_detach(void *msg);
+void effect_clear_screen_offset(void *msg);
+
 void SHARED_FN(MsgB860 *a0)
 {
     void *m0;

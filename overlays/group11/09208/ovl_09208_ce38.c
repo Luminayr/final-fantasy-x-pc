@@ -107,7 +107,7 @@ extern void ego_color_scalar_fade_start(void *);
 extern void func_01B138D8(void *);
 extern void func_01B13CC8(void *);
 extern void func_01B13D38(void *);
-extern int func_01B17790(void *);
+extern void func_01B17790(void *);
 extern void func_01B17C60(void *);
 extern void func_01B182F8(void *);
 extern void EgoListItm_unlink(void *);

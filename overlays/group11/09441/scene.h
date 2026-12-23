@@ -35,7 +35,7 @@ extern SceneWork_09441 *D_01B093A8;
 extern P8PppMgr D_01B092E0;
 extern P8Targets D_01B007C0;
 
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_enqueue(P8Task *);
 void effect_task_free(P8Task *);
 void tornado_script_task(P8Task *);
@@ -44,14 +44,14 @@ void tornado_targets_lift_task(P8Task *);
 void tornado_targets_drop_task(P8Task *);
 void tornado_target_track_pos(P8PObj *);
 void tornado_target_hit_cb(P8PObj *);
-s32 particle_mgr_start(P8PppMgr *, P8PObj *, float, int, int, int, P8PObjFn);
+void *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
 void particle_mgr_free(P8PppMgr *, P8PObj *);
 
 void effect_target_get_pos(int, float *, int);
 void effect_target_make_scale_rot_mtx(int, float (*)[4], float *);
 void vec3_dir_to_pitch_yaw(float *, float *, float *);
 void vec3_add_rotated_offset(float *, float *, float *);
-void effect_screen_fade_gray_start(P8EffectTrack *, int, int, float, float);
+void effect_screen_fade_gray_start(P8EffectTrack *, float, float, int, int);
 void effect_color_flash_start(ColorTrack *, int);
 
 #endif

@@ -18,7 +18,7 @@ extern void func_01B05548(void *);
 extern void func_01B059A8(void *);
 extern void func_01B0A5E0(void *);
 extern void func_01B0AE18(void *);
-extern float MsGetChrWidth(void *);
+extern float MsGetChrWidth(int);
 extern void func_01B089E8(void *);
 extern void EgoBgVal_start_fade(void *);
 extern void EgoBgVal_start_fade_with_threshold(void *);
@@ -273,7 +273,7 @@ loop:
 
             sceVu0SubVector(p20, p6c0, p660);
             sceVu0Normalize(sp0, p20);
-            sceVu0ScaleVector(sp0, sp0, MsGetChrWidth(*(void **)(fp + 0x5F4)) * 3.0f);
+            sceVu0ScaleVector(sp0, sp0, MsGetChrWidth(*(int *)(fp + 0x5F4)) * 3.0f);
             sceVu0SubVector(p20, p20, sp0);
 
             {

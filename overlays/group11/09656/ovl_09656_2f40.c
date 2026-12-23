@@ -13,10 +13,10 @@ extern u8 D_01B0A968[];
 
 extern void effect_target_get_pos(s32, float *, s32);
 extern float effect_target_get_yaw(s32);
-extern s32 particle_mgr_start(void *, ParticleModel *, int, int, int, ParticleModelUpdate, float);
-extern void particle_apply_damage(void);
+extern void *particle_mgr_start(void *, ParticleModel *, int, int, int, ParticleModelUpdate, float);
+extern void particle_apply_damage(void *);
 extern s32 effect_target_get_chr_id(s32);
-extern void effect_target_set_org_mtx(s32, s32);
+extern void effect_target_set_org_mtx(s32, void *);
 extern void effect_motion_seq_end(void *, s32);
 extern void effect_set_other_allies_visible(s32);
 

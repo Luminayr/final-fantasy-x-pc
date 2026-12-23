@@ -12,7 +12,7 @@ typedef struct {
 extern Ovl09644Work_1578 *D_01B08A90;
 
 extern void effect_color_flash_start(void *, int);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 
 void yojimbo_summon_short_fade_flash_in(void)
 {
@@ -21,7 +21,7 @@ void yojimbo_summon_short_fade_flash_in(void)
 
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x20000);
-    effect_screen_fade_gray_start(w->fE40, 1, 0, 1.0f, 0.3f);
+    effect_screen_fade_gray_start(w->fE40, 1.0f, 0.3f, 1, 0);
     s0 = &w->ce0;
     s0->start[3] = 0x80;
     s0->start[2] = 0xFF;

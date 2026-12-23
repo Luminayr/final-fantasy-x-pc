@@ -9,7 +9,7 @@ extern float D_01B009D0[4];
 extern float D_01B00AA0[4];
 extern int D_01B00AB4;
 
-extern void Sg_PLightDefine(int, float, float, float, int, int, int, int, float);
+extern void Sg_PLightDefine(int, float, float, float, float, int, int, int, int);
 struct Chr;
 
 #define SHARED_FN effect_plight_init_4
@@ -21,8 +21,8 @@ struct Chr;
 int reaper_plight_update(void)
 {
     sceVu0AddVector(D_01B00AA0, D_01B009D0, D_01B007C0);
-    Sg_PLightDefine(0, D_01B00AA0[0], D_01B00AA0[1], D_01B00AA0[2], 0xFF, 0xFF, 0xFF, 0, 1000.0f);
-    Sg_PLightDefine(3, D_01B00AA0[0], D_01B00AA0[1], D_01B00AA0[2], D_01B007D0, D_01B007D0, D_01B007D0, 3, 100.0f);
+    Sg_PLightDefine(0, D_01B00AA0[0], D_01B00AA0[1], D_01B00AA0[2], 1000.0f, 0xFF, 0xFF, 0xFF, 0);
+    Sg_PLightDefine(3, D_01B00AA0[0], D_01B00AA0[1], D_01B00AA0[2], 100.0f, D_01B007D0, D_01B007D0, D_01B007D0, 3);
     return D_01B00AB4 != 1;
 }
 

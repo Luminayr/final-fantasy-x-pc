@@ -11,7 +11,7 @@ void effect_camera_track_step_table_eased(CameraTrack *, float *);
 void effect_camera_track_step_orbit(CameraTrack *, float *);
 void effect_camera_track_step_orbit_eased(CameraTrack *, float *);
 int func_002EF240(const char *, ...);
-void effect_debug_error_screen(int, const char *, int);
+void effect_debug_error_screen(int, char *, int);
 
 CameraTrack *effect_camera_get_track(SceneCamera *a0, int a1) {
     return (a1 == 0) ? &a0->eyeTrack : &a0->refTrack;

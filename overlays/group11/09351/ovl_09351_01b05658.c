@@ -3,8 +3,8 @@
 
 extern ParticleScene9351 *D_01B0E828;
 
-extern void effect_apply_damage(void *, int);
-extern void effect_target_set_org_mtx(int, int);
+extern void effect_apply_damage(int, int);
+extern void effect_target_set_org_mtx(int, void *);
 extern void effect_target_play_foot_se(int, int);
 extern void effect_se_3d_play(void *, int, void *, int);
 

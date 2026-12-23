@@ -14,11 +14,11 @@ extern P8PppMgr g_ovl_mgr;
 extern P8PObj g_ovl_ctx[];
 
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, int, float, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_target_get_pos(int, void *, int);
 extern int effect_target_get_chr_id(int);
 extern void effect_sound_seq_init(void *, void *, void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_poll_particles_and_terminate(P8Task *);
 
@@ -36,7 +36,7 @@ int elixir_scene_init(void)
     for (i = 0; i < g_ovl_hdr.count; i++) {
         P8PObj *ctx = &g_ovl_ctx[i];
         u8 *q;
-        particle_mgr_start(mgr, ctx, 0, delay, 0.2f, 5, particle_apply_damage);
+        particle_mgr_start(mgr, ctx, 0, delay, 5, particle_apply_damage, 0.2f);
         delay += 15;
         effect_target_get_pos(i, &ctx->trans.v.x, 5);
         ctx->param.chr = effect_target_get_chr_id(i);

@@ -1,8 +1,8 @@
 #include "common.h"
 
-extern int D_01B00788;
+extern void *D_01B00788;
 extern int D_01B00978;
-extern int Ch_SetCalcNorm(int, int);
+extern int Ch_SetCalcNorm(void *, int);
 
 void reaper_reset_calc_norm(void)
 {

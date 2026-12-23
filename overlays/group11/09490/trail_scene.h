@@ -12,7 +12,7 @@
 extern TrailScene *D_01B0B398;
 extern P8PppMgr D_01B0B2D0;
 
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_free(P8Task *);
 void effect_task_enqueue(P8Task *);
 P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);

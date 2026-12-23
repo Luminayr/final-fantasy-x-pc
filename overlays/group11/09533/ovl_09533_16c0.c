@@ -17,7 +17,7 @@ typedef struct {
 } PtPool_09533_16c0;
 
 extern float D_01B00660[];
-extern int D_01B006B8;
+extern void *D_01B006B8;
 extern void *D_01B00CB0;
 struct Chr;
 extern struct Chr *D_01B00DA4;
@@ -53,7 +53,7 @@ int ss_liki_bubble_update(PtPool_09533_16c0 *pool)
     }
     anim_particle_pool_update(pool);
     {
-        int prev = D_01B006B8;
+        void *prev = D_01B006B8;
         D_01B006B8 = anim_particle_pool_draw(pool, &D_01B00C80, prev, 0.0f);
     }
     return 1;

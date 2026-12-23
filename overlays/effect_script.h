@@ -28,6 +28,7 @@ union EffectScriptWord {
     u32 value;
     s32 fixed;
     s32 number;
+    void *pointer;
     float *values;
     EffectScriptWord *address;
     void (*callback)(void);

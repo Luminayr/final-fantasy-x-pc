@@ -73,7 +73,7 @@ extern int g_388;
 extern u8 g_750[];
 extern OvlG7B0 g_7b0;
 
-extern void fire_fury_burst_task(void);
+extern void fire_fury_burst_task(void *);
 extern void EgoTask_init(void *);
 extern void EgoTaskTag_push_back(void *);
 extern void func_01B07770(void *);

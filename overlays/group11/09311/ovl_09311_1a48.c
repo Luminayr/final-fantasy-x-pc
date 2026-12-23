@@ -38,12 +38,12 @@ extern void *D_01B069D0;
 
 extern void effect_targets_init_field(int);
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, float, int, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern float effect_target_get_yaw(int);
 extern void effect_color_flash_start(void *, int);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void func_01B01D20(P8Task *);
 extern void orb_death_main_task(P8Task *);
@@ -74,7 +74,7 @@ int orb_death_scene_init(void)
 
     ctx = D_01B06770;
     trans = &ctx->trans.f;
-    particle_mgr_start(mgr, ctx, 0, 0.55f, 0, 0, 0);
+    particle_mgr_start(mgr, ctx, 0, 0, 0, 0, 0.55f);
     d0 = *trans;
     effect_target_get_pos(-1, d0, 0);
     ctx->rot.v.y = effect_target_get_yaw(-1);
@@ -82,7 +82,7 @@ int orb_death_scene_init(void)
     MMI_COPY_VEC_A3(&vec, d0);
 
     ctx++;
-    particle_mgr_start(mgr, ctx, 1, 0.7f, 0xF0, 0, 0);
+    particle_mgr_start(mgr, ctx, 1, 0xF0, 0, 0, 0.7f);
     d0 = ctx->trans.f;
     {
         float *a1 = d0;

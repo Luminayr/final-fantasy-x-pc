@@ -28,7 +28,7 @@ extern SceneWork_09438 *D_01B09058;
 extern P8PppMgr D_01B08F90;
 extern u8 *D_01B08FD4;
 
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_enqueue(P8Task *);
 void effect_task_free(P8Task *);
 

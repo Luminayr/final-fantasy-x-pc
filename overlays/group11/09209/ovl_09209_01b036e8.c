@@ -16,7 +16,7 @@ typedef struct {
 extern u8 D_01B0BC30[];
 extern Ovl09209State_01b036e8 *D_01B0BD58;
 
-extern void particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 
 static inline void copy_vec(void *dst, void *src)
 {

@@ -3,7 +3,7 @@
 
 float angle_unwrap_signed(float a0, float a1);
 void effect_target_set_yaw(int a0, float a1);
-void effect_target_get_bone_pos(int a0, int a1, int a2, void *a3);
+void effect_target_get_bone_pos(int a0, int a1, void *a2, void *a3);
 
 void tornado_turn_step(void)
 {

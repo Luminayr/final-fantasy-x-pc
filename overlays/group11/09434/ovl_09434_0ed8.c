@@ -43,14 +43,14 @@ extern u8 g_6c0[];
 extern u8 effect_apply_damage_all[];
 
 extern void *effect_target_get_handle(int);
-extern void effect_target_get_bone_pos(int, int, int, void *);
+extern void effect_target_get_bone_pos(int, int, void *, void *);
 extern void effect_target_get_bone_mtx_unscaled(int, int, void *);
 extern float effect_target_get_width(int);
 extern void vec3_add_rotated_offset(void *, void *, void *);
 extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern int effect_target_set_gravity(int, int);
 extern float vec3_distance_xz(void *, void *);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 extern float curve_blend_5pt(float, float, float, float, float, float);
 extern float bezier_eval_quad(float, float, float, float);
 extern void effect_target_set_pos(int, void *);
@@ -120,7 +120,7 @@ void spiral_cut_leap_start(void)
         w->fc90 = 0.0f;
     }
 
-    effect_screen_fade_gray_start(w->subb70, 20, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(w->subb70, 1.0f, 0.5f, 20, 0);
 }
 
 void spiral_cut_leap_update(void)
@@ -181,7 +181,7 @@ void spiral_cut_impact_start(void)
     p->fix = 0;
     effect_color_flash_start(p, 20);
     effect_target_set_gravity(-1, w->fca0);
-    effect_screen_fade_gray_start(w->subbb0, 30, 35, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(w->subbb0, 0.5f, 1.0f, 30, 35);
 }
 
 void spiral_cut_afterimage_fade(void)

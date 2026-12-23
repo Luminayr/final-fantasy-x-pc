@@ -6,7 +6,7 @@ extern u8 jecht_shot_scene_task[];
 extern void EgoTask_init(void *);
 extern void EgoTaskTag_push_back(void *);
 
-void jecht_shot_scene_start(u8 *s0, s32 s2, s32 s1)
+void jecht_shot_scene_start(u8 *s0, void *s2, void *s1)
 {
     struct {
         void *a;

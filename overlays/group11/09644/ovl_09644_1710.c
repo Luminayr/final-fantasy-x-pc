@@ -10,7 +10,7 @@ typedef struct {
 extern void yojimbo_summon_petals_loop_task(P8Task *);
 extern Ovl09644Work_1710 *D_01B08A90;
 
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 void yojimbo_summon_petals_loop_start(void)

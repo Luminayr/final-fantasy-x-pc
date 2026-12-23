@@ -1,6 +1,6 @@
 #include "scene.h"
 
-extern s32 D_01B0DC24;
+extern void *D_01B0DC24;
 extern int D_01B0DBD8;
 extern s32 D_01B0100C;
 

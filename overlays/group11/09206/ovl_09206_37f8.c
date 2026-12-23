@@ -2,9 +2,9 @@
 
 extern int D_01B0C6F8;
 extern P8PppMgr D_01B0C700;
-extern int D_01B0C744;
+extern void *D_01B0C744;
 extern MeshEffect09206 *D_01B0C888;
-extern int particle_mgr_update(void *, int);
+extern int particle_mgr_update(void *, void *);
 extern void MsEffectTerminate(int);
 void shiva_summon_particle_task(P8Task *task)
 {

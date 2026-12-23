@@ -10,7 +10,7 @@ typedef struct Work09393_09393_12d8 {
 
 extern Work09393_09393_12d8 *D_01B07C10;
 
-void effect_target_get_bone_pos(int a0, int a1, int a2, void *a3);
+void effect_target_get_bone_pos(int a0, int a1, void *a2, void *a3);
 void effect_target_set_damage_motion(int a0, int a1);
 
 void hellbiter_snap_par_to_head_cb(u8 *a0)

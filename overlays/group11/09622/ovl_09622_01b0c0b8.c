@@ -47,7 +47,7 @@ extern void func_01B0E698(void *);
 extern void power_wave_caster_motion_start(EgoPair9622 *, EgoPairActor *, s32, EgoVec *);
 extern void func_01B15CB8(void *);
 extern void func_01B15C80(void *);
-extern int MsSetChrTransparent(s32, s32, float);
+extern int MsSetChrTransparent(s32, float, s32);
 extern void EgoFlash_init(void *);
 extern void EgoFlash_start_fade_and_detach(void *);
 extern int MsGetMotionNum(s32);
@@ -192,7 +192,7 @@ loop:
             if (*p == 20 || *p == 21 || *p == 22) {
                 continue;
             }
-            MsSetChrTransparent(*p, 10, 0.0f);
+            MsSetChrTransparent(*p, 0.0f, 10);
             w->ids[w->id_count] = *p;
             w->id_count++;
         }
@@ -248,7 +248,7 @@ loop:
             MsEffectEndMotion(w->lead.animation, 0);
             for (i = 0; i < w->id_count; i++) {
                 MsSetChrVisible(w->ids[i], 1);
-                MsSetChrTransparent(w->ids[i], 15, 1.0f);
+                MsSetChrTransparent(w->ids[i], 1.0f, 15);
             }
             w->state = 10000;
             goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */

@@ -34,15 +34,15 @@ extern u8 D_01B0DBB0[];
 extern void effect_targets_init_field(int);
 extern void particle_mgr_init(void *, void *, void *, int);
 extern float effect_target_get_yaw(int);
-extern void particle_mgr_start(void *, void *, float, int, int, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_target_get_pos(int, void *, int);
 extern void effect_sound_seq_init(void *, void *, void *);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 extern void effect_set_map_color_mod(int);
 extern void effect_se_play(void *, int, int, int);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void animated_particle_pool_init(void *, int);
 extern void shape_draw_work_reset(void);
@@ -51,7 +51,7 @@ extern int effect_motion_seq_update(P8Motion *);
 extern int particle_mgr_update(void *, void *);
 extern void spark_death_ambient_sparks_task(P8Task *);
 extern void spark_death_brighten_target(void);
-extern void spark_death_fade_out_cb(void);
+extern void spark_death_fade_out_cb(void *);
 
 void spark_death_script_task(P8Task *);
 void spark_death_particles_task(P8Task *a0);
@@ -80,7 +80,7 @@ int spark_death_scene_init(void)
 
     fs0 = effect_target_get_yaw(-1);
     s3 = &D_01B083E0[1];
-    particle_mgr_start(s1, s3, 0.3f, 1, 0xB9, 0x78, spark_death_brighten_target);
+    particle_mgr_start(s1, s3, 1, 0xB9, 0x78, spark_death_brighten_target, 0.3f);
     effect_target_get_pos(-1, &s3->trans.v.x, 3);
     s3->trans.v.y -= 0.5f;
     s3->rot.v.y = fs0;
@@ -89,7 +89,7 @@ int spark_death_scene_init(void)
     s3->attachment = p1;
 
     s3 = &D_01B083E0[0];
-    particle_mgr_start(s1, s3, 0.5f, 0, 0x131, 0x3C, spark_death_fade_out_cb);
+    particle_mgr_start(s1, s3, 0, 0x131, 0x3C, spark_death_fade_out_cb, 0.5f);
     effect_target_get_pos(-1, &s3->trans.v.x, 0);
     {
         float f2 = fs0 + 3.1415927410125732f;
@@ -107,8 +107,8 @@ int spark_death_scene_init(void)
 
     obj = (Obj9360 *)(s4 + 0x180000);
     D_01B0839C = obj;
-    effect_screen_fade_gray_start(obj->subA0, 0x40, 0, 1.0f, 0.5f);
-    effect_screen_fade_gray_start(obj->subE0, 0x34, 0x1C7, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(obj->subA0, 1.0f, 0.5f, 0x40, 0);
+    effect_screen_fade_gray_start(obj->subE0, 0.5f, 1.0f, 0x34, 0x1C7);
     effect_set_map_color_mod(1);
     effect_se_play(D_01B0DBB0, 0, 0x40, 0x100);
     effect_se_play(D_01B0DBB0, 1, 0x40, 0x100);

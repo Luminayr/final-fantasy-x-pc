@@ -5,7 +5,7 @@ void total_annihilation_caster_motion_task(void *);
 void EgoTask_init(void *m);
 void EgoTaskTag_push_back(void *m);
 
-void total_annihilation_caster_motion_start(u8 *a0, int a1)
+void total_annihilation_caster_motion_start(u8 *a0, void *a1)
 {
     void *m[4];
 

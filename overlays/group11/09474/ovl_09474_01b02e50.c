@@ -13,7 +13,7 @@ typedef struct {
 extern Ovl09474State_01b02e50 *D_01B0A480;
 
 extern void yojimbo_summon_draw_yuna_mdc_task(P8Task *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_free(void *);
 extern void effect_task_enqueue(P8Task *);
 

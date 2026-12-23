@@ -40,7 +40,7 @@ extern void effect_target_get_pos(s32, float *, s32);
 extern void vec3_add_rotated_offset(float *, float *, float *);
 extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
 extern void effect_target_set_org_mtx(s32, void *);
-extern void particle_mgr_start(void *, void *, float, s32, s32, s32, s32);
+extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 extern void vec3_dir_to_pitch_yaw(float *, void *, void *);
 
 static inline void copy_vec(float *dst, float *src)
@@ -88,7 +88,7 @@ void blitz_ace_ball_shot_init(void)
     effect_target_set_org_mtx(1, w->f1BB0);
 
     sub = &w->f130;
-    particle_mgr_start(D_01B0A508, sub, 0.04f, 1, 0, 0, 0);
+    particle_mgr_start(D_01B0A508, sub, 1, 0, 0, 0, 0.04f);
     vec3_dir_to_pitch_yaw(sp10, w->f1C30, w->f1C40);
 
     sub->rot[0] = sp10[0];

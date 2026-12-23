@@ -29,9 +29,9 @@ extern void *g_ovl_ptr_6528;
 
 extern u8 *MsGetTargetRandomList2(int, int *);
 extern void shape_draw_work_reset_packet(void);
-extern void effect_motion_particles_anim_wait_task(void);
+extern void effect_motion_particles_anim_wait_task(void *);
 extern int effect_targets_find_chr_index(int);
-extern void drain_beam_flight_task(void);
+extern void drain_beam_flight_task(void *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_set_map_color_mod(int);
 extern OvlTaskObj_09391_0960 *effect_task_alloc(void *);

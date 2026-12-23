@@ -8,11 +8,11 @@ extern HeapCfg *D_01B00800;
 extern HeapMgr D_01B00808;
 extern Slot80 D_01B00BC0[];
 extern int D_01B012C0;
-extern int D_01B012C8;
+extern void *D_01B012C8;
 extern char D_01B04C70[];
 
 
-extern void chr_get_elem_mtx_normalized(int, int, void *);
+extern void chr_get_elem_mtx_normalized(void *, int, void *);
 extern void mtx_make_scale_uniform(void *, float);
 extern void mtx_look_dir(void *, void *);
 extern int func_01B03970(char *, ...);

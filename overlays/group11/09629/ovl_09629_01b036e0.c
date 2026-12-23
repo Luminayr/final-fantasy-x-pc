@@ -29,7 +29,7 @@ typedef struct Ctx36E0 {
 extern void EgoListItm_unlink(void *);
 extern void Sg_LightSetColor(s32, float *);
 extern void sceVu0InterVector(float *, float *, float *, float);
-extern s32 Sg_LightSetDir(s32, float *);
+extern void Sg_LightSetDir(s32, float *);
 
 void draws_sword_light_pulse_task(Ctx36E0 *ctx)
 {

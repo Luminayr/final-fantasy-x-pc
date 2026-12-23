@@ -3,8 +3,8 @@
 
 #include "ovl_resident.h"
 extern int D_01B00C30;
-extern int D_01B00C34;
-extern int D_01B00C38;
+extern void *D_01B00C34;
+extern void *D_01B00C38;
 extern float D_01B0063C;
 extern float D_01B00640;
 extern HeapCfg *D_01B00670;
@@ -18,7 +18,7 @@ extern u8 g_pppWorldViewMatrix;
 extern u8 g_pppScreenMatrix;
 extern u8 g_pppWorldScreenMatrix;
 
-extern void lake_build_surface_mtx_bone3(void *, int, float, float);
+extern void lake_build_surface_mtx_bone3(void *, void *, float, float);
 extern int func_01B02430(char *, ...);
 
 #define SHARED_FN lake_ripple_light_init

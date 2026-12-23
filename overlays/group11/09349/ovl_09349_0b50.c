@@ -65,7 +65,7 @@ extern float effect_target_get_ground_y(int);
 extern void effect_target_get_pos(int, void *, int);
 extern void vec3_dir_to_pitch_yaw(void *, void *, void *);
 extern void vec3_add_rotated_offset(void *, void *, void *);
-extern int particle_mgr_start(void *, void *, int, float, int, int, void *);
+extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void particle_projectile_start(void *, int, float);
 extern float vec3_distance(void *, void *);
@@ -123,13 +123,13 @@ int meteor_strike_scene_init(void)
     vec3_add_rotated_offset(v00, p10, v30);
 
     obj = &g_objs_6a20[2];
-    particle_mgr_start(mgr, obj, 2, 0.03f, 0, 0, 0);
+    particle_mgr_start(mgr, obj, 2, 0, 0, 0, 0.03f);
     effect_target_get_pos(-1, obj->pos, 0);
     obj->fC4 = v00[1];
     obj->p104 = meteor_strike_attach_bone92_cb;
 
     obj = (Ovl09349Obj *)&g_proj_65b0;
-    particle_mgr_start(mgr, obj, 4, 0.1f, 24, 0, 0);
+    particle_mgr_start(mgr, obj, 4, 24, 0, 0, 0.1f);
     COPY_VEC(((OvlProj *)obj)->pos, p10);
     ((OvlProj *)obj)->fC4 = v00[1];
     effect_sound_seq_init(heap + 0x168000, &g_res_data, g_data_06a8);
@@ -143,7 +143,7 @@ int meteor_strike_scene_init(void)
     particle_projectile_start(obj, 0, 10.0f);
 
     obj = &g_objs_6a20[3];
-    particle_mgr_start(mgr, obj, 3, 0.08f, 45, 0, 0);
+    particle_mgr_start(mgr, obj, 3, 45, 0, 0, 0.08f);
     effect_target_get_pos(-1, obj->pos, 0);
     COPY_VEC(obj->pos, p10);
     obj->fC4 = v00[1];
@@ -151,7 +151,7 @@ int meteor_strike_scene_init(void)
     t = (int)(vec3_distance(p10, p20) / 10.0f) - 1;
 
     obj = &g_objs_6a20[1];
-    particle_mgr_start(mgr, obj, 1, 0.1f, t + 45, 0, effect_apply_damage_all);
+    particle_mgr_start(mgr, obj, 1, t + 45, 0, effect_apply_damage_all, 0.1f);
     COPY_VEC(obj->pos, p20);
     obj->fE8 = -6.0f;
     ang = v00[1] + 3.1415927f;
@@ -165,7 +165,7 @@ int meteor_strike_scene_init(void)
     obj->p110 = heap + 0x168040;
 
     obj = &g_objs_6a20[0];
-    particle_mgr_start(mgr, obj, 0, 0.25f, t + 47, 0, 0);
+    particle_mgr_start(mgr, obj, 0, t + 47, 0, 0, 0.25f);
     COPY_VEC(obj->pos, p20);
     obj->fE8 = -6.0f;
     ang = v00[1] + 3.1415927f;

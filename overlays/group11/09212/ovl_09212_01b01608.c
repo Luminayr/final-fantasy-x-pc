@@ -45,7 +45,7 @@ typedef struct Ovl09212Work_09212_01b01608 {
     s32 wEF4;
     u8 padEF8[0x22C8];
     s32 w31C0;
-    s32 w31C4;
+    void *w31C4;
     float f31C8;
     u8 pad31CC[0xC];
     s32 w31D8;
@@ -86,13 +86,13 @@ void effect_target_set_visible(s32, s32);
 void effect_target_set_visible_appear(s32, s32);
 void effect_target_set_shadow(s32, s32);
 void effect_target_set_draw_en_effect(s32, s32);
-void effect_target_set_transparent(s32, s32, float);
+void effect_target_set_transparent(s32, float, s32);
 void effect_target_set_org_mtx(s32, void *);
 void effect_target_make_scale_rot_mtx(s32, void *, void *);
 extern int effect_motion_seq_update(P8Motion *);
 void effect_set_map_color_mod(s32);
 void effect_set_map_render(s32);
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_free(void *);
 void effect_task_enqueue(P8Task *);
 void particle_mgr_init(void *, void *, void *, s32);
@@ -232,7 +232,7 @@ void bahamut_summon_scene_cleanup(void)
 {
     effect_target_set_draw_en_effect(-1, 0);
     effect_target_set_shadow(-1, -1);
-    effect_target_set_transparent(-1, 1, 1.0f);
+    effect_target_set_transparent(-1, 1.0f, 1);
     effect_camera_free();
     op_et_tex_load_triger(1);
     MsPauseChrEffectAll(1);

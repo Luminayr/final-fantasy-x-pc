@@ -21,7 +21,7 @@ void lancet_beam_init(void *a0, void *a1, void *a2);
 int effect_target_get_chr_id(int a0);
 void effect_target_get_pos(int a0, float *a1, int a2);
 void effect_sound_seq_init(void *a0, void *a1, void *a2);
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_enqueue(P8Task *a0);
 void particle_mgr_init(void *a0, void *a1, void *a2, int a3);
 void *particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float a6);

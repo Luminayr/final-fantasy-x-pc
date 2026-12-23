@@ -10,7 +10,7 @@ typedef struct {
 extern Ovl09209State_01b034a0 *D_01B0BD58;
 
 extern void diamond_dust_draw_shiva_mdc(void);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_free(void *);
 extern void effect_task_enqueue(P8Task *);
 

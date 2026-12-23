@@ -9,14 +9,14 @@ typedef struct {
 extern u8 g_ovl_mgr[];
 extern P8PObj g_ovl_ctx[];
 
-extern void particle_mgr_start(void *, void *, int, int, float, int, int);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void particle_mgr_free(void *, void *);
 
 void baaj_door_expl_start_cb(OvlArg_09523_0bd0 *arg)
 {
     P8PObj *ctx = &g_ovl_ctx[arg->idx];
 
-    particle_mgr_start(g_ovl_mgr, ctx, 0, 0, 0.03f, 0, 0);
+    particle_mgr_start(g_ovl_mgr, ctx, 0, 0, 0, 0, 0.03f);
     ctx->trans.v.z = -190.0f;
     ctx->rot.v.y = 3.1415927f;
     ctx->trans.v.y = 0.0f;

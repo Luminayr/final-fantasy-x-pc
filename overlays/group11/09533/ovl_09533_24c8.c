@@ -62,7 +62,7 @@ extern u8 D_01B03AB0[];
 extern u8 D_01B769F0[];
 
 extern int func_01B02BC0(void *, ...);
-extern int func_01B02BF0(void *, ...);
+extern void func_01B02BF0(void *, ...);
 extern void timed_effect_ring_init(void *, void *, s32);
 extern void _pppInitData(void *, void *);
 extern void pppInitEnv(void *, void *, void *, s32);

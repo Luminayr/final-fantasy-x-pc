@@ -83,7 +83,7 @@ struct Oef2Hdr;
 int op_oef2_tex_clut_cue_multi(struct Oef2Hdr *p, u16 start, u16 end, int mask);
 void sceVu0CopyVector(void *, void *);
 
-void ego_targets_init_battle(void);
+void ego_targets_init_battle(int);
 void unused_anima_summon_camera_start(void *);
 void unused_anima_summon_scene_start(void *);
 void func_01B09928(void *);
@@ -133,11 +133,11 @@ static __inline__ void call_func_01B0A758(void *a, void *b, s32 c, u8 d)
 
 DEF_CALL6(func_01B10BA8)
 
-s32 unused_anima_summon_init(void)
+s32 unused_anima_summon_init(int effectId)
 {
     float f38;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     D_01B0004C = D_01D1C870;
     op_oef2_set2(D_01B00730);
     op_oef2_set2(D_01B00734);

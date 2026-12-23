@@ -1,7 +1,7 @@
 #include "common.h"
 
-extern int D_01B006A8;
-extern void Ch_Dispose(int);
+extern void *D_01B006A8;
+extern void Ch_Dispose(void *);
 extern void ChN_DisposeSystemMGRP(int, int);
 
 int reaper_chr_dispose(void)

@@ -7,7 +7,7 @@ extern void *D_01B00ED0;
 extern u8 D_01B00EE0[];
 
 extern void anim_particle_pool_init(void *, void *, s32);
-extern void anim_particle_pool_set_forces(void *, s32, float, float);
+extern void anim_particle_pool_set_forces(void *, void *, float, float);
 
 void mega_death_wisp_pool_init(void)
 {

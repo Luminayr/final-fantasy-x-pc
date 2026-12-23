@@ -20,11 +20,11 @@ extern void vec3_dir_to_pitch_yaw(float *dst, float *a1, float *a2);
 extern float effect_target_get_yaw(s32 a0);
 extern void effect_target_set_org_mtx(s32 a0, float (*m)[4]);
 extern void effect_target_play_foot_se(s32 a0, s32 a1);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_target_make_scale_rot_mtx(s32 a0, void *a1, float *a2);
 extern void mtx_rot_zxy(float (*m)[4], float *v);
-extern void effect_target_get_bone_pos(s32 a0, s32 a1, s32 a2, float *a3);
+extern void effect_target_get_bone_pos(s32 a0, s32 a1, void *a2, float *a3);
 extern void vec3_add_rotated_offset(float *a0, float *a1, float *a2);
 
 void hellfire_targets_lift_start(void)

@@ -42,10 +42,10 @@ extern int effect_motion_seq_update(P8Motion *);
 extern void effect_motion_seq_end(P8Motion *, int);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void effect_vibrate_stream_play(void *, int, int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(P8PppMgr *, P8PObj *, float, int, int, int, P8PObjFn);
+extern void particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
 extern int particle_mgr_update(P8PppMgr *, void *);
 extern void vec3_add_rotated_offset(P8Point *, P8Point *, P8Point *);
 extern void effect_chr_path_start(P8CharacterPath *, int, P8Point *, int, float, float, float);
@@ -88,7 +88,7 @@ int jump_scene_init(void)
     v10.z = 0.0f;
 
     ctx = &D_01B05CF0[3];
-    particle_mgr_start(mgr, ctx, 0.01f, 3, 53, 0, 0);
+    particle_mgr_start(mgr, ctx, 3, 53, 0, 0, 0.01f);
     effect_target_get_pos(-1, &ctx->trans.v, 0);
     ctx->rot.v.y = v10.y;
     ctx->trans.v.y -= 0.5f;
@@ -109,7 +109,7 @@ int jump_scene_init(void)
     if (effect_target_is_flying(0, 1, 56) == 0) {
         u8 *buf;
         ctx = &D_01B05CF0[1];
-        particle_mgr_start(mgr, ctx, 0.015f, 1, 83, 0, effect_apply_damage_all);
+        particle_mgr_start(mgr, ctx, 1, 83, 0, effect_apply_damage_all, 0.015f);
         effect_target_get_pos(0, &ctx->trans.v, 3);
         copy_vec(&ctx->trans.v, &v00);
         ctx->rot.v.y = v10.y;
@@ -122,7 +122,7 @@ int jump_scene_init(void)
     } else {
         u8 *buf;
         ctx = &D_01B05CF0[0];
-        particle_mgr_start(mgr, ctx, 0.015f, 0, 80, 0, effect_apply_damage_all);
+        particle_mgr_start(mgr, ctx, 0, 80, 0, effect_apply_damage_all, 0.015f);
         effect_target_get_pos(0, &ctx->trans.v, 4);
         delay = 80;
         ctx->rot.v.y = v10.y;
@@ -135,7 +135,7 @@ int jump_scene_init(void)
         ctx->attachment = buf;
 
         ctx = &D_01B05CF0[2];
-        particle_mgr_start(mgr, ctx, 0.015f, 2, 83, 0, 0);
+        particle_mgr_start(mgr, ctx, 2, 83, 0, 0, 0.015f);
         effect_target_get_pos(-1, &ctx->trans.v, 3);
         ctx->rot.v.y = v10.y;
         copy_vec(&ctx->trans.v, &v00);

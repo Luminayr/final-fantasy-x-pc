@@ -28,7 +28,7 @@ typedef struct {
 
 extern Obj130_09329 D_01B062E0[];
 
-extern void particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 
 void shape_projectile_ground_impact_cb(Work2A0_09329 *s2)
 {

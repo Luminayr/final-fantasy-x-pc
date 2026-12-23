@@ -34,7 +34,7 @@ s32 effect_task_run_group(u8 a0) {
     return cnt;
 }
 
-TaskB280 *effect_task_alloc(void (*a0)(TaskB280 *)) {
+TaskB280 *effect_task_alloc(void *fn) {
     TaskB280 *n;
     if (g_free_cnt_b280 == 0) {
         return 0;
@@ -50,7 +50,7 @@ TaskB280 *effect_task_alloc(void (*a0)(TaskB280 *)) {
     n->prio = 0;
     n->f14 = 0;
     g_free_cnt_b280--;
-    n->fn = a0;
+    n->fn = fn;
     n->f0C = 0;
     n->next = 0;
     n->prev = 0;

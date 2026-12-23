@@ -1,5 +1,5 @@
 typedef unsigned char u8;
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void EgoTaskTag_init(void *);
 extern void fn_ovl_2110(void *);
 extern void EgoChrAng_init(void *);
@@ -26,10 +26,10 @@ extern void *g_ovl_ptr_c8ac;
 extern u8 g_ovl_dat_1b975e0[];
 extern u8 g_ovl_dat_1c975e0[];
 
-int firaga_init(void) {
+int firaga_init(int effectId) {
     void *m0[2];
     void *m1;
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     g_ovl_ptr_4c = g_ovl_dat_1c975e0;
     m1 = g_ovl_dat_8f0;
     EgoTaskTag_init(&m1);

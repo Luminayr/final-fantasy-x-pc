@@ -66,7 +66,7 @@ void sceVu0UnitMatrix(void *a0);
 void sceVu0RotMatrixY(void *a0, void *a1, float a2);
 void effect_target_set_draw_en_effect(int a0, int a1);
 void effect_target_set_shadow(int a0, int a1);
-void effect_target_set_transparent(int a0, int a1, float a2);
+void effect_target_set_transparent(int a0, float a2, int a1);
 void effect_camera_free(void);
 void effect_target_bindeff_on(int a0);
 void effect_set_map_render(int a0);
@@ -191,7 +191,7 @@ void dark_bahamut_summon_scene_cleanup(void)
 {
     effect_target_set_draw_en_effect(-1, 0);
     effect_target_set_shadow(-1, -1);
-    effect_target_set_transparent(-1, 1, 1.0f);
+    effect_target_set_transparent(-1, 1.0f, 1);
     effect_camera_free();
     op_et_tex_load_triger(1);
     MsPauseChrEffectAll(1);

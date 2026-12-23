@@ -16,7 +16,7 @@ extern int D_01B0341C;
 extern int D_01B03420;
 extern int D_01B03424;
 
-int op1_mdc_ref_nolight(void *mdc, void *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
+uptr op1_mdc_ref_nolight(void *mdc, void *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
 
 static __inline__ void set_draw(OvlDraw70 *d, void **tex, int *frame, int intensity, int blend)
 {

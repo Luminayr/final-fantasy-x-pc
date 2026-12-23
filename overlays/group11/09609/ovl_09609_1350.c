@@ -8,14 +8,14 @@ extern u8 D_01B17DF0;
 extern u8 D_01C03DD0;
 
 extern void reels_overdrive_cue_extra_tex(void);
-extern void effect_targets_init_battle(void);
+extern void effect_targets_init_battle(int);
 extern void effect_save_screen_color(void);
 extern void effect_task_pool_init(void);
 extern void effect_list_pool_init(void);
 
 s32 reels_overdrive_ovl_init(void *arg0) {
     D_01B0DEA8 = arg0;
-    effect_targets_init_battle();
+    effect_targets_init_battle(arg0);
     effect_save_screen_color();
     effect_task_pool_init();
     effect_list_pool_init();

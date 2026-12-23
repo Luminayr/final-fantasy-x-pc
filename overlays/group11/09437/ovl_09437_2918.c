@@ -60,9 +60,9 @@ typedef struct {
 
 extern Ovl09494Work_09437_2918 *D_01B0A310;
 
-extern void Ch_SetDirF(int, float);
+extern void Ch_SetDirF(void *, float);
 
-extern int effect_target_get_handle(int);
+extern void *effect_target_get_handle(int);
 extern void effect_target_set_pos(int, void *);
 extern void effect_target_set_org_mtx(int, void *);
 
@@ -79,7 +79,7 @@ void blitz_ace_place_partner(void)
     Ovl09494Work_09437_2918 *w = D_01B0A310;
     float a;
     float b;
-    int h;
+    void *h;
 
     effect_target_set_pos(2, &w->v1C10);
     a = w->f1F10 + 2.3561945f;

@@ -5,7 +5,7 @@ extern Scene9478 *D_01B102F0;
 extern u8 D_01B102B0[];
 
 extern void effect_task_free(void *);
-extern void effect_target_set_org_mtx(int, int);
+extern void effect_target_set_org_mtx(int, void *);
 extern void effect_motion_seq_end(void *, int);
 extern void effect_target_set_visible(int, int);
 extern void effect_set_other_allies_visible(int);

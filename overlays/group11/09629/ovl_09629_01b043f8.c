@@ -12,7 +12,7 @@ extern T6_PrOps D_01B00050;
 extern HeapMgr D_01B0E470;
 extern u8 D_01B00B40[];
 
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void EgoTaskTag_init(void *);
 extern void func_01B051E8(void *);
 extern void pppFpIDoff(int);
@@ -21,11 +21,11 @@ extern void ego_effect_start_task_clear_frame(void *);
 static __inline__ void call_d3a0(void *a) { void *m[1]; m[0] = a; EgoTaskTag_init(m); }
 static __inline__ void call_51e8(void *a, void *b) { void *m[2]; m[0] = a; m[1] = b; func_01B051E8(m); }
 
-int draws_sword_init(void)
+int draws_sword_init(int effectId)
 {
     HeapCfg *v0;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     D_01B0004C = D_01CE8030;
     call_d3a0(D_01B00A20);
     call_51e8(D_01B00A38, 0);

@@ -38,18 +38,18 @@ extern void effect_target_get_pos(s32, void *, s32);
 extern s32 effect_target_get_chr_id(s32);
 extern void MsMoveSplineSet(s32);
 extern void MsMoveSplineRegist(s32, s32, s32, void *);
-extern void MsMoveSpline(s32, s32, s32, s32, float);
+extern void MsMoveSpline(s32, s32, s32, float, s32);
 extern void effect_sound_follower_start(P8SoundFollower *, void *, void *, s32);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void simple_particle_pool_init(void *, s32);
 extern void shape_draw_work_reset_packet(P8Task *);
 extern void bash_charge_main_task(P8Task *);
 extern void bash_charge_emit_dust_task(P8Task *);
 extern void bash_charge_orient_targets_cb(void);
-extern void bash_charge_attach_bone6_cb(void);
-extern void particle_apply_damage(void);
+extern void bash_charge_attach_bone6_cb(void *);
+extern void particle_apply_damage(void *);
 
 s32 bash_charge_scene_init(void)
 {
@@ -87,7 +87,7 @@ s32 bash_charge_scene_init(void)
     }
     MsMoveSplineRegist(0, s2, 1, 0);
     MsMoveSplineRegist(0, s2, 1, 0);
-    MsMoveSpline(0, s2, 0x80, 0, 0.5f);
+    MsMoveSpline(0, s2, 0x80, 0.5f, 0);
 
     {
         P8SoundFollower *o = &D_01B06990;

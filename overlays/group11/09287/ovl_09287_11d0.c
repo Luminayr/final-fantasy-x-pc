@@ -21,7 +21,7 @@ extern Hdr618 D_01B00618;
 extern Obj130_09287_11d0 D_01B06010[];
 
 extern float effect_target_get_yaw(s32);
-extern void effect_target_get_bone_pos(s32, s32, s32, void *);
+extern void effect_target_get_bone_pos(s32, s32, void *, void *);
 
 void bash_charge_orient_targets_cb(void)
 {

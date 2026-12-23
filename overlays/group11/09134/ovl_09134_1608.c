@@ -1,6 +1,6 @@
 #include "transform_node_init.h"
 
-extern void firaga_task(void);
+extern void firaga_task(void *);
 extern void EgoTask_init(void *msg);
 extern void EgoTaskTag_push_back(void *msg);
 extern void fn_ovl_3258(void *msg);

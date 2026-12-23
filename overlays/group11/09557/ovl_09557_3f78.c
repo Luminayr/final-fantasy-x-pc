@@ -41,8 +41,8 @@ extern u8 D_01CADF80[];
 extern void _pppInitData(P8PppCfg *, void *);
 extern void pppInitEnv(struct HeapMgr *, P8PppCfg *, void *, int);
 
-extern void ego_targets_init_battle(void);
-extern void camisade_scene_task(void);
+extern void ego_targets_init_battle(int);
+extern void camisade_scene_task(void *);
 extern void EgoShake_init(void *);
 extern void effect_clear_screen_offset(void *);
 extern void EgoNode_detach(void *);
@@ -65,12 +65,12 @@ void camisade_scene_start(Obj3F78 *o)
     o->w18 = 0;
 }
 
-int camisade_effect_init(void)
+int camisade_effect_init(int effectId)
 {
     Msg2_09557_3f78 m;
     void *p;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     D_01B0004C = D_01CADF80;
     p = D_01B00A10;
     EgoTaskTag_init(&p);

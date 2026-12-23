@@ -22,13 +22,13 @@ extern void *g_ovl_ptr_4830;
 extern void *g_ovl_ptr_4834;
 
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, int, float, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_target_get_pos(int, void *, int);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void effect_target_shade_pulse_start(void *);
-extern void effect_screen_fade_gray_start(P8Fade *, int, int, float, float);
+extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 extern void effect_set_map_color_mod(int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void bio_uw_main_task(P8Task *);
 
@@ -47,7 +47,7 @@ int bio_uw_scene_init(void)
     mgr->cfg = P8ParticleConfig(res, 0);
     particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_4830, 0x40000);
     ctx = &g_ovl_ctx;
-    particle_mgr_start(mgr, ctx, 0, 0, 0.12f, 30, effect_apply_damage_all);
+    particle_mgr_start(mgr, ctx, 0, 0, 30, effect_apply_damage_all, 0.12f);
     effect_target_get_pos(0, &ctx->trans.v.x, 5);
     p += 0x140000;
     effect_sound_seq_init(p, res, g_ovl_dat_03d8);
@@ -62,9 +62,9 @@ int bio_uw_scene_init(void)
     g_ovl_cfade.id = 0;
     effect_target_shade_pulse_start(&g_ovl_cfade);
     fade = g_ovl_fade;
-    effect_screen_fade_gray_start(&fade[0], 8, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(&fade[0], 1.0f, 0.5f, 8, 0);
     fade[0].end[1] = 0.7f;
-    effect_screen_fade_gray_start(&fade[1], 16, 74, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(&fade[1], 0.5f, 1.0f, 16, 74);
     fade[1].start[1] = 0.7f;
     effect_set_map_color_mod(1);
     t = effect_task_alloc(bio_uw_main_task);

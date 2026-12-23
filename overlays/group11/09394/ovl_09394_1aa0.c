@@ -38,7 +38,7 @@ extern void metamorphosis2_uv_shell_task(P8Task *);
 extern void effect_screen_shake_start(ParticleShake *, int);
 extern void effect_light_mgr_set_dir(void *, int, float *, int);
 extern void effect_light_mgr_set_color(void *, int, float *, int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 void metamorphosis2_intro_quake_start(void)

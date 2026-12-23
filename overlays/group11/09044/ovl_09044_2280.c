@@ -44,10 +44,10 @@ typedef struct P2TexObj_09044_2280 {
     void *heap;                /* 0x3A8 */
 } P2TexObj_09044_2280;
 
-int yiDObjToOMD(int a, int b);
+int yiDObjToOMD(uptr a, int b);
 extern int yiRectToOMD_maketex(void *mesh, float *min, float *max, int height, unsigned long long frame, unsigned long long scissor, float scale);
 void MsGetMapCenter(float *v);
-int opu_code_name_print(void *thread, u16 *b);
+void opu_code_name_print(void *thread, u16 *b);
 void *op_malloc(void *heap, int size);
 void op_free(void *heap, void *p);
 void func_002B37A8(void);
@@ -55,7 +55,7 @@ void op_trans_m(void *dst, void *src, float *v);
 void op_rt_m(void *dst, void *src, void *a, void *b);
 void op_xyz_scale(float *dst, float *src, float s);
 void op_unit_m_scale(void *m, float s);
-void op_md_draw_map_test(int model, void *matrix, int packet);
+void op_md_draw_map_test(void *model, void *matrix, void *packet);
 void op_gs_loadImage(s16 *v, void *src);
 void op_gs_store(s16 *values, void *destination);
 void *opus_local_get(P2TexObj_09044_2280 *th, P2Param_09044_2280 *sub);
@@ -88,7 +88,7 @@ s16 *opus_cmd_map_tex_hooked(P2TexObj_09044_2280 *th, s16 *pc)
         op_rt_m(th->m80, th->m80, prm->v30, prm->v90);
         op_mul_m(th->m80, opus_local_get(th, prm), th->m80);
         op_mul_m(th->mC0, th->m2C0, th->m80);
-        op_md_draw_map_test(0x06800000, th->mC0, 0x01F00000);
+        op_md_draw_map_test(EE_ADDR(0x06800000), th->mC0, EE_ADDR(0x01F00000));
         break;
     case 0x2000:
         opu_code_name_print(th, pc);

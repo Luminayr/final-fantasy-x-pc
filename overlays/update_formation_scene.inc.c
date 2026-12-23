@@ -14,7 +14,7 @@
 #define SCENE_OPENING_SCRIPT D_01B00B08
 typedef struct {
     int actorId;
-    int model;
+    void *model;
     int motion, endFrame;
     u32 frame;
     s16 originalYaw;
@@ -70,7 +70,8 @@ typedef union {
 } SceneVector;
 extern SceneVector SCENE_FORMATION_ORIGIN;
 #define formationCenter SCENE_FORMATION_ORIGIN.coordinates
-extern int SCENE_FORMATION_SOUND, SCENE_SPRITE_STYLE[3], SCENE_SPRITE_COLOR[3];
+extern void *SCENE_FORMATION_SOUND;
+extern int SCENE_SPRITE_STYLE[3], SCENE_SPRITE_COLOR[3];
 extern void *g_PppCurrentHeapMgr;
 extern u8 SCENE_FORMATION_PARTICLES[], SCENE_FORMATION_SCRIPT[], SCENE_FORMATION_TEXTURE[],
     SCENE_FORMATION_EFFECT[];
@@ -78,7 +79,7 @@ extern Sprite SCENE_SPRITES[];
 extern Trail SCENE_TRAILS[];
 extern Marker SCENE_MARKERS[];
 extern void SCENE_SET_CENTER(float *, int);
-extern int op_oef2_tex_clut_cue_multi(int, int, int, int);
+extern int op_oef2_tex_clut_cue_multi(void *, int, int, int);
 extern int SCENE_SET_MOTION(Actor *, int);
 extern void SCENE_RESET_SPRITES(void), SCENE_CIRCLE_PARTY(Actor *, int, float *, u16, u16, float);
 extern void _pppAllFreePObject(void *), SCENE_START_SCRIPT(void *);
@@ -91,10 +92,10 @@ extern void SCENE_START_EFFECT(void *, int, float, float, float, float, float, f
 extern s16 SCENE_DESCENT_STARTED;
 extern s16 SCENE_DESCENT_FRAME;
 extern u8 SCENE_DESCENT_SCRIPT[], SCENE_DESCENT_PATH0[], SCENE_DESCENT_PATH1[], SCENE_DESCENT_PATH2[];
-extern int SCENE_DESCENT_SOUND;
+extern void *SCENE_DESCENT_SOUND;
 extern void SCENE_RESET_PATH(void), SCENE_SELECT_VIEW(int), SCENE_PLACE_ACTOR(Actor *, float, float, float);
 extern void SCENE_MOVE_ALONG_PATH(Actor *, void *, int, float);
-extern int op_oef2_se_on(int, int, int);
+extern int op_oef2_se_on(void *, int, int);
 
 extern s16 SCENE_OPENING_FRAME;
 extern s16 SCENE_OPENING_STARTED;
@@ -104,35 +105,35 @@ extern int SCENE_ENABLE_PART_A, SCENE_ENABLE_PART_B;
 #endif
 extern Actor SCENE_EXTRA_ACTOR, SCENE_AUX_ACTORS[];
 extern u8 SCENE_BLACK[];
-extern void SCENE_RESET_SCRIPT(void), Ch_ModelSetHide(int, int, int),
+extern void SCENE_RESET_SCRIPT(void), Ch_ModelSetHide(void *, int, int),
     yiRenderDisable(int), yiGetBackColor(void *);
 extern void SCENE_HIDE_TARGETS(Actor *, int), SCENE_SHOW_ACTOR(Actor *, int),
     SCENE_SHOW_ACTORS(Actor *, int, int);
 
-extern int SCENE_MOTION_RESOURCE, SCENE_OPENING_SOUND, SCENE_OPENING_MODE, SCENE_OPENING_BUSY;
+extern void *SCENE_MOTION_RESOURCE, *SCENE_OPENING_SOUND;
+extern int SCENE_OPENING_MODE, SCENE_OPENING_BUSY;
 extern s16 SCENE_OPENING_REMAINING;
 extern u8 SCENE_OPENING_SCRIPT[], SCENE_OPENING_PARTICLE[];
-extern void TkSetVibrateStream(int, int, int), SCENE_PREPARE_ACTORS(Actor *, int), SCENE_UPDATE_OPENING(void);
-extern void Ch_ElemGetPos(int, int, int, float *);
+extern void TkSetVibrateStream(int, int, void *), SCENE_PREPARE_ACTORS(Actor *, int), SCENE_UPDATE_OPENING(void);
+extern void Ch_ElemGetPos(void *, int, void *, float *);
 extern float MsGetChrGround(int);
 extern float *SCENE_GET_LAYER(int);
 extern void SCENE_SET_LAYER_SCALE(float *, int, int, float, float), SCENE_CLEAR_LAYER(float *);
 
-extern void TkSetVibrateStream(int, int, int), Ch_ElemGetPos(int, int, int, float *);
 extern void SCENE_SET_LAYER_SCALE(float *, int, int, float, float), SCENE_CLEAR_LAYER(float *);
 extern float *SCENE_GET_LAYER(int);
-extern int SCENE_MOTION_RESOURCE;
+extern void *SCENE_MOTION_RESOURCE;
 extern s16 SCENE_FINALE_STARTED;
 extern s16 SCENE_FINALE_FRAME, SCENE_FADE_FRAME;
 extern u8 SCENE_FINALE_SCRIPT[], SCENE_FINALE_EFFECT_A[], SCENE_FINALE_EFFECT_B[];
-extern int SCENE_FINALE_SOUND;
+extern void *SCENE_FINALE_SOUND;
 extern float SCENE_ORIGINAL_CENTER[4];
 extern void sceVu0CopyVector(float *, float *), pppGetRotMatrixY(float (*)[4], int),
     sceVu0ApplyMatrix(float *, float (*)[4], float *);
 
 extern s16 SCENE_BURST_FRAME, SCENE_BURST_SHOTS, SCENE_BURST_DELAY;
 extern s16 SCENE_BURST_STARTED;
-extern int SCENE_BURST_SOUND;
+extern void *SCENE_BURST_SOUND;
 extern u8 SCENE_BURST_SCRIPT[], SCENE_BURST_A[], SCENE_BURST_B[], SCENE_BURST_C[], SCENE_BURST_BASE[],
     SCENE_BURST_TEXTURE[];
 extern float SCENE_BURST_POSITIONS[2][4];
@@ -164,7 +165,7 @@ extern float frnd(void);
 
 extern s16 SCENE_ASCENT_FRAME;
 extern s16 SCENE_ASCENT_STARTED;
-extern int SCENE_ASCENT_SOUND;
+extern void *SCENE_ASCENT_SOUND;
 extern u8 SCENE_ASCENT_SCRIPT[], SCENE_ASCENT_FLASH[], SCENE_ASCENT_OBJECTS[][0x80];
 extern float eff_sin_t[4096];
 static inline float sampleAngle(u32 angle) { return eff_sin_t[(angle >> 4) & 4095]; }
@@ -219,7 +220,8 @@ extern s16 SCENE_GATHER_FRAME;
 #define SQRT_FLOAT(r, x) \
     OVL_SQRT_ORDERED(r, x)
 extern s16 SCENE_GATHER_STARTED;
-extern int SCENE_GATHER_SOUND, SCENE_GATHER_EFFECTS[3];
+extern void *SCENE_GATHER_SOUND;
+extern int SCENE_GATHER_EFFECTS[3];
 extern u8 SCENE_GATHER_SCRIPT[], SCENE_GATHER_SCALE_EFFECT[];
 extern float SCENE_FRAME_RATIO(int, int);
 extern void SCENE_EFFECT_OFFSET(float *, s16, float), SCENE_UPDATE_OPENING(void);
@@ -240,8 +242,8 @@ extern int SCENE_ENABLE_AUX_A, SCENE_ENABLE_AUX_B, SCENE_ALTERNATE_SCRIPT;
 #endif
 extern u8 SCENE_ENDING_SCRIPTS[][0x48], SCENE_SPARK_TEXTURE[];
 extern void SCENE_RESET_SPARKS(void), SCENE_REFRESH_ACTORS(Actor *, int), MsGetChrScale(int, float *),
-    Ch_SetOrgMatrix(int, int), SCENE_TICK_SPARK(void *);
-extern float Ch_GetDataScale(int), MsGetChrGround(int);
+    Ch_SetOrgMatrix(void *, void *), SCENE_TICK_SPARK(void *);
+extern float Ch_GetDataScale(void *), MsGetChrGround(int);
 extern Spark *SCENE_ALLOCATE_SPARK(void);
 #define variedSpark(center, range) (((frnd() - 1.0f) - (center)) * (range))
 typedef float Position[4];
@@ -255,7 +257,8 @@ typedef struct {
 extern s16 SCENE_STORM_STARTED;
 extern s16 SCENE_STORM_FRAME;
 extern u8 SCENE_STORM_SCRIPT[];
-extern int SCENE_STORM_SOUND, SCENE_BEAM_COUNT;
+extern void *SCENE_STORM_SOUND;
+extern int SCENE_BEAM_COUNT;
 extern Position SCENE_STORM_DIRS[3], SCENE_STORM_PATHS[3][3], SCENE_FINISH_PATH[2];
 extern float SCENE_STORM_MATRICES[3][4][4], SCENE_CAMERA_KEYS[6], SCENE_CAMERA_TARGET[6];
 extern Beam SCENE_BEAMS[512];

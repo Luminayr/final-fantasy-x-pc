@@ -16,7 +16,7 @@ extern void shape_draw_work_reset_packet(P8Task *);
 extern void fn_ovl_0b58(P8Task *);
 extern void burst_breath_main_task(P8Task *);
 extern void effect_targets_sort_list(int, int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, int);
 extern void simple_particle_pool_init(void *, int);

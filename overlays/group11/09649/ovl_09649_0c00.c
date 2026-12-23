@@ -6,7 +6,7 @@ extern s32 D_01B0D6B4;
 extern u8 D_01B13FE0[];
 extern u8 D_01BE9C10[];
 
-extern void effect_targets_init_battle(void);
+extern void effect_targets_init_battle(int);
 extern void effect_save_screen_color(void);
 extern void effect_task_pool_init(void);
 extern void effect_list_pool_init(void);

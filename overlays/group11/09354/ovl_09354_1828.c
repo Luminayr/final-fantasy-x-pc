@@ -29,7 +29,7 @@ extern int g_ovl_flags_0f48;
 extern u8 g_ovl_mgr[];
 extern void *g_ovl_res;
 
-extern void op_et_bindeff_off(int);
+extern void op_et_bindeff_off(void *);
 extern void fn_ovl_2c38(void *);
 extern void fn_ovl_2ca8(void *);
 extern void fn_ovl_31b0(void *);

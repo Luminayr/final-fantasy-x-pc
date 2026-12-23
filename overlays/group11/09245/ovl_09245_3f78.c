@@ -16,12 +16,12 @@ extern void *D_01B00668;
 extern HeapCfg *D_01B0E3BC;
 extern void *D_01B0E3C0;
 
-void ego_targets_init_battle(void);
+void ego_targets_init_battle(int);
 void EgoTaskTag_init(void *);
 void func_01B05118(void *);
 void ego_effect_start_task(void *);
 
-int heave_init(void)
+int heave_init(int effectId)
 {
     struct {
         void *a;
@@ -32,7 +32,7 @@ int heave_init(void)
 
     u8 *base;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     base = D_01CBA630;
     D_01B0E3C0 = base;
     D_01B0004C = base + 0x40000;

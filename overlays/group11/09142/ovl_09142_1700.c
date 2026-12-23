@@ -8,7 +8,7 @@ extern OvlDraw70 D_01B00E90;
 extern void *D_01B00854;
 extern void *D_01B00828;
 
-int op1_mdc_ref_nolight(void *mdc, void *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
+uptr op1_mdc_ref_nolight(void *mdc, void *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
 
 void death_draw_glow_model(float f20)
 {

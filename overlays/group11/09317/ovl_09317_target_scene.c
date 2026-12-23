@@ -32,7 +32,7 @@ typedef struct {
     u8 pad14D[3]; /* The second emitter starts at offset 0x150. */
 } Emitter_09317;
 
-extern u8 cameraInit[] __asm__(PORT_SYMBOL("D_01B010A0"));
+extern u8 cameraInit[] __asm__(OVERLAY_SYMBOL("D_01B010A0"));
 extern Collection D_01B009F0;
 extern Transform_09317 D_01B011E0[4];
 extern Emitter_09317 D_01B01420[2];

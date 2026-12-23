@@ -34,7 +34,7 @@ void *effect_target_get_weapon_handle(int a0, int a1);
 float Ch_GetDataScale(void *a0);
 void effect_color_flash_start(void *a0, int a1);
 float curve_blend_5pt(float f0, float f1, float f2, float f3, float f4, float f5);
-float float_table_sample_smooth(float f0, void *a0, int a1, int a2);
+float float_table_sample_smooth(void *a0, int a1, int a2, float f0);
 float vec3_distance(void *a0, void *a1);
 void vec3_dir_to_pitch_yaw(void *a0, void *a1, void *a2);
 void animated_trail_draw(void *a0, void *a1, void *a2);
@@ -282,9 +282,9 @@ void banishing_blade_path_task(PathTask *arg)
     }
     if (path->spline.frames >= 0) {
         float t = curve_blend_5pt(6.0f, 2.0f, 1.5f, 4.0f, 0.0f, (float)path->spline.frames / 50.0f);
-        pos[0] = float_table_sample_smooth(t, &path->startCopy[0], 7, 4);
-        pos[1] = float_table_sample_smooth(t, &path->startCopy[1], 7, 4);
-        pos[2] = float_table_sample_smooth(t, &path->startCopy[2], 7, 4);
+        pos[0] = float_table_sample_smooth(&path->startCopy[0], 7, 4, t);
+        pos[1] = float_table_sample_smooth(&path->startCopy[1], 7, 4, t);
+        pos[2] = float_table_sample_smooth(&path->startCopy[2], 7, 4, t);
         if (path->spline.mode == 2) {
             if (vec3_distance(path->moving.trans.f, pos) > 0.0f) {
                 vec3_dir_to_pitch_yaw(path->moving.rot.f, path->moving.trans.f, pos);

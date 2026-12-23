@@ -20,17 +20,17 @@ extern void *g_ovl_ptr_4cf0;
 extern void *g_ovl_ptr_4cf4;
 
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, float, int, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_target_get_pos(int, void *, int);
 extern float effect_target_get_yaw(int);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern int effect_target_get_chr_id(int);
 extern void effect_color_flash_start(void *, int);
-extern void effect_screen_fade_gray_start(P8Fade *, int, int, float, float);
+extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 extern void effect_set_map_color_mod(int);
 extern int effect_target_get_motion_level(int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_motion_particles_wait_done_task(P8Task *);
 
@@ -48,7 +48,7 @@ int boss_gaze_scene_init(void)
     mgr->cfg = P8ParticleConfig(g_ovl_res, 0);
     particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_4cf0, 0x40000);
     ctx = &g_ovl_ctx[0];
-    particle_mgr_start(mgr, ctx, 0, 0.8f, 0, 0, 0);
+    particle_mgr_start(mgr, ctx, 0, 0, 0, 0, 0.8f);
     effect_target_get_pos(-1, &ctx->trans.v.x, 0);
     ctx->rot.v.y = effect_target_get_yaw(-1);
     ctx->trans.v.y -= 20.0f;
@@ -76,7 +76,7 @@ int boss_gaze_scene_init(void)
         scale = 0.12f;
     }
     ctx = &g_ovl_ctx[1];
-    particle_mgr_start(mgr, ctx, 1, scale, 60, 0, effect_apply_damage_all);
+    particle_mgr_start(mgr, ctx, 1, 60, 0, effect_apply_damage_all, scale);
     effect_target_get_pos(0, &ctx->trans.v.x, 1);
     ctx->rot.v.y = effect_target_get_yaw(0);
     {
@@ -85,8 +85,8 @@ int boss_gaze_scene_init(void)
         ctx->attachment = q2;
     }
     fade = g_ovl_fade;
-    effect_screen_fade_gray_start(&fade[0], 30, 0, 1.0f, 0.5f);
-    effect_screen_fade_gray_start(&fade[1], 30, 80, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(&fade[0], 1.0f, 0.5f, 30, 0);
+    effect_screen_fade_gray_start(&fade[1], 0.5f, 1.0f, 30, 80);
     effect_set_map_color_mod(1);
     {
         int idx = effect_target_get_motion_level(-1);

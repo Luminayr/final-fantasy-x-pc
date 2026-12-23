@@ -37,9 +37,9 @@ extern u8 D_01B07AE8[];
 extern Work09393_09393_1140 *D_01B07C10;
 
 float op_random_p(float);
-void particle_mgr_start(void *, void *, int, int, float, int, void *);
+void particle_mgr_start(void *, void *, int, int, int, void *, float);
 void effect_screen_shake_start(ParticleShake *, int);
-void effect_screen_fade_gray_start(void *, int, int, float, float);
+void effect_screen_fade_gray_start(void *, float, float, int, int);
 
 void hellbiter_boss_impact_cb(void)
 {
@@ -52,7 +52,7 @@ void hellbiter_boss_impact_cb(void)
 
     for (i = 0; i < 5; i++) {
         particle_mgr_start(D_01B07AE8, ctx, 2, D_01B005E0[i],
-                      (op_random_p(0.5f) + 1.0f) * 0.15f, 0, 0);
+                      0, 0, (op_random_p(0.5f) + 1.0f) * 0.15f);
         ctx->fC4 = w->unk1A14;
         {
             Vec4 *vp = &ctx->pos;
@@ -75,6 +75,6 @@ void hellbiter_boss_impact_cb(void)
     sub->curve[1][1] = 5.0f;
     sub->flags |= 3;
     sub->delay = 0xC;
-    effect_screen_fade_gray_start(sub2, 0x1E, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(sub2, 1.0f, 0.5f, 0x1E, 0);
     sub2->f14 = 0.65f;
 }

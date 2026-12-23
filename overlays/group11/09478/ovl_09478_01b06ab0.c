@@ -4,7 +4,7 @@
 
 
 extern void particle_mgr_free(void *, void *);
-extern void particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 
 void zanmato_slash_wave_start(void)
 {

@@ -38,13 +38,13 @@ void effect_target_get_pos(int a0, float *a1, int a2);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 void effect_set_map_color_mod(int a0);
 void effect_sound_seq_init(void *a0, void *a1, void *a2);
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_enqueue(P8Task *a0);
 void particle_mgr_init(void *a0, void *a1, void *a2, int a3);
 void *particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float a6);
 void vec3_dir_to_pitch_yaw(float *a0, float *a1, float *a2);
 float vec3_distance(float *a0, float *a1);
-void effect_screen_fade_gray_start(void *a0, int a1, int a2, float a3, float a4);
+void effect_screen_fade_gray_start(void *a0, float a3, float a4, int a1, int a2);
 
 int cone_breath_scene_init(void)
 {
@@ -103,8 +103,8 @@ int cone_breath_scene_init(void)
         obj->attachment = base + (i * 0x40 + 0x18E040);
     }
 
-    effect_screen_fade_gray_start(&D_01B06C90[0], 0x20, 0, 1.0f, 0.5f);
-    effect_screen_fade_gray_start(&D_01B06C90[1], 0x20, 0x94, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(&D_01B06C90[0], 1.0f, 0.5f, 0x20, 0);
+    effect_screen_fade_gray_start(&D_01B06C90[1], 0.5f, 1.0f, 0x20, 0x94);
     effect_set_map_color_mod(1);
     D_01B06D18 = 0x1D;
     D_01B06D1C = 0x59;

@@ -17,7 +17,7 @@ typedef struct {
     int wB14;
 } Ovl9120Eff_09120;
 
-extern void fire_burst_task(void);
+extern void fire_burst_task(void *);
 extern void EgoTask_init(void *msg);
 extern void EgoTaskTag_push_back(void *msg);
 extern void fn_ovl_34e0(void *msg);

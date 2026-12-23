@@ -31,7 +31,7 @@ extern u8 g_sym_0b70[];
 extern u8 g_sym_2580[];
 extern u8 g_sym_2640[];
 
-extern void anima_summon_event_camera_task(void);
+extern void anima_summon_event_camera_task(void *);
 extern void EgoTask_init(void *);
 extern void EgoTaskTag_push_back(void *);
 extern void fn_01b11310(void *);

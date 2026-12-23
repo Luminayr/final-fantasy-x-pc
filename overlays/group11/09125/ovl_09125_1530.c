@@ -23,7 +23,7 @@ extern HeapCfg *D_01B0B02C;
 extern u8 D_01B69B80[];
 extern u8 D_01C69B80[];
 
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void EgoTaskTag_init(void *);
 extern void func_01B01DA8(void *);
 extern void elemental_spell_ego_scene_init(void *);
@@ -35,11 +35,11 @@ static __inline__ void call_9f60(void *a0)
     EgoTaskTag_init(m);
 }
 
-int ego_effect_init_with_stream_1m(void)
+int ego_effect_init_with_stream_1m(int effectId)
 {
     void *m0[2];
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     D_01B0004C = D_01C69B80;
 
     call_9f60(D_01B00830);

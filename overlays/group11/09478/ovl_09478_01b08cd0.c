@@ -1,7 +1,7 @@
 #include "common.h"
 
-extern s32 effect_target_get_handle(s32);
-extern void fn_00110300(s32, float);
+extern void *effect_target_get_handle(s32);
+extern void fn_00110300(void *, float);
 
 void effect_target_set_rot(s32 a0, float f12) {
     fn_00110300(effect_target_get_handle(a0), f12);

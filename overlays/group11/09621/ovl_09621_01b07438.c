@@ -11,7 +11,7 @@ typedef struct S7438Obj {
     void *p4C;
 } S7438Obj;
 
-extern void jecht_shot_caster_motion_task(void);
+extern void jecht_shot_caster_motion_task(void *);
 extern void EgoTask_init(void *a0);
 extern void EgoTaskTag_push_back(void *a0);
 extern u8 D_01B00B80[];

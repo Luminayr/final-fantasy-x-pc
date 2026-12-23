@@ -18,7 +18,7 @@ void particle_mgr_init(P8PppMgr *, void *, void *, int);
 void dragon_fang_init_state(void);
 void effect_script_start(EffectScript *, EffectScriptWord *);
 void effect_set_map_color_mod(int);
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_enqueue(P8Task *);
 
 #define SHARED_FN effect_script_work_scene_init

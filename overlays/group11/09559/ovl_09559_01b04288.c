@@ -5,9 +5,9 @@
 extern char D_01B0B4D0[];
 extern char D_01B0B6F0[];
 
-void effect_debug_error_screen(int, const char *, int);
+void effect_debug_error_screen(int, char *, int);
 float curve_blend_5pt(float, float, float, float, float, float);
-float float_table_sample_smooth(float, float *, int, int);
+float float_table_sample_smooth(float *, int, int, float);
 
 void effect_camera_depth_step_table(CameraDepth *a0, float *a1);
 void effect_camera_depth_step_table_eased(CameraDepth *a0, float *a1);
@@ -37,7 +37,7 @@ void effect_camera_depth_step_table(CameraDepth *a0, float *a1) {
     float *p = a0->values;
     if (--a0->remaining != 0) {
         a0->phase += a0->step;
-        *a1 = float_table_sample_smooth(a0->phase, p, a0->count, 1);
+        *a1 = float_table_sample_smooth(p, a0->count, 1, a0->phase);
     } else {
         a0->mode = 0;
         p += a0->count - 1;
@@ -56,7 +56,7 @@ void effect_camera_depth_step_table_eased(CameraDepth *a0, float *a1) {
         if (t >= (float)a0->count) {
             t = (float)a0->count - 1e-6;
         }
-        *a1 = float_table_sample_smooth(t, p, a0->count, 1);
+        *a1 = float_table_sample_smooth(p, a0->count, 1, t);
     } else {
         a0->mode = 0;
         p += a0->count - 1;

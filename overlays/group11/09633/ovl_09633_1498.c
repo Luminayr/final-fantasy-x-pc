@@ -92,7 +92,7 @@ extern s32 effect_target_get_chr_id(s32);
 extern void particle_mgr_init(void *, void *, void *, s32);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);
 extern void effect_set_map_color_mod(s32);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void animated_particle_pool_init(void *, s32);
 extern void shape_draw_work_reset(void);
@@ -117,7 +117,7 @@ extern void effect_chr_load_start(s32);
 extern void *effect_chr_alloc_with_mgrp(s32);
 extern void mtx_scale_xyz(void *, float);
 extern void effect_target_set_org_mtx_scale(s32, float);
-extern void effect_screen_fade_gray_start(void *, s32, s32, float, float);
+extern void effect_screen_fade_gray_start(void *, float, float, s32, s32);
 extern void effect_color_flash_start(void *, s32);
 
 void dark_magus_summon_script_task(P8Task *a0);
@@ -345,7 +345,7 @@ void dark_magus_summon_brighten_flash(void)
     Work9633 *w = D_01B0A270;
     ColorTrack *a;
 
-    effect_screen_fade_gray_start(w->b1BB0, 1, 0, 1.0f, 1.2f);
+    effect_screen_fade_gray_start(w->b1BB0, 1.0f, 1.2f, 1, 0);
     a = &w->objA[0];
     a->start[2] = 0xFF;
     a->start[1] = 0xFF;

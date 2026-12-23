@@ -13,19 +13,19 @@ typedef struct {
 extern int g_5394;
 extern int g_5398;
 
-extern void effect_task_free(void);
+extern void effect_task_free(void *);
 extern void effect_target_get_opt_pos(int, int, Vec4 *);
 extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 
-void effect_timed_opt1_particle_burst_task(void)
+void effect_timed_opt1_particle_burst_task(void *task)
 {
     Vec4 pos;
     int i;
     int trigger;
 
     if (g_5328 & 0x8000) {
-        effect_task_free();
+        effect_task_free(task);
         return;
     }
     g_5394++;

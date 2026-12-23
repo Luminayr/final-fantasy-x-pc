@@ -8,7 +8,7 @@ typedef struct S6960Obj {
     void *p88C;
 } S6960Obj;
 
-extern void jecht_shot_camera_task(void);
+extern void jecht_shot_camera_task(void *);
 extern void EgoTask_init(void *a0);
 extern void EgoTaskTag_push_back(void *a0);
 extern u8 D_01B00B80[];

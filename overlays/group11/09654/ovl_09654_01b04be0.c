@@ -9,7 +9,7 @@ extern void g_fn_4398(DelayedRibbon *);
 extern void *effect_task_alloc(void *);
 extern void effect_task_enqueue(void *);
 extern u8 *particle_obj_pool_alloc(void);
-extern void effect_target_get_bone_pos(int, u32, int, void *);
+extern void effect_target_get_bone_pos(int, u32, void *, void *);
 extern float effect_target_get_ground_y(int);
 extern void *effect_target_get_handle(int);
 struct Chr;

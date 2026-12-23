@@ -3,7 +3,7 @@
 #include "ovl_msg_types.h"
 #include "externs.h"
 extern void seed_burst_seed_task(void *);
-extern void *sceVu0CopyVector(void *, void *);
+extern void sceVu0CopyVector(void *, void *);
 extern void func_01B06EB0(void *);
 
 

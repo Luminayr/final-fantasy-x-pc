@@ -11,7 +11,7 @@ extern u8 *D_01B094A8;
 extern u8 D_01B09360[];
 extern int D_01B00838[];
 
-void effect_target_get_bone_pos(int a0, int a1, int a2, void *a3);
+void effect_target_get_bone_pos(int a0, int a1, void *a2, void *a3);
 void model_trail_draw(void *a0, void *a1, void *a2);
 void op_et_tex_load_triger(int a0);
 int MsPauseChrEffectAll(int a0);
@@ -19,7 +19,7 @@ void func_0029A878(void);
 void effect_color_flash_start(void *a0, int a1);
 void **particle_mgr_get_shape_anim(void *a0, int a1);
 void model_trail_init(ModelTrail *trail, TrailRes *resource);
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_enqueue(P8Task *);
 void bahamut_summon_back_color_lerp_start(void *a0, int a1);
 void bahamut_summon_draw_fading_model(void);

@@ -28,7 +28,7 @@ extern char D_01B03B10[];
 
 void Sg_Flash(int, int, int, int);
 int func_01B03748(char *, ...);
-void func_01B03778(char *);
+void func_01B03778(char *, ...);
 void timed_effect_ring_update(void *);
 int timed_effect_ring_end(void *);
 

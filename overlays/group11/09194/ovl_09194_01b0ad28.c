@@ -51,7 +51,7 @@ typedef struct {
 } ArgAd28;
 
 extern EgoClass g_vtbl_ad28; /* EgoLzrMv */
-extern u32 MsGetChrModelID(void *);
+extern u32 MsGetChrModelID(int);
 struct Chr;
 
 void EgoLzrMv_init_with_mdc(ArgAd28 *a0) {
@@ -96,7 +96,7 @@ void EgoLzrMv_init_with_mdc(ArgAd28 *a0) {
             v0->f26 = 0;
             v0->f24 = 0;
             {
-                void *arg0;
+                int arg0;
                 v1 = a0->f14;
                 arg0 = a2->f54;
                 n->fE8 = 0;

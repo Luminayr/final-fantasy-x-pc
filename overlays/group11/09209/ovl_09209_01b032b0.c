@@ -18,7 +18,7 @@ extern u8 D_01B0BC30[];
 extern Ovl09209State_01b032b0 *D_01B0BD58;
 
 extern void diamond_dust_get_hand_pos(void *);
-extern void particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 
 static inline void copy_vec(void *dst, void *src)
 {

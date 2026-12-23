@@ -6,7 +6,7 @@ extern ParticleScene9607 *D_01B0A988;
 
 void effect_task_free(P8Task *a0);
 void particle_mgr_free(void *a0, void *a1);
-extern s32 particle_mgr_start(void *, ParticleModel *, int, int, int, ParticleModelUpdate, float);
+extern void *particle_mgr_start(void *, ParticleModel *, int, int, int, ParticleModelUpdate, float);
 
 void dark_hellfire_slab_emitter_stop(void)
 {

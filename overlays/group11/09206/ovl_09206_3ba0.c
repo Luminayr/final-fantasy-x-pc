@@ -9,7 +9,7 @@ extern struct Chr *effect_target_get_weapon_handle(s32, s32);
 extern void effect_target_set_effect_level(s32, s32);
 extern void effect_target_set_visible(s32, s32);
 extern void effect_set_opponents_visible(s32);
-extern void effect_target_set_org_mtx(s32, s32);
+extern void effect_target_set_org_mtx(s32, void *);
 extern void effect_chr_dispose_with_mgrp(s32);
 extern void effect_motion_seq_end(void *, s32);
 extern void effect_camera_free(void);

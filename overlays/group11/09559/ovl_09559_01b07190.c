@@ -46,7 +46,7 @@ extern Env7190 *g_PppCurrentHeapMgr;
 extern float D_01B0D210[3];
 extern s32 g_SgPacketPtr;
 struct OpMdDrawReq;
-extern int op1_md_draw(void *a, struct OpMdDrawReq *req);
+extern void *op1_md_draw(void *a, struct OpMdDrawReq *req);
 
 void scene_draw_formation_ground_model(void)
 {

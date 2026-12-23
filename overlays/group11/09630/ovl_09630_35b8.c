@@ -4,14 +4,14 @@
 #include "ovl_resident.h"
 extern int D_01B0BF40;
 extern P8PppMgr D_01B0BF48;
-extern int D_01B0BF8C;
+extern void *D_01B0BF8C;
 extern MeshEffect09630 *D_01B0C0B0;
 extern void *D_01B0C0B8;
 extern void *D_01B0C0BC;
 
 struct Chr;
 extern struct Chr *effect_target_get_handle(int);
-extern int particle_mgr_update(void *, int);
+extern int particle_mgr_update(void *, void *);
 
 void shiva_summon_particle_task(void)
 {

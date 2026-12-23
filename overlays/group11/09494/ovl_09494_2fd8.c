@@ -38,7 +38,7 @@ extern ObjA310_09494_2fd8 *D_01B0A310;
 
 extern void blitz_ace_ball_shot_sparks_emit(void);
 extern void particle_mgr_free(void *, void *);
-extern void particle_mgr_start(void *, void *, float, int, int, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_color_flash_start(ColorTrack *, int);
 extern void effect_target_set_visible(int, int);
 
@@ -74,7 +74,7 @@ void blitz_ace_ball_shot_update(void)
         Sub390 *f390 = &s2->f390;
         u8 *a228 = D_01B0A228;
         particle_mgr_free(a228, s2->f130);
-        particle_mgr_start(a228, f390, 0.02f, 3, 0, 0, effect_apply_damage_all);
+        particle_mgr_start(a228, f390, 3, 0, 0, effect_apply_damage_all, 0.02f);
         {
 
             float *f460 = s2->f390.fD0;

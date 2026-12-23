@@ -27,18 +27,18 @@ extern void *D_01B0E160;
 extern u8 D_01BB60D0[];
 extern u8 D_01DB60D0[];
 
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void ego_effect_start_task(void *);
 extern void func_01B03C08(Arg8_09316_2da0 *);
 extern void EgoTaskTag_init(Arg4 *);
 
-int leaping_swing_init(void)
+int leaping_swing_init(int effectId)
 {
     Arg8_09316_2da0 a0;
     Arg4 a1;
     u8 *p;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     p = D_01DB60D0;
     D_01B0E160 = p;
     D_01B0004C = p + 0x40000;

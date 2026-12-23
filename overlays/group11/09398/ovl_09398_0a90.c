@@ -31,13 +31,13 @@ extern void effect_target_get_pos(int, P8Vec *, int);
 extern void effect_target_get_btl_pos(int, P8Vec *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_sound_seq_init(void *, void *, void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
-extern void particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, void *);
+extern void particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, void *, float);
 extern void vec3_dir_to_pitch_yaw(P8Vec *, P8Vec *, P8Vec *);
 extern float vec3_distance(P8Vec *, P8Vec *);
-extern void effect_chr_path_start(P8CharacterPath *, int, P8Vec *, float, float, float, int);
+extern void effect_chr_path_start(P8CharacterPath *, int, P8Vec *, int, float, float, float);
 extern void animated_particle_pool_init(void *, int);
 extern void effect_sound_follower_start(P8SoundFollower *, void *, void *, int);
 
@@ -66,7 +66,7 @@ int bulldoze_scene_init(void)
     v1.v.y = v0.v.y;
     s0 = (s32)(vec3_distance(&v0, &v1) / 5.0f);
     o6360 = &D_01B06360;
-    effect_chr_path_start(o6360, -1, &v1, 0.2f, 1.1f, 1.0f, s0);
+    effect_chr_path_start(o6360, -1, &v1, s0, 0.2f, 1.1f, 1.0f);
     o6360->motion.done = 1;
     o6360->onStep = bulldoze_path_dust_cb;
     vec3_dir_to_pitch_yaw(&v2, &v0, &v1);
@@ -77,7 +77,7 @@ int bulldoze_scene_init(void)
     }
     D_01B06484 = 0;
     eff = &D_01B06730;
-    particle_mgr_start(mgr, eff, 2, 0.1f, 10, 0, effect_apply_damage_all);
+    particle_mgr_start(mgr, eff, 2, 10, 0, effect_apply_damage_all, 0.1f);
     effect_target_get_pos(0, &eff->trans, 0);
     eff->trans.v.y -= 15.0f;
     ang = v2.v.y + 3.1415927f;
@@ -91,7 +91,7 @@ int bulldoze_scene_init(void)
     effect_sound_seq_init(q, &D_01B0BF40, D_01B005F8);
     eff->attachment = q;
     eff = &D_01B06600;
-    particle_mgr_start(mgr, eff, 1, 0.15f, D_01B06480 + 4, 0, 0);
+    particle_mgr_start(mgr, eff, 1, D_01B06480 + 4, 0, 0, 0.15f);
     effect_target_get_pos(0, &eff->trans, 0);
     VEC_COPY(&eff->trans, &v1);
     {

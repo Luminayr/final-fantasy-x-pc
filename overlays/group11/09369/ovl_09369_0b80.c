@@ -30,10 +30,10 @@ extern unsigned char *g_ovl_ptr_62d0;
 extern unsigned char *g_ovl_ptr_62d4;
 extern unsigned char g_ovl_res[];
 
-extern void boss_flash_death_burst_task(void);
+extern void boss_flash_death_burst_task(void *);
 extern void effect_targets_init_field(int);
 extern void effect_set_map_color_mod(int);
-extern Ovl09369Task *effect_task_alloc(void (*)(void));
+extern Ovl09369Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(Ovl09369Task *);
 extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
 extern void effect_screen_fade_gray_start(Ovl09369Fade *, float, float, int, int);

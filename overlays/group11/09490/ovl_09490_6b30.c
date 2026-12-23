@@ -18,16 +18,16 @@ typedef struct {
 typedef struct {
     u8 pad00[0x10];
     List6B30 list;
-    s32 unk20;
+    void *unk20;
     Cmd6B30 *cmds;
     s32 idx;
     s32 wait;
     u16 flags;
 } Ctrl6B30;
 
-extern void effect_se_play(s32, s32, s16, s16);
-extern void effect_se_3d_play(s32, s32, Ctrl6B30 *, s16);
-extern s32 effect_se_3d_move(s32, s32, Ctrl6B30 *, s16);
+extern void effect_se_play(void *, s32, s16, s16);
+extern void effect_se_3d_play(void *, s32, Ctrl6B30 *, s16);
+extern s32 effect_se_3d_move(void *, s32, Ctrl6B30 *, s16);
 extern void effect_list_push_back(List6B30 *, Cmd6B30 *);
 extern void effect_list_remove(List6B30 *, Cmd6B30 *);
 extern void effect_list_iter_next(List6B30 *);

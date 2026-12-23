@@ -47,13 +47,13 @@ void effect_target_get_pos(int a0, float *a1, int a2);
 void effect_target_set_draw_en_effect(int a0, int a1);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 void effect_set_map_color_mod(int a0);
-P8Task *effect_task_alloc(P8TaskFn);
+P8Task *effect_task_alloc(void *);
 void effect_task_enqueue(P8Task *a0);
 void particle_mgr_init(void *a0, void *a1, void *a2, int a3);
 void *particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float a6);
 void simple_particle_pool_init(void *a0, int a1);
 void effect_color_flash_start(void *a0, int a1);
-void effect_screen_fade_gray_start(void *a0, int a1, int a2, float a3, float a4);
+void effect_screen_fade_gray_start(void *a0, float a3, float a4, int a1, int a2);
 void effect_sound_follower_start(P8SoundFollower *a0, void *a1, void *a2, int a3);
 
 int dissolve_death_alt_scene_init(void)
@@ -137,9 +137,9 @@ int dissolve_death_alt_scene_init(void)
     D_01B07FE0.fix = 0;
     effect_color_flash_start(&D_01B07FE0, 0x18);
 
-    effect_screen_fade_gray_start(&D_01B08080[0], 0x5A, 0, 1.0f, 0.45f);
+    effect_screen_fade_gray_start(&D_01B08080[0], 1.0f, 0.45f, 0x5A, 0);
     D_01B08080[0].f14 = 0.5f;
-    effect_screen_fade_gray_start(&D_01B08080[1], 0x5A, 0x15E, 0.45f, 1.0f);
+    effect_screen_fade_gray_start(&D_01B08080[1], 0.45f, 1.0f, 0x5A, 0x15E);
     D_01B08080[1].f04 = 0.5f;
 
     effect_set_map_color_mod(1);

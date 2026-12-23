@@ -18,7 +18,9 @@ typedef struct P7Targets {
     int mode;           /* 0x00C 0: battle chr ids, 1: ids[] / handles[] set by effect_targets_init_field */
     void *handle;       /* 0x010 owner handle */
     u8 ids[48];         /* 0x014 */
-    void *handles[105]; /* 0x044 indexed by chr id */
+    void *handles[48];  /* 0x044 indexed by chr id */
+    int damage[56];     /* 0x104 P8Targets.dmg */
+    int total;          /* 0x1E4 */
     int arg;            /* 0x1E8 */
 } P7Targets;
 

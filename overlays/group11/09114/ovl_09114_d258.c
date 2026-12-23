@@ -210,7 +210,7 @@ extern ResourceNode D_01B0AB50[6];
 
 extern SceneControllerState D_01B0ACA8; /* Updated by ixion_summon_camera_task. */
 extern AnimationPrograms *D_01B1EB7C;
-extern AnimationPrograms *D_01B1EB7C_c62b __asm__(PORT_SYMBOL("D_01B1EB7C"));
+extern AnimationPrograms *D_01B1EB7C_c62b __asm__(OVERLAY_SYMBOL("D_01B1EB7C"));
 
 extern void Ch_MotionSetHokan(struct Chr *, int);
 extern struct Chr *MsGetWeaponHandle(int, int);
@@ -263,16 +263,16 @@ extern void func_01B1C7E0(void *);
 extern void EgoNdPart_free(void *);
 
 
-extern ComponentTransformNode D_01B05210_c62[] __asm__(PORT_SYMBOL("D_01B05210"));
-extern ComponentTransformNode D_01B05210_g05[] __asm__(PORT_SYMBOL("D_01B05210"));
+extern ComponentTransformNode D_01B05210_c62[] __asm__(OVERLAY_SYMBOL("D_01B05210"));
+extern ComponentTransformNode D_01B05210_g05[] __asm__(OVERLAY_SYMBOL("D_01B05210"));
 /* DEBT(FAKE): Separate aliases for D_01B05120 in case 52 so ee-gcc rematerializes all three loads. */
-extern EgoIVec D_01B05120_c52y __asm__(PORT_SYMBOL("D_01B05120"));
-extern EgoIVec D_01B05120_c52z __asm__(PORT_SYMBOL("D_01B05120"));
+extern EgoIVec D_01B05120_c52y __asm__(OVERLAY_SYMBOL("D_01B05120"));
+extern EgoIVec D_01B05120_c52z __asm__(OVERLAY_SYMBOL("D_01B05120"));
 
-extern EgoIVec D_01B05150_c52 __asm__(PORT_SYMBOL("D_01B05150"));
-extern EgoVec D_01B04DC0_c52[] __asm__(PORT_SYMBOL("D_01B04DC0"));
-extern EgoIVec D_01B05150_c52b __asm__(PORT_SYMBOL("D_01B05150"));
-extern u8 D_01B00CA0_c93[] __asm__(PORT_SYMBOL("D_01B00CA0"));
+extern EgoIVec D_01B05150_c52 __asm__(OVERLAY_SYMBOL("D_01B05150"));
+extern EgoVec D_01B04DC0_c52[] __asm__(OVERLAY_SYMBOL("D_01B04DC0"));
+extern EgoIVec D_01B05150_c52b __asm__(OVERLAY_SYMBOL("D_01B05150"));
+extern u8 D_01B00CA0_c93[] __asm__(OVERLAY_SYMBOL("D_01B00CA0"));
 
 #define p5210 (&D_01B05210[0])
 void ixion_summon_scene_task(ArgD258 *update)

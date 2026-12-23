@@ -37,13 +37,13 @@ extern Oef2Hdr D_01B0B1B0;
 extern u8 D_01B76600[];
 
 extern void blades_main_task(void *);
-extern void particle_apply_damage(void);
-extern void particle_apply_hit_motion_only(void);
+extern void particle_apply_damage(void *);
+extern void particle_apply_hit_motion_only(void *);
 
 float op_random(float);
 void particle_mgr_init(void *, void *, void *, int);
 void effect_target_get_pos(int, void *, int);
-void *particle_mgr_start(void *, void *, int, int, float, int, void *);
+void *particle_mgr_start(void *, void *, int, int, int, void *, float);
 int effect_target_get_chr_id(int);
 void vec3_dir_to_pitch_yaw(void *, void *, void *);
 void vec3_add_rotated_offset(void *, void *, void *);
@@ -73,8 +73,8 @@ int blades_scene_init(void)
     ctx = D_01B05150;
     effect_target_get_pos(0, &v0, 1);
     for (i = 0; i < 4; i++) {
-        particle_mgr_start(mgr, ctx, 0, D_01B00388[i], 0.15f, 0,
-                      (i == 3) ? particle_apply_damage : particle_apply_hit_motion_only);
+        particle_mgr_start(mgr, ctx, 0, D_01B00388[i], 0, (i == 3) ? particle_apply_damage : particle_apply_hit_motion_only,
+                      0.15f);
         {
             Vec4 *vp = &ctx->pos;
             MMI_COPY_VEC_A3(vp, &v0);

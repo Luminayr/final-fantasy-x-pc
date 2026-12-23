@@ -3,8 +3,8 @@
 #include "vector_ops.h"
 #include "externs.h"
 
-extern void blitz_ace_track_caster_opt8_once(void);
-extern void particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void blitz_ace_track_caster_opt8_once(void *);
+extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 
 void blitz_ace_backflip_fx_start(void)
 {

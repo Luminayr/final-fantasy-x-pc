@@ -5,19 +5,19 @@
 extern s32 D_01B06630;
 extern Oef2Hdr D_01B0C420;
 
-extern void effect_target_get_bone_pos(int, int, int, AnimatedParticleSlot *);
-extern void effect_task_free(void);
+extern void effect_target_get_bone_pos(int, int, void *, AnimatedParticleSlot *);
+extern void effect_task_free(void *);
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
-void bomb_self_destruct_emit_embers_task(void)
+void bomb_self_destruct_emit_embers_task(void *task)
 {
     int i;
 
     s32 v0 = D_01B06630;
 
     if (v0 <= 0) {
-        effect_task_free();
+        effect_task_free(task);
         return;
     }
     i = 0;

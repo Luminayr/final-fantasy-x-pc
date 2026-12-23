@@ -10,7 +10,7 @@ extern float g_ovl_f4470;
 extern u8 g_ovl_mgr[];
 extern P8PObj g_ovl_ctx[];
 
-extern void particle_mgr_start(void *, void *, int, int, float, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_target_get_pos(int, void *, int);
 extern void MsScreenOffset(float, float);
 extern int particle_mgr_update(void *, void *);
@@ -31,7 +31,7 @@ void crane_main_task(P8Task *t)
     if (g_ovl_w4460 > 0) {
         if (--g_ovl_w4460 == 0) {
             ctx = &g_ovl_ctx[0];
-            particle_mgr_start(g_ovl_mgr, ctx, 0, 0, 0.8f, 0, 0);
+            particle_mgr_start(g_ovl_mgr, ctx, 0, 0, 0, 0, 0.8f);
             effect_target_get_pos(0, &ctx->trans.v.x, 0);
             ctx->trans.v.y -= 65.0f;
         }
@@ -39,7 +39,7 @@ void crane_main_task(P8Task *t)
     if (g_ovl_w4464 > 0) {
         if (--g_ovl_w4464 == 0) {
             ctx = &g_ovl_ctx[1];
-            particle_mgr_start(g_ovl_mgr, ctx, 1, 0, 0.8f, 0, 0);
+            particle_mgr_start(g_ovl_mgr, ctx, 1, 0, 0, 0, 0.8f);
             effect_target_get_pos(0, &ctx->trans.v.x, 3);
             ctx->trans.v.y -= 10.0f;
         }

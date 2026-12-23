@@ -28,7 +28,7 @@ extern char D_01B04078[];
 extern void geosgano_escape_spawn_tidus_bubble(void *, void *, float *);
 extern void geosgano_escape_spawn_tidus_burst_bubble(void *, void *, float *);
 extern void anim_particle_pool_update(void *);
-extern int anim_particle_pool_draw(void *, void *, int, float);
+extern void *anim_particle_pool_draw(void *, void *, void *, float);
 struct Chr;
 struct Vec4;
 
@@ -63,7 +63,7 @@ int geosgano_escape_tidus_bubble_update(PtPool_09419_1c68 *pool)
     }
     anim_particle_pool_update(pool);
     {
-        int prev = D_01B007D0;
+        void *prev = D_01B007D0;
         D_01B007D0 = anim_particle_pool_draw(pool, &D_01B00FA0, prev, 50.0f);
     }
     return AtelGetEffectFlag(2) == 0;

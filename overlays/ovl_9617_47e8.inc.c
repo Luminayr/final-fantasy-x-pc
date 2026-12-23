@@ -126,11 +126,7 @@ void OVL_9617_FUNC(Msg *msg)
 
     {
         float *p1 = parent->mA0[3];
-        VU0_LQC2(1, 0, node->mA0[3]);
-        VU0_LQC2(2, 0, p1);
-        VU0_LQC2(3, 0, node->mA0[3]);
-        VU0_OP("vadd.xyz $vf3, $vf1, $vf2");
-        VU0_SQC2(3, 0, node->mA0[3]);
+        vu0m_add(node->mA0[3], node->mA0[3], p1, 3);
     }
 
     {

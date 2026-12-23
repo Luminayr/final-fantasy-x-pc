@@ -1,6 +1,6 @@
 #include "p8_overlay.h"
 
-int effect_chr_get_handle(int slot); /* DEBT(TYPE): returns a character handle */
+void *effect_chr_get_handle(int slot);
 int MsGetDamageInfo(int eff, int chr, int *a, int *b, int *c);
 int MsGetDamageStatus(int a, int b, u32 *o0, u32 *o1, u32 *o2, u32 *o3, u32 *o4, u32 *o5);
 

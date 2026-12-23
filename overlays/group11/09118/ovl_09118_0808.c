@@ -25,11 +25,11 @@ extern u8 D_01B00360[];
 extern void effect_poll_particles_and_terminate(P8Task *);
 
 extern void particle_mgr_init(void *, void *, void *, s32);
-extern void particle_mgr_start(void *, void *, s32, s32, float, s32, void *);
+extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 extern void effect_target_get_pos(s32, void *, s32);
 extern s32 effect_target_get_chr_id(s32);
 extern void effect_sound_seq_init(void *, void *, void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 s32 blizzard_scene_init(void)
@@ -53,7 +53,7 @@ s32 blizzard_scene_init(void)
     for (i = 0; i < D_01B003B0.w04; i++) {
         Entry4B4 *e = &D_01B004B4[i];
         for (j = 0; j < e->w0C; j++) {
-            particle_mgr_start(m, ctx, 0, delay, 0.2f, 18, particle_apply_damage);
+            particle_mgr_start(m, ctx, 0, delay, 18, particle_apply_damage, 0.2f);
             delay += 15;
             effect_target_get_pos(i, ctx->trans.f, 5);
             ctx->param.chr = effect_target_get_chr_id(i);

@@ -6,7 +6,7 @@
 
 extern void effect_target_get_pos(s32, void *, s32);
 extern float effect_target_get_width(s32);
-extern s32 particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 extern void vec3_add_rotated_offset(void *, void *, void *);
 
 void blitz_ace_approach_target(void)

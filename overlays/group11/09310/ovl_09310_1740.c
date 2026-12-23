@@ -16,7 +16,7 @@ extern void *D_01B072E4;
 extern void MsEffectTerminate(int);
 extern int blender_spin_targets_step(void);
 extern void blender_draw_uv_overlay(void);
-extern void effect_target_set_org_mtx(int, int);
+extern void effect_target_set_org_mtx(int, void *);
 extern int effect_motion_seq_update(P8Motion *);
 extern int effect_sound_seq_update(void *);
 extern void effect_vec_copy(void *, float *);

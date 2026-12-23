@@ -32,7 +32,7 @@ extern void toxic_spray_arc_task(P8Task *);
 extern float effect_target_get_yaw(int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_sound_seq_init(void *, void *, void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, int);
 extern void vec3_add_rotated_offset(void *, void *, void *);
@@ -62,7 +62,7 @@ int toxic_spray_scene_init(void)
     particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_64a0, 0x40000);
 
     ctx = g_ovl_5fe0;
-    particle_mgr_start(mgr, ctx, 0.28f, 0, 12, 0, 0);
+    particle_mgr_start(mgr, ctx, 0, 12, 0, 0, 0.28f);
     effect_target_get_pos(-1, ctx->trans.f, 0);
     ctx->rot.v.y = effect_target_get_yaw(-1);
     sub = p + 0x140000;
@@ -91,7 +91,7 @@ int toxic_spray_scene_init(void)
         arc->w28 = 16;
         arc->w24 = 19;
 
-        particle_mgr_start(mgr, ctx, 0.19f, 1, 16, 20, effect_apply_damage_all);
+        particle_mgr_start(mgr, ctx, 1, 16, 20, effect_apply_damage_all, 0.19f);
         effect_target_get_pos(0, pos2, 0);
         MMI_COPY_VEC_A3(pos2, arc_p1);
     }

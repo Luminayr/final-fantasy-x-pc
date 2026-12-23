@@ -5,13 +5,13 @@
 
 extern int g_0514;
 extern MotionPath9295 g_73d0[];
-extern int g_88b4;
+extern void *g_88b4;
 extern u8 g_84d8[];
 extern u16 g_6dc0;
 extern void effect_task_terminate_after_delay(P8Task *);
 
-extern int particle_mgr_update(void *, int);
-extern void effect_target_set_org_mtx(int, int);
+extern int particle_mgr_update(void *, void *);
+extern void effect_target_set_org_mtx(int, void *);
 extern void effect_target_set_visible(int, int);
 extern float bezier_eval_cubic(float, float, float, float, float);
 extern void effect_target_make_scale_rot_mtx(int, void *, void *);

@@ -17,7 +17,7 @@ extern void *D_01B07B6C;
 extern Oef2Hdr D_01B0D5C0;
 extern u8 D_01B91540[];
 
-extern void mind_blast_script_task(void);
+extern void mind_blast_script_task(void *);
 extern void mind_blast_particles_task(void);
 
 void particle_mgr_init(void *, void *, void *, int);

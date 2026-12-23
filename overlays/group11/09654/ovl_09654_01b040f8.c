@@ -1,11 +1,11 @@
 #include "paired_scene.h"
 
 extern u8 g_sym_d9d8[];
-extern u32 g_sym_da1c;
+extern void *g_sym_da1c;
 extern Scene9654 *g_state_db20;
 extern int g_sym_d9d0;
 
-extern u32 particle_mgr_update(void *, u32);
+extern u32 particle_mgr_update(void *, void *);
 extern void MsEffectTerminate(int);
 void zanmato_particle_task(void)
 {

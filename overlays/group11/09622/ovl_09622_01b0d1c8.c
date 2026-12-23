@@ -61,7 +61,7 @@ typedef struct {
 
 extern u32 D_01B00048;
 
-int op1_mdc_ref_nolight(void *mdc, void *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
+uptr op1_mdc_ref_nolight(void *mdc, void *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
 extern void EgoNode_detach(void *);
 extern void func_01B0D1C0(void *);
 

@@ -25,17 +25,17 @@ extern HeapCfg *D_01B1488C;
 extern u8 D_01B9CAE0[];
 extern u8 D_01C9CAE0[];
 
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void ego_group_effect_start(void *);
 extern void func_01B0BE58(PairPtr *);
 extern void EgoTaskTag_init(void **);
 
-int pain_init(void)
+int pain_init(int effectId)
 {
     PairPtr pair;
     void *p10;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     D_01B0004C = D_01C9CAE0;
     p10 = D_01B00AB0;
     EgoTaskTag_init(&p10);

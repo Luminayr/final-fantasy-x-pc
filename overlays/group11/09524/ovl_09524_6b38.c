@@ -26,7 +26,7 @@ typedef struct {
     LightTask *task;
 } LightMgr_09524;
 
-extern s32 Sg_LightSetDir(int, void *);
+extern void Sg_LightSetDir(int, void *);
 extern void Sg_LightSetColor(int, void *);
 extern void effect_task_free(LightTask *);
 extern float angle_unwrap_signed(float, float);

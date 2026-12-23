@@ -1,12 +1,8 @@
 /* Shared 09427-cluster active slot setter/getter (68 B, 2 funcs). */
 
-#include "common.h"
+#include "effect_camera.h"
 
-typedef struct {
-    u8 pad00[0x140];
-    int active;
-    u8 pad144[0x0C];
-} SlotObj;
+typedef EffectCamera SlotObj;
 
 extern int g_slot_cur;
 extern SlotObj g_slots[];

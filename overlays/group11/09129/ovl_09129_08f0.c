@@ -23,9 +23,9 @@ extern void effect_target_get_pos(int, void *, int);
 extern float effect_target_get_yaw(int);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void vu0_env_tri_set_rot(float, float);
-extern void effect_screen_fade_gray_start(P8Fade *, int, int, float, float);
+extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 extern void effect_set_map_color_mod(int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 int blizzara_uw_scene_init(void)
@@ -59,8 +59,8 @@ int blizzara_uw_scene_init(void)
         s0->slotCallbacks = tbl;
         vu0_env_tri_set_rot(0.0f, 0.0f);
     }
-    effect_screen_fade_gray_start(g_fade_4ea0, 8, 0, 1.0f, 0.5f);
-    effect_screen_fade_gray_start(&g_fade_4ea0[1], 0x10, 0x28, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(g_fade_4ea0, 1.0f, 0.5f, 8, 0);
+    effect_screen_fade_gray_start(&g_fade_4ea0[1], 0.5f, 1.0f, 0x10, 0x28);
     effect_set_map_color_mod(1);
     effect_task_enqueue(effect_task_alloc(effect_env_tri_particles_task));
     return 0;

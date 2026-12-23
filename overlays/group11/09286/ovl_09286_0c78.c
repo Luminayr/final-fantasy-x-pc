@@ -20,10 +20,10 @@ extern void effect_get_caster_bone_pos_indexed(int, void *);
 extern void sceVu0InterVectorXYZ(void *, void *, void *, float);
 extern float bezier_eval_quad(float, float, float, float);
 extern void particle_mgr_free(void *, void *);
-extern int effect_task_free(void *);
+extern void effect_task_free(void *);
 extern ShapeParticle *simple_particle_pool_alloc(void);
-extern int *particle_mgr_get_shape_anim(void *, int);
-extern void shape_player_init(void *, int);
+extern void **particle_mgr_get_shape_anim(void *, int);
+extern void shape_player_init(void *, void *);
 
 void thrown_item_arc_spark_task(void *arg0)
 {

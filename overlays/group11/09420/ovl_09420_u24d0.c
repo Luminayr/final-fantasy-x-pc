@@ -53,7 +53,7 @@ void anim_particle_pool_init(void *, void *, int);
 void anim_particle_pool_update(void *);
 SpawnParticle_09420_u24d0 *anim_particle_pool_alloc(void *, void *);
 void *anim_particle_pool_draw(void *, void *, void *, float);
-void anim_particle_pool_set_forces(void *, int, float, float);
+void anim_particle_pool_set_forces(void *, void *, float, float);
 struct Chr;
 void Ch_ElemGetPos(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out);
 

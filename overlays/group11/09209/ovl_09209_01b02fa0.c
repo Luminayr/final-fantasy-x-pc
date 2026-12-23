@@ -8,12 +8,12 @@ typedef struct {
 
 extern Ovl09209State *D_01B0BD58;
 
-extern void effect_target_get_bone_pos(int, int, int, void *);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern void effect_target_get_bone_pos(int, int, void *, void *);
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 
 void diamond_dust_gray_fade_in(void)
 {
-    effect_screen_fade_gray_start(D_01B0BD58->sub5D20, 0x1E, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(D_01B0BD58->sub5D20, 1.0f, 0.5f, 0x1E, 0);
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x20000);
 }

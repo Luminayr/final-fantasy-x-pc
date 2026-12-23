@@ -54,7 +54,7 @@ extern void EgoTask_init(void *m);
 extern void EgoTaskTag_push_back(void *m);
 extern void EgoBonePos_init(void *m);
 extern void func_01B27870(void *m);
-extern int func_01B22728(void *m);
+extern void func_01B22728(void *m);
 extern void func_01B28CC0(void *m);
 
 void total_annihilation_barrage_start(ObjC758 *s3, SubC758_S6 *s6, SubC758_S5 *s5, void *s7)

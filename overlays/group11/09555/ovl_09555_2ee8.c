@@ -28,7 +28,7 @@ extern void **particle_mgr_get_shape_anim(void *, s32);
 extern void magus_summon_get_staff_tip_pos(float *);
 extern void animated_trail_init(void *, void *, float *);
 extern void magus_summon_staff_trail_task(P8Task *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 void magus_summon_start_staff_trail(void)

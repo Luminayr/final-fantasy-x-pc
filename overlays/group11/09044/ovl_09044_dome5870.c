@@ -3,7 +3,7 @@
 double func_002E9290(double x);
 void op_unit_m_scale(void *m, float s);
 struct OpMdDrawReq;
-int op1_md_draw(void *a, struct OpMdDrawReq *req);
+void *op1_md_draw(void *a, struct OpMdDrawReq *req);
 
 typedef struct DomeMdHdr {
     u32 flags;
@@ -70,7 +70,7 @@ typedef struct DomeSub {
 
 typedef struct DomeObj300 {
     u8 pad00[0x54];
-    u32 w54;
+    void *w54;
 } DomeObj300;
 
 typedef struct DomeTh {

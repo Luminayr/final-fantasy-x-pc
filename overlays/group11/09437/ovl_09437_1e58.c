@@ -8,7 +8,7 @@ typedef struct {
 
 extern Work1E58 *D_01B0A5F0;
 extern void *effect_target_get_handle(int);
-extern void effect_target_set_org_mtx(int, int);
+extern void effect_target_set_org_mtx(int, void *);
 extern void effect_chr_load_start(int);
 
 void blitz_ace_cleanup(void)

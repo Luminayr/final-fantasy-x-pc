@@ -14,11 +14,11 @@ extern u8 *D_01B0A5F4;
 extern u8 *D_01B0A5F8;
 extern u8 D_01B12470[];
 
-extern void blitz_ace_script_task(void);
+extern void blitz_ace_script_task(void *);
 extern void blitz_ace_particle_task(void);
 extern void blitz_ace_init_state(void);
 extern void effect_set_map_color_mod(s32);
-extern u8 *effect_task_alloc(void (*)(void));
+extern u8 *effect_task_alloc(void *);
 extern void effect_task_enqueue(void *);
 extern void particle_mgr_init(void *, void *, void *, s32);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);

@@ -3,7 +3,7 @@
 
 extern u8 D_01B00758[];
 
-extern void energy_rain_track_sword_tip(void);
+extern void energy_rain_track_sword_tip(void *);
 
 void energy_rain_charge_orb_start(void) {
     u8 *s = D_01B09358;

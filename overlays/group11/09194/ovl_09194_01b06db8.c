@@ -32,7 +32,7 @@ extern u8 g_sym_0b30[];
 extern u8 g_sym_12e0[];
 extern u8 g_sym_1380[];
 
-extern void energy_ray_scene_task(void);
+extern void energy_ray_scene_task(void *);
 extern void EgoTask_init(void *);
 extern void EgoTaskTag_push_back(void *);
 extern void EgoLookAng_init(void *);

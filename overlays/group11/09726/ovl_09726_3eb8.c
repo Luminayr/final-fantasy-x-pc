@@ -34,7 +34,7 @@ typedef struct {
 extern void *g_ovl_ptr_7f8;
 extern u8 g_ovl_dat_0bd0[];
 
-extern void rolling_thunder_burst_task(void);
+extern void rolling_thunder_burst_task(void *);
 extern void fn_ovl_5d10(void *);
 extern void fn_ovl_ab90(ComponentTransformInit *msg);
 extern void fn_ovl_c448(void *);

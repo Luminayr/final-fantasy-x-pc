@@ -10,7 +10,7 @@ typedef struct {
     float f9E0[4];
     float f9F0[4];
     u8 padA00[0x5870];
-    s32 f6270;
+    void *f6270;
     s32 f6274;
     float f6278;
     s32 arr627C[12];

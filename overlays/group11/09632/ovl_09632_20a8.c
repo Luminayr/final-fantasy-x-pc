@@ -47,12 +47,12 @@ extern Ovl09632State_20a8 *D_01B096A0;
 extern void effect_target_set_org_mtx(int, void *);
 extern void effect_target_make_scale_rot_mtx(int, void *, void *);
 extern void effect_get_saved_back_color(void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
-extern int particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void particle_mgr_free(void *, void *);
 extern void vec3_add_rotated_offset(float *, float *, float *);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 extern P8PObj *particle_obj_pool_alloc(void);
 
 void yojimbo_summon_petals_loop_task(P8Task *);
@@ -79,7 +79,7 @@ void dark_yojimbo_summon_portal_close_fade(void)
     Ovl09632State_20a8 *s = D_01B096A0;
     SubObjD80 *d = &s->subD80;
 
-    effect_screen_fade_gray_start(d, 1, 0, 0.0f, 0.3f);
+    effect_screen_fade_gray_start(d, 0.0f, 0.3f, 1, 0);
     d->f0C = 0.0f;
     d->f1C = 1.0f;
     particle_mgr_free(D_01B09558, &s->sub980);

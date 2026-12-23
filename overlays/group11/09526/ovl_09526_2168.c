@@ -9,7 +9,7 @@ void jecht_beam_motion_task(void *);
 void EgoTask_init(void *m);
 void EgoTaskTag_push_back(void *m);
 
-void jecht_beam_motion_start(u8 *a0, int a1)
+void jecht_beam_motion_start(u8 *a0, void *a1)
 {
     void *m[4];
 

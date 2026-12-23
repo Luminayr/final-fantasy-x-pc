@@ -49,7 +49,7 @@ extern u8 *D_01B08944;
 extern Oef2Hdr D_01B0E0A0;
 extern u8 D_01B89D80[];
 
-extern void func_01B011F0(void);
+extern void func_01B011F0(void *);
 extern float effect_target_get_yaw(int);
 extern void effect_target_get_pos(int, Vec4 *, int);
 extern void effect_target_set_visible(int, int);
@@ -58,7 +58,7 @@ extern void effect_target_set_org_mtx(int, void *);
 extern void effect_target_make_scale_rot_mtx(int, void *, Vec4 *);
 extern int effect_motion_seq_update(P8Motion *);
 extern void effect_set_map_color_mod(int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_free(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
@@ -120,7 +120,7 @@ void rock_swirl_script_task(P8Task *a0)
         effect_camera_update_all();
     } else {
         s1->w74C = 1;
-        func_01B011F0();
+        func_01B011F0(a0);
         effect_task_free(a0);
     }
 }

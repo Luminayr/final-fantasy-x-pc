@@ -1,6 +1,6 @@
 #include "transform_node_init.h"
 
-extern void ego_multi_hit_strike_damage_fade_task_05s(void);
+extern void ego_multi_hit_strike_damage_fade_task_05s(void *);
 extern void EgoTask_init(void *msg);
 extern void EgoTaskTag_push_back(void *msg);
 extern void fn_ovl_2c88(void *msg);

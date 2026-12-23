@@ -5,7 +5,7 @@
 extern P8Task *D_01B07B10; /* active list head */
 extern P8Task *D_01B07B14; /* active list tail */
 
-P8Task *effect_task_alloc(P8TaskFn fn);
+P8Task *effect_task_alloc(void *fn);
 void effect_task_free(P8Task *t);
 void effect_task_pop_child(P8Task *t);
 

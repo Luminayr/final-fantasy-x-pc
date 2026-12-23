@@ -27,7 +27,7 @@ struct Oef2Hdr;
 extern struct Oef2Hdr g_res_data;
 extern int g_510[];
 
-extern int particle_mgr_start(void *, void *, int, int, float, int, int);
+extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 extern void effect_target_get_bone_pos(int, int, void *, void *);
@@ -38,7 +38,7 @@ P8PObj *overpass_expl1_start_entry(int idx)
     P8PObj *ctx = &g_78bc[idx];
     P8Vec *dst;
 
-    particle_mgr_start(g_7818, ctx, e->w18, 0, e->f10, 0, 0);
+    particle_mgr_start(g_7818, ctx, e->w18, 0, 0, 0, e->f10);
     dst = &ctx->trans;
     MMI_COPY_VEC_A3(dst, &e->pos);
     ctx->rot.v.y = e->f14;

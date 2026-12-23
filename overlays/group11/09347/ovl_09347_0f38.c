@@ -33,7 +33,7 @@ extern s32 effect_script_run(EffectScript *);
 extern s32 particle_mgr_update(P8PppMgr *, void *);
 extern void effect_camera_free(void);
 extern void effect_target_set_visible(s32, s32);
-extern void effect_target_set_transparent(s32, s32, float);
+extern void effect_target_set_transparent(s32, float, s32);
 extern void effect_target_bindeff_off(s32);
 extern void effect_screen_blur_start(BlurTrack *, s32);
 extern void effect_target_get_pos(s32, void *, s32);
@@ -60,7 +60,7 @@ void float_death_main_task(P8Task *s3)
 
 void float_death_fade_out_cb(P8PObj *obj)
 {
-    effect_target_set_transparent(-1, 16, 0.0f);
+    effect_target_set_transparent(-1, 0.0f, 16);
     effect_target_bindeff_off(-1);
 }
 

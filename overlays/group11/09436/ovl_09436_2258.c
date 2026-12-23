@@ -14,7 +14,7 @@ typedef struct {
 
 extern Cnt2258_09436_2258 D_01B008F8;
 
-extern void effect_target_set_org_mtx(s32, s32);
+extern void effect_target_set_org_mtx(s32, void *);
 extern void effect_apply_damage(s32, s32);
 
 typedef struct {

@@ -34,9 +34,9 @@ struct Chr;
 
 extern int effect_target_get_chr_id(int);
 extern void *effect_target_get_handle(int);
-extern void *effect_target_get_model_id(int);
+extern int effect_target_get_model_id(int);
 extern void effect_target_set_draw_en_effect(int, int);
-extern void *effect_chr_alloc_with_mgrp(void *);
+extern void *effect_chr_alloc_with_mgrp(int);
 extern void effect_copy_screen_camera_mtx(float (*)[4], float (*)[4]);
 extern void effect_target_set_texture_base(int, int, int);
 

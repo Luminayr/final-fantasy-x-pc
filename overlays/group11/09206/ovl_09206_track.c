@@ -3,7 +3,7 @@
 /* Eased angle-triple track step (family F9, TU rank 89, file09206). */
 
 float curve_blend_5pt(float a, float b, float c, float d, float e, float t);
-float float_table_sample_smooth(float x, float *tbl, int n, int stride);
+float float_table_sample_smooth(float *tbl, int n, int stride, float x);
 
 void effect_camera_track_step_table_eased(EffectTrack *t, float out[3])
 {
@@ -16,9 +16,9 @@ void effect_camera_track_step_table_eased(EffectTrack *t, float out[3])
         t->pos += t->step;
         w = t->arg;
         x = curve_blend_5pt(w[0], w[1], w[2], w[3], w[4], t->pos);
-        out[0] = float_table_sample_smooth(x, src, t->count, 3);
-        out[1] = float_table_sample_smooth(x, src + 1, t->count, 3);
-        out[2] = float_table_sample_smooth(x, src + 2, t->count, 3);
+        out[0] = float_table_sample_smooth(src, t->count, 3, x);
+        out[1] = float_table_sample_smooth(src + 1, t->count, 3, x);
+        out[2] = float_table_sample_smooth(src + 2, t->count, 3, x);
     } else {
         t->type = 0;
         src += t->count * 3 - 3;

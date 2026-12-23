@@ -6,14 +6,14 @@ extern P8PppMgr D_01B0C700;
 extern MeshEffect09206 *D_01B0C888;
 extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
 extern void effect_screen_blur_start(BlurTrack *, int);
-extern void effect_screen_fade_gray_start(P8Fade *, int, int, float, float);
+extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 
 void shiva_summon_fade_blur_in(void)
 {
     MeshEffect09206 *w = D_01B0C888;
     BlurTrack *p;
 
-    effect_screen_fade_gray_start(&w->fades[0], 0x1E, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(&w->fades[0], 1.0f, 0.5f, 0x1E, 0);
     p = &w->blur;
     p->start = 0x64;
     p->onFinish = 0;

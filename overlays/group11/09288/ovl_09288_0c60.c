@@ -22,7 +22,7 @@ extern u8 D_01D13CC0[];
 
 extern void particle_mgr_init(void *, void *, void *, s32);
 extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 s32 boss_appear_scene_init(void)

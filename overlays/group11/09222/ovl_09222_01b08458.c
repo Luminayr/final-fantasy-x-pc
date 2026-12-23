@@ -20,7 +20,7 @@ typedef struct {
     void *p08;      /* 0x08 */
     float f0C;      /* 0x0C */
     float f10;      /* 0x10 */
-    void *p14;      /* 0x14 */
+    int p14;        /* 0x14 */
     float f18;      /* 0x18 */
     float *p1C;     /* 0x1C */
 } Msg8458;
@@ -38,7 +38,7 @@ extern void EgoNode_attach(Msg8458 *);
 extern void vu0_vec3_sub(float *, void *, u8 *);
 extern float vu0_vec3_length_xz(float *);
 extern float ego_vec_angle_xz(float *);
-extern int ballistic_solve_time(void *, float, float, float, float *);
+extern int ballistic_solve_time(int, float, float, float, float *);
 
 void EgoTrwGdHit_init(register Msg8458 *s0)
 {

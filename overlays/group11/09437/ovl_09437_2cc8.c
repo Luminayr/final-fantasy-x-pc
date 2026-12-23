@@ -18,7 +18,7 @@ typedef struct {
 extern u8 D_01B0A508[];
 extern Work2CC8 *D_01B0A5F0;
 extern void blitz_ace_track_ball_opt6_once(void *);
-extern void particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 
 void blitz_ace_kick_flash_start(void)
 {

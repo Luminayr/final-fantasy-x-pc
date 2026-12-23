@@ -34,7 +34,7 @@ extern void effect_task_enqueue(void *);
 extern void animated_particle_pool_init(void *, s32);
 extern void yojimbo_summon_particle_task(void);
 
-extern void yojimbo_summon_script_task(void);
+extern void yojimbo_summon_script_task(void *);
 
 s32 yojimbo_summon_scene_start(void) {
     u8 *base = D_01C028C0;

@@ -27,7 +27,7 @@ extern void func_01B06420(char *, ...);
 extern void anim_particle_pool_init(void *, void *, int);
 extern void anim_particle_pool_update(void *);
 extern void *anim_particle_pool_draw(void *, void *, void *, float);
-extern void anim_particle_pool_set_forces(void *, int, float, float);
+extern void anim_particle_pool_set_forces(void *, void *, float, float);
 extern void timed_effect_ring_init(void *, void *, int);
 struct Chr;
 struct Vec4;

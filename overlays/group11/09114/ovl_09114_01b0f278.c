@@ -7,7 +7,7 @@ typedef struct {
     int f2C;
 } ObjF278;
 
-extern void ixion_summon_scene_task(void);
+extern void ixion_summon_scene_task(void *);
 extern u8 D_01B00F58[];
 extern void EgoTask_init(void *);
 extern void EgoTaskTag_push_back(void *);

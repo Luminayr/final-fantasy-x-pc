@@ -26,8 +26,8 @@ typedef struct {
 
 extern u8 D_01B0A2F8[];
 extern State9474 *D_01B0A480;
-extern void yojimbo_summon_emit_point_light(void);
-extern s32 particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void yojimbo_summon_emit_point_light(void *, void *);
+extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
 
 static inline void copy_vec(void *dst, void *src)
 {

@@ -18,13 +18,13 @@ extern P8Fade g_ovl_fade[];
 
 extern void particle_mgr_init(void *, void *, void *, int);
 extern float effect_target_get_height_scale(int);
-extern void particle_mgr_start(void *, void *, int, int, float, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_target_get_pos(int, void *, int);
 extern int effect_target_get_chr_id(int);
 extern void effect_sound_seq_init(void *, void *, void *);
-extern void effect_screen_fade_gray_start(P8Fade *, int, int, float, float);
+extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 extern void effect_set_map_color_mod(int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_poll_particles_and_terminate(P8Task *);
 
@@ -47,7 +47,7 @@ int shell_uw_scene_init(void)
         float s = effect_target_get_height_scale(i) * 0.14f;
         P8PObj *ctx = &g_ovl_ctx[i];
         u8 *q;
-        particle_mgr_start(mgr, ctx, 0, delay, s, 20, particle_apply_damage);
+        particle_mgr_start(mgr, ctx, 0, delay, 20, particle_apply_damage, s);
         delay += 15;
         effect_target_get_pos(i, &ctx->trans.v.x, 5);
         ctx->trans.v.y += 10.0f;
@@ -56,8 +56,8 @@ int shell_uw_scene_init(void)
         effect_sound_seq_init(q, g_ovl_res, dat);
         ctx->attachment = q;
     }
-    effect_screen_fade_gray_start(&g_ovl_fade[0], 8, 0, 1.0f, 0.5f);
-    effect_screen_fade_gray_start(&g_ovl_fade[1], 16, (g_ovl_hdr.count - 1) * 15 + 29, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(&g_ovl_fade[0], 1.0f, 0.5f, 8, 0);
+    effect_screen_fade_gray_start(&g_ovl_fade[1], 0.5f, 1.0f, 16, (g_ovl_hdr.count - 1) * 15 + 29);
     effect_set_map_color_mod(1);
     effect_task_enqueue(effect_task_alloc(effect_poll_particles_and_terminate));
     return 0;

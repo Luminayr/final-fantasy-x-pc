@@ -27,8 +27,8 @@ extern char D_01B02C28[];
 extern u8 D_01B02D30[];
 extern u8 D_01B57E90[];
 
-extern void func_01B020A0(const char *);
-extern void func_01B020D0(const char *);
+extern void func_01B020A0(const char *, ...);
+extern void func_01B020D0(const char *, ...);
 extern void timed_effect_ring_init(void *, void *, int);
 extern void *AtelGetCharHandleFromBindPC2(int);
 

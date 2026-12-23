@@ -59,7 +59,7 @@ extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
 extern float bezier_eval_quad(float, float, float, float);
 extern void effect_get_saved_back_color(void *);
 extern void bahamut_summon_back_color_lerp_start(void *, s32);
-extern void effect_screen_fade_gray_start(void *, s32, s32, float, float);
+extern void effect_screen_fade_gray_start(void *, float, float, s32, s32);
 extern void effect_set_map_draw_group2(s32);
 extern void effect_task_free(void *);
 
@@ -116,7 +116,7 @@ void bahamut_summon_restore_bg_and_fade(void) {
 
     effect_get_saved_back_color(buf);
     bahamut_summon_back_color_lerp_start(buf, 20);
-    effect_screen_fade_gray_start(w->fC80, 20, 0, 0.0f, 1.0f);
+    effect_screen_fade_gray_start(w->fC80, 0.0f, 1.0f, 20, 0);
     effect_set_map_draw_group2(0);
 }
 

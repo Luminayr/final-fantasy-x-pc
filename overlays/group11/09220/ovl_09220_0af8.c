@@ -15,13 +15,13 @@ extern void *g_ovl_ptr_5100;
 extern void *g_ovl_ptr_5104;
 
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, int, float, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_target_get_pos(int, void *, int);
 extern float effect_target_get_yaw(int);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void vec3_dir_to_pitch_yaw(float *, void *, void *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_script_particles_poll(P8Task *);
 extern void gaze_attach_bone52_cb(P8PObj *);
@@ -43,7 +43,7 @@ int gaze_scene_init(void)
     particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_5100, 0x40000);
     ctx = &g_ovl_ctx[0];
     pos0 = &ctx->trans.v.x;
-    particle_mgr_start(mgr, ctx, 0, 0, 0.4f, 0, 0);
+    particle_mgr_start(mgr, ctx, 0, 0, 0, 0, 0.4f);
     effect_target_get_pos(-1, pos0, 0);
     ctx->rot.v.y = effect_target_get_yaw(-1);
     ctx->on_tick = gaze_attach_bone52_cb;
@@ -51,7 +51,7 @@ int gaze_scene_init(void)
     effect_sound_seq_init(p, res, g_ovl_dat_0680);
     ctx->attachment = p;
     ctx++;
-    particle_mgr_start(mgr, ctx, 1, 23, 0.1f, 0, effect_apply_damage_all);
+    particle_mgr_start(mgr, ctx, 1, 23, 0, effect_apply_damage_all, 0.1f);
     pos1 = &ctx->trans.v.x;
     effect_target_get_pos(0, pos1, 1);
     ctx->trans.v.y -= 2.0f;

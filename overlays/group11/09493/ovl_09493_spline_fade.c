@@ -23,7 +23,7 @@ extern u8 D_01B08D60[];
 extern void mtx_scale_xyz(float *, float);
 extern float bezier_eval_cubic(float, float, float, float, float);
 extern void animated_trail_draw(void *, float *, float *);
-extern void particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 
 typedef struct {
     float p00[4];

@@ -81,13 +81,13 @@ extern float effect_target_get_width(s32);
 extern void effect_target_get_root_mtx(s32, float *);
 extern s32 effect_target_can_move(s32, s32);
 extern void effect_target_set_org_mtx(s32, float *);
-extern u8 *effect_task_alloc(void (*)(void));
+extern u8 *effect_task_alloc(void *);
 extern void effect_task_enqueue(u8 *);
-extern void particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
+extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
 extern void effect_color_flash_start(Ovl09493Fade *, s32);
 extern void effect_screen_shake_start(Ovl09493Sub1130 *, s32);
-extern void effect_screen_fade_gray_start(float *, s32, s32, float, float);
+extern void effect_screen_fade_gray_start(float *, float, float, s32, s32);
 
 void energy_rain_explosion_start(void) {
     float mat0[16];
@@ -201,7 +201,7 @@ void energy_rain_explosion_start(void) {
     p = effect_task_alloc(energy_rain_targets_knockback_task);
     p[0x18] = 1;
     effect_task_enqueue(p);
-    effect_screen_fade_gray_start(&work->unk1210, 30, 50, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(&work->unk1210, 0.5f, 1.0f, 30, 50);
     work->unk1210 = 0.6f;
     op_et_weapon_afterimage_fade(work->unk5728);
     work->unk5728 = -1;

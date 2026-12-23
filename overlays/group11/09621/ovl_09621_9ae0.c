@@ -3,7 +3,7 @@
 #include "common.h"
 
 #include "ovl_resident.h"
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void EgoTaskTag_init(void *);
 extern void func_01B0CF88(void *);
 extern void func_01B0DDB8(void *);
@@ -47,7 +47,7 @@ typedef struct {
     u8 d;
 } Args4B_09621_9ae0;
 
-s32 jecht_shot_init(void) {
+s32 jecht_shot_init(int effectId) {
     union {
         Args4 p;
         Args4B_09621_9ae0 pb;
@@ -55,7 +55,7 @@ s32 jecht_shot_init(void) {
     void *tmp0;
     void *tmp1;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     D_01B0004C = D_01DF2BE0;
 
     tmp0 = D_01B00B80;

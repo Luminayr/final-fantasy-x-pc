@@ -49,7 +49,7 @@ typedef struct EgoCamMat {
     Ovl09086VecNode *unk168;    /* 0x168 */
     Ovl09086VecNode *unk16C;    /* 0x16C */
     float unk170;               /* 0x170 */
-    void *unk174;               /* 0x174 */
+    int unk174;                 /* 0x174 */
     float unk178;               /* 0x178 */
     u8 unk17C;                  /* 0x17C */
 } EgoCamMat;
@@ -68,7 +68,7 @@ void sceVu0MulVector(float dst[4], float a[4], float b[4]);
 void sceVu0ScaleVector(float dst[4], float src[4], float s);
 void sceVu0CopyVector(float dst[4], float src[4]);
 void sceVu0CopyMatrix(float dst[4][4], float src[4][4]);
-void MsCameraSetRect(void *cam, int idx, float v[4]);
+void MsCameraSetRect(int cam, int idx, float v[4]);
 
 static inline void call_update(Ovl09086Ctx_09086 *sub, void *node, u8 tick)
 {

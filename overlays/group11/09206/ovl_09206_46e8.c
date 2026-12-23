@@ -8,7 +8,7 @@ extern MeshEffect09206 *D_01B0C888;
 
 extern void shiva_summon_crystal_draw_task(P8Task *);
 extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 static inline float wrap_val(float a) {

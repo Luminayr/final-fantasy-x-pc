@@ -12,7 +12,7 @@ extern void func_01B28CC0(void *);
 extern void func_01B2A578(void *);
 extern void total_annihilation_laser_start(void *, void *, void *);
 
-void total_annihilation_dual_laser_start(u8 *obj, u8 *src, float *position, int arg3, int arg4)
+void total_annihilation_dual_laser_start(u8 *obj, u8 *src, float *position, void *arg3, void *arg4)
 {
     void *msg[12];
     u8 *translation = obj + 0x30;

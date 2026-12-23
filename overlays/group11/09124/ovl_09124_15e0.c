@@ -1,6 +1,6 @@
 #include "externs.h"
 typedef unsigned char u8;
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void EgoTaskTag_init(void *);
 extern void fn_ovl_1e58(void *);
 extern void fn_sys_2b4980(void *);
@@ -18,10 +18,10 @@ extern u8 g_ovl_dat_9c0[];
 extern u8 g_ovl_dat_1b90bb0[];
 extern u8 g_ovl_dat_1d90bb0[];
 
-int ego_effect_init_with_stream_2m(void) {
+int ego_effect_init_with_stream_2m(int effectId) {
     void *m0[2];
     void *m1;
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     g_ovl_ptr_4c = g_ovl_dat_1d90bb0;
     m1 = g_ovl_dat_850;
     EgoTaskTag_init(&m1);

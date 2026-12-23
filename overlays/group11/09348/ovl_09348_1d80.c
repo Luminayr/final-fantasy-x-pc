@@ -25,7 +25,7 @@ extern void effect_set_map_color_mod(s32);
 extern u8 *effect_task_alloc(void *);
 extern void effect_task_enqueue(void *);
 extern void animated_particle_pool_init(void *, s32);
-extern void ifrit_summon_script_task(void);
+extern void ifrit_summon_script_task(void *);
 extern void ifrit_summon_particles_task(void);
 
 s32 ifrit_summon_scene_init(void) {

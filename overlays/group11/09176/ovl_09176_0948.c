@@ -27,8 +27,8 @@ extern P8PppMgr g_ovl_mgr;
 extern void *g_ovl_ptr_6418;
 
 extern void shape_draw_work_reset_packet(void);
-extern void drain_beam_particles_task(void);
-extern void fn_ovl_1180(void);
+extern void drain_beam_particles_task(void *);
+extern void fn_ovl_1180(void *);
 extern void effect_set_map_color_mod(int);
 extern OvlTaskObj_09176_0948 *effect_task_alloc(void *);
 extern void effect_task_enqueue(OvlTaskObj_09176_0948 *);

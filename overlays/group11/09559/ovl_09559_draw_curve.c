@@ -16,7 +16,7 @@ typedef struct {
 
 extern Curve D_01B0F590[32];
 extern float g_pppCameraMatrix[4][4], g_pppScreenMatrix[4][4];
-extern void op_spline_xyz(void *, void *, void *, int, float);
+extern void op_spline_xyz(void *, float, void *, void *, int);
 extern int func_002EC198(double, double);
 extern void *op_shape_draw(void *, ShapeDraw *);
 
@@ -34,7 +34,7 @@ extern void *op_shape_draw(void *, ShapeDraw *);
         if (cmp <= 0) {                                                                            \
             float (*projection)[4];                                                                \
             float *row;                                                     \
-            op_spline_xyz(arg, curve->points, curve->tangents, curve->segments, sample);           \
+            op_spline_xyz(arg, sample, curve->points, curve->tangents, curve->segments);           \
             point[3] = 1.0f;                                                                       \
             model[0][0] = model[1][1] = model[2][2] = scale;                                       \
             row = translation_row;                                                                 \

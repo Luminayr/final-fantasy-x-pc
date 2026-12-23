@@ -79,7 +79,7 @@ extern void func_01B0D5A0(void *);
 extern void func_01B11C78(void *);
 extern void EgoMovMat_init_scaled(void *);
 
-void jecht_shot_meteor_start(Obj9621 *s0, int a1, Arg2_09621 *a2, int a3) {
+void jecht_shot_meteor_start(Obj9621 *s0, void *a1, Arg2_09621 *a2, void *a3) {
     Vec4 v0;
     Vec4 v1;
     Msg10 m1;

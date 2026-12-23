@@ -26,7 +26,7 @@ extern void spines_impact_cb(ParticleProjectile *);
 extern float effect_target_get_yaw(int);
 extern void effect_target_get_pos(int, float *, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(void *);
 extern void particle_mgr_init(void *, void *, void *, int);
 extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);

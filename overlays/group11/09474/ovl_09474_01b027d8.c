@@ -45,7 +45,7 @@ extern int D_01B0A48C;
 
 extern void sceVu0CopyVectorXYZ(void *, void *);
 extern void yojimbo_summon_warp_grid_cb(void *arg0, void *arg1);
-extern void particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_color_flash_start(void *, int);
 
 void yojimbo_summon_warp_grid_start(void) {

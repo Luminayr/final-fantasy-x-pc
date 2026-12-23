@@ -16,19 +16,19 @@ extern HeapCfg *g_ovl_d3bc;
 extern u8 g_heap_b700[];
 extern u8 g_heap_1ce_b700[];
 
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void EgoTaskTag_init(void *);
 extern void fn_ovl_3488(void *);
 extern void ego_effect_start_task_reset_frame(void *);
 
-int ego_vanish_death_init(void)
+int ego_vanish_death_init(int effectId)
 {
     void *arg0[4];
     void *arg10;
     u8 *s0;
     HeapCfg *v0;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     g_ovl_4c = g_heap_1ce_b700;
     arg10 = g_ovl_a30;
     EgoTaskTag_init(&arg10);

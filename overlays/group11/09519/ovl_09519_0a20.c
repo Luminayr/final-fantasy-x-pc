@@ -18,13 +18,13 @@ extern P8SoundFollower g_ovl_obj;
 extern P8Fade g_ovl_fade[];
 
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, int, float, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern float effect_target_get_yaw(int);
 extern void effect_sound_follower_start(P8SoundFollower *, void *, void *, int);
-extern void effect_screen_fade_gray_start(P8Fade *, int, int, float, float);
+extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 extern void effect_set_map_color_mod(int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_motion_particles_wait_done_task(P8Task *);
 
@@ -42,15 +42,15 @@ int sin_gravija_scene_init(void)
     mgr->cfg = P8ParticleConfig(g_ovl_res, 0);
     particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_5310, 0x40000);
     ctx = g_ovl_ctx;
-    particle_mgr_start(mgr, ctx, 0, 60, 0.35f, 130, effect_apply_damage_all);
+    particle_mgr_start(mgr, ctx, 0, 60, 130, effect_apply_damage_all, 0.35f);
     ctx->offset.v.z = -70.0f;
     ctx->rot.v.y = effect_target_get_yaw(-1);
     obj = &g_ovl_obj;
     effect_sound_follower_start(obj, g_ovl_res, g_ovl_dat_05b8, 1);
     obj->target = -1;
     fade = g_ovl_fade;
-    effect_screen_fade_gray_start(&fade[0], 30, 0, 1.0f, 0.5f);
-    effect_screen_fade_gray_start(&fade[1], 30, 220, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(&fade[0], 1.0f, 0.5f, 30, 0);
+    effect_screen_fade_gray_start(&fade[1], 0.5f, 1.0f, 30, 220);
     effect_set_map_color_mod(1);
     effect_motion_seq_init(-1, &g_ovl_dat_5098, g_ovl_dat_05d0);
     effect_task_enqueue(effect_task_alloc(effect_motion_particles_wait_done_task));

@@ -1,10 +1,11 @@
 #include "common.h"
 
-extern int D_01B07CD4, D_01B07CD8, D_01B07CDC;
+extern void *D_01B07CD4;
+extern int D_01B07CD8, D_01B07CDC;
 void scene_camera_frame_reset(void);
-void scene_camera_apply_keyframe(int);
+void scene_camera_apply_keyframe(void *);
 
-void scene_camera_seq_start(int a)
+void scene_camera_seq_start(void *a)
 {
     D_01B07CD4 = a;
     scene_camera_frame_reset();

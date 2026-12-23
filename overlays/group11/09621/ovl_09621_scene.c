@@ -127,6 +127,7 @@ extern void func_01B15278(ResourceNodeInit *);
 extern void func_01B15A78(void *);
 extern void func_01B15AE8(SceneAnimationInit *);
 extern void func_01B15B38(void *);
+extern void jecht_shot_debris_piece_start(void *child, void *actor, s32 index, void *position, void *matrix);
 extern void EgoNdPart_free(void *);
 extern void EgoListItm_unlink(void *);
 

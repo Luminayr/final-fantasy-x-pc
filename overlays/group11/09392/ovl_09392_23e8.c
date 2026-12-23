@@ -83,7 +83,7 @@ extern struct Oef2Hdr D_01B0F3B0;
 extern void particle_mgr_init(void *, void *, void *, int);
 extern void effect_script_start(EffectScript *, EffectScriptWord *);
 extern void effect_set_map_color_mod(int);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_light_mgr_init(void *);
 extern int effect_script_run(EffectScript *);
@@ -96,13 +96,13 @@ extern void effect_target_get_pos(int, void *, int);
 extern void effect_light_mgr_restore(void *);
 struct Chr;
 extern struct Chr *effect_target_get_handle(int);
-extern void particle_mgr_start(void *, void *, int, int, int, int, float);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_light_mgr_set_color(void *, int, void *, int);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 extern void effect_screen_shake_start(ParticleShake *, int);
 extern void effect_gs_set_overlay_blend_state(void);
 extern void effect_target_get_root_mtx(int, void *);
-extern void mesh_draw_animated_uv(struct Chr *, void *, void *, void *, unsigned long long, float, int, float);
+extern void mesh_draw_animated_uv(void *, void *, void *, void *, unsigned long long, float, int, float);
 extern void func_01B00D30(void);
 extern void triangle_particles_gs_setup(void);
 extern int triangle_particles_update_draw(void *, void *, void *, int);
@@ -110,7 +110,7 @@ extern void func_01B01A20(void);
 extern void triangle_particles_init_from_mesh(void *, void *);
 extern void pppFpIDdispOff(int);
 extern void effect_color_flash_start(void *, int);
-extern void effect_target_get_bone_pos(int, int, int, void *);
+extern void effect_target_get_bone_pos(int, int, void *, void *);
 extern void effect_light_mgr_set_dir(void *, int, void *, int);
 extern void effect_target_set_effect_level(int, int);
 
@@ -222,7 +222,7 @@ void metamorphosis1_intro_aura_start(void)
     v3[1] = zero;
     v3[0] = zero;
     effect_light_mgr_set_color(&s0->subD590, 3, v3, 30);
-    effect_screen_fade_gray_start(s0->subD510, 30, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(s0->subD510, 1.0f, 0.5f, 30, 0);
 }
 
 void metamorphosis1_quake_start(void)
@@ -397,6 +397,6 @@ void metamorphosis1_finale_restore_start(void)
     effect_light_mgr_set_color(s0, 1, s0->sub230, 80);
     effect_light_mgr_set_color(s0, 2, s0->sub240, 80);
     effect_light_mgr_set_color(s0, 3, s0->sub250, 80);
-    effect_screen_fade_gray_start(s2->subD550, 80, 0, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(s2->subD550, 0.5f, 1.0f, 80, 0);
     effect_target_set_effect_level(-1, 2);
 }

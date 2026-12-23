@@ -5,12 +5,12 @@
 
 extern u8 *D_01B07630;
 
-void effect_screen_fade_gray_start(void *a0, int a1, int a2, float f0, float f1);
+void effect_screen_fade_gray_start(void *a0, float f0, float f1, int a1, int a2);
 
 void hellbiter_fade_dim_cb(void)
 {
     u8 *p = D_01B07630 + 0x1A60;
 
-    effect_screen_fade_gray_start(p, 0x1E, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(p, 1.0f, 0.5f, 0x1E, 0);
     *(float *)(p + 0x14) = 0.65f;
 }

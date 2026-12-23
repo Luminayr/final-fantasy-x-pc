@@ -17,11 +17,11 @@ extern P8PObj g_ovl_ctx_b[];
 
 extern void particle_mgr_init(void *, void *, void *, int);
 extern float effect_target_get_yaw(int);
-extern void particle_mgr_start(void *, void *, int, int, float, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_target_get_pos(int, void *, int);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_script_particles_poll(P8Task *);
 extern void convergence_attach_bone11_cb(P8PObj *);
@@ -43,7 +43,7 @@ int convergence_scene_init(void)
     particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_5110, 0x40000);
     ang = effect_target_get_yaw(-1);
     ctx = &g_ovl_ctx_b[1];
-    particle_mgr_start(mgr, ctx, 1, 0, 0.17f, 0, 0);
+    particle_mgr_start(mgr, ctx, 1, 0, 0, 0, 0.17f);
     effect_target_get_pos(-1, &ctx->trans.v.x, 1);
     ctx->rot.v.y = ang;
     ctx->offset.v.z = -70.0f;
@@ -52,7 +52,7 @@ int convergence_scene_init(void)
     effect_sound_seq_init(p, res, g_ovl_dat_0658);
     ctx->attachment = p;
     ctx--;
-    particle_mgr_start(mgr, ctx, 0, 66, 0.15f, 0, effect_apply_damage_all);
+    particle_mgr_start(mgr, ctx, 0, 66, 0, effect_apply_damage_all, 0.15f);
     effect_target_get_pos(0, &ctx->trans.v.x, 3);
     ang2 = ang + 3.1415927f;
     if (ang2 > 3.1415927f) {
@@ -64,7 +64,7 @@ int convergence_scene_init(void)
     ctx->trans.v.y -= 13.0f;
     ctx = g_ovl_ctx;
     for (i = 0; i < 6; i++, ctx++) {
-        particle_mgr_start(mgr, ctx, 2, 0, 0.1f, 0, 0);
+        particle_mgr_start(mgr, ctx, 2, 0, 0, 0, 0.1f);
         ctx->param.chr = i;
         ctx->rot.v.y = ang;
         ctx->on_tick = convergence_attach_bone11_cb;

@@ -45,7 +45,7 @@ extern void func_01B28CC0(void *m);
 extern void func_01B2BC98(void *m);
 extern void EgoThCst_init(void *m);
 
-void total_annihilation_bolt_start(ObjA6C8 *s0, float *s7, void *a2, s32 s2, s32 t0, s32 t1, s32 t2, s32 t3, float f12)
+void total_annihilation_bolt_start(ObjA6C8 *s0, float *s7, void *a2, s32 s2, s32 t0, void *t1, s32 t2, void *t3, float f12)
 {
     union {
         void *m[10];

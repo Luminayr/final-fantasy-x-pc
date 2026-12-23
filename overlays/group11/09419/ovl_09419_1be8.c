@@ -10,7 +10,7 @@ extern char D_01B04060[];
 
 extern int func_01B03408(char *, ...);
 extern void anim_particle_pool_init(void *, void *, int);
-extern void anim_particle_pool_set_forces(void *, int, float, float);
+extern void anim_particle_pool_set_forces(void *, void *, float, float);
 
 int geosgano_escape_tidus_bubble_init(void)
 {

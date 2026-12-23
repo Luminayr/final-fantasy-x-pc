@@ -106,7 +106,7 @@ u8 *MsGetBattleList(int, int *);
 int MsGetDamageInfo(int a, int b, int *outA, int *outB, int *outC);
 
 void scene_actor_init_from_chr(ChrInfo_09559 *);
-int scene_actor_find_by_id(ChrInfo_09559 *, int, int);
+void *scene_actor_find_by_id(ChrInfo_09559 *, int, int);
 void scene_cue_dual_oef2_textures(void);
 void effect_camera_init_prio8(int);
 void effect_camera_set_active(int);

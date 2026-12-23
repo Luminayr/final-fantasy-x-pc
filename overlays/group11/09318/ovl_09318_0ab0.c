@@ -18,13 +18,13 @@ extern void *g_ovl_ptr_4ab0;
 extern void *g_ovl_ptr_4ab4;
 
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, float, int, int, void *);
+extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 extern void effect_target_get_pos(int, void *, int);
 extern float effect_target_get_yaw(int);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void effect_color_flash_start(void *, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 extern void effect_script_particles_poll(P8Task *);
 extern void stone_gaze_attach_bone14_cb(P8PObj *);
@@ -42,14 +42,14 @@ int stone_gaze_scene_init(void)
     mgr->cfg = P8ParticleConfig(g_ovl_res, 0);
     particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_4ab0, 0x40000);
     ctx = &g_ovl_ctx[1];
-    particle_mgr_start(mgr, ctx, 1, 0.2f, 22, 0, 0);
+    particle_mgr_start(mgr, ctx, 1, 22, 0, 0, 0.2f);
     effect_target_get_pos(-1, &ctx->trans.v.x, 0);
     ctx->rot.v.y = effect_target_get_yaw(-1);
     ctx->on_tick = stone_gaze_attach_bone14_cb;
     effect_sound_seq_init(p + 0x140000, g_ovl_res, g_ovl_dat_0630);
     ctx->attachment = p + 0x140000;
     ctx--;
-    particle_mgr_start(mgr, ctx, 0, 0.2f, 38, 0, effect_apply_damage_all);
+    particle_mgr_start(mgr, ctx, 0, 38, 0, effect_apply_damage_all, 0.2f);
     effect_target_get_pos(0, &ctx->trans.v.x, 1);
     ang = effect_target_get_yaw(-1) + 3.1415927f;
     if (ang > 3.1415927f) {

@@ -4,7 +4,7 @@
 
 #include "ovl_msg_types.h"
 #include "ovl_resident.h"
-extern void ego_targets_init_battle(void);
+extern void ego_targets_init_battle(int);
 extern void EgoTaskTag_init(void *);
 extern void func_01B05798(void *);
 extern void func_01B06130(void *);
@@ -48,7 +48,7 @@ extern HeapCfg *D_01B0D1F4;
 extern u8 D_01D58200[];
 extern u8 D_01B58200[];
 
-s32 seed_burst_init(void) {
+s32 seed_burst_init(int effectId) {
     union {
         Args6 p;
         struct {
@@ -62,7 +62,7 @@ s32 seed_burst_init(void) {
     void *p0;
     s32 tmp;
 
-    ego_targets_init_battle();
+    ego_targets_init_battle(effectId);
     D_01B0004C = D_01D58200;
     p0 = D_01B008B0;
     EgoTaskTag_init(&p0);

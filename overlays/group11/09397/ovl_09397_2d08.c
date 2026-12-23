@@ -7,7 +7,7 @@ typedef struct {
 
 extern Obj9397_C *D_01B09E00;
 extern void dissolve_death_hsv_desat_task(P8Task *);
-extern P8Task *effect_task_alloc(P8TaskFn);
+extern P8Task *effect_task_alloc(void *);
 extern void effect_task_enqueue(P8Task *);
 
 void dissolve_death_hsv_desat_start(void)
