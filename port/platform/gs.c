@@ -396,3 +396,18 @@ int sceGsSwapDBuffDc(SgDBuffDc *base, int side)
     sceDmaSendN(sceDmaGetChan(2), &base->page[side & 1].tag, (*(u32 *)&base->page[side & 1].tag & 0x7FFF) + 1);
     return 0;
 }
+
+/* Only an error screen of overlay 09559 uses this pair */
+int sceGsSetDefDBuff(void *buffers, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear)
+{
+    (void)buffers, (void)psm, (void)w, (void)h, (void)ztest, (void)zpsm, (void)clear;
+    FFX_STUB("sceGsSetDefDBuff", "the error screen of an effect is not shown");
+    return 0;
+}
+
+int sceGsSwapDBuff(void *buffers, int side)
+{
+    (void)buffers, (void)side;
+    ffxFrameCount++;
+    return 0;
+}

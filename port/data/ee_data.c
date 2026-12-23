@@ -157,21 +157,24 @@ void *ffxRegister(u32 address)
     return block <= 0x200 && !(block & 0xFF) ? ffxRegisters + ((block >> 8) << 16) + (address & 0xFFFF) : 0;
 }
 
-u32 ffxEeAddress(const void *pointer)
+int ffxFindEeAddress(const void *pointer, u32 *address)
 {
     uptr p = (uptr)pointer;
     u32 i;
 
     if (p - (uptr)ffxImage < FFX_IMAGE_SIZE) {
-        return (u32)(p - (uptr)ffxImage);
+        *address = (u32)(p - (uptr)ffxImage);
+        return 1;
     }
     if (p - (uptr)ffxScratchpad < FFX_SCRATCHPAD_SIZE) {
-        return (u32)(p - (uptr)ffxScratchpad) + FFX_SCRATCHPAD;
+        *address = (u32)(p - (uptr)ffxScratchpad) + FFX_SCRATCHPAD;
+        return 1;
     }
     if (p - (uptr)ffxRegisters < FFX_REGISTERS_SIZE) {
         u32 at = (u32)(p - (uptr)ffxRegisters);
 
-        return 0x10000000 + ((at >> 16) << 24) + (at & 0xFFFF);
+        *address = 0x10000000 + ((at >> 16) << 24) + (at & 0xFFFF);
+        return 1;
     }
     if (p - (uptr)ffxObjects < ffxObjectBytes) {
         u32 at = (u32)(p - (uptr)ffxObjects);
@@ -179,22 +182,33 @@ u32 ffxEeAddress(const void *pointer)
         long long offset = convertOffset(o->type, o->count, at - o->host, 0);
 
         if (offset >= 0) {
-            return o->ee + (u32)offset;
+            *address = o->ee + (u32)offset;
+            return 1;
         }
     }
     for (i = 0; i < ffxFunctionCount; i++) {
         if ((uptr)ffxFunctions[i].host == p) {
-            return ffxFunctions[i].ee;
+            *address = ffxFunctions[i].ee;
+            return 1;
         }
     }
     if (p - (uptr)ffxScratchpad == FFX_SCRATCHPAD_SIZE) {      /* its end. Another object may begin there, so this comes last */
-        return FFX_SCRATCHPAD + FFX_SCRATCHPAD_SIZE;
+        *address = FFX_SCRATCHPAD + FFX_SCRATCHPAD_SIZE;
+        return 1;
     }
-    if (p >> 32) {
+    *address = (u32)p;
+    return p >> 32 == 0;
+}
+
+u32 ffxEeAddress(const void *pointer)
+{
+    u32 address;
+
+    if (!ffxFindEeAddress(pointer, &address)) {
         fprintf(stderr, "ffx: %p has no 32-bit address\n", pointer);
         abort();
     }
-    return (u32)p;
+    return address;
 }
 
 static void convert(u8 *host, const u8 *ee, u32 type, u32 count)

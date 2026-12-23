@@ -14,6 +14,7 @@ const char *ffxLoadExecutableFile(const char *path);
 /* The host address for a 32-bit PS2 address and the other way round. Hardware addresses stay as they are. */
 void *ffxHostAddress(unsigned int address);
 unsigned int ffxEeAddress(const void *pointer);
+int ffxFindEeAddress(const void *pointer, unsigned int *address);      /* the same; 0 if the pointer has none */
 
 /* include/ffx/disc_ptr.h leaves these to the host. */
 #define DISC_PTR(type, word) ((type *)ffxHostAddress((unsigned int)(word)))

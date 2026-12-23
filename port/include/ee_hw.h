@@ -10,6 +10,7 @@
  * The offset may be one past the end of a region. */
 
 #include "ee_data.h"
+#include "ee_ptr.h"
 
 #define FFX_SCRATCHPAD 0x70000000u
 #define FFX_SCRATCHPAD_SIZE 0x4000u

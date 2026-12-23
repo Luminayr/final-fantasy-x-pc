@@ -45,6 +45,7 @@ void MsEffectWeaponFree(int id) {
 }
 
 void MsEffectReadDone(CdReadRequest *req) {
+    ffxEffectOverlayRead();
     MsGetChr(req->user.character.id)->readPending = 0;
     g_BtlEffectOverlayBusy = 0;
 }
@@ -859,6 +860,7 @@ void MsEventEffectInit(void) {
 }
 
 void MsEventEffectReadDone(CdReadRequest *req) {
+    ffxEffectOverlayRead();
     if (g_MsEventEffectOverlay != 0 && D_00662618 == 1) {
         D_00662618 = 3;
     }

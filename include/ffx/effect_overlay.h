@@ -40,6 +40,6 @@ typedef struct BattleEffectOverlay {
 
 /* The table of the overlay in this file of the disc. The file itself is still read to 0x01B00000: it holds data as well. */
 BattleEffectOverlay *ffxEffectOverlay(int file);
-
+void ffxEffectOverlayRead(void);          /* the file is in memory: fill the variables of the overlay's C files from it */
 
 #endif

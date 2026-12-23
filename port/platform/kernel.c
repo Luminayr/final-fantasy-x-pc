@@ -496,3 +496,14 @@ void saHostTaskYield(SaTask *slot)
     task->coro = hostCoroSelf();
     hostCoroSwitch(resumer);
 }
+
+/* Switching interrupts off: they come only when a thread waits, see runVsync */
+int DIntr(void)
+{
+    return 1;
+}
+
+int EIntr(void)
+{
+    return 1;
+}

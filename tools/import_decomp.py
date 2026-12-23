@@ -10,7 +10,8 @@ that git can merge a later import into the changed port. Removed or changed on t
   - an empty asm statement that ties an input to an output becomes the assignment that it is
   - `long`, which has 64 bits on the PS2 and 32 on Windows, becomes `long long`
   - a fixed address that is cast to a pointer goes through EE_ADDR (port/include/ee_hw.h)
-  - symbol aliases go through PORT_SYMBOL, because some object formats put an underscore in front of C names
+  - symbol aliases go through PORT_SYMBOL, because some object formats put an underscore in front of C names, or through
+    OVERLAY_SYMBOL if they name something inside an overlay (docs/OVERLAYS.md)
 No game data is copied.
 """
 import os, re, shutil, subprocess, sys, tarfile, tempfile
@@ -147,6 +148,8 @@ def convert(text):
     text = re.sub(r"\bregister\s+(?=[^;]*?(?:__asm__|\basm)\s*\()", "", text)
     text = PIN.sub("", text)
     text = NOISE.sub("", text)
+    text = re.sub(ALIAS.pattern.replace('"[A-Za-z0-9_]', '"(?:D|func)_01B', 1), r"__asm__(OVERLAY_SYMBOL(\1))", text)
+    text = re.sub(r"__asm__\((SYM_\w+)\)", r"__asm__(OVERLAY_SYMBOL(\1))", text)      # update_ribbon_battle_scene.inc.c
     text = ALIAS.sub(r"__asm__(PORT_SYMBOL(\1))", text)
     text = widen_long(text)
     text = fixed_addresses(text)
