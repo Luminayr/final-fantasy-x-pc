@@ -83,7 +83,7 @@ void TkMn2BuildItemList(int mode, sptr arg1)
     int flag;
 
     p = SYS_TBL;
-    p2 = (u16 *)0x1D56F00;
+    p2 = (u16 *)EE_ADDR(0x1D56F00);
     statusTbl = MsMenuStatusNum(0, &buf30);
     chr = TkMenuGetCurrentPlayer();
     for (i = 0; i < 512; i++, p++, p2++) {
@@ -704,7 +704,7 @@ void TkMn2DrawKickPacketBody(int a)
     }
     TkMn2DrawEndTag();
     TkVU1SyncPath_thunk();
-    if ((uptr)g_TkMn2DrawCursor < 0x2000000) {
+    if ((uptr)g_TkMn2DrawCursor < EE_INT(0x2000000)) {
         TkMn2SendDmaVif1(g_TkMn2DrawBase);
     } else {
         func_002EF240(g_TkMn2PacketOverMsg);

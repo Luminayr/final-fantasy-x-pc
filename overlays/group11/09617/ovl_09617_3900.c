@@ -99,7 +99,7 @@ retry:
             u8 *pf50;
             u8 *s1;
             {
-                u8 *v0 = (u8 *)0x01B00000;
+                u8 *v0 = (u8 *)EE_ADDR(0x01B00000);
                 int c73c;
                 s1 = D_01B00B18;
                 p = &arg.p;
@@ -206,8 +206,8 @@ retry:
                 u8 *s3;
 
                 {
-                    v0_ = (u8 *)0x01B00000;
-                    r3 = (u8 *)0x01B00000;
+                    v0_ = (u8 *)EE_ADDR(0x01B00000);
+                    r3 = (u8 *)EE_ADDR(0x01B00000);
                     p = &arg.p;
                     v0_ += 0x860;
                     r3 += 0x890;
@@ -215,8 +215,8 @@ retry:
                     p->e = r3;
                     s1 = s + 0x280;
                     r3 = s + 0x590;
-                    s3 = (u8 *)0x01B00000;
-                    v0_ = (u8 *)0x01B00000;
+                    s3 = (u8 *)EE_ADDR(0x01B00000);
+                    v0_ = (u8 *)EE_ADDR(0x01B00000);
                     s3 += 0xB18;
                     arg.p.a = s1;
                     v0_ += 0x8C0;
@@ -273,10 +273,10 @@ retry:
                     float f0 = 1.0f;
                     u8 *c8f0;
                     float f1;
-                    c8f0 = (u8 *)0x01B00000;
+                    c8f0 = (u8 *)EE_ADDR(0x01B00000);
                     f1 = 0.7f;
                     {
-                        u8 *e = (u8 *)0x01B00000;
+                        u8 *e = (u8 *)EE_ADDR(0x01B00000);
                         arg.p.a = s7;
                         c8f0 += 0x8F0;
                         *(volatile float *)(s + 0x1F8) = f0;
@@ -296,12 +296,12 @@ retry:
                     }
 
                     {
-                        u8 *v0 = (u8 *)0x01B10000;
+                        u8 *v0 = (u8 *)EE_ADDR(0x01B10000);
                         u8 *b38;
                         u8 *fdd0;
-                        b38 = (u8 *)0x01B00000;
+                        b38 = (u8 *)EE_ADDR(0x01B00000);
                         r3 = *(u8 **)(v0 - 516);
-                        fdd0 = (u8 *)0x01B10000;
+                        fdd0 = (u8 *)EE_ADDR(0x01B10000);
                         v0 = s + 0x5E0;
                         arg.p.c = s7;
                         arg.p.d = r3;

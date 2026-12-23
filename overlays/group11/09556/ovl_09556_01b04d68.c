@@ -43,13 +43,13 @@ retry:
             u8 *s1cb0;
             void *c5;
             void **a0r;
-            s0908 = (u8 *)0x01B00000;
+            s0908 = (u8 *)EE_ADDR(0x01B00000);
             p0 = m0;
             m0[0] = sub200;
             s0908 += 0x908;
             sub20 = o->sub20;
             p0[1] = s0908;
-            s1cb0 = (u8 *)0x01B10000;
+            s1cb0 = (u8 *)EE_ADDR(0x01B10000);
             *(void * volatile *)&m0[2] = sub20;
             s1cb0 += 0x1CB0;
             *(void * volatile *)&m0[3] = ptr;

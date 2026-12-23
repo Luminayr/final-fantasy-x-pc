@@ -220,12 +220,12 @@ void op_vram_clear(s32 x0, s32 n)
         k0 = 0x30000000;
         k1 |= 0x800;
         p = buf + 0x100;
-        tex = buf + k1;
+        tex = buf + (k1 & 0x7FFFFFFF);
         k0 |= 5;
         *(u32 *)p = k0;
     }
-    *(u32 *)(p + 4) = (u32)(buf - (u8 *)0x80000000);
-    c = (u8 *)(DMA_SCRATCHPAD_CPU(tex) + 0x3F0);
+    *(u32 *)(p + 4) = DMA_SCRATCHPAD_ADDR(buf);
+    c = tex + 0x3F0;
     for (k = 0x3F0; k >= 0; k -= 0x10) {
         *(u_long128 *)c = 0;
         c -= 0x10;
@@ -257,7 +257,7 @@ void op_vram_clear(s32 x0, s32 n)
             MMI_SQ_ZERO(0x50, p);
             k0 = 0x30000040;
             *(u32 *)(p + 0x50) = k0;
-            *(u32 *)(p + 0x54) = (u32)(uptr)tex;
+            *(u32 *)(p + 0x54) = DMA_SCRATCHPAD_ADDR(tex);
             x += 4;
             p += 0x60;
         }
@@ -271,7 +271,7 @@ void op_vram_clear(s32 x0, s32 n)
             *(u32 *)p = k0;
             addr = 0x80000100;
             addr = (u32)(uptr)buf + addr;
-            d = (volatile u32 *)0x10008000; /* volatile: DMA D0_CHCR (VIF0) (HW MMIO) */
+            d = (volatile u32 *)EE_ADDR(0x10008000); /* volatile: DMA D0_CHCR (VIF0) (HW MMIO) */
             j = 4;
             chcr = 0x105;
             d[0x2020 / 4] = 0;
@@ -320,12 +320,12 @@ void op_vram_fill_rgb(s32 x, s32 n, s32 col, s32 y)
         k0 = 0x30000000;
         k1 |= 0x800;
         p = (u32 *)(buf + 0x100);
-        tex = buf + k1;
+        tex = buf + (k1 & 0x7FFFFFFF);
         k0 |= 5;
         p[0] = k0;
     }
-    p[1] = buf - (u8 *)0x80000000;
-    c = DMA_SCRATCHPAD_CPU(tex);
+    p[1] = DMA_SCRATCHPAD_ADDR(buf);
+    c = (sptr)tex;
     r = col;
     g = col >> 8;
     end = c + 0x400;
@@ -369,7 +369,7 @@ void op_vram_fill_rgb(s32 x, s32 n, s32 col, s32 y)
             MMI_SQ_ZERO(0x50, q);
             k = 0x30000030;
             *(u32 *)(q + 0x50) = k;
-            *(u32 *)(q + 0x54) = (u32)(uptr)tex;
+            *(u32 *)(q + 0x54) = DMA_SCRATCHPAD_ADDR(tex);
             x += 4;
             q += 0x60;
         }
@@ -449,7 +449,7 @@ void op_ot_draw(void) {
     D_003F3828 = 0;
     D_003F3824 = 0;
     op_func_before_ot_run();
-    temp_18 = *(volatile s32 *)0x10000000 & 0xFFFF; /* volatile: EE T0_COUNT (HW MMIO) */
+    temp_18 = *(volatile s32 *)EE_ADDR(0x10000000) & 0xFFFF; /* volatile: EE T0_COUNT (HW MMIO) */
     op_et_tex_load();
     op_tex_pool_load();
     func_002DA610(0, 0);
@@ -475,7 +475,7 @@ void op_ot_draw(void) {
     sceDmaSend(g_OpDmaGif, g_OpOtBucketLast);
     func_002DA610(0, 0);
     _m2c_op_ot_draw_op_func_final_run();
-    g_OpOtDrawTime = *(volatile s32 *)0x10000000 - temp_18; /* volatile: EE T0_COUNT (HW MMIO) */
+    g_OpOtDrawTime = *(volatile s32 *)EE_ADDR(0x10000000) - temp_18; /* volatile: EE T0_COUNT (HW MMIO) */
 }
 
 
@@ -625,8 +625,8 @@ void op_ot_chain_check(void)
             DebugPrintf(g_OpOtChainCodeErrMsg);
             DebugPrintf(g_OpOtChainOldAddrFmt, prev);
             DebugPrintf(g_OpOtChainNowAddrFmt, p);
-            *(volatile OpChain10 **)0x70003F80 = prev; /* volatile: EE scratchpad RAM (HW SPR) */
-            *(volatile OpChain10 **)0x70003F90 = p; /* volatile: EE scratchpad RAM (HW SPR) */
+            *(volatile OpChain10 **)EE_ADDR(0x70003F80) = prev; /* volatile: EE scratchpad RAM (HW SPR) */
+            *(volatile OpChain10 **)EE_ADDR(0x70003F90) = p; /* volatile: EE scratchpad RAM (HW SPR) */
             MIPS_CRASH();
         }
         prev = p;

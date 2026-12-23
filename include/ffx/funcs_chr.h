@@ -158,7 +158,7 @@ void Ch_PLightSetEnableMask(Chr *chr, s32 val, s32 mask);
 void *Sg_GetSpadPtr(void);
 void *Sg_GetSpadPtrOther(void);
 void *Sg_GetSpadPtr_thunk(void);
-s32 Sg_GetSpadQwc(s32 a);
+s32 Sg_GetSpadQwc(sptr a);
 void *Sg_MFIFOGetSpadPtr(void);
 void *Sg_MFIFOSendOrGetSpadPtr(void *addr);
 void func_0010EA50(s32 v);

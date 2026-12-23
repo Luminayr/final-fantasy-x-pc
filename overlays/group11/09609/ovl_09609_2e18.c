@@ -14,7 +14,7 @@ void reels_slot_draw_frame_border(s32 x, s32 y, s32 w, s32 h, s32 c1, s32 c2, s3
     func_002DA610(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x7000000D;
     p++;

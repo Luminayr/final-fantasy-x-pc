@@ -50,6 +50,9 @@ typedef struct R0Blk {
     struct R0Blk *next; /* preceding block */
     u32 info;
     u32 flags;
+#if defined(__LP64__) || defined(_WIN64)
+    u32 pad[2]; /* the payload that follows is aligned to 16 bytes */
+#endif
 } R0Blk;
 
 void Sg_MemCreateFree(int idx, R0Blk *block, R0Blk *prev, R0Blk *next);
@@ -67,6 +70,9 @@ typedef struct MemBlk {
     u32 chk : 1;
     u32 heap_id : 2;
     u32 top : 3;
+#if defined(__LP64__) || defined(_WIN64)
+    u32 pad[2];
+#endif
 } MemBlk;
 
 typedef struct R0Heap {

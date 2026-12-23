@@ -36,7 +36,7 @@ void func_01B087E0(u8 *a0, void *a1) {
     }
 
     {
-        u8 *v0 = (u8 *)0x01B10000;
+        u8 *v0 = (u8 *)EE_ADDR(0x01B10000);
         float f0;
         float f1;
         void *a0p;

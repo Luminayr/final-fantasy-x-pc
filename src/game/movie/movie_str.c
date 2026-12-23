@@ -644,7 +644,7 @@ void MovieViewer_PictureSetup(void)
         MovieViewer_AllocBuffers();
     }
     IpuInitBlockPointers();
-    *(volatile u32 *)0x10002010 = 0x40000000; /* volatile: IPU_CTRL (HW MMIO) */
+    *(volatile u32 *)EE_ADDR(0x10002010) = 0x40000000; /* volatile: IPU_CTRL (HW MMIO) */
     if (_mov2_D_0030DDF0->p5059C[8] == 0) {
         runMovieDecoder(g_MovieDecodeWork->decoderStack, sizeof(g_MovieDecodeWork->decoderStack), MovieViewer_IntraDecode, 0);
     } else {
@@ -693,7 +693,7 @@ void MovieViewer_FrameOut(void)
         u32 cmd;
         loadImage(*(void **)((b + (buf_idx << 2)) + 0x3C0), *(s32 *)(b + 0x514) << 10);
         cmd = (flg62 << 26) | 0x70000000U;
-        *(volatile u32 *)0x10002000 = ((flg61 << 27) | *(s32 *)(D_0030DDF0 + 0x50514)) | cmd; /* volatile: IPU_CMD (HW MMIO) */
+        *(volatile u32 *)EE_ADDR(0x10002000) = ((flg61 << 27) | *(s32 *)(D_0030DDF0 + 0x50514)) | cmd; /* volatile: IPU_CMD (HW MMIO) */
         if (started != 0) {
             u8 *b2 = D_0030DDF0 + 0x50000;
             if (*(s32 *)(b2 + 0x524) == 0) {
@@ -717,9 +717,9 @@ void MovieViewer_FrameOut(void)
         prev_idx ^= 1;
         buf_idx ^= 1;
         started = 1;
-        while (*(volatile s32 *)0x10002010 < 0) /* volatile: IPU_CTRL (HW MMIO) */
+        while (*(volatile s32 *)EE_ADDR(0x10002010) < 0) /* volatile: IPU_CTRL (HW MMIO) */
             ;
-        while ((*(volatile u32 *)0x1000B000 >> 8) & 1) /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
+        while ((*(volatile u32 *)EE_ADDR(0x1000B000) >> 8) & 1) /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
             ;
         row++;
     }
@@ -744,7 +744,7 @@ void MovieViewer_FrameOut(void)
     }
     func_002DA610(0, 0);
     GsGifDmaStartChain((sptr)(*(void **)(D_0030DDF0 + 0x503D0)));
-    while ((*(volatile u32 *)0x1000B400 >> 8) & 1) /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
+    while ((*(volatile u32 *)EE_ADDR(0x1000B400) >> 8) & 1) /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
         ;
     func_002DA610(0, 0);
 }
@@ -796,7 +796,7 @@ void MovieViewer_FrameOutWithMessage(void)
             TkSyncV(0);
         }
     }
-    *(volatile int *)0x10002010 = 0x40000000; /* volatile: IPU_CTRL (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x10002010) = 0x40000000; /* volatile: IPU_CTRL (HW MMIO) */
     MovieSetFrameOutFlag();
     func_00171530(g_MovieDecodeWork->decoderStack, sizeof(g_MovieDecodeWork->decoderStack), MovieViewer_FrameOut, 0);
     if (TODebugGetPadPrintFlag() != 0) {
@@ -814,10 +814,10 @@ void SaMovFillBlackMacroblock(void *p);
 static inline int mov_ipu_not_eof(void)
 {
     u32 b15;
-    if (((*(volatile u32 *)0x10002010 >> 14) & 1) != 0) { /* volatile: IPU_CTRL (HW MMIO) */
+    if (((*(volatile u32 *)EE_ADDR(0x10002010) >> 14) & 1) != 0) { /* volatile: IPU_CTRL (HW MMIO) */
         return 0;
     }
-    b15 = (*(u32 *)0x10002010 >> 15) & 1;
+    b15 = (*(u32 *)EE_ADDR(0x10002010) >> 15) & 1;
     return b15 ^ 1;
 }
 
@@ -857,7 +857,7 @@ int MovieViewer_IntraDecode(void *arg)
         ctrl_flags += f0;
     }
     {
-        volatile u32 *p5 = (volatile u32 *)0x10002010; /* volatile: IPU_CTRL (HW MMIO) */
+        volatile u32 *p5 = (volatile u32 *)EE_ADDR(0x10002010); /* volatile: IPU_CTRL (HW MMIO) */
         u32 b9;
         u32 v6;
         u32 v3;
@@ -869,7 +869,7 @@ int MovieViewer_IntraDecode(void *arg)
         v3 = r2_2_1 + ctrl_flags;
         *p5 = v3;
     }
-    while (*(volatile s32 *)0x10002010 < 0) /* volatile: IPU_CTRL (HW MMIO) */
+    while (*(volatile s32 *)EE_ADDR(0x10002010) < 0) /* volatile: IPU_CTRL (HW MMIO) */
         ;
     idx = -1;
     mb = 0;
@@ -881,43 +881,43 @@ int MovieViewer_IntraDecode(void *arg)
     while (1) {
         int next_mb;
         idx++;
-        *(volatile u32 *)0x10002000 = 0x30000000; /* volatile: IPU_CMD (HW MMIO) */
+        *(volatile u32 *)EE_ADDR(0x10002000) = 0x30000000; /* volatile: IPU_CMD (HW MMIO) */
         next_mb = mb + 1;
-        while (*(volatile s32 *)0x10002010 < 0) /* volatile: IPU_CTRL (HW MMIO) */
+        while (*(volatile s32 *)EE_ADDR(0x10002010) < 0) /* volatile: IPU_CTRL (HW MMIO) */
             ;
         loadImage(g_MovieDecodeWork->decoded, 0x300);
         {
             r2_5_1 = ipu_ctrl;
-            *(volatile u32 *)0x10002010 = r2_5_1; /* volatile: IPU_CTRL (HW MMIO) */
+            *(volatile u32 *)EE_ADDR(0x10002010) = r2_5_1; /* volatile: IPU_CTRL (HW MMIO) */
         }
-        *(u32 *)0x10002000 = p9 | (mb == 0 ? 0x2C000000 : 0x28000000);
+        *(u32 *)EE_ADDR(0x10002000) = p9 | (mb == 0 ? 0x2C000000 : 0x28000000);
         mb = next_mb;
-        while (*(volatile s32 *)0x10002010 < 0) /* volatile: IPU_CTRL (HW MMIO) */
+        while (*(volatile s32 *)EE_ADDR(0x10002010) < 0) /* volatile: IPU_CTRL (HW MMIO) */
             ;
-        while ((*(volatile u32 *)0x1000B000 >> 8) & 1) /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
+        while ((*(volatile u32 *)EE_ADDR(0x1000B000) >> 8) & 1) /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
             ;
         TexAnim_LoadImageRegs(*(sptr *)(D_0030DDF0 + 0x503C8) + idx * 0x300, g_MovieDecodeWork->decoded, 0x300);
-        while ((*(volatile u32 *)0x1000D000 >> 8) & 1) /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+        while ((*(volatile u32 *)EE_ADDR(0x1000D000) >> 8) & 1) /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
             ;
         MovieViewer_BlockStep(idx, 0, 0, 2);
-        while ((*(volatile u32 *)0x1000D000 >> 8) & 1) /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+        while ((*(volatile u32 *)EE_ADDR(0x1000D000) >> 8) & 1) /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
             ;
         if (!mov_ipu_not_eof()) {
             break;
         }
     }
     {
-        volatile u32 *p3 = (volatile u32 *)0x10002010; /* volatile: IPU_CTRL (HW MMIO) */
+        volatile u32 *p3 = (volatile u32 *)EE_ADDR(0x10002010); /* volatile: IPU_CTRL (HW MMIO) */
         u32 c5 = 0x40000000;
-        volatile s32 *p8 = (volatile s32 *)0x10002010;
-        *(volatile u32 *)0x1000B400 = 0; /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
+        volatile s32 *p8 = (volatile s32 *)EE_ADDR(0x10002010);
+        *(volatile u32 *)EE_ADDR(0x1000B400) = 0; /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
         r2_4_1 = *p3;
         r2_2_1 = (r2_4_1 | c5) + ctrl_flags;
         *p3 = r2_2_1;
         while (*p8 < 0)
             ;
     }
-    while ((*(volatile u32 *)0x1000B400 >> 8) & 1) /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
+    while ((*(volatile u32 *)EE_ADDR(0x1000B400) >> 8) & 1) /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
         ;
     {
         typedef struct {
@@ -974,7 +974,7 @@ int MovieViewer_PredictedDecode(void *arg)
         ctrl_flags += f0;
     }
     {
-        volatile u32 *p5 = (volatile u32 *)0x10002010; /* volatile: IPU_CTRL (HW MMIO) */
+        volatile u32 *p5 = (volatile u32 *)EE_ADDR(0x10002010); /* volatile: IPU_CTRL (HW MMIO) */
         u32 v6;
         v6 = ctrl_flags + 0x01200000;
         *p5 = v6;
@@ -982,7 +982,7 @@ int MovieViewer_PredictedDecode(void *arg)
         r2_3_1 = r2_2_1 + ctrl_flags;
         *p5 = r2_3_1;
     }
-    while (*(volatile s32 *)0x10002010 < 0) /* volatile: IPU_CTRL (HW MMIO) */
+    while (*(volatile s32 *)EE_ADDR(0x10002010) < 0) /* volatile: IPU_CTRL (HW MMIO) */
         ;
     mvx = 0;
     mvy = 0;
@@ -993,40 +993,38 @@ int MovieViewer_PredictedDecode(void *arg)
     while (1) {
         mb++;
         do {
-            *(volatile u32 *)0x10002000 = 0x30000000; /* volatile: IPU_CMD (HW MMIO) */
-            while (*(volatile s32 *)0x10002010 < 0) /* volatile: IPU_CTRL (HW MMIO) */
+            *(volatile u32 *)EE_ADDR(0x10002000) = 0x30000000; /* volatile: IPU_CMD (HW MMIO) */
+            while (*(volatile s32 *)EE_ADDR(0x10002010) < 0) /* volatile: IPU_CTRL (HW MMIO) */
                 ;
-        } while ((*(volatile u32 *)0x10002000 & 0xFFFF) == 0x23); /* volatile: IPU_CMD (HW MMIO) */
+        } while ((*(volatile u32 *)EE_ADDR(0x10002000) & 0xFFFF) == 0x23); /* volatile: IPU_CMD (HW MMIO) */
         if (val & 1) {
-            *(volatile u32 *)0x10002000 = 0x38000000; /* volatile: IPU_CMD (HW MMIO) */
-            while (*(volatile s32 *)0x10002010 < 0) /* volatile: IPU_CTRL (HW MMIO) */
+            *(volatile u32 *)EE_ADDR(0x10002000) = 0x38000000; /* volatile: IPU_CMD (HW MMIO) */
+            while (*(volatile s32 *)EE_ADDR(0x10002010) < 0) /* volatile: IPU_CTRL (HW MMIO) */
                 ;
-            mvx = ((s32)(*(u32 *)0x10002000 << 20)) >> 16;
-            *(u32 *)0x10002000 = 0x38000000;
+            mvx = ((s32)(*(u32 *)EE_ADDR(0x10002000) << 20)) >> 16;
+            *(u32 *)EE_ADDR(0x10002000) = 0x38000000;
             {
-                volatile s32 *p6 = (volatile s32 *)0x10002010; /* volatile: IPU_CTRL (HW MMIO) */
+                volatile s32 *p6 = (volatile s32 *)EE_ADDR(0x10002010); /* volatile: IPU_CTRL (HW MMIO) */
                 while (*p6 < 0)
                     ;
             }
-            mvy = ((s32)(*(u32 *)0x10002000 << 20)) >> 16;
-            *(u32 *)0x10002000 = 0x38000000;
+            mvy = ((s32)(*(u32 *)EE_ADDR(0x10002000) << 20)) >> 16;
+            *(u32 *)EE_ADDR(0x10002000) = 0x38000000;
             {
-                volatile s32 *p6b = (volatile s32 *)0x10002010;
-                while (*p6b < 0)
+                while (*(volatile s32 *)EE_ADDR(0x10002010) < 0)
                     ;
             }
             {
-                u32 t = *(u32 *)0x10002000;
+                u32 t = *(u32 *)EE_ADDR(0x10002000);
                 mvx = (s16)(mvx + t);
             }
-            *(u32 *)0x10002000 = 0x38000000;
+            *(u32 *)EE_ADDR(0x10002000) = 0x38000000;
             {
-                r2_5_1 = 0x10002010;
-                while (*(volatile s32 *)r2_5_1 < 0) /* volatile: IPU_CTRL (HW MMIO) */
+                while (*(volatile s32 *)EE_ADDR(0x10002010) < 0) /* volatile: IPU_CTRL (HW MMIO) */
                     ;
             }
             {
-                u32 t = *(volatile u32 *)0x10002000; /* volatile: IPU_CMD (HW MMIO) */
+                u32 t = *(volatile u32 *)EE_ADDR(0x10002000); /* volatile: IPU_CMD (HW MMIO) */
                 mvy = (s16)(mvy + t);
             }
         }
@@ -1034,33 +1032,33 @@ int MovieViewer_PredictedDecode(void *arg)
         case 1:
             loadImage(g_MovieDecodeWork->decoded, 0x300);
             {
-                volatile u32 *p6 = (volatile u32 *)0x10002010; /* volatile: IPU_CTRL (HW MMIO) */
+                volatile u32 *p6 = (volatile u32 *)EE_ADDR(0x10002010); /* volatile: IPU_CTRL (HW MMIO) */
                 volatile u32 *p4; /* volatile: IPU_CMD (HW MMIO) */
                 r2_3_1 = 0x01000000;
                 r2_3_1 = ctrl_flags + r2_3_1;
                 r2_5_1 = 0x20000000;
-                p4 = (volatile u32 *)0x10000000; /* volatile: EE T0_COUNT (HW MMIO) */
+                
                 r2_2_1 = bA << 16;
                 *p6 = r2_3_1;
                 r2_2_1 |= r2_5_1;
-                p4 = (u32 *)((uptr)p4 | 0x2000);
+                p4 = (volatile u32 *)EE_ADDR(0x10002000);
                 *p4 = r2_2_1;
             }
             {
                 int a5 = mvx;
                 IpuLoadMacroblock(idx, a5, mvy);
             }
-            while (*(volatile s32 *)0x10002010 < 0) /* volatile: IPU_CTRL (HW MMIO) */
+            while (*(volatile s32 *)EE_ADDR(0x10002010) < 0) /* volatile: IPU_CTRL (HW MMIO) */
                 ;
-            while ((*(volatile u32 *)0x1000B000 >> 8) & 1) /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
+            while ((*(volatile u32 *)EE_ADDR(0x1000B000) >> 8) & 1) /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
                 ;
-            while ((*(volatile u32 *)0x1000D400 >> 8) & 1) /* volatile: DMA D9_CHCR (toSPR) (HW MMIO) */
+            while ((*(volatile u32 *)EE_ADDR(0x1000D400) >> 8) & 1) /* volatile: DMA D9_CHCR (toSPR) (HW MMIO) */
                 ;
-            while ((*(volatile u32 *)0x1000D000 >> 8) & 1) /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+            while ((*(volatile u32 *)EE_ADDR(0x1000D000) >> 8) & 1) /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
                 ;
             MovieViewer_BlockStep(idx, mvx, mvy, type);
-            if (!((*(volatile u32 *)0x10002010 >> 14) & 1)) { /* volatile: IPU_CTRL (HW MMIO) */
-                (void)*(volatile u32 *)0x10002010; /* volatile: IPU_CTRL (HW MMIO) */
+            if (!((*(volatile u32 *)EE_ADDR(0x10002010) >> 14) & 1)) { /* volatile: IPU_CTRL (HW MMIO) */
+                (void)*(volatile u32 *)EE_ADDR(0x10002010); /* volatile: IPU_CTRL (HW MMIO) */
             }
             break;
         case 2:
@@ -1069,68 +1067,67 @@ int MovieViewer_PredictedDecode(void *arg)
                 volatile u32 *p6; /* volatile: EE T0_COUNT pointer (HW MMIO) */
                 u32 v5;
                 r2_2_1 = b9;
-                p6 = (volatile u32 *)0x10000000; /* volatile: EE T0_COUNT (HW MMIO) */
+                
                 r2_4_1 = 0x01200000;
                 r2_3_1 = first << 26;
                 v5 = r2_2_1 << 16;
                 r2_4_1 = ctrl_flags + r2_4_1;
-                p6 = (u32 *)((uptr)p6 | 0x2010);
+                p6 = (volatile u32 *)EE_ADDR(0x10002010);
                 v5 |= 0x28000000;
                 *p6 = r2_4_1;
                 r2_3_1 |= v5;
                 {
-                    r2_2_1 = 0x10002000;
                     first = 0;
-                    *(volatile u32 *)r2_2_1 = r2_3_1;
+                    *(volatile u32 *)EE_ADDR(0x10002000) = r2_3_1;
                 }
             }
-            while (*(volatile s32 *)0x10002010 < 0) /* volatile: IPU_CTRL (HW MMIO) */
+            while (*(volatile s32 *)EE_ADDR(0x10002010) < 0) /* volatile: IPU_CTRL (HW MMIO) */
                 ;
-            while ((*(volatile u32 *)0x1000B000 >> 8) & 1) /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
+            while ((*(volatile u32 *)EE_ADDR(0x1000B000) >> 8) & 1) /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
                 ;
-            while ((*(volatile u32 *)0x1000D400 >> 8) & 1) /* volatile: DMA D9_CHCR (toSPR) (HW MMIO) */
+            while ((*(volatile u32 *)EE_ADDR(0x1000D400) >> 8) & 1) /* volatile: DMA D9_CHCR (toSPR) (HW MMIO) */
                 ;
-            while ((*(volatile u32 *)0x1000D000 >> 8) & 1) /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+            while ((*(volatile u32 *)EE_ADDR(0x1000D000) >> 8) & 1) /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
                 ;
             MovieViewer_BlockStep(idx, 0, 0, type);
-            if (!((*(volatile u32 *)0x10002010 >> 14) & 1)) { /* volatile: IPU_CTRL (HW MMIO) */
-                (void)*(volatile u32 *)0x10002010; /* volatile: IPU_CTRL (HW MMIO) */
+            if (!((*(volatile u32 *)EE_ADDR(0x10002010) >> 14) & 1)) { /* volatile: IPU_CTRL (HW MMIO) */
+                (void)*(volatile u32 *)EE_ADDR(0x10002010); /* volatile: IPU_CTRL (HW MMIO) */
             }
             break;
         case 3:
             IpuLoadMacroblock(idx, mvx, mvy);
-            while ((*(volatile u32 *)0x1000D400 >> 8) & 1) /* volatile: DMA D9_CHCR (toSPR) (HW MMIO) */
+            while ((*(volatile u32 *)EE_ADDR(0x1000D400) >> 8) & 1) /* volatile: DMA D9_CHCR (toSPR) (HW MMIO) */
                 ;
             MovieViewer_BlockStep(idx, mvx, mvy, type);
-            while ((*(volatile u32 *)0x1000D000 >> 8) & 1) /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+            while ((*(volatile u32 *)EE_ADDR(0x1000D000) >> 8) & 1) /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
                 ;
             break;
         }
     check_mb:
-        *(volatile u32 *)0x10002000 = 0x30000000; /* volatile: IPU_CMD (HW MMIO) */
+        *(volatile u32 *)EE_ADDR(0x10002000) = 0x30000000; /* volatile: IPU_CMD (HW MMIO) */
         idx = mb;
-        while (*(volatile s32 *)0x10002010 < 0) /* volatile: IPU_CTRL (HW MMIO) */
+        while (*(volatile s32 *)EE_ADDR(0x10002010) < 0) /* volatile: IPU_CTRL (HW MMIO) */
             ;
-        val = *(volatile u32 *)0x10002000; /* volatile: IPU_CMD (HW MMIO) */
+        val = *(volatile u32 *)EE_ADDR(0x10002000); /* volatile: IPU_CMD (HW MMIO) */
         type = val & 0xFFFF;
         if (type == 4) {
             break;
         }
     }
     {
-        volatile u32 *p3 = (volatile u32 *)0x10002010; /* volatile: IPU_CTRL (HW MMIO) */
+        volatile u32 *p3 = (volatile u32 *)EE_ADDR(0x10002010); /* volatile: IPU_CTRL (HW MMIO) */
         u32 c5 = 0x40000000;
-        volatile s32 *p8 = (volatile s32 *)0x10002010;
-        *(volatile u32 *)0x1000B400 = 0; /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
+        volatile s32 *p8 = (volatile s32 *)EE_ADDR(0x10002010);
+        *(volatile u32 *)EE_ADDR(0x1000B400) = 0; /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
         r2_4_1 = *p3;
         r2_2_1 = (r2_4_1 | c5) + ctrl_flags;
         *p3 = r2_2_1;
         while (*p8 < 0)
             ;
     }
-    while ((*(volatile u32 *)0x1000B400 >> 8) & 1) /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
+    while ((*(volatile u32 *)EE_ADDR(0x1000B400) >> 8) & 1) /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
         ;
-    while ((*(volatile u32 *)0x1000D000 >> 8) & 1) /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+    while ((*(volatile u32 *)EE_ADDR(0x1000D000) >> 8) & 1) /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
         ;
     *(u8 **)(D_0030DDF0 + 0x5059C) += sz;
     return 0;
@@ -1333,14 +1330,14 @@ void IpuLoadMacroblock(int mb, int dx, int dy)
     py = mb_y * 16 + dy;
     ref_mb = ref_y * w + ref_x;
     GsSetFrameRegs(g_MovieDecodeWork->reference[0], *(sptr *)(D_0030DDF0 + 0x503C8) + ref_mb * 0x300, 0x600);
-    while ((*(volatile u32 *)0x1000D000 >> 9) & 1) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+    while ((*(volatile u32 *)EE_ADDR(0x1000D000) >> 9) & 1) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
     }
     GsSetFrameRegs(g_MovieDecodeWork->reference[2], *(sptr *)(D_0030DDF0 + 0x503C8) + (ref_mb + *(s32 *)(D_0030DDF0 + 0x50514)) * 0x300, 0x600);
     if (px < 0 || px > *(s32 *)(D_0030DDF0 + 0x5051C) - 16 || py < 0 || py > *(s32 *)(D_0030DDF0 + 0x50520) - 16) {
         int mask[4];
         int i;
 
-        while ((*(volatile u32 *)0x1000D000 >> 9) & 1) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+        while ((*(volatile u32 *)EE_ADDR(0x1000D000) >> 9) & 1) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
         }
         mask[0] = 0;
         mask[1] = 0;
@@ -1431,43 +1428,37 @@ void MovReorderQuantMatrix(u8 *dst, u8 *src, int alt)
 
 void TexAnim_LoadImage101(sptr addr, int size)
 {
-    if ((uptr)addr > 0x6FFFFFFFU) {
-        addr -= (int)0x80000000;
-    }
-    *(volatile int *)0x1000B410 = addr; /* volatile: DMA D4_MADR (toIPU) (HW MMIO) */
-    *(volatile int *)0x1000B420 = size / 16; /* volatile: DMA D4_QWC (toIPU) (HW MMIO) */
-    *(volatile int *)0x1000B400 = 0x101; /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000B410) = DISC_ADDR(addr); /* volatile: DMA D4_MADR (toIPU) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000B420) = size / 16; /* volatile: DMA D4_QWC (toIPU) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000B400) = 0x101; /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
 }
 
 void loadImage(void *dst, int size)
 {
     sptr addr = (sptr)dst;
-    if ((uptr)addr > 0x6FFFFFFFU) {
-        addr -= (int)0x80000000;
-    }
-    *(volatile int *)0x1000B010 = addr; /* volatile: DMA D3_MADR (fromIPU) (HW MMIO) */
-    *(volatile int *)0x1000B020 = size / 16; /* volatile: DMA D3_QWC (fromIPU) (HW MMIO) */
-    *(volatile int *)0x1000B000 = 0x100; /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000B010) = DISC_ADDR(addr); /* volatile: DMA D3_MADR (fromIPU) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000B020) = size / 16; /* volatile: DMA D3_QWC (fromIPU) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000B000) = 0x100; /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
 }
 
 void GsSetFrameRegs(void *dst, sptr src, int size)
 {
-    *(volatile int *)0x1000E030 = 0xFF0000; /* volatile: DMA D_SQWC (HW MMIO) */
-    *(int *)0x1000E000 &= 0x7CF;
-    *(volatile int *)0x1000D410 = src; /* volatile: DMA D9_MADR (toSPR) (HW MMIO) */
-    *(volatile int *)0x1000D480 = (u32)(uptr)dst; /* volatile: DMA D9_SADR (toSPR) (HW MMIO) */
-    *(volatile int *)0x1000D420 = size / 16; /* volatile: DMA D9_QWC (toSPR) (HW MMIO) */
-    *(volatile int *)0x1000D400 = 0x101; /* volatile: DMA D9_CHCR (toSPR) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000E030) = 0xFF0000; /* volatile: DMA D_SQWC (HW MMIO) */
+    *(int *)EE_ADDR(0x1000E000) &= 0x7CF;
+    *(volatile int *)EE_ADDR(0x1000D410) = src; /* volatile: DMA D9_MADR (toSPR) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000D480) = (u32)(uptr)dst; /* volatile: DMA D9_SADR (toSPR) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000D420) = size / 16; /* volatile: DMA D9_QWC (toSPR) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000D400) = 0x101; /* volatile: DMA D9_CHCR (toSPR) (HW MMIO) */
 }
 
 void TexAnim_LoadImageRegs(sptr dst, const void *src, int size)
 {
-    *(volatile int *)0x1000E030 = 0xFF0000; /* volatile: DMA D_SQWC (HW MMIO) */
-    *(int *)0x1000E000 &= 0x7CF;
-    *(volatile int *)0x1000D010 = dst; /* volatile: DMA D8_MADR (fromSPR) (HW MMIO) */
-    *(volatile int *)0x1000D080 = (u32)(uptr)src; /* volatile: DMA D8_SADR (fromSPR) (HW MMIO) */
-    *(volatile int *)0x1000D020 = size / 16; /* volatile: DMA D8_QWC (fromSPR) (HW MMIO) */
-    *(volatile int *)0x1000D000 = 0x100; /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000E030) = 0xFF0000; /* volatile: DMA D_SQWC (HW MMIO) */
+    *(int *)EE_ADDR(0x1000E000) &= 0x7CF;
+    *(volatile int *)EE_ADDR(0x1000D010) = dst; /* volatile: DMA D8_MADR (fromSPR) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000D080) = (u32)(uptr)src; /* volatile: DMA D8_SADR (fromSPR) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000D020) = size / 16; /* volatile: DMA D8_QWC (fromSPR) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000D000) = 0x100; /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
 }
 
 void IpuInitBlockPointers(void)
@@ -1499,16 +1490,16 @@ void MovieViewer_ClutUpload(void)
     MovReorderQuantMatrix(D_0030DDF0 + 0x40, g_MovClutBufB, 0);
     FlushCache(0);
     TexAnim_LoadImage101((sptr)D_0030DDF0, 0x40);
-    *(volatile int *)0x10002000 = 0x50000000; /* volatile: IPU_CMD (HW MMIO) */
-    while (((*(volatile u32 *)0x1000B000 >> 8) & 1) != 0) { /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x10002000) = 0x50000000; /* volatile: IPU_CMD (HW MMIO) */
+    while (((*(volatile u32 *)EE_ADDR(0x1000B000) >> 8) & 1) != 0) { /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
     }
-    while (*(volatile int *)0x10002010 < 0) { /* volatile: IPU_CTRL (HW MMIO) */
+    while (*(volatile int *)EE_ADDR(0x10002010) < 0) { /* volatile: IPU_CTRL (HW MMIO) */
     }
     TexAnim_LoadImage101((sptr)(D_0030DDF0 + 0x40), 0x40);
-    *(volatile int *)0x10002000 = 0x58000000; /* volatile: IPU_CMD (HW MMIO) */
-    while (((*(volatile u32 *)0x1000B000 >> 8) & 1) != 0) { /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x10002000) = 0x58000000; /* volatile: IPU_CMD (HW MMIO) */
+    while (((*(volatile u32 *)EE_ADDR(0x1000B000) >> 8) & 1) != 0) { /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
     }
-    while (*(volatile int *)0x10002010 < 0) { /* volatile: IPU_CTRL (HW MMIO) */
+    while (*(volatile int *)EE_ADDR(0x10002010) < 0) { /* volatile: IPU_CTRL (HW MMIO) */
     }
 }
 
@@ -1764,8 +1755,8 @@ void MovieViewer_Init(struct S58FE54 *buf, int w, int h, int flag)
     _movinit_D_0030DDF0->p50560[1] = _movinit_D_0030DDF0->p50560[0] + _movinit_D_0030DDF0->w506FC;
     _movinit_D_0030DDF0->p50560[2] = _movinit_D_0030DDF0->p50560[1] + _movinit_D_0030DDF0->w506FC;
     _movinit_D_0030DDF0->p506F4 = _movinit_D_0030DDF0->p50560[2] + _movinit_D_0030DDF0->w506FC;
-    _movinit_D_0030DDF0->p50560[3] = (u8 *)0x800000;
-    _movinit_D_0030DDF0->p50560[4] = (u8 *)0x800000 + _movinit_D_0030DDF0->w506FC;
+    _movinit_D_0030DDF0->p50560[3] = (u8 *)EE_ADDR(0x800000);
+    _movinit_D_0030DDF0->p50560[4] = (u8 *)EE_ADDR(0x800000) + _movinit_D_0030DDF0->w506FC;
     for (i = 7; i >= 0; i--) {
         _movinit_D_0030DDF0->w50730[i] = 0;
     }
@@ -1778,12 +1769,12 @@ void MovieViewer_Init(struct S58FE54 *buf, int w, int h, int flag)
 
 void movieHardWareInit(void)
 {
-    *(volatile int *)0x1000F590 = 0x10000; /* volatile: DMA D_ENABLEW (HW MMIO) */
-    *(volatile int *)0x1000B000 &= 0xFFFFFEFF; /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
-    *(int *)0x1000F590 = 0;
-    *(volatile int *)0x10002010 = 0x40000000; /* volatile: IPU_CTRL (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000F590) = 0x10000; /* volatile: DMA D_ENABLEW (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000B000) &= 0xFFFFFEFF; /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
+    *(int *)EE_ADDR(0x1000F590) = 0;
+    *(volatile int *)EE_ADDR(0x10002010) = 0x40000000; /* volatile: IPU_CTRL (HW MMIO) */
     sceIpuSync(0, 0);
-    *(volatile int *)0x10002000 = 0; /* volatile: IPU_CMD (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x10002000) = 0; /* volatile: IPU_CMD (HW MMIO) */
     sceIpuSync(0, 0);
 }
 
@@ -1825,9 +1816,9 @@ void MovieMemDecodeTask(MovieWork *work) {
 
 void IpuToDmaStartChain(sptr a)
 {
-    *(volatile int *)0x1000B430 = a; /* volatile: DMA D4_TADR (toIPU) (HW MMIO) */
-    *(volatile int *)0x1000B420 = 0; /* volatile: DMA D4_QWC (toIPU) (HW MMIO) */
-    *(volatile int *)0x1000B400 = 0x105; /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000B430) = a; /* volatile: DMA D4_TADR (toIPU) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000B420) = 0; /* volatile: DMA D4_QWC (toIPU) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000B400) = 0x105; /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
 }
 
 extern u8 g_MovIntraQuantMatrix[];
@@ -1884,16 +1875,16 @@ void MovieMemDecodeLoop(MovieWork *arg, MovieHeader *hdr)
         FlushCache(0);
         data = (u8 *)(p + 1);
         GsRefTags((uptr)arg->inputTags, (uptr)data, p->bytes);
-        *(u32 *)0x10002010 = 0x40000000;
+        *(u32 *)EE_ADDR(0x10002010) = 0x40000000;
         sceIpuSync(0, 0);
-        *(volatile u32 *)0x10002000 = 0; /* volatile: IPU_CMD (HW MMIO) */
+        *(volatile u32 *)EE_ADDR(0x10002000) = 0; /* volatile: IPU_CMD (HW MMIO) */
         sceIpuSync(0, 0);
         IpuToDmaStartChain((sptr)arg->inputTags);
-        *(u32 *)0x10002010 = ipu_ctrl | 0x1200000;
+        *(u32 *)EE_ADDR(0x10002010) = ipu_ctrl | 0x1200000;
         frame = 0;
         if (p->frames != 0) {
             do {
-                *(volatile u32 *)0x10002000 = (arg->output16 << 27) | 0x10000000 | (dither << 26) | 0x10000; /* volatile: IPU_CMD (HW MMIO) */
+                *(volatile u32 *)EE_ADDR(0x10002000) = (arg->output16 << 27) | 0x10000000 | (dither << 26) | 0x10000; /* volatile: IPU_CMD (HW MMIO) */
                 frame++;
                 loadImage(arg, size);
                 if (arg->flags & 0x400) {
@@ -1904,7 +1895,7 @@ void MovieMemDecodeLoop(MovieWork *arg, MovieHeader *hdr)
                 {
                     r2_2_1 = (frame < p->frames);
                     if (r2_2_1) {
-                        *(volatile u32 *)0x10002000 = 0x40000020; /* volatile: IPU_CMD (HW MMIO) */
+                        *(volatile u32 *)EE_ADDR(0x10002000) = 0x40000020; /* volatile: IPU_CMD (HW MMIO) */
                     }
                 }
                 func_002DA610(0, 0);
@@ -1988,23 +1979,23 @@ void chr_movie_decode_loop(ChrMovieBuf *arg)
         FlushCache(0);
         data = (u8 *)(p + 1);
         GsRefTags((uptr)arg->state.inputTags, (uptr)data, p->bytes);
-        *(u32 *)0x10002010 = 0x40000000;
+        *(u32 *)EE_ADDR(0x10002010) = 0x40000000;
         sceIpuSync(0, 0);
-        *(volatile u32 *)0x10002000 = 0; /* volatile: IPU_CMD (HW MMIO) */
+        *(volatile u32 *)EE_ADDR(0x10002000) = 0; /* volatile: IPU_CMD (HW MMIO) */
         sceIpuSync(0, 0);
         IpuToDmaStartChain((sptr)arg->state.inputTags);
-        *(u32 *)0x10002010 = ipu_ctrl | 0x1200000;
+        *(u32 *)EE_ADDR(0x10002010) = ipu_ctrl | 0x1200000;
         frame = 0;
         if (p->frames != 0) {
             do {
-                *(volatile u32 *)0x10002000 = 0x10010000; /* volatile: IPU_CMD (HW MMIO) */
+                *(volatile u32 *)EE_ADDR(0x10002000) = 0x10010000; /* volatile: IPU_CMD (HW MMIO) */
                 frame++;
                 loadImage(arg, size);
                 task_wait(1);
                 {
                     u32 cond2 = (frame < p->frames);
                     if (cond2) {
-                        *(volatile u32 *)0x10002000 = 0x40000020; /* volatile: IPU_CMD (HW MMIO) */
+                        *(volatile u32 *)EE_ADDR(0x10002000) = 0x40000020; /* volatile: IPU_CMD (HW MMIO) */
                     }
                 }
                 func_002DA610(0, 0);

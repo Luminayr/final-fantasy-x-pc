@@ -11,7 +11,7 @@ char *func_002F0DD0(char *s, int c);
 
 void yiDumpVu1Mem(void)
 {
-    u32 *p = (u32 *)0x1100C000;
+    u32 *p = (u32 *)EE_ADDR(0x1100C000);
     u32 i;
 
     func_002DA610(0, 0);
@@ -30,7 +30,7 @@ void yiDumpVu1Mem(void)
 
 void yiDumpVu1Code(void)
 {
-    u32 *p = (u32 *)0x11008000;
+    u32 *p = (u32 *)EE_ADDR(0x11008000);
     u32 i;
 
     func_002DA610(0, 0);

@@ -140,7 +140,7 @@ void op_spr_free(s32 size);
 static inline void d2_wait(void)
 {
 wait:
-    if (*(volatile u32 *)0x1000A000 & 0x100) { /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
+    if (*(volatile u32 *)EE_ADDR(0x1000A000) & 0x100) { /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
         goto wait; /* DEBT(GOTO): DMA polling loop; while loop likely original */
     }
 }

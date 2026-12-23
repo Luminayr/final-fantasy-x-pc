@@ -553,7 +553,7 @@ top:
             ctx->state++;
         }
         {
-            u8 *h = (u8 *)0x01B00000;
+            u8 *h = (u8 *)EE_ADDR(0x01B00000);
             EgoIVec *p;
             p = (EgoIVec *)(h + 0x0E40);
             p->v.y -= 0x1000;

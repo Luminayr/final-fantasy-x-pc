@@ -94,7 +94,7 @@ void TOMkpFont3d80StringColour(char *a, int b, int c, int d);
 
 #include "ffx/menu_sound.h"
 
-#define SYS_TBL2 ((u16 *)0x1D56F00)
+#define SYS_TBL2 ((u16 *)EE_ADDR(0x1D56F00))
 
 int TkMenuGetPlayerListMax(void);
 extern u8 g_TkMenuTargetIsSingle;

@@ -764,7 +764,7 @@ void TOMenuFirstReadProc(Task *o)
         }
         break;
     case 5:
-        TODVDFileStartRead(0x12, 0xC, (void *)0x1D36B00);
+        TODVDFileStartRead(0x12, 0xC, (void *)EE_ADDR(0x1D36B00));
         *state = 6;
         break;
     case 6:
@@ -773,7 +773,7 @@ void TOMenuFirstReadProc(Task *o)
         }
         break;
     case 7:
-        TODVDFileStartRead(TOGetMenuLangFileGroup(), 0xD, (void *)0x1D3EB00);
+        TODVDFileStartRead(TOGetMenuLangFileGroup(), 0xD, (void *)EE_ADDR(0x1D3EB00));
         *state = 8;
         break;
     case 8:
@@ -782,7 +782,7 @@ void TOMenuFirstReadProc(Task *o)
         }
         break;
     case 9:
-        TODVDFileStartRead(0x12, 0x12, (void *)0x1CC0000);
+        TODVDFileStartRead(0x12, 0x12, (void *)EE_ADDR(0x1CC0000));
         *state = 11;
         break;
     case 11:
@@ -793,7 +793,7 @@ void TOMenuFirstReadProc(Task *o)
         *state = 13;
         break;
     case 13:
-        TODVDFileStartRead(0x12, 0x10, (void *)0x1C80000);
+        TODVDFileStartRead(0x12, 0x10, (void *)EE_ADDR(0x1C80000));
         *state = 15;
         break;
     case 15:
@@ -802,7 +802,7 @@ void TOMenuFirstReadProc(Task *o)
         }
         break;
     case 17:
-        TODVDFileStartRead(0x12, 0x11, (void *)0x1CA0000);
+        TODVDFileStartRead(0x12, 0x11, (void *)EE_ADDR(0x1CA0000));
         *state = 19;
         break;
     case 19:
@@ -811,7 +811,7 @@ void TOMenuFirstReadProc(Task *o)
         }
         break;
     case 22:
-        MENU_READ_AND_SET_STATE(0x2A, 0, (void *)0x1D60000, state, 23);
+        MENU_READ_AND_SET_STATE(0x2A, 0, (void *)EE_ADDR(0x1D60000), state, 23);
         break;
     case 23:
         if (TkCdReadSync(1) == 0) {
@@ -1111,7 +1111,7 @@ void TkMenuMainOpenMode(u32 a0, u32 a1)
 
 void MenuMain_SaveVram(void) {
     int i;
-    u8 *src = (u8 *)0x1B00000;
+    u8 *src = (u8 *)EE_ADDR(0x1B00000);
     int dst = 0xBC000;
 
     for (i = 0; i < 13; i++) {
@@ -1123,7 +1123,7 @@ void MenuMain_SaveVram(void) {
 
 void MenuMain_SaveVram7Blocks(void) {
     int i;
-    u8 *src = (u8 *)0x1B00000;
+    u8 *src = (u8 *)EE_ADDR(0x1B00000);
     int dst = 0x68000;
 
     for (i = 0; i < 7; i++) {
@@ -1137,7 +1137,7 @@ void MenuMain_SaveFrameBuffer(void)
 {
     SgDispEnv *r = Sg_GetDBuffDC(&g_TkMenuMainDBuffIndex)->disp;
     int src;
-    u8 *dst = (u8 *)0x1BD0000;
+    u8 *dst = (u8 *)EE_ADDR(0x1BD0000);
     int i;
 
     g_TkMenuMainDBuffIndex &= 1;
@@ -1156,7 +1156,7 @@ extern void TkMn2DrawScreenStrip(int, int, int, int);
 void TkMn2DrawScreenStrips(int a0, int a1, int a2, int a3)
 {
     int i;
-    u8 *src = (u8 *)0x1BD0000;
+    u8 *src = (u8 *)EE_ADDR(0x1BD0000);
     int y = a2;
     int size = 0xC000;
 
@@ -1181,7 +1181,7 @@ void TkMn2DrawScreenStrips(int a0, int a1, int a2, int a3)
 
 void MenuMain_RestoreVram(void) {
     int i;
-    u8 *src = (u8 *)0x1B00000;
+    u8 *src = (u8 *)EE_ADDR(0x1B00000);
     int dst = 0xBC000;
 
     for (i = 0; i < 13; i++) {
@@ -1193,7 +1193,7 @@ void MenuMain_RestoreVram(void) {
 
 void MenuMain_RestoreVram7Blocks(void) {
     int i;
-    u8 *src = (u8 *)0x1B00000;
+    u8 *src = (u8 *)EE_ADDR(0x1B00000);
     int dst = 0x68000;
 
     for (i = 0; i < 7; i++) {
@@ -1524,7 +1524,7 @@ void TkMenuStart(int a)
         return;
     }
     TkMn2InitWork();
-    func_002EF0D0((void *)0x1B00000, 0, 0x500000);
+    func_002EF0D0((void *)EE_ADDR(0x1B00000), 0, 0x500000);
     TkMn2GetMainPos();
     TkMenuDrawShadeRatioDiff(0);
     TkMenuSetDrawShadeRatioStep(0);
@@ -1532,7 +1532,7 @@ void TkMenuStart(int a)
     if (sa_task_buff_size_get(2) > 0x7FFF) {
         yiAssert(1, g_TkMenuSaTaskOverflowMsg, g_TkMenuStartAssertEmptyMsg);
     }
-    g_TkMenuMainSaTask = (SysIf *)sa_task_init2(2, (void *)0x1D46B00, 0);
+    g_TkMenuMainSaTask = (SysIf *)sa_task_init2(2, (void *)EE_ADDR(0x1D46B00), 0);
     TOPlayerListInit(mode);
     TOSummonListInit(mode);
     Sg_GetDBuffDC(&sp);

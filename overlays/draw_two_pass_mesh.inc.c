@@ -90,7 +90,7 @@ void DRAW_TWO_PASS_MESH(int unused, MdcHdr *mesh, Matrix model, Matrix normalMat
     /* Prefill both scratchpad banks with 20 triangle packets (GIF tag, ALPHA, TEX0 and RGBAQ). */
     for (; j < 2; j = next) {
         next = j + 1;
-        p = (j & 1) == 0 ? (Qword *)0x70000000 : (Qword *)0x70002000;
+        p = (j & 1) == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
         p->q = 0;
         p->w[0] = 0x700001CC;
         p++;
@@ -142,8 +142,8 @@ void DRAW_TWO_PASS_MESH(int unused, MdcHdr *mesh, Matrix model, Matrix normalMat
     neutral[3] = 128.0f;
     VU0_LQC2(19, 0, neutral);
 
-    pkt = (Qword *)0x70000000;
-    p = (Qword *)0x70000010;
+    pkt = (Qword *)EE_ADDR(0x70000000);
+    p = (Qword *)EE_ADDR(0x70000010);
     for (i = 0, entry = mesh->entries; i < mesh->count; entry++, i++) {
         sub = meshPart(entry);
         grp = meshGroups(sub);
@@ -188,7 +188,7 @@ void DRAW_TWO_PASS_MESH(int unused, MdcHdr *mesh, Matrix model, Matrix normalMat
                         sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
                         cnt = 0;
                         info ^= 1;
-                        p = info == 0 ? (Qword *)0x70000000 : (Qword *)0x70002000;
+                        p = info == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
                         pkt = p;
                         p->q = 0;
                         p->w[0] = 0x700001CC;
@@ -203,7 +203,7 @@ void DRAW_TWO_PASS_MESH(int unused, MdcHdr *mesh, Matrix model, Matrix normalMat
                 func_002DA610(0, 0);
                 sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
                 info ^= 1;
-                p = info == 0 ? (Qword *)0x70000000 : (Qword *)0x70002000;
+                p = info == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
                 pkt = p;
                 p->q = 0;
                 p->w[0] = 0x700001CC;

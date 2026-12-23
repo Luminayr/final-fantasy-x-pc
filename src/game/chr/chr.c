@@ -1448,9 +1448,9 @@ s32 Sg_PacketGetSize(void)
 void Sg_InitAll(void)
 {
     Sg_LoadVramResource();
-    *(volatile u32 *)0x10000010 = 0x83; /* EE timer 0 mode register */
-    *(volatile u32 *)0x10000810 = 0x83; /* EE timer 1 mode register */
-    g_SgPacketPtr = (void *)0x1F00000;
+    *(volatile u32 *)EE_ADDR(0x10000010) = 0x83; /* EE timer 0 mode register */
+    *(volatile u32 *)EE_ADDR(0x10000810) = 0x83; /* EE timer 1 mode register */
+    g_SgPacketPtr = (void *)EE_ADDR(0x1F00000);
     if (ffx_debugmode) {
         func_2026AC0();
     }

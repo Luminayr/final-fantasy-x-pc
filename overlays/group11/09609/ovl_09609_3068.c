@@ -15,7 +15,7 @@ void reels_slot_draw_reel_shade(s32 x, s32 y) {
     func_002DA610(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000013;
     p++;

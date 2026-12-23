@@ -17,7 +17,7 @@ void func_01B00E80(void) {
     effect_get_fog_params(a, b);
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000006;
     p++;

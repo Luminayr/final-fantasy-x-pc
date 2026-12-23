@@ -85,7 +85,7 @@ void func_01B005C8(W3Task *t)
 
 int rcef_ovl_init(int eff_id)
 {
-    rcefMainInit(&D_00313CB0, eff_id, D_01B007C0, 0x01E80000, 0x00080000, (u8 *)0x01D80000, 1, (int *)D_01B00428, (struct HeapMgr *)D_01B00430);
+    rcefMainInit(&D_00313CB0, eff_id, D_01B007C0, 0x01E80000, 0x00080000, (u8 *)EE_ADDR(0x01D80000), 1, (int *)D_01B00428, (struct HeapMgr *)D_01B00430);
     rcefMainCreateTask(&D_00313CB0, func_01B00468);
     return 0;
 }

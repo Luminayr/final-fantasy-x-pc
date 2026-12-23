@@ -35,7 +35,7 @@ void func_01B00FF8(void *arg0, void *arg1)
     n = 10;
     y = 0x72F8;
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000003;
     p++;
@@ -52,7 +52,7 @@ void func_01B00FF8(void *arg0, void *arg1)
     func_002DA610(0, 0);
 
     a = ((n - D_01B081AC) << 6) / n;
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000004;
     p++;
@@ -81,7 +81,7 @@ void func_01B00FF8(void *arg0, void *arg1)
     func_002DA610(0, 0);
 
     a = ((10 - D_01B081AC) << 7) / 10;
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000011;
     p++;
@@ -129,7 +129,7 @@ void func_01B00FF8(void *arg0, void *arg1)
     sceDmaSend(ch, (void *)0xF0000000U);
     func_002DA610(0, 0);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000002;
     p++;

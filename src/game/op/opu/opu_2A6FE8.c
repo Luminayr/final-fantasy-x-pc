@@ -150,7 +150,7 @@ void opus_mdc_free(Oef2Hdr *res, Chr *chr, void *heap)
         return;
     }
     e = &owu_chr_status[idx];
-    if ((sptr)heap <= 0x1AFFFFF) {
+    if ((sptr)heap <= (sptr)EE_ADDR(0x1AFFFFF)) {
         slot = e->mdcSlot[0];
         e->mdcSlot[0] = 0xFF;
     } else {
@@ -174,7 +174,7 @@ void op_mdc_mem_transfer_cue(Chr *chr, MdcHdr *model)
     MdcTransferCue *s;
     int i;
 
-    if ((sptr)model > 0x1EFFFFF) {
+    if ((sptr)model > (sptr)EE_ADDR(0x1EFFFFF)) {
         return;
     }
     s = D_006F37E0;
@@ -1384,7 +1384,7 @@ u16 *opu_mdmap(ScriptThread *th, u16 *pc)
         op_rt_m(th->m80, th->m80, sub->params[0].xyz, sub->pos);
         op_mul_m(th->m80, opus_local_get(th, sub), th->m80);
         op_mul_m(th->mC0, th->m2C0, th->m80);
-        op_md_draw_map_test((OmdH *)0x6800000, th->mC0, (void *)0x1F00000);
+        op_md_draw_map_test((OmdH *)EE_ADDR(0x6800000), th->mC0, (void *)EE_ADDR(0x1F00000));
         break;
     case 0x2000:
         break;
@@ -1625,14 +1625,14 @@ u16 *opu_encount(ScriptThread *th, u16 *instruction)
         MMI_SQ_ZERO(0, th);
         th->result.words[0] = 0;
         th->result.words[1] = 0;
-        opus_encount5_make((EncRayWork *)ENC_RAY_ADDRESS, th->result.values[0]);
+        opus_encount5_make((EncRayWork *)EE_ADDR(ENC_RAY_ADDRESS), th->result.values[0]);
         pc += 1;
         break;
     case 13:
         MMI_SQ_ZERO(0, th);
         th->result.vectors[0].x = 2048.0f;
         th->result.vectors[0].y = 2048.0f;
-        opus_encount5_draw(th, sub, (EncRayWork *)ENC_RAY_ADDRESS, sub->pos, th->pool.slots.workBuffer);
+        opus_encount5_draw(th, sub, (EncRayWork *)EE_ADDR(ENC_RAY_ADDRESS), sub->pos, th->pool.slots.workBuffer);
         pc += 1;
         break;
     }
@@ -1831,7 +1831,7 @@ void op_zbuf_fill(s32);void op_ota_encount1_draw(void *arg0, void *slot)
     opps_md_init_notc(request, mem, pool, source, -1);
     {
         u32 c44c = 0x44C;
-        u32 c1f8 = 0x01F80000;
+        uptr c1f8 = EE_INT(0x01F80000);
         mem->scratch.draw.flags = c44c;
         *(volatile u32 *)&request->specular = 0;
         *(void *volatile *)&request->workBuffer = (void *)(uptr)c1f8;
@@ -3122,7 +3122,7 @@ u16 *opu_mimic(ScriptThread *th, u16 *instruction)
                 func_002EA328(1);
             }
             DebugPrintf(g_OpuMdcMakeMallocFallbackMsg);
-            buf = (void *)0x01E80000;
+            buf = (void *)EE_ADDR(0x01E80000);
         }
         m->mdcBuf = buf;
         op_mdc_all_make_main(buf, chr, 2, 0, 0, th->pool.slots.workBuffer);

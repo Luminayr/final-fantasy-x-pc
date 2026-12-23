@@ -533,7 +533,7 @@ void opu_md_etc_draw(void *model, void *matrix, void *local, void *transform, vo
     block.request.lightColors = (Vec4 *)g_OpMdEtcLightColors;
     block.request.lightPositions = (Vec4 *)g_OpMdEtcLightPositions;
     block.request.localMatrix = local;
-    block.request.packet = (u8 *)0x6C00000;
+    block.request.packet = (u8 *)EE_ADDR(0x6C00000);
     block.request.geometry.packed = 0;
     block.request.x40 = 0;
     op_md_chara_path3(model, &block.request);
@@ -1082,7 +1082,7 @@ u8 *op_md_prim_ot(OmdH *omd, OpMdDrawReq *reqArg)
             goto tail_6; /* DEBT(GOTO): preserve ee-gcc CFG */
 
         tail_0:
-            if (*(volatile u32 *)0x1000D000 & 0x100) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+            if (*(volatile u32 *)EE_ADDR(0x1000D000) & 0x100) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
                 goto tail_0; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
             OP_MD_RESTORE_S012(spr2);
@@ -1097,7 +1097,7 @@ u8 *op_md_prim_ot(OmdH *omd, OpMdDrawReq *reqArg)
             goto next_prim; /* DEBT(GOTO): preserve ee-gcc CFG */
 
         tail_2:
-            if (*(volatile u32 *)0x1000D000 & 0x100) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+            if (*(volatile u32 *)EE_ADDR(0x1000D000) & 0x100) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
                 goto tail_2; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
             OP_MD_RESTORE_S012(spr2);
@@ -1112,7 +1112,7 @@ u8 *op_md_prim_ot(OmdH *omd, OpMdDrawReq *reqArg)
             goto next_prim; /* DEBT(GOTO): preserve ee-gcc CFG */
 
         tail_4:
-            if (*(volatile u32 *)0x1000D000 & 0x100) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+            if (*(volatile u32 *)EE_ADDR(0x1000D000) & 0x100) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
                 goto tail_4; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
             OP_MD_RESTORE_S012(spr2);
@@ -1127,7 +1127,7 @@ u8 *op_md_prim_ot(OmdH *omd, OpMdDrawReq *reqArg)
             goto next_prim; /* DEBT(GOTO): preserve ee-gcc CFG */
 
         tail_6:
-            if (*(volatile u32 *)0x1000D000 & 0x100) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+            if (*(volatile u32 *)EE_ADDR(0x1000D000) & 0x100) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
                 goto tail_6; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
             OP_MD_RESTORE_S012(spr2);
@@ -1371,28 +1371,28 @@ u8 *op_md_prim_ot_fog(OmdH *omd, OpMdDrawReq *reqArg)
 
         tail_0:
             do {
-            } while (*(volatile u32 *)0x1000D000 & 0x100); /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+            } while (*(volatile u32 *)EE_ADDR(0x1000D000) & 0x100); /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
             OP_MD_RESTORE_S012(spr2);
             OP_MD_KEEP_PTBYTE(ptByte);
             goto next_prim; /* DEBT(GOTO): for(;;)+switch dispatch likely original */
 
         tail_2:
             do {
-            } while (*(volatile u32 *)0x1000D000 & 0x100); /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+            } while (*(volatile u32 *)EE_ADDR(0x1000D000) & 0x100); /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
             OP_MD_RESTORE_S012(spr2);
             OP_MD_KEEP_PTBYTE(ptByte);
             goto next_prim; /* DEBT(GOTO): for(;;)+switch dispatch likely original */
 
         tail_4:
             do {
-            } while (*(volatile u32 *)0x1000D000 & 0x100); /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+            } while (*(volatile u32 *)EE_ADDR(0x1000D000) & 0x100); /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
             OP_MD_RESTORE_S012(spr2);
             OP_MD_KEEP_PTBYTE(ptByte);
             goto next_prim; /* DEBT(GOTO): for(;;)+switch dispatch likely original */
 
         tail_6:
             do {
-            } while (*(volatile u32 *)0x1000D000 & 0x100); /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+            } while (*(volatile u32 *)EE_ADDR(0x1000D000) & 0x100); /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
             OP_MD_RESTORE_S012(spr2);
             OP_MD_KEEP_PTBYTE(ptByte);
             goto next_prim; /* DEBT(GOTO): for(;;)+switch dispatch likely original */

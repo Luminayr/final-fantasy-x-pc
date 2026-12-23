@@ -602,8 +602,8 @@ again:
                 AnimationPrograms *res;
                 u8 *dat;
                 {
-                    r2_4_1.b = (u8 *)0x01B10000;
-                    r_5_1.b = (u8 *)0x01B10000;
+                    r2_4_1.b = (u8 *)EE_ADDR(0x01B10000);
+                    r_5_1.b = (u8 *)EE_ADDR(0x01B10000);
 
                     res = *(AnimationPrograms **)(r2_4_1.b + 32436);
                     dat = r_5_1.b + 32392;
@@ -913,8 +913,8 @@ again:
                 AnimationPrograms *res;
                 Args *a0p;
                 {
-                    u8 *h1 = (u8 *)0x01B10000;
-                    r_5_1.b = (u8 *)0x01B00000;
+                    u8 *h1 = (u8 *)EE_ADDR(0x01B10000);
+                    r_5_1.b = (u8 *)EE_ADDR(0x01B00000);
 
                     res = *(AnimationPrograms **)(h1 + 32436);
                     r2_2_1.b = r_5_1.b + 3056;

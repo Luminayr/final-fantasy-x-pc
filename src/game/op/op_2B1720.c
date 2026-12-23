@@ -31,7 +31,7 @@ void func_002B17C8(void) {
 
 extern s16 g_OpEffectRunBeforeTime;
 
-#define EE_T0_COUNT (*(volatile u32 *)0x10000000) /* volatile: EE T0_COUNT (HW MMIO) */
+#define EE_T0_COUNT (*(volatile u32 *)EE_ADDR(0x10000000)) /* volatile: EE T0_COUNT (HW MMIO) */
 
 void op_effect_run_before(void)
 {
@@ -92,7 +92,7 @@ void op_effect_run_after(void)
         g_OpEffectPacketCursor = o->packetCursor;
     }
     {
-        volatile u32 *t0p = (volatile u32 *)0x10000000; /* volatile: EE T0_COUNT (HW MMIO) */
+        volatile u32 *t0p = (volatile u32 *)EE_ADDR(0x10000000); /* volatile: EE T0_COUNT (HW MMIO) */
         g_OpEffectPacketEnd = 0;
         g_OpEffectRunAfterTime = *t0p - t0;
     }

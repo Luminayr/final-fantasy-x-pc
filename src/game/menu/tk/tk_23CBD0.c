@@ -76,7 +76,7 @@ SaveSummary *TkMenuGetSaveFileInfo(int n)
     } else {
         i = 0;
     }
-    return &((SaveSummary *)0x1D5E400)[i];
+    return &((SaveSummary *)EE_ADDR(0x1D5E400))[i];
 }
 
 extern char g_MenuSaveNumber3DigitFmt[], g_MenuSaveNumber2DigitFmt[], g_MenuSaveSjisSpaceSlash[];
@@ -237,7 +237,7 @@ typedef struct McIconSys {
 void MenuSave_BuildIconSys(int arg0, int arg1, int arg2)
 {
     char buf[0x100];
-    McIconSys *sys = (McIconSys *)0x01D5E000;
+    McIconSys *sys = (McIconSys *)EE_ADDR(0x01D5E000);
 
     func_002EF0D0(sys, 0, sizeof(*sys));
     sys->head[0] = 'P';
@@ -2075,7 +2075,7 @@ loop:
     }
     case 0x49: {
         int sz = D_0032648C;
-        int r = MenuSave_McWrite(g_TkMenuMcFileHandle, (void *)0x01D60000, sz);
+        int r = MenuSave_McWrite(g_TkMenuMcFileHandle, (void *)EE_ADDR(0x01D60000), sz);
 
         if (r == 0) {
             *state = 0x4A;
@@ -2171,11 +2171,11 @@ loop:
     case 0x4F: {
         int area = AtelGetPlaceId();
         SaveData *save = TkGetSaveEventAddress();
-        int secs = MenuSave_PackSave((SaveFile *)0x01D57B00, save, g_TkMenuSaveSelectedSlot);
+        int secs = MenuSave_PackSave((SaveFile *)EE_ADDR(0x01D57B00), save, g_TkMenuSaveSelectedSlot);
         int r;
 
         MenuSave_BuildIconSys(g_TkMenuSaveSelectedSlot, secs, area);
-        r = MenuSave_McWrite(g_TkMenuMcFileHandle, (McIconSys *)0x01D5E000, sizeof(McIconSys));
+        r = MenuSave_McWrite(g_TkMenuMcFileHandle, (McIconSys *)EE_ADDR(0x01D5E000), sizeof(McIconSys));
         if (r == 0) {
             *state = 0x50;
             st = 0x50;
@@ -2268,7 +2268,7 @@ loop:
         break;
     }
     case 0x55: {
-        int r = MenuSave_McWrite(g_TkMenuMcFileHandle, (SaveFile *)0x01D57B00, sizeof(SaveFile));
+        int r = MenuSave_McWrite(g_TkMenuMcFileHandle, (SaveFile *)EE_ADDR(0x01D57B00), sizeof(SaveFile));
 
         if (r == 0) {
             *state = 0x56;
@@ -2355,7 +2355,7 @@ loop:
     }
     case 0x5C:
         TOMenuCloseYesNoWindow();
-        memcpy(TkMenuGetSaveFileInfo(g_TkMenuSaveSelectedSlot), (void *)0x01D57B00, sizeof(SaveSummary));
+        memcpy(TkMenuGetSaveFileInfo(g_TkMenuSaveSelectedSlot), (void *)EE_ADDR(0x01D57B00), sizeof(SaveSummary));
         g_TkMenuSaveSlotStates[g_TkMenuSaveSelectedSlot] = 1;
         g_TkMenuSaveLoadDoneFlag = 1;
         TkMcSetLoadFilePos(g_TkMenuSaveChoiceRow, g_TkMenuSaveSelectedSlot);
@@ -2423,7 +2423,7 @@ loop:
         break;
     }
     case 0x64: {
-        int r = TkMcRead(g_TkMenuMcFileHandle, (SaveFile *)0x01D57B00, sizeof(SaveFile));
+        int r = TkMcRead(g_TkMenuMcFileHandle, (SaveFile *)EE_ADDR(0x01D57B00), sizeof(SaveFile));
 
         if (r == 0) {
             *state = 0x65;
@@ -2483,7 +2483,7 @@ loop:
         break;
     }
     case 0x68: {
-        SaveData *body = &((SaveFile *)0x01D57B00)->body;
+        SaveData *body = &((SaveFile *)EE_ADDR(0x01D57B00))->body;
         SaveSummary *rec = TkMenuGetSaveFileInfo(g_TkMenuSaveSelectedSlot);
 
         if (rec->checksum != 0) {
@@ -2495,7 +2495,7 @@ loop:
                 break;
             }
         } else {
-            if (*(u16 *)0x01D5DFF4 != 0) {
+            if (*(u16 *)EE_ADDR(0x01D5DFF4) != 0) {
                 *state = 0x6B;
                 break;
             }
@@ -2505,7 +2505,7 @@ loop:
         TkMcSetLoadFilePos(g_TkMenuSaveChoiceRow, g_TkMenuSaveSelectedSlot);
         TkMenuSaveLoadCloseWindow();
         TOMenuCloseYesNoWindow();
-        TkMenuCopyLoadedSave(TkGetSaveEventAddress(), (SaveFile *)0x01D57B00);
+        TkMenuCopyLoadedSave(TkGetSaveEventAddress(), (SaveFile *)EE_ADDR(0x01D57B00));
         TkMenuSetHelpMessage(TkMenuSaveMes(0x2008));
         TkRefreshSoundMode();
         TkRefreshHDD();

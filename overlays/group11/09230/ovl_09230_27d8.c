@@ -80,8 +80,8 @@ typedef struct
 extern s32 D_01B005F0;
 extern s32 D_01B005F4;
 extern s32 D_01B005F8;
-#define OVL_HI  ((u8 *) 0x01B00000)
-#define OVL_HI1 ((u8 *) 0x01B10000)
+#define OVL_HI  ((u8 *) EE_ADDR(0x01B00000))
+#define OVL_HI1 ((u8 *) EE_ADDR(0x01B10000))
 extern u8 D_01B00720[];
 extern u8 D_01B00750[];
 extern u8 D_01B00780[];

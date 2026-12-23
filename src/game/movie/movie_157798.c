@@ -846,20 +846,14 @@ void MovieStartByName(char *a0, char *a1, int arg2)
     g_MovieFrameOutFlag = 0;
     s0 = sa_task_buff_size_get(1);
     {
-        SaTaskGroup *t = sa_task_init2(1, (void *)0x1B00000, 0);
+        SaTaskGroup *t = sa_task_init2(1, (void *)EE_ADDR(0x1B00000), 0);
         s16 (*f10)(int) = D_0078E498.f10;
-        u8 *p68;
-        u8 *p6c;
-        u8 *p50;
-        s0 += 0x1B00000;
+        s0 += EE_INT(0x1B00000);
         *(SaTaskGroup *volatile *)&g_MovieTaskGroup = t;
-        p68 = (u8 *)0x590000;
-        p6c = (u8 *)0x590000;
-        p50 = (u8 *)0x590000;
         *(void *volatile *)&g_MovieWork = (void *)s0;
-        *(volatile sptr *)(p50 - 0x1B0) = s0;
-        *(s32 *)(p68 - 0x198) = 0;
-        *(s32 *)(p6c - 0x194) = 0;
+        g_MovieWorkBase = s0;
+        D_0058FE68 = 0;
+        D_0058FE6C = 0;
         f10(new_var2);
     }
     g_MovieWork->b50764 = 0x15;
@@ -917,8 +911,8 @@ int Native_b008_MovieStartPath_Result(Actor *a, AtelOpState *op, ScriptCtx *ctx)
     g_MovieFrameOutFlag = 0;
     s0 = sa_task_buff_size_get(1);
     {
-        SaTaskGroup *t = sa_task_init2(1, (void *)0x1B00000, 0);
-        s0 += 0x1B00000;
+        SaTaskGroup *t = sa_task_init2(1, (void *)EE_ADDR(0x1B00000), 0);
+        s0 += EE_INT(0x1B00000);
         *(SaTaskGroup**)&g_MovieTaskGroup = t;
     }
     *(uptr *)&g_MovieWorkBase = s0;
@@ -1024,8 +1018,8 @@ void MovieStartById(int a0, int a1)
     g_MovieFrameNo = 0;
     g_MovieFrameOutFlag = 0;
     s0 = sa_task_buff_size_get(1);
-    g_MovieTaskGroup = sa_task_init2(1, (void *)0x1B00000, 0);
-    s0 += 0x1B00000;
+    g_MovieTaskGroup = sa_task_init2(1, (void *)EE_ADDR(0x1B00000), 0);
+    s0 += EE_INT(0x1B00000);
     g_MovieWorkBase = s0;
     g_MovieWork = (S58FE54 *)s0;
     cd = GetCD();

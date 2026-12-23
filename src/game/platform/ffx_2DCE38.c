@@ -343,10 +343,10 @@ extern u_long128 _ffx_g_Vif0ResetPacket[2] __asm__(PORT_SYMBOL("g_Vif0ResetPacke
 
 void func_002DDAE8(void)
 {
-    *(volatile u32 *)0x10003830 = 0; /* volatile: VIF0_MARK (HW MMIO) */
-    *(volatile u32 *)0x10003820 = 0; /* volatile: VIF0_ERR (HW MMIO) */
-    *(volatile u32 *)0x10003810 = 1; /* volatile: VIF0_FBRST (HW MMIO) */
+    *(volatile u32 *)EE_ADDR(0x10003830) = 0; /* volatile: VIF0_MARK (HW MMIO) */
+    *(volatile u32 *)EE_ADDR(0x10003820) = 0; /* volatile: VIF0_ERR (HW MMIO) */
+    *(volatile u32 *)EE_ADDR(0x10003810) = 1; /* volatile: VIF0_FBRST (HW MMIO) */
     VU0_RESET_SYNC();
-    *(volatile u_long128 *)0x10004000 = _ffx_g_Vif0ResetPacket[0]; /* volatile: VIF0_FIFO (HW MMIO) */
-    *(u_long128 *)0x10004000 = _ffx_g_Vif0ResetPacket[1];
+    *(volatile u_long128 *)EE_ADDR(0x10004000) = _ffx_g_Vif0ResetPacket[0]; /* volatile: VIF0_FIFO (HW MMIO) */
+    *(u_long128 *)EE_ADDR(0x10004000) = _ffx_g_Vif0ResetPacket[1];
 }

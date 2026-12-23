@@ -631,7 +631,7 @@ void TODrawMessageWindow(void)
 
     TOSetAddPkt();
     TOTransTexture();
-    TOSetPktBuffAdrs(0x01F00000, 0x100000, 0xF0000);
+    TOSetPktBuffAdrs((sptr)EE_ADDR(0x01F00000), 0x100000, 0xF0000);
     TOOpenPktbuff();
     TOSortMessageWindowPriority(area);
     TOMakePktScissor(0, 0, 0x1FF, 0x19F);
@@ -683,7 +683,7 @@ void TODrawMessageWindowForMenu(void)
     s16 area[8];
     int i;
 
-    TOSetPktBuffAdrs(0x01F00000, 0x100000, 0xF0000);
+    TOSetPktBuffAdrs((sptr)EE_ADDR(0x01F00000), 0x100000, 0xF0000);
     TOOpenPktbuff();
     TOSortMessageWindowPriority(area);
     TOMakePktScissor(0, 0, 0x1FF, 0x19F);
@@ -1280,7 +1280,7 @@ int TOSwapInternationalEnvExecMenu(void)
         *st = 2;
         break;
     case 2:
-        TODVDFileStartRead(g_TOSwapEnvMenuLanguage, 0xD, (void *)0x1D3EB00);
+        TODVDFileStartRead(g_TOSwapEnvMenuLanguage, 0xD, (void *)EE_ADDR(0x1D3EB00));
         *st = 3;
         break;
     case 3:

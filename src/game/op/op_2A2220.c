@@ -24,7 +24,7 @@ u16 *opu_rgba_en(ScriptThread *th, u16 *instruction)
     s16 *pc = (s16 *)instruction;
     ScriptSub *sub = th->sub;
 
-    sptr r2 = 0x01AFFFFF;
+    sptr r2 = (sptr)EE_ADDR(0x01AFFFFF);
 
     u16 flags = th->flags;
 
@@ -985,7 +985,7 @@ void opus_frame_grab_path3(ScriptThread *p, u8 *t, int flag)
         A38_T(0x160) = t2;
         func_002DA610(z0, z1);
     }
-    sceDmaSend(g_OpDmaGif, (void *)((sptr)p - (s32)0x80000000));
+    sceDmaSend(g_OpDmaGif, DMA_SCRATCHPAD_CHAIN(p));
     func_002DA610(0, 0);
 }
 

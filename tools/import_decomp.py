@@ -9,6 +9,7 @@ that git can merge a later import into the changed port. Removed or changed on t
   - register pins, empty asm statements and the comments that explain them (DEBT(REG), DEBT(ORDER))
   - an empty asm statement that ties an input to an output becomes the assignment that it is
   - `long`, which has 64 bits on the PS2 and 32 on Windows, becomes `long long`
+  - a fixed address that is cast to a pointer goes through EE_ADDR (port/include/ee_hw.h)
   - symbol aliases go through PORT_SYMBOL, because some object formats put an underscore in front of C names
 No game data is copied.
 """
@@ -113,6 +114,34 @@ def widen_long(text):
     return "".join(parts) + LONG.sub("long long", text[pos:])
 
 
+def fixed_addresses(text):
+    """A number cast to a pointer is a place in the memory of the PS2: (T *)0x70000000 becomes (T *)EE_ADDR(0x70000000)."""
+    def cast(code):
+        out, pos = [], 0
+        for m in re.finditer(r"\)\s*(\(?\s*)(0x[0-9A-Fa-f]{6,8})(?:U|L|UL)?\b", code):
+            depth, i = 0, m.start()
+            while i >= 0:
+                depth += (code[i] == ")") - (code[i] == "(")
+                if not depth:
+                    break
+                i -= 1
+            address = int(m[2], 16)
+            if i < 0 or not re.search(r"\*\s*(?:volatile\s*)?\)|\(\s*\*", code[i:m.start() + 1]):
+                continue
+            if re.search(r"[\w\])]\s*$", code[:i]) and not re.search(r"\breturn\s*$", code[:i]):      # a call, not a cast
+                continue
+            if 0x100000 <= address < 0x10000000 or address >> 16 in (0x1000, 0x1100, 0x1200, 0x7000):
+                out += [code[pos:m.start(2)], f"EE_ADDR({m[2]})"]
+                pos = m.end()
+        return "".join(out) + code[pos:]
+
+    parts, pos = [], 0
+    for m in TOKEN.finditer(text):      # not in strings and comments
+        parts += [cast(text[pos:m.start()]), m[0]]
+        pos = m.end()
+    return "".join(parts) + cast(text[pos:])
+
+
 def convert(text):
     text = drop_empty_asm(text)
     text = re.sub(r"\bregister\s+(?=[^;]*?(?:__asm__|\basm)\s*\()", "", text)
@@ -120,6 +149,7 @@ def convert(text):
     text = NOISE.sub("", text)
     text = ALIAS.sub(r"__asm__(PORT_SYMBOL(\1))", text)
     text = widen_long(text)
+    text = fixed_addresses(text)
     text = re.sub(r"[ \t]+\n", "\n", text)
     return re.sub(r"\n{4,}", "\n\n\n", text)
 

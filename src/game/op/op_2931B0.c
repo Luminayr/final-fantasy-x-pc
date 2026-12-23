@@ -227,7 +227,7 @@ void op_loop_ffx_after(void)
     op_pad_set(1, 0, TkGetControlerHist(1, 0, 0) & 0xFFFF);
     op_random_seed();
     g_OpEffectPacketCursor = g_OpEffectPacketBufPtr;
-    g_OpGlobalPacketCursor = g_OpGlobalPacketBufPtr;
+    g_OpGlobalPacketCursor = (sptr)DISC_PTR(u8, g_OpGlobalPacketBufPtr);
     if (g_OpRuntimeState.mirror != 0) {
         opu_debug_check();
         if (g_OpRuntimeState.mirror != 0) {

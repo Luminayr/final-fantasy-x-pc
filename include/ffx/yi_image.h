@@ -328,7 +328,7 @@ void rcbgPalFini(RcPaletteAnimation *p);
 void *Sg_MemGetTmp(s32 size);
 extern char g_RcbgMapIdPathFmt[];
 /* debug work area; its pointer is kept at the fixed address 0x02000088 (devkit memory above the 32 MB of retail RAM) */
-#define R2_DBGWORK (*(struct R2DbgWork **)0x02000088)
+#define R2_DBGWORK (*(struct R2DbgWork **)EE_ADDR(0x02000088))
 void rcbgLayerInit(W3Voice *v);
 /* frame-animation block at W3Voice+0x90 (0x20 bytes, cleared by rcbgAnimeInit) */
 void rcbgAnimeSetDataCnt(R2Anim *a, int n);

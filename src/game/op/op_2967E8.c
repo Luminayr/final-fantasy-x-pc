@@ -1453,7 +1453,7 @@ void op_chr_status_reset_exception(Chr *key) {
 void op_chr_status_reset_exception_wrap(Chr *key) {
     ScriptThread *active = D_0054D5E0;
 
-    if (active != 0 && (sptr)active->pool.slots.subs > 0x1AFFFFF) {
+    if (active != 0 && (sptr)active->pool.slots.subs > (sptr)EE_ADDR(0x1AFFFFF)) {
         D_0054D5E0 = 0;
     }
     op_chr_status_reset_exception(key);
@@ -1505,7 +1505,7 @@ void op_et_bindeff(Chr *key)
             }
             h40 = hw->h40;
         }
-        if ((h40 & OP_TEST_MONSTER) && (uptr)h <= 0x1FFFFFF) {
+        if ((h40 & OP_TEST_MONSTER) && (uptr)h <= EE_INT(0x1FFFFFF)) {
             h = hw->monster.header;
             goto ok; /* goto: skip the resource validation for monster headers */
         }
@@ -2191,7 +2191,7 @@ int opus_end_all_sub(int a)
         for (j = 0; j < OP_EFFECT_STATUS_COUNT; j++, e++) {
             if (e->key != 0) {
                 key = (uptr)e->sub;
-                if (key >= 0x1B00000) {
+                if (key >= EE_INT(0x1B00000)) {
                     goto found; /* goto: search hit: skip the not-found error report */
                 }
             }
@@ -2200,7 +2200,7 @@ int opus_end_all_sub(int a)
         return;
     }
 found:
-    if (key >= 0x1B00000 && key <= 0x1F00000) {
+    if (key >= EE_INT(0x1B00000) && key <= EE_INT(0x1F00000)) {
         int h = e->key;
         opus_free_eff_status(h);
         {

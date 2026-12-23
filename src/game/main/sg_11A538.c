@@ -357,7 +357,7 @@ s32 Sg_GetFuka(int i)
 
 void Sg_StoreVif1IntrTime(void)
 {
-    g_SgVif1IntrTime = g_SgCounters.counters[0] + *(volatile s32 *)0x10000800; /* volatile: EE T1_COUNT (HW MMIO) */
+    g_SgVif1IntrTime = g_SgCounters.counters[0] + *(volatile s32 *)EE_ADDR(0x10000800); /* volatile: EE T1_COUNT (HW MMIO) */
 }
 
 s32 Counters_Flush(int i)

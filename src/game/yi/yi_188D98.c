@@ -189,7 +189,7 @@ void yiScreff_draw(Sys597F00 *s)
     float ss;
 
     sv = (uptr)s;
-    spr = (u8 *)0x70000000;
+    spr = (u8 *)EE_ADDR(0x70000000);
     Sg_MFIFOSync();
     func_002DA610(0, 0);
     fbp = 0x30000;

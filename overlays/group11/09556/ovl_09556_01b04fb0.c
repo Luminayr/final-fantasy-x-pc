@@ -82,11 +82,11 @@ retry:
                 u8 *s1cb0;
                 void *c3;
                 void **a0r;
-                s0908 = (u8 *)0x01B00000;
+                s0908 = (u8 *)EE_ADDR(0x01B00000);
                 p0 = m0;
                 m0[0] = sub380;
                 s0908 += 0x908;
-                s1cb0 = (u8 *)0x01B10000;
+                s1cb0 = (u8 *)EE_ADDR(0x01B10000);
                 p0[1] = s0908;
                 sub30 = o->sub30;
                 *(void * volatile *)&m0[2] = sub30;

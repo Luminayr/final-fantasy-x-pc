@@ -30,7 +30,7 @@ int func_002EF240(const char *fmt, ...);
 #endif
 int func_002F46B0(char *buf, char *fmt, va_list ap);
 /* EE timer 0 counter (hardware register) */
-#define T0_COUNT (*(volatile u32 *)0x10000800) /* volatile: EE T1_COUNT (HW MMIO) */
+#define T0_COUNT (*(volatile u32 *)EE_ADDR(0x10000800)) /* volatile: EE T1_COUNT (HW MMIO) */
 void func_2035A80(void);
 void func_20318A8(void);
 void Ch_EffectPacketSetPtr(sptr v);

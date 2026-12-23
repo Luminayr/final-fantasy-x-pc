@@ -810,7 +810,7 @@ void abmap_draw_cursor_ring(void)
     param.color.packed = g_AbmapPlayerCursorRingColors[((GlobalWork *)base)->currentPlayer];
     param.color.channel[3] = *(u8 *)(base + 0x11575) >> 1;
     param.drawId = 0x48;
-    param.workBuffer = (void *)0x01F00000;
+    param.workBuffer = (void *)EE_ADDR(0x01F00000);
     param.specular = 0;
     param.x0A = 0;
     param.geometry.tables.normals = 0;
@@ -984,7 +984,7 @@ void AbmapDrawNodeHalos(void)
     }
     alpha8 = (alpha << 8) & 0xFFFF;
     ang = lpamng->frameCounter << 11;
-    param.workBuffer = (void *)0x01F00000;
+    param.workBuffer = (void *)EE_ADDR(0x01F00000);
     view = viewMatrix;
     placement = placementMatrix;
     param.specular = 0;
@@ -2062,7 +2062,7 @@ void AbmapDrawBoard(void)
     SaveMenu *menu = MsGetSaveMenu();
 
     param.flags = 0x34;
-    flags = 0x01F00000;
+    flags = EE_INT(0x01F00000);
     view = viewMatrix;
     param.color.packed = 0x40808080;
     param.workBuffer = (void *)flags;
@@ -2141,7 +2141,7 @@ void abmap_draw_chr_rings_and_labels(void)
         u8 *record = base + lpamng->currentPlayer * k;
         key = ((AbmGridPoint *)(record + offsetof(GlobalWork, points)))->nodeIndex;
     }
-    flags = 0x01F00000;
+    flags = EE_INT(0x01F00000);
     param.workBuffer = (void *)flags;
     param.specular = 0;
     ang0 = (*(u16 *)(base + offsetof(GlobalWork, frameCounter)) << 11) & 0xFFFF;
@@ -2561,7 +2561,7 @@ void abmap_draw_fade_overlay(void) {
 
 void eiAbmDrawImmediate(void)
 {
-    g_pppPacketPtr = (u8 *)0x01F20000;
+    g_pppPacketPtr = (u8 *)EE_ADDR(0x01F20000);
     abmap_send_gs_env();
     abmap_send_zbuf_packet();
     AbmapProjectGrid();

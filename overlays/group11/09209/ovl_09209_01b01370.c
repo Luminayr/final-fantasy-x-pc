@@ -24,32 +24,32 @@ void ovl_09209_01b01370(void)
     effect_get_fog_params(buf0, buf1);
     ch = sceDmaGetChan(2);
 
-    spad = (Qword1370 *)0x70000000;
+    spad = (Qword1370 *)EE_ADDR(0x70000000);
     spad->q = 0;
     spad->w[0] = 0x70000006;
 
-    spad = (Qword1370 *)0x70000010;
+    spad = (Qword1370 *)EE_ADDR(0x70000010);
     spad->q = 0;
     spad->d[0] = 0x1000000000008005UL;
     spad->d[1] = 14;
 
-    spad = (Qword1370 *)0x70000020;
+    spad = (Qword1370 *)EE_ADDR(0x70000020);
     spad->d[0] = 0x0005000DUL;
     spad->d[1] = 71;
 
-    spad = (Qword1370 *)0x70000030;
+    spad = (Qword1370 *)EE_ADDR(0x70000030);
     spad->d[0] = 33;
     spad->d[1] = 20;
 
-    spad = (Qword1370 *)0x70000040;
+    spad = (Qword1370 *)EE_ADDR(0x70000040);
     spad->d[0] = 0x000131000108UL;
     spad->d[1] = 78;
 
-    spad = (Qword1370 *)0x70000050;
+    spad = (Qword1370 *)EE_ADDR(0x70000050);
     spad->d[0] = 0;
     spad->d[1] = 8;
 
-    spad = (Qword1370 *)0x70000060;
+    spad = (Qword1370 *)EE_ADDR(0x70000060);
     spad->d[0] = (u64)buf1[0] | ((u64)buf1[1] << 8) | ((u64)buf1[2] << 16);
     spad->d[1] = 61;
 

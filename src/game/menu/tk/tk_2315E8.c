@@ -527,7 +527,7 @@ void TkMn2DrawVertBar(int, int, int, int, int, int, int);
 
 void DrawGearCustomizationMenu(Task *t)
 {
-    u8 *base = (u8 *)0x01D57300; /* DEBT(CAST): hardcoded table address 0x01D57300 */
+    u8 *base = (u8 *)EE_ADDR(0x01D57300); /* DEBT(CAST): hardcoded table address 0x01D57300 */
     u8 *slot;
     int item, cost;
     int y;

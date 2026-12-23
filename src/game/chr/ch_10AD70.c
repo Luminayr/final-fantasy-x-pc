@@ -1187,7 +1187,7 @@ void Ch_DrawMain(void)
         goto end; /* DEBT(GOTO): preserve ee-gcc CFG */
     }
 
-    timer = *(volatile u32 *)0x10000000; /* volatile: EE T0_COUNT (HW MMIO) */
+    timer = *(volatile u32 *)EE_ADDR(0x10000000); /* volatile: EE T0_COUNT (HW MMIO) */
     for (p = g_ChrPool; p != g_ChrPool + g_ChrPoolCount; p++) {
         if (!p->active) {
             continue;
@@ -1213,7 +1213,7 @@ void Ch_DrawMain(void)
             op_et_chr_draw_on(p);
         }
     }
-    Ch_SetFuka(3, *(volatile u32 *)0x10000000 - timer); /* volatile: EE T0_COUNT (HW MMIO) */
+    Ch_SetFuka(3, *(volatile u32 *)EE_ADDR(0x10000000) - timer); /* volatile: EE T0_COUNT (HW MMIO) */
 
     for (p = g_ChrPool; p != g_ChrPool + g_ChrPoolCount; p++) {
         if (!p->active) {
@@ -1226,7 +1226,7 @@ void Ch_DrawMain(void)
         p->lastDrawPosition = p->position;
     }
 
-    list = (void **)0x70000000;
+    list = (void **)EE_ADDR(0x70000000);
     sum = 0;
     count = 0;
     for (p = g_ChrPool; p != g_ChrPool + g_ChrPoolCount; p++) {
@@ -1273,8 +1273,8 @@ void Ch_DrawMain(void)
     ((Chr *)list[count - 1])->drawNext = 0;
 
     Ch_DrawReserveCalcNorm();
-    *(volatile u32 *)0x10000000 = 0; /* volatile: EE T0_COUNT (HW MMIO) */
-    timer = *(volatile u32 *)0x10000000; /* volatile: EE T0_COUNT (HW MMIO) */
+    *(volatile u32 *)EE_ADDR(0x10000000) = 0; /* volatile: EE T0_COUNT (HW MMIO) */
+    timer = *(volatile u32 *)EE_ADDR(0x10000000); /* volatile: EE T0_COUNT (HW MMIO) */
     pkt = Ch_DrawBuildSetupPacket(Sg_GetSpadPtr());
     if (sum != 0 || g_ChrDrawFourceSpec != 0) {
         pkt = Ch_TextureSendSpecular(pkt);
@@ -1305,5 +1305,5 @@ void Ch_DrawMain(void)
     }
 
 end:
-    Ch_SetFuka(4, *(volatile u32 *)0x10000000 - timer); /* volatile: EE T0_COUNT (HW MMIO) */
+    Ch_SetFuka(4, *(volatile u32 *)EE_ADDR(0x10000000) - timer); /* volatile: EE T0_COUNT (HW MMIO) */
 }

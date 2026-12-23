@@ -758,7 +758,7 @@ static inline void VU0_UNIT_MATRIX_VF4(void *m)
 
 /* MIPS_STORE_RA_SPR(off): the scratchpad word at `off` = return address (through $v0).
  * MIPS_STORE_RA_NOP(p): MIPS_STORE_RA followed by a written-out nop. */
-#define MIPS_STORE_RA_SPR(off) MIPS_STORE_RA((uptr)0x70000000 + (off))
+#define MIPS_STORE_RA_SPR(off) MIPS_STORE_RA(EE_INT(0x70000000) + (off))
 #define MIPS_STORE_RA_NOP(p) MIPS_STORE_RA((uptr)(p))
 
 /* p[i] = GPR i as a word for a debug dump, p[0] = 0; p[1] ($at) is not stored. A port has no such registers. */

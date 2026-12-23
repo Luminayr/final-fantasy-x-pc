@@ -149,7 +149,7 @@ s16 *opus_cmd_tri_dissolve(F2Th *th, s16 *pc)
         f = work->f24 - (work->f24 - work->f14) * other->f44 * (1.0f / 256);
         a = op_oef2_a_get(res, 4, pc[2]);
         pc += 4;
-        opus_tri_fade_pool_collect(a, work, other_work, m80_p, (void *)0x01F80000, f);
+        opus_tri_fade_pool_collect(a, work, other_work, m80_p, (void *)EE_ADDR(0x01F80000), f);
         opus_tri_fade_pool_update(work);
         break;
     case 0x6000:

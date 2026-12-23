@@ -14,12 +14,12 @@ void Sg_SetDispTkAnti(SgDispEnv *env)
 
     if (g_SgTkAntiEnable != 0) {
         pmode |= (g_SgTkAntiB << 8) | 0x21;
-        *(volatile u64 *)0x12000000 = pmode; /* volatile: GS PMODE (HW MMIO) */
-        *(volatile u64 *)0x12000070 = env->dispfb.value; /* volatile: GS DISPFB1 (HW MMIO) */
-        *(volatile u64 *)0x12000090 = env->dispfb.value; /* volatile: GS DISPFB2 (HW MMIO) */
-        *(volatile u64 *)0x120000A0 = display; /* volatile: GS DISPLAY2 (HW MMIO) */
+        *(volatile u64 *)EE_ADDR(0x12000000) = pmode; /* volatile: GS PMODE (HW MMIO) */
+        *(volatile u64 *)EE_ADDR(0x12000070) = env->dispfb.value; /* volatile: GS DISPFB1 (HW MMIO) */
+        *(volatile u64 *)EE_ADDR(0x12000090) = env->dispfb.value; /* volatile: GS DISPFB2 (HW MMIO) */
+        *(volatile u64 *)EE_ADDR(0x120000A0) = display; /* volatile: GS DISPLAY2 (HW MMIO) */
         display -= (g_SgTkAntiY << 12) | g_SgTkAntiX;
-        *(volatile u64 *)0x12000080 = display; /* volatile: GS DISPLAY1 (HW MMIO) */
+        *(volatile u64 *)EE_ADDR(0x12000080) = display; /* volatile: GS DISPLAY1 (HW MMIO) */
     }
 }
 

@@ -132,9 +132,9 @@ again:
         u8 *p1300;
         void *a0p;
         s32 one = 1;
-        pB00 = (SubB00 *)0x01B00000;
-        p1240 = (u8 *)0x01B00000;
-        p1300 = (u8 *)0x01B00000;
+        pB00 = (SubB00 *)EE_ADDR(0x01B00000);
+        p1240 = (u8 *)EE_ADDR(0x01B00000);
+        p1300 = (u8 *)EE_ADDR(0x01B00000);
         p1240 += 0x1240;
         pB00 = (SubB00 *)((u8 *)pB00 + 0xB00);
         p1300 += 0x1300;
@@ -175,7 +175,7 @@ again:
             s32 a1 = 2;
             void *ret;
             s32 k2;
-            r_3_1 = (u8 *)0x01B00000;
+            r_3_1 = (u8 *)EE_ADDR(0x01B00000);
             ret = op_oef2_a_get(*(void **)(r_3_1 + 0x578), a1, 6);
             k2 = 2;
             a0p = &msg;
@@ -205,8 +205,8 @@ again:
             u8 *h11d0;
             msg.w[1].p = p9b8;
             d578 = D_01B00578_c;
-            h11d0 = (u8 *)0x01B00000;
-            r_2_1 = (u8 *)0x01B00000;
+            h11d0 = (u8 *)EE_ADDR(0x01B00000);
+            r_2_1 = (u8 *)EE_ADDR(0x01B00000);
             msg.w[3].p = pB00;
             r_2_1 += 0x790;
             msg.w[4].p = d578;
@@ -286,16 +286,16 @@ again:
         if (obj->timer < 20) {
             break;
         }
-        p1210 = (VecObj1B78 *)0x01B00000;
-        p9b8 = (u8 *)0x01B00000;
+        p1210 = (VecObj1B78 *)EE_ADDR(0x01B00000);
+        p9b8 = (u8 *)EE_ADDR(0x01B00000);
         p1210 = (VecObj1B78 *)((u8 *)p1210 + 0x1210);
         p1 = msg.s1.w1;
         p9b8 += 0x9B8;
         msg.s1.w1[0].p = p1210;
-        pS2 = (u8 *)0x01B00000;
-        pBB0 = (VecObj1B78 *)0x01B00000;
-        pBE0 = (u8 *)0x01B00000;
-        pB00 = (SubB00 *)0x01B00000;
+        pS2 = (u8 *)EE_ADDR(0x01B00000);
+        pBB0 = (VecObj1B78 *)EE_ADDR(0x01B00000);
+        pBE0 = (u8 *)EE_ADDR(0x01B00000);
+        pB00 = (SubB00 *)EE_ADDR(0x01B00000);
         pBB0 = (VecObj1B78 *)((u8 *)pBB0 + 0xBB0);
         pBE0 += 0xBE0;
         pS2 += 0xA60;
@@ -313,7 +313,7 @@ again:
 
         f1 = 1.0f;
         {
-            u8 *h790 = (u8 *)0x01B00000;
+            u8 *h790 = (u8 *)EE_ADDR(0x01B00000);
             msg.s1.w1[3].p = pB00;
             msg.s1.w1[0].p = pE80;
             h790 += 0x790;
@@ -341,7 +341,7 @@ again:
         {
             float f2 = 2.0f;
             u8 *h760;
-            h760 = (u8 *)0x01B00000;
+            h760 = (u8 *)EE_ADDR(0x01B00000);
             ((VecObj1B78 *)pS2)->f28 = f1;
             h760 += 0x760;
             ((VecObj1B78 *)pS2)->f2C = f2;
@@ -363,8 +363,8 @@ again:
             u8 *h4;
             deec = D_01B0DEEC;
             r_2_1 = D_01B009D8;
-            h3 = (u8 *)0x01B00000;
-            h4 = (u8 *)0x01B10000;
+            h3 = (u8 *)EE_ADDR(0x01B00000);
+            h4 = (u8 *)EE_ADDR(0x01B10000);
             h3 += 0xFD0;
             h4 -= 0x2140;
             msg.s1.w1[0].p = h3;
@@ -378,7 +378,7 @@ again:
         }
 
         {
-            u8 *h1240 = (u8 *)0x01B00000;
+            u8 *h1240 = (u8 *)EE_ADDR(0x01B00000);
             float f100;
             float f200;
             float fm2000;
@@ -414,8 +414,8 @@ again:
         if (obj->timer < 125) {
             break;
         }
-        pBB0 = (VecObj1B78 *)0x01B00000;
-        p9b8 = (u8 *)0x01B00000;
+        pBB0 = (VecObj1B78 *)EE_ADDR(0x01B00000);
+        p9b8 = (u8 *)EE_ADDR(0x01B00000);
         pBB0 = (VecObj1B78 *)((u8 *)pBB0 + 0xBB0);
         p1 = msg.s1.w1;
         pB80 = pBB0 - 1;
@@ -431,7 +431,7 @@ again:
             float f1_21 = 1.0f;
             u8 *h760;
             float f325;
-            h760 = (u8 *)0x01B00000;
+            h760 = (u8 *)EE_ADDR(0x01B00000);
             f325 = 0.325f;
             h760 += 0x760;
             pB80->f28 = f1_21;

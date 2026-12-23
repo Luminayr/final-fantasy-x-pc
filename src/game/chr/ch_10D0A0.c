@@ -26,7 +26,7 @@ extern volatile int g_ChrVif1ChainEndCount; /* volatile: VIF1 interrupt counter 
 
 int Ch_Vif1ChainEndHandler(void)
 {
-    if ((*(volatile u32 *)0x10009000 & 0xFFFF0000) == 0xF0000000) { /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
+    if ((*(volatile u32 *)EE_ADDR(0x10009000) & 0xFFFF0000) == 0xF0000000) { /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
         g_ChrVif1ChainEndCount++;
         Sg_StoreVif1IntrTime();
     }
@@ -159,11 +159,11 @@ void Ch_TextureLoadAnim(Chr *chr) {
                 temp_2[0] = 0x70000000;
                 FlushCache(0);
                 do {
-                } while (*(volatile s32 *)0x10009000 & 0x100); /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
+                } while (*(volatile s32 *)EE_ADDR(0x10009000) & 0x100); /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
                 sceDmaSend(D_00307F4C, sp);
                 do {
 
-                } while (*(volatile s32 *)0x10009000 & 0x100); /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
+                } while (*(volatile s32 *)EE_ADDR(0x10009000) & 0x100); /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
             }
         }
     }
@@ -225,7 +225,7 @@ int Ch_IsShadowHidden(u8 *chr)
     p = (u8 *)TkGetSaveEventAddress();
     ptr = p + 0xD2;
     g_ChrShadowHideFlagPtr = ptr;
-    *(void **)0x00100000 = ptr;
+    *(void **)EE_ADDR(0x00100000) = ptr;
     if (MsBattleCheck() == 0 || (c = (s8)chr[0x192]) == 2) {
 zero:
         return 0;

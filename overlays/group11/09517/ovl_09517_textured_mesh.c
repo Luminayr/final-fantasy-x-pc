@@ -62,7 +62,7 @@ void func_01B00D40(void *unused, MdcHdr *mesh, Matrix model, Matrix texture, Mat
     /* Prefill both scratchpad banks with 20 two-pass triangle packets. */
     for (; bank < 2; bank = next) {
         next = bank + 1;
-        p = (bank & 1) == 0 ? (Qword *)0x70000000 : (Qword *)0x70002000;
+        p = (bank & 1) == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
         p->q = 0;
         p->w[0] = 0x700001CC;
         p++;
@@ -135,8 +135,8 @@ void func_01B00D40(void *unused, MdcHdr *mesh, Matrix model, Matrix texture, Mat
     VU0_LQC2(17, 0, bias);
     VU0_LQC2(15, 0, scale);
 
-    pkt = (Qword *)0x70000000;
-    p = (Qword *)0x70000010;
+    pkt = (Qword *)EE_ADDR(0x70000000);
+    p = (Qword *)EE_ADDR(0x70000010);
     for (i = 0, entry = entries; i < mesh->count; entry++, i++) {
         sub = meshPart(entry);
         grp = meshGroups(sub);
@@ -176,7 +176,7 @@ void func_01B00D40(void *unused, MdcHdr *mesh, Matrix model, Matrix texture, Mat
                         sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
                         cnt = 0;
                         info ^= 1;
-                        p = info == 0 ? (Qword *)0x70000000 : (Qword *)0x70002000;
+                        p = info == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
                         pkt = p;
                         p->q = 0;
                         p->w[0] = 0x700001CC;
@@ -191,7 +191,7 @@ void func_01B00D40(void *unused, MdcHdr *mesh, Matrix model, Matrix texture, Mat
                 func_002DA610(0, 0);
                 sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
                 info ^= 1;
-                p = info == 0 ? (Qword *)0x70000000 : (Qword *)0x70002000;
+                p = info == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
                 pkt = p;
                 p->q = 0;
                 p->w[0] = 0x700001CC;

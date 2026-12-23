@@ -311,7 +311,7 @@ u16 *opu_md_etc(ScriptThread *th, u16 *pc)
         void *m40, *mC0, *loc;
         if (g_OpuMdEtcVnIndexDone == 0) {
             int t;
-            op_md_vn_index(m, (void *)0x6800000, (void *)0x6C00000);
+            op_md_vn_index(m, (void *)EE_ADDR(0x6800000), (void *)EE_ADDR(0x6C00000));
             t = g_OpuMdEtcVnIndexDone + 1;
             g_OpuMdEtcVnIndexDone = t;
         }
@@ -1212,19 +1212,19 @@ u16 *opu_mdc_break(ScriptThread *th, u16 *pc)
             th->yieldTicks = 1;
             return pc;
         found:
-            work = (MdcBreakWork *)(uptr)(MDC_BREAK_BASE + i * MDC_BREAK_STRIDE);
+            work = (MdcBreakWork *)EE_ADDR(MDC_BREAK_BASE + i * MDC_BREAK_STRIDE);
             pool->breakSlots |= bit;
             Ch_TextureSetImageBase(chr, -1, 0x3C00);
             center = th->m40;
             Ch_TextureSetClutBase(chr, -1, 0x2EE0);
-            op_mdc_all_make_delhide((MdcHdr *)MDC_BREAK_MODEL, chr, 0, pool->slots.workBuffer);
+            op_mdc_all_make_delhide((MdcHdr *)EE_ADDR(MDC_BREAK_MODEL), chr, 0, pool->slots.workBuffer);
             op_mdc_mem_transfer_cue_free(chr);
             params = (MdcBreakParams *)((u8 *)pc + (s16)pc[1]);
             sub->a8.breakWork = work;
             opus_rt_m_chara(th, sub->characterId, sub->params[0].w, sub->params[0].xyz, sub->pos, th->inBattle);
             pc += 2;
             opus_get_bone_vertex(center, chr, 0x8010);
-            opus_mdc_break_make_VitaSafe((MdcHdr *)MDC_BREAK_MODEL, work, params, th, center, MsGetChrGround(sub->characterId));
+            opus_mdc_break_make_VitaSafe((MdcHdr *)EE_ADDR(MDC_BREAK_MODEL), work, params, th, center, MsGetChrGround(sub->characterId));
         }
         break;
     case 0x1000:
@@ -1240,8 +1240,7 @@ u16 *opu_mdc_break(ScriptThread *th, u16 *pc)
         opu_code_name_print(th, pc);
         Ch_TextureSetImageBase(chr, -1, -1);
         Ch_TextureSetClutBase(chr, -1, -1);
-        i = sub->a8.w;
-        i = (i - MDC_BREAK_BASE) / MDC_BREAK_STRIDE;
+        i = ((u8 *)sub->a8.breakWork - (u8 *)EE_ADDR(MDC_BREAK_BASE)) / MDC_BREAK_STRIDE;
         bit = 1;
         while (i > 0) {
             bit <<= 1;

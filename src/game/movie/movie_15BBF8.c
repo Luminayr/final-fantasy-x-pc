@@ -52,7 +52,7 @@ void IpuBuildUploadChain(uptr tag, uptr data, int x0, int y0, int w, int h, int 
     } else {
         psm = 2;
     }
-    p = (u8 *)(tag | 0x20000000);
+    p = (u8 *)tag;
     TexAnim_SetDmaTag((u64 *)p, 0, 0, 0, 1, 0, 3);
     p += 0x10;
     cur_y = y0;
@@ -171,9 +171,9 @@ void TexAnim_SetTrxDir(int *p, u32 b) {
 
 void GsGifDmaStartChain(sptr a)
 {
-    *(volatile int *)0x1000A030 = a; /* volatile: DMA D2_TADR (GIF) (HW MMIO) */
-    *(volatile int *)0x1000A020 = 0; /* volatile: DMA D2_QWC (GIF) (HW MMIO) */
-    *(volatile int *)0x1000A000 = 0x105; /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000A030) = a; /* volatile: DMA D2_TADR (GIF) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000A020) = 0; /* volatile: DMA D2_QWC (GIF) (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x1000A000) = 0x105; /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
 }
 
 void MovieViewer_TiledUpload(uptr tag, uptr data, int stride, int w, int h, int tbp, int psm, int flag)
@@ -190,7 +190,7 @@ void MovieViewer_TiledUpload(uptr tag, uptr data, int stride, int w, int h, int 
     FlushCache(0);
     qwc = 0x20;
     tbw = (w + 0x3F) / 64;
-    p = (u8 *)(tag | 0x20000000);
+    p = (u8 *)tag;
     if (psm == 0) {
         qwc = 0x40;
     }

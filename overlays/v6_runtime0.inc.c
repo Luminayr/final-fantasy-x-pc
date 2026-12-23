@@ -87,7 +87,7 @@ void V6_RT0_FN_NOOP1(void)
 void V6_RT0_FN_STEP(void)
 {
     OvlR6Obj *o = D_0054D5E8[1];
-    u16 t0 = *(volatile u32 *)0x10000000; /* volatile: EE T0_COUNT timer register (HW MMIO) */
+    u16 t0 = *(volatile u32 *)EE_ADDR(0x10000000); /* volatile: EE T0_COUNT timer register (HW MMIO) */
 
     if (o->w58 != 0) {
         o->w54 = o->w58;
@@ -101,13 +101,13 @@ void V6_RT0_FN_STEP(void)
         DebugPrintf(V6_RT0_ERR_MEM);
         func_002EA328(1);
     }
-    g_OpEffectRunBeforeTime = *(volatile u32 *)0x10000000 - t0; /* volatile: EE T0_COUNT timer register (HW MMIO) */
+    g_OpEffectRunBeforeTime = *(volatile u32 *)EE_ADDR(0x10000000) - t0; /* volatile: EE T0_COUNT timer register (HW MMIO) */
 }
 
 void V6_RT0_FN_DRAW(void)
 {
     OvlR6Obj *o = D_0054D5E8[1];
-    u16 t0 = *(volatile u32 *)0x10000000; /* volatile: EE T0_COUNT timer register (HW MMIO) */
+    u16 t0 = *(volatile u32 *)EE_ADDR(0x10000000); /* volatile: EE T0_COUNT timer register (HW MMIO) */
 
     if (o->w58 != 0) {
         o->w54 = o->w58;
@@ -122,7 +122,7 @@ void V6_RT0_FN_DRAW(void)
         g_OpEffectPacketCursor = o->w54;
     }
     if (g_OpDebugMode != 0) {
-        g_OpEffectRunAfterTime = *(volatile u32 *)0x10000000 - t0; /* volatile: EE T0_COUNT timer register (HW MMIO) */
+        g_OpEffectRunAfterTime = *(volatile u32 *)EE_ADDR(0x10000000) - t0; /* volatile: EE T0_COUNT timer register (HW MMIO) */
         if (o->heapBuffer != 0) {
             func_206C3F8(o->w54 - o->w58, o->wB0, 1);
             func_206C3F8(opd_heap_seg_size_sum(o->pA8), o->wAC, 2);
@@ -138,7 +138,7 @@ void V6_RT0_FN_POST(void)
 {
     OvlR6Obj *o = D_0054D5E8[1];
 
-    (void)*(volatile u32 *)0x10000000; /* volatile: EE T0_COUNT timer register (HW MMIO) */
+    (void)*(volatile u32 *)EE_ADDR(0x10000000); /* volatile: EE T0_COUNT timer register (HW MMIO) */
     if (o != 0) {
         if (o->w58 == 0) {
             o->w54 = g_OpEffectPacketCursor;

@@ -76,7 +76,7 @@ int func_01B01AD0(Mesh *mesh, Particle *part, Matrix model, int alpha)
     Qword *bank;
 
     func_002DA610(0, 0);
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000002;
     p++;
@@ -91,7 +91,7 @@ int func_01B01AD0(Mesh *mesh, Particle *part, Matrix model, int alpha)
     /* Prefill both scratchpad banks with the triangle GIF tags and the base color. */
     for (i = 0; i < 2; i = next) {
         next = i + 1;
-        p = (i & 1) == 0 ? (Qword *)0x70000100 : (Qword *)0x70002100;
+        p = (i & 1) == 0 ? (Qword *)EE_ADDR(0x70000100) : (Qword *)EE_ADDR(0x70002100);
         p->q = 0;
         p->w[0] = 0x700000C8;
         p++;
@@ -116,18 +116,18 @@ int func_01B01AD0(Mesh *mesh, Particle *part, Matrix model, int alpha)
     VU0_SET_GUARD_BAND(20);
     grp = (Group *)((u8 *)mesh + mesh->groups);
     vertices = (Vertex *)((u8 *)mesh + mesh->vertices);
-    pkt = (Qword *)0x70000100;
-    p = (Qword *)0x70000110;
+    pkt = (Qword *)EE_ADDR(0x70000100);
+    p = (Qword *)EE_ADDR(0x70000110);
     drawn = 0;
     multiply_matrix(combined, view, model);
     multiply_matrix(combined, screen, combined);
     OVL_LOAD_ROWS4_PAIRS(10, 11, 12, 13, combined);
     for (left = mesh->count; left > 0; left -= grp->count, grp = (Group *)tri) {
-        bank = (Qword *)0x70000100;
+        bank = (Qword *)EE_ADDR(0x70000100);
         tag = 0x700000C8;
         tex = ((unsigned long long)grp->tex0[1] << 32) | grp->tex0[0];
-        ((Qword *)0x70000020)->d[1] = 6;
-        ((Qword *)0x70000020)->d[0] = tex;
+        ((Qword *)EE_ADDR(0x70000020))->d[1] = 6;
+        ((Qword *)EE_ADDR(0x70000020))->d[0] = tex;
         tri = (Triangle *)(grp + 1);
         func_002DA610(0, 0);
         sceDmaSend(ch, (void *)0xF0000000U);
@@ -171,7 +171,7 @@ int func_01B01AD0(Mesh *mesh, Particle *part, Matrix model, int alpha)
                 func_002DA610(0, 0);
                 sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
                 info ^= 1;
-                p = info == 0 ? bank : (Qword *)0x70002100;
+                p = info == 0 ? bank : (Qword *)EE_ADDR(0x70002100);
                 pkt = p;
                 p->q = 0;
                 p->w[0] = tag;
@@ -185,7 +185,7 @@ int func_01B01AD0(Mesh *mesh, Particle *part, Matrix model, int alpha)
             pkt->w[0] = (cnt * 10) | 0x70000000;
             info ^= 1;
             drawn += cnt;
-            p = info == 0 ? bank : (Qword *)0x70002100;
+            p = info == 0 ? bank : (Qword *)EE_ADDR(0x70002100);
             cnt = 0;
             func_002DA610(0, 0);
             sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));

@@ -101,7 +101,7 @@ void yiPalette_AddBlueBias(Sys597F00 *p)
     a[0] = 1.0f;
     func_002EF0D0(b, 0, 0x10);
     {
-        volatile int *reg = (volatile int *)0x10000000;
+        volatile int *reg = (volatile int *)EE_ADDR(0x10000000);
         b[2] = 64.0f;
         *reg = 0;
     }
@@ -110,7 +110,7 @@ void yiPalette_AddBlueBias(Sys597F00 *p)
         q += sizeof(YiPaletteRow);
         i--;
     } while (i >= 0);
-    *(volatile int *)0x10000000; /* volatile: EE T0_COUNT (HW MMIO) */
+    *(volatile int *)EE_ADDR(0x10000000); /* volatile: EE T0_COUNT (HW MMIO) */
 }
 
 extern float g_YiColorHslVuConstVec[4];

@@ -332,7 +332,7 @@ typedef struct LearnEntry {
 
 void MenuSelList_DrawRow(Task *t, int x, int y, int idx, int mode)
 {
-    LearnEntry *table = (LearnEntry *)0x1D57300;
+    LearnEntry *table = (LearnEntry *)EE_ADDR(0x1D57300);
     LearnEntry *e;
 
     if (mode == 0) {
@@ -655,7 +655,7 @@ loop:
         if (g_TkMenuLimitModeWindow != 0) {
             int p2 = TkMenuGetCurrentPlayer();
             if (g_TkMenuLimitModeWindow->selectionStep > 0) {
-                LearnEntry *table = (LearnEntry *)0x1D57300;
+                LearnEntry *table = (LearnEntry *)EE_ADDR(0x1D57300);
                 func_002EF240(g_TkMenuLimitSndOverdriveMsg);
                 if (TkMn2GetOverDriveType(p2) != table[g_TkMenuLimitModeWindow->selection].id) {
                     func_002EF240(g_TkMenuLimitSrcDstFmt, TkMn2GetOverDriveType(p2), table[g_TkMenuLimitModeWindow->selection].id);
@@ -830,7 +830,7 @@ void MenuLimit_Open(s32 *a0, s32 a1)
         int od;
         int cnt;
         int j;
-        LearnEntry *table = (LearnEntry *)0x1D57300;
+        LearnEntry *table = (LearnEntry *)EE_ADDR(0x1D57300);
 
         TkMenuSetCurrentPlayerPos(i);
         p = TkMenuGetPlayerFromIndex2(i);

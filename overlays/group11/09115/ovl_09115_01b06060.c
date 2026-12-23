@@ -177,7 +177,7 @@ again:
             Word *a0;
             q = &scratch.words[4];
 
-            p830 = (u8 *)0x01B00000;
+            p830 = (u8 *)EE_ADDR(0x01B00000);
 
             a0 = q;
 

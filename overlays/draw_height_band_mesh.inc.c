@@ -21,8 +21,8 @@ extern void LIGHT_MATRIX(Matrix);
 extern void PROJECT_POINTS(Matrix, Vec *, Vec *, int, Vec *, Matrix, float *);
 extern void CHARACTER_POSITION(int, Vec, int);
 extern float CHARACTER_HEIGHT(int);
-#define BASE ((Word *)0x70000000)
-static inline Word *bank(int n) { return n ? (Word *)0x70002100 : (Word *)0x70000100; }
+#define BASE ((Word *)EE_ADDR(0x70000000))
+static inline Word *bank(int n) { return n ? (Word *)EE_ADDR(0x70002100) : (Word *)EE_ADDR(0x70000100); }
 
 #define ad(w, val, reg)                                                                                            \
     {                                                                                                              \
@@ -131,7 +131,7 @@ void DRAW_HEIGHT_BAND_MESH(P1Chr *character, MdcHdr *mesh, Matrix world, Matrix 
     /* Each bank holds 40 GIFtags with room for three ST/RGBAQ/XYZF vertices after each tag. */
     for (; i < 2; i = next) {
         next = i + 1;
-        out = (i & 1) == 0 ? (Word *)0x70000100 : (Word *)0x70002100;
+        out = (i & 1) == 0 ? (Word *)EE_ADDR(0x70000100) : (Word *)EE_ADDR(0x70002100);
         out++;
         for (slot = 39; slot >= 0; slot--) {
             out->q = 0;

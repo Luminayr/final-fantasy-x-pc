@@ -54,7 +54,7 @@ extern float ego_vec_angle_xz(float *);
 int ovl_09464_2780(void)
 {
 
-    ParticleScene410 *scene = (ParticleScene410 *)0x01B00000;
+    ParticleScene410 *scene = (ParticleScene410 *)EE_ADDR(0x01B00000);
     union {
         void *p[6];
         Msg4078 m4078;

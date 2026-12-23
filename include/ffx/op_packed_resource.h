@@ -7,7 +7,7 @@
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 
-#define GS_CSR (*(volatile s64 *)0x12001000) /* volatile: GS CSR (HW MMIO) */
+#define GS_CSR (*(volatile s64 *)EE_ADDR(0x12001000)) /* volatile: GS CSR (HW MMIO) */
 
 /* ---- c_2D1D68: EE kernel thread/semaphore wrappers (SDK layouts) ---- */
 /* clamp a mode index into 0..2 */

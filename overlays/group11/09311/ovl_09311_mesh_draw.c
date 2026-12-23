@@ -108,7 +108,7 @@ void func_01B00C48(Mesh_09311 *mesh, float *view, float *light, u32 fix, int mod
     func_002DA610(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000013;
     p++;
@@ -209,7 +209,7 @@ void func_01B00C48(Mesh_09311 *mesh, float *view, float *light, u32 fix, int mod
     color[3] = 0x80;
     for (; i < 2; i = next_x) {
         next_x = i + 1;
-        p = (i & 1) == 0 ? (Qword *)0x70000100 : (Qword *)0x70002100;
+        p = (i & 1) == 0 ? (Qword *)EE_ADDR(0x70000100) : (Qword *)EE_ADDR(0x70002100);
         p->q = 0;
         p->w[0] = 0x7000000C;
         p++;
@@ -257,8 +257,8 @@ void func_01B00C48(Mesh_09311 *mesh, float *view, float *light, u32 fix, int mod
     {
         nsrc = (s16 *)((u8 *)mesh + mesh->norms);
 
-        pkt = (Qword *)0x70000100;
-        p = (Qword *)0x70000110;
+        pkt = (Qword *)EE_ADDR(0x70000100);
+        p = (Qword *)EE_ADDR(0x70000110);
         OVL_MUL_MATRIX_VF31(mC0, m40, view);
         OVL_MUL_MATRIX_VF31(m80, m00, mC0);
         VU0_LOAD_MATRIX_ROWS(m80);
@@ -378,7 +378,7 @@ void func_01B00C48(Mesh_09311 *mesh, float *view, float *light, u32 fix, int mod
                     sceDmaSend(ch, (void *)((uptr)pkt | 0x80000000U));
                     cnt = 0;
                     info = (info + 1) & 1;
-                    p = info == 0 ? (Qword *)0x70000100 : (Qword *)0x70002100;
+                    p = info == 0 ? (Qword *)EE_ADDR(0x70000100) : (Qword *)EE_ADDR(0x70002100);
                     pkt = p;
                     p->q = 0;
                     p->w[0] = 0x7000000C;
@@ -393,7 +393,7 @@ void func_01B00C48(Mesh_09311 *mesh, float *view, float *light, u32 fix, int mod
             func_002DA610(0, 0);
             sceDmaSend(ch, (void *)((uptr)pkt | 0x80000000U));
             info = (info + 1) & 1;
-            p = info == 0 ? (Qword *)0x70000100 : (Qword *)0x70002100;
+            p = info == 0 ? (Qword *)EE_ADDR(0x70000100) : (Qword *)EE_ADDR(0x70002100);
             pkt = p;
             p->q = 0;
             p->w[0] = 0x7000000C;
@@ -402,7 +402,7 @@ void func_01B00C48(Mesh_09311 *mesh, float *view, float *light, u32 fix, int mod
     }
 
     func_002DA610(0, 0);
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000002;
     p++;

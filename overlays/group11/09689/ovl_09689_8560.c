@@ -43,14 +43,14 @@ void func_01B08560(u8 *a0, void *a1) {
 
     *(float *)(a0 + 0x1C8) = f20;
     {
-        u8 *c = (u8 *)0x01B00000;
+        u8 *c = (u8 *)EE_ADDR(0x01B00000);
         float f0 = 0.2f;
         Args6 *q = &arg.u.q;
         arg.u.q.a = s5;
         c += 0x7D0;
         *(float *)(a0 + 0x1C0) = f20;
         {
-            u8 *e = (u8 *)0x01B00000;
+            u8 *e = (u8 *)EE_ADDR(0x01B00000);
             *(float *)(a0 + 0x1C4) = f20;
             e += 0x7A0;
             *(float *)(a0 + 0x1CC) = f0;

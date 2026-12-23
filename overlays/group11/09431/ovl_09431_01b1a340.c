@@ -146,7 +146,7 @@ retry:
                 void *ptr = g_ptr_2e0d4;
                 u8 *s0b28 = g_sym_0b28;
                 u8 *subb20 = o->subB20;
-                u8 *s2e0a8 = (u8 *)0x01B30000;
+                u8 *s2e0a8 = (u8 *)EE_ADDR(0x01B30000);
 
                 void *c3;
 

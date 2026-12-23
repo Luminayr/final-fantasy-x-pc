@@ -361,7 +361,7 @@ void AbmapGetNodePanel(int ch, int idx)
     WorkEnt *e = &lpamng->ents[idx];
     SaveMenu *menu = MsGetSaveMenu();
 
-    pppCreateHeap(&g_AbmapHeapMgr->main, (HBlk *)0x1E81000, 0x7D000);
+    pppCreateHeap(&g_AbmapHeapMgr->main, (HBlk *)EE_ADDR(0x1E81000), 0x7D000);
     if (((menu->options.flags >> 14) & 3) != 2) {
         abmap_start_effect_part(&g_AbmapPppMng, 0, e->x, e->y, 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f);
     } else {
@@ -417,7 +417,7 @@ void AbmapState_Warping(void)
             lpamng->transition.move.frame = 0;
             PLAY_SE(0x80000070);
             ABM_QUAD(lpamng->position) = ABM_QUAD(v0);
-            pppCreateHeap(&g_AbmapHeapMgr->main, (HBlk *)0x1E81000, 0x7D000);
+            pppCreateHeap(&g_AbmapHeapMgr->main, (HBlk *)EE_ADDR(0x1E81000), 0x7D000);
             abmap_start_effect_part(&g_AbmapPppMng, 1, v0[0], v0[1], 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f);
             {
                 s32 off = lpamng->movingPlayer * sizeof(AbmGridPoint) + offsetof(GlobalWork, points);
@@ -472,7 +472,7 @@ void AbmapStartWarp(int ch, int idx)
     lpamng->moveTarget = idx;
     lpamng->moveProgress = 0.0f;
     lpamng->movingPlayer = ch;
-    pppCreateHeap(&g_AbmapHeapMgr->main, (HBlk *)0x1E81000, 0x7D000);
+    pppCreateHeap(&g_AbmapHeapMgr->main, (HBlk *)EE_ADDR(0x1E81000), 0x7D000);
     abmap_start_effect_part(&g_AbmapPppMng, 2, e->x, e->y, 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f);
     if (lpamng->resume.draw == 0) {
         lpamng->resume.draw = lpamng->active.draw;
@@ -540,7 +540,7 @@ void abmap_cheng_panel(int parameterId, int nodeIndex)
     WorkEnt *e = &lpamng->ents[nodeIndex];
     SaveMenu *menu = MsGetSaveMenu();
 
-    pppCreateHeap(&g_AbmapHeapMgr->main, (HBlk *)0x1E81000, 0x7D000);
+    pppCreateHeap(&g_AbmapHeapMgr->main, (HBlk *)EE_ADDR(0x1E81000), 0x7D000);
     if (((menu->options.flags >> 14) & 3) != 2) {
         abmap_start_effect_part(&g_AbmapPppMng, 3, e->x, e->y, 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f);
     } else {
@@ -1647,9 +1647,9 @@ void sceVu0ViewScreenMatrix(void *a, float f0, float f1, float f2, float f3, flo
 
 void InitLpamng(void)
 {
-    abmap_menu_init((AbmMenuState *)0x1E6A998);
-    lpamng = (GlobalWork *)0x1E6D0A0;
-    abmap_fill_words((void *)0x1E6D0A0, 0, 0x4BD8);
+    abmap_menu_init((AbmMenuState *)EE_ADDR(0x1E6A998));
+    lpamng = (GlobalWork *)EE_ADDR(0x1E6D0A0);
+    abmap_fill_words((void *)EE_ADDR(0x1E6D0A0), 0, 0x4BD8);
     sceVu0ViewScreenMatrix(lpamng->m11390, 512.0f, 1.0f, 1.0833334f, 2048.0f, 2048.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
     sceVu0ViewScreenMatrix(lpamng->m11450, 512.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
     sceVu0UnitMatrix(lpamng->transform.matrix);
@@ -1713,7 +1713,7 @@ void eiAbmStart(void)
     abmap_reset_link_points();
     abmap_clear_lights();
     AbmapResetCursorCamera();
-    pppInitEnv(g_AbmapHeapMgr, &g_AbmapPppHeapCfg, (void *)0x1E81000, 0x7D000);
+    pppInitEnv(g_AbmapHeapMgr, &g_AbmapPppHeapCfg, (void *)EE_ADDR(0x1E81000), 0x7D000);
     abmap_menu_setup_window(0, 0x12, 0, 0x1E, 1, 1, 0, 0, AbmapPadEntryDrawHelp_e, AbmapPadCommandShowHelp);
     abmap_menu_show_window(0);
     if (g_AbmapCjkText != 0) {

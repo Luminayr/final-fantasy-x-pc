@@ -230,7 +230,7 @@ static inline void do_case(int which, FadeObj_09641_c300 *p4330) {
     EffObj *s5_pin;
     float f1;
 
-    if (which == 92) {    u8 *v1r = (u8 *)0x01B00000;
+    if (which == 92) {    u8 *v1r = (u8 *)EE_ADDR(0x01B00000);
     VecObj_09641_c300 *s4;
     Msg6I *a0m;
     Msg6I *s0;
@@ -243,7 +243,7 @@ static inline void do_case(int which, FadeObj_09641_c300 *p4330) {
     float *s3;
     VecObj_09641_c300 *s2;
 
-    v0r.b = (u8 *)0x01B00000;
+    v0r.b = (u8 *)EE_ADDR(0x01B00000);
     s4 = (VecObj_09641_c300 *)(v1r + 20288);
     a0m = &u.m60i;
     v0r.b += 3952;
@@ -254,11 +254,11 @@ static inline void do_case(int which, FadeObj_09641_c300 *p4330) {
 
     s7 = 0;
     f0 = 1.0f;
-    a0hi = (u8 *)0x01B00000;
+    a0hi = (u8 *)EE_ADDR(0x01B00000);
     f1 = 0.05f;
-    v1r = (u8 *)0x01B00000;
-    v0r.b = (u8 *)0x01B00000;
-    v0r.b = (u8 *)0x01B00000;
+    v1r = (u8 *)EE_ADDR(0x01B00000);
+    v0r.b = (u8 *)EE_ADDR(0x01B00000);
+    v0r.b = (u8 *)EE_ADDR(0x01B00000);
     *(volatile float *)&s4->z = f0;
     *(volatile float *)&s4->w = f1;
     f20 = f0;
@@ -274,7 +274,7 @@ static inline void do_case(int which, FadeObj_09641_c300 *p4330) {
         s32 idv;
         void *v1p;
 
-        v1r = (u8 *)0x01B00000;
+        v1r = (u8 *)EE_ADDR(0x01B00000);
         u.m60i.a0 = s2;
         v1r += 3952;
         a0r = s0;
@@ -287,20 +287,20 @@ static inline void do_case(int which, FadeObj_09641_c300 *p4330) {
         u.m60i.a2 = s3;
         s6++;
         ((struct { void *a0; s32 a1; void *a2; } *)&u.m60i)->a1 = idv;
-        v0r.b = (u8 *)0x01B00000;
+        v0r.b = (u8 *)EE_ADDR(0x01B00000);
         v0r.b += 19344;
         u.m60i.a0 = v0r.b;
         func_01B0F528(a0r);
 
         s3[3] = f20;
-        v1r = (u8 *)0x01B00000;
+        v1r = (u8 *)EE_ADDR(0x01B00000);
         u.m60i.a0 = s1;
         v1r += 3952;
         u.m60i.a3 = s2;
-        v0r.b = (u8 *)0x01B00000;
+        v0r.b = (u8 *)EE_ADDR(0x01B00000);
         s0->a1 = v1r;
         v0r.b += 3376;
-        v1r = (u8 *)0x01B00000;
+        v1r = (u8 *)EE_ADDR(0x01B00000);
         s0->a2 = v0r.b;
         v1r += 3328;
         a0r = s0;
@@ -310,17 +310,17 @@ static inline void do_case(int which, FadeObj_09641_c300 *p4330) {
         s2++;
         func_01B14CA8(a0r);
 
-        a0hi = (u8 *)0x01B20000;
+        a0hi = (u8 *)EE_ADDR(0x01B20000);
         v0r.s = 1;
         v1p = *(void **)(a0hi - 24468);
         s1->b14C = (u8)v0r.s;
         a0r = s0;
-        v0r.b = (u8 *)0x01B00000;
+        v0r.b = (u8 *)EE_ADDR(0x01B00000);
         u.m60i.a3 = v1p;
         u.m60i.a0 = s5_pin;
         v0r.b += 4016;
         u.m60i.a2 = s1;
-        v1r = (u8 *)0x01B20000;
+        v1r = (u8 *)EE_ADDR(0x01B20000);
         s0->a1 = v0r.b;
         v1r -= 24512;
         v0r.s = 5;
@@ -334,7 +334,7 @@ static inline void do_case(int which, FadeObj_09641_c300 *p4330) {
         return;
     }
     if (which == 94) {    VecObj_09641_c300 *p4DF0 = &D_01B04DF0;
-    u8 *s2_hi = (u8 *)0x01B00000;
+    u8 *s2_hi = (u8 *)EE_ADDR(0x01B00000);
     Msg6P *s1;
     void *p5210;
     void *a0r_94;
@@ -353,7 +353,7 @@ static inline void do_case(int which, FadeObj_09641_c300 *p4330) {
     func_01B13488(a0r_94);
 
     f0 = 1.0f;
-    v1r.b = (u8 *)0x01B00000;
+    v1r.b = (u8 *)EE_ADDR(0x01B00000);
     f1 = 0.35f * 0.35f;
     v0r_94 = D_01B00D00;
     u.m60.a0 = p5210;
@@ -373,7 +373,7 @@ static inline void do_case(int which, FadeObj_09641_c300 *p4330) {
 
     v0r_94 = &D_01B00960;
     f0 = 2.5f;
-    a0r = (void *)0x01B00000;
+    a0r = (void *)EE_ADDR(0x01B00000);
     a1v = *(u8 **)v0r_94;
     p4CD0 = (CamTargetObj_09641_c300 *)((u8 *)a0r + 19664);
     s1->a1 = s2_hi;
@@ -405,17 +405,17 @@ static inline void do_case(int which, FadeObj_09641_c300 *p4330) {
 
     va3 = D_01B1A06C;
     r0 = D_01B061D0;
-    r1 = (u8 *)0x01B00000;
+    r1 = (u8 *)EE_ADDR(0x01B00000);
     s0 = &u.m60i;
     u.m60i.a0 = r0;
     r1 += 4016;
     s0->a1 = r1;
     {
-        a1v = (u8 *)0x01B20000;
+        a1v = (u8 *)EE_ADDR(0x01B20000);
         u.m60i.a3 = va3;
         a1v -= 24512;
         r5 = 8;
-        s2_hi = (u8 *)0x01B00000;
+        s2_hi = (u8 *)EE_ADDR(0x01B00000);
         s2_pin = s2_hi + 21008;
         s0->a4 = a1v;
     }
@@ -473,13 +473,13 @@ static inline void do_case(int which, FadeObj_09641_c300 *p4330) {
     TkSetVibrateStream(7, 2, v0p);
 
     s2_pin = &D_01B04F70;
-    s3 = (u8 *)0x01B00000;
+    s3 = (u8 *)EE_ADDR(0x01B00000);
     s2 = (VecObj_09641_c300 *)s2_pin;
     s0 = &u.s.m70;
     s3 += 3952;
     u.s.m70.p.a0 = s2;
-    s5_pin = (EffObj *)0x01B00000;
-    s1_hi = (u8 *)0x01B00000;
+    s5_pin = (EffObj *)EE_ADDR(0x01B00000);
+    s1_hi = (u8 *)EE_ADDR(0x01B00000);
     s1_pin = s1_hi + 19584;
     s5 = (void *)((u8 *)s5_pin + 22352);
     ((void **)s0)[1] = s3;
@@ -528,7 +528,7 @@ static inline void do_case(int which, FadeObj_09641_c300 *p4330) {
     {
         s32 actorId = D_01B00B84;
         a0r = s0;
-        v0r.b = (u8 *)0x01B00000;
+        v0r.b = (u8 *)EE_ADDR(0x01B00000);
         u.s.m70.b.a3 = 0;
         v0r.b += 19344;
         u.s.m70.b.a2 = actorId;
@@ -570,10 +570,10 @@ static inline void do_case(int which, FadeObj_09641_c300 *p4330) {
     op_et_bindeff(((CharObj_09641_c300 *)v0r.b)->p58);
 
     s2_pin = &D_01B04810;
-    s4 = (RotObj_09641_c300 *)0x01B00000;
+    s4 = (RotObj_09641_c300 *)EE_ADDR(0x01B00000);
     s2a = (AttachObj *)s2_pin;
-    v0r.b = (u8 *)0x01B00000;
-    v1r = (u8 *)0x01B00000;
+    v0r.b = (u8 *)EE_ADDR(0x01B00000);
+    v1r = (u8 *)EE_ADDR(0x01B00000);
     s0 = &u.m60;
     u.m60.a0 = s2a;
     s4p = (u8 *)s4 + 3232;
@@ -656,7 +656,7 @@ static inline CamTargetObj_09641_c300 *call_func_01B13958_c0(void) {
     u8 *s0_hi;
     CamTargetObj_09641_c300 *c80;
     u.m.a2 = p2;
-    s0_hi = (u8 *)0x01B00000;
+    s0_hi = (u8 *)EE_ADDR(0x01B00000);
     mp[1] = p1;
     c80 = (CamTargetObj_09641_c300 *)(s0_hi + 0x4C80);
     u.m.a0 = c80;

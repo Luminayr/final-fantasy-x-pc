@@ -21,12 +21,12 @@ u32 sceDmaPause(volatile u32 *p) /* volatile: DMA CHCR register (HW MMIO) */
 {
     u32 old;
 
-    if (*(volatile u32 *)0x1000F520 == 0) { /* volatile: DMA D_ENABLER (HW MMIO) */
-        *(volatile u32 *)0x1000F590 = 0x1000; /* volatile: DMA D_ENABLEW (HW MMIO) */
+    if (*(volatile u32 *)EE_ADDR(0x1000F520) == 0) { /* volatile: DMA D_ENABLER (HW MMIO) */
+        *(volatile u32 *)EE_ADDR(0x1000F590) = 0x1000; /* volatile: DMA D_ENABLEW (HW MMIO) */
     }
     old = *p;
     *p = old & ~0x100;
-    *(volatile u32 *)0x1000F590 = 0; /* volatile: DMA D_ENABLEW (HW MMIO) */
+    *(volatile u32 *)EE_ADDR(0x1000F590) = 0; /* volatile: DMA D_ENABLEW (HW MMIO) */
     return old;
 }
 

@@ -109,7 +109,7 @@ loop_1:
         u8 *a1;
         float f0;
         FrameSlot32E0 *a0;
-        r_5_1 = (u8 *)0x01B00000;
+        r_5_1 = (u8 *)EE_ADDR(0x01B00000);
         hv1 = D_01B01140;
         r_2_1 = (u8 *)&frame[4];
         frame[4].p = hv1;
@@ -204,7 +204,7 @@ loop_1:
                 float f2;
                 FrameSlot32E0 *a0;
                 *(float *)(sc + 0x28) = f20;
-                ha0 = (u8 *)0x01B00000;
+                ha0 = (u8 *)EE_ADDR(0x01B00000);
                 f2 = 2.0f;
                 r_2_1 = (u8 *)&frame[12];
                 frame[12].p = p16C0;
@@ -226,13 +226,13 @@ loop_1:
             {
                 s32 v0 = 1;
                 void *a0;
-                r_5_1 = (u8 *)0x01B10000;
+                r_5_1 = (u8 *)EE_ADDR(0x01B10000);
                 a3 = *(void **)(r_5_1 - 0x1164);
-                ha0 = (u8 *)0x01B00000;
+                ha0 = (u8 *)EE_ADDR(0x01B00000);
                 *(u8 *)(p16C0 + 0x14C) = v0;
                 hv1 = ha0 + 0x9C8;
                 p8[1].p = hv1;
-                ha0 = (u8 *)0x01B10000;
+                ha0 = (u8 *)EE_ADDR(0x01B10000);
                 frame[11].p = a3;
                 a2 = 3;
                 p8[5].i = a2;
@@ -261,7 +261,7 @@ loop_1:
                         u8 *nd;
                         r_2_1 = (u8 *)state->nodes;
                         frame[9].p = v1;
-                        r_5_1 = (u8 *)0x01B00000;
+                        r_5_1 = (u8 *)EE_ADDR(0x01B00000);
 
                         r_2_1 = (u8 *)((uptr)off + (uptr)r_2_1);
                         a0 = r_5_1 + 0x12C0;
@@ -302,7 +302,7 @@ loop_1:
                         float f0 = 1.0f;
                         float f1;
                         void *a0;
-                        hv1 = (u8 *)0x01B00000;
+                        hv1 = (u8 *)EE_ADDR(0x01B00000);
                         f1 = 1.5f;
                         r_2_1 = hv1 + 0x780;
                         frame[8].p = p16C0;
@@ -324,13 +324,13 @@ loop_1:
                     {
                         s32 v0 = 1;
                         void *a0;
-                        ha0 = (u8 *)0x01B10000;
+                        ha0 = (u8 *)EE_ADDR(0x01B10000);
                         a3 = *(void **)(ha0 - 0x1164);
-                        r_5_1 = (u8 *)0x01B00000;
+                        r_5_1 = (u8 *)EE_ADDR(0x01B00000);
                         *(u8 *)(p16C0 + 0x14C) = v0;
                         hv1 = r_5_1 + 0x9C8;
                         p8[1].p = hv1;
-                        ha0 = (u8 *)0x01B10000;
+                        ha0 = (u8 *)EE_ADDR(0x01B10000);
                         frame[11].p = a3;
                         a2 = 2;
                         p8[5].i = a2;

@@ -151,7 +151,7 @@ int tex_anim_dlg(int a) {
 }
 
 sptr MovieGetMsgWorkBase(void) {
-    return 0x1FA0040;
+    return (sptr)EE_ADDR(0x1FA0040);
 }
 
 int MovieGetMsgWorkSize(void) {

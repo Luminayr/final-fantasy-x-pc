@@ -68,7 +68,7 @@ void func_01B04910(Sub4910 *a0) {
 
         {
             float f0 = -7.5f;
-            u8 *a1 = (u8 *)0x01B00000;
+            u8 *a1 = (u8 *)EE_ADDR(0x01B00000);
             float f1 = -10.0f;
             void *a0_;
             void *a2_;
@@ -90,7 +90,7 @@ void func_01B04910(Sub4910 *a0) {
             void *t = a0->unk890;
             float f0 = 0.35999998f;
             {
-                u8 *c = (u8 *)0x01B00000;
+                u8 *c = (u8 *)EE_ADDR(0x01B00000);
                 Args6 *q;
                 arg.u.q.a = t;
                 q = &arg.u.q;

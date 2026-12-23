@@ -1268,7 +1268,7 @@ void TOBtlDrawWakkaLimitWindow(void)
     if (g_TOBtlWakkaLimitWinState != 0) {
         TOTransTexture();
         TOTransImageHL(TOGetBtlMenuTexAdrs(), 0x3F00, 0x13, 0, 0, 0x100, 0x100);
-        TOSetPktBuffAdrs(0x1F00000, 0x100000, 0xF0000);
+        TOSetPktBuffAdrs((sptr)EE_ADDR(0x1F00000), 0x100000, 0xF0000);
         TOOpenPktbuff();
         TOSeqDraw(2, 4);
         if (TOSeqGetSceneStatus(2, g_TOBtlWakkaLimitSeqBwakk) == 3) {
