@@ -29,6 +29,10 @@ One line per press: `first count word word ...`. From vertical blank `first`, fo
 `CROSS CIRCLE SQUARE TRIANGLE UP DOWN LEFT RIGHT L1 L2 L3 R1 R2 R3 START SELECT`. `LX= LY= RX= RY=` set a stick (0 to 255,
 centre 128). `EVERY=60 UNTIL=9000` repeats the press every 60 vertical blanks up to 9000. Lines may overlap. `#` begins a comment. `tests/new_game.pad` is an example.
 
+With `--clock` and the same pad script, two runs of a program print the same log. If they do not, the game used a value that nobody
+set or that depends on where the program was loaded; the log begins with that address. See "Leftover values" in
+[PORTABILITY.md](PORTABILITY.md).
+
 ## Threads and time
 
 The game expects threads with strict priorities, where a thread runs until it waits, and interrupts at the vertical blank.
@@ -90,7 +94,7 @@ Each logs its first call and is counted.
 | DMA from the GS, `sceGsExecStoreImage` | pictures read back from the screen are black |
 | IPU commands and DMA | movies run for their full length, but every picture ends at once and is empty |
 | sound driver, `sceSifSetDma` | nothing is heard. Every voice, piece of music and stream has ended at the next vertical blank, so scripts that wait for speech go on too early |
-| **effect overlays** (`overlay.c`) | spells, overdrives, monster attacks and some event effects are programs of their own on the disc, in EE code. The stand-in reports "ready" and "ended" to the game. The effect's own logic (camera, motion, timing, its own damage calls) does not happen |
+| **effect overlays** (`overlay.c`) | spells, overdrives, monster attacks and some event effects are programs of their own on the disc, in EE code. The stand-in reports "ready" and "ended" to the game. The effect's own logic (camera, motion, timing, its own damage calls) does not happen. The Game Over screen is such a program too: after a lost battle the game starts it again and again, and does not go on |
 | hard disk, `host0:`, `fopen` | absent, as on a retail console without them |
 | `sceMcFormat`, `sceMcSetFileInfo` | refused; dates and attributes are not kept |
 | functions of the development kit (`devkit.c`) | return 0. Not on the disc |
