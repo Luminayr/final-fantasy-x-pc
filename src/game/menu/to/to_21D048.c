@@ -519,11 +519,11 @@ extern double func_002E8B38(double);
 int TOBtlSearchRevNearTarget(void)
 {
     s32 bits[20];
-    float cur_pos[3];
-    float tmp_pos[3];
-    float ally_center[3];
-    float enemy_center[3];
-    float dir[3];
+    float cur_pos[4];
+    float tmp_pos[4];
+    float ally_center[4];
+    float enemy_center[4];
+    float dir[4];
     s32 start_id;
     s32 best_idx;
     s32 end_id;

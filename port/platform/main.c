@@ -56,6 +56,7 @@ static void usage(void)
          "  --clock TIME       fixed date and time, YYYYMMDDhhmmss\n"
          "  --frames N         stop after N frames\n"
          "  --vsyncs N         stop after N vertical blanks\n"
+         "  --check-heap       stop as soon as the list of heap blocks is broken\n"
          "  --hang SECONDS     abort if no time passes for so long, 0: never       (30)");
 }
 
@@ -100,7 +101,7 @@ int main(int argc, char **argv)
     char *arguments[] = { name, 0 };
     int i;
 
-    ffxOptions = (FfxOptions){ getenv("FFX_DISC"), getenv("FFX_EXE"), getenv("FFX_CARD"), getenv("FFX_PAD"), 0, 0, 0, 30 };
+    ffxOptions = (FfxOptions){ getenv("FFX_DISC"), getenv("FFX_EXE"), getenv("FFX_CARD"), getenv("FFX_PAD"), 0, 0, 0, 0, 30 };
     for (i = 1; i < argc; i++) {
         const char *a = argv[i];
 
@@ -118,6 +119,8 @@ int main(int argc, char **argv)
             ffxOptions.frames = (u32)strtoul(value(argc, argv, &i), 0, 0);
         } else if (!strcmp(a, "--vsyncs")) {
             ffxOptions.vsyncs = (u32)strtoul(value(argc, argv, &i), 0, 0);
+        } else if (!strcmp(a, "--check-heap")) {
+            ffxOptions.checkHeap = 1;
         } else if (!strcmp(a, "--hang")) {
             ffxOptions.hangSeconds = atoi(value(argc, argv, &i));
         } else {

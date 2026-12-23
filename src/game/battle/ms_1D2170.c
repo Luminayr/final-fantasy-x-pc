@@ -173,8 +173,8 @@ int MsCheckNeckMotion(BtlChr *c)
 }
 
 int MsCheckBtlPos(int id, BtlChr *c, int flag) {
-    float p[3];
-    float q[3];
+    float p[4];
+    float q[4];
     float d;
     MsGetChrPos(id, p);
     MsGetChrBtlPos(id, q);

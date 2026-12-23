@@ -33,6 +33,28 @@ static void change(const char *name, int *old, int now)
     }
 }
 
+/* Each header points to the next block and back. A write past the end of a block destroys the header behind it. */
+static void checkHeap(void)
+{
+    static u32 last;
+    const MemBlk *b = g_SgMemHeaps[0].first, *next;
+    int found = b == 0;
+
+    for (; b && (next = b->end) != 0; b = next) {
+        if (next <= b || next > g_SgMemHeaps[0].last || next->next != b) {
+            ffxFatal("the heap is broken behind the block at %p (user %p, kind %d, allocated at %X, size 0x%X); it was good at vertical blank %u",
+                     (const void *)b, (const void *)(b + 1), b->kind, b->pc << 2, (u32)((const u8 *)next - (const u8 *)b), last);
+        }
+    }
+    for (b = g_SgMemHeaps[0].first; b && !found; b = b->end) {
+        found = b == g_SgMemHeaps[0].free_min;
+    }
+    if (!found) {
+        ffxFatal("the heap's first free block, %p, is no block; it was good at vertical blank %u", (const void *)g_SgMemHeaps[0].free_min, last);
+    }
+    last = ffxVsyncCount;
+}
+
 /* At every vertical blank: logs changes of the scene */
 void ffxWatchGame(void)
 {
@@ -42,6 +64,9 @@ void ffxWatchGame(void)
     const SaveData *save = TkGetSaveEventAddress();
     int i;
 
+    if (ffxOptions.checkHeap) {
+        checkHeap();
+    }
     change("event", &event, save->location.eventId);
     change("map", &map, save->location.map);
     change("battle status", &battle, MsBattleGetStatus());

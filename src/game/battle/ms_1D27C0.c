@@ -966,8 +966,8 @@ void MsGetChrPredictPos(int id, float *out)
 
 int MsGetChrMoveFrameRest(int id) {
     BtlChr *c = MsGetChr(id);
-    float pos[3];
-    float tmp[3];
+    float pos[4];
+    float tmp[4];
     int r;
     int k;
     MsGetChrPos(id, pos);

@@ -206,7 +206,7 @@ extern void MsSetChrEngine(Chr *chr, BtlChr *c);
 Chr *MsBtlChrRegist(int a, s32 model)
 {
     u8 id = a;
-    float pos[3];
+    float pos[4];
     int created = 0;
     BtlChr *c = MsGetChr(id);
     Chr *chr;

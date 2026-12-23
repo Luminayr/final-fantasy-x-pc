@@ -793,7 +793,7 @@ void Ch_GetScale(Chr *, float *, float *, float *);
 
 void rcefSetChrBaseMatrix(s32 id, float *src, float *dst)
 {
-    float s[3];
+    float s[4];
     Chr *c;
     float sc;
 

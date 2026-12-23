@@ -197,7 +197,7 @@ int Native_507a_ChrSetNeckTarget(Actor *a, AtelOpState *op, ScriptCtx *ctx)
 int Native_507b_ChrNeckTargetPos(Actor *a, AtelOpState *op, ScriptCtx *ctx)
 {
     Chr *c = AtelGetCharHandle(a);
-    float v[3];
+    float v[4];
 
     v[2] = AtelPopStackFloat(a, ctx);
     v[1] = AtelPopStackFloat(a, ctx);

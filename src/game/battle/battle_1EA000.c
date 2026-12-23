@@ -115,7 +115,7 @@ int Native_7102_btlFaseTarget(Actor *a, AtelOpState *unused, ScriptCtx *ctx) {
 }
 
 int Native_7103_btlFaseTargetXYZ(Actor *a, AtelOpState *unused, ScriptCtx *ctx) {
-    float v[3];
+    float v[4];
     int id = *AtelGetBattleIdAdrs2(a);
     Chr *o;
     v[2] = AtelPopStackFloat(a, ctx);
@@ -1251,7 +1251,7 @@ int Native_707f_btlSetBtlPos(Actor *a, AtelOpState *u, ScriptCtx *ctx) {
 int Native_7092_btlGetGroundDist(Actor *a, AtelOpState *unused, ScriptCtx *ctx) {
     int id = *AtelGetBattleIdAdrs2(a);
     int h = Battle_FirstSelectedActor(id, AtelPopStackInteger(a, ctx), 0, 1);
-    float pos[3];
+    float pos[4];
     MsGetChrPos(h, pos);
     return (int)((MsGetChrGround(h) - pos[1]) * 100.0f);
 }

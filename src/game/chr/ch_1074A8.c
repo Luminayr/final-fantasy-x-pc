@@ -788,7 +788,7 @@ void Ch_ElemSetQuatMatrix(Chr *chr, s32 i, float f, void *v)
 
 float Sg_VectorGetLength2(float *a, float *b)
 {
-    float d[3];
+    float d[4];
 
     d[0] = b[0] - a[0];
     d[1] = b[1] - a[1];

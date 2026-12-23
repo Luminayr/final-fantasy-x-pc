@@ -705,7 +705,7 @@ int MsPlaceMonsters(void) {
     int i;
     BtlChr *c;
     Chr *chr;
-    float v[3];
+    float v[4];
     for (i = 20; i < 28; i++) {
         c = MsGetChr(i);
         chr = c->chr;

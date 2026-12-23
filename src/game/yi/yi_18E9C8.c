@@ -24,7 +24,7 @@ int Native_805a_FpResetStick(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
 }
 
 int Native_805b_FpSetStickPos(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
-    float v[3];
+    float v[4];
 
     v[0] = AtelPopStackFloat(a, ctx);
     v[1] = AtelPopStackFloat(a, ctx);

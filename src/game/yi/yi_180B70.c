@@ -1426,7 +1426,7 @@ typedef struct {
     u16 h14;
     u16 pad16;
     u32 pad18;
-    void *w1C;
+    u32 w1C;
 } YiEmptyOmd;
 
 void sceVu0ScaleVector(float *dst, float *src, float s);

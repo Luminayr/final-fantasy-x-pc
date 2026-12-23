@@ -156,7 +156,7 @@ s32 Sg_IdFindTriangle(float *pos)
 
 float Sg_IdFindTriangleXYZOverScale(float x, float y, float z)
 {
-    float v[3];
+    float v[4];
 
     v[0] = x;
     v[1] = y;
@@ -569,7 +569,7 @@ done:
 
 float Sg_VectorGetLengthXZ(float *a, float *b)
 {
-    float d[3];
+    float d[4];
 
     d[0] = b[0] - a[0];
     d[2] = b[2] - a[2];

@@ -491,7 +491,7 @@ int MsAtelChrInit(int ctrl)
 
 void MsAtelChrInfoOne(int arg, int kind, float *out) {
     u8 id = arg;
-    float v[3];
+    float v[4];
 
     switch (kind) {
     case 1:
@@ -530,7 +530,7 @@ int MsAtelChrInfo(int id, int kind, float *out) {
     int res = 0;
     int count = 0;
     int total = AtelGetTotalActorNumber2();
-    float sp0[3];
+    float sp0[4];
 
     sp0[0] = 0.0f;
     sp0[1] = 0.0f;

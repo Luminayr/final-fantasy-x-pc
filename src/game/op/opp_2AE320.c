@@ -41,7 +41,7 @@ u8 *opp_anmm_v(ScriptThread *th, OpusPool *pool, u8 *command, AnimWork *work)
 u8 *opp_anmm_vran(ScriptThread *th, OpusPool *pool, u8 *command, AnimWork *work)
 {
     const s16 *operand = (const s16 *)command + 1;
-    float random[3];
+    float random[4];
 
     opVectorRandom3(random);
     return (u8 *)(operand + opVectorAdd(oppAnmVector(th, work), operand, oppAnmScale(th), th->flags, 3, random));

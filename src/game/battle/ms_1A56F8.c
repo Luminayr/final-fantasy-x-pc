@@ -893,7 +893,7 @@ void MsCameraSetAct(int h, int which, int a2, int a3, void *v) {
 
 void MsCameraAtelFocus(MsCameraTrack *rec, MsCameraArea *area) {
     float sum[4];
-    float pos[3];
+    float pos[4];
     float *p = &sum[3];
     float *src;
     u16 *ids;

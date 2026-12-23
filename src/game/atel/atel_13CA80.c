@@ -619,7 +619,7 @@ void Atel_MoveUpdate(Actor *a, ActorBind *op)
     ActorMovement *s = op->movement;
     int flags = s->flags;
     float scale;
-    float d[3];
+    float d[4];
     float pos[4];
     float out[2];
 

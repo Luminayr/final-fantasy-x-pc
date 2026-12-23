@@ -153,12 +153,14 @@ static void crash(int number)
     signal(number, SIG_DFL);
     s_Crashed();
     backtrace_symbols_fd(frames, backtrace(frames, 48), STDERR_FILENO);
-    raise(number);
+    if (number == SIGABRT) {
+        raise(number);
+    }      /* otherwise the instruction runs again, now with the default action: the system's report shows it */
 }
 
 void hostCatchCrashes(void (*fn)(void))
 {
-    static const int numbers[] = { SIGSEGV, SIGBUS, SIGILL, SIGFPE };
+    static const int numbers[] = { SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT };
     struct sigaction action, old;
     unsigned i;
 

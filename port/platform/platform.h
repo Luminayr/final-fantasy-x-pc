@@ -15,6 +15,7 @@ typedef struct FfxOptions {
     const char *clock;         /* fixed date and time, YYYYMMDDhhmmss */
     unsigned int frames;       /* stop after this many swaps of the display buffer, 0: never */
     unsigned int vsyncs;       /* stop after this many vertical blanks, 0: never */
+    int checkHeap;             /* walk the main heap at every vertical blank */
     int hangSeconds;           /* report a hang after this time without a vertical blank, 0: never */
 } FfxOptions;
 extern FfxOptions ffxOptions;
