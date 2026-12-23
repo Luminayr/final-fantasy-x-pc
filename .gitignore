@@ -1,6 +1,7 @@
 /build*/
 /data/
 .DS_Store
+__pycache__/
 *.elf
 *.iso
 *.bin
