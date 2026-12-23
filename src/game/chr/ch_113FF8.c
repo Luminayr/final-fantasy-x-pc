@@ -416,9 +416,8 @@ void sceVu0TransposeMatrix(void *a, void *b);
 void sceVu0InversMatrix(void *a, void *b);
 void sceVu0ApplyMatrix(void *out, void *m, void *in);
 
-#define CF(off, T) (*(T *)((u8 *)chr + (off)))
 #define SPR ((ClothVec4 *)EE_ADDR(0x70000000))
-#define BONE(n) ((u8 *)CF(0x320, u8 *) + (n) * 0x140 + 0x90)
+#define BONE(n) ((u8 *)chr->slots[n].u90)
 
 /* DEBT(TYPE): non-void (no value is produced): v0 stays live at the exit, which keeps the first flag test out of the delay slot */
 s32 Sg_ClothStep(Chr *chr)
@@ -457,7 +456,7 @@ s32 Sg_ClothStep(Chr *chr)
     if (!((s32)(((s64)chr->flags.raw << 10) >> 32) & 1)) {
         return;
     }
-    scale = *(float *)(CF(0x1D0, u8 *) + 0x3C);
+    scale = chr->param->f3C;
     if ((u32)(chr->u828.flags2 >> 35) & 1) {
         chr->u828.flags2 &= ~(1UL << 34);
     }
@@ -469,11 +468,11 @@ s32 Sg_ClothStep(Chr *chr)
         wind = g_SgWindSpeed * scale;
         Sg_CreateVectorFromHV(&v120, g_SgWindDirH, g_SgWindDirV);
     }
-    f27 = CF(0x820, float);
+    f27 = chr->f820;
     wp = &v100;
-    f25 = CF(0x824, float);
-    vu0_sub_xyz_vf4(wp, &CF(0x690, float), &CF(0x6A0, float));
-    f23 = CF(0x14, float) - CF(0x24, float);
+    f25 = chr->f824;
+    vu0_sub_xyz_vf4(wp, &chr->previous6A0, &chr->v6A0);
+    f23 = chr->position.value.y - chr->previousPosition.value.y;
     dist = sqrtf(vu0_dot_xyz_vf4(wp, wp));
     f28 = 0.0f;
     if (MsBattleCheck() != 0) {
@@ -481,7 +480,7 @@ s32 Sg_ClothStep(Chr *chr)
         dist = 0.0f;
         f24 = 17.0f;
         f23 = 0.0f;
-        if (CF(0, u16) == 3 && (u32)(CF(0x738, s32) - 0x310B0) < 2) {
+        if (chr->h00 == 3 && (u32)(chr->vm.sequence - 0x310B0) < 2) {
             f25 = 0.0f;
             f27 = 0.0f;
         }
@@ -513,29 +512,29 @@ s32 Sg_ClothStep(Chr *chr)
     }
     chr->u828.flags2 &= ~(1UL << 34);
     if (has_plane) {
-        CF(0x1C, float) = 1.0f;
+        chr->position.value.w = 1.0f;
         v170.x = 0.0f;
         v170.y = 0.0f;
         v170.z = 0.0f;
         v170.w = 1.0f;
-        sceVu0TransposeMatrix(m3, &CF(0x230, float));
+        sceVu0TransposeMatrix(m3, chr->rootBone.matrix50);
         {
             ClothVec4 *p170;
 
-            Sg_MatrixApplyVec3((p170 = &v170, (Vec4 *)&v180), (Vec4 *)m3, (Vec4 *)&CF(0x80, float));
-            sceVu0ApplyMatrix(&v160, &CF(0x1F0, float), p170);
+            Sg_MatrixApplyVec3((p170 = &v170, (Vec4 *)&v180), (Vec4 *)m3, (Vec4 *)chr->normal);
+            sceVu0ApplyMatrix(&v160, chr->rootBone.matrix10, p170);
         }
     }
     do {
-        for (i = 0; i < CF(0x1CC, ClothHdrB *)->cloth_count; i++) {
+        for (i = 0; i < ((ClothHdrB *)chr->hdr)->cloth_count; i++) {
             ClothVert *verts;
 
-            work = &CF(0x1C8, ClothWorkB *)[i];
+            work = &((ClothWorkB *)chr->ents)[i];
             info = work->info;
             if (info->group_count == 0) {
                 continue;
             }
-            sceVu0MulMatrix(m1, &CF(0x1F0, float), BONE(info->h0));
+            sceVu0MulMatrix(m1, chr->rootBone.matrix10, BONE(info->h0));
             soft = chr->h81C == 0;
             if ((s32)(((s64)chr->flags.raw << 9) >> 32) & 1) {
                 v150.x = v150.y = v150.z = 0.0f;
@@ -578,11 +577,11 @@ s32 Sg_ClothStep(Chr *chr)
             work->f24 = m1[13];
             work->f28 = m1[14];
             sceVu0InversMatrix(m0, m1);
-            for (c = 0; c < CF(0x1CC, ClothHdrB *)->h2C; c++) {
-                col = &CF(0x1CC, ClothHdrB *)->cols[c];
-                cw = (ClothVec4 *)(CF(0x324, u8 *) + c * 0x60);
+            for (c = 0; c < ((ClothHdrB *)chr->hdr)->h2C; c++) {
+                col = &((ClothHdrB *)chr->hdr)->cols[c];
+                cw = (ClothVec4 *)((u8 *)chr->p324 + c * 0x60);
 
-                sceVu0MulMatrix(m2, &CF(0x1F0, float), BONE(col->hA));
+                sceVu0MulMatrix(m2, chr->rootBone.matrix10, BONE(col->hA));
                 if ((u32)((u16)col->h8 - 1) < 2) {
                     Sg_MatrixApplyVec3((Vec4 *)(cw + 1), (Vec4 *)BONE(col->hA), (Vec4 *)((u8 *)col + 0x20));
                 }
@@ -685,8 +684,8 @@ s32 Sg_ClothStep(Chr *chr)
                     for (c = 0; c < grp->b12; c++) {
                         int ci = grp->p14[c];
 
-                        col = &CF(0x1CC, ClothHdrB *)->cols[ci];
-                        cw = (ClothVec4 *)(CF(0x324, u8 *) + ci * 0x60);
+                        col = &((ClothHdrB *)chr->hdr)->cols[ci];
+                        cw = (ClothVec4 *)((u8 *)chr->p324 + ci * 0x60);
 
                         if (col->h8 == 0) {
                             vu0_sub_xyz_vf4(spr, v, cw);

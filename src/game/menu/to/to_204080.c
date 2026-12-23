@@ -68,7 +68,7 @@ void TOInitMessage(int i)
 {
     int j;
 
-    func_002EF0D0(D_00668740[i], 0, 0x110);
+    func_002EF0D0(D_00668740[i], 0, sizeof(MenuCmd));
     func_002EF0D0(g_TOMsgSelects[i], 0, sizeof(MessageInput));
     D_00668740[i]->slot = g_TOMsgSelects[i];
     for (j = 0; j < 32; j++) {
@@ -976,7 +976,7 @@ u8 *_TOGetMessageWH(int id, u8 *s, s16 *outW, s16 *outH, int a4, int a5)
         case 2:
             if (*s == 7) {
                 if (id >= 0 && s[1] == 0x38 && D_00668740[id]->prefixWords == 0) {
-                    ((s16 *)D_00668740[id])[7] = 1;
+                    D_00668740[id]->h0E = 1;
                 }
                 if ((s8)(s[1] - 0x40) >= 0) {
                     curW = (s[1] - 0x40) * 4;
@@ -1062,9 +1062,9 @@ void _TOScanSelecterWH(int id, u8 *s, int a2, int a3)
                 curEnt = 0;
             }
             curW = 0;
-            if (((s16 *)D_00668740[id])[7] == 1) {
+            if (D_00668740[id]->h0E == 1) {
                 _TOGetMessageWH(id, s + 1, &subW, &subH, a2, 3);
-                curW = (((s16 *)D_00668740[id])[0x22] - ((s16 *)D_00668740[id])[0x20] - subW) / 2;
+                curW = (D_00668740[id]->box.x1 - D_00668740[id]->box.x0 - subW) / 2;
             }
             switch (*s) {
             case 0:
@@ -1092,10 +1092,10 @@ void _TOScanSelecterWH(int id, u8 *s, int a2, int a3)
             if (*s == 7) {
                 _TOGetMessageWH(id, s + 2, &subW, &subH, a2, 3);
                 if (s[1] == 0x38) {
-                    curW = (((s16 *)D_00668740[id])[0x22] - ((s16 *)D_00668740[id])[0x20] - subW) / 2;
+                    curW = (D_00668740[id]->box.x1 - D_00668740[id]->box.x0 - subW) / 2;
                 } else {
                     if (s[1] == 0x31) {
-                        curW = (((s16 *)D_00668740[id])[0x22] - ((s16 *)D_00668740[id])[0x20] - subW) / 2;
+                        curW = (D_00668740[id]->box.x1 - D_00668740[id]->box.x0 - subW) / 2;
                     }
                     if ((s8)(s[1] - 0x40) >= 0) {
                         curW = (s[1] - 0x40) * 4;

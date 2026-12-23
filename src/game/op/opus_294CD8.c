@@ -42,10 +42,9 @@ void opu_main_host(int id_, int chr_)
     u16 id = id_;
     u8 chr = chr_;
     uptr r2_2_1;
-    ScriptThread *th = op_spr_alloc(0x400);
+    ScriptThread *th = op_spr_alloc(OPUS_THREAD_SIZE);
     OpusPool *res;
 
-    u8 *pool;
     ScriptSub *sub;
 
     u16 *pc;
@@ -77,11 +76,7 @@ void opu_main_host(int id_, int chr_)
         u8 *d = (u8 *)th->m2C0;
         O4_M_COPY(d, 0, s, 0);
     }
-    pool = (u8 *)&th->pool;
-    O4_M_COPY(pool, 0x00, res, 0x00);
-    O4_M_COPY(pool, 0x40, res, 0x40);
-    O4_M_COPY(pool, 0x80, res, 0x80);
-    O4_M_COPY(pool, 0xC0, res, 0xC0);
+    th->pool = *res;
     {
 
         u8 *z = &th->yieldTicks;
@@ -253,12 +248,9 @@ op_loop:
     flag = th->secondPass;
     goto skip; /* DEBT(GOTO): preserve ee-gcc CFG */
 done:
-    O4_M_COPY(res, 0x00, pool, 0x00);
-    O4_M_COPY(res, 0x40, pool, 0x40);
-    O4_M_COPY(res, 0x80, pool, 0x80);
-    O4_M_COPY(res, 0xC0, pool, 0xC0);
+    *res = th->pool;
     D_0054D5E0 = 0;
-    op_spr_free(0x400);
+    op_spr_free(OPUS_THREAD_SIZE);
 }
 
 
@@ -696,13 +688,13 @@ void opus_osu_init_group(u16 i, u16 n) {
 
     for (; cnt != 0; cnt--) {
         *p = 0;
-        p += 16;
+        p += sizeof(ScriptSub) / sizeof(*p);
     }
 }
 
 
 void opus_osu_init(ScriptSub *b) {
-    MMI_ZERO_256(b);
+    func_002EF0D0(b, 0, sizeof(*b));
     b->data.draw.color.word = 0x80808080;
 }
 

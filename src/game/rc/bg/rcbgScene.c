@@ -68,7 +68,7 @@ void rcbgPreSetSceneNo(int i)
 }
 
 void rcbgSceneInit(W3Pool *o) {
-    func_002EF0D0(o, 0, 0x120);
+    func_002EF0D0(o, 0, sizeof(*o));
     o->flags = 1;
     o->fFC = 10.0f;
 }
@@ -111,7 +111,7 @@ void rcbgSceneFini(W3Pool *p)
 void rcbgSceneAddObject(W3Pool *p, W3Item *o)
 {
     p->nobj++;
-    p->objs = _rcRealloc(p->objs, p->nobj * 4, g_RcbgSceneSrcFileName, 0x58);
+    p->objs = _rcRealloc(p->objs, p->nobj * sizeof(*p->objs), g_RcbgSceneSrcFileName, 0x58);
     p->objs[p->nobj - 1] = o;
 }
 
@@ -246,7 +246,7 @@ void rcbgSceneDrawLayerSorted(W3Pool *p, int a1, int a2)
     RcbgVoice *v;
 
     if (a1 != 0 || a2 != 0) {
-        rcPacketDataSetAdr((sptr *)((u8 *)p + 0x110), (sptr)W3_CORE()->buf0C);
+        rcPacketDataSetAdr((sptr *)&p->w110, (sptr)W3_CORE()->buf0C);
     }
     if (p->count == 0) {
         return;

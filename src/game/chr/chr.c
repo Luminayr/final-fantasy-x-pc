@@ -775,7 +775,7 @@ void Ch_Allocate_InitAll(int n)
 
     g_ChrAllocateErr = 0;
     g_ChrPoolCount = n;
-    g_ChrPool = user_malloc(n * 0x1080, 6, g_ChrEmptyString, 0x332);
+    g_ChrPool = user_malloc(n * 2 * sizeof(Chr), 6, g_ChrEmptyString, 0x332);
     for (i = 0; i < g_ChrPoolCount; i++) {
         g_ChrPool[i].active = 0;
     }

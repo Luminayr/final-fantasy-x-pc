@@ -81,7 +81,7 @@ void MsWeaponRead(int id, int slot, int item) {
         c->effectState = 10;
         MsSetSaveParam(id);
         if (old_mdl != new_mdl) {
-            *((s8 *)c + 0xABD) = 1;
+            c->readPending = 1;
             MsWeaponDispose(id, slot, 7, w);
             if (slot == 0) {
                 MsEffectWeaponFree(id);
@@ -97,7 +97,7 @@ void MsWeaponRead(int id, int slot, int item) {
                 MsBtlReadCueRegist(3, id, id, 0, 9);
             }
         } else {
-            *((s8 *)c + 0xABD) = 0;
+            c->readPending = 0;
             MsWeaponFadeIn(id, slot, 8);
         }
     }

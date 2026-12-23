@@ -18,7 +18,7 @@ ScriptSub *opus_no_get(OpusPool *pool, ScriptSub *sub, s16 id);
 /* DEBT(CAST): direct indexing swaps the EE address registers in the removal loops. */
 static inline ScriptSub *opusSlotAt(OpusPool *pool, int index)
 {
-    return (ScriptSub *)((u8 *)pool->slots.subs + (index << 8));
+    return &pool->slots.subs[index];
 }
 
 

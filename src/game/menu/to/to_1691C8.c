@@ -1731,7 +1731,7 @@ void sa_menu_start(u32 arg0)
         g_HddProgressFrame = -1;
         D_0057CB88 = 0;
         D_0057CB8C = 0;
-        size = ((int (*)(int))((sptr *)&D_0078E498)[5])(0xF);
+        size = D_0078E498.f14(0xF);
         g_HddResourceSize = size;
         _bce0_D8 = (void *)HelpMem_Get(1, size);
         D_0078E498.readFile(0xF, _bce0_D8, 0, 0);

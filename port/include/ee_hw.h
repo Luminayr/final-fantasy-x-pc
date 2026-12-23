@@ -38,4 +38,8 @@ static __inline__ void *ffxFixedAddress(unsigned int address)
 #define EE_ADDR(address) ffxFixedAddress(address)
 #define EE_INT(address) ((__UINTPTR_TYPE__)ffxFixedAddress(address))
 
+/* For loops that wait for a variable which an interrupt handler changes. Without interrupts they would never end: time passes
+ * in calls to the platform layer only. */
+void ffxIdle(void);
+
 #endif

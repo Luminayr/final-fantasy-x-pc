@@ -168,8 +168,19 @@ W3Obj *rcbgFpGetWork2(int id, int n, int i, int j)
     return (W3Obj *)r;
 }
 
+typedef struct FPm097 {
+    int id;
+    void *p4;
+    void *p8;
+    void *pC;
+    int w10;
+    float f14;
+    R2Obj19B1 a;
+    R2Obj19B1 b;
+} FPm097;
+
 void *rcbgFPm097New(void) {
-    void *p = _rcAlloc(0x40, g_RcbgFPSrcFileName, 0x14C);
+    void *p = _rcAlloc(sizeof(FPm097), g_RcbgFPSrcFileName, 0x14C);
 
     rcbgFPm097Init(p);
     return p;
@@ -180,11 +191,12 @@ void rcbgFPm097Delete(void *p) {
     _rcFree(p);
 }
 
+void rcbgFPm097Proc000(R2Vt2 *arg0);
 void rcbgFPm097Init(R2Vt2 *o) {
-    func_002EF0D0(o, 0, 0x40);
+    func_002EF0D0(o, 0, sizeof(FPm097));
     o->id = 0x20008;
-    o->p4 = (u8 *)rcbgFPm097New + 0x40; /* DEBT(CAST) */
-    o->p8 = (u8 *)rcbgFPm097Fini + 8; /* DEBT(CAST) */
+    o->p4 = rcbgFPm097Delete; /* the original: address of the function before + 0x40 */
+    o->p8 = rcbgFPm097Proc000; /* the original: address of the function before + 8 */
     o->pC = 0;
 }
 
@@ -200,17 +212,6 @@ void rcbgFPm097Proc000(R2Vt2 *arg0) {
         arg0->p8 = rcbgFPm097Proc001;
     }
 }
-
-typedef struct FPm097 {
-    int id;
-    void *p4;
-    void *p8;
-    void *pC;
-    int w10;
-    float f14;
-    R2Obj19B1 a;
-    R2Obj19B1 b;
-} FPm097;
 
 Chr *rcuiMotionProc(int a0);
 void rcbgFpFadeInit(R2Obj19B1 *o, int a, int b, float f);
@@ -384,7 +385,7 @@ void rcbgFPm097shibukiProc(R2Obj19B1 *o)
 }
 
 void *rcbgFPm173New(void) {
-    void *p = _rcAlloc(0x28, g_RcbgFPSrcFileName, 0x25A);
+    void *p = _rcAlloc(sizeof(V2Obj7C), g_RcbgFPSrcFileName, 0x25A);
 
     rcbgFPm173Init(p);
     return p;
@@ -408,10 +409,10 @@ void rcbgFPmRestart(int id, Chr *chr, int bone)
 }
 
 void rcbgFPm173Init(R2Vt2 *o) {
-    func_002EF0D0(o, 0, 0x28);
+    func_002EF0D0(o, 0, sizeof(V2Obj7C));
     o->id = 0x20008;
-    o->p4 = (u8 *)rcbgFPm173New + 0x40; /* DEBT(CAST) */
-    o->p8 = (u8 *)rcbgFPm173Fini + 8; /* DEBT(CAST) */
+    o->p4 = rcbgFPm173Delete;
+    o->p8 = rcbgFPm173Proc;
     o->pC = 0;
 }
 
@@ -527,7 +528,7 @@ void rcbgFPm173End(void *p) {
 }
 
 void *rcbgFPm565New(void) {
-    void *p = _rcAlloc(0x10, g_RcbgFPSrcFileName, 0x3A3);
+    void *p = _rcAlloc(sizeof(R2Vt2), g_RcbgFPSrcFileName, 0x3A3);
 
     rcbgFPm565Init(p);
     return p;
@@ -538,11 +539,12 @@ void rcbgFPm565Delete(void *p) {
     _rcFree(p);
 }
 
+void rcbgFPm565Proc000(R2Vt2 *arg0);
 void rcbgFPm565Init(R2Vt2 *o) {
-    func_002EF0D0(o, 0, 0x10);
+    func_002EF0D0(o, 0, sizeof(R2Vt2));
     o->id = 0x20008;
-    o->p4 = (u8 *)rcbgFPm565New + 0x40; /* DEBT(CAST) */
-    o->p8 = (u8 *)rcbgFPm565Fini + 8; /* DEBT(CAST) */
+    o->p4 = rcbgFPm565Delete;
+    o->p8 = rcbgFPm565Proc000;
     o->pC = 0;
 }
 

@@ -36,7 +36,7 @@ typedef struct {
 
 void Ch_NeckSetEnable(void *a, int v)
 {
-    ChrNeck *n = (ChrNeck *)((u8 *)a + 0x410);
+    ChrNeck *n = (ChrNeck *)&((Chr *)a)->b410;
 
     n->b00 = v;
     if (v != 0) {
@@ -95,7 +95,7 @@ void Ch_NeckSetLimit(Chr *chr, float x, float y)
 
 void Ch_NeckInit(Chr *chr)
 {
-    ChrNeck *neck = (ChrNeck *)((u8 *)chr + 0x410);
+    ChrNeck *neck = (ChrNeck *)&chr->b410;
     float rotation[4][4];
     int index;
     Ch_NeckSetLimit(chr, 20.0f, 160.0f);
@@ -152,7 +152,7 @@ void Ch_Neck(Chr *chr)
     if (elem == 0) {
         return;
     }
-    neck = (ChrNeck *)((u8 *)chr + 0x410);
+    neck = (ChrNeck *)&chr->b410;
     neck->f0C += (neck->f08 - neck->f0C) / chr->f424;
     if (neck->f0C > 0.99f) {
         neck->f0C = 1.0f;
@@ -184,7 +184,7 @@ void Ch_Neck(Chr *chr)
         is_angle_mode = 1;
         sceVu0UnitMatrix(mat);
         sceVu0RotMatrixZ(mat, mat, neck->uC0.f.f4);
-        sceVu0RotMatrixY((u8 *)chr + 0x470, mat, neck->uC0.f.f0);
+        sceVu0RotMatrixY(neck->m60, mat, neck->uC0.f.f0);
         break;
     }
 
@@ -273,7 +273,7 @@ void Ch_Neck(Chr *chr)
         vec[0] = func_002E89C0(rad);
         vec[2] = func_002E8648(rad);
         vec[1] = func_002E89C0((float)func_002E8C28(dir[1], horiz));
-        if (*((s8 *)chr->param + 0x40) == 1) {
+        if ((s8)chr->param->b40 == 1) {
             vec[1] = -vec[1];
             vec[2] = -vec[2];
         }

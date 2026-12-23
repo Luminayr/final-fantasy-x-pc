@@ -329,17 +329,17 @@ typedef struct {
     u8 pad00[0x34];
     u16 h34;
     u8 pad36[0xE];
-    void *p44;
+    DISC_WORD(void) p44;
     u32 w48;
-    void *next;
-    void *prev;
-    void *w54;
+    DISC_WORD(void) next;
+    DISC_WORD(void) prev;
+    DISC_WORD(void) w54;
     u8 pad58[8];
 } YiLoadNode60;
 
 typedef struct {
     u8 pad00[0xA8];
-    YiLoadNode60 *pA8;
+    DISC_WORD(YiLoadNode60) pA8;
     u32 wAC;
     u8 padB0[0x10];
 } YiLoadEntC0;
@@ -356,10 +356,10 @@ typedef struct {
 
 typedef struct {
     u32 w00;
-    void *w04;
-    void *p08;
+    DISC_WORD(void) w04;
+    DISC_WORD(void) p08;
     u32 w0C;
-    void *p10;
+    DISC_WORD(void) p10;
     u16 h14;
     u16 h16;
     u16 h18;
@@ -414,8 +414,8 @@ typedef struct YiLoadCtx {
     YiLoadTex28 tex[128];
     u8 pad9FBE0[0x9FC04 - 0x9FBE0];
     u32 w9FC04;
-    void *p9FC08[64];
-    void *p9FD08[64];
+    DISC_WORD(void) p9FC08[64];
+    DISC_WORD(void) p9FD08[64];
     u32 w9FE08[64];
     u8 pad9FF08[0x200];
     u32 wA0108;
@@ -638,15 +638,15 @@ int yiMapFileRead(YiLoadCtx *ctx, u8 *data)
             curEnt->wAC++;
             yiPacketNodeLoad((Obj17A110 *)node, (V2Save17A *)data);
             data += 0x40;
-            node->p44 = data;
+            node->p44 = DISC_ADDR(data);
             if (prev == 0) {
-                curEnt->pA8 = node;
+                curEnt->pA8 = DISC_ADDR(node);
                 prev = node;
                 node->prev = 0;
                 node->w54 = 0;
             } else {
-                prev->next = node;
-                node->prev = prev;
+                prev->next = DISC_ADDR(node);
+                node->prev = DISC_ADDR(prev);
                 node->w54 = 0;
                 prev = node;
             }
@@ -657,7 +657,7 @@ int yiMapFileRead(YiLoadCtx *ctx, u8 *data)
                 BREAK();
                 return;
             }
-            if ((uptr)node->p44 & 0xF) {
+            if (node->p44 & 0xF) {
                 BREAK();
             }
             break;
@@ -737,12 +737,12 @@ int yiMapFileRead(YiLoadCtx *ctx, u8 *data)
             if (sub[0] != 0) {
                 u32 idx = sub[1];
                 ctx->w9FE08[idx] = sub[2];
-                ctx->p9FC08[idx] = data;
+                ctx->p9FC08[idx] = DISC_ADDR(data);
                 ctx->w9FC04++;
             } else {
                 u32 idx = ctx->w9FC04;
                 ctx->w9FE08[idx] = chunk[1] >> 7;
-                ctx->p9FC08[idx] = data;
+                ctx->p9FC08[idx] = DISC_ADDR(data);
                 ctx->w9FC04++;
             }
             data += chunk[1];
@@ -753,12 +753,12 @@ int yiMapFileRead(YiLoadCtx *ctx, u8 *data)
             if (sub[0] != 0) {
                 u32 idx = sub[1];
                 ctx->w9FE08[idx] = sub[2];
-                ctx->p9FD08[idx] = data;
+                ctx->p9FD08[idx] = DISC_ADDR(data);
                 ctx->w9FC04++;
             } else {
                 u32 idx = ctx->w9FC04;
                 ctx->w9FE08[idx] = chunk[1] >> 5;
-                ctx->p9FD08[idx] = data;
+                ctx->p9FD08[idx] = DISC_ADDR(data);
                 ctx->w9FC04++;
             }
             data += chunk[1];
@@ -774,12 +774,12 @@ int yiMapFileRead(YiLoadCtx *ctx, u8 *data)
             ctx->grp[s6->w00].sub[j].w00 = 0;
             ctx->grp[s6->w00].sub[j].w04 = 0;
             ctx->grp[s6->w00].sub[j].w0C = s6->w18;
-            ctx->grp[s6->w00].sub[j].p08 = data + 0x40;
+            ctx->grp[s6->w00].sub[j].p08 = DISC_ADDR(data + 0x40);
             {
                 u32 w24 = s6->w24;
                 if (w24 != 0) {
                     ctx->grp[s6->w00].sub[j].h18 = w24 << 2;
-                    ctx->grp[s6->w00].sub[j].p10 = data + 0x40 + (s6->w18 << 4);
+                    ctx->grp[s6->w00].sub[j].p10 = DISC_ADDR(data + 0x40 + (s6->w18 << 4));
                     ctx->grp[s6->w00].sub[j].h14 = s6->w1C;
                     ctx->grp[s6->w00].sub[j].h16 = s6->w20;
                     ctx->grp[s6->w00].sub[j].h1A = s6->w28;
@@ -1545,9 +1545,9 @@ int yiArc_GSmemwriteV110(YiSaveTexCtx *ctx, const char *filename)
 typedef struct YiSub1C {
     u32 w00;
     u32 w04;
-    void *p08;
+    DISC_WORD(void) p08;
     u32 w0C;
-    void *p10;
+    DISC_WORD(void) p10;
     u16 h14;
     u16 h16;
     u16 h18;
@@ -1565,15 +1565,15 @@ typedef struct YiGrp720 {
 
 typedef struct YiObjNode {
     u8 pad00[0x44];
-    void *p44;
+    DISC_WORD(void) p44;
     s32 w48;
-    struct YiObjNode *next;
+    DISC_WORD(struct YiObjNode) next;
 } YiObjNode;
 
 typedef struct YiSave2EntC0 {
     u64 d00;
     u8 pad08[0xA0];
-    YiObjNode *pA8;
+    DISC_WORD(YiObjNode) pA8;
     u8 padAC[0x14];
 } YiSave2EntC0;
 
@@ -1586,8 +1586,8 @@ typedef struct YiSave2Ctx {
     YiSave2EntC0 ent[1100];
     u8 pad9C0C0[0x3B44];
     u32 w9FC04;
-    void *p9FC08[64];
-    void *p9FD08[64];
+    DISC_WORD(void) p9FC08[64];
+    DISC_WORD(void) p9FD08[64];
     u32 w9FE08[64];
     u8 pad9FF08[0x200];
     u32 wA0108;
@@ -1656,17 +1656,17 @@ void yiArc_packetwriteV110(void *ctx_p, const char *filename)
         sceWrite(fd, &state, 0x40);
         hdr.w08 += 0x40;
         hdr.w0C++;
-        p = ctx->ent[i].pA8;
+        p = DISC_PTR(YiObjNode, ctx->ent[i].pA8);
         while (p != 0) {
             chunk[0] = 1;
             chunk[1] = (p->w48 << 4) + 0x40;
             sceWrite(fd, chunk, 0x40);
             yiPacketNodeSave(&save17A, (Obj17A110 *)p);
             sceWrite(fd, &save17A, 0x40);
-            sceWrite(fd, p->p44, p->w48 << 4);
+            sceWrite(fd, DISC_PTR(void, p->p44), p->w48 << 4);
             hdr.w08 += chunk[1];
             hdr.w0C++;
-            p = p->next;
+            p = DISC_PTR(YiObjNode, p->next);
         }
     }
 
@@ -1763,9 +1763,9 @@ void yiArc_packetwriteV110(void *ctx_p, const char *filename)
             }
             sceWrite(fd, chunk, 0x40);
             sceWrite(fd, &sub6, 0x40);
-            sceWrite(fd, ctx->grp[i].sub[j].p08, ctx->grp[i].sub[j].w0C << 4);
+            sceWrite(fd, DISC_PTR(void, ctx->grp[i].sub[j].p08), ctx->grp[i].sub[j].w0C << 4);
             if (ctx->grp[i].sub[j].p10 != 0) {
-                sceWrite(fd, ctx->grp[i].sub[j].p10, sub6.w24 << 4);
+                sceWrite(fd, DISC_PTR(void, ctx->grp[i].sub[j].p10), sub6.w24 << 4);
             }
             hdr.w08 += chunk[1];
             hdr.w0C++;

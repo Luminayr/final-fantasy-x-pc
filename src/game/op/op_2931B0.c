@@ -361,6 +361,9 @@ typedef struct OpHeapSeg {
     u16 count;
 } OpHeapSeg;
 
+/* Record i of a heap lies i records in front of its end; record 1 is the header. */
+#define OP_HEAP_SEG(heap, i) ((OpHeapSeg *)(heap) - (i))
+
 u8 *op_heap_init(u8 *buf, int size)
 {
     int off;
@@ -373,10 +376,8 @@ u8 *op_heap_init(u8 *buf, int size)
         *(u_long128 *)(buf + off) = 0;
     }
     end = buf + size;
-    MMI_SQ_ZERO(-0x10, end);
-    MMI_SQ_ZERO(-0x20, end);
-    *(u8 **)(end - 0xC) = buf;
-    *(u8 **)(end - 0x10) = buf;
+    OP_HEAP_SEG(end, 1)->end = buf;
+    OP_HEAP_SEG(end, 1)->start = buf;
     return end;
 }
 
@@ -396,22 +397,22 @@ void *op_malloc(void *a, int size)
     int i;
 
     size = (size + 0xF) & 0x0FFFFFF0;
-    seg = (OpHeapSeg *)(heap - 0x10);
+    seg = OP_HEAP_SEG(heap, 1);
     do {
         cur = seg;
         next = cur->u.s.next;
         if (next != 0) {
             u8 *cur_end = cur->end;
-            next_seg = (OpHeapSeg *)(heap - (next << 4));
+            next_seg = OP_HEAP_SEG(heap, next);
             if (next_seg->start - cur_end >= size) {
-                prev_idx = (heap - (u8 *)seg) / 16;
+                prev_idx = (OpHeapSeg *)heap - seg;
                 start = cur_end;
                 end = start + size;
                 goto alloc; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
             seg = next_seg;
         } else {
-            prev_idx = (heap - (u8 *)seg) / 16;
+            prev_idx = (OpHeapSeg *)heap - seg;
             start = seg->end;
             if (start + size >= heap) {
                 DebugPrintf(g_OpMallocHeapOverMsg);
@@ -422,35 +423,26 @@ void *op_malloc(void *a, int size)
     } while (1);
 alloc:
     for (i = 2; ; i++) {
-        seg = (OpHeapSeg *)(heap - (i << 4));
+        seg = OP_HEAP_SEG(heap, i);
         if (seg->u.s.prev == 0) {
             seg->u.s.next = next;
             seg->end = start + size;
             seg->u.s.prev = prev_idx;
             seg->start = start;
-            seg = (OpHeapSeg *)(heap - (prev_idx << 4));
+            seg = OP_HEAP_SEG(heap, prev_idx);
             seg->u.s.next = i;
             if (next != 0) {
-                seg = (OpHeapSeg *)(heap - (next << 4));
+                seg = OP_HEAP_SEG(heap, next);
                 seg->u.s.prev = i;
             }
-            if (((OpHeapSeg *)heap)[-1].max_idx < i) {
-                ((OpHeapSeg *)heap)[-1].max_idx = i;
+            if (OP_HEAP_SEG(heap, 1)->max_idx < i) {
+                OP_HEAP_SEG(heap, 1)->max_idx = i;
             }
-            ((OpHeapSeg *)heap)[-1].count++;
+            OP_HEAP_SEG(heap, 1)->count++;
             return start;
         }
     }
 }
-
-typedef struct OpHeapHdr {
-    u8 *start;
-    u8 *end;
-    s16 prev;
-    s16 next;
-    s16 max_idx;
-    u16 count;
-} OpHeapHdr;
 
 void op_free(void *a, void *ptr)
 {
@@ -466,24 +458,24 @@ void op_free(void *a, void *ptr)
         return;
     }
     base = heap;
-    max_idx = ((OpHeapHdr *)base)[-1].max_idx;
+    max_idx = OP_HEAP_SEG(base, 1)->max_idx;
     for (i = 2; i <= max_idx; i++) {
-        seg = (OpHeapSeg *)(base - (i << 4));
+        seg = OP_HEAP_SEG(base, i);
         p = (u8 *)ptr;
         if (seg->u.link != 0 && seg->start == p) {
             if (i >= max_idx) {
-                ((OpHeapHdr *)base)[-1].max_idx = max_idx - 1;
+                OP_HEAP_SEG(base, 1)->max_idx = max_idx - 1;
             }
             prev = seg->u.s.prev;
             i = seg->u.s.next;
-            ((OpHeapSeg *)(base - (prev << 4)))->u.s.next = i;
+            (OP_HEAP_SEG(base, prev))->u.s.next = i;
             if (i != 0) {
-                ((OpHeapSeg *)(base - (i << 4)))->u.s.prev = prev;
+                (OP_HEAP_SEG(base, i))->u.s.prev = prev;
             }
             {
-                u16 cnt = ((OpHeapHdr *)base)[-1].count;
+                u16 cnt = OP_HEAP_SEG(base, 1)->count;
                 seg->u.link = 0;
-                ((OpHeapHdr *)base)[-1].count = cnt - 1;
+                OP_HEAP_SEG(base, 1)->count = cnt - 1;
             }
             return;
         }
@@ -494,8 +486,8 @@ void op_free(void *a, void *ptr)
 
 int opd_heap_seg_size_sum(u8 *p)
 {
-    int n = ((u16 *)p)[-1];
-    V6Seg *e;
+    int n = OP_HEAP_SEG(p, 1)->count;
+    OpHeapSeg *e;
     int total = 0;
     int i;
     int k;
@@ -503,14 +495,14 @@ int opd_heap_seg_size_sum(u8 *p)
     if (n == 0) {
         return 0;
     }
-    e = (V6Seg *)(p - 0x20);
+    e = OP_HEAP_SEG(p, 2);
     for (i = 0; i < n; i++) {
         total += e->end - e->start;
-        k = e->next;
+        k = e->u.s.next;
         if (k == 0) {
             break;
         }
-        e = (V6Seg *)(p - k * 16);
+        e = OP_HEAP_SEG(p, k);
     }
     return total;
 }

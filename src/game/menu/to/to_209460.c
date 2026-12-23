@@ -569,11 +569,11 @@ void TOTermNop(void) {
 
 void TOInitMessageWindow(int i)
 {
-    func_002EF0D0(D_0068F0A8[i], 0, 0x1C);
+    func_002EF0D0(D_0068F0A8[i], 0, sizeof(*D_0068F0A8[i]));
     R4PT(i)->p10 = TOGetWindowStructAdrs(i);
     R4PT(i)->p14 = _TOGetMessageStructAdrs(i);
     R4PT(i)->input = _TOGetSelectStructAdrs(i);
-    func_002EF0D0(R4PT(i)->p10, 0, 0x5C);
+    func_002EF0D0(R4PT(i)->p10, 0, sizeof(*R4PT(i)->p10));
     TOInitMessage(i);
     R4PT(i)->p10->id = i;
     R4PT(i)->p14->id = i;

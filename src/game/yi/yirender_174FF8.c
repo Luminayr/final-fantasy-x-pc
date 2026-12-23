@@ -94,13 +94,13 @@ int yiGetColorDObj(u32 i, int *a, int *b)
 
 typedef struct YiRenderBCB {
     u8 pad_00000[0xBCB20];
-    u8 *pBCB20;
-    u8 *pBCB24;
-    u8 *pBCB28;
+    DISC_WORD(u8) pBCB20;
+    DISC_WORD(u8) pBCB24;
+    DISC_WORD(u8) pBCB28;
     u32 wBCB2C;
-    u_long128 *pBCB30;
-    u_long128 *pBCB34;
-    u_long128 *pBCB38;
+    DISC_WORD(u_long128) pBCB30;
+    DISC_WORD(u_long128) pBCB34;
+    DISC_WORD(u_long128) pBCB38;
     u32 wBCB3C;
     u32 wBCB40;
 } YiRenderBCB;
@@ -119,7 +119,7 @@ int yiRender_sendTagsToMFIFO(YiRenderBCB *s)
     SYNC_P();
     i = 0;
     dst = Sg_MFIFOGetSpadPtr();
-    src = s->pBCB30;
+    src = DISC_PTR(u_long128, s->pBCB30);
     while (i < s->wBCB3C) {
         n = s->wBCB3C - i;
         if (n > 0x200) {
@@ -259,8 +259,8 @@ typedef struct YiSys5468 {
     u32 pad_9E7D4;
     u32 w9E7D8;
     u8 pad_9E7DC[0xA04];
-    void *preBgData;
-    struct FpPdtTbl *particleData;
+    DISC_WORD(void) preBgData;
+    DISC_WORD(struct FpPdtTbl) particleData;
     u32 w9F1E8;
     u32 w9F1EC;
     u32 w9F1F0;
@@ -269,17 +269,17 @@ typedef struct YiSys5468 {
     YiAnimInfo anim9F1FC;
     u32 wA0108;
     u8 pad_A010C[0x1CA04];
-    u8 *pBCB10;
-    u8 *pBCB14;
-    u8 *pBCB18;
+    DISC_WORD(u8) pBCB10;
+    DISC_WORD(u8) pBCB14;
+    DISC_WORD(u8) pBCB18;
     u32 wBCB1C;
-    u8 *pBCB20;
-    u8 *pBCB24;
-    u8 *pBCB28;
+    DISC_WORD(u8) pBCB20;
+    DISC_WORD(u8) pBCB24;
+    DISC_WORD(u8) pBCB28;
     u32 wBCB2C;
-    u8 *pBCB30;
-    u8 *pBCB34;
-    u8 *pBCB38;
+    DISC_WORD(u8) pBCB30;
+    DISC_WORD(u8) pBCB34;
+    DISC_WORD(u8) pBCB38;
     u32 wBCB3C;
     u32 wBCB40;
     float fBCB44;
@@ -423,7 +423,7 @@ void yiRender_init(Sys597F00 *s0, int a1, int a2, int a3)
     s->w67F34 = 0;
     yiImage_GSSInit(0, 0);
     if (a1 != 0) {
-        s->pBCB10 = (u8 *)yiMalloc(a1 << 4);
+        s->pBCB10 = DISC_ADDR((u8 *)yiMalloc(a1 << 4));
         s->pBCB14 = s->pBCB10;
         s->wBCB1C = a1;
         s->pBCB18 = s->pBCB10 + (a1 << 4);
@@ -441,12 +441,12 @@ void yiRender_init(Sys597F00 *s0, int a1, int a2, int a3)
     s->palette.add[0] = s->palette.add[1] = s->palette.add[2] = 0.0f;
     s->paletteMode = 0;
 
-    s->pBCB20 = (u8 *)yiMalloc(a2 << 4);
+    s->pBCB20 = DISC_ADDR((u8 *)yiMalloc(a2 << 4));
     s->pBCB24 = s->pBCB20;
     s->pBCB28 = s->pBCB20 + (a2 << 4);
     s->wBCB2C = a2;
 
-    s->pBCB30 = (u8 *)yiMalloc(a3 << 4);
+    s->pBCB30 = DISC_ADDR((u8 *)yiMalloc(a3 << 4));
     s->pBCB34 = s->pBCB30;
     s->wBCB3C = 0;
     s->wBCB40 = a3;
@@ -587,7 +587,7 @@ typedef struct YiObj5FA8 {
     u8 pad_00[0x14];
     s32 w14;
     u8 pad_18[8];
-    YiSub5FA8 *subs;
+    DISC_WORD(YiSub5FA8) subs;
     u32 count;
 } YiObj5FA8;
 
@@ -598,7 +598,7 @@ typedef struct YiSys5FA8 {
     float size68200[4];
     u8 pad_68210[0x1A4];
     u32 n683B4;
-    YiObj5FA8 *objs683B8[1];
+    DISC_WORD(YiObj5FA8) objs683B8[1];
 } YiSys5FA8;
 
 void yiRender_calcBounds(Sys597F00 *s0)
@@ -610,9 +610,9 @@ void yiRender_calcBounds(Sys597F00 *s0)
     int m;
 
     for (i = 0; i < s->n683B4; i++) {
-        if (s->objs683B8[i]->w14 != 1) {
-            for (j = 0; j < s->objs683B8[i]->count; j++) {
-                YiSub5FA8 *sub = &s->objs683B8[i]->subs[j];
+        if (DISC_PTR(YiObj5FA8, s->objs683B8[i])->w14 != 1) {
+            for (j = 0; j < DISC_PTR(YiObj5FA8, s->objs683B8[i])->count; j++) {
+                YiSub5FA8 *sub = &DISC_PTR(YiSub5FA8, DISC_PTR(YiObj5FA8, s->objs683B8[i])->subs)[j];
                 for (k = 0; k < sub->h0E; k++) {
                     for (m = 0; m < 3; m++) {
                         if (s->min681E0[m] > sub->v20[k][m]) {
@@ -665,16 +665,16 @@ void yiRender_addUnpackBlock(Sys597F00 *s0, u32 addr, void *src0, u32 count)
 {
     YiRenderBCB *s = (YiRenderBCB *)s0;
     YiQw *src;
-    YiQw *tag = (YiQw *)s->pBCB34;
+    YiQw *tag = DISC_PTR(YiQw, s->pBCB34);
     YiQw *p;
     u32 i;
 
-    if ((uptr)s->pBCB24 & 0x3F) {
-        s->pBCB24 = (u8 *)((YiQw *)s->pBCB24 + ((0x40 - ((uptr)s->pBCB24 & 0x3F)) >> 4));
+    if (s->pBCB24 & 0x3F) {
+        s->pBCB24 += 0x40 - (s->pBCB24 & 0x3F);
     }
-    p = (YiQw *)s->pBCB24;
-    s->pBCB24 = (u8 *)p + ((count << 4) + 0x10);
-    if ((u8 *)s->pBCB28 < s->pBCB24) {
+    p = DISC_PTR(YiQw, s->pBCB24);
+    s->pBCB24 = DISC_ADDR((u8 *)p + ((count << 4) + 0x10));
+    if (s->pBCB28 < s->pBCB24) {
         BREAK();
     }
     if (s->wBCB3C >= s->wBCB40) {
@@ -684,7 +684,7 @@ void yiRender_addUnpackBlock(Sys597F00 *s0, u32 addr, void *src0, u32 count)
     tag->w[2] = 0;
     tag->w[0] = ((count + 1) & 0xFFFF) | 0x30000000;
     tag->w[3] = 0;
-    s->pBCB34 = (u_long128 *)(tag + 1);
+    s->pBCB34 = DISC_ADDR((u_long128 *)(tag + 1));
     s->wBCB3C++;
     p->w[0] = 0x11000000;
     p->w[1] = 0x05000000;
@@ -705,16 +705,16 @@ void yiRender_addDirectBlock(Sys597F00 *s0, void *src0, u32 count)
 {
     YiRenderBCB *s = (YiRenderBCB *)s0;
     YiQw *src;
-    YiQw *tag = (YiQw *)s->pBCB34;
+    YiQw *tag = DISC_PTR(YiQw, s->pBCB34);
     YiQw *p;
     u32 i;
 
-    if ((uptr)s->pBCB24 & 0x3F) {
-        s->pBCB24 = (u8 *)((YiQw *)s->pBCB24 + ((0x40 - ((uptr)s->pBCB24 & 0x3F)) >> 4));
+    if (s->pBCB24 & 0x3F) {
+        s->pBCB24 += 0x40 - (s->pBCB24 & 0x3F);
     }
-    p = (YiQw *)s->pBCB24;
-    s->pBCB24 = (u8 *)p + ((count << 4) + 0x10);
-    if ((u8 *)s->pBCB28 < s->pBCB24) {
+    p = DISC_PTR(YiQw, s->pBCB24);
+    s->pBCB24 = DISC_ADDR((u8 *)p + ((count << 4) + 0x10));
+    if (s->pBCB28 < s->pBCB24) {
         BREAK();
     }
     if (s->wBCB3C >= s->wBCB40) {
@@ -724,7 +724,7 @@ void yiRender_addDirectBlock(Sys597F00 *s0, void *src0, u32 count)
     tag->w[2] = 0;
     tag->w[0] = ((count + 1) & 0xFFFF) | 0x30000000;
     tag->w[3] = 0;
-    s->pBCB34 = (u_long128 *)(tag + 1);
+    s->pBCB34 = DISC_ADDR((u_long128 *)(tag + 1));
     s->wBCB3C++;
     p->w[0] = 0x11000000;
     p->w[1] = 0x05000000;
@@ -857,17 +857,17 @@ struct R778Node {
     u32 w38;
     float z;
     u32 w40;
-    uptr addr;
+    DISC_WORD(void) addr;
     u32 qwc;
-    R778Node *next;
+    DISC_WORD(R778Node) next;
     u32 w50;
-    R778Node *link;
-    R778Node *prev;
+    DISC_WORD(R778Node) link;
+    DISC_WORD(R778Node) prev;
 };
 typedef struct R778Cmd {
     u32 w0;
     u32 w4;
-    uptr addr;
+    DISC_WORD(void) addr;
     u32 qwc;
     u8 pad[0xC];
 } R778Cmd;
@@ -890,7 +890,7 @@ typedef struct R778Ent {
     u32 w9C;
     u8 bA0[4];
     u8 bA4[4];
-    R778Node *head;
+    DISC_WORD(R778Node) head;
     u8 padAC[0x14];
 } R778Ent;
 typedef struct R778Sys {
@@ -936,9 +936,9 @@ typedef struct R778Sys {
     u32 wA0108;
     R778Blk blk[64];
     u8 pad_BC90C[0x224];
-    u_long128 *pBCB30;
-    u_long128 *pBCB34;
-    u_long128 *pBCB38;
+    DISC_WORD(u_long128) pBCB30;
+    DISC_WORD(u_long128) pBCB34;
+    DISC_WORD(u_long128) pBCB38;
     u32 wBCB3C;
     u32 wBCB40;
     u8 pad_BCB44[0x42D4];
@@ -952,12 +952,12 @@ static inline void r778_ref(R778Sys *s, void *addr, u32 qwc)
     if (s->wBCB3C >= s->wBCB40) {
         BREAK();
     }
-    tag = (YiQw *)s->pBCB34;
+    tag = DISC_PTR(YiQw, s->pBCB34);
     tag->w[0] = (qwc & 0xFFFF) | 0x30000000;
     tag->w[1] = (u32)(uptr)addr;
     tag->w[2] = 0;
     tag->w[3] = 0;
-    s->pBCB34 = (u_long128 *)(tag + 1);
+    s->pBCB34 = DISC_ADDR((u_long128 *)(tag + 1));
     s->wBCB3C++;
 }
 /* append a prebuilt packet: the low 16 bits of its first word are the quadword count, the data follows the first
@@ -969,12 +969,12 @@ static inline void r778_pkt(R778Sys *s, void *pk)
     if (s->wBCB3C >= s->wBCB40) {
         BREAK();
     }
-    tag = (YiQw *)s->pBCB34;
+    tag = DISC_PTR(YiQw, s->pBCB34);
     tag->w[0] = (*(u32 *)pk & 0xFFFF) | 0x30000000;
     tag->w[1] = (u32)(uptr)((YiQw *)pk + 1);
     tag->w[2] = 0;
     tag->w[3] = 0;
-    s->pBCB34 = (u_long128 *)(tag + 1);
+    s->pBCB34 = DISC_ADDR((u_long128 *)(tag + 1));
     s->wBCB3C++;
 }
 
@@ -1053,7 +1053,7 @@ void yiRender_draw(void *p, int v)
         if (s->w67F48 == s->w67F4C) {
             for (i = 0; i < s->wA0108; i++) {
                 if (s->blk[i].flags & 1) {
-                    r778_ref(s, (void *)s->blk[i].cmd[s->blk[i].idx].addr, s->blk[i].cmd[s->blk[i].idx].qwc);
+                    r778_ref(s, DISC_PTR(void, s->blk[i].cmd[s->blk[i].idx].addr), s->blk[i].cmd[s->blk[i].idx].qwc);
                     s->blk[i].flags ^= 1;
                     _r778_yiTexSwap_copyClut(s, &s->blk[i].cmd[s->blk[i].idx]);
                 }
@@ -1114,10 +1114,10 @@ void yiRender_draw(void *p, int v)
             if (!((s->w67F24 >> s->ent[i].h84) & 1)) {
                 continue;
             }
-            node = s->ent[i].head;
+            node = DISC_PTR(R778Node, s->ent[i].head);
             while (node != 0) {
                 if (node->h36 != v) {
-                    node = node->next;
+                    node = DISC_PTR(R778Node, node->next);
                     continue;
                 }
                 if (last != node->h34) {
@@ -1146,9 +1146,9 @@ void yiRender_draw(void *p, int v)
                         _r778_yiRender_addUnpackBlock(s, 6, fv, 1);
                     }
                 }
-                r778_ref(s, (void *)node->addr, node->qwc);
+                r778_ref(s, DISC_PTR(void, node->addr), node->qwc);
                 s->w67F2C += node->w40;
-                node = node->next;
+                node = DISC_PTR(R778Node, node->next);
                 s->w67F30++;
             }
         }
@@ -1171,18 +1171,18 @@ void yiRender_draw(void *p, int v)
         sceVu0MulMatrix(m90, s->ent[i].m10, s->m67DB0);
         sceVu0MulMatrix(m90, s->m67F90, m90);
         VU0_LOAD_MATRIX_ROWS_NM(m90);
-        node = s->ent[i].head;
+        node = DISC_PTR(R778Node, s->ent[i].head);
         while (node != 0) {
             if (node->qwc > 0xFFFF) {
                 BREAK();
             }
             if (node->h36 != v) {
-                node = node->next;
+                node = DISC_PTR(R778Node, node->next);
                 continue;
             }
             d = r778_cull(node->pos, dv, sc, c, r, node->rad);
             if (d < 0.0f) {
-                node = node->next;
+                node = DISC_PTR(R778Node, node->next);
                 continue;
             }
             node->z = c[2];
@@ -1199,11 +1199,11 @@ void yiRender_draw(void *p, int v)
             if (tail == 0) {
                 head = node;
             } else {
-                tail->link = node;
+                tail->link = DISC_ADDR(node);
             }
             tail = node;
             node->link = 0;
-            node = node->next;
+            node = DISC_PTR(R778Node, node->next);
         }
     }
     node = head;
@@ -1215,8 +1215,8 @@ void yiRender_draw(void *p, int v)
     while (node != 0) {
         if (node->h30 & 0x10) {
             if (spec != 0) {
-                spec->link = node;
-                node->prev = spec;
+                spec->link = DISC_ADDR(node);
+                node->prev = DISC_ADDR(spec);
                 spec = node;
             } else {
                 spec = node;
@@ -1236,8 +1236,8 @@ void yiRender_draw(void *p, int v)
             slot = &_r778_g_YiRenderSortBuckets[k];
             b = *slot;
             if (b != 0) {
-                b->link = node;
-                node->prev = b;
+                b->link = DISC_ADDR(node);
+                node->prev = DISC_ADDR(b);
                 *slot = node;
             } else {
                 *slot = node;
@@ -1245,7 +1245,7 @@ void yiRender_draw(void *p, int v)
             }
         }
         tail = node;
-        node = node->link;
+        node = DISC_PTR(R778Node, node->link);
         tail->link = 0;
     }
     last = -1;
@@ -1253,7 +1253,7 @@ void yiRender_draw(void *p, int v)
         if (_r778_g_YiRenderSortBuckets[i] == 0) {
             continue;
         }
-        for (node = _r778_g_YiRenderSortBuckets[i]; node != 0; node = node->prev) {
+        for (node = _r778_g_YiRenderSortBuckets[i]; node != 0; node = DISC_PTR(R778Node, node->prev)) {
             if ((*(u64 *)&node->h30 & 0x108) == 0x108) {
                 prm[0] = 0xFFFF;
             } else {
@@ -1278,7 +1278,7 @@ void yiRender_draw(void *p, int v)
                     _r778_yiRender_addUnpackBlock(s, 6, fv, 1);
                 }
             }
-            r778_ref(s, (void *)node->addr, node->qwc);
+            r778_ref(s, DISC_PTR(void, node->addr), node->qwc);
             s->w67F2C += node->w40;
             s->w67F30++;
         }
@@ -1299,10 +1299,10 @@ void yiRender_draw(void *p, int v)
                 last = node->h34;
                 r778_ref(s, &s->ent[last], 5);
             }
-            r778_ref(s, (void *)node->addr, node->qwc);
+            r778_ref(s, DISC_PTR(void, node->addr), node->qwc);
             s->w67F2C += node->w40;
             s->w67F30++;
-        } while ((node = node->prev) != 0);
+        } while ((node = DISC_PTR(R778Node, node->prev)) != 0);
         }
     }
     _r778_yiRender_addZbufTest2(s);
@@ -1549,10 +1549,10 @@ void yiPkUnpackMatrix(V2Blk40 *src, R2Qw *p, int addr) {
 void yiTexSwap_copyClut(S2Ctx *ctx, V2Cmd *c) {
     switch (c->kind) {
     case 0x10:
-        yiClutAlloc_copy16((struct R2Sys460 *)ctx, (struct R2Quad *)c->addr, c->h1A, c->h16);
+        yiClutAlloc_copy16((struct R2Sys460 *)ctx, DISC_PTR(struct R2Quad, c->addr), c->h1A, c->h16);
         break;
     case 0x100:
-        yiClutAlloc_copy256((struct R2Sys460 *)ctx, (struct R2Quad *)c->addr, c->h1A);
+        yiClutAlloc_copy256((struct R2Sys460 *)ctx, DISC_PTR(struct R2Quad, c->addr), c->h1A);
         break;
     }
 }

@@ -531,7 +531,7 @@ void MsBattleSpecialInit(int mode)
     case 1:
         func_0019D0B0();
         func_0019D0B8();
-        p = user_malloc(0x870, 5, g_MsSpecialMemLabel, -1);
+        p = user_malloc(sizeof(Blk662D28), 5, g_MsSpecialMemLabel, -1);
         g_BtlSpecialMem = p;
         p->f838 = 0.002f;
         p->up = 0;
@@ -558,13 +558,13 @@ void MsBattleSpecialInit(int mode)
         }
         break;
     case 2:
-        p = user_malloc(0x870, 5, g_MsSpecialMemLabel, -1);
+        p = user_malloc(sizeof(Blk662D28), 5, g_MsSpecialMemLabel, -1);
         g_BtlSpecialMem = p;
         p->up = 0;
         p->f844 = 0;
         break;
     case 3:
-        p = user_malloc(0x870, 5, g_MsSpecialMemLabel, -1);
+        p = user_malloc(sizeof(Blk662D28), 5, g_MsSpecialMemLabel, -1);
         g_BtlSpecialMem = p;
         p->up = 0;
         p->f844 = 0;

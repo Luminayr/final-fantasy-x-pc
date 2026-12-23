@@ -77,7 +77,7 @@ void rcfxParticleAddForce(R2Obj1A44 *o, RcfxForce *f)
     for (i = 0; i < o->forceCount; i++) {
         if (f->priority < o->forces[i]->priority) {
             int n;
-            o->forces = _rcRealloc(o->forces, (o->forceCount + 1) * 4, g_RcfxParticleSrcName, 0x58);
+            o->forces = _rcRealloc(o->forces, (o->forceCount + 1) * sizeof(*o->forces), g_RcfxParticleSrcName, 0x58);
             n = o->forceCount;
             o->forceCount = n + 1;
             for (j = n; j > i; j--) {
@@ -87,7 +87,7 @@ void rcfxParticleAddForce(R2Obj1A44 *o, RcfxForce *f)
             return;
         }
     }
-    o->forces = _rcRealloc(o->forces, (o->forceCount + 1) * 4, g_RcfxParticleSrcName, 0x65);
+    o->forces = _rcRealloc(o->forces, (o->forceCount + 1) * sizeof(*o->forces), g_RcfxParticleSrcName, 0x65);
     {
         int n = o->forceCount;
         o->forceCount = n + 1;

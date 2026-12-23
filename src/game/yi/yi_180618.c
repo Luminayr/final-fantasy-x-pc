@@ -14,7 +14,7 @@ typedef struct YiSub180618 {
 
 typedef struct YiObj180618 {
     u8 pad_00[0x20];
-    YiSub180618 *subs;
+    DISC_WORD(YiSub180618) subs;
     u32 count;
 } YiObj180618;
 
@@ -23,10 +23,10 @@ void yiImage_CountReferences(Sys597F00 *s)
     u32 i, j;
 
     for (i = 0; i < s->objectCount; i++) {
-        for (j = 0; j < s->objects[i]->count; j++) {
-            YiSub180618 *sub = &s->objects[i]->subs[j];
+        for (j = 0; j < DISC_PTR(YiObj180618, s->objects[i])->count; j++) {
+            YiSub180618 *sub = &DISC_PTR(YiSub180618, DISC_PTR(YiObj180618, s->objects[i])->subs)[j];
             if (sub->imgIdx != 0) {
-                s->images[sub->imgIdx - 1].referenceCount++;
+                DISC_PTR(YiImage, s->images)[sub->imgIdx - 1].referenceCount++;
             }
         }
     }
@@ -40,7 +40,7 @@ int yiImage_ClampClutAlpha(Sys597F00 *s)
     u32 *clut;
 
     for (i = 0; i < s->imageCount; i++) {
-        switch (s->images[i].psm) {
+        switch (DISC_PTR(YiImage, s->images)[i].psm) {
         case 0x14:
             n = 0x10;
             break;
@@ -51,7 +51,7 @@ int yiImage_ClampClutAlpha(Sys597F00 *s)
             n = 0;
             break;
         }
-        clut = s->images[i].clutData;
+        clut = DISC_PTR(YiImage, s->images)[i].clutData;
         for (j = 0; j < n; j++, clut++) {
             if ((*clut >> 24) >= 0x80) {
                 *clut = (*clut & 0x00FFFFFF) | 0x7F000000;

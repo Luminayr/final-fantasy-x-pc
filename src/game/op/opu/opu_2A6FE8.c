@@ -1809,7 +1809,7 @@ void op_zbuf_fill(s32);void op_ota_encount1_draw(void *arg0, void *slot)
     EncWork *w = (EncWork *)arg0;
     Oef2TextureCopy buf;
     EncSurface *surface;
-    ScriptThread *mem = op_spr_alloc(0x400);
+    ScriptThread *mem = op_spr_alloc(OPUS_THREAD_SIZE);
     EncSurfaceCommand *command = w->command;
     OpMdDrawReq *request = &mem->scratch.draw;
     ScriptSub *source = w->sub;
@@ -1855,7 +1855,7 @@ void op_zbuf_fill(s32);void op_ota_encount1_draw(void *arg0, void *slot)
     op_mul_m(projected, w->projection, projected);
     op_zbuf_fill(0);
     op1_md_draw(&surface->model, request);
-    op_spr_free(0x400);
+    op_spr_free(OPUS_THREAD_SIZE);
 }
 
 /* op_ota_encount1_surface_make (tier-1 VU0: one vsqrt sequence).

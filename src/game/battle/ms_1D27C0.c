@@ -112,7 +112,7 @@ void MsMoveChrOne(int arg0)
                 MsVectorRect2Polar(pos, 0, &ang, 0, 0);
                 ang = MsNearRag(chr->f150[0], ang);
                 d = ang - chr->f150[0];
-                flg = ((s8 *)chr)[0xEA];
+                flg = (s8)chr->fEA;
                 if (flg < 0 && d > 1.5707964f) {
                     d = -d;
                 } else if (flg > 0 && d < -1.5707964f) {
@@ -177,7 +177,7 @@ void MsMoveChrOne(int arg0)
                     chr->moveYaw = d;
                 }
             }
-            if (((s8 *)chr)[0x34] == 0) {
+            if ((s8)chr->f34 == 0) {
 
                 chr->pitchSpeed += chr->pitchAccel;
                 pitch = MsNearRag(chr->movePitch, pitch);
@@ -212,7 +212,7 @@ void MsMoveChrOne(int arg0)
             {
                 int lim = chr->f11A;
                 if (chr->f112 > lim * 2) {
-                    float dist = (((s8 *)chr)[0x34] != 0) ? MsPointLen2D(pos, tp) : MsPointLen(pos, tp);
+                    float dist = ((s8)chr->f34 != 0) ? MsPointLen2D(pos, tp) : MsPointLen(pos, tp);
                     int f0 = (int)(dist / chr->maxSpeed);
                     int frames = f0 | 1;
 
@@ -824,7 +824,7 @@ void MsSetMove(int id, int mode, int a2, float f12, int frames, int d0, int d1,
     }
     MsGetMoveTargetPos(id, chr, chr->fD5, target, 0);
     MsSubPoint(pos, target, pos);
-    if (((s8 *)chr)[0x34] == 0) {
+    if ((s8)chr->f34 == 0) {
         chr->moveDistance = MsVectorLen(pos);
     } else {
         chr->moveDistance = MsVectorLen2D(pos);
@@ -909,8 +909,8 @@ void MsGetChrPredictPos(int id, float *out)
     int mode;
     int cnt;
 
-    if (((u8 *)chr)[0xE5] != 0) {
-        MMI_COPY_VEC_T0(out, (u8 *)chr + 0x80);
+    if (chr->avoidFlag != 0) {
+        MMI_COPY_VEC_T0(out, chr->f80);
         return;
     }
     MsGetChrPos(id, out);

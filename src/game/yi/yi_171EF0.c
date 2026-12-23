@@ -41,7 +41,7 @@ void yiResetObj(void)
         g_YiRenderWork.particleData = 0;
     }
     if (g_YiRenderWork.ownedParticleData != 0) {
-        yiFree(g_YiRenderWork.ownedParticleData);
+        yiFree(DISC_PTR(void, g_YiRenderWork.ownedParticleData));
         g_YiRenderWork.ownedParticleData = 0;
     }
     TkFlushSyncH(5);
@@ -114,9 +114,9 @@ void *yiReadFileToWorkBuf(char *path) {
         BREAK();
     }
     sceLseek(fd, 0, 0);
-    sceRead(fd, g_YiRenderWork.wBCB10, size);
+    sceRead(fd, DISC_PTR(void, g_YiRenderWork.wBCB10), size);
     sceClose(fd);
-    return g_YiRenderWork.wBCB10;
+    return DISC_PTR(void, g_YiRenderWork.wBCB10);
 }
 
 extern char g_YiMapTxaPathFmt[];
@@ -145,7 +145,7 @@ void yiMapSetup(char *vpa, char *txa)
     if (p != 0) {
         yiArc_readmem(&g_YiRenderWork, p);
         g_YiRenderWork.w67F20 |= 0x11;
-        g_YiRenderWork.mapFile = p;
+        g_YiRenderWork.mapFile = DISC_ADDR(p);
         g_YiRenderWork.w67F24 = 0xFFFFFFFF;
         yiAnimAttachDefault(&g_YiRenderWork);
     }
@@ -209,8 +209,8 @@ void *yiReadPackedFileToWorkBuf(u32 group, int idx) {
     if (g_YiRenderWork.wBCB1C < size >> 4) {
         BREAK();
     }
-    TkReadMapFile(group, idx, g_YiRenderWork.wBCB10);
-    return g_YiRenderWork.wBCB10;
+    TkReadMapFile(group, idx, DISC_PTR(char, g_YiRenderWork.wBCB10));
+    return DISC_PTR(void, g_YiRenderWork.wBCB10);
 }
 
 void yiCdQueryFileSize(int a, int b)
@@ -272,10 +272,10 @@ int yiMapReadMaster(int a, int b, int c, int d, int e) { /* DEBT(TYPE): the succ
         if (p == 0) {
             return -1;
         }
-        g_YiRenderWork.mapFile = p;
+        g_YiRenderWork.mapFile = DISC_ADDR(p);
         h = yiMapGetSection(p, 0);
         if (h != 0) {
-            g_YiRenderWork.preBgData = h;
+            g_YiRenderWork.preBgData = DISC_ADDR(h);
             Yn_PreBgSetData(h);
             g_YiRenderWork.w67F20 |= 0x4000;
         }
@@ -292,7 +292,7 @@ int yiMapReadMaster(int a, int b, int c, int d, int e) { /* DEBT(TYPE): the succ
         }
         h = yiMapGetSection(p, 10);
         if (h != 0) {
-            g_YiRenderWork.particleData = h;
+            g_YiRenderWork.particleData = DISC_ADDR(h);
             pppSetFpPdt(h);
         }
         h = yiMapGetSection(p, 12);
@@ -329,12 +329,12 @@ void yiObjReadCallback(CdReadRequest *req)
     TkFlushSyncH(5);
     p = req->user.model.data;
     e = req->user.model.level;
-    g_YiRenderWork.mapFile = p;
+    g_YiRenderWork.mapFile = DISC_ADDR(p);
     TkFlushSyncH(5);
     _int_TkRestartSyncH(5);
     h = yiMapGetSection(p, 0);
     if (h != 0) {
-        g_YiRenderWork.preBgData = h;
+        g_YiRenderWork.preBgData = DISC_ADDR(h);
         Yn_PreBgSetData(h);
         g_YiRenderWork.w67F20 |= 0x4000;
     }
@@ -360,7 +360,7 @@ void yiObjReadCallback(CdReadRequest *req)
     _int_TkRestartSyncH(5);
     h = yiMapGetSection(p, 10);
     if (h != 0) {
-        g_YiRenderWork.particleData = h;
+        g_YiRenderWork.particleData = DISC_ADDR(h);
         pppSetFpPdt(h);
     }
     TkFlushSyncH(5);
@@ -705,14 +705,14 @@ int yiGetMapFlags(void) {
     if (g_YiRenderWork.mapFile == 0) {
         return -1;
     }
-    return g_YiRenderWork.mapFile->w04;
+    return DISC_PTR(YiMapHeader, g_YiRenderWork.mapFile)->w04;
 }
 
 int func_001736C0(void) {
     if (g_YiRenderWork.mapFile == 0) {
         return -1;
     }
-    return g_YiRenderWork.mapFile->w04;
+    return DISC_PTR(YiMapHeader, g_YiRenderWork.mapFile)->w04;
 }
 
 void yiSetDrawMask(int v) {
@@ -1114,7 +1114,7 @@ void yiLoadFieldParticle(char *bin, char *pdt)
         pppFpFree();
         g_YiRenderWork.particleData = 0;
         if (g_YiRenderWork.ownedParticleData != 0) {
-            yiFree(g_YiRenderWork.ownedParticleData);
+            yiFree(DISC_PTR(void, g_YiRenderWork.ownedParticleData));
             g_YiRenderWork.ownedParticleData = 0;
         }
     }
@@ -1126,8 +1126,8 @@ void yiLoadFieldParticle(char *bin, char *pdt)
     }
     r = yiLibReadmalloc(pdt);
     if (r != 0) {
-        g_YiRenderWork.ownedParticleData = r;
-        g_YiRenderWork.particleData = r;
+        g_YiRenderWork.ownedParticleData = DISC_ADDR(r);
+        g_YiRenderWork.particleData = DISC_ADDR(r);
         pppSetFpPdt(r);
     }
     yiClearLoadedObjTexIds(0);
@@ -1178,7 +1178,7 @@ void yiSetPreBgPage(int n)
     struct GuideSrc *r;
 
     if (g_YiRenderWork.mapFile != 0) {
-        r = yiMapGetSection(g_YiRenderWork.mapFile, n + 2);
+        r = yiMapGetSection(DISC_PTR(YiMapHeader, g_YiRenderWork.mapFile), n + 2);
         if (r != 0) {
             Sg_MapSetPtr(r);
             Yn_PreBgChangeStage(n);
@@ -1191,7 +1191,7 @@ void yiSetIDPage(int n)
     struct GuideSrc *r;
 
     if (g_YiRenderWork.mapFile != 0) {
-        r = yiMapGetSection(g_YiRenderWork.mapFile, n + 2);
+        r = yiMapGetSection(DISC_PTR(YiMapHeader, g_YiRenderWork.mapFile), n + 2);
         if (r != 0) {
             Sg_MapSetPtr(r);
         }

@@ -29,7 +29,7 @@ extern s32 g_MsVideoMode;
 
 void MsBattleMemInit(void) {
     g_MsDebugBattleLabel = 0;
-    MsStructClear(&D_003172F0, 0x2148);
+    MsStructClear(&D_003172F0, sizeof(D_003172F0));
     MsEtEffectReadInit();
 }
 

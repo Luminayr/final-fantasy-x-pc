@@ -30,7 +30,7 @@ typedef struct V2Blk40 { u64 d[8]; } V2Blk40; /* 64-byte block copied into a pac
 /* argument of yiTexSwap_copyClut (DEBT(NAME): guess from use) */
 typedef struct V2Cmd {
     u8 pad00[0x10];
-    sptr addr;  /* 0x10 */
+    DISC_WORD(struct R2Quad) addr;  /* 0x10 */
     u8 pad14[2];
     u16 h16;
     u16 kind;   /* 0x18: 0x10 or 0x100 */
@@ -256,7 +256,7 @@ typedef struct V2State17AE {
 typedef struct V2Save17AE {
     u8 pad00[0x50];
     u8 v50[16], v60[16];
-    u8 *walkBits; /* 64 by 64 map cells, one bit per cell */
+    DISC_WORD(u8) walkBits; /* 64 by 64 map cells, one bit per cell */
     int frame;
     u8 pad78[8];
     u16 h80, h82, h84, h86;

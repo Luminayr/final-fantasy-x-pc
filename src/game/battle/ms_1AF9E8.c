@@ -186,7 +186,7 @@ void MsBtlReadManage(void)
         for (i = 0; i < 8; i++) {
             id = i + 20;
             c = MsGetChr(id);
-            if (c->fE != 0xFFFF && ((s8 *)c)[0x24] != 0) {
+            if (c->fE != 0xFFFF && (s8)c->modelOn != 0) {
                 s32 f04 = c->modelId;
                 s32 f08 = c->motionGroupId;
                 MsBtlReadCueRegist(0, id, id, f04, 0);
@@ -830,12 +830,12 @@ void MsBtlReadCueManage(void)
                     MsBtlReadMonsterProcess(id, mode);
                     break;
                 case 4:
-                    MsBtlWeaponRegist(q->b4, ((s8 *)c2)[0xABD], 0);
-                    ((s8 *)c2)[0xABD] = 0;
+                    MsBtlWeaponRegist(q->b4, c2->readPending, 0);
+                    c2->readPending = 0;
                     break;
                 case 5:
-                    MsBtlWeaponRegist(q->b4, ((s8 *)c2)[0xABD], 1);
-                    ((s8 *)c2)[0xABD] = 0;
+                    MsBtlWeaponRegist(q->b4, c2->readPending, 1);
+                    c2->readPending = 0;
                     break;
                 case 0:
                 case 9:
@@ -883,7 +883,7 @@ int MsBtlReadCueRegistWeapon(int id) {
 
 void MsBtlReadCueRegistChrWeapon(int id, int mask)
 {
-    u8 *p = (u8 *)MsGetChr(id) + 0x252;
+    u8 *p = (u8 *)MsGetChr(id)->params.equipmentIds;
     int i;
 
     for (i = 0; i < 2; i++) {

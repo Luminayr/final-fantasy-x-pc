@@ -54,7 +54,7 @@ void TOInitBtlWindow(void)
     TOBtlInitActiveChrCursor();
     TOSeqGetNum(2, g_TOBtlWindowSeqDumm79, &g_TOBtlWindowMinWidth);
     TOSetExeMessageWindowArea(1);
-    func_002EF0D0(g_TOBtlMenuWindowStack, 0, 0x660);
+    func_002EF0D0(g_TOBtlMenuWindowStack, 0, sizeof(g_TOBtlMenuWindowStack));
     func_002EF0D0(&toTarget, 0, sizeof(toTarget));
     for (i = 0; i < 18; i++) {
         for (j = 0; j < 10; j++) {
@@ -211,7 +211,7 @@ void TOSetBtlActiveChr(int id)
         D_00690698=0;
         g_TOBtlTwoSelectMode=0;
         g_TOBtlGilInputAmount=0;
-        func_002EF0D0(g_TOBtlMenuWindowStack,0,0x660);
+        func_002EF0D0(g_TOBtlMenuWindowStack, 0, sizeof(g_TOBtlMenuWindowStack));
         g_BtlActionDepth=-1;
         func_002EF0D0(D_00692040,0,8);
         func_002EF0D0(&g_TOBtlPendingCommand, 0, sizeof(g_TOBtlPendingCommand));

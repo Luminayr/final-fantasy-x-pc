@@ -1156,7 +1156,7 @@ u16 *opu_matrix_bone(ScriptThread *s2, u16 *s3)
         break;
     case 0x1000:
         opu_code_name_print(s2, s3);
-        s0 = (int)*(float *)((u8 *)s4 + ((u8 *)s3)[2]);
+        s0 = (int)*OPUS_FLOAT_AT(s4, ((u8 *)s3)[2]);
         break;
     default:
         return s3;
@@ -1168,12 +1168,12 @@ u16 *opu_matrix_bone(ScriptThread *s2, u16 *s3)
     op_mul_m(s2, s2, m40);
     mC0 = (u8 *)s2 + 0xC0;
     op_unit_m_scale(m80, 999.99993896484375f);
-    op_xyz_scale((float *)mC0, (float *)((u8 *)s4 + 0x90), 999.99993896484375f);
-    op_rt_m(m80, m80, (u8 *)s4 + 0x30, mC0);
+    op_xyz_scale((float *)mC0, (float *)(s4->pos), 999.99993896484375f);
+    op_rt_m(m80, m80, &s4->params[0], mC0);
     op_mul_m(s2, s2, m80);
     OPU_NORMALIZE_BASIS(s2);
     s3 += 2;
-    op_mul_m((u8 *)s4 + 0xC0, (u8 *)s2 + 0x280, s2);
+    op_mul_m(s4->data.localMatrix, s2->localMatrix, s2);
     return s3;
 }
 

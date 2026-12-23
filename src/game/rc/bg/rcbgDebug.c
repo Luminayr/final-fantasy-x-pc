@@ -908,7 +908,7 @@ struct GuideSrc *rcbgIDLoad(void)
 
 void rcbgLayerInit(W3Voice *v)
 {
-    func_002EF0D0(v, 0, 0xC0);
+    func_002EF0D0(v, 0, sizeof(*v));
     rcbgAnimeInit(&v->sub90);
     rcbgPalInit(&v->palette);
     v->i2C = v->i30 = 0x100;

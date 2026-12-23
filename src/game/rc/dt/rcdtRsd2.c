@@ -365,7 +365,7 @@ int rcdtParseGetMode(W3Reader *r) {
 }
 
 void *rcdtRsd2New(void) {
-    void *p = _rcAlloc(0x20, g_RcdtSrcFileName, 0x1C);
+    void *p = _rcAlloc(sizeof(RsdData), g_RcdtSrcFileName, 0x1C);
 
     rcdtRsd2Init(p);
     return p;
@@ -377,7 +377,7 @@ void rcdtRsd2Delete(void *p) {
 }
 
 void rcdtRsd2Init(RsdData *p) {
-    func_002EF0D0(p, 0, 0x20);
+    func_002EF0D0(p, 0, sizeof(*p));
 }
 
 void rcdtRsd2Fini(RsdData *d) {
@@ -463,7 +463,7 @@ int rcdtRsdLoad(RsdData *d, char *file) {
         case 3:
             n = rcdtParseGetInt(rd);
             if (n > 0) {
-                d->names = _rcAlloc(n * 4, g_RcdtSrcFileName, 139);
+                d->names = _rcAlloc(n * sizeof(*d->names), g_RcdtSrcFileName, 139);
             }
             break;
         case 4:

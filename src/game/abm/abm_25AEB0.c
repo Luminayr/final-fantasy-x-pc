@@ -808,7 +808,7 @@ void abmap_draw_cursor_ring(void)
 
     param.flags = 4;
     param.color.packed = g_AbmapPlayerCursorRingColors[((GlobalWork *)base)->currentPlayer];
-    param.color.channel[3] = *(u8 *)(base + 0x11575) >> 1;
+    param.color.channel[3] = lpamng->pulseLevel >> 1;
     param.drawId = 0x48;
     param.workBuffer = (void *)EE_ADDR(0x01F00000);
     param.specular = 0;
@@ -873,7 +873,7 @@ void AbmapDrawNodesEamap(void)
 
     ang = ((GlobalWork *)base)->pulseFrame << 11;
     sel = ((GlobalWork *)base)->currentPlayer;
-    flag = *(u8 *)(base + 0x11573) == 1;
+    flag = lpamng->f11573 == 1;
     cnt = ((GlobalWork *)base)->fadeFrame;
     mask = (1 << sel) & 0xFF;
     vis = ((GlobalWork *)base)->visibleCells;
@@ -902,7 +902,7 @@ void AbmapDrawNodesEamap(void)
     placementMatrix[15] = 1.0f;
     if (n-- != 0) {
         trans = &modelMatrix[12];
-        off = 0x113D0;
+        off = offsetof(GlobalWork, m113D0);
         c1 = 0x80606060;
         c2 = 0x80252424;
         do {
@@ -964,7 +964,6 @@ void AbmapDrawNodeHalos(void)
     OpMdDrawReq *pp;
     u_long128 bright;
     u8 *base = (u8 *)lpamng;
-    u8 *hi = base + 0x10000;
     WorkEnt *rec;
     int n;
     float r2, rinv;
@@ -975,12 +974,12 @@ void AbmapDrawNodeHalos(void)
     tbl = ((GlobalWork *)base)->visibleCells;
     rec = ((GlobalWork *)base)->ents;
     n = *(s16 *)(base + 2);
-    if (func_002EC198(func_002ED038(*(float *)(hi + 0x1340)), 0.5) >= 0) {
+    if (func_002EC198(func_002ED038(lpamng->scale[0]), 0.5) >= 0) {
         alpha = 0x80;
-    } else if (*(float *)(hi + 0x1340) <= 0.375f) {
+    } else if (lpamng->scale[0] <= 0.375f) {
         alpha = 0;
     } else {
-        alpha = (*(float *)(hi + 0x1340) - 0.375f) * 8.0f * 128.0f;
+        alpha = (lpamng->scale[0] - 0.375f) * 8.0f * 128.0f;
     }
     alpha8 = (alpha << 8) & 0xFFFF;
     ang = lpamng->frameCounter << 11;
@@ -1013,7 +1012,7 @@ void AbmapDrawNodeHalos(void)
         param.lightColors = b->lightColors;
     }
     if (n-- != 0) {
-        matoff = 0x113D0;
+        matoff = offsetof(GlobalWork, m113D0);
         do {
             if (rec->parameterId != 0xFFFF && tbl[rec->cell] != 0) {
                 AbmNodeIcon *obj = &lpamng->icons[rec->parameterId];
@@ -1403,7 +1402,7 @@ void AbmapDrawLinkStrip(AbmLitStrip *w, AbmLinkSample *src, int n)
     w->input[0][3] = one;
     {
         u8 *mat;
-        r2 = 0x113D0;
+        r2 = offsetof(GlobalWork, m113D0);
         mat = (u8 *)lpamng + r2;
         VU0_ABM_APPLY_POINT_SRC_FIRST(o0b, mat, w);
     }
@@ -2082,7 +2081,7 @@ void AbmapDrawBoard(void)
     placementMatrix[14] = 16640.0f;
     placementMatrix[15] = 1.0f;
     sceVu0UnitMatrix(modelMatrix);
-    sceVu0MulMatrix(view, (u8 *)(*manager) + 0x113D0, modelMatrix);
+    sceVu0MulMatrix(view, (*manager)->m113D0, modelMatrix);
     if (((menu->options.flags >> 14) & 3) != 2) {
         param.drawId = 0x44;
         op1_md_draw((OmdH *)g_AbmapMapBoardModel, &param);

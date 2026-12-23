@@ -22,7 +22,7 @@ void MsMenuReadTextDone(CdReadRequest *req) {
 void MsMenuInitText(void) {
     int i;
     for (i = 0; i < 17; i++) {
-        MsStructClear(&g_BtlMenuText[i], 0xC);
+        MsStructClear(&g_BtlMenuText[i], sizeof(g_BtlMenuText[i]));
     }
 }
 

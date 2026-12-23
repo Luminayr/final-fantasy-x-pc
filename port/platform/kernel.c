@@ -156,6 +156,11 @@ void ffxWaitVsync(void)
     reschedule();
 }
 
+void ffxIdle(void)
+{
+    ffxWaitVsync();
+}
+
 void ffxPoll(void)
 {
     if (!s_InInterrupt && ++s_Polls >= POLLS_PER_VSYNC) {

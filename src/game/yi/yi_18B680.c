@@ -577,13 +577,13 @@ int yiPalette_ApplyFadeContrast(Sys597F00 *ctx) /* DEBT(TYPE): declared int with
     }
 
     for (i = 0; (u32)i < ctx->imageCount; i++) {
-        if (ctx->images[i].fadeIndex == 0xFFFFFFFFu) {
+        if (DISC_PTR(YiImage, ctx->images)[i].fadeIndex == 0xFFFFFFFFu) {
             continue;
         }
-        if (ctx->ent[ctx->images[i].fadeIndex].fadeScale == 1.0f) {
+        if (ctx->ent[DISC_PTR(YiImage, ctx->images)[i].fadeIndex].fadeScale == 1.0f) {
             continue;
         }
-        switch (ctx->images[i].psm) {
+        switch (DISC_PTR(YiImage, ctx->images)[i].psm) {
         case 0x14:
         case 0x24:
         case 0x2C:
@@ -598,17 +598,17 @@ int yiPalette_ApplyFadeContrast(Sys597F00 *ctx) /* DEBT(TYPE): declared int with
             break;
         }
         if (cnt > 0) {
-            a[0] = ctx->ent[ctx->images[i].fadeIndex].fadeScale;
-            yiColor_ScaleContrast(buf, ctx->images[i].clutData, cnt, a[0]);
-            switch (ctx->images[i].psm) {
+            a[0] = ctx->ent[DISC_PTR(YiImage, ctx->images)[i].fadeIndex].fadeScale;
+            yiColor_ScaleContrast(buf, DISC_PTR(YiImage, ctx->images)[i].clutData, cnt, a[0]);
+            switch (DISC_PTR(YiImage, ctx->images)[i].psm) {
             case 0x14:
             case 0x24:
             case 0x2C:
-                yiClutAlloc_copy16((struct R2Sys460 *)ctx, (struct R2Quad *)buf, ctx->images[i].clutIndex, ctx->images[i].csa);
+                yiClutAlloc_copy16((struct R2Sys460 *)ctx, (struct R2Quad *)buf, DISC_PTR(YiImage, ctx->images)[i].clutIndex, DISC_PTR(YiImage, ctx->images)[i].csa);
                 break;
             case 0x13:
             case 0x1B:
-                yiClutAlloc_copy256((struct R2Sys460 *)ctx, (struct R2Quad *)buf, ctx->images[i].clutIndex);
+                yiClutAlloc_copy256((struct R2Sys460 *)ctx, (struct R2Quad *)buf, DISC_PTR(YiImage, ctx->images)[i].clutIndex);
                 break;
             }
         }

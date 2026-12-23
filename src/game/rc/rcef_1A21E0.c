@@ -80,21 +80,6 @@ void rcefTaskWaitSoundCueSeq(W3Task *t)
     }
 }
 
-void *rcefChrAlloc(void)
-{
-    void *obj;
-
-    obj = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, 0x100);
-    rcefChrInit(obj);
-    return obj;
-}
-
-void rcefChrDelete(void *obj)
-{
-    rcefChrFini(obj);
-    pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, obj);
-}
-
 typedef struct RcefObj100 {
     s32 w00;
     Chr *chr;
@@ -104,6 +89,21 @@ typedef struct RcefObj100 {
     float m80[16];
     float mC0[16];
 } RcefObj100;
+
+void *rcefChrAlloc(void)
+{
+    void *obj;
+
+    obj = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, sizeof(RcefObj100));
+    rcefChrInit(obj);
+    return obj;
+}
+
+void rcefChrDelete(void *obj)
+{
+    rcefChrFini(obj);
+    pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, obj);
+}
 
 void rcefChrInit(void *arg0)
 {

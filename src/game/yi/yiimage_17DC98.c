@@ -413,7 +413,7 @@ int yiImageRman_entry(Sys597F00 *s, YiImage *img) {
         }
     }
     if (i < s->w9E7D8) {
-        for (p = s->res[i].list; p->next != 0; p = p->next) {
+        for (p = DISC_PTR(YiImage, s->res[i].list); p->next != 0; p = p->next) {
         }
         p->next = img;
         img->bp = s->res[i].bp;
@@ -429,7 +429,7 @@ int yiImageRman_entry(Sys597F00 *s, YiImage *img) {
     s->res[s->w9E7D8].list = 0;
     s->res[s->w9E7D8].w = 256;
     s->res[s->w9E7D8].h = 256;
-    s->res[s->w9E7D8].list = img;
+    s->res[s->w9E7D8].list = DISC_ADDR(img);
     switch (s->res[s->w9E7D8].psm) {
     default:
         yiAssert(0, g_YiImageRmanEntryAssertName, g_YiImageRmanColorModeMsg);
@@ -491,7 +491,7 @@ int yiImageRman_foecrentry(Sys597F00 *s, YiImage *img) {
     s->res[s->w9E7D8].list = 0;
     w = s->res[s->w9E7D8].w = yiPow2Ceil(img->w);
     h = s->res[s->w9E7D8].h = yiPow2Ceil(img->h);
-    s->res[s->w9E7D8].list = img;
+    s->res[s->w9E7D8].list = DISC_ADDR(img);
     switch (s->res[s->w9E7D8].psm) {
     case 20:
         size = w * h / 8;
@@ -566,36 +566,36 @@ int yiImageRectFree(Q3Res *r, YiImage *list, YiImage *img) {
 int yiImageRman_serch(Sys597F00 *s, Q3Res *r, YiImage *img) {
     YiImage *p;
 
-    for (p = r->list; p != 0; p = p->next) {
+    for (p = DISC_PTR(YiImage, r->list); p != 0; p = p->next) {
         img->x = p->x + p->w;
         img->y = p->y;
-        if (yiImageRectFree(r, r->list, img)) {
+        if (yiImageRectFree(r, DISC_PTR(YiImage, r->list), img)) {
             return 1;
         }
         img->x = p->x;
         img->y = p->y + p->h;
-        if (yiImageRectFree(r, r->list, img)) {
+        if (yiImageRectFree(r, DISC_PTR(YiImage, r->list), img)) {
             return 1;
         }
         img->x = p->x - img->w;
         img->y = p->y;
-        if (yiImageRectFree(r, r->list, img)) {
+        if (yiImageRectFree(r, DISC_PTR(YiImage, r->list), img)) {
             return 1;
         }
         img->x = p->x;
         img->y = p->y - img->h;
-        if (yiImageRectFree(r, r->list, img)) {
+        if (yiImageRectFree(r, DISC_PTR(YiImage, r->list), img)) {
             return 1;
         }
     }
     img->x = 0;
     img->y = r->h - img->h;
-    if (yiImageRectFree(r, r->list, img)) {
+    if (yiImageRectFree(r, DISC_PTR(YiImage, r->list), img)) {
         return 1;
     }
     img->x = r->w - img->w;
     img->y = r->h - img->h;
-    return yiImageRectFree(r, r->list, img) != 0;
+    return yiImageRectFree(r, DISC_PTR(YiImage, r->list), img) != 0;
 }
 
 int yiImage_dumpall(Sys597F00 *s) {
@@ -613,7 +613,7 @@ int yiImage_dumpall(Sys597F00 *s) {
         }
         func_002EF240(g_YiImageDumpModeFmt, g_YiPsmNameTable[k].name, s->res[i].bp << 6);
         used = 0;
-        for (img = s->res[i].list; img != 0; img = img->next) {
+        for (img = DISC_PTR(YiImage, s->res[i].list); img != 0; img = img->next) {
             func_002EF240(g_YiImageDumpNameFmt, img->name);
             func_002EF240(g_YiImageDumpRectFmt, img->x, img->y, img->w, img->h);
             func_002EF240(g_YiImageDumpClutFmt, img->cbp << 6, img->csa);
@@ -960,9 +960,9 @@ int yiImage_UploadByRefCount(Sys597F00 *s)
     for (i = 0; i < s->imageCount; i++) {
         max_val = 0;
         for (j = 0; j < s->imageCount; j++) {
-            if (!(s->images[j].flags & 0x10)) {
-                if (max_val < s->images[j].referenceCount) {
-                    max_val = s->images[j].referenceCount;
+            if (!(DISC_PTR(YiImage, s->images)[j].flags & 0x10)) {
+                if (max_val < DISC_PTR(YiImage, s->images)[j].referenceCount) {
+                    max_val = DISC_PTR(YiImage, s->images)[j].referenceCount;
                     best_idx = j;
                 }
             }
@@ -970,6 +970,6 @@ int yiImage_UploadByRefCount(Sys597F00 *s)
         if (max_val == 0) {
             break;
         }
-        yiImage_readonlyTIM1(s, &s->images[best_idx]);
+        yiImage_readonlyTIM1(s, &DISC_PTR(YiImage, s->images)[best_idx]);
     }
 }

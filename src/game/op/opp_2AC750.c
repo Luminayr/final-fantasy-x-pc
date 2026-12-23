@@ -30,7 +30,7 @@ s32 Sg_GetCurExecFrames(void);
 
 void opp_main(u16 id)
 {
-    ScriptThread *th = op_spr_alloc(0x400);
+    ScriptThread *th = op_spr_alloc(OPUS_THREAD_SIZE);
     OpusPool *r;
 
     ScriptSub *base;
@@ -102,7 +102,7 @@ void opp_main(u16 id)
             i = seq[(s16)n];
         } while (i >= 0);
     }
-    op_spr_free(0x400);
+    op_spr_free(OPUS_THREAD_SIZE);
 }
 
 

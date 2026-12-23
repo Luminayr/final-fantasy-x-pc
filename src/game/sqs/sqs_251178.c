@@ -212,16 +212,13 @@ void (*SqsSetStandbyEndFunc(void (*a0)(int), int a1))(int)
 
 int SqsReportStandbyStatus(int wait)
 {
-    int i;
-
     if (wait != 0 && T6_REQ_CNT[0] != T6_REQ_CNT[1]) {
         if (g_SqsCmdPacketCursor > g_SqsCmdPacketBase) {
             SqsIopCommandSend();
         }
         if (g_SqsStandbyEndFunc == 0) {
             while (T6_REQ_CNT[0] != T6_REQ_CNT[1]) {
-                for (i = 0x10000; i != -1; i--) {
-                }
+                ffxIdle();
             }
         }
     }

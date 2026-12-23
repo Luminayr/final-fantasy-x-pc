@@ -19,7 +19,7 @@ void rcbgInit(void) {
     if (g_pMainWork != 0) {
         rcbgFini();
     }
-    g_pMainWork = _rcCalloc(1, 0x1C, g_RcbgMainSrcFileName, 46);
+    g_pMainWork = _rcCalloc(1, sizeof(W3Owner), g_RcbgMainSrcFileName, 46);
     g_pMainWork->sub = rcbgGuideNew();
     sceVu0UnitMatrix(g_RcbgWorldMatrix);
     sceVu0UnitMatrix(g_RcbgScreenWorldMatrix);

@@ -90,7 +90,7 @@ typedef struct Q3Res { /* 0x28-byte GS memory block of the yiImage resource mana
     u32 w;
     u32 h;
     s32 w18;
-    struct YiImage *list; /* images placed in this block */
+    DISC_WORD(struct YiImage) list; /* images placed in this block */
     u64 d20; /* DEBT(TYPE): unused here, but the entry is 8-byte aligned (address codegen of the res[] accesses) */
 } Q3Res;
 
@@ -158,31 +158,31 @@ typedef struct Sys597F00 { /* DEBT(NAME): named after g_YiRenderWork; large obje
     u8 b683AB;
     u8 pad_683AC[8];
     u32 objectCount;
-    struct YiObj180618 *objects[256];
+    DISC_WORD(struct YiObj180618) objects[256];
     s32 w687B8;
     u8 pad_687BC[0x4];
     Q3Ent2 ent[1100];
     u8 pad_9C0C0[0x2710];
     u32 imageCount;
-    struct YiImage *images;
+    DISC_WORD(struct YiImage) images;
     s32 w9E7D8;
     u8 pad_9E7DC[4];
     Q3Res res[64]; /* GS memory blocks, count in w9E7D8 */
-    void *preBgData;
-    struct FpPdtTbl *particleData;
-    struct FpPdtTbl *ownedParticleData;
-    YiMapHeader *mapFile;
+    DISC_WORD(void) preBgData;
+    DISC_WORD(struct FpPdtTbl) particleData;
+    DISC_WORD(struct FpPdtTbl) ownedParticleData;
+    DISC_WORD(YiMapHeader) mapFile;
     u8 pad_9F1F0[0x8];
     u32 w9F1F8;
     u8 pad_9F1FC[0xF0C];
     u32 wA0108;   /* count of grp */
     Q3Grp grp[64]; /* DEBT(PADDING): count guessed */
     u8 pad_BC90C[0x204];
-    void *wBCB10;
+    DISC_WORD(void) wBCB10;
     s32 wBCB14;
     u8 pad_BCB18[0x4];
     u32 wBCB1C; /* capacity of the wBCB10 buffer in 16-byte units */
-    void *wBCB20;
+    DISC_WORD(void) wBCB20;
     s32 wBCB24;
     u8 pad_BCB28[0x24];
     YiPaletteTransform palette;
@@ -363,12 +363,12 @@ typedef struct {
     u16 targetId;
     u16 animIndex;
     u16 keyIndex;
-    uptr w0C;
+    DISC_WORD(void) w0C; /* character */
     u32 w10;
     u32 keyStart;
     u32 sampleTime;
     u8 pad1C[8];
-    YiAnimInterpKey *interpKey;
+    DISC_WORD(YiAnimInterpKey) interpKey;
 } YiAnimEnt;
 
 /* Embedded at 0x9F1FC in the renderer. The five resource tables share an animation index. */
@@ -377,8 +377,8 @@ typedef struct {
     u32 activeCount;
     YiAnimEnt entries[64];
     s32 wA08;
-    YiAnimHdr *headers[64];
-    YiAnimKey *keys[64];
+    DISC_WORD(YiAnimHdr) headers[64];
+    DISC_WORD(YiAnimKey) keys[64];
     u32 keyCounts[64];
     u32 aD0C[64];
     u32 aE0C[64];

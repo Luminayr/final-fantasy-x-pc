@@ -303,13 +303,13 @@ int yiKeyFrame_attachDObj(void *arg0, int id, int animIdx, int loop)
                 s->anim.entries[i].keyIndex = 0;
                 s->anim.entries[i].interpKey = 0;
             } else {
-                yiAnimDetach(s, id, s->anim.headers[animIdx]->h8);
+                yiAnimDetach(s, id, DISC_PTR(YiAnimHdr, s->anim.headers[animIdx])->h8);
                 s->anim.entries[i].flags = one;
                 s->anim.entries[i].loop = loop;
-                s->anim.entries[i].type = s->anim.headers[animIdx]->h8;
+                s->anim.entries[i].type = DISC_PTR(YiAnimHdr, s->anim.headers[animIdx])->h8;
                 s->anim.entries[i].keyStart = t;
                 s->anim.entries[i].sampleTime = t;
-                s->anim.entries[i].interpKey = (YiAnimInterpKey *)s->anim.headers[animIdx];
+                s->anim.entries[i].interpKey = s->anim.headers[animIdx];
                 s->anim.activeCount++;
                 s->anim.entries[i].targetId = id;
                 s->anim.entries[i].animIndex = animIdx;
@@ -347,10 +347,10 @@ int yiAnim_StartGroupAnim(void *arg0, int grpIdx, int animIdx, int loop)
         if ((s->anim.entries[i].flags & 1) == 0) {
             s->anim.entries[i].flags = 1;
             s->anim.entries[i].loop = loop;
-            s->anim.entries[i].type = s->anim.headers[animIdx]->h8;
+            s->anim.entries[i].type = DISC_PTR(YiAnimHdr, s->anim.headers[animIdx])->h8;
             s->anim.entries[i].keyStart = t;
             s->anim.entries[i].sampleTime = t;
-            s->anim.entries[i].interpKey = (YiAnimInterpKey *)s->anim.headers[animIdx];
+            s->anim.entries[i].interpKey = s->anim.headers[animIdx];
             s->anim.activeCount++;
             s->anim.entries[i].targetId = grpIdx;
             s->anim.entries[i].animIndex = animIdx;
@@ -388,7 +388,7 @@ int yiKeyFrame_attachChrDObj(void *arg0, int id, sptr a, int b)
         if ((s->anim.entries[i].flags & 1) == 0) {
             s->dobj[id].h86 &= ~0x10000; /* bit 16 of a u16: no-op in the original too (see yiAnim_UpdateAll) */
             s->anim.entries[i].flags = 5;
-            s->anim.entries[i].w0C = a;
+            s->anim.entries[i].w0C = DISC_ADDR(a);
             s->anim.entries[i].loop = 0;
             s->anim.entries[i].targetId = id;
             s->anim.entries[i].w10 = b;
@@ -468,8 +468,8 @@ void yiKeyFrameAdvanceLinked(YiAnimSysFull *s, YiAnimEnt *e, u32 t)
         e->keyStart = t;
     }
     e->sampleTime = t;
-    while (t >= e->interpKey->w04 + e->keyStart) {
-        if ((e->interpKey->h00 & 1) != 0) {
+    while (t >= DISC_PTR(YiAnimInterpKey, e->interpKey)->w04 + e->keyStart) {
+        if ((DISC_PTR(YiAnimInterpKey, e->interpKey)->h00 & 1) != 0) {
             e->flags = 0;
             e->keyStart = t;
             e->sampleTime = t;
@@ -481,14 +481,14 @@ void yiKeyFrameAdvanceLinked(YiAnimSysFull *s, YiAnimEnt *e, u32 t)
         }
         e->keyIndex++;
         if (e->keyIndex < s->anim.keyCounts[e->animIndex]) {
-            e->keyStart = e->interpKey->w04 + e->keyStart;
+            e->keyStart = DISC_PTR(YiAnimInterpKey, e->interpKey)->w04 + e->keyStart;
             e->sampleTime = t;
-            e->interpKey = (YiAnimInterpKey *)((u8 *)e->interpKey + 0x80);
-            if (e->interpKey->w04 == 0) {
+            e->interpKey += 0x80;
+            if (DISC_PTR(YiAnimInterpKey, e->interpKey)->w04 == 0) {
                 break;
             }
         } else if (e->loop != 0) {
-            if (t > e->interpKey->w04 + e->keyStart) {
+            if (t > DISC_PTR(YiAnimInterpKey, e->interpKey)->w04 + e->keyStart) {
                 e->keyStart = t;
                 e->sampleTime = t;
                 e->flags = 0;
@@ -500,11 +500,11 @@ void yiKeyFrameAdvanceLinked(YiAnimSysFull *s, YiAnimEnt *e, u32 t)
             }
             break;
         } else {
-            e->keyStart = e->interpKey->w04 + e->keyStart;
+            e->keyStart = DISC_PTR(YiAnimInterpKey, e->interpKey)->w04 + e->keyStart;
             e->sampleTime = t;
-            e->interpKey = (YiAnimInterpKey *)s->anim.headers[e->animIndex];
+            e->interpKey = s->anim.headers[e->animIndex];
             e->keyIndex = 0;
-            if (e->interpKey->w04 == 0) {
+            if (DISC_PTR(YiAnimInterpKey, e->interpKey)->w04 == 0) {
                 break;
             }
         }
@@ -524,7 +524,7 @@ void yiKeyFrame_main(YiAnimSysFull *s, YiAnimEnt *e, u32 t)
     if (t < e->keyStart) {
         e->keyStart = t;
     }
-    k = s->anim.keys[e->animIndex];
+    k = DISC_PTR(YiAnimKey, s->anim.keys[e->animIndex]);
     e->sampleTime = t;
     k += e->keyIndex;
     while (t >= (k->w04 << 1) + e->keyStart) {
@@ -591,7 +591,7 @@ void yiAnim_UpdateAll(void *arg0)
             continue;
         }
         if (e->interpKey != 0) {
-            r = (float)(e->sampleTime - e->keyStart) / (float)e->interpKey->w04;
+            r = (float)(e->sampleTime - e->keyStart) / (float)DISC_PTR(YiAnimInterpKey, e->interpKey)->w04;
             if (r > 1.0f) {
                 r = 1.0f;
             }
@@ -601,16 +601,16 @@ void yiAnim_UpdateAll(void *arg0)
         }
         switch (e->type) {
         case 4:
-            Ch_ElemGetMatrix((void *)e->w0C, e->w10, &m0);
+            Ch_ElemGetMatrix(DISC_PTR(void, e->w0C), e->w10, &m0);
             sceVu0UnitMatrix(m40);
-            f = 1.0f / Ch_GetDataScale((void *)e->w0C) * 100.0f;
+            f = 1.0f / Ch_GetDataScale(DISC_PTR(void, e->w0C)) * 100.0f;
             m40[0] = m40[5] = m40[10] = f;
             sceVu0MulMatrix(&m0, &m0, m40);
             *(YiMat64 *)&s->dobj[e->targetId].m10 = m0;
             break;
         case 5:
             if (e->targetId < s->w687B8) {
-                key = &s->anim.keys[e->animIndex][e->keyIndex];
+                key = &DISC_PTR(YiAnimKey, s->anim.keys[e->animIndex])[e->keyIndex];
                 sceVu0UnitMatrix(&m80);
                 vC0[3] = 1.0f;
                 for (j = 0; j < 3; j++) {
@@ -627,15 +627,15 @@ void yiAnim_UpdateAll(void *arg0)
             break;
         case 0:
             if (e->targetId < s->w687B8) {
-                switch (e->interpKey->h02) {
+                switch (DISC_PTR(YiAnimInterpKey, e->interpKey)->h02) {
                 case 0:
-                    yiLerpVec4(r, e->interpKey->f30, e->interpKey->f40, v110);
+                    yiLerpVec4(r, DISC_PTR(YiAnimInterpKey, e->interpKey)->f30, DISC_PTR(YiAnimInterpKey, e->interpKey)->f40, v110);
                     break;
                 case 1:
-                    yiHermiteVec4(r, e->interpKey->f30, e->interpKey->f40, e->interpKey->f10, e->interpKey->f20, v110);
+                    yiHermiteVec4(r, DISC_PTR(YiAnimInterpKey, e->interpKey)->f30, DISC_PTR(YiAnimInterpKey, e->interpKey)->f40, DISC_PTR(YiAnimInterpKey, e->interpKey)->f10, DISC_PTR(YiAnimInterpKey, e->interpKey)->f20, v110);
                     break;
                 case 2:
-                    sceVu0CopyVector(v110, e->interpKey->f40);
+                    sceVu0CopyVector(v110, DISC_PTR(YiAnimInterpKey, e->interpKey)->f40);
                     break;
                 }
                 v110[3] = 1.0f;
@@ -649,15 +649,15 @@ void yiAnim_UpdateAll(void *arg0)
             break;
         case 1:
             if (e->targetId < s->w687B8) {
-                switch (e->interpKey->h02) {
+                switch (DISC_PTR(YiAnimInterpKey, e->interpKey)->h02) {
                 case 0:
-                    yiLerpVec4(r, e->interpKey->f30, e->interpKey->f40, v160);
+                    yiLerpVec4(r, DISC_PTR(YiAnimInterpKey, e->interpKey)->f30, DISC_PTR(YiAnimInterpKey, e->interpKey)->f40, v160);
                     break;
                 case 1:
-                    yiHermiteVec4(r, e->interpKey->f30, e->interpKey->f40, e->interpKey->f10, e->interpKey->f20, v160);
+                    yiHermiteVec4(r, DISC_PTR(YiAnimInterpKey, e->interpKey)->f30, DISC_PTR(YiAnimInterpKey, e->interpKey)->f40, DISC_PTR(YiAnimInterpKey, e->interpKey)->f10, DISC_PTR(YiAnimInterpKey, e->interpKey)->f20, v160);
                     break;
                 case 2:
-                    sceVu0CopyVector(v160, e->interpKey->f40);
+                    sceVu0CopyVector(v160, DISC_PTR(YiAnimInterpKey, e->interpKey)->f40);
                     break;
                 }
                 v160[3] = 1.0f;
@@ -672,15 +672,15 @@ void yiAnim_UpdateAll(void *arg0)
             break;
         case 2:
             if (e->targetId < s->w687B8) {
-                switch (e->interpKey->h02) {
+                switch (DISC_PTR(YiAnimInterpKey, e->interpKey)->h02) {
                 case 0:
-                    yiLerpVec2(e->interpKey->f30, e->interpKey->f40, v1B0, r);
+                    yiLerpVec2(DISC_PTR(YiAnimInterpKey, e->interpKey)->f30, DISC_PTR(YiAnimInterpKey, e->interpKey)->f40, v1B0, r);
                     break;
                 case 1:
-                    yiHermiteVec2(r, e->interpKey->f30, e->interpKey->f40, e->interpKey->f10, e->interpKey->f20, v1B0);
+                    yiHermiteVec2(r, DISC_PTR(YiAnimInterpKey, e->interpKey)->f30, DISC_PTR(YiAnimInterpKey, e->interpKey)->f40, DISC_PTR(YiAnimInterpKey, e->interpKey)->f10, DISC_PTR(YiAnimInterpKey, e->interpKey)->f20, v1B0);
                     break;
                 case 2:
-                    sceVu0CopyVector(v1B0, e->interpKey->f40);
+                    sceVu0CopyVector(v1B0, DISC_PTR(YiAnimInterpKey, e->interpKey)->f40);
                     break;
                 }
                 s->dobj[e->targetId].f98 = v1B0[0];
@@ -691,7 +691,7 @@ void yiAnim_UpdateAll(void *arg0)
         case 3:
             if (e->targetId < s->wA0108) {
                 if ((e->flags & 0x10000) == 0) {
-                    int idx = e->interpKey->f40[0];
+                    int idx = DISC_PTR(YiAnimInterpKey, e->interpKey)->f40[0];
                     if (s->grp[e->targetId].sub[idx].w08 != 0) {
                         s->grp[e->targetId].flags |= 1;
                         s->grp[e->targetId].cur = idx;

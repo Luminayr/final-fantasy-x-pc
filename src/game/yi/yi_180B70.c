@@ -392,11 +392,11 @@ extern u32 g_YiVifInitPacket[4];
 
 typedef struct YiPktNode {
     u8 pad00[0x44];
-    u8 *pkt;                /* 0x44: VIF packet, payload at +0x10 */
+    DISC_WORD(u8) pkt;                /* 0x44: VIF packet, payload at +0x10 */
     u32 qwc;                /* 0x48 */
-    struct YiPktNode *next; /* 0x4C */
+    DISC_WORD(struct YiPktNode) next; /* 0x4C */
 } YiPktNode; /* DEBT(NAME) */
-typedef struct { u8 pad0[0x7B8]; u32 cnt; u8 pad1[0xAC]; u8 *head; } YiConvOff;
+typedef struct { u8 pad0[0x7B8]; u32 cnt; u8 pad1[0xAC]; DISC_WORD(u8) head; } YiConvOff;
 
 void yiVifExecPacketChain(u8 *arg0) {
     YiVifCtx ctx;
@@ -405,11 +405,11 @@ void yiVifExecPacketChain(u8 *arg0) {
 
     yiVifCtx_Clear((R2Big4000 *)&ctx);
     yiExecVIFpacket(&ctx, g_YiVifInitPacket, 4);
-    head = (YiPktNode *)((YiConvOff *)(arg0 + 0x68000))->head;
+    head = DISC_PTR(YiPktNode, ((YiConvOff *)(arg0 + 0x68000))->head);
     if (head != 0) {
         node = head;
         do {
-            u32 *pkt = (u32 *)(node->pkt + 0x10);
+            u32 *pkt = DISC_PTR(u32, node->pkt + 0x10);
             u32 rem = node->qwc * 4;
 
             while (rem != 0) {
@@ -418,7 +418,7 @@ void yiVifExecPacketChain(u8 *arg0) {
                 rem -= n;
                 pkt += n;
             }
-            node = node->next;
+            node = DISC_PTR(YiPktNode, node->next);
         } while (node != 0);
     }
     yiVifCtx_Dump(&ctx);
@@ -510,11 +510,11 @@ u32 yiPacketConvToOMD(u8 *arg0, YiOmdHdr *dst, u32 idx)
     ent = (YiConvOff *)((arg0 + idx * 0xC0) + 0x68000);
     if (ent->head == 0) return 0;
 
-    ctx = yiMalloc(0x4090);
+    ctx = yiMalloc(sizeof(YiVifCtx));
     yiVifCtx_Clear((R2Big4000 *)ctx);
 
     total_qwc = 0;
-    for (node = ent->head; node != 0; node = *(u8 **)(node + 0x4C))
+    for (node = DISC_PTR(u8, ent->head); node != 0; node = DISC_PTR(u8, ((YiPktNode *)node)->next))
         total_qwc += *(u32 *)(node + 0x48);
 
     {
@@ -536,15 +536,15 @@ u32 yiPacketConvToOMD(u8 *arg0, YiOmdHdr *dst, u32 idx)
             p = (u8 *)dst + 0x20;
             vbuf = vout;
             dst->w04 = c32;
-            node = ((YiConvOff *)ep)->head;
+            node = DISC_PTR(u8, ((YiConvOff *)ep)->head);
             dst->w0C = 0; dst->w08 = 0;
             dst->h14 = 0; dst->h12 = 0; dst->h10 = 0; dst->w1C = 0;
         }
     }
 
-    for (; node != 0; node = *(u8 **)(node + 0x4C)) {
+    for (; node != 0; node = DISC_PTR(u8, ((YiPktNode *)node)->next)) {
         u32 n;
-        vptr = (u32 *)(*(u8 **)(node + 0x44) + 0x10);
+        vptr = DISC_PTR(u32, ((YiPktNode *)node)->pkt + 0x10);
         rem = *(u32 *)(node + 0x48) * 4;
         sub = (YiOmdSub2 *)p;
         n = yiExecVIFpacket((YiVifCtx *)&ctx, g_YiVifInitPacket, 4);
@@ -758,7 +758,7 @@ int yiOmd_SplitByBounds(void *a0, u8 *node, YiOmdHdr *dst1, YiOmdHdr *dst2, u32 
     p1 = (u8 *)dst1;
     p2 = (u8 *)dst2;
     total = 0;
-    for (t = (uptr)node; t != 0; t = *(uptr *)(t + 0x54)) {
+    for (t = (uptr)node; t != 0; t = (uptr)DISC_PTR(u8, *(u32 *)(t + 0x54))) {
         total += *(u32 *)(t + 0x48);
     }
     vbase2 = yiSplit_alloc(total << 4);
@@ -829,8 +829,8 @@ int yiOmd_SplitByBounds(void *a0, u8 *node, YiOmdHdr *dst1, YiOmdHdr *dst2, u32 
     if (*size1 < (u32)((u32 *)p2 - (u32 *)dst2)) {
         BREAK();
     }
-    for (; node != 0; node = *(u8 **)(node + 0x54)) {
-        vptr = *(u32 **)(node + 0x44);
+    for (; node != 0; node = DISC_PTR(u8, *(u32 *)(node + 0x54))) {
+        vptr = DISC_PTR(u32, ((YiPktNode *)node)->pkt);
         rem = *(u32 *)(node + 0x48) * 4;
         n = yiExecVIFpacket(ctx, g_YiVifInitPacket, 4);
         subp1 = (YiOmdSub2 *)p1;
@@ -1154,7 +1154,7 @@ int yiOmd_ExtractInBounds(void *a0, u8 *node, YiOmdHdr *dst, u32 *size, float *m
     if (t != 0) {
         first = p + 0x20;
         do {
-            t = *(u8 **)(t + 0x54);
+            t = DISC_PTR(u8, *(u32 *)(t + 0x54));
         } while (t != 0);
     } else {
         first = p + 0x20;
@@ -1183,8 +1183,8 @@ int yiOmd_ExtractInBounds(void *a0, u8 *node, YiOmdHdr *dst, u32 *size, float *m
      * into until this one has been removed as dead, so the early passes re-read vu[3] after the stores to `sub`
      * (as the original does) instead of reusing the values. */
     vu = 0;
-    for (; node != 0; node = *(u8 **)(node + 0x54)) {
-        vptr = *(u32 **)(node + 0x44);
+    for (; node != 0; node = DISC_PTR(u8, *(u32 *)(node + 0x54))) {
+        vptr = DISC_PTR(u32, ((YiPktNode *)node)->pkt);
         rem = *(u32 *)(node + 0x48) * 4;
         n = yiExecVIFpacket(ctx, g_YiVifInitPacket, 4);
         subp = (YiOmdSub2 *)p;
@@ -1475,7 +1475,7 @@ int yiOmd_BuildInBounds(u8 *a0, YiEmptyOmd *a1, u32 a2, YiEmptyOmd *a3, u32 t0, 
         if (*(u16 *)(ent + 0x844) == 3) {
             continue;
         }
-        for (node = *(u8 **)(ent + 0x868); node != 0; node = *(u8 **)(node + 0x4C)) {
+        for (node = DISC_PTR(u8, *(u32 *)(ent + 0x868)); node != 0; node = DISC_PTR(u8, ((YiPktNode *)node)->next)) {
             if (t1 != 0) {
                 pt[0] = ((float *)node)[0];
                 pt[1] = ((float *)node)[1];
@@ -1496,9 +1496,9 @@ int yiOmd_BuildInBounds(u8 *a0, YiEmptyOmd *a1, u32 a2, YiEmptyOmd *a3, u32 t0, 
                 if (head == 0) {
                     head = node;
                 } else {
-                    *(u8 **)(tail + 0x54) = node;
+                    *(u32 *)(tail + 0x54) = DISC_ADDR(node);
                 }
-                *(u8 **)(node + 0x54) = 0;
+                *(u32 *)(node + 0x54) = 0;
                 cnt++;
                 tail = node;
             }

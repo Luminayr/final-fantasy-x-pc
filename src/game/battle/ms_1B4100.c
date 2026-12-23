@@ -20,10 +20,10 @@ void MsBtlChrInitMem(void) {
 }
 
 void MsBtlChrGetMem(void) {
-    void *p = user_malloc(0x17DB0, 5, g_MsBtlChrMemLabel, -1);
+    void *p = user_malloc(31 * sizeof(BtlChr), 5, g_MsBtlChrMemLabel, -1);
 
     g_MsBtlChrMemBase = p;
-    g_MsBtlMonTable = (BtlChr *)((u8 *)p + 0xF640);
+    g_MsBtlMonTable = (BtlChr *)p + 20;
     g_MsBtlChrWeaponMem = user_malloc(0x1360, 5, g_MsBtlWeaponMemLabel, -1);
     MsBtlChrInit();
 }
@@ -47,9 +47,9 @@ void MsBtlChrInit(void) {
     int i = 0x1E;
 
     do {
-        MsStructClear(g_MsBtlChrMemBase + off, 0xC50);
+        MsStructClear(g_MsBtlChrMemBase + off, sizeof(BtlChr));
         i--;
-        off += 0xC50;
+        off += sizeof(BtlChr);
     } while (i >= 0);
     MsStructClear(g_MsBtlDummyChr, 0xC50);
     off = 0;
@@ -68,7 +68,7 @@ int MsBtlChrNumCheck(int id) {
 BtlChr *MsGetChr(int id) {
     id &= 0xFF;
     if (id < 0x1F) {
-        return (BtlChr *)(g_MsBtlChrMemBase + id * 0xC50);
+        return (BtlChr *)g_MsBtlChrMemBase + id;
     }
     if (id < 0x5D) {
         return (BtlChr *)(g_MsBtlChrWeaponMem + (id * 0x50 - 0x9B0));

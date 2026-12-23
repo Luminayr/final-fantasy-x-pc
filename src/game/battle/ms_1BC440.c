@@ -847,7 +847,7 @@ void MsSetSaveData(void) {
     MsSetSaveOutParty();
     s = g_SavePartySlots;
     for (i = 0; i < 18; i++, s++) {
-        BtlChrSub200 *c = (BtlChrSub200 *)((u8 *)MsGetChr(i) + 0x200);
+        BtlChrSub200 *c = (BtlChrSub200 *)&MsGetChr(i)->params;
         int cnt;
         s->weapon = c->item52[0];
         s->armor = c->item52[1];

@@ -28,7 +28,7 @@ int rcdtChunkIsEmpty(W3Pair *p)
 }
 
 W3Reader *rcdtParseNew(void) {
-    W3Reader *p = _rcAlloc(0x8C, g_RcdtParseSrcFileName, 0x17);
+    W3Reader *p = _rcAlloc(sizeof(W3Reader), g_RcdtParseSrcFileName, 0x17);
 
     rcdtParseInit(p);
     return p;

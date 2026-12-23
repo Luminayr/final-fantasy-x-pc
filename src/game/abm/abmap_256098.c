@@ -291,7 +291,7 @@ void abmap_draw_shape(u8 *arg0, float x, float y, float z)
 
     shapeWork.draw.flags = 0x90;
     shapeWork.draw.color.word = 0x80808080;
-    shapeWork.draw.color.channel[3] = *((u8 *)lpamng + 0x11569);
+    shapeWork.draw.color.channel[3] = lpamng->f11569;
     shapeWork.draw.matrix = mat;
     shapeWork.draw.secondMatrix = m2;
     __builtin_memset(&shapeWork.draw.params, 0, sizeof(ShapeParams));

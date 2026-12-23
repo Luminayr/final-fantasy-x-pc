@@ -371,6 +371,9 @@ typedef struct ScriptThread {
     u16 h3B8;
 } ScriptThread;
 
+/* Scratchpad size of a thread; the original reserves 0x400 bytes. */
+#define OPUS_THREAD_SIZE ((sizeof(ScriptThread) + 0x3F) & ~0x3F)
+
 /* Each tick adds step to value. Animation setup writes both halves at once. */
 typedef union {
     s32 word;

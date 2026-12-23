@@ -277,7 +277,7 @@ int pppDrawShapeFieldSpdAlloc(T6_PObj *o, ParticleTrackKey *k, T6_PrEnt *ctx)
         return 0;
     }
     func_002EF0D0(s->parts, 0, k->count * sizeof(*s->parts));
-    s->aux = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, 0xC);
+    s->aux = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, sizeof(*s->aux));
     if (s->aux == 0) {
         return 0;
     }

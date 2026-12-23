@@ -10,7 +10,7 @@ void rcbgPreInit(void) {
     W3Core *core;
 
     rcbgPreFini();
-    core = _rcCalloc(1, 0x14, g_RcbgPreSrcFileName, 0x23);
+    core = _rcCalloc(1, sizeof(W3Core), g_RcbgPreSrcFileName, 0x23);
     if (g_pMainWork != 0) {
         g_pMainWork->core = core;
     }
@@ -50,7 +50,7 @@ void rcbgPreDummyInit(void) {
         core = g_pMainWork->core;
     }
     if (core == 0) {
-        core = _rcCalloc(1, 0x14, g_RcbgPreSrcFileName, 0x4D);
+        core = _rcCalloc(1, sizeof(W3Core), g_RcbgPreSrcFileName, 0x4D);
         if (g_pMainWork) {
             g_pMainWork->core = core;
         }

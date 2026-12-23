@@ -113,7 +113,7 @@ void rcbgTrxInitImageTags(W3Img *o) {
 }
 
 W3ImgPair *rcbgTrxTexNew(void) {
-    W3ImgPair *p = _rcAlloc(0xA0, g_RcbgTrxTexSrcFileName, 0x18);
+    W3ImgPair *p = _rcAlloc(sizeof(W3ImgPair), g_RcbgTrxTexSrcFileName, 0x18);
 
     rcbgTrxTexInit(p);
     return p;
