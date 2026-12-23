@@ -19,7 +19,7 @@ extern unsigned char D_01B012A0[];
 extern unsigned char D_01B016C0[];
 extern unsigned char D_01B01E00[];
 extern unsigned char D_01B01140_a[];
-void func_01B047A8(Args *);
+void EgoChrDraw_mark_done(Args *);
 void func_01B06508(Args *);
 void func_01B065E8(Args *);
 void func_01B06738(Args *);
@@ -37,7 +37,7 @@ void func_01B09CB8(Args *);
 void func_01B0A970(Args *);
 void func_01B0CAD0(Args *);
 void EgoListItm_unlink(EgoListItm **);
-void func_01B032E0(EgoTaskCall *call);
+void double_reaper_slash_task(EgoTaskCall *call);
 
 extern u8 D_01B00F20[];
 
@@ -49,7 +49,7 @@ typedef union {
     u8 byte[4];
 } FrameSlot32E0;
 
-void func_01B032E0(EgoTaskCall *call) {
+void double_reaper_slash_task(EgoTaskCall *call) {
     void *a3;
     s32 a2;
     u8 *r_5_1;
@@ -414,7 +414,7 @@ loop_1:
         break;
     case 0x2710:
         frame[24].p = D_01B00F20;
-        func_01B047A8((Args *)&frame[24]);
+        EgoChrDraw_mark_done((Args *)&frame[24]);
         frame[25].p = D_01B01140;
         func_01B06BF0((Args *)&frame[25]);
         frame[26].p = D_01B01140;

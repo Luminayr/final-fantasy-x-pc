@@ -18,7 +18,7 @@ extern P8PObj g_ovl_48f0[];
 extern void *g_ovl_ptr_5bf0;
 extern void *g_ovl_ptr_5bf4;
 
-extern void fn_ovl_0d20(P8Task *);
+extern void effect_motion_particles_wait_done_task(P8Task *);
 extern int effect_target_get_chr_id(int);
 extern float effect_target_get_yaw(int);
 extern void effect_target_get_pos(int, void *, int);
@@ -33,7 +33,7 @@ extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
 extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
 extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 
-int ovl_09488_0a00(void)
+int flare_fury_scene_init(void)
 {
     signed char ids[16];
     u8 *p = g_ovl_buf;
@@ -90,6 +90,6 @@ int ovl_09488_0a00(void)
     fade[1].start[0] = 0.45f;
 
     effect_set_map_color_mod(1);
-    effect_task_enqueue(effect_task_alloc(fn_ovl_0d20));
+    effect_task_enqueue(effect_task_alloc(effect_motion_particles_wait_done_task));
     return 0;
 }

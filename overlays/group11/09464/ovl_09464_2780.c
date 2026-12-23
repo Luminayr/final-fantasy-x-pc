@@ -39,7 +39,7 @@ struct Oef2Hdr;
 extern void ego_targets_init_battle(void);
 extern void func_01B01EF8(void);
 extern void func_01B025C0(void);
-extern void func_01B02720(void);
+extern void ego_effect_start_task_clear_frame(void);
 extern void func_01B03248(void *);
 extern void func_01B03DA0(void *);
 extern void func_01B04078(void *);
@@ -51,7 +51,7 @@ extern void func_01B0AB38(void *);
 extern void EgoTaskTag_init(void *);
 extern float ego_vec_angle_xz(float *);
 
-int ovl_09464_2780(void)
+int ronso_seed_cannon_init(void)
 {
 
     ParticleScene410 *scene = (ParticleScene410 *)0x01B00000;
@@ -191,6 +191,6 @@ int ovl_09464_2780(void)
     op_oef2_stream_cue(op_oef2_a_get(scene->resource, 6, 2), 0, 2);
     func_01B01EF8();
     func_01B025C0();
-    func_01B02720();
+    ego_effect_start_task_clear_frame();
     return 0;
 }

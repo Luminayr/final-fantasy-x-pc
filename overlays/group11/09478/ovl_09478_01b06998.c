@@ -2,12 +2,12 @@
 #include "externs.h"
 
 extern Scene9478 *g_state_ptr;
-extern void g_sym_6908(P8PObj *);
+extern void zanmato_screen_overlay_sync_cam(P8PObj *);
 
 extern int particle_mgr_start(void *, void *, s32, s32, s32, s32, float);
 extern void effect_target_get_bone_pos(s32, s32, s32, void *);
 
-void ovl_09478_01b06998(void)
+void zanmato_draw_flash_start(void)
 {
     Scene9478 *base = g_state_ptr;
     P8PObj *p1 = &base->scene.particles.objects[8];
@@ -16,7 +16,7 @@ void ovl_09478_01b06998(void)
 
     particle_mgr_start(g_sym_1a8, p1, 8, 0, 0, 0, s);
     p1->mode = 2;
-    p1->on_tick = g_sym_6908;
+    p1->on_tick = zanmato_screen_overlay_sync_cam;
 
     p1 = &base->scene.particles.objects[1];
     particle_mgr_start(g_sym_1a8, p1, 1, 0, 0, 0, 0.005f);

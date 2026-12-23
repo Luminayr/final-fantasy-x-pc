@@ -36,9 +36,9 @@ int func_01B01020(char *fmt, ...);
 void func_01B01050(char *fmt, ...);
 int func_01B01078(char *fmt, ...);
 void func_01B010B8(int a, int b);
-void func_01B010C0(TtRing *r, TtEnt *tbl, int n);
-int func_01B01170(TtRing *r);
-int func_01B012C8(TtRing *r);
+void timed_effect_ring_init(TtRing *r, TtEnt *tbl, int n);
+int timed_effect_ring_update(TtRing *r);
+int timed_effect_ring_end_quiet(TtRing *r);
 
 extern int D_01B00488;
 extern float D_01B00480;
@@ -47,7 +47,6 @@ extern float D_01B00700[4];
 extern char D_01B01390[], D_01B013A8[], D_01B013B8[], D_01B013D0[], D_01B013E8[], D_01B01418[], D_01B01428[], D_01B01438[];
 void Sg_PLightAllocate(int);
 void Sg_PLightDefine(int idx, float x, float y, float z, float w, int a, int b, int c, int d);
-void Ch_ElemGetPos(void *, int, void *, void *);
 int Sg_FilterAdd(int,int,int,int);
 
 int func_01B00718(void)
@@ -55,7 +54,7 @@ int func_01B00718(void)
     return 1;
 }
 
-void func_01B00720(Slot80 *p)
+void salvage_light_part0_start(Slot80 *p)
 {
     func_01B01020(D_01B01390, D_01B005E4);
     g_PppCurrentHeapMgr = &D_01B004B0;
@@ -77,7 +76,7 @@ void func_01B00720(Slot80 *p)
     Ch_PLightSetEnable(D_01B005E0, 4);
 }
 
-int func_01B00810(Slot80 *p)
+int salvage_light_part0_update(Slot80 *p)
 {
     if (D_01B005E8.frame < 0x9C) {
         float pos[4];
@@ -110,7 +109,7 @@ int func_01B00810(Slot80 *p)
     return 1;
 }
 
-int func_01B009E0(Slot80 *p)
+int salvage_light_part0_end(Slot80 *p)
 {
     func_01B01020(D_01B013B8, D_01B005E4);
     Sg_PLightDispose();
@@ -119,7 +118,7 @@ int func_01B009E0(Slot80 *p)
     return 1;
 }
 
-int func_01B00A38(Slot80 *p)
+int salvage_light_part1_start(Slot80 *p)
 {
     func_01B01020(D_01B013D0, D_01B005E4);
     g_PppCurrentHeapMgr = &D_01B004B0;
@@ -135,7 +134,7 @@ int func_01B00A38(Slot80 *p)
     p->pose.scale[3] = 1.0f;
 }
 
-int func_01B00AE8(Slot80 *p)
+int salvage_light_part1_update(Slot80 *p)
 {
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
@@ -153,7 +152,7 @@ int func_01B00AE8(Slot80 *p)
     return 1;
 }
 
-int func_01B00BD8(Slot80 *p)
+int salvage_light_part1_end(Slot80 *p)
 {
     func_01B01020(D_01B013E8, D_01B005E4);
     Sg_PLightDispose();
@@ -162,7 +161,7 @@ int func_01B00BD8(Slot80 *p)
     return 1;
 }
 
-int func_01B00C30(int a)
+int salvage_light_init(int a)
 {
     u8 *base;
     HeapCfg *c;
@@ -180,7 +179,7 @@ int func_01B00C30(int a)
     pppInitEnv(&D_01B004B0, D_01B004A8, D_01B00498, 0x80000);
     c = D_01B004A8;
     BindParticleResources(&D_01B004B0, c);
-    func_01B010C0(&D_01B005E8, D_01B00450, 2);
+    timed_effect_ring_init(&D_01B005E8, D_01B00450, 2);
     D_01B005E0 = AtelGetCharHandleFromBindPC2(5);
     if (D_01B005E0 == 0) {
         func_01B01050(D_01B01410);
@@ -198,7 +197,7 @@ int func_01B00D70(void)
     return 1;
 }
 
-#define SHARED_FN func_01B00D78
+#define SHARED_FN timed_effect_ready_poll
 #define SHARED_S1 D_01B0048C
 #define SHARED_S2 D_01B00490
 #define SHARED_S3 D_01B004A0
@@ -210,7 +209,7 @@ int func_01B00D70(void)
 #undef SHARED_S3
 #undef SHARED_S4
 
-int func_01B00E30(void)
+int salvage_light_update(void)
 {
     if (D_01B00494 == 0) { return 0; }
     g_PppCurrentHeapMgr = &D_01B004B0;
@@ -220,14 +219,14 @@ int func_01B00E30(void)
     if (AtelGetEffectFlag(0) != 0) {
         func_01B010B8(0x20, 0x1A);
         func_01B01078(D_01B01418, D_01B005E8.frame);
-        func_01B01170(&D_01B005E8);
+        timed_effect_ring_update(&D_01B005E8);
     }
     if (AtelGetEffectFlag(1) != 0) {
         func_01B010B8(0x20, 0x1A);
         func_01B01078(D_01B01428, D_01B005E8.frame + 1);
     }
     if (AtelGetEffectFlag(2) != 0) {
-        func_01B012C8(&D_01B005E8);
+        timed_effect_ring_end_quiet(&D_01B005E8);
         func_01B01020(D_01B01438, D_01B005E4);
         MsEffectTerminate(D_01B004A0);
         return 1;

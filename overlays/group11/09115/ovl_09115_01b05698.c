@@ -86,7 +86,7 @@ static __inline__ void p6_7fb0_c0(OrbitFollower *a0, void *a1, OrbitNode *a2, Eg
     rot->v.z = zval;
     msg.parent = a1;
     msg.basis = a2;
-    func_01B07FB0(&msg);
+    EgoCirPos_init(&msg);
 }
 
 static __inline__ void p6_7fb0(OrbitFollower *a0, void *a1, OrbitNode *a2)
@@ -95,7 +95,7 @@ static __inline__ void p6_7fb0(OrbitFollower *a0, void *a1, OrbitNode *a2)
     msg.node = a0;
     msg.parent = a1;
     msg.basis = a2;
-    func_01B07FB0(&msg);
+    EgoCirPos_init(&msg);
 }
 
 static __inline__ void p6_e7c0(void *a0, void *a1, void *a2, void *a3, void *a4, void *a5)
@@ -259,7 +259,7 @@ static __inline__ void p6_127f0(void *a0)
     EgoListItm_unlink(&msg);
 }
 
-void func_01B05698(OrbitTask *task)
+void aerospark_orbit_streams_task(OrbitTask *task)
 {
     OrbitWork *work = task->work;
 

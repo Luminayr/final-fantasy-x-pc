@@ -23,8 +23,8 @@ extern void *g_ovl_ptr_64a0;
 extern void *g_ovl_ptr_64a4;
 
 extern void effect_task_terminate_after_delay(P8Task *);
-extern void fn_ovl_0cc0(struct ScriptWork *, int);
-extern void fn_ovl_0d38(struct ScriptWork *, int);
+extern void effect_env_tri_draw_shape1(struct ScriptWork *, int);
+extern void effect_env_tri_draw_shape8(struct ScriptWork *, int);
 extern int effect_target_get_chr_id(int);
 extern float effect_target_get_yaw(int);
 extern void effect_target_get_pos(int, void *, int);
@@ -44,9 +44,9 @@ extern void vu0_env_tri_set_rot(float, float);
 extern void vu0_env_tri_add_rot(float, float);
 extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 
-void ovl_09457_0c10(P8Task *task);
+void blizzara_fury_main_task(P8Task *task);
 
-int ovl_09457_0920(void)
+int blizzara_fury_scene_init(void)
 {
     signed char order[16];
     u8 *p = g_ovl_buf;
@@ -65,8 +65,8 @@ int ovl_09457_0920(void)
     effect_targets_pick_weighted_hits(order);
     ctx = g_ovl_ctx;
     f21 = effect_target_get_yaw(-1);
-    g_ovl_dat_0428[10] = fn_ovl_0cc0;
-    g_ovl_dat_0470[13] = fn_ovl_0d38;
+    g_ovl_dat_0428[10] = effect_env_tri_draw_shape1;
+    g_ovl_dat_0470[13] = effect_env_tri_draw_shape8;
 
     delay = 0;
     for (i = 0; i < g_ovl_dat_0528.total; i++, ctx++) {
@@ -102,11 +102,11 @@ int ovl_09457_0920(void)
     effect_screen_fade_gray_start(g_ovl_50d0, 1.0f, 0.5f, 8, 0);
     effect_screen_fade_gray_start(&g_ovl_50d0[1], 0.5f, 1.0f, 16, delay + 20);
     effect_set_map_color_mod(1);
-    effect_task_enqueue(effect_task_alloc(ovl_09457_0c10));
+    effect_task_enqueue(effect_task_alloc(blizzara_fury_main_task));
     return 0;
 }
 
-void ovl_09457_0c10(P8Task *task)
+void blizzara_fury_main_task(P8Task *task)
 {
     int r = effect_motion_seq_update(&g_ovl_50a8);
 

@@ -73,11 +73,11 @@ extern Sub14F0 D_01B014F0;
 extern void MsSetBindToElem(s32 a0, s32 a1, s32 a2);
 extern void MsEffectSetSpeed(s32 a0, s32 a1);
 
-extern void func_01B02D68(void *msg);
-extern void func_01B02D90(void *msg);
-extern void func_01B03010(void *msg);
-extern void func_01B03348(void *msg);
-extern void func_01B03470(void *msg);
+extern void EgoMoveVec_rebind(void *msg);
+extern void EgoMoveVec_init(void *msg);
+extern void EgoSpinAng_init(void *msg);
+extern void EgoTgts_cleanup_simple(void *msg);
+extern void EgoTgts_detach_all(void *msg);
 extern void func_01B041A8(void *msg);
 extern void func_01B04410(void *msg);
 extern void func_01B04480(void *msg);
@@ -96,7 +96,7 @@ static __inline__ void init_particle_msg(void *data, void **q, float one, void *
 typedef union { void *p; u32 u; } Reg1F48_3;
 typedef union { u8 *p; s32 i; } Reg1F48_18;
 
-void func_01B01F48(Arg1F48 *a0)
+void ego_swallow_pull_task(Arg1F48 *a0)
 {
     Reg1F48_3 r_3_1;
     Reg1F48_18 r18;
@@ -168,7 +168,7 @@ void func_01B01F48(Arg1F48 *a0)
             msg0[0] = s1;
             msg0[1] = r18.p;
             msg0[2] = v0;
-            func_01B02D90(msg0);
+            EgoMoveVec_init(msg0);
 
             {
                 r_3_1.p = &D_01B009F0;
@@ -291,7 +291,7 @@ void func_01B01F48(Arg1F48 *a0)
 
             msg0[0] = s0;
             msg0[1] = s4;
-            func_01B02D68(msg0);
+            EgoMoveVec_rebind(msg0);
 
             {
                 float z = 0.0f;
@@ -302,7 +302,7 @@ void func_01B01F48(Arg1F48 *a0)
                 msg0[0] = s1;
                 msg0[1] = s6;
                 ((float *)msg0)[2] = 0.95f;
-                func_01B03010(a0m2);
+                EgoSpinAng_init(a0m2);
             }
 
             {
@@ -391,9 +391,9 @@ case_10000:
         b = *src;
         MsSetBindToElem(a, b, c);
         msg34 = s0;
-        func_01B03470(&msg34);
+        EgoTgts_detach_all(&msg34);
         msg38 = s0;
-        func_01B03348(&msg38);
+        EgoTgts_cleanup_simple(&msg38);
         msg3C = a0->p00;
         EgoListItm_unlink(&msg3C);
     }

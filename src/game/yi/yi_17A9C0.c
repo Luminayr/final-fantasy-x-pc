@@ -63,7 +63,7 @@ void yiObjInit(YiObj17A9C0 *o)
     o->m10 = m;
 }
 
-int yiPacketNodeInit(Obj17A110 *o) {
+void yiPacketNodeInit(Obj17A110 *o) {
     o->h30 = 0;
     o->h32 = 0;
     o->h36 = 0;
@@ -535,15 +535,14 @@ void yiSaveMatrixChunk(R2Big68 *a, R2Mat40 *b) {
 }
 
 int yiMapFileRead(YiLoadCtx *ctx, u8 *data);
-void yiArc_readmem(void *a, R2Mat40 *b) {
-    if (b->w4 != 0x100) {
-
-        if (b->w4 == 0x110) {
-            yiMapFileRead(a, (u8 *)b);
-        } else {
-            BREAK();
-        }
+int yiArc_readmem(void *a, R2Mat40 *b) {
+    if (b->w4 == 0x110) {
+        return yiMapFileRead(a, (u8 *)b);
     }
+    if (b->w4 != 0x100) {
+        BREAK();
+    }
+    return b->w4;
 }
 
 extern s32 g_YiFrameGifPacket[12]; /* DMA tag + VIF codes sent by yiSendFrameRegsPacket */
@@ -577,8 +576,6 @@ void yiSendFrameRegsPacket(void) {
     func_002DA610(0, 0);
 }
 
-int sceGsSetDefLoadImage(void *ctx, s16 a, s16 b, s16 c, s16 d, s16 e, s16 f, s16 g);
-int sceGsExecLoadImage(void *ctx, void *buf);
 void yiLoadVramImage(YiLoadCtx *ctx, void *tex, void *p);
 void sceVu0RotMatrixX(void *dst, void *src, float a);
 void sceVu0RotMatrixY(void *dst, void *src, float a);
@@ -599,11 +596,11 @@ int yiMapFileRead(YiLoadCtx *ctx, u8 *data)
     data += 0x40;
     if (hdr[0] != 0x214365) {
         BREAK();
-        return;
+        NO_RESULT;
     }
     if (hdr[1] != 0x110) {
         BREAK();
-        return;
+        NO_RESULT;
     }
     curEnt = 0;
     while (hdr[3] != 0) {
@@ -634,7 +631,7 @@ int yiMapFileRead(YiLoadCtx *ctx, u8 *data)
             }
             ctx->w6E7C0 = idx + 1;
             node = &ctx->nodes[idx];
-            yiPacketNodeInit((Obj17A110 *)node);
+            EE_PROTO(int (*)(Obj17A110 *), yiPacketNodeInit)((Obj17A110 *)node);
             curEnt->wAC++;
             yiPacketNodeLoad((Obj17A110 *)node, (V2Save17A *)data);
             data += 0x40;
@@ -655,7 +652,7 @@ int yiMapFileRead(YiLoadCtx *ctx, u8 *data)
             data += qwc << 4;
             if (node->w48 != qwc) {
                 BREAK();
-                return;
+                NO_RESULT;
             }
             if ((uptr)node->p44 & 0xF) {
                 BREAK();
@@ -944,7 +941,6 @@ extern u8 g_YiSwizzlePage4IndexTable[];
 extern u8 g_YiSwizzlePageBlockTable[];
 extern u8 g_YiSwizzlePageIndexTable[];
 void *yiMalloc(int size);
-void yiFree(void *h);
 
 int yiSwizzleColumns(u8 *src, u8 *dst)
 {
@@ -1340,11 +1336,11 @@ void yiStoreVramToTextureData(YiLoadCtx *ctx) {
     yiExecStoreImage(&sp, ctx->textureData);
 }
 
-int yiArc_ClearFileHeader(void *p) {
+void yiArc_ClearFileHeader(void *p) {
     func_002EF0D0(p, 0, 0x40);
 }
 
-int yiArc_ClearChunkHeader(void *arg0) {
+void yiArc_ClearChunkHeader(void *arg0) {
     func_002EF0D0(arg0, 0, 0x40);
 }
 
@@ -1392,7 +1388,7 @@ int yiArc_GSmemwriteV110(YiSaveTexCtx *ctx, const char *filename)
     u8 *buf;
 
     fd = sceOpen(filename, 0x602);
-    yiArc_ClearFileHeader(hdr);
+    EE_PROTO(int (*)(void *), yiArc_ClearFileHeader)(hdr);
     hdr[0] = 0x214365;
     hdr[1] = 0x110;
     hdr[2] = 0;
@@ -1475,7 +1471,7 @@ int yiArc_GSmemwriteV110(YiSaveTexCtx *ctx, const char *filename)
             break;
         }
 
-        yiArc_ClearChunkHeader(chunk);
+        EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
         chunk[0] = 2;
         chunk[1] = size + 0x40;
         yiTexHeaderSave(&cpy38, (R2Cpy20 *)&ctx->tex[i]);
@@ -1525,7 +1521,7 @@ int yiArc_GSmemwriteV110(YiSaveTexCtx *ctx, const char *filename)
     }
     }
     FlushCache(0);
-    yiArc_ClearChunkHeader(chunk);
+    EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
     chunk[0] = 3;
     chunk[1] = size;
     {
@@ -1649,7 +1645,7 @@ void yiArc_packetwriteV110(void *ctx_p, const char *filename)
     for (i = 0; i < ctx->w687B8; i++) {
         YiObjNode *p;
 
-        yiArc_ClearChunkHeader(chunk);
+        EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
         chunk[0] = 0;
         chunk[1] = 0x40;
         sceWrite(fd, chunk, 0x40);
@@ -1672,7 +1668,7 @@ void yiArc_packetwriteV110(void *ctx_p, const char *filename)
     }
 
     yiFogSave(&buf100, (YiLoadCtx *)ctx);
-    yiArc_ClearChunkHeader(chunk);
+    EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
     chunk[0] = 4;
     chunk[1] = 0x40;
     sceWrite(fd, chunk, 0x40);
@@ -1682,7 +1678,7 @@ void yiArc_packetwriteV110(void *ctx_p, const char *filename)
 
     if (ctx->w68260 > 0) {
         yiSaveMatrixChunk((R2Big68 *)ctx, &mat40);
-        yiArc_ClearChunkHeader(chunk);
+        EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
         chunk[0] = 7;
         chunk[1] = 0x140;
         sceWrite(fd, chunk, 0x40);
@@ -1696,7 +1692,7 @@ void yiArc_packetwriteV110(void *ctx_p, const char *filename)
         u32 *sub = &chunk[8];
         do {
             if (ctx->p9FC08[i] != 0) {
-                yiArc_ClearChunkHeader(chunk);
+                EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
                 chunk[0] = 5;
                 chunk[1] = ctx->w9FE08[i] << 7;
                 chunk[8] = 1;
@@ -1708,7 +1704,7 @@ void yiArc_packetwriteV110(void *ctx_p, const char *filename)
                 hdr.w0C++;
             }
             if (ctx->p9FD08[i] != 0) {
-                yiArc_ClearChunkHeader(chunk);
+                EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
                 chunk[0] = 8;
                 if (ctx->w9FE08[i] & 1) {
                     chunk[1] = (ctx->w9FE08[i] + 1) << 5;
@@ -1734,7 +1730,7 @@ void yiArc_packetwriteV110(void *ctx_p, const char *filename)
         for (j = 0; j < ctx->grp[i].count; j++) {
             int k;
 
-            yiArc_ClearChunkHeader(chunk);
+            EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
             sub6.w00 = i;
             chunk[0] = 6;
             chunk[1] = (ctx->grp[i].sub[j].w0C << 4) + 0x40;

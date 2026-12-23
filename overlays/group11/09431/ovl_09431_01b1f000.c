@@ -33,10 +33,10 @@ typedef struct {
     u8 *pC;
 } QueryF000;
 
-extern void g_fn_1f758(void *);
-extern void g_fn_1f1c0(void *);
+extern void EgoRing_get_spans(void *);
+extern void EgoLzrMv_get_ground_point(void *);
 
-void func_01B1F000(MsgF000 *a0)
+void EgoLinePos_visit(MsgF000 *a0)
 {
     EgoLinePos *node = a0->node;
 
@@ -65,11 +65,11 @@ void func_01B1F000(MsgF000 *a0)
         m1.node->klass->methods[EGO_NODE_VISIT].visit((EgoIter *)&m1);
 
         m0.p0 = s0->p30;
-        g_fn_1f758(&m0);
+        EgoRing_get_spans(&m0);
         if (m0.h4 == 0) {
             m2[0] = s0->p30;
             m2[1] = s0->v20;
-            g_fn_1f1c0(m2);
+            EgoLzrMv_get_ground_point(m2);
         } else {
             sceVu0CopyVector(s0->v20, m0.pC + (m0.h6 * 0x10 - 0x10));
             s0->f2C = 1.0f;

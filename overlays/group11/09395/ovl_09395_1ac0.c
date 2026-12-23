@@ -6,10 +6,10 @@
 extern void *D_01B00ED0;
 extern u8 D_01B00EE0[];
 
-extern void func_01B04238(void *, void *, s32);
-extern void func_01B04540(void *, s32, float, float);
+extern void anim_particle_pool_init(void *, void *, s32);
+extern void anim_particle_pool_set_forces(void *, s32, float, float);
 
-void func_01B01AC0(void)
+void mega_death_wisp_pool_init(void)
 {
     void *s0;
     void *a1;
@@ -19,6 +19,6 @@ void func_01B01AC0(void)
     *(s16 *)(D_01B00EA0 + 2) = 0x80;
     s0 = D_01B00EE0;
     a1 = D_01B00ED0;
-    func_01B04238(s0, a1, 1000);
-    func_01B04540(s0, 0, 0.0f, 0.0f);
+    anim_particle_pool_init(s0, a1, 1000);
+    anim_particle_pool_set_forces(s0, 0, 0.0f, 0.0f);
 }

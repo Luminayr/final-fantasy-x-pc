@@ -8,9 +8,9 @@
 typedef float sceVu0FVECTOR[4] __attribute__((aligned(16)));
 
 
-extern int fn_ovl_0bd0(void);
+extern int drain_beam_get_damage_tier(void);
 
-void ovl_09177_0f20(BeamWork *work)
+void drain_beam_uw_emit_return_orbs(BeamWork *work)
 {
     sceVu0FVECTOR vec;
     int type;
@@ -20,7 +20,7 @@ void ovl_09177_0f20(BeamWork *work)
     P8PObj *ctx;
 
     effect_target_get_pos(-1, vec, 5);
-    switch (fn_ovl_0bd0()) {
+    switch (drain_beam_get_damage_tier()) {
         case 1:
             type = 2;
             count = 32;

@@ -41,7 +41,7 @@ extern u8 g_byte_0518;
 
 extern void func_01B0F910(void *m);
 
-void ovl_09556_01b05478(Arg5478 *arg)
+void razzia_target_hit_task(Arg5478 *arg)
 {
     void *r3;
     void *r4;

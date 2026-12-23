@@ -20,9 +20,9 @@ extern ScriptSlotCallback g_tbl_450[];
 extern ScriptSlotCallback g_tbl_4d8[];
 extern u8 g_tbl_5a0[];
 extern P8Fade g_fade_5170[];
-extern void fn_ovl_0cf0(P8Task *);
-extern void fn_ovl_0d78(struct ScriptWork *, int);
-extern void fn_ovl_0df0(struct ScriptWork *, int);
+extern void effect_env_tri_particles_task_slow(P8Task *);
+extern void blizzaga_draw_ice_outer_cb(struct ScriptWork *, int);
+extern void blizzaga_draw_ice_inner_cb(struct ScriptWork *, int);
 extern void effect_apply_damage_all(P8PObj *);
 
 extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
@@ -38,7 +38,7 @@ extern void effect_set_map_color_mod(int);
 extern P8Task *effect_task_alloc(P8TaskFn);
 extern void effect_task_enqueue(P8Task *);
 
-int ovl_09136_0a10(void)
+int blizzaga_scene_init(void)
 {
     P8Vec pos;
     u8 *s3 = g_heap_base;
@@ -75,7 +75,7 @@ int ovl_09136_0a10(void)
             ScriptSlotCallback *tbl = g_tbl_450;
             *(s1->rot.f + 1) = f20;
             *(s1->trans.f + 1) = y;
-            tbl[30] = fn_ovl_0d78;
+            tbl[30] = blizzaga_draw_ice_outer_cb;
             s1->slotCallbacks = tbl;
             vu0_env_tri_set_rot(0.94f, 0.0f);
         }
@@ -91,7 +91,7 @@ int ovl_09136_0a10(void)
         {
             ScriptSlotCallback *tbl = g_tbl_4d8;
             s1->attachment = s0;
-            tbl[30] = fn_ovl_0df0;
+            tbl[30] = blizzaga_draw_ice_inner_cb;
             s1->slotCallbacks = tbl;
             vu0_env_tri_set_rot(0.0f, 0.0f);
         }
@@ -104,6 +104,6 @@ int ovl_09136_0a10(void)
     effect_screen_fade_gray_start(fade, 0x10, 0x46, 0.33f, 1.0f);
     fade->start[2] = 0.45f;
     effect_set_map_color_mod(1);
-    effect_task_enqueue(effect_task_alloc(fn_ovl_0cf0));
+    effect_task_enqueue(effect_task_alloc(effect_env_tri_particles_task_slow));
     return 0;
 }

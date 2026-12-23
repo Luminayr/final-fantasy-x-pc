@@ -6,10 +6,10 @@
 #include "vu0_overlay.h"
 
 #ifndef RIBBON_DRAW
-#define RIBBON_DRAW func_01B00DF0
+#define RIBBON_DRAW ribbon_trail_draw
 #define RIBBON_MATRICES effect_copy_screen_camera_mtx
-#define RIBBON_PREPARE_SPLINE func_01B05B18
-#define RIBBON_SAMPLE_SPLINE func_01B05CF0
+#define RIBBON_PREPARE_SPLINE cubic_spline_3d_init
+#define RIBBON_SAMPLE_SPLINE cubic_spline_3d_eval
 #endif
 
 typedef struct {

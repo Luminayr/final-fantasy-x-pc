@@ -34,10 +34,10 @@ extern void vec3_add_rotated_offset(void *, void *, void *);
 extern void effect_sound_seq_init(void *, void *, void *);
 extern void particle_projectile_start(void *, s32, float);
 extern void effect_script_particles_poll(P8Task *);
-extern void func_01B00E90(ParticleProjectile *);
-extern void func_01B00FE8(ParticleProjectile *);
+extern void particle_step_euler_angles_cb(ParticleProjectile *);
+extern void spare_change_uw_coin_hit_cb(ParticleProjectile *);
 
-void ovl_09063_0978(P8Task *task)
+void spare_change_uw_throw_coins_task(P8Task *task)
 {
     Vec4 v00;
     Vec4 v10;
@@ -139,8 +139,8 @@ void ovl_09063_0978(P8Task *task)
         }
         coin->flight.manager = D_01B06420;
         coin->flight.delay = -1;
-        coin->flight.onMove = func_01B00E90;
-        coin->flight.onHit = func_01B00FE8;
+        coin->flight.onMove = particle_step_euler_angles_cb;
+        coin->flight.onHit = spare_change_uw_coin_hit_cb;
         coin->flight.flags = 2;
         coin->flight.index = s3;
         if (s3 == 0) {

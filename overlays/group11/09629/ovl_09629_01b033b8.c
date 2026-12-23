@@ -22,10 +22,10 @@ typedef struct {
     Obj33B8 *p04;
 } Arg33B8;
 
-extern void func_01B04748(void *msg);
+extern void EgoChrOvr_mark_done(void *msg);
 extern void EgoListItm_unlink(void *msg);
 
-void ovl_09629_01b033b8(Arg33B8 *a0)
+void draws_sword_chr_glow_task(Arg33B8 *a0)
 {
     void *msg[2];
     Obj33B8 *s0 = a0->p04;
@@ -78,7 +78,7 @@ retry:
             break;
         case 10:
             msg[0] = s0->b50;
-            func_01B04748(&msg[0]);
+            EgoChrOvr_mark_done(&msg[0]);
             s0->timer = 2;
             s0->state++;
             /* fallthrough */

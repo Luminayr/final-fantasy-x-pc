@@ -7,9 +7,9 @@ extern int D_01B01B28;
 extern float D_01B01B30[16][4];
 extern int D_01B01C30[16];
 
-extern void func_01B01360(W3Task *);
+extern void rcef_spark_trail_parent_task(W3Task *);
 
-void func_01B01460(W3Task *t)
+void aqua_breath_trail_hit_check_r5_seq(W3Task *t)
 {
     float pos[4];
     Vec4 diff;
@@ -23,5 +23,5 @@ void func_01B01460(W3Task *t)
             D_01B01C30[i] = 1;
         }
     }
-    func_01B01360(t);
+    rcef_spark_trail_parent_task(t);
 }

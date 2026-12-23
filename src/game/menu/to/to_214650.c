@@ -139,7 +139,6 @@ void TOControlBtlWindow(void)
     }
 }
 
-
 void TODrawBtlWindow(void)
 {
     int i;
@@ -202,7 +201,6 @@ void TOBtlInitStatusWin(void);
 void TOBtlClearHelpText(void);
 void TOBtlInitInfoWin(void);
 void TOBtlInitLimitTimer(void);
-int TOBtlSetNextAction(int, int);
 
 void TOSetBtlActiveChr(int id)
 {
@@ -237,8 +235,6 @@ void TOBtlSetTarget(int i, int a, int b);
 void TOBtlSetDefaultCursorPos(void);
 void TOBtlFinishCommand(void);
 int TOCheckBtlCommandUse(int owner, int item);
-extern void _int_MsSetUseItem(int) __asm__(PORT_SYMBOL("MsSetUseItem"));
-
 
 int TOBtlSetNextAction(int id, int cmd_arg)
 {
@@ -336,7 +332,6 @@ int TOBtlSetNextAction(int id, int cmd_arg)
     }
     return 1;
 }
-
 
 int TOBtlSetPrevAction(void)
 {
@@ -564,7 +559,6 @@ u16 *TOGetSaveWindow(int id, int mode, s32 *out)
     }
     return buf;
 }
-
 
 void TOBtlSetCommand(int idx, int a1, int cmd)
 {
@@ -837,7 +831,7 @@ void _TOBtlGetMainPad(BattleMenuWindow *wk)
         wk->selectedRows[wk->selectionIndex] = wk->cursor;
         wk->selectionIndex++;
         if (wk->selectionIndex < wk->selectionCount) {
-            _int_MsSetUseItem(wk->selectedItems[0]);
+            MsSetUseItem(wk->selectedItems[0]);
             SndPlayClick(1);
             return;
         }
@@ -1012,7 +1006,7 @@ void _TOBtlGetStdPad(BattleMenuWindow *wk)
         wk->selectedRows[wk->selectionIndex] = wk->cursor;
         wk->selectionIndex++;
         if (wk->selectionIndex < wk->selectionCount) {
-            _int_MsSetUseItem(wk->selectedItems[0]);
+            MsSetUseItem(wk->selectedItems[0]);
             SndPlayClick(1);
             return;
         }
@@ -1087,7 +1081,7 @@ void _TOGetPadStatusPrepare(BattleMenuWindow *wk)
         wk->selectedRows[wk->selectionIndex] = wk->cursor;
         wk->selectionIndex++;
         if (wk->selectionIndex < wk->selectionCount) {
-            _int_MsSetUseItem(wk->selectedItems[0]);
+            MsSetUseItem(wk->selectedItems[0]);
             SndPlayClick(1);
             return;
         }

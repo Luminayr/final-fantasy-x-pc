@@ -61,22 +61,22 @@ extern void KeThResHd_Init(struct Pool *, u8, u8);
 extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
 extern void sceVu0AddVector(void *, void *, void *);
 extern void sceVu0CopyVector(void *, void *);
-extern void func_01B0CD88(SceneEffectGroup *object, void *firstEffect, void *secondEffect,
+extern void thors_hammer_arcs_start(SceneEffectGroup *object, void *firstEffect, void *secondEffect,
                           void *firstNode, void *secondNode, void *controller);
-extern void func_01B0FCC8(ParticleTrackerInit *);
+extern void EgoThLine_init(ParticleTrackerInit *);
 extern void func_01B0FD48(void *);
-extern void func_01B0FE70(void *);
-extern void func_01B0FED8(void *);
-extern void func_01B11A10(ParticleNodeInit *);
+extern void EgoThLine_detach(void *);
+extern void EgoGrpPos_init(void *);
+extern void EgoThCst_init(ParticleNodeInit *);
 extern void func_01B11AD0(void *);
 extern void func_01B11CB8(void *);
 extern void EgoThTgt_init(LinkedEffectInit *);
 extern void func_01B11D90(void *);
-extern void func_01B11EE0(void *);
+extern void EgoThTgt_detach(void *);
 extern void EgdBlur2_init(BlurNodeInit *);
 extern void func_01B11FF0(void *);
 extern void func_01B125C0(void *);
-extern void func_01B12628(ColorAndScalarFade *);
+extern void ego_color_scalar_fade_start(ColorAndScalarFade *);
 extern void EgoFlash_init(ColorTransitionInit *);
 extern void EgoFlash_start_fade(ColorTransitionMessage *);
 extern void EgoFlash_start_fade_and_detach(ColorTransitionMessage *);
@@ -257,7 +257,7 @@ typedef union {
     SceneBonePosition bone;
 } SceneCommand_09208;
 
-void ovl_09208_dfa0(EffectUpdate_09208 *update)
+void thors_hammer_scene_task(EffectUpdate_09208 *update)
 {
     /* DEBT(TYPE): unpinned int/ptr locals change regalloc on pinned $2/$3 */
     typedef union { void *p; int i; } RegS;
@@ -405,7 +405,7 @@ dispatch:
         command.slots[0].pointer = node8c00;
         message->slots[1].pointer = &D_01B00CF0;
         command.slots[2].pointer = source7240;
-        func_01B0FED8(message);
+        EgoGrpPos_init(message);
         {
             r17 = &D_01B00CF0;
             message->transform.parent = r17;
@@ -457,7 +457,7 @@ dispatch:
         command.pathParticle.pool = pool0;
         command.pathParticle.p40 = path0;
         command.pathParticle.p48 = characterTransform;
-        func_01B11A10(&message->pathParticle);
+        EgoThCst_init(&message->pathParticle);
         message->pathParticle.parent = (ParticleNode *)&D_01B00D30;
         command.pathParticle.node = particle1;
         command.pathParticle.p4C = linked1;
@@ -465,16 +465,16 @@ dispatch:
         command.pathParticle.pool = pool1;
         command.pathParticle.p40 = path1;
         command.pathParticle.p48 = characterTransform;
-        func_01B11A10(&message->pathParticle);
+        EgoThCst_init(&message->pathParticle);
         message->tracker.parent = (ParticleNode *)&D_01B00D30;
         command.tracker.node = &positionEffect0->tracker;
         command.tracker.particle = particle0;
-        func_01B0FCC8(&message->tracker);
+        EgoThLine_init(&message->tracker);
         message->tracker.parent = (ParticleNode *)&D_01B00D30;
         command.tracker.node = &positionEffect1->tracker;
         command.tracker.particle = particle0;
-        func_01B0FCC8(&message->tracker);
-        func_01B0CD88(&D_01B0BC08, particle0, particle1,
+        EgoThLine_init(&message->tracker);
+        thors_hammer_arcs_start(&D_01B0BC08, particle0, particle1,
                       linked0, linked1, positionEffect0);
         {
 
@@ -1032,7 +1032,7 @@ dispatch:
             message->blurInit.transform = (ComponentTransformNode *)&D_01B00AB0;
             command.blurInit.object = blur;
             EgdBlur2_init(&message->blurInit);
-            START_BLUR_FADE_29(command, message, colorAndScalar, blur, func_01B12628);
+            START_BLUR_FADE_29(command, message, colorAndScalar, blur, ego_color_scalar_fade_start);
             frame = 0;
             object->stateFrames = 0;
             object->state = (u32)(object->state + 1);
@@ -1091,11 +1091,11 @@ dispatch:
             mA4 = particleObject3;
             func_01B1BFD8(&mA4);
             mA8 = positionEffect0;
-            func_01B0FE70(&mA8);
+            EgoThLine_detach(&mA8);
             mAC = positionEffect0;
             func_01B0FD48(&mAC);
             mB0 = positionEffect1;
-            func_01B0FE70(&mB0);
+            EgoThLine_detach(&mB0);
             mB4 = positionEffect1;
             func_01B0FD48(&mB4);
             mB8 = particle0;
@@ -1107,11 +1107,11 @@ dispatch:
             mC4 = particle1;
             func_01B11AD0(&mC4);
             mC8 = linked0;
-            func_01B11EE0(&mC8);
+            EgoThTgt_detach(&mC8);
             mCC = linked0;
             func_01B11D90(&mCC);
             mD0 = linked1;
-            func_01B11EE0(&mD0);
+            EgoThTgt_detach(&mD0);
             mD4 = linked1;
             func_01B11D90(&mD4);
             frame = object->stateFrames;

@@ -22,9 +22,9 @@ extern P8PppMgr g_ovl_mgr;
 extern P8PObj g_ovl_53e0[];
 extern void *g_ovl_ptr_79e0;
 
-extern void fn_ovl_0dc0(P8Task *);
-extern void fn_ovl_0ed0(struct ScriptWork *, int);
-extern void fn_ovl_0f60(struct ScriptWork *, int);
+extern void blizzaga_fury_main_task(P8Task *);
+extern void effect_env_tri_draw_shape1_rot094(struct ScriptWork *, int);
+extern void effect_env_tri_draw_shape8_rot0(struct ScriptWork *, int);
 extern int effect_target_get_chr_id(int);
 extern void effect_target_get_yaw(int);
 extern void effect_target_get_pos(int, void *, int);
@@ -45,7 +45,7 @@ static inline void copy_vec(float *dst, float *src)
     MMI_COPY_VEC_A3(dst, src);
 }
 
-int ovl_09484_0a00(void)
+int blizzaga_fury_scene_init(void)
 {
     float pos[4];
     signed char ids[16];
@@ -66,8 +66,8 @@ int ovl_09484_0a00(void)
     ctx = g_ovl_53e0;
     effect_target_get_yaw(-1);
 
-    g_ovl_dat_0450[30] = fn_ovl_0ed0;
-    g_ovl_dat_04d8[30] = fn_ovl_0f60;
+    g_ovl_dat_0450[30] = effect_env_tri_draw_shape1_rot094;
+    g_ovl_dat_04d8[30] = effect_env_tri_draw_shape8_rot0;
 
     delay = 0;
     for (i = 0; i < g_ovl_dat_0608.total; i++, delay += 45) {
@@ -121,6 +121,6 @@ int ovl_09484_0a00(void)
     fade->start[2] = 0.45f;
 
     effect_set_map_color_mod(1);
-    effect_task_enqueue(effect_task_alloc(fn_ovl_0dc0));
+    effect_task_enqueue(effect_task_alloc(blizzaga_fury_main_task));
     return 0;
 }

@@ -2,18 +2,18 @@
 
 #include "ovl_msg_types.h"
 extern void func_01B05F08(void *);
-extern void func_01B04490(void *);
+extern void EgoChrDraw_init(void *);
 extern void func_01B0C310(void *);
 extern void EgoOptpos_init(void *);
-extern void func_01B03168(void *, void *);
-extern void func_01B03740(void *, void *, void *, void *);
+extern void triumphant_grasp_caster_motion_start(void *, void *);
+extern void triumphant_grasp_grab_start(void *, void *, void *, void *);
 extern void func_01B05728(void *);
 extern void func_01B09708(void *);
-extern void func_01B02DB0(void *, void *, void *);
+extern void triumphant_grasp_scale_start(void *, void *, void *);
 extern void func_01B0D9C0(void *);
 extern void EgoNdPart_free(void *);
 extern void func_01B0DA80(void *);
-extern void func_01B04478(void *);
+extern void EgoChrDraw_mark_done(void *);
 extern void func_01B060B0(void *);
 extern void func_01B05FA8(void *);
 
@@ -67,12 +67,12 @@ typedef struct {
 
 static __inline__ void call_db88(void *p) { void *m = p; EgoNdPart_free(&m); }
 static __inline__ void call_da80(void *p) { void *m = p; func_01B0DA80(&m); }
-static __inline__ void call_4478(void *p) { void *m = p; func_01B04478(&m); }
+static __inline__ void call_4478(void *p) { void *m = p; EgoChrDraw_mark_done(&m); }
 static __inline__ void call_60b0(void *p) { void *m = p; func_01B060B0(&m); }
 static __inline__ void call_5fa8(void *p) { void *m = p; func_01B05FA8(&m); }
 static __inline__ void call_ea88(void *p) { void *m = p; EgoListItm_unlink(&m); }
 
-void func_01B03900(Ctx3900 *a0) {
+void triumphant_grasp_scene_task(Ctx3900 *a0) {
     u8 *r3;
     u8 *v0_;
     float vec[4];
@@ -133,7 +133,7 @@ retry:
                 ((MsgAA58 *)p)->b = (ObjB *)D_01B00B38;
                 ((MsgAA58 *)p)->d = (ObjD *)0xFF;
                 ((MsgAA58 *)&arg.p)->c = (ObjC *)s2;
-                func_01B04490(p);
+                EgoChrDraw_init(p);
             }
 
             {
@@ -166,10 +166,10 @@ retry:
                 }
             }
 
-            func_01B03168(s + 0xFD0, s3);
+            triumphant_grasp_caster_motion_start(s + 0xFD0, s3);
             {
                 void *a3 = s4;
-                func_01B03740(s + 0x11E0, s2, s3, a3);
+                triumphant_grasp_grab_start(s + 0x11E0, s2, s3, a3);
             }
 
             p->b = s1;
@@ -419,7 +419,7 @@ retry:
             /* fallthrough */
         case 31:
             if (*(s32 *)(s + 0x20) <= 0) {
-                func_01B02DB0(s + 0x1750, s + 0x3E0, s + 0x170);
+                triumphant_grasp_scale_start(s + 0x1750, s + 0x3E0, s + 0x170);
                 *(u32 *)(s + 0x18) = 50;
                 goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
             }

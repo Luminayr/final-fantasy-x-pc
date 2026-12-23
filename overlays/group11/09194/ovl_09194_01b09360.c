@@ -8,7 +8,7 @@ extern u8 D_01B00980[];
 extern u8 D_01B00A00[];
 extern TrailHeader D_01B17B90;
 extern u32 func_002ECF38(float);
-extern void func_01B0B508(TrailQuery *);
+extern void EgoRing_get_spans(TrailQuery *);
 
 static inline u32 stripColor(float *base, float *delta, float sample, float opacity)
 {
@@ -20,7 +20,7 @@ static inline u32 stripColor(float *base, float *delta, float sample, float opac
   return ra | bg;
 }
 
-void func_01B09360(void *node, void *unused)
+void EgoLzr_draw_strip(void *node, void *unused)
 {
     /* DEBT(TYPE): unpinned typed locals alter regalloc/order on pinned $3-$6/$9 and r_v0 */
     typedef union { void *p; u32 u; } RegU;
@@ -73,7 +73,7 @@ void func_01B09360(void *node, void *unused)
     {
       TrailRing *ring = &effect->trail->ring;
       query.ring = ring;
-      func_01B0B508(&query);
+      EgoRing_get_spans(&query);
       n_s1 = ring->count;
       if (n_s1 >= 16)
       {

@@ -38,7 +38,7 @@ typedef struct { void *a; void *b; void *c; void *d; int e; int f; } ArgsAD20;
 typedef struct { void *a; int b; } ArgsPI;
 typedef struct { void *a; int b; float c; } ArgsPIF;
 
-extern u8 D_01B01708[];
+extern u8 ego_multi_hit_strike_damage_fade_task_095s[];
 extern u8 D_01B00940[];
 extern u8 D_01B00958[];
 extern u8 D_01B00978[];
@@ -66,7 +66,7 @@ extern void fn_ovl_ace8(void *);
 extern void fn_ovl_6008(void *);
 extern void EgoBgVal_start_fade(void *);
 
-void ovl_09140_1818(Arg09140 *arg0)
+void waterga_start(Arg09140 *arg0)
 {
     union {
         void *m0[10];
@@ -83,7 +83,7 @@ void ovl_09140_1818(Arg09140 *arg0)
     } a;
 
     a.c540.a = arg0;
-    a.c540.b = D_01B01708;
+    a.c540.b = ego_multi_hit_strike_damage_fade_task_095s;
     a.c540.c = arg0;
     EgoTask_init(&a.c540);
 

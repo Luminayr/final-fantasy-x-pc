@@ -30,8 +30,8 @@ extern int D_01B0C7C0;
 int func_01B023D8(int);
 int func_01B02408(int);
 int effect_camera_get_active_index(void);
-void func_01B02780(int);
-SceneCamera *func_01B02810(int);
+void effect_camera_set_active(int);
+SceneCamera *scene_camera_get_slot(int);
 void vec3_dir_to_pitch_yaw(float *, float *, float *);
 void effect_camera_track_set_table(SceneCamera *, int, Vec3 *, int, int);
 void effect_camera_roll_set_table(SceneCamera *, float *, int, int);
@@ -54,15 +54,15 @@ static inline void wrap_add(float *p, float d)
     *p = v;
 }
 
-#define SHARED_FN func_01B02D80
+#define SHARED_FN scene_camera_debug_edit_update
 #define SHARED_S1 func_01B023D8
 #define SHARED_S2 func_01B02408
 #define SHARED_S3 D_01B0B520
 #define SHARED_S4 D_01B0B548
 #define SHARED_S5 effect_camera_get_active_index
-#define SHARED_S6 func_01B02780
+#define SHARED_S6 effect_camera_set_active
 #define SHARED_S7 D_01B000E0
-#define SHARED_S8 func_01B02810
+#define SHARED_S8 scene_camera_get_slot
 #define SHARED_S9 D_01B0B558
 #define SHARED_S10 D_01B0B568
 #define SHARED_S11 vec3_dir_to_pitch_yaw

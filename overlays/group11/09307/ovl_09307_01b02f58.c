@@ -103,7 +103,7 @@ extern void func_01B0A2C8(void *);
 extern void func_01B05010(void *);
 extern void func_01B04F68(void *);
 extern void func_01B055C0(void *);
-extern void func_01B02E58(void *);
+extern void ego_regurgitate_spit_start(void *);
 extern void EgoChrAng_init(void *);
 extern void func_01B0D930(void *);
 extern void func_01B0D968(void *);
@@ -121,7 +121,7 @@ typedef union {
     u32 u;
 } Reg2F58; /* DEBT(TYPE): unpinned split shifts $v0/$v1 parity in case 0 and case 10 */
 
-void func_01B02F58(Task_09307_01b02f58 *task)
+void ego_regurgitate_scene_task(Task_09307_01b02f58 *task)
 {
     Reg2F58 hv1b;
     Reg2F58 r2;
@@ -264,7 +264,7 @@ void func_01B02F58(Task_09307_01b02f58 *task)
             }
         }
 
-        func_01B02E58(D_01B02080);
+        ego_regurgitate_spit_start(D_01B02080);
         r2.u = 10;
         work->state = r2.u;
         goto case10_body; /* DEBT(GOTO): skip redundant address setup on fallthrough to case 10 */
@@ -282,7 +282,7 @@ void func_01B02F58(Task_09307_01b02f58 *task)
         p8[0].ptr = D_01B00AC0;
         p8[2].ptr = D_01B007E0;
         p8[1].ptr = p4;
-        func_01B03EE0(p8);
+        effect_calc_target_group_center(p8);
 
         {
             Word *a0;

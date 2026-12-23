@@ -8,7 +8,7 @@ extern float D_01B00764;
 extern HeapMgr D_01B007B8;
 
 
-int func_01B03820(Slot80 *p)
+int death_fury_ppp_step_part(Slot80 *p)
 {
     float s;
 

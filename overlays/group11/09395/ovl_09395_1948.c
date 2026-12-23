@@ -10,17 +10,17 @@ extern s32 D_01B01004;
 extern s32 D_01B011EC;
 extern s32 D_01B011F8;
 
-extern void func_01B01358(void);
-extern void func_01B01410(float);
+extern void effect_chr_build_mdc_delhide(void);
+extern void mega_death_draw_glow_model(float);
 
-int func_01B01948(void)
+int reaper_fade_init(void)
 {
-    func_01B01358();
+    effect_chr_build_mdc_delhide();
     D_01B01000 = 1.0f;
     return 1;
 }
 
-int func_01B01978(void)
+int mega_death_fade_update(void)
 {
     if (D_01B011EC >= 61 || (D_01B00F6C != 0 && D_01B011F8 >= 186)) {
         if (Sg_GetCurExecFrames()) {
@@ -32,7 +32,7 @@ int func_01B01978(void)
             float v = D_01B01000;
             Ch_SetTransparent(p, v, 0);
         }
-        func_01B01410(D_01B01000);
+        mega_death_draw_glow_model(D_01B01000);
         if (D_01B01000 == 0.0f) {
             D_01B01004 = 1;
             return 0;
