@@ -28,7 +28,7 @@ void rcbgModelInit(void *p) {
     o->draw = rcbgModelDraw;
     o->flags = 0;
     o->data = 0;
-    func_002EF0D0(o->drawState.bytes, 0, 0x70);
+    func_002EF0D0(&o->drawState, 0, sizeof(o->drawState));
     rcBBoxInit(&o->v90);
     o->fB0 = o->fB4 = o->fB8 = o->fBC = 0.0f;
     sceVu0UnitMatrix(o->matC0);
@@ -53,7 +53,7 @@ void rcbgModelCreate(S2Vt *o, RcModelDesc *desc) {
     s32 total_size;
     RcModelHdr *hdr;
     u8 *ptr;
-    RcDrawSetup *sub;
+    OpMdDrawReq *sub;
     uptr v0_tmp;
 
     for (i = 0; i < desc->num_parts; i++) {
@@ -128,33 +128,30 @@ void rcbgModelCreate(S2Vt *o, RcModelDesc *desc) {
             s32 c1c;
             void *p30;
             void *p20;
-            sptr p04;
+            void *p04;
             u8 c44;
             u8 c80;
             ph->b00 = neg1;
             c1c = 0x1C;
             ph->type = neg1;
-            sub = &o->drawState.setup;
-            sub->w00 = c1c;
+            sub = &o->drawState.request;
+            sub->flags = c1c;
             p20 = g_RcbgScreenWorldMatrix;
-            p04 = (sptr)g_SgPacketPtr;
+            p04 = g_SgPacketPtr;
             p30 = g_RcbgViewWorldMatrix;
             c44 = 0x44;
             o->data = hdr;
             c80 = 0x80;
-            sub->p30 = p30;
-            sub->p04 = p04;
-            sub->b08 = c44;
-            sub->b09 = 0;
-            sub->b0A = 0;
-            sub->h0C = 0;
-            sub->h0E = 0;
-            sub->w10 = 0;
-            sub->w14 = 0;
-            sub->c18[0] = sub->c18[1] = sub->c18[2] = sub->c18[3] = c80;
-            sub->p20 = p20;
+            sub->viewMatrix = p30;
+            sub->workBuffer = p04;
+            sub->drawId = c44;
+            sub->x0A = 0;
+            sub->textureOffsets.packed = 0;
+            sub->uv.packed = 0;
+            sub->color.channel[0] = sub->color.channel[1] = sub->color.channel[2] = sub->color.channel[3] = c80;
+            sub->matrix = p20;
         }
     }
-    sub->c1C[0] = sub->c1C[1] = sub->c1C[2] = sub->c1C[3] = 0;
-    sub->w44 = 0;
+    sub->specular = 0;
+    sub->secondMatrix = 0;
 }

@@ -680,7 +680,7 @@ void rcbgGuideUpdateEx(struct W3Sub *sub, int a)
     float blink;
     float ca;
     W3Pool *pool;
-    RcDrawSetup *setup;
+    OpMdDrawReq *setup;
 
     m = Guide_MeshObject(sub);
     if (m == 0) {
@@ -695,12 +695,12 @@ void rcbgGuideUpdateEx(struct W3Sub *sub, int a)
         return;
     }
     alpha = (float)g_RcbgGuideFadeAlpha * (1.0f / 128.0f);
-    setup = &m->drawState.setup;
-    setup->b08 = 0x48;
-    setup->c18[0] = 0x20;
-    setup->c18[1] = 0x20;
-    setup->c18[2] = 0x40;
-    setup->c18[3] = (g_RcbgGuideFadeAlpha * 0x60) / 128;
+    setup = &m->drawState.request;
+    setup->drawId = (setup->drawId & 0xFF00) | 0x48;
+    setup->color.channel[0] = 0x20;
+    setup->color.channel[1] = 0x20;
+    setup->color.channel[2] = 0x40;
+    setup->color.channel[3] = (g_RcbgGuideFadeAlpha * 0x60) / 128;
     m->drawState.request.flags &= ~8;
     pool = (W3_CORE() != 0) ? W3_CORE()->pool : 0;
     zoom = pool->fFC;

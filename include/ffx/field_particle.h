@@ -154,28 +154,6 @@ typedef struct RcQuad {
     s16 uv[4][2];
 } RcQuad;
 
-/* The model constructor writes draw ID and color components byte by byte. */
-typedef struct RcDrawSetup {
-    s32 w00;
-    sptr p04;
-    u8 b08;
-    u8 b09;
-    u8 b0A;
-    u8 b0B;
-    s16 h0C;
-    s16 h0E;
-    s32 w10;
-    s32 w14;
-    u8 c18[4];
-    u8 c1C[4];
-    void *p20;
-    u8 pad24[0xC];
-    void *p30;
-    u8 pad34[0x10];
-    s32 w44;
-    u8 pad48[0x28];
-} RcDrawSetup;
-
 typedef struct S2Vt {
     u32 id;
     void (*destroy)(void *);
@@ -186,8 +164,7 @@ typedef struct S2Vt {
     u8 pad18[8];
     union {
         OpMdDrawReq request;
-        RcDrawSetup setup;
-        u8 bytes[0x70];       /* complete block read by rcbgModelLoad */
+        u32 words[0x70 / 4];  /* size of the block in a file, see rcbgModelLoad */
     } drawState;
     W3Obj20 v90;
     float fB0, fB4, fB8, fBC;

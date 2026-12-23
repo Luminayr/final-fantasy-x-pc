@@ -188,14 +188,47 @@ void rcbgLayerLoadCalcCenter(W3Voice *v) {
     v->f50 = hh;
 }
 
+/* The file holds the draw request as it lay in the memory of the PS2. */
+static void rcbgModelSetRequest(OpMdDrawReq *request, const u32 *words)
+{
+    func_002EF0D0(request, 0, sizeof(*request));
+    request->flags = words[0];
+    request->workBuffer = DISC_PTR(void, words[1]);
+    request->drawId = words[2];
+    request->x0A = words[2] >> 16;
+    request->textureOffsets.packed = words[3];
+    request->uv.packed = words[4] | (u64)words[5] << 32;
+    request->color.packed = words[6];
+    request->specular = words[7];
+    request->matrix = DISC_PTR(void, words[8]);
+    request->lightColors = DISC_PTR(struct Vec4, words[9]);
+    request->lightPositions = DISC_PTR(struct Vec4, words[10]);
+    request->localMatrix = DISC_PTR(void, words[11]);
+    request->viewMatrix = DISC_PTR(void, words[12]);
+    request->packet = DISC_PTR(u8, words[13]);
+    request->geometry.tables.points = DISC_PTR(struct T6_LtPt, words[14]);
+    request->geometry.tables.normals = DISC_PTR(void, words[15]);
+    request->x40 = words[16];
+    request->secondMatrix = DISC_PTR(void, words[17]);
+    request->x48 = words[18];
+    request->baseLevel = words[19];
+    request->lightLevel = words[19] >> 8;
+    request->left = words[20];
+    request->right = words[20] >> 16;
+    request->top = words[21];
+    request->bottom = words[21] >> 16;
+}
+
 void rcbgModelLoad(S2Vt *o, W3Reader *r) {
     int n;
+    u32 words[0x70 / 4];
 
     rcdtParseGetBin(r, &o->flags, 4);
     rcdtParseGetBin(r, &n, 4);
     o->data = _rcAlloc(n, g_RcbgLoadSrcFileName, 0x12B);
     rcdtParseGetBin(r, o->data, n);
-    rcdtParseGetBin(r, o->drawState.bytes, 0x70);
+    rcdtParseGetBin(r, words, sizeof(words));
+    rcbgModelSetRequest(&o->drawState.request, words);
     rcdtParseGetBin(r, &o->v90, 0x20);
     rcdtParseGetBin(r, &o->fB0, 0x10);
     rcdtParseGetBin(r, o->matC0, 0x40);
