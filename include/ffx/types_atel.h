@@ -968,8 +968,7 @@ typedef struct EvGameState {
     int (*allowSignal)(void);
     AtelBreakpoint breakpoints[4];
     struct {
-        unsigned b0 : 8;
-        unsigned b1 : 8;
+        u8 b0, b1; /* bit-fields in the decomp; MSVC pads those to 32 bits */
         u8 pad[6];
     } subA4[32];
     Pair32 pairs1A4[8];

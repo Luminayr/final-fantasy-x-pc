@@ -186,7 +186,8 @@ typedef struct Sys597F00 { /* DEBT(NAME): named after g_YiRenderWork; large obje
     s32 wBCB24;
     u8 pad_BCB28[0x24];
     YiPaletteTransform palette;
-    u8 pad_BCB74[0x426C];
+    u8 pad_BCB74[0xC];
+    u8 savedState[0x4260] __attribute__((aligned(16))); /* YiSaveSys in yi_171EF0.c */
     u32 wC0DE0;
     float fC0DE4;
     float fC0DE8;

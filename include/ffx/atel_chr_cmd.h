@@ -59,7 +59,7 @@ void Sg_MemSetMoveHeapStartAddr(void *payload);
 typedef struct MemBlk {
     struct MemBlk *end;
     struct MemBlk *next;
-    u16 sum;
+    u32 sum : 16; /* u32 like the rest, so that all compilers put it into the same word */
     u32 name_idx : 11;
     u32 sub_kind : 5;
     u32 kind : 4;

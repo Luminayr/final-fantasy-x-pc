@@ -678,7 +678,7 @@ extern char g_SqsMusicSizeErrFmt[]; /* "Music Data Size Error !! ( Size = 0x%8.8
 
 /* @@T6_INSERT@@ */
 
-extern DISC_WORD(PppPdt) *g_AbmapPppPartTable;
+extern DISC_WORD(DISC_WORD(PppPdt)) g_AbmapPppPartTable; /* g_AbmapPppHeapCfg.parts */
 
 /* Two-byte language codes embedded in writable host paths. */
 enum {

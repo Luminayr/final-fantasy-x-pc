@@ -1163,7 +1163,7 @@ int Native_70a4_btlMotionDispose(void) {
 
 typedef struct {
     float f0[4];
-    u8 pad10[0x212D - 0x10];
+    u8 pad10[__builtin_offsetof(GameState, f212D) - 0x10];
     u8 f212D;
 } GameState7510;
 extern GameState7510 _gs_7510 __asm__(PORT_SYMBOL("D_003172F0"));

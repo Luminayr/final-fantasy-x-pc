@@ -61,13 +61,6 @@ typedef struct {
     u8 bBEC;
 } BtlChr1DFD60;
 
-typedef struct {
-    u8 pad0[0x1759];
-    u8 b1759;
-    u8 pad175A[2];
-    u32 w175C[280];
-} Gs1DFD60;
-
 u32 MsChrSeGet(u32 id, int idx)
 {
     u32 res = 0;
@@ -116,10 +109,10 @@ u32 MsChrSeGet(u32 id, int idx)
         switch (v & 0xF000) {
         case 0x1000:
             {
-                Gs1DFD60 *gs = (Gs1DFD60 *)&D_003172F0;
+                GameState *gs = &D_003172F0;
                 v &= 0xFF;
                 v += add;
-                if (gs->b1759 != 0 && v < 10) {
+                if (gs->f1759 != 0 && v < 10) {
                     res = gs->w175C[id * 10 + v];
                 }
             }

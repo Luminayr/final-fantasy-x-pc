@@ -83,7 +83,7 @@ typedef struct {
 } To169278Ent;
 
 typedef struct {
-    u8 pad00[0x14];
+    void (*hooks[5])(void); /* g_HddMenuEnterFunc and the four symbols after it */
     s32 w14;
     s32 w18;
     s32 w1C;

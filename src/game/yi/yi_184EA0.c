@@ -4,6 +4,7 @@
 #include "ffx/model_work.h"
 #include "ffx/model_draw.h"
 #include "ffx/yi_snd_req.h"
+#include "ffx/yi_map.h"
 
 void Sg_MFIFOSync(void);
 void FlushCache();
@@ -507,7 +508,6 @@ int yiPacketConvToOMD_DRAWACC(void *a0, YiMesh1854D8 *a1, float *a2, float *a3, 
     return 0;
 }
 
-extern u8 g_YiRenderWork[];
 extern char g_YiGuiFogTitleStr[];
 extern char g_YiGuiFogRedLabel[];
 extern char g_YiGuiFogDecButtonLabel[];
@@ -538,9 +538,9 @@ extern void func_20324B8(int x);
 extern void func_2032970(const char *fmt, int v);
 
 typedef struct {
-    u8 pad00[0x67F20];
+    u8 pad00[__builtin_offsetof(Sys597F00, w67F20)];
     u32 flags;
-    u8 pad67F24[0x44C];
+    u8 pad67F24[__builtin_offsetof(Sys597F00, b68370) - __builtin_offsetof(Sys597F00, w67F24)];
     u8 r;
     u8 g;
     u8 b;
@@ -582,7 +582,7 @@ int yiGui_setfogparam_proc(void *win, int msg, int param)
         func_202F740(win, 0x16, g_YiGuiFogDecButtonLabel, 0x40, 0x37, 0x10, 0xA);
         func_202F740(win, 0x17, g_YiGuiFogIncButtonLabel, 0x80, 0x37, 0x10, 0xA);
         func_202F740(win, 0x19, g_YiGuiFogToggleEmptyLabel, 0, 0x42, 0x80, 0xA);
-        if (((YiFogCtx *)g_YiRenderWork)->flags & 8) {
+        if (((YiFogCtx *)&g_YiRenderWork)->flags & 8) {
             func_202EEE0(win, 0x19, g_YiGuiFogDisableStr);
         } else {
             func_202EEE0(win, 0x19, g_YiGuiFogEnableStr);
@@ -591,13 +591,13 @@ int yiGui_setfogparam_proc(void *win, int msg, int param)
     }
     case 0x8006:
         if (param == 0x19) {
-            if (((YiFogCtx *)g_YiRenderWork)->flags & 8) {
-                ((YiFogCtx *)g_YiRenderWork)->flags ^= 8;
+            if (((YiFogCtx *)&g_YiRenderWork)->flags & 8) {
+                ((YiFogCtx *)&g_YiRenderWork)->flags ^= 8;
             } else {
-                ((YiFogCtx *)g_YiRenderWork)->flags |= 8;
+                ((YiFogCtx *)&g_YiRenderWork)->flags |= 8;
             }
         }
-        if (((YiFogCtx *)g_YiRenderWork)->flags & 8) {
+        if (((YiFogCtx *)&g_YiRenderWork)->flags & 8) {
             func_202EEE0(win, 0x19, g_YiGuiFogDisableStr);
         } else {
             func_202EEE0(win, 0x19, g_YiGuiFogEnableStr);
@@ -606,203 +606,203 @@ int yiGui_setfogparam_proc(void *win, int msg, int param)
     case 0x8005:
         switch (param) {
         case 2:
-            if (((YiFogCtx *)g_YiRenderWork)->r != 0) {
-                ((YiFogCtx *)g_YiRenderWork)->r--;
+            if (((YiFogCtx *)&g_YiRenderWork)->r != 0) {
+                ((YiFogCtx *)&g_YiRenderWork)->r--;
             }
             break;
         case 3:
-            if (((YiFogCtx *)g_YiRenderWork)->r < 0xFF) {
-                ((YiFogCtx *)g_YiRenderWork)->r++;
+            if (((YiFogCtx *)&g_YiRenderWork)->r < 0xFF) {
+                ((YiFogCtx *)&g_YiRenderWork)->r++;
             }
             break;
         case 6:
-            if (((YiFogCtx *)g_YiRenderWork)->g != 0) {
-                ((YiFogCtx *)g_YiRenderWork)->g--;
+            if (((YiFogCtx *)&g_YiRenderWork)->g != 0) {
+                ((YiFogCtx *)&g_YiRenderWork)->g--;
             }
             break;
         case 7:
-            if (((YiFogCtx *)g_YiRenderWork)->g < 0xFF) {
-                ((YiFogCtx *)g_YiRenderWork)->g++;
+            if (((YiFogCtx *)&g_YiRenderWork)->g < 0xFF) {
+                ((YiFogCtx *)&g_YiRenderWork)->g++;
             }
             break;
         case 0xA:
-            if (((YiFogCtx *)g_YiRenderWork)->b != 0) {
-                ((YiFogCtx *)g_YiRenderWork)->b--;
+            if (((YiFogCtx *)&g_YiRenderWork)->b != 0) {
+                ((YiFogCtx *)&g_YiRenderWork)->b--;
             }
             break;
         case 0xB:
-            if (((YiFogCtx *)g_YiRenderWork)->b < 0xFF) {
-                ((YiFogCtx *)g_YiRenderWork)->b++;
+            if (((YiFogCtx *)&g_YiRenderWork)->b < 0xFF) {
+                ((YiFogCtx *)&g_YiRenderWork)->b++;
             }
             break;
         case 0xE:
-            v = (int)((YiFogCtx *)g_YiRenderWork)->f374;
+            v = (int)((YiFogCtx *)&g_YiRenderWork)->f374;
             if (v > 0) {
                 v--;
             }
-            ((YiFogCtx *)g_YiRenderWork)->f374 = (float)v;
+            ((YiFogCtx *)&g_YiRenderWork)->f374 = (float)v;
             break;
         case 0xF:
-            v = (int)((YiFogCtx *)g_YiRenderWork)->f374;
+            v = (int)((YiFogCtx *)&g_YiRenderWork)->f374;
             if (v < 0xFF) {
                 v++;
             }
-            ((YiFogCtx *)g_YiRenderWork)->f374 = (float)v;
+            ((YiFogCtx *)&g_YiRenderWork)->f374 = (float)v;
             break;
         case 0x12:
-            v = (int)((YiFogCtx *)g_YiRenderWork)->f378;
+            v = (int)((YiFogCtx *)&g_YiRenderWork)->f378;
             if (v > 0) {
                 v--;
             }
-            ((YiFogCtx *)g_YiRenderWork)->f378 = (float)v;
+            ((YiFogCtx *)&g_YiRenderWork)->f378 = (float)v;
             break;
         case 0x13:
-            v = (int)((YiFogCtx *)g_YiRenderWork)->f378;
+            v = (int)((YiFogCtx *)&g_YiRenderWork)->f378;
             if (v < 9999) {
                 v++;
             }
-            ((YiFogCtx *)g_YiRenderWork)->f378 = (float)v;
+            ((YiFogCtx *)&g_YiRenderWork)->f378 = (float)v;
             break;
         case 0x16:
-            v = (int)((YiFogCtx *)g_YiRenderWork)->f37C;
+            v = (int)((YiFogCtx *)&g_YiRenderWork)->f37C;
             if (v > 0) {
                 v--;
             }
-            ((YiFogCtx *)g_YiRenderWork)->f37C = (float)v;
+            ((YiFogCtx *)&g_YiRenderWork)->f37C = (float)v;
             break;
         case 0x17:
-            v = (int)((YiFogCtx *)g_YiRenderWork)->f37C;
+            v = (int)((YiFogCtx *)&g_YiRenderWork)->f37C;
             if (v < 9999) {
                 v++;
             }
-            ((YiFogCtx *)g_YiRenderWork)->f37C = (float)v;
+            ((YiFogCtx *)&g_YiRenderWork)->f37C = (float)v;
             break;
         }
-        yiRender_setfogparam(g_YiRenderWork);
-        yiRender_setupparamGS(g_YiRenderWork);
+        yiRender_setfogparam(&g_YiRenderWork);
+        yiRender_setupparamGS(&g_YiRenderWork);
         break;
     case 0x8009:
         switch (param) {
         case 2:
-            if (((YiFogCtx *)g_YiRenderWork)->r > 10) {
-                ((YiFogCtx *)g_YiRenderWork)->r -= 10;
+            if (((YiFogCtx *)&g_YiRenderWork)->r > 10) {
+                ((YiFogCtx *)&g_YiRenderWork)->r -= 10;
             } else {
-                ((YiFogCtx *)g_YiRenderWork)->r = 0;
+                ((YiFogCtx *)&g_YiRenderWork)->r = 0;
             }
             break;
         case 3:
-            if (((YiFogCtx *)g_YiRenderWork)->r < 245) {
-                ((YiFogCtx *)g_YiRenderWork)->r += 10;
+            if (((YiFogCtx *)&g_YiRenderWork)->r < 245) {
+                ((YiFogCtx *)&g_YiRenderWork)->r += 10;
             } else {
-                ((YiFogCtx *)g_YiRenderWork)->r = 255;
+                ((YiFogCtx *)&g_YiRenderWork)->r = 255;
             }
             break;
         case 6:
-            if (((YiFogCtx *)g_YiRenderWork)->g > 10) {
-                ((YiFogCtx *)g_YiRenderWork)->g -= 10;
+            if (((YiFogCtx *)&g_YiRenderWork)->g > 10) {
+                ((YiFogCtx *)&g_YiRenderWork)->g -= 10;
             } else {
-                ((YiFogCtx *)g_YiRenderWork)->g = 0;
+                ((YiFogCtx *)&g_YiRenderWork)->g = 0;
             }
             break;
         case 7:
-            if (((YiFogCtx *)g_YiRenderWork)->g < 245) {
-                ((YiFogCtx *)g_YiRenderWork)->g += 10;
+            if (((YiFogCtx *)&g_YiRenderWork)->g < 245) {
+                ((YiFogCtx *)&g_YiRenderWork)->g += 10;
             } else {
-                ((YiFogCtx *)g_YiRenderWork)->g = 255;
+                ((YiFogCtx *)&g_YiRenderWork)->g = 255;
             }
             break;
         case 0xA:
-            if (((YiFogCtx *)g_YiRenderWork)->b > 10) {
-                ((YiFogCtx *)g_YiRenderWork)->b -= 10;
+            if (((YiFogCtx *)&g_YiRenderWork)->b > 10) {
+                ((YiFogCtx *)&g_YiRenderWork)->b -= 10;
             } else {
-                ((YiFogCtx *)g_YiRenderWork)->b = 0;
+                ((YiFogCtx *)&g_YiRenderWork)->b = 0;
             }
             break;
         case 0xB:
-            if (((YiFogCtx *)g_YiRenderWork)->b < 245) {
-                ((YiFogCtx *)g_YiRenderWork)->b += 10;
+            if (((YiFogCtx *)&g_YiRenderWork)->b < 245) {
+                ((YiFogCtx *)&g_YiRenderWork)->b += 10;
             } else {
-                ((YiFogCtx *)g_YiRenderWork)->b = 255;
+                ((YiFogCtx *)&g_YiRenderWork)->b = 255;
             }
             break;
         case 0xE:
-            v = (int)((YiFogCtx *)g_YiRenderWork)->f374;
+            v = (int)((YiFogCtx *)&g_YiRenderWork)->f374;
             if (v > 10) {
                 v -= 10;
             } else {
                 v = 0;
             }
-            ((YiFogCtx *)g_YiRenderWork)->f374 = (float)v;
+            ((YiFogCtx *)&g_YiRenderWork)->f374 = (float)v;
             break;
         case 0xF:
-            v = (int)((YiFogCtx *)g_YiRenderWork)->f374;
+            v = (int)((YiFogCtx *)&g_YiRenderWork)->f374;
             if (v < 245) {
                 v += 10;
             } else {
                 v = 255;
             }
-            ((YiFogCtx *)g_YiRenderWork)->f374 = (float)v;
+            ((YiFogCtx *)&g_YiRenderWork)->f374 = (float)v;
             break;
         case 0x12:
-            v = (int)((YiFogCtx *)g_YiRenderWork)->f378;
+            v = (int)((YiFogCtx *)&g_YiRenderWork)->f378;
             if (v > 10) {
                 v -= 10;
             } else {
                 v = 0;
             }
-            ((YiFogCtx *)g_YiRenderWork)->f378 = (float)v;
+            ((YiFogCtx *)&g_YiRenderWork)->f378 = (float)v;
             break;
         case 0x13:
-            v = (int)((YiFogCtx *)g_YiRenderWork)->f378;
+            v = (int)((YiFogCtx *)&g_YiRenderWork)->f378;
             if (v < 9989) {
                 v += 10;
             } else {
                 v = 9999;
             }
-            ((YiFogCtx *)g_YiRenderWork)->f378 = (float)v;
+            ((YiFogCtx *)&g_YiRenderWork)->f378 = (float)v;
             break;
         case 0x16:
-            v = (int)((YiFogCtx *)g_YiRenderWork)->f37C;
+            v = (int)((YiFogCtx *)&g_YiRenderWork)->f37C;
             if (v > 10) {
                 v -= 10;
             } else {
                 v = 0;
             }
-            ((YiFogCtx *)g_YiRenderWork)->f37C = (float)v;
+            ((YiFogCtx *)&g_YiRenderWork)->f37C = (float)v;
             break;
         case 0x17:
-            v = (int)((YiFogCtx *)g_YiRenderWork)->f37C;
+            v = (int)((YiFogCtx *)&g_YiRenderWork)->f37C;
             if (v < 9989) {
                 v += 10;
             } else {
                 v = 9999;
             }
-            ((YiFogCtx *)g_YiRenderWork)->f37C = (float)v;
+            ((YiFogCtx *)&g_YiRenderWork)->f37C = (float)v;
             break;
         }
-        yiRender_setfogparam(g_YiRenderWork);
-        yiRender_setupparamGS(g_YiRenderWork);
+        yiRender_setfogparam(&g_YiRenderWork);
+        yiRender_setupparamGS(&g_YiRenderWork);
         break;
     case 0x8011: {
         int val;
         func_20324F0(2);
         func_20324B8(0x54);
-        func_2032970(g_YiGuiFogColorFmt, ((YiFogCtx *)g_YiRenderWork)->r);
+        func_2032970(g_YiGuiFogColorFmt, ((YiFogCtx *)&g_YiRenderWork)->r);
         func_20324F0(0xD);
         func_20324B8(0x54);
-        func_2032970(g_YiGuiFogColorFmt, ((YiFogCtx *)g_YiRenderWork)->g);
+        func_2032970(g_YiGuiFogColorFmt, ((YiFogCtx *)&g_YiRenderWork)->g);
         func_20324F0(0x18);
         func_20324B8(0x54);
-        func_2032970(g_YiGuiFogColorFmt, ((YiFogCtx *)g_YiRenderWork)->b);
-        val = (int)((YiFogCtx *)g_YiRenderWork)->f374;
+        func_2032970(g_YiGuiFogColorFmt, ((YiFogCtx *)&g_YiRenderWork)->b);
+        val = (int)((YiFogCtx *)&g_YiRenderWork)->f374;
         func_20324F0(0x23);
         func_20324B8(0x54);
         func_2032970(g_YiGuiFogRangeValueFmt, val);
-        val = (int)((YiFogCtx *)g_YiRenderWork)->f378;
+        val = (int)((YiFogCtx *)&g_YiRenderWork)->f378;
         func_20324F0(0x2E);
         func_20324B8(0x54);
         func_2032970(g_YiGuiFogRangeValueFmt, val);
-        val = (int)((YiFogCtx *)g_YiRenderWork)->f37C;
+        val = (int)((YiFogCtx *)&g_YiRenderWork)->f37C;
         func_20324F0(0x39);
         func_20324B8(0x54);
         func_2032970(g_YiGuiFogRangeValueFmt, val);

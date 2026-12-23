@@ -189,10 +189,10 @@ do_reload:
             DBG.hA = 0;
             DBG.w40 = 0;
             {
-                u8 *cs = (u8 *)owu_chr_status;
-                for (i = 0; i < 0xF0; i++, cs += 0x20) {
-                    cs[0x14] = 0xFF;
-                    cs[0x15] = 0xFF;
+                OpCharacterStatus *cs = owu_chr_status;
+                for (i = 0; i < 0xF0; i++, cs++) {
+                    cs->mdcSlot[0] = 0xFF;
+                    cs->mdcSlot[1] = 0xFF;
                 }
             }
             {

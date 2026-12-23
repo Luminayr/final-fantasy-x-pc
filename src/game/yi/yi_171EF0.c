@@ -1243,7 +1243,7 @@ typedef struct {
 } YiObjSave;
 
 typedef struct {
-    u8 pad_00000[0x67F20];
+    u8 pad_00000[__builtin_offsetof(Sys597F00, w67F20)];
     u32 w67F20;
     u8 pad_67F24[0x30C];
     float f68230[4];
@@ -1254,9 +1254,9 @@ typedef struct {
     float f68378;
     float f6837C;
     float f68380[4];
-    u8 pad_68390[0x440];
+    u8 pad_68390[__builtin_offsetof(Sys597F00, ent) - __builtin_offsetof(Sys597F00, f68390)];
     YiObjCur cur[128];
-    u8 pad_6E7D0[0x4E3B0];
+    u8 pad_6E7D0[__builtin_offsetof(Sys597F00, savedState) - __builtin_offsetof(Sys597F00, ent) - 128 * sizeof(YiObjCur)];
     u32 save_w67F20;
     u8 pad_BCB84[0xC];
     float save_f68230[4];

@@ -286,10 +286,8 @@ void MovieViewer_PlayLoop(void)
         }
     }
     {
-        typedef struct { u8 pad[0x84]; void (*f84)(int); } Vt84;
         int dead_a, dead_b;
-        Vt84 *vt = (Vt84 *)&D_0078E498;
-        vt->f84((s8)TkGetFFXCofingAdrs()[0xF]);
+        D_0078E498.f84((s8)TkGetFFXCofingAdrs()[0xF]);
     }
     MovieSetDolbyFromSaveOption();
 

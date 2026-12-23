@@ -224,14 +224,6 @@ int MsGetGuardChr(int id1, int id2) {
     return (best_id < 0) ? id2 : best_id;
 }
 
-typedef struct {
-    u8 pad0[0x1FF8];
-    s32 w1FF8;
-    u8 pad1FFC[0x212A - 0x1FFC];
-    u8 b212A;
-    u8 b212B;
-} BtlWork14F0;
-
 int MsCalcCommandTarget(int a0, u8 *a1, u8 *a2, BattleActionData *a3, int a4, int *a5, int *a6) {
     int sp0;
     int hit_total = *a6;
@@ -286,7 +278,7 @@ int MsCalcCommandTarget(int a0, u8 *a1, u8 *a2, BattleActionData *a3, int a4, in
                 }
                 new_mask |= 1 << cover_id;
                 if (i != cover_id) {
-                    ((BtlWork14F0 *)&D_003172F0)->b212B = 1;
+                    D_003172F0.f212B = 1;
                     chr = MsGetChr(cover_id);
                     chr->params.guardAttackerId = a0;
                     chr->params.guardedId = i;
@@ -333,9 +325,9 @@ int MsCalcCommandTarget(int a0, u8 *a1, u8 *a2, BattleActionData *a3, int a4, in
         }
     }
     if (reflect_mask != 0) {
-        ((BtlWork14F0 *)&D_003172F0)->b212A = 1;
+        D_003172F0.f212A = 1;
     }
-    ((BtlWork14F0 *)&D_003172F0)->w1FF8 = new_mask;
+    D_003172F0.f1FF8 = new_mask;
     *a5 = new_mask;
     *a6 = hit_total;
     return reflect_mask;

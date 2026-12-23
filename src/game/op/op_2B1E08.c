@@ -573,8 +573,7 @@ static inline void link_ordered_packet(OpChain10 *pkt_, int priority, OpChain10 
     if (p >= limit) {
         p = limit - 1;
     }
-    p <<= 4;
-    head = (OpBucket10 *)(p + (sptr)head);
+    head += p;
 
     last = head->last;
     last->next = pkt;
