@@ -35,12 +35,12 @@ typedef struct KeThCp {
 } KeThCp;
 
 typedef struct KeThCpUpdateArg {
-    KeThCp *cp;
-    KeThPath *paths;
-    KeThCfg *cfg;
-    Pool *pool;
-    Vec4 *pos;
-    Vec4 *dir;
+    EE_PTR(KeThCp) cp;
+    EE_PTR(KeThPath) paths;
+    EE_PTR(KeThCfg) cfg;
+    EE_PTR(Pool) pool;
+    EE_PTR(Vec4) pos;
+    EE_PTR(Vec4) dir;
 } KeThCpUpdateArg;
 
 typedef struct KeThBPUpdateArg {
@@ -768,7 +768,7 @@ void KeThCp_AddBp(KeThCp *cp, Pool *pool, void *a2, void *a3)
 
 void KeThCp_Update(KeThCpUpdateArg *a)
 {
-    KeThCp *cp = a->cp;
+    KeThCp *cp = EE_GET(KeThCp *, a->cp);
     KeThBPUpdateArg u;
     KeThBP *o;
     int f = 0;
@@ -778,14 +778,14 @@ void KeThCp_Update(KeThCpUpdateArg *a)
         f = 0x20;
     }
     sceVu0UnitMatrix(&u);
-    u.paths = a->paths;
-    u.pool = a->pool;
-    u.cfg = a->cfg;
+    u.paths = EE_GET(KeThPath *, a->paths);
+    u.pool = EE_GET(Pool *, a->pool);
+    u.cfg = EE_GET(KeThCfg *, a->cfg);
     o = EE_GET(KeThBP *, cp->head);
     while (o != 0) {
         if (o->flags & 0x200) {
-            KeVu0CopyVecXYZ(o->v[o->headIdx].pos, a->pos);
-            KeVu0CopyVecXYZ(&o->v[o->headIdx].dir, a->dir);
+            KeVu0CopyVecXYZ(o->v[o->headIdx].pos, EE_GET(Vec4 *, a->pos));
+            KeVu0CopyVecXYZ(&o->v[o->headIdx].dir, EE_GET(Vec4 *, a->dir));
         }
         if (o->flags & 0x100) {
             o->flags |= f;
@@ -800,8 +800,8 @@ void KeThCp_Update(KeThCpUpdateArg *a)
             }
             *EE_GET(EePtr *, cur->pprev) = cur->next;
             KeThBP_Quit(cur);
-            cur->next = a->pool->free;
-            a->pool->free = EE_PUT(cur);
+            cur->next = EE_GET(Pool *, a->pool)->free;
+            EE_GET(Pool *, a->pool)->free = EE_PUT(cur);
         } else {
             o = EE_GET(KeThBP *, o->next);
         }
@@ -1436,12 +1436,12 @@ void pppKeTh(u8 *base, KeThEv *ev, T6_PrEnt *ctx)
     sub->b10[5] = w->h70[13] >> 7;
     sub->b10[6] = w->h70[14] >> 7;
     sub->b10[7] = w->h70[15] >> 7;
-    upd.cfg = sub;
-    upd.pos = &pos;
-    upd.dir = &dir;
-    upd.pool = EE_GET(Pool *, w->p60);
-    upd.paths = EE_GET(KeThPath *, w->paths);
-    upd.cp = &w->cp;
+    upd.cfg = EE_PUT(sub);
+    upd.pos = EE_PUT(&pos);
+    upd.dir = EE_PUT(&dir);
+    upd.pool = w->p60;
+    upd.paths = w->paths;
+    upd.cp = EE_PUT(&w->cp);
     KeThCp_Update(&upd);
 }
 
@@ -1719,7 +1719,7 @@ void KeThBPTail_Step(ScriptWork *frame, KeTh4138Ev *ev, T6_PrEnt *ctx)
     if (ev->tailPosition.classIndex == SCRIPT_CLASS_NONE) {
         return;
     }
-    o = *SLOT_WORK(KeThBP *, frame, ctx, 0);
+    o = EE_GET(KeThBP *, *SLOT_WORK(EE_PTR(KeThBP), frame, ctx, 0));
     if (*flag & 2) {
         while (o != 0) {
             if (o->flags & 0x800) {

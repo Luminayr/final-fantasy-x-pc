@@ -97,7 +97,7 @@ static inline s32 pppRefractDrawTri(u8 *spr, u8 *pkt, int use_cache, int read_ca
     return 0;
 }
 #define PPP_REFRACT_DRAW_TRI(spr, pkt, use_cache, read_cache, refract_mode, cache_ptr, clipped) \
-    ((clipped) = pppRefractDrawTri(spr, pkt, use_cache, read_cache, refract_mode, (void *)(uptr)(cache_ptr)))
+    ((clipped) = pppRefractDrawTri(spr, pkt, use_cache, read_cache, refract_mode, DISC_PTR(void, cache_ptr)))
 
 
 #endif

@@ -1704,14 +1704,14 @@ void pppDrawRainGetCameraPos(void *buf) {
 }
 
 /* This property keeps the first event until the object slot is reset. */
-void pppDrawSpriteInit(PropertyEvent *event, PropertyEvent **slot)
+void pppDrawSpriteInit(PropertyEvent *event, EE_PTR(PropertyEvent) *slot)
 {
-    *slot = event;
+    *slot = EE_PUT(event);
 }
 
 void pppDrawSpriteCon(ScriptWork *base, T6_PrEnt *ctx)
 {
-    *SLOT_WORK(PropertyEvent *, base, ctx, 1) = 0;
+    *SLOT_WORK(EE_PTR(PropertyEvent), base, ctx, 1) = 0;
 }
 
 void pppDrawSpriteDes(void) {
@@ -1719,7 +1719,7 @@ void pppDrawSpriteDes(void) {
 
 void pppDrawSprite(ScriptWork *base, PropertyEvent *ev, T6_PrEnt *ctx)
 {
-    PropertyEvent **w = SLOT_WORK(PropertyEvent *, base, ctx, 1);
+    EE_PTR(PropertyEvent) *w = SLOT_WORK(EE_PTR(PropertyEvent), base, ctx, 1);
 
     if (*w == 0) {
         pppDrawSpriteInit(ev, w);

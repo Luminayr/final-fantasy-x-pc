@@ -16,7 +16,7 @@
 int MsGetEff2Chr(int);
 
 
-void rcefMainInit(RcefMainCtx *o, int a1, u8 *a2, sptr a3, int t0, u8 *t1, int t2, T6_PrOps **t3, HeapMgr *env)
+void rcefMainInit(RcefMainCtx *o, int a1, u8 *a2, sptr a3, int t0, u8 *t1, int t2, EE_PTR(T6_PrOps) *t3, HeapMgr *env)
 {
     int i;
 
@@ -50,7 +50,7 @@ void rcefMainInit(RcefMainCtx *o, int a1, u8 *a2, sptr a3, int t0, u8 *t1, int t
         EE_GET(HeapMgr *, o->heap)->res = EE_PUT(DISC_PTR(struct T6_LtRes, d->header.res));
         EE_GET(HeapMgr *, o->heap)->tbl = EE_PUT(DISC_PTR(DISC_WORD(ShapeAnimation), d->header.tbl));
         EE_GET(HeapMgr *, o->heap)->grp = EE_PUT(DISC_PTR(struct T6_LtGrp, d->header.grp));
-        _pppInitData(&d->header, t3[i]);
+        _pppInitData(&d->header, EE_GET(T6_PrOps *, t3[i]));
     }
     if (FFXIsDebug() != 0 && FFXIsPC() != 0) {
         *(RcefMainCtx **)EE_ADDR(0x01B0003C) = o;
