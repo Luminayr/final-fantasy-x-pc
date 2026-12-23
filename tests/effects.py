@@ -3,9 +3,10 @@
 
     python3 tests/effects.py build/ffx [--effects 0,5-9] [--jobs 6] [--log FOLDER] [--expect FILE]
 
-An effect runs as that of a command of Tidus on an enemy first; if it does not end, as one on the party, then as that of an event. The program plays the
-beginning of the game up to the second battle (tests/new_game.pad), runs effects one after the other, and starts again behind
-one that crashes or does not end. An effect that fails after others is tried again alone.
+An effect runs as that of a command of Tidus on an enemy first. If it does not end, it runs in other ways, because many are made
+for certain fighters: on the party, of a monster on the party, on six targets, on itself, and as the effect of an event. The
+program plays the beginning of the game up to the second battle (tests/new_game.pad), runs effects one after the other, and
+starts again behind one that crashes or does not end. An effect that fails after others is tried again alone.
 
 --expect FILE lists the effects that are known to fail; the test fails if another one does. Needs the user's own disc image in
 FFX_DISC (or --disc), otherwise it is skipped with exit code 77."""
@@ -14,8 +15,14 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 START = 60000       # vertical blank: the battle waits for a command
-EFFECTS = 712       # numbers that the game's table of effects has
-VARIANTS = {"enemy": ["--effect-targets", str(1 << 20)], "party": ["--effect-targets", str(1 << 0 | 1 << 2)], "event": ["--event-effects"]}
+EFFECTS = 714       # numbers that the game's table of effects has
+PARTY, ENEMY = 1 << 0 | 1 << 2, 1 << 20
+VARIANTS = {"enemy": ["--effect-targets", str(ENEMY)],
+            "party": ["--effect-targets", str(PARTY)],
+            "monster": ["--effect-actor", "20", "--effect-targets", str(PARTY)],
+            "all": ["--effect-actor", "20", "--effect-targets", "0x3f"],
+            "itself": ["--effect-actor", "20", "--effect-targets", str(ENEMY)],
+            "event": ["--event-effects"]}
 
 
 def pad(folder):
@@ -44,6 +51,7 @@ def numbers(text):
 class Runner:
     def __init__(self, args, folder):
         self.args, self.folder, self.pad = args, folder, pad(folder)
+        self.alone = []      # what failed behind other effects and ran to its end alone
 
     def run(self, effects, variant):
         """{effect: (result, detail)} of one run; the effects behind the first failure are missing"""
@@ -80,7 +88,10 @@ class Runner:
             results = self.run(left, variant)
             bad = [e for e in results if results[e][0] in ("crash", "hang")]
             if bad and bad[0] != left[0]:      # not the first of this run: is it to blame itself?
+                before = results[bad[0]]
                 results[bad[0]] = self.run(bad, variant)[bad[0]]
+                if results[bad[0]][0] == "ok":
+                    self.alone.append((bad[0], variant, before))
             out.update(results)
             left = [e for e in left if e not in results]
         return out
@@ -120,9 +131,11 @@ def main():
     for e in effects:
         if results[e][0] in ("crash", "hang"):
             print(f"effect {e}: {results[e][0]} {results[e][1]}{' (known)' if e in known else ''}")
+    for e, variant, (result, detail) in sorted(runner.alone):
+        print(f"effect {e}: ran to its end only alone ({variant}); behind other effects: {result} {detail}")
     count = collections.Counter(results[e][0] for e in effects)
     kinds = collections.Counter(results[e][2] for e in effects if results[e][0] == "ok")
-    print(f"{count['ok']} effects ran to their end ({kinds['enemy']} on an enemy, {kinds['party']} on the party, {kinds['event']} as an event), "
+    print(f"{count['ok']} effects ran to their end ({', '.join(f'{v}: {kinds[v]}' for v in VARIANTS if kinds[v])}), "
           f"{count['crash']} crashed, {count['hang']} did not end, {count['none']} numbers have no file")
     new = [e for e in effects if results[e][0] in ("crash", "hang") and e not in known]
     return 1 if new else 0

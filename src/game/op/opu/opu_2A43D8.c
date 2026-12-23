@@ -545,6 +545,8 @@ int MsEffectCheckMotion2(int chrid);
 void Ch_MotionSetNextHokan(Chr *chr, int v);
 void Ch_ClothReset2(Chr *chr);
 
+HOST_ONLY(s8 ffxEffectWaitMotion(Chr *chr);) /* Ch_GetWaitMotion, except in the test of the effects */
+
 u16 *opu_motion(ScriptThread *th, u16 *pc)
 {
     ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
@@ -568,7 +570,7 @@ u16 *opu_motion(ScriptThread *th, u16 *pc)
                 wait = 0;
             }
         } else {
-            wait = Ch_GetWaitMotion(owu_chr_hd[sub->characterId]);
+            wait = EE_ONLY(Ch_GetWaitMotion) HOST_ONLY(ffxEffectWaitMotion)(owu_chr_hd[sub->characterId]);
         }
         if (wait == 0) {
             pc += 1;

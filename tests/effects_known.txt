@@ -1,0 +1,3 @@
+# Effects that do not run to their end in tests/effects.py, and why. The number first.
+44   no command uses it: its table of particle operations has entries of 60 bytes instead of 40, so the game calls data; the same on the PS2
+582  "Command 254": divides the model of its fighter, and that of the stand-in is too large for the effect's heap

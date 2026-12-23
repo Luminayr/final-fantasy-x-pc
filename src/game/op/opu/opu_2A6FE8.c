@@ -2934,7 +2934,8 @@ u16 *opu_dvd(ScriptThread *th, u16 *pc)
     case 5:
         id = cmd->id;
         i = opus_get_chr_status_index_by_chrno(id);
-        if (i >= 0) {
+        /* never a stand-in of the test of the effects */
+        if (i >= 0 HOST_ONLY(&& owu_chr_status[i].key == id)) {
             if (owu_chr_status[i].chr == 0) {
                 pc += 4;
                 break;

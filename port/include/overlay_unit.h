@@ -18,4 +18,10 @@
 
 #include FFX_OVERLAY_BIND
 
+/* effect_test.c: the game's functions, except in the test of the effects */
+#define Ch_GetWaitMotion ffxEffectWaitMotion
+#define MsGetWeaponHandle ffxEffectWeapon
+#define MsGetChrModelID ffxEffectModel
+#define Sg_GetSuimen ffxEffectWaterLevel
+
 #endif

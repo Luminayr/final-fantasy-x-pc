@@ -59,6 +59,8 @@ static void usage(void)
          "  --check-heap       stop as soon as the list of heap blocks is broken\n"
          "  --effects LIST     run these effects one after the other in a battle, see docs/OVERLAYS.md\n"
          "  --event-effects    ... as those of an event\n"
+         "  --lose-battle      the party dies at --effect-start\n"
+         "  --effect-actor N   ... as those of this fighter                         (0)\n"
          "  --effect-targets N ... for these fighters, one bit for each            (0x100000)\n"
          "  --effect-start N   ... from vertical blank N\n"
          "  --effect-time N    ... each for at most N vertical blanks              (7200)\n"
@@ -129,6 +131,10 @@ int main(int argc, char **argv)
             ffxOptions.checkHeap = 1;
         } else if (!strcmp(a, "--effects")) {
             ffxOptions.effects = value(argc, argv, &i);
+        } else if (!strcmp(a, "--lose-battle")) {
+            ffxOptions.loseBattle = 1;
+        } else if (!strcmp(a, "--effect-actor")) {
+            ffxOptions.effectActor = (u32)strtoul(value(argc, argv, &i), 0, 0);
         } else if (!strcmp(a, "--effect-targets")) {
             ffxOptions.effectTargets = (u32)strtoul(value(argc, argv, &i), 0, 0);
         } else if (!strcmp(a, "--effect-start")) {

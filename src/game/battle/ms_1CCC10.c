@@ -677,6 +677,9 @@ int MsGetEff2Chr(int xArg) {
 int MsMotBinFrame(int id, BtlChr *c, int b, int b0);
 void Ch_MotionSetHokan(Chr *chr, int v);
 
+HOST_ONLY(s8 ffxEffectWaitMotion(Chr *chr);) /* Ch_GetWaitMotion, except in the test of the effects */
+HOST_ONLY(int ffxTestMotion(Chr *chr, int frames);) /* `frames`, except in the test of the effects */
+
 int MsEffectSetMotion(int id, int b) {
     int res = 0;
     BtlChr *c;
@@ -717,6 +720,7 @@ int MsEffectSetMotion(int id, int b) {
             c->fF4 = 0;
         }
     }
+    HOST_ONLY(if (chr != 0) res = ffxTestMotion(chr, res);)
     return res;
 }
 
@@ -724,7 +728,7 @@ int MsEffectCheckMotion(int arg) {
     u8 id = arg;
     BtlChr *c = MsGetChr(id);
     if (c->chr == 0 || c->motionSpeedNormal == 0) return -1;
-    if (Ch_GetWaitMotion(c->chr) != 0) {
+    if (EE_ONLY(Ch_GetWaitMotion(c->chr)) HOST_ONLY(ffxEffectWaitMotion(c->chr)) != 0) {
         D_003172F0.effects.bytes.actorId = id;
         D_003172F0.effects.bytes.effectId = c->fB0;
         return 0;
@@ -735,7 +739,7 @@ int MsEffectCheckMotion(int arg) {
 int MsEffectCheckMotion2(int arg) {
     u8 id = arg;
     BtlChr *c = MsGetChr(id);
-    if (c->chr == 0 || c->motionSpeedNormal == 0 || Ch_GetWaitMotion(c->chr) == 0 || c->fF4 != 0) return -1;
+    if (c->chr == 0 || c->motionSpeedNormal == 0 || EE_ONLY(Ch_GetWaitMotion(c->chr)) HOST_ONLY(ffxEffectWaitMotion(c->chr)) == 0 || c->fF4 != 0) return -1;
     D_003172F0.effects.bytes.actorId = id;
     D_003172F0.effects.bytes.effectId = c->fB0;
     return 0;

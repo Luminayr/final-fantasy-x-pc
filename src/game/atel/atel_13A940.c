@@ -267,17 +267,21 @@ int AtelGetKeepBattlePartyFromID(int id) {
     return ((u32)AtelGetBasicWork(id)->flags38.raw >> 8) & 1;
 }
 
+HOST_ONLY(Chr *ffxTestCharacter(int id);) /* 0, except in the test of the effects */
+
 Chr *AtelGetCharHandleFromBindPC(int id) {
     int i = AtelGetIDFromBindPC(id);
     Actor *a;
 
     if (i < 0) {
+        HOST_ONLY(return ffxTestCharacter(id);)
         return 0;
     }
     a = AtelGetBasicWork(i);
     if (AtelIsBind(i)) {
         return a->character;
     }
+    HOST_ONLY(return ffxTestCharacter(id);)
     return 0;
 }
 
@@ -286,12 +290,14 @@ Chr *AtelGetCharHandleFromBindPC2(int id) {
     Actor *a;
 
     if (i < 0) {
+        HOST_ONLY(return ffxTestCharacter(id);)
         return 0;
     }
     a = AtelGetBasicWork(i);
     if (AtelIsBind(i)) {
         return a->character;
     }
+    HOST_ONLY(return ffxTestCharacter(id);)
     return 0;
 }
 

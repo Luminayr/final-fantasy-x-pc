@@ -1272,6 +1272,8 @@ int op_et_chr_slot(u32 id) {
     return id & 0xFF;
 }
 
+HOST_ONLY(int ffxTestStatusIndex(int key);) /* -1, except in the test of the effects */
+
 int opus_get_chr_status_index_by_chrno(int key) {
     int i;
 
@@ -1280,6 +1282,7 @@ int opus_get_chr_status_index_by_chrno(int key) {
             return i;
         }
     }
+    HOST_ONLY(return ffxTestStatusIndex(key);)
     return -1;
 }
 
