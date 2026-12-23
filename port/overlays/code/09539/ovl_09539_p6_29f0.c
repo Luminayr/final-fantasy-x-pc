@@ -117,7 +117,7 @@ void ovl_09539_p6_29f0(u8 *ctx, u8 *arg1, float farg)
     m0[1] = 0;
     fn_ovl_af98(m0);
 
-    fn_sys_1c5e90(EE_GET(void *, g_ovl_ptr_634), EE_GET(void *, *(EePtr *)(arg1 + 84)), 32);
+    fn_sys_1c5e90(EE_NUMBER(EE_GET(void *, g_ovl_ptr_634)), EE_NUMBER(EE_GET(void *, *(EePtr *)(arg1 + 84))), 32);
 
     *(float *)(ctx + 320) += (fn_sys_1aced8() - 0.99f) * 10.0f + (-5.0f);
     *(float *)(ctx + 324) += (fn_sys_1aced8() - 0.99f) * 4.0f + (-2.0f);

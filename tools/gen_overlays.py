@@ -251,7 +251,7 @@ def main():
     signatures = game_functions()
     data = set(re.findall(r'^at \w+, "([^"]+)"', open("port/data/ee_symbols.S").read(), re.M))
     b = Binder(units, names, set(signatures) | data | {"memcpy", "memset", "fabs", "abs"})
-    wide = {n: s for n, s in signatures.items() if "w" in s}
+    wide = {n: s for n, s in signatures.items() if "?" not in s}
     work = []
     for u in units:
         os.makedirs(os.path.join(ROOT, os.path.dirname(b.output(u))), exist_ok=True)

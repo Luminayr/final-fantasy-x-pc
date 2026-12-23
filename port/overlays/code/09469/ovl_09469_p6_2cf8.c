@@ -142,7 +142,7 @@ void ovl_09469_p6_2cf8(EePtr *arg)
     case 10:
         ctx->total = 0;
         for (i = 0; i < b10->count; i++) {
-            int n = fn_sys_1bb3f0(EE_GET(void *, g_ovl_ptr_634), EE_GET(void *, *(EePtr *)(b10->items[i] + 84)), &dummy, &dummy, &dummy);
+            int n = fn_sys_1bb3f0(EE_NUMBER(EE_GET(void *, g_ovl_ptr_634)), EE_NUMBER(EE_GET(void *, *(EePtr *)(b10->items[i] + 84))), &dummy, &dummy, &dummy);
             ctx->counts[i] = n;
             ctx->total += n;
         }
@@ -175,7 +175,7 @@ void ovl_09469_p6_2cf8(EePtr *arg)
                         (fn_sys_1aced8() - 0.99f) * 0.4f + 0.8f);
             ctx->total -= 1;
             if (ctx->total == 0) {
-                fn_sys_1cdd38(EE_GET(void *, g_ovl_ptr_658));
+                fn_sys_1cdd38(EE_NUMBER(EE_GET(void *, g_ovl_ptr_658)));
                 ctx->frame = 0;
                 ctx->state += 1;
                 break;
@@ -202,8 +202,8 @@ void ovl_09469_p6_2cf8(EePtr *arg)
         ctx->state = 10000;
         break;
     case 10000:
-        if (fn_sys_1ce1a8(EE_GET(void *, g_ovl_ptr_65c)) != 0) {
-            fn_sys_1ce2f0(EE_GET(void *, g_ovl_ptr_65c), 0);
+        if (fn_sys_1ce1a8(EE_NUMBER(EE_GET(void *, g_ovl_ptr_65c))) != 0) {
+            fn_sys_1ce2f0(EE_NUMBER(EE_GET(void *, g_ovl_ptr_65c)), 0);
             m_end = arg[0];
             EgoListItm_unlink(&m_end);
         }

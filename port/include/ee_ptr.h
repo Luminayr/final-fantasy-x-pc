@@ -10,7 +10,9 @@
  *   EE_PUT(pointer)            the word for a pointer, a function or an array
  *   EE_STEP(type, word, + 1)   word += 1 and its new value; EE_STEP_AFTER: its old one
  *   EE_ARGUMENT(name)          at the start of a function: tables of callbacks give a pointer as an int, and the caller cannot know
- *   EE_WIDE(word)              the pointer as uptr, for functions of the game that take an address as a number */
+ *   EE_WIDE(word)              the pointer as uptr, for functions of the game that take an address as a number
+ *   EE_NUMBER(pointer)         the word in a pointer's place, for functions of the game that take a number which a file declares as a
+ *                              pointer: the key of an effect looks like an address when a fighter has cast 16 times */
 typedef unsigned int EePtr;
 
 /* The function of the overlay in memory that begins at 0x01B00000 + 4 * index, as its place in the table, or 0 */
@@ -46,6 +48,7 @@ static __inline__ EePtr ffxPutPointer(const void *pointer)
 #define EE_ARGUMENT(name) \
     do { if ((__UINTPTR_TYPE__)(name) >> 32 == 0 && (name) != 0) (name) = (__typeof__(name))ffxGetPointer((EePtr)(__UINTPTR_TYPE__)(name)); } while (0)
 #define EE_WIDE(word) ((__UINTPTR_TYPE__)ffxGetPointer((EePtr)(word)))
+#define EE_NUMBER(pointer) ((void *)(__UINTPTR_TYPE__)EE_PUT(pointer))
 
 /* EE_PTR(type) is a pointer to `type`; EE_FN(type) has a type that is a pointer already, for a function. For the tools that parse
  * the sources (FFX_PARSE) they are pointers with a mark. */

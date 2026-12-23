@@ -132,7 +132,7 @@ void ovl_09728_p6_2d78(EePtr *arg)
     case 10:
         ctx->total = 0;
         for (i = 0; i < b10->count; i++) {
-            int n = fn_sys_1bb3f0(EE_GET(void *, g_ovl_ptr_634), EE_GET(void *, *(EePtr *)(b10->items[i] + 84)), &dummy, &dummy, &dummy);
+            int n = fn_sys_1bb3f0(EE_NUMBER(EE_GET(void *, g_ovl_ptr_634)), EE_NUMBER(EE_GET(void *, *(EePtr *)(b10->items[i] + 84))), &dummy, &dummy, &dummy);
             ctx->counts[i] = n;
             ctx->total += n;
         }

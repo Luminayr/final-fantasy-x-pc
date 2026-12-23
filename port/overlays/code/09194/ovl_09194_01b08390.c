@@ -189,8 +189,8 @@ void EgoCamera_init(Arg8390 *a0)
 
     fn_001d9f08(1);
     s0->f260 = EE_PUT(fn_001cea70(1, 0, 7));
-    fn_001a9db8(EE_GET(void *, s0->f260), 0);
-    fn_001a9db8(EE_GET(void *, s0->f260), 1);
+    fn_001a9db8(EE_NUMBER(EE_GET(void *, s0->f260)), 0);
+    fn_001a9db8(EE_NUMBER(EE_GET(void *, s0->f260)), 1);
     EE_GET(EgoCamera *, a0->obj)->klass = EE_PUT(&g_vtbl_8390);
 }
 

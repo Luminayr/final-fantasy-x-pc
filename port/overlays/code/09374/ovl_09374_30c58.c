@@ -70,7 +70,7 @@ void boss_fire_burst_task(EePtr *arg)
     if (t >= g_ovl_times_378[step]) {
         if (step == 2) {
             u8 *p7b0 = g_ovl_dat_7b0;
-            fn_sys_1c5e90(EE_GET(void *, g_ovl_ptr_38c), EE_GET(void *, *(EePtr *)(p7b0 + *(int *)(ctx + 2840) * 160 + 116)), 0);
+            fn_sys_1c5e90(EE_NUMBER(EE_GET(void *, g_ovl_ptr_38c)), EE_NUMBER(EE_GET(void *, *(EePtr *)(p7b0 + *(int *)(ctx + 2840) * 160 + 116))), 0);
             step = *(int *)(ctx + 2836);
         }
 

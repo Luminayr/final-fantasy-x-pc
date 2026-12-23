@@ -39,7 +39,7 @@ void firaga_task(EePtr *arg)
         break;
     case 1:
         if (*(float *)(ctx + 720) >= 0.8f) {
-            fn_sys_1c5e90(EE_GET(void *, g_ovl_ptr_530), -5, 0);
+            fn_sys_1c5e90(EE_NUMBER(EE_GET(void *, g_ovl_ptr_530)), -5, 0);
             *(u16 *)(ctx + 724) += 1;
         }
         break;

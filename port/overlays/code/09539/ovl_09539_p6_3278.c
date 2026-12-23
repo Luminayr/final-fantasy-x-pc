@@ -74,7 +74,7 @@ int ego_effect_tick(void)
 
         if ((*(int *)(g_ovl_obj_930 + 16) & 1) != 0) {
             if (*(u16 *)(g_ovl_obj_968 + 24) == 0) {
-                fn_sys_1cddd8(EE_GET(void *, g_ovl_handle));
+                fn_sys_1cddd8(EE_NUMBER(EE_GET(void *, g_ovl_handle)));
             }
         }
         return 0;

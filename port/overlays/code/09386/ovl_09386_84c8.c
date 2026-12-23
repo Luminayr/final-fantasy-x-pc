@@ -18,7 +18,7 @@ typedef struct {
 
 extern void fn_ovl_8780(Ovl9386Msg84c8 *);
 
-extern void fn_sys_107428(void *, void *, int, void *);
+extern void fn_sys_107428(void *, void *, uptr, void *);
 
 extern void fn_sys_2dd020(void *, void *, void *);
 
@@ -31,6 +31,6 @@ void EgoBonePos_visit(Ovl9386Msg84c8 *msg)
         return;
     }
     obj = EE_GET(Ovl9386Obj84c8 *, msg->obj);
-    fn_sys_107428(EE_GET(void *, obj->p40), EE_GET(void *, obj->p44), 0, obj->b20);
+    fn_sys_107428(EE_GET(void *, obj->p40), EE_NUMBER(EE_GET(void *, obj->p44)), EE_WIDE(0), obj->b20);
     fn_sys_2dd020(obj->b20, obj->b20, obj->b30);
 }

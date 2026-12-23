@@ -59,7 +59,7 @@ int elemental_shift_update(void)
     call_43c0(g_ovl_dat_758, g_ovl_b_754);
     call_43c0(g_ovl_dat_778, g_ovl_b_754);
     if ((*(int *)(g_ovl_dat_740 + 16) & 1) != 0 && *(u16 *)(g_ovl_dat_778 + 24) == 0) {
-        fn_sys_1cddd8(EE_GET(void *, g_ovl_ptr_374));
+        fn_sys_1cddd8(EE_NUMBER(EE_GET(void *, g_ovl_ptr_374)));
     }
     return 0;
 }

@@ -35,11 +35,11 @@ int ego_effect_wait_ready(void)
             if (fn_sys_294578(2) != 0) {
                 return 0;
             }
-            fn_sys_1cdc58(EE_GET(void *, g_ovl_ptr_374), 1);
+            fn_sys_1cdc58(EE_NUMBER(EE_GET(void *, g_ovl_ptr_374)), 1);
             g_ovl_state_44 += 1;
             continue;
         case 3:
-            if (fn_sys_1cdaf8(EE_GET(void *, g_ovl_ptr_374)) > 0) {
+            if (fn_sys_1cdaf8(EE_NUMBER(EE_GET(void *, g_ovl_ptr_374))) > 0) {
                 g_ovl_state_44 += 1;
             }
             break;

@@ -168,18 +168,18 @@ void EgoCamera_visit(Ctx8540 *a0)
         Node8540 *s0 = EE_GET(Node8540 *, a0->node);
         if (s0->f264 & 1) {
             if (s0->f264 & 2) {
-                fn_001a7840(EE_GET(void *, s0->f260), 0, s0->f250);
+                fn_001a7840(EE_NUMBER(EE_GET(void *, s0->f260)), 0, s0->f250);
             } else if (EE_GET(struct Node8540 *, s0->f240) != 0) {
                 sub.node = s0->f240;
                 sub.tick = a0->tick;
                 EE_GET(void (*)(struct EgoShortVisit *), EE_GET(EgoClass *, EE_GET(Node8540 *, sub.node)->klass)->methods[EGO_NODE_VISIT].visitShort)((EgoShortVisit *)&sub);
-                fn_001a7840(EE_GET(void *, s0->f260), 0, EE_GET(struct Node8540 *, s0->f240)->f20);
+                fn_001a7840(EE_NUMBER(EE_GET(void *, s0->f260)), 0, EE_GET(struct Node8540 *, s0->f240)->f20);
             }
         } else {
             fn_002dce08(s0->f20, s0->fD0, s0->f230);
-            fn_001a7840(EE_GET(void *, s0->f260), 0, s0->f100);
+            fn_001a7840(EE_NUMBER(EE_GET(void *, s0->f260)), 0, s0->f100);
         }
-        fn_001a7840(EE_GET(void *, s0->f260), 1, s0->f20);
+        fn_001a7840(EE_NUMBER(EE_GET(void *, s0->f260)), 1, s0->f20);
     }
 }
 

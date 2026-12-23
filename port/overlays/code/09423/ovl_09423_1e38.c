@@ -191,7 +191,7 @@ retry:
         call_a858(p1370, pa48, g_ovl_dat_820, p11c0, p1090, p11f0);
         *(u8 *)(p1370 + 332) = 1;
         call_c9b8(p15c0, g_ovl_dat_a68, p1370, EE_GET(void *, g_ovl_ptr_ed7c), g_ovl_dat_ed50, 0);
-        fn_sys_1ce050(EE_GET(void *, *(EePtr *)(pb50 + 116)), 64);
+        fn_sys_1ce050(EE_NUMBER(EE_GET(void *, *(EePtr *)(pb50 + 116))), 64);
         call_c148(g_ovl_dat_16c0, pa48, p1370, g_ovl_dat_790, EE_GET(void *, g_ovl_ptr_668), 0);
         call_c110(g_ovl_dat_16c0, 0);
         {
@@ -210,20 +210,20 @@ retry:
     }
 
     case 11:
-        if (fn_sys_1ce1a8(EE_GET(void *, *(EePtr *)(g_ovl_dat_b50 + 116))) != 0) {
+        if (fn_sys_1ce1a8(EE_NUMBER(EE_GET(void *, *(EePtr *)(g_ovl_dat_b50 + 116)))) != 0) {
             ctx->state = 20;
             goto retry;
         }
         break;
 
     case 20:
-        fn_sys_1ce050(EE_GET(void *, *(EePtr *)(g_ovl_dat_b50 + 116)), 24);
+        fn_sys_1ce050(EE_NUMBER(EE_GET(void *, *(EePtr *)(g_ovl_dat_b50 + 116))), 24);
         ctx->state += 1;
         break;
 
     case 21: {
         u8 *pb50 = g_ovl_dat_b50;
-        if (fn_sys_1ce1a8(EE_GET(void *, *(EePtr *)(pb50 + 116))) == 0) {
+        if (fn_sys_1ce1a8(EE_NUMBER(EE_GET(void *, *(EePtr *)(pb50 + 116)))) == 0) {
             break;
         }
         {
@@ -242,7 +242,7 @@ retry:
             call_a858(p1220, pa48, g_ovl_dat_820, p1170, g_ovl_dat_7f0, p1120);
             *(u8 *)(p1220 + 332) = 1;
             call_c9b8(p14c0, g_ovl_dat_a68, p1220, EE_GET(void *, g_ovl_ptr_ed7c), g_ovl_dat_ed50, EE_GET(void *, 1));
-            fn_sys_1ce050(EE_GET(void *, *(EePtr *)(pb50 + 116)), 25);
+            fn_sys_1ce050(EE_NUMBER(EE_GET(void *, *(EePtr *)(pb50 + 116))), 25);
             call_c148(g_ovl_dat_16f8, pa48, p1220, g_ovl_dat_790, EE_GET(void *, g_ovl_ptr_668), EE_GET(void *, 1));
         call_c110(g_ovl_dat_16f8, 0);
         {

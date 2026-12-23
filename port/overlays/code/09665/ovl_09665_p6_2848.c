@@ -29,7 +29,7 @@ void ego_multi_hit_strike_damage_task_05s(EePtr *arg)
     switch (*(int *)(ctx + 732)) {
     case 0:
         if (*(float *)(ctx + 720) >= 0.5f) {
-            fn_sys_1c5e90(EE_GET(void *, g_ovl_ptr_4a4), EE_GET(void *, *(EePtr *)(EE_GET(u8 *, *(EePtr *)(ctx + 736)) + 84)), 32);
+            fn_sys_1c5e90(EE_NUMBER(EE_GET(void *, g_ovl_ptr_4a4)), EE_NUMBER(EE_GET(void *, *(EePtr *)(EE_GET(u8 *, *(EePtr *)(ctx + 736)) + 84))), 32);
             *(int *)(ctx + 732) += 1;
         }
         break;

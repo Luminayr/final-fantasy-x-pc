@@ -232,7 +232,7 @@ void EgoTgts_visit_fall(CtxE6B8 *a0)
                         it->f240[1] = ground - vel * t;
                         if (it->f284 > 0) {
                             call_1ab0(it, &it->f210);
-                            fn_001c5e90(EE_GET(void *, g_sym_0904), it->f54, 0);
+                            fn_001c5e90(EE_NUMBER(EE_GET(void *, g_sym_0904)), it->f54, 0);
                         }
                     }
                 } else {

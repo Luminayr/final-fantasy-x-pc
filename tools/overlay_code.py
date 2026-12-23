@@ -10,7 +10,7 @@ translate() parses the preprocessed file with libclang and changes, by type:
   casts              between pointers and integers, also implicit ones: the integer is the PS2 address
 What the resident program owns (its variables, and structures of include/) keeps the host's layout. Structures of include/ that
 both sides share declare their pointers with EE_PTR."""
-import os, re
+import itertools, os, re
 
 import ctypes_scan
 
@@ -28,7 +28,7 @@ WORDS = {"D_0054D5E8", "D_0054D5EC", "D_00703E24", "g_PppCurrentHeapMgr", "g_ppp
 
 class Unit:
     """`resident`: names that belong to the resident program. `wide`: function -> signature (gen_overlays.signature) of the
-    resident functions that take or return an address as an integer."""
+    resident functions. Where a file declares an address as a number or the other way round, the call converts it."""
     def __init__(self, c, index, path, resident, wide):
         self.c, self.path, self.resident, self.wide = c, path, resident - WORDS, wide
         self.notes = []
@@ -449,11 +449,15 @@ class Unit:
         if not wide:
             return self.generic(x)
         parts = [(kids[0], self.render(kids[0]))]
-        for y, s in zip(kids[1:], wide[2:]):
+        for y, s in itertools.zip_longest(kids[1:], wide[2:len(kids) + 1], fillvalue="."):
             text = self.render(y)
-            parts.append((y, f"EE_WIDE({text})" if s == "w" and self.is_integer(y.type) else text))
+            if s in "wp" and self.is_integer(y.type):
+                text = f"EE_WIDE({text})"
+            elif s == "4" and self.is_pointer(y.type):
+                text = f"EE_NUMBER({text})"
+            parts.append((y, text))
         text = self.splice(x, parts)
-        return f"EE_PUT({text})" if wide[0] == "w" and self.is_integer(x.type) else text
+        return f"EE_PUT({text})" if wide[0] in "wp" and self.is_integer(x.type) else text
 
     # declarations -------------------------------------------------------------------------------------------------------------------
 
@@ -595,11 +599,12 @@ class Unit:
         native = label in self.resident
         t = d.type
         wide = self.wide.get(label) if native else None
-        if wide and t.kind == self.c.TypeKind.FUNCTIONPROTO:
+        if wide and t.kind == self.c.TypeKind.FUNCTIONPROTO and (wide[0] in "wp" and self.is_integer(t.get_result()) or any(
+                s in "wp" and self.is_integer(x) for x, s in zip(t.argument_types(), wide[2:]))):
             a = []
             for x, s in zip(t.argument_types(), wide[2:]):
-                a.append("uptr" if s == "w" and self.is_integer(x) else self.decl(x, "", False, True).strip())
-            result = "uptr " if wide[0] == "w" and self.is_integer(t.get_result()) else self.decl(t.get_result(), "", False, True)
+                a.append("uptr" if s in "wp" and self.is_integer(x) else self.decl(x, "", False, True).strip())
+            result = "uptr " if wide[0] in "wp" and self.is_integer(t.get_result()) else self.decl(t.get_result(), "", False, True)
             text = f"{result}{d.spelling}({', '.join(a) or 'void'})"
         else:
             text = self.decl(t, d.spelling, False, native)
