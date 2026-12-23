@@ -1939,9 +1939,9 @@ void TkMenuRestartSubCmdWindow1(void);
 void TkMenuRestartSubCmdWindow2(void);
 void TkMenuCloseSubCmdWindow1(void);
 
-void TkMenuCtrlItem(Task *o)
+void TkMenuCtrlItem(V5Proc *o)
 {
-    s32 *state = &o->control.step;
+    s32 *state = &o->step;
     int st;
 
     TOMenuGetControlPad();
@@ -2475,12 +2475,12 @@ int MenuItem_IsUsable(Task *window, int b, int action)
     return r;
 }
 
-void MenuItem_Open(Task *t)
+void MenuItem_Open(V5Proc *t)
 {
     u8 *a[4];
     u8 *b[4];
 
-    t->control.step = 0;
+    t->step = 0;
     g_TkMenuItemCursorMode = 0;
     g_TkMenuItemGearMode = 0;
     TkMenuItemRefresh(0);
@@ -2530,10 +2530,10 @@ extern s16 g_TkMenuAbilityCursorRow[];
 extern s16 g_TkMenuAbilityCursorColumn[];
 extern s16 g_TkMenuAbilityTopRow[];
 
-void TkMenuCtrlAbility(Task *o)
+void TkMenuCtrlAbility(V5Proc *o)
 {
     u8 *buf;
-    s32 *state = &o->control.step;
+    s32 *state = &o->step;
     u16 pad;
     u16 rep;
     int st;
@@ -2737,14 +2737,14 @@ void MenuAbility_GetLayoutRect(void) {
 }
 
 
-void MenuAbility_OpenWindow(Task *t)
+void MenuAbility_OpenWindow(V5Proc *t)
 {
     s16 arr0[8];
     s16 arr1[8];
     int i;
 
     g_TkMenuItemCursorMode = 2;
-    t->control.step = 0;
+    t->step = 0;
     g_TkMenuItemListWindow = MenuItem_OpenListWindow(2);
     TkMenuItemClearWindow();
     func_0024ECE0();

@@ -25,15 +25,15 @@ void MenuHdd_Close(void)
     }
 }
 
-void TkMenuCtrlHdd(Task *t)
+void TkMenuCtrlHdd(V5Proc *t)
 {
     TOMenuGetControlPad();
     TOMenuGetControlPadRep();
     TOMenuGetControlPadTrg();
-    switch (t->control.step) {
+    switch (t->step) {
     case 0:
         MenuHdd_Close();
-        t->control.step = 1;
+        t->step = 1;
         break;
     case 1:
         if (*(volatile s32 *)&g_TkMenuHddCopyTaskActive != 0) { /* volatile: async HDD copy task completion flag */
@@ -63,9 +63,9 @@ int func_00251080(void)
     return 1;
 }
 
-void MenuHdd_WindowReset(int *p)
+void MenuHdd_WindowReset(V5Proc *p)
 {
-    p[7] = 0;
+    p->step = 0;
 }
 
 void MenuHdd_SleepNop(void) {

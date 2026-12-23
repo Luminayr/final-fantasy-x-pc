@@ -328,7 +328,7 @@ int TOSwapInternationalEnvExecMenu(void);
 void TkMenuMainSleepMenu(int a);
 void TOClearAllEntries(void);
 
-void TkMenuCtrlConfig(Task *t)
+void TkMenuCtrlConfig(V5Proc *t)
 {
     u32 rep;
     u32 trg;
@@ -344,7 +344,7 @@ void TkMenuCtrlConfig(Task *t)
         g_TkMenuConfigVibrationItemEnabled = 1;
     }
     {
-        s32 *step = &t->control.step;
+        s32 *step = &t->step;
         switch (*step) {
         case 0:
             *step = 1;
@@ -524,11 +524,11 @@ void MenuConfig_SelectRowList(void) {
     MenuConfig_LoadLayout();
 }
 
-void MenuConfig_Open(Task *task) {
+void MenuConfig_Open(V5Proc *task) {
     int i = 0;
 
     g_TkMenuConfigEnglish = MsGetSaveConfigEnglish();
-    task->control.step = 0;
+    task->step = 0;
     g_TkMenuConfigCursor = 0;
     for (; i < g_TkMenuConfigRows; i++) {
         MenuConfigItem *record = g_TkMenuConfigRowList[i];

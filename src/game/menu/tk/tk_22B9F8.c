@@ -348,7 +348,7 @@ void TOMenuCloseYesNoWindow(void);
 void TkMsSetSaveParamAll(void);
 void TkMenuMainSleepMenu(int);
 
-void TkMenuCtrlEquip(Task *t)
+void TkMenuCtrlEquip(V5Proc *t)
 {
     int pad0;
     int padTrg;
@@ -367,8 +367,8 @@ void TkMenuCtrlEquip(Task *t)
     if (g_TkMenuEquipFade < 0) {
         g_TkMenuEquipFade = 0;
     }
-    st = t->control.step;
-    stp = &t->control.step;
+    st = t->step;
+    stp = &t->step;
 again:
     switch (st) {
     case 0:
@@ -640,12 +640,12 @@ void MenuEquip_Draw(void)
 
 void TkMenuEquipInitScene(void) { TkMenuEquipLoadLayout(); }
 
-void MenuEquip_Open(Task *t)
+void MenuEquip_Open(V5Proc *t)
 {
     int i;
     int p;
 
-    t->control.step = 0;
+    t->step = 0;
     g_TkMenuEquipListOpen = 0;
     g_TkMenuEquipAbilityGear = 0xFF;
     g_TkMenuFaceSlideRatio = 0;

@@ -757,15 +757,15 @@ u8 *TOMenuGetStatusMes(int);
 int func_002EF240(const char *, ...);
 int _ret_TOMenuCloseYesNoWindow(void) __asm__(PORT_SYMBOL("TOMenuCloseYesNoWindow"));
 
-void TkMenuCtrlSummon(Task *t)
+void TkMenuCtrlSummon(V5Proc *t)
 {
-    s32 *st = &t->control.step;
+    s32 *st = &t->step;
     s32 s;
 
     TOMenuGetControlPad();
     TOMenuGetControlPadRep();
     TOMenuGetControlPadTrg();
-    s = t->control.step;
+    s = t->step;
 again:
     switch (s) {
     case 0:
@@ -1097,13 +1097,13 @@ int MenuSummon_SubCmdSelectionCheck(Task *window, int index, int action) { retur
 void MenuSubCmd_CenterOpen(void);
 void TkMenuSetSubCmdWindowCursor(int a);
 
-void MenuSummon_Open(Task *t)
+void MenuSummon_Open(V5Proc *t)
 {
     u8 *labels[4];
     u8 *help[4];
     int n = 1;
 
-    t->control.step = 0;
+    t->step = 0;
     labels[0] = TkMenuSummonMes(0);
     help[0] = TkMenuSummonHelp(0);
     g_TkMenuSummonCmdKinds[0] = 0;

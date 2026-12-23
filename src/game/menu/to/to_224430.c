@@ -8,15 +8,15 @@
 #include "ffx/tk_sprite.h"
 #include "ffx/globals.h"
 
-void TkMenuCtrlWorldMap(Task *o)
+void TkMenuCtrlWorldMap(V5Proc *o)
 {
-    s32 *state = &o->control.step;
+    s32 *state = &o->step;
     u16 trig;
 
     TOMenuGetControlPad();
     TOMenuGetControlPadRep();
     trig = TOMenuGetControlPadTrg();
-    switch (o->control.step) {
+    switch (o->step) {
     case 0:
         *state = 1;
         break;
@@ -76,7 +76,7 @@ void MenuWorldMap_DrawNop(void) {
 void MenuWorldMap_RegistNop(void) {
 }
 
-void MenuWorldMap_ResetStep(Task *o) { o->control.step = 0; }
+void MenuWorldMap_ResetStep(V5Proc *o) { o->step = 0; }
 
 void MenuWorldMap_SleepNop(void) {
 }

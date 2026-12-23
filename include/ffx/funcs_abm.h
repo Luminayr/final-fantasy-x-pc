@@ -24,7 +24,7 @@ void func_00251068(void);
 void MenuHdd_DrawNop(void);
 void MenuHdd_RegistNop(void);
 int func_00251080(void);
-void MenuHdd_WindowReset(int *p);
+void MenuHdd_WindowReset(V5Proc *p);
 void MenuHdd_SleepNop(void);
 void MenuHdd_RemoveNop(void);
 int SqsDataSendingCompleted(int a);

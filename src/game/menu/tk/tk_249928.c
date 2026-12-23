@@ -131,7 +131,7 @@ void TkMenuExchangePlayerPos(int a, int b);
 void TkMenuMainFreeWindowGroup(int a);
 int TkMenuGetDrawShadeRatio(void);
 
-void TkMenuCtrlMain(Task *o)
+void TkMenuCtrlMain(V5Proc *o)
 {
     s32 *state;
     int st;
@@ -146,8 +146,8 @@ void TkMenuCtrlMain(Task *o)
     if (g_TkMenuMainFade >= 0x1000) {
         g_TkMenuMainFade = 0x1000;
     }
-    st = o->control.step;
-    state = &o->control.step;
+    st = o->step;
+    state = &o->step;
 again:
     switch (st) {
     case 0:
@@ -889,14 +889,14 @@ void func_0024B648(void) {
 void func_0024B650(void) {
 }
 
-void TkMenuCtrlAbilityMap2(Task *o) {
-    s32 *state = &o->control.step;
+void TkMenuCtrlAbilityMap2(V5Proc *o) {
+    s32 *state = &o->step;
     int st;
 
     TOMenuGetControlPad();
     TOMenuGetControlPadRep();
     TOMenuGetControlPadTrg();
-    st = o->control.step;
+    st = o->step;
     /* DEBT(GOTO): state machine re-dispatches with goto (no loop alignment in the original) */
 again:
     switch (st) {
@@ -914,7 +914,7 @@ again:
     }
 }
 
-void TkMenuDrawAbilityMap2(Task *o) {
+void TkMenuDrawAbilityMap2(V5Proc *o) {
     TkVU1SyncPath();
     TOMenuOpenPktBuffTmp();
     TODrawScissorXYWH(0, 0, 0x1FF, 0x19F);
@@ -923,7 +923,7 @@ void TkMenuDrawAbilityMap2(Task *o) {
     TkVU1SyncPath();
     TkMenuDrawKick();
     TkMenuDrawKick();
-    if (o->control.check != 0) {
+    if (o->step != 0) {
         eiAbmDraw();
     }
     TkMenuDrawKick();
@@ -931,8 +931,8 @@ void TkMenuDrawAbilityMap2(Task *o) {
     TkMenuDrawKick();
 }
 
-void TOMenuEndScreenX2(Task *t) {
-    t->control.step = 0;
+void TOMenuEndScreenX2(V5Proc *t) {
+    t->step = 0;
     TkMenuSetScreenX2Flag(0);
     D_00326438 = 1;
 }

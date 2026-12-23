@@ -569,9 +569,9 @@ void TkMenuSetPrevPlayer(void);
 void TkMenuSetNextPlayer(void);
 void TkMenuMainSleepMenu(int);
 
-void TkMenuCtrlLimit(s32 *a0)
+void TkMenuCtrlLimit(V5Proc *a0)
 {
-    s32 *statep = &a0[7];
+    s32 *statep = &a0->step;
     u16 s6 = TOMenuGetControlPad();
     u16 s5 = TOMenuGetControlPadRep();
     int state;
@@ -809,7 +809,7 @@ u8 *TOMenuGetStatusHelp(int);
 void MenuSubCmd_CenterOpen(void);
 void TkMenuSetSubCmdWindowCursor(int);
 
-void MenuLimit_Open(s32 *a0, s32 a1)
+void MenuLimit_Open(V5Proc *a0, s32 a1)
 {
     u8 *arr0[2];
     u8 *arr1[2];
@@ -817,8 +817,8 @@ void MenuLimit_Open(s32 *a0, s32 a1)
     int cur;
     int max;
 
-    a0[8] = a1;
-    a0[7] = 0;
+    a0->param = a1;
+    a0->step = 0;
     for (i = 0; i < 16; i++) {
         g_TkMenuLimitListScrolls[i] = 0;
         g_TkMenuLimitListCursors[i] = 0;

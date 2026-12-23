@@ -610,9 +610,9 @@ void TkMenuKaizouCloseWindow2(void) {
     }
 }
 
-void TkMenuCtrlKaizou(Task *o)
+void TkMenuCtrlKaizou(V5Proc *o)
 {
-    s32 *state = &o->control.step;
+    s32 *state = &o->step;
 
     TOMenuGetControlPad();
     TOMenuGetControlPadRep();
@@ -642,13 +642,13 @@ void MenuKaizou_DrawEmptyPacket(void) { TkVU1SyncPath_thunk(); TkMn2DrawInitPack
 void MenuKaizou_InitScene(void) { TkMenuKaizouLoadLayout(); }
 
 
-void MenuKaizou_InitList(Task *o)
+void MenuKaizou_InitList(V5Proc *o)
 {
     s32 count;
     u8 *idx;
     int i;
 
-    o->control.step = 0;
+    o->step = 0;
     g_MenuKaizouWeaponList = MsGetSaveWeaponList(-1, -1, 0, &count);
     for (i = count - 1; i > 0; i--) {
         if (MsGetSaveWeapon(g_MenuKaizouWeaponList[i], &idx)->occupied != 0) {

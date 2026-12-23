@@ -96,20 +96,6 @@ extern char g_TkMn2DumpPlateXFmt[], g_TkMn2DumpPlateYFmt[], g_TkMn2DumpPlateWFmt
 void TkMn2DrawChrStatusPlate(int x, int y, int k);
 void DrawLimitPageOverDrive(int x, int y, int k);
 
-/* entries of the g_TkMenuMainMenus process table (TkMenuMainRegistMenu registers, TkMenuMainActiveMenu / TkMenuMainSleepMenu /
- * TkMenuMainRemoveMenu switch state, TkMenuUpdateAll / TkMenuDrawAll run the update / draw passes) */
-typedef struct V5Proc {
-    /* 0x00 */ int (*update)();
-    /* 0x04 */ int (*draw)();
-    /* 0x08 */ void (*fn8)(struct V5Proc *p, int arg);
-    /* 0x0C */ void (*activate)(struct V5Proc *p, int arg);
-    /* 0x10 */ void (*sleep)(struct V5Proc *p);
-    /* 0x14 */ void (*remove)(struct V5Proc *p);
-    /* 0x18 */ s8 b18; /* 1 = active */
-    /* 0x19 */ u8 b19;
-    /* 0x1A */ u8 pad1A[2];
-    /* 0x1C */ int w1C;
-} V5Proc;
 extern V5Proc g_TkMenuWShopProcs, g_TkMenuIShopProcs;
 
 /* call a void(void) function through an int-returning type (caller compiled against an int prototype) */

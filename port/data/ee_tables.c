@@ -144,7 +144,7 @@ const FfxField ffxFields[] = {
     { 0xc, 0x18, 1, 1 },
     { 0x10, 0x20, 1, 1 },
     { 0x14, 0x28, 1, 1 },
-    { 0x18, 0x30, 8, 0 },
+    { 0x18, 0x30, 12, 0 },
     { 0x0, 0x0, 24, 0 },
     { 0x18, 0x18, 1, 1 },
     { 0x0, 0x0, 16, 0 },
@@ -605,7 +605,7 @@ const FfxType ffxTypes[] = {
     { 0x18, 0x30, 114, 6 }, /* 19: WindowCallbacks */
     { 0xcc, 0xf8, 120, 13 }, /* 20: BattleMenuWindow */
     { 0x134, 0x138, 133, 3 }, /* 21: BattleTargetSelection */
-    { 0x20, 0x38, 136, 7 }, /* 22: V5Proc */
+    { 0x24, 0x40, 136, 7 }, /* 22: V5Proc */
     { 0x1c, 0x20, 143, 2 }, /* 23: AeonStat */
     { 0x30, 0x38, 145, 4 }, /* 24: MenuConfigItem */
     { 0x28, 0x50, 149, 10 }, /* 25: T6_PrOps */
@@ -673,9 +673,9 @@ const FfxType ffxTypes[] = {
     { 0xb4, 0x138, 458, 11 }, /* 87: OpusPool */
     { 0x100, 0x140, 469, 1 }, /* 88: OpusPoolHeader */
     { 0x10, 0x20, 470, 1 }, /* 89: OpusTaskPCs */
-    { 0x18, 0x28, 471, 1 }, /* 90: include/ffx/types_op.h:183:13 */
-    { 0x40, 0x50, 472, 3 }, /* 91: include/ffx/types_op.h:167:9 */
-    { 0x40, 0x50, 475, 1 }, /* 92: include/ffx/types_op.h:155:5 */
+    { 0x18, 0x28, 471, 1 }, /* 90: include/ffx/types_op.h:184:13 */
+    { 0x40, 0x50, 472, 3 }, /* 91: include/ffx/types_op.h:168:9 */
+    { 0x40, 0x50, 475, 1 }, /* 92: include/ffx/types_op.h:156:5 */
     { 0x100, 0x140, 476, 9 }, /* 93: ScriptSub */
     { 0x21100, 0x29140, 485, 3 }, /* 94: OpusResidentStorage */
     { 0x30, 0x48, 488, 6 }, /* 95: ThreadParam */

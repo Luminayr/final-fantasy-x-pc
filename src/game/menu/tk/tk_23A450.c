@@ -758,15 +758,15 @@ void TkMenuIShopCloseWindow3(void) {
 extern s32 g_TkMenuIShopStockSize;
 extern s32 g_TkMenuIShopPart3Size;
 
-void TkMenuCtrlIShop(Task *o)
+void TkMenuCtrlIShop(V5Proc *o)
 {
-    s32 *state = &o->control.step;
+    s32 *state = &o->step;
     int st;
 
     TOMenuGetControlPad();
     TOMenuGetControlPadRep();
     TOMenuGetControlPadTrg();
-    st = o->control.step;
+    st = o->step;
 
 again:
     switch (st) {

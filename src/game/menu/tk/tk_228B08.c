@@ -138,9 +138,9 @@ int MenuMn2_Ease(int x, int dir) {
 }
 
 
-void TkMenuCtrlStatus(Task *t)
+void TkMenuCtrlStatus(V5Proc *t)
 {
-    s32 *st = &t->control.step;
+    s32 *st = &t->step;
     int pad = TOMenuGetControlPad();
     int rep = TOMenuGetControlPadRep();
     int trg = TOMenuGetControlPadTrg();
@@ -282,7 +282,7 @@ void TkMenuCtrlStatus(Task *t)
     case 19:
         TkMenuMainSleepMenu(6);
         g_TkMenuStatusMainWindow->closeRequested = 1;
-        if (t->x20 == 0) {
+        if (t->param == 0) {
             TkMenuMainActiveMenu(1, 0);
         }
         break;
@@ -750,14 +750,14 @@ void TkMenuStatusClearWindowSlots(void)
     TkMn2GetStatusPos();
 }
 
-void MenuStatus_Start(Task *o, int a1)
+void MenuStatus_Start(V5Proc *o, int a1)
 {
     g_TkMenuFaceSlideRatio = 0;
     g_TkMenuFaceSlideFromPos = TkMenuGetCurrentPlayerPos();
     g_TkMenuFaceSlideToPos = TkMenuGetCurrentPlayerPos();
     g_TkMenuFacePlayerPos = TkMenuGetCurrentPlayerPos();
-    o->x20 = a1;
-    o->control.step = 0;
+    o->param = a1;
+    o->step = 0;
     {
         Task *task = MenuStatus_OpenMainWindow();
         g_TkMenuStatusMainWindow = task;

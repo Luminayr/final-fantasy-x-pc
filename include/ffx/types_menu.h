@@ -390,6 +390,22 @@ typedef union MenuWindowData {
     } map;
 } MenuWindowData;
 
+/* entries of the g_TkMenuMainMenus process table (TkMenuMainRegistMenu registers, TkMenuMainActiveMenu / TkMenuMainSleepMenu /
+ * TkMenuMainRemoveMenu switch state, TkMenuUpdateAll / TkMenuDrawAll run the update / draw passes) */
+typedef struct V5Proc {
+    /* 0x00 */ int (*update)();
+    /* 0x04 */ int (*draw)();
+    /* 0x08 */ void (*fn8)(struct V5Proc *p, int arg);
+    /* 0x0C */ void (*activate)(struct V5Proc *p, int arg);
+    /* 0x10 */ void (*sleep)(struct V5Proc *p);
+    /* 0x14 */ void (*remove)(struct V5Proc *p);
+    /* 0x18 */ s8 b18; /* 1 = active */
+    /* 0x19 */ u8 b19;
+    /* 0x1A */ u8 pad1A[2];
+    /* 0x1C */ int step;
+    /* 0x20 */ int param; /* argument of activate */
+} V5Proc;
+
 /* Event/task (UI element) record handled by the 0x22xxxx-0x24xxxx state-handler callbacks.
    DEBT(TYPE): only the members touched so far are known; names are offsets until meaning is clear. */
 typedef struct Task {

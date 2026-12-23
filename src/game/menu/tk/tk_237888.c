@@ -926,15 +926,15 @@ extern char g_TkMn2WShopModelQueueName[];
 extern s32 g_TkMenuWShopPart0Size, g_TkMenuWShopPart4Size, g_TkMenuWShopPart2Size;
 int _tk_TOMenuCloseYesNoWindow(void) __asm__(PORT_SYMBOL("TOMenuCloseYesNoWindow"));
 
-void TkMenuCtrlWShop(Task *t)
+void TkMenuCtrlWShop(V5Proc *t)
 {
-    s32 *st_p = &t->control.step;
+    s32 *st_p = &t->step;
     int st;
 
     TOMenuGetControlPad();
     TOMenuGetControlPadRep();
     TOMenuGetControlPadTrg();
-    st = t->control.step;
+    st = t->step;
 again:
     switch (st) {
         case 0: {
@@ -1319,7 +1319,7 @@ void TkMenuDebugPrintProcState(char *label, V5Proc *p)
 {
     char buf[0x20];
 
-    func_002F0008(buf, g_TkMenuDebugStateFmt, p->w1C);
+    func_002F0008(buf, g_TkMenuDebugStateFmt, p->step);
     TODapsPrintf(g_TkMenuDebugLabelStateFmt, label, buf);
 }
 

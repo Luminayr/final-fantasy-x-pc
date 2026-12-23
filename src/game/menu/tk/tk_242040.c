@@ -736,9 +736,9 @@ void TOMenuMainWindowOpen(void)
 void TOMenuFirstReadDrawNop(void) {
 }
 
-void TOMenuFirstReadProc(Task *o)
+void TOMenuFirstReadProc(V5Proc *o)
 {
-    s32 *state = &o->control.step;
+    s32 *state = &o->step;
 
     TOMenuGetControlPad();
     TOMenuGetControlPadTrg();
@@ -861,7 +861,7 @@ void TkMenuMainRegistMenu(int i, V5Proc *p)
     } else {
         j = 0;
     }
-    p->w1C = 0;
+    p->step = 0;
     g_TkMenuMainMenus[j] = p;
     p->b18 = 0;
     p->b19 = 0;

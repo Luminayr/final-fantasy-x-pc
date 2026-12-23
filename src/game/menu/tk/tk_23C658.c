@@ -62,7 +62,7 @@ int TkMenuGetSummonListMax(void);
 int TkMenuMainGetMenuActiveMask(void);
 void SndSepLock(int a);
 
-void TkMenuCtrlTuto(Task *o)
+void TkMenuCtrlTuto(V5Proc *o)
 {
     int i;
     s32 *st;
@@ -71,8 +71,8 @@ void TkMenuCtrlTuto(Task *o)
     for (i = -i; i <= 0; i++) {
         TkGetControlerTrigHist(0, 0, i);
     }
-    st = &o->control.step;
-    switch (o->control.step) {
+    st = &o->step;
+    switch (o->step) {
     case 0:
         TkMenuSetDummyControlerFlag(1);
         *st = 1;
@@ -150,7 +150,7 @@ void TkMenuCtrlTuto(Task *o)
 void MenuTuto_DrawNop(void) {
 }
 
-void MenuTuto_ResetStep(Task *o) { o->control.step = 0; }
+void MenuTuto_ResetStep(V5Proc *o) { o->step = 0; }
 
 void MenuTuto_SetChoice(int a, int b) {
     D_00323954 = 1;

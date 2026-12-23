@@ -1226,9 +1226,9 @@ void TOMenuHelpSetExtMode(int, int);
 int TkMn2GetMenuMode(void);
 void TOSwapInternationalEnvInit(int);
 
-void TkMenuCtrlSaveLoad(Task *t)
+void TkMenuCtrlSaveLoad(V5Proc *t)
 {
-    s32 *state = &t->control.step;
+    s32 *state = &t->step;
     u32 pad = TOMenuGetControlPad();
     u32 rep = TOMenuGetControlPadRep();
     u32 trg = TOMenuGetControlPadTrg();
@@ -2606,7 +2606,7 @@ void TkMenuSetSaveRequiredKB(void) {
 void MenuSave_RegistNop(void) {
 }
 
-void TOLoadMenuOpen(Task *t)
+void TOLoadMenuOpen(V5Proc *t)
 {
     int i;
 
@@ -2614,7 +2614,7 @@ void TOLoadMenuOpen(Task *t)
     TkMcSetDebugLock(1);
     D_0069A640 = 0;
     {
-        s32 *step = &t->control.step;
+        s32 *step = &t->step;
         *step = 0;
     }
     for (i = 0; i < 2; i++) {
@@ -2626,7 +2626,7 @@ void TOLoadMenuOpen(Task *t)
     TkMn2SetMainFrameRatioDiff(-0x10);
 }
 
-void TOSaveMenuOpen(Task *t)
+void TOSaveMenuOpen(V5Proc *t)
 {
     int i;
 
@@ -2634,7 +2634,7 @@ void TOSaveMenuOpen(Task *t)
     TkMcSetDebugLock(1);
     D_0069A640 = 0;
     {
-        s32 *step = &t->control.step;
+        s32 *step = &t->step;
         *step = 0;
     }
     for (i = 0; i < 2; i++) {
