@@ -21,7 +21,7 @@ void op_matrix_light4_vector_noneg(Vec4 *output, const Vec4 *input, const Vec4 *
 
 void op_normal_light44_ffx(void *arg0, void *arg1, int unused2, void *arg3)
 {
-    op_ffxlight_to_omdlight(arg1, arg0);
+    op_ffxlight_to_omdlight(arg1, arg0, unused2);
     op_matrix_light4_vector((Vec4 *)arg0, (Vec4 *)arg0, (Vec4 *)arg3);
 }
 

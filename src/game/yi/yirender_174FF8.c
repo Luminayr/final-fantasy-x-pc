@@ -9,6 +9,8 @@
 #include "ffx/field_particle.h"
 #include "vu0.h"
 
+void yiFree(void *h);
+
 int yiGetMatrixChunkVec(float *out, int i)
 {
     int k;
@@ -517,8 +519,8 @@ void yiRender_updatematrixp(YiRender5C08 *s)
 }
 
 void yiRender_destroy(Sys597F00 *s) {
-    yiFree(s->wBCB10);
-    yiFree(s->wBCB20);
+    yiFree(DISC_PTR(void, s->wBCB10));
+    yiFree(DISC_PTR(void, s->wBCB20));
 }
 
 void yiRender_resettex(Sys597F00 *s) {
@@ -534,7 +536,7 @@ void yiRender_resetobj(Sys597F00 *sys)
     int i;
 
     if (sys->mapFile != 0) {
-        yiFree(sys->mapFile);
+        yiFree(DISC_PTR(void, sys->mapFile));
         sys->mapFile = 0;
     }
     s->w687B8 = 0;
@@ -568,8 +570,8 @@ void yiRender_term(void *p)
     Sys597F00 *s = p;
 
     yiRender_reset(s);
-    yiFree(s->wBCB10);
-    yiFree(s->wBCB20);
+    yiFree(DISC_PTR(void, s->wBCB10));
+    yiFree(DISC_PTR(void, s->wBCB20));
     s->wBCB10 = 0;
     s->wBCB14 = 0;
     s->wBCB20 = 0;

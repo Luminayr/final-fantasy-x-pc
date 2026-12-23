@@ -1702,7 +1702,7 @@ void yiArc_packetwriteV110(void *ctx_p, const char *filename)
                 sub[1] = i;
                 sub[2] = ctx->w9FE08[i];
                 sceWrite(fd, chunk, 0x40);
-                sceWrite(fd, ctx->p9FC08[i], chunk[1]);
+                sceWrite(fd, DISC_PTR(void, ctx->p9FC08[i]), chunk[1]);
                 hdr.w08 += chunk[1];
                 hdr.w0C++;
             }
@@ -1718,9 +1718,9 @@ void yiArc_packetwriteV110(void *ctx_p, const char *filename)
                 sub[1] = i;
                 sub[2] = ctx->w9FE08[i];
                 sceWrite(fd, chunk, 0x40);
-                sceWrite(fd, ctx->p9FD08[i], ctx->w9FE08[i] << 5);
+                sceWrite(fd, DISC_PTR(void, ctx->p9FD08[i]), ctx->w9FE08[i] << 5);
                 if (ctx->w9FE08[i] & 1) {
-                    sceWrite(fd, ctx->p9FD08[i], 0x20);
+                    sceWrite(fd, DISC_PTR(void, ctx->p9FD08[i]), 0x20);
                 }
                 hdr.w08 += chunk[1];
                 hdr.w0C++;

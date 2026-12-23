@@ -12,6 +12,8 @@
 #include "ffx/chr_gs_packet.h"
 #include "ffx/globals.h"
 
+void Sg_PlayerSetDirFix(int enabled, float degrees);
+
 extern char g_ChrFmtElem[];
 extern char g_ChrFmtFcv[];
 extern char g_ChrFmtMdl[];
