@@ -958,7 +958,7 @@ void rcbgGuideUpdateWalk(GuideMap *arg0, void *mtx, float *pos)
     va[2] = (m->v90.v[6] + 2.0f) * 10.0f;
     va[3] = 1.0f;
     rcPacketDataInit(&pkt);
-    rcPacketDataOpenAdr(&pkt, g_SgPacketPtr);
+    rcPacketDataOpenAdr(&pkt, EE_GET(void *, g_SgPacketPtr));
     q = pkt.cur;
     q->d.lo = 3 | ((u64)1 << 60);
     q->d.hi = 0xE;

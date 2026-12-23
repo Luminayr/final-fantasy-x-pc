@@ -19,9 +19,9 @@ extern int D_01B00490;
 
 extern unsigned char D_01B004B0[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern EePtr D_01B003CC;
 
@@ -42,10 +42,10 @@ int bevelle_transform_update(void)
     if (D_01B003C4 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = D_01B003E0;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B003E0);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B003CC);
+    g_pppPacketPtr = D_01B003CC;
     if (AtelGetEffectFlag(0) != 0) {
         timed_effect_ring_update(D_01B004B0);
     }

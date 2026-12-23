@@ -4,7 +4,7 @@
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -24,7 +24,7 @@ void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
 struct HeapMgr;
 
-extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppWorldMatrix[];
 
@@ -38,7 +38,7 @@ extern u8 g_pppWorldScreenMatrix[];
 
 extern int g_pppUpdatePaused;
 
-extern u8 *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 void Ch_ElemGetMatrix(void *, int, void *);
 
@@ -230,7 +230,7 @@ void penance_actor_set_motion(P51Ent *e, int state)
 void particle_slot_start_transform(P51Part *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
     EE_ARGUMENT(o);
-    g_PppCurrentHeapMgr = &D_01B00F48;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00F48);
     _pppStartPart((struct PppMngFull *)o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D017B0.parts)))[id]))), 1);
     o->rotation[0] = (int)rx;
     o->rotation[1] = (int)ry;
@@ -254,7 +254,7 @@ void particle_slot_update_active(P51Part *o)
         pppSetMatrix((Slot80 *)o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
         sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-        g_PppCurrentHeapMgr = &D_01B00F48;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00F48);
         if (_pppRunPart((Slot80 *)o, PARTICLE_STEP_CALLBACKS) != 0) {
             o->enabled = 0;
         }
@@ -375,8 +375,8 @@ int separation_draw(void)
 
         return 0;
     }
-    g_pppPacketPtr = D_01C00F80;
-    g_PppCurrentHeapMgr = &D_01B00F48;
+    g_pppPacketPtr = EE_PUT(D_01C00F80);
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00F48);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
     i = 16;

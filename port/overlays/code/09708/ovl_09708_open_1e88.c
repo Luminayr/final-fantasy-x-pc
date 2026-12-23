@@ -29,9 +29,9 @@ extern u8 D_01B00C40;
 
 extern char D_01B028F8[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern int func_01B02430(char *, ...);
 
@@ -44,10 +44,10 @@ int macalania_spring1_effect_update(void)
     if (D_01B0065C == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B00678;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00678);
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B00664);
+    g_pppPacketPtr = D_01B00664;
     if (AtelGetEffectFlag(0) != 0) {
         timed_effect_ring_update(&D_01B00C40);
     }

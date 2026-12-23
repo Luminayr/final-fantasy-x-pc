@@ -22,7 +22,7 @@ extern unsigned char g_pppScreenMatrix[];
 
 extern unsigned char g_pppWorldScreenMatrix[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern float D_01B00798;
 
@@ -65,6 +65,6 @@ int doom_finger_beam_part0_update(struct PppMngFull *a0)
     sceVu0MulMatrix(g_pppWorldMatrix, m0, m1);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = D_01B00800;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B00800);
     return _pppRunPart(a0, PARTICLE_STEP_CALLBACKS) == 0;
 }

@@ -11,7 +11,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -33,7 +33,7 @@ extern float eff_sin_t[];
 
 struct HeapMgr;
 
-extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppWorldMatrix[];
 
@@ -47,7 +47,7 @@ extern u8 g_pppWorldScreenMatrix[];
 
 extern int g_pppUpdatePaused;
 
-extern u8 *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 struct Chr;
 
@@ -200,7 +200,7 @@ int self_destruct_init(int eff_id)
     self_destruct_load_resources(&D_01D089F0);
     _pppInitData(&D_01D00DD0, D_01B00040);
     pppInitEnv(&D_01B00D50, &D_01D00DD0, D_01B00D80, 0x100000);
-    g_PppCurrentHeapMgr = &D_01B00D50;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00D50);
     _pppStartPart(&D_01B00CD0, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D00DD0.parts)))[0]))), 1);
     D_01B00CD0.pose.angles[0] = 0;
     D_01B00CD0.pose.angles[1] = 0;
@@ -236,7 +236,7 @@ void self_destruct_draw_flash(int frame, int in_frames, int out_frames, u32 colo
         }
         alpha = max_alpha - (frame * max_alpha + max_alpha) / (out_frames + 1);
     }
-    g_pppPacketPtr = op_flash_ot(g_pppPacketPtr, color | (alpha << 24), 72, 0);
+    g_pppPacketPtr = EE_PUT(op_flash_ot(EE_GET(u8 *, g_pppPacketPtr), color | (alpha << 24), 72, 0));
 }
 
 int self_destruct_ready_and_motion_step(void)
@@ -301,14 +301,14 @@ int self_destruct_update(void)
     }
     if (t >= 0) {
         BindParticleResources(&D_01B00D50, &D_01D00DD0);
-        g_PppCurrentHeapMgr = &D_01B00D50;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00D50);
         MsCopyScreenMatrix(g_pppScreenMatrix);
         MsCopyCameraMatrix(g_pppCameraMatrix);
         pppSetMatrix(&D_01B00CD0);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
         sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-        g_PppCurrentHeapMgr = &D_01B00D50;
-        g_pppPacketPtr = D_01C00D80;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00D50);
+        g_pppPacketPtr = EE_PUT(D_01C00D80);
         if (_pppRunPart(&D_01B00CD0, PARTICLE_STEP_CALLBACKS) != 0) {
             Ch_EnBodyHit(EE_GET(struct Chr *, D_01D00D8C), 1);
             Ch_EnBodyHit(EE_GET(struct Chr *, D_01D00D90), 1);

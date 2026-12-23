@@ -50,7 +50,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -92,7 +92,7 @@ typedef struct TtTask_09705_open_2fd8 {
     u8 pad[0x110];
 } TtTask_09705_open_2fd8;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern T6_PrOps D_01B00040[];
 
@@ -203,10 +203,10 @@ int celestial_mirror_effect_update(void)
     if (D_01B01050 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B01068;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B01068);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B01058);
+    g_pppPacketPtr = D_01B01058;
     celestial_mirror_update_weapon_rings();
     if (AtelGetEffectFlag(0x1C) != 0) {
         func_01B03748(D_01B03C50, D_01B012A0);

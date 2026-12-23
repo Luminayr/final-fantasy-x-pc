@@ -8,7 +8,7 @@ int _pppRunPart(Slot80 *, int);
 
 void _pppAllFreePObject(Slot80 *);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -199,7 +199,7 @@ int luca_water_saha_bubble_close(void)
 int luca_water_saha_wake_init(Slot80 *p)
 {
     EE_ARGUMENT(p);
-    g_PppCurrentHeapMgr = &D_01B00528;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00528);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00520)->parts)))[1]))), 1);
     p->pose.position.x = 0.0f;
     p->pose.position.y = 0.0f;
@@ -221,7 +221,7 @@ int luca_water_saha_wake_draw(Slot80 *p, void *m)
     sceVu0MulMatrix(&g_pppWorldMatrix, m, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00528;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00528);
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
@@ -242,7 +242,7 @@ int luca_water_saha_wake_close(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B01380(D_01B01FB0, D_01B00504);
-    g_PppCurrentHeapMgr = &D_01B00528;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00528);
     _pppAllFreePObject(p);
     return 1;
 }

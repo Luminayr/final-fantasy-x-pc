@@ -4,7 +4,7 @@
 
 int _pppRunPart(Slot80 *, int);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 static inline void SelectParticleHeap(HeapMgr *heap)
 {

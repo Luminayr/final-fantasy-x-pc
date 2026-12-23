@@ -454,8 +454,8 @@ void pppFpLoop(void)
     if (g_pppFpPdtActiveFlag != 0) {
         pppFpSetWoodMatrix();
     }
-    g_pppPacketPtr = g_pppFpPacketBuf;
-    g_PppCurrentHeapMgr = &g_pppFpHeapMgr;
+    g_pppPacketPtr = EE_PUT(g_pppFpPacketBuf);
+    g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
     pppFpPointLightInit();
     for (i = 0; i < g_pppFpPdt->header.count; i++) {
         ParticleAttachment *attachment = &g_pppFpAttachments[i];
@@ -495,9 +495,9 @@ void pppFpLoop(void)
             s80->scale[1] = (s16)col[1];
             s80->scale[2] = (s16)col[2];
             s80->scale[3] = (s16)col[3];
-            g_PppCurrentHeapMgr = &g_pppFpHeapMgr;
+            g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
             if (_pppRunPartFp(s80, 0x30) != 0) {
-                g_PppCurrentHeapMgr = &g_pppFpHeapMgr;
+                g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
                 _pppAllFreePObject(s80);
                 s80->status = PPP_SLOT_IDLE;
             }
@@ -506,9 +506,9 @@ void pppFpLoop(void)
             s80->status = t;
             if (t < 0) {
                 s32 stopAfterStart = (s80->stopMode == PPP_STOP_AFTER_START);
-                g_PppCurrentHeapMgr = &g_pppFpHeapMgr;
+                g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
                 _pppAllFreePObject(s80);
-                g_PppCurrentHeapMgr = &g_pppFpHeapMgr;
+                g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
                 ent = &g_pppFpPdt->ents[i];
                 _pppStartPart(s80, 0x1000, DISC_PTR(PppPdt, DISC_PTR(DISC_WORD(PppPdt), g_pppFpPdt->header.parts)[ent->partIndex]), 1);
                 if (stopAfterStart) {
@@ -520,7 +520,7 @@ void pppFpLoop(void)
     }
     pppFpPointLightProc();
     dbg = FFXIsDebug();
-    used = (sptr)g_pppPacketPtr - (sptr)g_pppFpPacketBuf;
+    used = (sptr)EE_GET(u8 *, g_pppPacketPtr) - (sptr)g_pppFpPacketBuf;
     if (dbg != 0 && used > g_pppFpPacketSize) {
         func_002EF240(g_pppFpLoopPacketErrFmt, used / 1024);
         BREAK();
@@ -548,9 +548,9 @@ void pppFpFree(void) {
 
     op_fp_effect_free();
     if (g_pppFpPdt != 0) {
-        g_PppCurrentHeapMgr = &g_pppFpHeapMgr;
+        g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
         for (i = 0; i < g_pppFpPdt->header.count; i++) {
-            g_PppCurrentHeapMgr = &g_pppFpHeapMgr;
+            g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
             _pppAllFreePObject(&g_pppFpSlotTable[i]);
         }
         g_pppFpPdt = 0;
@@ -621,10 +621,10 @@ void pppFpIDfree(u16 id)
         n = info->header.count;
         e = info->ents;
         s = g_pppFpSlotTable;
-        g_PppCurrentHeapMgr = &g_pppFpHeapMgr;
+        g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
         while (--n != -1) {
             if (e->effectId == id) {
-                g_PppCurrentHeapMgr = &g_pppFpHeapMgr;
+                g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
                 _pppAllFreePObject(s);
                 s->status = PPP_SLOT_IDLE;
             }
@@ -877,10 +877,10 @@ void pppFpFreeAll(void)
         n = info->header.count;
         e = info->ents;
         s = g_pppFpSlotTable;
-        g_PppCurrentHeapMgr = &g_pppFpHeapMgr;
+        g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
         while (--n != -1) {
             if (e->effectId != 0) {
-                g_PppCurrentHeapMgr = &g_pppFpHeapMgr;
+                g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
                 _pppAllFreePObject(s);
                 s->status = PPP_SLOT_IDLE;
             }
@@ -1190,10 +1190,10 @@ void pppFpGrpForceOff(u16 id)
         n = info->header.count;
         e = info->ents;
         s = g_pppFpSlotTable;
-        g_PppCurrentHeapMgr = &g_pppFpHeapMgr;
+        g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
         while (--n != -1) {
             if (e->secondaryId == id) {
-                g_PppCurrentHeapMgr = &g_pppFpHeapMgr;
+                g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
                 _pppAllFreePObject(s);
                 s->status = PPP_SLOT_IDLE;
             }

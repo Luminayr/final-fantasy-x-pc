@@ -13,7 +13,7 @@ extern void op_oef2_tex_clut_ovl_trans(int);
 
 extern void op_oef2_tex_clut_ovl_clear(int);
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern float D_01B00348;
 
@@ -36,7 +36,7 @@ extern void op_oef2_tex_clut_cue_trans(int);
 void scan_before_wot_draw_cb(void *arg0, void *arg1)
 {
     EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
-    g_pppPacketPtr = EE_GET(void *, D_01B00454);
+    g_pppPacketPtr = D_01B00454;
     func_002DA610(0, 0);
     Sg_SetFocus(0, 0);
     Sg_SetFocus(1, 0);

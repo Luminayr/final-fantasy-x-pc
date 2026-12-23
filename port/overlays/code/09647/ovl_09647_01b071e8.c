@@ -14,7 +14,7 @@ extern void MsEffectTerminate(int);
 
 extern void func_002B37A0(void);
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern int D_01B00044;
 
@@ -60,7 +60,7 @@ int energy_ray_short_update(void)
     }
 
     func_002B37A0();
-    g_PppCurrentHeapMgr = D_01B17448;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B17448);
     ego_sync_camera_and_pause();
 
     m[0] = EE_PUT(&D_01B00A60);

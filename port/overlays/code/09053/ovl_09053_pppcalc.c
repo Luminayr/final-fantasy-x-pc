@@ -88,7 +88,7 @@ struct P8PObj {
     u8 mode;
 };
 
-extern P8PppMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern P8Mtx g_pppWorldMatrix;
 
@@ -102,7 +102,7 @@ extern P8Mtx g_pppWorldScreenMatrix;
 
 extern P8Vec g_pppChrScale;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 struct PppMngFull;
 
@@ -159,9 +159,9 @@ int particle_mgr_update(P8PppMgr *manager, void *arg1)
 
     count = 0;
     list->links.iter.cur = manager->list.links.iter.head;
-    g_PppCurrentHeapMgr = manager;
+    g_PppCurrentHeapMgr = EE_PUT(manager);
     if (arg1 != 0) {
-        g_pppPacketPtr = arg1;
+        g_pppPacketPtr = EE_PUT(arg1);
     }
     effect_copy_screen_camera_mtx(&g_pppScreenMatrix, &g_pppCameraMatrix);
     sceVu0UnitMatrix(&unit);
@@ -210,14 +210,14 @@ int particle_mgr_update(P8PppMgr *manager, void *arg1)
                     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
                     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
                     if (!(node->flags & 0x4000)) {
-                        g_PppCurrentHeapMgr = manager;
+                        g_PppCurrentHeapMgr = EE_PUT(manager);
                         ret = _pppRunPart(slot, PARTICLE_STEP_CALLBACKS);
                     } else {
                         node->flags &= 0xBFFF;
                         ret = 1;
                     }
                     if (ret == 1) {
-                        g_PppCurrentHeapMgr = manager;
+                        g_PppCurrentHeapMgr = EE_PUT(manager);
                         _pppAllFreePObject(slot);
                         node->flags &= 0x7FFF;
                         effect_list_remove(list, node);

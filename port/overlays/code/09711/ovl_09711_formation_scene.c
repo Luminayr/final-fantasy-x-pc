@@ -80,7 +80,7 @@ extern EePtr D_01B0C114;
 
 extern int D_01B00A00[3], D_01B00A10[3];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 D_01B0C5A0[], D_01B01010[], D_01BE92B0[],
     D_01B0C4A0[];
@@ -395,7 +395,7 @@ int delta_attack_formation_scene_update(void)
         Actor *a;
         if (!D_01B0CAE0) {
             D_01B0CAE0 = 1;
-            { g_PppCurrentHeapMgr = D_01B0CA20; _pppAllFreePObject(D_01B0C1A0.particle); ((u16 *)(D_01B0C1A0.particle))[15] = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); _pppAllFreePObject(D_01B0C1A0.particle); ((u16 *)(D_01B0C1A0.particle))[15] = 0; };
             op_oef2_tex_clut_cue_multi(EE_GET(void *, D_01B0C114), 0, 3, 256);
             D_01B0CB30.coordinates[0] = D_01B0CB30.coordinates[1] = D_01B0CB30.coordinates[2] = 0;
             scene_camera_set_yaw_pos(D_01B0CB30.coordinates, 0);
@@ -444,7 +444,7 @@ int delta_attack_formation_scene_update(void)
             } else if (frame == 215) {
                 scene_ppp_start_part(D_01B0C4A0, 2, 0, 0, 0, 0, -5461, 0, 0.5f, 0.5f, 0.5f);
             } else if (frame == 278) {
-                { g_PppCurrentHeapMgr = D_01B0CA20; _pppAllFreePObject(D_01B0C420); ((u16 *)(D_01B0C420))[15] = 0; };
+                { g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); _pppAllFreePObject(D_01B0C420); ((u16 *)(D_01B0C420))[15] = 0; };
             }
             if ((s16)D_01B0CB0C >= 260) {
                 if ((s16)D_01B0CB0C == 260) {
@@ -633,7 +633,7 @@ int delta_attack_formation_scene_update(void)
         int i;
         if (!D_01B0CAE6) {
             D_01B0CAE6 = 1;
-            { g_PppCurrentHeapMgr = D_01B0CA20; _pppAllFreePObject(D_01B0C4A0); ((u16 *)(D_01B0C4A0))[15] = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); _pppAllFreePObject(D_01B0C4A0); ((u16 *)(D_01B0C4A0))[15] = 0; };
             scene_camera_start_script(D_01B00EA0);
             scene_ppp_start_part(D_01B0C5A0, 5, 0, ground, 0, 0, 0, 0, 0.195998f, 0.195998f,
                                0.195998f);
@@ -672,7 +672,7 @@ int delta_attack_formation_scene_update(void)
                 if (!D_01B0B2C0)
                     Ch_ElemGetPos(EE_GET(void *, D_01B0CBA0[1].model), 123, 0, (float *)(flash + 0x40));
                 else if (D_01B0B2C4 >= 51) {
-                    { g_PppCurrentHeapMgr = D_01B0CA20; _pppAllFreePObject(flash); ((u16 *)(flash))[15] = 0; };
+                    { g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); _pppAllFreePObject(flash); ((u16 *)(flash))[15] = 0; };
                 } else
                     op_spline_xyz(flash + 0x40, D_01B0B2C4++ / 50.0f,
                                   D_01B0B2D0, D_01B0CA50, 3);
@@ -718,7 +718,7 @@ int delta_attack_formation_scene_update(void)
             D_01B0CAE8 = 1;
             scene_curve_pool_init();
             scene_actors_place_in_circle(D_01B0CBA0, 3, D_01B0CB30.coordinates, 0, 0x8000, 72.0f);
-            g_PppCurrentHeapMgr = D_01B0CA20;
+            g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20);
             _pppAllFreePObject(D_01B0C5A0);
             *(u16 *)(D_01B0C5A0 + 0x1e) = 0;
             scene_camera_start_script(D_01B01010);
@@ -752,8 +752,8 @@ int delta_attack_formation_scene_update(void)
             D_01B0CB30.coordinates[1] = -1000;
             scene_camera_set_yaw_pos(D_01B0CB30.coordinates, 0);
             scene_actors_place_in_circle(D_01B0CBA0, 3, D_01B0CB30.coordinates, 0, 0x8000, 112.32f);
-            { g_PppCurrentHeapMgr = D_01B0CA20; _pppAllFreePObject(D_01B0C4A0); ((u16 *)(D_01B0C4A0))[15] = 0; };
-            { g_PppCurrentHeapMgr = D_01B0CA20; _pppAllFreePObject(D_01B0C5A0); ((u16 *)(D_01B0C5A0))[15] = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); _pppAllFreePObject(D_01B0C4A0); ((u16 *)(D_01B0C4A0))[15] = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); _pppAllFreePObject(D_01B0C5A0); ((u16 *)(D_01B0C5A0))[15] = 0; };
             scene_camera_start_script(D_01B01208);
 
             for (i = 0, paths = D_01B01260, trail = D_01B0C2E0, n = D_01B0CB50[0]; i < 3;
@@ -784,7 +784,7 @@ int delta_attack_formation_scene_update(void)
                             D_01B00A00[i], D_01B00A10[i], 8);
             }
             for (i = 0; i < 3; i++)
-                { u8 *obj; g_PppCurrentHeapMgr = D_01B0CA20; obj = (D_01B0C6A0[i]); _pppAllFreePObject(obj); *(u16 *)(obj + 0x1e) = 0; };
+                { u8 *obj; g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); obj = (D_01B0C6A0[i]); _pppAllFreePObject(obj); *(u16 *)(obj + 0x1e) = 0; };
         }
         if (!g_pppUpdatePaused) {
             if (!D_01B0CB16)
@@ -1010,7 +1010,7 @@ int delta_attack_formation_scene_update(void)
                 } else if (D_01B0CB16 == 194) {
                     int i;
                     for (i = 0; i < 3; i++)
-                        { u8 *obj; g_PppCurrentHeapMgr = D_01B0CA20; obj = (D_01B0C2A0[i]); _pppAllFreePObject(obj); *(u16 *)(obj + 0x1e) = 0; };
+                        { u8 *obj; g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); obj = (D_01B0C2A0[i]); _pppAllFreePObject(obj); *(u16 *)(obj + 0x1e) = 0; };
                     scene_curve_pool_init();
                 } else if (D_01B0CB16 == 274) {
                     sceVu0CopyVector(D_01B0B3C0[0], D_01B0CB30.coordinates);
@@ -1042,9 +1042,9 @@ int delta_attack_formation_scene_update(void)
             scene_camera_set_yaw_pos(D_01B0CB30.coordinates, 0);
 
             do {} while (0);
-            { g_PppCurrentHeapMgr = D_01B0CA20; _pppAllFreePObject(D_01B0C620); ((u16 *)(D_01B0C620))[15] = 0; };
-            { g_PppCurrentHeapMgr = D_01B0CA20; _pppAllFreePObject(D_01B0C820); ((u16 *)(D_01B0C820))[15] = 0; };
-            { g_PppCurrentHeapMgr = D_01B0CA20; _pppAllFreePObject(D_01B0C5A0); ((u16 *)(D_01B0C5A0))[15] = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); _pppAllFreePObject(D_01B0C620); ((u16 *)(D_01B0C620))[15] = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); _pppAllFreePObject(D_01B0C820); ((u16 *)(D_01B0C820))[15] = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); _pppAllFreePObject(D_01B0C5A0); ((u16 *)(D_01B0C5A0))[15] = 0; };
 
             scene_camera_start_script(D_01B01340);
             scene_ppp_start_part(D_01B0C4A0, 21, 0, D_01B0CB30.coordinates[0], 0, 0, 0, 0, 0.5f, 0.5f, 0.5f);
@@ -1107,7 +1107,7 @@ int delta_attack_formation_scene_update(void)
             } else if ((s16)D_01B0CB18 == delay + 55)
                 scene_ppp_start_part(D_01B0C820, 1, 0, D_01B0CB30.coordinates[0], 0, 0, 0, 0, 2, 2, 2);
             if ((s16)D_01B0CB18 == delay + 61) {
-                { g_PppCurrentHeapMgr = D_01B0CA20; _pppAllFreePObject(D_01B0C4A0); ((u16 *)(D_01B0C4A0))[15] = 0; };
+                { g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); _pppAllFreePObject(D_01B0C4A0); ((u16 *)(D_01B0C4A0))[15] = 0; };
                 scene_targets_set_visible(0);
             }
             if ((s16)++D_01B0CB18 >= delay + 205)
@@ -1129,12 +1129,12 @@ int delta_attack_formation_scene_update(void)
             op_oef2_tex_clut_cue_multi(EE_GET(void *, D_01B0C114), 35, 36, 256);
             minZ = 1e17f;
             maxZ = -1e17f;
-            { g_PppCurrentHeapMgr = D_01B0CA20; _pppAllFreePObject(D_01B0C220); ((u16 *)(D_01B0C220))[15] = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); _pppAllFreePObject(D_01B0C220); ((u16 *)(D_01B0C220))[15] = 0; };
             minX = minZ;
-            { g_PppCurrentHeapMgr = D_01B0CA20; _pppAllFreePObject(D_01B0C4A0); ((u16 *)(D_01B0C4A0))[15] = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); _pppAllFreePObject(D_01B0C4A0); ((u16 *)(D_01B0C4A0))[15] = 0; };
             maxX = maxZ;
-            { g_PppCurrentHeapMgr = D_01B0CA20; _pppAllFreePObject(D_01B0C620); ((u16 *)(D_01B0C620))[15] = 0; };
-            { g_PppCurrentHeapMgr = D_01B0CA20; _pppAllFreePObject(D_01B0C820); ((u16 *)(D_01B0C820))[15] = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); _pppAllFreePObject(D_01B0C620); ((u16 *)(D_01B0C620))[15] = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(D_01B0CA20); _pppAllFreePObject(D_01B0C820); ((u16 *)(D_01B0C820))[15] = 0; };
             yiRenderEnable(1);
             yiRenderEnable(4);
             yiRenderEnable(16);

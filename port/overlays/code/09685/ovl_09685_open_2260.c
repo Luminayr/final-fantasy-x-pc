@@ -22,9 +22,9 @@ extern int Sg_GetCurExecFrames(void);
 
 extern void op_wot_triger(int);
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern int D_01B0044C;
 
@@ -93,10 +93,10 @@ int jecht_shot_effect_update(void)
     if (D_01B00454 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = D_01B00478;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B00478);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B0045C);
+    g_pppPacketPtr = D_01B0045C;
     D_01B00464 = D_01B00460;
     if (AtelGetEffectFlag(0xD) != 0) {
         timed_effect_ring_end(D_01B00F98);

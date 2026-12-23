@@ -327,10 +327,10 @@ void power_wave_dual_beam_start(PairedEffect *s0, EgoPairActor *a1, EgoPairActor
     s0->transform[0].order = 1;
 
     {
-        struct Unnamed20577 {
+        struct Unnamed20555 {
             EePtr p[5];
             s32 mode;
-        }; struct Unnamed20577 *part = (void *)args;
+        }; struct Unnamed20555 *part = (void *)args;
         part->p[0] = EE_PUT(s0->effect[0]);
         part->p[1] = EE_PUT(D_01B00998);
         part->p[2] = EE_PUT(firstTransform);
@@ -385,10 +385,10 @@ void power_wave_dual_beam_start(PairedEffect *s0, EgoPairActor *a1, EgoPairActor
     s0->transform[1].order = 1;
 
     {
-        struct Unnamed21855 {
+        struct Unnamed21833 {
             EePtr p[5];
             s32 mode;
-        }; struct Unnamed21855 *part = (void *)args;
+        }; struct Unnamed21833 *part = (void *)args;
         part->p[0] = EE_PUT(s0->effect[1]);
         part->p[1] = EE_PUT(D_01B00998);
         part->p[2] = EE_PUT(secondTransform);

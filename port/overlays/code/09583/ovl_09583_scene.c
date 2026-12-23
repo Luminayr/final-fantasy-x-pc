@@ -33,7 +33,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -101,7 +101,7 @@ extern u8 D_01BAC320[];
 
 extern char D_01B01B88[];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 int func_01B017B8(char *, ...);
 
@@ -192,10 +192,10 @@ int evrae_pyreflies_update(void)
     if (D_01B00BA8 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B00BC8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BC8);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(u8 *, D_01B00BB0);
+    g_pppPacketPtr = D_01B00BB0;
     if (AtelGetEffectFlag(0) != 0) {
         func_01B01850(0x20, 0x1A);
         func_01B01850(0x20, 0);

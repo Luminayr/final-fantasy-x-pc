@@ -39,7 +39,7 @@ extern u8 D_01B033D8;
 
 extern u8 D_01B05B80;
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern void mtx_make_scale_uniform(void *, float);
 
@@ -52,7 +52,7 @@ struct Chr;
 int particle_free_pobject_done(void *a0)
 {
     EE_ARGUMENT(a0);
-    g_PppCurrentHeapMgr = &D_01B007B8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B007B8);
     _pppAllFreePObject(a0);
     return 1;
 }

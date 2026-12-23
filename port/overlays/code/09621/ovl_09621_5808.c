@@ -826,7 +826,7 @@ again:
         }
         for (i = 0; i < D_01B007C0; i++) {
             if (MsEffectGetTargetFlag(D_01B007C8[i])) {
-                { u8 *sp_r; MsGetChrBtlPos(D_01B007C8[i], (float *)(sp_r + 16)); }
+                { u8 *sp_r = (u8 *)&a - 16; MsGetChrBtlPos(D_01B007C8[i], (float *)(sp_r + 16)); }
                 vu0m_store3(p->center.position, vu0m_subv(vu0m_load(p->center.position), vu0m_load(p->center.origin), 3));
                 { float *sm = a.center.sum; vu0m_store3(sm, vu0m_addv(vu0m_load(sm), vu0m_load(p->center.position), 3)); }
                 count++;

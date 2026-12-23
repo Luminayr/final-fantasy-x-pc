@@ -47,7 +47,7 @@ typedef struct {
     EePtr sub;
 } Env7190;
 
-extern Env7190 *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern float D_01B0D210[3];
 
@@ -63,7 +63,7 @@ void scene_draw_formation_ground_model(void)
     float mtx[4][4];
     Model7190 *mdl;
 
-    mdl = EE_GET(Model7190 *, EE_GET(Sub7190 *, g_PppCurrentHeapMgr->sub)->mdl);
+    mdl = EE_GET(Model7190 *, EE_GET(Sub7190 *, EE_GET(Env7190 *, g_PppCurrentHeapMgr)->sub)->mdl);
     vu0m_zero(mtx, 64);
     mtx[3][0] = D_01B0D210[0];
     mtx[3][1] = D_01B0D210[1] + 0.2f;

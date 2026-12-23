@@ -3,7 +3,7 @@
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
 
-extern u8 *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 void op_packet_add_ot_after_ppp(void *, int, int, int);
 
@@ -20,8 +20,8 @@ void scene_screen_flash_draw(int cur, int start, int fin, int fout, u8 r, u8 g, 
     if (t > 0) {
         total = fin + fout;
         if (t < total) {
-            p = (unsigned long long *)g_pppPacketPtr;
-            g_pppPacketPtr = (u8 *)p + 0x60;
+            p = (unsigned long long *)EE_GET(u8 *, g_pppPacketPtr);
+            g_pppPacketPtr = EE_PUT((u8 *)p + 0x60);
             if (t <= fin) {
                 alpha = (t << 7) / fin;
             } else {

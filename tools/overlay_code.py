@@ -23,7 +23,7 @@ class Problem(Exception):
 
 
 # Pointer variables of the resident program that are 32-bit words there too (EE_PTR)
-WORDS = {"D_0054D5E8", "D_0054D5EC"}
+WORDS = {"D_0054D5E8", "D_0054D5EC", "D_00703E24", "g_PppCurrentHeapMgr", "g_pppPacketPtr", "g_OpEffectPacketCursor", "g_SgPacketPtr"}
 
 
 class Unit:

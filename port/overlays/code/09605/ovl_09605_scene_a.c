@@ -32,7 +32,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -116,7 +116,7 @@ void luca_harbor_flash_init(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B01078(D_01B01400, D_01B005D4);
-    g_PppCurrentHeapMgr = &D_01B00498;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00498);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00494)->parts)))[0]))), 1);
     p->pose.position.x = -1561.0f;
     p->pose.position.y = -4210.1997f;
@@ -146,11 +146,11 @@ int luca_harbor_flash_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00498;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00498);
     if (_pppRunPart(p, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = &D_01B00498;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00498);
         _pppAllFreePObject(p);
-        g_PppCurrentHeapMgr = &D_01B00498;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00498);
         _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00494)->parts)))[0]))), 1);
     }
     return 1;
@@ -160,7 +160,7 @@ int luca_harbor_flash_close(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B01078(D_01B01420, D_01B005D4);
-    g_PppCurrentHeapMgr = &D_01B00498;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00498);
     _pppAllFreePObject(p);
     return 1;
 }

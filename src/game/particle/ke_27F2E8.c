@@ -46,9 +46,9 @@ void KeLnsShpPlay_Draw(ParticleShapePlayer *p)
     p->draw.field18 = 0;
     *(u32 *)&p->draw.params = 0; /* DEBT(CAST): clear the first two parameters with one word store. */
     p->draw.params.otIndex = 0x11;
-    p->draw.packet = EE_PUT(g_pppPacketPtr);
+    p->draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
     p->draw.flags |= 0xB0;
-    g_pppPacketPtr = op_shape_draw(shapePacketAt(DISC_PTR(ShapeAnimation, *anim), key->offset), &p->draw);
+    g_pppPacketPtr = EE_PUT(op_shape_draw(shapePacketAt(DISC_PTR(ShapeAnimation, *anim), key->offset), &p->draw));
 }
 
 /* Direct symbol for the view translation Z at g_pppWorldViewMatrix + 0x38. */

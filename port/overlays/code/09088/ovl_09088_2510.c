@@ -64,7 +64,7 @@ typedef struct SceneParticle {
     u8 mode;
 } SceneParticle;
 
-extern ParticleManager *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 int effect_list_remove(ParticleList *, void *);
 
@@ -78,7 +78,7 @@ s32 particle_mgr_free(ParticleManager *s1, SceneParticle *s0)
     if (effect_list_remove(&s1->list, s0) == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = s1;
+    g_PppCurrentHeapMgr = EE_PUT(s1);
     _pppAllFreePObject((struct PppMngFull *)s0);
     s0->flags &= 0x7FFF;
     return 1;

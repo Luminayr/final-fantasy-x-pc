@@ -6,7 +6,7 @@ void pppSetMatrix(Slot80 *);
 
 int _pppRunPart(Slot80 *, int);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 int _pppRunPart(Slot80 *, int);
 
@@ -43,7 +43,7 @@ int death_fury_ppp_step_part(Slot80 *p)
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
     {
         HeapMgr *h = &D_01B007B8;
-        g_PppCurrentHeapMgr = h;
+        g_PppCurrentHeapMgr = EE_PUT(h);
     }
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }

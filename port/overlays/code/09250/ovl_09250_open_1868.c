@@ -41,9 +41,9 @@ extern u8 D_01B00878;
 
 extern char D_01B02BA8[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern int func_01B01E48(char *, ...);
 
@@ -84,10 +84,10 @@ int shield_break_effect_update(void)
     if (D_01B0053C == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B00560;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00560);
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B00544);
+    g_pppPacketPtr = D_01B00544;
     D_01B0054C = D_01B00548;
     if (AtelGetEffectFlag(0) != 0) {
         timed_effect_ring_update(&D_01B00878);

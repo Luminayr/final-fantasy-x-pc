@@ -13,7 +13,7 @@ extern unsigned char g_pppCameraMatrix[];
 
 extern unsigned char g_pppScreenMatrix[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern char D_STR[];
 
@@ -33,7 +33,7 @@ extern int D_850;
 
 extern u8 D_878;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern int func_DBG(char *, ...);
 
@@ -46,10 +46,10 @@ int yu_yevon_effect_update(void)
     if (D_53C == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_560;
+    g_PppCurrentHeapMgr = EE_PUT(&D_560);
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_544);
+    g_pppPacketPtr = D_544;
     D_54C = D_548;
     if (AtelGetEffectFlag(0) != 0) {
         timed_effect_ring_update(&D_878);

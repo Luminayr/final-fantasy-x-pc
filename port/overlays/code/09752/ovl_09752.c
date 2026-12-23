@@ -6,7 +6,7 @@
 #include "ffx/chr_shade.h"
 #include "vu0.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -26,7 +26,7 @@ void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
 struct HeapMgr;
 
-extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppWorldMatrix[];
 
@@ -40,7 +40,7 @@ extern u8 g_pppWorldScreenMatrix[];
 
 extern int g_pppUpdatePaused;
 
-extern u8 *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 struct Chr;
 
@@ -365,8 +365,8 @@ void scene_screen_flash_draw(int cur, int start, int fin, int fout, u8 r, u8 g, 
     if (t > 0) {
         total = fin + fout;
         if (t < total) {
-            p = (unsigned long long *)g_pppPacketPtr;
-            g_pppPacketPtr = (u8 *)p + 0x60;
+            p = (unsigned long long *)EE_GET(u8 *, g_pppPacketPtr);
+            g_pppPacketPtr = EE_PUT((u8 *)p + 0x60);
             if (t <= fin) {
                 alpha = (t << 7) / fin;
             } else {
@@ -571,7 +571,7 @@ int mdc_count_total_vertices(Mdl *m)
 void particle_slot_start_transform(P52Part *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
     EE_ARGUMENT(o);
-    g_PppCurrentHeapMgr = &D_01B01B10;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B01B10);
     _pppStartPart((struct PppMngFull *)o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01E024A0.parts)))[id]))), 1);
     o->rotation[0] = (int)rx;
     o->rotation[1] = (int)ry;
@@ -595,7 +595,7 @@ void particle_slot_update_active(P52Part *o)
         pppSetMatrix((Slot80 *)o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
         sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-        g_PppCurrentHeapMgr = &D_01B01B10;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B01B10);
         if (_pppRunPart((Slot80 *)o, PARTICLE_STEP_CALLBACKS) != 0) {
             o->enabled = 0;
         }
@@ -753,8 +753,8 @@ int penance_death_draw(void)
     if (D_01B00688 == 0 || D_01E023C0 < 0) {
         return 0;
     }
-    g_pppPacketPtr = D_01D01B40;
-    g_PppCurrentHeapMgr = &D_01B01B10;
+    g_pppPacketPtr = EE_PUT(D_01D01B40);
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B01B10);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
     effect_path3_flash_trapezoid(D_01E023C0, 0, 90, 460, 90, 0, 0x58, 0x44);

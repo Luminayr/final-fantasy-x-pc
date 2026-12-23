@@ -2,7 +2,7 @@
 #include "ffx/types.h"
 #include "ffx/oef2_sound.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 static inline void SelectParticleHeap(HeapMgr *heap)
 {

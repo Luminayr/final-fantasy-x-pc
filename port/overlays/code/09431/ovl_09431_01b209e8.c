@@ -141,7 +141,7 @@ extern EePtr g_ptr_0048;
 
 extern float g_mtx_0ab0[16];
 
-extern void *g_SgPacketPtr;
+extern EePtr g_SgPacketPtr;
 
 void ovl_09431_01b209e8(void)
 {
@@ -179,7 +179,7 @@ void EgoOmd_visit(Visit209E8 *it)
         dctx.h08 = *(u16 *)(p20 + 22);
         dctx.p3C = EE_PUT(p20 + *(u32 *)(p20 + 12));
         dctx.w0C = 0;
-        dctx.p04 = EE_PUT(g_SgPacketPtr);
+        dctx.p04 = g_SgPacketPtr;
         dctx.rgba18 = cur->rgba24;
         dctx.d10 = 0;
         dctx.w40 = 0;

@@ -7,7 +7,7 @@
 
 extern Chr *g_ChrPool; /* character pool base */
 extern s32 g_ChrPoolCount; /* pool size */
-extern void *g_SgPacketPtr;
+extern EE_PTR(void) g_SgPacketPtr;
 extern RegEntry g_SgRegTable[];
 extern V128 g_SgLightDir0;
 extern s8 g_ChrDumpMotEv;
@@ -411,13 +411,13 @@ extern ExcelTable *g_AbmapExcelTable;
 extern ExcelTable *g_AbmapSphereParams;
 extern void *g_AbmapGifPackets[2];
 extern AbmMenuState *g_AbmapMenuState;
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EE_PTR(HeapMgr) g_PppCurrentHeapMgr;
 extern ParticleModelMatrix g_pppWorldMatrix[1];
 extern Vec4 g_pppWorldViewMatrix[4]; /* particle view matrix */
 extern Vec4 g_pppWorldScreenMatrix[4]; /* projected particle matrix */
 extern Vec4 g_pppChrScale; /* particle axis scale */
 extern int g_pppUpdatePaused;
-extern u8 *g_pppPacketPtr; /* write cursor of a packet buffer (read at start, written back at end: c_2567F0.c) */
+extern EE_PTR(u8) g_pppPacketPtr; /* write cursor of a packet buffer (read at start, written back at end: c_2567F0.c) */
 extern Slot80 g_pppFpSlotTable[];
 extern HeapMgr g_pppFpHeapMgr;
 extern HeapMgr g_OpPartHeapMgr;

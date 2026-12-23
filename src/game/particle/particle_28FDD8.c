@@ -92,7 +92,7 @@ void pppKeShpTail3XDraw(ScriptWork *base, TailMatrixKey *ev, T6_PrEnt *ctx)
     seg = n;
     sceVu0SubVector(&wk.previous, &wk.color, &wk.current);
     sceVu0DivVector(&wk.colorStep, &wk.previous, seg);
-    ref = &EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[ev->tail.animation];
+    ref = &EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl)[ev->tail.animation];
     wk.shape.draw.matrix = EE_PUT(buf->out);
     wk.shape.draw.flags = 0x80;
     wk.shape.draw.params.depthBias = 0;
@@ -159,9 +159,9 @@ void pppKeShpTail3XDraw(ScriptWork *base, TailMatrixKey *ev, T6_PrEnt *ctx)
         }
         /* the original never builds the third column (vf4) but still projects and stores it: see VU0_TAIL_PROJECT */
         VU0_TAIL_PROJECT();
-        wk.shape.draw.packet = EE_PUT(g_pppPacketPtr);
+        wk.shape.draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
         VU0_TAIL_STORE(buf);
-        g_pppPacketPtr = op_shape_draw(shape, &wk.shape.draw);
+        g_pppPacketPtr = EE_PUT(op_shape_draw(shape, &wk.shape.draw));
         VU0_TAIL_LOAD_STATE(buf);
     skip:
         if (n == 0) {

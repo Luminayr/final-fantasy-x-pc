@@ -181,13 +181,13 @@ void EgoChrOvr_restore_chr(EePtr *arg)
 void EgoChrOvr_set_fade_params(void *arg)
 {
     EE_ARGUMENT(arg);
-    struct Unnamed16132 {
+    struct Unnamed16110 {
         EePtr n;
         float a;
         float b;
         float c;
         float d;
-    }; struct Unnamed16132 *p = arg;
+    }; struct Unnamed16110 *p = arg;
     CharacterDraw *n = EE_GET(CharacterDraw *, p->n);
 
     n->f88 = p->a;

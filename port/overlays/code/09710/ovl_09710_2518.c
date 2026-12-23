@@ -6,7 +6,7 @@ int _pppRunPart(Slot80 *, int);
 
 void _pppAllFreePObject(Slot80 *);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -59,11 +59,11 @@ int macalania_spring3_s2_ripple_update(Slot80 *p)
     sceVu0CopyMatrix(&g_pppWorldMatrix, m);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00808;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00808);
     if (_pppRunPart(p, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = &D_01B00808;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00808);
         _pppAllFreePObject(p);
-        g_PppCurrentHeapMgr = &D_01B00808;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00808);
         _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00800)->parts)))[13]))), 1);
     }
     return 1;

@@ -13,7 +13,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
@@ -115,7 +115,7 @@ void blitzoff_spawn_bubble(void *a0, void *a1, float *a2)
 void blitzoff_spinball_init(void)
 {
     func_01B063F0(D_01B07008, D_01B051A4);
-    g_PppCurrentHeapMgr = &D_01B004C0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B004C0);
     _pppStartPart(&D_01B004F0, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B004BC)->parts)))[0]))), 1);
     D_01B004F0.pose.position.x = 0.0f;
     D_01B004F0.pose.position.y = 0.0f;
@@ -137,7 +137,7 @@ void blitzoff_spinball_init(void)
 
 int blitzoff_spinball_update(void)
 {
-    g_PppCurrentHeapMgr = &D_01B004C0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B004C0);
     BindParticleResources(&D_01B004C0, EE_GET(HeapCfg *, D_01B004BC));
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
@@ -147,7 +147,7 @@ int blitzoff_spinball_update(void)
     pppSetMatrix(&D_01B004F0);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B004C0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B004C0);
     _pppRunPart(&D_01B004F0, PARTICLE_STEP_CALLBACKS);
     return 1;
 }

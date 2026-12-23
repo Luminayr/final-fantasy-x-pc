@@ -2,7 +2,7 @@
 #include "ffx/particle_step.h"
 #include "ffx/types.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -36,7 +36,7 @@ int macalania_spring3_hand_splash_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00808;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00808);
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
@@ -44,7 +44,7 @@ int macalania_spring3_hand_splash_close(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B03970(D_01B04CE8, D_01B012C0);
-    g_PppCurrentHeapMgr = &D_01B00808;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00808);
     _pppAllFreePObject(p);
     return 1;
 }

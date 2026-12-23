@@ -2,7 +2,7 @@
 #include "common.h"
 #include "ffx/particle_slot.h"
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern int D_01B00F58;
 
@@ -25,7 +25,7 @@ s32 mega_death_soul_spline_close(Slot80 *a0)
     if (D_01B00F60[idx] == 0) {
         return 1;
     }
-    g_PppCurrentHeapMgr = D_01B009D8;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B009D8);
     _pppAllFreePObject(a0);
     return 1;
 }

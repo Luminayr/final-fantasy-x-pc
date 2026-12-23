@@ -3,7 +3,7 @@
 #include "ffx/op_runtime.h"
 #include "ffx/types.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -36,14 +36,14 @@ void opus_ovl_part_reset_all(int a)
     int i;
     int j;
 
-    g_PppCurrentHeapMgr = &D_01B0A8D0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B0A8D0);
     for (i = 63; i >= 0; i--) {
         D_01B085D0[i] = 0;
     }
     for (j = 0; j < 64; j++) {
         if (D_01B087D0[j] != 0) {
             D_01B087D0[j] = 0;
-            g_PppCurrentHeapMgr = &D_01B0A8D0;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B0A8D0);
             _pppAllFreePObject(&D_01B088D0[j]);
         }
     }
@@ -59,7 +59,7 @@ int opus_ovl_part_free(V6HeapOwner *o)
         if (s != 0) {
             HeapMgr *m = &D_01B0A8D0;
 
-            g_PppCurrentHeapMgr = m;
+            g_PppCurrentHeapMgr = EE_PUT(m);
             _pppAllFreePObject(s);
             D_01B087D0[s->slotIndex] = 0;
             o->slot = 0;

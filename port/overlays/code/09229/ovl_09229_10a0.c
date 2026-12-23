@@ -9,7 +9,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 static inline void SelectParticleHeap(HeapMgr *heap)
 {
@@ -47,7 +47,7 @@ extern Mat4 g_pppScreenMatrix;
 
 extern Mat4 g_pppWorldScreenMatrix;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern s32 D_01B00458;
 
@@ -141,7 +141,7 @@ s32 earthquake_update(void)
     {
         s32 f = D_01D01C00;
         u32 d = (u32)(f - 0x28);
-        g_pppPacketPtr = D_01C01C00;
+        g_pppPacketPtr = EE_PUT(D_01C01C00);
         if (d < 0x43) {
             sceVu0CopyMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix);
             func_01B00BA8();

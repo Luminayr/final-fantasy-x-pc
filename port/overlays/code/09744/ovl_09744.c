@@ -4,7 +4,7 @@
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -24,7 +24,7 @@ void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
 struct HeapMgr;
 
-extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppWorldMatrix[];
 
@@ -36,7 +36,7 @@ extern u8 g_pppScreenMatrix[];
 
 extern u8 g_pppWorldScreenMatrix[];
 
-extern u8 *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 struct Chr;
 
@@ -146,7 +146,7 @@ void extract_cue_resources(void *res)
 void particle_slot_start_transform(Slot80 *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
     EE_ARGUMENT(o);
-    g_PppCurrentHeapMgr = &D_01B00BD0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BD0);
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D00C50.parts)))[id]))), 1);
     o->pose.angles[0] = (int)rx;
     o->pose.angles[1] = (int)ry;
@@ -170,7 +170,7 @@ void particle_slot_update_active(Slot80 *o)
         pppSetMatrix(o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
         sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-        g_PppCurrentHeapMgr = &D_01B00BD0;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00BD0);
         if (_pppRunPart(o, PARTICLE_STEP_CALLBACKS) != 0) {
             o->slotIndex = 0;
         }
@@ -261,8 +261,8 @@ int extract_power_draw(void)
     if (D_01B004F8 == 0 || D_01D00C00 < 0) {
         return 0;
     }
-    g_pppPacketPtr = D_01C00C00;
-    g_PppCurrentHeapMgr = &D_01B00BD0;
+    g_pppPacketPtr = EE_PUT(D_01C00C00);
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BD0);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
     particle_slot_update_active(&D_01B00B50);

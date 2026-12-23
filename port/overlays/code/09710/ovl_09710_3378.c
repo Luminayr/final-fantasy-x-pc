@@ -35,7 +35,7 @@ extern u8 D_01B014F0;
 
 extern char D_01B04DE0[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern int g_pppPacketPtr;
 
@@ -50,7 +50,7 @@ int macalania_spring3_effect_update(void)
     if (D_01B007EC == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B00808;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00808);
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
     g_pppPacketPtr = D_01B007F4;

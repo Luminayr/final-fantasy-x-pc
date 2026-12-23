@@ -40,7 +40,7 @@ typedef struct {
     Ovl09724Sub sub130;
 } OvlCbObj;
 
-extern OvlSys *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern void vu0_env_tri_set_rot(float, float);
 
@@ -57,7 +57,7 @@ void effect_env_tri_draw_shape1_rot094(OvlCbObj *a0)
     vu0_env_tri_set_rot(0.94f, g_ovl_ang);
     p50 = a0->s50;
     sub = &a0->sub110;
-    gfx = EE_GET(OvlGfx *, g_PppCurrentHeapMgr->p20);
+    gfx = EE_GET(OvlGfx *, EE_GET(OvlSys *, g_PppCurrentHeapMgr)->p20);
     p = (long long *)op_oef2_a_get(&g_ovl_res, 2, 0);
     vu0_env_tri_draw(EE_GET(void *, gfx->w5C), p50, *p, (short)sub->h06 >> 7, 1);
 }
@@ -73,7 +73,7 @@ void effect_env_tri_draw_shape8_rot0(OvlCbObj *a0)
     vu0_env_tri_set_rot(0.0f, g_ovl_ang);
     p50 = a0->s50;
     sub = &a0->sub130;
-    gfx = EE_GET(OvlGfx *, g_PppCurrentHeapMgr->p20);
+    gfx = EE_GET(OvlGfx *, EE_GET(OvlSys *, g_PppCurrentHeapMgr)->p20);
     p = (long long *)op_oef2_a_get(&g_ovl_res, 2, 0);
     vu0_env_tri_draw(EE_GET(void *, gfx->w23C), p50, *p, (short)sub->h06 >> 7, 1);
 }

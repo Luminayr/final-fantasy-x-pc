@@ -208,7 +208,7 @@ extern void sceVu0MulMatrix(void *, void *, void *);
 
 extern void sceVu0CopyVector(void *, void *);
 
-extern void *g_SgPacketPtr;
+extern EePtr g_SgPacketPtr;
 
 extern EePtr D_01B00048;
 
@@ -505,7 +505,7 @@ void EgoLzr_draw_strip(void *node, void *unused)
     u32 a3_48;
     ((TrailPrim *)strip)->ptype = -1;
     n_a2.u = 0x2404;
-    t0_3550 = g_SgPacketPtr;
+    t0_3550 = EE_GET(void *, g_SgPacketPtr);
     {
 
       u32 d7;

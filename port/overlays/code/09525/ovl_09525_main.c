@@ -17,7 +17,7 @@ typedef struct OefPartObj {
 
 struct HeapMgr;
 
-extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppWorldMatrix[];
 
@@ -31,7 +31,7 @@ extern u8 g_pppWorldScreenMatrix[];
 
 extern int g_pppUpdatePaused;
 
-extern u8 *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 void Ch_OptposGet(void *, int, float *);
 
@@ -220,12 +220,12 @@ int salvage_sin_update(void)
     }
     MsCopyScreenMatrix(g_pppScreenMatrix);
     ((int (*)(void *))MsCopyCameraMatrix)(g_pppCameraMatrix);
-    g_pppPacketPtr = D_01BE54F0;
+    g_pppPacketPtr = EE_PUT(D_01BE54F0);
 
     if (AtelGetEffectFlag(10) != 0) {
         if (D_01B062F8 == 0) {
             yiRenderDisable(0x400);
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             _pppAllFreePObject(&D_01B061F0);
             particle_slot_start_transform(&D_01B06170, 5, -163.646606f, 248.576172f, -70.3990021f, 0.0f, -16384.0f, 0.0f,
                           0.5f, 0.5f, 0.5f);
@@ -239,9 +239,9 @@ int salvage_sin_update(void)
         }
     } else if (AtelGetEffectFlag(11) != 0) {
         if (D_01B062FC == 0) {
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             _pppAllFreePObject(&D_01B06070);
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             _pppAllFreePObject(&D_01B060F0);
             particle_slot_start_transform(&D_01B061F0, 12, -52.1817017f, 1.5f, -10.3865128f, 0.0f, -15872.0f, 0.0f,
                           0.0240000002f, 0.0240000002f, 0.0240000002f);
@@ -254,13 +254,13 @@ int salvage_sin_update(void)
     } else if (AtelGetEffectFlag(8) != 0) {
     } else if (AtelGetEffectFlag(7) != 0) {
         if (D_01B062F0 == 0) {
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             _pppAllFreePObject(&D_01B05E70);
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             _pppAllFreePObject(&D_01B05EF0);
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             _pppAllFreePObject(&D_01B05F70);
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             _pppAllFreePObject(&D_01B05FF0);
             particle_slot_start_transform(&D_01B06070, 10, -13.9147501f, -4.41632414f, -72.7475128f, 0.0f, -19456.0f, 0.0f,
                           0.159998f, 0.159998f, 0.159998f);
@@ -279,7 +279,7 @@ int salvage_sin_update(void)
         }
     } else if (AtelGetEffectFlag(6) != 0) {
         if (D_01B062EC == 0) {
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             _pppAllFreePObject(&D_01B05DF0);
             particle_slot_start_transform(&D_01B05E70, 7, -37.0f, -0.5f, -70.0f, 0.0f, -16384.0f, 0.0f,
                           0.0399999991f, 0.0399999991f, 0.0399999991f);
@@ -314,7 +314,7 @@ int salvage_sin_update(void)
         }
     } else if (AtelGetEffectFlag(5) != 0) {
         if (D_01B062E8 == 0) {
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             _pppAllFreePObject(&D_01B05D70);
             particle_slot_start_transform(&D_01B05DF0, 2, 0.0f, 0.0f, 0.0f, 0.0f, -16384.0f, 0.0f, 0.5f, 0.5f, 0.5f);
             D_01B062E8 = 1;
@@ -330,7 +330,7 @@ int salvage_sin_update(void)
                 int k;
 
                 for (k = 0; k < 8; k++) {
-                    g_PppCurrentHeapMgr = &D_01B06270;
+                    g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
                     _pppAllFreePObject(&D_01B058F0[k]);
                 }
             }
@@ -352,12 +352,12 @@ int salvage_sin_update(void)
                 int k;
 
                 for (k = 0; k < 8; k++) {
-                    g_PppCurrentHeapMgr = &D_01B06270;
+                    g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
                     _pppAllFreePObject(&D_01B058F0[k]);
                 }
             }
             op_spline_xyz_table(D_01B05720, D_01B00590, 4);
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             _pppStartPart((struct PppMngFull *)&D_01B05CF0, 0x1000, (u32 *)EE_GET(u32 *, EE_GET(EePtr *, D_01B06360.pdt)[14]), 1);
             D_01B05CF0.enabled = 1;
             D_01B062E0 = 1;
@@ -381,7 +381,7 @@ int salvage_sin_update(void)
             ((float (*)[4])g_pppWorldMatrix)[3][2] = a0[2];
             sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
             sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             if (_pppRunPart((struct PppMngFull *)part, 0x30) != 0) {
                 part->enabled = 0;
             }
@@ -395,7 +395,7 @@ int salvage_sin_update(void)
         if (D_01B062DC == 0) {
             D_01B062DC = 1;
             op_spline_xyz_table(D_01B05760, D_01B005D0, 4);
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             _pppAllFreePObject(&D_01B05870);
             {
                 int k;
@@ -412,7 +412,7 @@ int salvage_sin_update(void)
                 OefPartObj *p = &D_01B058F0[D_01B00610];
 
                 if (p->enabled != 0) {
-                    g_PppCurrentHeapMgr = &D_01B06270;
+                    g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
                     _pppAllFreePObject(p);
                 }
                 op_spline_xyz(b0, t, D_01B005D0, D_01B05760, 4);
@@ -435,11 +435,11 @@ int salvage_sin_update(void)
 
         if (D_01B062D8 == 0) {
             yiRenderEnable(0x400);
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             _pppAllFreePObject(&D_01B057F0);
             D_01B062D8 = 1;
             op_spline_xyz_table(D_01B057A0, D_01B00620, 4);
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             _pppStartPart((struct PppMngFull *)&D_01B05870, 0x1000, (u32 *)EE_GET(u32 *, EE_GET(EePtr *, D_01B06360.pdt)[14]), 1);
             D_01B05870.enabled = 1;
             D_01B05870.scale[2] = 0.540000021f;
@@ -462,7 +462,7 @@ int salvage_sin_update(void)
             ((float (*)[4])g_pppWorldMatrix)[3][2] = b0[2];
             sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
             sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-            g_PppCurrentHeapMgr = &D_01B06270;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B06270);
             if (_pppRunPart((struct PppMngFull *)part, 0x30) != 0) {
                 part->enabled = 0;
             }

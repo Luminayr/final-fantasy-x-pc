@@ -137,7 +137,7 @@ void rcbgModelCreate(S2Vt *o, RcModelDesc *desc) {
             sub = &o->drawState.request;
             sub->flags = c1c;
             p20 = g_RcbgScreenWorldMatrix;
-            p04 = g_SgPacketPtr;
+            p04 = EE_GET(void *, g_SgPacketPtr);
             p30 = g_RcbgViewWorldMatrix;
             c44 = 0x44;
             o->data = hdr;

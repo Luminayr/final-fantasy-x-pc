@@ -90,7 +90,7 @@ void pppDrawFilterPacket(void *base, U4WrapKey *k, T6_PrEnt *ctx)
     U4WrapPos *p;
     char *src;
 
-    pkt.base = (QW27EED0 *)g_pppPacketPtr;
+    pkt.base = (QW27EED0 *)EE_GET(u8 *, g_pppPacketPtr);
     q = pkt.ptr = pkt.base + 1;
     src = SLOT_WORK(char, base, ctx, 0);
     /* Reuse the script pointer for the position slot to keep it live across rcCalcTex0Prm. */
@@ -155,7 +155,7 @@ void pppDrawFilterPacket(void *base, U4WrapKey *k, T6_PrEnt *ctx)
     q++;
     pkt.ptr = q;
     prcPacketDataClose(&pkt);
-    g_pppPacketPtr = (u8 *)(++pkt.ptr);
+    g_pppPacketPtr = EE_PUT((u8 *)(++pkt.ptr));
     op_func_final_set(pppDrawFilterPacketFinalDraw, pkt.base, 0, 1);
 }
 
@@ -176,9 +176,9 @@ int KeBornPtBurst(ScriptWork *base, const ParticlePointEvent *event, ParticlePoi
     int idx;
 
     pts = EE_GET(T6_LtPt *, base->pts);
-    grp = &EE_GET(struct T6_LtGrp *, g_PppCurrentHeapMgr->grp)[(s16)groupIndex];
+    grp = &EE_GET(struct T6_LtGrp *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->grp)[(s16)groupIndex];
     if (pts == 0) {
-        pts = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[grp->res].pts);
+        pts = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[grp->res].pts);
     }
     if (rand_mode != 0) {
         idx = KeVu0RndI() % grp->n;

@@ -188,13 +188,13 @@ void pppTexFade_Step(ScriptWork *base, PppTexFadeParam *key, T6_PrEnt *ctx) {
     if (id != 0xFFFF) {
         off = key->palette * 4;
         tex = PARTICLE_RESOURCE(id)->tex0Hi;
-        image = &((ParticleFadePacket *)g_pppPacketPtr)->image;
+        image = &((ParticleFadePacket *)EE_GET(u8 *, g_pppPacketPtr))->image;
         sceGsSetDefLoadImage(image, ((tex >> 5) & 0x3FFF) + off, 4, (tex >> 19) & 0xF, 0, 0, 0x10, 0x10);
         PARTICLE_SET_FADE_TAG(image);
-        packet = (ParticleFadePacket *)g_pppPacketPtr;
+        packet = (ParticleFadePacket *)EE_GET(u8 *, g_pppPacketPtr);
         KeMdl_MkTkClut(key->gradient.startColor, key->gradient.endColor, packet->colors, w->value);
-        op_packet_add_wot((OpChain10 *)g_pppPacketPtr, PARTICLE_FADE_QWC, 0, 0);
-        g_pppPacketPtr = (u8 *)(packet + 1);
+        op_packet_add_wot((OpChain10 *)EE_GET(u8 *, g_pppPacketPtr), PARTICLE_FADE_QWC, 0, 0);
+        g_pppPacketPtr = EE_PUT((u8 *)(packet + 1));
         KeMdl_Draw(base, key->gradient.resIdx, SLOT_WORK(ParticleColor16, base, ctx, 0), off, 0, 0, 1, 0, ppvMng->scale, ppvMng->specular);
     }
 }
@@ -242,13 +242,13 @@ void pppTexFadeUv_Step(ScriptWork *base, PppTexFadeUvParam *key, T6_PrEnt *ctx) 
     if (id != 0xFFFF) {
         off = key->palette * 4;
         tex = PARTICLE_RESOURCE(id)->tex0Hi;
-        image = &((ParticleFadePacket *)g_pppPacketPtr)->image;
+        image = &((ParticleFadePacket *)EE_GET(u8 *, g_pppPacketPtr))->image;
         sceGsSetDefLoadImage(image, ((tex >> 5) & 0x3FFF) + off, 4, (tex >> 19) & 0xF, 0, 0, 0x10, 0x10);
         PARTICLE_SET_FADE_TAG(image);
-        packet = (ParticleFadePacket *)g_pppPacketPtr;
+        packet = (ParticleFadePacket *)EE_GET(u8 *, g_pppPacketPtr);
         KeMdl_MkTkClut(key->gradient.startColor, key->gradient.endColor, packet->colors, w->fade.value);
-        op_packet_add_wot((OpChain10 *)g_pppPacketPtr, PARTICLE_FADE_QWC, 0, 0);
-        g_pppPacketPtr = (u8 *)(packet + 1);
+        op_packet_add_wot((OpChain10 *)EE_GET(u8 *, g_pppPacketPtr), PARTICLE_FADE_QWC, 0, 0);
+        g_pppPacketPtr = EE_PUT((u8 *)(packet + 1));
         KeMdl_Draw(base, key->gradient.resIdx, SLOT_WORK(ParticleColor16, base, ctx, 0), off, (s32)w->uv.u, (s32)w->uv.v, 1, 0, ppvMng->scale, ppvMng->specular);
     }
 }
@@ -284,10 +284,10 @@ void pppTexFadeFlag_Step(ScriptWork *base, PppTexFadeParam *key, T6_PrEnt *ctx) 
     if (id != 0xFFFF) {
         off = key->palette * 4;
         tex = PARTICLE_RESOURCE(id)->tex0Hi;
-        image = &((ParticleFadePacket *)g_pppPacketPtr)->image;
+        image = &((ParticleFadePacket *)EE_GET(u8 *, g_pppPacketPtr))->image;
         sceGsSetDefLoadImage(image, ((tex >> 5) & 0x3FFF) + off, 4, (tex >> 19) & 0xF, 0, 0, 0x10, 0x10);
         PARTICLE_SET_FADE_TAG(image);
-        packet = (ParticleFadePacket *)g_pppPacketPtr;
+        packet = (ParticleFadePacket *)EE_GET(u8 *, g_pppPacketPtr);
         colors = packet->colors;
         KeMdl_MkTkClut(key->gradient.startColor, key->gradient.endColor, colors, w->value);
         if (key->flags[0] & 2) {
@@ -295,8 +295,8 @@ void pppTexFadeFlag_Step(ScriptWork *base, PppTexFadeParam *key, T6_PrEnt *ctx) 
             sceGsExecLoadImage(image, colors);
         } else {
             PARTICLE_SET_FADE_TAG(image);
-            op_packet_add_wot((OpChain10 *)g_pppPacketPtr, PARTICLE_FADE_QWC, 0, 0);
-            g_pppPacketPtr = (u8 *)(packet + 1);
+            op_packet_add_wot((OpChain10 *)EE_GET(u8 *, g_pppPacketPtr), PARTICLE_FADE_QWC, 0, 0);
+            g_pppPacketPtr = EE_PUT((u8 *)(packet + 1));
         }
         KeMdl_Draw(base, key->gradient.resIdx, SLOT_WORK(ParticleColor16, base, ctx, 0), off, 0, 0, key->flags[0], 0, ppvMng->scale, ppvMng->specular);
     }
@@ -327,10 +327,10 @@ void pppTexFadeFlagUv_Step(ScriptWork *base, PppTexFadeUvParam *key, T6_PrEnt *c
     if (id != 0xFFFF) {
         off = key->palette * 4;
         tex = PARTICLE_RESOURCE(id)->tex0Hi;
-        image = &((ParticleFadePacket *)g_pppPacketPtr)->image;
+        image = &((ParticleFadePacket *)EE_GET(u8 *, g_pppPacketPtr))->image;
         sceGsSetDefLoadImage(image, ((tex >> 5) & 0x3FFF) + off, 4, (tex >> 19) & 0xF, 0, 0, 0x10, 0x10);
         PARTICLE_SET_FADE_TAG(image);
-        packet = (ParticleFadePacket *)g_pppPacketPtr;
+        packet = (ParticleFadePacket *)EE_GET(u8 *, g_pppPacketPtr);
         colors = packet->colors;
         KeMdl_MkTkClut(key->gradient.startColor, key->gradient.endColor, colors, w->fade.value);
         if (key->flags[0] & 2) {
@@ -338,8 +338,8 @@ void pppTexFadeFlagUv_Step(ScriptWork *base, PppTexFadeUvParam *key, T6_PrEnt *c
             sceGsExecLoadImage(image, colors);
         } else {
             PARTICLE_SET_FADE_TAG(image);
-            op_packet_add_wot((OpChain10 *)g_pppPacketPtr, PARTICLE_FADE_QWC, 0, 0);
-            g_pppPacketPtr = (u8 *)(packet + 1);
+            op_packet_add_wot((OpChain10 *)EE_GET(u8 *, g_pppPacketPtr), PARTICLE_FADE_QWC, 0, 0);
+            g_pppPacketPtr = EE_PUT((u8 *)(packet + 1));
         }
         KeMdl_Draw(base, key->gradient.resIdx, SLOT_WORK(ParticleColor16, base, ctx, 0), off, (s32)w->uv.u, (s32)w->uv.v, key->flags[0], 0, ppvMng->scale, ppvMng->specular);
     }
@@ -437,8 +437,8 @@ void pppRefract_Step(ScriptWork *base, Ev6630 *msg, T6_PrEnt *ctx) {
     req.x14 = w2;
     req.x30 = col;
     req.x34 = col;
-    req.x18 = g_pppPacketPtr;
-    req.x1C = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[msg->idx].shape);
+    req.x18 = EE_GET(u8 *, g_pppPacketPtr);
+    req.x1C = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[msg->idx].shape);
     req.x20 = s0->f0 * mgr->pose.scale[0];
     req.x24 = msg->b15;
     req.x44 = EE_GET(T6_LtPt *, base->pts);
@@ -460,7 +460,7 @@ void pppRefract_Step(ScriptWork *base, Ev6630 *msg, T6_PrEnt *ctx) {
     req.x28 = draw->ad.scissor.data;
     req.x00 = draw->ad.xyoffset.data;
     pppRefract_BuildPackets(&req);
-    g_pppPacketPtr = req.x18;
+    g_pppPacketPtr = EE_PUT(req.x18);
     if (msg->b14 >= 4 && s0->u.p8 != 0) {
         *EE_GET(int *, s0->u.p8) = req.x38;
     }
@@ -641,9 +641,9 @@ void pppKeMdlBmpBuild(ScriptWork *base, Ev287058 *arg, T6_PrEnt *ctx)
             return;
         }
         buf = op_spr_alloc(0x50);
-        q = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[arg->shape].shape);
+        q = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[arg->shape].shape);
         vtx = omdVertices(q);
-        q = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[arg->tri].shape);
+        q = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[arg->tri].shape);
         p = omdPrimitives(q);
         do {
             ent = (OmdGT3 *)(p + 1);
@@ -754,19 +754,19 @@ void pppKeMdlBmpBuild(ScriptWork *base, Ev287058 *arg, T6_PrEnt *ctx)
     sceVu0SubVector((Vec4 *)v, (Vec4 *)m[3], (Vec4 *)dst);
     sceVu0Normalize(v, v);
     req.proj = base->m50;
-    req.mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[arg->shape].shape);
-    req.mdl2 = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[arg->tri].shape);
+    req.mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[arg->shape].shape);
+    req.mdl2 = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[arg->tri].shape);
     req.mtx = m;
     req.col = col;
     req.v1C = col;
-    req.out = g_pppPacketPtr;
+    req.out = EE_GET(u8 *, g_pppPacketPtr);
     sceVu0InversMatrix(m2, m);
     sceVu0ApplyMatrix(v, m2, v);
     sceVu0Normalize(v, v);
     req.dbg = arg->dbg;
     req.light = v;
     pppKeMdlBmpDraw(&req);
-    g_pppPacketPtr = req.out;
+    g_pppPacketPtr = EE_PUT(req.out);
 }
 
 void pppKeMdlBmpCon(void) {

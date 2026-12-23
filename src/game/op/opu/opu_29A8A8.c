@@ -1418,8 +1418,8 @@ u16 *opu_mem(ScriptThread *th, u16 *pc) {
         p2 = p1 + s2;
         o->packetCursor = EE_PUT(p2);
         o->packetBase = EE_PUT(p2);
-        o->slots.workBuffer = EE_PUT(g_SgPacketPtr);
-        o->slots.buffer2C = EE_PUT(g_SgPacketPtr);
+        o->slots.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
+        o->slots.buffer2C = EE_PUT(EE_GET(void *, g_SgPacketPtr));
         EE_GET(void (*)(struct OpusPool *), EE_GET(OpusCallbacks *, o->callbacks)->pool.initMemory)(o);
         break;
     }

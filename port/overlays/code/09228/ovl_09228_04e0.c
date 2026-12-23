@@ -31,7 +31,7 @@ extern float g_pppWorldViewMatrix[];
 
 extern float g_pppScreenMatrix[];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern void sceVu0UnitMatrix(float (*)[4]);
 
@@ -65,7 +65,7 @@ void func_01B004E0(void)
             param.flags = 0x80;
             param.color = 0x70808080;
             param.packedParams = 0;
-            param.packet = EE_PUT(g_pppPacketPtr);
+            param.packet = g_pppPacketPtr;
             param.field18 = 0;
             param.secondMatrix = EE_PUT(mat);
             param.matrix = EE_PUT(mat);
@@ -78,7 +78,7 @@ void func_01B004E0(void)
 
                 age = p->timer + 512;
                 p->timer = age;
-                g_pppPacketPtr = result;
+                g_pppPacketPtr = EE_PUT(result);
                 duration = f->duration;
                 limit = (u16)f->duration;
                 if ((s16)age >= duration) {

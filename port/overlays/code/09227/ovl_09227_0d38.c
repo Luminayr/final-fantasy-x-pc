@@ -12,13 +12,13 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 int _pppRunPart(Slot80 *, int);
 
 struct HeapMgr;
 
-extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppWorldMatrix[];
 
@@ -30,7 +30,7 @@ extern u8 g_pppScreenMatrix[];
 
 extern u8 g_pppWorldScreenMatrix[];
 
-extern u8 *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 void Ch_ElemGetMatrix(void *, int, void *);
 
@@ -187,10 +187,10 @@ int swallow_update(void)
         }
         hm = &D_01B013D0;
         BindParticleResources(hm, &D_01D01550);
-        g_PppCurrentHeapMgr = hm;
+        g_PppCurrentHeapMgr = EE_PUT(hm);
         MsCopyScreenMatrix(g_pppScreenMatrix);
         MsCopyCameraMatrix(g_pppCameraMatrix);
-        g_pppPacketPtr = D_01C01400;
+        g_pppPacketPtr = EE_PUT(D_01C01400);
         if (D_01B012D0.slotIndex != 0 && ib >= 0) {
             D_01B012D0.pose.scale[0] = D_01B012D0.pose.scale[1] = D_01B012D0.pose.scale[2] = D_01B012D0.pose.scale[3] = 0.35f;
             sceVu0ScaleVector(g_pppWorldMatrix, &m[0], D_01B012D0.pose.scale[0]);
@@ -203,7 +203,7 @@ int swallow_update(void)
             ((float *)(g_pppWorldMatrix + 0x30))[2] += d[2];
             sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
             sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-            g_PppCurrentHeapMgr = &D_01B013D0;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B013D0);
             if (_pppRunPart(&D_01B012D0, PARTICLE_STEP_CALLBACKS) != 0) {
                 D_01B012D0.slotIndex = 0;
             }
@@ -216,7 +216,7 @@ int swallow_update(void)
             *(u_long128 *)(g_pppWorldMatrix + 0x30) = *(u_long128 *)&m[12];
             sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
             sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-            g_PppCurrentHeapMgr = &D_01B013D0;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B013D0);
             if (_pppRunPart(&D_01B01350, PARTICLE_STEP_CALLBACKS) != 0) {
                 D_01B01350.slotIndex = 0;
             }

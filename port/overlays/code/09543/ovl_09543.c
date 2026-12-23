@@ -4,7 +4,7 @@
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -24,7 +24,7 @@ void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
 struct HeapMgr;
 
-extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppWorldMatrix[];
 
@@ -38,7 +38,7 @@ extern u8 g_pppWorldScreenMatrix[];
 
 extern int g_pppUpdatePaused;
 
-extern u8 *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 void Ch_ElemGetMatrix(void *, int, void *);
 
@@ -123,7 +123,7 @@ extern u8 D_01B83A50[];
 void particle_slot_start_transform(Slot80 *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
     EE_ARGUMENT(o);
-    g_PppCurrentHeapMgr = &D_01B00C68;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00C68);
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01B011E0.parts)))[id]))), 1);
     o->pose.angles[0] = (int)rx;
     o->pose.angles[1] = (int)ry;
@@ -147,7 +147,7 @@ void particle_slot_update_active(Slot80 *o)
         pppSetMatrix(o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
         sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-        g_PppCurrentHeapMgr = &D_01B00C68;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00C68);
         if (_pppRunPart(o, PARTICLE_STEP_CALLBACKS) != 0) {
             o->slotIndex = 0;
         }
@@ -198,7 +198,7 @@ void luca_machina_group_update(OefChrPartGroup *grp)
                 sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
                 heap = &D_01B00C68;
                 sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-                g_PppCurrentHeapMgr = heap;
+                g_PppCurrentHeapMgr = EE_PUT(heap);
                 if (_pppRunPart(part, PARTICLE_STEP_CALLBACKS) != 0) {
                     part->slotIndex = 0;
                 }
@@ -298,7 +298,7 @@ int luca_machina_update(void)
     }
     MsCopyScreenMatrix(g_pppScreenMatrix);
     ((int (*)(void *))MsCopyCameraMatrix)(g_pppCameraMatrix);
-    g_pppPacketPtr = D_01B83A50;
+    g_pppPacketPtr = EE_PUT(D_01B83A50);
     luca_machina_group_update(&D_01B00CA0[0]);
     luca_machina_group_update(&D_01B00CA0[1]);
     if (g_pppUpdatePaused == 0) {

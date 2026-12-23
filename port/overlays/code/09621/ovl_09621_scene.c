@@ -568,7 +568,7 @@ again:
 
         TrackingTransform *tracking;
 
-        u8 *stack;
+        u8 *stack = (u8 *)&a - sizeof(Vec);
 
         float *base;
 

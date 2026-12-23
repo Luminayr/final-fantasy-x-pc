@@ -174,7 +174,7 @@ s8 pppSRandDownHCV_Scale(s16 a, float s);
 /* ---- ppp_mdl_rev_random_flags ---- */
 
 #define PARTICLE_RESOURCE(index) \
-    ((T6_LtRes *)((u8 *)EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res) + ((u32)(index) << 5)))
+    ((T6_LtRes *)((u8 *)EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res) + ((u32)(index) << 5)))
 
 /* Model events start with the trigger time and a resource index.
  * The draw options follow the optional draw ID or UV animation data. */

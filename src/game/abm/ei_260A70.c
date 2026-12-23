@@ -38,7 +38,7 @@ void AbmapRunPart(Slot80 *arg0) {
         pppSetMatrix(arg0);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
         sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-        g_PppCurrentHeapMgr = g_AbmapHeapMgr;
+        g_PppCurrentHeapMgr = EE_PUT(g_AbmapHeapMgr);
         if (_pppRunPart(arg0, 0x30) != 0) {
             arg0->slotIndex = 0U;
         }

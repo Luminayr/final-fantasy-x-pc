@@ -46,7 +46,7 @@ extern float g_pppCameraMatrix[4][4], g_pppScreenMatrix[4][4];
 
 extern int g_pppUpdatePaused;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern void pppGetRotMatrixZ(void *, u32);
 
@@ -91,7 +91,7 @@ void scene_sprite_pool_draw(void)
                 packet = EE_GET(void *, *(EePtr *)&g_pppPacketPtr);
                 offset = frame->offset;
                 draw.packet = EE_PUT(packet);
-                g_pppPacketPtr = op_shape_draw(shape + offset, out);
+                g_pppPacketPtr = EE_PUT(op_shape_draw(shape + offset, out));
             }
             if (!g_pppUpdatePaused) {
                 EE_GET(void (*)(Sprite *, Frame_09559 *), sprite->update)(sprite, frame);

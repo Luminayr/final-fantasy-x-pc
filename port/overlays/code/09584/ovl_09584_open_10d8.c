@@ -9,7 +9,7 @@ int _pppRunPart(Slot80 *, int);
 
 void _pppAllFreePObject(Slot80 *);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -47,7 +47,7 @@ extern unsigned char g_pppScreenMatrix[];
 
 extern unsigned char g_pppWorldScreenMatrix[];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern EePtr D_01B00910;
 
@@ -106,7 +106,7 @@ int seymour_pyrefly_bghide_close(void)
 void seymour_pyrefly_before_ot_cb(void *arg0, void *arg1)
 {
     EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
-    g_pppPacketPtr = EE_GET(void *, D_01B00910);
+    g_pppPacketPtr = D_01B00910;
     timed_effect_ring_update(D_01B00DA0);
 }
 
@@ -116,7 +116,7 @@ int seymour_pyrefly_dark_init(Slot80 *p)
     int i;
 
     func_01B023F0(D_01B027A0, D_01B00D60);
-    g_PppCurrentHeapMgr = &D_01B00928;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00928);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00920)->parts)))[6]))), 1);
     p->pose.position.x = 0.200000003f;
     p->pose.position.y = -30.3999977f;
@@ -142,7 +142,7 @@ int seymour_pyrefly_dark_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00928;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00928);
     if (_pppRunPart(p, PARTICLE_STEP_CALLBACKS) != 0) {
         Ch_DrawMainSituation(1);
         return 0;
@@ -160,7 +160,7 @@ int seymour_pyrefly_dark_close(Slot80 *p)
     for (i = 0; i < 9; i++) {
         Ch_DrawSetSituation(EE_GET(void *, D_01B00D68[i]), 0);
     }
-    g_PppCurrentHeapMgr = &D_01B00928;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00928);
     _pppAllFreePObject(p);
     return 1;
 }
@@ -170,7 +170,7 @@ int seymour_pyrefly_seymour_init(Slot80 *p)
     EE_ARGUMENT(p);
     func_01B023F0(D_01B027E0, D_01B00D60);
     if (p - D_01B00C60 == 0) {
-        g_PppCurrentHeapMgr = &D_01B00928;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00928);
         _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00920)->parts)))[3]))), 1);
         p->pose.position.x = -0.799998999f;
         p->pose.position.y = -1.99999702f;
@@ -183,7 +183,7 @@ int seymour_pyrefly_seymour_init(Slot80 *p)
         p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.0985959992f;
         p->pose.scale[3] = 1.0f;
     } else {
-        g_PppCurrentHeapMgr = &D_01B00928;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00928);
         _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00920)->parts)))[4]))), 1);
         p->pose.position.x = -0.799998999f;
         p->pose.position.y = -35.3996506f;

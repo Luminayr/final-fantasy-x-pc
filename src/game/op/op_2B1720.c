@@ -47,12 +47,12 @@ void op_effect_run_before(void)
         o->packetCursor = o->packetBase;
         g_OpEffectPacketEnd = 0;
     } else {
-        o->packetCursor = EE_PUT(g_OpEffectPacketCursor);
+        o->packetCursor = EE_PUT(EE_GET(u8 *, g_OpEffectPacketCursor));
         g_OpEffectPacketEnd = g_OpEffectPacketBufPtr + 0xF0000;
     }
     opu_main_host(0, 0);
     if (o->packetBase == 0) {
-        g_OpEffectPacketCursor = EE_GET(u8 *, o->packetCursor);
+        g_OpEffectPacketCursor = o->packetCursor;
     }
     {
         volatile u32 *t0p = &EE_T0_COUNT; /* volatile: EE T0_COUNT (HW MMIO) */
@@ -80,7 +80,7 @@ void op_effect_run_after(void)
     }
     o = EE_GET(OpusPool *, D_0054D5E8[0]);
     if (o->packetBase == 0) {
-        o->packetCursor = EE_PUT(g_OpEffectPacketCursor);
+        o->packetCursor = EE_PUT(EE_GET(u8 *, g_OpEffectPacketCursor));
         g_OpEffectPacketEnd = g_OpEffectPacketBufPtr + 0xF0000;
     }
     MsCopyCameraMatrix(g_OpCameraMatrix);
@@ -89,7 +89,7 @@ void op_effect_run_after(void)
     opp_main(0);
     o = EE_GET(OpusPool *, D_0054D5E8[0]);
     if (o->packetBase == 0) {
-        g_OpEffectPacketCursor = EE_GET(u8 *, o->packetCursor);
+        g_OpEffectPacketCursor = o->packetCursor;
     }
     {
         volatile u32 *t0p = (volatile u32 *)EE_ADDR(0x10000000); /* volatile: EE T0_COUNT (HW MMIO) */
@@ -106,12 +106,12 @@ void opu_run_battle_host(void)
     OpusPool *o = EE_GET(OpusPool *, D_0054D5E8[0]);
 
     if (o->packetBase == 0) {
-        o->packetCursor = EE_PUT(g_OpEffectPacketCursor);
+        o->packetCursor = EE_PUT(EE_GET(u8 *, g_OpEffectPacketCursor));
         g_OpEffectPacketEnd = g_OpEffectPacketBufPtr + 0xF0000;
     }
     opu_main_host(0, 2);
     if (o->packetBase == 0) {
-        g_OpEffectPacketCursor = EE_GET(u8 *, o->packetCursor);
+        g_OpEffectPacketCursor = o->packetCursor;
     }
     g_OpEffectPacketEnd = 0;
 }
@@ -124,7 +124,7 @@ void op_part_fp_init(ScriptSub *o)
     m->res = EE_PUT(DISC_PTR(struct T6_LtRes, c->res));
     m->tbl = EE_PUT(DISC_PTR(DISC_WORD(ShapeAnimation), c->tbl));
     m->grp = EE_PUT(DISC_PTR(struct T6_LtGrp, c->grp));
-    g_PppCurrentHeapMgr = m;
+    g_PppCurrentHeapMgr = EE_PUT(m);
     if (op_part_init_check(c) == 0) {
         _pppInitData(c, D_0036F210);
     }
@@ -141,11 +141,11 @@ void op_part_init(ScriptSub *o)
     m->res = EE_PUT(DISC_PTR(struct T6_LtRes, c->res));
     m->tbl = EE_PUT(DISC_PTR(DISC_WORD(ShapeAnimation), c->tbl));
     m->grp = EE_PUT(DISC_PTR(struct T6_LtGrp, c->grp));
-    g_PppCurrentHeapMgr = m;
+    g_PppCurrentHeapMgr = EE_PUT(m);
     key = (o->resourceIndex << 16) + o->serial;
     for (i = 0; i < OP_PARTICLE_SLOTS; i++) {
         if (g_OpPartSlotKeys[i] == key) {
-            g_PppCurrentHeapMgr = &g_OpPartHeapMgr;
+            g_PppCurrentHeapMgr = EE_PUT(&g_OpPartHeapMgr);
             _pppAllFreePObject(&g_OpPartSlots[i]);
             goto found; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
@@ -158,7 +158,7 @@ void op_part_init(ScriptSub *o)
     DebugPrintf(g_OpPartAllUsedMsg);
     func_002EA328(1);
 found:
-    g_PppCurrentHeapMgr = &g_OpPartHeapMgr;
+    g_PppCurrentHeapMgr = EE_PUT(&g_OpPartHeapMgr);
     g_OpPartSlotKeys[i] = key;
     {
         EE_PTR(struct PppMngFull) *particle = &o->work.particle;
@@ -174,13 +174,13 @@ int op_part_run(ScriptSub *o)
     HeapMgr *m = &g_OpPartHeapMgr;
     int r;
 
-    g_PppCurrentHeapMgr = m;
+    g_PppCurrentHeapMgr = EE_PUT(m);
     m->res = EE_PUT(DISC_PTR(struct T6_LtRes, c->res));
     m->tbl = EE_PUT(DISC_PTR(DISC_WORD(ShapeAnimation), c->tbl));
     m->grp = EE_PUT(DISC_PTR(struct T6_LtGrp, c->grp));
     r = _pppRunPart(s, 0x30);
     if (r != 0) {
-        g_PppCurrentHeapMgr = m;
+        g_PppCurrentHeapMgr = EE_PUT(m);
         g_OpPartSlotKeys[s->slotIndex] = 0;
         _pppAllFreePObject(s);
     }
@@ -194,11 +194,11 @@ void opu_free_all_pobjects(int unused)
 {
     int i;
 
-    g_PppCurrentHeapMgr = &g_OpPartHeapMgr;
+    g_PppCurrentHeapMgr = EE_PUT(&g_OpPartHeapMgr);
     for (i = 0; i < OP_PARTICLE_SLOTS; i++) {
         if (g_OpPartSlotKeys[i] != 0) {
             g_OpPartSlotKeys[i] = 0;
-            g_PppCurrentHeapMgr = &g_OpPartHeapMgr;
+            g_PppCurrentHeapMgr = EE_PUT(&g_OpPartHeapMgr);
             _pppAllFreePObject(&g_OpPartSlots[i]);
         }
     }
@@ -218,7 +218,7 @@ void op_part_free(ScriptSub *sub)
 
             manager = &g_OpPartHeapMgr;
             arg = slot;
-            g_PppCurrentHeapMgr = manager;
+            g_PppCurrentHeapMgr = EE_PUT(manager);
             _pppAllFreePObject(arg);
             *particle = 0;
             g_OpPartSlotKeys[slot->slotIndex] = 0;

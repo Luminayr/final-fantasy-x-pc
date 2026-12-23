@@ -8,7 +8,7 @@ int _pppRunPart(Slot80 *, int);
 
 void _pppAllFreePObject(Slot80 *);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -48,7 +48,7 @@ int yu_yevon_s1_spirit2_init(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B027D8(D_01B04A78, D_01B00B20);
-    g_PppCurrentHeapMgr = &D_01B008A8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B008A8);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B008A0)->parts)))[2]))), 1);
     p->pose.position.x = 0.0f;
     p->pose.position.y = 0.0f;
@@ -71,11 +71,11 @@ int yu_yevon_s1_spirit2_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B008A8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B008A8);
     if (_pppRunPart(p, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = &D_01B008A8;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B008A8);
         _pppAllFreePObject(p);
-        g_PppCurrentHeapMgr = &D_01B008A8;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B008A8);
         _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B008A0)->parts)))[2]))), 1);
     }
     return 1;

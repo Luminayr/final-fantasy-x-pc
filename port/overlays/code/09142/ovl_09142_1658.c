@@ -25,14 +25,14 @@ extern EePtr D_01B00858;
 
 extern u8 D_01B00E90[];
 
-extern void *g_SgPacketPtr;
+extern EePtr g_SgPacketPtr;
 
 void death_mdc_delhide_init(void)
 {
     op_mdc_size_get(EE_GET(struct Chr *, D_01B00658), 2, 1);
     if (EE_GET(void *, D_01B00828) == 0) {
         D_01B00828 = D_01B00858;
-        op_mdc_all_make_delhide(EE_GET(void *, D_01B00828), EE_GET(struct Chr *, D_01B00658), 2, g_SgPacketPtr);
+        op_mdc_all_make_delhide(EE_GET(void *, D_01B00828), EE_GET(struct Chr *, D_01B00658), 2, EE_GET(void *, g_SgPacketPtr));
     }
     func_002EF0D0(D_01B00E90, 0, 0x70);
     D_01B00F04 = D_01B00F00 = 0;

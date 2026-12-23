@@ -21,11 +21,11 @@ extern unsigned char g_pppScreenMatrix[];
 
 extern int g_pppUpdatePaused;
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern float D_01B00AC0[4];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern s32 D_01B00848;
 
@@ -66,7 +66,7 @@ s32 death_main_update(void)
     }
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B00850);
+    g_pppPacketPtr = D_01B00850;
     if (D_01B00AB4 != 0) {
         ret = timed_effect_ring_update(D_01B00C48);
     } else {

@@ -276,7 +276,7 @@ void rcPrimDraw2D(int prim, float *verts, int n, float *col)
         prim |= 0x80;
     }
     rcPacketDataInit(&pkt);
-    rcPacketDataOpenAdr(&pkt, g_SgPacketPtr);
+    rcPacketDataOpenAdr(&pkt, EE_GET(void *, g_SgPacketPtr));
     cur = pkt.cur;
     cur->d.hi = 0x51;
     cur->d.lo = (u64)n | 0x0000400000000000UL | ((u64)prim << 47) | 0x2000000000000000UL;

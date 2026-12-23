@@ -43,7 +43,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -161,7 +161,7 @@ extern u8 g_pppScreenMatrix[];
 
 extern u8 g_pppWorldScreenMatrix[];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 int func_01B00AE8(char *, ...);
 
@@ -186,7 +186,7 @@ int ss_liki_splash_part0_start(void)
 {
     Slot80 *p = &D_01B003F0;
 
-    g_PppCurrentHeapMgr = &D_01B003C0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B003C0);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B003BC)->parts)))[0]))), 1);
     p->pose.position.x = 76.98818969726562f;
     p->pose.position.y = 1.8793909549713135f;
@@ -208,14 +208,14 @@ int ss_liki_splash_part0_update(void)
     pppSetMatrix(&D_01B003F0);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B003C0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B003C0);
     return _pppRunPart(&D_01B003F0, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
 int ss_liki_splash_part0_end(void)
 {
     func_01B00AE8(D_01B00E58, D_01B00474);
-    g_PppCurrentHeapMgr = &D_01B003C0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B003C0);
     _pppAllFreePObject(&D_01B003F0);
     return 1;
 }
@@ -283,10 +283,10 @@ int timed_effect_atel_main_update(void)
     if (D_01B003A8 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B003C0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B003C0);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(u8 *, D_01B003B0);
+    g_pppPacketPtr = D_01B003B0;
     if (AtelGetEffectFlag(0) != 0) {
         func_01B00B80(0x20, 0x1A);
         func_01B00B40(D_01B00E90, D_01B00478.frame);

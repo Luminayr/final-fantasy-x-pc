@@ -79,7 +79,7 @@ struct P8PObj {
     u8 mode;
 };
 
-extern P8PppMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 struct PppPdt;
 
@@ -97,7 +97,7 @@ P8PObj *particle_mgr_start(P8PppMgr *mgr, P8PObj *o, int idx, int delay, int tri
     *(o->position.f + 3) = 1.0f;
     o->rotation[0] = o->rotation[1] = o->rotation[2] = o->rotation[3] = 0;
     *o->scale.f = *(o->scale.f + 1) = *(o->scale.f + 2) = *(o->scale.f + 3) = scale;
-    g_PppCurrentHeapMgr = mgr;
+    g_PppCurrentHeapMgr = EE_PUT(mgr);
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(P8PppCfg *, mgr->cfg)->parts)))[idx]))), 1);
     particle_obj_init(o, delay, trigger, on_frame);
     effect_list_push_back(&mgr->list, o);

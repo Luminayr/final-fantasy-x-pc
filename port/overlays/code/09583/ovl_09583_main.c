@@ -27,7 +27,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -110,7 +110,7 @@ void evrae_pyreflies_part0_start(Slot80 *o)
 {
     EE_ARGUMENT(o);
     func_01B017B8(D_01B01B28, D_01B00D84);
-    g_PppCurrentHeapMgr = &D_01B00BC8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BC8);
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00BBC)->parts)))[0]))), 1);
     o->pose.position.x = 977.0f;
     o->pose.position.y = -31.0f;
@@ -132,7 +132,7 @@ int evrae_pyreflies_part0_update(Slot80 *o)
     pppSetMatrix(o);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00BC8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BC8);
     if (_pppRunPart(o, PARTICLE_STEP_CALLBACKS) != 0) {
         return 0;
     }
@@ -143,7 +143,7 @@ int evrae_pyreflies_part0_end(Slot80 *o)
 {
     EE_ARGUMENT(o);
     func_01B017B8(D_01B01B40, D_01B00D84);
-    g_PppCurrentHeapMgr = &D_01B00BC8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BC8);
     _pppAllFreePObject(o);
     return 1;
 }
@@ -162,7 +162,7 @@ void evrae_pyreflies_part1_start(void)
     pppInitEnv(&D_01B00BC8, EE_GET(HeapCfg *, D_01B00BC0), EE_GET(void *, D_01B00BAC), 0x80000);
     c = EE_GET(HeapCfg *, D_01B00BC0);
     BindParticleResources(&D_01B00BC8, c);
-    g_PppCurrentHeapMgr = &D_01B00BC8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BC8);
     _pppStartPart(&D_01B00D00, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(c->parts)))[0]))), 1);
     D_01B00D00.pose.position.x = 1153.0f;
     D_01B00D00.pose.position.y = -30.0f;
@@ -183,14 +183,14 @@ int evrae_pyreflies_part1_update(void)
     pppSetMatrix(&D_01B00D00);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00BC8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BC8);
     return _pppRunPart(&D_01B00D00, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
 int evrae_pyreflies_part1_end(void)
 {
     func_01B017B8(D_01B01B70, D_01B00D84);
-    g_PppCurrentHeapMgr = &D_01B00BC8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BC8);
     _pppAllFreePObject(&D_01B00D00);
     return 1;
 }

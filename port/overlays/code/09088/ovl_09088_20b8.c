@@ -70,7 +70,7 @@ typedef struct SceneParticle {
     u8 mode;
 } SceneParticle;
 
-extern ParticleManager *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 SceneParticle *particle_mgr_start(ParticleManager *, SceneParticle *, int, int, int, int, float);
 
@@ -117,7 +117,7 @@ static inline void copy_vec(void *dst, void *src)
 
 extern u8 g_pppChrScale[];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern void _pppStartPart(Slot80 *, s32, PppPdt *, s32);
 
@@ -135,7 +135,7 @@ SceneParticle *particle_mgr_start(ParticleManager *mgr, SceneParticle *obj, s32 
     obj->position[0] = obj->position[1] = obj->position[2] = 0.0f;
     obj->position[3] = 1.0f;
     obj->scaleX = obj->scaleY = obj->scaleZ = obj->scaleW = scale;
-    g_PppCurrentHeapMgr = mgr;
+    g_PppCurrentHeapMgr = EE_PUT(mgr);
     obj->angles[0] = obj->angles[1] = obj->angles[2] = obj->angles[3] = 0;
     _pppStartPart((Slot80 *)obj, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(struct HeapCfg *, mgr->cfg)->parts)))[idx]))), 1);
     particle_obj_init(obj, a3, t0, EE_GET(void *, t1));
@@ -156,9 +156,9 @@ s32 particle_mgr_update_2d_sound(ParticleManager *mgr, void *a1)
 
     list->links.val = list->links.prev;
     cnt = 0;
-    g_PppCurrentHeapMgr = mgr;
+    g_PppCurrentHeapMgr = EE_PUT(mgr);
     if (a1 != 0) {
-        g_pppPacketPtr = a1;
+        g_pppPacketPtr = EE_PUT(a1);
     }
     effect_copy_screen_camera_mtx(g_pppScreenMatrix, g_pppCameraMatrix);
     m40p = m40;
@@ -206,9 +206,9 @@ s32 particle_mgr_update_2d_sound(ParticleManager *mgr, void *a1)
                     copy_vec(g_pppChrScale, e->color);
                     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
                     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-                    g_PppCurrentHeapMgr = mgr;
+                    g_PppCurrentHeapMgr = EE_PUT(mgr);
                     if (_pppRunPart(slot, PARTICLE_STEP_CALLBACKS) == 1) {
-                        g_PppCurrentHeapMgr = mgr;
+                        g_PppCurrentHeapMgr = EE_PUT(mgr);
                         _pppAllFreePObject(slot);
                         e->flags &= 0x7FFF;
                         effect_list_remove(list, e);

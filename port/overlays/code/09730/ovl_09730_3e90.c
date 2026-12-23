@@ -8,7 +8,7 @@ int _pppRunPart(Slot80 *, int);
 
 void _pppAllFreePObject(Slot80 *);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 static inline s16 FadeParticleAlpha(Slot80 *slot, int step)
 {
@@ -67,17 +67,17 @@ int reaper_orbit_part3_update(Slot80 *p)
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
     {
         HeapMgr *h = &D_01B007B8;
-        g_PppCurrentHeapMgr = h;
+        g_PppCurrentHeapMgr = EE_PUT(h);
     }
     if (_pppRunPart(p, PARTICLE_STEP_CALLBACKS) != 0) {
         {
             HeapMgr *h = &D_01B007B8;
-            g_PppCurrentHeapMgr = h;
+            g_PppCurrentHeapMgr = EE_PUT(h);
         }
         _pppAllFreePObject(p);
         {
             HeapMgr *h = &D_01B007B8;
-            g_PppCurrentHeapMgr = h;
+            g_PppCurrentHeapMgr = EE_PUT(h);
         }
         _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007B0)->parts)))[3]))), 1);
     }

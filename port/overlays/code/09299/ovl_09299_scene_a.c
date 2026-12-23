@@ -2,7 +2,7 @@
 #include "ffx/particle_step.h"
 #include "ffx/types.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -64,7 +64,7 @@ int event_death_pyrefly1_init(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B016D8(D_01B01A70, D_01B00900);
-    g_PppCurrentHeapMgr = &D_01B00748;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00748);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00744)->parts)))[0]))), 1);
     p->pose.position.x = -2.0f;
     p->pose.position.y = -1.0f;
@@ -93,7 +93,7 @@ int event_death_pyrefly1_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00748;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00748);
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
@@ -101,7 +101,7 @@ int event_death_pyrefly1_close(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B016D8(D_01B01A88, D_01B00900);
-    g_PppCurrentHeapMgr = &D_01B00748;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00748);
     _pppAllFreePObject(p);
     return 1;
 }
@@ -110,7 +110,7 @@ int event_death_pyrefly2_init(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B016D8(D_01B01AA0, D_01B00900);
-    g_PppCurrentHeapMgr = &D_01B00748;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00748);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00744)->parts)))[0]))), 1);
     p->pose.position.x = 7.0f;
     p->pose.position.y = 3.0f;
@@ -133,7 +133,7 @@ int event_death_pyrefly2_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00748;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00748);
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
@@ -141,7 +141,7 @@ int event_death_pyrefly2_close(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B016D8(D_01B01AB8, D_01B00900);
-    g_PppCurrentHeapMgr = &D_01B00748;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00748);
     _pppAllFreePObject(p);
     return 1;
 }
@@ -150,7 +150,7 @@ int event_death_blur_init(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B016D8(D_01B01AD0, D_01B00900);
-    g_PppCurrentHeapMgr = &D_01B00748;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00748);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00744)->parts)))[1]))), 1);
     p->pose.position.x = 0.0f;
     p->pose.position.y = 0.0f;
@@ -174,7 +174,7 @@ int event_death_blur_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00748;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00748);
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
@@ -182,7 +182,7 @@ int event_death_blur_close(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B016D8(D_01B01AE0, D_01B00900);
-    g_PppCurrentHeapMgr = &D_01B00748;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00748);
     _pppAllFreePObject(p);
     return 1;
 }

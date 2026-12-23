@@ -14,7 +14,7 @@ extern void op_wot_triger(int);
 
 extern int D_01B00400, D_01B003D8, D_01B00648, D_01B00424, D_01B00420, D_01B004E0, D_01B00530;
 
-extern EePtr D_01B00408; extern void *g_PppCurrentHeapMgr; extern void *g_pppPacketPtr;
+extern EePtr D_01B00408; extern EePtr g_PppCurrentHeapMgr; extern EePtr g_pppPacketPtr;
 
 extern void title_vram_swap_draw_cb(void *, void *);
 
@@ -30,10 +30,10 @@ int title_update(void)
         return 0;
     }
     { int *p530 = &D_01B00530; *p530 = TkGetControlerHist(0, 0, 0); }
-    g_PppCurrentHeapMgr = D_01B00430;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B00430);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B00408);
+    g_pppPacketPtr = D_01B00408;
     if (AtelGetEffectFlag(0) && D_01B003D8 == 0) {
         D_01B00648 = 0;
         D_01B00424 = op_func_before_wot_set(title_vram_swap_draw_cb, 0, 0, 0);

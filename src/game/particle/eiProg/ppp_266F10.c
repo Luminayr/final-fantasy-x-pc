@@ -151,7 +151,7 @@ ScriptWork *pppCreatePObject(T6_ColMgr *m, T6_PrCls *cls)
     EePtr *prev;
     int prio;
 
-    o = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EVENT_TABLE_OFFSET(def) + def->n * sizeof(DISC_WORD(PropertyEvent)));
+    o = pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, EVENT_TABLE_OFFSET(def) + def->n * sizeof(DISC_WORD(PropertyEvent)));
     if (o == 0) {
         return 0;
     }
@@ -210,7 +210,7 @@ void pppDeletePObject(ScriptWork *o)
     } else if (EE_GET(ScriptWork *, cls->first) == o) {
         cls->first = o->next;
     }
-    pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, o);
+    pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, o);
 }
 
 void _pppAllFreePObject(Slot80 *s)
@@ -224,7 +224,7 @@ void _pppAllFreePObject(Slot80 *s)
     }
     s->list = 0;
     if (s->classes != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(struct T6_PrCls *, s->classes));
+        pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, EE_GET(struct T6_PrCls *, s->classes));
         s->classes = 0;
     }
     g_pppSlotCallbackTable = 0;
@@ -295,7 +295,7 @@ void _pppStartPart(T6_ColMgr *mng, s32 a1, PppPdt *part, s32 a3)
     mng->definitions = EE_PUT((DISC_WORD(T6_PrDef) *)classWords);
     mng->count = cnt;
     if (cnt != 0) {
-        void *mem = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, cnt * sizeof(T6_PrCls));
+        void *mem = pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, cnt * sizeof(T6_PrCls));
         mng->classes = EE_PUT(mem);
         if (mem == 0) {
             mng->status = PPP_SLOT_IDLE;
@@ -420,7 +420,7 @@ void _pppInitData(HeapCfg *file, T6_PrOps *ops)
 
 void pppInitEnv(HeapMgr *m, HeapCfg *cfg, void *buf, int size)
 {
-    g_PppCurrentHeapMgr = m;
+    g_PppCurrentHeapMgr = EE_PUT(m);
     if (cfg != 0) {
         m->res = EE_PUT(DISC_PTR(T6_LtRes, cfg->res));
         m->tbl = EE_PUT(DISC_PTR(DISC_WORD(ShapeAnimation), cfg->tbl));
@@ -667,13 +667,13 @@ int _pppRunPartFp(void *a, int flags)
     return advanceManagerTime(m);
 }
 
-void pppCallObjectCallbacks(Slot80 *owner, PartCallback *tbl, void *context)
+void pppCallObjectCallbacks(Slot80 *owner, DISC_WORD(PartCallback) *tbl, void *context)
 {
     ScriptWork *n = EE_GET(ScriptWork *, owner->list);
     ScriptWork *next;
 
     while (n != 0) {
-        PartCallback fn = tbl[EE_GET(struct T6_PrCls *, n->cls)->callbackIndex];
+        PartCallback fn = EE_GET(PartCallback, tbl[EE_GET(struct T6_PrCls *, n->cls)->callbackIndex]);
 
         next = EE_GET(struct ScriptWork *, n->next);
         if (fn != 0) {

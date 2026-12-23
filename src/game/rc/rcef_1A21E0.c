@@ -92,7 +92,7 @@ void *rcefChrAlloc(void)
 {
     void *obj;
 
-    obj = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, sizeof(RcefObj100));
+    obj = pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, sizeof(RcefObj100));
     rcefChrInit(obj);
     return obj;
 }
@@ -100,7 +100,7 @@ void *rcefChrAlloc(void)
 void rcefChrDelete(void *obj)
 {
     rcefChrFini(obj);
-    pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, obj);
+    pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, obj);
 }
 
 void rcefChrInit(void *arg0)
@@ -113,7 +113,7 @@ void rcefChrInit(void *arg0)
     obj->buf = 0;
     func_002EF0D0(&obj->draw, 0, sizeof(obj->draw));
     sub->flags = 0x1C;
-    sub->workBuffer = EE_PUT(g_SgPacketPtr);
+    sub->workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     *(u8 *)&sub->drawId = 0x44;
     sub->color.channel[3] = 0x80;
     sub->color.channel[2] = 0x80;
@@ -138,7 +138,7 @@ void rcefChrFini(void *arg0) {
     Ch_DrawEnEffect(EE_GET(Chr *, obj->chr), 0);
     buf = EE_GET(MdcHdr *, obj->buf);
     if (buf != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, buf);
+        pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, buf);
         obj->buf = 0;
     }
 }
@@ -151,13 +151,13 @@ void rcefChrNew(RcefObj100 *o, int id, int a2, int a3)
 
     o->chr = EE_PUT(rcefGetChrHandle(id));
     size = op_mdc_size_get(EE_GET(Chr *, o->chr), a2, a3);
-    o->buf = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, size));
+    o->buf = EE_PUT(pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, size));
     Ch_TextureSetImageBase(EE_GET(Chr *, o->chr), -1, 0x3C00);
     Ch_TextureSetClutBase(EE_GET(Chr *, o->chr), -1, 0x2EE0);
     if (a3 == 0) {
-        op_mdc_all_make(EE_GET(MdcHdr *, o->buf), EE_GET(Chr *, o->chr), a2, g_SgPacketPtr);
+        op_mdc_all_make(EE_GET(MdcHdr *, o->buf), EE_GET(Chr *, o->chr), a2, EE_GET(void *, g_SgPacketPtr));
     } else {
-        op_mdc_all_make_delhide(EE_GET(MdcHdr *, o->buf), EE_GET(Chr *, o->chr), a2, g_SgPacketPtr);
+        op_mdc_all_make_delhide(EE_GET(MdcHdr *, o->buf), EE_GET(Chr *, o->chr), a2, EE_GET(void *, g_SgPacketPtr));
     }
     Ch_GetRootGlobalMatrix(EE_GET(Chr *, o->chr), o->mC0);
     Ch_DrawEnEffect(EE_GET(Chr *, o->chr), 1);

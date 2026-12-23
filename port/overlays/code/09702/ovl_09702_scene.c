@@ -34,7 +34,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -136,7 +136,7 @@ extern u8 g_pppScreenMatrix[];
 
 extern u8 g_pppWorldScreenMatrix[];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 int func_01B01110(char *, ...);
 
@@ -150,7 +150,7 @@ int sin_pyrefly_init(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B01110(D_01B014A8, D_01B006F0);
-    g_PppCurrentHeapMgr = &D_01B00640;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00640);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B0063C)->parts)))[0]))), 1);
     p->pose.position.x = 0.0f;
     p->pose.position.y = -2.0f;
@@ -173,7 +173,7 @@ int sin_pyrefly_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00640;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00640);
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
@@ -181,7 +181,7 @@ int sin_pyrefly_close(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B01110(D_01B014C0, D_01B006F0);
-    g_PppCurrentHeapMgr = &D_01B00640;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00640);
     _pppAllFreePObject(p);
     return 1;
 }
@@ -246,10 +246,10 @@ int timed_effect_ready_poll(void)
 int sins0300_pyreflies_update(void)
 {
     if (D_01B00628 == 0) return 0;
-    g_PppCurrentHeapMgr = &D_01B00640;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00640);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(u8 *, D_01B00630);
+    g_pppPacketPtr = D_01B00630;
     if (AtelGetEffectFlag(0) != 0) {
         timed_effect_ring_update(&D_01B006F8);
     }

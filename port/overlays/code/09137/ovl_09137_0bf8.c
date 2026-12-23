@@ -8,7 +8,7 @@ static inline Oef2Texture *oef2Texture(Oef2Hdr *base, int index)
     return op_oef2_a_get(base, 2, index);
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern Oef2Hdr g_ovl_res;
 
@@ -17,7 +17,7 @@ extern void vu0_env_tri_draw(OmdH *, float (*)[4], unsigned long long, int, int)
 void blizzaga_uw_draw_ice_cb(ScriptWork *work, int arg)
 {
     EE_ARGUMENT(work);
-    T6_LtRes *resources = EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res);
+    T6_LtRes *resources = EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res);
     s16 *color = (s16 *)(work->data + 0x90);
     float (*matrix)[4] = work->m50;
     Oef2Texture *texture = oef2Texture(&g_ovl_res, 0);

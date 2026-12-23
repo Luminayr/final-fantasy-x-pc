@@ -33,7 +33,7 @@ extern int D_01B007B8;
 
 extern u32 D_01B00BA8;
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 typedef struct {
     EePtr a;
@@ -51,7 +51,7 @@ s32 jecht_shot_update(void)
     }
 
     D_01B00CE0++;
-    g_PppCurrentHeapMgr = D_01B17E88;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B17E88);
     D_01B00048 = D_01B0004C;
     ego_sync_camera_and_pause();
 

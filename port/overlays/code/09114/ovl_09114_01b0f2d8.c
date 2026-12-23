@@ -11,7 +11,7 @@ typedef struct {
     u32 pad0C;
 } CtxTick;
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern unsigned char D_01B00964;
 
@@ -61,7 +61,7 @@ void ixion_summon_update(void *arg0, void *arg1)
         return;
     }
 
-    g_PppCurrentHeapMgr = D_01B1EB50;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B1EB50);
     ego_sync_camera_and_pause();
 
     ctx.node = EE_PUT(D_01B00D30);

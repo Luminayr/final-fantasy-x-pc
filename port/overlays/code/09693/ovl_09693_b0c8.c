@@ -246,10 +246,10 @@ void power_wave_parented_caster_task(EgoPairTask9693 *s0)
                 }
 
                 {
-                    struct Unnamed19203 {
+                    struct Unnamed19181 {
                         EePtr p[5];
                         s32 mode;
-                    }; struct Unnamed19203 *part = (void *)args;
+                    }; struct Unnamed19181 *part = (void *)args;
                     part->p[0] = EE_PUT(s4->firstEffect);
                     part->p[1] = EE_PUT(D_01B00998);
                     part->p[2] = EE_PUT(s3);
@@ -294,10 +294,10 @@ void power_wave_parented_caster_task(EgoPairTask9693 *s0)
             }
 
             {
-                struct Unnamed20691 {
+                struct Unnamed20669 {
                     EePtr p[5];
                     s32 mode;
-                }; struct Unnamed20691 *part = (void *)args;
+                }; struct Unnamed20669 *part = (void *)args;
                 part->p[0] = EE_PUT(s4->secondEffect);
                 part->p[1] = EE_PUT(D_01B00998);
                 part->p[2] = EE_PUT(s2);

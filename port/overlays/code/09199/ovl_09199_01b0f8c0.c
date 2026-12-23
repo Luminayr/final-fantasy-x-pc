@@ -211,7 +211,7 @@ void EgoThCst_visit(CtxF8C0 *a0)
             }
         }
         {
-            u8 *sp_p;
+            u8 *sp_p = (u8 *)&vec - 0x40;
             sceVu0Normalize((float *)(sp_p + 0x40), EE_GET(u8 *, s0->f48) + 0xB0);
         }
         vec.v[3] = 1.0f;

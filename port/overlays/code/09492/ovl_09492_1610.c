@@ -237,7 +237,7 @@ void slice_dice_compute_dash_path(TargetMotion_09492 *motion)
                     vectors.offset[2] = 0.0f;
                     vectors.offset[3] = f20;
                 }
-                vec3_add_rotated_offset(rotation, approach, ({ MotionVectors *frame; frame->offset; }));
+                vec3_add_rotated_offset(rotation, approach, ({ MotionVectors *frame = &vectors; frame->offset; }));
                 if (vec3_distance_xz(center, approach) > 100.0f) {
                     do { vu0m_copy(position, target); } while (0);
                     {
@@ -248,7 +248,7 @@ void slice_dice_compute_dash_path(TargetMotion_09492 *motion)
                         {
                             float r = effect_target_get_width(radiusTarget);
                             float s7 = 7.0f;
-                            float *a0 = ({ MotionVectors *frame; frame->rotation; });
+                            float *a0 = ({ MotionVectors *frame = &vectors; frame->rotation; });
                             vectors.offset[3] = f20;
 
                             vectors.offset[2] = r + s7;
@@ -256,7 +256,7 @@ void slice_dice_compute_dash_path(TargetMotion_09492 *motion)
                         }
                     }
                     {
-                        float *a0 = ({ MotionVectors *frame; frame->center; });
+                        float *a0 = ({ MotionVectors *frame = &vectors; frame->center; });
 
                         dist = vec3_distance_xz(a0, position);
                     }
@@ -332,7 +332,7 @@ void slice_dice_compute_dash_path(TargetMotion_09492 *motion)
                                 float f2 = vectors.intersection[0];
                                 float f1;
                                 float ten;
-                                a0 = ({ MotionVectors *frame; frame->rotation; });
+                                a0 = ({ MotionVectors *frame = &vectors; frame->rotation; });
                                 f1 = vectors.intersection[2];
 
                                 a1 = destination;
@@ -346,7 +346,7 @@ void slice_dice_compute_dash_path(TargetMotion_09492 *motion)
                                 goto do_6188;
                             }
                         } else {
-                            a0 = ({ MotionVectors *frame; frame->rotation; });
+                            a0 = ({ MotionVectors *frame = &vectors; frame->rotation; });
                             if (dist > 90.0f) {
                                 float ten;
                                 ten = 10.0f;

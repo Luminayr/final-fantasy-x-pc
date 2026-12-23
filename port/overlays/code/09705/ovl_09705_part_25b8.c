@@ -2,7 +2,7 @@
 #include "ffx/types.h"
 #include "ffx/particle_step.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -36,7 +36,7 @@ int celestial_mirror_sparkle2_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B01068;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B01068);
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
@@ -44,7 +44,7 @@ int celestial_mirror_sparkle2_close(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B03748(D_01B03B38, D_01B012A0);
-    g_PppCurrentHeapMgr = &D_01B01068;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B01068);
     _pppAllFreePObject(p);
     return 1;
 }

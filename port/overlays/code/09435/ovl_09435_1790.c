@@ -181,14 +181,14 @@ void slice_dice_compute_dash_path(State9435_1790 *s1)
                         {
                             float r = effect_target_get_width(a0_s2);
                             float s7 = 7.0f;
-                            float *a0 = ({ u8 *_sp; (float *)(_sp + (0x40)); });
+                            float *a0 = ({ u8 *_sp; EePtr _v[9] = { EE_PUT(vec0), EE_PUT(vec1), EE_PUT(vec2), EE_PUT(vec3), EE_PUT(vec4), EE_PUT(vec5), EE_PUT(vec6), EE_PUT(vec7), EE_PUT(vec8) }; _sp = (u8 *)EE_GET(float *, _v[(0x40) / 16]) - (0x40); (float *)(_sp + (0x40)); });
                             vec6[3] = f20;
                             vec6[2] = r + s7;
                             vec3_add_rotated_offset(a0, pvec2_0, pvec6);
                         }
                     }
                     {
-                        float *a0 = ({ u8 *_sp; (float *)(_sp + (0x70)); });
+                        float *a0 = ({ u8 *_sp; EePtr _v[9] = { EE_PUT(vec0), EE_PUT(vec1), EE_PUT(vec2), EE_PUT(vec3), EE_PUT(vec4), EE_PUT(vec5), EE_PUT(vec6), EE_PUT(vec7), EE_PUT(vec8) }; _sp = (u8 *)EE_GET(float *, _v[(0x70) / 16]) - (0x70); (float *)(_sp + (0x70)); });
                         float r;
                         float rad;
                         r = vec3_distance_xz(a0, pvec2_0);
@@ -273,7 +273,7 @@ void slice_dice_compute_dash_path(State9435_1790 *s1)
                                 float f2 = vec8[0];
                                 float f1;
                                 float ten;
-                                a0 = ({ u8 *_sp; (float *)(_sp + (0x40)); });
+                                a0 = ({ u8 *_sp; EePtr _v[9] = { EE_PUT(vec0), EE_PUT(vec1), EE_PUT(vec2), EE_PUT(vec3), EE_PUT(vec4), EE_PUT(vec5), EE_PUT(vec6), EE_PUT(vec7), EE_PUT(vec8) }; _sp = (u8 *)EE_GET(float *, _v[(0x40) / 16]) - (0x40); (float *)(_sp + (0x40)); });
                                 f1 = vec8[2];
                                 a1 = p750;
                                 ten = 10.0f;
@@ -288,7 +288,7 @@ void slice_dice_compute_dash_path(State9435_1790 *s1)
                             {
                                 float ten = 10.0f;
                                 float tmp = h100 - ten;
-                                a0 = ({ u8 *_sp; (float *)(_sp + (0x40)); });
+                                a0 = ({ u8 *_sp; EePtr _v[9] = { EE_PUT(vec0), EE_PUT(vec1), EE_PUT(vec2), EE_PUT(vec3), EE_PUT(vec4), EE_PUT(vec5), EE_PUT(vec6), EE_PUT(vec7), EE_PUT(vec8) }; _sp = (u8 *)EE_GET(float *, _v[(0x40) / 16]) - (0x40); (float *)(_sp + (0x40)); });
                                 if (dist > tmp) {
                                 vec6[2] = ten;
                                 vec6[3] = f20;

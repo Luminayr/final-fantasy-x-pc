@@ -4,7 +4,7 @@
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
@@ -16,7 +16,7 @@ void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
 struct HeapMgr;
 
-extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppWorldMatrix[];
 
@@ -43,7 +43,7 @@ extern HeapCfg D_01B1DBC0;
 void scene_ppp_start_part(Slot80 *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
     EE_ARGUMENT(o);
-    g_PppCurrentHeapMgr = &D_01B0D100;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B0D100);
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01B1DBC0.parts)))[id]))), 1);
     o->pose.angles[0] = (int)rx;
     o->pose.angles[1] = (int)ry;
@@ -67,7 +67,7 @@ void scene_ppp_step_part(Slot80 *o)
         pppSetMatrix(o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
         sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-        g_PppCurrentHeapMgr = &D_01B0D100;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B0D100);
         if (_pppRunPart(o, PARTICLE_STEP_CALLBACKS) != 0) {
             o->slotIndex = 0;
         }

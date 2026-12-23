@@ -393,7 +393,7 @@ void opu_et_init(void)
     o = opu_init(0, g_OpuEtDummyEntryPc, &_g_OpuEtDummyEntryPc, o, OPUS_RESIDENT_CAPACITY, 0, -1);
     o->heap = EE_PUT(op_heap_init(g_OpuEtHeapBuf, 0x60000));
     o->packetBase = 0;
-    o->slots.buffer2C = EE_PUT(o->slots.workBuffer = EE_PUT(g_SgPacketPtr));
+    o->slots.buffer2C = EE_PUT(o->slots.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr)));
     g_OpuEtInitBusy = 0;
     opus_prog_off(o, 0);
     o->cur_used = 0;
@@ -1423,13 +1423,13 @@ Chr *op_get_chrhd_by_chrno(int key) {
     return owu_chr_status[i].chr;
 }
 
-int op_get_chrhd_all_list(Chr **out) {
+int op_get_chrhd_all_list(EE_PTR(Chr) *out) {
     int n = 0;
     int i;
 
     for (i = 0; i < OP_EXTRA_HANDLES; i++) {
         if (owu_chr_status[i].chr != 0) {
-            *out++ = owu_chr_status[i].chr;
+            *out++ = EE_PUT(owu_chr_status[i].chr);
             n++;
         }
     }

@@ -220,7 +220,7 @@ int op_et_chr_slot(u32 id);
 int opus_get_chr_status_index_by_chrno(int key);
 void op_et_chrhd_bind_en(void);
 Chr *op_get_chrhd_by_chrno(int key);
-int op_get_chrhd_all_list(Chr **out);
+int op_get_chrhd_all_list(EE_PTR(Chr) *out);
 void op_chr_status_reset_exception(Chr *key);
 void op_chr_status_reset_exception_wrap(Chr *key);
 int op_et_bindeff_draw_set(Chr *key, int set);

@@ -103,7 +103,7 @@ struct EffectNode {
     EePtr modulator;
 };
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -198,7 +198,7 @@ void EgoNdPartL_init(Arg4128 *arg)
         PppPdt *part = ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(cfg->config.parts)))[idx])));
         node->mgr = EE_PUT(mgr);
         node->owner = arg->owner;
-        g_PppCurrentHeapMgr = mgr;
+        g_PppCurrentHeapMgr = EE_PUT(mgr);
         _pppStartPart(&node->particle, 0x1000, part, 1);
     }
     {
@@ -220,7 +220,7 @@ void EgoNdPartL_cleanup(Arg4240 *arg)
     EE_ARGUMENT(arg);
     EffectNode *o = EE_GET(EffectNode *, arg->node);
     if (!(o->flags & 4)) {
-        g_PppCurrentHeapMgr = EE_GET(HeapMgr *, o->mgr);
+        g_PppCurrentHeapMgr = o->mgr;
         _pppAllFreePObject(&o->particle);
 
     }

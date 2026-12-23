@@ -200,7 +200,7 @@ struct Oef2Hdr;
 
 extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
 
-extern void *g_SgPacketPtr;
+extern EePtr g_SgPacketPtr;
 
 extern EePtr D_01B007A8;
 
@@ -256,7 +256,7 @@ static inline void buildModel(CharacterDraw *draw, MdcHdr *buffer, s32 size)
     arg.w0C = 0xF0000;
     arg.w10 = 0xBB800;
     arg.mode = 2;
-    arg.work = EE_PUT(g_SgPacketPtr);
+    arg.work = g_SgPacketPtr;
     arg.flags = 1;
     EgoChrOvr_build_mdc(&arg);
 }

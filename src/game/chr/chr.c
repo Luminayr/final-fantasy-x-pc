@@ -1435,7 +1435,7 @@ void Ch_FunctionHistoryPush(s32 *a0)
 
 void *Sg_PacketGetPtr(void)
 {
-    return g_SgPacketPtr;
+    return EE_GET(void *, g_SgPacketPtr);
 }
 
 s32 Sg_PacketGetSize(void)
@@ -1448,7 +1448,7 @@ void Sg_InitAll(void)
     Sg_LoadVramResource();
     *(volatile u32 *)EE_ADDR(0x10000010) = 0x83; /* EE timer 0 mode register */
     *(volatile u32 *)EE_ADDR(0x10000810) = 0x83; /* EE timer 1 mode register */
-    g_SgPacketPtr = (void *)EE_ADDR(0x1F00000);
+    g_SgPacketPtr = EE_PUT((void *)EE_ADDR(0x1F00000));
     if (ffx_debugmode) {
         func_2026AC0();
     }

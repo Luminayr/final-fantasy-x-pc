@@ -229,7 +229,7 @@ void rcbgDrawGuidePackets(void *unused0, void *unused1)
     regs.r[2] = 0x44;
     rcbgSetReg(regs.r);
     rcPacketDataInit(&pkt);
-    rcPacketDataOpenAdr(&pkt, g_SgPacketPtr);
+    rcPacketDataOpenAdr(&pkt, EE_GET(void *, g_SgPacketPtr));
     for (i = 0; i < dbg->w828; i++) {
         item = dbg->arr874[i];
         rcbgGuideMarker(&pkt, item);
@@ -470,7 +470,7 @@ void rcbgDebugDrawLayerTex(int idx)
     rcbgTrxSetNo(v->sub90.img, 0);
     rcbgPalSetNo(&v->palette, 0);
     rcPacketDataInit(&pkt);
-    rcPacketDataOpenAdr(&pkt, g_SgPacketPtr);
+    rcPacketDataOpenAdr(&pkt, EE_GET(void *, g_SgPacketPtr));
     q = pkt.cur;
     q->d.lo = 7 | ((u64)1 << 60);
     q->d.hi = 0xE;
@@ -543,7 +543,7 @@ void RcuiDrawScreenRect(void *unused0, void *unused1)
     psm = g_RcbgDebugPsmTable;
     z = Yn_DepthToScreen(0.1f);
     rcPacketDataInit(&pkt);
-    rcPacketDataOpenAdr(&pkt, g_SgPacketPtr);
+    rcPacketDataOpenAdr(&pkt, EE_GET(void *, g_SgPacketPtr));
     q = pkt.cur;
     q->d.lo = 5 | ((u64)1 << 60);
     q->d.hi = 0xE;
@@ -828,7 +828,7 @@ void rcbgSetReg(u64 *regs) {
         n++;
     }
     rcPacketDataInit(&pkt);
-    rcPacketDataOpenAdr(&pkt, g_SgPacketPtr);
+    rcPacketDataOpenAdr(&pkt, EE_GET(void *, g_SgPacketPtr));
     q = pkt.cur;
     q->d.lo = n | (u64)1 << 60;
     q->d.hi = 0xE;
@@ -848,7 +848,7 @@ void rcbgRestoreReg(void) {
     R2Qw *q;
 
     rcPacketDataInit(&pkt);
-    rcPacketDataOpenAdr(&pkt, g_SgPacketPtr);
+    rcPacketDataOpenAdr(&pkt, EE_GET(void *, g_SgPacketPtr));
     q = pkt.cur;
     q = rcbgRestoreRegPacket(q);
     pkt.cur = q;

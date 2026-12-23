@@ -214,7 +214,7 @@ void op_loop_ffx_after(void)
     op_pad_set(0, 0, TkGetControlerHist(0, 0, 0) & 0xFFFF);
     op_pad_set(1, 0, TkGetControlerHist(1, 0, 0) & 0xFFFF);
     op_random_seed();
-    g_OpEffectPacketCursor = g_OpEffectPacketBufPtr;
+    g_OpEffectPacketCursor = EE_PUT(g_OpEffectPacketBufPtr);
     g_OpGlobalPacketCursor = (sptr)DISC_PTR(u8, g_OpGlobalPacketBufPtr);
     if (g_OpRuntimeState.mirror != 0) {
         opu_debug_check();
@@ -267,7 +267,7 @@ void op_loop_end_ffx(void)
         heap = &g_OpPartHeapMgr.main;
         cue = (sptr)EE_GET(HBlk *, heap->last) - (sptr)EE_GET(HBlk *, heap->first);
         func_206C3F8(heap->used, cue / 2, 0x801);
-        func_206C3F8(g_OpEffectPacketCursor - g_OpEffectPacketBufPtr, 0xC0000, 0x802);
+        func_206C3F8(EE_GET(u8 *, g_OpEffectPacketCursor) - g_OpEffectPacketBufPtr, 0xC0000, 0x802);
         if (hw->b1 != 0) {
             if (g_OpRuntimeState.b0C == 0) {
                 if (hw->b3 != 0) {

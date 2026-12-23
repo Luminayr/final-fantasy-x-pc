@@ -175,7 +175,7 @@ extern EgoFloat4 g_pppWorldScreenMatrix[4];
 
 extern EgoFloat4 g_pppChrScale;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern void EgoNode_visit(EgoIter *);
 
@@ -235,12 +235,12 @@ void EgoNdPart_visit(EgoIter *it)
     sceVu0CopyVector(o->particle.pose.scale, &scl);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B00048);
+    g_pppPacketPtr = D_01B00048;
     if (ego_ppp_run_part(EE_GET(struct HeapMgr *, o->heap), pobj, PARTICLE_STEP_CALLBACKS) != 0) {
         func_01B09948(o);
         o->flags |= 4;
     }
-    D_01B00048 = EE_PUT(g_pppPacketPtr);
+    D_01B00048 = g_pppPacketPtr;
     if (g_pppUpdatePaused == 0 && EE_GET(EePtr *, o->partCallbacks) != 0) {
         pppCallObjectCallbacks(pobj, EE_GET(EePtr *, o->partCallbacks), EE_GET(void *, o->context));
     }

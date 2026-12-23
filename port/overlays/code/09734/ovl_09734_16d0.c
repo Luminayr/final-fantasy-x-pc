@@ -2,7 +2,7 @@
 #include "ffx/types.h"
 #include "ffx/oef2_sound.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
@@ -32,7 +32,7 @@ s32 doom_finger_beam_part0_init(Slot80 *s0)
 
     {
         u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007FC)->parts)));
-        g_PppCurrentHeapMgr = &D_01B00800;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00800);
         _pppStartPart(s0, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[0]))), 1);
     }
     s = D_01B007A0;

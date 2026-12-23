@@ -44,7 +44,7 @@ void EgoTgts_compute_center(CenterCommand *cmd)
     EE_ARGUMENT(cmd);
     CenterFrame buffers;
 
-    CenterFrame *frame;
+    CenterFrame *frame = &buffers;
     CenterCommand *command = cmd;
     TargetGroup_09208 *group = EE_GET(TargetGroup_09208 *, command->group);
     int i;

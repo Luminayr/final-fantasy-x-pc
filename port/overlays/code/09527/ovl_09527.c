@@ -5,7 +5,7 @@
 #include "ffx/chr_shade.h"
 #include "vu0.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -27,7 +27,7 @@ void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
 struct HeapMgr;
 
-extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppWorldMatrix[];
 
@@ -41,7 +41,7 @@ extern u8 g_pppWorldScreenMatrix[];
 
 extern int g_pppUpdatePaused;
 
-extern u8 *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 struct Chr;
 
@@ -219,7 +219,7 @@ void oblitzerator_dust_slot_update(Slot80 *o, int bone, float dx)
         pppSetMatrix(o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
         sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-        g_PppCurrentHeapMgr = &D_01B01540;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B01540);
         if (_pppRunPart(o, PARTICLE_STEP_CALLBACKS) != 0) {
             o->slotIndex = 0;
         }
@@ -248,12 +248,12 @@ int oblitzerator_dust_update(void)
     }
     MsCopyScreenMatrix(g_pppScreenMatrix);
     ((int (*)(void *))MsCopyCameraMatrix)(g_pppCameraMatrix);
-    g_pppPacketPtr = D_01B86880;
+    g_pppPacketPtr = EE_PUT(D_01B86880);
     if (AtelGetEffectFlag(2) != 0) {
         if (D_01B0157C == 0 && D_01B01588 == 0) {
-            g_PppCurrentHeapMgr = &D_01B01540;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B01540);
             _pppAllFreePObject(&D_01B01340);
-            g_PppCurrentHeapMgr = &D_01B01540;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B01540);
             _pppStartPart(&D_01B013C0, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01B015C0.parts)))[0]))), 1);
             pd = ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01B015C0.parts)))[4])));
             D_01B013C0.slotIndex = 1;
@@ -265,11 +265,11 @@ int oblitzerator_dust_update(void)
             D_01B013C0.pose.scale[3] = 1.0f;
             D_01B013C0.pose.scale[0] = 0.1f;
             D_01B013C0.pose.position.w = 1.0f;
-            g_PppCurrentHeapMgr = &D_01B01540;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B01540);
             _pppStartPart(&D_01B01440, 0x1000, pd, 1);
             D_01B01440.slotIndex = 1;
             D_01B01440.pose.position.w = 1.0f;
-            g_PppCurrentHeapMgr = &D_01B01540;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B01540);
             _pppStartPart(&D_01B014C0, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01B015C0.parts)))[4]))), 1);
             D_01B014C0.slotIndex = 1;
             D_01B014C0.pose.position.w = 1.0f;
@@ -288,7 +288,7 @@ int oblitzerator_dust_update(void)
             pppSetMatrix(part);
             sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
             sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-            g_PppCurrentHeapMgr = &D_01B01540;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B01540);
             if (_pppRunPart(part, PARTICLE_STEP_CALLBACKS) != 0) {
                 part->slotIndex = 0;
             }
@@ -302,12 +302,12 @@ int oblitzerator_dust_update(void)
         }
     } else if (AtelGetEffectFlag(1) != 0) {
         if (D_01B01578 == 0 && D_01B01584 == 0) {
-            g_PppCurrentHeapMgr = &D_01B01540;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B01540);
             _pppAllFreePObject(&D_01B01240);
-            g_PppCurrentHeapMgr = &D_01B01540;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B01540);
             _pppAllFreePObject(&D_01B012C0);
             Ch_ElemGetPos(EE_GET(void *, D_01B01570), 21, 0, (struct Vec4 *)D_01B015A0);
-            g_PppCurrentHeapMgr = &D_01B01540;
+            g_PppCurrentHeapMgr = EE_PUT(&D_01B01540);
             _pppStartPart(&D_01B01340, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01B015C0.parts)))[1]))), 1);
             D_01B01340.slotIndex = 1;
             D_01B01340.pose.angles[2] = 0;
@@ -329,7 +329,7 @@ int oblitzerator_dust_update(void)
                 pppSetMatrix(part);
                 sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
                 sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-                g_PppCurrentHeapMgr = &D_01B01540;
+                g_PppCurrentHeapMgr = EE_PUT(&D_01B01540);
                 if (_pppRunPart(part, PARTICLE_STEP_CALLBACKS) != 0) {
                     part->slotIndex = 0;
                 }
@@ -342,9 +342,9 @@ int oblitzerator_dust_update(void)
         if (D_01B01574 <= 80) {
             if (D_01B01574 == 0 && D_01B01580 == 0) {
                 Ch_GetPos(EE_GET(void *, D_01B01570), &D_01B01590[0], &D_01B01590[1], &D_01B01590[2]);
-                g_PppCurrentHeapMgr = &D_01B01540;
+                g_PppCurrentHeapMgr = EE_PUT(&D_01B01540);
                 _pppStartPart(&D_01B01240, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01B015C0.parts)))[2]))), 1);
-                g_PppCurrentHeapMgr = &D_01B01540;
+                g_PppCurrentHeapMgr = EE_PUT(&D_01B01540);
                 pd = ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01B015C0.parts)))[3])));
                 D_01B01240.pose.position.w = 1.0f;
                 D_01B01240.slotIndex = 1;
@@ -379,7 +379,7 @@ int oblitzerator_dust_update(void)
                 pppSetMatrix(part);
                 sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
                 sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-                g_PppCurrentHeapMgr = &D_01B01540;
+                g_PppCurrentHeapMgr = EE_PUT(&D_01B01540);
                 if (_pppRunPart(part, PARTICLE_STEP_CALLBACKS) != 0) {
                     part->slotIndex = 0;
                 }
@@ -390,7 +390,7 @@ int oblitzerator_dust_update(void)
                     pppSetMatrix(part);
                     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
                     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-                    g_PppCurrentHeapMgr = &D_01B01540;
+                    g_PppCurrentHeapMgr = EE_PUT(&D_01B01540);
                     if (_pppRunPart(part, PARTICLE_STEP_CALLBACKS) != 0) {
                         part->slotIndex = 0;
                     }

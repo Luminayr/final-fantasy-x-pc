@@ -23,7 +23,7 @@ typedef struct {
     EePtr entries;
 } TtRing;
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern int AtelGetEffectFlag(int);
 
@@ -67,7 +67,7 @@ extern char D_01B01598[];
 
 extern char D_01B015A8[];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 struct Chr;
 
@@ -89,10 +89,10 @@ int besaid_swim_update(void)
     if (D_01B00448 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B00470;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00470);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(unsigned char *, D_01B00464);
+    g_pppPacketPtr = D_01B00464;
     for (i = 8; i >= 0; i--) {
         D_01B005A0[i + 1][0] = D_01B005A0[i][0];
         D_01B005A0[i + 1][1] = D_01B005A0[i][1];

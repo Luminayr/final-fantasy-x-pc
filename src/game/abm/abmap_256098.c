@@ -35,7 +35,7 @@ void abmap_start_effect_part(Slot80 *o, int id,
     float x, float y, float z, float rx, float ry, float rz,
     float sx, float sy, float sz)
 {
-    g_PppCurrentHeapMgr = g_AbmapHeapMgr;
+    g_PppCurrentHeapMgr = EE_PUT(g_AbmapHeapMgr);
     _pppStartPart(o, 0x1000, DISC_PTR(PppPdt, DISC_PTR(DISC_WORD(PppPdt), g_AbmapPppPartTable)[id]), 1);
     o->pose.angles[0] = (int)rx;
     o->pose.angles[1] = (int)ry;
@@ -59,7 +59,7 @@ void abmap_run_effect_part(Slot80 *o)
         pppSetMatrix(o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
         sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-        g_PppCurrentHeapMgr = g_AbmapHeapMgr;
+        g_PppCurrentHeapMgr = EE_PUT(g_AbmapHeapMgr);
         if (_pppRunPart(o, 0x30) != 0) {
             o->slotIndex = 0;
         }
@@ -205,10 +205,10 @@ void abmap_send_line(int x0, int y0, int x1, int y1, s64 rgba)
 
 void abmap_draw_rect_outline(int x0, int y0, int x1, int y1, s64 color)
 {
-    s64 *q = (s64 *)g_pppPacketPtr;
+    s64 *q = (s64 *)EE_GET(u8 *, g_pppPacketPtr);
     u32 *w = (u32 *)q;
 
-    g_pppPacketPtr = (u8 *)(q + 18);
+    g_pppPacketPtr = EE_PUT((u8 *)(q + 18));
     q[2] = 0x7021400000008001;
     q[3] = 0x55555EE;
     q[4] = 0x44;
@@ -230,10 +230,10 @@ void abmap_draw_rect_outline(int x0, int y0, int x1, int y1, s64 color)
 
 void abmap_draw_filled_rect(int x0, int y0, int x1, int y1, s64 color)
 {
-    s64 *q = (s64 *)g_pppPacketPtr;
+    s64 *q = (s64 *)EE_GET(u8 *, g_pppPacketPtr);
     u32 *w = (u32 *)q;
 
-    g_pppPacketPtr = (u8 *)(q + 12);
+    g_pppPacketPtr = EE_PUT((u8 *)(q + 12));
     q[2] = 0x4023400000008001;
     q[3] = 0x55EE;
     q[4] = 0x44;
@@ -255,10 +255,10 @@ void op_packet_add_ot_model(void *p, int qwc, int a, int b);
 
 void abmap_draw_gradient_rect(int x0, int y0, int x1, int y1, u64 c0, u64 c1, u64 c2, u64 c3, int z)
 {
-    s64 *q = (s64 *)g_pppPacketPtr;
+    s64 *q = (s64 *)EE_GET(u8 *, g_pppPacketPtr);
     u32 *w = (u32 *)q;
 
-    g_pppPacketPtr = (u8 *)(q + 22);
+    g_pppPacketPtr = EE_PUT((u8 *)(q + 22));
     q[2] = 0x9026400000008001;
     q[3] = 0x5E5E5E5EE;
     q[5] = q[4] = 0x42;
@@ -305,8 +305,8 @@ void abmap_draw_shape(u8 *arg0, float x, float y, float z)
     mats[1][3][1] = y + 1840.0f;
     {
         void *pkt = shapePacketAt(arg0, ((ShapeAnimation *)arg0)->frames[0].offset);
-        shapeWork.draw.packet = EE_PUT(g_pppPacketPtr);
-        g_pppPacketPtr = op_shape_draw(pkt, &shapeWork.draw);
+        shapeWork.draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
+        g_pppPacketPtr = EE_PUT(op_shape_draw(pkt, &shapeWork.draw));
     }
 }
 
@@ -409,9 +409,9 @@ u8 *abmap_get_status_mes(int a)
 }
 
 void abmap_packet_add_gs_reg(s64 a, s64 b) {
-    s64 *p = (s64 *)g_pppPacketPtr;
+    s64 *p = (s64 *)EE_GET(u8 *, g_pppPacketPtr);
 
-    g_pppPacketPtr = (u8 *)(p + 6);
+    g_pppPacketPtr = EE_PUT((u8 *)(p + 6));
     p[2] = 0x1000000000008001;
     p[3] = 0xE;
     p[4] = a;
@@ -432,14 +432,14 @@ void abmap_draw_window_bg(int x0, int y0, int x1, int y1)
 
 void abmap_draw_mes_font_default(u8 *text, int b, int c)
 {
-    u8 *start = g_pppPacketPtr;
+    u8 *start = EE_GET(u8 *, g_pppPacketPtr);
 
     if (lpamng->f11569 != 0x80) {
-        g_pppPacketPtr = TOAddPktBaseMesFontLClutRGBA(start + 0x10, 7, text, b, c, 0, 0x80, 0x80, 0x80, lpamng->f11569);
+        g_pppPacketPtr = EE_PUT(TOAddPktBaseMesFontLClutRGBA(start + 0x10, 7, text, b, c, 0, 0x80, 0x80, 0x80, lpamng->f11569));
     } else {
-        g_pppPacketPtr = TOAddPktBaseMesFontPlain(start + 0x10, text, b, c);
+        g_pppPacketPtr = EE_PUT(TOAddPktBaseMesFontPlain(start + 0x10, text, b, c));
     }
-    op_packet_add_ot_after_ppp(start, (g_pppPacketPtr - start) >> 4, 1, 0);
+    op_packet_add_ot_after_ppp(start, (EE_GET(u8 *, g_pppPacketPtr) - start) >> 4, 1, 0);
 }
 
 void abmap_draw_mes_font_rgba(u8 *text, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7) {
@@ -447,9 +447,9 @@ void abmap_draw_mes_font_rgba(u8 *text, s32 arg1, s32 arg2, s32 arg3, s32 arg4, 
     u8 *end;
 
     abmap_push_gs_env();
-    start = g_pppPacketPtr;
+    start = EE_GET(u8 *, g_pppPacketPtr);
     end = TOAddPktBaseMesFontLClutRGBA(start + 0x10, 7, text, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
-    g_pppPacketPtr = end;
+    g_pppPacketPtr = EE_PUT(end);
     op_packet_add_ot_after_ppp(start, (end - start) >> 4, 1, 0);
 }
 
@@ -492,73 +492,73 @@ void abmap_draw_notice(u8 *fallback) {
 }
 void abmap_draw_mes_font_clut(u8 *text, int b, int c, int d)
 {
-    u8 *start = g_pppPacketPtr;
+    u8 *start = EE_GET(u8 *, g_pppPacketPtr);
     u8 *end = TOAddPktBaseMesFontRGBA(start + 0x10, text, b, c, d, 0x80, 0x80, 0x80, lpamng->f11569);
 
-    g_pppPacketPtr = end;
+    g_pppPacketPtr = EE_PUT(end);
     op_packet_add_ot_after_ppp(start, (end - start) >> 4, 1, 0);
 }
 
 void abmap_draw_str_font_mcode(u8 *a, int b, int c)
 {
-    u8 *start = g_pppPacketPtr;
+    u8 *start = EE_GET(u8 *, g_pppPacketPtr);
     u8 *end = TOAdpStrFontMCode(start + 0x10, a, b, c, 0, 0x80, 0x80, 0x80, lpamng->f11569);
 
-    g_pppPacketPtr = end;
+    g_pppPacketPtr = EE_PUT(end);
     op_packet_add_ot_after_ppp(start, (end - start) >> 4, 1, 0);
 }
 
 void abmap_draw_mes_font1612_wot(u8 *a, int b, int c)
 {
-    u8 *start = g_pppPacketPtr;
+    u8 *start = EE_GET(u8 *, g_pppPacketPtr);
     u8 *end = TOAddPktMesFont1612(start + 0x10, a, b, c, 0, 0x80, 0x80, 0x80, lpamng->f11569, 1);
 
-    g_pppPacketPtr = end;
+    g_pppPacketPtr = EE_PUT(end);
     op_packet_add_wot((OpChain10 *)start, (end - start) >> 4, 1, 0);
 }
 
 void abmap_draw_mes_font_wot(u8 *a, int b, int c)
 {
-    u8 *start = g_pppPacketPtr;
+    u8 *start = EE_GET(u8 *, g_pppPacketPtr);
     u8 *end = TOAddPktBaseMesFontRGBA(start + 0x10, a, b, c, 0, 0x80, 0x80, 0x80, lpamng->f11569);
 
-    g_pppPacketPtr = end;
+    g_pppPacketPtr = EE_PUT(end);
     op_packet_add_wot((OpChain10 *)start, (end - start) >> 4, 1, 0);
 }
 
 void abmap_draw_item_icon_name(int a, int b, int c, int d)
 {
-    u8 *start = g_pppPacketPtr;
+    u8 *start = EE_GET(u8 *, g_pppPacketPtr);
     u8 *end = TOAdpMenuIconItemAbmap(start + 0x10, a, b, c, d);
 
-    g_pppPacketPtr = end;
+    g_pppPacketPtr = EE_PUT(end);
     op_packet_add_ot_after_ppp(start, (end - start) >> 4, 1, 0);
 }
 
 void abmap_draw_command_icon_name(int a, int b, int c, int d)
 {
-    u8 *start = g_pppPacketPtr;
+    u8 *start = EE_GET(u8 *, g_pppPacketPtr);
     u8 *end = TOAddPktCommandIconName(start + 0x10, a, b, c, d);
 
-    g_pppPacketPtr = end;
+    g_pppPacketPtr = EE_PUT(end);
     op_packet_add_ot_after_ppp(start, (end - start) >> 4, 1, 0);
 }
 
 void abmap_draw_mes_value(int a, int b, int c, int d)
 {
-    u8 *start = g_pppPacketPtr;
+    u8 *start = EE_GET(u8 *, g_pppPacketPtr);
     u8 *end = TOAddPktMesValueRGBA(start + 0x10, a, b, c, d, 0x80, 0x80, 0x80, lpamng->f11569);
 
-    g_pppPacketPtr = end;
+    g_pppPacketPtr = EE_PUT(end);
     op_packet_add_ot_after_ppp(start, (end - start) >> 4, 1, 0);
 }
 
 void abmap_draw_value_right(int a, int b, int c, int d)
 {
-    u8 *start = g_pppPacketPtr;
+    u8 *start = EE_GET(u8 *, g_pppPacketPtr);
     u8 *end = TOAdpValueFontLClutRightRGBA(start + 0x10, a, b, c, d, 0x80, 0x80, 0x80, lpamng->f11569);
 
-    g_pppPacketPtr = end;
+    g_pppPacketPtr = EE_PUT(end);
     op_packet_add_ot_after_ppp(start, (end - start) >> 4, 1, 0);
 }
 

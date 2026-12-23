@@ -11,7 +11,7 @@ extern unsigned char g_pppCameraMatrix[];
 
 extern unsigned char g_pppScreenMatrix[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern int D_01B00750;
 
@@ -31,7 +31,7 @@ extern u8 D_01B00768[];
 
 extern int D_01B008A0;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern void func_01B01BB0(int, int);
 
@@ -46,10 +46,10 @@ int blaster_update(void)
     if (D_01B00744 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = D_01B00768;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B00768);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B0074C);
+    g_pppPacketPtr = D_01B0074C;
     func_01B01BB0(0x20, 0x1A);
     if (D_01B008B4 == 0) {
         r = timed_effect_ring_update(D_01B008D0);

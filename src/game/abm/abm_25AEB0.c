@@ -230,12 +230,12 @@ void AbmapPadCtrl(void)
 
 void AbmapDrawPadArrow(AbmMenuWindow *w, int top, int ofs)
 {
-    u8 *start = g_pppPacketPtr;
+    u8 *start = EE_GET(u8 *, g_pppPacketPtr);
     u8 *end;
 
     ofs += 12;
     end = TOAdpShapeCursorId8Id9(start + 0x10, 0, w->bounds.x + ofs, w->bounds.y + (w->selection - top) * 20 + 8);
-    g_pppPacketPtr = end;
+    g_pppPacketPtr = EE_PUT(end);
     op_packet_add_ot_after_ppp(start, (end - start) >> 4, 1, 0);
 }
 
@@ -2379,12 +2379,12 @@ void AbmapDrawChrFace(int x, int y)
             u64 sc = (u64)x0 | ((u64)x1 << 16) | ((u64)y << 32) | ((u64)(y + 0x61) << 48);
 
             abmap_packet_add_gs_reg(sc, 0x40);
-            p = g_pppPacketPtr;
-            g_pppPacketPtr = TOAdpFacePlySmnSprite(p + 0x10, lpamng->previousPlayer, x, y, 0x80, 0x80, 0x80, lpamng->f11569);
-            op_packet_add_ot_after_ppp(p, (g_pppPacketPtr - p) >> 4, 1, 0);
-            p = g_pppPacketPtr;
-            g_pppPacketPtr = TOAdpFacePlySmnSprite(p + 0x10, lpamng->currentPlayer, x + off, y, 0x80, 0x80, 0x80, lpamng->f11569);
-            op_packet_add_ot_after_ppp(p, (g_pppPacketPtr - p) >> 4, 1, 0);
+            p = EE_GET(u8 *, g_pppPacketPtr);
+            g_pppPacketPtr = EE_PUT(TOAdpFacePlySmnSprite(p + 0x10, lpamng->previousPlayer, x, y, 0x80, 0x80, 0x80, lpamng->f11569));
+            op_packet_add_ot_after_ppp(p, (EE_GET(u8 *, g_pppPacketPtr) - p) >> 4, 1, 0);
+            p = EE_GET(u8 *, g_pppPacketPtr);
+            g_pppPacketPtr = EE_PUT(TOAdpFacePlySmnSprite(p + 0x10, lpamng->currentPlayer, x + off, y, 0x80, 0x80, 0x80, lpamng->f11569));
+            op_packet_add_ot_after_ppp(p, (EE_GET(u8 *, g_pppPacketPtr) - p) >> 4, 1, 0);
             abmap_packet_add_gs_reg(g_GsEnvScissorEntry, 0x40);
             return;
         }
@@ -2393,9 +2393,9 @@ void AbmapDrawChrFace(int x, int y)
         goto anim; /* DEBT(GOTO): preserve ee-gcc CFG */
     }
 draw_normal:
-    p = g_pppPacketPtr;
-    g_pppPacketPtr = TOAdpFacePlySmnSprite(p + 0x10, lpamng->currentPlayer, x, y, 0x80, 0x80, 0x80, lpamng->f11569);
-    op_packet_add_ot_after_ppp(p, (g_pppPacketPtr - p) >> 4, 1, 0);
+    p = EE_GET(u8 *, g_pppPacketPtr);
+    g_pppPacketPtr = EE_PUT(TOAdpFacePlySmnSprite(p + 0x10, lpamng->currentPlayer, x, y, 0x80, 0x80, 0x80, lpamng->f11569));
+    op_packet_add_ot_after_ppp(p, (EE_GET(u8 *, g_pppPacketPtr) - p) >> 4, 1, 0);
 }
 
 void AbmapDrawChrPanel(void) __attribute__((register_precision(s3, 128)));
@@ -2489,18 +2489,18 @@ void abmap_send_zbuf_packet(void)
 
 void abmap_push_gs_env(void)
 {
-    GsEnvPacket *p = (GsEnvPacket *)g_pppPacketPtr;
+    GsEnvPacket *p = (GsEnvPacket *)EE_GET(u8 *, g_pppPacketPtr);
 
-    g_pppPacketPtr += sizeof(GsEnvPacket);
+    EE_STEP(u8 *, g_pppPacketPtr, + (sizeof(GsEnvPacket)));
     *p = g_GsEnvInitPacket;
     op_packet_add_ot_after_ppp(p, 11, 1, 0);
 }
 
 void abmap_push_zbuf_packet(void)
 {
-    AbmGsZbufPkt *p = (AbmGsZbufPkt *)g_pppPacketPtr;
+    AbmGsZbufPkt *p = (AbmGsZbufPkt *)EE_GET(u8 *, g_pppPacketPtr);
 
-    g_pppPacketPtr += sizeof(AbmGsZbufPkt);
+    EE_STEP(u8 *, g_pppPacketPtr, + (sizeof(AbmGsZbufPkt)));
     p->dmatag = 0x70000003;
     p->giftag = 0x2000000000008001UL;
     p->regs = 0xEE;
@@ -2558,7 +2558,7 @@ void abmap_draw_fade_overlay(void) {
 
 void eiAbmDrawImmediate(void)
 {
-    g_pppPacketPtr = (u8 *)EE_ADDR(0x01F20000);
+    g_pppPacketPtr = EE_PUT((u8 *)EE_ADDR(0x01F20000));
     abmap_send_gs_env();
     abmap_send_zbuf_packet();
     AbmapProjectGrid();

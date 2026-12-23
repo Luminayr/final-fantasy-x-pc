@@ -15,7 +15,7 @@ extern int D_01B007DC;
 
 extern int g_pppUpdatePaused;
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 D_01B00800[];
 
@@ -25,7 +25,7 @@ extern u8 g_pppCameraMatrix[];
 
 extern EePtr D_01B007E4;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern u8 D_01B00AA8[];
 
@@ -44,10 +44,10 @@ int timed_effect_pause_ring_update(void)
     if (Sg_GetCurExecFrames() == 0) {
         g_pppUpdatePaused = 1;
     }
-    g_PppCurrentHeapMgr = D_01B00800;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B00800);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B007E4);
+    g_pppPacketPtr = D_01B007E4;
     if (timed_effect_ring_update(D_01B00AA8) == 0) {
         MsEffectTerminate(D_01B007F0);
         return 1;

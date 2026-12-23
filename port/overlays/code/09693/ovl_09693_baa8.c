@@ -249,12 +249,12 @@ void power_wave_side_beam_start(SideEffect *effect, EgoPairActor *lead, EgoPairA
 
     ring = D_01B00978;
     {
-        struct Unnamed19358 {
+        struct Unnamed19336 {
             EePtr p0;
             EePtr p1;
             s32 w2;
             s32 w3;
-        }; struct Unnamed19358 *m = (void *)args;
+        }; struct Unnamed19336 *m = (void *)args;
         m->p0 = EE_PUT(origin);
         m->p1 = EE_PUT(ring);
         m->w2 = lead->word58;
@@ -294,10 +294,10 @@ void power_wave_side_beam_start(SideEffect *effect, EgoPairActor *lead, EgoPairA
 
     effect->transform.order = 1;
     if (side != 0) {
-        struct Unnamed20403 {
+        struct Unnamed20381 {
             EePtr p[5];
             s32 mode;
-        }; struct Unnamed20403 *part = (void *)args;
+        }; struct Unnamed20381 *part = (void *)args;
         part->p[0] = EE_PUT(effect->effect);
         part->p[1] = EE_PUT(D_01B00998);
         part->p[2] = EE_PUT(transform);

@@ -9,7 +9,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 static inline void SelectParticleHeap(HeapMgr *heap)
 {
@@ -33,7 +33,7 @@ extern Mat4 g_pppScreenMatrix;
 
 extern Mat4 g_pppWorldScreenMatrix;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern s32 D_01B00458;
 
@@ -126,7 +126,7 @@ s32 regurgitate_update(void)
         SelectParticleHeap(&D_01B01B60);
         MsCopyScreenMatrix(&g_pppScreenMatrix);
         MsCopyCameraMatrix(&g_pppCameraMatrix);
-        g_pppPacketPtr = D_01C01BC0;
+        g_pppPacketPtr = EE_PUT(D_01C01BC0);
 
         if (t0 >= 0 && D_01B01AE0.slotIndex != 0) {
             D_01B01AE0.pose.scale[0] = D_01B01AE0.pose.scale[1] = D_01B01AE0.pose.scale[2] = D_01B01AE0.pose.scale[3] = 0.8f;

@@ -50,7 +50,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -90,7 +90,7 @@ extern void op_oef2_set2(void *);
 
 extern int Sg_GetCurExecFrames(void);
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern T6_PrOps D_01B00040[];
 
@@ -219,10 +219,10 @@ int macalania_spring2_effect_update(void)
     if (D_01B00640 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B00658;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00658);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B00648);
+    g_pppPacketPtr = D_01B00648;
     if (AtelGetEffectFlag(0) != 0) {
         timed_effect_ring_update(D_01B00AA0);
     }

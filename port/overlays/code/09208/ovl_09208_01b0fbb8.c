@@ -22,7 +22,7 @@ extern int D_01B00044;
 
 extern u8 D_01B1E340[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 D_01B00CEC;
 
@@ -57,7 +57,7 @@ int thors_hammer_update(void)
         return 0;
     }
 
-    g_PppCurrentHeapMgr = D_01B1E340;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B1E340);
     ego_sync_camera_and_pause();
 
     {

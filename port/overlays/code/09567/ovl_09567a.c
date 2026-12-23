@@ -2,7 +2,7 @@
 #include "ffx/particle_step.h"
 #include "ffx/types.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -76,7 +76,7 @@ void home_outside_part0_start(Slot80 *p)
     EE_ARGUMENT(p);
     int index = p - D_01B00860;
     int i;
-    g_PppCurrentHeapMgr = &D_01B007B0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B007B0);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007A8)->parts)))[0]))), 1);
     Ch_ElemGetPos(EE_GET(void *, D_01B00DE4), D_01B00760[index], 0, (struct Vec4 *)&p->pose.position.x);
     p->pose.angles[0] = 0;
@@ -103,7 +103,7 @@ int home_outside_part0_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B007B0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B007B0);
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
@@ -111,7 +111,7 @@ int home_outside_part0_end(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B019A0(D_01B01D10, D_01B00DE8);
-    g_PppCurrentHeapMgr = &D_01B007B0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B007B0);
     _pppAllFreePObject(p);
     return 1;
 }
@@ -120,7 +120,7 @@ void home_outside_part1_start(Slot80 *p)
 {
     EE_ARGUMENT(p);
     float s;
-    g_PppCurrentHeapMgr = &D_01B007B0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B007B0);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007A8)->parts)))[1]))), 1);
     p->pose.position.x = 19.899818f;
     p->pose.position.y = -12.19992f;

@@ -25,7 +25,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -107,7 +107,7 @@ extern u8 g_pppWorldScreenMatrix[];
 
 extern int g_pppUpdatePaused;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern T6_PrOps D_01B00040[];
 
@@ -193,7 +193,7 @@ void vram_swap_draw_cb(void *arg0, void *arg1)
     op_oef2_tex_clut_ovl_trans(0x2000);
     op_oef2_tex_clut_ovl_clear(0x2000);
     op_zbuf_fill(0);
-    g_pppPacketPtr = EE_GET(u8 *, D_01B003E0);
+    g_pppPacketPtr = D_01B003E0;
     timed_effect_ring_update(&D_01B00518);
     sceGsSetDefLoadImage(D_01B016D0, 0x2E00, 4, 0, 0, 0, 0x100, 0x100);
     FlushCache(0);
@@ -206,7 +206,7 @@ void vram_swap_draw_cb(void *arg0, void *arg1)
 int billboard_event_part0_start(Slot80 *o)
 {
     EE_ARGUMENT(o);
-    g_PppCurrentHeapMgr = &D_01B00408;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00408);
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00404)->parts)))[0]))), 1);
     o->pose.position.x = -16.0f;
     o->pose.position.y = -13.0f;
@@ -245,11 +245,11 @@ int billboard_event_part0_update(Slot80 *o)
     if (D_01B00518 >= 0x321) {
         g_pppUpdatePaused = 1;
     }
-    g_PppCurrentHeapMgr = &D_01B00408;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00408);
     if (_pppRunPart(o, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = &D_01B00408;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00408);
         _pppAllFreePObject(o);
-        g_PppCurrentHeapMgr = &D_01B00408;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00408);
         _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00404)->parts)))[0]))), 1);
     }
     return 1;
@@ -258,7 +258,7 @@ int billboard_event_part0_update(Slot80 *o)
 int billboard_event_part0_end(Slot80 *o)
 {
     EE_ARGUMENT(o);
-    g_PppCurrentHeapMgr = &D_01B00408;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00408);
     _pppAllFreePObject(o);
     return 1;
 }
@@ -328,10 +328,10 @@ int billboard_event_update(void)
         u8 *base = (u8 *)ffxFixedAddress(0x01B00000);
         *(volatile int *)(base + 0x510) = TkGetControlerHist(0, 0, 0);
     }
-    g_PppCurrentHeapMgr = &D_01B00408;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00408);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(u8 *, D_01B003E0);
+    g_pppPacketPtr = D_01B003E0;
     if (AtelGetEffectFlag(0) != 0) {
         if (D_01B003B0 == 0) {
             D_01B003FC = op_func_before_wot_set(vram_swap_draw_cb, 0, 0, 0);

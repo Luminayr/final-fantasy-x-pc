@@ -6,7 +6,7 @@ int _pppRunPart(Slot80 *, int);
 
 void _pppAllFreePObject(Slot80 *);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -143,7 +143,7 @@ void jecht_shot_windows_state_update(int flag)
 void jecht_shot_winclose_part_start(Slot80 *o)
 {
     EE_ARGUMENT(o);
-    g_PppCurrentHeapMgr = &D_01B00478;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00478);
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00474)->parts)))[0]))), 1);
     o->pose.position.x = 0.0f;
     o->pose.position.y = 0.0f;
@@ -184,7 +184,7 @@ void jecht_shot_winclose_part_draw(int idx, Slot80 *o)
     func_01B04080(g_pppWorldMatrix, 50.0f);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00478;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00478);
     _pppRunPart(o, PARTICLE_STEP_CALLBACKS);
 }
 
@@ -221,7 +221,7 @@ int jecht_shot_winclose_close(Slot80 *o)
 
     func_01B02910(D_01B04470, D_01B00E70);
     for (i = 0; i < 9; i++) {
-        g_PppCurrentHeapMgr = &D_01B00478;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00478);
         _pppAllFreePObject(&o[i]);
     }
     return 1;
@@ -230,7 +230,7 @@ int jecht_shot_winclose_close(Slot80 *o)
 void jecht_shot_window_part_start(Slot80 *o)
 {
     EE_ARGUMENT(o);
-    g_PppCurrentHeapMgr = &D_01B00478;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00478);
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00474)->parts)))[1]))), 1);
     o->pose.position.x = 0.0f;
     o->pose.position.y = 0.0f;
@@ -273,7 +273,7 @@ void jecht_shot_window_part_draw(int idx, Slot80 *o, float alpha)
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
     o->scale[3] = (s16)(alpha * 4096.0f);
-    g_PppCurrentHeapMgr = &D_01B00478;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00478);
     _pppRunPart(o, PARTICLE_STEP_CALLBACKS);
 }
 
@@ -307,7 +307,7 @@ int jecht_shot_window_close(Slot80 *o)
 
     func_01B02910(D_01B04488, D_01B00E70);
     for (i = 0; i < 9; i++) {
-        g_PppCurrentHeapMgr = &D_01B00478;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00478);
         _pppAllFreePObject(&o[i]);
     }
     return 1;

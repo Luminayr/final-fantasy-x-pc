@@ -25,7 +25,7 @@ extern EePtr D_01B00978;
 
 extern EePtr D_01B009AC;
 
-extern void *g_SgPacketPtr;
+extern EePtr g_SgPacketPtr;
 
 extern int Ch_SetCalcNorm(struct Chr *, int);
 
@@ -37,7 +37,7 @@ void effect_chr_build_mdc_delhide(void)
         D_01B00978 = D_01B009AC;
     }
     func_002DA610(0, 0);
-    op_mdc_all_make_delhide(EE_GET(void *, D_01B00978), EE_GET(struct Chr *, D_01B00788), 2, g_SgPacketPtr);
+    op_mdc_all_make_delhide(EE_GET(void *, D_01B00978), EE_GET(struct Chr *, D_01B00788), 2, EE_GET(void *, g_SgPacketPtr));
     D_01B0131C = D_01B01318 = 0;
     D_01B01324 = D_01B01320 = 0x1CCC8;
 }

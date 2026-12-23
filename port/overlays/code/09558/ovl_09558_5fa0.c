@@ -229,7 +229,7 @@ extern void Ch_TextureLoadImage(struct Chr *, int);
 
 extern void Ch_TextureLoadClut(struct Chr *, int);
 
-extern void *g_SgPacketPtr;
+extern EePtr g_SgPacketPtr;
 
 extern EePtr D_01B00048;
 
@@ -291,7 +291,7 @@ void EgoChrOvr_visit(EgoIter *visit)
                 pkt.v = 0;
                 pkt.drawId = 0x44;
                 frame.positions[3] = 0.035f;
-                pkt.packetStart = EE_PUT(g_SgPacketPtr);
+                pkt.packetStart = g_SgPacketPtr;
                 pkt.color = draw->color;
                 frame.colors[1][3] = 0.0f;
                 frame.colors[1][2] = 0.0f;

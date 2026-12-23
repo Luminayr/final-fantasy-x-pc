@@ -41,4 +41,5 @@ int timed_effect_ready_poll_motion(void)
             return 1;
         }
     }
+    return 1;
 }

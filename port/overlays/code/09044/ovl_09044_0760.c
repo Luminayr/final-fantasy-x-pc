@@ -11,7 +11,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -93,7 +93,7 @@ void opus_ovl_part_start(V6HeapOwner *o)
 
     c = EE_GET(HeapCfg *, o->u.cfg);
     BindParticleResources(&D_01B0BEB0, c);
-    g_PppCurrentHeapMgr = &D_01B0BEB0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B0BEB0);
     key = (o->keyHigh << 16) + o->keyLow;
     for (i = 0; i < 64; i++) {
         if (D_01B09DB0[i] == key) {
@@ -108,10 +108,10 @@ void opus_ovl_part_start(V6HeapOwner *o)
     func_002EF240(D_01B09B98);
     func_002EA328(1);
 found:
-    g_PppCurrentHeapMgr = &D_01B0BEB0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B0BEB0);
     _pppAllFreePObject(&D_01B09EB0[i]);
 alloc:
-    g_PppCurrentHeapMgr = &D_01B0BEB0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B0BEB0);
     D_01B09DB0[i] = key;
     o->slot = EE_PUT(&D_01B09EB0[i]);
     _pppStartPart(&D_01B09EB0[i], 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, o->u.cfg)->parts)))[o->partIndex]))), 1);
@@ -125,11 +125,11 @@ int opus_ovl_part_run(V6HeapOwner *o)
     HeapMgr *m = &D_01B0BEB0;
     int r;
 
-    g_PppCurrentHeapMgr = m;
+    g_PppCurrentHeapMgr = EE_PUT(m);
     BindParticleResources(m, c);
     r = _pppRunPart(s, PARTICLE_STEP_CALLBACKS);
     if (r != 0) {
-        g_PppCurrentHeapMgr = m;
+        g_PppCurrentHeapMgr = EE_PUT(m);
         D_01B09DB0[s->slotIndex] = 0;
         _pppAllFreePObject(s);
     }

@@ -6,7 +6,7 @@ void pppSetMatrix(Slot80 *);
 
 int _pppRunPart(Slot80 *, int);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
@@ -44,7 +44,7 @@ int spring_hamon_init(Slot80 *o)
 {
     EE_ARGUMENT(o);
     func_01B020A0(D_01B02B90, D_01B008B0);
-    g_PppCurrentHeapMgr = &D_01B005F8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B005F8);
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B005F4)->parts)))[2]))), 1);
     o->pose.position.x = -36.6400146f;
     o->pose.position.y = 0.300000012f;
@@ -68,6 +68,6 @@ int spring_hamon_update(Slot80 *o)
     pppSetMatrix(o);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B005F8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B005F8);
     return _pppRunPart(o, PARTICLE_STEP_CALLBACKS) == 0;
 }

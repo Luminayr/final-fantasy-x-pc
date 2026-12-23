@@ -62,7 +62,7 @@ void KeLnsAttach_Msg(ScriptWork *base, ScriptMsg *msg, T6_PrEnt *ctx) {
         if (msg->idx == 0xFFFF) {
             w->anim = 0;
         } else {
-            p = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + msg->idx;
+            p = EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl) + msg->idx;
             if (p != EE_GET(u32 *, w->anim)) {
                 w->anim = EE_PUT(p);
                 w->cursor.elapsed = DISC_PTR(ShapeAnimation, *p)->frames[0].duration;
@@ -102,7 +102,7 @@ void KeLnsLine_Msg(ScriptWork *base, ParticleLineMessage *msg, T6_PrEnt *ctx) {
         if (msg->draw.animation.idx == 0xFFFF) {
             w->anim = 0;
         } else {
-            p = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + msg->draw.animation.idx;
+            p = EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl) + msg->draw.animation.idx;
             if (p != EE_GET(u32 *, w->anim)) {
                 KeLnsLine_SetShp(w, p, msg->seed);
             }
@@ -147,7 +147,7 @@ void KeLnsStretch_Msg(ScriptWork *base, ScriptMsg *msg, T6_PrEnt *ctx) {
         if (msg->idx == 0xFFFF) {
             w->anim = 0;
         } else {
-            p = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + msg->idx;
+            p = EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl) + msg->idx;
             if (p != EE_GET(u32 *, w->anim)) {
                 KeLnsAttach_SetShp(w, p);
             }
@@ -187,7 +187,7 @@ void KeLnsScale_Msg(ScriptWork *base, ScriptMsg *msg, T6_PrEnt *ctx) {
         if (msg->idx == 0xFFFF) {
             w->anim = 0;
         } else {
-            p = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + msg->idx;
+            p = EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl) + msg->idx;
             if (p != EE_GET(u32 *, w->anim)) {
                 w->anim = EE_PUT(p);
                 w->cursor.elapsed = DISC_PTR(ShapeAnimation, *p)->frames[0].duration;
@@ -946,7 +946,7 @@ void pppKeTkFadeDraw(ScriptWork *base, ParticleClutKey *key, T6_PrEnt *ctx)
 
         col0 = key->endColor;
         buf->steps.quad[1] = q;
-        e = &EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[idx];
+        e = &EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[idx];
         {
             u64 packed = ((u64)e->tex0Hi << 32) | (u64)e->tex0Lo;
             __builtin_memcpy(&tex0, &packed, sizeof(tex0));

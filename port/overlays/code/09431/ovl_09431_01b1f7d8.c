@@ -543,7 +543,7 @@ last:
         r6.s = 0x404;
         r7.s = 0x44;
         {
-            ctx = g_SgPacketPtr;
+            ctx = EE_GET(void *, g_SgPacketPtr);
             draw.flags = (u32)r6.s;
             draw.material = (u8)r7.s;
             draw.color = (u32)r3.up;

@@ -589,7 +589,7 @@ last:
             void *ctx;
             u32 col;
             u32 proj;
-            ctx = g_SgPacketPtr;
+            ctx = EE_GET(void *, g_SgPacketPtr);
             col = 0x80808080;
             proj = e->projected;
             draw.flags = fl;

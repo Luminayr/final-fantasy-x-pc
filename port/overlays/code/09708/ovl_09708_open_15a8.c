@@ -4,7 +4,7 @@
 
 int _pppRunPart(Slot80 *, int);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
@@ -61,7 +61,7 @@ int macalania_spring1_legmove_init(Slot80 *p)
 
     func_01B02430(D_01B02850, D_01B00C30);
     idx = p - D_01B00830;
-    g_PppCurrentHeapMgr = &D_01B00678;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00678);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00670)->parts)))[4]))), 1);
     if (idx == 0) {
         p->pose.position.x = 78.0f;
@@ -106,6 +106,6 @@ int macalania_spring1_legmove_update(Slot80 *p)
     sceVu0CopyMatrix(&g_pppWorldMatrix, m0);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00678;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00678);
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }

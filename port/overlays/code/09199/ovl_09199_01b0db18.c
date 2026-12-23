@@ -43,7 +43,7 @@ extern ObjD30 D_01B00D30;
 
 extern EePtr D_01B1C130[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern void ego_sync_camera_and_pause(void);
 
@@ -62,7 +62,7 @@ int ego_effect_tick(void)
         return 0;
     }
 
-    g_PppCurrentHeapMgr = D_01B1C130;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B1C130);
     ego_sync_camera_and_pause();
 
     m0.p0 = EE_PUT(D_01B00AB0);

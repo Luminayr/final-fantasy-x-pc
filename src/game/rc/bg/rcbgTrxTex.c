@@ -58,7 +58,7 @@ R2Qw *rcbgTrxPacketMake(W3Img *img, R2Qw *p)
 
 void rcbgTrxSendFrame(W3Img *img)
 {
-    R2Qw *p = g_SgPacketPtr;
+    R2Qw *p = EE_GET(void *, g_SgPacketPtr);
     DmaChannel *ch;
 
     p->tag.qwc = 5;
@@ -87,7 +87,7 @@ void rcbgTrxSendFrame(W3Img *img)
     p->tag.pad = 0;
     ch = sceDmaGetChan(2);
     FlushCache(0);
-    sceDmaSend(ch, g_SgPacketPtr);
+    sceDmaSend(ch, EE_GET(void *, g_SgPacketPtr));
     sceDmaSync(ch, 0, 0);
 }
 

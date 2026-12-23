@@ -49,7 +49,7 @@ extern char D_01B070B0[];
 
 extern u8 D_01B29170;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern int func_01B063F0(char *, ...);
 
@@ -88,7 +88,7 @@ int blitzoff_effect_update(void)
     if (Sg_GetCurExecFrames() == 0 || D_01B004A0 == 0) {
         return 0;
     }
-    g_pppPacketPtr = EE_GET(void *, D_01B004A8);
+    g_pppPacketPtr = D_01B004A8;
     D_01B004B0 = D_01B004AC;
     if (AtelGetEffectFlag(0) != 0) {
         timed_effect_ring_update(&D_01B051A8);

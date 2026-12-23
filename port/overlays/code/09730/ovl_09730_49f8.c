@@ -41,7 +41,7 @@ extern float D_01B00A00[4];
 
 extern int D_01B032C8;
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppCameraMatrix;
 
@@ -75,6 +75,7 @@ int timed_effect_ready_poll_motion(void)
             return 1;
         }
     }
+    return 1;
 }
 
 int reaper_main_update(void)
@@ -86,7 +87,7 @@ int reaper_main_update(void)
     if (Sg_GetCurExecFrames() == 0) {
         g_pppUpdatePaused = 1;
     }
-    g_PppCurrentHeapMgr = &D_01B007B8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B007B8);
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
     g_pppPacketPtr = D_01B00794;

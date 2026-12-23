@@ -925,7 +925,7 @@ again:
 
             int n;
 
-            u8 *stack;
+            u8 *stack = (u8 *)&a - 0x10;
             float *result; float *position;
             float inverse;
             float *pv;

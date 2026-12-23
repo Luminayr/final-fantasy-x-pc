@@ -193,16 +193,16 @@ int pppDrawShapeFieldAlloc(ScriptWork *o, PtEmitter *k, T6_PrEnt *ctx)
 {
     T6_PSysW *s = SLOT_WORK(T6_PSysW, o, ctx, 0);
 
-    s->parts = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, k->count * sizeof(*EE_GET(Particle *, s->parts))));
+    s->parts = EE_PUT(pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, k->count * sizeof(*EE_GET(Particle *, s->parts))));
     if (s->parts == 0) {
         return 0;
     }
     func_002EF0D0(EE_GET(Particle *, s->parts), 0, k->count * sizeof(*EE_GET(Particle *, s->parts)));
-    s->aux = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, sizeof(*EE_GET(void *, s->aux))));
+    s->aux = EE_PUT(pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, sizeof(*EE_GET(void *, s->aux))));
     if (s->aux == 0) {
         return 0;
     }
-    s->colors = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->nrec * sizeof(*EE_GET(ParticleColor16 *, s->colors))));
+    s->colors = EE_PUT(pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, s->nrec * sizeof(*EE_GET(ParticleColor16 *, s->colors))));
     if (s->colors == 0) {
         return 0;
     }
@@ -230,15 +230,15 @@ void pppDrawShapeFieldDes(ScriptWork *o, T6_PrEnt *ctx)
     T6_PSysW *s = SLOT_WORK(T6_PSysW, o, ctx, 0);
 
     if (s->parts != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(Particle *, s->parts));
+        pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, EE_GET(Particle *, s->parts));
         s->parts = 0;
     }
     if (s->aux != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(void *, s->aux));
+        pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, EE_GET(void *, s->aux));
         s->aux = 0;
     }
     if (s->colors != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(ParticleColor16 *, s->colors));
+        pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, EE_GET(ParticleColor16 *, s->colors));
         s->colors = 0;
     }
 }
@@ -256,7 +256,7 @@ void pppDrawShapeFieldDraw(ScriptWork *o, PtEmitter *k, T6_PrEnt *ctx)
     if (k->id == 0xFFFF) {
         return;
     }
-    if (EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[k->id] == 0) {
+    if (EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl)[k->id] == 0) {
         return;
     }
     if (s->parts == 0 && !pppDrawShapeFieldAlloc(o, k, ctx)) {
@@ -372,7 +372,7 @@ void pppDrawShapeFieldRender(ScriptWork *o, PtEmitter *k, T6_PrEnt *ctx, T6_PSys
     if (k->id == 0xFFFF) {
         return;
     }
-    entry = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + k->id;
+    entry = EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl) + k->id;
     shapeWork.draw.flags = 0;
     if (k->draw.flag800 != 0) {
         shapeWork.draw.flags = 0x800;
@@ -461,8 +461,8 @@ void pppDrawShapeFieldRender(ScriptWork *o, PtEmitter *k, T6_PrEnt *ctx, T6_PSys
                     break;
                 }
             }
-            shapeWork.draw.packet = EE_PUT(g_pppPacketPtr);
-            g_pppPacketPtr = op_shape_draw(shape, &shapeWork.draw);
+            shapeWork.draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
+            g_pppPacketPtr = EE_PUT(op_shape_draw(shape, &shapeWork.draw));
         }
     }
 }
@@ -470,7 +470,7 @@ void pppDrawShapeFieldRender(ScriptWork *o, PtEmitter *k, T6_PrEnt *ctx, T6_PSys
 
 void pppDrawShapeFieldStep(PtEmitter *e, PtOwner *o)
 {
-    ShapeAnimation *anim = DISC_PTR(ShapeAnimation, EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[e->id]);
+    ShapeAnimation *anim = DISC_PTR(ShapeAnimation, EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl)[e->id]);
     Particle *p = EE_GET(Particle *, o->parts);
     ShapeFrame *k;
     int i;
@@ -558,7 +558,7 @@ int pppDrawMdlSeaDrawSetup(YanagiWaveKey *key, YanagiWaveWork *work)
     u8 interval;
 
     (void)pad;
-    shape = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[key->model].shape);
+    shape = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[key->model].shape);
     f0 = 0.0f;
     work->phase.z = f0;
     work->phase.y = f0;
@@ -587,12 +587,12 @@ int pppDrawMdlSeaDrawSetup(YanagiWaveKey *key, YanagiWaveWork *work)
         work->deform = 1;
     }
     if (work->deform != 0) {
-        p = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, shape->vc * sizeof(T6_LtPt));
+        p = pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, shape->vc * sizeof(T6_LtPt));
         work->vertices = EE_PUT(p);
         if (p == 0) {
             return 0;
         }
-        p = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, shape->vc);
+        p = pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, shape->vc);
         work->enabled = EE_PUT(p);
         if (p == 0) {
             return 0;
@@ -633,11 +633,11 @@ void pppDrawMdlSeaDes(ScriptWork *base, T6_PrEnt *ctx)
     YanagiWaveWork *w = SLOT_WORK(YanagiWaveWork, base, ctx, 2);
 
     if (w->vertices != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(T6_LtPt *, w->vertices));
+        pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, EE_GET(T6_LtPt *, w->vertices));
         w->vertices = 0;
     }
     if (w->enabled != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(u8 *, w->enabled));
+        pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, EE_GET(u8 *, w->enabled));
         w->enabled = 0;
     }
 }
@@ -658,7 +658,7 @@ void pppDrawMdlSeaDraw(ScriptWork *base, YanagiWaveKey *k, T6_PrEnt *ctx)
     if (k->model == 0xFFFF) {
         return;
     }
-    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[k->model].shape);
+    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[k->model].shape);
     if (w->key == 0) {
         if (pppDrawMdlSeaDrawSetup(k, w) == 0) {
             return;
@@ -714,7 +714,7 @@ void pppDrawMdlSeaDraw(ScriptWork *base, YanagiWaveKey *k, T6_PrEnt *ctx)
     if (draw.color.channel[3] == 0) {
         return;
     }
-    mdl2 = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[k->model].shape);
+    mdl2 = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[k->model].shape);
     draw.flags = 4;
     if (k->flag10 != 0) {
         draw.flags |= 0x10;
@@ -732,7 +732,7 @@ void pppDrawMdlSeaDraw(ScriptWork *base, YanagiWaveKey *k, T6_PrEnt *ctx)
     if (k->flag8 != 0) {
         draw.flags |= 0x8;
     }
-    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     if ((u8)k->drawId == 0xFF) {
         draw.drawId = omdDrawId(mdl2);
     } else {
@@ -744,7 +744,7 @@ void pppDrawMdlSeaDraw(ScriptWork *base, YanagiWaveKey *k, T6_PrEnt *ctx)
     draw.uv.offset.u = (s32)(w->u.offset * 65536.0f);
     draw.localMatrix = EE_PUT(base->m10);
     draw.uv.offset.v = (s32)(w->v.offset * 65536.0f);
-    draw.packet = EE_PUT(g_pppPacketPtr);
+    draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
     draw.x0A = 0;
@@ -752,7 +752,7 @@ void pppDrawMdlSeaDraw(ScriptWork *base, YanagiWaveKey *k, T6_PrEnt *ctx)
     draw.specular = 0;
     draw.secondMatrix = 0;
     draw.x40 = 0;
-    g_pppPacketPtr = op1_md_draw((OmdH *)mdl2, &draw);
+    g_pppPacketPtr = EE_PUT(op1_md_draw((OmdH *)mdl2, &draw));
 }
 
 typedef struct YanagiGridKey {
@@ -812,7 +812,7 @@ int pppDrawMdlInfDrawSetup(YanagiGridKey *k, YanagiGridWork *w)
     if (id == 0xFFFF) {
         NO_RESULT;
     }
-    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[id].shape);
+    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[id].shape);
     if (mdl == 0) {
         NO_RESULT;
     }
@@ -868,7 +868,7 @@ int pppDrawMdlInfDrawSetup(YanagiGridKey *k, YanagiGridWork *w)
     w->useMatrix = 0;
     w->overrideScroll = 0;
     if (w->waves != 0 && vtx != 0) {
-        w->vertices = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, mdl->vc * sizeof(*EE_GET(T6_LtPt *, w->vertices))));
+        w->vertices = EE_PUT(pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, mdl->vc * sizeof(*EE_GET(T6_LtPt *, w->vertices))));
         if (w->vertices == 0) {
             return 0;
         }
@@ -877,11 +877,11 @@ int pppDrawMdlInfDrawSetup(YanagiGridKey *k, YanagiGridWork *w)
             EE_GET(T6_LtPt *, w->vertices)[i].y = vtx[i].y;
             EE_GET(T6_LtPt *, w->vertices)[i].z = vtx[i].z;
         }
-        w->xPhase = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, mdl->vc * sizeof(u16)));
+        w->xPhase = EE_PUT(pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, mdl->vc * sizeof(u16)));
         if (w->xPhase == 0) {
             return 0;
         }
-        w->zPhase = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, mdl->vc * sizeof(u16)));
+        w->zPhase = EE_PUT(pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, mdl->vc * sizeof(u16)));
         if (w->zPhase == 0) {
             return 0;
         }
@@ -918,7 +918,7 @@ void pppDrawMdlInfDes(ScriptWork *base, T6_PrEnt *ctx)
 
     if (w->vertices != 0) {
         src = EE_GET(T6_LtPt *, w->vertices);
-        shape = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[EE_GET(YanagiGridKey *, w->key)->model].shape);
+        shape = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[EE_GET(YanagiGridKey *, w->key)->model].shape);
         dst = omdVertices(shape);
         for (i = 0; i < shape->vc; i++) {
             dst[i].x = src[i].x;
@@ -926,16 +926,16 @@ void pppDrawMdlInfDes(ScriptWork *base, T6_PrEnt *ctx)
             dst[i].z = src[i].z;
         }
         if (w->vertices != 0) {
-            pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(T6_LtPt *, w->vertices));
+            pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, EE_GET(T6_LtPt *, w->vertices));
             w->vertices = 0;
         }
     }
     if (w->xPhase != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(u16 *, w->xPhase));
+        pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, EE_GET(u16 *, w->xPhase));
         w->xPhase = 0;
     }
     if (w->zPhase != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(u16 *, w->zPhase));
+        pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, EE_GET(u16 *, w->zPhase));
         w->zPhase = 0;
     }
     g_pppDrawMdlInfActive = 0;
@@ -980,7 +980,7 @@ void pppDrawMdlInfDraw(ScriptWork *base_, YanagiGridKey *k_, T6_PrEnt *ctx_)
     if (k->model == 0xFFFF) {
         return;
     }
-    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[k->model].shape);
+    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[k->model].shape);
     if (mdl == 0) {
         return;
     }
@@ -1151,7 +1151,7 @@ void pppDrawMdlInfDraw(ScriptWork *base_, YanagiGridKey *k_, T6_PrEnt *ctx_)
     if (k->disableFlag20 == 0) {
         draw.flags |= 0x20;
     }
-    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     if ((u8)k->drawId == 0xFF) {
         draw.drawId = omdDrawId(mdl);
     } else {
@@ -1209,8 +1209,8 @@ void pppDrawMdlInfDraw(ScriptWork *base_, YanagiGridKey *k_, T6_PrEnt *ctx_)
                 sceVu0MulMatrix(matE, g_pppScreenMatrix, matF);
                 sceVu0MulMatrix(matB, matA, matF);
                 if (prcClipVertex((char *)matB, (char *)box, 4) == 0) {
-                    draw.packet = EE_PUT(g_pppPacketPtr);
-                    g_pppPacketPtr = op1_md_draw((OmdH *)mdl2, &draw);
+                    draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
+                    g_pppPacketPtr = EE_PUT(op1_md_draw((OmdH *)mdl2, &draw));
                 }
             }
         }
@@ -1269,7 +1269,7 @@ s32 pppDrawMdlPSimInit(ScriptWork *base, SimulationEvent *key, YanagiSimulationW
     if (id == 0xFFFF) {
         NO_RESULT;
     }
-    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[id].shape);
+    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[id].shape);
     if (mdl == 0) {
         NO_RESULT;
     }
@@ -1292,19 +1292,19 @@ s32 pppDrawMdlPSimInit(ScriptWork *base, SimulationEvent *key, YanagiSimulationW
 
         switch (i) {
         case 0:
-            grp = &EE_GET(struct T6_LtGrp *, g_PppCurrentHeapMgr->grp)[key->group[0]];
+            grp = &EE_GET(struct T6_LtGrp *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->grp)[key->group[0]];
             break;
         case 1:
-            grp = &EE_GET(struct T6_LtGrp *, g_PppCurrentHeapMgr->grp)[key->group[1]];
+            grp = &EE_GET(struct T6_LtGrp *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->grp)[key->group[1]];
             break;
         case 2:
-            grp = &EE_GET(struct T6_LtGrp *, g_PppCurrentHeapMgr->grp)[key->group[2]];
+            grp = &EE_GET(struct T6_LtGrp *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->grp)[key->group[2]];
             break;
         case 3:
-            grp = &EE_GET(struct T6_LtGrp *, g_PppCurrentHeapMgr->grp)[key->group[3]];
+            grp = &EE_GET(struct T6_LtGrp *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->grp)[key->group[3]];
             break;
         }
-        buf = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, grp->n * sizeof(*buf));
+        buf = pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, grp->n * sizeof(*buf));
         if (buf == 0) {
             return 0;
         }
@@ -1312,7 +1312,7 @@ s32 pppDrawMdlPSimInit(ScriptWork *base, SimulationEvent *key, YanagiSimulationW
             buf[j] = DISC_PTR(u16, grp->idx)[j];
         }
         rcbgPSimAddNail(EE_GET(R2ObjA8 *, w->simulation), i, buf, grp->n);
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, buf);
+        pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, buf);
     }
     if (key->useDamping != 0) {
         rcbgPSimAddDamp(EE_GET(R2ObjA8 *, w->simulation), key->damping);
@@ -1403,7 +1403,7 @@ void pppDrawMdlPSimDraw(ScriptWork *base, SimulationEvent *k, T6_PrEnt *ctx)
     if (k->model == 0xFFFF) {
         return;
     }
-    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[k->model].shape);
+    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[k->model].shape);
     if (mdl == 0) {
         return;
     }
@@ -1433,7 +1433,7 @@ void pppDrawMdlPSimDraw(ScriptWork *base, SimulationEvent *k, T6_PrEnt *ctx)
     if (draw->color.channel[3] == 0) {
         return;
     }
-    draw->workBuffer = EE_PUT(g_SgPacketPtr);
+    draw->workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     if ((u8)k->drawId == 0xFF) {
         draw->drawId = omdDrawId(mdl);
     } else {
@@ -1454,7 +1454,7 @@ void pppDrawMdlPSimDraw(ScriptWork *base, SimulationEvent *k, T6_PrEnt *ctx)
         draw->viewMatrix = 0;
     }
     draw->specular = 0;
-    packetAddress = *(uptr *)&g_pppPacketPtr; /* DEBT(CAST): read the packet address as an integer to retain the original load order */
+    packetAddress = (uptr)EE_GET(u8 *, g_pppPacketPtr); /* DEBT(CAST): read the packet address as an integer to retain the original load order */
     normals = EE_GET(void *, base->normals);
     points = EE_GET(T6_LtPt *, base->pts);
     draw->packet = EE_PUT((u8 *)packetAddress);
@@ -1468,7 +1468,7 @@ void pppDrawMdlPSimDraw(ScriptWork *base, SimulationEvent *k, T6_PrEnt *ctx)
     draw->lightColors = EE_PUT(g_pppLightColors.vectors);
     draw->lightPositions = EE_PUT(g_pppLightPositions.vectors);
     rcbgPSimProc(sim);
-    g_pppPacketPtr = op1_md_draw((OmdH *)mdl, draw);
+    g_pppPacketPtr = EE_PUT(op1_md_draw((OmdH *)mdl, draw));
 }
 
 
@@ -1522,7 +1522,7 @@ int pppDrawRainAlloc(YanagiFieldKey *key, YanagiFieldWork *w)
     u32 i;
 
     pppDrawRainGetCameraPos(buf);
-    m = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, key->count * sizeof(*m));
+    m = pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, key->count * sizeof(*m));
     w->particles = EE_PUT(m);
     if (m == 0) {
         return 0;
@@ -1546,7 +1546,7 @@ void pppDrawRainDes(ScriptWork *base, T6_PrEnt *ctx) {
     YanagiFieldWork *w = SLOT_WORK(YanagiFieldWork, base, ctx, 1);
 
     if (w->particles != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(YanagiStreak *, w->particles));
+        pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, EE_GET(YanagiStreak *, w->particles));
         w->particles = 0;
     }
 }
@@ -1624,7 +1624,7 @@ void pppDrawRainLines(ScriptWork *base, YanagiFieldKey *k, T6_PrEnt *ctx)
     Qword *q;
     u32 i;
 
-    pkt.base = (Qword *)g_pppPacketPtr;
+    pkt.base = (Qword *)EE_GET(u8 *, g_pppPacketPtr);
     q = pkt.cursor = pkt.base + 1;
     p = EE_GET(YanagiStreak *, SLOT_WORK(YanagiFieldWork, base, ctx, 1)->particles);
     c = SLOT_WORK(s16, base, ctx, 0);
@@ -1688,7 +1688,7 @@ void pppDrawRainLines(ScriptWork *base, YanagiFieldKey *k, T6_PrEnt *ctx)
     }
     pkt.cursor = q;
     prcPacketDataClose(&pkt);
-    g_pppPacketPtr = (u8 *)(++pkt.cursor);
+    g_pppPacketPtr = EE_PUT((u8 *)(++pkt.cursor));
     prcPacketDataDraw(&pkt);
 }
 
@@ -1753,7 +1753,7 @@ void pppDrawMdlCameraTex(YanagiMotionKey *k, YanagiMotion *w) {
     u32 delay;
 
     if (k->model != 0xFFFF) {
-        shape = DISC_PTR(OmdH, (k->model + EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res))->shape);
+        shape = DISC_PTR(OmdH, (k->model + EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res))->shape);
         if (shape == 0) {
             return;
         }
@@ -1820,7 +1820,7 @@ void pppDrawMdlCameraDraw(ScriptWork *base, YanagiMotionKey *k, T6_PrEnt *ctx)
     if (k->model == 0xFFFF) {
         return;
     }
-    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[k->model].shape);
+    mdl = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[k->model].shape);
     if (mdl == 0) {
         return;
     }
@@ -1908,7 +1908,7 @@ void pppDrawMdlCameraDraw(ScriptWork *base, YanagiMotionKey *k, T6_PrEnt *ctx)
     if (k->disable20 == 0) {
         draw.flags |= 0x20;
     }
-    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     if ((u8)k->drawId == 0xFF) {
         draw.drawId = omdDrawId(mdl);
     } else {
@@ -1939,20 +1939,20 @@ void pppDrawMdlCameraDraw(ScriptWork *base, YanagiMotionKey *k, T6_PrEnt *ctx)
     sceVu0MulMatrix(matD, w->matrix, b10);
     sceVu0MulMatrix(matD, g_pppCameraMatrix, matD);
     sceVu0MulMatrix(matC, g_pppScreenMatrix, matD);
-    draw.packet = EE_PUT(g_pppPacketPtr);
-    g_pppPacketPtr = op1_md_draw(mdl, &draw);
+    draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
+    g_pppPacketPtr = EE_PUT(op1_md_draw(mdl, &draw));
 }
 
 int pppDrawShapeFieldCameraAlloc(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx)
 {
     T6_PSysB *s = SLOT_WORK(T6_PSysB, o, ctx, 0);
 
-    s->parts = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, k->count * sizeof(*EE_GET(Particle *, s->parts))));
+    s->parts = EE_PUT(pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, k->count * sizeof(*EE_GET(Particle *, s->parts))));
     if (s->parts == 0) {
         return 0;
     }
     func_002EF0D0(EE_GET(Particle *, s->parts), 0, k->count * sizeof(*EE_GET(Particle *, s->parts)));
-    s->colors = EE_PUT(pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, s->nrec * sizeof(*EE_GET(ParticleColor16 *, s->colors))));
+    s->colors = EE_PUT(pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, s->nrec * sizeof(*EE_GET(ParticleColor16 *, s->colors))));
     if (s->colors == 0) {
         return 0;
     }
@@ -1979,11 +1979,11 @@ void pppDrawShapeFieldCameraDes(ScriptWork *base, T6_PrEnt *ctx)
     T6_PSysB *w = SLOT_WORK(T6_PSysB, base, ctx, 0);
 
     if (w->parts != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(Particle *, w->parts));
+        pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, EE_GET(Particle *, w->parts));
         w->parts = 0;
     }
     if (w->colors != 0) {
-        pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, EE_GET(ParticleColor16 *, w->colors));
+        pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, EE_GET(ParticleColor16 *, w->colors));
         w->colors = 0;
     }
 }
@@ -2004,7 +2004,7 @@ void pppDrawShapeFieldCameraDraw(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx)
     if (k->id == 0xFFFF) {
         return;
     }
-    if (EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[k->id] == 0) {
+    if (EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl)[k->id] == 0) {
         return;
     }
     if (s->parts == 0 && !pppDrawShapeFieldCameraAlloc(o, k, ctx)) {
@@ -2117,7 +2117,7 @@ void pppDrawShapeFieldCameraRender(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx, 
     if (k->id == 0xFFFF) {
         return;
     }
-    entry = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + k->id;
+    entry = EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl) + k->id;
     shapeWork.draw.flags = 0;
     if (k->draw.flag800 != 0) {
         shapeWork.draw.flags = 0x800;
@@ -2206,8 +2206,8 @@ void pppDrawShapeFieldCameraRender(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx, 
                     break;
                 }
             }
-            shapeWork.draw.packet = EE_PUT(g_pppPacketPtr);
-            g_pppPacketPtr = op_shape_draw(shape, &shapeWork.draw);
+            shapeWork.draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
+            g_pppPacketPtr = EE_PUT(op_shape_draw(shape, &shapeWork.draw));
         }
     }
 }
@@ -2215,7 +2215,7 @@ void pppDrawShapeFieldCameraRender(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx, 
 
 void pppDrawShapeFieldCameraStep(PtEmitterB *e, PtOwnerB *o)
 {
-    ShapeAnimation *anim = DISC_PTR(ShapeAnimation, EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[e->id]);
+    ShapeAnimation *anim = DISC_PTR(ShapeAnimation, EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl)[e->id]);
     Particle *p = EE_GET(Particle *, o->parts);
     ShapeFrame *k;
     int i;

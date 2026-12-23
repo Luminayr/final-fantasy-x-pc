@@ -123,7 +123,7 @@ extern int Sg_GetCurExecFrames(void);
 
 extern void sceVu0RotMatrix(void *, void *, float *);
 
-extern P8PppMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern float g_pppWorldMatrix[4][4];
 
@@ -139,7 +139,7 @@ extern float g_pppChrScale[4];
 
 extern s32 g_pppUpdatePaused;
 
-extern u8 *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern void sceVu0CopyVectorXYZ(float *, float *);
 
@@ -175,9 +175,9 @@ s32 particle_mgr_update_gated(P8PppMgr *manager, u8 *packet)
     if (Sg_GetCurExecFrames() != 0) {
         g_pppUpdatePaused = 0;
     }
-    g_PppCurrentHeapMgr = manager;
+    g_PppCurrentHeapMgr = EE_PUT(manager);
     if (packet != 0) {
-        g_pppPacketPtr = packet;
+        g_pppPacketPtr = EE_PUT(packet);
     }
 
     effect_copy_screen_camera_mtx(&g_pppScreenMatrix[0][0], &g_pppCameraMatrix[0][0]);
@@ -239,7 +239,7 @@ s32 particle_mgr_update_gated(P8PppMgr *manager, u8 *packet)
                     sceVu0MulMatrix(&g_pppWorldScreenMatrix[0][0], &g_pppScreenMatrix[0][0], &g_pppWorldViewMatrix[0][0]);
 
                     if (!(cur->flags & 0x4000)) {
-                        g_PppCurrentHeapMgr = manager;
+                        g_PppCurrentHeapMgr = EE_PUT(manager);
                         ret = _pppRunPart(slot, PARTICLE_STEP_CALLBACKS);
                     } else {
                         cur->flags &= ~0x4000;
@@ -247,7 +247,7 @@ s32 particle_mgr_update_gated(P8PppMgr *manager, u8 *packet)
                     }
 
                     if (ret == 1) {
-                        g_PppCurrentHeapMgr = manager;
+                        g_PppCurrentHeapMgr = EE_PUT(manager);
                         _pppAllFreePObject(slot);
                         cur->flags &= ~0x8000;
                         effect_list_remove(list, cur);

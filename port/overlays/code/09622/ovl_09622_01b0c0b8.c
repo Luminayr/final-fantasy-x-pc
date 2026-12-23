@@ -328,9 +328,9 @@ static inline void call_01B17580(void *p)
     EgoListItm_unlink(m);
 }
 
-struct Unnamed20902 { EePtr p0; EePtr p1; s32 id; u8 flags; };
+struct Unnamed20880 { EePtr p0; EePtr p1; s32 id; u8 flags; };
 
-struct Unnamed20991 { EePtr p0; EePtr p1; s32 id; u8 flags; };
+struct Unnamed20969 { EePtr p0; EePtr p1; s32 id; u8 flags; };
 
 void power_wave_scene_task(TaskArgC0B8 *arg)
 {
@@ -359,8 +359,8 @@ loop:
                     EePtr *mp0 = args;
                     args[0] = ptrs[i];
                     mp0[1] = EE_PUT(D_01B00978);
-                    ((struct Unnamed20902 *)args)->id = a1.v[j];
-                    ((struct Unnamed20991 *)args)->flags = 0;
+                    ((struct Unnamed20880 *)args)->id = a1.v[j];
+                    ((struct Unnamed20969 *)args)->flags = 0;
                     func_01B0EF90(mp0);
                     break;
                 }

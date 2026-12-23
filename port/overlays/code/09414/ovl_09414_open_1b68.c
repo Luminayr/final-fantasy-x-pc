@@ -31,7 +31,7 @@ extern char D_01B02BE0[];
 
 extern char D_01B02BF0[];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern int func_01B01EB0(char *, ...);
 
@@ -48,7 +48,7 @@ int sahagin_eaten_effect_update(void)
     if (D_01B00448 == 0) {
         return 0;
     }
-    g_pppPacketPtr = EE_GET(void *, D_01B00464);
+    g_pppPacketPtr = D_01B00464;
     D_01B0046C = D_01B00468;
     if (AtelGetEffectFlag(0) != 0) {
         func_01B01F48(0x20, 0x1A);

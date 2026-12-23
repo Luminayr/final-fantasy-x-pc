@@ -3,7 +3,7 @@
 #include "ffx/op_runtime.h"
 #include "ffx/types.h"
 
-extern Oef2Hdr *D_00703E24;
+extern EePtr D_00703E24;
 
 void func_01B00DD8(void)
 {
@@ -12,7 +12,7 @@ void func_01B00DD8(void)
 int opus_ovl_part_find_cfg(void *sub)
 {
     EE_ARGUMENT(sub);
-    Oef2Hdr *env = D_00703E24;
+    Oef2Hdr *env = EE_GET(Oef2Hdr *, D_00703E24);
     int i;
 
     if (env != 0) {

@@ -158,7 +158,7 @@ typedef struct EgoPartArg {
 
 void sceVu0CopyVector(void *, void *);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -182,7 +182,7 @@ void EgoNdPart_init(EgoPartArg *a)
     obj->heap = a->heap;
     obj->flags = 0;
     obj->delay = 0;
-    g_PppCurrentHeapMgr = EE_GET(struct HeapMgr *, obj->heap);
+    g_PppCurrentHeapMgr = obj->heap;
     _pppStartPart(&obj->particle, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(EgoPartRes *, a->res)->config.parts)))[a->idx]))), 1);
     scale = &EE_GET(EgoPartRes *, a->res)->scale[a->idx];
     sceVu0CopyVector(&EE_GET(EgoNdPart *, a->obj)->scale, scale);
@@ -196,7 +196,7 @@ void EgoNdPart_stop(EgoPartArg *a)
     int ret;
 
     if (!(EE_GET(EgoNdPart *, a->obj)->flags & 4)) {
-        g_PppCurrentHeapMgr = EE_GET(struct HeapMgr *, EE_GET(EgoNdPart *, a->obj)->heap);
+        g_PppCurrentHeapMgr = EE_GET(EgoNdPart *, a->obj)->heap;
         _pppAllFreePObject(&EE_GET(EgoNdPart *, a->obj)->particle);
     }
     ret = 0;

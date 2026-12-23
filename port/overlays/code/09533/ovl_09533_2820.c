@@ -63,9 +63,9 @@ extern u8 D_01B03948[];
 
 extern u8 D_01B03958[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 struct Chr;
 
@@ -91,10 +91,10 @@ int ss_liki_effect_update(void)
         return 0;
     }
 
-    g_PppCurrentHeapMgr = &D_01B006D0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B006D0);
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B006B0);
+    g_pppPacketPtr = D_01B006B0;
     D_01B006B8 = D_01B006B4;
 
     if (AtelGetEffectFlag(0) != 0) {

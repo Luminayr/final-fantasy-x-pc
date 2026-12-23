@@ -2,7 +2,7 @@
 #include "ffx/particle_step.h"
 #include "ffx/types.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -64,7 +64,7 @@ void home_pyreflies_part_start(Slot80 *p)
 {
     EE_ARGUMENT(p);
     float s;
-    g_PppCurrentHeapMgr = &D_01B00540;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00540);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B0053C)->parts)))[0]))), 1);
     p->pose.position.x = 0.0f;
     p->pose.position.y = 0.0f;
@@ -104,11 +104,11 @@ int home_pyreflies_part_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00540;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00540);
     if (_pppRunPart(p, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = &D_01B00540;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00540);
         _pppAllFreePObject(p);
-        g_PppCurrentHeapMgr = &D_01B00540;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00540);
         _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B0053C)->parts)))[0]))), 1);
     }
     return 1;
@@ -128,7 +128,7 @@ int home_pyreflies_slot_end(int *arg)
     int idx;
     func_01B00F88(D_01B01310, D_01B00694);
     idx = arg - D_01B004C8;
-    g_PppCurrentHeapMgr = &D_01B00540;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00540);
     _pppAllFreePObject(&D_01B00570[idx]);
     return 1;
 }

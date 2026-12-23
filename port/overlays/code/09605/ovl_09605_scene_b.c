@@ -25,7 +25,7 @@ typedef struct {
 
 int Sg_GetCurExecFrames(void);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern int Sg_GetCurExecFrames(void);
 
@@ -69,7 +69,7 @@ extern u8 g_pppCameraMatrix[];
 
 extern u8 g_pppScreenMatrix[];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 int func_01B01078(char *, ...);
 
@@ -116,10 +116,10 @@ int timed_effect_atel_main_update(void)
     if (D_01B00480 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B00498;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00498);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(u8 *, D_01B00488);
+    g_pppPacketPtr = D_01B00488;
     if (AtelGetEffectFlag(0) != 0) {
         func_01B01110(0x20, 0x1A);
         func_01B010D0(D_01B01448, D_01B005D8.frame);

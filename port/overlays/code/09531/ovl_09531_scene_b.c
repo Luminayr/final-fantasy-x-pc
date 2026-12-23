@@ -32,7 +32,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -139,7 +139,7 @@ void timed_effect_ring_init(TtRing *, TtEnt *, int);
 int besaid_swim_wake_start(void)
 {
     func_01B01190(D_01B01530, D_01B00458);
-    g_PppCurrentHeapMgr = &D_01B00470;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00470);
     _pppStartPart(&D_01B00520, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00468)->parts)))[0]))), 1);
     D_01B00520.pose.position.x = 0.0f;
     D_01B00520.pose.position.y = 0.0f;
@@ -177,11 +177,11 @@ int besaid_swim_wake_update(void)
     pppSetMatrix(&D_01B00520);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00470;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00470);
     if (_pppRunPart(&D_01B00520, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = &D_01B00470;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00470);
         _pppAllFreePObject(&D_01B00520);
-        g_PppCurrentHeapMgr = &D_01B00470;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00470);
         _pppStartPart(&D_01B00520, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00468)->parts)))[0]))), 1);
     }
     return 1;
@@ -189,7 +189,7 @@ int besaid_swim_wake_update(void)
 
 int besaid_swim_wake_end(void)
 {
-    g_PppCurrentHeapMgr = &D_01B00470;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00470);
     _pppAllFreePObject(&D_01B00520);
     func_01B01190(D_01B01548, D_01B00458);
     return 1;

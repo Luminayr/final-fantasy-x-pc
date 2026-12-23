@@ -50,7 +50,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -90,7 +90,7 @@ extern unsigned char g_pppCameraMatrix[];
 
 extern unsigned char g_pppScreenMatrix[];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern int D_01B00AD8;
 
@@ -225,10 +225,10 @@ int kilika_port_effect_update(void)
     if (D_01B00AE0 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B00AF8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00AF8);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B00AE8);
+    g_pppPacketPtr = D_01B00AE8;
     if (AtelGetEffectFlag(0) != 0) {
         func_01B03078(0x20, 0x1A);
         func_01B03038(D_01B03460, D_01B01EB8[0]);

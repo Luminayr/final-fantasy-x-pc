@@ -29,13 +29,13 @@ extern char D_01B029C8[];
 
 extern char D_01B029D8[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppCameraMatrix;
 
 extern u8 g_pppScreenMatrix;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern int func_01B01CA8(char *, ...);
 
@@ -52,10 +52,10 @@ int sahagin_splash_update(void)
     if (D_01B00578 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B005B8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B005B8);
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B005A0);
+    g_pppPacketPtr = D_01B005A0;
     D_01B005A8 = D_01B005A4;
     if (AtelGetEffectFlag(0) != 0) {
         func_01B01D40(0x20, 0x1A);

@@ -10,7 +10,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppInitData(HeapCfg *, T6_PrOps *);
 
@@ -43,5 +43,5 @@ int opus_ovl_part_find_cfg(void *);
 void opus_ovl_part_init_slot(V6HeapOwner *o)
 {
     EE_ARGUMENT(o);
-    { HeapCfg *cfg; int slot; unsigned offset; cfg = EE_GET(HeapCfg *, (o)->u.cfg); BindParticleResources(&(D_01B0CBA0), cfg); g_PppCurrentHeapMgr = &(D_01B0CBA0); slot = opus_ovl_part_find_cfg(EE_GET(HeapCfg *, (o)->u.cfg)); offset = (unsigned int)slot * sizeof(*(D_01B0A8A0)); if (slot >= 0 && EE_GET(struct HeapCfg *, (*(EePtr *)((char *)(D_01B0A8A0) + (offset)))) == 0) { (*(EePtr *)((char *)(D_01B0A8A0) + (offset))) = (o)->u.cfg; _pppInitData(EE_GET(HeapCfg *, (o)->u.cfg), EE_GET(struct T6_PrOps *, (*(EePtr *)((char *)(D_01B00918) + (offset))))); } };
+    { HeapCfg *cfg; int slot; unsigned offset; cfg = EE_GET(HeapCfg *, (o)->u.cfg); BindParticleResources(&(D_01B0CBA0), cfg); g_PppCurrentHeapMgr = EE_PUT(&(D_01B0CBA0)); slot = opus_ovl_part_find_cfg(EE_GET(HeapCfg *, (o)->u.cfg)); offset = (unsigned int)slot * sizeof(*(D_01B0A8A0)); if (slot >= 0 && EE_GET(struct HeapCfg *, (*(EePtr *)((char *)(D_01B0A8A0) + (offset)))) == 0) { (*(EePtr *)((char *)(D_01B0A8A0) + (offset))) = (o)->u.cfg; _pppInitData(EE_GET(HeapCfg *, (o)->u.cfg), EE_GET(struct T6_PrOps *, (*(EePtr *)((char *)(D_01B00918) + (offset))))); } };
 }

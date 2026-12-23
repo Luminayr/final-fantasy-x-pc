@@ -2,7 +2,7 @@
 #include "ffx/types.h"
 #include "ffx/particle_step.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 int _pppRunPart(Slot80 *, int);
 
@@ -42,6 +42,6 @@ int doom_target_curse_part1_update(Slot80 *s1)
     pppSetMatrix(s1);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00800;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00800);
     return _pppRunPart(s1, PARTICLE_STEP_CALLBACKS) == 0;
 }

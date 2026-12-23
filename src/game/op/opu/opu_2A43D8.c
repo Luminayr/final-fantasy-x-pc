@@ -511,15 +511,15 @@ u16 *opu_part_run(ScriptThread *th, u16 *pc)
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
         sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
         if (sub->flags.mode & OPUS_GLOBAL_PACKET) {
-            g_pppPacketPtr = (u8 *)g_OpGlobalPacketCursor;
+            g_pppPacketPtr = EE_PUT((u8 *)g_OpGlobalPacketCursor);
         } else {
-            g_pppPacketPtr = EE_GET(u8 *, th->pool.packetCursor);
+            g_pppPacketPtr = th->pool.packetCursor;
         }
         r = EE_GET(int (*)(struct ScriptSub *), EE_GET(OpusCallbacks *, th->pool.callbacks)->pool.runParticle)(EE_GET(ScriptSub *, th->sub));
         if (sub->flags.mode & OPUS_GLOBAL_PACKET) {
-            g_OpGlobalPacketCursor = (sptr)g_pppPacketPtr;
+            g_OpGlobalPacketCursor = (sptr)EE_GET(u8 *, g_pppPacketPtr);
         } else {
-            th->pool.packetCursor = EE_PUT(g_pppPacketPtr);
+            th->pool.packetCursor = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
         }
         if (r == 0) {
             goto next; /* DEBT(GOTO): preserve ee-gcc CFG */

@@ -33,7 +33,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -152,7 +152,7 @@ void home_pyrefly_mini_init(Slot80 *p)
     int r;
     float s;
     func_01B01570(D_01B018F8, D_01B008F4);
-    g_PppCurrentHeapMgr = &D_01B005B8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B005B8);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B005E4)->parts)))[1]))), 1);
     r = func_002EFD78() % 0xB8;
     Ch_ElemGetPos(EE_GET(void *, D_01B008F0), r, 0, (struct Vec4 *)&p->pose.position.x);
@@ -173,7 +173,7 @@ int home_pyrefly_mini_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B005B8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B005B8);
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
@@ -181,7 +181,7 @@ int home_pyrefly_mini_close(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B01570(D_01B01910, D_01B008F4);
-    g_PppCurrentHeapMgr = &D_01B005B8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B005B8);
     _pppAllFreePObject(p);
     return 1;
 }
@@ -206,7 +206,7 @@ void home_pyrefly_spinball_init(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B01570(D_01B01928, D_01B008F4);
-    g_PppCurrentHeapMgr = &D_01B005B8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B005B8);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B005E4)->parts)))[0]))), 1);
     p->pose.position.x = -105.355476f;
     p->pose.position.y = -24.529911f;
@@ -231,7 +231,7 @@ int home_pyrefly_spinball_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B005B8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B005B8);
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
@@ -240,7 +240,7 @@ int home_pyrefly_spinball_close(Slot80 *p)
     EE_ARGUMENT(p);
     func_01B01570(D_01B01940, D_01B008F4);
     Ch_DrawSetSituation(EE_GET(void *, D_01B008F0), 0);
-    g_PppCurrentHeapMgr = &D_01B005B8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B005B8);
     _pppAllFreePObject(p);
     return 1;
 }

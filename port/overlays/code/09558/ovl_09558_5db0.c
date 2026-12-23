@@ -158,19 +158,19 @@ typedef struct {
 void EgoChrOvr_set_color_cfg(void *arg)
 {
     EE_ARGUMENT(arg);
-    struct Unnamed15896 {
+    struct Unnamed15874 {
         EePtr n;
-        struct Unnamed15939 {
+        struct Unnamed15917 {
             u16 h00;
             u16 h02;
             u32 w04;
             u8 b08;
         }; EePtr src;
-    }; struct Unnamed15896 *p = arg;
+    }; struct Unnamed15874 *p = arg;
     CharacterDraw *n = EE_GET(CharacterDraw *, p->n);
 
-    n->hA0 = EE_GET(struct Unnamed15939 *, p->src)->h00;
-    n->w9C = EE_GET(struct Unnamed15939 *, p->src)->w04;
-    n->hA2 = EE_GET(struct Unnamed15939 *, p->src)->h02;
-    n->bAC = EE_GET(struct Unnamed15939 *, p->src)->b08;
+    n->hA0 = EE_GET(struct Unnamed15917 *, p->src)->h00;
+    n->w9C = EE_GET(struct Unnamed15917 *, p->src)->w04;
+    n->hA2 = EE_GET(struct Unnamed15917 *, p->src)->h02;
+    n->bAC = EE_GET(struct Unnamed15917 *, p->src)->b08;
 }

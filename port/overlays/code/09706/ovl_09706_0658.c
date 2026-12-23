@@ -23,7 +23,7 @@ extern EePtr D_01B00408; extern EePtr D_01B0040C; extern EePtr D_01B00410; exter
 
 extern int D_01B00648;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern int sceGsSetDefStoreImage(void *, short, short, short, short, short, short, short);
 
@@ -55,7 +55,7 @@ void title_vram_swap_draw_cb(void *arg0, void *arg1)
     op_oef2_tex_clut_ovl_trans(0x2000);
     op_oef2_tex_clut_ovl_clear(0x2000);
     op_zbuf_fill(0);
-    g_pppPacketPtr = EE_GET(void *, D_01B00408);
+    g_pppPacketPtr = D_01B00408;
     timed_effect_ring_update(D_01B00538);
     sceGsSetDefLoadImage(D_01B01730, 0x2E00, 4, 0, 0, 0, 0x100, 0x100);
     FlushCache(0);

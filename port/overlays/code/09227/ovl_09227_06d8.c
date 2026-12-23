@@ -4,7 +4,7 @@
 #include "ffx/chr_shade.h"
 #include "vu0.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -20,7 +20,7 @@ void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
 struct HeapMgr;
 
-extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 struct Chr;
 
@@ -117,9 +117,9 @@ int swallow_init(int eff_id)
     opus_cue_oef2_tex_sound_shapes(D_01D15500);
     _pppInitData(&D_01D01550, D_01B00040);
     pppInitEnv(&D_01B013D0, &D_01D01550, D_01B01400, 0x100000);
-    g_PppCurrentHeapMgr = &D_01B013D0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B013D0);
     _pppStartPart(&D_01B012D0, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D01550.parts)))[0]))), 1);
-    g_PppCurrentHeapMgr = &D_01B013D0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B013D0);
     _pppStartPart(&D_01B01350, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D01550.parts)))[1]))), 1);
     D_01B01350.slotIndex = 1;
     D_01B012D0.slotIndex = 1;

@@ -34,7 +34,7 @@ typedef struct PPool_09521_main3 {
     u8 data[0x70];
 } PPool_09521_main3;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern EePtr D_01B00500;
 
@@ -77,7 +77,7 @@ int besaid_splash_effect_update(void)
     if (Sg_GetCurExecFrames() == 0 || D_01B004F0 == 0) {
         return 0;
     }
-    g_pppPacketPtr = EE_GET(void *, D_01B004F8);
+    g_pppPacketPtr = D_01B004F8;
     D_01B00500 = D_01B004FC;
     if (AtelGetEffectFlag(1) != 0) {
         timed_effect_ring_update(D_01B181F0);

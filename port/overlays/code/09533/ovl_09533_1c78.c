@@ -8,7 +8,7 @@ int _pppRunPart(Slot80 *, int);
 
 void _pppAllFreePObject(Slot80 *);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -68,7 +68,7 @@ int ss_liki_dolphin_init(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B02BC0(D_01B037E8, D_01B00E60);
-    g_PppCurrentHeapMgr = &D_01B006D0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B006D0);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B006C8)->parts)))[3]))), 1);
     p->pose.angles[0] = 0;
     p->pose.angles[1] = 0;
@@ -96,7 +96,7 @@ int ss_liki_dolphin_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B006D0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B006D0);
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
@@ -104,7 +104,7 @@ int ss_liki_dolphin_close(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B02BC0(D_01B03800, D_01B00E60);
-    g_PppCurrentHeapMgr = &D_01B006D0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B006D0);
     _pppAllFreePObject(p);
     return 1;
 }

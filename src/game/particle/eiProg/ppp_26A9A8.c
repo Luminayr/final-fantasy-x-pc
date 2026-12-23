@@ -143,12 +143,12 @@ void func_0026ABD0(void) {
 
 void pppCallSlotCallback(ScriptWork *base, EvW4 *ev, T6_PrEnt *ctx)
 {
-    ScriptSlotCallback *tbl = g_pppSlotCallbackTable;
+    DISC_WORD(ScriptSlotCallback) *tbl = g_pppSlotCallbackTable;
     ScriptSlotCallback fn;
 
     *SLOT_WORK(int, base, ctx, 0) = ev->w4;
     if (tbl != 0) {
-        fn = tbl[EE_GET(struct T6_PrCls *, base->cls)->callbackIndex];
+        fn = EE_GET(ScriptSlotCallback, tbl[EE_GET(struct T6_PrCls *, base->cls)->callbackIndex]);
         if (fn != 0) {
             fn(base, ev->w4);
         }

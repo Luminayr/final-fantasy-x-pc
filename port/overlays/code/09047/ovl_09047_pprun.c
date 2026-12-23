@@ -4,13 +4,13 @@
 #include "ffx/script_slot.h"
 #include "ffx/types.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 int _pppRunPart(Slot80 *, int);
 
 int ego_ppp_run_part(HeapMgr *heap, Slot80 *part, int flags)
 {
     EE_ARGUMENT(heap); EE_ARGUMENT(part);
-    g_PppCurrentHeapMgr = heap;
+    g_PppCurrentHeapMgr = EE_PUT(heap);
     return _pppRunPart(part, flags);
 }

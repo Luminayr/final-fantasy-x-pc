@@ -11,7 +11,7 @@ extern int op_oef2_sound_cue_check(int);
 
 extern void func_002B37A0(void);
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern unsigned char D_01B00F40[];
 
@@ -93,7 +93,7 @@ loop:
         int v4c = D_01B0004C;
         int vfbd0 = D_01B1B0C0;
         u32 t = D_01B00F6C;
-        g_PppCurrentHeapMgr = D_01B1A040;
+        g_PppCurrentHeapMgr = EE_PUT(D_01B1A040);
         D_01B00048 = v4c;
         D_01B00F6C = t + 1;
         D_01B0ACA0 = 0;

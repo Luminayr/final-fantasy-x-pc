@@ -6,7 +6,7 @@ int _pppRunPart(Slot80 *, int);
 
 void _pppAllFreePObject(Slot80 *);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -75,7 +75,7 @@ int spring_tear_init(Slot80 *o)
     float m1[16];
 
     func_01B020A0(D_01B02BF0, D_01B008B0);
-    g_PppCurrentHeapMgr = &D_01B005F8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B005F8);
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B005F4)->parts)))[1]))), 1);
     o->pose.position.x = -33.2944336f;
     o->pose.position.y = -1.60089302f;
@@ -118,11 +118,11 @@ int spring_tear_update(Slot80 *o)
     sceVu0CopyMatrix(g_pppWorldMatrix, m1);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B005F8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B005F8);
     if (_pppRunPart(o, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = &D_01B005F8;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B005F8);
         _pppAllFreePObject(o);
-        g_PppCurrentHeapMgr = &D_01B005F8;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B005F8);
         _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B005F4)->parts)))[1]))), 1);
     }
     return 1;

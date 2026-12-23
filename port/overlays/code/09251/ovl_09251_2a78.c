@@ -351,7 +351,7 @@ static __inline__ void call_f2f0(void *p)
     EgoListItm_unlink(&m);
 }
 
-struct Unnamed19950 { EePtr p[5]; s32 mode; };
+struct Unnamed19928 { EePtr p[5]; s32 mode; };
 
 void electrocute_scene_task(GravityTask *a0)
 {
@@ -427,7 +427,7 @@ retry:
             msg.w[2] = EE_PUT(s1);
             msg.w[3] = EE_PUT(s2);
             msg.w[4] = D_01B00578;
-            ((struct Unnamed19950 *)&msg)->mode = s5;
+            ((struct Unnamed19928 *)&msg)->mode = s5;
             func_01B0DA28(&msg);
 
             msg.w[0] = EE_PUT(&a[1]);

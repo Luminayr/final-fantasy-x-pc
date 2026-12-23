@@ -6,7 +6,7 @@ void pppSetMatrix(Slot80 *);
 
 int _pppRunPart(Slot80 *, int);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
@@ -44,7 +44,7 @@ void geosgano_escape_distortion_init(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B03408(D_01B03FF8, D_01B01058);
-    g_PppCurrentHeapMgr = &D_01B007E8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B007E8);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007E0)->parts)))[9]))), 1);
     p->pose.position.x = 11.0f;
     p->pose.position.y = -15.5f;
@@ -65,7 +65,7 @@ int geosgano_escape_distortion_update(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B007E8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B007E8);
     if (_pppRunPart(p, PARTICLE_STEP_CALLBACKS) != 0) {
         return 0;
     }

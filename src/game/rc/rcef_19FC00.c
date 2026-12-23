@@ -21,7 +21,7 @@ void rcefMainInit(RcefMainCtx *o, int a1, u8 *a2, sptr a3, int t0, u8 *t1, int t
     int i;
 
     pppInitEnv(env, 0, (void *)a3, t0);
-    g_PppCurrentHeapMgr = env;
+    g_PppCurrentHeapMgr = EE_PUT(env);
     o->state = 0;
     o->eff_id = a1;
     o->res = EE_PUT((struct Oef2Hdr *)(a2 + 0x10));
@@ -66,7 +66,7 @@ void rcefMainFini(void *p) {
 
     temp_4 = EE_GET(HeapMgr *, o->heap);
     temp_6 = EE_GET(EePtr *, o->par_tbl);
-    g_PppCurrentHeapMgr = temp_4;
+    g_PppCurrentHeapMgr = EE_PUT(temp_4);
     if (temp_6 != 0) {
         pppMemFree(&temp_4->main, &temp_4->sub, temp_6);
         o->par_tbl = 0;
@@ -76,12 +76,12 @@ void rcefMainFini(void *p) {
 
 void rcefMainSetEnv(RcefMainCtx *o)
 {
-    g_PppCurrentHeapMgr = EE_GET(HeapMgr *, o->heap);
+    g_PppCurrentHeapMgr = o->heap;
 }
 
 void rcefMainSetEnv2(RcefMainCtx *o)
 {
-    g_PppCurrentHeapMgr = EE_GET(HeapMgr *, o->heap);
+    g_PppCurrentHeapMgr = o->heap;
 }
 
 
@@ -97,13 +97,13 @@ void rcefMainProcRunAfter(RcefMainCtx *o)
 {
     W3Sched *sched = &o->sched;
 
-    g_PppCurrentHeapMgr = EE_GET(HeapMgr *, o->heap);
+    g_PppCurrentHeapMgr = o->heap;
     MsCopyCameraMatrix(g_pppCameraMatrix);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     sceVu0CopyMatrix(D_00313EF0, g_pppCameraMatrix);
     D_00313EF0[12] = D_00313EF0[13] = D_00313EF0[14] = 0.0f;
     sceVu0InversMatrix(D_00313EF0, D_00313EF0);
-    g_pppPacketPtr = EE_GET(u8 *, o->drawBuffer);
+    g_pppPacketPtr = o->drawBuffer;
     rcefTaskCtrlProc(&sched->head);
     if (rcefTaskCtrlIsEnd(sched) != 0) {
         MsEffectTerminate(o->eff_id);
@@ -292,10 +292,10 @@ void rcefColorUpdate(RcefMainCtx *ctx)
 
         switch (ctx->color.mode) {
         case 1:
-            g_pppPacketPtr = rcefColorDrawBuffered(ctx, g_pppPacketPtr, rgba, ctx->color.drawArgs[0], ctx->color.drawArgs[1]);
+            g_pppPacketPtr = EE_PUT(rcefColorDrawBuffered(ctx, EE_GET(u8 *, g_pppPacketPtr), rgba, ctx->color.drawArgs[0], ctx->color.drawArgs[1]));
             break;
         case 2:
-            g_pppPacketPtr = op_flash_ot(g_pppPacketPtr, rgba, ctx->color.drawArgs[0], ctx->color.drawArgs[1]);
+            g_pppPacketPtr = EE_PUT(op_flash_ot(EE_GET(u8 *, g_pppPacketPtr), rgba, ctx->color.drawArgs[0], ctx->color.drawArgs[1]));
             break;
         case 3:
             rcefColorDrawImmediate(ctx, rgba, ctx->color.drawArgs[0], ctx->color.drawArgs[1]);
@@ -400,7 +400,7 @@ void rcefColorDrawImmediate(void *unused, u32 rgba, u8 alpha_lo, u8 alpha_hi)
     Qword *p;
 
     rcPacketDataInit(&ctx);
-    rcPacketDataOpenAdr((struct R2Pkt *)&ctx, g_SgPacketPtr);
+    rcPacketDataOpenAdr((struct R2Pkt *)&ctx, EE_GET(void *, g_SgPacketPtr));
     p = ctx.cur;
     p->ul64[0] = 0x1000000000000004UL;
     p->ul64[1] = 0xE;
@@ -527,7 +527,7 @@ void rcefDummyLinkRefs(void) {
 
 void *rcefObjNew(void)
 {
-    void *p = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, sizeof(RcefObj));
+    void *p = pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, sizeof(RcefObj));
 
     rcefObjInit(p);
     return p;
@@ -536,7 +536,7 @@ void *rcefObjNew(void)
 void rcefObjDelete(void *p)
 {
     rcefObjFini(p);
-    pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, p);
+    pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, p);
 }
 
 void rcefObjInit(void *p)
@@ -907,7 +907,7 @@ void rcefParProc(void *b)
     if (o->flags & 1) {
         t = &EE_GET(FpPdtTbl *, o->tbl)->header;
         pp = &o->part;
-        h = g_PppCurrentHeapMgr;
+        h = EE_GET(HeapMgr *, g_PppCurrentHeapMgr);
         res = DISC_PTR(struct T6_LtRes, t->res);
         tbl = DISC_PTR(DISC_WORD(ShapeAnimation), t->tbl);
         grp = DISC_PTR(struct T6_LtGrp, t->grp);
@@ -915,7 +915,7 @@ void rcefParProc(void *b)
         h->tbl = EE_PUT(tbl);
         h->grp = EE_PUT(grp);
         if (!(o->flags & 2)) {
-            g_PppCurrentHeapMgr = h;
+            g_PppCurrentHeapMgr = EE_PUT(h);
             _pppStartPart(pp, 0x1000, DISC_PTR(PppPdt, DISC_PTR(DISC_WORD(PppPdt), t->parts)[o->idx]), 1);
             o->flags |= 2;
         }
@@ -1014,8 +1014,8 @@ void rcefAnimeDraw(RcefAnimation *o) {
     } else {
         draw->color.channel[3] = 0;
     }
-    draw->packet = EE_PUT(g_pppPacketPtr);
-    g_pppPacketPtr = op_shape_draw(shapePacketAt(anim, frame->offset), draw);
+    draw->packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
+    g_pppPacketPtr = EE_PUT(op_shape_draw(shapePacketAt(anim, frame->offset), draw));
 }
 
 void rcefAnimeStep(RcefAnimation *o)
@@ -1057,7 +1057,7 @@ void rcefSetupDraw(RcefDrawObj *o, int *mdl, float *mtx, float *col)
     o->matrix = EE_PUT(mtx);
     o->color = EE_PUT(col);
     req->flags = 0x1C;
-    req->workBuffer = EE_PUT(g_SgPacketPtr);
+    req->workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     /* The EE writes only the low byte of drawId. */
     ((u8 *)&req->drawId)[0] = 0x44;
     req->matrix = EE_PUT(o->transformed);
@@ -1105,8 +1105,8 @@ void rcefObjDrawModel(RcefDrawObj *effect) {
     storeEffectChannel(&request->color.channel[1], g);
     storeEffectChannel(&request->color.channel[2], b);
     storeEffectChannel(&request->color.channel[3], a);
-    request->packet = EE_PUT(g_pppPacketPtr);
-    g_pppPacketPtr = op1_md_draw((OmdH *)EE_GET(int *, effect->model), request);
+    request->packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
+    g_pppPacketPtr = EE_PUT(op1_md_draw((OmdH *)EE_GET(int *, effect->model), request));
 }
 
 void func_001A1BE8(RcefDrawObj *unused)
@@ -1204,7 +1204,7 @@ void rcefTaskKill(W3Task *t)
     EE_GET(struct W3Task *, t->prev)->next = t->next;
     EE_GET(struct W3Task *, t->next)->prev = t->prev;
     rcefTaskDestruct(t);
-    pppMemFree(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, t);
+    pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, t);
 }
 
 void rcefTaskCtrlInit(W3Sched *s)

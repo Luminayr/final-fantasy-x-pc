@@ -27,7 +27,7 @@ extern u8 g_sym_0d60[];
 
 extern u8 g_sym_b6f0[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern int op_oef2_tex_clut_cue_check(int);
 
@@ -75,7 +75,7 @@ loop:
     }
 
     func_002B37A0();
-    g_PppCurrentHeapMgr = g_sym_b6f0;
+    g_PppCurrentHeapMgr = EE_PUT(g_sym_b6f0);
     g_sym_0048 = g_sym_004c;
     g_tick_0cfc++;
     m1[0] = EE_PUT(g_sym_0cd0);

@@ -158,7 +158,7 @@ void pppKeOfsPt(ScriptWork *base, KeOfsPtKey *key, T6_PrEnt *ctx)
         if (key->model == 0xFFFF) {
             return;
         }
-        h = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[key->model].shape);
+        h = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[key->model].shape);
         KeOfsPtCenter(&w->center, h);
     }
     w->translation.x += key->translationDelta[0];
@@ -381,7 +381,7 @@ void pppNeiDrawMdlPointLightDraw(ScriptWork *base, const ModelEvent *param, T6_P
         return;
     }
     {
-        T6_LtRes *res = &EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[param->model];
+        T6_LtRes *res = &EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[param->model];
         mdl = DISC_PTR(OmdH, res->shape);
     }
     if (mdl->flag & 1) {
@@ -407,17 +407,17 @@ void pppNeiDrawMdlPointLightDraw(ScriptWork *base, const ModelEvent *param, T6_P
         pppNeiMdlLightSetup(&g_pppLightPositions.rows[2], &g_pppLightColors.rows[2], &param->lights.light[2]);
         pppNeiMdlLightSetup(&g_pppLightPositions.rows[3], &g_pppLightColors.rows[3], &param->lights.light[3]);
     }
-    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.matrix = EE_PUT(base->m50);
     draw.lightColors = EE_PUT(g_pppLightColors.vectors);
     draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
     draw.localMatrix = EE_PUT(base->m10);
-    draw.packet = EE_PUT(g_pppPacketPtr);
+    draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
     draw.textureOffsets.packed = 0;
     draw.uv.packed = 0;
     draw.x40 = 0;
     draw.secondMatrix = 0;
-    g_pppPacketPtr = op1_md_draw((OmdH *)mdl, &draw);
+    g_pppPacketPtr = EE_PUT(op1_md_draw((OmdH *)mdl, &draw));
 }
 
 DEFINE_MODEL_LIGHT(pppNeiMdlSemiLightSetup)
@@ -437,7 +437,7 @@ void pppNeiDrawMdlSemiPointLightDraw(ScriptWork *base, const ModelDrawEvent *par
     }
     draw.flags = 0xC0;
     {
-        T6_LtRes *res = &EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[param->model];
+        T6_LtRes *res = &EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[param->model];
         mdl = DISC_PTR(OmdH, res->shape);
     }
     if (!(mdl->flag & 2)) {
@@ -461,14 +461,14 @@ void pppNeiDrawMdlSemiPointLightDraw(ScriptWork *base, const ModelDrawEvent *par
     draw.textureOffsets.packed = 0;
     draw.uv.packed = 0;
     draw.x40 = 0;
-    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.matrix = EE_PUT(base->m50);
     draw.secondMatrix = EE_PUT(base->m50);
     draw.lightColors = EE_PUT(g_pppLightColors.vectors);
     draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
     draw.localMatrix = EE_PUT(base->m10);
-    draw.packet = EE_PUT(g_pppPacketPtr);
-    g_pppPacketPtr = op1_md_draw((OmdH *)mdl, &draw);
+    draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
+    g_pppPacketPtr = EE_PUT(op1_md_draw((OmdH *)mdl, &draw));
 }
 
 void pppNeiDrawMdlTsPointLightCon(ScriptWork *base, T6_PrEnt *ctx)
@@ -499,7 +499,7 @@ void pppNeiDrawMdlTsPointLightDraw(ScriptWork *base, const ModelScrollEvent *par
         return;
     }
     {
-        T6_LtRes *res = &EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res)[param->motion.resIdx];
+        T6_LtRes *res = &EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[param->motion.resIdx];
         mdl = DISC_PTR(OmdH, res->shape);
     }
     if (mdl->flag & 1) {
@@ -525,18 +525,18 @@ void pppNeiDrawMdlTsPointLightDraw(ScriptWork *base, const ModelScrollEvent *par
         pppNeiMdlTsLightSetup(&g_pppLightPositions.rows[2], &g_pppLightColors.rows[2], &param->lights.light[2]);
         pppNeiMdlTsLightSetup(&g_pppLightPositions.rows[3], &g_pppLightColors.rows[3], &param->lights.light[3]);
     }
-    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.matrix = EE_PUT(base->m50);
     draw.lightColors = EE_PUT(g_pppLightColors.vectors);
     draw.uv.offset.u = (s32)(work->u * 65536.0f);
     draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
     draw.uv.offset.v = (s32)(work->v * 65536.0f);
     draw.localMatrix = EE_PUT(base->m10);
-    draw.packet = EE_PUT(g_pppPacketPtr);
+    draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
     draw.textureOffsets.packed = 0;
     draw.x40 = 0;
     draw.secondMatrix = 0;
-    g_pppPacketPtr = op1_md_draw((OmdH *)mdl, &draw);
+    g_pppPacketPtr = EE_PUT(op1_md_draw((OmdH *)mdl, &draw));
 }
 
 void pppNeiDrawShapePointLightCon(ScriptWork *base, T6_PrEnt *ctx) {
@@ -640,7 +640,7 @@ void pppNeiDrawShapePointLightDraw(ScriptWork *base, const ShapeLightEvent *para
     }
 
     {
-        DISC_WORD(ShapeAnimation) *entry = EE_GET(u32 *, g_PppCurrentHeapMgr->tbl) + param->shape;
+        DISC_WORD(ShapeAnimation) *entry = EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl) + param->shape;
         s32 ofs;
         shapeWork.draw.field18 = 0;
         *(u64 *)&shapeWork.draw.params = 0; /* DEBT(CAST): preserve the single doubleword clear after the matrix store. */
@@ -649,8 +649,8 @@ void pppNeiDrawShapePointLightDraw(ScriptWork *base, const ShapeLightEvent *para
         hdr = DISC_PTR(ShapeAnimation, *entry);
         key = &hdr->frames[w->frame.word];
         ofs = key->offset;
-        shapeWork.draw.packet = EE_PUT(g_pppPacketPtr);
-        g_pppPacketPtr = op_shape_draw(shapePacketAt(hdr, ofs), &shapeWork.draw);
+        shapeWork.draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
+        g_pppPacketPtr = EE_PUT(op_shape_draw(shapePacketAt(hdr, ofs), &shapeWork.draw));
     }
     if (g_pppUpdatePaused == 0) {
         w->elapsed += param->step;

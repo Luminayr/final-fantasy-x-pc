@@ -157,7 +157,7 @@ typedef struct {
     u8 pad5C[0x44];
 } EgoPairActor;
 
-extern void *g_SgPacketPtr;
+extern EePtr g_SgPacketPtr;
 
 extern EePtr D_01B004D8;
 
@@ -206,7 +206,7 @@ void power_wave_chr_glow_start(EgoFadeModel *s0, EgoPairActor *s3, EgoStdMat *s2
     }
 
     {
-        struct Unnamed19632 {
+        struct Unnamed19610 {
             EePtr p0;
             EePtr p1;
             s32 size;
@@ -215,14 +215,14 @@ void power_wave_chr_glow_start(EgoFadeModel *s0, EgoPairActor *s3, EgoStdMat *s2
             s32 w5;
             EePtr p6;
             s32 w7;
-        }; struct Unnamed19632 *p = (void *)args;
+        }; struct Unnamed19610 *p = (void *)args;
         p->p0 = EE_PUT(s1);
         p->p1 = EE_PUT(s4);
         p->size = size;
         p->w3 = 0xF0000;
         p->w4 = 0xBB800;
         p->w5 = 2;
-        p->p6 = EE_PUT(g_SgPacketPtr);
+        p->p6 = g_SgPacketPtr;
         p->w7 = 1;
         EgoChrOvr_build_mdc(p);
     }

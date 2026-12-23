@@ -6,7 +6,7 @@ void pppSetMatrix(Slot80 *);
 
 int _pppRunPart(Slot80 *, int);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
@@ -65,7 +65,7 @@ extern void Ch_ElemGetPos(struct Chr *, int, struct Vec4 *, struct Vec4 *);
 int sahagin_eaten_sahagin_init(void)
 {
     func_01B01EB0(D_01B02B60, D_01B00458);
-    g_PppCurrentHeapMgr = &D_01B00478;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00478);
     _pppStartPart(&D_01B006B0, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00474)->parts)))[1]))), 1);
     D_01B006B0.pose.position.x = 0.0f;
     D_01B006B0.pose.position.y = 0.0f;
@@ -82,7 +82,7 @@ int sahagin_eaten_sahagin_init(void)
 
 int sahagin_eaten_sahagin_update(void)
 {
-    g_PppCurrentHeapMgr = &D_01B00478;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00478);
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
     Ch_ElemGetPos(EE_GET(struct Chr *, D_01B00450), 0xB, 0, (struct Vec4 *)D_01B00BE0);
@@ -92,6 +92,6 @@ int sahagin_eaten_sahagin_update(void)
     pppSetMatrix(&D_01B006B0);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00478;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00478);
     return _pppRunPart(&D_01B006B0, PARTICLE_STEP_CALLBACKS) == 0;
 }

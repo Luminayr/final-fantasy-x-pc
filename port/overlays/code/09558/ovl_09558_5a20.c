@@ -200,7 +200,7 @@ typedef struct {
 
 extern void sceVu0MulMatrix(void *, void *, void *);
 
-extern void *g_SgPacketPtr;
+extern EePtr g_SgPacketPtr;
 
 extern EePtr D_01B00048;
 
@@ -222,7 +222,7 @@ void EgoOmd_visit(EgoIter *visit)
         pkt.drawId = mesh->drawId;
         pkt.x3C = EE_PUT((u8 *)mesh + mesh->offset0C);
         pkt.x0C = 0;
-        pkt.packetStart = EE_PUT(g_SgPacketPtr);
+        pkt.packetStart = g_SgPacketPtr;
         pkt.color = draw->color;
 
         *(unsigned long long *)&pkt.u = 0;

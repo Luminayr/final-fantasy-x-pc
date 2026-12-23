@@ -43,7 +43,7 @@ extern u32 D_01B00048;
 
 extern u32 D_01B0004C;
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 D_01B101A0;
 
@@ -64,7 +64,7 @@ s32 vitality_update(void)
     if (D_01B00044 < 4) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B101A0;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B101A0);
     D_01B00048 = D_01B0004C;
     ego_sync_camera_and_pause();
     D_01B00894++;

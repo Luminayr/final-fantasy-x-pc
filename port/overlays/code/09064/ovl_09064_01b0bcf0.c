@@ -14,9 +14,9 @@ extern void Ch_DrawSetSituation(void *, int);
 
 extern void op_wot_triger(int);
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern int D_01B00340;
 
@@ -66,10 +66,10 @@ s32 scan_ovl_draw(void)
         return 0;
     }
 
-    g_PppCurrentHeapMgr = D_01B004F8;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B004F8);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B00454);
+    g_pppPacketPtr = D_01B00454;
 
     if (D_01B00340 == 0) {
         MsSetDamage(D_01B0045C, -5, 0);

@@ -6,7 +6,7 @@ void pppSetMatrix(Slot80 *);
 
 int _pppRunPart(Slot80 *, int);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
@@ -54,7 +54,7 @@ int geosgano_absorb_init(Slot80 *p)
 {
     EE_ARGUMENT(p);
     func_01B03858(D_01B044A8, D_01B01258);
-    g_PppCurrentHeapMgr = &D_01B00880;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00880);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00878)->parts)))[12]))), 1);
     p->pose.position.x = 0.0f;
     p->pose.position.y = 0.0f;
@@ -83,12 +83,12 @@ int geosgano_absorb_update(Slot80 *p)
         return 1;
     }
     if (cnt == 0xB2) {
-        g_PppCurrentHeapMgr = &D_01B00880;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00880);
         _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00878)->parts)))[14]))), 1);
         p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.1232927963f;
         p->pose.scale[3] = 1.0f;
         func_01B03858(D_01B044C0);
     }
-    g_PppCurrentHeapMgr = &D_01B00880;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00880);
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }

@@ -88,9 +88,9 @@ typedef struct {
     Ovl09563Obj objs[12];
 } OvlGroup;
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern u8 D_01B00040;
 
@@ -180,7 +180,7 @@ void event_particle_entry_stop(Ovl09563Obj *a0)
 {
     EE_ARGUMENT(a0);
     if (a0->slot.slotIndex != 0) {
-        g_PppCurrentHeapMgr = &D_01B06068;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B06068);
         _pppAllFreePObject(&a0->slot);
         a0->slot.slotIndex = 0;
     }
@@ -407,7 +407,7 @@ int event_scene_ovl_draw(void)
     }
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = &D_01D87790;
+    g_pppPacketPtr = EE_PUT(&D_01D87790);
     event_particle_group_update(&D_01B060A0[0]);
     event_particle_group_update(&D_01B060A0[1]);
 

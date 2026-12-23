@@ -19,7 +19,7 @@ extern void Ch_SetMotionType(struct Chr *, int);
 
 extern void _pppAllFreePObject(void *);
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern float D_01B00950;
 
@@ -66,7 +66,7 @@ s32 mega_death_target_part2_close(Slot2688 *a0)
     if (D_01B00F60[idx] == 0) {
         return 1;
     }
-    g_PppCurrentHeapMgr = D_01B009D8;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B009D8);
     _pppAllFreePObject(a0);
     return 1;
 }

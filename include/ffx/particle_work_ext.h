@@ -101,7 +101,7 @@ extern T6_PrOps D_0036F210[];
 
 /* DEBT(NAME): words saved/restored around opu_main_host by opu_run_battle_host */
 extern u8 *g_OpEffectPacketBufPtr;
-extern u8 *g_OpEffectPacketCursor;
+extern EE_PTR(u8) g_OpEffectPacketCursor;
 extern u8 *g_OpEffectPacketEnd;
 void opu_main_host(int a, int b);
 

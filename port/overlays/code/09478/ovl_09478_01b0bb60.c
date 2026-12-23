@@ -24,7 +24,7 @@ typedef struct {
     u32 f08;
 } PoolNodeBC80;
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern PoolNodeBC80 g_pool_bc80[1023];
 
@@ -51,7 +51,7 @@ s32 particle_mgr_free_all(ObjBB60 *a0)
 
     s1->f08 = s1->f00;
     while ((s0 = effect_list_iter_get(s1)) != 0) {
-        g_PppCurrentHeapMgr = a0;
+        g_PppCurrentHeapMgr = EE_PUT(a0);
         fn_00267530(s0);
         cnt++;
         s0->f124 &= 0x7FFF;

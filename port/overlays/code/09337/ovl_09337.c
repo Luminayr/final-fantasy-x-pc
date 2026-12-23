@@ -43,7 +43,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -155,7 +155,7 @@ extern u8 g_pppScreenMatrix[];
 
 extern u8 g_pppWorldScreenMatrix[];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 int func_01B00B50(char *, ...);
 
@@ -178,7 +178,7 @@ int landing_part0_start(void)
 {
     Slot80 *p = &D_01B00470;
 
-    g_PppCurrentHeapMgr = &D_01B00438;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00438);
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00434)->parts)))[0]))), 1);
     p->pose.position.x = 393.8070068359375f;
     p->pose.position.y = -300.0f;
@@ -199,14 +199,14 @@ int landing_part0_update(void)
     pppSetMatrix(&D_01B00470);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00438;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00438);
     return _pppRunPart(&D_01B00470, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
 int landing_part0_end(void)
 {
     func_01B00B50(D_01B00EC0, D_01B004F4);
-    g_PppCurrentHeapMgr = &D_01B00438;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00438);
     _pppAllFreePObject(&D_01B00470);
     return 1;
 }
@@ -273,10 +273,10 @@ int timed_effect_atel_main_update(void)
     if (D_01B00420 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B00438;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00438);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(u8 *, D_01B00428);
+    g_pppPacketPtr = D_01B00428;
     if (AtelGetEffectFlag(0) != 0) {
         func_01B00BE8(0x20, 0x1A);
         func_01B00BA8(D_01B00EE8, D_01B004F8.frame);

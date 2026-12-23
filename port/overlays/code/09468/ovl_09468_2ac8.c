@@ -2,7 +2,7 @@
 #include "ffx/types.h"
 #include "ffx/script_slot.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
@@ -144,7 +144,7 @@ void EgoWotPart_init(Msg2AC8 *m)
         PppPdt *part = ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(cfg->config.parts)))[idx])));
         o->mgr = EE_PUT(mgr);
         o->owner = m->owner;
-        g_PppCurrentHeapMgr = mgr;
+        g_PppCurrentHeapMgr = EE_PUT(mgr);
         _pppStartPart(&o->particle, 0x1000, part, 1);
     }
     {

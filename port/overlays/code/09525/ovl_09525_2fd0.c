@@ -9,7 +9,7 @@ extern u8 g_pppScreenMatrix[];
 
 extern int g_pppUpdatePaused;
 
-extern u8 *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 void *AtelGetCharHandleFromBindPC2(int);
 
@@ -132,7 +132,7 @@ void salvage_sin_debris_update_draw(void)
     WorkC0 *w = (WorkC0 *)op_spr_alloc(0xC0);
     int i;
 
-    w->pB4 = EE_PUT(g_pppPacketPtr);
+    w->pB4 = g_pppPacketPtr;
     w->pB0 = EE_GET(ResPtr *, D_01B06378)->p04;
     for (i = 127; i != -1; i--, p++) {
         if (p->h28 != 0) {
@@ -168,7 +168,7 @@ void salvage_sin_debris_update_draw(void)
             }
         }
     }
-    g_pppPacketPtr = EE_GET(void *, w->pB4);
+    g_pppPacketPtr = w->pB4;
     op_spr_free(0xC0);
 }
 

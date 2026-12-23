@@ -27,7 +27,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -89,7 +89,7 @@ extern u8 g_pppScreenMatrix[];
 
 extern u8 g_pppWorldScreenMatrix[];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern T6_PrOps D_01B00040[];
 
@@ -169,7 +169,7 @@ int celestial_sphere_part0_update(void)
 {
     float pos[4];
 
-    g_PppCurrentHeapMgr = &D_01B00610;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00610);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
     Ch_ElemGetPos(EE_GET(void *, D_01B006C0), 0x2B, 0, (struct Vec4 *)pos);
@@ -179,13 +179,13 @@ int celestial_sphere_part0_update(void)
     pppSetMatrix(&D_01B00640);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00610;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00610);
     return _pppRunPart(&D_01B00640, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
 int celestial_sphere_part0_end(void)
 {
-    g_PppCurrentHeapMgr = &D_01B00610;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00610);
     _pppAllFreePObject(&D_01B00640);
     func_01B00E20(D_01B011A0, D_01B005F8);
     return 1;
@@ -259,7 +259,7 @@ int celestial_sphere_update(void)
     if (Sg_GetCurExecFrames() == 0 || D_01B005F0 == 0) {
         return 0;
     }
-    g_pppPacketPtr = EE_GET(u8 *, D_01B00604);
+    g_pppPacketPtr = D_01B00604;
     if (AtelGetEffectFlag(0) != 0) {
         timed_effect_ring_update(D_01B006C8);
     }

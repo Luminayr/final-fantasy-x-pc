@@ -2,7 +2,7 @@
 #include "ffx/particle_step.h"
 #include "ffx/types.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 int _pppRunPart(Slot80 *, int);
 
@@ -28,6 +28,6 @@ int particle_step_pobject_alive(Slot80 *p)
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00560;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00560);
     return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }

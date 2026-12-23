@@ -33,7 +33,7 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
     heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -115,7 +115,7 @@ extern u8 g_pppCameraMatrix[];
 
 extern u8 g_pppScreenMatrix[];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 int func_01B016D8(char *, ...);
 
@@ -191,10 +191,10 @@ int timed_effect_ready_poll(void)
 int timed_effect_flag_update(void)
 {
     if (D_01B00730 == 0) return 0;
-    g_PppCurrentHeapMgr = &D_01B00748;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00748);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(u8 *, D_01B00738);
+    g_pppPacketPtr = D_01B00738;
     if (AtelGetEffectFlag(0) != 0) {
         timed_effect_ring_update(&D_01B00908);
     }

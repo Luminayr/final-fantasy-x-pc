@@ -6,7 +6,7 @@ int _pppRunPart(Slot80 *, int);
 
 void _pppAllFreePObject(Slot80 *);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -69,11 +69,11 @@ int title_part0_update(Slot80 *p)
         g_pppUpdatePaused = 1;
     }
     { HeapMgr *h = &D_01B00430;
-    g_PppCurrentHeapMgr = h;
+    g_PppCurrentHeapMgr = EE_PUT(h);
     if (_pppRunPart(p, PARTICLE_STEP_CALLBACKS)) {
-        g_PppCurrentHeapMgr = h;
+        g_PppCurrentHeapMgr = EE_PUT(h);
         _pppAllFreePObject(p);
-        g_PppCurrentHeapMgr = h;
+        g_PppCurrentHeapMgr = EE_PUT(h);
         _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B0042C)->parts)))[0]))), 1);
     }
     } return 1;

@@ -8,7 +8,7 @@ int _pppRunPart(Slot80 *, int);
 
 void _pppAllFreePObject(Slot80 *);
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
@@ -228,7 +228,7 @@ int sahagin_eaten_blood_close(void)
 int sahagin_eaten_smoke_init(void)
 {
     func_01B01EB0(D_01B02B08, D_01B00458);
-    g_PppCurrentHeapMgr = &D_01B00478;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00478);
     _pppStartPart(&D_01B004B0, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00474)->parts)))[2]))), 1);
     D_01B004B0.pose.position.x = 68.4491501f;
     D_01B004B0.pose.position.y = -29.7276402f;
@@ -245,20 +245,20 @@ int sahagin_eaten_smoke_init(void)
 
 int sahagin_eaten_smoke_update(void)
 {
-    g_PppCurrentHeapMgr = &D_01B00478;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00478);
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
     pppSetMatrix(&D_01B004B0);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00478;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00478);
     if (_pppRunPart(&D_01B004B0, PARTICLE_STEP_CALLBACKS) != 0) {
         if (AtelGetEffectFlag(1) != 0) {
             return 0;
         }
-        g_PppCurrentHeapMgr = &D_01B00478;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00478);
         _pppAllFreePObject(&D_01B004B0);
-        g_PppCurrentHeapMgr = &D_01B00478;
+        g_PppCurrentHeapMgr = EE_PUT(&D_01B00478);
         _pppStartPart(&D_01B004B0, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00474)->parts)))[2]))), 1);
     }
     return 1;

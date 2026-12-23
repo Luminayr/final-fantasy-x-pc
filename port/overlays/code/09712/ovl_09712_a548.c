@@ -3,7 +3,7 @@
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 static inline void SelectParticleHeap(HeapMgr *heap)
 {
@@ -13,7 +13,7 @@ static inline void SelectParticleHeap(HeapMgr *heap)
 
 struct HeapMgr;
 
-extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppCameraMatrix[];
 
@@ -21,7 +21,7 @@ extern u8 g_pppScreenMatrix[];
 
 extern int g_pppUpdatePaused;
 
-extern u8 *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 void MsCopyCameraMatrix(void *);
 
@@ -110,7 +110,7 @@ int delta_attack_formation_alt_draw(void)
         op_zbuf_fill(0);
         scene_draw_formation_ground_model();
     }
-    g_pppPacketPtr = D_01D985C0;
+    g_pppPacketPtr = EE_PUT(D_01D985C0);
     scene_ppp_step_part(&D_01B0BFF0);
     scene_ppp_step_part(&D_01B0C070);
     scene_ppp_step_part(&D_01B0C0F0);
@@ -175,6 +175,6 @@ int delta_attack_formation_alt_draw(void)
         D_01B0C9A8 = D_01B0C9A4;
         D_01B0C9A0++;
     }
-    D_01B1D37C = EE_PUT(g_pppPacketPtr);
+    D_01B1D37C = g_pppPacketPtr;
     return 0;
 }

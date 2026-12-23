@@ -93,7 +93,7 @@ typedef struct EgoShortVisit {
 
 extern void sceVu0MulMatrix(void *, void *, void *);
 
-extern void *g_SgPacketPtr;
+extern EePtr g_SgPacketPtr;
 
 extern unsigned char D_01B00920[];
 
@@ -196,7 +196,7 @@ void EgoChrOvr_visit(CtxD200 *s1)
                 pkt.w0C = 0;
                 pkt.h08 = 0x48;
                 pkt.w10 = n->w98;
-                pkt.p04 = EE_PUT(g_SgPacketPtr);
+                pkt.p04 = g_SgPacketPtr;
                 pkt.w14 = n->w9C;
                 pkt.p38 = 0;
                 pkt.w18 = n->w78;

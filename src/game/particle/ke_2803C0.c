@@ -808,10 +808,10 @@ void KeThCp_Update(KeThCpUpdateArg *a)
     }
 }
 
-void KeThCp_Draw(KeThCp *cp, void *a1, void *a2, void *a3, u8 **pbuf, u64 a5, u64 a6, void *a7)
+void KeThCp_Draw(KeThCp *cp, void *a1, void *a2, void *a3, EE_PTR(u8) *pbuf, u64 a5, u64 a6, void *a7)
 {
     KeThDrawArg d;
-    u8 *cur = *pbuf;
+    u8 *cur = EE_GET(u8 *, *pbuf);
     KeDmaFields *prev = (KeDmaFields *)cur;
     KeThBP *o = EE_GET(KeThBP *, cp->head);
 
@@ -834,14 +834,14 @@ void KeThCp_Draw(KeThCp *cp, void *a1, void *a2, void *a3, u8 **pbuf, u64 a5, u6
         }
         o = EE_GET(KeThBP *, o->next);
     }
-    if (cur != *pbuf) {
+    if (cur != EE_GET(u8 *, *pbuf)) {
         DmaChannel *ch = sceDmaGetChan(2);
         *d.gifTag |= 0x8000;
         prev->id = 0x70;
         func_002DA610(0, 0);
         FlushCache(0);
-        sceDmaSend(ch, *pbuf);
-        *pbuf = cur;
+        sceDmaSend(ch, EE_GET(u8 *, *pbuf));
+        *pbuf = EE_PUT(cur);
     }
 }
 
@@ -1216,7 +1216,7 @@ void KeMdl_Draw(ScriptWork *base, s32 mdl_idx, ParticleColor16 *col_src, s32 pal
     draw.specular = specular;
     draw.geometry.tables.points = base->pts;
     draw.geometry.tables.normals = base->normals;
-    draw.workBuffer = EE_PUT(g_SgPacketPtr);
+    draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.textureOffsets.base.palette = paletteOffset;
     draw.uv.offset.u = u_off << 16;
     draw.uv.offset.v = v_off << 16;
@@ -1224,11 +1224,11 @@ void KeMdl_Draw(ScriptWork *base, s32 mdl_idx, ParticleColor16 *col_src, s32 pal
     draw.lightColors = EE_PUT(g_pppLightColors.vectors);
     draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
     draw.localMatrix = EE_PUT(base->m10);
-    draw.packet = EE_PUT(g_pppPacketPtr);
+    draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
     draw.textureOffsets.base.texture = 0;
     draw.x40 = 0;
     draw.x0A = 0;
-    g_pppPacketPtr = op1_md_draw(mdl, &draw);
+    g_pppPacketPtr = EE_PUT(op1_md_draw(mdl, &draw));
 }
 
 /* Builds the GS setup packet of the haze sprite in scratch memory and loads it, with the constants of
@@ -1866,7 +1866,7 @@ void KeBornPtPaired_Step(ScriptWork *base, const ParticlePairedPointKey *ev, T6_
     if (ev->position.classIndex == SCRIPT_CLASS_NONE || ev->direction.classIndex == SCRIPT_CLASS_NONE) {
         return;
     }
-    res = g_PppCurrentHeapMgr;
+    res = EE_GET(HeapMgr *, g_PppCurrentHeapMgr);
     directionGroup = (T6_LtGrp *)(ev->directionGroup * sizeof(T6_LtGrp) + (uptr)EE_GET(struct T6_LtGrp *, res->grp)); /* DEBT(CAST): preserve the EE add operand order for the direction group */
     nextPoint = SLOT_WORK(u16, base, ctx, 0);
     directionPoints = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, res->res)[directionGroup->res].pts);
@@ -2113,7 +2113,7 @@ void KeBornPtNrm_Step(ScriptWork *base, const ParticlePointEvent *event, T6_PrEn
         if (ev->position.classIndex == SCRIPT_CLASS_NONE || ev->direction.classIndex == SCRIPT_CLASS_NONE || ev->normal.classIndex == SCRIPT_CLASS_NONE) {
             return;
         }
-        res = g_PppCurrentHeapMgr;
+        res = EE_GET(HeapMgr *, g_PppCurrentHeapMgr);
         wk = SLOT_WORK(u16, base, ctx, 0);
         ent = &EE_GET(struct T6_LtGrp *, res->grp)[ev->groupIndex];
         ptr = EE_GET(T6_LtPt *, base->pts);

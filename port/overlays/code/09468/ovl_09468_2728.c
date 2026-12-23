@@ -156,7 +156,7 @@ static inline Vu0Vec ovl_fade(const void *v, const void *from, const void *to)
     return vu0m_addv(b, vu0m_scalev(vu0m_subv(vu0m_load(from), b, 4), vu0m_div(n.f[0], n.f[1]), 4), 4);
 }
 
-extern HeapMgr *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern float g_pppWorldMatrix[16];
 
@@ -230,9 +230,9 @@ void EgoWotPart_draw_cb(void *node, void *unused)
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
     g_pppPacketPtr = g_ovl_w_48;
-    g_PppCurrentHeapMgr = EE_GET(HeapMgr *, o->mgr);
+    g_PppCurrentHeapMgr = o->mgr;
     if (_pppRunPart(pobj, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = EE_GET(HeapMgr *, o->mgr);
+        g_PppCurrentHeapMgr = o->mgr;
         _pppAllFreePObject(pobj);
         msg[0] = EE_PUT(o);
         EgoWotPart_cleanup(msg);

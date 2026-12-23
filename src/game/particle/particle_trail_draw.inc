@@ -55,7 +55,7 @@
     sceVu0DivVector(&wk.colorStep, &wk.previous, seg);
     w = SLOT_WORK(ParticleTrail, base, ctx, 0);
     wk.shape.draw.flags = 0x80;
-    ref = &EE_GET(u32 *, g_PppCurrentHeapMgr->tbl)[ev->id];
+    ref = &EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl)[ev->id];
     if (!extended) {
         wk.shape.draw.field18 = 0;
         anm = DISC_PTR(ShapeAnimation, *ref);
@@ -147,8 +147,8 @@
         }
         VU0_KE_APPLY_MATRIX(&wk.projected[3], g_pppWorldViewMatrix, &wk.current);
         VU0_MUL_MATRIX(wk.projected, g_pppScreenMatrix, wk.projected);
-        wk.shape.draw.packet = EE_PUT(g_pppPacketPtr);
-        g_pppPacketPtr = op_shape_draw(shape, &wk.shape.draw);
+        wk.shape.draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
+        g_pppPacketPtr = EE_PUT(op_shape_draw(shape, &wk.shape.draw));
 #if TRAIL_GRADIENT
     skip:
 #endif

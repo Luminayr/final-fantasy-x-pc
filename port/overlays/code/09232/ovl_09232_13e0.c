@@ -25,4 +25,5 @@ int doom_miss_damage_update(void)
         MsSetDamage(D_01B007F0, D_01B00A48, 0);
         return 1;
     }
+    return 1;
 }

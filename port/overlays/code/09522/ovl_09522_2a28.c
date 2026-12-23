@@ -25,7 +25,7 @@ extern int g_ovl_75c;
 
 extern u8 g_ovl_b34;
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern void ego_sync_camera_and_pause(void);
 
@@ -49,7 +49,7 @@ int ego_effect_tick_hooked(void)
         return 0;
     }
     func_002B37A0();
-    g_PppCurrentHeapMgr = g_ovl_d1d0;
+    g_PppCurrentHeapMgr = EE_PUT(g_ovl_d1d0);
     g_ovl_48 = g_ovl_4c;
     ego_sync_camera_and_pause();
 

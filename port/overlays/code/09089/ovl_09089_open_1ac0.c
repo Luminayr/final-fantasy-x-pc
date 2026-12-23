@@ -13,7 +13,7 @@ extern unsigned char g_pppCameraMatrix[];
 
 extern unsigned char g_pppScreenMatrix[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern int D_01B005E0;
 
@@ -31,7 +31,7 @@ extern unsigned char D_01B00B28[];
 
 extern unsigned char D_01B00C38[];
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern EePtr D_01B005E8;
 
@@ -48,10 +48,10 @@ int spring_effect_draw(void)
     if (D_01B005E0 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = D_01B005F8;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B005F8);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B005E8);
+    g_pppPacketPtr = D_01B005E8;
     if (AtelGetEffectFlag(0) != 0) {
         timed_effect_ring_update(D_01B00A18);
         timed_effect_ring_update(D_01B00C38);

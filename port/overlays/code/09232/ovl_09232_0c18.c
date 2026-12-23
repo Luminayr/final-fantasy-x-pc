@@ -21,14 +21,14 @@ extern EePtr D_01B007B8;
 
 extern EePtr D_01B007EC;
 
-extern void *g_SgPacketPtr;
+extern EePtr g_SgPacketPtr;
 
 void doom_mdc_delhide_init(void)
 {
     op_mdc_size_get(EE_GET(struct Chr *, D_01B006A8), 2, 1);
     if (EE_GET(void *, D_01B007B8) == 0) {
         D_01B007B8 = D_01B007EC;
-        op_mdc_all_make_delhide(EE_GET(void *, D_01B007B8), EE_GET(struct Chr *, D_01B006A8), 2, g_SgPacketPtr);
+        op_mdc_all_make_delhide(EE_GET(void *, D_01B007B8), EE_GET(struct Chr *, D_01B006A8), 2, EE_GET(void *, g_SgPacketPtr));
     }
     D_01B00BDC = D_01B00BD8 = 0;
     D_01B00BE4 = D_01B00BE0 = 0x1CCC8;

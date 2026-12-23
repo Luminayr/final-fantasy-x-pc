@@ -43,13 +43,13 @@ extern char D_01B01FE8[];
 
 extern char D_01B01FF8[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppCameraMatrix;
 
 extern u8 g_pppScreenMatrix;
 
-extern void *g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
 extern int func_01B01380(char *, ...);
 
@@ -90,10 +90,10 @@ int luca_water_lines_update(void)
     if (D_01B004E8 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B00528;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B00528);
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
-    g_pppPacketPtr = EE_GET(void *, D_01B00510);
+    g_pppPacketPtr = D_01B00510;
     D_01B00518 = D_01B00514;
     if (AtelGetEffectFlag(0) != 0) {
         func_01B01418(0x20, 0x1A);

@@ -16,7 +16,7 @@ extern void MsEffectReady(int, int);
 
 extern int op_oef2_sound_cue_check(int);
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern int D_01B00044;
 
@@ -72,7 +72,7 @@ int energy_ray_short_pre_update(void)
         break;
     }
 
-    g_PppCurrentHeapMgr = D_01B17448;
+    g_PppCurrentHeapMgr = EE_PUT(D_01B17448);
     D_01B00048 = D_01B0004C;
     D_01B00A74++;
 

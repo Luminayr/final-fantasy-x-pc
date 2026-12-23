@@ -50,7 +50,7 @@ extern char D_01B04278[];
 
 extern char D_01B04288[];
 
-extern void *g_PppCurrentHeapMgr;
+extern EePtr g_PppCurrentHeapMgr;
 
 extern int g_pppPacketPtr;
 
@@ -69,7 +69,7 @@ int geosgano_escape_effect_update(void)
     if (D_01B007C0 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B007E8;
+    g_PppCurrentHeapMgr = EE_PUT(&D_01B007E8);
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
     g_pppPacketPtr = D_01B007C8;
