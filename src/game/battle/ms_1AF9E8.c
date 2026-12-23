@@ -747,7 +747,7 @@ void MsBtlReadCueManage(void)
     cont = 1;
     do {
         int idx = D_003172F0.f1750;
-        S2Cmd *q = &S2_CMDQ[idx];
+        BattleReadCue *q = &D_003172F0.readQueue[idx];
         int id = q->b1;
         BtlChr *c = MsGetChr(id);
 
@@ -854,7 +854,7 @@ void MsBtlReadCueManage(void)
 
 void MsBtlReadCueRegist(int a, int b, int c, int d, int e) {
     if (D_003172F0.f1751 < 0x20) {
-        S2Cmd *q = &S2_CMDQ[(D_003172F0.f1750 + D_003172F0.f1751) % 32];
+        BattleReadCue *q = &D_003172F0.readQueue[(D_003172F0.f1750 + D_003172F0.f1751) % 32];
 
         q->b0 = a;
         q->b1 = b;
@@ -906,6 +906,6 @@ void MsBtlReadCueRegistChrWeapon(int id, int mask)
 
 void MsBtlReadCueDone(void) {
     if (D_003172F0.f1751 != 0) {
-        D_003172F0.ent[D_003172F0.f1750].fA = 2;
+        D_003172F0.readQueue[D_003172F0.f1750].b2 = 2;
     }
 }

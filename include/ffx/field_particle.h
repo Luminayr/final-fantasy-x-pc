@@ -86,9 +86,7 @@ extern void rcbgPreAddFp(int a);
 extern int MsBattleGetNum(void);
 extern void *rcefObjNew(void);
 extern void rcefObjInit(void *p);
-extern void rcefTaskCtrlAdd(W3Task *t, W3Task *n);/* DEBT(CAST): the 32 twelve-byte command records at D_003172F0 + 0x15D0 (GameState.ent starts 8 bytes earlier) */
-typedef struct S2Cmd { u8 b0, b1, b2, b3, b4, pad5; u16 h6; int w8; } S2Cmd;
-#define S2_CMDQ ((S2Cmd *)((u8 *)&D_003172F0 + 0x15D0))
+extern void rcefTaskCtrlAdd(W3Task *t, W3Task *n);
 extern void MsBtlReadCueManage(void);typedef struct S2RecTail { u8 pad0[0x5B0]; struct { u8 b0; u8 pad1[0x23]; } e[3]; } S2RecTail;
 extern void MsAtelCameraPriority(int a, int b, int c, int d);extern char g_RcbgLoadSrcFileName[], g_RcbgPreSrcFileName[];
 extern float eff_sin_t[];

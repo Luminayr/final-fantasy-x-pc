@@ -175,6 +175,9 @@ typedef struct BattleInventoryLists {
 /* Game/system work area at D_003172F0 (0x2148 bytes).
    DEBT(NAME): was "SysCfg" (w4) and "GameState" (w5) for the same global; merged. Member names are offset
    placeholders. Many small globals between 0x3172F0 and 0x319438 (g_BtlCameraState, g_BtlDebugCameraSleepOn, ...) alias members of it. */
+/* A file the battle still has to read (MsBtlReadCueRegist) */
+typedef struct BattleReadCue { u8 b0, b1, b2, b3, b4, pad5; u16 h6; int w8; } BattleReadCue;
+
 typedef struct GameState {
     u8 pad0[0x10];
     s8 battlePhase;
@@ -298,8 +301,9 @@ typedef struct GameState {
     u8 pad15B0[0x10];
     s32 commandGil;
     s32 mimicGil;
-    struct SysEnt { void *handle; s32 w4; u8 pad8[2]; u8 fA; u8 padB; } ent[32]; /* DEBT(TYPE): count guessed */
-    u8 pad1748[8];
+    void *effectMemory; /* allocated by the script, freed with the battle */
+    s32 effectMemorySize;
+    BattleReadCue readQueue[32]; /* a ring: f1750 first, f1751 entries */
     u8 f1750;
     u8 f1751;
     u8 f1752;
