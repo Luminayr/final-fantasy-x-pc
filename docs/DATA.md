@@ -5,7 +5,7 @@ addresses and layouts, but not their contents. The program fills them at start f
 
     const char *error = ffxLoadExecutableFile(path);      /* port/include/ee_data.h; checks the SHA1 */
 
-Nothing calls this yet, because the port has no `main`. It must run before any code of the game.
+`port/platform/main.c` calls it, or `ffxLoadExecutable` with the file from the disc image, before any code of the game.
 
 The conversion happens at run time and not in the build, so that a compiled program holds no game data either.
 
@@ -13,9 +13,9 @@ The conversion happens at run time and not in the build, so that a compiled prog
 
 | Class | Number | Storage |
 |---|---|---|
-| image | 3655 | its original address inside `ffxImage`, a block of 48 MB for the PS2 addresses from 0 |
-| converted | 455 | its own, in `ffxObjects`, because it contains addresses and is larger on a 64-bit host |
-| alias | 194 | a label inside a converted object: the place of that member in the host layout |
+| image | 3705 | its original address inside `ffxImage`, a block of 48 MB for the PS2 addresses from 0 |
+| converted | 451 | its own, in `ffxObjects`, because it contains addresses and is larger on a 64-bit host |
+| alias | 179 | a label inside a converted object: the place of that member in the host layout |
 | found | 6 | converted, without a declaration: only a pointer of a known type leads there |
 | refused | 0 | none; the link fails for a variable that cannot be converted safely |
 
@@ -27,7 +27,8 @@ address, such as `0x01D57300`.
 ## Addresses
 
 - **Pointers and `uptr`** become host pointers: to a function, to a member of a converted object, or into the image. Values
-  below `0x100000` stay numbers, and hardware addresses stay as they are (`g_SceDmaChannelTable`).
+  below `0x100000` stay numbers. Addresses of the scratchpad and of hardware registers lead to their storage, see
+  [PLATFORM.md](PLATFORM.md).
 - **Disc words** (`DISC_WORD`, `u32`) keep the 32-bit PS2 address. `DISC_PTR` and `DISC_ADDR` translate with `ffxHostAddress` and
   `ffxEeAddress`. Loading an image below 4 GB is not possible on macOS arm64, where the first 4 GB cannot be mapped.
 - A host pointer outside the image, the converted objects and the function table has no 32-bit address, and `DISC_ADDR` stops the
@@ -43,6 +44,18 @@ address, such as `0x01D57300`.
 
 Both need the original executable in `DECOMP/baserom`; `gen_data.py` needs libclang. A normal build needs neither.
 `--scan FILE` keeps the parsed declarations; delete the file after a change of a declaration.
+
+**Run `gen_data.py` after every change of a structure that a converted object uses.** Nothing else notices the old layout: the
+program then runs with members of that object in the wrong places.
+
+Other tools for the same kind of mistake. All print suspects, not errors:
+
+| Tool | Finds |
+|---|---|
+| `tools/size_check.py` | sizes, strides and offsets that a structure with pointers has only on the PS2 |
+| `tools/view_check.py` | casts between two structures that lie over each other only on the PS2 |
+| `tools/name_offset_check.py` | structures whose members are not where their names (`f1C`) say |
+| `tools/layouts.py` | the layouts of all structures on the EE and on the host, for the others |
 
 `gen_data.py` parses all sources for a 32-bit MIPS target and for the four hosts, and compares the layouts. It writes
 `port/data/ee_symbols.S` (the symbols) and `port/data/ee_tables.c` (address, size and members of each converted object, and the
@@ -60,8 +73,8 @@ The generated files are the same for all hosts. New code must keep it so: no bit
 ## Known gaps
 
 - Views of a structure with fixed offsets (`u8 pad[0x1FF8]`, `p + 0x14`, `id * 0xC50`) are wrong if the structure has pointers.
-  `gen_data.py` reports a cast of a variable to such a view, but not one of a pointer that was passed around.
+  `gen_data.py` reports a cast of a variable to such a view, but not one of a pointer that was passed around; the tools above
+  find most of those.
 - `D_00370918` is declared as bytes. From `0x370958` its range holds a second table of particle operations, which no compiled
   code names. If an overlay uses it, it needs a declaration.
-- The hardware pointers of `g_SceDmaChannelTable` need a replacement of the DMA functions.
 - Overlays are not compiled yet. Their own data, and their declarations of these variables, have not been checked.

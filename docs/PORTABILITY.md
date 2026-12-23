@@ -61,6 +61,17 @@ buffer. A host renderer replaces these packets.
   layouts differ once pointers have 8 bytes, so the p1 model renderers need one common type.
 - Overlay code that steps through structures by a constant, such as `idx * 0x30`, `<< 8` or `* 0x150`, is wrong if the structure has pointers.
 
+**Vectors on the stack.** Many functions write a whole quadword to a vector. The EE compiler gives every array and every variable whose
+address is taken a slot of 16 bytes, so `float v[3]`, or even `float value`, is large enough there and too small elsewhere. Such a local
+needs four elements. This is not true for members of structures: there a fourth element moves everything behind it.
+
+**No NaN, no infinity.** On the EE, 0 times anything is 0. The game leaves the w of vectors unset and multiplies it by 0. The C versions
+of the VU0 helpers do the same; plain C expressions do not.
+
+**Leftover values.** Halves of unions, w components and return values that nobody set hold what was there before. The game's course must
+not depend on them. To test it, build once with `-ftrivial-auto-var-init=zero` and once with `=pattern`, run both with the same pad
+script and `--clock`, and compare the logs. `tools/compare_builds.py` finds the source file that makes the difference.
+
 **Overlay addresses.** `ovl_09246_24f8.c` and `ovl_09317_32e0.c` build addresses from `0x01B00000` plus an offset. A host needs symbols.
 All battle overlays load at that address, and many define functions with the same name, so each one needs its own scope.
 

@@ -145,6 +145,7 @@ int main(int argc, char **argv)
     if (ffxOptions.hangSeconds > 0) {
         hostStartWatchdog(watch);
     }
+    ffxLog("the memory of the PS2 begins at %p", (void *)ffxImage);
     Sg_Main(1, arguments);
     ffxStop("Sg_Main returned");
     return 0;
