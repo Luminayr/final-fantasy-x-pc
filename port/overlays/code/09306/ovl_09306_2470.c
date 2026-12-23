@@ -112,6 +112,7 @@ static __inline__ void set_parent(NodeMessage *msg, EgoNode *parent)
 
 void ego_swallow_pull_start(Effect_09306 *effect)
 {
+    EE_ARGUMENT(effect);
     EePtr task[3];
     NodeMessage message;
     {

@@ -7,6 +7,7 @@ void func_01B03E08(void *);
 
 void func_01B03DC0(void *msg)
 {
+    EE_ARGUMENT(msg);
     int ret;
 
     func_01B03E08(msg);

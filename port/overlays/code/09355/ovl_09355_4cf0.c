@@ -101,6 +101,7 @@ static inline void copy_vec(P8Point *dst, P8Point *src)
 
 void effect_chr_path_start(P8CharacterPath *a0, int a1, P8Point *a2, int a3, float f12, float f13, float f14)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a2);
     P8Point v00;
     P8Point v10;
     int id;
@@ -145,6 +146,7 @@ void effect_chr_path_start(P8CharacterPath *a0, int a1, P8Point *a2, int a3, flo
 
 void effect_chr_path_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     P8Point pos;
     P8CharacterPath *s0 = EE_GET(void *, a0->arg.work);
     int r;

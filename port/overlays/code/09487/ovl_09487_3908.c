@@ -32,6 +32,7 @@ extern HeapMgr D_01B007B8;
 
 int death_fury_ppp_step_part(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float s;
 
     s = D_01B00748 * D_01B00764;

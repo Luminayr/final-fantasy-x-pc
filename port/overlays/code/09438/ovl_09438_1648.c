@@ -298,6 +298,7 @@ void effect_clear_pause(void);
 
 void shooting_star_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     SceneWork_09438 *w = EE_GET(SceneWork_09438 *, D_01B09058);
     int r;
 
@@ -316,6 +317,7 @@ void shooting_star_script_task(P8Task *a0)
 
 void shooting_star_particle_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     SceneWork_09438 *w = EE_GET(SceneWork_09438 *, D_01B09058);
     int r;
 
@@ -377,6 +379,7 @@ void shooting_star_afterimage_fade(void)
 
 void shooting_star_dash_step(EffectScript *command)
 {
+    EE_ARGUMENT(command);
     float pos[4];
     float rot[4];
     float ofs[4];
@@ -464,6 +467,7 @@ void shooting_star_emit_skid_dust(void)
 
 void shooting_star_skid_step(EffectScript *command)
 {
+    EE_ARGUMENT(command);
     float pos[4];
     SceneWork_09438 *w = EE_GET(SceneWork_09438 *, D_01B09058);
     float *p1;

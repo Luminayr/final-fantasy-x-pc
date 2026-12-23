@@ -185,6 +185,7 @@ int func_01B00718(void)
 
 void salvage_light_part0_start(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01020(D_01B01390, D_01B005E4);
     g_PppCurrentHeapMgr = &D_01B004B0;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B004A8)->parts)))[0]))), 1);
@@ -207,6 +208,7 @@ void salvage_light_part0_start(Slot80 *p)
 
 int salvage_light_part0_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     if (D_01B005E8.frame < 0x9C) {
         float pos[4];
         pos[0] = 0.0f;
@@ -240,6 +242,7 @@ int salvage_light_part0_update(Slot80 *p)
 
 int salvage_light_part0_end(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01020(D_01B013B8, D_01B005E4);
     Sg_PLightDispose();
     g_PppCurrentHeapMgr = &D_01B004B0;
@@ -249,6 +252,7 @@ int salvage_light_part0_end(Slot80 *p)
 
 int salvage_light_part1_start(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01020(D_01B013D0, D_01B005E4);
     g_PppCurrentHeapMgr = &D_01B004B0;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B004A8)->parts)))[1]))), 1);
@@ -265,6 +269,7 @@ int salvage_light_part1_start(Slot80 *p)
 
 int salvage_light_part1_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -283,6 +288,7 @@ int salvage_light_part1_update(Slot80 *p)
 
 int salvage_light_part1_end(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01020(D_01B013E8, D_01B005E4);
     Sg_PLightDispose();
     g_PppCurrentHeapMgr = &D_01B004B0;

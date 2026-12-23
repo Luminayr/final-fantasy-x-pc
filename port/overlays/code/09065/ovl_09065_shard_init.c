@@ -77,6 +77,7 @@ static float op_deg_get_5(float *, float, float, float, float) __asm__(PORT_SYMB
 
 void opus_shards_init(P4SrcModel *src, P4Shards *dst, P4Param *prm)
 {
+    EE_ARGUMENT(src); EE_ARGUMENT(dst); EE_ARGUMENT(prm);
     P4SrcTri *t = src->tri;
     P4Shard *e = dst->shard;
     s16 *vtx;

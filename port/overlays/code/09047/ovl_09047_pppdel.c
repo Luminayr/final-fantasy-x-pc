@@ -149,6 +149,7 @@ void func_01B0AA50(EgoPartRef *);
 
 void func_01B0B5E0(EgoNdPart *obj)
 {
+    EE_ARGUMENT(obj);
     EgoPartRef ref;
 
     ref.obj = EE_PUT(obj);

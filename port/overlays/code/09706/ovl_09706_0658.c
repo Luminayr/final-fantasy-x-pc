@@ -39,6 +39,7 @@ extern int sceGsExecLoadImage(void *, void *);
 
 void title_vram_swap_draw_cb(void *arg0, void *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     sceGsSetDefStoreImage(D_01B01650, 0x2E00, 4, 0, 0, 0, 0x100, 0x100);
     FlushCache(0);
     sceGsExecStoreImage(D_01B01650, EE_GET(void *, D_01B0040C));

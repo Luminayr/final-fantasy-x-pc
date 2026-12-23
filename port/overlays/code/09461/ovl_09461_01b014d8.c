@@ -110,6 +110,7 @@ void *op_shape_draw(void *, ShapeDrawParams *);
 
 void stone_breath_particles_draw_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float mat00[16];
     float mat40[16];
     float mat80[16];

@@ -37,6 +37,7 @@ extern void func_01B03788(void *, int);
 
 void effect_debug_spline_editor(float *a0, Vec4_09232_3858 *pts, int count)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(pts);
     float mtx[16];
     Vec4_09232_3858 *p;
 

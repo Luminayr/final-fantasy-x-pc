@@ -96,6 +96,7 @@ extern void EgoListItm_unlink(void *);
 
 void elemental_shift_scene_task(Task09386 *a0)
 {
+    EE_ARGUMENT(a0);
     union {
         Args24 a24;
         Args0D a0d;

@@ -27,6 +27,7 @@ int func_002DA610(int, int);
 
 void opus_scanline_sprites_draw_split(u_long64 *tex0, int alpha)
 {
+    EE_ARGUMENT(tex0);
     u_long64 *pkt;
     P4Sprite *verts;
     P4Sprite *s;

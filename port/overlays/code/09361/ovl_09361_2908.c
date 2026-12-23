@@ -596,6 +596,7 @@ static __inline__ void call_cb68(void *a0)
 
 void cross_cleave_scene_task(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     Ovl9361Ctx *ctx = (Ovl9361Ctx *)EE_GET(void *, arg[1]);
     Ovl9361B00 *b00 = &D_01B00900;
     EgoIVec *f00 = D_01B00F00;

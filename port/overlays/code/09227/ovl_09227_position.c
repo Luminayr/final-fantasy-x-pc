@@ -11,6 +11,7 @@ extern float D_01D01530[4];
 
 void swallow_eval_pull_pos(float *p, float scale)
 {
+    EE_ARGUMENT(p);
     sceVu0ScaleVector(p, D_01D01520, scale);
     p[0] += D_01D01530[0];
     p[1] += D_01D01530[1] + D_01D01510;

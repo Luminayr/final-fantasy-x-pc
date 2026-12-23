@@ -157,6 +157,7 @@ extern P8PObj *effect_list_iter_get(P8List *);
 
 s32 particle_mgr_update_gated(P8PppMgr *manager, u8 *packet)
 {
+    EE_ARGUMENT(manager); EE_ARGUMENT(packet);
     float mat[4][4];
     float id_mat[4][4];
     float vec[4];

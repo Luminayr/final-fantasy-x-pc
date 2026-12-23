@@ -156,6 +156,7 @@ typedef struct EgoPartColArg {
 
 void EgoNdPart_set_delay(EgoPartControl *a)
 {
+    EE_ARGUMENT(a);
     EgoNdPart *obj = EE_GET(EgoNdPart *, a->obj);
 
     obj->delay = a->val;
@@ -163,6 +164,7 @@ void EgoNdPart_set_delay(EgoPartControl *a)
 
 void EgoNdPart_set_active(EgoPartControl *a)
 {
+    EE_ARGUMENT(a);
     EgoNdPart *obj = EE_GET(EgoNdPart *, a->obj);
 
     if (a->val) {
@@ -174,6 +176,7 @@ void EgoNdPart_set_active(EgoPartControl *a)
 
 void EgoNdPart_start_color_fade(EgoPartColArg *a)
 {
+    EE_ARGUMENT(a);
     EgoNdPart *obj = EE_GET(EgoNdPart *, a->obj);
     float k = 1.0f / 4096.0f;
 

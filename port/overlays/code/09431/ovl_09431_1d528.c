@@ -43,6 +43,7 @@ typedef union {
 
 void total_annihilation_laser_start(u8 *obj, void *source, void *target)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(source); EE_ARGUMENT(target);
     InitArgs msg;
     u8 *ring = obj + 0x6C0;
     u8 *anchor = obj + 0xB50;

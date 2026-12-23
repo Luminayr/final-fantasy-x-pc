@@ -70,6 +70,7 @@ extern void EgoListItm_unlink(EePtr *);
 
 void leaping_swing_delay_task(EgoTaskCall *arg)
 {
+    EE_ARGUMENT(arg);
     Ovl9316Ctx *ctx = (Ovl9316Ctx *)EE_GET(void *, arg->context);
     EePtr m_end;
 

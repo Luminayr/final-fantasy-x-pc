@@ -275,6 +275,7 @@ static __inline__ void wrap_ang_9351(float *p, float d)
 
 void hellfire_targets_lift_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float mat[16];
     float v0[4];
     float v1[4];

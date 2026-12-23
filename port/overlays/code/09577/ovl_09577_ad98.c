@@ -177,6 +177,7 @@ void sceVu0CopyVector(void *, void *);
 
 void EgoVecStk_consume(EgoConsume *arg)
 {
+    EE_ARGUMENT(arg);
     ConsumeRingSegments(arg);
 }
 
@@ -186,6 +187,7 @@ void func_01B0AE18(void)
 
 void EgoVecStk_visit(EgoShortVisit *m)
 {
+    EE_ARGUMENT(m);
     EgoVisitShortChildren(m);
     if (m->done & 1) {
         EgoSourceRing *o = (EgoSourceRing *)EE_GET(EgoNode *, m->cur);

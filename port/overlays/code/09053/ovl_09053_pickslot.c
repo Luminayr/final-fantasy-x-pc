@@ -33,6 +33,7 @@ int MsRnd(void);
 
 int effect_targets_pick_weighted_hits(s8 *out)
 {
+    EE_ARGUMENT(out);
     int weight[8];
     s8 pool[256];
     int total = D_01B005A0.total;

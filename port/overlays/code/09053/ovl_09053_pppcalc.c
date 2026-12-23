@@ -149,6 +149,7 @@ static __inline__ void copy_vec(P8Vec *dst, const P8Vec *src)
 
 int particle_mgr_update(P8PppMgr *manager, void *arg1)
 {
+    EE_ARGUMENT(manager); EE_ARGUMENT(arg1);
     P8Mtx m;
     P8Mtx unit;
     P8Vec v;

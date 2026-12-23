@@ -51,6 +51,7 @@ struct Vec4;
 
 int ss_liki_bubble_update(PtPool_09533_16c0 *pool)
 {
+    EE_ARGUMENT(pool);
     float pos[4];
     float dir[4];
     int i;

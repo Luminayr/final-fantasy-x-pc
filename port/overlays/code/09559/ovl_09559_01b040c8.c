@@ -24,6 +24,7 @@ void effect_debug_error_screen(int, char *, int);
 
 void effect_camera_roll_step_checked(CameraRoll *a0, float *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     switch (a0->mode) {
         case 0:
             break;

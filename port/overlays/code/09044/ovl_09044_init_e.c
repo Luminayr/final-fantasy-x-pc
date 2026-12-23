@@ -11,6 +11,7 @@ void func_01B00DD8(void)
 
 int opus_ovl_part_find_cfg(void *sub)
 {
+    EE_ARGUMENT(sub);
     Oef2Hdr *env = D_00703E24;
     int i;
 

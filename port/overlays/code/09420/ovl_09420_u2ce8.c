@@ -21,6 +21,7 @@ int func_01B03858(char *, ...);
 
 void geosgano_pole_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx;
 
     func_01B03858(D_01B045F8, D_01B01258);

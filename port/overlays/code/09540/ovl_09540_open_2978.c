@@ -25,6 +25,7 @@ int func_002EFD78(void);
 
 int kilika_port_smoke_vib_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx;
     float s;
 

@@ -38,6 +38,7 @@ float angle_table_sample_smooth(float *, s32, int, float);
 
 void effect_camera_track_step_orbit(EffectTrack *tr, float *dst)
 {
+    EE_ARGUMENT(tr); EE_ARGUMENT(dst);
     float m[4][4];
     float rot[4];
     float vec[4];
@@ -73,6 +74,7 @@ void effect_camera_track_step_orbit(EffectTrack *tr, float *dst)
 
 void effect_camera_track_step_orbit_eased(EffectTrack *tr, float *dst)
 {
+    EE_ARGUMENT(tr); EE_ARGUMENT(dst);
     float m[4][4];
     float rot[4];
     float vec[4];

@@ -9,6 +9,7 @@ extern void effect_task_free(void *);
 
 void voice_start_task(void *t)
 {
+    EE_ARGUMENT(t);
     if (MsVoiceStart() == 0) {
         g_54bc = 1;
         effect_task_free(t);

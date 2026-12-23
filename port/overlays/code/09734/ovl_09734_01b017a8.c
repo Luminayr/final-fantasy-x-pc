@@ -48,6 +48,7 @@ extern int _pppRunPart(struct PppMngFull *, int);
 
 int doom_finger_beam_part0_update(struct PppMngFull *a0)
 {
+    EE_ARGUMENT(a0);
     float m0[4][4];
     float m1[4][4];
     float v0[4];

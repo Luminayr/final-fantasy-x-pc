@@ -60,6 +60,7 @@ extern int particle_mgr_update(void *, void *);
 
 void sonic_wings_main_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     int r0;
     int r1;
 

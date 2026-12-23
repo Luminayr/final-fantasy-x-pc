@@ -62,6 +62,7 @@ void effect_copy_screen_camera_mtx(float [4][4], float [4][4]);
 
 void shape_draw_object_list(EffectMotObj *obj, float mtx[4][4], int count)
 {
+    EE_ARGUMENT(obj);
     float m[4][4] __attribute__((aligned(16)));
     float rot[4][4] __attribute__((aligned(16)));
     float wld[4][4] __attribute__((aligned(16)));

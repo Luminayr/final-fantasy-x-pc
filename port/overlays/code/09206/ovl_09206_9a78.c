@@ -75,6 +75,7 @@ void MsCameraSetRoll(int, float);
 
 void effect_camera_update(EffectCamera *a0)
 {
+    EE_ARGUMENT(a0);
     EffectVec v0;
     EffectVec v1;
 

@@ -232,6 +232,7 @@ static inline void build_blur_pkt(BlurPktParams_09647_01b07360 *p)
 
 void EgdBlur_visit(Ovl09647Ctx *arg0)
 {
+    EE_ARGUMENT(arg0);
     BlurPktParams_09647_01b07360 p;
     s32 dbIdx;
     EgdBlur *s1;

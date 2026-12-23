@@ -100,6 +100,7 @@ extern void EgoBgVal_start_fade(void *);
 
 void waterga_start(Arg09140 *arg0)
 {
+    EE_ARGUMENT(arg0);
     union {
         EePtr m0[10];
         Args3_09140_1818 c540;

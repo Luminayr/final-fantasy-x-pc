@@ -105,6 +105,7 @@ extern void sceVu0CopyVector(void *, void *);
 
 void EgoWotPart_start_scale_lerp(Msg2A18 *m)
 {
+    EE_ARGUMENT(m);
     Ovl9468Node *o = EE_GET(Ovl9468Node *, m->obj);
     u16 h;
     o->col30[0] = (float)o->particle.scale[0] * (1.0f / 4096.0f);

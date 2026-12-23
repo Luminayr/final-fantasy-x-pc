@@ -218,6 +218,7 @@ extern void spare_change_uw_coin_hit_cb(ParticleProjectile *);
 
 void spare_change_uw_throw_coins_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Vec4 v00;
     Vec4 v10;
     Vec4 v20;

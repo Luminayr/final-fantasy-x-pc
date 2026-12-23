@@ -138,6 +138,7 @@ extern int MsCameraResetMove(s32, int);
 
 void EgoCam_start_depth_ramp(CameraRange *a)
 {
+    EE_ARGUMENT(a);
     u8 *obj = EE_GET(void *, a->object);
     if (a->mode < 2) {
         float cur = *(float *)(obj + 0x68);
@@ -153,6 +154,7 @@ void EgoCam_start_depth_ramp(CameraRange *a)
 
 void EgoCam_set_flag(CameraFlag *a)
 {
+    EE_ARGUMENT(a);
     u8 *obj = EE_GET(void *, a->object);
     if (a->set != 0) {
         *(u32 *)(obj + 0x130) |= (1 << a->shift);
@@ -163,6 +165,7 @@ void EgoCam_set_flag(CameraFlag *a)
 
 int EgoCam_init(CameraInit *a)
 {
+    EE_ARGUMENT(a);
     EgoCam *n = EE_GET(void *, a->object);
     EgoCam *p = EE_GET(void *, a->parent);
     u8 *v;

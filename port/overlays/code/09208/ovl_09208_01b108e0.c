@@ -174,6 +174,7 @@ static inline void call_3cc8(void *a, void *b)
 
 void EgoTgts_visit_fall(Ctx108E0 *a0)
 {
+    EE_ARGUMENT(a0);
     float pos[4];
     EgoTgtsView *s2 = EE_GET(EgoTgtsView *, a0->node);
 
@@ -247,6 +248,7 @@ void EgoTgts_visit_fall(Ctx108E0 *a0)
 
 void EgoTgts_push_front(Arg10B80 *a0)
 {
+    EE_ARGUMENT(a0);
     EgoTgtsView *v0 = EE_GET(EgoTgtsView *, a0->obj);
     EgoTgtsView *a1 = EE_GET(EgoTgtsView *, a0->parent);
     a1->prev = EE_PUT(v0);

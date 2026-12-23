@@ -131,6 +131,7 @@ typedef struct {
 
 void EgoThCst_sample_pos(ParticlePositionQuery *a)
 {
+    EE_ARGUMENT(a);
     ParticleNode *o = EE_GET(ParticleNode *, a->particle);
     ParticlePath *path = EE_GET(struct ParticlePath *, o->pathState.path);
     int idx = (int)(a->sampleTime / EE_GET(struct ParticlePathTiming *, o->p40)->samplePeriod);

@@ -171,6 +171,7 @@ extern int fn_ovl_0bd0(void);
 
 void drain_beam_emit_return_orbs(BeamWork *work)
 {
+    EE_ARGUMENT(work);
     sceVu0FVECTOR vec;
     int type;
     int count;

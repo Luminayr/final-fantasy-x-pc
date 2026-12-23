@@ -38,6 +38,7 @@ static __inline__ void start_part(HeapMgr *env, Slot80 *p, EePtr *envslot)
 
 int blaster_hit_part_start(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     start_part(&D_01B00768, p, &g_PppCurrentHeapMgr);
     Ch_OptposGet(EE_GET(struct Chr *, D_01B008B0), 0x10, &p->pose.position.x);
     {

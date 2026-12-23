@@ -31,6 +31,7 @@ extern void effect_sound_stream_cue(void *, s32, s32);
 
 s32 ifrit_summon_init(void *a0)
 {
+    EE_ARGUMENT(a0);
     D_01B0A9B8 = EE_PUT(a0);
     effect_targets_init_battle(EE_PUT(a0));
     effect_save_screen_color();

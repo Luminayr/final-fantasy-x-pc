@@ -71,6 +71,7 @@ static inline void add_angle(float *p, float d)
 
 void blizzaga_fury_main_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     int r = effect_motion_seq_update(&g_ovl_52e8);
 
     add_angle(&g_ovl_ang, 0.15707963705062866f);

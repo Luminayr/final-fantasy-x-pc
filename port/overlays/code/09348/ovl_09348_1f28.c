@@ -194,6 +194,7 @@ extern void effect_task_free(void *);
 
 void ifrit_summon_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     PartScene9348 *s = EE_GET(PartScene9348 *, D_01B0AB88);
     s32 r;
 

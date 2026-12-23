@@ -165,6 +165,7 @@ extern void effect_sound_follower_start(P8SoundFollower *, void *, void *, int);
 
 void boss_flash_death_burst_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     unsigned char *mgr;
     OvlObj_09369_0d18 *obj;
     OvlColor *c;

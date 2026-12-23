@@ -52,6 +52,7 @@ void sceVu0MulMatrix(void *, void *, void *);
 
 int geosgano_absorb_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03858(D_01B044A8, D_01B01258);
     g_PppCurrentHeapMgr = &D_01B00880;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00878)->parts)))[12]))), 1);
@@ -70,6 +71,7 @@ int geosgano_absorb_init(Slot80 *p)
 
 int geosgano_absorb_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int cnt;
 
     Ch_ElemGetPos(EE_GET(struct Chr *, D_01B01254), 0xB, 0, (struct Vec4 *)&p->pose.position.x);

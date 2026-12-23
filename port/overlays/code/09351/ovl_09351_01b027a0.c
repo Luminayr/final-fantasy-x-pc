@@ -310,6 +310,7 @@ void hellfire_hand_flames_start(void)
 
 void hellfire_bezier_beams_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     float v00[4];
     BeamPath *beam = EE_GET(ParticleScene9351 *, D_01B0E828)->beams;
     s32 done = 0;

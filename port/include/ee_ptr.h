@@ -9,6 +9,7 @@
  *   EE_GET(type, word)         the pointer, of the given type
  *   EE_PUT(pointer)            the word for a pointer, a function or an array
  *   EE_STEP(type, word, + 1)   word += 1 and its new value; EE_STEP_AFTER: its old one
+ *   EE_ARGUMENT(name)          at the start of a function: tables of callbacks give a pointer as an int, and the caller cannot know
  *   EE_WIDE(word)              the pointer as uptr, for functions of the game that take an address as a number */
 typedef unsigned int EePtr;
 
@@ -42,6 +43,8 @@ static __inline__ EePtr ffxPutPointer(const void *pointer)
     __extension__({ EePtr *word_ = &(word); type value_ = EE_GET(type, *word_) change; *word_ = EE_PUT(value_); value_; })
 #define EE_STEP_AFTER(type, word, change) \
     __extension__({ EePtr *word_ = &(word); type value_ = EE_GET(type, *word_); *word_ = EE_PUT(value_ change); value_; })
+#define EE_ARGUMENT(name) \
+    do { if ((__UINTPTR_TYPE__)(name) >> 32 == 0 && (name) != 0) (name) = (__typeof__(name))ffxGetPointer((EePtr)(__UINTPTR_TYPE__)(name)); } while (0)
 #define EE_WIDE(word) ((__UINTPTR_TYPE__)ffxGetPointer((EePtr)(word)))
 
 /* EE_PTR(type) is a pointer to `type`; EE_FN(type) has a type that is a pointer already, for a function. For the tools that parse

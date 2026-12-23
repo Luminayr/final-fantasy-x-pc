@@ -166,6 +166,7 @@ extern void animated_trail_init(AnimatedTrail *, ShapeAnimation *, float *);
 
 void drain_beam_launch_setup(BeamWork *work)
 {
+    EE_ARGUMENT(work);
     sceVu0FMATRIX mat;
     sceVu0FVECTOR p0;
     sceVu0FVECTOR p1;

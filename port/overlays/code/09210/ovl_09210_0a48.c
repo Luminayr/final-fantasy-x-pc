@@ -56,6 +56,7 @@ extern void effect_task_terminate_after_delay(P8Task *);
 
 void effect_motion_particles_hide_caster_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     int a;
     int b;
 

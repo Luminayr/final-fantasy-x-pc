@@ -146,6 +146,7 @@ extern void effect_target_set_visible_appear(s32, s32);
 
 void shooting_star_eject_flight_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     SceneWork_09438 *work = EE_GET(SceneWork_09438 *, D_01B09058);
     float *vel;
     float *pos;

@@ -57,6 +57,7 @@ extern void func_01B0BCD0(void *);
 
 void razzia_lance_aura_task(Arg40D0 *arg)
 {
+    EE_ARGUMENT(arg);
     Obj40D0 *o = EE_GET(Obj40D0 *, arg->obj);
     float col[4];
     union {

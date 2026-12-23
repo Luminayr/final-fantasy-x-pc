@@ -24,6 +24,7 @@ int func_01B016A8(void)
 
 int geosgano_absorb2_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03858(D_01B04448, D_01B01258);
     g_PppCurrentHeapMgr = &D_01B00880;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00878)->parts)))[13]))), 1);

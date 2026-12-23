@@ -17,6 +17,7 @@ extern void effect_copy_screen_camera_mtx(void *, void *);
 
 void zanmato_screen_slash_diag_sync_cam(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     u8 m0[0x40];
     u8 m1[0x40];
     float v[4];

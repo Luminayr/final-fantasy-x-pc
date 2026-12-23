@@ -37,6 +37,7 @@ extern void func_01B20968(void *);
 
 void total_annihilation_missile_start(u8 *obj, void *position, void *orientation, int angle, int kind, void *target, u8 *source, void *owner, float intensity)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(position); EE_ARGUMENT(orientation); EE_ARGUMENT(target); EE_ARGUMENT(source); EE_ARGUMENT(owner);
     float vec[4];
     EePtr msg[12];
     EePtr *p;

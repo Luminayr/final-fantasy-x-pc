@@ -7,6 +7,7 @@ extern void EIntr(void);
 
 void ego_mtx_mul(void *dst, void *m1, void *m2)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(m1); EE_ARGUMENT(m2);
     void *b = m2;
     void *a = m1;
     void *d = dst;

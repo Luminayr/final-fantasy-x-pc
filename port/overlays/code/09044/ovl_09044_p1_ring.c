@@ -52,6 +52,7 @@ void opus_arc_emit(P1Ring *, P1Sub *);
 
 void opus_arc_emit(P1Ring *ring, P1Sub *src)
 {
+    EE_ARGUMENT(ring); EE_ARGUMENT(src);
     P1RingEnt *e;
 
     e = ring->ent;

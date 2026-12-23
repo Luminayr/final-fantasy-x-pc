@@ -195,6 +195,7 @@ extern void EgoListItm_unlink(void *);
 
 void power_wave_caster_motion_task(EgoPairTask9622 *s0)
 {
+    EE_ARGUMENT(s0);
     EePtr args[10];
     EePtr m30[1];
     EgoPair9622 *s4 = EE_GET(EgoPair9622 *, s0->work);

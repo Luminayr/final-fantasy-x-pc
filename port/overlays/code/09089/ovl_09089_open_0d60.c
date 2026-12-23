@@ -13,6 +13,7 @@ extern void mtx_look_dir(void *, void *);
 
 void lake_build_surface_mtx_bone3(void *out, void *a1, float f0, float f1)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(a1);
     float m0[4][4];
     float m1[4][4];
     float m2[4][4];

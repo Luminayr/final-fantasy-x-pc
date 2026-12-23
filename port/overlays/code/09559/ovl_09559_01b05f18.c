@@ -15,6 +15,7 @@ typedef struct {
 
 void scene_sprite_step_anim(SceneSlot80 *p, ShapeFrame *a1)
 {
+    EE_ARGUMENT(p); EE_ARGUMENT(a1);
     p->timer += 0x200;
     if (p->timer >= a1->duration) {
         p->timer -= a1->duration;
@@ -27,6 +28,7 @@ void scene_sprite_step_anim(SceneSlot80 *p, ShapeFrame *a1)
 
 void scene_sprite_step_motion(SceneSlot80 *p)
 {
+    EE_ARGUMENT(p);
     p->scale += p->scaleVel;
     if (p->scale < 0.002) {
         p->animation = 0;

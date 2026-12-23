@@ -194,6 +194,7 @@ extern EePtr D_01B0B398;
 
 void reels_attack_wait_done(EffectScript *arg0)
 {
+    EE_ARGUMENT(arg0);
     BounceGroup *p = &EE_GET(TrailScene *, D_01B0B398)->bounce;
 
     if (p->count == p->completed) {

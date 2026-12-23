@@ -126,6 +126,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void ronso_seed_cannon_shot_start(Work09464 *work)
 {
+    EE_ARGUMENT(work);
     u8 *r_2;
     u8 *r_4;
     u8 *r_5;

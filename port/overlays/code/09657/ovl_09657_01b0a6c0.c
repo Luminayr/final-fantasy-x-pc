@@ -157,6 +157,7 @@ extern void g_fn_10990(void *);
 
 void thors_hammer_uw_caster_start(ActorController *controller, EgoChr *actor)
 {
+    EE_ARGUMENT(controller); EE_ARGUMENT(actor);
     union {
         struct {
             EePtr object;

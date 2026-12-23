@@ -143,6 +143,7 @@ static inline void call_dep(Traversal *tmp, EgoMovMat *dep, u8 b05)
 
 void EgoMovMat_visit(Traversal *ctx)
 {
+    EE_ARGUMENT(ctx);
     float v00[4];
     EgoMovMat *n = EE_GET(EgoMovMat *, ctx->node);
 

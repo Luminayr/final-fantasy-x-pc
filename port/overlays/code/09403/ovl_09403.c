@@ -101,6 +101,7 @@ void body_splash_ground_mote_par_task(W3Task *);
 
 void body_splash_seq_wait_cue_idle(W3Task *t)
 {
+    EE_ARGUMENT(t);
     D_01B00F30 = D_01B00F34 = 8;
     rcefTaskSetSeq(t, rcef_seq_ready0_wait_motion);
     rcefTaskCallSeq(t, rcefTaskWaitCueIdleSeq);
@@ -108,6 +109,7 @@ void body_splash_seq_wait_cue_idle(W3Task *t)
 
 void rcef_seq_ready0_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     rcefTaskSetSeq(t, body_splash_seq_leap_start);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -115,6 +117,7 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 
 void body_splash_seq_leap_start(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int caster = D_00313CB0.caster;
 
@@ -128,6 +131,7 @@ void body_splash_seq_leap_start(W3Task *t)
 
 void body_splash_seq_leap_sparks_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int caster = D_00313CB0.caster;
     W3Task *task = t;
@@ -140,6 +144,7 @@ void body_splash_seq_leap_sparks_wait(W3Task *t)
 
 void body_splash_seq_slam_impact(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int caster = D_00313CB0.caster;
     W3Task *task = t;
@@ -156,6 +161,7 @@ void body_splash_seq_slam_impact(W3Task *t)
 
 void body_splash_seq_retreat_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int caster = D_00313CB0.caster;
 
@@ -170,6 +176,7 @@ void body_splash_seq_retreat_motion(W3Task *t)
 
 void body_splash_seq_land_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int caster = D_00313CB0.caster;
 
@@ -183,6 +190,7 @@ void body_splash_seq_land_motion(W3Task *t)
 
 void rcef_seq_reset_caster_wait_only(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefResetCasterMotion();
     rcefTaskSetSeq(t, rcef_seq_task_finish);
     rcefTaskCallSeq(t, rcefTaskWaitOnlyTaskSeq);
@@ -190,11 +198,13 @@ void rcef_seq_reset_caster_wait_only(W3Task *t)
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void body_splash_shockwave_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefPlaySe(1);
@@ -211,6 +221,7 @@ void body_splash_shockwave_par_task(W3Task *t)
 
 void body_splash_dual_dust_emitter(W3Task *t)
 {
+    EE_ARGUMENT(t);
     if (D_01B00F30 <= 0) {
         rcefTaskSetSeq(t, rcef_seq_task_finish);
         return;
@@ -222,6 +233,7 @@ void body_splash_dual_dust_emitter(W3Task *t)
 
 void body_splash_ground_mote_emitter(W3Task *t)
 {
+    EE_ARGUMENT(t);
     if (D_01B00F30 <= 0) {
         rcefTaskSetSeq(t, rcef_seq_task_finish);
         return;
@@ -232,6 +244,7 @@ void body_splash_ground_mote_emitter(W3Task *t)
 
 void body_splash_bone27_dust_anime_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float ang;
     float frac;
@@ -260,6 +273,7 @@ void body_splash_bone27_dust_anime_task(W3Task *t)
 
 void body_splash_bone43_dust_anime_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float ang;
     float frac;
@@ -288,6 +302,7 @@ void body_splash_bone43_dust_anime_task(W3Task *t)
 
 void body_splash_ground_mote_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int caster = D_00313CB0.caster;
 

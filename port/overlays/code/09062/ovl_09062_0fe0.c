@@ -175,6 +175,7 @@ extern float effect_target_get_ground_y(int);
 
 void spare_change_coin_hit_cb(ParticleProjectile *obj)
 {
+    EE_ARGUMENT(obj);
     float mat[16];
     float vec[4];
     CoinEffect *base;

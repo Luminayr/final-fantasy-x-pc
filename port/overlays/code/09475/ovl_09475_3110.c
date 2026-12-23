@@ -72,6 +72,7 @@ extern void effect_vibrate_stream_play(void *, s32, s32);
 
 void kozuka_impact_track_cb(TriangleActor *actor)
 {
+    EE_ARGUMENT(actor);
     float base[4][4], transform[4][4], center[4];
     Selected *item = &EE_GET(TriangleScene *, D_01B0A068)->selected[actor->selectionIndex];
     effect_target_get_root_mtx(0, base);

@@ -81,6 +81,7 @@ extern void effect_get_light_dir_mtx(Matrix *);
 
 int mesh_light_project_bounds(MdcHdr *model, Matrix *world, Vec *out, float *minimum, float *maximum, Matrix *light_world, Color *colors)
 {
+    EE_ARGUMENT(model); EE_ARGUMENT(world); EE_ARGUMENT(out); EE_ARGUMENT(minimum); EE_ARGUMENT(maximum); EE_ARGUMENT(light_world); EE_ARGUMENT(colors);
     Matrix transform;
     Matrix color_matrix;
     Matrix light_matrix;

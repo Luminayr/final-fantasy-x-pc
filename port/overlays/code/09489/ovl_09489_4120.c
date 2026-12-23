@@ -190,11 +190,13 @@ static inline void UpdateColorTransition(EgoIter *it)
 
 void EgoFlash_visit(EgoIter *it)
 {
+    EE_ARGUMENT(it);
     UpdateColorTransition(it);
 }
 
 void EgoFlash_start_fade(ColorTransitionMessage *a)
 {
+    EE_ARGUMENT(a);
     ColorTransition *o = EE_GET(ColorTransition *, a->transition);
     sceVu0SubVector(&o->delta, &o->target, &o->current);
     o->step = a->step;

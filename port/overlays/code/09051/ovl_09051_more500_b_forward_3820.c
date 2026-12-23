@@ -5,5 +5,6 @@ void EgoNode_visit(void *);
 
 void func_01B03820(void *arg)
 {
+    EE_ARGUMENT(arg);
     EgoNode_visit(arg);
 }

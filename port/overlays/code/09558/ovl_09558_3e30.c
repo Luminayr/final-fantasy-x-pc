@@ -120,6 +120,7 @@ extern void EgoTaskTag_push_back(Msg3E30_09558_3e30 *);
 
 void passado_mindy_anim_start(Animation *a0, CharacterNode *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     Msg3E30_09558_3e30 m;
 
     m.a0 = EE_PUT(a0);

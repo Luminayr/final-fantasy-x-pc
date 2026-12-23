@@ -258,6 +258,7 @@ extern int Sg_GetCurExecFrames(void);
 
 void reels_elem_charge_trail_task_gated(P8Task *arg0)
 {
+    EE_ARGUMENT(arg0);
     EffectVec mat[4];
     float pos[4];
     TrailGroup *blk = &EE_GET(TrailScene *, D_01B0B398)->group;
@@ -300,6 +301,7 @@ void reels_elem_charge_trail_task_gated(P8Task *arg0)
 
 void reels_elem_fire_trail_init(SeededTrail *arg0)
 {
+    EE_ARGUMENT(arg0);
     seeded_trail_init(arg0, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(&D_01B0B2D0, 9)));
     arg0->steps = 0x10;
     arg0->spacing = 1.0f;

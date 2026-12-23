@@ -171,6 +171,7 @@ extern void particle_mgr_free(void *, void *);
 
 void spare_change_uw_coin_hit_cb(ParticleProjectile *obj)
 {
+    EE_ARGUMENT(obj);
     float mat[16];
     float vec[4];
     CoinEffect *base;

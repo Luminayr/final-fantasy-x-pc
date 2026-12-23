@@ -38,6 +38,7 @@ extern void EgoListItm_unlink(void *);
 
 void power_wave_chr_glow_task(EgoFadeTask *a0)
 {
+    EE_ARGUMENT(a0);
     EgoFadeScale m0;
     EePtr msg[2];
     EgoFadeModel *s0 = EE_GET(EgoFadeModel *, a0->work);

@@ -55,6 +55,7 @@ extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
 void bomb_self_destruct_emit_embers_task(void *task)
 {
+    EE_ARGUMENT(task);
     int i;
 
     s32 v0 = D_01B06630;

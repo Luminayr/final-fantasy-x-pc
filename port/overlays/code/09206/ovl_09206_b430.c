@@ -53,6 +53,7 @@ extern EePtr D_01B00FB0[];
 
 s32 effect_script_run(EffectScript *vm)
 {
+    EE_ARGUMENT(vm);
     EffectScriptWord *pc = EE_GET(EffectScriptWord *, vm->pc);
 
     while (vm->state == EFFECT_SCRIPT_RUNNING) {

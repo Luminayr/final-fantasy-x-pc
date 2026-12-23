@@ -125,6 +125,7 @@ static inline void add_angle(float *p, float d)
 
 void kozuka_draw_glint_task(SceneTask *task)
 {
+    EE_ARGUMENT(task);
     float mat[4][4];
     TriangleScene *work = EE_GET(TriangleScene *, D_01B0A068);
     struct Chr *p;

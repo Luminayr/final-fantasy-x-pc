@@ -65,6 +65,7 @@ typedef struct {
 
 void ovl_09539_p6_2c70(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     Ovl9539Ctx *ctx = (Ovl9539Ctx *)EE_GET(void *, arg[1]);
     Ovl9539B10 *b10 = (Ovl9539B10 *)g_ovl_dat_b10;
     int i;

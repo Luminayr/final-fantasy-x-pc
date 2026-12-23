@@ -357,6 +357,7 @@ extern int effect_script_run(EffectScript *);
 
 void hellfire_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     ParticleScene9351 *s = EE_GET(ParticleScene9351 *, D_01B0E828);
 
     shape_draw_work_reset();
@@ -374,6 +375,7 @@ void hellfire_script_task(P8Task *a0)
 
 void hellfire_particle_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     ParticleScene9351 *s = EE_GET(ParticleScene9351 *, D_01B0E828);
 
     if (particle_mgr_update(D_01B0D6B8, EE_GET(void *, D_01B0E830)) == 1 && s->acknowledged == 1) {

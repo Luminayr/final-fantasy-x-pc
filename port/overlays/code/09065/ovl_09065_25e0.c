@@ -109,6 +109,7 @@ extern void opus_screen_edge_draw(P4Thread *, P4Prm *, void *, float *, void *);
 
 u16 *opus_cmd_screen_edge(P4Thread *th, u16 *pc)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(pc);
     P4Prm *prm;
 
     prm = EE_GET(P4Prm *, th->prm);

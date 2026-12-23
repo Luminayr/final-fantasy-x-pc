@@ -114,6 +114,7 @@ extern void timed_effect_ring_init(void *, void *, int);
 
 int yu_yevon_effect_init(void *a0)
 {
+    EE_ARGUMENT(a0);
     func_01B027D8(D_01B04AD8);
     D_01B00884 = EE_PUT(D_01B75560);
     D_01B00888 = EE_PUT(EE_GET(u8 *, D_01B00884) + 0x100000);

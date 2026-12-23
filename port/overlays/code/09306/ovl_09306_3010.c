@@ -96,6 +96,7 @@ typedef struct {
 
 void EgoSpinAng_init(Arg3010 *a)
 {
+    EE_ARGUMENT(a);
     Obj3010 *o = EE_GET(Obj3010 *, a->obj);
     EgoNode *p = EE_GET(EgoNode *, a->parent);
 

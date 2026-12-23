@@ -420,6 +420,7 @@ extern void func_01B16068(void *);
 
 void thors_hammer_uw_camera_task(ControllerTask *a0)
 {
+    EE_ARGUMENT(a0);
     union { int i; EePtr p; } r2_2_1;
     float r2_f0_1;
     u8 *r2_3_1;

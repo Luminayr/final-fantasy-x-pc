@@ -49,6 +49,7 @@ static inline void add_angle(float *p, float d)
 
 void icefall_main_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     add_angle(&g_ovl_ang, 0.15707963705062866f);
     vu0_env_tri_set_pkt_buf(EE_GET(void *, g_ovl_ptr_5310));
     if (particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ovl_ptr_7964)) == 1 && g_ovl_52fc <= 0) {

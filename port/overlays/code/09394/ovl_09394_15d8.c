@@ -282,6 +282,7 @@ int metamorphosis2_scene_init(void)
 
 void metamorphosis2_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     Obj9394 *s1 = EE_GET(Obj9394 *, D_01B097A8);
     int s0;
     int v1;
@@ -299,6 +300,7 @@ void metamorphosis2_script_task(P8Task *a0)
 
 void metamorphosis2_particles_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Obj9394 *s0 = EE_GET(Obj9394 *, D_01B097A8);
 
     if (particle_mgr_update(&D_01B096E0, EE_GET(u8 *, D_01B09724)) == 1 && s0->wEBC == 1) {

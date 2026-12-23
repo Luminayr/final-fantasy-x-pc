@@ -25,6 +25,7 @@ extern float rcefLerp(int, float, float, float);
 
 void rcef_arc_wave_emitter_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     float pos[4];
     float vel[4];
     float ang;

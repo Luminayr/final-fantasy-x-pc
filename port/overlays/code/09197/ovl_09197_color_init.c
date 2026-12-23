@@ -90,6 +90,7 @@ extern void EgoNode_attach(EePtr *);
 
 void EgoBgAmb_init(EePtr *command)
 {
+    EE_ARGUMENT(command);
     EgoBgAmb *effect;
     int packed[4] __attribute__((aligned(16)));
 

@@ -150,6 +150,7 @@ void ego_vec3_add(EgoFloat4 *, EgoFloat4 *, EgoFloat4 *);
 
 void EgoStdMat_visit(EgoIter *it)
 {
+    EE_ARGUMENT(it);
     EgoStdMat *obj = (EgoStdMat *)EE_GET(EgoNode *, it->cur);
     EgoStdMat *parent = EE_GET(struct EgoStdMat *, obj->u120.p.parent);
     EgoFloat4 scale;

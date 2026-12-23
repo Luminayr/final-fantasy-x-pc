@@ -54,6 +54,7 @@ extern void effect_task_terminate_after_delay(P8Task *);
 
 void effect_motion_particles_wait_done_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     int a = effect_motion_seq_update(&g_ovl_dat_a);
     int b = particle_mgr_update(g_ovl_dat_b, EE_GET(void *, g_ovl_cnt));
     if (b == 1 && a == 1 && g_ovl_rem <= 0) {

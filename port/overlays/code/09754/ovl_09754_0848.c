@@ -45,6 +45,7 @@ extern HeapMgr D_01B0C880;
 
 void opus_ovl_init_no_vram_clear(OvlR6Obj *o)
 {
+    EE_ARGUMENT(o);
     Slot80 *s;
     int i;
 

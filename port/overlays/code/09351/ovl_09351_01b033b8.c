@@ -388,6 +388,7 @@ void hellfire_ifrit_charge_pose(void)
 
 void hellfire_get_mouth_fireball_pos(float *a0)
 {
+    EE_ARGUMENT(a0);
     float v00[4];
     ParticleScene9351 *g = EE_GET(ParticleScene9351 *, D_01B0E828);
 
@@ -400,6 +401,7 @@ void hellfire_get_mouth_fireball_pos(float *a0)
 
 void hellfire_mouth_charge_update(ParticleModel *a0)
 {
+    EE_ARGUMENT(a0);
     if (a0->frame < 0x3B) {
         hellfire_get_mouth_fireball_pos(a0->position);
     } else {

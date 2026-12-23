@@ -74,6 +74,7 @@ extern void op_oef2_se_3d_move(void *, void *, s32);
 
 s32 mega_death_soul_spline_update(Slot80 *s3)
 {
+    EE_ARGUMENT(s3);
     s32 idx;
     s32 i;
     float f;

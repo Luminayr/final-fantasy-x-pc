@@ -82,6 +82,7 @@ extern EgoClass D_01B05CF0;
 
 void EgdBlur_init_zero_flag(ArgA1F0 *a)
 {
+    EE_ARGUMENT(a);
     EgdBlur *n = EE_GET(EgdBlur *, a->n);
     EgdBlur *p = EE_GET(EgdBlur *, a->p);
     n->klass = EE_PUT(&D_01B05CF0);

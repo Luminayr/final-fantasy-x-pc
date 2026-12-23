@@ -88,6 +88,7 @@ void sceVu0RotTransPers(void *, void *, void *, int);
 
 void effect_project_target_to_screen(ScreenProjection *a0)
 {
+    EE_ARGUMENT(a0);
     float m0[16];
     float m1[16];
     float m2[16];

@@ -273,6 +273,7 @@ int slice_dice_scene_start(void)
 
 void slice_dice_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     TargetScene *w = EE_GET(TargetScene *, D_01B09098);
     int r0;
     int r1;
@@ -290,6 +291,7 @@ void slice_dice_script_task(P8Task *a0)
 
 void slice_dice_particle_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     TargetScene *w = EE_GET(TargetScene *, D_01B09098);
     int r = particle_mgr_update(&D_01B08FD0, EE_GET(void *, D_01B09014));
 

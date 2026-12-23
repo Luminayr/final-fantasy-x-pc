@@ -55,6 +55,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void ultima_fury_blast_start(Work30F0 *w, void *a1, float *a2, int a3, float f12)
 {
+    EE_ARGUMENT(w); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     union {
         EePtr c[6];
         struct {

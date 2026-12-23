@@ -70,6 +70,7 @@ extern void func_01B0C938(void *);
 
 void razzia_lance_trail_start(Obj4BE0 *o, Arg4BE0 *a1, s32 a2)
 {
+    EE_ARGUMENT(o); EE_ARGUMENT(a1);
     EePtr m0[3];
     EePtr m1[6];
     EePtr *p1;

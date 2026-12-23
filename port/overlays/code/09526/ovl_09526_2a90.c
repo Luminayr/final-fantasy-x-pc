@@ -117,6 +117,7 @@ extern EgoClass g_vtbl_19b0;
 
 void EgoMovMat_init(OvlInitArgs *args)
 {
+    EE_ARGUMENT(args);
     EgoMovMat *n;
     EgoMovMat *p;
 

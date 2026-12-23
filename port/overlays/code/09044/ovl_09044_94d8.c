@@ -190,6 +190,7 @@ wait:
 
 void opus_orbit_particles_draw(F7Pool *pool, F7EmitList *emit, F7Sub *sub, F7Node *node_arg, void *mtx1_arg, void *mtx2_arg, s32 flag)
 {
+    EE_ARGUMENT(pool); EE_ARGUMENT(emit); EE_ARGUMENT(sub); EE_ARGUMENT(node_arg); EE_ARGUMENT(mtx1_arg); EE_ARGUMENT(mtx2_arg);
     F7Buf *buf;
 
     s32 diff;

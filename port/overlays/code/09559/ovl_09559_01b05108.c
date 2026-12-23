@@ -24,6 +24,7 @@ void MsSetChrDirF(int, float);
 
 void scene_actors_restore_battle_pos(SceneActor *a0, int a1)
 {
+    EE_ARGUMENT(a0);
     while (a1-- != 0) {
         MsSetChrPos(a0->id, a0->battlePos);
         MsSetChrDirF(a0->id, (float)a0->battleYaw * 3.1415927f * 3.0517578125e-5f);

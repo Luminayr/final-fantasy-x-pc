@@ -19,6 +19,7 @@ int func_01B02FE0(char *, ...);
 
 int kilika_port_smoke_all_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B02FE0(D_01B033B0, D_01B01EB4);
     g_PppCurrentHeapMgr = &D_01B00AF8;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00AF4)->parts)))[2]))), 1);

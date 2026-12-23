@@ -186,6 +186,7 @@ extern void EgoListItm_unlink(void *);
 
 void ego_multi_hit_strike_burst_damage_task_025s(Task9662 *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr p[27];
     Work9662_09662_3a00 *w = EE_GET(Work9662_09662_3a00 *, a0->work);
 

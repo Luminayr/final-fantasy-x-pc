@@ -168,6 +168,7 @@ void EgoChrOvr_restore_chr(EePtr *);
 
 void EgoChrOvr_restore_chr(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     CharacterDraw *n = EE_GET(CharacterDraw *, *arg);
     CharacterMessage message;
 
@@ -179,6 +180,7 @@ void EgoChrOvr_restore_chr(EePtr *arg)
 
 void EgoChrOvr_set_fade_params(void *arg)
 {
+    EE_ARGUMENT(arg);
     struct Unnamed16132 {
         EePtr n;
         float a;

@@ -102,6 +102,7 @@ extern s32 MsEffectChrMotionSync(unsigned char);
 
 void effect_allies_motion_sync_wait(EffectScript *command)
 {
+    EE_ARGUMENT(command);
     s32 n;
     u8 *list;
     u8 self;

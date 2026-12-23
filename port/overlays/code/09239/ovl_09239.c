@@ -116,6 +116,7 @@ void rcef_seq_play_se0_finish(W3Task *);
 
 void full_auto_seq_init_targets_wait_cue(W3Task *t)
 {
+    EE_ARGUMENT(t);
     float d[4];
     int i;
     int idx;
@@ -156,6 +157,7 @@ void full_auto_seq_init_targets_wait_cue(W3Task *t)
 
 void rcef_seq_ready0_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     rcefTaskSetSeq(t, full_auto_seq_start_salvo_wave);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -163,6 +165,7 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 
 void full_auto_seq_start_salvo_wave(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefMainCreateTask(&D_00313CB0, full_auto_se0_delay_32f);
     rcefSetMotion(D_00313CB0.caster, 114);
     rcefTaskSetSeqCont(t, full_auto_seq_shot_delay);
@@ -170,12 +173,14 @@ void full_auto_seq_start_salvo_wave(W3Task *t)
 
 void full_auto_seq_shot_delay(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t, full_auto_seq_fire_shot);
     rcefTaskWait(t, D_01B00478[D_01B01060]);
 }
 
 void full_auto_seq_fire_shot(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefMainCreateTask(&D_00313CB0, full_auto_muzzle_par_task);
     rcefMainCreateTask(&D_00313CB0, full_auto_bolt_par_task);
     rcefTaskSetSeq(t, full_auto_seq_next_shot_or_wave);
@@ -183,6 +188,7 @@ void full_auto_seq_fire_shot(W3Task *t)
 
 void full_auto_seq_next_shot_or_wave(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = g_RcefMainCaster;
 
     if (++D_01B01060 < 7) {
@@ -203,17 +209,20 @@ void full_auto_seq_next_shot_or_wave(W3Task *t)
 
 void rcef_seq_reset_caster_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefResetCasterMotion();
     rcefTaskSetSeq(t, rcef_seq_task_finish);
 }
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void full_auto_muzzle_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChr(o, D_00313CB0.caster, D_01B00458[D_01B01060]);
@@ -236,6 +245,7 @@ void full_auto_muzzle_par_task(W3Task *t)
 
 void full_auto_bolt_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float p[4];
     float q[4];
@@ -291,6 +301,7 @@ void full_auto_bolt_par_task(W3Task *t)
 
 void full_auto_spawn_impact_and_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *r = RcefStartTask(&D_00313CB0, full_auto_impact_par_task);
 
     r->frame[r->sp].count = t->frame[t->sp].count;
@@ -300,6 +311,7 @@ void full_auto_spawn_impact_and_finish(W3Task *t)
 
 void full_auto_impact_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int idx = t->frame[t->sp].count;
     float *v = D_01B01070[idx];
@@ -325,6 +337,7 @@ void full_auto_impact_par_task(W3Task *t)
 
 void full_auto_impact_apply_damage(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int b = t->frame[t->sp].count;
     int a = t->frame[t->sp].arg1;
 
@@ -340,12 +353,14 @@ void full_auto_impact_apply_damage(W3Task *t)
 
 void full_auto_se0_delay_32f(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t, rcef_seq_play_se0_finish);
     rcefTaskWait(t, 32);
 }
 
 void rcef_seq_play_se0_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefPlaySe(0);
     t->flags |= 4;
 }

@@ -45,6 +45,7 @@ typedef struct {
 
 void EgoChrOvr_build_mdc(Arg28B0 *s0)
 {
+    EE_ARGUMENT(s0);
     OvlObj_09341_28b0 *v1 = EE_GET(OvlObj_09341_28b0 *, s0->obj);
     void *a0 = EE_GET(void *, s0->w04);
     OvlSub_09341_28b0 *v0 = EE_GET(OvlSub_09341_28b0 *, v1->p88);
@@ -64,6 +65,7 @@ void EgoChrOvr_build_mdc(Arg28B0 *s0)
 
 void EgoChrOvr_set_tex_mode(Arg2960 *a)
 {
+    EE_ARGUMENT(a);
     OvlObj_09341_28b0 *a1 = EE_GET(OvlObj_09341_28b0 *, a->obj);
 
     a1->hB4 &= ~2;

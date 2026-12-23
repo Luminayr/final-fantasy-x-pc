@@ -35,6 +35,7 @@ float Ch_GetFixHeight(void *);
 
 void effect_target_get_scale(int idx, float *out)
 {
+    EE_ARGUMENT(out);
     void *h = effect_target_get_handle(idx);
     float s = Ch_GetDataScale(h) * 0.001f;
 
@@ -45,6 +46,7 @@ void effect_target_get_scale(int idx, float *out)
 
 void effect_target_set_scale(int idx, float *v)
 {
+    EE_ARGUMENT(v);
     Ch_SetScale(effect_target_get_handle(idx), 7, v[0], v[1], v[2]);
 }
 

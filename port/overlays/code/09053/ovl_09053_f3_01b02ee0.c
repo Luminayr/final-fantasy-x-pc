@@ -23,6 +23,7 @@ float effect_target_get_data_scale(int idx)
 
 void effect_target_make_scale_mtx(int idx, float *m)
 {
+    EE_ARGUMENT(m);
     float s;
     void *h;
 

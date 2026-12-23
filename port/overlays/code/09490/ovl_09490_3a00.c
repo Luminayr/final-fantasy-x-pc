@@ -361,6 +361,7 @@ s32 reels_scene_init(void)
 
 void reels_scene_script_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     TrailScene *work = EE_GET(TrailScene *, D_01B0B398);
 
     shape_draw_work_reset();
@@ -390,6 +391,7 @@ void reels_scene_script_task(P8Task *task)
 
 void reels_scene_particles_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     TrailScene *work = EE_GET(TrailScene *, D_01B0B398);
 
     if (particle_mgr_update_gated(&D_01B0B2D0, EE_GET(u8 *, D_01B0B314)) == 1) {

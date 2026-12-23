@@ -32,6 +32,7 @@ extern void EgoListItm_unlink(void *);
 
 void anima_summon_viewport_task(TaskArg_09196 *s1)
 {
+    EE_ARGUMENT(s1);
     Work64E8 *s0 = (Work64E8 *)EE_GET(void *, s1->work);
 
 loop:

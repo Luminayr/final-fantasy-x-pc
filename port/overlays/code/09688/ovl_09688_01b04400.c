@@ -211,6 +211,7 @@ extern void seeded_trail_draw_zbias(SeededTrail *, float (*)[4], float *);
 
 void reels_elem_ball_flight_task_underwater(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     float m00[4][4];
     float v40[4];
     SceneMotion *ent = EE_GET(void *, a0->arg.work);

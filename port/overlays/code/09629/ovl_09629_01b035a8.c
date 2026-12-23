@@ -99,6 +99,7 @@ static __inline__ void call_4798(void *p0, s32 p1, s32 p2, s32 p3, s32 p4, s32 p
 
 void draws_sword_chr_glow_start(Obj35A8 *a0, void *a1, void *a2, void *a3, s32 a4)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2); EE_ARGUMENT(a3);
     void *sub = a0->sub50;
 
     call_d050(a0, draws_sword_chr_glow_task, a0);

@@ -18,6 +18,7 @@ void effect_se_play_simple(void *, int);
 
 s32 effect_sound_seq_update_2d(SoundSequence *seq)
 {
+    EE_ARGUMENT(seq);
     s32 running;
 
     if (seq->wait > 0) {

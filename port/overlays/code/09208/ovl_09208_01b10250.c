@@ -45,6 +45,7 @@ extern void g_fn_3b08(void *);
 
 void EgoTgts_start_fall(Arg0250 *a0)
 {
+    EE_ARGUMENT(a0);
     Obj0250 *s2 = EE_GET(Obj0250 *, a0->obj);
     Item0250 *it;
     int i;

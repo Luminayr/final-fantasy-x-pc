@@ -42,5 +42,6 @@ static inline void InitParticleAnimation(ParticleAnimation *p, ShapeAnimation *d
 
 void particle_anim_init(ParticleAnimation *p, ShapeAnimation *a)
 {
+    EE_ARGUMENT(p); EE_ARGUMENT(a);
     InitParticleAnimation(p, a);
 }

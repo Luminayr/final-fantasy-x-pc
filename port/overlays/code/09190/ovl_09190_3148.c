@@ -18,5 +18,6 @@ typedef struct {
 
 void EgoThCst_get_flag_2000(Arg3148 *a)
 {
+    EE_ARGUMENT(a);
     a->res = EE_GET(Sub3148 *, EE_GET(Obj3148 *, a->obj)->sub)->flags & 0x2000;
 }

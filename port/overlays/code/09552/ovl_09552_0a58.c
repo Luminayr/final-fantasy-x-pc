@@ -417,6 +417,7 @@ int jump_scene_init(void)
 
 void jump_main_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     P8Point v00;
     int r;
 
@@ -442,6 +443,7 @@ void jump_main_task(P8Task *a0)
 
 void jump_snap_target_y_cb(P8PObj *a0)
 {
+    EE_ARGUMENT(a0);
     P8Point v00;
     effect_target_get_pos(0, &v00, 4);
     a0->trans.v.y = v00.y;

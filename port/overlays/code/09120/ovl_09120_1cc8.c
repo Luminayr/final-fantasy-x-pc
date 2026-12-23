@@ -51,6 +51,7 @@ extern u8 g_ovl_dat_07a8[];
 
 void fire_burst_start(Ovl9120Eff_09120 *eff)
 {
+    EE_ARGUMENT(eff);
     EePtr m0[10];
     u8 *p1248 = eff->b4E0;
     u8 *p768;

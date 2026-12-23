@@ -276,6 +276,7 @@ int shade_breath_scene_init(void)
 
 void shade_breath_main_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     int r = particle_mgr_update(&D_01B05420, EE_GET(u8 *, D_01B057F4));
     int i;
 
@@ -343,6 +344,7 @@ int shade_breath_update_targets(void)
 
 void shade_breath_attach_mouth_cb(OvlCtxSmall *a0)
 {
+    EE_ARGUMENT(a0);
     float mat[4][4];
 
     if (a0->w118 >= 81) {
@@ -365,6 +367,7 @@ void shade_breath_attach_mouth_cb(OvlCtxSmall *a0)
 
 void shade_breath_attach_ground_cb(OvlCtxSmall *a0)
 {
+    EE_ARGUMENT(a0);
     float mat[4][4];
     Vec4 in;
     Vec4 out;

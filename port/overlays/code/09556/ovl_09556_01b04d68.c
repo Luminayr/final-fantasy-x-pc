@@ -23,6 +23,7 @@ extern void EgoListItm_unlink(void *);
 
 void razzia_slash_ring_task(Arg4D68 *arg)
 {
+    EE_ARGUMENT(arg);
     Obj4D68 *o = EE_GET(Obj4D68 *, arg->obj);
     u8 pad0[0x10];
     EePtr m0[6];

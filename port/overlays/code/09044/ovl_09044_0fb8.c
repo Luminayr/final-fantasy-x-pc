@@ -96,6 +96,7 @@ void op_xyz_scale(void *, void *, float);
 
 void opus_draw_spline_shapes(S0fb8Obj *obj_arg, S0fb8Ctx *ctx_arg)
 {
+    EE_ARGUMENT(obj_arg); EE_ARGUMENT(ctx_arg);
     S0fb8Ctx *ctx = ctx_arg;
     S0fb8Node *node;
     S0fb8SubA8 *sub;

@@ -85,6 +85,7 @@ void rcef_seq_reset_caster_and_finish(W3Task *);
 
 void broken_shell_seq_init_wait_cue(W3Task *t)
 {
+    EE_ARGUMENT(t);
     Chr *chr = rcefGetChrHandle(D_00313CB0.caster);
 
     Ch_ModelSetAlpha(chr, 1, 1.0f);
@@ -96,6 +97,7 @@ void broken_shell_seq_init_wait_cue(W3Task *t)
 
 void rcef_seq_ready0_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     rcefTaskSetSeq(t, broken_shell_seq_start_motion);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -103,6 +105,7 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 
 void broken_shell_seq_start_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefPlaySe(0);
     rcefMainCreateTask(&D_00313CB0, broken_shell_caster_motion_194_wait);
     rcefTaskSetSeqCont(t, broken_shell_seq_crack_and_fade);
@@ -110,6 +113,7 @@ void broken_shell_seq_start_motion(W3Task *t)
 
 void broken_shell_seq_crack_and_fade(W3Task *t)
 {
+    EE_ARGUMENT(t);
     Chr *chr = rcefGetChrHandle(D_00313CB0.caster);
     RcefObj *o = (RcefObj *)t;
 
@@ -143,16 +147,19 @@ void broken_shell_seq_crack_and_fade(W3Task *t)
 
 void rcef_seq_advance_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t, rcef_seq_task_finish);
 }
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void broken_shell_spark_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float dir[4] __attribute__((aligned(16)));
     float pos[3];
@@ -194,6 +201,7 @@ void broken_shell_spark_par_task(W3Task *t)
 
 void broken_shell_shatter_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int caster = D_00313CB0.caster;
 
@@ -218,6 +226,7 @@ void broken_shell_shatter_par_task(W3Task *t)
 
 void broken_shell_caster_motion_194_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = D_00313CB0.caster;
 
     rcefSetMotion(caster, 194);
@@ -228,6 +237,7 @@ void broken_shell_caster_motion_194_wait(W3Task *t)
 
 void rcef_seq_reset_caster_and_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefResetCasterMotion();

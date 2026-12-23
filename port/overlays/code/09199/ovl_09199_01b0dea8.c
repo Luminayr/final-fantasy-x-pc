@@ -122,6 +122,7 @@ extern void func_01B0E040(ArgDEA8 *);
 
 void EgoGrpPos_visit(MsgDEA8 *a0)
 {
+    EE_ARGUMENT(a0);
     EgoGrpPos *node = EE_GET(EgoGrpPos *, a0->node);
 
     if (node->tag == a0->tag) {

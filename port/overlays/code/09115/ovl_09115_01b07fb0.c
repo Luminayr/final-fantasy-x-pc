@@ -108,6 +108,7 @@ extern EgoClass D_01B05008;
 
 void EgoCirPos_init(AttachFollower *a0)
 {
+    EE_ARGUMENT(a0);
     OrbitFollower *follower = EE_GET(OrbitFollower *, a0->node);
     EgoNode *n = &follower->node;
     EgoNode *p = EE_GET(EgoNode *, a0->parent);

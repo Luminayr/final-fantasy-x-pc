@@ -138,6 +138,7 @@ extern void func_01B0A8A0(void *);
 
 void ego_spark_death_scene_task(Ctx4F20 *a0)
 {
+    EE_ARGUMENT(a0);
     State4F20 *st = EE_GET(State4F20 *, a0->st);
     union {
         struct {

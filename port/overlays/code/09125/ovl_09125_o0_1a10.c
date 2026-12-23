@@ -87,6 +87,7 @@ typedef struct EgoIter {
 
 void EgoNode_append_child(EgoAttachArg *arg)
 {
+    EE_ARGUMENT(arg);
     EgoNode *parent = EE_GET(EgoNode *, arg->node);
     EgoNode *child = EE_GET(EgoNode *, arg->parent);
 

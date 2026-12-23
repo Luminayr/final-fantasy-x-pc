@@ -19,6 +19,7 @@ extern s32 ego_chr_get_yaw16(u8);
 
 void EgoChrAng_visit(Ovl9141Arg8580 *arg)
 {
+    EE_ARGUMENT(arg);
     func_01B086D0(arg);
     EE_GET(Ovl9141Data8580 *, arg->p)->w24 = ego_chr_get_yaw16(EE_GET(Ovl9141Data8580 *, arg->p)->b34) + EE_GET(Ovl9141Data8580 *, arg->p)->w30;
 }

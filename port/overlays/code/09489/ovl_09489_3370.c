@@ -375,6 +375,7 @@ static __inline__ void calc_center(float *dst)
 
 void ultima_fury_scene_task(Update_09489_3370 *u)
 {
+    EE_ARGUMENT(u);
     Controller_09489_3370 *s = EE_GET(Controller_09489_3370 *, u->controller);
     TargetGroup_09489_3370 *targets = &D_01B00C00;
     int i, j;

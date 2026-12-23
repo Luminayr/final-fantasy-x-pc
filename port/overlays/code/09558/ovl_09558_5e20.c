@@ -157,6 +157,7 @@ typedef struct {
 
 void EgoChrOvr_enable(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     CharacterDraw *n = EE_GET(CharacterDraw *, *arg);
     n->flags |= 1;
 }

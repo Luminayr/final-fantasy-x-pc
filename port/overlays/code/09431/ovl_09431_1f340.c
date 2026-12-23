@@ -197,4 +197,5 @@ static __inline__ void update_ring_samples(Visit_09431 *ctx)
 }
 
 void EgoLzrMv_visit(Visit_09431 *ctx)
-{ update_ring_samples(ctx); }
+{
+    EE_ARGUMENT(ctx); update_ring_samples(ctx); }

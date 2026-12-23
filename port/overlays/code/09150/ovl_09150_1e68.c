@@ -358,6 +358,7 @@ static __inline__ void calc_center(float *dst)
 
 void ultima_scene_task(Update_09150_1e68 *u)
 {
+    EE_ARGUMENT(u);
     Controller_09150_1e68 *s = EE_GET(Controller_09150_1e68 *, u->controller);
     int i, j;
 again:

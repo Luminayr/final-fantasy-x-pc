@@ -34,6 +34,7 @@ extern void aqua_breath_target_hit_wait_seq(W3Task *);
 
 void aqua_breath_spawn_waves_vibrate_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster;
     int i;
 

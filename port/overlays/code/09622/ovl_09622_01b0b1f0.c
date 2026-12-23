@@ -201,6 +201,7 @@ void EgoTaskTag_push_back(void *);
 
 void power_wave_caster_motion_start(EgoPair9622 *w, EgoPairActor *chr, int idx, EgoVec *origin)
 {
+    EE_ARGUMENT(w); EE_ARGUMENT(chr); EE_ARGUMENT(origin);
     EePtr m[3];
 
     m[0] = EE_PUT(w);
@@ -220,6 +221,7 @@ void power_wave_caster_motion_start(EgoPair9622 *w, EgoPairActor *chr, int idx, 
 
 void power_wave_orb_decay_task(EgoDecayTask *arg)
 {
+    EE_ARGUMENT(arg);
     EgoDecayEffect *w = EE_GET(EgoDecayEffect *, arg->work);
 
 loop:

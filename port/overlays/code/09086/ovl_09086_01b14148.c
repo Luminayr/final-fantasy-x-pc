@@ -19,6 +19,7 @@ extern void EgoNode_attach(Msg14148 *);
 
 void EgoOmd_init(Msg14148 *s0)
 {
+    EE_ARGUMENT(s0);
     Node14148 *n = EE_GET(Node14148 *, s0->node);
     EgoNode_attach(s0);
     n->p1C = s0->p08;

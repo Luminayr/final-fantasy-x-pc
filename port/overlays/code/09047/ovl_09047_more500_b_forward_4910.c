@@ -7,10 +7,12 @@ void EgoChr_visit(void *);
 
 void func_01B04910(void *arg)
 {
+    EE_ARGUMENT(arg);
     EgoChr_restore(arg);
 }
 
 void func_01B04948(void *arg)
 {
+    EE_ARGUMENT(arg);
     EgoChr_visit(arg);
 }

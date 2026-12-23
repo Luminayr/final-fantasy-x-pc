@@ -220,6 +220,7 @@ extern void effect_caster_weapon_sync_pobj_mtx(P8PObj *);
 
 void reels_elem_charge_start(EffectScript *a0)
 {
+    EE_ARGUMENT(a0);
     Scene9688 *g = EE_GET(Scene9688 *, D_01B0DCA8);
     TrailGroup *sub = &g->subA;
     s32 mode = a0->reg[0].number;

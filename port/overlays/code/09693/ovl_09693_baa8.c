@@ -230,6 +230,7 @@ extern void EgoThCst_init(void *);
 
 void power_wave_side_beam_start(SideEffect *effect, EgoPairActor *lead, EgoPairActor *actor, s32 side, EgoVec *anchor, EgoStdMat *parent)
 {
+    EE_ARGUMENT(effect); EE_ARGUMENT(lead); EE_ARGUMENT(actor); EE_ARGUMENT(anchor); EE_ARGUMENT(parent);
     EePtr args[10];
     u8 *origin = effect->origin;
     EgoStdMat *transform = &effect->transform;

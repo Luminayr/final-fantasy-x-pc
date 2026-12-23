@@ -32,6 +32,7 @@ int func_01B03408(char *, ...);
 
 int geosgano_escape_s2_smoke_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -41,6 +42,7 @@ int geosgano_escape_s2_smoke_update(Slot80 *p)
 
 int geosgano_escape_s2_smoke_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03408(D_01B04120, D_01B01058);
     g_PppCurrentHeapMgr = &D_01B007E8;
     _pppAllFreePObject(p);

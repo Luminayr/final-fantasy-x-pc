@@ -161,6 +161,7 @@ static inline float vu0_vec3_len(float *v)
 
 void particle_projectile_move_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     float mat[16];
     float tmp[4];
     ParticleProjectile *o;

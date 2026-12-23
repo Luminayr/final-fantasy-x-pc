@@ -57,6 +57,7 @@ extern u8 g_ovl_dat_510[];
 
 void boss_fire_burst_task(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     u8 *ctx = (u8 *)EE_GET(void *, arg[1]);
     EePtr words[10];
     EePtr m_end;

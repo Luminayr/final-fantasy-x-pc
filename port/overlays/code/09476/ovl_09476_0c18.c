@@ -125,6 +125,7 @@ extern int effect_script_run(EffectScript *);
 
 void wakizashi_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     Ovl09476Work *s1 = EE_GET(Ovl09476Work *, D_01B08868);
     int s0 = effect_script_run(&D_01B087E8);
     int v0 = effect_motion_seq_update(&D_01B08848);

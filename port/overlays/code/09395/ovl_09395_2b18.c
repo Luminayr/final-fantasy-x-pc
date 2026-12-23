@@ -25,6 +25,7 @@ extern int op_oef2_se_on(void *, s32, s32);
 
 s32 mega_death_aura_part0_init(Slot80 *s0)
 {
+    EE_ARGUMENT(s0);
     float f;
     u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B009D0)->parts)));
 

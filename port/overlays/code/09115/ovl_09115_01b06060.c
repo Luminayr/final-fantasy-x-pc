@@ -359,6 +359,7 @@ extern int MsEffectCheckMotion(int);
 
 void aerospark_scene_task(SceneTask_09115 *task)
 {
+    EE_ARGUMENT(task);
 
     union {
         Word words[20];

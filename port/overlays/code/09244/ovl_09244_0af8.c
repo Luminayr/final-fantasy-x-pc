@@ -103,6 +103,7 @@ int particle_mgr_update(void *, void *);
 
 void blades_main_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     Vec4 v;
     int done = 0;
     int r1;

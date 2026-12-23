@@ -35,6 +35,7 @@ extern float D_01B009D0[4];
 
 s32 doom_finger_beam_part0_init(Slot80 *s0)
 {
+    EE_ARGUMENT(s0);
     float pos[4];
 
     HeapCfg *cfg = EE_GET(HeapCfg *, D_01B00800);

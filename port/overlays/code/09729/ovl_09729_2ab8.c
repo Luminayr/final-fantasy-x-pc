@@ -91,6 +91,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void flash_flood_uw_burst_start(Ovl9729Eff *eff, void *tgt, float scale)
 {
+    EE_ARGUMENT(eff); EE_ARGUMENT(tgt);
     ComponentCommandBuffer message;
     u8 *p288 = eff->b120;
     u8 *p336 = eff->b150;

@@ -62,6 +62,7 @@ int func_01B016D8(char *, ...);
 
 int event_death_pyrefly1_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B016D8(D_01B01A70, D_01B00900);
     g_PppCurrentHeapMgr = &D_01B00748;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00744)->parts)))[0]))), 1);
@@ -82,6 +83,7 @@ int event_death_pyrefly1_init(Slot80 *p)
 
 int event_death_pyrefly1_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     if (AtelGetEffectFlag(2) != 0) {
         p->pose.position.x = 7.0f;
         p->pose.position.y = 3.0f;
@@ -97,6 +99,7 @@ int event_death_pyrefly1_update(Slot80 *p)
 
 int event_death_pyrefly1_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B016D8(D_01B01A88, D_01B00900);
     g_PppCurrentHeapMgr = &D_01B00748;
     _pppAllFreePObject(p);
@@ -105,6 +108,7 @@ int event_death_pyrefly1_close(Slot80 *p)
 
 int event_death_pyrefly2_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B016D8(D_01B01AA0, D_01B00900);
     g_PppCurrentHeapMgr = &D_01B00748;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00744)->parts)))[0]))), 1);
@@ -125,6 +129,7 @@ int event_death_pyrefly2_init(Slot80 *p)
 
 int event_death_pyrefly2_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -134,6 +139,7 @@ int event_death_pyrefly2_update(Slot80 *p)
 
 int event_death_pyrefly2_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B016D8(D_01B01AB8, D_01B00900);
     g_PppCurrentHeapMgr = &D_01B00748;
     _pppAllFreePObject(p);
@@ -142,6 +148,7 @@ int event_death_pyrefly2_close(Slot80 *p)
 
 int event_death_blur_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B016D8(D_01B01AD0, D_01B00900);
     g_PppCurrentHeapMgr = &D_01B00748;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00744)->parts)))[1]))), 1);
@@ -162,6 +169,7 @@ int event_death_blur_init(Slot80 *p)
 
 int event_death_blur_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     Ch_ElemGetPos(EE_GET(void *, D_01B00904), 0x20, 0, (struct Vec4 *)&p->pose.position.x);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
@@ -172,6 +180,7 @@ int event_death_blur_update(Slot80 *p)
 
 int event_death_blur_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B016D8(D_01B01AE0, D_01B00900);
     g_PppCurrentHeapMgr = &D_01B00748;
     _pppAllFreePObject(p);

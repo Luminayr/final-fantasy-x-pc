@@ -21,6 +21,7 @@ extern u8 D_01B00E50[];
 
 void seed_burst_scene_task(EePtr *a0)
 {
+    EE_ARGUMENT(a0);
     u16 next;
 
     switch (D_01B03D58) {

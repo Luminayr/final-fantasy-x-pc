@@ -159,6 +159,7 @@ static __inline__ float tenth(void)
 
 void EgoOvrMat_visit(Update_09230_42e8 *ctx)
 {
+    EE_ARGUMENT(ctx);
     Vector mats[8];
     Vector scale;
     Update_09230_42e8 pos, rotation, scaling;

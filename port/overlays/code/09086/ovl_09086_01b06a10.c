@@ -126,6 +126,7 @@ static __inline__ void call_fn_01b12760_x(Obj6A10 *s0, void *a, void *b, void *c
 
 void anima_summon_event_camera_start(Obj6A10 *s0)
 {
+    EE_ARGUMENT(s0);
     call_EgoTask_init(s0, anima_summon_event_camera_task, s0);
     call_EgoTaskTag_push_back(g_sym_0b00, s0);
 

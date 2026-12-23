@@ -53,5 +53,6 @@ typedef struct {
 
 void opus_md_vertex_y_fade(FadeMesh *mesh, FadePart *part, FadeState_09044_vertex_fade *state)
 {
+    EE_ARGUMENT(mesh); EE_ARGUMENT(part); EE_ARGUMENT(state);
     ((part)->activeSource = (part)->source, ovl_fade_by_height(EE_GET(float *, (part)->matrix), EE_GET(float (*)[4], (part)->vertices), EE_GET(float (*)[4], (state)->output), (mesh)->vertexCount, (state)->center, (state)->slope));
 }

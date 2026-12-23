@@ -34,6 +34,7 @@ extern void func_01B0C938(void *);
 
 void razzia_slash_ring_start(Obj4E70 *o, void *a1)
 {
+    EE_ARGUMENT(o); EE_ARGUMENT(a1);
     EePtr m[10];
     void *fn = razzia_slash_ring_task;
 

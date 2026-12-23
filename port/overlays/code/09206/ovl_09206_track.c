@@ -25,6 +25,7 @@ float float_table_sample_smooth(float *, int, int, float);
 
 void effect_camera_track_step_table_eased(EffectTrack *t, float out[3])
 {
+    EE_ARGUMENT(t);
     float *src = EE_GET(float *, t->src);
 
     if (--t->total != 0) {

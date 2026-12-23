@@ -77,6 +77,7 @@ extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
 void reels_elem_spawn_ice_particles(float *arg0)
 {
+    EE_ARGUMENT(arg0);
     ShapeAnimation *val;
     AnimatedParticleSlot *p;
 
@@ -131,6 +132,7 @@ void reels_elem_spawn_ice_particles(float *arg0)
 
 void reels_elem_spawn_water_particles(float *arg0)
 {
+    EE_ARGUMENT(arg0);
     AnimatedParticleSlot *p;
     ShapeAnimation *val;
 

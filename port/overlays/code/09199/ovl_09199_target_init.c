@@ -413,6 +413,7 @@ static __inline__ void attach_drawable(EgoChr *character, TargetDrawable *drawab
 
 void func_01B0E198(TargetGroupInit *args)
 {
+    EE_ARGUMENT(args);
     EgoFloat4 matrix[4], position, sum;
     EgoNode *node = &EE_GET(TargetGroup *, args->group)->node;
     TargetGroup *group;

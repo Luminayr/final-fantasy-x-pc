@@ -33,6 +33,7 @@ void all_attack_final_damage_seq(W3Task *);
 
 void all_attack_impact_se_wait_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefPlaySe(1);
     rcefTaskSetSeq(t,all_attack_task_end_seq);
     rcefTaskCallSeq(t,rcefTaskWaitParEndSeq);
@@ -40,6 +41,7 @@ void all_attack_impact_se_wait_seq(W3Task *t)
 
 void all_attack_impact_blast_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     rcefObjSetMode(o,0x40);
     o->scale[2]=o->scale[1]=o->scale[0]=0.05f;
@@ -51,12 +53,14 @@ void all_attack_impact_blast_seq(W3Task *t)
 
 void all_attack_damage_delay_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t,all_attack_first_damage_seq);
     rcefTaskWait(t,30);
 }
 
 void all_attack_first_damage_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int i;
     for(i=0;i<D_00313CB0.target_count;i++)rcefSetDamage(D_00313CB0.targets[i],8);
     rcefTaskSetSeq(t,all_attack_final_damage_seq);
@@ -65,6 +69,7 @@ void all_attack_first_damage_seq(W3Task *t)
 
 void all_attack_final_damage_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int i;
     for(i=0;i<D_00313CB0.target_count;i++)rcefSetDamage(D_00313CB0.targets[i],0);
     t->flags |= 4;

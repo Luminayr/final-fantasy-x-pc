@@ -123,6 +123,7 @@ extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 
 void thwack_path_debris_cb(P8CharacterPath *arg)
 {
+    EE_ARGUMENT(arg);
     float v00[4];
     float v10[4];
     float v20[4];

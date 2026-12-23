@@ -124,6 +124,7 @@ extern struct Chr *AtelGetCharHandleFromBindPC2(int);
 
 int shield_break_effect_init(void *a0)
 {
+    EE_ARGUMENT(a0);
     func_01B01E48(D_01B02B30);
     D_01B00540 = EE_PUT(&D_01B92010);
     D_01B00544 = EE_PUT((u8 *)EE_GET(void *, D_01B00540) + 0x80000);

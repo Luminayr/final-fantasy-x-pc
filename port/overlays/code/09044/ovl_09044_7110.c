@@ -90,6 +90,7 @@ void opus_dissolve_sparks_emit(void *, float *, float *);
 
 void opus_tri_fade_pool_collect(S7110A0 *a0, P3FadePool *a1, void *a2, void *a3, float (*vbuf)[4], float f12)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2); EE_ARGUMENT(a3); EE_ARGUMENT(vbuf);
     u_long128 mat[4];
     float vec1[4];
     float vec2[4];

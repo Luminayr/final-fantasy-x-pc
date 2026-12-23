@@ -55,6 +55,7 @@ extern int particle_mgr_update(void *, void *);
 
 void bomb_self_destruct_main_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     if (g_timer_6630 > 0) {
         g_timer_6630--;
         if (g_timer_6630 == 0) {

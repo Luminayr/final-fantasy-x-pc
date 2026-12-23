@@ -23,5 +23,6 @@ void diamond_dust_gray_fade_in(void)
 
 void diamond_dust_get_hand_pos(void *a0)
 {
+    EE_ARGUMENT(a0);
     effect_target_get_bone_pos(-1, 0x8A, 0, a0);
 }

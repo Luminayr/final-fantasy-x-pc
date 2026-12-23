@@ -5,6 +5,7 @@ typedef struct { EePtr obj; u32 shift; u32 set; } Arg1120;
 
 void EgoCam_set_flag(Arg1120 *a)
 {
+    EE_ARGUMENT(a);
     u8 *obj = EE_GET(u8 *, a->obj);
     if (a->set != 0) {
         *(u32 *)(obj + 0x130) |= (1 << a->shift);

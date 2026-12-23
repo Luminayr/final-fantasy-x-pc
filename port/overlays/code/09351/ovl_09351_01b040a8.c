@@ -358,6 +358,7 @@ void hellfire_slab_ring_explode(void)
 
 void hellfire_foot_sparks_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     float pts[4][4];
     float (*pt)[4];
     float floor_y;

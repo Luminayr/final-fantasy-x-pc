@@ -487,6 +487,7 @@ static __inline__ void calc_center(float *dst)
 
 void meteor_scene_task(Update_09247_summon_scene *update)
 {
+    EE_ARGUMENT(update);
     Scene_09247_summon_scene *s = EE_GET(Scene_09247_summon_scene *, update->scene);
     Group_09247_summon_scene *group = &D_01B00DA0;
     ColorTransition *flash = &D_01B00C80;

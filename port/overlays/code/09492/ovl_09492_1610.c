@@ -111,6 +111,7 @@ extern float effect_target_get_width(int);
 
 void slice_dice_compute_dash_path(TargetMotion_09492 *motion)
 {
+    EE_ARGUMENT(motion);
     MotionVectors vectors;
 
     int targetId;

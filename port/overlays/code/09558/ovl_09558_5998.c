@@ -172,6 +172,7 @@ extern EgoClass D_01B03650;
 
 void EgoOmd_init(MeshInit *arg)
 {
+    EE_ARGUMENT(arg);
     MeshDraw *draw = EE_GET(MeshDraw *, arg->draw);
     EgoLinkChild(&draw->node, EE_GET(EgoNode *, arg->parent));
     draw->transform = arg->transform;

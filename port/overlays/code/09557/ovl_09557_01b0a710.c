@@ -14,6 +14,7 @@ extern void EgoNode_attach(ArgA710 *);
 
 void EgoVecGdHit_init(ArgA710 *s0)
 {
+    EE_ARGUMENT(s0);
     EgoNode_attach(s0);
     EE_GET(ObjA710 *, s0->obj)->f38 = 0;
 }

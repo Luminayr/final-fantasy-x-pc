@@ -65,12 +65,14 @@ void rcef_par_target_opt0_par1_scale01(W3Task *);
 
 void rcef_seq_wait_cue_idle(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t, rcef_seq_ready_wait_motion);
     rcefTaskCallSeq(t, rcefTaskWaitCueIdleSeq);
 }
 
 void rcef_seq_ready_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(1);
     rcefTaskSetSeq(t, break_seq_spawn_petrify_par1);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -78,6 +80,7 @@ void rcef_seq_ready_wait_motion(W3Task *t)
 
 void break_seq_spawn_petrify_par1(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefMainCreateTask(&D_00313CB0, rcef_par_target_opt0_scale005_se0);
     rcefTaskSetSeq(t, break_seq_spawn_petrify_par2);
     rcefTaskWait(t, 15);
@@ -85,6 +88,7 @@ void break_seq_spawn_petrify_par1(W3Task *t)
 
 void break_seq_spawn_petrify_par2(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefMainCreateTask(&D_00313CB0, rcef_par_target_opt0_par1_scale01);
     rcefTaskSetSeq(t, rcef_seq_ms_damage_wait_only);
     rcefTaskWait(t, 5);
@@ -92,6 +96,7 @@ void break_seq_spawn_petrify_par2(W3Task *t)
 
 void rcef_seq_ms_damage_wait_only(W3Task *t)
 {
+    EE_ARGUMENT(t);
     MsSetDamage(D_00313CB0.eff_id, D_00313CB0.targets[0], 0);
     rcefTaskSetSeq(t, rcef_seq_reset_caster_motion);
     rcefTaskCallSeq(t, rcefTaskWaitOnlyTaskSeq);
@@ -99,17 +104,20 @@ void rcef_seq_ms_damage_wait_only(W3Task *t)
 
 void rcef_seq_reset_caster_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefResetCasterMotion();
     rcefTaskSetSeq(t, rcef_seq_task_finish);
 }
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void rcef_par_target_opt0_scale005_se0(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChrOpt(o, D_00313CB0.targets[0], 0);
@@ -123,6 +131,7 @@ void rcef_par_target_opt0_scale005_se0(W3Task *t)
 
 void rcef_par_target_opt0_par1_scale01(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChrOpt(o, D_00313CB0.targets[0], 0);

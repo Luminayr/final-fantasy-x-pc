@@ -25,6 +25,7 @@ extern void effect_target_get_bone_mtx_unscaled(int, int, void *);
 
 void cone_breath_attach_bone16_cb(AttachmentEffect *effect)
 {
+    EE_ARGUMENT(effect);
     QuadVector rotation[4];
     QuadVector transform[4];
     QuadVector origin;

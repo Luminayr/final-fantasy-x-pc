@@ -29,5 +29,6 @@ static inline void ovl_project_points_both(const void *src, void *dst, s32 n, vo
 
 void vu0_project_points_both(float *src, float *dst, int n, float *secondary, float *matrix)
 {
+    EE_ARGUMENT(src); EE_ARGUMENT(dst); EE_ARGUMENT(secondary); EE_ARGUMENT(matrix);
     (vu0m_load4(&vu0_regs.vf[9], matrix), ovl_project_points_both(src, dst, n, secondary));
 }

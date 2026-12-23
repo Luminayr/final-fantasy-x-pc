@@ -19,6 +19,7 @@ extern void EgoListItm_unlink(void *);
 
 void draws_sword_aura_fp_task(Ctx3238 *ctx)
 {
+    EE_ARGUMENT(ctx);
     Task3238 *t = EE_GET(Task3238 *, ctx->task);
 
 retry:

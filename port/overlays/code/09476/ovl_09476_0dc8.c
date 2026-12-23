@@ -21,6 +21,7 @@ typedef struct {
 
 void wakizashi_ribbon_init(Ribbon *obj)
 {
+    EE_ARGUMENT(obj);
     obj->colors[0].packed = 0x00808000;
     obj->colors[1].packed = 0x80808060;
     obj->next = 0;

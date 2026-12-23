@@ -16,6 +16,7 @@ extern void EgoNode_attach(Ovl9141Arg7190 *);
 
 void EgoChrPos_init(Ovl9141Arg7190 *arg)
 {
+    EE_ARGUMENT(arg);
     EgoNode_attach(arg);
     EE_GET(Ovl9141Data7190 *, arg->p)->f2C = 1.0f;
     EE_GET(Ovl9141Data7190 *, arg->p)->b31 = 0;

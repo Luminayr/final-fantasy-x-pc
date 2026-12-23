@@ -152,6 +152,7 @@ static __inline__ void call_cb70(void *p)
 
 void ego_chr_ovr_death_scene_task(OvlCtx1B78 *ctx)
 {
+    EE_ARGUMENT(ctx);
     u8 *r_3_1;
     u8 *r_2_1;
     union {

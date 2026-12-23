@@ -76,6 +76,7 @@ void FlushCache(int);
 
 void opus_screen_edge_draw(P3EdgeOwner *th, ScriptSub *sub, P3Edge *ed, float *pos, P3EdgePkt *pkt)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(sub); EE_ARGUMENT(ed); EE_ARGUMENT(pos); EE_ARGUMENT(pkt);
     P3EdgePart *p;
     P3EdgeQuad *q;
     int c80;

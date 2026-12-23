@@ -63,6 +63,7 @@ extern EePtr g_ovl_ptr_eddc;
 
 void heat_blaster_uw_burst_start(Work9662_09662 *w, void *target, float scale)
 {
+    EE_ARGUMENT(w); EE_ARGUMENT(target);
     EePtr p[10];
     u8 *sub220 = w->sub220;
     u8 *sub280 = w->sub280;

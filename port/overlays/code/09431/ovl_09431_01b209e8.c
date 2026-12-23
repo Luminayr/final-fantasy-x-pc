@@ -149,6 +149,7 @@ void ovl_09431_01b209e8(void)
 
 void EgoOmd_visit(Visit209E8 *it)
 {
+    EE_ARGUMENT(it);
     float mtx[4][4];
     DrawCtx209F0 dctx;
     EgoOmd *root = EE_GET(EgoOmd *, it->node);

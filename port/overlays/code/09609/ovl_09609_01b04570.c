@@ -220,6 +220,7 @@ extern void blitz_weapon_draw_mdc(float *, float *, s32);
 
 void reels_elem_ball_flight_task_with_se(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float mat[4][4];
     float pos[4];
     TrailFlight *item = EE_GET(void *, task->arg.work);

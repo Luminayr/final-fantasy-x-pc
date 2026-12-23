@@ -82,6 +82,7 @@ typedef struct {
 
 void EgdBlur_init_zero_flag(Arg10060 *a0)
 {
+    EE_ARGUMENT(a0);
     EgdBlur *a1 = EE_GET(EgdBlur *, a0->obj);
     EgdBlur *a2 = EE_GET(EgdBlur *, a0->parent);
 

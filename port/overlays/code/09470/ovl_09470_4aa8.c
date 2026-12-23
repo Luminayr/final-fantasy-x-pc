@@ -102,6 +102,7 @@ extern void func_1B05C58(Call5C58_09470_4aa8 *);
 
 void EgoChrOvr_init(Arg4AA8 *a)
 {
+    EE_ARGUMENT(a);
     EgoChrOvr *a3 = EE_GET(EgoChrOvr *, a->obj);
     EgoChrOvr *a1 = EE_GET(EgoChrOvr *, a->parent);
     void *p08;

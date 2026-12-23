@@ -52,6 +52,7 @@ typedef struct {
 
 void ego_death_cluster_start(u8 *a0, u8 *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     float v0[4];
     float v1[4];
     union {

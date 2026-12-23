@@ -121,6 +121,7 @@ typedef struct {
 
 void EgoDttTail_init(ArgAFA8 *a)
 {
+    EE_ARGUMENT(a);
     EgoAttachNode(&EE_GET(ObjAFA8 *, a->obj)->node, EE_GET(EgoNode *, a->parent), &D_01B05AE0);
     EE_GET(ObjAFA8 *, a->obj)->p1C = a->p08;
 }

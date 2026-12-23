@@ -216,6 +216,7 @@ void EgoTaskTag_push_back(void *);
 
 void passado_emitter_task(Ovl09558Task *task)
 {
+    EE_ARGUMENT(task);
 
     u32 pad[4];
     Emitter *s = EE_GET(Emitter *, task->work);
@@ -255,6 +256,7 @@ void passado_emitter_task(Ovl09558Task *task)
 
 void passado_emitter_start(Emitter *s, EgoStdMat *a1, EgoStdMat *a2, void *a3, EgoVec *a4)
 {
+    EE_ARGUMENT(s); EE_ARGUMENT(a1); EE_ARGUMENT(a2); EE_ARGUMENT(a3); EE_ARGUMENT(a4);
     EePtr args[3];
     int i;
 

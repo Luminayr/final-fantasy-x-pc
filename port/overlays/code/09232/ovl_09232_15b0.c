@@ -27,6 +27,7 @@ extern EePtr D_01B00A4C;
 
 int doom_target_curse_part1_init(Slot80 *a0)
 {
+    EE_ARGUMENT(a0);
     HeapCfg *cfg = EE_GET(HeapCfg *, D_01B00800);
     u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(cfg->parts)));
     float f;

@@ -51,6 +51,7 @@ void opus_ovl_part_reset_all(int a)
 
 int opus_ovl_part_free(V6HeapOwner *o)
 {
+    EE_ARGUMENT(o);
     Slot80 *s;
 
     if (o->state == 3) {

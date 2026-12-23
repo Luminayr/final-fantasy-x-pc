@@ -60,6 +60,7 @@ extern void EgoListItm_unlink(void *);
 
 void energy_ray_short_scene_task(TaskArg63B8 *s2)
 {
+    EE_ARGUMENT(s2);
     EePtr args[10];
     EePtr m30[1];
     EePtr m34[1];

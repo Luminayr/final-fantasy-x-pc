@@ -5,6 +5,7 @@ extern void fn_002dd998(void *, void *, float);
 
 void mtx_scale_xyz(u8 *a0, float f12)
 {
+    EE_ARGUMENT(a0);
     fn_002dd998(a0, a0, f12);
     fn_002dd998(a0 + 16, a0 + 16, f12);
     fn_002dd998(a0 + 32, a0 + 32, f12);

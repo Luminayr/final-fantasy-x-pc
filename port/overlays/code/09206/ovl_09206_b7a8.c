@@ -49,6 +49,7 @@ void effect_screen_shake_task(P8Task *);
 
 void effect_screen_shake_start(ParticleShake *a0, s32 a1)
 {
+    EE_ARGUMENT(a0);
     float step = 1.0f / (float)a1;
     P8Task *t;
 
@@ -68,6 +69,7 @@ double fabs(double);
 
 void effect_screen_shake_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     ParticleShake *s0 = EE_GET(void *, t->arg.work);
     float f20;
     float f21;

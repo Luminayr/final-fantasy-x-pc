@@ -114,6 +114,7 @@ extern void EgoBgVal_start_fade(void *);
 
 void waterga_uw_start(Ovl9141Eff *eff)
 {
+    EE_ARGUMENT(eff);
 
     ComponentCommandBuffer message;
     ComponentTransformInit *command;

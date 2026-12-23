@@ -54,6 +54,7 @@ extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
 void pollen_emit_spores_cb(Ovl09421Obj *obj)
 {
+    EE_ARGUMENT(obj);
     u8 *pos;
     int i;
 

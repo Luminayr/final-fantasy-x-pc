@@ -297,6 +297,7 @@ extern void func_01B15438(void *);
 
 void power_wave_parented_scene_task(OvlCtxC098 *ctx)
 {
+    EE_ARGUMENT(ctx);
     union { EePtr p; u32 u; } scratch;
     u32 r_5_1;
     void *r_4_1;

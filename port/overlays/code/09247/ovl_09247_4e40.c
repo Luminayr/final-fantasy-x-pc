@@ -121,11 +121,13 @@ extern void func_01B06818(EePtr *);
 
 void func_01B04E40(EePtr *a)
 {
+    EE_ARGUMENT(a);
     (void)a;
 }
 
 void EgoChrDraw_visit(EgoShortVisit *a)
 {
+    EE_ARGUMENT(a);
     EgoNode *o = EE_GET(EgoNode *, a->cur);
 
     if (o->mark == a->mark) {

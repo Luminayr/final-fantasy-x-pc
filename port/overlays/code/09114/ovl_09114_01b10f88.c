@@ -43,6 +43,7 @@ typedef struct S10FB8Arg {
 
 void EgoCam_set_screen_offset(CameraPosition *a0)
 {
+    EE_ARGUMENT(a0);
     S10F88Obj *obj = EE_GET(void *, a0->object);
     const float *src = EE_GET(const float *, a0->position);
     obj->vB0[0] = obj->vC0[0] = src[0];
@@ -52,6 +53,7 @@ void EgoCam_set_screen_offset(CameraPosition *a0)
 
 void EgoCam_start_screen_offset(S10FB8Arg *a0)
 {
+    EE_ARGUMENT(a0);
     S10F88Obj *obj = EE_GET(S10F88Obj *, a0->p00);
     s32 mode = a0->s0C;
     s32 i;
@@ -77,6 +79,7 @@ void EgoCam_start_screen_offset(S10FB8Arg *a0)
 
 void EgoCam_start_eye_ramp(CameraVectorBlend *a0)
 {
+    EE_ARGUMENT(a0);
     S10F88Obj *obj = EE_GET(void *, a0->object);
     float f = a0->rate;
 

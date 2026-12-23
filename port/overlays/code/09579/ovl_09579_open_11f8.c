@@ -32,6 +32,7 @@ extern void rcef_spark_child_spawn_task(W3Task *);
 
 void rcef_dual_ring_emitter_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int i;
     int n = 20;
     float a;
@@ -55,6 +56,7 @@ void rcef_dual_ring_emitter_task(W3Task *t)
 
 void rcef_spark_trail_parent_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float alpha;
     int cnt;

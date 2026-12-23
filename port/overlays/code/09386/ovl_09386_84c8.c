@@ -24,6 +24,7 @@ extern void fn_sys_2dd020(void *, void *, void *);
 
 void EgoBonePos_visit(Ovl9386Msg84c8 *msg)
 {
+    EE_ARGUMENT(msg);
     Ovl9386Obj84c8 *obj;
     fn_ovl_8780(msg);
     if ((u8)(msg->b04 & 1) == 0) {

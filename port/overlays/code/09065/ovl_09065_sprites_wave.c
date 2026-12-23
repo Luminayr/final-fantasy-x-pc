@@ -90,6 +90,7 @@ int func_002DA610(int, int);
 
 void opus_scanline_sprites_draw_wave(P4Prm *prm, int alpha)
 {
+    EE_ARGUMENT(prm);
     u_long64 *pkt;
     P4Sprite *s;
     u_long64 *tail;

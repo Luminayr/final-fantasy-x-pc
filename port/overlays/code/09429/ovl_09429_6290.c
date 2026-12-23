@@ -105,6 +105,7 @@ extern void *op_shape_draw(void *, ShapeDrawParams *);
 
 void attached_particle_pool_update(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float m0[16];
     float m1[16];
     float m2[16];

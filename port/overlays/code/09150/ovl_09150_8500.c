@@ -107,6 +107,7 @@ extern void func_01B08800(Ctx85 *);
 
 void EgoOfsVec_visit(Ctx85 *ctx)
 {
+    EE_ARGUMENT(ctx);
     Node85 *n;
     Node85 *c;
     Ctx85 sub;

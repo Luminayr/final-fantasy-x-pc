@@ -158,6 +158,7 @@ static inline void apply_influence(float *dst, float *src, float *m)
 
 void mesh_draw_influence_spheres(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix normalMatrix, Matrix light, Influence *influences, int count)
 {
+    EE_ARGUMENT(chr); EE_ARGUMENT(mesh); EE_ARGUMENT(influences);
     Matrix screen, camera, transform, object, lighting;
     Vec st, color, depth;
     int fogColor[4];

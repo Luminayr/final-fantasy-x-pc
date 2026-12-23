@@ -63,6 +63,7 @@ static __inline__ void extendBounds(float *low, float *high, Vec *projected, u16
 
 s32 kozuka_project_target_bounds(MdcHdr *model, Matrix transform, Vec *projected, float *low, float *high)
 {
+    EE_ARGUMENT(model); EE_ARGUMENT(projected); EE_ARGUMENT(low); EE_ARGUMENT(high);
     float mat[16];
     s32 total;
     s32 i;

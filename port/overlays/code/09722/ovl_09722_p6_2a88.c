@@ -41,6 +41,7 @@ extern EePtr g_ovl_ptr_618;
 
 void ovl_09722_p6_2a88(u8 *ctx, u8 *arg1, float farg)
 {
+    EE_ARGUMENT(ctx); EE_ARGUMENT(arg1);
     EePtr m0[10];
     EePtr *m16;
     u8 *p288 = ctx + 288;

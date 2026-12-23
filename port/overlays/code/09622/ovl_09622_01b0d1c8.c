@@ -164,6 +164,7 @@ extern void func_01B0D1C0(void *);
 
 void EgoChrOvr_visit(CtxD1C8 *s1)
 {
+    EE_ARGUMENT(s1);
     float mat[16];
     u8 pad40[0x10];
     PktD1C8 pkt;

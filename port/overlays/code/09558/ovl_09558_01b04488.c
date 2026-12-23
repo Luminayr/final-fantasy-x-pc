@@ -157,6 +157,7 @@ void EgoListItm_unlink(void *);
 
 void passado_needle_hit_task(SecondaryTask *task)
 {
+    EE_ARGUMENT(task);
 
     u32 pad[4];
     SecondaryEffect *s = EE_GET(SecondaryEffect *, task->work);

@@ -9,6 +9,7 @@ extern void EgoNode_attach(void *);
 
 void EgoRtPos2_init(EePtr *a0)
 {
+    EE_ARGUMENT(a0);
     EgoNode_attach(a0);
     ((Obj_09114 *)EE_GET(void *, a0[0]))->f3c = 1.0f;
     ((Obj_09114 *)EE_GET(void *, a0[0]))->f40 = a0[2];

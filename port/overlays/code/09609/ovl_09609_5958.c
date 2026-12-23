@@ -241,6 +241,7 @@ extern float vec3_distance(void *, void *);
 
 void reels_attack_throw_step_selected(EffectScript *arg0)
 {
+    EE_ARGUMENT(arg0);
     EffectVec v0;
     EffectVec v1;
     EffectVec v2;

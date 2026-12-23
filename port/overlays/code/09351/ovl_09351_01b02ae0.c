@@ -59,6 +59,7 @@ extern void particle_mgr_start(void *, ParticleModel *, s32, s32, s32, s32, floa
 
 void func_01B02AE0(BeamPath *path, float *start, float *end, float bend)
 {
+    EE_ARGUMENT(path); EE_ARGUMENT(start); EE_ARGUMENT(end);
     float rotation[4][4];
     float offset[4];
     float angles[4];

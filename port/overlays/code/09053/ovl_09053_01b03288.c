@@ -48,6 +48,7 @@ extern void effect_motion_seq_end(P8Motion *, int);
 
 int effect_motion_seq_update(P8Motion *m)
 {
+    EE_ARGUMENT(m);
     int ready;
     const P8MotCmd *c;
     int wait_val;

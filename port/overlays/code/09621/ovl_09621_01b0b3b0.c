@@ -153,6 +153,7 @@ extern void sceVu0CopyVector(float *, float *);
 
 void EgoMovMat_visit(Msg *msg)
 {
+    EE_ARGUMENT(msg);
     float mat0[4][4];
     float mat1[4][4];
     float scale[4];

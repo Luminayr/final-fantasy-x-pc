@@ -263,6 +263,7 @@ static inline void buildModel(CharacterDraw *draw, MdcHdr *buffer, s32 size)
 
 void passado_chr_glow_start(CharacterEffect *s, CharacterNode *source, EgoStdMat *transform, MdcHdr *buffer, s32 size)
 {
+    EE_ARGUMENT(s); EE_ARGUMENT(source); EE_ARGUMENT(transform); EE_ARGUMENT(buffer);
     EgoVec *light = &s->light;
     CharacterDraw *draw = &s->draw;
     void *res;

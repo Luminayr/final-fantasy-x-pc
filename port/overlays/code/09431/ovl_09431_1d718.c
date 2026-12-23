@@ -111,6 +111,7 @@ typedef union {
 
 void total_annihilation_dual_laser_task(Update_09431 *ctx)
 {
+    EE_ARGUMENT(ctx);
     Reg1D718 r2;
     Reg1D718 r5;
     Reg1D718 r18;

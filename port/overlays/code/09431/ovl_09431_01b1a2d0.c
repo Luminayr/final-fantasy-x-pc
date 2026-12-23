@@ -11,6 +11,7 @@ void EgoTaskTag_push_back(void *);
 
 void total_annihilation_caster_motion_start(u8 *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     EePtr m[4];
 
     m[0] = EE_PUT(a0);

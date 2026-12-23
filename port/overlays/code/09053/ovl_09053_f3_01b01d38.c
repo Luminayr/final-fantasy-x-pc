@@ -12,5 +12,6 @@ void *Ch_GetRootGlobalMatrix(struct Chr *, void *);
 
 void effect_target_get_root_mtx(int idx, void *m)
 {
+    EE_ARGUMENT(m);
     Ch_GetRootGlobalMatrix(effect_target_get_handle(idx), m);
 }

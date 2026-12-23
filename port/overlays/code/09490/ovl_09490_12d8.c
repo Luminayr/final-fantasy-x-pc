@@ -228,6 +228,7 @@ extern void D_01B046A8(P8PObj *);
 
 void reels_elem_charge_start(EffectScript *arg0)
 {
+    EE_ARGUMENT(arg0);
     TrailScene *work = EE_GET(TrailScene *, D_01B0B398);
     TrailGroup *blk = &work->group;
     s32 kind = arg0->reg[0].number;

@@ -53,11 +53,13 @@ void effect_apply_damage(int, int);
 
 void *particle_mgr_get_resource(SceneResource *r, int i)
 {
+    EE_ARGUMENT(r);
     return &EE_GET(u8 (*)[32], r->records)[i];
 }
 
 int *particle_mgr_get_shape_anim(SceneResource *r, int i)
 {
+    EE_ARGUMENT(r);
     return &EE_GET(int *, r->values)[i];
 }
 
@@ -73,10 +75,12 @@ void effect_apply_damage_all_no_motion(void)
 
 void particle_apply_damage(SceneParticle *p)
 {
+    EE_ARGUMENT(p);
     effect_apply_damage(p->chr, 0);
 }
 
 void particle_apply_hit_motion_only(SceneParticle *p)
 {
+    EE_ARGUMENT(p);
     effect_apply_damage(p->chr, 8);
 }

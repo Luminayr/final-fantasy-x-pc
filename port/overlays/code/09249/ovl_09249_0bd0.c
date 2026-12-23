@@ -50,6 +50,7 @@ extern s32 particle_mgr_update(void *, void *);
 
 void rising_actor_particles_task(P8Task *s1)
 {
+    EE_ARGUMENT(s1);
     Work62B0_09249_0bd0 *s0 = EE_GET(Work62B0_09249_0bd0 *, D_01B062B0);
     s32 r = particle_mgr_update(D_01B062C0, EE_GET(void *, D_01B06304));
 

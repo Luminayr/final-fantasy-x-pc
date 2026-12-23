@@ -162,6 +162,7 @@ extern EgoClass g_vt_dc20;
 
 void EgoThLine_init(ParticleTrackerInit *a)
 {
+    EE_ARGUMENT(a);
     EgoLinkChild(&EE_GET(ParticleTracker *, a->node)->node, (EgoNode *)EE_GET(ParticleNode *, a->parent));
     EE_GET(ParticleTracker *, a->node)->node.klass = EE_PUT(&g_vt_dc20);
     EE_GET(ParticleTracker *, a->node)->particle = a->particle;

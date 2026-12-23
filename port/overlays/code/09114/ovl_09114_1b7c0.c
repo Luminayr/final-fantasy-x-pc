@@ -5,6 +5,7 @@ extern void fn_ovl_17a80(void *);
 
 void ovl_09114_1b7c0(void *a0, unsigned char a1)
 {
+    EE_ARGUMENT(a0);
     struct { EePtr p; unsigned char f4; unsigned char f5; } m;
     m.p = EE_PUT(a0);
     m.f5 = a1;

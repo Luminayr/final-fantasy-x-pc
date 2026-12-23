@@ -48,6 +48,7 @@ extern void lake_build_surface_mtx_bone3(void *, void *, float, float);
 
 int macalania_spring3_s2_ripple_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float m[4][4];
 
     if (p - D_01B00CC0 == 0) {

@@ -108,6 +108,7 @@ int func_01B00FB0(void)
 
 void evrae_pyreflies_part0_start(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     func_01B017B8(D_01B01B28, D_01B00D84);
     g_PppCurrentHeapMgr = &D_01B00BC8;
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00BBC)->parts)))[0]))), 1);
@@ -127,6 +128,7 @@ void evrae_pyreflies_part0_start(Slot80 *o)
 
 int evrae_pyreflies_part0_update(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     pppSetMatrix(o);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -139,6 +141,7 @@ int evrae_pyreflies_part0_update(Slot80 *o)
 
 int evrae_pyreflies_part0_end(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     func_01B017B8(D_01B01B40, D_01B00D84);
     g_PppCurrentHeapMgr = &D_01B00BC8;
     _pppAllFreePObject(o);

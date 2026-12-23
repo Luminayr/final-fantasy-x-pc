@@ -12,6 +12,7 @@ extern void effect_vibrate_stream_play(void *, int, int);
 
 void bomb_self_destruct_vibrate_cb(EffSlot_09463 *o)
 {
+    EE_ARGUMENT(o);
     effect_vibrate_stream_play(g_c420, 1, 0);
     o->p104 = 0;
 }

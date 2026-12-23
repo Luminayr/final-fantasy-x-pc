@@ -55,6 +55,7 @@ u16 TkGetControlerReptHist(int, int, int);
 
 void effect_debug_error_screen(int a0, char *a1, int a2)
 {
+    EE_ARGUMENT(a1);
     DBuff db;
     char str[256];
     int frame = 0;

@@ -71,6 +71,7 @@ typedef union {
 
 void *opus_ring_mesh_build_twist(const P2Wave *wv, const P2Ring *rg, const P2Texture *tex, P2Mesh *out, const Vec4 *m0, const Vec4 *m1, const Vec4 *m2)
 {
+    EE_ARGUMENT(wv); EE_ARGUMENT(rg); EE_ARGUMENT(tex); EE_ARGUMENT(out); EE_ARGUMENT(m0); EE_ARGUMENT(m1); EE_ARGUMENT(m2);
     float c_f0_0;
     float r_f1;
     RegRing6 r6;

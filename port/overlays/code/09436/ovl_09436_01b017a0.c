@@ -154,6 +154,7 @@ extern void effect_target_set_damage_motion(s32, s32);
 
 void energy_rain_vault_step(EffectScript *a0)
 {
+    EE_ARGUMENT(a0);
     Work17A0 *s1 = EE_GET(Work17A0 *, D_01B09358);
     float *s2;
 

@@ -155,6 +155,7 @@ extern void particle_projectile_move_task(P8Task *);
 
 void particle_projectile_start(ParticleProjectile *o, int mode, float speed)
 {
+    EE_ARGUMENT(o);
     float mat[16];
     float ang[4];
     P8Task *t;

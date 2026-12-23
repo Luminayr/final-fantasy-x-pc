@@ -56,6 +56,7 @@ extern u8 g_pppWorldScreenMatrix;
 
 int reaper_aura_part2_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float s;
 
     sceVu0CopyVector(&p->pose.position.x, D_01B00A00);

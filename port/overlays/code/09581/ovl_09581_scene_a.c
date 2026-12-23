@@ -62,6 +62,7 @@ void home_pyreflies_lerp_origin(void)
 
 void home_pyreflies_part_start(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float s;
     g_PppCurrentHeapMgr = &D_01B00540;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B0053C)->parts)))[0]))), 1);
@@ -82,6 +83,7 @@ void home_pyreflies_part_start(Slot80 *p)
 
 int home_pyreflies_slot_start(int *arg)
 {
+    EE_ARGUMENT(arg);
 
     float pad[16];
     int idx;
@@ -98,6 +100,7 @@ int home_pyreflies_slot_start(int *arg)
 
 int home_pyreflies_part_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -113,6 +116,7 @@ int home_pyreflies_part_update(Slot80 *p)
 
 int home_pyreflies_slot_update(int *arg)
 {
+    EE_ARGUMENT(arg);
     int idx = arg - D_01B004C8;
     home_pyreflies_part_update(&D_01B00570[idx]);
     return 1;
@@ -120,6 +124,7 @@ int home_pyreflies_slot_update(int *arg)
 
 int home_pyreflies_slot_end(int *arg)
 {
+    EE_ARGUMENT(arg);
     int idx;
     func_01B00F88(D_01B01310, D_01B00694);
     idx = arg - D_01B004C8;

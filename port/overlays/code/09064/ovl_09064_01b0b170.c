@@ -52,6 +52,7 @@ extern float g_pppWorldScreenMatrix[4][4];
 
 s32 scan_ring_part_update(Slot80 *a0)
 {
+    EE_ARGUMENT(a0);
     float m00[4][4];
     float m40[4][4];
     float m80[4][4];

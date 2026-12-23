@@ -153,6 +153,7 @@ static __inline__ void copy_vec4(void *dst, void *src)
 
 void slice_dice_strike_start(TargetMotion_09492 *s)
 {
+    EE_ARGUMENT(s);
     int flag = s->side;
     float ang;
     const P8MotCmd *tbl;

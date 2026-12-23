@@ -131,6 +131,7 @@ extern void yiGetFogColor(int *);
 
 void EgoBgVal_init(ModelLightInit *arg)
 {
+    EE_ARGUMENT(arg);
     ModelLight *obj = EE_GET(ModelLight *, arg->object);
     int amb[4] __attribute__((aligned(16)));
 

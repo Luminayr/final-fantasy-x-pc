@@ -22,6 +22,7 @@ extern void EgoListItm_unlink(void *);
 
 void triumphant_grasp_scale_task(Ovl09432Ctx *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr tmp0;
     Ovl09617A *s = EE_GET(void *, a0->p04);
 

@@ -127,6 +127,7 @@ extern EgoClass g_vt_f810;
 
 void EgoChrDraw_init_simple(ArgF810 *a)
 {
+    EE_ARGUMENT(a);
     EgoChrDraw *n = EE_GET(EgoChrDraw *, a->node);
     EgoChrDraw *p = EE_GET(EgoChrDraw *, a->parent);
 
@@ -156,6 +157,7 @@ void func_01B0F878(void)
 
 void EgoChrDraw_visit_simple(SNodeCtxF810 *ctx)
 {
+    EE_ARGUMENT(ctx);
     EgoChrDraw *self = EE_GET(EgoChrDraw *, ctx->node);
     if (self->b1A == ctx->b05) {
         ctx->b04 = 0;

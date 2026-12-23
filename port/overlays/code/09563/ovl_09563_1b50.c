@@ -102,6 +102,7 @@ void op_num(const char *, ...);
 
 void scene_camera_update_slot(SceneCamera *s)
 {
+    EE_ARGUMENT(s);
     float eye[4] __attribute__((aligned(16)));
     float ref[4] __attribute__((aligned(16)));
     int cam;

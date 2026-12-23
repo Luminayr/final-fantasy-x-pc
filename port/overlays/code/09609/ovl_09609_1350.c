@@ -31,6 +31,7 @@ extern void effect_list_pool_init(void);
 
 s32 reels_overdrive_ovl_init(void *arg0)
 {
+    EE_ARGUMENT(arg0);
     D_01B0DEA8 = EE_PUT(arg0);
     effect_targets_init_battle(EE_PUT(arg0));
     effect_save_screen_color();

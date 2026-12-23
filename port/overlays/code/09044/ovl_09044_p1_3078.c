@@ -260,6 +260,7 @@ extern P1MdEnv g_OpMdGsEnvPacket[];
 
 void opus_md_draw_y_fade(P1MdOmd *omd, u8 *req_in, void *arg2, P1MdArg3 *arg3, P1MdArg4Range *arg4)
 {
+    EE_ARGUMENT(omd); EE_ARGUMENT(req_in); EE_ARGUMENT(arg2); EE_ARGUMENT(arg3); EE_ARGUMENT(arg4);
     u8 stack_pad[0xA0];
     P1MdSpr *spr;
     P1MdReq *req;

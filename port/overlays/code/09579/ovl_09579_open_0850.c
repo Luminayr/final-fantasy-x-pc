@@ -32,6 +32,7 @@ extern void aqua_breath_target_hit_wait_seq(W3Task *);
 
 void rcef_seq_spawn_target_waves_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster;
     int i;
 

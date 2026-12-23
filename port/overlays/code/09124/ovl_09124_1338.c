@@ -105,6 +105,7 @@ typedef struct {
 
 void water_start(Ovl9124Eff_09124_1338 *eff)
 {
+    EE_ARGUMENT(eff);
     ComponentCommandBuffer message;
     ComponentTransformInit *transform;
     u8 *p288 = eff->b120;

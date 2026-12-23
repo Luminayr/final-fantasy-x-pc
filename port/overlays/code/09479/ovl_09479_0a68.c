@@ -237,6 +237,7 @@ static inline void copy_vec(Vec4 *dst, Vec4 *src)
 
 void target_flee_main_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     if (D_01B05018 > 0) {
         if (--D_01B05018 <= 0) {
             effect_target_set_visible(-1, 0);
@@ -293,6 +294,7 @@ void target_flee_path_start(void)
 
 void target_flee_path_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     float pos[4];
     float t;
 

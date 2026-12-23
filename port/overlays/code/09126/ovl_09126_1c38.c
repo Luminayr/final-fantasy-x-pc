@@ -102,6 +102,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void fira_start(Work9126_09126_1c38 *w)
 {
+    EE_ARGUMENT(w);
     union {
         EePtr m0[10];
         struct { EePtr a; EePtr b; u32 c; u8 d; } c3730;

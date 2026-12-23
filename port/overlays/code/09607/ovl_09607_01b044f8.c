@@ -197,6 +197,7 @@ void *effect_camera_get_slot(int);
 
 void dark_hellfire_ground_cam_local(float *out)
 {
+    EE_ARGUMENT(out);
     float m[4][4];
     ParticleScene9607 *scene = EE_GET(ParticleScene9607 *, D_01B0BC98);
 

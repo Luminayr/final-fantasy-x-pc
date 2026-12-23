@@ -18,6 +18,7 @@ typedef struct {
 
 void EgoChrOvr_set_tex_mode(Arg5D38_09629_4890 *a0)
 {
+    EE_ARGUMENT(a0);
     Obj5D38_09629_4890 *o = EE_GET(Obj5D38_09629_4890 *, a0->obj);
     int mode = a0->mode;
 

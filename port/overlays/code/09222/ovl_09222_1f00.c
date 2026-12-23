@@ -87,6 +87,7 @@ extern void func_01B0C458(void *);
 
 void seed_cannon_shot_task(Arg8_09222_1f00 *ctx)
 {
+    EE_ARGUMENT(ctx);
     u32 pad00[12];
     union {
         EePtr m30[6];

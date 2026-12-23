@@ -45,6 +45,7 @@ float Ch_GetDataScale(void *);
 
 void scene_actor_init_from_chr(ChrInfo_09711 *c)
 {
+    EE_ARGUMENT(c);
     float sc[4];
     int ang;
 

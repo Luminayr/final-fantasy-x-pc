@@ -44,6 +44,7 @@ extern float angle_unwrap_signed(float, float);
 
 void effect_light_mgr_restore(LightMgr_09524 *mgr)
 {
+    EE_ARGUMENT(mgr);
     int i;
 
     for (i = 0; i < 3; i++) {
@@ -59,6 +60,7 @@ void effect_light_mgr_restore(LightMgr_09524 *mgr)
 
 void effect_light_mgr_set_dir(LightMgr_09524 *mgr, int idx, float *target, int duration)
 {
+    EE_ARGUMENT(mgr); EE_ARGUMENT(target);
     LightSlot_09524 *s = &mgr->dir[idx];
 
     vu0m_copy(s->start, s->cur);
@@ -69,6 +71,7 @@ void effect_light_mgr_set_dir(LightMgr_09524 *mgr, int idx, float *target, int d
 
 void effect_light_mgr_set_color(LightMgr_09524 *mgr, int idx, float *target, int duration)
 {
+    EE_ARGUMENT(mgr); EE_ARGUMENT(target);
     LightSlot_09524 *s = &mgr->col[idx];
 
     vu0m_copy(s->start, s->cur);
@@ -79,6 +82,7 @@ void effect_light_mgr_set_color(LightMgr_09524 *mgr, int idx, float *target, int
 
 void effect_light_mgr_task(LightTask *task)
 {
+    EE_ARGUMENT(task);
     float id[16];
     float rot[16];
     float base[4];

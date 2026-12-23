@@ -60,6 +60,7 @@ float angle_unwrap_signed(float, float);
 
 void effect_camera_track_set_table(EffectCamera *obj, int sel, float *src, int count, int n)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(src);
     EffectTrack *t = effect_camera_get_track(obj, sel);
 
     t->src = EE_PUT(src);
@@ -72,6 +73,7 @@ void effect_camera_track_set_table(EffectCamera *obj, int sel, float *src, int c
 
 void effect_camera_track_set_table_eased(EffectCamera *obj, int sel, float *src, float *arg, int count, int n)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(src); EE_ARGUMENT(arg);
     EffectTrack *t = effect_camera_get_track(obj, sel);
 
     t->src = EE_PUT(src);
@@ -85,6 +87,7 @@ void effect_camera_track_set_table_eased(EffectCamera *obj, int sel, float *src,
 
 void effect_camera_track_set_orbit(EffectCamera *obj, int sel, float *src, int count, int n)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(src);
     EffectTrack *t = effect_camera_get_track(obj, sel);
 
     if (sel == 0) {
@@ -102,6 +105,7 @@ void effect_camera_track_set_orbit(EffectCamera *obj, int sel, float *src, int c
 
 void effect_camera_track_set_orbit_eased(EffectCamera *obj, int sel, float *src, float *arg, int count, int n)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(src); EE_ARGUMENT(arg);
     EffectTrack *t = effect_camera_get_track(obj, sel);
 
     if (sel == 0) {
@@ -120,6 +124,7 @@ void effect_camera_track_set_orbit_eased(EffectCamera *obj, int sel, float *src,
 
 void effect_camera_roll_set_lerp(EffectCamera *obj, int n, float from, float to)
 {
+    EE_ARGUMENT(obj);
     EffectRamp *r = &obj->ramp[0];
 
     r->a = angle_unwrap_signed(from, to);
@@ -132,6 +137,7 @@ void effect_camera_roll_set_lerp(EffectCamera *obj, int n, float from, float to)
 
 void effect_camera_roll_set_table(EffectCamera *obj, float *table, int count, int n)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(table);
     EffectRamp *r = &obj->ramp[0];
 
     r->table = EE_PUT(table);
@@ -144,6 +150,7 @@ void effect_camera_roll_set_table(EffectCamera *obj, float *table, int count, in
 
 void effect_camera_depth_set_table(EffectCamera *obj, float *table, int count, int n)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(table);
     EffectRamp *r = &obj->ramp[1];
 
     r->table = EE_PUT(table);
@@ -156,6 +163,7 @@ void effect_camera_depth_set_table(EffectCamera *obj, float *table, int count, i
 
 void effect_camera_stop_tracks(EffectCamera *obj)
 {
+    EE_ARGUMENT(obj);
     obj->track[0].type = 0;
     obj->track[1].type = 0;
     obj->ramp[0].type = 0;
@@ -164,6 +172,7 @@ void effect_camera_stop_tracks(EffectCamera *obj)
 
 void effect_camera_shake_start(EffectCamera *obj, int a, int b, float x, float y)
 {
+    EE_ARGUMENT(obj);
     EffectCameraShake *p = &obj->shake;
 
     p->amplitude1 = x;
@@ -175,5 +184,6 @@ void effect_camera_shake_start(EffectCamera *obj, int a, int b, float x, float y
 
 void effect_camera_shake_stop(EffectCamera *obj)
 {
+    EE_ARGUMENT(obj);
     obj->shakeMode = 0;
 }

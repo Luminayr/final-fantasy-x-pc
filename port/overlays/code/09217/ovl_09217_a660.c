@@ -154,6 +154,7 @@ typedef struct {
 
 void EgoThCst_visit(UpdateCtx *ctx)
 {
+    EE_ARGUMENT(ctx);
     float mat[4][4];
     Vec4A16 dir = { { 0.0f, 0.0f, -1.0f, 1.0f } };
     DrawParams dp;

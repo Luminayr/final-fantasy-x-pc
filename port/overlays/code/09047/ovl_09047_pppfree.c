@@ -154,6 +154,7 @@ void func_01B0AAB8(EgoPartRef *);
 
 void EgoNdPart_free(EgoPartRef *a)
 {
+    EE_ARGUMENT(a);
     g_PppCurrentHeapMgr = EE_GET(struct HeapMgr *, EE_GET(EgoNdPart *, a->obj)->heap);
     _pppAllFreePObject(&EE_GET(EgoNdPart *, a->obj)->particle);
     func_01B0AAB8(a);

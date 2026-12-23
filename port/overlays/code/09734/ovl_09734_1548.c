@@ -21,6 +21,7 @@ extern EePtr D_01B00A3C;
 
 s32 doom_target_curse_part1_init(Slot80 *s0)
 {
+    EE_ARGUMENT(s0);
     float f;
 
     g_PppCurrentHeapMgr = &D_01B00800;

@@ -106,6 +106,7 @@ extern void func_01B099F8(void *);
 
 void geosgano_collapse_scene_task(Arg4120 *a0)
 {
+    EE_ARGUMENT(a0);
     union {
         struct {
             Arg4_09418_4120 a0;

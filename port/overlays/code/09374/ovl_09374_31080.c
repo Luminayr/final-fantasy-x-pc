@@ -30,6 +30,7 @@ typedef struct {
 
 void boss_fire_scene_task(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     u8 *ctx = (u8 *)EE_GET(void *, arg[1]);
     EePtr m0[6];
     EePtr m_end;

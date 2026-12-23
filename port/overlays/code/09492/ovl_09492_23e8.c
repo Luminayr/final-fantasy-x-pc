@@ -167,6 +167,7 @@ static __inline__ void copy_vec4(void *dst, void *src)
 
 void slice_dice_combo_update(EffectScript *a0)
 {
+    EE_ARGUMENT(a0);
     float pos[4];
     TargetMotion_09492 *s = &EE_GET(TargetScene *, D_01B09098)->motion;
 

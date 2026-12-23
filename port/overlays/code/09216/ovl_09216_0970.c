@@ -243,6 +243,7 @@ int stream_breath_scene_init(void)
 
 void stream_breath_main_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     int r = particle_mgr_update(&D_01B05160, EE_GET(u8 *, D_01B05404));
     stream_breath_update_targets();
     if (effect_motion_seq_update(&D_01B04638) == 1 && r == 1) {
@@ -289,6 +290,7 @@ void stream_breath_update_targets(void)
 
 void stream_breath_attach_mouth_cb(OvlCtx_09216_0970 *a0)
 {
+    EE_ARGUMENT(a0);
     float mat[4][4];
 
     if (a0->w118 >= 81) {

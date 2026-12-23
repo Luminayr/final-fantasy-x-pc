@@ -232,6 +232,7 @@ float frnd(void);
 
 void vec3_from_yaw_len(float *out, float len, int angle)
 {
+    EE_ARGUMENT(out);
     float m[16];
     float z;
     float one;
@@ -248,6 +249,7 @@ void vec3_from_yaw_len(float *out, float len, int angle)
 
 void vec3_rotate_neg_yaw(float *out, int angle, float *in)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(in);
     float m[16];
 
     pppGetRotMatrixY(m, -angle);
@@ -256,6 +258,7 @@ void vec3_rotate_neg_yaw(float *out, int angle, float *in)
 
 void obliteration_cue_resources(void *res)
 {
+    EE_ARGUMENT(res);
     EePtr *p0 = &D_01B01BB4;
     EePtr *p1 = &D_01B01BB8;
 
@@ -268,6 +271,7 @@ void obliteration_cue_resources(void *res)
 
 void obliteration_actor_init(P49Ent *e, int chr)
 {
+    EE_ARGUMENT(e);
     int pad[4];
 
     e->chr = chr;
@@ -280,6 +284,7 @@ void obliteration_actor_init(P49Ent *e, int chr)
 
 void penance_actor_set_motion(P49Ent *e, int state)
 {
+    EE_ARGUMENT(e);
     if (e->chr != 255) {
         e->cnt = 0;
         e->state = state;
@@ -439,6 +444,7 @@ void obliteration_fb_fade_quad_step(int cur, int start, int fin, int hold, int f
 
 void particle_slot_start_transform(OefParticleSlot *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
+    EE_ARGUMENT(o);
     g_PppCurrentHeapMgr = &D_01B02AD0;
     _pppStartPart(&o->runtime, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D02C10.parts)))[id]))), 1);
     o->effect.rotation[0] = (int)rx;
@@ -458,6 +464,7 @@ void particle_slot_start_transform(OefParticleSlot *o, int id, float x, float y,
 
 void particle_slot_update_active(OefParticleSlot *o)
 {
+    EE_ARGUMENT(o);
     if (o->effect.enabled != 0) {
         pppSetMatrix(&o->runtime);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
@@ -520,6 +527,7 @@ int func_01B010B0(void)
 
 void obliteration_get_muzzle_pos(float *out, float len)
 {
+    EE_ARGUMENT(out);
     float a[4];
     float b[4];
 

@@ -60,6 +60,7 @@ static __inline__ void wrap_angle(float *p, float d)
 
 void orb_death_mesh_draw_cb(void *arg0, void *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     sceVu0FMATRIX m0;
     sceVu0FMATRIX m1;
     sceVu0FMATRIX m2;

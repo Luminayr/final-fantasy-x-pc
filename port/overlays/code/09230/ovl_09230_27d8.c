@@ -216,6 +216,7 @@ extern void EgoListItm_unlink(EePtr *);
 
 void blast_punch_scene_task(Ctx27D8 *ctx)
 {
+    EE_ARGUMENT(ctx);
     void *r2_18_1;
     u8 *p_1000;
     s32 r_2_1;

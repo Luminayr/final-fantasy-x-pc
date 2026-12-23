@@ -29,6 +29,7 @@ typedef struct {
 
 void EgoThLine_sample_pos(ArgF768 *a)
 {
+    EE_ARGUMENT(a);
     ObjF768 *o = EE_GET(ObjF768 *, a->obj);
     Sub30 *s30 = EE_GET(Sub30 *, o->p30);
     int idx = (int)(a->f08 / EE_GET(Sub40_09693 *, o->p40)->f20);

@@ -15,6 +15,7 @@ extern float float_table_sample_smooth(float *, int, int, float);
 
 void effect_camera_depth_step_table(FloatTrack *tr, float *out)
 {
+    EE_ARGUMENT(tr); EE_ARGUMENT(out);
     float *keys = EE_GET(float *, tr->keys);
     if (--tr->remain != 0) {
         tr->t += tr->dt;

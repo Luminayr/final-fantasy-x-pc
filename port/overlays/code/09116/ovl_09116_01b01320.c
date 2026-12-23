@@ -67,6 +67,7 @@ void effect_task_enqueue(P8Task *);
 
 P8Task *impact_particle_pool_init(ImpactParticle *a0, int a1)
 {
+    EE_ARGUMENT(a0);
     int i;
     P8Task *s0;
 

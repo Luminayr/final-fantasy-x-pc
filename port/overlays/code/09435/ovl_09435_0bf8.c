@@ -254,6 +254,7 @@ int slice_dice_scene_start(void)
 
 void slice_dice_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     Work9435_09435 *w = EE_GET(Work9435_09435 *, D_01B09248);
     int r0;
     int r1;
@@ -271,6 +272,7 @@ void slice_dice_script_task(P8Task *a0)
 
 void slice_dice_particle_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Work9435_09435 *w = EE_GET(Work9435_09435 *, D_01B09248);
     int r = particle_mgr_update(&D_01B09180, EE_GET(void *, D_01B091C4));
 

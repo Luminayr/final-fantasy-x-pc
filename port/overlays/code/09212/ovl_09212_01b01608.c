@@ -419,6 +419,7 @@ s32 bahamut_summon_scene_init(void)
 
 void bahamut_summon_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     Ovl09212Work_09212_01b01608 *w = EE_GET(Ovl09212Work_09212_01b01608 *, D_01B0A8E8);
     s32 ret;
 
@@ -442,6 +443,7 @@ void bahamut_summon_script_task(P8Task *a0)
 
 void bahamut_summon_particles_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Ovl09212Work_09212_01b01608 *w = EE_GET(Ovl09212Work_09212_01b01608 *, D_01B0A8E8);
 
     if (particle_mgr_update(&D_01B0A7A0, EE_GET(void *, D_01B0A7E4)) == 1 && w->w31D8 == 1) {
@@ -517,6 +519,7 @@ void bahamut_summon_scene_cleanup(void)
 
 void bahamut_summon_back_color_lerp_start(void *a0, s32 a1)
 {
+    EE_ARGUMENT(a0);
     Ovl09212Work_09212_01b01608 *w = EE_GET(Ovl09212Work_09212_01b01608 *, D_01B0A8E8);
     s32 *f = &w->vEC0.s.w0;
 

@@ -423,6 +423,7 @@ static inline void draw_emitter(EgoIter *it)
 
 void model_emitter_draw(EgoIter *it)
 {
+    EE_ARGUMENT(it);
     EgoNode *parent = EE_GET(EgoNode *, it->cur); EgoNode *child;
 
     if (parent->mark == it->mark)

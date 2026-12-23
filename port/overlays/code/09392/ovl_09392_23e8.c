@@ -402,6 +402,7 @@ int metamorphosis1_scene_init(void)
 
 void metamorphosis1_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     Obj9392 *s1 = EE_GET(Obj9392 *, D_01B09910);
     int s0 = effect_script_run(&D_01B09890);
     int v1 = effect_motion_seq_update(&D_01B098F0);
@@ -415,6 +416,7 @@ void metamorphosis1_script_task(P8Task *a0)
 
 void metamorphosis1_particles_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Obj9392 *s0 = EE_GET(Obj9392 *, D_01B09910);
 
     if (particle_mgr_update(&D_01B09848, EE_GET(u8 *, D_01B0988C)) == 1 && s0->wD80C == 1) {
@@ -497,6 +499,7 @@ void metamorphosis1_quake_start(void)
 
 void metamorphosis1_uv_shell_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     float mat1[4][4];
     float mat2[4][4];
     Obj9392 *s3 = EE_GET(Obj9392 *, D_01B09910);
@@ -527,6 +530,7 @@ void metamorphosis1_uv_shell_task(P8Task *a0)
 
 void metamorphosis1_shatter_draw_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     float mat[4][4];
     Obj9392 *s0 = EE_GET(Obj9392 *, D_01B09910);
     void *p;
@@ -582,6 +586,7 @@ void metamorphosis1_flash_shatter_start(void)
 
 void metamorphosis1_snap_bone_pos_cb(Slot9392 *a0)
 {
+    EE_ARGUMENT(a0);
     effect_target_get_bone_pos(-1, a0->w120, 0, &a0->pos);
     a0->p104 = 0;
 }

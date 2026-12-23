@@ -502,6 +502,7 @@ static __inline__ void p6_127f0(void *a0)
 
 void aerospark_orbit_streams_task(OrbitTask *task)
 {
+    EE_ARGUMENT(task);
     OrbitWork *work = EE_GET(OrbitWork *, task->work);
 
 again:

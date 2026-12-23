@@ -47,6 +47,7 @@ typedef struct {
 
 void jecht_shot_impact_burst_start(u8 *a0, void *a1, void *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     union {
         Args6 p;
         Args4F pf;

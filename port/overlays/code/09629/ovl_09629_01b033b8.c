@@ -29,6 +29,7 @@ extern void EgoListItm_unlink(void *);
 
 void draws_sword_chr_glow_task(Arg33B8 *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr msg[2];
     Obj33B8 *s0 = EE_GET(Obj33B8 *, a0->p04);
 

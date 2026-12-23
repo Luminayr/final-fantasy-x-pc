@@ -21,6 +21,7 @@ extern void effect_debug_emit_line_xyz(int, int, int, int, int, int, unsigned lo
 
 int effect_debug_line_draw_clip(float *a0, float *a1, unsigned long long a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     float v0[4];
     float v1[4];
     float p0[4];

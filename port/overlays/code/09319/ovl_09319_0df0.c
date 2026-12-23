@@ -59,6 +59,7 @@ extern int particle_mgr_update(void *, void *);
 
 void voodoo_main_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     int r1 = effect_motion_seq_update(&D_01B056C8);
     int r2 = particle_mgr_update(D_01B056F8, EE_GET(unsigned char *, D_01B05C04));
 

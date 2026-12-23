@@ -166,6 +166,7 @@ extern FlightParticle *simple_particle_pool_alloc(void);
 
 void water_spurt_trail_cb(Flight *flight)
 {
+    EE_ARGUMENT(flight);
     s32 i = 0;
 
     do {
@@ -195,6 +196,7 @@ void water_spurt_trail_cb(Flight *flight)
 
 void water_spurt_impact_cb(Flight *flight)
 {
+    EE_ARGUMENT(flight);
     P8PObj *s1 = &D_01B060C0[1];
     float ang;
 

@@ -106,6 +106,7 @@ extern void func_01B08F88(void *);
 
 void geosgano_collapse_debris_task(TaskArg3C58 *a0)
 {
+    EE_ARGUMENT(a0);
     Obj3C58 *fp = EE_GET(Obj3C58 *, a0->p04);
     union {
         struct {

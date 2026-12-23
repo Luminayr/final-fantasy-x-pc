@@ -36,6 +36,7 @@ extern u8 D_01B009E0[];
 
 void ego_death_burst_start(u8 *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     union {
         Args6 p;
         struct {

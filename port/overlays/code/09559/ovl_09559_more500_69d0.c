@@ -15,6 +15,7 @@ void scene_line_trail_pool_draw(void);
 
 void scene_after_ot3d_draw_pools(void *arg0, void *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     g_pppPacketPtr = D_01B1DBAC;
     scene_ppp_step_part(D_01B0D080);
     scene_curve_pool_draw();

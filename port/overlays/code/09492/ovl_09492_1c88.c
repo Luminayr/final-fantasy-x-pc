@@ -168,6 +168,7 @@ extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
 int slice_dice_near_waypoint_3d(TargetMotion_09492 *sub)
 {
+    EE_ARGUMENT(sub);
     float pos[4];
 
     effect_target_get_pos(-1, pos, 0);
@@ -176,6 +177,7 @@ int slice_dice_near_waypoint_3d(TargetMotion_09492 *sub)
 
 int slice_dice_near_dest_3d(TargetMotion_09492 *sub)
 {
+    EE_ARGUMENT(sub);
     float pos[4];
 
     effect_target_get_pos(-1, pos, 0);
@@ -202,6 +204,7 @@ void slice_dice_combo_init(void)
 
 void slice_dice_set_pos_clamped(float *pos)
 {
+    EE_ARGUMENT(pos);
     TargetScene *w = EE_GET(TargetScene *, D_01B09098);
 
     if (w->motion.limitRadius == 1) {
@@ -216,6 +219,7 @@ void slice_dice_set_pos_clamped(float *pos)
 
 int slice_dice_uw_dash_step_3d(TargetMotion_09492 *sub)
 {
+    EE_ARGUMENT(sub);
     float pos[4];
     float rot[4];
     float ofs[4];
@@ -271,6 +275,7 @@ void slice_dice_uw_emit_bubbles(void)
 
 int slice_dice_decel_step(TargetMotion_09492 *sub)
 {
+    EE_ARGUMENT(sub);
     float pos[4];
     float t;
     int i;

@@ -27,6 +27,7 @@ extern void EgoListItm_unlink(void *);
 
 void jecht_beam_motion_task(OvlTask_09526_2068 *task)
 {
+    EE_ARGUMENT(task);
     int x;
     OvlState_09526_2068 *st;
 

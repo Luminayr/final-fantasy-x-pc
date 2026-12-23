@@ -87,6 +87,7 @@ extern EgoClass g_vtable_d3f8;
 
 void EgoThTgt_init(InitArgsD3F8 *args)
 {
+    EE_ARGUMENT(args);
     EgoThTgt *node = EE_GET(EgoThTgt *, args->node);
     EgoThTgt *parent = EE_GET(EgoThTgt *, args->parent);
 

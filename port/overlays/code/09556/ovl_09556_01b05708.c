@@ -46,6 +46,7 @@ extern void func_01B0C938(void *);
 
 void razzia_target_hit_start(Obj5708 *s0, void *s3, void *s2, u32 a3)
 {
+    EE_ARGUMENT(s0); EE_ARGUMENT(s3); EE_ARGUMENT(s2);
     u8 *s6c0;
     u8 *sub2d0 = s0->sub2D0;
     union {

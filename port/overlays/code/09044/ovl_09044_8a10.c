@@ -84,6 +84,7 @@ void op_md_list_bounds(void *, void *, void *, void *);
 
 void opus_subdiv_mesh_build(F4aOut *out, F4aList *list, void *mtx_arg)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(list); EE_ARGUMENT(mtx_arg);
     u8 *dst;
     F4aEntry *ent;
     s32 i;

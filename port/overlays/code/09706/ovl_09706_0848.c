@@ -13,6 +13,7 @@ extern HeapMgr D_01B00430;
 
 int title_part0_start(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     { u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B0042C)->parts))); g_PppCurrentHeapMgr = &D_01B00430; _pppStartPart(p, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[0]))), 1); }
     p->pose.position.x = -16.0f;
     p->pose.position.y = -13.0f;

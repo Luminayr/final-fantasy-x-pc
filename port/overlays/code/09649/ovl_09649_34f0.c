@@ -209,6 +209,7 @@ extern void effect_se_3d_play(void *, s32, void *, s32);
 
 void hellfire_target_impact_cb(ParticleModel *model)
 {
+    EE_ARGUMENT(model);
     s32 index = model->arg.value;
     ParticleTarget *target = &EE_GET(ParticleScene9649 *, D_01B0B1F8)->targets[index];
 

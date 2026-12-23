@@ -80,6 +80,7 @@ extern void EgoNode_attach(OvlArgs_09339_33c8 *);
 
 void EgoOptpos_init(OvlArgs_09339_33c8 *a0)
 {
+    EE_ARGUMENT(a0);
     EE_GET(EgoOptpos *, a0->obj)->klass = EE_PUT(&g_vtbl_0fb8);
     EgoNode_attach(a0);
     EE_GET(EgoOptpos *, a0->obj)->f2c = 1.0f;

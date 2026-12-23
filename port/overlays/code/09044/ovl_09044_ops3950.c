@@ -81,6 +81,7 @@ void op_unit_m_scale(void *, float);
 
 s16 *opus_cmd_ring_wave(P3Thread *th, s16 *pc)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(pc);
     int buf[8];
     ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
     void *res = EE_GET(void *, th->res[sub->resourceIndex]);

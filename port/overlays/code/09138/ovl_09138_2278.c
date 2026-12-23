@@ -85,6 +85,7 @@ extern void EgoBgVal_start_fade(void *);
 
 void thundaga_start(Work9138_09138_2278 *w)
 {
+    EE_ARGUMENT(w);
     union {
         EePtr p[10];
         struct {

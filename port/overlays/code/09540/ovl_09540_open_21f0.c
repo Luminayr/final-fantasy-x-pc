@@ -28,6 +28,7 @@ int func_01B021F0(void)
 
 int kilika_port_ripple_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx;
     float s;
 

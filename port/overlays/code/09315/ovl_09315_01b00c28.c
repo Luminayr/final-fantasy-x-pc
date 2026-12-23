@@ -221,6 +221,7 @@ void effect_sound_seq_init(void *, void *, void *);
 
 void karma_spawn_trails_task(P8Task *arg0)
 {
+    EE_ARGUMENT(arg0);
     float mat[16];
     Vec4 sp40;
     Vec4 sp50;

@@ -38,6 +38,7 @@ extern void camisade_cindy_anim_task(void *);
 
 void camisade_cindy_anim_start(Obj9557_09557_2c48 *o, void *a1, void *a2, void *a3)
 {
+    EE_ARGUMENT(o); EE_ARGUMENT(a1); EE_ARGUMENT(a2); EE_ARGUMENT(a3);
     Msg3_09557_2c48 m;
     m.p0 = EE_PUT(o);
     m.p4 = EE_PUT((void *)camisade_cindy_anim_task);
@@ -54,6 +55,7 @@ void camisade_cindy_anim_start(Obj9557_09557_2c48 *o, void *a1, void *a2, void *
 
 void camisade_leap_burst_task(TaskArg_09557_2c48 *a)
 {
+    EE_ARGUMENT(a);
     Obj9557_09557_2c48 *o = EE_GET(Obj9557_09557_2c48 *, a->o);
 retry:
     switch (o->state) {

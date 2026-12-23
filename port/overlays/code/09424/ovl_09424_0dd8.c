@@ -65,6 +65,7 @@ extern void effect_task_free(void *);
 
 void desperado_shot_task(TaskDD8 *a0)
 {
+    EE_ARGUMENT(a0);
     Vec4 v00;
     Vec4 v10;
     Vec4 v20;

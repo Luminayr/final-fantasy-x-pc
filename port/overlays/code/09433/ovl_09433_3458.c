@@ -274,6 +274,7 @@ static inline void call_d590(void *a0)
 
 void spherimorph_spawn_scene_task(Arg3458 *arg)
 {
+    EE_ARGUMENT(arg);
     State3458 *s = EE_GET(State3458 *, arg->state);
 
 top:

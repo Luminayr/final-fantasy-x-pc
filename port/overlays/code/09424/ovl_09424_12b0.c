@@ -48,6 +48,7 @@ void desperado_get_muzzle_mtx(void *);
 
 void desperado_muzzle_attach_cb(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     desperado_get_muzzle_mtx(a0 + 0x80);
     desperado_get_muzzle_pos(a0 + 0xD0);
     a0[0x126] = 2;
@@ -82,6 +83,7 @@ void *desperado_get_actor_handle(void)
 
 void desperado_get_muzzle_pos(void *a0)
 {
+    EE_ARGUMENT(a0);
     Vec4 v;
 
     v.x = 500.0f;
@@ -93,6 +95,7 @@ void desperado_get_muzzle_pos(void *a0)
 
 void desperado_get_muzzle_mtx(void *a0)
 {
+    EE_ARGUMENT(a0);
     float m0[16];
     float m1[16];
 

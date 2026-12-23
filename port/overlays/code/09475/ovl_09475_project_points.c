@@ -20,5 +20,6 @@ static inline void ovl_project_points_keep_w(const void *m, const void *src, voi
 
 void vu0_project_points_keep_w(float *matrix, float *src, float *dst, int n)
 {
+    EE_ARGUMENT(matrix); EE_ARGUMENT(src); EE_ARGUMENT(dst);
     ovl_project_points_keep_w(matrix, src, dst, n);
 }

@@ -42,6 +42,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void jecht_shot_target_hit_task(S6DA8Ctx *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr m0;
     S6DA8Obj *s0 = EE_GET(S6DA8Obj *, a0->obj);
     S6DA8Sub20 *p;
@@ -102,6 +103,7 @@ set_motion:
 
 void jecht_shot_target_hit_start(S6DA8Obj *a0, S6DA8Sub20 *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     EePtr m[4];
 
     m[0] = EE_PUT(a0);

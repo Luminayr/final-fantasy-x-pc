@@ -19,6 +19,7 @@ int func_01B01190(char *, ...);
 
 void besaid_swim_part1_start(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01190(D_01B01500, D_01B00458);
     g_PppCurrentHeapMgr = &D_01B00470;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00468)->parts)))[1]))), 1);

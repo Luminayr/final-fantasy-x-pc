@@ -18,6 +18,7 @@ extern void Ch_OptposGetMatrix(struct Chr *, s32, uptr, void *);
 
 void klikk_appear_attach_opt2_cb(EffObj_09411 *o)
 {
+    EE_ARGUMENT(o);
     Ch_OptposGetMatrix(effect_target_get_handle(-1), 2, EE_WIDE(0), o->b80);
     o->b126 = 2;
     vu0m_copy(o->bD0, o->bB0);

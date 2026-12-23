@@ -23,6 +23,7 @@ extern u8 D_01B00AC0[];
 
 int death_portal_part0_init(Slot80 *s0)
 {
+    EE_ARGUMENT(s0);
     HeapCfg *cfg = EE_GET(HeapCfg *, D_01B00874);
     u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(cfg->parts)));
     float y;

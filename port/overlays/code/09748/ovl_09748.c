@@ -190,6 +190,7 @@ void Ch_ModelSetHide(void *, int, int);
 
 void vec3_from_yaw_len(float *out, float len, int angle)
 {
+    EE_ARGUMENT(out);
     float m[16];
     float z;
     float one;
@@ -247,6 +248,7 @@ void scene_screen_flash_draw(int cur, int start, int fin, int fout, u8 r, u8 g, 
 
 void immolation_cue_resources(void *res)
 {
+    EE_ARGUMENT(res);
     EePtr *p0 = &D_01B01284;
     EePtr *p1 = &D_01B01288;
     EePtr *p2 = &D_01B0128C;
@@ -261,6 +263,7 @@ void immolation_cue_resources(void *res)
 
 void penance_actor_init(P48Ent *e, int chr)
 {
+    EE_ARGUMENT(e);
     int v;
     int pad[4];
 
@@ -275,6 +278,7 @@ void penance_actor_init(P48Ent *e, int chr)
 
 void penance_actor_set_motion(P48Ent *e, int state)
 {
+    EE_ARGUMENT(e);
     if (e->chr != 255) {
         e->cnt = 0;
         e->state = state;
@@ -284,6 +288,7 @@ void penance_actor_set_motion(P48Ent *e, int state)
 
 void particle_slot_start_transform(OefParticleSlot *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
+    EE_ARGUMENT(o);
     g_PppCurrentHeapMgr = &D_01B01390;
     _pppStartPart(&o->runtime, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D01450.parts)))[id]))), 1);
     o->effect.rotation[0] = (int)rx;
@@ -303,6 +308,7 @@ void particle_slot_start_transform(OefParticleSlot *o, int id, float x, float y,
 
 void particle_slot_update_active(OefParticleSlot *o)
 {
+    EE_ARGUMENT(o);
     if (o->effect.enabled != 0) {
         pppSetMatrix(&o->runtime);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);

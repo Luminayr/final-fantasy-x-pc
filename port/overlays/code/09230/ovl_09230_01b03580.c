@@ -84,6 +84,7 @@ extern EgoClass D_01B02098;
 
 void EgoSpinVec_init(Arg3580 *a0)
 {
+    EE_ARGUMENT(a0);
     EgoSpinVec *n = EE_GET(EgoSpinVec *, a0->node);
     EgoSpinVec *p = EE_GET(EgoSpinVec *, a0->parent);
 

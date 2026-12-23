@@ -11,6 +11,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void jecht_shot_scene_start(u8 *s0, void *s2, void *s1)
 {
+    EE_ARGUMENT(s0); EE_ARGUMENT(s2); EE_ARGUMENT(s1);
     struct {
         EePtr a;
         EePtr b;

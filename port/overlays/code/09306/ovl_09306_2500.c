@@ -214,6 +214,7 @@ typedef union {
 
 void ego_swallow_scene_task(Arg2500 *a0)
 {
+    EE_ARGUMENT(a0);
     Reg2500 r6;
     void *r5;
     Reg2500 r2;

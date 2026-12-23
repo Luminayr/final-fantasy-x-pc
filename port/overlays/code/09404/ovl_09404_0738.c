@@ -85,6 +85,7 @@ extern void mortar_ground_blast_par_task(W3Task *);
 
 void mortar_seq_init_wait_cue(W3Task *t)
 {
+    EE_ARGUMENT(t);
     D_01B01370 = 0;
     D_01B01374 = 60;
     rcefTaskSetSeq(t, rcef_seq_ready0_wait_motion);
@@ -93,6 +94,7 @@ void mortar_seq_init_wait_cue(W3Task *t)
 
 void rcef_seq_ready0_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     rcefTaskSetSeq(t, mortar_seq_darken_and_charge);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -100,6 +102,7 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 
 void mortar_seq_windup_motion_184_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = g_RcefMainCaster;
 
     rcefSetMotion(caster, 184);
@@ -110,12 +113,14 @@ void mortar_seq_windup_motion_184_wait(W3Task *t)
 
 void mortar_seq_aim_motion_185(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetMotion(g_RcefMainCaster, 185);
     rcefTaskSetSeq(t, mortar_seq_darken_and_charge);
 }
 
 void mortar_seq_darken_and_charge(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefColorSet(0, 0, 0, 0x40, 15);
     rcefPlaySe(0);
     rcefMainCreateTask(&D_00313CB0, mortar_charge_par_task);
@@ -125,6 +130,7 @@ void mortar_seq_darken_and_charge(W3Task *t)
 
 void mortar_seq_fire_motion_delay24(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetMotion(g_RcefMainCaster, 186);
     rcefTaskSetSeq(t, mortar_seq_launch_shell_wait_motion);
     rcefTaskWait(t, 24);
@@ -132,6 +138,7 @@ void mortar_seq_fire_motion_delay24(W3Task *t)
 
 void mortar_seq_launch_shell_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = D_00313CB0.caster;
     RcefObj *r;
 
@@ -146,6 +153,7 @@ void mortar_seq_launch_shell_wait_motion(W3Task *t)
 
 void mortar_seq_recoil_motion_delay30(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetMotion(g_RcefMainCaster, 187);
     rcefTaskSetSeq(t, mortar_seq_impact_flash_damage);
     rcefTaskWait(t, 30);
@@ -153,6 +161,7 @@ void mortar_seq_recoil_motion_delay30(W3Task *t)
 
 void mortar_seq_impact_flash_damage(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefColorFade(0xFF, 0xFF, 0xFF, 0x80, 0, 0, 0, 0x40, 12);
     rcefPlaySe(1);
     rcefSetDamage(-5, 0);
@@ -163,6 +172,7 @@ void mortar_seq_impact_flash_damage(W3Task *t)
 
 void mortar_seq_restore_color_delay20(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefColorFade(0, 0, 0, 0x40, 0, 0, 0, 0, 15);
     rcefTaskSetSeq(t, mortar_seq_end_motion_188_wait);
     rcefTaskWait(t, 20);
@@ -170,6 +180,7 @@ void mortar_seq_restore_color_delay20(W3Task *t)
 
 void mortar_seq_end_motion_188_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = g_RcefMainCaster;
 
     rcefSetMotion(caster, 188);
@@ -180,6 +191,7 @@ void mortar_seq_end_motion_188_wait(W3Task *t)
 
 void rcef_seq_reset_caster_wait_only(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefResetCasterMotion();
     rcefTaskSetSeq(t, rcef_seq_task_finish);
     rcefTaskCallSeq(t, rcefTaskWaitOnlyTaskSeq);
@@ -187,11 +199,13 @@ void rcef_seq_reset_caster_wait_only(W3Task *t)
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void mortar_charge_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChrOpt(o, D_00313CB0.caster, 6);
@@ -212,6 +226,7 @@ void mortar_charge_par_task(W3Task *t)
 
 void mortar_muzzle_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChrOpt(o, D_00313CB0.caster, 6);

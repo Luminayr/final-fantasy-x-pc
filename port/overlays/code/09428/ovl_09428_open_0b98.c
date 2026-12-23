@@ -45,6 +45,7 @@ void aqua_breath_sweep_back_seq(W3Task *);
 
 void aqua_breath_ring_particle_spawn(RcefObj *o, float ang, int idx, int count)
 {
+    EE_ARGUMENT(o);
     float v0[4];
     float pos[4];
     float vel[4];
@@ -127,6 +128,7 @@ void aqua_breath_ring_particle_spawn(RcefObj *o, float ang, int idx, int count)
 
 void aqua_breath_sweep_out_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     float pos[4];
     float vel[4];
     float ang;
@@ -166,6 +168,7 @@ void aqua_breath_sweep_out_seq(W3Task *t)
 
 void aqua_breath_sweep_back_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     float pos[4];
     float vel[4];
     float ang;

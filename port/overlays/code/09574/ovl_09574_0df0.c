@@ -54,6 +54,7 @@ extern void func_01B02A78(void *, float);
 
 int blaster_beam_part_update(Slot80 *arg)
 {
+    EE_ARGUMENT(arg);
     sceVu0FMATRIX m0;
     sceVu0FMATRIX m1;
     sceVu0FVECTOR v;

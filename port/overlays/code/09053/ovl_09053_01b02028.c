@@ -13,6 +13,7 @@ extern void Ch_GetPos(void *, float *, float *, float *);
 
 void effect_get_enemies_center_pos(float *out)
 {
+    EE_ARGUMENT(out);
     float pos[4];
     float sum[4];
     int cnt;

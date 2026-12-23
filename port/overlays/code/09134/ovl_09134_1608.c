@@ -110,6 +110,7 @@ typedef struct {
 
 void firaga_start(Ovl9130Eff *eff)
 {
+    EE_ARGUMENT(eff);
     ComponentCommandBuffer message;
     ComponentTransformInit *transform;
     u8 *p336 = eff->b150;

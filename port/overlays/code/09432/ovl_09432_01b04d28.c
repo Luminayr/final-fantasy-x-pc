@@ -47,6 +47,7 @@ extern void func_01B06B38(void *);
 
 void ego_spark_shower_start(Ovl09432A *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     struct {
         EePtr p00;
         EePtr p04;
@@ -74,6 +75,7 @@ void ego_spark_shower_start(Ovl09432A *a0, void *a1)
 
 void ego_actor_motion_wait_task(Ovl09432Ctx *a0)
 {
+    EE_ARGUMENT(a0);
     struct {
         EePtr p00;
         int res;
@@ -118,6 +120,7 @@ void ego_actor_motion_wait_task(Ovl09432Ctx *a0)
 
 void ego_actor_motion_start(Ovl09432B *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     struct {
         EePtr p00;
         EePtr p04;

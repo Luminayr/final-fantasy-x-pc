@@ -15,6 +15,7 @@ extern char D_01B04DA0[];
 
 int macalania_spring3_s3_move_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03970(D_01B04DA0, D_01B012C0);
     g_PppCurrentHeapMgr = &D_01B00808;
     _pppAllFreePObject(p);

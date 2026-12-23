@@ -85,6 +85,7 @@ extern void EgoListItm_unlink(void *);
 
 void triumphant_grasp_grab_task(Ctx3310 *a0)
 {
+    EE_ARGUMENT(a0);
     float vec[4];
     union {
         Args6 p;

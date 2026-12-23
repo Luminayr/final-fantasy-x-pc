@@ -114,6 +114,7 @@ void timed_effect_ring_init(TtRing *, TtEnt *, int);
 
 void luca_harbor_flash_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01078(D_01B01400, D_01B005D4);
     g_PppCurrentHeapMgr = &D_01B00498;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00494)->parts)))[0]))), 1);
@@ -137,6 +138,7 @@ void luca_harbor_flash_init(Slot80 *p)
 
 int luca_harbor_flash_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     p->scale[0] = (int)D_01B00468[0];
     p->scale[1] = (int)D_01B00468[1];
     p->scale[2] = (int)D_01B00468[2];
@@ -156,6 +158,7 @@ int luca_harbor_flash_update(Slot80 *p)
 
 int luca_harbor_flash_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01078(D_01B01420, D_01B005D4);
     g_PppCurrentHeapMgr = &D_01B00498;
     _pppAllFreePObject(p);

@@ -109,6 +109,7 @@ extern void effect_target_get_ground_y(s32);
 
 void ifrit_summon_emblem_lift_cb(P8PObj *a0)
 {
+    EE_ARGUMENT(a0);
     if (a0->frame >= 84) {
         PartScene9348 *s = EE_GET(PartScene9348 *, D_01B0AB88);
         effect_target_get_ground_y(0);

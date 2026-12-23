@@ -156,6 +156,7 @@ static inline void iter_children(VisitCtx10518 *it)
 
 void EgoFlash_visit_clamp(VisitCtx10518 *ctx)
 {
+    EE_ARGUMENT(ctx);
     s32 col[4];
     EePtr msg[4];
 

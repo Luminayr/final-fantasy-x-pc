@@ -131,5 +131,6 @@ extern EgoClass D_01B08BF0;
 
 void EgoTbl_init(EgoTblInit *a)
 {
+    EE_ARGUMENT(a);
     EgoAttachBuffer(a, &D_01B08BF0);
 }

@@ -150,6 +150,7 @@ extern void EgoListItm_unlink(void *);
 
 void ego_effect_scene_task(OvlTask_09203_1858 *task)
 {
+    EE_ARGUMENT(task);
     union {
         OvlArgs4 a4;
         OvlArgs33D8 a33d8;

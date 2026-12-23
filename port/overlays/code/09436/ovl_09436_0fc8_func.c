@@ -132,6 +132,7 @@ extern void effect_task_free(void *);
 
 void energy_rain_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *s = EE_GET(u8 *, D_01B09358);
     s32 r1;
     s32 r2;

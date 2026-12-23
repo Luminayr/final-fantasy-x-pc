@@ -164,6 +164,7 @@ void pppGetRotMatrixY(float *, int);
 
 void particle_slot_start_transform(Slot80 *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
+    EE_ARGUMENT(o);
     g_PppCurrentHeapMgr = &D_01B01540;
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01B01610.parts)))[id]))), 1);
     o->pose.angles[0] = (int)rx;
@@ -183,6 +184,7 @@ void particle_slot_start_transform(Slot80 *o, int id, float x, float y, float z,
 
 void particle_slot_update_active(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     if (o->slotIndex != 0) {
         pppSetMatrix(o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
@@ -196,6 +198,7 @@ void particle_slot_update_active(Slot80 *o)
 
 void oef2_cue_tex_and_sound_100(void *res)
 {
+    EE_ARGUMENT(res);
     op_oef2_set2(res);
     op_oef2_tex_clut_cue_multi(res, 0, 1000, 0x100);
     op_oef2_sound_cue_multi(res, 0, 1000, 0x100);
@@ -247,6 +250,7 @@ int gagazet_seymour_ready_poll(void)
 
 void gagazet_seymour_midpoint_cb(struct ScriptWork *obj, void *context)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(context);
     float a[4];
     float b[4];
     float *out = (float *)obj->data;

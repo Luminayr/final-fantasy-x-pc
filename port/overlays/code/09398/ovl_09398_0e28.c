@@ -68,6 +68,7 @@ extern int particle_mgr_update(void *, void *);
 
 void bulldoze_main_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     int r;
 
     if (g_timer_6480 > 0) {

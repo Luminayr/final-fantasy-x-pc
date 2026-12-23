@@ -33,6 +33,7 @@ void func_01B03778(char *, ...);
 
 int celestial_mirror_sparkle_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx;
     int slot;
 

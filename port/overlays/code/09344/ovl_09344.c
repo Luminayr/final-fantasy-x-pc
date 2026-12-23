@@ -101,6 +101,7 @@ void single_shot_target_impact_par_task(W3Task *);
 
 void rcef_seq_stream2_wait_cue_idle(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *task = t;
 
     rcefPlayStream(2, 0);
@@ -110,6 +111,7 @@ void rcef_seq_stream2_wait_cue_idle(W3Task *t)
 
 void rcef_seq_ready0_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *task = t;
 
     rcefEffectReady(0);
@@ -119,6 +121,7 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 
 void single_shot_caster_motion_104_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int caster = D_00313CB0.caster;
 
@@ -130,12 +133,14 @@ void single_shot_caster_motion_104_wait(W3Task *t)
 
 void single_shot_caster_motion_105(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetMotion(D_00313CB0.caster, 105);
     rcefTaskSetSeq(t, single_shot_seq_fire_start);
 }
 
 void single_shot_seq_charge_delay20(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *task = t;
 
     rcefMainCreateTask(&D_00313CB0, single_shot_bone37_charge_par_task);
@@ -145,6 +150,7 @@ void single_shot_seq_charge_delay20(W3Task *t)
 
 void single_shot_seq_fire_start(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *task = t;
 
     rcefPlaySe(0);
@@ -157,6 +163,7 @@ void single_shot_seq_fire_start(W3Task *t)
 
 void single_shot_seq_launch_ascent(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *task = t;
 
     rcefMainCreateTask(&D_00313CB0, single_shot_ascent_missile_par_task);
@@ -166,6 +173,7 @@ void single_shot_seq_launch_ascent(W3Task *t)
 
 void single_shot_seq_launch_descent(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *task = t;
 
     rcefMainCreateTask(&D_00313CB0, single_shot_descent_missile_par_task);
@@ -176,6 +184,7 @@ void single_shot_seq_launch_descent(W3Task *t)
 
 void single_shot_seq_impact_damage_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *task = t;
     int tgt = D_00313CB0.targets[0];
 
@@ -187,6 +196,7 @@ void single_shot_seq_impact_damage_wait(W3Task *t)
 
 void rcef_seq_dispatch_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *task = t;
 
     rcefTaskSetSeq(task, rcef_seq_task_finish);
@@ -195,11 +205,13 @@ void rcef_seq_dispatch_finish(W3Task *t)
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void single_shot_caster_motion_106_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int caster = D_00313CB0.caster;
 
@@ -211,6 +223,7 @@ void single_shot_caster_motion_106_wait(W3Task *t)
 
 void rcef_seq_reset_caster_and_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefResetCasterMotion();
@@ -219,6 +232,7 @@ void rcef_seq_reset_caster_and_finish(W3Task *t)
 
 void single_shot_bone37_charge_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChr(o, D_00313CB0.caster, 37);
@@ -237,6 +251,7 @@ void single_shot_bone37_charge_par_task(W3Task *t)
 
 void single_shot_bone37_muzzle_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChr(o, D_00313CB0.caster, 37);
@@ -255,6 +270,7 @@ void single_shot_bone37_muzzle_par_task(W3Task *t)
 
 void single_shot_ascent_missile_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float v1[4];
     union { int i[4]; float f[4]; } v3;
@@ -289,6 +305,7 @@ void single_shot_ascent_missile_par_task(W3Task *t)
 
 void single_shot_descent_missile_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float v[4];
     union { int i[4]; float f[4]; } w;
@@ -319,6 +336,7 @@ void single_shot_descent_missile_par_task(W3Task *t)
 
 void single_shot_target_impact_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChrOpt(o, D_00313CB0.targets[0], 0);

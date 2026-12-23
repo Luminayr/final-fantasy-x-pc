@@ -39,6 +39,7 @@ extern void effect_debug_emit_line_xyz(s32, s32, s32, s32, s32, s32, unsigned lo
 
 s32 effect_debug_line_draw_clip_log(float *a0, float *a1, unsigned long long a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     struct vector_frame *vectors;
     struct vector_frame {
         float p0[4];

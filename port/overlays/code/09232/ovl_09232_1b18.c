@@ -29,6 +29,7 @@ extern u8 D_01B009D0[];
 
 int doom_portal_part2_init(Slot80 *a0)
 {
+    EE_ARGUMENT(a0);
     HeapCfg *cfg = EE_GET(HeapCfg *, D_01B00800);
     u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(cfg->parts)));
     float s;

@@ -54,6 +54,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void thors_hammer_arcs_task(MsgAE08 *a0)
 {
+    EE_ARGUMENT(a0);
     ObjAE08 *s0 = EE_GET(ObjAE08 *, a0->obj);
     SubA_AE08 *a3 = EE_GET(SubA_AE08 *, s0->p1C);
     SubA_AE08 *t1 = EE_GET(SubA_AE08 *, s0->p20);
@@ -115,6 +116,7 @@ top:
 
 void thors_hammer_arcs_start(ObjAE08 *a0, SubB_AE08 *a1, SubB_AE08 *a2, SubA_AE08 *a3, SubA_AE08 *t0, SubC_AE08 *t1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2); EE_ARGUMENT(a3); EE_ARGUMENT(t0); EE_ARGUMENT(t1);
     Arg3AE08 m;
 
     m.a = EE_PUT(a0);

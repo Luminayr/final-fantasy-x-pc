@@ -26,6 +26,7 @@ typedef struct {
 
 void zanmato_short_ribbon_init(DelayedRibbon *trail)
 {
+    EE_ARGUMENT(trail);
     u32 c80 = 0x80;
     u32 c0 = 0x80800040;
     u32 c1e = 0x1E;

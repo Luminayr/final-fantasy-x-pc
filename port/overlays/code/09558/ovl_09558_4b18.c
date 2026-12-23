@@ -207,6 +207,7 @@ extern void EgoListItm_unlink(void *);
 
 void passado_volley_task(BatchTask *s4)
 {
+    EE_ARGUMENT(s4);
 
     u8 pad00[0x10];
     EePtr m10[1];

@@ -81,6 +81,7 @@ extern void effect_task_free(P8Task *);
 
 void effect_sound_follower_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     P8SoundFollower *obj = EE_GET(void *, t->arg.work);
     float rot[4];
     float pos[4];

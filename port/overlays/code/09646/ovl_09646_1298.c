@@ -545,6 +545,7 @@ s32 magus_summon_scene_init(void)
 
 void magus_summon_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     Work9646 *w = EE_GET(Work9646 *, D_01B098A0);
     s32 r;
 
@@ -574,6 +575,7 @@ void magus_summon_script_task(P8Task *a0)
 
 void magus_summon_particles_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Work9646 *w = EE_GET(Work9646 *, D_01B098A0);
     if (particle_mgr_update(&D_01B09718, EE_GET(u8 *, D_01B0975C)) == 1 && w->w230C == 1) {
         MsEffectTerminate(D_01B09710);

@@ -80,6 +80,7 @@ extern EgoClass g_vt_72f0;
 
 void EgdBlur_init(Arg72F0 *a0)
 {
+    EE_ARGUMENT(a0);
     EgdBlur *n = EE_GET(EgdBlur *, a0->node);
     EgdBlur *p = EE_GET(EgdBlur *, a0->parent);
 

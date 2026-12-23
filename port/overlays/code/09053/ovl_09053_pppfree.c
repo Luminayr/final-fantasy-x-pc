@@ -92,6 +92,7 @@ void *effect_list_iter_get(P8List *);
 
 int particle_mgr_free(P8PppMgr *mgr, P8PObj *o)
 {
+    EE_ARGUMENT(mgr); EE_ARGUMENT(o);
     if (effect_list_remove(&mgr->list, o) == 0) {
         return 0;
     }
@@ -103,6 +104,7 @@ int particle_mgr_free(P8PppMgr *mgr, P8PObj *o)
 
 int particle_mgr_free_all(P8PppMgr *mgr)
 {
+    EE_ARGUMENT(mgr);
     P8List *list = &mgr->list;
     P8PObj *o;
     int n = 0;
@@ -123,10 +125,12 @@ int particle_mgr_free_all(P8PppMgr *mgr)
 
 T6_LtRes *particle_mgr_get_resource(P8PppMgr *mgr, int idx)
 {
+    EE_ARGUMENT(mgr);
     return &EE_GET(struct T6_LtRes *, mgr->res)[idx];
 }
 
 EePtr *particle_mgr_get_shape_anim(P8PppMgr *mgr, int idx)
 {
+    EE_ARGUMENT(mgr);
     return &EE_GET(EePtr *, mgr->tbl)[idx];
 }

@@ -47,6 +47,7 @@ void rcef_seq_end_caster_motion0_finish(W3Task *);
 
 void bad_breath_target_hit_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChrOpt(o, D_00313CB0.targets[t->frame[t->sp].count], 6);
@@ -62,6 +63,7 @@ void bad_breath_target_hit_par_task(W3Task *t)
 
 void bad_breath_caster_motion_7a_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = g_RcefMainCaster;
 
     rcefSetMotion(caster, 0x7A);
@@ -72,6 +74,7 @@ void bad_breath_caster_motion_7a_wait(W3Task *t)
 
 void rcef_seq_end_caster_motion0_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     MsEffectEndMotion(g_RcefMainCaster, 0);
     t->flags |= 4;
 }

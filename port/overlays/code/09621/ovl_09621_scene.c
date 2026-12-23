@@ -262,6 +262,7 @@ static __inline__ void start_effect(SceneAnimationInit *f, SceneAnimationInit *e
 
 void jecht_shot_meteor_task(Task_09621_scene *task)
 {
+    EE_ARGUMENT(task);
     Vec v;
     Args a;
     EePtr release0; EePtr release1; EePtr release2; EePtr release3; EePtr release4; EePtr release5; EePtr release6; EePtr release7; EePtr release8; EePtr release9; EePtr release10; EePtr release11; EePtr release12; EePtr release13; EePtr release14; EePtr release15; EePtr release16; EePtr release17; EePtr release18; EePtr release19; EePtr release20; EePtr release21; EePtr release22;

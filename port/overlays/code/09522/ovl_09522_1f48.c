@@ -35,6 +35,7 @@ typedef struct {
 
 void jecht_bomber_hit_task(Ovl09522Ctx *a0)
 {
+    EE_ARGUMENT(a0);
     Ovl09522Obj *s0 = EE_GET(Ovl09522Obj *, a0->obj);
     u32 pad00[4];
     u32 arg10;

@@ -30,6 +30,7 @@ extern void ego_death_burst_start(void *, void *, float);
 
 void ego_death_burst_spawner_task(OvlCtx_09689_01b086c8 *a0)
 {
+    EE_ARGUMENT(a0);
     u8 pad[0x60];
     EePtr tmp60;
     EePtr tmp64;

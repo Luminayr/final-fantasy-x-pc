@@ -105,6 +105,7 @@ extern void KeThCp_Init(void *);
 
 void EgoThCst_init(ParticleNodeInit *args)
 {
+    EE_ARGUMENT(args);
     ParticleNodeInit *ap = args;
     ParticleNode *node = EE_GET(ParticleNode *, ap->node);
     ParticleNode *parent = EE_GET(ParticleNode *, ap->parent);

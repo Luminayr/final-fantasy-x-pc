@@ -32,6 +32,7 @@ int func_01B01E48(char *, ...);
 
 int shield_break_hit_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -41,6 +42,7 @@ int shield_break_hit_update(Slot80 *p)
 
 int shield_break_hit_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01E48(D_01B02AC0, D_01B00850);
     g_PppCurrentHeapMgr = &D_01B00560;
     _pppAllFreePObject(p);

@@ -36,6 +36,7 @@ typedef struct S10DB8Arg {
 
 void EgoCam_start_orbit(S10DB8Arg *a0)
 {
+    EE_ARGUMENT(a0);
     float tmp[4];
     S10DB8Obj *obj = EE_GET(S10DB8Obj *, a0->p00);
     s32 i;
@@ -82,6 +83,7 @@ void EgoCam_start_orbit(S10DB8Arg *a0)
 
 void EgoCam_set_roll(CameraAngle *a0)
 {
+    EE_ARGUMENT(a0);
     S10DB8Obj *obj = EE_GET(void *, a0->object);
     float ang = (float)a0->angle * 3.1415927f * (1.0f / 32768.0f);
     obj->f8C = ang;

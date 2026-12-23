@@ -95,6 +95,7 @@ extern EgoClass D_01B01508;
 
 void EgoChrOvr_init(Arg2A40 *a)
 {
+    EE_ARGUMENT(a);
     EgoChrOvr *a2 = EE_GET(EgoChrOvr *, a->obj);
     EgoChrOvr *a1 = EE_GET(EgoChrOvr *, a->parent);
 

@@ -9,6 +9,7 @@ void ego_mtx_mul(float (*)[4], float (*)[4], float (*)[4]);
 
 void func_01B0B708(void *a0, unsigned char a1)
 {
+    EE_ARGUMENT(a0);
     struct {
         EePtr p;
         unsigned char f4;
@@ -22,6 +23,7 @@ void func_01B0B708(void *a0, unsigned char a1)
 
 void ego_mtx_rot_xyz(float (*out)[4], int *ang)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(ang);
     float m0[4][4];
     float m1[4][4];
     float s;

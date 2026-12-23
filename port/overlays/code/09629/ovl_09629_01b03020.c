@@ -30,6 +30,7 @@ extern void func_01B05E20(void *);
 
 void draws_sword_blade_trail_start(Obj3020 *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     float mtx[16];
     float vec[4];
     EePtr msg[3];

@@ -58,6 +58,7 @@ float op_random(float);
 
 void effect_camera_shake_apply(EffectCamera *s)
 {
+    EE_ARGUMENT(s);
     EffectCameraShake *p = &s->shake;
     s32 i;
     float sum;

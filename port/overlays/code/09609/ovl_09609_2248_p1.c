@@ -95,6 +95,7 @@ void reels_slot_commit_result(void);
 
 void reels_slot_group_spin_start(ReelGroup *grp)
 {
+    EE_ARGUMENT(grp);
     Reel *r = grp->reels;
     s32 i;
     for (i = 0; i < 3; i++, r++) {
@@ -106,6 +107,7 @@ void reels_slot_group_spin_start(ReelGroup *grp)
 
 s32 reels_slot_group_spin_step(ReelGroup *grp)
 {
+    EE_ARGUMENT(grp);
     Reel *r = grp->reels;
     s32 i;
     s32 done = 0;
@@ -185,6 +187,7 @@ s32 reels_slot_group_spin_step(ReelGroup *grp)
 
 s32 reels_slot_get_symbol(Reel *r)
 {
+    EE_ARGUMENT(r);
     s32 idx = *(s16 *)((u8 *)&r->pos + 2) + 1;
     if (idx >= EE_GET(ReelTbl *, r->tbl)->count) {
         idx = 0;
@@ -194,6 +197,7 @@ s32 reels_slot_get_symbol(Reel *r)
 
 s32 reels_slot_group_check_match(ReelGroup *grp)
 {
+    EE_ARGUMENT(grp);
     Reel *r = grp->reels;
     s32 i;
     s32 sym;
@@ -213,6 +217,7 @@ s32 reels_slot_group_check_match(ReelGroup *grp)
 
 s32 reels_slot_group_step(SlotMgr *mgr)
 {
+    EE_ARGUMENT(mgr);
     ReelGroup *grp = &mgr->groups[mgr->cur_idx];
     s32 ret = 0;
 

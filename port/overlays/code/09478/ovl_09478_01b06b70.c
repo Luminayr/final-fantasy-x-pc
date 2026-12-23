@@ -268,6 +268,7 @@ static inline void wrap_angle(float *dst, float delta)
 
 void zanmato_blade_sparks_cb(Emitter6B70 *em)
 {
+    EE_ARGUMENT(em);
     float base[4];
     s32 alpha;
     s32 i;

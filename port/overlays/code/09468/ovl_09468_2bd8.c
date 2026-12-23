@@ -107,6 +107,7 @@ extern HeapMgr *g_PppCurrentHeapMgr;
 
 void EgoWotPart_cleanup(MsgSet *m)
 {
+    EE_ARGUMENT(m);
     Ovl9468Node *o = EE_GET(Ovl9468Node *, m->obj);
     if (!(o->flags & 4)) {
         g_PppCurrentHeapMgr = EE_GET(HeapMgr *, o->mgr);

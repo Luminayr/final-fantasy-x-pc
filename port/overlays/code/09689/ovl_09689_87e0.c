@@ -21,6 +21,7 @@ typedef struct {
 
 void ego_death_burst_spawner_start(u8 *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     float mat[16];
     float vec[4];
     Args3_09689_87e0 arg;

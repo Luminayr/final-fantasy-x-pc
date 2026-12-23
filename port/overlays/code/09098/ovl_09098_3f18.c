@@ -20,15 +20,18 @@ void effect_apply_damage_all_no_motion(void)
 
 void particle_apply_damage(Ovl09098Ctx *ctx)
 {
+    EE_ARGUMENT(ctx);
     effect_apply_damage(ctx->w120, 0);
 }
 
 void particle_apply_hit_motion_only(Ovl09098Ctx *ctx)
 {
+    EE_ARGUMENT(ctx);
     effect_apply_damage(ctx->w120, 8);
 }
 
 void particle_apply_damage_no_motion(Ovl09098Ctx *ctx)
 {
+    EE_ARGUMENT(ctx);
     effect_apply_damage(ctx->w120, 2);
 }

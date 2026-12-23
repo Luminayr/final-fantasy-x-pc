@@ -35,6 +35,7 @@ extern int MsEffectCheckMotion(int);
 
 s32 effect_motion_seq_update_battle(MotionSequence *seq)
 {
+    EE_ARGUMENT(seq);
     s32 ready;
 
     if (seq->finished == 1) {

@@ -95,6 +95,7 @@ void shape_projectile_trail_fade_task(P8Task *);
 
 void shape_projectile_start(Flight *s, float speed)
 {
+    EE_ARGUMENT(s);
     float m[4][4];
     EffectVec rot;
     P8Task *task;
@@ -116,6 +117,7 @@ void shape_projectile_start(Flight *s, float speed)
 
 void shape_projectile_move_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float m[4][4];
     float diff[4];
     Flight *s = EE_GET(void *, task->arg.work);
@@ -177,6 +179,7 @@ void shape_projectile_move_task(P8Task *task)
 
 void shape_projectile_trail_fade_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float m[4][4];
     Flight *s = EE_GET(void *, task->arg.work);
 

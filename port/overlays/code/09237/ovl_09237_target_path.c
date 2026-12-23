@@ -35,6 +35,7 @@ extern void bad_breath_seq_play_se0_emit(W3Task *);
 
 void bad_breath_seq_setup_cloud_path_bone119(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = D_00313CB0.caster;
     int targetCount;
     int index;

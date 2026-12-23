@@ -29,6 +29,7 @@ extern int op_oef2_se_3d_on(struct PtrHolder8 *, const float *, int);
 
 int effect_ppp_start_part_with_3d_se(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float mtx[16];
 
     Ch_GetRootGlobalMatrix(EE_GET(struct Chr *, D_01B00918), mtx);

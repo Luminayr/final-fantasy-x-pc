@@ -11,6 +11,7 @@ extern unsigned char g_sym_0cd8[];
 
 void ego_task_start_with_arg(u8 *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     EePtr m[4];
 
     m[0] = EE_PUT(a0);

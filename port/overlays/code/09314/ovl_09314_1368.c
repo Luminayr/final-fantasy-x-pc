@@ -54,6 +54,7 @@ extern Part7C40 *simple_particle_pool_alloc(void);
 
 void mana_beam_hit_sparks_task(Task1368 *a0)
 {
+    EE_ARGUMENT(a0);
     Vec4 v00;
     Vec4 v10;
     Vec4 v20;

@@ -18,6 +18,7 @@ extern void EgoNode_attach(Msg12320 *);
 
 void EgoNode_attach_with_ptrs(Msg12320 *s0)
 {
+    EE_ARGUMENT(s0);
     EgoNode_attach(s0);
     EE_GET(Node12320 *, s0->node)->p30 = s0->p08;
     EE_GET(Node12320 *, s0->node)->p34 = s0->p0C;

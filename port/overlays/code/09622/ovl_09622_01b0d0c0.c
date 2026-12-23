@@ -8,6 +8,7 @@ typedef struct {
 
 void EgoChrOvr_enable(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     NodeD0C0 *n = EE_GET(NodeD0C0 *, *arg);
     n->flagsA4 |= 1;
 }

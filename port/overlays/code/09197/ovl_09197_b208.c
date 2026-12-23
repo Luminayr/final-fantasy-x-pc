@@ -165,6 +165,7 @@ extern EgoClass D_01B08C50;
 
 void EgdBlur_init(BlurNodeInit *a)
 {
+    EE_ARGUMENT(a);
     BlurNodeInit *ap = a;
     BlurNode *o;
     int two;

@@ -819,6 +819,7 @@ typedef union {
 
 void thors_hammer_scene_task(EffectUpdate_09208 *update)
 {
+    EE_ARGUMENT(update);
 
     typedef union { EePtr p; int i; } RegS;
     RegS r2;

@@ -101,6 +101,7 @@ extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
 int slice_dice_near_waypoint_xz(Sub9435 *sub)
 {
+    EE_ARGUMENT(sub);
     Vec4_09435 pos;
 
     effect_target_get_pos(-1, &pos, 0);
@@ -109,6 +110,7 @@ int slice_dice_near_waypoint_xz(Sub9435 *sub)
 
 int slice_dice_near_dest_xz(Sub9435 *sub)
 {
+    EE_ARGUMENT(sub);
     Vec4_09435 pos;
 
     effect_target_get_pos(-1, &pos, 0);
@@ -135,6 +137,7 @@ void slice_dice_combo_init(void)
 
 void slice_dice_set_pos_clamped(Vec4_09435 *pos)
 {
+    EE_ARGUMENT(pos);
     Sub9435 *sub = &EE_GET(Work9435_09435_1e48 *, D_01B09248)->sub;
 
     if (sub->w978 == 1) {
@@ -149,6 +152,7 @@ void slice_dice_set_pos_clamped(Vec4_09435 *pos)
 
 int slice_dice_dash_step_xz(Sub9435 *sub)
 {
+    EE_ARGUMENT(sub);
     Vec4_09435 pos;
 
     if (sub->w964 == 0 || sub->w960 <= 0) {
@@ -197,6 +201,7 @@ void slice_dice_emit_skid_dust(void)
 
 int slice_dice_decel_step(Sub9435 *sub)
 {
+    EE_ARGUMENT(sub);
     Vec4_09435 pos;
     float t;
     int i;

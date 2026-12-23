@@ -28,6 +28,7 @@ int Ch_SetHideEffect(struct Chr *, int);
 
 void effect_caster_weapon_get_pos(float *arg0)
 {
+    EE_ARGUMENT(arg0);
     Ch_ElemGetPos(effect_caster_weapon_get_handle(), 0, 0, (struct Vec4 *)arg0);
     arg0[3] = 1.0f;
 }

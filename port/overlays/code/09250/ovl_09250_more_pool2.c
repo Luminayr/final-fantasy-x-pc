@@ -105,11 +105,13 @@ int particle_anim_step(AnimatedParticle *);
 
 void anim_particle_set_alpha(AnimatedParticle *p, float alpha)
 {
+    EE_ARGUMENT(p);
     p->anim.alpha = alpha;
 }
 
 void anim_particle_pool_init(AnimatedParticlePool *p, AnimatedParticle *items, int n)
 {
+    EE_ARGUMENT(p); EE_ARGUMENT(items);
     int i;
     func_002EF0D0(p, 0, sizeof(*p));
     p->count = n;
@@ -124,6 +126,7 @@ void anim_particle_pool_init(AnimatedParticlePool *p, AnimatedParticle *items, i
 
 void anim_particle_pool_update(AnimatedParticlePool *p)
 {
+    EE_ARGUMENT(p);
     int i;
     AnimatedParticle *q;
     q = EE_GET(AnimatedParticle *, p->items);
@@ -140,6 +143,7 @@ void anim_particle_pool_update(AnimatedParticlePool *p)
 
 AnimatedParticle *anim_particle_pool_alloc(AnimatedParticlePool *p, ShapeAnimation *a)
 {
+    EE_ARGUMENT(p); EE_ARGUMENT(a);
     int i;
     AnimatedParticle *q = EE_GET(AnimatedParticle *, p->items);
     for (i = 0; i < p->count; i++, q++) {
@@ -153,6 +157,7 @@ AnimatedParticle *anim_particle_pool_alloc(AnimatedParticlePool *p, ShapeAnimati
 
 void *anim_particle_pool_draw(AnimatedParticlePool *p, ShapeDrawParams *draw, void *packet, float depth)
 {
+    EE_ARGUMENT(p); EE_ARGUMENT(draw); EE_ARGUMENT(packet);
     int i;
     AnimatedParticle *q = EE_GET(AnimatedParticle *, p->items);
     for (i = 0; i < p->count; i++, q++) {
@@ -166,6 +171,7 @@ void *anim_particle_pool_draw(AnimatedParticlePool *p, ShapeDrawParams *draw, vo
 
 void anim_particle_pool_set_forces(AnimatedParticlePool *p, float *matrix, float gravity, float drag)
 {
+    EE_ARGUMENT(p); EE_ARGUMENT(matrix);
     if (gravity != 0.0f) {
         p->gravity_on = 1;
         p->gravity = gravity;
@@ -188,6 +194,7 @@ void anim_particle_pool_set_forces(AnimatedParticlePool *p, float *matrix, float
 
 int anim_particle_pool_count_active(AnimatedParticlePool *p)
 {
+    EE_ARGUMENT(p);
     int i;
     int n = 0;
     AnimatedParticle *q = EE_GET(AnimatedParticle *, p->items);

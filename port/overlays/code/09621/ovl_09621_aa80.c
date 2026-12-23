@@ -16,6 +16,7 @@ typedef struct {
 
 void EgoBgValL_start_color_fade(ArgAA80 *arg)
 {
+    EE_ARGUMENT(arg);
     float sp[4];
     u8 *s0 = EE_GET(u8 *, arg->obj);
 

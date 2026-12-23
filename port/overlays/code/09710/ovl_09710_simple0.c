@@ -15,6 +15,7 @@ int func_01B03970(char *, ...);
 
 int macalania_spring3_s1_ripple_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03970(D_01B04B98, D_01B012C0);
     g_PppCurrentHeapMgr = &D_01B00808;
     _pppAllFreePObject(p);

@@ -107,6 +107,7 @@ extern void *AtelGetCharHandleFromBindPC2(int);
 
 void jecht_shot_trail_spawn_particle(void *a0, void *a1, float *pos)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(pos);
     PObj9685 *p;
     float f;
 
@@ -179,6 +180,7 @@ int jecht_shot_trail_close(void)
 
 void jecht_shot_window_before_wot_cb(void *arg0, void *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     if (AtelGetEffectFlag(9) == 0) {
         return;
     }

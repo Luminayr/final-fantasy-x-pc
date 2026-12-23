@@ -13,5 +13,6 @@ static __inline__ float pointDistance(void *a, void *b, int includeY)
 
 float vec3_distance_xz(void *a, void *b)
 {
+    EE_ARGUMENT(a); EE_ARGUMENT(b);
     return pointDistance(a, b, 0);
 }

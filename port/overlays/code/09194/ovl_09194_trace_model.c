@@ -108,6 +108,7 @@ extern void sceVu0ApplyMatrix(Vector, Matrix, const Vector);
 
 s32 trail_trace_model_triangles(MdcHdr *model, const Vector direction, const Vector origin, Vector result, int select_minimum)
 {
+    EE_ARGUMENT(model);
     Trace *trace = op_spr_alloc(sizeof(Trace));
     Vector *vertices;
     trace->instance = EE_PUT(model->entries);

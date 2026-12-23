@@ -46,6 +46,7 @@ void effect_target_set_transparent(s32, float, u32);
 
 EffectScriptWord *effect_script_op_target_shade(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_target_set_shade_color(
         pc->signedHalf[1],
         (float)(pc[1].fixed) * (1.0f / 4096.0f),
@@ -57,6 +58,7 @@ EffectScriptWord *effect_script_op_target_shade(EffectScript *vm, EffectScriptWo
 
 EffectScriptWord *effect_script_op_target_alpha(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_target_set_transparent(
         pc->signedHalf[1],
         (float)(pc[1].fixed) * (1.0f / 4096.0f),

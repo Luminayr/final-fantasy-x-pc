@@ -194,6 +194,7 @@ extern void MsEffectEndMotion(int, int);
 
 void power_wave_parented_caster_task(EgoPairTask9693 *s0)
 {
+    EE_ARGUMENT(s0);
     EePtr args[10];
     EePtr m30[1];
     EgoPair9693 *s4 = EE_GET(EgoPair9693 *, s0->work);

@@ -36,6 +36,7 @@ extern void camisade_charge_burst_task(void *);
 
 void camisade_charge_burst_start(u8 *s0, void *s3, u8 *s2)
 {
+    EE_ARGUMENT(s0); EE_ARGUMENT(s3); EE_ARGUMENT(s2);
     struct {
         EePtr p0;
         u8 b4;

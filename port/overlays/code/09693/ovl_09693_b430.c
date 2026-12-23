@@ -166,6 +166,7 @@ extern void power_wave_parented_caster_task(EgoPairTask9693 *);
 
 int power_wave_parented_caster_start(EgoPair9693 *w, EgoPairActor *actor, int side, EgoVec *origin, EgoStdMat *parent)
 {
+    EE_ARGUMENT(w); EE_ARGUMENT(actor); EE_ARGUMENT(origin); EE_ARGUMENT(parent);
     EePtr m[3];
     m[0] = EE_PUT(w);
     m[1] = EE_PUT((void *)power_wave_parented_caster_task);

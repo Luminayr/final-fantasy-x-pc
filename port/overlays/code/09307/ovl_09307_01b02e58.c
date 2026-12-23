@@ -79,6 +79,7 @@ static __inline__ void call_01B04010(void *a, void *b, s32 c, s32 d, u8 e)
 
 void ego_regurgitate_spit_start(Ovl09307Work *a0)
 {
+    EE_ARGUMENT(a0);
     Ovl09307Table *tbl = &D_01B00AC0;
     s32 key;
     s32 n;

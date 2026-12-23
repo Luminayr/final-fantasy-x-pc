@@ -130,6 +130,7 @@ extern void effect_clear_screen_offset(void *);
 
 void EgoShake_visit(Msg45B8 *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr m0;
     EePtr m1;
     EgoShake *node = EE_GET(EgoShake *, a0->node);

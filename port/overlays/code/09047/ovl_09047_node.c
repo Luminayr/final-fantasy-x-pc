@@ -94,6 +94,7 @@ typedef struct EgoIter {
 
 void EgoNode_attach(EgoAttachArg *arg)
 {
+    EE_ARGUMENT(arg);
     EgoNode *node = EE_GET(EgoNode *, arg->node);
     EgoNode *parent = EE_GET(EgoNode *, arg->parent);
 
@@ -116,6 +117,7 @@ void EgoNode_attach(EgoAttachArg *arg)
 
 void EgoNode_visit(EgoIter *it)
 {
+    EE_ARGUMENT(it);
     EgoNode *root = EE_GET(EgoNode *, it->cur);
     EgoNode *n;
 
@@ -136,6 +138,7 @@ void EgoNode_visit(EgoIter *it)
 
 void EgoNode_detach(EgoAttachArg *arg)
 {
+    EE_ARGUMENT(arg);
     EgoNode *node = EE_GET(EgoNode *, arg->node);
     EgoNode *parent = EE_GET(struct EgoNode *, node->parent);
 

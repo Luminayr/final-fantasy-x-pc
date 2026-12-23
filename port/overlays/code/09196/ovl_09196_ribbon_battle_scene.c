@@ -435,6 +435,7 @@ static __inline__ void call_stopEmitter(void *a)
 
 void anima_summon_scene_task(Args *arg)
 {
+    EE_ARGUMENT(arg);
     Scene *w = EE_GET(Scene *, arg->work);
     s32 i;
     float t;

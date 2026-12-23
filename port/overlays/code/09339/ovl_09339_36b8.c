@@ -23,6 +23,7 @@ extern void Ch_OptposGet(struct Chr *, int, void *);
 
 void EgoOptpos_visit(Ovl09339Args *a0)
 {
+    EE_ARGUMENT(a0);
     Ovl09339Obj_36b8 *p;
     int dummy;
 

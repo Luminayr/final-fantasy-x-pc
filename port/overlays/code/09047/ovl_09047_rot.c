@@ -138,6 +138,7 @@ void ego_mtx_mul(float (*)[4], float (*)[4], float (*)[4]);
 
 void ego_mtx_rot_xyz(float (*out)[4], int *ang)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(ang);
     float m0[4][4];
     float m1[4][4];
     float s;
@@ -199,6 +200,7 @@ void ego_mtx_rot_xyz(float (*out)[4], int *ang)
 
 void ego_mtx_rot_yxz(float (*out)[4], int *ang)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(ang);
     float m0[4][4];
     float m1[4][4];
     float s;
@@ -260,6 +262,7 @@ void ego_mtx_rot_yxz(float (*out)[4], int *ang)
 
 void ego_mtx_rot_yzx(float (*out)[4], int *ang)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(ang);
     float m0[4][4];
     float m1[4][4];
     float s;
@@ -321,6 +324,7 @@ void ego_mtx_rot_yzx(float (*out)[4], int *ang)
 
 void ego_mtx_rot_zyx(float (*out)[4], int *ang)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(ang);
     float m0[4][4];
     float m1[4][4];
     float s;
@@ -382,6 +386,7 @@ void ego_mtx_rot_zyx(float (*out)[4], int *ang)
 
 void ego_mtx_rot_xzy(float (*out)[4], int *ang)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(ang);
     float m0[4][4];
     float m1[4][4];
     float s;
@@ -445,6 +450,7 @@ void func_01B09AB0(EgoStdMatInit *);
 
 void EgoStdMat_init(EgoStdMatInit *a)
 {
+    EE_ARGUMENT(a);
     EgoStdMat *obj = EE_GET(EgoStdMat *, a->obj);
 
     func_01B09AB0(a);

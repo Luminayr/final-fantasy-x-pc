@@ -27,6 +27,7 @@ void rcef_seq_spawn_target_waves_wait_motion(W3Task *);
 
 void aqua_breath_ready_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     rcefTaskSetSeq(t, aqua_breath_windup_m192_19f_seq);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -34,6 +35,7 @@ void aqua_breath_ready_seq(W3Task *t)
 
 void aqua_breath_windup_m192_19f_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetMotion(g_RcefMainCaster, 192);
     rcefTaskSetSeq(t, rcef_seq_spawn_target_waves_wait_motion);
     rcefTaskWait(t, 19);

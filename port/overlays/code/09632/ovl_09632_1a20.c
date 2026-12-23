@@ -161,6 +161,7 @@ extern int effect_script_run(EffectScript *);
 
 void dark_yojimbo_summon_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     Ovl09632State *s = EE_GET(Ovl09632State *, D_01B096A0);
     int r;
 

@@ -13,6 +13,7 @@ void MsEffectTerminate(int);
 
 void effect_task_terminate_after_delay(Ovl09053Wait *w)
 {
+    EE_ARGUMENT(w);
     if (w->timer > 0) {
         w->timer--;
         return;

@@ -6,6 +6,7 @@ void MsGetMapCenter(float *);
 
 void effect_get_map_center(float *out)
 {
+    EE_ARGUMENT(out);
     MsGetMapCenter(out);
     out[3] = 1.0f;
 }

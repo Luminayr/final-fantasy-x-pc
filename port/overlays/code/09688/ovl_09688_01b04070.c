@@ -215,6 +215,7 @@ extern void seeded_trail_init(SeededTrail *, ShapeAnimation *);
 
 void reels_elem_charge_trail_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     float m00[4][4];
     float v40[4];
     Scene9688 *g = EE_GET(Scene9688 *, D_01B0DCA8);
@@ -250,6 +251,7 @@ void reels_elem_charge_trail_task(P8Task *a0)
 
 void reels_elem_fire_trail_init(SeededTrail *a0)
 {
+    EE_ARGUMENT(a0);
     ShapeAnimation *tex = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(&D_01B0DBE0, 11));
     seeded_trail_init(a0, tex);
     a0->steps = 0x10;

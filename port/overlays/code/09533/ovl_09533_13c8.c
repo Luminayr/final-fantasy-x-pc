@@ -28,6 +28,7 @@ extern PtObj_09533 *anim_particle_pool_alloc(void *, void *);
 
 void ss_liki_spawn_bubble_particle(void *pool, void *tex, float *pos, float *dir)
 {
+    EE_ARGUMENT(pool); EE_ARGUMENT(tex); EE_ARGUMENT(pos); EE_ARGUMENT(dir);
     float v[4];
     PtObj_09533 *p = anim_particle_pool_alloc(pool, tex);
     if (p == 0) {

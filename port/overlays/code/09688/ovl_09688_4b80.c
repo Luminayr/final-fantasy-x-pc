@@ -381,6 +381,7 @@ void reels_status_throw_selected_targets(void)
 
 void reels_status_wait_done(EffectScript *task)
 {
+    EE_ARGUMENT(task);
     DirectGroup *group = &EE_GET(Scene9688 *, D_01B0DCA8)->subB;
 
     if (group->count == group->completed) {
@@ -406,6 +407,7 @@ void reels_attack_aura_start(void)
 
 void reels_attack_hit_start_with_se(SceneMotion *sub, float *ang)
 {
+    EE_ARGUMENT(sub); EE_ARGUMENT(ang);
     P8PObj *w = &sub->impact;
     s32 idx;
     s32 id;
@@ -437,6 +439,7 @@ void reels_attack_hit_start_with_se(SceneMotion *sub, float *ang)
 
 void reels_attack_ball_drift_task_underwater(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float tmp[4];
     SceneMotion *sub = EE_GET(void *, task->arg.work);
     BurstGroup *group = &EE_GET(Scene9688 *, D_01B0DCA8)->subC;
@@ -471,6 +474,7 @@ void reels_attack_ball_drift_task_underwater(P8Task *task)
 
 void reels_attack_ball_return_task_underwater(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float tmp[4];
     SceneMotion *sub = EE_GET(void *, task->arg.work);
     BurstGroup *group = &EE_GET(Scene9688 *, D_01B0DCA8)->subC;
@@ -512,6 +516,7 @@ void reels_attack_ball_return_task_underwater(P8Task *task)
 
 void reels_attack_ball_flight_task_underwater(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float tmp[4];
     float v1[4];
     float v2[4];

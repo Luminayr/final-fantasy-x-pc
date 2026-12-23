@@ -190,6 +190,7 @@ extern void MsScreenOffset(float, float);
 
 void unused_anima_summon_camera_task(Arg6780 *arg0)
 {
+    EE_ARGUMENT(arg0);
     union {
         EePtr p[10];
         MsgFade6780 mf;

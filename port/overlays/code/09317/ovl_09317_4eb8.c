@@ -234,6 +234,7 @@ extern void EgoNode_detach(void *);
 
 void EgdBlur_visit(Ctx4EB8 *arg0)
 {
+    EE_ARGUMENT(arg0);
     BlurPktParams p;
     EePtr arg80;
     EePtr arg84;

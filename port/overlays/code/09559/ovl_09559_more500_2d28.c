@@ -63,6 +63,7 @@ typedef struct {
 
 void effect_camera_shake_start(SceneCamera *p, int a, int b, float x, float y)
 {
+    EE_ARGUMENT(p);
     CameraShake *r = &p->shake;
     r->eyeAmplitude = x;
     r->refAmplitude = y;

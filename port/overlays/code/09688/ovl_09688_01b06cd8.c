@@ -74,6 +74,7 @@ extern void effect_get_light_dir_mtx(float (*)[4]);
 
 void blitz_weapon_draw_mdc_underwater(void *a0, float *a1, s32 a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     OverlayDraw draw;
     float m70[4][4];
     float mB0[4][4];

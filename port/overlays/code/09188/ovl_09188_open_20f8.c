@@ -373,6 +373,7 @@ extern void EgoListItm_unlink(void *);
 
 void auto_life_scene_task(EgoGroupCallback *arg)
 {
+    EE_ARGUMENT(arg);
     union {
         EePtr p[6];
         EgoTgtsInit grp;

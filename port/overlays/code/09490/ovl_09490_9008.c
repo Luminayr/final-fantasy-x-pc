@@ -49,6 +49,7 @@ extern void effect_camera_shake_apply(void *);
 
 void effect_camera_update_gated(Unk9008 *arg0)
 {
+    EE_ARGUMENT(arg0);
     Vec4 v0;
     Vec4 v1;
 

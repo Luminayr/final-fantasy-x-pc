@@ -62,11 +62,13 @@ void effect_vibrate_stream_play(void *, int, int);
 
 void tornado_target_track_pos(P8PObj *a0)
 {
+    EE_ARGUMENT(a0);
     effect_target_get_pos(a0->param.chr, a0->trans.f, 4);
 }
 
 void tornado_target_hit_cb(P8PObj *a0)
 {
+    EE_ARGUMENT(a0);
     effect_apply_damage(a0->param.chr, 0);
     effect_vibrate_stream_play(D_01B10250, 0, 3);
 }

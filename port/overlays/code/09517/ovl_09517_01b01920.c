@@ -70,6 +70,7 @@ void effect_gs_restore_test_zbuf(void);
 
 void giga_graviton_uv_shell_task(void *task)
 {
+    EE_ARGUMENT(task);
     Mat4 m10;
     Mat4 m50;
     Mat4 m90;

@@ -166,6 +166,7 @@ extern void effect_sound_follower_start(void *, void *, void *, int);
 
 void spiral_cut_script_task(void *task)
 {
+    EE_ARGUMENT(task);
     Work9491_09491_0d38 *w = EE_GET(Work9491_09491_0d38 *, g_work);
     int a = effect_script_run(&g_seq);
     int b = effect_motion_seq_update(&g_7570);

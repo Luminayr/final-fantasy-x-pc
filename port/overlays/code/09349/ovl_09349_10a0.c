@@ -69,6 +69,7 @@ extern int particle_mgr_update(void *, void *);
 
 void meteor_strike_main_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     int r;
 
     if (g_ovl_69d4 > 0) {
@@ -92,5 +93,6 @@ void meteor_strike_main_task(P8Task *task)
 
 void meteor_strike_attach_bone92_cb(Ovl09349Obj_10a0 *obj)
 {
+    EE_ARGUMENT(obj);
     effect_target_get_bone_pos(-1, 92, 0, obj->sD0);
 }

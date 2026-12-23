@@ -94,5 +94,6 @@ typedef struct {
 
 void EgoChrDraw_enable(Arg4DB0 *a)
 {
+    EE_ARGUMENT(a);
     EE_GET(Obj4DB0_09247_4db0 *, a->obj)->flags |= 1;
 }

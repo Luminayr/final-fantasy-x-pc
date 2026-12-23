@@ -614,6 +614,8 @@ class Unit:
         params, copies = [], []
         for p in d.get_arguments():
             name = p.spelling
+            if self.is_pointer(p.type) and name and "inline" not in storage:
+                copies.append(f"EE_ARGUMENT({name}{'_register' if p.hash in self.spilled else ''});")
             if p.hash in self.spilled:
                 copies.append(f"{self.decl(p.type, name, True)} = EE_PUT({name}_register);")
                 name += "_register"

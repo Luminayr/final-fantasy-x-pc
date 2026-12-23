@@ -37,6 +37,7 @@ extern u8 D_01B00A40[];
 
 void reels_slot_group_init(Unk2168Work *work)
 {
+    EE_ARGUMENT(work);
     s32 idx = work->unk200;
     Unk2168Slot *slot = &work->slots[idx];
     Unk2168Entry *e;

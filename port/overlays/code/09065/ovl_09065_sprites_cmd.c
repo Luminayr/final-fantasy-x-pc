@@ -108,6 +108,7 @@ void opus_scanline_sprites_draw_wave(P4Prm *, int);
 
 s16 *opus_cmd_scanline_sprites(P4Thread *th, s16 *pc)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(pc);
     P4Prm *prm = EE_GET(P4Prm *, th->prm);
     void *res = EE_GET(void *, th->res[prm->res_idx]);
 

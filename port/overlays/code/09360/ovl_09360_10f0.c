@@ -88,6 +88,7 @@ void spark_death_hide_target_cb(void);
 
 void spark_death_ambient_sparks_task(Timer9360 *a0)
 {
+    EE_ARGUMENT(a0);
     float pos[4];
 
     if (--a0->w14 <= 0) {
@@ -125,6 +126,7 @@ void spark_death_brighten_target(void)
 
 void spark_death_fade_out_cb(Part1270_9360 *a0)
 {
+    EE_ARGUMENT(a0);
     effect_target_set_transparent(-1, 0.0f, 0x1E);
     a0->w11C = 0x5A;
     a0->p100 = EE_PUT(spark_death_hide_target_cb);

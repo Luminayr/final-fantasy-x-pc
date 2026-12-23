@@ -118,6 +118,7 @@ void func_01B087D0(Msg8508 *);
 
 void EgoRtPos2_visit(Msg8508 *m)
 {
+    EE_ARGUMENT(m);
     func_01B087D0(m);
     if (!(m->f4 & 1)) {
         return;

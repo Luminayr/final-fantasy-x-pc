@@ -44,6 +44,7 @@ extern void effect_motion_seq_init_sys(int, void *, void *);
 
 EffectScriptWord *effect_script_op_motion_start_model(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_motion_seq_init_sys(pc->signedHalf[1], EE_GET(void *, pc[1].pointer), EE_GET(void *, pc[2].pointer));
     return pc + 3;
 }

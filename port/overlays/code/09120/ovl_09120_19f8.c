@@ -74,6 +74,7 @@ extern void EgoListItm_unlink(void *);
 
 void fire_burst_task(Ovl9120Task *task)
 {
+    EE_ARGUMENT(task);
     EePtr m0[10];
     EePtr m_end;
     Ovl9120Eff *eff = EE_GET(Ovl9120Eff *, task->eff);

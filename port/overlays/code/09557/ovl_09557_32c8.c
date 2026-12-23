@@ -87,6 +87,7 @@ extern void func_01B09718(void *);
 
 void camisade_landing_burst_start(Ovl09557Work_09557_32c8 *a0, Ovl09557Src *a1, Ovl09557Src *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     ArgsB a00;
     Args20_09557_32c8 a10;
 

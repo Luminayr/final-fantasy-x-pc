@@ -67,6 +67,7 @@ float angle_unwrap_signed(float, float);
 
 void effect_camera_track_set_table(SceneCamera *a0, int a1, CameraPoint *a2, int a3, int a4)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a2);
     CameraTrack *t = effect_camera_get_track(a0, a1);
     t->points = EE_PUT(a2);
     t->remaining = a4;
@@ -78,6 +79,7 @@ void effect_camera_track_set_table(SceneCamera *a0, int a1, CameraPoint *a2, int
 
 void effect_camera_track_set_table_eased(SceneCamera *a0, int a1, CameraPoint *a2, float *a3, int a4, int a5)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a2); EE_ARGUMENT(a3);
     CameraTrack *t = effect_camera_get_track(a0, a1);
     t->points = EE_PUT(a2);
     t->curve = EE_PUT(a3);
@@ -90,6 +92,7 @@ void effect_camera_track_set_table_eased(SceneCamera *a0, int a1, CameraPoint *a
 
 void effect_camera_track_set_orbit(SceneCamera *a0, int a1, CameraPoint *a2, int a3, int a4)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a2);
     CameraTrack *t = effect_camera_get_track(a0, a1);
     if (a1 == 0) {
         t->otherEndpoint = EE_PUT(a0->ref);
@@ -106,6 +109,7 @@ void effect_camera_track_set_orbit(SceneCamera *a0, int a1, CameraPoint *a2, int
 
 void effect_camera_track_set_orbit_eased(SceneCamera *a0, int a1, CameraPoint *a2, float *a3, int a4, int a5)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a2); EE_ARGUMENT(a3);
     CameraTrack *t = effect_camera_get_track(a0, a1);
     if (a1 == 0) {
         t->otherEndpoint = EE_PUT(a0->ref);
@@ -123,6 +127,7 @@ void effect_camera_track_set_orbit_eased(SceneCamera *a0, int a1, CameraPoint *a
 
 void effect_camera_roll_set_lerp(SceneCamera *a0, float a1, float a2, int a3)
 {
+    EE_ARGUMENT(a0);
     CameraRoll *s = &a0->rollTrack;
     s->phase = angle_unwrap_signed(a1, a2);
     s->step = a1;
@@ -134,6 +139,7 @@ void effect_camera_roll_set_lerp(SceneCamera *a0, float a1, float a2, int a3)
 
 void effect_camera_roll_set_table(SceneCamera *a0, float *a1, int a2, int a3)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     CameraRoll *s = &a0->rollTrack;
     s->values = EE_PUT(a1);
     s->mode = 2;
@@ -145,6 +151,7 @@ void effect_camera_roll_set_table(SceneCamera *a0, float *a1, int a2, int a3)
 
 void effect_camera_depth_set_lerp(SceneCamera *a0, float a1, float a2, int a3)
 {
+    EE_ARGUMENT(a0);
     CameraDepth *r = &a0->depthTrack;
     r->mode = 1;
     r->remaining = a3;
@@ -155,6 +162,7 @@ void effect_camera_depth_set_lerp(SceneCamera *a0, float a1, float a2, int a3)
 
 void effect_camera_depth_set_table(SceneCamera *a0, float *a1, int a2, int a3)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     CameraDepth *r = &a0->depthTrack;
     r->values = EE_PUT(a1);
     r->mode = 2;
@@ -166,6 +174,7 @@ void effect_camera_depth_set_table(SceneCamera *a0, float *a1, int a2, int a3)
 
 void effect_camera_depth_set_table_eased(SceneCamera *a0, float *a1, float *a2, int a3, int a4)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     CameraDepth *r = &a0->depthTrack;
     r->values = EE_PUT(a1);
     r->mode = 3;

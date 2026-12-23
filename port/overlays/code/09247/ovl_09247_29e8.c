@@ -63,6 +63,7 @@ typedef struct {
 
 void meteor_rock_task(Arg29E8_09247_29e8 *arg)
 {
+    EE_ARGUMENT(arg);
     union {
         Param6_09247_29e8 p6;
         Param4FF8 p7;

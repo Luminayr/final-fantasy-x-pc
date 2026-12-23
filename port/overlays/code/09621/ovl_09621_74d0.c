@@ -32,6 +32,7 @@ typedef struct {
 
 void jecht_shot_debris_piece_task(Ctx74D0 *a0)
 {
+    EE_ARGUMENT(a0);
     float vec[4];
     float mat[16];
     EePtr tmp;

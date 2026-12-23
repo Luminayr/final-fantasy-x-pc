@@ -155,6 +155,7 @@ void EgoNode_visit(EgoIter *);
 
 void EgoSe_visit(EgoIter *it)
 {
+    EE_ARGUMENT(it);
     EgoSe *obj = (EgoSe *)EE_GET(EgoNode *, it->cur);
     EgoFloat4 pos;
     EgoIter m0;

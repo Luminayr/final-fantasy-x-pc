@@ -162,6 +162,7 @@ float frnd(void);
 
 P51Part *particle_slot_pool_alloc(P51Part *p, int n)
 {
+    EE_ARGUMENT(p);
     do {
         if (p->enabled == 0) {
             return p;
@@ -173,6 +174,7 @@ P51Part *particle_slot_pool_alloc(P51Part *p, int n)
 
 void vec3_from_yaw_len(float *out, float len, int angle)
 {
+    EE_ARGUMENT(out);
 
     float m[16];
     float z;
@@ -191,6 +193,7 @@ void vec3_from_yaw_len(float *out, float len, int angle)
 
 void separation_cue_resources(void *res)
 {
+    EE_ARGUMENT(res);
     EePtr *p0 = &D_01B00F44;
 
     op_oef2_set2(res);
@@ -201,6 +204,7 @@ void separation_cue_resources(void *res)
 
 void penance_actor_init(P51Ent *e, int chr)
 {
+    EE_ARGUMENT(e);
     int v;
     int pad[4];
 
@@ -215,6 +219,7 @@ void penance_actor_init(P51Ent *e, int chr)
 
 void penance_actor_set_motion(P51Ent *e, int state)
 {
+    EE_ARGUMENT(e);
     if (e->chr != 255) {
         e->cnt = 0;
         e->state = state;
@@ -224,6 +229,7 @@ void penance_actor_set_motion(P51Ent *e, int state)
 
 void particle_slot_start_transform(P51Part *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
+    EE_ARGUMENT(o);
     g_PppCurrentHeapMgr = &D_01B00F48;
     _pppStartPart((struct PppMngFull *)o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D017B0.parts)))[id]))), 1);
     o->rotation[0] = (int)rx;
@@ -243,6 +249,7 @@ void particle_slot_start_transform(P51Part *o, int id, float x, float y, float z
 
 void particle_slot_update_active(P51Part *o)
 {
+    EE_ARGUMENT(o);
     if (o->enabled != 0) {
         pppSetMatrix((Slot80 *)o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);

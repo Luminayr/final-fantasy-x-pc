@@ -27,6 +27,7 @@ void effect_framebuffer_restore(void);
 
 void effect_limit_overlay_draw(void *arg0, void *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     u32 yc;
     DmaChannel *ch;
     Qword *p;

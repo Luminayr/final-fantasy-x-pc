@@ -249,6 +249,7 @@ typedef struct {
 
 void EgoChrOvr_visit(EgoIter *visit)
 {
+    EE_ARGUMENT(visit);
     DrawFrame_09558 frame;
     NodeDrawRequest pkt;
     EgoIter transformVisit;

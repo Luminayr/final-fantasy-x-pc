@@ -118,6 +118,7 @@ void fire_breath_target_impact_par_task(W3Task *);
 
 void fire_breath_enemy_seq_init_wait_cue(W3Task *t)
 {
+    EE_ARGUMENT(t);
     D_01B01208 = 0;
     rcefTaskSetSeq(t, fire_breath_enemy_seq_ready_branch);
     rcefTaskCallSeq(t, rcefTaskWaitCueIdleSeq);
@@ -125,6 +126,7 @@ void fire_breath_enemy_seq_init_wait_cue(W3Task *t)
 
 void fire_breath_enemy_seq_ready_branch(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     if (D_00313E4C >= 2) {
         rcefTaskSetSeq(t, fire_breath_seq_inhale_motion_wait);
@@ -137,6 +139,7 @@ void fire_breath_enemy_seq_ready_branch(W3Task *t)
 
 void fire_breath_seq_inhale_motion_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = g_RcefMainCaster;
 
     rcefSetMotion(caster, 0xC0);
@@ -147,12 +150,14 @@ void fire_breath_seq_inhale_motion_wait(W3Task *t)
 
 void fire_breath_seq_exhale_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetMotion(g_RcefMainCaster, 0xC1);
     rcefTaskSetSeqCont(t, fire_breath_seq_launch_flame);
 }
 
 void fire_breath_seq_launch_flame(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *r;
 
     rcefMainCreateTask(&D_00313CB0, fire_breath_bone48_flare_par_task);
@@ -163,6 +168,7 @@ void fire_breath_seq_launch_flame(W3Task *t)
 
 void fire_breath_seq_next_target_15f(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = D_00313CB0.caster;
 
     if (++D_01B01208 < D_00313CB0.target_count) {
@@ -179,6 +185,7 @@ void fire_breath_seq_next_target_15f(W3Task *t)
 
 void fire_breath_seq_single_inhale_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = g_RcefMainCaster;
 
     rcefSetMotion(caster, 0xC0);
@@ -189,6 +196,7 @@ void fire_breath_seq_single_inhale_wait(W3Task *t)
 
 void fire_breath_seq_single_launch_end(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *r;
     int caster = D_00313CB0.caster;
 
@@ -203,17 +211,20 @@ void fire_breath_seq_single_launch_end(W3Task *t)
 
 void rcef_seq_reset_caster_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefResetCasterMotion();
     rcefTaskSetSeq(t, rcef_seq_task_finish);
 }
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void fire_breath_bone48_flare_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChr(o, D_00313CB0.caster, 0x48);
@@ -229,6 +240,7 @@ void fire_breath_bone48_flare_par_task(W3Task *t)
 
 void fire_breath_bone48_stream_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float a[4];
     float b[4];
@@ -271,6 +283,7 @@ void fire_breath_bone48_stream_par_task(W3Task *t)
 
 void fire_breath_stream_trail_tick(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *r;
 
     t->frame[t->sp].arg1--;
@@ -290,6 +303,7 @@ void fire_breath_stream_trail_tick(W3Task *t)
 
 void fire_breath_smoke_puff_anime_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     RcefObj *s = EE_GET(RcefObj *, t->frame[t->sp].count);
     float v[8];
@@ -335,6 +349,7 @@ void fire_breath_smoke_puff_anime_task(W3Task *t)
 
 void fire_breath_fade_out_12f(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     o->rgba_vel[0] = 0;
@@ -347,6 +362,7 @@ void fire_breath_fade_out_12f(W3Task *t)
 
 void fire_breath_ember_puff_anime_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     RcefObj *s = EE_GET(RcefObj *, t->frame[t->sp].count);
     float v[8];
@@ -389,6 +405,7 @@ void fire_breath_ember_puff_anime_task(W3Task *t)
 
 void fire_breath_fade_out_6f(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     o->rgba_vel[0] = 0;
@@ -401,6 +418,7 @@ void fire_breath_fade_out_6f(W3Task *t)
 
 void fire_breath_target_impact_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int tgt = D_00313CB0.targets[t->frame[t->sp].count];
 

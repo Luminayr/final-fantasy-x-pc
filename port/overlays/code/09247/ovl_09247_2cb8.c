@@ -79,6 +79,7 @@ extern void func_01B0A598(void *);
 
 void meteor_rock_start(Obj9247 *obj, void *a1, int a2, void *a3, int a4)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(a1); EE_ARGUMENT(a3);
     u8 *p050 = obj->s050;
     float f20;
     union {

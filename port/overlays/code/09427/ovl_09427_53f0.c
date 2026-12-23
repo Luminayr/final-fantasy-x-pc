@@ -20,11 +20,13 @@ extern void effect_camera_track_step_orbit_eased(void *, void *);
 
 void *effect_camera_get_track(u8 *p, int sel)
 {
+    EE_ARGUMENT(p);
     return p + (sel == 0 ? 112 : 176);
 }
 
 void effect_camera_track_step(TrackObj *p, void *out)
 {
+    EE_ARGUMENT(p); EE_ARGUMENT(out);
     switch (p->mode) {
     case 0:
         break;

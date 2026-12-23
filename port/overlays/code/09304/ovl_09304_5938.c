@@ -145,6 +145,7 @@ extern void effect_task_free(P8Task *);
 
 void particle_projectile_trail_fade_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     float mat[16];
     ParticleProjectile *o = EE_GET(void *, t->arg.work);
 

@@ -259,6 +259,7 @@ static inline void fadeTrail(TrailQuery *query)
 
 void EgoLzrMv_visit(EgoIter *visit)
 {
+    EE_ARGUMENT(visit);
     TrailUpdateFrame frame;
 
     EgoVisitChildren(visit);

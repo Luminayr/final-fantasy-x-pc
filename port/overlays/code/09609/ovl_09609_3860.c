@@ -64,6 +64,7 @@ extern void effect_caster_weapon_get_pos(void *);
 
 void effect_caster_weapon_sync_pobj_mtx(P8PObj *obj)
 {
+    EE_ARGUMENT(obj);
     struct Chr *chr = effect_caster_weapon_get_handle();
     float sc;
 

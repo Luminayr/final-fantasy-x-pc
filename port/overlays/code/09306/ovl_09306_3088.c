@@ -127,6 +127,7 @@ struct Ctx3088 {
 
 void EgoSpinAng_visit(Ctx3088 *ctx)
 {
+    EE_ARGUMENT(ctx);
     EgoSpinAng *n = EE_GET(EgoSpinAng *, ctx->node);
 
     if (n->unk1A == ctx->unk05) {

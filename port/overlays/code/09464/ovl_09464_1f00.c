@@ -120,6 +120,7 @@ struct Unnamed13692 { EePtr p[5]; s32 mode; };
 
 void ronso_seed_cannon_shot_task(EffectContext *ctx)
 {
+    EE_ARGUMENT(ctx);
     u32 pad00[12];
     union {
         EePtr m30[6];

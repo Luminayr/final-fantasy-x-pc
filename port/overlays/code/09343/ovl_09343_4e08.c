@@ -40,6 +40,7 @@ extern void effect_screen_blur_task(P8Task *);
 
 void effect_screen_blur_start(BlurTrack *b, int dur)
 {
+    EE_ARGUMENT(b);
     P8Task *t;
 
     b->flags = 0;

@@ -110,6 +110,7 @@ extern void func_01B10A30(Msg10738 *);
 
 void EgoSumVec_visit(Msg10738 *s0)
 {
+    EE_ARGUMENT(s0);
     func_01B10A30(s0);
     if (!(s0->flags & 1)) {
         return;

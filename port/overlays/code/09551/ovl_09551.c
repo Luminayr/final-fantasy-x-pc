@@ -43,6 +43,7 @@ void rcef_seq_task_finish(W3Task *);
 
 void rcef_seq_wait_cue_idle(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *task = t;
 
     rcefTaskSetSeq(task, rcef_seq_ready0_wait_motion);
@@ -51,6 +52,7 @@ void rcef_seq_wait_cue_idle(W3Task *t)
 
 void rcef_seq_ready0_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *task = t;
 
     rcefEffectReady(0);
@@ -60,12 +62,14 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 
 void rcef_seq_reset_caster_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefResetCasterMotion();
     rcefTaskSetSeq(t, rcef_seq_task_finish);
 }
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 

@@ -72,6 +72,7 @@ void func_01B0BBB0(EgoListItm *);
 
 void EgoTask_run(EgoTaskMsg *a)
 {
+    EE_ARGUMENT(a);
     EgoTaskCall call;
     u32 flags;
     EePtr self;
@@ -94,6 +95,7 @@ void EgoTask_run(EgoTaskMsg *a)
 
 void EgoListTag_init(EePtr *a)
 {
+    EE_ARGUMENT(a);
     EgoTaskTag *obj;
 
     EE_GET(EgoTaskTag *, (*a))->klass = EE_PUT(&D_01B027B8);

@@ -105,6 +105,7 @@ extern u32 func_002DA610(s32, s32);
 
 void opus_arcs_draw(ArcList *list, u8 *effect, float *matrix, int paused)
 {
+    EE_ARGUMENT(list); EE_ARGUMENT(effect); EE_ARGUMENT(matrix);
     ArcBuffer *buf = op_spr_alloc(0x1200);
     int vertex_count;
     u32 arc_index;

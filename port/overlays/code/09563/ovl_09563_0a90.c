@@ -48,6 +48,7 @@ extern void sceVu0CopyMatrix(void *, void *);
 
 void particle_slot_start_transform(Slot80 *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
+    EE_ARGUMENT(o);
     g_PppCurrentHeapMgr = &D_HEAP;
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_CFG.parts)))[id]))), 1);
     o->pose.angles[0] = (int)rx;
@@ -67,6 +68,7 @@ void particle_slot_start_transform(Slot80 *o, int id, float x, float y, float z,
 
 void particle_slot_update_active(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     if (o->slotIndex != 0) {
         pppSetMatrix(o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
@@ -80,6 +82,7 @@ void particle_slot_update_active(Slot80 *o)
 
 void particle_slot_update_view_space(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     pppSetMatrix(o);
     sceVu0CopyMatrix(g_pppWorldViewMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -91,6 +94,7 @@ void particle_slot_update_view_space(Slot80 *o)
 
 void effect_cue_tex_clut_all(void *res)
 {
+    EE_ARGUMENT(res);
     op_oef2_set2(res);
     op_oef2_tex_clut_cue_multi(res, 0, 1000, 0x100);
 }

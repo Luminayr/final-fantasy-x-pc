@@ -48,6 +48,7 @@ extern u128 g_GsEnvInitPacket[];
 
 void scan_dma_blend_half_to_fb(PktE490 *pkt, float alpha, float x0, float y0, float x1, float y1)
 {
+    EE_ARGUMENT(pkt);
     s32 idx;
     u8 *db = (u8 *)Sg_GetDBuffDC(&idx);
     u8 *env;

@@ -217,6 +217,7 @@ int overpass_expl2_scene_init(void)
 
 void overpass_expl2_script_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Ovl09733Work *w = EE_GET(Ovl09733Work *, g_ovl_work);
 
     if (effect_script_run(&g_ovl_script) == 1) {
@@ -228,6 +229,7 @@ void overpass_expl2_script_task(P8Task *task)
 
 void overpass_expl2_particles_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Ovl09733Work *w = EE_GET(Ovl09733Work *, g_ovl_work);
 
     if (particle_mgr_update(&g_ovl_mgr, EE_GET(void *, g_ovl_ptr_6bdc)) == 1 && w->done == 1) {

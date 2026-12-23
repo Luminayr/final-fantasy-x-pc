@@ -39,6 +39,7 @@ typedef struct {
 
 void ultima_fury_blast_task(Arg2F78 *a)
 {
+    EE_ARGUMENT(a);
     Work2F78 *w = EE_GET(Work2F78 *, a->w);
     EePtr m0;
     EePtr m1;

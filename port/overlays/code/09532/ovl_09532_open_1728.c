@@ -24,6 +24,7 @@ typedef struct {
 
 int particle_anim_step(PartObj_09532 *p)
 {
+    EE_ARGUMENT(p);
     if (!(p->flags & 1)) {
         if (--p->life <= 0) {
             return 0;

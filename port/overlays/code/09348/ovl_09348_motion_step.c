@@ -29,6 +29,7 @@ extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
 
 void debris_ballistic_spin_step(Motion_09348 *motion, Model_09348 *model, int rotation[3])
 {
+    EE_ARGUMENT(motion); EE_ARGUMENT(model);
     float mat[16];
     float vec[4], angles[4];
     if (!motion->initialized) {

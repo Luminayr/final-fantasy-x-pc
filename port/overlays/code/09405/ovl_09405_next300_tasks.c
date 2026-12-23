@@ -78,6 +78,7 @@ void munch_spit_par_seq(W3Task *);
 
 void munch_swallow_motion_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
  rcefSetMotion(g_RcefMainCaster,176);
  rcefTaskSetSeq(t,munch_swallow_start_seq);
  rcefTaskWait(t,25);
@@ -85,6 +86,7 @@ void munch_swallow_motion_seq(W3Task *t)
 
 void munch_swallow_start_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
  D_01B01CD0 = EE_PUT(RcefStartTask(&D_00313CB0,munch_target_swallow_init_seq));
  rcefMainCreateTask(&D_00313CB0,munch_suction_par_seq);
  rcefTaskSetSeq(t,munch_swallow_wait_seq);
@@ -93,6 +95,7 @@ void munch_swallow_start_seq(W3Task *t)
 
 void munch_swallow_wait_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
  int caster=g_RcefMainCaster;
  rcefPlaySeIfCueIdle(2);
  rcefTaskSetSeq(t,munch_first_chew_seq);
@@ -102,6 +105,7 @@ void munch_swallow_wait_seq(W3Task *t)
 
 void munch_first_chew_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
  int caster=D_00313CB0.caster;
  rcefSetMotion(caster,177);
  rcefMainCreateTask(&D_00313CB0,munch_chew_splash_center_seq);
@@ -114,6 +118,7 @@ void munch_first_chew_seq(W3Task *t)
 
 void munch_second_chew_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
  int caster=D_00313CB0.caster;
  rcefSetMotion(caster,177);
  rcefMainCreateTask(&D_00313CB0,munch_chew_splash_center_seq);
@@ -126,6 +131,7 @@ void munch_second_chew_seq(W3Task *t)
 
 void munch_spit_motion_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
  rcefSetMotion(g_RcefMainCaster,178);
  rcefTaskSetSeq(t,munch_spit_release_seq);
  rcefTaskWait(t,22);
@@ -133,6 +139,7 @@ void munch_spit_motion_seq(W3Task *t)
 
 void munch_spit_release_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
  int caster=D_00313CB0.caster;
  rcefPlaySe(1);
  EE_GET(W3Task *, D_01B01CD0)->frame[EE_GET(W3Task *, D_01B01CD0)->sp].count++;
@@ -144,12 +151,14 @@ void munch_spit_release_seq(W3Task *t)
 
 void munch_return_motion_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
  rcefSetMotion(g_RcefMainCaster,16);
  rcefTaskSetSeq(t,munch_return_move_seq);
 }
 
 void munch_return_move_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
  int caster=g_RcefMainCaster;
  rcefResetCasterMotion();
  rcefSetMove(caster, 1, 0, 30, 32, 32, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
@@ -160,17 +169,20 @@ void munch_return_move_seq(W3Task *t)
 
 void munch_wait_children_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
  rcefTaskSetSeq(t,munch_task_dispatch_end);
  rcefTaskCallSeq(t,rcefTaskWaitOnlyTaskSeq);
 }
 
 void munch_task_dispatch_end(W3Task *t)
 {
+    EE_ARGUMENT(t);
  rcefTaskSetSeq(t,munch_task_end_seq);
  rcefTaskCallSeq(t,munch_task_dispatch_end);
 }
 
 void munch_task_end_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
  t->flags|=4;
 }

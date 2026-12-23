@@ -142,6 +142,7 @@ extern void yojimbo_summon_scene_cleanup(void);
 
 void yojimbo_summon_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *s = EE_GET(unsigned char *, D_01B0A480);
     s32 r;
 

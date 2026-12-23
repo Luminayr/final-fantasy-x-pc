@@ -46,6 +46,7 @@ extern void simple_particle_pool_update(P8Task *);
 
 void *simple_particle_pool_init(OvlPoolPart_09286_55e8 *buf, int count)
 {
+    EE_ARGUMENT(buf);
 
     int i;
     P8Task *task;

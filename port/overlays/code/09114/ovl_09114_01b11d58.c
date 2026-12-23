@@ -136,6 +136,7 @@ static inline void update_children(SNodeCtx *ctx)
 
 void EgoThTgt_visit(SNodeCtx *a0)
 {
+    EE_ARGUMENT(a0);
     SNodeCtx c0;
     SNodeCtx c1;
     EgoThTgt *obj;

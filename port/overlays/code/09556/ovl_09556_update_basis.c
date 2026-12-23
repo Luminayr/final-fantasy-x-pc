@@ -153,6 +153,7 @@ static inline float horizontal_length(float *v)
 
 void EgoMovMat_visit(Update_09556_update_basis *ctx)
 {
+    EE_ARGUMENT(ctx);
     EgoMovMat *n = EE_GET(EgoMovMat *, ctx->node);
     if (n->tick == ctx->tick) {
         ctx->dirty = 0;

@@ -189,6 +189,7 @@ extern void EgoNode_detach(void *);
 
 void EgoNdPartL_visit(Update *ctx)
 {
+    EE_ARGUMENT(ctx);
     EffectNode *o = EE_GET(EffectNode *, ctx->node);
     float scale[4];
     int framePair[4];

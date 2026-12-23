@@ -25,6 +25,7 @@ extern u8 D_01B00A00[];
 
 int reaper_portal_part0_init(Slot80 *a0)
 {
+    EE_ARGUMENT(a0);
     HeapCfg *cfg = EE_GET(HeapCfg *, D_01B007B0);
     u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(cfg->parts)));
     float s;

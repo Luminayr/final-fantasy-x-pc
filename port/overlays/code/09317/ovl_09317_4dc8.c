@@ -91,6 +91,7 @@ extern EgoClass D_01B02890;
 
 void EgdBlur_start_fade(Arg4DC8_09317 *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *a3 = EE_GET(u8 *, a0->p00);
     u8 flags = a3[0x2B] | 1;
     u16 h0C;
@@ -113,6 +114,7 @@ void EgdBlur_start_fade(Arg4DC8_09317 *a0)
 
 void EgdBlur_init(Arg4E48_09317 *a0)
 {
+    EE_ARGUMENT(a0);
     EgdBlur *n = EE_GET(EgdBlur *, a0->node);
     EgdBlur *p = EE_GET(EgdBlur *, a0->parent);
 

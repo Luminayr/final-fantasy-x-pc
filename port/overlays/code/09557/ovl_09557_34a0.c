@@ -41,6 +41,7 @@ extern EePtr D_01B1055C;
 
 void camisade_impact_hit_task(TaskArg34A0 *a0)
 {
+    EE_ARGUMENT(a0);
     u8 pad00[0x10];
     Msg34A0 m;
     EePtr m30[1];

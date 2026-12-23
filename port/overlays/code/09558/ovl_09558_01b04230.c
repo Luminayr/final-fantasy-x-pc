@@ -153,6 +153,7 @@ void EgoListItm_unlink(void *);
 
 void passado_muzzle_aura_task(AttachedTask *task)
 {
+    EE_ARGUMENT(task);
     AttachedEffect *s = EE_GET(AttachedEffect *, task->work);
 
     switch (s->state) {

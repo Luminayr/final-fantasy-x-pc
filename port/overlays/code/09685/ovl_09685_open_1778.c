@@ -142,6 +142,7 @@ void jecht_shot_windows_state_update(int flag)
 
 void jecht_shot_winclose_part_start(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     g_PppCurrentHeapMgr = &D_01B00478;
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00474)->parts)))[0]))), 1);
     o->pose.position.x = 0.0f;
@@ -160,6 +161,7 @@ void jecht_shot_winclose_part_start(Slot80 *o)
 
 void jecht_shot_winclose_part_draw(int idx, Slot80 *o)
 {
+    EE_ARGUMENT(o);
     float m0[16];
     float m1[16];
     float m2[16];
@@ -188,6 +190,7 @@ void jecht_shot_winclose_part_draw(int idx, Slot80 *o)
 
 void jecht_shot_winclose_init(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     int i;
 
     for (i = 0; i < 9; i++) {
@@ -197,6 +200,7 @@ void jecht_shot_winclose_init(Slot80 *o)
 
 int jecht_shot_winclose_update(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     int i;
 
     for (i = 0; i < 9; i++) {
@@ -212,6 +216,7 @@ int jecht_shot_winclose_update(Slot80 *o)
 
 int jecht_shot_winclose_close(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     int i;
 
     func_01B02910(D_01B04470, D_01B00E70);
@@ -224,6 +229,7 @@ int jecht_shot_winclose_close(Slot80 *o)
 
 void jecht_shot_window_part_start(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     g_PppCurrentHeapMgr = &D_01B00478;
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00474)->parts)))[1]))), 1);
     o->pose.position.x = 0.0f;
@@ -242,6 +248,7 @@ void jecht_shot_window_part_start(Slot80 *o)
 
 void jecht_shot_window_part_draw(int idx, Slot80 *o, float alpha)
 {
+    EE_ARGUMENT(o);
     float m0[16];
     float m1[16];
     float m2[16];
@@ -272,6 +279,7 @@ void jecht_shot_window_part_draw(int idx, Slot80 *o, float alpha)
 
 void jecht_shot_window_init(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     int i;
 
     for (i = 0; i < 9; i++) {
@@ -281,6 +289,7 @@ void jecht_shot_window_init(Slot80 *o)
 
 int jecht_shot_window_update(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     int i;
 
     for (i = 0; i < 9; i++) {
@@ -293,6 +302,7 @@ int jecht_shot_window_update(Slot80 *o)
 
 int jecht_shot_window_close(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     int i;
 
     func_01B02910(D_01B04488, D_01B00E70);

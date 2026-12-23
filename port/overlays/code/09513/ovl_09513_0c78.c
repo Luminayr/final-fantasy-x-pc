@@ -10,5 +10,6 @@ extern void effect_target_get_bone_pos(int, int, void *, void *);
 
 void boss_attach_bone153_cb(Ovl09513Ctx *ctx)
 {
+    EE_ARGUMENT(ctx);
     effect_target_get_bone_pos(-1, 153, 0, &ctx->fD0);
 }

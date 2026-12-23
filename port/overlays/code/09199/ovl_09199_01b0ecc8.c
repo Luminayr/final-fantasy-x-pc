@@ -8,6 +8,7 @@ typedef struct {
 
 void EgoCam_set_roll_rad(ArgECC8_09199_01b0ecc8 *a)
 {
+    EE_ARGUMENT(a);
     s32 v = a->val;
     u8 *o = EE_GET(u8 *, a->obj);
     float f = (float)(v << 15) / 3.1415927f;

@@ -250,5 +250,6 @@ static __inline__ void init_battle_effect(ArgB708 *a0, int prepare)
 
 void anima_summon_battle_effect_init(ArgB708 *command)
 {
+    EE_ARGUMENT(command);
     init_battle_effect(command, 0);
 }

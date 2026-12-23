@@ -349,6 +349,7 @@ int heavenly_strike_scene_init(void)
 
 void heavenly_strike_main_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     if (D_01B05CC4 > 0) {
         if (--D_01B05CC4 == 0) {
             effect_vibrate_stream_play(D_01B0C030, 0, 0);
@@ -362,6 +363,7 @@ void heavenly_strike_main_task(P8Task *a0)
 
 void heavenly_strike_fall_cb(P8PObj *a0)
 {
+    EE_ARGUMENT(a0);
     if (a0->frame < 16) {
         a0->trans.v.y += 9.375f;
     } else if (a0->frame < 18) {

@@ -5,6 +5,7 @@ extern void *func_002EF0D0(void *, int, int);
 
 void effect_sys_motion_seq_init(EePtr *a0, void *a1, void *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     func_002EF0D0(a0, 0, 16);
     a0[0] = EE_PUT(a1);
     a0[1] = EE_PUT(a2);

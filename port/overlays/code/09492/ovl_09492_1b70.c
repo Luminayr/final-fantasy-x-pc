@@ -104,6 +104,7 @@ extern float vec3_distance(void *, void *);
 
 void slice_dice_dash_setup(TargetMotion_09492 *s)
 {
+    EE_ARGUMENT(s);
     float tmp[4];
     int frames;
 

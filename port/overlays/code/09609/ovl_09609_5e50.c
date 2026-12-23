@@ -249,6 +249,7 @@ extern float vec3_distance(void *, void *);
 
 void reels_aurochs_ball_flight_task_with_se(P8Task *arg0)
 {
+    EE_ARGUMENT(arg0);
     EffectVec pos;
     BounceFlight *obj;
     FlightScene *s;

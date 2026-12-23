@@ -601,6 +601,7 @@ typedef struct { EePtr obj; } PtrMsg_09114_b778;
 
 void ixion_summon_camera_task(ArgB778 *update)
 {
+    EE_ARGUMENT(update);
 
     u8 reserved00[0x40];
     float vec40[4] __attribute__((aligned(16)));

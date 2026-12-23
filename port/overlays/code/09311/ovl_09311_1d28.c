@@ -66,6 +66,7 @@ extern int particle_mgr_update(void *, void *);
 
 void orb_death_main_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float pos[4];
     int a;
     int b;

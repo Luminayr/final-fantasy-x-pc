@@ -172,6 +172,7 @@ void EgoListItm_unlink(void *);
 
 void passado_needle_mesh_task(MeshTask *task)
 {
+    EE_ARGUMENT(task);
 
     u32 pad[4];
     MeshEffect *s = EE_GET(MeshEffect *, task->work);

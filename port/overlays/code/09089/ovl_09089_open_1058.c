@@ -42,6 +42,7 @@ extern void func_01B02430(float *, int, float *, int, float, float);
 
 int spring_hamon_init(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     func_01B020A0(D_01B02B90, D_01B008B0);
     g_PppCurrentHeapMgr = &D_01B005F8;
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B005F4)->parts)))[2]))), 1);
@@ -62,6 +63,7 @@ int spring_hamon_init(Slot80 *o)
 
 int spring_hamon_update(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     func_01B02430(&o->pose.position.x, 0, &o->pose.scale[0], 1, 0.100000001f, 9.99999975e-06f);
     pppSetMatrix(o);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);

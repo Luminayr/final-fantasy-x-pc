@@ -97,6 +97,7 @@ void gastric_juice_chr_overlay_draw(W3Task *);
 
 void gastric_juice_seq_wait_cue_idle(W3Task *t)
 {
+    EE_ARGUMENT(t);
     D_01B00C78 = 0;
     D_01B00C7C = 0;
     rcefTaskSetSeq(t, rcef_seq_ready0_wait_motion);
@@ -105,6 +106,7 @@ void gastric_juice_seq_wait_cue_idle(W3Task *t)
 
 void rcef_seq_ready0_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     rcefTaskSetSeq(t, gastric_juice_seq_windup_delay);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -112,6 +114,7 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 
 void gastric_juice_seq_windup_delay(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetMotion(g_RcefMainCaster, 98);
     rcefTaskSetSeq(t, gastric_juice_seq_fire_bolt);
     rcefTaskWait(t, 43);
@@ -119,6 +122,7 @@ void gastric_juice_seq_windup_delay(W3Task *t)
 
 void gastric_juice_seq_fire_bolt(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefPlaySe(0);
     rcefPlaySe(1);
     rcefMainCreateTask(&D_00313CB0, gastric_juice_muzzle_par_task);
@@ -129,6 +133,7 @@ void gastric_juice_seq_fire_bolt(W3Task *t)
 
 void gastric_juice_seq_spawn_impact(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefMainCreateTask(&D_00313CB0, gastric_juice_impact_par_task);
     rcefTaskSetSeq(t, gastric_juice_seq_damage_wait_motion);
     rcefTaskWait(t, 2);
@@ -136,6 +141,7 @@ void gastric_juice_seq_spawn_impact(W3Task *t)
 
 void gastric_juice_seq_damage_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetDamage(D_00313CB0.targets[0], 0);
     rcefTaskSetSeq(t, rcef_seq_reset_caster_wait_only);
     rcefTaskCallSeq(t, rcefTaskWaitMotionSeq);
@@ -144,6 +150,7 @@ void gastric_juice_seq_damage_wait_motion(W3Task *t)
 
 void rcef_seq_reset_caster_wait_only(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefResetCasterMotion();
     rcefTaskSetSeq(t, rcef_seq_task_finish);
     rcefTaskCallSeq(t, rcefTaskWaitOnlyTaskSeq);
@@ -151,11 +158,13 @@ void rcef_seq_reset_caster_wait_only(W3Task *t)
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void gastric_juice_muzzle_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChr(o, D_00313CB0.caster, 140);
@@ -176,6 +185,7 @@ void gastric_juice_muzzle_par_task(W3Task *t)
 
 void gastric_juice_bolt_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float p[4];
     float q[4];
@@ -229,6 +239,7 @@ void gastric_juice_bolt_par_task(W3Task *t)
 
 void gastric_juice_impact_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefPlaySe(2);
@@ -243,6 +254,7 @@ void gastric_juice_impact_par_task(W3Task *t)
 
 void gastric_juice_chr_overlay_init(W3Task *t)
 {
+    EE_ARGUMENT(t);
     D_01B00C78 = EE_PUT(rcefChrAlloc());
     rcefChrNew(EE_GET(void *, D_01B00C78), D_00313E50, 1, 1);
     rcefTaskSetSeq(t, gastric_juice_chr_overlay_draw);
@@ -250,6 +262,7 @@ void gastric_juice_chr_overlay_init(W3Task *t)
 
 void gastric_juice_chr_overlay_draw(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefChrDraw(EE_GET(void *, D_01B00C78));
     if (++D_01B00C7C >= 60) {
         rcefChrDelete(EE_GET(void *, D_01B00C78));
@@ -259,6 +272,7 @@ void gastric_juice_chr_overlay_draw(W3Task *t)
 
 void gastric_juice_chr_overlay_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 

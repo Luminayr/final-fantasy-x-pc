@@ -23,6 +23,7 @@ extern u8 D_01B04CA0[];
 
 int macalania_spring3_s2_ripple_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx = p - D_01B00CC0;
 
     func_01B03970(D_01B04CA0, D_01B012C0);

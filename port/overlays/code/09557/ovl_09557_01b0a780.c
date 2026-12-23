@@ -103,6 +103,7 @@ extern void vu0_vec3_sub(void *, void *, void *);
 
 void EgoVecGdHit_visit(EgoIter *s0)
 {
+    EE_ARGUMENT(s0);
     float v[4];
     float w[4];
     ObjA780 *o;

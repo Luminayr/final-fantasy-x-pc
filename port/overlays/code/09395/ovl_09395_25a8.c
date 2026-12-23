@@ -36,6 +36,7 @@ extern s32 D_01B00F60[];
 
 int mega_death_target_part2_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx = p - D_01B00B10;
     float s;
 

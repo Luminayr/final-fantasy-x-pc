@@ -466,6 +466,7 @@ typedef union {
 
 void EgoChrOvr_visit(Visitor *visitor)
 {
+    EE_ARGUMENT(visitor);
     Reg2B28 r_3;
     Reg2B28 r_5;
     Reg2B28 r_6;

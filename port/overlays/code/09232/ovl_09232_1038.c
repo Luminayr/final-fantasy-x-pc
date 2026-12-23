@@ -41,6 +41,7 @@ extern void MsGetMapCenter(void *);
 
 void doom_compute_anchor_pos(float *s3, void *s4)
 {
+    EE_ARGUMENT(s3); EE_ARGUMENT(s4);
     float m[16];
     float v40[4];
     float v50[4];

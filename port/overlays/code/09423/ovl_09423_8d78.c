@@ -78,6 +78,7 @@ extern void EgoNode_attach(Ovl9423Msg_09423_8d78 *);
 
 void EgoMulVec_init(Ovl9423Msg_09423_8d78 *msg)
 {
+    EE_ARGUMENT(msg);
     EE_GET(EgoMulVec *, msg->obj)->klass = EE_PUT(&g_ovl_vtbl_18a0);
     EgoNode_attach(msg);
     EE_GET(EgoMulVec *, msg->obj)->p40 = msg->p08;

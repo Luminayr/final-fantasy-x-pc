@@ -106,6 +106,7 @@ extern void *AtelGetCharHandleFromBindPC2(int);
 
 int bevelle_transform_init(void *arg)
 {
+    EE_ARGUMENT(arg);
     HeapCfg *c;
 
     func_01B010B8(D_01B02318);

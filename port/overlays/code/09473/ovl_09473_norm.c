@@ -5,6 +5,7 @@ extern double sqrt(double);
 
 float vec3_normalize_len(float *v)
 {
+    EE_ARGUMENT(v);
     double d = sqrt((double)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
     float len = (float)d;
     if (len != 0.0f) {

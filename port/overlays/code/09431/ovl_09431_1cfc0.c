@@ -37,6 +37,7 @@ extern void EgoThCst_init(void *);
 
 void total_annihilation_arc_start(u8 *obj, void *source, void *target)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(source); EE_ARGUMENT(target);
     EePtr msg[10];
     u8 *position = obj + 0x3330;
     u8 *matrix = obj + 0x3130;

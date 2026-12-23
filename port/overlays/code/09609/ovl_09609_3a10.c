@@ -85,6 +85,7 @@ extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
 void reels_elem_spawn_fire_particles(float *pos)
 {
+    EE_ARGUMENT(pos);
     AnimatedParticleSlot *p;
     ShapeAnimation *tex;
 

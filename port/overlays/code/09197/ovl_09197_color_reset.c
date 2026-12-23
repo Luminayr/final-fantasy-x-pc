@@ -24,6 +24,7 @@ static inline void ovl_fill_ftoi0(void *dst, float f)
 
 void EgoBgAmb_cleanup(EePtr *command)
 {
+    EE_ARGUMENT(command);
     int packed[4] __attribute__((aligned(16)));
 
     func_01B0C930(EE_GET(void *, *command));

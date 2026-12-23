@@ -6,5 +6,6 @@
 
 void ego_vec3_scale(void *dst, void *src, float s)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(src);
     VU0_KE_SCALE_XYZ(dst, src, s);
 }

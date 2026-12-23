@@ -155,6 +155,7 @@ extern int effect_script_run(EffectScript *);
 
 void diamond_dust_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     Ovl09650State *s = EE_GET(Ovl09650State *, D_01B0A478);
     int r;
 

@@ -161,6 +161,7 @@ void EgoListItm_unlink(void *);
 
 void power_wave_orb_decay_task(EgoDecayTask *arg)
 {
+    EE_ARGUMENT(arg);
     EgoDecayEffect *w = EE_GET(EgoDecayEffect *, arg->work);
 
 loop:

@@ -43,6 +43,7 @@ void mortar_smoke_puff_anime_task(W3Task *);
 
 void mortar_smoke_trail_emitter_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     if (--D_01B01374 >= 0) {
         rcefMainCreateTask(&D_00313CB0, mortar_smoke_puff_anime_task);
     } else {
@@ -52,6 +53,7 @@ void mortar_smoke_trail_emitter_task(W3Task *t)
 
 void mortar_smoke_puff_anime_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float pos[4];
     float rz;
@@ -80,6 +82,7 @@ void mortar_smoke_puff_anime_task(W3Task *t)
 
 void mortar_ground_blast_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     o->pos[0] = 0.0f;

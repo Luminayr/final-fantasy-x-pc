@@ -82,6 +82,7 @@ void bounce_particle_cull_arena_bounds(BounceParticle *);
 
 void shape_projectile_launch_trail(Flight *s)
 {
+    EE_ARGUMENT(s);
     ShapeAnimation *res;
     AnimatedTrail *trail = &s->trail;
 
@@ -103,6 +104,7 @@ void shape_projectile_launch_trail(Flight *s)
 
 void shape_projectile_spawn_bounce_debris(Flight *s)
 {
+    EE_ARGUMENT(s);
     BounceParticle *p;
 
     p = bounce_particle_pool_alloc();
@@ -134,6 +136,7 @@ void shape_projectile_spawn_bounce_debris(Flight *s)
 
 void bounce_particle_cull_arena_bounds(BounceParticle *p)
 {
+    EE_ARGUMENT(p);
     if (p->pos.x <= -55.0f || p->pos.x >= 55.0f || p->pos.z <= -91.0f) {
         p->update = 0;
         p->flags |= 1;

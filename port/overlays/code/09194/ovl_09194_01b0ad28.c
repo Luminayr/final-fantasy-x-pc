@@ -116,6 +116,7 @@ struct Chr;
 
 void EgoLzrMv_init_with_mdc(ArgAd28 *a0)
 {
+    EE_ARGUMENT(a0);
     EgoLzrMv *n = EE_GET(EgoLzrMv *, a0->obj);
     EgoLzrMv *p = EE_GET(EgoLzrMv *, a0->parent);
     EgoLzrMv *cur;

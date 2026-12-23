@@ -118,6 +118,7 @@ static __inline__ void call_7ab0(void *a, void *b, float c, float d)
 
 void ovl_09485_p6_2d78(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     Ovl9664Ctx *ctx = (Ovl9664Ctx *)EE_GET(void *, arg[1]);
     Ovl9664B10 *b10 = (Ovl9664B10 *)g_ovl_dat_b10;
     u8 *a50 = g_ovl_dat_a50;

@@ -19,6 +19,7 @@ extern u8 D_01B009C0[];
 
 int candle_portal_part2_init(Slot80 *a0)
 {
+    EE_ARGUMENT(a0);
     HeapCfg *cfg = EE_GET(HeapCfg *, D_01B007FC);
     u32 *parts;
     float s;

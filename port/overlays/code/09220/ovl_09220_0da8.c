@@ -5,5 +5,6 @@ extern void effect_target_get_bone_pos(int, int, void *, void *);
 
 void gaze_attach_bone52_cb(char *ctx)
 {
+    EE_ARGUMENT(ctx);
     effect_target_get_bone_pos(-1, 52, 0, ctx + 0xD0);
 }

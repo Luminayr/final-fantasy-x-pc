@@ -91,6 +91,7 @@ extern void func_01B01F60(EgoAttachArg *);
 
 void func_01B01DA8(EgoAttachArg *a)
 {
+    EE_ARGUMENT(a);
     EE_GET(EgoNode *, a->node)->klass = EE_PUT(&D_01B00180);
     func_01B01F60(a);
 }

@@ -137,6 +137,7 @@ void EgoTaskTag_push_back(QueueOrbit *);
 
 void aerospark_orbit_streams_start(OrbitWork *work, const float *end, const float *start)
 {
+    EE_ARGUMENT(work); EE_ARGUMENT(end); EE_ARGUMENT(start);
     union {
         StartOrbit init;
         QueueOrbit enqueue;

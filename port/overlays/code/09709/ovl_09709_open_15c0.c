@@ -54,6 +54,7 @@ void sceVu0MulMatrix(void *, void *, void *);
 
 int macalania_spring2_swim_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B02170(D_01B025F8, D_01B00A90);
     g_PppCurrentHeapMgr = &D_01B00658;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00654)->parts)))[13]))), 1);
@@ -72,6 +73,7 @@ int macalania_spring2_swim_init(Slot80 *p)
 
 int macalania_spring2_swim_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     Ch_ElemGetPos(EE_GET(struct Chr *, D_01B00A94), 7, 0, (struct Vec4 *)&p->pose.position.x);
     p->pose.position.y = D_01B0062C;
     pppSetMatrix(p);

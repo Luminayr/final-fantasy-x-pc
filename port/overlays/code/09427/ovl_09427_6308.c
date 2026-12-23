@@ -54,36 +54,42 @@ extern void effect_target_set_shadow(int, int);
 
 EffectScriptWord *effect_script_op_target_en_effect(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_target_set_draw_en_effect(pc->signedHalf[1], pc[1].number);
     return pc + 2;
 }
 
 EffectScriptWord *effect_script_op_se_on(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_se_play(EE_GET(void *, pc[1].pointer), pc->signedHalf[1], pc[2].signedHalf[0], pc[2].signedHalf[1]);
     return pc + 3;
 }
 
 EffectScriptWord *effect_script_op_se_stream_cue(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_sound_stream_cue(EE_GET(void *, pc[1].pointer), pc->signedHalf[1], pc[2].number);
     return pc + 3;
 }
 
 EffectScriptWord *effect_script_op_se_poll(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_sound_cue_poll();
     return pc + 1;
 }
 
 EffectScriptWord *effect_script_op_screen_blur(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     Sg_Blur(pc->cmd.arg);
     return pc + 1;
 }
 
 EffectScriptWord *effect_script_op_target_shadow(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_target_set_shadow(pc->signedHalf[1], pc[1].number);
     return pc + 2;
 }

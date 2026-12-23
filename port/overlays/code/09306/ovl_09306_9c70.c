@@ -18,6 +18,7 @@ extern void func_01B09E68(void *);
 
 void EgoOfsIVec_init(Arg9C70 *a)
 {
+    EE_ARGUMENT(a);
     func_01B09EF0(a);
     func_01B09E68(EE_GET(void *, a->p08));
     EE_GET(Obj9C70 *, a->obj)->p3C = a->p08;

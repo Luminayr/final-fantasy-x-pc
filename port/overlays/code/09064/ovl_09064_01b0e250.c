@@ -48,6 +48,7 @@ extern u128 g_GsEnvInitPacket[];
 
 void scan_dma_capture_fb_half(PktE250 *pkt)
 {
+    EE_ARGUMENT(pkt);
     s32 idx;
     u8 *db = (u8 *)Sg_GetDBuffDC(&idx);
     u8 *env;

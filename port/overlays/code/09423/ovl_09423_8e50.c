@@ -118,6 +118,7 @@ extern void fn_sys_2dd050(void *, void *, void *);
 
 void EgoMulVec_visit(Ovl9423Msg_09423 *msg)
 {
+    EE_ARGUMENT(msg);
     EgoMulVec *obj;
     Ovl9423Call call;
     fn_ovl_9120(msg);

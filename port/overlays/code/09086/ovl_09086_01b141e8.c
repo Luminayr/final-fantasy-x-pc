@@ -60,6 +60,7 @@ extern void *op1_md_draw(void *, struct OpMdDrawReq *);
 
 void EgoOmd_visit(Msg141E8 *s0)
 {
+    EE_ARGUMENT(s0);
     EgoNode_visit(s0);
     if (!(s0->flags & 1)) {
         return;

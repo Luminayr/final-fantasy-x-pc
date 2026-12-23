@@ -154,6 +154,7 @@ extern void particle_mgr_free(void *, void *);
 
 void dissolve_death_arm_fade60_cb(Slot9397_D *a0)
 {
+    EE_ARGUMENT(a0);
     a0->w120 = 60;
     a0->p104 = EE_PUT(particle_fade_out_60f_tick);
 }
@@ -230,6 +231,7 @@ int dissolve_death_dissolve_sphere_step(void)
 
 void dissolve_death_dissolve_draw_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     float m0[4][4];
     float m1[4][4];
     float m2[4][4];

@@ -79,12 +79,14 @@ void bingo_caster_motion_187_finish(W3Task *);
 
 void rcef_seq_wait_cue_idle(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t, rcef_seq_ready0_wait_motion);
     rcefTaskCallSeq(t, rcefTaskWaitCueIdleSeq);
 }
 
 void rcef_seq_ready0_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     rcefTaskSetSeq(t, bingo_seq_start_caster_motion);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -92,6 +94,7 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 
 void bingo_seq_start_caster_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefMainCreateTask(&D_00313CB0, bingo_caster_motion_186_wait);
     rcefTaskSetSeq(t, bingo_seq_spawn_bone35_par);
     rcefTaskWait(t, 70);
@@ -99,6 +102,7 @@ void bingo_seq_start_caster_motion(W3Task *t)
 
 void bingo_seq_spawn_bone35_par(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefMainCreateTask(&D_00313CB0, bingo_caster_bone35_par_task);
     rcefTaskSetSeq(t, bingo_seq_play_se0_delay);
     rcefTaskWait(t, 5);
@@ -106,6 +110,7 @@ void bingo_seq_spawn_bone35_par(W3Task *t)
 
 void bingo_seq_play_se0_delay(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefPlaySe(0);
     rcefTaskSetSeq(t, bingo_seq_spawn_opt0_par_wait);
     rcefTaskWait(t, 54);
@@ -113,6 +118,7 @@ void bingo_seq_play_se0_delay(W3Task *t)
 
 void bingo_seq_spawn_opt0_par_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefMainCreateTask(&D_00313CB0, bingo_caster_opt0_par_task);
     rcefTaskSetSeq(t, rcef_seq_reset_caster_motion);
     rcefTaskCallSeq(t, rcefTaskWaitOnlyTaskSeq);
@@ -120,17 +126,20 @@ void bingo_seq_spawn_opt0_par_wait(W3Task *t)
 
 void rcef_seq_reset_caster_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefResetCasterMotion();
     rcefTaskSetSeq(t, rcef_seq_task_finish);
 }
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void bingo_caster_bone35_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChr(o, D_00313CB0.caster, 35);
@@ -148,6 +157,7 @@ void bingo_caster_bone35_par_task(W3Task *t)
 
 void bingo_caster_opt0_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChrOpt(o, D_00313CB0.caster, 0);
@@ -165,6 +175,7 @@ void bingo_caster_opt0_par_task(W3Task *t)
 
 void bingo_caster_motion_186_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = D_00313CB0.caster;
 
     rcefSetMotion(caster, 186);
@@ -175,6 +186,7 @@ void bingo_caster_motion_186_wait(W3Task *t)
 
 void bingo_caster_motion_187_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetMotion(D_00313CB0.caster, 187);
     t->flags |= 4;
 }

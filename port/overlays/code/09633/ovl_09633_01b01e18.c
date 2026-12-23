@@ -219,6 +219,7 @@ void magus_summon_start_sister_pillars(void)
 
 void magus_summon_scale_in_sisters_task(Ovl09633Arg *a0)
 {
+    EE_ARGUMENT(a0);
     Ovl09633Work *w = EE_GET(Ovl09633Work *, D_01B0A270);
     float t;
     float u;

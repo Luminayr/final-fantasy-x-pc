@@ -187,6 +187,7 @@ extern float D_01B00AC0[4][4];
 
 void EgdBlur2_visit(Ovl09086BCtx *arg0)
 {
+    EE_ARGUMENT(arg0);
     float mat[4][4];
     BlurParams3D p;
     float proj[4];

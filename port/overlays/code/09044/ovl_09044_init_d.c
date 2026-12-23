@@ -7,6 +7,7 @@ extern EePtr D_01B09BB0[64];
 
 void opus_ovl_part_unload_oef2(Oef2Hdr *sub)
 {
+    EE_ARGUMENT(sub);
     int i = 0;
 
     if (sub->cnt[8] != 0) {

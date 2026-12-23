@@ -30,6 +30,7 @@ extern void EgoListItm_unlink(void *);
 
 void draws_sword_fp_enable_task(Ctx3100 *ctx)
 {
+    EE_ARGUMENT(ctx);
     Task3100 *t = EE_GET(Task3100 *, ctx->task);
 
 retry:

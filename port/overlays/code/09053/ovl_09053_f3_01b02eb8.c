@@ -8,6 +8,7 @@ void MsCopyCameraMatrix(void *);
 
 void effect_copy_screen_camera_mtx(void *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     MsCopyScreenMatrix(a0);
     MsCopyCameraMatrix(a1);
 }

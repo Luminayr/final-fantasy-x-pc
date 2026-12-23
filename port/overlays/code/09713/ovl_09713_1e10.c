@@ -42,6 +42,7 @@ extern void func_01B027D8(char *, ...);
 
 int yu_yevon_s1_flash_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B027D8(D_01B04AA8, D_01B00B20);
     g_PppCurrentHeapMgr = &D_01B008A8;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B008A0)->parts)))[0]))), 1);
@@ -60,6 +61,7 @@ int yu_yevon_s1_flash_init(Slot80 *p)
 
 int yu_yevon_s1_flash_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = D_01B00874;
     p->pose.scale[3] = 1.0f;
     pppSetMatrix(p);

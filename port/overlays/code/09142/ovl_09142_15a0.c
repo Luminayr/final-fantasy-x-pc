@@ -15,6 +15,7 @@ extern void mtx_look_at(void *, void *, void *);
 
 void death_build_reaper_mtx(float *a0, float *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     float scale[4][4];
     float rot[4][4];
 

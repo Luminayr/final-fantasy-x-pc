@@ -18,6 +18,7 @@ extern void func_01B08668(Ovl9141Arg84E0 *);
 
 void EgoIVec_init(Ovl9141Arg84E0 *arg)
 {
+    EE_ARGUMENT(arg);
     func_01B08668(arg);
     EE_GET(Ovl9141Data84E0 *, arg->p)->w30 = 0;
     EE_GET(Ovl9141Data84E0 *, arg->p)->w20 = EE_GET(Ovl9141Data84E0 *, arg->p)->w24 = EE_GET(Ovl9141Data84E0 *, arg->p)->w28 = 0;

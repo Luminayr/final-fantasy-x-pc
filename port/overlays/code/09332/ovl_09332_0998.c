@@ -123,6 +123,7 @@ extern void effect_task_terminate_after_delay(P8Task *);
 
 void crane_main_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     P8PObj *ctx;
     float pos[4];
     int r0;

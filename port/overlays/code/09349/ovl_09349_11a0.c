@@ -46,6 +46,7 @@ extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
 void meteor_strike_emit_sparks_cb(Ovl09349Obj_11a0 *obj)
 {
+    EE_ARGUMENT(obj);
     u8 *pos = obj->pos;
     int i;
 

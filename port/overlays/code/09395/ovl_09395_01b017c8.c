@@ -9,6 +9,7 @@ extern u8 *anim_particle_pool_alloc(void *, void *);
 
 void mega_death_wisp_spawn(void *a0, void *a1, float *s1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(s1);
     u8 *s0 = anim_particle_pool_alloc(a0, a1);
     float f;
 

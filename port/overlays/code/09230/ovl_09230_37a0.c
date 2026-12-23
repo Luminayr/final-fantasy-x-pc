@@ -7,6 +7,7 @@ extern void ego_mtx_mul(void *, void *, void *);
 
 void ego_mtx_rot_xyz(void *dst, s32 *rot)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(rot);
     float m0[4][4];
     float m1[4][4];
     float s;
@@ -78,6 +79,7 @@ void ego_mtx_rot_xyz(void *dst, s32 *rot)
 
 void ego_mtx_rot_zyx(void *dst, s32 *rot)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(rot);
     float m0[4][4];
     float m1[4][4];
     float s;

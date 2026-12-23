@@ -108,6 +108,7 @@ typedef struct {
 
 void jecht_bomber_scene_task(OvlCtx2 *a0)
 {
+    EE_ARGUMENT(a0);
     OvlObj2 *s4 = EE_GET(OvlObj2 *, a0->obj);
     u32 pad00[4];
     union {

@@ -18,6 +18,7 @@ void effect_camera_roll_step_table(EffectRamp *, float *);
 
 void effect_camera_roll_step(EffectRamp *r, float *out)
 {
+    EE_ARGUMENT(r); EE_ARGUMENT(out);
     switch (r->type) {
     case 0:
         break;

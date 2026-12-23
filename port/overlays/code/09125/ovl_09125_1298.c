@@ -29,6 +29,7 @@ static __inline__ void call_9cb8(void *a0)
 
 void ego_multi_hit_strike_damage_task_05s(Ovl9125Msg1298 *msg)
 {
+    EE_ARGUMENT(msg);
     Ovl9125Eff1298 *eff;
     float t;
 

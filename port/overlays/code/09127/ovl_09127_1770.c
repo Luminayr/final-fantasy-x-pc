@@ -116,6 +116,7 @@ extern void EgoBgVal_start_fade(void *);
 
 void fira_uw_start(Ovl9127Eff *eff)
 {
+    EE_ARGUMENT(eff);
 
     ComponentCommandBuffer message;
     ComponentTransformInit *command;

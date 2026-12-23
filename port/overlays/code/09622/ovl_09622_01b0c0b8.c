@@ -334,6 +334,7 @@ struct Unnamed20991 { EePtr p0; EePtr p1; s32 id; u8 flags; };
 
 void power_wave_scene_task(TaskArgC0B8 *arg)
 {
+    EE_ARGUMENT(arg);
 
     u8 pad00[16];
     s32 k;

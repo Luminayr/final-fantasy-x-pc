@@ -12,6 +12,7 @@ extern void effect_vibrate_stream_play(void *, int, int);
 
 void mighty_guard_vibrate_cb(Ovl09616Ctx *ctx)
 {
+    EE_ARGUMENT(ctx);
     effect_vibrate_stream_play(g_ovl_res, 0, 0);
     ctx->w104 = 0;
 }

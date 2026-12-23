@@ -89,6 +89,7 @@ extern HeapMgr D_01B0BEB0;
 
 void opus_ovl_part_init_heap(OvlR6Obj *o)
 {
+    EE_ARGUMENT(o);
     HeapMgr *m = &D_01B0BEB0;
 
     if (EE_GET(struct T6_LtRes *, m->res) == 0) {
@@ -101,5 +102,6 @@ void opus_ovl_part_init_heap(OvlR6Obj *o)
 
 void opus_ovl_part_bind_data(ScriptWork *work, void *context)
 {
+    EE_ARGUMENT(work); EE_ARGUMENT(context);
     bindPartData(&D_01B00260, work, context);
 }

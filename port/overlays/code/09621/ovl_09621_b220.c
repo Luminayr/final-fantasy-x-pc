@@ -18,6 +18,7 @@ extern void EgoBgValL_start_fade(ArgB220 *);
 
 void EgoBgValL_start_fade_with_threshold(ArgB220 *a)
 {
+    EE_ARGUMENT(a);
     ObjB220 *o;
     EgoBgValL_start_fade(a);
     o = EE_GET(ObjB220 *, a->obj);

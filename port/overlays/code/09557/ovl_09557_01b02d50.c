@@ -81,6 +81,7 @@ static __inline__ void call_4328(void *a, int b, int c, float d, float e, float 
 
 void camisade_leap_burst_start(u8 *s0, void *s3, u8 *s2)
 {
+    EE_ARGUMENT(s0); EE_ARGUMENT(s3); EE_ARGUMENT(s2);
     u8 *s7 = s0 + 0x170;
     u8 *s6 = s0 + 0x1D0;
     u8 *s4 = s0 + 0x1A0;

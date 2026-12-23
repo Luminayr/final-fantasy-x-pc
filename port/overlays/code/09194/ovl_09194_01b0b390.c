@@ -76,6 +76,7 @@ typedef struct {
 
 void EgoNode_push_front(ArgB390_09194_01b0b390 *a0)
 {
+    EE_ARGUMENT(a0);
     NodeB390 *v0 = EE_GET(NodeB390 *, a0->obj);
     NodeB390 *a1 = EE_GET(NodeB390 *, a0->parent);
     a1->prev = EE_PUT(v0);
@@ -88,6 +89,7 @@ void EgoNode_push_front(ArgB390_09194_01b0b390 *a0)
 
 void EgoNode_detach(ArgB390_09194_01b0b390 *a0)
 {
+    EE_ARGUMENT(a0);
     NodeB390 *n = EE_GET(NodeB390 *, a0->obj);
     NodeB390 *p = EE_GET(struct NodeB390 *, n->parent);
     if (p != 0) {

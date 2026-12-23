@@ -181,6 +181,7 @@ extern void FlushCache(int);
 
 void vram_swap_draw_cb(void *arg0, void *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     sceGsSetDefStoreImage(D_01B01510, 0x2E00, 4, 0, 0, 0, 0x100, 0x100);
     FlushCache(0);
     sceGsExecStoreImage(D_01B01510, EE_GET(u8 *, D_01B003E4));
@@ -204,6 +205,7 @@ void vram_swap_draw_cb(void *arg0, void *arg1)
 
 int billboard_event_part0_start(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     g_PppCurrentHeapMgr = &D_01B00408;
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00404)->parts)))[0]))), 1);
     o->pose.position.x = -16.0f;
@@ -223,6 +225,7 @@ int billboard_event_part0_start(Slot80 *o)
 
 int billboard_event_part0_update(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     float m0[16];
     float m1[16];
     float m2[16];
@@ -254,6 +257,7 @@ int billboard_event_part0_update(Slot80 *o)
 
 int billboard_event_part0_end(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     g_PppCurrentHeapMgr = &D_01B00408;
     _pppAllFreePObject(o);
     return 1;
@@ -358,6 +362,7 @@ int func_01B00D18(void)
 
 void mtx_normalize_3x3(float *m)
 {
+    EE_ARGUMENT(m);
     sceVu0Normalize(m, m);
     sceVu0Normalize(m + 4, m + 4);
     sceVu0Normalize(m + 8, m + 8);
@@ -365,6 +370,7 @@ void mtx_normalize_3x3(float *m)
 
 void chr_get_elem_mtx_normalized(void *a, int b, float *m)
 {
+    EE_ARGUMENT(a); EE_ARGUMENT(m);
     Ch_ElemGetMatrix(a, b, m);
     mtx_normalize_3x3(m);
 }

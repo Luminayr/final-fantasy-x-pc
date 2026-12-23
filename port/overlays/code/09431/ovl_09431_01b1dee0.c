@@ -230,6 +230,7 @@ static __inline__ void calc_center(float *dst)
 
 void total_annihilation_scene_task(Task_09431_01b1dee0 *task)
 {
+    EE_ARGUMENT(task);
     float center[4];
     SceneController *w = EE_GET(SceneController *, task->work);
 loop:

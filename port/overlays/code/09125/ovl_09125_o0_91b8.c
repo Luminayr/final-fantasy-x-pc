@@ -187,6 +187,7 @@ extern void func_01B09948(EgoNdPart *);
 
 void EgoNdPart_visit(EgoIter *it)
 {
+    EE_ARGUMENT(it);
     EgoNdPart *o = (EgoNdPart *)EE_GET(EgoNode *, it->cur);
     Slot80 *pobj = &o->particle;
     EgoFloat4 scl;

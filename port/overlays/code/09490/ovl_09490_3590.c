@@ -272,6 +272,7 @@ extern float vec3_distance(float *, float *);
 
 void reels_aurochs_ball_flight_task(P8Task *arg0)
 {
+    EE_ARGUMENT(arg0);
     float pos[4];
     TrailFlight *item = EE_GET(void *, arg0->arg.work);
     TrailScene *work = EE_GET(TrailScene *, D_01B0B398);

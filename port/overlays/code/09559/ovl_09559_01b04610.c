@@ -42,6 +42,7 @@ extern HeapCfg D_01B1DBC0;
 
 void scene_ppp_start_part(Slot80 *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
+    EE_ARGUMENT(o);
     g_PppCurrentHeapMgr = &D_01B0D100;
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01B1DBC0.parts)))[id]))), 1);
     o->pose.angles[0] = (int)rx;
@@ -61,6 +62,7 @@ void scene_ppp_start_part(Slot80 *o, int id, float x, float y, float z, float rx
 
 void scene_ppp_step_part(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     if (o->slotIndex != 0) {
         pppSetMatrix(o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);

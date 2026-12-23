@@ -40,6 +40,7 @@ float angle_unwrap_near(float a, float b)
 
 float angle_table_sample_smooth(float *tbl, int n, int stride, float x)
 {
+    EE_ARGUMENT(tbl);
     int i = x;
     float p0 = tbl[i * stride] + 3.1415927f;
     float p1;

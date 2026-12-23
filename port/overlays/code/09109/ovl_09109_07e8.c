@@ -63,6 +63,7 @@ extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 
 void effect_timed_opt1_particle_burst_task(void *task)
 {
+    EE_ARGUMENT(task);
     Vec4 pos;
     int i;
     int trigger;

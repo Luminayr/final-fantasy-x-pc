@@ -75,6 +75,7 @@ extern int D_01B00040;
 
 void EgoTaskTag_push_back(EgoTaskArg *a)
 {
+    EE_ARGUMENT(a);
     EgoListItm *ring = &EE_GET(EgoTaskTag *, a->task)->ring;
     EgoListItm *link = EE_GET(EgoListItm *, a->link);
 
@@ -87,6 +88,7 @@ void EgoTaskTag_push_back(EgoTaskArg *a)
 
 void EgoTaskTag_run_tasks(EePtr *a)
 {
+    EE_ARGUMENT(a);
     EgoTaskTag *task = EE_GET(EgoTaskTag *, *a);
     EgoListItm *ring = &task->ring;
     EgoListItm *n = EE_GET(struct EgoListItm *, ring->prev);

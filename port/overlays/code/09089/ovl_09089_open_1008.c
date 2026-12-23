@@ -17,6 +17,7 @@ extern void _pppAllFreePObject(struct PppMngFull *);
 
 int spring_part_close(void *o)
 {
+    EE_ARGUMENT(o);
     func_01B020A0(D_01B02B78, D_01B008B0);
     g_PppCurrentHeapMgr = D_01B005F8;
     _pppAllFreePObject(o);

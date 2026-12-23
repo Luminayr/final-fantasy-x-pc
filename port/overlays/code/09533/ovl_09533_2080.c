@@ -31,6 +31,7 @@ extern void Ch_ElemGetPos(struct Chr *, int, struct Vec4 *, struct Vec4 *);
 
 int ss_liki_hit_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B02BC0(D_01B03838, D_01B00E60);
     g_PppCurrentHeapMgr = &D_01B006D0;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B006C8)->parts)))[2]))), 1);

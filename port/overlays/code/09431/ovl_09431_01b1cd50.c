@@ -63,6 +63,7 @@ extern void func_01B2CCC8(void *);
 
 void total_annihilation_arc_task(MsgCD50 *a0)
 {
+    EE_ARGUMENT(a0);
     ObjCD50 *s4 = EE_GET(ObjCD50 *, a0->obj);
     EePtr m0[4];
     float col[4];

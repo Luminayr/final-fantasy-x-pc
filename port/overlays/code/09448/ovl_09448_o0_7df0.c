@@ -138,6 +138,7 @@ extern void yiSetFogColor(int *);
 
 void EgoBgVal_visit(EgoIter *it)
 {
+    EE_ARGUMENT(it);
     ModelLight *obj;
     int col[4] __attribute__((aligned(16)));
     int zero;

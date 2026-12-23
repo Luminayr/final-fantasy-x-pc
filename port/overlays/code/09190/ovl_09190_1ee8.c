@@ -97,6 +97,7 @@ extern void MsEffectEndMotion(int, int);
 
 void holy_bolt_task(OvlTask_09190_1ee8 *task)
 {
+    EE_ARGUMENT(task);
     EePtr sp00[4];
     OvlArgs28 args;
     int sp30;

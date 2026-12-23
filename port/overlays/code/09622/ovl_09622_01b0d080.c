@@ -19,6 +19,7 @@ typedef struct {
 
 void func_01B0D0B8(ArgD0B8 *a)
 {
+    EE_ARGUMENT(a);
     OvlObj *v1 = EE_GET(OvlObj *, a->obj);
     float f0;
     float d = (float)a->w04;

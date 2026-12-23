@@ -90,6 +90,7 @@ extern void effect_get_light_dir_mtx(Mtx4);
 
 void blitz_weapon_draw_mdc(float *angles, float *position, s32 alpha)
 {
+    EE_ARGUMENT(angles); EE_ARGUMENT(position);
     OverlayDraw draw;
     Mtx4 mtx0;
     Mtx4 mtx1;

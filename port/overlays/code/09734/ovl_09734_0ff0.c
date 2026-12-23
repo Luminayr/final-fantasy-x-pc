@@ -55,6 +55,7 @@ extern void mtx_look_at(void *, void *, void *);
 
 void doom_compute_anchor_pos(float *s3, void *s4)
 {
+    EE_ARGUMENT(s3); EE_ARGUMENT(s4);
     float m[16];
     float v40[4];
     float v50[4];
@@ -100,6 +101,7 @@ void doom_compute_anchor_pos(float *s3, void *s4)
 
 void doom_build_reaper_mtx(void *s3)
 {
+    EE_ARGUMENT(s3);
     float m0[16];
     float m1[16];
     float v80[4];

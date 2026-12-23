@@ -77,6 +77,7 @@ extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 
 void reels_elem_spawn_ice_particles(float *a0)
 {
+    EE_ARGUMENT(a0);
     ShapeAnimation *tex = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(&D_01B0DBE0, 1));
     AnimatedParticleSlot *p = animated_particle_pool_alloc();
 
@@ -132,6 +133,7 @@ void reels_elem_spawn_ice_particles(float *a0)
 
 void reels_elem_spawn_water_particles(float *a0)
 {
+    EE_ARGUMENT(a0);
     AnimatedParticleSlot *p;
     ShapeAnimation *tex;
 

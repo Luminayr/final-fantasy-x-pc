@@ -42,6 +42,7 @@ typedef struct {
 
 void total_annihilation_bolt_volley_start(u8 *obj, void *source, void *target, void *parent)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(source); EE_ARGUMENT(target); EE_ARGUMENT(parent);
     EePtr msg[12];
     u8 *rotation = obj + 0x6440;
     u8 *base = obj + 0x64A0;

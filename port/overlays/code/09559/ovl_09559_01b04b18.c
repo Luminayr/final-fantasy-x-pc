@@ -36,6 +36,7 @@ float func_002E94A0(float, float);
 
 void scene_actors_bindeff_draw_off(SceneActor *a0, int a1)
 {
+    EE_ARGUMENT(a0);
     while (a1-- != 0) {
         if (a0->id != 0xFF) {
             op_et_bindeff_draw_off(EE_GET(struct Chr *, a0->handle));
@@ -45,6 +46,7 @@ void scene_actors_bindeff_draw_off(SceneActor *a0, int a1)
 
 void scene_actors_bindeff_draw_on(SceneActor *a0, int a1)
 {
+    EE_ARGUMENT(a0);
     while (a1-- != 0) {
         if (a0->id != 0xFF) {
             op_et_bindeff_draw_on(EE_GET(struct Chr *, a0->handle));

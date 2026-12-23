@@ -94,6 +94,7 @@ extern void opus_arcs_draw_hooked(void *, P1Sub *, P1Th *, int);
 
 s16 *opus_cmd_arcs(P1Th *th, s16 *pc)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(pc);
     P1Sub *sub = EE_GET(P1Sub *, th->sub);
     int n;
     P1Ring *ring;

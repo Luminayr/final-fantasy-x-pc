@@ -77,6 +77,7 @@ typedef union {
 
 void thors_hammer_short_hits_task(MsgA900 *a0)
 {
+    EE_ARGUMENT(a0);
     RegA900 b;
     u8 *d760;
     struct {

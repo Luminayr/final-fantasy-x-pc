@@ -36,6 +36,7 @@ float op_random_p(float);
 
 void opus_screen_edge_init(P3Edge *ed, float *pos)
 {
+    EE_ARGUMENT(ed); EE_ARGUMENT(pos);
     P3EdgePart *p = ed->part;
     float x = pos[0] + 2048.0f;
     float y = pos[1] + 2048.0f;

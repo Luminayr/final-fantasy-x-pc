@@ -23,6 +23,7 @@ int func_01B02FE0(char *, ...);
 
 int kilika_port_smoke_fall_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx;
 
     func_01B02FE0(D_01B033E0, D_01B01EB4);

@@ -205,6 +205,7 @@ extern void reels_status_hit_start_with_se(SceneMotion *, float *, s32);
 
 void reels_status_ball_flight_task_underwater(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     float v00[4];
     SceneMotion *ent = EE_GET(void *, a0->arg.work);
     DirectGroup *subB = &EE_GET(Scene9688 *, D_01B0DCA8)->subB;

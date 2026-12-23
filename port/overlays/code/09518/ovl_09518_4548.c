@@ -34,6 +34,7 @@ extern void *op_flash_ot(u8 *, unsigned int, u8, u8);
 
 void effect_color_flash_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     ColorTrack *obj = EE_GET(void *, t->arg.work);
     u8 c[4];
     u32 packed;

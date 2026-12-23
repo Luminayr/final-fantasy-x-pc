@@ -11,6 +11,7 @@ extern void op_oef2_clut_load(void *, int);
 
 void effect_load_tex_clut_counts(void *a0, int n1, int n2)
 {
+    EE_ARGUMENT(a0);
     int i;
     for (i = 0; i < n1; i++) {
         op_oef2_texture_load(op_oef2_a_get(a0, 2, i), 0);
@@ -22,6 +23,7 @@ void effect_load_tex_clut_counts(void *a0, int n1, int n2)
 
 void effect_load_tex_clut_offset(void *a0, int base, int n1, int n2)
 {
+    EE_ARGUMENT(a0);
     int i;
     for (i = 0; i < n1; i++) {
         op_oef2_texture_load(op_oef2_a_get(a0, 2, base + i), 0);
@@ -33,6 +35,7 @@ void effect_load_tex_clut_offset(void *a0, int base, int n1, int n2)
 
 void effect_load_tex_clut_lists(void *a0, s16 *p1, s16 *p2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(p1); EE_ARGUMENT(p2);
     if (p1 != 0) {
         while (*p1 != -1) {
             op_oef2_texture_load(op_oef2_a_get(a0, 2, *p1++), 0);

@@ -199,6 +199,7 @@ extern int effect_script_run(EffectScript *);
 
 void kozuka_script_task(SceneTask *task)
 {
+    EE_ARGUMENT(task);
     TriangleScene *s = EE_GET(TriangleScene *, D_01B0A068);
     int r0, r1;
 
@@ -217,6 +218,7 @@ void kozuka_script_task(SceneTask *task)
 
 void kozuka_particle_task(SceneTask *task)
 {
+    EE_ARGUMENT(task);
     TriangleScene *s = EE_GET(TriangleScene *, D_01B0A068);
 
     if (particle_mgr_update(D_01B09F20, EE_GET(void *, D_01B09F64)) == 1 && s->ready == 1) {

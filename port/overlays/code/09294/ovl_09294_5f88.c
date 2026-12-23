@@ -66,6 +66,7 @@ extern void bounce_particle_pool_update(P8Task *);
 
 P8Task *bounce_particle_pool_init(BounceParticle *buf, s32 count)
 {
+    EE_ARGUMENT(buf);
     s32 i;
     P8Task *task;
 

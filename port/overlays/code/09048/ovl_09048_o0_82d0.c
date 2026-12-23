@@ -5,6 +5,7 @@ extern void func_01B04648(void *);
 
 void func_01B082D0(void *a0, int a1, void *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a2);
     struct {
         EePtr a0;
         int a1;

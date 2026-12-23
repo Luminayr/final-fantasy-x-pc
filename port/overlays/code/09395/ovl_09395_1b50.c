@@ -39,6 +39,7 @@ extern void *anim_particle_pool_draw(Pool *, void *, void *, float);
 
 int mega_death_wisp_pool_update(Pool *pool)
 {
+    EE_ARGUMENT(pool);
     int i;
     Particle_09395 *particle;
     {

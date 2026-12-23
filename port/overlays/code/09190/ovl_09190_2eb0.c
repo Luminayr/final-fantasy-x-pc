@@ -116,6 +116,7 @@ static __inline__ void call_4ab8(void *p00, void *p04, int w08, u8 b0C)
 
 void EgoTgts_init_link_list(Ovl2eb0Args *args)
 {
+    EE_ARGUMENT(args);
     EgoTgtsView *node = EE_GET(EgoTgtsView *, args->p00);
     EgoTgtsView *parent = EE_GET(EgoTgtsView *, args->p04);
     u8 *p;

@@ -16,6 +16,7 @@ typedef struct {
 
 void thors_hammer_short_caster_task(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *s0 = EE_GET(u8 *, *(EePtr *)(a0 + 4));
     Msg msg0;
     Msg msg1;

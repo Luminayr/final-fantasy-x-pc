@@ -143,6 +143,7 @@ void megiddo_flame_shadow_track_seq(W3Task *);
 
 void megiddo_flame_init_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     EePtr *p = &D_01B01740;
 
     D_01B01744 = 0;
@@ -153,6 +154,7 @@ void megiddo_flame_init_seq(W3Task *t)
 
 void megiddo_flame_ready_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     rcefTaskSetSeq(t, megiddo_flame_charge_start_seq);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -160,6 +162,7 @@ void megiddo_flame_ready_seq(W3Task *t)
 
 void megiddo_flame_cast_motion_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = g_RcefMainCaster;
 
     rcefSetMotion(caster, 184);
@@ -170,12 +173,14 @@ void megiddo_flame_cast_motion_seq(W3Task *t)
 
 void megiddo_flame_charge_motion_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetMotion(g_RcefMainCaster, 185);
     rcefTaskSetSeq(t, megiddo_flame_charge_start_seq);
 }
 
 void megiddo_flame_charge_start_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefPlaySe(0);
     rcefMainCreateTask(&D_00313CB0, megiddo_flame_charge_aura_seq);
     rcefTaskSetSeq(t, megiddo_flame_orb_start_seq);
@@ -184,11 +189,13 @@ void megiddo_flame_charge_start_seq(W3Task *t)
 
 void megiddo_flame_orb_start_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t, megiddo_flame_orb_delay_seq);
 }
 
 void megiddo_flame_orb_delay_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     D_01B01748 = 0;
     D_01B0174C = D_01B01750;
     rcefTaskSetSeq(t, megiddo_flame_orb_spawn_seq);
@@ -197,6 +204,7 @@ void megiddo_flame_orb_delay_seq(W3Task *t)
 
 void megiddo_flame_orb_spawn_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *r = rcefMainCreateTask(&D_00313CB0, megiddo_flame_orb_charge_seq);
 
     D_01B01740 = EE_PUT(r);
@@ -206,6 +214,7 @@ void megiddo_flame_orb_spawn_seq(W3Task *t)
 
 void megiddo_flame_recover_motion_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = g_RcefMainCaster;
 
     rcefSetMotion(caster, 186);
@@ -216,6 +225,7 @@ void megiddo_flame_recover_motion_seq(W3Task *t)
 
 void megiddo_flame_finish_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefResetCasterMotion();
     rcefTaskSetSeq(t, megiddo_flame_task_end_seq);
     rcefTaskCallSeq(t, rcefTaskWaitOnlyTaskSeq);
@@ -223,11 +233,13 @@ void megiddo_flame_finish_seq(W3Task *t)
 
 void megiddo_flame_task_end_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void megiddo_flame_caster_spark_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChr(o, D_00313CB0.caster, 41);
@@ -244,6 +256,7 @@ void megiddo_flame_caster_spark_seq(W3Task *t)
 
 void megiddo_flame_orb_charge_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int tgt;
     int n;
@@ -292,6 +305,7 @@ void megiddo_flame_orb_charge_seq(W3Task *t)
 
 void megiddo_flame_orb_launch_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float a[4];
     float b[4];
@@ -341,12 +355,14 @@ void megiddo_flame_orb_launch_seq(W3Task *t)
 
 void megiddo_flame_orb_impact_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefMainCreateTask(&D_00313CB0, megiddo_flame_impact_hit_seq);
     t->flags |= 4;
 }
 
 void megiddo_flame_follow_orb_pos_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float p[4];
     int c = t->frame[t->sp].count;
@@ -367,6 +383,7 @@ void megiddo_flame_follow_orb_pos_seq(W3Task *t)
 
 void megiddo_flame_ember_emitter_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     if (--D_01B0174C >= 0) {
         int i;
 
@@ -380,6 +397,7 @@ void megiddo_flame_ember_emitter_seq(W3Task *t)
 
 void megiddo_flame_impact_hit_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int tgt = D_00313CB0.targets[0];
 
@@ -396,6 +414,7 @@ void megiddo_flame_impact_hit_seq(W3Task *t)
 
 void megiddo_flame_orb_flare_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float fs;
     float q[4];
@@ -426,6 +445,7 @@ void megiddo_flame_orb_flare_seq(W3Task *t)
 
 void megiddo_flame_orb_ember_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float fs;
     float p[4];
@@ -472,6 +492,7 @@ void megiddo_flame_orb_ember_seq(W3Task *t)
 
 void megiddo_flame_charge_aura_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChr(o, D_00313CB0.caster, 41);
@@ -488,6 +509,7 @@ void megiddo_flame_charge_aura_seq(W3Task *t)
 
 void megiddo_flame_shadow_init_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     o->scale[3] = 0;
@@ -506,6 +528,7 @@ void megiddo_flame_shadow_init_seq(W3Task *t)
 
 void megiddo_flame_shadow_track_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float p[4];
     int c = t->frame[t->sp].count;

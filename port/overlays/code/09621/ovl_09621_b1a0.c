@@ -24,6 +24,7 @@ typedef struct {
 
 void EgoBgValL_start_fade(TransitionCommand *command)
 {
+    EE_ARGUMENT(command);
     VectorTransition *transition = EE_GET(VectorTransition *, command->transition);
     int enabled = command->enabled;
     transition->duration = command->duration;

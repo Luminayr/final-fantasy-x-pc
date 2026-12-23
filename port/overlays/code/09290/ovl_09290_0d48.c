@@ -73,6 +73,7 @@ extern float bezier_eval_quad(float, float, float, float);
 
 void toxic_spray_arc_task(void *task)
 {
+    EE_ARGUMENT(task);
     float tmp[4];
     OvlArc_09290_0d48 *arc = &g_ovl_5110;
     OvlCtx_09290_0d48 *ctx;
@@ -114,6 +115,7 @@ void toxic_spray_arc_task(void *task)
 
 void toxic_spray_droplet_hit_cb(OvlPart_09290_0d48 *part)
 {
+    EE_ARGUMENT(part);
     float m[16];
     float v[4];
     float *pos = part->pos;

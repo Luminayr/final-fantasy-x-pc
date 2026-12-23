@@ -106,6 +106,7 @@ extern void EgoFlash_start_fade(ColorTransitionMessage *);
 
 void EgoFlash_start_fade_and_detach(ColorTransitionMessage *message)
 {
+    EE_ARGUMENT(message);
     EgoFlash_start_fade(message);
     EE_GET(ColorTransition *, message->transition)->flags |= 1;
 }

@@ -75,31 +75,37 @@ void effect_camera_depth_set_table_eased(SceneCamera *, float *, float *, int, i
 
 void scene_camera_set_eye_table_until(CameraPoint *a0, int a1, int a2)
 {
+    EE_ARGUMENT(a0);
     effect_camera_track_set_table(scene_camera_get_slot(0), 0, a0, a1, a2 - scene_camera_get_slot(0)->frame);
 }
 
 void scene_camera_set_eye_table_eased_until(CameraPoint *a0, float *a1, int a2, int a3)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     effect_camera_track_set_table_eased(scene_camera_get_slot(0), 0, a0, a1, a2, a3 - scene_camera_get_slot(0)->frame);
 }
 
 void scene_camera_set_ref_table_until(CameraPoint *a0, int a1, int a2)
 {
+    EE_ARGUMENT(a0);
     effect_camera_track_set_table(scene_camera_get_slot(0), 1, a0, a1, a2 - scene_camera_get_slot(0)->frame);
 }
 
 void scene_camera_set_ref_table_eased_until(CameraPoint *a0, float *a1, int a2, int a3)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     effect_camera_track_set_table_eased(scene_camera_get_slot(0), 1, a0, a1, a2, a3 - scene_camera_get_slot(0)->frame);
 }
 
 void scene_camera_set_depth_table_until(float *a0, int a1, int a2)
 {
+    EE_ARGUMENT(a0);
     effect_camera_depth_set_table(scene_camera_get_slot(0), a0, a1, a2 - scene_camera_get_slot(0)->frame);
 }
 
 void scene_camera_set_depth_table_eased_until(float *a0, float *a1, int a2, int a3)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     effect_camera_depth_set_table_eased(scene_camera_get_slot(0), a0, a1, a2, a3 - scene_camera_get_slot(0)->frame);
 }
 

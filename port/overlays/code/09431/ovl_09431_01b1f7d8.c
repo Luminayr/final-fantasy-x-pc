@@ -178,6 +178,7 @@ static inline void section(Vec *delta, Vec *side, const Vec *next, const Vec *pr
 
 void trail_draw_three_vertex_ribbon(void *arg)
 {
+    EE_ARGUMENT(arg);
     RegF7D8 r2;
     RegF7D8 r3;
     RegF7D8 r4;

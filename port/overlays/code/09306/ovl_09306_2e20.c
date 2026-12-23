@@ -129,6 +129,7 @@ struct Ctx2E20 {
 
 void EgoMoveVec_visit(Ctx2E20 *ctx)
 {
+    EE_ARGUMENT(ctx);
     float tmp[4];
     Ctx2E20 sub;
     EgoMoveVec *n = EE_GET(EgoMoveVec *, ctx->node);

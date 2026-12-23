@@ -11,6 +11,7 @@ extern u8 thors_hammer_short_hits_task[];
 
 void thors_hammer_short_hits_start(u8 *a0, u8 *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     EePtr msg[4];
 
     msg[0] = EE_PUT(a0);

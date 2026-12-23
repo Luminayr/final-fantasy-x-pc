@@ -22,6 +22,7 @@ extern float eff_sin_t[];
 
 void scene_actors_place_in_circle(SceneActor *a0, int a1, float *a2, u16 a3, u16 a4, float f12)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a2);
     int i;
     if (a1 == 1) {
         a0->position.pos[0] = a2[0];

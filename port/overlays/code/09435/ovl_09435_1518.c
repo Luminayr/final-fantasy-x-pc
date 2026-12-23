@@ -38,6 +38,7 @@ extern void vec3_add_rotated_offset(float *, float *, float *);
 
 void slice_dice_select_preset_waypoint(State9435_1518 *s1)
 {
+    EE_ARGUMENT(s1);
     float v0[4];
     float v1[4];
     float v2[4];

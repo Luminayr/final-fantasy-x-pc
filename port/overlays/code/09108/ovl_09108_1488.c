@@ -70,6 +70,7 @@ extern void effect_task_terminate_after_delay(P8Task *);
 
 void threaten_uw_main_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     int done = effect_motion_seq_update(&D_01B053E8);
 
     if (D_01B0548C == 1) {

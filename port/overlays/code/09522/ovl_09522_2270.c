@@ -57,6 +57,7 @@ extern float MsGetChrBtlPosHeight(int);
 
 void jecht_bomber_hit_start(OvlObj2270 *s0, u8 *s2)
 {
+    EE_ARGUMENT(s0); EE_ARGUMENT(s2);
     EePtr a[4];
     EePtr b[6];
     u8 *s6 = s0->sub80;

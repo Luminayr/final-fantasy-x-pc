@@ -55,6 +55,7 @@ extern float angle_unwrap_signed(float, float);
 
 void slice_dice_return_start(Sub2500 *s)
 {
+    EE_ARGUMENT(s);
     float ang;
     const P8MotCmd *tbl;
 

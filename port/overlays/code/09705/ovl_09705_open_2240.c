@@ -112,6 +112,7 @@ int celestial_mirror_fill_flash_close(void)
 
 int celestial_mirror_sparkle2_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx;
     int slot;
 

@@ -144,6 +144,7 @@ typedef struct {
 
 void ego_rise_and_drift_task(Ctx3FF8 *a0)
 {
+    EE_ARGUMENT(a0);
     State3FF8 *st = EE_GET(State3FF8 *, a0->st);
     u32 arg0;
     u32 arg1;

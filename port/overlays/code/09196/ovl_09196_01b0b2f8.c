@@ -96,6 +96,7 @@ extern EgoClass D_01B05D70;
 
 void EgoVecStk_init(ArgB2F8 *a)
 {
+    EE_ARGUMENT(a);
     EgoVecStk *n = EE_GET(EgoVecStk *, a->n);
     EgoVecStk *p = EE_GET(EgoVecStk *, a->p);
     n->klass = EE_PUT(&D_01B05D70);

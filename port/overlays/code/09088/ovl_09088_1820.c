@@ -22,6 +22,7 @@ extern void sceVu0UnitMatrix(float (*)[4]);
 
 void mtx_make_unit_scale_001(float (*m)[4])
 {
+    EE_ARGUMENT(m);
     sceVu0UnitMatrix(m);
     m[2][2] = 0.01f;
     m[1][1] = 0.01f;
@@ -30,6 +31,7 @@ void mtx_make_unit_scale_001(float (*m)[4])
 
 void effect_motion_seq_init(int a0, MotionSequence *s, MotionCommand *commands)
 {
+    EE_ARGUMENT(s); EE_ARGUMENT(commands);
     s->commands = EE_PUT(commands);
     s->chr = effect_target_get_chr_id(a0);
     s->index = -1;

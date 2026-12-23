@@ -104,6 +104,7 @@ extern void EgoListItm_unlink(void *);
 
 void fira_fury_scene_task(OvlTask_09455_4050 *task)
 {
+    EE_ARGUMENT(task);
     OvlArgs args;
     int tmp;
     int x;

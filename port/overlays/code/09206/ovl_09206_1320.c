@@ -32,6 +32,7 @@ typedef struct {
 
 void mesh_build_planar_uvs(u8 *base, UvOut *out)
 {
+    EE_ARGUMENT(base); EE_ARGUMENT(out);
     float v0[4];
     float v1[4];
     float v2[4];

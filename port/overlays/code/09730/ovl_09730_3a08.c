@@ -29,6 +29,7 @@ extern void particle_free_pobject_done(void *);
 
 int reaper_targets_update(Elem3AF0 *a0)
 {
+    EE_ARGUMENT(a0);
     Elem3AF0 *p = a0;
     int i;
 

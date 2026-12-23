@@ -101,12 +101,14 @@ void effect_camera_track_set_table(EffectCamera *, int, float *, int, int);
 
 EffectScriptWord *effect_script_op_camera_select(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_camera_set_active(pc->cmd.arg);
     return pc + 1;
 }
 
 EffectScriptWord *effect_script_op_camera_depth(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     EffectCamera *s = effect_camera_get_slot(pc->cmd.arg);
     s->screenDepth = *EE_GET(float *, pc[1].values);
     return pc + 2;
@@ -114,6 +116,7 @@ EffectScriptWord *effect_script_op_camera_depth(EffectScript *vm, EffectScriptWo
 
 EffectScriptWord *effect_script_op_camera_ref1(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     EffectCamera *s = effect_camera_get_slot(pc->cmd.arg);
     float *v = EE_GET(float *, pc[1].values);
     float x = v[0];
@@ -127,6 +130,7 @@ EffectScriptWord *effect_script_op_camera_ref1(EffectScript *vm, EffectScriptWor
 
 EffectScriptWord *effect_script_op_camera_ref0(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     EffectCamera *s = effect_camera_get_slot(pc->cmd.arg);
     float *v = EE_GET(float *, pc[1].values);
     float x = v[0];
@@ -140,6 +144,7 @@ EffectScriptWord *effect_script_op_camera_ref0(EffectScript *vm, EffectScriptWor
 
 EffectScriptWord *effect_script_op_camera_roll(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     EffectCamera *s = effect_camera_get_slot(pc->cmd.arg);
     s->roll = *EE_GET(float *, pc[1].values);
     return pc + 2;
@@ -147,6 +152,7 @@ EffectScriptWord *effect_script_op_camera_roll(EffectScript *vm, EffectScriptWor
 
 EffectScriptWord *effect_script_op_camera_track_table(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     EffectCamera *s = effect_camera_get_slot(pc->cmd.arg);
     effect_camera_track_set_table(s, pc[1].value, EE_GET(float *, pc[2].values), pc[3].value, pc[4].value);
     return pc + 5;

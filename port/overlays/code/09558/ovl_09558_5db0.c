@@ -157,6 +157,7 @@ typedef struct {
 
 void EgoChrOvr_set_color_cfg(void *arg)
 {
+    EE_ARGUMENT(arg);
     struct Unnamed15896 {
         EePtr n;
         struct Unnamed15939 {

@@ -19,6 +19,7 @@ extern void func_01B11C40(Msg11A78 *);
 
 void EgoAddIVec_visit(Msg11A78 *s0)
 {
+    EE_ARGUMENT(s0);
     func_01B11C40(s0);
     if (!(s0->flags & 1)) {
         return;

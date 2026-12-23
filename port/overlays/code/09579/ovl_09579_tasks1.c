@@ -31,6 +31,7 @@ void aqua_breath_task_end_seq(W3Task *);
 
 void aqua_breath_sustain_m193_90f_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetMotion(g_RcefMainCaster, 193);
     rcefTaskSetSeq(t, aqua_breath_recover_m194_seq);
     rcefTaskWait(t, 90);
@@ -38,6 +39,7 @@ void aqua_breath_sustain_m193_90f_seq(W3Task *t)
 
 void aqua_breath_recover_m194_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = g_RcefMainCaster;
     rcefSetMotion(caster, 194);
     rcefTaskSetSeq(t, aqua_breath_finish_seq);
@@ -47,6 +49,7 @@ void aqua_breath_recover_m194_seq(W3Task *t)
 
 void aqua_breath_finish_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     D_01B01ABC = 1;
     rcefResetCasterMotion();
     rcefTaskSetSeq(t, aqua_breath_task_end_seq);
@@ -54,5 +57,6 @@ void aqua_breath_finish_seq(W3Task *t)
 
 void aqua_breath_task_end_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }

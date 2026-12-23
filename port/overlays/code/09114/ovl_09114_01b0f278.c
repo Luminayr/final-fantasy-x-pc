@@ -18,6 +18,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void ixion_summon_scene_start(ObjF278 *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr m[4];
 
     m[0] = EE_PUT(a0);

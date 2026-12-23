@@ -18,6 +18,7 @@ extern Vec4Q_09414 D_01B02C10;
 
 void mtx_look_at(float m[4][4], void *eye, void *at)
 {
+    EE_ARGUMENT(eye); EE_ARGUMENT(at);
     float dir[4];
     float x[4];
     float y[4];

@@ -14,6 +14,7 @@ float cubic_spline_1d_eval(float, float (*)[4], float *, float *, int, int);
 
 void cubic_spline_3d_init(float *work, float (*pts)[4], float *t, float *bx, float *by, float *bz, int n)
 {
+    EE_ARGUMENT(work); EE_ARGUMENT(pts); EE_ARGUMENT(t); EE_ARGUMENT(bx); EE_ARGUMENT(by); EE_ARGUMENT(bz);
     int i;
 
     t[0] = 0.0f;
@@ -37,6 +38,7 @@ void cubic_spline_3d_init(float *work, float (*pts)[4], float *t, float *bx, flo
 
 void cubic_spline_3d_eval(EffectVec *out, EffectVec *pts, float *t, float *bx, float *by, float *bz, int n, float u)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(pts); EE_ARGUMENT(t); EE_ARGUMENT(bx); EE_ARGUMENT(by); EE_ARGUMENT(bz);
     out->x = cubic_spline_1d_eval(u, (float (*)[4])pts, t, bx, 0, n);
     out->y = cubic_spline_1d_eval(u, (float (*)[4])pts, t, by, 1, n);
     out->z = cubic_spline_1d_eval(u, (float (*)[4])pts, t, bz, 2, n);
@@ -45,6 +47,7 @@ void cubic_spline_3d_eval(EffectVec *out, EffectVec *pts, float *t, float *bx, f
 
 void cubic_spline_1d_solve(float (*pts)[4], float *t, float *z, float *h, float *d, int axis, int n)
 {
+    EE_ARGUMENT(pts); EE_ARGUMENT(t); EE_ARGUMENT(z); EE_ARGUMENT(h); EE_ARGUMENT(d);
     int i;
     int m = n - 1;
 
@@ -69,6 +72,7 @@ void cubic_spline_1d_solve(float (*pts)[4], float *t, float *z, float *h, float 
 
 float cubic_spline_1d_eval(float u, float (*pts)[4], float *t, float *z, int axis, int n)
 {
+    EE_ARGUMENT(pts); EE_ARGUMENT(t); EE_ARGUMENT(z);
     int i;
     int j;
     int k;

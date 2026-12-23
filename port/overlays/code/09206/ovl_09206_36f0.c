@@ -266,6 +266,7 @@ extern s32 effect_script_run(EffectScript *);
 
 void shiva_summon_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     MeshEffect09206 *s1 = EE_GET(MeshEffect09206 *, D_01B0C888);
     s32 s0;
 

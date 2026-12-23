@@ -40,6 +40,7 @@ extern void effect_screen_fade_task(P8Task *);
 
 void effect_screen_fade_start(P8Fade *f, int frames)
 {
+    EE_ARGUMENT(f);
     P8Task *t;
     f->duration = frames;
     f->remaining = frames;

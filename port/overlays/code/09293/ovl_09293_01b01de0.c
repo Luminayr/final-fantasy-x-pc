@@ -152,6 +152,7 @@ void death_aura_start_fade_out_cb(void);
 
 void death_effect_update_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     int s0;
     int s1;
     int v1;
@@ -170,6 +171,7 @@ void death_effect_update_task(P8Task *a0)
 
 void death_blade_spark_emitter_task(Ovl09293Sub *a0)
 {
+    EE_ARGUMENT(a0);
     float pos[4];
     ShapeParticle *p;
     int i;
@@ -234,6 +236,7 @@ void death_blade_spark_emitter_task(Ovl09293Sub *a0)
 
 void death_sync_par_to_bone45_cb(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     float pos[4];
 
     pos[0] = 600.0f;
@@ -247,6 +250,7 @@ void death_sync_par_to_bone45_cb(u8 *a0)
 
 void death_aura_activate_cb(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     D_01B08188 = 1;
     *(EePtr *)(a0 + 0x100) = EE_PUT(death_aura_start_fade_out_cb);
     *(int *)(a0 + 0x11C) = 0x50;

@@ -111,6 +111,7 @@ void *op_shape_draw(void *, ShapeDrawParams *);
 
 void impact_particle_pool_update(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float mat00[16];
     float mat40[16];
     float mat80[16];

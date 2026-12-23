@@ -130,6 +130,7 @@ void blitz_ace_place_partner(void)
 
 void blitz_ace_speedlines_update(SubObj_09494_2790 *o)
 {
+    EE_ARGUMENT(o);
     float m0[16];
     float m1[16];
     Vec4 off;
@@ -187,6 +188,7 @@ int blitz_ace_is_kick_timed_miss(void)
 
 void blitz_ace_track_ball_opt6_once(SubObj_09494_2790 *o)
 {
+    EE_ARGUMENT(o);
     effect_target_get_opt_pos(1, 6, &o->vD0);
     o->p104 = 0;
 }

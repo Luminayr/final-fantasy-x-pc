@@ -160,6 +160,7 @@ extern void EgoNode_detach(void *);
 
 void EgoChrOvr_visit(Ctx4A80 *a0)
 {
+    EE_ARGUMENT(a0);
     float mat[16];
     u8 pad40[0x10];
     DrawParam4A80 param;

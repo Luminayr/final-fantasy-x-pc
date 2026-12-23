@@ -82,6 +82,7 @@ extern EgoClass g_vt_0838;
 
 void EgdBlur_init_zero_flag(Arg0838 *a)
 {
+    EE_ARGUMENT(a);
     EgdBlur *n = EE_GET(EgdBlur *, a->n);
     EgdBlur *p = EE_GET(EgdBlur *, a->p);
     n->klass = EE_PUT(&g_vt_0838);

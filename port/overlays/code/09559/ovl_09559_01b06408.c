@@ -70,6 +70,7 @@ void sceVu0InversMatrix(void *, void *);
 
 void scene_camera_set_yaw_pos(u_long128 *a0, int a1)
 {
+    EE_ARGUMENT(a0);
     SceneCamera *c = scene_camera_get_slot(0);
     c->useMatrix = 1;
     pppGetRotMatrixY(c->transform, -a1 - 0x4000);

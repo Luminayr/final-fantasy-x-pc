@@ -116,6 +116,7 @@ typedef struct {
 
 void thundaga_fury_scene_task(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     Ovl9483Ctx *ctx = (Ovl9483Ctx *)EE_GET(void *, arg[1]);
     Ovl9483Cf0 *cf0 = (Ovl9483Cf0 *)g_ovl_dat_cf0;
     u8 *c30 = g_ovl_dat_c30;

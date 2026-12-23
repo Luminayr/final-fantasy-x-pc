@@ -100,6 +100,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void rolling_thunder_burst_start(Ovl9726Eff_09726_3eb8 *eff, OvlTarget_09726_3eb8 *tgt, float scale)
 {
+    EE_ARGUMENT(eff); EE_ARGUMENT(tgt);
     ComponentCommandBuffer message;
     u8 *p544 = eff->b220;
     u8 *p736 = eff->b2E0;

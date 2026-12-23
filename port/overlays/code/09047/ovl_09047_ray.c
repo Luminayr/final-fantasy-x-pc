@@ -26,6 +26,7 @@ float ego_vec_angle_xz(float *);
 
 int ego_ray_sphere_hit(EgoRay *ray)
 {
+    EE_ARGUMENT(ray);
     float a;
     float b;
     float c;
@@ -54,6 +55,7 @@ int ego_ray_sphere_hit(EgoRay *ray)
 
 float ego_vec_diff_angle_xz(EgoFloat4 *a, EgoFloat4 *b)
 {
+    EE_ARGUMENT(a); EE_ARGUMENT(b);
     EgoFloat4 d;
 
     sceVu0SubVector(&d, a, b);
@@ -62,6 +64,7 @@ float ego_vec_diff_angle_xz(EgoFloat4 *a, EgoFloat4 *b)
 
 float ego_vec_angle_xz(float *v)
 {
+    EE_ARGUMENT(v);
     float s;
 
     s = v[0] * v[2];
@@ -83,6 +86,7 @@ float ego_vec_angle_xz(float *v)
 
 float ego_vec_angle_yw(float *v)
 {
+    EE_ARGUMENT(v);
     float s;
 
     s = v[1] * v[3];
@@ -104,6 +108,7 @@ float ego_vec_angle_yw(float *v)
 
 float ego_vec_angle_wy(float *v)
 {
+    EE_ARGUMENT(v);
     float s;
 
     s = v[3] * v[1];
@@ -125,6 +130,7 @@ float ego_vec_angle_wy(float *v)
 
 int ego_solve_arc_intercept(int far, float a, float b, float c, float d, float *dist, float *angle)
 {
+    EE_ARGUMENT(dist); EE_ARGUMENT(angle);
     float d2;
     float c2;
     float bc;

@@ -111,6 +111,7 @@ void yojimbo_summon_portal_open_start(void)
 
 void yojimbo_summon_emit_point_light(Ovl09474Arg *a0, Ovl09474Obj_01b027d8 *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     float mat[16];
     float v[4];
     Ovl09474State_01b027d8 *s = EE_GET(Ovl09474State_01b027d8 *, D_01B0A480);

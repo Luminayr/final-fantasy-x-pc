@@ -34,6 +34,7 @@ extern PartItem_09713_14a0 *anim_particle_pool_alloc(void *, void *);
 
 void yu_yevon_tail_genko_spawn_white(void *a0, void *a1, float *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     PartItem_09713_14a0 *p;
 
     p = anim_particle_pool_alloc(a0, a1);

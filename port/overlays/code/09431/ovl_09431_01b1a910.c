@@ -82,6 +82,7 @@ typedef struct {
 
 void total_annihilation_bolt_volley_task(EventA910 *ctx)
 {
+    EE_ARGUMENT(ctx);
     int prod;
     float point[4];
     EePtr msg[4];

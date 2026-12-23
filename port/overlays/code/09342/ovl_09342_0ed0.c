@@ -100,6 +100,7 @@ void earthquake_crack_set_list_draw_situation(u8 *, int, int);
 
 void earthquake_crack_main_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     int r1 = effect_motion_seq_update(&D_01B055F8);
     int r2 = particle_mgr_update(D_01B05970, EE_GET(u8 *, D_01B05AE4));
     int i;
@@ -122,6 +123,7 @@ void earthquake_crack_main_task(P8Task *a0)
 
 void earthquake_crack_target_launch_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     MotionVector v00;
     TargetMotion_09342 *e = EE_GET(void *, a0->arg.work);
 
@@ -167,6 +169,7 @@ void earthquake_crack_set_all_draw_situation(int a0)
 
 void earthquake_crack_set_list_draw_situation(u8 *a0, int a1, int a2)
 {
+    EE_ARGUMENT(a0);
     int i;
     for (i = 0; i < a1; i++) {
         u32 id = a0[i];

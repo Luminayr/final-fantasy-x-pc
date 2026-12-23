@@ -200,6 +200,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void passado_needle_mesh_start(MeshEffect *effect, EgoStdMat *parent, EgoVec *origin)
 {
+    EE_ARGUMENT(effect); EE_ARGUMENT(parent); EE_ARGUMENT(origin);
     union {
         EePtr words[4];
         MeshInit mesh;

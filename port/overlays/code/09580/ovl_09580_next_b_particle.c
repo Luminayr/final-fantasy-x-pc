@@ -148,6 +148,7 @@ int func_01B00A18(void)
 
 void home_pyrefly_mini_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int r;
     float s;
     func_01B01570(D_01B018F8, D_01B008F4);
@@ -168,6 +169,7 @@ void home_pyrefly_mini_init(Slot80 *p)
 
 int home_pyrefly_mini_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -177,6 +179,7 @@ int home_pyrefly_mini_update(Slot80 *p)
 
 int home_pyrefly_mini_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01570(D_01B01910, D_01B008F4);
     g_PppCurrentHeapMgr = &D_01B005B8;
     _pppAllFreePObject(p);
@@ -201,6 +204,7 @@ int home_pyrefly_fade_update(void)
 
 void home_pyrefly_spinball_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01570(D_01B01928, D_01B008F4);
     g_PppCurrentHeapMgr = &D_01B005B8;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B005E4)->parts)))[0]))), 1);
@@ -221,6 +225,7 @@ void home_pyrefly_spinball_init(Slot80 *p)
 
 int home_pyrefly_spinball_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     Ch_DrawMainSituation(1);
     op_zbuf_fill(0);
     pppSetMatrix(p);
@@ -232,6 +237,7 @@ int home_pyrefly_spinball_update(Slot80 *p)
 
 int home_pyrefly_spinball_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01570(D_01B01940, D_01B008F4);
     Ch_DrawSetSituation(EE_GET(void *, D_01B008F0), 0);
     g_PppCurrentHeapMgr = &D_01B005B8;

@@ -6,5 +6,6 @@
 
 void ego_vec3_add(float *v0, float *v1, float *v2)
 {
+    EE_ARGUMENT(v0); EE_ARGUMENT(v1); EE_ARGUMENT(v2);
     vu0m_store3(v0, vu0m_addv(vu0m_load(v1), vu0m_load(v2), 3));
 }

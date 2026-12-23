@@ -331,6 +331,7 @@ extern void EgoListItm_unlink(void *);
 
 void boss_thunder_scene_task(EgoGroupCallback *arg)
 {
+    EE_ARGUMENT(arg);
     union {
         EePtr p[6];
         EgoTgtsInit64 grp;

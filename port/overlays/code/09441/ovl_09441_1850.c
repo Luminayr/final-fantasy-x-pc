@@ -191,6 +191,7 @@ void effect_clear_pause(void);
 
 void tornado_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     SceneWork_09441 *s1 = EE_GET(SceneWork_09441 *, D_01B093A8);
     int s0 = effect_script_run(&D_01B09328);
 

@@ -63,6 +63,7 @@ typedef struct {
 
 void effect_camera_reset_tracks(SceneCamera *p)
 {
+    EE_ARGUMENT(p);
     p->eyeTrack.mode = 0;
     p->refTrack.mode = 0;
     p->rollTrack.mode = 0;
@@ -71,6 +72,7 @@ void effect_camera_reset_tracks(SceneCamera *p)
 
 void effect_camera_shake_start(SceneCamera *p, int a, int b, float x, float y)
 {
+    EE_ARGUMENT(p);
     CameraShake *r = &p->shake;
     r->eyeAmplitude = x;
     r->refAmplitude = y;
@@ -81,5 +83,6 @@ void effect_camera_shake_start(SceneCamera *p, int a, int b, float x, float y)
 
 void effect_camera_shake_stop(SceneCamera *p)
 {
+    EE_ARGUMENT(p);
     p->mode = 0;
 }

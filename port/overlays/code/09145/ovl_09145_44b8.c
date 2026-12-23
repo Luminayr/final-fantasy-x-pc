@@ -18,6 +18,7 @@ extern void effect_target_shade_pulse_task(void *);
 
 void effect_target_shade_pulse_start(OvlFade_09145_44b8 *f)
 {
+    EE_ARGUMENT(f);
     OvlTask_09145_44b8 *t;
 
     f->flags = 0;

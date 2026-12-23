@@ -51,6 +51,7 @@ void effect_motion_seq_init(int, void *, void *);
 
 EffectScriptWord *effect_script_op_wait(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     vm->state = EFFECT_SCRIPT_WAIT_FRAMES;
     vm->wait = pc->cmd.arg;
     return pc + 1;
@@ -58,16 +59,19 @@ EffectScriptWord *effect_script_op_wait(EffectScript *vm, EffectScriptWord *pc)
 
 EffectScriptWord *effect_script_op_goto(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     return EE_GET(EffectScriptWord *, pc[1].address);
 }
 
 EffectScriptWord *effect_script_op_goto_reg(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     return EE_GET(EffectScriptWord *, vm->reg[pc->cmd.arg].address);
 }
 
 EffectScriptWord *effect_script_op_loop(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     EffectScriptWord *next = pc + 1;
     vm->loop_cnt[vm->loop_sp] = pc->cmd.arg;
     vm->loop_pc[vm->loop_sp] = EE_PUT(next);
@@ -77,6 +81,7 @@ EffectScriptWord *effect_script_op_loop(EffectScript *vm, EffectScriptWord *pc)
 
 EffectScriptWord *effect_script_op_loop_end(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     u8 idx = vm->loop_sp - 1;
     if (vm->loop_cnt[idx] != 0xFFFF) {
         vm->loop_cnt[idx]--;
@@ -90,6 +95,7 @@ EffectScriptWord *effect_script_op_loop_end(EffectScript *vm, EffectScriptWord *
 
 EffectScriptWord *effect_script_op_call(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     vm->call_pc[vm->call_sp] = EE_PUT(pc + 2);
     vm->call_sp++;
     return EE_GET(EffectScriptWord *, pc[1].address);
@@ -97,18 +103,21 @@ EffectScriptWord *effect_script_op_call(EffectScript *vm, EffectScriptWord *pc)
 
 EffectScriptWord *effect_script_op_return(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     vm->call_sp--;
     return EE_GET(EffectScriptWord *, vm->call_pc[vm->call_sp]);
 }
 
 EffectScriptWord *effect_script_op_call_native(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     EE_GET(EffectScriptCallback, pc[1].vmCallback)(vm);
     return pc + 2;
 }
 
 EffectScriptWord *effect_script_op_wait_native(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     vm->state = EFFECT_SCRIPT_WAIT_CALLBACK;
     vm->onWait = pc[1].vmCallback;
     return pc + 2;
@@ -116,18 +125,21 @@ EffectScriptWord *effect_script_op_wait_native(EffectScript *vm, EffectScriptWor
 
 EffectScriptWord *effect_script_op_on_tick(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     vm->onTick = pc[1].vmCallback;
     return pc + 2;
 }
 
 EffectScriptWord *effect_script_op_set_reg(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     vm->reg[pc->cmd.arg].value = pc[1].value;
     return pc + 2;
 }
 
 EffectScriptWord *effect_script_op_set_reg_here(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     EffectScriptWord *next = pc + 1;
     vm->reg[pc->cmd.arg].address = EE_PUT(next);
     return next;
@@ -135,12 +147,14 @@ EffectScriptWord *effect_script_op_set_reg_here(EffectScript *vm, EffectScriptWo
 
 EffectScriptWord *effect_script_op_stop(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     vm->state = EFFECT_SCRIPT_STOPPED;
     return pc;
 }
 
 EffectScriptWord *effect_script_op_motion_start(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_motion_seq_init(pc->signedHalf[1], EE_GET(void *, pc[1].pointer), EE_GET(void *, pc[2].pointer));
     return pc + 3;
 }

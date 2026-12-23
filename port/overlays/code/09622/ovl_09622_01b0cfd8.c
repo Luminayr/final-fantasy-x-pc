@@ -45,6 +45,7 @@ typedef struct {
 
 void EgoChrOvr_set_tex_mode(ArgCFD8 *a0)
 {
+    EE_ARGUMENT(a0);
     ObjCFD8 *o = EE_GET(ObjCFD8 *, a0->obj);
     int mode = a0->mode;
 
@@ -65,6 +66,7 @@ void EgoChrOvr_set_tex_mode(ArgCFD8 *a0)
 
 void EgoChrOvr_set_blend_params(ArgD050 *a)
 {
+    EE_ARGUMENT(a);
     SrcD050 *s = EE_GET(SrcD050 *, a->src);
     ObjD050 *d = EE_GET(ObjD050 *, a->dst);
     d->hA0 = s->h00;

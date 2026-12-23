@@ -66,6 +66,7 @@ typedef struct {
 
 void seed_burst_volley_start(Sub4910 *a0)
 {
+    EE_ARGUMENT(a0);
     float vec[4];
     union {
         Args6 p;

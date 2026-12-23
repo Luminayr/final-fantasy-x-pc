@@ -52,6 +52,7 @@ extern void mtx_make_scale_uniform(float *, float);
 
 int title_part0_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float m0[16], m1[16], m2[16], m3[16];
     float v[4];
     MsCopyCameraMatrix(m0);

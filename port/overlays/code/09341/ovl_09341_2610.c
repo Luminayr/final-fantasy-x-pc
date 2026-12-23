@@ -153,6 +153,7 @@ extern u8 D_01B00750;
 
 void EgoChrMat2_visit(TravArg *s1)
 {
+    EE_ARGUMENT(s1);
     EgoChrMat2 *s4 = EE_GET(EgoChrMat2 *, s1->node);
 
     if (s4->b1A == s1->b05) {

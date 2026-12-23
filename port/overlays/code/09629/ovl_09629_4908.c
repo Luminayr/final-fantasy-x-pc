@@ -30,6 +30,7 @@ typedef struct {
 
 void EgoChrOvr_set_blend_params(Arg4908_09629_4908 *a)
 {
+    EE_ARGUMENT(a);
     Src4908_09629_4908 *s = EE_GET(Src4908_09629_4908 *, a->src);
     Obj4908_09629_4908 *d = EE_GET(Obj4908_09629_4908 *, a->dst);
     d->hA0 = s->h00;

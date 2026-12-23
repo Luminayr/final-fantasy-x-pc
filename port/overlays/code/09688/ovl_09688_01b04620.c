@@ -268,6 +268,7 @@ extern void effect_caster_weapon_hide(void);
 
 void reels_elem_throw_selected_targets(void *a0)
 {
+    EE_ARGUMENT(a0);
     float v00[4];
     Scene9688 *g = EE_GET(Scene9688 *, D_01B0DCA8);
     TrailGroup *subA = &g->subA;
@@ -310,6 +311,7 @@ void reels_elem_throw_selected_targets(void *a0)
 
 void reels_elem_wait_done(EffectScript *a0)
 {
+    EE_ARGUMENT(a0);
     TrailGroup *subA = &EE_GET(Scene9688 *, D_01B0DCA8)->subA;
     if (subA->count == subA->completed) {
         subA->done = 1;

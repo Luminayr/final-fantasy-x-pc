@@ -21,6 +21,7 @@ extern void func_01B020A0(const char *, int);
 
 int spring_hamon2_init(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     func_01B020A0(D_01B02B60, D_01B008B0);
     g_PppCurrentHeapMgr = &D_01B005F8;
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B005F4)->parts)))[13]))), 1);

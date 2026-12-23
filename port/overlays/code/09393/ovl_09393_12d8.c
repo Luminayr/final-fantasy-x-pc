@@ -14,6 +14,7 @@ void effect_target_set_damage_motion(int, int);
 
 void hellbiter_snap_par_to_head_cb(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     Work09393_09393_12d8 *w = EE_GET(Work09393_09393_12d8 *, D_01B07C10);
 
     effect_target_get_bone_pos(*(int *)(a0 + 0x120), 0x10, 0, a0 + 0xD0);
@@ -23,5 +24,6 @@ void hellbiter_snap_par_to_head_cb(u8 *a0)
 
 void hellbiter_trigger_hit_motion_cb(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     effect_target_set_damage_motion(*(int *)(a0 + 0x120), 0xE);
 }

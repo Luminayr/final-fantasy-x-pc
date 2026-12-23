@@ -190,6 +190,7 @@ extern void effect_target_get_bone_mtx_unscaled(int, int, void *);
 
 void rainbow_main_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     int r0;
     int r1;
 
@@ -260,6 +261,7 @@ void rainbow_emit_rays_task(void)
 
 void rainbow_attach_bone_cb(P8PObj *obj)
 {
+    EE_ARGUMENT(obj);
     float m0[16];
     float m1[16];
 

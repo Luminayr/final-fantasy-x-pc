@@ -140,6 +140,7 @@ extern struct Chr *AtelGetCharHandleFromBindPC2(int);
 
 int sahagin_eaten_effect_init(TtArg *a0)
 {
+    EE_ARGUMENT(a0);
     func_01B01EB0(D_01B02B90);
     D_01B0044C = EE_PUT(a0);
     D_01B00460 = EE_PUT(&D_01B41C80);

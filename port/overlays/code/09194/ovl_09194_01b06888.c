@@ -82,6 +82,7 @@ extern void func_01B15718(void *);
 
 void energy_ray_scene_task(TaskArg6888 *s2)
 {
+    EE_ARGUMENT(s2);
     union {
         EePtr slots[10];
         struct {

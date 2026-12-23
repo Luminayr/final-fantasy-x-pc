@@ -152,12 +152,14 @@ void EgoNode_attach(EgoSeInit *);
 
 void EgoSe_start(EgoSeStart *a)
 {
+    EE_ARGUMENT(a);
     EE_GET(EgoSe *, a->obj)->delay = a->delay;
     EE_GET(EgoSe *, a->obj)->flags |= 1;
 }
 
 void EgoSe_init(EgoSeInit *a)
 {
+    EE_ARGUMENT(a);
     EgoSe *obj = EE_GET(EgoSe *, a->obj);
 
     EgoNode_attach(a);

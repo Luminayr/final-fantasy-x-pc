@@ -45,6 +45,7 @@ typedef struct {
 
 int anim_particle_pool_count_active(AnimatedParticlePool *p)
 {
+    EE_ARGUMENT(p);
     int i;
     int n = 0;
     AnimatedParticle *q = EE_GET(AnimatedParticle *, p->items);

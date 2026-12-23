@@ -97,6 +97,7 @@ typedef struct {
 
 void EgoLinePos_init(ArgEF88 *a0)
 {
+    EE_ARGUMENT(a0);
     ObjEF88 *o = EE_GET(ObjEF88 *, a0->obj);
     EgoNode *p = EE_GET(EgoNode *, a0->parent);
 

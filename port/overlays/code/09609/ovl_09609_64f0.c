@@ -308,6 +308,7 @@ void reels_overdrive_build_target_slots(void);
 
 void reels_overdrive_script_task(P8Task *arg0)
 {
+    EE_ARGUMENT(arg0);
     FlightScene *work = EE_GET(FlightScene *, D_01B0DF78);
 
     shape_draw_work_reset();

@@ -23,6 +23,7 @@ typedef struct { EePtr a; EePtr b; float c; float d; } Msg5ef0;
 
 void firaga_task(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     u8 *ctx = (u8 *)EE_GET(void *, arg[1]);
     Msg5ef0 m;
     EePtr m_end;

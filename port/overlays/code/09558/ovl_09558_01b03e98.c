@@ -179,6 +179,7 @@ void EgoListItm_unlink(void *);
 
 void passado_chr_glow_task(CharacterTask *task)
 {
+    EE_ARGUMENT(task);
     CharacterEffect *s = EE_GET(CharacterEffect *, task->work);
 
 top:

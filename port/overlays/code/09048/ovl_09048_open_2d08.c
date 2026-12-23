@@ -331,6 +331,7 @@ extern void EgoListItm_unlink(void *);
 
 void func_01B02D08(EgoGroupCallback *arg)
 {
+    EE_ARGUMENT(arg);
     union {
         EePtr p[6];
         EgoTgtsInit grp;

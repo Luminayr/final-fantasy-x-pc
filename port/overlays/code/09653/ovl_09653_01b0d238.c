@@ -378,6 +378,7 @@ extern EgoClass g_vtbl_d238;
 
 void EgoThLine_visit(EgoIter *visit)
 {
+    EE_ARGUMENT(visit);
     UpdateParticleTracker(visit);
 }
 
@@ -388,6 +389,7 @@ typedef struct {
 
 void EgoThLine_append_child(AppendChild *message)
 {
+    EE_ARGUMENT(message);
     EgoNode *parent = EE_GET(EgoNode *, message->parent);
     EgoNode *child = EE_GET(EgoNode *, message->child);
     child->next = EE_PUT(parent);
@@ -400,6 +402,7 @@ void EgoThLine_append_child(AppendChild *message)
 
 void EgoThLine_detach(EePtr *tracker)
 {
+    EE_ARGUMENT(tracker);
     EgoNode *n = &EE_GET(ParticleTracker *, (*tracker))->node;
     EgoNode *p = EE_GET(struct EgoNode *, n->parent);
     if (p != 0) {
@@ -422,6 +425,7 @@ void EgoThLine_detach(EePtr *tracker)
 
 void EgoGrpPos_init(GroupPositionInit *init)
 {
+    EE_ARGUMENT(init);
     EgoLinkChild(&EE_GET(GroupPosition *, init->object)->node, EE_GET(EgoNode *, init->parent));
     EE_GET(GroupPosition *, init->object)->group = init->group;
     EE_GET(GroupPosition *, init->object)->node.klass = EE_PUT(&g_vtbl_d238);

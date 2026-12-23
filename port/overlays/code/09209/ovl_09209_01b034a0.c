@@ -39,6 +39,7 @@ extern void effect_task_enqueue(P8Task *);
 
 void diamond_dust_shiva_mdc_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     diamond_dust_draw_shiva_mdc();
 }
 

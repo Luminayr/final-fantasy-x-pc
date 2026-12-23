@@ -422,6 +422,7 @@ static inline void build_strip(Strip *s)
 
 void EgoLzr_draw_graded_strip(void *node, void *unused)
 {
+    EE_ARGUMENT(node); EE_ARGUMENT(unused);
     TrailEffect *e = node;
     EgoFloat4 colors[3], last, tip;
     Matrix world;

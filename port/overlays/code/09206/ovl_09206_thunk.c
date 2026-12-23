@@ -24,5 +24,6 @@ void func_01B09A30(void *);
 
 void func_01B0A0C8(P8Task *task)
 {
+    EE_ARGUMENT(task);
     func_01B09A30(task);
 }

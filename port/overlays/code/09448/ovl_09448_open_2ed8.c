@@ -343,6 +343,7 @@ extern void EgoListItm_unlink(void *);
 
 void ego_group_staggered_burst_task(EgoGroupCallback *arg)
 {
+    EE_ARGUMENT(arg);
     union {
         EePtr p[6];
         EgoTgtsInit grp;

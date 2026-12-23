@@ -31,6 +31,7 @@ extern PtObj2 *anim_particle_pool_alloc(void *, void *);
 
 void ss_liki_spawn_smoke_particle(void *pool, void *tex, float *pos, float *dir)
 {
+    EE_ARGUMENT(pool); EE_ARGUMENT(tex); EE_ARGUMENT(pos); EE_ARGUMENT(dir);
     float v[4];
     float s;
     PtObj2 *p = anim_particle_pool_alloc(pool, tex);

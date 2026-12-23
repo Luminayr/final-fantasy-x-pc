@@ -273,6 +273,7 @@ int ego_chr_get_yaw16(int);
 
 void EgoChr_cloth_reset(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     Chr *w;
     int r;
@@ -284,6 +285,7 @@ void EgoChr_cloth_reset(P5Args *a)
 
 void EgoChr_calc_elements(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     Chr *w;
     int r;
@@ -305,6 +307,7 @@ void EgoChr_calc_elements(P5Args *a)
 
 void EgoChr_get_scale(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
 
     c = EE_GET(EgoChr *, a->c);
@@ -320,6 +323,7 @@ void EgoChr_get_scale(P5Args *a)
 
 void EgoChr_get_clamped_width(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
 
     c = EE_GET(EgoChr *, a->c);
@@ -343,6 +347,7 @@ void EgoChr_get_clamped_width(P5Args *a)
 
 void EgoChr_set_gravity(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     int r;
 
@@ -357,6 +362,7 @@ void EgoChr_set_gravity(P5Args *a)
 
 void EgoChr_set_clip(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     int r;
 
@@ -367,6 +373,7 @@ void EgoChr_set_clip(P5Args *a)
 
 void EgoChr_set_draw_situation(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     Chr *w;
     int r;
@@ -394,6 +401,7 @@ void EgoChr_set_draw_situation(P5Args *a)
 
 void EgoChr_set_draw_en_effect(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     int r;
 
@@ -404,6 +412,7 @@ void EgoChr_set_draw_en_effect(P5Args *a)
 
 void EgoChr_set_hide(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     int r;
 
@@ -418,6 +427,7 @@ void EgoChr_set_hide(P5Args *a)
 
 void EgoChr_set_shade_color(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     int r;
 
@@ -428,6 +438,7 @@ void EgoChr_set_shade_color(P5Args *a)
 
 void EgoChr_start_bounce(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     P5Vec pos;
 
@@ -449,6 +460,7 @@ void EgoChr_start_bounce(P5Args *a)
 
 void EgoChr_set_pos(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     int r;
 
@@ -462,6 +474,7 @@ void EgoChr_set_pos(P5Args *a)
 
 void EgoChr_set_org_mtx(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
 
     c = EE_GET(EgoChr *, a->c);
@@ -472,6 +485,7 @@ void EgoChr_set_org_mtx(P5Args *a)
 
 void EgoChr_clear_org_mtx(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     int r;
 
@@ -487,6 +501,7 @@ void EgoChr_clear_org_mtx(P5Args *a)
 
 void EgoChr_start_return_lerp(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
 
     c = EE_GET(EgoChr *, a->c);
@@ -500,6 +515,7 @@ void EgoChr_start_return_lerp(P5Args *a)
 
 void EgoChr_start_lerp_to(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
 
     c = EE_GET(EgoChr *, a->c);
@@ -514,6 +530,7 @@ void EgoChr_start_lerp_to(P5Args *a)
 
 void EgoChr_start_lerp_offset(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
 
     c = EE_GET(EgoChr *, a->c);
@@ -529,6 +546,7 @@ void EgoChr_start_lerp_offset(P5Args *a)
 
 void EgoChr_get_dist_to_chr(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     P5Vec p;
     P5Vec q;
@@ -545,6 +563,7 @@ void EgoChr_get_dist_to_chr(P5Args *a)
 
 void EgoChr_calc_arc_height_to_chr(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     P5Vec p;
     P5Vec q;
@@ -570,6 +589,7 @@ void EgoChr_calc_arc_height_to_chr(P5Args *a)
 
 void EgoChr_calc_arc_height_to_pos(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     P5Vec p;
     P5Vec q;
@@ -594,6 +614,7 @@ void EgoChr_calc_arc_height_to_pos(P5Args *a)
 
 void EgoChr_get_yaw16_to_pos(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     P5Vec p;
 
@@ -609,6 +630,7 @@ void EgoChr_get_yaw16_to_pos(P5Args *a)
 
 void EgoChr_get_yaw16(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
 
     c = EE_GET(EgoChr *, a->c);
@@ -622,6 +644,7 @@ void EgoChr_get_yaw16(P5Args *a)
 
 void EgoChr_face_pos(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     P5Vec p;
     int r;
@@ -638,6 +661,7 @@ void EgoChr_face_pos(P5Args *a)
 
 void EgoChr_set_rot(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     int r;
 
@@ -651,6 +675,7 @@ void EgoChr_set_rot(P5Args *a)
 
 void EgoChr_start_motion_move(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     P5Vec d;
     float f;
@@ -673,6 +698,7 @@ void EgoChr_start_motion_move(P5Args *a)
 
 void EgoChr_start_motion_move_delayed(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     P5Vec d;
     float f;
@@ -696,6 +722,7 @@ void EgoChr_start_motion_move_delayed(P5Args *a)
 
 void EgoChr_set_transparent(P5Args *a)
 {
+    EE_ARGUMENT(a);
     if (EE_GET(EgoChr *, a->c)->flags & 1) {
         Ch_SetHideEffect(EE_GET(Chr *, EE_GET(EgoChr *, a->c)->chr), 0);
         Ch_SetTransparent(EE_GET(Chr *, EE_GET(EgoChr *, a->c)->chr), a->a[0].f, a->a[1].i);
@@ -711,6 +738,7 @@ void EgoChr_set_transparent(P5Args *a)
 
 void EgoChr_check_motion(P5Args *a)
 {
+    EE_ARGUMENT(a);
     if (EE_GET(EgoChr *, a->c)->flags & 1) {
         a->a[0].i = Ch_GetWaitMotion(EE_GET(Chr *, EE_GET(EgoChr *, a->c)->chr));
     } else {
@@ -720,6 +748,7 @@ void EgoChr_check_motion(P5Args *a)
 
 void EgoChr_play_motion(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     int r;
 
@@ -738,6 +767,7 @@ void EgoChr_play_motion(P5Args *a)
 
 void EgoChr_play_motion_loop(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     int r;
 
@@ -755,6 +785,7 @@ void EgoChr_play_motion_loop(P5Args *a)
 
 void EgoChr_play_motion_then_loop(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     int r;
 
@@ -772,6 +803,7 @@ void EgoChr_play_motion_then_loop(P5Args *a)
 
 void EgoChr_get_top_pos(P5Args *a)
 {
+    EE_ARGUMENT(a);
     int r;
 
     if (!(EE_GET(EgoChr *, a->c)->flags & 1)) {
@@ -782,6 +814,7 @@ void EgoChr_get_top_pos(P5Args *a)
 
 void EgoChr_get_btl_pos(P5Args *a)
 {
+    EE_ARGUMENT(a);
     int r;
 
     if (!(EE_GET(EgoChr *, a->c)->flags & 1)) {
@@ -792,6 +825,7 @@ void EgoChr_get_btl_pos(P5Args *a)
 
 void EgoChr_get_ground_pos(P5Args *a)
 {
+    EE_ARGUMENT(a);
     int r;
 
     Ch_GetPos(EE_GET(Chr *, EE_GET(EgoChr *, a->c)->chr), EE_GET(float *, a->a[0].fp), &EE_GET(float *, a->a[0].fp)[1], &EE_GET(float *, a->a[0].fp)[2]);
@@ -801,6 +835,7 @@ void EgoChr_get_ground_pos(P5Args *a)
 
 void EgoChr_get_center_pos(P5Args *a)
 {
+    EE_ARGUMENT(a);
     int r;
 
     if (!(EE_GET(EgoChr *, a->c)->flags & 1)) {
@@ -811,6 +846,7 @@ void EgoChr_get_center_pos(P5Args *a)
 
 void EgoChr_get_optpos17(P5Args *a)
 {
+    EE_ARGUMENT(a);
     int r;
 
     Ch_OptposGet(EE_GET(Chr *, EE_GET(EgoChr *, a->c)->chr), 17, EE_GET(float *, a->a[0].fp));
@@ -820,6 +856,7 @@ void EgoChr_get_optpos17(P5Args *a)
 
 void EgoChr_get_optpos17_grounded(P5Args *a)
 {
+    EE_ARGUMENT(a);
     int r;
 
     Ch_OptposGet(EE_GET(Chr *, EE_GET(EgoChr *, a->c)->chr), 17, EE_GET(float *, a->a[0].fp));
@@ -832,6 +869,7 @@ void EgoChr_get_optpos17_grounded(P5Args *a)
 
 void EgoChr_get_pos(P5Args *a)
 {
+    EE_ARGUMENT(a);
     int r;
 
     Ch_GetPos(EE_GET(Chr *, EE_GET(EgoChr *, a->c)->chr), EE_GET(float *, a->a[0].fp), &EE_GET(float *, a->a[0].fp)[1], &EE_GET(float *, a->a[0].fp)[2]);
@@ -840,6 +878,7 @@ void EgoChr_get_pos(P5Args *a)
 
 void EgoChr_get_bone_pos(P5Args *a)
 {
+    EE_ARGUMENT(a);
     int r;
 
     Ch_ElemGetPos(EE_GET(Chr *, EE_GET(EgoChr *, a->c)->chr), a->a[0].i, 0, EE_GET(P5Vec *, a->a[1].v));
@@ -848,6 +887,7 @@ void EgoChr_get_bone_pos(P5Args *a)
 
 void EgoChr_get_bottom_pos(P5Args *a)
 {
+    EE_ARGUMENT(a);
     int r;
 
     Ch_OptposGetBottom(EE_GET(Chr *, EE_GET(EgoChr *, a->c)->chr), EE_GET(void *, a->a[0].p));
@@ -856,6 +896,7 @@ void EgoChr_get_bottom_pos(P5Args *a)
 
 void EgoChr_get_optpos(P5Args *a)
 {
+    EE_ARGUMENT(a);
     int r;
 
     Ch_OptposGet(EE_GET(Chr *, EE_GET(EgoChr *, a->c)->chr), a->a[0].i, EE_GET(float *, a->a[1].fp));
@@ -864,6 +905,7 @@ void EgoChr_get_optpos(P5Args *a)
 
 void EgoChr_get_bone_mtx(P5Args *a)
 {
+    EE_ARGUMENT(a);
     int r;
 
     Ch_ElemGetMatrix(EE_GET(Chr *, EE_GET(EgoChr *, a->c)->chr), a->a[0].i, EE_GET(void *, a->a[1].p));
@@ -872,6 +914,7 @@ void EgoChr_get_bone_mtx(P5Args *a)
 
 void EgoChr_get_root_mtx(P5Args *a)
 {
+    EE_ARGUMENT(a);
     int r;
 
     Ch_GetRootGlobalMatrix(EE_GET(Chr *, EE_GET(EgoChr *, a->c)->chr), EE_GET(void *, a->a[0].p));
@@ -880,6 +923,7 @@ void EgoChr_get_root_mtx(P5Args *a)
 
 void EgoChr_init(CharacterNodeInit *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     int r;
 
@@ -902,6 +946,7 @@ void EgoChr_init(CharacterNodeInit *a)
 
 void EgoChr_init_from_handle(P5Args *a)
 {
+    EE_ARGUMENT(a);
     func_01B03A40(a);
     EE_GET(EgoChr *, a->c)->klass = EE_PUT(&D_01B02650);
     EE_GET(EgoChr *, a->c)->flags = a->a[2].b;
@@ -912,6 +957,7 @@ void EgoChr_init_from_handle(P5Args *a)
 
 void EgoChr_restore(P5Args *a)
 {
+    EE_ARGUMENT(a);
     EgoChr *c;
     Chr *w;
     int r;
@@ -947,6 +993,7 @@ void EgoChr_restore(P5Args *a)
 
 void EgoChr_visit(P5Args *a)
 {
+    EE_ARGUMENT(a);
     P5Vec p;
     P5Vec q;
     EgoChr *c;

@@ -7,6 +7,7 @@ typedef unsigned short u16;
 
 void EgoThCst_get_flag_800(EePtr *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *p = EE_GET(u8 *, *(EePtr *)((u8 *)EE_GET(void *, a0[0]) + 48));
     *(int *)&a0[1] = *(u16 *)(p + 62) & 0x800;
 }

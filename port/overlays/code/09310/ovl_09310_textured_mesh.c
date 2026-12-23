@@ -134,6 +134,7 @@ static inline void copy_qword(void *dst, void *src)
 
 void mesh_draw_animated_uv(int unused, MdcHdr *mesh, Matrix model, Matrix texture, u64 tex0, float u, int alpha, float v)
 {
+    EE_ARGUMENT(mesh);
     Matrix screen, camera, transform;
     Vec bias, scale;
 

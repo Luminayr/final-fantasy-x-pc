@@ -218,6 +218,7 @@ extern void func_01B06F08(P8PObj *);
 
 void reels_status_charge_start(EffectScript *arg0)
 {
+    EE_ARGUMENT(arg0);
     Scene9688 *work = EE_GET(Scene9688 *, D_01B0DCA8);
     DirectGroup *sub = &work->subB;
     s32 idx;

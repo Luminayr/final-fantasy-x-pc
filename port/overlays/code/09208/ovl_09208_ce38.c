@@ -401,6 +401,7 @@ static __inline__ void p6_1cfe0(void *a0)
 
 void thors_hammer_camera_task(EffectUpdate *update)
 {
+    EE_ARGUMENT(update);
     float mtx[16];
     float vec[4];
     float vec_pad[8];

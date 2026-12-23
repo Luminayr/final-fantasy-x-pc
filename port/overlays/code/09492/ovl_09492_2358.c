@@ -100,6 +100,7 @@ static __inline__ void copy_vec4(void *dst, void *src)
 
 void slice_dice_return_start(TargetMotion_09492 *s)
 {
+    EE_ARGUMENT(s);
     float ang;
     const P8MotCmd *tbl;
 

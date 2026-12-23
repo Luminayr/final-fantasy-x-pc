@@ -145,6 +145,7 @@ static inline void call_dep(Ctx2BB8 *tmp, EgoMovMat *dep, u8 b05)
 
 void EgoMovMat_visit(Ctx2BB8 *ctx)
 {
+    EE_ARGUMENT(ctx);
     float v00[4];
     EgoMovMat *n = EE_GET(EgoMovMat *, ctx->node);
 

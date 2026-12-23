@@ -4,6 +4,7 @@
 
 s32 ballistic_solve_time_vu0(float c, float a, float b, s32 pickMax, float *out)
 {
+    EE_ARGUMENT(out);
     float tmp[4];
     float f05 = 0.5f;
     float f40 = 4.0f;

@@ -57,6 +57,7 @@ typedef struct {
 
 void meteor_decal_init(u8 *a0, u8 *a1, void *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     float mat[16];
     float v0[4];
     float v1[4];

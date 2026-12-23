@@ -127,6 +127,7 @@ int func_01B187B8(void)
 
 void besaid_splash_spawn_droplet(void *a0, void *a1, float *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     SpawnParticle_09521 *p = anim_particle_pool_alloc(a0, a1);
 
     if (p == 0) {
@@ -145,6 +146,7 @@ void besaid_splash_spawn_droplet(void *a0, void *a1, float *a2)
 
 void besaid_splash_spawn_ball_spray(void *a0, void *a1, float *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     float v[4];
     SpawnParticle_09521 *p = anim_particle_pool_alloc(a0, a1);
     float r;

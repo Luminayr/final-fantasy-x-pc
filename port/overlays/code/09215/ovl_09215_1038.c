@@ -49,6 +49,7 @@ extern ShapeParticle *simple_particle_pool_alloc(void);
 
 void burst_breath_emit_sparks_cb(Ovl09215Obj *obj)
 {
+    EE_ARGUMENT(obj);
     int i;
 
     for (i = 0; i < 6; i++) {

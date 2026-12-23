@@ -31,6 +31,7 @@ extern void munch_ready_seq(W3Task *);
 
 void munch_init_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int target = D_00313CB0.targets[0];
     int caster = D_00313CB0.caster;
 

@@ -209,6 +209,7 @@ static __inline__ void call_func_01B10940(void *a)
 
 void razzia_lance_trail_task(Task_09556 *task)
 {
+    EE_ARGUMENT(task);
     struct {
         u8 pad00[0x80];
         Vector basis[4], matrix[4], current, previous, difference, next, color, colorStep, rotation;

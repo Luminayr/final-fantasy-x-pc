@@ -79,6 +79,7 @@ extern void effect_get_fog_params(float *, void *);
 
 void mesh_draw_lit(Mesh *mesh, Matrix *world, Vec *vertices, int alpha)
 {
+    EE_ARGUMENT(mesh); EE_ARGUMENT(world); EE_ARGUMENT(vertices);
     Matrix projection, view, transform;
     Vec stq __attribute__((aligned(16))), fog_params;
     int fog_color[4];

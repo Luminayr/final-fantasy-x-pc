@@ -129,6 +129,7 @@ extern void EgoTaskTag_push_back(EgoTaskArg *);
 
 void ego_group_effect_start(EgoGroupEffect *eff)
 {
+    EE_ARGUMENT(eff);
     union {
         EgoTaskInit init;
         EgoTaskArg enqueue;

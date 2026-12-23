@@ -38,6 +38,7 @@ extern s32 D_01B009C4;
 
 s32 doom_target_curse_part1_update(Slot80 *s1)
 {
+    EE_ARGUMENT(s1);
     float f;
 
     if (D_01B009C4 == 0) {

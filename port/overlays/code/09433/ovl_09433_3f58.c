@@ -18,6 +18,7 @@ typedef struct {
 
 void EgoRing_pop_segments(Arg3F58 *a)
 {
+    EE_ARGUMENT(a);
     Obj3F58 *o = EE_GET(Obj3F58 *, a->obj);
     int n = a->n;
 

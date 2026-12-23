@@ -110,6 +110,7 @@ void spiral_cut_afterimage_start(void)
 
 void spiral_cut_align_bone3_once(SubObj9434 *obj)
 {
+    EE_ARGUMENT(obj);
     float mat[16];
 
     effect_target_get_bone_pos(-1, 3, 0, obj->posd0);

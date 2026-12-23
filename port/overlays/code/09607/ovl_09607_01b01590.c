@@ -232,6 +232,7 @@ extern void MsEffectTerminate(int);
 
 void model_particle_scene_particles_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     ParticleScene9607 *scene = EE_GET(ParticleScene9607 *, D_01B0A988);
 
     if (particle_mgr_update(D_01B0A860, EE_GET(void *, D_01B0A8A4)) == 1) {

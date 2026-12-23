@@ -29,6 +29,7 @@ extern void effect_sound_cue_range(void *, int, int);
 
 int effect_ovl_init_with_setup(void *a0)
 {
+    EE_ARGUMENT(a0);
     g_52d0 = EE_PUT(a0);
     fn_0a58(EE_PUT(a0));
     effect_save_screen_color();

@@ -23,6 +23,7 @@ extern void EgoListItm_unlink(void *);
 
 void ixion_thors_hammer_caster_task(MsgA628 *a0)
 {
+    EE_ARGUMENT(a0);
     ObjA628 *s0 = EE_GET(ObjA628 *, a0->obj);
     EePtr m0[4];
     EePtr m1[4];

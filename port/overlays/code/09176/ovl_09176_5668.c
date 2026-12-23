@@ -32,6 +32,7 @@ extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 
 void animated_trail_init(AnimatedTrail *trail, ShapeAnimation *data, float *src)
 {
+    EE_ARGUMENT(trail); EE_ARGUMENT(data); EE_ARGUMENT(src);
     int i;
     int cond;
 

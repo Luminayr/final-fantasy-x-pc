@@ -17,6 +17,7 @@ extern EePtr g_ovl_pool;
 
 void particle_obj_pool_init(OvlPoolItem_09382_4530 *pool, int count)
 {
+    EE_ARGUMENT(pool);
     int i;
 
     g_ovl_pool = EE_PUT(pool);

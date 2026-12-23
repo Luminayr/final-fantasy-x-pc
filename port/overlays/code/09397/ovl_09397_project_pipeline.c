@@ -26,5 +26,6 @@ static inline void ovl_project_points(const void *src, void *dst, s32 n)
 
 void vu0_project_points_pipelined(float *src, float *dst, int n)
 {
+    EE_ARGUMENT(src); EE_ARGUMENT(dst);
     ovl_project_points(src, dst, n);
 }

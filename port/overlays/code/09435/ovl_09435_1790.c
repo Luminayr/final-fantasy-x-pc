@@ -48,6 +48,7 @@ extern float vec3_distance_xz(float *, float *);
 
 void slice_dice_compute_dash_path(State9435_1790 *s1)
 {
+    EE_ARGUMENT(s1);
     float vec0[4];
     float vec1[4];
     float vec2[4];

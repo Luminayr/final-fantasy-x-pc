@@ -128,6 +128,7 @@ typedef struct {
 
 void EgoRing_init(Arg7960 *a)
 {
+    EE_ARGUMENT(a);
     u16 h0E;
     EgoAttachNode(&EE_GET(Obj7960 *, a->obj)->node, EE_GET(EgoNode *, a->parent), &g_vt_7960);
     EE_GET(Obj7960 *, a->obj)->h20 = a->h0C;

@@ -55,6 +55,7 @@ float Ch_GetDataScale(void *);
 
 void EgoBoneMat_visit(OuterObj *a0)
 {
+    EE_ARGUMENT(a0);
     InnerObj *p = EE_GET(InnerObj *, a0->p00);
     float mtx10[4][4];
     float mtx50[4][4];

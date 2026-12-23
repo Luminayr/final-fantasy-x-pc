@@ -34,6 +34,7 @@ extern void Ch_ElemGetPos(struct Chr *, int, struct Vec4 *, struct Vec4 *);
 
 void salvage_sin_debris_emit(void *model, int count, float bias, float scale)
 {
+    EE_ARGUMENT(model);
     int points = Ch_GetNbElem(model);
     int end = -1;
     int life = 8;

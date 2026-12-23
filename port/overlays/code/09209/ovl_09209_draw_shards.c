@@ -114,6 +114,7 @@ static inline void copy_qword(void *dst, void *src)
 
 void diamond_dust_draw_shard_3pass(OmdH *mesh, OmdH *overlayMesh, ShardMatrix model, ShardMatrix normalMatrix, u64 secondTexture, u64 thirdTexture, int firstAlpha, int secondAlpha, int thirdAlpha, int tint, float u, float v)
 {
+    EE_ARGUMENT(mesh); EE_ARGUMENT(overlayMesh);
     ShardMatrix screen, camera, transform;
     ShardVec bias, scale, shift, fogParameters;
     s32 fogColor[4];

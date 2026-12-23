@@ -21,6 +21,7 @@ extern int func_01B01E48(char *, ...);
 
 int shield_break_smoke_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01E48(D_01B02AD0, D_01B00850);
     if (p - D_01B00610 == 0) {
         g_PppCurrentHeapMgr = &D_01B00560;

@@ -41,6 +41,7 @@ extern void g_fn_2ccc8(void *);
 
 void total_annihilation_damage_seq_task(Ctx1C9B8 *ctx)
 {
+    EE_ARGUMENT(ctx);
     u8 pad00[0x10];
     EePtr d[2];
     Obj1C9B8 *o = EE_GET(Obj1C9B8 *, ctx->obj);

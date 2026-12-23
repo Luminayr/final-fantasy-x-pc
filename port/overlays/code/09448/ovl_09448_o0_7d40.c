@@ -44,6 +44,7 @@ extern void yiSetFogColor(int *);
 
 void EgoBgVal_restore(EgoFadeArg *arg)
 {
+    EE_ARGUMENT(arg);
     float one[4] __attribute__((aligned(16)));
     int amb[4] __attribute__((aligned(16)));
 

@@ -22,6 +22,7 @@ int MsSetChrVisible(int);
 
 void scene_actor_set_visible(SceneActor *p)
 {
+    EE_ARGUMENT(p);
     if (p->id != 255) {
         MsSetChrVisible(p->id);
     }

@@ -131,6 +131,7 @@ extern s32 effect_sound_seq_update_2d(SoundSequence *);
 
 SceneParticle *particle_mgr_start(ParticleManager *mgr, SceneParticle *obj, s32 idx, s32 a3, s32 t0, s32 t1, float scale)
 {
+    EE_ARGUMENT(mgr); EE_ARGUMENT(obj);
     obj->position[0] = obj->position[1] = obj->position[2] = 0.0f;
     obj->position[3] = 1.0f;
     obj->scaleX = obj->scaleY = obj->scaleZ = obj->scaleW = scale;
@@ -144,6 +145,7 @@ SceneParticle *particle_mgr_start(ParticleManager *mgr, SceneParticle *obj, s32 
 
 s32 particle_mgr_update_2d_sound(ParticleManager *mgr, void *a1)
 {
+    EE_ARGUMENT(mgr); EE_ARGUMENT(a1);
     float m00[4][4];
     float m40[4][4];
     float v80[4];

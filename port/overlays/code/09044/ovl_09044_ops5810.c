@@ -69,6 +69,7 @@ void opus_screen_dome_draw(P3Thread *, ScriptSub *);
 
 s16 *opus_cmd_screen_dome(P3Thread *th, s16 *pc)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(pc);
     ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
 
     switch ((s16)th->flags & 0xF000) {

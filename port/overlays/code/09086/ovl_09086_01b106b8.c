@@ -18,6 +18,7 @@ extern void EgoNode_attach(Msg106B8 *);
 
 void EgoRtPos_init(Msg106B8 *s0)
 {
+    EE_ARGUMENT(s0);
     EgoNode_attach(s0);
     EE_GET(Node106B8 *, s0->node)->p30 = s0->p08;
     EE_GET(Node106B8 *, s0->node)->p34 = s0->p0C;

@@ -234,6 +234,7 @@ static inline void drawShards(const P4Shard *p, Scratch *s)
 
 void opus_shards_draw(P4Thread *thread, P4List *argument)
 {
+    EE_ARGUMENT(thread); EE_ARGUMENT(argument);
     P4List *list = argument;
     P4Prm *prm = EE_GET(P4Prm *, thread->prm);
     void *local = thread->local;

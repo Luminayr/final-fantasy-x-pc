@@ -188,6 +188,7 @@ extern void EgoBgVal_start_fade_with_threshold(void *);
 
 void energy_ray_camera_task(EePtr *arg0)
 {
+    EE_ARGUMENT(arg0);
     union {
         float v[4];
         EePtr m[2];

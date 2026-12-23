@@ -97,6 +97,7 @@ extern void *particle_mgr_start(void *, P8PObj *, int, int, int, void *, float);
 
 void voodoo_doll_task(void *task)
 {
+    EE_ARGUMENT(task);
     P8Vec mat[4];
     float scale[4];
     int alpha = 128;

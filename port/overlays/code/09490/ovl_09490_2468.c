@@ -265,6 +265,7 @@ static inline void copy_vec(void *dst, void *src)
 
 void reels_status_hit_start(TrailFlight *item, float *rot, s32 idx)
 {
+    EE_ARGUMENT(item); EE_ARGUMENT(rot);
     P8PObj *sub = &item->impact;
 
     particle_mgr_start(&D_01B0B2D0, sub, D_01B00A40[idx], 0, 0, &particle_apply_damage, D_01B00A50[idx]);
@@ -276,6 +277,7 @@ void reels_status_hit_start(TrailFlight *item, float *rot, s32 idx)
 
 void reels_status_ball_flight_task(P8Task *arg0)
 {
+    EE_ARGUMENT(arg0);
     float pos[4];
     TrailFlight *item = EE_GET(void *, arg0->arg.work);
     TrailVolley *blk = &EE_GET(TrailScene *, D_01B0B398)->volley;

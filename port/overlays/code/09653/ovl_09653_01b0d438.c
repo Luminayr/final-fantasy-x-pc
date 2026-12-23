@@ -126,6 +126,7 @@ extern void fn_01b0d5d0(void *);
 
 void EgoGrpPos_visit(CtxD438 *a0)
 {
+    EE_ARGUMENT(a0);
     CtxD438 sub;
     EePtr msg[3];
     NodeD438 *s2 = EE_GET(NodeD438 *, a0->node);
@@ -161,6 +162,7 @@ void EgoGrpPos_visit(CtxD438 *a0)
 
 void EgoGrpPos_push_front(ArgD438 *a0)
 {
+    EE_ARGUMENT(a0);
     NodeD438 *v0 = EE_GET(NodeD438 *, a0->obj);
     NodeD438 *a1 = EE_GET(NodeD438 *, a0->child);
     a1->prev = EE_PUT(v0);
@@ -173,6 +175,7 @@ void EgoGrpPos_push_front(ArgD438 *a0)
 
 void EgoGrpPos_detach(ArgD438 *a0)
 {
+    EE_ARGUMENT(a0);
     NodeD438 *n = EE_GET(NodeD438 *, a0->obj);
     NodeD438 *p = EE_GET(struct NodeD438 *, n->parent);
     if (p != 0) {

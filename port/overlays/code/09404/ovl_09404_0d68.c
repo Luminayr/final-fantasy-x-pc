@@ -25,6 +25,7 @@ void rcef_seq_task_finish(W3Task *);
 
 void mortar_shell_arc_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float p[4];
     float c[4];

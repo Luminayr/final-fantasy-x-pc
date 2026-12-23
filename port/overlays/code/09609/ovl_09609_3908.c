@@ -234,6 +234,7 @@ extern void D_01B071D8(P8PObj *);
 
 void reels_elem_charge_start(EffectScript *arg0)
 {
+    EE_ARGUMENT(arg0);
     FlightScene *work = EE_GET(FlightScene *, D_01B0DF78);
     TrailGroup *blk = &work->group;
     s32 kind = arg0->reg[0].number;

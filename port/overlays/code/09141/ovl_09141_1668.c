@@ -57,6 +57,7 @@ static __inline__ void call_c4b8(void *p0)
 
 void ego_multi_hit_strike_damage_fade_task_095s(Ovl9141Msg1668 *msg)
 {
+    EE_ARGUMENT(msg);
     Ovl9141Eff1668 *eff;
     float t;
 

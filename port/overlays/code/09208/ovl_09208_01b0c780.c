@@ -89,6 +89,7 @@ typedef struct {
 
 void thors_hammer_hits_task(MsgC780 *a0)
 {
+    EE_ARGUMENT(a0);
     union {
         EePtr m0[6];
         struct {

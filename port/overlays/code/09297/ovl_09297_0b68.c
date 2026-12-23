@@ -372,6 +372,7 @@ int sink_death_scene_init(void)
 
 void sink_death_main_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     int a = effect_script_run(&g_7530);
     int b = particle_mgr_update(&g_7590, EE_GET(void *, g_7cf4));
 

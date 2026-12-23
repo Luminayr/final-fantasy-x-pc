@@ -62,6 +62,7 @@ void effect_chr_dispose_with_mgrp(int a0)
 
 void effect_tex_clut_cue_range(struct Oef2Hdr *a0, u16 a1, u16 a2)
 {
+    EE_ARGUMENT(a0);
     op_oef2_tex_clut_cue_multi(a0, a1, a2, 1);
 }
 

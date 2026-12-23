@@ -161,6 +161,7 @@ extern void func_01B0B658(void *);
 
 void holy_scene_task(OvlTask_09190_22f8 *task)
 {
+    EE_ARGUMENT(task);
     OvlStack sk;
     Ovl22f8State *st = (Ovl22f8State *)EE_GET(void *, task->p04);
 

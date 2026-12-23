@@ -141,6 +141,7 @@ void effect_task_free(void *);
 
 void hellbiter_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     int r2;
     int r1;
     Work09393 *w = EE_GET(Work09393 *, D_01B07C10);

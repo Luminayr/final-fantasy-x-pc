@@ -181,6 +181,7 @@ extern s32 Ch_TextureSetImageBase(struct Chr *, s32, s32);
 
 void EgoChrOvr_build_mdc(ModelBuild *arg)
 {
+    EE_ARGUMENT(arg);
     CharacterDraw *o = EE_GET(CharacterDraw *, arg->draw);
     struct Chr *character = EE_GET(struct Chr *, EE_GET(CharacterNode *, o->source)->character);
     int sz;

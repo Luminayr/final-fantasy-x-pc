@@ -287,6 +287,7 @@ void reels_attack_aura_start(void)
 
 void reels_attack_hit_start(BounceFlight *arg0, float *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     P8PObj *w;
     s32 idx;
 
@@ -301,6 +302,7 @@ void reels_attack_hit_start(BounceFlight *arg0, float *arg1)
 
 void reels_attack_ball_rebound_task(P8Task *arg0)
 {
+    EE_ARGUMENT(arg0);
     float t;
     EffectVec prev;
     BounceFlight *obj;
@@ -413,6 +415,7 @@ void reels_attack_ball_rebound_task(P8Task *arg0)
 
 void reels_attack_ball_flight_task(P8Task *arg0)
 {
+    EE_ARGUMENT(arg0);
     EffectVec pos;
     EffectVec rot;
     EffectVec zero;

@@ -72,6 +72,7 @@ extern void particle_slot_update_view_space(void *);
 
 void event_particle_group_update(Obj4500 *a0)
 {
+    EE_ARGUMENT(a0);
     Vec4 pos;
     float mat[4][4];
     float pad_stack[4];

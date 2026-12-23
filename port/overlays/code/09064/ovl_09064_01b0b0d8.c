@@ -13,6 +13,7 @@ extern HeapMgr D_01B004F8;
 
 void scan_ring_part_init(Slot80 *a0)
 {
+    EE_ARGUMENT(a0);
     u32 *p = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B004F4)->parts)));
     g_PppCurrentHeapMgr = &D_01B004F8;
     _pppStartPart(a0, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(p[0]))), 1);

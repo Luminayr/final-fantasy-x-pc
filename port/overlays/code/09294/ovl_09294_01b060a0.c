@@ -122,6 +122,7 @@ static inline void wrap_angle(float *ang, float delta)
 
 void bounce_particle_pool_update(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float m00[4][4];
     float m40[4][4];
     float m80[4][4];

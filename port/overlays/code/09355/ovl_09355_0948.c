@@ -296,6 +296,7 @@ int flan_self_destruct_scene_init(void)
 
 void flan_self_destruct_main_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     if (D_01B05600 > 0) {
         if (--D_01B05600 == 0) {
             effect_target_set_visible(-1, 0);

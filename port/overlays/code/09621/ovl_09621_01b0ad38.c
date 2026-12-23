@@ -178,6 +178,7 @@ extern void EgoBgValL_cleanup(void *);
 
 void EgoBgValL_visit(Ovl9621Ctx *ctx)
 {
+    EE_ARGUMENT(ctx);
     int tmp[4];
     EePtr p10;
     EgoBgValL *node = EE_GET(EgoBgValL *, ctx->node);

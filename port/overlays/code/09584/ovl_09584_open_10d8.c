@@ -79,6 +79,7 @@ void timed_effect_ring_update(void *);
 
 void seymour_pyrefly_chr_fadeout_init(EePtr *p)
 {
+    EE_ARGUMENT(p);
     func_01B023F0(D_01B02788, D_01B00D60);
     Ch_SetTransparent(EE_GET(struct Chr *, *p), 0.0f, 0x14);
 }
@@ -104,12 +105,14 @@ int seymour_pyrefly_bghide_close(void)
 
 void seymour_pyrefly_before_ot_cb(void *arg0, void *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     g_pppPacketPtr = EE_GET(void *, D_01B00910);
     timed_effect_ring_update(D_01B00DA0);
 }
 
 int seymour_pyrefly_dark_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int i;
 
     func_01B023F0(D_01B027A0, D_01B00D60);
@@ -133,6 +136,7 @@ int seymour_pyrefly_dark_init(Slot80 *p)
 
 int seymour_pyrefly_dark_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_002DA610(0, 0);
     op_zbuf_fill(0);
     pppSetMatrix(p);
@@ -149,6 +153,7 @@ int seymour_pyrefly_dark_update(Slot80 *p)
 
 int seymour_pyrefly_dark_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int i;
 
     func_01B023F0(D_01B027C8, D_01B00D60);
@@ -162,6 +167,7 @@ int seymour_pyrefly_dark_close(Slot80 *p)
 
 int seymour_pyrefly_seymour_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B023F0(D_01B027E0, D_01B00D60);
     if (p - D_01B00C60 == 0) {
         g_PppCurrentHeapMgr = &D_01B00928;

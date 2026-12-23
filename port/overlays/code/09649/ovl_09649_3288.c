@@ -203,6 +203,7 @@ extern void hellfire_debris_particle_step(void);
 
 void hellfire_slab_emitter_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     switch (EE_GET(ParticleScene9649 *, D_01B0B1F8)->emitter.phase) {
     case 0:
         func_01B02890();

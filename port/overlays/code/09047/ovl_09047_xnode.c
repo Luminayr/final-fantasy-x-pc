@@ -94,6 +94,7 @@ void func_01B07790(TransformNodeInit *);
 
 void func_01B07610(TransformNodeInit *a)
 {
+    EE_ARGUMENT(a);
     func_01B07790(a);
     ((EgoNode *)EE_GET(void *, a->object))->klass = EE_PUT(&D_01B02670);
 }

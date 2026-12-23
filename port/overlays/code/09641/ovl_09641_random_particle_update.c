@@ -40,6 +40,7 @@ extern u32 MsRnd(void);
 
 void ego_random_debris_particle_step(Model *model)
 {
+    EE_ARGUMENT(model);
     Particle *p = &D_01B1A070[D_01B0ACA0];
     float params[4];
     float *position;

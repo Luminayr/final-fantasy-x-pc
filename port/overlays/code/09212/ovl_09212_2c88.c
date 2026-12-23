@@ -167,6 +167,7 @@ void effect_target_make_scale_rot_mtx(int, void *, void *);
 
 void bahamut_summon_fade_ascent_emitters_step(EffectScript *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *s1 = EE_GET(u8 *, D_01B0A8E8);
     int cnt = a0->reg[0].number;
 

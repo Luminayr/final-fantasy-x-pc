@@ -64,6 +64,7 @@ extern void vec3_add_rotated_offset(void *, void *, void *);
 
 void slice_dice_dash_setup(Sub1CD8 *s)
 {
+    EE_ARGUMENT(s);
     float tmp[4];
     float v10[4];
     float v20[4];

@@ -32,6 +32,7 @@ typedef struct Obj4030_09395 {
 
 int particle_anim_step(Obj4030_09395 *t0)
 {
+    EE_ARGUMENT(t0);
     u32 flags = t0->flags;
 
     if (!(flags & 1)) {

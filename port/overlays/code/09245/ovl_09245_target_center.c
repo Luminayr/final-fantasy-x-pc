@@ -58,5 +58,6 @@ static __inline__ void compute_target_center(CenterCommand *cmd)
 
 void effect_calc_target_group_center(CenterCommand *cmd)
 {
+    EE_ARGUMENT(cmd);
     compute_target_center(cmd);
 }

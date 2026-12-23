@@ -15,6 +15,7 @@ extern void g_fn_6de8(void *);
 
 void EgoTgts_cleanup(ArgE600 *a)
 {
+    EE_ARGUMENT(a);
     EePtr m[4];
     u8 *obj = EE_GET(u8 *, a->obj);
     u8 *p = obj + 0xB0;

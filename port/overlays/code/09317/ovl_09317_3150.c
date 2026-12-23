@@ -110,6 +110,7 @@ extern void EgoListItm_unlink(EePtr *);
 
 void double_reaper_hit_burst_task(EgoTaskCall *call)
 {
+    EE_ARGUMENT(call);
     State3150 *st = EE_GET(void *, call->context);
     union {
         EePtr w[2];

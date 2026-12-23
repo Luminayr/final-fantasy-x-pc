@@ -185,6 +185,7 @@ static inline void copy_qword(void *dst, void *src)
 
 void mesh_draw_two_pass(int unused, MdcHdr *mesh, Matrix model, Matrix normalMatrix, Matrix light, Matrix texture, int litAlpha, int secondAlpha, int winding)
 {
+    EE_ARGUMENT(mesh);
     Matrix screen, camera, transform, lighting;
     Vec neutral, bias, scale;
     u32 color[4];

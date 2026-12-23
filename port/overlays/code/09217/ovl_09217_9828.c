@@ -139,6 +139,7 @@ static __inline__ void call_14820(void *p)
 
 void ego_breath_scene_task(OvlCtx9828 *ctx)
 {
+    EE_ARGUMENT(ctx);
     Slot9828 ha0;
     Slot9828 ha1;
     Slot9828 hv1_a;

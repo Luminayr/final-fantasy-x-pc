@@ -56,6 +56,7 @@ extern int func_01B02430(char *, ...);
 
 int macalania_spring1_legmove_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx;
 
     func_01B02430(D_01B02850, D_01B00C30);
@@ -84,6 +85,7 @@ int macalania_spring1_legmove_init(Slot80 *p)
 
 int macalania_spring1_legmove_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float m0[4][4];
     float m1[4][4];
     float m2[4][4];

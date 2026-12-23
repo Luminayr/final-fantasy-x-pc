@@ -81,6 +81,7 @@ extern s32 particle_mgr_update(void *, void *);
 
 void desperado_main_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     s32 s0 = effect_motion_seq_update(&D_01B06358);
     s32 s1 = effect_motion_seq_update(&D_01B06378);
 

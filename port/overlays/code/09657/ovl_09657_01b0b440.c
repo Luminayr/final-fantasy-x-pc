@@ -32,6 +32,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void thors_hammer_short_camera_start(SceneController *o)
 {
+    EE_ARGUMENT(o);
     Msg3_09657 m;
     m.object = EE_PUT(o);
     m.arg.callback = EE_PUT(func_01B0AA28);

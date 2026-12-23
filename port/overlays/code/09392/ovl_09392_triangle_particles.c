@@ -38,6 +38,7 @@ extern int func_002EFD78(void);
 
 void triangle_particles_init_from_mesh(Mesh *mesh, Particle *p)
 {
+    EE_ARGUMENT(mesh); EE_ARGUMENT(p);
     float xyz[4][4];
     int count = mesh->count;
     Group *group = (Group *)((u8 *)mesh + mesh->groups);

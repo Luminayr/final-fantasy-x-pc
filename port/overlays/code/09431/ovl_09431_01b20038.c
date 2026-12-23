@@ -92,6 +92,7 @@ typedef struct {
 
 void func_01B20038(Arg20038 *a0)
 {
+    EE_ARGUMENT(a0);
     EgoLzr *a2 = EE_GET(EgoLzr *, a0->obj);
     EgoLzr *v1 = EE_GET(EgoLzr *, a0->parent);
 

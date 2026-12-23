@@ -96,6 +96,7 @@ void opus_ovl_boot_debug_direct(int a)
 
 void opus_ovl_part_init_slot(V6HeapOwner *o)
 {
+    EE_ARGUMENT(o);
     { HeapCfg *cfg; int slot; unsigned offset; cfg = EE_GET(HeapCfg *, (o)->u.cfg); BindParticleResources(&(D_01B0BEB0), cfg); g_PppCurrentHeapMgr = &(D_01B0BEB0); slot = opus_ovl_part_find_cfg(EE_GET(HeapCfg *, (o)->u.cfg)); offset = (unsigned int)slot * sizeof(*(D_01B09BB0)); if (slot >= 0 && EE_GET(struct HeapCfg *, (*(EePtr *)((char *)(D_01B09BB0) + (offset)))) == 0) { (*(EePtr *)((char *)(D_01B09BB0) + (offset))) = (o)->u.cfg; _pppInitData(EE_GET(HeapCfg *, (o)->u.cfg), EE_GET(struct T6_PrOps *, (*(EePtr *)((char *)(D_01B00210) + (offset))))); } };
 }
 

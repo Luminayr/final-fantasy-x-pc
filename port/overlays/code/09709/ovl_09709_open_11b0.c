@@ -58,6 +58,7 @@ void lake_build_surface_mtx_bone(float (*)[4], void *, int, float, float);
 
 int macalania_spring2_ripple_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B02170(D_01B02598, D_01B00A90);
     g_PppCurrentHeapMgr = &D_01B00658;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00654)->parts)))[13]))), 1);
@@ -81,6 +82,7 @@ int macalania_spring2_ripple_init(Slot80 *p)
 
 int macalania_spring2_ripple_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float m[4][4];
 
     if (p - D_01B00790 == 0) {

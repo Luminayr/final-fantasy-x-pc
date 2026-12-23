@@ -19,6 +19,7 @@ void scene_actors_place_in_circle(ChrEnt *, int, float *, u16, u16);
 
 void delta_attack_place_targets(ChrEnt *arr, int count, float *base, u16 a3, u16 dir)
 {
+    EE_ARGUMENT(arr); EE_ARGUMENT(base);
     int i;
     ChrEnt *p;
 

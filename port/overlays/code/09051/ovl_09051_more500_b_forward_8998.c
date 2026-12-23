@@ -11,20 +11,24 @@ void func_01B09C20(void *);
 
 void func_01B08998(void *arg)
 {
+    EE_ARGUMENT(arg);
     func_01B097A0(arg);
 }
 
 void func_01B089D0(void *arg)
 {
+    EE_ARGUMENT(arg);
     EgoStdMat_visit(arg);
 }
 
 void func_01B08A08(void *arg)
 {
+    EE_ARGUMENT(arg);
     func_01B09BE0(arg);
 }
 
 void func_01B08A40(void *arg)
 {
+    EE_ARGUMENT(arg);
     func_01B09C20(arg);
 }

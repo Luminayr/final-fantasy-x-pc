@@ -332,6 +332,7 @@ typedef union {
 
 void jecht_shot_scene_task(Task_09621_89b8 *task)
 {
+    EE_ARGUMENT(task);
     void *r2_7_1;
     Reg89B8 a2_reg;
     Reg89B8 r2_4_1;

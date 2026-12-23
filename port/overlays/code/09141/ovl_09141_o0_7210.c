@@ -22,6 +22,7 @@ extern void MsGetChrCenterPos(u8, float *);
 
 void EgoChrPos_visit(Ovl9141Arg7210 *arg)
 {
+    EE_ARGUMENT(arg);
     Ovl9141Data7210 *d;
 
     func_01B074F0(arg);

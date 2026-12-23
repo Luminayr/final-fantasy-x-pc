@@ -151,6 +151,7 @@ extern void EgoListItm_unlink(void *);
 
 void unused_anima_summon_scene_task(Arg7100 *a0)
 {
+    EE_ARGUMENT(a0);
     Work7100 *s5 = EE_GET(Work7100 *, a0->f04);
     u8 *p2830 = D_01B02830;
     EePtr msg[10];

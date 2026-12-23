@@ -293,6 +293,7 @@ typedef union {
 
 void jecht_shot_camera_task(Task_09621_5808 *task)
 {
+    EE_ARGUMENT(task);
     Reg5808 r_2_i;
     Reg5808 p100;
     float r_f1_1;

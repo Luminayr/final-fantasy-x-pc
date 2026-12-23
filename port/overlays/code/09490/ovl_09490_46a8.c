@@ -51,5 +51,6 @@ extern void func_01B03E00(float *);
 
 void func_01B046A8(P8PObj *obj)
 {
+    EE_ARGUMENT(obj);
     func_01B03E00(obj->trans.f);
 }

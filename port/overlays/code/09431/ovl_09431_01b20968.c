@@ -163,6 +163,7 @@ extern EgoClass D_01B19A40;
 
 void func_01B20968(Arg20968 *arg)
 {
+    EE_ARGUMENT(arg);
     Node20968 *node = EE_GET(Node20968 *, arg->node);
     EgoLinkChild(&node->node, EE_GET(EgoNode *, arg->parent));
     node->transform = arg->transform;

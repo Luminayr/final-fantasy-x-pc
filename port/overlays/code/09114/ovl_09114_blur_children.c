@@ -203,6 +203,7 @@ extern void op_packet_add_ot_after_ppp(void *, u32, s32, s32);
 
 void EgdBlur2_visit(EgoIter *arg0)
 {
+    EE_ARGUMENT(arg0);
     EgoIter children[2];
     float mat[4][4];
     BlurParams3D p;

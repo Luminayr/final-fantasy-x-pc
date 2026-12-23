@@ -85,6 +85,7 @@ static __inline__ void call_38310(void *a, void *b)
 
 void boss_fire_burst_start(u8 *ctx, int idx)
 {
+    EE_ARGUMENT(ctx);
     u8 *p5a0 = ctx + 1440;
     u8 *p768;
     u8 *p2ff0;

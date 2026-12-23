@@ -63,6 +63,7 @@ extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
 void pollen_emit_cloud_task(Ovl09421TaskObj *task)
 {
+    EE_ARGUMENT(task);
     Ovl09421Ctx_0f00 *ctx = EE_GET(Ovl09421Ctx_0f00 *, task->w14);
     float *pos2;
     s32 i;

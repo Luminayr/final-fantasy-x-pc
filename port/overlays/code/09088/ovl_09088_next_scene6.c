@@ -44,11 +44,13 @@ void yiSetColorOffset(void *);
 
 void effect_motion_seq_set_speed_battle(MotionSequence *t, int speed)
 {
+    EE_ARGUMENT(t);
     Ch_SetMotionSpeed(effect_chr_get_handle(t->chr), speed);
 }
 
 void effect_motion_seq_end_battle(MotionSequence *t, int mode)
 {
+    EE_ARGUMENT(t);
     MsEffectEndMotion(t->chr, mode);
     t->finished = 1;
 }

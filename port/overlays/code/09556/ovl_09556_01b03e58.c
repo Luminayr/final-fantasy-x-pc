@@ -46,6 +46,7 @@ extern void func_01B0B7B0(void *);
 
 void razzia_sandy_anim_task(Arg3E58 *arg)
 {
+    EE_ARGUMENT(arg);
     Obj3E58 *o = EE_GET(Obj3E58 *, arg->obj);
     Sub3E58 *sub = EE_GET(Sub3E58 *, o->p20);
     u8 pad0[0x10];

@@ -105,6 +105,7 @@ void effect_target_bindeff_on(s32);
 
 EffectScriptWord *effect_script_op_camera_shake(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     float a = (float)(pc[1].fixed) * (1.0f / 4096.0f);
     float b = (float)(pc[2].fixed) * (1.0f / 4096.0f);
     EffectCamera *s = effect_camera_get_slot(pc->cmd.arg);
@@ -114,18 +115,21 @@ EffectScriptWord *effect_script_op_camera_shake(EffectScript *vm, EffectScriptWo
 
 EffectScriptWord *effect_script_op_camera_shake_stop(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_camera_shake_stop(effect_camera_get_slot(pc->cmd.arg));
     return pc + 1;
 }
 
 EffectScriptWord *effect_script_op_screen_focus(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     Sg_SetFocus(pc->cmd.arg, pc[1].value);
     return pc + 2;
 }
 
 EffectScriptWord *effect_script_op_target_bindeff_on(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_target_bindeff_on(pc->signedHalf[1]);
     return pc + 1;
 }

@@ -36,6 +36,7 @@ extern void func_01B0C938(void *);
 
 void razzia_lance_aura_start(Obj4300 *o, void *a1, s32 a2)
 {
+    EE_ARGUMENT(o); EE_ARGUMENT(a1);
     EePtr m[10];
     u8 *psub1B0 = o->sub1B0;
     void *fn = razzia_lance_aura_task;

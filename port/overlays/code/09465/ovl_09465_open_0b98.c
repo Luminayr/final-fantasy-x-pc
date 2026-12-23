@@ -43,6 +43,7 @@ extern float func_002E89C0(float);
 
 void aqua_breath_ring_particle_spawn(RcefObj *o, float ang, int idx, int count)
 {
+    EE_ARGUMENT(o);
     float v0[4];
     float pos[4];
     float vel[4];
@@ -122,6 +123,7 @@ void aqua_breath_ring_particle_spawn(RcefObj *o, float ang, int idx, int count)
 
 void aqua_breath_ring_sweep_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     float pos[4];
     float vel[4];
     float ang;

@@ -10,6 +10,7 @@ extern void effect_target_get_bone_pos(int, int, void *, void *);
 
 void wakizashi_track_sword_bone(Ovl09476Ctx *ctx)
 {
+    EE_ARGUMENT(ctx);
     float v[4];
 
     v[0] = -30.0f;

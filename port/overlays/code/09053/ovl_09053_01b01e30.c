@@ -23,6 +23,7 @@ void effect_targets_get_center_pos(float *);
 
 void effect_targets_get_center_pos(float *out)
 {
+    EE_ARGUMENT(out);
     P7Targets *t = &D_01B005A0;
     float pos[4];
     float z = 0.0f;

@@ -29,6 +29,7 @@ extern void rcefMainKickPar(RcefMainCtx *, RcefObj *, int, int);
 
 void rcef_kick_par_fade_in_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     o->rgba[2] = 1.0f;
@@ -47,6 +48,7 @@ void rcef_kick_par_fade_in_task(W3Task *t)
 
 void rcef_kick_par_fade_out_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int dur = D_01B01AB8 - (D_01B01AB8 / 4);
 
@@ -57,6 +59,7 @@ void rcef_kick_par_fade_out_task(W3Task *t)
 
 void rcef_spark_child_spawn_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float pos[4];
     float vel[4];

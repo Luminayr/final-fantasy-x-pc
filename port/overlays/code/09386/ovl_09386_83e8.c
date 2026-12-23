@@ -81,6 +81,7 @@ extern EgoClass g_ovl_vtbl_3060;
 
 void EgoBonePos_init(Ovl9386Msg83e8 *msg)
 {
+    EE_ARGUMENT(msg);
     EgoNode_attach(msg);
     EE_GET(EgoBonePos *, msg->obj)->f2c = 1.0f;
     EE_GET(EgoBonePos *, msg->obj)->p40 = msg->p08;

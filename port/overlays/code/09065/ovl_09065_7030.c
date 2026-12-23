@@ -33,6 +33,7 @@ typedef struct {
 
 void opus_dissolve_sparks_init(Ovl7030Pool *pool, u32 count)
 {
+    EE_ARGUMENT(pool);
     u32 i;
     Ovl7030Item *it;
 
@@ -49,6 +50,7 @@ void opus_dissolve_sparks_init(Ovl7030Pool *pool, u32 count)
 
 void opus_dissolve_sparks_emit(Ovl7030Pool *pool, float *src, u_long128 *vel)
 {
+    EE_ARGUMENT(pool); EE_ARGUMENT(src); EE_ARGUMENT(vel);
     Ovl7030Item *it;
     u32 c;
 

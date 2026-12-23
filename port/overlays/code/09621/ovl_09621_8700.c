@@ -115,6 +115,7 @@ extern void EgoMovMat_init_scaled(void *);
 
 void jecht_shot_meteor_start(Obj9621 *s0, void *a1, Arg2_09621 *a2, void *a3)
 {
+    EE_ARGUMENT(s0); EE_ARGUMENT(a1); EE_ARGUMENT(a2); EE_ARGUMENT(a3);
     Vec4 v0;
     Vec4 v1;
     Msg10 m1;

@@ -26,6 +26,7 @@ extern void earthquake_yaw_to_dir(float *, int);
 
 void earthquake_debris_emit(float *base)
 {
+    EE_ARGUMENT(base);
     float v[4];
     float w[4];
     int c = 3;

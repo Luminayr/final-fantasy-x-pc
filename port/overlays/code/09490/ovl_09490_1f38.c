@@ -256,6 +256,7 @@ extern int Sg_GetCurExecFrames(void);
 
 void reels_elem_ball_flight_task(P8Task *arg0)
 {
+    EE_ARGUMENT(arg0);
     EffectVec mat[4];
     float pos[4];
     TrailFlight *item = EE_GET(void *, arg0->arg.work);

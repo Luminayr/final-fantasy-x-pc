@@ -224,6 +224,7 @@ void op_packet_add_ot_model(void *, u32, s32, s32);
 
 void EgdBlur_visit(Ovl09086Ctx_09086_01b085a8 *arg0)
 {
+    EE_ARGUMENT(arg0);
     BlurPktParams p;
     s32 dbIdx;
     EgdBlur *node;

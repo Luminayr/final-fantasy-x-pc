@@ -191,6 +191,7 @@ typedef union {
 
 void ego_regurgitate_scene_task(Task_09307_01b02f58 *task)
 {
+    EE_ARGUMENT(task);
     Reg2F58 hv1b;
     Reg2F58 r2;
     Word packet[20];

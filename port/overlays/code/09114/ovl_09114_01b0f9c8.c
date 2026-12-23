@@ -131,5 +131,6 @@ extern EgoClass g_vt_f9c8;
 
 void EgoTbl_init(EgoTblInit *a)
 {
+    EE_ARGUMENT(a);
     EgoAttachBuffer(a, &g_vt_f9c8);
 }

@@ -20,6 +20,7 @@ typedef struct {
 
 void ego_death_burst_wait_task(Arg8488 *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *s3 = EE_GET(u8 *, a0->unk04);
     EePtr p0; EePtr p1; EePtr p2; EePtr p3; EePtr p4; EePtr p5; EePtr p6; EePtr p7;
 

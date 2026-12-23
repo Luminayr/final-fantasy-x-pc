@@ -215,6 +215,7 @@ static __inline__ DrawFrame_09470_4bb0 *draw_frame(DrawFrame_09470_4bb0 *frame)
 
 void EgoChrOvr_visit(Visitor_09470_4bb0 *visitor)
 {
+    EE_ARGUMENT(visitor);
     DrawFrame_09470_4bb0 frame;
     EgoChrOvr *root = EE_GET(EgoChrOvr *, visitor->node);
     EgoChrOvr *node;

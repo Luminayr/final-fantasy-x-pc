@@ -64,21 +64,25 @@ typedef union TtVec { float v[4]; double d[2]; } TtVec;
 
 void mtx_copy_z_axis(float *dst, float *src)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(src);
     sceVu0CopyVector(dst, src + 8);
 }
 
 void mat4_copy_row2(float *dst, float *src)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(src);
     sceVu0CopyVector(dst, src + 8);
 }
 
 void vec3_random_unit(float *v)
 {
+    EE_ARGUMENT(v);
     float divisor = 32767.0f; float half = 0.5f; (v)[0] = ((float)(func_002EFD78() & 0x7FFF) / divisor - half) * 2.0f; (v)[1] = ((float)(func_002EFD78() & 0x7FFF) / divisor - half) * 2.0f; (v)[2] = ((float)(func_002EFD78() & 0x7FFF) / divisor - half) * 2.0f; (v)[3] = 1.0f; sceVu0Normalize((v), (v));
 }
 
 void mtx_make_scale_uniform(float *m, float scale)
 {
+    EE_ARGUMENT(m);
     sceVu0UnitMatrix(m);
     m[10] = scale;
     m[5] = scale;
@@ -87,6 +91,7 @@ void mtx_make_scale_uniform(float *m, float scale)
 
 void vec4_swap(float *a, float *b)
 {
+    EE_ARGUMENT(a); EE_ARGUMENT(b);
     float tmp[4];
 
     sceVu0CopyVector(tmp, a);
@@ -96,6 +101,7 @@ void vec4_swap(float *a, float *b)
 
 void mtx_look_dir(float *m, float *dir)
 {
+    EE_ARGUMENT(m); EE_ARGUMENT(dir);
     float x[4];
     float y[4];
     float z[4];
@@ -115,6 +121,7 @@ void mtx_look_dir(float *m, float *dir)
 
 void mtx_look_at(float *m, float *from, float *to)
 {
+    EE_ARGUMENT(m); EE_ARGUMENT(from); EE_ARGUMENT(to);
     float delta[4];
     float x[4];
     float y[4];
@@ -136,20 +143,24 @@ void mtx_look_at(float *m, float *from, float *to)
 
 float vec3_normalize_len(float *v)
 {
+    EE_ARGUMENT(v);
     float len; float inv; len = (v)[0] * (v)[0] + (v)[1] * (v)[1] + (v)[2] * (v)[2]; func_002ED038(len); len = func_002EC440(func_002E9290(func_002ED038(len))); if (len != 0.0f) { inv = 1.0f / len; (v)[0] = (v)[0] * inv; (v)[1] = (v)[1] * inv; (v)[2] = (v)[2] * inv; } return len;
 }
 
 int func_01B011D0(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
     return 0;
 }
 
 void func_01B01200(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
 }
 
 int func_01B01228(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
     return 0;
 }
 
@@ -179,6 +190,7 @@ void func_01B01280(void)
 
 void timed_effect_ring_init_quiet(TtRing *r, TtEnt *tbl, int n)
 {
+    EE_ARGUMENT(r); EE_ARGUMENT(tbl);
     int i;
 
     func_002EF0D0(r, 0, sizeof(*r));
@@ -192,6 +204,7 @@ void timed_effect_ring_init_quiet(TtRing *r, TtEnt *tbl, int n)
 
 int timed_effect_ring_update(TtRing *r)
 {
+    EE_ARGUMENT(r);
 
     int i;
     int res;
@@ -241,6 +254,7 @@ int timed_effect_ring_update(TtRing *r)
 
 int timed_effect_ring_end_quiet(TtRing *r)
 {
+    EE_ARGUMENT(r);
     int i;
     TtEnt *e;
     TtSlot *sl;

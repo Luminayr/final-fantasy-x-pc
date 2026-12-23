@@ -88,6 +88,7 @@ void effect_set_map_draw_group2(int on)
 
 void effect_get_fog_params(float *out, void *a1)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(a1);
     float t[3];
 
     yiGetFogParam(&t[0], &t[1], &t[2]);
@@ -100,11 +101,13 @@ void effect_get_fog_params(float *out, void *a1)
 
 void effect_sound_cue_range(void *res, int from, int to)
 {
+    EE_ARGUMENT(res);
     op_oef2_sound_cue_multi(res, (u16)from, (u16)to, 1);
 }
 
 void effect_sound_stream_cue(void *res, int idx, int a2)
 {
+    EE_ARGUMENT(res);
     op_oef2_stream_cue(op_oef2_a_get(res, 6, idx), a2, 1);
 }
 
@@ -121,21 +124,25 @@ int effect_sound_cue_poll(void)
 
 void effect_se_play(void *res, int idx, int a, int b)
 {
+    EE_ARGUMENT(res);
     op_oef2_se_on(op_oef2_a_get(res, 6, idx), a, b);
 }
 
 void effect_se_3d_play(void *res, int idx, P8SoundSequence *a, int b)
 {
+    EE_ARGUMENT(res); EE_ARGUMENT(a);
     op_oef2_se_3d_on(op_oef2_a_get(res, 6, idx), a, b);
 }
 
 int effect_se_3d_move(void *res, int idx, P8SoundSequence *a, int b)
 {
+    EE_ARGUMENT(res); EE_ARGUMENT(a);
     return op_oef2_se_3d_move(op_oef2_a_get(res, 6, idx), a, b) == 0;
 }
 
 void effect_sound_seq_init(P8SoundSequence *g, void *resource, P8SeqCmd *commands)
 {
+    EE_ARGUMENT(g); EE_ARGUMENT(resource); EE_ARGUMENT(commands);
     effect_list_init(&g->list);
     g->resource = EE_PUT(resource);
     g->commands = EE_PUT(commands);

@@ -140,6 +140,7 @@ static inline void copy_qword(void *dst, void *src)
 
 void kozuka_draw_env_mesh(struct Chr *unused, MdcHdr *mesh, Matrix model, Matrix texture, u64 tex0, int alpha)
 {
+    EE_ARGUMENT(unused); EE_ARGUMENT(mesh);
     Matrix screen, camera, transform;
     Vec bias, scale;
     u32 color[4];

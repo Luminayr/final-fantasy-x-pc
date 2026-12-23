@@ -7,6 +7,7 @@ extern void func_01B0DF60(void *);
 
 void EgoTgts_cleanup(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     u8 *s3;
     s32 i;
     u8 *p;

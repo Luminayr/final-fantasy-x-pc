@@ -73,6 +73,7 @@ void effect_copy_screen_camera_mtx(void *, void *);
 
 void ribbon_trail_draw(Ribbon *r, RibbonVector *left, RibbonVector *right)
 {
+    EE_ARGUMENT(r); EE_ARGUMENT(left); EE_ARGUMENT(right);
     RibbonVector matrix[4], m1[4], m2[4];
     RibbonVector prev0, prev1, next0, next1, scr0, scr1, scr2, scr3;
     RibbonVector a[9], b[9], color0, color1;

@@ -54,6 +54,7 @@ extern void effect_chr_path_start(P8CharacterPath *, s32, float *, int, float, f
 
 void thwack_return_path_cb(P8CharacterPath *path)
 {
+    EE_ARGUMENT(path);
     float v[4];
     P8CharacterPath *obj;
 

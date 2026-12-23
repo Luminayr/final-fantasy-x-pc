@@ -108,6 +108,7 @@ typedef struct {
 
 void heat_blaster_scene_task(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     Ovl9662Ctx *ctx = (Ovl9662Ctx *)EE_GET(void *, arg[1]);
     Ovl9662Mgr *b10 = (Ovl9662Mgr *)g_9d0;
     u8 *a50 = g_910;

@@ -204,10 +204,12 @@ static inline void ConsumeRingSegments(EgoConsume *arg)
 
 void EgoAncBld_reserve(EgoReservation *a)
 {
+    EE_ARGUMENT(a);
     ReserveRing(a);
 }
 
 void EgoAncBld_pop(EgoConsume *arg)
 {
+    EE_ARGUMENT(arg);
     ConsumeRingSegments(arg);
 }

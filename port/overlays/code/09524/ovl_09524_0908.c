@@ -258,6 +258,7 @@ int baaj_spark_scene_init(void)
 
 void baaj_spark_main_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     int a = effect_script_run(&g_7570);
     int b = particle_mgr_update(&g_7840, EE_GET(void *, g_7884));
 
@@ -272,6 +273,7 @@ void baaj_spark_main_task(P8Task *task)
 
 void baaj_spark_flash_cb(SeqArg9524 *arg)
 {
+    EE_ARGUMENT(arg);
     float v0[4];
     float v1[4];
     SubObj9524 *obj = &g_objs[arg->w2c];

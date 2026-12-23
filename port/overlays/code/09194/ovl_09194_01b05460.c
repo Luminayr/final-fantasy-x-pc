@@ -47,6 +47,7 @@ extern void EgoListItm_unlink(void *);
 
 void energy_ray_beam_motion_task(Arg5460 *a0)
 {
+    EE_ARGUMENT(a0);
     float v[4];
     EePtr m1;
     EePtr m2;

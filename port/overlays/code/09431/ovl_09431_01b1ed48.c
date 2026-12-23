@@ -129,6 +129,7 @@ extern void effect_clear_screen_offset(EePtr *);
 
 void EgoShake_visit(Visit1ED48 *v)
 {
+    EE_ARGUMENT(v);
     EgoShake *self = EE_GET(EgoShake *, v->node);
     EgoShake *cur;
 

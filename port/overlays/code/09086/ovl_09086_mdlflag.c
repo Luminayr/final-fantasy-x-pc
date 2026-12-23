@@ -33,6 +33,7 @@ void EgoBgVal_start_fade(LightFadeSetup *);
 
 void EgoBgVal_start_fade_with_threshold(LightFadeWithThreshold *ref)
 {
+    EE_ARGUMENT(ref);
     EgoBgVal_start_fade(&ref->fade);
     EE_GET(ModelLight *, ref->fade.object)->flags = EE_GET(ModelLight *, ref->fade.object)->flags | 4;
     EE_GET(ModelLight *, ref->fade.object)->endThreshold = ref->endThreshold;

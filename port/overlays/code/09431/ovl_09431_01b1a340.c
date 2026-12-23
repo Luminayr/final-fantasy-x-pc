@@ -228,6 +228,7 @@ extern void func_01B2CCC8(void *);
 
 void total_annihilation_bolt_task(ArgA340 *arg)
 {
+    EE_ARGUMENT(arg);
     ArgA340 *arg_r = arg;
     ObjA340 *o = EE_GET(ObjA340 *, arg_r->obj);
     EePtr m0[4];

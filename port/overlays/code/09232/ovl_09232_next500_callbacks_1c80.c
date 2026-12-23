@@ -9,6 +9,7 @@ void _pppAllFreePObject(void *);
 
 int particle_free_pobject_done(void *p)
 {
+    EE_ARGUMENT(p);
     g_PppCurrentHeapMgr = D_01B00808;
     _pppAllFreePObject(p);
     return 1;

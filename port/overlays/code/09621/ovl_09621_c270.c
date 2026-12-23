@@ -109,6 +109,7 @@ typedef struct {
 
 int EgoCam_init_no_pause(ArgC270 *arg)
 {
+    EE_ARGUMENT(arg);
     EgoCam *s0 = EE_GET(EgoCam *, arg->obj);
     EgoCam *parent = EE_GET(EgoCam *, arg->parent);
     u8 *p;

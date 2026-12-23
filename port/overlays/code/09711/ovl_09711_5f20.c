@@ -45,6 +45,7 @@ void scene_sprite_step_anim(void *, void *);
 
 void scene_sprite_pool_spawn_on_bones(ChrMin_09711_5f20 *c, int a1, int n, float scale)
 {
+    EE_ARGUMENT(c);
     int nbones;
     PartEnt_09711_5f20 *p;
     float r;

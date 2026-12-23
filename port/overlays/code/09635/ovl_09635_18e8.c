@@ -30,6 +30,7 @@ void hellbiter_set_target_yaw(float a0)
 
 void hellbiter_target_get_pos(int a0, float *a1, int a2)
 {
+    EE_ARGUMENT(a1);
     float tmp[4];
     void *chr;
     float h;

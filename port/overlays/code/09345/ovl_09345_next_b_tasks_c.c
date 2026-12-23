@@ -27,6 +27,7 @@ void all_attack_task_end_seq(W3Task *);
 
 void all_attack_recover_motion_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster=g_RcefMainCaster;
     rcefSetMotion(caster,0xb2);
     rcefTaskSetSeq(t,all_attack_finish_seq);
@@ -36,6 +37,7 @@ void all_attack_recover_motion_seq(W3Task *t)
 
 void all_attack_finish_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefResetCasterMotion();
     rcefTaskSetSeq(t,all_attack_task_end_seq);
     rcefTaskCallSeq(t,rcefTaskWaitOnlyTaskSeq);
@@ -43,5 +45,6 @@ void all_attack_finish_seq(W3Task *t)
 
 void all_attack_task_end_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }

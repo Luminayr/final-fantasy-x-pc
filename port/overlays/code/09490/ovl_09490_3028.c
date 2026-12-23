@@ -205,6 +205,7 @@ void reels_attack_volley_init(void)
 
 void particle_fade_out_60f_tick(P8PObj *elem)
 {
+    EE_ARGUMENT(elem);
     s32 t = elem->param.countdown - 1;
     s32 val;
 

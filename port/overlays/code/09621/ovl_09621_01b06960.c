@@ -19,6 +19,7 @@ extern u8 D_01B00B80[];
 
 void jecht_shot_camera_start(S6960Obj *a0, void *a1, void *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     EePtr m[4];
 
     m[0] = EE_PUT(a0);

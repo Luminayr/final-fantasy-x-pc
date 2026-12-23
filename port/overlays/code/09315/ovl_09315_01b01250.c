@@ -91,6 +91,7 @@ extern void effect_target_get_bone_pos(int, int, float *, void *);
 
 void karma_trail_anchor_bone24_cb(HazeParticle *particle)
 {
+    EE_ARGUMENT(particle);
     float v[4];
 
     v[0] = -2000.0f;

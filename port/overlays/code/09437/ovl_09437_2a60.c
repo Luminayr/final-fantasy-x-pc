@@ -11,6 +11,7 @@ extern float effect_camera_get_depth_scale(void);
 
 void blitz_ace_speedlines_update(u8 *s2)
 {
+    EE_ARGUMENT(s2);
     float m0[4][4];
     float m1[4][4];
     float v[4];

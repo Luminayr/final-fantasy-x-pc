@@ -170,6 +170,7 @@ static inline void add_angle(float *dst, float delta)
 
 void tornado_targets_drop_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float mat[4][4];
     float v0[4];
     float v1[4];

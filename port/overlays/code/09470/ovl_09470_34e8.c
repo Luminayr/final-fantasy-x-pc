@@ -111,6 +111,7 @@ extern u8 D_01B008B8;
 
 void vitality_chr_aura_task(Arg34E8 *s4)
 {
+    EE_ARGUMENT(s4);
     Obj34E8 *s3 = EE_GET(Obj34E8 *, s4->p04);
 
 retry:
@@ -177,6 +178,7 @@ retry:
 
 void vitality_chr_aura_start(Obj34E8 *s0, void *s2, void *s7, void *fp)
 {
+    EE_ARGUMENT(s0); EE_ARGUMENT(s2); EE_ARGUMENT(s7); EE_ARGUMENT(fp);
     u8 *s1;
     u8 *s6 = s0->sub140;
     u8 *s5 = s0->sub110;

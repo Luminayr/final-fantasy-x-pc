@@ -8,6 +8,7 @@ typedef struct {
 
 void EgoCam_set_target_damp(Arg0DA0_09621_be20 *a)
 {
+    EE_ARGUMENT(a);
     u8 *p = EE_GET(u8 *, a->obj);
     p[0x139] = 0;
     *(float *)(p + 0x64) = a->val;

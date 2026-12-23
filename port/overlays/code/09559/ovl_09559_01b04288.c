@@ -81,6 +81,7 @@ void effect_camera_depth_step_table_eased(CameraDepth *, float *);
 
 void effect_camera_depth_step_checked(CameraDepth *a0, float *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     switch (a0->mode) {
         case 0:
             break;
@@ -103,6 +104,7 @@ void effect_camera_depth_step_checked(CameraDepth *a0, float *a1)
 
 void effect_camera_depth_step_table(CameraDepth *a0, float *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     float *p = EE_GET(float *, a0->values);
     if (--a0->remaining != 0) {
         a0->phase += a0->step;
@@ -116,6 +118,7 @@ void effect_camera_depth_step_table(CameraDepth *a0, float *a1)
 
 void effect_camera_depth_step_table_eased(CameraDepth *a0, float *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     float *p = EE_GET(float *, a0->values);
     if (--a0->remaining != 0) {
         float *q;
@@ -136,6 +139,7 @@ void effect_camera_depth_step_table_eased(CameraDepth *a0, float *a1)
 
 void effect_camera_shake_apply(SceneCamera *a0)
 {
+    EE_ARGUMENT(a0);
     CameraShake *r = &a0->shake;
     int i;
     int j;

@@ -14,6 +14,7 @@ extern FrameParticle *regurgitate_debris_alloc(void);
 
 void regurgitate_debris_emit(float *base, int n, float k0, float k1)
 {
+    EE_ARGUMENT(base);
     int c = n - 1;
     FrameParticle *p;
     float r;

@@ -248,6 +248,7 @@ extern void sceVu0CopyVector(void *, void *);
 
 void ixion_summon_spawn_particles_step(EgoIter *arg)
 {
+    EE_ARGUMENT(arg);
     float mat[4][4];
     float mtx[4][4];
     EgoReservation spawn;

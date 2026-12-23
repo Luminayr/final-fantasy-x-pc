@@ -19,6 +19,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void anima_summon_event_scene_start(Work7DF8 *w)
 {
+    EE_ARGUMENT(w);
     EePtr m[3];
 
     m[0] = EE_PUT(w->sub);

@@ -44,6 +44,7 @@ extern void effect_apply_damage(s32, s32);
 
 s32 particle_mgr_free_all(ObjBB60 *a0)
 {
+    EE_ARGUMENT(a0);
     s32 cnt = 0;
     ListBB60 *s1 = &a0->list;
     ObjBB60 *s0;
@@ -64,11 +65,13 @@ s32 particle_mgr_free_all(ObjBB60 *a0)
 
 u8 *particle_mgr_get_resource(ObjBB60 *a0, s32 a1)
 {
+    EE_ARGUMENT(a0);
     return EE_GET(u8 *, a0->f20) + a1 * 32;
 }
 
 s32 *particle_mgr_get_shape_anim(ObjBB60 *a0, s32 a1)
 {
+    EE_ARGUMENT(a0);
     return EE_GET(s32 *, a0->f24) + a1;
 }
 
@@ -84,16 +87,19 @@ void effect_apply_damage_all_no_motion(void)
 
 void particle_apply_damage(ObjBB60 *a0)
 {
+    EE_ARGUMENT(a0);
     effect_apply_damage(a0->f120, 0);
 }
 
 void particle_apply_hit_motion_only(ObjBB60 *a0)
 {
+    EE_ARGUMENT(a0);
     effect_apply_damage(a0->f120, 8);
 }
 
 void particle_apply_damage_no_motion(ObjBB60 *a0)
 {
+    EE_ARGUMENT(a0);
     effect_apply_damage(a0->f120, 2);
 }
 
@@ -116,6 +122,7 @@ u16 effect_list_pool_free_count(void)
 
 void effect_list_init(u32 *a0)
 {
+    EE_ARGUMENT(a0);
     a0[2] = 0;
     a0[1] = 0;
     a0[0] = 0;

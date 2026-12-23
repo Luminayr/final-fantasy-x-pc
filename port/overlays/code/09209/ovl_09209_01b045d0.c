@@ -30,6 +30,7 @@ void diamond_dust_shatter_stop(void)
 
 void diamond_dust_focus_to_cam_local(float *out)
 {
+    EE_ARGUMENT(out);
     float mtx[16];
     OvlState_09209_01b045d0 *s = EE_GET(OvlState_09209_01b045d0 *, D_01B0BD58);
 

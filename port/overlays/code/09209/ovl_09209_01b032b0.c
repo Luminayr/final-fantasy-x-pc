@@ -102,5 +102,6 @@ void diamond_dust_shiva_aura_start(void)
 
 void diamond_dust_track_hand_pos(P8PObj *it)
 {
+    EE_ARGUMENT(it);
     diamond_dust_get_hand_pos(&it->trans.f);
 }

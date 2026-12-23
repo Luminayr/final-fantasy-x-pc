@@ -173,6 +173,7 @@ extern void func_01B04870(EgoChrSlotArg *);
 
 void EgoTgts_init(EgoTgtsInit *arg)
 {
+    EE_ARGUMENT(arg);
     EgoChrSlotArg msg;
     EgoTgts *group = EE_GET(EgoTgts *, arg->group);
     EgoNode *parent = EE_GET(EgoNode *, arg->parent);

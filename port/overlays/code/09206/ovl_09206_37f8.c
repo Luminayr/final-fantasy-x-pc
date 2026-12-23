@@ -219,6 +219,7 @@ extern void MsEffectTerminate(int);
 
 void shiva_summon_particle_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     MeshEffect09206 *w = EE_GET(MeshEffect09206 *, D_01B0C888);
     if (particle_mgr_update(&D_01B0C700, EE_GET(void *, D_01B0C744)) == 1 && w->finished == 1) {
         MsEffectTerminate(D_01B0C6F8);

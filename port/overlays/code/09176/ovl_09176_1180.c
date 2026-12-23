@@ -157,6 +157,7 @@ extern void animated_trail_draw(AnimatedTrail *, void *, void *);
 
 void drain_beam_flight_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     sceVu0FMATRIX mat;
     sceVu0FVECTOR pos;
     BeamWork *work = EE_GET(void *, task->arg.work);

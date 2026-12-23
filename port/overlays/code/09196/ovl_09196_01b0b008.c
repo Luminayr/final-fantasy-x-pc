@@ -178,5 +178,6 @@ static inline void ReserveRing(EgoReservation *a)
 
 void EgoRing_reserve_full_wrap(EgoReservation *a)
 {
+    EE_ARGUMENT(a);
     ReserveRing(a);
 }

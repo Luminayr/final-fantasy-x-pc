@@ -33,6 +33,7 @@ extern u8 draws_sword_aura_fp_task[];
 
 void draws_sword_aura_fp_start(Obj32E8 *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr msg[4];
     EePtr msg2[6];
 

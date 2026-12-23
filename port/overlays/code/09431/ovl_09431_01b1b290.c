@@ -220,6 +220,7 @@ static __inline__ void call_func_01B2CCC8(void *a)
 
 void total_annihilation_orb_trail_task(PositionTrailTask *task)
 {
+    EE_ARGUMENT(task);
     struct {
         u8 pad00[0x80];
         Vector basis[4], matrix[4], current, previous, difference, next, color, colorStep;

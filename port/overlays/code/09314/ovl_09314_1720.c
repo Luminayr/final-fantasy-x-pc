@@ -46,11 +46,13 @@ extern s32 effect_apply_damage(s32, s32);
 
 void mana_beam_sync_caster_yaw(ObjC4 *s0)
 {
+    EE_ARGUMENT(s0);
     s0->fC4 = effect_target_get_yaw(-1);
 }
 
 void mana_beam_start_charge_sparks(Arg2C *s0)
 {
+    EE_ARGUMENT(s0);
     Node14 *n = effect_task_alloc(mana_beam_charge_sparks_task);
     n->p14.i = s0->w2C;
     effect_task_enqueue(n);
@@ -58,6 +60,7 @@ void mana_beam_start_charge_sparks(Arg2C *s0)
 
 void mana_beam_apply_hit(Arg2C *s2)
 {
+    EE_ARGUMENT(s2);
     s32 s1 = s2->w2C;
     Pair8_09314_1720 *s0;
     Node14 *n;
@@ -76,5 +79,6 @@ void mana_beam_apply_hit(Arg2C *s2)
 
 void mana_beam_face_target(Arg2C *a0)
 {
+    EE_ARGUMENT(a0);
     effect_caster_face_target(a0->w2C, a0->w30, a0->w34);
 }

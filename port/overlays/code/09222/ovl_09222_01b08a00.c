@@ -8,6 +8,7 @@ static inline float vu0m_len_xz(Vu0Vec v)
 
 float vu0_vec3_length_xz(void *a0)
 {
+    EE_ARGUMENT(a0);
     float ret;
     int v0;
 

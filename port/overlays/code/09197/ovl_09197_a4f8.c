@@ -223,10 +223,12 @@ extern EgoClass D_01B08C10;
 
 void EgoRing_init(EgoRingInit *a)
 {
+    EE_ARGUMENT(a);
     EgoAttachRing(a, &D_01B08C10);
 }
 
 void EgoRing_reserve(EgoReservation *a)
 {
+    EE_ARGUMENT(a);
     ReserveRing(a);
 }

@@ -22,6 +22,7 @@ extern u8 D_01B00B80[];
 
 void jecht_shot_caster_motion_start(S7438Obj *a0, void *a1, void *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     u8 pad00[0x10];
     EePtr m[4];
     EePtr *s1 = m;

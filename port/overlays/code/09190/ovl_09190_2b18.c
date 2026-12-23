@@ -95,6 +95,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void holy_scene_start(EgoEffInit9190 *eff)
 {
+    EE_ARGUMENT(eff);
     EePtr msg[3];
 
     msg[0] = EE_PUT(eff);

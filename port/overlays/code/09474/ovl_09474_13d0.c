@@ -10,6 +10,7 @@ static inline float lerp(float a, float b, float t)
 
 void warp_grid_build_uvs(float *out, float arg)
 {
+    EE_ARGUMENT(out);
     float y = 0.0f;
     float s_arg = func_002E89C0(arg);
     int i;

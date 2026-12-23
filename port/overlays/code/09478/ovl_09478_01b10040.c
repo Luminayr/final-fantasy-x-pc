@@ -18,6 +18,7 @@ extern void sceVu0RotTransPers(s32 *, float (*)[4], float *, s32);
 
 void effect_project_target_to_screen(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     float m0[4][4];
     float m1[4][4];
     float m2[4][4];

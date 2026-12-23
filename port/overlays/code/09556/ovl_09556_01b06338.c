@@ -118,6 +118,7 @@ extern EgoClass g_sym_37c0;
 
 void EgoMovMat_init(Msg6338 *msg)
 {
+    EE_ARGUMENT(msg);
     EgoMovMat *n = EE_GET(EgoMovMat *, msg->p0);
     EgoMovMat *parent = EE_GET(EgoMovMat *, msg->p4);
     void *m60;

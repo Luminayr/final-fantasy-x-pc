@@ -77,6 +77,7 @@ extern void EgoIVec_init(Ovl9141Arg8398 *);
 
 void EgoChrAng_init(Ovl9141Arg8398 *arg)
 {
+    EE_ARGUMENT(arg);
     EgoIVec_init(arg);
     EE_GET(EgoChrAng *, arg->p)->klass = EE_PUT(&D_01B01110);
     EE_GET(EgoChrAng *, arg->p)->w20 = 0;

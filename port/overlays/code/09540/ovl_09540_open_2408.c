@@ -23,6 +23,7 @@ int func_01B02FE0(char *, ...);
 
 int kilika_port_splash_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx;
     float s;
 

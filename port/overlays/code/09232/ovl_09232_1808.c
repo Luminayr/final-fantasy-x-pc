@@ -52,6 +52,7 @@ extern void mtx_look_dir(void *, void *);
 
 s32 doom_finger_beam_part0_update(Slot80 *s4)
 {
+    EE_ARGUMENT(s4);
     float m1[16];
     float m2[16];
     float v1[4];

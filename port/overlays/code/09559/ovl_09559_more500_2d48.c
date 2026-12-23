@@ -63,5 +63,6 @@ typedef struct {
 
 void effect_camera_shake_stop(SceneCamera *p)
 {
+    EE_ARGUMENT(p);
     p->mode = 0;
 }

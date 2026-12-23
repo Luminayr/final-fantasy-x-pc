@@ -63,6 +63,7 @@ extern void func_01B0F910(void *);
 
 void razzia_target_hit_task(Arg5478 *arg)
 {
+    EE_ARGUMENT(arg);
     void *r3;
     void *r4;
     s32 r5;

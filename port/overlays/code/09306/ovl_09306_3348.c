@@ -15,6 +15,7 @@ extern void func_01B04948(EePtr *);
 
 void EgoTgts_cleanup_simple(Arg3348 *a)
 {
+    EE_ARGUMENT(a);
     Obj3348 *o = EE_GET(Obj3348 *, a->obj);
     int i;
     EePtr ptr;

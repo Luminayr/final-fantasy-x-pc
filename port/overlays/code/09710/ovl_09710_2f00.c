@@ -54,6 +54,7 @@ extern void func_01B04860(void *, float);
 
 int macalania_spring3_s3_move_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03970(D_01B04D90, D_01B012C0);
     g_PppCurrentHeapMgr = &D_01B00808;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00800)->parts)))[4]))), 1);
@@ -72,6 +73,7 @@ int macalania_spring3_s3_move_init(Slot80 *p)
 
 int macalania_spring3_s3_move_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float m0[4][4];
     float m1[4][4];
     float m2[4][4];

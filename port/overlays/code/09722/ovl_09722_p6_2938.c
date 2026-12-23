@@ -23,6 +23,7 @@ extern void EgoListItm_unlink(void *);
 
 void ego_multi_hit_strike_damage_task_07s(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     u8 *ctx = (u8 *)EE_GET(void *, arg[1]);
     *(float *)(ctx + 720) += 1.0f / 30.0f;
     switch (*(int *)(ctx + 732)) {

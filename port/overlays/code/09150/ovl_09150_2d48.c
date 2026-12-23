@@ -106,6 +106,7 @@ void sceVu0SubVector(void *, void *, void *);
 
 void EgoFlash_start_fade(ColorTransitionMessage *message)
 {
+    EE_ARGUMENT(message);
     ColorTransition *transition = EE_GET(ColorTransition *, message->transition);
 
     sceVu0SubVector(&transition->delta, &transition->target, &transition->current);

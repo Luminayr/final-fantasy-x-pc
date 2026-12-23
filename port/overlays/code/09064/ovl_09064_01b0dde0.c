@@ -48,6 +48,7 @@ extern u128 g_GsEnvInitPacket[];
 
 void scan_dma_draw_tint_rect(PktDDE0 *pkt, u32 r, u32 g, u32 b, u32 a, float x0, float y0, float x1, float y1)
 {
+    EE_ARGUMENT(pkt);
     s32 idx;
     u8 *db = (u8 *)Sg_GetDBuffDC(&idx);
     u8 *env;

@@ -232,6 +232,7 @@ extern void vec3_add_rotated_offset(float *, float *, float *);
 
 void reels_attack_throw_step_selected(EffectScript *a0)
 {
+    EE_ARGUMENT(a0);
     float v00[4];
     float v10[4];
     float v20[4];
@@ -301,6 +302,7 @@ void reels_attack_throw_step_selected(EffectScript *a0)
 
 void reels_attack_wait_done(EffectScript *a0)
 {
+    EE_ARGUMENT(a0);
     BurstGroup *subC = &EE_GET(Scene9688 *, D_01B0DCA8)->subC;
     if (subC->count == subC->completed) {
         subC->done = 1;

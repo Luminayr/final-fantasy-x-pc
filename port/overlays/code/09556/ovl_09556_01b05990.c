@@ -168,6 +168,7 @@ extern void EgoBgVal_start_fade_with_threshold(void *);
 
 void razzia_scene_task(Arg5990 *arg)
 {
+    EE_ARGUMENT(arg);
     Obj5990 *o = EE_GET(Obj5990 *, arg->obj);
     float vec[4];
     union {

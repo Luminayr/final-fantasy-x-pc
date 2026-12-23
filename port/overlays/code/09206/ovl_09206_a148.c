@@ -24,6 +24,7 @@ void sceVu0InterVectorXYZ(float *, EffectVec *, EffectVec *, float);
 
 void effect_camera_track_step_lerp(EffectTrack *s, float *dst)
 {
+    EE_ARGUMENT(s); EE_ARGUMENT(dst);
     s->pos += s->step;
     if (s->pos < 1.0f) {
         sceVu0InterVectorXYZ(dst, &s->to, &s->from, s->pos);
@@ -35,6 +36,7 @@ void effect_camera_track_step_lerp(EffectTrack *s, float *dst)
 
 void effect_camera_track_step_vel(EffectTrack *s, float *dst)
 {
+    EE_ARGUMENT(s); EE_ARGUMENT(dst);
     vu0m_add(&s->from, &s->from, &s->to, 3);
 
     vu0m_add(dst, dst, &s->from, 3);

@@ -58,11 +58,13 @@ struct Chr;
 
 void EgoChrOvr_mark_done(EePtr *a0)
 {
+    EE_ARGUMENT(a0);
     EE_GET(NodeCE90 *, (*a0))->fA4 |= 0x10;
 }
 
 void EgoChrOvr_set_fade_range(MsgCEA8 *a0)
 {
+    EE_ARGUMENT(a0);
     NodeCE90 *n = EE_GET(NodeCE90 *, a0->node);
 
     n->f80 = a0->f04;
@@ -74,6 +76,7 @@ void EgoChrOvr_set_fade_range(MsgCEA8 *a0)
 
 void EgoChrOvr_build_mdc(MsgCEE0 *a0)
 {
+    EE_ARGUMENT(a0);
     NodeCE90 *s2 = EE_GET(NodeCE90 *, a0->node);
     void *s1 = EE_GET(void *, EE_GET(ChrCE90 *, s2->p68)->p58);
     int v1 = op_mdc_size_get(s1, a0->f14, 0);

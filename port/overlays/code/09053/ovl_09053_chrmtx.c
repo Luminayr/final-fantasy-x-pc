@@ -91,6 +91,7 @@ void sceVu0LightColorMatrix(P8Mtx *, P8Vec *, P8Vec *, P8Vec *, P8Vec *);
 
 void effect_target_make_scale_rot_mtx(int id, P8Mtx *m, float *rot)
 {
+    EE_ARGUMENT(m); EE_ARGUMENT(rot);
     effect_target_make_scale_mtx(id, m);
     sceVu0RotMatrixZ(m, m, rot[2]);
     sceVu0RotMatrixX(m, m, rot[0]);
@@ -99,16 +100,19 @@ void effect_target_make_scale_rot_mtx(int id, P8Mtx *m, float *rot)
 
 void effect_target_get_root_light_mtx(int id, void *v)
 {
+    EE_ARGUMENT(v);
     Ch_GetRootLightMatrix(effect_target_get_handle(id), v);
 }
 
 void effect_get_light_dir_mtx(P8Mtx *dst)
 {
+    EE_ARGUMENT(dst);
     sceVu0CopyMatrix(dst, Sg_GetLightDirMatrix());
 }
 
 void effect_get_light_color_mtx(P8Mtx *out)
 {
+    EE_ARGUMENT(out);
     P8Mtx m;
 
     Sg_LightGetColor(0, &m.r[0]);
@@ -132,6 +136,7 @@ void effect_target_set_texture_base(int id, int image, int clut)
 
 void effect_motion_seq_init(int id, P8Motion *r, const P8MotCmd *cmds)
 {
+    EE_ARGUMENT(r); EE_ARGUMENT(cmds);
     r->cmds = EE_PUT(cmds);
     r->id = id;
     r->slot = effect_target_get_chr_id(id);
@@ -149,6 +154,7 @@ void effect_motion_seq_init(int id, P8Motion *r, const P8MotCmd *cmds)
 
 void effect_motion_seq_init_sys(int id, P8Motion *r, const P8MotCmd *cmds)
 {
+    EE_ARGUMENT(r); EE_ARGUMENT(cmds);
     effect_motion_seq_init(-1, r, cmds);
     r->kind = 2;
     r->handle.chr = EE_PUT(effect_target_get_handle(id));

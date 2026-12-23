@@ -226,6 +226,7 @@ static inline void section(Vec *delta, Vec *side, const Vec *next, const Vec *pr
 
 void EgoLzr_draw_gap_trail(TrailEffect *e, int unused)
 {
+    EE_ARGUMENT(e);
     Vec tip, prev, next, delta, side, center, edge, older;
     TrailQuery q;
     Matrix world, view, override;

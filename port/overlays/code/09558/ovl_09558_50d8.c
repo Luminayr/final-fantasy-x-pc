@@ -370,6 +370,7 @@ extern void EgoListItm_unlink(void *);
 
 void passado_scene_task(SceneTask_09558_50d8 *a0)
 {
+    EE_ARGUMENT(a0);
     u32 r_3_1;
 
     u8 pad00[0x10];

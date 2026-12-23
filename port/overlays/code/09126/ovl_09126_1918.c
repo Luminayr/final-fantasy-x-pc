@@ -54,6 +54,7 @@ extern ObjC30_09126_1918 D_01B00C30;
 
 void fira_single_task(Task9126_09126_1918 *a0)
 {
+    EE_ARGUMENT(a0);
     ObjC30_09126_1918 *o = &D_01B00C30;
     Work9126_09126_1918 *w = EE_GET(Work9126_09126_1918 *, a0->work);
     float t;

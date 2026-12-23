@@ -39,6 +39,7 @@ void sceVu0InversMatrix(void *, void *);
 
 void particle_model_inv_cam_mtx(ParticleModel *model)
 {
+    EE_ARGUMENT(model);
     float m0[4][4];
     float m1[4][4];
 

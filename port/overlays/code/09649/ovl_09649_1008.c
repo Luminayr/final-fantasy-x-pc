@@ -303,6 +303,7 @@ extern s32 effect_script_run(EffectScript *);
 
 void hellfire_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     ParticleScene9649 *s0 = EE_GET(ParticleScene9649 *, D_01B0B1F8);
 
     shape_draw_work_reset();

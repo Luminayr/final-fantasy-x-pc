@@ -29,6 +29,7 @@ void func_01B03778(char *, ...);
 
 int celestial_mirror_flash2_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int slot;
 
     func_01B03748(D_01B03B50, D_01B012A0);

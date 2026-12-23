@@ -121,6 +121,7 @@ static inline void call_eb28(int x)
 
 void fire_fury_burst_task(OvlTask_09537_57d8 *task)
 {
+    EE_ARGUMENT(task);
     EePtr args[10];
     OvlSlot_09537_57d8 *st = (OvlSlot_09537_57d8 *)EE_GET(void *, task->p04);
     int i;

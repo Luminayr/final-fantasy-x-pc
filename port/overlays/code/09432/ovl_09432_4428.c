@@ -47,6 +47,7 @@ extern EePtr D_01B0FA7C;
 
 void ego_spark_spawn(OvlObj4428 *obj, void *a1, float f12)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(a1);
     union {
         EePtr w[10];
         struct {

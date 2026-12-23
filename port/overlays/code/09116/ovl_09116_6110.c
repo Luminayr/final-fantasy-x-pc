@@ -40,6 +40,7 @@ extern void effect_task_free(P8Task *);
 
 void effect_screen_fade_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     P8Fade *f = EE_GET(void *, t->arg.work);
     float col[4];
     int bg[4];

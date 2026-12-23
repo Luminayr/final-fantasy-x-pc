@@ -159,6 +159,7 @@ void bribe_flee_start(void)
 
 void bribe_flee_task(void *task)
 {
+    EE_ARGUMENT(task);
     float pos[4];
     float t;
 

@@ -33,6 +33,7 @@ void all_attack_ready_seq(W3Task *);
 
 void all_attack_init_targets_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     float p0[4];
     float p1[4];
     float vx[4];

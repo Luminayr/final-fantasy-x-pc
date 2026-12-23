@@ -161,6 +161,7 @@ extern void MsScreenOffset(float, float);
 
 void anima_summon_event_camera_task(Arg5EC8 *arg0)
 {
+    EE_ARGUMENT(arg0);
     u8 *p180;
     union {
         EePtr p[10];

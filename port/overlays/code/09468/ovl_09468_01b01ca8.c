@@ -189,6 +189,7 @@ static __inline__ void calc_center(float *dst)
 
 void sunburst_scene_task(Task_09468_01b01ca8 *task)
 {
+    EE_ARGUMENT(task);
     TargetGroup_09468_01b01ca8 *group = &D_01B00C20;
     Scene_09468_01b01ca8 *scene = EE_GET(Scene_09468_01b01ca8 *, task->scene);
     int i, j;

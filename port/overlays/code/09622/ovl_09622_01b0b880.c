@@ -233,6 +233,7 @@ extern void func_01B14E08(void *);
 
 void power_wave_dual_beam_start(PairedEffect *s0, EgoPairActor *a1, EgoPairActor *a2, s32 fp, EgoVec *t0)
 {
+    EE_ARGUMENT(s0); EE_ARGUMENT(a1); EE_ARGUMENT(a2); EE_ARGUMENT(t0);
     EePtr args[9];
     EgoVec *firstScale = &s0->scale[0];
     EgoIVec *firstRotation = &s0->rotation[0];

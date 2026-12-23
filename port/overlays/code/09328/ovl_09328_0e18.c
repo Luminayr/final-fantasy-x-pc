@@ -199,6 +199,7 @@ extern s32 effect_target_get_chr_id(s32);
 
 void blitzball_rush_main_task(P8Task *s2)
 {
+    EE_ARGUMENT(s2);
     EffectVec v;
     s32 s1 = effect_motion_seq_update(&D_01B064B8);
     s32 s0;
@@ -216,6 +217,7 @@ void blitzball_rush_main_task(P8Task *s2)
 
 void blitzball_rush_ground_hit_cb(Flight *s0)
 {
+    EE_ARGUMENT(s0);
     if (s0->pos.x > -55.0f && s0->pos.x < 55.0f && s0->pos.z > -91.0f && s0->pos.y >= 0.0f) {
         P8PObj *obj;
 
@@ -248,6 +250,7 @@ void blitzball_rush_ground_hit_cb(Flight *s0)
 
 void blitzball_rush_target_hit_cb(Flight *s1)
 {
+    EE_ARGUMENT(s1);
     P8PObj *s0 = particle_obj_pool_alloc();
 
     if (s0 != 0) {

@@ -18,6 +18,7 @@ typedef struct {
 
 void EgoLzrMv_get_ground_point(ArgF1C0 *a0)
 {
+    EE_ARGUMENT(a0);
     float m[16];
     float v[4];
     u8 *s0 = EE_GET(u8 *, a0->obj);

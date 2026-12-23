@@ -109,6 +109,7 @@ extern void debris_ballistic_spin_step(ParticlePart *, void *, void *);
 
 void ifrit_summon_debris_part1_cb(ScriptWork *work, void *context)
 {
+    EE_ARGUMENT(work); EE_ARGUMENT(context);
     PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
     int idx = EE_GET(struct T6_PrCls *, work->cls)->callbackIndex - 0x16;
     debris_ballistic_spin_step(&s->parts.first[idx], work->data, work->data + 0x30);
@@ -116,6 +117,7 @@ void ifrit_summon_debris_part1_cb(ScriptWork *work, void *context)
 
 void ifrit_summon_debris_part2_cb(ScriptWork *work, void *context)
 {
+    EE_ARGUMENT(work); EE_ARGUMENT(context);
     PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
     int idx = EE_GET(struct T6_PrCls *, work->cls)->callbackIndex - 4;
     debris_ballistic_spin_step(&s->parts.second[idx], work->data, work->data + 0x30);

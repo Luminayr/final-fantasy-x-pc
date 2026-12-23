@@ -35,6 +35,7 @@ static inline int apply_hsv_fade(int rem, int dur, int ds, int dv)
 
 void dissolve_death_hsv_desat_task(void *task)
 {
+    EE_ARGUMENT(task);
     FadeEffect *effect = EE_GET(FadeEffect *, D_01B09E00);
 
     if (effect->framesRemaining > 0) {

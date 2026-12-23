@@ -37,6 +37,7 @@ extern void Sg_LightGetDir(s32, float *);
 
 void draws_sword_light_pulse_start(Obj3A28 *o)
 {
+    EE_ARGUMENT(o);
     float tmp[4];
     EePtr msg[3];
     EePtr *p = msg;

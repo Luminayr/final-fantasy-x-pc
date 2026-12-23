@@ -16,6 +16,7 @@ extern void warp_grid_draw(float, int);
 
 void yojimbo_summon_warp_grid_cb(void *arg0, void *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     Ovl09632State_1de8 *s = EE_GET(Ovl09632State_1de8 *, D_01B096A0);
     float f = 0.0f;
     int val = 128;

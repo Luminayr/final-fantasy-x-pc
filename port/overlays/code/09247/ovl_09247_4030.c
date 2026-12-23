@@ -94,11 +94,13 @@ typedef struct {
 
 void EgoNdPartL_set_param(Arg4030 *a)
 {
+    EE_ARGUMENT(a);
     EE_GET(Obj4030_09247_4030 *, a->obj)->wFC = a->val;
 }
 
 void EgoNdPartL_set_visible(Arg4030 *a)
 {
+    EE_ARGUMENT(a);
     Obj4030_09247_4030 *o = EE_GET(Obj4030_09247_4030 *, a->obj);
     if (a->val != 0) {
         o->flags &= 0xFFFFFFFD;

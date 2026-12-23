@@ -518,6 +518,7 @@ void magus_summon_start_sister_pillars(void)
 
 void magus_summon_scale_in_sisters_task(TimerTask *task)
 {
+    EE_ARGUMENT(task);
     Work9555_09555_1d08 *w = EE_GET(Work9555_09555_1d08 *, D_01B0ABE8);
     float t;
     float u;
@@ -566,11 +567,13 @@ void magus_summon_start_sister_auras(void)
 
 void magus_summon_get_staff_tip_pos(float *a0)
 {
+    EE_ARGUMENT(a0);
     Ch_OptposGet(effect_target_get_weapon_handle(0, 0), 0xE, a0);
 }
 
 void magus_summon_follow_staff_tip_cb(Sub130_09555_1d08 *a0)
 {
+    EE_ARGUMENT(a0);
     magus_summon_get_staff_tip_pos(a0->pos);
 }
 
@@ -586,6 +589,7 @@ void magus_summon_start_staff_glow(void)
 
 void magus_summon_staff_trail_task(void *task)
 {
+    EE_ARGUMENT(task);
     float mat[4][4];
     float pos[4];
     Work9555_09555_1d08 *w = EE_GET(Work9555_09555_1d08 *, D_01B0ABE8);

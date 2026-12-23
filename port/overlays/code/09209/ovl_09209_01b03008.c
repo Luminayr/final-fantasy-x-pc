@@ -94,6 +94,7 @@ extern void effect_task_enqueue(P8Task *);
 
 void diamond_dust_hand_trail_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float mtx[4][4];
     float pos[4];
     Global3008 *g = EE_GET(Global3008 *, D_01B0BD58);

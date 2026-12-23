@@ -73,6 +73,7 @@ extern void effect_task_free(void *);
 
 void thrown_item_arc_task(void *task)
 {
+    EE_ARGUMENT(task);
     Ovl09285Arc *arc = &g_ovl_arc;
     P8PObj *ctx;
 

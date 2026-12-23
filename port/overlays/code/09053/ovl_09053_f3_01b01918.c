@@ -31,6 +31,7 @@ void Ch_SetPos3(void *, float, float, float);
 
 void effect_target_set_pos(int idx, float *pos)
 {
+    EE_ARGUMENT(pos);
     int chr;
     void *h;
 

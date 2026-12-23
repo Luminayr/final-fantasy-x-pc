@@ -30,6 +30,7 @@ void scene_camera_set_roll_lerp_until(float, float, int);
 
 void scene_camera_apply_keyframe(Keyframe *a0)
 {
+    EE_ARGUMENT(a0);
     if (EE_GET(void *, a0->unk10) == 0) {
         scene_camera_set_eye_table_until(EE_GET(void *, a0->unk00), a0->unk04, a0->unk24);
         scene_camera_set_ref_table_until(EE_GET(void *, a0->unk08), a0->unk0C, a0->unk24);

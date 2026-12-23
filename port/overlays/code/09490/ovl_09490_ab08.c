@@ -47,6 +47,7 @@ extern void *op_flash_ot(u8 *, u32, u8, u8);
 
 void effect_color_flash_task_gated(P8Task *task)
 {
+    EE_ARGUMENT(task);
     TrailFlash *fade = EE_GET(void *, task->arg.work);
 
     if (fade->delay > 0) {

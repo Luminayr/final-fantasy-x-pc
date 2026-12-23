@@ -21,6 +21,7 @@ int func_01B03858(char *, ...);
 
 int geosgano_lake_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx = p - D_01B009B0;
 
     func_01B03858(D_01B04528, D_01B01258);

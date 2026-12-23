@@ -26,6 +26,7 @@ extern void func_01B12108(void *);
 
 void EgoChrMat_init(Msg11B58 *s0)
 {
+    EE_ARGUMENT(s0);
     Node11B58 *n = EE_GET(Node11B58 *, s0->node);
 
     func_01B12130(s0);

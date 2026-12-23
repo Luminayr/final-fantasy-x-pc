@@ -33,6 +33,7 @@ typedef struct {
 
 void jecht_shot_caster_motion_task(Ctx6FB8 *a0)
 {
+    EE_ARGUMENT(a0);
     float vec[4];
     Args2_09621_6fb8 arg;
     EePtr tmp0;

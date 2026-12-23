@@ -266,6 +266,7 @@ extern void *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 
 void hellfire_meteor_impact_cb(ParticleImpactModel *a0)
 {
+    EE_ARGUMENT(a0);
     ParticleScene9351 *s3 = EE_GET(ParticleScene9351 *, D_01B0E828);
     ColorTrack *v0 = &s3->colors[1];
     ParticleShake *s0;

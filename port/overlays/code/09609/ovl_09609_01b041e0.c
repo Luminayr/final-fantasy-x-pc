@@ -220,6 +220,7 @@ extern void seeded_trail_draw(SeededTrail *, float (*)[4], float *);
 
 void reels_elem_charge_trail_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float mat[4][4];
     float pos[4];
     FlightScene *base = EE_GET(FlightScene *, D_01B0DF78);
@@ -255,6 +256,7 @@ void reels_elem_charge_trail_task(P8Task *task)
 
 void reels_elem_fire_trail_init(SeededTrail *sub)
 {
+    EE_ARGUMENT(sub);
     seeded_trail_init(sub, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(&D_01B0DEB0, 0xA)));
     sub->steps = 0x10;
     sub->spacing = 1.0f;

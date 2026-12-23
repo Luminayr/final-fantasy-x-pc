@@ -96,24 +96,28 @@ void effect_target_set_visible(s32, u32);
 
 EffectScriptWord *effect_script_op_tex_cue(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_tex_clut_cue_range(EE_GET(void *, pc[1].pointer), pc[2].half[0], pc[2].half[1]);
     return pc + 3;
 }
 
 EffectScriptWord *effect_script_op_tex_poll(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_tex_clut_cue_poll();
     return pc + 1;
 }
 
 EffectScriptWord *effect_script_op_particle_free(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     particle_mgr_free(EE_GET(void *, pc[1].pointer), EE_GET(void *, pc[2].pointer));
     return pc + 3;
 }
 
 EffectScriptWord *effect_script_op_particle_flag0(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     if (pc->cmd.arg == 1) {
         EE_GET(struct P8PObj *, pc[1].particle)->flags |= 1;
     } else {
@@ -124,6 +128,7 @@ EffectScriptWord *effect_script_op_particle_flag0(EffectScript *vm, EffectScript
 
 EffectScriptWord *effect_script_op_target_visible(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_target_set_visible(pc->signedHalf[1], pc[1].value);
     return pc + 2;
 }

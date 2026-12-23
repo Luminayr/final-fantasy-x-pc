@@ -5,5 +5,6 @@ void EgoNode_detach(void *);
 
 void func_01B03860(void *arg)
 {
+    EE_ARGUMENT(arg);
     EgoNode_detach(arg);
 }

@@ -143,6 +143,7 @@ P8PObj *overpass_expl1_start_entry(int idx)
 
 void overpass_expl1_start_cb(OvlArg9732 *arg)
 {
+    EE_ARGUMENT(arg);
     overpass_expl1_start_entry(arg->idx);
 }
 

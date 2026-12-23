@@ -109,6 +109,7 @@ extern void func_01B08440(void *, void *);
 
 void EgoChrPos2_visit(EgoIter *it)
 {
+    EE_ARGUMENT(it);
     EgoPosNode *obj;
     int zero;
 

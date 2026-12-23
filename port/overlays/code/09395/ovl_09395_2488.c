@@ -37,6 +37,7 @@ extern void Ch_OptposGet(struct Chr *, int, void *);
 
 int mega_death_target_part2_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int index = p - D_01B00B10;
     void *actor;
     float scale;

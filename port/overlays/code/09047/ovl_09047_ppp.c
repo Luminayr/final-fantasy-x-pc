@@ -172,6 +172,7 @@ void EgoNode_attach(EgoPartArg *);
 
 void EgoNdPart_init(EgoPartArg *a)
 {
+    EE_ARGUMENT(a);
     EgoNdPart *obj = EE_GET(EgoNdPart *, a->obj);
     EgoFloat4 *scale;
 
@@ -191,6 +192,7 @@ void EgoNdPart_init(EgoPartArg *a)
 
 void EgoNdPart_stop(EgoPartArg *a)
 {
+    EE_ARGUMENT(a);
     int ret;
 
     if (!(EE_GET(EgoNdPart *, a->obj)->flags & 4)) {

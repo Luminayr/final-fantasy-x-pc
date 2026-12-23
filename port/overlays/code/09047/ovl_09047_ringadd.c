@@ -66,6 +66,7 @@ typedef struct EgoTask {
 
 void EgoListTag_push_back(EgoTaskArg *a)
 {
+    EE_ARGUMENT(a);
     EgoListItm *ring = &EE_GET(EgoTaskTag *, a->task)->ring;
     EgoListItm *link = EE_GET(EgoListItm *, a->link);
 

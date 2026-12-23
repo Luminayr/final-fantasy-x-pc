@@ -96,6 +96,7 @@ typedef struct {
 
 void EgoRing_get_spans(TrailQuery *query)
 {
+    EE_ARGUMENT(query);
     TrailRing *ring = EE_GET(TrailRing *, query->ring);
     u8 *buf = EE_GET(u8 *, ring->buf);
 

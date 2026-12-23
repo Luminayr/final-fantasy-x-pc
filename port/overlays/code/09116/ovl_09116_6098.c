@@ -40,6 +40,7 @@ extern void effect_screen_fade_task(P8Task *);
 
 void effect_screen_fade_gray_start(P8Fade *f, float a, float b, int frames, int delay)
 {
+    EE_ARGUMENT(f);
     P8Task *t;
     f->changeBackground = 0;
     f->start[2] = a;

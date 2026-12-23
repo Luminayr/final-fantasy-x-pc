@@ -53,6 +53,7 @@ void effect_target_set_transparent(int idx, float f, int a1)
 
 void effect_target_set_org_mtx(int idx, void *m)
 {
+    EE_ARGUMENT(m);
     void *h = effect_target_get_handle(idx);
     int mode = D_01B005A0.mode;
     float pos[4];

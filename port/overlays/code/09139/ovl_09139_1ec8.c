@@ -113,6 +113,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void thundaga_uw_task(Task9139 *a0)
 {
+    EE_ARGUMENT(a0);
     Work9139 *w = EE_GET(Work9139 *, a0->work);
     float t;
     EePtr p[13];
@@ -239,6 +240,7 @@ void thundaga_uw_task(Task9139 *a0)
 
 void thundaga_uw_start(Work9139 *w)
 {
+    EE_ARGUMENT(w);
     EePtr p[10];
 
     p[0] = EE_PUT(w);

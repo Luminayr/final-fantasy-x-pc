@@ -106,6 +106,7 @@ extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
 void yojimbo_summon_staff_sparks_cb(Ovl09474Obj *a0)
 {
+    EE_ARGUMENT(a0);
     AnimatedParticleSlot *p;
     ShapeAnimation *t;
     float vz;
@@ -141,6 +142,7 @@ void yojimbo_summon_staff_sparks_cb(Ovl09474Obj *a0)
 
 void yojimbo_summon_staff_snap_pos_cb(Ovl09474Obj *a0)
 {
+    EE_ARGUMENT(a0);
     yojimbo_summon_get_staff_tip_pos(a0->pos);
     a0->f104 = 0;
 }
@@ -169,6 +171,7 @@ void yojimbo_summon_staff_aura_start(void)
 
 void yojimbo_summon_warp_grid_cb(void *arg0, void *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     Ovl09474State *s = EE_GET(Ovl09474State *, D_01B0A480);
     float f = 0.0f;
     int a = 128;

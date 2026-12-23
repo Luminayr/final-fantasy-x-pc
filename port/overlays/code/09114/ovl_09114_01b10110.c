@@ -18,6 +18,7 @@ typedef struct {
 
 void EgoRing_pop_front(Arg10110 *a0)
 {
+    EE_ARGUMENT(a0);
     Ring10110 *a1 = EE_GET(Ring10110 *, a0->ring);
     int req = a0->req;
     int cur = a1->f2C;

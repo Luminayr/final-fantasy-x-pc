@@ -74,6 +74,7 @@ extern void _pppAllFreePObject(struct PppMngFull *);
 
 s32 particle_mgr_free(ParticleManager *s1, SceneParticle *s0)
 {
+    EE_ARGUMENT(s1); EE_ARGUMENT(s0);
     if (effect_list_remove(&s1->list, s0) == 0) {
         return 0;
     }

@@ -99,6 +99,7 @@ extern void func_01B05768(void *);
 
 void ego_regurgitate_spit_task(Task_09307_01b027f8 *task)
 {
+    EE_ARGUMENT(task);
     union {
         EePtr word[10];
         struct {

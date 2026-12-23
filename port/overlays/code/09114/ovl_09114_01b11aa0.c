@@ -180,6 +180,7 @@ static inline void iter_children(Visit11AA0 *it)
 
 void EgoThCst_visit(Visit11AA0 *ctx)
 {
+    EE_ARGUMENT(ctx);
     u8 unused[0x40];
     Vec4F vec = D_01B1FBE0;
     Params11AA0 params;

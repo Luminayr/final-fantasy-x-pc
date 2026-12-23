@@ -3,5 +3,6 @@
 
 void vu0_ftoi4_xy(s32 *dst, const float *src)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(src);
     VU0_ABM_FTOI4XY(dst, src);
 }

@@ -598,6 +598,7 @@ typedef union {
 
 void ixion_thors_hammer_camera_task(ArgB098 *s0)
 {
+    EE_ARGUMENT(s0);
     float *r_5_1;
     float rf3;
     s32 k800;

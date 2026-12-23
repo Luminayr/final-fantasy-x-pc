@@ -194,6 +194,7 @@ extern EePtr D_01B0B398;
 
 void reels_status_wait_done(EffectScript *arg0)
 {
+    EE_ARGUMENT(arg0);
     TrailVolley *p = &EE_GET(TrailScene *, D_01B0B398)->volley;
 
     if (p->count == p->completed) {

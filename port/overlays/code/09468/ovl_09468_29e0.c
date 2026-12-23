@@ -103,6 +103,7 @@ typedef struct { EePtr obj; int val; } MsgSet;
 
 void EgoWotPart_set_visible(MsgSet *m)
 {
+    EE_ARGUMENT(m);
     Ovl9468Node *o = EE_GET(Ovl9468Node *, m->obj);
     if (m->val != 0) { o->flags &= ~2U; } else { o->flags |= 2U; }
 }

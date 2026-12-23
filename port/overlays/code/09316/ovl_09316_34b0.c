@@ -135,11 +135,13 @@ void func_01B03538(void *);
 
 void EgoChrDraw_mark_done(EePtr *a0)
 {
+    EE_ARGUMENT(a0);
     EE_GET(EgoChrDraw *, (*a0))->flags |= 1;
 }
 
 void EgoChrDraw_init(CtorArg34C8 *a0)
 {
+    EE_ARGUMENT(a0);
     EgoChrDraw *s = EE_GET(EgoChrDraw *, a0->self);
     EgoChrDraw *p = EE_GET(EgoChrDraw *, a0->parent);
 
@@ -166,11 +168,13 @@ void EgoChrDraw_init(CtorArg34C8 *a0)
 
 void func_01B03538(void *m)
 {
+    EE_ARGUMENT(m);
     (void)m;
 }
 
 void EgoChrDraw_visit(UpdArg3540 *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr m0;
     EePtr m1;
     EePtr m2;

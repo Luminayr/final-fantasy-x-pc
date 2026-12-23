@@ -25,6 +25,7 @@ extern float D_01B00960;
 
 void mega_death_build_jittered_path(float *s5, float *a1, float *s0, s32 s3)
 {
+    EE_ARGUMENT(s5); EE_ARGUMENT(a1); EE_ARGUMENT(s0);
     float diff[4];
     float tmp[4];
     Vec15D0 up;

@@ -103,6 +103,7 @@ static inline void drawRingLoop(RingParticle *p, int count, PacketWord *work, co
 
 void opus_dissolve_sparks_draw(Ring *ring, float matrix[4][4])
 {
+    EE_ARGUMENT(ring);
     PacketWord *work;
     PacketWord *setup;
     RingParticle *particle;

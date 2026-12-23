@@ -139,6 +139,7 @@ extern EgoClass g_vtable_21d0;
 
 void EgdBlur2_init(BlurNodeInit *message)
 {
+    EE_ARGUMENT(message);
     EgoNode *node = &EE_GET(BlurNode *, message->object)->node;
     EgoNode *parent = EE_GET(void *, message->parent);
 

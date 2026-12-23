@@ -119,6 +119,7 @@ typedef struct {
 
 void EgoThLine_init(ArgDC20 *a)
 {
+    EE_ARGUMENT(a);
     EgoLinkChild(&EE_GET(ObjDC20 *, a->obj)->node, EE_GET(EgoNode *, a->parent));
     EE_GET(ObjDC20 *, a->obj)->node.klass = EE_PUT(&g_vt_dc20);
     EE_GET(ObjDC20 *, a->obj)->p30 = a->p08;

@@ -380,6 +380,7 @@ extern void EgoListItm_unlink(void *);
 
 void pain_scene_task(Arg9308 *arg)
 {
+    EE_ARGUMENT(arg);
     StackCmd sc;
     EePtr p30;
     EePtr p34;

@@ -21,6 +21,7 @@ int func_01B023F0(char *, ...);
 
 int seymour_pyrefly_swarm_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx;
 
     func_01B023F0(D_01B02810, D_01B00D60);

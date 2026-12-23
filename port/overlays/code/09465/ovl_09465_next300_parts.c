@@ -44,6 +44,7 @@ void aqua_breath_task_end_seq(W3Task *);
 
 void aqua_breath_target_hit_wait_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int i = t->frame[t->sp].count;
     W3Task *r;
     if (D_01B01C00[i] != 0) {
@@ -59,6 +60,7 @@ void aqua_breath_target_hit_wait_seq(W3Task *t)
 
 void aqua_breath_target_splash_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int chr = D_00313CB0.targets[t->frame[t->sp].count];
     rcefPlaySe(1);

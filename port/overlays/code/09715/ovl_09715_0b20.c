@@ -96,6 +96,7 @@ extern void particle_mgr_free_all(void *);
 
 void screen_overlay_sync_cam_cb(Ovl09715Ctx *ctx)
 {
+    EE_ARGUMENT(ctx);
     Vec4 mat0[4];
     Vec4 mat1[4];
     Vec4 v;
@@ -130,6 +131,7 @@ void screen_overlay_start_flash_cb(void)
 
 void screen_overlay_wait_end_cb(EffectScript *scr)
 {
+    EE_ARGUMENT(scr);
     if (g_ovl_w6a18 == 1) {
         particle_mgr_free_all(g_ovl_mgr);
         op_func_after_ot3d_free(g_ovl_w6a14);

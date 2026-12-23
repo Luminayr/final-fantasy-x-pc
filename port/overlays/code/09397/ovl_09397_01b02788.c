@@ -42,6 +42,7 @@ extern void effect_task_free(void *);
 
 void dissolve_death_uv_shell_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     float m0[16];
     float m1[16];
     Work2788 *w = EE_GET(Work2788 *, D_01B09E00);

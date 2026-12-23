@@ -23,6 +23,7 @@ extern void func_01B09E90(Node9D08 *, u8);
 
 void EgoOfsIVec_visit(Msg9D08 *s0)
 {
+    EE_ARGUMENT(s0);
     func_01B09F58(s0);
     if (!(s0->flags & 1)) {
         return;

@@ -148,6 +148,7 @@ extern void effect_target_get_pos(int, void *, int);
 
 void boss_hsv_death_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     Obj9716 *s1 = EE_GET(Obj9716 *, D_01B07ED0);
     int s0 = effect_script_run(&D_01B07E50);
     effect_motion_seq_update(&D_01B07EB0);

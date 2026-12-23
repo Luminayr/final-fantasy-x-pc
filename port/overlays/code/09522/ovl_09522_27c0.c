@@ -11,6 +11,7 @@ extern u8 fn_ovl_23f0[];
 
 void ego_effect_start_task_clear_frame(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr buf[3];
 
     buf[0] = EE_PUT(a0);

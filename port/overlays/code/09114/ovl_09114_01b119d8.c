@@ -101,6 +101,7 @@ extern void KeThCp_Init(void *);
 
 void EgoThCst_init(InitArgsB *args)
 {
+    EE_ARGUMENT(args);
     InitArgsB *ap = args;
     EgoThCst *node = EE_GET(EgoThCst *, ap->node);
     EgoThCst *parent = EE_GET(EgoThCst *, ap->parent);

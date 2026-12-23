@@ -12,6 +12,7 @@ extern void effect_target_get_bone_pos(int, int, float *, float *);
 
 void stone_gaze_attach_bone14_cb(Ovl09318Ctx *ctx)
 {
+    EE_ARGUMENT(ctx);
     float v[4];
 
     v[0] = 300.0f;

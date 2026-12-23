@@ -86,6 +86,7 @@ extern void EgoNode_visit(EgoIter *);
 
 void EgoCtrl_visit(EgoIter *it)
 {
+    EE_ARGUMENT(it);
     if (EE_GET(EgoNode *, it->cur)->b1B != 0 && D_01B00040 != 0) {
         return;
     } else {

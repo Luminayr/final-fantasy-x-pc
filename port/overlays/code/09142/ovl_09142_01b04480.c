@@ -28,6 +28,7 @@ void Ch_ResetMotion(void *);
 
 void effect_sys_motion_seq_init(Ovl09142Ctrl *ctrl, Ovl09142Entry *entries, void *ctx)
 {
+    EE_ARGUMENT(ctrl); EE_ARGUMENT(entries); EE_ARGUMENT(ctx);
     func_002EF0D0(ctrl, 0, sizeof(Ovl09142Ctrl));
     ctrl->entries = EE_PUT(entries);
     ctrl->ctx = EE_PUT(ctx);
@@ -35,6 +36,7 @@ void effect_sys_motion_seq_init(Ovl09142Ctrl *ctrl, Ovl09142Entry *entries, void
 
 void effect_sys_motion_seq_update(Ovl09142Ctrl *ctrl)
 {
+    EE_ARGUMENT(ctrl);
     Ovl09142Entry *entries = EE_GET(Ovl09142Entry *, ctrl->entries);
     int flag;
 

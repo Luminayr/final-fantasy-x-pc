@@ -21,6 +21,7 @@ typedef struct {
 
 void EgoChrOvr_set_fade_range(Arg20 *a)
 {
+    EE_ARGUMENT(a);
     Ovl09341Obj *v1 = EE_GET(Ovl09341Obj *, a->obj);
 
     v1->f98 = a->f04;

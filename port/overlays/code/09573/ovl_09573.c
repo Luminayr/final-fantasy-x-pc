@@ -129,6 +129,7 @@ void boss_death_chr_dissolve_fade_out(W3Task *);
 
 void boss_death_seq_init_wait_cue(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = g_RcefMainCaster;
     struct Chr *h;
 
@@ -146,6 +147,7 @@ void boss_death_seq_init_wait_cue(W3Task *t)
 
 void rcef_seq_ready0_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     rcefTaskSetSeq(t, boss_death_seq_start_dissolve);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -153,6 +155,7 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 
 void boss_death_seq_start_dissolve(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefPlaySe(0);
     op_et_bindeff_off_signal(EE_GET(struct Chr *, D_01B01144));
     Ch_EffectSetEffectLevel(EE_GET(struct Chr *, D_01B01144), 0);
@@ -163,12 +166,14 @@ void boss_death_seq_start_dissolve(W3Task *t)
 
 void rcef_seq_wait_only_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t, rcef_seq_restore_color_wait);
     rcefTaskCallSeq(t, rcefTaskWaitOnlyTaskSeq);
 }
 
 void rcef_seq_restore_color_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefColorSwap();
     rcefTaskSetSeq(t, boss_death_seq_hide_and_end_motion);
     rcefTaskCallSeq(t, rcefTaskWaitColorSeq);
@@ -176,6 +181,7 @@ void rcef_seq_restore_color_wait(W3Task *t)
 
 void boss_death_seq_hide_and_end_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = g_RcefMainCaster;
 
     MsSetChrVisibleAppear(caster, 0);
@@ -185,11 +191,13 @@ void boss_death_seq_hide_and_end_motion(W3Task *t)
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void boss_death_ground_burst_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChrOpt(o, D_00313CB0.caster, 0);
@@ -206,6 +214,7 @@ void boss_death_ground_burst_par_task(W3Task *t)
 
 void boss_death_outward_spark_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float d[4] __attribute__((aligned(16)));
     float q[4];
@@ -250,6 +259,7 @@ void boss_death_outward_spark_par_task(W3Task *t)
 
 void boss_death_aura_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChrOpt(o, D_00313CB0.caster, 0);
@@ -266,6 +276,7 @@ void boss_death_aura_par_task(W3Task *t)
 
 void boss_death_motion_74_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = g_RcefMainCaster;
 
     rcefSetMotion(caster, 74);
@@ -276,12 +287,14 @@ void boss_death_motion_74_wait(W3Task *t)
 
 void boss_death_motion_75_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetMotion(g_RcefMainCaster, 75);
     t->flags |= 4;
 }
 
 void boss_death_chr_dissolve_init(W3Task *t)
 {
+    EE_ARGUMENT(t);
     void *o = rcefChrAlloc();
 
     D_01B0113C = EE_PUT(o);
@@ -293,6 +306,7 @@ void boss_death_chr_dissolve_init(W3Task *t)
 
 void boss_death_chr_dissolve_sparks(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int n;
 
     n = ++D_01B01138;
@@ -315,6 +329,7 @@ void boss_death_chr_dissolve_sparks(W3Task *t)
 
 void boss_death_chr_dissolve_pause(W3Task *t)
 {
+    EE_ARGUMENT(t);
     D_01B01138 = D_01B01138 + 1;
     if (D_01B01138 >= 5) {
         EE_GET(int *, D_01B0113C)[4] &= ~8;
@@ -327,6 +342,7 @@ void boss_death_chr_dissolve_pause(W3Task *t)
 
 void boss_death_chr_dissolve_fade_out(W3Task *t)
 {
+    EE_ARGUMENT(t);
     if (D_01B01138 < 50) {
         if ((D_01B01138 & 7) == 0) {
             rcefMainCreateTask(&D_00313CB0, boss_death_outward_spark_par_task);

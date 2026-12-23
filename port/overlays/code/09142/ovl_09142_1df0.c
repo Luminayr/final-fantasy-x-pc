@@ -71,6 +71,7 @@ extern void vec4_swap(void *, void *);
 
 s32 death_scythe_slash_init(Slot80 *a0)
 {
+    EE_ARGUMENT(a0);
     float m0[16];
     float m1[16];
     float v80[4];

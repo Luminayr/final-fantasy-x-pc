@@ -44,6 +44,7 @@ extern int particle_mgr_update(void *, void *);
 
 void effect_env_tri_particles_task_slow(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     vu0_env_tri_add_rot(0.0f, 0.15707964f);
     vu0_env_tri_set_pkt_buf(EE_GET(void *, g_ovl_51f0));
     if (particle_mgr_update(g_ovl_51f8, EE_GET(void *, g_ovl_55d4)) == 1 && g_ovl_51dc <= 0) {

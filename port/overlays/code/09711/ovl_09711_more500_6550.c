@@ -11,6 +11,7 @@ void scene_camera_apply_keyframe(void *);
 
 void scene_camera_start_script(void *a)
 {
+    EE_ARGUMENT(a);
     D_01B1D4A0 = EE_PUT(a);
     scene_camera_frame_reset();
     D_01B1D4A4 = 0;

@@ -17,6 +17,7 @@ extern void *effect_camera_get_slot(int);
 
 void zanmato_get_cam_local_target_pos(void *a0)
 {
+    EE_ARGUMENT(a0);
     u8 mat[0x40];
     u8 *st = EE_GET(u8 *, g_state_db20);
 

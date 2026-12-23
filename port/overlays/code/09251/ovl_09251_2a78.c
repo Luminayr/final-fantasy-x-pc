@@ -355,6 +355,7 @@ struct Unnamed19950 { EePtr p[5]; s32 mode; };
 
 void electrocute_scene_task(GravityTask *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *r_16_1;
     union { EePtr p; s32 i; } r_2_1;
     u8 *hs1;

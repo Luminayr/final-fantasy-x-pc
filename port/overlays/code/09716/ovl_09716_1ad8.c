@@ -77,6 +77,7 @@ static inline int lerp_int(int x, int t, int d)
 
 void boss_hsv_death_spawn_sparks1_step(Timer9716 *a0)
 {
+    EE_ARGUMENT(a0);
     Obj9716_2 *s1 = EE_GET(Obj9716_2 *, D_01B07ED0);
 
     if (--a0->w2C <= 0) {
@@ -98,6 +99,7 @@ void boss_hsv_death_spawn_sparks1_step(Timer9716 *a0)
 
 void boss_hsv_death_spawn_sparks0_step(Timer9716 *a0)
 {
+    EE_ARGUMENT(a0);
     Obj9716_2 *s1 = EE_GET(Obj9716_2 *, D_01B07ED0);
 
     if (--a0->w2C <= 0) {
@@ -119,6 +121,7 @@ void boss_hsv_death_spawn_sparks0_step(Timer9716 *a0)
 
 void boss_hsv_death_hsv_shift_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     Obj9716_2 *s3 = EE_GET(Obj9716_2 *, D_01B07ED0);
     int rem;
     int t;

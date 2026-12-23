@@ -83,6 +83,7 @@ typedef struct {
 
 void geosgano_collapse_scene_start(OvlB_09418_01b045a0 *a0)
 {
+    EE_ARGUMENT(a0);
     struct {
         EePtr p00;
         EePtr p04;

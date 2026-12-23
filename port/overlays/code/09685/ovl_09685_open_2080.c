@@ -122,6 +122,7 @@ extern void timed_effect_ring_init(void *, void *, int);
 
 int jecht_shot_effect_init(void *arg)
 {
+    EE_ARGUMENT(arg);
     HeapCfg *c;
 
     func_01B02910(D_01B044A0);

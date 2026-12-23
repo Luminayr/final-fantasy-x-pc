@@ -109,6 +109,7 @@ void munch_target_clut_fade_seq(W3Task *);
 
 void munch_suction_par_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChr(o, D_00313CB0.caster, 281);
@@ -132,6 +133,7 @@ void munch_suction_par_seq(W3Task *t)
 
 void munch_suction_par_wait_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefObjClearMode((RcefObj *)t);
     rcefTaskSetSeq(t, munch_task_end_seq);
     rcefTaskCallSeq(t, rcefTaskWaitParEndSeq);
@@ -139,6 +141,7 @@ void munch_suction_par_wait_seq(W3Task *t)
 
 void munch_chew_splash_center_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChr(o, D_00313CB0.caster, 281);
@@ -162,6 +165,7 @@ void munch_chew_splash_center_seq(W3Task *t)
 
 void munch_chew_splash_right_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChr(o, D_00313CB0.caster, 281);
@@ -185,6 +189,7 @@ void munch_chew_splash_right_seq(W3Task *t)
 
 void munch_chew_splash_left_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChr(o, D_00313CB0.caster, 281);
@@ -208,6 +213,7 @@ void munch_chew_splash_left_seq(W3Task *t)
 
 void munch_spit_par_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChr(o, D_00313CB0.caster, 281);
@@ -230,6 +236,7 @@ void munch_spit_par_seq(W3Task *t)
 
 void munch_bounce_splash_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChrOpt(o, D_00313CB0.targets[0], 0);
@@ -249,6 +256,7 @@ void munch_bounce_splash_seq(W3Task *t)
 
 void munch_target_swallow_init_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     float dir[4];
     int caster = D_00313CB0.caster;
     int target = D_00313CB0.targets[0];
@@ -273,6 +281,7 @@ void munch_target_swallow_init_seq(W3Task *t)
 
 void munch_target_hold_and_spit_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     float m0[16];
     float m1[16];
     float m2[16];
@@ -351,6 +360,7 @@ void munch_target_hold_and_spit_seq(W3Task *t)
 
 void munch_target_bounce_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     float m[16];
     float rot[4];
     int target = D_00313CB0.targets[0];
@@ -389,6 +399,7 @@ void munch_target_bounce_seq(W3Task *t)
 
 void munch_target_recover_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int target = D_00313E50;
 
     MsSetChrPos_thunk(target, D_01B01C80);
@@ -399,6 +410,7 @@ void munch_target_recover_seq(W3Task *t)
 
 void munch_target_clut_fade_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     float c0[4];
     float c1[4];
     float c2[4];

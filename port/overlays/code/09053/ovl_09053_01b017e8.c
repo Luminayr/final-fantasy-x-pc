@@ -16,6 +16,7 @@ extern float Ch_GetJimen(void *);
 
 void effect_target_get_pos(int actor_idx, float *pos, int mode)
 {
+    EE_ARGUMENT(pos);
     void *obj;
     float tmp[4];
 

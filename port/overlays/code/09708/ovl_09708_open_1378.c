@@ -54,6 +54,7 @@ extern int func_01B02430(char *, ...);
 
 int lake_ripple_light_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B02430(D_01B02820, D_01B00C30);
     g_PppCurrentHeapMgr = &D_01B00678;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00670)->parts)))[5]))), 1);
@@ -72,6 +73,7 @@ int lake_ripple_light_init(Slot80 *p)
 
 int lake_ripple_light_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float m[4][4];
 
     if (p - D_01B00930 == 0) {

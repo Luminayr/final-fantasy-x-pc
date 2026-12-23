@@ -7,6 +7,7 @@ extern void pppGetRotMatrixY(void *, unsigned int);
 
 void vec3_from_yaw_len(float *out, float len, int angle)
 {
+    EE_ARGUMENT(out);
 
     float m[16];
     float z;

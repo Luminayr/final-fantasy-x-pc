@@ -17,6 +17,7 @@ extern void fn_ovl_1b618(void *);
 
 void EgoBoneMat_init(TransformNodeInit *a0)
 {
+    EE_ARGUMENT(a0);
     Obj_09114_1b1a0 *p = (Obj_09114_1b1a0 *)EE_GET(void *, a0->object);
     fn_ovl_1b640(a0);
     fn_ovl_1b618(EE_GET(void *, a0->position));

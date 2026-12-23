@@ -34,6 +34,7 @@ extern void effect_task_free(void *);
 
 void wakizashi_blade_ribbon_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     RibbonVector right;
     RibbonVector left;
     Ovl09476Work_14f8 *w = EE_GET(Ovl09476Work_14f8 *, D_01B08868);

@@ -35,6 +35,7 @@ extern void func_01B0F830(void *);
 
 void razzia_slash_arc_task(Arg4FB0 *arg)
 {
+    EE_ARGUMENT(arg);
     Obj4FB0 *o = EE_GET(Obj4FB0 *, arg->obj);
     float col[4];
     EePtr m0[6];

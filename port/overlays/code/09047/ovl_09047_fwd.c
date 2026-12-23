@@ -7,5 +7,6 @@ void func_01B07908(void *);
 
 void func_01B078C8(void *msg)
 {
+    EE_ARGUMENT(msg);
     func_01B07908(msg);
 }

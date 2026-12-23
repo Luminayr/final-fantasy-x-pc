@@ -34,6 +34,7 @@ extern void sceVu0DivVectorXYZ(float *, float *, float);
 
 void effect_debug_draw_line_3d(void *mtx, float *p0, float *p1, u64 rgba)
 {
+    EE_ARGUMENT(mtx); EE_ARGUMENT(p0); EE_ARGUMENT(p1);
     float cur[4];
     float step[4];
     float proj[4];

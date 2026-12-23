@@ -426,6 +426,7 @@ int tanker_explosion_start(void)
 
 void tanker_explosion_script_update_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     Ovl09717Work *w;
 
     w = EE_GET(Ovl09717Work *, g_ovl_998c);
@@ -441,6 +442,7 @@ void tanker_explosion_script_update_task(P8Task *a0)
 
 void tanker_explosion_particle_update_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Ovl09717Work *w;
 
     w = EE_GET(Ovl09717Work *, g_ovl_998c);
@@ -498,16 +500,19 @@ Ovl09717Obj *tanker_explosion_start_table_particle(int idx)
 
 void tanker_explosion_evt_start_particle(OvlEvt *e)
 {
+    EE_ARGUMENT(e);
     tanker_explosion_start_table_particle(e->w2C);
 }
 
 void tanker_explosion_evt_free_particle(OvlEvt *e)
 {
+    EE_ARGUMENT(e);
     particle_mgr_free(&g_ovl_9888, &EE_GET(Ovl09717Work *, g_ovl_998c)->objs[e->w30]);
 }
 
 void tanker_explosion_camera_front_cb(Ovl09717Obj *obj)
 {
+    EE_ARGUMENT(obj);
     float m0[16];
     float m1[16];
     float v[4];
@@ -581,6 +586,7 @@ void tanker_explosion_start_afterglow_flash(void)
 
 void tanker_explosion_particle_fade_step(Ovl09717Obj *obj, int n)
 {
+    EE_ARGUMENT(obj);
     int t;
     int v;
 
@@ -600,6 +606,7 @@ void tanker_explosion_particle_fade_step(Ovl09717Obj *obj, int n)
 
 void tanker_explosion_fade_64f_cb(Ovl09717Obj *obj)
 {
+    EE_ARGUMENT(obj);
     tanker_explosion_particle_fade_step(obj, 64);
 }
 
@@ -646,6 +653,7 @@ void tanker_explosion_start_blast_cluster_b(void)
 
 void tanker_explosion_sync_scroll_cb(Ovl09717Obj *obj)
 {
+    EE_ARGUMENT(obj);
     obj->fE4 = EE_GET(Ovl09717Work *, g_ovl_998c)->f5EC0;
 }
 
@@ -684,12 +692,14 @@ void tanker_explosion_start_main_blast_wave(void)
 
 void tanker_explosion_sync_scroll_fade_16f_cb(Ovl09717Obj *obj)
 {
+    EE_ARGUMENT(obj);
     obj->fE4 = EE_GET(Ovl09717Work *, g_ovl_998c)->f5EC0;
     tanker_explosion_particle_fade_step(obj, 16);
 }
 
 void tanker_explosion_evt_spawn_burst_pair(OvlEvt *e)
 {
+    EE_ARGUMENT(e);
     Ovl09717Obj *obj;
     float *pos;
     int idx;
@@ -713,6 +723,7 @@ void tanker_explosion_evt_spawn_burst_pair(OvlEvt *e)
 
 void tanker_explosion_evt_start_shake(OvlEvt *e)
 {
+    EE_ARGUMENT(e);
     ParticleShake *lt;
     OvlTblD00 *t;
     int idx;

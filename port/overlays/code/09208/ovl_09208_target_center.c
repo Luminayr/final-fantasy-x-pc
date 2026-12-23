@@ -41,6 +41,7 @@ extern void func_01B13A60(PositionQuery *);
 
 void EgoTgts_compute_center(CenterCommand *cmd)
 {
+    EE_ARGUMENT(cmd);
     CenterFrame buffers;
 
     CenterFrame *frame;

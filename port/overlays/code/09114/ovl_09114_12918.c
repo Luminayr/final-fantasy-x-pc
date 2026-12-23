@@ -81,6 +81,7 @@ extern EgoClass g_ovl_vtbl;
 
 void EgoFlash_init(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     EgoFlash *a0 = EE_GET(EgoFlash *, arg[0]);
     EgoFlash *a1 = EE_GET(EgoFlash *, arg[1]);
     a0->klass = EE_PUT(&g_ovl_vtbl);

@@ -57,6 +57,7 @@ extern void effect_sys_motion_seq_init(void *, void *, void *);
 
 s32 mega_death_target_part2_close(Slot2688 *a0)
 {
+    EE_ARGUMENT(a0);
     s32 idx = a0 - D_01B00B10;
 
     if (idx > D_01B00F58 - 1) {

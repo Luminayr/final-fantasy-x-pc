@@ -19,6 +19,7 @@ typedef struct {
 
 void EgoBgAmb_start_fade(ArgC680 *a0)
 {
+    EE_ARGUMENT(a0);
     ObjC680 *obj = EE_GET(ObjC680 *, a0->obj);
     obj->f50 = a0->val;
     if (a0->flag != 0) {

@@ -117,6 +117,7 @@ static __inline__ void addPosition(float *out, float *left, float *right)
 
 void lancet_beam_draw_task(void *task)
 {
+    EE_ARGUMENT(task);
     Matrix object, view, projection, rotation, scale, basis;
     float center[4], position[4], offset[4], direction[4];
     Beam *beam = EE_GET(Beam *, D_01B05B58);

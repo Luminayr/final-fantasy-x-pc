@@ -38,6 +38,7 @@ extern void effect_task_free(P8Task *);
 
 void effect_screen_blur_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     BlurTrack *b = EE_GET(void *, t->arg.work);
 
     if (b->delay > 0) {

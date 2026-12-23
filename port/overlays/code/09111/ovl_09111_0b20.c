@@ -174,6 +174,7 @@ extern void effect_task_terminate_after_delay(P8Task *);
 
 void bribe_main_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     int a;
     int b;
 

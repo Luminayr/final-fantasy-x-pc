@@ -34,6 +34,7 @@ extern void sceVu0CopyVector(float *, float *);
 
 int instant_death_part3_start(Slot80 *a0)
 {
+    EE_ARGUMENT(a0);
     float mat[4][4];
     float vec[4];
     int diff;

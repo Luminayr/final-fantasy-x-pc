@@ -58,6 +58,7 @@ static __inline__ void copy_vec4_a3(void *dst, void *src)
 
 void effect_light_mgr_init(LightMgr *m)
 {
+    EE_ARGUMENT(m);
     float v0[4];
     float v10[4];
     s32 i;

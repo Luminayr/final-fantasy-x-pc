@@ -59,6 +59,7 @@ extern int op_oef2_se_3d_on(struct PtrHolder8 *, const float *, int);
 
 int mega_death_soul_spline_init(Slot80 *obj)
 {
+    EE_ARGUMENT(obj);
     int index = obj - D_01B00C90;
     void *actor;
 

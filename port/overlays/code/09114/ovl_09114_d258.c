@@ -889,6 +889,7 @@ extern u8 D_01B00CA0_c93[] __asm__(OVERLAY_SYMBOL("D_01B00CA0"));
 
 void ixion_summon_scene_task(ArgD258 *update)
 {
+    EE_ARGUMENT(update);
     ResourceNode *r_17_1;
     void *r_18_p;
     void *r_19_p;

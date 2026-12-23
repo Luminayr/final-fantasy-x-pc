@@ -63,6 +63,7 @@ static __inline__ void copy_q(void *dst, void *src)
 
 void yojimbo_summon_petals_loop_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     WorkA480 *w = EE_GET(WorkA480 *, D_01B0A480);
     EffObj_09474_2f08 *e;
 

@@ -153,6 +153,7 @@ extern int effect_script_run(EffectScript *);
 
 void yojimbo_summon_short_script_task(void *s2)
 {
+    EE_ARGUMENT(s2);
     Ovl09644Work *s1 = EE_GET(Ovl09644Work *, D_01B08A90);
     int s0;
 

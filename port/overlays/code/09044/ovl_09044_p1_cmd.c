@@ -126,6 +126,7 @@ void opus_orbit_particles_draw(void *, void *, P1Sub *, P1Sub *, P1Th *, void *,
 
 s16 *opus_cmd_arcs_and_shatter(P1Th *th, s16 *pc)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(pc);
     P1Sub *sub = EE_GET(P1Sub *, th->sub);
     P1Chr *chr = owu_chr_hd[sub->chr];
     P1Obj300 *obj = &th->obj300;

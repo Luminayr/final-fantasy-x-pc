@@ -192,6 +192,7 @@ int func_01B006F8(void)
 
 int besaid_wakka_ripple_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     g_PppCurrentHeapMgr = &D_01B004A0;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B0049C)->parts)))[1]))), 1);
     Ch_OptposGetBase(EE_GET(void *, D_01B005D4), &p->pose.position.x);
@@ -208,6 +209,7 @@ int besaid_wakka_ripple_init(Slot80 *p)
 
 int besaid_wakka_ripple_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -217,6 +219,7 @@ int besaid_wakka_ripple_update(Slot80 *p)
 
 int besaid_wakka_ripple_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B00DE8(D_01B01158, D_01B005D8);
     g_PppCurrentHeapMgr = &D_01B004A0;
     _pppAllFreePObject(p);
@@ -225,6 +228,7 @@ int besaid_wakka_ripple_close(Slot80 *p)
 
 int besaid_wakka_splash_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     g_PppCurrentHeapMgr = &D_01B004A0;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B0049C)->parts)))[0]))), 1);
     p->pose.position.x = -398.3934631347656f;
@@ -243,6 +247,7 @@ int besaid_wakka_splash_init(Slot80 *p)
 
 int besaid_wakka_splash_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -252,6 +257,7 @@ int besaid_wakka_splash_update(Slot80 *p)
 
 int besaid_wakka_splash_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B00DE8(D_01B01170, D_01B005D8);
     g_PppCurrentHeapMgr = &D_01B004A0;
     _pppAllFreePObject(p);
@@ -357,20 +363,24 @@ int func_01B00D20(void)
 
 float vec3_normalize_len(float *v)
 {
+    EE_ARGUMENT(v);
     float len; float inv; len = (v)[0] * (v)[0] + (v)[1] * (v)[1] + (v)[2] * (v)[2]; func_002ED038(len); len = func_002EC440(func_002E9290(func_002ED038(len))); if (len != 0.0f) { inv = 1.0f / len; (v)[0] = (v)[0] * inv; (v)[1] = (v)[1] * inv; (v)[2] = (v)[2] * inv; } return len;
 }
 
 int func_01B00DE8(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
     return 0;
 }
 
 void func_01B00E18(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
 }
 
 int func_01B00E40(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
     return 0;
 }
 
@@ -388,6 +398,7 @@ void func_01B00E80(int a, int b)
 
 void timed_effect_ring_init(TtRing *r, TtEnt *tbl, int n)
 {
+    EE_ARGUMENT(r); EE_ARGUMENT(tbl);
     int i;
 
     func_01B00DE8(D_01B011E0);
@@ -405,6 +416,7 @@ void timed_effect_ring_init(TtRing *r, TtEnt *tbl, int n)
 
 int timed_effect_ring_update(TtRing *r)
 {
+    EE_ARGUMENT(r);
 
     int i;
     int res;
@@ -454,6 +466,7 @@ int timed_effect_ring_update(TtRing *r)
 
 int timed_effect_ring_end_quiet(TtRing *r)
 {
+    EE_ARGUMENT(r);
     int i;
     TtEnt *e;
     TtSlot *sl;

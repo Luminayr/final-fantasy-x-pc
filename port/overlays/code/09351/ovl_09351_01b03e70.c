@@ -35,6 +35,7 @@ struct ParticleModel {
 
 void hellfire_blast_wave_grow_update(ParticleModel *model)
 {
+    EE_ARGUMENT(model);
     float f;
 
     if (model->frame > 0x50) {

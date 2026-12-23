@@ -10,6 +10,7 @@ extern void EIntr(void);
 
 void ego_mtx_mul(void *out, void *m0, void *m1)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(m0); EE_ARGUMENT(m1);
     DIntr();
     vu0m_mul_matrix(out, m0, m1);
     EIntr();

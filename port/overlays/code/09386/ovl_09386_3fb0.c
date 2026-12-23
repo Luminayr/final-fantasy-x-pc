@@ -22,6 +22,7 @@ typedef struct {
 
 void EgoNode_prepend_child(Ovl9386Msg *msg)
 {
+    EE_ARGUMENT(msg);
     Ovl9386Node *list = EE_GET(Ovl9386Node *, msg->list);
     Ovl9386Node *node = EE_GET(Ovl9386Node *, msg->node);
     node->prev = EE_PUT(list);

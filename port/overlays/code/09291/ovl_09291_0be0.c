@@ -56,6 +56,7 @@ extern void effect_task_terminate_after_delay(P8Task *);
 
 void effect_motion_particles_damage_on_end_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     int r0 = particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ovl_ptr_691c));
     int r1;
 

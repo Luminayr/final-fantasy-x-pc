@@ -191,6 +191,7 @@ void blitz_ace_uw_cleanup(void);
 
 void blitz_ace_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     Ovl09494Work_09494 *w = EE_GET(Ovl09494Work_09494 *, D_01B0A310);
     int r;
 

@@ -104,6 +104,7 @@ typedef struct {
 
 void EgoOvrMat_start_lerp(Arg4148 *a)
 {
+    EE_ARGUMENT(a);
     Node_09230 *n = EE_GET(Node_09230 *, a->n);
     n->w1FC = 1;
     n->w200 = 0;

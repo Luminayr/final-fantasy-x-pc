@@ -129,6 +129,7 @@ extern float eff_sin_t[];
 
 void EgoCirLine_eval_point(OrbitCommand *command)
 {
+    EE_ARGUMENT(command);
     float weights[4] __attribute__((aligned(16)));
     OrbitNode *basis = EE_GET(OrbitNode *, command->basis);
     unsigned angle = (int)(command->angle * 32768.0f);
@@ -142,6 +143,7 @@ extern EgoClass D_01B04FE8;
 
 void EgoCirLine_init(OrbitInitCommand *command)
 {
+    EE_ARGUMENT(command);
     float params[4] __attribute__((aligned(16)));
     OrbitNode *node = EE_GET(OrbitNode *, command->node);
     EgoNode *parent = EE_GET(EgoNode *, command->parent);

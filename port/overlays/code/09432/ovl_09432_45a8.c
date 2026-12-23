@@ -69,6 +69,7 @@ extern void func_01B0CE48(void *);
 
 void ego_spark_shower_task(Ctx45A8 *a0)
 {
+    EE_ARGUMENT(a0);
     float t;
     float r_f3_1;
     float v00[4];

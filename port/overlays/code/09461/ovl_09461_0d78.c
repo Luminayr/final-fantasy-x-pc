@@ -58,6 +58,7 @@ extern void effect_task_terminate_after_delay(P8Task *);
 
 void stone_breath_main_task(P8Task *s1)
 {
+    EE_ARGUMENT(s1);
     s32 s0;
 
     stone_breath_emit_cloud_step();

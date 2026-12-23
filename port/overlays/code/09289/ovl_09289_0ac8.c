@@ -65,6 +65,7 @@ extern void effect_task_terminate_after_delay(P8Task *);
 
 void toxic_cloud_main_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     int i;
     int r0;
     int r1;

@@ -118,6 +118,7 @@ typedef struct {
 
 void EgoThTgt_visit_with_aux(UpdateCtx *ctx)
 {
+    EE_ARGUMENT(ctx);
     EgoThTgt *self = EE_GET(EgoThTgt *, ctx->node);
 
     if (self->flag1A == ctx->seq) {

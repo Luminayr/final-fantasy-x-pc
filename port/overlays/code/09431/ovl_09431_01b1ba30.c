@@ -312,6 +312,7 @@ static inline void ba30_spawn_ring(int src, float scale)
 
 void total_annihilation_missile_task(MsgBA30 *a0)
 {
+    EE_ARGUMENT(a0);
     ObjBA30 *s4 = EE_GET(ObjBA30 *, a0->obj);
     float vec[4];
     float dir[4];

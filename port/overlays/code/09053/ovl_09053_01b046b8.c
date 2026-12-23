@@ -58,15 +58,18 @@ void effect_apply_damage_all_no_motion(void)
 
 void particle_apply_damage(P8PObj *w)
 {
+    EE_ARGUMENT(w);
     effect_apply_damage(w->param.chr, 0);
 }
 
 void particle_apply_hit_motion_only(P8PObj *w)
 {
+    EE_ARGUMENT(w);
     effect_apply_damage(w->param.chr, 8);
 }
 
 void particle_apply_damage_no_motion(P8PObj *w)
 {
+    EE_ARGUMENT(w);
     effect_apply_damage(w->param.chr, 2);
 }

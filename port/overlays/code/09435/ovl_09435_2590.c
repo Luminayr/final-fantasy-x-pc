@@ -97,6 +97,7 @@ extern void effect_se_3d_play(void *, int, void *, int);
 
 void slice_dice_combo_update(EffectScript *a0)
 {
+    EE_ARGUMENT(a0);
     float pos[4];
     Sub2590 *s = &EE_GET(Work2590 *, D_01B09248)->sub;
 

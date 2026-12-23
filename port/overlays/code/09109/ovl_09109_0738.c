@@ -54,6 +54,7 @@ extern void effect_task_terminate_after_delay(P8Task *);
 
 void provoke_uw_main_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     int done;
 
     if (effect_motion_seq_update(&g_52d8) != 1) {

@@ -46,6 +46,7 @@ extern void EgoMovMat_init(void *);
 
 void razzia_slash_arc_start(Obj5200 *s0, u8 *a1, Arg5200_A2 *s7, s32 s6, s32 t0)
 {
+    EE_ARGUMENT(s0); EE_ARGUMENT(a1); EE_ARGUMENT(s7);
   float tmp[4];
   EePtr (*new_var)[10];
   EePtr msg[10];

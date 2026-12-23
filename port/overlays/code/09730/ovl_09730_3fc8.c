@@ -15,6 +15,7 @@ extern void effect_chr_build_mdc_delhide(void);
 
 int particle_free_pobject_done(void *a0)
 {
+    EE_ARGUMENT(a0);
     g_PppCurrentHeapMgr = D_01B007B8;
     _pppAllFreePObject(a0);
     return 1;

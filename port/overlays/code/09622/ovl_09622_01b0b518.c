@@ -189,6 +189,7 @@ void EgoListItm_unlink(void *);
 
 void power_wave_dual_beam_task(PairedEffectTask *arg)
 {
+    EE_ARGUMENT(arg);
     PairedEffect *w = EE_GET(PairedEffect *, arg->work);
 
     for (;;) {

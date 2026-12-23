@@ -41,6 +41,7 @@ void blitz_ace_track_ball_opt6_once(SubObj_09437_2c90 *);
 
 void blitz_ace_track_ball_opt6_once(SubObj_09437_2c90 *o)
 {
+    EE_ARGUMENT(o);
     effect_target_get_opt_pos(1, 6, &o->vD0);
     o->p104 = 0;
 }

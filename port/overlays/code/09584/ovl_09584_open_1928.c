@@ -19,6 +19,7 @@ int func_01B023F0(char *, ...);
 
 int seymour_pyrefly_charge_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B023F0(D_01B02840, D_01B00D60);
     g_PppCurrentHeapMgr = &D_01B00928;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00920)->parts)))[5]))), 1);

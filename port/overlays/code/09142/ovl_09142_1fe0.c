@@ -36,6 +36,7 @@ extern void func_01B04148(void *, float);
 
 s32 death_scythe_slash_update(Slot80 *s2)
 {
+    EE_ARGUMENT(s2);
     func_01B04148(D_01B00BB0, 208.333333f);
     sceVu0CopyMatrix(g_pppWorldMatrix, D_01B00BB0);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);

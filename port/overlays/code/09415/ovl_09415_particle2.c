@@ -32,6 +32,7 @@ extern char D_01B02940[];
 
 int sahagin_dive_landsplash_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -41,6 +42,7 @@ int sahagin_dive_landsplash_update(Slot80 *p)
 
 int sahagin_dive_landsplash_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     g_PppCurrentHeapMgr = &D_01B005B8;
     _pppAllFreePObject(p);
     func_01B01CA8(D_01B02940,D_01B00594);

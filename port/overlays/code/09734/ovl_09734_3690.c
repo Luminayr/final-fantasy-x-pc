@@ -31,6 +31,7 @@ void effect_debug_draw_axis_cross(void);
 
 void effect_debug_spline_editor(float *s5, u_long128 *s3, s32 s2)
 {
+    EE_ARGUMENT(s5); EE_ARGUMENT(s3);
     float mat[4][4] __attribute__((aligned(16)));
     u_long128 *s1 = &s3[D_01B00BEC];
 

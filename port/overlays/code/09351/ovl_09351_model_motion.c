@@ -247,6 +247,7 @@ extern void hellfire_get_mouth_fireball_pos(float *);
 
 void hellfire_fireball_launch_update(ParticleModel *model)
 {
+    EE_ARGUMENT(model);
     ParticleScene9351 *effect = EE_GET(ParticleScene9351 *, D_01B0E828);
     ParticleModelMotion *motion = &effect->motion;
     float scale;

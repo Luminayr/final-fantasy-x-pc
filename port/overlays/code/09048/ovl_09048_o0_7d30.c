@@ -24,6 +24,7 @@ extern void EgoNode_attach(void *);
 
 void EgoChrPos2_init(EgoPosInitArg *arg)
 {
+    EE_ARGUMENT(arg);
     EgoNode_attach(arg);
     EE_GET(EgoPosNode *, arg->obj)->v.w = 1.0f;
     EE_GET(EgoPosNode *, arg->obj)->chr = arg->chr;

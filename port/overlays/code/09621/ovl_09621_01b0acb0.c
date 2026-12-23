@@ -24,6 +24,7 @@ extern void yiSetFogColor(void *);
 
 void EgoBgValL_cleanup(EePtr *a0)
 {
+    EE_ARGUMENT(a0);
     int vec0[4];
     int vec1[4];
     EePtr arg[4];

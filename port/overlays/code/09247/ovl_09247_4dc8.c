@@ -86,6 +86,7 @@ typedef struct {
 
 void EgoChrDraw_init(Arg4DC8_09247_4dc8 *arg)
 {
+    EE_ARGUMENT(arg);
     EgoChrDraw *node = EE_GET(EgoChrDraw *, arg->node);
     EgoChrDraw *parent = EE_GET(EgoChrDraw *, arg->parent);
     s32 a, b, c;

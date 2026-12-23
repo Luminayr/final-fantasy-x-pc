@@ -7,6 +7,7 @@ extern void fn_sys_282128(void *, void *, void *, void *);
 
 void EgoThCst_add_bp(EePtr *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *p = (u8 *)EE_GET(void *, a0[0]);
     fn_sys_282128(p + 48, EE_GET(void *, *(EePtr *)(p + 80)), EE_GET(void *, a0[1]), EE_GET(void *, a0[2]));
 

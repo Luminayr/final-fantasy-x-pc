@@ -96,6 +96,7 @@ typedef struct {
 
 void EgoGrpPos_init(ArgDE30 *a)
 {
+    EE_ARGUMENT(a);
     ObjDE30 *o = EE_GET(ObjDE30 *, a->obj);
     EgoNode *p = EE_GET(EgoNode *, a->parent);
 

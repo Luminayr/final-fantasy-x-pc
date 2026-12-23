@@ -35,6 +35,7 @@ typedef unsigned int u128_t __attribute__((mode(TI)));
 
 void effect_debug_pad_transform_ctrl(float *pos, int *rot, float *scale)
 {
+    EE_ARGUMENT(pos); EE_ARGUMENT(rot); EE_ARGUMENT(scale);
     float dp[4] __attribute__((aligned(16)));
     int dr[4] __attribute__((aligned(16)));
     float ds[4] __attribute__((aligned(16)));

@@ -160,15 +160,18 @@ static inline void EgoVisitShortChildren(EgoShortVisit *m)
 
 void EgoRing_visit_children(EgoShortVisit *visit)
 {
+    EE_ARGUMENT(visit);
     EgoVisitShortChildren(visit);
 }
 
 void EgoRing_append_child(EgoAppendChildArg *arg)
 {
+    EE_ARGUMENT(arg);
     EgoAppendChild(arg);
 }
 
 void EgoRing_detach(EePtr *node)
 {
+    EE_ARGUMENT(node);
     EgoDetachChild(EE_GET(EgoNode *, *node));
 }

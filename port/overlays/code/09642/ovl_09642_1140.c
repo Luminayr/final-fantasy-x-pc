@@ -181,6 +181,7 @@ extern int particle_mgr_update(void *, void *);
 
 void shiva_summon_particle_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Scene9642 *w = EE_GET(Scene9642 *, D_01B09148);
 
     if (particle_mgr_update(&D_01B08FE0, EE_GET(void *, D_01B09024)) == 1 && w->finished == 1) {

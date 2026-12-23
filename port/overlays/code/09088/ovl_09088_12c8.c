@@ -54,6 +54,7 @@ void effect_target_set_transparent(int a0, int a1, float f)
 
 void effect_target_set_org_mtx(int a0, void *a1)
 {
+    EE_ARGUMENT(a1);
     float buf[4];
     struct Chr *s2 = effect_target_get_handle(a0);
 

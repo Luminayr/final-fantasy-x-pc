@@ -15,6 +15,7 @@ int func_01B03408(char *, ...);
 
 int geosgano_escape_distortion_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03408(D_01B04010, D_01B01058);
     g_PppCurrentHeapMgr = &D_01B007E8;
     _pppAllFreePObject(p);

@@ -59,6 +59,7 @@ EffectTrack *func_01B0A0D0(EffectCamera *, s32);
 
 void effect_camera_track_set_lerp(EffectCamera *a0, s32 a1, void *a2, void *a3, s32 t0)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a2); EE_ARGUMENT(a3);
     EffectTrack *p = func_01B0A0D0(a0, a1);
 
     vu0m_copy(&p->from, a2);
@@ -72,6 +73,7 @@ void effect_camera_track_set_lerp(EffectCamera *a0, s32 a1, void *a2, void *a3, 
 
 void effect_camera_track_set_vel(EffectCamera *a0, s32 a1, void *a2, void *a3, s32 t0)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a2); EE_ARGUMENT(a3);
     EffectTrack *p = func_01B0A0D0(a0, a1);
     float z;
 

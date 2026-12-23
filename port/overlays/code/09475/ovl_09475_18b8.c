@@ -27,6 +27,7 @@ void kozuka_capture_target_mdc(void)
 
 void tri_calc_normal(float *out, float *p0, float *p1, float *p2)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(p0); EE_ARGUMENT(p1); EE_ARGUMENT(p2);
     float ax = p1[0] - p0[0];
     float ay = p1[1] - p0[1];
     float az = p1[2] - p0[2];

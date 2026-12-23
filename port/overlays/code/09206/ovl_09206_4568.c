@@ -216,6 +216,7 @@ static inline void wrap_angle(float *p, float d)
 
 void shiva_summon_crystal_draw_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float m0[4][4];
     float m1[4][4];
     float m2[4][4];

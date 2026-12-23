@@ -95,6 +95,7 @@ typedef struct {
 
 void EgdBlur_init_zero_flag(Arg9AC0 *a)
 {
+    EE_ARGUMENT(a);
     EgoNode *n = &EE_GET(Obj9AC0 *, a->obj)->node;
     EgoNode *p = EE_GET(EgoNode *, a->parent);
     n->klass = EE_PUT(&D_01B05A40);

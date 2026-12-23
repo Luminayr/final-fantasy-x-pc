@@ -73,6 +73,7 @@ extern void op_m_copy(void *, void *);
 
 void opus_ring_wave_draw(Ovl3E90Obj *a0, P2Wave *wave, const P2Ring *ring, const P2Texture *texture, const s16 *lights, Vec4 *a5, Vec4 *a6, Vec4 *a7)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(wave); EE_ARGUMENT(ring); EE_ARGUMENT(texture); EE_ARGUMENT(lights); EE_ARGUMENT(a5); EE_ARGUMENT(a6); EE_ARGUMENT(a7);
     ScriptThread *thread;
     P2Mesh *mesh;
     OpMdDrawReq *ctx;

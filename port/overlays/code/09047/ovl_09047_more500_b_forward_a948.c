@@ -7,10 +7,12 @@ void EgoNdPart_visit(void *);
 
 void func_01B0A948(void *arg)
 {
+    EE_ARGUMENT(arg);
     EgoNdPart_stop(arg);
 }
 
 void func_01B0A980(void *arg)
 {
+    EE_ARGUMENT(arg);
     EgoNdPart_visit(arg);
 }

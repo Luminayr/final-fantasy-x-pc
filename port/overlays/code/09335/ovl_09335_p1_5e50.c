@@ -291,6 +291,7 @@ extern void op_md_normal_light4_plus_ffx(void *, void *, void *);
 
 u16 opus_md_draw_band_nofog(void *omdArg, void *reqArg, void *arg2, void *arg3Arg)
 {
+    EE_ARGUMENT(omdArg); EE_ARGUMENT(reqArg); EE_ARGUMENT(arg2); EE_ARGUMENT(arg3Arg);
     P1MdReq *req = reqArg;
     P1MdArg3 *arg3 = arg3Arg;
     P1MdOmd *omd = omdArg;

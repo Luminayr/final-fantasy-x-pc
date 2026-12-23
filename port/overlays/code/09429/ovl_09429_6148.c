@@ -64,6 +64,7 @@ extern void effect_task_enqueue(P8Task *);
 
 P8Task *attached_particle_pool_init(AttachedParticle *pool, int count)
 {
+    EE_ARGUMENT(pool);
     int i;
     P8Task *t;
 

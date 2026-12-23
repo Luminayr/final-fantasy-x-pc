@@ -32,6 +32,7 @@ int func_01B041E8(void *, void *);
 
 void effect_poll_particles_and_terminate(P8Task *t)
 {
+    EE_ARGUMENT(t);
     if (func_01B041E8(D_01B05BA8, EE_GET(void *, D_01B05E54)) == 1) {
         t->arg.value = 3;
         EE_GET(P8Task *, t->top)->fn = EE_PUT(effect_task_terminate_after_delay);

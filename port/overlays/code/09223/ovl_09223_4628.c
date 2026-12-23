@@ -45,6 +45,7 @@ typedef struct {
 
 void seed_burst_seed_start(u8 *a0, void *a1, void *a2, s32 a3)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     union {
         Args6F p;
         struct {

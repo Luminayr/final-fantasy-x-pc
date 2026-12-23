@@ -21,6 +21,7 @@ extern Ovl09476Obj *particle_obj_pool_alloc(void);
 
 void wakizashi_wave_trail_cb(Ovl09476Obj *s1)
 {
+    EE_ARGUMENT(s1);
     Ovl09476Obj *s0 = particle_obj_pool_alloc();
 
     if (s0 != 0) {

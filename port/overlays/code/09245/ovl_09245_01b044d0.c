@@ -98,6 +98,7 @@ extern EgoClass D_01B025B0;
 
 void EgoShake_start(Msg44D0_09245_01b044d0 *a0)
 {
+    EE_ARGUMENT(a0);
     EgoShake *n = EE_GET(EgoShake *, a0->node);
 
     n->f1C = a0->f04;
@@ -113,6 +114,7 @@ void EgoShake_start(Msg44D0_09245_01b044d0 *a0)
 
 void EgoShake_init(Msg4530 *a0)
 {
+    EE_ARGUMENT(a0);
     EgoShake *n = EE_GET(EgoShake *, a0->node);
     EgoShake *p = EE_GET(EgoShake *, a0->parent);
 

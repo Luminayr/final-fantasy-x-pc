@@ -143,6 +143,7 @@ extern int MsGetChrMotionLevel(int);
 
 void energy_ray_short_camera_task(EePtr *arg0)
 {
+    EE_ARGUMENT(arg0);
     union {
         EePtr msg[2];
         Vec4 vec;

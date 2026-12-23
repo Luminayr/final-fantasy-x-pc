@@ -186,6 +186,7 @@ extern void effect_task_free(void *);
 
 void dark_ifrit_summon_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
     s32 r;
 

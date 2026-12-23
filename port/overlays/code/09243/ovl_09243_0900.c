@@ -268,6 +268,7 @@ int gnaw_scene_init(void)
 
 void gnaw_main_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     int r = effect_motion_seq_update(&D_01B05168);
     if (particle_mgr_update(&D_01B05700, EE_GET(u8 *, D_01B05744)) == 1 && r == 1 && (D_01B05520.flags & P8_PATH_COMPLETE)) {
         a0->arg.value = 3;

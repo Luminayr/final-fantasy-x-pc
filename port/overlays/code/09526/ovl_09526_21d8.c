@@ -319,6 +319,7 @@ static inline void set_ae0(Ovl9526ObjAE0 *o, float z, float p1, float one)
 
 void jecht_beam_scene_task(Ovl09526Task *task)
 {
+    EE_ARGUMENT(task);
     u32 pad[4];
     EePtr d0;
     EePtr d1;

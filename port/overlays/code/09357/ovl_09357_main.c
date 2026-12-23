@@ -108,6 +108,7 @@ void flamethrower_target_hit_seq(RcefObj *);
 
 void flamethrower_wait_ready_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     rcefTaskSetSeq(t, flamethrower_start_seq);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -115,6 +116,7 @@ void flamethrower_wait_ready_seq(W3Task *t)
 
 void flamethrower_start_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = D_00313CB0.caster;
     rcefSetMotion(caster, 0xB2);
     rcefMainCreateTask(&D_00313CB0, flamethrower_stream1_init_seq);
@@ -127,6 +129,7 @@ void flamethrower_start_seq(W3Task *t)
 
 void flamethrower_reset_wait_se_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefResetCasterMotion();
     rcefTaskSetSeq(t, rcef_seq_task_finish);
     rcefTaskCallSeq(t, rcefTaskWaitSoundCueSeq);
@@ -134,11 +137,13 @@ void flamethrower_reset_wait_se_seq(W3Task *t)
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void flamethrower_stream1_init_seq(RcefObj *o)
 {
+    EE_ARGUMENT(o);
     rcefObjAttachChr(o, D_00313CB0.caster, 69);
     rcefObjSetMode(o, 0x140);
     o->pos[0] = 0.0f;
@@ -155,6 +160,7 @@ void flamethrower_stream1_init_seq(RcefObj *o)
 
 void flamethrower_stream1_kick_seq(RcefObj *o)
 {
+    EE_ARGUMENT(o);
     rcefPlaySe(0);
     rcefPlaySeIfCueIdle(1);
     *(float *)&o->rot[0] = 0.0f;
@@ -169,6 +175,7 @@ void flamethrower_stream1_kick_seq(RcefObj *o)
 
 void flamethrower_stream1_sweep_fwd_seq(RcefObj *o)
 {
+    EE_ARGUMENT(o);
     float v = rcefLerp(1, D_01B01118[1], D_01B01118[2], (float)D_01B01128 / 60.0f);
     int c = *(int *)&D_01B01128 + 1;
     o->rot[1] = v;
@@ -185,6 +192,7 @@ void flamethrower_stream1_sweep_fwd_seq(RcefObj *o)
 
 void flamethrower_stream1_sweep_back_seq(RcefObj *o)
 {
+    EE_ARGUMENT(o);
     float v = rcefLerp(1, D_01B01118[2], D_01B01118[1], (float)D_01B01128 / 60.0f);
     D_01B01128++;
     o->rot[0] = 0.0f;
@@ -199,6 +207,7 @@ void flamethrower_stream1_sweep_back_seq(RcefObj *o)
 
 void flamethrower_stream2_init_seq(RcefObj *o)
 {
+    EE_ARGUMENT(o);
     rcefObjAttachChr(o, D_00313CB0.caster, 69);
     rcefObjSetMode(o, 0x140);
     o->pos[0] = 0.0f;
@@ -215,6 +224,7 @@ void flamethrower_stream2_init_seq(RcefObj *o)
 
 void flamethrower_stream2_kick_seq(RcefObj *o)
 {
+    EE_ARGUMENT(o);
     *(float *)&o->rot[0] = 0.0f;
     o->rot[1] = D_01B0111C;
     o->rot[2] = 0.0f;
@@ -226,6 +236,7 @@ void flamethrower_stream2_kick_seq(RcefObj *o)
 
 void flamethrower_stream2_sweep_fwd_seq(RcefObj *o)
 {
+    EE_ARGUMENT(o);
     float v = rcefLerp(1, D_01B01118[1], D_01B01118[2], (float)D_01B0112C / 60.0f);
     int c = *(int *)&D_01B0112C + 1;
     o->rot[1] = v;
@@ -242,6 +253,7 @@ void flamethrower_stream2_sweep_fwd_seq(RcefObj *o)
 
 void flamethrower_stream2_sweep_back_seq(RcefObj *o)
 {
+    EE_ARGUMENT(o);
     float v = rcefLerp(1, D_01B01118[2], D_01B01118[1], (float)D_01B0112C / 60.0f);
     D_01B0112C++;
     o->rot[0] = 0.0f;
@@ -256,12 +268,14 @@ void flamethrower_stream2_sweep_back_seq(RcefObj *o)
 
 void flamethrower_hits_delay_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t, flamethrower_hit1_seq);
     rcefTaskWait(t, 30);
 }
 
 void flamethrower_hit1_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *child = RcefStartTask(&D_00313CB0, flamethrower_target_hit_seq);
     child->frame[child->sp].count = D_01B0110C;
     rcefTaskSetSeq(t, flamethrower_hit2_seq);
@@ -270,6 +284,7 @@ void flamethrower_hit1_seq(W3Task *t)
 
 void flamethrower_hit2_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *child = RcefStartTask(&D_00313CB0, flamethrower_target_hit_seq);
     child->frame[child->sp].count = D_01B01108;
     rcefTaskSetSeq(t, flamethrower_hit3_seq);
@@ -278,6 +293,7 @@ void flamethrower_hit2_seq(W3Task *t)
 
 void flamethrower_hit3_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *child = RcefStartTask(&D_00313CB0, flamethrower_target_hit_seq);
     child->frame[child->sp].count = D_01B01110;
     rcefTaskSetSeq(t, rcef_seq_task_finish);
@@ -286,6 +302,7 @@ void flamethrower_hit3_seq(W3Task *t)
 
 void flamethrower_target_hit_seq(RcefObj *o)
 {
+    EE_ARGUMENT(o);
     int idx = o->task.frame[o->task.sp].count;
     int tgt = D_00313CB0.targets[idx];
     rcefObjAttachChrOpt(o, tgt, 6);

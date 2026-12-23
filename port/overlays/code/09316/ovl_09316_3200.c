@@ -97,6 +97,7 @@ void func_01B04AD8(void *);
 
 void EgoChrs_init(CtorArg3200 *a0)
 {
+    EE_ARGUMENT(a0);
     struct {
         EePtr item;
         EePtr parent;
@@ -141,6 +142,7 @@ void EgoChrs_init(CtorArg3200 *a0)
 
 void EgoChrs_cleanup(EePtr *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr m0;
     EePtr m1;
     EgoChrs *s = EE_GET(EgoChrs *, *a0);

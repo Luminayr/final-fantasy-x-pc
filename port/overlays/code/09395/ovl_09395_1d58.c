@@ -54,6 +54,7 @@ extern void Sg_FilterAdd(s32, s32, s32, s32);
 
 s32 mega_death_flash_part4_update(Slot80 *s1)
 {
+    EE_ARGUMENT(s1);
     s32 i;
     float f;
 

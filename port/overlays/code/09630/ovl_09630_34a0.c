@@ -263,6 +263,7 @@ extern void effect_task_free(void *);
 
 void dark_shiva_summon_script_task(void *s2)
 {
+    EE_ARGUMENT(s2);
     MeshEffect09630 *s1 = EE_GET(MeshEffect09630 *, D_01B0C0B0);
     s32 s0;
 

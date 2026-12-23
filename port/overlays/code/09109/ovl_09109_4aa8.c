@@ -53,6 +53,7 @@ extern void ovl_73b8(P8Task *);
 
 void *animated_particle_pool_init(PoolSlot_09109_4aa8 *buf, int count)
 {
+    EE_ARGUMENT(buf);
     int i;
     P8Task *task;
 

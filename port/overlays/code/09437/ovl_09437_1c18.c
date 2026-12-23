@@ -136,6 +136,7 @@ extern s32 effect_script_run(EffectScript *);
 
 void blitz_ace_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *s0 = EE_GET(unsigned char *, D_01B0A5F0);
     s32 s2;
     s32 s1;

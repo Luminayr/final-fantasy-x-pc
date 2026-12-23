@@ -12,6 +12,7 @@ extern void effect_vibrate_stream_play(void *, int, int);
 
 void wakizashi_hit_vibrate_cb(Ovl09476Obj_1778 *obj)
 {
+    EE_ARGUMENT(obj);
     effect_vibrate_stream_play(D_01B0EB10, 2, 1);
     obj->fn104 = 0;
 }

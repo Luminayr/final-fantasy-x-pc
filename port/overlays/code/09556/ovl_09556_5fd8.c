@@ -24,6 +24,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void razzia_scene_start(Obj5FD8 *o)
 {
+    EE_ARGUMENT(o);
     Msg3_09556_5fd8 m;
     m.p0 = EE_PUT(o);
     m.p4 = EE_PUT((void *)razzia_scene_task);

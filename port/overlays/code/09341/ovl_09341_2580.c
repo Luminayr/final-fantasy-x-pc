@@ -94,6 +94,7 @@ extern EgoClass D_01B01490;
 
 void EgoChrMat2_init(Arg2580 *a)
 {
+    EE_ARGUMENT(a);
     EgoChrMat2 *a2 = EE_GET(EgoChrMat2 *, a->obj);
     EgoChrMat2 *v1 = EE_GET(EgoChrMat2 *, a->parent);
 

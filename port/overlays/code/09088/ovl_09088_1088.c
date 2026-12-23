@@ -5,6 +5,7 @@ extern void sceVu0ScaleVectorXYZ(float (*)[4], float (*)[4], float);
 
 void mtx_scale_3x3_100(float (*dst)[4], float (*src)[4])
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(src);
     sceVu0ScaleVectorXYZ(dst, src, 100.0f);
     sceVu0ScaleVectorXYZ(dst + 1, src + 1, 100.0f);
     sceVu0ScaleVectorXYZ(dst + 2, src + 2, 100.0f);

@@ -95,6 +95,7 @@ extern void func_01B04A50(EePtr *);
 
 void EgoTgts_detach_all(Arg3470 *a)
 {
+    EE_ARGUMENT(a);
     Obj3470 *o = EE_GET(Obj3470 *, a->obj);
     int i;
     EePtr ptr;

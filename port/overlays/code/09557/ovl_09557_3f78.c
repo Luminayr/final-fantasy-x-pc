@@ -96,6 +96,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void camisade_scene_start(Obj3F78 *o)
 {
+    EE_ARGUMENT(o);
     Msg3_09557_3f78 m;
     m.p0 = EE_PUT(o);
     m.p4 = EE_PUT((void *)camisade_scene_task);

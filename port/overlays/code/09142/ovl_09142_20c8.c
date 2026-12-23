@@ -29,6 +29,7 @@ extern void Ch_ElemGetPos(void *, s32, void *, void *);
 
 s32 death_impact_part_init(Slot80 *s0)
 {
+    EE_ARGUMENT(s0);
     float v[4];
     s32 idx;
 

@@ -435,6 +435,7 @@ s32 magus_summon_scene_init(void)
 
 void magus_summon_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     Ovl09555Work *w = EE_GET(Ovl09555Work *, D_01B0ABE8);
     s32 ret;
 
@@ -464,6 +465,7 @@ void magus_summon_script_task(P8Task *a0)
 
 void magus_summon_particles_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Ovl09555Work *w = EE_GET(Ovl09555Work *, D_01B0ABE8);
 
     if (particle_mgr_update(&D_01B0AA60, EE_GET(void *, D_01B0AAA4)) == 1 && w->w230C == 1) {

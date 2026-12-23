@@ -88,6 +88,7 @@ extern void double_reaper_hit_burst_task(EgoTaskCall *);
 
 void double_reaper_hit_burst_start(SceneTask09317 *a0, void *a1, s32 a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     union {
         EgoTaskInit init;
         EgoTaskArg enqueue;

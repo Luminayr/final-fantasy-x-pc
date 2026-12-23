@@ -30,6 +30,7 @@ void effect_task_free(void *);
 
 void mind_blast_upload_capture_cb(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     u8 buf[0x60];
     DmaChannel *ch;
     SprQword *p;
@@ -58,6 +59,7 @@ void mind_blast_upload_capture_cb(u8 *a0)
 
 void mind_blast_white_fade_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *w = EE_GET(u8 *, D_01B07B68);
     DmaChannel *ch;
     SprQword *p;

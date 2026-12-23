@@ -395,6 +395,7 @@ void scene_screen_flash_draw(int cur, int start, int fin, int fout, u8 r, u8 g, 
 
 P52Part *particle_slot_pool_alloc(P52Part *p, int n)
 {
+    EE_ARGUMENT(p);
     do {
         if (p->enabled == 0) {
             return p;
@@ -406,6 +407,7 @@ P52Part *particle_slot_pool_alloc(P52Part *p, int n)
 
 void vec3_from_yaw_len(float *out, float len, int angle)
 {
+    EE_ARGUMENT(out);
     float m[16];
     float z;
     float one;
@@ -422,6 +424,7 @@ void vec3_from_yaw_len(float *out, float len, int angle)
 
 void penance_death_cue_resources(void *res)
 {
+    EE_ARGUMENT(res);
     EePtr *p0 = &D_01B01B04;
     EePtr *p1 = &D_01B01B08;
 
@@ -436,6 +439,7 @@ int MsSetChrVisible(int, int);
 
 void penance_actor_set_visible(P52Ent *e, int vis)
 {
+    EE_ARGUMENT(e);
     if (e->chr != 255) {
         MsSetChrVisible(e->chr, vis);
     }
@@ -443,6 +447,7 @@ void penance_actor_set_visible(P52Ent *e, int vis)
 
 void penance_death_actor_init(P52Ent *e, int chr)
 {
+    EE_ARGUMENT(e);
     int v;
     int pad[4];
 
@@ -464,6 +469,7 @@ void penance_death_actor_init(P52Ent *e, int chr)
 
 void penance_actor_set_motion(P52Ent *e, int state)
 {
+    EE_ARGUMENT(e);
     if (e->chr != 255) {
         e->cnt = 0;
         e->state = state;
@@ -473,11 +479,13 @@ void penance_actor_set_motion(P52Ent *e, int state)
 
 void penance_death_apply_org_pos(P52Ent *e)
 {
+    EE_ARGUMENT(e);
     e->v50.q = e->v60.q;
 }
 
 void penance_death_hsv_fade_step(void *hnd, void *buf, int cur, int start, int dur, int v0, int v1)
 {
+    EE_ARGUMENT(hnd); EE_ARGUMENT(buf);
     int t = cur - start;
     int val;
 
@@ -490,6 +498,7 @@ void penance_death_hsv_fade_step(void *hnd, void *buf, int cur, int start, int d
 
 void penance_death_morph_vertices(Mdl *m, float *mtx, float *ref, float *out, float k0, float k1)
 {
+    EE_ARGUMENT(m); EE_ARGUMENT(mtx); EE_ARGUMENT(ref); EE_ARGUMENT(out);
     MdlEnt *e = m->e;
     int i = m->cnt;
     float *w;
@@ -526,6 +535,7 @@ void penance_death_morph_vertices(Mdl *m, float *mtx, float *ref, float *out, fl
 
 void penance_death_draw_morphed_mdc(Mdl *m, DrawCtx_09752 *c, u8 *base)
 {
+    EE_ARGUMENT(m); EE_ARGUMENT(c); EE_ARGUMENT(base);
     MdlEnt *e = m->e;
     int i = m->cnt;
     void *buf = op_spr_alloc(0x40);
@@ -545,6 +555,7 @@ void penance_death_draw_morphed_mdc(Mdl *m, DrawCtx_09752 *c, u8 *base)
 
 int mdc_count_total_vertices(Mdl *m)
 {
+    EE_ARGUMENT(m);
     MdlEnt *e;
     int i = m->cnt;
     int sum = 0;
@@ -559,6 +570,7 @@ int mdc_count_total_vertices(Mdl *m)
 
 void particle_slot_start_transform(P52Part *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
+    EE_ARGUMENT(o);
     g_PppCurrentHeapMgr = &D_01B01B10;
     _pppStartPart((struct PppMngFull *)o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01E024A0.parts)))[id]))), 1);
     o->rotation[0] = (int)rx;
@@ -578,6 +590,7 @@ void particle_slot_start_transform(P52Part *o, int id, float x, float y, float z
 
 void particle_slot_update_active(P52Part *o)
 {
+    EE_ARGUMENT(o);
     if (o->enabled != 0) {
         pppSetMatrix((Slot80 *)o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);

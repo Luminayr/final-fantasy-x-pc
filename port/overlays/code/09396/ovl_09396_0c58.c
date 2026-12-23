@@ -158,6 +158,7 @@ void mind_blast_calc_camera_front_pose(void *, float *);
 
 void mind_blast_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *w = EE_GET(u8 *, D_01B07B68);
     int r0 = effect_script_run(&D_01B07AE8);
     int r1 = effect_motion_seq_update(&D_01B07B48);
@@ -229,6 +230,7 @@ float effect_camera_get_depth_scale(void)
 
 void mind_blast_calc_camera_front_pose(void *a0, float *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     float m0[16];
     float m1[16];
 
@@ -244,5 +246,6 @@ void mind_blast_calc_camera_front_pose(void *a0, float *a1)
 
 void mind_blast_follow_camera_cb(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     mind_blast_calc_camera_front_pose(a0 + 0x80, (float *)(a0 + 0xD0));
 }

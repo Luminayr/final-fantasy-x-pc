@@ -119,6 +119,7 @@ static __inline__ void clear_frame(SpriteFrameCursor *frame)
 
 void draws_sword_blade_trail_task(Update_09629 *arg)
 {
+    EE_ARGUMENT(arg);
     float mat[4][4], mtx[4][4], current[4], offset[4], sc[4];
     SpriteDraw spr;
     Query_09629 query;

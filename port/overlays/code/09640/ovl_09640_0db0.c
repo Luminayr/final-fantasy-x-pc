@@ -359,6 +359,7 @@ int rock_swirl_scene_init(void)
 
 void rock_swirl_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     Work09640_09640_0db0 *s1 = EE_GET(Work09640_09640_0db0 *, D_01B08940);
     int s0;
 
@@ -380,6 +381,7 @@ void rock_swirl_script_task(P8Task *a0)
 
 void rock_swirl_particles_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Work09640_09640_0db0 *s0 = EE_GET(Work09640_09640_0db0 *, D_01B08940);
 
     if (particle_mgr_update(&D_01B087F8, EE_GET(u8 *, D_01B0883C)) == 1 && s0->w74C == 1) {

@@ -36,6 +36,7 @@ typedef struct {
 
 void EgoVecThrow_init(Arg6FE0 *a0)
 {
+    EE_ARGUMENT(a0);
     Sub6FE0 *p0;
     Sub6FE0 *p1;
     float m[16] __attribute__((aligned(16)));

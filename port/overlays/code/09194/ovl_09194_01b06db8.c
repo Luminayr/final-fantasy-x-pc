@@ -57,6 +57,7 @@ extern void fn_01b0c8f0(void *);
 
 void energy_ray_scene_start(Obj6DB8 *s0)
 {
+    EE_ARGUMENT(s0);
     union {
         EePtr p[4];
         MsgC8F0 c;

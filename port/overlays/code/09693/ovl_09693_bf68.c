@@ -183,6 +183,7 @@ extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
 void power_wave_chr_glow_start(EgoFadeModel *s0, EgoPairActor *s3, EgoStdMat *s2, void *s4, s32 size)
 {
+    EE_ARGUMENT(s0); EE_ARGUMENT(s3); EE_ARGUMENT(s2); EE_ARGUMENT(s4);
     EePtr args[9];
     EgoFadeDraw *s1 = &s0->draw;
 

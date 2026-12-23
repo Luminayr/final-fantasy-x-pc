@@ -103,6 +103,7 @@ typedef struct { EePtr obj; } MsgObj;
 
 void EgoWotPart_cleanup(MsgObj *m)
 {
+    EE_ARGUMENT(m);
     Ovl9468Node *o;
     Ovl9468Node *p;
     op_func_before_wot_free((u32)EE_GET(Ovl9468Node *, m->obj)->callbackId);

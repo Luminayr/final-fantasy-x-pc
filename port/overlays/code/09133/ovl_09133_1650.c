@@ -86,6 +86,7 @@ typedef struct {
 
 void elemental_spell_ego_scene_init(Ovl9130Eff *eff)
 {
+    EE_ARGUMENT(eff);
     EePtr m0[10];
     EePtr *m16;
 

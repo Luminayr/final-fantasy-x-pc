@@ -63,6 +63,7 @@ extern void *effect_target_get_weapon_handle(int, int);
 
 void energy_rain_track_sword_tip(P8PObj *ctx)
 {
+    EE_ARGUMENT(ctx);
     sceVu0FMATRIX m;
     sceVu0FVECTOR v;
     void *s0;

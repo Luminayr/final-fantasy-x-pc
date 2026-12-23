@@ -61,6 +61,7 @@ extern void ego_death_sprite_batch_task(void *);
 
 void ego_death_sprite_batch_start(OvlEmitter *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     struct {
         EePtr p00;
         EePtr p04;
@@ -85,6 +86,7 @@ void ego_death_sprite_batch_start(OvlEmitter *a0, void *a1)
 
 void ego_death_subpart_task(Ovl09432Ctx *a0)
 {
+    EE_ARGUMENT(a0);
     struct {
         EePtr p00;
         int p04;

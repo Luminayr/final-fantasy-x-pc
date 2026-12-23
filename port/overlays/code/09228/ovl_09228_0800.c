@@ -24,6 +24,7 @@ extern EePtr D_01B01950;
 
 void regurgitate_load_resources(void *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr *p0 = &D_01B01944;
     EePtr *p1 = &D_01B01948;
     EePtr *p2 = &D_01B0194C;

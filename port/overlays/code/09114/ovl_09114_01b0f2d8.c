@@ -53,6 +53,7 @@ extern void MsEffectTerminate(int);
 
 void ixion_summon_update(void *arg0, void *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     CtxTick ctx;
     EePtr m[4];
 

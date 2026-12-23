@@ -19,6 +19,7 @@ extern void EgoListItm_unlink(void *);
 
 void ego_multi_hit_strike_cleanup_task(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     u8 *ctx = (u8 *)EE_GET(void *, arg[1]);
     *(float *)(ctx + 720) += 1.0f / 30.0f;
     if (*(int *)(ctx + 732) != 0) {

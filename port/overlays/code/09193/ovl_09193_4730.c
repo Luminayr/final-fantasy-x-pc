@@ -3,6 +3,7 @@
 
 float float_table_sample_smooth(float *arr, int count, int stride, float t)
 {
+    EE_ARGUMENT(arr);
     int idx = (int)t;
     float a = arr[idx * stride];
     float b;

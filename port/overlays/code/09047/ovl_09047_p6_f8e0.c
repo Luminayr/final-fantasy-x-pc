@@ -169,6 +169,7 @@ extern u8 *MsGetTargetRandomList(int, int *, int);
 
 void EgoTgts64_init_random(EgoTgtsInit64 *arg)
 {
+    EE_ARGUMENT(arg);
     EgoChrSlotArg msg;
     EgoTgts64 *group = EE_GET(EgoTgts64 *, arg->group);
     EgoNode *parent = EE_GET(EgoNode *, arg->parent);

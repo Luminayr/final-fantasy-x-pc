@@ -122,6 +122,7 @@ extern void op_packet_add_ot_model(void *, u32, s32, int);
 
 void seeded_trail_draw_haze(SeededTrail *tr, EffectVec *basis, EffectVec *curPos)
 {
+    EE_ARGUMENT(tr); EE_ARGUMENT(basis); EE_ARGUMENT(curPos);
     EffectVec *interp;
     Haze haze;
     EffectVec mat0[4];

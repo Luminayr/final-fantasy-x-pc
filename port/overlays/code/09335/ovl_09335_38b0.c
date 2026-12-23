@@ -89,6 +89,7 @@ extern void opus_ring_wave_draw(void *, S38Sub *, S38Sub *, void *, s16 *, S38Th
 
 s16 *opus_cmd_ring_wave_custom_proj(S38Th *th, s16 *pc)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(pc);
     u8 buf[0x20];
     S38Sub *sub = EE_GET(S38Sub *, th->sub);
     void *res = EE_GET(void *, th->res360[sub->b1E]);

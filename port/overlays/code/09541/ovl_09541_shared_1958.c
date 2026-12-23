@@ -68,6 +68,7 @@ extern void sceVu0DivVectorXYZ(void *, const void *, float);
 
 void effect_gif_dma_send_scratchpad(void *p)
 {
+    EE_ARGUMENT(p);
     while (func_002DA610(1, 0) & 0x10) {}
     sceDmaSync(((DmaChannel *)ffxFixedAddress(0x1000A000)), 0, 0);
     sceDmaSend(((DmaChannel *)ffxFixedAddress(0x1000A000)), ((const void *)(p)));
@@ -154,11 +155,13 @@ void effect_debug_draw_line_2d(u32 x0, u32 y0, u32 x1, u32 y1, u64 rgba)
 
 void vu0_ftoi4_xy(s32 *dst, float *src)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(src);
     VU0_ABM_FTOI4XY(dst, src);
 }
 
 void effect_debug_draw_line_3d(void *mtx, float *p0, float *p1, u64 rgba)
 {
+    EE_ARGUMENT(mtx); EE_ARGUMENT(p0); EE_ARGUMENT(p1);
     float cur[4];
     float step[4];
     float proj[4];

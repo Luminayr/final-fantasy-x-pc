@@ -163,6 +163,7 @@ typedef struct {
 
 void EgoChrOvr_set_mode(Arg5D38_09558 *a0)
 {
+    EE_ARGUMENT(a0);
     CharacterDraw *o = EE_GET(CharacterDraw *, a0->obj);
     int mode = a0->mode;
 

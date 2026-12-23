@@ -155,6 +155,7 @@ static inline void copy_qword(void *dst, void *src)
 
 void zanmato_draw_blade_reflection(void *unused, Entry *entry, Matrix normalMatrix, Matrix model, Matrix envMatrix, Matrix texture, u64 tex0, int alpha, float shade)
 {
+    EE_ARGUMENT(unused); EE_ARGUMENT(entry);
     Matrix view, screen, camera, transform;
     Vec v, scale, tmp;
     u32 color[4];

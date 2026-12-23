@@ -118,6 +118,7 @@ typedef union {
 
 void contamination_scene_task(Ovl09339Ctx *a0)
 {
+    EE_ARGUMENT(a0);
     Ovl09339State *st = EE_GET(Ovl09339State *, a0->st);
     union {
         Slot1498 buf0[6];

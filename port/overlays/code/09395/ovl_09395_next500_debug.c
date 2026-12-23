@@ -3,15 +3,18 @@
 
 int func_01B03C10(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
     return 0;
 }
 
 void func_01B03C60(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
 }
 
 int func_01B03CA8(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
     return 0;
 }
 

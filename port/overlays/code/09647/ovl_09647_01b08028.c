@@ -105,6 +105,7 @@ typedef struct {
 
 void EgoLookAng_init(Arg8028 *a)
 {
+    EE_ARGUMENT(a);
     Obj8028 *o = EE_GET(Obj8028 *, a->obj);
     EgoNode *p = EE_GET(EgoNode *, a->parent);
 

@@ -21,6 +21,7 @@ extern int func_01B03408(char *, ...);
 
 void geosgano_escape_s2_splash_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03408(D_01B04168, D_01B01058);
     g_PppCurrentHeapMgr = &D_01B007E8;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007E0)->parts)))[1]))), 1);

@@ -73,6 +73,7 @@ int func_01B00FB8(void)
 
 void home_outside_part0_start(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int index = p - D_01B00860;
     int i;
     g_PppCurrentHeapMgr = &D_01B007B0;
@@ -96,6 +97,7 @@ void home_outside_part0_start(Slot80 *p)
 
 int home_outside_part0_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int index = p - D_01B00860;
     Ch_ElemGetPos(EE_GET(void *, D_01B00DE4), D_01B00760[index], 0, (struct Vec4 *)&p->pose.position.x);
     pppSetMatrix(p);
@@ -107,6 +109,7 @@ int home_outside_part0_update(Slot80 *p)
 
 int home_outside_part0_end(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B019A0(D_01B01D10, D_01B00DE8);
     g_PppCurrentHeapMgr = &D_01B007B0;
     _pppAllFreePObject(p);
@@ -115,6 +118,7 @@ int home_outside_part0_end(Slot80 *p)
 
 void home_outside_part1_start(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float s;
     g_PppCurrentHeapMgr = &D_01B007B0;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007A8)->parts)))[1]))), 1);

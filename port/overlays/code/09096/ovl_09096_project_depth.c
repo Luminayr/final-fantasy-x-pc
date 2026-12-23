@@ -49,6 +49,7 @@ static inline void ovl_project_points_depth(int limits, const void *src, void *d
 
 void vu0_project_points_depth(float *matrix, float *src, float *dst, int count, float *secondary, float *secondaryMatrix, unsigned int *depth)
 {
+    EE_ARGUMENT(matrix); EE_ARGUMENT(src); EE_ARGUMENT(dst); EE_ARGUMENT(secondary); EE_ARGUMENT(secondaryMatrix); EE_ARGUMENT(depth);
     (vu0m_load4(&vu0_regs.vf[1], matrix), vu0m_load4(&vu0_regs.vf[9], secondaryMatrix));
     ovl_project_points_depth(7, src, dst, count, secondary, depth);
 }

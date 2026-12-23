@@ -19,6 +19,7 @@ extern int func_01B01CA8(char *, ...);
 
 int sahagin_dive_tidus_splash_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01CA8(D_01B02898, D_01B00594);
     g_PppCurrentHeapMgr = &D_01B005B8;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B005B0)->parts)))[2]))), 1);

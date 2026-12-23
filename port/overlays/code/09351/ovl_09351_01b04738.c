@@ -322,6 +322,7 @@ extern void effect_task_free(P8Task *);
 
 void func_01B04738(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float matrix[4][4];
 
     s32 mask = task->arg.half[1] < 90 ? 0xF : 1;

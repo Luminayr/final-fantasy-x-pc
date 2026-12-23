@@ -27,6 +27,7 @@ extern char D_01B04628[];
 
 void oef2_cue_tex_and_sound_100(void *res)
 {
+    EE_ARGUMENT(res);
     op_oef2_set2(res);
     op_oef2_tex_clut_cue_multi(res, 0, 1000, 0x100);
     op_oef2_sound_cue_multi(res, 0, 1000, 0x100);
@@ -34,6 +35,7 @@ void oef2_cue_tex_and_sound_100(void *res)
 
 void debug_mem_snapshot_save(u32 *a0, u32 *a1, u32 *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     int cond;
 
     D_01B06320 = EE_PUT(a0);

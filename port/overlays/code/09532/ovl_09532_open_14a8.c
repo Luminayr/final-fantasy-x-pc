@@ -54,6 +54,7 @@ extern void op_unit_m_scale(void *, float);
 
 void *particle_anim_draw_zbias(ParticleAnimation *s, ShapeDrawParams *d, void *a2, float f0)
 {
+    EE_ARGUMENT(s); EE_ARGUMENT(d); EE_ARGUMENT(a2);
     float m0[4][4];
     float m1[4][4];
 

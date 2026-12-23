@@ -70,6 +70,7 @@ extern void EgoListItm_unlink(EePtr *);
 
 void double_reaper_delay_unlink_task(EgoTaskCall *arg)
 {
+    EE_ARGUMENT(arg);
     Ovl9317Ctx *ctx = (Ovl9317Ctx *)EE_GET(void *, arg->context);
     EePtr m_end;
 

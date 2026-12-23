@@ -7,10 +7,12 @@ void EgoSe_visit(void *);
 
 void func_01B0AC68(void *arg)
 {
+    EE_ARGUMENT(arg);
     func_01B0AED8(arg);
 }
 
 void func_01B0ACA0(void *arg)
 {
+    EE_ARGUMENT(arg);
     EgoSe_visit(arg);
 }

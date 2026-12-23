@@ -31,6 +31,7 @@ extern PartBinding D_01B00420[];
 
 void opus_ovl_part_bind_callbacks(Obj09168 *obj, struct PppMngFull *owner, int key, int callbackIndex)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(owner);
     int i;
     PartBinding *p;
 

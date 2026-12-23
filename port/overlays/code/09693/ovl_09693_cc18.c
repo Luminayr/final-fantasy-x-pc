@@ -184,5 +184,6 @@ static inline void UpdateColorTransition(EgoIter *it)
 
 void EgoFlash_visit(EgoIter *it)
 {
+    EE_ARGUMENT(it);
     UpdateColorTransition(it);
 }

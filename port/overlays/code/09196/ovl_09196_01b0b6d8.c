@@ -82,6 +82,7 @@ extern EgoClass D_01B05D90;
 
 void EgoDttTail_init(ArgB6D8 *a)
 {
+    EE_ARGUMENT(a);
     EgoDttTail *n = EE_GET(EgoDttTail *, a->n);
     EgoDttTail *p = EE_GET(EgoDttTail *, a->p);
     n->klass = EE_PUT(&D_01B05D90);

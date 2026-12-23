@@ -86,6 +86,7 @@ extern EgoClass D_01B020B8;
 
 void EgoFixMat_copy_from(EePtr *s1)
 {
+    EE_ARGUMENT(s1);
     u8 *s0 = EE_GET(u8 *, s1[0]);
 
     ((EgoNode *)s0)->klass = EE_PUT(&D_01B020B8);

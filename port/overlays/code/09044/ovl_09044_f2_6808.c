@@ -102,6 +102,7 @@ int func_01B07518(void *, F2DrawCtx *, F2Sub *, F2Sub *, void *, int);
 
 s16 *opus_cmd_tri_dissolve(F2Th *th, s16 *pc)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(pc);
     float m00[4][4];
     float m40[4][4];
     float m80[4][4];

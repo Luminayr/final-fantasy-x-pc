@@ -8,5 +8,6 @@ void TkSetVibrateStream(int, int, void *);
 
 void effect_vibrate_stream_play(struct Oef2Hdr *a0, int a1, int a2)
 {
+    EE_ARGUMENT(a0);
     TkSetVibrateStream(7, a2, op_oef2_a_get(a0, 9, a1));
 }

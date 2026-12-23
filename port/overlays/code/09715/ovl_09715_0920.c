@@ -22,6 +22,7 @@ extern void particle_mgr_update(void *, void *);
 
 void screen_overlay_draw_white_flash_cb(void *arg0, void *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     DmaChannel *ch;
     SprQword *p;
 

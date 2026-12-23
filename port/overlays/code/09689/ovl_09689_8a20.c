@@ -88,6 +88,7 @@ typedef struct {
 
 void ego_death_scene_task(Ctx8A20 *a0)
 {
+    EE_ARGUMENT(a0);
     float mat[16];
     float vec[4];
     union {

@@ -76,6 +76,7 @@ extern EgoClass D_01B02790;
 
 void EgoTaskItm_run(EgoTaskMsg *a)
 {
+    EE_ARGUMENT(a);
     u32 flags;
     EePtr self;
 
@@ -91,6 +92,7 @@ void EgoTaskItm_run(EgoTaskMsg *a)
 
 void EgoTask_init(EgoTaskInit *a)
 {
+    EE_ARGUMENT(a);
     EgoListItm *t;
 
     EE_GET(EgoTask *, a->obj)->link.klass = EE_PUT(&D_01B02790);

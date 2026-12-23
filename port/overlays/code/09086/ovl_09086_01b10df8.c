@@ -110,6 +110,7 @@ extern void func_01B110F8(Msg10DF8 *);
 
 void EgoRtPos_visit(Msg10DF8 *s0)
 {
+    EE_ARGUMENT(s0);
     func_01B110F8(s0);
     if (!(s0->flags & 1)) {
         return;

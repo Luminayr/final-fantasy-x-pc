@@ -775,6 +775,7 @@ static inline CharObj_09641_c300 *ptr_char(CharObj_09641_c300 *p)
 
 void aerospark_uw_scene_task(ArgC300 *arg)
 {
+    EE_ARGUMENT(arg);
     u8 pad10[0x40];
     float vec1[4];
     u8 pad50[0x10];

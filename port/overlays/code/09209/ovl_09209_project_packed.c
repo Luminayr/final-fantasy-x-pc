@@ -39,5 +39,6 @@ static inline void ovl_project_points_s16(const void *src, void *dst, s32 n)
 
 void vu0_project_points_s16(short *src, float *dst, int unused, int count)
 {
+    EE_ARGUMENT(src); EE_ARGUMENT(dst);
     ovl_project_points_s16(src, dst, count);
 }

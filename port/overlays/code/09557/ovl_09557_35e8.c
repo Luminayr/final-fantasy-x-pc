@@ -57,6 +57,7 @@ extern void func_01B05388(void *);
 
 void camisade_impact_hit_start(Ovl09557Work_09557_35e8 *a0, void *a1, void *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     struct {
         EePtr p00;
         EePtr p04;

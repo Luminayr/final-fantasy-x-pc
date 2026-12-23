@@ -19,6 +19,7 @@ extern EePtr D_01B012C8;
 
 void opus_cue_oef2_tex_sound_shapes(void *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr *p1 = &D_01B012C4;
     EePtr *p2 = &D_01B012C8;
 

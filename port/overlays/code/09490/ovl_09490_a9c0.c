@@ -57,6 +57,7 @@ extern EePtr D_01B00F50[];
 
 s32 effect_script_run_gated(EffectScript *arg0)
 {
+    EE_ARGUMENT(arg0);
     EffectScriptWord *p;
 
     if (Sg_GetCurExecFrames() == 0) {

@@ -57,6 +57,7 @@ struct Vec4;
 
 int geosgano_escape_tidus_bubble_update(PtPool_09419_1c68 *pool)
 {
+    EE_ARGUMENT(pool);
     float pos[4];
     int i;
     PtObj_09419_1c68 *obj;

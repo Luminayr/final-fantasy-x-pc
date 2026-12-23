@@ -8,6 +8,7 @@ typedef struct {
 
 void EgoCam_set_target(CameraVectorCommand *command)
 {
+    EE_ARGUMENT(command);
     u8 *state = (u8 *)EE_GET(void *, command->object) + 0x20;
     const float *vector = EE_GET(const float *, command->vector);
     (vu0m_copy((u8 *)(state) + (0x20), vector), vu0m_copy((u8 *)(state) + (0x30), vector));
@@ -15,6 +16,7 @@ void EgoCam_set_target(CameraVectorCommand *command)
 
 void EgoCam_set_target_goal(CameraVectorCommand *command)
 {
+    EE_ARGUMENT(command);
     u8 *state = (u8 *)EE_GET(void *, command->object) + 0x20;
     const float *vector = EE_GET(const float *, command->vector);
     vu0m_copy((u8 *)(state) + (0x30), vector);
@@ -22,6 +24,7 @@ void EgoCam_set_target_goal(CameraVectorCommand *command)
 
 void EgoCam_set_eye(CameraVectorCommand *command)
 {
+    EE_ARGUMENT(command);
     u8 *state = (u8 *)EE_GET(void *, command->object) + 0x20;
     const float *vector = EE_GET(const float *, command->vector);
     (vu0m_copy((u8 *)(state) + (0x10), vector), vu0m_copy((u8 *)(state) + (0x00), vector));

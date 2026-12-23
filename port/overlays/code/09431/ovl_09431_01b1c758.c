@@ -72,6 +72,7 @@ extern void func_01B28CC0(void *);
 
 void total_annihilation_barrage_start(ObjC758 *s3, SubC758_S6 *s6, SubC758_S5 *s5, void *s7)
 {
+    EE_ARGUMENT(s3); EE_ARGUMENT(s6); EE_ARGUMENT(s5); EE_ARGUMENT(s7);
     EePtr m[10];
     EePtr *p1;
     s32 dummy;

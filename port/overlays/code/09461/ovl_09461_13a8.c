@@ -68,6 +68,7 @@ extern void effect_task_enqueue(P8Task *);
 
 P8Task *scaled_impact_particle_pool_init(ScaledImpactParticle *a0, s32 a1)
 {
+    EE_ARGUMENT(a0);
     s32 i;
     P8Task *s0;
 

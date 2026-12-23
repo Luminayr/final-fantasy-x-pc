@@ -39,6 +39,7 @@ extern void Ch_ElemGetPos(struct Chr *, int, struct Vec4 *, struct Vec4 *);
 
 int ss_liki_smoke_update(void *pool)
 {
+    EE_ARGUMENT(pool);
     float pos[4];
     float dir[4];
 

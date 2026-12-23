@@ -64,6 +64,7 @@ extern void EgoThCst_init(void *);
 
 void total_annihilation_bolt_start(ObjA6C8 *s0, float *s7, void *a2, s32 s2, s32 t0, void *t1, s32 t2, void *t3, float f12)
 {
+    EE_ARGUMENT(s0); EE_ARGUMENT(s7); EE_ARGUMENT(a2); EE_ARGUMENT(t1); EE_ARGUMENT(t3);
     union {
         EePtr m[10];
         s32 i[10];

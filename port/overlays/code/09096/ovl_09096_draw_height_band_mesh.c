@@ -155,6 +155,7 @@ static inline void blend_vertex_color(Vec output, float weight)
 
 void mesh_draw_height_band(P1Chr *character, MdcHdr *mesh, Matrix world, Matrix normal, Matrix light, Vec targetColor, float progress, float fade)
 {
+    EE_ARGUMENT(character); EE_ARGUMENT(mesh);
     Matrix projection, view, transform, object, lighting;
     Vec st, color, neutral;
     union {

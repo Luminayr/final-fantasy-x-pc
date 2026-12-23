@@ -42,6 +42,7 @@ extern void Sg_LightSetDir(s32, float *);
 
 void draws_sword_light_pulse_task(Ctx36E0 *ctx)
 {
+    EE_ARGUMENT(ctx);
     float tmp[4];
     EePtr msg;
     Obj36E0 *o = EE_GET(Obj36E0 *, ctx->obj);

@@ -21,6 +21,7 @@ extern u8 D_01B04D30[];
 
 int macalania_spring3_yuna_hand_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03970(D_01B04D30, D_01B012C0);
     g_PppCurrentHeapMgr = &D_01B00808;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00800)->parts)))[11]))), 1);

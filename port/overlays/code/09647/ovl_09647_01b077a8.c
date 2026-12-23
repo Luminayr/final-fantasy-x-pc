@@ -125,6 +125,7 @@ typedef struct {
 
 void EgoTbl_init(Arg77A8 *a)
 {
+    EE_ARGUMENT(a);
     EgoAttachNode(&EE_GET(Obj77A8 *, a->obj)->node, EE_GET(EgoNode *, a->parent), &g_vt_77a8);
     EE_GET(Obj77A8 *, a->obj)->h20 = a->h0C;
     EE_GET(Obj77A8 *, a->obj)->p1C = a->p08;

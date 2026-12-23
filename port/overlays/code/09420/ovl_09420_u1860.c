@@ -52,6 +52,7 @@ int func_01B03858(char *, ...);
 
 int geosgano_swimsplash_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03858(D_01B04478, D_01B01258);
     if (p - D_01B01030 == 0) {
         g_PppCurrentHeapMgr = &D_01B00880;
@@ -85,6 +86,7 @@ int geosgano_swimsplash_init(Slot80 *p)
 
 int geosgano_swimsplash_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float diff[4];
     float scaled[4];
     float t = (float)(D_01B01590 - 0x10A) / 51.0f;

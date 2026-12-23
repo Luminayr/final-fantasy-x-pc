@@ -32,6 +32,7 @@ int func_01B023F0(char *, ...);
 
 int seymour_pyrefly_swarm_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -41,6 +42,7 @@ int seymour_pyrefly_swarm_update(Slot80 *p)
 
 int seymour_pyrefly_swarm_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B023F0(D_01B02828, D_01B00D60);
     g_PppCurrentHeapMgr = &D_01B00928;
     _pppAllFreePObject(p);

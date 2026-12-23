@@ -154,6 +154,7 @@ extern void func_01B06180(Query_09230_target_motion *);
 
 void EgoGoTgt_visit(Update_09230_target_motion *ctx)
 {
+    EE_ARGUMENT(ctx);
     Vector target;
     Update_09230_target_motion sub;
     union {

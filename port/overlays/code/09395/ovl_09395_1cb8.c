@@ -27,6 +27,7 @@ extern int D_01B011F0;
 
 int mega_death_flash_part4_init(Slot80 *a0)
 {
+    EE_ARGUMENT(a0);
     HeapCfg *cfg = EE_GET(HeapCfg *, D_01B009D0);
     u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(cfg->parts)));
     float f;

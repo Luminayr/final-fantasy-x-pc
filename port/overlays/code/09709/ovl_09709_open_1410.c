@@ -29,6 +29,7 @@ void Ch_ElemGetPos(struct Chr *, int, struct Vec4 *, struct Vec4 *);
 
 int macalania_spring2_head_splash_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B02170(D_01B025C8, D_01B00A90);
     g_PppCurrentHeapMgr = &D_01B00658;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00654)->parts)))[7]))), 1);

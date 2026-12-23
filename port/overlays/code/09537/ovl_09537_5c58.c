@@ -115,6 +115,7 @@ extern void MsEffectEndMotion(int, int);
 
 void fire_fury_burst_start(OvlSlot_09537_5c58 *st, OvlItem_09537_5c58 *item, float scale)
 {
+    EE_ARGUMENT(st); EE_ARGUMENT(item);
     OvlArgs16 args;
     OvlArgs10 args10;
 
@@ -161,6 +162,7 @@ void fire_fury_burst_start(OvlSlot_09537_5c58 *st, OvlItem_09537_5c58 *item, flo
 
 void fire_fury_scene_task(OvlTask_09537_5c58 *task)
 {
+    EE_ARGUMENT(task);
     OvlArgs5d78 args;
     int tmp;
     int x;

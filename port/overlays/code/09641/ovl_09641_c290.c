@@ -18,6 +18,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void aerospark_uw_camera_start(WorkC290 *w)
 {
+    EE_ARGUMENT(w);
     u8 pad[0x70];
     EePtr m[3];
     EePtr *mp = m;

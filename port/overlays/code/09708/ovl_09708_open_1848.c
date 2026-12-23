@@ -64,6 +64,7 @@ extern void Ch_ElemGetPos(struct Chr *, int, struct Vec4 *, struct Vec4 *);
 
 int macalania_spring1_leg_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B02430(D_01B02880, D_01B00C30);
     g_PppCurrentHeapMgr = &D_01B00678;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00670)->parts)))[3]))), 1);
@@ -82,6 +83,7 @@ int macalania_spring1_leg_init(Slot80 *p)
 
 int macalania_spring1_leg_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     if (p - D_01B00730 == 0) {
         Ch_ElemGetPos(EE_GET(struct Chr *, D_01B00C34), 0xBA, 0, (struct Vec4 *)&p->pose.position.x);
         p->pose.position.y = D_01B00630;

@@ -32,6 +32,7 @@ int func_01B02BC0(char *, ...);
 
 int ss_liki_sin_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -41,6 +42,7 @@ int ss_liki_sin_update(Slot80 *p)
 
 int ss_liki_sin_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B02BC0(D_01B03828, D_01B00E60);
     g_PppCurrentHeapMgr = &D_01B006D0;
     _pppAllFreePObject(p);

@@ -67,6 +67,7 @@ extern s32 D_01B10474;
 
 P8Task *animated_particle_pool_init(AnimatedParticleSlot *slots, s32 count)
 {
+    EE_ARGUMENT(slots);
     s32 i;
     P8Task *task;
 

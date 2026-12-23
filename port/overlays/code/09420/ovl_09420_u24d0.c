@@ -110,6 +110,7 @@ void Ch_ElemGetPos(struct Chr *, int, struct Vec4 *, struct Vec4 *);
 
 SpawnParticle_09420_u24d0 *geosgano_spawn_smoke_particle(void *a0, void *a1, float *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     SpawnParticle_09420_u24d0 *p = anim_particle_pool_alloc(a0, a1);
 
     if (p == 0) {
@@ -141,6 +142,7 @@ int geosgano_s3_smoke_init(void)
 
 int geosgano_s3_smoke_update(PPool_09420 *pool)
 {
+    EE_ARGUMENT(pool);
     float pos[4];
     int i;
     SpawnParticle_09420_u24d0 *p;
@@ -184,6 +186,7 @@ int geosgano_s0_smoke_init(void)
 
 int geosgano_s0_smoke_update(PPool_09420 *pool)
 {
+    EE_ARGUMENT(pool);
     float pos[4];
     int i;
     SpawnParticle_09420_u24d0 *p;
@@ -214,6 +217,7 @@ int geosgano_s0_smoke_update(PPool_09420 *pool)
 
 void geosgano_splash_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03858(D_01B045C8, D_01B01258);
     g_PppCurrentHeapMgr = &D_01B00880;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00878)->parts)))[5]))), 1);

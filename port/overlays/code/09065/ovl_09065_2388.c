@@ -129,6 +129,7 @@ enum {
 
 u16 *opus_cmd_bound_part(P4Thread *th, u16 *pc)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(pc);
     P4List *list;
     P4Prm *prm;
     Slot80 *owner;

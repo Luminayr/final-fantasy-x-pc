@@ -25,6 +25,7 @@ extern HeapMgr D_01B007B8;
 
 int death_fury_ppp_start_part(Slot80 *p, void *pos)
 {
+    EE_ARGUMENT(p); EE_ARGUMENT(pos);
     u32 *arr = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007B0)->parts)));
     float s;
 

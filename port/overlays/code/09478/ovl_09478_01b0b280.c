@@ -41,6 +41,7 @@ s32 effect_task_run_group(u8 a0)
 
 TaskB280 *effect_task_alloc(void *fn)
 {
+    EE_ARGUMENT(fn);
     TaskB280 *n;
     if (g_free_cnt_b280 == 0) {
         return 0;

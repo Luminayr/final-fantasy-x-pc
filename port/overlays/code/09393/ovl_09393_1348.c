@@ -128,6 +128,7 @@ void effect_task_free(void *);
 
 void hellbiter_bite_strike_task(Task09393 *t)
 {
+    EE_ARGUMENT(t);
     Work09393_09393_1348 *w = EE_GET(Work09393_09393_1348 *, D_01B07C10);
     int flip;
     float vec[4];

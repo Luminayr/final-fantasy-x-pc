@@ -29,6 +29,7 @@ typedef struct {
 
 void EgoBgVal_start_fade(LightFadeSetup *arg)
 {
+    EE_ARGUMENT(arg);
     ModelLight *obj = EE_GET(ModelLight *, arg->object);
 
     obj->rate = arg->rate;

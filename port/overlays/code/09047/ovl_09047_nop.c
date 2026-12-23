@@ -5,4 +5,5 @@
 
 void func_01B07C50(void *msg)
 {
+    EE_ARGUMENT(msg);
 }

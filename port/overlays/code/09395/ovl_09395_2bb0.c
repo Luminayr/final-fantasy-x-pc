@@ -46,6 +46,7 @@ extern void mtx_make_scale_uniform(void *, float);
 
 s32 mega_death_aura_part0_update(Slot80 *s3)
 {
+    EE_ARGUMENT(s3);
     float m0[16];
     float m1[16];
     float v[4];

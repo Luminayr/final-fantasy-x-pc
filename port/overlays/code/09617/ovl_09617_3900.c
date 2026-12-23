@@ -149,6 +149,7 @@ static __inline__ void call_ea88(void *p)
 
 void triumphant_grasp_scene_task(Ctx3900 *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *r3;
     u8 *v0_;
     float vec[4];

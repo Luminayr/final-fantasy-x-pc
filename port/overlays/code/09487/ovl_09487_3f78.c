@@ -56,6 +56,7 @@ extern void func_01B05610(void *, int, int, int, float, float);
 
 int reaper_orbit_part3_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float v[4];
 
     func_01B05610(D_01B00AB0, 0, 0, 0, 0.1000000015f, 0.0f);

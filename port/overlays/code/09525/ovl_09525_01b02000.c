@@ -35,6 +35,7 @@ extern int TkGetControlerHist(s32, s32, s32);
 
 void effect_debug_pad_transform_ctrl(float *pos, s32 *ang, float *scl)
 {
+    EE_ARGUMENT(pos); EE_ARGUMENT(ang); EE_ARGUMENT(scl);
     float d00[4];
     s32 d10[4];
     float d20[4];

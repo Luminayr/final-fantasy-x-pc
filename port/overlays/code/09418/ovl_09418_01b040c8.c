@@ -16,6 +16,7 @@ extern void geosgano_collapse_debris_task(void *);
 
 void geosgano_collapse_debris_start(OvlA_09418_01b040c8 *a0)
 {
+    EE_ARGUMENT(a0);
     struct {
         EePtr p00;
         EePtr p04;

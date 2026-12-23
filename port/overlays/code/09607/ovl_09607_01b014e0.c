@@ -320,6 +320,7 @@ extern void effect_task_free(P8Task *);
 
 void dark_hellfire_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     ParticleScene9607 *s1 = EE_GET(ParticleScene9607 *, D_01B0BC98);
     int s0;
 

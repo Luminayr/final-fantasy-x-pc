@@ -211,6 +211,7 @@ extern float MsGetChrWidth(u32);
 
 void passado_needle_hit_start(SecondaryEffect *s6, EgoStdMat *s8, void *s7, EgoVec *a3, s32 last)
 {
+    EE_ARGUMENT(s6); EE_ARGUMENT(s8); EE_ARGUMENT(s7); EE_ARGUMENT(a3);
     EgoFloat4 offset;
     EePtr args[10];
     float f24;

@@ -331,6 +331,7 @@ extern void effect_copy_screen_camera_mtx(void *, void *);
 
 void hellfire_draw_mesh_mtx(MeshModel *mesh, float *matrix)
 {
+    EE_ARGUMENT(mesh); EE_ARGUMENT(matrix);
     float result[4][4];
     float left[4][4];
     float right[4][4];

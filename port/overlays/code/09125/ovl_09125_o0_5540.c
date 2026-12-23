@@ -6,6 +6,7 @@
 
 float ego_vec3_len(void *v)
 {
+    EE_ARGUMENT(v);
     float res;
 
     ((res) = vu0m_len3(v));

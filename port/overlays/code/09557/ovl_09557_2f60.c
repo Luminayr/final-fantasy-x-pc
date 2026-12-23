@@ -68,6 +68,7 @@ extern void EgoListItm_unlink(void *);
 
 void camisade_charge_burst_task(Msg2F60 *a0)
 {
+    EE_ARGUMENT(a0);
     u8 pad00[0x10];
     Args30 a10;
     EePtr a40[4];

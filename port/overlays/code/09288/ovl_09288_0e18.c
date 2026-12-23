@@ -32,6 +32,7 @@ extern void effect_task_terminate_after_delay(P8Task *);
 
 void boss_appear_main_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     int r0 = particle_mgr_update(&g_ovl_mgr[0], EE_GET(void *, g_ovl_ptr_4978[0]));
     int r1 = particle_mgr_update(&g_ovl_mgr[1], EE_GET(void *, g_ovl_ptr_4978[1]));
 

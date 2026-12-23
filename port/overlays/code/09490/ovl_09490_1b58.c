@@ -14,6 +14,7 @@ void reels_elem_spawn_particles(int, float *);
 
 void reels_elem_spawn_particles(s32 mode, float *position)
 {
+    EE_ARGUMENT(position);
     switch (mode) {
     case 0:
         reels_elem_spawn_fire_particles(position);

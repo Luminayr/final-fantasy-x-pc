@@ -66,6 +66,7 @@ extern void vu0_ftoi4_xy(s32 *, float *);
 
 void debug_draw_subdivided_line(void *mtx, float *p0, float *p1, u64 rgba)
 {
+    EE_ARGUMENT(mtx); EE_ARGUMENT(p0); EE_ARGUMENT(p1);
     float cur[4];
     float step[4];
     float proj[4];
@@ -133,6 +134,7 @@ void debug_draw_axis_cross(void)
 
 void debug_print_vec4_array(float (*m)[4], int n)
 {
+    EE_ARGUMENT(m);
     int i;
 
     for (i = 0; i < n; i++, m++) {
@@ -142,6 +144,7 @@ void debug_print_vec4_array(float (*m)[4], int n)
 
 void debug_spline_init_linear(float *a0, float (*pts)[4], int n, float x0, float y0, float z0, float x1, float y1, float z1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(pts);
     int i;
     float (*p)[4] = pts;
 
@@ -157,6 +160,7 @@ void debug_spline_init_linear(float *a0, float (*pts)[4], int n, float x0, float
 
 void debug_spline_editor_update(float *a0, u_long128 *pts, int n)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(pts);
     float mtx[16];
     u_long128 *cur = &pts[D_01B00574];
 

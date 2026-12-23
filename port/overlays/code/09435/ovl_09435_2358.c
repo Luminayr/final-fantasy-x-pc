@@ -128,6 +128,7 @@ extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
 
 void slice_dice_strike_start(Sub2358 *s)
 {
+    EE_ARGUMENT(s);
     int flag = s->f954;
     float ang;
     const P8MotCmd *tbl;

@@ -23,6 +23,7 @@ extern struct Chr *op_get_chrhd_by_chrno(int);
 
 void event_particle_group_reset(u8 *base)
 {
+    EE_ARGUMENT(base);
     Elem4460 *e = (Elem4460 *)(base + 0x10);
     int i;
     for (i = 0; i < 12; i++) {
@@ -35,6 +36,7 @@ void event_particle_group_reset(u8 *base)
 
 void event_particle_group_bind_chr(Info4498 *s, int a1)
 {
+    EE_ARGUMENT(s);
     struct Chr *h = op_get_chrhd_by_chrno(a1);
     s->w00 = EE_PUT(h);
     s->h04 = (s16)(Ch_GetRot(h) * 32768.0f / 3.1415927f);

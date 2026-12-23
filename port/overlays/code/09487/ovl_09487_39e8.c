@@ -32,6 +32,7 @@ int death_fury_ppp_start_part(void *, void *);
 
 int reaper_targets_init(Elem3900 *p)
 {
+    EE_ARGUMENT(p);
     int flag;
     int i;
 

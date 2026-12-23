@@ -14,5 +14,6 @@ extern u_long128 D_01B05F00;
 
 void effect_get_saved_back_color(u_long128 *out)
 {
+    EE_ARGUMENT(out);
     copyEffectVector(out, &D_01B05F00);
 }

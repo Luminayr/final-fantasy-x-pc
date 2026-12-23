@@ -138,6 +138,7 @@ extern void anim_particle_pool_set_forces(void *, void *, float, float);
 
 void luca_water_spawn_bubble(void *a0, void *a1, float *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     AnimatedParticle *p;
 
     p = anim_particle_pool_alloc(a0, a1);
@@ -197,6 +198,7 @@ int luca_water_saha_bubble_close(void)
 
 int luca_water_saha_wake_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     g_PppCurrentHeapMgr = &D_01B00528;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00520)->parts)))[1]))), 1);
     p->pose.position.x = 0.0f;
@@ -214,6 +216,7 @@ int luca_water_saha_wake_init(Slot80 *p)
 
 int luca_water_saha_wake_draw(Slot80 *p, void *m)
 {
+    EE_ARGUMENT(p); EE_ARGUMENT(m);
     pppSetMatrix(p);
     sceVu0MulMatrix(&g_pppWorldMatrix, m, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
@@ -224,6 +227,7 @@ int luca_water_saha_wake_draw(Slot80 *p, void *m)
 
 int luca_water_saha_wake_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float m0[4][4];
     float m1[4][4];
 
@@ -236,6 +240,7 @@ int luca_water_saha_wake_update(Slot80 *p)
 
 int luca_water_saha_wake_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01380(D_01B01FB0, D_01B00504);
     g_PppCurrentHeapMgr = &D_01B00528;
     _pppAllFreePObject(p);

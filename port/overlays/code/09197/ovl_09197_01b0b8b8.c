@@ -26,6 +26,7 @@ typedef struct {
 
 void ego_color_scalar_fade_start(ArgsB8B8 *a)
 {
+    EE_ARGUMENT(a);
     ObjB8B8 *o = EE_GET(ObjB8B8 *, a->obj);
 
     o->f50 = a->f08;

@@ -24,11 +24,13 @@ void SndSepPlaySimple(int);
 
 void effect_se_play_simple(void *res, int index)
 {
+    EE_ARGUMENT(res);
     SndSepPlaySimple(op_oef2_sep_number_get(op_oef2_a_get(res, 6, index)));
 }
 
 void effect_sound_seq_init_2d(SoundSequence *p, void *resource, SoundCommand *commands)
 {
+    EE_ARGUMENT(p); EE_ARGUMENT(resource); EE_ARGUMENT(commands);
     p->resource = EE_PUT(resource);
     p->commands = EE_PUT(commands);
     p->index = 0;

@@ -131,6 +131,7 @@ static inline float load_1e6(void)
 
 void EgoOvrMat_init(Arg4178_09230 *a0)
 {
+    EE_ARGUMENT(a0);
     Arg4178_09230 *arg = a0;
     EgoOvrMat *n = EE_GET(EgoOvrMat *, arg->node);
     EgoOvrMat *p = EE_GET(EgoOvrMat *, arg->parent);

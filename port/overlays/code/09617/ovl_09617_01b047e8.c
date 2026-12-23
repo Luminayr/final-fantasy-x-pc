@@ -155,6 +155,7 @@ extern void func_01B055D8(EePtr *);
 
 void EgoMovMat_visit(Msg *msg)
 {
+    EE_ARGUMENT(msg);
     float mat0[4][4];
     float mat1[4][4];
     float scale[4];

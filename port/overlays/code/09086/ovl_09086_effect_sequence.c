@@ -333,6 +333,7 @@ static __inline__ void call_EgoDttTail_init(void *a, void *b, void *c)
 
 void anima_summon_event_scene_task(Arg6C38 *arg)
 {
+    EE_ARGUMENT(arg);
     Work6C38 *w = EE_GET(Work6C38 *, arg->work);
     s32 i;
     float t;

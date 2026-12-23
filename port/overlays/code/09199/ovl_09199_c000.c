@@ -786,6 +786,7 @@ static inline void setup_animation(Msg50 *msg, Msg50 *m, AnimationNode *node, Co
 
 void ixion_thors_hammer_scene_task(ArgC000 *arg)
 {
+    EE_ARGUMENT(arg);
 
     typedef union { EePtr p; int i; } RegS;
     void *r2;

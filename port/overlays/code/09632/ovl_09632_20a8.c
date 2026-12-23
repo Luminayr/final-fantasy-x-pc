@@ -181,6 +181,7 @@ void dark_yojimbo_summon_portal_close_fade(void)
 
 void yojimbo_summon_petals_loop_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Ovl09632State_20a8 *s = EE_GET(Ovl09632State_20a8 *, D_01B096A0);
     P8PObj *m;
 

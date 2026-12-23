@@ -29,6 +29,7 @@ extern void func_01B0A468(void *);
 
 void ego_death_boss_motion_task(Ovl09432Ctx *a0)
 {
+    EE_ARGUMENT(a0);
     struct {
         EePtr p00;
         int res;
@@ -72,6 +73,7 @@ void ego_death_boss_motion_task(Ovl09432Ctx *a0)
 
 void ego_death_boss_motion_start(OvlSmall *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     struct {
         EePtr p00;
         EePtr p04;

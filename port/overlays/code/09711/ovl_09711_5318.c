@@ -23,6 +23,7 @@ typedef struct {
 
 void scene_curve_init(Obj5318 *o, u_long128 *pts, int count, int a3, int t0, int rev, u8 *tex, int t3, float f12, float f13, float f14, int sp0, int sp8)
 {
+    EE_ARGUMENT(o); EE_ARGUMENT(pts); EE_ARGUMENT(tex);
     int i;
 
     o->tex = EE_PUT(tex + *(s16 *)(tex + 0x10));

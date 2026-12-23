@@ -60,6 +60,7 @@ extern void *op_shape_draw(void *, ShapeDrawParams *);
 
 void model_trail_draw(ModelTrail *tr, TrailPoint4 *basis, TrailPoint4 *curPos)
 {
+    EE_ARGUMENT(tr); EE_ARGUMENT(basis); EE_ARGUMENT(curPos);
     TrailPoint4 mat0[4];
     TrailPoint4 mat1[4];
     TrailPoint4 mat2[4];

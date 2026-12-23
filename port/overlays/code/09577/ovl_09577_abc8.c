@@ -134,6 +134,7 @@ typedef struct {
 
 void EgoVecStk_init(ArgABC8 *a)
 {
+    EE_ARGUMENT(a);
     EgoAttachNode(&EE_GET(EgoSourceRing *, a->obj)->ring.node, EE_GET(EgoNode *, a->parent), &D_01B05AC0);
     EE_GET(EgoSourceRing *, a->obj)->ring.capacity = a->cap;
     EE_GET(EgoSourceRing *, a->obj)->source = a->src;

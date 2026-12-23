@@ -201,6 +201,7 @@ int screen_overlay_effect_init(void)
 
 void screen_overlay_script_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     if (effect_script_run(&g_ovl_script) == 1) {
         MsEffectTerminate(g_ovl_arg0);
     }

@@ -88,6 +88,7 @@ extern void func_01B194C8(void *);
 
 void ixion_thors_hammer_hits_task(MsgA908 *a0)
 {
+    EE_ARGUMENT(a0);
     union {
         EePtr m0[6];
         struct {

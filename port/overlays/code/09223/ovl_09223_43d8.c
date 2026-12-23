@@ -57,6 +57,7 @@ typedef struct {
 
 void seed_burst_seed_task(Arg43D8 *a0)
 {
+    EE_ARGUMENT(a0);
     u8 pad[0x30];
     union {
         Args6 p;

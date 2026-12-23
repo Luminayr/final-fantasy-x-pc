@@ -117,6 +117,7 @@ static inline void copy_qword(void *dst, void *src)
 
 void mesh_draw_lit_dual_mode(Mesh_09311 *mesh, float *view, float *light, u32 fix, int mode)
 {
+    EE_ARGUMENT(mesh); EE_ARGUMENT(view); EE_ARGUMENT(light);
     float m00[16];
     float m40[16];
     float m80[16];

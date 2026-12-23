@@ -32,6 +32,7 @@ extern char D_01B04C28[];
 
 int macalania_spring3_rise_splash_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -41,6 +42,7 @@ int macalania_spring3_rise_splash_update(Slot80 *p)
 
 int macalania_spring3_rise_splash_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03970(D_01B04C28, D_01B012C0);
     g_PppCurrentHeapMgr = &D_01B00808;
     _pppAllFreePObject(p);

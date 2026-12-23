@@ -49,6 +49,7 @@ void all_attack_impact_blast_seq(W3Task *);
 
 void all_attack_upper_muzzle_glow_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     RcefMainCtx *c = &D_00313CB0;
 
@@ -72,6 +73,7 @@ void all_attack_upper_muzzle_glow_seq(W3Task *t)
 
 void all_attack_lower_muzzle_glow_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     RcefMainCtx *c = &D_00313CB0;
 
@@ -91,6 +93,7 @@ void all_attack_lower_muzzle_glow_seq(W3Task *t)
 
 void all_attack_spawn_muzzle_pair_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefMainCtx *c = &D_00313CB0;
 
     rcefMainCreateTask(c, all_attack_upper_muzzle_burst_seq);
@@ -100,6 +103,7 @@ void all_attack_spawn_muzzle_pair_seq(W3Task *t)
 
 void all_attack_upper_muzzle_burst_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     RcefMainCtx *c = &D_00313CB0;
 
@@ -123,6 +127,7 @@ void all_attack_upper_muzzle_burst_seq(W3Task *t)
 
 void all_attack_lower_muzzle_burst_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     RcefMainCtx *c = &D_00313CB0;
 
@@ -142,6 +147,7 @@ void all_attack_lower_muzzle_burst_seq(W3Task *t)
 
 void all_attack_projectile_launch_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     float p0[4];
     float p1[4];
     float vel[4];
@@ -180,6 +186,7 @@ void all_attack_projectile_launch_seq(W3Task *t)
 
 void all_attack_projectile_impact_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int idx = t->frame[t->sp].count;
     RcefObj *o;
     float ang;
@@ -206,6 +213,7 @@ void all_attack_projectile_impact_seq(W3Task *t)
 
 void all_attack_impact_blast_se_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjSetMode(o, 0x40);

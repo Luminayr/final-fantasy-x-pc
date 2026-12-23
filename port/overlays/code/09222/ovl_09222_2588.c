@@ -25,6 +25,7 @@ extern void seed_cannon_shot_start(void *);
 
 void seed_cannon_scene_task(Arg4 *ctx)
 {
+    EE_ARGUMENT(ctx);
     switch (D_01B016D8) {
     case 0:
         MsEffectSetMotionAlias(D_01B00418, 0xB2);

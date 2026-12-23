@@ -139,5 +139,6 @@ extern EgoClass g_vt_fb80;
 
 void EgoRing_init(EgoRingInit *a)
 {
+    EE_ARGUMENT(a);
     EgoAttachRing(a, &g_vt_fb80);
 }

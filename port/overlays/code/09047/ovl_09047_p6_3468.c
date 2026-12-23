@@ -87,6 +87,7 @@ typedef struct {
 
 void EgoNode_append_child(EgoAppendArg *arg)
 {
+    EE_ARGUMENT(arg);
     EgoNode *p = EE_GET(EgoNode *, arg->parent);
     EgoNode *n = EE_GET(EgoNode *, arg->node);
 

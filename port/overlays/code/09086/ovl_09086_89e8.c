@@ -5,5 +5,6 @@ typedef unsigned char u8;
 
 void EgoThTgt_clear_active(EePtr *a0)
 {
+    EE_ARGUMENT(a0);
     *(unsigned int *)((u8 *)EE_GET(void *, a0[0]) + 108) &= ~1u;
 }

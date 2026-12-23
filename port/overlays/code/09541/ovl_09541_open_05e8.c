@@ -86,6 +86,7 @@ int bevelle_transform_lights_end(void)
 
 int bevelle_transform_part0_start(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     func_01B010B8(D_01B022E8, D_01B00490);
     g_PppCurrentHeapMgr = &D_01B003E0;
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B003D8)->parts)))[0]))), 1);

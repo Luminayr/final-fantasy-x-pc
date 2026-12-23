@@ -86,6 +86,7 @@ static inline void copyVec128(float *dst, const float *src)
 
 void hellfire_explosion_sparks_update(ParticleModel *s2)
 {
+    EE_ARGUMENT(s2);
     float m00[4][4];
     float m40[4][4];
     float v80[4];

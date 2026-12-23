@@ -222,6 +222,7 @@ extern s32 MsGetBattleScene(void);
 
 void dark_anima_summon_camera_task(Arg68A0 *arg0)
 {
+    EE_ARGUMENT(arg0);
     union {
         EePtr p[10];
         MsgFade68A0 mf;

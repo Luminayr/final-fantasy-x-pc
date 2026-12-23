@@ -11,6 +11,7 @@ extern float eff_sin_t[];
 
 void func_01B0D328(void *a0, unsigned char a1)
 {
+    EE_ARGUMENT(a0);
     struct { EePtr p; unsigned char f4; unsigned char f5; } m;
     m.p = EE_PUT(a0);
     m.f5 = a1;
@@ -19,6 +20,7 @@ void func_01B0D328(void *a0, unsigned char a1)
 
 void ego_mtx_rot_xyz(float (*out)[4], int *ang)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(ang);
     float m0[4][4];
     float m1[4][4];
     float s;

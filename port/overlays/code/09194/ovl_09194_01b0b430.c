@@ -98,6 +98,7 @@ typedef struct {
 
 void EgoRing_reserve_full_wrap(TrailReservation *request)
 {
+    EE_ARGUMENT(request);
     TrailRing *r = EE_GET(TrailRing *, request->ring);
     u16 req = request->requested;
     s32 cap = r->max;

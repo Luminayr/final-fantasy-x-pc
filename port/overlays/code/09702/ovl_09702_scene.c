@@ -148,6 +148,7 @@ int timed_effect_ring_end(TtRing *);
 
 int sin_pyrefly_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01110(D_01B014A8, D_01B006F0);
     g_PppCurrentHeapMgr = &D_01B00640;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B0063C)->parts)))[0]))), 1);
@@ -168,6 +169,7 @@ int sin_pyrefly_init(Slot80 *p)
 
 int sin_pyrefly_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -177,6 +179,7 @@ int sin_pyrefly_update(Slot80 *p)
 
 int sin_pyrefly_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01110(D_01B014C0, D_01B006F0);
     g_PppCurrentHeapMgr = &D_01B00640;
     _pppAllFreePObject(p);
@@ -272,6 +275,7 @@ int func_01B00C60(void)
 
 void mtx_normalize_3x3(float *m)
 {
+    EE_ARGUMENT(m);
     sceVu0Normalize(m, m);
     sceVu0Normalize(m + 4, m + 4);
     sceVu0Normalize(m + 8, m + 8);
@@ -279,6 +283,7 @@ void mtx_normalize_3x3(float *m)
 
 void chr_get_elem_mtx_normalized(void *chr, int bone, float *m)
 {
+    EE_ARGUMENT(chr); EE_ARGUMENT(m);
     Ch_ElemGetMatrix(chr, bone, m);
     mtx_normalize_3x3(m);
 }

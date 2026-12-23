@@ -25,6 +25,7 @@ extern void EgoTaskTag_push_back(Msg3E30_09556_4068 *);
 
 void razzia_sandy_anim_start(Obj3E30 *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     Msg3E30_09556_4068 m;
 
     m.a0 = EE_PUT(a0);

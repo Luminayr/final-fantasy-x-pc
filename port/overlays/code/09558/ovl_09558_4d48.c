@@ -231,6 +231,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void passado_volley_start(EffectBatch *s4, EgoStdMat *s5, EgoStdMat *s8, void *s7, EgoVec *s6)
 {
+    EE_ARGUMENT(s4); EE_ARGUMENT(s5); EE_ARGUMENT(s8); EE_ARGUMENT(s7); EE_ARGUMENT(s6);
     s32 i;
 
     EePtr args[10];

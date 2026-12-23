@@ -234,6 +234,7 @@ typedef struct {
 
 void EgoDttTail_visit(EgoIter *it)
 {
+    EE_ARGUMENT(it);
     float local[4][4] __attribute__((aligned(16)));
     float projection[4][4] __attribute__((aligned(16)));
     FanParams p;

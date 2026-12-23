@@ -213,6 +213,7 @@ extern void fn_00103788(u32);
 
 void EgoChrDraw_visit_simple(EgoShortVisit *visit)
 {
+    EE_ARGUMENT(visit);
     EgoVisitShortChildren(visit);
     if (visit->done & 1) {
         EgoTbl *table = (EgoTbl *)EE_GET(EgoNode *, visit->cur);
@@ -222,16 +223,19 @@ void EgoChrDraw_visit_simple(EgoShortVisit *visit)
 
 void EgoChrDraw_append_child(EgoAppendChildArg *arg)
 {
+    EE_ARGUMENT(arg);
     EgoAppendChild(arg);
 }
 
 void EgoChrDraw_detach(EePtr *node)
 {
+    EE_ARGUMENT(node);
     EgoDetachChild(EE_GET(EgoNode *, *node));
 }
 
 void EgoTbl_init(EgoTblInit *arg)
 {
+    EE_ARGUMENT(arg);
     EgoAttachBuffer(arg, &g_vtbl_f880);
 }
 

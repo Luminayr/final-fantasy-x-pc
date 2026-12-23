@@ -222,6 +222,7 @@ static inline void vu0_add_xyz(float *dst, float *src)
 
 void zanmato_sliced_targets_task(P8Task *arg0)
 {
+    EE_ARGUMENT(arg0);
     float m0[4][4];
     float m1[4][4];
     float v80[4];

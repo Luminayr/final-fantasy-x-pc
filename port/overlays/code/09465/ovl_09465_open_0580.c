@@ -62,6 +62,7 @@ extern void rcefGetChrPosOptY0(int, int, float *);
 
 void aqua_breath_init_bone0b_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     float v0[4];
     float v1[4];
     float max_ang;

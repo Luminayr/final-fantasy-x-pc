@@ -97,6 +97,7 @@ void reels_limit_window_init(void)
 
 void reels_limit_window_step(EffectScript *arg0)
 {
+    EE_ARGUMENT(arg0);
     effect_target_get_chr_id(-1);
     switch (D_01B0E1A0) {
     case 0:

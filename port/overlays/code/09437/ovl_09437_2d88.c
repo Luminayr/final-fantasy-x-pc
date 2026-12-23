@@ -11,5 +11,6 @@ extern EePtr D_01B0A310;
 
 void blitz_ace_ball_trail_track(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     copy_vec(a0 + 0xD0, EE_GET(u8 *, D_01B0A310) + 0x1C00);
 }

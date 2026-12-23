@@ -316,6 +316,7 @@ int dissolve_death_scene_init(void)
 
 void dissolve_death_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     Obj9397 *s1 = EE_GET(Obj9397 *, D_01B09E00);
     int s0 = effect_script_run(&D_01B09D80);
 
@@ -329,6 +330,7 @@ void dissolve_death_script_task(P8Task *a0)
 
 void dissolve_death_particles_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Obj9397 *s0 = EE_GET(Obj9397 *, D_01B09E00);
 
     if (particle_mgr_update(&D_01B09D38, EE_GET(u8 *, D_01B09D7C)) == 1 && s0->w145C == 1) {

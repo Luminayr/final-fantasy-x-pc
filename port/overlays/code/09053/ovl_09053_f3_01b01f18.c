@@ -29,6 +29,7 @@ int MsGetBattleScene(void);
 
 int effect_targets_get_focus_pos(float *out)
 {
+    EE_ARGUMENT(out);
     int v = MsGetBattleScene();
     int idx = -1;
     int *p = D_01B00568;

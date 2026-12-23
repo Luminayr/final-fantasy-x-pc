@@ -129,6 +129,7 @@ static inline void link_node(EgoMovMat *n, EgoMovMat *parent)
 
 void EgoMovMat_init(InitMsg20610 *msg)
 {
+    EE_ARGUMENT(msg);
     EgoMovMat *n = EE_GET(EgoMovMat *, msg->node);
 
     link_node(n, EE_GET(EgoMovMat *, msg->parent));

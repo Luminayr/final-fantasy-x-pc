@@ -19,6 +19,7 @@ extern u16 TkGetControlerHist(int, int, int);
 
 void effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale)
 {
+    EE_ARGUMENT(pos); EE_ARGUMENT(rot); EE_ARGUMENT(scale);
     float dpos[4] __attribute__((aligned(16)));
     s32 drot[4] __attribute__((aligned(16)));
     float dscale[4] __attribute__((aligned(16)));

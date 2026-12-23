@@ -66,6 +66,7 @@ extern void zanmato_get_blade_tip_pos(void *);
 
 void zanmato_blade_ribbon_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     RibbonVector right;
     RibbonVector left;
     u8 *st = EE_GET(unsigned char *, g_state_db20);
@@ -93,6 +94,7 @@ void zanmato_blade_ribbon_start(void)
 
 void zanmato_footstep_dust_cb(void *a0, int a1)
 {
+    EE_ARGUMENT(a0);
     if (a1 < 2) {
         u8 *st = EE_GET(unsigned char *, g_state_db20);
         u8 *obj = particle_obj_pool_alloc();
@@ -118,6 +120,7 @@ void zanmato_footstep_cb_clear(void)
 
 void zanmato_blade_drag_spark_cb(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     s32 cnt = *(s32 *)(a0 + 0x2C) + 1;
     *(s32 *)(a0 + 0x2C) = cnt;
     if ((cnt & 1) == 0) {

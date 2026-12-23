@@ -202,6 +202,7 @@ void opus_ovl_part_reset_all(int);
 
 void opus_ovl_init(OvlR6Obj *o)
 {
+    EE_ARGUMENT(o);
     Slot80 *s;
     int i;
 
@@ -317,6 +318,7 @@ void opus_ovl_run_post(void)
 
 void opus_ovl_part_start(V6HeapOwner *o)
 {
+    EE_ARGUMENT(o);
     HeapCfg *c;
     s16 i;
     int key;
@@ -349,6 +351,7 @@ alloc:
 
 int opus_ovl_part_run(V6HeapOwner *o)
 {
+    EE_ARGUMENT(o);
     Slot80 *s = EE_GET(Slot80 *, o->slot);
     HeapCfg *c = EE_GET(HeapCfg *, o->u.cfg);
     HeapMgr *m = &D_01B0C8C0;
@@ -404,6 +407,7 @@ void opus_ovl_part_reset_all(int a)
 
 int opus_ovl_part_free(V6HeapOwner *o)
 {
+    EE_ARGUMENT(o);
     Slot80 *s;
 
     if (o->state == 3) {
@@ -422,6 +426,7 @@ int opus_ovl_part_free(V6HeapOwner *o)
 
 void opus_ovl_part_unload_oef2(Oef2Hdr *res)
 {
+    EE_ARGUMENT(res);
     int i;
     int j;
     void *p;
@@ -440,6 +445,7 @@ void opus_ovl_part_unload_oef2(Oef2Hdr *res)
 
 void opus_ovl_part_init_heap(OvlR6Obj *o)
 {
+    EE_ARGUMENT(o);
     HeapMgr *m = &D_01B0C8C0;
 
     if (EE_GET(struct T6_LtRes *, m->res) == 0) {
@@ -452,6 +458,7 @@ void opus_ovl_part_init_heap(OvlR6Obj *o)
 
 void opus_ovl_part_bind_data(ScriptWork *work, void *context)
 {
+    EE_ARGUMENT(work); EE_ARGUMENT(context);
     bindPartData(&D_01B006A0, work, context);
 }
 
@@ -461,6 +468,7 @@ void func_01B01230(void)
 
 int opus_ovl_part_find_cfg(void *target)
 {
+    EE_ARGUMENT(target);
     Oef2Hdr *res = EE_GET(struct Oef2Hdr *, g_OpusHandlePool.ovl);
     int i;
 
@@ -494,6 +502,7 @@ void opus_ovl_boot(int a)
 
 void opus_ovl_part_init_slot(V6HeapOwner *o)
 {
+    EE_ARGUMENT(o);
     { HeapCfg *cfg; int slot; unsigned offset; cfg = EE_GET(HeapCfg *, (o)->u.cfg); BindParticleResources(&(D_01B0C8C0), cfg); g_PppCurrentHeapMgr = &(D_01B0C8C0); slot = opus_ovl_part_find_cfg(EE_GET(HeapCfg *, (o)->u.cfg)); offset = (unsigned int)slot * sizeof(*(D_01B0A5C0)); if (slot >= 0 && EE_GET(struct HeapCfg *, (*(EePtr *)((char *)(D_01B0A5C0) + (offset)))) == 0) { (*(EePtr *)((char *)(D_01B0A5C0) + (offset))) = (o)->u.cfg; _pppInitData(EE_GET(HeapCfg *, (o)->u.cfg), EE_GET(struct T6_PrOps *, (*(EePtr *)((char *)(D_01B00648) + (offset))))); } };
 }
 

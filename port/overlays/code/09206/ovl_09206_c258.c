@@ -62,6 +62,7 @@ void effect_zoom_blur_task(TaskObj *);
 
 void effect_zoom_blur_start(BlurObj *a0, s32 a1)
 {
+    EE_ARGUMENT(a0);
     TaskObj *t;
 
     a0->h126 = 0;
@@ -75,6 +76,7 @@ void effect_zoom_blur_start(BlurObj *a0, s32 a1)
 
 void effect_zoom_blur_task(TaskObj *t)
 {
+    EE_ARGUMENT(t);
     BlurObj *s1 = EE_GET(BlurObj *, t->p14);
     u32 sp00[4];
     float f21;

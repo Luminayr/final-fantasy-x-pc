@@ -18,6 +18,7 @@ extern void EgoListItm_unlink(void *);
 
 void camisade_landing_burst_task(TaskArg_09557_3250 *a)
 {
+    EE_ARGUMENT(a);
     Obj9557_09557_3250 *o = EE_GET(Obj9557_09557_3250 *, a->o);
 retry:
     switch (o->state) {

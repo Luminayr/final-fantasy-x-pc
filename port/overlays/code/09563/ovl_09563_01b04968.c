@@ -156,6 +156,7 @@ extern void event_show_all_chr_effects(void);
 
 void vec3_rotate_yaw_neg90(void *a0, float *a1, int a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     float mat[16];
     pppGetRotMatrixY(mat, -a2 - 0x4000);
     a1[3] = 1.0f;
@@ -164,6 +165,7 @@ void vec3_rotate_yaw_neg90(void *a0, float *a1, int a2)
 
 void event_particle_entry_start(Ovl09563Obj *a0, int a1, int a2, int a3, int a4, float f0, float f1, float f2, float f3, float f4, float f5, float f6, float f7, float f8)
 {
+    EE_ARGUMENT(a0);
     a0->f00 = a2;
     a0->f04 = a3;
     a0->f08 = a4;
@@ -176,6 +178,7 @@ void event_particle_entry_start(Ovl09563Obj *a0, int a1, int a2, int a3, int a4,
 
 void event_particle_entry_stop(Ovl09563Obj *a0)
 {
+    EE_ARGUMENT(a0);
     if (a0->slot.slotIndex != 0) {
         g_PppCurrentHeapMgr = &D_01B06068;
         _pppAllFreePObject(&a0->slot);

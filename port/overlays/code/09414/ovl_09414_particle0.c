@@ -32,6 +32,7 @@ extern char D_01B02AB0[];
 
 int sahagin_eaten_rock_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -41,6 +42,7 @@ int sahagin_eaten_rock_update(Slot80 *p)
 
 int sahagin_eaten_rock_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01EB0(D_01B02AB0,D_01B00458);
     g_PppCurrentHeapMgr = &D_01B00478;
     _pppAllFreePObject(p);

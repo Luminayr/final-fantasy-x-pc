@@ -38,6 +38,7 @@ typedef struct {
 
 void ego_death_cluster_task(Ovl09432Ctx *a0)
 {
+    EE_ARGUMENT(a0);
     struct {
         EePtr p00;
         int p04;

@@ -38,6 +38,7 @@ extern void vu0_vec3_sub(void *, void *, void *);
 
 void EgoTrwGdHit_visit(Msg8660 *s0)
 {
+    EE_ARGUMENT(s0);
     func_01B08BD8(s0);
     if (!(s0->flags & 1)) {
         return;

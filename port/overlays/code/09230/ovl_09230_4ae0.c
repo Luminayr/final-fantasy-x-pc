@@ -96,6 +96,7 @@ extern EgoClass D_01B02128;
 
 void EgoGoTgt_init(Arg4AE0 *a0)
 {
+    EE_ARGUMENT(a0);
     Arg4AE0 *arg = a0;
     EgoGoTgt *n = EE_GET(EgoGoTgt *, arg->node);
     EgoGoTgt *p = EE_GET(EgoGoTgt *, arg->parent);

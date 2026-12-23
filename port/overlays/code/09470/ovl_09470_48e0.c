@@ -47,6 +47,7 @@ struct Chr;
 
 void EgoChrOvr_build_mdc(Arg48E0 *s0)
 {
+    EE_ARGUMENT(s0);
     Ovl09341Obj_28b0 *s2 = EE_GET(Ovl09341Obj_28b0 *, s0->obj);
     void *s1 = EE_GET(void *, EE_GET(OvlSub *, s2->p88)->p58);
     s32 v1 = op_mdc_size_get(s1, s0->w14, s0->w1C);
@@ -67,6 +68,7 @@ void EgoChrOvr_build_mdc(Arg48E0 *s0)
 
 void EgoChrOvr_set_tex_mode(Arg49A8 *a)
 {
+    EE_ARGUMENT(a);
     Ovl09341Obj_28b0 *a1 = EE_GET(Ovl09341Obj_28b0 *, a->obj);
 
     a1->hB4 &= ~2;

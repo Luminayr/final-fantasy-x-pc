@@ -108,6 +108,7 @@ typedef struct {
 
 void EgoMoveVec_rebind(Arg2D68 *a)
 {
+    EE_ARGUMENT(a);
     Obj2D68 *o = EE_GET(Obj2D68 *, a->obj);
 
     o->node.klass = EE_PUT(&D_01B01810);
@@ -118,6 +119,7 @@ void EgoMoveVec_rebind(Arg2D68 *a)
 
 void EgoMoveVec_init(Arg2D90 *a)
 {
+    EE_ARGUMENT(a);
     Obj2D68 *o = EE_GET(Obj2D68 *, a->obj);
     EgoNode *p = EE_GET(EgoNode *, a->parent);
 

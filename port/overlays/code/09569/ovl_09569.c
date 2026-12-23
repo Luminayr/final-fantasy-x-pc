@@ -109,6 +109,7 @@ int rcef_ovl_init(int);
 
 void megaton_seq_init_status_wait_cue(W3Task *t)
 {
+    EE_ARGUMENT(t);
     D_01B00EC0 = MsGetDamageStatus(D_00313CB0.eff_id, D_00313CB0.targets[0], 0, 0, 0, 0, 0, 0);
     rcefTaskSetSeq(t, rcef_seq_ready0_wait_motion);
     rcefTaskCallSeq(t, rcefTaskWaitCueIdleSeq);
@@ -116,6 +117,7 @@ void megaton_seq_init_status_wait_cue(W3Task *t)
 
 void rcef_seq_ready0_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     rcefTaskSetSeq(t, megaton_seq_approach_start);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -123,6 +125,7 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 
 void megaton_seq_approach_start(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *task = t;
 
     rcefSetMove(D_00313CB0.caster, 11, 0, 84, 32, 32, 0.0f, 20.0f, 0.0f, 0.0f, 0.0f);
@@ -133,6 +136,7 @@ void megaton_seq_approach_start(W3Task *t)
 
 void megaton_seq_play_se0_wait70(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefPlaySe(0);
     rcefTaskSetSeq(t, megaton_seq_impact_delay10);
     rcefTaskWait(t, 70);
@@ -140,12 +144,14 @@ void megaton_seq_play_se0_wait70(W3Task *t)
 
 void megaton_seq_impact_delay10(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t, megaton_seq_impact_and_retreat);
     rcefTaskWait(t, 10);
 }
 
 void megaton_seq_impact_and_retreat(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *task = t;
 
     rcefSetMove(D_00313CB0.caster, 1, 0, 104, 32, 32, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
@@ -159,28 +165,33 @@ void megaton_seq_impact_and_retreat(W3Task *t)
 
 void megaton_seq_delay13_to_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t, rcef_seq_wait_only_task);
     rcefTaskWait(t, 13);
 }
 
 void rcef_seq_wait_only_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t, rcef_seq_advance_finish);
     rcefTaskCallSeq(t, rcefTaskWaitOnlyTaskSeq);
 }
 
 void rcef_seq_advance_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t, rcef_seq_task_finish);
 }
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void megaton_target_hit_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int chr = D_00313CB0.targets[0];
 
@@ -202,6 +213,7 @@ void megaton_target_hit_par_task(W3Task *t)
 
 void megaton_caster_motion_176_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int caster = D_00313CB0.caster;
 
@@ -213,6 +225,7 @@ void megaton_caster_motion_176_wait(W3Task *t)
 
 void megaton_caster_motion_177_delay(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = D_00313CB0.caster;
 
     rcefSetMotion(caster, 177);
@@ -222,6 +235,7 @@ void megaton_caster_motion_177_delay(W3Task *t)
 
 void megaton_caster_motion_178_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int caster = D_00313CB0.caster;
 
@@ -233,6 +247,7 @@ void megaton_caster_motion_178_wait(W3Task *t)
 
 void megaton_caster_motion_179_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int caster = D_00313CB0.caster;
 
@@ -244,6 +259,7 @@ void megaton_caster_motion_179_wait(W3Task *t)
 
 void megaton_caster_motion_180_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int caster = D_00313CB0.caster;
 
@@ -255,6 +271,7 @@ void megaton_caster_motion_180_wait(W3Task *t)
 
 void rcef_seq_reset_caster_and_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefResetCasterMotion();
@@ -263,6 +280,7 @@ void rcef_seq_reset_caster_and_finish(W3Task *t)
 
 void megaton_target_motion_72_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int target = D_00313CB0.targets[0];
 
@@ -274,6 +292,7 @@ void megaton_target_motion_72_wait(W3Task *t)
 
 void megaton_target_motion_73_delay(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int target = D_00313CB0.targets[0];
 
@@ -284,6 +303,7 @@ void megaton_target_motion_73_delay(W3Task *t)
 
 void megaton_target_motion_74_branch(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int target = D_00313CB0.targets[0];
     rcefSetMotion(target, 74);
@@ -300,6 +320,7 @@ void megaton_target_motion_74_branch(W3Task *t)
 
 void megaton_target_recovery_motion_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int target = D_00313CB0.targets[0];
 
@@ -315,6 +336,7 @@ void megaton_target_recovery_motion_wait(W3Task *t)
 
 void rcef_seq_reset_target0_and_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefResetMotion(D_00313CB0.targets[0]);

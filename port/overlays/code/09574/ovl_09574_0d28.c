@@ -38,6 +38,7 @@ static __inline__ void start_part(HeapMgr *env, Slot80 *p, EePtr *envslot)
 
 int blaster_beam_part_start(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float s;
     s32 flag;
     start_part(&D_01B007E0, p, &g_PppCurrentHeapMgr);

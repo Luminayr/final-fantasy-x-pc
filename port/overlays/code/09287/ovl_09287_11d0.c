@@ -44,6 +44,7 @@ void bash_charge_orient_targets_cb(void)
 
 void bash_charge_attach_bone6_cb(Obj130_09287_11d0 *s0)
 {
+    EE_ARGUMENT(s0);
     if (s0->w118 == 0) {
         effect_target_get_bone_pos(-1, 6, 0, s0->vecD0);
         s0->fC4 = effect_target_get_yaw(-1);

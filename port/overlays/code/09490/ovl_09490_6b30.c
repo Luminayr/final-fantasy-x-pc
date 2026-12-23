@@ -45,6 +45,7 @@ extern Cmd6B30 *effect_list_iter_get(List6B30 *);
 
 s32 effect_sound_seq_update_gated(Ctrl6B30 *ctrl)
 {
+    EE_ARGUMENT(ctrl);
     List6B30 *list;
     Cmd6B30 *node;
     s32 loop;

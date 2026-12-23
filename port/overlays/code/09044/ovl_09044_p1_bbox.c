@@ -9,6 +9,7 @@ void op_mul_m(void *, void *, void *);
 
 void opus_md_list_bounds(MdcHdr *model, void *view, float *min, float *max)
 {
+    EE_ARGUMENT(model); EE_ARGUMENT(view); EE_ARGUMENT(min); EE_ARGUMENT(max);
     float m[4][4];
     int n;
     MdcModelEntry *part;

@@ -28,6 +28,7 @@ typedef struct {
 
 void EgoVecThrow_visit(Arg71D8 *a0)
 {
+    EE_ARGUMENT(a0);
     func_01B07578(a0);
     if (!(a0->unk04 & 1)) {
         return;

@@ -219,20 +219,24 @@ extern EgoClass g_vtbl_fa50;
 
 void EgoTbl_visit_children(EgoShortVisit *visit)
 {
+    EE_ARGUMENT(visit);
     EgoVisitShortChildren(visit);
 }
 
 void EgoTbl_append_child(EgoAppendChildArg *arg)
 {
+    EE_ARGUMENT(arg);
     EgoAppendChild(arg);
 }
 
 void EgoTbl_detach(EePtr *node)
 {
+    EE_ARGUMENT(node);
     EgoDetachChild(EE_GET(EgoNode *, *node));
 }
 
 void EgoRing_init(EgoRingInit *arg)
 {
+    EE_ARGUMENT(arg);
     EgoAttachRing(arg, &g_vtbl_fa50);
 }

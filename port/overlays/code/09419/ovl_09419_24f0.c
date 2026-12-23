@@ -21,6 +21,7 @@ extern int func_01B03408(char *, ...);
 
 void geosgano_escape_s2_ripple_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx;
 
     func_01B03408(D_01B04138, D_01B01058);

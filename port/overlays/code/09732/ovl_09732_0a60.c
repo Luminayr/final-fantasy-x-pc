@@ -238,6 +238,7 @@ int overpass_expl1_scene_init(void)
 
 void overpass_expl1_script_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     OvlWork9732 *w = EE_GET(OvlWork9732 *, g_78bc);
 
     shape_draw_work_reset();
@@ -251,6 +252,7 @@ void overpass_expl1_script_task(P8Task *task)
 
 void overpass_expl1_particles_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     OvlWork9732 *w = EE_GET(OvlWork9732 *, g_78bc);
 
     if (particle_mgr_update(&g_7818, EE_GET(void *, g_785c)) == 1 && w->done == 1) {

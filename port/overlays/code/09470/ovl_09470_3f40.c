@@ -254,6 +254,7 @@ extern u_long128 D_01B02E30[];
 
 void EgoChrOvr_draw_mdc(void *ctxArg)
 {
+    EE_ARGUMENT(ctxArg);
     ChrSpr *spr;
     u8 *nrm_base;
     u8 *cur;

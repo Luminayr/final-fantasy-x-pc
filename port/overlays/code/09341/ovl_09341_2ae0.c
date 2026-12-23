@@ -21,6 +21,7 @@ extern int Ch_TextureSetClutBase(void *, int, int);
 
 int EgoChrOvr_cleanup(Arg4_09341 *a)
 {
+    EE_ARGUMENT(a);
     void *s0 = EE_GET(void *, EE_GET(OvlSub *, EE_GET(Ovl09341Obj_2ae0 *, a->obj)->sub)->p58);
 
     Ch_TextureSetImageBase(s0, -1, -1);

@@ -15,6 +15,7 @@ int func_01B03858(char *, ...);
 
 int geosgano_absorb_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03858(D_01B044E0, D_01B01258);
     g_PppCurrentHeapMgr = &D_01B00880;
     _pppAllFreePObject(p);

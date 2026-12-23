@@ -79,6 +79,7 @@ extern void effect_task_free(void *);
 
 void thwack_launch_main_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     int n;
     int ok;
     int i;
@@ -105,6 +106,7 @@ void thwack_launch_main_task(P8Task *task)
 
 void thwack_launch_path_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float pos[4];
     MotionPath9295 *e;
     float t;

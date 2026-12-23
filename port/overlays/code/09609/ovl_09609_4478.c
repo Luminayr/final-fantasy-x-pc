@@ -140,6 +140,7 @@ extern u8 D_01C03DD0;
 
 void reels_elem_hit_start_with_se(TrailFlight *item, float *rot, s32 idx)
 {
+    EE_ARGUMENT(item); EE_ARGUMENT(rot);
     P8PObj *sub = &item->impact;
     void *dst;
 

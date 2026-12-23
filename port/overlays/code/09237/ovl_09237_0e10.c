@@ -27,6 +27,7 @@ extern float eff_sin_t[];
 
 void bad_breath_cloud_puff_wave_tick(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float p[4];
     float tmp[4];

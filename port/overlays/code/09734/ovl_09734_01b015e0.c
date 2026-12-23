@@ -28,6 +28,7 @@ extern HeapMgr D_01B00800;
 
 int doom_target_curse_part1_update(Slot80 *s1)
 {
+    EE_ARGUMENT(s1);
     if (D_01B009B4 == 0) {
         return 0;
     }

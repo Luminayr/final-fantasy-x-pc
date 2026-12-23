@@ -76,6 +76,7 @@ typedef struct F2bModel {
 
 s16 *opus_cmd_md_y_fade(F2bTh *th, s16 *pc)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(pc);
     float m00[4][4];
     float m40[4][4];
     float m80[4][4];

@@ -31,6 +31,7 @@ extern void TOBtlDrawWakkaLimitWindow(void);
 
 void reels_limit_window_draw(void *arg0, void *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     s32 y2;
     DmaChannel *ch;
     Qword *p;

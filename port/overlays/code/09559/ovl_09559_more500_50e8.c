@@ -20,6 +20,7 @@ typedef struct {
 
 void scene_actor_set_pos(SceneActor *p, float x, float y, float z)
 {
+    EE_ARGUMENT(p);
     p->position.pos[0] = x;
     p->position.pos[1] = y;
     p->position.pos[2] = z;

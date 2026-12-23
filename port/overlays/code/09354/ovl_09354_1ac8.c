@@ -37,6 +37,7 @@ static __inline__ void call_a5f0(void *a0, void *a1)
 
 void ego_effect_start_task_reset_frame(Ovl9354Eff *eff)
 {
+    EE_ARGUMENT(eff);
     call_a1e8(eff, (void *)func_01B01828, eff);
     call_a5f0(D_01B00790, eff);
     eff->w28 = 0;

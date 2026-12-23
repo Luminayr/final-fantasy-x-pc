@@ -83,6 +83,7 @@ void *opus_local_get(P2TexObj_09044_2280 *, P2Param_09044_2280 *);
 
 s16 *opus_cmd_map_tex_hooked(P2TexObj_09044_2280 *th, s16 *pc)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(pc);
     P2Param_09044_2280 *prm;
     s16 *src;
     u_long64 tex0;

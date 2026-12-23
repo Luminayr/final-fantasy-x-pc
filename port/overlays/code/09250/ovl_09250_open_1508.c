@@ -19,6 +19,7 @@ extern int func_01B01E48(char *, ...);
 
 int shield_break_shield_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01E48(D_01B02B00, D_01B00850);
     g_PppCurrentHeapMgr = &D_01B00560;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B0055C)->parts)))[1]))), 1);

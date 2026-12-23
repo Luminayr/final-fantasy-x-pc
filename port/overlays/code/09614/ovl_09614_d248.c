@@ -726,6 +726,7 @@ static inline void setGrayscaleTransition(ColorTransition *transition, float cur
 
 void dark_ixion_summon_scene_task(EffectControllerArg *arg)
 {
+    EE_ARGUMENT(arg);
 
     typedef union { EePtr p; u32 u; } RegU;
     RegU r_2;

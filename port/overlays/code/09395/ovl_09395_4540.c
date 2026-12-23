@@ -48,6 +48,7 @@ void sceVu0CopyMatrix(void *, void *);
 
 void anim_particle_pool_set_forces(AnimatedParticlePool *pool, float *matrix, float gravity, float drag)
 {
+    EE_ARGUMENT(pool); EE_ARGUMENT(matrix);
     float *destination = pool->matrix;
 
     float *source = matrix;

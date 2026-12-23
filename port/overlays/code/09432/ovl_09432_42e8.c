@@ -11,6 +11,7 @@ void EgoTaskTag_push_back(void *);
 
 void ego_rise_and_drift_start(u8 *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     struct { EePtr a; EePtr b; EePtr c; } arg;
 
     arg.a = EE_PUT(a0);

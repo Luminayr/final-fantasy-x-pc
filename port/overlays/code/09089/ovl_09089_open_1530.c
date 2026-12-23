@@ -70,6 +70,7 @@ extern void func_01B02430(float *, int, float *, int, float, float);
 
 int spring_tear_init(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     float m0[16];
     float m1[16];
 
@@ -97,6 +98,7 @@ int spring_tear_init(Slot80 *o)
 
 int spring_tear_update(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     float m0[16];
     float m1[16];
     float m2[16];

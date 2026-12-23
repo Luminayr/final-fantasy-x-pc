@@ -7,6 +7,7 @@ extern void pppGetRotMatrixY(void *, unsigned int);
 
 void earthquake_yaw_to_dir(float *out, s32 angle)
 {
+    EE_ARGUMENT(out);
     float mat[16];
 
     pppGetRotMatrixY(mat, -angle);

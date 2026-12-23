@@ -27,6 +27,7 @@ extern void mtx_look_at(void *, void *, void *);
 
 void doom_build_reaper_mtx(void *s1)
 {
+    EE_ARGUMENT(s1);
     float m0[16];
     float m1[16];
     float v80[4];

@@ -79,6 +79,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void seed_cannon_shot_start(u8 *s1)
 {
+    EE_ARGUMENT(s1);
     void *r2_4_1;
     u8 *r_2_1;
     u8 *r_5_1;

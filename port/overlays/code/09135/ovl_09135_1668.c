@@ -57,6 +57,7 @@ static __inline__ void call_c4b8(void *p0)
 
 void firaga_uw_task(Ovl9141Msg1668 *msg)
 {
+    EE_ARGUMENT(msg);
     Ovl9141Eff1668 *eff;
     float t;
 

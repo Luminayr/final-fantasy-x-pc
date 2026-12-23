@@ -31,6 +31,7 @@ static inline RingEnt_09711_5830 *alloc_ring(void)
 
 RingEnt_09711_5830 *scene_line_trail_pool_add(u_long128 *v0, u_long128 *v1, int a2, u8 *hdr, int a4, int a5, float f0)
 {
+    EE_ARGUMENT(v0); EE_ARGUMENT(v1); EE_ARGUMENT(hdr);
     RingEnt_09711_5830 *e = alloc_ring();
     u_long128 q0 = *v0;
     int off = *(s16 *)(hdr + 16);

@@ -41,6 +41,7 @@ void effect_list_init(P8List *);
 
 void particle_mgr_init(P8PppMgr *mgr, void *data, void *buf, int size)
 {
+    EE_ARGUMENT(mgr); EE_ARGUMENT(data); EE_ARGUMENT(buf);
     _pppInitData(EE_GET(P8PppCfg *, mgr->cfg), data);
     pppInitEnv(mgr, EE_GET(P8PppCfg *, mgr->cfg), buf, size);
     effect_list_init(&mgr->list);

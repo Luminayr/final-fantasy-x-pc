@@ -46,6 +46,7 @@ extern void reels_slot_draw_reel(Reel35F0 *, s32, s32);
 
 void reels_slot_draw_result_strip(ReelGroup35F0 *grp, s32 x, s32 y)
 {
+    EE_ARGUMENT(grp);
     s32 i;
     s32 alpha;
     Reel35F0 *r;
@@ -72,6 +73,7 @@ void reels_slot_draw_result_strip(ReelGroup35F0 *grp, s32 x, s32 y)
 
 void reels_slot_draw(void *arg0, void *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     SlotMgr35F0 *mgr = &D_01B0DF88;
     ReelGroup35F0 *g;
     s32 i, j;

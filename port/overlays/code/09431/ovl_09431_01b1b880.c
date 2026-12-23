@@ -181,6 +181,7 @@ extern EePtr D_01B00640;
 
 void total_annihilation_orb_trail_start(PositionTrail *trail, EgoStdMat *source)
 {
+    EE_ARGUMENT(trail); EE_ARGUMENT(source);
     EePtr m[10];
     EgoIVec *rotation;
 

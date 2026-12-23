@@ -29,6 +29,7 @@ extern void sceVu0CopyVector(void *, void *);
 
 int reaper_orbit_part3_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     u32 *arr = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007B0)->parts)));
     float s;
 

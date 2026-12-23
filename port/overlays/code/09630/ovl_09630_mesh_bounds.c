@@ -49,6 +49,7 @@ static inline void extend_bounds(float *v, float *min, float *max)
 
 void mesh_calc_bounds_center(Mesh_09206_mesh_bounds *mesh, float *min, float *max, float *center, float *unused)
 {
+    EE_ARGUMENT(mesh); EE_ARGUMENT(min); EE_ARGUMENT(max); EE_ARGUMENT(center); EE_ARGUMENT(unused);
     float a[4], b[4], c[4], face[4], normal[4];
     Batch *batch;
     Vertex_09206_mesh_bounds *verts;

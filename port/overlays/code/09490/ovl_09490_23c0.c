@@ -226,6 +226,7 @@ extern s32 D_01B00A30[];
 
 void reels_status_charge_start(EffectScript *arg0)
 {
+    EE_ARGUMENT(arg0);
     TrailScene *s = EE_GET(TrailScene *, D_01B0B398);
     TrailVolley *sub = &s->volley;
     s32 id = arg0->reg[0].number;

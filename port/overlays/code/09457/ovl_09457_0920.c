@@ -326,6 +326,7 @@ int blizzara_fury_scene_init(void)
 
 void blizzara_fury_main_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     int r = effect_motion_seq_update(&g_ovl_50a8);
 
     vu0_env_tri_add_rot(0.0f, 0.3141592741012573f);

@@ -11,20 +11,24 @@ void func_01B0AE60(void *);
 
 void func_01B0A9C8(void *arg)
 {
+    EE_ARGUMENT(arg);
     EgoNdPart_set_delay(arg);
 }
 
 void func_01B0AA00(void *arg)
 {
+    EE_ARGUMENT(arg);
     EgoNdPart_set_active(arg);
 }
 
 void func_01B0AA38(void *arg)
 {
+    EE_ARGUMENT(arg);
     EgoNdPart_start_color_fade(arg);
 }
 
 void func_01B0AA70(void *arg)
 {
+    EE_ARGUMENT(arg);
     func_01B0AE60(arg);
 }

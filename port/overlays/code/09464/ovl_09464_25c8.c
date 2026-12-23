@@ -80,6 +80,7 @@ extern s32 MsTestCheckMotion(s32);
 
 void ronso_seed_cannon_scene_task(TaskArg_09464 *ctx)
 {
+    EE_ARGUMENT(ctx);
     switch (D_01B016D8) {
     case 0:
         D_01B016D8++;

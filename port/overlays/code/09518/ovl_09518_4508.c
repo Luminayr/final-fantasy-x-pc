@@ -13,6 +13,7 @@ extern void fn_ovl_4548(void *);
 
 void effect_color_flash_start(Ovl09518Obj *obj, int val)
 {
+    EE_ARGUMENT(obj);
     Ovl09145Task *t;
 
     obj->w94 = 0;

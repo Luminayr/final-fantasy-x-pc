@@ -11,6 +11,7 @@ extern void effect_targets_get_center_pos(void *);
 
 void hellfire_targets_center_cam_local(void *dst)
 {
+    EE_ARGUMENT(dst);
     float mtx[16];
     float vec[4];
     sceVu0InversMatrix(mtx, effect_camera_get_slot(0));

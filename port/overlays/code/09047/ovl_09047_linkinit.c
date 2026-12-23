@@ -63,6 +63,7 @@ extern EgoClass D_01B02748;
 
 void func_01B0B628(EePtr *a)
 {
+    EE_ARGUMENT(a);
     EgoListItm *link = EE_GET(EgoListItm *, *a);
 
     link->next = EE_PUT(EE_GET(struct EgoListItm *, (link->prev = EE_PUT(link))));

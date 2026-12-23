@@ -19,6 +19,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void dark_anima_summon_camera_start(Work72D0 *w)
 {
+    EE_ARGUMENT(w);
     EePtr m[3];
 
     m[0] = EE_PUT(w);

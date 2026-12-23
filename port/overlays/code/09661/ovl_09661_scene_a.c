@@ -118,6 +118,7 @@ void timed_effect_ring_init(TtRing *, TtEnt *, int);
 
 int dome_death_dissolve_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B011C0(D_01B01548, D_01B00784);
     g_PppCurrentHeapMgr = &D_01B005D0;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B005CC)->parts)))[0]))), 1);
@@ -137,6 +138,7 @@ int dome_death_dissolve_init(Slot80 *p)
 
 int dome_death_dissolve_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -152,6 +154,7 @@ int dome_death_dissolve_update(Slot80 *p)
 
 int dome_death_dissolve_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B011C0(D_01B01558, D_01B00784);
     g_PppCurrentHeapMgr = &D_01B005D0;
     _pppAllFreePObject(p);

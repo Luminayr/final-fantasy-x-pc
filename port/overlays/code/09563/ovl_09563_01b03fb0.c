@@ -29,6 +29,7 @@ extern void scene_camera_set_roll_lerp_until(float, float, int);
 
 void scene_camera_apply_keyframe(CameraKeyframe *key)
 {
+    EE_ARGUMENT(key);
     if (EE_GET(float *, key->curve) == 0) {
         scene_camera_set_eye_table_until(EE_GET(float *, key->eye), key->eyeCount, key->end);
         scene_camera_set_ref_table_until(EE_GET(float *, key->ref), key->refCount, key->end);

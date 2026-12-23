@@ -230,6 +230,7 @@ extern void effect_camera_track_set_vel(void *, s32, void *, void *, s32);
 
 void float_death_main_task(P8Task *s3)
 {
+    EE_ARGUMENT(s3);
     s32 a = effect_motion_seq_update(&D_01B07DD8);
     s32 b = effect_script_run(&D_01B07D18);
     s32 c = effect_script_run(&D_01B07D78);
@@ -245,6 +246,7 @@ void float_death_main_task(P8Task *s3)
 
 void float_death_fade_out_cb(P8PObj *obj)
 {
+    EE_ARGUMENT(obj);
     effect_target_set_transparent(-1, 0.0f, 16);
     effect_target_bindeff_off(-1);
 }

@@ -25,6 +25,7 @@ extern void total_annihilation_laser_start(void *, void *, void *);
 
 void total_annihilation_dual_laser_start(u8 *obj, u8 *src, float *position, void *arg3, void *arg4)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(src); EE_ARGUMENT(position); EE_ARGUMENT(arg3); EE_ARGUMENT(arg4);
     EePtr msg[12];
     u8 *translation = obj + 0x30;
     u8 *rotation = obj + 0x180;

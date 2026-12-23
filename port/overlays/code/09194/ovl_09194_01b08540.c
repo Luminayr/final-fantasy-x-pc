@@ -146,6 +146,7 @@ extern void fn_002dce08(void *, void *, void *);
 
 void EgoCamera_visit(Ctx8540 *a0)
 {
+    EE_ARGUMENT(a0);
     Ctx8540 sub;
     Node8540 *s2 = EE_GET(Node8540 *, a0->node);
 
@@ -184,6 +185,7 @@ void EgoCamera_visit(Ctx8540 *a0)
 
 void EgoCamera_push_front(Arg8540 *a0)
 {
+    EE_ARGUMENT(a0);
     Node8540 *v0 = EE_GET(Node8540 *, a0->obj);
     Node8540 *a1 = EE_GET(Node8540 *, a0->parent);
     a1->prev = EE_PUT(v0);
@@ -196,6 +198,7 @@ void EgoCamera_push_front(Arg8540 *a0)
 
 void EgoCamera_detach(Arg8540 *a0)
 {
+    EE_ARGUMENT(a0);
     Node8540 *n = EE_GET(Node8540 *, a0->obj);
     Node8540 *p = EE_GET(struct Node8540 *, n->parent);
     if (p != 0) {
@@ -218,6 +221,7 @@ void EgoCamera_detach(Arg8540 *a0)
 
 void EgoLookAng_init(Arg8540 *a0)
 {
+    EE_ARGUMENT(a0);
     Node8540 *n = EE_GET(Node8540 *, a0->obj);
     Node8540 *p = EE_GET(Node8540 *, a0->parent);
     n->flag_1a = 0xFF;

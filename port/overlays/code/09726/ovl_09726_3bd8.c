@@ -107,6 +107,7 @@ extern void EgoListItm_unlink(void *);
 
 void rolling_thunder_burst_task(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     ComponentCommandBuffer message;
     EePtr end[15];
     Ovl9726Eff_09726_3bd8 *eff = (Ovl9726Eff_09726_3bd8 *)EE_GET(void *, arg[1]);

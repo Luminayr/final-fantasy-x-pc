@@ -58,6 +58,7 @@ int func_01B00EC0(void)
 
 float vec3_normalize_len(float *v)
 {
+    EE_ARGUMENT(v);
     float len;
     float inv;
 
@@ -75,15 +76,18 @@ float vec3_normalize_len(float *v)
 
 int func_01B00F88(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
     return 0;
 }
 
 void func_01B00FB8(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
 }
 
 int func_01B00FE0(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
     return 0;
 }
 
@@ -101,6 +105,7 @@ void func_01B01020(int a, int b)
 
 void timed_effect_ring_init(TtRing *r, TtEnt *tbl, int n)
 {
+    EE_ARGUMENT(r); EE_ARGUMENT(tbl);
     int i;
 
     func_01B00F88(D_01B01360);
@@ -118,6 +123,7 @@ void timed_effect_ring_init(TtRing *r, TtEnt *tbl, int n)
 
 int timed_effect_ring_update(TtRing *r)
 {
+    EE_ARGUMENT(r);
 
     int i;
     int res;
@@ -167,6 +173,7 @@ int timed_effect_ring_update(TtRing *r)
 
 int timed_effect_ring_end_quiet(TtRing *r)
 {
+    EE_ARGUMENT(r);
     int i;
     TtEnt *e;
     TtSlot *sl;

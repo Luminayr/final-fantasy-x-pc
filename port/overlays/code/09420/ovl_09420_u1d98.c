@@ -23,6 +23,7 @@ int func_002EFD78(void);
 
 void geosgano_fallrock_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx = p - D_01B00AB0;
 
     func_01B03858(D_01B044F8, D_01B01258);

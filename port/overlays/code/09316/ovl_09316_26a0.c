@@ -181,6 +181,7 @@ typedef union {
 
 void leaping_swing_scene_task(EgoTaskCall *arg0)
 {
+    EE_ARGUMENT(arg0);
     u8 *r_3_1;
     Reg26A0 r_4_1;
     Args args;

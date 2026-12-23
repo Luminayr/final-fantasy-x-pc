@@ -87,6 +87,7 @@ void diamond_dust_targets_thaw_fade_out(void)
 
 void diamond_dust_targets_slow_step(Work38B8 *w)
 {
+    EE_ARGUMENT(w);
     OvlState_09209_01b03780 *s = EE_GET(OvlState_09209_01b03780 *, D_01B0BD58);
     int t = w->w30;
     int i;

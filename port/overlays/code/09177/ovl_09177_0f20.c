@@ -171,6 +171,7 @@ extern int drain_beam_get_damage_tier(void);
 
 void drain_beam_uw_emit_return_orbs(BeamWork *work)
 {
+    EE_ARGUMENT(work);
     sceVu0FVECTOR vec;
     int type;
     int count;

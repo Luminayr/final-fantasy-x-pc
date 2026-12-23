@@ -14,11 +14,13 @@ extern u8 D_01B0D3E0;
 
 void stone_breath_attach_bone11_cb(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     effect_target_get_bone_pos(-1, 11, 0, a0 + 0xD0);
 }
 
 void stone_breath_vibrate_cb(Obj1940 *s0)
 {
+    EE_ARGUMENT(s0);
     effect_vibrate_stream_play(&D_01B0D3E0, 2, 0);
     s0->w104 = 0;
 }

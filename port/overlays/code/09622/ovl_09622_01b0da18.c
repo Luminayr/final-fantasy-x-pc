@@ -162,6 +162,7 @@ extern EgoClass g_vtable_da18;
 
 void EgoThLine_init(InitArgsDA18 *args)
 {
+    EE_ARGUMENT(args);
     InitArgsDA18 *a = args;
     EgoLinkChild(EE_GET(EgoNode *, args->node), EE_GET(EgoNode *, args->parent));
 

@@ -143,6 +143,7 @@ static inline void add_xyz(float *d, float *a, float *b)
 
 int triangle_particles_update_draw(Mesh *mesh, Particle *part, Matrix model, int alpha)
 {
+    EE_ARGUMENT(mesh); EE_ARGUMENT(part);
     Matrix screen, view, combined, identity, local;
     u32 color[4];
     Group *grp;

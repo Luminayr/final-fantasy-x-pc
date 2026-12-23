@@ -81,6 +81,7 @@ void rifle_target_hit_par_task(W3Task *);
 
 void rcef_seq_stream2_wait_cue_idle(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefPlayStream(2, 0);
     rcefTaskSetSeq(t, rcef_seq_ready0_wait_motion);
     rcefTaskCallSeq(t, rcefTaskWaitCueIdleSeq);
@@ -88,6 +89,7 @@ void rcef_seq_stream2_wait_cue_idle(W3Task *t)
 
 void rcef_seq_ready0_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     rcefTaskSetSeq(t, rifle_seq_aim_motion_delay);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -95,6 +97,7 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 
 void rifle_seq_aim_motion_delay(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetMotion(D_00313CB0.caster, 186);
     rcefTaskSetSeq(t, rifle_seq_fire_and_wait_motion);
     rcefTaskWait(t, 20);
@@ -102,6 +105,7 @@ void rifle_seq_aim_motion_delay(W3Task *t)
 
 void rifle_seq_fire_and_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = D_00313CB0.caster;
 
     rcefMainCreateTask(&D_00313CB0, rifle_muzzle_flash_par_task);
@@ -113,6 +117,7 @@ void rifle_seq_fire_and_wait_motion(W3Task *t)
 
 void rifle_seq_recoil_motion_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = D_00313CB0.caster;
 
     rcefSetMotion(caster, 188);
@@ -123,6 +128,7 @@ void rifle_seq_recoil_motion_wait(W3Task *t)
 
 void rcef_seq_reset_caster_wait_only(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefResetCasterMotion();
     rcefTaskSetSeq(t, rcef_seq_dispatch_finish);
     rcefTaskCallSeq(t, rcefTaskWaitOnlyTaskSeq);
@@ -130,17 +136,20 @@ void rcef_seq_reset_caster_wait_only(W3Task *t)
 
 void rcef_seq_dispatch_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t, rcef_seq_task_finish);
     rcefTaskCallSeq(t, rcef_seq_dispatch_finish);
 }
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void rifle_muzzle_flash_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefPlaySe(0);
@@ -163,6 +172,7 @@ void rifle_muzzle_flash_par_task(W3Task *t)
 
 void rifle_target_hit_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     int target = D_00313CB0.targets[0];
 

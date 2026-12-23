@@ -293,6 +293,7 @@ void dark_hellfire_origin_sparks_update(void)
 
 void hellfire_foot_sparks_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     float v[4][4];
     float (*vp)[4];
     float y;

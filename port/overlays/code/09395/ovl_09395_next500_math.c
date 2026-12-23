@@ -23,6 +23,7 @@ typedef union TtVec { float v[4]; double d[2]; } TtVec;
 
 void mtx_normalize_3x3(float *m)
 {
+    EE_ARGUMENT(m);
     sceVu0Normalize(m, m);
     sceVu0Normalize(m + 4, m + 4);
     sceVu0Normalize(m + 8, m + 8);
@@ -30,27 +31,32 @@ void mtx_normalize_3x3(float *m)
 
 void chr_get_elem_mtx_normalized(void *a, int b, float *m)
 {
+    EE_ARGUMENT(a); EE_ARGUMENT(m);
     Ch_ElemGetMatrix(a, b, m);
     mtx_normalize_3x3(m);
 }
 
 void mtx_copy_z_axis(float *dst, float *src)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(src);
     sceVu0CopyVector(dst, src + 8);
 }
 
 void mat4_copy_row2(float *dst, float *src)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(src);
     sceVu0CopyVector(dst, src + 8);
 }
 
 void vec3_random_unit(float *v)
 {
+    EE_ARGUMENT(v);
     float divisor = 32767.0f; float half = 0.5f; (v)[0] = ((float)(func_002EFD78() & 0x7FFF) / divisor - half) * 2.0f; (v)[1] = ((float)(func_002EFD78() & 0x7FFF) / divisor - half) * 2.0f; (v)[2] = ((float)(func_002EFD78() & 0x7FFF) / divisor - half) * 2.0f; (v)[3] = 1.0f; sceVu0Normalize((v), (v));
 }
 
 void mtx_make_scale_uniform(float *m, float scale)
 {
+    EE_ARGUMENT(m);
     sceVu0UnitMatrix(m);
     m[10] = scale;
     m[5] = scale;
@@ -59,6 +65,7 @@ void mtx_make_scale_uniform(float *m, float scale)
 
 void vec4_swap(float *a, float *b)
 {
+    EE_ARGUMENT(a); EE_ARGUMENT(b);
     float tmp[4];
 
     sceVu0CopyVector(tmp, a);
@@ -68,6 +75,7 @@ void vec4_swap(float *a, float *b)
 
 void mtx_look_dir(float *m, float *dir)
 {
+    EE_ARGUMENT(m); EE_ARGUMENT(dir);
     float x[4];
     float y[4];
     float z[4];
@@ -88,6 +96,7 @@ void mtx_look_dir(float *m, float *dir)
 
 void mtx_look_at(float *m, float *from, float *to)
 {
+    EE_ARGUMENT(m); EE_ARGUMENT(from); EE_ARGUMENT(to);
     float delta[4];
     float x[4];
     float y[4];

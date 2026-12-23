@@ -120,6 +120,7 @@ extern void fn_001a9db8(void *, s32);
 
 void EgoCamera_init(Arg8390 *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr m0[4];
     EePtr m1[6];
     EgoCamera *n = EE_GET(EgoCamera *, a0->obj);

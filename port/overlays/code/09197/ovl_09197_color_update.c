@@ -37,6 +37,7 @@ extern void yiSetColorOffset(int *);
 
 void EgoBgAmb_visit(ColorCommand *command)
 {
+    EE_ARGUMENT(command);
     int packed[4] __attribute__((aligned(16)));
     ColorEffect_09197 *effect;
     EgoNode_visit(command);

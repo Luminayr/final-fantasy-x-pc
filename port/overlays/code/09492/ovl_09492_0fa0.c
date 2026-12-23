@@ -9,6 +9,7 @@ extern double sqrt(double);
 
 int slice_dice_uw_intersect_arena(float *out, float *start, float *end)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(start); EE_ARGUMENT(end);
     float center[4];
     float a, b, c;
     float ab2;

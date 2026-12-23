@@ -173,6 +173,7 @@ extern void seeded_trail_draw_haze(SeededTrail *, float (*)[4], float *);
 
 void karma_trail_update_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float mtx[4][4];
     float pos[4];
     HazeScene *base;

@@ -56,6 +56,7 @@ int particle_mgr_update(void *, void *);
 
 void cone_breath_main_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     int s0;
     int v1;
 

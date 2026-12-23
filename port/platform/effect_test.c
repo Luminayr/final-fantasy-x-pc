@@ -16,9 +16,9 @@ s8 MsEventEffectGetStat(void);
 void MsEventEffectProcess(void);
 BtlChr *MsGetChr(int id);
 
-enum { ACTOR = 0, FIGHTERS = 31, PAUSE = 30, NEXT = 0, READING, RUNNING };
+enum { ACTOR = 0, FIGHTERS = 31, PAUSE = 30, CAST_TIME = 60, SIGNAL_TIME = 30, NEXT = 0, READING, RUNNING };
 /* states of a character's effect, and of an event effect */
-enum { EFFECT_NONE = 0, EFFECT_READ = 1, EFFECT_LOADED = 3, EFFECT_RUNS = 4, EFFECT_OVER = 6 };
+enum { EFFECT_NONE = 0, EFFECT_READ = 1, EFFECT_LOADED = 3, EFFECT_RUNS = 4, EFFECT_OVER = 6, EFFECT_START = 11 };
 
 static int s_State, s_Effect;
 static u32 s_Since;
@@ -60,6 +60,16 @@ static void heal(void)
     }
 }
 
+/* Effects of weapon attacks wait for marks in the movements of the fighters. Nobody moves here. */
+static void signalMovement(int marks)
+{
+    int i;
+
+    for (i = 0; i < FIGHTERS; i++) {
+        MsGetChr(i)->f5C = marks;
+    }
+}
+
 /* At every vertical blank */
 void ffxEffectTest(void)
 {
@@ -92,9 +102,7 @@ void ffxEffectTest(void)
         } else {
             MsEffectRead(ACTOR, s_Effect);
             state = c->effectState;
-            if (state == EFFECT_READ && c->effectOverlay) {
-                c->effectState = EFFECT_LOADED;      /* without the movements that lead to it */
-            } else {
+            if (state != EFFECT_READ || !c->effectOverlay) {
                 c->effectState = state = EFFECT_NONE;
             }
         }
@@ -108,6 +116,8 @@ void ffxEffectTest(void)
         if (ffxOptions.eventEffects && state == EFFECT_LOADED) {
             MsEventEffectStart(ACTOR);
             state = MsEventEffectGetStat();
+        } else if (!ffxOptions.eventEffects && c->readPending == 0 && state <= EFFECT_LOADED) {
+            c->effectState = EFFECT_START;      /* without the movements that lead to it */
         }
         if (state >= EFFECT_RUNS && state <= EFFECT_OVER) {
             ffxLog("effect %d: started", s_Effect);
@@ -117,6 +127,10 @@ void ffxEffectTest(void)
         break;
     case RUNNING:
         heal();
+        if (ffxVsyncCount - s_Since > CAST_TIME) {
+            c->fACD = 1;      /* the point in the movement of the actor that many effects wait for */
+            signalMovement(ffxVsyncCount / SIGNAL_TIME % 2 ? -1 : 0);
+        }
         if (state == EFFECT_OVER) {      /* the battle and the event script do this in the story */
             if (ffxOptions.eventEffects) {
                 MsEventEffectProcess();
@@ -134,7 +148,7 @@ void ffxEffectTest(void)
         break;
     }
     if (s_State != NEXT && ffxVsyncCount - s_Since > ffxOptions.effectTime) {
-        ffxLog("effect %d: %s", s_Effect, s_State == READING ? "does not start" : "does not end");
+        ffxLog("effect %d: %s, state %d", s_Effect, s_State == READING ? "does not start" : "does not end", state);
         ffxStop("an effect takes too long");
     }
 }

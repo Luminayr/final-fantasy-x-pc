@@ -368,6 +368,7 @@ static inline void call_c050(void *a0)
 
 void ego_vanish_death_scene_task(Arg20B8 *arg)
 {
+    EE_ARGUMENT(arg);
     State20B8 *s = EE_GET(State20B8 *, arg->state);
 
     switch (s->phase) {

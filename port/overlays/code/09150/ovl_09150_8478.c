@@ -18,6 +18,7 @@ extern void EgoNode_attach(Arg8478 *);
 
 void EgoOfsVec_init(Arg8478 *a)
 {
+    EE_ARGUMENT(a);
     EgoNode_attach(a);
     EE_GET(Obj8478 *, a->obj)->p3C = a->p8;
     EE_GET(Obj8478 *, a->obj)->f2C = 1.0f;

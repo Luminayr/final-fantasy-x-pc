@@ -3,5 +3,6 @@
 
 void vu0_vec3_sub(float *dst, const float *left, const float *right)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(left); EE_ARGUMENT(right);
     vu0m_store3(dst, vu0m_subv(vu0m_load(left), vu0m_load(right), 3));
 }

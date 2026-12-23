@@ -86,6 +86,7 @@ void opus_ovl_run_post_unchecked(void)
 
 void opus_ovl_part_start(V6HeapOwner *o)
 {
+    EE_ARGUMENT(o);
     HeapCfg *c;
     s16 i;
     int key;
@@ -118,6 +119,7 @@ alloc:
 
 int opus_ovl_part_run(V6HeapOwner *o)
 {
+    EE_ARGUMENT(o);
     Slot80 *s = EE_GET(Slot80 *, o->slot);
     HeapCfg *c = EE_GET(HeapCfg *, o->u.cfg);
     HeapMgr *m = &D_01B0A8D0;

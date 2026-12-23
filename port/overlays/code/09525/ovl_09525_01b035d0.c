@@ -9,6 +9,7 @@ typedef unsigned int u128 __attribute__((mode(TI)));
 
 void mtx_look_dir(float (*dst)[4], float *dir)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(dir);
     float v0[4];
     float v1[4];
     float v2[4];

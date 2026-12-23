@@ -353,6 +353,7 @@ int dark_bahamut_summon_scene_init(void)
 
 void dark_bahamut_summon_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *s1 = EE_GET(u8 *, D_01B0A1E0);
     int s0;
 
@@ -448,6 +449,7 @@ void dark_bahamut_summon_scene_cleanup(void)
 
 void bahamut_summon_back_color_lerp_start(void *a0, int a1)
 {
+    EE_ARGUMENT(a0);
     u8 *v0 = EE_GET(u8 *, D_01B0A1E0);
     u8 *a2 = v0 + 0xE40;
 

@@ -83,11 +83,13 @@ void effect_debug_error_screen(int, char *, int);
 
 CameraTrack *effect_camera_get_track(SceneCamera *a0, int a1)
 {
+    EE_ARGUMENT(a0);
     return (a1 == 0) ? &a0->eyeTrack : &a0->refTrack;
 }
 
 void effect_camera_track_step_checked(CameraTrack *a0, float *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     switch (a0->mode) {
         case 0:
             break;

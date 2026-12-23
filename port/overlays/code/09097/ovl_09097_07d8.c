@@ -60,6 +60,7 @@ extern void effect_task_terminate_after_delay(P8Task *);
 
 void provoke_main_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     int done1;
     int done2;
 

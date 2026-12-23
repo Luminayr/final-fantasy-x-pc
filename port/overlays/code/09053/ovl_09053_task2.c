@@ -32,6 +32,7 @@ void effect_task_pop_child(P8Task *);
 
 void effect_task_enqueue(P8Task *t)
 {
+    EE_ARGUMENT(t);
     if (EE_GET(P8Task *, D_01B07B10) != 0) {
         t->prev = D_01B07B14;
         t->next = 0;
@@ -47,6 +48,7 @@ void effect_task_enqueue(P8Task *t)
 
 void effect_task_push_child(P8Task *t, P8TaskFn fn)
 {
+    EE_ARGUMENT(t); EE_ARGUMENT(fn);
     P8Task *c = effect_task_alloc(fn);
 
     if (c != 0) {
@@ -57,6 +59,7 @@ void effect_task_push_child(P8Task *t, P8TaskFn fn)
 
 void effect_task_pop_child(P8Task *t)
 {
+    EE_ARGUMENT(t);
     P8Task *link = EE_GET(P8Task *, EE_GET(P8Task *, t->top)->link);
 
     EE_GET(P8Task *, t->top)->link = 0;

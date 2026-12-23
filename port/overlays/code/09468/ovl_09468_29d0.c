@@ -102,4 +102,5 @@ struct Ovl9468Node {
 typedef struct { EePtr obj; int val; } MsgSet;
 
 void EgoWotPart_set_delay(MsgSet *m)
-{ EE_GET(Ovl9468Node *, m->obj)->delay = m->val; }
+{
+    EE_ARGUMENT(m); EE_GET(Ovl9468Node *, m->obj)->delay = m->val; }

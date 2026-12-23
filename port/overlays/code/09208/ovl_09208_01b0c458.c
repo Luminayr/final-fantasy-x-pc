@@ -28,6 +28,7 @@ extern void EgoListItm_unlink(void *);
 
 void thors_hammer_caster_task(CtxC458 *ctx)
 {
+    EE_ARGUMENT(ctx);
     MsgC458 m0;
     MsgC458 m1;
     MsgC458 m2;

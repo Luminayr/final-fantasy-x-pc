@@ -161,6 +161,7 @@ void dissolve_death_uv_shell_start(void)
 
 void dissolve_death_spawn_sparks_step(TaskArg9397 *a0)
 {
+    EE_ARGUMENT(a0);
     Obj9397_B *s1 = EE_GET(Obj9397_B *, D_01B09E00);
     Spawn9397 *s0;
 

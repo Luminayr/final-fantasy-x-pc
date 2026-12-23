@@ -10,6 +10,7 @@ typedef struct {
 
 void EgoTgts_get_center(ArgE040 *a)
 {
+    EE_ARGUMENT(a);
     u8 pad[0x30];
     (void)pad;
     sceVu0CopyVector(EE_GET(void *, a->dst), EE_GET(u8 *, a->obj) + 0x16A0);

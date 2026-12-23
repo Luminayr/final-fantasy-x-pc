@@ -15,6 +15,7 @@ extern void rcef_spark_trail_parent_task(W3Task *);
 
 void aqua_breath_trail_hit_check_r5_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     float pos[4];
     Vec4 diff;
     int i;

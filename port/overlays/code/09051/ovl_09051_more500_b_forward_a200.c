@@ -5,5 +5,6 @@ void EgoSe_start(void *);
 
 void func_01B0A200(void *arg)
 {
+    EE_ARGUMENT(arg);
     EgoSe_start(arg);
 }

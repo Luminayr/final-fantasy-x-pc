@@ -25,6 +25,7 @@ void all_attack_projectile_launch_seq(W3Task *);
 
 void all_attack_second_volley_fire_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     float off[4];
     float pos[4];
     RcefMainCtx *c = &D_00313CB0;

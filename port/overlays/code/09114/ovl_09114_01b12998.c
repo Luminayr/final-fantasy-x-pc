@@ -158,6 +158,7 @@ static inline void iter_children(Visit12998 *it)
 
 void EgoFlash_visit(Visit12998 *ctx)
 {
+    EE_ARGUMENT(ctx);
     u32 rgba[4];
     EePtr msg[4];
 

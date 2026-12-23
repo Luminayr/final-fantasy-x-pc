@@ -5,6 +5,7 @@ extern float ego_sqrtf(float);
 
 int ballistic_solve_time(int mode, float y, float g, float vy, float *out)
 {
+    EE_ARGUMENT(out);
     float tmp;
     float d;
     float a;

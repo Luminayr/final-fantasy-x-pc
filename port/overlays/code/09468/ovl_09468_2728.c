@@ -174,6 +174,7 @@ extern void EgoWotPart_cleanup(void *);
 
 void EgoWotPart_draw_cb(void *node, void *unused)
 {
+    EE_ARGUMENT(node); EE_ARGUMENT(unused);
     Ovl9468Node *o = node;
     float scale[4];
     int tmp[4];

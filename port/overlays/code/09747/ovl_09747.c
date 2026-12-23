@@ -134,6 +134,7 @@ extern u8 D_01D1E710[];
 
 void extract_cue_resources(void *res)
 {
+    EE_ARGUMENT(res);
     EePtr *p = &D_01B00B44;
 
     op_oef2_set2(res);
@@ -144,6 +145,7 @@ void extract_cue_resources(void *res)
 
 void particle_slot_start_transform(Slot80 *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
+    EE_ARGUMENT(o);
     g_PppCurrentHeapMgr = &D_01B00BD0;
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D00C50.parts)))[id]))), 1);
     o->pose.angles[0] = (int)rx;
@@ -163,6 +165,7 @@ void particle_slot_start_transform(Slot80 *o, int id, float x, float y, float z,
 
 void particle_slot_update_active(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     if (o->slotIndex != 0) {
         pppSetMatrix(o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
@@ -211,6 +214,7 @@ int func_01B00898(void)
 
 void chr_hsv_fade_step(void *chr, void *buf, int frame, int start, int len, int v0, int v1)
 {
+    EE_ARGUMENT(chr); EE_ARGUMENT(buf);
     int val;
 
     frame -= start;

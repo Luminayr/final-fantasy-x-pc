@@ -245,6 +245,7 @@ typedef union {
 
 void heave_scene_task(Ovl09245Arg3628 *arg)
 {
+    EE_ARGUMENT(arg);
     void *r2_7_1;
     Reg3628Flag flag;
     u8 *a68;

@@ -15,6 +15,7 @@ extern void func_01B0B5A8(void *);
 
 void ego_spark_cleanup_task(EePtr *s4)
 {
+    EE_ARGUMENT(s4);
     EePtr a0;
     EePtr a1;
     EePtr a2;

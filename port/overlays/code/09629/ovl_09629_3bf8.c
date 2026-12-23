@@ -173,6 +173,7 @@ extern void func_01B0C0A0(void *);
 
 void draws_sword_scene_task(Arg3BF8 *a0)
 {
+    EE_ARGUMENT(a0);
     void *r_3_1;
     void *r_5_1;
     union {

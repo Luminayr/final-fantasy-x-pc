@@ -128,6 +128,7 @@ void opus_shards_init(P4SrcModel *, P4Shards *, P4Param *);
 
 s16 *opus_cmd_shards(P4Thread *th, s16 *pc)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(pc);
     P4Prm *prm = EE_GET(P4Prm *, th->prm);
     P4Param *param;
     P4SrcModel *model;

@@ -339,6 +339,7 @@ void reels_aurochs_throw_flash_start(void)
 
 void reels_aurochs_ball_flight_task_underwater(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float tmp[4];
     SceneMotion *sub = EE_GET(void *, task->arg.work);
     Scene9688 *base = EE_GET(Scene9688 *, D_01B0DCA8);
@@ -462,6 +463,7 @@ void reels_aurochs_throw_triple_underwater(void)
 
 void reels_aurochs_wait_done(EffectScript *task)
 {
+    EE_ARGUMENT(task);
     FinalGroup *group = &EE_GET(Scene9688 *, D_01B0DCA8)->subD;
 
     if (group->count == group->completed) {

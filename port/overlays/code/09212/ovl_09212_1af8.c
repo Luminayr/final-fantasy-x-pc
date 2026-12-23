@@ -122,6 +122,7 @@ void shape_player_init(ModelTrail *, TrailRes *);
 
 void bahamut_summon_back_color_lerp_step(ModelColorFade *fade)
 {
+    EE_ARGUMENT(fade);
     s32 remaining, duration, elapsed;
 
     if (fade->remaining > 0) {
@@ -204,6 +205,7 @@ void bahamut_summon_draw_fading_model(void)
 
 void model_trail_init(ModelTrail *trail, TrailRes *resource)
 {
+    EE_ARGUMENT(trail); EE_ARGUMENT(resource);
     u8 *valid;
     int i;
 

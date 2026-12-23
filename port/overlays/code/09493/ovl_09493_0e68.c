@@ -136,6 +136,7 @@ extern int effect_script_run(EffectScript *);
 
 void energy_rain_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     Ovl09493Work_0e68 *s1 = EE_GET(Ovl09493Work_0e68 *, D_01B08E28);
     int s0;
     int v0;

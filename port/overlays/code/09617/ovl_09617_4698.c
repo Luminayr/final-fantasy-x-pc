@@ -9,6 +9,7 @@ typedef struct {
 
 void EgoMovMat_set_target_scale(Arg4698_09617_4698 *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *v0 = EE_GET(u8 *, a0->p00);
     u32 w = a0->w04;
 

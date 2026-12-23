@@ -169,6 +169,7 @@ extern EgoClass D_01B04FA8;
 
 void EgoAncBld_init(EgoAncBldInit *a0)
 {
+    EE_ARGUMENT(a0);
     EgoClass *klass = &D_01B04FA8;
     EgoAncBld *n = EE_GET(EgoAncBld *, a0->node);
     EgoNode *p = EE_GET(EgoNode *, a0->parent);

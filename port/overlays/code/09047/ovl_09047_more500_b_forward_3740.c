@@ -5,5 +5,6 @@ void func_01B03940(void *);
 
 void func_01B03740(void *arg)
 {
+    EE_ARGUMENT(arg);
     func_01B03940(arg);
 }

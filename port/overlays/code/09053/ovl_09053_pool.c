@@ -62,6 +62,7 @@ int effect_list_pool_free_count(void)
 
 void effect_list_init(P8List *list)
 {
+    EE_ARGUMENT(list);
     list->links.iter.cur = 0;
     list->links.node.next = 0;
     list->links.node.prev = 0;
@@ -70,6 +71,7 @@ void effect_list_init(P8List *list)
 
 int effect_list_push_front(P8List *list, void *val)
 {
+    EE_ARGUMENT(list); EE_ARGUMENT(val);
     P8Node *node = effect_list_node_alloc();
 
     if (node == 0) {
@@ -93,6 +95,7 @@ int effect_list_push_front(P8List *list, void *val)
 
 int effect_list_push_back(P8List *list, void *val)
 {
+    EE_ARGUMENT(list); EE_ARGUMENT(val);
     P8Node *node = effect_list_node_alloc();
 
     if (node == 0) {
@@ -116,6 +119,7 @@ int effect_list_push_back(P8List *list, void *val)
 
 int effect_list_pop_front(P8List *list)
 {
+    EE_ARGUMENT(list);
     P8Node *node = EE_GET(struct P8Node *, list->links.node.prev);
 
     if (node == 0) {
@@ -137,6 +141,7 @@ int effect_list_pop_front(P8List *list)
 
 int effect_list_pop_back(P8List *list)
 {
+    EE_ARGUMENT(list);
     P8Node *node = EE_GET(struct P8Node *, list->links.node.next);
 
     if (node == 0) {
@@ -158,6 +163,7 @@ int effect_list_pop_back(P8List *list)
 
 int effect_list_remove(P8List *list, void *val)
 {
+    EE_ARGUMENT(list); EE_ARGUMENT(val);
     P8Node *node = effect_list_find(list, val);
 
     if (node == 0) {
@@ -181,6 +187,7 @@ int effect_list_remove(P8List *list, void *val)
 
 void effect_list_clear(P8List *list)
 {
+    EE_ARGUMENT(list);
     P8Node *node = EE_GET(struct P8Node *, list->links.node.prev);
     P8Node *next;
 
@@ -195,6 +202,7 @@ void effect_list_clear(P8List *list)
 
 void effect_list_iter_prev(P8List *list)
 {
+    EE_ARGUMENT(list);
     if (EE_GET(P8Node *, list->links.iter.cur) != 0) {
         list->links.iter.cur = EE_GET(P8Node *, list->links.iter.cur)->prev;
     }
@@ -202,6 +210,7 @@ void effect_list_iter_prev(P8List *list)
 
 void effect_list_iter_next(P8List *list)
 {
+    EE_ARGUMENT(list);
     if (EE_GET(P8Node *, list->links.iter.cur) != 0) {
         list->links.iter.cur = EE_GET(P8Node *, list->links.iter.cur)->next;
     }
@@ -209,6 +218,7 @@ void effect_list_iter_next(P8List *list)
 
 void *effect_list_front(P8List *list)
 {
+    EE_ARGUMENT(list);
     P8Node *node = EE_GET(struct P8Node *, list->links.node.prev);
 
     if (node == 0) {
@@ -219,6 +229,7 @@ void *effect_list_front(P8List *list)
 
 void *effect_list_back(P8List *list)
 {
+    EE_ARGUMENT(list);
     if (EE_GET(struct P8Node *, list->links.node.next) == 0) {
         return 0;
     }
@@ -227,6 +238,7 @@ void *effect_list_back(P8List *list)
 
 void *effect_list_iter_get(P8List *list)
 {
+    EE_ARGUMENT(list);
     if (EE_GET(P8Node *, list->links.iter.cur) == 0) {
         return 0;
     }
@@ -252,12 +264,14 @@ P8Node *effect_list_node_alloc(void)
 
 void effect_list_node_free(P8Node *node)
 {
+    EE_ARGUMENT(node);
     node->val = 0;
     D_01B0AB1C++;
 }
 
 P8Node *effect_list_find(P8List *list, void *val)
 {
+    EE_ARGUMENT(list); EE_ARGUMENT(val);
     P8Node *node = EE_GET(struct P8Node *, list->links.node.prev);
 
     while (node != 0) {

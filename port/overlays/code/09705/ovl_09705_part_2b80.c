@@ -32,6 +32,7 @@ int func_01B03748(char *, ...);
 
 int celestial_mirror_sparkle_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -41,6 +42,7 @@ int celestial_mirror_sparkle_update(Slot80 *p)
 
 int celestial_mirror_sparkle_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03748(D_01B03BC8, D_01B012A0);
     g_PppCurrentHeapMgr = &D_01B01068;
     _pppAllFreePObject(p);

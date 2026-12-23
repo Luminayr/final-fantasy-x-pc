@@ -47,6 +47,7 @@ typedef struct {
 
 void seed_burst_volley_task(Arg4768 *a0)
 {
+    EE_ARGUMENT(a0);
     float vec[4];
     Args6_09223 p;
     EePtr p2;

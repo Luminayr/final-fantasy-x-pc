@@ -233,6 +233,7 @@ static inline void update_base(Ovl09086Ctx_09086 *ctx)
 
 void EgoCamMat_visit(Ovl09086Ctx_09086 *ctx)
 {
+    EE_ARGUMENT(ctx);
     float v0[4];
     float v10[4];
 

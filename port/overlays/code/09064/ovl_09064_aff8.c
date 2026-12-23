@@ -35,6 +35,7 @@ extern void op_oef2_tex_clut_cue_trans(int);
 
 void scan_before_wot_draw_cb(void *arg0, void *arg1)
 {
+    EE_ARGUMENT(arg0); EE_ARGUMENT(arg1);
     g_pppPacketPtr = EE_GET(void *, D_01B00454);
     func_002DA610(0, 0);
     Sg_SetFocus(0, 0);

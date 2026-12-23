@@ -182,6 +182,7 @@ extern EgoClass D_01B08C30;
 
 void EgoAncBld_init_anchor(EgoAncBldAnchorInit *a)
 {
+    EE_ARGUMENT(a);
     EgoAncBldAnchorInit *ap = a;
     EgoClass *klass = &D_01B08C30;
     EgoAncBldAnchor *o = EE_GET(EgoAncBldAnchor *, ap->object);

@@ -38,15 +38,18 @@ void *func_002EF0D0(void *, int, int);
 
 int func_01B031E8(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
     return 0;
 }
 
 void func_01B03238(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
 }
 
 int func_01B03280(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
     return 0;
 }
 
@@ -76,6 +79,7 @@ void func_01B032F8(void)
 
 void timed_effect_ring_init_quiet(TtRing *r, TtEnt *tbl, int n)
 {
+    EE_ARGUMENT(r); EE_ARGUMENT(tbl);
     int i;
 
     func_002EF0D0(r, 0, sizeof(*r));
@@ -89,6 +93,7 @@ void timed_effect_ring_init_quiet(TtRing *r, TtEnt *tbl, int n)
 
 int timed_effect_ring_update(TtRing *r)
 {
+    EE_ARGUMENT(r);
 
     int i;
     int res;
@@ -138,6 +143,7 @@ int timed_effect_ring_update(TtRing *r)
 
 int timed_effect_ring_end_quiet(TtRing *r)
 {
+    EE_ARGUMENT(r);
     int i;
     TtEnt *e;
     TtSlot *sl;

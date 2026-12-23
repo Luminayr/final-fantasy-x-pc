@@ -15,6 +15,7 @@ extern Slot80 D_01B00530[];
 
 void scan_reticle_part_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx = p - D_01B00530;
     if (idx == 0) {
         HeapCfg *cfg = EE_GET(HeapCfg *, D_01B004F4);

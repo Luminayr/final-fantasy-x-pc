@@ -114,6 +114,7 @@ extern void yiRenderEnable(int);
 
 void EgoBgValL_init(EgoAttachArg *arg)
 {
+    EE_ARGUMENT(arg);
     int color[4];
     EgoNode *obj = EE_GET(EgoNode *, arg->node);
     EgoNode *parent = EE_GET(EgoNode *, arg->parent);

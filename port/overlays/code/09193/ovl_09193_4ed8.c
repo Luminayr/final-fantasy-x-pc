@@ -75,6 +75,7 @@ extern void effect_sound_follower_task(P8Task *);
 
 void effect_sound_follower_start(P8SoundFollower *obj, void *a1, P8SeqCmd *a2, int mode)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     P8Task *t;
 
     effect_sound_seq_init(&obj->sound, a1, a2);

@@ -82,6 +82,7 @@ void effect_limit_overlay_init(void)
 
 void effect_limit_overlay_step(EffectScript *a0)
 {
+    EE_ARGUMENT(a0);
     int ch = effect_target_get_chr_id(-1);
 
     switch (D_01B081B0) {

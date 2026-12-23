@@ -163,6 +163,7 @@ int particle_mgr_update(void *, void *);
 
 void tornado_particle_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     SceneWork_09441 *s0 = EE_GET(SceneWork_09441 *, D_01B093A8);
     int v1;
 

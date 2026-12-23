@@ -7,6 +7,7 @@ extern void mtx_look_dir(void *, void *);
 
 void mtx_flatten_yaw_copy_pos(u8 *dst, u8 *src)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(src);
     float v[4];
 
     sceVu0CopyVector(v, src + 32);

@@ -409,6 +409,7 @@ static __inline__ void calc_center(float *dst)
 
 void double_reaper_scene_task(EgoTaskCall *call)
 {
+    EE_ARGUMENT(call);
     Collection *c = &D_01B009F0;
     Scene_09317 *w = EE_GET(void *, call->context);
     int i;

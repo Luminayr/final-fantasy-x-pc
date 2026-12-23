@@ -343,6 +343,7 @@ extern void EgoListItm_unlink(void *);
 
 void hot_spurs_scene_task(EgoGroupCallback *arg)
 {
+    EE_ARGUMENT(arg);
     union {
         EePtr p[6];
         EgoTgtsInit grp;

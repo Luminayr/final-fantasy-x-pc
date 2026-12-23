@@ -88,5 +88,6 @@ P8PObj *znkd_shatter_start_entry(int idx)
 
 void znkd_shatter_start_cb(OvlArg_09682_0be0 *arg)
 {
+    EE_ARGUMENT(arg);
     znkd_shatter_start_entry(arg->idx);
 }

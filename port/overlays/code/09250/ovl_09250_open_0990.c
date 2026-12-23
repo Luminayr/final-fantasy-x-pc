@@ -136,6 +136,7 @@ extern void Ch_ElemGetPos(struct Chr *, int, struct Vec4 *, struct Vec4 *);
 
 void shield_break_spawn_blue_mote(void *a0, void *a1, float *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     AnimatedParticle *p;
 
     p = anim_particle_pool_alloc(a0, a1);
@@ -161,6 +162,7 @@ void shield_break_spawn_blue_mote(void *a0, void *a1, float *a2)
 
 void shield_break_spawn_white_mote(void *a0, void *a1, float *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     AnimatedParticle *p;
 
     p = anim_particle_pool_alloc(a0, a1);
@@ -231,6 +233,7 @@ int shield_break_particle_close(void)
 
 int shield_break_hit_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01E48(D_01B02AB0, D_01B00850);
     g_PppCurrentHeapMgr = &D_01B00560;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B0055C)->parts)))[0]))), 1);

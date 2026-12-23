@@ -142,6 +142,7 @@ typedef struct DomeTh {
 
 void opus_screen_dome_draw(P1Th *th, P1Sub *sub)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(sub);
     void *vtx_end;
     P1Obj300 *obj300 = &th->obj300;
     u8 *md = EE_GET(u8 *, obj300->model);

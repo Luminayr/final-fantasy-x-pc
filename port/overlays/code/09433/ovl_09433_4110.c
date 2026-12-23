@@ -134,6 +134,7 @@ typedef struct {
 
 void EgoAncBld_init_source(Arg4110 *a)
 {
+    EE_ARGUMENT(a);
     Obj4110 *o = EE_GET(Obj4110 *, a->obj);
     EgoNode *p = EE_GET(EgoNode *, a->parent);
 

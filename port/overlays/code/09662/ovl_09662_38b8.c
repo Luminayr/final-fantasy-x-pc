@@ -145,6 +145,7 @@ extern void EgoListItm_unlink(void *);
 
 void ego_multi_hit_strike_damage_task_025s(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     EePtr end[9];
     Ovl09662Obj *o = (Ovl09662Obj *)EE_GET(void *, arg[1]);
 

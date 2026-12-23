@@ -122,6 +122,7 @@ extern float ego_vec_angle_xz(float *);
 
 void EgoLookAng_visit(Ovl09194Ctx87D0 *ctx)
 {
+    EE_ARGUMENT(ctx);
     EgoLookAng *node = EE_GET(EgoLookAng *, ctx->node);
 
     if (node->tick == ctx->tick) {

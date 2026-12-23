@@ -22,6 +22,7 @@ typedef struct {
 
 void triumphant_grasp_caster_motion_task(Ctx2EE0 *a0)
 {
+    EE_ARGUMENT(a0);
     u8 pad[0x10];
     EePtr tmp0;
     EePtr tmp1;

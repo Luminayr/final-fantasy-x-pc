@@ -18,5 +18,6 @@ extern void effect_target_get_bone_pos(int, int, void *, void *);
 
 void convergence_attach_bone11_cb(Ovl09358Ctx *ctx)
 {
+    EE_ARGUMENT(ctx);
     effect_target_get_bone_pos(-1, 11, &g_ovl_tbl[ctx->w120], &ctx->fD0);
 }

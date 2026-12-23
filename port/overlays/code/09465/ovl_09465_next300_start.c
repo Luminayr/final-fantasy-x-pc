@@ -17,6 +17,7 @@ void aqua_breath_spawn_waves_vibrate_seq(W3Task *);
 
 void aqua_breath_windup_m192_25f_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
  rcefSetMotion(g_RcefMainCaster,192);
  rcefTaskSetSeq(t,aqua_breath_spawn_waves_vibrate_seq);
  rcefTaskWait(t,25);

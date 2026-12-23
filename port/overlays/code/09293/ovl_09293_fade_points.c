@@ -10,6 +10,7 @@ typedef struct {
 
 void mesh_fade_points_by_spheres(float *opacity, float (*points)[4], int count, FadeSphere *spheres, int numSpheres)
 {
+    EE_ARGUMENT(opacity); EE_ARGUMENT(points); EE_ARGUMENT(spheres);
 
     float delta[4] __attribute__((aligned(16)));
 

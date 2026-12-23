@@ -310,5 +310,6 @@ static __inline__ void update_particles(Visit_09431_01b200d8 *ctx)
 
 void EgoLzr_visit(Visit_09431_01b200d8 *ctx)
 {
+    EE_ARGUMENT(ctx);
     update_particles(ctx);
 }

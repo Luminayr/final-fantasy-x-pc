@@ -58,6 +58,7 @@ extern int particle_mgr_update(void *, void *);
 
 void burst_breath_main_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     int r = effect_motion_seq_update(&g_ovl_6108.motion);
 
     if (particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ovl_ptr_938c)) == 1 && r == 1 && g_ovl_6108.done == 1) {

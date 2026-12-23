@@ -217,6 +217,7 @@ int znkd_shatter_scene_init(void)
 
 void znkd_shatter_script_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Ovl09682Work *w = EE_GET(Ovl09682Work *, g_ovl_work);
 
     if (effect_script_run(&g_ovl_script) == 1) {
@@ -228,6 +229,7 @@ void znkd_shatter_script_task(P8Task *task)
 
 void znkd_shatter_particles_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Ovl09682Work *w = EE_GET(Ovl09682Work *, g_ovl_work);
 
     if (particle_mgr_update(&g_ovl_mgr, EE_GET(void *, g_ovl_ptr_69a4)) == 1 && w->done == 1) {

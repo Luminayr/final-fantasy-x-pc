@@ -320,6 +320,7 @@ extern void EgoListItm_unlink(EePtr *);
 
 void func_01B02BE8(EgoTaskCall *arg)
 {
+    EE_ARGUMENT(arg);
     union {
         EePtr p[6];
         EgoTgtsInit grp;

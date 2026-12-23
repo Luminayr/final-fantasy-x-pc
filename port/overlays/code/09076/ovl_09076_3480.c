@@ -34,6 +34,7 @@ extern unsigned short g_cnt;
 
 void effect_task_free(P8Task *task)
 {
+    EE_ARGUMENT(task);
     while (EE_GET(P8Task *, EE_GET(P8Task *, task->top)->link) != 0) {
         effect_task_pop_child(task);
     }

@@ -26,6 +26,7 @@ extern u16 D_01B07B20;
 
 P8Task *effect_task_alloc(void *fn)
 {
+    EE_ARGUMENT(fn);
     P8Task *t;
 
     if (D_01B07B20 == 0) {

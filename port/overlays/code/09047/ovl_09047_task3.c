@@ -65,6 +65,7 @@ void func_01B0BE28(EgoListItm *);
 
 void EgoTaskTag_init(EePtr *a)
 {
+    EE_ARGUMENT(a);
     EgoTaskTag *task;
     EgoTaskTag *self;
 

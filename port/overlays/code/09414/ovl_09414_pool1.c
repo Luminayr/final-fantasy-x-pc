@@ -48,6 +48,7 @@ void particle_anim_init(ParticleAnimation *, ShapeAnimation *);
 
 void anim_particle_spawn(AnimatedParticle *p, ShapeAnimation *a)
 {
+    EE_ARGUMENT(p); EE_ARGUMENT(a);
     p->active = 1;
     p->remaining = 60;
     particle_anim_init(&p->anim, a);
@@ -56,6 +57,7 @@ void anim_particle_spawn(AnimatedParticle *p, ShapeAnimation *a)
 
 void anim_particle_reset(AnimatedParticle *p)
 {
+    EE_ARGUMENT(p);
     func_002EF0D0(p, 0, sizeof(*p));
     p->active = 0;
 }

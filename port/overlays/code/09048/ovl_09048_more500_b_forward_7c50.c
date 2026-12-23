@@ -11,20 +11,24 @@ void func_01B08068(void *);
 
 void func_01B07C50(void *arg)
 {
+    EE_ARGUMENT(arg);
     func_01B07DC0(arg);
 }
 
 void func_01B07C88(void *arg)
 {
+    EE_ARGUMENT(arg);
     EgoChrPos2_visit(arg);
 }
 
 void func_01B07CC0(void *arg)
 {
+    EE_ARGUMENT(arg);
     EgoNode_append_child(arg);
 }
 
 void func_01B07CF8(void *arg)
 {
+    EE_ARGUMENT(arg);
     func_01B08068(arg);
 }

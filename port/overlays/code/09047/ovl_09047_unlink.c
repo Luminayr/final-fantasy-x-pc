@@ -61,6 +61,7 @@ typedef struct EgoTask {
 
 void EgoListItm_unlink(EePtr *a)
 {
+    EE_ARGUMENT(a);
     EgoListItm *link = EE_GET(EgoListItm *, *a);
     EgoListItm *next = EE_GET(struct EgoListItm *, link->next);
 

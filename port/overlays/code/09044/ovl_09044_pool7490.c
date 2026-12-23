@@ -27,6 +27,7 @@ typedef struct P3FadePool {
 
 void opus_tri_fade_pool_update(P3FadePool *pool)
 {
+    EE_ARGUMENT(pool);
     P3FadeEnt *e = pool->ent;
     int i;
 

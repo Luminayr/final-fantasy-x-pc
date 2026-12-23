@@ -12,5 +12,6 @@ static __inline__ void copyEffectVector(u_long128 *dst, const u_long128 *src)
 
 void effect_vec_copy(u_long128 *dst, u_long128 *src)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(src);
     copyEffectVector(dst, src);
 }

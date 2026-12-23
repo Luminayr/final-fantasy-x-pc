@@ -40,6 +40,7 @@ extern void effect_gs_restore_test_zbuf(void);
 
 void metamorphosis2_uv_shell_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     float m0[16];
     float m1[16];
     Work1928 *w = EE_GET(Work1928 *, D_01B097A8);

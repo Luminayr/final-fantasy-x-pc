@@ -23,6 +23,7 @@ extern void munch_swallow_motion_seq(W3Task *);
 
 void munch_approach_target_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = D_00313CB0.caster;
     int target = D_00313CB0.targets[0];
     float dist;

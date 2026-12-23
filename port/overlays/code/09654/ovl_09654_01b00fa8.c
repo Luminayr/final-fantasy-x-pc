@@ -174,6 +174,7 @@ static inline s32 intersect_edge(float *p1, float *p2, float *q1, float *q2, flo
 
 void *zanmato_slice_target_mesh(void *a0, void *a1, void *a2, PartHdr *a3, EePtr *p_vtx_io, EePtr *p_out_upper, EePtr *p_out_lower, float *p_out_y1, float *p_out_y2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2); EE_ARGUMENT(a3); EE_ARGUMENT(p_vtx_io); EE_ARGUMENT(p_out_upper); EE_ARGUMENT(p_out_lower); EE_ARGUMENT(p_out_y1); EE_ARGUMENT(p_out_y2);
     float minV[4];
     float maxV[4];
     float triA[4];

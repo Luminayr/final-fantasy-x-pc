@@ -39,6 +39,7 @@ extern void EgoListItm_unlink(void *);
 
 void camisade_cindy_anim_task(TaskArg29E8 *s2)
 {
+    EE_ARGUMENT(s2);
     float sp0[4];
     EePtr m10[1];
     EePtr m14[1];

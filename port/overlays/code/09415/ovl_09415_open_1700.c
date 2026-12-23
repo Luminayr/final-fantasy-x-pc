@@ -136,6 +136,7 @@ extern struct Chr *AtelGetCharHandleFromBindPC2(int);
 
 int sahagin_dive_effect_init(void *a0)
 {
+    EE_ARGUMENT(a0);
     func_01B01CA8(D_01B02958, D_01B00594);
     D_01B0057C = EE_PUT(a0);
     D_01B0059C = EE_PUT(&D_01B631B0);

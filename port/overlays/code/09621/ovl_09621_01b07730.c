@@ -45,6 +45,7 @@ extern EePtr D_01B00718[];
 
 void jecht_shot_debris_piece_start(S7730Obj *a0, void *a1, s32 a2, void *a3, void *a4)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a3); EE_ARGUMENT(a4);
     float v[4];
     EePtr m[4];
     EePtr *s1 = m;

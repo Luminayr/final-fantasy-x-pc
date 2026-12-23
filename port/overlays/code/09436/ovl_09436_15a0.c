@@ -171,6 +171,7 @@ void energy_rain_dash_start(void)
 
 void energy_rain_approach_step(EffectScript *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *s0 = EE_GET(u8 *, D_01B09358);
     float t;
     float omt;

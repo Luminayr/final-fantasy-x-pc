@@ -153,6 +153,7 @@ extern int Ch_TextureSetImageBase(P1Chr *, int, int);
 
 void mesh_draw_lit_entry(P1Chr *chr, Entry *entry, Matrix model, Matrix normalMatrix, Matrix light, int alpha)
 {
+    EE_ARGUMENT(chr); EE_ARGUMENT(entry);
     Matrix screen, camera, transform, lighting;
     Vec st, color;
     Vec normal;

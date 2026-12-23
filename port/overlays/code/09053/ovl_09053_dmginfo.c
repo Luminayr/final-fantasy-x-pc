@@ -33,6 +33,7 @@ int MsGetDamageStatus(int, int, u32 *, u32 *, u32 *, u32 *, u32 *, u32 *);
 
 void effect_targets_fill_damage_info(int eff, P8Targets *t, u8 *list)
 {
+    EE_ARGUMENT(t); EE_ARGUMENT(list);
     int i;
     int total;
 

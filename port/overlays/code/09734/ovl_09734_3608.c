@@ -5,6 +5,7 @@ extern void op_spline_xyz_table(float *, float *, int);
 
 void spline_init_linear_segment(float *a0, float (*pts)[4], int n, float x0, float y0, float z0, float x1, float y1, float z1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(pts);
     int i;
     float (*p)[4] = pts;
 

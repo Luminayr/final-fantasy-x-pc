@@ -221,6 +221,7 @@ extern u32 g_OpTexSizeTable[];
 
 s32 opus_md_draw_tri_dissolve_nofog(void *omdArg, void *reqArg, void *arg2, void *arg3, void *arg4Arg, s32 arg5Arg)
 {
+    EE_ARGUMENT(omdArg); EE_ARGUMENT(reqArg); EE_ARGUMENT(arg2); EE_ARGUMENT(arg3); EE_ARGUMENT(arg4Arg);
     P1MdReq *req = reqArg;
     s32 arg5 = arg5Arg;
     P1MdArg4Range *arg4 = arg4Arg;

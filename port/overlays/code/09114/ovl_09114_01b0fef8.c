@@ -169,6 +169,7 @@ extern EgoClass g_vt_fef8;
 
 void EgoAncBld_init_directional(EgoAncBldDirectionalInit *init)
 {
+    EE_ARGUMENT(init);
     EgoClass *klass = &g_vt_fef8;
     EgoAncBldDirectional *emitter = EE_GET(EgoAncBldDirectional *, init->object);
     EgoNode *parent = EE_GET(EgoNode *, init->parent);

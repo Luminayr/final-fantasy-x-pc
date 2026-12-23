@@ -8,6 +8,7 @@ typedef struct {
 
 void EgoCam_set_eye_damp(CameraValue *a)
 {
+    EE_ARGUMENT(a);
     u8 *p = EE_GET(void *, a->object);
     p[0x13A] = 0;
     *(float *)(p + 0x60) = a->value;

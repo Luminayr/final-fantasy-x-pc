@@ -72,6 +72,7 @@ extern void EgoListItm_unlink(void *);
 
 void dismiss_anima_scene_task(Ovl9354Ctx *ctx)
 {
+    EE_ARGUMENT(ctx);
     EePtr m0[12];
     EePtr m48[1];
     EePtr m52[1];

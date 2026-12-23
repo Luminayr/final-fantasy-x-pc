@@ -16,6 +16,7 @@ extern EePtr g_pkt_cur;
 
 void vu0_env_tri_set_pkt_buf(void *pkt)
 {
+    EE_ARGUMENT(pkt);
     g_pkt_base = EE_PUT(pkt);
     g_pkt_cur = EE_PUT(pkt);
 }

@@ -46,6 +46,7 @@ extern void effect_motion_seq_end(MotionCtrl *, s32);
 
 s32 effect_motion_seq_update_gated(MotionCtrl *ctrl)
 {
+    EE_ARGUMENT(ctrl);
     MotionEntry *entry;
     s32 frames;
     s32 ready;

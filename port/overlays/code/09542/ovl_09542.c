@@ -189,6 +189,7 @@ int timed_effect_ring_end(TtRing *);
 
 int bevelle_fayth_recoil_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01338(D_01B016C0, D_01B007B0);
     g_PppCurrentHeapMgr = &D_01B00680;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B0067C)->parts)))[1]))), 1);
@@ -208,6 +209,7 @@ int bevelle_fayth_recoil_init(Slot80 *p)
 
 int bevelle_fayth_recoil_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -217,6 +219,7 @@ int bevelle_fayth_recoil_update(Slot80 *p)
 
 int bevelle_fayth_recoil_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01338(D_01B016D8, D_01B007B0);
     g_PppCurrentHeapMgr = &D_01B00680;
     _pppAllFreePObject(p);
@@ -225,6 +228,7 @@ int bevelle_fayth_recoil_close(Slot80 *p)
 
 int bevelle_fayth_ripple_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01338(D_01B016F0, D_01B007B0);
     g_PppCurrentHeapMgr = &D_01B00680;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B0067C)->parts)))[0]))), 1);
@@ -244,6 +248,7 @@ int bevelle_fayth_ripple_init(Slot80 *p)
 
 int bevelle_fayth_ripple_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -253,6 +258,7 @@ int bevelle_fayth_ripple_update(Slot80 *p)
 
 int bevelle_fayth_ripple_close(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B01338(D_01B01708, D_01B007B0);
     g_PppCurrentHeapMgr = &D_01B00680;
     _pppAllFreePObject(p);
@@ -354,16 +360,19 @@ typedef union TtVec { float v[4]; double d[2]; } TtVec;
 
 void mtx_copy_z_axis(float *dst, float *src)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(src);
     sceVu0CopyVector(dst, src + 8);
 }
 
 void vec3_random_unit(float *v)
 {
+    EE_ARGUMENT(v);
     float divisor = 32767.0f; float half = 0.5f; (v)[0] = ((float)(func_002EFD78() & 0x7FFF) / divisor - half) * 2.0f; (v)[1] = ((float)(func_002EFD78() & 0x7FFF) / divisor - half) * 2.0f; (v)[2] = ((float)(func_002EFD78() & 0x7FFF) / divisor - half) * 2.0f; (v)[3] = 1.0f; sceVu0Normalize((v), (v));
 }
 
 void mtx_make_scale_uniform(float *m, float scale)
 {
+    EE_ARGUMENT(m);
     sceVu0UnitMatrix(m);
     m[10] = scale;
     m[5] = scale;
@@ -372,6 +381,7 @@ void mtx_make_scale_uniform(float *m, float scale)
 
 void vec4_swap(float *a, float *b)
 {
+    EE_ARGUMENT(a); EE_ARGUMENT(b);
     float tmp[4];
 
     sceVu0CopyVector(tmp, a);
@@ -381,6 +391,7 @@ void vec4_swap(float *a, float *b)
 
 void mtx_look_dir(float *m, float *dir)
 {
+    EE_ARGUMENT(m); EE_ARGUMENT(dir);
     float x[4];
     float y[4];
     float z[4];
@@ -400,6 +411,7 @@ void mtx_look_dir(float *m, float *dir)
 
 void mtx_look_at(float *m, float *from, float *to)
 {
+    EE_ARGUMENT(m); EE_ARGUMENT(from); EE_ARGUMENT(to);
     float delta[4];
     float x[4];
     float y[4];
@@ -421,20 +433,24 @@ void mtx_look_at(float *m, float *from, float *to)
 
 float vec3_normalize_len(float *v)
 {
+    EE_ARGUMENT(v);
     float len; float inv; len = (v)[0] * (v)[0] + (v)[1] * (v)[1] + (v)[2] * (v)[2]; func_002ED038(len); len = func_002EC440(func_002E9290(func_002ED038(len))); if (len != 0.0f) { inv = 1.0f / len; (v)[0] = (v)[0] * inv; (v)[1] = (v)[1] * inv; (v)[2] = (v)[2] * inv; } return len;
 }
 
 int func_01B01338(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
     return 0;
 }
 
 void func_01B01368(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
 }
 
 int func_01B01390(char *fmt, ...)
 {
+    EE_ARGUMENT(fmt);
     return 0;
 }
 
@@ -456,6 +472,7 @@ void func_01B013D8(void)
 
 void timed_effect_ring_init(TtRing *r, TtEnt *tbl, int n)
 {
+    EE_ARGUMENT(r); EE_ARGUMENT(tbl);
     int i;
 
     func_01B01338(D_01B01770);
@@ -473,6 +490,7 @@ void timed_effect_ring_init(TtRing *r, TtEnt *tbl, int n)
 
 int timed_effect_ring_update(TtRing *r)
 {
+    EE_ARGUMENT(r);
 
     int i;
     int res;
@@ -522,6 +540,7 @@ int timed_effect_ring_update(TtRing *r)
 
 int timed_effect_ring_end(TtRing *r)
 {
+    EE_ARGUMENT(r);
     int i;
     TtEnt *e;
     TtSlot *sl;

@@ -858,6 +858,7 @@ typedef union {
 
 void thors_hammer_uw_scene_task(ArgB4A0 *arg)
 {
+    EE_ARGUMENT(arg);
 
     typedef union { EePtr p; u32 u; s32 i; } RegB4A0;
     RegB4A0 r_v0;

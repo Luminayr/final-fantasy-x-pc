@@ -51,6 +51,7 @@ extern EePtr D_0054D5EC;
 
 void opus_ovl_init_debug_direct(OvlR6Obj *th)
 {
+    EE_ARGUMENT(th);
     Slot80 *slot;
     int *cnt;
     int i;

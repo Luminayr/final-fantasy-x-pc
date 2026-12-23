@@ -270,6 +270,7 @@ int giga_graviton_scene_init(void)
 
 void giga_graviton_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     Obj9517 *s1 = EE_GET(Obj9517 *, D_01B087B0);
     int s0 = effect_script_run(&D_01B08730);
     int v1 = effect_motion_seq_update(&D_01B08790);
@@ -283,6 +284,7 @@ void giga_graviton_script_task(P8Task *a0)
 
 void giga_graviton_particles_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     Obj9517 *s0 = EE_GET(Obj9517 *, D_01B087B0);
 
     if (particle_mgr_update(&D_01B086E8, EE_GET(u8 *, D_01B0872C)) == 1 && s0->w664 == 1) {

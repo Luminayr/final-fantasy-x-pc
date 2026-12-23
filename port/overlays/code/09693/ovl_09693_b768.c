@@ -190,6 +190,7 @@ void EgoListItm_unlink(void *);
 
 void power_wave_side_beam_task(SideTask *arg)
 {
+    EE_ARGUMENT(arg);
     SideEffect *w = EE_GET(SideEffect *, arg->work);
 
 loop:

@@ -168,6 +168,7 @@ extern void EgoLzr_draw_strip(void *, void *);
 
 void EgoLzr_init(ArgA078 *a0)
 {
+    EE_ARGUMENT(a0);
     TrailEffect *n = EE_GET(TrailEffect *, a0->obj);
     EgoNode *p = EE_GET(EgoNode *, a0->parent);
     EgoNode *node = &n->node;

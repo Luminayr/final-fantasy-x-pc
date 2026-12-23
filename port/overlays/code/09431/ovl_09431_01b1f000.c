@@ -126,6 +126,7 @@ extern void EgoLzrMv_get_ground_point(void *);
 
 void EgoLinePos_visit(MsgF000 *a0)
 {
+    EE_ARGUMENT(a0);
     EgoLinePos *node = EE_GET(EgoLinePos *, a0->node);
 
     if (node->tag == a0->tag) {

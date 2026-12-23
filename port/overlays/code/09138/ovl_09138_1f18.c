@@ -85,6 +85,7 @@ extern void EgoListItm_unlink(void *);
 
 void thundaga_task(Task9138 *a0)
 {
+    EE_ARGUMENT(a0);
     Work9138_09138_1f18 *w = EE_GET(Work9138_09138_1f18 *, a0->work);
     float t;
     EePtr p[13];

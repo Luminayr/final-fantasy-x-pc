@@ -79,6 +79,7 @@ extern void *op_shape_draw(void *, ShapeDrawParams *);
 
 void animated_trail_draw(AnimatedTrail *tr, EffectVec *basis, EffectVec *curPos)
 {
+    EE_ARGUMENT(tr); EE_ARGUMENT(basis); EE_ARGUMENT(curPos);
     EffectVec mat0[4];
     EffectVec mat1[4];
     EffectVec mat2[4];

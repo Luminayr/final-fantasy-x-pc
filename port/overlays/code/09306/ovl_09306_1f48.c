@@ -248,6 +248,7 @@ typedef union { EePtr p; s32 i; } Reg1F48_18;
 
 void ego_swallow_pull_task(Arg1F48 *a0)
 {
+    EE_ARGUMENT(a0);
     Reg1F48_3 r_3_1;
     Reg1F48_18 r18;
     EePtr msg0[4];

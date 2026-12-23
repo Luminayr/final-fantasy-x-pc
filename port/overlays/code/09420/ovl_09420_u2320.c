@@ -19,6 +19,7 @@ int func_01B03858(char *, ...);
 
 int geosgano_distortion_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03858(D_01B04550, D_01B01258);
     g_PppCurrentHeapMgr = &D_01B00880;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00878)->parts)))[11]))), 1);

@@ -205,6 +205,7 @@ extern EgoClass D_01B03670;
 
 void EgoChrOvr_init(CharacterInit *arg)
 {
+    EE_ARGUMENT(arg);
     CharacterMessage message;
     CharacterDraw *draw = EE_GET(CharacterDraw *, arg->draw);
     draw->node.klass = EE_PUT(&D_01B03670);

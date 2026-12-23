@@ -349,6 +349,7 @@ extern void EgoListItm_unlink(void *);
 
 void panacea_uw_scene_task(EgoGroupCallback *arg)
 {
+    EE_ARGUMENT(arg);
     union {
         EePtr p[6];
         EgoTgtsInit grp;

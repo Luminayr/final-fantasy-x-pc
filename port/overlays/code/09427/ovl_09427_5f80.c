@@ -48,18 +48,21 @@ extern void effect_set_opponents_visible(int);
 
 EffectScriptWord *effect_script_op_target_hide_model(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_target_set_hide_effect(pc->signedHalf[1], pc[1].number);
     return pc + 2;
 }
 
 EffectScriptWord *effect_script_op_targets_visible(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     fn_op_1cc8(pc[1].number);
     return pc + 2;
 }
 
 EffectScriptWord *effect_script_op_opponents_visible(EffectScript *vm, EffectScriptWord *pc)
 {
+    EE_ARGUMENT(vm); EE_ARGUMENT(pc);
     effect_set_opponents_visible(pc[1].number);
     return pc + 2;
 }

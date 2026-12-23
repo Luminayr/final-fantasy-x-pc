@@ -21,6 +21,7 @@ extern void func_1B05C58(Call5C58_09470_4860 *);
 
 void EgoChrOvr_restore_chr(Arg4860 *a)
 {
+    EE_ARGUMENT(a);
     OvlObj_09470_4860 *s0 = EE_GET(OvlObj_09470_4860 *, a->obj);
     Call5C58_09470_4860 c;
 

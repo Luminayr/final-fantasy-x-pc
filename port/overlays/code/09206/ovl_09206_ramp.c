@@ -16,6 +16,7 @@ float angle_table_sample_smooth(float *, int, int, float);
 
 void effect_camera_roll_step_lerp(EffectRamp *r, float *out)
 {
+    EE_ARGUMENT(r); EE_ARGUMENT(out);
     if (--r->left != 0) {
         float t = (float)r->left / (float)r->len;
         float v = r->a * (1.0f - t) + r->b * t;
@@ -34,6 +35,7 @@ void effect_camera_roll_step_lerp(EffectRamp *r, float *out)
 
 void effect_camera_roll_step_table(EffectRamp *r, float *out)
 {
+    EE_ARGUMENT(r); EE_ARGUMENT(out);
     float *tbl = EE_GET(float *, r->table);
 
     if (--r->left != 0) {

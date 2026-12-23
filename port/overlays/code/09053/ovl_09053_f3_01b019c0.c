@@ -8,5 +8,6 @@ int MsGetChrBtlPos(int, float *);
 
 void effect_target_get_btl_pos(int idx, float *pos)
 {
+    EE_ARGUMENT(pos);
     MsGetChrBtlPos(effect_target_get_chr_id(idx), pos);
 }

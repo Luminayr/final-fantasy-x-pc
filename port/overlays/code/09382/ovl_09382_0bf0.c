@@ -50,6 +50,7 @@ extern void particle_mgr_start(void *, OvlObj_09382_0bf0 *, int, int, int, void 
 
 void curse_droplet_floor_hit_cb(OvlPart_09382_0bf0 *part)
 {
+    EE_ARGUMENT(part);
     float mat[16];
     float pos[4];
     OvlObj_09382_0bf0 *base = &g_ovl_objs[0];

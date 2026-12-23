@@ -40,6 +40,7 @@ extern void effect_task_free(void *);
 
 void boss_hsv_death_uv_shell_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     float m0[16];
     float m1[16];
     Work1920 *w = EE_GET(Work1920 *, D_01B07ED0);

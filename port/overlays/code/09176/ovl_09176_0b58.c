@@ -38,6 +38,7 @@ extern int animated_particle_pool_get_active_count(void);
 
 void drain_beam_particles_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     if (particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ovl_ptr_641c)) == 1 && g_ovl_63bc <= 0 && animated_particle_pool_get_active_count() == 0) {
         task->arg.value = 3;
         EE_GET(P8Task *, task->top)->fn = EE_PUT(effect_task_terminate_after_delay);

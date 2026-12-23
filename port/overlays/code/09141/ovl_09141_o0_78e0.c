@@ -19,6 +19,7 @@ extern void MsGetChrScale(u8, float *);
 
 void EgoChrScl_visit(Ovl9141Arg78E0 *arg)
 {
+    EE_ARGUMENT(arg);
     func_01B07BC8(arg);
     if ((u8)(arg->flags & 1) == 0) {
         return;

@@ -10,6 +10,7 @@ void sceVu0ScaleVectorXYZ(float *, float *, float);
 
 void effect_target_get_bone_mtx_unscaled(int idx, int a1, float *m)
 {
+    EE_ARGUMENT(m);
     float s;
 
     effect_target_get_bone_mtx(idx, a1, m);

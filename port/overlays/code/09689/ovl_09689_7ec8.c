@@ -40,6 +40,7 @@ extern u8 D_01B009E0[];
 
 void ego_death_subpart_start(u8 *a0, void *a1, u8 *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     float mat[16];
     union {
         Args6 p;

@@ -23,6 +23,7 @@ static __inline__ void call_d458(void *a, void *b)
 
 void draws_sword_fp_enable_start(u8 *s0, int s1)
 {
+    EE_ARGUMENT(s0);
     call_d050(s0, draws_sword_fp_enable_task, s0);
     call_d458(D_01B00A20, s0);
     pppFpIDon(D_01B00620[s1].a);

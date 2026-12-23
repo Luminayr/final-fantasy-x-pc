@@ -17,6 +17,7 @@ void EgoListItm_unlink(void *);
 
 void heave_delay_task(Arg2C08 *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr arg[1];
     Sub2C08 *s0 = EE_GET(Sub2C08 *, a0->sub);
 

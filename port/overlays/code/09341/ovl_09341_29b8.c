@@ -39,6 +39,7 @@ typedef struct {
 
 void EgoChrOvr_set_blend_params(Arg29B8 *a)
 {
+    EE_ARGUMENT(a);
     Sub29B8 *a1 = EE_GET(Sub29B8 *, a->sub);
     Ovl09341Obj_29b8 *a2 = EE_GET(Ovl09341Obj_29b8 *, a->obj);
 
@@ -50,6 +51,7 @@ void EgoChrOvr_set_blend_params(Arg29B8 *a)
 
 void EgoChrOvr_start_alpha_fade(Arg29E8_09341 *a)
 {
+    EE_ARGUMENT(a);
     Ovl09341Obj_29b8 *v1 = EE_GET(Ovl09341Obj_29b8 *, a->obj);
     float d = (float)a->w04;
     float f0;
@@ -70,5 +72,6 @@ void EgoChrOvr_start_alpha_fade(Arg29E8_09341 *a)
 
 void EgoChrOvr_enable(Arg2A28 *a)
 {
+    EE_ARGUMENT(a);
     EE_GET(Ovl09341Obj_29b8 *, a->obj)->hB4 |= 1;
 }

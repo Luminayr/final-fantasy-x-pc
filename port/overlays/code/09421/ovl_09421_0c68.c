@@ -54,6 +54,7 @@ extern int animated_particle_pool_get_active_count(void);
 
 void pollen_main_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     int r = effect_motion_seq_update(&g_ovl_5578);
 
     if (particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ovl_ptr_62d4)) == 1 && animated_particle_pool_get_active_count() == 0 && r == 1) {

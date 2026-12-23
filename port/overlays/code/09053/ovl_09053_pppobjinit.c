@@ -49,6 +49,7 @@ struct P8PObj {
 
 void particle_obj_init(P8PObj *o, int delay, int trigger, P8PObjFn on_frame)
 {
+    EE_ARGUMENT(o); EE_ARGUMENT(on_frame);
     o->delay = delay;
     o->trigger = trigger;
     o->on_frame = EE_PUT(on_frame);

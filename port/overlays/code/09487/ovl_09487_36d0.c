@@ -39,6 +39,7 @@ void mtx_normalize_3x3(float *);
 
 void reaper_compute_anchor_mtx(float (*dst)[4], struct Chr *a1)
 {
+    EE_ARGUMENT(dst); EE_ARGUMENT(a1);
     float mat[4][4];
     float v[4];
     float d;

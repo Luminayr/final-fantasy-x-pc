@@ -47,6 +47,7 @@ extern int ballistic_solve_time(int, float, float, float, float *);
 
 void EgoTrwGdHit_init(Msg8458 *s0)
 {
+    EE_ARGUMENT(s0);
     Node8458 *n = EE_GET(Node8458 *, s0->node);
     u8 *p = EE_GET(u8 *, s0->parent);
     u8 pad08[0x40];

@@ -142,6 +142,7 @@ typedef struct {
 
 void EgoNdPartL_start_scale_lerp(Arg4078 *arg)
 {
+    EE_ARGUMENT(arg);
     EffectNode *o = EE_GET(EffectNode *, arg->node);
 
     volatile EffectNode *ordered = o;
@@ -164,6 +165,7 @@ void func_01B04120(void)
 
 void EgoNdPartL_init(Arg4128 *arg)
 {
+    EE_ARGUMENT(arg);
     EffectNode *node = EE_GET(EffectNode *, arg->node);
     EffectNode *parent = EE_GET(EffectNode *, arg->parent);
 
@@ -215,6 +217,7 @@ void EgoNdPartL_init(Arg4128 *arg)
 
 void EgoNdPartL_cleanup(Arg4240 *arg)
 {
+    EE_ARGUMENT(arg);
     EffectNode *o = EE_GET(EffectNode *, arg->node);
     if (!(o->flags & 4)) {
         g_PppCurrentHeapMgr = EE_GET(HeapMgr *, o->mgr);

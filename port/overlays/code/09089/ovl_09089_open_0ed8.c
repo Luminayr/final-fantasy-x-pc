@@ -48,6 +48,7 @@ extern void lake_build_surface_mtx_bone3(float *, void *, float, float);
 
 int spring_hamon2_update(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     float mtx[16];
 
     if (o - D_01B007B0 == 0) {

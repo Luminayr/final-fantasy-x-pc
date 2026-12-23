@@ -247,6 +247,7 @@ extern void EgoNode_detach(EePtr *);
 
 void EgoAncBld_visit(EgoIter *arg)
 {
+    EE_ARGUMENT(arg);
     float mat[4][4];
     float mtx[4][4];
     EgoReservation spawn;

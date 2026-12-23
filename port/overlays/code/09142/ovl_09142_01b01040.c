@@ -61,6 +61,7 @@ extern int abs(int);
 
 void death_compute_cardinal_offsets(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     float v[4];
     float mat[4][4];
     float u0[4];
@@ -109,6 +110,7 @@ void death_compute_cardinal_offsets(u8 *a0)
 
 void death_compute_target_front_pos(float *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     float mat[4][4];
     float v40[4];
     float v50[4];
@@ -138,6 +140,7 @@ void death_compute_target_front_pos(float *a0, void *a1)
 
 void death_compute_caster_to_target_pos(float *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     float mat[4][4];
     float v40[4];
     float v50[4];

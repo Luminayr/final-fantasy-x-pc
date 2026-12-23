@@ -127,6 +127,7 @@ static inline void link_node(EgoNode *n, EgoNode *parent)
 
 void EgoLzrMv_init(RingInit *message)
 {
+    EE_ARGUMENT(message);
     RingInit *msg = message;
     RingNode_09431 *n = EE_GET(RingNode_09431 *, msg->obj);
 

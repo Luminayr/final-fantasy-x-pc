@@ -146,6 +146,7 @@ extern s32 particle_mgr_update(void *, void *);
 
 void mana_beam_main_task(P8Task *s2)
 {
+    EE_ARGUMENT(s2);
     s32 s0 = effect_motion_seq_update(&D_01B08468);
     s32 s1 = effect_script_run(&D_01B08408);
 

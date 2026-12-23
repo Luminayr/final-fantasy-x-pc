@@ -13,6 +13,7 @@ extern void effect_task_free(void *);
 
 void sin_death_hsv_fade_task(void *arg0)
 {
+    EE_ARGUMENT(arg0);
     s32 rem;
     s32 t;
     s32 a2;

@@ -20,6 +20,7 @@ typedef struct P1SlotList {
 
 void opus_orbit_particles_init(P1SlotList *list, u32 n)
 {
+    EE_ARGUMENT(list);
     P1Slot *s;
     u32 i;
 

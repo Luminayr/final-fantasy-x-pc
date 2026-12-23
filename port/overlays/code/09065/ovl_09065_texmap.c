@@ -79,6 +79,7 @@ void *opus_local_get(P2TexObj_09065_texmap *, P2Param_09065_texmap *);
 
 s16 *opus_cmd_map_tex(P2TexObj_09065_texmap *th, s16 *pc)
 {
+    EE_ARGUMENT(th); EE_ARGUMENT(pc);
     P2Param_09065_texmap *prm;
     s16 *src;
     u_long64 tex0;

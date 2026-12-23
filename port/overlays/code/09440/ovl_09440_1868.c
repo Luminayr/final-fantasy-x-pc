@@ -285,6 +285,7 @@ void effect_clear_pause(void);
 
 void banishing_blade_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     EffectWork *w = EE_GET(EffectWork *, D_01B0A2C0);
     int r;
 
@@ -408,6 +409,7 @@ void banishing_blade_sake_spray_start(void)
 
 void banishing_blade_track_sword_bone1(P8PObj *obj)
 {
+    EE_ARGUMENT(obj);
     float m0[4][4];
     float m1[4][4];
     void *s1;
@@ -427,6 +429,7 @@ void banishing_blade_track_sword_bone1(P8PObj *obj)
 
 void banishing_blade_sword_fade_tick(P8PObj *obj)
 {
+    EE_ARGUMENT(obj);
     int c = obj->param.countdown - 1;
     int v;
 
@@ -443,6 +446,7 @@ void banishing_blade_sword_fade_tick(P8PObj *obj)
 
 void banishing_blade_sword_fade_start(P8PObj *obj)
 {
+    EE_ARGUMENT(obj);
     obj->param.countdown = 0x1E;
     obj->on_tick = EE_PUT(banishing_blade_sword_fade_tick);
 }
@@ -510,6 +514,7 @@ void banishing_blade_slash_wave_start(void)
 
 void banishing_blade_path_task(PathTask *arg)
 {
+    EE_ARGUMENT(arg);
     float m[4][4];
     float pos[4];
     CurvedPath *path = EE_GET(CurvedPath *, arg->work);

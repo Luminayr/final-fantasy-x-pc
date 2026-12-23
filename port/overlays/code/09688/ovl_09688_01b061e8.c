@@ -247,6 +247,7 @@ extern s32 effect_script_run(EffectScript *);
 
 void reels_overdrive_script_task(P8Task *arg0)
 {
+    EE_ARGUMENT(arg0);
     Scene9688 *work = EE_GET(Scene9688 *, D_01B0DCA8);
 
     shape_draw_work_reset();

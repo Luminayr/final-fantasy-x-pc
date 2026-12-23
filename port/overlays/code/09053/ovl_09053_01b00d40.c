@@ -73,6 +73,7 @@ void animated_trail_init(AnimatedTrail *, ShapeAnimation *, float *);
 
 void lancet_beam_init(float *a0, void *a1, void *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     Beam *beam = EE_GET(Beam *, D_01B05B58);
     BeamSegment *segment;
     ShapeAnimation *segmentData = op_oef2_a_get(&D_01B0B670, 9, 0);

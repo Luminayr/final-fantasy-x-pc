@@ -208,6 +208,7 @@ extern unsigned char D_01B00B40[];
 
 void EgoOmd_visit(EgoIter *visit)
 {
+    EE_ARGUMENT(visit);
     float mat[16];
     NodeDrawRequest pkt;
     EgoVisitChildren(visit);

@@ -15,6 +15,7 @@ typedef struct {
 
 void EgoCam_set_eye_src(CameraTarget *command)
 {
+    EE_ARGUMENT(command);
     void *target = EE_GET(void *, command->target);
     command = EE_GET(void *, command->object);
     if (target != 0) {
@@ -26,6 +27,7 @@ void EgoCam_set_eye_src(CameraTarget *command)
 
 void EgoCam_set_target_src(CameraTarget *command)
 {
+    EE_ARGUMENT(command);
     void *target = EE_GET(void *, command->target);
     command = EE_GET(void *, command->object);
     if (target != 0) {

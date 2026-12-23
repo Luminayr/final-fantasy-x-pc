@@ -139,6 +139,7 @@ extern EgoClass D_01B023A0;
 
 void EgoFixMat_init(TransformCopy *args)
 {
+    EE_ARGUMENT(args);
 
     EgoStdMat *target = EE_GET(EgoStdMat *, args->target);
     EgoNode *n = &target->node;

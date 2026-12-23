@@ -194,6 +194,7 @@ extern EePtr D_01B0B398;
 
 void reels_aurochs_wait_done(EffectScript *arg0)
 {
+    EE_ARGUMENT(arg0);
     TrailBurst *p = &EE_GET(TrailScene *, D_01B0B398)->burst;
 
     if (p->count == p->completed) {

@@ -32,6 +32,7 @@ int func_01B010B8(char *, ...);
 
 int bevelle_transform_part0_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -41,6 +42,7 @@ int bevelle_transform_part0_update(Slot80 *p)
 
 int bevelle_transform_part0_end(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B010B8(D_01B02300, D_01B00490);
     g_PppCurrentHeapMgr = &D_01B003E0;
     _pppAllFreePObject(p);

@@ -65,6 +65,7 @@ extern void energy_rain_charge_orb_start(void);
 
 void energy_rain_backflip_step(EffectScript *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *s = EE_GET(u8 *, D_01B09358);
     s32 rem;
     float t;

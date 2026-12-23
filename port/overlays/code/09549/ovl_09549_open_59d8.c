@@ -176,6 +176,7 @@ void blitzoff_bubble_update(void)
 
 int blitzoff_effect_init(void *a0)
 {
+    EE_ARGUMENT(a0);
     func_01B063F0(D_01B07078);
     D_01B004A4 = EE_PUT(&D_01B48760);
     D_01B004A8 = EE_PUT((u8 *)EE_GET(void *, D_01B004A4) + 0x80000);

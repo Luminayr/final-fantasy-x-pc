@@ -183,6 +183,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void passado_muzzle_aura_start(AttachedEffect *s0, EgoStdMat *s5)
 {
+    EE_ARGUMENT(s0); EE_ARGUMENT(s5);
     EgoStdMat *s4 = &s0->transform;
     EgoVec *s2 = &s0->origin;
     EgoVec *s3 = &s0->scale;

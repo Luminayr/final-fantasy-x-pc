@@ -332,6 +332,7 @@ int spark_death_scene_init(void)
 
 void spark_death_script_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Obj9360 *s0 = EE_GET(Obj9360 *, D_01B0839C);
 
     shape_draw_work_reset();
@@ -342,6 +343,7 @@ void spark_death_script_task(P8Task *task)
 
 void spark_death_particles_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     Obj9360 *s0 = EE_GET(Obj9360 *, D_01B0839C);
 
     if (particle_mgr_update(&D_01B083A0, EE_GET(u8 *, D_01B08644)) == 1 && s0->w120 == 1 && s0->w124 == 1) {

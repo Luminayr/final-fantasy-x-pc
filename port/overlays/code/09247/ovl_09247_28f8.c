@@ -35,6 +35,7 @@ extern void EgoListItm_unlink(EePtr *);
 
 void meteor_caster_motion_task(Arg28F8 *a)
 {
+    EE_ARGUMENT(a);
     Obj28F8 *o = EE_GET(Obj28F8 *, a->obj);
     EePtr tmp;
 
@@ -53,6 +54,7 @@ void meteor_caster_motion_task(Arg28F8 *a)
 
 void meteor_caster_motion_start(Obj28F8 *o, Sub28F8 *sub)
 {
+    EE_ARGUMENT(o); EE_ARGUMENT(sub);
     EePtr args[3];
 
     args[0] = EE_PUT(o);

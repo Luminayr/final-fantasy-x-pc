@@ -20,6 +20,7 @@ extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
 
 void doze_ball_impact_cb(u8 *s1)
 {
+    EE_ARGUMENT(s1);
     Obj130_09329_0f60 *s0 = &D_01B06D20;
 
     particle_mgr_start(D_01B07358, s0, 1, 0, 0, effect_apply_damage_all, 0.1f);

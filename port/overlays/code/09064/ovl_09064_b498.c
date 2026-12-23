@@ -66,6 +66,7 @@ static __inline__ void set_offset(float *vec, const float *z_offset, u16 alpha, 
 
 s32 scan_reticle_part_update(Slot80 *a0)
 {
+    EE_ARGUMENT(a0);
     float m00[4][4];
     float m40[4][4];
     float m80[4][4];

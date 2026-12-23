@@ -157,6 +157,7 @@ static inline void copy_qword(void *dst, const void *src)
 
 void mesh_draw_dual_scrolling_uv(void *unused, MdcHdr *mesh, Matrix model, Matrix texture, Matrix texture2, u64 tex0, u64 tex1, const MeshColor *color0, const MeshColor *color1, float u0, float v0, float u1, float v1)
 {
+    EE_ARGUMENT(unused); EE_ARGUMENT(mesh); EE_ARGUMENT(color0); EE_ARGUMENT(color1);
     MdcModelEntry *entry;
     int i;
     Matrix screen, camera, transform;

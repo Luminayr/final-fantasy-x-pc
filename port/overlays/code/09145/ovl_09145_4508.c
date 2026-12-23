@@ -16,6 +16,7 @@ extern void effect_task_free(void *);
 
 void effect_target_shade_pulse_task(OvlTask_09145_4508 *t)
 {
+    EE_ARGUMENT(t);
     OvlFade_09145_4508 *f = EE_GET(OvlFade_09145_4508 *, t->arg);
 
     if (f->d0 > 0) {

@@ -90,6 +90,7 @@ extern s32 MsRnd(void);
 
 void energy_ray_beam_start(Obj54A0 *s1_arg, void *a1)
 {
+    EE_ARGUMENT(s1_arg); EE_ARGUMENT(a1);
     void *c_3_0;
     Obj54A0 *s1 = s1_arg;
     EePtr unused[8];

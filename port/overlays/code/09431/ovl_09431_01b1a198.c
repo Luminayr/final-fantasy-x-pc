@@ -28,6 +28,7 @@ extern void EgoListItm_unlink(EePtr *);
 
 void total_annihilation_caster_motion_task(Arg1a198 *arg)
 {
+    EE_ARGUMENT(arg);
     Data1a198 *data = EE_GET(Data1a198 *, arg->data);
     Inner1a198 *sub = EE_GET(Inner1a198 *, data->sub);
 

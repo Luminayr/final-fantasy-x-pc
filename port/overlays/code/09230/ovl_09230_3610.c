@@ -135,6 +135,7 @@ typedef struct {
 
 void EgoSpinVec_visit(EgoShortVisit *arg)
 {
+    EE_ARGUMENT(arg);
     EgoVisitShortChildren(arg);
     if (arg->done & 1) {
         EgoSpinVec *o = (EgoSpinVec *)EE_GET(EgoNode *, arg->cur);

@@ -46,6 +46,7 @@ void op_packet_add_ot_after_ppp(void *, int, int, int);
 
 void scene_ppp_start_part(Slot80 *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
+    EE_ARGUMENT(o);
     g_PppCurrentHeapMgr = &D_01B0CA20;
     _pppStartPart(o, 0x1000, EE_GET(PppPdt *, EE_GET(EePtr *, D_01B1D4D0)[id]), 1);
     o->pose.angles[0] = (int)rx;
@@ -65,6 +66,7 @@ void scene_ppp_start_part(Slot80 *o, int id, float x, float y, float z, float rx
 
 void scene_ppp_step_part(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     if (o->slotIndex != 0) {
         pppSetMatrix(o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);

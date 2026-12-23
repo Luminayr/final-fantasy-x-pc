@@ -255,6 +255,7 @@ void reels_elem_throw_flash_start(void)
 
 void reels_elem_hit_start(TrailFlight *obj, float *vec, s32 idx)
 {
+    EE_ARGUMENT(obj); EE_ARGUMENT(vec);
     P8PObj *elem = &obj->impact;
 
     particle_mgr_start(&D_01B0B2D0, elem, D_01B00948[idx], 0, 0, particle_apply_damage, 0.2f);

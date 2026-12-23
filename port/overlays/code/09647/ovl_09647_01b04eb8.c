@@ -88,6 +88,7 @@ void EgoListItm_unlink(void *);
 
 void energy_ray_beam_damage_task(TaskCtx5008 *s7)
 {
+    EE_ARGUMENT(s7);
     EePtr msg[10];
     EePtr m3[1];
     Obj5008 *s6 = EE_GET(Obj5008 *, s7->obj);

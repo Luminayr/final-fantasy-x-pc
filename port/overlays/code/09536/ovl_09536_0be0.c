@@ -58,6 +58,7 @@ extern void effect_task_terminate_after_delay(P8Task *);
 
 void bio_fury_main_task(P8Task *t)
 {
+    EE_ARGUMENT(t);
     int r0 = effect_motion_seq_update(&g_ovl_dat_4808);
     int r1 = particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ovl_ptr_5c04));
 

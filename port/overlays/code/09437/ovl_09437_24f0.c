@@ -12,6 +12,7 @@ extern void effect_target_get_opt_pos(int, int, void *);
 
 void blitz_ace_track_caster_opt8_once(Sub24F0 *o)
 {
+    EE_ARGUMENT(o);
     effect_target_get_opt_pos(-1, 8, o->vD0);
     o->p104 = 0;
 }

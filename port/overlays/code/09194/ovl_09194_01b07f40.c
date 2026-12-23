@@ -188,16 +188,19 @@ extern EgoClass g_vtbl_7f40;
 
 void EgoRing_visit_children(EgoShortVisit *visit)
 {
+    EE_ARGUMENT(visit);
     EgoVisitShortChildren(visit);
 }
 
 void EgoRing_append_child(EgoAppendChildArg *arg)
 {
+    EE_ARGUMENT(arg);
     EgoAppendChild(arg);
 }
 
 void EgoRing_detach(EePtr *node)
 {
+    EE_ARGUMENT(node);
     EgoDetachChild(EE_GET(EgoNode *, *node));
 }
 
@@ -217,6 +220,7 @@ typedef struct {
 
 void EgoRing_init(EgoRingViewInit *arg)
 {
+    EE_ARGUMENT(arg);
     EgoAttachNode(&EE_GET(EgoRingView *, arg->obj)->node, EE_GET(EgoNode *, arg->parent), &g_vtbl_7f40);
     EE_GET(EgoRingView *, arg->obj)->capacity = arg->capacity;
     EE_GET(EgoRingView *, arg->obj)->storage = arg->storage;

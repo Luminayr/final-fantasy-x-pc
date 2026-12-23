@@ -831,6 +831,7 @@ typedef union {
 
 void thors_hammer_short_scene_task(ArgB938 *arg)
 {
+    EE_ARGUMENT(arg);
     float rf2;
 
     u8 pad00[0x50];

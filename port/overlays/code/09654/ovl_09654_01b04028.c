@@ -213,6 +213,7 @@ extern void effect_task_free(void *);
 
 void zanmato_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     SceneWork *st = EE_GET(SceneWork *, g_state_db20);
     int r;
 

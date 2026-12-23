@@ -18,6 +18,7 @@ typedef struct {
 
 void EgoRing_pop(UnkFD40Arg_09114_fd40 *arg)
 {
+    EE_ARGUMENT(arg);
     UnkFD40Inner_09114_fd40 *p = EE_GET(UnkFD40Inner_09114_fd40 *, arg->unk00);
     s32 cnt = arg->unk04;
 

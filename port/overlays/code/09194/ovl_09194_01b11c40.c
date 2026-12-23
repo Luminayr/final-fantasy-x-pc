@@ -161,6 +161,7 @@ void sceVu0MulVector(void *, void *, void *);
 
 void EgoChrMat_visit(Ovl09194Arg *arg)
 {
+    EE_ARGUMENT(arg);
     Ovl09194Node *node = EE_GET(Ovl09194Node *, arg->node);
     Ovl09194Node *parent = EE_GET(struct Ovl09194Node *, node->v120.s.parent);
     float vec[4] __attribute__((aligned(16)));

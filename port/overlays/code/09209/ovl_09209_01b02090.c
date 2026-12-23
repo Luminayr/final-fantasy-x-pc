@@ -130,6 +130,7 @@ extern void effect_task_free(void *);
 
 void diamond_dust_script_task(void *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *s1 = EE_GET(u8 *, D_01B0BD58);
     int r;
 

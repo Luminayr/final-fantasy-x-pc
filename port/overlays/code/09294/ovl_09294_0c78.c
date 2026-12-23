@@ -165,6 +165,7 @@ extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 
 void thwack_main_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     int ok;
     int i;
     int r0;
@@ -186,6 +187,7 @@ void thwack_main_task(P8Task *task)
 
 void thwack_path_dust_cb(P8CharacterPath *arg)
 {
+    EE_ARGUMENT(arg);
     float pos[4];
     ShapeParticle *p;
 

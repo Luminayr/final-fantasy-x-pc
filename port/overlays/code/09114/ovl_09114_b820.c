@@ -12,6 +12,7 @@ extern void func_01B18B88(UnkB820Arg *);
 
 void func_01B1B820(void *arg0, u8 arg1)
 {
+    EE_ARGUMENT(arg0);
     UnkB820Arg tmp;
 
     tmp.unk00 = EE_PUT(arg0);

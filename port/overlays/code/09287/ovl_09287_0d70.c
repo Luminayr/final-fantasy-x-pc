@@ -58,6 +58,7 @@ extern int effect_motion_seq_update(P8Motion *);
 
 void bash_charge_main_task(P8Task *s1)
 {
+    EE_ARGUMENT(s1);
     s32 s0 = particle_mgr_update(D_01B069F8, EE_GET(void *, D_01B06DD4));
     s32 v1 = effect_motion_seq_update(&D_01B05FE8);
 

@@ -133,6 +133,7 @@ typedef struct {
 
 void EgoThTgt_visit(CtxF148 *a0)
 {
+    EE_ARGUMENT(a0);
     CtxF148 sub1;
     CtxF148 sub2;
     NodeF148 *s2 = EE_GET(NodeF148 *, a0->node);
@@ -174,6 +175,7 @@ void EgoThTgt_visit(CtxF148 *a0)
 
 void EgoThTgt_push_front(ArgF148 *a0)
 {
+    EE_ARGUMENT(a0);
     NodeF148 *v0 = EE_GET(NodeF148 *, a0->obj);
     NodeF148 *a1 = EE_GET(NodeF148 *, a0->parent);
     a1->prev = EE_PUT(v0);
@@ -186,6 +188,7 @@ void EgoThTgt_push_front(ArgF148 *a0)
 
 void EgoThTgt_detach(ArgF148 *a0)
 {
+    EE_ARGUMENT(a0);
     NodeF148 *n = EE_GET(NodeF148 *, a0->obj);
     NodeF148 *p = EE_GET(struct NodeF148 *, n->parent);
     if (p != 0) {
@@ -208,5 +211,6 @@ void EgoThTgt_detach(ArgF148 *a0)
 
 void EgoThTgt_clear_active(ArgF148 *a0)
 {
+    EE_ARGUMENT(a0);
     EE_GET(NodeF148 *, a0->obj)->f6C &= ~1;
 }

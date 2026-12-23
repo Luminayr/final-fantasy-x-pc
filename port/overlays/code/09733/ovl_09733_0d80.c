@@ -53,6 +53,7 @@ Ovl09733Ctx *overpass_expl2_start_entry(int idx)
 
 void overpass_expl2_fade_cb(Ovl09733Ctx *ctx)
 {
+    EE_ARGUMENT(ctx);
     int t = --ctx->w120;
 
     if (t < 64) {

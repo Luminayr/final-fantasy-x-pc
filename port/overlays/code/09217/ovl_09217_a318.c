@@ -90,6 +90,7 @@ extern EgoClass g_vtable_a318;
 
 void EgoThTgt_init_with_aux(InitArgsA *args)
 {
+    EE_ARGUMENT(args);
     EgoThTgt *node = EE_GET(EgoThTgt *, args->node);
     EgoThTgt *parent = EE_GET(EgoThTgt *, args->parent);
     EgoThTgt *p44;

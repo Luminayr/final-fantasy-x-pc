@@ -19,6 +19,7 @@ void EgoTaskTag_push_back(void *);
 
 void unused_anima_summon_scene_start(Ovl09645Work2 *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr args[3];
 
     args[0] = EE_PUT(a0->f29D0);

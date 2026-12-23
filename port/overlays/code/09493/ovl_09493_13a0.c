@@ -73,6 +73,7 @@ extern float angle_unwrap_signed(float, float);
 
 void energy_rain_uw_swim_back_step(EffectScript *arg)
 {
+    EE_ARGUMENT(arg);
     Ovl09493Work_13a0 *s2 = EE_GET(Ovl09493Work_13a0 *, D_01B08E28);
     float t;
     int i;

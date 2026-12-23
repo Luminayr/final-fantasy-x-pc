@@ -44,6 +44,7 @@ extern int func_01B03408(char *, ...);
 
 void geosgano_escape_s3_smoke_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     func_01B03408(D_01B040B0, D_01B01058);
     g_PppCurrentHeapMgr = &D_01B007E8;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007E0)->parts)))[10]))), 1);
@@ -61,6 +62,7 @@ void geosgano_escape_s3_smoke_init(Slot80 *p)
 
 int geosgano_escape_s3_smoke_update(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     pppSetMatrix(p);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);

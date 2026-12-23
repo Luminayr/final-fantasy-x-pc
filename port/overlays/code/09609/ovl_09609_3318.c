@@ -36,6 +36,7 @@ extern void reels_slot_draw_reel_shade(s32, s32);
 
 void reels_slot_draw_reel(Reel3318 *r, s32 x, s32 y)
 {
+    EE_ARGUMENT(r);
     DmaChannel *ch;
     Qword *p;
     s32 x0, x1, y0, y1;

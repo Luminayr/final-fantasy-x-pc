@@ -187,6 +187,7 @@ static inline void iter_children(CtxF8C0 *a0)
 
 void EgoThCst_visit(CtxF8C0 *a0)
 {
+    EE_ARGUMENT(a0);
     u8 unused[0x40];
     Vec4F vec = D_01B1C180;
     KeThCpArg arg;

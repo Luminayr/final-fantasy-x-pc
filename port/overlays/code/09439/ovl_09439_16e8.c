@@ -304,6 +304,7 @@ void effect_clear_pause(void);
 
 void dragon_fang_script_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     SceneWork_09439 *w = EE_GET(SceneWork_09439 *, D_01B081A0);
     int r = effect_script_run(&D_01B08120);
 
@@ -319,6 +320,7 @@ void dragon_fang_script_task(P8Task *a0)
 
 void dragon_fang_particle_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     SceneWork_09439 *w = EE_GET(SceneWork_09439 *, D_01B081A0);
     int r;
 

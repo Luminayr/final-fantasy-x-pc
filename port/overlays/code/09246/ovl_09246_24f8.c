@@ -343,6 +343,7 @@ typedef struct {
 
 void tail_scene_task(Task_09246_24f8 *task)
 {
+    EE_ARGUMENT(task);
     Reg24F8 r2;
     Reg24F8 r3;
     u32 r4;

@@ -165,6 +165,7 @@ s32 Ch_SetCalcNorm(struct Chr *, s32);
 
 s32 EgoChrOvr_cleanup_norm(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     struct Chr *h = EE_GET(struct Chr *, EE_GET(CharacterNode *, EE_GET(CharacterDraw *, (*arg))->source)->character);
 
     Ch_TextureSetImageBase(h, -1, -1);

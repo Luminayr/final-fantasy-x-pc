@@ -115,6 +115,7 @@ extern void shape_player_init(void *, void *);
 
 void thrown_item_arc_spark_task(void *arg0)
 {
+    EE_ARGUMENT(arg0);
     Ovl09286State_0c78 *st = &g_ovl_state;
     P8PObj *ctx;
     int i;

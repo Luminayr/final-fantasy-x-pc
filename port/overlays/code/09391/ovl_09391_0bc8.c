@@ -56,6 +56,7 @@ extern int animated_particle_pool_get_active_count(void);
 
 void effect_motion_particles_anim_wait_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     int r = effect_motion_seq_update(&g_ovl_6438);
 
     if (particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ovl_ptr_652c)) == 1 && r == 1 && g_ovl_64cc <= 0 && animated_particle_pool_get_active_count() == 0) {

@@ -61,6 +61,7 @@ extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
 
 s32 kozuka_filter_hit_triangles(Hit *out, float *reference, float *low, float *high, Vec *projected, float radius, int trim_height, int filter_angles, int cull)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(reference); EE_ARGUMENT(low); EE_ARGUMENT(high); EE_ARGUMENT(projected);
     MdcModelEntry *entry;
     Vec center, origin, angles, direction, normal;
     MdcHdr *mesh;

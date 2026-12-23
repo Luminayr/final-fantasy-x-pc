@@ -83,6 +83,7 @@ void op_xyz_scale(void *, void *, float);
 
 u8 *opus_cmd_md_band_spawn(F3aCtx_09044_5c48 *ctx, u8 *cmd)
 {
+    EE_ARGUMENT(ctx); EE_ARGUMENT(cmd);
     u8 pad[0x20];
     F3aMat_09044_5c48 m0;
     F3aMat_09044_5c48 m1;

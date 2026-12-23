@@ -73,6 +73,7 @@ void model_trail_draw(void *, void *, void *);
 
 void bahamut_summon_set_back_color_from_script(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     int c[4];
 
     c[0] = *(int *)(a0 + 0x2C);

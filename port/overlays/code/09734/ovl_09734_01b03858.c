@@ -27,6 +27,7 @@ extern void Ch_ResetMotion(struct Chr *);
 
 void effect_sys_motion_seq_update(SeqCtrl *s0)
 {
+    EE_ARGUMENT(s0);
     SeqEntry *tbl = EE_GET(SeqEntry *, s0->tbl);
     int done;
 

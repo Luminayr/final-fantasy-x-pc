@@ -143,6 +143,7 @@ typedef union {
 
 void double_reaper_slash_task(EgoTaskCall *call)
 {
+    EE_ARGUMENT(call);
     void *a3;
     s32 a2;
     u8 *r_5_1;

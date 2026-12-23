@@ -81,6 +81,7 @@ extern void effect_copy_screen_camera_mtx(void *, void *);
 
 void seeded_trail_draw_zbias_gated(SeededTrail *tr, EffectVec *basis, float *curPos)
 {
+    EE_ARGUMENT(tr); EE_ARGUMENT(basis); EE_ARGUMENT(curPos);
     EffectVec mat0[4];
     EffectVec mat1[4];
     EffectVec mat2[4];

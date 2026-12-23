@@ -161,6 +161,7 @@ extern Oef2Hdr D_01D089F0;
 
 void self_destruct_load_resources(Oef2Hdr *res)
 {
+    EE_ARGUMENT(res);
     int i;
 
     op_oef2_set2(res);

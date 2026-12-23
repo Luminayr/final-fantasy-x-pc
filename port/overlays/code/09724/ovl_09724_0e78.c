@@ -48,6 +48,7 @@ extern void vu0_env_tri_draw(void *, void *, long long, int, int);
 
 void effect_env_tri_draw_shape1_rot094(OvlCbObj *a0)
 {
+    EE_ARGUMENT(a0);
     void *p50;
     Ovl09724Sub *sub;
     OvlGfx *gfx;
@@ -63,6 +64,7 @@ void effect_env_tri_draw_shape1_rot094(OvlCbObj *a0)
 
 void effect_env_tri_draw_shape8_rot0(OvlCbObj *a0)
 {
+    EE_ARGUMENT(a0);
     void *p50;
     Ovl09724Sub *sub;
     OvlGfx *gfx;

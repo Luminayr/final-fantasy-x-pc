@@ -34,6 +34,7 @@ extern void kozuka_capture_target_mdc(void);
 
 s32 kozuka_find_hit_triangles(Hit *out, Matrix transform, float *reference)
 {
+    EE_ARGUMENT(out); EE_ARGUMENT(reference);
     float low[4];
     float high[4];
     MdcHdr *model;

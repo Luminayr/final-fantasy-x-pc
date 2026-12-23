@@ -11,6 +11,7 @@ typedef struct {
 
 void EgoTgts_detach_children(Arg0BB8 *a)
 {
+    EE_ARGUMENT(a);
     EePtr m[2];
     u8 *obj = EE_GET(u8 *, a->obj);
     u8 *p = obj + 0xC0;

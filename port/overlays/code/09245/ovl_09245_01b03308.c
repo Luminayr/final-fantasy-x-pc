@@ -266,6 +266,7 @@ static __inline__ void call_func_01B05768(void *a, u8 b)
 
 void heave_launch_start(Ovl09245Task *a0, EgoChr *a1, Ovl09245Table_09245_01b03308 *a2, void *a3)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2); EE_ARGUMENT(a3);
     s32 i;
 
     call_EgoTask_init(a0, heave_launch_task, a0);

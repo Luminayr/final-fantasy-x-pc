@@ -140,6 +140,7 @@ typedef struct {
 
 void EgoCamMat_init(ArgA180 *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr m[2];
     ObjA180 *s0 = EE_GET(ObjA180 *, a0->obj);
     void *s2 = s0->x1E0;

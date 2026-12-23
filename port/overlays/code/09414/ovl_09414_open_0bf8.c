@@ -15,6 +15,7 @@ extern Slot80 D_01B005B0[];
 
 void sahagin_eaten_rock_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     g_PppCurrentHeapMgr = &D_01B00478;
     _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00474)->parts)))[3]))), 1);
     if (p - D_01B005B0 == 0) {

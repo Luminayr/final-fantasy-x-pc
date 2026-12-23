@@ -20,6 +20,7 @@ void shape_draw_work_reset(void)
 
 void shape_player_init(ShapePlayer *head, ShapeAnimation *data)
 {
+    EE_ARGUMENT(head); EE_ARGUMENT(data);
     head->data = EE_PUT(data);
     head->playing = 1;
     head->frame = -1;

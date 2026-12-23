@@ -21,6 +21,7 @@ extern int func_01B01CA8(char *, ...);
 
 int sahagin_dive_landsplash_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx = p - D_01B008F0;
 
     func_01B01CA8(D_01B02928, D_01B00594);

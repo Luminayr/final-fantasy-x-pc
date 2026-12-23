@@ -269,6 +269,7 @@ static inline void copy_qword(void *dst, void *src)
 
 void mesh_draw_three_pass(Mesh *mesh, Matrix matrix, Vec *externalUV, int alpha, int blend, int reflectionAlpha)
 {
+    EE_ARGUMENT(mesh); EE_ARGUMENT(externalUV);
     Matrix axis, env, view;
     Vec projected[3], spare, position, normal, st;
     Qword *p = (Qword *)ffxFixedAddress(0x70000000);

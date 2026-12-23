@@ -104,6 +104,7 @@ void slime_splash_hit_and_damage(W3Task *);
 
 void slime_seq_wait_cue_idle(W3Task *t)
 {
+    EE_ARGUMENT(t);
     D_01B00DE0 = 0;
     rcefTaskSetSeq(t, rcef_seq_ready0_wait_motion);
     rcefTaskCallSeq(t, rcefTaskWaitCueIdleSeq);
@@ -111,6 +112,7 @@ void slime_seq_wait_cue_idle(W3Task *t)
 
 void rcef_seq_ready0_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     rcefTaskSetSeq(t, slime_seq_aim_first_target);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -118,6 +120,7 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 
 void slime_seq_aim_first_target(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = D_00313CB0.caster;
 
     rcefSetChrDirTarget2(caster, D_00313CB0.targets[0], 2, 4);
@@ -128,12 +131,14 @@ void slime_seq_aim_first_target(W3Task *t)
 
 void slime_seq_spit_muzzle_first(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefMainCreateTask(&D_00313CB0, slime_spit_muzzle_par_task);
     rcefTaskSetSeqCont(t, slime_seq_launch_first_and_branch);
 }
 
 void slime_seq_launch_first_and_branch(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = D_00313CB0.caster;
 
     rcefMainCreateTask(&D_00313CB0, slime_projectile_par_task);
@@ -151,6 +156,7 @@ void slime_seq_launch_first_and_branch(W3Task *t)
 
 void slime_seq_aim_next_target(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = D_00313CB0.caster;
 
     rcefSetChrDirTarget2(caster, D_00313CB0.targets[D_01B00DE0], 4, 8);
@@ -161,12 +167,14 @@ void slime_seq_aim_next_target(W3Task *t)
 
 void slime_seq_spit_muzzle_next(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefMainCreateTask(&D_00313CB0, slime_spit_muzzle_par_task);
     rcefTaskSetSeqCont(t, slime_seq_launch_next_and_loop);
 }
 
 void slime_seq_launch_next_and_loop(W3Task *t)
 {
+    EE_ARGUMENT(t);
     W3Task *r = RcefStartTask(&D_00313CB0, slime_projectile_par_task);
     int i;
 
@@ -182,6 +190,7 @@ void slime_seq_launch_next_and_loop(W3Task *t)
 
 void slime_seq_end_motion_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = g_RcefMainCaster;
 
     rcefSetMotion(caster, 188);
@@ -192,17 +201,20 @@ void slime_seq_end_motion_wait(W3Task *t)
 
 void rcef_seq_reset_caster_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefResetCasterMotion();
     rcefTaskSetSeq(t, rcef_seq_task_finish);
 }
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void slime_spit_muzzle_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChr(o, D_00313CB0.caster, 49);
@@ -220,6 +232,7 @@ void slime_spit_muzzle_par_task(W3Task *t)
 
 void slime_projectile_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float p[4];
     float q[4];
@@ -259,6 +272,7 @@ void slime_projectile_par_task(W3Task *t)
 
 void slime_splash_delay_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChrOpt(o, D_00313CB0.targets[t->frame[t->sp].count], 6);
@@ -271,6 +285,7 @@ void slime_splash_delay_task(W3Task *t)
 
 void slime_splash_hit_and_damage(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefSetDamage(D_00313CB0.targets[t->frame[t->sp].count], 0);

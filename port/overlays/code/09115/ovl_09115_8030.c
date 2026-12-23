@@ -148,6 +148,7 @@ extern void EgoNode_visit(EgoShortVisit *);
 
 void EgoCirPos_visit(EgoShortVisit *arg)
 {
+    EE_ARGUMENT(arg);
     EgoVisitShortChildren(arg);
     if (arg->done & 1) {
         OrbitFollower *o = (OrbitFollower *)EE_GET(EgoNode *, arg->cur);

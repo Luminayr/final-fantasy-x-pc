@@ -104,17 +104,20 @@ void EgoNode_attach(EgoAttachArg *);
 
 void func_01B03508(EgoCounterArg *a)
 {
+    EE_ARGUMENT(a);
     EgoBs2_reset_count(a);
     return;
 }
 
 void EgoBs2_init(EgoAttachArg *a)
 {
+    EE_ARGUMENT(a);
     EE_GET(EgoNode *, a->node)->klass = EE_PUT(&D_01B025F0);
 }
 
 void func_01B03580(void *a)
 {
+    EE_ARGUMENT(a);
 }
 
 void func_01B035A8(void)
@@ -123,11 +126,13 @@ void func_01B035A8(void)
 
 void EgoBs2_reset_count(EgoCounterArg *a)
 {
+    EE_ARGUMENT(a);
     EE_GET(EgoCounter *, a->obj)->count = 0;
 }
 
 void EgoNode_init(EgoAttachArg *a)
 {
+    EE_ARGUMENT(a);
     EE_GET(EgoNode *, a->node)->klass = EE_PUT(&D_01B02610);
     EgoNode_attach(a);
 }

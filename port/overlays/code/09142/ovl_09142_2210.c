@@ -58,6 +58,7 @@ extern void Sg_FilterAdd(s32, s32, s32, s32);
 
 s32 death_impact_part_update(Slot80 *s1)
 {
+    EE_ARGUMENT(s1);
     float v[4];
     s32 idx;
 

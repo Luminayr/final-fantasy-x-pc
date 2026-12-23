@@ -139,6 +139,7 @@ extern void EgoListItm_unlink(void *);
 
 void aim_scene_task(Task2F08 *a0)
 {
+    EE_ARGUMENT(a0);
     Arg2F08 arg;
     EePtr p20;
     State2F08 *st = EE_GET(State2F08 *, a0->p04);

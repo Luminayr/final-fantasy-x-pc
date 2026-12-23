@@ -14,6 +14,7 @@ extern float Ch_GetScaleZ(struct Chr *);
 
 void effect_target_get_scale(int a0, float *out)
 {
+    EE_ARGUMENT(out);
     struct Chr *chr = effect_target_get_handle(a0);
     out[0] = Ch_GetScaleX(chr) * 0.01f;
     out[1] = Ch_GetScaleY(chr) * 0.01f;

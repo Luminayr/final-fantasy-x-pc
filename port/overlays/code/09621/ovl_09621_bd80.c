@@ -17,6 +17,7 @@ typedef union Arg0CE8 {
 
 void EgoCam_set_eye_src(Arg0CE8 *a)
 {
+    EE_ARGUMENT(a);
     void *v = EE_GET(void *, a->arg.val);
     a = EE_GET(union Arg0CE8 *, a->arg.obj);
     if (v != 0) {
@@ -28,6 +29,7 @@ void EgoCam_set_eye_src(Arg0CE8 *a)
 
 void EgoCam_set_target_src(Arg0CE8 *a)
 {
+    EE_ARGUMENT(a);
     void *v = EE_GET(void *, a->arg.val);
     a = EE_GET(union Arg0CE8 *, a->arg.obj);
     if (v != 0) {

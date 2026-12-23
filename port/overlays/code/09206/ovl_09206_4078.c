@@ -265,6 +265,7 @@ static inline void add_angle(float *p, float d)
 
 void shiva_summon_blend_draw_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float m_10[4][4] __attribute__((aligned(16)));
     float m_50[4][4] __attribute__((aligned(16)));
     float m_90[4][4] __attribute__((aligned(16)));

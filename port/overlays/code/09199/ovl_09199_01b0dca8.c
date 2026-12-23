@@ -199,5 +199,6 @@ static inline void UpdateParticleTracker(EgoIter *visit)
 
 void EgoThLine_visit(EgoIter *a0)
 {
+    EE_ARGUMENT(a0);
     UpdateParticleTracker(a0);
 }

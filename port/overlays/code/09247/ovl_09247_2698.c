@@ -10,6 +10,7 @@ typedef struct {
 
 void meteor_decal_wait_task(Arg2698 *arg)
 {
+    EE_ARGUMENT(arg);
     u8 *s = EE_GET(u8 *, arg->f4);
 
 loop:

@@ -7,6 +7,7 @@ extern void Ch_ModelSetAlpha(struct Chr *, s32, float);
 
 void EgoOvrMat_cleanup(EePtr *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *v0 = EE_GET(u8 *, *a0);
     Ch_ModelSetAlpha(EE_GET(void *, *(EePtr *)(v0 + 0x1EC)), *(s32 *)(v0 + 0x1F8), 1.0f);
 }

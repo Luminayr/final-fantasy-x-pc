@@ -143,6 +143,7 @@ typedef union {
 
 void EgoThCst_visit(CtxD7C0 *s1)
 {
+    EE_ARGUMENT(s1);
     u8 pad00[0x40];
     Vec4D7C0 vec40 = {{ 0.0f, 0.0f, -1.0f, 1.0f }};
     EePtr p50[6];

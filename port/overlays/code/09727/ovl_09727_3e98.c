@@ -62,6 +62,7 @@ extern void EgoTaskTag_push_back(void *);
 
 void rolling_thunder_uw_burst_start(Ovl9727Eff_09727 *eff, void *arg1, float arg2)
 {
+    EE_ARGUMENT(eff); EE_ARGUMENT(arg1);
     EePtr m0[10];
     float scale;
 

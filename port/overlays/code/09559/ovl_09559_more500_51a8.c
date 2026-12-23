@@ -22,5 +22,6 @@ void Ch_DrawSetSituation(struct Chr *, int);
 
 void scene_actor_set_draw_situation(SceneActor *p, int a)
 {
+    EE_ARGUMENT(p);
     Ch_DrawSetSituation(EE_GET(struct Chr *, p->handle), a);
 }

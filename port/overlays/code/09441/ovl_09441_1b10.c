@@ -184,6 +184,7 @@ void tornado_turn_step(void)
 
 void tornado_vortex_follow_tick(P8PObj *a0)
 {
+    EE_ARGUMENT(a0);
     float v0[4];
     float v1[4];
     float v2[4];

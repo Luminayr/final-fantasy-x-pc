@@ -29,6 +29,7 @@ typedef struct {
 
 void ego_color_scalar_fade_start(ColorAndScalarFade *arg)
 {
+    EE_ARGUMENT(arg);
     ColorAndScalarTarget *target = EE_GET(void *, arg->object);
     target->channels.colorRate = arg->colorRate;
     target->channels.scalarRate = arg->scalarRate;

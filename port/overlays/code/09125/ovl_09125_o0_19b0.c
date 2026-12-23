@@ -3,4 +3,5 @@
 
 void func_01B019B0(void *a)
 {
+    EE_ARGUMENT(a);
 }

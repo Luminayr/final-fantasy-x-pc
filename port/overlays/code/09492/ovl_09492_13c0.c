@@ -81,6 +81,7 @@ extern float D_01B00530[][4];
 
 void slice_dice_select_preset_waypoint(TargetMotion_09492 *s2)
 {
+    EE_ARGUMENT(s2);
     float v0[4];
     float v1[4];
     float v2[4];

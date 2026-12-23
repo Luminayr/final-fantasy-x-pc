@@ -74,6 +74,7 @@ typedef struct {
 
 void total_annihilation_barrage_task(Event *ctx)
 {
+    EE_ARGUMENT(ctx);
     float point[4];
     EePtr msg[8];
     EePtr cleanup[8];

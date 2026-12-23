@@ -109,6 +109,7 @@ void needles_caster_aura_par_task(W3Task *);
 
 void needles_10k_seq_wait_cue_idle(W3Task *t)
 {
+    EE_ARGUMENT(t);
     D_01B00E38 = 0;
     D_01B00E3C = 0;
     rcefTaskSetSeq(t, rcef_seq_ready0_wait_motion);
@@ -117,6 +118,7 @@ void needles_10k_seq_wait_cue_idle(W3Task *t)
 
 void rcef_seq_ready0_wait_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefEffectReady(0);
     rcefTaskSetSeq(t, needles_10k_seq_windup_delay);
     rcefTaskCallSeq(t, rcefTaskWaitMotionLevelSeq);
@@ -124,6 +126,7 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 
 void needles_10k_seq_windup_delay(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetMotion(g_RcefMainCaster, 178);
     rcefTaskSetSeq(t, needles_10k_seq_windup_aura_wait);
     rcefTaskWait(t, 10);
@@ -131,6 +134,7 @@ void needles_10k_seq_windup_delay(W3Task *t)
 
 void needles_10k_seq_windup_aura_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = D_00313CB0.caster;
 
     rcefPlaySe(1);
@@ -142,6 +146,7 @@ void needles_10k_seq_windup_aura_wait(W3Task *t)
 
 void needles_seq_start_volley(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefSetMotion(D_00313CB0.caster, 179);
     rcefMainCreateTask(&D_00313CB0, needles_dmg_delay_15f);
     rcefPlaySe(0);
@@ -150,6 +155,7 @@ void needles_seq_start_volley(W3Task *t)
 
 void needles_seq_emit_4x180(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefMainCreateTask(&D_00313CB0, needles_projectile_task_10k);
     rcefMainCreateTask(&D_00313CB0, needles_projectile_task_10k);
     rcefMainCreateTask(&D_00313CB0, needles_projectile_task_10k);
@@ -161,6 +167,7 @@ void needles_seq_emit_4x180(W3Task *t)
 
 void needles_seq_end_motion_wait(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster = g_RcefMainCaster;
 
     rcefSetMotion(caster, 180);
@@ -171,17 +178,20 @@ void needles_seq_end_motion_wait(W3Task *t)
 
 void rcef_seq_reset_caster_motion(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefResetCasterMotion();
     rcefTaskSetSeq(t, rcef_seq_task_finish);
 }
 
 void rcef_seq_task_finish(W3Task *t)
 {
+    EE_ARGUMENT(t);
     t->flags |= 4;
 }
 
 void needles_projectile_task_10k(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float m1[16];
     float m2[16];
@@ -243,12 +253,14 @@ void needles_projectile_task_10k(W3Task *t)
 
 void needles_spawn_hit_anime(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefMainCreateTask(&D_00313CB0, needles_hit_anime_task_large);
     t->flags |= 4;
 }
 
 void needles_hit_anime_task_large(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     float m[16];
     float w[4];
@@ -287,12 +299,14 @@ void needles_hit_anime_task_large(W3Task *t)
 
 void needles_dmg_delay_15f(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefTaskSetSeq(t, needles_dmg_hit_motion_loop10);
     rcefTaskWait(t, 15);
 }
 
 void needles_dmg_hit_motion_loop10(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int chr;
 
     D_01B00E3C++;
@@ -309,6 +323,7 @@ void needles_dmg_hit_motion_loop10(W3Task *t)
 
 void needles_caster_aura_par_task(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
     rcefObjAttachChrOpt(o, D_00313CB0.caster, 0);

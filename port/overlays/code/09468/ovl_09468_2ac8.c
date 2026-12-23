@@ -119,6 +119,7 @@ extern void EgoWotPart_draw_cb(void *, void *);
 
 void EgoWotPart_init(Msg2AC8 *m)
 {
+    EE_ARGUMENT(m);
     Ovl9468Node *o = EE_GET(Ovl9468Node *, m->obj);
     Ovl9468Node *p = EE_GET(Ovl9468Node *, m->parent);
     o->klass = EE_PUT(&g_ovl_dat_1650);

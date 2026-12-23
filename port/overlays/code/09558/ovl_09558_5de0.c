@@ -163,6 +163,7 @@ typedef struct {
 
 void EgoChrOvr_start_ramp(Arg5DE0 *a0)
 {
+    EE_ARGUMENT(a0);
     CharacterDraw *o = EE_GET(CharacterDraw *, a0->obj);
     float cnt = (float)a0->count;
     float one = 1.0f;

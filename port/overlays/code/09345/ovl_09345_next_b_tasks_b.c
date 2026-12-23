@@ -27,6 +27,7 @@ void all_attack_spawn_muzzle_pair_seq(W3Task *);
 
 void all_attack_second_volley_motion_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     int caster=D_00313CB0.caster;
     rcefSetChrDirTarget2(caster,D_00313CB0.targets[D_00313CB0.target_count-1],2,2);
     rcefSetMotion(caster,0xb1);
@@ -36,6 +37,7 @@ void all_attack_second_volley_motion_seq(W3Task *t)
 
 void all_attack_second_volley_flash_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     rcefMainCreateTask(&D_00313CB0,all_attack_spawn_muzzle_pair_seq);
     rcefTaskSetSeq(t,all_attack_second_volley_fire_seq);
     rcefTaskWait(t,3);

@@ -85,6 +85,7 @@ uptr op1_mdc_ref_nolight(ResObj *, Sub100 *, void *, void *, void *, void *, flo
 
 void *opus_cmd_md_ref(CtxObj *ctx, CmdObj *cmd)
 {
+    EE_ARGUMENT(ctx); EE_ARGUMENT(cmd);
     u8 sp00[0x20];
     float mtx20[4][4];
     float mtx60[4][4];

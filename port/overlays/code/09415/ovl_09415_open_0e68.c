@@ -115,6 +115,7 @@ extern void Ch_ElemGetPos(struct Chr *, int, struct Vec4 *, struct Vec4 *);
 
 void sahagin_dive_spawn_bubble(void *a0, void *a1, float *a2)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
     AnimatedParticle *p;
 
     p = anim_particle_pool_alloc(a0, a1);
@@ -173,6 +174,7 @@ int sahagin_dive_bubble_draw_update(void)
 
 int sahagin_dive_splash_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     int idx = p - D_01B00770;
 
     func_01B01CA8(D_01B028F8, D_01B00594);

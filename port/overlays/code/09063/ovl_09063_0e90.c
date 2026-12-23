@@ -21,6 +21,7 @@ extern EePtr g_ptr_6008;
 
 void particle_step_euler_angles_cb(Ovl09063Obj *obj)
 {
+    EE_ARGUMENT(obj);
     Ovl09063Obj *p;
     float a;
 

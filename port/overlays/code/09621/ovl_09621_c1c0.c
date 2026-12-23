@@ -12,6 +12,7 @@ typedef struct {
 
 void EgoCam_start_depth_ramp_apply(ArgC1C0 *arg)
 {
+    EE_ARGUMENT(arg);
     u8 *v1 = EE_GET(u8 *, arg->obj);
     float f;
     float f4;

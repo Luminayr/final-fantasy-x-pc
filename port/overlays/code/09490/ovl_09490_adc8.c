@@ -102,6 +102,7 @@ static inline void wrap_angle(float *a, float d)
 
 void animated_particle_pool_update_gated(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Mat4 m0;
     Mat4 m1;
     Mat4 m2;

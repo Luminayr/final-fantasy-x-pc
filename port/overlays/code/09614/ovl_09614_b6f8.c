@@ -530,6 +530,7 @@ typedef union {
 
 void dark_ixion_summon_camera_task(ArgB6F8 *arg)
 {
+    EE_ARGUMENT(arg);
 
     u8 reserved00[0x40];
     float vec40[4] __attribute__((aligned(16)));

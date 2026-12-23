@@ -29,6 +29,7 @@ extern void Ch_ElemGetPos(struct Chr *, int, struct Vec4 *, struct Vec4 *);
 
 int ss_liki_sin_init(Slot80 *p)
 {
+    EE_ARGUMENT(p);
     float s;
 
     func_01B02BC0(D_01B03818, D_01B00E60);

@@ -151,6 +151,7 @@ static __inline__ void call_3790(void *a, void *b, void *c)
 
 void banish_scene_task(EePtr *arg)
 {
+    EE_ARGUMENT(arg);
     Ovl9423Ctx *ctx = (Ovl9423Ctx *)EE_GET(void *, arg[1]);
     EePtr m_end;
 

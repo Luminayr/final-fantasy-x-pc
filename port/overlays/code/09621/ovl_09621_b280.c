@@ -127,6 +127,7 @@ typedef struct {
 
 void EgoMovMat_init_scaled(ArgB280 *a0)
 {
+    EE_ARGUMENT(a0);
     u8 *s1 = EE_GET(u8 *, a0->unk00);
     EgoNode *parent = EE_GET(EgoNode *, a0->unk04);
     EgoNode *node = (EgoNode *)s1;

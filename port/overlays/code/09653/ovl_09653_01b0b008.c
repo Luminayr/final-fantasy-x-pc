@@ -768,6 +768,7 @@ static inline void set_camera_value_60(void *object, float value)
 
 void thors_hammer_short_camera_task(ArgB008 *s0)
 {
+    EE_ARGUMENT(s0);
     float mat00[16];
     float vec40[4];
 

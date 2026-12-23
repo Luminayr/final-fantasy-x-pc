@@ -20,6 +20,7 @@ typedef struct {
 
 SceneActor *scene_actor_find_by_id(SceneActor *p, int n, int id)
 {
+    EE_ARGUMENT(p);
     while (n--) {
         if (p->id == id) {
             return p;

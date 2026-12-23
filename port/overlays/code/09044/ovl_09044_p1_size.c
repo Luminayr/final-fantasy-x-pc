@@ -27,6 +27,7 @@ struct P1Model {
 
 int opus_subdiv_mesh_size(struct P1Model *m)
 {
+    EE_ARGUMENT(m);
     int size = 0;
     int i;
     P1ModelRef *ref = m->ref;

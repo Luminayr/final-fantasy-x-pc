@@ -103,6 +103,7 @@ static inline float wrap_angle(float a)
 
 void kozuka_embedded_knives_task(SceneTask *task)
 {
+    EE_ARGUMENT(task);
     float m0[4][4];
     float m1[4][4];
     float m2[4][4];

@@ -89,6 +89,7 @@ typedef struct EgoIter {
 
 void EgoNode_visit(EgoIter *it)
 {
+    EE_ARGUMENT(it);
     EgoNode *root = EE_GET(EgoNode *, it->cur);
     EgoNode *n;
 

@@ -375,11 +375,13 @@ void gatling_gun_shell_draw_init(void)
 
 void gatling_gun_packet_reset_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     D_01B06330 = D_01B0632C;
 }
 
 void gatling_gun_fire_start_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     P8PppMgr *s0;
     float ang;
     P8PObj *s1;
@@ -442,6 +444,7 @@ void gatling_gun_fire_start_task(P8Task *a0)
 
 void gatling_gun_wait_end_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     int r0 = effect_motion_seq_update(&D_01B05C88);
     int r1 = particle_mgr_update(&D_01B06338, EE_GET(u8 *, D_01B0637C));
     int i;
@@ -457,6 +460,7 @@ void gatling_gun_wait_end_task(P8Task *a0)
 
 void gatling_gun_shell_draw(void *a0, u8 a1)
 {
+    EE_ARGUMENT(a0);
     float m0[16];
     float m1[16];
     float m2[16];
@@ -489,6 +493,7 @@ Particle9313 *gatling_gun_particle_alloc(void)
 
 void gatling_gun_shell_spawn_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     float m[16];
     float v[4];
     float rot[4];
@@ -566,6 +571,7 @@ static inline void wrap_angle(float *dst, float delta)
 
 void gatling_gun_shell_update_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float base[16];
     float mat[16];
     Particle9313 *p = EE_GET(Particle9313 *, D_01B06328);
@@ -654,6 +660,7 @@ void gatling_gun_shell_update_task(P8Task *task)
 
 void gatling_gun_hit_spawner_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     Spawner9313 *sp = EE_GET(void *, a0->arg.work);
     s8 id;
     P8PObj *s0;

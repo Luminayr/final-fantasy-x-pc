@@ -115,6 +115,7 @@ typedef struct {
 
 void ego_death_scene_task(Ovl09301Arg *a0)
 {
+    EE_ARGUMENT(a0);
     union {
         CallArgs6 c6;
         CallArgs26C0 c26c0;

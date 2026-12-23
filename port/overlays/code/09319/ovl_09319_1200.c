@@ -136,6 +136,7 @@ void voodoo_set_clone_scale(void)
 
 void voodoo_draw_clone(float (*a0)[4], u8 a1)
 {
+    EE_ARGUMENT(a0);
     OverlayDraw draw;
     float m0[4][4];
     float m1[4][4];

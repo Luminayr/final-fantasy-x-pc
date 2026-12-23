@@ -13,6 +13,7 @@ extern void g_fn_10c88(void *);
 
 void thors_hammer_short_caster_start(u8 *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     union {
         EePtr p[4];
         int i[4];

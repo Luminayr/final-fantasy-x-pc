@@ -22,6 +22,7 @@ float float_table_sample_smooth(float *, int, int, float);
 
 void effect_camera_track_step_table_eased(CameraTrack *a0, float *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     CameraPoint *p = EE_GET(CameraPoint *, a0->points);
     if (--a0->remaining != 0) {
         float *q;

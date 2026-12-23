@@ -234,6 +234,7 @@ static inline u32 stripColor(float *base, float *delta, float sample, float opac
 
 void EgoLzr_draw_strip(void *node, void *unused)
 {
+    EE_ARGUMENT(node); EE_ARGUMENT(unused);
 
     typedef union { EePtr p; u32 u; } RegU;
     RegU r2_9_1;

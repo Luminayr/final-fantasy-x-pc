@@ -213,6 +213,7 @@ extern u32 g_OpTexSizeTable[];
 
 void opus_md_draw_ref_nofog(P1MdOmd *omd, P1MdReq *req, P1MdArg2 *arg2, void *arg3, P1MdArg4Tex *arg4)
 {
+    EE_ARGUMENT(omd); EE_ARGUMENT(req); EE_ARGUMENT(arg2); EE_ARGUMENT(arg3); EE_ARGUMENT(arg4);
     s32 count;
     P1MdSprTex *spr;
     void *nrm_buf;

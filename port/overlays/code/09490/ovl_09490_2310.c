@@ -194,6 +194,7 @@ extern EePtr D_01B0B398;
 
 void reels_elem_wait_done(EffectScript *arg0)
 {
+    EE_ARGUMENT(arg0);
     TrailGroup *p = &EE_GET(TrailScene *, D_01B0B398)->group;
 
     if (p->count == p->completed) {

@@ -7,6 +7,7 @@ extern int func_002EF240(const char *, ...);
 
 void effect_debug_print_vec4_array(float (*m)[4], int n)
 {
+    EE_ARGUMENT(m);
     int i;
 
     for (i = 0; i < n; i++, m++) {

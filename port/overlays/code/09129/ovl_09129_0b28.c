@@ -16,6 +16,7 @@ extern void vu0_env_tri_draw(OmdH *, float (*)[4], unsigned long long, int, int)
 
 void blizzara_uw_draw_ice_cb(ScriptWork *work, int arg)
 {
+    EE_ARGUMENT(work);
     T6_LtRes *resources = EE_GET(struct T6_LtRes *, g_PppCurrentHeapMgr->res);
     s16 *color = (s16 *)(work->data + 0x90);
     float (*matrix)[4] = work->m50;

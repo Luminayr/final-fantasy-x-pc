@@ -68,6 +68,7 @@ extern void func_01B2CCC8(void *);
 
 void total_annihilation_laser_task(ArgD1F0 *arg)
 {
+    EE_ARGUMENT(arg);
     ObjD1F0 *o = EE_GET(ObjD1F0 *, arg->obj);
     s32 tmr;
     s32 w20;

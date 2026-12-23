@@ -122,6 +122,7 @@ extern u8 D_01B83A50[];
 
 void particle_slot_start_transform(Slot80 *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
+    EE_ARGUMENT(o);
     g_PppCurrentHeapMgr = &D_01B00C68;
     _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01B011E0.parts)))[id]))), 1);
     o->pose.angles[0] = (int)rx;
@@ -141,6 +142,7 @@ void particle_slot_start_transform(Slot80 *o, int id, float x, float y, float z,
 
 void particle_slot_update_active(Slot80 *o)
 {
+    EE_ARGUMENT(o);
     if (o->slotIndex != 0) {
         pppSetMatrix(o);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
@@ -154,12 +156,14 @@ void particle_slot_update_active(Slot80 *o)
 
 void luca_machina_load_resources(void *res)
 {
+    EE_ARGUMENT(res);
     op_oef2_set2(res);
     op_oef2_tex_clut_cue_multi(res, 0, 1000, 0x100);
 }
 
 void luca_machina_group_init(OefChrPartGroup *grp, int chr_id)
 {
+    EE_ARGUMENT(grp);
     int i;
 
     grp->chr = EE_PUT(AtelGetCharHandleFromBindPC2(chr_id));
@@ -170,6 +174,7 @@ void luca_machina_group_init(OefChrPartGroup *grp, int chr_id)
 
 void luca_machina_group_update(OefChrPartGroup *grp)
 {
+    EE_ARGUMENT(grp);
     float m0[4][4];
     float m1[4][4];
     float unused[4];

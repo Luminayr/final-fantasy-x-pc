@@ -83,6 +83,7 @@ extern ObjC30_09126_1a20 D_01B00C30;
 
 void fira_multi_task(Task9126_09126_1a20 *a0)
 {
+    EE_ARGUMENT(a0);
     union {
         Args16 args;
         EePtr m0[10];

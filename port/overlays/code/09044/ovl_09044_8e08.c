@@ -201,6 +201,7 @@ wait:
 
 void opus_subdiv_mesh_draw(F4bTris *tris, F4bSub *sub_arg, F4bNode *node, void *mtx0_arg, void *mtx1_arg, void *mtx2_arg)
 {
+    EE_ARGUMENT(tris); EE_ARGUMENT(sub_arg); EE_ARGUMENT(node); EE_ARGUMENT(mtx0_arg); EE_ARGUMENT(mtx1_arg); EE_ARGUMENT(mtx2_arg);
     F4bSub *sub = sub_arg;
     void *mtx1 = mtx1_arg;
     void *mtx2 = mtx2_arg;

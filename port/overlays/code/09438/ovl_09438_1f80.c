@@ -303,6 +303,7 @@ void shooting_star_impact_start(void)
 
 void shooting_star_return_step(EffectScript *command)
 {
+    EE_ARGUMENT(command);
     float pos[4];
     SceneWork_09438 *w = EE_GET(SceneWork_09438 *, D_01B09058);
     float *p1;

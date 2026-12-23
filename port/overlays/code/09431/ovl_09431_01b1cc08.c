@@ -37,6 +37,7 @@ extern s32 D_01B00730;
 
 void total_annihilation_damage_seq_start(SCC08Obj *a0, SCC08Src *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     EePtr m[4];
     s32 buf[4];
     s32 i;

@@ -12,6 +12,7 @@ extern EePtr D_01B03E50[2];
 
 void effect_gif_dma_send_scratchpad(void *p)
 {
+    EE_ARGUMENT(p);
     while (func_002DA610(1, 0) & 0x10) {}
     sceDmaSync(((DmaChannel *)ffxFixedAddress(0x1000A000)), 0, 0);
     sceDmaSend(((DmaChannel *)ffxFixedAddress(0x1000A000)), ((const void *)(p)));

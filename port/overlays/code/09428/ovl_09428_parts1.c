@@ -25,6 +25,7 @@ void aqua_breath_mouth_mist_fade_seq(W3Task *);
 
 void aqua_breath_mouth_mist_bone73_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
     rcefObjAttachChr(o, D_00313CB0.caster, 73);
     rcefObjSetMode(o, 0x100);
@@ -47,6 +48,7 @@ void aqua_breath_mouth_mist_bone73_seq(W3Task *t)
 
 void aqua_breath_mouth_mist_fade_seq(W3Task *t)
 {
+    EE_ARGUMENT(t);
     ((RcefObj *)t)->rgba_vel[3] = -0.1f;
     rcefTaskSetSeq(t, aqua_breath_task_end_seq);
     rcefTaskWait(t, 10);

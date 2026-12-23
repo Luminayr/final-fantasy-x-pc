@@ -243,6 +243,7 @@ typedef union {
 
 void heave_launch_task(Arg2E70 *arg)
 {
+    EE_ARGUMENT(arg);
     StackCmd_09245 sc;
     EePtr p30;
     EePtr p34;

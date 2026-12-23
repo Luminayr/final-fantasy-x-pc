@@ -198,6 +198,7 @@ typedef struct {
 
 void water_fury_ego_scene_init(Ovl9458Eff *eff, EgoChr *tgt, float scale)
 {
+    EE_ARGUMENT(eff); EE_ARGUMENT(tgt);
     ComponentCommandBuffer message;
     ComponentTransformInit *command;
     SceneVectorNode *position = &eff->position;

@@ -63,6 +63,7 @@ extern int particle_mgr_update(void *, void *);
 
 void party_withdraw_main_task(P8Task *a0)
 {
+    EE_ARGUMENT(a0);
     int i;
     int r0, r1, r2;
 

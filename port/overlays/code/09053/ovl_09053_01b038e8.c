@@ -54,6 +54,7 @@ extern void effect_se_3d_play(void *, int, P8SoundSequence *, int);
 
 int effect_sound_seq_update(P8SoundSequence *seq)
 {
+    EE_ARGUMENT(seq);
     P8SeqCmd *cmd;
     P8List *list;
     int cont;

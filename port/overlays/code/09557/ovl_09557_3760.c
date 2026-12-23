@@ -92,6 +92,7 @@ static __inline__ void call_f1f0(void *p)
 
 void camisade_scene_task(TaskArg3760 *a0)
 {
+    EE_ARGUMENT(a0);
     void *r2_2_1;
     void *r_3_1;
     u8 *r_16_1;

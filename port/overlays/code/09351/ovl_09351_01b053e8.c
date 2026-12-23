@@ -249,6 +249,7 @@ extern void hellfire_draw_model_particles(void);
 
 void hellfire_slab_emitter_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     switch (EE_GET(ParticleScene9351 *, D_01B0E828)->emitter.phase) {
     case 0:
         func_01B049F8();

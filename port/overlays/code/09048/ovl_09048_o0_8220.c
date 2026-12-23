@@ -5,6 +5,7 @@ extern void func_01B045D8(void *);
 
 void func_01B08220(void *a0, void *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     EePtr msg[2];
 
     msg[0] = EE_PUT(a0);

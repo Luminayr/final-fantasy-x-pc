@@ -177,6 +177,7 @@ extern int MsGetMotionNum(s32);
 
 void triumphant_grasp_caster_motion_start(Ovl09617Work *a0, EgoChr *a1)
 {
+    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
     u8 pad00[0x10];
     Args10 a10;
     Args20_09617_3168 a20;

@@ -82,12 +82,14 @@ extern void EgoFlash_start_fade(ArgFCA8 *);
 
 void EgoFlash_start_fade_and_detach(ArgFCA8 *a0)
 {
+    EE_ARGUMENT(a0);
     EgoFlash_start_fade(a0);
     EE_GET(NodeFCA8 *, a0->obj)->f5C |= 1;
 }
 
 void EgoNode_push_front(ArgFCA8 *a0)
 {
+    EE_ARGUMENT(a0);
     NodeFCA8 *v0 = EE_GET(NodeFCA8 *, a0->obj);
     NodeFCA8 *a1 = EE_GET(NodeFCA8 *, a0->child);
     a1->prev = EE_PUT(v0);
@@ -100,6 +102,7 @@ void EgoNode_push_front(ArgFCA8 *a0)
 
 void EgoNode_detach(ArgFCA8 *a0)
 {
+    EE_ARGUMENT(a0);
     NodeFCA8 *n = EE_GET(NodeFCA8 *, a0->obj);
     NodeFCA8 *p = EE_GET(struct NodeFCA8 *, n->parent);
     if (p != 0) {

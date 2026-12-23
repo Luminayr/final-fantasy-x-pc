@@ -11,6 +11,7 @@ extern unsigned char g_sym_0cc0[];
 
 void thors_hammer_camera_start(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     EePtr m[4];
 
     m[0] = EE_PUT(a0);

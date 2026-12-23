@@ -113,6 +113,7 @@ typedef struct {
 
 void watera_start(Ovl9124Eff_09132_16f0 *eff)
 {
+    EE_ARGUMENT(eff);
     ComponentCommandBuffer message;
     ComponentTransformInit *transform;
     u8 *p384 = eff->b180;

@@ -115,6 +115,7 @@ extern void EgoListItm_unlink(void *);
 
 void passado_mindy_anim_task(AnimationTask *s2)
 {
+    EE_ARGUMENT(s2);
     EePtr m0[1];
     Animation *s0 = EE_GET(Animation *, s2->work);
     CharacterNode *s1 = EE_GET(CharacterNode *, s0->source);

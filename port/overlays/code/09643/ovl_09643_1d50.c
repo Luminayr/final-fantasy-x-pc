@@ -124,6 +124,7 @@ void effect_target_make_scale_rot_mtx(int, void *, void *);
 
 void bahamut_summon_wing_trails_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float m[4][4];
     float pos[4];
     u8 *s3 = EE_GET(u8 *, D_01B094A8);
@@ -198,6 +199,7 @@ void bahamut_summon_short_intro_trails_start(void)
 
 void bahamut_summon_set_back_color_from_script(u8 *a0)
 {
+    EE_ARGUMENT(a0);
     int c[4];
 
     c[0] = *(int *)(a0 + 0x2C);
@@ -214,6 +216,7 @@ void bahamut_summon_fade_wing_trails(void)
 
 void bahamut_summon_fading_model_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     u8 *w = EE_GET(u8 *, D_01B094A8);
     FadeScene *scene = (FadeScene *)w;
 

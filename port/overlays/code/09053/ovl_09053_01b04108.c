@@ -91,6 +91,7 @@ extern void particle_obj_init(P8PObj *, int, int, P8PObjFn);
 
 P8PObj *particle_mgr_start(P8PppMgr *mgr, P8PObj *o, int idx, int delay, int trigger, P8PObjFn on_frame, float scale)
 {
+    EE_ARGUMENT(mgr); EE_ARGUMENT(o); EE_ARGUMENT(on_frame);
 
     *o->position.f = *(o->position.f + 1) = *(o->position.f + 2) = 0.0f;
     *(o->position.f + 3) = 1.0f;

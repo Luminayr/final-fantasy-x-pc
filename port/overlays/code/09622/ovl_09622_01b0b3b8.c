@@ -173,6 +173,7 @@ extern void func_01B16528(void *);
 
 void power_wave_orb_decay_start(EgoDecayEffect *s0, void *s2)
 {
+    EE_ARGUMENT(s0); EE_ARGUMENT(s2);
     EePtr args[10];
     EgoVec *s3 = &s0->origin;
     EgoVec *s4 = &s0->scale;
