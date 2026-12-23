@@ -80,8 +80,6 @@ const FfxField ffxFields[] = {
     { 0x14, 0x28, 1, 1 },
     { 0x18, 0x30, 1, 1 },
     { 0x1c, 0x38, 1, 1 },
-    { 0x0, 0x0, 1, 1 },
-    { 0x4, 0x8, 8, 0 },
     { 0x0, 0x0, 92, 0 },
     { 0x5c, 0x60, 1, 1 },
     { 0x60, 0x68, 1, 1 },
@@ -109,8 +107,9 @@ const FfxField ffxFields[] = {
     { 0x128, 0x1c0, 1, 1 },
     { 0x12c, 0x1c8, 1, 1 },
     { 0x130, 0x1d0, 5272, 0 },
-    { 0x15c8, 0x1668, 32, 16 },
-    { 0x1748, 0x1868, 2560, 0 },
+    { 0x15c8, 0x1668, 1, 1 },
+    { 0x15cc, 0x1670, 2900, 0 },
+    { 0x2120, 0x21c8, 40, 0 },
     { 0x0, 0x0, 5, 1 },
     { 0x14, 0x28, 1, 1 },
     { 0x18, 0x30, 1, 1 },
@@ -182,8 +181,8 @@ const FfxField ffxFields[] = {
     { 0x18, 0x30, 1, 1 },
     { 0x1c, 0x38, 1, 1 },
     { 0x20, 0x40, 1, 1 },
-    { 0x0, 0x0, 1, 27 },
-    { 0x40, 0x80, 1, 28 },
+    { 0x0, 0x0, 1, 26 },
+    { 0x40, 0x80, 1, 27 },
     { 0x64, 0xc8, 1, 1 },
     { 0x68, 0xd0, 12, 0 },
     { 0x74, 0xe0, 1, 1 },
@@ -245,8 +244,8 @@ const FfxField ffxFields[] = {
     { 0x50, 0x80, 12, 0 },
     { 0x5c, 0x90, 1, 1 },
     { 0x60, 0x98, 376, 0 },
-    { 0x1d8, 0x210, 1, 35 },
-    { 0x1e4, 0x228, 3, 36 },
+    { 0x1d8, 0x210, 1, 34 },
+    { 0x1e4, 0x228, 3, 35 },
     { 0x0, 0x0, 3, 1 },
     { 0x0, 0x0, 8, 1 },
     { 0x0, 0x0, 7, 1 },
@@ -272,7 +271,7 @@ const FfxField ffxFields[] = {
     { 0x14, 0x20, 1, 1 },
     { 0x0, 0x0, 1, 1 },
     { 0x4, 0x8, 12, 0 },
-    { 0x0, 0x0, 16, 48 },
+    { 0x0, 0x0, 16, 47 },
     { 0x0, 0x0, 4, 0 },
     { 0x4, 0x8, 1, 1 },
     { 0x8, 0x10, 28, 0 },
@@ -299,9 +298,9 @@ const FfxField ffxFields[] = {
     { 0x58, 0x90, 1, 1 },
     { 0x5c, 0x98, 1, 1 },
     { 0x60, 0xa0, 1, 1 },
-    { 0x64, 0xa8, 4, 51 },
+    { 0x64, 0xa8, 4, 50 },
     { 0xa4, 0x108, 256, 0 },
-    { 0x1a4, 0x208, 8, 52 },
+    { 0x1a4, 0x208, 8, 51 },
     { 0x1e4, 0x288, 20, 0 },
     { 0x1f8, 0x2a0, 1, 1 },
     { 0x1fc, 0x2a8, 1, 1 },
@@ -317,7 +316,7 @@ const FfxField ffxFields[] = {
     { 0x18, 0x20, 4, 0 },
     { 0x0, 0x0, 1, 1 },
     { 0x4, 0x8, 12, 0 },
-    { 0x0, 0x0, 2, 56 },
+    { 0x0, 0x0, 2, 55 },
     { 0x20, 0x30, 4, 0 },
     { 0x0, 0x0, 4, 0 },
     { 0x4, 0x8, 1, 1 },
@@ -393,7 +392,7 @@ const FfxField ffxFields[] = {
     { 0x0, 0x0, 16, 0 },
     { 0x10, 0x10, 1, 1 },
     { 0x0, 0x0, 1, 1 },
-    { 0x0, 0x0, 1, 72 },
+    { 0x0, 0x0, 1, 71 },
     { 0x0, 0x0, 8, 0 },
     { 0x8, 0x8, 1, 1 },
     { 0xc, 0x10, 1, 1 },
@@ -404,7 +403,7 @@ const FfxField ffxFields[] = {
     { 0x20, 0x38, 4, 0 },
     { 0x24, 0x40, 1, 1 },
     { 0x28, 0x48, 48, 0 },
-    { 0x58, 0x78, 1, 73 },
+    { 0x58, 0x78, 1, 72 },
     { 0x0, 0x0, 44, 0 },
     { 0x2c, 0x30, 1, 1 },
     { 0x30, 0x38, 1, 1 },
@@ -416,8 +415,8 @@ const FfxField ffxFields[] = {
     { 0x4, 0x8, 1, 1 },
     { 0x8, 0x10, 1, 1 },
     { 0xc, 0x18, 4, 0 },
-    { 0x0, 0x0, 1, 76 },
-    { 0x10, 0x20, 1, 76 },
+    { 0x0, 0x0, 1, 75 },
+    { 0x10, 0x20, 1, 75 },
     { 0x20, 0x40, 1, 1 },
     { 0x24, 0x48, 1, 1 },
     { 0x28, 0x50, 1, 1 },
@@ -460,7 +459,7 @@ const FfxField ffxFields[] = {
     { 0x28, 0x48, 1, 1 },
     { 0x2c, 0x50, 1, 1 },
     { 0x30, 0x58, 8, 0 },
-    { 0x0, 0x0, 1, 86 },
+    { 0x0, 0x0, 1, 85 },
     { 0x38, 0x60, 24, 0 },
     { 0x50, 0x78, 1, 1 },
     { 0x54, 0x80, 1, 1 },
@@ -471,14 +470,14 @@ const FfxField ffxFields[] = {
     { 0xa4, 0x120, 4, 0 },
     { 0xa8, 0x128, 1, 1 },
     { 0xac, 0x130, 8, 0 },
-    { 0x0, 0x0, 1, 87 },
+    { 0x0, 0x0, 1, 86 },
     { 0x0, 0x0, 4, 1 },
     { 0x0, 0x0, 1, 1 },
     { 0x0, 0x0, 32, 0 },
-    { 0x20, 0x20, 1, 90 },
+    { 0x20, 0x20, 1, 89 },
     { 0x38, 0x48, 8, 0 },
-    { 0x0, 0x0, 1, 91 },
-    { 0x0, 0x0, 1, 89 },
+    { 0x0, 0x0, 1, 90 },
+    { 0x0, 0x0, 1, 88 },
     { 0x10, 0x20, 16, 0 },
     { 0x20, 0x30, 4, 1 },
     { 0x30, 0x50, 120, 0 },
@@ -486,10 +485,10 @@ const FfxField ffxFields[] = {
     { 0xac, 0xd0, 1, 1 },
     { 0xb0, 0xd8, 12, 0 },
     { 0xbc, 0xe8, 1, 1 },
-    { 0xc0, 0xf0, 1, 92 },
-    { 0x0, 0x0, 1, 88 },
+    { 0xc0, 0xf0, 1, 91 },
+    { 0x0, 0x0, 1, 87 },
     { 0x100, 0x140, 4096, 0 },
-    { 0x1100, 0x1140, 512, 93 },
+    { 0x1100, 0x1140, 512, 92 },
     { 0x0, 0x0, 4, 0 },
     { 0x4, 0x8, 1, 1 },
     { 0x8, 0x10, 1, 1 },
@@ -546,7 +545,7 @@ const FfxField ffxFields[] = {
     { 0x0, 0x0, 4, 0 },
     { 0x4, 0x8, 1, 1 },
     { 0x8, 0x10, 4, 0 },
-    { 0xc, 0x18, 1, 102 },
+    { 0xc, 0x18, 1, 101 },
     { 0x1c, 0x38, 4, 0 },
     { 0x20, 0x40, 1, 1 },
     { 0x24, 0x48, 20, 0 },
@@ -573,12 +572,12 @@ const FfxField ffxFields[] = {
     { 0x0, 0x0, 1, 1 },
     { 0x4, 0x8, 1, 1 },
     { 0x0, 0x0, 128, 0 },
-    { 0x80, 0x80, 1, 108 },
-    { 0x88, 0x90, 1, 108 },
-    { 0x90, 0xa0, 1, 108 },
-    { 0x98, 0xb0, 1, 108 },
+    { 0x80, 0x80, 1, 107 },
+    { 0x88, 0x90, 1, 107 },
+    { 0x90, 0xa0, 1, 107 },
+    { 0x98, 0xb0, 1, 107 },
     { 0xa0, 0xc0, 8, 0 },
-    { 0xa8, 0xc8, 1, 108 },
+    { 0xa8, 0xc8, 1, 107 },
     { 0xb0, 0xd8, 3152, 0 },
 };
 
@@ -599,100 +598,99 @@ const FfxType ffxTypes[] = {
     { 0x620, 0x670, 62, 5 }, /* 13: MsCameraTrack */
     { 0xda0, 0xe40, 67, 3 }, /* 14: MsCameraState */
     { 0x20, 0x40, 70, 8 }, /* 15: BattleSceneBank */
-    { 0xc, 0x10, 78, 2 }, /* 16: SysEnt */
-    { 0x2148, 0x2268, 80, 29 }, /* 17: GameState */
-    { 0x24, 0x48, 109, 5 }, /* 18: V4MenuDef */
-    { 0x18, 0x30, 114, 6 }, /* 19: WindowCallbacks */
-    { 0xcc, 0xf8, 120, 13 }, /* 20: BattleMenuWindow */
-    { 0x134, 0x138, 133, 3 }, /* 21: BattleTargetSelection */
-    { 0x24, 0x40, 136, 7 }, /* 22: V5Proc */
-    { 0x1c, 0x20, 143, 2 }, /* 23: AeonStat */
-    { 0x30, 0x38, 145, 4 }, /* 24: MenuConfigItem */
-    { 0x28, 0x50, 149, 10 }, /* 25: T6_PrOps */
-    { 0x10, 0x20, 159, 4 }, /* 26: ListNode */
-    { 0x40, 0x80, 163, 8 }, /* 27: BattleEffectOverlay */
-    { 0x24, 0x48, 171, 9 }, /* 28: OpusPoolCallbacks */
-    { 0x80, 0xf8, 180, 7 }, /* 29: OpusCallbacks */
-    { 0x20, 0x30, 187, 4 }, /* 30: OpCharacterStatus */
-    { 0x20, 0x28, 191, 3 }, /* 31: OpEffectStatus */
-    { 0x10, 0x18, 194, 3 }, /* 32: IopModEntry */
-    { 0x18, 0x28, 197, 5 }, /* 33: R7CdRead */
-    { 0x28, 0x40, 202, 7 }, /* 34: SifClientData */
-    { 0xc, 0x18, 209, 3 }, /* 35: W11Glue */
-    { 0x58, 0x90, 212, 16 }, /* 36: W11File */
-    { 0x2ec, 0x3d8, 228, 17 }, /* 37: W11Reent */
-    { 0xc, 0x18, 245, 1 }, /* 38: DiscInfo125638 */
-    { 0x20, 0x40, 246, 1 }, /* 39: OmdPrimName */
-    { 0x1c, 0x38, 247, 1 }, /* 40: RsdKeys */
-    { 0xc, 0x18, 248, 1 }, /* 41: PtrTab3 */
-    { 0x10, 0x18, 249, 3 }, /* 42: CdDecodeWork */
-    { 0x14, 0x28, 252, 5 }, /* 43: HdlRec */
-    { 0xc, 0x10, 257, 2 }, /* 44: R0Ent12 */
-    { 0x10, 0x18, 259, 2 }, /* 45: MotionNameCacheEntry */
-    { 0x10, 0x18, 261, 2 }, /* 46: Handle */
-    { 0x18, 0x28, 263, 5 }, /* 47: R0Heap */
-    { 0x10, 0x18, 268, 2 }, /* 48: AtelCallbackEntry */
-    { 0x100, 0x180, 270, 1 }, /* 49: AtelCallbackQueue */
-    { 0x24, 0x30, 271, 3 }, /* 50: Snd3dWork */
-    { 0x10, 0x18, 274, 3 }, /* 51: AtelBreakpoint */
-    { 0x8, 0x10, 277, 2 }, /* 52: Pair32 */
-    { 0x238, 0x2f0, 279, 27 }, /* 53: EvGameState */
-    { 0x2c, 0x38, 306, 4 }, /* 54: AtelMessageWindow */
-    { 0x1c, 0x28, 310, 3 }, /* 55: AtelShapeSlot */
-    { 0x10, 0x18, 313, 2 }, /* 56: AtelRumbleChannel */
-    { 0x24, 0x38, 315, 2 }, /* 57: AtelRumbleSlot */
-    { 0x54, 0x88, 317, 7 }, /* 58: MsAtelRegistry */
-    { 0xc50, 0xc80, 324, 12 }, /* 59: BtlChr */
-    { 0xc, 0x10, 336, 2 }, /* 60: BattleExcelFile */
-    { 0xc, 0x10, 338, 2 }, /* 61: BattleSoundTransfer */
-    { 0x20, 0x28, 340, 3 }, /* 62: Q4Node */
-    { 0x110, 0x188, 343, 21 }, /* 63: MenuCmd */
-    { 0x8, 0x10, 364, 2 }, /* 64: MenuMacroArg */
-    { 0x5c, 0x78, 366, 8 }, /* 65: MenuSlot */
-    { 0x10, 0x18, 374, 3 }, /* 66: MenuFont */
-    { 0x1c, 0x28, 377, 4 }, /* 67: R4Ptrs */
-    { 0x18, 0x20, 381, 2 }, /* 68: CtbWindowEntry */
-    { 0x10, 0x18, 383, 3 }, /* 69: MenuCaption */
-    { 0x14, 0x18, 386, 2 }, /* 70: BattleMessagePopup */
-    { 0x14, 0x18, 388, 2 }, /* 71: S4PanelC */
-    { 0x4, 0x8, 390, 1 }, /* 72: include/ffx/types_menu.h:339:5 */
-    { 0x40, 0x70, 391, 1 }, /* 73: MenuWindowData */
-    { 0x98, 0xe8, 392, 11 }, /* 74: Task */
-    { 0x80, 0xa0, 403, 7 }, /* 75: PppMngFull */
-    { 0x10, 0x20, 410, 4 }, /* 76: HHead */
-    { 0x2c, 0x58, 414, 5 }, /* 77: HeapMgr */
-    { 0x50, 0x58, 419, 3 }, /* 78: ParticleAttachment */
-    { 0x110, 0x198, 422, 3 }, /* 79: Oef2SoundQueue */
-    { 0x10, 0x20, 425, 4 }, /* 80: OpTimedCallback */
-    { 0x10, 0x18, 429, 3 }, /* 81: MdcTransferCue */
-    { 0x100, 0x1c0, 432, 10 }, /* 82: HandlePool */
-    { 0x80, 0x100, 442, 1 }, /* 83: OpScratchStack */
-    { 0x304, 0x508, 443, 3 }, /* 84: Oef2UploadQueue */
-    { 0x250, 0x350, 446, 2 }, /* 85: Oef2ResidentSet */
-    { 0x38, 0x60, 448, 10 }, /* 86: IdList */
-    { 0xb4, 0x138, 458, 11 }, /* 87: OpusPool */
-    { 0x100, 0x140, 469, 1 }, /* 88: OpusPoolHeader */
-    { 0x10, 0x20, 470, 1 }, /* 89: OpusTaskPCs */
-    { 0x18, 0x28, 471, 1 }, /* 90: include/ffx/types_op.h:184:13 */
-    { 0x40, 0x50, 472, 3 }, /* 91: include/ffx/types_op.h:168:9 */
-    { 0x40, 0x50, 475, 1 }, /* 92: include/ffx/types_op.h:156:5 */
-    { 0x100, 0x140, 476, 9 }, /* 93: ScriptSub */
-    { 0x21100, 0x29140, 485, 3 }, /* 94: OpusResidentStorage */
-    { 0x30, 0x48, 488, 6 }, /* 95: ThreadParam */
-    { 0x1c, 0x28, 494, 4 }, /* 96: PadSlot */
-    { 0x30, 0x38, 498, 4 }, /* 97: McDescParam */
-    { 0x414, 0x418, 502, 3 }, /* 98: McNameParam */
-    { 0x90, 0x98, 505, 4 }, /* 99: SifReadCompletion */
-    { 0x30, 0x38, 509, 3 }, /* 100: TexAnimSlot */
-    { 0x94, 0xf8, 512, 28 }, /* 101: SysVt */
-    { 0x10, 0x20, 540, 1 }, /* 102: include/ffx/types_core.h:164:5 */
-    { 0x38, 0x60, 541, 7 }, /* 103: CdReadRequest */
-    { 0x14, 0x20, 548, 4 }, /* 104: W11Ring */
-    { 0x20, 0x38, 552, 6 }, /* 105: SifCmdState */
-    { 0x2c, 0x48, 558, 8 }, /* 106: SifRpcState */
-    { 0x8, 0x10, 566, 2 }, /* 107: FioCallback */
-    { 0x8, 0x10, 568, 2 }, /* 108: OpTestResource */
-    { 0xd00, 0xd28, 570, 8 }, /* 109: HwRegs2008250 */
+    { 0x2148, 0x21f0, 78, 30 }, /* 16: GameState */
+    { 0x24, 0x48, 108, 5 }, /* 17: V4MenuDef */
+    { 0x18, 0x30, 113, 6 }, /* 18: WindowCallbacks */
+    { 0xcc, 0xf8, 119, 13 }, /* 19: BattleMenuWindow */
+    { 0x134, 0x138, 132, 3 }, /* 20: BattleTargetSelection */
+    { 0x24, 0x40, 135, 7 }, /* 21: V5Proc */
+    { 0x1c, 0x20, 142, 2 }, /* 22: AeonStat */
+    { 0x30, 0x38, 144, 4 }, /* 23: MenuConfigItem */
+    { 0x28, 0x50, 148, 10 }, /* 24: T6_PrOps */
+    { 0x10, 0x20, 158, 4 }, /* 25: ListNode */
+    { 0x40, 0x80, 162, 8 }, /* 26: BattleEffectOverlay */
+    { 0x24, 0x48, 170, 9 }, /* 27: OpusPoolCallbacks */
+    { 0x80, 0xf8, 179, 7 }, /* 28: OpusCallbacks */
+    { 0x20, 0x30, 186, 4 }, /* 29: OpCharacterStatus */
+    { 0x20, 0x28, 190, 3 }, /* 30: OpEffectStatus */
+    { 0x10, 0x18, 193, 3 }, /* 31: IopModEntry */
+    { 0x18, 0x28, 196, 5 }, /* 32: R7CdRead */
+    { 0x28, 0x40, 201, 7 }, /* 33: SifClientData */
+    { 0xc, 0x18, 208, 3 }, /* 34: W11Glue */
+    { 0x58, 0x90, 211, 16 }, /* 35: W11File */
+    { 0x2ec, 0x3d8, 227, 17 }, /* 36: W11Reent */
+    { 0xc, 0x18, 244, 1 }, /* 37: DiscInfo125638 */
+    { 0x20, 0x40, 245, 1 }, /* 38: OmdPrimName */
+    { 0x1c, 0x38, 246, 1 }, /* 39: RsdKeys */
+    { 0xc, 0x18, 247, 1 }, /* 40: PtrTab3 */
+    { 0x10, 0x18, 248, 3 }, /* 41: CdDecodeWork */
+    { 0x14, 0x28, 251, 5 }, /* 42: HdlRec */
+    { 0xc, 0x10, 256, 2 }, /* 43: R0Ent12 */
+    { 0x10, 0x18, 258, 2 }, /* 44: MotionNameCacheEntry */
+    { 0x10, 0x18, 260, 2 }, /* 45: Handle */
+    { 0x18, 0x28, 262, 5 }, /* 46: R0Heap */
+    { 0x10, 0x18, 267, 2 }, /* 47: AtelCallbackEntry */
+    { 0x100, 0x180, 269, 1 }, /* 48: AtelCallbackQueue */
+    { 0x24, 0x30, 270, 3 }, /* 49: Snd3dWork */
+    { 0x10, 0x18, 273, 3 }, /* 50: AtelBreakpoint */
+    { 0x8, 0x10, 276, 2 }, /* 51: Pair32 */
+    { 0x238, 0x2f0, 278, 27 }, /* 52: EvGameState */
+    { 0x2c, 0x38, 305, 4 }, /* 53: AtelMessageWindow */
+    { 0x1c, 0x28, 309, 3 }, /* 54: AtelShapeSlot */
+    { 0x10, 0x18, 312, 2 }, /* 55: AtelRumbleChannel */
+    { 0x24, 0x38, 314, 2 }, /* 56: AtelRumbleSlot */
+    { 0x54, 0x88, 316, 7 }, /* 57: MsAtelRegistry */
+    { 0xc50, 0xc80, 323, 12 }, /* 58: BtlChr */
+    { 0xc, 0x10, 335, 2 }, /* 59: BattleExcelFile */
+    { 0xc, 0x10, 337, 2 }, /* 60: BattleSoundTransfer */
+    { 0x20, 0x28, 339, 3 }, /* 61: Q4Node */
+    { 0x110, 0x188, 342, 21 }, /* 62: MenuCmd */
+    { 0x8, 0x10, 363, 2 }, /* 63: MenuMacroArg */
+    { 0x5c, 0x78, 365, 8 }, /* 64: MenuSlot */
+    { 0x10, 0x18, 373, 3 }, /* 65: MenuFont */
+    { 0x1c, 0x28, 376, 4 }, /* 66: R4Ptrs */
+    { 0x18, 0x20, 380, 2 }, /* 67: CtbWindowEntry */
+    { 0x10, 0x18, 382, 3 }, /* 68: MenuCaption */
+    { 0x14, 0x18, 385, 2 }, /* 69: BattleMessagePopup */
+    { 0x14, 0x18, 387, 2 }, /* 70: S4PanelC */
+    { 0x4, 0x8, 389, 1 }, /* 71: include/ffx/types_menu.h:339:5 */
+    { 0x40, 0x70, 390, 1 }, /* 72: MenuWindowData */
+    { 0x98, 0xe8, 391, 11 }, /* 73: Task */
+    { 0x80, 0xa0, 402, 7 }, /* 74: PppMngFull */
+    { 0x10, 0x20, 409, 4 }, /* 75: HHead */
+    { 0x2c, 0x58, 413, 5 }, /* 76: HeapMgr */
+    { 0x50, 0x58, 418, 3 }, /* 77: ParticleAttachment */
+    { 0x110, 0x198, 421, 3 }, /* 78: Oef2SoundQueue */
+    { 0x10, 0x20, 424, 4 }, /* 79: OpTimedCallback */
+    { 0x10, 0x18, 428, 3 }, /* 80: MdcTransferCue */
+    { 0x100, 0x1c0, 431, 10 }, /* 81: HandlePool */
+    { 0x80, 0x100, 441, 1 }, /* 82: OpScratchStack */
+    { 0x304, 0x508, 442, 3 }, /* 83: Oef2UploadQueue */
+    { 0x250, 0x350, 445, 2 }, /* 84: Oef2ResidentSet */
+    { 0x38, 0x60, 447, 10 }, /* 85: IdList */
+    { 0xb4, 0x138, 457, 11 }, /* 86: OpusPool */
+    { 0x100, 0x140, 468, 1 }, /* 87: OpusPoolHeader */
+    { 0x10, 0x20, 469, 1 }, /* 88: OpusTaskPCs */
+    { 0x18, 0x28, 470, 1 }, /* 89: include/ffx/types_op.h:184:13 */
+    { 0x40, 0x50, 471, 3 }, /* 90: include/ffx/types_op.h:168:9 */
+    { 0x40, 0x50, 474, 1 }, /* 91: include/ffx/types_op.h:156:5 */
+    { 0x100, 0x140, 475, 9 }, /* 92: ScriptSub */
+    { 0x21100, 0x29140, 484, 3 }, /* 93: OpusResidentStorage */
+    { 0x30, 0x48, 487, 6 }, /* 94: ThreadParam */
+    { 0x1c, 0x28, 493, 4 }, /* 95: PadSlot */
+    { 0x30, 0x38, 497, 4 }, /* 96: McDescParam */
+    { 0x414, 0x418, 501, 3 }, /* 97: McNameParam */
+    { 0x90, 0x98, 504, 4 }, /* 98: SifReadCompletion */
+    { 0x30, 0x38, 508, 3 }, /* 99: TexAnimSlot */
+    { 0x94, 0xf8, 511, 28 }, /* 100: SysVt */
+    { 0x10, 0x20, 539, 1 }, /* 101: include/ffx/types_core.h:164:5 */
+    { 0x38, 0x60, 540, 7 }, /* 102: CdReadRequest */
+    { 0x14, 0x20, 547, 4 }, /* 103: W11Ring */
+    { 0x20, 0x38, 551, 6 }, /* 104: SifCmdState */
+    { 0x2c, 0x48, 557, 8 }, /* 105: SifRpcState */
+    { 0x8, 0x10, 565, 2 }, /* 106: FioCallback */
+    { 0x8, 0x10, 567, 2 }, /* 107: OpTestResource */
+    { 0xd00, 0xd28, 569, 8 }, /* 108: HwRegs2008250 */
 };
 
 const FfxObject ffxObjectTable[] = {
@@ -758,397 +756,397 @@ const FfxObject ffxObjectTable[] = {
     { 0x314830, 0xef10, 1, 1 }, /* ms_screen_now */
     { 0x314840, 0xef30, 3, 14 }, /* g_MsCameras */
     { 0x317120, 0x11a00, 1, 1 }, /* ms_camera_now */
-    { 0x3172f0, 0x11a20, 1, 17 }, /* D_003172F0 */
-    { 0x3194c0, 0x13ca0, 1, 1 }, /* btl_ply_win */
-    { 0x3200a8, 0x13cc0, 295, 5 }, /* g_AtelNativeTableId7 */
-    { 0x321318, 0x161b0, 1, 5 }, /* g_AtelNativeTableId9 */
-    { 0x323648, 0x161e0, 4, 18 }, /* g_TOMessageCallbackTable */
-    { 0x323710, 0x16310, 13, 19 }, /* g_TOWindowCallbacks */
-    { 0x3241c0, 0x16590, 1, 1 }, /* g_TOChangeMacroTablePtr */
-    { 0x3249c0, 0x165b0, 8, 20 }, /* g_TOBtlMenuWindowStack */
-    { 0x325030, 0x16d80, 1, 21 }, /* toTarget */
-    { 0x325170, 0x16ed0, 1, 21 }, /* g_TOBtlSavedTargetSelection */
-    { 0x325678, 0x17020, 7, 1 }, /* g_TODrawMenuFuncTable */
-    { 0x3257a4, 0x17070, 1, 1 }, /* g_BtlEndCaptionText */
-    { 0x3257a8, 0x17090, 1, 1 }, /* g_BtlEndLegendText */
-    { 0x3257ac, 0x170b0, 1, 1 }, /* g_BtlEndMessage */
-    { 0x3257b0, 0x170d0, 1, 1 }, /* g_BtlEndMessagePrev */
-    { 0x3257b4, 0x170f0, 1, 1 }, /* g_BtlEndSaveWeaponList */
-    { 0x3257b8, 0x17110, 1, 22 }, /* g_TkMenuWorldMapProcs */
-    { 0x325850, 0x17160, 1, 22 }, /* g_TkMenuStatusProcs */
-    { 0x3258d8, 0x171b0, 1, 22 }, /* g_TkMenuEquipProcs */
-    { 0x325900, 0x17200, 10, 23 }, /* D_00325900 */
-    { 0x325a18, 0x17350, 1, 22 }, /* g_TkMenuSummonProcs */
-    { 0x325a78, 0x173a0, 1, 22 }, /* g_TkMenuLimitProcs */
-    { 0x325aa0, 0x173f0, 1, 22 }, /* g_TkMenuKaizouProcs */
-    { 0x325d28, 0x17440, 4, 1 }, /* g_TkMenuNameEntryKeyPageTable */
-    { 0x325d38, 0x17470, 1, 22 }, /* g_TkMenuNameEntryProcs */
-    { 0x325d60, 0x174c0, 9, 24 }, /* D_00325D60 */
-    { 0x325f10, 0x176d0, 1, 24 }, /* D_00325F10 */
-    { 0x325f40, 0x17720, 1, 24 }, /* D_00325F40 */
-    { 0x325f70, 0x17770, 10, 1 }, /* g_TkMenuConfigRowListOtherLangHdd */
-    { 0x325f98, 0x177d0, 8, 1 }, /* g_TkMenuConfigRowListOtherLangNoHdd */
-    { 0x325fb8, 0x17820, 10, 1 }, /* g_TkMenuConfigRowListJpHdd */
-    { 0x325fe0, 0x17880, 10, 1 }, /* g_TkMenuConfigRowListJpNoHdd */
-    { 0x326008, 0x178e0, 1, 22 }, /* g_TkMenuConfigProcs */
-    { 0x32602c, 0x17930, 1, 1 }, /* g_TkMenuAskYesNoWindow */
-    { 0x326030, 0x17950, 1, 1 }, /* g_TkMenuSubCmdWindow0 */
-    { 0x326034, 0x17970, 1, 1 }, /* g_TkMenuSubCmdWindow1 */
-    { 0x326038, 0x17990, 1, 1 }, /* g_TOMenuYesNoWindow */
-    { 0x326040, 0x179b0, 1, 22 }, /* g_TkMenuWShopProcs */
-    { 0x326148, 0x17a00, 1, 22 }, /* g_TkMenuIShopProcs */
-    { 0x326300, 0x17a50, 1, 22 }, /* g_TkMenuTutoProcs */
-    { 0x3263e8, 0x17aa0, 1, 22 }, /* g_TkMenuLoadProcs */
-    { 0x326410, 0x17af0, 1, 22 }, /* g_TkMenuSaveProcs */
-    { 0x326440, 0x17b40, 1, 22 }, /* g_TkMenuFirstReadProcs */
-    { 0x326468, 0x17b90, 1, 22 }, /* g_TkMenuBtlEndProcs */
-    { 0x326d50, 0x17be0, 1, 22 }, /* g_TkMenuMainProcs */
-    { 0x326db0, 0x17c30, 1, 22 }, /* g_TkMenuAbilityMap2Procs */
-    { 0x326dd8, 0x17c80, 1, 22 }, /* g_TkMenuItemProcs */
-    { 0x326e00, 0x17cd0, 1, 22 }, /* g_TkMenuAbilityProcs */
-    { 0x326e28, 0x17d20, 1, 22 }, /* g_TkMenuHelpProcs */
-    { 0x326fd8, 0x17d70, 1, 22 }, /* g_TkMenuHddProcTable */
-    { 0x327018, 0x17dc0, 1, 1 }, /* g_SqsRpcSendBuf */
-    { 0x32701c, 0x17de0, 1, 1 }, /* g_SqsStandbyRpcSendBuf */
-    { 0x327020, 0x17e00, 1, 1 }, /* g_SqsRpcRecvBuf */
-    { 0x327024, 0x17e20, 1, 1 }, /* g_SqsStandbyRpcRecvBuf */
-    { 0x327028, 0x17e40, 1, 1 }, /* g_SqsCmdPacketBase */
-    { 0x32702c, 0x17e60, 1, 1 }, /* g_SqsCmdPacketCursor */
-    { 0x327058, 0x17e80, 1, 5 }, /* g_AtelNativeDebugOpTable */
-    { 0x327070, 0x17eb0, 4, 1 }, /* g_SaDecodeMethods */
-    { 0x3271c0, 0x17ee0, 32, 25 }, /* g_AbmapPppProps */
-    { 0x3276c0, 0x188f0, 8, 1 }, /* g_AbmapMapTexTable */
-    { 0x3276e0, 0x18940, 20, 1 }, /* g_AbmapIconShapePrimaryTable */
-    { 0x327730, 0x189f0, 20, 1 }, /* g_AbmapIconShapeSecondaryTable */
-    { 0x327780, 0x18aa0, 4, 1 }, /* g_AbmapGridTexTable */
-    { 0x36e798, 0x18ad0, 8, 1 }, /* g_AbmapStartNodeListsType0 */
-    { 0x36e7f8, 0x18b20, 8, 1 }, /* g_AbmapStartNodeListsType1 */
-    { 0x36e858, 0x18b70, 8, 1 }, /* g_AbmapStartNodeListsType2 */
-    { 0x36f1f0, 0x18bc0, 1, 26 }, /* g_pppOtList */
-    { 0x36f210, 0x18bf0, 145, 25 }, /* D_0036F210 */
-    { 0x3708c8, 0x1b950, 1, 1 }, /* g_pppFpTexBuf */
-    { 0x3708e8, 0x1b970, 1, 1 }, /* g_pppFpPacketBuf */
-    { 0x3708ec, 0x1b990, 1, 1 }, /* g_pppFpHeapBlock */
-    { 0x3708f0, 0x1b9b0, 4, 1 }, /* g_pppFpDebugStateNameTable */
-    { 0x370900, 0x1b9e0, 6, 1 }, /* g_pppFpDebugKindNameTable */
-    { 0x372ff4, 0x1ba20, 1, 1 }, /* g_pppDrawMdlInfActive */
-    { 0x373000, 0x1ba40, 4, 1 }, /* g_KeThBPWobbleFuncs */
-    { 0x373118, 0x1ba70, 256, 1 }, /* g_OpusCommandHandlerTable */
-    { 0x373518, 0x1c280, 14, 1 }, /* jtbl_00373518 */
-    { 0x3736c0, 0x1c300, 20, 1 }, /* g_OppDrawHandlerTable */
-    { 0x373728, 0x1c3b0, 30, 1 }, /* g_OppAnimHandlerTable */
-    { 0x3737a0, 0x1c4b0, 1, 29 }, /* g_OpusCallbacks */
-    { 0x3f3940, 0x1c5c0, 1, 1 }, /* g_OpEffectPacketBufPtr */
-    { 0x3f3944, 0x1c5e0, 1, 1 }, /* g_OpEffectPacketCursor */
-    { 0x3f3948, 0x1c600, 1, 1 }, /* g_OpEffectPacketEnd */
-    { 0x3f3950, 0x1c620, 1, 1 }, /* g_OpGlobalPacketCursor */
-    { 0x3f3954, 0x1c640, 1, 1 }, /* g_OpDmaVif0 */
-    { 0x3f3958, 0x1c660, 1, 1 }, /* g_OpDmaVif1 */
-    { 0x3f395c, 0x1c680, 1, 1 }, /* g_OpDmaGif */
-    { 0x3f3960, 0x1c6a0, 1, 1 }, /* g_OpDmaFromSpr */
-    { 0x3f3964, 0x1c6c0, 1, 1 }, /* g_OpDmaToSpr */
-    { 0x54b7e0, 0x1c6e0, 240, 30 }, /* owu_chr_status */
-    { 0x54d5e0, 0x1f3f0, 1, 1 }, /* D_0054D5E0 */
-    { 0x54d5e8, 0x1f410, 2, 1 }, /* D_0054D5E8 */
-    { 0x54d630, 0x1f430, 512, 31 }, /* owu_eff_status */
-    { 0x551630, 0x24440, 240, 1 }, /* owu_chr_hd */
-    { 0x551f00, 0x24bd0, 1, 1 }, /* g_OpuCurrentScriptSub */
-    { 0x5660c8, 0x24bf0, 12, 32 }, /* g_TkIopModListPrimary */
-    { 0x566188, 0x24d20, 6, 32 }, /* g_TkIopModListSecondary */
-    { 0x566250, 0x24dc0, 10, 1 }, /* g_SceDmaChannelTable */
-    { 0x566348, 0x24e20, 8, 1 }, /* g_ScePadStateStrTable */
-    { 0x566368, 0x24e70, 4, 1 }, /* g_ScePadReqStrTable */
-    { 0x5664c0, 0x24ea0, 1, 33 }, /* g_SceCdReadRequest */
-    { 0x567590, 0x24ee0, 1, 34 }, /* g_SceCdNCmdClient */
-    { 0x567e08, 0x24f30, 1, 34 }, /* g_SceCdSCmdClient */
-    { 0x567eb4, 0x24f80, 1, 1 }, /* g_CrtFuncListCursor */
-    { 0x567eb8, 0x24fa0, 1, 37 }, /* D_00567EB8 */
-    { 0x5681a4, 0x25390, 1, 1 }, /* g_LibcImpurePtr */
-    { 0x5681a8, 0x253b0, 258, 1 }, /* g_MallocAv */
-    { 0x568600, 0x25bd0, 1, 1 }, /* D_00568600 */
-    { 0x568604, 0x25bf0, 1, 1 }, /* g_LibcEnviron */
-    { 0x568de8, 0x25c10, 1, 1 }, /* g_SceTtyPutcharFunc */
-    { 0x568e88, 0x25c30, 1, 1 }, /* g_SceFsVersionString */
-    { 0x568e90, 0x25c50, 1, 1 }, /* g_SceLoadFileVersionString */
-    { 0x56a118, 0x25c70, 1, 38 }, /* g_TkDemoDiscInfo */
-    { 0x56d4e8, 0x25ca0, 1, 39 }, /* g_RcbgOmdPrimTypeNames */
-    { 0x56dc10, 0x25cf0, 1, 40 }, /* g_RcdtRsdKeys */
-    { 0x573f88, 0x25d40, 1, 41 }, /* D_00573F88 */
-    { 0x57cb80, 0x25d70, 1, 42 }, /* g_CdDecodeWork */
-    { 0x57cb98, 0x25da0, 1, 1 }, /* g_SaTaskScheduler */
-    { 0x57cb9c, 0x25dc0, 1, 1 }, /* g_SaTaskGroupAddr */
-    { 0x57cba4, 0x25de0, 1, 1 }, /* g_SaTaskTasks */
-    { 0x57cba8, 0x25e00, 1, 1 }, /* g_SaTaskQueues */
-    { 0x57cbbc, 0x25e20, 1, 1 }, /* D_0057CBBC */
-    { 0x57cd48, 0x25e40, 8, 1 }, /* g_ChrDbTables */
-    { 0x57cd90, 0x25e90, 60, 1 }, /* g_ChrNameTable */
-    { 0x57d688, 0x26080, 1, 1 }, /* g_ChrTimHeader */
-    { 0x57dad8, 0x260a0, 100, 43 }, /* g_ChrSequences */
-    { 0x57e2a8, 0x27050, 1, 1 }, /* g_ChrSequenceHead */
-    { 0x57e2b0, 0x27070, 50, 44 }, /* D_0057E2B0 */
-    { 0x57e508, 0x273a0, 50, 45 }, /* g_ChrMotionNameCache */
-    { 0x57e9e0, 0x27860, 1, 1 }, /* g_ChrCalcNormCursor */
-    { 0x57ea0c, 0x27880, 1, 1 }, /* g_ChrShadowPacketHead */
-    { 0x57eafc, 0x278a0, 1, 1 }, /* g_SgPLightList */
-    { 0x57eb28, 0x278c0, 1, 1 }, /* g_ChrStripCurVtx */
-    { 0x57eb78, 0x278e0, 1, 1 }, /* g_ChrPacketTexEntry */
-    { 0x57ec80, 0x27900, 100, 46 }, /* g_CacheHandles */
-    { 0x57f2c0, 0x28270, 100, 1 }, /* g_CacheHandleList */
-    { 0x57f450, 0x285a0, 100, 1 }, /* g_CacheSweepList */
-    { 0x57f5e8, 0x288d0, 7, 1 }, /* g_ChTableByKind */
-    { 0x57f604, 0x28920, 1, 1 }, /* g_EffectPacketHdr */
-    { 0x57f608, 0x28940, 1, 1 }, /* g_EffectPolyHdr */
-    { 0x57f60c, 0x28960, 1, 1 }, /* g_EffectPacketWritePtr */
-    { 0x57f630, 0x28980, 1, 1 }, /* g_EffectPacketTexInfo */
-    { 0x57f650, 0x289a0, 1, 1 }, /* g_SgPlayerChr */
-    { 0x57f6b0, 0x289c0, 1, 1 }, /* g_ChrTexImageUploads */
-    { 0x57f6b4, 0x289e0, 1, 1 }, /* g_ChrTexClutUploads */
-    { 0x5804dc, 0x28a00, 1, 1 }, /* g_SgSymTable */
-    { 0x5804e0, 0x28a20, 1, 1 }, /* g_SgSymStrings */
-    { 0x5804e8, 0x28a40, 1, 1 }, /* g_SgSymFound */
-    { 0x5808c8, 0x28a60, 3, 47 }, /* g_SgMemHeaps */
-    { 0x580918, 0x28af0, 1, 1 }, /* g_SgMemMoveCur */
-    { 0x580928, 0x28b10, 1, 1 }, /* g_SgGsPacket */
-    { 0x58092c, 0x28b30, 1, 1 }, /* g_SgGsPacketHead */
-    { 0x580930, 0x28b50, 1, 1 }, /* g_SgDbBufferStart */
-    { 0x580934, 0x28b70, 1, 1 }, /* g_SgDbBufferCur */
-    { 0x5809a4, 0x28b90, 1, 1 }, /* g_SgTestBuf */
-    { 0x580b2c, 0x28bb0, 1, 1 }, /* g_SgIdVertices */
-    { 0x580b34, 0x28bd0, 1, 1 }, /* g_SgIdMapPtr */
-    { 0x580b8c, 0x28bf0, 1, 1 }, /* g_SgIdEdgeV0 */
-    { 0x580b90, 0x28c10, 1, 1 }, /* g_SgIdEdgeV1 */
-    { 0x580ba8, 0x28c30, 40, 1 }, /* g_SgPushChrs */
-    { 0x580dd8, 0x28d80, 1, 1 }, /* g_SgMapCurDirName */
-    { 0x580ddc, 0x28da0, 1, 1 }, /* g_SgMapCurName */
-    { 0x580de8, 0x28dc0, 1, 1 }, /* g_SgIdPacket */
-    { 0x580e00, 0x28de0, 1, 1 }, /* D_00580E00 */
-    { 0x580e04, 0x28e00, 1, 1 }, /* D_00580E04 */
-    { 0x58cf48, 0x28e20, 2, 49 }, /* g_AtelCallbackQueues */
-    { 0x58d1f0, 0x29130, 16, 50 }, /* g_AtelSnd3dWork */
-    { 0x58d450, 0x29440, 7, 53 }, /* g_AtelCtrlWorks */
-    { 0x58e3d8, 0x2a8e0, 1, 1 }, /* D_0058E3D8 */
-    { 0x58e630, 0x2a900, 16, 54 }, /* g_AtelMesWinWorks */
-    { 0x58e934, 0x2ac90, 1, 1 }, /* g_AtelEventHookA */
-    { 0x58e938, 0x2acb0, 1, 1 }, /* g_AtelEventHookB */
-    { 0x58e99c, 0x2acd0, 1, 1 }, /* g_AtelBasicWorkCacheActor */
-    { 0x58e9a8, 0x2acf0, 16, 1 }, /* g_AtelNativeTables */
-    { 0x58e9e8, 0x2ad80, 128, 55 }, /* atelShapeSlots */
-    { 0x58f7e8, 0x2c190, 1, 1 }, /* g_AtelShapeBuffer */
-    { 0x58f7ec, 0x2c1b0, 1, 1 }, /* g_AtelShapeBufferLimit */
-    { 0x58f7f0, 0x2c1d0, 1, 1 }, /* g_AtelShapeTexture */
-    { 0x58f7f8, 0x2c1f0, 8, 57 }, /* g_AtelRumbleSlots */
-    { 0x58f924, 0x2c3c0, 1, 1 }, /* g_AtelMovieHeader */
-    { 0x58f928, 0x2c3e0, 1, 1 }, /* g_AtelMovieTaskBuffer */
-    { 0x58f92c, 0x2c400, 1, 1 }, /* g_AtelMovieBuffer */
-    { 0x58f934, 0x2c420, 1, 1 }, /* g_AtelExpandFTCAdrs */
-    { 0x58fe50, 0x2c440, 1, 1 }, /* g_MovieWorkBase */
-    { 0x58fe54, 0x2c460, 1, 1 }, /* g_MovieWork */
-    { 0x58fe58, 0x2c480, 1, 1 }, /* g_MovieMemWorkAlloc */
-    { 0x58fe5c, 0x2c4a0, 1, 1 }, /* g_MovieMemDataAlloc */
-    { 0x58fe60, 0x2c4c0, 1, 1 }, /* g_MovieMemWork */
-    { 0x591eb4, 0x2c4e0, 1, 1 }, /* g_MovieCdReqBuf */
-    { 0x591eb8, 0x2c500, 1, 1 }, /* g_MovieCdLastSectorBuf */
-    { 0x591ebc, 0x2c520, 1, 1 }, /* g_MovieCdReqMode */
-    { 0x595f50, 0x2c540, 1, 1 }, /* g_CdReadBuffer */
-    { 0x595f5c, 0x2c560, 1, 1 }, /* g_CdSavedReadBuffer */
-    { 0x595f64, 0x2c580, 1, 1 }, /* g_CdTaskGroup */
-    { 0x595f68, 0x2c5a0, 1, 1 }, /* g_CdPackedSizes */
-    { 0x595f6c, 0x2c5c0, 1, 1 }, /* g_CdHddInstallTable */
-    { 0x5979c8, 0x2c5e0, 1, 1 }, /* g_HddReadReqBuf */
-    { 0x5979e8, 0x2c600, 1, 1 }, /* g_HddVerifyResults */
-    { 0x5979ec, 0x2c620, 1, 1 }, /* g_HddVerifyMarks */
-    { 0x597a10, 0x2c640, 1, 1 }, /* g_SaMenuCurRecord */
-    { 0x597a20, 0x2c660, 1, 1 }, /* g_SaMenuShownList */
-    { 0x597a28, 0x2c680, 1, 1 }, /* g_SaMenuCurRecordOffset */
-    { 0x597e30, 0x2c6a0, 1, 1 }, /* g_SaMenuValueSlots */
-    { 0x597e38, 0x2c6c0, 8, 1 }, /* g_SaTaskGroups */
-    { 0x65ad30, 0x2c710, 512, 1 }, /* g_YiRenderSortBuckets */
-    { 0x65ff74, 0x2d720, 1, 1 }, /* g_MsBtlReadSoundBank */
-    { 0x65ff88, 0x2d740, 3, 58 }, /* g_MsAtelRegistry */
-    { 0x661914, 0x2d8f0, 1, 1 }, /* g_MsAtelCamScript */
-    { 0x661918, 0x2d910, 1, 1 }, /* g_MsAtelCamRequestTable */
-    { 0x661920, 0x2d930, 1, 59 }, /* g_MsBtlDummyChr */
-    { 0x662570, 0x2e5c0, 1, 1 }, /* g_MsBtlChrMemBase */
-    { 0x662574, 0x2e5e0, 1, 1 }, /* g_MsBtlMonTable */
-    { 0x662578, 0x2e600, 1, 1 }, /* g_MsBtlChrWeaponMem */
-    { 0x6625e0, 0x2e620, 1, 1 }, /* g_BtlItemMem */
-    { 0x662614, 0x2e640, 1, 1 }, /* g_MsEventEffectOverlay */
-    { 0x66261c, 0x2e660, 1, 1 }, /* g_MsDebugEffectScript */
-    { 0x662624, 0x2e680, 1, 1 }, /* g_MsEtEffectBuf */
-    { 0x662d1c, 0x2e6a0, 1, 1 }, /* g_BtlNumbers */
-    { 0x662d20, 0x2e6c0, 1, 1 }, /* g_BtlNumberList */
-    { 0x662d24, 0x2e6e0, 1, 1 }, /* g_BtlNumberTail */
-    { 0x662d28, 0x2e700, 1, 1 }, /* g_BtlSpecialMem */
-    { 0x662d30, 0x2e720, 17, 60 }, /* g_BtlMenuText */
-    { 0x662e00, 0x2e840, 1, 1 }, /* g_MsFieldItemTable0 */
-    { 0x662e08, 0x2e860, 1, 1 }, /* g_MsFieldItemTable1 */
-    { 0x662e10, 0x2e880, 1, 1 }, /* g_KernelImportant */
-    { 0x662e18, 0x2e8a0, 1, 1 }, /* g_WeaponNameTable */
-    { 0x662e20, 0x2e8c0, 16, 61 }, /* g_SepTransQueue */
-    { 0x662fe4, 0x2e9d0, 1, 1 }, /* g_BtlMemCheckBuf */
-    { 0x662fe8, 0x2e9f0, 1, 1 }, /* g_BtlRegMotion */
-    { 0x662ff0, 0x2ea10, 1, 1 }, /* g_Sep3dList */
-    { 0x663000, 0x2ea30, 16, 62 }, /* g_MsSEP3DNodeTable */
-    { 0x6632b0, 0x2ecc0, 1, 1 }, /* g_TODmaChannel */
-    { 0x6632b4, 0x2ece0, 1, 1 }, /* g_TOPktBuf */
-    { 0x6632b8, 0x2ed00, 1, 1 }, /* g_TOPktBufEnd */
-    { 0x6632bc, 0x2ed20, 1, 1 }, /* g_TOPktBuffKickLimit */
-    { 0x6632c0, 0x2ed40, 1, 1 }, /* g_TOPktCursor */
-    { 0x667640, 0x2ed60, 8, 63 }, /* g_TOMsgWindowBufA */
-    { 0x667ec0, 0x2f9b0, 8, 63 }, /* g_TOMsgWindowBufB */
-    { 0x668740, 0x30600, 8, 1 }, /* D_00668740 */
-    { 0x669ae0, 0x30650, 8, 1 }, /* g_TOMsgSelects */
-    { 0x669b00, 0x306a0, 256, 64 }, /* g_TOMacroCmdBufA */
-    { 0x66a300, 0x316b0, 256, 64 }, /* g_TOMacroCmdBufB */
-    { 0x66ab00, 0x326c0, 256, 1 }, /* D_0066AB00 */
-    { 0x66af00, 0x32ed0, 16, 1 }, /* g_TOMacroDic */
-    { 0x66af40, 0x32f60, 1, 1 }, /* g_TOMacroDicFile */
-    { 0x66af48, 0x32f80, 8, 65 }, /* g_TOWindowBufA */
-    { 0x66b228, 0x33350, 8, 65 }, /* g_TOWindowBufB */
-    { 0x66b508, 0x33720, 10, 1 }, /* g_TOWindows */
-    { 0x66b530, 0x33780, 5, 66 }, /* g_TOFonts */
-    { 0x66b584, 0x33810, 1, 1 }, /* g_TOTextureImage */
-    { 0x66b588, 0x33830, 1, 1 }, /* g_TOIconTexAdrs */
-    { 0x66b58c, 0x33850, 1, 1 }, /* g_TOStrTexAdrs */
-    { 0x66b590, 0x33870, 1, 1 }, /* g_TOMenuTexAdrs */
-    { 0x66b594, 0x33890, 1, 1 }, /* g_TOBtlMenuTexAdrs */
-    { 0x66b598, 0x338b0, 1, 1 }, /* g_TOClutPackAdrs */
-    { 0x68eee8, 0x338d0, 8, 67 }, /* g_TOMessageWindowBufA */
-    { 0x68efc8, 0x33a20, 8, 67 }, /* g_TOMessageWindowBufB */
-    { 0x68f0a8, 0x33b70, 10, 1 }, /* D_0068F0A8 */
-    { 0x68f420, 0x33bd0, 1, 1 }, /* g_TOCdLib */
-    { 0x68f424, 0x33bf0, 1, 1 }, /* g_TOMovieMsgWorkBase */
-    { 0x68f42c, 0x33c10, 1, 1 }, /* g_TOMovieMsgImageBuf */
-    { 0x68f434, 0x33c30, 1, 1 }, /* g_TOMovieMsgPktBuf */
-    { 0x690268, 0x33c50, 8, 1 }, /* g_TkMenuSceneBankTable */
-    { 0x6902c0, 0x33ca0, 32, 1 }, /* g_TOBtlCtbWindowPtrs */
-    { 0x690340, 0x33db0, 32, 68 }, /* g_TOBtlCtbWindowEntries */
-    { 0x692458, 0x341c0, 2, 69 }, /* g_TOBtlSimpleHelpMes */
-    { 0x692560, 0x34200, 4, 70 }, /* g_TOBtlInfoWinMesPopups */
-    { 0x692678, 0x34270, 1, 71 }, /* g_TOBtlAuronLimitWin */
-    { 0x692cf0, 0x342a0, 1, 1 }, /* g_TOMenuDBuffDc */
-    { 0x693360, 0x342c0, 1, 1 }, /* g_TOMenuWorldMapTask */
-    { 0x693848, 0x342e0, 1, 1 }, /* g_TkMn2DrawEndMax */
-    { 0x69384c, 0x34300, 1, 1 }, /* g_TkMn2DrawCursor */
-    { 0x693850, 0x34320, 1, 1 }, /* g_TkMn2DrawBase */
-    { 0x693860, 0x34340, 6, 1 }, /* g_TkMenuStatusPageWindowTasks */
-    { 0x693878, 0x34380, 1, 1 }, /* g_TkMenuStatusMainWindow */
-    { 0x693aa8, 0x343a0, 1, 1 }, /* g_TkMenuEquipWeaponWindow */
-    { 0x693b78, 0x343c0, 1, 1 }, /* g_TkMenuSummonWindow */
-    { 0x693b7c, 0x343e0, 1, 1 }, /* g_TkMenuSummonStatusWindow */
-    { 0x693b80, 0x34400, 1, 1 }, /* g_TkMenuSummonGrowWindow */
-    { 0x693b84, 0x34420, 1, 1 }, /* g_TkMenuSummonWindow2 */
-    { 0x693c50, 0x34440, 1, 1 }, /* g_TkMenuLimitWindow */
-    { 0x693c54, 0x34460, 1, 1 }, /* g_TkMenuLimitModeWindow */
-    { 0x693d58, 0x34480, 1, 1 }, /* g_MenuKaizouWeaponWindow */
-    { 0x693d5c, 0x344a0, 1, 1 }, /* g_MenuKaizouItemWindow */
-    { 0x693d60, 0x344c0, 1, 1 }, /* g_MenuKaizouWeaponList */
-    { 0x693e3c, 0x344e0, 1, 1 }, /* g_TkMenuNameEntryHelp */
-    { 0x693e40, 0x34500, 1, 1 }, /* g_TkMenuNameEntryWindow */
-    { 0x693f64, 0x34520, 1, 1 }, /* g_TkMenuConfigWindows */
-    { 0x693f70, 0x34540, 1, 1 }, /* g_TkMenuConfigRowList */
-    { 0x693fd0, 0x34560, 1, 1 }, /* g_MenuWShopListWindow */
-    { 0x693fd4, 0x34580, 1, 1 }, /* g_MenuWShopSubWindow1 */
-    { 0x693fd8, 0x345a0, 1, 1 }, /* g_MenuWShopBuyWindow */
-    { 0x693fdc, 0x345c0, 1, 1 }, /* g_MenuWShopSellWindow */
-    { 0x693fe0, 0x345e0, 1, 1 }, /* g_TkMenuWShopSubWindow4 */
-    { 0x694088, 0x34600, 1, 1 }, /* g_MenuWShopAbilityPriceTable */
-    { 0x69408c, 0x34620, 1, 1 }, /* g_MenuWShopStockTable */
-    { 0x694090, 0x34640, 1, 1 }, /* g_MenuWShopWeaponTable */
-    { 0x694118, 0x34660, 1, 1 }, /* g_TkMenuIShopPriceTable */
-    { 0x69411c, 0x34680, 1, 1 }, /* g_TkMenuIShopStockTable */
-    { 0x694120, 0x346a0, 1, 1 }, /* g_TkMenuIShopGilWindow */
-    { 0x694124, 0x346c0, 1, 1 }, /* g_TkMenuIShopSelWindow */
-    { 0x694128, 0x346e0, 1, 1 }, /* g_TkMenuIShopSellListWindow */
-    { 0x69412c, 0x34700, 1, 1 }, /* g_TkMenuIShopBuyWindow */
-    { 0x694130, 0x34720, 1, 1 }, /* g_TkMenuIShopSellWindow */
-    { 0x69a608, 0x34740, 1, 1 }, /* g_TkMenuTutoBuffer */
-    { 0x69a60c, 0x34760, 1, 1 }, /* g_MenuTutoSaveBackupPtr */
-    { 0x69a640, 0x34780, 1, 1 }, /* D_0069A640 */
-    { 0x69a644, 0x347a0, 1, 1 }, /* g_TkMenuSaveFileWindow */
-    { 0x69a648, 0x347c0, 1, 1 }, /* g_TkMenuSaveMesWindow */
-    { 0x69a64c, 0x347e0, 1, 1 }, /* g_TkMenuSaveChoiceWindow */
-    { 0x69a658, 0x34800, 1, 1 }, /* g_TkMenuSaveLoadSubWindow */
-    { 0x69a7d0, 0x34820, 1, 1 }, /* g_TkMenuSaveSubCmdWindow */
-    { 0x69a7f4, 0x34840, 1, 1 }, /* g_TkMenuMainSaTask */
-    { 0x69a808, 0x34860, 25, 1 }, /* g_TkMenuMainMenus */
-    { 0x69a880, 0x34940, 32, 74 }, /* g_TkMenuMainWindows */
-    { 0x69bb88, 0x36650, 1, 1 }, /* g_TOMenuMainWindowTask */
-    { 0x69bb8c, 0x36670, 1, 1 }, /* TkMenuHelpMessage */
-    { 0x69bb90, 0x36690, 1, 1 }, /* g_TkMenuHelpMessagePtr */
-    { 0x69bcd8, 0x366b0, 1, 1 }, /* g_TkMenuPacketBase */
-    { 0x69bcdc, 0x366d0, 1, 1 }, /* g_TkMenuPacketPtr */
-    { 0x69bce0, 0x366f0, 1, 1 }, /* g_TkMenuMainCmdWindow */
-    { 0x69be40, 0x36710, 1, 1 }, /* g_TkMenuItemGearWindow */
-    { 0x69be58, 0x36730, 1, 1 }, /* g_TkMenuItemListWindow */
-    { 0x69be5c, 0x36750, 1, 1 }, /* g_TkMenuItemImportantWindow */
-    { 0x69be60, 0x36770, 1, 1 }, /* g_TkMenuItemTargetWindow */
-    { 0x69be64, 0x36790, 1, 1 }, /* g_TkMenuItemNameEntryWindow */
-    { 0x69bf20, 0x367b0, 2, 34 }, /* g_SqsIopRpcClient */
-    { 0x69c8f4, 0x36840, 1, 1 }, /* g_SqsStandbyEndFunc */
-    { 0x6a3190, 0x36860, 16, 1 }, /* g_ReadChgNamePatterns */
-    { 0x6a31d0, 0x368f0, 16, 1 }, /* g_ReadChgNameReplacements */
-    { 0x6a3604, 0x36980, 1, 1 }, /* lpamng */
-    { 0x6a3610, 0x369a0, 1, 75 }, /* g_AbmapPppMng */
-    { 0x6a3690, 0x36a50, 1, 77 }, /* g_AbmapHeapMgr */
-    { 0x6a38f0, 0x36ac0, 1, 1 }, /* g_AbmapExcelTable */
-    { 0x6a38f4, 0x36ae0, 1, 1 }, /* g_AbmapSphereParams */
-    { 0x6a38f8, 0x36b00, 1, 1 }, /* g_AbmapOef */
-    { 0x6a3900, 0x36b20, 2, 1 }, /* g_AbmapGifPackets */
-    { 0x6a391c, 0x36b40, 1, 1 }, /* g_AbmapMenuState */
-    { 0x6a3920, 0x36b60, 1, 1 }, /* ppvMng */
-    { 0x6a3924, 0x36b80, 1, 1 }, /* g_PppCurrentHeapMgr */
-    { 0x6a3bc8, 0x36ba0, 1, 1 }, /* g_pppSlotCallbackTable */
-    { 0x6a3bcc, 0x36bc0, 1, 1 }, /* g_pppPacketPtr */
-    { 0x6e3bd0, 0x36be0, 128, 75 }, /* g_pppFpSlotTable */
-    { 0x6e7bd0, 0x3bbf0, 1, 77 }, /* g_pppFpHeapMgr */
-    { 0x6e7bfc, 0x3bc60, 1, 1 }, /* g_pppFpPdt */
-    { 0x6e7c00, 0x3bc80, 128, 78 }, /* g_pppFpAttachments */
-    { 0x6ea790, 0x3e890, 1, 79 }, /* D_006EA790 */
-    { 0x6ea8a0, 0x3ea40, 2, 1 }, /* g_OpOef2StreamCueRefs */
-    { 0x6eacb0, 0x3ea60, 256, 75 }, /* g_OpPartSlots */
-    { 0x6f2cb0, 0x48a70, 1, 77 }, /* g_OpPartHeapMgr */
-    { 0x6f2fe0, 0x48ae0, 128, 80 }, /* g_OpTimedCallbacks */
-    { 0x6f37e0, 0x49af0, 8, 81 }, /* D_006F37E0 */
-    { 0x6f3960, 0x49bc0, 66496, 0 }, /* g_OpOtBucketMain */
-    { 0x703e20, 0x59f90, 1, 82 }, /* g_OpusHandlePool */
-    { 0x703f20, 0x5a160, 1, 83 }, /* g_OpScratchStack */
-    { 0x764130, 0x5a270, 1, 83 }, /* g_OpSprTailStack */
-    { 0x764430, 0x5a380, 1, 84 }, /* g_OpOef2CueRing */
-    { 0x764740, 0x5a8a0, 1, 85 }, /* g_OpOef2TexClutOvlSet */
-    { 0x764a30, 0x5ac00, 1, 94 }, /* g_OpusResidentStorage */
-    { 0x788b30, 0x83d50, 3, 95 }, /* g_TkThreadParams */
-    { 0x78ac20, 0x83e40, 1, 95 }, /* g_TkBGThreadParams */
-    { 0x78ac60, 0x83ea0, 2, 1 }, /* g_TkBgThreadFuncs */
-    { 0x78acb0, 0x83ec0, 3, 1 }, /* g_TkThreadFuncs */
-    { 0x78ba4c, 0x83ef0, 1, 1 }, /* g_SndFoot3dCtrl */
-    { 0x78ba50, 0x83f10, 1, 1 }, /* g_SndEventSoundTable */
-    { 0x78bc40, 0x83f30, 2, 34 }, /* g_PadRpcClients */
-    { 0x78bc90, 0x83fc0, 8, 96 }, /* g_PadSlots */
-    { 0x78c000, 0x84110, 1, 34 }, /* g_McRpcClient */
-    { 0x78c028, 0x84160, 1, 1 }, /* g_McInfoTypePtr */
-    { 0x78c02c, 0x84180, 1, 1 }, /* g_McInfoFreePtr */
-    { 0x78c030, 0x841a0, 1, 1 }, /* g_McInfoFormatPtr */
-    { 0x78c080, 0x841c0, 1, 97 }, /* g_McDescParam */
-    { 0x78c0b0, 0x84210, 1, 98 }, /* g_McNameParam */
-    { 0x78c500, 0x84640, 1, 99 }, /* g_McReadCompletion */
-    { 0x78d600, 0x846f0, 1, 1 }, /* g_CdCallback */
-    { 0x78d604, 0x84710, 1, 1 }, /* g_CdPowerOffCallback */
-    { 0x78d618, 0x84730, 1, 95 }, /* g_CdCallerThreadParam */
-    { 0x78d648, 0x84790, 1, 95 }, /* g_CdCallbackThreadParam */
-    { 0x78d898, 0x847f0, 64, 100 }, /* D_0078D898 */
-    { 0x78e498, 0x85600, 1, 101 }, /* D_0078E498 */
-    { 0x78e530, 0x85710, 64, 103 }, /* g_CdChannels */
-    { 0x791e80, 0x86f20, 1, 104 }, /* g_TtyQueue */
-    { 0x792398, 0x86f50, 1, 105 }, /* g_SifCmdState */
-    { 0x793d40, 0x86fa0, 1, 106 }, /* g_SifRpcState */
-    { 0x795100, 0x87000, 1, 107 }, /* g_FioCallbacks */
-    { 0x795340, 0x87020, 1, 34 }, /* D_795340 */
-    { 0x2000088, 0x87070, 1, 1 }, /* 0x02000088 */
-    { 0x2008250, 0x87090, 1, 109 }, /* D_2008250 */
+    { 0x3172f0, 0x11a20, 1, 16 }, /* D_003172F0 */
+    { 0x3194c0, 0x13c20, 1, 1 }, /* btl_ply_win */
+    { 0x3200a8, 0x13c40, 295, 5 }, /* g_AtelNativeTableId7 */
+    { 0x321318, 0x16130, 1, 5 }, /* g_AtelNativeTableId9 */
+    { 0x323648, 0x16160, 4, 17 }, /* g_TOMessageCallbackTable */
+    { 0x323710, 0x16290, 13, 18 }, /* g_TOWindowCallbacks */
+    { 0x3241c0, 0x16510, 1, 1 }, /* g_TOChangeMacroTablePtr */
+    { 0x3249c0, 0x16530, 8, 19 }, /* g_TOBtlMenuWindowStack */
+    { 0x325030, 0x16d00, 1, 20 }, /* toTarget */
+    { 0x325170, 0x16e50, 1, 20 }, /* g_TOBtlSavedTargetSelection */
+    { 0x325678, 0x16fa0, 7, 1 }, /* g_TODrawMenuFuncTable */
+    { 0x3257a4, 0x16ff0, 1, 1 }, /* g_BtlEndCaptionText */
+    { 0x3257a8, 0x17010, 1, 1 }, /* g_BtlEndLegendText */
+    { 0x3257ac, 0x17030, 1, 1 }, /* g_BtlEndMessage */
+    { 0x3257b0, 0x17050, 1, 1 }, /* g_BtlEndMessagePrev */
+    { 0x3257b4, 0x17070, 1, 1 }, /* g_BtlEndSaveWeaponList */
+    { 0x3257b8, 0x17090, 1, 21 }, /* g_TkMenuWorldMapProcs */
+    { 0x325850, 0x170e0, 1, 21 }, /* g_TkMenuStatusProcs */
+    { 0x3258d8, 0x17130, 1, 21 }, /* g_TkMenuEquipProcs */
+    { 0x325900, 0x17180, 10, 22 }, /* D_00325900 */
+    { 0x325a18, 0x172d0, 1, 21 }, /* g_TkMenuSummonProcs */
+    { 0x325a78, 0x17320, 1, 21 }, /* g_TkMenuLimitProcs */
+    { 0x325aa0, 0x17370, 1, 21 }, /* g_TkMenuKaizouProcs */
+    { 0x325d28, 0x173c0, 4, 1 }, /* g_TkMenuNameEntryKeyPageTable */
+    { 0x325d38, 0x173f0, 1, 21 }, /* g_TkMenuNameEntryProcs */
+    { 0x325d60, 0x17440, 9, 23 }, /* D_00325D60 */
+    { 0x325f10, 0x17650, 1, 23 }, /* D_00325F10 */
+    { 0x325f40, 0x176a0, 1, 23 }, /* D_00325F40 */
+    { 0x325f70, 0x176f0, 10, 1 }, /* g_TkMenuConfigRowListOtherLangHdd */
+    { 0x325f98, 0x17750, 8, 1 }, /* g_TkMenuConfigRowListOtherLangNoHdd */
+    { 0x325fb8, 0x177a0, 10, 1 }, /* g_TkMenuConfigRowListJpHdd */
+    { 0x325fe0, 0x17800, 10, 1 }, /* g_TkMenuConfigRowListJpNoHdd */
+    { 0x326008, 0x17860, 1, 21 }, /* g_TkMenuConfigProcs */
+    { 0x32602c, 0x178b0, 1, 1 }, /* g_TkMenuAskYesNoWindow */
+    { 0x326030, 0x178d0, 1, 1 }, /* g_TkMenuSubCmdWindow0 */
+    { 0x326034, 0x178f0, 1, 1 }, /* g_TkMenuSubCmdWindow1 */
+    { 0x326038, 0x17910, 1, 1 }, /* g_TOMenuYesNoWindow */
+    { 0x326040, 0x17930, 1, 21 }, /* g_TkMenuWShopProcs */
+    { 0x326148, 0x17980, 1, 21 }, /* g_TkMenuIShopProcs */
+    { 0x326300, 0x179d0, 1, 21 }, /* g_TkMenuTutoProcs */
+    { 0x3263e8, 0x17a20, 1, 21 }, /* g_TkMenuLoadProcs */
+    { 0x326410, 0x17a70, 1, 21 }, /* g_TkMenuSaveProcs */
+    { 0x326440, 0x17ac0, 1, 21 }, /* g_TkMenuFirstReadProcs */
+    { 0x326468, 0x17b10, 1, 21 }, /* g_TkMenuBtlEndProcs */
+    { 0x326d50, 0x17b60, 1, 21 }, /* g_TkMenuMainProcs */
+    { 0x326db0, 0x17bb0, 1, 21 }, /* g_TkMenuAbilityMap2Procs */
+    { 0x326dd8, 0x17c00, 1, 21 }, /* g_TkMenuItemProcs */
+    { 0x326e00, 0x17c50, 1, 21 }, /* g_TkMenuAbilityProcs */
+    { 0x326e28, 0x17ca0, 1, 21 }, /* g_TkMenuHelpProcs */
+    { 0x326fd8, 0x17cf0, 1, 21 }, /* g_TkMenuHddProcTable */
+    { 0x327018, 0x17d40, 1, 1 }, /* g_SqsRpcSendBuf */
+    { 0x32701c, 0x17d60, 1, 1 }, /* g_SqsStandbyRpcSendBuf */
+    { 0x327020, 0x17d80, 1, 1 }, /* g_SqsRpcRecvBuf */
+    { 0x327024, 0x17da0, 1, 1 }, /* g_SqsStandbyRpcRecvBuf */
+    { 0x327028, 0x17dc0, 1, 1 }, /* g_SqsCmdPacketBase */
+    { 0x32702c, 0x17de0, 1, 1 }, /* g_SqsCmdPacketCursor */
+    { 0x327058, 0x17e00, 1, 5 }, /* g_AtelNativeDebugOpTable */
+    { 0x327070, 0x17e30, 4, 1 }, /* g_SaDecodeMethods */
+    { 0x3271c0, 0x17e60, 32, 24 }, /* g_AbmapPppProps */
+    { 0x3276c0, 0x18870, 8, 1 }, /* g_AbmapMapTexTable */
+    { 0x3276e0, 0x188c0, 20, 1 }, /* g_AbmapIconShapePrimaryTable */
+    { 0x327730, 0x18970, 20, 1 }, /* g_AbmapIconShapeSecondaryTable */
+    { 0x327780, 0x18a20, 4, 1 }, /* g_AbmapGridTexTable */
+    { 0x36e798, 0x18a50, 8, 1 }, /* g_AbmapStartNodeListsType0 */
+    { 0x36e7f8, 0x18aa0, 8, 1 }, /* g_AbmapStartNodeListsType1 */
+    { 0x36e858, 0x18af0, 8, 1 }, /* g_AbmapStartNodeListsType2 */
+    { 0x36f1f0, 0x18b40, 1, 25 }, /* g_pppOtList */
+    { 0x36f210, 0x18b70, 145, 24 }, /* D_0036F210 */
+    { 0x3708c8, 0x1b8d0, 1, 1 }, /* g_pppFpTexBuf */
+    { 0x3708e8, 0x1b8f0, 1, 1 }, /* g_pppFpPacketBuf */
+    { 0x3708ec, 0x1b910, 1, 1 }, /* g_pppFpHeapBlock */
+    { 0x3708f0, 0x1b930, 4, 1 }, /* g_pppFpDebugStateNameTable */
+    { 0x370900, 0x1b960, 6, 1 }, /* g_pppFpDebugKindNameTable */
+    { 0x372ff4, 0x1b9a0, 1, 1 }, /* g_pppDrawMdlInfActive */
+    { 0x373000, 0x1b9c0, 4, 1 }, /* g_KeThBPWobbleFuncs */
+    { 0x373118, 0x1b9f0, 256, 1 }, /* g_OpusCommandHandlerTable */
+    { 0x373518, 0x1c200, 14, 1 }, /* jtbl_00373518 */
+    { 0x3736c0, 0x1c280, 20, 1 }, /* g_OppDrawHandlerTable */
+    { 0x373728, 0x1c330, 30, 1 }, /* g_OppAnimHandlerTable */
+    { 0x3737a0, 0x1c430, 1, 28 }, /* g_OpusCallbacks */
+    { 0x3f3940, 0x1c540, 1, 1 }, /* g_OpEffectPacketBufPtr */
+    { 0x3f3944, 0x1c560, 1, 1 }, /* g_OpEffectPacketCursor */
+    { 0x3f3948, 0x1c580, 1, 1 }, /* g_OpEffectPacketEnd */
+    { 0x3f3950, 0x1c5a0, 1, 1 }, /* g_OpGlobalPacketCursor */
+    { 0x3f3954, 0x1c5c0, 1, 1 }, /* g_OpDmaVif0 */
+    { 0x3f3958, 0x1c5e0, 1, 1 }, /* g_OpDmaVif1 */
+    { 0x3f395c, 0x1c600, 1, 1 }, /* g_OpDmaGif */
+    { 0x3f3960, 0x1c620, 1, 1 }, /* g_OpDmaFromSpr */
+    { 0x3f3964, 0x1c640, 1, 1 }, /* g_OpDmaToSpr */
+    { 0x54b7e0, 0x1c660, 240, 29 }, /* owu_chr_status */
+    { 0x54d5e0, 0x1f370, 1, 1 }, /* D_0054D5E0 */
+    { 0x54d5e8, 0x1f390, 2, 1 }, /* D_0054D5E8 */
+    { 0x54d630, 0x1f3b0, 512, 30 }, /* owu_eff_status */
+    { 0x551630, 0x243c0, 240, 1 }, /* owu_chr_hd */
+    { 0x551f00, 0x24b50, 1, 1 }, /* g_OpuCurrentScriptSub */
+    { 0x5660c8, 0x24b70, 12, 31 }, /* g_TkIopModListPrimary */
+    { 0x566188, 0x24ca0, 6, 31 }, /* g_TkIopModListSecondary */
+    { 0x566250, 0x24d40, 10, 1 }, /* g_SceDmaChannelTable */
+    { 0x566348, 0x24da0, 8, 1 }, /* g_ScePadStateStrTable */
+    { 0x566368, 0x24df0, 4, 1 }, /* g_ScePadReqStrTable */
+    { 0x5664c0, 0x24e20, 1, 32 }, /* g_SceCdReadRequest */
+    { 0x567590, 0x24e60, 1, 33 }, /* g_SceCdNCmdClient */
+    { 0x567e08, 0x24eb0, 1, 33 }, /* g_SceCdSCmdClient */
+    { 0x567eb4, 0x24f00, 1, 1 }, /* g_CrtFuncListCursor */
+    { 0x567eb8, 0x24f20, 1, 36 }, /* D_00567EB8 */
+    { 0x5681a4, 0x25310, 1, 1 }, /* g_LibcImpurePtr */
+    { 0x5681a8, 0x25330, 258, 1 }, /* g_MallocAv */
+    { 0x568600, 0x25b50, 1, 1 }, /* D_00568600 */
+    { 0x568604, 0x25b70, 1, 1 }, /* g_LibcEnviron */
+    { 0x568de8, 0x25b90, 1, 1 }, /* g_SceTtyPutcharFunc */
+    { 0x568e88, 0x25bb0, 1, 1 }, /* g_SceFsVersionString */
+    { 0x568e90, 0x25bd0, 1, 1 }, /* g_SceLoadFileVersionString */
+    { 0x56a118, 0x25bf0, 1, 37 }, /* g_TkDemoDiscInfo */
+    { 0x56d4e8, 0x25c20, 1, 38 }, /* g_RcbgOmdPrimTypeNames */
+    { 0x56dc10, 0x25c70, 1, 39 }, /* g_RcdtRsdKeys */
+    { 0x573f88, 0x25cc0, 1, 40 }, /* D_00573F88 */
+    { 0x57cb80, 0x25cf0, 1, 41 }, /* g_CdDecodeWork */
+    { 0x57cb98, 0x25d20, 1, 1 }, /* g_SaTaskScheduler */
+    { 0x57cb9c, 0x25d40, 1, 1 }, /* g_SaTaskGroupAddr */
+    { 0x57cba4, 0x25d60, 1, 1 }, /* g_SaTaskTasks */
+    { 0x57cba8, 0x25d80, 1, 1 }, /* g_SaTaskQueues */
+    { 0x57cbbc, 0x25da0, 1, 1 }, /* D_0057CBBC */
+    { 0x57cd48, 0x25dc0, 8, 1 }, /* g_ChrDbTables */
+    { 0x57cd90, 0x25e10, 60, 1 }, /* g_ChrNameTable */
+    { 0x57d688, 0x26000, 1, 1 }, /* g_ChrTimHeader */
+    { 0x57dad8, 0x26020, 100, 42 }, /* g_ChrSequences */
+    { 0x57e2a8, 0x26fd0, 1, 1 }, /* g_ChrSequenceHead */
+    { 0x57e2b0, 0x26ff0, 50, 43 }, /* D_0057E2B0 */
+    { 0x57e508, 0x27320, 50, 44 }, /* g_ChrMotionNameCache */
+    { 0x57e9e0, 0x277e0, 1, 1 }, /* g_ChrCalcNormCursor */
+    { 0x57ea0c, 0x27800, 1, 1 }, /* g_ChrShadowPacketHead */
+    { 0x57eafc, 0x27820, 1, 1 }, /* g_SgPLightList */
+    { 0x57eb28, 0x27840, 1, 1 }, /* g_ChrStripCurVtx */
+    { 0x57eb78, 0x27860, 1, 1 }, /* g_ChrPacketTexEntry */
+    { 0x57ec80, 0x27880, 100, 45 }, /* g_CacheHandles */
+    { 0x57f2c0, 0x281f0, 100, 1 }, /* g_CacheHandleList */
+    { 0x57f450, 0x28520, 100, 1 }, /* g_CacheSweepList */
+    { 0x57f5e8, 0x28850, 7, 1 }, /* g_ChTableByKind */
+    { 0x57f604, 0x288a0, 1, 1 }, /* g_EffectPacketHdr */
+    { 0x57f608, 0x288c0, 1, 1 }, /* g_EffectPolyHdr */
+    { 0x57f60c, 0x288e0, 1, 1 }, /* g_EffectPacketWritePtr */
+    { 0x57f630, 0x28900, 1, 1 }, /* g_EffectPacketTexInfo */
+    { 0x57f650, 0x28920, 1, 1 }, /* g_SgPlayerChr */
+    { 0x57f6b0, 0x28940, 1, 1 }, /* g_ChrTexImageUploads */
+    { 0x57f6b4, 0x28960, 1, 1 }, /* g_ChrTexClutUploads */
+    { 0x5804dc, 0x28980, 1, 1 }, /* g_SgSymTable */
+    { 0x5804e0, 0x289a0, 1, 1 }, /* g_SgSymStrings */
+    { 0x5804e8, 0x289c0, 1, 1 }, /* g_SgSymFound */
+    { 0x5808c8, 0x289e0, 3, 46 }, /* g_SgMemHeaps */
+    { 0x580918, 0x28a70, 1, 1 }, /* g_SgMemMoveCur */
+    { 0x580928, 0x28a90, 1, 1 }, /* g_SgGsPacket */
+    { 0x58092c, 0x28ab0, 1, 1 }, /* g_SgGsPacketHead */
+    { 0x580930, 0x28ad0, 1, 1 }, /* g_SgDbBufferStart */
+    { 0x580934, 0x28af0, 1, 1 }, /* g_SgDbBufferCur */
+    { 0x5809a4, 0x28b10, 1, 1 }, /* g_SgTestBuf */
+    { 0x580b2c, 0x28b30, 1, 1 }, /* g_SgIdVertices */
+    { 0x580b34, 0x28b50, 1, 1 }, /* g_SgIdMapPtr */
+    { 0x580b8c, 0x28b70, 1, 1 }, /* g_SgIdEdgeV0 */
+    { 0x580b90, 0x28b90, 1, 1 }, /* g_SgIdEdgeV1 */
+    { 0x580ba8, 0x28bb0, 40, 1 }, /* g_SgPushChrs */
+    { 0x580dd8, 0x28d00, 1, 1 }, /* g_SgMapCurDirName */
+    { 0x580ddc, 0x28d20, 1, 1 }, /* g_SgMapCurName */
+    { 0x580de8, 0x28d40, 1, 1 }, /* g_SgIdPacket */
+    { 0x580e00, 0x28d60, 1, 1 }, /* D_00580E00 */
+    { 0x580e04, 0x28d80, 1, 1 }, /* D_00580E04 */
+    { 0x58cf48, 0x28da0, 2, 48 }, /* g_AtelCallbackQueues */
+    { 0x58d1f0, 0x290b0, 16, 49 }, /* g_AtelSnd3dWork */
+    { 0x58d450, 0x293c0, 7, 52 }, /* g_AtelCtrlWorks */
+    { 0x58e3d8, 0x2a860, 1, 1 }, /* D_0058E3D8 */
+    { 0x58e630, 0x2a880, 16, 53 }, /* g_AtelMesWinWorks */
+    { 0x58e934, 0x2ac10, 1, 1 }, /* g_AtelEventHookA */
+    { 0x58e938, 0x2ac30, 1, 1 }, /* g_AtelEventHookB */
+    { 0x58e99c, 0x2ac50, 1, 1 }, /* g_AtelBasicWorkCacheActor */
+    { 0x58e9a8, 0x2ac70, 16, 1 }, /* g_AtelNativeTables */
+    { 0x58e9e8, 0x2ad00, 128, 54 }, /* atelShapeSlots */
+    { 0x58f7e8, 0x2c110, 1, 1 }, /* g_AtelShapeBuffer */
+    { 0x58f7ec, 0x2c130, 1, 1 }, /* g_AtelShapeBufferLimit */
+    { 0x58f7f0, 0x2c150, 1, 1 }, /* g_AtelShapeTexture */
+    { 0x58f7f8, 0x2c170, 8, 56 }, /* g_AtelRumbleSlots */
+    { 0x58f924, 0x2c340, 1, 1 }, /* g_AtelMovieHeader */
+    { 0x58f928, 0x2c360, 1, 1 }, /* g_AtelMovieTaskBuffer */
+    { 0x58f92c, 0x2c380, 1, 1 }, /* g_AtelMovieBuffer */
+    { 0x58f934, 0x2c3a0, 1, 1 }, /* g_AtelExpandFTCAdrs */
+    { 0x58fe50, 0x2c3c0, 1, 1 }, /* g_MovieWorkBase */
+    { 0x58fe54, 0x2c3e0, 1, 1 }, /* g_MovieWork */
+    { 0x58fe58, 0x2c400, 1, 1 }, /* g_MovieMemWorkAlloc */
+    { 0x58fe5c, 0x2c420, 1, 1 }, /* g_MovieMemDataAlloc */
+    { 0x58fe60, 0x2c440, 1, 1 }, /* g_MovieMemWork */
+    { 0x591eb4, 0x2c460, 1, 1 }, /* g_MovieCdReqBuf */
+    { 0x591eb8, 0x2c480, 1, 1 }, /* g_MovieCdLastSectorBuf */
+    { 0x591ebc, 0x2c4a0, 1, 1 }, /* g_MovieCdReqMode */
+    { 0x595f50, 0x2c4c0, 1, 1 }, /* g_CdReadBuffer */
+    { 0x595f5c, 0x2c4e0, 1, 1 }, /* g_CdSavedReadBuffer */
+    { 0x595f64, 0x2c500, 1, 1 }, /* g_CdTaskGroup */
+    { 0x595f68, 0x2c520, 1, 1 }, /* g_CdPackedSizes */
+    { 0x595f6c, 0x2c540, 1, 1 }, /* g_CdHddInstallTable */
+    { 0x5979c8, 0x2c560, 1, 1 }, /* g_HddReadReqBuf */
+    { 0x5979e8, 0x2c580, 1, 1 }, /* g_HddVerifyResults */
+    { 0x5979ec, 0x2c5a0, 1, 1 }, /* g_HddVerifyMarks */
+    { 0x597a10, 0x2c5c0, 1, 1 }, /* g_SaMenuCurRecord */
+    { 0x597a20, 0x2c5e0, 1, 1 }, /* g_SaMenuShownList */
+    { 0x597a28, 0x2c600, 1, 1 }, /* g_SaMenuCurRecordOffset */
+    { 0x597e30, 0x2c620, 1, 1 }, /* g_SaMenuValueSlots */
+    { 0x597e38, 0x2c640, 8, 1 }, /* g_SaTaskGroups */
+    { 0x65ad30, 0x2c690, 512, 1 }, /* g_YiRenderSortBuckets */
+    { 0x65ff74, 0x2d6a0, 1, 1 }, /* g_MsBtlReadSoundBank */
+    { 0x65ff88, 0x2d6c0, 3, 57 }, /* g_MsAtelRegistry */
+    { 0x661914, 0x2d870, 1, 1 }, /* g_MsAtelCamScript */
+    { 0x661918, 0x2d890, 1, 1 }, /* g_MsAtelCamRequestTable */
+    { 0x661920, 0x2d8b0, 1, 58 }, /* g_MsBtlDummyChr */
+    { 0x662570, 0x2e540, 1, 1 }, /* g_MsBtlChrMemBase */
+    { 0x662574, 0x2e560, 1, 1 }, /* g_MsBtlMonTable */
+    { 0x662578, 0x2e580, 1, 1 }, /* g_MsBtlChrWeaponMem */
+    { 0x6625e0, 0x2e5a0, 1, 1 }, /* g_BtlItemMem */
+    { 0x662614, 0x2e5c0, 1, 1 }, /* g_MsEventEffectOverlay */
+    { 0x66261c, 0x2e5e0, 1, 1 }, /* g_MsDebugEffectScript */
+    { 0x662624, 0x2e600, 1, 1 }, /* g_MsEtEffectBuf */
+    { 0x662d1c, 0x2e620, 1, 1 }, /* g_BtlNumbers */
+    { 0x662d20, 0x2e640, 1, 1 }, /* g_BtlNumberList */
+    { 0x662d24, 0x2e660, 1, 1 }, /* g_BtlNumberTail */
+    { 0x662d28, 0x2e680, 1, 1 }, /* g_BtlSpecialMem */
+    { 0x662d30, 0x2e6a0, 17, 59 }, /* g_BtlMenuText */
+    { 0x662e00, 0x2e7c0, 1, 1 }, /* g_MsFieldItemTable0 */
+    { 0x662e08, 0x2e7e0, 1, 1 }, /* g_MsFieldItemTable1 */
+    { 0x662e10, 0x2e800, 1, 1 }, /* g_KernelImportant */
+    { 0x662e18, 0x2e820, 1, 1 }, /* g_WeaponNameTable */
+    { 0x662e20, 0x2e840, 16, 60 }, /* g_SepTransQueue */
+    { 0x662fe4, 0x2e950, 1, 1 }, /* g_BtlMemCheckBuf */
+    { 0x662fe8, 0x2e970, 1, 1 }, /* g_BtlRegMotion */
+    { 0x662ff0, 0x2e990, 1, 1 }, /* g_Sep3dList */
+    { 0x663000, 0x2e9b0, 16, 61 }, /* g_MsSEP3DNodeTable */
+    { 0x6632b0, 0x2ec40, 1, 1 }, /* g_TODmaChannel */
+    { 0x6632b4, 0x2ec60, 1, 1 }, /* g_TOPktBuf */
+    { 0x6632b8, 0x2ec80, 1, 1 }, /* g_TOPktBufEnd */
+    { 0x6632bc, 0x2eca0, 1, 1 }, /* g_TOPktBuffKickLimit */
+    { 0x6632c0, 0x2ecc0, 1, 1 }, /* g_TOPktCursor */
+    { 0x667640, 0x2ece0, 8, 62 }, /* g_TOMsgWindowBufA */
+    { 0x667ec0, 0x2f930, 8, 62 }, /* g_TOMsgWindowBufB */
+    { 0x668740, 0x30580, 8, 1 }, /* D_00668740 */
+    { 0x669ae0, 0x305d0, 8, 1 }, /* g_TOMsgSelects */
+    { 0x669b00, 0x30620, 256, 63 }, /* g_TOMacroCmdBufA */
+    { 0x66a300, 0x31630, 256, 63 }, /* g_TOMacroCmdBufB */
+    { 0x66ab00, 0x32640, 256, 1 }, /* D_0066AB00 */
+    { 0x66af00, 0x32e50, 16, 1 }, /* g_TOMacroDic */
+    { 0x66af40, 0x32ee0, 1, 1 }, /* g_TOMacroDicFile */
+    { 0x66af48, 0x32f00, 8, 64 }, /* g_TOWindowBufA */
+    { 0x66b228, 0x332d0, 8, 64 }, /* g_TOWindowBufB */
+    { 0x66b508, 0x336a0, 10, 1 }, /* g_TOWindows */
+    { 0x66b530, 0x33700, 5, 65 }, /* g_TOFonts */
+    { 0x66b584, 0x33790, 1, 1 }, /* g_TOTextureImage */
+    { 0x66b588, 0x337b0, 1, 1 }, /* g_TOIconTexAdrs */
+    { 0x66b58c, 0x337d0, 1, 1 }, /* g_TOStrTexAdrs */
+    { 0x66b590, 0x337f0, 1, 1 }, /* g_TOMenuTexAdrs */
+    { 0x66b594, 0x33810, 1, 1 }, /* g_TOBtlMenuTexAdrs */
+    { 0x66b598, 0x33830, 1, 1 }, /* g_TOClutPackAdrs */
+    { 0x68eee8, 0x33850, 8, 66 }, /* g_TOMessageWindowBufA */
+    { 0x68efc8, 0x339a0, 8, 66 }, /* g_TOMessageWindowBufB */
+    { 0x68f0a8, 0x33af0, 10, 1 }, /* D_0068F0A8 */
+    { 0x68f420, 0x33b50, 1, 1 }, /* g_TOCdLib */
+    { 0x68f424, 0x33b70, 1, 1 }, /* g_TOMovieMsgWorkBase */
+    { 0x68f42c, 0x33b90, 1, 1 }, /* g_TOMovieMsgImageBuf */
+    { 0x68f434, 0x33bb0, 1, 1 }, /* g_TOMovieMsgPktBuf */
+    { 0x690268, 0x33bd0, 8, 1 }, /* g_TkMenuSceneBankTable */
+    { 0x6902c0, 0x33c20, 32, 1 }, /* g_TOBtlCtbWindowPtrs */
+    { 0x690340, 0x33d30, 32, 67 }, /* g_TOBtlCtbWindowEntries */
+    { 0x692458, 0x34140, 2, 68 }, /* g_TOBtlSimpleHelpMes */
+    { 0x692560, 0x34180, 4, 69 }, /* g_TOBtlInfoWinMesPopups */
+    { 0x692678, 0x341f0, 1, 70 }, /* g_TOBtlAuronLimitWin */
+    { 0x692cf0, 0x34220, 1, 1 }, /* g_TOMenuDBuffDc */
+    { 0x693360, 0x34240, 1, 1 }, /* g_TOMenuWorldMapTask */
+    { 0x693848, 0x34260, 1, 1 }, /* g_TkMn2DrawEndMax */
+    { 0x69384c, 0x34280, 1, 1 }, /* g_TkMn2DrawCursor */
+    { 0x693850, 0x342a0, 1, 1 }, /* g_TkMn2DrawBase */
+    { 0x693860, 0x342c0, 6, 1 }, /* g_TkMenuStatusPageWindowTasks */
+    { 0x693878, 0x34300, 1, 1 }, /* g_TkMenuStatusMainWindow */
+    { 0x693aa8, 0x34320, 1, 1 }, /* g_TkMenuEquipWeaponWindow */
+    { 0x693b78, 0x34340, 1, 1 }, /* g_TkMenuSummonWindow */
+    { 0x693b7c, 0x34360, 1, 1 }, /* g_TkMenuSummonStatusWindow */
+    { 0x693b80, 0x34380, 1, 1 }, /* g_TkMenuSummonGrowWindow */
+    { 0x693b84, 0x343a0, 1, 1 }, /* g_TkMenuSummonWindow2 */
+    { 0x693c50, 0x343c0, 1, 1 }, /* g_TkMenuLimitWindow */
+    { 0x693c54, 0x343e0, 1, 1 }, /* g_TkMenuLimitModeWindow */
+    { 0x693d58, 0x34400, 1, 1 }, /* g_MenuKaizouWeaponWindow */
+    { 0x693d5c, 0x34420, 1, 1 }, /* g_MenuKaizouItemWindow */
+    { 0x693d60, 0x34440, 1, 1 }, /* g_MenuKaizouWeaponList */
+    { 0x693e3c, 0x34460, 1, 1 }, /* g_TkMenuNameEntryHelp */
+    { 0x693e40, 0x34480, 1, 1 }, /* g_TkMenuNameEntryWindow */
+    { 0x693f64, 0x344a0, 1, 1 }, /* g_TkMenuConfigWindows */
+    { 0x693f70, 0x344c0, 1, 1 }, /* g_TkMenuConfigRowList */
+    { 0x693fd0, 0x344e0, 1, 1 }, /* g_MenuWShopListWindow */
+    { 0x693fd4, 0x34500, 1, 1 }, /* g_MenuWShopSubWindow1 */
+    { 0x693fd8, 0x34520, 1, 1 }, /* g_MenuWShopBuyWindow */
+    { 0x693fdc, 0x34540, 1, 1 }, /* g_MenuWShopSellWindow */
+    { 0x693fe0, 0x34560, 1, 1 }, /* g_TkMenuWShopSubWindow4 */
+    { 0x694088, 0x34580, 1, 1 }, /* g_MenuWShopAbilityPriceTable */
+    { 0x69408c, 0x345a0, 1, 1 }, /* g_MenuWShopStockTable */
+    { 0x694090, 0x345c0, 1, 1 }, /* g_MenuWShopWeaponTable */
+    { 0x694118, 0x345e0, 1, 1 }, /* g_TkMenuIShopPriceTable */
+    { 0x69411c, 0x34600, 1, 1 }, /* g_TkMenuIShopStockTable */
+    { 0x694120, 0x34620, 1, 1 }, /* g_TkMenuIShopGilWindow */
+    { 0x694124, 0x34640, 1, 1 }, /* g_TkMenuIShopSelWindow */
+    { 0x694128, 0x34660, 1, 1 }, /* g_TkMenuIShopSellListWindow */
+    { 0x69412c, 0x34680, 1, 1 }, /* g_TkMenuIShopBuyWindow */
+    { 0x694130, 0x346a0, 1, 1 }, /* g_TkMenuIShopSellWindow */
+    { 0x69a608, 0x346c0, 1, 1 }, /* g_TkMenuTutoBuffer */
+    { 0x69a60c, 0x346e0, 1, 1 }, /* g_MenuTutoSaveBackupPtr */
+    { 0x69a640, 0x34700, 1, 1 }, /* D_0069A640 */
+    { 0x69a644, 0x34720, 1, 1 }, /* g_TkMenuSaveFileWindow */
+    { 0x69a648, 0x34740, 1, 1 }, /* g_TkMenuSaveMesWindow */
+    { 0x69a64c, 0x34760, 1, 1 }, /* g_TkMenuSaveChoiceWindow */
+    { 0x69a658, 0x34780, 1, 1 }, /* g_TkMenuSaveLoadSubWindow */
+    { 0x69a7d0, 0x347a0, 1, 1 }, /* g_TkMenuSaveSubCmdWindow */
+    { 0x69a7f4, 0x347c0, 1, 1 }, /* g_TkMenuMainSaTask */
+    { 0x69a808, 0x347e0, 25, 1 }, /* g_TkMenuMainMenus */
+    { 0x69a880, 0x348c0, 32, 73 }, /* g_TkMenuMainWindows */
+    { 0x69bb88, 0x365d0, 1, 1 }, /* g_TOMenuMainWindowTask */
+    { 0x69bb8c, 0x365f0, 1, 1 }, /* TkMenuHelpMessage */
+    { 0x69bb90, 0x36610, 1, 1 }, /* g_TkMenuHelpMessagePtr */
+    { 0x69bcd8, 0x36630, 1, 1 }, /* g_TkMenuPacketBase */
+    { 0x69bcdc, 0x36650, 1, 1 }, /* g_TkMenuPacketPtr */
+    { 0x69bce0, 0x36670, 1, 1 }, /* g_TkMenuMainCmdWindow */
+    { 0x69be40, 0x36690, 1, 1 }, /* g_TkMenuItemGearWindow */
+    { 0x69be58, 0x366b0, 1, 1 }, /* g_TkMenuItemListWindow */
+    { 0x69be5c, 0x366d0, 1, 1 }, /* g_TkMenuItemImportantWindow */
+    { 0x69be60, 0x366f0, 1, 1 }, /* g_TkMenuItemTargetWindow */
+    { 0x69be64, 0x36710, 1, 1 }, /* g_TkMenuItemNameEntryWindow */
+    { 0x69bf20, 0x36730, 2, 33 }, /* g_SqsIopRpcClient */
+    { 0x69c8f4, 0x367c0, 1, 1 }, /* g_SqsStandbyEndFunc */
+    { 0x6a3190, 0x367e0, 16, 1 }, /* g_ReadChgNamePatterns */
+    { 0x6a31d0, 0x36870, 16, 1 }, /* g_ReadChgNameReplacements */
+    { 0x6a3604, 0x36900, 1, 1 }, /* lpamng */
+    { 0x6a3610, 0x36920, 1, 74 }, /* g_AbmapPppMng */
+    { 0x6a3690, 0x369d0, 1, 76 }, /* g_AbmapHeapMgr */
+    { 0x6a38f0, 0x36a40, 1, 1 }, /* g_AbmapExcelTable */
+    { 0x6a38f4, 0x36a60, 1, 1 }, /* g_AbmapSphereParams */
+    { 0x6a38f8, 0x36a80, 1, 1 }, /* g_AbmapOef */
+    { 0x6a3900, 0x36aa0, 2, 1 }, /* g_AbmapGifPackets */
+    { 0x6a391c, 0x36ac0, 1, 1 }, /* g_AbmapMenuState */
+    { 0x6a3920, 0x36ae0, 1, 1 }, /* ppvMng */
+    { 0x6a3924, 0x36b00, 1, 1 }, /* g_PppCurrentHeapMgr */
+    { 0x6a3bc8, 0x36b20, 1, 1 }, /* g_pppSlotCallbackTable */
+    { 0x6a3bcc, 0x36b40, 1, 1 }, /* g_pppPacketPtr */
+    { 0x6e3bd0, 0x36b60, 128, 74 }, /* g_pppFpSlotTable */
+    { 0x6e7bd0, 0x3bb70, 1, 76 }, /* g_pppFpHeapMgr */
+    { 0x6e7bfc, 0x3bbe0, 1, 1 }, /* g_pppFpPdt */
+    { 0x6e7c00, 0x3bc00, 128, 77 }, /* g_pppFpAttachments */
+    { 0x6ea790, 0x3e810, 1, 78 }, /* D_006EA790 */
+    { 0x6ea8a0, 0x3e9c0, 2, 1 }, /* g_OpOef2StreamCueRefs */
+    { 0x6eacb0, 0x3e9e0, 256, 74 }, /* g_OpPartSlots */
+    { 0x6f2cb0, 0x489f0, 1, 76 }, /* g_OpPartHeapMgr */
+    { 0x6f2fe0, 0x48a60, 128, 79 }, /* g_OpTimedCallbacks */
+    { 0x6f37e0, 0x49a70, 8, 80 }, /* D_006F37E0 */
+    { 0x6f3960, 0x49b40, 66496, 0 }, /* g_OpOtBucketMain */
+    { 0x703e20, 0x59f10, 1, 81 }, /* g_OpusHandlePool */
+    { 0x703f20, 0x5a0e0, 1, 82 }, /* g_OpScratchStack */
+    { 0x764130, 0x5a1f0, 1, 82 }, /* g_OpSprTailStack */
+    { 0x764430, 0x5a300, 1, 83 }, /* g_OpOef2CueRing */
+    { 0x764740, 0x5a820, 1, 84 }, /* g_OpOef2TexClutOvlSet */
+    { 0x764a30, 0x5ab80, 1, 93 }, /* g_OpusResidentStorage */
+    { 0x788b30, 0x83cd0, 3, 94 }, /* g_TkThreadParams */
+    { 0x78ac20, 0x83dc0, 1, 94 }, /* g_TkBGThreadParams */
+    { 0x78ac60, 0x83e20, 2, 1 }, /* g_TkBgThreadFuncs */
+    { 0x78acb0, 0x83e40, 3, 1 }, /* g_TkThreadFuncs */
+    { 0x78ba4c, 0x83e70, 1, 1 }, /* g_SndFoot3dCtrl */
+    { 0x78ba50, 0x83e90, 1, 1 }, /* g_SndEventSoundTable */
+    { 0x78bc40, 0x83eb0, 2, 33 }, /* g_PadRpcClients */
+    { 0x78bc90, 0x83f40, 8, 95 }, /* g_PadSlots */
+    { 0x78c000, 0x84090, 1, 33 }, /* g_McRpcClient */
+    { 0x78c028, 0x840e0, 1, 1 }, /* g_McInfoTypePtr */
+    { 0x78c02c, 0x84100, 1, 1 }, /* g_McInfoFreePtr */
+    { 0x78c030, 0x84120, 1, 1 }, /* g_McInfoFormatPtr */
+    { 0x78c080, 0x84140, 1, 96 }, /* g_McDescParam */
+    { 0x78c0b0, 0x84190, 1, 97 }, /* g_McNameParam */
+    { 0x78c500, 0x845c0, 1, 98 }, /* g_McReadCompletion */
+    { 0x78d600, 0x84670, 1, 1 }, /* g_CdCallback */
+    { 0x78d604, 0x84690, 1, 1 }, /* g_CdPowerOffCallback */
+    { 0x78d618, 0x846b0, 1, 94 }, /* g_CdCallerThreadParam */
+    { 0x78d648, 0x84710, 1, 94 }, /* g_CdCallbackThreadParam */
+    { 0x78d898, 0x84770, 64, 99 }, /* D_0078D898 */
+    { 0x78e498, 0x85580, 1, 100 }, /* D_0078E498 */
+    { 0x78e530, 0x85690, 64, 102 }, /* g_CdChannels */
+    { 0x791e80, 0x86ea0, 1, 103 }, /* g_TtyQueue */
+    { 0x792398, 0x86ed0, 1, 104 }, /* g_SifCmdState */
+    { 0x793d40, 0x86f20, 1, 105 }, /* g_SifRpcState */
+    { 0x795100, 0x86f80, 1, 106 }, /* g_FioCallbacks */
+    { 0x795340, 0x86fa0, 1, 33 }, /* D_795340 */
+    { 0x2000088, 0x86ff0, 1, 1 }, /* 0x02000088 */
+    { 0x2008250, 0x87010, 1, 108 }, /* D_2008250 */
 };
 const u32 ffxObjectCount = 450;
-const u32 ffxObjectBytes = 0x87dd0;
+const u32 ffxObjectBytes = 0x87d50;
 
 extern void Native_100a_Echo(void);
 extern void Native_100b_ShiftLeft15(void);
