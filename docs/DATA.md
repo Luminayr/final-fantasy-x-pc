@@ -75,6 +75,6 @@ The generated files are the same for all hosts. New code must keep it so: no bit
 - Views of a structure with fixed offsets (`u8 pad[0x1FF8]`, `p + 0x14`, `id * 0xC50`) are wrong if the structure has pointers.
   `gen_data.py` reports a cast of a variable to such a view, but not one of a pointer that was passed around; the tools above
   find most of those.
-- `D_00370918` is declared as bytes. From `0x370958` its range holds a second table of particle operations, which no compiled
-  code names. If an overlay uses it, it needs a declaration.
-- Overlays are not compiled yet. Their own data, and their declarations of these variables, have not been checked.
+- `D_00370918` is declared as bytes. From `0x370958` its range holds a second table of particle operations, which no code
+  names, in the game or in an overlay.
+- The overlays' own data is not converted: they read it as it is on the disc, with 32-bit pointers. See [OVERLAYS.md](OVERLAYS.md).

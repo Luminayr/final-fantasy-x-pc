@@ -62,7 +62,8 @@ buffer. A host renderer replaces these packets.
 - VU0 assembly in the model drawers uses fixed offsets into `ModelRenderScratch`.
 - `P1MdSpr`, `P1MdSprTex`, `P1MdSprExt` (`overlays/p1_md_vu0.h`) and `ModelRenderScratch` describe the same scratchpad block. Their
   layouts differ once pointers have 8 bytes, so the p1 model renderers need one common type.
-- Overlay code that steps through structures by a constant, such as `idx * 0x30`, `<< 8` or `* 0x150`, is wrong if the structure has pointers.
+- Overlay code steps through structures by constants, such as `idx * 0x30`, `<< 8` or `* 0x150`. The port therefore keeps the PS2 layout in
+  the memory of overlays and in the structures of the game that they share: [OVERLAYS.md](OVERLAYS.md).
 
 **Vectors on the stack.** Many functions write a whole quadword to a vector. The EE compiler gives every array and every variable whose
 address is taken a slot of 16 bytes, so `float v[3]`, or even `float value`, is large enough there and too small elsewhere. Such a local
@@ -75,8 +76,8 @@ of the VU0 helpers do the same; plain C expressions do not.
 not depend on them. To test it, build once with `-ftrivial-auto-var-init=zero` and once with `=pattern`, run both with the same pad
 script and `--clock`, and compare the logs. `tools/compare_builds.py` finds the source file that makes the difference.
 
-**Overlay addresses.** `ovl_09246_24f8.c` and `ovl_09317_32e0.c` build addresses from `0x01B00000` plus an offset. A host needs symbols.
-All battle overlays load at that address, and many define functions with the same name, so each one needs its own scope.
+**Overlay addresses.** `ovl_09246_24f8.c` and `ovl_09317_32e0.c` build addresses from `0x01B00000` plus an offset. The port
+reads overlays to that place in `ffxImage`. Many define functions with the same name; see "Names" in [OVERLAYS.md](OVERLAYS.md).
 
 **Values that lose the upper half.** ATEL variables and registers (`intRegs`) are 32-bit, so a script that saves an address there cuts it.
 `Ch_ModelGet*Ptr` stores 32-bit distances in `OmdH.va` and `OmdH.na`.
@@ -139,6 +140,9 @@ The code keeps this behaviour because it matches the binary. A port can fix it.
 | `SaMovPackDecodedToU8` | packs twice the size of a macroblock; the rest overwrites the first reference block |
 | `task_create_asm` | stops in an endless loop if no slot is free. The C version traps |
 | overlay 09235 | passes the character number `g_RcefMainCaster` to `rcefBindEffDrawOff` and `rcefBindEffDrawOn`, which take a `Chr *` |
+| overlays 09559, 09655, 09711, 09712 (Delta Attack) | `scene_targets_set_draw_situation` passes the character to a function that wants the actor, so it sets a byte in low memory instead of the character's |
+| overlay 09088 (effect 44, which no command uses) | its table of particle operations has entries of 60 bytes instead of 40, so the game calls data |
+| overlay 09230 (Blast Punch) | puts a particle's node into a list again without taking it out. With a short movement of the actor the list becomes a ring, and the effect hangs |
 | `MsGetScreenData` | never writes its fifth argument |
 | `MsScaleAboutPoint` | without a centre it uses a left-over VU register; the only caller passes a centre |
 

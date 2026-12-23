@@ -16,6 +16,8 @@
 | `--clock TIME` | | fixed date and time. The game seeds its random numbers from the clock |
 | `--frames N`, `--vsyncs N` | | stop after so many swaps of the display buffer, or vertical blanks |
 | `--check-heap` | | walk the main heap at every vertical blank and stop when it is broken |
+| `--effects LIST` and others | | run effects outside the story; see [OVERLAYS.md](OVERLAYS.md) |
+| `--lose-battle` | | the party dies at `--effect-start` |
 | `--hang SECONDS` | | abort with a report if no vertical blank happens for so long (30; 0: never) |
 
 The log goes to standard error. Each line begins with the number of vertical blanks. It names the first use of every stub and
@@ -94,7 +96,7 @@ Each logs its first call and is counted.
 | DMA from the GS, `sceGsExecStoreImage` | pictures read back from the screen are black |
 | IPU commands and DMA | movies run for their full length, but every picture ends at once and is empty |
 | sound driver, `sceSifSetDma` | nothing is heard. Every voice, piece of music and stream has ended at the next vertical blank, so scripts that wait for speech go on too early |
-| **effect overlays** (`overlay.c`) | spells, overdrives, monster attacks and some event effects are programs of their own on the disc, in EE code. The stand-in reports "ready" and "ended" to the game. The effect's own logic (camera, motion, timing, its own damage calls) does not happen. The Game Over screen is such a program too: after a lost battle the game starts it again and again, and does not go on |
+| effect overlays, only with `-DFFX_OVERLAYS=OFF` (`overlay.c`) | the stand-in reports "ready" and "ended" to the game; the effect's own logic does not happen. After a lost battle the game starts Game Over again and again, and does not go on. Normally all 584 overlays run their own code: [OVERLAYS.md](OVERLAYS.md) |
 | hard disk, `host0:`, `fopen` | absent, as on a retail console without them |
 | `sceMcFormat`, `sceMcSetFileInfo` | refused; dates and attributes are not kept |
 | functions of the development kit (`devkit.c`) | return 0. Not on the disc |
@@ -107,6 +109,9 @@ flushes, the handler for the power button.
 `python3 tests/smoke.py build/ffx` (also `ctest --test-dir build`) starts a new game with `tests/new_game.pad` and checks that the
 program passes the known events in order: logos, title, Dream Zanarkand, stadium, highway, two battles, the scene after them. It
 takes about a minute with an optimized build. `--short` stops in Dream Zanarkand. Without `FFX_DISC` it is skipped (exit code 77).
+
+`tests/game_over.py` loses a battle, and `tests/effects.py` runs every effect overlay; see [OVERLAYS.md](OVERLAYS.md). The second takes
+about a quarter of an hour.
 
 ## Not tested
 
