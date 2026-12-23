@@ -67,4 +67,20 @@ typedef unsigned int u_long128 __attribute__((mode(TI)));
 #define HOST_ONLY(x...) x
 #define NO_RESULT return 0
 
+/* EE_DIV(a, b): a float division whose divisor can be zero. The EE has no infinity and no NaN: x / 0 and 0 / 0 give the
+ * largest number with the sign of the operands, and the game counts on it (that number times 0 is 0 again). On the PS2 the
+ * macro is a plain a / b. */
+#define EE_DIV(a, b) eeDiv(a, b)
+static inline float eeDiv(float a, float b)
+{
+    int x, y;
+
+    if (b != 0.0f) {
+        return a / b;
+    }
+    __builtin_memcpy(&x, &a, 4);
+    __builtin_memcpy(&y, &b, 4);
+    return (x ^ y) < 0 ? -3.40282346638528859812e+38f : 3.40282346638528859812e+38f;
+}
+
 #endif /* COMMON_H */

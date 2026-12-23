@@ -176,7 +176,7 @@ void yiRender_setfogparam(Sys597F00 *s)
     float far_f = f * s->f6837C;
     float near_f = f * s->f68378;
 
-    s->f68380 = -(255.0f / (far_f - near_f));
+    s->f68380 = -EE_DIV(255.0f, far_f - near_f);
     s->f68384 = 255.0f - s->f68374;
     s->f68388 = -near_f;
     s->w6838C = 0;
@@ -1217,7 +1217,7 @@ void yiRender_draw(void *p, int v)
                 node->prev = 0;
             }
         } else {
-            int k = (int)((node->z - zmin) / range * 512.0f);
+            int k = (int)(EE_DIV(node->z - zmin, range) * 512.0f);
             R778Node **slot;
             R778Node *b;
 

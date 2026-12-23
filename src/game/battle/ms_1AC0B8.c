@@ -155,7 +155,7 @@ float MsRotTransPers(s32 *dst, float *m, float *v, int unusedMode)
     dst[1] = (s32)(out[1] * 16.0);
     dst[3] = (s32)out[3];
     dst[2] = (s32)out[2];
-    return 1.0f / out[3];
+    return EE_DIV(1.0f, out[3]);
 }
 
 void MsRotMatrixX(float *dst, float *src, float a)

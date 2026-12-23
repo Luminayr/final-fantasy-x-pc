@@ -550,7 +550,7 @@ void op_fog_param_set(void)
     e->f1C = 255.0f;
     e->f18 = -e->f4;
     e->f14 = 255.0f - e->fC;
-    e->f10 = -(255.0f / (e->f8 - e->f4));
+    e->f10 = -EE_DIV(255.0f, e->f8 - e->f4);
 }
 
 void op_et_tex_load_triger(int on)
