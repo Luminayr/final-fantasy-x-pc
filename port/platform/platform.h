@@ -16,6 +16,10 @@ typedef struct FfxOptions {
     unsigned int frames;       /* stop after this many swaps of the display buffer, 0: never */
     unsigned int vsyncs;       /* stop after this many vertical blanks, 0: never */
     int checkHeap;             /* walk the main heap at every vertical blank */
+    const char *effects;       /* run these effects in the first battle after effectStart: "3,5-9" */
+    int eventEffects;          /* as effects of an event, not of a character's command */
+    unsigned int effectStart;  /* vertical blank */
+    unsigned int effectTime;   /* vertical blanks until an effect must have ended */
     int hangSeconds;           /* report a hang after this time without a vertical blank, 0: never */
 } FfxOptions;
 extern FfxOptions ffxOptions;
@@ -49,6 +53,7 @@ void ffxCdVsync(void);
 void ffxSifVsync(void);
 void ffxPadVsync(void);
 void ffxWatchGame(void);
+void ffxEffectTest(void);
 
 /* ---- hardware (hardware.c) ---- */
 void ffxDmaStart(int channel, const void *data, u32 quadwords, int chain);

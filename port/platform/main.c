@@ -57,6 +57,10 @@ static void usage(void)
          "  --frames N         stop after N frames\n"
          "  --vsyncs N         stop after N vertical blanks\n"
          "  --check-heap       stop as soon as the list of heap blocks is broken\n"
+         "  --effects LIST     run these effects one after the other in a battle, see docs/OVERLAYS.md\n"
+         "  --event-effects    ... as those of an event\n"
+         "  --effect-start N   ... from vertical blank N\n"
+         "  --effect-time N    ... each for at most N vertical blanks              (7200)\n"
          "  --hang SECONDS     abort if no time passes for so long, 0: never       (30)");
 }
 
@@ -101,7 +105,8 @@ int main(int argc, char **argv)
     char *arguments[] = { name, 0 };
     int i;
 
-    ffxOptions = (FfxOptions){ getenv("FFX_DISC"), getenv("FFX_EXE"), getenv("FFX_CARD"), getenv("FFX_PAD"), 0, 0, 0, 0, 30 };
+    ffxOptions = (FfxOptions){ .disc = getenv("FFX_DISC"), .executable = getenv("FFX_EXE"), .card = getenv("FFX_CARD"),
+                               .padScript = getenv("FFX_PAD"), .effectTime = 7200, .hangSeconds = 30 };
     for (i = 1; i < argc; i++) {
         const char *a = argv[i];
 
@@ -121,6 +126,14 @@ int main(int argc, char **argv)
             ffxOptions.vsyncs = (u32)strtoul(value(argc, argv, &i), 0, 0);
         } else if (!strcmp(a, "--check-heap")) {
             ffxOptions.checkHeap = 1;
+        } else if (!strcmp(a, "--effects")) {
+            ffxOptions.effects = value(argc, argv, &i);
+        } else if (!strcmp(a, "--effect-start")) {
+            ffxOptions.effectStart = (u32)strtoul(value(argc, argv, &i), 0, 0);
+        } else if (!strcmp(a, "--effect-time")) {
+            ffxOptions.effectTime = (u32)strtoul(value(argc, argv, &i), 0, 0);
+        } else if (!strcmp(a, "--event-effects")) {
+            ffxOptions.eventEffects = 1;
         } else if (!strcmp(a, "--hang")) {
             ffxOptions.hangSeconds = atoi(value(argc, argv, &i));
         } else {
