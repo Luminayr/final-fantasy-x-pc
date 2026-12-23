@@ -1061,4 +1061,8 @@ struct ScriptWork {
     char data[0] __attribute__((aligned(16))); /* variable-length work area; the PS2 offset is 0xA0 */
 };
 
+/* The offsets are for structures with 32-bit pointers. No structure more than doubles with 64-bit pointers, so areas at
+ * twice the distance cannot overlap. pppCreatePObject reserves the memory with EVENT_TABLE_OFFSET. */
+#define WORK_OFFSET(offset) ((offset) * (int)(sizeof(void *) / 4))
+
 #endif /* FFX_TYPES_ATEL_H */

@@ -1520,45 +1520,37 @@ typedef struct Ke3BA0Key {
     ScriptWorkRef source;
 } Ke3BA0Key;
 
-typedef struct Ke3BA0Work {
-    u8 pad0[0x10];
-    float f10;
-    float f14;
-    float f18;
-    void *src;
-} Ke3BA0Work;
-
 void pppKeThPath(ScriptWork *base, Ke3BA0Key *k, T6_PrEnt *ctx)
 {
-    Ke3BA0Work *w = SLOT_WORK(Ke3BA0Work, base, ctx, 0);
+    KeThPath *w = SLOT_WORK(KeThPath, base, ctx, 0);
 
     if (base->frameTime == k->owner) {
-        w->f10 = k->f8;
-        w->f18 = k->f4;
-        w->f14 = k->fC;
-        w->src = (k->source.classIndex != SCRIPT_CLASS_NONE) ? scriptWorkRef(&k->source) : (void *)&g_KeLensDummy;
-        if (w->src == &g_KeLensDummy) {
-            w->src = 0;
+        w->r1 = k->f8;
+        w->r0 = k->f4;
+        w->dw = k->fC;
+        w->next = (k->source.classIndex != SCRIPT_CLASS_NONE) ? scriptWorkRef(&k->source) : (void *)&g_KeLensDummy;
+        if (w->next == (void *)&g_KeLensDummy) {
+            w->next = 0;
         }
     }
     if (g_pppUpdatePaused == 0) {
-        KeVu0CopyVecXYZ(w, &base->position.vector);
+        KeVu0CopyVecXYZ(w->pos, &base->position.vector);
     }
 }
 
 void pppKeThPathCon(ScriptWork *base, T6_PrEnt *ctx) {
-    WkwCw1C *w = SLOT_WORK(WkwCw1C, base, ctx, 0);
+    KeThPath *w = SLOT_WORK(KeThPath, base, ctx, 0);
 
-    w->w1C = 0;
-    w->wC = 0;
+    w->next = 0;
+    w->k = 0.0f;
 }
 
 void pppKeThPathLeaveRadiusCon(ScriptWork *base, T6_PrEnt *ctx)
 {
-    WkfCw1C *w = SLOT_WORK(WkfCw1C, base, ctx, 0);
+    KeThPath *w = SLOT_WORK(KeThPath, base, ctx, 0);
 
-    w->fC = 1.0f;
-    w->w1C = 0;
+    w->k = 1.0f;
+    w->next = 0;
 }
 
 void pppKeThResCon(ScriptWork *base, T6_PrEnt *ctx) {

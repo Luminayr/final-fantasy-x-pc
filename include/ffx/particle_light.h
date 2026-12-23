@@ -348,8 +348,8 @@ extern T6_ColMgr *ppvMng;
 /* Check SCRIPT_CLASS_NONE before resolving the reference. */
 #define SCRIPT_WORK_CLASS(ref) (&ppvMng->classes[(ref)->classIndex])
 
-/* A spawned child may differ from the first live object of its class. */
-#define SCRIPT_WORK_FIELD(object, ref) ((void *)((object)->data + (ref)->offset))
+/* A spawned child may differ from the first live object of its class. The offset is that of a property's work area. */
+#define SCRIPT_WORK_FIELD(object, ref) ((void *)((object)->data + WORK_OFFSET((ref)->offset)))
 
 /* Readers use the first live object. */
 static inline void *scriptWorkRef(const ScriptWorkRef *ref)

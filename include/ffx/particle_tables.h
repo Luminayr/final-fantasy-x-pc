@@ -16,14 +16,6 @@ extern char g_ReadDebugAssertFdValid[];
 typedef struct PtrTab3 { void *p[3]; } PtrTab3;
 extern PtrTab3 D_00573F88;
 
-typedef struct WkfCw1C {
-    u8 pad0[0xC];
-    float fC;
-    u8 pad10[0xC];
-    int w1C;
-} WkfCw1C;
-
-
 extern char g_OpDvdDebugPrintFmt[]; /* printf format of op_dvd_debug_print/op_dvd_debug_print2 */
 
 
