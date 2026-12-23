@@ -3,6 +3,8 @@
 #include "common.h"
 #include "ffx/menu_queue.h"
 #include "ffx/funcs_menu.h"
+#include "ffx/chr_cmd.h"
+#include "ffx/atel_chr_cmd.h"
 
 enum { MESSAGE_WINDOWS = 8, TEXT_BYTES = 160 };
 
@@ -100,6 +102,14 @@ void ffxReport(void)
     ffxLog("frames %u, vertical blanks %u", ffxFrameCount, ffxVsyncCount);
     ffxLog("event %d, map %d, battle status %d, movie mode %d", save->location.eventId, save->location.map,
            MsBattleGetStatus(), g_MovieMode);
+    for (i = 0; g_ChrPool && i < (u32)g_ChrPoolCount; i++) {
+        const Chr *c = &g_ChrPool[i];
+
+        if (c->active) {
+            ffxLog("%s %d at %.1f %.1f %.1f, motion %X", c == Sg_GetPlayer() ? "player: character" : "character", c->h00,
+                   c->position.value.x, c->position.value.y, c->position.value.z, c->vm.sequence);
+        }
+    }
     for (i = 0; i < sizeof(s_Waits) / sizeof(s_Waits[0]); i++) {
         if (s_Waits[i].vsync + 4 >= ffxVsyncCount) {
             ffxLog("an event script waits in function %04x", s_Waits[i].function);
