@@ -616,7 +616,9 @@ struct ChrEnt { /* size 0x30 */
     u8 pad10[4];
     float f14;
     s8 b18;
-    u8 pad19[0x17];
+    u8 pad19[7];
+    float clothOrigin[3];
+    u8 pad2C[4];
 };
 
 typedef struct { s32 w0, w4, w8; } Triple; /* DEBT(NAME) */

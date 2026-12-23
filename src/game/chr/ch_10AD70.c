@@ -1265,7 +1265,7 @@ void Ch_DrawMain(void)
         goto end; /* DEBT(GOTO): preserve ee-gcc CFG */
     }
 
-    func_002EF340(list, count, 4, Ch_CompareDrawOrder);
+    func_002EF340(list, count, sizeof(*list), Ch_CompareDrawOrder);
     for (i = 0; i < count - 1; i++) {
         ((Chr *)list[i])->drawNext = list[i + 1];
     }

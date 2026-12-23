@@ -138,20 +138,7 @@ void func_001067E0(s32 a, float x, float y, float z)
     Sg_LightSetDir(a, v);
 }
 
-typedef struct {
-    u8 pad0[0x194];
-    s8 b194;
-    u8 pad195[0x1EB];
-    V128 v380;
-    V128 v390;
-    V128 v3A0;
-    V128 v3B0;
-    V128 v3C0;
-    V128 v3D0;
-    V128 v3E0;
-} SgLight106810;
-
-void Sg_LightSetChr(SgLight106810 *p)
+void Sg_LightSetChr(Chr *p)
 {
     V128 v0;
     V128 v1;
@@ -161,16 +148,16 @@ void Sg_LightSetChr(SgLight106810 *p)
 
     sceVu0NormalLightMatrix(
         &g_SgLightDirMatrix,
-        (v0 = (f & 1) ? p->v3C0 : g_SgLightDir0, &v0),
-        (v1 = (f & 2) ? p->v3D0 : g_SgLightDir1, &v1),
-        (v2 = (f & 4) ? p->v3E0 : g_SgLightDir2, &v2)
+        (v0 = (f & 1) ? *(V128 *)p->lightDirections[0] : g_SgLightDir0, &v0),
+        (v1 = (f & 2) ? *(V128 *)p->lightDirections[1] : g_SgLightDir1, &v1),
+        (v2 = (f & 4) ? *(V128 *)p->lightDirections[2] : g_SgLightDir2, &v2)
     );
     sceVu0LightColorMatrix(
         &g_SgLightColorMatrix,
-        (v0 = (f & 1) ? p->v380 : g_SgLightColor0, &v0),
-        (v1 = (f & 2) ? p->v390 : g_SgLightColor1, &v1),
-        (v2 = (f & 4) ? p->v3A0 : g_SgLightColor2, &v2),
-        (v3 = (f & 8) ? p->v3B0 : g_SgLightAmbientColor, &v3)
+        (v0 = (f & 1) ? *(V128 *)p->lightColors[0] : g_SgLightColor0, &v0),
+        (v1 = (f & 2) ? *(V128 *)p->lightColors[1] : g_SgLightColor1, &v1),
+        (v2 = (f & 4) ? *(V128 *)p->lightColors[2] : g_SgLightColor2, &v2),
+        (v3 = (f & 8) ? *(V128 *)p->lightColors[3] : g_SgLightAmbientColor, &v3)
     );
 }
 

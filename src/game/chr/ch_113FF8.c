@@ -147,7 +147,7 @@ typedef struct ClothVert {
 
 typedef struct ClothMeshGroup {
     s8 pad0[8];
-    u16 *indices;
+    DISC_WORD(u16) indices;
     s8 padC[7];
     s8 fixed_count;
     s8 pad14[8];
@@ -159,27 +159,8 @@ typedef struct ClothMeshInfo {
     s8 pad0[0x18];
     u16 group_count;
     s8 pad1A[2];
-    ClothMeshGroup *groups;
+    DISC_WORD(ClothMeshGroup) groups;
 } ClothMeshInfo;
-
-typedef struct ClothWork {
-    ClothMeshInfo *info;
-    s8 pad4[4];
-    ClothVert *src_verts;
-    ClothVert *dst_verts;
-    s8 pad10[0x20];
-} ClothWork;
-
-typedef struct ClothModelHdr {
-    u8 pad0[6];
-    u16 cloth_count;
-} ClothModelHdr;
-
-typedef struct ChrClothView {
-    u8 pad0[0x1C8];
-    ClothWork *cloth_works;
-    ClothModelHdr *cloth_hdr;
-} ChrClothView;
 
 void Ch_ClothResetRelation(Chr *);
 
@@ -187,7 +168,6 @@ void Ch_ClothResetRelation(Chr *);
 void Ch_ClothReset2(void *a)
 {
     Chr *chr = a;
-    ChrClothView *cv = a;
     s32 pad;
     s32 i;
 
@@ -195,28 +175,28 @@ void Ch_ClothReset2(void *a)
         return;
     }
 
-    for (i = 0; i < cv->cloth_hdr->cloth_count; i++) {
-        ClothWork *slot = &cv->cloth_works[i];
-        ClothMeshInfo *info = slot->info;
+    for (i = 0; i < chr->hdr->h06; i++) {
+        ChrEnt *slot = &chr->ents[i];
+        ClothMeshInfo *info = (ClothMeshInfo *)slot->data;
         ClothVert *dst;
         s32 j;
 
         if (info->group_count == 0) {
             continue;
         }
-        dst = slot->dst_verts;
+        dst = slot->work0C;
         if (dst == 0) {
             return;
         }
         for (j = 0; j < info->group_count; j++) {
-            ClothMeshGroup *sub = &info->groups[j];
-            u16 *idx = sub->indices;
+            ClothMeshGroup *sub = &DISC_PTR(ClothMeshGroup, info->groups)[j];
+            u16 *idx = DISC_PTR(u16, sub->indices);
             s32 total = sub->vert_count + sub->fixed_count;
             s32 k;
 
             for (k = 0; k < sub->vert_count; k++) {
                 ClothVert *v = &dst[k + total];
-                dst[k] = slot->src_verts[*idx++];
+                dst[k] = ((ClothVert *)slot->positions)[*idx++];
                 v->x = v->y = v->z = 0.0f;
                 *(ClothVert *)((u8 *)v + (total << 4)) = dst[k];
             }
@@ -359,20 +339,22 @@ void Ch_ClothEnableGrav(Chr *chr, int v)
 }
 
 
+typedef struct ClothPin { float position[4]; s16 h10; u8 pad12[0xE]; } ClothPin;
+
 typedef struct ClothGrp {
     s16 h0;
     s16 h2;
     float f4;
-    u16 *idx;
-    s16 *springs;
+    DISC_WORD(u16) idx;
+    DISC_WORD(s16) springs;
     u8 pad10[2];
     s8 b12;
     s8 b13;
-    s16 *p14;
+    DISC_WORD(s16) p14;
     float f18;
     s16 h1C;
     s16 h1E;
-    struct { u8 pad0[0x10]; s16 h10; u8 pad12[0xE]; } *p20;
+    DISC_WORD(ClothPin) p20;
 } ClothGrp;
 
 typedef struct ClothInfoB {
@@ -380,18 +362,8 @@ typedef struct ClothInfoB {
     u8 pad2[0x16];
     u16 group_count;
     u8 pad1A[2];
-    ClothGrp *groups;
+    DISC_WORD(ClothGrp) groups;
 } ClothInfoB;
-
-typedef struct ClothWorkB {
-    ClothInfoB *info;
-    s8 pad4[4];
-    ClothVert *src_verts;
-    ClothVert *dst_verts;
-    s8 pad10[0x10];
-    float f20, f24, f28;
-    u8 pad2C[4];
-} ClothWorkB;
 
 typedef struct ClothCol {
     float f0;
@@ -408,7 +380,7 @@ typedef struct ClothHdrB {
     u8 pad8[0x24];
     u16 h2C;
     u8 pad2E[2];
-    ClothCol *cols;
+    DISC_WORD(ClothCol) cols;
 } ClothHdrB;
 
 void Sg_CreateVectorFromHV(void *out, float a, float b);
@@ -436,7 +408,7 @@ s32 Sg_ClothStep(Chr *chr)
     ClothVec4 v180;
     float pad190[16];
     float scale, wind, f27, f25, f23, dist, f28, f24, f20, damp, len;
-    ClothWorkB *work;
+    ChrEnt *work;
     ClothInfoB *info;
     int repeat;
     int soft;
@@ -529,8 +501,8 @@ s32 Sg_ClothStep(Chr *chr)
         for (i = 0; i < ((ClothHdrB *)chr->hdr)->cloth_count; i++) {
             ClothVert *verts;
 
-            work = &((ClothWorkB *)chr->ents)[i];
-            info = work->info;
+            work = &chr->ents[i];
+            info = (ClothInfoB *)work->data;
             if (info->group_count == 0) {
                 continue;
             }
@@ -539,9 +511,9 @@ s32 Sg_ClothStep(Chr *chr)
             if ((s32)(((s64)chr->flags.raw << 9) >> 32) & 1) {
                 v150.x = v150.y = v150.z = 0.0f;
             } else {
-                v150.x = work->f20 - m1[12];
-                v150.y = work->f24 - m1[13];
-                v150.z = work->f28 - m1[14];
+                v150.x = work->clothOrigin[0] - m1[12];
+                v150.y = work->clothOrigin[1] - m1[13];
+                v150.z = work->clothOrigin[2] - m1[14];
                 len = vu0_dot_xyz_vf4(&v150, &v150);
                 len = sqrtf(len);
                 if (f24 < len) {
@@ -573,12 +545,12 @@ s32 Sg_ClothStep(Chr *chr)
                     }
                 }
             }
-            work->f20 = m1[12];
-            work->f24 = m1[13];
-            work->f28 = m1[14];
+            work->clothOrigin[0] = m1[12];
+            work->clothOrigin[1] = m1[13];
+            work->clothOrigin[2] = m1[14];
             sceVu0InversMatrix(m0, m1);
             for (c = 0; c < ((ClothHdrB *)chr->hdr)->h2C; c++) {
-                col = &((ClothHdrB *)chr->hdr)->cols[c];
+                col = &DISC_PTR(ClothCol, ((ClothHdrB *)chr->hdr)->cols)[c];
                 cw = (ClothVec4 *)((u8 *)chr->p324 + c * 0x60);
 
                 sceVu0MulMatrix(m2, chr->rootBone.matrix10, BONE(col->hA));
@@ -598,9 +570,9 @@ s32 Sg_ClothStep(Chr *chr)
                 v170.z *= f20;
             }
             sceVu0InversMatrix(m3, BONE(info->h0));
-            verts = work->dst_verts;
+            verts = work->work0C;
             for (j = 0; j < info->group_count; j++) {
-                ClothGrp *grp = &info->groups[j];
+                ClothGrp *grp = &DISC_PTR(ClothGrp, info->groups)[j];
                 u16 *idx;
                 s16 *sp;
                 int type;
@@ -627,13 +599,13 @@ s32 Sg_ClothStep(Chr *chr)
                 k = 0;
                 Sg_MatrixApplyVec3((Vec4 *)wp, (Vec4 *)m0, (Vec4 *)wp);
                 for (; k < grp->b13; k++) {
-                    sceVu0MulMatrix(m2, m3, BONE(grp->p20[k].h10));
-                    sceVu0ApplyMatrix(&verts[grp->h1C + k], m2, &grp->p20[k]);
+                    sceVu0MulMatrix(m2, m3, BONE(DISC_PTR(ClothPin, grp->p20)[k].h10));
+                    sceVu0ApplyMatrix(&verts[grp->h1C + k], m2, &DISC_PTR(ClothPin, grp->p20)[k]);
                 }
                 total = grp->h1C + grp->b13;
-                idx = grp->idx;
+                idx = DISC_PTR(u16, grp->idx);
                 for (k = 0; k < grp->h0; k++) {
-                    verts[k] = work->src_verts[*idx++];
+                    verts[k] = ((ClothVert *)work->positions)[*idx++];
                 }
                 if (soft) {
                     for (k = grp->h0; k < grp->h1C; k++) {
@@ -648,7 +620,7 @@ s32 Sg_ClothStep(Chr *chr)
                         verts[k].z += v100.z;
                     }
                 }
-                sp = grp->springs;
+                sp = DISC_PTR(s16, grp->springs);
                 while ((type = *sp) != 0) {
                     int n = sp[1];
 
@@ -682,9 +654,9 @@ s32 Sg_ClothStep(Chr *chr)
                     v = &verts[k];
 
                     for (c = 0; c < grp->b12; c++) {
-                        int ci = grp->p14[c];
+                        int ci = DISC_PTR(s16, grp->p14)[c];
 
-                        col = &((ClothHdrB *)chr->hdr)->cols[ci];
+                        col = &DISC_PTR(ClothCol, ((ClothHdrB *)chr->hdr)->cols)[ci];
                         cw = (ClothVec4 *)((u8 *)chr->p324 + ci * 0x60);
 
                         if (col->h8 == 0) {
@@ -744,7 +716,7 @@ s32 Sg_ClothStep(Chr *chr)
                     vel = v + total;
                     prev = vel + total;
                     v->w = 1.0f;
-                    work->src_verts[*idx] = *v;
+                    ((ClothVert *)work->positions)[*idx] = *v;
                     vel->x = (v->x - prev->x) * damp;
                     vel->y = (v->y - prev->y) * damp;
                     vel->z = (v->z - prev->z) * damp;
@@ -771,7 +743,7 @@ s32 Sg_ClothStep(Chr *chr)
                     vel = v + total;
                     prev = vel + total;
                     v->w = 1.0f;
-                    work->src_verts[*idx] = *v;
+                    ((ClothVert *)work->positions)[*idx] = *v;
                     vel->x = (v->x - prev->x) * damp;
                     vel->y = (v->y - prev->y) * damp;
                     vel->z = (v->z - prev->z) * damp;

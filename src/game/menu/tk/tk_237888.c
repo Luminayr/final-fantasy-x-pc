@@ -926,15 +926,15 @@ extern char g_TkMn2WShopModelQueueName[];
 extern s32 g_TkMenuWShopPart0Size, g_TkMenuWShopPart4Size, g_TkMenuWShopPart2Size;
 int _tk_TOMenuCloseYesNoWindow(void) __asm__(PORT_SYMBOL("TOMenuCloseYesNoWindow"));
 
-void TkMenuCtrlWShop(Sub1C *t)
+void TkMenuCtrlWShop(Task *t)
 {
-    s32 *st_p = &t->f1C;
+    s32 *st_p = &t->control.step;
     int st;
 
     TOMenuGetControlPad();
     TOMenuGetControlPadRep();
     TOMenuGetControlPadTrg();
-    st = t->f1C;
+    st = t->control.step;
 again:
     switch (st) {
         case 0: {

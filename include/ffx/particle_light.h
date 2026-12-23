@@ -115,8 +115,6 @@ int func_002EF240(char *fmt, ...);
 
 /* ---- pppDrawShapeFieldAlloc ---- */
 /* DEBT(NAME): particle emitter views (0x27A078 family) */
-typedef struct T6_PLife { u8 pad0[0x10]; int start; int len; int start2; int len2; } T6_PLife;
-typedef struct T6_PObj { u8 pad0[8]; T6_PLife **life; int t; } T6_PObj;
 
 /* ---- pppFpPointLight ---- */
 /* DEBT(NAME): views used by the 0x278000 point-light emitters */

@@ -139,20 +139,19 @@ u16 *ope_md(ScriptThread *thread, u16 *op);
 
 void KeVecAddRandom(float *v, float *d, int mode);
 void KeVecScaleRandom(float *v, float *d, int mode);
-struct T6_PObj;
 struct T6_PSysB;
-void pppDrawShapeFieldCameraEmit(struct T6_PObj *o, PtEmitterB *k, T6_PrEnt *ctx);
-void pppDrawShapeFieldCameraRender(struct T6_PObj *o, PtEmitterB *k, T6_PrEnt *ctx, struct T6_PSysB *s);
+void pppDrawShapeFieldCameraEmit(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx);
+void pppDrawShapeFieldCameraRender(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx, struct T6_PSysB *s);
 
-void pppShapeCameraDisPosEmit(struct T6_PObj *o, PtEmitterB *k, T6_PrEnt *ctx);
-void pppDrawShapeCameraDisPosRender(struct T6_PObj *o, PtEmitterB *k, T6_PrEnt *ctx, struct T6_PSysB *s);
+void pppShapeCameraDisPosEmit(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx);
+void pppDrawShapeCameraDisPosRender(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx, struct T6_PSysB *s);
 void pppShapeCameraDisPosStep(PtEmitterB *e, PtOwnerB *o);
 
 struct T6_PSysW;
-void pppDrawShapeFieldEmit(struct T6_PObj *o, PtEmitter *k, T6_PrEnt *ctx);
-void pppDrawShapeFieldRender(struct T6_PObj *o, PtEmitter *k, T6_PrEnt *ctx, struct T6_PSysW *s);
-void pppDrawShapeFieldRevEmit(struct T6_PObj *o, PtEmitter *k, T6_PrEnt *ctx);
-void pppDrawShapeFieldRevRender(struct T6_PObj *o, PtEmitter *k, T6_PrEnt *ctx, struct T6_PSysW *s);
+void pppDrawShapeFieldEmit(ScriptWork *o, PtEmitter *k, T6_PrEnt *ctx);
+void pppDrawShapeFieldRender(ScriptWork *o, PtEmitter *k, T6_PrEnt *ctx, struct T6_PSysW *s);
+void pppDrawShapeFieldRevEmit(ScriptWork *o, PtEmitter *k, T6_PrEnt *ctx);
+void pppDrawShapeFieldRevRender(ScriptWork *o, PtEmitter *k, T6_PrEnt *ctx, struct T6_PSysW *s);
 void pppShapeFieldRevStep(PtEmitter *e, PtOwner *o);
 void pppDrawShapeFieldStep(PtEmitter *e, PtOwner *o);
 
