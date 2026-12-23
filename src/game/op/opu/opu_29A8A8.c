@@ -580,8 +580,7 @@ u16 *opu_unit_max(ScriptThread *th, u16 *pc) {
     ScriptSub *p = th->pool.slots.subs + th->pool.slots.count;
 
     for (; n > 0; n--, p++) {
-        u_long128 *tasks = &p->tasks.packed;
-        *tasks = 0;
+        OPUS_TASKS_CLEAR(p->tasks);
     }
     pc += 2;
     th->pool.slots.count = max;
@@ -1778,8 +1777,7 @@ void opu_dbg_draw_sprite(ScriptThread *th, ScriptSub *sub, u16 *target)
     func_002DA610(0, 0);
     {
         DmaChannel *ch = g_OpDmaGif;
-        u32 mask = 0x80000000U;
-        sceDmaSend(ch, (void *)((uptr)pkt - mask));
+        sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
     }
     func_002DA610(0, 0);
 }

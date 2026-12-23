@@ -3190,7 +3190,7 @@ u8 *op_md_draw_zbuf(OmdH *omdArg, OpMdDrawReq *reqArg, s32 zValArg, u32 alphaReg
     }
 
     op_gif_dma_wait();
-    sceDmaSend(g_OpDmaGif, (void *)((uptr)spr + (0x80000000U + offsetof(ModelGsScratch, setup))));
+    sceDmaSend(g_OpDmaGif, DMA_SCRATCHPAD_CHAIN(&((ModelGsScratch *)spr)->setup));
 
     prim = (OmdPrimH *)((u8 *)omd + omd->pa);
     vtxBuf = MODEL_RENDER(spr)->vertices;
@@ -3279,7 +3279,7 @@ next_prim:
     g_OpDrawStats.drawnTriangles += MODEL_RENDER(spr)->triangles;
     g_OpDrawStats.drawnQuads += MODEL_RENDER(spr)->quads;
     op_gif_dma_wait();
-    sceDmaSend(g_OpDmaGif, (void *)((uptr)spr + (0x80000000U + offsetof(ModelGsScratch, restore))));
+    sceDmaSend(g_OpDmaGif, DMA_SCRATCHPAD_CHAIN(&((ModelGsScratch *)spr)->restore));
     op_gif_dma_wait();
     tmp3 = g_OpScratchStackIdx;
     g_OpScratchStackIdx = tmp3 - 1;

@@ -51,8 +51,9 @@ enum {
 typedef union OpusTaskPCs {
     u16 *pc[OPUS_TASK_COUNT];
     sptr tagged[OPUS_TASK_COUNT];
-    u_long128 packed;
 } OpusTaskPCs;
+
+#define OPUS_TASKS_CLEAR(tasks) __builtin_memset(&(tasks), 0, sizeof(tasks))
 
 /* Commands attach one work buffer to a slot. Draw selector 3 releases
  * its particle slot through the pool callback instead of the script heap. */

@@ -260,8 +260,7 @@ u16 *opu_end(ScriptThread *th, u16 *pc)
     OpEffectStatus *e;
 
     if (th->taskIndex == 0) {
-        u_long128 *tasks = &sub->tasks.packed;
-        *tasks = 0;
+        OPUS_TASKS_CLEAR(sub->tasks);
         e = &owu_eff_status[sub->effectIndex];
         if (e->sub == sub && (e->key & 0xF0000000) == 0x40000000) {
             th->yieldTicks = 0x78;
@@ -842,8 +841,7 @@ found:
         *p = -1;
         sub = &o->slots.subs[id];
         {
-            u_long128 *tasks = &sub->tasks.packed;
-            *tasks = 0;
+            OPUS_TASKS_CLEAR(sub->tasks);
         }
         if (slotWorkPointer(sub) != 0) {
             if (sub->drawSelector != 3) {

@@ -2138,12 +2138,11 @@ void opus_chr_handles_clear(void) {
 u16 *opu_end_all(ScriptThread *h, u16 *pc)
 {
     ScriptSub *u;
-    u_long128 z = 0;
 
     h->listCursor = 0;
     u = h->sub;
     h->slotIndex = 0;
-    u->tasks.packed = z;
+    OPUS_TASKS_CLEAR(u->tasks);
     h->yieldTicks = 1;
     opus_end_all_sub(u->effectIndex);
     return 0;

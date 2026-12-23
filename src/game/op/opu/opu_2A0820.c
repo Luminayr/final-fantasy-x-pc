@@ -156,7 +156,7 @@ u16 *opu_unit_ex(ScriptThread *th, u16 *pc)
 u16 *opu_task(ScriptThread *th, u16 *pc)
 {
     ScriptSub *sub = th->sub;
-    u32 flag = (u32)((s16)th->flags & 0x8000) << 16;
+    uptr flag = (th->flags & 0x8000) ? OPUS_PC_SECOND_PASS : 0;
     u8 i = (th->flags & 0x3000) >> 12;
 
     if (i == 0) {
@@ -292,7 +292,7 @@ u16 *opu_unit_etc(ScriptThread *th, u16 *pc)
             int sh = s * (int)sizeof(ScriptSub);
             int task = redirect->task;
             ScriptSub *first = pool->slots.subs;
-            u32 mask = 0x80000000;
+            uptr mask = OPUS_PC_SECOND_PASS;
             int off = redirect->jump;
             ScriptSub *base = (ScriptSub *)((u8 *)first + sh);
             u8 *bp;
