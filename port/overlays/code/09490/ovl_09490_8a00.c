@@ -105,7 +105,7 @@ void animated_trail_draw_gated(AnimatedTrail *tr, EffectVec *basis, EffectVec *c
     }
 done_anim:
     draw = &D_01B00F20;
-    draw->matrix = mat0;
+    draw->matrix = EE_PUT(mat0);
     draw->secondMatrix = 0;
     if (Sg_GetCurExecFrames() != 0) {
         int h = tr->head + 1;
@@ -171,7 +171,7 @@ done_anim:
         }
 
         if (draw->color.channel[3] != 0) {
-            draw->packet = op_shape_draw((u8 *)EE_GET(ShapeAnimation *, tr->animation.data) + cur->offset, draw);
+            draw->packet = EE_PUT(op_shape_draw((u8 *)EE_GET(ShapeAnimation *, tr->animation.data) + cur->offset, draw));
         }
     }
 }

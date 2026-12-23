@@ -288,6 +288,6 @@ void dark_hellfire_draw_mesh_mtx(MeshModel *mesh, float *matrix)
     sceVu0MulMatrix(result, right, matrix);
     sceVu0MulMatrix(result, left, result);
     draw = mdcRequest(&EE_GET(ParticleScene9607 *, D_01B0BC98)->draw);
-    draw->matrix = result;
+    draw->matrix = EE_PUT(result);
     op1_md_draw((struct OmdH *)mesh, draw);
 }

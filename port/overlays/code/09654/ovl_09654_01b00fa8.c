@@ -252,7 +252,7 @@ void *zanmato_slice_target_mesh(void *a0, void *a1, void *a2, PartHdr *a3, EePtr
 
     ent = pkt->entries;
     for (i_mesh = 0; i_mesh < (s32)pkt->count; ent++, i_mesh++) {
-        PartHdr *part = (PartHdr *)ent->pkt;
+        PartHdr *part = (PartHdr *)EE_GET(unsigned char *, ent->pkt);
         cur_in = (u8 *)part + part->offset;
         rem_tris = part->num_tris;
 

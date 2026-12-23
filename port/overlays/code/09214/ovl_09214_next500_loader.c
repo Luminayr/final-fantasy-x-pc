@@ -52,13 +52,13 @@ void opus_ovl_boot_with_bank(int a)
     Oef2Hdr *h;
 
     if (g_OpDebugMode == 0) {
-        (&g_OpusHandlePool)->ovl = &D_01B0D960;
+        (&g_OpusHandlePool)->ovl = EE_PUT(&D_01B0D960);
     } else if (hw->h40 & 0x10) {
-        (&g_OpusHandlePool)->ovl = EE_GET(Oef2Hdr *, hw->wA8);
+        (&g_OpusHandlePool)->ovl = hw->wA8;
     } else {
-        (&g_OpusHandlePool)->ovl = &D_01B0D960;
+        (&g_OpusHandlePool)->ovl = EE_PUT(&D_01B0D960);
     }
-    h = (&g_OpusHandlePool)->ovl;
+    h = EE_GET(struct Oef2Hdr *, (&g_OpusHandlePool)->ovl);
     op_oef2_set2(h);
     op_oef2_set(h, D_01B78F10);
     opus_ovl_init(opu_init(1, op_oef2_a_get(h, 1, 0), h, end, 0x200, 0, a));

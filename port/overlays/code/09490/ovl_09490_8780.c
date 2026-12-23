@@ -48,7 +48,7 @@ void shape_draw_object_list_gated(ShapeInstance *arg0, float *arg1, s32 arg2)
 
     effect_copy_screen_camera_mtx(mat1, mat2);
     draw = &D_01B00F20;
-    draw->matrix = mat0;
+    draw->matrix = EE_PUT(mat0);
     draw->secondMatrix = 0;
 
     for (i = 0; i < arg2; i++, arg0++) {
@@ -90,6 +90,6 @@ void shape_draw_object_list_gated(ShapeInstance *arg0, float *arg1, s32 arg2)
             cur = ent;
         }
     draw_it:
-        draw->packet = op_shape_draw((u8 *)EE_GET(ShapeAnimation *, arg0->animation.data) + cur->offset, draw);
+        draw->packet = EE_PUT(op_shape_draw((u8 *)EE_GET(ShapeAnimation *, arg0->animation.data) + cur->offset, draw));
     }
 }

@@ -71,8 +71,8 @@ void *particle_anim_draw_zbias(ParticleAnimation *s, ShapeDrawParams *d, void *a
     D_01B02070[3][2] -= f0;
     sceVu0MulMatrix(D_01B02070, m1, D_01B02070);
     sceVu0MulMatrix(D_01B02030, m1, D_01B02030);
-    d->matrix = D_01B02030;
-    d->secondMatrix = D_01B02070;
+    d->matrix = EE_PUT(D_01B02030);
+    d->secondMatrix = EE_PUT(D_01B02070);
     s->timer -= 0x200;
     if (s->timer == 0) {
         ShapeFrame *f;
@@ -89,6 +89,6 @@ void *particle_anim_draw_zbias(ParticleAnimation *s, ShapeDrawParams *d, void *a
     d->color.channel[1] = s->g;
     d->color.channel[2] = s->b;
     d->color.channel[3] = (u8)(int)(s->alpha * 127.0f);
-    d->packet = a2;
+    d->packet = EE_PUT(a2);
     return op_shape_draw(EE_GET(void *, s->image), d);
 }

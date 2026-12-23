@@ -123,8 +123,8 @@ void stone_breath_particles_draw_task(P8Task *task)
     e = EE_GET(ScaledImpactParticle *, D_01B06D68);
     effect_copy_screen_camera_mtx(mat40, mat80);
     draw = &D_01B00720;
-    draw->matrix = matC0;
-    draw->secondMatrix = mat100;
+    draw->matrix = EE_PUT(matC0);
+    draw->secondMatrix = EE_PUT(mat100);
     sceVu0UnitMatrix(mat00);
 
     for (i = 0; i < D_01B06D70; i++, e++) {
@@ -205,7 +205,7 @@ void stone_breath_particles_draw_task(P8Task *task)
             if (e->stopOnLastFrame == 1 && e->motion.animation.playing == 0) {
                 e->active = 0;
             }
-            draw->packet = op_shape_draw((u8 *)anim + fr->offset, draw);
+            draw->packet = EE_PUT(op_shape_draw((u8 *)anim + fr->offset, draw));
         }
         active++;
     }

@@ -100,7 +100,7 @@ done_anim:
     {
         TrailPoint4 *dst = trailPosition(tr, tr->head);
         draw = &D_01B012F0;
-        draw->matrix = mat0;
+        draw->matrix = EE_PUT(mat0);
         draw->secondMatrix = 0;
         vu0m_copy(dst, curPos);
     }
@@ -166,7 +166,7 @@ draw_step:
                     }
 
                     if (draw->color.channel[3] != 0) {
-                        draw->packet = op_shape_draw((u8 *)EE_GET(TrailRes *, tr->res) + fr->shapeOffset, draw);
+                        draw->packet = EE_PUT(op_shape_draw((u8 *)EE_GET(TrailRes *, tr->res) + fr->shapeOffset, draw));
                     }
                 } else {
                     i++;

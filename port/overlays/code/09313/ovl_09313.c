@@ -468,9 +468,9 @@ void gatling_gun_shell_draw(void *a0, u8 a1)
     sceVu0MulMatrix(m0, m1, m0);
     p = mdcRequest(&D_01B061D0);
     p->color.channel[3] = a1;
-    p->packet = EE_GET(u8 *, D_01B06330);
-    p->matrix = m0;
-    p->secondMatrix = m0;
+    p->packet = D_01B06330;
+    p->matrix = EE_PUT(m0);
+    p->secondMatrix = EE_PUT(m0);
     D_01B06330 = EE_PUT(op1_md_draw(h, p));
 }
 

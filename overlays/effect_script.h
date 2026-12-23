@@ -32,7 +32,7 @@ union EffectScriptWord {
     float *values;
     EffectScriptWord *address;
     void (*callback)(void);
-    int (*predicate)(void);
+    int (*predicate)(EffectScript *);
     EffectScriptCallback vmCallback;
     struct P8PObj *particle;
 };

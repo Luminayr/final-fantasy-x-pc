@@ -167,7 +167,7 @@ void seeded_trail_draw_haze(SeededTrail *tr, EffectVec *basis, EffectVec *curPos
     haze.xyoffset = g_GsEnvInitPacket[8];
     haze.size.draw.flags = 0;
     draw = &D_01B00730;
-    draw->matrix = mat0;
+    draw->matrix = EE_PUT(mat0);
     draw->secondMatrix = 0;
 
     {
@@ -246,14 +246,14 @@ void seeded_trail_draw_haze(SeededTrail *tr, EffectVec *basis, EffectVec *curPos
         }
 
         if (draw->color.channel[3] != 0) {
-            draw->packet = op_shape_draw(SeededTrailImage(tr, seed), draw);
-            haze.packet = EE_PUT((u8 *)draw->packet + 16);
+            draw->packet = EE_PUT(op_shape_draw(SeededTrailImage(tr, seed), draw));
+            haze.packet = EE_PUT((u8 *)EE_GET(void *, draw->packet) + 16);
             haze.height = haze.width = scale * 1.5f;
             KeHaze_InitDrawRegs(&haze);
             if (KeHaze_MkGifPk(&haze)) {
-                u8 *packet = draw->packet;
+                u8 *packet = EE_GET(void *, draw->packet);
                 op_packet_add_ot_model(packet, (u32)(EE_GET(u8 *, haze.packet) - packet) >> 4, haze.depth / 0x3000, 0);
-                draw->packet = EE_GET(u8 *, haze.packet);
+                draw->packet = haze.packet;
             }
         }
     }

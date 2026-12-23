@@ -44,7 +44,7 @@ EffectScriptWord *effect_script_op_map_render(EffectScript *ctx, EffectScriptWor
 
 EffectScriptWord *effect_script_op_goto_if_native(EffectScript *ctx, EffectScriptWord *pc)
 {
-    if (pc[1].predicate() == 1) {
+    if (pc[1].predicate(ctx) == 1) {
         return pc[2].address;
     }
     return pc + 3;

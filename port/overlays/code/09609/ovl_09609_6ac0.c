@@ -111,7 +111,7 @@ void seeded_trail_draw(SeededTrail *tr, EffectVec *basis, EffectVec *curPos)
 
     effect_copy_screen_camera_mtx(m1, m2);
     draw = &D_01B01240;
-    draw->matrix = mat0;
+    draw->matrix = EE_PUT(mat0);
     draw->secondMatrix = 0;
 
     {
@@ -186,7 +186,7 @@ void seeded_trail_draw(SeededTrail *tr, EffectVec *basis, EffectVec *curPos)
         }
 
         if (draw->color.channel[3] != 0) {
-            draw->packet = op_shape_draw(SeededTrailImage(tr, seed), draw);
+            draw->packet = EE_PUT(op_shape_draw(SeededTrailImage(tr, seed), draw));
         }
     }
 }

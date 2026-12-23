@@ -53,13 +53,13 @@ void opus_ovl_boot_with_bank_late(int a)
     void *p;
 
     if (g_OpDebugMode == 0) {
-        (&g_OpusHandlePool)->ovl = &D_01B0D110;
+        (&g_OpusHandlePool)->ovl = EE_PUT(&D_01B0D110);
     } else if (hw->h40 & 0x10) {
-        (&g_OpusHandlePool)->ovl = EE_GET(Oef2Hdr *, hw->wA8);
+        (&g_OpusHandlePool)->ovl = hw->wA8;
     } else {
-        (&g_OpusHandlePool)->ovl = &D_01B0D110;
+        (&g_OpusHandlePool)->ovl = EE_PUT(&D_01B0D110);
     }
-    h = (&g_OpusHandlePool)->ovl;
+    h = EE_GET(struct Oef2Hdr *, (&g_OpusHandlePool)->ovl);
     op_oef2_set2(h);
     p = op_oef2_a_get(h, 1, 0);
     op_oef2_set(h, D_01BAB4F0);

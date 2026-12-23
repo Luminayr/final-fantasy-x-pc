@@ -105,7 +105,7 @@ typedef struct {
 
 static __inline__ Submesh *meshPart(const MdcModelEntry *entry)
 {
-    return (Submesh *)entry->pkt;
+    return (Submesh *)EE_GET(unsigned char *const, entry->pkt);
 }
 
 static __inline__ Group *meshGroups(Submesh *part)
@@ -262,12 +262,12 @@ void mesh_draw_height_band(P1Chr *character, MdcHdr *mesh, Matrix world, Matrix 
         projected = Sg_PacketGetPtr();
         worldPoints = (Vec *)((u8 *)Sg_PacketGetPtr() + 0x60000U);
         fog = (float *)((u8 *)Sg_PacketGetPtr() + 0xc0000U);
-        multiply_matrix(object, world, e->mat);
+        multiply_matrix(object, world, EE_GET(void *, e->mat));
         multiply_matrix(transform, view, object);
         multiply_matrix(transform, projection, transform);
         vu0m_load4(&vu0_regs.vf[1], transform);
         vu0_project_points_depth(transform, positions, projected, sub->points, worldPoints, object, fog);
-        multiply_matrix(transform, normal, e->mat);
+        multiply_matrix(transform, normal, EE_GET(void *, e->mat));
         multiply_matrix(transform, lighting, transform);
         ((vu0_regs.vf[9] = vu0m_load((const u8 *)(transform) + (0))), (vu0_regs.vf[10] = vu0m_load((const u8 *)(transform) + (16))), (vu0_regs.vf[11] = vu0m_load((const u8 *)(transform) + (32))));
         for (remaining = sub->faces; remaining > 0;) {

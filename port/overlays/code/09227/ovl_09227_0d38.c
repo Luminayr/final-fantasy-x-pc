@@ -7,9 +7,9 @@
 
 static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
 {
-    heap->res = ((struct T6_LtRes *)ffxHostAddress((unsigned int)(config->res)));
-    heap->tbl = ((u32 *)ffxHostAddress((unsigned int)(config->tbl)));
-    heap->grp = ((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp)));
+    heap->res = EE_PUT(((struct T6_LtRes *)ffxHostAddress((unsigned int)(config->res))));
+    heap->tbl = EE_PUT(((u32 *)ffxHostAddress((unsigned int)(config->tbl))));
+    heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
 extern HeapMgr *g_PppCurrentHeapMgr;

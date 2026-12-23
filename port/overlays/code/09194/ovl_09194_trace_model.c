@@ -62,7 +62,7 @@ typedef struct {
 
 static __inline__ Submesh *meshPart(const MdcModelEntry *entry)
 {
-    return (Submesh *)entry->pkt;
+    return (Submesh *)EE_GET(unsigned char *const, entry->pkt);
 }
 
 static __inline__ Group *meshGroups(Submesh *part)
@@ -129,7 +129,7 @@ s32 trail_trace_model_triangles(MdcHdr *model, const Vector direction, const Vec
         trace->mesh = EE_PUT(mesh);
         trace->packet = EE_PUT(meshGroups(mesh));
         vertices = meshVertices(mesh);
-        sceVu0CopyMatrix(trace->mesh_to_world, EE_GET(MdcModelEntry *, trace->instance)->mat);
+        sceVu0CopyMatrix(trace->mesh_to_world, EE_GET(void *, EE_GET(MdcModelEntry *, trace->instance)->mat));
         sceVu0InversMatrix(trace->world_to_mesh, trace->mesh_to_world);
         sceVu0ApplyMatrix(trace->local_direction, trace->world_to_mesh, trace->direction);
         sceVu0ApplyMatrix(trace->local_origin, trace->world_to_mesh, trace->origin);

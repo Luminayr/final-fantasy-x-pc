@@ -127,11 +127,11 @@ u8 *opus_cmd_md_band_spawn(F3aCtx_09044_5c48 *ctx, u8 *cmd)
         ent = list->entries;
         for (i = 0; i < list->count; i++, ent++) {
             u16 vertexIndex;
-            op_mul_m(&m0, &m2, ent->mat);
+            op_mul_m(&m0, &m2, EE_GET(void *, ent->mat));
             op_mul_m(pC0, &m1, &m0);
-            op_mul_m(&m0, p80, ent->mat);
-            op_mul_m(&m4, &m3, ent->mat);
-            vertexIndex = (u16)opus_md_draw_band_fog(ent->pkt, work, sub, obj, &m4);
+            op_mul_m(&m0, p80, EE_GET(void *, ent->mat));
+            op_mul_m(&m4, &m3, EE_GET(void *, ent->mat));
+            vertexIndex = (u16)opus_md_draw_band_fog(EE_GET(unsigned char *, ent->pkt), work, sub, obj, &m4);
             if (vertexIndex != 0) {
                 sub->selectedVertex = vertexIndex;
                 sub->selectedEntry = i;
@@ -159,7 +159,7 @@ u8 *opus_cmd_md_band_spawn(F3aCtx_09044_5c48 *ctx, u8 *cmd)
                 vert = data + *(u32 *)(data + 8) + (sub->selectedVertex << 4);
 
                 opus_rt_m_chara(ctx, sub->b18, 256.0f, sub->m30, sub->m90, ctx->b21E);
-                op_mul_m(ctx, ctx, ent->mat);
+                op_mul_m(ctx, ctx, EE_GET(void *, ent->mat));
                 op_apply_m_w1(obj + 0x90, ctx, vert);
                 op_xyz_scale(obj + 0x40, obj + 0x90, 16.0f);
                 *(u32 *)(obj + 0x4C) = 0;

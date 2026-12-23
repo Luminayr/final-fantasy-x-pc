@@ -127,7 +127,7 @@ typedef struct {
 
 static __inline__ Submesh *meshPart(const MdcModelEntry *entry)
 {
-    return (Submesh *)entry->pkt;
+    return (Submesh *)EE_GET(unsigned char *const, entry->pkt);
 }
 
 static __inline__ Group *meshGroups(Submesh *part)
@@ -272,13 +272,13 @@ void mesh_draw_two_pass(int unused, MdcHdr *mesh, Matrix model, Matrix normalMat
         grp = meshGroups(sub);
         vertices = meshVertices(sub);
         normals = meshNormals(sub);
-        multiply_matrix(transform, model, entry->mat);
+        multiply_matrix(transform, model, EE_GET(void *, entry->mat));
         multiply_matrix(transform, camera, transform);
         multiply_matrix(transform, screen, transform);
         vu0m_load4(&vu0_regs.vf[1], transform);
         projected = Sg_PacketGetPtr();
         vu0_project_points(vertices, projected, sub->points);
-        multiply_matrix(transform, normalMatrix, entry->mat);
+        multiply_matrix(transform, normalMatrix, EE_GET(void *, entry->mat));
         multiply_matrix(transform, lighting, transform);
         ((vu0_regs.vf[9] = vu0m_load((const u8 *)(transform) + (0))), (vu0_regs.vf[10] = vu0m_load((const u8 *)(transform) + (16))), (vu0_regs.vf[11] = vu0m_load((const u8 *)(transform) + (32))));
         for (left = sub->faces; left > 0; left -= grp->count, grp = (Group *)tri) {

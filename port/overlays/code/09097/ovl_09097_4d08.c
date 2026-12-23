@@ -117,7 +117,7 @@ void animated_particle_pool_update(void)
     p = EE_GET(AnimatedParticleSlot *, D_01B0A190);
     effect_copy_screen_camera_mtx(mtx1, mtx2);
     ctx = &D_01B002F0;
-    ctx->matrix = mtx3;
+    ctx->matrix = EE_PUT(mtx3);
     sceVu0UnitMatrix(mtx0);
 
     active = 0;
@@ -172,7 +172,7 @@ void animated_particle_pool_update(void)
             sceVu0CopyMatrix(mtx4, mtx3);
             mtx4[3][2] += p->zOffset;
             sceVu0MulMatrix(mtx4, mtx1, mtx4);
-            ctx->secondMatrix = mtx4;
+            ctx->secondMatrix = EE_PUT(mtx4);
         }
         sceVu0MulMatrix(mtx3, mtx1, mtx3);
 
@@ -201,7 +201,7 @@ void animated_particle_pool_update(void)
                 draw = p->animation.playing;
             }
             if (draw == 1) {
-                ctx->packet = op_shape_draw((u8 *)data + entry->offset, ctx);
+                ctx->packet = EE_PUT(op_shape_draw((u8 *)data + entry->offset, ctx));
             } else {
                 p->life = 1;
             }

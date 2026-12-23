@@ -63,9 +63,9 @@ static inline void bindPartData(PartPointers *dst, ScriptWork *work, const PartB
 
 static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
 {
-    heap->res = ((struct T6_LtRes *)ffxHostAddress((unsigned int)(config->res)));
-    heap->tbl = ((u32 *)ffxHostAddress((unsigned int)(config->tbl)));
-    heap->grp = ((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp)));
+    heap->res = EE_PUT(((struct T6_LtRes *)ffxHostAddress((unsigned int)(config->res))));
+    heap->tbl = EE_PUT(((u32 *)ffxHostAddress((unsigned int)(config->tbl))));
+    heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
 }
 
 extern HeapMgr *g_PppCurrentHeapMgr;
@@ -428,7 +428,7 @@ void opus_ovl_part_init_heap(OvlR6Obj *o)
 {
     HeapMgr *m = &D_01B0CA10;
 
-    if (m->res == 0) {
+    if (EE_GET(struct T6_LtRes *, m->res) == 0) {
         pppInitEnv(m, 0, EE_GET(void *, o->heapBuffer), o->heapSize);
         if (g_OpDebugMode != 0) {
             op_heap_display_set_heap(m, 0x8003);
@@ -447,7 +447,7 @@ void func_01B01370(void)
 
 int opus_ovl_part_find_cfg(void *target)
 {
-    Oef2Hdr *res = g_OpusHandlePool.ovl;
+    Oef2Hdr *res = EE_GET(struct Oef2Hdr *, g_OpusHandlePool.ovl);
     int i;
 
     if (res != 0) {

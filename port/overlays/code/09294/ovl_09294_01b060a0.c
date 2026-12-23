@@ -133,7 +133,7 @@ void bounce_particle_pool_update(P8Task *task)
     p = EE_GET(BounceParticle *, D_01B0CC60);
     effect_copy_screen_camera_mtx(m40, m80);
     draw_ctx = &D_01B006D0;
-    draw_ctx->matrix = mC0;
+    draw_ctx->matrix = EE_PUT(mC0);
     draw_ctx->secondMatrix = 0;
 
     for (i = 0; i < D_01B0CC68; i++, p++) {
@@ -213,7 +213,7 @@ void bounce_particle_pool_update(P8Task *task)
                     draw = p->animation.playing;
                 }
                 if (draw == 1) {
-                    draw_ctx->packet = op_shape_draw((u8 *)EE_GET(ShapeAnimation *, p->animation.data) + ent->offset, draw_ctx);
+                    draw_ctx->packet = EE_PUT(op_shape_draw((u8 *)EE_GET(ShapeAnimation *, p->animation.data) + ent->offset, draw_ctx));
                 } else {
                     p->life = 1;
                 }

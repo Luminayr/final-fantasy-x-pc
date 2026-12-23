@@ -120,7 +120,7 @@ void attached_particle_pool_update(P8Task *task)
     count = 0;
     effect_copy_screen_camera_mtx(m1, m2);
     ctx = &g_0930;
-    ctx->matrix = m3;
+    ctx->matrix = EE_PUT(m3);
     sceVu0UnitMatrix(m0);
 
     for (i = 0; i < g_b604; i++, p++) {
@@ -194,7 +194,7 @@ void attached_particle_pool_update(P8Task *task)
             sceVu0CopyMatrix(m4, m3);
             m4[14] += p->zOffset;
             sceVu0MulMatrix(m4, m1, m4);
-            ctx->secondMatrix = m4;
+            ctx->secondMatrix = EE_PUT(m4);
         }
         sceVu0MulMatrix(m3, m1, m3);
 
@@ -222,7 +222,7 @@ void attached_particle_pool_update(P8Task *task)
             flag = p->animation.playing;
         }
         if (flag == 1) {
-            ctx->packet = op_shape_draw((u8 *)adata + fr->offset, ctx);
+            ctx->packet = EE_PUT(op_shape_draw((u8 *)adata + fr->offset, ctx));
         } else {
             p->life = 1;
         }

@@ -158,7 +158,7 @@ void lancet_beam_draw_task(void *task)
 
             float *point;
             float angle = active->angle + step;
-            D_01B007A0.draw.matrix = object;
+            D_01B007A0.draw.matrix = EE_PUT(object);
             D_01B007A0.draw.secondMatrix = 0;
             if (angle > 3.1415927f)
                 angle -= 6.2831855f;
@@ -185,7 +185,7 @@ void lancet_beam_draw_task(void *task)
             sceVu0MulMatrix(object, view, object);
 
             frame = ShapePlayerTick(&seg->player);
-            D_01B007A0.draw.packet = op_shape_draw((u8 *)EE_GET(ShapeAnimation *, seg->player.data) + frame->offset, &D_01B007A0.draw);
+            D_01B007A0.draw.packet = EE_PUT(op_shape_draw((u8 *)EE_GET(ShapeAnimation *, seg->player.data) + frame->offset, &D_01B007A0.draw));
             animated_trail_draw(&seg->trail, (EffectVec *)scale, (EffectVec *)point);
         }
 

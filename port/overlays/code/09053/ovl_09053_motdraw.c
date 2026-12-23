@@ -70,7 +70,7 @@ void shape_draw_object_list(EffectMotObj *obj, float mtx[4][4], int count)
 
     effect_copy_screen_camera_mtx(rot, wld);
     ctx = &D_01B007A0.draw;
-    ctx->matrix = m;
+    ctx->matrix = EE_PUT(m);
     ctx->secondMatrix = 0;
     for (i = 0; i < count; i++, obj++) {
         ShapeAnimation *data;
@@ -89,6 +89,6 @@ void shape_draw_object_list(EffectMotObj *obj, float mtx[4][4], int count)
         sceVu0MulMatrix(m, rot, m);
         data = EE_GET(ShapeAnimation *, obj->head.data);
         key = ShapePlayerTick(&obj->head);
-        ctx->packet = op_shape_draw((u8 *)data + key->offset, ctx);
+        ctx->packet = EE_PUT(op_shape_draw((u8 *)data + key->offset, ctx));
     }
 }

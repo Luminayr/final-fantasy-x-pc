@@ -56,7 +56,7 @@ EffectScriptWord *effect_script_op_return(EffectScript *vm, EffectScriptWord *pc
 
 EffectScriptWord *effect_script_op_call_native(EffectScript *vm, EffectScriptWord *pc)
 {
-    pc[1].callback();
+    pc[1].vmCallback(vm);
     return pc + 2;
 }
 

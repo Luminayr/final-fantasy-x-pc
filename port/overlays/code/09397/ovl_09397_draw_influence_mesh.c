@@ -128,7 +128,7 @@ typedef struct {
 
 static __inline__ Submesh *meshPart(const MdcModelEntry *entry)
 {
-    return (Submesh *)entry->pkt;
+    return (Submesh *)EE_GET(unsigned char *const, entry->pkt);
 }
 
 static __inline__ Group *meshGroups(Submesh *part)
@@ -290,12 +290,12 @@ void mesh_draw_influence_spheres(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix 
         grp = meshGroups(sub);
         vertices = meshVertices(sub);
         normals = meshNormals(sub);
-        multiply_matrix(object, model, entry->mat);
+        multiply_matrix(object, model, EE_GET(void *, entry->mat));
         multiply_matrix(transform, camera, object);
         multiply_matrix(transform, screen, transform);
         vu0m_load4(&vu0_regs.vf[1], transform);
         vu0_project_points_depth(transform, vertices, projected, sub->points, worldPoints, object, fog);
-        multiply_matrix(transform, normalMatrix, entry->mat);
+        multiply_matrix(transform, normalMatrix, EE_GET(void *, entry->mat));
         multiply_matrix(transform, lighting, transform);
         ((vu0_regs.vf[9] = vu0m_load((const u8 *)(transform) + (0))), (vu0_regs.vf[10] = vu0m_load((const u8 *)(transform) + (16))), (vu0_regs.vf[11] = vu0m_load((const u8 *)(transform) + (32))));
         for (j = 0; j < count; j++) {

@@ -91,7 +91,7 @@ void opus_ovl_part_init_heap(OvlR6Obj *o)
 {
     HeapMgr *m = &D_01B0BEB0;
 
-    if (m->res == 0) {
+    if (EE_GET(struct T6_LtRes *, m->res) == 0) {
         pppInitEnv(m, 0, EE_GET(void *, o->heapBuffer), o->heapSize);
         if (g_OpDebugMode != 0) {
             op_heap_display_set_heap(m, 0x8003);

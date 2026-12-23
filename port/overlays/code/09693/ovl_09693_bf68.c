@@ -207,7 +207,7 @@ void power_wave_chr_glow_start(EgoFadeModel *s0, EgoPairActor *s3, EgoStdMat *s2
     }
 
     {
-        struct Unnamed20206 {
+        struct Unnamed20431 {
             EePtr p0;
             EePtr p1;
             s32 size;
@@ -216,7 +216,7 @@ void power_wave_chr_glow_start(EgoFadeModel *s0, EgoPairActor *s3, EgoStdMat *s2
             s32 w5;
             EePtr p6;
             s32 w7;
-        }; struct Unnamed20206 *p = (void *)args;
+        }; struct Unnamed20431 *p = (void *)args;
         p->p0 = EE_PUT(s1);
         p->p1 = EE_PUT(s4);
         p->size = size;

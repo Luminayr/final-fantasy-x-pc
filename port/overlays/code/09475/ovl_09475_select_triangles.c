@@ -24,7 +24,7 @@ typedef struct {
 
 static __inline__ Submesh *meshPart(const MdcModelEntry *entry)
 {
-    return (Submesh *)entry->pkt;
+    return (Submesh *)EE_GET(unsigned char *const, entry->pkt);
 }
 
 static __inline__ Group *meshGroups(Submesh *part)
@@ -125,7 +125,7 @@ s32 kozuka_filter_hit_triangles(Hit *out, float *reference, float *low, float *h
                             }
                             if (center[1] <= height) {
                                 total++;
-                                out->matrix = EE_PUT(entry->mat);
+                                out->matrix = entry->mat;
                                 out->vertices = EE_PUT(vertices);
                                 out->triangle = EE_PUT(tri);
                                 out++;

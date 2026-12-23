@@ -47,7 +47,7 @@ typedef struct {
 
 static __inline__ Submesh *meshPart(const MdcModelEntry *entry)
 {
-    return (Submesh *)entry->pkt;
+    return (Submesh *)EE_GET(unsigned char *const, entry->pkt);
 }
 
 static __inline__ Group *meshGroups(Submesh *part)
@@ -115,7 +115,7 @@ int mesh_light_project_bounds(MdcHdr *model, Matrix *world, Vec *out, float *min
         Vec *normals = meshNormals(mesh);
         int remaining, i;
 
-        vu0m_mul_matrix(&transform, world, part->mat);
+        vu0m_mul_matrix(&transform, world, EE_GET(void *, part->mat));
         vu0m_load4(&vu0_regs.vf[1], &transform);
         for (i = 0; i < mesh->points; i++, out++, positions++) {
             vu0m_store(out, ovl_xform(1, vu0m_load(positions)));
@@ -126,7 +126,7 @@ int mesh_light_project_bounds(MdcHdr *model, Matrix *world, Vec *out, float *min
             if (maximum[1] < (*out)[1]) maximum[1] = (*out)[1];
             if (maximum[2] < (*out)[2]) maximum[2] = (*out)[2];
         }
-        vu0m_mul_matrix(&transform, light_world, part->mat);
+        vu0m_mul_matrix(&transform, light_world, EE_GET(void *, part->mat));
         vu0m_mul_matrix(&transform, &light_matrix, &transform);
         ((vu0_regs.vf[9] = vu0m_load((const u8 *)(&transform) + (0))), (vu0_regs.vf[10] = vu0m_load((const u8 *)(&transform) + (16))), (vu0_regs.vf[11] = vu0m_load((const u8 *)(&transform) + (32))));
         remaining = mesh->faces;

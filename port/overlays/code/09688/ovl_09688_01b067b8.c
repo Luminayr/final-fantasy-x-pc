@@ -114,8 +114,8 @@ void seeded_trail_draw_zbias(SeededTrail *tr, EffectVec *basis, EffectVec *curPo
 
     effect_copy_screen_camera_mtx(m1, m2);
     draw = &D_01B01200;
-    draw->matrix = mat0;
-    draw->secondMatrix = mat3;
+    draw->matrix = EE_PUT(mat0);
+    draw->secondMatrix = EE_PUT(mat3);
 
     {
         EffectVec *dst = ShapeTrailSample(tr, tr->head);
@@ -192,7 +192,7 @@ void seeded_trail_draw_zbias(SeededTrail *tr, EffectVec *basis, EffectVec *curPo
         }
 
         if (draw->color.channel[3] != 0) {
-            draw->packet = op_shape_draw(SeededTrailImage(tr, seed), draw);
+            draw->packet = EE_PUT(op_shape_draw(SeededTrailImage(tr, seed), draw));
         }
     }
 }

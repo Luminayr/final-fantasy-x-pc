@@ -24,11 +24,11 @@ void opus_md_list_bounds(MdcHdr *model, void *view, float *min, float *max)
     n = model->count;
     part = model->entries;
     for (; n > 0; n--, part++) {
-        OmdH *mesh = (OmdH *)part->pkt;
+        OmdH *mesh = (OmdH *)EE_GET(unsigned char *, part->pkt);
         Vec4 *v = EE_GET(Vec4 *, (mesh->va + (s32)EE_PUT(mesh)));
         int k = mesh->vc;
 
-        op_mul_m(m, view, part->mat);
+        op_mul_m(m, view, EE_GET(void *, part->mat));
         do { for (; (k) > 0; (k)--, (v)++) { vu0m_grow_box(m, v); } } while (0);
     }
     vu0m_store((u8 *)(min) + (0), vu0_regs.vf[16]);

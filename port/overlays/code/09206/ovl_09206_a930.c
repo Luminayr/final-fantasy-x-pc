@@ -103,7 +103,7 @@ EffectScriptWord *effect_script_op_return(EffectScript *vm, EffectScriptWord *pc
 
 EffectScriptWord *effect_script_op_call_native(EffectScript *vm, EffectScriptWord *pc)
 {
-    EE_GET(void (*)(void), pc[1].callback)();
+    EE_GET(EffectScriptCallback, pc[1].vmCallback)(vm);
     return pc + 2;
 }
 

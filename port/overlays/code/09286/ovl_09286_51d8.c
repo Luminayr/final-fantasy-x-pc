@@ -100,7 +100,7 @@ void animated_trail_draw(AnimatedTrail *tr, EffectVec *basis, EffectVec *curPos)
     {
         int h = tr->head + 1;
         draw = &g_ovl_draw;
-        draw->matrix = mat0;
+        draw->matrix = EE_PUT(mat0);
         draw->secondMatrix = 0;
         tr->head = h;
         if (h >= 32) {
@@ -164,7 +164,7 @@ void animated_trail_draw(AnimatedTrail *tr, EffectVec *basis, EffectVec *curPos)
         }
 
         if (draw->color.channel[3] != 0) {
-            draw->packet = op_shape_draw((u8 *)EE_GET(ShapeAnimation *, tr->animation.data) + fr->offset, draw);
+            draw->packet = EE_PUT(op_shape_draw((u8 *)EE_GET(ShapeAnimation *, tr->animation.data) + fr->offset, draw));
         }
     }
 }

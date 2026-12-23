@@ -108,7 +108,7 @@ typedef struct {
 
 static __inline__ Submesh *meshPart(const MdcModelEntry *entry)
 {
-    return (Submesh *)entry->pkt;
+    return (Submesh *)EE_GET(unsigned char *const, entry->pkt);
 }
 
 static __inline__ Group *meshGroups(Submesh *part)
@@ -258,7 +258,7 @@ void mesh_draw_dual_scrolling_uv(void *unused, MdcHdr *mesh, Matrix model, Matri
         grp = meshGroups(sub);
         vertices = meshVertices(sub);
         normals = meshNormals(sub);
-        multiply_matrix(transform, model, entry->mat);
+        multiply_matrix(transform, model, EE_GET(void *, entry->mat));
         multiply_matrix(transform, cam, transform);
         multiply_matrix(transform, screen, transform);
         vu0m_load4(&vu0_regs.vf[1], transform);

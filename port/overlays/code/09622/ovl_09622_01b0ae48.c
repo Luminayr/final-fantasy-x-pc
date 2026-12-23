@@ -249,10 +249,10 @@ loop:
             }
 
             {
-                struct Unnamed19045 {
+                struct Unnamed19270 {
                     EePtr p[5];
                     s32 mode;
-                }; struct Unnamed19045 *part = (void *)args;
+                }; struct Unnamed19270 *part = (void *)args;
                 part->p[0] = EE_PUT(s4->firstEffect);
                 part->p[1] = EE_PUT(D_01B00998);
                 part->p[2] = EE_PUT(s3);
@@ -297,10 +297,10 @@ loop:
         }
 
         {
-            struct Unnamed20345 {
+            struct Unnamed20570 {
                 EePtr p[5];
                 s32 mode;
-            }; struct Unnamed20345 *part = (void *)args;
+            }; struct Unnamed20570 *part = (void *)args;
             part->p[0] = EE_PUT(s4->secondEffect);
             part->p[1] = EE_PUT(D_01B00998);
             part->p[2] = EE_PUT(s2);

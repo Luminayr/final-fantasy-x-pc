@@ -23,7 +23,7 @@ typedef struct {
 
 static __inline__ Submesh *meshPart(const MdcModelEntry *entry)
 {
-    return (Submesh *)entry->pkt;
+    return (Submesh *)EE_GET(unsigned char *const, entry->pkt);
 }
 
 static __inline__ Group *meshGroups(Submesh *part)
@@ -83,7 +83,7 @@ s32 kozuka_project_target_bounds(MdcHdr *model, Matrix transform, Vec *projected
         Vec *verts = meshVertices(sub);
         s32 rem;
 
-        sceVu0MulMatrix(mat, transform, entry->mat);
+        sceVu0MulMatrix(mat, transform, EE_GET(void *, entry->mat));
         vu0_project_points_keep_w(mat, *verts, *projected, sub->points);
 
         rem = sub->faces;
