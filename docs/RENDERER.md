@@ -159,6 +159,10 @@ blank numbers (including `blitz/match/000500.png`). Use the generated `left` or 
 samples. Even one changed sample fails the comparison. Inspect the originals linked by the report. The optional
 `worst.png` previews up to twelve pairs and their differences amplified eight times.
 
+For a regression run use `--differences-only`. After each case the test removes matching PNGs
+captured in that run. It keeps existing surveys, changed pictures, logs and the full report.
+Paths to discarded pictures remain in the report. Omit the option when recording a new reference.
+
 ### Earlier frames at 1x
 
 At blank 2700 on the PAL disc, changing only the start of rendering from the sparse window

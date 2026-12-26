@@ -135,7 +135,8 @@ def cases(groups, events):
 
 def pictures(args, source, renderer, case, output):
     group = case.name.split('/')[0]
-    if source.is_dir() and (source / group).is_dir():
+    saved = source.is_dir() and (source / group).is_dir()
+    if saved:
         root = source
     else:
         root = output
@@ -143,8 +144,10 @@ def pictures(args, source, renderer, case, output):
     path = root / case.name
     if case.shot:
         image = path.with_suffix('.png')
-        return {image.name: image} if image.is_file() else {}
-    return {f.name: f for f in path.glob('*.png')}
+        frames = {image.name: image} if image.is_file() else {}
+    else:
+        frames = {f.name: f for f in path.glob('*.png')}
+    return frames, saved
 
 
 @dataclass
@@ -217,8 +220,8 @@ def survey(args):
 
     def run(case):
         try:
-            a = pictures(args, args.reference, args.left, case, args.out / 'left')
-            b = pictures(args, args.candidate, args.right, case, args.out / 'right')
+            a, saved_a = pictures(args, args.reference, args.left, case, args.out / 'left')
+            b, saved_b = pictures(args, args.candidate, args.right, case, args.out / 'right')
             expected = {Path(case.name).name + '.png'} if case.shot else {
                 f'{n:06}.png' for n in range(case.first or case.every, (case.last or case.end) + 1, case.every)
             }
@@ -229,6 +232,13 @@ def survey(args):
                     rows.append(compare(name, a.get(key), b.get(key)))
                 else:
                     rows.append(Difference(name, a.get(key), b.get(key), 'unexpected frame'))
+            if args.differences_only:
+                for row in rows:
+                    if row.status == 'same':
+                        if not saved_a:
+                            row.left.unlink()
+                        if not saved_b:
+                            row.right.unlink()
             return rows
         except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
             return [Difference(case.name, None, None, str(exc))]
@@ -259,6 +269,7 @@ def main():
     parser.add_argument('--card', type=Path, help='input card for the survey')
     parser.add_argument('--menu-card', type=Path, help='lodge card for tests/menus.py if --card is the highway')
     parser.add_argument('--out', required=True, type=Path)
+    parser.add_argument('--differences-only', action='store_true', help='discard matching captures from this run')
     parser.add_argument('--jobs', default=8, type=int)
     parser.add_argument('--timeout', default=360, type=int)
     parser.add_argument('--groups', nargs='+', choices=GROUPS)
