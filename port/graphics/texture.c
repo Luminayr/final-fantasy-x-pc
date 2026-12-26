@@ -163,7 +163,7 @@ const Texture *textureTile(u32 base, u32 format)
         return NULL;
     }
     revision = last > revision ? last : revision;
-    if (tile->revision == revision && tile->base == base && tile->image.format == format) {
+    if (pixels && tile->revision == revision && tile->base == base && tile->image.format == format) {
         return &tile->image;
     }
     for (u32 i = 0; i < 32; i++) {

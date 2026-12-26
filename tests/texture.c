@@ -239,6 +239,7 @@ int main(void)
     u64 serial;
     GsState state = { .tbp0 = 96, .tbw0 = 2, .tw = 7, .th = 6, .tpsm = PSMT8 };
 
+    CHECK(!textureTile(0, PSMCT32));
     CHECK(!packedImage(PSMCT32, 128, 64));
     CHECK(!packedImage(PSMCT16, 128, 128));
     CHECK(!packedImage(PSMCT16S, 128, 128));
