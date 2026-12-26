@@ -46,6 +46,13 @@ know. 1 is the original picture, byte for byte. The software renderer always dra
 
 Movies, painted backgrounds, letters and textures have no more detail than on the disc. PNG files have the higher resolution too.
 
+## Display pass
+
+With `--renderer gs --native-display`, a full-screen triangle and a fragment shader combine
+the two display circuits in an RGBA8 colour target. The window and captures at every scale
+use this pass. Without the switch, the window and enlarged captures use the compute shader
+and 1x captures combine the circuits on the CPU. Both GPU paths share `display.glsl`.
+
 ## GPU memory on macOS
 
 Run `FFX_DISC=/path/to/disc.iso ctest --test-dir build_opt -V -R '^gpu_memory$'` on an SDL build.

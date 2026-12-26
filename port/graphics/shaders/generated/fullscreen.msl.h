@@ -1,0 +1,21 @@
+/* Made by shaders/generate.py from fullscreen.vert. Do not edit. */
+static const char fullscreen_msl[] =
+    "#include <metal_stdlib>\n"
+    "#include <simd/simd.h>\n"
+    "\n"
+    "using namespace metal;\n"
+    "\n"
+    "struct main0_out\n"
+    "{\n"
+    "    float4 gl_Position [[position]];\n"
+    "};\n"
+    "\n"
+    "vertex main0_out main0(uint gl_VertexIndex [[vertex_id]])\n"
+    "{\n"
+    "    main0_out out = {};\n"
+    "    float2 p = float2(float((int(gl_VertexIndex) << 1) & 2), float(int(gl_VertexIndex) & 2));\n"
+    "    out.gl_Position = float4((p * 2.0) - float2(1.0), 0.0, 1.0);\n"
+    "    return out;\n"
+    "}\n"
+    "\n"
+    ;

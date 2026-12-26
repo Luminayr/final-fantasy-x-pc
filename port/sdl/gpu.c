@@ -11,6 +11,12 @@
 #include "../graphics/shaders/generated/display.hlsl.h"
 #include "../graphics/shaders/generated/display.msl.h"
 #include "../graphics/shaders/generated/display.spv.h"
+#include "../graphics/shaders/generated/fullscreen.hlsl.h"
+#include "../graphics/shaders/generated/fullscreen.msl.h"
+#include "../graphics/shaders/generated/fullscreen.spv.h"
+#include "../graphics/shaders/generated/present.hlsl.h"
+#include "../graphics/shaders/generated/present.msl.h"
+#include "../graphics/shaders/generated/present.spv.h"
 #include "../graphics/shaders/generated/raster.hlsl.h"
 #include "../graphics/shaders/generated/raster.msl.h"
 #include "../graphics/shaders/generated/raster.spv.h"
@@ -95,6 +101,7 @@ static SDL_GPUBuffer *s_Memory, *s_Snapshot;
 static SDL_GPUTransferBuffer *s_Upload, *s_Download;
 static u32 s_UploadSize;
 static SDL_GPUComputePipeline *s_Raster, *s_BlockWriter, *s_Display;
+static SDL_GPUGraphicsPipeline *s_Present;
 static SDL_GPUTexture *s_Picture;
 static SDL_GPUFence *s_Fences[2];
 static int s_Open;
@@ -284,7 +291,7 @@ const char *sdlDeviceError(void)
 #define COBJMACROS
 #include <windows.h>
 #include <d3dcompiler.h>
-static void *compileHlsl(const char *text, size_t *size)
+static void *compileHlsl(const char *text, const char *profile, size_t *size)
 {
     static HMODULE library;
 
@@ -301,9 +308,9 @@ static void *compileHlsl(const char *text, size_t *size)
         ffxLog("d3dcompiler_47: could not load D3DCompile (error %lu)", GetLastError());
         return 0;
     }
-    result = compile(text, strlen(text), 0, 0, 0, "main", "cs_5_1", 0, 0, &code, &errors);
+    result = compile(text, strlen(text), 0, 0, 0, "main", profile, 0, 0, &code, &errors);
     if (FAILED(result)) {
-        ffxLog("D3DCompile cs_5_1 failed (0x%08lX) %s", (unsigned long)result,
+        ffxLog("D3DCompile %s failed (0x%08lX) %s", profile, (unsigned long)result,
                errors ? (const char *)ID3D10Blob_GetBufferPointer(errors) : "");
     } else {
         *size = ID3D10Blob_GetBufferSize(code);
@@ -321,54 +328,106 @@ static void *compileHlsl(const char *text, size_t *size)
     return copy;
 }
 #else
-static void *compileHlsl(const char *text, size_t *size)
+static void *compileHlsl(const char *text, const char *profile, size_t *size)
 {
-    (void)text, (void)size;
+    (void)text, (void)profile, (void)size;
     return 0;
 }
 #endif
 
+static void shaderCode(SDL_GPUShaderCreateInfo *info, const unsigned int *spirv, size_t spirvSize, const char *msl,
+                       const char *hlsl, const char *profile)
+{
+    SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(s_Device);
+
+    if (formats & SDL_GPU_SHADERFORMAT_MSL) {
+        info->format = SDL_GPU_SHADERFORMAT_MSL;
+        info->code = (const u8 *)msl;
+        info->code_size = strlen(msl) + 1;
+        info->entrypoint = "main0";
+    } else if (formats & SDL_GPU_SHADERFORMAT_SPIRV) {
+        info->format = SDL_GPU_SHADERFORMAT_SPIRV;
+        info->code = (const u8 *)spirv;
+        info->code_size = spirvSize;
+        info->entrypoint = "main";
+    } else {
+        info->format = SDL_GPU_SHADERFORMAT_DXBC;
+        info->code = compileHlsl(hlsl, profile, &info->code_size);
+        info->entrypoint = "main";
+    }
+}
+
+static void freeCode(const SDL_GPUShaderCreateInfo *info)
+{
+    if (info->format == SDL_GPU_SHADERFORMAT_DXBC) {
+        free((void *)info->code);
+    }
+}
+
 static SDL_GPUComputePipeline *pipeline(const unsigned int *spirv, size_t spirvSize, const char *msl, const char *hlsl, u32 readOnly,
                                         u32 written, u32 images, u32 x, u32 y)
 {
-    SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(s_Device);
+    SDL_GPUShaderCreateInfo code = { 0 };
     SDL_GPUComputePipelineCreateInfo info = {
         .num_readonly_storage_buffers = readOnly, .num_readwrite_storage_buffers = written, .num_readwrite_storage_textures = images,
         .num_uniform_buffers = 1, .threadcount_x = x, .threadcount_y = y, .threadcount_z = 1,
     };
     SDL_GPUComputePipeline *p;
-    void *compiled = 0;
 
-    if (formats & SDL_GPU_SHADERFORMAT_MSL) {
-        info.format = SDL_GPU_SHADERFORMAT_MSL;
-        info.code = (const u8 *)msl;
-        info.code_size = strlen(msl) + 1;
-        info.entrypoint = "main0";
-    } else if (formats & SDL_GPU_SHADERFORMAT_SPIRV) {
-        info.format = SDL_GPU_SHADERFORMAT_SPIRV;
-        info.code = (const u8 *)spirv;
-        info.code_size = spirvSize;
-        info.entrypoint = "main";
-    } else {
-        info.format = SDL_GPU_SHADERFORMAT_DXBC;
-        info.code = compiled = compileHlsl(hlsl, &info.code_size);
-        info.entrypoint = "main";
-        if (!info.code) {
-            return 0;
-        }
+    shaderCode(&code, spirv, spirvSize, msl, hlsl, "cs_5_1");
+    if (!code.code) {
+        return NULL;
     }
+    info.format = code.format;
+    info.entrypoint = code.entrypoint;
+    info.code = code.code;
+    info.code_size = code.code_size;
     p = SDL_CreateGPUComputePipeline(s_Device, &info);
-    free(compiled);
+    freeCode(&code);
     if (!p) {
         snprintf(s_Error, sizeof(s_Error), "shader: %s", SDL_GetError());
     }
     return p;
 }
 
-static SDL_GPUBuffer *newBuffer(u32 size)
+static SDL_GPUGraphicsPipeline *presentPipeline(void)
+{
+    SDL_GPUShaderCreateInfo vertex = { .stage = SDL_GPU_SHADERSTAGE_VERTEX };
+    SDL_GPUShaderCreateInfo fragment = {
+        .stage = SDL_GPU_SHADERSTAGE_FRAGMENT, .num_storage_buffers = 1, .num_uniform_buffers = 1,
+    };
+    SDL_GPUColorTargetDescription color = { .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM };
+    SDL_GPUGraphicsPipelineCreateInfo info = {
+        .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
+        .target_info = { .color_target_descriptions = &color, .num_color_targets = 1 },
+    };
+    SDL_GPUGraphicsPipeline *result = NULL;
+
+    shaderCode(&vertex, fullscreen_spv, sizeof(fullscreen_spv), fullscreen_msl, fullscreen_hlsl, "vs_5_1");
+    shaderCode(&fragment, present_spv, sizeof(present_spv), present_msl, present_hlsl, "ps_5_1");
+    if (vertex.code && fragment.code) {
+        info.vertex_shader = SDL_CreateGPUShader(s_Device, &vertex);
+        if (info.vertex_shader) {
+            info.fragment_shader = SDL_CreateGPUShader(s_Device, &fragment);
+        }
+        if (info.fragment_shader) {
+            result = SDL_CreateGPUGraphicsPipeline(s_Device, &info);
+        }
+        if (!result) {
+            snprintf(s_Error, sizeof(s_Error), "display pipeline: %s", SDL_GetError());
+        }
+        SDL_ReleaseGPUShader(s_Device, info.vertex_shader);
+        SDL_ReleaseGPUShader(s_Device, info.fragment_shader);
+    }
+    freeCode(&vertex);
+    freeCode(&fragment);
+    return result;
+}
+
+static SDL_GPUBuffer *newBuffer(u32 size, u32 usage)
 {
     SDL_GPUBufferCreateInfo info = {
-        .usage = SDL_GPU_BUFFERUSAGE_COMPUTE_STORAGE_READ | SDL_GPU_BUFFERUSAGE_COMPUTE_STORAGE_WRITE, .size = size,
+        .usage = usage | SDL_GPU_BUFFERUSAGE_COMPUTE_STORAGE_READ | SDL_GPU_BUFFERUSAGE_COMPUTE_STORAGE_WRITE, .size = size,
     };
     SDL_GPUBuffer *b = SDL_CreateGPUBuffer(s_Device, &info);
 
@@ -408,7 +467,7 @@ static void sendArrays(SDL_GPUCopyPass *pass)
             if (i == PALETTES && s_Stats.bindings && a->bufferSize < IMAGE_BUFFER_BYTES) {
                 a->bufferSize = IMAGE_BUFFER_BYTES;
             }
-            a->buffer = newBuffer(a->bufferSize);
+            a->buffer = newBuffer(a->bufferSize, 0);
             a->sent = 0;
         }
         total += (a->size - a->sent + 255) & ~255u;
@@ -599,10 +658,13 @@ static void openOnMain(void *result)
     if (s_Raster && !s_BlockWriter) {
         s_BlockWriter = pipeline(upload_spv, sizeof(upload_spv), upload_msl, upload_hlsl, 2, 1, 0, 64, 1);
     }
-    if (s_BlockWriter && !s_Display) {
+    if (s_BlockWriter && ffxOptions.nativeDisplay && !s_Present) {
+        s_Present = presentPipeline();
+    }
+    if (s_BlockWriter && !ffxOptions.nativeDisplay && !s_Display) {
         s_Display = pipeline(display_spv, sizeof(display_spv), display_msl, display_hlsl, 1, 0, 1, 8, 8);
     }
-    if (!s_Raster || !s_BlockWriter || !s_Display) {
+    if (!s_Raster || !s_BlockWriter || (!s_Display && !s_Present)) {
         *error = s_Error[0] ? s_Error : "a shader does not compile";
         return;
     }
@@ -610,8 +672,8 @@ static void openOnMain(void *result)
         SDL_ReleaseGPUBuffer(s_Device, s_Memory);
         SDL_ReleaseGPUBuffer(s_Device, s_Snapshot);
         s_Copies = gsScale * gsScale;
-        s_Memory = newBuffer((u32)s_Copies * MEMORY_BYTES);
-        s_Snapshot = newBuffer((u32)s_Copies * MEMORY_BYTES);
+        s_Memory = newBuffer((u32)s_Copies * MEMORY_BYTES, s_Present ? SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ : 0);
+        s_Snapshot = newBuffer((u32)s_Copies * MEMORY_BYTES, 0);
     }
     if (!s_Download) {
         s_Download = newTransfer(MEMORY_BYTES, SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD);
@@ -1067,7 +1129,7 @@ static void gpuShow(const FfxDisplayState *display, FfxPicture *picture)
     GsDisplay d;
     GsPages pages = { 0 };
 
-    if (gsScale > 1) {
+    if (s_Present || gsScale > 1) {
         struct { const FfxDisplayState *display; FfxPicture *picture; } show = { display, picture };
 
         sdlCall(showOnMain, &show);
@@ -1089,8 +1151,6 @@ static void gpuVsync(void)
 
 SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState *display, int *width, int *height)
 {
-    SDL_GPUStorageTextureReadWriteBinding to = { .cycle = true };
-    SDL_GPUComputePass *pass;
     GsDisplay d;
     GsPages pages = { 0 };
 
@@ -1107,7 +1167,7 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
     if (!s_Picture || s_PictureScale != gsScale) {
         SDL_GPUTextureCreateInfo info = {
             .type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-            .usage = SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE | SDL_GPU_TEXTUREUSAGE_SAMPLER,
+            .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | (s_Present ? SDL_GPU_TEXTUREUSAGE_COLOR_TARGET : SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE),
             .width = (u32)(FFX_PICTURE_WIDTH * gsScale), .height = (u32)(FFX_PICTURE_HEIGHT * gsScale), .layer_count_or_depth = 1, .num_levels = 1,
         };
 
@@ -1118,13 +1178,29 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
             ffxFatal("GPU: %s", SDL_GetError());
         }
     }
-    to.texture = s_Picture;
-    pass = SDL_BeginGPUComputePass(commands, &to, 1, 0, 0);
-    SDL_BindGPUComputePipeline(pass, s_Display);
-    SDL_BindGPUComputeStorageBuffers(pass, 0, &s_Memory, 1);
-    SDL_PushGPUComputeUniformData(commands, 0, d.uniforms, sizeof(d.uniforms));
-    SDL_DispatchGPUCompute(pass, (u32)(d.width * gsScale + 7) / 8, (u32)(d.height * gsScale + 7) / 8, 1);
-    SDL_EndGPUComputePass(pass);
+    if (s_Present) {
+        SDL_GPUColorTargetInfo target = {
+            .texture = s_Picture, .load_op = SDL_GPU_LOADOP_DONT_CARE, .store_op = SDL_GPU_STOREOP_STORE, .cycle = true,
+        };
+        SDL_Rect area = { 0, 0, d.width * gsScale, d.height * gsScale };
+        SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, &target, 1, NULL);
+
+        SDL_BindGPUGraphicsPipeline(pass, s_Present);
+        SDL_SetGPUScissor(pass, &area);
+        SDL_BindGPUFragmentStorageBuffers(pass, 0, &s_Memory, 1);
+        SDL_PushGPUFragmentUniformData(commands, 0, d.uniforms, sizeof(d.uniforms));
+        SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+        SDL_EndGPURenderPass(pass);
+    } else {
+        SDL_GPUStorageTextureReadWriteBinding to = { .texture = s_Picture, .cycle = true };
+        SDL_GPUComputePass *pass = SDL_BeginGPUComputePass(commands, &to, 1, 0, 0);
+
+        SDL_BindGPUComputePipeline(pass, s_Display);
+        SDL_BindGPUComputeStorageBuffers(pass, 0, &s_Memory, 1);
+        SDL_PushGPUComputeUniformData(commands, 0, d.uniforms, sizeof(d.uniforms));
+        SDL_DispatchGPUCompute(pass, (u32)(d.width * gsScale + 7) / 8, (u32)(d.height * gsScale + 7) / 8, 1);
+        SDL_EndGPUComputePass(pass);
+    }
     *width = d.width * gsScale;
     *height = d.height * gsScale;
     return s_Picture;

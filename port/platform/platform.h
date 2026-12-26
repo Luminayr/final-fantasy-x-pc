@@ -41,6 +41,7 @@ typedef struct FfxOptions {
     FfxShot shots[32];         /* pictures to write */
     unsigned int shotCount;
     unsigned int sparse;       /* draw only so many vertical blanks before each picture, 0: always */
+    int nativeDisplay;         /* compose the picture with a graphics pipeline */
     const char *textureList;
     unsigned textureAt;
     const char *tracePath;     /* what is drawn in one frame, as text */
