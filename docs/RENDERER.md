@@ -58,6 +58,31 @@ The front end keeps the GS state and memory, receives packets and sets up primit
 `gs_pixel.h` as C. The GPU renderer uses the same file in a compute shader. After changing it or `gs_state.h`, run
 `python3 port/graphics/shaders/generate.py` with glslc and spirv-cross available.
 
+### Comparing pictures
+
+    python3 tests/pictures.py REFERENCE build/ffx --disc PATH --card HIGHWAY --menu-card LODGE --out REPORT
+
+Needs Pillow and an empty or new output directory. Either side can be an executable or a directory of saved
+groups. For a missing group the directory must contain an executable named `ffx`. To compare renderers, give the
+same executable twice and select e.g. `--left gs --right soft`. Captures use eight workers by default, copies of
+the input card, a fixed clock and silent sound. The field menus expect the lodge party order. Omit `--menu-card`
+when the main card already has it. Two complete sets of saved pictures need neither disc nor card.
+
+The default groups cover 649 frames. Use `--groups` to select one or more by name.
+
+- `events-1x` contains 320 PAL events at blank 2700, including the movies in 194 and 309. The optional
+  `events-16x9` and `events-3x` repeat the survey at wide aspect and triple resolution respectively.
+- `newgame-1x` follows the opening through blank 36000 at intervals of 1500.
+- `effects-1x/a` through `d` sample encounter 39387315 every 50 blanks from 3300. These are the original
+  capture windows, including the timeouts on effects 304 and 511. Use `tests/effects.py` to test completion.
+- `menus` covers the field menus and all seven Sphere Grids. `blitz` covers four menus and a league match.
+
+Saved events use three-digit numbers, menus use the case names from `tests/menus.py` and sequences use six-digit
+blank numbers (including `blitz/match/000500.png`). Use the generated `left` or `right` directory as a future input.
+`report.tsv` gives the number of differing pixels, maximum channel error and mean absolute error over all RGB
+samples. Even one changed sample fails the comparison. Inspect the originals linked by the report. The optional
+`worst.png` previews up to twelve pairs and their differences amplified eight times.
+
 ## Coverage and transfers
 
 With AA1, the rasterizer estimates edge coverage on the short axis of a line or triangle edge. Edge pixels blend
