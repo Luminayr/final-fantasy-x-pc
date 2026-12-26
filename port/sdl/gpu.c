@@ -723,6 +723,9 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
             if (!single && !fine) {
                 const Texture *image = textureBound(s);
 
+                if (!image) {
+                    image = textureView(s);
+                }
                 if (image) {
                     batch[prims[i].state].image = bindImage(image);
                 }

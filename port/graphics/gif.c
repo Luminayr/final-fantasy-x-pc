@@ -679,7 +679,7 @@ static void imageData(const u8 *data, u32 bytes)
         image = textureImage(data, w, s_TrxReg >> 32 & 4095, psm, dbw, bytes, &reuse);
         if (image && reuse) {
             uploadImage(image, dbp);
-            textureBind(image, dbp);
+            textureBind(image, dbp, data);
             s_Left = 0;
             return;
         }
@@ -733,7 +733,7 @@ static void imageData(const u8 *data, u32 bytes)
         }
         finishWrites();
         if (image) {
-            textureBind(image, dbp);
+            textureBind(image, dbp, data);
         }
     }
 }

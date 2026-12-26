@@ -5,11 +5,24 @@
 
 enum { CAPACITY = 256, BYTE_LIMIT = 32 * 1024 * 1024 };
 static Texture s_Images[CAPACITY];
+/* A map combines several indexed images in one 32-bit upload. Decode an
+ * indexed view once for each layout actually requested by a material. */
+enum { VIEWS = 64, MAX_VIEW_BYTES = 256 * 1024 };
+typedef struct View {
+    Texture image;
+    u64 parent;
+    u32 offset;
+} View;
+static View s_Views[VIEWS];
+static u64 s_Serial, s_Decoded;
+static unsigned s_NextView;
 /* The packet interface still binds images by block. A block can be overwritten
  * independently, and cache slots can be recycled before the next binding. */
 static struct {
     u64 serial;
     const Texture *image;
+    u32 base;
+    FfxFileSource source;
 } s_Blocks[GS_BLOCKS];
 static u32 s_First, s_Count, s_Bytes;
 static unsigned long long s_Loaded, s_Reused, s_Saved;
@@ -28,6 +41,10 @@ static void evict(void)
 void textureClear(void)
 {
     memset(s_Blocks, 0, sizeof(s_Blocks));
+    for (unsigned i = 0; i < VIEWS; i++) {
+        free(s_Views[i].image.pixels);
+    }
+    memset(s_Views, 0, sizeof(s_Views));
     while (s_Count) {
         evict();
     }
@@ -35,6 +52,9 @@ void textureClear(void)
 
 void textureReport(void)
 {
+    if (s_Decoded) {
+        fprintf(stderr, "ffx: decoded %llu indexed views\n", (unsigned long long)s_Decoded);
+    }
     fprintf(stderr, "ffx: loaded %llu texture images, reused %llu (%llu bytes)\n", s_Loaded, s_Reused, s_Saved);
 }
 
@@ -84,17 +104,30 @@ Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 s
     }
     memcpy(storage, pixels, length);
     image = &s_Images[(s_First + s_Count++) % CAPACITY];
-    *image = (Texture){ source, width, height, format, length, storage, storage + length, ++s_Loaded };
+    *image = (Texture){ source, width, height, format, length, storage, storage + length, ++s_Serial };
+    s_Loaded++;
     s_Bytes += length * 2;
     *reuse = 0;
     return image;
 }
 
-void textureBind(const Texture *image, u32 base)
+void textureBind(const Texture *image, u32 base, const u8 *data)
 {
     for (u32 i = 0; i < image->bytes / 256; i++) {
         s_Blocks[base + i].serial = image->serial;
-        s_Blocks[base + i].image = i ? NULL : image;
+        s_Blocks[base + i].image = image;
+        s_Blocks[base + i].base = base;
+        if (!(i % 32)) {
+            FfxFileSource source = image->source;
+
+            if (source.group == -1 && image->format == PSMCT32) {
+                u32 page = i / 32, row = image->width / 64;
+                u32 at = (page / row * row * 8192) + (page % row * 256);
+
+                ffxFileSource(data + at, 1, &source);
+            }
+            s_Blocks[base + i].source = source;
+        }
     }
 }
 
@@ -107,15 +140,76 @@ const Texture *textureBound(const GsState *s)
 {
     const Texture *image = s_Blocks[s->tbp0].image;
 
-    if (!image || !image->serial || image->serial != s_Blocks[s->tbp0].serial ||
+    if (!image || s_Blocks[s->tbp0].base != s->tbp0 || !image->serial || image->serial != s_Blocks[s->tbp0].serial ||
         image->format != s->tpsm || image->width != s->tbw0 * 64 ||
         image->width != (1u << s->tw) || image->height != (1u << s->th)) {
         return NULL;
     }
     for (u32 i = 1; i < image->bytes / 256; i++) {
-        if (s_Blocks[s->tbp0 + i].serial != image->serial || s_Blocks[s->tbp0 + i].image) {
+        if (s_Blocks[s->tbp0 + i].serial != image->serial || s_Blocks[s->tbp0 + i].base != s->tbp0) {
             return NULL;
         }
     }
     return image;
+}
+
+const Texture *textureView(const GsState *s)
+{
+    const Texture *image = s_Blocks[s->tbp0].image;
+    u32 base = s_Blocks[s->tbp0].base, start = s->tbp0 - base;
+    u32 w = 1u << s->tw, h = 1u << s->th, bits, bytes;
+    const u8 *packed;
+    View *view;
+    u8 *pixels;
+
+    if (!image || !image->serial || image->format != PSMCT32 ||
+        (s->tpsm != PSMT8 && s->tpsm != PSMT4) || start % 32 ||
+        w != s->tbw0 * 64 || w % 128 || h % (s->tpsm == PSMT8 ? 64 : 128)) {
+        return NULL;
+    }
+    bits = s->tpsm == PSMT8 ? 8 : 4;
+    bytes = w * h * bits / 8;
+    if (bytes > MAX_VIEW_BYTES || start * 256 + bytes > image->bytes) {
+        return NULL;
+    }
+    for (u32 i = 0; i < bytes / 256; i++) {
+        if (s_Blocks[s->tbp0 + i].serial != image->serial || s_Blocks[s->tbp0 + i].base != base) {
+            return NULL;
+        }
+    }
+    for (u32 i = 0; i < VIEWS; i++) {
+        view = &s_Views[i];
+        if (view->parent == image->serial && view->offset == start && view->image.format == s->tpsm &&
+            view->image.width == w && view->image.height == h) {
+            view->image.source = s_Blocks[s->tbp0].source;
+            return &view->image;
+        }
+    }
+    pixels = malloc(bytes);
+    if (!pixels) {
+        return NULL;
+    }
+    packed = image->packed + start * 256;
+    for (u32 y = 0; y < h; y++) {
+        for (u32 x = 0; x < w; x++) {
+            u32 a = gsPixelAddress(s->tpsm, 0, s->tbw0, x, y);
+            u8 c = packed[a / 2];
+
+            if (bits == 8) {
+                pixels[y * w + x] = c;
+            } else {
+                u32 i = (y * w + x) / 2;
+                u8 nibble = c >> ((a & 1) * 4) & 15;
+
+                pixels[i] = x & 1 ? pixels[i] | nibble << 4 : nibble;
+            }
+        }
+    }
+    view = &s_Views[s_NextView++ % VIEWS];
+    free(view->image.pixels);
+    view->parent = image->serial;
+    view->offset = start;
+    view->image = (Texture){ s_Blocks[s->tbp0].source, w, h, s->tpsm, bytes, pixels, NULL, ++s_Serial };
+    s_Decoded++;
+    return &view->image;
 }

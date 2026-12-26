@@ -7,6 +7,52 @@ void ffxFatal(const char *format, ...) { abort(); }
 
 #define CHECK(test) do { if (!(test)) { fprintf(stderr, "line %d: %s\n", __LINE__, #test); return 1; } } while (0)
 
+static int indexedViews(void)
+{
+    static u8 upload[16384], file[sizeof(upload) + 32];
+    GsState s = { .tbp0 = 96, .tbw0 = 2, .tw = 7, .th = 6, .tpsm = PSMT8 };
+    int reuse;
+    const Texture *first, *second;
+    Texture *parent;
+
+    ffxFileLoaded(file, sizeof(file), 19, 40);
+    ffxFileStage(upload, file + 16, 8192);
+    ffxFileStage(upload + 8192, file + 8224, 8192);
+    parent = textureImage(upload, 64, 64, PSMCT32, 1, sizeof(upload), &reuse);
+    CHECK(parent && !reuse);
+    for (unsigned i = 0; i < sizeof(upload); i++) {
+        parent->packed[i] = (u8)(i ^ (i >> 7));
+    }
+    memcpy(gsMemory, parent->packed, sizeof(upload));
+    textureBind(parent, 96, upload);
+    first = textureView(&s);
+    CHECK(first && first->source.file == 40 && first->source.offset == 16);
+    CHECK(textureView(&s) == first);
+    for (u32 y = 0; y < 64; y++) {
+        for (u32 x = 0; x < 128; x++) {
+            CHECK(first->pixels[y * 128 + x] == gsReadPixel(PSMT8, 0, 2, x, y));
+        }
+    }
+    s.tpsm = PSMT4;
+    s.th = 7;
+    s.tbp0 = 128;
+    second = textureView(&s);
+    CHECK(second && second->source.offset == 8224 && second->serial != first->serial);
+    for (u32 y = 0; y < 128; y++) {
+        for (u32 x = 0; x < 128; x++) {
+            CHECK((second->pixels[y * 64 + x / 2] >> ((x & 1) * 4) & 15) == gsReadPixel(PSMT4, 32, 2, x, y));
+        }
+    }
+    textureOverwrite(159);
+    CHECK(!textureView(&s));
+    s.tbp0 = 96;
+    CHECK(textureView(&s));
+    textureClear();
+    ffxFilesForget(file, sizeof(file));
+    ffxFilesForget(upload, sizeof(upload));
+    return 0;
+}
+
 int main(void)
 {
     static u8 data[8208], copy[8208];
@@ -15,16 +61,17 @@ int main(void)
     Texture *a, *b;
     GsState state = { .tbp0 = 96, .tbw0 = 2, .tw = 7, .th = 6, .tpsm = PSMT8 };
 
+    CHECK(!indexedViews());
     ffxFileLoaded(data, sizeof(data), 28, 20);
     a = textureImage(pixels, 128, 64, PSMT8, 2, 8192, &reuse);
     CHECK(a && !reuse && a->bytes == 8192);
     CHECK(a->source.group == 28 && a->source.file == 20 && a->source.offset == 16);
-    textureBind(a, 96);
+    textureBind(a, 96, pixels);
     CHECK(textureBound(&state) == a);
     textureOverwrite(127);
     CHECK(!textureBound(&state));
-    textureBind(a, 96);
-    textureBind(a, 97);
+    textureBind(a, 96, pixels);
+    textureBind(a, 97, pixels);
     CHECK(!textureBound(&state));
     state.tbp0 = 97;
     CHECK(textureBound(&state) == a);

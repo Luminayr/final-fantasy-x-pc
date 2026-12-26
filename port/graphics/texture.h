@@ -15,9 +15,10 @@ typedef struct Texture {
 } Texture;
 
 Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 stride, u32 bytes, int *reuse);
-void textureBind(const Texture *image, u32 base);
+void textureBind(const Texture *image, u32 base, const u8 *data);
 void textureOverwrite(u32 block);
 const Texture *textureBound(const GsState *state);
+const Texture *textureView(const GsState *state);
 void textureReport(void);
 void textureClear(void);
 

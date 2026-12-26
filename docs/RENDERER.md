@@ -98,7 +98,11 @@ write at its origin was observed. This occurs in sparse probes 245, 270, 289 and
 layout). The source is the file and byte offset where known. The key includes dimensions and
 format. Check the actual bytes on every reuse, since images can change in place. The same image
 can move to a new destination. A change to a small rectangle, such as an eye, still goes through
-the pixel writer. The GPU samples an exact match directly at level zero. It uploads deferred
+the pixel writer. The GPU samples an exact match directly at level zero. For 32-bit transfers containing indexed images, it can also decode
+an aligned rectangle of complete pages into 4-bit or 8-bit indices. Up to 64 views
+of up to 256 KiB each are cached. Their identity includes the original transfer,
+offset, format and dimensions. Overwriting even one block breaks the binding.
+The GPU uploads deferred
 pages of the packed copy when a draw, display or partial transfer needs them. The renderer
 report counts full images, bytes that skipped conversion, direct bindings and deferred pages.
 
