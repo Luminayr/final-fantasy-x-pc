@@ -48,6 +48,8 @@ typedef struct FfxRenderer {
     void (*report)(void);
     /* Complete image pages held by the texture cache. If absent, use written. */
     void (*imagePages)(u32 first, u32 count);
+    /* Pages whose current colours may include results of drawing. */
+    const u64 *targets;
 } FfxRenderer;
 
 extern const FfxRenderer ffxRendererSoft;

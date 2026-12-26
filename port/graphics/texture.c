@@ -60,6 +60,24 @@ static const u32 *blockPixels(u32 block)
     return NULL;
 }
 
+/* The palette can be part of a larger image, or a separately animated
+ * strip. Only fall back to a readback for pixels with no current upload. */
+int textureReadWord(u32 address, const u64 *targets, u32 *value)
+{
+    u32 block = address / 64, page = block / 32;
+    const u32 *pixels;
+
+    if (s_Unavailable[block] || (targets && (targets[page / 64] >> (page % 64) & 1))) {
+        return 0;
+    }
+    pixels = blockPixels(block);
+    if (!pixels) {
+        return 0;
+    }
+    *value = pixels[address % 64];
+    return 1;
+}
+
 void texturePatch(u32 block, const u32 *words, const u32 *mask, FfxFileSource source)
 {
     Patch *patch = s_Patches[block];

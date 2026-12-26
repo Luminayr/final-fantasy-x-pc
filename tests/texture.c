@@ -158,6 +158,10 @@ static int suspendedImages(void)
     textureBind(a, 32, data);
     CHECK(textureBound(&s) == a);
     CHECK(textureTile(0, PSMT8));
+    u32 value;
+    CHECK(textureReadWord(0, NULL, &value) && value == 0);
+    CHECK(!textureReadWord(63, drawn.bits, &value));
+    CHECK(textureReadWord(2048, drawn.bits, &value) && value == 0);
     textureSuspend(&drawn, &upper);
     CHECK(!textureBound(&s) && !textureTile(0, PSMT8));
     CHECK(textureTile(0, PSMT8H));
@@ -175,6 +179,9 @@ static int suspendedImages(void)
     CHECK(!textureTile(0, PSMT4HL) && !textureTile(0, PSMT8H));
     a = textureTile(0, PSMT4HH);
     CHECK(a && a->pixels[0] == 0xAA);
+    CHECK(!textureReadWord(1, NULL, &value));
+    texturePatch(0, words, NULL, (FfxFileSource){ 17, 1, 0 });
+    CHECK(textureReadWord(1, NULL, &value) && value == 0xAB000000);
     textureClear();
     return 0;
 }

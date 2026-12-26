@@ -1119,5 +1119,5 @@ static void gpuReport(void)
 }
 
 const FfxRenderer ffxRendererGpu = {
-    "gs", "the PS2's graphics path on the GPU", gpuOpen, gpuClose, gpuDraw, gpuWritten, gpuRead, gpuShow, gpuVsync, gpuReport, gpuImagePages,
+    "gs", "the PS2's graphics path on the GPU", gpuOpen, gpuClose, gpuDraw, gpuWritten, gpuRead, gpuShow, gpuVsync, gpuReport, gpuImagePages, s_Fine.bits,
 };

@@ -107,6 +107,8 @@ static void loadClut(u64 tex0)
 {
     u32 cbp = tex0 >> 37 & 0x3FFF, cpsm = tex0 >> 51 & 15, csm = tex0 >> 55 & 1, csa = tex0 >> 56 & 31, cld = tex0 >> 61 & 7;
     u32 psm = tex0 >> 20 & 63, entries, i, psmClut;
+    const FfxRenderer *module = frontModule();
+    int direct = ffxOptions.textureCache && (!module || module->targets);
     GsPages pages = { 0 };
 
     if (psm == PSMT8 || psm == PSMT8H) {
@@ -133,7 +135,14 @@ static void loadClut(u64 tex0)
         pages.bits[(cbp / 32 & 511) / 64] |= 1ull << cbp / 32 % 64;
         pages.bits[(last / 32 & 511) / 64] |= 1ull << last / 32 % 64;
     }
-    readBack(&pages);
+    if (direct) {
+        if (s_PrimCount && gsPagesMeet(&pages, &s_Targets)) {
+            gsFlush();
+        }
+        finishWrites();
+    } else {
+        readBack(&pages);
+    }
     s_StateDirty = s_PaletteDirty = 1;
     for (i = 0; i < entries; i++) {
         u32 x, y, color, width = 1;
@@ -149,7 +158,19 @@ static void loadClut(u64 tex0)
             x = i & 7;
             y = i >> 3;
         }
-        color = gsReadPixel(psmClut, cbp, width, x, y);
+        if (direct) {
+            u32 a = gsPixelAddress(psmClut, cbp, width, x, y);
+
+            if (textureReadWord(a >> 3, module ? module->targets : NULL, &color)) {
+                color >>= (a & 7) * 4;
+            } else {
+                readBack(&pages);
+                direct = 0;
+            }
+        }
+        if (!direct) {
+            color = gsReadPixel(psmClut, cbp, width, x, y);
+        }
         if (ffxOptions.textureList) {
             materialClut((csa * 16 + i) & (cpsm < 2 ? 255 : 511), psmClut, cbp, width, x, y);
         }

@@ -94,5 +94,5 @@ static void softVsync(void)
 }
 
 const FfxRenderer ffxRendererSoft = {
-    "soft", "software, slow and exact", softOpen, softClose, softDraw, softWritten, softRead, gsReadDisplay, softVsync, 0, 0,
+    "soft", "software, slow and exact", softOpen, softClose, softDraw, softWritten, softRead, gsReadDisplay, softVsync, 0, 0, 0,
 };
