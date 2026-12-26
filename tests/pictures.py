@@ -24,7 +24,7 @@ import scenes
 
 HERE = Path(__file__).resolve().parent
 DEFAULT = ('newgame-1x', 'effects-1x', 'blitz', 'menus', 'battles', 'events-1x')
-GROUPS = DEFAULT + ('events-16x9', 'events-3x')
+GROUPS = DEFAULT + ('events-16x9', 'events-3x', 'events-full', 'battles-full')
 # Character shadow passes in 38207488, then every encounter seen using map entry 2.
 BATTLES = (38207488, 131079, 131082, 3276800, 3276801, 3342336, 3342337, 4521984,
            *range(14876672, 14876678), 22609920, 25886720, 25886790, 26607626,
@@ -53,7 +53,7 @@ def capture(args, program, renderer, case, root):
     log.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         pad, card = Path(tmp) / 'keys.pad', Path(tmp) / 'card'
-        source = args.menu_card if case.name.startswith(('menus/', 'battles/')) and args.menu_card else args.card
+        source = args.menu_card if case.name.startswith(('menus/', 'battles/', 'battles-full/')) and args.menu_card else args.card
         shutil.copytree(source, card)
         pad.write_text(case.pad)
         cmd = [program, '--disc', args.disc, '--card', card, '--clock', '20260101120000',
@@ -90,13 +90,14 @@ def cases(groups, events):
         if group.startswith('events-'):
             for event in events:
                 key = 'event:' + str(event)
-                window = ('--render-from', '1900') if event in CROSS_FADES else ()
+                window = ('--render-from', '1900') if group == 'events-full' or event in CROSS_FADES else ()
                 yield Case(f'{group}/{event:03}', 2703, ('--probe', key, '--probe-party', *window),
                            checks=('probe start ' + key + ' ',), shot=2700)
-        elif group == 'battles':
+        elif group in ('battles', 'battles-full'):
+            window = ('--render-from', '1900') if group == 'battles-full' else ()
             for battle in BATTLES:
                 key = 'battle:' + str(battle)
-                yield Case(f'{group}/{battle}', 2703, ('--probe', key),
+                yield Case(f'{group}/{battle}', 2703, ('--probe', key, *window),
                            menus.START + '2350 5 CROSS EVERY=36 UNTIL=2700\n',
                            ('probe ready ' + key + ' ', 'battle status: 1\n'), shot=2700)
         elif group == 'effects-1x':

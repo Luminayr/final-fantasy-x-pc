@@ -143,6 +143,11 @@ of three field events, add `--events 1 16 17`. This selects only `events-1x` unl
   and the desired groups. A comparison between two executables applies the same window to both.
 - `battles` samples 30 encounters at blank 2700. These include the shadow passes in 38207488 and the
   encounters that used map entry 2 in the PAL survey.
+- `events-full` and `battles-full` repeat the 1x probes with continuous rendering from blank
+  1900 to preserve the preceding frames for motion blur, fades and other screen effects.
+  These groups are slower. They use the same event numbers, battle labels and cards.
+  For example, try `--groups events-full --events 54 70 130` for three scenes where the
+  short capture changes the colour across most of the picture.
 - `newgame-1x` follows the opening through blank 36000 at intervals of 1500.
 - `effects-1x/a` through `d` sample encounter 39387315 every 50 blanks from 3300. These are the original
   capture windows, including the timeouts on effects 304 and 511. Use `tests/effects.py` to test completion.
