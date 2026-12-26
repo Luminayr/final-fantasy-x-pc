@@ -667,6 +667,7 @@ static void uploadPending(const GsPages *pages)
             if (!(bits & 1)) {
                 continue;
             }
+            textureRestorePage(page);
             for (u32 j = 0; j < 32; j++) {
                 blocks[count++].block = page * 32 + j;
             }
@@ -964,6 +965,7 @@ static void gpuShow(const FfxDisplayState *display, FfxPicture *picture)
         sdlCall(showOnMain, &show);
         return;
     }
+    textureRestore(NULL);
     gpuRead(all.bits);
     gsReadDisplay(display, picture);
 }

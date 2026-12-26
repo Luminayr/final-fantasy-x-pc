@@ -84,6 +84,9 @@ static void readBack(const GsPages *pages)
     if (s_PrimCount && gsPagesMeet(pages, &s_Targets)) {
         gsFlush();
     }
+    if (ffxOptions.textureCache) {
+        textureRestore(pages);
+    }
     if (frontModule()) {
         finishWrites();
         frontModule()->read(pages->bits);
@@ -564,6 +567,18 @@ static void put(u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 value, int bits)
     touch(a, mask);
 }
 
+static void restoreRectangle(u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 w, u32 h)
+{
+    GsPages pages = { 0 };
+
+    if (x + w > 2048 || y + h > 2048) {
+        textureRestore(NULL);
+    } else {
+        gsPagesOf(&pages, psm, bp, bw, x, y, w, h);
+        textureRestore(&pages);
+    }
+}
+
 static void copyLocal(void)
 {
     u32 sbp = s_BitBltBuf & 0x3FFF, sbw = s_BitBltBuf >> 16 & 63, spsm = s_BitBltBuf >> 24 & 63;
@@ -583,6 +598,9 @@ static void copyLocal(void)
     }
     gsPagesOf(&pages, spsm, sbp, sbw, sx, sy, w, h);
     readBack(&pages);
+    if (ffxOptions.textureCache) {
+        restoreRectangle(dpsm, dbp, dbw, dx, dy, w, h);
+    }
     copy = malloc((size_t)w * h * 4 + 4);
     for (y = 0; y < h; y++) {
         for (x = 0; x < w; x++) {
@@ -624,10 +642,20 @@ static void uploadImage(const Texture *image, u32 base)
     static FfxBlockWrite blocks[GS_BLOCKS];
     u32 count = image->bytes / 256;
 
+    if (base % 32 == 0 && (!frontModule() || frontModule()->imagePages)) {
+        textureDefer(image, base / 32);
+        if (frontModule()) {
+            frontModule()->imagePages(base / 32, count / 32);
+        }
+        return;
+    }
+    if (base % 32) {
+        for (u32 i = base / 32; i <= (base + count - 1) / 32; i++) {
+            textureRestorePage(i);
+        }
+    }
     memcpy(gsMemory + base * 64, image->packed, image->bytes);
-    if (frontModule() && frontModule()->imagePages && base % 32 == 0) {
-        frontModule()->imagePages(base / 32, count / 32);
-    } else if (frontModule()) {
+    if (frontModule()) {
         for (u32 i = 0; i < count; i++) {
             blocks[i].block = base + i;
         }
@@ -683,6 +711,9 @@ static void imageData(const u8 *data, u32 bytes)
             s_Left = 0;
             return;
         }
+    }
+    if (ffxOptions.textureCache && !s_X && !s_Y) {
+        restoreRectangle(psm, dbp, dbw, dx, dy, w, s_TrxReg >> 32 & 4095);
     }
 #define NEXT(value) \
     do { \

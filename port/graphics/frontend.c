@@ -61,6 +61,9 @@ static void change(const FfxRenderer *module)
         s_Module->close();
         textureClear();
     }
+    if (ffxOptions.textureCache && !s_Module) {
+        textureRestore(NULL);
+    }
     s_Module = module;
     gsScale = scaleOf(module);
     error = module ? module->open() : 0;

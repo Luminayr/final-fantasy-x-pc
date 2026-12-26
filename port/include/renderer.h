@@ -46,7 +46,7 @@ typedef struct FfxRenderer {
     void (*vsync)(void);
     /* Prints numbers at the end of the program; may be 0 */
     void (*report)(void);
-    /* Complete image pages replaced in gsMemory. If absent, use written. */
+    /* Complete image pages held by the texture cache. If absent, use written. */
     void (*imagePages)(u32 first, u32 count);
 } FfxRenderer;
 

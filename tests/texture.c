@@ -53,6 +53,33 @@ static int indexedViews(void)
     return 0;
 }
 
+static int deferredPages(void)
+{
+    static u8 data[16384];
+    int reuse;
+    GsPages read = { 0 };
+    Texture *a = textureImage(data, 128, 128, PSMT8, 2, sizeof(data), &reuse);
+    Texture *b = textureImage(data, 128, 64, PSMT8, 2, sizeof(data), &reuse);
+
+    CHECK(a && b);
+    memset(a->packed, 17, 8192);
+    memset(a->packed + 8192, 34, 8192);
+    memset(b->packed, 51, 8192);
+    memset(gsMemory, 0, 3 * 8192);
+    textureDefer(a, 0);
+    textureDefer(b, 0);
+    read.bits[0] = 2;
+    textureRestore(&read);
+    CHECK(gsMemory[0] == 0 && gsMemory[2048] == 0x22222222);
+    gsMemory[2048] = 1;
+    textureRestore(NULL);
+    CHECK(gsMemory[0] == 0x33333333 && gsMemory[2048] == 1);
+    textureDefer(a, 1);
+    textureClear();
+    CHECK(gsMemory[2048] == 0x11111111 && gsMemory[4096] == 0x22222222);
+    return 0;
+}
+
 int main(void)
 {
     static u8 data[8208], copy[8208];
@@ -62,6 +89,7 @@ int main(void)
     GsState state = { .tbp0 = 96, .tbw0 = 2, .tw = 7, .th = 6, .tpsm = PSMT8 };
 
     CHECK(!indexedViews());
+    CHECK(!deferredPages());
     ffxFileLoaded(data, sizeof(data), 28, 20);
     a = textureImage(pixels, 128, 64, PSMT8, 2, 8192, &reuse);
     CHECK(a && !reuse && a->bytes == 8192);

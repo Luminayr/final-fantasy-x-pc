@@ -27,10 +27,56 @@ static struct {
 static u32 s_First, s_Count, s_Bytes;
 static unsigned long long s_Loaded, s_Reused, s_Saved;
 
+/* A cached image owns the packed pixels until the CPU needs them. A later
+ * complete upload may replace the page without touching the old pixels. */
+static struct {
+    const Texture *image;
+    u32 offset;
+} s_Pages[GS_PAGES];
+static unsigned long long s_Deferred, s_Restored;
+
+void textureDefer(const Texture *image, u32 page)
+{
+    for (u32 i = 0; i < image->bytes / 8192; i++) {
+        s_Pages[page + i].image = image;
+        s_Pages[page + i].offset = i * 8192;
+        s_Deferred++;
+    }
+}
+
+void textureRestorePage(u32 page)
+{
+    const Texture *image = s_Pages[page].image;
+
+    if (image) {
+        memcpy(gsMemory + page * 2048, image->packed + s_Pages[page].offset, 8192);
+        s_Pages[page].image = NULL;
+        s_Restored++;
+    }
+}
+
+void textureRestore(const GsPages *pages)
+{
+    for (u32 i = 0; i < GS_PAGES / 64; i++) {
+        u64 bits = pages ? pages->bits[i] : ~0ull;
+
+        for (u32 page = i * 64; bits; bits >>= 1, page++) {
+            if (bits & 1) {
+                textureRestorePage(page);
+            }
+        }
+    }
+}
+
 static void evict(void)
 {
     Texture *old = &s_Images[s_First];
 
+    for (u32 page = 0; page < GS_PAGES; page++) {
+        if (s_Pages[page].image == old) {
+            textureRestorePage(page);
+        }
+    }
     free(old->pixels);
     old->serial = 0;
     s_Bytes -= old->bytes * 2;
@@ -52,6 +98,9 @@ void textureClear(void)
 
 void textureReport(void)
 {
+    if (s_Deferred) {
+        fprintf(stderr, "ffx: restored %llu of %llu deferred CPU pages\n", s_Restored, s_Deferred);
+    }
     if (s_Decoded) {
         fprintf(stderr, "ffx: decoded %llu indexed views\n", (unsigned long long)s_Decoded);
     }
