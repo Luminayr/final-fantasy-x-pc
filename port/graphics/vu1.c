@@ -879,7 +879,7 @@ static u32 s_Sent;
 static u32 countGif(const void *data, u32 quadwords)
 {
     const u32 *w = data;
-    u32 i, used = gifWrite(GIF_PATH1, data, quadwords);
+    u32 i, used = sendGif(data, quadwords);
 
     for (i = 0; i < used * 4; i++) {
         s_Sent = (s_Sent ^ w[i]) * 16777619u;
