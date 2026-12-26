@@ -63,7 +63,7 @@ static void change(const FfxRenderer *module)
             textureClear();
         }
     }
-    if (ffxOptions.textureCache && module) {
+    if (module) {
         textureRestore(NULL);
     }
     s_Module = module;
@@ -313,9 +313,7 @@ void ffxRendererReport(void)
 
     if (ffxGraphics == &s_Graphics) {
         materialEnd();
-        if (ffxOptions.textureCache) {
-            textureReport();
-        }
+        textureReport();
         fprintf(stderr, "ffx: %llu primitives\n", s_Primitives);
         fprintf(stderr, "ffx: %llu map triangles and %llu clipped polygons\n", geometryStats.triangles, geometryStats.clipped);
         fprintf(stderr, "ffx: %llu character vertices, %llu shadow, %llu specular\n",

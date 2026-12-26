@@ -8,10 +8,10 @@ when a step is done. Mods come after step 3, because they need its interface.
 
 | Part | Now | Measured |
 |---|---|---|
-| 3D | maps and characters use C geometry and submit to the GS rasterizer. Textures still use its 4 MB of memory | The reference ran two VU1 programs with eleven start PCs plus continuations. The instruction sample covers eight of the starts in 79 probes. Maps took 44.34% and characters 55.66% of the executed VU1 instructions in this sample. |
+| 3D | maps and characters use C geometry and submit to the GS rasterizer. The GPU samples uploaded images directly and reads prior drawing from packed targets | The reference ran two VU1 programs with eleven start PCs plus continuations. The instruction sample covers eight of the starts in 79 probes. Maps took 44.34% and characters 55.66% of the executed VU1 instructions in this sample. |
 | Effects | call shared functions of the game | 20 of 3131 generated files name GIF, VIF or DMA themselves (search by name) |
 | 2D | packets as well; wide screens move windows in `gif.c` after the fact | drawing code in about 60 files of `src/game` |
-| Textures | copied to the GS's memory again and again, in its order of pixels | `gsAddress` and `imageData` are the busiest functions of the program in a battle, before VU1 |
+| Textures | host images with named sources and separate palettes, plus tiles for partial updates | encounter 38207488 used 157,332 direct bindings and sent 3,137 images to the GPU over 300 blanks |
 | Sound | the disc's driver runs in an interpreter of the IO processor | two servers; the game's side is 2,200 lines in `src/game/sqs` |
 | Memory | 48 MB stand for the PS2's, pointers in them have 32 bits | 3,600 uses of the macros in `src` and `include`, 22,500 in generated overlays |
 | Time | 50 vertical blanks a second, everything counts frames | |
@@ -94,6 +94,19 @@ excluding the address-dependent `ee` and `scratch` fields.
 3. The GPU samples them directly. That removes the repeated copying.
 
 *Done when every texture of a scene can be listed with its source, and only pictures made by drawing come from the GS's memory.*
+
+Use [the material inventory](RENDERER.md#material-inventory) to list a scene. Across 1,017
+lists in the picture survey, 39,065 bindings named 38,808 image sources, 257 targets and
+38,799 palettes. A separate continuous survey of 320 events and 30 battles recorded
+13,318 bindings. Neither survey reported an unknown source. These are counts of bindings
+at the base of each level. The individual uploads of a mixed atlas can have other sources.
+
+In the same battle and time window as step 1 with `--renderer gs`, the median CPU cost of
+three alternating pairs fell from 4.186 seconds at `289f4b9f` to 1.806 seconds with host
+images (56.8%). All six runs matched at 58 samples and drew 424,169 primitives. The GPU
+requested none of the 30,912 deferred pages in this interval. The CPU still restored 30,086
+of 152,951 pages including startup. Transfers, the software reference and render targets
+still use packed pixels. The last revision with both upload paths is `4ae829d5`.
 
 ### 3. A renderer of its own
 

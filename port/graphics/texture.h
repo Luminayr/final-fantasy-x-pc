@@ -19,7 +19,6 @@ void textureBind(const Texture *image, u32 base, const u8 *data);
 void textureOverwrite(u32 block);
 void texturePatch(u32 block, const u32 *words, const u32 *mask, FfxFileSource source);
 int textureReadWord(u32 address, const u64 *targets, u32 *value);
-int textureHasTiles(void);
 const Texture *textureTile(u32 base, u32 format);
 void textureDefer(const Texture *image, u32 page);
 void textureRestorePage(u32 page);

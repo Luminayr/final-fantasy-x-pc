@@ -85,7 +85,7 @@ static u32 s_StepCount, s_StepRoom;
 static Touched s_Reads, s_Writes;         /* by the primitives of the last step */
 static u32 s_FirstPrim;                   /* primitives of the last step that have no tiles yet */
 static u32 s_BlockAt[GS_BLOCKS];          /* 1 + index in the last step's blocks */
-static GsPages s_Pending;                 /* complete images newer in gsMemory */
+static GsPages s_Pending;                 /* uploads held on the host */
 static GsPages s_Drawn;                   /* newer on the GPU than in gsMemory */
 static GsPages s_Upper;                   /* drawn to in the high byte */
 static GsPages s_Fine;                    /* drawn to: the copies differ */
@@ -757,10 +757,6 @@ static void gpuWritten(const FfxBlockWrite *blocks, u32 count)
     static FfxBlockWrite immediate[GS_BLOCKS];
     u32 n = 0;
 
-    if (!textureHasTiles()) {
-        writeBlocks(blocks, count);
-        return;
-    }
     /* A patch to a host image is already in its tiles. Defer the merged
      * page until a target needs it. Rendered pages must keep the original
      * masks and update all the samples at the internal resolution. */
@@ -828,7 +824,7 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
                     state->image = bindImage(image);
                 }
             }
-            if (!shared && textureHasTiles() &&
+            if (!shared &&
                 ((s->flags & GS_INDEXED) || s->tpsm == PSMCT16 || s->tpsm == PSMCT16S || s->tpsm == PSMCT32)) {
                 state->atlas = bindTiles(s, state->image != 0, &packed);
             } else if (s_Stats.deferred) {

@@ -35,9 +35,9 @@ know. 1 is the original picture, byte for byte. The software renderer always dra
 
 - The GPU buffer holds N x N copies of the GS memory (4 MB each). Copy `sy * N + sx` has sample (sx, sy) of each pixel, all in the
   GS's own order, so every format and every overlap of buffers works as before. Copy 0 is what the PS2 would have (almost: textures
-  may come from a finer mipmap); it goes back to main memory when the game reads. Data the game sends goes into all copies.
+  may come from a finer mipmap); it goes back to main memory when the game reads. A write to a drawn page updates all copies.
 - `gsSetup` multiplies the vertices by N; from there on x and y count samples. Points become N x N samples, lines N wide.
-- A texture comes from copy 0, except if it is a picture that was drawn before and is copied one to one (`exact`). Then each sample
+- For a texture read from a render target, use copy 0 except in a one-to-one copy (`exact`). Then each sample
   is copied from its own copy, so passes over the whole screen stay sharp. Pictures copied larger, smaller or turned are read at 1x.
 - Sprites and straight rectangles do not sample past the middle of their last texel (`tx0` to `ty1`): the neighbour in the texture
   would show there. `bias` keeps the choice of the mipmap that fits the finer grid.
@@ -96,17 +96,32 @@ stray colours at the top and lose the other half of the cross-fade.
 
 ### Texture uploads
 
-`--texture-cache` retains up to 256 complete images (32 MiB including the temporary renderer
-layout). The source is the file and byte offset where known. The key includes dimensions and
-format. Check the actual bytes on every reuse, since images can change in place. The same image
-can move to a new destination. A change to a small rectangle, such as an eye, still goes through
-the pixel writer. The GPU samples an exact match directly at level zero. For 32-bit transfers containing indexed images, it can also decode
-an aligned rectangle of complete pages into 4-bit or 8-bit indices. Up to 64 views
-of up to 256 KiB each are cached. Their identity includes the original transfer,
-offset, format and dimensions. Overwriting even one block breaks the binding.
-The GPU uploads deferred
-pages of the packed copy when a draw, display or partial transfer needs them. The renderer
-report counts full images, bytes that skipped conversion, direct bindings and deferred pages.
+The host keeps up to 256 complete images (32 MiB including the temporary renderer layout).
+Each records a file and byte offset where known, dimensions and format. The same image
+can move to a new destination. Check the actual bytes on every reuse, since images can change
+in place. The GPU samples linear pixels directly. For 32-bit transfers containing indexed
+images it can also decode an aligned rectangle of pages into 4-bit or 8-bit indices.
+Up to 64 views of up to 256 KiB each are cached. Their identity includes the original
+transfer, offset, format and dimensions.
+
+A smaller edit, such as an eye, changes individual blocks. A material that spans several
+uploads uses a grid of tiles per mip level. Each tile holds one page in the sampled format.
+Keep the top byte of a page separate from draws into its lower 24 bits. The host can retain
+1024 decoded tiles. When a complete image leaves the cache, blocks still bound to a material
+survive as patches. Palette loads read the active colours directly from the upload when
+possible. An animated palette can therefore change without another upload of the indices.
+
+One material can read both tiles and the result of earlier drawing. In event 121 the first
+part of the frame copy holds an upload from `12/2178@28544` when the game samples it as
+16-bit colour. The full declared extent overlaps the destination. A single primitive can
+use the uploaded tiles alongside a snapshot. Successive draws sharing a feedback state still
+need their separate snapshots. Movies also draw subtitles to their own target.
+
+The GPU keeps images across submissions until the shared image and palette buffer reaches
+16 MiB. The packed layout remains for software drawing, readback, display and render targets.
+The renderer report counts images, bytes that skipped conversion, direct bindings and
+deferred pages. To compare the two paths on the same revision, build `4ae829d5` and run
+the same input with and without `--texture-cache`.
 
 ### Geometry
 

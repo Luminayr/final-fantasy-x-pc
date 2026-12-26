@@ -139,11 +139,6 @@ static void clearTiles(void)
     memset(s_Revision, 0, sizeof(s_Revision));
 }
 
-int textureHasTiles(void)
-{
-    return s_RevisionCount != 0;
-}
-
 const Texture *textureTile(u32 base, u32 format)
 {
     static const u32 zero[64];
@@ -306,9 +301,6 @@ static void evict(void)
  * that survived drawing, including indices above 24-bit targets. */
 void textureSuspend(const GsPages *drawn, const GsPages *upper)
 {
-    if (!textureHasTiles()) {
-        return;
-    }
     for (u32 page = 0; page < GS_PAGES; page++) {
         u64 bit = 1ull << (page % 64);
 

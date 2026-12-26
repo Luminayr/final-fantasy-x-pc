@@ -84,9 +84,7 @@ static void readBack(const GsPages *pages)
     if (s_PrimCount && gsPagesMeet(pages, &s_Targets)) {
         gsFlush();
     }
-    if (ffxOptions.textureCache) {
-        textureRestore(pages);
-    }
+    textureRestore(pages);
     if (frontModule()) {
         finishWrites();
         frontModule()->read(pages->bits);
@@ -108,7 +106,7 @@ static void loadClut(u64 tex0)
     u32 cbp = tex0 >> 37 & 0x3FFF, cpsm = tex0 >> 51 & 15, csm = tex0 >> 55 & 1, csa = tex0 >> 56 & 31, cld = tex0 >> 61 & 7;
     u32 psm = tex0 >> 20 & 63, entries, i, psmClut;
     const FfxRenderer *module = frontModule();
-    int direct = ffxOptions.textureCache && (!module || module->targets);
+    int direct = !module || module->targets;
     GsPages pages = { 0 };
 
     if (psm == PSMT8 || psm == PSMT8H) {
@@ -568,9 +566,7 @@ static void finishWrites(void)
         }
         writes[i].block = s_Blocks[i];
         writes[i].mask = j < 64 ? mask : 0;
-        if (ffxOptions.textureCache) {
-            texturePatch(s_Blocks[i], gsMemory + s_Blocks[i] * 64, writes[i].mask, s_PatchSource);
-        }
+        texturePatch(s_Blocks[i], gsMemory + s_Blocks[i] * 64, writes[i].mask, s_PatchSource);
     }
     if (frontModule()) {
         frontModule()->written(writes, s_BlockCount);
@@ -618,9 +614,7 @@ static void copyLocal(void)
     }
     gsTransferPages(&pages, spsm, sbp, sbw, sx, sy, w, h);
     readBack(&pages);
-    if (ffxOptions.textureCache) {
-        restoreRectangle(dpsm, dbp, dbw, dx, dy, w, h);
-    }
+    restoreRectangle(dpsm, dbp, dbw, dx, dy, w, h);
     copy = malloc((size_t)w * h * 4 + 4);
     for (y = 0; y < h; y++) {
         for (x = 0; x < w; x++) {
@@ -720,7 +714,7 @@ static void imageData(const u8 *data, u32 bytes)
 
         materialUpload(data, bytes, psm, dbp, dbw, dx, dy, w, s_Y * w + s_X, pixels < s_Left ? pixels : s_Left);
     }
-    if (ffxOptions.textureCache && !dx && !dy && !s_X && !s_Y && !s_BlockCount &&
+    if (!dx && !dy && !s_X && !s_Y && !s_BlockCount &&
         bytes <= (GS_BLOCKS - dbp) * 256) {
         const Texture *image = textureImage(data, w, s_TrxReg >> 32 & 4095, psm, dbw, bytes);
 
@@ -731,7 +725,7 @@ static void imageData(const u8 *data, u32 bytes)
             return;
         }
     }
-    if (ffxOptions.textureCache && !s_X && !s_Y) {
+    if (!s_X && !s_Y) {
         ffxFileSpan(data, &s_PatchSource);
         restoreRectangle(psm, dbp, dbw, dx, dy, w, s_TrxReg >> 32 & 4095);
     }

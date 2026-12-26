@@ -43,7 +43,6 @@ typedef struct FfxOptions {
     unsigned int sparse;       /* draw only so many vertical blanks before each picture, 0: always */
     const char *textureList;
     unsigned textureAt;
-    int textureCache;          /* reuse complete texture uploads */
     const char *tracePath;     /* what is drawn in one frame, as text */
     unsigned int trace;
     int window, fullscreen;    /* with FFX_SDL */
