@@ -140,6 +140,40 @@ static int patchedTiles(void)
     return 0;
 }
 
+static int suspendedImages(void)
+{
+    static u8 data[8192];
+    GsState s = { .tbp0 = 0, .tbw0 = 1, .tw = 6, .th = 5, .tpsm = PSMCT32 };
+    GsPages drawn = { { 1 } }, upper = { 0 };
+    u32 words[64], mask[64];
+    const Texture *a = textureImage(data, 64, 32, PSMCT32, 1, sizeof(data));
+
+    CHECK(a);
+    textureBind(a, 0, data);
+    textureBind(a, 32, data);
+    CHECK(textureBound(&s) == a);
+    CHECK(textureTile(0, PSMT8));
+    textureSuspend(&drawn, &upper);
+    CHECK(!textureBound(&s) && !textureTile(0, PSMT8));
+    CHECK(textureTile(0, PSMT8H));
+    s.tbp0 = 32;
+    CHECK(textureBound(&s) == a);
+    textureSuspend(&drawn, &drawn);
+    CHECK(!textureTile(0, PSMT8H));
+    for (u32 i = 0; i < 64; i++) {
+        words[i] = 0xAB000000;
+        mask[i] = 0xF0000000;
+    }
+    for (u32 i = 0; i < 32; i++) {
+        texturePatch(i, words, mask, (FfxFileSource){ 17, 1, 0 });
+    }
+    CHECK(!textureTile(0, PSMT4HL) && !textureTile(0, PSMT8H));
+    a = textureTile(0, PSMT4HH);
+    CHECK(a && a->pixels[0] == 0xAA);
+    textureClear();
+    return 0;
+}
+
 static int wrappedTransfers(void)
 {
     GsPages read = { 0 }, expected = { 0 };
@@ -195,6 +229,7 @@ int main(void)
     CHECK(!packedImage(PSMT4, 256, 256));
     CHECK(!indexedViews());
     CHECK(!patchedTiles());
+    CHECK(!suspendedImages());
     CHECK(!deferredPages());
     CHECK(!wrappedTransfers());
     ffxFileLoaded(data, sizeof(data), 28, 20);

@@ -26,6 +26,7 @@ void textureRestore(const GsPages *pages); /* NULL for all pages */
 const Texture *textureBound(const GsState *state);
 const Texture *textureView(const GsState *state);
 void textureReport(void);
+void textureSuspend(const GsPages *drawn, const GsPages *upper);
 void textureClear(void);
 
 #endif

@@ -639,6 +639,7 @@ static const char *gpuOpen(void)
 
 static void gpuClose(void)
 {
+    textureSuspend(&s_Fine, &s_Upper);
     s_Open = 0;
 }
 

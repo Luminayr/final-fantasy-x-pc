@@ -32,7 +32,6 @@ static unsigned long long s_Loaded, s_Reused, s_Saved;
  * contents. Keep only the blocks that change separately from a whole image. */
 typedef struct Patch {
     u32 words[64];
-    int incomplete;
     FfxFileSource low, high;
 } Patch;
 typedef struct Tile {
@@ -44,7 +43,8 @@ enum { TILES = 1024 };
 static Patch *s_Patches[GS_BLOCKS];
 static Tile s_Tiles[TILES];
 static u64 s_Revision[GS_PAGES], s_RevisionCount;
-static u32 s_Restart;
+/* Bits with no upload backing, for instance the colour below an 8H image. */
+static u32 s_Unavailable[GS_BLOCKS];
 static unsigned long long s_TileCount;
 
 static const u32 *blockPixels(u32 block)
@@ -63,7 +63,7 @@ static const u32 *blockPixels(u32 block)
 void texturePatch(u32 block, const u32 *words, const u32 *mask, FfxFileSource source)
 {
     Patch *patch = s_Patches[block];
-    u32 changed = 0;
+    u32 changed = 0, whole = ~0u;
 
     if (!patch) {
         const u32 *old = blockPixels(block);
@@ -72,7 +72,9 @@ void texturePatch(u32 block, const u32 *words, const u32 *mask, FfxFileSource so
         if (!patch) {
             ffxFatal("no memory for texture patch");
         }
-        patch->incomplete = !old && (s_Restart || s_Blocks[block].image);
+        if (!old && s_Blocks[block].image) {
+            s_Unavailable[block] = ~0u;
+        }
         if (old && mask) {
             memcpy(patch->words, old, sizeof(patch->words));
         }
@@ -81,11 +83,11 @@ void texturePatch(u32 block, const u32 *words, const u32 *mask, FfxFileSource so
     }
     if (!mask) {
         memcpy(patch->words, words, sizeof(patch->words));
-        patch->incomplete = 0;
         changed = ~0u;
     } else {
         for (u32 j = 0; j < 64; j++) {
             patch->words[j] = (patch->words[j] & ~mask[j]) | (words[j] & mask[j]);
+            whole &= mask[j];
             changed |= mask[j];
         }
     }
@@ -95,6 +97,7 @@ void texturePatch(u32 block, const u32 *words, const u32 *mask, FfxFileSource so
     if (changed & 0xFF000000u) {
         patch->high = source;
     }
+    s_Unavailable[block] &= ~whole;
     textureOverwrite(block);
 }
 
@@ -121,6 +124,7 @@ const Texture *textureTile(u32 base, u32 format)
     static const u32 zero[64];
     const u32 *blocks[32];
     int high = format == PSMT8H || format == PSMT4HL || format == PSMT4HH;
+    u32 used = format == PSMT8H ? 0xFF000000u : format == PSMT4HL ? 0x0F000000u : format == PSMT4HH ? 0xF0000000u : ~0u;
     u32 w = high ? 64 : 128, h = high ? 32 : format == PSMT8 ? 64 : 128;
     int bits = gsBitsPerPixel(format);
     Tile *tile = &s_Tiles[((base / 32) + format * 137 + (base % 32) * 43) % TILES];
@@ -139,12 +143,12 @@ const Texture *textureTile(u32 base, u32 format)
     for (u32 i = 0; i < 32; i++) {
         u32 block = (base + i) % GS_BLOCKS;
 
-        if (s_Patches[block] && s_Patches[block]->incomplete) {
+        if (s_Unavailable[block] & used) {
             return NULL;
         }
         blocks[i] = blockPixels(block);
         if (!blocks[i]) {
-            if (s_Blocks[block].image || s_Restart) {
+            if (s_Blocks[block].image) {
                 return NULL;
             }
             blocks[i] = zero;
@@ -257,10 +261,31 @@ static void evict(void)
     s_Count--;
 }
 
+/* Sparse capture closes the renderer between pictures. Keep the sources
+ * that survived drawing, including indices above 24-bit targets. */
+void textureSuspend(const GsPages *drawn, const GsPages *upper)
+{
+    if (!textureHasTiles()) {
+        return;
+    }
+    for (u32 page = 0; page < GS_PAGES; page++) {
+        u64 bit = 1ull << (page % 64);
+
+        if (drawn->bits[page / 64] & bit) {
+            u32 mask = upper->bits[page / 64] & bit ? ~0u : 0x00FFFFFFu;
+
+            s_Revision[page] = ++s_RevisionCount;
+            for (u32 j = 0; j < 32; j++) {
+                s_Unavailable[page * 32 + j] |= mask;
+            }
+        }
+    }
+}
+
 void textureClear(void)
 {
     clearTiles();
-    s_Restart = 1;
+    memset(s_Unavailable, 0xFF, sizeof(s_Unavailable));
     memset(s_Blocks, 0, sizeof(s_Blocks));
     for (unsigned i = 0; i < VIEWS; i++) {
         free(s_Views[i].image.pixels);
@@ -375,6 +400,7 @@ void textureBind(const Texture *image, u32 base, const u8 *data)
         if (!i || !((base + i) % 32)) {
             s_Revision[(base + i) / 32] = ++s_RevisionCount;
         }
+        s_Unavailable[base + i] = 0;
         s_Blocks[base + i].serial = image->serial;
         s_Blocks[base + i].image = image;
         s_Blocks[base + i].base = base;
@@ -402,13 +428,13 @@ const Texture *textureBound(const GsState *s)
 {
     const Texture *image = s_Blocks[s->tbp0].image;
 
-    if (!image || s_Blocks[s->tbp0].base != s->tbp0 || !image->serial || image->serial != s_Blocks[s->tbp0].serial ||
+    if (!image || s_Unavailable[s->tbp0] || s_Blocks[s->tbp0].base != s->tbp0 || !image->serial || image->serial != s_Blocks[s->tbp0].serial ||
         image->format != s->tpsm || image->width != s->tbw0 * 64 ||
         image->width != (1u << s->tw) || image->height != (1u << s->th)) {
         return NULL;
     }
     for (u32 i = 1; i < image->bytes / 256; i++) {
-        if (s_Blocks[s->tbp0 + i].serial != image->serial || s_Blocks[s->tbp0 + i].base != s->tbp0) {
+        if (s_Unavailable[s->tbp0 + i] || s_Blocks[s->tbp0 + i].serial != image->serial || s_Blocks[s->tbp0 + i].base != s->tbp0) {
             return NULL;
         }
     }
@@ -435,7 +461,7 @@ const Texture *textureView(const GsState *s)
         return NULL;
     }
     for (u32 i = 0; i < bytes / 256; i++) {
-        if (s_Blocks[s->tbp0 + i].serial != image->serial || s_Blocks[s->tbp0 + i].base != base) {
+        if (s_Unavailable[s->tbp0 + i] || s_Blocks[s->tbp0 + i].serial != image->serial || s_Blocks[s->tbp0 + i].base != base) {
             return NULL;
         }
     }

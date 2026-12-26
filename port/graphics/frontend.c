@@ -59,9 +59,11 @@ static void change(const FfxRenderer *module)
     if (s_Module) {
         s_Module->read(all.bits);
         s_Module->close();
-        textureClear();
+        if (!s_Module->imagePages) {
+            textureClear();
+        }
     }
-    if (ffxOptions.textureCache && !s_Module) {
+    if (ffxOptions.textureCache && module) {
         textureRestore(NULL);
     }
     s_Module = module;
