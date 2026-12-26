@@ -15,6 +15,8 @@ At 4:3 `ffxWide` is 1 and nothing changes.
 
 - `MsScreenMatrix`, `rcbgSetProjectionMatrixSub` and the calls of `sceVu0ViewScreenMatrix` for scenes use the factor, as do the
   clip matrices and `yiRender_setfrustum`, which decides what part of a map is drawn.
+- Painted backgrounds (`rcbgLayerPackQuad`, `rcbgLayerPackGrid`) keep their shape and fit the characters in front of them. Most are
+  512 pixels wide, so the sides stay black until somebody adds more picture there.
 - Windows and texts have fixed places. `Sg_MainLoop` tells where they begin (`ffxWidePart`), and `gif.c` makes them narrower
   around the middle, except for what covers the whole width, such as fades. They take two samples per pixel (`GS_NARROW`).
 - `MsRotTransPers` gives places for windows and cursors over characters, so it undoes the factor.

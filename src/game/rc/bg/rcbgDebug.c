@@ -708,9 +708,9 @@ float rcbgSetProjectionMatrixSub(void *out, int a1, float fov, float *out_f, flo
     dy = d * (7.0f / 6.0f);
     wide = a1 != 0 ? ffxWide : 1.0f; /* 0: the small map, which is a window */
     if (flag != 0) {
-        sceVu0ViewScreenMatrix(out, scr->f1C, d * wide, dy, scr->f20 + ox, scr->f24 + oy, scr->f00, scr->f04, scr->f08 * 10.0f, scr->f0C * 65536.0f * 2.0f);
+        sceVu0ViewScreenMatrix(out, scr->f1C, d * wide, dy, scr->f20 + ox * wide, scr->f24 + oy, scr->f00, scr->f04, scr->f08 * 10.0f, scr->f0C * 65536.0f * 2.0f);
     } else {
-        sceVu0ViewScreenMatrix(out, scr->f1C, d * wide, dy, scr->f20 + ox, scr->f24 + oy, scr->f00, scr->f04, scr->f08, scr->f0C);
+        sceVu0ViewScreenMatrix(out, scr->f1C, d * wide, dy, scr->f20 + ox * wide, scr->f24 + oy, scr->f00, scr->f04, scr->f08, scr->f0C);
     }
     {
         float res = 256.0f / t;
@@ -1209,7 +1209,7 @@ R2Qw *rcbgLayerPackQuad(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     q->w[0] = iv[0];
     q->w[1] = iv[1];
     q++;
-    fv[0] = x0 * c - y0 * s_xy;
+    fv[0] = (x0 * c - y0 * s_xy) * ffxWide;
     fv[1] = y0 * c + x0 * s_yx;
     sceVu0FTOI4Vector(iv, fv);
     iv[0] += 0x7FF8;
@@ -1226,7 +1226,7 @@ R2Qw *rcbgLayerPackQuad(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     q->w[0] = iv[0];
     q->w[1] = iv[1];
     q++;
-    fv[0] = x0 * c - y1 * s_xy;
+    fv[0] = (x0 * c - y1 * s_xy) * ffxWide;
     fv[1] = y1 * c + x0 * s_yx;
     sceVu0FTOI4Vector(iv, fv);
     iv[0] += 0x7FF8;
@@ -1243,7 +1243,7 @@ R2Qw *rcbgLayerPackQuad(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     q->w[0] = iv[0];
     q->w[1] = iv[1];
     q++;
-    fv[0] = x1 * c - y0 * s_xy;
+    fv[0] = (x1 * c - y0 * s_xy) * ffxWide;
     fv[1] = y0 * c + x1 * s_yx;
     sceVu0FTOI4Vector(iv, fv);
     iv[0] += 0x7FF8;
@@ -1260,7 +1260,7 @@ R2Qw *rcbgLayerPackQuad(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     q->w[0] = iv[0];
     q->w[1] = iv[1];
     q++;
-    fv[0] = x1 * c - y1 * s_xy;
+    fv[0] = (x1 * c - y1 * s_xy) * ffxWide;
     fv[1] = y1 * c + x1 * s_yx;
     sceVu0FTOI4Vector(iv, fv);
     iv[0] += 0x7FF8;
@@ -1386,7 +1386,7 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
         q->w[0] = iv[0];
         q->w[1] = iv[1];
         q++;
-        fv[0] = xc0 - y0s;
+        fv[0] = (xc0 - y0s) * ffxWide;
         fv[1] = y0c + xs0;
         y1s = y * s_xy;
         y1c = y * c;
@@ -1406,7 +1406,7 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
         q->w[0] = iv[0];
         q->w[1] = iv[1];
         q++;
-        fv[0] = xc0 - y1s;
+        fv[0] = (xc0 - y1s) * ffxWide;
         fv[1] = y1c + xs0;
         sceVu0FTOI4Vector(iv, fv);
         iv[0] += 0x7FF8;
@@ -1432,7 +1432,7 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
             q->w[0] = iv[0];
             q->w[1] = iv[1];
             q++;
-            fv[0] = xc - yt * s_xy;
+            fv[0] = (xc - yt * s_xy) * ffxWide;
             fv[1] = yt * c + xs;
             sceVu0FTOI4Vector(iv, fv);
             iv[0] += 0x7FF8;
@@ -1450,7 +1450,7 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
             q->w[0] = iv[0];
             q->w[1] = iv[1];
             q++;
-            fv[0] = xc - y1s;
+            fv[0] = (xc - y1s) * ffxWide;
             fv[1] = y1c + xs;
             sceVu0FTOI4Vector(iv, fv);
             iv[0] += 0x7FF8;
