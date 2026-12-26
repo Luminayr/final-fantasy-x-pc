@@ -46,6 +46,18 @@ know. 1 is the original picture, byte for byte. The software renderer always dra
 
 Movies, painted backgrounds, letters and textures have no more detail than on the disc. PNG files have the higher resolution too.
 
+## GPU memory on macOS
+
+Run `FFX_DISC=/path/to/disc.iso ctest --test-dir build_opt -V -R '^gpu_memory$'` on an SDL build.
+The test draws New Game continuously for 24,000 vertical blanks at 1x without a window or sound.
+It checks the peak memory footprint from `/usr/bin/time -l` against 1 GiB. Maximum resident size
+can stay low even when Metal has allocated several GiB for buffers.
+
+The renderer waits for the oldest of two outstanding submissions before submitting another.
+It releases that fence **after** submitting, including on readback. With SDL 3.4.16 on Metal
+a submit can reuse a released fence before checking which older commands have finished.
+That can leave their buffers marked as busy and force fresh allocations on every frame.
+
 ## Captures
 
     build/ffx --disc PATH --renderer soft --pad tests/new_game.pad --clock 20260101120000 --render-from 34500 --screenshot 35000 frame.png --vsyncs 35001

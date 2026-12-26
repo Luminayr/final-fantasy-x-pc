@@ -546,12 +546,27 @@ static SDL_GPUCommandBuffer *begin(void)
     return commands;
 }
 
-static void waitFor(SDL_GPUFence **fence)
+/* Keep at most two submissions in flight. SDL 3.4 Metal retires completed
+ * commands during the next submit. Releasing the old fence before then lets
+ * that submit reuse it, keeping the old commands and their buffers busy. */
+static void sendCommands(SDL_GPUCommandBuffer *commands, int readback)
 {
-    if (*fence) {
-        SDL_WaitForGPUFences(s_Device, true, fence, 1);
-        SDL_ReleaseGPUFence(s_Device, *fence);
-        *fence = 0;
+    SDL_GPUFence *oldest = s_Fences[0], *next;
+
+    if (oldest && !SDL_WaitForGPUFences(s_Device, true, &oldest, 1)) {
+        ffxFatal("GPU: %s", SDL_GetError());
+    }
+    next = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+    if (!next) {
+        ffxFatal("GPU: %s", SDL_GetError());
+    }
+    if (oldest) {
+        SDL_ReleaseGPUFence(s_Device, oldest);
+    }
+    s_Fences[0] = s_Fences[1];
+    s_Fences[1] = next;
+    if (readback && !SDL_WaitForGPUFences(s_Device, true, &next, 1)) {
+        ffxFatal("GPU: %s", SDL_GetError());
     }
 }
 
@@ -565,9 +580,7 @@ static void submit(void *unused)
     }
     commands = begin();
     record(commands);
-    waitFor(&s_Fences[0]);      /* at most two are under way */
-    s_Fences[0] = s_Fences[1];
-    s_Fences[1] = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+    sendCommands(commands, 0);
 }
 
 /* ---- the module ---- */
@@ -961,7 +974,6 @@ static void readOnMain(void *arg)
     const GsPages *pages = arg;
     SDL_GPUCommandBuffer *commands = begin();
     SDL_GPUCopyPass *pass;
-    SDL_GPUFence *fence;
     const u8 *map;
     u32 i;
 
@@ -976,8 +988,7 @@ static void readOnMain(void *arg)
         }
     }
     SDL_EndGPUCopyPass(pass);
-    fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
-    waitFor(&fence);
+    sendCommands(commands, 1);
     map = SDL_MapGPUTransferBuffer(s_Device, s_Download, false);
     if (!map) {
         ffxFatal("GPU: %s", SDL_GetError());
@@ -1017,7 +1028,6 @@ static void showOnMain(void *arg)
     FfxPicture *p = show->picture;
     SDL_GPUCommandBuffer *commands = begin();
     SDL_GPUTexture *texture;
-    SDL_GPUFence *fence;
     int size;
 
     p->width = p->height = 0;
@@ -1042,8 +1052,7 @@ static void showOnMain(void *arg)
         SDL_DownloadFromGPUTexture(pass, &from, &to);
         SDL_EndGPUCopyPass(pass);
     }
-    fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
-    waitFor(&fence);
+    sendCommands(commands, 1);
     if (texture) {
         memcpy(pixels, SDL_MapGPUTransferBuffer(s_Device, transfer, false), (size_t)size);
         SDL_UnmapGPUTransferBuffer(s_Device, transfer);
