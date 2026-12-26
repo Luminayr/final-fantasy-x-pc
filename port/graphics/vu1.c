@@ -5,6 +5,7 @@
  * Numbers: no infinity and no NaN (exponent 255 is a normal number, here the largest one), denormals are 0, results are
  * cut off, not rounded. */
 #include "vu1.h"
+#include "map_geometry.h"
 
 typedef struct Flags {
     u32 cycle;                 /* when it can be read */
@@ -26,6 +27,7 @@ VuStats vu1Stats;
 VuState vu1State = { .r = 0x3F800000 };
 u32 vu1Code[PROGRAM_SIZE * 2];
 static Op s_Ops[PROGRAM_SIZE];
+static int s_MapProgram = -1;
 static u32 s_Cycle, s_QReady, s_PReady, s_QBusy, s_PBusy;
 static u32 s_VfReady[32][4], s_ViReady[16];
 static Mac s_Mac[HISTORY];
@@ -865,6 +867,7 @@ void vu1Load(u32 address, const void *code, u32 bytes)
         }
     }
     if (changed) {
+        s_MapProgram = -1;
         s_NeedsStatus = vu1ReadsStatus();
         vu1BlocksChanged();
     }
@@ -915,6 +918,32 @@ static u32 skipGif(const void *data, u32 quadwords)      /* finds the end of the
     return used;
 }
 
+/* Only check the known map upload. Character starts 0 and 2 have different inputs. */
+static int mapProgram(void)
+{
+    if (s_MapProgram < 0) {
+        u32 hash = 2166136261u;
+
+        for (u32 i = 0; i < 1376 * 2; i++) {
+            hash = (hash ^ vu1Code[i]) * 16777619u;
+        }
+        s_MapProgram = hash == 0x07129C16;
+    }
+    return s_MapProgram;
+}
+
+static void checkMap(u32 pc)
+{
+    const F4 *data = (const F4 *)vu1Memory;
+    MapMatrices m;
+
+    mapMatrices(&m, data + 8, data + 12, data + 16, data + 20, pc == 2 ? data + 32 : NULL);
+    if (memcmp(m.view, data + 36, sizeof(m.view)) || memcmp(m.screen, data + 52, sizeof(m.screen)) ||
+        (pc == 2 && memcmp(m.texture, data + 40, sizeof(m.texture)))) {
+        ffxFatal("map matrices differ at start %u", pc);
+    }
+}
+
 static void checkRun(void)
 {
     static u8 memory[2][sizeof(vu1Memory)];
@@ -930,6 +959,9 @@ static void checkRun(void)
     s_Sent = 0;
     vu1Gif = skipGif;
     count[0] = vu1RunSteps();
+    if ((first == 0 || first == 2) && mapProgram()) {
+        checkMap(first);
+    }
     sent = s_Sent;
     memcpy(memory[1], vu1Memory, sizeof(vu1Memory));
     memcpy(vf[1], vu1Vf, sizeof(vu1Vf));
