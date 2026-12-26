@@ -7,6 +7,11 @@
 #include "ffx/dma_channel.h"
 
 /* ---- options (main.c) ---- */
+typedef struct FfxShot {
+    const char *path;          /* a PNG file, or a folder for files with the number as their name */
+    unsigned int vsync, every; /* every: again after so many vertical blanks, 0: once */
+} FfxShot;
+
 typedef struct FfxOptions {
     const char *disc;          /* disc image */
     const char *executable;    /* SCES_504.90, if it is not taken from the disc */
@@ -24,6 +29,16 @@ typedef struct FfxOptions {
     unsigned int effectStart;  /* vertical blank */
     unsigned int effectTime;   /* vertical blanks until an effect must have ended */
     int hangSeconds;           /* report a hang after this time without a vertical blank, 0: never */
+    const char *renderer;      /* a module of port/include/renderer.h, or null */
+    unsigned int renderFrom;   /* the renderer is switched on at this vertical blank */
+    FfxShot shots[32];         /* pictures to write */
+    unsigned int shotCount;
+    int vu1;                   /* VU1_BLOCKS, VU1_STEPS or VU1_CHECK of graphics/gs.h */
+    unsigned int sparse;       /* draw only so many vertical blanks before each picture, 0: always */
+    const char *tracePath;     /* what is drawn in one frame, as text */
+    unsigned int trace;
+    int window, fullscreen;    /* with FFX_SDL */
+    int fast;                  /* a window does not wait for the time of a television */
 } FfxOptions;
 extern FfxOptions ffxOptions;
 void ffxStop(const char *reason);      /* prints how far the program came and exits */

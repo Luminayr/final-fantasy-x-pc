@@ -1,0 +1,58 @@
+#ifndef FFX_RENDERER_H
+#define FFX_RENDERER_H
+
+/* Renderer modules, see docs/RENDERER.md. The front end (port/graphics/frontend.c) takes the program's packets apart and keeps the
+ * state of the PS2's graphics path. The module that is switched on gets primitives and makes the picture. */
+#include "common.h"
+#include "ffx/types.h"
+#include "backend.h"
+#include "gs_state.h"
+
+/* What the display controller shows: the registers of the GS */
+typedef struct FfxDisplayState {
+    u64 pmode, smode2, dispfb1, display1, dispfb2, display2, bgcolor;
+} FfxDisplayState;
+
+typedef struct FfxPicture {
+    int width, height;
+    u32 *pixels;               /* 0xAABBGGRR, FFX_PICTURE_WIDTH pixels per row */
+} FfxPicture;
+enum { FFX_PICTURE_WIDTH = 720, FFX_PICTURE_HEIGHT = 576 };
+
+/* A block of 64 words of the GS's local memory that the program wrote. mask has the bits that were written. */
+typedef struct FfxBlockWrite {
+    u32 block;
+    const u32 *mask;           /* 64 words, or 0 if all bits were written */
+} FfxBlockWrite;
+
+typedef struct FfxRenderer {
+    const char *name, *what;
+    /* Begins to draw. The contents of gsMemory are up to date. Returns 0, or why it cannot. */
+    const char *(*open)(void);
+    /* Stops. If this module draws somewhere else, `read` was called for all pages before. */
+    void (*close)(void);
+    /* count primitives in this order. prims[i].state and .palette are indices into the arrays. */
+    void (*draw)(const GsState *states, u32 stateCount, const u32 (*palettes)[256], u32 paletteCount, const GsPrim *prims, u32 count);
+    /* The program wrote these blocks; the new contents are in gsMemory. */
+    void (*written)(const FfxBlockWrite *blocks, u32 count);
+    /* Bring gsMemory up to date for these pages (512 bits). */
+    void (*read)(const u64 *pages);
+    /* The picture that is on the screen now. Called at a vertical blank, if somebody wants to see it. */
+    void (*show)(const FfxDisplayState *display, FfxPicture *picture);
+    /* A vertical blank: a good time to hand over work */
+    void (*vsync)(void);
+    /* Prints numbers at the end of the program; may be 0 */
+    void (*report)(void);
+} FfxRenderer;
+
+extern const FfxRenderer ffxRendererSoft;
+#ifdef FFX_SDL
+extern const FfxRenderer ffxRendererGpu;
+#endif
+
+/* Called by main.c. name is one of the modules, or 0 for the default. */
+int ffxRendererSelect(const char *name);      /* 0 on success */
+void ffxRendererNext(void);                   /* at the next vertical blank */
+void ffxRendererReport(void);
+
+#endif

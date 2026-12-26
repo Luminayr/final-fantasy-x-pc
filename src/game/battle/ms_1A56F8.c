@@ -344,7 +344,7 @@ int MsCameraMoveCalc(int is_ang, float *cur, R2Fade *fade, float start)
                 int t0 = fade->t0;
                 int t1 = fade->t1;
                 int t2 = fade->t2;
-                float acc = (d - fade->total * v0) / (t0 * (t0 / 2 + t1) + t2 * (t0 - t2 / 2));
+                float acc = EE_DIV(d - fade->total * v0, t0 * (t0 / 2 + t1) + t2 * (t0 - t2 / 2));
                 float vmax = v0 + acc * t0;
                 float p1 = start + (v0 + (acc * t0) * 0.5f) * t0;
                 int t = fade->time;

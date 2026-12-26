@@ -139,7 +139,7 @@ void KeLnsLp_Update(ParticleLensUpdate *arg)
             mat0[3].z = 0.0f;
             sceVu0ApplyMatrix(&v1.vec, mat0, &v1.vec);
             v1.vec.x = (1.0f - sceVu0InnerProduct(&w->direction, &v0.vec)) * 0.5f;
-            v1.vec.x /= w->direction.angularLimit;
+            v1.vec.x = EE_DIV(v1.vec.x, w->direction.angularLimit);
             if (v1.vec.x > 1.0f) {
                 val = 0.0f;
             } else {

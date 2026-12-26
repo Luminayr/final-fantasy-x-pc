@@ -49,7 +49,7 @@ if(FFX_OVERLAYS)
 endif()
 
 # What the PlayStation 2 did, see docs/PLATFORM.md.
-file(GLOB PLATFORM_SOURCES CONFIGURE_DEPENDS port/platform/*.c)
+file(GLOB PLATFORM_SOURCES CONFIGURE_DEPENDS port/platform/*.c port/graphics/*.c)
 if(WIN32)
   list(FILTER PLATFORM_SOURCES EXCLUDE REGEX "host_posix\\.c$")
 else()
@@ -63,6 +63,17 @@ target_include_directories(ffx PRIVATE port/data)
 target_link_libraries(ffx PRIVATE game gamedata gamelibm ${OVERLAY_OBJECTS} Threads::Threads)
 if(FFX_OVERLAYS)
   target_compile_definitions(ffx PRIVATE FFX_OVERLAYS)
+endif()
+
+# A window, the GPU renderer and controllers. Without SDL 3 there are still the software renderer and runs without a picture.
+find_package(SDL3 QUIET CONFIG)
+option(FFX_SDL "Window, GPU renderer and input through SDL 3" ${SDL3_FOUND})
+if(FFX_SDL)
+  find_package(SDL3 REQUIRED CONFIG)
+  file(GLOB SDL_SOURCES CONFIGURE_DEPENDS port/sdl/*.c)
+  target_sources(ffx PRIVATE ${SDL_SOURCES})
+  target_compile_definitions(ffx PRIVATE FFX_SDL)
+  target_link_libraries(ffx PRIVATE SDL3::SDL3)
 endif()
 
 enable_testing()

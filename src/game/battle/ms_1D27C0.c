@@ -447,8 +447,8 @@ int MsGetChrMoveAccelPos(BtlChr *chr, int frame, float *target, float *out, floa
         float s1;
         int i;
 
-        a0 = (move_dist * 2.0f - (float)(chr->brakeFrames + (chr->accelFrames + chr->cruiseFrames) * 2) * chr->initialSpeed)
-             / (float)((chr->accelFrames + chr->cruiseFrames * 2 + chr->brakeFrames) * chr->accelFrames);
+        a0 = EE_DIV(move_dist * 2.0f - (float)(chr->brakeFrames + (chr->accelFrames + chr->cruiseFrames) * 2) * chr->initialSpeed,
+                    (float)((chr->accelFrames + chr->cruiseFrames * 2 + chr->brakeFrames) * chr->accelFrames));
         if (frame < chr->accelFrames) {
             d = chr->initialSpeed * (float)frame + a0 * (float)frame * (float)frame * 0.5f;
         } else {
@@ -457,7 +457,7 @@ int MsGetChrMoveAccelPos(BtlChr *chr, int frame, float *target, float *out, floa
                 float ft0 = (float)chr->accelFrames;
                 s0 = chr->initialSpeed * ft0 + a0 * ft0 * ft0 * 0.5f;
                 v1 = chr->initialSpeed + a0 * ft0;
-                a2 = -v1 / (float)chr->brakeFrames;
+                a2 = EE_DIV(-v1, (float)chr->brakeFrames);
                 s1 = v1 * (float)chr->cruiseFrames;
             } else if (chr->brakeFrames != 0) {
                 s0 = 0.0f;

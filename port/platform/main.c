@@ -1,6 +1,10 @@
 /* The program: options, loading of the data, the game's main function, and the report at the end. */
 #include "platform.h"
+#ifdef FFX_SDL
+#include "sdl_host.h"
+#endif
 #include "host.h"
+#include "renderer.h"
 #include "vu0_math.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,6 +24,7 @@ void ffxStop(const char *reason)
     ffxLog("stop: %s", reason);
     ffxReport();
     ffxStubSummary();
+    ffxRendererReport();
     fflush(stdout);
     fflush(stderr);
     _Exit(0);      /* other coroutines still have their stacks */
@@ -56,6 +61,16 @@ static void usage(void)
          "  --clock TIME       fixed date and time, YYYYMMDDhhmmss\n"
          "  --frames N         stop after N frames\n"
          "  --vsyncs N         stop after N vertical blanks\n"
+         "  --renderer NAME    gs: GPU; soft: software; null: no picture           (FFX_RENDERER)\n"
+         "  --window           show the picture; keys: see docs/RENDERER.md\n"
+         "  --fullscreen       the same, on the whole screen\n"
+         "  --fast             with a window: as fast as possible\n"
+         "  --render-from N    draw nothing before vertical blank N\n"
+         "  --screenshot N PATH    write the picture at vertical blank N as a PNG file\n"
+         "  --screenshots N DIR    write a picture every N vertical blanks into a folder\n"
+         "  --vu1 WAY          blocks (fast), steps (one instruction after the other), check (both, compared)\n"
+         "  --sparse           draw only what the pictures need: fast, but effects that need older frames are wrong\n"
+         "  --trace-gs N PATH  list what is drawn after vertical blank N in a file\n"
          "  --check-heap       stop as soon as the list of heap blocks is broken\n"
          "  --effects LIST     run these effects one after the other in a battle, see docs/OVERLAYS.md\n"
          "  --event-effects    ... as those of an event\n"
@@ -102,14 +117,31 @@ static void loadExecutable(void)
     }
 }
 
-int main(int argc, char **argv)
+static void game(void)
 {
     static char name[] = "cdrom0:\\SCES_504.90;1";
-    char *arguments[] = { name, 0 };
+    static char *arguments[] = { name, 0 };
+
+#ifdef FFX_SDL
+    if (ffxOptions.window) {
+        const char *error = sdlWindowOpen(ffxOptions.fullscreen);
+
+        if (error) {
+            ffxFatal("no window: %s", error);
+        }
+    }
+#endif
+    Sg_Main(1, arguments);
+    ffxStop("Sg_Main returned");
+}
+
+int main(int argc, char **argv)
+{
     int i;
 
     ffxOptions = (FfxOptions){ .disc = getenv("FFX_DISC"), .executable = getenv("FFX_EXE"), .card = getenv("FFX_CARD"),
-                               .padScript = getenv("FFX_PAD"), .effectTargets = 1u << 20, .effectTime = 7200, .hangSeconds = 30 };
+                               .padScript = getenv("FFX_PAD"), .effectTargets = 1u << 20, .effectTime = 7200, .hangSeconds = 30,
+                               .renderer = getenv("FFX_RENDERER") };
     for (i = 1; i < argc; i++) {
         const char *a = argv[i];
 
@@ -127,6 +159,31 @@ int main(int argc, char **argv)
             ffxOptions.frames = (u32)strtoul(value(argc, argv, &i), 0, 0);
         } else if (!strcmp(a, "--vsyncs")) {
             ffxOptions.vsyncs = (u32)strtoul(value(argc, argv, &i), 0, 0);
+        } else if (!strcmp(a, "--renderer")) {
+            ffxOptions.renderer = value(argc, argv, &i);
+        } else if (!strcmp(a, "--render-from")) {
+            ffxOptions.renderFrom = (u32)strtoul(value(argc, argv, &i), 0, 0);
+        } else if (!strcmp(a, "--screenshot") || !strcmp(a, "--screenshots")) {
+            FfxShot *shot = &ffxOptions.shots[ffxOptions.shotCount++ % 32];
+
+            shot->vsync = (u32)strtoul(value(argc, argv, &i), 0, 0);
+            shot->every = a[12] ? shot->vsync : 0;
+            shot->path = value(argc, argv, &i);
+        } else if (!strcmp(a, "--vu1") && i + 1 < argc) {
+            const char *way = argv[++i];
+
+            ffxOptions.vu1 = !strcmp(way, "steps") ? 1 : !strcmp(way, "check") ? 2 : 0;
+        } else if (!strcmp(a, "--window")) {
+            ffxOptions.window = 1;
+        } else if (!strcmp(a, "--fullscreen")) {
+            ffxOptions.window = ffxOptions.fullscreen = 1;
+        } else if (!strcmp(a, "--fast")) {
+            ffxOptions.fast = 1;
+        } else if (!strcmp(a, "--sparse")) {
+            ffxOptions.sparse = 8;
+        } else if (!strcmp(a, "--trace-gs")) {
+            ffxOptions.trace = (u32)strtoul(value(argc, argv, &i), 0, 0);
+            ffxOptions.tracePath = value(argc, argv, &i);
         } else if (!strcmp(a, "--check-heap")) {
             ffxOptions.checkHeap = 1;
         } else if (!strcmp(a, "--effects")) {
@@ -154,6 +211,14 @@ int main(int argc, char **argv)
         usage();
         return 2;
     }
+    if (ffxOptions.shotCount > 32) {
+        fputs("ffx: too many pictures, use --screenshots\n", stderr);
+        return 2;
+    }
+    if (ffxRendererSelect(ffxOptions.renderer ? ffxOptions.renderer : ffxOptions.window ? "gs" : "null") != 0) {
+        fprintf(stderr, "ffx: there is no renderer %s\n", ffxOptions.renderer);
+        return 2;
+    }
     if (ffxDiscOpen(ffxOptions.disc) != 0) {
         fprintf(stderr, "ffx: no disc image at %s\n", ffxOptions.disc);
         return 1;
@@ -168,7 +233,16 @@ int main(int argc, char **argv)
         hostStartWatchdog(watch);
     }
     ffxLog("the memory of the PS2 begins at %p", (void *)ffxImage);
-    Sg_Main(1, arguments);
-    ffxStop("Sg_Main returned");
+#ifdef FFX_SDL
+    if (ffxOptions.window || (ffxOptions.renderer && !strcmp(ffxOptions.renderer, ffxRendererGpu.name))) {
+        sdlRun(game);
+    }
+#else
+    if (ffxOptions.window) {
+        fputs("ffx: this program was built without SDL, there is no window\n", stderr);
+        return 2;
+    }
+#endif
+    game();
     return 0;
 }

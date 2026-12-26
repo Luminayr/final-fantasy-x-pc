@@ -1227,8 +1227,8 @@ R2Qw *rcbgLayerPackQuad(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     c = func_002E8648(ang);
     s = func_002E89C0(ang);
     {
-        float r2 = sx / sy;
-        float r1 = sy / sx;
+        float r2 = EE_DIV(sx, sy);
+        float r1 = EE_DIV(sy, sx);
         s_xy = s * r2;
         s_yx = s * r1;
     }
@@ -1369,8 +1369,8 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     c = func_002E8648(ang);
     s = func_002E89C0(ang);
     {
-        float r2 = sx / sy;
-        float r1 = sy / sx;
+        float r2 = EE_DIV(sx, sy);
+        float r1 = EE_DIV(sy, sx);
         s_xy = s * r2;
         s_yx = s * r1;
     }

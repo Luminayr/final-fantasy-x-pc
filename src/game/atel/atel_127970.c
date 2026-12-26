@@ -130,7 +130,7 @@ int Native_0019_TurnStart(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
             v = (int)((float)v + 6.2831854820251465f);
         }
         info->progress = 0.0f;
-        info->durationOrStep = __builtin_fabsf((info->speed * 0.8333333134651184f) / (float)v);
+        info->durationOrStep = __builtin_fabsf(EE_DIV(info->speed * 0.8333333134651184f, (float)v));
         break;
     }
     case 3:
