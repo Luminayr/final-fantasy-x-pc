@@ -159,6 +159,20 @@ blank numbers (including `blitz/match/000500.png`). Use the generated `left` or 
 samples. Even one changed sample fails the comparison. Inspect the originals linked by the report. The optional
 `worst.png` previews up to twelve pairs and their differences amplified eight times.
 
+### Earlier frames at 1x
+
+At blank 2700 on the PAL disc, changing only the start of rendering from the sparse window
+to blank 1900 on `1e10ecca` changed 27 of 320 events and 17 of 30 battles. The comparison
+includes the three cross-fades which the default survey now renders continuously.
+Run the affected events and all 30 battles together by adding these arguments to the survey.
+
+    --groups battles-full events-full --events 54 64 70 74 82 113 129 130 218 219 224 247 249 270 275 276 280 284 289 303 308 311 324 341 377 381 386
+
+The battles were 3276800, 3276801, 3342336, 3342337, 25886790, 26607626, 37027840, 37093376,
+38207488, 38469632 through 38469637, 38469639 and 38469642. Some differences cover only two
+rows near the bottom of the display. Others affect most of the picture, including the trails
+in 38469634. These observations refer to one instant in each scene.
+
 ## Coverage and transfers
 
 With AA1, the rasterizer estimates edge coverage on the short axis of a line or triangle edge. Edge pixels blend
