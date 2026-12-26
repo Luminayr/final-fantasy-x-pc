@@ -8,7 +8,7 @@ when a step is done. Mods come after step 3, because they need its interface.
 
 | Part | Now | Measured |
 |---|---|---|
-| 3D | the game builds VIF packets, `vu1.c` interprets the microprograms, `gif.c` and the GPU imitate the GS with its 4 MB of memory | **two** microprograms (`DBE0A0F6`, `97FCFE55`: maps and characters) with ten entry points did all VU1 work in 52 events, 357 effect numbers, a battle and the main menu |
+| 3D | the game builds VIF packets, `vu1.c` interprets the microprograms, `gif.c` and the GPU imitate the GS with its 4 MB of memory | Two VU1 programs, eight entry PCs plus continuations in 79 measured probes. Maps took 44.34% and characters 55.66% of the executed VU1 instructions in this sample. |
 | Effects | call shared functions of the game | 20 of 3131 generated files name GIF, VIF or DMA themselves (search by name) |
 | 2D | packets as well; wide screens move windows in `gif.c` after the fact | drawing code in about 60 files of `src/game` |
 | Textures | copied to the GS's memory again and again, in its order of pixels | `gsAddress` and `imageData` are the busiest functions of the program in a battle, before VU1 |
@@ -16,6 +16,26 @@ when a step is done. Mods come after step 3, because they need its interface.
 | Memory | 48 MB stand for the PS2's, pointers in them have 32 bits | 3,600 uses of the macros in `src` and `include`, 22,500 in generated overlays |
 | Time | 50 vertical blanks a second, everything counts frames | |
 | Story | tested to the S.S. Liki | the rest of the game has only been entered scene by scene |
+
+### VU1 measurements
+
+The original counter indexed 512 instructions. VU1 has 2048. The map upload at address 1024 therefore
+replaced the counter's entry for address 0. Its hash `DBE0A0F6` described just that later chunk.
+For each contiguous MPG upload from address 0, start at 2166136261 and for each 32-bit word in order
+XOR it into the accumulator and multiply by 16777619 modulo 2^32. Count the instructions retired by
+each start or continuation using the difference in `vu1Stats.instructions` across that call.
+
+| Program | Full hash | Length in instructions | Start PCs | Instructions executed | Share |
+|---|---|---:|---|---:|---:|
+| Maps | `07129C16` | 1376 | 0, 2 | 288,209,226 | 44.34% |
+| Characters | `55B7D4EC` | 412 | 0, 2, 4, 6, 8, 10 | 361,729,146 | 55.66% |
+
+MSCNT resumes the preceding program. It accounts for 278,969,850 and 361,506,498 instructions respectively,
+already included in the totals. Each probe's sum agrees with the renderer report. These are shares of
+649,938,372 VU1 instructions in sparse captures on macOS ARM64, not CPU time. The sample covers 53 events,
+17 field menu cases including all seven Sphere Grids, four Blitzball menus, a league match in event 62 and
+four effect sequences in encounter 39387315. The separate inventory counts requests before sparse rendering
+skips execution. It does not contribute to these percentages.
 
 ## Rules
 
