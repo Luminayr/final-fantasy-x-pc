@@ -809,10 +809,16 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
         if (s->flags & GS_TEXTURE) {
             GsState *state = &batch[prims[i].state];
             GsPages packed = { 0 };
+            /* The declared texture can overlap the destination even when
+             * part of it is still an uploaded image. A single primitive
+             * samples the state from before its draw. Multiple feedback
+             * primitives share a state but need successive snapshots. */
+            int shared = single && ((i && prims[i - 1].state == prims[i].state) ||
+                                    (i + 1 < count && prims[i + 1].state == prims[i].state));
 
             gsTexturePages(s, &texture);
             fine = gsPagesMeet(&texture, &s_Fine);
-            if (!single && !fine) {
+            if (!shared && !fine) {
                 const Texture *image = textureBound(s);
 
                 if (!image) {
@@ -822,7 +828,7 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
                     state->image = bindImage(image);
                 }
             }
-            if (!single && textureHasTiles() &&
+            if (!shared && textureHasTiles() &&
                 ((s->flags & GS_INDEXED) || s->tpsm == PSMCT16 || s->tpsm == PSMCT16S || s->tpsm == PSMCT32)) {
                 state->atlas = bindTiles(s, state->image != 0, &packed);
             } else if (s_Stats.deferred) {
