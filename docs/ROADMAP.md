@@ -13,7 +13,7 @@ when a step is done. Mods come after step 3, because they need its interface.
 | 2D | packets as well; wide screens move windows in `gif.c` after the fact | drawing code in about 60 files of `src/game` |
 | Textures | copied to the GS's memory again and again, in its order of pixels | `gsAddress` and `imageData` are the busiest functions of the program in a battle, before VU1 |
 | Sound | the disc's driver runs in an interpreter of the IO processor | two servers; the game's side is 2,200 lines in `src/game/sqs` |
-| Memory | 48 MB stand for the PS2's, pointers in them have 32 bits | 3,300 uses of the macros in `src` and `include`, 22,500 in generated overlays |
+| Memory | 48 MB stand for the PS2's, pointers in them have 32 bits | 3,600 uses of the macros in `src` and `include`, 22,500 in generated overlays |
 | Time | 50 vertical blanks a second, everything counts frames | |
 | Story | tested to the S.S. Liki | the rest of the game has only been entered scene by scene |
 
