@@ -78,6 +78,7 @@ void sdlSettingsApply(void)
         shape(ffxOptions.aspect, sdlSettings.aspect);
         ffxOptions.aspect = sdlSettings.aspect;
     }
+    ffxOptions.scale = sdlSettings.resolution + 1;
     if (!(SDL_GetWindowFlags(s_Window) & SDL_WINDOW_FULLSCREEN) != !sdlSettings.fullscreen) {
         if (!SDL_SetWindowFullscreen(s_Window, sdlSettings.fullscreen)) {
             ffxLog("window: %s", SDL_GetError());
@@ -152,7 +153,7 @@ static SDL_GPUTexture *sendPicture(SDL_GPUCommandBuffer *commands, const FfxPict
     /* Pack the visible rectangle. Some SDL backends treat a partial upload as tightly packed
      * even if pixels_per_row specifies the larger stride of the backing picture. */
     for (int y = 0; y < picture->height; y++) {
-        memcpy((u32 *)map + y * picture->width, picture->pixels + y * FFX_PICTURE_WIDTH, picture->width * sizeof(u32));
+        memcpy((u32 *)map + y * picture->width, picture->pixels + y * picture->stride, picture->width * sizeof(u32));
     }
     SDL_UnmapGPUTransferBuffer(device, s_Transfer);
     from.transfer_buffer = s_Transfer;

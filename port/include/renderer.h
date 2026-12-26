@@ -17,7 +17,8 @@ typedef struct FfxDisplayState {
 
 typedef struct FfxPicture {
     int width, height;
-    u32 *pixels;               /* 0xAABBGGRR, FFX_PICTURE_WIDTH pixels per row */
+    u32 *pixels;               /* 0xAABBGGRR; has room for a picture of the original resolution, a renderer may set another place */
+    int stride;                /* pixels per row */
 } FfxPicture;
 enum { FFX_PICTURE_WIDTH = 720, FFX_PICTURE_HEIGHT = 576 };
 

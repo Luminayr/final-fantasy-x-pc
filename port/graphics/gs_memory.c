@@ -4,6 +4,7 @@
 
 static u32 s_Memory[GS_WORDS];
 u32 *gsMemory = s_Memory;
+int gsScale = 1;
 
 #define FN static __attribute__((unused))
 #define S (*(const GsState *)0)      /* only the address calculation is used here */
@@ -157,6 +158,14 @@ void gsDescribeDisplay(GsDisplay *out, const FfxDisplayState *d)
     out->height = big->h < FFX_PICTURE_HEIGHT ? big->h : FFX_PICTURE_HEIGHT;
     describeCircuit(&out->uniforms[0], &c1);
     describeCircuit(&out->uniforms[12], &c2);
+    out->uniforms[10] = gsScale;
+    /* Against flicker on a television the game shows the mean of each line and the next one: the circuits read the same buffer
+     * one line apart. In a finer grid that would draw every edge twice, so there they are one sample apart. */
+    if (c1.on && c2.on && c1.bp == c2.bp && c1.bw == c2.bw && c1.psm == c2.psm) {
+        int apart = c1.sy - c1.y - (c2.sy - c2.y);
+
+        out->uniforms[22] = apart == 1 || apart == -1 ? apart * (1 - gsScale) : 0;
+    }
     out->uniforms[7] = d->field;
     out->uniforms[24] = big->x;
     out->uniforms[25] = big->y;
@@ -193,6 +202,7 @@ void gsReadDisplay(const FfxDisplayState *d, FfxPicture *picture)
     const Circuit *big = c2.on ? &c2 : &c1;
     int left = big->x, top = big->y;
 
+    picture->stride = FFX_PICTURE_WIDTH;
     picture->width = big->on ? big->w : 0;
     picture->height = big->on ? big->h : 0;
     if (picture->width > FFX_PICTURE_WIDTH) {

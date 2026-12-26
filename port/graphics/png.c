@@ -81,5 +81,5 @@ int pngWritePixels(const char *path, const u32 *pixels, int width, int height, i
 
 int pngWrite(const char *path, const FfxPicture *picture)
 {
-    return pngWritePixels(path, picture->pixels, picture->width, picture->height, FFX_PICTURE_WIDTH);
+    return pngWritePixels(path, picture->pixels, picture->width, picture->height, picture->stride);
 }

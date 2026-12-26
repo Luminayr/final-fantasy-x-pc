@@ -253,6 +253,9 @@ FN uint gsTexture(int dx, int dy, int quarter)
             linear = S.mmin == 1u;
         } else if (lod > 0) {
             linear = S.mmin >= 4u;
+            if ((S.flags & (GS_LCM | GS_FIXED_UV)) == 0u) {
+                lod = lod > P.bias ? lod - P.bias : 0;
+            }
             if ((S.mmin & 1u) == 0u) {      /* the nearest level */
                 level = uint(lod + 8) >> 4;
             } else {                        /* between two */
@@ -295,15 +298,15 @@ FN bool gsCompare(uint mode, uint a, uint ref)
            (mode == 5u && a >= ref) || (mode == 6u && a > ref) || (mode == 7u && a != ref);
 }
 
-/* Signed edge values change by ex and ey per pixel. AA1 fades over one pixel on the shorter axis. */
-FN int gsCoverage(int e, int ex, int ey)
+/* Signed edge values change by ex and ey per pixel. AA1 fades over one pixel (or more, for lines in a finer grid) on the shorter axis. */
+FN int gsCoverage(int e, int ex, int ey, int pixels)
 {
-    int width = -min(min(ex, -ex), min(ey, -ey));
+    int width = -min(min(ex, -ex), min(ey, -ey)) * pixels;
 
     return e >= 0 ? 128 : e <= -width ? 0 : 128 + e * 128 / width;
 }
 
-/* Draws primitive P at pixel (x, y), which must be inside its bounds */
+/* Draws primitive P at pixel (x, y), or at that sample of a finer grid, which must be inside its bounds */
 FN GsPixel gsDraw(GsPixel old, int x, int y)
 {
     GsPixel result = old;
@@ -321,8 +324,10 @@ FN GsPixel gsDraw(GsPixel old, int x, int y)
         if ((S.flags & (GS_AA_LINE | GS_AA_TRIANGLE)) == 0u) {
             return result;
         }
-        coverage = min(gsCoverage(e0, P.e0x, P.e0y), gsCoverage(e1, P.e1x, P.e1y));
-        coverage = min(coverage, gsCoverage(e2, P.e2x, P.e2y));
+        int pixels = (S.flags & GS_AA_LINE) != 0u ? P.scale : 1;
+
+        coverage = min(gsCoverage(e0, P.e0x, P.e0y, pixels), gsCoverage(e1, P.e1x, P.e1y, pixels));
+        coverage = min(coverage, gsCoverage(e2, P.e2x, P.e2y, pixels));
         if (coverage == 0) {
             return result;
         }
@@ -351,10 +356,16 @@ FN GsPixel gsDraw(GsPixel old, int x, int y)
         int tr, tg, tb, ta;
         bool tcc = (S.flags & GS_TCC) != 0u;
 
-        if ((S.flags & GS_NARROW) != 0u) {
-            texel = gsMix(gsTexture(dx, dy, 0), gsTexture(dx, dy, 2), 8u);
+        int tx = gsClampInt(x, P.tx0, P.tx1) - P.x0, ty = gsClampInt(y, P.ty0, P.ty1) - P.y0;
+
+        if (P.exact != 0u) {
+            tx = dx - x % P.scale;
+            ty = dy - y % P.scale;
+        }
+        if ((S.flags & GS_NARROW) != 0u && P.scale == 1) {
+            texel = gsMix(gsTexture(tx, ty, 0), gsTexture(tx, ty, 2), 8u);
         } else {
-            texel = gsTexture(dx, dy, 0);
+            texel = gsTexture(tx, ty, 0);
         }
         tr = int(texel & 0xFFu);
         tg = int((texel >> 8) & 0xFFu);
@@ -418,7 +429,7 @@ FN GsPixel gsDraw(GsPixel old, int x, int y)
         b = gsBlend(b, db, a, da, S.alpha, int(S.fix));
     }
     if ((S.flags & GS_DITHER) != 0u && frame16) {
-        int d = gsDither(uint(x), uint(y));
+        int d = gsDither(uint(x / P.scale), uint(y / P.scale));
 
         r += d;
         g += d;

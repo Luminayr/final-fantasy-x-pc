@@ -67,16 +67,20 @@ GS_STRUCT(GsState) {
     uint dimx0, dimx1;
 } GS_STRUCT_END(GsState);
 
-/* A primitive after setup. Attributes are planes through pixel (x0, y0). */
+/* A primitive after setup. Attributes are planes through (x0, y0). With a higher internal resolution, x and y count samples:
+ * `scale` of them in a row and in a column of each pixel. */
 GS_STRUCT(GsPrim) {
     int x0, y0, x1, y1;                       /* pixels, x1 and y1 excluded; inside the scissor */
+    int tx0, ty0, tx1, ty1;                   /* the texture is sampled between these, included: not beyond the edge of a sprite */
     int e0, e0x, e0y, e1, e1x, e1y, e2, e2x, e2y;   /* a pixel belongs to the primitive if all three are >= 0 */
     uint zlo, zhi, zxlo, zxhi, zylo, zyhi;    /* 48.16 */
     int r, g, b, a, rx, gx, bx, ax, ry, gy, by, ay;   /* 16.16 */
     int fog, fogx, fogy;
     int u, v, ux, vx, uy, vy;                 /* 16.16 in units of 1/16 texel */
     float s, t, q, sx, tx, qx, sy, ty, qy;    /* s and t times the size of the texture in 1/16 texel */
-    uint state, palette, spare;
+    uint state, palette;
+    int scale, bias;                          /* bias: what the finer grid takes off the level of detail, in 1/16 */
+    uint exact;                               /* one texel per pixel, taken at the pixel, from the same sample of what was drawn before */
 } GS_STRUCT_END(GsPrim);
 
 /* The current contents of the frame and depth buffer at a pixel, in the format of the buffer */

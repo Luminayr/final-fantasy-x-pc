@@ -1,6 +1,8 @@
 /* The renderer "gs": the GS on the GPU, with compute shaders. See "The GPU renderer" in docs/RENDERER.md.
  *
- * The 4 MB of local memory are one buffer on the GPU, in the GS's own order of pixels. Work is a list of steps that alternate:
+ * The 4 MB of local memory are one buffer on the GPU, in the GS's own order of pixels. With a higher internal resolution the
+ * buffer has gsScale * gsScale copies: each holds another sample of every pixel. The first one is what the PS2 would have.
+ * Work is a list of steps that alternate:
  * blocks that the program sent, then primitives. A step may not read what the same step writes; whatever would do that begins a
  * new one. The steps are recorded in main memory and submitted at once, at a vertical blank or when somebody wants to read. */
 #include "sdl.h"
@@ -76,6 +78,8 @@ static Touched s_Reads, s_Writes;         /* by the primitives of the last step 
 static u32 s_FirstPrim;                   /* primitives of the last step that have no tiles yet */
 static u32 s_BlockAt[GS_BLOCKS];          /* 1 + index in the last step's blocks */
 static GsPages s_Drawn;                   /* newer on the GPU than in gsMemory */
+static GsPages s_Fine;                    /* drawn to: the copies differ */
+static int s_Copies, s_PictureScale;
 
 static SDL_GPUBuffer *s_Memory, *s_Snapshot;
 static SDL_GPUTransferBuffer *s_Upload, *s_Download;
@@ -152,16 +156,16 @@ typedef struct Cell {
 
 static int outside(s32 e, s32 ex, s32 ey, int dx, int dy)      /* the edge function is negative in the whole tile */
 {
-    s64 most = e + (s64)ex * dx + (s64)ey * dy + (ex > 0 ? (s64)ex * (TILE_W - 1) : 0) + (ey > 0 ? (s64)ey * (TILE_H - 1) : 0);
+    s64 most = e + (s64)ex * dx + (s64)ey * dy + (ex > 0 ? (s64)ex * (TILE_W * gsScale - 1) : 0) + (ey > 0 ? (s64)ey * (TILE_H * gsScale - 1) : 0);
 
     /* The AA1 fringe can still cover a sample one pixel beyond the edge. For all
      * other primitives gsDraw discards any extra samples admitted here. */
-    return most < 0 && most <= -(s64)abs(ex) && most <= -(s64)abs(ey);
+    return most < 0 && most <= -(s64)abs(ex) * gsScale && most <= -(s64)abs(ey) * gsScale;
 }
 
 static int inTile(const GsPrim *p, int tx, int ty)
 {
-    int dx = tx * TILE_W - p->x0, dy = ty * TILE_H - p->y0;
+    int dx = tx * TILE_W * gsScale - p->x0, dy = ty * TILE_H * gsScale - p->y0;
 
     return !outside(p->e0, p->e0x, p->e0y, dx, dy) && !outside(p->e1, p->e1x, p->e1y, dx, dy) && !outside(p->e2, p->e2x, p->e2y, dx, dy);
 }
@@ -182,7 +186,8 @@ static void makeTiles(void)
     }
     for (i = s_FirstPrim; i < last; i++) {
         const GsPrim *p = &prims[i];
-        int tx, ty, tx0 = p->x0 / TILE_W, tx1 = (p->x1 - 1) / TILE_W, ty0 = p->y0 / TILE_H, ty1 = (p->y1 - 1) / TILE_H;
+        const int w = TILE_W * gsScale, h = TILE_H * gsScale;
+        int tx, ty, tx0 = p->x0 / w, tx1 = (p->x1 - 1) / w, ty0 = p->y0 / h, ty1 = (p->y1 - 1) / h;
         int small = tx1 - tx0 < 2 && ty1 - ty0 < 2;
 
         for (ty = ty0; ty <= ty1; ty++) {
@@ -424,15 +429,18 @@ static void sendArrays(SDL_GPUCopyPass *pass)
 static void takeSnapshot(SDL_GPUCommandBuffer *commands, const GsPages *pages)
 {
     SDL_GPUCopyPass *pass = SDL_BeginGPUCopyPass(commands);
-    u32 i, n;
+    u32 i, n, copy;
 
     for (i = 0; i < GS_PAGES; i += n) {
         for (n = 0; i + n < GS_PAGES && pages->bits[(i + n) / 64] >> (i + n) % 64 & 1; n++) {
         }
         if (n) {
-            SDL_GPUBufferLocation from = { s_Memory, i * PAGE_BYTES }, to = { s_Snapshot, i * PAGE_BYTES };
+            for (copy = 0; copy < (u32)s_Copies; copy++) {
+                u32 at = copy * MEMORY_BYTES + i * PAGE_BYTES;
+                SDL_GPUBufferLocation from = { s_Memory, at }, to = { s_Snapshot, at };
 
-            SDL_CopyGPUBufferToBuffer(pass, &from, &to, n * PAGE_BYTES, false);
+                SDL_CopyGPUBufferToBuffer(pass, &from, &to, n * PAGE_BYTES, false);
+            }
         } else {
             n = 1;
         }
@@ -466,14 +474,14 @@ static void record(SDL_GPUCommandBuffer *commands)
             SDL_BindGPUComputePipeline(pass, s_BlockWriter);
             SDL_BindGPUComputeStorageBuffers(pass, 0, in, 2);
             SDL_PushGPUComputeUniformData(commands, 0, uniforms, sizeof(uniforms));
-            SDL_DispatchGPUCompute(pass, s->blocks, 1, 1);
+            SDL_DispatchGPUCompute(pass, s->blocks, (u32)s_Copies, 1);
             SDL_EndGPUComputePass(pass);
         }
         if (s->tiles) {
             SDL_GPUBuffer *in[6] = { s_Snapshot, s_Arrays[STATES].buffer, s_Arrays[PALETTES].buffer, s_Arrays[PRIMS].buffer,
                                      s_Arrays[TILES].buffer, s_Arrays[ENTRIES].buffer };
-            u32 uniforms[8] = { s->firstTile, s->feedback, s->target.fbp, s->target.fbw, s->target.fpsm, s->target.zbp, s->target.zpsm,
-                                s->target.writesZ };
+            u32 uniforms[12] = { s->firstTile, s->feedback, s->target.fbp, s->target.fbw, s->target.fpsm, s->target.zbp, s->target.zpsm,
+                                s->target.writesZ, (u32)gsScale };
 
             if (s->feedback) {
                 takeSnapshot(commands, &s->copied);
@@ -483,7 +491,7 @@ static void record(SDL_GPUCommandBuffer *commands)
             SDL_BindGPUComputePipeline(pass, s_Raster);
             SDL_BindGPUComputeStorageBuffers(pass, 0, in, 6);
             SDL_PushGPUComputeUniformData(commands, 0, uniforms, sizeof(uniforms));
-            SDL_DispatchGPUCompute(pass, s->tiles, 1, 1);
+            SDL_DispatchGPUCompute(pass, s->tiles, (u32)s_Copies, 1);
             SDL_EndGPUComputePass(pass);
         }
     }
@@ -554,9 +562,14 @@ static void openOnMain(void *result)
         *error = s_Error[0] ? s_Error : "a shader does not compile";
         return;
     }
-    if (!s_Memory) {
-        s_Memory = newBuffer(MEMORY_BYTES);
-        s_Snapshot = newBuffer(MEMORY_BYTES);
+    if (s_Copies != gsScale * gsScale) {
+        SDL_ReleaseGPUBuffer(s_Device, s_Memory);
+        SDL_ReleaseGPUBuffer(s_Device, s_Snapshot);
+        s_Copies = gsScale * gsScale;
+        s_Memory = newBuffer((u32)s_Copies * MEMORY_BYTES);
+        s_Snapshot = newBuffer((u32)s_Copies * MEMORY_BYTES);
+    }
+    if (!s_Download) {
         s_Download = newTransfer(MEMORY_BYTES, SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD);
     }
     {      /* begin with what the front end has */
@@ -568,12 +581,15 @@ static void openOnMain(void *result)
 
         memcpy(SDL_MapGPUTransferBuffer(s_Device, all, false), gsMemory, MEMORY_BYTES);
         SDL_UnmapGPUTransferBuffer(s_Device, all);
-        SDL_UploadToGPUBuffer(pass, &from, &to, false);
+        for (; to.offset < (u32)s_Copies * MEMORY_BYTES; to.offset += MEMORY_BYTES) {
+            SDL_UploadToGPUBuffer(pass, &from, &to, false);
+        }
         SDL_EndGPUCopyPass(pass);
         SDL_SubmitGPUCommandBuffer(commands);
         SDL_ReleaseGPUTransferBuffer(s_Device, all);
     }
     memset(&s_Drawn, 0, sizeof(s_Drawn));
+    memset(&s_Fine, 0, sizeof(s_Fine));
 }
 
 static const char *gpuOpen(void)
@@ -614,25 +630,30 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
         GpuStep *step = s_StepCount ? lastStep() : newStep();
         Target t = { s->fbp, s->fbw, s->fpsm, s->zbp, s->zpsm, (s->flags & GS_Z_WRITE) != 0 };
         GsPrim *out;
+        int fine = 0;
 
         for (n = 1; !single && i + n < count && prims[i + n].state == prims[i].state; n++) {
         }
         for (j = 0; j < n; j++) {
             y1 = (u32)prims[i + j].y1 > y1 ? (u32)prims[i + j].y1 : y1;
         }
+        y1 = (y1 + (u32)gsScale - 1) / (u32)gsScale;
         memset(&reads, 0, sizeof(reads));
         memset(&writes, 0, sizeof(writes));
         if (s->flags & GS_TEXTURE) {
             gsTexturePages(s, &texture);
+            fine = gsPagesMeet(&texture, &s_Fine);
             addTouched(&reads, &texture, textureBits(s->tpsm));
         }
         gsPagesOf(&frame, s->fpsm, s->fbp, s->fbw, 0, 0, s->fbw * 64, y1);
         addTouched(&writes, &frame, (s->fpsm & 7) == 2 ? ~0u : ~s->fbmsk);
         addPages(&s_Drawn, &frame);
+        addPages(&s_Fine, &frame);
         if (t.writesZ) {
             gsPagesOf(&z, s->zpsm, s->zbp, s->fbw, 0, 0, s->fbw * 64, y1);
             addTouched(&writes, &z, s->zpsm == PSMZ24 ? 0x00FFFFFFu : ~0u);
             addPages(&s_Drawn, &z);
+            addPages(&s_Fine, &z);
         }
         if (step->tiles || step->feedback || s_FirstPrim != s_Arrays[PRIMS].size / sizeof(GsPrim)) {
             const Target *old = &step->target;
@@ -663,6 +684,7 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
         for (j = 0; j < n; j++) {
             out[j].state += firstState;
             out[j].palette = firstPalette + out[j].palette * 256;
+            out[j].exact &= (u32)fine;
         }
     }
     if (s_StepCount > ENOUGH_STEPS) {
@@ -674,6 +696,7 @@ static void gpuWritten(const FfxBlockWrite *blocks, u32 count)
 {
     Touched writes;
     GpuStep *step = s_StepCount ? lastStep() : newStep();
+    static u8 whole[GS_PAGES];
     u32 i, j;
 
     memset(&writes, 0, sizeof(writes));
@@ -686,6 +709,17 @@ static void gpuWritten(const FfxBlockWrite *blocks, u32 count)
         }
         writes.low.bits[page / 64] |= (u64)(low != 0) << page % 64;
         writes.high.bits[page / 64] |= (u64)(high != 0) << page % 64;
+    }
+    for (i = 0; i < count; i++) {      /* a page that is written completely is the same in all copies */
+        u32 page = blocks[i].block / 32;
+
+        whole[page] += !blocks[i].mask;
+        if (whole[page] == 32) {
+            s_Fine.bits[page / 64] &= ~(1ull << page % 64);
+        }
+    }
+    for (i = 0; i < count; i++) {
+        whole[blocks[i].block / 32] = 0;
     }
     /* the blocks of a step come before its primitives */
     if (meet(&writes, &s_Reads) || meet(&writes, &s_Writes) || step->feedback) {
@@ -776,11 +810,62 @@ static void gpuRead(const u64 *pages)
     }
 }
 
+/* The picture in the internal resolution */
+static void showOnMain(void *arg)
+{
+    static u32 *pixels;
+    static SDL_GPUTransferBuffer *transfer;
+    static int room;
+    struct Show { const FfxDisplayState *display; FfxPicture *picture; } *show = arg;
+    FfxPicture *p = show->picture;
+    SDL_GPUCommandBuffer *commands = begin();
+    SDL_GPUTexture *texture;
+    SDL_GPUFence *fence;
+    int size;
+
+    p->width = p->height = 0;
+    texture = gpuDisplay(commands, show->display, &p->width, &p->height);
+    size = p->width * p->height * 4;
+    if (texture) {
+        SDL_GPUTextureRegion from = { .texture = texture, .w = (u32)p->width, .h = (u32)p->height, .d = 1 };
+        SDL_GPUTextureTransferInfo to = { 0 };
+        SDL_GPUCopyPass *pass;
+
+        if (size > room) {
+            SDL_ReleaseGPUTransferBuffer(s_Device, transfer);
+            transfer = newTransfer((u32)size, SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD);
+            pixels = realloc(pixels, (size_t)size);
+            room = size;
+            if (!pixels) {
+                ffxFatal("out of memory");
+            }
+        }
+        to.transfer_buffer = transfer;
+        pass = SDL_BeginGPUCopyPass(commands);
+        SDL_DownloadFromGPUTexture(pass, &from, &to);
+        SDL_EndGPUCopyPass(pass);
+    }
+    fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+    waitFor(&fence);
+    if (texture) {
+        memcpy(pixels, SDL_MapGPUTransferBuffer(s_Device, transfer, false), (size_t)size);
+        SDL_UnmapGPUTransferBuffer(s_Device, transfer);
+        p->pixels = pixels;
+        p->stride = p->width;
+    }
+}
+
 /* Main memory gets the frame buffers, the rest is the same as for the software renderer. The window does not come here. */
 static void gpuShow(const FfxDisplayState *display, FfxPicture *picture)
 {
     static const GsPages all = { { ~0ull, ~0ull, ~0ull, ~0ull, ~0ull, ~0ull, ~0ull, ~0ull } };
 
+    if (gsScale > 1) {
+        struct { const FfxDisplayState *display; FfxPicture *picture; } show = { display, picture };
+
+        sdlCall(showOnMain, &show);
+        return;
+    }
     gpuRead(all.bits);
     gsReadDisplay(display, picture);
 }
@@ -806,13 +891,15 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
     if (!d.width || !d.height) {
         return 0;
     }
-    if (!s_Picture) {
+    if (!s_Picture || s_PictureScale != gsScale) {
         SDL_GPUTextureCreateInfo info = {
             .type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
             .usage = SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE | SDL_GPU_TEXTUREUSAGE_SAMPLER,
-            .width = FFX_PICTURE_WIDTH, .height = FFX_PICTURE_HEIGHT, .layer_count_or_depth = 1, .num_levels = 1,
+            .width = (u32)(FFX_PICTURE_WIDTH * gsScale), .height = (u32)(FFX_PICTURE_HEIGHT * gsScale), .layer_count_or_depth = 1, .num_levels = 1,
         };
 
+        SDL_ReleaseGPUTexture(s_Device, s_Picture);
+        s_PictureScale = gsScale;
         s_Picture = SDL_CreateGPUTexture(s_Device, &info);
         if (!s_Picture) {
             ffxFatal("GPU: %s", SDL_GetError());
@@ -823,10 +910,10 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
     SDL_BindGPUComputePipeline(pass, s_Display);
     SDL_BindGPUComputeStorageBuffers(pass, 0, &s_Memory, 1);
     SDL_PushGPUComputeUniformData(commands, 0, d.uniforms, sizeof(d.uniforms));
-    SDL_DispatchGPUCompute(pass, (u32)(d.width + 7) / 8, (u32)(d.height + 7) / 8, 1);
+    SDL_DispatchGPUCompute(pass, (u32)(d.width * gsScale + 7) / 8, (u32)(d.height * gsScale + 7) / 8, 1);
     SDL_EndGPUComputePass(pass);
-    *width = d.width;
-    *height = d.height;
+    *width = d.width * gsScale;
+    *height = d.height * gsScale;
     return s_Picture;
 }
 

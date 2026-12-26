@@ -49,11 +49,13 @@ typedef struct FfxOptions {
     const char *menuKeys;      /* open the Escape menu at vertical blank menuAt and press these keys there */
     unsigned int menuAt;
     int aspect;                /* FFX_ASPECT_*, the shape of the picture */
+    int scale;                 /* internal resolution of the GPU renderer, 1 to FFX_SCALES times the original, 0: not chosen */
 } FfxOptions;
 extern FfxOptions ffxOptions;
 void ffxStop(const char *reason);      /* prints how far the program came and exits */
 extern unsigned int ffxFrameCount;     /* swaps of the display buffer */
 /* ---- wide screens (wide.c), see docs/RENDERER.md ---- */
+enum { FFX_SCALES = 5 };
 enum { FFX_ASPECT_4_3, FFX_ASPECT_16_10, FFX_ASPECT_16_9, FFX_ASPECT_21_9, FFX_ASPECTS };
 extern const char *const ffxAspectNames[FFX_ASPECTS];
 extern const float ffxAspects[FFX_ASPECTS];      /* width divided by height */

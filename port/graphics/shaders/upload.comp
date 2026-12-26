@@ -1,5 +1,5 @@
 #version 450
-/* Writes blocks of 64 words that the program sent into the GS's local memory. */
+/* Writes blocks of 64 words that the program sent into the GS's local memory, into all copies. */
 #extension GL_GOOGLE_include_directive : require
 #define READ_BUFFERS 2
 #include "bindings.glsl"
@@ -14,7 +14,7 @@ UNIFORMS Batch { uint firstBlock; };
 void main()
 {
     uvec4 b = blocks[firstBlock + gl_WorkGroupID.x];
-    uint i = gl_LocalInvocationIndex, to = b.x * 64u + i, value = data[b.y + i];
+    uint i = gl_LocalInvocationIndex, to = gl_WorkGroupID.y * 0x100000u + b.x * 64u + i, value = data[b.y + i];
 
     if (b.z != 0xFFFFFFFFu) {
         uint mask = data[b.z + i];

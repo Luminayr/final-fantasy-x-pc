@@ -37,6 +37,18 @@ void frontCount(u32 primitives)
     s_Primitives += primitives;
 }
 
+/* The software renderer draws the original resolution only */
+static int scaleOf(const FfxRenderer *module)
+{
+#ifdef FFX_SDL
+    if (module == &ffxRendererGpu && ffxOptions.scale > 1) {
+        return ffxOptions.scale;
+    }
+#endif
+    (void)module;
+    return 1;
+}
+
 static void change(const FfxRenderer *module)
 {
     static const GsPages all = { { ~0ull, ~0ull, ~0ull, ~0ull, ~0ull, ~0ull, ~0ull, ~0ull } };
@@ -48,12 +60,14 @@ static void change(const FfxRenderer *module)
         s_Module->close();
     }
     s_Module = module;
+    gsScale = scaleOf(module);
     error = module ? module->open() : 0;
 #ifdef FFX_SDL
     /* A device may present a window even when its compute shaders do not compile. */
     if (error && module == &ffxRendererGpu && sdlWindowIsOpen()) {
         ffxLog("renderer %s: %s, trying soft", module->name, error);
         s_Module = s_Wanted = module = &ffxRendererSoft;
+        gsScale = 1;
         error = module->open();
     }
 #endif
@@ -136,9 +150,11 @@ static FfxDisplayState displayState(void)
 
 static const FfxPicture *picture(void)
 {
-    static FfxPicture s_Picture = { 0, 0, s_Pixels };
+    static FfxPicture s_Picture;
     FfxDisplayState d = displayState();
 
+    s_Picture.pixels = s_Pixels;
+    s_Picture.stride = FFX_PICTURE_WIDTH;
     gsFlush();
     if (s_Module) {
         s_Module->show(&d, &s_Picture);
@@ -209,7 +225,7 @@ static void frontVsync(unsigned int count)
             gsTrace = 0;
         }
     }
-    if (module != s_Module) {
+    if (module != s_Module || gsScale != scaleOf(module)) {
         change(module);
     }
     screenshots(count);

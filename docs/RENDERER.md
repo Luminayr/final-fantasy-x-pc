@@ -10,7 +10,8 @@ A connected controller and a pad script can also supply input. The settings can 
 ## Wide screens
 
 16:10, 16:9 and 21:9 (64:27) show more of a scene at the sides. The frame buffer keeps its 512 pixels per row: the projections make
-everything narrower by `ffxWide`, and the window shows the frame wider. So a wide picture has coarser pixels, most of all in 21:9.
+everything narrower by `ffxWide`, and the window shows the frame wider. So a wide picture has coarser pixels, most of all in 21:9; a higher
+[internal resolution](#internal-resolution) makes up for it.
 At 4:3 `ffxWide` is 1 and nothing changes.
 
 - `MsScreenMatrix`, `rcbgSetProjectionMatrixSub` and the calls of `sceVu0ViewScreenMatrix` for scenes use the factor, as do the
@@ -20,12 +21,30 @@ At 4:3 `ffxWide` is 1 and nothing changes.
 - So do the pictures that event scripts lay over the scene (`AtelExecDrawShape`): logos, title, names in the credits. A frame with
   a painted background or such a picture counts as a scene (`ffxWidePainted`), even with nothing in 3D.
 - Windows and texts have fixed places. `Sg_MainLoop` tells where they begin (`ffxWidePart`), and `gif.c` makes them narrower
-  around the middle, except for what covers the whole width, such as fades. They take two samples per pixel (`GS_NARROW`).
+  around the middle, except for what covers the whole width, such as fades. At 1x they take two samples per pixel (`GS_NARROW`).
 - `MsRotTransPers` gives places for windows and cursors over characters, so it undoes the factor.
 - Movies, the full-screen menus and frames with nothing of a scene stay 4:3 with black bars.
 
 PNG files hold the frame buffer: stretch those of wide scenes to the shape. The game never meant the sides to be seen. Of 33 events
 looked at in 16:9, one (60) has a gap in a wall there; people may also stand still or appear at the edge.
+
+## Internal resolution
+
+`--scale N` or "Resolution" in the menu: the GPU renderer draws N x N samples of every pixel, N from 1 to 5. The game does not
+know. 1 is the original picture, byte for byte. The software renderer always draws at 1.
+
+- The GPU buffer holds N x N copies of the GS memory (4 MB each). Copy `sy * N + sx` has sample (sx, sy) of each pixel, all in the
+  GS's own order, so every format and every overlap of buffers works as before. Copy 0 is what the PS2 would have (almost: textures
+  may come from a finer mipmap); it goes back to main memory when the game reads. Data the game sends goes into all copies.
+- `gsSetup` multiplies the vertices by N; from there on x and y count samples. Points become N x N samples, lines N wide.
+- A texture comes from copy 0, except if it is a picture that was drawn before and is copied one to one (`exact`). Then each sample
+  is copied from its own copy, so passes over the whole screen stay sharp. Pictures copied larger, smaller or turned are read at 1x.
+- Sprites and straight rectangles do not sample past the middle of their last texel (`tx0` to `ty1`): the neighbour in the texture
+  would show there. `bias` keeps the choice of the mipmap that fits the finer grid.
+- The game shows the mean of each line and the next against flicker on a television (two circuits, one line apart). With N above 1
+  they are one sample apart, or every edge would be drawn twice.
+
+Movies, painted backgrounds, letters and textures have no more detail than on the disc. PNG files have the higher resolution too.
 
 ## Captures
 

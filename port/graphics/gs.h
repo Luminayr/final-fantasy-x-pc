@@ -47,6 +47,7 @@ void gsTexturePages(const GsState *state, GsPages *pages);  /* adds the pages th
 void gsFlush(void);                                        /* hands everything that waits to the module */
 
 /* ---- frontend.c ---- */
+extern int gsScale;                                        /* the internal resolution of the module that draws: 1 to FFX_SCALES */
 const FfxRenderer *frontModule(void);                      /* 0 while nobody draws */
 void frontCount(u32 primitives);
 void gsSqueeze(float width);        /* windows on a wide screen, FfxGraphics.squeeze */
@@ -84,6 +85,8 @@ enum { GS_POINT, GS_LINE, GS_TRIANGLE, GS_SPRITE };
 typedef struct GsWindow {
     s32 ofx, ofy;              /* 12.4 */
     int x0, y0, x1, y1;        /* scissor, x1 and y1 excluded */
+    int scale;                 /* samples in a row of a pixel, 0 is 1 */
+    int snap;                  /* a sprite made narrower: its sides go to whole samples */
 } GsWindow;
 /* 0 if nothing is left of the primitive */
 int gsSetup(GsPrim *out, int kind, const GsVertex *v, int gouraud, const GsState *state, const GsWindow *window);

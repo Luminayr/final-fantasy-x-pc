@@ -59,10 +59,11 @@ static void colorPlane(const Planes *p, int a0, int a1, int a2, s32 *at, s32 *dx
     *dy = fixed(c.dy);
 }
 
-/* cross product, positive on the inner side of the edge from p to q, at the first pixel; step per pixel */
-static void edge(const GsVertex *p, const GsVertex *q, int x0, int y0, int inclusive, s32 *at, s32 *dx, s32 *dy)
+/* cross product, positive on the inner side of the edge from p to q, at the first pixel; step per pixel. The vertices are
+ * multiplied by scale, which is taken out of the result again. */
+static void edge(const GsVertex *p, const GsVertex *q, int scale, int x0, int y0, int inclusive, s32 *at, s32 *dx, s32 *dy)
 {
-    s64 ex = q->x - p->x, ey = q->y - p->y;
+    s64 ex = (q->x - p->x) / scale, ey = (q->y - p->y) / scale;
     s64 e = ex * (y0 * 16 - p->y) - ey * (x0 * 16 - p->x) - !inclusive;
 
     *at = (s32)(e >> 4);
@@ -80,31 +81,76 @@ static u32 depthLimit(u32 psm)
     return psm == PSMZ32 ? 0xFFFFFFFFu : psm == PSMZ24 ? 0xFFFFFFu : 0xFFFFu;
 }
 
+/* One texel per pixel, along both axes */
+static int isUnit(double ux, double vx, double uy, double vy, int scale)
+{
+    const double near = 0.02;
+
+    return fabs(ux * scale - 16) < near && fabs(vy * scale - 16) < near && fabs(vx * scale) < near && fabs(uy * scale) < near;
+}
+
+/* The last sample of a sprite that may look at the texture. A finer grid has samples beyond the middle of the last texel,
+ * where the neighbour in the texture would shine through. step: 1/16 texels per sample */
+static int lastSample(int first, int end, double step, int scale)
+{
+    double texel = 16 / (fabs(step) + 1e-9);
+    int last = end - (texel < scale ? (int)(texel + 0.01) : scale);
+
+    return last > first ? last : first;
+}
+
+/* A triangle with its texture straight along both axes: half of a rectangle, as windows have them. It gets the limits of a sprite.
+ * A picture in pieces that has limits of its own (REGION_CLAMP) stays smooth across the joints. */
+static void limitTriangle(GsPrim *out, const GsState *state, const int box[4], double ux, double vx, double uy, double vy, int scale)
+{
+    if (scale == 1 || (state->wms == 2 && state->wmt == 2) || fabs(vx * scale) >= 0.02 || fabs(uy * scale) >= 0.02) {
+        return;
+    }
+    out->tx0 = box[0];
+    out->ty0 = box[1];
+    out->tx1 = lastSample(box[0], box[2], ux, scale);
+    out->ty1 = lastSample(box[1], box[3], vy, scale);
+}
+
 int gsSetup(GsPrim *out, int kind, const GsVertex *in, int gouraud, const GsState *state, const GsWindow *window)
 {
     static const int counts[4] = { 1, 2, 3, 2 };
     GsVertex v[3];
     Planes p = { 0 };
     Plane c;
-    int count = counts[kind], i, minX, minY, maxX, maxY, x0, y0, x1, y1, last = count - 1;
+    int scale = window->scale > 1 ? window->scale : 1;
+    int count = counts[kind], i, minX, minY, maxX, maxY, x0, y0, x1, y1, last = count - 1, box[4];
     u32 limit = depthLimit(state->zpsm);
     double z[3], sw = 0, sh = 0, s[3] = { 0 }, t[3] = { 0 };
 
     for (i = 0; i < count; i++) {
         v[i] = in[i];
-        v[i].x -= window->ofx;
-        v[i].y -= window->ofy;
+        v[i].x = (v[i].x - window->ofx) * scale;
+        v[i].y = (v[i].y - window->ofy) * scale;
         z[i] = v[i].z > limit ? limit : v[i].z;
     }
     memset(out, 0, sizeof(*out));
+    out->scale = scale;
+    out->bias = scale == 1 ? 0 : (int)(log2(scale) * 16 + 0.5);
+    out->tx0 = out->ty0 = -0x10000000;
+    out->tx1 = out->ty1 = 0x10000000;
+    if (window->snap) {      /* thin lines and the strokes of letters fall between two otherwise */
+        int same = v[0].x == v[1].x;
+
+        v[0].x = (v[0].x + 8) & ~15;
+        v[1].x = (v[1].x + 8) & ~15;
+        if (v[0].x == v[1].x && !same) {
+            v[in[0].x < in[1].x].x += 16;
+        }
+    }
 
     if (kind == GS_POINT) {
         minX = maxX = v[0].x;
         minY = maxY = v[0].y;
-        x0 = (v[0].x + 8) >> 4;
-        y0 = (v[0].y + 8) >> 4;
-        x1 = x0 + 1;
-        y1 = y0 + 1;
+        x0 = ((in[0].x - window->ofx + 8) >> 4) * scale;
+        y0 = ((in[0].y - window->ofy + 8) >> 4) * scale;
+        x1 = x0 + scale;
+        y1 = y0 + scale;
     } else {
         minX = maxX = v[0].x;
         minY = maxY = v[0].y;
@@ -123,7 +169,7 @@ int gsSetup(GsPrim *out, int kind, const GsVertex *in, int gouraud, const GsStat
         x0--, y0--, x1++, y1++;
     }
     if (kind == GS_LINE) {
-        int width = state->flags & GS_AA_LINE ? 16 : 8;
+        int width = (state->flags & GS_AA_LINE ? 16 : 8) * scale;
         int steep = maxY - minY > maxX - minX;
 
         if (steep) {
@@ -134,10 +180,17 @@ int gsSetup(GsPrim *out, int kind, const GsVertex *in, int gouraud, const GsStat
             y1 = ((maxY + width) >> 4) + 1;
         }
     }
-    x0 = x0 < window->x0 ? window->x0 : x0;
-    y0 = y0 < window->y0 ? window->y0 : y0;
-    x1 = x1 > window->x1 ? window->x1 : x1;
-    y1 = y1 > window->y1 ? window->y1 : y1;
+    box[0] = x0, box[1] = y0, box[2] = x1, box[3] = y1;
+    if (kind == GS_SPRITE) {
+        out->tx0 = x0;
+        out->ty0 = y0;
+        out->tx1 = x1;
+        out->ty1 = y1;
+    }
+    x0 = x0 < window->x0 * scale ? window->x0 * scale : x0;
+    y0 = y0 < window->y0 * scale ? window->y0 * scale : y0;
+    x1 = x1 > window->x1 * scale ? window->x1 * scale : x1;
+    y1 = y1 > window->y1 * scale ? window->y1 * scale : y1;
     if (x0 >= x1 || y0 >= y1) {
         return 0;
     }
@@ -167,14 +220,14 @@ int gsSetup(GsPrim *out, int kind, const GsVertex *in, int gouraud, const GsStat
         }
         /* pixels on a left or top edge belong to the triangle */
 #define INCLUSIVE(p, q) (v[q].y < v[p].y || (v[q].y == v[p].y && v[q].x > v[p].x))
-        edge(&v[0], &v[a], x0, y0, INCLUSIVE(0, a), &out->e0, &out->e0x, &out->e0y);
-        edge(&v[a], &v[b], x0, y0, INCLUSIVE(a, b), &out->e1, &out->e1x, &out->e1y);
-        edge(&v[b], &v[0], x0, y0, INCLUSIVE(b, 0), &out->e2, &out->e2x, &out->e2y);
+        edge(&v[0], &v[a], scale, x0, y0, INCLUSIVE(0, a), &out->e0, &out->e0x, &out->e0y);
+        edge(&v[a], &v[b], scale, x0, y0, INCLUSIVE(a, b), &out->e1, &out->e1x, &out->e1y);
+        edge(&v[b], &v[0], scale, x0, y0, INCLUSIVE(b, 0), &out->e2, &out->e2x, &out->e2y);
     } else if (kind == GS_LINE) {
         int dx = v[1].x - v[0].x, dy = v[1].y - v[0].y;
 
         /* For AA1 keep the centre line. The pixel shader measures distance to it on the short axis. */
-        int halfWidth = state->flags & GS_AA_LINE ? 0 : 8;
+        int halfWidth = state->flags & GS_AA_LINE ? 0 : 8 * scale;
 
         /* a strip one pixel high around the line, or one pixel wide if the line is steep */
         if (abs(dx) >= abs(dy)) {
@@ -185,17 +238,17 @@ int gsSetup(GsPrim *out, int kind, const GsVertex *in, int gouraud, const GsStat
             }
             p.ax1 = 16.0 / dx;
             a.y -= halfWidth, b.y -= halfWidth;
-            edge(&a, &b, x0, y0, !halfWidth, &out->e0, &out->e0x, &out->e0y);
+            edge(&a, &b, scale, x0, y0, !halfWidth, &out->e0, &out->e0x, &out->e0y);
             a.y += 2 * halfWidth, b.y += 2 * halfWidth;
-            edge(&b, &a, x0, y0, 1, &out->e1, &out->e1x, &out->e1y);
+            edge(&b, &a, scale, x0, y0, 1, &out->e1, &out->e1x, &out->e1y);
         } else {
             GsVertex a = v[dy < 0], b = v[dy >= 0];
 
             p.ay1 = 16.0 / dy;
             a.x -= halfWidth, b.x -= halfWidth;
-            edge(&b, &a, x0, y0, !halfWidth, &out->e0, &out->e0x, &out->e0y);
+            edge(&b, &a, scale, x0, y0, !halfWidth, &out->e0, &out->e0x, &out->e0y);
             a.x += 2 * halfWidth, b.x += 2 * halfWidth;
-            edge(&a, &b, x0, y0, 1, &out->e1, &out->e1x, &out->e1y);
+            edge(&a, &b, scale, x0, y0, 1, &out->e1, &out->e1x, &out->e1y);
         }
         v[2] = v[0];
         z[2] = z[0];
@@ -240,6 +293,7 @@ int gsSetup(GsPrim *out, int kind, const GsVertex *in, int gouraud, const GsStat
     }
     if (kind == GS_SPRITE) {      /* u depends on x only, v on y only */
         Planes px = { 0 }, py = { 0 };
+        double ux, vy;
 
         px.ox = p.ox;
         py.oy = p.oy;
@@ -249,29 +303,42 @@ int gsSetup(GsPrim *out, int kind, const GsVertex *in, int gouraud, const GsStat
             c = plane(&px, v[0].u, v[1].u, 0);
             out->u = fixed(c.at + SLACK / 2);
             out->ux = fixed(c.dx);
+            ux = c.dx;
             c = plane(&py, v[0].v, v[1].v, 0);
             out->v = fixed(c.at + SLACK / 2);
             out->vy = fixed(c.dy);
+            vy = c.dy;
         } else {
             c = plane(&px, v[0].s * sw, v[1].s * sw, 0);
             out->s = (float)c.at;
             out->sx = (float)c.dx;
+            ux = c.dx / v[1].q;
             c = plane(&py, v[0].t * sh, v[1].t * sh, 0);
             out->t = (float)c.at;
             out->ty = (float)c.dy;
             out->q = v[1].q;
+            vy = c.dy / v[1].q;
         }
+        out->tx1 = lastSample(out->tx0, out->tx1, ux, scale);
+        out->ty1 = lastSample(out->ty0, out->ty1, vy, scale);
+        out->exact = scale > 1 && isUnit(ux, 0, 0, vy, scale);
         return 1;
     }
     if (state->flags & GS_FIXED_UV) {
+        Plane d;
+
         c = plane(&p, v[0].u, v[1].u, v[2].u);
         out->u = fixed(c.at + SLACK / 2);
         out->ux = fixed(c.dx);
         out->uy = fixed(c.dy);
-        c = plane(&p, v[0].v, v[1].v, v[2].v);
-        out->v = fixed(c.at + SLACK / 2);
-        out->vx = fixed(c.dx);
-        out->vy = fixed(c.dy);
+        d = plane(&p, v[0].v, v[1].v, v[2].v);
+        out->v = fixed(d.at + SLACK / 2);
+        out->vx = fixed(d.dx);
+        out->vy = fixed(d.dy);
+        out->exact = scale > 1 && isUnit(c.dx, d.dx, c.dy, d.dy, scale);
+        if (kind == GS_TRIANGLE) {
+            limitTriangle(out, state, box, c.dx, d.dx, c.dy, d.dy, scale);
+        }
         return 1;
     }
     for (i = 0; i < 3; i++) {
@@ -290,5 +357,11 @@ int gsSetup(GsPrim *out, int kind, const GsVertex *in, int gouraud, const GsStat
     out->q = (float)c.at;
     out->qx = (float)c.dx;
     out->qy = (float)c.dy;
+    if (scale > 1 && kind == GS_TRIANGLE && v[0].q == v[1].q && v[0].q == v[2].q && v[0].q != 0) {
+        double q = v[0].q;
+
+        out->exact = isUnit(out->sx / q, out->tx / q, out->sy / q, out->ty / q, scale);
+        limitTriangle(out, state, box, out->sx / q, out->tx / q, out->sy / q, out->ty / q, scale);
+    }
     return 1;
 }

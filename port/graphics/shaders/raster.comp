@@ -1,7 +1,9 @@
 #version 450
 /* Draws primitives into the GS's local memory. One group per tile of 16x8 pixels: every word of a frame or depth buffer
  * belongs to one tile only, in all formats. Each pixel goes through the primitives of its tile in their order, with the same
- * rules as the software renderer (gs_pixel.h). */
+ * rules as the software renderer (gs_pixel.h).
+ * With a higher internal resolution there are scale * scale copies of the memory. Each has one sample of every pixel, and a
+ * group of its own for every tile. */
 #extension GL_GOOGLE_include_directive : require
 #define GLSL
 #define READ_BUFFERS 6
@@ -20,12 +22,15 @@ WRITE_BUFFER(0) Memory { uint memory[]; };
 UNIFORMS Batch {
     uint firstTile, feedback;
     uint fbp, fbw, fpsm, zbp, zpsm, writesZ;
+    uint scale;
 };
 
 uint g_Prim, g_State, g_Palette;
+uint g_Texels;      /* where the copy of the memory begins that has the texture */
 
 uint texelWord(uint i)
 {
+    i += g_Texels;
     return feedback != 0u ? snapshot[i] : memory[i];
 }
 
@@ -45,10 +50,12 @@ shared uint g_Changed[128];
 void main()
 {
     uvec4 tile = tiles[firstTile + gl_WorkGroupID.x];
+    uint copy = gl_WorkGroupID.y * 0x100000u;
     uint at = gl_LocalInvocationIndex, x = tile.x + gl_LocalInvocationID.x, y = tile.y + gl_LocalInvocationID.y, i;
     uint fa = gsAddress(fpsm, fbp, fbw, x, y), za = gsAddress(zpsm, zbp, fbw, x, y);
     bool frame16 = (fpsm & 7u) == 2u, z16 = (zpsm & 7u) == 2u;
-    uint fw = memory[fa >> 3], zw = memory[za >> 3];
+    uint fw = memory[copy + (fa >> 3)], zw = memory[copy + (za >> 3)];
+    int sx = int(x * scale + gl_WorkGroupID.y % scale), sy = int(y * scale + gl_WorkGroupID.y / scale);
     GsPixel old, now;
 
     old.color = frame16 ? (fw >> ((fa & 7u) * 4u)) & 0xFFFFu : fw;
@@ -56,12 +63,13 @@ void main()
     now = old;
     for (i = 0u; i < tile.w; i++) {
         g_Prim = entries[tile.z + i];
-        if (int(x) < P.x0 || int(x) >= P.x1 || int(y) < P.y0 || int(y) >= P.y1) {
+        if (sx < P.x0 || sx >= P.x1 || sy < P.y0 || sy >= P.y1) {
             continue;
         }
         g_State = P.state;
         g_Palette = P.palette;
-        now = gsDraw(now, int(x), int(y));
+        g_Texels = P.exact != 0u ? copy : 0u;
+        now = gsDraw(now, sx, sy);
     }
     g_Colors[at] = now.color;
     g_Depths[at] = now.z;
@@ -69,18 +77,18 @@ void main()
     barrier();
     if (frame16) {
         if ((at & 8u) == 0u && ((g_Changed[at] | g_Changed[at + 8u]) & 1u) != 0u) {
-            memory[fa >> 3] = g_Colors[at] | g_Colors[at + 8u] << 16;
+            memory[copy + (fa >> 3)] = g_Colors[at] | g_Colors[at + 8u] << 16;
         }
     } else if ((g_Changed[at] & 1u) != 0u) {
-        memory[fa >> 3] = now.color;
+        memory[copy + (fa >> 3)] = now.color;
     }
     if (writesZ != 0u) {
         if (z16) {
             if ((at & 8u) == 0u && ((g_Changed[at] | g_Changed[at + 8u]) & 2u) != 0u) {
-                memory[za >> 3] = g_Depths[at] | g_Depths[at + 8u] << 16;
+                memory[copy + (za >> 3)] = g_Depths[at] | g_Depths[at + 8u] << 16;
             }
         } else if ((g_Changed[at] & 2u) != 0u) {
-            memory[za >> 3] = now.z;
+            memory[copy + (za >> 3)] = now.z;
         }
     }
 }

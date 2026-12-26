@@ -39,7 +39,7 @@ typedef struct Number {
 
 #define NUMBER(member, max) { #member, offsetof(Settings, member), max }
 static const Number s_Numbers[] = {
-    NUMBER(aspect, ASPECT_COUNT - 1), NUMBER(fullscreen, 1), NUMBER(vsync, VSYNC_COUNT - 1), NUMBER(scaling, SCALING_COUNT - 1), NUMBER(software, 1), NUMBER(showFps, 1),
+    NUMBER(aspect, ASPECT_COUNT - 1), NUMBER(resolution, RESOLUTION_COUNT - 1), NUMBER(fullscreen, 1), NUMBER(vsync, VSYNC_COUNT - 1), NUMBER(scaling, SCALING_COUNT - 1), NUMBER(software, 1), NUMBER(showFps, 1),
     NUMBER(volume, VOLUME_STEPS), NUMBER(mute, 1), NUMBER(muteInBackground, 1), NUMBER(speed, SPEED_COUNT - 1),
     NUMBER(pauseInBackground, 1), NUMBER(vibration, VIBRATION_STEPS),
 };

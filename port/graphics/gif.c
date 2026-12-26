@@ -408,6 +408,8 @@ static void drawPrimitive(int kind, const GsVertex *v, int gouraud)
     if (s_StateDirty) {
         buildState();
     }
+    s_Window.scale = gsScale;
+    s_Window.snap = 0;
     if (squeezed(&s_States[s_StateCount - 1])) {
         left = right = v[0].x;
         for (i = 1; i < count; i++) {
@@ -420,13 +422,10 @@ static void drawPrimitive(int kind, const GsVertex *v, int gouraud)
             for (i = 0; i < count; i++) {
                 narrow[i].x = squeezeX(v[i].x, s_Window.ofx + SCREEN_WIDTH / 2 * 16);
             }
-            if (kind == GS_SPRITE) {      /* to whole pixels: thin lines and the strokes of letters fall between two otherwise */
-                narrow[0].x = s_Window.ofx + ((narrow[0].x - s_Window.ofx + 8) & ~15);
-                narrow[1].x = s_Window.ofx + ((narrow[1].x - s_Window.ofx + 8) & ~15);
-                if (narrow[0].x == narrow[1].x && v[0].x != v[1].x) {
-                    narrow[v[0].x < v[1].x].x += 16;
-                }
+            if (kind == GS_SPRITE && narrow[0].x == narrow[1].x && v[0].x != v[1].x) {
+                narrow[v[0].x < v[1].x].x++;
             }
+            s_Window.snap = kind == GS_SPRITE;
             v = narrow;
         }
     }

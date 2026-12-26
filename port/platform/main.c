@@ -53,6 +53,15 @@ static void watch(void)
     }
 }
 
+static int ffxScaleSelect(const char *text)
+{
+    if (text[0] < '1' || text[0] > '0' + FFX_SCALES || text[1]) {
+        return -1;
+    }
+    ffxOptions.scale = text[0] - '0';
+    return 0;
+}
+
 static void usage(void)
 {
     puts("usage: ffx [options]\n"
@@ -70,6 +79,7 @@ static void usage(void)
          "  --window           show the picture; keys: see docs/RENDERER.md\n"
          "  --fullscreen       the same, on the whole screen\n"
          "  --aspect SHAPE     4:3, 16:10, 16:9 or 21:9: scenes show more at the sides (FFX_ASPECT)\n"
+         "  --scale N          internal resolution of the GPU renderer, 1 to 5 times the original   (FFX_SCALE)\n"
          "  --fast             with a window: as fast as possible\n"
          "  --menu N KEYS      with a window: open the Escape menu at vertical blank N, see docs/PLATFORM.md\n"
          "  --render-from N    draw nothing before vertical blank N\n"
@@ -157,6 +167,10 @@ int main(int argc, char **argv)
         fputs("ffx: FFX_ASPECT is none of 4:3, 16:10, 16:9, 21:9\n", stderr);
         return 2;
     }
+    if (getenv("FFX_SCALE") && ffxScaleSelect(getenv("FFX_SCALE")) != 0) {
+        fputs("ffx: FFX_SCALE is not a number from 1 to 5\n", stderr);
+        return 2;
+    }
     for (i = 1; i < argc; i++) {
         const char *a = argv[i];
 
@@ -200,6 +214,11 @@ int main(int argc, char **argv)
             ffxOptions.window = ffxOptions.fullscreen = 1;
         } else if (!strcmp(a, "--aspect")) {
             if (ffxAspectSelect(value(argc, argv, &i)) != 0) {
+                usage();
+                return 2;
+            }
+        } else if (!strcmp(a, "--scale")) {
+            if (ffxScaleSelect(value(argc, argv, &i)) != 0) {
                 usage();
                 return 2;
             }
