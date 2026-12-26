@@ -29,6 +29,8 @@ GROUPS = DEFAULT + ('events-16x9', 'events-3x')
 BATTLES = (38207488, 131079, 131082, 3276800, 3276801, 3342336, 3342337, 4521984,
            *range(14876672, 14876678), 22609920, 25886720, 25886790, 26607626,
            37027840, 37093376, 37224448, *range(38469632, 38469640), 38469642)
+# These fades sample a copy of the preceding shot, made before the sparse window.
+CROSS_FADES = (245, 270, 289, 386)
 LIMIT = 'stop: the requested number of vertical blanks'
 
 
@@ -59,7 +61,7 @@ def capture(args, program, renderer, case, root):
                '--aspect', '16:9' if case.name.startswith('events-16x9/') else '4:3',
                '--scale', '3' if case.name.startswith('events-3x/') else '1',
                '--vsyncs', str(case.end), *case.options]
-        if not case.name.startswith('effects-1x/'):
+        if '--render-from' not in case.options:
             cmd.append('--sparse')
         if case.shot:
             cmd.extend(['--screenshot', str(case.shot), folder.with_suffix('.png')])
@@ -88,7 +90,8 @@ def cases(groups, events):
         if group.startswith('events-'):
             for event in events:
                 key = 'event:' + str(event)
-                yield Case(f'{group}/{event:03}', 2703, ('--probe', key, '--probe-party'),
+                window = ('--render-from', '1900') if event in CROSS_FADES else ()
+                yield Case(f'{group}/{event:03}', 2703, ('--probe', key, '--probe-party', *window),
                            checks=('probe start ' + key + ' ',), shot=2700)
         elif group == 'battles':
             for battle in BATTLES:

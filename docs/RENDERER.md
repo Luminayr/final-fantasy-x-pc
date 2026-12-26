@@ -89,7 +89,9 @@ and the first colour in the selected palette bank. A rectangle changed inside an
 can have a different source. Use `--trace-gs` for the individual transfers.
 `-` means no palette. `target` marks a render target touched by a primitive's bounds.
 `frame-copy-unwritten` means the game requested the dedicated 16-bit screen copy and no
-write at its origin was observed. This occurs in sparse probes 245, 270, 289 and 386.
+write at its origin was observed. In sparse probes 245, 270, 289 and 386, rendering starts
+too late to capture the preceding shot. At blank 2700, events 270, 289 and 386 then show
+stray colours at the top and lose the other half of the cross-fade.
 `unknown` means there is no known source for that binding.
 
 ### Texture uploads
@@ -136,6 +138,9 @@ of three field events, add `--events 1 16 17`. This selects only `events-1x` unl
 
 - `events-1x` contains 320 PAL events at blank 2700, including the movies in 194 and 309. The optional
   `events-16x9` and `events-3x` repeat the survey at wide aspect and triple resolution respectively.
+  In all three groups, events 245, 270, 289 and 386 render continuously from blank 1900.
+  Regenerate these four pictures in older saved surveys with `--events 245 270 289 386`
+  and the desired groups. A comparison between two executables applies the same window to both.
 - `battles` samples 30 encounters at blank 2700. These include the shadow passes in 38207488 and the
   encounters that used map entry 2 in the PAL survey.
 - `newgame-1x` follows the opening through blank 36000 at intervals of 1500.
