@@ -40,6 +40,15 @@ void gsStoreCurrent(void *out, u32 size);                  /* the rectangle of t
 void gsTexturePages(const GsState *state, GsPages *pages);  /* adds the pages that a state can read as a texture */
 void gsFlush(void);                                        /* hands everything that waits to the module */
 
+/* ---- material.c ---- */
+void materialBegin(void);
+void materialEnd(void);
+void materialUpload(const u8 *data, u32 length, u32 format, u32 bp, u32 bw, u32 x, u32 y, u32 w, u32 start, u32 pixels);
+void materialStore(const void *data, u32 bp);
+void materialCopy(u64 buf, u64 pos, u32 w, u32 h);
+void materialClut(u32 index, u32 format, u32 bp, u32 bw, u32 x, u32 y);
+void materialDraw(const GsState *s, const GsPrim *p, u32 key, int first);
+
 /* ---- frontend.c ---- */
 extern int gsScale;                                        /* the internal resolution of the module that draws: 1 to FFX_SCALES */
 const FfxRenderer *frontModule(void);                      /* 0 while nobody draws */

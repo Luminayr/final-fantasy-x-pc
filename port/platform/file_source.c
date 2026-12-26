@@ -56,10 +56,15 @@ static void remember(const void *data, unsigned size, FfxFileSource source, int 
         return;
     }
     ffxFilesForget(data, size);
-    if (staged && source.group < 0) {
+    if (staged && source.group < 0 && source.group != FFX_FILE_EXECUTABLE) {
         return;
     }
     addFile((File){ first, first + size, source, staged });
+}
+
+void ffxExecutableData(const void *data, unsigned size, unsigned offset)
+{
+    remember(data, size, (FfxFileSource){ FFX_FILE_EXECUTABLE, 0, offset }, 0);
 }
 
 void ffxFileLoaded(const void *data, unsigned size, int group, int file)
@@ -73,6 +78,14 @@ void ffxFileStage(const void *to, const void *from, unsigned size)
 
     ffxFileSource(from, size, &source);
     remember(to, size, source, 1);
+}
+
+void ffxPaletteGenerated(const void *colors, unsigned size, const void *key)
+{
+    FfxFileSource source = { -1, -1, 0 };
+
+    ffxFileSpan(key, &source);
+    remember(colors, size, source, 1);
 }
 
 /* Source and destination can overlap. A partially overwritten file is no longer a reliable source. */

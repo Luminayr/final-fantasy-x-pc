@@ -5,6 +5,7 @@
  * a character's palettes; yi_18B680.c uses them for map palettes too. */
 #include "ffx/gs_regs.h"
 #include "common.h"
+#include "file_source.h"
 #include "ffx/disc_ptr.h"
 #include "ffx/opus_operand.h"
 #include "ffx/dma_channel.h"
@@ -553,6 +554,7 @@ u16 *opu_clut_load(ScriptThread *th, u16 *instruction)
                        (int)sub->params[1].xyz[2], (int)sub->params[0].w);
         cursor = (u8 *)cursor + offsetof(OpPaletteScratch, descriptor);
         clut = cursor;
+        ffxFileStage(pixels, DISC_PTR(void, source->data), source->size16);
         clut->data = DISC_ADDR(pixels);
         op_oef2_clut_load(clut, 1);
         op_free(EE_GET(void *, th->pool.heap), buffers);

@@ -4,6 +4,7 @@
  * of fonts, icons, window textures and palettes, one for the message and battle windows, one for the menu. Also here:
  * the name of a character for display, the reset of the pad data, and a blocking file read from disc. */
 #include "common.h"
+#include "file_source.h"
 #include "ffx/menu_vram.h"
 #include "ffx/gs_image.h"
 #include "ffx/gs_regs.h"
@@ -69,10 +70,12 @@ int TOFTCTransfer(FtcHdr *file)
     g_TOFonts[file->font].height = file->height;
     if (file->font == TO_FONT_MAIN) {
         memcpy(g_TOFont0PixelBuf, (u8 *)file + file->pixelsOffset, file->pixelsSize);
+        ffxFileStage(g_TOFont0PixelBuf, (u8 *)file + file->pixelsOffset, file->pixelsSize);
         g_TOFonts[file->font].pixels = g_TOFont0PixelBuf;
     }
     if (file->font == TO_FONT_ENGLISH) {
         memcpy(g_TOFontPixelBuf, (u8 *)file + file->pixelsOffset, file->pixelsSize);
+        ffxFileStage(g_TOFontPixelBuf, (u8 *)file + file->pixelsOffset, file->pixelsSize);
         g_TOFonts[file->font].pixels = g_TOFontPixelBuf;
     }
     switch (file->font) {

@@ -1,12 +1,17 @@
 include/ffx/funcs_chr.h
 include/ffx/yi_map.h
 src/game/chr/ch_10AD70.c
+src/game/chr/ch_116CB8.c
 src/game/chr/chr_10EA50.c
 src/game/chr/chr_packet.h
 src/game/libmscd.c
 src/game/main/mem.c
 src/game/main/sg_1238B0.c
 src/game/main/sg_c.h
+src/game/menu/to/to_20C188.c
+src/game/op/op_2A2220.c
+src/game/particle/eiProg/ppp_2856F0.c
+src/game/particle/particle_28D740.c
 src/game/yi/yi_17A9C0.c
 src/game/yi/yi_18AA10.c
 src/game/yi/yirender_174FF8.c

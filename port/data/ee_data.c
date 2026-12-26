@@ -1,5 +1,6 @@
 /* Fills the variables of the game from the original executable. See docs/DATA.md. */
 #include "ee_tables.h"
+#include "file_source.h"
 #include "ee_hw.h"
 #include "vu0_math.h"
 #include <stdio.h>
@@ -307,6 +308,7 @@ const char *ffxLoadExecutable(const void *file, unsigned long long size)
 
         if (start > at) {      /* the space between converted objects */
             memcpy(ffxImage + at, data + at - FILE_BASE, start - at);
+            ffxExecutableData(ffxImage + at, start - at, at - FILE_BASE);
         }
         if (start == DATA_END) {
             break;

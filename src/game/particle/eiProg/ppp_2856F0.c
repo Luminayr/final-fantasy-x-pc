@@ -4,6 +4,7 @@
  * a model with a 256 color palette blended between two colors. The other two draw a model that refracts the picture
  * in the frame buffer, and a bump-mapped model lit from one point. */
 #include "common.h"
+#include "file_source.h"
 #include "ffx/gs_regs.h"
 #include "vu0.h"
 #include "ffx/particle_prog_ext.h"
@@ -188,6 +189,7 @@ void pppTexFade_Step(ScriptWork *base, PppTexFadeParam *key, T6_PrEnt *ctx) {
         PARTICLE_SET_FADE_TAG(image);
         packet = (ParticleFadePacket *)EE_GET(u8 *, g_pppPacketPtr);
         KeMdl_MkTkClut(key->gradient.startColor, key->gradient.endColor, packet->colors, w->value);
+        ffxPaletteGenerated(packet->colors, sizeof(packet->colors), key);
         op_packet_add_wot((OpChain10 *)EE_GET(u8 *, g_pppPacketPtr), PARTICLE_FADE_QWC, 0, 0);
         g_pppPacketPtr = EE_PUT((u8 *)(packet + 1));
         KeMdl_Draw(base, key->gradient.resIdx, SLOT_WORK(ParticleColor16, base, ctx, 0), off, 0, 0, 1, 0, ppvMng->scale, ppvMng->specular);
@@ -242,6 +244,7 @@ void pppTexFadeUv_Step(ScriptWork *base, PppTexFadeUvParam *key, T6_PrEnt *ctx) 
         PARTICLE_SET_FADE_TAG(image);
         packet = (ParticleFadePacket *)EE_GET(u8 *, g_pppPacketPtr);
         KeMdl_MkTkClut(key->gradient.startColor, key->gradient.endColor, packet->colors, w->fade.value);
+        ffxPaletteGenerated(packet->colors, sizeof(packet->colors), key);
         op_packet_add_wot((OpChain10 *)EE_GET(u8 *, g_pppPacketPtr), PARTICLE_FADE_QWC, 0, 0);
         g_pppPacketPtr = EE_PUT((u8 *)(packet + 1));
         KeMdl_Draw(base, key->gradient.resIdx, SLOT_WORK(ParticleColor16, base, ctx, 0), off, (s32)w->uv.u, (s32)w->uv.v, 1, 0, ppvMng->scale, ppvMng->specular);
@@ -285,6 +288,7 @@ void pppTexFadeFlag_Step(ScriptWork *base, PppTexFadeParam *key, T6_PrEnt *ctx) 
         packet = (ParticleFadePacket *)EE_GET(u8 *, g_pppPacketPtr);
         colors = packet->colors;
         KeMdl_MkTkClut(key->gradient.startColor, key->gradient.endColor, colors, w->value);
+        ffxPaletteGenerated(packet->colors, sizeof(packet->colors), key);
         if (key->flags[0] & 2) {
             FlushCache(0);
             sceGsExecLoadImage(image, colors);
@@ -328,6 +332,7 @@ void pppTexFadeFlagUv_Step(ScriptWork *base, PppTexFadeUvParam *key, T6_PrEnt *c
         packet = (ParticleFadePacket *)EE_GET(u8 *, g_pppPacketPtr);
         colors = packet->colors;
         KeMdl_MkTkClut(key->gradient.startColor, key->gradient.endColor, colors, w->fade.value);
+        ffxPaletteGenerated(packet->colors, sizeof(packet->colors), key);
         if (key->flags[0] & 2) {
             FlushCache(0);
             sceGsExecLoadImage(image, colors);

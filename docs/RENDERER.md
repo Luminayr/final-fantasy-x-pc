@@ -66,6 +66,32 @@ start of the original image. Palette rows keep their own origins in both the ori
 colour-adjusted packets. Replacing 16 colours changes two strips of a row. A transfer can
 therefore have several sources. Unknown buffers are reported explicitly.
 
+### Material inventory
+
+Use a copy of the lodge card and a pad that starts the game and loads slot 1.
+For example, the following lists the materials of a battle after both frame buffers have
+had time to fill. The program opens the list once. It records uploads before the selected
+blank as well, so a texture loaded earlier still has a name.
+
+    build_opt/ffx --disc build/disc.iso --card COPY --pad tests/pilgrimage.pad --clock 20260101120000 \
+        --renderer soft --sound null --probe battle:38207488 --render-from 2688 --vsyncs 2700 \
+        --list-textures 2696 battle.tsv
+
+Each row names the first use of a distinct binding. Width and height are the declared size
+at that mip level. PSM is the numeric pixel format. Image and palette use
+`group/file@byte-offset` in the decoded file, or `SCES_504.90@byte-offset` in the executable.
+The offset for a generated gradient names its key in the effect file. CSA selects a bank
+in the palette memory. A new palette upload takes effect only when the game loads that bank.
+The menu can save and restore texture strips. Reuse their origins only when the bytes match.
+
+The list describes bindings at submission. The source is the one at the base of the level
+and the first colour in the selected palette bank. A rectangle changed inside an atlas
+can have a different source. Use `--trace-gs` for the individual transfers.
+`-` means no palette. `target` marks a render target touched by a primitive's bounds.
+`frame-copy-unwritten` means the game requested the dedicated 16-bit screen copy and no
+write at its origin was observed. This occurs in sparse probes 245, 270, 289 and 386.
+`unknown` means there is no known source for that binding.
+
 ### Texture uploads
 
 `--texture-cache` retains up to 256 complete images (32 MiB including the temporary renderer

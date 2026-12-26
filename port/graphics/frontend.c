@@ -266,6 +266,9 @@ int ffxRendererSelect(const char *name)
         if (!strcmp(name, s_Modules[i]->name)) {
             s_Wanted = s_Modules[i];
             ipuReset();
+            if (ffxOptions.textureList) {
+                materialBegin();
+            }
             ffxGraphics = &s_Graphics;
             return 0;
         }
@@ -304,6 +307,7 @@ void ffxRendererReport(void)
     int i;
 
     if (ffxGraphics == &s_Graphics) {
+        materialEnd();
         if (ffxOptions.textureCache) {
             textureReport();
         }

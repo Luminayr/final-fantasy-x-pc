@@ -115,6 +115,10 @@ add_executable(test_texture tests/texture.c port/graphics/texture.c port/platfor
 target_include_directories(test_texture PRIVATE port/include include port/platform port/graphics)
 add_test(NAME texture COMMAND test_texture)
 
+add_executable(test_material tests/material.c port/graphics/material.c port/graphics/gs_memory.c port/platform/file_source.c)
+target_include_directories(test_material PRIVATE port/include include port/platform port/graphics)
+add_test(NAME material COMMAND test_material ${CMAKE_CURRENT_BINARY_DIR}/test_material.tsv)
+
 add_executable(test_graphics tests/graphics.c port/graphics/vif.c port/graphics/ipu.c port/graphics/gs_setup.c
                port/graphics/gs_memory.c port/graphics/movie_display.c)
 target_include_directories(test_graphics PRIVATE port/include include port/platform port/graphics)

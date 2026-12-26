@@ -4,6 +4,7 @@
  * that fades between two colors. The last draws animated 2D shapes, one per object or as a trail of copies along the
  * recorded path. Called by the particle runner through the program tables of the effects. */
 #include "common.h"
+#include "file_source.h"
 #include "ffx/model_draw.h"
 #include "vu0.h"
 #include "ffx/particle_prog_ext.h"
@@ -542,6 +543,7 @@ void pppKeMdlTfd3Draw(ScriptWork *base, PppTexFadeParam *key, T6_PrEnt *ctx)
         packet = (ParticleFadePacket *)EE_GET(u8 *, g_pppPacketPtr);
         colors = packet->colors;
         KeMdl_MkTkClut(key->gradient.startColor, key->gradient.endColor, colors, w->value);
+        ffxPaletteGenerated(packet->colors, sizeof(packet->colors), key);
         if (key->flags[0] & 2) {
             FlushCache(0);
             sceGsExecLoadImage(image, colors);
@@ -609,6 +611,7 @@ void pppKeMdlTfdUv3Draw(ScriptWork *base, PppTexFadeUvParam *key, T6_PrEnt *ctx)
         packet = (ParticleFadePacket *)EE_GET(u8 *, g_pppPacketPtr);
         colors = packet->colors;
         KeMdl_MkTkClut(key->gradient.startColor, key->gradient.endColor, colors, w->fade.value);
+        ffxPaletteGenerated(packet->colors, sizeof(packet->colors), key);
         if (key->flags[0] & 2) {
             FlushCache(0);
             sceGsExecLoadImage(image, colors);

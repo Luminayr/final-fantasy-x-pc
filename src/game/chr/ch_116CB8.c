@@ -4,6 +4,7 @@
  * when needed. It also makes a private copy of a character's palettes, so that effects can recolor it; op_2A2220.c
  * changes hue, saturation and value of the copy. A petrified character gets no new copy. */
 #include "common.h"
+#include "file_source.h"
 #include "ffx/gs_psm.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -410,6 +411,7 @@ void Ch_ClutMapping(Chr *chr, s32 copy)
             tbl[i].count = CHR_TEX_PALETTES(sub)[i].count;
             if (copy != 0) {
                 memcpy(tbl[i].copy - 0x20, src - 0x20, tbl[i].size);
+                ffxFileStage(tbl[i].copy, src, tbl[i].size - 0x20);
             }
             off = dataOff + tbl[i].size;
         }

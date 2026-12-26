@@ -147,6 +147,9 @@ static void loadClut(u64 tex0)
             y = i >> 3;
         }
         color = gsReadPixel(psmClut, cbp, width, x, y);
+        if (ffxOptions.textureList) {
+            materialClut((csa * 16 + i) & (cpsm < 2 ? 255 : 511), psmClut, cbp, width, x, y);
+        }
         if (cpsm < 2) {
             u32 at = (csa * 16 + i) & 255;
 
@@ -433,6 +436,11 @@ static void drawPrimitive(int kind, const GsVertex *v, int gouraud)
     if (gsSetup(&s_Prims[s_PrimCount], kind, v, gouraud, &s_States[s_StateCount - 1], &s_Window)) {
         s_Prims[s_PrimCount].state = s_StateCount - 1;
         s_Prims[s_PrimCount].palette = s_Indexed ? s_PaletteIndex : 0;
+        if (ffxOptions.textureList) {
+            int first = !s_PrimCount || s_Prims[s_PrimCount - 1].state != s_StateCount - 1;
+
+            materialDraw(&s_States[s_StateCount - 1], &s_Prims[s_PrimCount], s_PaletteKey, first);
+        }
         s_PrimCount++;
         frontCount(1);
     }
@@ -587,6 +595,9 @@ static void copyLocal(void)
         }
     }
     free(copy);
+    if (ffxOptions.textureList) {
+        materialCopy(s_BitBltBuf, s_TrxPos, w, h);
+    }
     finishWrites();
 }
 
@@ -648,9 +659,18 @@ static void imageData(const u8 *data, u32 bytes)
                 break;
             }
             span = span < length - at ? span : length - at;
-            fprintf(gsTrace, "upload %u bytes from group %d file %d offset %u\n", span, source.group, source.file, source.offset);
+            if (source.group == FFX_FILE_EXECUTABLE) {
+                fprintf(gsTrace, "upload %u bytes from SCES_504.90 offset %u\n", span, source.offset);
+            } else {
+                fprintf(gsTrace, "upload %u bytes from group %d file %d offset %u\n", span, source.group, source.file, source.offset);
+            }
             at += span;
         }
+    }
+    if (ffxOptions.textureList && bits && w) {
+        u32 pixels = bytes * 8 / bits;
+
+        materialUpload(data, bytes, psm, dbp, dbw, dx, dy, w, s_Y * w + s_X, pixels < s_Left ? pixels : s_Left);
     }
     if (ffxOptions.textureCache && !dx && !dy && !s_X && !s_Y && !s_BlockCount &&
         bytes <= (GS_BLOCKS - dbp) * 256) {
@@ -744,6 +764,10 @@ void gsStoreImage(u64 bitbltbuf, u64 trxpos, u64 trxreg, void *out, u32 size)
                 p += bits / 8;
             }
         }
+    }
+    if (ffxOptions.textureList && psm == PSMCT32 && !sx && !sy && bw == 8 && w == 512 && h == 32 &&
+        size >= 65536 && bp <= GS_BLOCKS - 256) {
+        materialStore(out, bp);
     }
 }
 

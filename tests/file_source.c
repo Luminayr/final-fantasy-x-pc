@@ -53,5 +53,11 @@ int main(void)
     ffxFileStage(data + 640, data, 96);
     CHECK(!ffxFileSource(data + 640, 96, &source));
     ffxFilesForget(data, sizeof(data));
+    ffxExecutableData(data + 32, 96, 1234);
+    CHECK(ffxFileSource(data + 48, 80, &source) && source.group == FFX_FILE_EXECUTABLE && source.offset == 1250);
+    CHECK(!ffxFileSource(data + 48, 81, &source));
+    ffxPaletteGenerated(data + 128, 1024, data + 96);
+    CHECK(ffxFileSource(data + 128, 1024, &source) && source.group == FFX_FILE_EXECUTABLE && source.offset == 1298);
+    ffxFilesForget(data, sizeof(data));
     return 0;
 }
