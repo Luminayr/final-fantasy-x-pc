@@ -1,5 +1,6 @@
 /* Retain complete texture uploads across frames and changes of destination. */
 #include "texture.h"
+#include "../platform/platform.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -26,6 +27,162 @@ static struct {
 } s_Blocks[GS_BLOCKS];
 static u32 s_First, s_Count, s_Bytes;
 static unsigned long long s_Loaded, s_Reused, s_Saved;
+
+/* Indexed atlases can contain several transfers and be wider than their
+ * contents. Keep only the blocks that change separately from a whole image. */
+typedef struct Patch {
+    u32 words[64];
+    int incomplete;
+    FfxFileSource low, high;
+} Patch;
+typedef struct Tile {
+    Texture image;
+    u32 base;
+    u64 revision;
+} Tile;
+enum { TILES = 1024 };
+static Patch *s_Patches[GS_BLOCKS];
+static Tile s_Tiles[TILES];
+static u64 s_Revision[GS_PAGES], s_RevisionCount;
+static u32 s_Restart;
+static unsigned long long s_TileCount;
+
+static const u32 *blockPixels(u32 block)
+{
+    const Texture *image = s_Blocks[block].image;
+
+    if (s_Patches[block]) {
+        return s_Patches[block]->words;
+    }
+    if (image && image->serial && s_Blocks[block].serial == image->serial) {
+        return (const u32 *)(image->packed + (block - s_Blocks[block].base) * 256);
+    }
+    return NULL;
+}
+
+void texturePatch(u32 block, const u32 *words, const u32 *mask, FfxFileSource source)
+{
+    Patch *patch = s_Patches[block];
+    u32 changed = 0;
+
+    if (!patch) {
+        const u32 *old = blockPixels(block);
+
+        patch = calloc(1, sizeof(*patch));
+        if (!patch) {
+            ffxFatal("no memory for texture patch");
+        }
+        patch->incomplete = !old && (s_Restart || s_Blocks[block].image);
+        if (old && mask) {
+            memcpy(patch->words, old, sizeof(patch->words));
+        }
+        patch->low = patch->high = s_Blocks[block].source;
+        s_Patches[block] = patch;
+    }
+    if (!mask) {
+        memcpy(patch->words, words, sizeof(patch->words));
+        patch->incomplete = 0;
+        changed = ~0u;
+    } else {
+        for (u32 j = 0; j < 64; j++) {
+            patch->words[j] = (patch->words[j] & ~mask[j]) | (words[j] & mask[j]);
+            changed |= mask[j];
+        }
+    }
+    if (changed & 0x00FFFFFFu) {
+        patch->low = source;
+    }
+    if (changed & 0xFF000000u) {
+        patch->high = source;
+    }
+    textureOverwrite(block);
+}
+
+static void clearTiles(void)
+{
+    for (u32 i = 0; i < GS_BLOCKS; i++) {
+        free(s_Patches[i]);
+    }
+    memset(s_Patches, 0, sizeof(s_Patches));
+    for (u32 i = 0; i < TILES; i++) {
+        free(s_Tiles[i].image.pixels);
+    }
+    memset(s_Tiles, 0, sizeof(s_Tiles));
+    memset(s_Revision, 0, sizeof(s_Revision));
+}
+
+int textureHasTiles(void)
+{
+    return s_RevisionCount != 0;
+}
+
+const Texture *textureTile(u32 base, u32 format)
+{
+    static const u32 zero[64];
+    const u32 *blocks[32];
+    int high = format == PSMT8H || format == PSMT4HL || format == PSMT4HH;
+    u32 w = high ? 64 : 128, h = high ? 32 : format == PSMT8 ? 64 : 128;
+    int bits = gsBitsPerPixel(format);
+    Tile *tile = &s_Tiles[((base / 32) + format * 137 + (base % 32) * 43) % TILES];
+    u64 revision = s_Revision[base / 32], last = s_Revision[((base + 31) % GS_BLOCKS) / 32];
+    FfxFileSource source = s_Blocks[base].source;
+    u8 *pixels = tile->image.pixels;
+    int any = 0;
+
+    if (bits != 4 && bits != 8) {
+        return NULL;
+    }
+    revision = last > revision ? last : revision;
+    if (tile->revision == revision && tile->base == base && tile->image.format == format) {
+        return &tile->image;
+    }
+    for (u32 i = 0; i < 32; i++) {
+        u32 block = (base + i) % GS_BLOCKS;
+
+        if (s_Patches[block] && s_Patches[block]->incomplete) {
+            return NULL;
+        }
+        blocks[i] = blockPixels(block);
+        if (!blocks[i]) {
+            if (s_Blocks[block].image || s_Restart) {
+                return NULL;
+            }
+            blocks[i] = zero;
+        } else {
+            any = 1;
+        }
+    }
+    if (!any) {
+        return NULL;
+    }
+    if (!pixels) {
+        pixels = malloc(8192);
+        if (!pixels) {
+            return NULL;
+        }
+    }
+    if (s_Patches[base]) {
+        source = high ? s_Patches[base]->high : s_Patches[base]->low;
+    }
+    for (u32 y = 0; y < h; y++) {
+        for (u32 x = 0; x < w; x++) {
+            u32 a = gsPixelAddress(format, 0, w / 64, x, y);
+            u8 index = blocks[a / 512][(a / 8) % 64] >> ((a & 7) * 4);
+            u32 i = y * w + x;
+
+            if (bits == 8) {
+                pixels[i] = index;
+            } else {
+                pixels[i / 2] = x & 1 ? pixels[i / 2] | index << 4 : index & 15;
+            }
+        }
+    }
+    tile->base = base;
+    tile->revision = revision;
+    tile->image = (Texture){ source, w, h, format, w * h * bits / 8, pixels, NULL, ++s_Serial };
+    s_TileCount++;
+    return &tile->image;
+}
 
 /* A cached image owns the packed pixels until the CPU needs them. A later
  * complete upload may replace the page without touching the old pixels. */
@@ -86,6 +243,8 @@ static void evict(void)
 
 void textureClear(void)
 {
+    clearTiles();
+    s_Restart = 1;
     memset(s_Blocks, 0, sizeof(s_Blocks));
     for (unsigned i = 0; i < VIEWS; i++) {
         free(s_Views[i].image.pixels);
@@ -100,6 +259,9 @@ void textureReport(void)
 {
     if (s_Deferred) {
         fprintf(stderr, "ffx: restored %llu of %llu deferred CPU pages\n", s_Restored, s_Deferred);
+    }
+    if (s_TileCount) {
+        fprintf(stderr, "ffx: decoded %llu indexed tiles\n", s_TileCount);
     }
     if (s_Decoded) {
         fprintf(stderr, "ffx: decoded %llu indexed views\n", (unsigned long long)s_Decoded);
@@ -190,6 +352,11 @@ Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 s
 void textureBind(const Texture *image, u32 base, const u8 *data)
 {
     for (u32 i = 0; i < image->bytes / 256; i++) {
+        free(s_Patches[base + i]);
+        s_Patches[base + i] = NULL;
+        if (!i || !((base + i) % 32)) {
+            s_Revision[(base + i) / 32] = ++s_RevisionCount;
+        }
         s_Blocks[base + i].serial = image->serial;
         s_Blocks[base + i].image = image;
         s_Blocks[base + i].base = base;
@@ -209,6 +376,7 @@ void textureBind(const Texture *image, u32 base, const u8 *data)
 
 void textureOverwrite(u32 block)
 {
+    s_Revision[block / 32] = ++s_RevisionCount;
     s_Blocks[block].serial = 0;
 }
 

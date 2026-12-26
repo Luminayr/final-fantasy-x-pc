@@ -518,6 +518,7 @@ static u32 s_RestBytes;
 static u32 s_Mask[GS_WORDS];            /* bits written by the transfer */
 static u8 s_Touched[GS_BLOCKS];
 static u32 s_Blocks[GS_BLOCKS], s_BlockCount;
+static FfxFileSource s_PatchSource;
 
 static void touch(u32 address, u32 bits)
 {
@@ -544,9 +545,11 @@ static void finishWrites(void)
 
         for (j = 0; j < 64 && mask[j] == ~0u; j++) {
         }
-        textureOverwrite(s_Blocks[i]);
         writes[i].block = s_Blocks[i];
         writes[i].mask = j < 64 ? mask : 0;
+        if (ffxOptions.textureCache) {
+            texturePatch(s_Blocks[i], gsMemory + s_Blocks[i] * 64, writes[i].mask, s_PatchSource);
+        }
     }
     if (frontModule()) {
         frontModule()->written(writes, s_BlockCount);
@@ -618,6 +621,7 @@ static void copyLocal(void)
 static void startTransfer(void)
 {
     s_X = s_Y = s_RestBytes = 0;
+    s_PatchSource = (FfxFileSource){ -1, -1, 0 };
     s_Left = (u32)(s_TrxReg & 4095) * (u32)(s_TrxReg >> 32 & 4095);
     if (gsTrace) {
         fprintf(gsTrace, "transfer %d buf %016llX pos %016llX size %016llX\n", (int)s_TrxDir, (unsigned long long)s_BitBltBuf,
@@ -707,6 +711,7 @@ static void imageData(const u8 *data, u32 bytes)
         }
     }
     if (ffxOptions.textureCache && !s_X && !s_Y) {
+        ffxFileSpan(data, &s_PatchSource);
         restoreRectangle(psm, dbp, dbw, dx, dy, w, s_TrxReg >> 32 & 4095);
     }
 #define NEXT(value) \

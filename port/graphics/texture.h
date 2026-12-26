@@ -17,6 +17,9 @@ typedef struct Texture {
 Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 stride, u32 bytes);
 void textureBind(const Texture *image, u32 base, const u8 *data);
 void textureOverwrite(u32 block);
+void texturePatch(u32 block, const u32 *words, const u32 *mask, FfxFileSource source);
+int textureHasTiles(void);
+const Texture *textureTile(u32 base, u32 format);
 void textureDefer(const Texture *image, u32 page);
 void textureRestorePage(u32 page);
 void textureRestore(const GsPages *pages); /* NULL for all pages */

@@ -90,6 +90,7 @@ static const char display_msl[] =
     "    uint dimx0;\n"
     "    uint dimx1;\n"
     "    uint image;\n"
+    "    uint atlas;\n"
     "};\n"
     "\n"
     "struct GsPrim\n"

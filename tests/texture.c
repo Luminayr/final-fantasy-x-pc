@@ -82,6 +82,61 @@ static int indexedViews(void)
     return 0;
 }
 
+static int patchedTiles(void)
+{
+    static u8 upload[8192];
+    u32 data[64], mask[64];
+    u32 formats[] = { PSMT4, PSMT8, PSMT8H, PSMT4HL, PSMT4HH };
+    FfxFileSource upper = { 17, 15, 64 }, lower = { 19, 40, 128 };
+    const Texture *tile, *parent;
+    u64 serial;
+
+    for (u32 i = 0; i < sizeof(upload); i++) {
+        upload[i] = (u8)(i ^ (i >> 7));
+    }
+    parent = textureImage(upload, 64, 32, PSMCT32, 1, sizeof(upload));
+    CHECK(parent);
+    textureBind(parent, 5, upload);
+    memcpy(gsMemory + 5 * 64, parent->packed, sizeof(upload));
+    tile = textureTile(5, PSMT8H);
+    CHECK(tile);
+    serial = tile->serial;
+    for (u32 i = 0; i < 64; i++) {
+        data[i] = (i & 15) << 28;
+        mask[i] = 0xF0000000;
+        gsMemory[5 * 64 + i] = (gsMemory[5 * 64 + i] & ~mask[i]) | data[i];
+    }
+    texturePatch(5, data, mask, upper);
+    for (u32 i = 0; i < 64; i++) {
+        data[i] = i * 0x10203;
+        mask[i] = 0xFFFFFF;
+        gsMemory[5 * 64 + i] = (gsMemory[5 * 64 + i] & ~mask[i]) | data[i];
+    }
+    texturePatch(5, data, mask, lower);
+    texturePatch(36, data, NULL, lower);
+    memcpy(gsMemory + 36 * 64, data, sizeof(data));
+    for (u32 f = 0; f < 5; f++) {
+        tile = textureTile(5, formats[f]);
+        CHECK(tile && tile->serial != serial && textureTile(5, formats[f]) == tile);
+        CHECK(tile->source.file == (f < 2 ? lower.file : upper.file));
+        for (u32 y = 0; y < tile->height; y++) {
+            for (u32 x = 0; x < tile->width; x++) {
+                u32 i = y * tile->width + x;
+                u32 c = gsBitsPerPixel(formats[f]) == 8 ? tile->pixels[i] : tile->pixels[i / 2] >> ((i & 1) * 4) & 15;
+
+                CHECK(c == gsReadPixel(formats[f], 5, tile->width / 64, x, y));
+            }
+        }
+    }
+    serial = tile->serial;
+    textureBind(parent, 5, upload);
+    tile = textureTile(5, PSMT4HH);
+    CHECK(tile && tile->serial != serial);
+    textureClear();
+    CHECK(!textureTile(5, PSMT8));
+    return 0;
+}
+
 static int wrappedTransfers(void)
 {
     GsPages read = { 0 }, expected = { 0 };
@@ -136,6 +191,7 @@ int main(void)
     CHECK(!packedImage(PSMT8, 256, 128));
     CHECK(!packedImage(PSMT4, 256, 256));
     CHECK(!indexedViews());
+    CHECK(!patchedTiles());
     CHECK(!deferredPages());
     CHECK(!wrappedTransfers());
     ffxFileLoaded(data, sizeof(data), 28, 20);

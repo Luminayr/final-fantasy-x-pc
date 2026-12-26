@@ -86,6 +86,7 @@ static u32 s_FirstPrim;                   /* primitives of the last step that ha
 static u32 s_BlockAt[GS_BLOCKS];          /* 1 + index in the last step's blocks */
 static GsPages s_Pending;                 /* complete images newer in gsMemory */
 static GsPages s_Drawn;                   /* newer on the GPU than in gsMemory */
+static GsPages s_Upper;                   /* drawn to in the high byte */
 static GsPages s_Fine;                    /* drawn to: the copies differ */
 static int s_Copies, s_PictureScale;
 
@@ -600,6 +601,7 @@ static void openOnMain(void *result)
     memset(&s_Pending, 0, sizeof(s_Pending));
     memset(&s_Drawn, 0, sizeof(s_Drawn));
     memset(&s_Fine, 0, sizeof(s_Fine));
+    memset(&s_Upper, 0, sizeof(s_Upper));
 }
 
 static const char *gpuOpen(void)
@@ -639,6 +641,53 @@ static u32 bindImage(const Texture *image)
     return s_Images[i].offset;
 }
 
+/* A level of a patched atlas is a grid of linear images. Missing cells can
+ * still be render targets, including in an otherwise file-backed material. */
+static u32 bindTiles(const GsState *s, int direct, GsPages *packed)
+{
+    u32 table[7 + 7 * (1 + 16 * 32)] = { 0 }, next = 7, bound = 0;
+    u32 high = s->tpsm != PSMT8 && s->tpsm != PSMT4;
+    u32 w = high ? 64 : 128, h = high ? 32 : s->tpsm == PSMT8 ? 64 : 128;
+    u32 u = s->wms < 2 ? (1u << s->tw) - 1 : s->minu | s->maxu;
+    u32 v = s->wmt < 2 ? (1u << s->th) - 1 : s->minv | s->maxv;
+    u32 first = direct && u < (1u << s->tw) && v < (1u << s->th);
+    const GsPages *drawn = high ? &s_Upper : &s_Fine;
+
+    for (u32 level = first; level <= (s->mmin >= 2 ? s->mxl : 0); level++) {
+        u32 columns = (u >> level) / w + 1, rows = (v >> level) / h + 1;
+        u32 base = (&s->tbp0)[level], stride = (&s->tbw0)[level] * 64 / w;
+
+        table[level] = next;
+        table[next++] = columns;
+        for (u32 y = 0; y < rows; y++) {
+            for (u32 x = 0; x < columns; x++) {
+                u32 block = (base + (y * stride + x) * 32) % GS_BLOCKS;
+                u32 a = block / 32, b = (block + 31) / 32 % GS_PAGES;
+                const Texture *tile = NULL;
+
+                if (!(drawn->bits[a / 64] >> (a % 64) & 1) && !(drawn->bits[b / 64] >> (b % 64) & 1)) {
+                    tile = textureTile(block, s->tpsm);
+                }
+                if (tile) {
+                    table[next] = bindImage(tile);
+                    bound++;
+                } else {
+                    packed->bits[a / 64] |= 1ull << (a % 64);
+                    packed->bits[b / 64] |= 1ull << (b % 64);
+                }
+                next++;
+            }
+        }
+    }
+    if (!bound) {
+        return 0;
+    }
+    u32 offset = s_Arrays[PALETTES].size / 4 + 1;
+
+    memcpy(append(PALETTES, next * 4), table, next * 4);
+    return offset;
+}
+
 /* An image may be replaced again before anything reads its packed layout. */
 static void gpuImagePages(u32 first, u32 count)
 {
@@ -649,6 +698,7 @@ static void gpuImagePages(u32 first, u32 count)
         s_Pending.bits[page / 64] |= bit;
         s_Drawn.bits[page / 64] &= ~bit;
         s_Fine.bits[page / 64] &= ~bit;
+        s_Upper.bits[page / 64] &= ~bit;
     }
 }
 
@@ -719,6 +769,9 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
         memset(&reads, 0, sizeof(reads));
         memset(&writes, 0, sizeof(writes));
         if (s->flags & GS_TEXTURE) {
+            GsState *state = &batch[prims[i].state];
+            GsPages packed = { 0 };
+
             gsTexturePages(s, &texture);
             fine = gsPagesMeet(&texture, &s_Fine);
             if (!single && !fine) {
@@ -728,13 +781,15 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
                     image = textureView(s);
                 }
                 if (image) {
-                    batch[prims[i].state].image = bindImage(image);
+                    state->image = bindImage(image);
                 }
             }
+            if (!single && (s->flags & GS_INDEXED) && textureHasTiles()) {
+                state->atlas = bindTiles(s, state->image != 0, &packed);
+            } else if (s_Stats.deferred) {
+                gsSamplePages(&packed, s, state->image != 0);
+            }
             if (s_Stats.deferred) {
-                GsPages packed = { 0 };
-
-                gsSamplePages(&packed, s, batch[prims[i].state].image != 0);
                 uploadPending(&packed);
             }
             addTouched(&reads, &texture, textureBits(s->tpsm));
@@ -753,6 +808,7 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
             addPages(&s_Drawn, &z);
             addPages(&s_Fine, &z);
         }
+        addPages(&s_Upper, &writes.high);
         step = s_StepCount ? lastStep() : newStep();
         if (step->tiles || step->feedback || s_FirstPrim != s_Arrays[PRIMS].size / sizeof(GsPrim)) {
             const Target *old = &step->target;
@@ -815,6 +871,7 @@ static void writeBlocks(const FfxBlockWrite *blocks, u32 count)
         whole[page] += !blocks[i].mask;
         if (whole[page] == 32) {
             s_Fine.bits[page / 64] &= ~(1ull << page % 64);
+            s_Upper.bits[page / 64] &= ~(1ull << page % 64);
         }
     }
     for (i = 0; i < count; i++) {

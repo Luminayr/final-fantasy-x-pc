@@ -161,12 +161,25 @@ FN uint gsTexel(int u, int v, uint level)
     u = gsWrap(u, S.wms, w, int(S.minu), int(S.maxu), level);
     v = gsWrap(v, S.wmt, h, int(S.minv), int(S.maxv), level);
 #ifdef IMAGE
+    uint image = 0u, texel = 0u;
     if (S.image != 0u && level == 0u && uint(u) < uint(w) && uint(v) < uint(h)) {
-        uint texel = uint(v) * uint(w) + uint(u);
-        uint bits = S.tpsm == PSMT8 ? 8u : S.tpsm == PSMT4 ? 4u : 32u;
+        image = S.image;
+        texel = uint(v) * uint(w) + uint(u);
+    } else if (S.atlas != 0u) {
+        uint table = S.atlas - 1u;
+        uint grid = table + IMAGE(table + level);
+        bool high = S.tpsm != PSMT8 && S.tpsm != PSMT4;
+        uint width = high ? 64u : 128u;
+        uint height = high ? 32u : S.tpsm == PSMT8 ? 64u : 128u;
+
+        image = IMAGE(grid + 1u + uint(v) / height * IMAGE(grid) + uint(u) / width);
+        texel = uint(v) % height * width + uint(u) % width;
+    }
+    if (image != 0u) {
+        uint bits = (S.flags & GS_INDEXED) == 0u ? 32u : S.tpsm == PSMT8 || S.tpsm == PSMT8H ? 8u : 4u;
         uint bit = texel * bits;
 
-        c = IMAGE(S.image - 1u + (bit >> 5)) >> (bit & 31u);
+        c = IMAGE(image - 1u + (bit >> 5)) >> (bit & 31u);
     } else
 #endif
     {
