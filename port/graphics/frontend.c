@@ -308,7 +308,8 @@ void ffxRendererReport(void)
             fprintf(stderr, "ffx: %s %llu map triangles and %llu clipped polygons\n",
                     ffxOptions.vu1 == VU1_CHECK ? "checked" : "native", vu1Stats.triangles, vu1Stats.clipped);
             if (ffxOptions.vu1 == VU1_CHECK) {
-                fprintf(stderr, "ffx: checked %llu character vertices\n", vu1Stats.characters);
+                fprintf(stderr, "ffx: checked %llu character vertices, %llu shadow, %llu specular\n",
+                        vu1Stats.characters, vu1Stats.shadows, vu1Stats.specular);
             }
         }
         if (ffxOptions.vu1 == VU1_CHECK) {

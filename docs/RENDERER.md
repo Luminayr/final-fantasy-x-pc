@@ -58,7 +58,7 @@ The front end keeps the GS state and memory, receives packets and sets up primit
 `gs_pixel.h` as C. The GPU renderer uses the same file in a compute shader. After changing it or `gs_state.h`, run
 `python3 port/graphics/shaders/generate.py` with glslc and spirv-cross available.
 
-### Map geometry
+### Geometry
 
 The default `--vu1 blocks` and the instruction interpreter `--vu1 steps` remain available. On the PAL
 map passes, `--vu1 native` uses the C matrix, animation, projection and clipping routines. The current
@@ -67,7 +67,8 @@ Character passes run through the block interpreter. See [Geometry](GEOMETRY.md) 
 
 `--vu1 check` compares the two interpreters. It also checks the map matrices, state, tags and vertex
 attributes calculated in C against the instruction interpreter. A mismatch stops the program and prints
-the location and the differing words. The final report counts map triangles and clipped polygons.
+the location and the differing words. Each character pass is checked at submission, before the next
+one can reuse its buffer. The report counts map triangles, clipped polygons and vertices per character pass.
 
 ### Comparing pictures
 

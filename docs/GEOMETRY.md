@@ -66,3 +66,13 @@ the light colours and ambient term, apply the material, clamp RGB to 0 through 2
 Alpha comes from the material. The output preserves the texture vector, then supplies colour and
 fixed-point position with fog. The last three clip results and alternating strip winding control
 the draw-disable bit on the last vertex of each triangle.
+
+Shadow packets start at TOP + 366. Copy the three state vectors at 23 and the list or strip tag
+at 28 or 27. The shadow repeats the clip test without winding. A rejected vertex replaces the fog
+word with 0x8000. End with the state at 26 and a zero count in the tag at 25.
+
+For highlights, normalise the vector from the eye at 33 to the vertex. Subtract the normal times
+its dot product with 34.xyz scaled by 34.w. Project onto the basis at 30, multiply by 33.w and
+add 0.5. Multiply those two coordinates and one by the reciprocal of screen w. Colour comes from
+29. Reuse the surface fog and rejection bits. The combined pass writes over the surface packet
+at TOP + 183 after submitting the shadow. The highlight alone reuses the input at TOP.

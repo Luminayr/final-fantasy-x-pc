@@ -890,13 +890,37 @@ static u32 countGif(const void *data, u32 quadwords)
 }
 
 /* Check at submission. The specular pass can reuse the surface buffer. */
-static struct {
-    u32 start, size, pc;
+typedef struct CharacterPacket {
+    u32 start, size;
     F4 data[183];
-} s_Surface;
+} CharacterPacket;
 
-static void checkSurface(u32 pc, const F4 *input, u32 top)
+static struct {
+    u32 pc, count, next;
+    CharacterPacket packets[3];
+} s_Character;
+
+static CharacterPacket *addPacket(u32 start, u32 size)
 {
+    CharacterPacket *packet = &s_Character.packets[s_Character.count++];
+
+    if (start + size > 1024 || size > 183) {
+        ffxFatal("character packet outside memory at %u, %u vectors", start, size);
+    }
+    packet->start = start;
+    packet->size = size;
+    return packet;
+}
+
+static F4 withCount(F4 tag, u32 count)
+{
+    return blend(tag, (F4)(I4){ count, 0, 0, 0 }, X);
+}
+
+static void characterPackets(u32 pc, const F4 *input, u32 top, CharacterHistory *history)
+{
+    s_Character.pc = pc;
+    s_Character.count = s_Character.next = 0;
     if (pc != 44 && pc != 54 && pc != 70 && pc != 95 && pc != 117 && pc != 162) {
         return;
     }
@@ -906,22 +930,48 @@ static void checkSurface(u32 pc, const F4 *input, u32 top)
     I4 tag = (I4)input[top + 2];
     CharacterMesh mesh = { input + top + 3, tag[0] & 0x7FFF, !!(tag[1] & 0x8000) };
     CharacterPass pass = { input, input + 12, input + 20, input + 16, VF(8), input[38], !vu1Vi[6] };
-    CharacterHistory history = { VF(23), VF(24), vu1State.clip };
     u32 prefix = pc == 54 || pc == 95 ? 0 : 2;
 
     if (mesh.count > 60) {
         ffxFatal("too many character vertices at %u: %u", pc, mesh.count);
     }
-    s_Surface.pc = pc;
-    s_Surface.start = top + 185 - prefix;
-    s_Surface.size = prefix + 1 + mesh.count * 3;
+    CharacterPacket *surface = addPacket(top + 185 - prefix, prefix + 1 + mesh.count * 3);
+    F4 *vertices = surface->data + prefix + 1;
+
     if (prefix) {
-        s_Surface.data[0] = input[top + 183];
-        s_Surface.data[1] = pc == 117 ? input[39] : input[top + 184];
+        surface->data[0] = input[top + 183];
+        surface->data[1] = pc == 117 ? input[39] : input[top + 184];
     }
-    s_Surface.data[prefix] = (F4)tag;
-    characterSurface(s_Surface.data + prefix + 1, &mesh, &pass, &history);
+    surface->data[prefix] = (F4)tag;
+    characterSurface(vertices, &mesh, &pass, history);
     vu1Stats.characters += mesh.count;
+
+    if (pc == 70 || pc == 95 || pc == 117) {
+        CharacterPacket *shadow = addPacket(top + 366, 6 + mesh.count * 2);
+        F4 *data = shadow->data;
+
+        memcpy(data, input + 23, 3 * sizeof(F4));
+        data[3] = withCount(input[mesh.list ? 28 : 27], mesh.count);
+        characterShadow(data + 4, &mesh, input + 4, input + 8, history);
+        data[shadow->size - 2] = input[26];
+        data[shadow->size - 1] = withCount(input[25], 0);
+        vu1Stats.shadows += mesh.count;
+    }
+    if (pc == 117 || pc == 162) {
+        CharacterSpecular spec = { input, input + 30, input[33], input[34], input[29] };
+        CharacterPacket *shine = addPacket(top + (pc == 117 ? 183 : 0), 3 + mesh.count * 3);
+        F4 *data = shine->data;
+
+        data[0] = input[shine->start];
+        data[1] = pc == 117 ? input[40] : input[top + 1];
+        data[2] = withCount(input[mesh.list ? 37 : 36], tag[0] & 0xFFFF);
+        characterSpecular(data + 3, &mesh, &spec, vertices, history);
+        /* The unused fourth component of STQ survives from the input tag. */
+        for (u32 j = 0; j < mesh.count; j++) {
+            data[3 + j * 3] = blend(data[3 + j * 3], (F4)tag, W);
+        }
+        vu1Stats.specular += mesh.count;
+    }
 }
 
 static u32 skipGif(const void *data, u32 quadwords)      /* finds the end of the packet in the same way, without drawing */
@@ -930,18 +980,18 @@ static u32 skipGif(const void *data, u32 quadwords)      /* finds the end of the
     static u32 rest;
     u32 used = 0, i;
 
-    if (s_Surface.size) {
-        const u32 *actual = (const u32 *)s_Surface.data;
+    if (s_Character.next < s_Character.count) {
+        const CharacterPacket *packet = &s_Character.packets[s_Character.next++];
+        const u32 *actual = (const u32 *)packet->data;
 
-        if (data != quadword(s_Surface.start)) {
-            ffxFatal("character packet at %u starts at %td, expected %u", s_Surface.pc, ((const u8 *)data - vu1Memory) / 16, s_Surface.start);
+        if (data != quadword(packet->start)) {
+            ffxFatal("character packet at %u starts at %td, expected %u", s_Character.pc, ((const u8 *)data - vu1Memory) / 16, packet->start);
         }
-        for (u32 j = 0; j < s_Surface.size * 4; j++) {
+        for (u32 j = 0; j < packet->size * 4; j++) {
             if (w[j] != actual[j]) {
-                ffxFatal("character packet at %u, word %u: expected %08X, got %08X", s_Surface.pc, j, w[j], actual[j]);
+                ffxFatal("character packet at %u, pass %u, word %u: expected %08X, got %08X", s_Character.pc, s_Character.next, j, w[j], actual[j]);
             }
         }
-        s_Surface.size = 0;
     }
     while (used < quadwords) {
         if (rest & 0x7FFFFFFF) {
@@ -1114,11 +1164,13 @@ static void checkRun(void)
     s_Sent = 0;
     vu1Gif = skipGif;
     if (program() == CHARACTER) {
-        checkSurface(first, (const F4 *)memory[0], state[0].top);
+        CharacterHistory history = { VF(23), VF(24), vu1State.clip };
+
+        characterPackets(first, (const F4 *)memory[0], state[0].top, &history);
     }
     count[0] = vu1RunSteps();
-    if (s_Surface.size) {
-        ffxFatal("missing character surface at %u", first);
+    if (s_Character.next != s_Character.count) {
+        ffxFatal("missing character packet at %u", first);
     }
     if (program() == MAP) {
         /* After a clipped run the common epilogue jumps back through the

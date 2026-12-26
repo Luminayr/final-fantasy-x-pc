@@ -21,4 +21,12 @@ typedef struct CharacterHistory {
 } CharacterHistory;
 
 void characterSurface(F4 *out, const CharacterMesh *mesh, const CharacterPass *pass, CharacterHistory *history);
+
+typedef struct CharacterSpecular {
+    const F4 *screen, *basis;
+    F4 eye, light, colour;
+} CharacterSpecular;
+
+void characterShadow(F4 *out, const CharacterMesh *mesh, const F4 *screen, const F4 *clip, CharacterHistory *history);
+void characterSpecular(F4 *out, const CharacterMesh *mesh, const CharacterSpecular *pass, const F4 *surface, CharacterHistory *history);
 #endif

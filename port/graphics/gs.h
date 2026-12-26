@@ -22,7 +22,7 @@ void vifDma(const FfxDma *transfer);                       /* a transfer on chan
 void vifFifo(const void *data, u32 quadwords);             /* more of the chain in the MFIFO */
 typedef struct VuStats {
     unsigned long long instructions, programs, different;      /* different: found by VU1_CHECK */
-    unsigned long long triangles, clipped, characters;
+    unsigned long long triangles, clipped, characters, shadows, specular;
 } VuStats;
 extern VuStats vu1Stats;
 extern _Alignas(16) u8 vu1Memory[0x4000];

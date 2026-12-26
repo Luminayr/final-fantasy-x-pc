@@ -81,3 +81,57 @@ void characterSurface(F4 *out, const CharacterMesh *mesh, const CharacterPass *p
     }
     restoreMode(mode);
 }
+
+void characterShadow(F4 *out, const CharacterMesh *mesh, const F4 *screen, const F4 *clip, CharacterHistory *history)
+{
+    u64 mode = setMode();
+
+    for (u32 start = 0; start < mesh->count;) {
+        u32 count = runLength(mesh, start, history);
+
+        for (u32 i = 0; i < count; i++) {
+            const F4 *v = mesh->vertices + (start + i) * 3;
+            F4 s = transform(screen, v[2]);
+            F4 p = vuFinite(s) * vu1Quotient(1, s[3]);
+
+            p[3] = 255;
+            I4 position = (I4)convertToInt(p, 4);
+            if (clipped(history, transform(clip, v[2]))) {
+                position[3] = 0x8000;
+            }
+            out[0] = v[0];
+            out[1] = (F4)position;
+            out += 2;
+        }
+        start += count;
+    }
+    restoreMode(mode);
+}
+
+void characterSpecular(F4 *out, const CharacterMesh *mesh, const CharacterSpecular *pass, const F4 *surface, CharacterHistory *history)
+{
+    u64 mode = setMode();
+
+    for (u32 i = 0; i < mesh->count; i++) {
+        const F4 *v = mesh->vertices + i * 3;
+        F4 n = vuFinite(v[1]), eye = vuFinite(v[2]) - vuFinite(pass->eye);
+        F4 s = transform(pass->screen, v[2]);
+        float q = vu1Quotient(1, s[3]);
+        F4 product = n * vuFinite(pass->light);
+        float weight = (product[0] + product[1] + product[2]) * pass->light[3];
+        F4 d = vuFinite(eye);
+        double x = d[0], y = d[1], z = d[2], length2 = x * x + y * y + z * z;
+        float scale = length2 ? finite1((float)(1.0 / sqrt(length2))) : 3.40282347e+38f;
+        F4 reflected = d * scale - n * weight;
+        F4 uv = direction(pass->basis, reflected) * pass->eye[3] + SPLAT(0.5f);
+
+        uv[2] = 1;
+        uv[3] = 0;
+        out[0] = uv * q;
+        out[1] = pass->colour;
+        out[2] = blend(convertToInt(vuFinite(s) * q, 4), surface[i * 3 + 2], W);
+        out += 3;
+        history->second = eye;
+    }
+    restoreMode(mode);
+}
