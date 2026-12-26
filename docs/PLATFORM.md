@@ -184,8 +184,8 @@ They switch to Yuna, summon Valefor, fight at the falls and the bridge, then sav
 and reload there before departure. They board the S.S. Liki, meet O'aka below deck and save
 in the corridor. The twelfth reload returns to the corridor. They fight Sin on deck and
 Echuilles underwater, reach Kilika and save on the dock. The thirteenth reload checks event 43 and map 116.
-Each overwrite must change slot 1,
-retain the file size and load the expected event and map in a new process.
+They follow the Sending through the movie to Kilika Inn. The fourteenth reload checks event 152 and map 127.
+Each overwrite must change slot 1, retain the file size and load the expected event and map in a new process.
 
     FFX_DISC=/absolute/path/to/disc.iso ctest --test-dir build -R '^save_load(_sound)?$' --output-on-failure
     FFX_DISC=/absolute/path/to/disc.iso python3 tests/save_load.py build/ffx --sound iop
@@ -219,6 +219,8 @@ blanks. From the beach use `--pad tests/jetty.pad --vsyncs 21000` to save aboard
 Reload with `--pad tests/corridor.pad --vsyncs 2300`. To play through to the dock, append
 `tests/sin.pad` to a copy of that pad and run for 98225 vertical blanks. With IOP sound instead
 append `tests/sin_sound.pad` and run for 95725. Reload with `--pad tests/dock.pad --vsyncs 2300`.
+To reach the inn, append the input from `inn_save(sound)` to a copy of `tests/dock.pad` and run for 20025
+vertical blanks (21961 with IOP sound). Reload with `--pad tests/inn.pad --vsyncs 2300`.
 The `--save-card` option preserves the earlier lodge save from before the temple visit for the probes.
 
 ### Disc and menu probes

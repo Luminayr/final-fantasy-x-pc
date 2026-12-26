@@ -1,4 +1,4 @@
-"""Save and reload at thirteen checkpoints from the highway to Kilika."""
+"""Save and reload at fourteen checkpoints from the highway to Kilika Inn."""
 import argparse
 import hashlib
 from itertools import zip_longest
@@ -63,6 +63,22 @@ def beach_save(sound):
 45582 5 CROSS EVERY=48 UNTIL=45820
 45860 5 UP
 45900 5 CROSS
+"""
+
+
+def inn_save(sound):
+    # The voiced conversation after the Sending ends later. Walk to the sphere
+    # once the child in front of the counter has moved out of the way.
+    delay = 1936 if sound == "iop" else 0
+    return f"""16135 5 CROSS EVERY=48 UNTIL={18000 + delay}
+{18725 + delay} 30 UP RIGHT
+{18845 + delay} 17 RIGHT
+{18870 + delay} 5 CROSS
+{19130 + delay} 6 UP
+{19145 + delay} 5 CROSS
+{19375 + delay} 5 CROSS EVERY=48 UNTIL={19630 + delay}
+{19690 + delay} 5 UP
+{19735 + delay} 5 CROSS
 """
 
 
@@ -311,7 +327,11 @@ def main():
                  "event: 139", "map: 115", "event: 43", "map: 116", "menu mode: 2097152"]
         if not replay("corridor.pad", end, steps, (HERE / battle).read_text()):
             return 1
-        if not replay("dock.pad", 2300, ["event: 43", "map: 116"], overwrite=False):
+        steps = ["event: 43", "map: 116", "event: 53", "map: 125", "movie mode: 1", "movie mode: 0",
+                 "event: 152", "map: 127", "menu mode: 2097152"]
+        if not replay("dock.pad", 21961 if args.sound == "iop" else 20025, steps, inn_save(args.sound)):
+            return 1
+        if not replay("inn.pad", 2300, ["event: 152", "map: 127"], overwrite=False):
             return 1
         if args.save_card:
             shutil.copytree(lodge, args.save_card)
