@@ -54,6 +54,7 @@ static const char display_hlsl[] =
     "    uint fogcol;\n"
     "    uint dimx0;\n"
     "    uint dimx1;\n"
+    "    uint image;\n"
     "};\n"
     "\n"
     "struct GsPrim\n"

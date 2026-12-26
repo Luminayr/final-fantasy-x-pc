@@ -160,8 +160,19 @@ FN uint gsTexel(int u, int v, uint level)
     }
     u = gsWrap(u, S.wms, w, int(S.minu), int(S.maxu), level);
     v = gsWrap(v, S.wmt, h, int(S.minv), int(S.maxv), level);
-    address = gsAddress(S.tpsm, bp, bw, uint(u), uint(v));
-    c = TEXEL(address >> 3) >> ((address & 7u) * 4u);
+#ifdef IMAGE
+    if (S.image != 0u && level == 0u && uint(u) < uint(w) && uint(v) < uint(h)) {
+        uint texel = uint(v) * uint(w) + uint(u);
+        uint bits = S.tpsm == PSMT8 ? 8u : S.tpsm == PSMT4 ? 4u : 32u;
+        uint bit = texel * bits;
+
+        c = IMAGE(S.image - 1u + (bit >> 5)) >> (bit & 31u);
+    } else
+#endif
+    {
+        address = gsAddress(S.tpsm, bp, bw, uint(u), uint(v));
+        c = TEXEL(address >> 3) >> ((address & 7u) * 4u);
+    }
     if ((S.flags & GS_INDEXED) != 0u) {
         return PALETTE(S.tpsm == PSMT8 || S.tpsm == PSMT8H ? c & 0xFFu : c & 0xFu);
     }

@@ -39,6 +39,7 @@ uint texelWord(uint i)
 #define P prims[g_Prim]
 #define MEMORY(i) memory[i]
 #define TEXEL(i) texelWord(i)
+#define IMAGE(i) palettes[(i)]
 #define PALETTE(i) palettes[g_Palette + (i)]
 #include "../gs_pixel.h"
 

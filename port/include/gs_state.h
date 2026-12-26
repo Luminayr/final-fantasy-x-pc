@@ -65,6 +65,7 @@ GS_STRUCT(GsState) {
     uint ta0, ta1;
     uint fogcol;
     uint dimx0, dimx1;
+    uint image;                /* one plus the word offset of a linear image, or zero */
 } GS_STRUCT_END(GsState);
 
 /* A primitive after setup. Attributes are planes through (x0, y0). With a higher internal resolution, x and y count samples:

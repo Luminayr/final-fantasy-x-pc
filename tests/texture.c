@@ -13,11 +13,24 @@ int main(void)
     u8 *pixels = data + 16;
     int reuse;
     Texture *a, *b;
+    GsState state = { .tbp0 = 96, .tbw0 = 2, .tw = 7, .th = 6, .tpsm = PSMT8 };
 
     ffxFileLoaded(data, sizeof(data), 28, 20);
     a = textureImage(pixels, 128, 64, PSMT8, 2, 8192, &reuse);
     CHECK(a && !reuse && a->bytes == 8192);
     CHECK(a->source.group == 28 && a->source.file == 20 && a->source.offset == 16);
+    textureBind(a, 96);
+    CHECK(textureBound(&state) == a);
+    textureOverwrite(127);
+    CHECK(!textureBound(&state));
+    textureBind(a, 96);
+    textureBind(a, 97);
+    CHECK(!textureBound(&state));
+    state.tbp0 = 97;
+    CHECK(textureBound(&state) == a);
+    state.tpsm = PSMT4;
+    CHECK(!textureBound(&state));
+    state.tpsm = PSMT8;
     memset(a->packed, 42, a->bytes);
     ffxFilesMove(copy, data, sizeof(data));
     b = textureImage(copy + 16, 128, 64, PSMT8, 2, 8192, &reuse);
@@ -39,6 +52,7 @@ int main(void)
         ffxFileLoaded(data, sizeof(data), 30, i);
         CHECK(textureImage(pixels, 128, 64, PSMT8, 2, 8192, &reuse) && !reuse);
     }
+    CHECK(!textureBound(&state));
     textureClear();
     CHECK(textureImage(pixels, 128, 64, PSMT8, 2, 8192, &reuse) && !reuse);
     textureClear();

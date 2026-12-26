@@ -7,6 +7,7 @@
  * new one. The steps are recorded in main memory and submitted at once, at a vertical blank or when somebody wants to read. */
 #include "sdl.h"
 #include "../graphics/gs.h"
+#include "../graphics/texture.h"
 #include "../graphics/shaders/generated/display.hlsl.h"
 #include "../graphics/shaders/generated/display.msl.h"
 #include "../graphics/shaders/generated/display.spv.h"
@@ -35,6 +36,12 @@ typedef struct Array {
 } Array;
 enum { STATES, PALETTES, PRIMS, TILES, ENTRIES, BLOCKS, WORDS, ARRAYS };
 static Array s_Arrays[ARRAYS];
+/* Linear images share the read-only palette buffer. One copy per submission,
+ * including when several materials sample the same image with different palettes. */
+static struct {
+    u64 serial;
+    u32 offset;
+} s_Images[256];
 
 static void *append(int which, u32 bytes)
 {
@@ -89,7 +96,7 @@ static SDL_GPUTexture *s_Picture;
 static SDL_GPUFence *s_Fences[2];
 static int s_Open;
 static struct {
-    unsigned long long submits, steps, feedback, reads, tiles, entries;
+    unsigned long long submits, steps, feedback, reads, tiles, entries, images, bindings;
 } s_Stats;
 
 static int meet(const Touched *a, const Touched *b)
@@ -497,6 +504,7 @@ static void record(SDL_GPUCommandBuffer *commands)
     }
     s_Stats.steps += s_StepCount;
     s_Stats.submits++;
+    memset(s_Images, 0, sizeof(s_Images));
     s_StepCount = 0;
     s_FirstPrim = 0;
     for (i = 0; i < ARRAYS; i++) {
@@ -615,11 +623,26 @@ static u32 textureBits(u32 psm)
     return psm == PSMT8H || psm == PSMT4HL || psm == PSMT4HH ? 0xFF000000u : psm == PSMCT24 || psm == PSMZ24 ? 0x00FFFFFFu : ~0u;
 }
 
+static u32 bindImage(const Texture *image)
+{
+    u32 i = image->serial % 256;
+
+    if (s_Images[i].serial != image->serial) {
+        s_Images[i].serial = image->serial;
+        s_Images[i].offset = s_Arrays[PALETTES].size / 4 + 1;
+        memcpy(append(PALETTES, image->bytes), image->pixels, image->bytes);
+        s_Stats.images++;
+    }
+    s_Stats.bindings++;
+    return s_Images[i].offset;
+}
+
 static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)[256], u32 paletteCount, const GsPrim *prims, u32 count)
 {
     u32 firstState = s_Arrays[STATES].size / sizeof(GsState), firstPalette = s_Arrays[PALETTES].size / 4, i, n;
 
-    memcpy(append(STATES, stateCount * sizeof(GsState)), states, stateCount * sizeof(GsState));
+    GsState *batch = append(STATES, stateCount * sizeof(GsState));
+    memcpy(batch, states, stateCount * sizeof(GsState));
     memcpy(append(PALETTES, paletteCount * 1024), palettes, paletteCount * 1024);
     for (i = 0; i < count; i += n) {
         const GsState *s = &states[prims[i].state];
@@ -643,6 +666,13 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
         if (s->flags & GS_TEXTURE) {
             gsTexturePages(s, &texture);
             fine = gsPagesMeet(&texture, &s_Fine);
+            if (!single && !fine) {
+                const Texture *image = textureBound(s);
+
+                if (image) {
+                    batch[prims[i].state].image = bindImage(image);
+                }
+            }
             addTouched(&reads, &texture, textureBits(s->tpsm));
         }
         gsPagesOf(&frame, s->fpsm, s->fbp, s->fbw, 0, 0, s->fbw * 64, y1);
@@ -919,6 +949,9 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
 
 static void gpuReport(void)
 {
+    if (s_Stats.bindings) {
+        fprintf(stderr, "ffx: GPU: %llu direct texture bindings, %llu images\n", s_Stats.bindings, s_Stats.images);
+    }
     if (s_Stats.submits) {
         fprintf(stderr, "ffx: GPU: %llu submits, %llu steps, %llu of them with feedback, %llu tiles, %llu entries, %llu reads\n", s_Stats.submits,
                 s_Stats.steps, s_Stats.feedback, s_Stats.tiles, s_Stats.entries, s_Stats.reads);

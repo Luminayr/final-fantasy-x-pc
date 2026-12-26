@@ -533,6 +533,7 @@ static void finishWrites(void)
 
         for (j = 0; j < 64 && mask[j] == ~0u; j++) {
         }
+        textureOverwrite(s_Blocks[i]);
         writes[i].block = s_Blocks[i];
         writes[i].mask = j < 64 ? mask : 0;
     }
@@ -650,6 +651,7 @@ static void imageData(const u8 *data, u32 bytes)
         image = textureImage(data, w, s_TrxReg >> 32 & 4095, psm, dbw, bytes, &reuse);
         if (image && reuse) {
             uploadImage(image, dbp);
+            textureBind(image, dbp);
             s_Left = 0;
             return;
         }
@@ -702,6 +704,9 @@ static void imageData(const u8 *data, u32 bytes)
             memcpy(image->packed, gsMemory + dbp * 64, image->bytes);
         }
         finishWrites();
+        if (image) {
+            textureBind(image, dbp);
+        }
     }
 }
 

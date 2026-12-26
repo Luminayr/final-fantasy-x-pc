@@ -11,9 +11,13 @@ typedef struct Texture {
     u8 *pixels;
     /* Temporary layout for renderers which still read GS memory. */
     u8 *packed;
+    u64 serial;
 } Texture;
 
 Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 stride, u32 bytes, int *reuse);
+void textureBind(const Texture *image, u32 base);
+void textureOverwrite(u32 block);
+const Texture *textureBound(const GsState *state);
 void textureReport(void);
 void textureClear(void);
 
