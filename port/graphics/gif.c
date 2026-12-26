@@ -664,7 +664,6 @@ static void imageData(const u8 *data, u32 bytes)
     u32 dbp = s_BitBltBuf >> 32 & 0x3FFF, dbw = s_BitBltBuf >> 48 & 63, psm = s_BitBltBuf >> 56 & 63;
     u32 dx = s_TrxPos >> 32 & 2047, dy = s_TrxPos >> 48 & 2047, w = s_TrxReg & 4095;
     int bits = gsBitsPerPixel(psm);
-    Texture *image = NULL;
     u32 i = 0;
 
     if (s_TrxDir != 0 || !s_Left) {
@@ -698,10 +697,9 @@ static void imageData(const u8 *data, u32 bytes)
     }
     if (ffxOptions.textureCache && !dx && !dy && !s_X && !s_Y && !s_BlockCount &&
         bytes <= (GS_BLOCKS - dbp) * 256) {
-        int reuse;
+        const Texture *image = textureImage(data, w, s_TrxReg >> 32 & 4095, psm, dbw, bytes);
 
-        image = textureImage(data, w, s_TrxReg >> 32 & 4095, psm, dbw, bytes, &reuse);
-        if (image && reuse) {
+        if (image) {
             uploadImage(image, dbp);
             textureBind(image, dbp, data);
             s_Left = 0;
@@ -755,13 +753,7 @@ static void imageData(const u8 *data, u32 bytes)
         break;
     }
     if (!s_Left) {
-        if (image) {
-            memcpy(image->packed, gsMemory + dbp * 64, image->bytes);
-        }
         finishWrites();
-        if (image) {
-            textureBind(image, dbp, data);
-        }
     }
 }
 

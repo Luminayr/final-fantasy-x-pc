@@ -7,19 +7,48 @@ void ffxFatal(const char *format, ...) { abort(); }
 
 #define CHECK(test) do { if (!(test)) { fprintf(stderr, "line %d: %s\n", __LINE__, #test); return 1; } } while (0)
 
+static int packedImage(u32 format, u32 w, u32 h)
+{
+    static u8 data[32768];
+    const Texture *image;
+
+    for (u32 i = 0; i < sizeof(data); i++) {
+        data[i] = (u8)(i ^ (i >> 7));
+    }
+    image = textureImage(data, w, h, format, w / 64, sizeof(data));
+    CHECK(image && image->bytes == sizeof(data));
+    CHECK(textureImage(data, w, h, format, w / 64, sizeof(data)) == image);
+    memcpy(gsMemory, image->packed, image->bytes);
+    for (u32 y = 0; y < h; y++) {
+        for (u32 x = 0; x < w; x++) {
+            u32 i = y * w + x, expected;
+
+            if (format == PSMCT32) {
+                memcpy(&expected, data + i * 4, 4);
+            } else if (format == PSMT8) {
+                expected = data[i];
+            } else {
+                expected = data[i / 2] >> ((i & 1) * 4) & 15;
+            }
+            CHECK(gsReadPixel(format, 0, w / 64, x, y) == expected);
+        }
+    }
+    textureClear();
+    return 0;
+}
+
 static int indexedViews(void)
 {
     static u8 upload[16384], file[sizeof(upload) + 32];
     GsState s = { .tbp0 = 96, .tbw0 = 2, .tw = 7, .th = 6, .tpsm = PSMT8 };
-    int reuse;
     const Texture *first, *second;
     Texture *parent;
 
     ffxFileLoaded(file, sizeof(file), 19, 40);
     ffxFileStage(upload, file + 16, 8192);
     ffxFileStage(upload + 8192, file + 8224, 8192);
-    parent = textureImage(upload, 64, 64, PSMCT32, 1, sizeof(upload), &reuse);
-    CHECK(parent && !reuse);
+    parent = textureImage(upload, 64, 64, PSMCT32, 1, sizeof(upload));
+    CHECK(parent);
     for (unsigned i = 0; i < sizeof(upload); i++) {
         parent->packed[i] = (u8)(i ^ (i >> 7));
     }
@@ -72,10 +101,9 @@ static int wrappedTransfers(void)
 static int deferredPages(void)
 {
     static u8 data[16384];
-    int reuse;
     GsPages read = { 0 };
-    Texture *a = textureImage(data, 128, 128, PSMT8, 2, sizeof(data), &reuse);
-    Texture *b = textureImage(data, 128, 64, PSMT8, 2, sizeof(data), &reuse);
+    Texture *a = textureImage(data, 128, 128, PSMT8, 2, sizeof(data));
+    Texture *b = textureImage(data, 128, 64, PSMT8, 2, sizeof(data));
 
     CHECK(a && b);
     memset(a->packed, 17, 8192);
@@ -100,16 +128,19 @@ int main(void)
 {
     static u8 data[8208], copy[8208];
     u8 *pixels = data + 16;
-    int reuse;
     Texture *a, *b;
+    u64 serial;
     GsState state = { .tbp0 = 96, .tbw0 = 2, .tw = 7, .th = 6, .tpsm = PSMT8 };
 
+    CHECK(!packedImage(PSMCT32, 128, 64));
+    CHECK(!packedImage(PSMT8, 256, 128));
+    CHECK(!packedImage(PSMT4, 256, 256));
     CHECK(!indexedViews());
     CHECK(!deferredPages());
     CHECK(!wrappedTransfers());
     ffxFileLoaded(data, sizeof(data), 28, 20);
-    a = textureImage(pixels, 128, 64, PSMT8, 2, 8192, &reuse);
-    CHECK(a && !reuse && a->bytes == 8192);
+    a = textureImage(pixels, 128, 64, PSMT8, 2, 8192);
+    CHECK(a && a->bytes == 8192);
     CHECK(a->source.group == 28 && a->source.file == 20 && a->source.offset == 16);
     textureBind(a, 96, pixels);
     CHECK(textureBound(&state) == a);
@@ -125,28 +156,37 @@ int main(void)
     state.tpsm = PSMT8;
     memset(a->packed, 42, a->bytes);
     ffxFilesMove(copy, data, sizeof(data));
-    b = textureImage(copy + 16, 128, 64, PSMT8, 2, 8192, &reuse);
-    CHECK(b == a && reuse && b->packed[8191] == 42);
+    b = textureImage(copy + 16, 128, 64, PSMT8, 2, 8192);
+    CHECK(b == a && b->packed[8191] == 42);
     copy[8207] = 1;
-    b = textureImage(copy + 16, 128, 64, PSMT8, 2, 8192, &reuse);
-    CHECK(b && b != a && !reuse && a->pixels[8191] == 0 && b->pixels[8191] == 1);
+    b = textureImage(copy + 16, 128, 64, PSMT8, 2, 8192);
+    CHECK(b && b != a && a->pixels[8191] == 0 && b->pixels[8191] == 1);
     copy[8207] = 0;
-    CHECK(textureImage(copy + 16, 128, 64, PSMT8, 2, 8192, &reuse) == a && reuse);
+    CHECK(textureImage(copy + 16, 128, 64, PSMT8, 2, 8192) == a);
     ffxFileLoaded(copy, sizeof(copy), 29, 20);
-    CHECK(textureImage(copy + 16, 128, 64, PSMT8, 2, 8192, &reuse) != a && !reuse);
-    CHECK(!textureImage(pixels, 128, 64, PSMT8, 2, 8191, &reuse));
-    CHECK(!textureImage(pixels, 128, 64, PSMT8, 4, 8192, &reuse));
-    CHECK(!textureImage(pixels, 128, 32, PSMT8, 2, 8192, &reuse));
-    CHECK(!textureImage(pixels, 128, 64, PSMT8H, 2, 8192, &reuse));
-    CHECK(textureImage(pixels, 128, 128, PSMT4, 2, 8192, &reuse) && !reuse);
-    CHECK(textureImage(pixels, 64, 32, PSMCT32, 1, 8192, &reuse) && !reuse);
+    b = textureImage(copy + 16, 128, 64, PSMT8, 2, 8192);
+    CHECK(b && b != a && b->source.group == 29);
+    serial = b->serial;
+    CHECK(!textureImage(pixels, 128, 64, PSMT8, 2, 8191));
+    CHECK(!textureImage(pixels, 128, 64, PSMT8, 4, 8192));
+    CHECK(!textureImage(pixels, 128, 32, PSMT8, 2, 8192));
+    CHECK(!textureImage(pixels, 128, 64, PSMT8H, 2, 8192));
+    b = textureImage(pixels, 128, 128, PSMT4, 2, 8192);
+    CHECK(b && b->serial > serial);
+    serial = b->serial;
+    b = textureImage(pixels, 64, 32, PSMCT32, 1, 8192);
+    CHECK(b && b->serial > serial);
     for (unsigned i = 0; i < 300; i++) {
         ffxFileLoaded(data, sizeof(data), 30, i);
-        CHECK(textureImage(pixels, 128, 64, PSMT8, 2, 8192, &reuse) && !reuse);
+        serial = b->serial;
+        b = textureImage(pixels, 128, 64, PSMT8, 2, 8192);
+        CHECK(b && b->serial > serial && b->source.group == 30 && b->source.file == (int)i);
     }
     CHECK(!textureBound(&state));
+    serial = b->serial;
     textureClear();
-    CHECK(textureImage(pixels, 128, 64, PSMT8, 2, 8192, &reuse) && !reuse);
+    b = textureImage(pixels, 128, 64, PSMT8, 2, 8192);
+    CHECK(b && b->serial > serial);
     textureClear();
     return 0;
 }

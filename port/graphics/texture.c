@@ -107,9 +107,37 @@ void textureReport(void)
     fprintf(stderr, "ffx: loaded %llu texture images, reused %llu (%llu bytes)\n", s_Loaded, s_Reused, s_Saved);
 }
 
+/* Keep the compatibility layout in the image itself. The first upload need
+ * not write the old destination at all if no one reads it in that layout. */
+static void pack(Texture *image)
+{
+    u32 w = image->width, format = image->format;
+    const u8 *src = image->pixels;
+    u8 *dst = image->packed;
+
+    if (format == PSMT4) {
+        memset(dst, 0, image->bytes);
+    }
+    for (u32 y = 0; y < image->height; y++) {
+        for (u32 x = 0; x < w; x++) {
+            u32 a = gsPixelAddress(format, 0, w / 64, x, y), i = y * w + x;
+
+            if (format == PSMCT32) {
+                memcpy(dst + a / 2, src + i * 4, 4);
+            } else if (format == PSMT8) {
+                dst[a / 2] = src[i];
+            } else {
+                u8 index = src[i / 2] >> ((i & 1) * 4) & 15;
+
+                dst[a / 2] |= index << ((a & 1) * 4);
+            }
+        }
+    }
+}
+
 /* Complete rows of pages occupy consecutive blocks in every supported format.
  * An image can change in place. Check its contents even when the file and offset agree. */
-Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 stride, u32 bytes, int *reuse)
+Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 stride, u32 bytes)
 {
     FfxFileSource source = { -1, -1, 0 };
     u32 pageWidth, pageHeight, length;
@@ -140,7 +168,6 @@ Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 s
             !memcmp(image->pixels, pixels, length)) {
             s_Reused++;
             s_Saved += length;
-            *reuse = 1;
             return image;
         }
     }
@@ -156,7 +183,7 @@ Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 s
     *image = (Texture){ source, width, height, format, length, storage, storage + length, ++s_Serial };
     s_Loaded++;
     s_Bytes += length * 2;
-    *reuse = 0;
+    pack(image);
     return image;
 }
 
