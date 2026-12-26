@@ -4,6 +4,7 @@
  * files and runs the callback. Callers use the function table that GetCD returns; CdEnvInit fills it and loads the
  * file tables, which differ per language. At the end is a separate printf replacement that keeps the last 128 lines. */
 #include "common.h"
+#include "file_source.h"
 #include "ffx/yi_map.h"
 #include "ffx/atel_movie.h"
 #include "ffx/tex_anim.h"
@@ -742,6 +743,9 @@ void cd_read_thread_file(SysVt *cd, CdReadRequest *rec, int idx)
         }
     }
 done:
+    if (vrec->size > 0) {
+        ffxFileLoaded(vrec->buffer.dst, vrec->size, vrec->file_type, vrec->file_id);
+    }
     start_tick = ((SaTaskGroup *)g_SaTaskGroupAddr)->count - start_tick;
     g_CdReadElapsedTicks = start_tick;
     g_CdReadLastSize = g_CdSavedReadSize;

@@ -1,5 +1,6 @@
 /* GIF packets, the registers of the GS, transfers to its memory, palettes, and vertices up to complete primitives. */
 #include "gs.h"
+#include "file_source.h"
 #include "../platform/platform.h"
 #include <math.h>
 #include <stdio.h>
@@ -613,6 +614,17 @@ static void imageData(const u8 *data, u32 bytes)
 
     if (s_TrxDir != 0 || !s_Left) {
         return;
+    }
+    if (gsTrace) {
+        FfxFileSource source;
+        u32 length = (s_Left * bits + 7) / 8;
+
+        length = length < bytes ? length : bytes;
+        if (ffxFileSource(data, length, &source)) {
+            fprintf(gsTrace, "upload %u bytes from group %d file %d offset %u\n", length, source.group, source.file, source.offset);
+        } else {
+            fprintf(gsTrace, "upload %u bytes from unidentified buffer\n", length);
+        }
     }
 #define NEXT(value) \
     do { \

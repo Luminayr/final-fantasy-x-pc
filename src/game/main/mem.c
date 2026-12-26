@@ -4,6 +4,7 @@
  * and check functions test these headers. Blocks can be moved to close gaps: the character code (chr.c) and the cache
  * (cache.c) use this, and an allocation that finds no space triggers it before it stops the game. */
 #include "common.h"
+#include "file_source.h"
 #include "vu0.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -162,6 +163,7 @@ void Sg_MemInit(int id, uptr start, uptr end)
 
     start &= ~3;
     end &= ~3;
+    ffxFilesForget((void *)start, end - start);
     h->p08 = (u8 *)(end - start);
     first = (MemBlk *)start;
     end -= sizeof(R0Blk);
@@ -524,6 +526,7 @@ void *Sg_MemRealloc(s32 a, s32 b, void *c, s32 d) {
     }
     new_ptr = Sg_MemGet(0, a, hdr->flags & 0xF, (s32)aligned_sz, 0);
     memcpy(new_ptr, c, (s32)cur_sz);
+    ffxFilesMove(new_ptr, c, (s32)cur_sz);
     Sg_MemFree(c, hdr->flags & 0xF);
     return new_ptr;
 }
@@ -544,6 +547,7 @@ void Sg_MemSetFree(R0Blk *arg0)
     MemBlk *b = (MemBlk *)arg0;
     R0Heap *h = &g_SgMemHeaps[b->heap_id];
 
+    ffxFilesForget(b, (uptr)b->end - (uptr)b);
     b->kind = 0;
     b->pc = 0;
     b->chk = 0;
@@ -705,6 +709,7 @@ void *Sg_MemCache_SlideNextFree(void *mem)
     n = (u8 *)nxt - (u8 *)hdr;
     dst = (R0Blk *)(((u8 *)after - (n - sizeof(R0Blk))) - sizeof(R0Blk));
     memmove(dst, hdr, n);
+    ffxFilesMove(dst, hdr, n);
     dst->end = after;
     dst->next = hdr;
     hdr->end = dst;
@@ -726,6 +731,7 @@ void *Sg_MemCache_MoveToFree(void *a, void *b)
 
     a = (u8 *)a + (((u8 *)ha->end - (u8 *)ha) - nb - sizeof(R0Blk));
     memmove(a, hb, nb);
+    ffxFilesMove(a, hb, nb);
     Sg_MemSetFree(hb);
     ((R0Blk *)a)->end = ha->end;
     ha->end->next = (R0Blk *)a;
@@ -771,6 +777,7 @@ s32 Sg_MemMoveWork(void **ptr, s32 *moved_bytes)
                 end_blk = next;
                 prev_blk = cur->next;
                 memmove(cur, blk, data_sz + sizeof(R0Blk));
+                ffxFilesMove(cur, blk, data_sz + sizeof(R0Blk));
                 {
                     R0Blk *p1 = cur + 1;
                     *ptr = p1;
@@ -801,6 +808,7 @@ s32 Sg_MemMoveWork(void **ptr, s32 *moved_bytes)
     end_blk = blk->end;
     prev_blk = cur->next;
     memmove(cur, blk, blk_sz);
+    ffxFilesMove(cur, blk, blk_sz);
     {
         ne = (R0Blk *)((u8 *)cur + blk_sz);
         *ptr = cur + 1;

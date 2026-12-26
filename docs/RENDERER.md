@@ -58,6 +58,11 @@ The front end keeps the GS state and memory, receives packets and sets up primit
 `gs_pixel.h` as C. The GPU renderer uses the same file in a compute shader. After changing it or `gs_state.h`, run
 `python3 port/graphics/shaders/generate.py` with glslc and spirv-cross available.
 
+With `--trace-gs N PATH`, image uploads include the disc group, file number within the group
+and byte offset in the decoded file when the entire piece is in a known file. The loader records
+the range before its completion callback. Heap compaction moves that range. Freeing or overwriting
+any part discards it. A copy in a staging buffer can have an unidentified source.
+
 ### Geometry
 
 Models and maps go directly from game data to the C geometry routines in `port/graphics`.

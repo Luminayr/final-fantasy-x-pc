@@ -3,6 +3,8 @@ include/ffx/yi_map.h
 src/game/chr/ch_10AD70.c
 src/game/chr/chr_10EA50.c
 src/game/chr/chr_packet.h
+src/game/libmscd.c
+src/game/main/mem.c
 src/game/main/sg_1238B0.c
 src/game/main/sg_c.h
 src/game/yi/yirender_174FF8.c

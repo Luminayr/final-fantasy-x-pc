@@ -107,6 +107,10 @@ add_test(NAME ee_ptr COMMAND test_ee_ptr)
 add_executable(test_spu2 tests/spu2.c port/sound/spu2.c)
 target_include_directories(test_spu2 PRIVATE port/include include port/sound)
 add_test(NAME spu2 COMMAND test_spu2)
+add_executable(test_file_source tests/file_source.c port/platform/file_source.c)
+target_include_directories(test_file_source PRIVATE port/include include port/platform)
+add_test(NAME file_source COMMAND test_file_source)
+
 add_executable(test_graphics tests/graphics.c port/graphics/vif.c port/graphics/ipu.c port/graphics/gs_setup.c
                port/graphics/gs_memory.c port/graphics/movie_display.c)
 target_include_directories(test_graphics PRIVATE port/include include port/platform port/graphics)
