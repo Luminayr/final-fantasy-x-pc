@@ -65,13 +65,16 @@ The front end keeps the GS state and memory, receives packets and sets up primit
 Needs Pillow and an empty or new output directory. Either side can be an executable or a directory of saved
 groups. For a missing group the directory must contain an executable named `ffx`. To compare renderers, give the
 same executable twice and select e.g. `--left gs --right soft`. Captures use eight workers by default, copies of
-the input card, a fixed clock and silent sound. The field menus expect the lodge party order. Omit `--menu-card`
+the input card, a fixed clock and silent sound. The field menus and battle survey use the lodge save. Omit `--menu-card`
 when the main card already has it. Two complete sets of saved pictures need neither disc nor card.
 
-The default groups cover 649 frames. Use `--groups` to select one or more by name.
+The default groups cover 679 frames. Use `--groups` to select one or more by name. For a quick comparison
+of three field events, add `--events 1 16 17`. This selects only `events-1x` unless groups are given explicitly.
 
 - `events-1x` contains 320 PAL events at blank 2700, including the movies in 194 and 309. The optional
   `events-16x9` and `events-3x` repeat the survey at wide aspect and triple resolution respectively.
+- `battles` samples 30 encounters at blank 2700. These include the shadow passes in 38207488 and the
+  encounters that used map entry 2 in the PAL survey.
 - `newgame-1x` follows the opening through blank 36000 at intervals of 1500.
 - `effects-1x/a` through `d` sample encounter 39387315 every 50 blanks from 3300. These are the original
   capture windows, including the timeouts on effects 304 and 511. Use `tests/effects.py` to test completion.

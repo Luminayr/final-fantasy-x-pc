@@ -23,8 +23,12 @@ import menus
 import scenes
 
 HERE = Path(__file__).resolve().parent
-DEFAULT = ('newgame-1x', 'effects-1x', 'blitz', 'menus', 'events-1x')
+DEFAULT = ('newgame-1x', 'effects-1x', 'blitz', 'menus', 'battles', 'events-1x')
 GROUPS = DEFAULT + ('events-16x9', 'events-3x')
+# Character shadow passes in 38207488, then every encounter seen using map entry 2.
+BATTLES = (38207488, 131079, 131082, 3276800, 3276801, 3342336, 3342337, 4521984,
+           *range(14876672, 14876678), 22609920, 25886720, 25886790, 26607626,
+           37027840, 37093376, 37224448, *range(38469632, 38469640), 38469642)
 LIMIT = 'stop: the requested number of vertical blanks'
 
 
@@ -47,7 +51,7 @@ def capture(args, program, renderer, case, root):
     log.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         pad, card = Path(tmp) / 'keys.pad', Path(tmp) / 'card'
-        source = args.menu_card if case.name.startswith('menus/') and args.menu_card else args.card
+        source = args.menu_card if case.name.startswith(('menus/', 'battles/')) and args.menu_card else args.card
         shutil.copytree(source, card)
         pad.write_text(case.pad)
         cmd = [program, '--disc', args.disc, '--card', card, '--clock', '20260101120000',
@@ -86,6 +90,12 @@ def cases(groups, events):
                 key = 'event:' + str(event)
                 yield Case(f'{group}/{event:03}', 2703, ('--probe', key, '--probe-party'),
                            checks=('probe start ' + key + ' ',), shot=2700)
+        elif group == 'battles':
+            for battle in BATTLES:
+                key = 'battle:' + str(battle)
+                yield Case(f'{group}/{battle}', 2703, ('--probe', key),
+                           menus.START + '2350 5 CROSS EVERY=36 UNTIL=2700\n',
+                           ('probe ready ' + key + ' ', 'battle status: 1\n'), shot=2700)
         elif group == 'effects-1x':
             # These are capture windows, including two known 900-blank cutoffs.
             for letter, start, last, check in (
@@ -193,7 +203,12 @@ def survey(args):
             program = args.reference / 'ffx' if args.reference.is_dir() else args.reference
             text = capture(args, program, args.left, Case('list', 2400, ('--probe', 'list')), args.out)
             events = sorted(map(int, scenes.inventory(text)['event']))
-        if len(set(events)) != 320:
+        if args.events:
+            missing = sorted(set(args.events) - set(events))
+            if missing:
+                raise ValueError(f'events absent from the reference: {missing}')
+            events = args.events
+        elif len(set(events)) != 320:
             raise ValueError('expected 320 distinct PAL events')
 
     def run(case):
@@ -242,8 +257,13 @@ def main():
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--jobs', default=8, type=int)
     parser.add_argument('--timeout', default=360, type=int)
-    parser.add_argument('--groups', nargs='+', choices=GROUPS, default=DEFAULT)
+    parser.add_argument('--groups', nargs='+', choices=GROUPS)
+    parser.add_argument('--events', nargs='+', type=int, help='select event numbers, implies --groups events-1x by default')
     args = parser.parse_args()
+    if not args.groups:
+        args.groups = ('events-1x',) if args.events else DEFAULT
+    if args.events and (len(set(args.events)) != len(args.events) or not any(g.startswith('events-') for g in args.groups)):
+        parser.error('use distinct event numbers and at least one event group with --events')
     if args.jobs < 1 or args.timeout < 1 or len(args.groups) != len(set(args.groups)):
         parser.error('use positive jobs and timeout and distinct groups')
     if args.menu_card and not args.menu_card.is_dir():
