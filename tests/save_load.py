@@ -1,4 +1,4 @@
-"""Save and reload at eighteen checkpoints from the highway through the Kilika trials."""
+"""Save and reload at nineteen checkpoints from the highway to the S.S. Winno."""
 import argparse
 import hashlib
 from itertools import zip_longest
@@ -381,6 +381,13 @@ def main():
             return 1
         if not replay("woods.pad", 2300, ["event: 18", "map: 131"], overwrite=False,
                       position="c28b1465,c1dc20ef,c3f652ac"):
+            return 1
+        steps = ["event: 18", "map: 131", "event: 46", "map: 126", "event: 16", "map: 117",
+                 "event: 94", "map: 147", "event: 167", "map: 152", "event: 237", "map: 149", "menu mode: 2097152"]
+        if not replay("woods.pad", 13000, steps, (HERE / "embark.pad").read_text()):
+            return 1
+        if not replay("winno.pad", 2300, ["event: 237", "map: 149"], overwrite=False,
+                      position="c14a9b2d,80000000,427dc031"):
             return 1
         if args.save_card:
             shutil.copytree(lodge, args.save_card)

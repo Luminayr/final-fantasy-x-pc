@@ -193,6 +193,8 @@ reload checks event 96, map 135 and the player position in the Great Hall at bla
 They solve the Kilika trials, name Ifrit and return to the woods. The test checks both summons in the fight
 against Lord Ochu, the revival of Tidus and the victory. The eighteenth reload checks event 18, map 131
 and the player position at the same sphere as the fifteenth save.
+They return to Kilika Port, board the S.S. Winno and leave the cabin. The nineteenth reload checks
+event 237, map 149 and the player position in the corridor at blank 2300.
 Each overwrite must change slot 1, retain the file size and load the expected event and map in a new process.
 
     FFX_DISC=/absolute/path/to/disc.iso ctest --test-dir build -R '^save_load(_sound)?$' --output-on-failure
