@@ -13,6 +13,7 @@
 
 FfxOptions ffxOptions;
 unsigned int ffxFrameCount;
+volatile int ffxPaused;
 Vu0Regs vu0_regs;
 
 void Sg_Main(int argc, char **argv);
@@ -42,7 +43,7 @@ static void watch(void)
     static unsigned int last;
     static int seconds;
 
-    seconds = ffxVsyncCount == last ? seconds + 1 : 0;
+    seconds = ffxVsyncCount == last && !ffxPaused ? seconds + 1 : 0;
     last = ffxVsyncCount;
     if (seconds >= ffxOptions.hangSeconds) {
         ffxLog("hang: no vertical blank for %d seconds", seconds);
@@ -69,6 +70,7 @@ static void usage(void)
          "  --window           show the picture; keys: see docs/RENDERER.md\n"
          "  --fullscreen       the same, on the whole screen\n"
          "  --fast             with a window: as fast as possible\n"
+         "  --menu N KEYS      with a window: open the Escape menu at vertical blank N, see docs/PLATFORM.md\n"
          "  --render-from N    draw nothing before vertical blank N\n"
          "  --screenshot N PATH    write the picture at vertical blank N as a PNG file\n"
          "  --screenshots N DIR    write a picture every N vertical blanks into a folder\n"
@@ -132,7 +134,7 @@ static void game(void)
 
 #ifdef FFX_SDL
     if (ffxOptions.window) {
-        const char *error = sdlWindowOpen(ffxOptions.fullscreen);
+        const char *error = sdlWindowOpen();
 
         if (error) {
             ffxFatal("no window: %s", error);
@@ -193,6 +195,9 @@ int main(int argc, char **argv)
             ffxOptions.window = ffxOptions.fullscreen = 1;
         } else if (!strcmp(a, "--fast")) {
             ffxOptions.fast = 1;
+        } else if (!strcmp(a, "--menu")) {
+            ffxOptions.menuAt = (u32)strtoul(value(argc, argv, &i), 0, 0);
+            ffxOptions.menuKeys = value(argc, argv, &i);
         } else if (!strcmp(a, "--sparse")) {
             ffxOptions.sparse = 8;
         } else if (!strcmp(a, "--trace-gs")) {
@@ -229,6 +234,21 @@ int main(int argc, char **argv)
             return 2;
         }
     }
+#ifdef FFX_SDL
+    /* started without a word, from a file manager: play */
+    ffxOptions.window |= argc == 1;
+    if (ffxOptions.window) {
+        int interactive = !ffxOptions.padScript && !ffxOptions.clock;
+
+        sdlSettingsStart(interactive);
+        if (!ffxOptions.disc && interactive) {
+            ffxOptions.disc = sdlAskDisc();
+            if (!ffxOptions.disc) {
+                return 1;
+            }
+        }
+    }
+#endif
     if (!ffxOptions.disc) {
         usage();
         return 2;

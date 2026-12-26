@@ -10,6 +10,8 @@ static SDL_Window *s_Window;
 static SDL_Gamepad *s_Gamepad;
 static SDL_GPUTexture *s_Pixels;
 static SDL_GPUTransferBuffer *s_Transfer;
+static SDL_GPUTexture *s_Enlarged;
+static int s_EnlargedWidth, s_EnlargedHeight, s_OpenMenu, s_Release;
 static Uint64 s_Next;
 static const char *s_Error;
 
@@ -18,17 +20,63 @@ int sdlWindowIsOpen(void)
     return s_Window != 0;
 }
 
+SDL_Window *sdlWindow(void)
+{
+    return s_Window;
+}
+
+int sdlSpeed(void)
+{
+    return settingsSpeeds[sdlSettings.speed];
+}
+
+static void presentMode(void)
+{
+    static const SDL_GPUPresentMode modes[VSYNC_COUNT][2] = {
+        /* Auto: the pictures come 50 times a second whatever the screen does, so do not wait for it if that does not tear */
+        { SDL_GPU_PRESENTMODE_MAILBOX, SDL_GPU_PRESENTMODE_VSYNC },
+        { SDL_GPU_PRESENTMODE_VSYNC, SDL_GPU_PRESENTMODE_VSYNC },
+        { SDL_GPU_PRESENTMODE_IMMEDIATE, SDL_GPU_PRESENTMODE_VSYNC },
+    };
+    static int now = -1;
+    SDL_GPUPresentMode mode = modes[sdlSettings.vsync][0];
+
+    if (now == sdlSettings.vsync) {
+        return;
+    }
+    now = sdlSettings.vsync;
+    if (!SDL_WindowSupportsGPUPresentMode(sdlDevice(), s_Window, mode)) {
+        mode = modes[now][1];
+    }
+    if (!SDL_SetGPUSwapchainParameters(sdlDevice(), s_Window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode)) {
+        ffxLog("window: %s", SDL_GetError());
+    }
+}
+
+void sdlSettingsApply(void)
+{
+    if (!(SDL_GetWindowFlags(s_Window) & SDL_WINDOW_FULLSCREEN) != !sdlSettings.fullscreen) {
+        if (!SDL_SetWindowFullscreen(s_Window, sdlSettings.fullscreen)) {
+            ffxLog("window: %s", SDL_GetError());
+        }
+        SDL_SyncWindow(s_Window);
+    }
+    presentMode();
+    ffxRendererWant(sdlSettings.software ? "soft" : "gs");
+    sdlSoundApply();
+}
+
 static void openOnMain(void *arg)
 {
     SDL_GPUDevice *device;
-    SDL_GPUPresentMode mode = SDL_GPU_PRESENTMODE_VSYNC;
 
+    (void)arg;
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         s_Error = SDL_GetError();
         return;
     }
     s_Window = SDL_CreateWindow("Final Fantasy X", 1024, 768,
-                                SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (*(int *)arg ? SDL_WINDOW_FULLSCREEN : 0));
+                                SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (sdlSettings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
     if (!s_Window) {
         s_Error = SDL_GetError();
         return;
@@ -42,18 +90,14 @@ static void openOnMain(void *arg)
         s_Error = SDL_GetError();
         return;
     }
-    /* the pictures come 50 times a second whatever the screen does: do not wait for it if possible */
-    if (SDL_WindowSupportsGPUPresentMode(device, s_Window, SDL_GPU_PRESENTMODE_MAILBOX)) {
-        mode = SDL_GPU_PRESENTMODE_MAILBOX;
-    }
-    SDL_SetGPUSwapchainParameters(device, s_Window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode);
+    presentMode();
     SDL_SetGPUAllowedFramesInFlight(device, 2);
 }
 
-const char *sdlWindowOpen(int fullscreen)
+const char *sdlWindowOpen(void)
 {
     s_Error = 0;
-    sdlCall(openOnMain, &fullscreen);
+    sdlCall(openOnMain, 0);
     return s_Error;
 }
 
@@ -94,6 +138,41 @@ static SDL_GPUTexture *sendPicture(SDL_GPUCommandBuffer *commands, const FfxPict
     SDL_UploadToGPUTexture(pass, &from, &to, true);
     SDL_EndGPUCopyPass(pass);
     return s_Pixels;
+}
+
+/* For sharp pixels of equal size at any size of the window: first a whole multiple without smoothing, then the rest with it */
+static SDL_GPUTexture *enlarge(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *source, int *width, int *height, Uint32 w, Uint32 h)
+{
+    int across = (int)(w + (Uint32)*width - 1) / *width, down = (int)(h + (Uint32)*height - 1) / *height;
+    SDL_GPUBlitInfo blit = {
+        .source = { .texture = source, .w = (Uint32)*width, .h = (Uint32)*height }, .load_op = SDL_GPU_LOADOP_DONT_CARE,
+        .filter = SDL_GPU_FILTER_NEAREST,
+    };
+
+    across = across > 8 ? 8 : across;
+    down = down > 8 ? 8 : down;
+    if (across * *width != s_EnlargedWidth || down * *height != s_EnlargedHeight) {
+        SDL_GPUTextureCreateInfo info = {
+            .type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+            .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,
+            .width = (Uint32)(across * *width), .height = (Uint32)(down * *height), .layer_count_or_depth = 1, .num_levels = 1,
+        };
+
+        SDL_ReleaseGPUTexture(sdlDevice(), s_Enlarged);
+        s_Enlarged = SDL_CreateGPUTexture(sdlDevice(), &info);
+        s_EnlargedWidth = s_Enlarged ? across * *width : 0;
+        s_EnlargedHeight = s_Enlarged ? down * *height : 0;
+    }
+    if (!s_Enlarged) {
+        return source;
+    }
+    blit.destination.texture = s_Enlarged;
+    blit.destination.w = (Uint32)s_EnlargedWidth;
+    blit.destination.h = (Uint32)s_EnlargedHeight;
+    SDL_BlitGPUTexture(commands, &blit);
+    *width = s_EnlargedWidth;
+    *height = s_EnlargedHeight;
+    return s_Enlarged;
 }
 
 typedef struct Shown {
@@ -138,6 +217,13 @@ static void present(const Shown *shown)
         blit.destination.h = w * 3 > h * 4 ? h : w * 3 / 4;
         blit.destination.x = (w - blit.destination.w) / 2;
         blit.destination.y = (h - blit.destination.h) / 2;
+        if (sdlSettings.scaling == SCALING_PIXELS) {
+            blit.filter = SDL_GPU_FILTER_NEAREST;
+        } else if (sdlSettings.scaling == SCALING_SHARP && blit.destination.w && blit.destination.h) {
+            blit.source.texture = enlarge(commands, source, &width, &height, blit.destination.w, blit.destination.h);
+            blit.source.w = (Uint32)width;
+            blit.source.h = (Uint32)height;
+        }
         SDL_BlitGPUTexture(commands, &blit);
     } else if (screen) {
         SDL_GPUColorTargetInfo target = { .texture = screen, .clear_color = { 0, 0, 0, 1 }, .load_op = SDL_GPU_LOADOP_CLEAR,
@@ -145,18 +231,44 @@ static void present(const Shown *shown)
 
         SDL_EndGPURenderPass(SDL_BeginGPURenderPass(commands, &target, 1, 0));
     }
+    if (screen) {
+        sdlShowRate(commands, screen, w, h);
+    }
     SDL_SubmitGPUCommandBuffer(commands);
+}
+
+void sdlEvent(const SDL_Event *e)
+{
+    switch (e->type) {
+    case SDL_EVENT_QUIT:
+        ffxStop("the window was closed");
+        break;
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+    case SDL_EVENT_WINDOW_FOCUS_GAINED:
+        sdlSoundApply();
+        break;
+    case SDL_EVENT_GAMEPAD_ADDED:
+        if (!s_Gamepad) {
+            s_Gamepad = SDL_OpenGamepad(e->gdevice.which);
+            ffxLog("controller: %s", s_Gamepad ? SDL_GetGamepadName(s_Gamepad) : SDL_GetError());
+        }
+        break;
+    case SDL_EVENT_GAMEPAD_REMOVED:
+        if (s_Gamepad && e->gdevice.which == SDL_GetGamepadID(s_Gamepad)) {
+            SDL_CloseGamepad(s_Gamepad);
+            s_Gamepad = 0;
+            ffxLog("the controller is gone");
+        }
+        break;
+    }
 }
 
 static void events(void)
 {
     SDL_Event e;
 
-    while (SDL_PollEvent(&e)) {
+    while (!s_OpenMenu && SDL_PollEvent(&e)) {
         switch (e.type) {
-        case SDL_EVENT_QUIT:
-            ffxStop("the window was closed");
-            break;
         case SDL_EVENT_KEY_DOWN:
             if (e.key.repeat) {
                 break;
@@ -164,24 +276,49 @@ static void events(void)
             if (e.key.scancode == SDL_SCANCODE_F2) {
                 ffxRendererNext();
             } else if (e.key.scancode == SDL_SCANCODE_F11) {
-                SDL_SetWindowFullscreen(s_Window, !(SDL_GetWindowFlags(s_Window) & SDL_WINDOW_FULLSCREEN));
+                sdlSettings.fullscreen = !(SDL_GetWindowFlags(s_Window) & SDL_WINDOW_FULLSCREEN);
+                SDL_SetWindowFullscreen(s_Window, sdlSettings.fullscreen);
+                sdlSettingsSave();
+            } else if (e.key.scancode == SDL_SCANCODE_ESCAPE) {
+                s_OpenMenu = 1;
             }
             break;
-        case SDL_EVENT_GAMEPAD_ADDED:
-            if (!s_Gamepad) {
-                s_Gamepad = SDL_OpenGamepad(e.gdevice.which);
-                ffxLog("controller: %s", s_Gamepad ? SDL_GetGamepadName(s_Gamepad) : SDL_GetError());
+        case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+            /* not every system hands over the Guide button */
+            if (e.gbutton.button == SDL_GAMEPAD_BUTTON_GUIDE ||
+                (s_Gamepad && SDL_GetGamepadButton(s_Gamepad, SDL_GAMEPAD_BUTTON_LEFT_STICK) &&
+                 SDL_GetGamepadButton(s_Gamepad, SDL_GAMEPAD_BUTTON_RIGHT_STICK))) {
+                s_OpenMenu = 1;
             }
             break;
-        case SDL_EVENT_GAMEPAD_REMOVED:
-            if (s_Gamepad && e.gdevice.which == SDL_GetGamepadID(s_Gamepad)) {
-                SDL_CloseGamepad(s_Gamepad);
-                s_Gamepad = 0;
-                ffxLog("the controller is gone");
-            }
+        default:
+            sdlEvent(&e);
             break;
         }
     }
+    if (s_OpenMenu) {
+        s_OpenMenu = 0;
+        sdlMenuRun(s_Window);
+    }
+    sdlMenuScript();
+}
+
+/* The player looks at another window */
+static void background(void)
+{
+    if (!sdlSettings.pauseInBackground || (SDL_GetWindowFlags(s_Window) & SDL_WINDOW_INPUT_FOCUS)) {
+        return;
+    }
+    ffxPaused = 1;
+    sdlSoundPause(1);
+    sdlRumble(0, 0);
+    while (!(SDL_GetWindowFlags(s_Window) & SDL_WINDOW_INPUT_FOCUS)) {
+        SDL_WaitEventTimeout(0, 100);
+        events();
+    }
+    sdlSoundPause(0);
+    sdlRestartClock();
+    ffxPaused = 0;
 }
 
 /* ---- time ---- */
@@ -204,7 +341,7 @@ static void pace(void)
         s_Next = now;
         return;
     }
-    s_Next += FIELD_NS + sdlSoundAdjust();
+    s_Next += (Uint64)((FIELD_NS + sdlSoundAdjust()) / (sdlSpeed() / 100.0));
     if (now > s_Next + LATE_NS || s_Next > now + LATE_NS) {
         s_Next = now;
     } else if (now < s_Next) {
@@ -232,6 +369,7 @@ static void vsyncOnMain(void *arg)
     title(shown->name);
     present(shown);
     events();
+    background();
     pace();
 }
 
@@ -249,48 +387,74 @@ static u8 axis(int value)      /* -32768 to 32767 -> 0 to 255 */
     return (u8)((value + 32768) >> 8);
 }
 
+static int pressed(int button)
+{
+    if (!s_Gamepad) {
+        return 0;
+    }
+    if (button == PAD_LEFT_TRIGGER || button == PAD_RIGHT_TRIGGER) {
+        return SDL_GetGamepadAxis(s_Gamepad, button == PAD_LEFT_TRIGGER ? SDL_GAMEPAD_AXIS_LEFT_TRIGGER : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 8192;
+    }
+    return SDL_GetGamepadButton(s_Gamepad, (SDL_GamepadButton)button);
+}
+
+void sdlPadRelease(void)
+{
+    s_Release = 1;
+}
+
 static void padOnMain(void *arg)
 {
-    /* in the order of libpad's bits: L2 R2 L1 R1 triangle circle cross square select L3 R3 start up right down left */
-    static const SDL_Scancode keys[16] = {
-        SDL_SCANCODE_1, SDL_SCANCODE_3, SDL_SCANCODE_Q, SDL_SCANCODE_E, SDL_SCANCODE_V, SDL_SCANCODE_C, SDL_SCANCODE_X, SDL_SCANCODE_Z,
-        SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_F, SDL_SCANCODE_G, SDL_SCANCODE_RETURN, SDL_SCANCODE_UP, SDL_SCANCODE_RIGHT,
-        SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT,
-    };
-    static const SDL_GamepadButton buttons[16] = {
-        SDL_GAMEPAD_BUTTON_INVALID, SDL_GAMEPAD_BUTTON_INVALID, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,
-        SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_BACK,
-        SDL_GAMEPAD_BUTTON_LEFT_STICK, SDL_GAMEPAD_BUTTON_RIGHT_STICK, SDL_GAMEPAD_BUTTON_START, SDL_GAMEPAD_BUTTON_DPAD_UP,
-        SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_LEFT,
-    };
     static const SDL_GamepadAxis axes[4] = { SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY };
-    static const SDL_Scancode sticks[4][2] = {
-        { SDL_SCANCODE_J, SDL_SCANCODE_L }, { SDL_SCANCODE_I, SDL_SCANCODE_K }, { SDL_SCANCODE_A, SDL_SCANCODE_D },
-        { SDL_SCANCODE_W, SDL_SCANCODE_S },
-    };
     struct Pad { u16 *buttons; u8 *stick; } *pad = arg;
     const bool *down = SDL_GetKeyboardState(0);
+    u16 buttons = 0;
     int i;
 
-    for (i = 0; i < 16; i++) {
-        if (down[keys[i]] || (s_Gamepad && buttons[i] != SDL_GAMEPAD_BUTTON_INVALID && SDL_GetGamepadButton(s_Gamepad, buttons[i]))) {
-            *pad->buttons |= (u16)(1 << i);
+    for (i = 0; i < PAD_BUTTONS; i++) {
+        if (down[sdlSettings.keys[i]] || pressed(sdlSettings.pads[i])) {
+            buttons |= (u16)(1 << i);
         }
     }
-    if (s_Gamepad && SDL_GetGamepadAxis(s_Gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 8192) {
-        *pad->buttons |= 1;
+    if (s_Release && buttons) {
+        return;
     }
-    if (s_Gamepad && SDL_GetGamepadAxis(s_Gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 8192) {
-        *pad->buttons |= 2;
-    }
+    s_Release = 0;
+    *pad->buttons |= buttons;
     for (i = 0; i < 4; i++) {
+        const int *keys = &sdlSettings.keys[PAD_BUTTONS + i * 2];
         int value = s_Gamepad ? SDL_GetGamepadAxis(s_Gamepad, axes[i]) : 0;
 
-        if (down[sticks[i][0]] != down[sticks[i][1]]) {
-            pad->stick[i] = down[sticks[i][0]] ? 0 : 255;
+        if (down[keys[0]] != down[keys[1]]) {
+            pad->stick[i] = down[keys[0]] ? 0 : 255;
         } else if (abs(value) > 6000) {      /* smaller: the stick at rest; a script's value stays */
             pad->stick[i] = axis(value);
         }
+    }
+}
+
+static void rumbleOnMain(void *arg)
+{
+    enum { LASTS = 500, AGAIN = 250 };
+    static Uint64 since;
+    static int last[2];
+    const int *motors = arg;
+
+    if (!s_Gamepad || (motors[0] == last[0] && motors[1] == last[1] && (!(motors[0] | motors[1]) || SDL_GetTicks() - since < AGAIN))) {
+        return;
+    }
+    since = SDL_GetTicks();
+    memcpy(last, motors, sizeof(last));
+    SDL_RumbleGamepad(s_Gamepad, (Uint16)(motors[0] * 257 * sdlSettings.vibration / VIBRATION_STEPS),
+                      (Uint16)(motors[1] * 257 * sdlSettings.vibration / VIBRATION_STEPS), LASTS);
+}
+
+void sdlRumble(int large, int small)
+{
+    int motors[2] = { large, small };
+
+    if (s_Window) {
+        sdlCall(rumbleOnMain, motors);
     }
 }
 

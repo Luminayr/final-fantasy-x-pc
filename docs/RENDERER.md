@@ -1,11 +1,11 @@
 # Display and controls
 
 Use `--window` for the GPU renderer or `--window --renderer soft` for the CPU renderer. Both window modes need SDL 3.
-F2 cycles through GPU, software and blank output. F11 toggles fullscreen. Hold Tab to run as fast as possible.
+Escape opens the [settings](PLATFORM.md#escape-menu). F2 cycles through GPU, software and blank output. F11 toggles fullscreen. Hold Tab to run as fast as possible.
 
 The arrow keys are the directional pad. X, C, Z and V are Cross, Circle, Square and Triangle. Return is Start and Backspace
 is Select. Q and E are L1 and R1, 1 and 3 are L2 and R2. WASD and IJKL move the two sticks, F and G press them.
-A connected controller and a pad script can also supply input.
+A connected controller and a pad script can also supply input. The settings can change the keys and buttons.
 
 ## Captures
 

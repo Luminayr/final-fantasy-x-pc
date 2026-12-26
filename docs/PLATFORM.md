@@ -17,6 +17,8 @@
 | `--frames N`, `--vsyncs N` | | stop after so many swaps of the display buffer, or vertical blanks |
 | `--window`, `--fullscreen` | | open a window or use the whole screen (SDL 3) |
 | `--fast` | | skip the 50 Hz wait in a window |
+| `--menu N KEYS` | | with a window: open the [Escape menu](#escape-menu) at vertical blank N and press these keys |
+| | `FFX_CONFIG` | the settings file, also for runs that otherwise use none |
 | `--renderer gs\|soft\|null` | `FFX_RENDERER` | GPU (SDL 3), software or no picture. Default `gs` in a window, `null` otherwise |
 | `--render-from N` | | start drawing at vertical blank N |
 | `--screenshot N PATH`, `--screenshots N DIR` | | save one PNG or one every N vertical blanks. Select a renderer first |
@@ -39,6 +41,29 @@ The log goes to standard error. Each line begins with the number of vertical bla
 changes of the game's state: event, map, battle status, movie and menu mode, message windows, hit points in battle. When the
 program stops, it prints the frame count, the characters, what the event scripts and threads wait for, and how often each stub
 was called. A crash prints the frame and the call stack, and then takes the system's normal course.
+
+### Escape menu
+
+Escape, the Guide button or both sticks pressed together open the settings of the port. The game and its sound stand still
+until the menu closes; no vertical blank happens. The menu looks like the game's own Config screen but is drawn by
+`port/sdl/menu_paint.c`, with nothing from the disc.
+
+| Page | Settings |
+|---|---|
+| Graphics | fullscreen, picture scaling, VSync, renderer, frame counter |
+| Controls | vibration strength, the key and the controller button of each button of the pad, the keys of both sticks |
+| Audio | volume, sound on or off, sound while another window is in front |
+| Game | speed from 1x to 4x if the computer keeps up (the sound gets higher), pause while another window is in front |
+| Disc & Saves | the disc image for the next start, the folder of the memory card |
+
+Changes work at once and go to `settings.ini` in SDL's folder for preferences (`~/Library/Application Support/ffx-pc` on macOS,
+`~/.local/share/ffx-pc` on Linux, `%APPDATA%\ffx-pc` on Windows). Without `--card` the folder `card` next to it is the memory card.
+Both only hold for a run that a person plays: with `--pad` or `--clock`, or without a window, a run uses neither, so that tests
+do not depend on the player's settings. Options on the command line come before the file. `ffx` without any argument opens a window
+and asks for the disc image if the settings name none.
+
+`--menu 1500 down,right,shot:/tmp/menu.png,escape` presses keys in the menu, by SDL's names, and writes pictures of it.
+The menu closes when they are used up. `tests/menu.c` checks the menu without a window.
 
 ### Pad scripts
 
@@ -127,7 +152,7 @@ Each logs its first call and is counted.
 | `sceMcFormat`, `sceMcSetFileInfo` | format is refused. Setting file information on a present card reports success but ignores dates and attributes |
 | functions of the development kit (`devkit.c`) | return 0. Not on the disc |
 
-Accepted without a log, because there is nothing behind them: restart of the IO processor, modules outside sound, vibration, cache
+Accepted without a log, because there is nothing behind them: restart of the IO processor, modules outside sound, cache
 flushes, the handler for the power button.
 
 ## Tests
@@ -212,7 +237,7 @@ The menu test uses event 322 and the debug roster. The event sets the scenario t
 The test checks the menu state, the Sphere Grid player and party order. Four additional cases
 use the Blitzball selection screen in event 347. With a renderer it also saves sparse screenshots.
 
-The `graphics` and `spu2` tests run without the disc.
+The `graphics`, `spu2` and `menu` tests run without the disc.
 
 ## Tested hosts
 

@@ -249,6 +249,22 @@ void ffxRendererNext(void)
     s_Wanted = i == MODULES ? s_Modules[0] : i + 1 < MODULES ? s_Modules[i + 1] : 0;
 }
 
+void ffxRendererWant(const char *name)
+{
+    int i;
+
+    for (i = 0; i < MODULES; i++) {
+        if (!strcmp(name, s_Modules[i]->name)) {
+            s_Wanted = s_Modules[i];
+        }
+    }
+}
+
+const char *ffxRendererName(void)
+{
+    return s_Module ? s_Module->name : "null";
+}
+
 void ffxRendererReport(void)
 {
     int i;

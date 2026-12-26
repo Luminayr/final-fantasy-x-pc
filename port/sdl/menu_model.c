@@ -1,0 +1,433 @@
+/* What the Escape menu holds and how it reacts. */
+#include "menu.h"
+#include <SDL3/SDL.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+
+typedef struct Choice {
+    const char *label, *help;
+    size_t offset;
+    int count;
+    const char *const *names;   /* two: both are shown side by side */
+    int clamp;                  /* stops at the ends */
+} Choice;
+
+static const char *const s_OffOn[] = { "OFF", "ON" };
+static const char *const s_OnOff[] = { "ON", "OFF" };
+static const char *const s_Vsync[] = { "Auto", "On", "Off" };
+static const char *const s_Scaling[] = { "Smooth", "Sharp", "Pixels" };
+static const char *const s_Renderer[] = { "GPU", "Software" };
+static const char *const s_Speed[] = { "1x", "1.5x", "2x", "3x", "4x" };
+static const char *const s_Vibration[] = { "Off", "25%", "50%", "75%", "100%" };
+static const char *const s_Volume[] = { "0%", "5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%", "45%", "50%",
+                                        "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%" };
+
+#define CHOICE(label, member, names, clamp, help) { label, help, offsetof(Settings, member), sizeof(names) / sizeof(*names), names, clamp }
+static const Choice s_Graphics[] = {
+    CHOICE("Fullscreen", fullscreen, s_OffOn, 0, "Use the whole screen. F11 does the same."),
+    CHOICE("Picture scaling", scaling, s_Scaling, 0, "How the game's picture is enlarged to the window."),
+    CHOICE("VSync", vsync, s_Vsync, 0, "On waits for the screen. Off may tear. The game's speed stays."),
+    CHOICE("Renderer", software, s_Renderer, 0, "Software draws the same picture on the processor, more slowly."),
+    CHOICE("Frame counter", showFps, s_OffOn, 0, "Show how many pictures the game draws in a second."),
+};
+static const Choice s_Audio[] = {
+    CHOICE("Volume", volume, s_Volume, 1, "Volume of music, voices and effects together."),
+    CHOICE("Sound", mute, s_OnOff, 0, "Silence everything without changing the volume."),
+    CHOICE("In background", muteInBackground, s_OnOff, 0, "Sound while another window is in front."),
+};
+static const Choice s_Game[] = {
+    CHOICE("Game speed", speed, s_Speed, 1, "As far as the computer keeps up. Hold Tab: as fast as possible."),
+    CHOICE("Background pause", pauseInBackground, s_OffOn, 0, "Stop the game while another window is in front."),
+};
+static const Choice s_Controls[] = {
+    CHOICE("Vibration strength", vibration, s_Vibration, 1, "The game's own Config must have Vibration on as well."),
+};
+
+/* the order of the rows after s_Controls: indices of Settings.keys */
+static const unsigned char s_Order[PAD_KEYS] = { 12, 14, 15, 13, 6, 5, 7, 4, 2, 3, 0, 1, 11, 8, 9, 10, 22, 23, 20, 21, 18, 19, 16, 17 };
+enum { CONTROLS = sizeof(s_Controls) / sizeof(*s_Controls), DISC_IMAGE = 0, DISC_CARD, DISC_ROWS };
+
+static const Choice *choices(int page, int *count)
+{
+    switch (page) {
+    case MENU_GRAPHICS:
+        *count = sizeof(s_Graphics) / sizeof(*s_Graphics);
+        return s_Graphics;
+    case MENU_CONTROLS:
+        *count = CONTROLS;
+        return s_Controls;
+    case MENU_AUDIO:
+        *count = sizeof(s_Audio) / sizeof(*s_Audio);
+        return s_Audio;
+    case MENU_GAME:
+        *count = sizeof(s_Game) / sizeof(*s_Game);
+        return s_Game;
+    }
+    *count = 0;
+    return 0;
+}
+
+int menuRows(int page)
+{
+    int count;
+
+    choices(page, &count);
+    return page == MENU_CONTROLS ? count + PAD_KEYS : page == MENU_DISC ? DISC_ROWS : count;
+}
+
+const char *menuPageName(int page)
+{
+    static const char *const names[MENU_PAGES] = { "Graphics", "Controls", "Audio", "Game", "Disc & Saves" };
+
+    return names[page];
+}
+
+const char *menuActionName(int action)
+{
+    static const char *const names[MENU_ACTIONS] = { "Restore defaults", "Resume game", "Quit game" };
+
+    return names[action];
+}
+
+static const char *baseName(const char *path)
+{
+    const char *name = path;
+
+    for (; *path; path++) {
+        if ((*path == '/' || *path == '\\') && path[1]) {
+            name = path + 1;
+        }
+    }
+    return name;
+}
+
+static const char *padName(int button)
+{
+    static const char *const names[] = {
+        "South", "East", "West", "North", "Back", "Guide", "Start", "Left stick", "Right stick", "Left shoulder", "Right shoulder",
+        "D-pad up", "D-pad down", "D-pad left", "D-pad right",
+    };
+    const char *name;
+
+    if (button == PAD_LEFT_TRIGGER) {
+        return "Left trigger";
+    }
+    if (button == PAD_RIGHT_TRIGGER) {
+        return "Right trigger";
+    }
+    if (button >= 0 && button < (int)(sizeof(names) / sizeof(*names))) {
+        return names[button];
+    }
+    name = SDL_GetGamepadStringForButton((SDL_GamepadButton)button);
+    return name ? name : "?";
+}
+
+static const char *keyName(int scancode)
+{
+    /* the name in the keyboard's layout, else the American one */
+    const char *name = SDL_GetKeyName(SDL_GetKeyFromScancode((SDL_Scancode)scancode, SDL_KMOD_NONE, false));
+
+    if (!name || !*name) {
+        name = SDL_GetScancodeName((SDL_Scancode)scancode);
+    }
+    return name && *name ? name : "?";
+}
+
+void menuRow(const Menu *m, int row, MenuRow *r)
+{
+    static char value[128];
+    int count, index;
+    const Choice *c = choices(m->page, &count);
+
+    memset(r, 0, sizeof(*r));
+    if (row < count) {
+        c += row;
+        r->label = c->label;
+        r->help = c->help;
+        r->chosen = *(const int *)((const char *)&m->s + c->offset);
+        r->value = c->names[r->chosen];
+        r->kind = c->count == 2 ? MENU_ROW_SWITCH : MENU_ROW_STEP;
+        if (c->count == 2) {      /* like the game: ON stands on the left */
+            int swap = c->names == s_OffOn;
+
+            r->choices[0] = c->names[swap];
+            r->choices[1] = c->names[!swap];
+            r->chosen ^= swap;
+        }
+    } else if (m->page == MENU_CONTROLS) {
+        index = s_Order[row - count];
+        r->label = settingsPadNames[index];
+        r->kind = MENU_ROW_BIND;
+        r->help = "Press Confirm, then the new key or button. Delete restores the default.";
+        if (m->capturing && row == m->row) {
+            r->value = index < PAD_BUTTONS ? "Press a key or button..." : "Press a key...";
+            r->help = "Escape keeps the old one.";
+        } else if (index < PAD_BUTTONS) {
+            snprintf(value, sizeof(value), "%s / %s", keyName(m->s.keys[index]), padName(m->s.pads[index]));
+            r->value = value;
+        } else {
+            snprintf(value, sizeof(value), "%s", keyName(m->s.keys[index]));
+            r->value = value;
+        }
+    } else if (row == DISC_IMAGE) {
+        r->label = "Disc image";
+        r->kind = MENU_ROW_OPEN;
+        r->value = *m->s.disc ? baseName(m->s.disc) : m->disc ? baseName(m->disc) : "Choose...";
+        r->help = "Confirm chooses the image that the game starts with.";
+    } else {
+        r->label = "Memory card";
+        r->kind = MENU_ROW_OPEN;
+        r->value = m->card ? "Open folder..." : "None";
+        r->help = m->card ? "Your saved games are in this folder." : "This run was started without a card.";
+    }
+}
+
+const char *menuHelp(const Menu *m)
+{
+    static const char *const actions[MENU_ACTIONS] = {
+        "Restore the settings of this page only.", "Close this menu and go on.", "Progress since the last save is lost.",
+    };
+    MenuRow r;
+
+    if (*m->status) {
+        return m->status;
+    }
+    if (m->row >= menuRows(m->page)) {
+        return actions[m->action];
+    }
+    menuRow(m, m->row, &r);
+    return r.help;
+}
+
+void menuStatus(Menu *m, const char *text)
+{
+    snprintf(m->status, sizeof(m->status), "%s", text);
+    m->dirty = 1;
+}
+
+void menuOpen(Menu *m)
+{
+    m->open = m->dirty = 1;
+    m->capturing = m->sureToQuit = m->want = 0;
+    m->row = m->scroll = 0;
+    m->action = MENU_RESUME;
+    *m->status = 0;
+}
+
+static void changed(Menu *m)
+{
+    m->changed = m->dirty = 1;
+}
+
+void menuScroll(Menu *m, int rows)
+{
+    int most = menuRows(m->page) - MENU_VISIBLE;
+    int scroll = m->scroll + rows;
+
+    scroll = scroll > most ? most : scroll;
+    scroll = scroll < 0 ? 0 : scroll;
+    m->dirty |= scroll != m->scroll;
+    m->scroll = scroll;
+}
+
+void menuSelect(Menu *m, int row, int action)
+{
+    int rows = menuRows(m->page);
+
+    if (m->capturing || (row == m->row && (row < rows || action == m->action))) {
+        return;
+    }
+    m->row = row;
+    if (row >= rows) {
+        m->action = action;
+    } else if (row < m->scroll) {
+        menuScroll(m, row - m->scroll);
+    } else if (row >= m->scroll + MENU_VISIBLE) {
+        menuScroll(m, row - m->scroll - MENU_VISIBLE + 1);
+    }
+    m->sureToQuit = 0;
+    *m->status = 0;
+    m->dirty = 1;
+}
+
+void menuPage(Menu *m, int page)
+{
+    m->page = (page + MENU_PAGES) % MENU_PAGES;
+    m->row = m->scroll = m->capturing = m->sureToQuit = 0;
+    m->action = MENU_RESUME;
+    *m->status = 0;
+    m->dirty = 1;
+}
+
+static void step(Menu *m, int by, int around)
+{
+    int count, *value, next;
+    const Choice *c = choices(m->page, &count);
+
+    if (m->row >= count) {
+        return;
+    }
+    c += m->row;
+    value = (int *)((char *)&m->s + c->offset);
+    next = *value + by;
+    if (c->clamp && !around) {
+        next = next < 0 ? 0 : next >= c->count ? c->count - 1 : next;
+    }
+    next = (next + c->count) % c->count;
+    if (next != *value) {
+        *value = next;
+        *m->status = 0;
+        changed(m);
+    }
+}
+
+static void restore(Menu *m)
+{
+    int count, i;
+    const Choice *c = choices(m->page, &count);
+
+    for (i = 0; i < count; i++) {
+        *(int *)((char *)&m->s + c[i].offset) = *(const int *)((const char *)&settingsDefaults + c[i].offset);
+    }
+    if (m->page == MENU_CONTROLS) {
+        memcpy(m->s.keys, settingsDefaults.keys, sizeof(m->s.keys));
+        memcpy(m->s.pads, settingsDefaults.pads, sizeof(m->s.pads));
+    }
+    if (m->page == MENU_DISC) {
+        *m->s.disc = 0;
+    }
+    changed(m);
+    menuStatus(m, "The settings of this page are the original ones again.");
+}
+
+/* Two buttons never share a key: the one that had it gets the old one. */
+static int bind(Menu *m, int *all, int count, int index, int value)
+{
+    int i;
+
+    *m->status = 0;
+    for (i = 0; i < count; i++) {
+        if (i != index && all[i] == value) {
+            all[i] = all[index];
+            snprintf(m->status, sizeof(m->status), "Swapped with %s.", settingsPadNames[i]);
+        }
+    }
+    all[index] = value;
+    m->capturing = 0;
+    changed(m);
+    return 1;
+}
+
+static int bindIndex(const Menu *m)
+{
+    return m->page == MENU_CONTROLS && m->row >= CONTROLS && m->row < CONTROLS + PAD_KEYS ? s_Order[m->row - CONTROLS] : -1;
+}
+
+int menuBindKey(Menu *m, int scancode)
+{
+    /* Escape, the function keys and Tab belong to the program */
+    if (!m->capturing || scancode == SDL_SCANCODE_ESCAPE || scancode == SDL_SCANCODE_F2 || scancode == SDL_SCANCODE_F11 ||
+        scancode == SDL_SCANCODE_TAB || scancode <= 0) {
+        return 0;
+    }
+    return bind(m, m->s.keys, PAD_KEYS, bindIndex(m), scancode);
+}
+
+int menuBindPad(Menu *m, int button)
+{
+    if (!m->capturing || bindIndex(m) >= PAD_BUTTONS || button == SDL_GAMEPAD_BUTTON_GUIDE) {
+        return 0;
+    }
+    return bind(m, m->s.pads, PAD_BUTTONS, bindIndex(m), button);
+}
+
+static void act(Menu *m)
+{
+    switch (m->action) {
+    case MENU_DEFAULTS:
+        restore(m);
+        break;
+    case MENU_RESUME:
+        m->open = 0;
+        break;
+    case MENU_QUIT:
+        if (m->sureToQuit) {
+            m->want = MENU_WANT_QUIT;
+        } else {
+            m->sureToQuit = 1;
+            menuStatus(m, "Quit? Progress since the last save is lost. Confirm again to quit.");
+        }
+        break;
+    }
+}
+
+static void confirm(Menu *m)
+{
+    int count;
+
+    choices(m->page, &count);
+    if (m->row >= menuRows(m->page)) {
+        act(m);
+    } else if (m->row < count) {
+        step(m, 1, 1);
+    } else if (m->page == MENU_CONTROLS) {
+        m->capturing = 1;
+        *m->status = 0;
+    } else if (m->row == DISC_IMAGE) {
+        m->want = MENU_WANT_DISC;
+    } else if (m->card) {
+        m->want = MENU_WANT_CARD;
+    }
+    m->dirty = 1;
+}
+
+void menuInput(Menu *m, MenuInput input)
+{
+    int rows = menuRows(m->page), index;
+
+    if (m->capturing) {
+        if (input == MENU_BACK) {
+            m->capturing = 0;
+            m->dirty = 1;
+        }
+        return;
+    }
+    switch (input) {
+    case MENU_UP:
+        menuSelect(m, m->row ? m->row - 1 : rows, m->action);
+        break;
+    case MENU_DOWN:
+        menuSelect(m, m->row < rows ? m->row + 1 : 0, m->action);
+        break;
+    case MENU_LEFT:
+    case MENU_RIGHT:
+        if (m->row >= rows) {
+            menuSelect(m, rows, (m->action + (input == MENU_LEFT ? MENU_ACTIONS - 1 : 1)) % MENU_ACTIONS);
+        } else {
+            step(m, input == MENU_LEFT ? -1 : 1, 0);
+        }
+        break;
+    case MENU_PREVIOUS:
+        menuPage(m, m->page - 1);
+        break;
+    case MENU_NEXT:
+        menuPage(m, m->page + 1);
+        break;
+    case MENU_CONFIRM:
+        confirm(m);
+        break;
+    case MENU_BACK:
+        m->open = 0;
+        break;
+    case MENU_CLEAR:
+        index = bindIndex(m);
+        if (index >= 0) {
+            bind(m, m->s.keys, PAD_KEYS, index, settingsDefaults.keys[index]);
+            if (index < PAD_BUTTONS) {
+                bind(m, m->s.pads, PAD_BUTTONS, index, settingsDefaults.pads[index]);
+            }
+        }
+        break;
+    }
+}

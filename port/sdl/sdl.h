@@ -6,9 +6,28 @@
 #include "../platform/platform.h"
 #include "../platform/host.h"
 #include "renderer.h"
+#include "settings.h"
 #include <SDL3/SDL.h>
 
+/* window.c */
 int sdlFastForward(void);
+SDL_Window *sdlWindow(void);
+void sdlEvent(const SDL_Event *e);        /* what does not depend on the menu: controllers, closing the window */
+void sdlSettingsApply(void);              /* sdlSettings has changed */
+void sdlPadRelease(void);                 /* the game does not see what is pressed now until it is released */
+int sdlSpeed(void);                       /* percent */
+
+/* audio.c */
+void sdlSoundPause(int pause);
+void sdlSoundApply(void);
+
+/* menu.c */
+extern Settings sdlSettings;
+void sdlSettingsSave(void);
+void sdlMenuRun(SDL_Window *window);      /* returns when the player goes on */
+void sdlMenuScript(void);                 /* --menu */
+void sdlShowRate(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *screen, Uint32 w, Uint32 h);
+
 void sdlRestartClock(void);    /* after opening or refilling the audio device */
 int sdlSoundAdjust(void);      /* nanoseconds to add to the next field */
 

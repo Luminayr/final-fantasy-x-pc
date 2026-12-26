@@ -2,13 +2,14 @@
  * to keep about five vertical blanks queued before the next write, without changing the pitch or the emulated time. */
 #include "sdl.h"
 
-enum { RATE = 48000, FRAME = 4, STOCK = 5 * RATE / 50 * FRAME, TOO_MUCH = RATE / 5 * FRAME };
+enum { RATE = 48000, FRAME = 4, STOCK = 5 * RATE / 50 * FRAME, TOO_MUCH = RATE / 5 * FRAME, MOST_SPEED = 4 };
 
 typedef struct Samples {
     const s16 *data;
     u32 count;
 } Samples;
 
+static SDL_AudioStream *s_Stream;
 static int s_Adjust, s_Min = TOO_MUCH, s_Max;
 static unsigned s_Writes, s_Empty, s_Dropped;
 
@@ -25,13 +26,33 @@ void sdlSoundReport(void)
     }
 }
 
+/* A faster game makes more sound in the same time: play it faster too, or it would pile up. */
+void sdlSoundApply(void)
+{
+    int silent = sdlSettings.mute || (sdlSettings.muteInBackground && !(SDL_GetWindowFlags(sdlWindow()) & SDL_WINDOW_INPUT_FOCUS));
+
+    if (s_Stream) {
+        SDL_SetAudioStreamGain(s_Stream, silent ? 0 : (float)sdlSettings.volume / VOLUME_STEPS);
+        SDL_SetAudioStreamFrequencyRatio(s_Stream, (float)sdlSpeed() / 100);
+    }
+}
+
+void sdlSoundPause(int pause)
+{
+    if (s_Stream && s_Writes) {
+        (pause ? SDL_PauseAudioStreamDevice : SDL_ResumeAudioStreamDevice)(s_Stream);
+    }
+}
+
 static void soundOnMain(void *arg)
 {
     static const SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, RATE };
-    static const u8 silence[STOCK];
-    static SDL_AudioStream *stream;
+    static const u8 silence[STOCK * MOST_SPEED];
     static int failed, stalled;
     const Samples *samples = arg;
+    SDL_AudioStream *stream = s_Stream;
+    /* a faster game empties the queue faster */
+    int stock = STOCK / 100 * sdlSpeed(), most = TOO_MUCH / 100 * sdlSpeed();
     int waiting, correction;
 
     if (failed) {
@@ -45,25 +66,27 @@ static void soundOnMain(void *arg)
             goto error;
         }
         ffxLog("audio: %s, %d Hz stereo", SDL_GetCurrentAudioDriver(), RATE);
+        s_Stream = stream;
+        sdlSoundApply();
     }
     waiting = SDL_GetAudioStreamQueued(stream);
     /* A delayed device callback can push a whole block over the limit. Give the
      * device up to two fields to drain it, once per stall. Do not spend the
      * following fields catching up with this wait. */
-    if (waiting > TOO_MUCH && !stalled && !sdlFastForward()) {
+    if (waiting > most && !stalled && !sdlFastForward()) {
         Uint64 start = SDL_GetTicks();
 
         do {
             SDL_Delay(1);
             waiting = SDL_GetAudioStreamQueued(stream);
-        } while (waiting > TOO_MUCH && SDL_GetTicks() - start < 40);
-        stalled = waiting > TOO_MUCH;
+        } while (waiting > most && SDL_GetTicks() - start < 40);
+        stalled = waiting > most;
         sdlRestartClock();
     }
     if (waiting < 0) {
         goto error;
     }
-    if (waiting > TOO_MUCH) {      /* fast forward or a device that has stopped */
+    if (waiting > most) {      /* fast forward or a device that has stopped */
         s_Dropped++;
         return;
     }
@@ -73,12 +96,12 @@ static void soundOnMain(void *arg)
             s_Empty++;
             ffxLog("audio: output queue ran empty");
         }
-        if (!SDL_PutAudioStreamData(stream, silence, STOCK)) {
+        if (!SDL_PutAudioStreamData(stream, silence, stock)) {
             goto error;
         }
         /* Opening the device can take many fields. Do not try to catch up with the time spent there. */
         sdlRestartClock();
-        waiting = STOCK;
+        waiting = stock;
     }
     if (!SDL_PutAudioStreamData(stream, samples->data, (int)(samples->count * FRAME)) ||
         (!s_Writes && !SDL_ResumeAudioStreamDevice(stream))) {
@@ -94,10 +117,10 @@ static void soundOnMain(void *arg)
     /* Normally stay within 1% of the field rate. A slow device (including a virtual audio
      * driver) can fall behind by more than that. Above 140 ms, drain the excess over
      * 8 fields before the 200 ms limit starts discarding whole blocks. */
-    correction = (int)((s64)(waiting - STOCK) * 1000000000 / (64 * RATE * FRAME));
+    correction = (int)((s64)(waiting - stock) * 1000000000 / (64 * RATE * FRAME));
     correction = correction < -200000 ? -200000 : correction > 200000 ? 200000 : correction;
-    if (waiting > STOCK + 2 * RATE / 50 * FRAME) {
-        int excess = waiting - STOCK - 2 * RATE / 50 * FRAME;
+    if (waiting > stock + 2 * RATE / 50 * FRAME) {
+        int excess = waiting - stock - 2 * RATE / 50 * FRAME;
 
         correction += (int)((s64)excess * 1000000000 / (8 * RATE * FRAME));
     }
@@ -108,6 +131,7 @@ error:
     ffxLog("no sound output: %s", SDL_GetError());
     if (stream) {
         SDL_DestroyAudioStream(stream);
+        s_Stream = 0;
     }
     s_Adjust = 0;
     failed = 1;

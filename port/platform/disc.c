@@ -66,6 +66,22 @@ int ffxDiscOpen(const char *path)
     return openImage(path);
 }
 
+/* Looks into another image without changing the one in use */
+int ffxDiscCheck(const char *path)
+{
+    FILE *used = s_File;
+    u32 sector, size;
+    int result = 1;
+
+    s_File = 0;
+    if (ffxDiscOpen(path) == 0) {
+        result = ffxDiscFind("cdrom0:\\SCES_504.90;1", &sector, &size) == 0 ? 0 : 2;
+        fclose(s_File);
+    }
+    s_File = used;
+    return result;
+}
+
 static u32 word(const u8 *p)
 {
     return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24;

@@ -46,10 +46,13 @@ typedef struct FfxOptions {
     unsigned int trace;
     int window, fullscreen;    /* with FFX_SDL */
     int fast;                  /* a window does not wait for the time of a television */
+    const char *menuKeys;      /* open the Escape menu at vertical blank menuAt and press these keys there */
+    unsigned int menuAt;
 } FfxOptions;
 extern FfxOptions ffxOptions;
 void ffxStop(const char *reason);      /* prints how far the program came and exits */
 extern unsigned int ffxFrameCount;     /* swaps of the display buffer */
+extern volatile int ffxPaused;         /* the player has stopped the game: no hang */
 
 /* ---- log (log.c) ---- */
 #define FFX_PRINTF(a, b) __attribute__((format(__printf__, a, b)))
@@ -88,6 +91,7 @@ void *ffxDmaAddress(u32 address);      /* host pointer for a MADR or TADR value 
 /* ---- disc (disc.c) ---- */
 enum { DISC_SECTOR = 2048 };
 int ffxDiscOpen(const char *path);                                   /* 0 on success */
+int ffxDiscCheck(const char *path);                                  /* 0: can be used, 1: no image, 2: not the PAL version */
 int ffxDiscRead(u32 sector, u32 count, void *buffer);                /* 0 on success */
 int ffxDiscFind(const char *path, u32 *sector, u32 *size);           /* a file of the ISO 9660 file system; 0 if found */
 

@@ -1,0 +1,33 @@
+#ifndef FFX_SETTINGS_H
+#define FFX_SETTINGS_H
+
+/* What the player sets in the Escape menu, and the file that keeps it. See "Escape menu" in docs/PLATFORM.md. */
+
+enum { PAD_BUTTONS = 16, PAD_KEYS = PAD_BUTTONS + 8, SETTINGS_PATH = 1024 };
+enum { VSYNC_AUTO, VSYNC_ON, VSYNC_OFF, VSYNC_COUNT };
+enum { SCALING_SMOOTH, SCALING_SHARP, SCALING_PIXELS, SCALING_COUNT };
+enum { SPEED_COUNT = 5, VOLUME_STEPS = 20, VIBRATION_STEPS = 4 };
+/* Entries of pads[] besides SDL_GamepadButton: the triggers */
+enum { PAD_LEFT_TRIGGER = 1000, PAD_RIGHT_TRIGGER };
+
+typedef struct Settings {
+    int fullscreen, vsync, scaling, software, showFps;
+    int volume;                 /* 0 to VOLUME_STEPS */
+    int mute, muteInBackground;
+    int speed;                  /* index of settingsSpeeds */
+    int pauseInBackground;
+    int vibration;              /* 0 to VIBRATION_STEPS */
+    int keys[PAD_KEYS];         /* scancodes: libpad's 16 buttons, then both ends of right x, right y, left x, left y */
+    int pads[PAD_BUTTONS];      /* SDL_GamepadButton or PAD_*_TRIGGER */
+    char disc[SETTINGS_PATH];   /* "": ask */
+} Settings;
+
+extern const Settings settingsDefaults;
+extern const int settingsSpeeds[SPEED_COUNT];           /* percent */
+extern const char *const settingsPadNames[PAD_KEYS];
+
+/* Lines "name = value". What the file does not name stays; what makes no sense is ignored. 0 if there is a file. */
+int settingsLoad(Settings *s, const char *path);
+int settingsSave(const Settings *s, const char *path);  /* 0 on success; the old file stays otherwise */
+
+#endif

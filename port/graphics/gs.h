@@ -50,6 +50,7 @@ void gsFlush(void);                                        /* hands everything t
 const FfxRenderer *frontModule(void);                      /* 0 while nobody draws */
 void frontCount(u32 primitives);
 int pngWrite(const char *path, const FfxPicture *picture); /* 0 on success */
+int pngWritePixels(const char *path, const u32 *pixels, int width, int height, int stride);
 
 /* ---- gs_memory.c ---- */
 extern u32 *gsMemory;                                      /* 4 MB: what the program sent, and what was drawn if the pages are read */

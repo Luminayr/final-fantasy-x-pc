@@ -1,4 +1,4 @@
-/* libpad: a DualShock 2 without vibration in port 1. Its state comes from a script, see "Pads" in docs/PLATFORM.md. */
+/* libpad: a DualShock 2 in port 1. Its state comes from a script, see "Pads" in docs/PLATFORM.md. */
 #include "platform.h"
 #ifdef FFX_SDL
 #include "sdl_host.h"
@@ -208,27 +208,73 @@ int scePadEnterPressMode(int port, int slot)
     return connected(port);
 }
 
-/* No actuators */
+/* The two motors of a DualShock 2: 0 is the small one, which only turns on and off, 1 the large one with 256 strengths */
+enum { MOTORS = 2, ACT_FUNCTION = 1, ACT_KIND = 2, ACT_SIZE = 3, ACT_CURRENT = 4 };
+static u8 s_Align[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+
 int scePadInfoAct(int port, int slot, int actuator, int what)
 {
-    (void)port, (void)slot, (void)actuator, (void)what;
+    (void)slot;
+    if (!connected(port)) {
+        return 0;
+    }
+    if (actuator == -1) {
+        return MOTORS;
+    }
+    if (actuator < 0 || actuator >= MOTORS) {
+        return 0;
+    }
+    switch (what) {
+    case ACT_FUNCTION:
+        return 1;
+    case ACT_KIND:
+        return actuator ? 1 : 2;
+    case ACT_SIZE:      /* bytes, 0: one bit */
+        return actuator;
+    case ACT_CURRENT:
+        return actuator ? 20 : 10;
+    }
     return 0;
 }
 
+/* Both motors may run together: one combination */
 int scePadInfoComb(int port, int slot, int list, int index)
 {
-    (void)port, (void)slot, (void)list, (void)index;
-    return 0;
+    (void)slot;
+    if (!connected(port)) {
+        return 0;
+    }
+    return list == -1 ? 1 : list != 0 ? 0 : index == -1 ? MOTORS : index;
 }
 
+/* data[i] names the motor that byte i of scePadSetActDirect drives */
 int scePadSetActAlign(int port, int slot, const void *data)
 {
-    (void)slot, (void)data;
+    (void)slot;
+    if (connected(port)) {
+        memcpy(s_Align, data, sizeof(s_Align));
+    }
     return connected(port);
 }
 
 int scePadSetActDirect(int port, int slot, const void *data)
 {
-    (void)slot, (void)data;
-    return connected(port);
+    const u8 *bytes = data;
+    int motors[MOTORS] = { 0, 0 }, i;
+
+    (void)slot;
+    if (!connected(port)) {
+        return 0;
+    }
+    for (i = 0; i < (int)sizeof(s_Align); i++) {
+        if (s_Align[i] < MOTORS) {
+            motors[s_Align[i]] = s_Align[i] ? bytes[i] : (bytes[i] & 1) * 255;
+        }
+    }
+#ifdef FFX_SDL
+    sdlRumble(motors[1], motors[0]);
+#else
+    (void)motors;
+#endif
+    return 1;
 }

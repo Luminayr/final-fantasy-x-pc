@@ -1,0 +1,616 @@
+/* The Escape menu in the window. The game stands still while it is open: menuRun is called between two vertical blanks and
+ * returns when the player goes on. See "Escape menu" in docs/PLATFORM.md. */
+#include "sdl.h"
+#include "menu.h"
+#include "../graphics/gs.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { MOST_LINES = 1440, STICK = 16000, FIRST_REPEAT = 400, REPEAT = 90 };
+
+Settings sdlSettings;
+static char s_File[SETTINGS_PATH];       /* "": this run neither reads nor writes settings */
+static Menu s_Menu;
+static MenuImage s_Image;
+static SDL_GPUTexture *s_Texture, *s_Label;
+static int s_TextureWidth, s_TextureHeight;
+static int s_Painted;
+
+/* ---- the file ---- */
+
+void sdlSettingsStart(int interactive)
+{
+    const char *path = getenv("FFX_CONFIG");
+    static char card[SETTINGS_PATH];
+    char *folder = 0;
+
+    sdlSettings = settingsDefaults;
+    if (interactive) {
+        folder = SDL_GetPrefPath(0, "ffx-pc");
+    }
+    if (path) {
+        SDL_strlcpy(s_File, path, sizeof(s_File));
+    } else if (folder) {
+        snprintf(s_File, sizeof(s_File), "%ssettings.ini", folder);
+    }
+    if (*s_File) {
+        ffxLog("settings: %s%s", s_File, settingsLoad(&sdlSettings, s_File) == 0 ? "" : " (new)");
+    }
+    if (folder && !ffxOptions.card) {
+        snprintf(card, sizeof(card), "%scard", folder);
+        ffxOptions.card = card;
+        ffxLog("memory card: %s", card);
+    }
+    SDL_free(folder);
+    /* the command line decides for this run */
+    if (ffxOptions.fullscreen) {
+        sdlSettings.fullscreen = 1;
+    }
+    if (ffxOptions.renderer) {
+        sdlSettings.software = !strcmp(ffxOptions.renderer, "soft");
+    } else {
+        ffxOptions.renderer = sdlSettings.software ? "soft" : 0;
+    }
+}
+
+void sdlSettingsSave(void)
+{
+    if (*s_File && settingsSave(&sdlSettings, s_File) != 0) {
+        ffxLog("cannot write %s", s_File);
+    }
+}
+
+/* ---- the file dialog ---- */
+
+static SDL_AtomicInt s_Answered;
+static int s_Asking;
+static char s_Answer[SETTINGS_PATH];
+
+static void SDLCALL answer(void *unused, const char *const *files, int filter)
+{
+    (void)unused, (void)filter;
+    *s_Answer = 0;
+    if (files && *files) {
+        SDL_strlcpy(s_Answer, *files, sizeof(s_Answer));
+    }
+    SDL_SetAtomicInt(&s_Answered, 1);      /* may be another thread */
+}
+
+static void ask(SDL_Window *window)
+{
+    static const SDL_DialogFileFilter filters[] = { { "Final Fantasy X disc image", "iso" }, { "All files", "*" } };
+
+    if (!s_Asking) {
+        s_Asking = 1;
+        SDL_SetAtomicInt(&s_Answered, 0);
+        SDL_ShowOpenFileDialog(answer, 0, window, filters, 2, 0, false);
+    }
+}
+
+static const char *refused(int why)
+{
+    return why == 2 ? "This is not the European version (SCES-50490)." : "This file is not a disc image.";
+}
+
+const char *sdlAskDisc(void)
+{
+    int why;
+
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        return 0;
+    }
+    if (*sdlSettings.disc && ffxDiscCheck(sdlSettings.disc) == 0) {
+        return sdlSettings.disc;
+    }
+    for (;;) {
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Final Fantasy X",
+                                 "Choose the ISO image of your European Final Fantasy X disc (SCES-50490).", 0);
+        ask(0);
+        while (!SDL_GetAtomicInt(&s_Answered)) {
+            SDL_PumpEvents();
+            SDL_Delay(10);
+        }
+        s_Asking = 0;
+        if (!*s_Answer) {
+            return 0;
+        }
+        why = ffxDiscCheck(s_Answer);
+        if (why == 0) {
+            SDL_strlcpy(sdlSettings.disc, s_Answer, sizeof(sdlSettings.disc));
+            sdlSettingsSave();
+            return sdlSettings.disc;
+        }
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Final Fantasy X", refused(why), 0);
+    }
+}
+
+static void answered(void)
+{
+    int why;
+
+    if (!s_Asking || !SDL_GetAtomicInt(&s_Answered)) {
+        return;
+    }
+    s_Asking = 0;
+    if (!*s_Answer) {
+        return;
+    }
+    why = ffxDiscCheck(s_Answer);
+    if (why) {
+        menuStatus(&s_Menu, refused(why));
+        return;
+    }
+    SDL_strlcpy(s_Menu.s.disc, s_Answer, sizeof(s_Menu.s.disc));
+    s_Menu.changed = 1;
+    menuStatus(&s_Menu, "The game uses this image from the next start.");
+}
+
+/* ---- pictures ---- */
+
+static int upload(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *texture, const MenuImage *image)
+{
+    SDL_GPUDevice *device = sdlDevice();
+    SDL_GPUTransferBufferCreateInfo info = { .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, .size = (Uint32)(image->width * image->height * 4) };
+    SDL_GPUTransferBuffer *buffer = SDL_CreateGPUTransferBuffer(device, &info);
+    SDL_GPUTextureTransferInfo from = { .transfer_buffer = buffer, .pixels_per_row = (Uint32)image->width, .rows_per_layer = (Uint32)image->height };
+    SDL_GPUTextureRegion to = { .texture = texture, .w = (Uint32)image->width, .h = (Uint32)image->height, .d = 1 };
+    SDL_GPUCopyPass *pass;
+    void *map = buffer ? SDL_MapGPUTransferBuffer(device, buffer, false) : 0;
+
+    if (map) {
+        memcpy(map, image->pixels, info.size);
+        SDL_UnmapGPUTransferBuffer(device, buffer);
+        pass = SDL_BeginGPUCopyPass(commands);
+        SDL_UploadToGPUTexture(pass, &from, &to, true);
+        SDL_EndGPUCopyPass(pass);
+    }
+    SDL_ReleaseGPUTransferBuffer(device, buffer);
+    return map != 0;
+}
+
+static SDL_GPUTexture *newTexture(int width, int height)
+{
+    SDL_GPUTextureCreateInfo info = {
+        .type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
+        .width = (Uint32)width, .height = (Uint32)height, .layer_count_or_depth = 1, .num_levels = 1,
+    };
+
+    return SDL_CreateGPUTexture(sdlDevice(), &info);
+}
+
+static void show(SDL_Window *window)
+{
+    SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(sdlDevice());
+    SDL_GPUTexture *screen = 0;
+    SDL_GPUBlitInfo blit = { .load_op = SDL_GPU_LOADOP_DONT_CARE, .filter = SDL_GPU_FILTER_LINEAR };
+    Uint32 w = 0, h = 0;
+    int width, height;
+
+    if (!commands) {
+        return;
+    }
+    if (!SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &screen, &w, &h) || !screen) {
+        SDL_SubmitGPUCommandBuffer(commands);
+        SDL_Delay(10);      /* minimized */
+        return;
+    }
+    /* on very large screens the picture is enlarged a little; painting it takes the processor's time */
+    height = h > MOST_LINES ? MOST_LINES : (int)h;
+    width = (int)((float)w * (float)height / (float)h);
+    if (s_Menu.dirty || width != s_Image.width || height != s_Image.height) {
+        if (menuImageSize(&s_Image, width, height) != 0) {
+            ffxFatal("no memory for the menu");
+        }
+        menuPaint(&s_Image, &s_Menu);
+        s_Menu.dirty = 0;
+        s_Painted = 1;
+    }
+    if (width != s_TextureWidth || height != s_TextureHeight) {
+        SDL_ReleaseGPUTexture(sdlDevice(), s_Texture);
+        s_Texture = newTexture(width, height);
+        s_TextureWidth = width;
+        s_TextureHeight = height;
+        s_Painted = 1;
+    }
+    if (!s_Texture) {
+        ffxFatal("GPU: %s", SDL_GetError());
+    }
+    if (s_Painted && upload(commands, s_Texture, &s_Image)) {
+        s_Painted = 0;
+    }
+    blit.source.texture = s_Texture;
+    blit.source.w = (Uint32)width;
+    blit.source.h = (Uint32)height;
+    blit.destination.texture = screen;
+    blit.destination.w = w;
+    blit.destination.h = h;
+    SDL_BlitGPUTexture(commands, &blit);
+    SDL_SubmitGPUCommandBuffer(commands);
+}
+
+void sdlShowRate(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *screen, Uint32 w, Uint32 h)
+{
+    static MenuImage image;
+    static Uint64 since;
+    static unsigned frames, fields;
+    static int shown;
+    Uint64 now = SDL_GetTicksNS();
+    SDL_GPUBlitInfo blit = { .load_op = SDL_GPU_LOADOP_LOAD, .filter = SDL_GPU_FILTER_LINEAR };
+    char text[48];
+
+    if (!sdlSettings.showFps) {
+        shown = 0;
+        return;
+    }
+    if (!s_Label) {
+        s_Label = newTexture(360, 60);
+        if (!s_Label || menuImageSize(&image, 360, 60) != 0) {
+            return;
+        }
+    }
+    if (!shown || now - since >= SDL_NS_PER_SECOND) {
+        double seconds = (double)(now - since) / SDL_NS_PER_SECOND;
+
+        if (shown && seconds < 3) {
+            snprintf(text, sizeof(text), "%.0f fps   %.0f Hz", (ffxFrameCount - frames) / seconds, (ffxVsyncCount - fields) / seconds);
+        } else {
+            snprintf(text, sizeof(text), "...");
+        }
+        menuPaintLabel(&image, text);
+        if (!upload(commands, s_Label, &image)) {
+            return;
+        }
+        shown = 1;
+        since = now;
+        frames = ffxFrameCount;
+        fields = ffxVsyncCount;
+    }
+    blit.source.texture = s_Label;
+    blit.source.w = 360;
+    blit.source.h = 60;
+    blit.destination.texture = screen;
+    blit.destination.h = h / 24;
+    blit.destination.w = blit.destination.h * 6;
+    if (blit.destination.h && blit.destination.w < w) {
+        blit.destination.x = w - blit.destination.w;
+        SDL_BlitGPUTexture(commands, &blit);
+    }
+}
+
+/* ---- input ---- */
+
+static int s_Held = -1;              /* the direction a pad holds, and when it counts again */
+static Uint64 s_Again;
+
+static void hold(int input)
+{
+    if (input != s_Held) {
+        s_Held = input;
+        s_Again = SDL_GetTicks() + FIRST_REPEAT;
+        if (input >= 0) {
+            menuInput(&s_Menu, (MenuInput)input);
+        }
+    }
+}
+
+static void repeat(void)
+{
+    if (s_Held >= 0 && SDL_GetTicks() >= s_Again) {
+        s_Again = SDL_GetTicks() + REPEAT;
+        menuInput(&s_Menu, (MenuInput)s_Held);
+    }
+}
+
+static void key(const SDL_KeyboardEvent *e)
+{
+    int input = -1;
+
+    if (s_Menu.capturing) {
+        if (e->scancode == SDL_SCANCODE_ESCAPE) {
+            menuInput(&s_Menu, MENU_BACK);
+        } else if (!e->repeat) {
+            menuBindKey(&s_Menu, e->scancode);
+        }
+        return;
+    }
+    switch (e->scancode) {
+    case SDL_SCANCODE_UP: input = MENU_UP; break;
+    case SDL_SCANCODE_DOWN: input = MENU_DOWN; break;
+    case SDL_SCANCODE_LEFT: input = MENU_LEFT; break;
+    case SDL_SCANCODE_RIGHT: input = MENU_RIGHT; break;
+    default:
+        if (e->repeat) {
+            return;
+        }
+    }
+    switch (e->scancode) {
+    case SDL_SCANCODE_PAGEUP: input = MENU_PREVIOUS; break;
+    case SDL_SCANCODE_PAGEDOWN: input = MENU_NEXT; break;
+    case SDL_SCANCODE_TAB: input = e->mod & SDL_KMOD_SHIFT ? MENU_PREVIOUS : MENU_NEXT; break;
+    case SDL_SCANCODE_RETURN:
+    case SDL_SCANCODE_KP_ENTER:
+    case SDL_SCANCODE_SPACE: input = MENU_CONFIRM; break;
+    case SDL_SCANCODE_ESCAPE: input = MENU_BACK; break;
+    case SDL_SCANCODE_DELETE:
+    case SDL_SCANCODE_BACKSPACE: input = MENU_CLEAR; break;
+    case SDL_SCANCODE_F11:
+        s_Menu.s.fullscreen ^= 1;
+        s_Menu.changed = s_Menu.dirty = 1;
+        break;
+    default: break;
+    }
+    if (input >= 0) {
+        menuInput(&s_Menu, (MenuInput)input);
+    }
+}
+
+static void button(int b)
+{
+    if (s_Menu.capturing) {
+        if (b == SDL_GAMEPAD_BUTTON_GUIDE) {
+            menuInput(&s_Menu, MENU_BACK);
+        } else {
+            menuBindPad(&s_Menu, b);
+        }
+        return;
+    }
+    switch (b) {
+    case SDL_GAMEPAD_BUTTON_DPAD_UP: hold(MENU_UP); break;
+    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: hold(MENU_DOWN); break;
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: hold(MENU_LEFT); break;
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: hold(MENU_RIGHT); break;
+    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: menuInput(&s_Menu, MENU_PREVIOUS); break;
+    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: menuInput(&s_Menu, MENU_NEXT); break;
+    case SDL_GAMEPAD_BUTTON_SOUTH: menuInput(&s_Menu, MENU_CONFIRM); break;
+    case SDL_GAMEPAD_BUTTON_EAST:
+    case SDL_GAMEPAD_BUTTON_GUIDE: menuInput(&s_Menu, MENU_BACK); break;
+    }
+}
+
+static void stick(const SDL_GamepadAxisEvent *e)
+{
+    static int x, y, pulled[2];
+    int *trigger;
+
+    if (e->axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || e->axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
+        trigger = &pulled[e->axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER];
+        if (e->value > STICK && !*trigger) {
+            *trigger = 1;
+            button(e->axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? PAD_LEFT_TRIGGER : PAD_RIGHT_TRIGGER);
+        } else if (e->value < STICK / 2) {
+            *trigger = 0;
+        }
+        return;
+    }
+    if (e->axis == SDL_GAMEPAD_AXIS_LEFTX) {
+        x = e->value;
+    } else if (e->axis == SDL_GAMEPAD_AXIS_LEFTY) {
+        y = e->value;
+    } else {
+        return;
+    }
+    if (!s_Menu.capturing) {
+        hold(y < -STICK ? MENU_UP : y > STICK ? MENU_DOWN : x < -STICK ? MENU_LEFT : x > STICK ? MENU_RIGHT : -1);
+    }
+}
+
+static void mouse(SDL_Window *window, float x, float y, int click)
+{
+    int w, h;
+    MenuPlace place;
+
+    if (!SDL_GetWindowSize(window, &w, &h) || w <= 0 || h <= 0 || !s_Image.pixels || s_Menu.capturing) {
+        return;
+    }
+    place = menuAt(&s_Image, &s_Menu, x * (float)s_Image.width / (float)w, y * (float)s_Image.height / (float)h);
+    if (place.what == MENU_AT_PAGE && click) {
+        menuPage(&s_Menu, place.index);
+    } else if (place.what == MENU_AT_ACTION) {
+        menuSelect(&s_Menu, menuRows(s_Menu.page), place.index);
+    } else if (place.what == MENU_AT_ROW) {
+        menuSelect(&s_Menu, place.index, 0);
+    }
+    if (click && (place.what == MENU_AT_ACTION || place.what == MENU_AT_ROW)) {
+        MenuRow row;
+
+        if (place.what == MENU_AT_ROW) {
+            menuRow(&s_Menu, place.index, &row);
+        }
+        if (place.what == MENU_AT_ROW && row.kind == MENU_ROW_STEP && place.side) {
+            menuInput(&s_Menu, place.side < 0 ? MENU_LEFT : MENU_RIGHT);
+        } else if (place.what != MENU_AT_ROW || row.kind != MENU_ROW_SWITCH || !place.side || (place.side > 0) != row.chosen) {
+            menuInput(&s_Menu, MENU_CONFIRM);
+        }
+    }
+}
+
+/* A window that changes its size under a resting mouse also reports a motion; that one must not move the cursor. */
+static int mouseMoved(void)
+{
+    static float lastX, lastY;
+    float x, y;
+    int moved;
+
+    SDL_GetGlobalMouseState(&x, &y);
+    moved = x != lastX || y != lastY;
+    lastX = x;
+    lastY = y;
+    return moved;
+}
+
+static void event(SDL_Window *window, const SDL_Event *e)
+{
+    switch (e->type) {
+    case SDL_EVENT_KEY_DOWN:
+        key(&e->key);
+        break;
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+        button(e->gbutton.button);
+        break;
+    case SDL_EVENT_GAMEPAD_BUTTON_UP:
+        if (e->gbutton.button >= SDL_GAMEPAD_BUTTON_DPAD_UP && e->gbutton.button <= SDL_GAMEPAD_BUTTON_DPAD_RIGHT) {
+            hold(-1);
+        }
+        break;
+    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+        stick(&e->gaxis);
+        break;
+    case SDL_EVENT_MOUSE_MOTION:
+        if (mouseMoved()) {
+            mouse(window, e->motion.x, e->motion.y, 0);
+        }
+        break;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        if (e->button.button == SDL_BUTTON_LEFT) {
+            mouse(window, e->button.x, e->button.y, 1);
+        }
+        break;
+    case SDL_EVENT_MOUSE_WHEEL:
+        menuScroll(&s_Menu, e->wheel.y > 0 ? -1 : e->wheel.y < 0 ? 1 : 0);
+        break;
+    default:
+        sdlEvent(e);
+        break;
+    }
+}
+
+/* ---- --menu, for tests: "down,right,shot:PATH,escape" ---- */
+
+static const char *s_Script;      /* what is left of it, 0: the player has the keys */
+
+void sdlMenuScript(void)
+{
+    if (ffxOptions.menuKeys && ffxVsyncCount >= ffxOptions.menuAt) {
+        s_Script = ffxOptions.menuKeys;
+        ffxOptions.menuKeys = 0;
+        sdlMenuRun(sdlWindow());
+        s_Script = 0;
+    }
+}
+
+static void scripted(void)
+{
+    SDL_Event e = { 0 };
+    char word[SETTINGS_PATH];
+    size_t n;
+
+    if (!s_Script) {
+        return;
+    }
+    if (!*s_Script) {      /* the keys are used up */
+        s_Menu.open = 0;
+        return;
+    }
+    n = strcspn(s_Script, ",");
+    snprintf(word, sizeof(word), "%.*s", (int)n, s_Script);
+    s_Script += n + (s_Script[n] == ',');
+    if (!strncmp(word, "shot:", 5)) {
+        if (!s_Image.pixels) {
+            return;
+        }
+        menuPaint(&s_Image, &s_Menu);
+        if (pngWritePixels(word + 5, s_Image.pixels, s_Image.width, s_Image.height, s_Image.width) != 0) {
+            ffxLog("menu: cannot write %s", word + 5);
+        }
+        return;
+    }
+    e.type = SDL_EVENT_KEY_DOWN;
+    e.key.scancode = SDL_GetScancodeFromName(word);
+    e.key.down = true;
+    if (!e.key.scancode) {
+        ffxFatal("--menu: there is no key %s", word);
+    }
+    SDL_PushEvent(&e);
+}
+
+/* ---- the menu ---- */
+
+static void openFolder(const char *path)
+{
+    static const char digits[] = "0123456789ABCDEF";
+    char *here = SDL_GetCurrentDirectory(), whole[SETTINGS_PATH * 2], url[SETTINGS_PATH * 6 + 16] = "file://";
+    size_t n = strlen(url), i;
+
+    snprintf(whole, sizeof(whole), "%s%s", *path == '/' || (*path && path[1] == ':') || !here ? "" : here, path);
+    SDL_free(here);
+    if (*whole != '/') {
+        url[n++] = '/';
+    }
+    for (i = 0; whole[i] && n + 4 < sizeof(url); i++) {
+        unsigned char c = whole[i] == '\\' ? '/' : (unsigned char)whole[i];
+
+        if (SDL_isalnum(c) || (c && strchr("/:._-~", c))) {
+            url[n++] = (char)c;
+        } else {
+            url[n++] = '%';
+            url[n++] = digits[c >> 4];
+            url[n++] = digits[c & 15];
+        }
+    }
+    url[n] = 0;
+    if (!SDL_OpenURL(url)) {
+        menuStatus(&s_Menu, SDL_GetError());
+    }
+}
+
+static void apply(void)
+{
+    if (!s_Menu.changed) {
+        return;
+    }
+    s_Menu.changed = 0;
+    sdlSettings = s_Menu.s;
+    sdlSettingsApply();
+    s_Menu.s.fullscreen = sdlSettings.fullscreen;
+    sdlSettingsSave();
+}
+
+void sdlMenuRun(SDL_Window *window)
+{
+    SDL_Event e;
+
+    if (s_Menu.open) {
+        return;
+    }
+    ffxPaused = 1;
+    sdlSoundPause(1);
+    sdlRumble(0, 0);
+    s_Menu.s = sdlSettings;
+    s_Menu.s.software = !strcmp(ffxRendererName(), "soft");
+    s_Menu.disc = ffxOptions.disc;
+    s_Menu.card = ffxOptions.card;
+    s_Held = -1;
+    menuOpen(&s_Menu);
+    mouseMoved();
+    ffxLog("menu: open");
+    while (s_Menu.open) {
+        while (s_Menu.open && SDL_PollEvent(&e)) {
+            event(window, &e);
+        }
+        repeat();
+        answered();
+        apply();
+        switch (s_Menu.want) {
+        case MENU_WANT_DISC:
+            ask(window);
+            break;
+        case MENU_WANT_CARD:
+            openFolder(s_Menu.card);
+            break;
+        case MENU_WANT_QUIT:
+            ffxStop("the player quit in the menu");
+        }
+        s_Menu.want = MENU_WANT_NOTHING;
+        if (s_Menu.open) {
+            show(window);
+            SDL_Delay(10);
+            scripted();
+        }
+    }
+    ffxLog("menu: closed");
+    sdlSoundPause(0);
+    sdlPadRelease();
+    sdlRestartClock();
+    ffxPaused = 0;
+}

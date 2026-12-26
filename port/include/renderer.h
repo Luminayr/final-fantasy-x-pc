@@ -54,6 +54,8 @@ extern const FfxRenderer ffxRendererGpu;
 /* Called by main.c. name is one of the modules, or 0 for the default. */
 int ffxRendererSelect(const char *name);      /* 0 on success */
 void ffxRendererNext(void);                   /* at the next vertical blank */
+void ffxRendererWant(const char *name);       /* the same for a certain module */
+const char *ffxRendererName(void);            /* the one that draws, or null */
 void ffxRendererReport(void);
 
 #endif
