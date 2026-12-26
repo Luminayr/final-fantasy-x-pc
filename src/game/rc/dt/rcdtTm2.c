@@ -1,4 +1,8 @@
 /* tu_168 0x19f190-0x19fc00: medium; rcdtTm2 (config/tu_map.tsv) */
+/* Loader for TIM2 pictures with 4-bit or 8-bit pixels: reads the file, converts the palette's alpha to the PS2 range,
+ * and sends the picture, a part of it or the palette to GS memory. Two more functions find the rectangle that holds
+ * the pixels of black palette colors or the visible pixels. The game does not use it: only rcDummyLinkRefs in
+ * rc_19D3C0.c refers to it. */
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
@@ -19,7 +23,7 @@ void rcdtTm2Delete(Tim2Img *p) {
 }
 
 void rcdtTm2Init(Tim2Img *p) {
-    func_002EF0D0(p, 0, sizeof(*p));
+    memset(p, 0, sizeof(*p));
 }
 
 void rcdtTm2Fini(Tim2Img *o) {
@@ -34,8 +38,8 @@ void rcdtTm2Fini(Tim2Img *o) {
 }
 
 int rcdtTm2LoadEx(Tim2Img *t, char *file, int swizzle) {
-    W3Pair *blk;
-    W3Reader *rd;
+    RcdtChunk *blk;
+    RcdtParse *rd;
     Tim2Pic *pic = &t->pic;
     int size;
     int ofs;
@@ -106,7 +110,7 @@ void rcdtTm2SendImage(Tim2Img *t, int bp, int bw) {
     sceGsSetDefLoadImage(li, bp, bw, t->texType, 0, 0, pic->width, pic->height);
     FlushCache(0);
     sceGsExecLoadImage(li, t->image);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
 }
 
 /* sends the w x h block at (x, y) of the image to GS memory at bp, position (dx, dy) */
@@ -121,7 +125,7 @@ void rcdtTm2SendRect(Tim2Img *t, int bp, int bw, int x, int y, int w, int h, int
     sceGsSetDefLoadImage(li, bp, bw, t->texType, dx, dy, bw8, bh2);
     FlushCache(0);
     sceGsExecLoadImage(li, buf);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     _rcFree(buf);
 }
 
@@ -132,7 +136,7 @@ void rcdtTm2CopyRect(Tim2Img *t, u8 *dst, int x, int y, int w, int h) {
     int i;
 
     for (i = 0; i < h; i++) {
-        func_002EEF1C(dst, src, w);
+        memcpy(dst, src, w);
         dst += bw8;
         src += pic->width;
     }
@@ -148,18 +152,18 @@ void rcdtTm2SendClut(Tim2Img *t, int bp) {
     Tim2Pic *pic = &t->pic;
 
     if (pic->clutColors == 0x100) {
-        sceGsSetDefLoadImage(li, (short)bp, 1, 0, 0, 0, 0x10, pic->clutColors / 16);
+        sceGsSetDefLoadImage(li, (short)bp, 1, SCE_GS_PSMCT32, 0, 0, 0x10, pic->clutColors / 16);
         FlushCache(0);
         sceGsExecLoadImage(li, t->clut);
-        func_002DA610(0, 0);
+        sceGsSyncPath(0, 0);
     } else if (pic->clutColors == 0x10) {
-        func_002EF0D0(buf, 0, 0x400);
+        memset(buf, 0, 0x400);
         *(Tim2Clut8 *)&buf[0] = ((Tim2Clut8 *)t->clut)[0];
         *(Tim2Clut8 *)&buf[0x40] = ((Tim2Clut8 *)t->clut)[1];
-        sceGsSetDefLoadImage(li, (short)bp, 1, 0, 0, 0, 0x10, 0x10);
+        sceGsSetDefLoadImage(li, (short)bp, 1, SCE_GS_PSMCT32, 0, 0, 0x10, 0x10);
         FlushCache(0);
         sceGsExecLoadImage(li, buf);
-        func_002DA610(0, 0);
+        sceGsSyncPath(0, 0);
     }
 }
 
@@ -177,7 +181,7 @@ void rcdtTm2KeyBounds(Tim2Img *t, int *px, int *py, int *pw, int *ph)
     int miny;
     int maxy;
 
-    func_002EF0D0(tbl, 0, sizeof(tbl));
+    memset(tbl, 0, sizeof(tbl));
     for (y = 0; y < 256; y++) {
         if ((clut[y] & 0x00FFFFFF) == 0) {
             tbl[y] = 1;
@@ -236,7 +240,7 @@ void rcdtTm2OpaqueBounds(Tim2Img *t, int *px, int *py, int *pw, int *ph)
     int sw;
     int sh;
 
-    func_002EF0D0(tbl, 0, sizeof(tbl));
+    memset(tbl, 0, sizeof(tbl));
     for (y = 0; y < 256; y++) {
         if (clut[y] & 0xFF000000) {
             tbl[y] = 1;

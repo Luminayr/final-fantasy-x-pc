@@ -1,31 +1,17 @@
-#include "p6_overlay.h"
+#include "ego_tgts.h"
+#include "ego_init.h"
 
-typedef struct {
-    EgoNode node;
-    u8 pad1C[4];
-    u8 items[8][0xA0];
-    int count;
-} Obj3470;
-
-typedef struct {
-    Obj3470 *obj;
-} Arg3470;
-
-extern void func_01B04A50(void **);
-
-void EgoTgts_detach_all(Arg3470 *a)
+void EgoTgts_detach_all(EgoTgts **a)
 {
-    Obj3470 *o = a->obj;
+    EgoTgts *o = *a;
     int i;
-    void *ptr;
     EgoNode *n;
     EgoNode *p;
 
     for (i = 0; i < o->count; i++) {
-        ptr = o->items[i];
-        func_01B04A50(&ptr);
+        ego_chr_detach(&o->chrs[i]);
     }
-    n = &a->obj->node;
+    n = &(*a)->node;
     p = n->parent;
     if (p != 0) {
         p->count--;

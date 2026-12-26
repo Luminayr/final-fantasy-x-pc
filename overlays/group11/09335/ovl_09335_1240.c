@@ -1,8 +1,12 @@
-#include "particle_slot.h"
+/* Effect 09335: no battle command uses it. It is an Opus effect: this boot function gives the program inside the
+ * effect's OEF2 archive to the Opus interpreter, and the scene itself is that program, not C code. The other files of
+ * the directory are the runtime with 64 particle slots and this container's own versions of drawing commands for the
+ * program: ring waves, arcs, and models with a light band, a reflection or dissolving triangles. */
+#include "v6_runtime.h"
 
-extern T6_PrOps *D_01B005F8[];
-extern HeapCfg *D_01B085D0[64];
-extern HeapMgr D_01B0A8D0;
+extern T6_PrOps *g_particle_prop_ops_tbl[];
+extern HeapCfg *g_particle_cfgs[64];
+extern HeapMgr g_particle_heap_mgr;
 extern Oef2Hdr D_01B0AE90;
 extern u8 D_01BB0930[];
 
@@ -20,11 +24,8 @@ extern OvlR6Obj *opu_init(int a, void *b, Oef2Hdr *c, void *d, int e, int f, int
 #undef SHARED_S2
 #undef SHARED_S3
 
-void opus_ovl_part_init_slot(V6HeapOwner *o)
-{
-    INIT_PARTICLE_SLOT(o, D_01B0A8D0, opus_ovl_part_find_cfg, D_01B085D0, D_01B005F8);
-}
+#include "opus_ovl_part_init_slot.inc.c"
 
-void func_01B01390(void)
+void opus_ovl_callback64_stub(void)
 {
 }

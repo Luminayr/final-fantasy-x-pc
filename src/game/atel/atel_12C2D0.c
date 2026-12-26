@@ -1,5 +1,7 @@
 /* tu_054 0x12c2d0-0x12c788: low; unk_12C2D0 (config/tu_map.tsv) */
-/* Field-script opcode handlers (module name unknown; no source-file string found). See ffx/w1.h. */
+/* Atel script functions of table 0, which the script interpreter calls by opcode; most serve the turn of an actor.
+ * They tell whether a turn or a move is running, keep the four turn motions of the script, tell the direction of the
+ * turn and whether it is a half turn, and shorten the turn motion frames when the angle left is small. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_misc_ext.h"
@@ -111,6 +113,6 @@ int Native_0228_TurnTargetDistance(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     return (int)res;
 }
 
-float func_0012C748(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
+float Native_00c9_GetEntranceAtCameraEntry(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     return AtelGetCameraInfo(a, AtelPopStackInteger(a, ctx))->h06;
 }

@@ -1,4 +1,8 @@
 /* tu_004 0x104718-0x106380: low; ~Ch (config/tu_map.tsv) */
+/* Motion groups and motion sequences of characters. It registers up to 50 loaded groups and 100 sequence resources
+ * and corrects pointers when a group moves in memory. The groups of a character and the common battle group are kept
+ * in cache.c, event groups outside it. Ch_SetSysMotion and Ch_SetSequence start a motion on a character. A sequence
+ * is a small bytecode (play, wait, jump, end) that ch_111B50.c advances with every animation step. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -11,34 +15,34 @@ ChrVmRec *Ch_SeqGetFastMotion(Chr *chr);
 
 void Ch_SeqLink(void)
 {
-    HdlRec *prev = 0;
-    HdlRec *rec;
-    HdlRec *cur;
-    HdlRec *q;
+    ChrSequence *prev = 0;
+    ChrSequence *rec;
+    ChrSequence *cur;
+    ChrSequence *q;
     s32 i, j;
 
     g_ChrSequenceHead = 0;
     for (i = 0; i < 100; i++) {
-        g_ChrSequences[i].h6 = 0;
+        g_ChrSequences[i].linked = 0;
         g_ChrSequences[i].next = 0;
     }
     for (i = 0; i < 100; i++) {
         rec = &g_ChrSequences[i];
-        if (rec->w0 != 0 && rec->h6 == 0) {
+        if (rec->res != 0 && rec->linked == 0) {
             if (g_ChrSequenceHead == 0) {
                 g_ChrSequenceHead = rec;
             }
-            rec->link = 0;
+            rec->nextId = 0;
             if (prev != 0) {
-                prev->link = rec;
+                prev->nextId = rec;
             }
             prev = rec;
             cur = rec;
             for (j = 0; j < 100; j++) {
                 q = &g_ChrSequences[j];
-                if (q->w0 != 0 && q->h6 == 0 && rec != q && rec->h4 == q->h4) {
+                if (q->res != 0 && q->linked == 0 && rec != q && rec->id == q->id) {
                     cur->next = q;
-                    q->h6 = 1;
+                    q->linked = 1;
                     cur = q;
                     q->next = 0;
                 }
@@ -49,15 +53,15 @@ void Ch_SeqLink(void)
 
 void SG_AddSequence(ChrVmRes *src, sptr arg)
 {
-    HdlRec *slot = 0;
+    ChrSequence *slot = 0;
     s32 i;
 
     for (i = 0; i < 100; i++) {
-        if (g_ChrSequences[i].w0 == 0) {
+        if (g_ChrSequences[i].res == 0) {
             slot = &g_ChrSequences[i];
-            slot->h4 = src->h4;
-            slot->w0 = src;
-            slot->w10 = arg;
+            slot->id = src->h4;
+            slot->res = src;
+            slot->group = arg;
             break;
         }
     }
@@ -69,17 +73,17 @@ void SG_AddSequence(ChrVmRes *src, sptr arg)
 
 void SG_RemoveSequence(ChrVmRes *src)
 {
-    HdlRec *slot = 0;
+    ChrSequence *slot = 0;
     s32 i;
 
     for (i = 0; i < 100; i++) {
-        if (g_ChrSequences[i].w0 == src) {
+        if (g_ChrSequences[i].res == src) {
             slot = &g_ChrSequences[i];
             break;
         }
     }
     if (slot != 0) {
-        slot->w0 = 0;
+        slot->res = 0;
         Ch_SeqLink();
     }
 }
@@ -89,8 +93,8 @@ sptr SG_FindMotionGroup(int a, int b, int c)
     s32 i;
 
     for (i = 0; i < 50; i++) {
-        if (D_0057E2B0[i].w0 != 0 && D_0057E2B0[i].h4 == a && D_0057E2B0[i].h6 == b && D_0057E2B0[i].w8 == c) {
-            return D_0057E2B0[i].w0;
+        if (g_ChrMotionGroups[i].data != 0 && g_ChrMotionGroups[i].kind == a && g_ChrMotionGroups[i].id == b && g_ChrMotionGroups[i].sub == c) {
+            return g_ChrMotionGroups[i].data;
         }
     }
     return 0;
@@ -102,8 +106,8 @@ void SG_RemoveMotionGroup(sptr w)
 
     if (w != 0) {
         for (i = 0; i < 50; i++) {
-            if (D_0057E2B0[i].w0 == w) {
-                D_0057E2B0[i].w0 = 0;
+            if (g_ChrMotionGroups[i].data == w) {
+                g_ChrMotionGroups[i].data = 0;
                 break;
             }
         }
@@ -128,7 +132,7 @@ void SG_RelocateGroup(sptr top)
     }
 }
 
-void SG_AddMotionGroup(sptr top, int h4, int h6, int w8)
+void SG_AddMotionGroup(sptr top, int kind, int id, int sub)
 {
     RelTop *p = (RelTop *)top;
     s32 i;
@@ -136,11 +140,11 @@ void SG_AddMotionGroup(sptr top, int h4, int h6, int w8)
 
     if (p != 0) {
         for (i = 0; i < 50; i++) {
-            if (D_0057E2B0[i].w0 == 0) {
-                D_0057E2B0[i].w8 = w8;
-                D_0057E2B0[i].h4 = h4;
-                D_0057E2B0[i].h6 = h6;
-                D_0057E2B0[i].w0 = (sptr)p;
+            if (g_ChrMotionGroups[i].data == 0) {
+                g_ChrMotionGroups[i].sub = sub;
+                g_ChrMotionGroups[i].kind = kind;
+                g_ChrMotionGroups[i].id = id;
+                g_ChrMotionGroups[i].data = (sptr)p;
                 break;
             }
         }
@@ -179,7 +183,7 @@ void SG_DisposeMotionGroup(int mode, int b, int c)
             break;
         }
         for (chr = g_ChrPool; chr != g_ChrPool + g_ChrPoolCount; chr++) {
-            if (chr->active != 0 && chr->w7F4 == (sptr)p) {
+            if (chr->active != 0 && chr->motionGroup == (sptr)p) {
                 Ch_MotionSetNull(chr);
             }
         }
@@ -190,7 +194,7 @@ char *ch_create_chrpath(int id)
 {
     int kind = (id >> 12) & 0xF;
 
-    func_002F0008(g_ChrPathBuf, g_ChrPathFmtDataTypeId, sg_getdbname(kind), sg_getdbtype(kind), id & 0xFFF);
+    sprintf(g_ChrPathBuf, g_ChrPathFmtDataTypeId, sg_getdbname(kind), sg_getdbtype(kind), id & 0xFFF);
     return g_ChrPathBuf;
 }
 
@@ -324,14 +328,14 @@ void ChN_ReadSystemMGRP(int a, int b)
 void Ch_DisposeAllMGRP(void)
 {
     int i;
-    R0Ent12 *p;
+    MotionGroupEntry *p;
 
 again: /* DEBT(GOTO): restart the scan after each call */
     for (i = 0; i < 50; i++) {
-        p = &D_0057E2B0[i];
-        if (p->w0 != 0 && p->h4 != 2) {
-            SG_DisposeMotionGroup(p->h4, p->h6, p->w8);
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        p = &g_ChrMotionGroups[i];
+        if (p->data != 0 && p->kind != 2) {
+            SG_DisposeMotionGroup(p->kind, p->id, p->sub);
+            goto again; /* DEBT(GOTO): distance 28 as a loop, 10 as a function that calls itself */
         }
     }
 }
@@ -370,55 +374,58 @@ extern s8 g_ChrSysMotionTblIndex[];
 
 void Ch_SetSysMotion(Chr *chr, int grp, int idx)
 {
-    ChrParam *m;
+    ChrParam *param = chr->param;
+    MotionTblOld1 *p108;
+    SysMotOldPair *pair;
+    u32 *tbl;
+    u32 seq;
+    u32 count;
+    u32 i;
+    ParamTblEntry *e;
 
-    m = chr->param;
-
-    if (m->identity.flagsWord & 1) {
-        s32 seq;
-        ChrParam *m2 = m;
-    retry:
-        {
-            ParamTblEntry *entry = &m2->tbl6C->entries[g_ChrSysMotionTblIndex[grp]];
-            s32 *seqs = DISC_PTR(s32, entry->address);
-            if (seqs == 0) {
-                return;
-            }
-            if (((int)((u64)chr->flags.raw >> 41) & 1) && grp == 1 && idx == 0x10) {
+    if (param->identity.flagsWord & 1) {
+    again:
+        param = chr->param;
+        e = &param->tbl6C->entries[g_ChrSysMotionTblIndex[grp]];
+        tbl = DISC_PTR(u32, e->address);
+        if (tbl == 0) {
+            return;
+        }
+        if ((s32)((u64)chr->flags.raw >> 41) & 1) {
+            if (grp == 1 && idx == 16) {
                 Ch_TextureSetAnim(chr, 4, 1);
             }
-            seq = seqs[idx];
-            if (seq != 0) {
-                Ch_SetSequence(chr, seq);
+        }
+        seq = tbl[idx];
+        if (seq != 0) {
+            Ch_SetSequence(chr, seq);
+            return;
+        }
+        if (grp == 0) {
+            return;
+        }
+        grp = 0;
+        idx = 0;
+        goto again; /* DEBT(GOTO): distance 55 as a loop */
+    } else {
+        p108 = param->p108;
+        if (p108 == 0) {
+            return;
+        }
+    old:
+        pair = DISC_PTR(SysMotOldPair, p108->entries[grp].ptr);
+        count = p108->entries[grp].count;
+        for (i = 0; i < count; i++) {
+            if (idx == pair[i].id) {
+                Ch_SetSequence(chr, pair[i].seq | ((u32)param->id << 16));
                 return;
             }
-            if (grp != 0) {
-                grp = 0;
-                idx = 0;
-                m2 = chr->param;
-                goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
-            }
         }
-    } else {
-        MotionTblOld1 *old = m->p108;
-        if (old != 0) {
-        retry_old:
-            {
-                SysMotOldPair *p = DISC_PTR(SysMotOldPair, old->entries[grp].ptr);
-                u32 count = old->entries[grp].count;
-                u32 i;
-                for (i = 0; i < count; i++) {
-                    if (idx == p[i].id) {
-                        Ch_SetSequence(chr, p[i].seq | ((u32)m->w0 << 16));
-                        return;
-                    }
-                }
-                if (grp != 0) {
-                    grp = 0;
-                    goto retry_old; /* DEBT(GOTO): preserve ee-gcc CFG */
-                }
-            }
+        if (grp == 0) {
+            return;
         }
+        grp = 0;
+        goto old; /* DEBT(GOTO): distance 55 as a loop */
     }
 }
 
@@ -433,10 +440,10 @@ void Ch_MotionTablesClear(void)
     MotionNameCacheEntry *p;
 
     for (i = 49; i >= 0; i--) {
-        D_0057E2B0[i].w0 = 0;
+        g_ChrMotionGroups[i].data = 0;
     }
     for (i = 99; i >= 0; i--) {
-        g_ChrSequences[i].w0 = 0;
+        g_ChrSequences[i].res = 0;
     }
     p = g_ChrMotionNameCache;
     for (i = 49; i >= 0; i--) {
@@ -467,7 +474,7 @@ void Chb_AttachMotionTBL_OLD(ChrParam *blk)
     s32 diff;
     s32 i;
 
-    func_002F0008(buf, g_ChrFmtSysmotTbl, name);
+    sprintf(buf, g_ChrFmtSysmotTbl, name);
     p1 = Sg_PcRead(buf);
     blk->p108 = p1;
     if (p1 != 0) {
@@ -479,7 +486,7 @@ void Chb_AttachMotionTBL_OLD(ChrParam *blk)
             }
         }
     }
-    func_002F0008(buf, g_ChrFmtRelationTbl, name);
+    sprintf(buf, g_ChrFmtRelationTbl, name);
     p2 = Sg_PcRead(buf);
     blk->p10C = p2;
     if (p2 != 0) {
@@ -510,9 +517,9 @@ s32 Ch_MotionSetLow2(Chr *chr, s32 seq, s32 unused, s32 id, s32 x, s32 y)
         return -1;
     }
     Ch_SetMotionSeq(chr, DISC_PTR(void, rec->arg), id, x << 8, y << 8);
-    chr->vm.b2A = 1;
+    chr->vm.waitMotion = 1;
     chr->vm.pc = &g_ChrMotionEndCode;
-    chr->vm.b2C = 1;
+    chr->vm.fixedPc = 1;
     return 0;
 }
 
@@ -534,9 +541,9 @@ s32 Chr_PlayMotionInclEnd(Chr *chr, s32 seq, s32 unused, s32 id, s32 x, s32 y)
         }
     }
     Ch_SetMotionSeq(chr, DISC_PTR(void, rec->arg), id, x << 8, y << 8);
-    chr->vm.b2A = 1;
+    chr->vm.waitMotion = 1;
     chr->vm.pc = &g_ChrMotionEndCode;
-    chr->vm.b2C = 1;
+    chr->vm.fixedPc = 1;
     return 0;
 }
 
@@ -561,15 +568,15 @@ s32 Chr_PlayMotionMarks(Chr *chr, s32 seq, s32 unused, s32 id, s32 idx1, s32 idx
         }
     }
     Ch_SetMotionSeq(chr, DISC_PTR(void, rec->arg), id, x << 8, y << 8);
-    chr->vm.b2A = 1;
+    chr->vm.waitMotion = 1;
     chr->vm.pc = &g_ChrMotionEndCode;
-    chr->vm.b2C = 1;
+    chr->vm.fixedPc = 1;
     return 0;
 }
 
 s32 Ch_MotionSetSeqLevel(Chr *chr, int v)
 {
-    chr->vm.b2B = v;
+    chr->vm.seqLevel = v;
     return 0;
 }
 
@@ -602,28 +609,28 @@ s32 SG_SeqStep(Chr *chr)
         }
         Ch_SetMotionSeq(chr, DISC_PTR(void, rec->arg), id, x << 8, y << 8);
         pc += 8;
-        vm->b32 = 0;
+        vm->noMotion = 0;
         break;
     }
     case 2:
-        if (vm->h1C != 0) {
+        if (vm->playing != 0) {
             r = 1;
         } else {
             pc++;
         }
         break;
     case 6:
-        if (ReadU16Unaligned(pc + 1) > vm->b2B) {
+        if (ReadU16Unaligned(pc + 1) > vm->seqLevel) {
             r = 1;
         } else {
             pc += 3;
         }
         break;
     case 3:
-        if (vm->h1E == 0) {
-            vm->h1E = ReadU16Unaligned(pc + 1);
+        if (vm->waitFrames == 0) {
+            vm->waitFrames = ReadU16Unaligned(pc + 1);
         }
-        if (--vm->h1E == 0) {
+        if (--vm->waitFrames == 0) {
             pc += 3;
         } else {
             r = 1;
@@ -729,7 +736,7 @@ ChrVmRec *Ch_SeqGetFastMotion(Chr *chr)
 extern char g_ChrAssertSeqFrameFunc[];
 extern char g_ChrAssertSeqErrMsg[];
 
-void Ch_SeqFrame(Chr *chr)
+int Ch_SeqFrame(Chr *chr)
 {
     s32 r;
 
@@ -759,14 +766,15 @@ void Ch_SeqFrame(Chr *chr)
     }
     if (r == 2) {
         Ch_IncrementFrame(chr);
-        if (chr->vm.h1C == 0) {
-            chr->vm.b2A = 0;
+        if (chr->vm.playing == 0) {
+            chr->vm.waitMotion = 0;
         }
     }
     if (r == 3) {
-        chr->vm.b2A = 0;
-        chr->vm.b28 = 1;
+        chr->vm.waitMotion = 0;
+        chr->vm.ended = 1;
     }
+    NO_RESULT;
 }
 
 extern char g_ChrFmtNameHex[];
@@ -785,7 +793,7 @@ char *Ch_MotionGetName(int id)
     MotionNameCacheEntry *empty;
     int i;
 
-    func_002F0008(g_ChrMotionIdNameBuf, g_ChrFmtNameHex, ch_create_name(cid), id);
+    sprintf(g_ChrMotionIdNameBuf, g_ChrFmtNameHex, ch_create_name(cid), id);
     if (ffx_debugmode == 0) {
         return g_ChrMotionIdNameBuf;
     }
@@ -808,7 +816,7 @@ char *Ch_MotionGetName(int id)
         return g_ChrMotionIdNameBuf;
     }
     if (found == 0) {
-        func_002F0008(buf, g_ChrFmtMotionTbl, ch_create_chrpath(cid));
+        sprintf(buf, g_ChrFmtMotionTbl, ch_create_chrpath(cid));
         empty->file = Sg_PcReadD(buf);
         empty->characterId = cid;
         if (empty->file != 0) {
@@ -824,7 +832,7 @@ char *Ch_MotionGetName(int id)
         MotionNameRecord *rec = found->file->records;
         for (i = 0; i < found->count; i++, rec++) {
             if (rec->id == id) {
-                func_002F0008(g_ChrMotionNameBuf, g_ChrFmtNameUnderscore, ch_create_name(cid), rec->name);
+                sprintf(g_ChrMotionNameBuf, g_ChrFmtNameUnderscore, ch_create_name(cid), rec->name);
                 return g_ChrMotionNameBuf;
             }
         }
@@ -836,12 +844,12 @@ void Ch_MotionSetNull(Chr *chr)
 {
     chr->vm.pc = 0;
     chr->vm.sequence = 0;
-    chr->w7F4 = 0;
+    chr->motionGroup = 0;
 }
 
 int Ch_MotionIsEnd(Chr *chr)
 {
-    return ((chr->vm.b32 != 0) ? ~Ch_GetSeqFrame(chr) : chr->vm.h18) == 0;
+    return ((chr->vm.noMotion != 0) ? ~Ch_GetSeqFrame(chr) : chr->vm.loopsLeft) == 0;
 }
 
 s32 Ch_MotionGetSequence(Chr *chr)
@@ -852,81 +860,61 @@ s32 Ch_MotionGetSequence(Chr *chr)
 
 int Ch_SetSequence(Chr *chr, u32 seq)
 {
-    sptr v;
     char buf[0x80]; /* DEBT(PADDING): unused 0x80-byte frame slot in the original */
     ChrVm *vm = &chr->vm;
     u32 grp = seq >> 16;
-    HdlRec *hdl;
+    ChrSequence *hdl;
+    s32 i;
     ChrParam *m;
 
     chr->boneRemap = 0;
     m = chr->param;
-    if (chr->h00 != grp) {
+    if (chr->id != grp) {
         if (m->identity.flagsWord & 1) {
-            u32 *arr = m->p114;
+            u32 *arr = m->boneRemaps;
+
             if (arr != 0) {
-                s32 i = 0;
-                v = m->h110;
-                if (v > 0) {
-                    s32 n = v;
+                i = 0;
+                if (m->boneRemapCount > 0) {
                     do {
-                        if ((s16)DISC_PTR(ChrBoneRemap, *arr)->h00 == (s32)grp) {
+                        if (DISC_PTR(ChrBoneRemap, *arr)->group == (s32)grp) {
                             chr->boneRemap = DISC_PTR(ChrBoneRemap, *arr);
                             break;
                         }
                         i++;
                         arr++;
-                    } while (i < n);
+                    } while (i < m->boneRemapCount);
                 }
             }
-        } else {
-            MotionTblOld2 *old = m->p10C;
-            MotionTblOld2 *old2 = old;
-            if (old != 0) {
-                s32 i = 0;
-                if (old->count > 0) {
-                    ChrBoneRemap *p0 = DISC_PTR(ChrBoneRemap, old->ptrs[0]);
-                    if ((s16)p0->h00 == (s32)grp) {
-                        chr->boneRemap = p0;
-                    } else {
-                        s32 hv;
-                        do {
-                            v = old2->count;
-                            i++;
-                            if (i >= v) {
-                                goto done_old; /* DEBT(GOTO): structured if/loop likely original */
-                            }
-                            v = (sptr)old + (i << 2);
-                            v = ((MotionTblOld2 *)v)->ptrs[0];
-                            hv = (s16)DISC_PTR(ChrBoneRemap, v)->h00;
-                        } while (hv != (s32)grp);
-                        chr->boneRemap = DISC_PTR(ChrBoneRemap, v);
-                    done_old:;
-                    }
+        } else if (m->p10C != 0) {
+            for (i = 0; i < m->p10C->count; i++) {
+                if (DISC_PTR(ChrBoneRemap, m->p10C->ptrs[i])->group == (s32)grp) {
+                    chr->boneRemap = DISC_PTR(ChrBoneRemap, m->p10C->ptrs[i]);
+                    break;
                 }
             }
         }
         if (chr->boneRemap == 0) {
-            vm->b2A = 0;
-            vm->h1C = 1;
+            vm->waitMotion = 0;
+            vm->playing = 1;
             return 1;
         }
     }
-    if (vm->sequence == seq && vm->w24 == 0) {
+    if (vm->sequence == seq && vm->restart == 0) {
         return 1;
     }
     chr->u828.flags2 |= 0x200000000ULL;
-    vm->w24 = 0;
-    if ((chr->h00 & 0xF000) == 0 && (vm->sequence & 0xFFFF0000) != (seq & 0xFFFF0000)) {
-        vm->h30 = 1;
+    vm->restart = 0;
+    if ((chr->id & 0xF000) == 0 && (vm->sequence & 0xFFFF0000) != (seq & 0xFFFF0000)) {
+        vm->nextHokan = 1;
     }
     vm->sequence = seq;
-    EE_PROTO(int (*)(Chr *), Ch_ClothSetAtariJimenCheck)(chr);
+    Ch_ClothSetAtariJimenCheck(chr);
     seq &= 0xFFFF;
     {
         hdl = g_ChrSequenceHead;
-        for (; hdl != 0; hdl = hdl->link) {
-            if (hdl->h4 == (s32)grp) {
+        for (; hdl != 0; hdl = hdl->nextId) {
+            if (hdl->id == (s32)grp) {
                 break;
             }
         }
@@ -937,64 +925,64 @@ int Ch_SetSequence(Chr *chr, u32 seq)
         s32 c_m1a = -1;
         s32 c_m1b = -1;
         for (; hdl != 0; hdl = hdl->next) {
-            ChrVmRes *obj = hdl->w0;
+            ChrVmRes *obj = hdl->res;
             s32 i;
-            for (i = 0; i < obj->h8; i++) {
+            for (i = 0; i < obj->sequenceCount; i++) {
                 ChrVmHdr *ent = DISC_PTR(ChrVmHdr, (i << 4) + obj->entries);
-                if (ent->h0 == seq) {
+                if (ent->id == seq) {
                     u64 d1a0;
                     sptr w10;
                     vm->pc = DISC_PTR(s8, ent->base);
                     vm->res = obj;
-                    vm->b2B = c_m1a;
-                    vm->h1A = c_m1b;
+                    vm->seqLevel = c_m1a;
+                    vm->nextLoop = c_m1b;
                     vm->hdr = ent;
-                    vm->b2C = 0;
-                    vm->h1E = 0;
-                    vm->h1C = 0;
-                    vm->b2A = c_1;
-                    if (vm->h30 != 0) {
-                        vm->h2E = vm->h30;
-                        vm->h30 = 0;
+                    vm->fixedPc = 0;
+                    vm->waitFrames = 0;
+                    vm->playing = 0;
+                    vm->waitMotion = c_1;
+                    if (vm->nextHokan != 0) {
+                        vm->hokanFrames = vm->nextHokan;
+                        vm->nextHokan = 0;
                         chr->u828.flags2 |= 0x400000000ULL;
                     } else {
-                        vm->h2E = 4;
+                        vm->hokanFrames = 4;
                     }
                     d1a0 = chr->flags.raw | 0x1000000;
-                    w10 = hdl->w10;
+                    w10 = hdl->group;
                     chr->w7F0 = c_neg1;
-                    chr->w7F4 = w10;
+                    chr->motionGroup = w10;
                     chr->flags.raw = d1a0;
                     chr->b7F9 = 0;
                     chr->b7FA = 0;
-                    vm->b32 = c_1;
+                    vm->noMotion = c_1;
                     return 0;
                 }
             }
         }
     }
     chr->b7F9 = 1;
-    vm->h1C = 1;
-    vm->b2A = 0;
+    vm->playing = 1;
+    vm->waitMotion = 0;
     return 1;
 }
 
 void Ch_MoveMgrp(Chr *chr, sptr d)
 {
-    ChrUpdateLink *p;
+    ChrFcurve *p;
 
-    chr->w7F4 += d;
+    chr->motionGroup += d;
     chr->vm.hdr = (ChrVmHdr *)((uptr)chr->vm.hdr + d);
     chr->vm.res = (ChrVmRes *)((uptr)chr->vm.res + d);
-    if (chr->vm.pc != 0 && chr->vm.b2C == 0) {
+    if (chr->vm.pc != 0 && chr->vm.fixedPc == 0) {
         chr->vm.pc += d;
     }
     if (chr->events != 0) {
         chr->events = (ChrMotionEvent *)((u8 *)chr->events + d);
     }
-    for (p = chr->p758; p != 0; p = p->next) {
-        p->value08 = (s8 *)((uptr)p->value08 + d);
-        p->previous0C = (s8 *)((uptr)p->previous0C + d);
+    for (p = chr->activeChannels; p != 0; p = p->next) {
+        p->data = (s8 *)((uptr)p->data + d);
+        p->cursor = (s8 *)((uptr)p->cursor + d);
     }
 }
 
@@ -1006,20 +994,20 @@ void Ch_MgrpMove(sptr a, sptr b)
 
     SG_RelocateGroup(a);
     for (i = 0; i < 50; i++) {
-        if (D_0057E2B0[i].w0 == b) {
-            D_0057E2B0[i].w0 = a;
+        if (g_ChrMotionGroups[i].data == b) {
+            g_ChrMotionGroups[i].data = a;
             break;
         }
     }
     for (i = 0; i < 100; i++) {
-        if (g_ChrSequences[i].w0 != 0 && g_ChrSequences[i].w10 == b) {
-            g_ChrSequences[i].w10 += diff;
-            g_ChrSequences[i].w0 = (ChrVmRes *)((sptr)g_ChrSequences[i].w0 + diff);
+        if (g_ChrSequences[i].res != 0 && g_ChrSequences[i].group == b) {
+            g_ChrSequences[i].group += diff;
+            g_ChrSequences[i].res = (ChrVmRes *)((sptr)g_ChrSequences[i].res + diff);
         }
     }
     if (g_ChrPool != 0) {
         for (chr = g_ChrPool; chr != g_ChrPool + g_ChrPoolCount; chr++) {
-            if (chr->active != 0 && chr->w7F4 == b) {
+            if (chr->active != 0 && chr->motionGroup == b) {
                 Ch_MoveMgrp(chr, diff);
             }
         }
@@ -1032,10 +1020,10 @@ s32 Ch_MemMoveEventMgrp(void)
     sptr p;
 
     for (i = 0; i < 50; i++) {
-        if (D_0057E2B0[i].w0 != 0 && D_0057E2B0[i].h4 == 1) {
-            p = D_0057E2B0[i].w0;
+        if (g_ChrMotionGroups[i].data != 0 && g_ChrMotionGroups[i].kind == 1) {
+            p = g_ChrMotionGroups[i].data;
             if (Sg_MemMoveWork(&p, 0) != 0) {
-                Ch_MgrpMove(p, D_0057E2B0[i].w0);
+                Ch_MgrpMove(p, g_ChrMotionGroups[i].data);
                 return 1;
             }
         }

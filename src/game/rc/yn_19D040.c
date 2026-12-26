@@ -1,4 +1,8 @@
 /* tu_163 0x19d040-0x19d3c0: low; ~Yn (config/tu_map.tsv) */
+/* Access to special objects of the field and battle background. The main part sets position, angle, matrix and
+ * texture speed of the sea particle effect; the special battle scenes in ms_1D8C28.c use it to turn the sea with an
+ * enemy. The rest places the two ends of a particle simulation object, starts and ends one special field effect for
+ * event scripts, and saves the guide map limit before a battle and restores it after. */
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
@@ -8,7 +12,9 @@
 
 sptr Yn_PSimGetHandle_Inner(int a)
 {
-    return rcbgFpGetWork(a + 0x5B, 6, 2)->w00;
+    YnSeaWork *obj = rcbgFpGetWork(a + 0x5B, 6, 2);
+
+    return obj->w00;
 }
 
 int func_0019D068(void)
@@ -34,14 +40,14 @@ void func_0019D0B0(void) {
 void func_0019D0B8(void) {
 }
 
-W3Obj *Yn_SeaGetWork(void)
+YnSeaWork *Yn_SeaGetWork(void)
 {
     return rcbgFpGetWork(0x5A, 6, 2);
 }
 
 void Yn_SeaSetAng(float *a)
 {
-    W3Obj *obj;
+    YnSeaWork *obj;
 
     obj = Yn_SeaGetWork();
     if (obj != 0) {
@@ -51,7 +57,7 @@ void Yn_SeaSetAng(float *a)
 
 float *Yn_SeaGetAng(void)
 {
-    W3Obj *obj;
+    YnSeaWork *obj;
 
     obj = Yn_SeaGetWork();
     if (obj != 0) {
@@ -62,7 +68,7 @@ float *Yn_SeaGetAng(void)
 
 void Yn_SeaSetPos(float *a)
 {
-    W3Obj *obj;
+    YnSeaWork *obj;
 
     obj = Yn_SeaGetWork();
     if (obj != 0) {
@@ -72,7 +78,7 @@ void Yn_SeaSetPos(float *a)
 
 float *Yn_SeaGetPos(void)
 {
-    W3Obj *obj;
+    YnSeaWork *obj;
 
     obj = Yn_SeaGetWork();
     if (obj != 0) {
@@ -98,7 +104,7 @@ struct W3Whole *Yn_SeaGetMatrix(void)
 
 void Yn_SeaSetUvSpd(float x, float y)
 {
-    W3Obj *obj;
+    YnSeaWork *obj;
 
     obj = Yn_SeaGetWork();
     if (obj != 0) {
@@ -110,7 +116,7 @@ void Yn_SeaSetUvSpd(float x, float y)
 
 float *Yn_SeaGetUvSpd(void)
 {
-    W3Obj *obj;
+    YnSeaWork *obj;
 
     obj = Yn_SeaGetWork();
     if (obj != 0) {
@@ -119,9 +125,9 @@ float *Yn_SeaGetUvSpd(void)
     return 0;
 }
 
-void func_0019D258(void)
+void Yn_SeaWaveOn(void)
 {
-    W3Obj *obj;
+    YnSeaWork *obj;
 
     obj = Yn_SeaGetWork();
     if (obj != 0) {
@@ -129,9 +135,9 @@ void func_0019D258(void)
     }
 }
 
-void func_0019D288(void)
+void Yn_SeaWaveOff(void)
 {
-    W3Obj *obj;
+    YnSeaWork *obj;
 
     obj = Yn_SeaGetWork();
     if (obj != 0) {
@@ -178,13 +184,14 @@ void Yn_FPm173End(void)
 void Yn_BattleBegin(void)
 {
     if (g_pMainWork != 0) {
-        rcbgGuideBattleBegin(g_pMainWork->sub);
+        rcbgGuideBattleBegin(g_pMainWork->guide);
     }
 }
 
+/* Not a dummy: ends the battle state of the guide that Yn_BattleBegin started. */
 void Yn_Dummy(void)
 {
     if (g_pMainWork != 0) {
-        rcbgGuideBattleEnd(g_pMainWork->sub);
+        rcbgGuideBattleEnd(g_pMainWork->guide);
     }
 }

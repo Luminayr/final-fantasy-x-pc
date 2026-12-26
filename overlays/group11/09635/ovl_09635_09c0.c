@@ -1,17 +1,18 @@
-/* EE Battle-Effect Overlay: group 0x11, file 09635 (unique 0x01B009C0)
- * Load base: 0x01B00000, .text: 0x01B009C0..0x01B00A70 (1 function)
- */
+/* Effect 09635 (Hellbiter): waits until the effect data and the extra model 0x10AF are loaded, then starts the scene.
+ * The scene is shared with 09393, the other Hellbiter: up to three copies of the model, one for each target, strike
+ * their target twice, first only with a hit motion, then with the damage. This version darkens the screen before the
+ * strikes and brightens it again, but has no caster motion and no shake. */
 #include "common.h"
 
 #include "ovl_resident.h"
-extern void *D_01B00000[];
-extern int D_01B07500;
-extern int D_01B07504;
+extern void *g_overlay_header[];
+extern int g_effect_id;
+extern int g_ready_sent;
 
-void effect_run_camera_tasks(void);
-void effect_run_update_tasks(void);
+int effect_run_camera_tasks(void);
+int effect_run_update_tasks(void);
 int hellbiter_load_head_chr_poll(void);
-void hellbiter_scene_init(void);
+int hellbiter_scene_init(void);
 
 int hellbiter_ready_poll(void)
 {
@@ -24,15 +25,15 @@ int hellbiter_ready_poll(void)
     if (ready != 1) {
         return 0;
     }
-    if (D_01B07504 == 0) {
-        MsEffectReady(D_01B07500, 1);
-        D_01B07504 = ready;
+    if (g_ready_sent == 0) {
+        MsEffectReady(g_effect_id, 1);
+        g_ready_sent = ready;
     }
-    if (MsEffectMotionLevel(D_01B07500) <= 0) {
+    if (MsEffectMotionLevel(g_effect_id) <= 0) {
         return 0;
     }
     hellbiter_scene_init();
-    D_01B00000[3] = effect_run_camera_tasks;
-    D_01B00000[4] = effect_run_update_tasks;
+    g_overlay_header[3] = effect_run_camera_tasks;
+    g_overlay_header[4] = effect_run_update_tasks;
     return 0;
 }

@@ -1,174 +1,164 @@
+/* Effect 09606 (Death): the dying caster dissolves, in the same scene as 09293. This init starts the caster's
+ * motions, six particles, the sounds, a flash and the darkening of the picture, which goes back after 350 frames. A
+ * copy of the caster's model is then drawn that is transparent inside six growing spheres, until nothing is left. The
+ * tasks that move and draw all this every frame are in 09293/ovl_09293_01b01de0.c. */
+#include "ffx/types.h"
 #include "p8_motion.h"
-#include "color_track.h"
+#include "color_flash.h"
 #include "p8_effects.h"
 #include "p8_particle_setup.h"
 #include "vu0.h"
-
-typedef struct Ovl09606Fade {
-    u8 pad00[0x04];
-    float f04;
-    u8 pad08[0x0C];
-    float f14;
-    u8 pad18[0x28];
-} Ovl09606Fade;
+#include "p8_api.h"
 
 typedef union Ovl09606Vec {
     float f[4];
     u_long128 q;
 } Ovl09606Vec;
 
-extern u8 D_01B00040[];
-extern u8 D_01B00658[];
-extern const P8MotCmd D_01B006F0[];
-extern void shape_draw_work_reset_packet(P8Task *);
+extern PppPropOps g_particle_prop_ops[];
+extern P8SeqCmd g_caster_sound_cmds[];
+extern const P8MotCmd g_caster_motion_cmds[];
 extern void death_effect_update_task(P8Task *);
 extern void death_blade_spark_emitter_task(P8Task *);
-extern u8 death_sync_par_to_bone45_cb[];
-extern u8 death_aura_activate_cb[];
-extern P8Motion D_01B074B8;
-extern P8PObj D_01B07740[];
-extern ColorTrack D_01B07FE0;
-extern Ovl09606Fade D_01B08080[];
-extern P8SoundFollower D_01B08100;
-extern u8 *D_01B08160;
-extern u8 *D_01B08164;
-extern int D_01B08168;
-extern int D_01B0816C;
-extern P8PppMgr D_01B08170;
-extern u8 *D_01B081B0;
-extern u8 *D_01B081B4;
-extern u8 D_01B0D450[];
-extern u8 D_01BB6500[];
+extern void death_sync_par_to_bone45_cb(P8PObj *);
+extern void death_aura_activate_cb(P8PObj *);
+extern P8Motion g_caster_motion_seq;
+extern P8PObj g_death_particles[];
+extern ColorTrack g_screen_flash;
+extern P8Fade g_screen_fades[];
+extern P8SoundFollower g_caster_sound_follower;
+extern u8 *g_caster_mdc;
+extern u8 *g_shape_packet_buf;
+extern int g_dissolve_started;
+extern int g_dissolve_final_growth;
+extern P8PppMgr g_particle_mgr;
+extern u8 *g_particle_heap_buf;
+extern u8 *g_ppp_packet_buf;
+extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_work_mem[];
 
 void death_aura_nodes_init(void);
 void death_target_apply_tex_and_mdc(void);
-float effect_target_get_yaw(int a0);
-void effect_target_get_pos(int a0, float *a1, int a2);
-void effect_target_set_draw_en_effect(int a0, int a1);
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-void effect_set_map_color_mod(int a0);
-P8Task *effect_task_alloc(P8TaskFn);
-void effect_task_enqueue(P8Task *a0);
-void particle_mgr_init(void *a0, void *a1, void *a2, int a3);
-void *particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float a6);
-void simple_particle_pool_init(void *a0, int a1);
-void effect_color_flash_start(void *a0, int a1);
-void effect_screen_fade_gray_start(void *a0, int a1, int a2, float a3, float a4);
-void effect_sound_follower_start(P8SoundFollower *a0, void *a1, void *a2, int a3);
+
+/* Places in the work memory; the particle heap is at its start. */
+enum {
+    WORK_HEAP_SIZE = 0x40000,
+    WORK_PPP_PACKETS = WORK_HEAP_SIZE,
+    WORK_SHAPE_PACKETS = 0x140000,
+    WORK_CASTER_MDC = 0x150000,
+    WORK_SIMPLE_PARTICLES = 0x190000
+};
 
 int dissolve_death_alt_scene_init(void)
 {
-    u8 *base = D_01BB6500;
-    float v00[4];
-    float dir;
-    P8PppMgr *mgr;
-    P8PObj *p;
-    P8Task *t;
+    u8 *base = g_work_mem;
+    float casterPos[4];
+    float yaw;
+    P8PppMgr *manager;
+    P8PObj *particle;
+    P8Task *task;
 
-    D_01B081B0 = base;
-    D_01B081B4 = base + 0x40000;
-    D_01B08164 = base + 0x140000;
-    D_01B08160 = base + 0x150000;
+    g_particle_heap_buf = base;
+    g_ppp_packet_buf = base + WORK_PPP_PACKETS;
+    g_shape_packet_buf = base + WORK_SHAPE_PACKETS;
+    g_caster_mdc = base + WORK_CASTER_MDC;
 
-    mgr = &D_01B08170;
-    mgr->cfg = P8ParticleConfig(D_01B0D450, 0);
-    particle_mgr_init(mgr, D_01B00040, D_01B081B0, 0x40000);
+    manager = &g_particle_mgr;
+    manager->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
+    particle_mgr_init(manager, g_particle_prop_ops, g_particle_heap_buf, WORK_HEAP_SIZE);
 
-    effect_target_get_pos(-1, v00, 0);
-    dir = effect_target_get_yaw(-1);
+    effect_target_get_pos(-1, casterPos, 0);
+    yaw = effect_target_get_yaw(-1);
 
-    p = &D_01B07740[0];
-    particle_mgr_start(&D_01B08170, p, 3, 10, -1, 0, 0.06f);
-    MMI_COPY_VEC_A3(p->trans.f, v00);
-    p->rot.v.y = dir;
-    p->trans.f[1] -= 30.0;
+    /* after 10 and 35 frames the same particle twice, 30 units above the caster's place */
+    particle = &g_death_particles[0];
+    particle_mgr_start(&g_particle_mgr, particle, 3, 0.06f, 10, -1, 0);
+    MMI_COPY_VEC_A3(particle->trans.f, casterPos);
+    particle->rot.v.y = yaw;
+    particle->trans.f[1] -= 30.0;
 
-    p = &D_01B07740[1];
-    particle_mgr_start(&D_01B08170, p, 3, 35, -1, 0, 0.06f);
-    MMI_COPY_VEC_A3(p->trans.f, v00);
-    p->rot.v.y = dir;
-    p->trans.f[1] -= 30.0;
+    particle = &g_death_particles[1];
+    particle_mgr_start(&g_particle_mgr, particle, 3, 0.06f, 35, -1, 0);
+    MMI_COPY_VEC_A3(particle->trans.f, casterPos);
+    particle->rot.v.y = yaw;
+    particle->trans.f[1] -= 30.0;
 
-    p = &D_01B07740[2];
-    particle_mgr_start(&D_01B08170, p, 1, 98, 0, death_sync_par_to_bone45_cb, 0.6f);
-    p->offset.v.x += 500.0f;
+    /* after 98 frames one at bone 69 */
+    particle = &g_death_particles[2];
+    particle_mgr_start(&g_particle_mgr, particle, 1, 0.6f, 98, 0, death_sync_par_to_bone45_cb);
+    particle->offset.v.x += 500.0f;
 
-    p = &D_01B07740[3];
-    particle_mgr_start(&D_01B08170, p, 4, 118, -1, 0, 0.03f);
-    MMI_COPY_VEC_A3(p->trans.f, v00);
-    p->rot.v.y = dir;
-    p->trans.f[1] -= 10.0f;
-    p->offset.v.z -= 20.0f;
+    /* after 118 and 168 frames two more above his place */
+    particle = &g_death_particles[3];
+    particle_mgr_start(&g_particle_mgr, particle, 4, 0.03f, 118, -1, 0);
+    MMI_COPY_VEC_A3(particle->trans.f, casterPos);
+    particle->rot.v.y = yaw;
+    particle->trans.f[1] -= 10.0f;
+    particle->offset.v.z -= 20.0f;
 
-    p = &D_01B07740[4];
-    particle_mgr_start(&D_01B08170, p, 5, 168, -1, 0, 0.52f);
-    MMI_COPY_VEC_A3(p->trans.f, v00);
-    p->rot.v.y = dir;
-    p->trans.f[1] -= 20.0f;
-    p->offset.v.z -= 5.0f;
+    particle = &g_death_particles[4];
+    particle_mgr_start(&g_particle_mgr, particle, 5, 0.52f, 168, -1, 0);
+    MMI_COPY_VEC_A3(particle->trans.f, casterPos);
+    particle->rot.v.y = yaw;
+    particle->trans.f[1] -= 20.0f;
+    particle->offset.v.z -= 5.0f;
 
-    p = &D_01B07740[5];
-    particle_mgr_start(&D_01B08170, p, 2, 208, 0, death_aura_activate_cb, 0.32f);
-    MMI_COPY_VEC_A3(p->trans.f, v00);
-    p->rot.v.y = dir;
-    p->trans.f[1] -= 12.0f;
-    p->offset.v.z -= 7.0f;
+    /* after 208 frames the last one; with it he begins to dissolve */
+    particle = &g_death_particles[5];
+    particle_mgr_start(&g_particle_mgr, particle, 2, 0.32f, 208, 0, death_aura_activate_cb);
+    MMI_COPY_VEC_A3(particle->trans.f, casterPos);
+    particle->rot.v.y = yaw;
+    particle->trans.f[1] -= 12.0f;
+    particle->offset.v.z -= 7.0f;
 
     death_target_apply_tex_and_mdc();
     effect_target_set_draw_en_effect(-1, 1);
     death_aura_nodes_init();
 
-    D_01B08168 = 0;
-    D_01B0816C = 0;
+    g_dissolve_started = 0;
+    g_dissolve_final_growth = 0;
 
-    effect_sound_follower_start(&D_01B08100, D_01B0D450, D_01B00658, 1);
-    D_01B08100.target = -1;
+    effect_sound_follower_start(&g_caster_sound_follower, &g_effect_oef2_data, g_caster_sound_cmds, 1);
+    g_caster_sound_follower.target = -1;
 
-    D_01B07FE0.start[2] = 0x40;
-    D_01B07FE0.start[1] = 0x40;
-    D_01B07FE0.start[0] = 0x40;
-    D_01B07FE0.start[3] = 0x80;
-    D_01B07FE0.end[0] = 0x40;
-    D_01B07FE0.end[1] = 0x40;
-    D_01B07FE0.end[2] = 0x40;
-    D_01B07FE0.end[3] = 0;
-    D_01B07FE0.delay = 0;
-    D_01B07FE0.blend = 0x48;
-    D_01B07FE0.fix = 0;
-    effect_color_flash_start(&D_01B07FE0, 0x18);
+    /* a flash in the first 24 frames; the picture gets dark in 90 and light again in 90 from frame 350 on */
+    set_flash(&g_screen_flash, 0x40, 0x80, 0, 0);
+    effect_color_flash_start(&g_screen_flash, 0x18);
 
-    effect_screen_fade_gray_start(&D_01B08080[0], 0x5A, 0, 1.0f, 0.45f);
-    D_01B08080[0].f14 = 0.5f;
-    effect_screen_fade_gray_start(&D_01B08080[1], 0x5A, 0x15E, 0.45f, 1.0f);
-    D_01B08080[1].f04 = 0.5f;
+    effect_screen_fade_gray_start(&g_screen_fades[0], 1.0f, 0.45f, 0x5A, 0);
+    g_screen_fades[0].end[1] = 0.5f;
+    effect_screen_fade_gray_start(&g_screen_fades[1], 0.45f, 1.0f, 0x5A, 0x15E);
+    g_screen_fades[1].start[1] = 0.5f;
 
     effect_set_map_color_mod(1);
-    effect_motion_seq_init(-1, &D_01B074B8, D_01B006F0);
+    effect_motion_seq_init(-1, &g_caster_motion_seq, g_caster_motion_cmds);
 
-    t = effect_task_alloc(shape_draw_work_reset_packet);
-    t->group = 1;
-    effect_task_enqueue(t);
+    task = effect_task_alloc(shape_draw_work_reset_packet);
+    task->group = 1;
+    effect_task_enqueue(task);
 
-    t = effect_task_alloc(death_blade_spark_emitter_task);
-    t->arg.half[0] = 0;
-    t->arg.half[1] = 0x19;
-    effect_task_enqueue(t);
+    /* sparks at the blade, a large and three small ones a frame: for 24 frames from the start, 25 from frame 60, 11
+     * from frame 105 */
+    task = effect_task_alloc(death_blade_spark_emitter_task);
+    task->arg.half[0] = 0;
+    task->arg.half[1] = 0x19;
+    effect_task_enqueue(task);
 
-    t = effect_task_alloc(death_blade_spark_emitter_task);
-    t->arg.half[0] = 0x3C;
-    t->arg.half[1] = 0x1A;
-    effect_task_enqueue(t);
+    task = effect_task_alloc(death_blade_spark_emitter_task);
+    task->arg.half[0] = 0x3C;
+    task->arg.half[1] = 0x1A;
+    effect_task_enqueue(task);
 
-    t = effect_task_alloc(death_blade_spark_emitter_task);
-    t->arg.half[0] = 0x69;
-    t->arg.half[1] = 0x0C;
-    effect_task_enqueue(t);
+    task = effect_task_alloc(death_blade_spark_emitter_task);
+    task->arg.half[0] = 0x69;
+    task->arg.half[1] = 0x0C;
+    effect_task_enqueue(task);
 
-    simple_particle_pool_init(base + 0x190000, 0x100);
+    simple_particle_pool_init(base + WORK_SIMPLE_PARTICLES, 0x100);
 
-    t = effect_task_alloc(death_effect_update_task);
-    t->group = 2;
-    effect_task_enqueue(t);
+    task = effect_task_alloc(death_effect_update_task);
+    task->group = 2;
+    effect_task_enqueue(task);
 
     return 0;
 }

@@ -1,5 +1,8 @@
 /* tu_058 0x12dd60-0x12f2f8: low; unk_12DD60 (config/tu_map.tsv) */
-/* Field-script opcode handlers (module name unknown; no source-file string found). See ffx/w1.h. */
+/* Atel script functions of table 0, which the script interpreter calls by opcode. The main groups: 3D sounds at a
+ * point or at an actor (played by atel_135E88.c), 2D sprites made from event textures, the affection values and event
+ * bits in the save data, and gil. The last functions open a message window in which the player enters a number, and
+ * return that number. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_misc_ext.h"
@@ -18,7 +21,7 @@ int Native_0105_MusicWaitLoaded_Poll(void)
     if (r != 0) {
         r = 0;
     } else {
-        r = 5;
+        r = ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
     }
     return r;
 }
@@ -35,7 +38,7 @@ int Native_0106_Snd3dSetVar(Actor *a, AtelOpState *op, ScriptCtx *ctx)
     int k = AtelPopStackInteger(a, ctx);
     Snd3dWork *r;
 
-    o = (sptr)AtelGetRealVarAdrs(a, o); /* DEBT(CAST): reuse the offset register for the resolved sound parameters across the slot lookup. */
+    o = (sptr)AtelGetRealVarAdrs(a, o); /* DEBT(CAST): the operand variable also holds its resolved address, 14 off with two variables */
     r = AtelGetSnd3dWork(k);
     r->sep = v;
     r->param = (Snd3dParam *)o;
@@ -183,7 +186,7 @@ s32 Native_0116_WorkerQueueOneCycle(Actor *a, AtelOpState *op, ScriptCtx *ctx)
     s32 v = AtelPopStackInteger(a, ctx);
     Actor *e = AtelGetBasicWork(v);
 
-    e->flags34.bits.queuedCycles = 1;
+    e->flags34.b.queuedCycles = 1;
     return v;
 }
 
@@ -192,7 +195,7 @@ s32 Native_0118_WorkerQueueTwoCycles(Actor *a, AtelOpState *op, ScriptCtx *ctx)
     s32 v = AtelPopStackInteger(a, ctx);
     Actor *e = AtelGetBasicWork(v);
 
-    e->flags34.bits.queuedCycles = 2;
+    e->flags34.b.queuedCycles = 2;
     return v;
 }
 
@@ -201,8 +204,8 @@ s32 Native_0117_WorkerQueueCyclePropagate(Actor *a, AtelOpState *op, ScriptCtx *
     s32 v = AtelPopStackInteger(a, ctx);
     Actor *e = AtelGetBasicWork(v);
 
-    e->flags34.bits.propagateCycle = 1;
-    e->flags34.bits.queuedCycles = 1;
+    e->flags34.b.propagateCycle = 1;
+    e->flags34.b.queuedCycles = 1;
     return v;
 }
 
@@ -251,7 +254,7 @@ int Native_011a_LoadEventTexList(Actor *a, AtelOpState *op, ScriptCtx *ctx)
     texture = AtelPopStackInteger(a, ctx);
     size = AtelPopStackInteger(a, ctx);
     buffer = AtelPopStackInteger(a, ctx);
-    texture = (sptr)AtelGetRealVarAdrs(a, texture); /* DEBT(CAST): reuse the operand register until the buffer is resolved */
+    texture = (sptr)AtelGetRealVarAdrs(a, texture); /* DEBT(CAST): the operand variable also holds its resolved address, 6 off with two variables */
     AtelSetupShape(AtelGetRealVarAdrs(a, buffer), size, (struct OpTim2 *)texture);
     return 1;
 }

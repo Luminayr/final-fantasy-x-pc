@@ -1,41 +1,43 @@
+/* Effect 09478 (Zanmato): scales a matrix, and moves an angle by a full turn so that it lies next to another one. */
 #include "common.h"
+#include "p8_math.h"
 
-extern void fn_002dd998(void *, void *, float);
+extern void sceVu0ScaleVectorXYZ(void *, void *, float);
 
-void mtx_scale_xyz(u8 *a0, float f12) {
-    fn_002dd998(a0, a0, f12);
-    fn_002dd998(a0 + 16, a0 + 16, f12);
-    fn_002dd998(a0 + 32, a0 + 32, f12);
+void mtx_scale_xyz(u8 *mtx, float scale) {
+    sceVu0ScaleVectorXYZ(mtx, mtx, scale);
+    sceVu0ScaleVectorXYZ(mtx + 16, mtx + 16, scale);
+    sceVu0ScaleVectorXYZ(mtx + 32, mtx + 32, scale);
 }
 
-float angle_unwrap_signed(float a, float b) {
-    if (a < 0.0f) {
-        if (b > 0.0f && b - a > 3.1415927410125732f) {
-            b = -3.1415927410125732f - (3.1415927410125732f - b);
+float angle_unwrap_signed(float reference, float angle) {
+    if (reference < 0.0f) {
+        if (angle > 0.0f && angle - reference > PI) {
+            angle = -PI - (PI - angle);
         }
-    } else if (b < 0.0f) {
-        if (a - b > 3.1415927410125732f) {
-            b = (b + 3.1415927410125732f) + 3.1415927410125732f;
+    } else if (angle < 0.0f) {
+        if (reference - angle > PI) {
+            angle = (angle + PI) + PI;
         }
     }
-    return b;
+    return angle;
 }
 
-float angle_unwrap_near(float a, float b) {
-    if (b < a) {
-        a -= b;
-        if (a > 3.1415927410125732f) {
-            a = b + 6.2831854820251465f;
+float angle_unwrap_near(float reference, float angle) {
+    if (angle < reference) {
+        reference -= angle;
+        if (reference > PI) {
+            reference = angle + TWO_PI;
         } else {
-            a = b;
+            reference = angle;
         }
     } else {
-        a = b - a;
-        if (a > 3.1415927410125732f) {
-            a = b - 6.2831854820251465f;
+        reference = angle - reference;
+        if (reference > PI) {
+            reference = angle - TWO_PI;
         } else {
-            a = b;
+            reference = angle;
         }
     }
-    return a;
+    return reference;
 }

@@ -1,79 +1,44 @@
-/* 09524 camera/effect setup (268 B). */
-
-#include "common.h"
-
+/* Effect 09524: turns the second and the third light of the characters to fixed directions and sets them to double
+ * strength, with the ambient light at zero. All three then fade to black within 5 frames. */
 #include "ovl_vec.h"
-typedef struct {
-    float cur[4];
-    float start[4];
-    float end[4];
-    int timer;
-    int duration;
-    u8 pad38[0x8];
-} LightSlot9524_09524_0ba0;
+#include "light_mgr.h"
+#include "p8_api.h"
 
-typedef struct {
-    LightSlot9524_09524_0ba0 dir[3];
-    LightSlot9524_09524_0ba0 col[4];
-} Light9524_09524_0ba0;
-
-extern Light9524_09524_0ba0 g_75d0;
-extern void effect_light_mgr_set_dir(Light9524_09524_0ba0 *, int, float *, int);
-extern void effect_light_mgr_set_color(Light9524_09524_0ba0 *, int, float *, int);
+extern LightMgr g_light_mgr;
 
 void baaj_spark_multi_light_cb(void)
 {
-    Vec4 v0;
-    Vec4 v1;
+    Vec4 pitch_yaw;
+    Vec4 color;
+    /* DEBT(FAKE): keeps the zero in a register; with 0.0f in its places 16 instructions
+     * off, in chains a = b = 0.0f 17 to 24 */
     float zero = 0.0f;
-    Light9524_09524_0ba0 *l = &g_75d0;
-    float *vp;
-    float two;
+    LightSlot *light;
 
-    {
-        float f = -2.3911011f;
-        Light9524_09524_0ba0 *a0_ = l;
-        v0.x = zero;
-        v0.y = f;
-        effect_light_mgr_set_dir(a0_, 1, &v0.x, 1);
-    }
+    pitch_yaw.x = zero;
+    pitch_yaw.y = -2.3911011f;
+    effect_light_mgr_set_dir(&g_light_mgr, 1, &pitch_yaw.x, 1);
 
-    v0.x = zero;
-    v0.y = 1.7453293f;
-    effect_light_mgr_set_dir(l, 2, &v0.x, 1);
+    pitch_yaw.x = zero;
+    pitch_yaw.y = 1.7453293f;
+    effect_light_mgr_set_dir(&g_light_mgr, 2, &pitch_yaw.x, 1);
 
-    two = 2.0f;
-    {
-        LightSlot9524_09524_0ba0 *s = &l->col[1];
-        vp = &v1.x;
-        {
-            Light9524_09524_0ba0 *a0_ = l;
-            l->col[1].cur[0] = two;
-            {
-                float *a2_ = vp;
-                s->cur[1] = two;
-                {
-                    int a1_ = 1;
-                    s->cur[2] = two;
-                    {
-                        int a3_ = 5;
-                        l->col[2].cur[0] = two;
-                        s = &l->col[2];
-                        s->cur[1] = two;
-                        s->cur[2] = two;
-                        l->col[3].cur[0] = zero;
-                        s = &l->col[3];
-                        s->cur[1] = zero;
-                        s->cur[2] = zero;
-                        v1.x = zero;
-                        v1.y = zero;
-                        v1.z = zero;
-                        effect_light_mgr_set_color(a0_, a1_, a2_, a3_);
-                    }
-                }
-            }
-        }
-        effect_light_mgr_set_color(l, 2, vp, 5);
-        effect_light_mgr_set_color(l, 3, vp, 5);
-    }
+    light = &g_light_mgr.col[1];
+    light->cur[0] = 2.0f;
+    light->cur[1] = 2.0f;
+    light->cur[2] = 2.0f;
+    light = &g_light_mgr.col[2];
+    light->cur[0] = 2.0f;
+    light->cur[1] = 2.0f;
+    light->cur[2] = 2.0f;
+    light = &g_light_mgr.col[3];
+    light->cur[0] = zero;
+    light->cur[1] = zero;
+    light->cur[2] = zero;
+    color.x = zero;
+    color.y = zero;
+    color.z = zero;
+    effect_light_mgr_set_color(&g_light_mgr, 1, &color.x, 5);
+    effect_light_mgr_set_color(&g_light_mgr, 2, &color.x, 5);
+    effect_light_mgr_set_color(&g_light_mgr, 3, &color.x, 5);
 }

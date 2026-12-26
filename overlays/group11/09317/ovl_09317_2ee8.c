@@ -1,20 +1,11 @@
-#include "ego.h"
+#include "scene.h"
+#include "ego_init.h"
 
-typedef struct {
-    EgoTask task;
-    unsigned int state;
-    u8 pad1C[0x20];
-    int timer;
-} Ovl9317Ctx;
-
-extern void EgoListItm_unlink(EgoListItm **);
 
 void double_reaper_delay_unlink_task(EgoTaskCall *arg)
 {
-    Ovl9317Ctx *ctx = (Ovl9317Ctx *)arg->context;
-    EgoListItm *m_end;
+    DoubleReaperDelayWork *ctx = (DoubleReaperDelayWork *)arg->context;
 
-top:
     switch (ctx->state) {
     case 0:
         ctx->timer = 0x5A;
@@ -25,10 +16,10 @@ top:
             break;
         }
         ctx->state = 10000;
-        goto top; /* DEBT(GOTO): preserve ee-gcc CFG */
+        double_reaper_delay_unlink_task(arg);
+        return;
     case 10000:
-        m_end = &arg->task->link;
-        EgoListItm_unlink(&m_end);
+        ego_task_unlink(arg->task);
         break;
     }
     ctx->timer -= 1;

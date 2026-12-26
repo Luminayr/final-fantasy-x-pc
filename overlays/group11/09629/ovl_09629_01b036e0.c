@@ -1,125 +1,106 @@
 #include "common.h"
 
 #include "ovl_resident.h"
-typedef struct Obj36E0 {
-    float v00[4];             /* 0x00 */
-    float pad10[4];           /* 0x10 */
-    float v20[4];             /* 0x20 (32) */
-    float v30[4];             /* 0x30 (48) */
-    float v40[4];             /* 0x40 (64) */
-    float v50[4];             /* 0x50 (80) */
-    float v60[4];             /* 0x60 (96) */
-    float v70[4];             /* 0x70 (112) */
-    float v80[4];             /* 0x80 (128) */
-    float v90[4];             /* 0x90 (144) */
-    float vA0[4];             /* 0xA0 (160) */
-    float fB0;                /* 0xB0 (176) */
-    float fB4;                /* 0xB4 (180) */
-    u8 padB8[0x18];           /* 0xB8 */
-    u32 state;                /* 0xD0 (208) */
-    s32 timer;                /* 0xD4 (212) */
-    s32 count;                /* 0xD8 (216) */
-} Obj36E0;
+#include "light_pulse.h"
 
-typedef struct Ctx36E0 {
-    void *p00;
-    Obj36E0 *obj;
-} Ctx36E0;
-
-extern void EgoListItm_unlink(void *);
 extern void Sg_LightSetColor(s32, float *);
 extern void sceVu0InterVector(float *, float *, float *, float);
 extern s32 Sg_LightSetDir(s32, float *);
 
-void draws_sword_light_pulse_task(Ctx36E0 *ctx)
+/* ego_task_unlink with the task in a struct: its store stays behind the float stores in front of the call. */
+static __inline__ void unlink_task(EgoTask *task)
 {
-    float tmp[4];             /* sp+0x00 */
-    void *msg;                /* sp+0x10 */
-    Obj36E0 *o = ctx->obj;
+    struct { EgoTask *task; } m;
+    m.task = task;
+    EgoListItm_unlink(&m);
+}
+
+void draws_sword_light_pulse_task(EgoTaskCall *call)
+{
+    float value[4];
+    LightPulse *pulse = call->context;
 
 retry:
-    switch (o->state) {
-    case 0:
-        o->count = 2;
-        o->state++;
-    case 1:
-        o->fB0 += 0.2f;
-        if (o->fB0 >= 1.0f) {
-            o->fB0 = 1.0f;
-            o->state++;
+    switch (pulse->state) {
+    case LIGHT_PULSE_START:
+        pulse->pulses = 2;
+        pulse->state++;
+    case LIGHT_PULSE_RISES:
+        pulse->ambientBlend += 0.2f;
+        if (pulse->ambientBlend >= 1.0f) {
+            pulse->ambientBlend = 1.0f;
+            pulse->state++;
         }
         break;
-    case 2:
-        o->fB0 -= 0.05f;
-        if (o->fB0 <= 0.0f) {
-            o->fB0 = 0.0f;
-            if (o->count-- != 0) {
-                o->state = 1;
+    case LIGHT_PULSE_FALLS:
+        pulse->ambientBlend -= 0.05f;
+        if (pulse->ambientBlend <= 0.0f) {
+            pulse->ambientBlend = 0.0f;
+            if (pulse->pulses-- != 0) {
+                pulse->state = LIGHT_PULSE_RISES;
             } else {
-                o->state = 50;
-                goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+                pulse->state = LIGHT_PULSE_CHANGE;
+                goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
             }
         }
         break;
-    case 50:
-        o->state = 51;
-    case 51:
+    case LIGHT_PULSE_CHANGE:
+        pulse->state = LIGHT_PULSE_CHANGES;
+    case LIGHT_PULSE_CHANGES:
         {
-            float d = 0.02f;
-            o->fB4 += d;
-            o->fB0 += d;
-            if (o->fB4 >= 1.0f) {
-                o->fB0 = 1.0f;
-                o->fB4 = 1.0f;
-                o->state = 10;
-                goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+            float step = 0.02f;
+            pulse->lightBlend += step;
+            pulse->ambientBlend += step;
+            if (pulse->lightBlend >= 1.0f) {
+                pulse->ambientBlend = 1.0f;
+                pulse->lightBlend = 1.0f;
+                pulse->state = LIGHT_PULSE_HOLD;
+                goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
             }
         }
         break;
-    case 10:
-        o->timer = 240;
-        o->state = 11;
-    case 11:
-        if (o->timer <= 0) {
-            o->state = 10000;
-            goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+    case LIGHT_PULSE_HOLD:
+        pulse->timer = 240;
+        pulse->state = LIGHT_PULSE_HOLDS;
+    case LIGHT_PULSE_HOLDS:
+        if (pulse->timer <= 0) {
+            pulse->state = LIGHT_PULSE_RESTORES;
+            goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 10000:
+    case LIGHT_PULSE_RESTORES:
         {
-            float d = 0.02f;
-            o->fB4 -= d;
-            o->fB0 -= d;
-            if (o->fB4 <= 0.0f) {
-                *(volatile float *)&o->fB4 = 0.0f;
-                *(volatile float *)&o->fB0 = 0.0f;
-                msg = ctx->p00;
-                EgoListItm_unlink(&msg);
-                o->state = 20000;
+            float step = 0.02f;
+            pulse->lightBlend -= step;
+            pulse->ambientBlend -= step;
+            if (pulse->lightBlend <= 0.0f) {
+                pulse->lightBlend = pulse->ambientBlend = 0.0f;
+                unlink_task(call->task);
+                pulse->state = LIGHT_PULSE_FINISHED;
             }
         }
         break;
     }
 
-    sceVu0ScaleVector(tmp, o->v20, o->fB0);
-    sceVu0AddVector(tmp, o->v00, tmp);
-    Sg_LightSetColor(3, tmp);
+    sceVu0ScaleVector(value, pulse->ambientDelta, pulse->ambientBlend);
+    sceVu0AddVector(value, pulse->ambientColor, value);
+    Sg_LightSetColor(3, value);
 
-    sceVu0ScaleVector(tmp, o->v40, o->fB4);
-    sceVu0AddVector(tmp, o->v30, tmp);
-    Sg_LightSetColor(2, tmp);
+    sceVu0ScaleVector(value, pulse->light2Delta, pulse->lightBlend);
+    sceVu0AddVector(value, pulse->light2Color, value);
+    Sg_LightSetColor(2, value);
 
-    sceVu0ScaleVector(tmp, o->vA0, o->fB4);
-    sceVu0AddVector(tmp, o->v90, tmp);
-    Sg_LightSetColor(1, tmp);
+    sceVu0ScaleVector(value, pulse->light1Delta, pulse->lightBlend);
+    sceVu0AddVector(value, pulse->light1Color, value);
+    Sg_LightSetColor(1, value);
 
-    sceVu0ScaleVector(tmp, o->v80, o->fB4);
-    sceVu0AddVector(tmp, o->v70, tmp);
-    Sg_LightSetColor(0, tmp);
+    sceVu0ScaleVector(value, pulse->light0Delta, pulse->lightBlend);
+    sceVu0AddVector(value, pulse->light0Color, value);
+    Sg_LightSetColor(0, value);
 
-    sceVu0InterVector(tmp, o->v60, o->v50, o->fB4);
-    sceVu0Normalize(tmp, tmp);
-    Sg_LightSetDir(2, tmp);
+    sceVu0InterVector(value, pulse->light2EndDir, pulse->light2StartDir, pulse->lightBlend);
+    sceVu0Normalize(value, value);
+    Sg_LightSetDir(2, value);
 
-    o->timer--;
+    pulse->timer--;
 }

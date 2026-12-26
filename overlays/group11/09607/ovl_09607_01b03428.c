@@ -1,14 +1,8 @@
+/* Effect 09607 (Hellfire): the caster holds the slab, small particles at bones 0x92 and 0xA3; then it flies off. */
 #define JOINT_COUNT 2
 #define LOWERED_ORIGIN
 #define PARTICLE_SCENE ParticleScene9607
-#define EFFECT D_01B0BC98
-#define RESOURCES D_01B0BB70
-#define GET_ANIMATION particle_mgr_get_shape_anim
-#define GET_HEIGHT effect_target_get_ground_y
-#define GET_JOINT effect_target_get_bone_pos
-#define ROTATE_MATRIX mtx_rot_zxy
-#define ALLOC_SLOT animated_particle_pool_alloc
-#define PLAY_SHAPE shape_player_init
-#define EMIT_JOINT func_01B03428
-#define ANIMATION_ID 9
+#define EMIT_JOINT hellfire_slab_emitter_hold_step
+#define ANIMATION_ID HELLFIRE_SPRITE_LIMB_SPARK
+#include "hellfire_particles.h"
 #include "../../emit_joint_slots.inc.c"

@@ -1,4 +1,8 @@
 /* tu_012 0x10de98-0x10ea50: low; ~Sg (config/tu_map.tsv) */
+/* Two unrelated parts. The first sends GS drawing packets: code builds them in one half of the scratchpad, and
+ * SendSpadToMFIFO copies them by DMA into a 2 MB ring buffer that VIF1 reads, then switches to the other half; the
+ * map and character drawing uses it. The second, Ch_EffectPacketCreateMain, goes through the parts of a character
+ * model and stores its materials, textures and triangles as a packet for effects. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -171,7 +175,7 @@ void Sg_MFIFOSync(void)
     if (cnt == 0) {
         *(volatile s32 *)EE_ADDR(0x10003C10) = 9; /* volatile: VIF1_FBRST (HW MMIO) */
         ((struct { s32 x; } *)EE_ADDR(0x10009000))->x &= ~0x100;
-        DebugPrintf(g_SgVifResetFmt, D_00307F2C);
+        DebugPrintf(g_SgVifResetFmt, g_SgFrameCount);
     }
     *(volatile s32 *)EE_ADDR(0x1000E000) &= ~0xC; /* volatile: DMA D_CTRL (HW MMIO) */
 }
@@ -219,7 +223,7 @@ void Ch_EffectPacketCreateMain(ChrEnt *arg)
     prev[1] = 0xFF;
     prev[2] = 0xFF;
     prev[0] = 0xFF;
-    func_00123878(arg->positions, arg->normals);
+    sg_setvtex_and_normal(arg->positions, arg->normals);
     for (i = 0; i < hdr->partCount; i++, sub++) {
         if (prev[1] != sub->material) {
             prev[1] = sub->material;

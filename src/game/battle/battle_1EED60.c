@@ -1,4 +1,8 @@
 /* tu_215 0x1ea000-0x1ef4e8: low; unk_1EA000 (config/tu_map.tsv) */
+/* ATEL script functions of the battle group (0x70xx and 0x71xx) that start visual effects on a character: normal and
+ * hit effects, critical hits, the weapon afterimage and the bind effect. They also start magic effects and wait until
+ * the normal effects of a character are over. The first four do other work: two read the result of Wakka's overdrive
+ * reels, one forces the camera at the end of an action, one returns the number of Doublecast actions. */
 #include "common.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
@@ -58,7 +62,7 @@ int Native_7017_btlSetNormalEffect(Actor *a, AtelOpState *op, ScriptCtx *ctx)
     int id = *AtelGetBattleIdAdrs2(a);
 
     if (MsSetChrEffect(id, y, 7, x, 1) != 0) {
-        MsGetChr(id)->fAD2++;
+        MsGetChr(id)->normalEffectCount++;
     }
     return 0;
 }
@@ -79,7 +83,7 @@ int Native_7083_btlSetAfterImage(Actor *a, AtelOpState *op, ScriptCtx *ctx)
 
     AtelPopStackInteger(a, ctx);
     c = MsGetChr(*AtelGetBattleIdAdrs2(a));
-    if (n > 0 && c->fAD5 != 0 && c->afterimageId == 0) {
+    if (n > 0 && c->afterimageAllowed != 0 && c->afterimageId == 0) {
         v = op_et_weapon_afterimage(c->chr, 0, 0, 0, 0, 0, 0);
         if (v != 0) {
             c->afterimageId = v;
@@ -118,7 +122,7 @@ int Native_70d3_btlSetNomEff(Actor *a, AtelOpState *unused, ScriptCtx *ctx)
 
     i = Battle_FirstSelectedActor(*AtelGetBattleIdAdrs2(a), i, 0, 1);
     if (MsSetChrEffect(i, y, 7, x, 1) != 0) {
-        MsGetChr(i)->fAD2++;
+        MsGetChr(i)->normalEffectCount++;
     }
     return 0;
 }
@@ -159,7 +163,7 @@ int Native_705d_btlSetBindEffect(Actor *a, AtelOpState *op, ScriptCtx *ctx)
     AtelPopStackInteger(a, ctx);
     AtelPopStackInteger(a, ctx);
     id = *AtelGetBattleIdAdrs2(a);
-    MsGetChr(id)->f36 = 1;
+    MsGetChr(id)->bindEffectRequested = 1;
     return id;
 }
 
@@ -173,7 +177,7 @@ int Native_7020_btlCheckStartEffect(Actor *a)
 {
     int id = *AtelGetBattleIdAdrs2(a);
 
-    return id == 255 ? 0 : MsCheckStartEffect(id, MsGetChr(id)->fA80);
+    return id == 255 ? 0 : MsCheckStartEffect(id, MsGetChr(id)->targets);
 }
 
 int Native_7040_btlMagicStart(Actor *a, AtelOpState *op, ScriptCtx *ctx)
@@ -192,9 +196,9 @@ int Native_7041_btlMagicEnd(Actor *a)
 
 int Native_7051_btlWaitNormalEffect(Actor *ctx)
 {
-    int r = 5;
+    int r = ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
 
-    if (MsGetChr(*AtelGetBattleIdAdrs2(ctx))->fAD2 != 0) {
+    if (MsGetChr(*AtelGetBattleIdAdrs2(ctx))->normalEffectCount != 0) {
         r = 0;
     }
     return r;

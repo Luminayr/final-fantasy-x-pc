@@ -4,6 +4,7 @@
 
 #include "particle_emit_types.h"
 #include "particle_shake.h"
+#include "p8_effects.h"
 #include "p8_motion.h"
 #include "mdc_draw.h"
 #include "vu0.h"
@@ -27,7 +28,7 @@ struct ParticleModel {
     float position[4];
     float scale[4];
     u8 padF0[0x10];
-    void (*onEvent)(void);
+    ParticleModelUpdate onEvent;
     ParticleModelUpdate update;
     u8 pad108[0x10];
     s32 frame;
@@ -71,7 +72,7 @@ typedef struct {
     ParticleModel startModel;
     u8 pad130[0x390];
     ParticleModel groundModel;
-    ParticleModel sourceModel;
+    ParticleModel groundHighModel;
     ParticleModel burstModel;
     u8 pad850[0x130];
     ParticleModel model;
@@ -79,7 +80,7 @@ typedef struct {
     ParticleModel targetModels[24]; /* Three staggered instances per target. */
     ParticleModel pair[2];
     u8 transform[0x30];
-    float sourceCopy[4];
+    float transformPosition[4];
     float facing[4];
     float source[4];
     float start[4];
@@ -119,13 +120,13 @@ typedef struct {
     u8 pad11D0[0x260];
     float transform[4][4];
     float facing[4];
-    float front[4];
+    float startPlace[4];        /* of the caster: 48 units before the middle of the map, seen from him */
     float groundCopy[4];
     float ground[4];
     float origin[4];
     float offsetPoint[4];
     u8 pad14D0[0x10];
-    float rear[4];
+    float stancePlace[4];       /* 20 units behind the middle of the map: the caster moves forward to it */
     u8 pad14F0[0x20];
     ModelParticleBounds bounds;
     u8 pad1530[0x320];
@@ -138,7 +139,9 @@ typedef struct {
     ParticleShake shakes[8];
     u8 pad2DE4[0xC];
     u8 effect[0x10];
-    u8 pad2E00[0x80];
+    u8 pad2E00[0x30];
+    P8Fade fade;                /* 0x2E30 */
+    u8 pad2E70[0x10];
     Burst impact;
     u8 pad2FA8[0x18];
     Burst burst;
@@ -216,14 +219,6 @@ typedef struct {
     int acknowledged;
 } ParticleScene9351;
 
-static inline void BindSecondBeamModel(ParticleModel *model, ParticleModelUpdate update)
-{
-
-    s32 joint = 0x37;
-    model->update = update;
-    model->arg.value = joint;
-}
-
 static inline void SetImpactShake(ParticleShake *shake)
 {
     shake->curve[0][0] = 1.5f;
@@ -250,9 +245,9 @@ static inline void SetImpactBurst(Burst *impact, int timer)
     impact->end = 0.0f;
 }
 
-static inline void RestoreParticleSource(ParticleScene9607 *scene)
+static inline void PlaceCasterAtSource(ParticleScene9607 *scene)
 {
-    MMI_COPY_VEC_A3(scene->sourceCopy, scene->source);
+    MMI_COPY_VEC_A3(scene->transformPosition, scene->source);
 }
 
 #endif

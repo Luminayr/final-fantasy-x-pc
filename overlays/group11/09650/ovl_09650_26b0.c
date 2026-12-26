@@ -1,77 +1,54 @@
+/* Overlay 09650: Diamond Dust (short), small effects that the script calls: gray fades of the picture, color and
+ * standstill of the targets in the ice, and the spark at the hand that snaps its fingers. */
 #include "common.h"
 #include "ovl_resident.h"
+#include "scene.h"
+#include "effect_target_table.h"
+#include "p8_api.h"
+#include "p8_math.h"
 
-typedef struct {
-    int w00;
-    int count;
-} Info968;
-
-typedef struct {
-    u8 pad00[0xC0];
-    float fC0;
-    float fC4;
-    u8 padC8[0x08];
-    float vecD0[4];
-} Sub720_09650_26b0;
-
-typedef struct {
-    u8 pad00[0x720];
-    Sub720_09650_26b0 sub720;
-    u8 pad800[0x5520];
-    u8 sub5D20[0x40];
-    u8 sub5D60[0x518];
-    float f6278;
-} OvlState_09650_26b0;
-
-extern Info968 D_01B00968;
-extern u8 D_01B0A350[];
-extern OvlState_09650_26b0 *D_01B0A478;
-
-extern void effect_target_get_bone_pos(int, int, int, void *);
-extern void effect_target_set_motion_speed(int, int);
-extern void effect_target_set_shade_color(int, float, float, float, int);
-extern void particle_mgr_start(void *, void *, int, int, int, int, float);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern EffectTargetTable g_targets;
+extern struct P8PppMgr g_particle_mgr;
 
 void diamond_dust_short_gray_fade_in(void)
 {
-    OvlState_09650_26b0 *s = D_01B0A478;
+    DiamondDustWork *work = g_scene_work;
 
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x20000);
-    effect_screen_fade_gray_start(s->sub5D20, 0x14, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(&work->fades[0], 1.0f, 0.5f, 0x14, 0);
 }
 
-void diamond_dust_get_hand_pos(void *a0)
+void diamond_dust_get_hand_pos(float *out_pos)
 {
-    effect_target_get_bone_pos(-1, 0x8A, 0, a0);
+    effect_target_get_bone_pos(-1, 0x8A, 0, out_pos);
 }
 
 void diamond_dust_targets_tint_ice_fast(void)
 {
     int i;
 
-    for (i = 0; i < D_01B00968.count; i++) {
+    for (i = 0; i < g_targets.count; i++) {
         effect_target_set_shade_color(i, 0.7f, 0.7f, 1.4f, 1);
     }
 }
 
 void diamond_dust_targets_thaw_fade_out(void)
 {
-    OvlState_09650_26b0 *s = D_01B0A478;
+    DiamondDustWork *work = g_scene_work;
     int i;
 
-    for (i = 0; i < D_01B00968.count; i++) {
+    for (i = 0; i < g_targets.count; i++) {
         effect_target_set_shade_color(i, 1.0f, 1.0f, 1.0f, 0x3C);
     }
-    effect_screen_fade_gray_start(s->sub5D60, 0x1E, 0x32, 0.5f, 1.0f);
+    effect_screen_fade_gray_start(&work->fades[1], 0.5f, 1.0f, 0x1E, 0x32);
 }
 
 void diamond_dust_targets_freeze_stop(void)
 {
     int i;
 
-    for (i = 0; i < D_01B00968.count; i++) {
+    for (i = 0; i < g_targets.count; i++) {
         effect_target_set_motion_speed(i, 0);
     }
 }
@@ -80,26 +57,21 @@ void diamond_dust_targets_resume_motion(void)
 {
     int i;
 
-    for (i = 0; i < D_01B00968.count; i++) {
+    for (i = 0; i < g_targets.count; i++) {
         effect_target_set_motion_speed(i, -1);
     }
 }
 
 void diamond_dust_snap_spark_start(void)
 {
-    OvlState_09650_26b0 *s = D_01B0A478;
-    Sub720_09650_26b0 *m = &s->sub720;
-    float ang;
+    DiamondDustWork *work = g_scene_work;
+    P8PObj *spark = &work->particles[6];
+    float yaw;
 
-    particle_mgr_start(D_01B0A350, m, 6, 0, 0, 0, 0.015f);
-    diamond_dust_get_hand_pos(m->vecD0);
-    m->fC0 = 0.7853982f;
-    ang = s->f6278 + 0.7853982f;
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
-    m->fC4 = ang;
-    m->vecD0[1] -= 0.5f;
+    particle_mgr_start(&g_particle_mgr, spark, 6, 0.015f, 0, 0, 0);
+    diamond_dust_get_hand_pos(spark->trans.f);
+    spark->rot.v.x = 0.7853982f;
+    yaw = wrapped_angle(work->yaw + 0.7853982f);
+    spark->rot.v.y = yaw;
+    spark->trans.v.y -= 0.5f;
 }

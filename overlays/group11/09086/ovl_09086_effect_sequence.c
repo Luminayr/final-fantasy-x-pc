@@ -5,133 +5,26 @@
 #include "ovl_resident.h"
 #include "externs.h"
 #include "vu0_overlay.h"
-typedef struct {
-    float f[4];
-} VecF_09086_effect_sequence;
+#include "scene.h"
+#include "ego_objects.h"
+#include "ego_trail.h"
+#include "scene_translation.h"
 
-typedef union {
-    float f[4];
-    s32 w[4];
-    u_long128 q;
-} Vec6C38;
-
-/* Scene object: an effect node whose transform vector sits at 0x20. */
-typedef struct {
-    u8 pad00[0x20];
-    Vec6C38 v20;
-} Obj6C38;
-
-typedef union {
-    void *p;
-} Msg1_09086;
-
-typedef struct {
-    u8 pad00[0x58];
-    void *chr;
-    u8 pad5C[0xA0 - 0x5C];
-} Actor6C38;
-
-/* DEBT(TYPE): Integer zero/constant stores go through (s32 *) casts of the float vector; a union view
- * here lets the scheduler pin them against the message stores and breaks the original order. */
-typedef struct {
-    u8 pad00[0x20];
-    VecF_09086_effect_sequence v20;
-} Node30;
-
-typedef struct {
-    s32 w[4];
-} VecI;
-
-typedef struct {
-    u8 pad00[0x20];
-    VecF_09086_effect_sequence v20;
-} ElemF;
-
-typedef struct {
-    u8 pad00[0x20];
-    VecI v20;
-} ElemI;
-
-typedef struct {
-    Node30 n00;                 /* 0x000 */
-    Node30 n30;                 /* 0x030 */
-    Node30 n60;                 /* 0x060 */
-    ElemF a090[4];              /* 0x090 */
-    ElemF a150[4];              /* 0x150 */
-    ElemF a210[4];              /* 0x210 */
-    ElemI a2D0[4];              /* 0x2D0 */
-    ElemI a390[4];              /* 0x390 */
-    u8 a450[4][0x150];          /* 0x450 */
-    struct {
-        u8 pad00[0x27];
-        u8 b27;
-    } a990[4];                  /* 0x990 */
-    Node30 nA30;                /* 0xA30 */
-    Node30 nA60;                /* 0xA60 */
-    u8 nA90[0xBE0 - 0xA90];     /* 0xA90 */
-    u8 nBE0[0xCE0 - 0xBE0];     /* 0xBE0 */
-    u8 nCE0[0xDE0 - 0xCE0];     /* 0xCE0 */
-    u8 nDE0[0xF30 - 0xDE0];     /* 0xDE0 */
-    Node30 nF30;                /* 0xF30 */
-    Node30 nF60;                /* 0xF60 */
-    u8 padF90[0x2B78 - 0xF90];
-    u32 state;                  /* 0x2B78 */
-    float time;                 /* 0x2B7C */
-    float timer;                /* 0x2B80 */
-    s32 index;                  /* 0x2B84 */
-    s32 frames;                 /* 0x2B88 */
-} Work6C38;
-
-typedef struct {
-    void *f00;
-    Work6C38 *work;
-} Arg6C38;
-
-typedef struct {
-    void *a;
-    void *b;
-    s32 c;
-    u8 d;
-} MsgBB48_09086;
-
-typedef struct {
-    void *a;
-    void *b;
-    void *c;
-    s16 d;
-    s16 e;
-    void *f;
-} Msg9640;
-
-extern struct Oef2Hdr *D_01B00730;
-extern void *D_01B00734;
-extern Obj6C38 D_01B00860;
-extern u8 D_01B008B0[];
+extern EgoVec D_01B00860;
+extern u8 g_ego_unit_scale_vec[];
 extern s32 D_01B00B18;
-extern u8 D_01B00B20[];
-extern u8 D_01B00B60[];
-extern u8 D_01B00DA0[];
-extern u8 D_01B011D0[];
-extern u8 D_01B01320[][36];
-extern u8 D_01B01370[][1024];
-extern u8 D_01B01B70[][60];
-extern u8 D_01B01BF0[][64];
-extern Obj6C38 D_01B01CA0[];
-extern u8 D_01B01E50[][64];
-extern void *D_01B01F24;
-extern Obj6C38 D_01B01F30;
-extern Obj6C38 D_01B01F90;
-extern u8 D_01B01FC0[];
-extern void *D_01B020EC;
-extern u8 D_01B02090[];
-extern Obj6C38 D_01B02110;
-extern Obj6C38 D_01B02140;
-extern u8 D_01B02170[];
-extern Actor6C38 D_01B02440[2];
-extern u8 D_01B026C0[];
-extern struct { u8 pad[0x2C]; u32 f2C; } D_01B026F8, D_01B02730;
-extern u8 D_01B17380[];
-extern void *D_01B173AC;
+extern u8 g_above_anima_pos_vec[];
+extern EgoStdMat g_anima_bone_mat;
+extern EgoDttTail g_prop_trails[];
+extern u8 g_prop_trail_history_bufs[][1024];
+extern EgoVecStk g_prop_trail_histories[];
+extern EgoSumVec g_prop_trail_sum_pos[];
+extern EgoVec g_prop_trail_local_pos[];
+extern EgoRtPos g_prop_trail_pos[];
+extern void *g_prop_parent_mat;
+extern u8 g_prop_world_pos[];
+extern EgoSe g_opening_se;
+extern EgoSe g_prop_landing_se, g_prop_rise_se;
 
 extern struct Chr *AtelGetCharHandleFromBindPC(s32);
 extern void Ch_GetPos(void *, float *, float *, float *);
@@ -142,88 +35,77 @@ extern signed char Ch_GetWaitMotion(void *);
 extern s32 op_oef2_sound_cue_check(s32);
 struct Oef2Hdr;
 
-extern void func_01B099B8(void *);
-extern void EgoVecStk_init(void *);
-extern void EgoDttTail_init(void *);
-extern void func_01B0A118(void *);
-extern void func_01B0B448(void *);
-extern void func_01B0B6E8(void *);
-extern void func_01B0BB48(void *);
-extern void func_01B0F6E8(void *);
-extern void func_01B10020(void *);
-extern void func_01B10168(void *);
-extern void func_01B10588(void *);
-extern void func_01B10680(void *);
-extern void func_01B10C48(void *);
-extern void func_01B10D40(void *);
-extern void func_01B118C8(void *);
-extern void func_01B119C0(void *);
-extern void func_01B12760(void *);
-extern void func_01B14018(void *);
-extern void func_01B14110(void *);
-extern void func_01B14740(void *);
-extern void func_01B14778(void *);
-extern void func_01B14FE8(void *);
-extern void EgoNdPart_free(void *);
-extern void EgoListItm_unlink(void *);
+extern void EgoChr_play_motion_thunk(void *);
+extern void EgoAddVec_init(void *);
+extern void EgoAddVec_detach_thunk(void *);
+extern void EgoRtPos_init(void *);
+extern void EgoRtPos_detach_thunk(void *);
+extern void EgoAddIVec_detach_thunk(void *);
 
-#define DEF_CALL2(name) static __inline__ void call_##name(void *a, void *b) { void *m[2]; m[0] = a; m[1] = b; name(m); }
-#define DEF_CALL4(name) static __inline__ void call_##name(void *a, void *b, void *c, void *d) { void *m[4]; m[0] = a; m[1] = b; m[2] = c; m[3] = d; name(m); }
-#define DEF_CALL6(name) static __inline__ void call_##name(void *a, void *b, void *c, void *d, void *e, void *f) { void *m[6]; m[0] = a; m[1] = b; m[2] = c; m[3] = d; m[4] = e; m[5] = f; name(m); }
+/* Takes the object in a union, as the original does: its store may then not change places with others. */
+typedef union {
+    void *object;
+    s32 word;
+} ObjectRef;
 
-DEF_CALL2(func_01B0B330)
-DEF_CALL2(func_01B0B448)
-DEF_CALL2(func_01B0B6E8)
-DEF_CALL2(func_01B0F5A0)
-DEF_CALL2(func_01B10020)
-DEF_CALL2(func_01B11310)
-DEF_CALL2(func_01B118C8)
-DEF_CALL2(func_01B14740)
-DEF_CALL4(func_01B10588)
-DEF_CALL4(func_01B10C48)
-DEF_CALL4(func_01B14018)
-DEF_CALL6(func_01B12760)
-DEF_CALL6(func_01B14778)
-DEF_CALL6(func_01B14FE8)
-
-static __inline__ void call_func_01B0BB48(void *a, void *b, s32 c, u8 d)
+static __inline__ void free_particles(EgoNdPart *part)
 {
-    MsgBB48_09086 m;
-    m.c = c;
-    m.d = d;
-    m.a = a;
-    m.b = b;
-    func_01B0BB48(&m);
+    ObjectRef m[1];
+    m[0].object = part;
+    EgoNdPart_free(m);
 }
 
-static __inline__ void call_EgoVecStk_init(void *a, void *b, void *c, s16 d, s16 e, void *f)
+static __inline__ void ego_chr_play_motion(EgoChr *chr, int motion)
 {
-    Msg9640 m;
-    m.a = a;
-    m.f = f;
-    m.c = c;
-    m.b = b;
-    m.d = d;
-    m.e = e;
-    EgoVecStk_init(&m);
+    struct { EgoChr *chr; int motion; } m;
+    m.chr = chr;
+    m.motion = motion;
+    EgoChr_play_motion_thunk(&m);
 }
 
-static __inline__ void call_EgoDttTail_init(void *a, void *b, void *c)
+static __inline__ void ego_add_vec_init(EgoVec *step, EgoVec *target)
 {
-    void *m[3];
-    m[0] = a;
-    m[2] = c;
-    m[1] = b;
-    EgoDttTail_init(m);
+    struct { EgoVec *step; EgoVec *target; } m;
+    m.step = step;
+    m.target = target;
+    EgoAddVec_init(&m);
+}
+
+static __inline__ void ego_add_vec_detach(EgoVec *step)
+{
+    EgoVec *m = step;
+    EgoAddVec_detach_thunk(&m);
+}
+
+static __inline__ void ego_add_ivec_detach(EgoIVec *step)
+{
+    EgoIVec *m = step;
+    EgoAddIVec_detach_thunk(&m);
+}
+
+static __inline__ void ego_rt_pos_init(EgoRtPos *pos, EgoNode *parent, EgoVec *local, EgoStdMat *mat)
+{
+    EgoRtPosInit m;
+    m.object = pos;
+    m.parent = parent;
+    m.local = local;
+    m.source = mat;
+    EgoRtPos_init(&m);
+}
+
+static __inline__ void ego_rt_pos_detach(EgoRtPos *pos)
+{
+    EgoRtPos *m = pos;
+    EgoRtPos_detach_thunk(&m);
 }
 
 /* Tier 1.5: dst.xyz = src.xyz through vf1/vf2, dst.w kept. */
 #define VU0_6C38_COPY_XYZ(dst, src) \
     OVL_COPY_XYZ(dst, src)
 
-void anima_summon_event_scene_task(Arg6C38 *arg)
+void anima_summon_event_scene_task(EgoTaskCall *arg)
 {
-    Work6C38 *w = arg->work;
+    AnimaScene *w = arg->context;
     s32 i;
     float t;
     float u;
@@ -240,21 +122,21 @@ again:
     switch (w->state) {
     case 0:
         w->state = 100;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
     case 100:
-        call_func_01B14778(D_01B026C0, D_01B00B20, D_01B00DE0, &D_01B00860, D_01B00734, 0);
-        call_func_01B14740(D_01B026C0, 0);
-        call_func_01B0F5A0(&w->nA30, D_01B00B20);
-        Ch_GetPos(AtelGetCharHandleFromBindPC(22), &w->nA30.v20.f[0], &w->nA30.v20.f[1], &w->nA30.v20.f[2]);
-        w->nA30.v20.f[3] = 1.0f;
-        call_func_01B0F5A0(&w->nA60, D_01B00B20);
-        w->nA60.v20.f[0] = 1.0f;
-        w->nA60.v20.f[1] = 1.0f;
-        w->nA60.v20.f[2] = 1.0f;
-        w->nA60.v20.f[3] = 1.0f;
-        call_func_01B12760(w->nA90, D_01B00B20, D_01B008F0, &w->nA30, D_01B008C0, &w->nA60);
-        call_func_01B14FE8(w->nBE0, D_01B00B40, w->nA90, D_01B173AC, D_01B17380, (void *)5);
+        ego_se_init(&g_opening_se, &D_01B00B20, &D_01B00DE0, &D_01B00860, g_model_se_oef2, 0);
+        ego_se_start(&g_opening_se, 0);
+        ego_vec_init(&w->actorPosition, &D_01B00B20);
+        Ch_GetPos(AtelGetCharHandleFromBindPC(22), &w->actorPosition.v.x, &w->actorPosition.v.y, &w->actorPosition.v.z);
+        w->actorPosition.v.w = 1.0f;
+        ego_vec_init(&w->actorScale, &D_01B00B20);
+        w->actorScale.v.x = 1.0f;
+        w->actorScale.v.y = 1.0f;
+        w->actorScale.v.z = 1.0f;
+        w->actorScale.v.w = 1.0f;
+        ego_std_mat_init(&w->actorTransform, &D_01B00B20, &D_01B008F0, &w->actorPosition, &g_root_rot, &w->actorScale);
+        ego_part_init(&w->actorParticles, &D_01B00B40, &w->actorTransform, (EgoPartRes *)g_particle_cfg, &g_particle_heap_mgr, 5);
         w->frames = 0;
         w->state++;
         break;
@@ -263,7 +145,7 @@ again:
         if (w->frames < 25) {
             break;
         }
-        TkSetVibrateStream(7, 1, op_oef2_a_get(D_01B00734, 5, 0));
+        TkSetVibrateStream(7, 1, op_oef2_a_get(g_model_se_oef2, OEF2_TABLE_VIBRATIONS, 0));
         w->state++;
         break;
 
@@ -273,18 +155,18 @@ again:
         }
         w->time = 0.0f;
         w->state = 90;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
     case 90:
-        call_func_01B0F5A0(&w->nF30, D_01B00B20);
-        sceVu0CopyVector(&w->nF30.v20, D_01B00DA0);
-        call_func_01B0F5A0(&w->nF60, D_01B00B20);
-        w->nF60.v20.f[0] = 1.0f;
-        w->nF60.v20.f[3] = 0.9f;
-        w->nF60.v20.f[1] = 1.0f;
-        w->nF60.v20.f[2] = 1.0f;
-        call_func_01B12760(w->nDE0, D_01B00B20, D_01B008F0, &w->nF30, D_01B008C0, &w->nF60);
-        call_func_01B14FE8(w->nCE0, D_01B00B40, w->nDE0, D_01B173AC, D_01B17380, (void *)4);
+        ego_vec_init(&w->eventPosition, &D_01B00B20);
+        sceVu0CopyVector(&w->eventPosition.v, g_above_anima_pos_vec);
+        ego_vec_init(&w->eventScale, &D_01B00B20);
+        w->eventScale.v.x = 1.0f;
+        w->eventScale.v.w = 0.9f;
+        w->eventScale.v.y = 1.0f;
+        w->eventScale.v.z = 1.0f;
+        ego_std_mat_init(&w->eventTransform, &D_01B00B20, &D_01B008F0, &w->eventPosition, &g_root_rot, &w->eventScale);
+        ego_part_init(&w->eventParticles, &D_01B00B40, &w->eventTransform, (EgoPartRes *)g_particle_cfg, &g_particle_heap_mgr, 4);
         D_01B00B18 = 90;
         w->state++;
 
@@ -293,41 +175,41 @@ again:
             break;
         }
         {
-            call_func_01B0BB48(&D_01B02440[1], D_01B00B20, 21, 1);
-            Ch_ResetMotion(D_01B02440[1].chr);
-            call_func_01B0B330(&D_01B02440[1], 0);
-            call_func_01B0B448(&D_01B02440[1], D_01B01FC0);
-            Ch_SetHideEvent(D_01B02440[1].chr, 0);
-            call_func_01B0B6E8(&D_01B02440[1], (void *)0x300F1002);
-            Ch_MotionSetHokan(D_01B02440[1].chr, 0);
-            call_func_01B118C8(&w->n60, &D_01B01F90);
-            ((s32 *)w->n60.v20.f)[0] = 0;
-            ((s32 *)w->n60.v20.f)[1] = 1024;
-            ((s32 *)w->n60.v20.f)[2] = 0;
-            call_func_01B10020(w, &D_01B01F30);
-            ((s32 *)w->n00.v20.f)[0] = 0;
-            ((s32 *)w->n00.v20.f)[2] = 0;
-            ((s32 *)w->n00.v20.f)[3] = 0;
-            w->n00.v20.f[1] = 3.0f;
-            call_func_01B10020(&w->n30, w);
-            w->n30.v20.f[1] = 0.45000002f;
-            ((s32 *)w->n30.v20.f)[0] = 0;
-            ((s32 *)w->n30.v20.f)[2] = 0;
-            ((s32 *)w->n30.v20.f)[3] = 0;
+            ego_chr_init(&g_ego_chrs[1], &D_01B00B20, 21, 1);
+            Ch_ResetMotion((void *)g_ego_chrs[1].chr);
+            ego_chr_set_clip(&g_ego_chrs[1], 0);
+            ego_chr_set_org_mtx(&g_ego_chrs[1], &D_01B01FC0);
+            Ch_SetHideEvent((void *)g_ego_chrs[1].chr, 0);
+            ego_chr_play_motion(&g_ego_chrs[1], 0x300F1002);
+            Ch_MotionSetHokan((void *)g_ego_chrs[1].chr, 0);
+            ego_add_ivec_init(&w->rotationStep, &g_prop_rot);
+            w->rotationStep.v.x = 0;
+            w->rotationStep.v.y = 1024;
+            w->rotationStep.v.z = 0;
+            ego_add_vec_init(&w->offsetStep, &g_prop_pos_offset);
+            w->offsetStep.v.x = 0.0f;
+            w->offsetStep.v.z = 0.0f;
+            w->offsetStep.v.w = 0.0f;
+            w->offsetStep.v.y = 3.0f;
+            ego_add_vec_init(&w->offsetAcceleration, &w->offsetStep);
+            w->offsetAcceleration.v.y = 0.45000002f;
+            w->offsetAcceleration.v.x = 0.0f;
+            w->offsetAcceleration.v.z = 0.0f;
+            w->offsetAcceleration.v.w = 0.0f;
             for (i = 0; i < 2; i++) {
-                call_func_01B0F5A0(&D_01B01CA0[i], D_01B00B20);
-                D_01B01CA0[i].v20.f[1] = 81250.0f;
-                D_01B01CA0[i].v20.f[3] = 1.0f;
-                call_func_01B10588(D_01B01BF0[i], D_01B00B20, &D_01B01CA0[i], D_01B01EF0);
-                call_func_01B10C48(D_01B01E50[i], D_01B00B20, &D_01B01CA0[i], D_01B01FC0);
-                call_EgoVecStk_init(D_01B01B70[i], D_01B00B20, D_01B01370[i], 64, 16, D_01B01E50[i]);
-                call_EgoDttTail_init(D_01B01320[i], D_01B00B40, D_01B01B70[i]);
-                *(s16 *)(D_01B01320[i] + 32) = i * 3 + 4;
+                ego_vec_init(&g_prop_trail_local_pos[i], &D_01B00B20);
+                g_prop_trail_local_pos[i].v.y = 81250.0f;
+                g_prop_trail_local_pos[i].v.w = 1.0f;
+                ego_sum_vec_init(&g_prop_trail_sum_pos[i], &D_01B00B20, &g_prop_trail_local_pos[i], &g_prop_pos.base);
+                ego_rt_pos_init(&g_prop_trail_pos[i], &D_01B00B20, &g_prop_trail_local_pos[i], &D_01B01FC0);
+                ego_vec_stk_init(&g_prop_trail_histories[i], &D_01B00B20, g_prop_trail_history_bufs[i], 64, 16, &g_prop_trail_pos[i].node);
+                ego_dtt_tail_init(&g_prop_trails[i], &D_01B00B40, &g_prop_trail_histories[i]);
+                g_prop_trails[i].priority = i * 3 + 4;
             }
-            D_01B01CA0[0].v20.f[0] = -6000.0f;
-            D_01B01CA0[0].v20.f[2] = 3000.0f;
-            D_01B01CA0[1].v20.f[0] = 4000.0f;
-            D_01B01CA0[1].v20.w[2] = 0;
+            g_prop_trail_local_pos[0].v.x = -6000.0f;
+            g_prop_trail_local_pos[0].v.z = 3000.0f;
+            g_prop_trail_local_pos[1].v.x = 4000.0f;
+            g_prop_trail_local_pos[1].v.z = 0.0f;
             w->state = 20;
             w->index = 0;
             w->frames = 0;
@@ -338,70 +220,55 @@ again:
         if (w->index < 4 && w->timer >= 0.17f) {
             u32 r = MsRnd();
 
-            call_func_01B0F5A0(&w->a090[w->index], D_01B00B20);
-            sceVu0CopyVector(&w->a090[w->index].v20, D_01B02090);
-            ((float *)&w->a090[w->index])[9] += 320.0f;
-            call_func_01B0F5A0(&w->a150[w->index], D_01B00B20);
-            sceVu0CopyVector(&w->a150[w->index].v20, D_01B008B0);
-            ((float *)&w->a150[w->index])[9] = 2.0f;
-            ((float *)&w->a150[w->index])[11] = 0.0f;
-            call_func_01B11310(&w->a2D0[w->index], D_01B00B20);
-            ((s32 *)&w->a2D0[w->index])[8] = 0x8000;
-            ((s32 *)&w->a2D0[w->index])[9] = r & 0xFFFF;
-            ((s32 *)&w->a2D0[w->index])[10] = 0;
-            call_func_01B118C8(&w->a390[w->index], &w->a2D0[w->index]);
-            ((s32 *)&w->a390[w->index])[8] = 0;
-            ((s32 *)&w->a390[w->index])[9] = (r & 0x400) + 512;
-            ((s32 *)&w->a390[w->index])[10] = 0;
-            call_func_01B10020(&w->a210[w->index], &w->a150[w->index]);
-            sceVu0CopyVector(&w->a210[w->index].v20, &D_01B00860.v20);
-            ((float *)&w->a210[w->index])[11] = (frnd() - 0.99f) * 0.0004f + 0.0001f;
-            call_func_01B12760(w->a450[w->index], D_01B00B20, D_01B008F0, &w->a090[w->index], &w->a2D0[w->index], &w->a150[w->index]);
-            call_func_01B14018(&w->a990[w->index], D_01B00B40, w->a450[w->index], op_oef2_a_get(D_01B00734, 4, 0));
-            w->a990[w->index].b27 = 64;
+            ego_vec_init(&w->positions[w->index], &D_01B00B20);
+            sceVu0CopyVector(&w->positions[w->index].v, g_prop_world_pos);
+            w->positions[w->index].v.y += 320.0f;
+            ego_vec_init(&w->scales[w->index], &D_01B00B20);
+            sceVu0CopyVector(&w->scales[w->index].v, g_ego_unit_scale_vec);
+            w->scales[w->index].v.y = 2.0f;
+            w->scales[w->index].v.w = 0.0f;
+            ego_ivec_init(&w->rotations[w->index], &D_01B00B20);
+            w->rotations[w->index].v.x = 0x8000;
+            w->rotations[w->index].v.y = r & 0xFFFF;
+            w->rotations[w->index].v.z = 0;
+            ego_add_ivec_init(&w->rotationSteps[w->index], &w->rotations[w->index]);
+            w->rotationSteps[w->index].v.x = 0;
+            w->rotationSteps[w->index].v.y = (r & 0x400) + 512;
+            w->rotationSteps[w->index].v.z = 0;
+            ego_add_vec_init(&w->scaleSteps[w->index], &w->scales[w->index]);
+            sceVu0CopyVector(&w->scaleSteps[w->index].v, &D_01B00860.v);
+            w->scaleSteps[w->index].v.w = (frnd() - 0.99f) * 0.0004f + 0.0001f;
+            ego_std_mat_init(&w->transforms[w->index], &D_01B00B20, &D_01B008F0, &w->positions[w->index], &w->rotations[w->index], &w->scales[w->index]);
+            ego_omd_init(&w->models[w->index], &D_01B00B40, &w->transforms[w->index], op_oef2_a_get(g_model_se_oef2, OEF2_TABLE_MODELS, 0));
+            w->models[w->index].alpha = 64;
             w->timer = 0.0f;
             w->index++;
         }
-        if (Ch_GetWaitMotion(D_01B02440[1].chr)) {
+        if (Ch_GetWaitMotion((void *)g_ego_chrs[1].chr)) {
             break;
         }
         {
-            void *m32[1];
-            void *m36[1];
-            void *m40[1];
-            void *m44[1];
-            void *m48[1];
-            void *m52[1];
-
             D_01B00B18 = 10;
             {
-                float *dst = D_01B01F30.v20.f;
-                float *src = D_01B00860.v20.f;
+                float *dst = &g_prop_pos_offset.v.x;
+                float *src = &D_01B00860.v.x;
 
                 VU0_6C38_COPY_XYZ(dst, src);
             }
-            D_01B01F30.v20.f[1] += -200.0f;
-            D_01B01F24 = &D_01B00860;
-            D_01B020EC = D_01B00DE0;
-            call_func_01B0B6E8(&D_01B02440[1], (void *)0x300F1003);
-            Ch_MotionSetHokan(D_01B02440[1].chr, 0);
+            g_prop_pos_offset.v.y += -200.0f;
+            g_prop_pos.b = &D_01B00860;
+            g_prop_parent_mat = &D_01B00DE0;
+            ego_chr_play_motion(&g_ego_chrs[1], 0x300F1003);
+            Ch_MotionSetHokan((void *)g_ego_chrs[1].chr, 0);
             for (i = 0; i < 4; i++) {
-                /* DEBT(FAKE): An extra use of i keeps gcc from reversing this loop into a count-down. */
-                m32[0] = &w->a990[i];
-                func_01B14110(m32);
+                ego_omd_detach_thunk(&w->models[i]);
             }
             for (i = 0; i < 2; i++) {
-                /* DEBT(FAKE): Extra uses of i keep the loop counting up and let the D_01B01320 base hoist out of it. */
-                m36[0] = &D_01B01CA0[i];
-                func_01B0F6E8(m36);
-                m40[0] = D_01B01BF0[i];
-                func_01B10680(m40);
-                m44[0] = D_01B01E50[i];
-                func_01B10D40(m44);
-                m48[0] = D_01B01B70[i];
-                func_01B099B8(m48);
-                m52[0] = D_01B01320[i];
-                func_01B0A118(m52);
+                ego_vec_detach(&g_prop_trail_local_pos[i]);
+                ego_sum_vec_detach(&g_prop_trail_sum_pos[i]);
+                ego_rt_pos_detach(&g_prop_trail_pos[i]);
+                ego_vec_stk_detach(&g_prop_trail_histories[i]);
+                ego_dtt_tail_detach(&g_prop_trails[i]);
             }
             w->timer = 0.0f;
             w->frames = 0;
@@ -414,47 +281,41 @@ again:
         break;
 
     case 31:
-        if (D_01B02140.v20.f[1] <= D_01B01F30.v20.f[1]) {
-            Msg1_09086 m56[1];
-
-            D_01B01F30.v20.w[1] = 0;
-            ((s32 *)w->n30.v20.f)[1] = 0;
-            ((s32 *)w->n00.v20.f)[1] = 0;
-            sceVu0CopyVector(&w->nF30.v20, D_01B00B60);
-            w->nF30.v20.f[1] -= 0.1f;
-            w->nF60.v20.f[3] = 0.2f;
-            m56[0].p = w->nCE0;
-            EgoNdPart_free(m56);
-            call_func_01B14FE8(w->nCE0, D_01B00B40, w->nDE0, D_01B173AC, D_01B17380, (void *)1);
-            call_func_01B14778(&D_01B026F8, D_01B00B20, w->nDE0, &D_01B00860, D_01B00734, (void *)1);
-            D_01B026F8.f2C |= 6;
-            call_func_01B14740(&D_01B026F8, 0);
+        if (g_anima_pos.v.y <= g_prop_pos_offset.v.y) {
+            g_prop_pos_offset.v.y = 0.0f;
+            w->offsetAcceleration.v.y = 0.0f;
+            w->offsetStep.v.y = 0.0f;
+            sceVu0CopyVector(&w->eventPosition.v, &g_anima_start_pos);
+            w->eventPosition.v.y -= 0.1f;
+            w->eventScale.v.w = 0.2f;
+            free_particles(&w->eventParticles);
+            ego_part_init(&w->eventParticles, &D_01B00B40, &w->eventTransform, (EgoPartRes *)g_particle_cfg, &g_particle_heap_mgr, 1);
+            ego_se_init(&g_prop_landing_se, &D_01B00B20, &w->eventTransform, &D_01B00860, g_model_se_oef2, 1);
+            g_prop_landing_se.flags |= 6;
+            ego_se_start(&g_prop_landing_se, 0);
             D_01B00B18 = 100;
             w->state++;
         }
         break;
 
     case 32:
-        if (((s32 *)w->n60.v20.f)[1] >= 0) {
-            ((s32 *)w->n60.v20.f)[1] -= 64;
+        if (w->rotationStep.v.y >= 0) {
+            w->rotationStep.v.y -= 64;
             break;
         }
-        if (Ch_GetWaitMotion(D_01B02440[1].chr)) {
+        if (Ch_GetWaitMotion((void *)g_ego_chrs[1].chr)) {
             break;
         }
         {
-            Msg1_09086 m60[1];
-
-            m60[0].p = &w->n60;
-            func_01B119C0(m60);
-            D_01B01F30.v20.f[1] -= D_01B02110.v20.f[1] * 150.0f;
-            ((s32 *)w->n00.v20.f)[1] = 0;
-            w->n30.v20.f[1] = -0.009f;
-            call_func_01B0B6E8(&D_01B02440[1], (void *)0x300F1000);
-            Ch_MotionSetHokan(D_01B02440[1].chr, 0);
-            call_func_01B14778(&D_01B02730, D_01B00B20, w->nDE0, &D_01B00860, D_01B00734, (void *)2);
-            D_01B02730.f2C |= 6;
-            call_func_01B14740(&D_01B02730, 0);
+            ego_add_ivec_detach(&w->rotationStep);
+            g_prop_pos_offset.v.y -= g_anima_scale.v.y * 150.0f;
+            w->offsetStep.v.y = 0.0f;
+            w->offsetAcceleration.v.y = -0.009f;
+            ego_chr_play_motion(&g_ego_chrs[1], 0x300F1000);
+            Ch_MotionSetHokan((void *)g_ego_chrs[1].chr, 0);
+            ego_se_init(&g_prop_rise_se, &D_01B00B20, &w->eventTransform, &D_01B00860, g_model_se_oef2, 2);
+            g_prop_rise_se.flags |= 6;
+            ego_se_start(&g_prop_rise_se, 0);
             D_01B00B18 = 20;
             w->state = 40;
             w->timer = 0.0f;
@@ -466,15 +327,10 @@ again:
             break;
         }
         {
-            Msg1_09086 m64[1];
-            Msg1_09086 m68[1];
-
-            m64[0].p = &w->n30;
-            func_01B10168(m64);
-            w->n00.v20.f[1] = -0.7f;
-            m68[0].p = w->nCE0;
-            EgoNdPart_free(m68);
-            call_func_01B14FE8(w->nCE0, D_01B00B40, w->nDE0, D_01B173AC, D_01B17380, (void *)3);
+            ego_add_vec_detach(&w->offsetAcceleration);
+            w->offsetStep.v.y = -0.7f;
+            free_particles(&w->eventParticles);
+            ego_part_init(&w->eventParticles, &D_01B00B40, &w->eventTransform, (EgoPartRes *)g_particle_cfg, &g_particle_heap_mgr, 3);
             w->state = 50;
         }
 
@@ -486,9 +342,9 @@ again:
         break;
 
     case 200:
-        Ch_SetHideEvent(D_01B02440[0].chr, 0);
-        call_func_01B0B6E8(&D_01B02440[0], (void *)0x3007105A);
-        Ch_MotionSetHokan(D_01B02440[0].chr, 0);
+        Ch_SetHideEvent((void *)g_ego_chrs[0].chr, 0);
+        ego_chr_play_motion(&g_ego_chrs[0], 0x3007105A);
+        Ch_MotionSetHokan((void *)g_ego_chrs[0].chr, 0);
         w->state++;
         w->frames = 0;
         w->timer = 0.0f;
@@ -504,28 +360,24 @@ again:
 
     case 202:
         {
-            Msg1_09086 m72[1];
-
-            call_func_01B12760(D_01B011D0, D_01B00B20, D_01B008F0, D_01B022F0, D_01B02170, D_01B00890);
-            ((s32 *)w->n00.v20.f)[1] = 0;
+            ego_std_mat_init(&g_anima_bone_mat, &D_01B00B20, &D_01B008F0, &D_01B022F0.position, &g_anima_rot, &D_01B00890);
+            w->offsetStep.v.y = 0.0f;
             {
-                float *d = (float *)&D_01B01F30;
+                EgoVec *d = &g_prop_pos_offset;
 
-                D_01B020EC = (void *)D_01B011D0;
-                /* DEBT(TYPE): Zeroed as an int through the float view to keep the original store order. */
-                *(s32 *)&D_01B01F90.v20.f[1] = 0;
-                d[8] = D_01B02110.v20.f[0] + D_01B02110.v20.f[0];
-                d[10] = D_01B02110.v20.f[2] * 15.0f;
-                D_01B01F24 = D_01B00860.pad00;
-                d[9] = D_01B02110.v20.f[1] * -317.0f;
+                g_prop_parent_mat = &g_anima_bone_mat;
+                g_prop_rot.v.y = 0;
+                d->v.x = g_anima_scale.v.x + g_anima_scale.v.x;
+                d->v.z = g_anima_scale.v.z * 15.0f;
+                g_prop_pos.b = &D_01B00860;
+                d->v.y = g_anima_scale.v.y * -317.0f;
             }
-            call_func_01B0B6E8(&D_01B02440[1], (void *)0x300F1001);
-            Ch_MotionSetHokan(D_01B02440[1].chr, 0);
-            w->nF60.v20.f[3] = 0.35f;
-            m72[0].p = w->nCE0;
-            EgoNdPart_free(m72);
-            call_func_01B14FE8(w->nCE0, D_01B00B40, w->nDE0, D_01B173AC, D_01B17380, (void *)2);
-            op_oef2_tex_clut_cue_multi(D_01B00730, 12, 12, 2);
+            ego_chr_play_motion(&g_ego_chrs[1], 0x300F1001);
+            Ch_MotionSetHokan((void *)g_ego_chrs[1].chr, 0);
+            w->eventScale.v.w = 0.35f;
+            free_particles(&w->eventParticles);
+            ego_part_init(&w->eventParticles, &D_01B00B40, &w->eventTransform, (EgoPartRes *)g_particle_cfg, &g_particle_heap_mgr, 2);
+            op_oef2_tex_clut_cue_multi(g_effect_oef2, 12, 12, 2);
             w->state++;
         }
 
@@ -540,8 +392,8 @@ again:
         if (w->timer < 4.3f) {
             break;
         }
-        w->n00.v20.f[2] = -0.4f;
-        w->n00.v20.f[1] = -1.0f;
+        w->offsetStep.v.z = -0.4f;
+        w->offsetStep.v.y = -1.0f;
         w->state = 70;
         break;
 
@@ -554,14 +406,14 @@ again:
         w->state++;
 
     case 72:
-        if (Ch_GetWaitMotion(D_01B02440[0].chr)) {
+        if (Ch_GetWaitMotion((void *)g_ego_chrs[0].chr)) {
             break;
         }
         if (op_oef2_sound_cue_check(2)) {
             break;
         }
-        call_func_01B0B6E8(&D_01B02440[0], (void *)0x3007105B);
-        Ch_MotionSetHokan(D_01B02440[0].chr, 0);
+        ego_chr_play_motion(&g_ego_chrs[0], 0x3007105B);
+        Ch_MotionSetHokan((void *)g_ego_chrs[0].chr, 0);
         D_01B00B18 = 110;
         w->state = 80;
         break;
@@ -576,13 +428,8 @@ again:
         }
 
     case 10000:
-        {
-            Msg1_09086 m76[1];
-
-            D_01B00B18 = 10000;
-            m76[0].p = arg->f00;
-            EgoListItm_unlink(m76);
-        }
+        D_01B00B18 = 10000;
+        ego_task_unlink(arg->task);
         break;
     }
 }

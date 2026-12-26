@@ -1,12 +1,20 @@
 /* tu_232 0x20cc98-0x20d058: low; meswin (config/tu_map.tsv) */
+/* File loading for the menus and message windows: reads one file of a disc file group into newly allocated memory, or
+ * starts a read into a given buffer and lets the caller poll for its end. The startup of the interface loads the
+ * fonts, menu textures and text macros with it; the first-read step of the menu, a change of the language and the
+ * world map load their data in the background. One unused function uploads a file straight to GS memory. */
 #include "common.h"
+#include "ffx/menu_vram.h"
 #include "ffx/dma_channel.h"
+#include "ffx/gs_image.h"
+#include "ffx/gs_regs.h"
 #include "ffx/menu_queue.h"
 #include "ffx/menu_to_ext.h"
 #include "ffx/menu_caption.h"
 #include "ffx/menu_panel.h"
 #include "ffx/menu_track.h"
 #include "ffx/menu_layout.h"
+#include "ffx/menu_files.h"
 
 void *TODVDFileReadAuto(int group, int id)
 {
@@ -50,9 +58,9 @@ void TODVDFileLoadToGsImage(int id, int dbp, int dpsm, int dsax, int dsay, int r
     int dbw;
     int qwc;
 
-    vt->f10(0x12);
+    vt->f10(MENU_FILES_MAIN);
     size = vt->f14(id);
-    pkt = (Qword *)user_malloc(size + 0x70, 2, g_TOMeswinSrcFileName, 0xCD5);
+    pkt = user_malloc(size + 7 * sizeof(Qword), 2, g_TOMeswinSrcFileName, 0xCD5);
     if (pkt == 0) {
         return;
     }
@@ -62,32 +70,32 @@ void TODVDFileLoadToGsImage(int id, int dbp, int dpsm, int dsax, int dsay, int r
     }
     qwc = size / 16;
     pkt[0].ul128 = 0;
-    pkt[0].ui32[0] = (qwc + 6) | 0x70000000;
-    pkt[1].ul64[0] = 0x1000000000000004UL;
-    pkt[1].ul64[1] = 0xE;
-    pkt[2].ul64[0] = ((u64)dbp << 32) | ((u64)dbw << 48) | ((u64)dpsm << 56);
-    pkt[2].ul64[1] = 0x50;
+    pkt[0].ui32[0] = DMA_TAG_END(qwc + 6);
+    pkt[1].ul64[0] = SCE_GIF_SET_TAG(4, 0, 0, 0, 0, 1);
+    pkt[1].ul64[1] = GIF_REG_AD;
+    pkt[2].ul64[0] = GS_SET_BITBLTBUF(0, 0, 0, dbp, dbw, dpsm);
+    pkt[2].ul64[1] = GS_REG_BITBLTBUF;
     pkt[3].ul64[0] = ((u64)dsax << 32) | ((u64)dsay << 48);
-    pkt[3].ul64[1] = 0x51;
+    pkt[3].ul64[1] = GS_REG_TRXPOS;
     pkt[4].ul64[0] = (u64)rrw | ((u64)rrh << 32);
-    pkt[4].ul64[1] = 0x52;
-    pkt[5].ul64[0] = 0;
-    pkt[5].ul64[1] = 0x53;
-    pkt[6].ul64[0] = (qwc | 0x8000) | 0x0800000000000000UL;
-    pkt[6].ul64[1] = 0x54;
+    pkt[4].ul64[1] = GS_REG_TRXREG;
+    pkt[5].ul64[0] = 0; /* from main memory to the GS */
+    pkt[5].ul64[1] = GS_REG_TRXDIR;
+    pkt[6].ul64[0] = SCE_GIF_SET_TAG(qwc, 1, 0, 0, 2, 0); /* IMAGE data */
+    pkt[6].ul64[1] = GS_REG_HWREG;
     vt->readFile(id, &pkt[7], 0, 0);
     vt->f8(0);
     FlushCache(0);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     sceDmaSend(dma, pkt);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     user_free(pkt, 2);
 }
 
-int TODVDFileGetSize(int a)
+int TODVDFileGetSize(int id)
 {
-    D_0078E498.f10(0x12);
-    return D_0078E498.f14(a);
+    g_CdSys.f10(MENU_FILES_MAIN);
+    return g_CdSys.f14(id);
 }
 
 void *TOMeswinGetBuildDateString(void)

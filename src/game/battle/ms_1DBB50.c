@@ -1,4 +1,8 @@
 /* tu_204 0x1dbb50-0x1dc7a0: low; ~Ms (config/tu_map.tsv) */
+/* Data access for the battle and main menus. It loads the 17 name and help text tables from disc and returns an entry
+ * in the normal or the hiragana form; three tables have an English copy. The other functions give the menu windows
+ * the state of a character: elements, statuses, whether an enemy's data may be shown, and whether an Overdrive is
+ * ready. It also opens and closes the window with the name of the action. */
 #include "common.h"
 #include "ffx/battle_core_ext.h"
 #include "ffx/battle_excel.h"
@@ -9,7 +13,7 @@
 
 int MsPaymentProcess(BtlChr *c)
 {
-    return c->fF2 == 0;
+    return c->motionPlaying == 0;
 }
 
 void MsMenuReadTextDone(CdReadRequest *req) {
@@ -272,23 +276,27 @@ int MsMenuCheckChrLive(int arg)
     return MsGetChr(id)->params.statusFlags2 & 1;
 }
 
-u8 MsMenuAbsElement(u8 id)
+u8 MsMenuAbsElement(int arg)
 {
+    u8 id = arg;
     return MsGetChr(id)->params.elementAbsorb;
 }
 
-u8 MsMenuInvElement(u8 id)
+u8 MsMenuInvElement(int arg)
 {
+    u8 id = arg;
     return MsGetChr(id)->params.elementNull;
 }
 
-u8 MsMenuHalfElement(u8 id)
+u8 MsMenuHalfElement(int arg)
 {
+    u8 id = arg;
     return MsGetChr(id)->params.elementResist;
 }
 
-u8 MsMenuWeakElement(u8 id)
+u8 MsMenuWeakElement(int arg)
 {
+    u8 id = arg;
     return MsGetChr(id)->params.elementWeak;
 }
 
@@ -337,7 +345,7 @@ int MsCheckLeftWindow(int id)
             BattleActionData *com = MsGetComData(cmd, 0);
             if (MsGetCommandUse(id, cmd) == 0) {
                 if (com->overdriveCost != 0) {
-                    if (c->params.overdrive >= c->params.maxOverdrive || D_003172F0.f3C != 0) {
+                    if (c->params.overdrive >= c->params.maxOverdrive || btl.debugNoCost != 0) {
                         ret |= 2;
                     }
                 } else {
@@ -400,9 +408,9 @@ void *MsGetMenuChrInfo(int id, int kind)
             case 0:
                 break;
             case 1:
-                return result = tbl->text + tbl->info[hira].offset;
+                return result = tbl->text + tbl->info.parts[hira].offset;
             case 2:
-                return result = tbl->text + tbl->detail[hira].offset;
+                return result = tbl->text + tbl->detail.parts[hira].offset;
             }
         }
     }
@@ -413,9 +421,9 @@ int MsMenuGetChrSkipCommand(int id)
 {
     int r = 0;
 
-    if (D_003172F0.f52 != 0) {
+    if (btl.menuSkipAll != 0) {
         r = 0xFF;
-    } else if (D_003172F0.f2130 != 0) {
+    } else if (btl.menuSkipOn != 0) {
         r = MsGetChr(id)->params.skipCommand;
     }
     return r;
@@ -424,18 +432,18 @@ int MsMenuGetChrSkipCommand(int id)
 void MsMenuOpenTitleWindow(int a, int v)
 {
     if (TOBtlOpenSignWindow(a)) {
-        D_003172F0.f2101 = v;
-        D_003172F0.f2102 = v;
+        btl.titleWindowFrames = v;
+        btl.titleWindowDuration = v;
     }
 }
 
 void MsMenuCloseTitleWindow(int keep) {
-    if (keep != 0 && D_003172F0.f2101 > D_003172F0.f2102 - 45) {
-        D_003172F0.f2101 = 45 - (D_003172F0.f2102 - D_003172F0.f2101);
+    if (keep != 0 && btl.titleWindowFrames > btl.titleWindowDuration - 45) {
+        btl.titleWindowFrames = 45 - (btl.titleWindowDuration - btl.titleWindowFrames);
         return;
     }
-    D_003172F0.f2101 = 0;
-    D_003172F0.f2102 = 0;
+    btl.titleWindowFrames = 0;
+    btl.titleWindowDuration = 0;
     TOBtlCloseSignWindow();
 }
 

@@ -1,4 +1,8 @@
 /* tu_028 0x11a428-0x11a538: low; ~Sg (config/tu_map.tsv) */
+/* Start arguments of the debug build. In debug mode the first argument of the program is kept as the user name; the
+ * start also clears the viewer mode and the flag for the effect matrices. The user name goes into the paths of the
+ * screen captures (sg_11F8D0.c), and read_debug.c puts it, or a fixed name in viewer mode, in place of $USER$ in file
+ * names. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -13,7 +17,7 @@ s8 func_0011A428(void)
 
 void Sg_SetUserName(const char *s)
 {
-    D_00307F08 = (sptr)Sg_StrDupD(s);
+    g_SgUserName = (sptr)Sg_StrDupD(s);
 }
 
 s8 Sg_GetViewerMode(void)
@@ -23,17 +27,17 @@ s8 Sg_GetViewerMode(void)
 
 char *Sg_GetUserName(void)
 {
-    return (char *)D_00307F08;
+    return (char *)g_SgUserName;
 }
 
 char *Sg_GetUserName2(void)
 {
-    return Sg_GetViewerMode() ? g_SgViewerUserName : (char *)D_00307F08;
+    return Sg_GetViewerMode() ? g_SgViewerUserName : (char *)g_SgUserName;
 }
 
 void Sg_InitViewerArgs(int argc, char **argv)
 {
-    EE_PROTO(int (*)(s32), Sg_SetLRButtonMode)(0); /* DEBT(CAST): caller expects int return */
+    Sg_SetLRButtonMode(0);
     D_00580822 = -1;
     g_SgEffectMatrix = 0;
     g_SgViewerMode = 0;

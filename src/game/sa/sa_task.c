@@ -1,4 +1,8 @@
 /* tu_121 0x171530-0x171ce8: low; sa_task (config/tu_map.tsv) */
+/* Cooperative tasks in up to eight groups; each group has its own memory, scheduler and task slots. The file creates
+ * a group, adds tasks to it, runs it once and frees it; the switching itself is in sa_170BC4.c. The CD reader in
+ * libmscd.c and the movie player run their tasks this way. It also holds the function that redirects printf and the
+ * one that packs movie pixels from 32 to 24 bits. */
 #include "common.h"
 #include "ffx/atel_movie.h"
 #include "ffx/tex_anim.h"
@@ -11,21 +15,21 @@
 
 /* Calls fn(arg) with the stack pointer at the end of the given memory. A port gives its tasks stacks that are large enough
  * and needs no other stack here. */
-void func_00171530(void *stack, int size, void (*fn)(), void *arg)
+void SaCallOnStack(void *stack, int size, void (*fn)(), void *arg)
 {
     fn(arg);
 }
 
 void (*g_SaPrintfHook)(void);
 
-/* The original writes a jump to fn over the first two instructions of printf, and moves these to func_001715C0 */
+/* The original writes a jump to fn over the first two instructions of printf, and moves these to printf_unhooked */
 void printf_hook_set(void (*fn)(void))
 {
     g_SaPrintfHook = fn;
 }
 
 /* The printf from before the hook */
-void func_001715C0(char *message)
+void printf_unhooked(char *message)
 {
     saHostPrint(message);
 }
@@ -168,7 +172,6 @@ void sa_task_run_g7(void)
     sa_task_run_in_group(7);
 }
 
-/* DEBT(CAST): the allocator's interface accepts an integer address. */
 void sa_task_delete_in_group(int n)
 {
     SaGroupRef *slot = &g_SaTaskGroups[n];
@@ -279,8 +282,7 @@ SaTaskGroup *sa_task_init2(int n, SaTaskGroup *grp, int owned)
     }
     g_SaTaskGroups[i].group = grp;
     grp->group = i;
-    grp->tasks.ptr = (SaTask *)taskBase;
-    g_SaTaskTasks = taskBase;
+    g_SaTaskTasks = grp->tasks.address = taskBase;
     grp->scheduler.ptr = (SaScheduler *)(taskBase + taskBytes);
     g_SaTaskScheduler = grp->scheduler.address;
     grp->queues.ptr = (SaTaskLink *)(grp->scheduler.ptr + 1);

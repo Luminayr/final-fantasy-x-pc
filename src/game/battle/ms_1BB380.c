@@ -1,4 +1,8 @@
 /* tu_189 0x1bb380-0x1bc440: low; ~Ms (config/tu_map.tsv) */
+/* Three groups of battle helpers. The first reads the calculated results of the current action for one target (HP, MP
+ * and CTB damage, status changes, hit result); effect overlays use it, for example to see which targets will die. The
+ * second applies the automatic states of a character and restores the earlier ones. The third finds records of the
+ * data tables by id: commands, monster commands, items, abilities and the CTB table. */
 #include "common.h"
 #include "ffx/battle_core_ext.h"
 #include "ffx/battle_excel.h"
@@ -80,8 +84,8 @@ int MsMergeDamage(int a, int b) {
                 continue;
             }
             acc = s->ent[s->count - 1];
-            acc.b2 = 0;
-            acc.b4 = 0;
+            acc.effectFlags = 0;
+            acc.appliedFlag80 = 0;
             acc.hitFlags = 0;
             acc.originalHitFlags = 0;
             acc.baseDamage = 0;
@@ -91,8 +95,8 @@ int MsMergeDamage(int a, int b) {
             f = 1;
             for (k = s->first; k < s->count; k++) {
                 e = &s->ent[k];
-                acc.b2 |= e->b2;
-                acc.b4 |= e->b4;
+                acc.effectFlags |= e->effectFlags;
+                acc.appliedFlag80 |= e->appliedFlag80;
                 acc.baseDamage += e->baseDamage;
                 acc.hitFlags |= e->hitFlags;
                 acc.value[0] += e->value[0];
@@ -100,14 +104,14 @@ int MsMergeDamage(int a, int b) {
                 acc.value[1] += e->value[1];
                 acc.value[2] += e->value[2];
                 n++;
-                if (e->b1 == 0 && f == 1) {
+                if (e->hitKind == 0 && f == 1) {
                     f = 0;
                 }
-                if (e->b1 == 2) {
+                if (e->hitKind == 2) {
                     f = 2;
                 }
             }
-            acc.b1 = f;
+            acc.hitKind = f;
             s->ent[s->first] = acc;
             s->count = s->first + 1;
         }
@@ -197,7 +201,7 @@ int MsGetDamageStatus(int a, int b, u32 *o0, u32 *o1, u32 *o2, u32 *o3, u32 *o4,
                             }
                         }
                     }
-                    for (j = 0; j < 13; j++) {
+                    for (j = 0; j < BTL_TIMED_COUNT; j++) {
                         u8 *p = chr->params.statusTurns;
                         u8 *q = e->statusTurns;
                         if (p[j] != q[j]) {
@@ -264,8 +268,8 @@ int MsGetDamageResult(int a, int b, int *outA, int *outB, int *outC) {
                 n++;
             }
             y = s->ent[k].originalHitFlags;
-            r = s->ent[k].b0;
-            x = s->ent[k].b2;
+            r = s->ent[k].result;
+            x = s->ent[k].effectFlags;
         }
     }
     if (outA) {
@@ -290,7 +294,7 @@ int MsGetDamageLimit(int arg, int other) {
         for (i = 0; i < 2; i++) {
             BtlDamageSlot *e = &c->damage[i];
             if (e->id == id && e->sub == k) {
-                r = e->b15;
+                r = e->limitMode;
                 break;
             }
         }
@@ -381,7 +385,7 @@ void MsSetAutoStatus(BtlChr *c) {
     }
     c->params.statusFlags = v;
     c->params.savedStatusFlags = dst;
-    for (i = 0; i < 13; i++) {
+    for (i = 0; i < BTL_TIMED_COUNT; i++) {
         if ((m1 >> i) & 1) {
             c->params.savedStatusTurns[i] = c->params.statusTurns[i];
             c->params.statusTurns[i] = 0xFF;
@@ -418,7 +422,7 @@ void MsResetAutoStatus(BtlChr *c) {
         }
     }
     c->params.statusFlags = v;
-    for (i = 0; i < 13; i++) {
+    for (i = 0; i < BTL_TIMED_COUNT; i++) {
         if ((m1 >> i) & 1) {
             c->params.statusTurns[i] = c->params.savedStatusTurns[i];
         }
@@ -437,7 +441,7 @@ void MsResetAutoStatus(BtlChr *c) {
 void MsClearAutoStatus(BtlChr *p) {
     int i;
     p->params.savedStatusFlags = 0;
-    for (i = 0; i < 13; i++) {
+    for (i = 0; i < BTL_TIMED_COUNT; i++) {
         p->params.savedStatusTurns[i] = 0;
     }
     p->params.savedStatusFlags2 = 0;
@@ -496,8 +500,8 @@ BattleCtbEntry *MsGetRomCTBbase(int a) {
 }
 
 BattleUpgrade *MsGetRomSummonGrow(s32 *out) {
-    int v = MsGetExcelDataNum(D_003172F0.p90, 0);
-    BattleUpgrade *r = MsGetExcelData(0, D_003172F0.p90, 0);
+    int v = MsGetExcelDataNum(btl.summonGrowTable, 0);
+    BattleUpgrade *r = MsGetExcelData(0, btl.summonGrowTable, 0);
     if (out != 0) {
         *out = v;
     }
@@ -505,8 +509,8 @@ BattleUpgrade *MsGetRomSummonGrow(s32 *out) {
 }
 
 BattleUpgrade *MsGetRomKaizou(s32 *out) {
-    int v = MsGetExcelDataNum(D_003172F0.p94, 0);
-    BattleUpgrade *r = MsGetExcelData(0, D_003172F0.p94, 0);
+    int v = MsGetExcelDataNum(btl.kaizouTable, 0);
+    BattleUpgrade *r = MsGetExcelData(0, btl.kaizouTable, 0);
     if (out != 0) {
         *out = v;
     }

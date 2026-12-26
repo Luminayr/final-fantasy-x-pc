@@ -1,144 +1,138 @@
+/* Overlay 09429: Rainbow and Photon Wings, the particles that hang on a bone: size, turn, color and picture from frame to frame. */
 #include "attached_particle.h"
+#include "p8_math.h"
 #include "ffx/types.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
-extern AttachedParticle *g_b5fc;
-extern ShapeDrawParams g_0930;
+#include "p8_api.h"
+extern AttachedParticle *g_attached_particle_pool;
+extern ShapeDrawWork g_shape_draw_work;
 
-extern void effect_copy_screen_camera_mtx(void *, void *);
-extern void effect_target_get_bone_pos(int, int, float *, float *);
 extern void *op_shape_draw(void *, ShapeDrawParams *);
 
 void attached_particle_pool_update(P8Task *task)
 {
-    float m0[16];
-    float m1[16];
-    float m2[16];
-    float m3[16];
-    float m4[16];
-    float v140[4];
-    AttachedParticle *p;
-    ShapeDrawParams *ctx;
+    float scale_mtx[16];
+    float screen_mtx[16];
+    float camera_mtx[16];
+    float draw_mtx[16];
+    float offset_mtx[16];
+    float position[4];
+    AttachedParticle *particle;
+    ShapeDrawParams *draw;
     int i;
     int count;
 
-    p = g_b5fc;
+    particle = g_attached_particle_pool;
     count = 0;
-    effect_copy_screen_camera_mtx(m1, m2);
-    ctx = &g_0930;
-    ctx->matrix = m3;
-    sceVu0UnitMatrix(m0);
+    effect_copy_screen_camera_mtx(screen_mtx, camera_mtx);
+    draw = &g_shape_draw_work.draw;
+    draw->matrix = draw_mtx;
+    sceVu0UnitMatrix(scale_mtx);
 
-    for (i = 0; i < g_b604; i++, p++) {
+    for (i = 0; i < g_attached_particle_pool_size; i++, particle++) {
         float scale;
-        float *angp;
-        float ang;
-        ShapePlayer *anim;
-        ShapeAnimation *adata;
-        ShapeFrame *fr;
-        int flag;
+        ShapePlayer *player;
+        ShapeAnimation *shapes;
+        ShapeFrame *frame;
+        int playing;
 
-        if (p->active == 0) {
+        if (particle->active == 0) {
             continue;
         }
         count++;
-        if (p->delay > 0) {
-            p->delay--;
+        if (particle->delay > 0) {
+            particle->delay--;
             continue;
         }
-        scale = p->baseScale;
-        if (p->growFrames > 0) {
-            float t = (float)p->scaleFrame / (float)p->growFrames;
-            float s = p->scaleFactor * (1.0f - t) + t;
-            p->scaleFrame++;
-            scale *= s;
-            if (p->scaleFrame > p->growFrames) {
-                p->growFrames = 0;
-                p->scaleFrame = 0;
+        /* size: it grows from scaleFactor to full size, stays, shrinks back and then keeps scaleFactor */
+        scale = particle->baseScale;
+        if (particle->growFrames > 0) {
+            float t = (float)particle->scaleFrame / (float)particle->growFrames;
+            float factor = particle->scaleFactor * (1.0f - t) + t;
+            particle->scaleFrame++;
+            scale *= factor;
+            if (particle->scaleFrame > particle->growFrames) {
+                particle->growFrames = 0;
+                particle->scaleFrame = 0;
             }
-        } else if (p->holdFrames > 0) {
-            p->scaleFrame++;
-            if (p->scaleFrame > p->holdFrames) {
-                p->holdFrames = 0;
-                p->scaleFrame = 0;
+        } else if (particle->holdFrames > 0) {
+            particle->scaleFrame++;
+            if (particle->scaleFrame > particle->holdFrames) {
+                particle->holdFrames = 0;
+                particle->scaleFrame = 0;
             }
-        } else if (p->shrinkFrames > 0) {
-            float f20 = p->scaleFactor;
-            float t = (float)p->scaleFrame / (float)p->shrinkFrames;
-            float s = (1.0f - t) + f20 * t;
-            p->scaleFrame++;
-            scale *= s;
-            if (p->scaleFrame > p->shrinkFrames) {
-                p->shrinkFrames = 0;
+        } else if (particle->shrinkFrames > 0) {
+            float end_scale = particle->scaleFactor;
+            float t = (float)particle->scaleFrame / (float)particle->shrinkFrames;
+            float factor = (1.0f - t) + end_scale * t;
+            particle->scaleFrame++;
+            scale *= factor;
+            if (particle->scaleFrame > particle->shrinkFrames) {
+                particle->shrinkFrames = 0;
             }
         } else {
-            scale *= p->scaleFactor;
+            scale *= particle->scaleFactor;
         }
 
-        m0[10] = scale;
-        m0[5] = scale;
-        m0[0] = scale;
+        scale_mtx[10] = scale;
+        scale_mtx[5] = scale;
+        scale_mtx[0] = scale;
 
-        {
-            float d = p->angularVelocity;
-            angp = &p->angle;
-            ang = *angp + d;
-            if (ang > 3.1415927f) {
-                ang -= 6.2831855f;
-            } else if (ang < -3.1415927f) {
-                ang += 6.2831855f;
-            }
-            *angp = ang;
+        wrap_angle(&particle->angle, particle->angularVelocity);
+
+        /* flat to the camera, at the bone or, with flag 2, beside it */
+        sceVu0RotMatrixZ(draw_mtx, scale_mtx, particle->angle);
+        effect_target_get_bone_pos(particle->target, particle->joint, (particle->flags & 2) ? particle->offset : 0, position);
+        sceVu0ApplyMatrix(&draw_mtx[12], camera_mtx, position);
+
+        draw->secondMatrix = 0;
+        /* flag 1: a second matrix with another depth */
+        if (particle->flags & 1) {
+            sceVu0CopyMatrix(offset_mtx, draw_mtx);
+            offset_mtx[14] += particle->zOffset;
+            sceVu0MulMatrix(offset_mtx, screen_mtx, offset_mtx);
+            draw->secondMatrix = offset_mtx;
         }
+        sceVu0MulMatrix(draw_mtx, screen_mtx, draw_mtx);
 
-        sceVu0RotMatrixZ(m3, m0, p->angle);
-        effect_target_get_bone_pos(p->target, p->joint, (p->flags & 2) ? p->offset : 0, v140);
-        sceVu0ApplyMatrix(&m3[12], m2, v140);
-
-        ctx->secondMatrix = 0;
-        if (p->flags & 1) {
-            sceVu0CopyMatrix(m4, m3);
-            m4[14] += p->zOffset;
-            sceVu0MulMatrix(m4, m1, m4);
-            ctx->secondMatrix = m4;
-        }
-        sceVu0MulMatrix(m3, m1, m3);
-
-        if (p->colorDuration > 0) {
-            int t = p->colorFrame;
+        /* from startColor to endColor */
+        if (particle->colorDuration > 0) {
+            int t = particle->colorFrame;
             if (t < 0) t = -t;
-            ctx->color.channel[0] = ShapeChannel(&p->startColor, &p->endColor, 0, t, p->colorDuration);
-            ctx->color.channel[1] = ShapeChannel(&p->startColor, &p->endColor, 1, t, p->colorDuration);
-            ctx->color.channel[2] = ShapeChannel(&p->startColor, &p->endColor, 2, t, p->colorDuration);
-            ctx->color.channel[3] = ShapeChannel(&p->startColor, &p->endColor, 3, t, p->colorDuration);
-            if (++p->colorFrame > p->colorDuration) {
-                p->colorDuration = 0;
+            SHAPE_RGBA(*draw)[0] = ShapeChannel(&particle->startColor, &particle->endColor, 0, t, particle->colorDuration);
+            SHAPE_RGBA(*draw)[1] = ShapeChannel(&particle->startColor, &particle->endColor, 1, t, particle->colorDuration);
+            SHAPE_RGBA(*draw)[2] = ShapeChannel(&particle->startColor, &particle->endColor, 2, t, particle->colorDuration);
+            SHAPE_RGBA(*draw)[3] = ShapeChannel(&particle->startColor, &particle->endColor, 3, t, particle->colorDuration);
+            if (++particle->colorFrame > particle->colorDuration) {
+                particle->colorDuration = 0;
             }
         } else {
-            ctx->color.word = p->endColor.packed;
+            draw->color = particle->endColor.packed;
         }
 
-        anim = &p->animation;
-        adata = anim->data;
-        fr = ShapePlayerTick(anim);
+        player = &particle->animation;
+        shapes = player->data;
+        frame = ShapePlayerTick(player);
 
-        if (p->life >= 0) {
-            flag = 1;
+        /* a life below 0 lasts as long as the animation */
+        if (particle->life >= 0) {
+            playing = 1;
         } else {
-            flag = p->animation.playing;
+            playing = particle->animation.playing;
         }
-        if (flag == 1) {
-            ctx->packet = op_shape_draw((u8 *)adata + fr->offset, ctx);
+        if (playing == 1) {
+            draw->packet = op_shape_draw((u8 *)shapes + frame->offset, draw);
         } else {
-            p->life = 1;
+            particle->life = 1;
         }
 
-        if (p->life > 0) {
-            if (--p->life == 0) {
-                p->active = 0;
+        if (particle->life > 0) {
+            if (--particle->life == 0) {
+                particle->active = 0;
             }
         }
     }
-    g_b608 = count;
+    g_active_particle_count = count;
 }

@@ -1,8 +1,8 @@
 /* Shared P6 -O2 helper: 64-slot character group node init (hash 00bd78, 272B). */
 #include "p6_character_group.h"
 
-extern EgoClass D_01B0EBF0; /* EgoTgts */
-extern void func_01B10E90(EgoChrSlotArg *);
+extern EgoClass g_ego_tgts_class; /* EgoTgts */
+extern void EgoChr_init(EgoChrSlotArg *);
 extern u8 *MsGetTargetRandomList(int, int *, int);
 
 void EgoTgts64_init_random(EgoTgtsInit64 *arg)
@@ -12,7 +12,7 @@ void EgoTgts64_init_random(EgoTgtsInit64 *arg)
     EgoNode *parent = arg->parent;
     int i;
 
-    group->node.klass = &D_01B0EBF0;
+    group->node.klass = &g_ego_tgts_class;
     group->node.mark = 255;
     group->node.first = group->node.last = &group->node;
     group->node.parent = parent;
@@ -28,9 +28,8 @@ void EgoTgts64_init_random(EgoTgtsInit64 *arg)
         parent->last = &group->node;
         parent->count++;
     }
-
-    *(void * volatile *)&group->context = arg->context;
-    group->sourceId = *(volatile int *)&arg->sourceId;
+    group->context = arg->context;
+    group->sourceId = arg->sourceId;
     group->flags = arg->flags;
     group->ids = MsGetTargetRandomList(group->sourceId, &group->count, 1);
     for (i = 0; i < group->count; i++) {
@@ -39,6 +38,6 @@ void EgoTgts64_init_random(EgoTgtsInit64 *arg)
         msg.parent = arg->parent;
         msg.id = id;
         msg.flags = 0;
-        func_01B10E90(&msg);
+        EgoChr_init(&msg);
     }
 }

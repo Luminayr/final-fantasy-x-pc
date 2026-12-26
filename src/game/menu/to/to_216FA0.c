@@ -1,49 +1,59 @@
 /* tu_241 0x216fa0-0x2180a0: low; ~inputSetInputInfoToCurrentFrame (config/tu_map.tsv) */
+/* Message bars and small drawing helpers of the battle screen. The bar at the top shows the name of an action and
+ * system messages: stolen items or gil, first strike, captured monster, learned Overdrive command or mode;
+ * ms_1E08F0.c opens most of them from its message queue. Other functions open message windows for the texts of battle
+ * scripts, collect the digits of damage numbers for to_21D048.c, and draw the Overdrive gauge of a character. */
 #include "common.h"
 #include "ffx/menu_to_ext.h"
 #include "ffx/menu_caption.h"
 #include "ffx/menu_track.h"
 #include "ffx/menu_popup.h"
 #include "ffx/menu_layout.h"
+#include "ffx/menu_panel.h"
 #include "ffx/menu_queue.h"
 #include "ffx/globals.h"
+#include "ffx/menu_screens.h"
+#include "ffx/battle_codes.h"
+#include "ffx/message_codes.h"
 
+/* The bars take the values of their inserted words from this message window, and the functions return it. */
+enum { HELP_MES_WINDOW = 7 };
 
-void TOBtlInitSimpleHelpMes(int i)
+void TOBtlInitSimpleHelpMes(int index)
 {
-    g_TOBtlSimpleHelpMes[i].visible = 0;
-    g_TOBtlSimpleHelpMes[i].font = 7;
-    g_TOBtlSimpleHelpMes[i].text = 0;
-    g_TOBtlSimpleHelpMes[i].width = 0;
-    g_TOBtlSimpleHelpMes[i].height = 0;
+    g_TOBtlSimpleHelpMes[index].visible = 0;
+    g_TOBtlSimpleHelpMes[index].window = HELP_MES_WINDOW;
+    g_TOBtlSimpleHelpMes[index].text = 0;
+    g_TOBtlSimpleHelpMes[index].width = 0;
+    g_TOBtlSimpleHelpMes[index].height = 0;
 }
 
-void TOBtlCtrlSimpleHelpMesNop(int a) {
+void TOBtlCtrlSimpleHelpMesNop(int index) {
 }
 
-void TOBtlDrawSimpleHelpMes(int i)
+void TOBtlDrawSimpleHelpMes(int index)
 {
-    if (g_TOBtlSimpleHelpMes[i].visible != 0) {
-        EE_PROTO(int (*)(int, int, int, int, int, u32, u32), TODrawMenuPlateXYWC2_Rfix)(0x45, 0x46, g_TOHelpWinX, g_TOHelpWinY, g_TOHelpWinW, g_TOHelpWinColor0, g_TOHelpWinColor1);
-        TODrawMenuPlateXYWC2_Rfix(6, 7, g_TOHelpPlateX, g_TOHelpPlateY, g_TOHelpPlateW, 0x40000000, 0x40000000);
-        TOMkpShapeXY(0x3E, g_TOHelpWinX + 0x50, g_TOHelpWinY);
-        TOMkpBaseMesFontLClutTypeRGBA(g_TOBtlSimpleHelpMes[i].font, g_TOBtlSimpleHelpMes[i].text, (0x200 - g_TOBtlSimpleHelpMes[i].width) / 2, 0xC, 0, 1, 0x80, 0x80, 0x80, 0x80);
+    if (g_TOBtlSimpleHelpMes[index].visible != 0) {
+        TODrawMenuPlateXYWC2_Rfix(MENU_SHAPE_HELP_WINDOW_BAR, MENU_SHAPE_HELP_WINDOW_END, g_TOHelpWinX, g_TOHelpWinY, g_TOHelpWinW, g_TOHelpWinColor0, g_TOHelpWinColor1);
+        TODrawMenuPlateXYWC2_Rfix(MENU_SHAPE_HELP_PLATE_BAR, MENU_SHAPE_HELP_PLATE_END, g_TOHelpPlateX, g_TOHelpPlateY, g_TOHelpPlateW, 0x40000000, 0x40000000);
+        TOMkpShapeXY(MENU_SHAPE_HELP_LABEL, g_TOHelpWinX + 0x50, g_TOHelpWinY);
+        TOMkpBaseMesFontLClutTypeRGBA(g_TOBtlSimpleHelpMes[index].window, g_TOBtlSimpleHelpMes[index].text, (MENU_SCREEN_W - g_TOBtlSimpleHelpMes[index].width) / 2, 0xC, 0, FONT_MODE_EDGE, 0x80, 0x80, 0x80, 0x80);
     }
 }
 
-int TOBtlOpenSimpleHelpMes(int i, u8 *text)
+int TOBtlOpenSimpleHelpMes(int index, u8 *text)
 {
-    TOBtlInitSimpleHelpMes(i);
-    g_TOBtlSimpleHelpMes[i].visible = 1;
-    g_TOBtlSimpleHelpMes[i].font = 7;
-    g_TOBtlSimpleHelpMes[i].text = text;
-    _TOGetMessageWH(7, text, &g_TOBtlSimpleHelpMes[i].width, &g_TOBtlSimpleHelpMes[i].height, 1, 0);
+    TOBtlInitSimpleHelpMes(index);
+    g_TOBtlSimpleHelpMes[index].visible = 1;
+    g_TOBtlSimpleHelpMes[index].window = HELP_MES_WINDOW;
+    g_TOBtlSimpleHelpMes[index].text = text;
+    _TOGetMessageWH(HELP_MES_WINDOW, text, &g_TOBtlSimpleHelpMes[index].width, &g_TOBtlSimpleHelpMes[index].height, FONT_MODE_EDGE, 0);
     return 1;
 }
 
-void TOBtlHideSimpleHelpMes(int i)
+void TOBtlHideSimpleHelpMes(int index)
 {
-    g_TOBtlSimpleHelpMes[i].visible = 0;
+    g_TOBtlSimpleHelpMes[index].visible = 0;
 }
 
 void TOBtlCloseSimpleHelpMes(void)
@@ -53,13 +63,13 @@ void TOBtlCloseSimpleHelpMes(void)
 
 int TOBtlOpenSignWindow(u16 id)
 {
-    u8 *base;
-    BattleActionData *t = MsGetComData(id, &base);
+    u8 *texts;
+    BattleActionData *action = MsGetComData(id, &texts);
 
-    if (!((t->flags >> 2) & 1)) {
+    if (!((action->flags >> 2) & 1)) {
         return 0;
     }
-    TOBtlOpenSimpleHelpMes(1, base + t->name.parts[0].offset);
+    TOBtlOpenSimpleHelpMes(1, texts + action->name.parts[0].offset);
     return 1;
 }
 
@@ -68,157 +78,157 @@ void TOBtlCloseSignWindow(void)
     TOBtlHideSimpleHelpMes(1);
 }
 
-int TOBtlDrawStdChrNameMessageWindow(int a, int b)
+int TOBtlDrawStdChrNameMessageWindow(int chr, int textId)
 {
-    TOBtlSetMacroCommandType(7, 0, 0);
-    TOBtlSetMacroCommandValue(7, 0, (sptr)TOGetSaveChrName(a));
-    TOBtlOpenSimpleHelpMes(0, MsGetRomBtlText(b, 0));
-    return 7;
+    TOBtlSetMacroCommandType(HELP_MES_WINDOW, 0, MACRO_ARG_TEXT);
+    TOBtlSetMacroCommandValue(HELP_MES_WINDOW, 0, (sptr)TOGetSaveChrName(chr));
+    TOBtlOpenSimpleHelpMes(0, MsGetRomBtlText(textId, 0));
+    return HELP_MES_WINDOW;
 }
 
-int TOBtlDrawGetLimitTypeMessageWindow(int a, int b)
+int TOBtlDrawGetLimitTypeMessageWindow(int chr, int mode)
 {
-    TOBtlSetMacroCommandType(7, 0, 0);
-    TOBtlSetMacroCommandValue(7, 0, (sptr)TOGetSaveChrName(a));
-    TOBtlSetMacroCommandType(7, 1, 0);
-    TOBtlSetMacroCommandValue(7, 1, (sptr)MsMenuGetText(1, b + 0x1033, 0));
-    TOBtlOpenSimpleHelpMes(0, MsGetRomBtlText(0x300F, 0));
-    return 7;
+    TOBtlSetMacroCommandType(HELP_MES_WINDOW, 0, MACRO_ARG_TEXT);
+    TOBtlSetMacroCommandValue(HELP_MES_WINDOW, 0, (sptr)TOGetSaveChrName(chr));
+    TOBtlSetMacroCommandType(HELP_MES_WINDOW, 1, MACRO_ARG_TEXT);
+    TOBtlSetMacroCommandValue(HELP_MES_WINDOW, 1, (sptr)MsMenuGetText(MENU_TEXT_MENU1, mode + BTL_TEXT_LIMIT_MODE, 0));
+    TOBtlOpenSimpleHelpMes(0, MsGetRomBtlText(BTL_TEXT_LEARNED_MODE, 0));
+    return HELP_MES_WINDOW;
 }
 
-int TOBtlDrawGetItemMessageWindow(int a, int n)
+int TOBtlDrawGetItemMessageWindow(int item, int count)
+{
+    u8 *text; /* not set in the original for a count below -1 */
+
+    TOBtlSetMacroCommandType(HELP_MES_WINDOW, 0, MACRO_ARG_ITEM);
+    TOBtlSetMacroCommandValue(HELP_MES_WINDOW, 0, item);
+    TOBtlSetMacroCommandType(HELP_MES_WINDOW, 1, MACRO_ARG_NUMBER);
+    TOBtlSetMacroCommandValue(HELP_MES_WINDOW, 1, count);
+    if (count == -1) {
+        text = MsGetRomBtlText(BTL_TEXT_STEAL_FAILED, 0);
+    }
+    if (count == 0) {
+        text = MsGetRomBtlText(BTL_TEXT_NOTHING_TO_STEAL, 0);
+    }
+    if (count == 1) {
+        text = MsGetRomBtlText(BTL_TEXT_STOLE_ITEM, 0);
+    }
+    if (count >= 2) {
+        text = MsGetRomBtlText(BTL_TEXT_STOLE_ITEMS, 0);
+    }
+    TOBtlOpenSimpleHelpMes(0, text);
+    return HELP_MES_WINDOW;
+}
+
+int TOBtlDrawGetMoneyMessageWindow(int gil)
 {
     u8 *text;
 
-    TOBtlSetMacroCommandType(7, 0, 0x33);
-    TOBtlSetMacroCommandValue(7, 0, a);
-    TOBtlSetMacroCommandType(7, 1, 1);
-    TOBtlSetMacroCommandValue(7, 1, n);
-    if (n == -1) {
-        text = MsGetRomBtlText(0x3007, 0);
+    TOBtlSetMacroCommandType(HELP_MES_WINDOW, 0, MACRO_ARG_NUMBER);
+    TOBtlSetMacroCommandValue(HELP_MES_WINDOW, 0, gil);
+    if (gil < 0) {
+        text = MsGetRomBtlText(BTL_TEXT_NO_GIL_LEFT, 0);
     }
-    if (n == 0) {
-        text = MsGetRomBtlText(0x3008, 0);
+    if (gil == 0) {
+        text = MsGetRomBtlText(BTL_TEXT_STEAL_GIL_FAILED, 0);
     }
-    if (n == 1) {
-        text = MsGetRomBtlText(0x3005, 0);
-    }
-    if (n >= 2) {
-        text = MsGetRomBtlText(0x3006, 0);
+    if (gil > 0) {
+        text = MsGetRomBtlText(BTL_TEXT_STOLE_GIL, 0);
     }
     TOBtlOpenSimpleHelpMes(0, text);
-    return 7;
-}
-
-int TOBtlDrawGetMoneyMessageWindow(int a)
-{
-    u8 *s;
-
-    TOBtlSetMacroCommandType(7, 0, 1);
-    TOBtlSetMacroCommandValue(7, 0, a);
-    if (a < 0) {
-        s = MsGetRomBtlText(0x301A, 0);
-    }
-    if (a == 0) {
-        s = MsGetRomBtlText(0x3019, 0);
-    }
-    if (a > 0) {
-        s = MsGetRomBtlText(0x3018, 0);
-    }
-    TOBtlOpenSimpleHelpMes(0, s);
-    return 7;
+    return HELP_MES_WINDOW;
 }
 
 int TOBtlDrawFirstStrikePlayerMessageWindow(void)
 {
-    TOBtlOpenSimpleHelpMes(0, MsGetRomBtlText(0x3002, 0));
-    return 7;
+    TOBtlOpenSimpleHelpMes(0, MsGetRomBtlText(BTL_TEXT_PREEMPTIVE, 0));
+    return HELP_MES_WINDOW;
 }
 
 int TOBtlDrawFirstStrikeEnemyMessageWindow(void)
 {
-    TOBtlOpenSimpleHelpMes(0, MsGetRomBtlText(0x3003, 0));
-    return 7;
+    TOBtlOpenSimpleHelpMes(0, MsGetRomBtlText(BTL_TEXT_AMBUSH, 0));
+    return HELP_MES_WINDOW;
 }
 
-int TOBtlDrawCaptureMonsterMessageWindow(int a, int b)
+int TOBtlDrawCaptureMonsterMessageWindow(int monster, int textId)
 {
-    TOBtlSetMacroCommandType(7, 0, 0);
-    TOBtlSetMacroCommandValue(7, 0, (sptr)MsGetRamChrName(a));
-    TOBtlOpenSimpleHelpMes(0, MsGetRomBtlText(b, 0));
-    return 7;
+    TOBtlSetMacroCommandType(HELP_MES_WINDOW, 0, MACRO_ARG_TEXT);
+    TOBtlSetMacroCommandValue(HELP_MES_WINDOW, 0, (sptr)MsGetRamChrName(monster));
+    TOBtlOpenSimpleHelpMes(0, MsGetRomBtlText(textId, 0));
+    return HELP_MES_WINDOW;
 }
 
-int TOBtlDrawLearningMessageWindow(int a, int b)
+int TOBtlDrawLearningMessageWindow(int chr, int command)
 {
-    u8 *base;
-    BattleActionData *t;
-    sptr ofs;
+    u8 *texts;
+    BattleActionData *action;
+    sptr name;
 
-    TOBtlSetMacroCommandType(7, 0, 0);
-    TOBtlSetMacroCommandValue(7, 0, (sptr)TOGetSaveChrName(a));
-    t = MsGetComData(b, &base);
-    ofs = (sptr)base + t->name.parts[0].offset;
-    TOBtlSetMacroCommandType(7, 1, 0);
-    TOBtlSetMacroCommandValue(7, 1, ofs);
-    TOBtlOpenSimpleHelpMes(0, MsGetRomBtlText(0x300D, 0));
-    return 7;
+    TOBtlSetMacroCommandType(HELP_MES_WINDOW, 0, MACRO_ARG_TEXT);
+    TOBtlSetMacroCommandValue(HELP_MES_WINDOW, 0, (sptr)TOGetSaveChrName(chr));
+    action = MsGetComData(command, &texts);
+    name = (sptr)texts + action->name.parts[0].offset;
+    TOBtlSetMacroCommandType(HELP_MES_WINDOW, 1, MACRO_ARG_TEXT);
+    TOBtlSetMacroCommandValue(HELP_MES_WINDOW, 1, name);
+    TOBtlOpenSimpleHelpMes(0, MsGetRomBtlText(BTL_TEXT_LEARNED_COMMAND, 0));
+    return HELP_MES_WINDOW;
 }
 
-void TODrawAMES(int w, u8 *x, int px, int py, int align)
+void TODrawAMES(int window, u8 *text, int x, int y, int align)
 {
-    TOInitMessageWindow(w);
-    TOSetMessageWindowType(w, 0, 0);
-    TOSetMessageAuto(w, x, x);
-    TOSetMessageWindowPosition(w, align, px, py);
-    TOSetMessageWindowPriority(w, 4);
-    TOSetMessageWindowFocus(w);
-    TOOpenMessageWindow(w);
+    TOInitMessageWindow(window);
+    TOSetMessageWindowType(window, 0, 0);
+    TOSetMessageAuto(window, text, text);
+    TOSetMessageWindowPosition(window, align, x, y);
+    TOSetMessageWindowPriority(window, 4);
+    TOSetMessageWindowFocus(window);
+    TOOpenMessageWindow(window);
 }
 
-void TODrawAMES_EVJIMAKU(int w, u8 *x)
+void TODrawAMES_EVJIMAKU(int window, u8 *text)
 {
-    TOInitMessageWindow(w);
-    TOSetMessageWindowType(w, 1, 0x2002);
-    TOSetMessageAuto(w, x, x);
-    TOSetMessageWindowPosition(w, 4, 0x100, 0x1C0);
-    TOSetMessageWindowPriority(w, 4);
-    TOSetMessageWindowFocus(w);
-    TOOpenMessageWindow(w);
+    TOInitMessageWindow(window);
+    TOSetMessageWindowType(window, 1, MESSAGE_TYPE_EDGE | MESSAGE_TYPE_SUBTITLE);
+    TOSetMessageAuto(window, text, text);
+    TOSetMessageWindowPosition(window, MESSAGE_ALIGN_CENTER, MENU_SCREEN_W / 2, 0x1C0);
+    TOSetMessageWindowPriority(window, 4);
+    TOSetMessageWindowFocus(window);
+    TOOpenMessageWindow(window);
 }
 
-void TODrawAMES_CENTERMES(int w, u8 *x)
+void TODrawAMES_CENTERMES(int window, u8 *text)
 {
-    TOInitMessageWindow(w);
-    TOSetMessageWindowType(w, 1, 0x2402);
-    TOSetMessageAuto(w, x, x);
-    TOSetMessageWindowPosition(w, 4, 0x100, 0xE0);
-    TOSetMessageWindowPriority(w, 4);
-    TOSetMessageWindowFocus(w);
-    TOOpenMessageWindow(w);
+    TOInitMessageWindow(window);
+    TOSetMessageWindowType(window, 1, MESSAGE_TYPE_EDGE | MESSAGE_TYPE_AUTO_PAGE | MESSAGE_TYPE_SUBTITLE);
+    TOSetMessageAuto(window, text, text);
+    TOSetMessageWindowPosition(window, MESSAGE_ALIGN_CENTER, MENU_SCREEN_W / 2, 0xE0);
+    TOSetMessageWindowPriority(window, 4);
+    TOSetMessageWindowFocus(window);
+    TOOpenMessageWindow(window);
 }
 
-void TODrawAMES_EVJIMAKU_ALBHED(int w, u8 *x)
+void TODrawAMES_EVJIMAKU_ALBHED(int window, u8 *text)
 {
-    TOInitMessageWindow(w);
-    TOSetMessageWindowType(w, 1, 0x6002);
-    TOSetMessageAuto(w, x, x);
-    TOSetMessageWindowPosition(w, 4, 0x100, 0x1C0);
-    TOSetMessageWindowPriority(w, 4);
-    TOSetMessageWindowFocus(w);
-    TOOpenMessageWindow(w);
+    TOInitMessageWindow(window);
+    TOSetMessageWindowType(window, 1, MESSAGE_TYPE_EDGE | MESSAGE_TYPE_SUBTITLE | MESSAGE_ALBHED);
+    TOSetMessageAuto(window, text, text);
+    TOSetMessageWindowPosition(window, MESSAGE_ALIGN_CENTER, MENU_SCREEN_W / 2, 0x1C0);
+    TOSetMessageWindowPriority(window, 4);
+    TOSetMessageWindowFocus(window);
+    TOOpenMessageWindow(window);
 }
 
-void TODrawAMES_AREA_XY(int w, u8 *a, int b, int c)
+void TODrawAMES_AREA_XY(int window, u8 *text, int x, int y)
 {
-    TOInitMessageWindow(w);
-    TOSetMessageWindowType(w, 10, 0x2000);
-    TOSetMessageAuto(w, a, a);
-    TOSetMessageArea(w, 0, 12, 0x200, 12);
-    TOSetMessageWindowPosition(w, 4, b, c);
-    TOSetMessageWindowPriority(w, 4);
-    TOSetMessageWindowFocus(w);
-    TOOpenMessageWindow(w);
+    TOInitMessageWindow(window);
+    TOSetMessageWindowType(window, 10, MESSAGE_TYPE_EDGE);
+    TOSetMessageAuto(window, text, text);
+    TOSetMessageArea(window, 0, 12, MENU_SCREEN_W, 12);
+    TOSetMessageWindowPosition(window, MESSAGE_ALIGN_CENTER, x, y);
+    TOSetMessageWindowPriority(window, 4);
+    TOSetMessageWindowFocus(window);
+    TOOpenMessageWindow(window);
 }
 
 typedef struct {
@@ -227,141 +237,145 @@ typedef struct {
 
 extern BtlBarPal g_TOBtlBarPal;
 
-void TOBtlDrawGradientBarTwoPart(int x, int y, int w, int h, int col)
+enum { GRADIENT_BAR_LEFT_W = 0x3C };
+
+void TOBtlDrawGradientBarTwoPart(int x, int y, int w, int h, int palette)
 {
-    R4Quad q;
-    BtlBarPal pal = g_TOBtlBarPal;
-    s16 mid = w - 0x3C;
-    int x2;
+    R4Quad quad;
+    BtlBarPal colors = g_TOBtlBarPal;
+    s16 rightW = w - GRADIENT_BAR_LEFT_W;
+    int rightX;
 
-    TOSetPolyG4A_XYWH(&q, x, y, 0x3C, h);
-    TOSetPolyG4A_RGBA(&q, 0, pal.c[col][0][0], pal.c[col][0][1], pal.c[col][0][2], pal.c[col][0][3]);
-    TOSetPolyG4A_RGBA(&q, 1, pal.c[col][1][0], pal.c[col][1][1], pal.c[col][1][2], pal.c[col][1][3]);
-    TOSetPolyG4A_RGBA(&q, 2, pal.c[col][0][0], pal.c[col][0][1], pal.c[col][0][2], pal.c[col][0][3]);
-    TOSetPolyG4A_RGBA(&q, 3, pal.c[col][1][0], pal.c[col][1][1], pal.c[col][1][2], pal.c[col][1][3]);
-    TODrawPolyG4A(&q);
+    TOSetPolyG4A_XYWH(&quad, x, y, GRADIENT_BAR_LEFT_W, h);
+    TOSetPolyG4A_RGBA(&quad, 0, colors.c[palette][0][0], colors.c[palette][0][1], colors.c[palette][0][2], colors.c[palette][0][3]);
+    TOSetPolyG4A_RGBA(&quad, 1, colors.c[palette][1][0], colors.c[palette][1][1], colors.c[palette][1][2], colors.c[palette][1][3]);
+    TOSetPolyG4A_RGBA(&quad, 2, colors.c[palette][0][0], colors.c[palette][0][1], colors.c[palette][0][2], colors.c[palette][0][3]);
+    TOSetPolyG4A_RGBA(&quad, 3, colors.c[palette][1][0], colors.c[palette][1][1], colors.c[palette][1][2], colors.c[palette][1][3]);
+    TODrawPolyG4A(&quad);
 
-    x2 = x + 0x3C;
-    TOSetPolyG4A_XYWH(&q, x2, y, mid, h);
-    TOSetPolyG4A_RGBA(&q, 0, pal.c[col][1][0], pal.c[col][1][1], pal.c[col][1][2], pal.c[col][1][3]);
-    TOSetPolyG4A_RGBA(&q, 1, pal.c[col][2][0], pal.c[col][2][1], pal.c[col][2][2], pal.c[col][2][3]);
-    TOSetPolyG4A_RGBA(&q, 2, pal.c[col][1][0], pal.c[col][1][1], pal.c[col][1][2], pal.c[col][1][3]);
-    TOSetPolyG4A_RGBA(&q, 3, pal.c[col][2][0], pal.c[col][2][1], pal.c[col][2][2], pal.c[col][2][3]);
-    TODrawPolyG4A(&q);
+    rightX = x + GRADIENT_BAR_LEFT_W;
+    TOSetPolyG4A_XYWH(&quad, rightX, y, rightW, h);
+    TOSetPolyG4A_RGBA(&quad, 0, colors.c[palette][1][0], colors.c[palette][1][1], colors.c[palette][1][2], colors.c[palette][1][3]);
+    TOSetPolyG4A_RGBA(&quad, 1, colors.c[palette][2][0], colors.c[palette][2][1], colors.c[palette][2][2], colors.c[palette][2][3]);
+    TOSetPolyG4A_RGBA(&quad, 2, colors.c[palette][1][0], colors.c[palette][1][1], colors.c[palette][1][2], colors.c[palette][1][3]);
+    TOSetPolyG4A_RGBA(&quad, 3, colors.c[palette][2][0], colors.c[palette][2][1], colors.c[palette][2][2], colors.c[palette][2][3]);
+    TODrawPolyG4A(&quad);
 }
 
-int TOBtlSetDamageValue(s16 x, s16 y, int code, u8 c0, u8 c1, u8 c2, u8 c3)
+int TOBtlSetDamageValue(s16 x, s16 y, int code, u8 r, u8 g, u8 b, u8 a)
 {
-    BattleDamageGlyph *e;
+    BattleDamageGlyph *glyph;
 
     if (g_TOBtlDamageGlyphCount >= 0x3F) {
         return -1;
     }
-    e = &g_TOBtlDamageGlyphs[g_TOBtlDamageGlyphCount];
-    e->color.c[3] = c3;
-    e->x = x;
-    e->y = y;
-    e->color.c[0] = c0;
-    e->color.c[1] = c1;
-    e->color.c[2] = c2;
-    e->code = code;
+    glyph = &g_TOBtlDamageGlyphs[g_TOBtlDamageGlyphCount];
+    glyph->color.c[3] = a;
+    glyph->x = x;
+    glyph->y = y;
+    glyph->color.c[0] = r;
+    glyph->color.c[1] = g;
+    glyph->color.c[2] = b;
+    glyph->code = code;
     return g_TOBtlDamageGlyphCount = g_TOBtlDamageGlyphCount + 1;
 }
 
-int TOBtlSetDamageGlyph(s16 x, s16 y, int w4, int code, u8 c0, u8 c1, u8 c2, u8 c3)
+int TOBtlSetDamageGlyph(s16 x, s16 y, int w4, int code, u8 r, u8 g, u8 b, u8 a)
 {
-    BattleDamageGlyph *e;
+    BattleDamageGlyph *glyph;
 
     if (g_TOBtlDamageGlyphCount >= 0x3F) {
         return -1;
     }
-    e = &g_TOBtlDamageGlyphs[g_TOBtlDamageGlyphCount];
-    e->color.c[3] = c3;
-    e->x = x;
-    e->y = y;
-    e->color.c[0] = c0;
-    e->color.c[1] = c1;
-    e->color.c[2] = c2;
-    e->code = code;
-    e->w4 = w4;
+    glyph = &g_TOBtlDamageGlyphs[g_TOBtlDamageGlyphCount];
+    glyph->color.c[3] = a;
+    glyph->x = x;
+    glyph->y = y;
+    glyph->color.c[0] = r;
+    glyph->color.c[1] = g;
+    glyph->color.c[2] = b;
+    glyph->code = code;
+    glyph->w4 = w4;
     return g_TOBtlDamageGlyphCount = g_TOBtlDamageGlyphCount + 1;
 }
 
+/* Draws the collected glyphs as text and empties the list. Nothing calls it: TOBtlDrawDamageValue2 draws them. A code is a
+ * digit 0 to 9 or an ASCII letter; in the font the letters alternate between upper and lower case, from G on behind the lead
+ * byte 0x23. */
 void TOBtlDrawDamageGlyphs(void)
 {
-    R4CharInfo glyph;
+    TOGlyphInfo info;
     TextItem item;
     u8 str[4];
     s16 i;
 
-    func_002EF0D0(str, 0, 4);
+    memset(str, 0, 4);
     TOMkpPlainDrawRegs();
     for (i = 0; i < g_TOBtlDamageGlyphCount; i++) {
-        BattleDamageGlyph *e = &g_TOBtlDamageGlyphs[i];
-        item.f13 = 0;
-        item.box.x0 = e->x;
-        item.box.y0 = e->y;
-        item.col.c[0] = e->color.c[0];
-        item.col.c[1] = e->color.c[1];
-        item.col.c[2] = e->color.c[2];
-        item.col.c[3] = e->color.c[3];
-        if (e->code >= 0 && e->code <= 9) {
-            str[0] = e->code + 0x30;
+        BattleDamageGlyph *glyph = &g_TOBtlDamageGlyphs[i];
+        item.clut = 0;
+        item.box.x0 = glyph->x;
+        item.box.y0 = glyph->y;
+        item.col.c[0] = glyph->color.c[0];
+        item.col.c[1] = glyph->color.c[1];
+        item.col.c[2] = glyph->color.c[2];
+        item.col.c[3] = glyph->color.c[3];
+        if (glyph->code >= 0 && glyph->code <= 9) {
+            str[0] = glyph->code + 0x30;
         }
-        if (e->code >= 0x41 && e->code <= 0x5A) {
-            if (e->code >= 0x47) {
+        if (glyph->code >= 'A' && glyph->code <= 'Z') {
+            if (glyph->code >= 'G') {
                 str[0] = 0x23;
-                str[1] = (e->code - 0x47) * 2 + 0x30;
+                str[1] = (glyph->code - 'G') * 2 + 0x30;
                 str[2] = 0;
             } else {
                 str[1] = 0;
-                str[0] = (e->code - 0x41) * 2 - 0xC;
+                str[0] = (glyph->code - 'A') * 2 - 0xC;
             }
         }
-        if (i[g_TOBtlDamageGlyphs].code >= 0x61 && i[g_TOBtlDamageGlyphs].code <= 0x7A) {
-            if (i[g_TOBtlDamageGlyphs].code >= 0x67) {
+        /* i[...]: written the usual way the operands of an addu change places */
+        if (i[g_TOBtlDamageGlyphs].code >= 'a' && i[g_TOBtlDamageGlyphs].code <= 'z') {
+            if (i[g_TOBtlDamageGlyphs].code >= 'g') {
                 str[2] = 0;
                 str[0] = 0x23;
-                str[1] = (i[g_TOBtlDamageGlyphs].code - 0x67) * 2 + 0x31;
+                str[1] = (i[g_TOBtlDamageGlyphs].code - 'g') * 2 + 0x31;
             } else {
                 str[1] = 0;
-                str[0] = (i[g_TOBtlDamageGlyphs].code - 0x61) * 2 - 0xB;
+                str[0] = (i[g_TOBtlDamageGlyphs].code - 'a') * 2 - 0xB;
             }
         }
-        TOFontGlyphSprite(str, &glyph);
-        TOGlyphAdvance(&item, &glyph);
+        TOFontGlyphSprite(str, &info);
+        TOGlyphAdvance(&item, &info);
     }
     g_TOBtlDamageGlyphCount = 0;
 }
 
-void TODrawBoxXYWHC2FW(int x, int y, int w, int h, u32 c0, u32 c1, int maxw);
-
-void TOBtlDrawLimitGauge(int id, int x, int y)
+void TOBtlDrawLimitGauge(int chr, int x, int y)
 {
-    s16 r0[4];
-    s16 r1[4];
-    double gmax;
-    double gcur;
+    s16 frameRect[4];
+    s16 fillRect[4];
+    double max;
+    double gauge;
 
-    r0[0] = x;
-    r0[1] = y;
-    r0[2] = g_TOBtlGaugeFrameW;
-    r0[3] = g_TOBtlGaugeFrameH;
-    r1[0] = g_TOBtlGaugeFillOfsX + x - 1;
-    r1[1] = g_TOBtlGaugeFillOfsY + y;
-    r1[2] = g_TOBtlGaugeFillW;
-    r1[3] = g_TOBtlGaugeFillH;
-    TOMakePktBoxXYWHRGBA(r0[0], r0[1], r0[2], r0[3], 0, 0, 0, 0x80);
-    gmax = (double)MsGetChrLimitGaugeMax(id);
-    gcur = (double)MsGetChrLimitGauge(id);
-    if (gmax != 0.0 && gcur != 0.0) {
-        if (gcur >= gmax) {
-            TOMakePktBoxXYWHRGBA(r1[0], r1[1], r1[2], r1[3], 0xF7, 0x79, 0x2E, 0x80);
+    frameRect[0] = x;
+    frameRect[1] = y;
+    frameRect[2] = g_TOBtlGaugeFrameW;
+    frameRect[3] = g_TOBtlGaugeFrameH;
+    fillRect[0] = g_TOBtlGaugeFillOfsX + x - 1;
+    fillRect[1] = g_TOBtlGaugeFillOfsY + y;
+    fillRect[2] = g_TOBtlGaugeFillW;
+    fillRect[3] = g_TOBtlGaugeFillH;
+    TOMakePktBoxXYWHRGBA(frameRect[0], frameRect[1], frameRect[2], frameRect[3], 0, 0, 0, 0x80);
+    max = (double)MsGetChrLimitGaugeMax(chr);
+    gauge = (double)MsGetChrLimitGauge(chr);
+    if (max != 0.0 && gauge != 0.0) {
+        if (gauge >= max) {
+            TOMakePktBoxXYWHRGBA(fillRect[0], fillRect[1], fillRect[2], fillRect[3], 0xF7, 0x79, 0x2E, 0x80);
         } else {
-            int w = r1[2];
-            double ratio = gcur * (double)w / gmax;
+            int w = fillRect[2];
+            double ratio = gauge * (double)w / max;
 
-            TODrawBoxXYWHC2FW(r1[0], r1[1], (int)ratio, r1[3], 0x808AF8FF, 0x801777E3, w);
+            TODrawBoxXYWHC2FW(fillRect[0], fillRect[1], (int)ratio, fillRect[3], 0x808AF8FF, 0x801777E3, w);
         }
     }
 }

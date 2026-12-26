@@ -1,88 +1,68 @@
+/* Effect 09369 (Death 602C): init of the scene in which the dying caster disappears. It dims the map, and after 64
+ * frames the burst task starts: one particle at the caster, then six bursts at different places around it. After 180
+ * more frames a last particle starts, a white flash fills the screen and the caster is made invisible. The two tasks
+ * are in the other two files. */
+#include "p8_effects.h"
 #include "p8_particle_setup.h"
-typedef struct {
-    unsigned char pad0[0x20];
-    unsigned char r0;
-    unsigned char g0;
-    unsigned char b0;
-    unsigned char a0;
-    unsigned char r1;
-    unsigned char g1;
-    unsigned char b1;
-    unsigned char a1;
-    unsigned char pad28[0x0C];
-    int w34;
-    unsigned char pad38[0x08];
-} Ovl09369Fade;
-
-typedef struct {
-    unsigned char pad0[0x14];
-    int w14;
-    unsigned char b18;
-} Ovl09369Task;
+#include "p8_api.h"
 
 extern unsigned char g_ovl_buf[];
-extern unsigned char g_ovl_dat_0040[];
-extern int g_ovl_cfg[];
-extern int g_ovl_5620;
-extern Ovl09369Fade g_ovl_fades[];
+extern unsigned char g_particle_prop_ops[];
+extern P8Targets g_ovl_cfg;
+extern int g_effect_id;
+extern P8Fade g_screen_fades[];
 extern P8PppMgr g_ovl_mgr;
-extern unsigned char *g_ovl_ptr_62d0;
-extern unsigned char *g_ovl_ptr_62d4;
+extern unsigned char *g_particle_heap_buf;
+extern unsigned char *g_ppp_packet_buf;
 extern unsigned char g_ovl_res[];
 
-extern void boss_flash_death_burst_task(void);
-extern void effect_targets_init_field(int);
-extern void effect_set_map_color_mod(int);
-extern Ovl09369Task *effect_task_alloc(void (*)(void));
-extern void effect_task_enqueue(Ovl09369Task *);
-extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
-extern void effect_screen_fade_gray_start(Ovl09369Fade *, float, float, int, int);
+extern void boss_flash_death_burst_task(P8Task *);
 
 int boss_flash_death_scene_init(void) {
     unsigned char *p;
     P8PppMgr *mgr;
-    Ovl09369Fade *f;
-    Ovl09369Task *t;
+    P8Fade *f;
+    P8Task *t;
 
     p = g_ovl_buf;
-    g_ovl_ptr_62d0 = p;
-    g_ovl_ptr_62d4 = p + 0x80000;
-    g_ovl_cfg[0] = 20;
-    g_ovl_cfg[1] = 0;
-    effect_targets_init_field(g_ovl_5620);
+    g_particle_heap_buf = p;
+    g_ppp_packet_buf = p + 0x80000;
+    g_ovl_cfg.chr = 20;
+    g_ovl_cfg.count = 0;
+    effect_targets_init_field(g_effect_id);
 
     mgr = &g_ovl_mgr;
     mgr->cfg = P8ParticleConfig(g_ovl_res, 0);
-    particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_62d0, 0x80000);
+    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x80000);
 
-    f = g_ovl_fades;
+    f = g_screen_fades;
     effect_screen_fade_gray_start(f, 1.0f, 0.5f, 64, 0);
-    f->a0 = 128;
-    f->b0 = 128;
-    f->g0 = 128;
-    f->r0 = 128;
-    f->r1 = 144;
-    f->a1 = 128;
-    f->b1 = 128;
-    f->g1 = 128;
-    f->w34 = 1;
+    f->backgroundStart[3] = 128;
+    f->backgroundStart[2] = 128;
+    f->backgroundStart[1] = 128;
+    f->backgroundStart[0] = 128;
+    f->backgroundEnd[0] = 144;
+    f->backgroundEnd[3] = 128;
+    f->backgroundEnd[2] = 128;
+    f->backgroundEnd[1] = 128;
+    f->changeBackground = 1;
 
     f++;
     effect_screen_fade_gray_start(f, 0.5f, 1.0f, 64, 300);
-    f->r0 = 144;
-    f->a0 = 128;
-    f->b0 = 128;
-    f->g0 = 128;
-    f->a1 = 128;
-    f->b1 = 128;
-    f->g1 = 128;
-    f->r1 = 128;
-    f->w34 = 1;
+    f->backgroundStart[0] = 144;
+    f->backgroundStart[3] = 128;
+    f->backgroundStart[2] = 128;
+    f->backgroundStart[1] = 128;
+    f->backgroundEnd[3] = 128;
+    f->backgroundEnd[2] = 128;
+    f->backgroundEnd[1] = 128;
+    f->backgroundEnd[0] = 128;
+    f->changeBackground = 1;
 
     effect_set_map_color_mod(1);
     t = effect_task_alloc(boss_flash_death_burst_task);
-    t->w14 = 64;
-    t->b18 = 2;
+    t->arg.value = 64;
+    t->group = 2;
     effect_task_enqueue(t);
     return 0;
 }

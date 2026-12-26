@@ -1,201 +1,103 @@
+/* Effect 09222 (Seed Cannon): the start entry of the overlay. It builds the transforms of the caster and its target,
+ * turns the caster to the target, loads the particles, textures and sounds, and starts the scene task. That task
+ * fires one shot 0.85 seconds into the caster's motion. The seed flies in an arc to the target, bounces off, and
+ * applies the damage when it hits. */
 #include "p8_particle_setup.h"
 #include "particle_runtime.h"
-#include "transform_node_init.h"
-#include "particle_scene_410.h"
-
+#include "ego_init.h"
+#include "ego_api.h"
+#include "ego_targets_init.h"
 #include "ovl_resident.h"
-typedef struct {
-    void *p00;
-    void *p04;
-    s32 w08;
-    u8 b0C;
-    u8 pad[3];
-} Msg3FE8;
 
-extern void *D_01B0004C;
-extern T6_PrOps D_01B00050;
-extern s32 D_01B00418;
-extern u8 D_01B00428;
-extern u8 D_01B005D0[];
-extern u8 D_01B007E0[];
-extern u8 D_01B007F8[];
-extern u8 D_01B00818[];
-extern u8 D_01B00840[];
-extern u8 D_01B00880[];
-extern u8 D_01B008C0[];
-extern u8 D_01B00910[];
-extern SceneVectorNode D_01B00A60;
-extern u8 D_01B00A90[];
-extern u8 D_01B00AD0[];
-extern u8 D_01B00B20[];
-extern SceneVectorNode D_01B00C70;
-extern u8 D_01B00CA0[];
-extern HeapMgr D_01B0F6D0;
-extern HeapCfg *D_01B0F6FC;
-extern u8 D_01B73120[];
-extern u8 D_01C73120[];
+extern void *g_packet_buf_start;
+extern T6_PrOps g_particle_prop_ops;
+extern struct Oef2Hdr *g_effect_oef2;
+extern s32 g_caster_id;
+extern u8 g_target_ids;
+extern EgoStdMat g_root_mat;
+extern EgoTaskTag g_task_tag;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern EgoChrPos g_caster_pos;
+extern EgoChrAng g_caster_ang;
+extern EgoChrScl g_caster_scale;
+extern EgoStdMat g_caster_mat;
+extern EgoVec g_target_pos;
+extern EgoChrAng g_target_ang;
+extern EgoChrScl g_target_scale;
+extern EgoStdMat g_target_mat;
+extern EgoVec g_hit_effect_scale;
+extern EgoChr g_ego_chrs[2];
+extern HeapMgr g_particle_heap_mgr;
+extern HeapCfg *g_particle_cfg;
+extern u8 g_work_mem[];
+extern u8 g_packet_buf[];
 
 extern int MsSetChrRot(s32, float);
-struct Oef2Hdr;
+extern void seed_cannon_init_stub_1(void);
+extern void seed_cannon_init_stub_2(void);
 
-extern void ego_targets_init_battle(void);
-extern void func_01B01EF8(void);
-extern void func_01B02580(void);
-extern void ego_effect_start_task_clear_frame(void);
-extern void func_01B031B8(void *);
-extern void func_01B03D10(void *);
-extern void func_01B03FE8(void *);
-extern void func_01B06D88(void *);
-extern void func_01B07258(void *);
-extern void func_01B07900(void *);
-extern void EgoChrAng_init(void *);
-extern void func_01B0AAA8(void *);
-extern void EgoTaskTag_init(void *);
-extern float ego_vec_angle_xz(float *);
-
-int seed_cannon_init(void)
+int seed_cannon_init(int id)
 {
+    EgoChr *targetChr;
 
-    ParticleScene410 *scene = (ParticleScene410 *)EE_ADDR(0x01B00000);
-    union {
-        void *p[6];
-        Msg3FE8 m3fe8;
-        float v0[4];
-        struct {
-            u32 pad[4];
-            union {
-                void *p[6];
-                float v1[4];
-            } u10;
-        } s10;
-        struct {
-            u32 pad[8];
-            void *p[2];
-        } s20;
-        struct {
-            u32 pad[12];
-            void *p[1];
-        } s30;
-    } u;
-    u8 *ca0;
+    ego_targets_init_battle(id);
 
-    ego_targets_init_battle();
+    g_packet_buf_start = g_packet_buf;
 
-    D_01B0004C = D_01C73120;
+    ego_task_tag_init(&g_task_tag);
+    ego_ctrl_init(&g_scene_root, 0);
+    g_scene_root.b1B = 1;
+    ego_ctrl_init(&g_effect_root, 0);
 
-    u.s30.p[0] = D_01B007E0;
-    EgoTaskTag_init(u.s30.p);
+    ego_chr_init(&g_ego_chrs[0], &g_scene_root, g_caster_id, 0);
+    targetChr = &g_ego_chrs[1];
+    ego_chr_init(targetChr, &g_scene_root, g_target_ids, 0);
 
-    u.p[0] = D_01B007F8;
-    u.p[1] = 0;
-    func_01B031B8(&u);
+    ego_chr_pos_init(&g_caster_pos, &g_scene_root);
+    ego_chr_ang_init(&g_caster_ang, &g_scene_root);
+    ego_chr_scl_init(&g_caster_scale, &g_scene_root);
+    g_caster_pos.chrId = (u8)g_caster_id;
+    g_caster_ang.chrId = (u8)g_caster_id;
+    g_caster_scale.chrId = (u8)g_caster_id;
+    ego_std_mat_init(&g_caster_mat, &g_scene_root, &g_root_mat, &g_caster_pos.base, &g_caster_ang.base,
+                     &g_caster_scale.base);
 
-    D_01B007F8[0x1B] = 1;
+    ego_vec_init(&g_target_pos, &g_scene_root);
+    ego_chr_get_optpos17(targetChr, &g_target_pos.v);
+    g_target_pos.v.w = 1.0f;
 
-    u.p[0] = D_01B00818;
-    u.p[1] = 0;
-    func_01B031B8(&u);
-
-    ca0 = D_01B00CA0;
-    u.m3fe8.p00 = ca0;
-    u.m3fe8.p04 = D_01B007F8;
-    u.m3fe8.w08 = D_01B00418;
-    u.m3fe8.b0C = 0;
-    func_01B03FE8(&u);
-
-    ca0 += 0xA0;
-    u.m3fe8.p00 = ca0;
-    u.m3fe8.p04 = D_01B007F8;
-    u.m3fe8.w08 = D_01B00428;
-    u.m3fe8.b0C = 0;
-    func_01B03FE8(&u);
-
-    u.p[0] = D_01B00840;
-    u.p[1] = D_01B007F8;
-    func_01B07258(&u);
-
-    u.p[0] = D_01B00880;
-    u.p[1] = D_01B007F8;
-    EgoChrAng_init(&u);
-
-    u.p[0] = D_01B008C0;
-    u.p[1] = D_01B007F8;
-    func_01B07900(&u);
-
-    D_01B00840[0x30] = (u8)D_01B00418;
-    D_01B00880[0x34] = (u8)D_01B00418;
-    D_01B008C0[0x40] = (u8)D_01B00418;
+    ego_chr_ang_init(&g_target_ang, &g_scene_root);
+    ego_chr_scl_init(&g_target_scale, &g_scene_root);
+    g_target_ang.chrId = g_target_ids;
+    g_target_scale.chrId = g_target_ids;
+    ego_std_mat_init(&g_target_mat, &g_scene_root, &g_root_mat, &g_target_pos, &g_target_ang.base,
+                     &g_target_scale.base);
 
     {
-        void **p1 = u.s10.u10.p;
-        p1[0] = D_01B00910;
-        p1[1] = D_01B007F8;
-        p1[2] = D_01B005D0;
-        p1[3] = D_01B00840;
-        p1[4] = D_01B00880;
-        p1[5] = D_01B008C0;
-        func_01B0AAA8(p1);
+        EgoFloat4 casterPos;
+        EgoFloat4 targetPos;
+        MsGetChrPos(g_caster_id, &casterPos);
+        MsGetChrPos(g_target_ids, &targetPos);
+        sceVu0SubVector(&casterPos, &targetPos, &casterPos);
+        MsSetChrRot(g_caster_id, ego_vec_angle_xz(&casterPos));
     }
 
-    u.p[0] = &D_01B00A60;
-    u.p[1] = D_01B007F8;
-    func_01B06D88(&u);
+    ego_vec_init(&g_hit_effect_scale, &g_scene_root);
+    g_hit_effect_scale.v.x = 1.0f;
+    g_hit_effect_scale.v.y = 1.0f;
+    g_hit_effect_scale.v.z = 1.0f;
+    g_hit_effect_scale.v.w = 0.8f;
 
-    u.p[0] = ca0;
-    u.p[1] = D_01B00A60.vector;
-    func_01B03D10(&u);
-
-    D_01B00A60.vector[3] = 1.0f;
-
-    u.p[0] = D_01B00A90;
-    u.p[1] = D_01B007F8;
-    EgoChrAng_init(&u);
-
-    u.p[0] = D_01B00AD0;
-    u.p[1] = D_01B007F8;
-    func_01B07900(&u);
-
-    D_01B00A90[0x34] = D_01B00428;
-    D_01B00AD0[0x40] = D_01B00428;
-
-    u.p[0] = D_01B00B20;
-    u.p[1] = D_01B007F8;
-    u.p[2] = D_01B005D0;
-    u.p[3] = &D_01B00A60;
-    u.p[4] = D_01B00A90;
-    u.p[5] = D_01B00AD0;
-    func_01B0AAA8(&u);
-
-    MsGetChrPos(D_01B00418, u.v0);
-    MsGetChrPos(D_01B00428, u.s10.u10.v1);
-    sceVu0SubVector(u.v0, u.s10.u10.v1, u.v0);
-    {
-        float ang = ego_vec_angle_xz(u.v0);
-        MsSetChrRot(D_01B00418, ang);
-    }
-
-    {
-        void **p2 = u.s20.p;
-        SceneVectorNode *c70 = &D_01B00C70;
-        p2[1] = D_01B007F8;
-        p2[0] = c70;
-        func_01B06D88(p2);
-
-        c70->vector[0] = 1.0f;
-        c70->vector[1] = 1.0f;
-        c70->vector[2] = 1.0f;
-        c70->vector[3] = 0.8f;
-    }
-
-    op_oef2_set2(scene->resource);
-    D_01B0F6FC = P8ParticleConfig(scene->resource, 0);
-    _pppInitData(D_01B0F6FC, &D_01B00050);
-    pppInitEnv(&D_01B0F6D0, D_01B0F6FC, D_01B73120, 0x100000);
-    op_oef2_tex_clut_cue_multi(scene->resource, 0, 1000, 2);
-    op_oef2_sound_cue_multi(scene->resource, 0, 1000, 2);
-    op_oef2_stream_cue(op_oef2_a_get(scene->resource, 6, 2), 0, 2);
-    func_01B01EF8();
-    func_01B02580();
+    op_oef2_set2(g_effect_oef2);
+    g_particle_cfg = P8ParticleConfig(g_effect_oef2, 0);
+    _pppInitData(g_particle_cfg, &g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_work_mem, 0x100000);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 2);
+    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, 2);
+    op_oef2_stream_cue(op_oef2_a_get(g_effect_oef2, OEF2_TABLE_SOUNDS, 2), 0, 2);
+    seed_cannon_init_stub_1();
+    seed_cannon_init_stub_2();
     ego_effect_start_task_clear_frame();
     return 0;
 }

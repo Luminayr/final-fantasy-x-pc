@@ -1,133 +1,128 @@
+/* Overlay 09532: Event Luca Water Lines, bubbles and wakes at the monsters. */
 #include "particle_step.h"
 #include "particle_runtime.h"
 #include "animated_particle.h"
 
+#include "random_unit.h"
 #include "ovl_resident.h"
 #include "ovl_globals.h"
 #include "externs.h"
-extern float D_01B004A0[];
-extern void *D_01B004F0[];
-extern HeapCfg *D_01B00520;
-extern HeapMgr D_01B00528;
-extern Slot80 D_01B00560[];
-extern void *D_01B008F0;
-extern ShapeDrawWork D_01B00900;
-extern AnimatedParticlePool D_01B00940;
-extern char D_01B01F70[];
-extern char D_01B01F80[];
-extern char D_01B01F98[];
-extern char D_01B01FB0[];
+#include "ffx/oef2.h"
+#include "p8_api.h"
+extern float g_bubble_alpha_curve[];
+extern struct Chr *g_monster_chrs[];
+extern HeapCfg *g_particle_cfg;
+extern HeapMgr g_particle_heap_mgr;
+extern Slot80 g_wake_parts[];
+extern void *g_bubble_shape_anim; /* DEBT(TYPE): a ShapeAnimation; with that type the stores change order, 5 instructions off */
+extern ShapeDrawWork g_bubble_draw_work;
+extern AnimatedParticlePool g_bubble_pool;
+extern char g_msg_per_overflow[];
+extern char g_msg_s1_saha_bubble_init[];
+extern char g_msg_s1_saha_bubble_close[];
+extern char g_msg_s1_saha_close[];
 
-
-extern int func_01B01380(char *, ...);
-extern void anim_particle_pool_init(void *, void *, int);
-extern void anim_particle_pool_update(void *);
-extern AnimatedParticle *anim_particle_pool_alloc(void *, void *);
-extern void *anim_particle_pool_draw(void *, void *, void *, float);
-extern void anim_particle_pool_set_forces(void *, int, float, float);
-
-void luca_water_spawn_bubble(void *a0, void *a1, float *a2)
+void luca_water_spawn_bubble(AnimatedParticlePool *pool, ShapeAnimation *shape_anim, float *center)
 {
-    AnimatedParticle *p;
+    AnimatedParticle *bubble;
 
-    p = anim_particle_pool_alloc(a0, a1);
-    if (p == 0) {
-        func_01B01380(D_01B01F70);
+    bubble = anim_particle_pool_alloc(pool, shape_anim);
+    if (bubble == 0) {
+        effect_debug_log(g_msg_per_overflow);
         return;
     }
-    p->remaining = 0x10;
-    p->pos[0] = a2[0] + (((float)(func_002EFD78() & 0x7FFF) / 32767.0f) - 0.5f) * 2.0f * 7.0f;
-    p->pos[1] = a2[1] + (((float)(func_002EFD78() & 0x7FFF) / 32767.0f) - 0.5f) * 2.0f * 7.0f;
-    p->pos[2] = a2[2] + (((float)(func_002EFD78() & 0x7FFF) / 32767.0f) - 0.5f) * 2.0f * 7.0f;
-    p->anim.rotation = TkDegtoRad(((float)(func_002EFD78() & 0x7FFF) / 32767.0f) * 360.0f);
-    p->anim.scale = ((float)(func_002EFD78() & 0x7FFF) / 32767.0f) * 0.0625f;
+    bubble->remaining = 0x10;
+    bubble->pos[0] = center[0] + RANDOM_SIGNED() * 7.0f;
+    bubble->pos[1] = center[1] + RANDOM_SIGNED() * 7.0f;
+    bubble->pos[2] = center[2] + RANDOM_SIGNED() * 7.0f;
+    bubble->anim.rotation = TkDegtoRad(RANDOM_UNIT() * 360.0f);
+    bubble->anim.scale = RANDOM_UNIT() * 0.0625f;
 }
 
 int luca_water_saha_bubble_init(void)
 {
-    func_01B01380(D_01B01F80);
-    D_01B008F0 = op_oef2_a_get(D_01B00508, 4, 0);
-    func_002EF0D0(&D_01B00900, 0, 0x30);
-    D_01B00900.draw.color.word = 0x80808080;
-    D_01B00900.draw.flags = 0x80;
-    anim_particle_pool_init(&D_01B00940, D_01B00930, 1000);
-    anim_particle_pool_set_forces(&D_01B00940, 0, 0.0f, 0.0f);
+    effect_debug_log(g_msg_s1_saha_bubble_init);
+    g_bubble_shape_anim = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_MODELS, 0);
+    memset(&g_bubble_draw_work, 0, 0x30);
+    g_bubble_draw_work.draw.color = 0x80808080;
+    g_bubble_draw_work.draw.flags = 0x80;
+    anim_particle_pool_init(&g_bubble_pool, g_bubble_particles, 1000);
+    anim_particle_pool_set_forces(&g_bubble_pool, 0.0f, 0.0f, 0);
     return 1;
 }
 
 int luca_water_saha_bubble_update(void)
 {
-    float m[4][4];
+    float root_mtx[4][4];
     int i;
     int j;
-    AnimatedParticle *item;
+    AnimatedParticle *bubble;
 
     for (i = 0; i < 5; i++) {
-        Ch_GetRootGlobalMatrix(D_01B004F0[i], m);
+        Ch_GetRootGlobalMatrix(g_monster_chrs[i], root_mtx);
         for (j = 0; j < 10; j++) {
-            luca_water_spawn_bubble(&D_01B00940, D_01B008F0, m[3]);
+            luca_water_spawn_bubble(&g_bubble_pool, g_bubble_shape_anim, root_mtx[3]);
         }
     }
-    item = D_01B00940.items;
-    for (i = 0; i < D_01B00940.count; i++, item++) {
-        if (item->active != 0) {
-            item->anim.alpha = D_01B004A0[0x10 - item->remaining];
+    bubble = g_bubble_pool.items;
+    for (i = 0; i < g_bubble_pool.count; i++, bubble++) {
+        if (bubble->active != 0) {
+            bubble->anim.alpha = g_bubble_alpha_curve[0x10 - bubble->remaining];
         }
     }
-    anim_particle_pool_update(&D_01B00940);
-    D_01B00518 = anim_particle_pool_draw(&D_01B00940, &D_01B00900, D_01B00518, 0.0f);
+    anim_particle_pool_update(&g_bubble_pool);
+    g_anim_particle_packet_ptr = anim_particle_pool_draw(&g_bubble_pool, &g_bubble_draw_work, g_anim_particle_packet_ptr, 0.0f);
     return 1;
 }
 
 int luca_water_saha_bubble_close(void)
 {
-    func_01B01380(D_01B01F98);
+    effect_debug_log(g_msg_s1_saha_bubble_close);
     return 1;
 }
 
-int luca_water_saha_wake_init(Slot80 *p)
+int luca_water_saha_wake_init(Slot80 *wake)
 {
-    g_PppCurrentHeapMgr = &D_01B00528;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00520->parts, 1), 1);
-    p->pose.position.x = 0.0f;
-    p->pose.position.y = 0.0f;
-    p->pose.position.z = 0.0f;
-    p->pose.position.w = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.0625f;
-    p->pose.scale[3] = 1.0f;
+    StartParticlePart(wake, &g_particle_heap_mgr, g_particle_cfg, 1);
+    wake->pose.position.x = 0.0f;
+    wake->pose.position.y = 0.0f;
+    wake->pose.position.z = 0.0f;
+    wake->pose.position.w = 1.0f;
+    wake->pose.angles[0] = 0;
+    wake->pose.angles[1] = 0;
+    wake->pose.angles[2] = 0;
+    wake->pose.angles[3] = 1;
+    wake->pose.scale[2] = wake->pose.scale[1] = wake->pose.scale[0] = 0.0625f;
+    wake->pose.scale[3] = 1.0f;
     return 1;
 }
 
-int luca_water_saha_wake_draw(Slot80 *p, void *m)
+int luca_water_saha_wake_draw(Slot80 *wake, float (*parent)[4])
 {
-    pppSetMatrix(p);
-    sceVu0MulMatrix(&g_pppWorldMatrix, m, &g_pppWorldMatrix);
+    pppSetMatrix(wake);
+    sceVu0MulMatrix(&g_pppWorldMatrix, parent, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00528;
-    return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    return _pppRunPart(wake, PARTICLE_STEP_CALLBACKS) == 0;
 }
 
-int luca_water_saha_wake_update(Slot80 *p)
+int luca_water_saha_wake_update(Slot80 *wake)
 {
-    float m0[4][4];
-    float m1[4][4];
+    float root_mtx[4][4];
+    float scale_mtx[4][4];
 
-    Ch_GetRootGlobalMatrix(D_01B004F0[p - D_01B00560], m0);
-    sceVu0UnitMatrix(m1);
-    m1[0][0] = m1[1][1] = m1[2][2] = 100.0f;
-    sceVu0MulMatrix(m0, m0, m1);
-    return luca_water_saha_wake_draw(p, m0);
+    Ch_GetRootGlobalMatrix(g_monster_chrs[wake - g_wake_parts], root_mtx);
+    sceVu0UnitMatrix(scale_mtx);
+    scale_mtx[0][0] = scale_mtx[1][1] = scale_mtx[2][2] = 100.0f;
+    sceVu0MulMatrix(root_mtx, root_mtx, scale_mtx);
+    return luca_water_saha_wake_draw(wake, root_mtx);
 }
 
-int luca_water_saha_wake_close(Slot80 *p)
+int luca_water_saha_wake_close(Slot80 *wake)
 {
-    func_01B01380(D_01B01FB0, D_01B00504);
-    g_PppCurrentHeapMgr = &D_01B00528;
-    _pppAllFreePObject(p);
+    effect_debug_log(g_msg_s1_saha_close, g_effect_frame);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppAllFreePObject(wake);
     return 1;
 }

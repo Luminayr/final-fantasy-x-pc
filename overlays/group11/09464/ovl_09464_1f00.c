@@ -1,155 +1,49 @@
 #include "effect.h"
-
 #include "ovl_resident.h"
 #include "externs.h"
-typedef struct {
-    void *task;
-    Work09464 *work;
-} EffectContext;
+#include "ffx/oef2.h"
 
-typedef struct {
-    u8 pad00[0x20];
-    u32 w20;
-    u32 w24;
-    u32 w28;
-} Data880_09464_1f00;
-
-extern void *D_01B00410;
-extern u8 D_01B00540[];
-extern Data880_09464_1f00 D_01B00880;
-extern u_long128 D_01B00A80;
-extern u8 D_01B00E50[];
-
-extern void func_01B0C4E8(void *);
-
-void ronso_seed_cannon_shot_task(EffectContext *ctx)
+void ronso_seed_cannon_shot_task(EgoTaskCall *call)
 {
-    u32 pad00[12];
-    union {
-        void *m30[6];
-        struct {
-            u32 pad[4];
-            void *m40[6];
-        } s40;
-    } u;
-    void *m60;
-    void *m64;
-    Work09464 *w = ctx->work;
+    EgoFloat4 unused[3]; /* DEBT(PADDING): 48 bytes of the stack, nothing uses them */
+    Work09464 *work = call->context;
+    EgoTrwGdHit *motion = &work->motion;
 
-    EffectMotion *motion = &w->motion;
-
-    w->elapsed += (1.0f / 30.0f);
-    if (w->elapsed >= 3.0f) {
-        w->phase = 2;
+    work->elapsed += 1.0f / 30.0f;
+    if (work->elapsed >= 3.0f) {
+        work->phase = SEED_FADES;
     }
 
-    switch (w->phase) {
-    case 0:
-        if (w->motion.triggered == 0) {
+    switch (work->phase) {
+    case SEED_FLIES:
+        if (work->motion.arrived == 0) {
             break;
         }
         /* fallthrough */
-    case 1:
-        {
-            void **p = u.m30;
-            u8 *finalPosition = w->finalPosition.node;
-
-            u8 *d7f8 = D_01B007F8;
-            u8 *finalRotation;
-            u8 *finalModel;
-
-            p[0] = finalPosition;
-            p[1] = d7f8;
-            func_01B06E18(p);
-
-            finalRotation = w->finalRotation;
-            finalModel = w->finalModel;
-            p[0] = finalRotation;
-            {
-                u_long128 *qa = &D_01B00A80;
-                p[1] = d7f8;
-                w->finalPosition.value.quad = *qa;
-            }
-            func_01B08E80(p);
-
-            {
-
-                Data880_09464_1f00 *d880 = &D_01B00880;
-                u8 *d5d0 = D_01B005D0;
-
-                VectorNode *dc70 = &D_01B00C70;
-                void **p2 = u.s40.m40;
-                w->finalAngles[0] = d880->w20;
-                u.s40.m40[3] = finalPosition;
-                {
-                    u32 t = d880->w24;
-                    u.s40.m40[0] = finalModel;
-                    t += 0x8000;
-                    p2[2] = d5d0;
-                    w->finalAngles[1] = t;
-                }
-                u.s40.m40[4] = finalRotation;
-                p2[5] = dc70;
-                p2[1] = d7f8;
-                w->finalAngles[2] = d880->w28;
-                func_01B0AB38(p2);
-            }
-
-            {
-
-                void *fc = D_01B0F7A4;
-                u8 *finalEffect;
-
-                u8 *f6d0;
-                p[1] = D_01B00818;
-                finalEffect = w->finalEffect;
-                f6d0 = D_01B0F778;
-                u.m30[0] = finalEffect;
-                u.m30[2] = finalModel;
-                u.m30[3] = fc;
-                p[4] = f6d0;
-                u.m30[5] = (void *)0;
-                func_01B0D3C0(p);
-            }
-
-            TkSetVibrateStream(7, 1, op_oef2_a_get(D_01B00410, 5, 0));
-
-            {
-
-                void *d410 = D_01B00410;
-                u8 *b20 = D_01B00B20;
-                u8 *d540 = D_01B00540;
-
-                s32 one = 1;
-
-                u8 *e50 = D_01B00E50;
-                motion->velocity[0] *= -0.2f;
-                motion->velocity[2] *= -0.2f;
-                p[1] = d7f8;
-                p[2] = b20;
-                p[3] = d540;
-                u.m30[4] = d410;
-                ((struct { void *p[5]; s32 mode; } *)p)->mode = one;
-                u.m30[0] = e50;
-                func_01B0CB50(p);
-
-                u.m30[0] = e50;
-                u.m30[1] = (void *)0;
-                func_01B0CB18(p);
-            }
-
-            MsSetDamage(D_01B00418, -5, 0);
-            w->phase = 2;
-        }
+    case SEED_HITS:
+        ego_vec_init(&work->hitPosition, &g_scene_root);
+        *(u_long128 *)&work->hitPosition.v = *(u_long128 *)&g_target_pos.v;
+        ego_ivec_init(&work->hitRotation, &g_scene_root);
+        work->hitRotation.v.x = g_caster_ang.base.v.x;
+        work->hitRotation.v.y = g_caster_ang.base.v.y + 0x8000;
+        work->hitRotation.v.z = g_caster_ang.base.v.z;
+        ego_std_mat_init(&work->hitTransform, &g_scene_root, &g_root_mat, &work->hitPosition, &work->hitRotation,
+                         &g_hit_effect_scale);
+        ego_part_init(&work->hitEffect, &g_effect_root, &work->hitTransform, g_particle_cfg, &g_particle_heap_mgr, 0);
+        TkSetVibrateStream(7, 1, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
+        motion->base.v.x *= -0.2f;
+        motion->base.v.z *= -0.2f;
+        ego_se_init(&g_shot_ses[2], &g_scene_root, &g_target_mat, &g_root_pos, g_effect_oef2, 1);
+        ego_se_start(&g_shot_ses[2], 0);
+        MsSetDamage(g_caster_id, -5, 0);
+        work->phase = SEED_FADES;
         break;
-    case 2:
-        if (w->motion.finished != 0) {
-            w->alpha -= 0x10;
-            if (w->alpha == 0) {
-                m60 = w->sprite;
-                func_01B0C4E8(&m60);
-                m64 = ctx->task;
-                EgoListItm_unlink(&m64);
+    case SEED_FADES:
+        if (work->motion.bounceCount != 0) {
+            work->mesh.alpha -= 0x10;
+            if (work->mesh.alpha == 0) {
+                ego_omd_detach_thunk(&work->mesh);
+                ego_task_unlink(call->task);
             }
         }
         break;

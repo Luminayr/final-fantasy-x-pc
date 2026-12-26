@@ -1,3 +1,4 @@
+/* Effect 09490 (Power Shot): what the ball leaves behind, by element; element 1 has no such particles. */
 #include "trail_scene.h"
 
 void reels_elem_spawn_particles(s32 mode, float *position) {

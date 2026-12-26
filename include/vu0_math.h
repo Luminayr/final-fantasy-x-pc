@@ -14,7 +14,15 @@
  *     Other sums and products are not clamped: the VU never produces Inf or NaN, these can if their inputs are huge
  *   - float -> int cuts towards zero and saturates
  * What is not kept: the VU rounds towards zero and has no denormals, so the last bit of a result can differ.
- * Unlike lqc2/sqc2, which drop the low four bits of an address, the C versions read and write where they are told. */
+ * Unlike lqc2/sqc2, which drop the low four bits of an address, the C versions read and write where they are told.
+ *
+ * Contents, in the order of the file:
+ *   types and registers         Vu0Vec, Vu0Regs, vu0_regs, vu0_data_mem
+ *   load, store, single floats  vu0m_load, vu0m_store, vu0m_vec, vu0m_bits, vu0m_float, vu0m_div, vu0m_clamp, vu0m_sqrt, vu0m_ftoi
+ *   on registers (values)       names with v at the end: sums, products, transform, float <-> integer, cross product; screen test
+ *   on memory                   copies, sums, products, matrices, four halfwords or words, random numbers
+ *   more on registers           bytes and colours, normalising, limits, random numbers, partial stores
+ *   diagonal and rotation matrix */
 
 typedef union Vu0Vec {
     float f[4];
@@ -31,7 +39,7 @@ typedef struct Vu0Regs {
     float i;
     s32 mac;        /* see VU0_GET_MAC_FLAGS */
     u32 r;          /* random number generator, 23 bits */
-    u32 status, clip; /* only stored by VU0_SET_CONTROL, no helper sets them */
+    u32 status, clip; /* stored by VU0_SET_CONTROL; of the helpers only OVL_FAN_PROJECT sets status, none sets clip */
     u16 vi[16];
 } Vu0Regs;
 #define VU0_REGS_INIT { { { { 0.0f, 0.0f, 0.0f, 1.0f } } } }
@@ -197,6 +205,7 @@ static inline Vu0Vec vu0m_itofv(Vu0Vec a, int frac, int n)
     return a;
 }
 
+/* a x b, w = 0 */
 static inline Vu0Vec vu0m_crossv(Vu0Vec a, Vu0Vec b)
 {
     return vu0m_vec(a.f[1] * b.f[2] - b.f[1] * a.f[2], a.f[2] * b.f[0] - b.f[2] * a.f[0],
@@ -226,6 +235,7 @@ static inline void vu0m_mul(void *d, const void *a, const void *b, int n) { vu0m
 static inline void vu0m_scale(void *d, const void *a, float s, int n) { vu0m_store(d, vu0m_scalev(vu0m_load(a), s, n)); }
 static inline float vu0m_dot3(const void *a, const void *b) { return vu0m_dot3v(vu0m_load(a), vu0m_load(b)); }
 static inline float vu0m_len3(const void *a) { return vu0m_len3v(vu0m_load(a)); }
+/* the square of the distance |b.xyz - a.xyz| */
 static inline float vu0m_dist2(const void *a, const void *b)
 {
     Vu0Vec d = vu0m_subv(vu0m_load(b), vu0m_load(a), 3);
@@ -315,7 +325,7 @@ static inline float vu0m_rand_unit(void)
     return vu0m_float((s32)(r | 0x3F800000)) - 1.0f;
 }
 
-/* ---- added with the conversion of src/game/op/opp, src/game/op/opu, src/game/abm and src/game/particle ---- */
+/* ---- more on registers: bytes and colours, normalising, limits, random numbers, partial stores ---- */
 
 /* the four bytes of v as four words, lowest first */
 static inline u_long128 vu0m_expand_u8x4(u32 v)
@@ -415,7 +425,7 @@ static inline float vu0m_max(float a, float b) { return a > b ? a : b; }
 #define VU0M_SET_VEC(d, a) \
     ((d) = ({ Vu0Vec _a = (a); __typeof__(d) _d; __builtin_memcpy(&_d, &_a, sizeof(_d)); _d; }))
 
-/* ---- added with the conversion of src/game/op ---- */
+/* ---- diagonal and rotation matrix ---- */
 
 /* 4x4 matrix with x, y, z, 1 on its diagonal */
 static inline void vu0m_diagonal(void *m, float x, float y, float z)
@@ -428,8 +438,6 @@ static inline void vu0m_diagonal(void *m, float x, float y, float z)
     row[3] = vu0m_vec(0.0f, 0.0f, 0.0f, 1.0f);
     __builtin_memcpy(m, row, sizeof(row));
 }
-
-/* ---- added with the C versions of the handwritten functions ---- */
 
 /* d = R * a, R being the rotation about an axis (0 = x, 1 = y, 2 = z) by the angle with the given sine and cosine */
 static inline void vu0m_rotate(void *d, const void *a, int axis, float sine, float cosine)

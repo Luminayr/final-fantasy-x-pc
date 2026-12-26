@@ -1,112 +1,37 @@
-#include "effect_character.h"
+/* Effect 09617 (Triumphant Grasp): takes the caster over from the battle and puts him 25 units below the ground. One
+ * of two sets of motions fits the motion he has now. */
+#include "triumphant_grasp.h"
+#include "triumphant_grasp_steps.h"
 #include "externs.h"
+#include "ovl_resident.h"
 
-typedef struct {
-    u8 pad00[0x18];
-    u32 state18;
-    s32 timer1C;
-    s32 cnt20;
-    s32 idx24;
-    float f28;
-    EgoChr *chr2C;
-    u8 f30[0x150];
-    u8 f180[0x20];
-    float f1A0;
-    float f1A4;
-    float f1A8;
-    float f1AC;
-    u8 f1B0[0x20];
-    u8 f1D0[0x10];
-    u8 f1E0[0x20];
-    u8 f200[0x10];
-} Ovl09617Work;
+extern void triumphant_grasp_caster_motion_task(EgoTaskCall *);
 
-typedef struct {
-    void *p00;
-    void *p04;
-    void *p08;
-    void *p0C;
-} Args10;
+void triumphant_grasp_caster_motion_start(GraspCasterMotion *motion, EgoChr *caster) {
+    EgoFloat4 unused; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
 
-typedef struct {
-    void *p00;
-    void *p04;
-    void *p08;
-    void *p0C;
-    void *p10;
-    void *p14;
-    void *p18;
-    void *p1C;
-} Args20_09617_3168;
+    ego_task_init(&motion->task, triumphant_grasp_caster_motion_task, motion);
+    ego_task_push_back(&g_task_tag, &motion->task);
 
-extern void triumphant_grasp_caster_motion_task(void);
+    ego_vec_init(&motion->position, &g_scene_root);
+    ego_chr_get_pos(caster, &motion->position.v);
+    motion->ground = motion->position.v.y;
+    motion->position.v.w = 1.0f;
+    motion->position.v.y += 25.0f;
+    ego_ivec_init(&motion->rotation, &g_scene_root);
+    ego_chr_get_yaw16(caster, &motion->rotation.v);
+    ego_vec_init(&motion->scale, &g_scene_root);
+    ego_chr_get_scale(caster, &motion->scale.v);
+    ego_std_mat_init(&motion->transform, &g_scene_root, &g_root_mat, &motion->position, &motion->rotation,
+                     &motion->scale);
+    ego_chr_set_org_mtx(caster, &motion->transform);
 
-extern void func_01B05B50(void *);
-extern int MsGetMotionNum(s32);
-
-void triumphant_grasp_caster_motion_start(Ovl09617Work *a0, EgoChr *a1) {
-    u8 pad00[0x10];
-    Args10 a10;
-    Args20_09617_3168 a20;
-    Args10 *s0 = &a10;
-
-    s0->p04 = triumphant_grasp_caster_motion_task;
-    a10.p00 = a0;
-    a10.p08 = a0;
-    EgoTask_init(s0);
-
-    a10.p00 = D_01B00B00;
-    a10.p04 = a0;
-    EgoTaskTag_push_back(s0);
-
-    a10.p00 = a0->f180;
-    s0->p04 = D_01B00B18;
-    func_01B08CA8(s0);
-
-    a10.p00 = a1;
-    a10.p04 = &a0->f1A0;
-    func_01B05B50(s0);
-
-    a0->f28 = a0->f1A4;
-    a0->f1AC = 1.0f;
-    *(volatile void **)&a10.p00 = a0->f1E0;
-    a0->f1A4 += 25.0f;
-    s0->p04 = D_01B00B18;
-    func_01B09DA0(s0);
-
-    a10.p00 = a1;
-    a10.p04 = a0->f200;
-    func_01B05E98(s0);
-
-    a10.p00 = a0->f1B0;
-    s0->p04 = D_01B00B18;
-    func_01B08CA8(s0);
-
-    a10.p00 = a1;
-    a10.p04 = a0->f1D0;
-    func_01B05610(s0);
-
-    {
-        Args20_09617_3168 *p = &a20;
-        a20.p00 = a0->f30;
-        p->p04 = D_01B00B18;
-        p->p08 = D_01B008F0;
-        a20.p0C = a0->f180;
-        a20.p10 = a0->f1E0;
-        a20.p14 = a0->f1B0;
-        func_01B0AA58(p);
-    }
-
-    a10.p00 = a1;
-    a10.p04 = a0->f30;
-    func_01B05808(s0);
-
-    if (MsGetMotionNum(a1->id) == 201) {
-        a0->idx24 = 0;
+    if (MsGetMotionNum(caster->id) == 201) {
+        motion->motionSet = 0;
     } else {
-        a0->idx24 = 1;
+        motion->motionSet = 1;
     }
-    a0->chr2C = a1;
-    a0->cnt20 = 0;
-    a0->state18 = 0;
+    motion->caster = caster;
+    motion->frame = 0;
+    motion->state = GRASP_CASTER_MOTION_0;
 }

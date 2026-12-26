@@ -1,17 +1,14 @@
 #ifndef FFX_G1_H
 #define FFX_G1_H
 
+/* Animated textures of characters, old and new form, and globals of the CD reader and of the tasks of sa. */
+
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 
-/* Declarations for Gemini batch slice 1 (#26..#43). */
-
-/* ---- c_15E858 (TexAnim_LoadImage101, loadImage, GsSetFrameRegs, TexAnim_LoadImageRegs) ---- */
-#define G1_HW32_P(addr) ((u32 *volatile)(addr)) /* DEBT(FAKE): volatile pointer so gcc materializes the address and fills the jr delay slot */
-
-/* ---- c_160BA8 (TexAnim_StartNew, tex_anim_no_set_new) ---- */
+/* ---- for TexAnim_StartNew, tex_anim_no_set_new ---- */
 typedef struct TexAnimKey {
     s16 duration;
     u8 imageIndex;
@@ -64,27 +61,29 @@ typedef struct TexAnimWorkNew {
     s32 status;
 } TexAnimWorkNew;
 
-/* ---- c_161DA0 (Cd_AllocHddInstallTable, Cd_ProcessBGRequest) ---- */
+/* ---- for Cd_AllocHddInstallTable, Cd_ProcessBGRequest ---- */
 extern int g_CdHddInstallCount;
-extern volatile u8 g_CdBGRequest; /* volatile: CD/decode busy-wait completion flag */
+/* Job of the background thread, which clears it: 1 decode, 3 HDD read.
+   volatile: Cd_ProcessBGRequest reads it with lbu, sll, sra; gcc loads a signed byte with lb unless it is volatile. */
+extern volatile s8 g_CdBGRequest;
 void hd_file_read_th_main(void);
 
-/* ---- c_162DE0 (cd_channel_clear, cd_file_size_bytes, cd_size_from_table, cd_CheckDisk) ---- */
+/* ---- for cd_channel_clear, cd_file_size_bytes, cd_size_from_table, cd_CheckDisk ---- */
 extern s32 g_CdReadFuncsMode;
-extern u8 g_CdChannelNames[][0x80];
+extern char g_CdChannelNames[][0x80];
 extern u8 g_CdRetryReadMode[];
 int MovieCdGetReadStatus(void);
 int sceCdDiskReady(int a);
 s32 sceCdBreak(void);
 int CdReadDirect(s32 a, s32 b, void *buf, void *d);
 
-/* ---- c_16BB88 (HelpMem_Free) ---- */
+/* ---- for HelpMem_Free ---- */
 extern s32 g_HelpMemUsed;
 extern char g_AssertErrPrefix[];
 extern char g_HelpMemFreeAssertMsg[];
 void yiAssert(int cont, char *file, char *fmt, ...);
 
-/* ---- c_171718 (sa_task_run_in_group) ---- */
+/* ---- for sa_task_run_in_group ---- */
 extern sptr g_SaTaskScheduler;
 extern sptr g_SaTaskGroupAddr; /* DEBT(TYPE): active SaTaskGroup address stored as a word alongside the scheduler state. */
 extern s32 g_SaTaskCapacity;

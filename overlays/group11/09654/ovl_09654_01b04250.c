@@ -3,23 +3,18 @@
 #include "vu0.h"
 
 #include "ovl_resident.h"
-extern Scene9654 *g_state_db20;
-extern void effect_camera_init(int);
-extern EffectCamera *effect_camera_get_slot(int);
+#include "p8_api.h"
+extern Scene9654 *g_scene;
 
 void zanmato_camera_init(void)
 {
-    Scene9654 *st = g_state_db20;
-    EffectCamera *obj;
-    u8 *dst;
-    float *src;
+    Scene9654 *scene = g_scene;
+    EffectCamera *camera;
 
     effect_camera_init(0);
-    obj = effect_camera_get_slot(0);
-    obj->useTransform = 1;
-    sceVu0UnitMatrix(obj);
-    sceVu0RotMatrixY(obj, obj, st->scene.heading);
-    dst = (u8 *)obj->transform.m[3];
-    src = st->scene.poses[0].position.f;
-    MMI_COPY_VEC_A3(dst, src);
+    camera = effect_camera_get_slot(0);
+    camera->useTransform = 1;
+    sceVu0UnitMatrix(camera);
+    sceVu0RotMatrixY(camera, camera, scene->scene.heading);
+    MMI_COPY_VEC_A3(camera->transform.m[3], scene->scene.poses[0].position.f);
 }

@@ -1,11 +1,5 @@
-#define MESH_MODEL_TABLE D_01B0BB70
 #define MESH_SCENE ParticleScene9607
-#define MESH_WORK D_01B0BC98
-#define MESH_PREPARE func_01B01E40
-#define MESH_MODEL_ENTRY particle_mgr_get_resource
-#define MESH_ROTATE mtx_rot_zxy
-#define MESH_SCALE mtx_scale_xyz
-#define MESH_DRAW func_01B01EE0
+#define MESH_DRAW dark_hellfire_draw_mesh_mtx
 #define MESH_FIRST_MODEL 17
 #include "draw_model_particles.h"
 

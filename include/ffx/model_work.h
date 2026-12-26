@@ -1,6 +1,8 @@
 #ifndef FFX_MODEL_WORK_H
 #define FFX_MODEL_WORK_H
 
+/* Copies the models of characters for the effects: functions of op, and Sg_PacketGetPtr. */
+
 #include "common.h"
 
 struct Chr;

@@ -1,822 +1,234 @@
-#include "common.h"
-#define MsEffectSetMotion _hdr_func_001CE050
+/* Effect 09641 (Aerospark under water): the task that directs the scene. The caster, hidden at first, is shown and
+ * a frame later placed near the first target; it plays two motions and gets particles and sounds on its bones. Then the
+ * picture blurs and the dark background turns normal again; at the end both characters are restored. */
+#include "../../ego_scene_calls.h"
+#include "aerospark_uw_work.h"
+#include "aerospark_uw_steps.h"
 #include "ovl_resident.h"
-#undef MsEffectSetMotion
-#include "externs.h"
+#include "ffx/oef2.h"
 
-extern void MsEffectSetMotion(int, int); /* DEBT(TYPE): overlay saw void return, keeping $v0 free after call */
+extern struct Oef2Hdr *g_effect_oef2;  /* resources of the effect */
+extern int g_spark_bones[];        /* bones of the caster that get a particle */
+extern int g_caster_id;          /* battle id of the caster */
+extern EgoVec g_root_pos;       /* position 0 */
+extern EgoVec g_ego_unit_scale;       /* scale 1 */
+extern EgoIVec g_root_rot;      /* rotation 0 */
+extern EgoStdMat g_root_mat;    /* world */
+extern EgoNode g_scene_root;      /* parent of the positions, matrices and sounds */
+extern EgoNode g_effect_root;      /* parent of the blur and the particles */
+extern BlurNode g_scene_blur;
+extern EgoBoneMat g_caster_bone_mat;
+extern ModelLight g_bg_light;
+extern EgoChr g_target_ego_chr[];     /* 0: the first target, 1: the caster */
+extern SceneTranslation g_offset_positions[];
+extern EgoVec g_caster_bone_part_scale;
+extern EgoVec g_scene_vecs_tail[];
+extern EgoIVec g_scene_rots[];
+extern EgoStdMat g_scene_mats[];
+extern EgoNdPart g_caster_bone_part[];
+extern EgoSe g_cast_start_se[];
+extern struct HeapMgr g_particle_heap_mgr;
+extern EgoPartRes *g_particle_cfg;
 
-typedef struct {
-    u8 pad00[0x18];
-    u32 state;
-    u8 pad1C[0x0C];
-    s32 w28;
-    s32 w2C;
-} WorkC300;
+extern void op_et_bindeff(Chr *);
+extern void Ch_MotionSetHokan(Chr *, int);
 
-typedef struct {
-    void *p0;
-    WorkC300 *work;
-} ArgC300;
-
-typedef struct {
-    u8 pad00[0x20];
-    float x;
-    float y;
-    float z;
-    float w;
-} VecObj_09641_c300;
-
-typedef struct {
-    u8 pad00[0x20];
-    s32 x;
-    s32 y;
-    s32 z;
-} RotObj_09641_c300;
-
-typedef struct {
-    u8 pad00[0x30];
-    float f30;
-    float f34;
-    float f38;
-    float f3C;
-    u8 pad40[0x20];
-    float f60;
-    float f64;
-    float f68;
-    float f6C;
-} LightObj_09641_c300;
-
-typedef struct {
-    u8 pad00[0x58];
-    void *p58;
-    u8 pad5C[0x10];
-    s32 w6C;
-} CharObj_09641_c300;
-
-typedef struct {
-    u8 pad00[0x20];
-    float f20;
-    float f24;
-    float f28;
-    s32 f2C;
-    float f30;
-    float f34;
-    float f38;
-    float f3C;
-    u8 pad40[0x20];
-    float f60;
-    float f64;
-    u8 pad68[0x08];
-    void *p70;
-} FadeObj_09641_c300;
-
-typedef struct {
-    u8 pad00[0x14C];
-    u8 b14C;
-    u8 pad14D[3];
-} SmallNodeObj;
-
-typedef struct {
-    u8 pad00[0x150];
-    void *p150;
-    s32 w154;
-} AttachObj;
-
-typedef struct {
-    u8 pad00[0x30];
-    float x;
-    float y;
-    float z;
-} CamTargetObj_09641_c300;
-
-typedef struct {
-    u8 pad00[0x100];
-} EffObj;
-
-extern void *D_01B00960;
-extern void *D_01B00960_1;
-extern u8 D_01B00CA0[];
-extern u8 D_01B00D00[];
-extern FadeObj_09641_c300 D_01B04330;
-extern AttachObj D_01B04810;
-extern LightObj_09641_c300 D_01B04970;
-extern CharObj_09641_c300 D_01B04AF0;
-extern CharObj_09641_c300 D_01B04B90_1;
-extern CharObj_09641_c300 D_01B04B90_2;
-extern CharObj_09641_c300 D_01B04B90_3;
-extern CharObj_09641_c300 D_01B04B90_4;
-extern CharObj_09641_c300 D_01B04B90_5;
-extern CharObj_09641_c300 D_01B04B90_6;
-extern CharObj_09641_c300 D_01B04B90_7;
-extern CharObj_09641_c300 D_01B04B90_8;
-extern CharObj_09641_c300 D_01B04B90_10;
-extern CharObj_09641_c300 D_01B04B90_11;
-extern CharObj_09641_c300 D_01B04B90_12;
-extern CharObj_09641_c300 D_01B04B90_13;
-extern CharObj_09641_c300 D_01B04B90_14;
-extern CamTargetObj_09641_c300 D_01B04CD0;
-extern CamTargetObj_09641_c300 D_01B04CD0_0;
-extern CamTargetObj_09641_c300 D_01B04CD0_1;
-extern CamTargetObj_09641_c300 D_01B04CD0_2;
-extern VecObj_09641_c300 D_01B04DF0;
-extern VecObj_09641_c300 D_01B04F70;
-extern RotObj_09641_c300 D_01B051B0;
-extern u8 D_01B05210[];
-extern u8 D_01B05600[];
-extern u8 D_01B061D0[];
-extern u8 D_01B0AB50[];
-extern u8 D_01B0AC30[];
-extern u8 D_01B0AC68[];
-extern s32 D_01B0ACC0;
-extern void *D_01B1A06C;
-
-extern void op_et_bindeff(void *);
-
-extern void EgdBlur2_init(void *);
-extern void EgoNode_detach(void *);
-extern void func_01B0F1A8(void *);
-extern void func_01B0F288(void *);
-extern void func_01B0F528(void *);
-extern void func_01B0F5D0(void *);
-extern void func_01B0F800(void *);
-extern void func_01B0FAD0(void *);
-extern void func_01B0FBD8(void *);
-extern void EgoBgVal_start_fade_with_threshold(void *);
-extern void func_01B16560(void *);
-extern void func_01B173D8(void *);
-extern void func_01B17410(void *);
-extern void func_01B17C80(void *);
-extern void func_01B17CD0(void *);
-extern void EgoNdPart_free(void *);
-
-#define DEF_P1(fn) static inline void call_##fn(void *a0) { void *m = a0; fn(&m); }
-#define DEF_PP(fn) static inline void call_##fn(void *a0, void *a1) { struct { void *a0; void *a1; } m; m.a0 = a0; m.a1 = a1; fn(&m); }
-#define DEF_PP_R(fn) static inline void call_##fn(void *a0, void *a1) { struct { void *a0; void *a1; } m; m.a1 = a1; m.a0 = a0; fn(&m); }
-#define DEF_PI(fn) static inline void call_##fn(void *a0, s32 a1) { struct { void *a0; s32 a1; } m; m.a0 = a0; m.a1 = a1; fn(&m); }
-#define DEF_PPI_B(fn) static inline void call_##fn(void *a0, void *a1, s32 a2, u8 a3) { struct { void *a0; void *a1; s32 a2; u8 a3; } m; m.a1 = a1; m.a2 = a2; m.a0 = a0; m.a3 = a3; fn(&m); }
-#define DEF_PPP(fn) static inline void call_##fn(void *a0, void *a1, void *a2) { struct { void *a0; void *a1; void *a2; } m; m.a1 = a1; m.a2 = a2; m.a0 = a0; fn(&m); }
-#define DEF_PIP(fn) static inline void call_##fn(void *a0, s32 a1, void *a2) { struct { void *a0; s32 a1; void *a2; } m; m.a1 = a1; m.a2 = a2; m.a0 = a0; fn(&m); }
-#define DEF_PPPP(fn) static inline void call_##fn(void *a0, void *a1, void *a2, void *a3) { struct { void *a0; void *a1; void *a2; void *a3; } m; m.a1 = a1; m.a2 = a2; m.a3 = a3; m.a0 = a0; fn(&m); }
-#define DEF_PIFF(fn) static inline void call_##fn(void *a0, s32 a1, float a2, float a3) { struct { void *a0; s32 a1; float a2; float a3; } m; m.a0 = a0; m.a2 = a2; m.a3 = a3; m.a1 = a1; fn(&m); }
-#define DEF_PPPPP(fn) static inline void call_##fn(void *a0, void *a1, void *a2, void *a3, void *a4) { struct { void *a0; void *a1; void *a2; void *a3; void *a4; } m; m.a0 = a0; m.a3 = a3; m.a4 = a4; m.a1 = a1; m.a2 = a2; fn(&m); }
-#define DEF_PPPPPP(fn) static inline void call_##fn(void *a0, void *a1, void *a2, void *a3, void *a4, void *a5) { struct { void *a0; void *a1; void *a2; void *a3; void *a4; void *a5; } m; m.a0 = a0; m.a1 = a1; m.a2 = a2; m.a3 = a3; m.a4 = a4; m.a5 = a5; fn(&m); }
-#define DEF_PPPPII(fn) static inline void call_##fn(void *a0, void *a1, void *a2, void *a3, s32 a4, s32 a5) { struct { void *a0; void *a1; void *a2; void *a3; s32 a4; s32 a5; } m; m.a1 = a1; m.a2 = a2; m.a3 = a3; m.a4 = a4; m.a0 = a0; m.a5 = a5; fn(&m); }
-#define DEF_PPPPPI(fn) static inline void call_##fn(void *a0, void *a1, void *a2, void *a3, void *a4, s32 a5) { struct { void *a0; void *a1; void *a2; void *a3; void *a4; s32 a5; } m; m.a0 = a0; m.a1 = a1; m.a3 = a3; m.a4 = a4; m.a5 = a5; m.a2 = a2; fn(&m); }
-
-DEF_PPPP(EgdBlur2_init)
-DEF_P1(EgoNode_detach)
-DEF_PIFF(ego_color_scalar_fade_start)
-DEF_PP_R(func_01B0F138)
-DEF_PI(func_01B0F1A8)
-DEF_PI(func_01B0F288)
-DEF_PP_R(func_01B0F330)
-DEF_PIP(func_01B0F528)
-DEF_PP(func_01B0F560)
-DEF_PI(func_01B0F5D0)
-DEF_PP(func_01B0F800)
-DEF_PPI_B(func_01B0FA30)
-DEF_P1(func_01B0FAD0)
-DEF_P1(func_01B0FBD8)
-DEF_PIFF(EgoBgVal_start_fade_with_threshold)
-DEF_PP(func_01B13488)
-DEF_PPP(func_01B13958)
-DEF_PP(func_01B13FF0)
-DEF_PPPPPP(func_01B14CA8)
-DEF_PPPPP(func_01B16560)
-DEF_PI(func_01B173D8)
-DEF_PPPPII(func_01B17410)
-DEF_PPPPPI(func_01B17C80)
-DEF_P1(func_01B17CD0)
-DEF_P1(EgoNdPart_free)
-DEF_P1(EgoListItm_unlink)
-
-typedef struct { void *a0; void *a1; void *a2; void *a3; void *a4; s32 a5; } Msg6I;
-typedef struct { void *a0; void *a1; void *a2; void *a3; s32 a4; s32 a5; } Msg6II;
-
-typedef struct { void *a0; void *a1; void *a2; void *a3; void *a4; void *a5; } Msg6P;
-
-typedef struct { void *a0; void *a1; s32 a2; u8 a3; } Msg4B;
-typedef struct { void *a0; s32 a1; float a2; float a3; } Msg4F;
-
-/* DEBT(TYPE): Separate locals for the 5 integer constants in $v0 and the reused
- * v1r slot in case 94 shift global-alloc tie-breaks (s7/s8 prologue, v1->v0 at 0x790). */
-typedef union {
-    u8 *b;
-    s32 s;
-} RegValC300;
-
-static inline void do_case(int which, FadeObj_09641_c300 *p4330) {
-    union {
-        Msg6P m60;
-        Msg6I m60i;
-        Msg6II m60ii;
-        Msg4F m60f;
-        struct {
-            u8 pad[0x10];
-            union {
-                Msg4B b;
-                struct { void *a0; void *a1; } p;
-                struct { void *a0; s32 a1; } i;
-            } m70;
-            Msg6P m80;
-        } s;
-    } u;
-    RegValC300 v0r;
-    void *a0r;
-    u8 *a1v;
-    void *s1_pin;
-    void *s2_pin;
-    EffObj *s5_pin;
-    float f1;
-
-    if (which == 92) {    u8 *v1r = (u8 *)EE_ADDR(0x01B00000);
-    VecObj_09641_c300 *s4;
-    Msg6I *a0m;
-    Msg6I *s0;
-    s32 s7;
-    float f0;
-    float f20;
-    u8 *a0hi;
-    s32 *s6;
-    SmallNodeObj *s1;
-    float *s3;
-    VecObj_09641_c300 *s2;
-
-    v0r.b = (u8 *)EE_ADDR(0x01B00000);
-    s4 = (VecObj_09641_c300 *)(v1r + 20288);
-    a0m = &u.m60i;
-    v0r.b += 3952;
-    u.m60i.a0 = s4;
-    s0 = a0m;
-    a0m->a1 = v0r.b;
-    func_01B13488(a0m);
-
-    s7 = 0;
-    f0 = 1.0f;
-    a0hi = (u8 *)EE_ADDR(0x01B00000);
-    f1 = 0.05f;
-    v1r = (u8 *)EE_ADDR(0x01B00000);
-    v0r.b = (u8 *)EE_ADDR(0x01B00000);
-    v0r.b = (u8 *)EE_ADDR(0x01B00000);
-    *(volatile float *)&s4->z = f0;
-    *(volatile float *)&s4->w = f1;
-    f20 = f0;
-    *(volatile float *)&s4->y = f0;
-    s6 = (s32 *)(a0hi + 2936);
-    *(volatile float *)&s4->x = f0;
-    s5_pin = (EffObj *)(v0r.b + 26320);
-    s1 = (SmallNodeObj *)(v1r + 23696);
-    s3 = (float *)((u8 *)s4 + 224);
-    s2 = (VecObj_09641_c300 *)((u8 *)s4 + 192);
-
-    do {
-        s32 idv;
-        void *v1p;
-
-        v1r = (u8 *)EE_ADDR(0x01B00000);
-        u.m60i.a0 = s2;
-        v1r += 3952;
-        a0r = s0;
-        s0->a1 = v1r;
-        s7++;
-        func_01B13488(a0r);
-
-        idv = *s6;
-        a0r = s0;
-        u.m60i.a2 = s3;
-        s6++;
-        ((struct { void *a0; s32 a1; void *a2; } *)&u.m60i)->a1 = idv;
-        v0r.b = (u8 *)EE_ADDR(0x01B00000);
-        v0r.b += 19344;
-        u.m60i.a0 = v0r.b;
-        func_01B0F528(a0r);
-
-        s3[3] = f20;
-        v1r = (u8 *)EE_ADDR(0x01B00000);
-        u.m60i.a0 = s1;
-        v1r += 3952;
-        u.m60i.a3 = s2;
-        v0r.b = (u8 *)EE_ADDR(0x01B00000);
-        s0->a1 = v1r;
-        v0r.b += 3376;
-        v1r = (u8 *)EE_ADDR(0x01B00000);
-        s0->a2 = v0r.b;
-        v1r += 3328;
-        a0r = s0;
-        s0->a4 = v1r;
-        s3 += 12;
-        ((Msg6P *)&u.m60i)->a5 = s4;
-        s2++;
-        func_01B14CA8(a0r);
-
-        a0hi = (u8 *)EE_ADDR(0x01B20000);
-        v0r.s = 1;
-        v1p = *(void **)(a0hi - 24468);
-        s1->b14C = (u8)v0r.s;
-        a0r = s0;
-        v0r.b = (u8 *)EE_ADDR(0x01B00000);
-        u.m60i.a3 = v1p;
-        u.m60i.a0 = s5_pin;
-        v0r.b += 4016;
-        u.m60i.a2 = s1;
-        v1r = (u8 *)EE_ADDR(0x01B20000);
-        s0->a1 = v0r.b;
-        v1r -= 24512;
-        v0r.s = 5;
-        s0->a4 = v1r;
-        s0->a5 = v0r.s;
-        s5_pin++;
-        func_01B17C80(a0r);
-
-        s1++;
-    } while (s7 < 2);
-        return;
-    }
-    if (which == 94) {    VecObj_09641_c300 *p4DF0 = &D_01B04DF0;
-    u8 *s2_hi = (u8 *)EE_ADDR(0x01B00000);
-    Msg6P *s1;
-    void *p5210;
-    void *a0r_94;
-    float f0;
-    RegValC300 v1r;
-    void *v0r_94;
-    CamTargetObj_09641_c300 *p4CD0;
-    void *pAC68;
-
-    s1 = &u.m60;
-    s2_hi += 3952;
-    u.m60.a0 = p4DF0;
-    p5210 = D_01B05210;
-    s1->a1 = s2_hi;
-    a0r_94 = s1;
-    func_01B13488(a0r_94);
-
-    f0 = 1.0f;
-    v1r.b = (u8 *)EE_ADDR(0x01B00000);
-    f1 = 0.35f * 0.35f;
-    v0r_94 = D_01B00D00;
-    u.m60.a0 = p5210;
-    p4DF0->z = f0;
-    v1r.b += 3376;
-    p4DF0->w = f1;
-    a0r_94 = s1;
-    s1->a4 = v0r_94;
-    s1->a2 = v1r.b;
-    u.m60.a5 = p4DF0;
-    v0r_94 = &D_01B04CD0_0;
-    *(volatile float *)&p4DF0->x = f0;
-    *(volatile float *)&p4DF0->y = f0;
-    s1->a1 = s2_hi;
-    u.m60.a3 = v0r_94;
-    func_01B14CA8(a0r_94);
-
-    v0r_94 = &D_01B00960;
-    f0 = 2.5f;
-    a0r = (void *)EE_ADDR(0x01B00000);
-    a1v = *(u8 **)v0r_94;
-    p4CD0 = (CamTargetObj_09641_c300 *)((u8 *)a0r + 19664);
-    s1->a1 = s2_hi;
-    p4CD0->y = f0;
-    u.m60.a2 = p5210;
-    s1->a3 = D_01B00CA0;
-    v1r.s = 2;
-    ((Msg6I *)&u.m60)->a4 = a1v;
-    pAC68 = D_01B0AC68;
-    ((Msg6I *)s1)->a5 = v1r.s;
-    a0r_94 = s1;
-    u.m60.a0 = pAC68;
-    func_01B17410(a0r_94);
-
-    u.m60.a0 = pAC68;
-    a0r_94 = s1;
-    u.m60.a1 = 0;
-    func_01B173D8(a0r_94);
-        return;
-    }
-    if (which == 95) {    Msg6I *s0;
-    void *r0;
-    void *va3;
-    u8 *r1;
-    s32 r5;
-    u8 *s2_hi;
-    void *va4;
-    void *a0r_95;
-
-    va3 = D_01B1A06C;
-    r0 = D_01B061D0;
-    r1 = (u8 *)EE_ADDR(0x01B00000);
-    s0 = &u.m60i;
-    u.m60i.a0 = r0;
-    r1 += 4016;
-    s0->a1 = r1;
-    {
-        a1v = (u8 *)EE_ADDR(0x01B20000);
-        u.m60i.a3 = va3;
-        a1v -= 24512;
-        r5 = 8;
-        s2_hi = (u8 *)EE_ADDR(0x01B00000);
-        s2_pin = s2_hi + 21008;
-        s0->a4 = a1v;
-    }
-    s0->a5 = r5;
-    a0r_95 = s0;
-    u.m60i.a2 = s2_pin;
-    func_01B17C80(a0r_95);
-
-    va4 = D_01B00960;
-    s0->a1 = D_01B00F70;
-    {
-        void *r4hi = D_01B00CA0;
-        u.m60i.a2 = s2_pin;
-        s0->a3 = r4hi;
-        s1_pin = D_01B0AC30;
-    }
-    a0r_95 = s0;
-    u.m60i.a4 = va4;
-    u.m60i.a0 = s1_pin;
-    u.m60i.a5 = 0;
-    func_01B17410(a0r_95);
-
-    u.m60i.a0 = s1_pin;
-    a0r_95 = s0;
-    u.m60i.a1 = 0;
-    func_01B173D8(a0r_95);
-        return;
-    }
-    {    u8 *v1r;
-    s32 a0i;
-    s32 a1i;
-    s32 a2i;
-    void *v0p;
-    float f21;
-    float f20;
-    RotObj_09641_c300 *s4;
-    VecObj_09641_c300 *s2;
-    void *s0;
-    u8 *s3;
-    u8 *s1_hi;
-    void *s5;
-    VecObj_09641_c300 *s6;
-    float f0;
-    float f2;
-    float f3;
-    Msg6P *v0m;
-    AttachObj *s2a;
-    void *s4p;
-
-    f21 = 5.0f;
-    v0p = op_oef2_a_get(D_01B00960, 5, 0);
-    f20 = 1.0f;
-
-    s4 = &D_01B051B0;
-    TkSetVibrateStream(7, 2, v0p);
-
-    s2_pin = &D_01B04F70;
-    s3 = (u8 *)EE_ADDR(0x01B00000);
-    s2 = (VecObj_09641_c300 *)s2_pin;
-    s0 = &u.s.m70;
-    s3 += 3952;
-    u.s.m70.p.a0 = s2;
-    s5_pin = (EffObj *)EE_ADDR(0x01B00000);
-    s1_hi = (u8 *)EE_ADDR(0x01B00000);
-    s1_pin = s1_hi + 19584;
-    s5 = (void *)((u8 *)s5_pin + 22352);
-    ((void **)s0)[1] = s3;
-    a0r = s0;
-    func_01B13488(a0r);
-
-    s6 = s2 + 1;
-    f1 = ((CamTargetObj_09641_c300 *)s1_pin)->z;
-    a0r = s0;
-    f0 = ((CamTargetObj_09641_c300 *)s1_pin)->y;
-    f2 = 45.0f;
-    f0 = f0 + f21;
-    f3 = ((CamTargetObj_09641_c300 *)s1_pin)->x;
-    f1 = f1 + f2;
-    s2->w = f20;
-    s2->x = f3;
-    s2->y = f0;
-    s2->z = f1;
-    u.s.m70.p.a0 = s4;
-    ((void **)s0)[1] = s3;
-    func_01B13FF0(a0r);
-
-    {
-        s32 v0i = -6144;
-        s4->y = 0;
-        s4->x = v0i;
-    }
-    a0r = s0;
-    s4->z = 0;
-    u.s.m70.p.a0 = s6;
-    ((void **)s0)[1] = s3;
-    func_01B13488(a0r);
-
-    v1r = D_01B05600;
-    v0m = &u.s.m80;
-    u.s.m80.a4 = s4;
-    u.s.m80.a2 = v1r;
-    a0r = v0m;
-    u.s.m80.a5 = s6;
-    u.s.m80.a0 = s5;
-    v0m->a1 = s3;
-    u.s.m80.a3 = s2;
-    func_01B14CA8(a0r);
-
-    ((void **)s0)[1] = s3;
-    {
-        s32 actorId = D_01B00B84;
-        a0r = s0;
-        v0r.b = (u8 *)EE_ADDR(0x01B00000);
-        u.s.m70.b.a3 = 0;
-        v0r.b += 19344;
-        u.s.m70.b.a2 = actorId;
-        u.s.m70.b.a0 = v0r.b;
-    }
-    func_01B0FA30(a0r);
-
-    v1r = (u8 *)&D_01B04B90_1;
-    a0r = s0;
-    u.s.m70.p.a1 = s5;
-    u.s.m70.p.a0 = v1r;
-    func_01B0F330(a0r);
-
-    a0r = &D_01B04B90_2;
-    v0r.s = 176;
-    u.s.m70.i.a0 = a0r;
-    ((struct { void *a0; s32 a1; } *)s0)->a1 = v0r.s;
-    a0r = s0;
-    func_01B0F5D0(a0r);
-
-    v0r.b = (u8 *)&D_01B04B90_3;
-    s2 = (VecObj_09641_c300 *)((u8 *)s2 + 80);
-    u.s.m70.p.a1 = s2;
-    a0r = s0;
-    u.s.m70.p.a0 = v0r.b;
-    func_01B0F138(a0r);
-
-    v1r = (u8 *)&D_01B04B90_4;
-    a0r = s0;
-    u.s.m70.i.a1 = 0;
-    u.s.m70.i.a0 = v1r;
-    func_01B0F288(a0r);
-
-    u.s.m70.i.a0 = &D_01B04B90_5;
-    ((struct { void *a0; s32 a1; } *)s0)->a1 = 1;
-    func_01B0F1A8(s0);
-
-    v0r.b = (u8 *)&D_01B04B90_6;
-    op_et_bindeff(((CharObj_09641_c300 *)v0r.b)->p58);
-
-    s2_pin = &D_01B04810;
-    s4 = (RotObj_09641_c300 *)EE_ADDR(0x01B00000);
-    s2a = (AttachObj *)s2_pin;
-    v0r.b = (u8 *)EE_ADDR(0x01B00000);
-    v1r = (u8 *)EE_ADDR(0x01B00000);
-    s0 = &u.m60;
-    u.m60.a0 = s2a;
-    s4p = (u8 *)s4 + 3232;
-    v0r.b += 3328;
-    v1r += 3280;
-    ((void **)s0)[3] = v0r.b;
-    a0r = s0;
-    ((void **)s0)[4] = v1r;
-    ((void **)s0)[1] = s3;
-    ((void **)s0)[2] = s4p;
-    func_01B16560(a0r);
-
-    a0r = &D_01B04B90_7;
-    v0r.s = 114;
-    v1r = ((CharObj_09641_c300 *)a0r)->p58;
-    s2a->w154 = v0r.s;
-    a0r = s0;
-    s2a->p150 = v1r;
-    u.m60.a0 = &D_01B04CD0_0;
-    ((void **)s0)[1] = s3;
-    u.m60.a2 = s2a;
-    func_01B13958(a0r);
-
-    v0r.b = D_01B00960_1;
-    a0r = &D_01B04CD0_1;
-    f0 = 0.5f;
-    ((CamTargetObj_09641_c300 *)a0r)->y = f21;
-    v1r = (u8 *)&D_01B04CD0_2;
-    ((CamTargetObj_09641_c300 *)v1r)->x = f0;
-    *(s32 *)&((CamTargetObj_09641_c300 *)v1r)->z = 0;
-    s1_pin = D_01B0AB50;
-    ((void **)s0)[1] = s3;
-    a0r = s0;
-    ((void **)s0)[2] = s2a;
-    u.m60i.a4 = v0r.b;
-    v0r.s = 1;
-    ((Msg6I *)s0)->a5 = v0r.s;
-    u.m60.a0 = s1_pin;
-    ((void **)s0)[3] = s4p;
-    func_01B17410(a0r);
-
-    u.m60.a0 = s1_pin;
-    a0r = s0;
-    u.m60.a1 = 0;
-    func_01B173D8(a0r);
-
-    ((void **)s0)[1] = D_01B00FB0;
-    ((void **)s0)[2] = s4p;
-    ((void **)s0)[3] = D_01B00D30;
-    u.m60.a0 = p4330;
-    EgdBlur2_init(s0);
-
-    f0 = 128.0f;
-    u.m60f.a0 = p4330;
-    p4330->f30 = f0;
-    ((Msg4F *)s0)->a3 = f20;
-    *(volatile float *)&p4330->f28 = f0;
-    *(volatile float *)&p4330->f24 = f0;
-    *(volatile float *)&p4330->f20 = f0;
-    *(volatile s32 *)&p4330->f2C = 0;
-    *(volatile float *)&p4330->f38 = f0;
-    *(volatile float *)&p4330->f34 = f0;
-    *(volatile s32 *)&p4330->f3C = 0;
-    *(volatile float *)&p4330->f60 = f20;
-    *(volatile float *)&p4330->f64 = f20;
-    u.m60f.a1 = 0;
-    ((Msg4F *)s0)->a2 = f20;
-    ego_color_scalar_fade_start(s0);
-    }
-}
-
-static inline CamTargetObj_09641_c300 *call_func_01B13958_c0(void) {
-    union {
-        struct { void *a0; void *a1; void *a2; } m;
-        u8 pad[0x38];
-    } u;
-    void *p2 = D_01B05600;
-    void *p1 = D_01B00F70;
-    void **mp = (void **)&u.m;
-    u8 *s0_hi;
-    CamTargetObj_09641_c300 *c80;
-    u.m.a2 = p2;
-    s0_hi = (u8 *)EE_ADDR(0x01B00000);
-    mp[1] = p1;
-    c80 = (CamTargetObj_09641_c300 *)(s0_hi + 0x4C80);
-    u.m.a0 = c80;
-    func_01B13958(mp);
-    return c80;
-}
-
-static inline void do_case_10002_tail(void *vec1) {
-    void *r3p;
-    {
-        struct { void *a0; void *a1; } m;
-        r3p = &D_01B04B90_11;
-        m.a1 = vec1;
-        m.a0 = r3p;
-        func_01B0F560(&m);
-    }
-    {
-        CharObj_09641_c300 *r12 = &D_01B04B90_12;
-        CharObj_09641_c300 *r13 = &D_01B04B90_13;
-        void *m;
-        void **mp;
-        *(volatile s32 *)&r12->w6C = 0;
-        mp = &m;
-        m = r13;
-        func_01B0FBD8(mp);
-    }
-    r3p = &D_01B04B90_14;
-    call_func_01B0FAD0((CharObj_09641_c300 *)r3p);
-}
-
-static inline CharObj_09641_c300 *ptr_char(CharObj_09641_c300 *p) {
-    return p;
-}
-
-static inline CamTargetObj_09641_c300 *ptr_cam(CamTargetObj_09641_c300 *p) {
-    return p;
-}
-
-static inline s32 read_s32_fresh(s32 *p) {
-    return *p;
-}
-
-void aerospark_uw_scene_task(ArgC300 *arg)
+void aerospark_uw_scene_task(EgoTaskCall *call)
 {
-    u8 pad10[0x40];
-    float vec1[4];
-    u8 pad50[0x10];
-    CharObj_09641_c300 *p4AF0 = &D_01B04AF0;
-    RotObj_09641_c300 *p51B0_91 = &D_01B051B0;
-    FadeObj_09641_c300 *p4330 = &D_01B04330;
-    WorkC300 *w = arg->work;
-
-    (void)pad10;
-    (void)pad50;
+    EgoFloat4 matrix[4];        /* DEBT(PADDING): not used; the scene of 09114 turns a position with it */
+    EgoFloat4 position;
+    EgoFloat4 vector;           /* DEBT(PADDING): not used */
+    s32 i;
+    EgoChr *target = &g_target_ego_chr[0];
+    EgoChr *caster = &g_target_ego_chr[1];
+    EgoStdMat *targetMat = &g_scene_mats[3];
+    SceneTranslation *focus = &g_offset_positions[1];
+    EgoIVec *casterAngles = &g_scene_rots[3];
+    SceneWork *work = call->context;
+    BlurNode *blur = &g_scene_blur;
 
 loop:
-    switch (w->state) {
-    case 0:
-    {
-        CamTargetObj_09641_c300 *c80 = call_func_01B13958_c0();
-        c80->x = 0.0f;
-        c80->y = -50.0f;
-        c80->z = 70.0f;
-        w->w2C = 0;
-        w->state++;
+    switch (work->state) {
+    case AEROSPARK_SCENE_START:
+        ego_rt_pos2_init(&g_offset_positions[0], &g_scene_root, targetMat);
+        g_offset_positions[0].translation[0] = 0.0f;
+        g_offset_positions[0].translation[1] = -50.0f;
+        g_offset_positions[0].translation[2] = 70.0f;
+        work->stateFrames = 0;
+        work->state++;
+        break;
+    case AEROSPARK_SCENE_START_WAITS:
+        if (work->stateFrames >= 2) {
+            work->state = AEROSPARK_SCENE_SHOW_CHR;
+        }
+        break;
+    case AEROSPARK_SCENE_SHOW_CHR:
+        TkSetVibrateStream(7, 2, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
+        {
+            EgoVec *casterPosition = &g_scene_vecs_tail[4];
+            EgoIVec *angles = &g_scene_rots[3];
+            EgoVec *scale = &g_scene_vecs_tail[5];
+            EgoStdMat *mat = &g_scene_mats[4];
+            SceneTranslation *start = &g_offset_positions[0];
+            EgoFloat4 unused; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
+
+            ego_vec_init(casterPosition, &g_scene_root);
+            casterPosition->v.x = start->translation[0];
+            casterPosition->v.y = start->translation[1] + 5.0f;
+            casterPosition->v.z = start->translation[2] + 45.0f;
+            casterPosition->v.w = 1.0f;
+            ego_ivec_init(angles, &g_scene_root);
+            angles->v.x = -0x1800;
+            angles->v.y = 0;
+            angles->v.z = 0;
+            ego_vec_init(scale, &g_scene_root);
+            ego_std_mat_init(mat, &g_scene_root, targetMat, casterPosition, angles, scale);
+
+            ego_chr_init(caster, &g_scene_root, g_caster_id, 0);
+            ego_chr_set_org_mtx(caster, mat);
+            ego_chr_play_motion(caster, 176);
+            ego_chr_get_scale(caster, &scale->v);
+            ego_chr_set_hide(caster, 0);
+            ego_chr_set_draw_en_effect(caster, 1);
+            op_et_bindeff((Chr *)caster->chr);
+        }
+        {
+            EgoBoneMat *boneMat = &g_caster_bone_mat;
+
+            ego_bone_mat_init(boneMat, &g_scene_root, &g_root_pos, &g_root_rot, &g_ego_unit_scale);
+            boneMat->bone = 114;
+            boneMat->chr = caster->chr;
+            ego_rt_pos2_init(focus, &g_scene_root, &boneMat->base);
+            focus->translation[0] = 0.5f;
+            focus->translation[1] = 5.0f;
+            focus->translation[2] = 0.0f;
+            ego_se_init(&g_cast_start_se[0], &g_scene_root, &g_caster_bone_mat.base, &g_root_pos, g_effect_oef2, 1);
+            ego_se_start(&g_cast_start_se[0], 0);
+        }
+        ego_blur_init(blur, &g_effect_root, &g_root_pos, &g_root_mat);
+        blur->fade.currentColor[0] = blur->fade.currentColor[1] = blur->fade.currentColor[2] = 128.0f;
+        blur->fade.currentColor[3] = 0.0f;
+        blur->fade.targetColor[0] = blur->fade.targetColor[1] = blur->fade.targetColor[2] = 128.0f;
+        blur->fade.targetColor[3] = 0.0f;
+        blur->fade.currentScalar = 1.0f;
+        blur->fade.targetScalar = 1.0f;
+        ego_blur_start_fade(blur, 0, 1.0f, 1.0f);
+        work->state++;
+        break;
+    case AEROSPARK_SCENE_PLACE_CHR: {
+        EgoVec *casterPosition = &g_scene_vecs_tail[4];
+
+        casterPosition->v.x = -10.0f;
+        casterPosition->v.y = 0.0f;
+        casterPosition->v.z = -60.0f;
+        casterPosition->v.w = 1.0f;
+        casterAngles->v.x = 0;
+        MsEffectSetMotion(g_caster_id, 179);
+        Ch_MotionSetHokan((Chr *)caster->chr, 0);
+        work->stateFrames = 0;
+        work->state++;
         break;
     }
-    case 1:
-        if (w->w2C >= 2) {
-            w->state = 90;
+    case AEROSPARK_SCENE_BONE_PARTICLES:
+        if (work->stateFrames >= 32) {
+            EgoVec *scale = &g_scene_vecs_tail[3];
+
+            ego_vec_init(scale, &g_scene_root);
+            scale->v.x = scale->v.y = scale->v.z = 1.0f;
+            scale->v.w = 0.05f;
+            for (i = 0; i < 2; i++) {
+                EgoVec *spark = &g_scene_vecs_tail[7 + i];
+                EgoStdMat *mat = &g_scene_mats[8 + i];
+                EgoNdPart *part = &g_caster_bone_part[5 + i];
+
+                ego_vec_init(spark, &g_scene_root);
+                ego_chr_get_bone_pos(caster, g_spark_bones[i], &spark->v);
+                spark->v.w = 1.0f;
+                ego_std_mat_init(mat, &g_scene_root, &g_root_mat, spark, &g_root_rot, scale);
+                mat->order = 1;
+                ego_part_init(part, &g_effect_root, mat, g_particle_cfg, &g_particle_heap_mgr, 5);
+            }
+            work->stateFrames = 0;
+            work->state++;
         }
         break;
-    case 90:
-    {
-        do_case(90, p4330);
-        w->state++;
-        break;
-    }
-    case 91:
-        D_01B04F70.x = -10.0f;
-        D_01B04F70.y = 0.0f;
-        D_01B04F70.z = -60.0f;
-        D_01B04F70.w = 1.0f;
-        p51B0_91->x = 0;
-        MsEffectSetMotion(D_01B00B84, 179);
-        Ch_MotionSetHokan(ptr_char(&D_01B04B90_8)->p58, 0);
-        w->w2C = 0;
-        w->state++;
-        break;
-    case 92:
-        if (w->w2C >= 32) {
-            do_case(92, 0);
-            w->w2C = 0;
-            w->state++;
+    case AEROSPARK_SCENE_START_BLUR:
+        if (work->stateFrames >= 50) {
+            blur->fade.currentColor[3] = 0.0f;
+            blur->fade.targetColor[3] = 80.0f;
+            blur->fade.currentScalar = 1.0f;
+            blur->fade.targetScalar = 0.95f;
+            blur->position = &focus->node;
+            ego_blur_start_fade(blur, 0, 1.0f / 45.0f, 1.0f);
+            work->state++;
         }
         break;
-    case 93:
-        if (w->w2C >= 50) {
-            p4330->f3C = 80.0f;
-            p4330->f2C = 0;
-            p4330->f60 = 1.0f;
-            p4330->f64 = 0.95f;
-            p4330->p70 = &D_01B04CD0;
-            call_ego_color_scalar_fade_start(p4330, 0, 1.0f / 45.0f, 1.0f);
-            w->state++;
+    case AEROSPARK_SCENE_PLAY_SOUND_2:
+        if (work->stateFrames >= 53) {
+            EgoVec *scale = &g_caster_bone_part_scale;
+            EgoStdMat *mat = &g_scene_mats[0];
+
+            ego_vec_init(scale, &g_scene_root);
+            scale->v.x = 1.0f;
+            scale->v.y = 1.0f;
+            scale->v.z = 1.0f;
+            scale->v.w = 0.35f * 0.35f;
+            ego_std_mat_init(mat, &g_scene_root, &g_root_mat, &focus->node, &g_root_rot, scale);
+            focus->translation[1] = 2.5f;
+            ego_se_init(&g_cast_start_se[5], &g_scene_root, mat, &g_root_pos, g_effect_oef2, 2);
+            ego_se_start(&g_cast_start_se[5], 0);
+            work->state++;
         }
         break;
-    case 94:
-        if (w->w2C >= 53) {
-            do_case(94, 0);
-            w->state++;
+    case AEROSPARK_SCENE_LAST_PARTICLE:
+        if (work->stateFrames >= 60) {
+            EgoStdMat *mat = &g_scene_mats[0];
+
+            ego_part_init(&g_caster_bone_part[0], &g_effect_root, mat, g_particle_cfg, &g_particle_heap_mgr, 8);
+            ego_se_init(&g_cast_start_se[4], &g_scene_root, mat, &g_root_pos, g_effect_oef2, 0);
+            ego_se_start(&g_cast_start_se[4], 0);
+            work->state++;
         }
         break;
-    case 95:
-        if (w->w2C >= 60) {
-            do_case(95, 0);
-            w->state++;
+    case AEROSPARK_SCENE_BRIGHTEN:
+        if (work->stateFrames >= 100) {
+            g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = 1.0f;
+            g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] = 1.0f;
+            ego_bg_val_start_fade_with_threshold(&g_bg_light, 0, 0.05f, 1.0f);
+            work->state++;
         }
         break;
-    case 96:
-        if (w->w2C >= 100) {
-            D_01B04970.f6C = 1.0f;
-            D_01B04970.f68 = 1.0f;
-            D_01B04970.f64 = 1.0f;
-            D_01B04970.f60 = 1.0f;
-            D_01B04970.f38 = 1.0f;
-            D_01B04970.f34 = 1.0f;
-            D_01B04970.f30 = 1.0f;
-            call_EgoBgVal_start_fade_with_threshold(&D_01B04970, 0, 0.05f, 1.0f);
-            w->state++;
+    case AEROSPARK_SCENE_WAIT_END:
+        if (work->stateFrames >= 125) {
+            work->state = AEROSPARK_SCENE_END;
+            goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 97:
-        if (w->w2C >= 125) {
-            w->state = 10000;
-            goto loop; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
-        }
-        break;
-    case 10000:
-        w->state = 10001;
-        w->w2C = 0;
+    case AEROSPARK_SCENE_END:
+        work->state = AEROSPARK_SCENE_END_CAMERA;
+        work->stateFrames = 0;
         /* fallthrough */
-    case 10001:
-        *(volatile s32 *)&D_01B0ACC0 = 10000;
-        w->state++;
+    case AEROSPARK_SCENE_END_CAMERA:
+        g_camera_task.state = AEROSPARK_CAMERA_END;
+        work->state++;
         break;
-    case 10002:
-        call_EgoNode_detach(p4330);
-        call_EgoNdPart_free(D_01B061D0);
-        call_func_01B17CD0(D_01B061D0);
-        call_func_01B0F800(p4AF0, vec1);
-        call_func_01B0F560(p4AF0, vec1);
-        call_func_01B0FBD8(p4AF0);
-        call_func_01B0FAD0(p4AF0);
-        call_func_01B0F800(&D_01B04B90_10, vec1);
-        do_case_10002_tail(vec1);
-        call_EgoListItm_unlink(arg->p0);
+    case AEROSPARK_SCENE_FREE:
+        ego_node_detach(&blur->node);
+        ego_part_free(&g_caster_bone_part[0]);
+        ego_part_stop(&g_caster_bone_part[0]);
+        ego_chr_get_btl_pos(target, &position);
+        ego_chr_set_pos(target, &position);
+        ego_chr_detach(target);
+        ego_chr_restore(target);
+        ego_chr_get_btl_pos(caster, &position);
+        ego_chr_set_pos(caster, &position);
+        caster->i6C = 0;
+        ego_chr_detach(caster);
+        ego_chr_restore(caster);
+        ego_task_unlink(call->task);
         break;
     }
 
-    w->w2C++;
-    w->w28++;
+    work->stateFrames++;
+    work->totalFrames++;
 }

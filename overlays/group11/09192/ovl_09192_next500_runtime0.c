@@ -1,6 +1,10 @@
+/* Effect 09192: no battle command has this effect number, but the image is byte for byte the same as 09613, the
+ * effect of a Summon command. The scene is an Opus program in the embedded OEF2 archive; this file starts it in the
+ * overlay's own pool, runs it in three phases per frame and manages up to 64 particle parts for it. The shutdown in
+ * ovl_09192_1470.c turns the caster back to the battle direction. */
 #define V6_RT0_VT50 D_01B00000
 #define V6_RT0_PR_OPS D_01B006E8
-#define V6_RT0_PART_PTRS D_01B00740
+#define V6_RT0_PART_PTRS g_part_pointers
 #define V6_RT0_ERR_MEM D_01B0A648
 #define V6_RT0_ERR_SLOT D_01B0A678
 #define V6_RT0_CFGS D_01B0A690

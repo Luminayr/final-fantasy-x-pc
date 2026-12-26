@@ -1,6 +1,8 @@
 #ifndef FFX_SCRIPT_SLOT_H
 #define FFX_SCRIPT_SLOT_H
 
+/* Callbacks of the slots of a particle script. */
+
 struct ScriptWork;
 
 /* pppCallSlotCallback dispatches the active particle table by callbackIndex. */

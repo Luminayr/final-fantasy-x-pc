@@ -1,8 +1,9 @@
+/* Effect 09712 (Delta Attack, short): the buttons of a pad with repeat. */
 #include "common.h"
 
-extern u16 D_01B0B2D8[], D_01B0B2E0[], D_01B0B2E8[];
+extern u16 g_pad_held[], g_pad_rept[], g_pad_trig[];
 
-u16 scene_pad_get_released(int i)
+u16 scene_pad_get_repeat(int i)
 {
-    return D_01B0B2E0[i];
+    return g_pad_rept[i];
 }

@@ -1,33 +1,18 @@
 #include "vu0.h"
 #include "paired_scene.h"
+#include "p8_api.h"
 
-extern Scene9478 *D_01B102F0;
-
-extern void effect_target_make_scale_rot_mtx(int, void *);
-extern void effect_task_free(void *);
+extern Scene9478 *g_scene;
 
 void zanmato_blade_draw_stop(void)
 {
-    Scene9478 *s0 = D_01B102F0;
-    P8Task *p;
+    Scene9478 *work = g_scene;
 
-    {
-
-        u_long128 *dst = &s0->scene.poses[1].rotation.q;
-        u_long128 *src = &s0->scene.poses[0].rotation.q;
-
-        MMI_COPY_VEC_A3(dst, src);
-    }
-    {
-        u_long128 *dst = &s0->scene.poses[1].position.q;
-        u_long128 *src = &s0->scene.poses[0].position.q;
-
-        MMI_COPY_VEC_A3(dst, src);
-    }
-    effect_target_make_scale_rot_mtx(0, s0->scene.transforms[1].r);
-    p = s0->scene.poseTask;
-    if (p != 0) {
-        effect_task_free(p);
-        s0->scene.poseTask = 0;
+    MMI_COPY_VEC_A3(&work->scene.poses[1].rotation.q, &work->scene.poses[0].rotation.q);
+    MMI_COPY_VEC_A3(&work->scene.poses[1].position.q, &work->scene.poses[0].position.q);
+    effect_target_make_scale_rot_mtx(0, work->scene.transforms[1].r, &work->scene.poses[1].rotation);
+    if (work->scene.bladeTask != 0) {
+        effect_task_free(work->scene.bladeTask);
+        work->scene.bladeTask = 0;
     }
 }

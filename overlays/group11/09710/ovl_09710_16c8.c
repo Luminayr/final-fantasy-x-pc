@@ -1,36 +1,29 @@
-#include "particle_runtime.h"
+/* Effect 09710 (event scene, water effects with Tidus and Yuna): starts a ripple of the first part of the scene. The
+ * first ripple is a little smaller from frame 1045 on. Its place is set elsewhere. */
+#include "looping_particle.h"
 #include "externs.h"
+#include "timed_effect.h"
+#include "macalania_spring_particles.h"
 
-extern HeapCfg *D_01B00800;
-extern HeapMgr D_01B00808;
-extern Slot80 D_01B00840[];
-extern int D_01B012D0;
-extern u8 D_01B04B80[];
+extern Slot80 g_s1_ripple_parts[];
+extern TtRing g_s1_tt_scene;
+extern u8 g_msg_s1_hamon_init[];
 
-
-int macalania_spring3_s1_ripple_init(Slot80 *p)
+int macalania_spring3_s1_ripple_init(Slot80 *part)
 {
-    int idx;
+    int index;
 
-    func_01B03970(D_01B04B80, D_01B012C0);
-    g_PppCurrentHeapMgr = &D_01B00808;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00800->parts, 13), 1);
+    effect_debug_log(g_msg_s1_hamon_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, SPRING_PARTICLE_RIPPLE);
 
-    p->pose.position.x = 0.0f;
-    p->pose.position.y = 0.0f;
-    p->pose.position.z = 0.0f;
-    p->pose.position.w = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.07f;
-    idx = p - D_01B00840;
+    SetPartPosition(part, 0.0f, 0.0f, 0.0f);
+    SetPartAngles(part, 0, 0, 0);
+    part->pose.scale[2] = part->pose.scale[1] = part->pose.scale[0] = 0.07f;
+    index = part - g_s1_ripple_parts;
+    part->pose.scale[3] = 1.0f;
 
-    p->pose.scale[3] = 1.0f;
-
-    if (idx == 0 && D_01B012D0 >= 0x415) {
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.056f;
+    if (index == 0 && g_s1_tt_scene.frame >= 0x415) {
+        SetPartScale(part, 0.056f);
     }
     return 1;
 }

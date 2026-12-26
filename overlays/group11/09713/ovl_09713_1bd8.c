@@ -1,15 +1,14 @@
-/* EE Battle-Effect Overlay: group 0x11, file 09089
- * .text: 0x01B01008..0x01B01058 (destroy callback, 1 function).
- * Also covers identical destroy callbacks at 0x01B011E8, 0x01B014E0, 0x01B01808.
- */
+/* Overlay 09713: the end of a particle of the scene: a line in the debug log, then its objects are freed. */
 #include "common.h"
+#include "ffx/particle_slot.h"
 #include "externs.h"
+extern char g_msg_s1_spirit_close[];
 
 
-int yu_yevon_s1_spirit_close(void *o)
+int yu_yevon_s1_spirit_close(Slot80 *part)
 {
-    func_01B020A0(D_01B02B78, D_01B008B0);
-    g_PppCurrentHeapMgr = D_01B005F8;
-    _pppAllFreePObject(o);
+    effect_debug_log(g_msg_s1_spirit_close, g_effect_frame);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppAllFreePObject(part);
     return 1;
 }

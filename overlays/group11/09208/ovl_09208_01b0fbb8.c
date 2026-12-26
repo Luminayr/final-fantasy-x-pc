@@ -1,63 +1,41 @@
-#include "common.h"
+#include "p6_node.h"
+#include "ovl_resident.h"
+#include "ego_api.h"
+#include "ego_init.h"
+#include "ego_visit.h"
 
-#include "ovl_msg_types.h"
-typedef struct {
-    u8 pad00[0x10];
-    u32 f10 : 1;
-    u32 pad10 : 31;
-    u32 pad14;
-    u16 f18;
-} NodeTick_09208_01b0fbb8;
-
-extern int D_01B00044;
-extern u8 D_01B1E340[];
+extern int g_start_state;
+extern u8 g_particle_heap_mgr[];
 extern void *g_PppCurrentHeapMgr;
-extern u8 D_01B00CEC;
-extern u8 D_01B00AB0[];
-extern NodeTick_09208_01b0fbb8 D_01B00CD8;
-extern u8 D_01B00CF0[];
-extern NodeTick_09208_01b0fbb8 D_01B00D30;
-extern u32 D_01B00CD0;
-extern int D_01B00900;
+extern u8 g_ego_visit_mark;
+extern EgoStdMat g_root_mat;
+extern EgoTaskTag g_task_tag;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern u32 g_precam_task_tag_flags;
+extern int g_effect_id;
 
-extern void ego_sync_camera_and_pause(void);
-extern void func_01B19038(void *);
-extern void EgoTaskTag_run_tasks(void *);
-extern void EgoCtrl_visit(void *);
-extern void MsEffectTerminate(int);
+
 int thors_hammer_update(void)
 {
-    CtxTick ctx;
-    void *m[4];
-
-    if (D_01B00044 < 4) {
+    if (g_start_state < 4) {
         return 0;
     }
 
-    g_PppCurrentHeapMgr = D_01B1E340;
+    g_PppCurrentHeapMgr = g_particle_heap_mgr;
     ego_sync_camera_and_pause();
 
+    ego_std_mat_visit(&g_root_mat, (u8)++g_ego_visit_mark);
+    ego_task_tag_run_tasks(&g_task_tag);
+    ego_ctrl_visit(&g_scene_root, g_ego_visit_mark);
+    ego_ctrl_visit(&g_effect_root, g_ego_visit_mark);
+
     {
-        u32 t = (u8)++D_01B00CEC;
-        ctx.node = D_01B00AB0;
-        ctx.tick = t;
-        func_01B19038(&ctx);
-    }
-
-    m[0] = &D_01B00CD8;
-    EgoTaskTag_run_tasks(m);
-
-    ctx.node = D_01B00CF0;
-    ctx.tick = D_01B00CEC;
-    EgoCtrl_visit(&ctx);
-
-    ctx.node = &D_01B00D30;
-    ctx.tick = D_01B00CEC;
-    EgoCtrl_visit(&ctx);
-
-    if (D_01B00CD8.f10 & D_01B00CD0) {
-        if (D_01B00D30.f18 == 0) {
-            MsEffectTerminate(D_01B00900);
+        u32 empty = g_task_tag.flags & 1;
+        if (empty & g_precam_task_tag_flags) {
+            if (g_effect_root.count == 0) {
+                MsEffectTerminate(g_effect_id);
+            }
         }
     }
     return 0;

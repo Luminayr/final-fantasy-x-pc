@@ -1,6 +1,8 @@
 #ifndef FFX_S1_H
 #define FFX_S1_H
 
+/* Tables of the system events of atel, the product codes of the save data, and functions of atel, yi and movie. */
+
 #include "ffx/types.h"
 
 int MsEventEffectStart(int v);
@@ -35,7 +37,7 @@ void AtelEventRegistFootInfo(ScrBlobQ *p);
 void AtelRegistBattleEndEffect(s32 a, s32 b);
 void Atel_BattleEndMapStart(int a);
 void AtelRegistBattleEndDone(int a);
-void func_00135E28(int a);
+void AtelWalkCallbackQueStub(int a);
 
 void Sg_GlobalSetWind(float, float, float);
 

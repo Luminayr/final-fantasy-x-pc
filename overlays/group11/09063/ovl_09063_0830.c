@@ -1,61 +1,51 @@
+/* Effect 09063 (Spare Change, underwater): sets up the coin throw and starts two tasks. ovl_09063_0978.c breaks the
+ * gil amount of the command into up to 24 coins worth 1000 to 1 gil and throws them from a bone of the caster at the
+ * first target. When coin 0 hits, the damage is applied; ovl_09063_0fe8.c then lets the coins spin, sink slowly
+ * without a floor and fade out, where 09062 (above water) makes them bounce. */
 #include "p8_particle_setup.h"
 #include "p8_motion.h"
-#include "p8_types.h"
+#include "p8_api.h"
+#include "scene.h"
 
-typedef struct {
-    u8 pad00[0x2C];
-    int w2C;
-    u8 pad30[0x10];
-} OvlSlot40_09063_0830;
+extern SpareChangeUwScene g_work_mem;
+extern void *g_particle_heap_buf;
+extern void *g_ppp_packet_buf;
+extern u8 g_effect_oef2_data[];
+extern u8 g_particle_prop_ops[];
+extern P8Motion g_caster_motion_seq;
+extern const P8MotCmd g_caster_motion_cmds[];
+extern int g_throw_delay_frames[];
 
-extern u8 g_work_1b8d480[];
-extern P8PppMgr g_mgr_6420;
-extern void *g_ptr_6460;
-extern void *g_ptr_6464;
-extern void *g_ptr_6008;
-extern OvlSlot40_09063_0830 *g_ptr_600c;
-extern u8 g_res_c2b0[];
-extern u8 g_data_0040[];
-extern P8Motion g_ovl_5fe8;
-extern const P8MotCmd g_data_03b8[];
-extern int g_tbl_2e8[];
-
-extern void particle_mgr_init(void *, void *, void *, int);
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern int effect_motion_seq_update(P8Motion *);
-extern P8Task *effect_task_alloc(P8TaskFn);
-extern void effect_task_enqueue(P8Task *);
-extern int effect_get_caster_chr_id(void);
 extern void spare_change_uw_drift_coins_task(P8Task *);
 extern void spare_change_uw_throw_coins_task(P8Task *);
 
 int spare_change_uw_scene_init(void)
 {
-    u8 *p;
+    SpareChangeUwScene *scene;
     P8PppMgr *mgr;
-    OvlSlot40_09063_0830 *s;
+    DriftingCoin *s;
     int i;
     int idx;
     P8Task *t;
 
-    p = g_work_1b8d480;
-    g_ptr_6460 = p;
-    g_ptr_600c = (OvlSlot40_09063_0830 *)(p + 0x147680);
-    g_ptr_6464 = p + 0x40000;
-    g_ptr_6008 = p + 0x140000;
-    mgr = &g_mgr_6420;
-    mgr->cfg = P8ParticleConfig(g_res_c2b0, 0);
-    particle_mgr_init(mgr, g_data_0040, g_ptr_6460, 0x40000);
-    s = g_ptr_600c;
+    scene = &g_work_mem;
+    g_particle_heap_buf = scene->particleHeap;
+    g_drifting_coins = scene->drifting;
+    g_ppp_packet_buf = scene->packets;
+    g_coins = scene->coins;
+    mgr = &g_particle_mgr;
+    mgr->cfg = P8ParticleConfig(g_effect_oef2_data, 0);
+    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x40000);
+    s = g_drifting_coins;
     for (i = 0; i < 24; i++, s++) {
-        s->w2C = 0;
+        s->fadeFrames = 0;
     }
-    effect_motion_seq_init(-1, &g_ovl_5fe8, g_data_03b8);
-    effect_motion_seq_update(&g_ovl_5fe8);
+    effect_motion_seq_init(-1, &g_caster_motion_seq, g_caster_motion_cmds);
+    effect_motion_seq_update(&g_caster_motion_seq);
     effect_task_enqueue(effect_task_alloc(spare_change_uw_drift_coins_task));
     idx = effect_get_caster_chr_id();
     t = effect_task_alloc(spare_change_uw_throw_coins_task);
-    t->arg.value = g_tbl_2e8[idx];
+    t->arg.value = g_throw_delay_frames[idx];
     t->group = 2;
     effect_task_enqueue(t);
     return 0;

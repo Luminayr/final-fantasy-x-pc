@@ -1,83 +1,74 @@
 #include "common.h"
 #include "ovl_resident.h"
-#include "externs.h"
+#include "effect_start_states.h"
+#include "../../ego_visit.h"
+#include "ffx/oef2.h"
 
-extern int D_01B00044;
-extern int D_01B00048;
-extern int D_01B0004C;
-extern int D_01B00B80;
-extern u8 D_01B1A040[];
-extern int D_01B1B0C0;
-extern int D_01B1B0C4;
-extern int D_01B0ACA0;
-
-extern int op_oef2_tex_clut_cue_check(int);
-extern void EgoTaskTag_run_tasks(void *);
-extern void EgoCtrl_visit(void *);
-
-typedef struct {
-    void *node;
-    u8 flags;
-    u8 tag;
-    u8 pad06[10];
-} MsgD010;
+extern int g_start_state;
+extern u8 *g_ego_packet_ptr;
+extern void *g_packet_buf_start;
+extern int g_effect_id;
+extern struct HeapMgr g_particle_heap_mgr;
+extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern u8 g_ego_visit_mark;
+extern EgoTaskTag g_precam_task_tag;
+extern EgoNode g_precam_scene_root;
+extern EgoNode g_precam_effect_root;
+extern void *g_refract_cache_start;
+extern void *g_refract_cache_ptr;
+extern int g_debris_particle_index;
 
 int aerospark_uw_pre_update(void)
 {
-    MsgD010 m0;
-    void *m1[4];
-
-loop:
-    switch (D_01B00044) {
-    case 0:
-        if (op_et_cue_busy_check(2) == 0) {
-            D_01B00044++;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-        }
-        return 0;
-    case 1:
-        if (op_oef2_tex_clut_cue_check(2) == 0) {
-            D_01B00044++;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-        }
-        return 0;
-    case 2:
-        if (op_oef2_sound_cue_check(2) != 0) {
+    /* Loading steps: go on to the next step in the same frame as soon as the present one is done. */
+    for (;;) {
+        switch (g_start_state) {
+        case EFFECT_START_WAIT_CUE:
+            if (op_et_cue_busy_check(OEF2_USER_EGO) == 0) {
+                g_start_state++;
+                continue;
+            }
             return 0;
-        }
-        MsEffectReady(D_01B00B80, 1);
-        D_01B00044++;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-    case 3:
-        if (MsEffectMotionLevel(D_01B00B80) <= 0) {
+        case EFFECT_START_WAIT_TEXTURES:
+            if (op_oef2_tex_clut_cue_check(OEF2_USER_EGO) == 0) {
+                g_start_state++;
+                continue;
+            }
             return 0;
+        case EFFECT_START_WAIT_SOUNDS:
+            if (op_oef2_sound_cue_check(OEF2_USER_EGO) == 0) {
+                MsEffectReady(g_effect_id, 1);
+                g_start_state++;
+                continue;
+            }
+            return 0;
+        case EFFECT_START_WAIT_MOTION:
+            if (MsEffectMotionLevel(g_effect_id) <= 0) {
+                return 0;
+            }
+            g_start_state++;
+            break;
         }
-        D_01B00044++;
         break;
     }
 
-    if (D_01B00044 < 4) {
+    if (g_start_state < EFFECT_START_READY) {
         return 0;
     }
 
     func_002B37A0();
     {
-        int v4c = D_01B0004C;
-        int vfbd0 = D_01B1B0C0;
-        u32 t = D_01B00F6C;
-        g_PppCurrentHeapMgr = D_01B1A040;
-        D_01B00048 = v4c;
-        D_01B00F6C = t + 1;
-        D_01B0ACA0 = 0;
-        D_01B1B0C4 = vfbd0;
+        void *packet = g_packet_buf_start;
+        void *cache = g_refract_cache_start;
+        u32 mark = g_ego_visit_mark;
+        g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+        g_ego_packet_ptr = packet;
+        g_ego_visit_mark = mark + 1;
+        g_debris_particle_index = 0;
+        g_refract_cache_ptr = cache;
     }
-    m1[0] = D_01B00F40;
-    EgoTaskTag_run_tasks(m1);
-    m0.node = D_01B00F90;
-    m0.tag = D_01B00F6C;
-    EgoCtrl_visit(&m0);
-    m0.node = D_01B00FD0;
-    m0.tag = D_01B00F6C;
-    EgoCtrl_visit(&m0);
+    ego_task_tag_run_tasks(&g_precam_task_tag);
+    ego_ctrl_visit(&g_precam_scene_root, g_ego_visit_mark);
+    ego_ctrl_visit(&g_precam_effect_root, g_ego_visit_mark);
     return 0;
 }

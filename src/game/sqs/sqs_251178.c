@@ -1,4 +1,8 @@
 /* tu_276 0x251178-0x254028: medium; ~Sqs (config/tu_map.tsv) */
+/* EE side of the sound driver: sends commands to the IOP module IOPSOUND.IRX over two SIF RPC channels. Most calls
+ * only append a packet; the queue is sent in one RPC, and the answer updates the play status of music and sound
+ * effects. Groups: music, sound effects, voice, wave memory and reverb; streaming for movies, battle effects and
+ * shouts, with an ADPCM decoder; SPU and memory reports. The game reaches most of it through snd/. */
 #include "common.h"
 #include "ffx/particle_vector.h"
 #include "ffx/particle_abm_ext.h"
@@ -41,11 +45,6 @@ void Sqs_CallRpc2(int cmd, int nowait, SifRpcEndFunc endfunc, volatile void *efa
 }
 
 extern char g_SqsRequestOverMsg[];
-typedef struct {
-    int w0, w4, w8, wC, w10, w14, w18, w1C;
-} SqsCmdPkt;
-extern SqsCmdPkt *_pkt_g_SqsCmdPacketCursor __asm__(PORT_SYMBOL("g_SqsCmdPacketCursor"));
-
 void SqsIopCommandAppend(int cmd, sptr a, int b, int c, int d, int e, int f, int g)
 {
     int i;
@@ -54,56 +53,57 @@ void SqsIopCommandAppend(int cmd, sptr a, int b, int c, int d, int e, int f, int
 
     switch (cmd) {
     case 0x34:
-        if ((int *)(_pkt_g_SqsCmdPacketCursor + 4) > &g_SqsIopWaveInfoBuf) {
+        if ((int *)(g_SqsCmdPacketCursor + 4) > &g_SqsIopWaveInfoBuf) {
             if (g_SqsDebugFlags & 1) {
-                func_002EF240(g_SqsRequestOverMsg);
+                printf(g_SqsRequestOverMsg);
             }
             SqsIopCommandSend();
         }
-        _pkt_g_SqsCmdPacketCursor->w0 = cmd;
-        _pkt_g_SqsCmdPacketCursor->w4 = b;
-        _pkt_g_SqsCmdPacketCursor->w8 = c;
-        func_002F072C((char *)&_pkt_g_SqsCmdPacketCursor->wC, (const char *)a);
-        _pkt_g_SqsCmdPacketCursor += 4;
+        g_SqsCmdPacketCursor->w0 = cmd;
+        g_SqsCmdPacketCursor->w4 = b;
+        g_SqsCmdPacketCursor->w8 = c;
+        strcpy((char *)&g_SqsCmdPacketCursor->wC, (const char *)a);
+        g_SqsCmdPacketCursor += 4;
         break;
     case 0xE:
-        if ((int *)(_pkt_g_SqsCmdPacketCursor + 2) > &g_SqsIopWaveInfoBuf) {
+        if ((int *)(g_SqsCmdPacketCursor + 2) > &g_SqsIopWaveInfoBuf) {
             if (g_SqsDebugFlags & 1) {
-                func_002EF240(g_SqsRequestOverMsg);
+                printf(g_SqsRequestOverMsg);
             }
             SqsIopCommandSend();
         }
-        _pkt_g_SqsCmdPacketCursor->w0 = cmd;
+        g_SqsCmdPacketCursor->w0 = cmd;
         src = (u16 *)a;
-        dst = (u16 *)(_pkt_g_SqsCmdPacketCursor + 1);
+        dst = (u16 *)(g_SqsCmdPacketCursor + 1);
         for (i = 0xF; i >= 0; i--) {
             *dst++ = *src++;
         }
-        _pkt_g_SqsCmdPacketCursor += 2;
+        g_SqsCmdPacketCursor += 2;
         break;
     default:
-        if ((int *)(_pkt_g_SqsCmdPacketCursor + 1) > &g_SqsIopWaveInfoBuf) {
+        if ((int *)(g_SqsCmdPacketCursor + 1) > &g_SqsIopWaveInfoBuf) {
             if (g_SqsDebugFlags & 1) {
-                func_002EF240(g_SqsRequestOverMsg);
+                printf(g_SqsRequestOverMsg);
             }
             SqsIopCommandSend();
         }
-        _pkt_g_SqsCmdPacketCursor->w0 = cmd;
-        _pkt_g_SqsCmdPacketCursor->w4 = a;
-        _pkt_g_SqsCmdPacketCursor->w8 = b;
-        _pkt_g_SqsCmdPacketCursor->wC = c;
-        _pkt_g_SqsCmdPacketCursor->w10 = d;
-        _pkt_g_SqsCmdPacketCursor->w14 = e;
-        _pkt_g_SqsCmdPacketCursor->w18 = f;
-        _pkt_g_SqsCmdPacketCursor->w1C = g;
-        _pkt_g_SqsCmdPacketCursor++;
+        g_SqsCmdPacketCursor->w0 = cmd;
+        g_SqsCmdPacketCursor->w4 = a;
+        g_SqsCmdPacketCursor->w8 = b;
+        g_SqsCmdPacketCursor->wC = c;
+        g_SqsCmdPacketCursor->w10 = d;
+        g_SqsCmdPacketCursor->w14 = e;
+        g_SqsCmdPacketCursor->w18 = f;
+        g_SqsCmdPacketCursor->w1C = g;
+        g_SqsCmdPacketCursor++;
         break;
     }
 }
 
-extern SqsStatusHistory _s_C910 __asm__(PORT_SYMBOL("g_SqsReply6History"));
-extern SqsStatusHistory _s_C920 __asm__(PORT_SYMBOL("g_SqsStatusHistoryReply12"));
-extern SqsStatusHistory _s_C930 __asm__(PORT_SYMBOL("g_SqsStatusHistoryReply13"));
+/* DEBT(NAME): the order in SqsIopCommandSend depends on this name; the global should be called g_SqsStatusHistoryReply6. */
+extern SqsStatusHistory g_SqsStatusHistoryReply6 __asm__(PORT_SYMBOL("g_SqsReply6History"));
+extern SqsStatusHistory g_SqsStatusHistoryReply12;
+extern SqsStatusHistory g_SqsStatusHistoryReply13;
 extern u32 g_SqsIopCmdReply[];
 extern u8 g_SqsIopCmdSendBuf[];
 extern s32 g_SqsIopShoutBufAddr;
@@ -117,28 +117,28 @@ int SqsIopCommandSend(void)
         for (i = 0x10000; i != -1; i--) {
         }
     }
-    size = (((sptr)_pkt_g_SqsCmdPacketCursor - (sptr)g_SqsCmdPacketBase) >> 5) << 5;
+    size = (((sptr)g_SqsCmdPacketCursor - (sptr)g_SqsCmdPacketBase) >> 5) << 5;
     while (sceSifCallRpc(g_SqsIopRpcClient, 0, 1, g_SqsIopCmdSendBuf, size, g_SqsIopCmdReply, 0x40, 0, 0) < 0) {
         for (i = 0x10000; i != -1; i--) {
         }
     }
-    _pkt_g_SqsCmdPacketCursor = (SqsCmdPkt *)g_SqsCmdPacketBase;
+    g_SqsCmdPacketCursor = g_SqsCmdPacketBase;
     g_SqsStatusHistory.oldest = g_SqsStatusHistory.older;
     g_SqsStatusHistory.older = g_SqsStatusHistory.previous;
     g_SqsStatusHistory.previous = g_SqsStatusHistory.current;
-    _s_C910.oldest = _s_C910.older;
-    _s_C910.older = _s_C910.previous;
-    _s_C910.previous = _s_C910.current;
-    _s_C920.oldest = _s_C920.older;
-    _s_C920.older = _s_C920.previous;
-    _s_C920.previous = _s_C920.current;
-    _s_C930.oldest = _s_C930.older;
-    _s_C930.older = _s_C930.previous;
-    _s_C930.previous = _s_C930.current;
+    g_SqsStatusHistoryReply6.oldest = g_SqsStatusHistoryReply6.older;
+    g_SqsStatusHistoryReply6.older = g_SqsStatusHistoryReply6.previous;
+    g_SqsStatusHistoryReply6.previous = g_SqsStatusHistoryReply6.current;
+    g_SqsStatusHistoryReply12.oldest = g_SqsStatusHistoryReply12.older;
+    g_SqsStatusHistoryReply12.older = g_SqsStatusHistoryReply12.previous;
+    g_SqsStatusHistoryReply12.previous = g_SqsStatusHistoryReply12.current;
+    g_SqsStatusHistoryReply13.oldest = g_SqsStatusHistoryReply13.older;
+    g_SqsStatusHistoryReply13.older = g_SqsStatusHistoryReply13.previous;
+    g_SqsStatusHistoryReply13.previous = g_SqsStatusHistoryReply13.current;
     g_SqsStatusHistory.current = g_SqsIopCmdReply[4];
-    _s_C910.current = g_SqsIopCmdReply[6];
-    _s_C920.current = g_SqsIopCmdReply[12];
-    _s_C930.current = g_SqsIopCmdReply[13];
+    g_SqsStatusHistoryReply6.current = g_SqsIopCmdReply[6];
+    g_SqsStatusHistoryReply12.current = g_SqsIopCmdReply[12];
+    g_SqsStatusHistoryReply13.current = g_SqsIopCmdReply[13];
     return g_SqsStandbyCounts[1];
 }
 
@@ -179,15 +179,14 @@ int SqsSifDmaState(int a, int wait)
 
 void SqsReportStandbyEndFunc(volatile void *unused) /* volatile: SIF RPC async completion callback */
 {
-    volatile s32 *cnt = T6_REQ_CNT; /* volatile: SIF RPC pending request counter updated in IRQ callback */
-
-    cnt[1] = *g_SqsStandbyRpcRecvBuf;
+    g_SqsStandbyCounts[1] = *g_SqsStandbyRpcRecvBuf;
     if (g_SqsStandbyEndFunc != 0) {
         g_SqsStandbyEndFunc(g_SqsStandbyEndFuncArg);
     }
     g_SqsBattleWaveSendFlags &= ~1;
 }
 
+/* Returns 1 while the data is still being sent and 0 when the transfer is complete, the opposite of the name. */
 int SqsDataSendingCompleted(int a)
 {
     int r = SqsSifDmaState(1, a);
@@ -213,18 +212,18 @@ int SqsReportStandbyStatus(int wait)
 {
     int i;
 
-    if (wait != 0 && T6_REQ_CNT[0] != T6_REQ_CNT[1]) {
+    if (wait != 0 && g_SqsStandbyCounts[0] != g_SqsStandbyCounts[1]) {
         if (g_SqsCmdPacketCursor > g_SqsCmdPacketBase) {
             SqsIopCommandSend();
         }
         if (g_SqsStandbyEndFunc == 0) {
-            while (T6_REQ_CNT[0] != T6_REQ_CNT[1]) {
+            while (g_SqsStandbyCounts[0] != g_SqsStandbyCounts[1]) {
                 for (i = 0x10000; i != -1; i--) {
                 }
             }
         }
     }
-    return T6_REQ_CNT[0] - T6_REQ_CNT[1];
+    return g_SqsStandbyCounts[0] - g_SqsStandbyCounts[1];
 }
 
 void SqsReportStandby(void)
@@ -238,17 +237,17 @@ void SqsReportStandby(void)
 
 int SqsIopSoundSystemStatus(void)
 {
-    return D_0069BF80[0];
+    return g_SqsIopStatus[0];
 }
 
 int SqsIopSoundErrorStatus(void)
 {
-    return D_0069BF80[1];
+    return g_SqsIopStatus[1];
 }
 
 int SqsReportIopSoundStatus(int i)
 {
-    return D_0069BF80[i];
+    return g_SqsIopStatus[i];
 }
 
 int SqsGetBattleWaveSendFlags(void)
@@ -326,7 +325,7 @@ void SqsSetReverb(int a, int b, int c, int d, int e)
 void SqsSetReverbDepth(int a, int b)
 {
     if (b > 0) {
-
+        /* in one expression gcc folds this to (b << 8) | 0xFF */
         b++;
         b <<= 8;
         b--;
@@ -390,7 +389,7 @@ void SqsBattleWaveDataSend(SqsBankHdr *p, int unusedSize)
     size = w4 + v0;
     g_SqsBattleWaveSendFlags = bf | 1;
     if (size > 0x31000) {
-        func_002EF240(g_SqsWaveSendSizeErrFmt, g_SqsSoundTagStr, g_SqsAnsiRedUnderlineStr, size, g_SqsAnsiResetStr);
+        printf(g_SqsWaveSendSizeErrFmt, g_SqsSoundTagStr, g_SqsAnsiRedUnderlineStr, size, g_SqsAnsiResetStr);
         size = 0x31000;
     }
     SqsSifDmaStart(1, p, g_SqsIopWaveBufAddr, size);
@@ -421,17 +420,15 @@ void SqsInitMusicInfo(void *a, int b, int c) {
     }
 }
 
-extern char *_sqs_arg_str __asm__(PORT_SYMBOL("g_SqsRpcSendBuf"));
-
 void SqsInitWaveInfoHdd(const char *a)
 {
-    func_002F072C(_sqs_arg_str, a);
+    strcpy((char *)g_SqsRpcSendBuf, a);
     Sqs_CallRpc(6, 0);
 }
 
 void SqsInitMusicInfoHdd(const char *a)
 {
-    func_002F072C(_sqs_arg_str, a);
+    strcpy((char *)g_SqsRpcSendBuf, a);
     Sqs_CallRpc(7, 0);
 }
 
@@ -447,9 +444,9 @@ int SqsMusicDataSend(SqsMusicHeader *m)
 
     if (magic != 0x204D4742) {
         if (g_SqsDebugFlags & 1) {
-            /* DEBT(CAST): the original error path dereferences the invalid magic as an address. */
+            /* A bug of the original: it reads the four characters at the address magic (lbu 0(magic) in retail), not magic itself. */
             u8 *head = (u8 *)(uptr)magic;
-            func_002EF240(g_SqsMusicHeadErrFmt, head[0], head[1], head[2], head[3]);
+            printf(g_SqsMusicHeadErrFmt, head[0], head[1], head[2], head[3]);
         }
         size = -1;
     } else if (size > 0 && size <= 0x10000) {
@@ -458,7 +455,7 @@ int SqsMusicDataSend(SqsMusicHeader *m)
         SqsIopCommandAppend(0x14, 0, 0, 0, 0, 0, 0, 0);
         SqsIopCommandSend();
     } else if (g_SqsDebugFlags & 1) {
-        func_002EF240(g_SqsMusicSizeErrFmt, size);
+        printf(g_SqsMusicSizeErrFmt, size);
     }
     return size;
 }
@@ -593,7 +590,7 @@ void SqsSeBlockDataSend(SqsSeBlockHeader *data)
         SqsIopCommandAppend(0x26, 0, 0, 0, 0, 0, 0, 0);
         SqsIopCommandSend();
     } else if (g_SqsDebugFlags & 1) {
-        func_002EF240(g_SqsSeBlockSendSizeErrFmt, g_SqsSoundTagStr, data->size);
+        printf(g_SqsSeBlockSendSizeErrFmt, g_SqsSoundTagStr, data->size);
     }
 }
 
@@ -614,7 +611,7 @@ void SqsSeSeparateDataSend(void *a, int b, int c)
         SqsIopCommandAppend(0x27, b, c, 0, 0, 0, 0, 0);
         SqsIopCommandSend();
     } else if (g_SqsDebugFlags & 1) {
-        func_002EF240(g_SqsSeSepSendSizeErrFmt, g_SqsSoundTagStr, b);
+        printf(g_SqsSeSepSendSizeErrFmt, g_SqsSoundTagStr, b);
     }
 }
 
@@ -656,7 +653,7 @@ int SqsSePlay(s32 a, s32 b, s32 c, s32 d)
         g_SqsSeTimePlayCounter = 1;
     }
     SqsIopCommandAppend(0x29, a, g_SqsSeTimePlayCounter, b, c & 0x7F, d & 0x7F, 0, 0);
-    _s_C910.current |= 1;
+    g_SqsStatusHistoryReply6.current |= 1;
     return g_SqsSeTimePlayCounter;
 }
 
@@ -666,7 +663,7 @@ int SqsSeTimePlay(int a, int b, int c, int d, int e) {
         g_SqsSeTimePlayCounter = 1;
     }
     SqsIopCommandAppend(0x2A, a, g_SqsSeTimePlayCounter, b, c & 0x7F, d & 0x7F, e, 0);
-    _s_C910.current |= 1;
+    g_SqsStatusHistoryReply6.current |= 1;
     return g_SqsSeTimePlayCounter;
 }
 
@@ -705,22 +702,23 @@ void SqsSePitchDirect(int a, int b, int c, int d)
     SqsIopCommandAppend(0x2F, a, b, ((c << 8) | d) & 0xFFFF, 0, 0, 0, 0);
 }
 
-void SqsSePitchTranslate(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
-    s32 v0 = arg3 << 8;
-    s32 a3 = arg2;
-    SqsIopCommandAppend(0x30, arg0, arg1, a3, (v0 | arg4) & 0xFFFF, 0, 0, 0);
+void SqsSePitchTranslate(int a, int b, int c, int d, int e)
+{
+    d <<= 8;
+    d |= e;
+    SqsIopCommandAppend(0x30, a, b, c, d & 0xFFFF, 0, 0, 0);
 }
 
 int SqsSePlayStatus(int shift)
 {
     if (shift != 0) {
-        _s_C910.oldest = _s_C910.older;
-        _s_C910.older = _s_C910.previous;
-        _s_C910.previous = _s_C910.current;
+        g_SqsStatusHistoryReply6.oldest = g_SqsStatusHistoryReply6.older;
+        g_SqsStatusHistoryReply6.older = g_SqsStatusHistoryReply6.previous;
+        g_SqsStatusHistoryReply6.previous = g_SqsStatusHistoryReply6.current;
         Sqs_CallRpc(0xE, 1);
-        _s_C910.current = *g_SqsRpcRecvBuf;
+        g_SqsStatusHistoryReply6.current = *g_SqsRpcRecvBuf;
     }
-    return _s_C910.oldest | _s_C910.older | _s_C910.previous | _s_C910.current;
+    return g_SqsStatusHistoryReply6.oldest | g_SqsStatusHistoryReply6.older | g_SqsStatusHistoryReply6.previous | g_SqsStatusHistoryReply6.current;
 }
 
 void iVoiceStop(void)
@@ -866,9 +864,9 @@ int SqsStraightStreamingNextHalf(void)
 {
     int b;
 
-    g_SqsStraightPlaybackIndex = D_0069BF80[4];
+    g_SqsStraightPlaybackIndex = g_SqsIopStatus[4];
     if (g_SqsDebugFlags & 2) {
-        func_002EF240(g_SqsStraightPlaybackIndexFmt, g_SqsSoundTagStr, g_SqsStraightPlaybackIndex);
+        printf(g_SqsStraightPlaybackIndexFmt, g_SqsSoundTagStr, g_SqsStraightPlaybackIndex);
     }
     g_SqsStraightStreamStatus.playbackIndex = g_SqsStraightPlaybackIndex;
     if (g_SqsStraightStreamActive != 0) {
@@ -877,7 +875,7 @@ int SqsStraightStreamingNextHalf(void)
             g_SqsStraightHalfReadyMask |= 1 << b;
         }
     }
-    return D_0069BF80[4];
+    return g_SqsIopStatus[4];
 }
 
 int SqsStraightStreamingDigitalModeSet(int a)
@@ -898,7 +896,7 @@ int SqsStraightStreamingDataEnableStatus(void)
     g_SqsStraightStreamStatus.missedHalf = 0;
     g_SqsStraightPlaybackIndex = g_SqsStraightIopPlaybackIndex;
     if (g_SqsDebugFlags & 2) {
-        func_002EF240(g_SqsStraightPlaybackIndexFmt, g_SqsSoundTagStr, g_SqsStraightPlaybackIndex);
+        printf(g_SqsStraightPlaybackIndexFmt, g_SqsSoundTagStr, g_SqsStraightPlaybackIndex);
     }
     g_SqsStraightStreamStatus.playbackIndex = g_SqsStraightPlaybackIndex;
     if (g_SqsStraightStreamActive != 0) {
@@ -934,7 +932,7 @@ void SqsStraightStreamingDataSend(sptr a0, sptr a1, sptr a2, int a3)
     int dst = g_SqsIopWaveBufAddr;
     int buf_addr = g_SqsIopMusicBufAddr + 0x8000;
     int half = 0;
-    int mode;
+    int mode = 0;
     int n;
     SifDmaTransfer *transfer;
     int d04 = g_SqsPlayMode;
@@ -943,14 +941,12 @@ void SqsStraightStreamingDataSend(sptr a0, sptr a1, sptr a2, int a3)
         a1 = 0;
     }
     if (g_SqsStraightStreamActive == 0 && g_SqsStraightHalfReadyMask == 3) {
-        int *p3180 = g_SqsAdpcmStateLeft;
-        *(volatile int *)(p3180 + 1) = 0;
-        g_SqsAdpcmStateLeft[0] = 0;
+        mode = 0;
         g_SqsStraightWriteCount = 0;
-        *(volatile int *)(p3180 + 3) = 0;
-        *(volatile int *)(p3180 + 2) = 0;
+        /* the decoder states of both channels: the right one follows the left one in memory */
+        g_SqsAdpcmStateLeft[2] = g_SqsAdpcmStateLeft[3] = 0;
+        g_SqsAdpcmStateLeft[0] = g_SqsAdpcmStateLeft[1] = 0;
         g_SqsStraightStreamSendFlags = 0;
-        mode = half;
         g_SqsStraightPlaybackIndex = 0;
         if (a0 != 0) {
             g_SqsStraightStreamSendFlags = 1;
@@ -963,10 +959,8 @@ void SqsStraightStreamingDataSend(sptr a0, sptr a1, sptr a2, int a3)
         }
         g_SqsStraightIopPlaybackIndex = 0;
     } else {
-        int c4;
         mode = 1;
-        c4 = g_SqsStraightPlaybackIndex;
-        half = (c4 & 1) ^ 1;
+        half = (g_SqsStraightPlaybackIndex & 1) ^ 1;
         dst += half * (g_SqsStraightStreamAreaSize / 2);
     }
     g_SqsStraightHalfReadyMask &= ~(1 << half);
@@ -990,9 +984,7 @@ void SqsStraightStreamingDataSend(sptr a0, sptr a1, sptr a2, int a3)
             s16 *blk_end = p + 0x100;
 
             do {
-                int avg = (u32)(p[0] + p[0x100]) >> 1;
-                *(volatile s16 *)&p[0] = avg;
-                *(volatile s16 *)&p[0x100] = avg;
+                p[0] = p[0x100] = (u32)(p[0] + p[0x100]) >> 1;
                 p++;
             } while (p < blk_end);
             p = next;
@@ -1038,7 +1030,7 @@ void SqsStraightStreamingDataSend(sptr a0, sptr a1, sptr a2, int a3)
     }
     if (a0 != 0) {
         if (g_SqsDebugFlags & 2) {
-            func_002EF240(g_SqsStraightDataSendFmt, g_SqsSoundTagStr, half, g_SqsStraightWriteCount, g_SqsStraightPlaybackIndex, *(int *)a0);
+            printf(g_SqsStraightDataSendFmt, g_SqsSoundTagStr, half, g_SqsStraightWriteCount, g_SqsStraightPlaybackIndex, *(int *)a0);
         }
         g_SqsStraightStreamStatus.writeHalf = half;
         g_SqsStraightStreamStatus.blockIndex = a3;
@@ -1144,7 +1136,7 @@ void SqsShoutStreamingDataSend(sptr a, int b) {
     }
 }
 
-void SqsShoutStreamingStart(int a)
+void SqsShoutStreamingStart(int a, int unusedB, int unusedC)
 {
     SqsIopCommandAppend(0x37, a, 0x40, 0x7F, 0, 0, 0, 0);
     g_SqsShoutStartFlag = 1;
@@ -1158,7 +1150,7 @@ int SqsShoutStreamingPlayState(int a)
 
 int SqsSetProjectBase(const char *a)
 {
-    func_002F072C(_sqs_arg_str, a);
+    strcpy((char *)g_SqsRpcSendBuf, a);
     Sqs_CallRpc(2, 1);
     return *g_SqsRpcRecvBuf;
 }
@@ -1170,7 +1162,7 @@ int *SqsGetIopBuildDate(void)
 }
 
 void SqsGetBuildDate(char *buf) {
-    func_002F0008(buf, g_SqsBuildDateFmt, g_SqsBuildDateStr);
+    sprintf(buf, g_SqsBuildDateFmt, g_SqsBuildDateStr);
 }
 
 void SqsSetDebugFlag(int bit, int set)
@@ -1277,20 +1269,18 @@ int func_00253C60(int a)
 int SqsReportIopSoundLoad(void)
 {
     int result = 0;
-    int total;
-    long long prod;
     long long a;
     int *p;
+
     Sqs_CallRpc(30, 1);
     p = g_SqsRpcRecvBuf;
-    total = p[0];
-    if (total != 0) {
-        a = (long long)p[1];
-        prod = a * 100;
-        result = (int)func_002E9C38(prod, total);
-        a = prod - result * total;
+    if (p[0] != 0) {
+        a = p[1];
+        a *= 100;
+        result = a / p[0];
+        a -= result * p[0];
         result *= 1000;
-        result |= (int)func_002E9C38(a * 1000, total);
+        result |= (int)(a * 1000 / p[0]);
     }
     return result;
 }
@@ -1351,19 +1341,21 @@ int SqsInitIop(int a)
 {
     int i;
     int *p;
-    SifClientData *cd = g_SqsIopRpcClient;
 
-retry:
-    if (sceSifBindRpc(cd, 0x1000, 0) < 0) {
-        return 0;
-    }
-    if (sceSifBindRpc(cd + 1, 0x1001, 0) < 0) {
-        return 0;
-    }
-    if (!(cd[0].serve != 0 && cd[1].serve != 0)) {
-        for (i = 0x10000; i != -1; i--) {
+
+    while (1) {
+        if (sceSifBindRpc(&g_SqsIopRpcClient[0], 0x1000, 0) < 0) {
+            return 0;
         }
-        goto retry; /* DEBT(GOTO): structured if/loop likely original */
+        if (sceSifBindRpc(&g_SqsIopRpcClient[1], 0x1001, 0) < 0) {
+            return 0;
+        }
+        if (g_SqsIopRpcClient[0].serve != 0 && g_SqsIopRpcClient[1].serve != 0) {
+            break;
+        }
+        i = 0x10000;
+        while (i--) {
+        }
     }
     FlushCache(0);
     g_SqsBattleWaveSendFlags = g_SqsBattleWaveSendBlockedFlags = 0;
@@ -1372,7 +1364,7 @@ retry:
     g_SqsIopInitArg = a;
     g_SqsRpcSendBuf[0] = a;
     g_SqsStandbyEndFunc = 0;
-    g_SqsRpcSendBuf[1] = (u32)(uptr)D_0069BF80;
+    g_SqsRpcSendBuf[1] = (u32)(uptr)g_SqsIopStatus;
     Sqs_CallRpc(1, 1);
     g_SqsIopMusicBufAddr = g_SqsRpcRecvBuf[0];
     g_SqsIopWaveInfoBuf = g_SqsRpcRecvBuf[1];
@@ -1381,7 +1373,7 @@ retry:
     g_SqsIopShoutBufAddr = g_SqsRpcRecvBuf[4];
     g_SqsStraightStreamAreaSize = 0xC800;
     g_SqsDebugFlags = 1;
-    p = &D_0069BF80[15];
+    p = &g_SqsIopStatus[15];
     for (i = 16; i != 0; i--) {
         *p-- = 0;
     }

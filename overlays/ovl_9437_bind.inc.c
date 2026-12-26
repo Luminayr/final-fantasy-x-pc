@@ -1,53 +1,35 @@
-#include "common.h"
+/* Blitz Ace (09437, 09494): loads the partner, if there is one, and the ball as targets of the scene and binds the
+ * ball to the partner. The includer has included its scene.h, with BlitzAceWork, and defines DEFAULT_BALL_BONE, the
+ * element that holds the ball for every partner but number 6. */
+#include "effect_target_table.h"
 
-typedef struct {
-    u8 pad00[0x1F18];
-    int w1F18;
-    int w1F1C;
-} ObjA310;
+extern EffectTargetTable g_targets;
 
-typedef struct {
-    u32 pad00;
-    int cnt;
-    u8 pad08[0xD];
-    u8 b15;
-    u8 b16;
-    u8 pad17[0xAD];
-    void *pC4;
-    void *pC8;
-} ObjAE0;
+extern void *effect_chr_alloc_with_mgrp(int);
+extern int Ch_EnClip(struct Chr *, int);
+extern void Ch_BindToElem(struct Chr *, struct Chr *, int);
 
-extern ObjAE0 D_01B00AE0;
-extern ObjA310 *D_01B0A310;
-
-extern void *OVL_9437_GET_ELEM(int);
-extern void Ch_EnClip(void *, int);
-extern void Ch_BindToElem(void *, void *, int);
-
-void OVL_9437_FUNC(void)
+void blitz_ace_bind_ball_props(void)
 {
-    ObjA310 *s3 = D_01B0A310;
-    ObjAE0 *s1 = &D_01B00AE0;
-    void *s2 = 0;
-    void *s0;
+    BlitzAceWork *work = g_scene_work;
+    EffectTargetTable *targets = &g_targets;
+    struct Chr *partner = 0;
+    struct Chr *prop;
 
-    if (s3->w1F1C != -1) {
-        s0 = OVL_9437_GET_ELEM(s3->w1F1C);
-        s1->b16 = 0x21;
-        s1->pC8 = s0;
-        Ch_EnClip(s0, 0);
-        s2 = s0;
-        s1->cnt++;
+    if (work->partnerModel != -1) {
+        prop = effect_chr_alloc_with_mgrp(work->partnerModel);
+        targets->ids[2] = 0x21;
+        targets->handles[0x21] = (uptr)prop;
+        Ch_EnClip(prop, 0);
+        partner = prop;
+        targets->count++;
     }
-    s0 = OVL_9437_GET_ELEM(0x4029);
-    s1->b15 = 0x20;
-    s1->pC4 = s0;
-    Ch_EnClip(s0, 0);
-    {
-        int c = s1->cnt + 1;
-        s1->cnt = c;
-    }
-    if (s2 != 0) {
-        Ch_BindToElem(s0, s2, (s3->w1F18 == 6) ? 4 : OVL_9437_ALT_BONE);
+    prop = effect_chr_alloc_with_mgrp(0x4029);
+    targets->ids[1] = 0x20;
+    targets->handles[0x20] = (uptr)prop;
+    Ch_EnClip(prop, 0);
+    targets->count++;
+    if (partner != 0) {
+        Ch_BindToElem(prop, partner, (work->partner == 6) ? 4 : DEFAULT_BALL_BONE);
     }
 }

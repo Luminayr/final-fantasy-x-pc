@@ -1,5 +1,11 @@
 /* tu_128 0x17a9c0-0x17db20: low; unk_17A9C0 (config/tu_map.tsv) */
+/* Reads and writes the chunk file format of the maps (version 0x110). The reader is called by the map loader in
+ * yi_171EF0.c and fills the map work with objects, their draw packets, textures, palettes, fog, animations and
+ * texture swap frames. Texture pixels go to the GS, or, from GS block 0x3C00 on, into a buffer in main memory, where
+ * 8-bit images are reordered. The two writers, which save the same chunks to a file, have no caller. */
 #include "common.h"
+#include "ffx/gs_regs.h"
+#include "ffx/gs_psm.h"
 #include "ffx/gs_image.h"
 #include "ffx/dma_channel.h"
 #include "ffx/yi_map.h"
@@ -7,40 +13,15 @@
 #include "ffx/yi_snd_req.h"
 #include "ffx/yi_scene_ext.h"
 
-typedef struct YiMat17A9C0 {
-    u64 d[8];
-} YiMat17A9C0;
-
-typedef struct YiObj17A9C0 {
-    int w00;
-    int w04;
-    int w08;
-    int w0C;
-    YiMat17A9C0 m10;
-    float v50[4];
-    float v60[4];
-    float v70[4];
-    u16 h80;
-    u16 h82;
-    u16 h84;
-    u16 h86;
-    int w88;
-    int w8C;
-    u16 h90[4];
-    int w98;
-    u8 pad9C[0x10];
-    int wAC;
-} YiObj17A9C0;
-
 void sceVu0UnitMatrix(void *m);
 
-void yiObjInit(YiObj17A9C0 *o)
+void yiObjInit(YiDObj *o)
 {
-    YiMat17A9C0 m;
+    Blk64 m;
     float v[4];
     int i;
 
-    func_002EF0D0(v, 0, 0x10);
+    memset(v, 0, 0x10);
     v[3] = 1.0f;
     o->h84 = 0;
     o->h82 = 0;
@@ -48,42 +29,33 @@ void yiObjInit(YiObj17A9C0 *o)
     for (i = 0; i < 4; i++) {
         o->v50[i] = o->v60[i] = o->v70[i] = v[i];
     }
-    o->wAC = 0;
-    o->w98 = 0;
+    o->nodeCount = 0;
+    o->f98[0] = 0;
     o->h86 = 0;
-    o->w8C = 0;
+    o->animCount = 0;
     for (i = 0; i < 4; i++) {
-        o->h90[i] = 0;
+        o->anims[i] = 0;
     }
-    o->w00 = 0;
-    o->w04 = 0;
-    o->w08 = 0;
-    o->w0C = 0x6C040014;
+    o->vifCode[0] = 0;
+    o->vifCode[1] = 0;
+    o->vifCode[2] = 0;
+    o->vifCode[3] = 0x6C040014;
     sceVu0UnitMatrix(&m);
-    o->m10 = m;
+    *o->m10 = m;
 }
 
-void yiPacketNodeInit(Obj17A110 *o) {
+int yiPacketNodeInit(YiPacketNode *o) {
     o->h30 = 0;
     o->h32 = 0;
     o->h36 = 0;
-    o->w48 = 0;
-    o->w44 = 0;
-    o->w54 = 0;
-    o->w58 = 0;
-    o->w4C = 0;
-    o->w50 = 0;
+    o->qwc = 0;
+    o->packet = 0;
+    o->link = 0;
+    o->prevDrawn = 0;
+    o->next = 0;
+    o->prev = 0;
+    NO_RESULT;
 }
-
-typedef struct {
-    u8 pad00[0x50];
-    float v50[4];
-    float v60[4];
-    float v70[4];
-    u16 h80;
-    u16 h82;
-    u16 h84;
-} YiSaveAB40;
 
 typedef struct {
     u16 h00;
@@ -94,20 +66,6 @@ typedef struct {
     float v60[4];
     float v70[4];
 } YiStateAB40;
-
-typedef struct {
-    float v00[4];
-    float v10[4];
-    float v20[4];
-    u16 h30;
-    u16 h32;
-    u16 pad34;
-    u16 h36;
-    float f38;
-    float f3C;
-    u8 pad40[8];
-    s32 w48;
-} YiSaveAC10;
 
 typedef struct {
     u16 h00;
@@ -147,7 +105,7 @@ void yiCopyVec4(void *dst, void *src) {
 }
 
 void yiObjLoadWideRecord(void *arg0, void *arg1) {
-    YiSaveAB40 *dst = arg0;
+    YiDObj *dst = arg0;
     YiStateAB40 *src = arg1;
 
     dst->h80 = src->h00;
@@ -160,7 +118,7 @@ void yiObjLoadWideRecord(void *arg0, void *arg1) {
 
 void yiObjSaveWideRecord(void *arg0, void *arg1) {
     YiStateAB40 *dst = arg0;
-    YiSaveAB40 *src = arg1;
+    YiDObj *src = arg1;
 
     dst->h00 = src->h80;
     dst->h02 = src->h82;
@@ -171,7 +129,7 @@ void yiObjSaveWideRecord(void *arg0, void *arg1) {
 }
 
 void yiPacketNodeLoadWideRecord(void *arg0, void *arg1) {
-    YiSaveAC10 *dst = arg0;
+    YiPacketNode *dst = arg0;
     YiStateAC10 *src = arg1;
 
     dst->h30 = src->h00;
@@ -179,7 +137,7 @@ void yiPacketNodeLoadWideRecord(void *arg0, void *arg1) {
     dst->h36 = src->w04;
     dst->f38 = src->f40;
     dst->f3C = src->f44;
-    dst->w48 = src->w4C;
+    dst->qwc = src->w4C;
     yiCopyVec4(dst->v00, src->v10);
     yiCopyVec4(dst->v10, src->v20);
     yiCopyVec4(dst->v20, src->v30);
@@ -187,29 +145,40 @@ void yiPacketNodeLoadWideRecord(void *arg0, void *arg1) {
 
 void yiPacketNodeSaveWideRecord(void *arg0, void *arg1) {
     YiStateAC10 *dst = arg0;
-    YiSaveAC10 *src = arg1;
+    YiPacketNode *src = arg1;
 
     dst->h00 = src->h30;
     dst->f40 = src->f38;
     dst->h02 = src->h32;
     dst->f44 = src->f3C;
     dst->w04 = src->h36;
-    dst->w4C = src->w48;
+    dst->w4C = src->qwc;
     yiCopyVec4(dst->v10, src->v00);
     yiCopyVec4(dst->v20, src->v10);
     yiCopyVec4(dst->v30, src->v20);
 }
 
-typedef struct { u8 b[4]; } B4;
-void yiFogLoadWithoutAngles(u8 *a, u8 *b) {
-    u8 *p = a + 0x68000;
-    B4 *dst = (B4 *)(a + 0x683A8);
-    B4 *src = (B4 *)(b + 0x20);
-    s32 i = 2;
-    *(B4 *)(p + 0x370) = *(B4 *)b;
-    *(float *)(p + 0x374) = *(float *)(b + 4);
-    *(float *)(p + 0x378) = *(float *)(b + 8);
-    *(float *)(p + 0x37C) = *(float *)(b + 0xC);
+typedef struct YiFogChunk100 {
+    YiRgba fogColor;
+    float f04;
+    float fogNear;
+    float fogFar;
+    u8 pad10[0x10];
+    YiRgba backColor[3];
+} YiFogChunk100;
+
+void yiFogLoadWithoutAngles(YiRenderWork *ctx, YiFogChunk100 *record) {
+    YiRgba *dst;
+    YiRgba *src;
+    s32 i;
+
+    ctx->fogColor = record->fogColor;
+    ctx->f68374 = record->f04;
+    ctx->fogNear = record->fogNear;
+    ctx->fogFar = record->fogFar;
+    dst = ctx->backColor;
+    src = record->backColor;
+    i = 2;
     do {
         *dst = *src;
         i--;
@@ -244,136 +213,69 @@ void func_0017ADB8(void *arg0, void *arg1) {
     dst->w14 = src->w14;
 }
 
-void yiObjLoad(V2Save17AE *save, V2State17AE *state) {
-    s32 remaining;
-    u16 *src;
-    u16 *dst;
-    u16 value;
+/* DEBT(TYPE): yiObjLoad and yiObjSaveChunk were compiled with a call that has a result in $v0: the first register after
+ * the second call is $v1. All other callers end in a tail call (j yiCopyVec4), which the compiler only makes for a void
+ * function, like the definition. The original calls yiCopyVec4 itself in all of them. */
+#define CALL_yiCopyVec4_INT EE_PROTO(int (*)(void *, void *), yiCopyVec4)
 
-    save->h80 = (u16) state->h00;
-    save->h82 = (u16) state->h02;
-    save->h84 = (u16) state->w04;
-    save->h86 = (u16) state->h30;
-    save->w88 = (s32) state->w08;
-    CALL_yiCopyVec4_INT(save->v50, state->v10);
-    CALL_yiCopyVec4_INT(save->v60, state->v20);
-    dst = save->h90;
-    src = state->h38;
-    remaining = 3;
-    save->w8C = (s32) state->w34;
-    do {
-        value = *src;
-        remaining -= 1;
-        src += 1;
-        *dst = value;
-        dst += 1;
-    } while (remaining >= 0);
+void yiObjLoad(YiDObj *obj, YiDObjChunk *chunk) {
+    int i;
+
+    obj->h80 = chunk->h00;
+    obj->h82 = chunk->h02;
+    obj->h84 = (u16) chunk->w04;
+    obj->h86 = chunk->h30;
+    obj->w88 = chunk->w08;
+    CALL_yiCopyVec4_INT(obj->v50, chunk->v10);
+    CALL_yiCopyVec4_INT(obj->v60, chunk->v20);
+    obj->animCount = chunk->animCount;
+    for (i = 0; i < 4; i++) {
+        obj->anims[i] = chunk->anims[i];
+    }
 }
 
-/* DEBT(CAST): integer-width views follow the existing shared interfaces. */
-void yiObjSaveChunk(V2State17AE *state, V2Save17AE *save)
+void yiObjSaveChunk(YiDObjChunk *chunk, YiDObj *obj)
 {
-    s32 remaining;
-    u16 *src;
-    u16 *dst;
-    u16 value;
+    int i;
 
-    state->h00 = (u16) save->h80;
-    state->h02 = (u16) save->h82;
-    state->w04 = (s32) save->h84;
-    state->h30 = (u16) save->h86;
-    state->w08 = (s32) save->w88;
-    CALL_yiCopyVec4_INT(state->v10, save->v50);
-    CALL_yiCopyVec4_INT(state->v20, save->v60);
-    dst = state->h38;
-    src = save->h90;
-    remaining = 3;
-    state->w34 = (s32) save->w8C;
-    do
-    {
-        value = *src;
-        remaining -= 1;
-        src += 1;
-        *dst = value;
-        dst += 1;
-    } while (remaining >= 0);
+    chunk->h00 = obj->h80;
+    chunk->h02 = obj->h82;
+    chunk->w04 = obj->h84;
+    chunk->h30 = obj->h86;
+    chunk->w08 = obj->w88;
+    CALL_yiCopyVec4_INT(chunk->v10, obj->v50);
+    CALL_yiCopyVec4_INT(chunk->v20, obj->v60);
+    chunk->animCount = obj->animCount;
+    for (i = 0; i < 4; i++) {
+        chunk->anims[i] = obj->anims[i];
+    }
 }
 
-void yiPacketNodeLoad(Obj17A110 *o, V2Save17A *s)
+void yiPacketNodeLoad(YiPacketNode *o, YiPacketNodeChunk *s)
 {
     o->h30 = s->h00;
-    o->w48 = s->w0C;
+    o->qwc = s->qwc;
     o->h32 = s->h02;
     o->f38 = s->f08;
     o->h36 = s->h04;
-    o->h34 = s->h06;
+    o->dobj = s->dobj;
     yiCopyVec4(o->v00, s->v10);
     yiCopyVec4(o->v10, s->v20);
     yiCopyVec4(o->v20, s->v30);
 }
 
-void yiPacketNodeSave(V2Save17A *s, Obj17A110 *o)
+void yiPacketNodeSave(YiPacketNodeChunk *s, YiPacketNode *o)
 {
     s->h00 = o->h30;
-    s->w0C = o->w48;
+    s->qwc = o->qwc;
     s->h02 = o->h32;
     s->f08 = o->f38;
     s->h04 = o->h36;
-    s->h06 = o->h34;
+    s->dobj = o->dobj;
     yiCopyVec4(s->v10, o->v00);
     yiCopyVec4(s->v20, o->v10);
     yiCopyVec4(s->v30, o->v20);
 }
-
-typedef struct {
-    u8 pad00[0x34];
-    u16 h34;
-    u8 pad36[0xE];
-    void *p44;
-    u32 w48;
-    void *next;
-    void *prev;
-    void *w54;
-    u8 pad58[8];
-} YiLoadNode60;
-
-typedef struct {
-    u8 pad00[0xA8];
-    YiLoadNode60 *pA8;
-    u32 wAC;
-    u8 padB0[0x10];
-} YiLoadEntC0;
-
-typedef struct {
-    u32 w00;
-    u32 w04;
-    u32 w08;
-    u32 psm;
-    u32 w;
-    u32 h;
-    u32 pad18[4];
-} YiLoadTex28;
-
-typedef struct {
-    u32 w00;
-    void *w04;
-    void *p08;
-    u32 w0C;
-    void *p10;
-    u16 h14;
-    u16 h16;
-    u16 h18;
-    u16 h1A;
-} YiLoadSub1C;
-
-typedef struct {
-    u32 w00;
-    u32 w04;
-    u32 w08;
-    u32 w0C[4];
-    u32 count;
-    YiLoadSub1C sub[64];
-} YiLoadGrp720;
 
 typedef struct {
     u32 w00;
@@ -387,67 +289,31 @@ typedef struct {
     u32 pad2C[5];
 } YiLoadSub6;
 
-typedef struct YiLoadCtx {
-    u8 pad00[0x276B0];
-    u8 textureData[0x40000];
-    u8 pad676B0[0x67F38 - 0x676B0];
-    u32 mode67F38;
-    u8 pad67F3C[0x68090 - 0x67F3C];
-    u8 mat68090[0x40];
-    u8 pad680D0[0x68250 - 0x680D0];
-    float vector[4];
-    u8 pad68260[0x68370 - 0x68260];
-    B4 block;
-    float values[3];
-    u8 pad68380[0x28];
-    B4 blocks[3];
-    u8 pad683B4[0x687B8 - 0x683B4];
-    u32 w687B8;
-    u32 pad687BC;
-    YiLoadEntC0 ent[128];
-    u32 w6E7C0;
-    u8 pad6E7C4[0x6E7D0 - 0x6E7C4];
-    YiLoadNode60 nodes[2048];
-    u32 pad9E7D0[2];
-    u32 texCnt;
-    u32 pad9E7DC;
-    YiLoadTex28 tex[128];
-    u8 pad9FBE0[0x9FC04 - 0x9FBE0];
-    u32 w9FC04;
-    void *p9FC08[64];
-    void *p9FD08[64];
-    u32 w9FE08[64];
-    u8 pad9FF08[0x200];
-    u32 wA0108;
-    YiLoadGrp720 grp[64];
-    u8 padBC90C[0xBCB44 - 0xBC90C];
-    float angle0;
-    float angle1;
-} YiLoadCtx;
-
 typedef struct {
-    B4 blocks[3];
-    B4 block;
-    float values[3];
-    float angle0;
-    float angle1;
+    YiRgba backColor[3];
+    YiRgba fogColor;
+    float f10;
+    float fogNear;
+    float fogFar;
+    float angleX;
+    float angleY;
     u8 pad24[0xC];
     float vector[4];
-} YiChunk4;
+} YiFogChunk;
 
-void yiFogLoad(YiLoadCtx *ctx, YiChunk4 *record) {
+void yiFogLoad(YiRenderWork *ctx, YiFogChunk *record) {
     float *vector = record->vector;
-    B4 *dst;
-    B4 *src;
+    YiRgba *dst;
+    YiRgba *src;
     s32 i;
-    ctx->block = record->block;
-    ctx->values[0] = record->values[0];
-    ctx->values[1] = record->values[1];
-    ctx->values[2] = record->values[2];
-    ctx->angle0 = record->angle0;
-    ctx->angle1 = record->angle1;
-    dst = ctx->blocks;
-    src = record->blocks;
+    ctx->fogColor = record->fogColor;
+    ctx->f68374 = record->f10;
+    ctx->fogNear = record->fogNear;
+    ctx->fogFar = record->fogFar;
+    ctx->angleX = record->angleX;
+    ctx->angleY = record->angleY;
+    dst = ctx->backColor;
+    src = record->backColor;
     i = 2;
     do {
         *dst = *src;
@@ -455,22 +321,22 @@ void yiFogLoad(YiLoadCtx *ctx, YiChunk4 *record) {
         dst++;
         src++;
     } while (i >= 0);
-    yiCopyVec4(ctx->vector, vector);
+    yiCopyVec4(ctx->battleCenter, vector);
 }
 
-void yiFogSave(YiChunk4 *record, YiLoadCtx *ctx) {
+void yiFogSave(YiFogChunk *record, YiRenderWork *ctx) {
     float *vector = record->vector;
-    B4 *dst;
-    B4 *src;
+    YiRgba *dst;
+    YiRgba *src;
     s32 i;
-    record->block = ctx->block;
-    record->values[0] = ctx->values[0];
-    record->values[1] = ctx->values[1];
-    record->values[2] = ctx->values[2];
-    record->angle0 = ctx->angle0;
-    record->angle1 = ctx->angle1;
-    dst = record->blocks;
-    src = ctx->blocks;
+    record->fogColor = ctx->fogColor;
+    record->f10 = ctx->f68374;
+    record->fogNear = ctx->fogNear;
+    record->fogFar = ctx->fogFar;
+    record->angleX = ctx->angleX;
+    record->angleY = ctx->angleY;
+    dst = record->backColor;
+    src = ctx->backColor;
     i = 2;
     do {
         *dst = *src;
@@ -478,71 +344,78 @@ void yiFogSave(YiChunk4 *record, YiLoadCtx *ctx) {
         dst++;
         src++;
     } while (i >= 0);
-    yiCopyVec4(vector, ctx->vector);
+    yiCopyVec4(vector, ctx->battleCenter);
 }
 
-void yiTexHeaderSave(R2Cpy38 *d, R2Cpy20 *s) {
-    d->w0 = s->w0;
-    d->q38 = s->q20;
-    d->w4 = s->w4;
-    d->w8 = s->w8;
-    d->wC = s->wC;
-    d->w10 = s->w10;
-    d->w14 = s->w14;
+void yiTexHeaderSave(YiTexHeaderChunk *d, Q3Res *s) {
+    d->used = s->used;
+    d->d20 = s->d20;
+    d->bp = s->bp;
+    d->tbw = s->tbw;
+    d->psm = s->psm;
+    d->w = s->w;
+    d->h = s->h;
 }
 
-void yiTexHeaderLoad(R2Cpy20 *d, R2Cpy38 *s) {
-    d->w0 = s->w0;
-    d->q20 = s->q38;
-    d->w4 = s->w4;
-    d->w8 = s->w8;
-    d->wC = s->wC;
-    d->w10 = s->w10;
-    d->w14 = s->w14;
+void yiTexHeaderLoad(Q3Res *d, YiTexHeaderChunk *s) {
+    d->used = s->used;
+    d->d20 = s->d20;
+    d->bp = s->bp;
+    d->tbw = s->tbw;
+    d->psm = s->psm;
+    d->w = s->w;
+    d->h = s->h;
 }
 
-void yiCopyRecordFourVec4(R2Cpy10 *d, R2Cpy10 *s) {
-    d->h0 = s->h0;
-    d->w4 = s->w4;
-    d->h2 = s->h2;
-    d->w8 = s->w8;
-    yiCopyVec4(d->sub[0], s->sub[0]);
-    yiCopyVec4(d->sub[1], s->sub[1]);
-    yiCopyVec4(d->sub[2], s->sub[2]);
-    yiCopyVec4(d->sub[3], s->sub[3]);
+void yiCopyRecordFourVec4(YiAnimInterpKey *d, YiAnimInterpKey *s) {
+    d->h00 = s->h00;
+    d->w04 = s->w04;
+    d->h02 = s->h02;
+    d->w08 = s->w08;
+    yiCopyVec4(d->f10, s->f10);
+    yiCopyVec4(d->f20, s->f20);
+    yiCopyVec4(d->f30, s->f30);
+    yiCopyVec4(d->f40, s->f40);
 }
 
-void yiLoadMatrixChunk(R2Big68 *a, R2Mat40 *b) {
+void yiLoadMatrixChunk(YiRenderWork *a, YiVectorChunk *b) {
     int i;
     int j;
-    a->w68260 = b->w4;
+    a->w68260 = b->count;
     for (i = 0; i < 16; i++) {
         for (j = 0; j < 4; j++) {
-            a->m68270[i][j] = b->m40[i][j];
+            a->v68270[i][j] = b->v[i][j];
         }
     }
 }
 
-void yiSaveMatrixChunk(R2Big68 *a, R2Mat40 *b) {
+void yiSaveMatrixChunk(YiRenderWork *a, YiVectorChunk *b) {
     int i;
     int j;
-    b->w4 = a->w68260;
+    b->count = a->w68260;
     for (i = 0; i < 16; i++) {
         for (j = 0; j < 4; j++) {
-            b->m40[i][j] = a->m68270[i][j];
+            b->v[i][j] = a->v68270[i][j];
         }
     }
 }
 
-int yiMapFileRead(YiLoadCtx *ctx, u8 *data);
-int yiArc_readmem(void *a, R2Mat40 *b) {
-    if (b->w4 == 0x110) {
-        return yiMapFileRead(a, (u8 *)b);
-    }
-    if (b->w4 != 0x100) {
+int yiMapFileRead(YiRenderWork *ctx, u8 *data);
+/* Two callers test the result, but there is no return statement: they get the result of yiMapFileRead (0) or the
+ * version that is still in $v0. */
+int yiArc_readmem(void *a, YiArcHeader *b)
+{
+    switch (b->version) {
+    case 0x100:
+        break;
+    case 0x110:
+        yiMapFileRead(a, (u8 *)b);
+        break;
+    default:
         BREAK();
+        break;
     }
-    return b->w4;
+    NO_RESULT;
 }
 
 extern s32 g_YiFrameGifPacket[12]; /* DMA tag + VIF codes sent by yiSendFrameRegsPacket */
@@ -558,7 +431,7 @@ void yiSendFrameRegsPacket(void) {
     g_YiFrameGifPacket[3] = 0;
     temp_3[0] = 0x01000000;
     temp_3[1] = 1;
-    temp_3[2] = 0x4C;
+    temp_3[2] = GS_REG_FRAME_1;
     temp_3[3] = 0;
     temp_2 = &g_YiFrameGifPacket[8];
     temp_2[0] = 0x01000000;
@@ -567,31 +440,31 @@ void yiSendFrameRegsPacket(void) {
     temp_2[3] = 0;
     temp_2_2 = sceDmaGetChan(2);
     sceDmaSync(temp_2_2, 0, 0x100);
-    temp_2_2->chcr.bytes[0] |= 1;
-    *(u8 *)(temp_2_2) |= 0x40;
-    temp_2_2->chcr.bytes[0] &= 0x7F;
-    DMA_SET_NORMAL_MODE(temp_2_2);
+    temp_2_2->chcr.bits.direction = 1;
+    temp_2_2->chcr.bits.tagTransfer = 1;
+    temp_2_2->chcr.bits.tagInterrupt = 0;
+    temp_2_2->chcr.bits.mode = 0; /* normal */
     FlushCache(0);
     sceDmaSendN(temp_2_2, g_YiFrameGifPacket, 5);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
 }
 
-void yiLoadVramImage(YiLoadCtx *ctx, void *tex, void *p);
+void yiLoadVramImage(YiRenderWork *ctx, void *tex, void *p);
 void sceVu0RotMatrixX(void *dst, void *src, float a);
 void sceVu0RotMatrixY(void *dst, void *src, float a);
 void Sg_MFIFOSync(void);
 
-int yiMapFileRead(YiLoadCtx *ctx, u8 *data)
+int yiMapFileRead(YiRenderWork *ctx, u8 *data)
 {
     GsLoadImage gs_ctx;
     u32 info[5];
-    YiLoadNode60 *prev;
+    YiPacketNode *prev;
     u32 *hdr;
-    YiLoadEntC0 *curEnt;
+    YiDObj *curEnt;
     u32 curIdx;
 
     Sg_MFIFOSync();
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     hdr = (u32 *)data;
     data += 0x40;
     if (hdr[0] != 0x214365) {
@@ -616,67 +489,67 @@ int yiMapFileRead(YiLoadCtx *ctx, u8 *data)
             ctx->w687B8 = curIdx + 1;
             prev = 0;
             curEnt = &ctx->ent[curIdx];
-            yiObjInit((YiObj17A9C0 *)curEnt);
-            yiObjLoad((V2Save17AE *)curEnt, (V2State17AE *)data);
+            yiObjInit(curEnt);
+            yiObjLoad(curEnt, (YiDObjChunk *)data);
             data += chunk[1];
-            curEnt->wAC = 0;
+            curEnt->nodeCount = 0;
             break;
         }
         case 1: {
-            u32 idx = ctx->w6E7C0;
-            YiLoadNode60 *node;
+            u32 idx = ctx->nodeCount;
+            YiPacketNode *node;
             u32 qwc;
             if (idx > 0x800) {
                 BREAK();
             }
-            ctx->w6E7C0 = idx + 1;
+            ctx->nodeCount = idx + 1;
             node = &ctx->nodes[idx];
-            EE_PROTO(int (*)(Obj17A110 *), yiPacketNodeInit)((Obj17A110 *)node);
-            curEnt->wAC++;
-            yiPacketNodeLoad((Obj17A110 *)node, (V2Save17A *)data);
+            yiPacketNodeInit(node);
+            curEnt->nodeCount++;
+            yiPacketNodeLoad(node, (YiPacketNodeChunk *)data);
             data += 0x40;
-            node->p44 = data;
+            node->packet = data;
             if (prev == 0) {
-                curEnt->pA8 = node;
+                curEnt->head = node;
                 prev = node;
                 node->prev = 0;
-                node->w54 = 0;
+                node->link = 0;
             } else {
                 prev->next = node;
                 node->prev = prev;
-                node->w54 = 0;
+                node->link = 0;
                 prev = node;
             }
             qwc = (chunk[1] - 0x40) >> 4;
-            node->h34 = curIdx;
+            node->dobj = curIdx;
             data += qwc << 4;
-            if (node->w48 != qwc) {
+            if (node->qwc != qwc) {
                 BREAK();
                 NO_RESULT;
             }
-            if ((uptr)node->p44 & 0xF) {
+            if ((uptr)node->packet & 0xF) {
                 BREAK();
             }
             break;
         }
         case 2: {
-            YiLoadTex28 *tex = &ctx->tex[ctx->texCnt];
-            yiTexHeaderLoad((R2Cpy20 *)tex, (R2Cpy38 *)data);
+            Q3Res *tex = &ctx->res[ctx->w9E7D8];
+            yiTexHeaderLoad(tex, (YiTexHeaderChunk *)data);
             data += 0x40;
             Sg_MFIFOSync();
-            func_002DA610(0, 0);
-            if (tex->psm == 0x14) {
-                sceGsSetDefLoadImage(&gs_ctx, (s16)tex->w04, (s16)(tex->w08 >> 1), 0, 0, 0, (s16)(tex->w >> 1), (s16)(tex->h >> 2));
-                info[2] = tex->w08 >> 1;
+            sceGsSyncPath(0, 0);
+            if (tex->psm == SCE_GS_PSMT4) {
+                sceGsSetDefLoadImage(&gs_ctx, (s16)tex->bp, (s16)(tex->tbw >> 1), SCE_GS_PSMCT32, 0, 0, (s16)(tex->w >> 1), (s16)(tex->h >> 2));
+                info[2] = tex->tbw >> 1;
                 info[3] = tex->w >> 1;
                 info[4] = tex->h >> 1;
-                info[0] = tex->w04;
-                info[1] = 0;
+                info[0] = tex->bp;
+                info[1] = SCE_GS_PSMCT32;
             } else {
                 u32 w04, w08, psm, w, h;
-                sceGsSetDefLoadImage(&gs_ctx, (s16)tex->w04, (s16)tex->w08, (s16)tex->psm, 0, 0, (s16)tex->w, (s16)tex->h);
-                w04 = tex->w04;
-                w08 = tex->w08;
+                sceGsSetDefLoadImage(&gs_ctx, (s16)tex->bp, (s16)tex->tbw, (s16)tex->psm, 0, 0, (s16)tex->w, (s16)tex->h);
+                w04 = tex->bp;
+                w08 = tex->tbw;
                 psm = tex->psm;
                 w = tex->w;
                 h = tex->h;
@@ -686,46 +559,50 @@ int yiMapFileRead(YiLoadCtx *ctx, u8 *data)
                 info[4] = h;
                 info[0] = w04;
             }
-            if (tex->w04 >= 0x3C00) {
+            if (tex->bp >= 0x3C00) {
                 yiLoadVramImage(ctx, tex, data);
             } else {
-                func_002DA610(0, 0);
+                sceGsSyncPath(0, 0);
                 FlushCache(0);
                 sceGsExecLoadImage(&gs_ctx, data);
             }
             data += chunk[1] - 0x40;
-            ctx->texCnt++;
+            ctx->w9E7D8++;
             break;
         }
         case 3: {
             u32 m = chunk[9];
-            if (m == 2) goto clut_2; /* DEBT(GOTO): preserve ee-gcc CFG */
-            if (m < 2) goto clut_end;
-            if (m == 4) goto clut_4; /* DEBT(GOTO): preserve ee-gcc CFG */
-            if (m < 4) goto clut_3;
-            goto clut_end; /* DEBT(GOTO): preserve ee-gcc CFG */
-        clut_2:
-            ctx->mode67F38 = m;
-            yiClutAlloc_makepacket(ctx, (const R2Quad *)data, 0x48, m);
-            goto clut_end; /* DEBT(GOTO): preserve ee-gcc CFG */
-        clut_3:
-            ctx->mode67F38 = m;
-            yiClutAlloc_makepacket(ctx, (const R2Quad *)data, 0x48, m);
-            goto clut_end; /* DEBT(GOTO): preserve ee-gcc CFG */
-        clut_4:
-            ctx->mode67F38 = m;
-            yiClutAlloc_makepacket(ctx, (const R2Quad *)data, 0x48, m);
-        clut_end:
+
+            switch (m) {
+            case 0:
+            case 1:
+                break;
+            case 2:
+                ctx->mode = m;
+                yiClutAlloc_makepacket(ctx, (const R2Quad *)data, YI_PALETTE_COUNT, m);
+                break;
+            case 3:
+                ctx->mode = m;
+                yiClutAlloc_makepacket(ctx, (const R2Quad *)data, YI_PALETTE_COUNT, m);
+                break;
+            case 4:
+                ctx->mode = m;
+                yiClutAlloc_makepacket(ctx, (const R2Quad *)data, YI_PALETTE_COUNT, m);
+                break;
+            case -1: /* DEBT(FAKE): guessed value. The order of the tests needs one more label; 61 and everything above fits.
+                      * The same function in FFX.exe, at 0x90F900, could settle it. */
+                break;
+            }
             data += chunk[1];
             break;
         }
         case 4: {
             u8 *mat;
-            yiFogLoad(ctx, (YiChunk4 *)data);
-            mat = ctx->mat68090;
+            yiFogLoad(ctx, (YiFogChunk *)data);
+            mat = ctx->m68090;
             sceVu0UnitMatrix(mat);
-            sceVu0RotMatrixX(mat, mat, (float)((double)(ctx->angle0 / 180.0f) * 3.141592653589793));
-            sceVu0RotMatrixY(mat, mat, (float)((double)(ctx->angle1 / 180.0f) * 3.141592653589793));
+            sceVu0RotMatrixX(mat, mat, (float)((double)(ctx->angleX / 180.0f) * 3.141592653589793));
+            sceVu0RotMatrixY(mat, mat, (float)((double)(ctx->angleY / 180.0f) * 3.141592653589793));
             data += chunk[1];
             break;
         }
@@ -733,14 +610,14 @@ int yiMapFileRead(YiLoadCtx *ctx, u8 *data)
             u32 *sub = &chunk[8];
             if (sub[0] != 0) {
                 u32 idx = sub[1];
-                ctx->w9FE08[idx] = sub[2];
-                ctx->p9FC08[idx] = data;
-                ctx->w9FC04++;
+                ctx->anim.keyCounts[idx] = sub[2];
+                ctx->anim.headers[idx] = (YiAnimHdr *)data;
+                ctx->anim.count++;
             } else {
-                u32 idx = ctx->w9FC04;
-                ctx->w9FE08[idx] = chunk[1] >> 7;
-                ctx->p9FC08[idx] = data;
-                ctx->w9FC04++;
+                u32 idx = ctx->anim.count;
+                ctx->anim.keyCounts[idx] = chunk[1] >> 7;
+                ctx->anim.headers[idx] = (YiAnimHdr *)data;
+                ctx->anim.count++;
             }
             data += chunk[1];
             break;
@@ -749,14 +626,14 @@ int yiMapFileRead(YiLoadCtx *ctx, u8 *data)
             u32 *sub = &chunk[8];
             if (sub[0] != 0) {
                 u32 idx = sub[1];
-                ctx->w9FE08[idx] = sub[2];
-                ctx->p9FD08[idx] = data;
-                ctx->w9FC04++;
+                ctx->anim.keyCounts[idx] = sub[2];
+                ctx->anim.keys[idx] = (YiAnimKey *)data;
+                ctx->anim.count++;
             } else {
-                u32 idx = ctx->w9FC04;
-                ctx->w9FE08[idx] = chunk[1] >> 5;
-                ctx->p9FD08[idx] = data;
-                ctx->w9FC04++;
+                u32 idx = ctx->anim.count;
+                ctx->anim.keyCounts[idx] = chunk[1] >> 5;
+                ctx->anim.keys[idx] = (YiAnimKey *)data;
+                ctx->anim.count++;
             }
             data += chunk[1];
             break;
@@ -767,40 +644,40 @@ int yiMapFileRead(YiLoadCtx *ctx, u8 *data)
             if (s6->w00 >= ctx->wA0108) {
                 ctx->wA0108 = s6->w00 + 1;
             }
-            j = ctx->grp[s6->w00].count;
-            ctx->grp[s6->w00].sub[j].w00 = 0;
-            ctx->grp[s6->w00].sub[j].w04 = 0;
-            ctx->grp[s6->w00].sub[j].w0C = s6->w18;
-            ctx->grp[s6->w00].sub[j].p08 = data + 0x40;
+            j = ctx->grp[s6->w00].frameCount;
+            ctx->grp[s6->w00].frames[j].w00 = 0;
+            ctx->grp[s6->w00].frames[j].p04 = 0;
+            ctx->grp[s6->w00].frames[j].qwc = s6->w18;
+            ctx->grp[s6->w00].frames[j].packet = data + 0x40;
             {
                 u32 w24 = s6->w24;
                 if (w24 != 0) {
-                    ctx->grp[s6->w00].sub[j].h18 = w24 << 2;
-                    ctx->grp[s6->w00].sub[j].p10 = data + 0x40 + (s6->w18 << 4);
-                    ctx->grp[s6->w00].sub[j].h14 = s6->w1C;
-                    ctx->grp[s6->w00].sub[j].h16 = s6->w20;
-                    ctx->grp[s6->w00].sub[j].h1A = s6->w28;
+                    ctx->grp[s6->w00].frames[j].colors = w24 << 2;
+                    ctx->grp[s6->w00].frames[j].clut = data + 0x40 + (s6->w18 << 4);
+                    ctx->grp[s6->w00].frames[j].h14 = s6->w1C;
+                    ctx->grp[s6->w00].frames[j].csa = s6->w20;
+                    ctx->grp[s6->w00].frames[j].clutIndex = s6->w28;
                 } else {
-                    ctx->grp[s6->w00].sub[j].p10 = 0;
-                    ctx->grp[s6->w00].sub[j].h18 = 0;
-                    ctx->grp[s6->w00].sub[j].h14 = 0;
-                    ctx->grp[s6->w00].sub[j].h16 = 0;
-                    ctx->grp[s6->w00].sub[j].h1A = 0;
+                    ctx->grp[s6->w00].frames[j].clut = 0;
+                    ctx->grp[s6->w00].frames[j].colors = 0;
+                    ctx->grp[s6->w00].frames[j].h14 = 0;
+                    ctx->grp[s6->w00].frames[j].csa = 0;
+                    ctx->grp[s6->w00].frames[j].clutIndex = 0;
                 }
             }
-            ctx->grp[s6->w00].count++;
+            ctx->grp[s6->w00].frameCount++;
             if (s6->w04 != 0) {
                 int i;
-                ctx->grp[s6->w00].w08 = s6->w04;
+                ctx->grp[s6->w00].animCount = s6->w04;
                 for (i = 0; i < 4; i++) {
-                    ctx->grp[s6->w00].w0C[i] = s6->w08[i];
+                    ctx->grp[s6->w00].anims[i] = s6->w08[i];
                 }
             }
             data += chunk[1];
             break;
         }
         case 7:
-            yiLoadMatrixChunk((R2Big68 *)ctx, (R2Mat40 *)data);
+            yiLoadMatrixChunk(ctx, (YiVectorChunk *)data);
             data += chunk[1];
             break;
         default:
@@ -822,70 +699,43 @@ typedef struct {
 
 int yiSwizzleImage(int width, int height, u8 *src, u8 *dst);
 
-void yiLoadVramImage(YiLoadCtx *ctx, void *texture, void *pixels)
+void yiLoadVramImage(YiRenderWork *ctx, void *texture, void *pixels)
 {
-    int nextBlock;
-    int block;
-    YiLoadTex28 *tex = texture;
-    u32 (*src)[4] = pixels;
-    u32 (*dst)[4] = (void *)(ctx->textureData + ((tex->w04 - 0x3C00) << 8));
-    int count;
-    const u32 format = tex->psm;
-    int minBlock = -1;
+    Q3Res *tex = texture;
+    u32 *src = pixels;
+    u32 *dst = (u32 *)(ctx->textureData + ((tex->bp - 0x3C00) << 8));
+    /* DEBT(FAKE): not used, field and divisor are guessed. The code fits an unused signed division here, whose -1 stays in a
+     * register for the two below. Fitting: bp, tbw or psm divided by a power of two from 4 up (tried to 8192), and bp % 32.
+     * Not fitting: w, h, a division by 2, 3 or 10. */
+    int page = (s32)tex->bp / 32;
+    int i, j, n;
 
-    switch (format) {
-    case 0x14: { /* PSMT4 */
-        count = (s32)(tex->w * tex->h);
-        count = count / 32;
-        {
-            block = 0;
-            if (block < count) {
-                do {
-                    nextBlock = block + 1;
-                    {
-                        u32 *write = *dst;
-                        u32 *read = *src++;
-
-                        dst++;
-                        for (block = 3; block >= 0; --block) {
-                            *write++ = *read++;
-                        }
-                    }
-                    block = nextBlock;
-                } while (block < count);
+    switch (tex->psm) {
+    case 0x14: /* PSMT4 */
+        n = tex->w * tex->h;
+        n = n / 32;
+        for (i = 0; i < n; i++) {
+            for (j = 0; j < 4; j++) {
+                dst[j] = src[j];
             }
+            dst += 4;
+            src += 4;
         }
         break;
-    }
-    case 0x13: { /* PSMT8 */
+    case 0x13: /* PSMT8 */
         yiSwizzleImage(tex->w, tex->h, (u8 *)src, (u8 *)dst);
         break;
-    }
-    case 0: { /* PSMCT32 */
-        u8 *out = (u8 *)dst;
-        int width = (s32)tex->w;
-        count = width * tex->h;
-        count = count / 8;
-        {
-            block = 0;
-            if (block > minBlock && block < count) {
-                do {
-                    nextBlock = block + 1;
-                    {
-                        u32 *write = (u32 *)out;
-                        u32 *read = *src++;
-
-                        out += 16;
-                        for (block = 3; block >= 0; --block) {
-                            *write++ = *read++;
-                        }
-                    }
-                    block = nextBlock;
-                } while (block < count);
+    case 0: /* PSMCT32 */
+        n = tex->w * tex->h;
+        n = n / 8;
+        for (i = 0; i < n; i++) {
+            for (j = 0; j < 4; j++) {
+                dst[j] = src[j];
             }
+            dst += 4;
+            src += 4;
         }
         break;
-    }
     }
 }
 
@@ -988,8 +838,8 @@ int yiSwizzlePage4(int w, int h, u8 *src, u8 *dst)
     }
     nx = w / 32;
     ny = h / 16;
-    func_002EF0D0(buf1, 0, 0x100);
-    func_002EF0D0(buf2, 0, 0x100);
+    memset(buf1, 0, 0x100);
+    memset(buf2, 0, 0x100);
     for (i = 0; i < ny; i++) {
         for (j = 0; j < nx; j++) {
             int blk = g_YiSwizzlePage4BlockTable[i * nx + j];
@@ -1041,8 +891,8 @@ int yiSwizzlePage(int w, int h, u8 *src, u8 *dst)
     }
     nx = w / 16;
     ny = h / 16;
-    func_002EF0D0(buf1, 0, 0x100);
-    func_002EF0D0(buf2, 0, 0x100);
+    memset(buf1, 0, 0x100);
+    memset(buf2, 0, 0x100);
     for (i = 0; i < ny; i++) {
         for (j = 0; j < nx; j++) {
             int blk = g_YiSwizzlePageBlockTable[i * nx + j];
@@ -1073,7 +923,7 @@ int yiSwizzlePage(int w, int h, u8 *src, u8 *dst)
 extern char g_YiSwizzleWidthErrorMsg[];
 void *yiMalloc(int size);
 int yiSwizzlePage(int w, int h, u8 *src, u8 *dst);
-int func_002ED6A0(void *f, const char *fmt, ...);
+int fprintf(void *f, const char *fmt, ...);
 
 int yiSwizzleImage(int w, int h, u8 *src, u8 *dst)
 {
@@ -1090,7 +940,7 @@ int yiSwizzleImage(int w, int h, u8 *src, u8 *dst)
         }
     }
     if (i == 11) {
-        func_002ED6A0(*(void **)((u8 *)g_LibcImpurePtr + 0xC), "Error : width is not 2^n\n");
+        fprintf(stderr, "Error : width is not 2^n\n");
         return -1;
     }
     for (i = 0; i < 11; i++) {
@@ -1099,14 +949,14 @@ int yiSwizzleImage(int w, int h, u8 *src, u8 *dst)
         }
     }
     if (i == 11) {
-        func_002ED6A0(*(void **)((u8 *)g_LibcImpurePtr + 0xC), "Error : width is not 2^n\n");
+        fprintf(stderr, "Error : width is not 2^n\n");
         return -1;
     }
 
     buf1 = (u8 *)yiMalloc(0x20000);
     buf2 = (u8 *)yiMalloc(0x10000);
-    func_002EF0D0(buf1, 0, 0x2000);
-    func_002EF0D0(buf2, 0, 0x2000);
+    memset(buf1, 0, 0x2000);
+    memset(buf2, 0, 0x2000);
 
     nx = (w - 1) / 128 + 1;
     ny = (h - 1) / 64 + 1;
@@ -1130,7 +980,7 @@ int yiSwizzleImage(int w, int h, u8 *src, u8 *dst)
             u8 *s = src + (bw * i) * (nx << 6) + (bw * j);
             u8 *d = buf1;
             for (k = 0; k < bh; k++) {
-                func_002EEF1C(d, s, bw);
+                memcpy(d, s, bw);
                 d += 0x80;
                 s += bw * nx;
             }
@@ -1141,7 +991,7 @@ int yiSwizzleImage(int w, int h, u8 *src, u8 *dst)
             }
             d = buf2;
             for (k = 0; k < bh2; k++) {
-                func_002EEF1C(s, d, bw2);
+                memcpy(s, d, bw2);
                 s += bw2 * nx;
                 d += 0x100;
             }
@@ -1178,9 +1028,9 @@ void yiSendLoadImageGifVif1(void *a0, YiTex17C778 *a1, YiCopy80 *a2, void *a3)
     DmaChannel *ch;
 
     switch (a1->psm) {
-    case 0x14:
-    case 0x24:
-    case 0x2C:
+    case SCE_GS_PSMT4:
+    case SCE_GS_PSMT4HL:
+    case SCE_GS_PSMT4HH:
         size >>= 1;
         break;
     case 2:
@@ -1204,7 +1054,7 @@ void yiSendLoadImageGifVif1(void *a0, YiTex17C778 *a1, YiCopy80 *a2, void *a3)
     p[2] = 0;
     p[3] = 0;
     p += 4;
-    func_002EEF1C(p, a3, size << 4);
+    memcpy(p, a3, size << 4);
     p += size << 2;
     qwc = ((u8 *)p - (u8 *)start) >> 4;
     pkt[0] = 0x11000000;
@@ -1212,34 +1062,34 @@ void yiSendLoadImageGifVif1(void *a0, YiTex17C778 *a1, YiCopy80 *a2, void *a3)
     pkt[2] = 0x06000001;
     pkt[3] = qwc | 0x51000000;
     ch = sceDmaGetChan(2);
-    ch->chcr.bytes[0] |= 1;
-    *(u8 *)ch &= 0xBF;
-    ch->chcr.bytes[0] &= 0x7F;
-    DMA_SET_NORMAL_MODE(ch);
+    ch->chcr.bits.direction = 1;
+    ch->chcr.bits.tagTransfer = 0;
+    ch->chcr.bits.tagInterrupt = 0;
+    ch->chcr.bits.mode = 0; /* normal */
     FlushCache(0);
     Sg_MFIFOSync();
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     sceDmaSync(ch, 0, 0x100);
     sceDmaSendN(ch, start, qwc);
     Sg_MFIFOSync();
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     p[0] = 0x06000000;
     p[1] = 0;
     p[2] = 0;
     p[3] = 0;
     p += 4;
     ch = sceDmaGetChan(1);
-    ch->chcr.bytes[0] |= 1;
-    *(u8 *)ch &= 0xBF;
-    ch->chcr.bytes[0] &= 0x7F;
-    DMA_SET_NORMAL_MODE(ch);
+    ch->chcr.bits.direction = 1;
+    ch->chcr.bits.tagTransfer = 0;
+    ch->chcr.bits.tagInterrupt = 0;
+    ch->chcr.bits.mode = 0; /* normal */
     FlushCache(0);
     Sg_MFIFOSync();
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     sceDmaSync(ch, 0, 0x100);
     sceDmaSendN(ch, pkt, ((u8 *)p - (u8 *)pkt) >> 4);
     Sg_MFIFOSync();
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
 }
 
 
@@ -1261,15 +1111,15 @@ void yiExecStoreImage(const GsStoreImage *packet, void *a1)
 
     u8 *csr = (u8 *)EE_ADDR(0x12001000);
 
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     *csr &= 0xFD;
     p = g_YiGsReadbackPacket;
     ch = sceDmaGetChan(2);
     *(GsReadbackGif *)p = packet->gif;
-    ch->chcr.bytes[0] |= 1;
-    *(u8 *)ch &= 0xBF;
-    ch->chcr.bytes[0] &= 0x7F;
-    DMA_SET_NORMAL_MODE(ch);
+    ch->chcr.bits.direction = 1;
+    ch->chcr.bits.tagTransfer = 0;
+    ch->chcr.bits.tagInterrupt = 0;
+    ch->chcr.bits.mode = 0; /* normal */
     sceDmaSync(ch, 0, 0x100);
     FlushCache(0);
     sceDmaSendN(ch, p, 6);
@@ -1281,9 +1131,9 @@ wait_finish:
     size = (s32)packet->gif.trxreg.size.height * (s32)packet->gif.trxreg.size.width;
     psm = (s32)packet->gif.bitbltbuf.source.format;
     switch (psm) {
-    case 0x14:
-    case 0x24:
-    case 0x2C:
+    case SCE_GS_PSMT4:
+    case SCE_GS_PSMT4HL:
+    case SCE_GS_PSMT4HH:
         size >>= 1;
         break;
     case 2:
@@ -1297,10 +1147,10 @@ wait_finish:
         break;
     }
     size >>= 4;
-    ch->chcr.bytes[0] &= 0xFE;
-    *(u8 *)ch &= 0xBF;
-    ch->chcr.bytes[0] &= 0x7F;
-    DMA_SET_NORMAL_MODE(ch);
+    ch->chcr.bits.direction = 0;
+    ch->chcr.bits.tagTransfer = 0;
+    ch->chcr.bits.tagInterrupt = 0;
+    ch->chcr.bits.mode = 0; /* normal */
     FlushCache(0);
     sceDmaRecvN(ch, a1, size);
     sceDmaSync(ch, 0, 0x100);
@@ -1318,56 +1168,34 @@ wait_finish:
         qv[1] = 0;
         qv[0] = 0;
     }
-    ch->chcr.bytes[0] |= 1;
-    *(u8 *)ch &= 0xBF;
-    ch->chcr.bytes[0] &= 0x7F;
-    DMA_SET_NORMAL_MODE(ch);
+    ch->chcr.bits.direction = 1;
+    ch->chcr.bits.tagTransfer = 0;
+    ch->chcr.bits.tagInterrupt = 0;
+    ch->chcr.bits.mode = 0; /* normal */
     sceDmaSync(ch, 0, 0x100);
     FlushCache(0);
     sceDmaSendN(ch, p, 2);
     sceDmaSync(ch, 0, 0x100);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     FlushCache(0);
 }
 
-void yiStoreVramToTextureData(YiLoadCtx *ctx) {
+void yiStoreVramToTextureData(YiRenderWork *ctx) {
     GsStoreImage sp;
-    sceGsSetDefStoreImage(&sp, 0x3C00, 1, 0, 0, 0, 0x40, 0x400);
+    sceGsSetDefStoreImage(&sp, 0x3C00, 1, SCE_GS_PSMCT32, 0, 0, 0x40, 0x400);
     yiExecStoreImage(&sp, ctx->textureData);
 }
 
-void yiArc_ClearFileHeader(void *p) {
-    func_002EF0D0(p, 0, 0x40);
+int yiArc_ClearFileHeader(void *p) {
+    memset(p, 0, 0x40);
+    NO_RESULT;
 }
 
-void yiArc_ClearChunkHeader(void *arg0) {
-    func_002EF0D0(arg0, 0, 0x40);
+int yiArc_ClearChunkHeader(void *arg0) {
+    memset(arg0, 0, 0x40);
+    NO_RESULT;
 }
 
-
-typedef struct {
-    u32 w00;
-    u32 w04;
-    u32 w08;
-    u32 psm;
-    u32 w;
-    u32 h;
-    u32 pad18[4];
-} YiTexEnt28;
-
-typedef struct {
-    u8 pad00[0x10];
-    struct {
-        u8 pad00[0x60];
-        u32 d[64][4];
-    } blk[0x48];
-    u8 pad13B10[0x67F38 - 0x13B10];
-    u32 mode67F38;
-    u8 pad67F3C[0x9E7D8 - 0x67F3C];
-    u32 texCnt;
-    u32 pad9E7DC;
-    YiTexEnt28 tex[128];
-} YiSaveTexCtx;
 
 typedef struct {
     u32 w00;
@@ -1376,37 +1204,38 @@ typedef struct {
     u32 sub[8];
 } YiChunk40;
 
-int yiArc_GSmemwriteV110(YiSaveTexCtx *ctx, const char *filename)
+int yiArc_GSmemwriteV110(YiRenderWork *ctx, const char *filename)
 {
     u32 hdr[16];
     u32 chunk[16];
-    R2Cpy38 cpy38;
+    YiTexHeaderChunk header;
     GsStoreImage gs_ctx;
     int fd;
     u32 i;
     int size;
     u8 *buf;
+    int j;
+    int k;
 
     fd = sceOpen(filename, 0x602);
-    EE_PROTO(int (*)(void *), yiArc_ClearFileHeader)(hdr);
+    yiArc_ClearFileHeader(hdr);
     hdr[0] = 0x214365;
     hdr[1] = 0x110;
     hdr[2] = 0;
     hdr[3] = 0;
     sceWrite(fd, hdr, 0x40);
 
-    for (i = 0; i < ctx->texCnt; i++) {
-#define TEX(idx) (((YiSaveTexCtx *)((u8 *)ctx + (idx) * 0x28))->tex[0])
-        size = TEX(i).w * TEX(i).h;
+    for (i = 0; i < ctx->w9E7D8; i++) {
+        size = ctx->res[i].w * ctx->res[i].h;
 
-        switch (TEX(i).psm) {
-        case 0x14:
+        switch (ctx->res[i].psm) {
+        case SCE_GS_PSMT4:
             size /= 2;
             break;
-        case 0x24:
+        case SCE_GS_PSMT4HL:
             size /= 2;
             break;
-        case 0x2C:
+        case SCE_GS_PSMT4HH:
             size /= 2;
             break;
         case 2:
@@ -1420,94 +1249,88 @@ int yiArc_GSmemwriteV110(YiSaveTexCtx *ctx, const char *filename)
             break;
         }
 
-        switch (TEX(i).psm) {
-        case 0x14:
+        switch (ctx->res[i].psm) {
+        case SCE_GS_PSMT4:
             buf = (u8 *)yiMalloc(size << 1);
-            sceGsSetDefStoreImage(&gs_ctx, (s16)TEX(i).w04, (s16)(TEX(i).w08 >> 1), 0, 0, 0, (s16)(TEX(i).w >> 1), (s16)(TEX(i).h >> 2));
+            sceGsSetDefStoreImage(&gs_ctx, (s16)ctx->res[i].bp, (s16)(ctx->res[i].tbw >> 1), SCE_GS_PSMCT32, 0, 0, (s16)(ctx->res[i].w >> 1), (s16)(ctx->res[i].h >> 2));
             FlushCache(0);
             sceGsExecStoreImage(&gs_ctx, buf);
-            func_002DA610(0, 0);
+            sceGsSyncPath(0, 0);
             FlushCache(0);
             break;
-        case 0x2C: {
-            int j;
+        case SCE_GS_PSMT4HH: {
             buf = (u8 *)yiMalloc(size << 3);
-            sceGsSetDefStoreImage(&gs_ctx, (s16)TEX(i).w04, (s16)TEX(i).w08, 0, 0, 0, (s16)TEX(i).w, (s16)TEX(i).h);
+            sceGsSetDefStoreImage(&gs_ctx, (s16)ctx->res[i].bp, (s16)ctx->res[i].tbw, SCE_GS_PSMCT32, 0, 0, (s16)ctx->res[i].w, (s16)ctx->res[i].h);
             FlushCache(0);
             sceGsExecStoreImage(&gs_ctx, buf);
-            func_002DA610(0, 0);
+            sceGsSyncPath(0, 0);
             FlushCache(0);
-            for (j = 0; j < size; j++) {
-                u8 lo = buf[j * 8 + 3] >> 4;
-                u8 hi = buf[j * 8 + 7] & 0xF0;
+            for (k = 0; k < size; k++) {
+                u8 lo = buf[k * 8 + 3] >> 4;
+                u8 hi = buf[k * 8 + 7] & 0xF0;
                 u8 val = lo | hi;
-                buf[j] = val;
+                buf[k] = val;
             }
             FlushCache(0);
             break;
         }
-        case 0x24: {
-            int j;
+        case SCE_GS_PSMT4HL: {
             buf = (u8 *)yiMalloc(size << 3);
-            sceGsSetDefStoreImage(&gs_ctx, (s16)TEX(i).w04, (s16)TEX(i).w08, 0, 0, 0, (s16)TEX(i).w, (s16)TEX(i).h);
+            sceGsSetDefStoreImage(&gs_ctx, (s16)ctx->res[i].bp, (s16)ctx->res[i].tbw, SCE_GS_PSMCT32, 0, 0, (s16)ctx->res[i].w, (s16)ctx->res[i].h);
             FlushCache(0);
             sceGsExecStoreImage(&gs_ctx, buf);
-            func_002DA610(0, 0);
+            sceGsSyncPath(0, 0);
             FlushCache(0);
-            for (j = 0; j < size; j++) {
-                buf[j] = (buf[j * 8 + 3] & 0xF) | (buf[j * 8 + 7] << 4);
+            for (k = 0; k < size; k++) {
+                buf[k] = (buf[k * 8 + 3] & 0xF) | (buf[k * 8 + 7] << 4);
             }
             FlushCache(0);
             break;
         }
-        case 0x1B:
+        case SCE_GS_PSMT8H:
         default:
             buf = (u8 *)yiMalloc(size);
-            sceGsSetDefStoreImage(&gs_ctx, (s16)TEX(i).w04, (s16)TEX(i).w08, (s16)TEX(i).psm, 0, 0, (s16)TEX(i).w, (s16)TEX(i).h);
+            sceGsSetDefStoreImage(&gs_ctx, (s16)ctx->res[i].bp, (s16)ctx->res[i].tbw, (s16)ctx->res[i].psm, 0, 0, (s16)ctx->res[i].w, (s16)ctx->res[i].h);
             FlushCache(0);
             sceGsExecStoreImage(&gs_ctx, buf);
-            func_002DA610(0, 0);
+            sceGsSyncPath(0, 0);
             FlushCache(0);
             break;
         }
 
-        EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
+        yiArc_ClearChunkHeader(chunk);
         chunk[0] = 2;
         chunk[1] = size + 0x40;
-        yiTexHeaderSave(&cpy38, (R2Cpy20 *)&ctx->tex[i]);
+        yiTexHeaderSave(&header, &ctx->res[i]);
         sceWrite(fd, chunk, 0x40);
-        sceWrite(fd, &cpy38, 0x40);
+        sceWrite(fd, &header, 0x40);
         sceWrite(fd, buf, size);
         if (buf != 0) {
             yiFree(buf);
         }
         hdr[2] += size + 0x80;
         hdr[3]++;
-#undef TEX
     }
 
     size = 0x12000;
     buf = (u8 *)yiMalloc(size);
-    switch (ctx->mode67F38) {
+    switch (ctx->mode) {
     case 0:
-        sceGsSetDefStoreImage(&gs_ctx, 0x2D80, 4, 0, 0, 0, 0x100, 0x48);
+        sceGsSetDefStoreImage(&gs_ctx, 0x2D80, 4, SCE_GS_PSMCT32, 0, 0, 0x100, 0x48);
         FlushCache(0);
         sceGsExecStoreImage(&gs_ctx, buf);
         break;
     case 1:
-        sceGsSetDefStoreImage(&gs_ctx, 0x2D80, 1, 0, 0, 0, 0x40, 0x120);
+        sceGsSetDefStoreImage(&gs_ctx, 0x2D80, 1, SCE_GS_PSMCT32, 0, 0, 0x40, 0x120);
         FlushCache(0);
         sceGsExecStoreImage(&gs_ctx, buf);
         break;
     case 2:
     case 3:
     case 4: {
-        int j;
-
-        int k;
         u32 *dst = (u32 *)buf;
-        for (j = 0; j < 0x48; j++) {
-            u32 *src = (u32 *)(ctx->blk[j].d);
+        for (j = 0; j < YI_PALETTE_COUNT; j++) {
+            u32 *src = ctx->source[j].colors;
             for (k = 63; k >= 0; k--) {
                 dst[0] = src[0];
                 dst[1] = src[1];
@@ -1521,12 +1344,12 @@ int yiArc_GSmemwriteV110(YiSaveTexCtx *ctx, const char *filename)
     }
     }
     FlushCache(0);
-    EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
+    yiArc_ClearChunkHeader(chunk);
     chunk[0] = 3;
     chunk[1] = size;
     {
         u32 *sub = &chunk[8];
-        sub[1] = ctx->mode67F38;
+        sub[1] = ctx->mode;
     }
     sceWrite(fd, chunk, 0x40);
     sceWrite(fd, buf, 0x12000);
@@ -1538,58 +1361,6 @@ int yiArc_GSmemwriteV110(YiSaveTexCtx *ctx, const char *filename)
     sceClose(fd);
     return 0;
 }
-
-typedef struct YiSub1C {
-    u32 w00;
-    u32 w04;
-    void *p08;
-    u32 w0C;
-    void *p10;
-    u16 h14;
-    u16 h16;
-    u16 h18;
-    u16 h1A;
-} YiSub1C;
-
-typedef struct YiGrp720 {
-    u32 w00;
-    u32 w04;
-    u32 w08;
-    u32 w0C[4];
-    u32 count;
-    YiSub1C sub[64];
-} YiGrp720;
-
-typedef struct YiObjNode {
-    u8 pad00[0x44];
-    void *p44;
-    s32 w48;
-    struct YiObjNode *next;
-} YiObjNode;
-
-typedef struct YiSave2EntC0 {
-    u64 d00;
-    u8 pad08[0xA0];
-    YiObjNode *pA8;
-    u8 padAC[0x14];
-} YiSave2EntC0;
-
-typedef struct YiSave2Ctx {
-    u8 pad00[0x68260];
-    s32 w68260;
-    u8 pad68264[0x554];
-    u32 w687B8;
-    u32 pad687BC;
-    YiSave2EntC0 ent[1100];
-    u8 pad9C0C0[0x3B44];
-    u32 w9FC04;
-    void *p9FC08[64];
-    void *p9FD08[64];
-    u32 w9FE08[64];
-    u8 pad9FF08[0x200];
-    u32 wA0108;
-    YiGrp720 grp[64];
-} YiSave2Ctx;
 
 typedef struct YiHdr3C8Sub {
     u32 w00;
@@ -1623,14 +1394,14 @@ typedef struct YiSub6 {
 
 void yiArc_packetwriteV110(void *ctx_p, const char *filename)
 {
-    YiSave2Ctx *ctx = (YiSave2Ctx *)ctx_p;
+    YiRenderWork *ctx = (YiRenderWork *)ctx_p;
     YiHdr3C8 hdr;
     u32 chunk[16];
-    V2State17AE state;
-    V2Save17A save17A;
-    YiChunk4 buf100;
+    YiDObjChunk objChunk;
+    YiPacketNodeChunk nodeChunk;
+    YiFogChunk buf100;
     YiSub6 sub6;
-    R2Mat40 mat40;
+    YiVectorChunk vectors;
     int fd;
     int i;
     u32 j;
@@ -1643,32 +1414,32 @@ void yiArc_packetwriteV110(void *ctx_p, const char *filename)
     sceWrite(fd, &hdr, 0x40);
 
     for (i = 0; i < ctx->w687B8; i++) {
-        YiObjNode *p;
+        YiPacketNode *p;
 
-        EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
+        yiArc_ClearChunkHeader(chunk);
         chunk[0] = 0;
         chunk[1] = 0x40;
         sceWrite(fd, chunk, 0x40);
-        yiObjSaveChunk(&state, (V2Save17AE *)&ctx->ent[i]);
-        sceWrite(fd, &state, 0x40);
+        yiObjSaveChunk(&objChunk, &ctx->ent[i]);
+        sceWrite(fd, &objChunk, 0x40);
         hdr.w08 += 0x40;
         hdr.w0C++;
-        p = ctx->ent[i].pA8;
+        p = ctx->ent[i].head;
         while (p != 0) {
             chunk[0] = 1;
-            chunk[1] = (p->w48 << 4) + 0x40;
+            chunk[1] = (p->qwc << 4) + 0x40;
             sceWrite(fd, chunk, 0x40);
-            yiPacketNodeSave(&save17A, (Obj17A110 *)p);
-            sceWrite(fd, &save17A, 0x40);
-            sceWrite(fd, p->p44, p->w48 << 4);
+            yiPacketNodeSave(&nodeChunk, p);
+            sceWrite(fd, &nodeChunk, 0x40);
+            sceWrite(fd, p->packet, p->qwc << 4);
             hdr.w08 += chunk[1];
             hdr.w0C++;
             p = p->next;
         }
     }
 
-    yiFogSave(&buf100, (YiLoadCtx *)ctx);
-    EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
+    yiFogSave(&buf100, ctx);
+    yiArc_ClearChunkHeader(chunk);
     chunk[0] = 4;
     chunk[1] = 0x40;
     sceWrite(fd, chunk, 0x40);
@@ -1677,67 +1448,67 @@ void yiArc_packetwriteV110(void *ctx_p, const char *filename)
     hdr.w0C++;
 
     if (ctx->w68260 > 0) {
-        yiSaveMatrixChunk((R2Big68 *)ctx, &mat40);
-        EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
+        yiSaveMatrixChunk(ctx, &vectors);
+        yiArc_ClearChunkHeader(chunk);
         chunk[0] = 7;
         chunk[1] = 0x140;
         sceWrite(fd, chunk, 0x40);
-        sceWrite(fd, &mat40, chunk[1]);
+        sceWrite(fd, &vectors, chunk[1]);
         hdr.w08 += chunk[1];
         hdr.w0C++;
     }
 
     i = 0;
-    if (ctx->w9FC04 != 0) {
+    if (ctx->anim.count != 0) {
         u32 *sub = &chunk[8];
         do {
-            if (ctx->p9FC08[i] != 0) {
-                EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
+            if (ctx->anim.headers[i] != 0) {
+                yiArc_ClearChunkHeader(chunk);
                 chunk[0] = 5;
-                chunk[1] = ctx->w9FE08[i] << 7;
+                chunk[1] = ctx->anim.keyCounts[i] << 7;
                 chunk[8] = 1;
                 sub[1] = i;
-                sub[2] = ctx->w9FE08[i];
+                sub[2] = ctx->anim.keyCounts[i];
                 sceWrite(fd, chunk, 0x40);
-                sceWrite(fd, ctx->p9FC08[i], chunk[1]);
+                sceWrite(fd, ctx->anim.headers[i], chunk[1]);
                 hdr.w08 += chunk[1];
                 hdr.w0C++;
             }
-            if (ctx->p9FD08[i] != 0) {
-                EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
+            if (ctx->anim.keys[i] != 0) {
+                yiArc_ClearChunkHeader(chunk);
                 chunk[0] = 8;
-                if (ctx->w9FE08[i] & 1) {
-                    chunk[1] = (ctx->w9FE08[i] + 1) << 5;
+                if (ctx->anim.keyCounts[i] & 1) {
+                    chunk[1] = (ctx->anim.keyCounts[i] + 1) << 5;
                 } else {
-                    chunk[1] = ctx->w9FE08[i] << 5;
+                    chunk[1] = ctx->anim.keyCounts[i] << 5;
                 }
                 chunk[8] = 1;
                 sub[1] = i;
-                sub[2] = ctx->w9FE08[i];
+                sub[2] = ctx->anim.keyCounts[i];
                 sceWrite(fd, chunk, 0x40);
-                sceWrite(fd, ctx->p9FD08[i], ctx->w9FE08[i] << 5);
-                if (ctx->w9FE08[i] & 1) {
-                    sceWrite(fd, ctx->p9FD08[i], 0x20);
+                sceWrite(fd, ctx->anim.keys[i], ctx->anim.keyCounts[i] << 5);
+                if (ctx->anim.keyCounts[i] & 1) {
+                    sceWrite(fd, ctx->anim.keys[i], 0x20);
                 }
                 hdr.w08 += chunk[1];
                 hdr.w0C++;
             }
             i++;
-        } while (i < ctx->w9FC04);
+        } while (i < ctx->anim.count);
     }
 
     for (i = 0; i < ctx->wA0108; i++) {
-        for (j = 0; j < ctx->grp[i].count; j++) {
+        for (j = 0; j < ctx->grp[i].frameCount; j++) {
             int k;
 
-            EE_PROTO(int (*)(void *), yiArc_ClearChunkHeader)(chunk);
+            yiArc_ClearChunkHeader(chunk);
             sub6.w00 = i;
             chunk[0] = 6;
-            chunk[1] = (ctx->grp[i].sub[j].w0C << 4) + 0x40;
+            chunk[1] = (ctx->grp[i].frames[j].qwc << 4) + 0x40;
             if (j == 0) {
-                sub6.w04 = ctx->grp[i].w08;
+                sub6.w04 = ctx->grp[i].animCount;
                 for (k = 0; k < 4; k++) {
-                    sub6.w08[k] = ctx->grp[i].w0C[k];
+                    sub6.w08[k] = ctx->grp[i].anims[k];
                 }
             } else {
                 sub6.w04 = 0;
@@ -1745,12 +1516,12 @@ void yiArc_packetwriteV110(void *ctx_p, const char *filename)
                     sub6.w08[k] = 0;
                 }
             }
-            sub6.w18 = ctx->grp[i].sub[j].w0C;
-            if (ctx->grp[i].sub[j].p10 != 0) {
-                sub6.w1C = ctx->grp[i].sub[j].h14;
-                sub6.w20 = ctx->grp[i].sub[j].h16;
-                sub6.w24 = ctx->grp[i].sub[j].h18 >> 2;
-                sub6.w28 = ctx->grp[i].sub[j].h1A;
+            sub6.w18 = ctx->grp[i].frames[j].qwc;
+            if (ctx->grp[i].frames[j].clut != 0) {
+                sub6.w1C = ctx->grp[i].frames[j].h14;
+                sub6.w20 = ctx->grp[i].frames[j].csa;
+                sub6.w24 = ctx->grp[i].frames[j].colors >> 2;
+                sub6.w28 = ctx->grp[i].frames[j].clutIndex;
                 chunk[1] += sub6.w24 << 4;
             } else {
                 sub6.w24 = 0;
@@ -1760,9 +1531,9 @@ void yiArc_packetwriteV110(void *ctx_p, const char *filename)
             }
             sceWrite(fd, chunk, 0x40);
             sceWrite(fd, &sub6, 0x40);
-            sceWrite(fd, ctx->grp[i].sub[j].p08, ctx->grp[i].sub[j].w0C << 4);
-            if (ctx->grp[i].sub[j].p10 != 0) {
-                sceWrite(fd, ctx->grp[i].sub[j].p10, sub6.w24 << 4);
+            sceWrite(fd, ctx->grp[i].frames[j].packet, ctx->grp[i].frames[j].qwc << 4);
+            if (ctx->grp[i].frames[j].clut != 0) {
+                sceWrite(fd, ctx->grp[i].frames[j].clut, sub6.w24 << 4);
             }
             hdr.w08 += chunk[1];
             hdr.w0C++;

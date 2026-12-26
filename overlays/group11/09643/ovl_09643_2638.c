@@ -1,27 +1,21 @@
+/* Effect 09643 (short summon scene): the caster lands, with dust, impact, blur and a shake of the screen. */
 #include "blur_track.h"
 #include "particle_shake.h"
-/* EE Battle-Effect Overlay: group 0x11, file 09643 (0x01B02638..0x01B02830)
- * .text: 1 function (504 bytes)
- */
+#include "model_trail.h"
 #include "common.h"
 #include "vu0.h"
+#include "ovl_resident.h"
+#include "p8_api.h"
 
-extern u8 *D_01B094A8;
-extern u8 D_01B09360[];
+extern u8 *g_scene_work;
+extern P8PppMgr g_particle_mgr;
 
-void Sg_SetFocus(int a0, int a1);
-void particle_mgr_free(void *a0, void *a1);
-void vec3_add_rotated_offset(void *a0, void *a1, void *a2);
-void effect_target_make_scale_rot_mtx(int a0, void *a1, void *a2);
-int particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float f0);
-void effect_screen_blur_start(BlurTrack *a0, int a1);
-void effect_screen_shake_start(ParticleShake *a0, int a1);
-void effect_set_map_draw_group2(int a0);
+void effect_set_map_draw_group2(int on);
 
 #define SHARED_FN bahamut_summon_landing_impact_start
-#define SHARED_S1 D_01B094A8
+#define SHARED_S1 g_scene_work
 #define SHARED_S2 particle_mgr_free
-#define SHARED_S3 D_01B09360
+#define SHARED_S3 &g_particle_mgr
 #define SHARED_S4 vec3_add_rotated_offset
 #define SHARED_S5 effect_target_make_scale_rot_mtx
 #define SHARED_S6 particle_mgr_start

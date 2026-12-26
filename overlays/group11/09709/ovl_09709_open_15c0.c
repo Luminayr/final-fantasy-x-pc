@@ -1,50 +1,31 @@
-#include "particle_step.h"
-/* Battle-effect overlay 09709: 0x01B015C0..0x01B0175C */
-#include "particle_runtime.h"
-#include "ovl_globals.h"
+/* Effect 09709 (water around Tidus and Yuna): the ripple of the swimming, on the surface of the water at bone 7 of
+ * Tidus. It starts again when it has ended. */
+#include "looping_particle.h"
 #include "externs.h"
+#include "p8_api.h"
+#include "macalania_spring_particles.h"
 
-extern float D_01B0062C;
-extern HeapCfg *D_01B00654;
-extern HeapMgr D_01B00658;
-extern char D_01B025F8[];
+extern float g_swim_surface_y;
+extern char g_msg_s1_swim_init[];
 
-int func_01B02170(char *, ...);
 struct Chr;
-void Ch_ElemGetPos(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out);
-void sceVu0MulMatrix(void *, void *, void *);
 
-int macalania_spring2_swim_init(Slot80 *p)
+int macalania_spring2_swim_init(Slot80 *part)
 {
-    func_01B02170(D_01B025F8, D_01B00A90);
-    g_PppCurrentHeapMgr = &D_01B00658;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00654->parts, 13), 1);
-    p->pose.position.x = 0.0f;
-    p->pose.position.y = 0.0f;
-    p->pose.position.z = 0.0f;
-    p->pose.position.w = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.0900000036f;
-    p->pose.scale[3] = 1.0f;
+    effect_debug_log(g_msg_s1_swim_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, SPRING_PARTICLE_RIPPLE);
+    SetPartPosition(part, 0.0f, 0.0f, 0.0f);
+    SetPartAngles(part, 0, 0, 0);
+    SetPartScale(part, 0.0900000036f);
     return 1;
 }
 
-int macalania_spring2_swim_update(Slot80 *p)
+int macalania_spring2_swim_update(Slot80 *part)
 {
-    Ch_ElemGetPos(D_01B00A94, 7, 0, (struct Vec4 *)&p->pose.position.x);
-    p->pose.position.y = D_01B0062C;
-    pppSetMatrix(p);
+    Ch_ElemGetPos(g_tidus_chr, 7, 0, &part->pose.position);
+    part->pose.position.y = g_swim_surface_y;
+    pppSetMatrix(part);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00658;
-    if (_pppRunPart(p, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = &D_01B00658;
-        _pppAllFreePObject(p);
-        g_PppCurrentHeapMgr = &D_01B00658;
-        _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00654->parts, 13), 1);
-    }
-    return 1;
+    return RunLoopingPart(part, SPRING_PARTICLE_RIPPLE);
 }

@@ -1,6 +1,10 @@
 /* tu_307 0x2856f0-0x288570: low; ~ppp (config/tu_map.tsv) */
-/* Module guess: event-script VM / field-event runtime (no __FILE__ string found for this range). */
+/* Particle programs for spawning, palette fades and two special model draws. An object can spawn others at the points
+ * of a model or evenly spaced along its own path, and a direction can become rotation angles. The fade programs draw
+ * a model with a 256 color palette blended between two colors. The other two draw a model that refracts the picture
+ * in the frame buffer, and a bump-mapped model lit from one point. */
 #include "common.h"
+#include "ffx/gs_regs.h"
 #include "vu0.h"
 #include "ffx/particle_prog_ext.h"
 #include "ffx/particle_entry.h"
@@ -122,10 +126,7 @@ int KeDirAtan2(const Vec4 *v, float *out)
 }
 
 float KeVu0Sqrt(float x);
-extern double D_00574408;
-extern double D_00574410;
 
-/* DEBT(FAKE): This C reconstruction reproduces handwritten assembly for hand-allocated $at. */
 void KeDirAngle_Step(ScriptWork *base, PropertyEvent *unused, T6_PrEnt *ctx) {
     Vec4 *direction;
     s32 *angles;
@@ -142,18 +143,12 @@ void KeDirAngle_Step(ScriptWork *base, PropertyEvent *unused, T6_PrEnt *ctx) {
             v.x = -y;
             v.y = x;
             if (KeDirAtan2(&v, &out) != 0) {
-                double scaled = func_002ED038(out * 32768.0f);
-                double d;
-                MIPS_LD_CONST(d, D_00574408);
-                angles[2] = func_002EC2A0(func_002EBF18(scaled, d));
+                angles[2] = out * 32768.0f / 3.141592654;
             }
             v.x = KeVu0Sqrt(y * y + x * x);
             v.y = -direction->z;
             if (KeDirAtan2(&v, &out) != 0) {
-                double scaled = func_002ED038(out * 32768.0f);
-                double d;
-                MIPS_LD_CONST(d, D_00574410);
-                angles[0] = func_002EC2A0(func_002EBF18(scaled, d));
+                angles[0] = out * 32768.0f / 3.141592654;
             }
         }
     }
@@ -507,16 +502,16 @@ void pppRefract_BuildPackets(Req6630 *req)
     *(u64 *)(spr + 0x00) = 0xC02DC00000008001ULL;
     *(u64 *)(spr + 0x08) = 0x412412412EEEULL;
     *(u64 *)(spr + 0x10) = req->x08;
-    *(u64 *)(spr + 0x18) = 6ULL;
+    *(u64 *)(spr + 0x18) = GS_REG_TEX0_1;
     *(u64 *)(spr + 0x30) = 0x44ULL;
-    *(u64 *)(spr + 0x38) = 0x42ULL;
+    *(u64 *)(spr + 0x38) = GS_REG_ALPHA_1;
     cachePtr = (u32)req->x38;
     {
         u64 xy = req->x28;
         u64 maxv = ((xy >> 48) & 0x7FFULL) - 1;
         u64 maxu = ((xy >> 16) & 0x7FFULL) - 1;
         u64 minu = xy & 0x7FFULL;
-        *(u64 *)(spr + 0x58) = 8ULL;
+        *(u64 *)(spr + 0x58) = GS_REG_CLAMP_1;
         *(u32 *)(spr + 0xD0) = cachePtr;
         *(u64 *)(spr + 0x50) = 0xAULL | (minu << 4) | (maxu << 14) | (((xy >> 32) & 0x7FFULL) << 24) | (maxv << 34);
     }
@@ -529,10 +524,9 @@ void pppRefract_BuildPackets(Req6630 *req)
     PPP_REFRACT_INIT_VU0(req->x10, req->x14, req, spr, req->x30, req->x34);
 
     do {
+        u8 *tri = hdr + 0x10;
         s16 count = *(s16 *)(hdr + 2);
-        u8 *tri;
 
-        tri = hdr + 0x10;
         if (hdr[1] != 0) {
             break;
         }
@@ -609,7 +603,7 @@ typedef struct Buf287058 {
 extern char g_KeMdlBmpDbgTexAFmt[], g_KeMdlBmpDbgTexBFmt[], g_KeMdlBmpDbgTexCFmt[], g_KeMdlBmpDbgCaseBCAMsg[], g_KeMdlBmpDbgCaseCABMsg[], g_KeMdlBmpDbgCaseABCMsg[], g_KeMdlBmpDbgNormalFmt[];
 void pppKeMdlBmpDraw(KeBmpReq *req);
 
-#define FABS287(x) ({ double _d = (x); if (func_002EC198(_d, 0.0) < 0) _d = func_002EBC08(0.0, _d); _d; })
+#define FABS287(x) ({ double _d = (x); if (dpcmp(_d, 0.0) < 0) _d = dpsub(0.0, _d); _d; })
 #define VTX287(o, k) { _v = &vtx[k]; buf->i[o] = _v->x; buf->i[o + 1] = _v->y; buf->i[o + 2] = _v->z; }
 
 void pppKeMdlBmpBuild(ScriptWork *base, Ev287058 *arg, T6_PrEnt *ctx)
@@ -660,10 +654,10 @@ void pppKeMdlBmpBuild(ScriptWork *base, Ev287058 *arg, T6_PrEnt *ctx)
                 b = ent->st[1][0];
                 c = ent->st[0][0];
                 buf->i[0] = (float)(b - c);
-                buf->f[1] = func_002EC440(FABS287(func_002ED038(buf->f[0])));
-                buf->f[5] = func_002EC440(FABS287(func_002ED038(buf->f[4])));
+                buf->f[1] = dptofp(FABS287(fptodp(buf->f[0])));
+                buf->f[5] = dptofp(FABS287(fptodp(buf->f[4])));
                 iz = buf->i[0];
-                buf->i[1] = func_002EC2A0(FABS287(func_002EC1E8(iz)));
+                buf->i[1] = dptoli(FABS287(litodp(iz)));
                 if (buf->f[5] > buf->f[1]) {
                     if (buf->f[5] < buf->i[1]) {
                         goto caseb; /* DEBT(GOTO): preserve ee-gcc CFG */
@@ -677,7 +671,7 @@ void pppKeMdlBmpBuild(ScriptWork *base, Ev287058 *arg, T6_PrEnt *ctx)
                     VTX287(4, ent->v[0]);
                     VTX287(8, ent->v[2]);
                     if (i == arg->dbg) {
-                        func_002EF240(g_KeMdlBmpDbgCaseBCAMsg);
+                        printf(g_KeMdlBmpDbgCaseBCAMsg);
                     }
                 } else if (buf->f[1] < buf->i[1]) {
                 caseb:
@@ -690,7 +684,7 @@ void pppKeMdlBmpBuild(ScriptWork *base, Ev287058 *arg, T6_PrEnt *ctx)
                     VTX287(4, ent->v[1]);
                     VTX287(8, ent->v[0]);
                     if (i == arg->dbg) {
-                        func_002EF240(g_KeMdlBmpDbgCaseCABMsg);
+                        printf(g_KeMdlBmpDbgCaseCABMsg);
                     }
                 } else {
                     buf->f[4] = c - b;
@@ -701,16 +695,16 @@ void pppKeMdlBmpBuild(ScriptWork *base, Ev287058 *arg, T6_PrEnt *ctx)
                     VTX287(4, ent->v[2]);
                     VTX287(8, ent->v[1]);
                     if (i == arg->dbg) {
-                        func_002EF240(g_KeMdlBmpDbgCaseABCMsg);
+                        printf(g_KeMdlBmpDbgCaseABCMsg);
                     }
                 }
                 if (i == arg->dbg) {
                     /* DEBT(FAKE): empty asm statement, emits nothing.  The original leaves the delay slot of the
                      * branch above empty (nop); without a barrier here the compiler moves the first instruction of
                      * the call below into it.  No C construct tried (loops, labels, flags, inline test) kept the nop. */
-                    func_002EF240(g_KeMdlBmpDbgTexAFmt, ent->st[0][0], ent->st[0][1]);
-                    func_002EF240(g_KeMdlBmpDbgTexBFmt, ent->st[1][0], ent->st[1][1]);
-                    func_002EF240(g_KeMdlBmpDbgTexCFmt, ent->st[2][0], ent->st[2][1]);
+                    printf(g_KeMdlBmpDbgTexAFmt, ent->st[0][0], ent->st[0][1]);
+                    printf(g_KeMdlBmpDbgTexBFmt, ent->st[1][0], ent->st[1][1]);
+                    printf(g_KeMdlBmpDbgTexCFmt, ent->st[2][0], ent->st[2][1]);
                 }
                 pppBuildTextureGradient(buf);
                 VU0_GET_MAC_FLAGS(flag);
@@ -722,7 +716,7 @@ void pppKeMdlBmpBuild(ScriptWork *base, Ev287058 *arg, T6_PrEnt *ctx)
                 ent->normal[1] = ((float *)buf->i)[1];
                 ent->normal[2] = ((float *)buf->i)[2];
                 if (i == arg->dbg) {
-                    func_002EF240(g_KeMdlBmpDbgNormalFmt, func_002ED038(ent->normal[0]), func_002ED038(ent->normal[1]), func_002ED038(ent->normal[2]));
+                    printf(g_KeMdlBmpDbgNormalFmt, fptodp(ent->normal[0]), fptodp(ent->normal[1]), fptodp(ent->normal[2]));
                 }
             }
         } while (p->ptype != -1);
@@ -776,7 +770,7 @@ void pppKeMdlBmpCon2(void) {
 }
 
 
-#define KE_BMP_BARRIER() (void)0
+#define KE_BMP_BARRIER() (void)0 /* see above */
 
 extern s32 g_KeMdlBmpLastDbg;
 extern char g_KeMdlBmpDbgRuleMsg[], g_KeMdlBmpDbgPosAFmt[], g_KeMdlBmpDbgPosBFmt[], g_KeMdlBmpDbgPosCFmt[], g_KeMdlBmpDbgTexAFmt[], g_KeMdlBmpDbgTexBFmt[], g_KeMdlBmpDbgTexCFmt[];
@@ -785,7 +779,6 @@ void op_packet_add_ot_model(void *, s32, s32, s32);
 /* Draws the triangles of a bump-mapped model: for each triangle the vertices, colours, texture coordinates and
  * normals are unpacked into the work area, lit and projected on VU0 and written as one GS packet (0x390 bytes).  A
  * triangle with a vertex off screen is dropped (and, as in the original, the triangle and face pointers then stay). */
-/* DEBT(FAKE): This C reconstruction reproduces handwritten assembly for hand-scheduled VU0 packet stages combine projection, lighting, stores and scalar constant loading. */
 void pppKeMdlBmpDraw(KeBmpReq *req)
 {
     OmdH *mdl = req->mdl;
@@ -802,28 +795,28 @@ void pppKeMdlBmpDraw(KeBmpReq *req)
     s16 n;
     s32 clip;
     u64 tex0;
-    u8 *packet;
+    s32 *lastDebug;
 
     wk->tag[0] = 0xE02DC00000000001;
     wk->tag[1] = 0x412412412EEEEE;
-    wk->tag[3] = 6;
+    wk->tag[3] = GS_REG_TEX0_1;
     wk->tag[4] = 0x53001;
-    wk->tag[5] = 0x47;
+    wk->tag[5] = GS_REG_TEST_1;
     wk->tag[6] = 0x8000000064;
-    wk->tag[7] = 0x42;
+    wk->tag[7] = GS_REG_ALPHA_1;
     wk->tag[8] = 0x61;
-    wk->tag[9] = 0x14;
+    wk->tag[9] = GS_REG_TEX1_1;
     wk->tag[10] = 0;
-    wk->tag[11] = 8;
+    wk->tag[11] = GS_REG_CLAMP_1;
     wk->tag[12] = 0x8000000068;
-    wk->tag[13] = 0x42;
-    wk->tag[15] = 6;
+    wk->tag[13] = GS_REG_ALPHA_1;
+    wk->tag[15] = GS_REG_TEX0_1;
     wk->tag[16] = 0xB029C00000000001;
     wk->tag[17] = 0x412412412EE;
     wk->tag[18] = 0xB029C00000008001;
     wk->tag[19] = 0x412412412EE;
     wk->tag[20] = 0x8000000062;
-    wk->tag[21] = 0x42;
+    wk->tag[21] = GS_REG_ALPHA_1;
     wk->tail[0] = 0x4C00000008001;
     wk->tail[1] = 0x4141414141414141;
     keBmpSetup(wk, req);
@@ -856,12 +849,13 @@ void pppKeMdlBmpDraw(KeBmpReq *req)
             wk->pos[2][0] = v->x;
             wk->pos[2][1] = v->y;
             wk->pos[2][2] = v->z;
-            /* Keep the debug flag address in the register shared by both tests. */
-            if (n == req->dbg && *(s32 *)(packet = (u8 *)&g_KeMdlBmpLastDbg) != n) {
-                func_002EF240(g_KeMdlBmpDbgRuleMsg);
-                func_002EF240(g_KeMdlBmpDbgPosAFmt, wk->pos[0][0], wk->pos[0][1], wk->pos[0][2]);
-                func_002EF240(g_KeMdlBmpDbgPosBFmt, wk->pos[1][0], wk->pos[1][1], wk->pos[1][2]);
-                func_002EF240(g_KeMdlBmpDbgPosCFmt, wk->pos[2][0], wk->pos[2][1], wk->pos[2][2]);
+            /* DEBT(FAKE): pointer to the debug flag only for the registers; with a plain read here 6 instructions differ. */
+            lastDebug = &g_KeMdlBmpLastDbg;
+            if (n == req->dbg && *lastDebug != n) {
+                printf(g_KeMdlBmpDbgRuleMsg);
+                printf(g_KeMdlBmpDbgPosAFmt, wk->pos[0][0], wk->pos[0][1], wk->pos[0][2]);
+                printf(g_KeMdlBmpDbgPosBFmt, wk->pos[1][0], wk->pos[1][1], wk->pos[1][2]);
+                printf(g_KeMdlBmpDbgPosCFmt, wk->pos[2][0], wk->pos[2][1], wk->pos[2][2]);
             }
             v = &nrm[tri->ni[0]];
             wk->nrm[0][0] = v->x;
@@ -896,28 +890,27 @@ void pppKeMdlBmpDraw(KeBmpReq *req)
             wk->fn[0] = fc->normal[0];
             wk->fn[1] = fc->normal[1];
             wk->fn[2] = fc->normal[2];
-            if (n == req->dbg && *(s32 *)(packet = (u8 *)&g_KeMdlBmpLastDbg) != n) {
-                func_002EF240(g_KeMdlBmpDbgTexAFmt, wk->uv[0][0], wk->uv[0][1]);
-                func_002EF240(g_KeMdlBmpDbgTexBFmt, wk->uv[1][0], wk->uv[1][1]);
-                func_002EF240(g_KeMdlBmpDbgTexCFmt, wk->uv[2][0], wk->uv[2][1]);
+            if (n == req->dbg && g_KeMdlBmpLastDbg != n) {
+                printf(g_KeMdlBmpDbgTexAFmt, wk->uv[0][0], wk->uv[0][1]);
+                printf(g_KeMdlBmpDbgTexBFmt, wk->uv[1][0], wk->uv[1][1]);
+                printf(g_KeMdlBmpDbgTexCFmt, wk->uv[2][0], wk->uv[2][1]);
             }
             KE_BMP_TRI_BEGIN(clip, out + 0x10, wk, wk->tail);
-            if (clip & 0xC0) goto next; /* DEBT(GOTO): preserve ee-gcc CFG */
-            KE_BMP_TRI_NEXT(clip, out + 0x10, wk, KE_BMP_EMIT0, KE_BMP_LIGHT1, 1);
-            if (clip & 0xC0) goto next; /* DEBT(GOTO): preserve ee-gcc CFG */
-            KE_BMP_TRI_NEXT(clip, out + 0x10, wk, KE_BMP_EMIT1, KE_BMP_LIGHT2, 2);
-            if (clip & 0xC0) goto next; /* DEBT(GOTO): preserve ee-gcc CFG */
-            {
-                s32 scratch;
-                packet = out + 0x10;
-                KE_BMP_TRI_FINISH(scratch, packet, wk);
+            if (!(clip & 0xC0)) {
+                KE_BMP_TRI_NEXT(clip, out + 0x10, wk, KE_BMP_EMIT0, KE_BMP_LIGHT1, 1);
+                if (!(clip & 0xC0)) {
+                    KE_BMP_TRI_NEXT(clip, out + 0x10, wk, KE_BMP_EMIT1, KE_BMP_LIGHT2, 2);
+                    if (!(clip & 0xC0)) {
+                        s32 scratch;
+                        KE_BMP_TRI_FINISH(scratch, out + 0x10, wk);
+                        op_packet_add_ot_model(out, 0x39, wk->tw[2] / 0x3000, 0);
+                        out += 0x390;
+                        tri++;
+                        fc++;
+                        KE_BMP_BARRIER();
+                    }
+                }
             }
-            op_packet_add_ot_model(out, 0x39, wk->tw[2] / 0x3000, 0);
-            out += 0x390;
-            tri++;
-            fc++;
-            KE_BMP_BARRIER();
-        next:
             KE_BMP_BARRIER();
         }
     } while (ph->header.ptype != -1);

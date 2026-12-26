@@ -1,51 +1,50 @@
-/* EE Battle-Effect Overlay: group 0x11, file 09439 (0x01B01450..0x01B015E8)
- * Shared across 5 open containers: 9438, 9439, 9440, 9441, 9494
- * .text: 3 functions (404 bytes)
- */
+/* The same in 5 overlays (units.json lists them), here for 09439 (Dragon Fang): the window for the input of the
+ * overdrive. It fades in for 10 frames, runs until the input has a result and fades out for 10 frames; then the
+ * script goes on. The last function ends the pause and keeps the result in g_limit_mode. */
 #include "effect_script.h"
 #include "common.h"
 #include "ffx/op_timed.h"
+#include "limit_window_stages.h"
 #include "externs.h"
+#include "p8_api.h"
+#include "ovl_resident.h"
 
-extern int D_01B081A8;
-extern int D_01B081B0;
+extern int g_limit_draw_hook_id;
+extern int g_limit_stage;
 
-void func_01B00FF8(void *arg0, void *arg1);
-int effect_target_get_chr_id(int a0);
-void MsEffectLimitStart(int a0, int a1);
-int MsEffectLimitSync(int a0);
-void Sg_SetPause(signed char a0);
-int MsGetDamageLimit(int a0, int a1);
+void effect_limit_overlay_draw(void *, void *);
+int MsEffectLimitStart(int, int);
+int MsEffectLimitSync(int id);
 
 void effect_limit_overlay_init(void)
 {
-    D_01B081AC = 10;
-    D_01B081B0 = 0;
-    D_01B081B8 = 0;
-    D_01B081A8 = op_func_after_ot3d_set(func_01B00FF8, 0, 0, 0);
+    g_limit_fade_timer = 10;
+    g_limit_stage = LIMIT_WINDOW_FADES_IN;
+    g_framebuffer_captured = 0;
+    g_limit_draw_hook_id = op_func_after_ot3d_set(effect_limit_overlay_draw, 0, 0, 0);
 }
 
-void effect_limit_overlay_step(EffectScript *a0)
+void effect_limit_overlay_step(EffectScript *script)
 {
-    int ch = effect_target_get_chr_id(-1);
+    int chrId = effect_target_get_chr_id(-1);
 
-    switch (D_01B081B0) {
-    case 0:
-        if (--D_01B081AC <= 0) {
-            MsEffectLimitStart(ch, 0);
-            D_01B081B0 = 1;
+    switch (g_limit_stage) {
+    case LIMIT_WINDOW_FADES_IN:
+        if (--g_limit_fade_timer <= 0) {
+            MsEffectLimitStart(chrId, 0);
+            g_limit_stage = LIMIT_WINDOW_RUNS;
         }
         break;
-    case 1:
-        if (MsEffectLimitSync(ch) >= 0) {
-            D_01B081AC = 0;
-            D_01B081B0 = 2;
+    case LIMIT_WINDOW_RUNS:
+        if (MsEffectLimitSync(chrId) >= 0) {
+            g_limit_fade_timer = 0;
+            g_limit_stage = LIMIT_WINDOW_FADES_OUT;
         }
         break;
-    case 2:
-        if (++D_01B081AC >= 10) {
-            D_01B081B0 = 3;
-            a0->state = EFFECT_SCRIPT_RUNNING;
+    case LIMIT_WINDOW_FADES_OUT:
+        if (++g_limit_fade_timer >= 10) {
+            g_limit_stage = LIMIT_WINDOW_DONE;
+            script->state = EFFECT_SCRIPT_RUNNING;
         }
         break;
     }
@@ -54,7 +53,7 @@ void effect_limit_overlay_step(EffectScript *a0)
 void effect_limit_overlay_free(void)
 {
     Sg_SetPause(0);
-    op_func_after_ot3d_free(D_01B081A8);
-    D_01B081A8 = -1;
-    D_01B081B4 = MsGetDamageLimit(D_01B080D0, effect_target_get_chr_id(0));
+    op_func_after_ot3d_free(g_limit_draw_hook_id);
+    g_limit_draw_hook_id = -1;
+    g_limit_mode = MsGetDamageLimit(g_effect_id, effect_target_get_chr_id(0));
 }

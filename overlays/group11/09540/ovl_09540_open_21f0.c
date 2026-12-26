@@ -1,51 +1,41 @@
-/* Battle-effect overlay 09540: 0x01B021F0..0x01B0232C */
-#include "particle_runtime.h"
+/* Effect 09540 (the port of Kilika): starts one of the two water ripples, "s1_hamon" in the log texts. The first has
+ * a particle and a size of its own. */
+#include "looping_particle.h"
+#include "p8_api.h"
+#include "kilika_port_particles.h"
 
-extern HeapCfg *D_01B00AF4;
-extern HeapMgr D_01B00AF8;
-extern Slot80 D_01B01DB0[];
-extern float D_01B00710[][4];
-extern int D_01B01EB4;
-extern char D_01B03350[];
+extern Slot80 g_ripple_parts[];
+extern float g_ripple_pos_table[][4];
+extern int g_effect_frame;
+extern char g_msg_s1_hamon_init[];
 
-int func_01B02FE0(char *, ...);
-
-int func_01B021F0(void)
+int effect_unused_stub_return_1(void)
 {
     return 1;
 }
 
-int kilika_port_ripple_init(Slot80 *p)
+int kilika_port_ripple_init(Slot80 *part)
 {
-    int idx;
-    float s;
+    int index;
+    float scale;
 
-    func_01B02FE0(D_01B03350, D_01B01EB4);
-    idx = p - D_01B01DB0;
-    if (idx == 0) {
-        float one;
-        g_PppCurrentHeapMgr = &D_01B00AF8;
-        _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00AF4->parts, 0), 1);
-        s = 0.1875f;
-        one = 1.0f;
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = s;
-        p->pose.scale[3] = one;
+    effect_debug_log(g_msg_s1_hamon_init, g_effect_frame);
+    index = part - g_ripple_parts;
+    if (index == 0) {
+        StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, KILIKA_PORT_PARTICLE_RIPPLE_0);
+        scale = 0.1875f;
+        part->pose.scale[2] = part->pose.scale[1] = part->pose.scale[0] = scale;
+        part->pose.scale[3] = 1.0f;
     } else {
-        float one;
-        g_PppCurrentHeapMgr = &D_01B00AF8;
-        _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00AF4->parts, 1), 1);
-        s = 0.209500998f;
-        one = 1.0f;
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = s;
-        p->pose.scale[3] = one;
+        StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, KILIKA_PORT_PARTICLE_RIPPLE_1);
+        scale = 0.209501f;
+        part->pose.scale[2] = part->pose.scale[1] = part->pose.scale[0] = scale;
+        part->pose.scale[3] = 1.0f;
     }
-    p->pose.position.x = D_01B00710[idx][0];
-    p->pose.position.y = D_01B00710[idx][1];
-    p->pose.position.z = D_01B00710[idx][2];
-    p->pose.position.w = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
+    part->pose.position.x = g_ripple_pos_table[index][0];
+    part->pose.position.y = g_ripple_pos_table[index][1];
+    part->pose.position.z = g_ripple_pos_table[index][2];
+    part->pose.position.w = 1.0f;
+    SetPartAngles(part, 0, 0, 0);
     return 1;
 }

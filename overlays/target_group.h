@@ -12,7 +12,6 @@ typedef union {
 
 typedef struct {
     EgoChr character;
-    u8 pad9C[4];
     TargetDrawable drawable;
     EgoIVec rotation;
     EgoVec position;
@@ -39,7 +38,7 @@ typedef struct {
     int count;
     float f1714;
     u8 *ids;
-    int w171C;
+    int context;                /* of the arguments; only stored */
     int sourceId;
     u8 flags;
 } TargetGroup;

@@ -1,675 +1,382 @@
-#include "common.h"
-
+/* Effect 09230 (Blast Punch): Task that runs the scene, started by the container's init. 24 frames after the start it
+ * takes over one bone of the caster (0x63), and that part of the model flies spinning to the target. On arrival it
+ * starts the hit particle and applies the damage. When the caster's motion is over, the part spins back into its
+ * place on the caster. The flight and the bone override are the Ego nodes in the other files. */
+#include "ffx/oef2.h"
+#include "ego_init.h"
+#include "ego_objects.h"
+#include "ego_tgts.h"
 #include "ovl_resident.h"
-#include "externs.h"
-typedef struct
-{
-  u8 pad00[0x18];
-  u32 state;
-  u8 pad1C[0x10];
-  s32 timer;
-} State27D8;
-typedef struct
-{
-  void *w00;
-  State27D8 *st;
-} Ctx27D8;
-typedef struct
-{
-  u8 pad00[0x20];
-  float v[4];
-} VecNode27D8;
-typedef struct
-{
-  u8 pad00[0x20];
-  s32 a0;
-  s32 a1;
-  s32 a2;
-  s32 pad2C;
-  s32 w30;
-  s32 pad34;
-  s32 w38;
-  s32 w3C;
-  u8 pad40[0x10];
-} RotNode27D8;
-typedef struct
-{
-  u8 pad00[0x14C];
-  u8 enabled;
-  u8 pad14D[3];
-  void *w150;
-  s32 w154;
-  u8 pad158[0x9C];
-  s32 w1F4;
-} Trans27D8;
-typedef struct
-{
-  u8 pad00[0x50];
-  void *p50;
-  u8 pad54[0x94];
-  u32 flags;
-  u8 padEC[0x14];
-} Inst27D8;
-typedef struct
-{
-  u8 pad00[0x30];
-  float v30[4];
-  u8 pad40[4];
-  u8 b44;
-} Node1050;
-typedef struct
-{
-  u8 pad00[0x38];
-  s32 w38;
-  u8 pad3C[8];
-  float f44;
-  float f48;
-  float f4C;
-} Node1330;
-typedef union
-{
-  void *p;
-  s32 i;
-  float f;
-  u8 b[4];
-} Word27D8;
-typedef struct
-{
-  Word27D8 w[8];
-} Pkt27D8;
-extern s32 D_01B005F0;
-extern s32 D_01B005F4;
-extern s32 D_01B005F8;
-#define OVL_HI  ((u8 *) EE_ADDR(0x01B00000))
-#define OVL_HI1 ((u8 *) EE_ADDR(0x01B10000))
-extern u8 D_01B00720[];
-extern u8 D_01B00750[];
-extern u8 D_01B00780[];
-extern u8 D_01B007B0[];
-extern u8 D_01B009F8_11[] __asm__(OVERLAY_SYMBOL("D_01B009F8"));
-extern u8 D_01B106A0_11[] __asm__(OVERLAY_SYMBOL("D_01B106A0"));
-extern u8 D_01B00A18[];
-extern u8 D_01B00A50[];
-extern u8 D_01B00A88[];
-extern u8 D_01B00AC0[];
-extern VecNode27D8 D_01B010A0[2];
-extern VecNode27D8 D_01B01160[2];
-extern u8 D_01B011C0[];
-extern u8 D_01B01221;
-extern RotNode27D8 D_01B01230;
-extern RotNode27D8 D_01B01290[2];
-extern Trans27D8 D_01B01390;
-extern Trans27D8 D_01B01780;
-extern u8 D_01B018E0[];
-extern u8 D_01B018E0_a[] __asm__(OVERLAY_SYMBOL("D_01B018E0"));
-extern u8 D_01B018E0_b[] __asm__(OVERLAY_SYMBOL("D_01B018E0"));
-extern Trans27D8 D_01B01A30;
-extern Inst27D8 D_01B01C40[2];
-extern Inst27D8 D_01B01E40;
-extern Inst27D8 D_01B01F40;
-extern u8 D_01B106A0[];
-extern void *D_01B106CC;
-extern void Ch_CalcElement(void *);
-extern void MsEffectEndMotion(s32, s32);
-extern void EgoSpinVec_init(Pkt27D8 *);
-extern void EgoFixMat_init(Pkt27D8 *);
-extern void EgoFixMat_copy_from(Pkt27D8 *);
-extern void EgoOvrMat_init(Pkt27D8 *);
-extern void EgoOvrMat_cleanup(void **);
-extern void EgoNode_detach(void **);
-extern void EgoLookAng_init(Pkt27D8 *);
-extern void EgoGoTgt_init(Pkt27D8 *);
-extern void EgoTgts_init(Pkt27D8 *);
-extern void func_01B09188(Pkt27D8 *);
-extern void func_01B09658(Pkt27D8 *);
-extern void EgoBonePos_init(Pkt27D8 *);
-extern void func_01B0A678(Pkt27D8 *);
-extern void func_01B0B330(Pkt27D8 *);
-extern void func_01B0B380(void **);
-extern void func_01B0B428(void **);
-extern void func_01B0CBE8(Pkt27D8 *);
-extern void func_01B0DA60(Pkt27D8 *);
-extern void func_01B0DA98(Pkt27D8 *);
-extern void func_01B0E308(Pkt27D8 *);
-extern void func_01B0E358(void **);
-extern void EgoNdPart_free(void **);
-extern void EgoListItm_unlink(void **);
-void blast_punch_scene_task(Ctx27D8 *ctx)
-{
-    void *r2_18_1;
-    u8 *p_1000;
-    sptr r_2_1;
-    u8 *v1_hi;
-    uptr r_a0;
-    uptr r_a1;
-    uptr r_a2;
-    void *r_s1;
-    void *r_s5;
-  Pkt27D8 p;
-  void *d0;
-  void *d1;
-  void *d2;
-  void *d3;
-  void *d4;
-  void *d5;
-  void *d6;
-  void *d7;
-  void *d8;
-  void *d9;
-  State27D8 *st = ctx->st;
-  again:
-  switch (st->state)
-  {
-    case 0:
-      p.w[0].p = D_01B00AC0;
-      p.w[1].p = D_01B009D8;
-      p.w[2].i = D_01B005F4;
-      p.w[3].i = 0;
-      p.w[4].b[0] = 1;
-      EgoTgts_init(&p);
-      st->state = 10;
+#include "ego_chr_pos2.h"
+#include "ego_ovr_mat.h"
 
-    case 10:
-    {
-      u8 *p_9d8 = D_01B009D8;
-      VecNode27D8 *p_10a0 = &D_01B010A0[0];
-      VecNode27D8 *p_10d0 = p_10a0 + 1;
-      Trans27D8 *p_1780 = &D_01B01780;
-      RotNode27D8 *p_1230 = &D_01B01230;
-      Inst27D8 *p_1c40 = &D_01B01C40[0];
-      p.w[0].p = p_10d0;
-      p.w[1].p = p_9d8;
-      func_01B09188(&p);
-      p_10d0->v[2] = 0.0f;
-      p_10d0->v[0] = 1500.0f;
-      p_10d0->v[1] = 0.0f;
-      p_10d0->v[3] = 1.0f;
-      p.w[0].p = p_10a0;
-      p.w[1].p = p_9d8;
-      func_01B09188(&p);
-      p_10a0->v[0] = 1.0f;
-      p_10a0->v[1] = 1.0f;
-      p_10a0->v[2] = 1.0f;
-      p_10a0->v[3] = 0.03f;
-      p.w[0].p = p_1230;
-      p.w[1].p = p_9d8;
-      func_01B0A678(&p);
-      p_1230->a0 = 0;
-      p_1230->a1 = -0x4000;
-      p_1230->a2 = 0;
-      p.w[0].p = p_1780;
-      p.w[1].p = p_9d8;
-      p.w[2].p = p_10d0;
-      p.w[3].p = p_1230;
-      p.w[4].p = p_10a0;
-      func_01B0CBE8(&p);
-      p_1780->enabled = 1;
-      p_1780->w150 = MsGetChrHandle(D_01B005F8);
-      p_1780->w154 = 0x63;
-      p.w[0].p = p_1c40;
-      p.w[1].p = D_01B009F8;
-      p.w[2].p = p_1780;
-      p.w[3].p = D_01B106CC;
-      p.w[4].p = D_01B106A0;
-      p.w[5].i = 0;
-      func_01B0E308(&p);
-      p.w[0].p = D_01B00A50;
-      p.w[1].p = p_9d8;
-      p.w[2].p = p_1780;
-      p.w[3].p = D_01B00720;
-      p.w[4].i = D_01B005F0;
-      p.w[5].i = 0;
-      func_01B0DA98(&p);
-      p.w[0].p = D_01B00A50;
-      p.w[1].i = 0;
-      func_01B0DA60(&p);
-      st->timer = 0;
-      st->state++;
-      break;
+typedef struct {
+    EgoTask task;
+    u32 state;
+    u8 pad1C[0x10];
+    s32 timer;
+} BlastPunchScene;
+
+typedef struct {
+    EgoVec base;
+    EgoFloat4 targetPos;
+    u8 pad40[0x21];
+    u8 arrived;
+    u8 pad62[0xE];
+} EgoGoTgt;
+
+typedef struct {
+    EgoIVec base;
+    s32 w30;
+    s32 pad34;
+    s32 w38;
+    s32 w3C;
+    u8 pad40[0x10];
+} EgoSpinVec;
+
+typedef struct {
+    EgoNode node;
+    u8 pad1C[0x1C];
+    s32 w38;
+    u8 pad3C[8];
+    float f44;
+    float f48;
+    float f4C;
+} BlastPunchLookAng;
+
+extern struct Oef2Hdr *g_effect_oef2;
+extern s32 g_effect_id;
+extern s32 g_caster_id;
+extern EgoVec g_root_pos;
+extern EgoVec g_ego_unit_scale;
+extern EgoIVec g_root_rot;
+extern EgoStdMat g_root_mat;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern EgoSe g_fist_launch_se[3];
+extern EgoTgts g_target_group;
+extern EgoBonePos D_01B01000;
+extern EgoChrPos2 D_01B01050;
+extern EgoVec g_fist_bone_vecs[6];
+extern EgoGoTgt g_fist_flight;
+extern EgoIVec g_fist_bone_rot[2];
+extern EgoSpinVec g_fist_spins[2];
+extern BlastPunchLookAng D_01B01330;
+extern EgoStdMat g_fist_flight_part_mat[3];
+extern EgoBoneMat g_fist_bone_mat;
+extern EgoStdMat g_fist_bone_mat_copy;
+extern EgoOvrMat g_fist_override_mat;
+extern EgoNdPart g_arm_parts[2];
+extern EgoNdPart g_fist_flight_part;
+extern EgoNdPart g_hit_part;
+extern struct HeapMgr g_particle_heap_mgr;
+extern EgoPartRes *g_particle_cfg;
+
+extern void Ch_CalcElement(Chr *);
+extern void EgoSpinVec_init(void *);
+extern void EgoFixMat_init(void *);
+extern void EgoFixMat_copy_from(void *);
+extern void EgoOvrMat_init(void *);
+extern void EgoOvrMat_cleanup(void *);
+extern void EgoLookAng_init(void *);
+extern void EgoGoTgt_init(void *);
+
+static __inline__ void ego_fix_mat_init(EgoStdMat *mat, EgoNode *parent, EgoStdMat *src)
+{
+    struct { EgoStdMat *mat; EgoNode *parent; EgoStdMat *src; } m;
+    m.mat = mat;
+    m.parent = parent;
+    m.src = src;
+    EgoFixMat_init(&m);
+}
+
+static __inline__ void ego_fix_mat_copy_from(EgoStdMat *mat, EgoStdMat *src)
+{
+    struct { EgoStdMat *mat; EgoStdMat *src; } m;
+    m.src = src;
+    m.mat = mat;
+    EgoFixMat_copy_from(&m);
+}
+
+static __inline__ void ego_go_tgt_init(EgoGoTgt *obj, EgoNode *parent, EgoChr *target, float speed, float accel)
+{
+    struct { EgoGoTgt *obj; EgoNode *parent; EgoChr *target; float speed; float accel; } m;
+    m.obj = obj;
+    m.parent = parent;
+    m.target = target;
+    m.speed = speed;
+    m.accel = accel;
+    EgoGoTgt_init(&m);
+}
+
+static __inline__ void ego_spin_vec_init(EgoSpinVec *obj, EgoNode *parent)
+{
+    struct { EgoSpinVec *obj; EgoNode *parent; } m;
+    m.obj = obj;
+    m.parent = parent;
+    EgoSpinVec_init(&m);
+}
+
+static __inline__ void ego_ovr_mat_init(EgoOvrMat *mat, EgoNode *parent, EgoVec *pos, EgoIVec *rot, EgoVec *scale,
+                                        Chr *chr, int bone, int mode)
+{
+    struct {
+        EgoOvrMat *mat;
+        EgoNode *parent;
+        EgoVec *pos;
+        EgoIVec *rot;
+        EgoVec *scale;
+        Chr *chr;
+        int bone;
+        int mode;
+    } m;
+    m.mat = mat;
+    m.parent = parent;
+    m.pos = pos;
+    m.rot = rot;
+    m.scale = scale;
+    m.chr = chr;
+    m.bone = bone;
+    m.mode = mode;
+    EgoOvrMat_init(&m);
+}
+
+static __inline__ void ego_ovr_mat_cleanup(EgoOvrMat *mat)
+{
+    EgoOvrMat *m = mat;
+    EgoOvrMat_cleanup(&m);
+}
+
+static __inline__ void ego_chr_pos2_init(EgoChrPos2 *pos, EgoNode *parent, EgoChr *chr)
+{
+    EgoChrPos2Init m;
+    m.obj = pos;
+    m.parent = parent;
+    m.chr = chr;
+    EgoChrPos2_init(&m);
+}
+
+static __inline__ void ego_look_ang_init(BlastPunchLookAng *ang, EgoIVec *rot, EgoChrPos2 *from, EgoBonePos *to)
+{
+    struct { BlastPunchLookAng *ang; EgoIVec *rot; EgoChrPos2 *from; EgoBonePos *to; } m;
+    m.ang = ang;
+    m.rot = rot;
+    m.from = from;
+    m.to = to;
+    EgoLookAng_init(&m);
+}
+
+void blast_punch_scene_task(EgoTaskCall *ctx)
+{
+    BlastPunchScene *st = ctx->context;
+
+again:
+    switch (st->state) {
+    case 0:
+        ego_tgts_init(&g_target_group, &g_scene_root, g_effect_id, 0, 1);
+        st->state = 10;
+        /* fallthrough */
+
+    case 10: {
+        EgoVec *scale = &g_fist_bone_vecs[0];
+        EgoVec *pos = &g_fist_bone_vecs[1];
+        EgoBoneMat *boneMat = &g_fist_bone_mat;
+        EgoIVec *rot = &g_fist_bone_rot[0];
+        EgoNdPart *part = &g_arm_parts[0];
+
+        ego_vec_init(pos, &g_scene_root);
+        pos->v.z = 0.0f;
+        pos->v.x = 1500.0f;
+        pos->v.y = 0.0f;
+        pos->v.w = 1.0f;
+        ego_vec_init(scale, &g_scene_root);
+        scale->v.x = 1.0f;
+        scale->v.y = 1.0f;
+        scale->v.z = 1.0f;
+        scale->v.w = 0.03f;
+        ego_ivec_init(rot, &g_scene_root);
+        rot->v.x = 0;
+        rot->v.y = -0x4000;
+        rot->v.z = 0;
+        ego_bone_mat_init(boneMat, &g_scene_root, pos, rot, scale);
+        boneMat->base.order = 1;
+        boneMat->chr = (sptr)MsGetChrHandle(g_caster_id);
+        boneMat->bone = 0x63;
+        ego_part_init(part, &g_effect_root, &boneMat->base, g_particle_cfg, &g_particle_heap_mgr, 0);
+        ego_se_init(&g_fist_launch_se[1], &g_scene_root, &boneMat->base, &g_root_pos, g_effect_oef2, 0);
+        ego_se_start(&g_fist_launch_se[1], 0);
+        st->timer = 0;
+        st->state++;
+        break;
     }
 
     case 11:
-    {
-      u8 *p_11c0;
-      u8 *p_9d8;
-      VecNode27D8 *p_1100;
-      Trans27D8 *p_1390;
-      Inst27D8 *p_1d40;
-      RotNode27D8 *p_1290;
-      void *s2_720;
-      u8 *s0_a18;
-      if (st->timer < 24)
-      {
+        if (st->timer >= 24) {
+            EgoGoTgt *goTgt = &g_fist_flight;
+            EgoBoneMat *boneMat = &g_fist_bone_mat;
+            EgoStdMat *fixMat = &g_fist_bone_mat_copy;
+            EgoNdPart *part1;
+            EgoNdPart *part0;
+
+            MsEffectSetMotion(g_caster_id, 0xBA);
+            part1 = &g_arm_parts[1];
+            ego_fix_mat_init(fixMat, &g_scene_root, &boneMat->base);
+            part0 = &g_arm_parts[0];
+            ego_part_init(part1, &g_effect_root, fixMat, g_particle_cfg, &g_particle_heap_mgr, 3);
+            part0->transform = fixMat;
+            {
+                EgoTgts *tgts = &g_target_group;
+                EgoVec *scale = &g_fist_bone_vecs[2];
+                EgoSpinVec *spin1 = &g_fist_spins[1];
+                EgoSpinVec *spin0 = &g_fist_spins[0];
+                EgoStdMat *mat = &g_fist_flight_part_mat[0];
+                EgoOvrMat *ovrMat = &g_fist_override_mat;
+                EgoNdPart *part2 = &g_fist_flight_part;
+
+                ego_go_tgt_init(goTgt, &g_scene_root, &tgts->chrs[0], 10.0f, 0.5f);
+                sceVu0CopyVector(&goTgt->targetPos, &boneMat->base.mA0[3]);
+                ego_spin_vec_init(spin0, &g_scene_root);
+                spin0->w30 = 0x1555;
+                ego_ovr_mat_init(ovrMat, &g_scene_root, &goTgt->base, &spin0->base, &g_ego_unit_scale,
+                                 MsGetChrHandle(g_caster_id), 0x63, 0);
+                ovrMat->base.order = 1;
+                ego_vec_init(scale, &g_scene_root);
+                scale->v.x = 1.0f;
+                scale->v.y = 1.0f;
+                scale->v.z = 1.0f;
+                scale->v.w = 0.05f;
+                ego_spin_vec_init(spin1, &g_scene_root);
+                spin1->base.v.y = -0x4000;
+                spin1->w38 = spin0->w30;
+                ego_std_mat_init(mat, &g_scene_root, &ovrMat->base, &g_root_pos, &spin1->base, scale);
+                ego_part_init(part2, &g_effect_root, mat, g_particle_cfg, &g_particle_heap_mgr, 2);
+                ego_se_init(&g_fist_launch_se[0], &g_scene_root, fixMat, &g_root_pos, g_effect_oef2, 2);
+                ego_se_start(&g_fist_launch_se[0], 0);
+            }
+            st->state = 20;
+        }
         break;
-      }
-      {
-        s32 id;
-        v1_hi = OVL_HI;
-        p_11c0 = D_01B011C0;
-        r2_18_1 = &D_01B01780;
-        id = *(s32 *) (v1_hi + 0x5F8);
-        MsEffectSetMotion(id, 0xBA);
-      }
-      {
-        u8 *v0_18e0;
-        p_9d8 = D_01B009D8;
-        v0_18e0 = D_01B018E0_a;
-        p_1d40 = &D_01B01C40[1];
-        *((void * volatile *) (&p.w[2].p)) = r2_18_1;
-        *((void * volatile *) (&p.w[0].p)) = v0_18e0;
-        {
-          Pkt27D8 *a0r = &p;
-          p.w[1].p = p_9d8;
-          EgoFixMat_init(a0r);
-        }
-        p_1000 = (u8 *) (p_1d40 - 1);
-        {
-          Pkt27D8 *a0r = &p;
-          v1_hi = D_01B106CC;
-          p.w[0].p = p_1d40;
-          r_2_1 = 3;
-          p.w[3].p = v1_hi;
-          p.w[5].i = r_2_1;
-          v1_hi = D_01B009F8_11;
-          p.w[1].p = v1_hi;
-          r_2_1 = (sptr) D_01B018E0;
-          p.w[2].p = (void *) r_2_1;
-          v1_hi = D_01B106A0_11;
-          p.w[4].p = v1_hi;
-          func_01B0E308(a0r);
-        }
-      }
-      {
-        u8 *v0_ac0 = OVL_HI;
-        float f0_10;
-        float f1_05;
-        v1_hi = OVL_HI;
-        f0_10 = 10.0f;
-        v0_ac0 = v0_ac0 + 0xAC0;
-        do {
-          f1_05 = 0.5f;
-          v1_hi = v1_hi + 0x18E0;
-          ((Inst27D8 *) p_1000)->p50 = v1_hi;
-          v0_ac0 = v0_ac0 + 0x20;
-          p_1100 = (VecNode27D8 *) OVL_HI;
-          r_s1 = OVL_HI;
-          p_1390 = (Trans27D8 *) OVL_HI;
-          r_s5 = OVL_HI;
-          p_1100 = (VecNode27D8 *) (((u8 *) p_1100) + 0x1100);
-          r_s1 = ((u8 *) r_s1) + 0x12E0;
-          r_s5 = ((u8 *) r_s5) + 0x1A30;
-          p_1390 = (Trans27D8 *) (((u8 *) p_1390) + 0x1390);
-        } while (0);
-        *((void * volatile *) (&p.w[2].p)) = v0_ac0;
-        {
-          Pkt27D8 *a0r = &p;
-          *((volatile float *) (&p.w[3].f)) = f0_10;
-          p_1290 = ((RotNode27D8 *) r_s1) - 1;
-          *((volatile float *) (&p.w[4].f)) = f1_05;
-          *((void * volatile *) (&p.w[0].p)) = p_11c0;
-          p.w[1].p = p_9d8;
-          EgoGoTgt_init(a0r);
-        }
-      }
-      sceVu0CopyVector(p_11c0 + 0x30, ((u8 *) r2_18_1) + 0xD0);
-      p.w[0].p = p_1290;
-      p.w[1].p = p_9d8;
-      EgoSpinVec_init(&p);
-      {
-        s32 id = D_01B005F8;
-        void *r;
-        p_1290->w30 = 0x1555;
-        r = MsGetChrHandle(id);
-        p.w[0].p = r_s5;
-        p.w[1].p = p_9d8;
-        p.w[2].p = p_11c0;
-        p.w[4].p = D_01B00750;
-        *((void * volatile *) (&p.w[5].p)) = r;
-        p.w[3].p = p_1290;
-        p.w[6].i = 0x63;
-        p.w[7].i = 0;
-        EgoOvrMat_init(&p);
-      }
-      p.w[0].p = p_1100;
-      ((Trans27D8 *) r_s5)->enabled = 1;
-      p.w[1].p = p_9d8;
-      func_01B09188(&p);
-      p_1100->v[0] = 1.0f;
-      p_1100->v[1] = 1.0f;
-      p_1100->v[2] = 1.0f;
-      p_1100->v[3] = 0.05f;
-      p.w[0].p = r_s1;
-      p.w[1].p = p_9d8;
-      EgoSpinVec_init(&p);
-      {
-        s32 v1_w30 = p_1290->w30;
-        ((RotNode27D8 *) r_s1)->a1 = -0x4000;
-        ((RotNode27D8 *) r_s1)->w38 = v1_w30;
-        s2_720 = D_01B00720;
-        p.w[5].p = p_1100;
-        p.w[2].p = r_s5;
-        p.w[4].p = r_s1;
-        p.w[0].p = p_1390;
-        p.w[1].p = p_9d8;
-        p.w[3].p = s2_720;
-        func_01B0B330(&p);
-      }
-      {
-        r_a0 = (uptr) &p;
-        r_2_1 = (sptr) D_01B106CC;
-        v1_hi = (u8 *) &D_01B01E40;
-        p.w[2].p = p_1390;
-        p.w[3].p = (void *) r_2_1;
-        p.w[0].p = v1_hi;
-        p.w[4].p = D_01B106A0;
-        p.w[1].p = D_01B009F8;
-        v1_hi = (u8 *) 2;
-        p.w[5].p = v1_hi;
-        func_01B0E308((Pkt27D8 *) r_a0);
-      }
-      {
-        u8 *s0_a18_loc = D_01B00A18;
-        s32 v1_5f0 = D_01B005F0;
-        r_2_1 = (sptr) D_01B018E0_b;
-        p.w[1].p = p_9d8;
-        p.w[4].i = v1_5f0;
-        {
-          Pkt27D8 *a0r = &p;
-          v1_hi = (u8 *) 2;
-          p.w[2].p = (void *) r_2_1;
-          p.w[3].p = s2_720;
-          p.w[5].p = v1_hi;
-          p.w[0].p = s0_a18_loc;
-          func_01B0DA98(a0r);
-        }
-        p.w[0].p = s0_a18_loc;
-        p.w[1].i = 0;
-        func_01B0DA60(&p);
-      }
-      st->state = 20;
-      break;
-    }
 
     case 20:
-    {
-      u8 *p_ac0;
-      Node1330 *p_1330;
-      u8 *p_1260;
-      Trans27D8 *p_14e0;
-      Node1050 *p_1050;
-      u8 *p_9d8;
-      if (!D_01B01221)
-      {
+        if (g_fist_flight.arrived) {
+            EgoTgts *tgts = &g_target_group;
+            BlastPunchLookAng *lookAng = &D_01B01330;
+            EgoIVec *rot = &g_fist_bone_rot[1];
+            EgoStdMat *mat = &g_fist_flight_part_mat[1];
+            EgoVec *scale = &g_fist_bone_vecs[3];
+            EgoChrPos2 *chrPos = &D_01B01050;
+            EgoBonePos *bonePos = &D_01B01000;
+            EgoNdPart *part = &g_hit_part;
+
+            ego_bone_pos_init(bonePos, &g_scene_root, MsGetChrHandle(g_caster_id), 0x63);
+            ego_chr_pos2_init(chrPos, &g_scene_root, &tgts->chrs[0]);
+            chrPos->mode = 3;
+            ego_ivec_init(rot, &g_scene_root);
+            ego_look_ang_init(lookAng, rot, chrPos, bonePos);
+            lookAng->w38 = -0x4000;
+            lookAng->f48 = 1.0f;
+            lookAng->f4C = 1.0f;
+            lookAng->f44 = 1.0f;
+            ego_vec_init(scale, &g_scene_root);
+            scale->v.x = 1.0f;
+            scale->v.y = 1.0f;
+            scale->v.z = 1.0f;
+            scale->v.w = 0.05f;
+            ego_std_mat_init(mat, &g_scene_root, &g_root_mat, &chrPos->base, rot, scale);
+            mat->order = 1;
+            ego_part_init(part, &g_effect_root, mat, g_particle_cfg, &g_particle_heap_mgr, 1);
+            MsSetDamage(g_caster_id, -5, 0);
+            st->timer = 0;
+            st->state++;
+        }
         break;
-      }
-      {
-        float f20_1;
-        s32 id;
-        void *r;
-        v1_hi = OVL_HI;
-        p_ac0 = OVL_HI;
-        p_1330 = (Node1330 *) OVL_HI;
-        p_1260 = OVL_HI;
-        p_14e0 = (Trans27D8 *) OVL_HI;
-        r2_18_1 = OVL_HI;
-        p_1050 = (Node1050 *) OVL_HI;
-        p_1000 = OVL_HI;
-        id = *(s32 *) (v1_hi + 0x5F8);
-        r2_18_1 = ((u8 *) r2_18_1) + 0x1130;
-        p_1330 = (Node1330 *) (((u8 *) p_1330) + 0x1330);
-        p_1050 = (Node1050 *) (((u8 *) p_1050) + 0x1050);
-        p_1260 = p_1260 + 0x1260;
-        p_14e0 = (Trans27D8 *) (((u8 *) p_14e0) + 0x14E0);
-        p_1000 = p_1000 + 0x1000;
-        p_ac0 = p_ac0 + 0xAC0;
-        r = MsGetChrHandle(id);
-        f20_1 = 1.0f;
-        {
-          s32 v1_99;
-          p_9d8 = D_01B009D8;
-          v1_99 = 0x63;
-          *((void **) (&p.w[2].p)) = r;
-          {
-            Pkt27D8 *a0r = &p;
-            *((s32 *) (&p.w[3].i)) = v1_99;
-            *((void **) (&p.w[0].p)) = p_1000;
-            p.w[1].p = p_9d8;
-            EgoBonePos_init(a0r);
-          }
-        }
-        p.w[0].p = p_1050;
-        p.w[2].p = p_ac0 + 0x20;
-        p.w[1].p = p_9d8;
-        func_01B09658(&p);
-        {
-          u8 v0_3 = 3;
-          Pkt27D8 *a0r;
-          p.w[0].p = p_1260;
-          p_1050->b44 = v0_3;
-          a0r = &p;
-          p.w[1].p = p_9d8;
-          func_01B0A678(a0r);
-        }
-        p.w[0].p = p_1330;
-        p.w[1].p = p_1260;
-        p.w[2].p = p_1050;
-        p.w[3].p = p_1000;
-        EgoLookAng_init(&p);
-        p_1330->w38 = -0x4000;
-        p_1330->f48 = f20_1;
-        p_1330->f4C = f20_1;
-        p_1330->f44 = f20_1;
-        p.w[0].p = r2_18_1;
-        p.w[1].p = p_9d8;
-        func_01B09188(&p);
-        ((VecNode27D8 *) r2_18_1)->v[2] = f20_1;
-        ((VecNode27D8 *) r2_18_1)->v[3] = 0.05f;
-        p.w[1].p = p_9d8;
-        p.w[2].p = D_01B007B0;
-        p.w[3].p = p_1050;
-        p.w[4].p = p_1260;
-        p.w[5].p = r2_18_1;
-        ((VecNode27D8 *) r2_18_1)->v[1] = f20_1;
-        ((VecNode27D8 *) r2_18_1)->v[0] = f20_1;
-        p.w[0].p = p_14e0;
-        func_01B0B330(&p);
-        {
-          void *a3_cc = D_01B106CC;
-          void *v1_9f8 = OVL_HI;
-          r_a1 = (uptr) OVL_HI1;
-          {
-            u8 v0_1 = 1;
-            p_14e0->enabled = v0_1;
-            v1_9f8 = ((u8 *) v1_9f8) + 0x9F8;
-          }
-          r_a1 = r_a1 + 0x6A0;
-          {
-            void *v0_1f40 = &D_01B01F40;
-            Pkt27D8 *a0r = &p;
-            r_a2 = 1;
-            p.w[0].p = v0_1f40;
-            p.w[1].p = v1_9f8;
-            p.w[2].p = p_14e0;
-            p.w[3].p = a3_cc;
-            p.w[4].p = (void *) r_a1;
-            p.w[5].i = (s32) r_a2;
-            func_01B0E308(a0r);
-          }
-        }
-      }
-      {
-        s32 id;
-        id = D_01B005F8;
-        {
-          s32 a1_m5 = -5;
-          MsSetDamage(id, a1_m5, 0);
-        }
-      }
-      {
-        u32 s = st->state;
-        st->timer = 0;
-        st->state = s + 1;
-      }
-      break;
-    }
 
     case 21:
-      if (MsEffectCheckMotion(D_01B005F8))
-    {
-      st->state = 30;
-      goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
-    }
-      break;
-
-    case 30:
-    {
-      Trans27D8 *p_1390 = &D_01B01390;
-      Inst27D8 *p_1e40 = &D_01B01E40;
-      Trans27D8 *p_1a30;
-      d0 = p_1390;
-      func_01B0B428(&d0);
-      d1 = p_1390;
-      func_01B0B380(&d1);
-      p_1a30 = &D_01B01A30;
-      if (!(p_1e40->flags & 4))
-      {
-        d2 = p_1e40;
-        EgoNdPart_free(&d2);
-      }
-      d3 = p_1e40;
-      func_01B0E358(&d3);
-      d4 = p_1a30;
-      EgoNode_detach(&d4);
-      d5 = p_1a30;
-      EgoOvrMat_cleanup(&d5);
-      MsEffectEndMotion(D_01B005F8, 0);
-      st->timer = 0;
-      st->state++;
-    }
-
-    case 31:
-    {
-      VecNode27D8 *p_1160 = &D_01B01160[0];
-      u8 *p_9d8 = D_01B009D8;
-      RotNode27D8 *p_1290 = &D_01B01290[0];
-      Trans27D8 *p_1a30 = &D_01B01A30;
-      p.w[0].p = p_1160;
-      p.w[1].p = p_9d8;
-      func_01B09188(&p);
-      p_1160->v[0] = 0.05f;
-      p_1160->v[2] = 0.012f;
-      p_1160->v[3] = 1.0f;
-      p_1160->v[1] = 0.0f;
-      Ch_CalcElement(MsGetChrHandle(D_01B005F8));
-      {
-        void *r = MsGetChrHandle(D_01B005F8);
-        p.w[1].p = p_9d8;
-        p.w[2].p = p_1160;
-        p.w[4].p = D_01B00750;
-        p.w[5].p = r;
-        p.w[6].i = 0x63;
-        p.w[0].p = p_1a30;
-        p.w[3].p = p_1290;
-        p.w[7].i = 0;
-        EgoOvrMat_init(&p);
-      }
-      {
-        s32 one = 1;
-        r_2_1 = -0xB6;
-        p_1a30->w1F4 = one;
-        r_a2 = 1;
-        r_a0 = 0xAAAB;
-        p_1290->w3C = r_2_1;
-        p_1a30->enabled = (u8) r_a2;
-        r_a1 = 0xCCC;
-        p_1290->w30 = (s32) r_a1;
-        p_1290->a0 = (s32) r_a0;
-        st->timer = 0;
-        {
-          s32 s = st->state;
-          st->state = s + 1;
+        if (MsEffectCheckMotion(g_caster_id)) {
+            st->state = 30;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
-      }
-      break;
+        break;
+
+    case 30: {
+        EgoStdMat *mat = &g_fist_flight_part_mat[0];
+        EgoNdPart *part = &g_fist_flight_part;
+        EgoOvrMat *ovrMat = &g_fist_override_mat;
+
+        ego_std_mat_detach(mat);
+        ego_std_mat_free(mat);
+        if (!(part->flags & 4)) {
+            ego_part_free(part);
+        }
+        ego_part_stop(part);
+        ego_node_detach(&ovrMat->base.node);
+        ego_ovr_mat_cleanup(ovrMat);
+        MsEffectEndMotion(g_caster_id, 0);
+        st->timer = 0;
+        st->state++;
+        /* fallthrough */
     }
 
-    case 32:
-    {
-      VecNode27D8 *p_1160 = &D_01B01160[0];
-      if (p_1160->v[0] <= 0.0f)
-      {
-        void *v0_1780 = &D_01B01780;
-        Trans27D8 *p_1a30;
-        u8 *p_9d8;
-        void *v0_780;
-        r_s1 = D_01B018E0;
-        p_1a30 = (Trans27D8 *) OVL_HI;
-        r2_18_1 = (Inst27D8 *) OVL_HI;
-        r_s5 = OVL_HI;
-        p_1160++;
-        r_s5 = ((u8 *) r_s5) + 0x1630;
-        p_1a30 = (Trans27D8 *) (((u8 *) p_1a30) + 0x1A30);
-        r2_18_1 = (Inst27D8 *) (((u8 *) r2_18_1) + 0x1D40);
-        p.w[1].p = v0_1780;
-        p.w[0].p = r_s1;
-        EgoFixMat_copy_from(&p);
-        p.w[0].p = p_1160;
-        p_9d8 = D_01B009D8;
-        p.w[1].p = p_9d8;
-        func_01B09188(&p);
-        v0_780 = D_01B00780;
-        p_1160->v[2] = 1.0f;
-        p_1160->v[3] = 5.0f;
-        p_1000 = D_01B00720;
-        p.w[5].p = p_1160;
-        p.w[2].p = r_s1;
-        p.w[4].p = v0_780;
-        p_1160->v[1] = 1.0f;
-        p_1160->v[0] = 1.0f;
-        p.w[0].p = r_s5;
-        p.w[1].p = p_9d8;
-        p.w[3].p = p_1000;
-        func_01B0B330(&p);
-        d6 = r2_18_1;
-        func_01B0E358(&d6);
-        p.w[0].p = r2_18_1;
-        p.w[1].p = D_01B009F8;
-        p.w[2].p = r_s5;
-        p.w[3].p = D_01B106CC;
-        p.w[4].p = D_01B106A0;
-        p.w[5].i = 4;
-        func_01B0E308(&p);
-        d7 = p_1a30;
-        EgoNode_detach(&d7);
-        d8 = p_1a30;
-        EgoOvrMat_cleanup(&d8);
-        p.w[0].p = D_01B00A88;
-        p.w[1].p = p_9d8;
-        p.w[2].p = r_s5;
-        p.w[3].p = p_1000;
-        p.w[4].i = D_01B005F0;
-        p.w[5].i = 1;
-        func_01B0DA98(&p);
-        p.w[0].p = D_01B00A88;
-        p.w[1].i = 0;
-        func_01B0DA60(&p);
-        st->state = 10000;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
-      }
-      p_1160->v[0] -= 0.005f;
-      break;
+    case 31: {
+        EgoVec *pos = &g_fist_bone_vecs[4];
+        EgoSpinVec *spin = &g_fist_spins[0];
+        EgoOvrMat *ovrMat = &g_fist_override_mat;
+
+        ego_vec_init(pos, &g_scene_root);
+        pos->v.x = 0.05f;
+        pos->v.y = 0.0f;
+        pos->v.z = 0.012f;
+        pos->v.w = 1.0f;
+        Ch_CalcElement(MsGetChrHandle(g_caster_id));
+        ego_ovr_mat_init(ovrMat, &g_scene_root, pos, &spin->base, &g_ego_unit_scale,
+                         MsGetChrHandle(g_caster_id), 0x63, 0);
+        ovrMat->base.order = 1;
+        ovrMat->relative = 1;
+        spin->base.v.x = 0xAAAB;
+        spin->w30 = 0xCCC;
+        spin->w3C = -0xB6;
+        st->timer = 0;
+        st->state++;
+        break;
+    }
+
+    case 32: {
+        EgoVec *pos = &g_fist_bone_vecs[4];
+        if (pos->v.x <= 0.0f) {
+            EgoVec *scale = &g_fist_bone_vecs[5];
+            EgoOvrMat *ovrMat = &g_fist_override_mat;
+            EgoNdPart *part = &g_arm_parts[1];
+            EgoStdMat *mat = &g_fist_flight_part_mat[2];
+            EgoStdMat *srcMat = &g_fist_bone_mat.base;
+            EgoStdMat *fixMat = &g_fist_bone_mat_copy;
+
+            ego_fix_mat_copy_from(fixMat, srcMat);
+            ego_vec_init(scale, &g_scene_root);
+            scale->v.x = 1.0f;
+            scale->v.y = 1.0f;
+            scale->v.z = 1.0f;
+            scale->v.w = 5.0f;
+            ego_std_mat_init(mat, &g_scene_root, fixMat, &g_root_pos, &g_root_rot, scale);
+            ego_part_stop(part);
+            ego_part_init(part, &g_effect_root, mat, g_particle_cfg, &g_particle_heap_mgr, 4);
+            ego_node_detach(&ovrMat->base.node);
+            ego_ovr_mat_cleanup(ovrMat);
+            ego_se_init(&g_fist_launch_se[2], &g_scene_root, mat, &g_root_pos, g_effect_oef2, 1);
+            ego_se_start(&g_fist_launch_se[2], 0);
+            st->state = 10000;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
+        }
+        pos->v.x -= 0.005f;
+        break;
     }
 
     case 10000:
-      if (st->timer < 60)
-    {
-      break;
+        if (st->timer < 60) {
+            break;
+        }
+        ego_task_unlink(ctx->task);
+        break;
     }
-      d9 = ctx->w00;
-      EgoListItm_unlink(&d9);
-      break;
 
-  }
-
-  st->timer++;
+    st->timer++;
 }

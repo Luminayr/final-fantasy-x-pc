@@ -1,4 +1,8 @@
 /* tu_197 0x1ce8e0-0x1d00d8: low; ~Ms (config/tu_map.tsv) */
+/* Common battle effects, those that need no overlay of their own. It loads the resident effect data file and starts
+ * effects from it: status effects, Reflect, critical hit, steal, casting, guard, death, and the elements of a weapon.
+ * MsStatusEffectCheck compares the statuses of a character with the running effects, switches effects on or off, and
+ * sets the status color of the model. A small first part serves the overlays with target flags and cameras. */
 #include "common.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
@@ -34,22 +38,22 @@ s8 MsGetAnimaChainOff(void) {
 void MsEffectCameraClearHandles(void) {
     int i;
     for (i = 7; i >= 0; i--) {
-        D_003172F0.f195C[i] = 0;
+        btl.effectCameras[i] = 0;
     }
 }
 
 void MsEffectCameraEnd(int flag) {
     int i;
     for (i = 0; i < 8; i++) {
-        if (D_003172F0.f195C[i] != 0) {
-            MsCameraFree(D_003172F0.f195C[i]);
-            D_003172F0.f195C[i] = 0;
+        if (btl.effectCameras[i] != 0) {
+            MsCameraFree(btl.effectCameras[i]);
+            btl.effectCameras[i] = 0;
         }
     }
     if (flag == 0) {
-        if (D_003172F0.battlePhase != 0) {
-            if (D_003172F0.f1753 != 0) {
-                D_003172F0.f1753 = 0;
+        if (btl.battlePhase != 0) {
+            if (btl.commandEndPending != 0) {
+                btl.commandEndPending = 0;
                 MsAtelRequestCamera(0, 0, 0x1C, 0xFFFF, 1, 1, 0, 0);
             }
         }
@@ -59,11 +63,11 @@ void MsEffectCameraEnd(int flag) {
 int MsEffectCameraGet(int a, u32 idx, int c) {
     int r = 0;
     if (idx < 8) {
-        GameState *g = &D_003172F0;
-        r = g->f195C[idx];
+        GameState *g = &btl;
+        r = g->effectCameras[idx];
         if (r == 0) {
             r = MsCameraGet(a, idx, c);
-            g->f195C[idx] = r;
+            g->effectCameras[idx] = r;
         }
     }
     return r;
@@ -79,7 +83,7 @@ void MsEffectForceFree(int a) {
     } else {
         FlushCache(0);
         EE_PROTO(int (*)(int), FlushCache)(2);
-        (*(void (**)(int))EE_ADDR(0x1B00020))(g_MsEventEffectId); /* DEBT(CAST): indirect call through fixed vector */
+        ((BattleEffectOverlay *)EE_ADDR(0x01B00000))->callbacks20[0].withEffectId(g_MsEventEffectId);
     }
 }
 
@@ -114,7 +118,7 @@ int MsEtEffectNumber(BattleStatusEffect *p, int n) {
 
 void MsEtEffectInit(void) {
     int r = MsEtEffectNumber(g_StatusTable, 0);
-    r = MsEtEffectNumber(D_0031FA50.timed, r);
+    r = MsEtEffectNumber(g_BtlEffectTables.timed, r);
     MsEtEffectNumber(g_StatusTable2, r);
 }
 
@@ -131,7 +135,7 @@ void MsEtEffectReadTex(void) {
     buf = user_malloc(size, 5, g_MsEtEffectTexMemLabel, -1);
     GetCD()->readFile(6, buf, 0, 0);
     GetCD()->f8(0);
-    EE_PROTO(void (*)(void *), func_002D0938)(EE_ONLY(buf)); /* DEBT(TYPE): called with the buffer although defined without parameters */
+    op_et_battle_tex_load(buf);
     user_free(buf, 5);
 }
 
@@ -179,13 +183,13 @@ void MsStatusEffect(int id, BtlChr *c, BattleStatusEffect *e, int on, s32 *w) {
                 u8 b;
                 eff = MsGetEffID(c->statusEffectSerial, 3, id);
                 c->statusEffectSerial++;
-                if (D_003172F0.f20FE != 0) {
+                if (btl.underwater != 0) {
                     b = e->alternateId;
                 } else {
                     b = e->effectId;
                 }
                 if ((flags & BTL_SKIP_EFFECT) == 0) {
-                    op_et_eff(D_003172F0.battleEffect, 0, b, eff);
+                    op_et_eff(btl.battleEffect, 0, b, eff);
                     w[k] = eff;
                 }
             }
@@ -211,14 +215,14 @@ int MsStatusEffectReflect(int id) {
 }
 
 u32 MsEtEffectEncount(int a, u32 v) {
-    GameState *g = &D_003172F0;
+    GameState *g = &btl;
     u32 r = 0;
-    if (g->f1754 == 0) {
+    if (g->encountEffectKey == 0) {
         MsRegSEplay2(0xFF, v);
-        r = MsGetEffID(g->f1758, 10, 0);
-        g->f1758++;
+        r = MsGetEffID(g->encountEffectSerial, 10, 0);
+        g->encountEffectSerial++;
         op_et_encount_effect_on(a, r);
-        g->f1754 = r;
+        g->encountEffectKey = r;
     }
     return r;
 }
@@ -243,8 +247,8 @@ void MsStatusEffectCheck(int id) {
             MsStatusEffect(id, c, &g_StatusTable[i], (c->params.statusFlags >> i) & 1, c->statusEffects);
         }
         b = c->params.statusTurns;
-        for (i = 0; i < 13; i++) {
-            MsStatusEffect(id, c, &D_0031FA50.timed[i], b[i], c->statusEffects);
+        for (i = 0; i < BTL_TIMED_COUNT; i++) {
+            MsStatusEffect(id, c, &g_BtlEffectTables.timed[i], b[i], c->statusEffects);
         }
         for (i = 0; i < 16; i++) {
             MsStatusEffect(id, c, &g_StatusTable2[i], (c->params.statusFlags2 >> i) & 1, c->statusEffects);
@@ -342,7 +346,7 @@ int MsStatusEffectClear(int id) {
 
 int MsSetChrEffect8(int a, int b, int c, int unused) {
     if (MsSetChrEffect(a, b, 8, c, 1) != 0) {
-        MsGetChr(a)->fAD3++;
+        MsGetChr(a)->hitEffectCount++;
         return 1;
     }
     return 0;
@@ -354,7 +358,7 @@ int MsSetCommonEffect7(int id, int a, int b) {
     u32 v = MsGetEffID(c->sharedEffectSerial, 7, id);
     c->sharedEffectSerial = c->sharedEffectSerial + 1;
     if (op_et_eff(g_BtlEffectData, a, b, v) > 0) {
-        c->fAD2++;
+        c->normalEffectCount++;
         r = 1;
     }
     return r;
@@ -366,7 +370,7 @@ int MsSetCommonEffect8(int id, int a, int b) {
     u32 v = MsGetEffID(c->sharedEffectSerial, 8, id);
     c->sharedEffectSerial = c->sharedEffectSerial + 1;
     if (op_et_eff(g_BtlEffectData, a, b, v) > 0) {
-        c->fAD3++;
+        c->hitEffectCount++;
         r = 1;
     }
     return r;
@@ -375,10 +379,10 @@ int MsSetCommonEffect8(int id, int a, int b) {
 int MsSetChrEffectNext(int id, int a, int b) {
     int r = 0;
     BtlChr *c = MsGetChr(id);
-    u32 v = MsGetEffID(c->fAEA, 14, id);
-    c->fAEA = c->fAEA + 1;
-    if (op_et_eff(D_003172F0.battleEffect, a, b, v) > 0) {
-        D_003172F0.f2028++;
+    u32 v = MsGetEffID(c->nextEffectSerial, 14, id);
+    c->nextEffectSerial = c->nextEffectSerial + 1;
+    if (op_et_eff(btl.battleEffect, a, b, v) > 0) {
+        btl.nextEffectCount++;
         r = 1;
     }
     return r;
@@ -402,8 +406,8 @@ s32 MsSetChrEffect(s32 a, s32 b, s32 c, s32 d, s32 e) {
     if (a != 0xFF) {
         temp_16 = MsGetChr(a);
         if (c == 1) {
-            var_4 = temp_16->fAE2;
-            temp_16->fAE2 = var_4 + 1;
+            var_4 = temp_16->chrEffectSerial;
+            temp_16->chrEffectSerial = var_4 + 1;
         } else {
             var_4 = temp_16->sharedEffectSerial;
             temp_16->sharedEffectSerial = var_4 + 1;
@@ -457,7 +461,7 @@ u8 MsCheckStat(int i) {
 }
 
 u8 MsCheckStatCount(int i) {
-    return D_0031FA50.timed[i].flags;
+    return g_BtlEffectTables.timed[i].flags;
 }
 
 u8 MsCheckStat2(int i) {
@@ -481,9 +485,9 @@ int MsCheckWrongStatus(BattleActionData *p) {
                 return -1;
             }
         }
-        e = D_0031FA50.timed;
+        e = g_BtlEffectTables.timed;
         b1 = p->status.rate + 12;
-        for (i = 0; i < 13; i++, e++) {
+        for (i = 0; i < BTL_TIMED_COUNT; i++, e++) {
             v1 = b1[i];
             v2 = p->status.turns[i];
             if (v1 > 0 && v2 > 0 && (e->flags & BTL_STATUS_GROUP_80)) {
@@ -528,7 +532,7 @@ s32 MsMagicEffectStart(s32 id, s32 v) {
             var_2 = -1;
             if (temp_2->fACF != 0) {
                 if (v == 0) {
-                    if ((D_003172F0.f20FE != 0) || (temp_2->flying != 0)) {
+                    if ((btl.underwater != 0) || (temp_2->flying != 0)) {
                         var_18 = 0x35;
                         if (temp_2->params.usingOverdrive == 0) {
                             var_18 = temp_2->magicEffectWater;
@@ -540,7 +544,7 @@ s32 MsMagicEffectStart(s32 id, s32 v) {
                         }
                     }
                 } else {
-                    if ((D_003172F0.f20FE != 0) || (temp_2->flying != 0)) {
+                    if ((btl.underwater != 0) || (temp_2->flying != 0)) {
                         var_18 = 0x21;
                     } else {
                         var_18 = 0x20;
@@ -559,7 +563,7 @@ s32 MsMagicEffectStart(s32 id, s32 v) {
                     case 0x20:
                     case 0x21:
                         var_17 = 0x1A;
-                        var_20 = MsGetChr((s32) (&D_003172F0)->f2118);
+                        var_20 = MsGetChr((s32) (&btl)->summoner);
                         break;
                     case 0x1E:
                         var_17 = 0x19;
@@ -575,13 +579,13 @@ s32 MsMagicEffectStart(s32 id, s32 v) {
                         break;
                     }
                     MsRegSEplay(id, var_17);
-                    temp_19 = MsGetEffID((s32) temp_2->fAE4, 5, id);
-                    temp_2->fC36 = (u16) var_17;
-                    temp_2->fAE4 += 1;
+                    temp_19 = MsGetEffID((s32) temp_2->magicStartEffectSerial, 5, id);
+                    temp_2->magicSound = (u16) var_17;
+                    temp_2->magicStartEffectSerial += 1;
                     if (var_20 != 0) {
-                        var_20->fC36 = (u16) var_17;
+                        var_20->magicSound = (u16) var_17;
                     }
-                    op_et_eff(D_003172F0.battleEffect, 0, (s32) var_18, (s32) temp_19);
+                    op_et_eff(btl.battleEffect, 0, (s32) var_18, (s32) temp_19);
                     temp_2->prayerEffectId = (s32) temp_19;
                 }
                 return -1;
@@ -600,7 +604,7 @@ int MsMagicEffectEnd(int id) {
         return 0;
     }
     c = MsGetChr(id);
-    if (c->fAAA == 8) {
+    if (c->actionKind == 8) {
         MsMagicEffectEnd(0x10);
         MsMagicEffectEnd(0x11);
     }
@@ -623,7 +627,7 @@ int MsSetWeaponEffectAttribute(int id, BtlChr *c) {
             int eff_type = 0;
             switch (i) {
             case 0:
-                on = attr & 1;
+                on = attr & BTL_ELEM_FIRE;
                 eff_type = 0x3C;
                 break;
             case 1:
@@ -639,11 +643,11 @@ int MsSetWeaponEffectAttribute(int id, BtlChr *c) {
                 eff_type = 0x3F;
                 break;
             }
-            if (on != 0 && c->fB50[i] == 0) {
+            if (on != 0 && c->weaponEffects[i] == 0) {
                 u32 eff = MsGetEffID(*(u16 *)c->padAE8, 13, id);
                 (*(u16 *)c->padAE8)++;
-                if (op_et_eff(D_003172F0.battleEffect, 0, eff_type, eff) > 0) {
-                    c->fB50[i] = eff;
+                if (op_et_eff(btl.battleEffect, 0, eff_type, eff) > 0) {
+                    c->weaponEffects[i] = eff;
                     count++;
                 }
             }
@@ -655,7 +659,7 @@ int MsSetWeaponEffectAttribute(int id, BtlChr *c) {
 int MsResetWeaponEffectAttribute(int unused, BtlChr *c) {
     int n = 0;
     int i;
-    s32 *p = c->fB50;
+    s32 *p = c->weaponEffects;
     for (i = 3; i >= 0; i--, p++) {
         if (*p != 0) {
             n++;
@@ -754,7 +758,7 @@ int MsDeathEffectStart(int id, int kind) {
             eff = 0x2C;
             break;
         case 7:
-            c->fAD7 = 0;
+            c->stoneEffectDone = 0;
             eff = 0x39;
             se = 0x58;
             type = 15;
@@ -765,9 +769,9 @@ int MsDeathEffectStart(int id, int kind) {
         }
         if (eff != 0) {
             u32 eff_id = MsGetEffID(c->sharedEffectSerial, type, id);
-            c->fB7 = 1;
+            c->deathEffectActive = 1;
             c->sharedEffectSerial++;
-            op_et_eff(D_003172F0.battleEffect, 0, eff, eff_id);
+            op_et_eff(btl.battleEffect, 0, eff, eff_id);
             return 1;
         }
     }

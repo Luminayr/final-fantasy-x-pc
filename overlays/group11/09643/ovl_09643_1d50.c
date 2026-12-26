@@ -1,126 +1,104 @@
+/* Effect 09643 (short summon scene): functions for the effect script. The scene begins with a white flash and four
+ * trails on the wings of the caster. Then the caster is put high above its place with two particles, for the descent,
+ * and a copy of its model is drawn whose light changes over 100 frames. The trails fade at the end. The rest pauses
+ * the effects of the characters and changes the colour of the background. */
 #include "vu0.h"
+#include "effect_script.h"
 #include "p8_types.h"
-/* EE Battle-Effect Overlay: group 0x11, file 09643 (0x01B01D50..0x01B02324)
- * .text: 7 functions (1,492 bytes)
- */
 #include "model_trail.h"
 
 #include "ovl_resident.h"
 
-extern u8 *D_01B094A8;
-extern u8 D_01B09360[];
-extern int D_01B00838[];
+extern FadeScene *g_scene_work;
+extern P8PppMgr g_particle_mgr;
+extern int g_wing_trail_bone_ids[];
 
-void effect_target_get_bone_pos(int a0, int a1, int a2, void *a3);
-void model_trail_draw(void *a0, void *a1, void *a2);
-void op_et_tex_load_triger(int a0);
-int MsPauseChrEffectAll(int a0);
-void func_0029A878(void);
-void effect_color_flash_start(void *a0, int a1);
-void **particle_mgr_get_shape_anim(void *a0, int a1);
+void effect_target_get_bone_pos(int idx, int bone, void *offset, void *out);
+void model_trail_draw(void *trail, void *basis, void *curPos);
+void op_et_tex_load_triger(int on);
+int MsPauseChrEffectAll(int on);
+void op_et_notice3_origin_off(void);
+void effect_color_flash_start(void *flash, int duration);
+void **particle_mgr_get_shape_anim(void *mgr, int index);
 void model_trail_init(ModelTrail *trail, TrailRes *resource);
 P8Task *effect_task_alloc(P8TaskFn);
 void effect_task_enqueue(P8Task *);
-void bahamut_summon_back_color_lerp_start(void *a0, int a1);
+void bahamut_summon_back_color_lerp_start(void *color, int frames);
 void bahamut_summon_draw_fading_model(void);
-void particle_mgr_free(void *a0, void *a1);
-void particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float f0);
-void effect_target_make_scale_rot_mtx(int a0, void *a1, void *a2);
+int particle_mgr_free(void *mgr, void *particle);
+void *particle_mgr_start(void *mgr, void *particle, int index, float scale, int delay, int trigger, void *onFrame);
+void effect_target_make_scale_rot_mtx(int idx, void *dst, void *angles);
 
-void bahamut_summon_wing_trails_task(P8Task *task)
-{
-    float m[4][4];
-    float pos[4];
-    u8 *s3 = D_01B094A8;
-    FadeScene *scene = (FadeScene *)s3;
-    ModelTrail *trail;
-    int i;
-
-    sceVu0UnitMatrix(m);
-    trail = scene->set.trails;
-    m[0][0] = m[1][1] = m[2][2] = 0.3f;
-    for (i = 0; i < 4; i++) {
-        effect_target_get_bone_pos(-1, D_01B00838[i], 0, pos);
-        if (scene->set.enabled == 0) {
-            if (trail->startColor.rgba[3] >= 2) {
-                trail->startColor.rgba[3]--;
-            } else {
-                trail->startColor.rgba[3] = 0;
-            }
-        }
-        model_trail_draw(trail, m, pos);
-        trail++;
-    }
-}
+typedef FadeScene BahamutScene;
+#include "bahamut_wing_trails.inc.c"
 
 void bahamut_summon_pause_chr_effects(void)
 {
     op_et_tex_load_triger(0);
     MsPauseChrEffectAll(0);
-    func_0029A878();
+    op_et_notice3_origin_off();
 }
 
 void bahamut_summon_short_intro_trails_start(void)
 {
-    u8 *s3;
-    u8 *v0;
-    void *s1;
+    FadeScene *scene;
+    ColorTrack *flash;
+    void *shape;
     ModelTrail *trail;
     int i;
 
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x20000);
-    s3 = D_01B094A8;
-    v0 = s3 + 0xB00;
-    v0[0x83] = 0x80;
-    v0[0x80] = 0xFF;
-    v0[0x81] = 0xFF;
-    v0[0x82] = 0xFF;
-    v0[0x84] = 0xFF;
-    v0[0x85] = 0xFF;
-    v0[0x86] = 0xFF;
-    v0[0x98] = 0x48;
-    v0[0x87] = 0;
-    *(int *)(v0 + 0x88) = 0;
-    v0[0x99] = 0;
-    effect_color_flash_start(v0, 0x14);
-    s1 = *particle_mgr_get_shape_anim(D_01B09360, 8);
-    trail = ((FadeScene *)s3)->set.trails;
+    scene = g_scene_work;
+    flash = &scene->flashes[0];
+    flash->start[3] = 0x80;
+    flash->start[0] = 0xFF;
+    flash->start[1] = 0xFF;
+    flash->start[2] = 0xFF;
+    flash->end[0] = 0xFF;
+    flash->end[1] = 0xFF;
+    flash->end[2] = 0xFF;
+    flash->blend = 0x48;
+    flash->end[3] = 0;
+    flash->delay = 0;
+    flash->fix = 0;
+    effect_color_flash_start(flash, 0x14);
+    shape = *particle_mgr_get_shape_anim(&g_particle_mgr, 8);
+    trail = scene->set.trails;
     for (i = 0; i < 4; i++) {
-        model_trail_init(trail, s1);
+        model_trail_init(trail, shape);
         trail->steps = 0x96;
         trail->spacing = 4.0f;
         trail->startColor.rgba[3] = 0x18;
         trail++;
     }
-    ((FadeScene *)s3)->set.enabled = 1;
-    if (((FadeScene *)s3)->set.updateTask == 0) {
-        P8Task *t = effect_task_alloc(bahamut_summon_wing_trails_task);
-        effect_task_enqueue(t);
-        ((FadeScene *)s3)->set.updateTask = t;
+    scene->set.enabled = 1;
+    if (scene->set.updateTask == 0) {
+        P8Task *task = effect_task_alloc(bahamut_summon_wing_trails_task);
+        effect_task_enqueue(task);
+        scene->set.updateTask = task;
     }
 }
 
-void bahamut_summon_set_back_color_from_script(u8 *a0)
+void bahamut_summon_set_back_color_from_script(EffectScript *script)
 {
-    int c[4];
+    int color[4];
 
-    c[0] = *(int *)(a0 + 0x2C);
-    c[1] = *(int *)(a0 + 0x30);
-    c[2] = *(int *)(a0 + 0x34);
-    c[3] = 0x80;
-    bahamut_summon_back_color_lerp_start(c, *(int *)(a0 + 0x38));
+    color[0] = script->reg[0].number;
+    color[1] = script->reg[1].number;
+    color[2] = script->reg[2].number;
+    color[3] = 0x80;
+    bahamut_summon_back_color_lerp_start(color, script->reg[3].number);
 }
 
 void bahamut_summon_fade_wing_trails(void)
 {
-    ((FadeScene *)D_01B094A8)->set.enabled = 0;
+    g_scene_work->set.enabled = 0;
 }
 
 void bahamut_summon_fading_model_task(P8Task *task)
 {
-    u8 *w = D_01B094A8;
-    FadeScene *scene = (FadeScene *)w;
+    FadeScene *scene = g_scene_work;
 
     if (scene->set.fadeFrames > 0) {
         (scene->set.fadeFrames)--;
@@ -129,9 +107,9 @@ void bahamut_summon_fading_model_task(P8Task *task)
 }
 
 #define SHARED_FN bahamut_summon_start_lit_descent
-#define SHARED_S1 D_01B094A8
+#define SHARED_S1 g_scene_work
 #define SHARED_S2 particle_mgr_get_shape_anim
-#define SHARED_S3 D_01B09360
+#define SHARED_S3 &g_particle_mgr
 #define SHARED_S4 model_trail_init
 #define SHARED_S5 particle_mgr_free
 #define SHARED_S6 particle_mgr_start

@@ -1,9 +1,14 @@
 /* tu_111 0x16cd98-0x16dc58: low; unk_16CD98 (config/tu_map.tsv) */
+/* Getters of the help menu (to_1691C8.c), which calls them through its table of condition functions to test values
+ * and fill in texts. Each one tells whether a character has learned one fixed command; the ids here are, with gaps,
+ * from 0x3000 to 0x3077. */
 #include "common.h"
 #include "ffx/yi_map.h"
 #include "ffx/chr_menu_ext.h"
 #include "ffx/atel_movie.h"
 #include "ffx/tex_anim.h"
+
+/* One function for every command from 0x3000 to 0x3077: has the character learned it? */
 
 int KernelSaveCommand_3000(int chr) {
     return MsGetSaveCommand(chr, 0x3000);
@@ -452,8 +457,6 @@ int KernelSaveCommand_3070(int chr) {
 int KernelSaveCommand_3071(int chr) {
     return MsGetSaveCommand(chr, 0x3071);
 }
-
-/* Character-record accessors: MsGetSaveCommand(chr, id) flag tests (ids 0x30xx) and ChrRec1D8 field getters (g_KernelSlotRecords[i]). */
 
 int KernelSaveCommand_3072(int chr) {
     return MsGetSaveCommand(chr, 0x3072);

@@ -1,49 +1,42 @@
+/* Effect 09411 (event scene with Klikk): the pool of simple particles. The init marks all as free and starts the task
+ * that updates them; the alloc looks for a free one from the place behind the last one given out, and returns 0 if
+ * all are in use. */
 #include "p8_types.h"
-/* Shared particle pool init & alloc (288 B, 2 funcs; 09411 @ 0x01B075B8). */
+#include "simple_particle.h"
 
-typedef struct {
-    u8 pad00[0x40];
-    u32 w40;
-    u32 w44;
-    u32 w48;
-    int active;
-    s16 h50;
-    u8 pad52[0x0E];
-} OvlPoolPart_09411_75b8;
-
-extern OvlPoolPart_09411_75b8 *g_part_buf;
-extern int g_part_cur;
-extern int g_part_max;
+extern SimpleParticle *g_simple_particle_pool;
+extern int g_simple_particle_next_index;
+extern int g_simple_particle_pool_size;
 extern int g_part_unk;
 
 extern P8Task *effect_task_alloc(P8TaskFn);
 extern void effect_task_enqueue(P8Task *);
 extern void simple_particle_pool_update(P8Task *);
 
-void *simple_particle_pool_init(OvlPoolPart_09411_75b8 *buf, int count)
+void *simple_particle_pool_init(SimpleParticle *buf, int count)
 {
 #include "shared/pool_part_09286_body.inc.c"
 }
 
-OvlPoolPart_09411_75b8 *simple_particle_pool_alloc(void)
+SimpleParticle *simple_particle_pool_alloc(void)
 {
     int i;
-    int idx = g_part_cur;
+    int index = g_simple_particle_next_index;
 
-    for (i = 0; i < g_part_max; i++) {
-        OvlPoolPart_09411_75b8 *p = &g_part_buf[idx];
-        idx++;
-        if (idx >= g_part_max) {
-            idx = 0;
+    for (i = 0; i < g_simple_particle_pool_size; i++) {
+        SimpleParticle *particle = &g_simple_particle_pool[index];
+        index++;
+        if (index >= g_simple_particle_pool_size) {
+            index = 0;
         }
-        if (!p->active) {
-            p->active = 1;
-            p->w44 = 0x80808080;
-            p->w40 = 0;
-            p->w48 = 0x80808080;
-            g_part_cur = idx;
-            p->h50 = 0;
-            return p;
+        if (!particle->active) {
+            particle->active = 1;
+            particle->shape.startColor.packed = 0x80808080;
+            particle->shape.colorFrame = 0;
+            particle->shape.endColor.packed = 0x80808080;
+            g_simple_particle_next_index = index;
+            particle->flags = 0;
+            return particle;
         }
     }
     return 0;

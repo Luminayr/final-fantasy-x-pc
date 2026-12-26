@@ -1,95 +1,45 @@
+/* Effect 09558 (Passado): one needle hits, at a random place on the target that depends on its width. Particle,
+ * damage and vibration start together. */
+#include "ffx/oef2.h"
 #include "scene.h"
-
+#include "passado_steps.h"
 #include "ovl_resident.h"
-#include "externs.h"
-extern int D_01B007BC;
-extern u8 D_01B007C8;
 
-extern float MsGetChrWidth(u32);
-
-void passado_needle_hit_start(SecondaryEffect *s6, EgoStdMat *s8, void *s7, EgoVec *a3, s32 last) {
+/* `last` marks the last needle; it is not used. */
+void passado_needle_hit_start(SecondaryEffect *hit, EgoStdMat *target, EgoChr *targetChr, EgoIVec *rotation, s32 last)
+{
     EgoFloat4 offset;
-    EffectArgs args;
-    float f24;
+    float width;
 
-    (void)last;
-    f24 = MsGetChrWidth(D_01B007C8);
-    if (f24 > 20.0f) {
-        f24 = 20.0f;
+    width = MsGetChrWidth(g_target_ids);
+    if (width > 20.0f) {
+        width = 20.0f;
     }
-    f24 *= 0.1f;
+    width *= 0.1f;
 
-    {
-        void **p = args;
-        *(volatile void **)&p[1] = (void *)passado_needle_hit_task;
-        args[0] = s6;
-        args[2] = s6;
-        EgoTask_init(p);
-    }
-    {
-        void **p = args;
-        args[1] = s6;
-        args[0] = D_01B00B80;
-        EgoTaskTag_push_back(p);
-    }
-    {
-        void **p = args;
-        args[0] = &s6->origin;
-        p[1] = D_01B00B98;
-        func_01B0B2C0(p);
-    }
-    {
-        void **p = args;
-        args[0] = s7;
-        args[1] = &s6->origin.v;
-        func_01B07590(p);
-    }
+    ego_task_init(&hit->task, passado_needle_hit_task, hit);
+    ego_task_push_back(&g_task_tag, &hit->task);
 
-    offset.x = f24 * ((frnd() - 0.99f) * 14.0f + -7.0f);
-    offset.y = f24 * ((frnd() - 0.99f) * 14.0f + -7.0f);
-    offset.z = f24 * ((frnd() - 0.99f) * 5.0f + 4.0f);
+    ego_vec_init(&hit->origin, &g_scene_root);
+    ego_chr_get_optpos17(targetChr, &hit->origin.v);
+    offset.x = width * ((frnd() - 0.99f) * 14.0f + -7.0f);
+    offset.y = width * ((frnd() - 0.99f) * 14.0f + -7.0f);
+    offset.z = width * ((frnd() - 0.99f) * 5.0f + 4.0f);
     offset.w = 0.0f;
-    sceVu0ApplyMatrix(&offset, s8->mE0, &offset);
-    sceVu0AddVector(&s6->origin.v, &s6->origin.v, &offset);
-    s6->origin.v.w = 1.0f;
+    sceVu0ApplyMatrix(&offset, target->mE0, &offset);
+    sceVu0AddVector(&hit->origin.v, &hit->origin.v, &offset);
+    hit->origin.v.w = 1.0f;
+    ego_vec_init(&hit->scale, &g_scene_root);
+    hit->scale.v.x = 1.0f;
+    hit->scale.v.y = 1.0f;
+    hit->scale.v.z = 1.0f;
+    hit->scale.v.w = (frnd() - 0.99f) + 0.5f;
+    ego_std_mat_init(&hit->transform, &g_scene_root, &g_root_mat, &hit->origin, rotation, &hit->scale);
+    ego_part_init(&hit->part, &g_effect_root, &hit->transform, g_particle_cfg,
+                  &g_particle_heap_mgr, PASSADO_PARTICLE_HIT);
 
-    {
-        void **p = args;
-        args[0] = &s6->scale;
-        *(volatile void **)&p[1] = D_01B00B98;
-        func_01B0B2C0(p);
-    }
-
-    s6->scale.v.x = 1.0f;
-    s6->scale.v.y = 1.0f;
-    s6->scale.v.z = 1.0f;
-    {
-        float f0 = (frnd() - 0.99f) + 0.5f;
-        void **link = &args[LINK_START];
-        args[LINK_START + LINK_TRANSFORM] = &s6->transform;
-        link[LINK_PARENT] = D_01B00B98;
-        link[LINK_SOURCE] = D_01B00970;
-        args[LINK_START + LINK_ORIGIN] = &s6->origin;
-        *(float *)&s6->scale.v.w = f0;
-        args[LINK_START + LINK_SCALE] = &s6->scale;
-        args[LINK_START + LINK_ROTATION] = a3;
-        func_01B0CAE0(link);
-    }
-
-    {
-        void **p = args;
-        args[EFFECT_INSTANCE] = s6->effect;
-        *(volatile void **)&p[EFFECT_PARENT] = D_01B00BB8;
-        args[EFFECT_TRANSFORM] = &s6->transform;
-        args[EFFECT_DATA] = D_01B110FC;
-        *(volatile void **)&p[EFFECT_RESOURCE] = D_01B110D0;
-        *(volatile void **)&p[EFFECT_MODE] = (void *)2;
-        func_01B0EC40(p);
-    }
-
-    MsSetDamage(D_01B007BC, D_01B007C8, 0);
-    TkSetVibrateStream(7, 1, op_oef2_a_get(D_01B007A8, 5, 0));
-
-    s6->target = s8;
-    s6->state = 0;
+    MsSetDamage(g_caster_id, g_target_ids, 0);
+    TkSetVibrateStream(7, 1, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
+    hit->target = target;
+    hit->state = PASSADO_HIT_START;
 }

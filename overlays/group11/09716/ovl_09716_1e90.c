@@ -1,20 +1,13 @@
-#include "p8_types.h"
+#include "externs.h"
+#include "p8_api.h"
 
-typedef struct {
-    u8 pad000[0x5C8];
-    int w5C8;
-} Obj1E90;
-
-extern Obj1E90 *D_01B07ED0;
 extern void boss_hsv_death_hsv_shift_task(P8Task *);
-extern P8Task *effect_task_alloc(P8TaskFn);
-extern void effect_task_enqueue(P8Task *);
 
 void boss_hsv_death_hsv_shift_start(void)
 {
-    P8Task *t;
-    D_01B07ED0->w5C8 = 80;
-    t = effect_task_alloc(boss_hsv_death_hsv_shift_task);
-    t->group = 1;
-    effect_task_enqueue(t);
+    P8Task *task;
+    g_scene_work->hsvFrames = 80;
+    task = effect_task_alloc(boss_hsv_death_hsv_shift_task);
+    task->group = 1;
+    effect_task_enqueue(task);
 }

@@ -1,6 +1,8 @@
 #ifndef FFX_OPUS_COMMANDS_H
 #define FFX_OPUS_COMMANDS_H
 
+/* The functions behind the operation numbers of an effect script. */
+
 #include "ffx/types.h"
 
 /* g_OpusCommandHandlerTable, indexed by the low byte of the opcode. Shared entries

@@ -1,113 +1,78 @@
-/* Joint 250 spawns a trail along its motion. Each particle has a sprite
- * animation, a fixed rotation and a velocity with vertical acceleration. */
-#include "common.h"
-#include "vu0.h"
-
-#include "sprite_batch.h"
-
+/* Group 11 effect 09629 (Draws Sword): the trail that the tip of the blade leaves. The motion of joint 250 spawns
+ * sprites; each has a frame of an animation, a fixed rotation and a velocity with a downward acceleration. */
+#include "draws_sword_tasks.h"
 #include "ovl_resident.h"
 #include "vu0_overlay.h"
-typedef struct {
-    SpriteBatch batch;
-    void *attached;
-} Trail_09629;
 
-typedef struct {
-    void *owner;
-    Trail_09629 *trail;
-} Update_09629;
+extern u8 *g_ego_packet_ptr;        /* GS packet */
+extern float g_ego_camera_mtx[4][4], g_ego_screen_mtx[4][4];    /* view, projection */
+extern float eff_sin_t[4096];
 
-typedef struct {
-    void *attached;
-    int joint;
-    void *matrix;
-} Query_09629;
-
-extern float D_01B00960[16], D_01B009A0[16], eff_sin_t[4096];
-extern void *D_01B00048;
-extern void func_01B05E20(Query_09629 *);
-extern void EgoListItm_unlink(void **), func_01B0D0D0(void **);
-
-static __inline__ void clear_frame(SpriteFrameCursor *frame)
+static __inline__ void clear_frame(SpriteFrameCursor *cursor)
 {
-    frame->frame = 0;
-    frame->timer = 0;
+    cursor->frame = 0;
+    cursor->timer = 0;
 }
 
-void draws_sword_blade_trail_task(Update_09629 *arg)
+void draws_sword_blade_trail_task(EgoTaskCall *call)
 {
-    float mat[4][4], mtx[4][4], current[4], offset[4], sc[4];
-    SpriteDraw spr;
-    Query_09629 query;
-    void *disable, *remove;
-    Trail_09629 *st = arg->trail;
-    int i, remaining;
-    int end;
+    float mat[4][4];
+    float screen[4][4];
+    EgoFloat4 tip;
+    EgoFloat4 offset;
+    EgoFloat4 turn;             /* x = sine, y = cosine */
+    SpriteDraw draw;
+    TrailWork *work = call->context;
+    int i, end, left;
 
-    u16 *angles;
-    Query_09629 *request = &query;
-    request->joint = 250;
-    query.attached = st->attached;
-    query.matrix = mat;
-    func_01B05E20(request);
-    offset[0] = 0.0f;
-    offset[1] = 10.0f;
-    offset[2] = 0.0f;
-    offset[3] = 1.0f;
-    sceVu0ApplyMatrix(current, mat, offset);
+    ego_chr_get_bone_mtx(work->caster, 250, (EgoFloat4 *)mat);
+    offset.x = 0.0f;
+    offset.y = 10.0f;
+    offset.z = 0.0f;
+    offset.w = 1.0f;
+    sceVu0ApplyMatrix(&tip, mat, &offset);
+
 again:
-    switch (st->batch.phase) {
-    case 0:
-        st->batch.timer = 242;
-        st->batch.phase = 1;
-        /* fall through */
-    case 1:
-        if (st->batch.timer <= 0) {
-            st->batch.phase = 10;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+    switch (work->state) {
+    case TRAIL_SET_DELAY:
+        work->timer = 242;
+        work->state = TRAIL_WAITS;
+        /* fallthrough */
+    case TRAIL_WAITS:
+        if (work->timer <= 0) {
+            work->state = TRAIL_RUNS;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 10:
-        remaining = (MsRnd() & 3) + 5;
-        i = st->batch.count;
-        end = i + remaining;
-        if (end <= 96) {
-            sceVu0SubVector(mat[0], st->batch.previous, current);
-            sceVu0ScaleVector(mat[0], mat[0], 1.0f / remaining);
-            st->batch.count += remaining;
-            if (i < end) {
-                u8 *timer_base = (u8 *)&st->batch.frames[0].timer;
-                float *m1 = mat[1];
-                angles = st->batch.angle;
-                do {
-                    int offset16 = i * 16;
-                    u8 *slot = (u8 *)st + offset16;
-                    float jitter;
-                    u16 *timer = (u16 *)(timer_base + i * 4);
-                    clear_frame(&st->batch.frames[i]);
-                    jitter = frnd() - 0.99f;
-                    *timer = MsRnd();
-                    SPRITE_VELOCITY(slot)[0] = offset[0] * jitter * ((frnd() - 0.99f) * 0.5f + 0.8f) * 0.7f * 0.25f;
-                    SPRITE_VELOCITY(slot)[1] = offset[1] * jitter * ((frnd() - 0.99f) * 0.5f + 0.8f) * 0.7f * 0.25f;
-                    SPRITE_VELOCITY(slot)[2] = offset[2] * jitter * ((frnd() - 0.99f) * 0.5f + 0.8f) * 0.7f * 0.25f;
-                    SPRITE_VELOCITY(slot)[3] = (jitter * 0.75f + 0.15f) * 1.6f * 0.5f;
-                    sceVu0ScaleVector(m1, mat[0], (float)remaining);
-                    sceVu0AddVector(st->batch.pos[i], current, m1);
-                    {
+    case TRAIL_RUNS:
+        left = (MsRnd() & 3) + 5;
+        i = work->count;
+        end = i + left;
+        if (end <= TRAIL_SPRITES) {
+            /* mat[0] is the way of the tip per sprite, mat[1] the place of this sprite on it. */
+            sceVu0SubVector(mat[0], &work->previous, &tip);
+            sceVu0ScaleVector(mat[0], mat[0], 1.0f / left);
+            work->count += left;
+            for (; i < end; i++, left--) {
+                float spread;
 
-                        int off2 = i * 2;
-                        *(u16 *)((u8 *)angles + off2) = *timer;
-                    }
-                    SPRITE_POSITION(slot)[3] = 1.0f;
-                    i++;
-                    remaining--;
-                } while (i < end);
+                clear_frame(&work->frames[i]);
+                spread = frnd() - 0.99f;
+                work->frames[i].timer = MsRnd();
+                work->velocity[i].x = offset.x * spread * ((frnd() - 0.99f) * 0.5f + 0.8f) * 0.7f * 0.25f;
+                work->velocity[i].y = offset.y * spread * ((frnd() - 0.99f) * 0.5f + 0.8f) * 0.7f * 0.25f;
+                work->velocity[i].z = offset.z * spread * ((frnd() - 0.99f) * 0.5f + 0.8f) * 0.7f * 0.25f;
+                work->velocity[i].w = (spread * 0.75f + 0.15f) * 1.6f * 0.5f;
+                sceVu0ScaleVector(mat[1], mat[0], (float)left);
+                sceVu0AddVector(&work->position[i], &tip, mat[1]);
+                work->angle[i] = work->frames[i].timer;
+                work->position[i].w = 1.0f;
             }
         }
-        /* fall through */
+        /* fallthrough */
     case 11:
-        spr.field18 = 0;
-        spr.flags = 0x80;
+        draw.field18 = 0;
+        draw.flags = 0x80;
         mat[0][1] = 0.0f;
         mat[0][2] = 0.0f;
         mat[0][3] = 0.0f;
@@ -117,78 +82,31 @@ again:
         mat[2][0] = 0.0f;
         mat[2][1] = 0.0f;
         mat[2][3] = 0.0f;
-        spr.matrix = spr.secondMatrix = mtx;
-        spr.packedParams = 0;
-        spr.packet = D_01B00048;
-        spr.color = 0x80808000;
-        i = 0;
-        if (st->batch.count > 0) {
-            angles = st->batch.angle;
-            do {
-                int offset16 = i * 16;
-                u8 *slot;
-
-                u16 *ap;
-                int cont;
-                u32 angle;
-                u32 sine_angle;
-
-                volatile float *sines;
-                float size;
-                sceVu0ApplyMatrix(mat[3], D_01B00960, st->batch.pos[i]);
-                ap = angles + i;
-                sines = eff_sin_t;
-
-                angle = *ap;
-
-                slot = (u8 *)st + offset16;
-
-                size = SPRITE_VELOCITY(slot)[3];
-
-                sine_angle = angle;
-
-                {
-                    float sine = sines[sine_angle >> 4];
-                    float cosine = sines[((angle + 0x4000) >> 4) & 0xFFF];
-                    mat[2][2] = size;
-                    mat[1][1] = size;
-                    mat[0][0] = size;
-                    sc[0] = sine;
-                    sc[1] = cosine;
-                }
-                OVL_ROTATE_XY(mat, sc);
-                sceVu0MulMatrix(mtx, D_01B009A0, mat);
-                draw_batch_frame(&st->batch, i * sizeof(SpriteFrameCursor), &spr);
-                {
-                    u8 *motion = (u8 *)st + offset16;
-                    float vy = SPRITE_VELOCITY(motion)[1];
-                    float px = SPRITE_POSITION(motion)[0];
-                    float py = SPRITE_POSITION(motion)[1];
-                    float pz = SPRITE_POSITION(motion)[2];
-                    float vx = SPRITE_VELOCITY(motion)[0];
-                    float vz = SPRITE_VELOCITY(motion)[2];
-                    SPRITE_VELOCITY(motion)[1] = vy + 0.03f;
-                    SPRITE_POSITION(motion)[1] = py + vy;
-                    SPRITE_POSITION(motion)[0] = px + vx;
-                    SPRITE_POSITION(motion)[2] = pz + vz;
-                    i++;
-                    cont = i < st->batch.count;
-                }
-                if (!cont) {
-                    break;
-                }
-            } while (1);
+        draw.matrix = draw.secondMatrix = screen;
+        draw.packedParams = 0;
+        draw.packet = g_ego_packet_ptr;
+        draw.color = 0x80808000;
+        for (i = 0; i < work->count; i++) {
+            sceVu0ApplyMatrix(mat[3], g_ego_camera_mtx, &work->position[i]);
+            mat[0][0] = mat[1][1] = mat[2][2] = work->velocity[i].w;
+            turn.x = eff_sin_t[work->angle[i] >> 4];
+            turn.y = eff_sin_t[((work->angle[i] + 0x4000) >> 4) & 0xFFF];
+            OVL_ROTATE_XY(mat, &turn);
+            sceVu0MulMatrix(screen, g_ego_screen_mtx, mat);
+            step_sprite_animation(&work->frames[i], work->animation, &draw, 0);
+            work->position[i].x += work->velocity[i].x;
+            work->position[i].y += work->velocity[i].y;
+            work->position[i].z += work->velocity[i].z;
+            work->velocity[i].y += 0.03f;
         }
-        D_01B00048 = spr.packet;
+        g_ego_packet_ptr = draw.packet;
         break;
-    case 10000:
-        disable = arg->owner;
-        EgoListItm_unlink(&disable);
-        remove = arg->owner;
-        func_01B0D0D0(&remove);
-        st->batch.phase = 20000;
+    case TRAIL_END:
+        ego_task_unlink(call->task);
+        ego_task_free(call->task);
+        work->state = TRAIL_FINISHED;
         break;
     }
-    sceVu0CopyVector(st->batch.previous, current);
-    st->batch.timer--;
+    sceVu0CopyVector(&work->previous, &tip);
+    work->timer--;
 }

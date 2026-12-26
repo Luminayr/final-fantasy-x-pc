@@ -1,31 +1,24 @@
-#include "particle_runtime.h"
+#include "looping_particle.h"
+#include "p8_api.h"
+#include "externs.h"
 
-extern HeapCfg *D_01B00878;
-extern HeapMgr D_01B00880;
-extern int D_01B01258;
-extern char D_01B04448[];
+extern int g_effect_frame;
+extern char g_msg_s3_absorb2_init[];
 
-int func_01B03858(char *, ...);
-
-int func_01B016A8(void)
+int effect_unused_stub_return_1(void)
 {
     return 1;
 }
 
-int geosgano_absorb2_init(Slot80 *p)
+int geosgano_absorb2_init(Slot80 *part)
 {
-    func_01B03858(D_01B04448, D_01B01258);
-    g_PppCurrentHeapMgr = &D_01B00880;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00878->parts, 13), 1);
-    p->pose.position.x = -159.0841064f;
-    p->pose.position.y = -120.2277374f;
-    p->pose.position.z = 149.7311249f;
-    p->pose.position.w = 0.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0x60D0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.2326869965f;
-    p->pose.scale[3] = 1.0f;
+    effect_debug_log(g_msg_s3_absorb2_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, GEOSGANO_PARTICLE_ABSORB2);
+    part->pose.position.x = -159.0841064f;
+    part->pose.position.y = -120.2277374f;
+    part->pose.position.z = 149.7311249f;
+    part->pose.position.w = 0.0f;
+    SetPartAngles(part, 0, 0x60D0, 0);
+    SetPartScale(part, 0.2326869965f);
     return 1;
 }

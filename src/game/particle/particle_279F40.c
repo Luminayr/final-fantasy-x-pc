@@ -1,5 +1,8 @@
 /* tu_302 0x279f40-0x27bc40: medium; unk_279F40 (config/tu_map.tsv) */
-/* Module guess: event-script VM / field-event runtime (no __FILE__ string found for this range). */
+/* Particle callbacks that draw with random mirroring, so that copies of the same model or shape look different. Each
+ * object, or each particle of the emitter, is flipped at random on the axes that the key allows. There are three
+ * kinds: a model, an animated 2D shape, and an emitter that starts bursts of shapes, moves them with acceleration and
+ * draws them facing the camera. */
 #include "common.h"
 #include "ffx/model_draw.h"
 #include "vu0.h"
@@ -143,8 +146,8 @@ void pppDrawMdlRevDraw(ScriptWork *base, ParticleModelKey *k, T6_PrEnt *ctx)
     draw.drawId = omdDrawId(mdl);
     draw.x0A = 0;
     draw.specular = ppvMng->specular;
-    draw.geometry.tables.points = base->pts;
-    draw.geometry.tables.normals = base->normals;
+    draw.geometry.points = base->pts;
+    draw.geometry.normals = base->normals;
     draw.workBuffer = g_SgPacketPtr;
     draw.matrix = base->m50;
     draw.lightColors = g_pppLightColors.vectors;
@@ -256,7 +259,7 @@ void pppDrawShapeRevDraw(ScriptWork *base, ParticleShapeKey *k, T6_PrEnt *ctx)
     shapeWork.draw.matrix = base->m50;
     __builtin_memset(&shapeWork.draw.params, 0, sizeof(ShapeParams));
     shapeWork.draw.field18 = 0;
-    MMI_MUL_COLOR(shapeWork.draw.color.channel, col_src, ppvMng->scale);
+    MMI_MUL_COLOR(SHAPE_RGBA(shapeWork.draw), col_src, ppvMng->scale);
     data = DISC_PTR(ShapeAnimation, *entry);
     frame = &data->frames[w->frame];
     ofs = frame->offset;
@@ -281,7 +284,7 @@ void pppDrawShapeRevDraw(ScriptWork *base, ParticleShapeKey *k, T6_PrEnt *ctx)
     }
 }
 
-int pppDrawShapeFieldRevAlloc(T6_PObj *o, PtEmitter *k, T6_PrEnt *ctx)
+int pppDrawShapeFieldRevAlloc(ScriptWork *o, PtEmitter *k, T6_PrEnt *ctx)
 {
     T6_PSysW *s = SLOT_WORK(T6_PSysW, o, ctx, 0);
 
@@ -289,7 +292,7 @@ int pppDrawShapeFieldRevAlloc(T6_PObj *o, PtEmitter *k, T6_PrEnt *ctx)
     if (s->parts == 0) {
         return 0;
     }
-    func_002EF0D0(s->parts, 0, k->count * sizeof(*s->parts));
+    memset(s->parts, 0, k->count * sizeof(*s->parts));
     s->aux = pppMemAlloc(&g_PppCurrentHeapMgr->main, &g_PppCurrentHeapMgr->sub, 0xC);
     if (s->aux == 0) {
         return 0;
@@ -298,13 +301,13 @@ int pppDrawShapeFieldRevAlloc(T6_PObj *o, PtEmitter *k, T6_PrEnt *ctx)
     if (s->colors == 0) {
         return 0;
     }
-    func_002EF0D0(s->colors, 0, s->nrec * sizeof(*s->colors));
+    memset(s->colors, 0, s->nrec * sizeof(*s->colors));
     return 1;
 }
 
-void pppDrawShapeFieldRevCon(T6_PObj *o, T6_PrEnt *ctx)
+void pppDrawShapeFieldRevCon(ScriptWork *o, T6_PrEnt *ctx)
 {
-    T6_PLife *life = *o->life;
+    T6_PrDef *def = o->cls->def;
     T6_PSysW *s = SLOT_WORK(T6_PSysW, o, ctx, 0);
 
     sceVu0UnitMatrix(s->matrix);
@@ -312,12 +315,12 @@ void pppDrawShapeFieldRevCon(T6_PObj *o, T6_PrEnt *ctx)
     s->parts = 0;
     s->next = 0;
     s->aux = 0;
-    s->nrec = (life->len - life->start) / 4096 + 1;
+    s->nrec = (def->endTime - def->startTime) / 4096 + 1;
     s->colors = 0;
     s->done = 0;
 }
 
-void pppDrawShapeFieldRevDes(T6_PObj *o, T6_PrEnt *ctx)
+void pppDrawShapeFieldRevDes(ScriptWork *o, T6_PrEnt *ctx)
 {
     T6_PSysW *s = SLOT_WORK(T6_PSysW, o, ctx, 0);
 
@@ -332,9 +335,9 @@ void pppDrawShapeFieldRevDes(T6_PObj *o, T6_PrEnt *ctx)
     }
 }
 
-void pppDrawShapeFieldRevDraw(T6_PObj *o, PtEmitter *k, T6_PrEnt *ctx)
+void pppDrawShapeFieldRevDraw(ScriptWork *o, PtEmitter *k, T6_PrEnt *ctx)
 {
-    T6_PLife *life = *o->life;
+    T6_PrDef *def = o->cls->def;
     T6_PSysW *s = SLOT_WORK(T6_PSysW, o, ctx, 0);
     ParticleColor16 *src;
     Particle *p;
@@ -351,7 +354,7 @@ void pppDrawShapeFieldRevDraw(T6_PObj *o, PtEmitter *k, T6_PrEnt *ctx)
     if (s->parts == 0 && !pppDrawShapeFieldRevAlloc(o, k, ctx)) {
         return;
     }
-    t = o->t;
+    t = o->frameTime;
     n = t / 4096;
     if (s->done == 0 && n < s->nrec) {
         src = SLOT_WORK(ParticleColor16, o, ctx, 1);
@@ -360,7 +363,7 @@ void pppDrawShapeFieldRevDraw(T6_PObj *o, PtEmitter *k, T6_PrEnt *ctx)
         s->colors[n].channel[2] = src->channel[2];
         s->colors[n].channel[3] = src->channel[3];
     }
-    if (t >= life->len - 0x1000) {
+    if (t >= def->endTime - 0x1000) {
         p = s->parts;
         n = k->count;
         for (i = 0; i < n; i++, p++) {
@@ -369,11 +372,11 @@ void pppDrawShapeFieldRevDraw(T6_PObj *o, PtEmitter *k, T6_PrEnt *ctx)
             }
         }
         if (i < n) {
-            o->t = t - 0x1000;
+            o->frameTime = t - 0x1000;
         }
         s->done = 1;
     }
-    if (g_pppUpdatePaused == 0 && ppvMng->stopMode == 0) {
+    if (g_pppUpdatePaused == 0 && ppvMng->stopMode == PPP_STOP_NONE) {
         pppDrawShapeFieldRevEmit(o, k, ctx);
     }
     pppDrawShapeFieldRevRender(o, k, ctx, s);
@@ -419,7 +422,7 @@ void pppShapeFieldRevInitParticle(Particle *p, PtEmitter *k, T6_PSysW *s)
     }
 }
 
-void pppDrawShapeFieldRevEmit(struct T6_PObj *o, struct PtEmitter *k, T6_PrEnt *ctx)
+void pppDrawShapeFieldRevEmit(ScriptWork *o, struct PtEmitter *k, T6_PrEnt *ctx)
 {
     T6_PSysW *s = SLOT_WORK(T6_PSysW, o, ctx, 0);
     int i;
@@ -444,7 +447,7 @@ void pppDrawShapeFieldRevEmit(struct T6_PObj *o, struct PtEmitter *k, T6_PrEnt *
 }
 
 
-void pppDrawShapeFieldRevRender(T6_PObj *o, PtEmitter *k, T6_PrEnt *ctx, T6_PSysW *s)
+void pppDrawShapeFieldRevRender(ScriptWork *o, PtEmitter *k, T6_PrEnt *ctx, T6_PSysW *s)
 {
     ShapeDrawWork shapeWork;
     float m30[4][4] __attribute__((aligned(16)));
@@ -521,7 +524,7 @@ void pppDrawShapeFieldRevRender(T6_PObj *o, PtEmitter *k, T6_PrEnt *ctx, T6_PSys
     for (i = 0; i < n; i++, part++) {
         if (part->flags & 1) {
             shape = shapePacketAt(data, (part->frame + data->frames)->offset);
-            MMI_MUL_COLOR(shapeWork.draw.color.channel, &s->colors[part->age], ppvMng->scale);
+            MMI_MUL_COLOR(SHAPE_RGBA(shapeWork.draw), &s->colors[part->age], ppvMng->scale);
             sceVu0UnitMatrix(mB0);
             mB0[0][0] = part->scale.x;
             mB0[1][1] = part->scale.y;

@@ -1,6 +1,13 @@
 /* tu_273 0x24b828-0x250d00: low; ~Tk (config/tu_map.tsv) */
+/* Item screen and Ability screen of the main menu, which share one two-column list window and one target window. The
+ * Item screen uses items on characters or aeons, sorts or swaps items and equipment and shows the key items; an item
+ * can also open the name entry window for an aeon or the world map. The Ability screen casts healing commands outside
+ * battle: it takes the MP and adds HP to the targets. The file also makes the item lists of the Sphere Grid
+ * (TOAmapMakeItemList). Nothing in the sources calls TOAmapGetItemNum and TkGetAbilityMapIdFromItemId. */
 #include "common.h"
 #include "ffx/menu_aeon.h"
+#include "ffx/particle_light.h"
+#include "ffx/menu_popup.h"
 #include "ffx/menu_tk_ui_ext.h"
 #include "ffx/particle_entry.h"
 #include "ffx/menu_tk_ext.h"
@@ -10,12 +17,48 @@
 #include "ffx/particle_abm_ext.h"
 #include "ffx/particle_vector.h"
 #include "ffx/status_history.h"
-Task *TkMenuOpenNameEntryWindow(int a, int b);
-int TkMenuGetArmor(int idx);
-extern u16 g_TkMenuUseItemId;
-int TkMenuGetWeapon(int idx);
-void Menu_DrawWeaponAbilities(int x, int y, void *w);
-void TkMn2DrawScissorWipeY(int a, int b, int c, int d);
+#include "ffx/op_pad.h"
+#include "ffx/menu_screens.h"
+#include "ffx/menu_sound.h"
+#include "ffx/menu_layout.h"
+#include "ffx/menu_queue.h"
+#include "ffx/menu_texts.h"
+#include "ffx/menu_draw.h"
+
+/* The list with its two columns, and a line of the target window: its plate, and the shadow below it */
+enum { LIST_LEFT_X = 0x1E, LIST_RIGHT_X = 0x117, LIST_ITEM_Y = 0x62, LIST_ABILITY_Y = 0x77 };
+enum { TARGET_ROW_H = 0x1F, TARGET_PLATE_Y = 0x55, TARGET_PLATE_H = 0x1D, TARGET_SHADOW_Y = 0x5B };
+
+/* g_TkMenuItemCursorMode: when the hand stands in the list of items or abilities */
+enum {
+    TK_CURSOR_CHOOSING = 0, /* only while an entry is chosen */
+    TK_CURSOR_ALWAYS = 1,
+    TK_CURSOR_BLINK = 2     /* always, and it blinks after the choice */
+};
+
+extern char g_MenuItemSortGearIdPosFmt[];
+extern char g_MenuItemSortGearAbilityIdFmt[];
+extern char g_MenuItemSortGearMaskPosFmt[];
+extern char g_MenuItemSortGearMaskBitFmt[];
+extern char g_MenuItemSortGearSrcDstFmt[];
+extern char g_MenuItemSortGearExchangeFmt[];
+extern char g_MenuItemTargetSeqPosLinm[];
+extern char g_MenuItemTargetSeqPosLihpTex[];
+extern char g_MenuItemTargetSeqPosLihp1[];
+extern char g_MenuItemTargetSeqPosLihp2[];
+extern char g_MenuItemTargetSeqPosRinm[];
+extern char g_MenuItemTargetSeqPosRihpTex[];
+extern char g_MenuItemTargetSeqPosRihp1[];
+extern char g_MenuItemTargetSeqPosRihp2[];
+extern char g_MenuItemTargetSlashStr[];
+extern u32 g_MenuItemTargetShadowColor0;
+extern u32 g_MenuItemTargetShadowColor1;
+extern u32 g_MenuItemTargetBackColor0;
+extern u32 g_MenuItemTargetBackColor1;
+extern u32 g_MenuItemTargetFrameColor0;
+extern u32 g_MenuItemTargetFrameColor1;
+extern u16 g_TkMenuItemSortOrder[]; /* numbers of the items */
+extern Task *g_TkMenuItemNameEntryWindow;
 
 void MenuItem_LoadTargetIconPos(void)
 {
@@ -53,40 +96,33 @@ void MenuItem_SwapEntries(u32 *base, int i, int j) {
     }
 }
 
-extern char g_MenuItemSortGearIdPosFmt[];
-extern char g_MenuItemSortGearAbilityIdFmt[];
-extern char g_MenuItemSortGearMaskPosFmt[];
-extern char g_MenuItemSortGearMaskBitFmt[];
-extern char g_MenuItemSortGearSrcDstFmt[];
-extern char g_MenuItemSortGearExchangeFmt[];
-
-void MenuItem_SortGear(SysEntry *tbl, int ofs, int count)
+void MenuItem_SortGear(MenuListRow *tbl, int ofs, int count)
 {
     u32 masks[200 * 8];
-    u8 *tmp;
+    u8 *name;
     int i;
     int j;
 
     for (i = 0; i < count; i++) {
-        SaveEquipment *w;
+        SaveEquipment *weapon;
 
         for (j = 0; j < 8; j++) {
             masks[i * 8 + j] = 0;
         }
-        w = MsGetSaveWeapon((tbl + ofs)[i].h0, &tmp);
-        func_002EF240(g_MenuItemSortGearIdPosFmt, (tbl + ofs)[i].h0, ofs + i);
-        for (j = 0; j < w->slots; j++) {
-            u16 ab = w->abilities[j];
-            if (ab != 0xFF) {
-                int idx;
+        weapon = MsGetSaveWeapon((tbl + ofs)[i].id, &name);
+        printf(g_MenuItemSortGearIdPosFmt, (tbl + ofs)[i].id, ofs + i);
+        for (j = 0; j < weapon->slots; j++) {
+            u16 ability = weapon->abilities[j];
+            if (ability != MENU_ABILITY_NONE) {
+                int word;
                 int bit;
-                func_002EF240(g_MenuItemSortGearAbilityIdFmt, ab);
-                ab &= 0xFF;
-                idx = ab >> 5;
-                bit = 31 - (ab & 0x1F);
-                masks[i * 8 + idx] |= 1 << bit;
-                func_002EF240(g_MenuItemSortGearMaskPosFmt, idx);
-                func_002EF240(g_MenuItemSortGearMaskBitFmt, bit);
+                printf(g_MenuItemSortGearAbilityIdFmt, ability);
+                ability &= 0xFF;
+                word = ability >> 5;
+                bit = 31 - (ability & 0x1F);
+                masks[i * 8 + word] |= 1 << bit;
+                printf(g_MenuItemSortGearMaskPosFmt, word);
+                printf(g_MenuItemSortGearMaskBitFmt, bit);
             }
         }
     }
@@ -95,25 +131,25 @@ void MenuItem_SortGear(SysEntry *tbl, int ofs, int count)
         for (j = i + 1; j < count; j++) {
             int cmp = MenuItem_CompareEntries(masks, best, j);
             if (cmp < 0) {
-                func_002EF240(g_MenuItemSortGearSrcDstFmt, best, i);
+                printf(g_MenuItemSortGearSrcDstFmt, best, i); /* Bug of the original: the other piece is j */
                 best = j;
             } else if (cmp == 0) {
-                SaveEquipment *wb = MsGetSaveWeapon((tbl + ofs)[best].h0, &tmp);
-                SaveEquipment *wj = MsGetSaveWeapon((tbl + ofs)[j].h0, &tmp);
-                int sb = wb->slots;
-                int sj = wj->slots;
-                if (sb < sj) {
+                SaveEquipment *bestWeapon = MsGetSaveWeapon((tbl + ofs)[best].id, &name);
+                SaveEquipment *weapon = MsGetSaveWeapon((tbl + ofs)[j].id, &name);
+                int bestSlots = bestWeapon->slots;
+                int slots = weapon->slots;
+                if (bestSlots < slots) {
                     best = j;
-                } else if (sb == sj) {
+                } else if (bestSlots == slots) {
                     int k;
-                    for (k = 0; k < sb; k++) {
-                        int a = wb->abilities[k];
-                        int b = wj->abilities[k];
-                        if (a < b) {
+                    for (k = 0; k < bestSlots; k++) {
+                        int bestAbility = bestWeapon->abilities[k];
+                        int ability = weapon->abilities[k];
+                        if (bestAbility < ability) {
                             best = j;
                             break;
                         }
-                        if (b < a) {
+                        if (ability < bestAbility) {
                             break;
                         }
                     }
@@ -121,10 +157,10 @@ void MenuItem_SortGear(SysEntry *tbl, int ofs, int count)
             }
         }
         if (best != i) {
-            u16 a = (tbl + ofs)[i].h0;
-            u16 b = (tbl + ofs)[best].h0;
-            func_002EF240(g_MenuItemSortGearExchangeFmt, ofs + i, ofs + best);
-            SwapSaveGear(a, b);
+            u16 id = (tbl + ofs)[i].id;
+            u16 bestId = (tbl + ofs)[best].id;
+            printf(g_MenuItemSortGearExchangeFmt, ofs + i, ofs + best);
+            SwapSaveGear(id, bestId);
             MenuItem_SwapEntries(masks, i, best);
         }
     }
@@ -140,40 +176,39 @@ void MenuItem_SortAllGear(void)
     for (i = 0; i < 7; i++) {
         p = g_TkMenuItemGearCounts[i];
         for (j = 1; j >= 0; j--) {
-            int n = *p++;
+            int count = *p++;
 
-            MenuItem_SortGear(SYS_TBL, ofs, n);
-            ofs += n;
+            MenuItem_SortGear(SYS_TBL, ofs, count);
+            ofs += count;
         }
     }
 }
 
-int Menu_FindFlagged(SysEntry *tbl, int i, int end) {
-    for (;;) {
+int Menu_FindFlagged(MenuListRow *tbl, int i, int end) {
+    for (; ; i++) {
         if (i >= end) {
             return -1;
         }
-        if (tbl[i].b2 != 0) {
+        if (tbl[i].state != 0) {
             return i;
         }
-        i++;
     }
 }
 
 void MenuItem_PackGear(void) {
-    SysEntry *table = (SysEntry *)EE_ADDR(0x1d57300);
+    MenuListRow *table = SYS_TBL;
     int next = 0;
     int count = TkMn2GetListCount();
     int i;
     for (i = 0; i < count; i++) {
-        if (table[i].b2 == 0) {
+        if (table[i].state == 0) {
             unsigned char tmp;
             next = Menu_FindFlagged(table, next < i + 1 ? i + 1 : next, count);
             if (next < 0) break;
-            SwapSaveGear(table[i].h0, table[next].h0);
-            tmp = table[i].b2;
-            table[i].b2 = table[next].b2;
-            table[next].b2 = tmp;
+            SwapSaveGear(table[i].id, table[next].id);
+            tmp = table[i].state;
+            table[i].state = table[next].state;
+            table[next].state = tmp;
         }
     }
     TkMn2RefreshWeaponShopSell2();
@@ -181,7 +216,7 @@ void MenuItem_PackGear(void) {
 
 void MenuItem_CountGearByOwner(void) {
     u8 *buf;
-    SysEntry *e = (SysEntry *)EE_ADDR(0x1d57300);
+    MenuListRow *entry = SYS_TBL;
     int i;
     int j;
     int count = TkMn2GetListCount();
@@ -191,25 +226,24 @@ void MenuItem_CountGearByOwner(void) {
             g_TkMenuItemGearCounts[i][j] = 0;
         }
     }
-    for (i = 0; i < count; i++, e++) {
-        SaveEquipment *w = MsGetSaveWeapon(e->h0, &buf);
-        int c = w->owner;
-        if (c < 7) {
-            int b = w->kind != 0;
-            g_TkMenuItemGearCounts[c][b]++;
+    for (i = 0; i < count; i++, entry++) {
+        SaveEquipment *weapon = MsGetSaveWeapon(entry->id, &buf);
+        int owner = weapon->owner;
+        if (owner < 7) {
+            int isArmor = weapon->kind != 0;
+            g_TkMenuItemGearCounts[owner][isArmor]++;
         }
     }
 }
 
 int Menu_FindByte(u8 *buf, int ch, int start, int end) {
-    for (;;) {
+    for (; ; start++) {
         if (start >= end) {
             return -1;
         }
         if (buf[start] == ch) {
             return start;
         }
-        start++;
     }
 }
 
@@ -217,33 +251,33 @@ int MenuItem_SortGearByOwner(void)
 {
     u8 owner[0x400];
     u8 *buf;
-    SysEntry *table = (SysEntry *)EE_ADDR(0x1D57300);
+    MenuListRow *table = SYS_TBL;
     int count = TkMn2GetListCount();
     int i;
     int j;
     int pos = 0;
 
     for (i = 0; i < count; i++) {
-        SaveEquipment *w = MsGetSaveWeapon(table[i].h0, &buf);
-        owner[i] = w->owner;
+        SaveEquipment *weapon = MsGetSaveWeapon(table[i].id, &buf);
+        owner[i] = weapon->owner;
     }
     for (i = 0; i < 7; i++) {
-        int n = g_TkMenuItemGearCounts[i][0] + g_TkMenuItemGearCounts[i][1];
-        int next = pos + n - 1;
-        for (j = 0; j < n; j++) {
+        int ownerCount = g_TkMenuItemGearCounts[i][0] + g_TkMenuItemGearCounts[i][1];
+        int next = pos + ownerCount - 1;
+        for (j = 0; j < ownerCount; j++) {
             if (owner[pos + j] != i) {
                 u8 tmp;
                 next = Menu_FindByte(owner, i, next + 1, count);
                 if (next < 0) {
                     return 0;
                 }
-                SwapSaveGear(table[pos + j].h0, table[next].h0);
+                SwapSaveGear(table[pos + j].id, table[next].id);
                 tmp = owner[pos + j];
                 owner[pos + j] = owner[next];
                 owner[next] = tmp;
             }
         }
-        pos += n;
+        pos += ownerCount;
     }
     return 1;
 }
@@ -252,119 +286,109 @@ int MenuItem_SortGearByKind(void)
 {
     u8 kind[0x400];
     u8 *buf;
-    SysEntry *table = (SysEntry *)EE_ADDR(0x1D57300);
+    MenuListRow *table = SYS_TBL;
     int count = TkMn2GetListCount();
     int i;
     int j;
     int pos;
 
     for (i = 0; i < count; i++) {
-        SaveEquipment *w = MsGetSaveWeapon(table[i].h0, &buf);
-        kind[i] = w->kind != 0;
+        SaveEquipment *weapon = MsGetSaveWeapon(table[i].id, &buf);
+        kind[i] = weapon->kind != 0;
     }
     pos = 0;
     for (i = 0; i < 7; i++) {
-        int n = g_TkMenuItemGearCounts[i][0];
-        int next = pos + n - 1;
-        for (j = 0; j < n; j++) {
+        int weaponCount = g_TkMenuItemGearCounts[i][0];
+        int next = pos + weaponCount - 1;
+        for (j = 0; j < weaponCount; j++) {
             if (kind[pos + j] != 0) {
                 u8 tmp;
                 next = Menu_FindByte(kind, 0, next + 1, count);
                 if (next < 0) {
                     return 0;
                 }
-                SwapSaveGear(table[pos + j].h0, table[next].h0);
+                SwapSaveGear(table[pos + j].id, table[next].id);
                 tmp = kind[pos + j];
                 kind[pos + j] = kind[next];
                 kind[next] = tmp;
             }
         }
-        pos += n + g_TkMenuItemGearCounts[i][1];
+        pos += weaponCount + g_TkMenuItemGearCounts[i][1];
     }
     return 1;
 }
 
-void MenuItem_DrawGearCursor(Task *t, int x, int y) {
+void MenuItem_DrawGearCursor(Task *window, int x, int y) {
     x += 0xC;
     y += 1;
-    TkMn2DrawHandCursor(x + g_TkMn2WShopListOfs.x, y + g_TkMn2WShopListOfs.y + ((t->selection - t->firstRow) << 5), 0);
+    TkMn2DrawHandCursor(x + g_TkMn2WShopListOfs.x, y + g_TkMn2WShopListOfs.y + ((window->selection - window->firstRow) << 5), 0);
 }
 
-
-void MenuItem_DrawGearRow(Task *t, int x, int y, int i, int b)
+void MenuItem_DrawGearRow(Task *window, int x, int y, int index, int mode)
 {
-    u8 *e = (u8 *)EE_ADDR(0x01D57300);
+    MenuListRow *entry = SYS_TBL;
     FlagRec rec;
     u8 *buf;
 
-    if (b == 0) {
-        y -= t->transition / 0x80;
+    if (mode == TK_WIPE_NONE) {
+        y -= window->transition / (MENU_RATIO_ONE / MENU_LIST_ROW_H);
     }
-    if (i < 0 || i >= (u16)t->itemCount) {
+    if (index < 0 || index >= window->itemCount) {
         return;
     }
     rec = g_TkMn2IShopRowPlate;
-    e += i * 4;
+    entry += index;
     rec.rect[0] = x;
     rec.rect[1] = y;
-    TkMn2DrawShapeByKind(x, y, 0);
-    TkMn2DrawShapeXY(x + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, y + g_TkMenuWeaponAbilityIconOfs[1], 0xD7);
-    if (t->selectionStep > 0 && i == t->results[0]) {
+    TkMn2DrawShapeByKind(x, y, MENU_ROW_EQUIP);
+    TkMn2DrawShapeXY(x + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, y + g_TkMenuWeaponAbilityIconOfs[1], MENU_SHAPE_ROW_LINE_A2);
+    if (window->selectionStep > 0 && index == window->results[0]) {
         TkMn2DrawHandCursor(x + 2, y - 1, 1);
     }
-    if (e[2] != 0) {
-        TkMn2DrawMenuWeapon2(MsGetSaveWeapon(*(u16 *)e, &buf), x, y, 0);
+    if (entry->state != 0) {
+        TkMn2DrawMenuWeapon2(MsGetSaveWeapon(entry->id, &buf), x, y, 0);
         TkMn2DrawKickSyncPacket2();
     }
 }
 
 void MenuItem_DrawRows(Task *task, s32 mode, s32 firstRow, s32 dx, s32 dy) {
     s32 x;
-    s32 index;
     s32 row;
-    s32 nextY;
     s32 y;
 
-    row = -1;
     x = dx + g_TkMn2WShopListOfs.x;
-    nextY = dy + g_TkMn2WShopListOfs.y;
-    y = nextY;
-    do {
-        index = row + firstRow;
-        MenuItem_DrawGearRow(task, x, y, index, mode);
-        row += 1;
-        nextY += 0x20;
-        EE_PROTO(int (*)(void), TkMn2DrawKickSyncPacket2)();
-        y = nextY;
-    } while (row < 10);
-}
-
-void MenuItem_GearWindowCtrl(Task *o) {
-    if (o->selectionStep >= 0) {
-        TkMenuCtrlSelFileWindow(o);
+    y = dy + g_TkMn2WShopListOfs.y;
+    for (row = -1; row < 10; row++) {
+        MenuItem_DrawGearRow(task, x, y, row + firstRow, mode);
+        TkMn2DrawKickSyncPacket2();
+        y += MENU_LIST_ROW_H;
     }
 }
 
-void TkMn2DrawCommonPlateL(FlagRec *);
+void MenuItem_GearWindowCtrl(Task *window) {
+    if (window->selectionStep >= 0) {
+        TkMenuCtrlSelFileWindow(window);
+    }
+}
 
-void MenuItem_DrawGearInfo(Task *t) {
+void MenuItem_DrawGearInfo(Task *window) {
     u8 *buf;
     int chr = -1;
 
     if (g_TkMenuItemGearMode != 0) {
-        SysEntry *e = (SysEntry *)EE_ADDR(0x1D57300);
+        MenuListRow *entry = SYS_TBL;
         SaveEquipment *wpn;
-        e += t->selection;
-        if (e->h0 != 0 && e->b2 != 0) {
-            wpn = MsGetSaveWeapon(e->h0, &buf);
+        entry += window->selection;
+        if (entry->id != 0 && entry->state != 0) {
+            wpn = MsGetSaveWeapon(entry->id, &buf);
             if (wpn->occupied != 0) {
                 chr = wpn->owner;
             }
         } else {
             wpn = 0;
         }
-        EE_PROTO(int (*)(int, int, int), TkMn2DrawChrSmallPlate)(g_TkMn2WShopOwnerFacePos.x, g_TkMn2WShopOwnerFacePos.y, chr);
-        if (e->h0 != 0 && e->b2 != 0) {
+        TkMn2DrawChrSmallPlate(g_TkMn2WShopOwnerFacePos.x, g_TkMn2WShopOwnerFacePos.y, chr);
+        if (entry->id != 0 && entry->state != 0) {
             int eq;
             SaveEquipment *cur;
             if (wpn->kind != 0) {
@@ -372,31 +396,31 @@ void MenuItem_DrawGearInfo(Task *t) {
             } else {
                 eq = TkMenuGetWeapon(chr);
             }
-            if (eq != 0xFF) {
+            if (eq != MENU_GEAR_NONE) {
                 cur = MsGetSaveWeapon(eq, &buf);
             } else {
                 cur = 0;
             }
             TkMn2DrawCommonPlateL(&g_TkMn2WShopComparePlate);
-            TkMn2DrawSheetCellPlate(g_TkMn2WShopCompareIcon0Pos[0], g_TkMn2WShopCompareIcon0Pos[1], 0x12);
+            TkMn2DrawSheetCellPlate(g_TkMn2WShopCompareIcon0Pos[0], g_TkMn2WShopCompareIcon0Pos[1], MENU_HEAD_SHOP_EQUIPPED);
             if (cur != 0) {
                 EE_PROTO(int (*)(int, int, void *), Menu_DrawWeaponAbilities)(g_TkMn2WShopCompareAbilitiesPos0[0], g_TkMn2WShopCompareAbilitiesPos0[1], cur);
                 TkMn2DrawMenuWeapon2(cur, g_TkMn2WShopCompareWeaponOfs[0] + g_TkMn2WShopComparePlate.rect[0], g_TkMn2WShopCompareWeaponOfs[1] + g_TkMn2WShopComparePlate.rect[1], 0);
             } else {
                 int x = g_TkMn2WShopComparePlate.rect[0] + 0x1D;
                 int y = g_TkMn2WShopComparePlate.rect[1] + 1;
-                TkMn2DrawMesL(g_TkMn2WShopCompareWeaponOfs[0] + x, g_TkMn2WShopCompareWeaponOfs[1] + y, TOMenuGetStatusMes(0x17), 0);
+                TkMn2DrawMesL(g_TkMn2WShopCompareWeaponOfs[0] + x, g_TkMn2WShopCompareWeaponOfs[1] + y, TOMenuGetStatusMes(STATUS_TEXT_NO_EQUIPMENT), 0);
             }
-            TkMn2DrawSheetCellPlate(g_TkMn2WShopCompareIcon1Pos[0], g_TkMn2WShopCompareIcon1Pos[1], 0x13);
+            TkMn2DrawSheetCellPlate(g_TkMn2WShopCompareIcon1Pos[0], g_TkMn2WShopCompareIcon1Pos[1], MENU_HEAD_SHOP_CHOSEN);
             Menu_DrawWeaponAbilities(g_TkMn2WShopCompareAbilitiesPos1[0], g_TkMn2WShopCompareAbilitiesPos1[1], wpn);
         }
     } else {
-        EE_PROTO(int (*)(int, int, int), TkMn2DrawChrSmallPlate)(g_TkMn2WShopOwnerFacePos.x, g_TkMn2WShopOwnerFacePos.y, -1);
+        TkMn2DrawChrSmallPlate(g_TkMn2WShopOwnerFacePos.x, g_TkMn2WShopOwnerFacePos.y, -1);
     }
     TkMn2DrawKickSyncPacket2();
 }
 
-void MenuItem_DrawGearList(Task *o)
+void MenuItem_DrawGearList(Task *window)
 {
     int y;
 
@@ -406,20 +430,20 @@ void MenuItem_DrawGearList(Task *o)
     TkMn2DrawInitPacket();
     y = g_TkMn2WShopListOfs.y;
     MenuItem_DrawGearInfo(g_TkMenuItemGearWindow);
-    if (o->firstRow == o->targetRow) {
-        TkMn2DrawScissorWipeY(y - 8, 0x128, 0, o->transition);
-        MenuItem_DrawRows(o, 0, o->firstRow, 0, -0x20);
+    if (window->firstRow == window->targetRow) {
+        TkMn2DrawScissorWipeY(y - 8, 9 * MENU_LIST_ROW_H + 8, TK_WIPE_NONE, window->transition);
+        MenuItem_DrawRows(window, TK_WIPE_NONE, window->firstRow, 0, -MENU_LIST_ROW_H);
     } else {
-        TkMn2DrawScissorWipeY(y - 8, 0x128, 1, o->transition);
-        MenuItem_DrawRows(o, 1, o->firstRow, 0, -0x20);
-        TkMn2DrawScissorWipeY(y - 8, 0x128, 2, o->transition);
-        MenuItem_DrawRows(o, 2, o->targetRow, 0, (-(o->transition * 0x120)) / 4096 - 0x20);
+        TkMn2DrawScissorWipeY(y - 8, 9 * MENU_LIST_ROW_H + 8, TK_WIPE_IN, window->transition);
+        MenuItem_DrawRows(window, TK_WIPE_IN, window->firstRow, 0, -MENU_LIST_ROW_H);
+        TkMn2DrawScissorWipeY(y - 8, 9 * MENU_LIST_ROW_H + 8, TK_WIPE_OUT, window->transition);
+        MenuItem_DrawRows(window, TK_WIPE_OUT, window->targetRow, 0, (-(window->transition * 9 * MENU_LIST_ROW_H)) / MENU_RATIO_ONE - MENU_LIST_ROW_H);
     }
     TkMn2DrawScissorClear();
-    if (o->selectionStep >= 0) {
-        MenuItem_DrawGearCursor(o, 0, 0);
+    if (window->selectionStep >= 0) {
+        MenuItem_DrawGearCursor(window, 0, 0);
     }
-    TkMn2DrawVertBar(g_TkMn2WShopScrollBarRect[0], g_TkMn2WShopScrollBarRect[1], g_TkMn2WShopScrollBarRect[2], g_TkMn2WShopScrollBarRect[3], o->firstRow, o->extent, (u16)o->itemCount);
+    TkMn2DrawVertBar(g_TkMn2WShopScrollBarRect[0], g_TkMn2WShopScrollBarRect[1], g_TkMn2WShopScrollBarRect[2], g_TkMn2WShopScrollBarRect[3], window->firstRow, window->extent, window->itemCount);
     TkMn2DrawKickSyncPacket();
 }
 
@@ -427,19 +451,11 @@ int MenuItem_GearWindowCanClose(Task *window) { return 1; }
 
 void MenuItem_OpenGearWindow(void)
 {
-    int one;
     Task *t = TkMenuMainAllocWindow();
 
-    V5_INT0(TkMn2RefreshWeaponShopSell2)();
-    one = 1; /* DEBT(FAKE): early constant load (found by the permuter) */
+    TkMn2RefreshWeaponShopSell2();
     g_TkMenuItemGearMode = 0;
-    t->selection = 0;
-    t->firstRow = 0;
-    t->targetRow = 0;
-    t->update = MenuItem_GearWindowCtrl;
-    t->draw = MenuItem_DrawGearList;
-    t->canClose = MenuItem_GearWindowCanClose;
-    t->layer = one;
+    TkMenuInitWindow(t, MenuItem_GearWindowCtrl, MenuItem_DrawGearList, MenuItem_GearWindowCanClose, 1);
     t->requiredSelections = 2;
     t->itemCount = TkMn2GetListCount();
     t->selectionStep = -1;
@@ -478,32 +494,29 @@ void TkMenuItemCloseWindow3(void)
     }
 }
 
-u8 *MsSaveItemNumBuffer(s32 *max);
-int TkMenuSummonEnableMask(void);
-
 void TkMenuItemRefresh(int mode)
 {
     s32 max;
     u8 *buf;
-    SysEntry *e = (SysEntry *)EE_ADDR(0x1D57300);
-    u16 *numTbl = (u16 *)EE_ADDR(0x1D56F00);
+    MenuItemRow *entry = SYS_TBL_ITEMS;
+    u16 *numTbl = SYS_TBL2;
     u16 *typeBuf;
     u8 *numBuf;
     int i;
 
     TkMenuGetCurrentPlayer();
     for (i = 0; i < 512; i++) {
-        e->h0 = 0;
-        e->b2 = 0;
-        e->b3 = 0;
+        entry->id = 0;
+        entry->count = 0;
+        entry->usable = 0;
         *numTbl = 0;
-        e++;
+        entry++;
         numTbl++;
     }
-    typeBuf = (u16 *)MsSaveItemTypeBuffer(&max);
+    typeBuf = MsSaveItemTypeBuffer(&max);
     numBuf = MsSaveItemNumBuffer(&max);
-    e = (SysEntry *)EE_ADDR(0x1D57300);
-    numTbl = (u16 *)EE_ADDR(0x1D56F00);
+    entry = SYS_TBL_ITEMS;
+    numTbl = SYS_TBL2;
     g_TkMenuListFirstUsable = -1;
     g_TkMenuItemListMax = 0;
     for (i = 0; i < max; i++) {
@@ -513,16 +526,16 @@ void TkMenuItemRefresh(int mode)
         int idx = id & 0xFF;
 
         switch (mode) {
-        case 0:
-        case 4: {
+        case TK_ITEMS_MENU:
+        case TK_ITEMS_ALL: {
             int flag;
 
             if (num == 0) {
-                e++;
+                entry++;
                 break;
             }
             if (rom->action.flags & 1) {
-                if (!((rom->action.menuTargetFlags >> 7) & 1) || ((rom->action.menuTargetFlags >> 6) & 1) || TkMenuSummonEnableMask() != 0) {
+                if (!((rom->action.menuTargetFlags >> MENU_TARGET_SUMMON_BIT) & 1) || ((rom->action.menuTargetFlags >> MENU_TARGET_PLAYER_BIT) & 1) || TkMenuSummonEnableMask() != 0) {
                     flag = 1;
                 } else {
                     flag = 0;
@@ -530,7 +543,7 @@ void TkMenuItemRefresh(int mode)
             } else {
                 flag = 0;
             }
-            if (mode == 4) {
+            if (mode == TK_ITEMS_ALL) {
                 flag = 1;
             }
             if (num == 0) {
@@ -539,30 +552,30 @@ void TkMenuItemRefresh(int mode)
             if (flag != 0 && g_TkMenuListFirstUsable < 0) {
                 g_TkMenuListFirstUsable = i;
             }
-            e->h0 = id;
-            e->b2 = num;
-            e->b3 = flag;
+            entry->id = id;
+            entry->count = num;
+            entry->usable = flag;
             numTbl[idx] = num;
-            e++;
+            entry++;
             break;
         }
-        case 6:
+        case TK_ITEMS_SPHERE:
             if (num != 0 && rom->sphereIndex != 0xFF) {
-                e->h0 = id;
-                e->b2 = num;
-                e->b3 = 0;
+                entry->id = id;
+                entry->count = num;
+                entry->usable = 0;
                 numTbl[idx] = num;
-                e++;
+                entry++;
             }
             break;
-        case 1:
-        case 2:
-        case 3:
-        case 5:
+        case TK_ITEMS_NONE_1:
+        case TK_ITEMS_NONE_2:
+        case TK_ITEMS_NONE_3:
+        case TK_ITEMS_NONE_5:
             break;
         }
     }
-    g_TkMenuItemListMax = ((uptr)e - (uptr)SYS_TBL) >> 2;
+    g_TkMenuItemListMax = ((uptr)entry - (uptr)SYS_TBL_ITEMS) >> 2;
 }
 
 int TOAmapGetItemListMax(void) {
@@ -577,19 +590,19 @@ int TkMenuGetImportantCounter(void) {
     return g_TkMenuImportantCounter;
 }
 
-void TOAmapMakeItemList(int a0) {
-    switch (a0) {
+void TOAmapMakeItemList(int filter) {
+    switch (filter) {
     case 0:
-        TkMenuItemRefresh(2);
+        TkMenuItemRefresh(TK_ITEMS_NONE_2);
         break;
     case 1:
-        TkMenuItemRefresh(1);
+        TkMenuItemRefresh(TK_ITEMS_NONE_1);
         break;
     case 2:
-        TkMenuItemRefresh(3);
+        TkMenuItemRefresh(TK_ITEMS_NONE_3);
         break;
     case 3:
-        TkMenuItemRefresh(6);
+        TkMenuItemRefresh(TK_ITEMS_SPHERE);
         break;
     }
 }
@@ -598,38 +611,38 @@ int TOAmapGetItemListMax_thunk(void) { return TOAmapGetItemListMax(); }
 
 int TOAmapGetItemType(int idx)
 {
-    SysEntry *e = SYS_TBL;
+    MenuItemRow *entry = SYS_TBL_ITEMS;
 
-    e += idx;
-    return e->h0;
+    entry += idx;
+    return entry->id;
 }
 
 int TOAmapGetItemNum(int idx)
 {
-    SysEntry *e = SYS_TBL;
+    MenuItemRow *entry = SYS_TBL_ITEMS;
 
-    e += idx;
-    return e->b2;
+    entry += idx;
+    return entry->count;
 }
 
 int TkCalcImportantListMax(void)
 {
     u8 *pos;
-    int n = 0;
-    int id = 0xA000;
+    int count = 0;
+    int id = IMPORTANT_ITEM_FIRST;
 
     while (MsImportantPtr(id, &pos)->category != 0xFF) {
-        n++;
+        count++;
         id++;
     }
-    g_TkMenuImportantListMax = n;
-    return n;
+    g_TkMenuImportantListMax = count;
+    return count;
 }
 
 void TkMenuItemImportantRefresh(void)
 {
     u8 *pos;
-    u16 *p = (u16 *)EE_ADDR(0x1D56B00);
+    u16 *p = SYS_TBL_IMPORTANT;
     int i = 0;
     int max = TkMenuImportantListMax();
 
@@ -637,16 +650,16 @@ void TkMenuItemImportantRefresh(void)
         *p++ = 0;
     }
     g_TkMenuImportantCounter = 0;
-    p = (u16 *)EE_ADDR(0x1D56B00);
+    p = SYS_TBL_IMPORTANT;
     for (i = 0; i < max; i++) {
-        int id = i + 0xA000;
+        int id = i + IMPORTANT_ITEM_FIRST;
 
         if (TkMsImportantGet(id)) {
-            KeyItemData *t = MsImportantPtr(id, &pos);
+            KeyItemData *item = MsImportantPtr(id, &pos);
 
-            p[t->menuOrder] = id;
-            if (g_TkMenuImportantCounter < t->menuOrder + 1) {
-                g_TkMenuImportantCounter = t->menuOrder + 1;
+            p[item->menuOrder] = id;
+            if (g_TkMenuImportantCounter < item->menuOrder + 1) {
+                g_TkMenuImportantCounter = item->menuOrder + 1;
             }
         }
     }
@@ -656,28 +669,28 @@ int MenuAbility_GetRows(void) {
     return g_TkMenuAbilityListMax;
 }
 
-int MenuAbility_RefreshList(int p)
+int MenuAbility_RefreshList(int player)
 {
     MenuCommandEntry *rec;
-    SysEntry *e;
-    PlayerCommandData *t;
+    MenuListRow *entry;
+    PlayerCommandData *command;
     u8 *buf;
-    int cnt = 0;
-    int lim;
+    int count = 0;
+    int mp;
     int i;
     u16 id;
 
     rec = MsMenuStatusNum(0, 0);
     g_TkMenuListFirstUsable = -1;
-    lim = TkMenuGetMP(p);
-    e = SYS_TBL;
+    mp = TkMenuGetMP(player);
+    entry = SYS_TBL;
     for (i = 0; i < 512; i++) {
-        e->h0 = 0;
-        e->b2 = 0;
-        e->b3 = 0;
-        e++;
+        entry->id = 0;
+        entry->state = 0;
+        entry->u.choosable = 0;
+        entry++;
     }
-    e = SYS_TBL;
+    entry = SYS_TBL;
     while (rec->group != 0xFF) {
         if (rec->subgroup == 0) {
             switch (rec->group) {
@@ -686,21 +699,21 @@ int MenuAbility_RefreshList(int p)
             case 0x44:
             case 0x45:
                 id = rec->id;
-                MsGetSavePlayerPtr(p);
-                if (MsGetSaveCommand(p, id)) {
-                    e->h0 = id;
-                    e->b2 = 1;
-                    t = MsGetRomPlyCommand(id, &buf);
-                    if (((t->action.menuTargetFlags >> 6) & 1) && !(lim < t->action.mpCost)) {
-                        e->b3 = 1;
+                MsGetSavePlayerPtr(player);
+                if (MsGetSaveCommand(player, id)) {
+                    entry->id = id;
+                    entry->state = TK_ROW_NORMAL;
+                    command = MsGetRomPlyCommand(id, &buf);
+                    if (((command->action.menuTargetFlags >> MENU_TARGET_PLAYER_BIT) & 1) && !(mp < command->action.mpCost)) {
+                        entry->u.choosable = 1;
                         if (g_TkMenuListFirstUsable < 0) {
-                            g_TkMenuListFirstUsable = cnt;
+                            g_TkMenuListFirstUsable = count;
                         }
                     } else {
-                        e->b3 = 0;
+                        entry->u.choosable = 0;
                     }
-                    e++;
-                    cnt++;
+                    entry++;
+                    count++;
                 }
                 break;
             case 0x42:
@@ -710,67 +723,74 @@ int MenuAbility_RefreshList(int p)
         }
         rec++;
     }
-    g_TkMenuAbilityListMax = cnt;
-    return cnt;
+    g_TkMenuAbilityListMax = count;
+    return count;
 }
 
-u8 TkGetAbilityMapIdFromItemId(int a0) {
+u8 TkGetAbilityMapIdFromItemId(int itemId) {
     u8 *buf;
 
-    return TkMsGetRomItem(a0, &buf)->sphereIndex;
+    return TkMsGetRomItem(itemId, &buf)->sphereIndex;
 }
 
 int MenuItem_Less(int a, int b) { return a < b; }
 
-int TkMenuItemHealAmount(int id, int idx, int flag) {
-    u8 *buf;
-    BattleItemData *t = TkMsGetRomItem(id, &buf);
-    int v = 0;
+/* BattleActionData.damageFormula of the items and commands that heal in the menu */
+enum {
+    HEAL_FIXED = 6,      /* power * 50 */
+    HEAL_MAGIC = 7,      /* with the magic of the user, for an item that of the target */
+    HEAL_SIXTEENTHS = 8  /* power sixteenths of the maximum */
+};
 
-    switch (t->action.damageFormula) {
-    case 6:
-        v = t->action.power * 50;
+int TkMenuItemHealAmount(int id, int chr, int isMP) {
+    u8 *buf;
+    BattleItemData *item = TkMsGetRomItem(id, &buf);
+    int amount = 0;
+
+    switch (item->action.damageFormula) {
+    case HEAL_FIXED:
+        amount = item->action.power * 50;
         break;
-    case 7:
-        v = ((MsGetSavePlayerPtr(idx)->stats[2] + t->action.power) >> 1) * t->action.power;
+    case HEAL_MAGIC:
+        amount = ((MsGetSavePlayerPtr(chr)->stats[2] + item->action.power) >> 1) * item->action.power;
         break;
-    case 8:
-        if (flag == 0) {
-            v = TkMenuGetMaxHP(idx) * t->action.power / 16;
+    case HEAL_SIXTEENTHS:
+        if (isMP == 0) {
+            amount = TkMenuGetMaxHP(chr) * item->action.power / 16;
         } else {
-            v = TkMenuGetMaxMP(idx) * t->action.power / 16;
+            amount = TkMenuGetMaxMP(chr) * item->action.power / 16;
         }
         break;
     }
-    return v;
+    return amount;
 }
 
-int Cmd_HealAmount(int id, int idx) {
+int Cmd_HealAmount(int id, int user) {
     u8 *buf;
-    PlayerCommandData *t = MsGetRomPlyCommand(id, &buf);
-    int v = 0;
+    PlayerCommandData *command = MsGetRomPlyCommand(id, &buf);
+    int amount = 0;
 
-    switch (t->action.damageFormula) {
-    case 6:
-        v = t->action.power * 50;
+    switch (command->action.damageFormula) {
+    case HEAL_FIXED:
+        amount = command->action.power * 50;
         break;
-    case 7:
-        v = ((MsGetSavePlayerPtr(idx)->stats[2] + t->action.power) >> 1) * t->action.power;
+    case HEAL_MAGIC:
+        amount = ((MsGetSavePlayerPtr(user)->stats[2] + command->action.power) >> 1) * command->action.power;
         break;
-    case 8:
-        v = TkMenuGetMaxHP(idx) * t->action.power / 16;
+    case HEAL_SIXTEENTHS:
+        amount = TkMenuGetMaxHP(user) * command->action.power / 16;
         break;
     }
-    return v;
+    return amount;
 }
 
-void TkMenuAddHPCapped(int a0, int a1) {
-    int v = TkMenuGetHP(a0) + a1;
+void TkMenuAddHPCapped(int chr, int amount) {
+    int hp = TkMenuGetHP(chr) + amount;
 
-    if (v >= TkMenuGetMaxHP(a0)) {
-        v = TkMenuGetMaxHP(a0);
+    if (hp >= TkMenuGetMaxHP(chr)) {
+        hp = TkMenuGetMaxHP(chr);
     }
-    TkMenuSetHP(a0, v);
+    TkMenuSetHP(chr, hp);
 }
 
 void MenuItem_ApplyHeal(s32 chr)
@@ -778,68 +798,70 @@ void MenuItem_ApplyHeal(s32 chr)
     u8 *buf;
     BattleItemData *rec;
     int i;
-    int n;
-    int v;
+    int count;
+    int amount;
 
-    v = TkMenuItemHealAmount(g_TkMenuUseItemId, chr, 0);
+    amount = TkMenuItemHealAmount(g_TkMenuUseItemId, chr, 0);
     if (g_TkMenuTargetIsSingle == 1) {
-        TkMenuAddHPCapped(chr, v);
+        TkMenuAddHPCapped(chr, amount);
         return;
     }
     rec = TkMsGetRomItem(g_TkMenuUseItemId, &buf);
-    if (rec->action.menuTargetFlags >> 7) {
-        n = TkMenuGetSummonListMax();
-        for (i = 0; i < n; i++) {
+    if (rec->action.menuTargetFlags >> MENU_TARGET_SUMMON_BIT) {
+        count = TkMenuGetSummonListMax();
+        for (i = 0; i < count; i++) {
             chr = TkMenuGetSummonFromIndex(i);
             TkMenuAddHPCapped(chr, TkMenuItemHealAmount(g_TkMenuUseItemId, chr, 0));
         }
     }
-    if ((rec->action.menuTargetFlags >> 6) & 1) {
-        n = TkMenuGetPlayerListMax();
-        for (i = 0; i < n; i++) {
+    if ((rec->action.menuTargetFlags >> MENU_TARGET_PLAYER_BIT) & 1) {
+        count = TkMenuGetPlayerListMax();
+        for (i = 0; i < count; i++) {
             chr = TkMenuGetPlayerFromIndex(i);
             TkMenuAddHPCapped(chr, TkMenuItemHealAmount(g_TkMenuUseItemId, chr, 0));
         }
     }
 }
 
-void MenuAbility_ApplyHeal(s32 chr, s32 idx)
+/* Bug of the original: with a group as target the command number is looked up among the items, so the amount is not that of
+ * the command. It never shows: Cure, Cura and Curaga, the only healing commands here, have a single target. */
+void MenuAbility_ApplyHeal(s32 chr, s32 user)
 {
     u8 *buf;
     PlayerCommandData *rec;
     int i;
-    int n;
-    int v;
+    int count;
+    int amount;
 
-    v = Cmd_HealAmount(g_TkMenuUseItemId, idx);
+    amount = Cmd_HealAmount(g_TkMenuUseItemId, user);
     if (g_TkMenuTargetIsSingle == 1) {
-        TkMenuAddHPCapped(chr, v);
+        TkMenuAddHPCapped(chr, amount);
         return;
     }
     rec = MsGetRomPlyCommand(g_TkMenuUseItemId, &buf);
-    if (rec->action.menuTargetFlags >> 7) {
-        n = TkMenuGetSummonListMax();
-        for (i = 0; i < n; i++) {
+    if (rec->action.menuTargetFlags >> MENU_TARGET_SUMMON_BIT) {
+        count = TkMenuGetSummonListMax();
+        for (i = 0; i < count; i++) {
             chr = TkMenuGetSummonFromIndex(i);
             TkMenuAddHPCapped(chr, TkMenuItemHealAmount(g_TkMenuUseItemId, chr, 0));
         }
     }
-    if ((rec->action.menuTargetFlags >> 6) & 1) {
-        n = TkMenuGetPlayerListMax();
-        for (i = 0; i < n; i++) {
+    if ((rec->action.menuTargetFlags >> MENU_TARGET_PLAYER_BIT) & 1) {
+        count = TkMenuGetPlayerListMax();
+        for (i = 0; i < count; i++) {
             chr = TkMenuGetPlayerFromIndex(i);
             TkMenuAddHPCapped(chr, TkMenuItemHealAmount(g_TkMenuUseItemId, chr, 0));
         }
     }
 }
 
-void MenuItem_AddMP(int a0, int a1) {
-    int v = TkMenuGetMP(a0) + a1;
+void MenuItem_AddMP(int chr, int amount) {
+    int mp = TkMenuGetMP(chr) + amount;
 
-    if (v >= TkMenuGetMaxMP(a0)) {
-        v = TkMenuGetMaxMP(a0);
+    if (mp >= TkMenuGetMaxMP(chr)) {
+        mp = TkMenuGetMaxMP(chr);
     }
-    TkMenuSetMP(a0, v);
+    TkMenuSetMP(chr, mp);
 }
 
 void MenuItem_UseOnTargets(s32 chr)
@@ -847,118 +869,116 @@ void MenuItem_UseOnTargets(s32 chr)
     u8 *buf;
     BattleItemData *rec;
     int i;
-    int n;
-    int v;
+    int count;
+    int amount;
 
-    v = TkMenuItemHealAmount(g_TkMenuUseItemId, chr, 1);
+    amount = TkMenuItemHealAmount(g_TkMenuUseItemId, chr, 1);
     if (g_TkMenuTargetIsSingle == 1) {
-        MenuItem_AddMP(chr, v);
+        MenuItem_AddMP(chr, amount);
         return;
     }
     rec = TkMsGetRomItem(g_TkMenuUseItemId, &buf);
-    if (rec->action.menuTargetFlags >> 7) {
-        n = TkMenuGetSummonListMax();
-        for (i = 0; i < n; i++) {
+    if (rec->action.menuTargetFlags >> MENU_TARGET_SUMMON_BIT) {
+        count = TkMenuGetSummonListMax();
+        for (i = 0; i < count; i++) {
             chr = TkMenuGetSummonFromIndex(i);
             MenuItem_AddMP(chr, TkMenuItemHealAmount(g_TkMenuUseItemId, chr, 1));
         }
     }
-    if ((rec->action.menuTargetFlags >> 6) & 1) {
-        n = TkMenuGetPlayerListMax();
-        for (i = 0; i < n; i++) {
+    if ((rec->action.menuTargetFlags >> MENU_TARGET_PLAYER_BIT) & 1) {
+        count = TkMenuGetPlayerListMax();
+        for (i = 0; i < count; i++) {
             chr = TkMenuGetPlayerFromIndex(i);
             MenuItem_AddMP(chr, TkMenuItemHealAmount(g_TkMenuUseItemId, chr, 1));
         }
     }
 }
 
-int MenuItem_TargetNeedsRecovery(int a0, int a1, int a2)
+int MenuItem_TargetNeedsRecovery(int mode, int isSingle, int chr)
 {
-    int r = 0;
+    int needs = 0;
 
-    switch (a0) {
-    case 0:
-        r = MenuItem_Less(TkMenuGetHP(a2), TkMenuGetMaxHP(a2));
+    switch (mode) {
+    case TK_EFFECT_HP:
+        needs = MenuItem_Less(TkMenuGetHP(chr), TkMenuGetMaxHP(chr));
         break;
-    case 1:
-        r = MenuItem_Less(TkMenuGetMP(a2), TkMenuGetMaxMP(a2));
+    case TK_EFFECT_MP:
+        needs = MenuItem_Less(TkMenuGetMP(chr), TkMenuGetMaxMP(chr));
         break;
-    case 2:
-        r = MenuItem_Less(TkMenuGetHP(a2), TkMenuGetMaxHP(a2));
-        r |= MenuItem_Less(TkMenuGetMP(a2), TkMenuGetMaxMP(a2));
+    case TK_EFFECT_HP_MP:
+        needs = MenuItem_Less(TkMenuGetHP(chr), TkMenuGetMaxHP(chr));
+        needs |= MenuItem_Less(TkMenuGetMP(chr), TkMenuGetMaxMP(chr));
         break;
-    case 3:
-        r = 1;
+    case TK_EFFECT_RENAME:
+        needs = 1;
         break;
     }
-    return r;
+    return needs;
 }
-
-extern u8 g_TkMenuTargetMode;
 
 int MenuItem_ItemTargetMask(int id)
 {
     u8 *buf;
-    BattleItemData *t;
+    BattleItemData *item;
     int ret;
     u16 mask = 0;
     int i;
-    int n;
+    int count;
 
     g_TkMenuUseItemId = id;
-    t = TkMsGetRomItem(id, &buf);
+    item = TkMsGetRomItem(id, &buf);
     ret = 0;
-    switch (t->action.damageFlags) {
-    case 1:
-        g_TkMenuTargetMode = 0;
+    switch (item->action.damageFlags) {
+    case ACTION_DAMAGE_HP:
+        g_TkMenuTargetMode = TK_EFFECT_HP;
         break;
-    case 2:
-        g_TkMenuTargetMode = 1;
+    case ACTION_DAMAGE_MP:
+        g_TkMenuTargetMode = TK_EFFECT_MP;
         break;
-    case 3:
-        g_TkMenuTargetMode = 2;
+    case ACTION_DAMAGE_HP | ACTION_DAMAGE_MP:
+        g_TkMenuTargetMode = TK_EFFECT_HP_MP;
         break;
     default:
-        g_TkMenuTargetMode = 0;
+        g_TkMenuTargetMode = TK_EFFECT_HP;
         break;
     }
-    if ((t->action.menuTargetFlags >> 4) & 1) {
-        g_TkMenuTargetMode = 3;
+    if ((item->action.menuTargetFlags >> MENU_TARGET_RENAME_BIT) & 1) {
+        g_TkMenuTargetMode = TK_EFFECT_RENAME;
     }
-    switch ((t->action.targeting >> 2) & 3) {
-    case 0:
+    switch ((item->action.targeting >> TARGETING_MODE) & 3) {
+    case TARGET_MODE_SINGLE:
         g_TkMenuTargetIsSingle = 1;
         break;
-    case 1:
-    case 2:
+    case TARGET_MODE_GROUP:
+    case TARGET_MODE_SIDE:
         g_TkMenuTargetIsSingle = 0;
         break;
-    case 3:
+    case TARGET_MODE_SELF:
         g_TkMenuTargetIsSingle = 1;
         break;
     default:
         g_TkMenuTargetIsSingle = 1;
         break;
     }
-    if ((t->action.menuTargetFlags >> 7) & 1) {
-        n = TkMenuGetSummonListMax();
-        for (i = 0; i < n; i++) {
+    if ((item->action.menuTargetFlags >> MENU_TARGET_SUMMON_BIT) & 1) {
+        count = TkMenuGetSummonListMax();
+        for (i = 0; i < count; i++) {
             int ch = TkMenuGetSummonFromIndex(i);
             if (MenuItem_TargetNeedsRecovery(g_TkMenuTargetMode, g_TkMenuTargetIsSingle, ch)) {
                 mask |= 1 << i;
             }
         }
-        ret = 1;
+        ret = TK_TARGET_SUMMON;
     }
-    if ((t->action.menuTargetFlags >> 6) & 1) {
-        n = TkMenuGetPlayerListMax();
-        for (i = 0; i < n; i++) {
+    if ((item->action.menuTargetFlags >> MENU_TARGET_PLAYER_BIT) & 1) {
+        count = TkMenuGetPlayerListMax();
+        for (i = 0; i < count; i++) {
             int ch = TkMenuGetPlayerFromIndex(i);
             if (MenuItem_TargetNeedsRecovery(g_TkMenuTargetMode, g_TkMenuTargetIsSingle, ch)) {
                 mask |= 1 << i;
             }
         }
-        ret = 0;
+        ret = TK_TARGET_PLAYER;
     }
     g_TkMenuTargetMask = mask;
     return ret;
@@ -967,74 +987,91 @@ int MenuItem_ItemTargetMask(int id)
 int MenuAbility_CommandTargetMask(int id)
 {
     u8 *buf;
-    PlayerCommandData *t;
+    PlayerCommandData *command;
     int ret;
     int mask = 0;
     int i;
-    int n;
+    int count;
 
     g_TkMenuUseItemId = id;
-    t = MsGetRomPlyCommand(id, &buf);
+    command = MsGetRomPlyCommand(id, &buf);
     ret = 0;
-    switch (t->action.damageFlags) {
-    case 1:
-        g_TkMenuTargetMode = 0;
+    switch (command->action.damageFlags) {
+    case ACTION_DAMAGE_HP:
+        g_TkMenuTargetMode = TK_EFFECT_HP;
         break;
-    case 2:
-        g_TkMenuTargetMode = 1;
+    case ACTION_DAMAGE_MP:
+        g_TkMenuTargetMode = TK_EFFECT_MP;
         break;
-    case 3:
-        g_TkMenuTargetMode = 2;
+    case ACTION_DAMAGE_HP | ACTION_DAMAGE_MP:
+        g_TkMenuTargetMode = TK_EFFECT_HP_MP;
         break;
     default:
-        g_TkMenuTargetMode = 0;
+        g_TkMenuTargetMode = TK_EFFECT_HP;
         break;
     }
-    switch ((t->action.targeting >> 2) & 3) {
-    case 0:
+    switch ((command->action.targeting >> TARGETING_MODE) & 3) {
+    case TARGET_MODE_SINGLE:
         g_TkMenuTargetIsSingle = 1;
         break;
-    case 1:
-    case 2:
+    case TARGET_MODE_GROUP:
+    case TARGET_MODE_SIDE:
         g_TkMenuTargetIsSingle = 0;
         break;
-    case 3:
+    case TARGET_MODE_SELF:
         g_TkMenuTargetIsSingle = 1;
         break;
     default:
         g_TkMenuTargetIsSingle = 1;
         break;
     }
-    if ((t->action.menuTargetFlags >> 7) & 1) {
-        n = TkMenuGetSummonListMax();
-        for (i = 0; i < n; i++) {
+    if ((command->action.menuTargetFlags >> MENU_TARGET_SUMMON_BIT) & 1) {
+        count = TkMenuGetSummonListMax();
+        for (i = 0; i < count; i++) {
             int ch = TkMenuGetSummonFromIndex(i);
             if (MenuItem_TargetNeedsRecovery(g_TkMenuTargetMode, g_TkMenuTargetIsSingle, ch)) {
                 mask |= 1 << i;
             }
         }
-        ret = 1;
+        ret = TK_TARGET_SUMMON;
     }
-    if ((t->action.menuTargetFlags >> 6) & 1) {
-        n = TkMenuGetPlayerListMax();
-        for (i = 0; i < n; i++) {
+    if ((command->action.menuTargetFlags >> MENU_TARGET_PLAYER_BIT) & 1) {
+        count = TkMenuGetPlayerListMax();
+        for (i = 0; i < count; i++) {
             int ch = TkMenuGetPlayerFromIndex(i);
             if (MenuItem_TargetNeedsRecovery(g_TkMenuTargetMode, g_TkMenuTargetIsSingle, ch)) {
                 mask |= 1 << i;
             }
         }
-        ret = 0;
+        ret = TK_TARGET_PLAYER;
     }
     g_TkMenuTargetMask = mask;
     return ret;
 }
 
+/* Task.state of the target window */
+enum {
+    TARGET_WINDOW_OPEN = 0,
+    TARGET_WINDOW_OPENING = 1,
+    TARGET_WINDOW_REFUSE = 2, /* nothing sets it */
+    TARGET_WINDOW_REFUSED = 3,
+    TARGET_WINDOW_READY = 4,
+    TARGET_WINDOW_CHOOSE = 5,
+    TARGET_WINDOW_PICKED = 6,
+    TARGET_WINDOW_DONE = 7,
+    TARGET_WINDOW_CANCEL = 8,
+    TARGET_WINDOW_CANCELLED = 9,
+    TARGET_WINDOW_END = 10, /* nothing sets it */
+    TARGET_WINDOW_END_WAIT = 11,
+    TARGET_WINDOW_ENDED = 12
+};
+
 void MenuItem_TargetWindowRegisterNop(Task *window) {
 }
 
-void MenuItem_TargetWindowCtrl(Task *o)
+void MenuItem_TargetWindowCtrl(Task *window)
 {
-    s32 *state = &o->state;
+    s32 *state = &window->state;
     u16 held;
     u16 trig;
     int n;
@@ -1042,78 +1079,78 @@ void MenuItem_TargetWindowCtrl(Task *o)
     TOMenuGetControlPad();
     held = TOMenuGetControlPadRep();
     trig = TOMenuGetControlPadTrg();
-    TkMenuWindowStepFade(o);
-    switch (o->state) {
-    case 0:
-        o->selectionStep = 0;
-        *state = 1;
+    TkMenuWindowStepFade(window);
+    switch (window->state) {
+    case TARGET_WINDOW_OPEN:
+        window->selectionStep = 0;
+        *state = TARGET_WINDOW_OPENING;
         break;
-    case 1:
-        if (o->openRatio == 0x1000) {
-            *state = 4;
+    case TARGET_WINDOW_OPENING:
+        if (window->openRatio == MENU_RATIO_ONE) {
+            *state = TARGET_WINDOW_READY;
         }
         break;
-    case 2:
-        o->selectionStep = -1;
-        *state = 3;
+    case TARGET_WINDOW_REFUSE:
+        window->selectionStep = -1;
+        *state = TARGET_WINDOW_REFUSED;
         break;
-    case 4:
-        *state = 5;
+    case TARGET_WINDOW_READY:
+        *state = TARGET_WINDOW_CHOOSE;
         break;
-    case 5:
-        if (MENU_RAW(o)->words[0] == 0) {
+    case TARGET_WINDOW_CHOOSE:
+        if (MENU_TARGET(window)->kind == TK_TARGET_PLAYER) {
             n = TkMenuGetPlayerListMax();
         } else {
             n = TkMenuGetSummonListMax();
         }
-        if (trig & 0x20) {
-            if ((g_TkMenuTargetIsSingle == 0 && g_TkMenuTargetMask != 0) || (g_TkMenuTargetIsSingle == 1 && ((g_TkMenuTargetMask >> o->selection) & 1))) {
-                *state = 6;
+        if (trig & OP_PAD_CIRCLE) {
+            if ((g_TkMenuTargetIsSingle == 0 && g_TkMenuTargetMask != 0) || (g_TkMenuTargetIsSingle == 1 && ((g_TkMenuTargetMask >> window->selection) & 1))) {
+                *state = TARGET_WINDOW_PICKED;
                 return;
             }
-            SndSepPlaySimple(0x80000003);
+            SndSepPlaySimple(MENU_SE_ERROR);
             return;
-        } else if (trig & 0x40) {
-            PLAY_SE(0x80000004);
-            *state = 8;
+        } else if (trig & OP_PAD_CROSS) {
+            PLAY_SE(MENU_SE_CANCEL);
+            *state = TARGET_WINDOW_CANCEL;
         } else if (n >= 2) {
             if (g_TkMenuTargetIsSingle == 1) {
-                if (held & 0x4000) {
-                    PLAY_SE(0x80000001);
-                    o->selection += 1;
-                    if (o->selection >= n) {
-                        o->selection = 0;
+                if (held & OP_PAD_DOWN) {
+                    PLAY_SE(MENU_SE_CURSOR);
+                    window->selection += 1;
+                    if (window->selection >= n) {
+                        window->selection = 0;
                     }
-                } else if (held & 0x1000) {
-                    PLAY_SE(0x80000001);
-                    o->selection -= 1;
-                    if (o->selection < 0) {
-                        o->selection = n - 1;
+                } else if (held & OP_PAD_UP) {
+                    PLAY_SE(MENU_SE_CURSOR);
+                    window->selection -= 1;
+                    if (window->selection < 0) {
+                        window->selection = n - 1;
                     }
                 }
             }
         }
         break;
-    case 6:
-        o->selectionStep = 1;
-        g_TkMenuItemTargetCursorMemo[MENU_RAW(o)->words[0]] = o->selection;
-        *state = 7;
+    case TARGET_WINDOW_PICKED:
+        window->selectionStep = 1;
+        g_TkMenuItemTargetCursorMemo[MENU_TARGET(window)->kind] = window->selection;
+        *state = TARGET_WINDOW_DONE;
         break;
-    case 8:
-        o->selectionStep = -1;
-        g_TkMenuItemTargetCursorMemo[MENU_RAW(o)->words[0]] = o->selection;
-        *state = 9;
+    case TARGET_WINDOW_CANCEL:
+        window->selectionStep = -1;
+        g_TkMenuItemTargetCursorMemo[MENU_TARGET(window)->kind] = window->selection;
+        *state = TARGET_WINDOW_CANCELLED;
         break;
-    case 10:
-        *state = 11;
+    case TARGET_WINDOW_END:
+        *state = TARGET_WINDOW_END_WAIT;
         break;
-    case 11:
-        *state = 12;
+    case TARGET_WINDOW_END_WAIT:
+        *state = TARGET_WINDOW_ENDED;
         break;
-    case 3:
-    case 7:
-    case 9:
-    case 12:
+    case TARGET_WINDOW_REFUSED:
+    case TARGET_WINDOW_DONE:
+    case TARGET_WINDOW_CANCELLED:
+    case TARGET_WINDOW_ENDED:
         break;
     }
 }
@@ -1123,170 +1160,146 @@ typedef struct {
     s16 y;
 } TkPt24DCD0;
 
-extern char g_MenuItemTargetSeqPosLinm[];
-extern char g_MenuItemTargetSeqPosLihpTex[];
-extern char g_MenuItemTargetSeqPosLihp1[];
-extern char g_MenuItemTargetSeqPosLihp2[];
-extern char g_MenuItemTargetSeqPosRinm[];
-extern char g_MenuItemTargetSeqPosRihpTex[];
-extern char g_MenuItemTargetSeqPosRihp1[];
-extern char g_MenuItemTargetSeqPosRihp2[];
-extern char g_MenuItemTargetSlashStr[];
-extern u32 g_MenuItemTargetShadowColor0;
-extern u32 g_MenuItemTargetShadowColor1;
-extern u32 g_MenuItemTargetBackColor0;
-extern u32 g_MenuItemTargetBackColor1;
-extern u32 g_MenuItemTargetFrameColor0;
-extern u32 g_MenuItemTargetFrameColor1;
-void TkVU1SyncPath(void);
-void TOMenuOpenPktBuffTmp(void);
-void TOMenuDrawKickTmp(void);
-int MenuMn2_Ease(int a, int b);
-void TOSeqGetPoint(int a, const char *name, s16 *out0, s16 *out1);
-void TODrawBoxXYWHC2(int x, int y, int w, int h, u32 c0, u32 c1);
-void TOMkpShapeXY(int id, int x, int y);
-void TOMkpValueFont3d80(int val, int x, int y, int a3);
-int TkMenuGetFrameCount(void);
-int MenuPlayer_DamageClass(int chr);
+/* Points of a row: the name, HP or MP in front of the numbers, the number now and the maximum */
+enum { TARGET_PT_NAME = 0, TARGET_PT_LABEL = 1, TARGET_PT_VALUE = 2, TARGET_PT_MAX = 3, TARGET_PT_COUNT = 4 };
 
-void MenuItem_TargetWindowDraw(Task *t)
+/* With more rows than this the first one stands higher */
+enum { TARGET_ROWS = 9 };
+
+void MenuItem_TargetWindowDraw(Task *window)
 {
-    u8 unused[0x20];
+    u8 unused[0x20]; /* DEBT(PADDING): the original frame has 32 unused bytes here */
     TkPt24DCD0 iconPt;
-    TkPt24DCD0 pts[4];
+    TkPt24DCD0 pts[TARGET_PT_COUNT];
     int count;
-    int dx;
-    int x0;
-    int x1;
-    int x2;
-    int w0;
-    int w1;
-    int w2;
+    int slideX;
+    int shadowX;
+    int backX;
+    int plateX;
+    int shadowW;
+    int backW;
+    int plateW;
     int y;
+    int top = 0x32;
     int i;
 
     TkVU1SyncPath();
     TOMenuOpenPktBuffTmp();
-    if (MENU_RAW(t)->words[0] == 0) {
+    if (MENU_TARGET(window)->kind == TK_TARGET_PLAYER) {
         count = TkMenuGetPlayerListMax();
     } else {
         count = TkMenuGetSummonListMax();
     }
-    dx = 0;
-    if (t->openStep >= 0) {
-        dx = MenuMn2_Ease(t->openRatio, t->openStep) / 16;
+    slideX = 0;
+    if (window->openStep >= 0) {
+        slideX = MenuMn2_Ease(window->openRatio, window->openStep) / 16;
     }
-    if (MENU_RAW(t)->words[2] == 1) {
-        x0 = 5;
-        w0 = 0xFE;
-        x1 = 0;
-        w1 = 0xFE;
-        x2 = 0;
-        w2 = 0xB7;
-        dx = -dx;
-        TOSeqGetPoint(1, g_MenuItemTargetSeqPosLinm, &pts[0].x, &pts[0].y);
-        TOSeqGetPoint(1, g_MenuItemTargetSeqPosLihpTex, &pts[1].x, &pts[1].y);
-        TOSeqGetPoint(1, g_MenuItemTargetSeqPosLihp1, &pts[2].x, &pts[2].y);
-        TOSeqGetPoint(1, g_MenuItemTargetSeqPosLihp2, &pts[3].x, &pts[3].y);
+    if (MENU_TARGET(window)->side == TK_TARGET_LEFT) {
+        shadowX = 5;
+        shadowW = 0xFE;
+        backX = 0;
+        backW = 0xFE;
+        plateX = 0;
+        plateW = 0xB7;
+        slideX = -slideX;
+        TOSeqGetPoint(SEQ_BANK_MENU, g_MenuItemTargetSeqPosLinm, &pts[TARGET_PT_NAME].x, &pts[TARGET_PT_NAME].y);
+        TOSeqGetPoint(SEQ_BANK_MENU, g_MenuItemTargetSeqPosLihpTex, &pts[TARGET_PT_LABEL].x, &pts[TARGET_PT_LABEL].y);
+        TOSeqGetPoint(SEQ_BANK_MENU, g_MenuItemTargetSeqPosLihp1, &pts[TARGET_PT_VALUE].x, &pts[TARGET_PT_VALUE].y);
+        TOSeqGetPoint(SEQ_BANK_MENU, g_MenuItemTargetSeqPosLihp2, &pts[TARGET_PT_MAX].x, &pts[TARGET_PT_MAX].y);
         iconPt = *(TkPt24DCD0 *)g_TkMenuTargetIconPosA;
     } else {
-        x0 = 0x11E;
-        w0 = 0xE7;
-        x1 = 0x119;
-        w1 = 0xE7;
-        x2 = 0x119;
-        w2 = 0x91;
-        TOSeqGetPoint(1, g_MenuItemTargetSeqPosRinm, &pts[0].x, &pts[0].y);
-        TOSeqGetPoint(1, g_MenuItemTargetSeqPosRihpTex, &pts[1].x, &pts[1].y);
-        TOSeqGetPoint(1, g_MenuItemTargetSeqPosRihp1, &pts[2].x, &pts[2].y);
-        TOSeqGetPoint(1, g_MenuItemTargetSeqPosRihp2, &pts[3].x, &pts[3].y);
+        shadowX = 0x11E;
+        shadowW = 0xE7;
+        backX = 0x119;
+        backW = 0xE7;
+        plateX = 0x119;
+        plateW = 0x91;
+        TOSeqGetPoint(SEQ_BANK_MENU, g_MenuItemTargetSeqPosRinm, &pts[TARGET_PT_NAME].x, &pts[TARGET_PT_NAME].y);
+        TOSeqGetPoint(SEQ_BANK_MENU, g_MenuItemTargetSeqPosRihpTex, &pts[TARGET_PT_LABEL].x, &pts[TARGET_PT_LABEL].y);
+        TOSeqGetPoint(SEQ_BANK_MENU, g_MenuItemTargetSeqPosRihp1, &pts[TARGET_PT_VALUE].x, &pts[TARGET_PT_VALUE].y);
+        TOSeqGetPoint(SEQ_BANK_MENU, g_MenuItemTargetSeqPosRihp2, &pts[TARGET_PT_MAX].x, &pts[TARGET_PT_MAX].y);
         iconPt = *(TkPt24DCD0 *)g_TkMenuTargetIconPosB;
     }
-    if (count >= 9) {
-        int c9 = count - 9;
-        int base_y = 0x32;
-        int d = c9 * 31;
-        y = base_y - d;
-    } else {
-        y = 0x32;
+    y = top;
+    if (count >= TARGET_ROWS) {
+        y -= (count - TARGET_ROWS) * TARGET_ROW_H;
     }
-    for (i = 0; i < count; i++, y += 0x1F) {
+    for (i = 0; i < count; i++, y += TARGET_ROW_H) {
         int blink = 1;
         int chr;
         void *name;
         int shapeId;
         int cur;
         int max;
-        int sel;
-        int col;
+        int hasCursor;
+        int color;
         int yofs;
 
-        if (MENU_RAW(t)->words[0] == 0) {
+        if (MENU_TARGET(window)->kind == TK_TARGET_PLAYER) {
             chr = TkMenuGetPlayerFromIndex(i);
         } else {
             chr = TkMenuGetSummonFromIndex(i);
         }
-        yofs = 0x55;
+        yofs = TARGET_PLATE_Y;
         name = TOGetSaveChrName(chr);
-        if (MENU_RAW(t)->words[1] == 1) {
-            shapeId = 0x22;
+        if (MENU_TARGET(window)->effect == TK_EFFECT_MP) {
+            shapeId = MENU_SHAPE_MP;
             cur = TkMenuGetMP(chr);
             max = TkMenuGetMaxMP(chr);
         } else {
-            shapeId = 0x21;
+            shapeId = MENU_SHAPE_HP;
             cur = TkMenuGetHP(chr);
             max = TkMenuGetMaxHP(chr);
             MenuPlayer_DamageClass(chr);
         }
-        TODrawBoxXYWHC2(dx + x0, y + 0x5B, w0, 0x1D, g_MenuItemTargetShadowColor0, g_MenuItemTargetShadowColor1);
-        TODrawBoxXYWHC2(dx + x1, y + yofs, w1, 0x1D, g_MenuItemTargetBackColor0, g_MenuItemTargetBackColor1);
+        TODrawBoxXYWHC2(slideX + shadowX, y + TARGET_SHADOW_Y, shadowW, TARGET_PLATE_H, g_MenuItemTargetShadowColor0, g_MenuItemTargetShadowColor1);
+        TODrawBoxXYWHC2(slideX + backX, y + yofs, backW, TARGET_PLATE_H, g_MenuItemTargetBackColor0, g_MenuItemTargetBackColor1);
         {
-            int ty = iconPt.y + 0x55;
-            TOMkpShapeXY(0x52, dx + x2 + iconPt.x, ty + y);
+            int ty = iconPt.y + TARGET_PLATE_Y;
+            TOMkpShapeXY(MENU_SHAPE_TARGET_LINE, slideX + plateX + iconPt.x, ty + y);
         }
-        TODrawMenuPlateXYWC2_Rfix(0xE5, 0xE6, dx + x2, y + 0x55, w2, g_MenuItemTargetFrameColor0, g_MenuItemTargetFrameColor1);
+        TODrawMenuPlateXYWC2_Rfix(MENU_SHAPE_TARGET_PLATE_BAR_A2, MENU_SHAPE_TARGET_PLATE_END_A2, slideX + plateX, y + TARGET_PLATE_Y, plateW, g_MenuItemTargetFrameColor0, g_MenuItemTargetFrameColor1);
         {
-            int ty = pts[1].y + 0x55;
-            TOMkpShapeXY(shapeId, dx + x2 + pts[1].x, ty + y);
-        }
-        {
-            int ty = pts[2].y + 0x55;
-            TOMkpValueFont3d80(cur, dx + x2 + pts[2].x, ty + y, 0x25);
+            int ty = pts[TARGET_PT_LABEL].y + TARGET_PLATE_Y;
+            TOMkpShapeXY(shapeId, slideX + plateX + pts[TARGET_PT_LABEL].x, ty + y);
         }
         {
-            int ty = pts[3].y + 0x55;
-            TOMkpValueFont3d80(max, dx + x2 + pts[3].x, ty + y, 0x25);
+            int ty = pts[TARGET_PT_VALUE].y + TARGET_PLATE_Y;
+            TOMkpValueFont3d80(cur, slideX + plateX + pts[TARGET_PT_VALUE].x, ty + y, MENU_VALUE_CLUT);
         }
         {
-            int tx = dx + x2 + pts[3].x - 0x3C;
-            int ty = pts[3].y + 0x55;
-            TOMkpFont3d80StringColour(g_MenuItemTargetSlashStr, tx, ty + y, 0x25);
+            int ty = pts[TARGET_PT_MAX].y + TARGET_PLATE_Y;
+            TOMkpValueFont3d80(max, slideX + plateX + pts[TARGET_PT_MAX].x, ty + y, MENU_VALUE_CLUT);
         }
         {
-            if (g_TkMenuTargetIsSingle == 1) {
-                sel = g_TkMenuTargetIsSingle;
-                if (i != t->selection) {
-                    sel = 0;
-                }
+            int tx = slideX + plateX + pts[TARGET_PT_MAX].x - 0x3C;
+            int ty = pts[TARGET_PT_MAX].y + TARGET_PLATE_Y;
+            TOMkpFont3d80StringColour(g_MenuItemTargetSlashStr, tx, ty + y, MENU_VALUE_CLUT);
+        }
+        if (g_TkMenuTargetIsSingle == 1) {
+            if (i == window->selection) {
+                hasCursor = 1;
             } else {
-                sel = 1;
-                if (((TkMenuGetFrameCount() / 2) + i) & 1) {
-                    blink = 0;
-                }
+                hasCursor = 0;
+            }
+        } else {
+            hasCursor = 1;
+            if (((TkMenuGetFrameCount() / 2) + i) & 1) {
+                blink = 0;
             }
         }
         if ((g_TkMenuTargetMask >> i) & 1) {
-            col = MenuPlayer_DamageClass(chr);
+            color = MenuPlayer_DamageClass(chr);
         } else {
-            col = 1;
+            color = 1;
         }
         {
-            int y2 = y + 0x55;
-            TOMkpBaseMesFont(name, dx + x2 + pts[0].x, y2 + pts[0].y, col);
+            int y2 = y + TARGET_PLATE_Y;
+            TOMkpBaseMesFont(name, slideX + plateX + pts[TARGET_PT_NAME].x, y2 + pts[TARGET_PT_NAME].y, color);
         }
-        if (t->openRatio == 0x1000 && sel != 0 && blink != 0) {
-            int y2 = y + 0x55;
-            TOMakePktShapeCursor(0, dx + x2 + pts[0].x - 4, y2 + pts[0].y);
+        if (window->openRatio == MENU_RATIO_ONE && hasCursor != 0 && blink != 0) {
+            int y2 = y + TARGET_PLATE_Y;
+            TOMakePktShapeCursor(MENU_CURSOR_ARROW, slideX + plateX + pts[TARGET_PT_NAME].x - 4, y2 + pts[TARGET_PT_NAME].y);
         }
     }
     TOMenuDrawKickTmp();
@@ -1303,43 +1316,43 @@ int MenuItem_TargetWindowCheck(Task *window, int index, int action)
     return 1;
 }
 
-void MenuItem_OpenTargetWindow(s32 a, s32 b, s32 c)
+void MenuItem_OpenTargetWindow(s32 kind, s32 mode, s32 side)
 {
     int width = 0x77;
-    Task *t = TkMenuMainAllocWindow();
+    Task *window = TkMenuMainAllocWindow();
     int i;
 
-    g_TkMenuItemTargetWindow = t;
-    if (a == 0) {
-        int n = TkMenuGetPlayerListMax();
+    g_TkMenuItemTargetWindow = window;
+    if (kind == TK_TARGET_PLAYER) {
+        int count = TkMenuGetPlayerListMax();
 
-        for (i = 0; i < n; i++) {
-            int w = TkMenuDraw1612Width(TOGetSaveChrName(TkMenuGetPlayerFromIndex(i)));
+        for (i = 0; i < count; i++) {
+            int nameWidth = TkMenuDraw1612Width(TOGetSaveChrName(TkMenuGetPlayerFromIndex(i)));
 
-            width = width < w ? w : width;
+            width = width < nameWidth ? nameWidth : width;
         }
     } else {
-        int n = TkMenuGetSummonListMax();
+        int count = TkMenuGetSummonListMax();
 
-        for (i = 0; i < n; i++) {
-            int w = TkMenuDraw1612Width(TOGetSaveChrName(TkMenuGetSummonFromIndex(i)));
+        for (i = 0; i < count; i++) {
+            int nameWidth = TkMenuDraw1612Width(TOGetSaveChrName(TkMenuGetSummonFromIndex(i)));
 
-            width = width < w ? w : width;
+            width = width < nameWidth ? nameWidth : width;
         }
     }
-    MENU_RAW(t)->words[1] = b;
-    t->onRegister = MenuItem_TargetWindowRegisterNop;
-    t->update = MenuItem_TargetWindowCtrl;
-    MENU_RAW(t)->words[2] = c;
-    MENU_RAW(t)->words[0] = a;
-    t->draw = MenuItem_TargetWindowDraw;
-    t->canClose = MenuItem_TargetWindowCanClose;
-    t->control.check = MenuItem_TargetWindowCheck;
-    t->layer = 2;
-    t->openStep = 0x155;
-    t->selection = g_TkMenuItemTargetCursorMemo[a];
-    MENU_RAW(t)->words[4] = width;
-    TkMenuMainRegistWindow(t);
+    MENU_TARGET(window)->effect = mode;
+    window->onRegister = MenuItem_TargetWindowRegisterNop;
+    window->update = MenuItem_TargetWindowCtrl;
+    MENU_TARGET(window)->side = side;
+    MENU_TARGET(window)->kind = kind;
+    window->draw = MenuItem_TargetWindowDraw;
+    window->canClose = MenuItem_TargetWindowCanClose;
+    window->check = MenuItem_TargetWindowCheck;
+    window->layer = 2;
+    window->openStep = MENU_RATIO_STEP(12);
+    window->selection = g_TkMenuItemTargetCursorMemo[kind];
+    MENU_TARGET(window)->width = width;
+    TkMenuMainRegistWindow(window);
 }
 
 void TkMenuItemCloseWindow2(void)
@@ -1350,33 +1363,34 @@ void TkMenuItemCloseWindow2(void)
     }
 }
 
-void MenuItem_RefreshHelp(Task *o)
+void MenuItem_RefreshHelp(Task *window)
 {
     void *help = 0;
-    SysEntry *e;
-    int cur;
+    MenuListRow *entry;
+    MenuItemRow *item;
+    int step;
     int idx;
 
-    cur = o->selectionStep;
-    if (cur < 0) {
-        cur = 0;
+    step = window->selectionStep;
+    if (step < 0) {
+        step = 0;
     }
-    if (cur >= o->requiredSelections) {
-        cur = o->requiredSelections - 1;
+    if (step >= window->requiredSelections) {
+        step = window->requiredSelections - 1;
     }
-    idx = o->selection * 2 + MENU_GRID(o)->positions[cur];
-    if (MENU_GRID(o)->count != 0) {
-        switch (o->b43) {
-        case 0:
-            e = SYS_TBL;
-            e += idx;
-            if (e->b2 != 0) {
-                help = TkMenuGetItemHelp(e->h0);
+    idx = window->selection * 2 + MENU_GRID(window)->positions[step];
+    if (MENU_GRID(window)->count != 0) {
+        switch (window->listMode) {
+        case TK_LIST_WINDOW_ITEM:
+            item = SYS_TBL_ITEMS;
+            item += idx;
+            if (item->count != 0) {
+                help = TkMenuGetItemHelp(item->id);
             }
             break;
-        case 1:
+        case TK_LIST_WINDOW_IMPORTANT:
             if (idx < TkMenuImportantListMax()) {
-                idx = ((u16 *)EE_ADDR(0x1D56B00))[idx];
+                idx = SYS_TBL_IMPORTANT[idx];
 
                 if (idx != 0 && TkMsImportantGet(idx) != 0) {
                     help = TkMenuGetImportantHelp(idx);
@@ -1385,29 +1399,74 @@ void MenuItem_RefreshHelp(Task *o)
                 }
             }
             break;
-        case 2:
+        case TK_LIST_WINDOW_ABILITY:
             if (idx < MenuAbility_GetRows()) {
-                e = SYS_TBL;
-                e += idx;
-                switch (e->b2) {
-                case 1:
-                    help = TkMenuGetCommandHelp(e->h0);
+                entry = SYS_TBL;
+                entry += idx;
+                switch (entry->state) {
+                case TK_ROW_NORMAL:
+                    help = TkMenuGetCommandHelp(entry->id);
                     break;
-                case 2:
-                    help = MsGetMenuChrInfo(e->h0, 0);
+                case TK_ROW_SUMMON:
+                    help = MsGetMenuChrInfo(entry->id, 0);
                     break;
                 }
             }
             break;
         }
     }
-    if (o->selectionStep >= 0) {
+    if (window->selectionStep >= 0) {
         TkMenuSetHelpMessage(help);
     }
 }
 
+/* Task.state of the list window */
+enum {
+    LIST_WINDOW_OPEN = 0,
+    LIST_WINDOW_START = 1,
+    LIST_WINDOW_CHOOSE = 2,
+    LIST_WINDOW_HOLD = 3,
+    LIST_WINDOW_HELD = 4,
+    LIST_WINDOW_STEP_5 = 5, LIST_WINDOW_STEP_6 = 6, LIST_WINDOW_STEP_7 = 7, LIST_WINDOW_STEP_8 = 8, /* nothing sets them */
+    LIST_WINDOW_UP = 9, /* one row */
+    LIST_WINDOW_PAGE_UP = 10,
+    LIST_WINDOW_UP_MOVE = 11,
+    LIST_WINDOW_PAGE_UP_MOVE = 12,
+    LIST_WINDOW_DOWN = 13,
+    LIST_WINDOW_PAGE_DOWN = 14,
+    LIST_WINDOW_DOWN_MOVE = 15,
+    LIST_WINDOW_PAGE_DOWN_MOVE = 16,
+    LIST_WINDOW_PICKED = 17,
+    LIST_WINDOW_DONE = 18,
+    LIST_WINDOW_BACK = 19, /* to the first of two choices, or out */
+    LIST_WINDOW_CANCELLED = 20
+};
 
-void MenuItem_ListWindowCtrl(Task *o)
+/* The list has arrived at targetRow: the cursor keeps its place in the window. */
+static inline void endScrollUp(Task *window, s32 *state)
+{
+    window->transition = 0;
+    window->selection -= window->firstRow - window->targetRow;
+    window->firstRow = window->targetRow;
+    MenuItem_RefreshHelp(window);
+    TkMenuSetPlayerSwitchEnabled(1);
+    *state = LIST_WINDOW_CHOOSE;
+}
+
+static inline void endScrollDown(Task *window, s32 *state)
+{
+    window->transition = 0;
+    window->selection += window->targetRow - window->firstRow;
+    window->firstRow = window->targetRow;
+    if (window->selection * 2 + MENU_GRID(window)->positions[window->selectionStep] >= MENU_GRID(window)->count) {
+        MENU_GRID(window)->positions[window->selectionStep] = 0;
+    }
+    MenuItem_RefreshHelp(window);
+    TkMenuSetPlayerSwitchEnabled(1);
+    *state = LIST_WINDOW_CHOOSE;
+}
+
+void MenuItem_ListWindowCtrl(Task *window)
 {
     u16 pad;
     u16 rep;
@@ -1418,98 +1477,103 @@ void MenuItem_ListWindowCtrl(Task *o)
     pad = TOMenuGetControlPad();
     rep = TOMenuGetControlPadRep();
     trg = TOMenuGetControlPadTrg();
-    if (o->selectionStep < 0) {
+    if (window->selectionStep < 0) {
         return;
     }
-    state = &o->state;
+    state = &window->state;
     st = *state;
 loop:
     switch (st) {
-    case 1:
-        o->selectionStep = 0;
+    case LIST_WINDOW_START:
+        window->selectionStep = 0;
         /* fallthrough */
-    case 0:
-        MenuItem_RefreshHelp(o);
-        *state = 2;
+    case LIST_WINDOW_OPEN:
+        MenuItem_RefreshHelp(window);
+        *state = LIST_WINDOW_CHOOSE;
         break;
-    case 3:
-        *state = 4;
+    case LIST_WINDOW_HOLD:
+        *state = LIST_WINDOW_HELD;
         break;
-    case 2: {
-        if (MENU_GRID(o)->count != 0 && (trg & 0x20)) {
-            if (o->control.check != 0) {
-                if (o->control.check(o, o->selection * 2 + MENU_GRID(o)->positions[0], o->selectionStep) == 0) {
-                    SndSepPlaySimple(0x80000003);
+    case LIST_WINDOW_CHOOSE: {
+        if (MENU_GRID(window)->count != 0 && (trg & OP_PAD_CIRCLE)) {
+            if (window->check != 0) {
+                if (window->check(window, window->selection * 2 + MENU_GRID(window)->positions[0], window->selectionStep) == 0) {
+                    SndSepPlaySimple(MENU_SE_ERROR);
                     break;
                 }
             }
-            EE_PROTO(int (*)(int), SndSepPlaySimple)(0x80000001);
-            *state = 17;
+            PLAY_SE(MENU_SE_CURSOR);
+            *state = LIST_WINDOW_PICKED;
             break;
         }
-        if (trg & 0x40) {
-            EE_PROTO(int (*)(int), SndSepPlaySimple)(0x80000004);
-            *state = 19;
+        if (trg & OP_PAD_CROSS) {
+            PLAY_SE(MENU_SE_CANCEL);
+            *state = LIST_WINDOW_BACK;
             break;
         }
-        if (MENU_GRID(o)->count == 0) {
+        if (MENU_GRID(window)->count == 0) {
             break;
         }
-        if (trg & 0x8000) {
-            if (MENU_GRID(o)->positions[o->selectionStep] != 0) {
-                EE_PROTO(int (*)(int), SndSepPlaySimple)(0x80000001);
-                MENU_GRID(o)->positions[o->selectionStep] = !MENU_GRID(o)->positions[o->selectionStep];
-                MenuItem_RefreshHelp(o);
+        if (trg & OP_PAD_LEFT) {
+            if (MENU_GRID(window)->positions[window->selectionStep] != 0) {
+                PLAY_SE(MENU_SE_CURSOR);
+                MENU_GRID(window)->positions[window->selectionStep] = !MENU_GRID(window)->positions[window->selectionStep];
+                MenuItem_RefreshHelp(window);
             }
-        } else if (trg & 0x2000) {
-            if (MENU_GRID(o)->positions[o->selectionStep] == 0) {
-                if (o->selection * 2 < MENU_GRID(o)->count - 1) {
-                    EE_PROTO(int (*)(int), SndSepPlaySimple)(0x80000001);
-                    MENU_GRID(o)->positions[o->selectionStep] = !MENU_GRID(o)->positions[o->selectionStep];
-                    MenuItem_RefreshHelp(o);
-                } else if (o->selection != 0) {
-                    SndSepPlaySimple(0x80000001);
-                    o->selection--;
-                    MENU_GRID(o)->positions[o->selectionStep] = !MENU_GRID(o)->positions[o->selectionStep];
-                    MenuItem_RefreshHelp(o);
+            break;
+        } else if (trg & OP_PAD_RIGHT) {
+            if (MENU_GRID(window)->positions[window->selectionStep] == 0) {
+                if (window->selection * 2 < MENU_GRID(window)->count - 1) {
+                    PLAY_SE(MENU_SE_CURSOR);
+                    MENU_GRID(window)->positions[window->selectionStep] = !MENU_GRID(window)->positions[window->selectionStep];
+                    MenuItem_RefreshHelp(window);
+                } else if (window->selection != 0) {
+                    SndSepPlaySimple(MENU_SE_CURSOR);
+                    window->selection--;
+                    MENU_GRID(window)->positions[window->selectionStep] = !MENU_GRID(window)->positions[window->selectionStep];
+                    MenuItem_RefreshHelp(window);
                 }
             }
-        } else if ((rep & 0x1000) && o->selection > 0) {
-            EE_PROTO(int (*)(int), SndSepPlaySimple)(0x80000001);
-            o->selection--;
-            MenuItem_RefreshHelp(o);
-            if (o->selection < o->firstRow) {
-                func_002429E0(0);
-                st = 9;
-                goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            break;
+        } else if ((rep & OP_PAD_UP) && window->selection > 0) {
+            PLAY_SE(MENU_SE_CURSOR);
+            window->selection--;
+            MenuItem_RefreshHelp(window);
+            if (window->selection < window->firstRow) {
+                TkMenuSetPlayerSwitchEnabled(0);
+                st = LIST_WINDOW_UP;
+            } else {
+                break;
             }
-        } else if ((rep & 0x4000) && o->selection < (u16)o->itemCount - 1) {
-            EE_PROTO(int (*)(int), SndSepPlaySimple)(0x80000001);
-            o->selection++;
-            if (o->selection * 2 + MENU_GRID(o)->positions[o->selectionStep] >= MENU_GRID(o)->count) {
-                MENU_GRID(o)->positions[o->selectionStep] = 0;
+        } else if ((rep & OP_PAD_DOWN) && window->selection < window->itemCount - 1) {
+            PLAY_SE(MENU_SE_CURSOR);
+            window->selection++;
+            if (window->selection * 2 + MENU_GRID(window)->positions[window->selectionStep] >= MENU_GRID(window)->count) {
+                MENU_GRID(window)->positions[window->selectionStep] = 0;
             }
-            MenuItem_RefreshHelp(o);
-            if (o->selection >= o->firstRow + o->extent) {
-                func_002429E0(0);
-                st = 13;
-                goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            MenuItem_RefreshHelp(window);
+            if (window->selection >= window->firstRow + window->extent) {
+                TkMenuSetPlayerSwitchEnabled(0);
+                st = LIST_WINDOW_DOWN;
+            } else {
+                break;
             }
-        } else if ((rep & 1) && pad == 1 && o->selection > 0) {
-            int ny = o->firstRow - o->extent;
+        } else if ((rep & OP_PAD_L2) && pad == OP_PAD_L2 && window->selection > 0) {
+            int ny = window->firstRow - window->extent;
 
             if (ny < 0) {
                 ny = 0;
             }
-            if (ny != o->firstRow) {
-                o->targetRow = ny;
-                func_002429E0(0);
-                st = 10;
-                goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            if (ny != window->firstRow) {
+                window->targetRow = ny;
+                TkMenuSetPlayerSwitchEnabled(0);
+                st = LIST_WINDOW_PAGE_UP;
+            } else {
+                break;
             }
-        } else if ((rep & 2) && pad == 2 && o->selection < (u16)o->itemCount - 1) {
-            int max_top = (u16)o->itemCount - o->extent;
-            int ny = o->firstRow + o->extent;
+        } else if ((rep & OP_PAD_R2) && pad == OP_PAD_R2 && window->selection < window->itemCount - 1) {
+            int max_top = window->itemCount - window->extent;
+            int ny = window->firstRow + window->extent;
 
             if (ny >= max_top) {
                 ny = max_top;
@@ -1517,189 +1581,166 @@ loop:
                     ny = 0;
                 }
             }
-            if (ny != o->firstRow) {
-                o->targetRow = ny;
-                func_002429E0(0);
-                st = 14;
-                goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            if (ny != window->firstRow) {
+                window->targetRow = ny;
+                TkMenuSetPlayerSwitchEnabled(0);
+                st = LIST_WINDOW_PAGE_DOWN;
+            } else {
+                break;
             }
+        } else {
+            break;
         }
-        break;
+        goto loop; /* DEBT(GOTO): in a real loop trg and state change registers (39 instructions off), a step that calls itself keeps a second copy of trg (6) */
     }
-    case 9:
+    case LIST_WINDOW_UP:
         trg = 0;
-        EE_PROTO(int (*)(int), SndSepPlaySimple)(0x80000001);
-        o->transition = 0x1000;
-        *state = 11;
-        o->targetRow = o->firstRow = o->firstRow - 1;
-        st = 11;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-    case 10:
+        PLAY_SE(MENU_SE_CURSOR);
+        window->transition = MENU_RATIO_ONE;
+        *state = LIST_WINDOW_UP_MOVE;
+        window->targetRow = window->firstRow = window->firstRow - 1;
+        st = LIST_WINDOW_UP_MOVE;
+        goto loop; /* DEBT(GOTO): with the next case written out here 6 instructions off */
+    case LIST_WINDOW_PAGE_UP:
         trg = 0;
-        EE_PROTO(int (*)(int), SndSepPlaySimple)(0x80000001);
-        o->transition = 0x1000;
-        *state = 12;
-        st = 12;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-    case 11:
-        o->transition -= 0x333;
-        if (o->transition <= 0 || (trg & 0x1000)) {
+        PLAY_SE(MENU_SE_CURSOR);
+        window->transition = MENU_RATIO_ONE;
+        *state = LIST_WINDOW_PAGE_UP_MOVE;
+        st = LIST_WINDOW_PAGE_UP_MOVE;
+        goto loop; /* DEBT(GOTO): with the next case written out here 6 instructions off */
+    case LIST_WINDOW_UP_MOVE:
+        window->transition -= MENU_RATIO_STEP(5);
+        if (window->transition <= 0 || (trg & OP_PAD_UP)) {
+            endScrollUp(window, state);
             trg = 0;
-            o->transition = 0;
-            o->selection -= o->firstRow - o->targetRow;
-            o->firstRow = o->targetRow;
-            MenuItem_RefreshHelp(o);
-            EE_PROTO(int (*)(int), func_002429E0)(1);
-            *state = 2;
-            st = 2;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            st = LIST_WINDOW_CHOOSE;
+            goto loop; /* DEBT(GOTO): the way back to the choice, not measured alone */
         }
         break;
-    case 12:
-        o->transition -= 0x111;
-        if (o->transition <= 0) {
+    case LIST_WINDOW_PAGE_UP_MOVE:
+        window->transition -= MENU_RATIO_STEP(15);
+        if (window->transition <= 0) {
+            endScrollUp(window, state);
             trg = 0;
-            o->transition = 0;
-            o->selection -= o->firstRow - o->targetRow;
-            o->firstRow = o->targetRow;
-            MenuItem_RefreshHelp(o);
-            EE_PROTO(int (*)(int), func_002429E0)(1);
-            *state = 2;
-            st = 2;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            st = LIST_WINDOW_CHOOSE;
+            goto loop; /* DEBT(GOTO): the way back to the choice, not measured alone */
         }
         break;
-    case 13:
+    case LIST_WINDOW_DOWN:
         trg = 0;
-        EE_PROTO(int (*)(int), SndSepPlaySimple)(0x80000001);
-        o->transition = -0x1000;
-        *state = 15;
-        o->targetRow = o->firstRow = o->firstRow + 1;
-        st = 15;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-    case 14:
+        PLAY_SE(MENU_SE_CURSOR);
+        window->transition = -MENU_RATIO_ONE;
+        *state = LIST_WINDOW_DOWN_MOVE;
+        window->targetRow = window->firstRow = window->firstRow + 1;
+        st = LIST_WINDOW_DOWN_MOVE;
+        goto loop; /* DEBT(GOTO): with the next case written out here 11 instructions off */
+    case LIST_WINDOW_PAGE_DOWN:
         trg = 0;
-        EE_PROTO(int (*)(int), SndSepPlaySimple)(0x80000001);
-        o->transition = -0x1000;
-        *state = 16;
-        st = 16;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-    case 15:
-        o->transition += 0x333;
-        if (o->transition >= 0 || (trg & 0x4000)) {
-            o->transition = 0;
-            o->selection += o->targetRow - o->firstRow;
-            o->firstRow = o->targetRow;
-            if (o->selection * 2 + MENU_GRID(o)->positions[o->selectionStep] >= MENU_GRID(o)->count) {
-                MENU_GRID(o)->positions[o->selectionStep] = 0;
-            }
+        PLAY_SE(MENU_SE_CURSOR);
+        window->transition = -MENU_RATIO_ONE;
+        *state = LIST_WINDOW_PAGE_DOWN_MOVE;
+        st = LIST_WINDOW_PAGE_DOWN_MOVE;
+        goto loop; /* DEBT(GOTO): with the next case written out here 6 instructions off */
+    case LIST_WINDOW_DOWN_MOVE:
+        window->transition += MENU_RATIO_STEP(5);
+        if (window->transition >= 0 || (trg & OP_PAD_DOWN)) {
+            endScrollDown(window, state);
             trg = 0;
-            MenuItem_RefreshHelp(o);
-            EE_PROTO(int (*)(int), func_002429E0)(1);
-            *state = 2;
-            st = 2;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            st = LIST_WINDOW_CHOOSE;
+            goto loop; /* DEBT(GOTO): the way back to the choice, not measured alone */
         }
         break;
-    case 16:
-        o->transition += 0x111;
-        if (o->transition >= 0) {
-            o->transition = 0;
-            o->selection += o->targetRow - o->firstRow;
-            o->firstRow = o->targetRow;
-            if (o->selection * 2 + MENU_GRID(o)->positions[o->selectionStep] >= MENU_GRID(o)->count) {
-                MENU_GRID(o)->positions[o->selectionStep] = 0;
-            }
+    case LIST_WINDOW_PAGE_DOWN_MOVE:
+        window->transition += MENU_RATIO_STEP(15);
+        if (window->transition >= 0) {
+            endScrollDown(window, state);
             trg = 0;
-            MenuItem_RefreshHelp(o);
-            EE_PROTO(int (*)(int), func_002429E0)(1);
-            *state = 2;
-            st = 2;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            st = LIST_WINDOW_CHOOSE;
+            goto loop; /* DEBT(GOTO): the way back to the choice, not measured alone */
         }
         break;
-    case 17: {
+    case LIST_WINDOW_PICKED: {
         int n;
 
-        ((struct { u8 pad[0x2C]; s16 arr[2]; } *)o)->arr[o->selectionStep] = o->selection;
-        if (++o->selectionStep >= o->requiredSelections) {
-            *state = 18;
-            st = 18;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+        window->results[window->selectionStep] = window->selection;
+        if (++window->selectionStep >= window->requiredSelections) {
+            *state = LIST_WINDOW_DONE;
+            st = LIST_WINDOW_DONE;
+            goto loop; /* DEBT(GOTO): the next case is empty, but with break here 31 instructions off */
         }
-        MENU_GRID(o)->positions[o->selectionStep] = MENU_GRID(o)->positions[o->selectionStep - 1];
-        n = o->requiredSelections - 1;
-        MENU_GRID(o)->positions[o->selectionStep + n] = o->firstRow;
-        *state = 2;
+        MENU_GRID(window)->positions[window->selectionStep] = MENU_GRID(window)->positions[window->selectionStep - 1];
+        n = window->requiredSelections - 1;
+        MENU_GRID(window)->positions[window->selectionStep + n] = window->firstRow;
+        *state = LIST_WINDOW_CHOOSE;
         break;
     }
-    case 19:
-        o->selectionStep--;
-        if (o->selectionStep < 0) {
-            *state = 20;
-            st = 20;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+    case LIST_WINDOW_BACK:
+        window->selectionStep--;
+        if (window->selectionStep < 0) {
+            *state = LIST_WINDOW_CANCELLED;
+            st = LIST_WINDOW_CANCELLED;
+            goto loop; /* DEBT(GOTO): the next case is empty, but with break here 31 instructions off */
         }
-        o->selection = ((struct { u8 pad[0x2C]; s16 arr[2]; } *)o)->arr[o->selectionStep];
-        o->targetRow = o->firstRow = MENU_GRID(o)->positions[o->selectionStep + o->requiredSelections];
-        *state = 2;
+        window->selection = window->results[window->selectionStep];
+        window->targetRow = window->firstRow = MENU_GRID(window)->positions[window->selectionStep + window->requiredSelections];
+        *state = LIST_WINDOW_CHOOSE;
         break;
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 18:
-    case 20:
+    case LIST_WINDOW_HELD:
+    case LIST_WINDOW_STEP_5:
+    case LIST_WINDOW_STEP_6:
+    case LIST_WINDOW_STEP_7:
+    case LIST_WINDOW_STEP_8:
+    case LIST_WINDOW_DONE:
+    case LIST_WINDOW_CANCELLED:
         break;
     }
 }
 
-void func_0024EBF8(Task *obj)
+void MenuItem_HoldImportantWindow(Task *window)
 {
-    obj->state = 0;
+    window->state = 0;
     if (g_TkMenuItemImportantWindow != 0) {
         g_TkMenuItemImportantWindow->selectionStep = 0;
-        g_TkMenuItemImportantWindow->state = 3;
+        g_TkMenuItemImportantWindow->state = LIST_WINDOW_HOLD;
     }
 }
 
-void func_0024EC20(Task *obj)
+void MenuItem_HoldGearWindow(Task *window)
 {
-    obj->state = 0;
+    window->state = 0;
     if (g_TkMenuItemGearWindow != 0) {
         g_TkMenuItemGearWindow->selectionStep = 0;
-        g_TkMenuItemGearWindow->state = 3;
+        g_TkMenuItemGearWindow->state = LIST_WINDOW_HOLD;
     }
 }
 
-void func_0024EC48(Task *obj)
+void MenuItem_HoldListWindow(Task *window)
 {
-    obj->state = 0;
+    window->state = 0;
     if (g_TkMenuItemListWindow != 0) {
         g_TkMenuItemListWindow->selectionStep = 0;
-        g_TkMenuItemListWindow->state = 3;
+        g_TkMenuItemListWindow->state = LIST_WINDOW_HOLD;
     }
 }
 
-void func_0024EC70(Task *obj)
+void MenuItem_HoldListWindow_thunk(Task *window)
 {
-    func_0024EC48(obj);
+    MenuItem_HoldListWindow(window);
 }
 
 int MenuAbility_EntryUsable(Task *window, int idx, int action)
 {
-    SysEntry *e = SYS_TBL;
+    MenuListRow *entry = SYS_TBL;
 
-    e += idx;
-    return e->b3;
+    entry += idx;
+    return entry->u.choosable;
 }
 
 void TkMenuItemClearWindow2(void)
 {
     if (g_TkMenuItemTargetWindow != 0) {
         g_TkMenuItemTargetWindow->selectionStep = 0;
-        g_TkMenuItemTargetWindow->state = 0;
+        g_TkMenuItemTargetWindow->state = TARGET_WINDOW_OPEN;
     }
 }
 
@@ -1707,103 +1748,107 @@ void TkMenuItemClearWindow(void)
 {
     if (g_TkMenuItemListWindow != 0) {
         g_TkMenuItemListWindow->selectionStep = 0;
-        g_TkMenuItemListWindow->state = 0;
+        g_TkMenuItemListWindow->state = LIST_WINDOW_OPEN;
     }
 }
 
 void func_0024ECE0(void) {
 }
 
+/* Mode of MenuItem_DrawListRow: which list the row belongs to */
+enum { LIST_ROW_STEADY = 0, LIST_ROW_NEXT_PAGE = 1, LIST_ROW_THIS_PAGE = 2 };
 
-void MenuItem_DrawListRow(Task *t, int x, int y, int idx, int mode)
+void MenuItem_DrawListRow(Task *window, int x, int y, int idx, int mode)
 {
     u8 *pos;
-    SysEntry *e;
+    MenuListRow *entry;
+    MenuItemRow *item;
     PlayerCommandData *cmd;
     int dim;
 
     switch (mode) {
-    case 0:
-        y -= t->transition / 0x80;
-        idx += t->firstRow * 2;
+    case LIST_ROW_STEADY:
+        y -= window->transition / (MENU_RATIO_ONE / MENU_LIST_ROW_H);
+        idx += window->firstRow * 2;
         break;
-    case 1:
-        idx += t->targetRow * 2;
+    case LIST_ROW_NEXT_PAGE:
+        idx += window->targetRow * 2;
         break;
-    case 2:
-        idx += t->firstRow * 2;
+    case LIST_ROW_THIS_PAGE:
+        idx += window->firstRow * 2;
         break;
     }
-    switch (t->b43) {
-    case 0:
+    switch (window->listMode) {
+    case TK_LIST_WINDOW_ITEM:
         if (idx < 0 || idx >= TOAmapGetItemListMax()) {
             return;
         }
-        e = SYS_TBL;
-        e += idx;
-        dim = e->b3 == 0;
-        TkMn2DrawShapeByKind(x, y, 0xA);
-        if (e->b2 != 0) {
-            TkMn2DrawMenuItem(e->h0, x, y, dim);
-            TkMn2DrawValueMR(x + 0xD3, y + 6, e->b2, dim);
+        item = SYS_TBL_ITEMS;
+        item += idx;
+        dim = item->usable == 0;
+        TkMn2DrawShapeByKind(x, y, MENU_ROW_ITEM | MENU_ROW_LINE_COUNT);
+        if (item->count != 0) {
+            TkMn2DrawMenuItem(item->id, x, y, dim);
+            TkMn2DrawValueMR(x + 0xD3, y + 6, item->count, dim);
         }
         break;
-    case 1:
+    case TK_LIST_WINDOW_IMPORTANT:
         if (idx < 0 || idx >= TkMenuImportantListMax()) {
             return;
         }
-        idx = ((u16 *)EE_ADDR(0x1D56B00))[idx];
+        idx = SYS_TBL_IMPORTANT[idx];
         if (idx != 0 && TkMsImportantGet(idx) != 0) {
-            TkMn2DrawShapeByKind(x, y, 1);
+            TkMn2DrawShapeByKind(x, y, MENU_ROW_EQUIP | MENU_ROW_LINE);
             TkMn2DrawMenuImportant(idx, x, y, 0);
         }
         break;
-    case 2:
-        e = SYS_TBL;
-        e += idx;
+    case TK_LIST_WINDOW_ABILITY:
+        entry = SYS_TBL;
+        entry += idx;
         if (idx < 0 || idx >= MenuAbility_GetRows()) {
             return;
         }
-        dim = e->b3 == 0;
-        switch (e->b2) {
-        case 1:
-            cmd = MsGetRomPlyCommand(e->h0, &pos);
-            TkMn2DrawShapeByKind(x, y, 0x12);
-            TkMenuDrawMenuCommand(e->h0, x, y, dim);
+        dim = entry->u.choosable == 0;
+        switch (entry->state) {
+        case TK_ROW_NORMAL:
+            cmd = MsGetRomPlyCommand(entry->id, &pos);
+            TkMn2DrawShapeByKind(x, y, MENU_ROW_ABILITY | MENU_ROW_LINE_COUNT);
+            TkMenuDrawMenuCommand(entry->id, x, y, dim);
             if (cmd->action.mpCost != 0) {
                 TkMn2DrawValueMR(x + 0xD3, y + 6, cmd->action.mpCost, dim);
             }
             break;
-        case 2:
-            TkMn2DrawShapeByKind(x, y, 2);
+        case TK_ROW_SUMMON:
+            TkMn2DrawShapeByKind(x, y, MENU_ROW_EQUIP | MENU_ROW_LINE_COUNT);
             break;
         }
         break;
     }
-    if (t->requiredSelections == 2 && t->selectionStep > 0 && t->results[0] * 2 + MENU_GRID(t)->positions[0] == idx) {
+    if (window->requiredSelections == 2 && window->selectionStep > 0 && window->results[0] * 2 + MENU_GRID(window)->positions[0] == idx) {
         if ((TkMenuGetFrameCount() / 2) & 1) {
             TkMn2DrawHandCursor(x + 2, y + 1, 0);
         }
     }
 }
 
-void MenuItem_DrawListCursor(Task *t, int x, int y)
+void MenuItem_DrawListCursor(Task *window, int x, int y)
 {
     int draw;
-    int idx = t->selectionStep;
+    int idx = window->selectionStep;
 
-    if (idx >= t->requiredSelections) {
-        idx = t->requiredSelections - 1;
+    if (idx >= window->requiredSelections) {
+        idx = window->requiredSelections - 1;
     }
-    if (!(((t->selectionStep >= t->requiredSelections && t->requiredSelections != 2) || t->selectionStep < 0) && g_TkMenuItemCursorMode == 0)) {
-        if (MENU_GRID(t)->positions[idx] != 0) {
+    if (!(((window->selectionStep >= window->requiredSelections && window->requiredSelections != 2) || window->selectionStep < 0) && g_TkMenuItemCursorMode == TK_CURSOR_CHOOSING)) {
+        /* Bug of the original: idx is -1 if nothing is chosen and the mode is not TK_CURSOR_CHOOSING; the word before the grid is read */
+        if (MENU_GRID(window)->positions[idx] != 0) {
             x += 0xFF;
         }
-        y += (t->selection - t->firstRow) << 5;
+        y += (window->selection - window->firstRow) << 5;
         draw = 1;
-        if (g_TkMenuItemCursorMode == 2) {
+        if (g_TkMenuItemCursorMode == TK_CURSOR_BLINK) {
             if ((TkMenuGetFrameCount() / 2) & 1) {
-                if (t->selectionStep > 0) {
+                if (window->selectionStep > 0) {
                     draw = 0;
                 }
             }
@@ -1814,16 +1859,16 @@ void MenuItem_DrawListCursor(Task *t, int x, int y)
     }
 }
 
-void MenuItem_ListWindowDraw(Task *t) {
+void MenuItem_ListWindowDraw(Task *window) {
     int y;
     int baseY;
 
     TkVU1SyncPath();
     TOMenuOpenPktBuffTmp();
     if (g_TkMenuListIsItemFlag == 1) {
-        TODrawScrollBar(g_TkMenuItemListRect[0], g_TkMenuItemListRect[1], g_TkMenuItemListRect[2], g_TkMenuItemListRect[3], t->firstRow, t->extent, (u16)t->itemCount);
+        TODrawScrollBar(g_TkMenuItemListRect[0], g_TkMenuItemListRect[1], g_TkMenuItemListRect[2], g_TkMenuItemListRect[3], window->firstRow, window->extent, window->itemCount);
     } else {
-        TODrawScrollBar(g_TkMenuAbilityListRect[0], g_TkMenuAbilityListRect[1], g_TkMenuAbilityListRect[2], g_TkMenuAbilityListRect[3], t->firstRow, t->extent, (u16)t->itemCount);
+        TODrawScrollBar(g_TkMenuAbilityListRect[0], g_TkMenuAbilityListRect[1], g_TkMenuAbilityListRect[2], g_TkMenuAbilityListRect[3], window->firstRow, window->extent, window->itemCount);
     }
     TOMenuDrawKickTmp();
     TkVU1SyncPath();
@@ -1831,44 +1876,44 @@ void MenuItem_ListWindowDraw(Task *t) {
     TkMenuDrawKick();
     TkVU1SyncPath_thunk();
     TkMn2DrawInitPacket();
-    if (t->b43 == 2) {
-        baseY = 0x77;
-        TkMn2DrawScissorRect(0, 0x72, 0x1FF, 0x120);
+    if (window->listMode == TK_LIST_WINDOW_ABILITY) {
+        baseY = LIST_ABILITY_Y;
+        TkMn2DrawScissorRect(0, LIST_ABILITY_Y - 5, MENU_SCREEN_W - 1, 0x120);
     } else {
-        baseY = 0x62;
-        TkMn2DrawScissorRect(0, 0x5D, 0x1FF, 0x19C);
+        baseY = LIST_ITEM_Y;
+        TkMn2DrawScissorRect(0, LIST_ITEM_Y - 5, MENU_SCREEN_W - 1, 0x19C);
     }
     {
-        int h = (t->extent) * 0x20;
-        y = baseY - 0x20;
-        if (t->firstRow == t->targetRow) {
+        int height = window->extent * MENU_LIST_ROW_H;
+        y = baseY - MENU_LIST_ROW_H;
+        if (window->firstRow == window->targetRow) {
             int i;
-            for (i = -1; i < t->extent + 1; i++, y += 0x20) {
-                MenuItem_DrawListRow(t, 0x1E, y, i * 2, 0);
-                MenuItem_DrawListRow(t, 0x117, y, i * 2 + 1, 0);
-                EE_PROTO(int (*)(void), TkMn2DrawKickSyncPacket2)();
+            for (i = -1; i < window->extent + 1; i++, y += MENU_LIST_ROW_H) {
+                MenuItem_DrawListRow(window, LIST_LEFT_X, y, i * 2, LIST_ROW_STEADY);
+                MenuItem_DrawListRow(window, LIST_RIGHT_X, y, i * 2 + 1, LIST_ROW_STEADY);
+                TkMn2DrawKickSyncPacket2();
             }
         } else {
             int i;
-            TkMn2DrawScissorWipeY(baseY - 8, h + 8, 1, t->transition);
+            TkMn2DrawScissorWipeY(baseY - 8, height + 8, TK_WIPE_IN, window->transition);
             y = baseY;
-            for (i = 0; i < t->extent; i++, y += 0x20) {
-                MenuItem_DrawListRow(t, 0x1E, y, i * 2, 2);
-                MenuItem_DrawListRow(t, 0x117, y, i * 2 + 1, 2);
-                EE_PROTO(int (*)(void), TkMn2DrawKickSyncPacket2)();
+            for (i = 0; i < window->extent; i++, y += MENU_LIST_ROW_H) {
+                MenuItem_DrawListRow(window, LIST_LEFT_X, y, i * 2, LIST_ROW_THIS_PAGE);
+                MenuItem_DrawListRow(window, LIST_RIGHT_X, y, i * 2 + 1, LIST_ROW_THIS_PAGE);
+                TkMn2DrawKickSyncPacket2();
             }
-            y = baseY - (t->transition * 0x13F) / 4096;
-            TkMn2DrawScissorWipeY(baseY - 8, h + 8, 2, t->transition);
-            for (i = 0; i < t->extent; i++, y += 0x20) {
-                MenuItem_DrawListRow(t, 0x1E, y, i * 2, 1);
-                MenuItem_DrawListRow(t, 0x117, y, i * 2 + 1, 1);
-                EE_PROTO(int (*)(void), TkMn2DrawKickSyncPacket2)();
+            y = baseY - (window->transition * 0x13F) / MENU_RATIO_ONE;
+            TkMn2DrawScissorWipeY(baseY - 8, height + 8, TK_WIPE_OUT, window->transition);
+            for (i = 0; i < window->extent; i++, y += MENU_LIST_ROW_H) {
+                MenuItem_DrawListRow(window, LIST_LEFT_X, y, i * 2, LIST_ROW_NEXT_PAGE);
+                MenuItem_DrawListRow(window, LIST_RIGHT_X, y, i * 2 + 1, LIST_ROW_NEXT_PAGE);
+                TkMn2DrawKickSyncPacket2();
             }
         }
     }
     TkMn2DrawScissorClear();
-    if (MENU_GRID(t)->count != 0) {
-        MenuItem_DrawListCursor(t, 0x1E, baseY);
+    if (MENU_GRID(window)->count != 0) {
+        MenuItem_DrawListCursor(window, LIST_LEFT_X, baseY);
     }
     TkMn2DrawKickSyncPacket();
 }
@@ -1880,14 +1925,13 @@ int MenuItem_ListWindowCanClose(Task *window)
 
 int MenuItem_EntryUsable(Task *window, int idx, int action)
 {
-    SysEntry *e = SYS_TBL;
+    MenuItemRow *entry = SYS_TBL_ITEMS;
 
-    e += idx;
-    return e->b3;
+    entry += idx;
+    return entry->usable;
 }
 
-extern u16 g_TkMenuItemSortOrder[];
-u8 *MsSaveItemNumBuffer(int *n);
+enum { SORT_ORDER_END = 0xFFFF };
 
 void MenuItem_SortInventory(void)
 {
@@ -1896,327 +1940,407 @@ void MenuItem_SortInventory(void)
     u16 *types;
     u8 *numbers;
     int i = 0;
-    SysEntry *item = SYS_TBL;
+    MenuItemRow *item = SYS_TBL_ITEMS;
     u16 *order;
     int type;
-    types = (u16 *)MsSaveItemTypeBuffer(&size);
+    types = MsSaveItemTypeBuffer(&size);
     numbers = MsSaveItemNumBuffer(&size);
     for (; i < 256; i++) {
-        types[i] = 0xFF;
+        types[i] = MENU_ITEM_NONE;
         numbers[i] = 0;
         counts[i] = 0;
     }
     for (i = 0; i < TOAmapGetItemListMax(); i++, item++) {
         int quantity;
-        int index = item->h0;
-        quantity = item->b2;
-        index &= 0xFFF;
-        if (quantity != 0) counts[index] = item->b2;
+        int index = item->id;
+        quantity = item->count;
+        index = MENU_ID_INDEX(index);
+        if (quantity != 0) counts[index] = item->count;
     }
     order = g_TkMenuItemSortOrder;
-    while ((type = *order++) != 0xFFFF) {
-        if (counts[type & 0xFFF] != 0) {
+    while ((type = *order++) != SORT_ORDER_END) {
+        if (counts[MENU_ID_INDEX(type)] != 0) {
             *types++ = type;
-            *numbers++ = counts[type & 0xFFF];
+            *numbers++ = counts[MENU_ID_INDEX(type)];
         }
     }
-    TkMenuItemRefresh(4);
+    TkMenuItemRefresh(TK_ITEMS_ALL);
 }
 
-extern Task *g_TkMenuItemNameEntryWindow;
-void TkMenuRestartSubCmdWindow1(void);
-void TkMenuCloseSubCmdWindow1(void);
+/* Steps of the item menu */
+enum {
+    ITEM_STEP_OPEN = 0,
+    ITEM_STEP_OPEN_WAIT = 1,
+    ITEM_STEP_USE_OPEN = 2, /* use an item */
+    ITEM_STEP_USE_OPEN_WAIT = 3,
+    ITEM_STEP_USE_LIST = 4,
+    ITEM_STEP_USE_LIST_AGAIN = 5,
+    ITEM_STEP_USE_LIST_WAIT = 6,
+    ITEM_STEP_MAP_OPEN = 7, /* the item is a map: the world map */
+    ITEM_STEP_MAP_WAIT = 8,
+    ITEM_STEP_MAP_END = 9,
+    ITEM_STEP_MAP_ENDED = 10,
+    ITEM_STEP_USE_PICKED = 11,
+    ITEM_STEP_USE_MORE = 12, /* another one of the same item */
+    ITEM_STEP_TARGET_WAIT = 13,
+    ITEM_STEP_USE_NOW = 14,
+    ITEM_STEP_USED = 15,
+    ITEM_STEP_USE_END = 16, /* nothing sets it */
+    ITEM_STEP_NAME_OPEN = 17, /* the item gives an aeon a new name */
+    ITEM_STEP_NAME_WAIT = 18,
+    ITEM_STEP_USE_CLOSE = 19,
+    ITEM_STEP_USE_CLOSED = 20,
+    ITEM_STEP_SORT_OPEN = 21, /* sort the items */
+    ITEM_STEP_SORT_OPEN_WAIT = 22,
+    ITEM_STEP_SORT_LIST = 23,
+    ITEM_STEP_SORT_AGAIN = 24,
+    ITEM_STEP_SORT_WAIT = 25,
+    ITEM_STEP_SORT_HAND = 26, /* two items change places */
+    ITEM_STEP_SORT_HAND_WAIT = 27,
+    ITEM_STEP_SORT_AUTO = 28,
+    ITEM_STEP_SORT_AUTO_END = 29,
+    ITEM_STEP_GEAR_OPEN = 30, /* sort weapons and armor */
+    ITEM_STEP_GEAR_OPEN_WAIT = 31,
+    ITEM_STEP_GEAR_LIST = 32,
+    ITEM_STEP_GEAR_AGAIN = 33,
+    ITEM_STEP_GEAR_WAIT = 34,
+    ITEM_STEP_GEAR_CLOSE = 35,
+    ITEM_STEP_GEAR_CLOSED = 36,
+    ITEM_STEP_GEAR_AUTO = 37,
+    ITEM_STEP_GEAR_HAND = 38,
+    ITEM_STEP_GEAR_HAND_WAIT = 39,
+    ITEM_STEP_GEAR_HAND_CANCEL = 40,
+    ITEM_STEP_GEAR_HAND_END = 41,
+    ITEM_STEP_GEAR_HAND_SWAP = 42,
+    ITEM_STEP_GEAR_HAND_SWAPPED = 43,
+    ITEM_STEP_IMPORTANT_OPEN = 44, /* look at the important items */
+    ITEM_STEP_IMPORTANT_OPEN_WAIT = 45,
+    ITEM_STEP_IMPORTANT_OPEN_WAIT_2 = 46,
+    ITEM_STEP_IMPORTANT_WAIT = 47,
+    ITEM_STEP_IMPORTANT_CLOSE = 48,
+    ITEM_STEP_IMPORTANT_CLOSED = 49,
+    ITEM_STEP_SORT_CLOSE = 50,
+    ITEM_STEP_SORT_CLOSED = 51,
+    ITEM_STEP_COMMAND = 52, /* choice between the four above */
+    ITEM_STEP_COMMAND_WAIT = 53,
+    ITEM_STEP_CLOSE = 54,
+    ITEM_STEP_CLOSE_WAIT = 55,
+    ITEM_STEP_CLOSE_NOW = 56
+};
 
-void TkMenuCtrlItem(Task *o)
+/* The commands at the top, and the two ways to sort */
+enum { ITEM_COMMAND_USE = 0, ITEM_COMMAND_SORT = 1, ITEM_COMMAND_GEAR = 2, ITEM_COMMAND_IMPORTANT = 3 };
+enum { SORT_BY_HAND = 0, SORT_BY_ITSELF = 1 };
+
+/* Texts and help lines of these commands */
+enum {
+    ITEM_MES_USE = 0, ITEM_MES_SORT = 1, ITEM_MES_IMPORTANT = 2, ITEM_MES_SORT_AUTO = 3, ITEM_MES_SORT_HAND = 4,
+    ITEM_MES_GEAR = 9, ITEM_MES_GEAR_AUTO = 12, ITEM_MES_GEAR_HAND = 13
+};
+
+/* Uses the selected item on the selected target. Returns the next state of TkMenuCtrlItem. */
+static inline int MenuItem_UseSelected(s32 *state)
 {
-    s32 *state = &o->control.step;
-    int st;
+    int target;
+
+    if (MENU_TARGET(g_TkMenuItemTargetWindow)->kind == TK_TARGET_PLAYER) {
+        target = TkMenuGetPlayerFromIndex(g_TkMenuItemTargetWindow->selection);
+    } else {
+        target = TkMenuGetSummonFromIndex(g_TkMenuItemTargetWindow->selection);
+    }
+    switch (g_TkMenuTargetMode) {
+    case TK_EFFECT_HP:
+        SndSepPlaySimple(MENU_SE_HEAL);
+        MenuItem_ApplyHeal(target);
+        break;
+    case TK_EFFECT_MP:
+        SndSepPlaySimple(MENU_SE_HEAL);
+        MenuItem_UseOnTargets(target);
+        break;
+    case TK_EFFECT_HP_MP:
+        SndSepPlaySimple(MENU_SE_HEAL);
+        MenuItem_ApplyHeal(target);
+        MenuItem_UseOnTargets(target);
+        break;
+    case TK_EFFECT_RENAME:
+        PLAY_SE(MENU_SE_CURSOR);
+        *state = ITEM_STEP_NAME_OPEN;
+        return ITEM_STEP_NAME_OPEN;
+    }
+    return ITEM_STEP_USED;
+}
+
+/* The two items chosen in the list change places. */
+static inline void swapChosenItems(void)
+{
+    int size;
+    u16 *types = MsSaveItemTypeBuffer(&size);
+    u8 *nums = MsSaveItemNumBuffer(&size);
+    int index0 = g_TkMenuItemListWindow->results[0] * 2 + MENU_GRID(g_TkMenuItemListWindow)->positions[0];
+    int index1 = g_TkMenuItemListWindow->results[1] * 2 + MENU_GRID(g_TkMenuItemListWindow)->positions[1];
+    u16 type0 = types[index0];
+    u16 type1 = types[index1];
+    u8 count0 = nums[index0];
+    u8 count1 = nums[index1];
+
+    types[index0] = type1;
+    nums[index0] = count1;
+    types[index1] = type0;
+    nums[index1] = count0;
+}
+
+void TkMenuCtrlItem(V5Proc *task)
+{
+    s32 *state = &task->state;
+    int step;
 
     TOMenuGetControlPad();
     TOMenuGetControlPadRep();
     TOMenuGetControlPadTrg();
-    st = *state;
+    step = *state;
 loop:
-    switch (st) {
-    case 0:
-        *state = 1;
+    switch (step) {
+    case ITEM_STEP_OPEN:
+        *state = ITEM_STEP_OPEN_WAIT;
         break;
-    case 1:
-        *state = 2;
+    case ITEM_STEP_OPEN_WAIT:
+        *state = ITEM_STEP_USE_OPEN;
         break;
-    case 2:
-        g_TkMenuItemCursorMode = 0;
+    case ITEM_STEP_USE_OPEN:
+        g_TkMenuItemCursorMode = TK_CURSOR_CHOOSING;
         TkMenuItemClearWindow();
         g_TkMenuItemListWindow->requiredSelections = 1;
-        g_TkMenuItemListWindow->control.check = MenuItem_EntryUsable;
-        TkMenuItemRefresh(0);
+        g_TkMenuItemListWindow->check = MenuItem_EntryUsable;
+        TkMenuItemRefresh(TK_ITEMS_MENU);
         func_0024ECE0();
-        *state = 3;
+        *state = ITEM_STEP_USE_OPEN_WAIT;
         break;
-    case 3:
-        *state = 4;
+    case ITEM_STEP_USE_OPEN_WAIT:
+        *state = ITEM_STEP_USE_LIST;
         break;
-    case 5:
-        g_TkMenuItemCursorMode = 0;
+    case ITEM_STEP_USE_LIST_AGAIN:
+        g_TkMenuItemCursorMode = TK_CURSOR_CHOOSING;
         TkMenuItemClearWindow();
         /* fallthrough */
-    case 4:
-        *state = 6;
+    case ITEM_STEP_USE_LIST:
+        *state = ITEM_STEP_USE_LIST_WAIT;
         break;
-    case 6:
-        g_TkMenuItemCursorMode = 0;
+    case ITEM_STEP_USE_LIST_WAIT:
+        g_TkMenuItemCursorMode = TK_CURSOR_CHOOSING;
         if (g_TkMenuItemListWindow->selectionStep < 0) {
-            *state = 19;
+            *state = ITEM_STEP_USE_CLOSE;
         }
         if (g_TkMenuItemListWindow->selectionStep > 0) {
-            *state = 11;
-            st = 11;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            *state = ITEM_STEP_USE_PICKED;
+            step = ITEM_STEP_USE_PICKED;
+            goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 7:
-        TkMenuItemRefresh(0);
-        EE_PROTO(void (*)(int, int), TkMenuMainActiveMenu)(23, 0);
-        *state = 8;
+    case ITEM_STEP_MAP_OPEN:
+        TkMenuItemRefresh(TK_ITEMS_MENU);
+        TkMenuMainActiveMenu(TK_MENU_WORLD_MAP, 0);
+        *state = ITEM_STEP_MAP_WAIT;
         /* fallthrough */
-    case 8:
-        if ((TkMenuMainGetMenuActiveMask() & 0x800000) == 0) {
-            *state = 9;
+    case ITEM_STEP_MAP_WAIT:
+        if ((TkMenuMainGetMenuActiveMask() & (1 << TK_MENU_WORLD_MAP)) == 0) {
+            *state = ITEM_STEP_MAP_END;
         }
         break;
-    case 9:
-        *state = 10;
+    case ITEM_STEP_MAP_END:
+        *state = ITEM_STEP_MAP_ENDED;
         /* fallthrough */
-    case 10:
-        *state = 5;
+    case ITEM_STEP_MAP_ENDED:
+        *state = ITEM_STEP_USE_LIST_AGAIN;
         break;
-    case 11: {
+    case ITEM_STEP_USE_PICKED: {
         u8 *buf;
-        SysEntry *e = (SysEntry *)EE_ADDR(0x1D57300);
+        MenuItemRow *e = SYS_TBL_ITEMS;
 
         e += g_TkMenuItemListWindow->selection * 2 + MENU_GRID(g_TkMenuItemListWindow)->positions[0];
-        if (MsGetRomItem(e->h0, &buf)->action.menuTargetFlags & 8) {
-            g_TkMenuItemCursorMode = 1;
-            st = 7;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+        if (MsGetRomItem(e->id, &buf)->action.menuTargetFlags & MENU_TARGET_WORLD_MAP) {
+            g_TkMenuItemCursorMode = TK_CURSOR_ALWAYS;
+            step = ITEM_STEP_MAP_OPEN;
+            goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         } else {
-            int side = 2;
-            int kind = MenuItem_ItemTargetMask(e->h0);
+            int side = TK_TARGET_RIGHT;
+            int kind = MenuItem_ItemTargetMask(e->id);
 
             if (MENU_GRID(g_TkMenuItemListWindow)->positions[0] != 0) {
-                side = 1;
+                side = TK_TARGET_LEFT;
             }
-            g_TkMenuItemCursorMode = 2;
+            g_TkMenuItemCursorMode = TK_CURSOR_BLINK;
             TkMenuMainFreeWindowGroup(0);
             MenuItem_OpenTargetWindow(kind, g_TkMenuTargetMode, side);
-            *state = 13;
+            *state = ITEM_STEP_TARGET_WAIT;
         }
         break;
     }
-    case 12: {
+    case ITEM_STEP_USE_MORE: {
         u8 *buf;
-        SysEntry *e = (SysEntry *)EE_ADDR(0x1D57300);
+        MenuItemRow *e = SYS_TBL_ITEMS;
 
         e += g_TkMenuItemListWindow->selection * 2 + MENU_GRID(g_TkMenuItemListWindow)->positions[0];
-        if (MsGetRomItem(e->h0, &buf)->action.menuTargetFlags & 8) {
-            g_TkMenuItemCursorMode = 1;
-            st = 7;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+        if (MsGetRomItem(e->id, &buf)->action.menuTargetFlags & MENU_TARGET_WORLD_MAP) {
+            g_TkMenuItemCursorMode = TK_CURSOR_ALWAYS;
+            step = ITEM_STEP_MAP_OPEN;
+            goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
-        MenuItem_ItemTargetMask(e->h0);
-        *state = 13;
+        MenuItem_ItemTargetMask(e->id);
+        *state = ITEM_STEP_TARGET_WAIT;
         break;
     }
-    case 13:
+    case ITEM_STEP_TARGET_WAIT:
         if (g_TkMenuItemTargetWindow->selectionStep < 0) {
-            g_TkMenuItemCursorMode = 0;
+            g_TkMenuItemCursorMode = TK_CURSOR_CHOOSING;
             TkMenuItemCloseWindow2();
-            *state = 5;
+            *state = ITEM_STEP_USE_LIST_AGAIN;
             break;
         }
         if (g_TkMenuItemTargetWindow->selectionStep > 0) {
-            *state = 14;
+            *state = ITEM_STEP_USE_NOW;
         }
         break;
-    case 14: {
-        int target;
-
-        if (MENU_RAW(g_TkMenuItemTargetWindow)->words[0] == 0) {
-            target = TkMenuGetPlayerFromIndex(g_TkMenuItemTargetWindow->selection);
-        } else {
-            target = TkMenuGetSummonFromIndex(g_TkMenuItemTargetWindow->selection);
-        }
-        switch (g_TkMenuTargetMode) {
-        case 0:
-            SndSepPlaySimple(0x80000062);
-            MenuItem_ApplyHeal(target);
-            break;
-        case 1:
-            SndSepPlaySimple(0x80000062);
-            MenuItem_UseOnTargets(target);
-            break;
-        case 2:
-            SndSepPlaySimple(0x80000062);
-            MenuItem_ApplyHeal(target);
-            MenuItem_UseOnTargets(target);
-            break;
-        case 3:
-            EE_PROTO(int (*)(int), SndSepPlaySimple)(0x80000001);
-            *state = 17;
-            st = 17;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-        }
-        st = 15;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-    }
-    case 15: {
-        SysEntry *e;
+    case ITEM_STEP_USE_NOW:
+        step = MenuItem_UseSelected(state);
+        goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
+    case ITEM_STEP_USED: {
+        MenuItemRow *e;
 
         MsSaveItemUse(g_TkMenuUseItemId, -1);
-        EE_PROTO(void (*)(int), TkMenuItemRefresh)(0);
-        e = (SysEntry *)EE_ADDR(0x1D57300);
+        TkMenuItemRefresh(TK_ITEMS_MENU);
+        e = SYS_TBL_ITEMS;
         e += g_TkMenuItemListWindow->selection * 2 + MENU_GRID(g_TkMenuItemListWindow)->positions[0];
-        if (e->b2 != 0) {
+        if (e->count != 0) {
             TkMenuItemClearWindow2();
-            *state = 12;
+            *state = ITEM_STEP_USE_MORE;
             break;
         }
         TkMenuItemCloseWindow2();
-        *state = 5;
+        *state = ITEM_STEP_USE_LIST_AGAIN;
         break;
     }
-    case 16:
-        *state = 5;
+    case ITEM_STEP_USE_END:
+        *state = ITEM_STEP_USE_LIST_AGAIN;
         break;
-    case 19:
-        *state = 20;
+    case ITEM_STEP_USE_CLOSE:
+        *state = ITEM_STEP_USE_CLOSED;
         break;
-    case 20:
-        EE_PROTO(void (*)(int), TkMenuItemRefresh)(4);
-        *state = 52;
-        st = 52;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-    case 17: {
+    case ITEM_STEP_USE_CLOSED:
+        TkMenuItemRefresh(TK_ITEMS_ALL);
+        *state = ITEM_STEP_COMMAND;
+        step = ITEM_STEP_COMMAND;
+        goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
+    case ITEM_STEP_NAME_OPEN: {
         Task **p = &g_TkMenuItemNameEntryWindow;
 
         *p = TkMenuOpenNameEntryWindow(0, TkMenuGetSummonFromIndex(g_TkMenuItemTargetWindow->selection));
-        *state = 18;
+        *state = ITEM_STEP_NAME_WAIT;
         break;
     }
-    case 18:
-        if ((u16)g_TkMenuItemNameEntryWindow->itemCount != 0) {
+    case ITEM_STEP_NAME_WAIT:
+        if (g_TkMenuItemNameEntryWindow->itemCount != 0) {
             g_TkMenuItemNameEntryWindow->closeRequested = 1;
-            *state = 15;
+            *state = ITEM_STEP_USED;
         }
         break;
-    case 21: {
-        u8 *a[4];
-        u8 *b[4];
+    case ITEM_STEP_SORT_OPEN: {
+        u8 *labels[4];
+        u8 *help[4];
 
-        a[1] = TkMenuItemMes(3);
-        a[0] = TkMenuItemMes(4);
-        b[1] = TkMenuItemHelp(3);
-        b[0] = TkMenuItemHelp(4);
-        TkMenuOpenSubCmdWindowBeside(0, a, b, 2, 2);
-        MenuSubCmd_SetValue(-0x199);
-        EE_PROTO(int (*)(int), MenuSubCmd_SetValue2)(0x199);
-        *state = 22;
+        labels[SORT_BY_ITSELF] = TkMenuItemMes(ITEM_MES_SORT_AUTO);
+        labels[SORT_BY_HAND] = TkMenuItemMes(ITEM_MES_SORT_HAND);
+        help[SORT_BY_ITSELF] = TkMenuItemHelp(ITEM_MES_SORT_AUTO);
+        help[SORT_BY_HAND] = TkMenuItemHelp(ITEM_MES_SORT_HAND);
+        TkMenuOpenSubCmdWindowBeside(0, labels, help, 2, SUBCMD_SWITCH_NONE);
+        MenuSubCmd_SetValue(-MENU_RATIO_STEP(10));
+        MenuSubCmd_SetValue2(MENU_RATIO_STEP(10));
+        *state = ITEM_STEP_SORT_OPEN_WAIT;
         break;
     }
-    case 22:
-        *state = 23;
+    case ITEM_STEP_SORT_OPEN_WAIT:
+        *state = ITEM_STEP_SORT_LIST;
         break;
-    case 24:
+    case ITEM_STEP_SORT_AGAIN:
         TkMenuRestartSubCmdWindow1();
         /* fallthrough */
-    case 23:
-        EE_PROTO(void (*)(int), TkMenuItemRefresh)(4);
-        *state = 25;
+    case ITEM_STEP_SORT_LIST:
+        TkMenuItemRefresh(TK_ITEMS_ALL);
+        *state = ITEM_STEP_SORT_WAIT;
         break;
-    case 25:
+    case ITEM_STEP_SORT_WAIT:
         if (g_TkMenuSubCmdWindow1->selectionStep < 0) {
-            *state = 50;
+            *state = ITEM_STEP_SORT_CLOSE;
             break;
         }
         if (g_TkMenuSubCmdWindow1->selectionStep > 0) {
             switch (g_TkMenuSubCmdWindow1->selection) {
-            case 1:
-                st = 28;
-                goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-            case 0:
-                st = 26;
-                goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            case SORT_BY_ITSELF:
+                step = ITEM_STEP_SORT_AUTO;
+                break;
+            case SORT_BY_HAND:
+                step = ITEM_STEP_SORT_HAND;
+                break;
+            default:
+                return;
             }
+            goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 26:
+    case ITEM_STEP_SORT_HAND:
         TkMenuItemClearWindow();
         g_TkMenuItemListWindow->requiredSelections = 2;
-        g_TkMenuItemListWindow->control.step = 0;
-        EE_PROTO(void (*)(int), TkMenuItemRefresh)(4);
-        *state = 27;
+        g_TkMenuItemListWindow->check = 0;
+        TkMenuItemRefresh(TK_ITEMS_ALL);
+        *state = ITEM_STEP_SORT_HAND_WAIT;
         /* fallthrough */
-    case 27:
+    case ITEM_STEP_SORT_HAND_WAIT:
         if (g_TkMenuItemListWindow->selectionStep < 0) {
-            *state = 24;
+            *state = ITEM_STEP_SORT_AGAIN;
             break;
         }
         if (g_TkMenuItemListWindow->selectionStep >= g_TkMenuItemListWindow->requiredSelections) {
-            int size;
-            u16 *types = (u16 *)MsSaveItemTypeBuffer(&size);
-            u8 *nums = MsSaveItemNumBuffer(&size);
-            int i0 = g_TkMenuItemListWindow->results[0] * 2 + MENU_GRID(g_TkMenuItemListWindow)->positions[0];
-            int i1 = g_TkMenuItemListWindow->results[1] * 2 + MENU_GRID(g_TkMenuItemListWindow)->positions[1];
-            u16 t0 = types[i0];
-            u16 t1 = types[i1];
-            u8 n0 = nums[i0];
-            u8 n1 = nums[i1];
-
-            types[i0] = t1;
-            nums[i0] = n1;
-            types[i1] = t0;
-            nums[i1] = n0;
-            TkMenuItemRefresh(4);
+            swapChosenItems();
+            TkMenuItemRefresh(TK_ITEMS_ALL);
             MENU_GRID(g_TkMenuItemListWindow)->positions[0] = MENU_GRID(g_TkMenuItemListWindow)->positions[1];
-            st = 26;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            step = ITEM_STEP_SORT_HAND;
+            goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 28:
+    case ITEM_STEP_SORT_AUTO:
         MenuItem_SortInventory();
-        *state = 29;
+        *state = ITEM_STEP_SORT_AUTO_END;
         /* fallthrough */
-    case 29:
-        *state = 24;
-        st = 24;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-    case 52:
+    case ITEM_STEP_SORT_AUTO_END:
+        *state = ITEM_STEP_SORT_AGAIN;
+        step = ITEM_STEP_SORT_AGAIN;
+        goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
+    case ITEM_STEP_COMMAND:
         TkMenuRestartSubCmdWindow2();
-        EE_PROTO(int (*)(int), MenuSubCmd_SetValue)(0x199);
-        *state = 53;
+        MenuSubCmd_SetValue(MENU_RATIO_STEP(10));
+        *state = ITEM_STEP_COMMAND_WAIT;
         break;
-    case 53:
+    case ITEM_STEP_COMMAND_WAIT:
         switch (g_TkMenuSubCmdWindow0->selection) {
-        case 0:
-        case 1:
+        case ITEM_COMMAND_USE:
+        case ITEM_COMMAND_SORT:
             if (g_TkMenuItemListWindow == 0) {
-                TkMenuItemRefresh(4);
-                g_TkMenuItemListWindow = MenuItem_OpenListWindow(0);
+                TkMenuItemRefresh(TK_ITEMS_ALL);
+                g_TkMenuItemListWindow = MenuItem_OpenListWindow(TK_LIST_WINDOW_ITEM);
                 g_TkMenuItemListWindow->selectionStep = -1;
             }
             TkMenuItemCloseWindow3();
             TkMenuItemCloseWindow4();
             break;
-        case 2:
+        case ITEM_COMMAND_GEAR:
             if (g_TkMenuItemGearWindow == 0) {
                 MenuItem_OpenGearWindow();
             }
             TkMenuItemCloseWindow();
             TkMenuItemCloseWindow3();
             break;
-        case 3:
+        case ITEM_COMMAND_IMPORTANT:
             if (g_TkMenuItemImportantWindow == 0) {
-                g_TkMenuItemImportantWindow = MenuItem_OpenListWindow(1);
+                g_TkMenuItemImportantWindow = MenuItem_OpenListWindow(TK_LIST_WINDOW_IMPORTANT);
                 g_TkMenuItemImportantWindow->selectionStep = -1;
             }
             TkMenuItemCloseWindow4();
@@ -2224,167 +2348,170 @@ loop:
             break;
         }
         if (g_TkMenuSubCmdWindow0->selectionStep < 0) {
-            *state = 54;
+            *state = ITEM_STEP_CLOSE;
         }
         if (g_TkMenuSubCmdWindow0->selectionStep > 0) {
             switch (g_TkMenuSubCmdWindow0->selection) {
-            case 0:
-                *state = 2;
+            case ITEM_COMMAND_USE:
+                *state = ITEM_STEP_USE_OPEN;
                 break;
-            case 1:
-                *state = 21;
+            case ITEM_COMMAND_SORT:
+                *state = ITEM_STEP_SORT_OPEN;
                 break;
-            case 2:
-                *state = 30;
+            case ITEM_COMMAND_GEAR:
+                *state = ITEM_STEP_GEAR_OPEN;
                 break;
-            case 3:
-                *state = 44;
+            case ITEM_COMMAND_IMPORTANT:
+                *state = ITEM_STEP_IMPORTANT_OPEN;
                 break;
             }
         }
         break;
-    case 30: {
-        u8 *a[4];
-        u8 *b[4];
+    case ITEM_STEP_GEAR_OPEN: {
+        u8 *labels[4];
+        u8 *help[4];
 
-        a[1] = TkMenuItemMes(12);
-        a[0] = TkMenuItemMes(13);
-        b[1] = TkMenuItemHelp(12);
-        b[0] = TkMenuItemHelp(13);
-        TkMenuOpenSubCmdWindowBeside(0, a, b, 2, 2);
-        MenuSubCmd_SetValue(-0x199);
-        EE_PROTO(int (*)(int), MenuSubCmd_SetValue2)(0x199);
-        *state = 31;
+        labels[SORT_BY_ITSELF] = TkMenuItemMes(ITEM_MES_GEAR_AUTO);
+        labels[SORT_BY_HAND] = TkMenuItemMes(ITEM_MES_GEAR_HAND);
+        help[SORT_BY_ITSELF] = TkMenuItemHelp(ITEM_MES_GEAR_AUTO);
+        help[SORT_BY_HAND] = TkMenuItemHelp(ITEM_MES_GEAR_HAND);
+        TkMenuOpenSubCmdWindowBeside(0, labels, help, 2, SUBCMD_SWITCH_NONE);
+        MenuSubCmd_SetValue(-MENU_RATIO_STEP(10));
+        MenuSubCmd_SetValue2(MENU_RATIO_STEP(10));
+        *state = ITEM_STEP_GEAR_OPEN_WAIT;
         break;
     }
-    case 31:
-        *state = 32;
+    case ITEM_STEP_GEAR_OPEN_WAIT:
+        *state = ITEM_STEP_GEAR_LIST;
         break;
-    case 33:
+    case ITEM_STEP_GEAR_AGAIN:
         TkMenuRestartSubCmdWindow1();
         /* fallthrough */
-    case 32:
-        V5_INT0(TkMn2RefreshWeaponShopSell2)();
-        *state = 34;
+    case ITEM_STEP_GEAR_LIST:
+        TkMn2RefreshWeaponShopSell2();
+        *state = ITEM_STEP_GEAR_WAIT;
         break;
-    case 34:
+    case ITEM_STEP_GEAR_WAIT:
         if (g_TkMenuSubCmdWindow1->selectionStep < 0) {
-            *state = 35;
+            *state = ITEM_STEP_GEAR_CLOSE;
             break;
         }
         if (g_TkMenuSubCmdWindow1->selectionStep > 0) {
             switch (g_TkMenuSubCmdWindow1->selection) {
-            case 0:
-                st = 38;
-                goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-            case 1:
-                st = 37;
-                goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            case SORT_BY_HAND:
+                step = ITEM_STEP_GEAR_HAND;
+                break;
+            case SORT_BY_ITSELF:
+                step = ITEM_STEP_GEAR_AUTO;
+                break;
+            default:
+                return;
             }
+            goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 35:
-        MenuSubCmd_SetValue2(-0x199);
-        MenuSubCmd_SetValue(0x199);
+    case ITEM_STEP_GEAR_CLOSE:
+        MenuSubCmd_SetValue2(-MENU_RATIO_STEP(10));
+        MenuSubCmd_SetValue(MENU_RATIO_STEP(10));
         TkMenuCloseSubCmdWindow1();
-        V5_INT0(TkMn2RefreshWeaponShopSell2)();
-        *state = 36;
+        TkMn2RefreshWeaponShopSell2();
+        *state = ITEM_STEP_GEAR_CLOSED;
         /* fallthrough */
-    case 36:
-        *state = 52;
+    case ITEM_STEP_GEAR_CLOSED:
+        *state = ITEM_STEP_COMMAND;
         break;
-    case 37:
+    case ITEM_STEP_GEAR_AUTO:
         MenuItem_PackGear();
         MenuItem_CountGearByOwner();
         if (MenuItem_SortGearByOwner() != 0) {
             MenuItem_SortGearByKind();
             MenuItem_SortAllGear();
         }
-        st = 33;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-    case 38:
+        step = ITEM_STEP_GEAR_AGAIN;
+        goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
+    case ITEM_STEP_GEAR_HAND:
         g_TkMenuItemGearMode = 1;
         g_TkMenuItemGearWindow->selectionStep = 0;
         g_TkMenuItemGearWindow->state = 0;
         g_TkMenuItemGearWindow->playSound = 0;
-        *state = 39;
+        *state = ITEM_STEP_GEAR_HAND_WAIT;
         /* fallthrough */
-    case 39:
+    case ITEM_STEP_GEAR_HAND_WAIT:
         if (g_TkMenuItemGearWindow->selectionStep < 0) {
-            *state = 40;
+            *state = ITEM_STEP_GEAR_HAND_CANCEL;
         }
         if (g_TkMenuItemGearWindow->selectionStep >= 2) {
-            st = 42;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            step = ITEM_STEP_GEAR_HAND_SWAP;
+            goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 40:
+    case ITEM_STEP_GEAR_HAND_CANCEL:
         g_TkMenuItemGearWindow->selectionStep = -1;
         g_TkMenuItemGearWindow->state = 0;
-        *state = 41;
+        *state = ITEM_STEP_GEAR_HAND_END;
         /* fallthrough */
-    case 41:
-        *state = 33;
+    case ITEM_STEP_GEAR_HAND_END:
+        *state = ITEM_STEP_GEAR_AGAIN;
         g_TkMenuItemGearMode = 0;
         break;
-    case 42: {
-        SysEntry *tbl = (SysEntry *)EE_ADDR(0x1D57300);
-        u16 b = tbl[g_TkMenuItemGearWindow->selection].h0;
-        u16 a = tbl[g_TkMenuItemGearWindow->results[0]].h0;
+    case ITEM_STEP_GEAR_HAND_SWAP: {
+        MenuListRow *tbl = SYS_TBL;
+        u16 secondId = tbl[g_TkMenuItemGearWindow->selection].id;
+        u16 firstId = tbl[g_TkMenuItemGearWindow->results[0]].id;
 
-        if (b == a) {
-            SndSepPlaySimple(0x80000003);
+        if (secondId == firstId) {
+            SndSepPlaySimple(MENU_SE_ERROR);
         } else {
-            SndSepPlaySimple(0x80000001);
-            SwapSaveGear(b, a);
+            SndSepPlaySimple(MENU_SE_CURSOR);
+            SwapSaveGear(secondId, firstId);
         }
-        V5_INT0(TkMn2RefreshWeaponShopSell2)();
-        *state = 43;
+        TkMn2RefreshWeaponShopSell2();
+        *state = ITEM_STEP_GEAR_HAND_SWAPPED;
         /* fallthrough */
     }
-    case 43:
-        st = 38;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-    case 44:
+    case ITEM_STEP_GEAR_HAND_SWAPPED:
+        step = ITEM_STEP_GEAR_HAND;
+        goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
+    case ITEM_STEP_IMPORTANT_OPEN:
         g_TkMenuItemImportantWindow->selectionStep = 0;
-        *state = 45;
+        *state = ITEM_STEP_IMPORTANT_OPEN_WAIT;
         break;
-    case 45:
-        *state = 46;
+    case ITEM_STEP_IMPORTANT_OPEN_WAIT:
+        *state = ITEM_STEP_IMPORTANT_OPEN_WAIT_2;
         break;
-    case 46:
-        *state = 47;
+    case ITEM_STEP_IMPORTANT_OPEN_WAIT_2:
+        *state = ITEM_STEP_IMPORTANT_WAIT;
         break;
-    case 47:
+    case ITEM_STEP_IMPORTANT_WAIT:
         if (g_TkMenuItemImportantWindow->selectionStep != 0) {
-            *state = 48;
+            *state = ITEM_STEP_IMPORTANT_CLOSE;
         }
         break;
-    case 48:
-        g_TkMenuItemImportantWindow->state = 0;
+    case ITEM_STEP_IMPORTANT_CLOSE:
+        g_TkMenuItemImportantWindow->state = LIST_WINDOW_OPEN;
         g_TkMenuItemImportantWindow->selectionStep = -1;
-        *state = 49;
+        *state = ITEM_STEP_IMPORTANT_CLOSED;
         break;
-    case 50:
-        MenuSubCmd_SetValue2(-0x199);
-        MenuSubCmd_SetValue(0x199);
+    case ITEM_STEP_SORT_CLOSE:
+        MenuSubCmd_SetValue2(-MENU_RATIO_STEP(10));
+        MenuSubCmd_SetValue(MENU_RATIO_STEP(10));
         TkMenuCloseSubCmdWindow1();
-        EE_PROTO(void (*)(int), TkMenuItemRefresh)(4);
-        *state = 51;
+        TkMenuItemRefresh(TK_ITEMS_ALL);
+        *state = ITEM_STEP_SORT_CLOSED;
         /* fallthrough */
-    case 49:
-    case 51:
-        *state = 52;
+    case ITEM_STEP_IMPORTANT_CLOSED:
+    case ITEM_STEP_SORT_CLOSED:
+        *state = ITEM_STEP_COMMAND;
         break;
-    case 54:
-        *state = 55;
+    case ITEM_STEP_CLOSE:
+        *state = ITEM_STEP_CLOSE_WAIT;
         /* fallthrough */
-    case 55:
-        *state = 56;
+    case ITEM_STEP_CLOSE_WAIT:
+        *state = ITEM_STEP_CLOSE_NOW;
         /* fallthrough */
-    case 56:
-        TkMenuMainSleepMenu(3);
-        TkMenuMainActiveMenu(1, 0);
+    case ITEM_STEP_CLOSE_NOW:
+        TkMenuMainSleepMenu(TK_MENU_ITEM);
+        TkMenuMainActiveMenu(TK_MENU_MAIN, 0);
         break;
     }
 }
@@ -2397,111 +2524,111 @@ void MenuItem_StepStatusPlateTick(void)
 void MenuItem_InitScreenLayout(void) {
     TkMenuSetScreenX2Flag(1);
     MenuItem_LoadTargetIconPos();
-    TOSeqGetRect(1, g_MenuItemSeqRectIScroll, &g_TkMenuItemListRect[0], &g_TkMenuItemListRect[1], &g_TkMenuItemListRect[2], &g_TkMenuItemListRect[3]);
+    TOSeqGetRect(SEQ_BANK_MENU, g_MenuItemSeqRectIScroll, &g_TkMenuItemListRect[0], &g_TkMenuItemListRect[1], &g_TkMenuItemListRect[2], &g_TkMenuItemListRect[3]);
 }
 
-Task *MenuItem_OpenListWindow(s32 a)
+Task *MenuItem_OpenListWindow(s32 listMode)
 {
-    Task *t = TkMenuMainAllocWindow();
+    Task *window = TkMenuMainAllocWindow();
 
-    t->update = MenuItem_ListWindowCtrl;
-    t->draw = MenuItem_ListWindowDraw;
-    t->canClose = MenuItem_ListWindowCanClose;
-    t->layer = 1;
-    t->owner = 0;
-    t->selection = 0;
-    t->firstRow = 0;
-    t->targetRow = 0;
-    t->requiredSelections = 1;
-    t->b43 = a;
-    MENU_GRID(t)->positions[0] = 0;
-    MENU_GRID(t)->positions[1] = 0;
-    switch (a) {
-    case 0:
+    window->update = MenuItem_ListWindowCtrl;
+    window->draw = MenuItem_ListWindowDraw;
+    window->canClose = MenuItem_ListWindowCanClose;
+    window->layer = 1;
+    window->owner = 0;
+    window->selection = 0;
+    window->firstRow = 0;
+    window->targetRow = 0;
+    window->requiredSelections = 1;
+    window->listMode = listMode;
+    MENU_GRID(window)->positions[0] = 0;
+    MENU_GRID(window)->positions[1] = 0;
+    switch (listMode) {
+    case TK_LIST_WINDOW_ITEM:
         g_TkMenuItemTargetCursorMemo[0] = 0;
         g_TkMenuItemTargetCursorMemo[1] = 0;
-        t->itemCount = (TOAmapGetItemListMax() + 1) / 2;
-        MENU_GRID(t)->count = TOAmapGetItemListMax();
-        t->group = 3;
-        t->extent = 0xA;
-        t->x = 0x1D;
-        t->y = 0x32;
+        window->itemCount = (TOAmapGetItemListMax() + 1) / 2;
+        MENU_GRID(window)->count = TOAmapGetItemListMax();
+        window->group = 3;
+        window->extent = 0xA;
+        window->x = 0x1D;
+        window->y = 0x32;
         break;
-    case 1:
-        t->requiredSelections = 1;
-        t->itemCount = (TkMenuGetImportantCounter() + 1) / 2;
-        MENU_GRID(t)->count = TkMenuGetImportantCounter();
-        t->extent = 0xA;
-        t->x = 0x1D;
-        t->y = 0x32;
-        t->group = 0;
+    case TK_LIST_WINDOW_IMPORTANT:
+        window->requiredSelections = 1;
+        window->itemCount = (TkMenuGetImportantCounter() + 1) / 2;
+        MENU_GRID(window)->count = TkMenuGetImportantCounter();
+        window->extent = 0xA;
+        window->x = 0x1D;
+        window->y = 0x32;
+        window->group = 0;
         break;
-    case 2:
-        t->control.check = MenuAbility_EntryUsable;
-        t->group = 3;
-        t->extent = 9;
-        t->x = 0x1D;
-        t->y = 0x50;
-        t->requiredSelections = 1;
+    case TK_LIST_WINDOW_ABILITY:
+        window->check = MenuAbility_EntryUsable;
+        window->group = 3;
+        window->extent = 9;
+        window->x = 0x1D;
+        window->y = 0x50;
+        window->requiredSelections = 1;
         g_TkMenuItemTargetCursorMemo[0] = 0;
         g_TkMenuItemTargetCursorMemo[1] = 0;
         break;
     }
-    TkMenuMainRegistWindow(t);
+    TkMenuMainRegistWindow(window);
     TkMn2SeqStartScene(g_MenuItemSeqScene31);
     TkMn2SeqStopScene(g_MenuItemSeqScene32);
-    return t;
+    return window;
 }
 
-int MenuItem_IsUsable(Task *window, int b, int action)
+int MenuItem_IsUsable(Task *window, int index, int action)
 {
-    int r = 1;
+    int usable = 1;
 
-    if (b == 3 && TkMenuGetImportantCounter() == 0) {
-        r = 0;
+    if (index == ITEM_COMMAND_IMPORTANT && TkMenuGetImportantCounter() == 0) {
+        usable = 0;
     }
-    return r;
+    return usable;
 }
 
-void MenuItem_Open(Task *t)
+void MenuItem_Open(V5Proc *window)
 {
-    u8 *a[4];
-    u8 *b[4];
+    u8 *labels[4];
+    u8 *help[4];
 
-    t->control.step = 0;
-    g_TkMenuItemCursorMode = 0;
+    window->state = ITEM_STEP_OPEN;
+    g_TkMenuItemCursorMode = TK_CURSOR_CHOOSING;
     g_TkMenuItemGearMode = 0;
-    TkMenuItemRefresh(0);
+    TkMenuItemRefresh(TK_ITEMS_MENU);
     TkCalcImportantListMax();
     TkMenuItemImportantRefresh();
-    g_TkMenuItemListWindow = MenuItem_OpenListWindow(0);
+    g_TkMenuItemListWindow = MenuItem_OpenListWindow(TK_LIST_WINDOW_ITEM);
     g_TkMenuItemImportantWindow = 0;
     g_TkMenuItemGearWindow = 0;
     TkMn2SeqStopScene(g_MenuItemSeqScene31);
-    a[0] = TkMenuItemMes(0);
-    a[1] = TkMenuItemMes(1);
-    a[2] = TkMenuItemMes(9);
-    a[3] = TkMenuItemMes(2);
-    b[0] = TkMenuItemHelp(0);
-    b[1] = TkMenuItemHelp(1);
-    b[2] = TkMenuItemHelp(9);
-    b[3] = TkMenuItemHelp(2);
-    TkMenuOpenSubCmdWindowStdWidth(MenuItem_IsUsable, a, b, 4, 2);
+    labels[0] = TkMenuItemMes(ITEM_MES_USE);
+    labels[1] = TkMenuItemMes(ITEM_MES_SORT);
+    labels[2] = TkMenuItemMes(ITEM_MES_GEAR);
+    labels[3] = TkMenuItemMes(ITEM_MES_IMPORTANT);
+    help[0] = TkMenuItemHelp(ITEM_MES_USE);
+    help[1] = TkMenuItemHelp(ITEM_MES_SORT);
+    help[2] = TkMenuItemHelp(ITEM_MES_GEAR);
+    help[3] = TkMenuItemHelp(ITEM_MES_IMPORTANT);
+    TkMenuOpenSubCmdWindowStdWidth(MenuItem_IsUsable, labels, help, 4, SUBCMD_SWITCH_NONE);
     MenuSubCmd_CenterOpen();
     TkMenuSetSubCmdWindowCursor(0);
     func_0024ECE0();
     g_TkMenuListIsItemFlag = 1;
-    TOSeqInitScene(1);
-    TOSeqStartScene(1, g_MenuItemSeqScene0);
-    TOSeqStartScene(1, g_MenuItemSeqScene9);
+    TOSeqInitScene(SEQ_BANK_MENU);
+    TOSeqStartScene(SEQ_BANK_MENU, g_MenuItemSeqScene0);
+    TOSeqStartScene(SEQ_BANK_MENU, g_MenuItemSeqScene9);
 }
 
 void MenuItem_CloseAllWindows(void) {
     TkMenuItemCloseWindow();
     TkMenuItemCloseWindow3();
     TkMenuItemCloseWindow4();
-    TOSeqStopScene(1, g_MenuItemSeqScene9);
-    TOSeqStopScene(1, g_MenuItemSeqScene19);
+    TOSeqStopScene(SEQ_BANK_MENU, g_MenuItemSeqScene9);
+    TOSeqStopScene(SEQ_BANK_MENU, g_MenuItemSeqScene19);
     TkMenuItemCloseWindow2();
     TkMenuItemCloseWindow3();
     TkMenuItemCloseWindow2();
@@ -2514,45 +2641,55 @@ void MenuItem_ClearScreenX2Flag(void)
     TkMenuSetScreenX2Flag(0);
 }
 
-extern s16 g_TkMenuAbilityCursorRow[];
-extern s16 g_TkMenuAbilityCursorColumn[];
-extern s16 g_TkMenuAbilityTopRow[];
+/* Steps of the ability menu */
+enum {
+    ABILITY_STEP_OPEN = 0,
+    ABILITY_STEP_OPEN_WAIT = 1,
+    ABILITY_STEP_LIST = 2,
+    ABILITY_STEP_LIST_AGAIN = 3,
+    ABILITY_STEP_LIST_WAIT = 4,
+    ABILITY_STEP_CLOSE = 5,
+    ABILITY_STEP_CLOSE_WAIT = 6,
+    ABILITY_STEP_PICKED = 7,
+    ABILITY_STEP_TARGET = 8,
+    ABILITY_STEP_TARGET_START = 9, /* nothing sets it */
+    ABILITY_STEP_TARGET_AGAIN = 10,
+    ABILITY_STEP_TARGET_WAIT = 11,
+    ABILITY_STEP_USE = 12,
+    ABILITY_STEP_USE_NOW = 13,
+    ABILITY_STEP_TARGET_CLOSE = 14,
+    ABILITY_STEP_TARGET_CLOSED = 15,
+    ABILITY_STEP_LEAVE = 16,
+    ABILITY_STEP_LEAVE_WAIT = 17,
+    ABILITY_STEP_LEAVE_NOW = 18
+};
 
-void TkMenuCtrlAbility(Task *o)
+/* One step of the menu. A step that goes on at once calls the function again. */
+static inline void MenuAbility_Step(V5Proc *task, int step, int pad, int rep)
 {
-    u8 *buf;
-    s32 *state = &o->control.step;
-    u16 pad;
-    u16 rep;
-    int st;
+    s32 *state = &task->state;
 
-    pad = TOMenuGetControlPad();
-    rep = TOMenuGetControlPadRep();
-    TOMenuGetControlPadTrg();
-    TkMenuFaceSlideUpdateNop(0, &g_TkMenuFaceSlideRatio, &g_TkMenuFaceSlideFromPos, &g_TkMenuFaceSlideToPos, &g_TkMenuFacePlayerPos);
-    st = *state;
-loop:
-    switch (st) {
-    case 0:
-        *state = 1;
+    switch (step) {
+    case ABILITY_STEP_OPEN:
+        *state = ABILITY_STEP_OPEN_WAIT;
         break;
-    case 1:
-        *state = 2;
+    case ABILITY_STEP_OPEN_WAIT:
+        *state = ABILITY_STEP_LIST;
         break;
-    case 3:
+    case ABILITY_STEP_LIST_AGAIN:
         TkMenuItemClearWindow();
         /* fallthrough */
-    case 2:
-        *state = 4;
+    case ABILITY_STEP_LIST:
+        *state = ABILITY_STEP_LIST_WAIT;
         break;
-    case 4:
+    case ABILITY_STEP_LIST_WAIT:
         if (g_TkMenuItemListWindow->selectionStep > 0) {
-            *state = 7;
+            *state = ABILITY_STEP_PICKED;
             break;
         }
         if (g_TkMenuItemListWindow->selectionStep < 0) {
             TkMenuItemCloseWindow();
-            *state = 5;
+            *state = ABILITY_STEP_CLOSE;
             break;
         }
         if (TkMenuGetPlayerListMax() < 2) {
@@ -2561,10 +2698,10 @@ loop:
         if (TkMenuGetPlayerSwitchEnabled() == 0) {
             break;
         }
-        if ((rep & 4) && pad == 4) {
+        if ((rep & OP_PAD_L1) && pad == OP_PAD_L1) {
             int p;
 
-            SndSepPlaySimple(0x80000004);
+            SndSepPlaySimple(MENU_SE_CANCEL);
             p = TkMenuGetCurrentPlayer();
             g_TkMenuAbilityCursorRow[p] = g_TkMenuItemListWindow->selection;
             g_TkMenuAbilityCursorColumn[p] = MENU_GRID(g_TkMenuItemListWindow)->positions[0];
@@ -2582,10 +2719,10 @@ loop:
                 func_0024ECE0();
             }
             MenuItem_RefreshHelp(g_TkMenuItemListWindow);
-        } else if ((rep & 8) && pad == 8) {
+        } else if ((rep & OP_PAD_R1) && pad == OP_PAD_R1) {
             int p;
 
-            SndSepPlaySimple(0x80000004);
+            SndSepPlaySimple(MENU_SE_CANCEL);
             p = TkMenuGetCurrentPlayer();
             g_TkMenuAbilityCursorRow[p] = g_TkMenuItemListWindow->selection;
             g_TkMenuAbilityCursorColumn[p] = MENU_GRID(g_TkMenuItemListWindow)->positions[0];
@@ -2605,49 +2742,50 @@ loop:
             MenuItem_RefreshHelp(g_TkMenuItemListWindow);
         }
         break;
-    case 5:
-        *state = 6;
+    case ABILITY_STEP_CLOSE:
+        *state = ABILITY_STEP_CLOSE_WAIT;
         /* fallthrough */
-    case 6:
-        *state = 16;
-        st = 16;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-    case 7: {
-        SysEntry *tbl = (SysEntry *)EE_ADDR(0x1D57300);
-        int side = 2;
+    case ABILITY_STEP_CLOSE_WAIT:
+        *state = ABILITY_STEP_LEAVE;
+        MenuAbility_Step(task, ABILITY_STEP_LEAVE, pad, rep);
+        return;
+    case ABILITY_STEP_PICKED: {
+        MenuListRow *tbl = SYS_TBL;
+        int side = TK_TARGET_RIGHT;
         int idx = g_TkMenuItemListWindow->selection * 2 + MENU_GRID(g_TkMenuItemListWindow)->positions[0];
         int kind;
 
         tbl += idx;
-        kind = MenuAbility_CommandTargetMask(tbl->h0);
+        kind = MenuAbility_CommandTargetMask(tbl->id);
 
         if (MENU_GRID(g_TkMenuItemListWindow)->positions[0] != 0) {
-            side = 1;
+            side = TK_TARGET_LEFT;
         }
         TkMenuMainFreeWindowGroup(0);
         MenuItem_OpenTargetWindow(kind, g_TkMenuTargetMode, side);
-        *state = 8;
+        *state = ABILITY_STEP_TARGET;
         break;
     }
-    case 10:
+    case ABILITY_STEP_TARGET_AGAIN:
         TkMenuItemClearWindow2();
         /* fallthrough */
-    case 8:
-    case 9:
-        *state = 11;
+    case ABILITY_STEP_TARGET:
+    case ABILITY_STEP_TARGET_START:
+        *state = ABILITY_STEP_TARGET_WAIT;
         break;
-    case 11:
+    case ABILITY_STEP_TARGET_WAIT:
         if (g_TkMenuItemTargetWindow->selectionStep > 0) {
-            *state = 12;
+            *state = ABILITY_STEP_USE;
         }
         if (g_TkMenuItemTargetWindow->selectionStep < 0) {
-            *state = 14;
+            *state = ABILITY_STEP_TARGET_CLOSE;
         }
         break;
-    case 12:
-        *state = 13;
+    case ABILITY_STEP_USE:
+        *state = ABILITY_STEP_USE_NOW;
         /* fallthrough */
-    case 13: {
+    case ABILITY_STEP_USE_NOW: {
+        u8 *buf;
         int p = TkMenuGetCurrentPlayer();
         int mp = TkMenuGetMP(p);
         int cost = MsGetRomPlyCommand(g_TkMenuUseItemId, &buf)->action.mpCost;
@@ -2655,102 +2793,112 @@ loop:
 
         mp -= cost;
         TkMenuSetMP(p, mp);
-        if (MENU_RAW(g_TkMenuItemTargetWindow)->words[0] == 0) {
+        if (MENU_TARGET(g_TkMenuItemTargetWindow)->kind == TK_TARGET_PLAYER) {
             target = TkMenuGetPlayerFromIndex(g_TkMenuItemTargetWindow->selection);
         } else {
             target = TkMenuGetSummonFromIndex(g_TkMenuItemTargetWindow->selection);
         }
         switch (g_TkMenuTargetMode) {
-        case 0:
-            SndSepPlaySimple(0x80000062);
+        case TK_EFFECT_HP:
+            SndSepPlaySimple(MENU_SE_HEAL);
             MenuAbility_ApplyHeal(target, p);
             break;
-        case 1:
+        case TK_EFFECT_MP:
             break;
-        case 2:
-            SndSepPlaySimple(0x80000062);
+        case TK_EFFECT_HP_MP:
+            SndSepPlaySimple(MENU_SE_HEAL);
             MenuAbility_ApplyHeal(target, p);
             break;
         }
         MenuAbility_RefreshList(p);
         if (mp < cost) {
-            st = 14;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            MenuAbility_Step(task, ABILITY_STEP_TARGET_CLOSE, pad, rep);
+            return;
         }
         MenuAbility_CommandTargetMask(g_TkMenuUseItemId);
-        st = 10;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+        MenuAbility_Step(task, ABILITY_STEP_TARGET_AGAIN, pad, rep);
+        return;
     }
-    case 14:
+    case ABILITY_STEP_TARGET_CLOSE:
         TkMenuItemCloseWindow2();
-        *state = 15;
+        *state = ABILITY_STEP_TARGET_CLOSED;
         break;
-    case 15:
-        *state = 3;
+    case ABILITY_STEP_TARGET_CLOSED:
+        *state = ABILITY_STEP_LIST_AGAIN;
         break;
-    case 16:
-        *state = 17;
+    case ABILITY_STEP_LEAVE:
+        *state = ABILITY_STEP_LEAVE_WAIT;
         /* fallthrough */
-    case 17:
-        *state = 18;
+    case ABILITY_STEP_LEAVE_WAIT:
+        *state = ABILITY_STEP_LEAVE_NOW;
         /* fallthrough */
-    case 18:
-        TkMenuMainSleepMenu(2);
-        TkMenuMainActiveMenu(1, 0);
-        TOSeqStopScene(1, g_MenuAbilitySeqScene10);
+    case ABILITY_STEP_LEAVE_NOW:
+        TkMenuMainSleepMenu(TK_MENU_ABILITY);
+        TkMenuMainActiveMenu(TK_MENU_MAIN, 0);
+        TOSeqStopScene(SEQ_BANK_MENU, g_MenuAbilitySeqScene10);
         break;
     }
 }
 
+void TkMenuCtrlAbility(V5Proc *task)
+{
+    u16 pad;
+    u16 rep;
+
+    pad = TOMenuGetControlPad();
+    rep = TOMenuGetControlPadRep();
+    TOMenuGetControlPadTrg();
+    TkMenuFaceSlideUpdateNop(0, &g_TkMenuFaceSlideRatio, &g_TkMenuFaceSlideFromPos, &g_TkMenuFaceSlideToPos, &g_TkMenuFacePlayerPos);
+    MenuAbility_Step(task, task->state, pad, rep);
+}
 void MenuAbility_DrawStatusPlate(void)
 {
-    int n;
+    int player;
 
     g_MenuAbilityStatusPlateTick++;
-    n = TkMenuGetCurrentPlayer();
-    if ((TkMenuGetPartyBits() >> n) & 1) {
+    player = TkMenuGetCurrentPlayer();
+    if ((TkMenuGetPartyBits() >> player) & 1) {
         TkVU1SyncPath();
         TOMenuOpenPktBuffTmp();
-        TODrawBoxXYWHC2(g_TkMn2MainPlatePos.x, g_TkMn2MainPlatePos.y + 0x31, 0x200, g_TkMn2MainPlateHeight, g_TkMn2MainPlateColor0, g_TkMn2MainPlateColor1);
+        TODrawBoxXYWHC2(g_TkMn2MainPlatePos.x, g_TkMn2MainPlatePos.y + 0x31, MENU_SCREEN_W, g_TkMn2MainPlateRect[3], g_TkMn2MainPlateColor0, g_TkMn2MainPlateColor1);
         TOMenuDrawKickTmp();
         TkVU1SyncPath();
     }
-    TOMenuDrawStatusPlayerPlate(n, 0, 0x31);
+    TOMenuDrawStatusPlayerPlate(player, 0, 0x31);
 }
 
 void MenuAbility_GetLayoutRect(void) {
     TkMn2GetWShopPos();
     TkMn2GetIShopPos();
-    TOSeqGetRect(1, g_MenuAbilitySeqRectAbScroll, &g_TkMenuAbilityListRect[0], &g_TkMenuAbilityListRect[1], &g_TkMenuAbilityListRect[2], &g_TkMenuAbilityListRect[3]);
+    TOSeqGetRect(SEQ_BANK_MENU, g_MenuAbilitySeqRectAbScroll, &g_TkMenuAbilityListRect[0], &g_TkMenuAbilityListRect[1], &g_TkMenuAbilityListRect[2], &g_TkMenuAbilityListRect[3]);
 }
 
-
-void MenuAbility_OpenWindow(Task *t)
+void MenuAbility_OpenWindow(V5Proc *window)
 {
-    s16 arr0[8];
-    s16 arr1[8];
+    s16 rowCounts[8];
+    s16 counts[8];
     int i;
 
-    g_TkMenuItemCursorMode = 2;
-    t->control.step = 0;
-    g_TkMenuItemListWindow = MenuItem_OpenListWindow(2);
+    g_TkMenuItemCursorMode = TK_CURSOR_BLINK;
+    window->state = ABILITY_STEP_OPEN;
+    g_TkMenuItemListWindow = MenuItem_OpenListWindow(TK_LIST_WINDOW_ABILITY);
     TkMenuItemClearWindow();
     func_0024ECE0();
     for (i = 0; i < 8; i++) {
-        int n;
+        int rows;
 
         MenuAbility_RefreshList(i);
-        n = (g_TkMenuAbilityListMax + 1) / 2;
+        rows = (g_TkMenuAbilityListMax + 1) / 2;
         if (g_TkMenuListFirstUsable < 0) {
             g_TkMenuListFirstUsable = 0;
         }
         g_TkMenuAbilityCursorRow[i] = g_TkMenuListFirstUsable / 2;
         g_TkMenuAbilityCursorColumn[i] = g_TkMenuListFirstUsable & 1;
         g_TkMenuAbilityTopRow[i] = g_TkMenuAbilityCursorRow[i] - (g_TkMenuItemListWindow->extent >> 1) + 1;
-        arr0[i] = n;
-        arr1[i] = g_TkMenuAbilityListMax;
-        if (g_TkMenuAbilityTopRow[i] >= n - g_TkMenuItemListWindow->extent) {
-            g_TkMenuAbilityTopRow[i] = n - g_TkMenuItemListWindow->extent;
+        rowCounts[i] = rows;
+        counts[i] = g_TkMenuAbilityListMax;
+        if (g_TkMenuAbilityTopRow[i] >= rows - g_TkMenuItemListWindow->extent) {
+            g_TkMenuAbilityTopRow[i] = rows - g_TkMenuItemListWindow->extent;
         }
         if (g_TkMenuAbilityTopRow[i] < 0) {
             g_TkMenuAbilityTopRow[i] = 0;
@@ -2759,13 +2907,13 @@ void MenuAbility_OpenWindow(Task *t)
     g_TkMenuItemListWindow->selection = g_TkMenuAbilityCursorRow[TkMenuGetCurrentPlayer()];
     MENU_GRID(g_TkMenuItemListWindow)->positions[0] = g_TkMenuAbilityCursorColumn[TkMenuGetCurrentPlayer()];
     g_TkMenuItemListWindow->targetRow = g_TkMenuItemListWindow->firstRow = g_TkMenuAbilityTopRow[TkMenuGetCurrentPlayer()];
-    g_TkMenuItemListWindow->itemCount = arr0[TkMenuGetCurrentPlayer()];
-    MENU_GRID(g_TkMenuItemListWindow)->count = arr1[TkMenuGetCurrentPlayer()];
+    g_TkMenuItemListWindow->itemCount = rowCounts[TkMenuGetCurrentPlayer()];
+    MENU_GRID(g_TkMenuItemListWindow)->count = counts[TkMenuGetCurrentPlayer()];
     MenuAbility_RefreshList(TkMenuGetCurrentPlayer());
     g_TkMenuListIsItemFlag = 0;
-    TOSeqInitScene(1);
-    TOSeqStartScene(1, g_MenuItemSeqScene0);
-    TOSeqStartScene(1, g_MenuAbilitySeqScene10);
+    TOSeqInitScene(SEQ_BANK_MENU);
+    TOSeqStartScene(SEQ_BANK_MENU, g_MenuItemSeqScene0);
+    TOSeqStartScene(SEQ_BANK_MENU, g_MenuAbilitySeqScene10);
 }
 
 void TkMenuCloseItemWindows(void) {
@@ -2773,7 +2921,7 @@ void TkMenuCloseItemWindows(void) {
     TkMenuItemCloseWindow3();
     TkMenuItemCloseWindow2();
     TkMenuCloseSubCmdWindow();
-    TOSeqStopScene(1, g_MenuAbilitySeqScene10);
+    TOSeqStopScene(SEQ_BANK_MENU, g_MenuAbilitySeqScene10);
 }
 
 void MenuAbility_RemoveNop(void) {

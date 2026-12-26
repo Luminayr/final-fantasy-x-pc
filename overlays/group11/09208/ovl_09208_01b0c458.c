@@ -1,37 +1,30 @@
-#include "common.h"
+#include "ego_init.h"
+#include "ego_api.h"
 
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;          /* 0x18 (24) */
-    void *p1C;          /* 0x1C (28) */
+    EgoChr *chr;        /* 0x1C (28) */
     u8 pad20[0x0C];
-    s32 w2C;            /* 0x2C (44) */
-    s32 w30;            /* 0x30 (48) */
-} ObjC458;
+    s32 totalFrames;    /* 0x2C (44) */
+    s32 stateFrames;    /* 0x30 (48) */
+} ThorsHammerCasterWork;
 
 typedef struct {
-    void *p00;
-    ObjC458 *obj;
-} CtxC458;
-
-typedef struct {
-    void *p00;
+    EgoChr *chr;
     s32 val;
-} MsgC458;
+} EgoChrMotionMsg;
 
-extern void func_01B137F8(void *msg);
-extern void func_01B138D8(void *msg);
-extern void EgoListItm_unlink(void *msg);
 
-void thors_hammer_caster_task(CtxC458 *ctx)
+void thors_hammer_caster_task(EgoTaskCall *ctx)
 {
-    MsgC458 m0;               /* sp+0x00 */
-    MsgC458 m1;               /* sp+0x10 */
-    MsgC458 m2;               /* sp+0x20 */
-    MsgC458 m3;               /* sp+0x30 */
-    MsgC458 m4;               /* sp+0x40 */
-    void *m5;                 /* sp+0x50 */
-    ObjC458 *o = ctx->obj;
+    EgoChrMotionMsg m0;       /* sp+0x00 */
+    EgoChrMotionMsg m1;       /* sp+0x10 */
+    EgoChrMotionMsg m2;       /* sp+0x20 */
+    EgoChrMotionMsg m3;       /* sp+0x30 */
+    EgoChrMotionMsg m4;       /* sp+0x40 */
+    EgoTask *m5;              /* sp+0x50 */
+    ThorsHammerCasterWork *o = (ThorsHammerCasterWork *)ctx->context;
 
 retry:
     switch (o->state) {
@@ -42,98 +35,98 @@ retry:
             o->state = 11;
             break;
         case 11:
-            m0.p00 = o->p1C;
-            func_01B137F8(&m0);
+            m0.chr = o->chr;
+            EgoChr_check_motion_thunk(&m0);
             if (m0.val != 0) {
                 o->state = 20;
-                goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+                goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
             }
             break;
         case 20: {
-            MsgC458 *p = &m1;
-            m1.p00 = o->p1C;
+            EgoChrMotionMsg *p = &m1;
+            m1.chr = o->chr;
             p->val = 185;
-            func_01B138D8(p);
+            EgoChr_play_motion_thunk(p);
             o->state++;
             break;
         }
         case 21:
             break;
         case 30: {
-            MsgC458 *p = &m1;
-            m1.p00 = o->p1C;
+            EgoChrMotionMsg *p = &m1;
+            m1.chr = o->chr;
             p->val = 186;
-            func_01B138D8(p);
+            EgoChr_play_motion_thunk(p);
             o->state++;
             break;
         }
         case 31:
-            m1.p00 = o->p1C;
-            func_01B137F8(&m1);
+            m1.chr = o->chr;
+            EgoChr_check_motion_thunk(&m1);
             if (m1.val != 0) {
                 o->state = 40;
-                goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+                goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
             }
             break;
         case 40: {
-            MsgC458 *p = &m2;
-            m2.p00 = o->p1C;
+            EgoChrMotionMsg *p = &m2;
+            m2.chr = o->chr;
             p->val = 187;
-            func_01B138D8(p);
+            EgoChr_play_motion_thunk(p);
             o->state++;
             break;
         }
         case 41:
             break;
         case 50: {
-            MsgC458 *p = &m2;
-            m2.p00 = o->p1C;
+            EgoChrMotionMsg *p = &m2;
+            m2.chr = o->chr;
             p->val = 190;
-            func_01B138D8(p);
+            EgoChr_play_motion_thunk(p);
             o->state++;
             break;
         }
         case 51:
-            m2.p00 = o->p1C;
-            func_01B137F8(&m2);
+            m2.chr = o->chr;
+            EgoChr_check_motion_thunk(&m2);
             if (m2.val != 0) {
-                MsgC458 *p = &m3;
-                m3.p00 = o->p1C;
+                EgoChrMotionMsg *p = &m3;
+                m3.chr = o->chr;
                 p->val = 188;
-                func_01B138D8(p);
+                EgoChr_play_motion_thunk(p);
                 o->state++;
             }
             break;
         case 52:
             break;
         case 60: {
-            MsgC458 *p = &m3;
-            m3.p00 = o->p1C;
+            EgoChrMotionMsg *p = &m3;
+            m3.chr = o->chr;
             p->val = 189;
-            func_01B138D8(p);
+            EgoChr_play_motion_thunk(p);
             o->state++;
             break;
         }
         case 61:
-            m3.p00 = o->p1C;
-            func_01B137F8(&m3);
+            m3.chr = o->chr;
+            EgoChr_check_motion_thunk(&m3);
             if (m3.val != 0) {
-                MsgC458 *p = &m4;
-                m4.p00 = o->p1C;
+                EgoChrMotionMsg *p = &m4;
+                m4.chr = o->chr;
                 p->val = 188;
-                func_01B138D8(p);
-                o->w30 = 0;
+                EgoChr_play_motion_thunk(p);
+                o->stateFrames = 0;
                 o->state++;
             }
             break;
         case 62:
             break;
         case 10000:
-            m5 = ctx->p00;
+            m5 = ctx->task;
             EgoListItm_unlink(&m5);
             break;
     }
 
-    o->w2C++;
-    o->w30++;
+    o->totalFrames++;
+    o->stateFrames++;
 }

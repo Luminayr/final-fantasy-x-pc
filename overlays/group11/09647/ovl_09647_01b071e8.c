@@ -1,54 +1,42 @@
-#include "common.h"
-
-#include "ovl_msg_types.h"
+#include "ego_init.h"
+#include "ego_visit.h"
 #include "ovl_resident.h"
-#include "externs.h"
-typedef struct {
-    u8 pad00[0x10];
-    u32 f10 : 1;
-    u32 pad10 : 31;
-    u32 pad14;
-    u16 f18;
-} NodeTick_09647_01b071e8;
+#include "effect_start_states.h"
 
-extern NodeTick_09647_01b071e8 D_01B00A60;
-extern NodeTick_09647_01b071e8 D_01B00AB8;
-extern u32 D_01B00A58;
+extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern struct HeapMgr g_particle_heap_mgr;
+extern u8 g_ego_visit_mark;
+extern int g_start_state;
+extern int g_effect_id;
+extern EgoTaskTag g_task_tag;
+extern EgoStdMat g_root_mat;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern u32 g_precam_task_tag_flags;
 
 extern void ego_sync_camera_and_pause(void);
-extern void func_01B120B8(void *);
 
 int energy_ray_short_update(void)
 {
-    CtxTick ctx;
-    void *m[4];
+    u32 idle;
 
-    if (D_01B00044 < 4) {
+    if (g_start_state < EFFECT_START_READY) {
         return 0;
     }
 
     func_002B37A0();
-    g_PppCurrentHeapMgr = D_01B17448;
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
     ego_sync_camera_and_pause();
 
-    m[0] = &D_01B00A60;
-    EgoTaskTag_run_tasks(m);
+    ego_task_tag_run_tasks(&g_task_tag);
+    ego_std_mat_visit(&g_root_mat, g_ego_visit_mark);
+    ego_ctrl_visit(&g_scene_root, g_ego_visit_mark);
+    ego_ctrl_visit(&g_effect_root, g_ego_visit_mark);
 
-    ctx.node = D_01B00830;
-    ctx.tick = D_01B00A74;
-    func_01B120B8(&ctx);
-
-    ctx.node = D_01B00A78;
-    ctx.tick = D_01B00A74;
-    EgoCtrl_visit(&ctx);
-
-    ctx.node = &D_01B00AB8;
-    ctx.tick = D_01B00A74;
-    EgoCtrl_visit(&ctx);
-
-    if (D_01B00A60.f10 & D_01B00A58) {
-        if (D_01B00AB8.f18 == 0) {
-            MsEffectTerminate(D_01B00678);
+    idle = g_task_tag.flags & 1;
+    if (idle & g_precam_task_tag_flags) {
+        if (g_effect_root.count == 0) {
+            MsEffectTerminate(g_effect_id);
         }
     }
     return 0;

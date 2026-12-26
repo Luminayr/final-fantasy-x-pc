@@ -3,24 +3,24 @@
 
 #include "ovl_resident.h"
 extern void *g_SgPacketPtr;
-extern void *D_01B00048;
-extern u8 D_01B00980[];
-extern u8 D_01B00A00[];
-extern TrailHeader D_01B17B90;
-extern u32 func_002ECF38(float);
+extern void *g_ego_packet_ptr;
+extern u8 g_ego_camera_mtx[];
+extern u8 g_ego_world_screen_mtx[];
+extern TrailHeader g_lzr_trail_model;
+extern u32 fptoui(float);
 extern void EgoRing_get_spans(TrailQuery *);
 
 static inline u32 stripColor(float *base, float *delta, float sample, float opacity)
 {
-  u32 ra = func_002ECF38(base[0] + delta[0] * sample);
+  u32 ra = fptoui(base[0] + delta[0] * sample);
   u32 bg;
-  ra |= func_002ECF38(base[3] + (delta[3] * sample) * opacity) << 24;
-  bg = func_002ECF38(base[2] + delta[2] * sample) << 16;
-  bg |= func_002ECF38(base[1] + delta[1] * sample) << 8;
+  ra |= fptoui(base[3] + (delta[3] * sample) * opacity) << 24;
+  bg = fptoui(base[2] + delta[2] * sample) << 16;
+  bg |= fptoui(base[1] + delta[1] * sample) << 8;
   return ra | bg;
 }
 
-void EgoLzr_draw_strip(void *node, void *unused)
+void EgoLzr_draw_strip(TrailEffect *effect, void *unused)
 {
     /* DEBT(TYPE): unpinned typed locals alter regalloc/order on pinned $3-$6/$9 and r_v0 */
     typedef union { void *p; u32 u; } RegU;
@@ -51,7 +51,6 @@ void EgoLzr_draw_strip(void *node, void *unused)
   s32 i;
   s32 cnt;
   float (*src)[4];
-
   s32 idx;
   float *world;
   float *view;
@@ -63,7 +62,6 @@ void EgoLzr_draw_strip(void *node, void *unused)
 
   s32 n_s1;
   {
-    TrailEffect *effect = node;
     alpha = effect->stripOpacity;
     if (alpha <= 0.0f)
     {
@@ -99,11 +97,11 @@ void EgoLzr_draw_strip(void *node, void *unused)
       }
     }
     world = worldMatrix;
-    sceVu0MulMatrix(world, D_01B00A00, trailWorldMatrix(effect));
+    sceVu0MulMatrix(world, g_ego_world_screen_mtx, trailWorldMatrix(effect));
     view = viewMatrix;
-    sceVu0MulMatrix(view, D_01B00980, trailWorldMatrix(effect));
+    sceVu0MulMatrix(view, g_ego_camera_mtx, trailWorldMatrix(effect));
   }
-  header = &D_01B17B90;
+  header = &g_lzr_trail_model;
   {
 
     float *vtx_tmp;
@@ -142,7 +140,7 @@ void EgoLzr_draw_strip(void *node, void *unused)
     f2_div = f2_div / sample;
     a0_vtx = *((float * volatile *) (&vtx_base));
 
-    ((volatile TrailHeader *)&D_01B17B90)->flag = 0;
+    ((volatile TrailHeader *)&g_lzr_trail_model)->flag = 0;
     {
 
       u32 d8;
@@ -150,7 +148,7 @@ void EgoLzr_draw_strip(void *node, void *unused)
       n_a2.u = (u8 *)prim_v1 - (u8 *)pkt_t1;
     }
     ((TrailHeader *)pkt_v0)->blend.b.alphafix = 0;
-    r2_9_1.u = 4;
+    r2_9_1.u = OMD_G4;
     ((TrailHeader *)pkt_v0)->nc = 0;
     r2_5_1.p = tipPosition;
 
@@ -217,7 +215,6 @@ void EgoLzr_draw_strip(void *node, void *unused)
       }
     }
 
-    goto finish; /* DEBT(GOTO): preserve ee-gcc CFG */
     while (i >= 0)
     {
       {
@@ -284,7 +281,6 @@ void EgoLzr_draw_strip(void *node, void *unused)
     }
 
   }
-  finish:
   {
     u32 v1_c = 0x80808080U;
     void *t0_3550;
@@ -297,13 +293,13 @@ void EgoLzr_draw_strip(void *node, void *unused)
 
       u32 d7;
       /* DEBT(FAKE): Occupy argument registers during packet cursor setup. */
-      packet = D_01B00048;
+      packet = g_ego_packet_ptr;
       /* DEBT(FAKE): Tie the cursor load to the temporary argument registers. */
     }
     a3_48 = 0x48;
     ((TrailDraw *)&draw)->flags = n_a2.u;
     {
-      void *a0_pkt = header;
+      OmdH *a0_pkt = (OmdH *)header;
 
       ((TrailDraw *)&draw)->color = v1_c;
       {
@@ -328,7 +324,7 @@ void EgoLzr_draw_strip(void *node, void *unused)
         draw.projection[2] = v1_m60;
         draw.projection[3] = v1_m60;
         draw.packet = packet;
-        D_01B00048 = op1_md_draw(a0_pkt, r2_5_1.p);
+        g_ego_packet_ptr = op1_md_draw(a0_pkt, (OpMdDrawReq *)r2_5_1.p);
       }
     }
   }

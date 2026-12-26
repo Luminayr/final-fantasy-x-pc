@@ -1,81 +1,68 @@
+/* 09474, Yojimbo is summoned: draws the model of Yuna. During 100 frames its own colors come up from half to full,
+ * while the light on it goes out. */
 #include "mdc_draw.h"
+#include "p8_math.h"
 
 #include "ovl_resident.h"
-typedef struct {
-    u8 pad00[0xAD0];
-    float model[4][4];
-    u8 padB10[0xC0];
-    float lightPositions[4][4], lightColors[4][4];
-    u8 padC50[0x288];
-    s32 fadeFrames;
-} FadeWork;
+#include "yojimbo_scene.h"
+extern MdcHdr *g_yuna_mdc;
 
-extern FadeWork *D_01B0A480;
-extern MdcHdr *D_01B0A488;
-
-extern void effect_target_set_texture_base(s32, s32, s32);
-extern void *effect_target_get_handle(s32);
-extern void effect_copy_screen_camera_mtx(void *, void *);
-
-void yojimbo_summon_draw_yuna_mdc_task(void) {
+void yojimbo_summon_draw_yuna_mdc_task(P8Task *task) {
     OverlayDraw draw;
-    float m0[16];
-    float m1[16];
-    float m2[16];
-    FadeWork *ctx = D_01B0A480;
-    void *h;
-    float (*mat_ptr)[4];
+    float model_screen_mtx[16];
+    float screen_mtx[16];
+    float camera_mtx[16];
+    YojimboWork *w = g_scene;
+    void *chr;
+    float (*model)[4];
 
     effect_target_set_texture_base(0, 0x3C00, 0x2EE0);
-    h = effect_target_get_handle(0);
-    Ch_TextureLoadImage(h, -1);
-    Ch_TextureLoadClut(h, -1);
+    chr = effect_target_get_handle(0);
+    Ch_TextureLoadImage(chr, -1);
+    Ch_TextureLoadClut(chr, -1);
 
-    if (ctx->fadeFrames > 0) {
-        ctx->fadeFrames -= 1;
+    if (w->yunaFadeFrames > 0) {
+        w->yunaFadeFrames -= 1;
     }
 
-    mat_ptr = ctx->model;
+    model = &w->yunaMatrix.r[0].f;
     draw.flags = 0x5C;
-    draw.packetStart = Sg_PacketGetPtr();
-    draw.drawIdLo = 0x44;
-    draw.drawIdHi = 0x80;
+    draw.workBuffer = Sg_PacketGetPtr();
+    draw.blend.alpha = 0x44;
+    draw.blend.fix = 0x80;
     draw.x0A = 0;
-    draw.x0C = 0;
-    draw.x0E = 0;
+    draw.textureOffsets.texture = 0;
+    draw.textureOffsets.palette = 0;
     draw.u = 0;
     draw.v = 0;
     draw.red = 0x80;
     draw.green = 0x80;
     draw.blue = 0x80;
     draw.alpha = 0x80;
-    draw.x1C = 0;
-    draw.x1D = 0;
-    draw.x1E = 0;
-    draw.x1F = 0;
-    draw.clearPacket = 0.0f;
-    draw.clearPoints = 0.0f;
-    draw.clear3C = 0.0f;
-    draw.x40 = 0;
-    draw.x42 = 0;
-    draw.clear44 = 0.0f;
-    draw.clear48 = 0.0f;
-    {
-        int d = 100;
-        draw.baseLevel = (ctx->fadeFrames * 64 + (d - ctx->fadeFrames) * 128) / d;
-        draw.lightLevel = (ctx->fadeFrames * 64) / 100;
-    }
+    draw.specular[0] = 0;
+    draw.specular[1] = 0;
+    draw.specular[2] = 0;
+    draw.specular[3] = 0;
+    draw.packet = 0;
+    draw.points = 0;
+    draw.normals = 0;
+    draw.x40[0] = 0;
+    draw.x40[1] = 0;
+    draw.secondMatrix = 0;
+    draw.x48 = 0;
+    draw.baseLevel = fade_level(64, 128, w->yunaFadeFrames, 100);
+    draw.lightLevel = fade_level(64, 0, w->yunaFadeFrames, 100);
 
-    effect_copy_screen_camera_mtx(m1, m2);
-    sceVu0MulMatrix(m0, m2, mat_ptr);
-    sceVu0MulMatrix(m0, m1, m0);
+    effect_copy_screen_camera_mtx(screen_mtx, camera_mtx);
+    sceVu0MulMatrix(model_screen_mtx, camera_mtx, model);
+    sceVu0MulMatrix(model_screen_mtx, screen_mtx, model_screen_mtx);
 
-    draw.matrix = m0;
-    draw.lightColors = ctx->lightColors;
-    draw.lightPositions = ctx->lightPositions;
-    draw.localMatrix = mat_ptr;
+    draw.matrix = model_screen_mtx;
+    draw.lightColors = w->lightColors;
+    draw.lightPositions = w->lightPositions;
+    draw.localMatrix = model;
 
-    op1_mdc_draw(D_01B0A488, mdcRequest(&draw), mat_ptr, m2, m1);
-    func_002DA610(0, 0);
+    op1_mdc_draw(g_yuna_mdc, mdcRequest(&draw), model, camera_mtx, screen_mtx);
+    sceGsSyncPath(0, 0);
     effect_target_set_texture_base(0, -1, -1);
 }

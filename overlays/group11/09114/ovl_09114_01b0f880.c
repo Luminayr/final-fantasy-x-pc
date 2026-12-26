@@ -1,17 +1,12 @@
 #include "ego_children.h"
-#include "p6_short_visit.h"
+#include "ixion_chr_draw.h"
 #include "p6_attach.h"
 
-extern EgoClass g_vtbl_f880; /* EgoTbl */
-extern void fn_00103788(u32);
+extern EgoClass g_ego_tbl_class; /* EgoTbl */
 
 void EgoChrDraw_visit_simple(EgoShortVisit *visit)
 {
-    EgoVisitShortChildren(visit);
-    if (visit->done & 1) {
-        EgoTbl *table = (EgoTbl *)visit->cur;
-        fn_00103788(*(u32 *)&table->capacity);
-    }
+    draw_situation(visit);
 }
 
 void EgoChrDraw_append_child(EgoAppendChildArg *arg)
@@ -19,15 +14,17 @@ void EgoChrDraw_append_child(EgoAppendChildArg *arg)
     EgoAppendChild(arg);
 }
 
-void EgoChrDraw_detach(EgoNode **node)
+void EgoChrDraw_detach(void *message)
 {
+    EgoNode **node = message;
+
     EgoDetachChild(*node);
 }
 
 void EgoTbl_init(EgoTblInit *arg)
 {
-    EgoAttachBuffer(arg, &g_vtbl_f880);
+    EgoAttachBuffer(arg, &g_ego_tbl_class);
 }
 
-void ovl_09114_01b0fa48(void) {
+void EgoTbl_free(void) {
 }

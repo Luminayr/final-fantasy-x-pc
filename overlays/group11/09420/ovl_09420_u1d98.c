@@ -1,52 +1,32 @@
-#include "particle_runtime.h"
+/* Event scene 09420 (Geosgano): sets up one of four falling rocks, at a fixed place and with a random size. There are
+ * three kinds; the fourth rock is of the first kind again. */
+#include "looping_particle.h"
+#include "random_unit.h"
+#include "p8_api.h"
+#include "externs.h"
 
-extern HeapCfg *D_01B00878;
-extern HeapMgr D_01B00880;
-extern Slot80 D_01B00AB0[];
-extern int D_01B01258;
-extern char D_01B044F8[];
+extern Slot80 g_fallrock_parts[];
+extern int g_effect_frame;
+extern char g_msg_s0_fallrock_init[];
 
-int func_01B03858(char *, ...);
-int func_002EFD78(void);
-
-void geosgano_fallrock_init(Slot80 *p)
+void geosgano_fallrock_init(Slot80 *part)
 {
-    int idx = p - D_01B00AB0;
+    int index = part - g_fallrock_parts;
 
-    func_01B03858(D_01B044F8, D_01B01258);
-    if (idx == 0) {
-        g_PppCurrentHeapMgr = &D_01B00880;
-        _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00878->parts, 7), 1);
-        p->pose.position.x = -37.05632782f;
-        p->pose.position.y = -122.0f;
-        p->pose.position.z = 55.41827393f;
-        p->pose.position.w = 1.0f;
-    } else if (idx == 1) {
-        g_PppCurrentHeapMgr = &D_01B00880;
-        _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00878->parts, 8), 1);
-        p->pose.position.x = 52.94366837f;
-        p->pose.position.y = -122.0f;
-        p->pose.position.z = 108.4182739f;
-        p->pose.position.w = 1.0f;
-    } else if (idx == 2) {
-        g_PppCurrentHeapMgr = &D_01B00880;
-        _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00878->parts, 9), 1);
-        p->pose.position.x = 44.94366837f;
-        p->pose.position.y = -122.0f;
-        p->pose.position.z = 53.41827393f;
-        p->pose.position.w = 1.0f;
-    } else if (idx == 3) {
-        g_PppCurrentHeapMgr = &D_01B00880;
-        _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00878->parts, 7), 1);
-        p->pose.position.x = 39.94366837f;
-        p->pose.position.y = -122.0f;
-        p->pose.position.z = 125.4182739f;
-        p->pose.position.w = 1.0f;
+    effect_debug_log(g_msg_s0_fallrock_init, g_effect_frame);
+    if (index == 0) {
+        StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, GEOSGANO_PARTICLE_FALLROCK_0);
+        SetPartPosition(part, -37.05632782f, -122.0f, 55.41827393f);
+    } else if (index == 1) {
+        StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, GEOSGANO_PARTICLE_FALLROCK_1);
+        SetPartPosition(part, 52.94366837f, -122.0f, 108.4182739f);
+    } else if (index == 2) {
+        StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, GEOSGANO_PARTICLE_FALLROCK_2);
+        SetPartPosition(part, 44.94366837f, -122.0f, 53.41827393f);
+    } else if (index == 3) {
+        StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, GEOSGANO_PARTICLE_FALLROCK_0);
+        SetPartPosition(part, 39.94366837f, -122.0f, 125.4182739f);
     }
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = ((float)(func_002EFD78() & 0x7FFF) / 32767.0f) * 0.03f + 0.07f;
-    p->pose.scale[3] = 1.0f;
+    SetPartAngles(part, 0, 0, 0);
+    SetPartScale(part, RANDOM_UNIT() * 0.03f + 0.07f);
 }

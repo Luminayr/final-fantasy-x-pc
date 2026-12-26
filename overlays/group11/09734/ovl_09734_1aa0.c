@@ -1,33 +1,33 @@
 #include "particle_runtime.h"
 #include "ovl_resident.h"
 
-extern float D_01B00798;
-extern HeapCfg *D_01B007FC;
-extern HeapMgr D_01B00800;
-extern u8 D_01B009C0[];
+extern float g_reaper_scale;
+extern HeapCfg *g_particle_cfg;
+extern HeapMgr g_particle_heap_mgr;
+extern float g_reaper_pos[];
 
 
-int candle_portal_part2_init(Slot80 *a0)
+int candle_portal_part2_init(Slot80 *slot)
 {
-    HeapCfg *cfg = D_01B007FC;
+    HeapCfg *cfg = g_particle_cfg;
     DISC_WORD(PppPdt) *parts;
-    float s;
+    float scale;
 
-    g_PppCurrentHeapMgr = &D_01B00800;
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
     parts = DISC_PTR(DISC_WORD(PppPdt), cfg->parts);
-    _pppStartPart(a0, 0x1000, DISC_PTR(PppPdt, parts[2]), 1);
-    sceVu0CopyVector(&a0->pose.position.x, D_01B009C0);
+    _pppStartPart(slot, 0x1000, DISC_PTR(PppPdt, parts[2]), 1);
+    sceVu0CopyVector(&slot->pose.position.x, g_reaper_pos);
     {
-        float y = a0->pose.position.y + 1.0f;
-        float f = D_01B00798;
-        a0->pose.angles[0] = 0;
-        a0->pose.angles[1] = 0;
-        a0->pose.angles[2] = 0;
-        a0->pose.position.y = y;
-        a0->pose.angles[3] = 1;
-        s = (float)((double)f * 0.057);
+        float y = slot->pose.position.y + 1.0f;
+        float reaperScale = g_reaper_scale;
+        slot->pose.angles[0] = 0;
+        slot->pose.angles[1] = 0;
+        slot->pose.angles[2] = 0;
+        slot->pose.position.y = y;
+        slot->pose.angles[3] = 1;
+        scale = (float)((double)reaperScale * 0.057);
     }
-    a0->pose.scale[3] = 1.0f;
-    a0->pose.scale[2] = a0->pose.scale[1] = a0->pose.scale[0] = s;
+    slot->pose.scale[3] = 1.0f;
+    slot->pose.scale[2] = slot->pose.scale[1] = slot->pose.scale[0] = scale;
     return 1;
 }

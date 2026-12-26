@@ -1,4 +1,8 @@
 /* tu_192 0x1c0720-0x1c0c98: low; ~Ms (config/tu_map.tsv) */
+/* Turn timing (CTB) and weak state of the battle characters. At the start of a battle it rolls for a preemptive
+ * attack by the party or an ambush and sets the first CTB value of everyone; later it computes the CTB until a
+ * character's next turn from agility, Haste and Slow. The rest grades HP into four levels and picks the matching weak
+ * state, with sleep, silence, darkness, death and being underwater taken into account. */
 #include "common.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
@@ -30,7 +34,6 @@ int MsSetFirstCTB(int mode)
     int i;
     int min;
     int v;
-    u16 flags;
 
     min = -1;
     for (i = 0; i < 0x1F; i++) {
@@ -72,8 +75,10 @@ int MsSetFirstCTB(int mode)
             v = v > -1 ? v : 0;
             break;
         }
-        flags = c->params.abilityFlags[0]; /* DEBT(FAKE): permuter-found temp; matches the monster-loop register use. */
-        c->params.ctb = MsAdjustCTB(c, !((flags >> 1) & 1) ? v : 0, c->params.statusTurns[BTL_HASTE], c->params.statusTurns[BTL_SLOW]);
+        if ((c->params.abilityFlags[0] >> BTL_AB0_FIRST_STRIKE) & 1) {
+            v = 0;
+        }
+        c->params.ctb = MsAdjustCTB(c, v, c->params.statusTurns[BTL_HASTE], c->params.statusTurns[BTL_SLOW]);
         if (c->participation.bytes.active != 0) {
             if (min < 0 || c->params.ctb < min) {
                 min = c->params.ctb;
@@ -121,7 +126,7 @@ int MsSetChrWeak(int id, int mode) {
     int s = MsCalcWeakLevel(c->params.currentHp, c->params.maxHp);
     int t;
 
-    if (c->f110 != 0) {
+    if (c->weakMotionOff != 0) {
         mode = 0;
     } else if (mode == -1) {
         mode = s;

@@ -1,26 +1,28 @@
 #ifndef FFX_R4_H
 #define FFX_R4_H
 
-/* Declarations for the 0x1EE1C8-0x21E178 chunks (r4). */
+/* Fonts, captions and tracks of the menu, damage numbers, saved cursors of the battle menu, and functions of menu
+ * and battle. */
 
 #include "common.h"
 #include "ffx/dma_channel.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
+#include "ffx/gs_image.h"
 #include "ffx/menu_queue.h"
 
 typedef struct MenuFont {
     u8 *pixels;
-    u8 *widths;
-    u32 w8;
+    s8 *widths;
+    u32 pixelSize; /* bytes */
     s16 width;
     s16 height;
 } MenuFont;
 
 typedef struct MenuCaption {
     s32 visible;
-    s32 font;
+    s32 window; /* message window that holds the values of the inserted words */
     u8 *text;
     s16 width;
     s16 height;
@@ -39,22 +41,26 @@ typedef struct MenuTrack {
     u8 pad12[2];
 } MenuTrack;
 
-typedef struct R4Pmode {
-    u64 en1 : 1;
-    u64 en2 : 1;
-    u64 crtmd : 3;
-    u64 mmod : 1;
-    u64 amod : 1;
-    u64 slbg : 1;
-    u64 alp : 8;
-    u64 pad : 48;
-} R4Pmode;
+/* GS register PMODE as a whole and by fields */
+typedef union GsPmode {
+    u64 word;
+    struct {
+        u8 en1 : 1;
+        u8 en2 : 1;
+        u8 crtmd : 3;
+        u8 mmod : 1;
+        u8 amod : 1;
+        u8 slbg : 1;
+        u8 alp;
+        u8 pad[6];
+    } bits;
+} GsPmode;
 
 #define GS_PMODE (*(volatile u64 *)EE_ADDR(0x12000000)) /* volatile: GS PMODE (HW MMIO) */
 
-typedef struct R4Obj {
-    s32 w[0x20]; /* DEBT(NAME): 0x206EB0 indexes it as w[i - 19] */
-} R4Obj;
+typedef struct MacroDic {
+    s32 sections[0x20]; /* addresses; section n belongs to text code 19 + n, see MacroDic_Section */
+} MacroDic;
 
 typedef struct R4Vt { /* view of the SysVt of GetCD */
     int (*f0)();
@@ -84,63 +90,55 @@ extern s32 g_BtlFramesSinceAction;
 extern MenuFont g_TOFonts[];
 extern MenuCaption g_TOBtlSimpleHelpMes[];
 extern MenuSceneBank *g_TkMenuSceneBankTable[8];
-extern R4Obj *g_TOMacroDic[];
+extern MacroDic *g_TOMacroDic[];
 extern SysVt *g_TOCdLib;
 extern DmaChannel *g_TODmaChannel;
 
 s8 Native_70cf_btlGetReverbe(void);
 float Native_70f0_btlGetCameraCount(void);
-u8 *TOGetFontImageAdrs(int i);
-u8 *TOGetFontWidthTblAdrs(int i);
-void TODrawFontStringEx(u8 *s, s16 x, s16 y, int a);
-void TODrawFontString(u8 *s, s16 x, s16 y);
-void TOBtlHideSimpleHelpMes(int i);
+u8 *TOGetFontImageAdrs(int font);
+s8 *TOGetFontWidthTblAdrs(int font);
+void TODrawFontStringEx(u8 *text, s16 x, s16 y, int clut);
+void TODrawFontString(u8 *text, s16 x, s16 y);
+void TOBtlHideSimpleHelpMes(int index);
 void TOBtlCloseSimpleHelpMes(void);
 void TOBtlCloseSignWindow(void);
 void TOFuncPadMessageNewPage(int id);
-u8 *TOGetAbilityName(int a);
-int TODVDFileReadPoll(void);
-void TOSetScreenWH(s16 a, s16 b);
+u8 *TOGetAbilityName(int id);
+void TOSetScreenWH(s16 w, s16 h);
 void TOInitScreen(void);
-void TOSetPolyG4A_XYWH(R4Quad *q, int x, int y, int w, int h);
-void TOSetPolyG4A_XY4(R4Quad *q, int x0, int y0, int x1, int y1);
+void TOSetPolyG4A_XYWH(R4Quad *quad, int x, int y, int w, int h);
+void TOSetPolyG4A_XY4(R4Quad *quad, int x0, int y0, int x1, int y1);
 /* display-list builders: first argument is the write cursor (g_TOPktCursor), returned advanced */
-void *TOAddPktBaseMesFontLClutTypeRGBA(void *list, int a, void *b, int c, int d, int e, int f, int g, int h, int i, int j);
-void *TOAddPktMesFontLRGBA(void *list, u8 *a, int b, int c, int d, int e, int f, int g, int h);
-void *TOAddPktMesFontLKeyRGBA(void *list, int a1, u8 *s, int x, int y, int style, int r, int g, int b, int a);
-void *TOAddPktMesFontL(void *list, u8 *a, int b, int c);
-void *TOAddPktMesFontLStyle(void *list, void *a, int b, int c, int d);
-void *TOAddPktMesFontLStyleAlpha(void *list, u8 *a, int b, int c, int d, int e);
-void *TOAddPktMesFontLKey(void *list, int a, u8 *b, int c, int d);
+void *TOAddPktBaseMesFontLClutTypeRGBA(void *list, int id, void *text, int x, int y, int clut, int fontMode, int r, int g, int b, int a);
+void *TOAddPktMesFontLRGBA(void *list, u8 *text, int x, int y, int clut, int r, int g, int b, int a);
+void *TOAddPktMesFontLKeyRGBA(void *list, int id, u8 *text, int x, int y, int clut, int r, int g, int b, int a);
+void *TOAddPktMesFontLStyle(void *list, void *text, int x, int y, int clut);
 
 extern s8 g_TOMsgSelectBufA7Cursor;
 extern char g_TODapsIntegerFmt[];
 
-void *TOMenuDrawChrHpMpPlate(void *list, int a, int b, int c, int d);
-void *TOMenuDrawChrNamePlate(void *list, int a, int b, int c, int d);
-void *TOMenuDrawChrHpMpPlateStd(void *list, int a, int b, int c);
-void *TOMenuDrawChrNamePlateStd(void *list, int a, int b, int c);
-void *TOAddPktMesFontLKeyStyle(void *list, int a, u8 *b, int c, int d, int e);
-void *TOAddPktMesFontLKeyStyleAlpha(void *list, int a, u8 *b, int c, int d, int e, int f);
-void *TOAddPktBaseMesFontLClutRGBA(void *list, int a, void *b, int c, int d, int e, int f, int g, int h, int i);
-void *TOAddPktBaseMesFontLClutRGBA_copy(void *list, int a, void *b, int c, int d, int e, int f, int g, int h, int i);
-int _TOOpenMessageNoWaitNormal(MenuCmd *m);
-void TODapsString(char *s);
-void TOBtlSetLimitTimerDuration(float f);
+void *TOMenuDrawChrHpMpPlateStd(void *list, int chr, int x, int y);
+void *TOMenuDrawChrNamePlateStd(void *list, int chr, int x, int y);
+void *TOAddPktMesFontLKeyStyle(void *list, int id, u8 *text, int x, int y, int clut);
+void *TOAddPktMesFontLKeyStyleAlpha(void *list, int id, u8 *text, int x, int y, int clut, int alpha);
+void *TOAddPktBaseMesFontLClutRGBA_copy(void *list, int id, void *text, int x, int y, int clut, int r, int g, int b, int a);
+int _TOOpenMessageNoWaitNormal(TOMsgWindow *win);
+void TODapsString(char *text);
+void TOBtlSetLimitTimerDuration(float seconds);
 
-float TOEaseOutSquare(int a, int b);
-void TOSetMessageArea(int i, int x, int y, int w, int h);
-void TOSetWindowRect(int i, int x, int y, int w, int h);
-int TOGetInternationalBaseDicType(void);
-u16 *MenuScene_TrackJump(u16 *pc, MenuTrack *a, u8 *root, int pos, s32 *ofs, int flag);
-void TOBtlSetTargetCallback(BattleMenuWindow *o);
-int TOWaitBtlWinStart(BattleMenuWindow *o);
-void TOBtlInitSimpleHelpMes(int i);
-void TOMkpButtonIconCode(u8 *s, int b, int c);
-int TOIsMessageStatus3Pressed(int a);
+float TOEaseOutSquare(int step, int count);
+void TOSetMessageArea(int id, int x, int y, int w, int h);
+void TOSetWindowRect(int id, int x, int y, int w, int h);
+u16 *MenuScene_TrackJump(u16 *pc, MenuTrack *track, u8 *root, int position, s32 *commands, int savePrevious);
+void TOBtlSetTargetCallback(BattleMenuWindow *window);
+int TOWaitBtlWinStart(BattleMenuWindow *window);
+void TOBtlInitSimpleHelpMes(int index);
+void TOMkpButtonIconCode(u8 *code, int x, int y);
+int TOIsMessageStatus3Pressed(int id);
 
 int TOOpenBtlWinTarget(BattleMenuWindow *window);
-int TOWaitBtlWinMain(BattleMenuWindow *o);
+int TOWaitBtlWinMain(BattleMenuWindow *window);
 
 extern int g_TODrawFbp;
 
@@ -161,62 +159,52 @@ extern int g_TODrawFbp;
 /* GIF tag for NLOOP entries, EOP set, packed A+D */
 #define GIF_AD_TAG(nloop) \
     { \
-        GIF_CUR()->ul64[0] = 0x1000000000008000UL | (nloop); \
+        GIF_CUR()->ul64[0] = (u64)0x1000000000008000 | (nloop); \
         GIF_CUR()->ul64[1] = 0xE; \
         GIF_NEXT(); \
     }
 
 /* GS register values (same shape as the SCE_GS_SET_xxx macros) */
 #define GS_SET_SCISSOR(x0, x1, y0, y1) ((u64)(x0) | ((u64)(x1) << 16) | ((u64)(y0) << 32) | ((u64)(y1) << 48))
-#define GS_SET_BITBLTBUF(sbp, sbw, spsm, dbp, dbw, dpsm) \
-    ((u64)(sbp) | ((u64)(sbw) << 16) | ((u64)(spsm) << 24) | ((u64)(dbp) << 32) | ((u64)(dbw) << 48) | ((u64)(dpsm) << 56))
 #define GS_SET_FRAME(fbp, fbw, psm, fbmsk) ((u64)(fbp) | ((u64)(fbw) << 16) | ((u64)(psm) << 24) | ((u64)(fbmsk) << 32))
 
-u8 *TOSkipCode(u8 *s);
-int TOGetGroup(u8 c);
-void TONumberQueuePush(int a, int b, int c);
-MenuScene *TkMenuIsStartScene(int a, int idx);
-MenuScene *TkMenuIsTermScene(int a, int idx);
-u16 *MenuScene_TrackAdvance(u16 *pc, MenuTrack *a, int op, int flag);
+int TOGetGroup(u8 code);
+void TONumberQueuePush(int x, int y, int value);
+MenuScene *TkMenuIsStartScene(int bank, int handle);
+MenuScene *TkMenuIsTermScene(int bank, int handle);
+u16 *MenuScene_TrackAdvance(u16 *pc, MenuTrack *track, int op, int savePrevious);
 int Native_710e_btlGetWakkaLimitSkill(void);
-void *TOAddPktBaseMesFontPlain(void *list, void *a, int b, int c);
-void TOMkpMenuIconCommandName(int a, int b, int c, int d);
-int TOControlWindow(int i);
+void TOMkpMenuIconCommandName(int id, int x, int y, int clut);
+int TOControlWindow(int id);
 extern u8 g_TkMenuSceneOpLengthTable[];
 
-void *TOAddPktMenuIconRGBA(void *list, int a, int b, u8 c, u8 d, u8 e, u8 f, u8 g);
-void *TOAddPktBaseMesFontRGBA(void *list, void *a, int b, int c, int d, int e, int f, int g, int h);
-void *TOAdpStrFontMCode(void *list, u8 *s, int b, int c, int d, int e, int f, int g, int h);
-void TOMkpStrFontMCode(u8 *a, int b, int c);
-void *TOAdpStrFontM(void *list, char *s, int b, int c, int d, int e, int f, int g, int h);
-void TOMkpEasyStrFontM(char *a, int b, int c);
-void *TOAdpFontM_ASCII(void *list, char *s, int b, int c, int d, int e, int f, int g, int h);
-void TOMkpFontM_ASCII(char *a, int b, int c);
-void *TODrawFont3d80String(void *list, char *s, int b, int c, int d, int e, int f, int g, int h);
-void TOMkpFont3d80String(char *a, int b, int c);
-void *TODrawFont3d80SmallString(void *list, char *s, int b, int c, int d, int e, int f, int g, int h);
-void TOMkpFont3d80SmallString(char *a, int b, int c);
-void TOMkpShapeXYC2(int a, int b, int c, int d, int e);
-void TOMkpStrFontMCodeColour(u8 *a, int b, int c, int d);
-void TOMkpStrFontMCodeAlpha(u8 *a, int b, int c, int d, int e);
-void TOMkpStrFontM(char *a, int b, int c, int d);
-void TOMkpStrFontMAlpha(char *a, int b, int c, int d, int e);
-void TOMkpFont3d80StringColour(char *a, int b, int c, int d);
-void TOMkpFont3d80StringAlpha(char *a, int b, int c, int d, int e);
-void TOMkpFont3d80SmallStringColour(char *a, int b, int c, int d);
-void TOMkpFont3d80SmallStringAlpha(char *a, int b, int c, int d, int e);
-void TOMkpShapeXYWHC2(int a, int b, int c, int d, int e, int f, int g);
-void TOMkpBaseMesFontRGBA(void *a, int b, int c, int d, int e, int f, int g, int h);
-void TOMkpStrFontMCodeRGBA(u8 *a, int b, int c, int d, int e, int f, int g, int h);
-void TOMkpStrFontMRGBA(char *a, int b, int c, int d, int e, int f, int g, int h);
-void TOMkpFont3d80StringRGBA(char *a, int b, int c, int d, int e, int f, int g, int h);
-void TOMkpFont3d80SmallStringRGBA(char *a, int b, int c, int d, int e, int f, int g, int h);
-void TOMkpBaseMesFontLClutRGBA(int a, void *b, int c, int d, int e, int f, int g, int h, int i);
+void *TOAddPktMenuIconRGBA(void *list, int x, int y, u8 icon, u8 r, u8 g, u8 b, u8 a);
+void TOMkpStrFontMCode(u8 *text, int x, int y);
+void *TOAdpStrFontM(void *list, char *text, int x, int y, int clut, int r, int g, int b, int a);
+void TOMkpEasyStrFontM(char *text, int x, int y);
+void *TOAdpFontM_ASCII(void *list, char *text, int x, int y, int clut, int r, int g, int b, int alpha);
+void TOMkpFontM_ASCII(char *text, int x, int y);
+void *TODrawFont3d80String(void *list, char *text, int x, int y, int clut, int r, int g, int b, int a);
+void TOMkpFont3d80String(char *text, int x, int y);
+void *TODrawFont3d80SmallString(void *list, char *text, int x, int y, int clut, int r, int g, int b, int a);
+void TOMkpFont3d80SmallString(char *text, int x, int y);
+void TOMkpShapeXYC2(int id, int x, int y, int leftColor, int rightColor);
+void TOMkpStrFontMCodeColour(u8 *text, int x, int y, int clut);
+void TOMkpStrFontMCodeAlpha(u8 *text, int x, int y, int clut, int alpha);
+void TOMkpStrFontM(char *text, int x, int y, int clut);
+void TOMkpStrFontMAlpha(char *text, int x, int y, int clut, int alpha);
+void TOMkpFont3d80StringAlpha(char *text, int x, int y, int clut, int alpha);
+void TOMkpFont3d80SmallStringColour(char *text, int x, int y, int clut);
+void TOMkpFont3d80SmallStringAlpha(char *text, int x, int y, int clut, int alpha);
+void TOMkpBaseMesFontRGBA(void *text, int x, int y, int clut, int r, int g, int b, int a);
+void TOMkpStrFontMCodeRGBA(u8 *text, int x, int y, int clut, int r, int g, int b, int a);
+void TOMkpStrFontMRGBA(char *text, int x, int y, int clut, int r, int g, int b, int a);
+void TOMkpFont3d80StringRGBA(char *text, int x, int y, int clut, int r, int g, int b, int a);
+void TOMkpFont3d80SmallStringRGBA(char *text, int x, int y, int clut, int r, int g, int b, int a);
+void TOMkpBaseMesFontLClutRGBA(int id, void *text, int x, int y, int clut, int r, int g, int b, int a);
 
 extern u8 *g_TOTextureImage;
 u8 *MsBattleGetFontAddress(void);
-
-#endif
 
 int MsSetChrEffect8(int a, int b, int c, int d);
 int MsComBufAdd(int a, int b, int c);
@@ -228,17 +216,16 @@ extern const WindowCallbacks g_TOWindowCallbacks[13];
 extern u8 g_TOBtlLuluLimitThresholdTbl[];
 void TOSeqClearSlots(void);
 void TOSeqInitParam(void);
-int TOControlMessage(int i);
+int TOControlMessage(int id);
 
-u16 *TOGetSaveWindow(int a, int b, s32 *out);
-void TOSeqInitScene(int a);
+u16 *TOGetSaveWindow(int chr, int kind, s32 *out);
 
 #include "ffx/varargs.h"
 #define R4_VA_START(ap, last) VA_START_SLOTS(ap, last, 7)
-int func_002F46B0(char *buf, char *fmt, va_list ap);
+int vsprintf(char *buf, char *fmt, va_list ap);
 
-int TOSeqGetSceneStatus(int i, const char *name);
-int TOSeqHasScene(int i, const char *name);
+int TOSeqGetSceneStatus(int bank, const char *name);
+int TOSeqHasScene(int bank, const char *name);
 
 /* Same packet writers on an explicit list pointer (builders that take and return the cursor). */
 #define GIFP_AD(p, data, reg) \
@@ -247,34 +234,28 @@ int TOSeqHasScene(int i, const char *name);
         (p)->ul64[1] = (reg); \
         (p)++; \
     }
-#define GIFP_AD_TAG(p, nloop) GIFP_AD(p, 0x1000000000008000UL | (nloop), 0xE)
+#define GIFP_AD_TAG(p, nloop) GIFP_AD(p, (u64)0x1000000000008000 | (nloop), 0xE)
 extern char g_TOFmtDecimal[];
-void *TOAdpFontMCode(void *list, u8 *s, int x, int y, int a, int b, int c, int d, int e);
-void *TODrawFont3d80Glyph(void *list, char *s, int b, int c, int d, int e, int f, int g, int h);
+void *TOAdpFontMCode(void *list, u8 *text, int x, int y, int clut, int r, int g, int b, int alpha);
+void *TODrawFont3d80Glyph(void *list, char *text, int x, int y, int clut, int r, int g, int b, int alpha);
 
-void TOBtlSetLibraWindowParam(int v);
-void TOBtlDrawChangeSeqAnm0(int a, int b, int c);
-void *TOAdpStrFontS(void *list, void *p, int a, int b, int c);
-void TONumberFontString(const char *s, u8 *d);
+void TOBtlSetLibraWindowParam(int chr);
+void TOBtlDrawChangeSeqAnm0(int chr, int x, int y);
+void *TOAdpStrFontS(void *list, u8 *text, int x, int y, int clut);
+void TONumberFontString(const char *text, u8 *out);
 extern char g_TOSeqPrimMesTestStr[];
-typedef struct R4Rgb3 {
-    s8 c[3];
-} R4Rgb3; /* DEBT(NAME) */
-extern R4Rgb3 D_00571140;
+/* TOBtlPadScrollUp and TOBtlPadScrollDown copy {5, 4, 5} to the stack.
+ * Neither routine reads the local copy. */
+typedef struct BtlPadScrollData {
+    s8 values[3];
+} BtlPadScrollData;
+extern BtlPadScrollData D_00571140;
 
-/* Message window object. DEBT(NAME): guessed from use */
-typedef struct R4Msg {
-    u8 pad00[0x0C];
-    s16 hC;
-    s16 hE;
-    u8 pad10[0x0C];
-    s16 h1C;
-} R4Msg;
-
-#define R4PT(i) (D_0068F0A8[i])
+#define R4PT(i) (g_TOMessageWindows[i])
 void TOFuncPadMessageSelect(int id);
 
-extern BattleMenuWindow g_TOBtlMenuWindowStack[8];
+enum { BTL_WINDOW_STACK_SIZE = 8 };
+extern BattleMenuWindow g_TOBtlMenuWindowStack[BTL_WINDOW_STACK_SIZE];
 
 typedef struct BattleCursorSave {
     s16 isTarget;
@@ -290,12 +271,14 @@ typedef struct BattleCursorSave {
     s16 h22;
 } BattleCursorSave;
 
-extern u8 g_TOBtlCursorMemorySetFlags[18];
-extern BattleCursorSave g_TOBtlCursorSaveTable[18][10];
+/* The characters of the party and the aeons, and the windows of each */
+enum { BTL_CURSOR_SAVE_CHRS = 18, BTL_CURSOR_SAVE_DEPTH = 10 };
+extern s8 g_TOBtlCursorMemorySetFlags[BTL_CURSOR_SAVE_CHRS];
+extern BattleCursorSave g_TOBtlCursorSaveTable[BTL_CURSOR_SAVE_CHRS][BTL_CURSOR_SAVE_DEPTH];
 
 /* Target selection and its saved copy. Groups 0..19 are allies, 20..27 enemies. */
 typedef struct BattleTargetSelection {
-    s16 owner;
+    u16 owner;
     u16 commandId;
     s32 allyMask;
     s32 enemyMask;
@@ -329,57 +312,50 @@ typedef struct BattleTargetSelection {
 extern BattleTargetSelection toTarget __attribute__((aligned(8)));
 extern BattleTargetSelection g_TOBtlSavedTargetSelection __attribute__((aligned(8)));
 extern s8 g_BtlActionDepth;
-int TOCheckBtlCommandTarget(int a, int b);
-void *TOAdpShapePair(void *list, int a, int b, int c, int d, int e, u32 f, u32 g);
-void *TOAdpMenuSheetCell(void *list, int a, int b, int c, u32 d);
+int TOCheckBtlCommandTarget(int owner, int commandId);
+void *TOAdpMenuSheetCell(void *list, int cell, int x, int y, u32 color);
 extern s32 g_TOSwapEnvMenuState;
 extern s32 g_TOSwapEnvMenuLanguage;
 extern s32 g_TOSwapEnvMenuDone;
 
 
-void TOMkpShapeXY(int a, int b, int c);
 int TOGetFFXVideoMode(void);
-s32 _TOInitMessageWaitNormal(MenuCmd *win);
+s32 _TOInitMessageWaitNormal(TOMsgWindow *win);
 
 extern s32 D_003249B4;
 extern s32 g_TOBtlPadScrollStart;
 
-/* Glyph metrics filled by TOFontGlyphSprite. DEBT(NAME): guessed from use */
-typedef struct R4CharInfo {
-    s16 h0;
-    s16 h2;
-    s16 h4;
-    s16 h6;
-    s16 h8;
-    s16 hA;
-    s16 hC;
-    s16 hE;
-    s16 h10;
-    s16 h12;
+/* One character of a font texture, filled by TOFontGlyphSprite and TOGetFontInfo. */
+typedef struct TOGlyphInfo {
+    s16 tbp; /* TEX0 fields: texture address, format */
+    s16 psm;
+    s16 clut; /* each cell holds two glyphs, which the palette separates */
+    s16 u0;
+    s16 v0;
+    s16 u1;
+    s16 v1;
+    s16 offsetY; /* on the screen */
+    s16 width;
+    s16 height;
     u8 pad14[2];
-    s16 h16;
+    s16 marks; /* 1 or 2: TOAdpGlyphDraw adds a mark above the glyph; 8 selects the second palette */
     u8 pad18[8];
-} R4CharInfo;
+} TOGlyphInfo;
 
-void _TOMakePktFont1612Font(TextItem *it, R4CharInfo *glyph);
-void _TOMakePktFont1612Shadow(TextItem *it, R4CharInfo *glyph);
-void _TOMakePktFont1612Edge(TextItem *it, R4CharInfo *glyph);
+void _TOMakePktFont1612Font(TextItem *it, TOGlyphInfo *ci);
+void _TOMakePktFont1612Shadow(TextItem *it, TOGlyphInfo *ci);
+void _TOMakePktFont1612Edge(TextItem *it, TOGlyphInfo *ci);
 
-u8 *TOFontGlyphSprite(u8 *s, R4CharInfo *out);
+u8 *TOFontGlyphSprite(u8 *text, TOGlyphInfo *out);
 
 extern CtbSlideSteps g_TOBtlCtbAnimInSteps, g_TOBtlCtbAnimOutStepsX;
 
-typedef struct R4Fx {
-    s32 on;
-    s16 x4;
-    s16 x6;
-    s32 w8;
-    s32 wC;
-    float f10;
-    float f14;
-    float f18;
-} R4Fx;
 extern char g_TOBtlLimitTimerSeqDum201[];
+
+/* BattleDamageGlyph.code: 0 to 9 a digit, and the pictures of MsNumberRegist. TOMakePktBtlIconA counts them the other
+ * way round. */
+enum { DAMAGE_GLYPH_MP = 0x3A, DAMAGE_GLYPH_MISSED = 0x3B, DAMAGE_GLYPH_BLOCKED = 0x3C, DAMAGE_GLYPH_OVERKILL = 0x3D };
+enum { BTL_ICON_OVERKILL = 0, BTL_ICON_BLOCKED = 1, BTL_ICON_MISSED = 2, BTL_ICON_MP = 3 };
 
 /* Both damage renderers consume this queue. Writers cap the count at 63. */
 typedef struct BattleDamageGlyph {
@@ -392,10 +368,12 @@ typedef struct BattleDamageGlyph {
 
 extern BattleDamageGlyph g_TOBtlDamageGlyphs[64];
 extern s16 g_TOBtlDamageGlyphCount;
-void TOValueToMesFontL(int a, void *out, int c);
+void TOValueToMesFontL(int value, void *out, int width);
 
 int MsSetCommonEffect7(int id, int b, int c);
 int MsSetCommonEffect8(int id, int b, int c);
 float MsGetChrTargetDir(int id, float a);
 float MsNearRag(float a, float b);
 int MsGetChrDir(int id, float *out);
+
+#endif

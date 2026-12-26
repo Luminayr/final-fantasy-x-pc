@@ -1,4 +1,8 @@
 /* tu_148 0x190f20-0x193c80: medium; rcbgDebug (config/tu_map.tsv) */
+/* Despite its name, mostly the 2D layers of the map background. It steps the frame animation and the scaling of a
+ * layer and draws it as a textured quad or grid, for rcbgScene.c. It also holds shared helpers: view and projection
+ * matrices, depth values and packets that set or restore GS registers. The debug part, run by rcbgProc in debug mode,
+ * shows character circles, skeletons and points, a layer's texture and GS memory. */
 #include "common.h"
 #include "ffx/dma_channel.h"
 #include "ffx/gs_env.h"
@@ -64,8 +68,8 @@ R2AnimFrame *rcbgAnimeGetFrame(R2Anim *a, int i) {
     return 0;
 }
 
-int *rcbgAnimeGetCurrent(Q3Tab *t) {
-    return &t->tab[t->idx];
+R2AnimFrame *rcbgAnimeGetCurrent(R2Anim *a) {
+    return &a->frames[a->cur];
 }
 
 void rcbgDebugInitStub(void) {
@@ -87,15 +91,15 @@ extern char g_RcbgDebugLoadPathFmt[];
 extern char g_RcbgFpLoadEndMsg[];
 void rcbgFpLoadSub(void) {
     char sp[0x100];
-    W3Pair *temp_2;
-    W3Pair *temp_4;
+    RcdtChunk *temp_2;
+    RcdtChunk *temp_4;
 
     rcPrint(g_RcbgFpLoadStartMsg);
-    func_002F0008(sp, g_RcbgFpDataPathFmt, AtelGetNowEventJumpMapNo());
-    temp_4 = g_pMainWork->buf10;
+    sprintf(sp, g_RcbgFpDataPathFmt, AtelGetNowEventJumpMapNo());
+    temp_4 = g_pMainWork->chunkFp;
     if (temp_4 != 0) {
         rcdtChunkDelete(temp_4);
-        g_pMainWork->buf10 = 0;
+        g_pMainWork->chunkFp = 0;
     }
     temp_2 = rcdtChunkNew();
     if (rcdtChunkLoadFromFile(temp_2, sp) != 0) {
@@ -103,7 +107,7 @@ void rcbgFpLoadSub(void) {
         rcbgDelObjects(0x20006);
         rcbgDelObjects(0x20005);
         rcbgLoadBin(temp_2->ptr);
-        g_pMainWork->buf10 = temp_2;
+        g_pMainWork->chunkFp = temp_2;
     } else if (temp_2 != 0) {
         rcdtChunkDelete(temp_2);
     }
@@ -157,7 +161,7 @@ void rcbgDrawGuidePackets(void *unused0, void *unused1);
 void rcbgGuideMarker(R2Pkt *pkt, void *item);
 void rcbgGuideSkeleton(R2Pkt *pkt, void *item);
 void rcbgDrawGuidePoints(R2Pkt *pkt, void *item);
-void func_00191BF0(void *unused0, void *unused1);
+void rcbgDebugDrawCallbackStub(void *unused0, void *unused1);
 void rcbgDebugDrawLayerTex(int a);
 void RcuiDrawScreenRect(void *unused0, void *unused1);
 void rcbgDebugDrawBeginStub(void);
@@ -168,11 +172,11 @@ void rcReloadMapObjects(void)
 {
     char sp[0x100];
     char buf[0x10];
-    W3Pair *chunk;
+    RcdtChunk *chunk;
 
     if (func_2025BF0(AtelGetNowEventJumpMapNo(), buf) != 0) {
-        func_002F0008(sp, g_RcbgMapObjDataPathFmt, buf[0], buf[1], buf[2], buf[3], buf);
-        if (g_pMainWork->buf14 != 0) {
+        sprintf(sp, g_RcbgMapObjDataPathFmt, buf[0], buf[1], buf[2], buf[3], buf);
+        if (g_pMainWork->chunkGuide != 0) {
             rcPrint(g_RcbgDebugAssertFmt, g_RcbgAssertChunkGuideNull, g_RcbgDebugSrcFileName, 0x93);
         }
         rcPrint(g_RcbgGuideMapLoadStartMsg);
@@ -180,8 +184,8 @@ void rcReloadMapObjects(void)
         if (rcdtChunkLoadFromFile(chunk, sp) != 0) {
             rcPrint(g_RcbgDebugLoadPathFmt, sp);
             rcbgLoadBin(chunk->ptr);
-            g_pMainWork->buf14 = chunk;
-            rcbgGuideSetModelFromIdMap(g_pMainWork->sub, W3_CORE()->pool->items[0]);
+            g_pMainWork->chunkGuide = chunk;
+            rcbgGuideSetModelFromIdMap(g_pMainWork->guide, RCBG_PRE()->pool->items[0]);
         } else if (chunk != 0) {
             rcdtChunkDelete(chunk);
         }
@@ -202,7 +206,7 @@ void rcbgDebugDraw(void)
         op_func_before_ot_set(rcbgDrawGuidePackets, 0, 0, 1);
     }
     if (R2_DBGWORK_FULL->w34 != 0) {
-        op_func_before_ot_set(func_00191BF0, 0, 0, 1);
+        op_func_before_ot_set(rcbgDebugDrawCallbackStub, 0, 0, 1);
     }
     if (R2_DBGWORK_FULL->w48 != 0) {
         rcbgDebugDrawLayerTex(R2_DBGWORK_FULL->wAEC);
@@ -279,7 +283,7 @@ void rcbgGuideMarker(R2Pkt *pkt, void *item)
     Ch_GetRootGlobalMatrix(item, mtx);
     rcbgScaleMatrix100((float *)mtx);
     r = Ch_GetThicknessBtl(item) * 10.0f;
-    func_002EF0D0(verts, 0, sizeof(verts));
+    memset(verts, 0, sizeof(verts));
     {
         u32 *ap = angs.a;
         DbgVec4 *v = verts;
@@ -427,13 +431,13 @@ void rcbgGuideAxisMarker(R2Pkt *a0, void *a1, int a2)
     rcPacketCircle(a0, v1, v0[0], v0[1], fmod);
 }
 
-void func_00191BF0(void *unused0, void *unused1)
+void rcbgDebugDrawCallbackStub(void *unused0, void *unused1)
 {
 }
 
 u32 Yn_DepthToScreen(float z);
 void rcCalcTex0Prm(int w, int h, int *tw, int *th, int *tbw);
-R2Qw *rcbgTrxPacketMake(W3Img *img, R2Qw *p);
+R2Qw *rcbgTrxPacketMake(RcbgTrx *img, R2Qw *p);
 void op_packet_add_ot_model(void *p, int qwc, int a, int b);
 R2Qw *rcbgLayerPackQuad(R2Qw *q, float *rect, float *zp, float ang, float sx, float sy);
 R2Qw *rcbgLayerPackGrid(R2Qw *q, float *rect, float *zp, float ang, float sx, float sy);
@@ -446,10 +450,10 @@ extern DbgPsm13 g_RcbgDebugPsmTable;
 
 void rcbgDebugDrawLayerTex(int idx)
 {
-    W3Core *core;
-    W3Pool *pool;
+    RcbgPre *core;
+    RcbgScene *pool;
     u32 z;
-    W3Voice *v;
+    RcbgLayer *v;
     int tw;
     int th;
     int tbw;
@@ -463,9 +467,9 @@ void rcbgDebugDrawLayerTex(int idx)
     }
     pool = 0;
     if (g_pMainWork != 0) {
-        V2_POOL(core, pool);
+        pool = RCBG_SCENE();
     }
-    v = &pool->voices[idx];
+    v = &pool->layers[idx];
     rcCalcTex0Prm(v->i04, v->i08, &tw, &th, &tbw);
     rcbgTrxSetNo(v->sub90.img, 0);
     rcbgPalSetNo(&v->palette, 0);
@@ -475,25 +479,25 @@ void rcbgDebugDrawLayerTex(int idx)
     q->d.lo = 7 | ((u64)1 << 60);
     q->d.hi = 0xE;
     q++;
-    q->d.hi = 0x3F;
+    q->d.hi = GS_REG_TEXFLUSH;
     q++;
-    q->d.lo = SCE_GS_SET_TEX0(0x3C00, tbw, 0x13, tw, th, 1, 0, 0x2E00, 0, 0, 0, 1);
-    q->d.hi = 0x6;
+    q->d.lo = SCE_GS_SET_TEX0(0x3C00, tbw, SCE_GS_PSMT8, tw, th, 1, 0, 0x2E00, SCE_GS_PSMCT32, 0, 0, 1);
+    q->d.hi = GS_REG_TEX0_1;
     q++;
     q->d.lo = v->d38;
-    q->d.hi = 0x42;
+    q->d.hi = GS_REG_ALPHA_1;
     q++;
     q->d.lo = v->rgba[0] | ((u64)v->rgba[1] << 8) | ((u64)v->rgba[2] << 16) | ((u64)v->b43 << 24);
     q->d.hi = 0x1;
     q++;
     q->d.lo = SCE_GS_SET_CLAMP(2, 2, v->i24, v->i24 + v->i04 - 1, v->i28, v->i28 + v->i08 - 1);
-    q->d.hi = 0x8;
+    q->d.hi = GS_REG_CLAMP_1;
     q++;
     q->d.lo = 0x60;
-    q->d.hi = 0x14;
+    q->d.hi = GS_REG_TEX1_1;
     q++;
     q->d.lo = 0x30000;
-    q->d.hi = 0x47;
+    q->d.hi = GS_REG_TEST_1;
     q++;
     {
         int w = v->i04;
@@ -530,7 +534,7 @@ void RcuiDrawScreenRect(void *unused0, void *unused1)
     DbgPsm13 psm;
     u32 z;
     R2Pkt pkt;
-    u8 pad[0x10];
+    u8 pad[0x10]; /* DEBT(PADDING): 16 unused bytes in the stack frame */
     R2Qw *q;
     int sw;
     int sh;
@@ -548,7 +552,7 @@ void RcuiDrawScreenRect(void *unused0, void *unused1)
     q->d.lo = 5 | ((u64)1 << 60);
     q->d.hi = 0xE;
     q++;
-    q->d.hi = 0x3F;
+    q->d.hi = GS_REG_TEXFLUSH;
     q++;
     q->d.lo = SCE_GS_SET_TEX0(
         dbg->wAF0,
@@ -559,16 +563,16 @@ void RcuiDrawScreenRect(void *unused0, void *unused1)
         1, 0,
         dbg->wB04,
         0, 0, 0, 1);
-    q->d.hi = 0x6;
+    q->d.hi = GS_REG_TEX0_1;
     q++;
     q->d.lo = 0x44;
-    q->d.hi = 0x42;
+    q->d.hi = GS_REG_ALPHA_1;
     q++;
     q->d.lo = 0x80808080;
     q->d.hi = 0x1;
     q++;
     q->d.lo = 0x30003;
-    q->d.hi = 0x47;
+    q->d.hi = GS_REG_TEST_1;
     q++;
     sh = 0;
     sw = 0;
@@ -589,9 +593,6 @@ void RcuiDrawScreenRect(void *unused0, void *unused1)
     w = dbg->wB08;
     h = dbg->wB0C;
     {
-        int uw;
-        int uh;
-
         q->d.lo = 0x408B400000000001ULL;
         q->d.hi = 0x5353;
         q++;
@@ -653,33 +654,23 @@ void func_001921D8(void) {
 }
 
 void rcbgSetUnitMatrix(float *m) {
-    W3Core *core;
-    W3Pool *pool;
+    RcbgScene *pool;
 
-    if (g_pMainWork != 0) {
-        V2_POOL(core, pool);
-    } else {
-        pool = 0;
-    }
+    pool = RCBG_SCENE();
     rcMat4fSetScale(m, pool->fFC, pool->fFC, pool->fFC);
 }
 
 
 void rcbgSetViewMatrix(void *out, float *eye, float *tgt, void *up, float ang)
 {
-    W3Core *core;
-    W3Pool *pool;
+    RcbgScene *pool;
     float e[4];
     float t[4];
     float *tp;
     int s;
 
-    if (g_pMainWork != 0) {
-        V2_POOL(core, pool);
-    } else {
-        pool = 0;
-    }
-    s = *(int *)&pool->fFC; /* DEBT(CAST): the scale is moved as raw bits */
+    pool = RCBG_SCENE();
+    __builtin_memcpy(&s, &pool->fFC, sizeof(s));
     VU0_SCALE_XYZ_VF31(e, eye, s);
     tp = t;
     VU0_SCALE_XYZ_VF31(tp, tgt, s);
@@ -697,24 +688,20 @@ float rcbgSetProjectionMatrixSub(void *out, int a1, float fov, float *out_f, flo
 {
     MsScreen *scr = &ms_screen[0];
     int flag = 0;
-    W3Core *core;
-    W3Pool *pool;
+    RcbgPre *core;
+    RcbgScene *pool;
     float t;
     float d;
     float dy;
 
     core = (g_pMainWork != 0) ? g_pMainWork->core : 0;
     if (core != 0) {
-        if (g_pMainWork != 0) {
-            V2_POOL(core, pool);
-        } else {
-            pool = 0;
-        }
+        pool = RCBG_SCENE();
         if (pool != 0) {
             flag = pool->i104;
         }
     }
-    t = func_002E8AB0(fov * 0.5f * (3.14159265f / 180.0f));
+    t = tanf(fov * 0.5f * (3.14159265f / 180.0f));
     d = 512.0f / ((scr->f1C + scr->f1C) * t);
     dy = d * (7.0f / 6.0f);
     if (flag != 0) {
@@ -733,15 +720,10 @@ float rcbgSetProjectionMatrixSub(void *out, int a1, float fov, float *out_f, flo
 
 u32 Yn_DepthToScreen(float z)
 {
-    W3Core *core;
-    W3Pool *pool;
+    RcbgScene *pool;
     float v[4];
 
-    if (g_pMainWork != 0) {
-        V2_POOL(core, pool);
-    } else {
-        pool = 0;
-    }
+    pool = RCBG_SCENE();
     if (pool != 0) {
         v[0] = 0;
         v[1] = 0;
@@ -759,16 +741,11 @@ u32 Yn_DepthToScreen(float z)
 
 int rcbgGetZ(float z)
 {
-    W3Core *core;
-    W3Pool *pool;
+    RcbgScene *pool;
     float v[4];
     int out[4];
 
-    if (g_pMainWork != 0) {
-        V2_POOL(core, pool);
-    } else {
-        pool = 0;
-    }
+    pool = RCBG_SCENE();
     if (pool != 0) {
         v[0] = 0;
         v[1] = 0;
@@ -787,18 +764,17 @@ int rcbgGetZ(float z)
 }
 
 void rcCalcPersMatrix(void *a, void *b) {
-    sceVu0MulMatrix(a, D_003142A0, b);
+    sceVu0MulMatrix(a, ms_camera_matrix, b);
     sceVu0MulMatrix(a, g_ScreenMatrix, a);
 }
 
 void rcbgScaleMatrix100(float *matrix)
 {
-    u32 scale = 0x42C80000; /* 100.0f */
+    float scale = 100.0f;
 
     RC_VEC3_SCALE_INPLACE(matrix, scale);
     RC_VEC3_SCALE_INPLACE(matrix + 4, scale);
     RC_VEC3_SCALE_INPLACE(matrix + 8, scale);
-    MIPS_NOP();
 }
 
 void rcCalcTex0Prm(int w, int h, int *tw, int *th, int *tbw) {
@@ -886,7 +862,7 @@ struct GuideSrc *rcbgIDLoad(void)
     struct GuideSrc *ptr;
 
     ptr = 0;
-    func_002F0008(path, g_RcbgMapIdPathFmt, R2_DBGWORK_FULL->dir);
+    sprintf(path, g_RcbgMapIdPathFmt, R2_DBGWORK_FULL->dir);
     fd = sceOpen(path, 1);
     if (fd >= 0) {
         size = sceLseek(fd, 0, 2);
@@ -900,9 +876,9 @@ struct GuideSrc *rcbgIDLoad(void)
     return ptr;
 }
 
-void rcbgLayerInit(W3Voice *v)
+void rcbgLayerInit(RcbgLayer *v)
 {
-    func_002EF0D0(v, 0, 0xC0);
+    memset(v, 0, 0xC0);
     rcbgAnimeInit(&v->sub90);
     rcbgPalInit(&v->palette);
     v->i2C = v->i30 = 0x100;
@@ -911,7 +887,7 @@ void rcbgLayerInit(W3Voice *v)
     v->f44 = v->f48 = 1.0f;
 }
 
-void rcbgLayerFini(W3Voice *v) {
+void rcbgLayerFini(RcbgLayer *v) {
     if (v->sub90.img != 0) {
         rcbgTrxDelete(&v->sub90.img->item);
         v->sub90.img = 0;
@@ -924,7 +900,7 @@ void rcbgLayerFini(W3Voice *v) {
     rcbgPalFini(&v->palette);
 }
 
-void rcbgLayerProc(W3Voice *v)
+void rcbgLayerProc(RcbgLayer *v)
 {
     R2Anim *anim = &v->sub90;
     R2AnimFrame *fr;
@@ -938,7 +914,7 @@ void rcbgLayerProc(W3Voice *v)
     rcbgLayerMoveProc(v);
 }
 
-void rcbgLayerMoveProc(W3Voice *v)
+void rcbgLayerMoveProc(RcbgLayer *v)
 {
     float t;
 
@@ -962,24 +938,19 @@ void rcbgLayerMoveProc(W3Voice *v)
     }
 }
 
-u64 func_002EA358(float x);
+u64 __fixunssfdi(float x);
 
-void rcbgLayerDrawUpload(W3Voice *v, W3Pool *pool, float *rect);
-void rcbgLayerDrawResident(W3Voice *v, W3Pool *pool, float *rect);
+void rcbgLayerDrawUpload(RcbgLayer *v, RcbgScene *pool, float *rect);
+void rcbgLayerDrawResident(RcbgLayer *v, RcbgScene *pool, float *rect);
 
-void rcbgLayerDraw(W3Voice *v, int mode)
+void rcbgLayerDraw(RcbgLayer *v, int mode)
 {
     float rect[8];
-    W3Pool *pool;
-    s8 *off;
+    RcbgScene *pool;
+    R2AnimFrame *off;
 
-    if (g_pMainWork != 0 && g_pMainWork->core != 0) {
-        W3Core *p = g_pMainWork->core;
-        pool = p->pool;
-    } else {
-        pool = 0;
-    }
-    off = (s8 *)rcbgAnimeGetCurrent((Q3Tab *)&v->sub90);
+    pool = RCBG_PRE() != 0 ? RCBG_PRE()->pool : 0;
+    off = rcbgAnimeGetCurrent(&v->sub90);
     rect[0] = (float)v->i0C - (float)pool->i5C * (float)v->i2C * (1.0f / 256.0f);
     rect[1] = (float)v->i10 - (float)pool->i60 * (float)v->i30 * (1.0f / 256.0f);
     rect[2] = (float)v->i04;
@@ -989,8 +960,8 @@ void rcbgLayerDraw(W3Voice *v, int mode)
     rect[6] = (float)v->i04;
     rect[7] = (float)v->i08;
     if (off != 0) {
-        rect[0] += (float)off[2];
-        rect[1] += (float)off[3];
+        rect[0] += (float)off->x;
+        rect[1] += (float)off->y;
     }
     if (pool->i100 == 0) {
         rect[1] *= 2.0f;
@@ -1019,7 +990,7 @@ void rcbgLayerDraw(W3Voice *v, int mode)
 
 void FlushCache(int a);
 
-void rcbgLayerDrawUpload(W3Voice *v, W3Pool *pool, float *rect)
+void rcbgLayerDrawUpload(RcbgLayer *v, RcbgScene *pool, float *rect)
 {
     int tw;
     int th;
@@ -1027,8 +998,8 @@ void rcbgLayerDrawUpload(W3Voice *v, W3Pool *pool, float *rect)
     u32 flags = *(u32 *)v;
     int b5;
     int b2;
-    W3Img *img1;
-    W3Img *img2;
+    RcbgTrx *img1;
+    RcbgTrx *img2;
     R2Qw *base;
     R2Qw *q;
     u64 tex0;
@@ -1048,7 +1019,7 @@ void rcbgLayerDrawUpload(W3Voice *v, W3Pool *pool, float *rect)
     b5 &= 1;
     img1->bitbltbuf = 0x13003C0000000000ULL | ((u64)tbw << 48);
     img2->bitbltbuf = 0x00012E0000000000ULL;
-    tex0 = SCE_GS_SET_TEX0(0x3C00, tbw, 0x13, tw, th, 1, 0, 0x2E00, 0, 0, 0, 1);
+    tex0 = SCE_GS_SET_TEX0(0x3C00, tbw, SCE_GS_PSMT8, tw, th, 1, 0, 0x2E00, SCE_GS_PSMCT32, 0, 0, 1);
     b2 &= 1;
     base = rcbgTrxPacketMake(img1, pool->pktCur);
     base = rcbgTrxPacketMake(img2, base);
@@ -1058,10 +1029,10 @@ void rcbgLayerDrawUpload(W3Voice *v, W3Pool *pool, float *rect)
     q->d.lo = 6 | ((u64)1 << 60);
     q->d.hi = 0xE;
     q++;
-    q->d.hi = 0x3F;
+    q->d.hi = GS_REG_TEXFLUSH;
     q++;
     q->d.lo = tex0;
-    q->d.hi = 6;
+    q->d.hi = GS_REG_TEX0_1;
     q++;
     if (minu < 0) {
         minu = 0;
@@ -1070,7 +1041,7 @@ void rcbgLayerDrawUpload(W3Voice *v, W3Pool *pool, float *rect)
         minv = 0;
     }
     q->d.lo = v->d38;
-    q->d.hi = 0x42;
+    q->d.hi = GS_REG_ALPHA_1;
     q++;
     q->d.lo = (u64)v->rgba[0] | ((u64)v->rgba[1] << 8) | ((u64)v->rgba[2] << 16) | ((u64)v->b43 << 24);
     q->d.hi = 1;
@@ -1078,25 +1049,25 @@ void rcbgLayerDrawUpload(W3Voice *v, W3Pool *pool, float *rect)
     clamp = (u64)minu << 4;
     {
         float h = rect[7];
-        clamp |= func_002EA358(rect[5] + h - 1.0f) << 34;
+        clamp |= __fixunssfdi(rect[5] + h - 1.0f) << 34;
     }
     {
         float w = rect[6];
-        u64 t = func_002EA358(rect[4] + w - 1.0f);
+        u64 t = __fixunssfdi(rect[4] + w - 1.0f);
         u64 ten = 0xA;
         t = (t << 14) | ten;
         clamp |= t;
         clamp |= (u64)minv << 24;
     }
     {
-        u64 r8 = 8;
+        u64 r8 = GS_REG_CLAMP_1;
         u64 b5s;
         q->d.lo = clamp;
         b5s = (u64)b5 << 32;
         q->d.hi = r8;
         q++;
         q->d.lo = 0x31000108ULL | b5s;
-        q->d.hi = 0x4E;
+        q->d.hi = GS_REG_ZBUF_1;
         q++;
     }
     if (b2 == 0) {
@@ -1116,7 +1087,7 @@ void rcbgLayerDrawUpload(W3Voice *v, W3Pool *pool, float *rect)
     pool->pktCur = q;
 }
 
-void rcbgLayerDrawResident(W3Voice *v, W3Pool *pool, float *rect)
+void rcbgLayerDrawResident(RcbgLayer *v, RcbgScene *pool, float *rect)
 {
     int tw;
     int th;
@@ -1127,7 +1098,6 @@ void rcbgLayerDrawResident(W3Voice *v, W3Pool *pool, float *rect)
     R2Qw *base;
     R2Qw *q;
     u64 tex0;
-    u64 clamp;
     u32 qwc;
 
     if ((flags & 3) != 0) {
@@ -1139,7 +1109,7 @@ void rcbgLayerDrawResident(W3Voice *v, W3Pool *pool, float *rect)
     b5 &= 1;
     tex0 = (u64)v->tbp0
         | ((u64)tbw << 14)
-        | (0x1BULL << 20)
+        | (SCE_GS_PSMT8H << 20)
         | ((u64)tw << 26)
         | ((u64)th << 30)
         | (1ULL << 34)
@@ -1151,41 +1121,26 @@ void rcbgLayerDrawResident(W3Voice *v, W3Pool *pool, float *rect)
     q->d.hi = 0xE;
     q++;
     q->d.lo = tex0;
-    q->d.hi = 6;
+    q->d.hi = GS_REG_TEX0_1;
     q++;
     b2 &= 1;
     q->d.lo = v->d38;
-    q->d.hi = 0x42;
+    q->d.hi = GS_REG_ALPHA_1;
     q++;
     q->d.lo = (u64)v->rgba[0] | ((u64)v->rgba[1] << 8) | ((u64)v->rgba[2] << 16) | ((u64)v->b43 << 24);
     q->d.hi = 1;
     q++;
-    clamp = func_002EA358(rect[4]) << 4;
-    {
-        float h = rect[3];
-        clamp |= func_002EA358(rect[5] + h - 1.0f) << 34;
-    }
-    {
-        float w = rect[2];
-        u64 t = func_002EA358(rect[4] + w - 1.0f) << 14;
-        u64 ten = 0xA;
-        float v5;
-        v5 = rect[5];
-        t |= ten;
-        clamp |= t;
-        clamp |= func_002EA358(v5) << 24;
-    }
-    q->d.lo = clamp;
-    q->d.hi = 8;
+    q->d.lo = SCE_GS_SET_CLAMP(2, 2, rect[4], rect[4] + rect[2] - 1.0f, rect[5], rect[5] + rect[3] - 1.0f);
+    q->d.hi = GS_REG_CLAMP_1;
     q++;
     q->d.lo = 0x31000108ULL | ((u64)b5 << 32);
-    q->d.hi = 0x4E;
+    q->d.hi = GS_REG_ZBUF_1;
     q++;
     q->d.lo = 0x60;
-    q->d.hi = 0x14;
+    q->d.hi = GS_REG_TEX1_1;
     q++;
     q->d.lo = 0x5000F;
-    q->d.hi = 0x47;
+    q->d.hi = GS_REG_TEST_1;
     q++;
     if (b2 == 0) {
         q = rcbgLayerPackQuad(q, rect, &v->f14, pool->fB4, pool->fB8, pool->fBC);
@@ -1224,8 +1179,8 @@ R2Qw *rcbgLayerPackQuad(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     fv[2] = fv[3] = 0.0f;
     iv[3] = 0;
     iv[2] = 0;
-    c = func_002E8648(ang);
-    s = func_002E89C0(ang);
+    c = cosf(ang);
+    s = sinf(ang);
     {
         float r2 = sx / sy;
         float r1 = sy / sx;
@@ -1366,8 +1321,8 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     fv[2] = fv[3] = 0.0f;
     iv[3] = 0;
     iv[2] = 0;
-    c = func_002E8648(ang);
-    s = func_002E89C0(ang);
+    c = cosf(ang);
+    s = sinf(ang);
     {
         float r2 = sx / sy;
         float r1 = sy / sx;

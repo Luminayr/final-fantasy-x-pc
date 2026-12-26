@@ -1,6 +1,3 @@
-#define UPDATE_PARTICLE ego_random_debris_particle_step
-#define PARTICLES D_01B1D5F0
-#define PARTICLE_INDEX D_01B0ACA0
-#define MODEL_DATA D_01B1E644
+/* Effect 09614 (Summon): one piece of debris waits 96 frames, then flies off in its own direction and spins. */
 #define ACTIVATION_AGE 96
 #include "random_particle_update.inc.c"

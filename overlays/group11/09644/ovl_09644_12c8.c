@@ -1,83 +1,43 @@
-#include "common.h"
-#include "vu0.h"
+/* 09644, a short version of Yojimbo's summoning that no command uses: the start values. Yuna and Yojimbo both stand
+ * at the place of Yuna with matrices of their own; Yojimbo is still hidden. */
+#include "vector_ops.h"
+#include "yojimbo_scene.h"
 
-typedef struct {
-    u8 pad000[0xAD0];
-    u_long128 mAD0[3];
-    u_long128 vB00;
-    u_long128 mB10[3];
-    u_long128 vB40;
-    u8 padB50[0x100];
-    u_long128 vC50;
-    u_long128 vC60;
-    u_long128 vC70;
-    u_long128 vC80;
-    u8 padC90[0x40];
-    u_long128 vCD0;
-    u8 padCE0[0x1E0];
-    s32 wEC0;
-    s32 wEC4;
-    float fEC8;
-    u8 padECC[0x10];
-    s32 wEDC;
-} Work8A90;
-
-typedef union {
-    float f[4];
-    u_long128 q;
-} QVec;
-
-extern Work8A90 *D_01B08A90;
-extern s32 D_01B08A64;
-extern s32 D_01B08A84;
-
-extern void effect_target_get_pos(int, QVec *, int);
-extern float effect_target_get_yaw(int);
-extern void effect_target_set_org_mtx(int, u_long128 *);
-extern void effect_target_make_scale_rot_mtx(int, u_long128 *, QVec *);
-extern void effect_target_set_visible_appear(int, int);
-extern void effect_target_set_visible(int, int);
-
-static __inline__ void copy_q(void *dst, void *src)
-{
-    MMI_COPY_VEC_A3(dst, src);
-}
+extern s32 g_caster_motion_seq_done;
+extern s32 g_gate_motion_seq_done;
 
 void yojimbo_summon_short_init_state(void)
 {
-    Work8A90 *w = D_01B08A90;
-    QVec v0;
-    QVec v1;
+    YojimboWork *work = g_scene;
+    P8Vec pos;
+    P8Vec rot;
 
-    effect_target_get_pos(0, &v0, 0);
-    copy_q(&w->vCD0, &v0.q);
+    effect_target_get_pos(0, &pos, 0);
+    copy_vec(&work->origin, &pos);
 
-    v1.f[0] = 0.0f;
-    v1.f[1] = effect_target_get_yaw(0);
-    v1.f[2] = 0.0f;
-    v1.f[3] = 0.0f;
-    copy_q(&w->vC50, &v1.q);
-    copy_q(&w->vC60, &v0.q);
-    effect_target_set_org_mtx(0, w->mAD0);
-    effect_target_make_scale_rot_mtx(0, w->mAD0, &v1);
-    copy_q(&w->vB00, &w->vC60);
+    rot.f[0] = 0.0f;
+    rot.f[1] = effect_target_get_yaw(0);
+    rot.f[2] = 0.0f;
+    rot.f[3] = 0.0f;
+    copy_vec(&work->yunaRotation, &rot);
+    copy_vec(&work->yunaPosition, &pos);
+    effect_target_set_org_mtx(0, &work->yunaMatrix);
+    effect_target_make_scale_rot_mtx(0, &work->yunaMatrix, &rot);
+    copy_vec(&work->yunaMatrix.r[3], &work->yunaPosition);
 
-    copy_q(&w->vC70, &v1.q);
-    copy_q(&w->vC80, &v0.q);
-    effect_target_set_org_mtx(-1, w->mB10);
-    effect_target_make_scale_rot_mtx(-1, w->mB10, &v1);
-    copy_q(&w->vB40, &w->vC80);
+    copy_vec(&work->casterRotation, &rot);
+    copy_vec(work->casterPosition, &pos);
+    effect_target_set_org_mtx(-1, &work->casterMatrix);
+    effect_target_make_scale_rot_mtx(-1, &work->casterMatrix, &rot);
+    copy_vec(&work->casterMatrix.r[3], work->casterPosition);
 
     effect_target_set_visible_appear(-1, 1);
     effect_target_set_visible(-1, 0);
 
-    {
-        float fy = v1.f[1];
-        w->wEDC = 0;
-        *(volatile float *)&w->fEC8 = fy;
-        *(volatile s32 *)&w->wEC0 = 0;
-        *(volatile s32 *)&w->wEC4 = 0;
-        D_01B08A64 = 1;
-        D_01B08A84 = 1;
-    }
+    work->yaw = rot.f[1];
+    work->petalsTask = 0;
+    work->yunaMdcTask = 0;
+    work->finished = 0;
+    g_caster_motion_seq_done = 1;
+    g_gate_motion_seq_done = 1;
 }

@@ -1,45 +1,52 @@
+/* Effect 09052 (Jinx): the scene task, run every tick by the Ego task queue. For each target of the effect, 16 ticks
+ * apart, it starts a particle effect and a positional sound at the top of the character. The size follows the width
+ * of the target within fixed limits, and five character models have their own position correction. After the last
+ * target the task removes itself. */
 /* EE Battle-Effect Overlay: group 0x11, file 09052
  * .text: 0x01B02BE8..0x01B030BC (1 function).
  */
 #include "p6_character_group.h"
+#include "ego_init.h"
 
-#include "ovl_msg_types.h"
-extern void *D_01B004D8;
-extern int D_01B004DC;
-extern u8 D_01B00600[];
-extern EgoIVec D_01B00660;
-extern EgoStdMat D_01B00690;
-extern EgoNode D_01B008B8;
-extern EgoNode D_01B008D8;
-extern EgoTgts D_01B00900;
-extern EgoGroupNodes D_01B00E40;
-extern EgoStdMat D_01B01140[8];
-extern EgoNdPart D_01B01BC0[8];
-extern EgoMotionSlot D_01B023C0[8];
-extern struct HeapMgr D_01B0CE20;
-extern void *D_01B0CE4C;
+extern void *g_effect_oef2;
+extern int g_effect_id;
+extern EgoVec g_root_pos;
+extern EgoIVec g_root_rot;
+extern EgoStdMat g_root_mat;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern EgoTgts g_target_group;
+extern EgoGroupNodes g_target_part_vecs;
+extern EgoStdMat g_target_part_mats[8];
+extern EgoNdPart g_target_parts[8];
+extern EgoSe g_target_ses[8];
+extern struct HeapMgr g_particle_heap_mgr;
+extern void *g_particle_cfg;
 
 extern void EgoTgts_init(EgoTgtsInit *);
-extern void func_01B04138(void *);
-extern void func_01B04720(void *);
-extern void func_01B04790(void *);
-extern void func_01B07798(void *);
-extern void func_01B08920(EgoStdMatInit *);
-extern void func_01B0A1D8(void *);
-extern void func_01B0A210(EgoGroupMotion *);
-extern void func_01B0AA80(EgoPartArg *);
-extern void EgoListItm_unlink(void *);
+extern void EgoChr_get_top_pos_thunk(void *);
+
+static __inline__ void ego_tgts_init_group(EgoTgts *group, EgoNode *parent, int sourceId, int context, u8 flags)
+{
+    EgoTgtsInit m;
+    m.group = group;
+    m.parent = parent;
+    m.sourceId = sourceId;
+    m.context = context;
+    m.flags = flags;
+    EgoTgts_init(&m);
+}
+
+static __inline__ void ego_chr_get_top_pos(EgoChr *chr, EgoFloat4 *out)
+{
+    EgoChrQuery m;
+    m.chr = chr;
+    m.out = out;
+    EgoChr_get_top_pos_thunk(&m);
+}
 
 void jinx_scene_task(EgoGroupCallback *arg)
 {
-    union {
-        void *p[6];
-        EgoTgtsInit grp;
-        ArgRotF rot;
-        EgoStdMatInit link;
-        EgoPartArg part;
-        EgoGroupMotion mot;
-    } msg;
     EgoGroupEffect *eff = arg->effect;
 
     eff->elapsed += 1.0f / 30.0f;
@@ -48,12 +55,7 @@ void jinx_scene_task(EgoGroupCallback *arg)
 
     switch (eff->state) {
     case 0:
-        msg.grp.group = &D_01B00900;
-        msg.grp.parent = &D_01B008B8;
-        msg.grp.sourceId = D_01B004DC;
-        msg.grp.context = 0;
-        msg.grp.flags = 0;
-        EgoTgts_init(&msg.grp);
+        ego_tgts_init_group(&g_target_group, &g_scene_root, g_effect_id, 0, 0);
         eff->state = 10;
         /* fallthrough */
     case 10:
@@ -63,31 +65,19 @@ void jinx_scene_task(EgoGroupCallback *arg)
         /* fallthrough */
     case 11:
         if (eff->frame > 30) {
-            EgoVec *pos = &D_01B00E40.pos[eff->index];
-            EgoStdMat *xf = &D_01B01140[eff->index];
-            EgoVec *scl = &D_01B00E40.scl[eff->index];
-            EgoNdPart *ppp = &D_01B01BC0[eff->index];
-            EgoTgts *grp = &D_01B00900;
+            EgoVec *pos = &g_target_part_vecs.pos[eff->index];
+            EgoStdMat *xf = &g_target_part_mats[eff->index];
+            EgoVec *scl = &g_target_part_vecs.scl[eff->index];
+            EgoNdPart *ppp = &g_target_parts[eff->index];
+            EgoTgts *grp = &g_target_group;
 
-            msg.p[0] = pos;
-            msg.p[1] = &D_01B008B8;
-            func_01B07798(&msg);
+            ego_vec_init(pos, &g_scene_root);
+            ego_chr_get_top_pos(&grp->slots[eff->index].character, &pos->v);
 
-            msg.p[0] = P6_GROUP_SLOT(grp, eff->index);
-            msg.p[1] = &pos->v;
-            func_01B04790(&msg);
+            ego_vec_init(scl, &g_scene_root);
+            ego_chr_get_clamped_width(&grp->slots[eff->index].character, &scl->v, 1.0f, 18.0f);
 
-            msg.p[0] = scl;
-            msg.p[1] = &D_01B008B8;
-            func_01B07798(&msg);
-
-            msg.rot.w00 = P6_GROUP_SLOT(grp, eff->index);
-            msg.rot.w04 = &scl->v;
-            msg.rot.f08 = 1.0f;
-            msg.rot.f0C = 18.0f;
-            func_01B04138(&msg);
-
-            switch (MsGetChrModelID(P6_GROUP_SLOT(grp, eff->index)->character.id)) {
+            switch (MsGetChrModelID(grp->slots[eff->index].character.id)) {
             case 0x3003:
                 pos->v.y -= 3.0f;
                 scl->v.w *= 0.0098f;
@@ -105,9 +95,7 @@ void jinx_scene_task(EgoGroupCallback *arg)
                 scl->v.w *= 0.014f;
                 break;
             case 0x108C:
-                msg.p[0] = P6_GROUP_SLOT(grp, eff->index);
-                msg.p[1] = &pos->v;
-                func_01B04720(&msg);
+                ego_chr_get_optpos17(&grp->slots[eff->index].character, &pos->v);
                 pos->v.y += 2.5f;
                 scl->v.w *= 0.014f;
                 break;
@@ -122,34 +110,12 @@ void jinx_scene_task(EgoGroupCallback *arg)
                 scl->v.w = 0.5f;
             }
 
-            msg.link.obj = xf;
-            msg.link.ringParent = &D_01B008B8;
-            msg.link.parent = &D_01B00690;
-            msg.link.n0 = pos;
-            msg.link.n1 = &D_01B00660;
-            msg.link.n2 = scl;
-            func_01B08920(&msg.link);
+            ego_std_mat_init(xf, &g_scene_root, &g_root_mat, pos, &g_root_rot, scl);
             xf->order = 1;
 
-            msg.part.obj = ppp;
-            msg.part.parent = &D_01B008D8;
-            msg.part.transform = xf;
-            msg.part.res = D_01B0CE4C;
-            msg.part.heap = &D_01B0CE20;
-            msg.part.idx = 0;
-            func_01B0AA80(&msg.part);
-
-            msg.mot.obj = &D_01B023C0[eff->index];
-            msg.mot.parent = &D_01B008B8;
-            msg.mot.transform = xf;
-            msg.mot.data = D_01B00600;
-            msg.mot.resource = D_01B004D8;
-            msg.mot.mode = 0;
-            func_01B0A210(&msg.mot);
-
-            msg.p[0] = &D_01B023C0[eff->index];
-            msg.p[1] = 0;
-            func_01B0A1D8(&msg);
+            ego_part_init(ppp, &g_effect_root, xf, g_particle_cfg, &g_particle_heap_mgr, 0);
+            ego_se_init(&g_target_ses[eff->index], &g_scene_root, xf, &g_root_pos, g_effect_oef2, 0);
+            ego_se_start(&g_target_ses[eff->index], 0);
 
             eff->index++;
             if (eff->index >= grp->count) {
@@ -159,11 +125,7 @@ void jinx_scene_task(EgoGroupCallback *arg)
         }
         break;
     case 10000:
-        {
-            void *end_msg[1];
-            end_msg[0] = arg->task;
-            EgoListItm_unlink(end_msg);
-        }
+        ego_task_unlink(arg->task);
         break;
     }
     eff->frame++;

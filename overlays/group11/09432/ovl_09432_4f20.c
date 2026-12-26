@@ -1,391 +1,184 @@
-#include "common.h"
+/* Effect 09432: event scene of one actor that the event script has placed. The actor plays its motions while it
+ * sinks, then rises, drifts away and turns; sparks appear at random places around it, the first ones with screen
+ * flashes. Three more particle effects follow, one with another flash, and then the actor fades out in 60 frames.
+ * This main task starts the three smaller tasks and ends when they have ended. No command record names this effect. */
+#include "ego_spark.h"
 #include "ovl_resident.h"
-#include "externs.h"
 
-struct Chr;
+/* Steps of the scene, in the order in which they run. */
+enum SparkDeathStep {
+    SPARK_DEATH_SETUP = 0,
+    SPARK_DEATH_WAIT = 20,
+    SPARK_DEATH_START_GLOW = 10,
+    SPARK_DEATH_START_BLAST = 11,
+    SPARK_DEATH_START_SMOKE = 12,
+    SPARK_DEATH_WAIT_FADE = 30,
+    SPARK_DEATH_FADE_ACTOR = 31,
+    SPARK_DEATH_STOP_TASKS = 32,
+    SPARK_DEATH_END = 10000
+};
 
-typedef struct {
-    u8 pad00[0x18];
-    u32 state18;
-    int timer1C;
-    u8 sub20[0x18];
-    u32 w38;
-    u8 pad3C[0x2274];
-    u8 sub22B0[0x18];
-    u32 w22C8;
-    u8 pad22CC[0x08];
-    u8 sub22D4[0x18];
-    u32 w22EC;
-    u8 pad22F0[0x20];
-    u8 sub2310[0x58];
-    struct Chr *w2368;
-    u8 pad236C[0x14];
-    int w2380;
-    u8 pad2384[0x2C];
-    u8 sub23B0[0x20];
-    u8 sub23D0[0x10];
-    u8 sub23E0[0x20];
-    u8 sub2400[0x10];
-    u8 sub2410[0x20];
-    float f2430;
-    float f2434;
-    float f2438;
-    float f243C;
-    u8 sub2440[0x20];
-    u8 sub2460[0x0C];
-    float f246C;
-    u8 sub2470[0x20];
-    u8 sub2490[0x10];
-    u8 sub24A0[0x20];
-    float f24C0;
-    float f24C4;
-    float f24C8;
-    float f24CC;
-    u8 sub24D0[0x20];
-    float f24F0;
-    float f24F4;
-    float f24F8;
-    float f24FC;
-    u8 sub2500[0x150];
-    u8 sub2650[0x150];
-    u8 sub27A0[0x140];
-    void *p28E0;
-    u8 pad28E4[0x0C];
-    u8 sub28F0[0x140];
-    void *p2A30;
-    u8 pad2A34[0x0C];
-    u8 sub2A40[0x100];
-    u8 sub2B40[0x100];
-    u8 sub2C40[0x100];
-    u8 sub2D40[0x20];
-    u8 sub2D60[0x10];
-    float f2D70;
-    float f2D74;
-    float f2D78;
-    u8 pad2D7C[0x14];
-    u8 sub2D90[0x20];
-    float f2DB0;
-    float f2DB4;
-    float f2DB8;
-    float f2DBC;
-    float f2DC0;
-    float f2DC4;
-    float f2DC8;
-    float f2DCC;
-} State4F20;
+typedef struct SparkDeathScene {
+    EgoTask task;
+    u32 state;                  /* 0x0018 */
+    int timer;                  /* 0x001C */
+    EgoSparkShower shower;      /* 0x0020 */
+    EgoActorMotion motion;      /* 0x22B0 */
+    EgoRiseAndDrift drift;      /* 0x22D4 */
+    u8 pad2304[0x0C];
+    EgoChr chr;                 /* 0x2310 */
+    EgoIVec chrAngle;           /* 0x23B0 */
+    EgoVec blastPosition;       /* 0x23E0 */
+    EgoVec blastScale;          /* 0x2410 */
+    EgoVec chrPosition;         /* 0x2440 */
+    EgoVec chrScale;            /* 0x2470 */
+    EgoVec smokeScale;          /* 0x24A0 */
+    EgoVec glowScale;           /* 0x24D0 */
+    EgoStdMat blastTransform;   /* 0x2500 */
+    EgoStdMat chrTransform;     /* 0x2650 */
+    EgoStdMat smokeTransform;   /* 0x27A0 */
+    EgoStdMat glowTransform;    /* 0x28F0 */
+    EgoNdPart blast;            /* 0x2A40 */
+    EgoNdPart glow;             /* 0x2B40 */
+    EgoNdPart smoke;            /* 0x2C40 */
+    SceneTranslation center;    /* 0x2D40 */
+    ColorTransition flash;      /* 0x2D90 */
+} SparkDeathScene;
 
-typedef struct {
-    u32 w00;
-    State4F20 *st;
-} Ctx4F20;
-
-extern void *D_01B0FA7C;
 
 extern s32 Ch_EffectGetEffectLevel(struct Chr *chr);
 extern void Ch_EffectSetEffectLevel(struct Chr *, int);
-extern void ego_rise_and_drift_start(void *, void *);
-extern void ego_spark_shower_start(void *, void *);
-extern void ego_actor_motion_start(void *, void *);
-extern void func_01B066A0(void *);
-extern void func_01B06898(void *);
-extern void func_01B06A20(void *);
-extern void func_01B06BE0(void *);
-extern void func_01B06F28(void *);
-extern void func_01B06F98(void *);
-extern void func_01B07038(void *);
-extern void func_01B07140(void *);
-extern void func_01B0A208(void *);
-extern void func_01B0A8A0(void *);
+extern void ego_spark_shower_start(EgoSparkShower *, EgoChr *);
+extern void ego_actor_motion_start(EgoActorMotion *, EgoChr *);
 
-void ego_spark_death_scene_task(Ctx4F20 *a0)
+void ego_spark_death_scene_task(EgoTaskCall *call)
 {
-    State4F20 *st = a0->st;
-    union {
-        struct {
-            void *p00;
-            void *p04;
-            int w08;
-            u8 b0C;
-        } s00b;
-        struct {
-            void *p00;
-            float f04;
-            int w08;
-        } s00f;
-        struct {
-            void *p00;
-            void *p04;
-            void *p08;
-            void *p0C;
-            void *p10;
-            void *p14;
-        } s00;
-        struct {
-            u8 pad[0x10];
-            void *p00;
-            void *p04;
-            void *p08;
-            void *p0C;
-            void *p10;
-            void *p14;
-        } s10;
-    } u00;
-    void *arg30;
-    void *arg34;
-    u32 arg38;
+    SparkDeathScene *scene = call->context;
 
 retry:
-    switch (st->state18) {
-    case 0:
-        {
-            u8 *p2310 = st->sub2310;
-            u8 *p2440 = st->sub2440;
-            u8 *p23b0 = st->sub23B0;
-            u8 *p2470 = st->sub2470;
-            u8 *p2650 = st->sub2650;
-            int one = 1;
+    switch (scene->state) {
+    case SPARK_DEATH_SETUP:
+        ego_chr_init(&scene->chr, &g_scene_root, 20, 1);
+        scene->chr.i70 = 1;
+        ego_vec_init(&scene->chrPosition, &g_scene_root);
+        ego_chr_get_pos(&scene->chr, &scene->chrPosition.v);
+        scene->chrPosition.v.w = 1.0f;
+        ego_ivec_init(&scene->chrAngle, &g_scene_root);
+        ego_chr_get_yaw16(&scene->chr, &scene->chrAngle.v);
+        ego_vec_init(&scene->chrScale, &g_scene_root);
+        ego_chr_get_scale(&scene->chr, &scene->chrScale.v);
+        ego_std_mat_init(&scene->chrTransform, &g_scene_root, &g_root_mat, &scene->chrPosition, &scene->chrAngle,
+                         &scene->chrScale);
 
-            u00.s00b.p00 = p2310;
-            u00.s00b.p04 = D_01B00B68;
-            u00.s00b.w08 = 20;
-            u00.s00b.b0C = one;
-            func_01B06F98(&u00);
+        ego_rt_pos2_init(&scene->center, &g_scene_root, &scene->chrTransform);
+        scene->center.translation[0] = 2000.0f;
+        scene->center.translation[1] = 10000.0f;
+        scene->center.translation[2] = 15000.0f;
+        ego_chr_set_org_mtx(&scene->chr, &scene->chrTransform);
+        Ch_EffectSetEffectLevel((Chr *)scene->chr.chr, Ch_EffectGetEffectLevel((Chr *)scene->chr.chr) & ~0x10);
 
-            st->w2380 = one;
+        ego_actor_motion_start(&scene->motion, &scene->chr);
+        ego_spark_shower_start(&scene->shower, &scene->chr);
+        ego_rise_and_drift_start(&scene->drift, &scene->chrTransform);
 
-            u00.s00.p00 = p2440;
-            u00.s00.p04 = D_01B00B68;
-            func_01B09D38(&u00);
+        scene->state = SPARK_DEATH_WAIT;
+        scene->timer = 30;
+        goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-            u00.s00.p00 = p2310;
-            u00.s00.p04 = st->sub2460;
-            func_01B06BE0(&u00);
-
-            u00.s00.p00 = p23b0;
-            st->f246C = 1.0f;
-            u00.s00.p04 = D_01B00B68;
-            func_01B0A8A0(&u00);
-
-            u00.s00.p00 = p2310;
-            u00.s00.p04 = st->sub23D0;
-            func_01B06F28(&u00);
-
-            u00.s00.p00 = p2470;
-            u00.s00.p04 = D_01B00B68;
-            func_01B09D38(&u00);
-
-            u00.s00.p00 = p2310;
-            u00.s00.p04 = st->sub2490;
-            func_01B066A0(&u00);
-
-            {
-                void **q = (void **)&u00.s10.p00;
-                u00.s10.p00 = p2650;
-                q[2] = D_01B00940;
-                u00.s10.p0C = p2440;
-                u00.s10.p10 = p23b0;
-                u00.s10.p14 = p2470;
-                q[1] = D_01B00B68;
-                func_01B0B558(q);
-            }
-
-            u00.s00.p00 = st->sub2D40;
-            u00.s00.p04 = D_01B00B68;
-            u00.s00.p08 = p2650;
-            func_01B0A208(&u00);
-
-            st->f2D70 = 2000.0f;
-            st->f2D74 = 10000.0f;
-            st->f2D78 = 15000.0f;
-
-            u00.s00.p00 = p2310;
-            u00.s00.p04 = p2650;
-            func_01B06898(&u00);
-
-            Ch_EffectSetEffectLevel(st->w2368, Ch_EffectGetEffectLevel(st->w2368) & ~0x10);
-            ego_actor_motion_start(st->sub22B0, p2310);
-            ego_spark_shower_start(st->sub20, p2310);
-            ego_rise_and_drift_start(st->sub22D4, p2650);
-
-            st->state18 = 20;
-            st->timer1C = 30;
-            goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+    case SPARK_DEATH_WAIT:
+        if (scene->timer <= 0) {
+            scene->timer = 135;
+            scene->state = SPARK_DEATH_START_GLOW;
+            goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case 20:
-        if (st->timer1C <= 0) {
-            st->timer1C = 135;
-            st->state18 = 10;
-            goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+    case SPARK_DEATH_START_GLOW:
+        if (scene->timer <= 0) {
+            ego_vec_init(&scene->glowScale, &g_scene_root);
+            scene->glowScale.v.z = scene->glowScale.v.y = scene->glowScale.v.x = 1.0f;
+            scene->glowScale.v.w = 2.0f;
+            ego_std_mat_init(&scene->glowTransform, &g_scene_root, &g_root_mat, &scene->center.node, &g_root_rot,
+                             &scene->glowScale);
+            ego_part_init(&scene->glow, &g_effect_root, &scene->glowTransform, g_particle_cfg, &g_particle_heap_mgr,
+                          SPARK_DEATH_PARTICLE_GLOW);
+
+            scene->timer = 65;
+            scene->state++;
         }
         break;
 
-    case 10:
-        if (st->timer1C <= 0) {
-            u8 *p24d0 = st->sub24D0;
-            u8 *p28f0 = st->sub28F0;
+    case SPARK_DEATH_START_BLAST:
+        if (scene->timer == 0) {
+            ego_vec_init(&scene->blastPosition, &g_scene_root);
+            sceVu0CopyVector(&scene->blastPosition.v, &scene->center.node.v);
+            ego_vec_init(&scene->blastScale, &g_scene_root);
+            scene->blastScale.v.z = scene->blastScale.v.y = scene->blastScale.v.x = 1.0f;
+            scene->blastScale.v.w = 0.48999998f;
+            ego_std_mat_init(&scene->blastTransform, &g_scene_root, &g_root_mat, &scene->blastPosition, &g_root_rot,
+                             &scene->blastScale);
+            ego_part_init(&scene->blast, &g_effect_root, &scene->blastTransform, g_particle_cfg, &g_particle_heap_mgr,
+                          SPARK_DEATH_PARTICLE_BLAST);
 
-            u00.s00.p00 = p24d0;
-            u00.s00.p04 = D_01B00B68;
-            func_01B09D38(&u00);
+            ego_flash_init(&scene->flash, &g_effect_root);
+            scene->flash.current.r = scene->flash.current.g = scene->flash.current.b = 96.0f;
+            scene->flash.current.a = 128.0f;
+            scene->flash.target.r = scene->flash.target.g = scene->flash.target.b = 0.0f;
+            scene->flash.target.a = 128.0f;
+            ego_flash_start_fade_and_detach(&scene->flash, 0.025f, 1);
 
-            st->f24F8 = 1.0f;
-            st->f24FC = 2.0f;
-
-            u00.s00.p04 = D_01B00B68;
-            u00.s00.p08 = D_01B00940;
-            u00.s00.p0C = st->sub2D40;
-            u00.s00.p10 = D_01B00910;
-            u00.s00.p14 = p24d0;
-            st->f24F4 = 1.0f;
-            st->f24F0 = 1.0f;
-            u00.s00.p00 = p28f0;
-            func_01B0B558(&u00);
-
-            u00.s00.p00 = st->sub2B40;
-            u00.s00.p04 = D_01B00B88;
-            u00.s00.p08 = p28f0;
-            u00.s00.p0C = D_01B0FA7C;
-            u00.s00.p10 = D_01B0FA50;
-            u00.s00.p14 = (void *)2;
-            func_01B0D6B8(&u00);
-
-            st->timer1C = 65;
-            st->state18++;
+            Ch_EffectSetEffectLevel((Chr *)scene->chr.chr, 0);
+            scene->timer = 10;
+            scene->state++;
         }
         break;
 
-    case 11:
-        if (st->timer1C == 0) {
-            u8 *p23e0 = st->sub23E0;
-            u8 *p2410 = st->sub2410;
-            u8 *p2500 = st->sub2500;
-            u8 *p2d90 = st->sub2D90;
+    case SPARK_DEATH_START_SMOKE:
+        if (scene->timer <= 0) {
+            ego_vec_init(&scene->smokeScale, &g_scene_root);
+            scene->smokeScale.v.z = scene->smokeScale.v.y = scene->smokeScale.v.x = 1.0f;
+            scene->smokeScale.v.w = 0.28f;
+            ego_std_mat_init(&scene->smokeTransform, &g_scene_root, &g_root_mat, &scene->center.node, &g_root_rot,
+                             &scene->smokeScale);
+            ego_part_init(&scene->smoke, &g_effect_root, &scene->smokeTransform, g_particle_cfg, &g_particle_heap_mgr,
+                          SPARK_DEATH_PARTICLE_SMOKE);
 
-            u00.s00.p00 = p23e0;
-            u00.s00.p04 = D_01B00B68;
-            func_01B09D38(&u00);
-
-            sceVu0CopyVector(st->sub2400, st->sub2D60);
-
-            u00.s00.p00 = p2410;
-            u00.s00.p04 = D_01B00B68;
-            func_01B09D38(&u00);
-
-            st->f2438 = 1.0f;
-            st->f243C = 0.48999998f;
-
-            u00.s00.p04 = D_01B00B68;
-            u00.s00.p08 = D_01B00940;
-            u00.s00.p0C = p23e0;
-            u00.s00.p10 = D_01B00910;
-            u00.s00.p14 = p2410;
-            st->f2434 = 1.0f;
-            st->f2430 = 1.0f;
-            u00.s00.p00 = p2500;
-            func_01B0B558(&u00);
-
-            u00.s00.p00 = st->sub2A40;
-            u00.s00.p04 = D_01B00B88;
-            u00.s00.p08 = p2500;
-            u00.s00.p0C = D_01B0FA7C;
-            u00.s00.p10 = D_01B0FA50;
-            u00.s00.p14 = (void *)3;
-            func_01B0D6B8(&u00);
-
-            u00.s00.p00 = p2d90;
-            u00.s00.p04 = D_01B00B88;
-            EgoFlash_init(&u00);
-
-            st->f2DB0 = st->f2DB4 = st->f2DB8 = 96.0f;
-            st->f2DBC = 128.0f;
-            st->f2DC0 = st->f2DC4 = st->f2DC8 = 0.0f;
-            st->f2DCC = 128.0f;
-
-            u00.s00f.p00 = p2d90;
-            u00.s00f.f04 = 0.025f;
-            u00.s00f.w08 = 1;
-            EgoFlash_start_fade_and_detach(&u00);
-
-            Ch_EffectSetEffectLevel(st->w2368, 0);
-            st->timer1C = 10;
-            st->state18++;
+            scene->state = SPARK_DEATH_WAIT_FADE;
+            goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case 12:
-        if (st->timer1C <= 0) {
-            u8 *p24a0 = st->sub24A0;
-            u8 *p27a0 = st->sub27A0;
-
-            u00.s00.p00 = p24a0;
-            u00.s00.p04 = D_01B00B68;
-            func_01B09D38(&u00);
-
-            st->f24C8 = 1.0f;
-            st->f24CC = 0.28f;
-
-            u00.s00.p04 = D_01B00B68;
-            u00.s00.p08 = D_01B00940;
-            u00.s00.p0C = st->sub2D40;
-            u00.s00.p10 = D_01B00910;
-            u00.s00.p14 = p24a0;
-            st->f24C4 = 1.0f;
-            st->f24C0 = 1.0f;
-            u00.s00.p00 = p27a0;
-            func_01B0B558(&u00);
-
-            u00.s00.p00 = st->sub2C40;
-            u00.s00.p04 = D_01B00B88;
-            u00.s00.p08 = p27a0;
-            u00.s00.p0C = D_01B0FA7C;
-            u00.s00.p10 = D_01B0FA50;
-            u00.s00.p14 = (void *)1;
-            func_01B0D6B8(&u00);
-
-            st->state18 = 30;
-            goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+    case SPARK_DEATH_WAIT_FADE:
+        scene->state = SPARK_DEATH_FADE_ACTOR;
+        scene->timer = 100;
+    case SPARK_DEATH_FADE_ACTOR:
+        if (scene->timer <= 0) {
+            ego_chr_set_transparent(&scene->chr, 0.0f, 60);
+            scene->timer = 90;
+            scene->state++;
         }
         break;
 
-    case 30:
-        st->state18 = 31;
-        st->timer1C = 100;
-    case 31:
-        if (st->timer1C <= 0) {
-            u00.s00.p00 = st->sub2310;
-            u00.s00.p04 = 0;
-            u00.s00.p08 = (void *)60;
-            func_01B06A20(&u00);
-            st->timer1C = 90;
-            st->state18++;
+    case SPARK_DEATH_STOP_TASKS:
+        if (scene->timer <= 0) {
+            scene->shower.state = EGO_SPARK_SHOWER_END;
+            scene->drift.state = EGO_DRIFT_END;
+            sceVu0CopyVector(&scene->blastPosition.v, &scene->center.node.v);
+            scene->state = SPARK_DEATH_END;
+            scene->glowTransform.n0 = &scene->blastPosition;
+            scene->smokeTransform.n0 = &scene->blastPosition;
+            goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case 32:
-        if (st->timer1C <= 0) {
-            st->w38 = 10000;
-            st->w22EC = 10000;
-            sceVu0CopyVector(st->sub2400, st->sub2D60);
-            st->state18 = 10000;
-            st->p2A30 = st->sub23E0;
-            st->p28E0 = st->sub23E0;
-            goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
-        }
-        break;
-
-    case 10000:
-        if (st->w22C8 == 20000 && st->w38 == 20000 && st->w22EC == 20000) {
-            arg30 = st->sub2310;
-            func_01B07140(&arg30);
-            arg34 = st->sub2310;
-            func_01B07038(&arg34);
-            arg38 = a0->w00;
-            EgoListItm_unlink(&arg38);
+    case SPARK_DEATH_END:
+        if (scene->motion.state == EGO_SPARK_FINISHED && scene->shower.state == EGO_SPARK_FINISHED && scene->drift.state == EGO_SPARK_FINISHED) {
+            ego_chr_detach(&scene->chr);
+            ego_chr_restore(&scene->chr);
+            ego_task_unlink(call->task);
         }
         break;
     }
 
-    st->timer1C--;
+    scene->timer--;
 }

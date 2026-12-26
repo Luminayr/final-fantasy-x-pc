@@ -1,12 +1,17 @@
 /* tu_127 0x17a1b8-0x17a9c0: low; unk_17A1B8 (config/tu_map.tsv) */
+/* Small helpers of the map code: string functions, an 8x8 ASCII font for the debug text printer of yi_1787E8.c, and
+ * debug functions. The path splitter is used when a map is loaded from files by name, the lower case function by the
+ * RSD model reader. The debug functions, which dump the VU1 data and program memory to the console and draw a 512x416
+ * picture as a small sprite, have no caller. */
 #include "common.h"
+#include "ffx/gs_regs.h"
 #include "ffx/yi_map.h"
 #include "ffx/atel_movie.h"
 #include "ffx/menu_caption.h"
 #include "ffx/yi_snd_req.h"
 
-char *func_002F0458(char *s, int c);
-char *func_002F0DD0(char *s, int c);
+char *strchr(char *s, int c);
+char *strrchr(char *s, int c);
 
 
 void yiDumpVu1Mem(void)
@@ -14,14 +19,14 @@ void yiDumpVu1Mem(void)
     u32 *p = (u32 *)EE_ADDR(0x1100C000);
     u32 i;
 
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     sceGsSyncV(0);
     for (i = 0; i < 0x400; i++) {
-        func_002EF240(g_YiDumpVu1AddrFmt, i, i);
-        func_002EF240(g_YiDumpVu1WordFmt, *p++);
-        func_002EF240(g_YiDumpVu1WordFmt, *p++);
-        func_002EF240(g_YiDumpVu1WordFmt, *p++);
-        func_002EF240(g_YiDumpVu1LastWordFmt, *p++);
+        printf(g_YiDumpVu1AddrFmt, i, i);
+        printf(g_YiDumpVu1WordFmt, *p++);
+        printf(g_YiDumpVu1WordFmt, *p++);
+        printf(g_YiDumpVu1WordFmt, *p++);
+        printf(g_YiDumpVu1LastWordFmt, *p++);
         if ((i & 0xF) == 0) {
             sceGsSyncV(0);
         }
@@ -33,12 +38,12 @@ void yiDumpVu1Code(void)
     u32 *p = (u32 *)EE_ADDR(0x11008000);
     u32 i;
 
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     sceGsSyncV(0);
     for (i = 0; i < 0x800; i++) {
-        func_002EF240(g_YiDumpVu1AddrFmt, i, i);
-        func_002EF240(g_YiDumpVu1WordFmt, *p++);
-        func_002EF240(g_YiDumpVu1CodeFmt, *p++);
+        printf(g_YiDumpVu1AddrFmt, i, i);
+        printf(g_YiDumpVu1WordFmt, *p++);
+        printf(g_YiDumpVu1CodeFmt, *p++);
         if ((i & 0xF) == 0) {
             sceGsSyncV(0);
         }
@@ -70,19 +75,19 @@ void yiDrawCaptureThumbnail(void)
     p1 = &pkt[4];
     p1[0] = 0x20000;
     p1[1] = 0;
-    p1[2] = 0x47;
+    p1[2] = GS_REG_TEST_1;
     p1[3] = 0;
 
     p2 = &pkt[8];
     p2[0] = 0x64221A00;
     p2[3] = 0;
-    p2[2] = 6;
+    p2[2] = GS_REG_TEX0_1;
     p2[1] = 0x60100006;
 
     p3 = &pkt[12];
     p3[0] = 0x80000A;
     p3[3] = 0;
-    p3[2] = 8;
+    p3[2] = GS_REG_CLAMP_1;
     p3[1] = 0x800;
 
     p4 = &pkt[16];
@@ -215,9 +220,9 @@ void yiSplitPath(char *path, char *dir, char *base, char *ext)
     char *dot;
     char saved;
 
-    sep = func_002F0DD0(path, '/');
+    sep = strrchr(path, '/');
     if (sep == 0) {
-        sep = func_002F0458(path, ':');
+        sep = strchr(path, ':');
     }
     if (sep == 0) {
         sep = path;
@@ -229,14 +234,14 @@ void yiSplitPath(char *path, char *dir, char *base, char *ext)
         if (dir != 0) {
             saved = *sep;
             *sep = 0;
-            func_002F072C(dir, path);
+            strcpy(dir, path);
             *sep = saved;
         }
     }
-    dot = func_002F0DD0(sep, '.');
+    dot = strrchr(sep, '.');
     if (dot == 0) {
         if (base != 0) {
-            func_002F072C(base, sep);
+            strcpy(base, sep);
         }
         if (ext != 0) {
             *ext = 0;
@@ -244,11 +249,11 @@ void yiSplitPath(char *path, char *dir, char *base, char *ext)
     } else {
         *dot = 0;
         if (base != 0) {
-            func_002F072C(base, sep);
+            strcpy(base, sep);
         }
         *dot = '.';
         if (ext != 0) {
-            func_002F072C(ext, dot);
+            strcpy(ext, dot);
         }
     }
 }
@@ -256,7 +261,7 @@ void yiSplitPath(char *path, char *dir, char *base, char *ext)
 void yiStrToLower(char *s)
 {
     while (*s != 0) {
-        *s = func_002F2110(*s);
+        *s = tolower(*s);
         s++;
     }
 }
@@ -264,7 +269,7 @@ void yiStrToLower(char *s)
 void yiStrToUpper(char *s)
 {
     while (*s != 0) {
-        *s = func_002F2130(*s);
+        *s = toupper(*s);
         s++;
     }
 }

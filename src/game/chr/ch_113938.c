@@ -1,4 +1,8 @@
 /* tu_020 0x113938-0x113ff8: low; ~Ch (config/tu_map.tsv) */
+/* Builds the effect packet of a character model: a list of its triangles with vertex and normal numbers and texture
+ * coordinates, grouped by texture and material, for the particle effects in opu_2A6FE8.c. The build runs twice,
+ * started in ch_10AD70.c: first without a buffer, to count the size and the polygons, then with a buffer, to write
+ * the data. Ch_EffectPacketStoreStrip in sg_10DE98.c feeds it triangles from strips. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -26,52 +30,39 @@ void Ch_EffectPacketStoreTexAttr(s16 v)
     Ch_EffectTexAttr = v;
 }
 
-typedef struct G0Slot16 {
-    s8 b0;
-    s8 b1;
-    s16 h2;
-    s32 w4;
-    s32 w8;
-    s32 wC;
-} G0Slot16; /* DEBT(NAME) */
-
+/* The header behind the last group: type -1, as at the end of an OMD model. */
 void Ch_EffectPacketStoreEND(void)
 {
-    G0Slot16 *s = (G0Slot16 *)g_EffectPacketWritePtr;
+    OmdPrimH *end = (OmdPrimH *)g_EffectPacketWritePtr;
 
-    if (s != 0) {
-        s->b0 = 0;
-        s->b1 = -1;
-        s->wC = 0;
-        DISC_SET(void, s->w8, 0);
-        s->h2 = 0;
+    if (end != 0) {
+        end->flag = 0;
+        end->ptype = -1;
+        end->tex0.words[1] = 0;
+        DISC_SET(void, end->tex0.words[0], 0);
+        end->pc = 0;
         g_EffectPacketWritePtr += 0x10;
     } else {
         g_EffectPacketSize += 0x10;
     }
 }
 
+/* Header of a group of triangles with the same texture and material: an OmdPrimH with a color, then ALPHA_1. */
 typedef struct {
-    u8 b00;
-    u8 b01;
-    u16 h02;
-    u8 b04;
-    u8 b05;
-    u8 b06;
-    u8 b07;
-    u32 w08;
-    u32 w0C;
-    u8 b10;
-    u8 b11;
+    u8 flag;
+    u8 type;
+    u16 count;
+    u8 color[4];
+    u32 tex0[2];
+    u8 alpha, alphaFix;         /* 0x10 */
     u8 pad12[0xE];
 } EffectPolyHdr;
-
 
 typedef struct {
     u16 v0;
     u16 v1;
     u16 v2;
-    u16 h06;
+    u16 pad06;
     u16 u0;
     u16 t0;
     u16 u1;
@@ -105,25 +96,25 @@ void Ch_EffectPacketStorePoly(EffectVtx *a0, EffectVtx *a1, EffectVtx *a2, int u
         g_EffectPacketPrevPrg = g_EffectPacketPrg;
         Ch_EffectPrevTexAttr = Ch_EffectTexAttr;
         if (g_EffectPacketWritePtr != 0) {
-            g_EffectPacketTexInfo = D_003036A8 != 0 ? D_003036A8 + g_EffectPacketTexIdx : 0;
+            g_EffectPacketTexInfo = g_ChrCurTextureLinks != 0 ? g_ChrCurTextureLinks + g_EffectPacketTexIdx : 0;
             g_EffectPolyHdr = (EffectPolyHdr *)g_EffectPacketWritePtr;
-            g_EffectPolyHdr->b00 = 0;
-            g_EffectPolyHdr->h02 = 0;
-            g_EffectPolyHdr->b01 = 0x10;
-            g_EffectPolyHdr->b04 = 0xC0;
-            g_EffectPolyHdr->b05 = 0xC0;
-            g_EffectPolyHdr->b06 = 0xC0;
-            g_EffectPolyHdr->b07 = 0x7F;
+            g_EffectPolyHdr->flag = 0;
+            g_EffectPolyHdr->count = 0;
+            g_EffectPolyHdr->type = 0x10;
+            g_EffectPolyHdr->color[0] = 0xC0;
+            g_EffectPolyHdr->color[1] = 0xC0;
+            g_EffectPolyHdr->color[2] = 0xC0;
+            g_EffectPolyHdr->color[3] = 0x7F;
             if (g_EffectPacketTexInfo != 0) {
-                g_EffectPolyHdr->w08 = g_EffectPacketTexInfo->tex0.words[0];
-                g_EffectPolyHdr->w0C = g_EffectPacketTexInfo->tex0.words[1];
-                g_EffectPolyHdr->b10 = g_EffectPacketTexInfo->b11;
-                g_EffectPolyHdr->b11 = g_EffectPacketTexInfo->b12;
+                g_EffectPolyHdr->tex0[0] = g_EffectPacketTexInfo->tex0.words[0];
+                g_EffectPolyHdr->tex0[1] = g_EffectPacketTexInfo->tex0.words[1];
+                g_EffectPolyHdr->alpha = g_EffectPacketTexInfo->alphaMode;
+                g_EffectPolyHdr->alphaFix = g_EffectPacketTexInfo->alphaFix;
             } else {
-                g_EffectPolyHdr->w0C = 0;
-                g_EffectPolyHdr->w08 = 0;
-                g_EffectPolyHdr->b10 = 0x44;
-                g_EffectPolyHdr->b11 = 0x80;
+                g_EffectPolyHdr->tex0[1] = 0;
+                g_EffectPolyHdr->tex0[0] = 0;
+                g_EffectPolyHdr->alpha = 0x44;
+                g_EffectPolyHdr->alphaFix = 0x80;
             }
             g_EffectPacketWritePtr += 0x20;
         } else {
@@ -133,7 +124,7 @@ void Ch_EffectPacketStorePoly(EffectVtx *a0, EffectVtx *a1, EffectVtx *a2, int u
     if (g_EffectPacketWritePtr != 0) {
         EffectPolyEnt *e = (EffectPolyEnt *)g_EffectPacketWritePtr;
 
-        e->h06 = 0;
+        e->pad06 = 0;
         e->v0 = a0->v;
         e->v1 = a1->v;
         e->v2 = a2->v;
@@ -150,7 +141,7 @@ void Ch_EffectPacketStorePoly(EffectVtx *a0, EffectVtx *a1, EffectVtx *a2, int u
             e->t2 = (s32)((a2->t * 4096.0f) / (tex->height * 16.0f));
         }
         g_EffectPacketWritePtr += 0x1C;
-        g_EffectPolyHdr->h02++;
+        g_EffectPolyHdr->count++;
     } else {
         g_EffectPacketSize += 0x1C;
         g_EffectPacketMaxVtx = EFF_MAX(EFF_MAX(EFF_MAX(a0->v, a1->v), a2->v), g_EffectPacketMaxVtx);

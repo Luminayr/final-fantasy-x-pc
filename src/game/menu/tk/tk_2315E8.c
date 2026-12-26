@@ -1,13 +1,31 @@
 /* tu_257 0x2315e8-0x232c88: medium; ~Tk (config/tu_map.tsv) */
+/* Customize screen of the main menu: adds an ability to a weapon or armor and pays with items. The first window lists
+ * the owned gear, the second the abilities for the chosen piece with the items they need. Gear whose last ability
+ * slot is taken, or that is flagged as unchangeable, is refused with a message. After the change the gear gets its
+ * new name, and both names are shown if they differ. */
 #include "common.h"
 #include "ffx/menu_aeon.h"
 #include "ffx/menu_tk_ui_ext.h"
 #include "ffx/particle_entry.h"
 #include "ffx/particle_tables.h"
 #include "ffx/tk_sprite.h"
+#include "ffx/menu_screens.h"
+#include "ffx/message_codes.h"
+#include "ffx/menu_texts.h"
 #include "ffx/menu_tk_ext.h"
 #include "ffx/menu_popup.h"
+#include "ffx/menu_layout.h"
+#include "ffx/menu_draw.h"
 
+extern char g_TkMenuKaizouCloseMsg[];
+extern char g_TkMenuKaizouSelCounterFmt[];
+extern char g_TkMenuKaizouOkCancelMsg[];
+extern char g_TkMenuKaizouSndMsg[];
+extern char g_TkMenuKaizouNameBufA[];
+extern char g_TkMenuKaizouNameBufB[];
+void MenuKaizou_OpenListWindow(int index);
+void MenuKaizou_RestartItemList(void);
+void TkMenuKaizouCloseWindow2(void);
 
 void TkMenuKaizouLoadLayout(void)
 {
@@ -28,413 +46,407 @@ void TkMenuKaizouLoadLayout(void)
     TkMn2SeqGetPos(g_TkMenuKaizouSeqPosKsobiplt2, g_TkMenuKaizouWeaponTitlePos);
 }
 
-void MenuKaizou_AddAbility(SaveEquipment *r, int id) {
+void MenuKaizou_AddAbility(SaveEquipment *equipment, int id) {
     int i;
 
-    for (i = 0; i < r->slots; i++) {
-        u16 v = r->abilities[i];
+    for (i = 0; i < equipment->slots; i++) {
+        u16 ability = equipment->abilities[i];
 
-        if (v == 0 || v == 0xFF) {
-            r->abilities[i] = id;
+        if (ability == 0 || ability == MENU_ABILITY_NONE) {
+            equipment->abilities[i] = id;
             break;
         }
     }
     TkMsSetSaveParamAll();
 }
 
-void MenuKaizou_BuildItemList(int a0)
+void MenuKaizou_BuildItemList(int index)
 {
-    u8 *buf;
+    u8 *name;
 
-    TkMn2BuildItemList_thunk(5, (sptr)MsGetSaveWeapon(g_MenuKaizouWeaponList[a0], &buf));
+    TkMn2BuildItemList_thunk(TK_LIST_KAIZOU, (sptr)MsGetSaveWeapon(g_MenuKaizouWeaponList[index], &name));
 }
 
-int MenuEquip_IsSelectable(int id, int b)
+int MenuEquip_IsSelectable(int id, int viewOnly)
 {
-    u8 *buf[4];
-    SaveEquipment *p = MsGetSaveWeapon(id, buf);
+    u8 *name[4];
+    SaveEquipment *equipment = MsGetSaveWeapon(id, name);
 
-    if (p->occupied == 0) {
+    if (equipment->occupied == 0) {
         return 0;
     }
-    if ((p->flags >> 1) & 1) {
+    if ((equipment->flags >> EQUIPMENT_BIT_HIDDEN) & 1) {
         return 0;
     }
-    if (b != 0) {
+    if (viewOnly != 0) {
         return 1;
     }
-    if ((p->flags >> 2) & 1) {
+    if ((equipment->flags >> EQUIPMENT_BIT_LEGEND) & 1) {
         return 0;
     }
-    if ((p->flags >> 3) & 1) {
+    if ((equipment->flags >> EQUIPMENT_BIT_FIXED) & 1) {
         return 0;
     }
-    return TkMn2IsLastAbilitySlotFree(p);
+    return TkMn2IsLastAbilitySlotFree(equipment);
 }
 
-extern char g_TkMenuKaizouCloseMsg[];
-extern char g_TkMenuKaizouSelCounterFmt[];
-extern char g_TkMenuKaizouOkCancelMsg[];
-extern char g_TkMenuKaizouSndMsg[];
-extern char g_TkMenuKaizouNameBufA[];
-extern char g_TkMenuKaizouNameBufB[];
-void MenuKaizou_OpenListWindow(int a0);
-void MenuKaizou_RestartItemList(void);
-void TkMenuKaizouCloseWindow2(void);
+/* Steps of the window (MenuKaizou_Step), in order from 0: the equipment (LIST), then the ability for it (ITEMS) */
+enum {
+    KAIZOU_START, KAIZOU_RESTART, KAIZOU_LIST, KAIZOU_REFUSED, KAIZOU_REFUSED_WAIT, KAIZOU_ITEMS_OPEN, KAIZOU_ITEMS_RESTART,
+    KAIZOU_ITEMS, KAIZOU_ITEMS_CLOSE, KAIZOU_MESSAGE, KAIZOU_MESSAGE_WAIT, KAIZOU_ASK, KAIZOU_ANSWER, KAIZOU_DO
+};
 
-void UpdateGearCustomizationMenuState(Task *t)
+/* One step of the menu. A step that goes on at once calls the function again. */
+static inline void MenuKaizou_Step(Task *window, s32 *state, int step)
 {
-    union {
-        u8 *weaponBase;
-        u8 *prompt;
-    } scratch;
     u8 *name;
-    s32 *state;
-    int st;
 
-    EE_PROTO(int (*)(void), TkMn2CalcStatusBGRatio)();
-    state = &g_MenuKaizouState;
-    st = *state;
-loop:
-    switch (st) {
-    case 0:
-        *state = 2;
-        st = 2;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-    case 1:
-        TkMenuSetHelpMessage(TkMenuMainHelp(7));
-        TkMenuRestartSelFileWindow(t);
-        SET_ANGLE_I(-0x155);
-        *state = 2;
-        st = 2;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-    case 2:
-        EE_PROTO(int (*)(Task *), TkMenuCtrlSelFileWindow)(t);
-        if (t->selectionStep > 0) {
-            if (MenuEquip_IsSelectable(g_MenuKaizouWeaponList[t->selection], 0) != 0) {
-                PLAY_SE(0x80000001);
-                st = 5;
-                goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+    switch (step) {
+    case KAIZOU_START:
+        *state = KAIZOU_LIST;
+        MenuKaizou_Step(window, state, KAIZOU_LIST);
+        return;
+    case KAIZOU_RESTART:
+        TkMenuSetHelpMessage(TkMenuMainHelp(TK_OPTION_KAIZOU));
+        TkMenuRestartSelFileWindow(window);
+        TMn2SetStatusBGDiff(-MENU_RATIO_STEP(12));
+        *state = KAIZOU_LIST;
+        MenuKaizou_Step(window, state, KAIZOU_LIST);
+        return;
+    case KAIZOU_LIST:
+        /* EE_PROTO in this file: the original probably had no prototype here: the code keeps $v0 free for an int result. */
+        EE_PROTO(int (*)(Task *), TkMenuCtrlSelFileWindow)(window);
+        if (window->selectionStep > 0) {
+            u8 *message;
+
+            if (MenuEquip_IsSelectable(g_MenuKaizouWeaponList[window->selection], 0) != 0) {
+                PLAY_SE(MENU_SE_CURSOR);
+                MenuKaizou_Step(window, state, KAIZOU_ITEMS_OPEN);
+                return;
             } else {
-                SaveEquipment *p;
+                SaveEquipment *equipment;
 
-                PLAY_SE(0x80000003);
-                p = MsGetSaveWeapon(g_MenuKaizouWeaponList[t->selection], &scratch.weaponBase);
-                if (((p->flags >> 2) & 1) || ((p->flags >> 3) & 1)) {
-                    scratch.prompt = TOMenuGetSummonMes(0x1A);
+                PLAY_SE(MENU_SE_ERROR);
+                equipment = MsGetSaveWeapon(g_MenuKaizouWeaponList[window->selection], &message);
+                if (((equipment->flags >> EQUIPMENT_BIT_LEGEND) & 1) || ((equipment->flags >> EQUIPMENT_BIT_FIXED) & 1)) {
+                    message = TOMenuGetSummonMes(KAIZOU_TEXT_FIXED);
                 } else {
-                    scratch.prompt = TOMenuGetSummonMes(0x1B);
+                    message = TOMenuGetSummonMes(KAIZOU_TEXT_NO_SLOT);
                 }
-                TkMenuOpenSubCmdWindow(scratch.prompt, 0, 0);
+                TkMenuOpenSubCmdWindow(message, 0, 0);
                 TOMenuGetYesNoWindow()->layer = 4;
-                st = 3;
-                goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+                MenuKaizou_Step(window, state, KAIZOU_REFUSED);
+                return;
             }
         }
-        break;
-    case 3:
-        *state = 4;
-        break;
-    case 4: {
-        Task *yn = TOMenuGetYesNoWindow();
+        return;
+    case KAIZOU_REFUSED:
+        *state = KAIZOU_REFUSED_WAIT;
+        return;
+    case KAIZOU_REFUSED_WAIT: {
+        Task *yesNo = TOMenuGetYesNoWindow();
 
-        if (yn != 0 && yn->selectionStep != 0) {
+        if (yesNo != 0 && yesNo->selectionStep != 0) {
             EE_PROTO(int (*)(void), TOMenuCloseYesNoWindow)();
-            *state = 1;
+            *state = KAIZOU_RESTART;
         }
-        break;
+        return;
     }
-    case 5:
-        SET_ANGLE_I(0x155);
-        MenuKaizou_OpenListWindow(t->selection);
-        *state = 7;
-        break;
-    case 6:
+    case KAIZOU_ITEMS_OPEN:
+        TMn2SetStatusBGDiff(MENU_RATIO_STEP(12));
+        MenuKaizou_OpenListWindow(window->selection);
+        *state = KAIZOU_ITEMS;
+        return;
+    case KAIZOU_ITEMS_RESTART:
         MenuKaizou_RestartItemList();
-        MenuKaizou_BuildItemList(t->selection);
-        *state = 7;
-        break;
-    case 7:
+        MenuKaizou_BuildItemList(window->selection);
+        *state = KAIZOU_ITEMS;
+        return;
+    case KAIZOU_ITEMS:
         if (g_MenuKaizouItemWindow->selectionStep < 0) {
-            *state = 8;
-            break;
+            *state = KAIZOU_ITEMS_CLOSE;
+            return;
         }
         if (g_MenuKaizouItemWindow->selectionStep != 0) {
-            SysEntry *slot = SYS_TBL;
-            u8 *mes;
+            MenuListRow *row = SYS_TBL;
+            u8 *message;
 
-            slot += g_MenuKaizouItemWindow->selection;
-            EE_PROTO(int (*)(int, int, int), TkMn2SetMacroParam)(1, 0x35, slot->h0);
-            switch (slot->b2) {
-            case 0xB:
-                PLAY_SE(0x80000001);
-                st = 0xB;
-                goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-            case 0xE:
-                mes = TOMenuGetSummonMes(6);
+            row += g_MenuKaizouItemWindow->selection;
+            TkMn2SetMacroParam(1, MACRO_ARG_COMMAND, row->id);
+            switch (row->state) {
+            case TK_ROW_KAIZOU:
+                PLAY_SE(MENU_SE_CURSOR);
+                MenuKaizou_Step(window, state, KAIZOU_ASK);
+                return;
+            case TK_ROW_KAIZOU_TOO_FEW:
+                message = TOMenuGetSummonMes(SUMMON_TEXT_TOO_FEW_ITEMS);
                 break;
-            case 0xF:
-                mes = TOMenuGetSummonMes(0x1D);
+            case TK_ROW_KAIZOU_WEAKER:
+                message = TOMenuGetSummonMes(KAIZOU_TEXT_WEAKER);
                 break;
-            case 0x10:
-                mes = TOMenuGetSummonMes(0x1B);
+            case TK_ROW_KAIZOU_NO_SLOT:
+                message = TOMenuGetSummonMes(KAIZOU_TEXT_NO_SLOT);
                 break;
-            case 0xC:
-            case 0xD:
+            case TK_ROW_KAIZOU_PRESENT:
+            case TK_ROW_KAIZOU_13:
             default:
-                mes = TOMenuGetSummonMes(0x1C);
+                message = TOMenuGetSummonMes(KAIZOU_TEXT_PRESENT);
                 break;
             }
-            PLAY_SE(0x80000003);
-            TkMenuOpenSubCmdWindow(mes, 0, 0);
+            PLAY_SE(MENU_SE_ERROR);
+            TkMenuOpenSubCmdWindow(message, 0, 0);
             TOMenuGetYesNoWindow()->layer = 4;
-            st = 9;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            MenuKaizou_Step(window, state, KAIZOU_MESSAGE);
+            return;
         }
-        break;
-    case 8:
+        return;
+    case KAIZOU_ITEMS_CLOSE:
         TkMn2SeqStopScene(g_TkMenuKaizouSeqScene23);
         TkMenuKaizouCloseWindow2();
-        EE_PROTO(int (*)(void), TkMn2InitStatusBG)();
-        *state = 1;
-        break;
-    case 9:
-        *state = 0xA;
-        break;
-    case 0xA: {
-        Task *yn = TOMenuGetYesNoWindow();
+        TkMn2InitStatusBG();
+        *state = KAIZOU_RESTART;
+        return;
+    case KAIZOU_MESSAGE:
+        *state = KAIZOU_MESSAGE_WAIT;
+        return;
+    case KAIZOU_MESSAGE_WAIT: {
+        Task *yesNo = TOMenuGetYesNoWindow();
 
-        if (yn != 0 && yn->selectionStep != 0) {
+        if (yesNo != 0 && yesNo->selectionStep != 0) {
             EE_PROTO(int (*)(void), TOMenuCloseYesNoWindow)();
-            *state = 6;
+            *state = KAIZOU_ITEMS_RESTART;
         }
-        break;
+        return;
     }
-    case 0xB: {
-        u8 *m0 = TOMenuGetSummonMes(0x21);
-        u8 *m1 = TOMenuGetSummonMes(0xB);
-        u8 *m2 = TOMenuGetSummonMes(0xC);
-        Task *yn;
+    case KAIZOU_ASK: {
+        u8 *message = TOMenuGetSummonMes(KAIZOU_TEXT_ASK);
+        u8 *yes = TOMenuGetSummonMes(SUMMON_TEXT_YES);
+        u8 *no = TOMenuGetSummonMes(SUMMON_TEXT_NO);
+        Task *yesNo;
 
-        TkMenuOpenSubCmdWindow(m0, m1, m2);
-        yn = TOMenuGetYesNoWindow();
-        yn->layer = 4;
-        yn->playSound = 0;
-        *state = 0xC;
-        break;
+        TkMenuOpenSubCmdWindow(message, yes, no);
+        yesNo = TOMenuGetYesNoWindow();
+        yesNo->layer = 4;
+        yesNo->playSound = 0;
+        *state = KAIZOU_ANSWER;
+        return;
     }
-    case 0xC: {
-        Task *yn = TOMenuGetYesNoWindow();
+    case KAIZOU_ANSWER: {
+        Task *yesNo = TOMenuGetYesNoWindow();
 
-        if (yn->selectionStep < 0) {
-            func_002EF240(g_TkMenuKaizouCloseMsg);
-            func_002EF240(g_TkMenuKaizouSelCounterFmt, yn->selectionStep);
+        if (yesNo->selectionStep < 0) {
+            printf(g_TkMenuKaizouCloseMsg);
+            printf(g_TkMenuKaizouSelCounterFmt, yesNo->selectionStep);
             EE_PROTO(int (*)(void), TOMenuCloseYesNoWindow)();
-            *state = 6;
-        } else if (yn->selectionStep != 0) {
-            int sel;
+            *state = KAIZOU_ITEMS_RESTART;
+        } else if (yesNo->selectionStep != 0) {
+            int selection;
 
-            func_002EF240(g_TkMenuKaizouSelCounterFmt, yn->selectionStep);
-            sel = yn->selection;
+            printf(g_TkMenuKaizouSelCounterFmt, yesNo->selectionStep);
+            selection = yesNo->selection;
             TOMenuCloseYesNoWindow();
-            if (sel == 0) {
-                st = 0xD;
-                goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            if (selection == ANSWER_YES) {
+                MenuKaizou_Step(window, state, KAIZOU_DO);
+                return;
             }
-            PLAY_SE(0x80000001);
-            func_002EF240(g_TkMenuKaizouOkCancelMsg);
-            *state = 6;
+            PLAY_SE(MENU_SE_CURSOR);
+            printf(g_TkMenuKaizouOkCancelMsg);
+            *state = KAIZOU_ITEMS_RESTART;
         }
-        break;
+        return;
     }
-    case 0xD: {
-        SysEntry *slot = SYS_TBL;
-        BattleUpgrade *tbl;
-        SaveEquipment *w;
-        u8 *mes;
+    case KAIZOU_DO: {
+        MenuListRow *row = SYS_TBL;
+        BattleUpgrade *upgrade;
+        SaveEquipment *equipment;
+        u8 *message;
 
-        slot += g_MenuKaizouItemWindow->selection;
-        tbl = &TkMn2GetKaizou()[slot->b3];
-        w = MsGetSaveWeapon(g_MenuKaizouWeaponList[g_MenuKaizouWeaponWindow->selection], &name);
-        func_002F072C(g_TkMenuKaizouNameBufA, (char *)name);
-        MenuKaizou_AddAbility(w, slot->h0);
-        MsSetWeaponName(w);
-        MsSaveItemUse(tbl->materialId, -tbl->amount);
-        func_002EF240(g_TkMenuKaizouSndMsg);
-        SndSepPlaySimple(0x80000063);
+        row += g_MenuKaizouItemWindow->selection;
+        upgrade = &TkMn2GetKaizou()[row->u.upgradeIndex];
+        equipment = MsGetSaveWeapon(g_MenuKaizouWeaponList[g_MenuKaizouWeaponWindow->selection], &name);
+        strcpy(g_TkMenuKaizouNameBufA, (char *)name);
+        MenuKaizou_AddAbility(equipment, row->id);
+        MsSetWeaponName(equipment);
+        MsSaveItemUse(upgrade->materialId, -upgrade->amount);
+        printf(g_TkMenuKaizouSndMsg);
+        SndSepPlaySimple(MENU_SE_KAIZOU);
         MsGetSaveWeapon(g_MenuKaizouWeaponList[g_MenuKaizouWeaponWindow->selection], &name);
-        func_002F072C(g_TkMenuKaizouNameBufB, (char *)name);
-        if (func_002F05E8(g_TkMenuKaizouNameBufB, g_TkMenuKaizouNameBufA) == 0) {
-            mes = TOMenuGetSummonMes(0x1E);
+        strcpy(g_TkMenuKaizouNameBufB, (char *)name);
+        if (strcmp(g_TkMenuKaizouNameBufB, g_TkMenuKaizouNameBufA) == 0) {
+            message = TOMenuGetSummonMes(KAIZOU_TEXT_DONE);
         } else {
-            mes = TOMenuGetSummonMes(0x1F);
+            message = TOMenuGetSummonMes(KAIZOU_TEXT_DONE_RENAMED);
         }
-        TkMn2SetMacroParam(0, 0, (sptr)g_TkMenuKaizouNameBufA);
-        TkMn2SetMacroParam(2, 0, (sptr)g_TkMenuKaizouNameBufB);
-        TkMenuOpenSubCmdWindow(mes, 0, 0);
+        TkMn2SetMacroParam(0, MACRO_ARG_TEXT, (sptr)g_TkMenuKaizouNameBufA);
+        TkMn2SetMacroParam(2, MACRO_ARG_TEXT, (sptr)g_TkMenuKaizouNameBufB);
+        TkMenuOpenSubCmdWindow(message, 0, 0);
         TOMenuGetYesNoWindow()->layer = 4;
-        *state = 0xA;
-        break;
+        *state = KAIZOU_MESSAGE_WAIT;
+        return;
     }
+    default:
+        return;
     }
 }
 
-int MenuKaizou_WeaponByte4(Task *t)
+void UpdateGearCustomizationMenuState(Task *window)
 {
-    u8 *buf;
-    SaveEquipment *p = MsGetSaveWeapon(g_MenuKaizouWeaponList[t->selection], &buf);
+    TkMn2CalcStatusBGRatio();
+    MenuKaizou_Step(window, &g_MenuKaizouState, g_MenuKaizouState);
+}
+int MenuKaizou_WeaponOwner(Task *window)
+{
+    u8 *name;
+    SaveEquipment *equipment = MsGetSaveWeapon(g_MenuKaizouWeaponList[window->selection], &name);
 
-    if (p->occupied == 0) {
+    if (equipment->occupied == 0) {
         return -1;
     }
-    return p->owner;
+    return equipment->owner;
 }
 
 void MenuKaizou_DrawStatusBG(int level)
 {
     int alpha = level >> 5;
-    u32 c0;
-    u32 c1;
+    u32 color0;
+    u32 color1;
 
     alpha <<= 24;
     if (alpha) {
-        c0 = (g_TkMn2StatusBGColor0 & 0xFFFFFF) | alpha;
-        c1 = (g_TkMn2StatusBGColor1 & 0xFFFFFF) | alpha;
-        TkMn2DrawRect(0, g_TkMenuKaizouIconPosY, 0x200, 0x1A0 - g_TkMenuKaizouIconPosY, c0, c1);
+        color0 = (g_TkMn2StatusBGColor0 & 0xFFFFFF) | alpha;
+        color1 = (g_TkMn2StatusBGColor1 & 0xFFFFFF) | alpha;
+        TkMn2DrawRect(0, g_TkMenuKaizouIconPos[1], MENU_SCREEN_W, MENU_SCREEN_H - g_TkMenuKaizouIconPos[1], color0, color1);
     }
 }
 
-void TkMn2DrawMenuWeapon(int, int, int, int);
-
-void MenuKaizou_DrawRow(Task *t, int x, int y, int i, int b)
+void MenuKaizou_DrawRow(Task *window, int x, int y, int index, int mode)
 {
-    u8 *buf[4];
-    SaveEquipment *p;
+    u8 *name[4];
+    SaveEquipment *equipment;
+    int dim;
 
-    if (b == 0) {
-        y -= t->transition / 128;
+    if (mode == TK_WIPE_NONE) {
+        y -= window->transition / (MENU_RATIO_ONE / MENU_LIST_ROW_H);
     }
-    if (i < 0 || i >= *(u16 *)&t->itemCount) {
+    if (index < 0 || index >= window->itemCount) {
         return;
     }
-    TkMn2DrawShapeByKind(x, y, 0);
-    TkMn2DrawShapeXY(x + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, y + g_TkMenuWeaponAbilityIconOfs[1], 0xD7);
-    p = MsGetSaveWeapon(g_MenuKaizouWeaponList[i], buf);
-    if (p->occupied == 0) {
+    TkMn2DrawShapeByKind(x, y, MENU_ROW_EQUIP);
+    TkMn2DrawShapeXY(x + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, y + g_TkMenuWeaponAbilityIconOfs[1], MENU_SHAPE_ROW_LINE_A2);
+    equipment = MsGetSaveWeapon(g_MenuKaizouWeaponList[index], name);
+    if (equipment->occupied == 0) {
         return;
     }
-    if ((p->flags >> 1) & 1) {
+    if ((equipment->flags >> EQUIPMENT_BIT_HIDDEN) & 1) {
         return;
     }
-    b = MenuEquip_IsSelectable(g_MenuKaizouWeaponList[i], 0) == 0;
-    TkMn2DrawMenuWeapon(g_MenuKaizouWeaponList[i], x, y, b);
+    dim = MenuEquip_IsSelectable(g_MenuKaizouWeaponList[index], 0) == 0;
+    TkMn2DrawMenuWeapon(g_MenuKaizouWeaponList[index], x, y, dim);
 }
 
-void MenuKaizou_DrawRows(Task *t, int b, int c, int x, int y)
+void MenuKaizou_DrawRows(Task *window, int mode, int firstRow, int x, int y)
 {
     int i;
 
     x += g_TkMenuKaizouRowsPos.x;
     y += g_TkMenuKaizouRowsPos.y;
     for (i = -1; i < 10; i++) {
-        MenuKaizou_DrawRow(t, x, y, i + c, b);
-        TkMn2DrawKickSyncPacket2_int();
-        y += 32;
+        MenuKaizou_DrawRow(window, x, y, i + firstRow, mode);
+        TkMn2DrawKickSyncPacket2();
+        y += MENU_LIST_ROW_H;
     }
 }
 
-void TkMenuDrawMenuAbility(int, int, int, int);
-
-void MenuKaizou_DrawWeaponAbilities(int i)
+void MenuKaizou_DrawWeaponAbilities(int index)
 {
-    u8 *buf[4];
-    SaveEquipment *p = MsGetSaveWeapon(g_MenuKaizouWeaponList[i], buf);
+    u8 *name[4];
+    SaveEquipment *equipment = MsGetSaveWeapon(g_MenuKaizouWeaponList[index], name);
     int x;
     int y;
-    int j;
+    int slot;
 
-    if (p->occupied == 0) {
+    if (equipment->occupied == 0) {
         return;
     }
     x = g_TkMenuKaizouAbilityPos[0];
     y = g_TkMenuKaizouAbilityPos[1];
-    for (j = 0; j < p->slots; j++, y += 0x20) {
-        TkMn2DrawShapeByKind(x, y, 0x10);
-        TkMn2DrawShapeXY(x + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, y + g_TkMenuWeaponAbilityIconOfs[1], 0xD7);
+    for (slot = 0; slot < equipment->slots; slot++, y += MENU_LIST_ROW_H) {
+        TkMn2DrawShapeByKind(x, y, MENU_ROW_ABILITY);
+        TkMn2DrawShapeXY(x + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, y + g_TkMenuWeaponAbilityIconOfs[1], MENU_SHAPE_ROW_LINE_A2);
     }
     x = g_TkMenuKaizouAbilityPos[0];
     y = g_TkMenuKaizouAbilityPos[1];
-    for (j = 0; j < 4; j++, y += 0x20) {
-        u16 id = p->abilities[j];
+    for (slot = 0; slot < 4; slot++, y += MENU_LIST_ROW_H) {
+        u16 id = equipment->abilities[slot];
 
-        if (id != 0 && id != 0xFF) {
+        if (id != 0 && id != MENU_ABILITY_NONE) {
             TkMenuDrawMenuAbility(id, x, y, 0);
         }
     }
 }
 
-void MenuKaizou_DrawCursor(Task *o, int a1, int a2) { TkMn2DrawHandCursor(a1, a2 + ((o->selection - o->firstRow) << 5), 0); }
+void MenuKaizou_DrawCursor(Task *window, int x, int y) { TkMn2DrawHandCursor(x, y + ((window->selection - window->firstRow) << 5), 0); }
 
-void MenuKaizou_Draw(Task *t)
+void MenuKaizou_Draw(Task *window)
 {
     s16 y;
 
     TkVU1SyncPath_thunk();
-    V5_TkMn2DrawInitPacket_void();
+    TkMn2DrawInitPacket();
     TkMenuGetCurrentPlayer();
     y = g_TkMenuKaizouRowsPos.y;
-    if (t->firstRow == t->targetRow) {
-        TkMn2DrawScissorWipeY(y, 0x120, 0, t->transition);
-        MenuKaizou_DrawRows(t, 0, t->firstRow, 0, -0x20);
+    if (window->firstRow == window->targetRow) {
+        TkMn2DrawScissorWipeY(y, 9 * MENU_LIST_ROW_H, TK_WIPE_NONE, window->transition);
+        MenuKaizou_DrawRows(window, TK_WIPE_NONE, window->firstRow, 0, -MENU_LIST_ROW_H);
     } else {
-        TkMn2DrawScissorWipeY(y, 0x120, 1, t->transition);
-        MenuKaizou_DrawRows(t, 1, t->firstRow, 0, -0x20);
-        TkMn2DrawScissorWipeY(y, 0x120, 2, t->transition);
-        MenuKaizou_DrawRows(t, 2, t->targetRow, 0, -(t->transition * 0x120) / 0x1000 - 0x20);
+        TkMn2DrawScissorWipeY(y, 9 * MENU_LIST_ROW_H, TK_WIPE_IN, window->transition);
+        MenuKaizou_DrawRows(window, TK_WIPE_IN, window->firstRow, 0, -MENU_LIST_ROW_H);
+        TkMn2DrawScissorWipeY(y, 9 * MENU_LIST_ROW_H, TK_WIPE_OUT, window->transition);
+        MenuKaizou_DrawRows(window, TK_WIPE_OUT, window->targetRow, 0, -(window->transition * 9 * MENU_LIST_ROW_H) / MENU_RATIO_ONE - MENU_LIST_ROW_H);
     }
     TkMn2DrawScissorClear();
     y = g_TkMenuKaizouRowsPos.y;
-    MenuKaizou_DrawCursor(t, g_TkMenuKaizouRowsPos.x + 0xC, y + 1);
-    TkMn2DrawVertBar(g_TkMenuKaizouScrollBarRect[0], g_TkMenuKaizouScrollBarRect[1], g_TkMenuKaizouScrollBarRect[2], g_TkMenuKaizouScrollBarRect[3], t->firstRow, t->extent, (u16)t->itemCount);
-    TkMn2DrawSheetCellPlate(g_TkMenuKaizouFrameRectB[0], g_TkMenuKaizouFrameRectB[1], 7);
-    TkMn2DrawSheetCellPlate(g_TkMenuKaizouFrameRectA[0], g_TkMenuKaizouFrameRectA[1], 6);
+    MenuKaizou_DrawCursor(window, g_TkMenuKaizouRowsPos.x + 0xC, y + 1);
+    TkMn2DrawVertBar(g_TkMenuKaizouScrollBarRect[0], g_TkMenuKaizouScrollBarRect[1], g_TkMenuKaizouScrollBarRect[2], g_TkMenuKaizouScrollBarRect[3], window->firstRow, window->extent, window->itemCount);
+    TkMn2DrawSheetCellPlate(g_TkMenuKaizouFrameRectB[0], g_TkMenuKaizouFrameRectB[1], MENU_HEAD_ABILITY);
+    TkMn2DrawSheetCellPlate(g_TkMenuKaizouFrameRectA[0], g_TkMenuKaizouFrameRectA[1], MENU_HEAD_EQUIP);
     MenuKaizou_DrawStatusBG(TkMn2GetStatusBG());
-    MenuKaizou_DrawWeaponAbilities(t->selection);
-    TkMn2DrawChrStatusPlate(g_TkMenuKaizouIconPos[0], g_TkMenuKaizouIconPos[1], MenuKaizou_WeaponByte4(t));
+    MenuKaizou_DrawWeaponAbilities(window->selection);
+    TkMn2DrawChrStatusPlate(g_TkMenuKaizouIconPos[0], g_TkMenuKaizouIconPos[1], MenuKaizou_WeaponOwner(window));
     TkMn2DrawKickSyncPacket();
 }
 
 int MenuKaizou_WindowCanClose(Task *window) { return 1; }
 
 void MenuKaizou_ResetState(Task *window) {
-    g_MenuKaizouState = 0;
+    g_MenuKaizouState = KAIZOU_START;
 }
 
-int MenuKaizou_IsSelectable(Task *window, int i, int action) {
-    return MenuEquip_IsSelectable(g_MenuKaizouWeaponList[i], 1) != 0;
+int MenuKaizou_IsSelectable(Task *window, int index, int action) {
+    return MenuEquip_IsSelectable(g_MenuKaizouWeaponList[index], 1) != 0;
 }
 
 void MenuKaizou_OpenWindow(void)
 {
-    Task *t = TkMenuMainAllocWindow();
+    Task *window = TkMenuMainAllocWindow();
 
-    t->layer = 1;
-    t->selection = 0;
-    t->firstRow = 0;
-    t->targetRow = 0;
-    t->onRegister = MenuKaizou_ResetState;
-    t->update = UpdateGearCustomizationMenuState;
-    t->draw = MenuKaizou_Draw;
-    t->canClose = MenuKaizou_WindowCanClose;
-    t->control.check = MenuKaizou_IsSelectable;
-    t->owner = 1;
-    t->requiredSelections = 1;
-    t->itemCount = g_MenuKaizouWeaponCount;
-    t->group = 3;
-    t->playSound = 0;
-    t->extent = 9;
-    TkMenuMainRegistWindow(t);
-    g_MenuKaizouWeaponWindow = t;
+    window->layer = 1;
+    window->selection = 0;
+    window->firstRow = 0;
+    window->targetRow = 0;
+    window->onRegister = MenuKaizou_ResetState;
+    window->update = UpdateGearCustomizationMenuState;
+    window->draw = MenuKaizou_Draw;
+    window->canClose = MenuKaizou_WindowCanClose;
+    window->check = MenuKaizou_IsSelectable;
+    window->owner = 1;
+    window->requiredSelections = 1;
+    window->itemCount = g_MenuKaizouWeaponCount;
+    window->group = 3;
+    window->playSound = 0;
+    window->extent = 9;
+    TkMenuMainRegistWindow(window);
+    g_MenuKaizouWeaponWindow = window;
 }
 
 void MenuKaizou_RestartWeaponList(void) {
@@ -450,151 +462,140 @@ void TkMenuKaizouCloseWindow(void) {
     }
 }
 
-void MenuKaizou_ListWindowCtrl(Task *o) {
-    TkMenuCtrlSelFileWindow(o);
-    TkMn2DrawSelItemsHelp(o);
+void MenuKaizou_ListWindowCtrl(Task *window) {
+    TkMenuCtrlSelFileWindow(window);
+    TkMn2DrawSelItemsHelp(window);
 }
 
-int MenuKaizou_ItemUsable(Task *window, int idx, int action)
+int MenuKaizou_ItemUsable(Task *window, int index, int action)
 {
-    SysEntry *e = SYS_TBL;
+    MenuListRow *row = SYS_TBL;
 
-    e += idx;
-    return e->b3 != 0xFF;
+    row += index;
+    return row->u.upgradeIndex != MENU_UPGRADE_NONE;
 }
-void MenuKaizou_DrawWeaponTitle(int x, int y, int i)
+void MenuKaizou_DrawWeaponTitle(int x, int y, int index)
 {
-    u8 *buf[4];
+    u8 *name[4];
 
-    MsGetSaveWeapon(g_MenuKaizouWeaponList[i], buf);
-    TkMn2DrawShapeByKind(x, y, 0);
-    TkMn2DrawShapeXY(x + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, y + g_TkMenuWeaponAbilityIconOfs[1], 0xD7);
-    TkMn2DrawMesL(x + 0x1D, y + 1, buf[0], 0);
+    MsGetSaveWeapon(g_MenuKaizouWeaponList[index], name);
+    TkMn2DrawShapeByKind(x, y, MENU_ROW_EQUIP);
+    TkMn2DrawShapeXY(x + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, y + g_TkMenuWeaponAbilityIconOfs[1], MENU_SHAPE_ROW_LINE_A2);
+    TkMn2DrawMesL(x + 0x1D, y + 1, name[0], 0);
 }
 
-void MenuKaizouItem_DrawRow(Task *task, int x, int y, int index, int page)
+void MenuKaizouItem_DrawRow(Task *window, int x, int y, int index, int mode)
 {
-    if (page == 0) {
-        y -= task->transition / 128;
+    if (mode == TK_WIPE_NONE) {
+        y -= window->transition / (MENU_RATIO_ONE / MENU_LIST_ROW_H);
     }
-    if (index >= 0 && index < (u16)task->itemCount) {
-        SysEntry *entry = SYS_TBL;
+    if (index >= 0 && index < window->itemCount) {
+        MenuListRow *row = SYS_TBL;
 
-        entry += index;
-        TkMn2DrawShapeByKind(x, y, 0x10);
-        TkMn2DrawShapeXY(x + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, y + g_TkMenuWeaponAbilityIconOfs[1], 0xD7);
-        if (entry->b3 != 0xFF) {
-            int mode;
-            int type = entry->b2;
+        row += index;
+        TkMn2DrawShapeByKind(x, y, MENU_ROW_ABILITY);
+        TkMn2DrawShapeXY(x + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, y + g_TkMenuWeaponAbilityIconOfs[1], MENU_SHAPE_ROW_LINE_A2);
+        if (row->u.upgradeIndex != MENU_UPGRADE_NONE) {
+            int dim;
+            int type = row->state;
 
-            mode = 1;
+            dim = 1;
             if (type >= 9) {
-                mode = 0;
-                if (type != 11) {
-                    mode = 1;
+                dim = 0;
+                if (type != TK_ROW_KAIZOU) {
+                    dim = 1;
                 }
             }
-            TkMenuDrawMenuAbility(entry->h0, x, y, mode);
+            TkMenuDrawMenuAbility(row->id, x, y, dim);
         }
     }
 }
 
-void MenuKaizouItem_DrawCursor(Task *o, int a1, int a2) { TkMn2DrawHandCursor(a1, a2 + ((o->selection - o->firstRow) << 5), 0); }
+void MenuKaizouItem_DrawCursor(Task *window, int x, int y) { TkMn2DrawHandCursor(x, y + ((window->selection - window->firstRow) << 5), 0); }
 
-void MenuKaizouItem_DrawRows(Task *task, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
-    s32 temp_19;
-    s32 temp_7;
-    s32 var_16;
-    s32 var_17;
-    s32 var_6;
+void MenuKaizouItem_DrawRows(Task *window, int mode, int firstRow, int x, int y)
+{
+    int i;
 
-    var_16 = -1;
-    temp_19 = arg3 + g_TkMenuKaizouRowsPos.x;
-    var_17 = arg4 + g_TkMenuKaizouRowsPos.y;
-    var_6 = var_17;
-    do {
-        temp_7 = var_16 + arg2;
-        MenuKaizouItem_DrawRow(task, temp_19, var_6, temp_7, arg1);
-        var_16 += 1;
-        var_17 += 0x20;
-        TkMn2DrawKickSyncPacket2_int();
-        var_6 = var_17;
-    } while (var_16 < 0xA);
+    x += g_TkMenuKaizouRowsPos.x;
+    y += g_TkMenuKaizouRowsPos.y;
+    for (i = -1; i < 10; i++) {
+        MenuKaizouItem_DrawRow(window, x, y, i + firstRow, mode);
+        TkMn2DrawKickSyncPacket2();
+        y += MENU_LIST_ROW_H;
+    }
 }
 
-void TkMn2DrawScissorWipeY(int, int, int, int);
-void TkMn2DrawVertBar(int, int, int, int, int, int, int);
-
-void DrawGearCustomizationMenu(Task *t)
+void DrawGearCustomizationMenu(Task *window)
 {
-    u8 *base = (u8 *)EE_ADDR(0x01D57300); /* DEBT(CAST): hardcoded table address 0x01D57300 */
-    u8 *slot;
+    MenuListRow *list = SYS_TBL;
+    MenuListRow *row;
     int item, cost;
     int y;
 
     TkVU1SyncPath_thunk();
-    V5_TkMn2DrawInitPacket_void();
-    slot = base + t->selection * 4;
-    if (slot[3] != 0xFF) {
-        BattleUpgrade *tbl = &TkMn2GetKaizou()[slot[3]];
-        item = tbl->materialId;
-        cost = tbl->amount;
+    TkMn2DrawInitPacket();
+    row = &list[window->selection];
+    if (row->u.upgradeIndex != MENU_UPGRADE_NONE) {
+        BattleUpgrade *upgrade = &TkMn2GetKaizou()[row->u.upgradeIndex];
+        item = upgrade->materialId;
+        cost = upgrade->amount;
     } else {
         item = -1;
         cost = 100;
     }
     if (item >= 0) {
-        EE_PROTO(int (*)(int, int, int, int, int), TkMn2ItemRequireWindow)(g_TkMn2KaizouItemPlate.rect[0], g_TkMn2KaizouItemPlate.rect[1], item, cost, 0);
-        TkMn2DrawSheetCellPlate(g_TkMenuKaizouMojiPlate3Rect[0], g_TkMenuKaizouMojiPlate3Rect[1], 0x10);
+        TkMn2ItemRequireWindow(g_TkMn2KaizouItemPlate.rect[0], g_TkMn2KaizouItemPlate.rect[1], item, cost, 0);
+        TkMn2DrawSheetCellPlate(g_TkMenuKaizouMojiPlate3Rect[0], g_TkMenuKaizouMojiPlate3Rect[1], MENU_HEAD_NEEDED_ITEM);
     }
     TkMenuGetCurrentPlayer();
-    TkMn2DrawSheetCellPlate(g_TkMenuKaizouFrameRectA[0], g_TkMenuKaizouFrameRectA[1], 7);
+    TkMn2DrawSheetCellPlate(g_TkMenuKaizouFrameRectA[0], g_TkMenuKaizouFrameRectA[1], MENU_HEAD_ABILITY);
     y = g_TkMenuKaizouRowsPos.y;
-    if (t->firstRow == t->targetRow) {
-        TkMn2DrawScissorWipeY(y, 0x120, 0, t->transition);
-        MenuKaizouItem_DrawRows(t, 0, t->firstRow, 0, -0x20);
+    if (window->firstRow == window->targetRow) {
+        TkMn2DrawScissorWipeY(y, 9 * MENU_LIST_ROW_H, TK_WIPE_NONE, window->transition);
+        MenuKaizouItem_DrawRows(window, TK_WIPE_NONE, window->firstRow, 0, -MENU_LIST_ROW_H);
     } else {
-        TkMn2DrawScissorWipeY(y, 0x120, 1, t->transition);
-        MenuKaizouItem_DrawRows(t, 1, t->firstRow, 0, -0x20);
-        TkMn2DrawScissorWipeY(y, 0x120, 2, t->transition);
-        MenuKaizouItem_DrawRows(t, 2, t->targetRow, 0, -(t->transition * 0x120) / 0x1000 - 0x20);
+        TkMn2DrawScissorWipeY(y, 9 * MENU_LIST_ROW_H, TK_WIPE_IN, window->transition);
+        MenuKaizouItem_DrawRows(window, TK_WIPE_IN, window->firstRow, 0, -MENU_LIST_ROW_H);
+        TkMn2DrawScissorWipeY(y, 9 * MENU_LIST_ROW_H, TK_WIPE_OUT, window->transition);
+        MenuKaizouItem_DrawRows(window, TK_WIPE_OUT, window->targetRow, 0, -(window->transition * 9 * MENU_LIST_ROW_H) / MENU_RATIO_ONE - MENU_LIST_ROW_H);
     }
     TkMn2DrawScissorClear();
     y = g_TkMenuKaizouRowsPos.y;
-    MenuKaizouItem_DrawCursor(t, g_TkMenuKaizouRowsPos.x + 0xC, y + 1);
-    TkMn2DrawVertBar(g_TkMenuKaizouScrollBarRect[0], g_TkMenuKaizouScrollBarRect[1], g_TkMenuKaizouScrollBarRect[2], g_TkMenuKaizouScrollBarRect[3], t->firstRow, t->extent, (u16)t->itemCount);
+    MenuKaizouItem_DrawCursor(window, g_TkMenuKaizouRowsPos.x + 0xC, y + 1);
+    TkMn2DrawVertBar(g_TkMenuKaizouScrollBarRect[0], g_TkMenuKaizouScrollBarRect[1], g_TkMenuKaizouScrollBarRect[2], g_TkMenuKaizouScrollBarRect[3], window->firstRow, window->extent, window->itemCount);
     MenuKaizou_DrawWeaponTitle(g_TkMenuKaizouWeaponTitlePos[0], g_TkMenuKaizouWeaponTitlePos[1], g_MenuKaizouWeaponWindow->selection);
     TkMn2DrawKickSyncPacket();
 }
 
 int MenuKaizou_ListWindowCanClose(Task *window) { return 1; }
 
-void MenuKaizou_ListWindowInit(Task *o) { o->state = 0; }
+void MenuKaizou_ListWindowInit(Task *window) { window->state = 0; }
 
-void MenuKaizou_OpenListWindow(int a)
+void MenuKaizou_OpenListWindow(int index)
 {
-    Task *t = TkMenuMainAllocWindow();
+    Task *window = TkMenuMainAllocWindow();
 
-    MenuKaizou_BuildItemList(a);
-    MENU_RAW(t)->words[0] = a;
-    t->layer = 3;
-    t->selection = 0;
-    t->firstRow = 0;
-    t->targetRow = 0;
-    t->onRegister = MenuKaizou_ListWindowInit;
-    t->update = MenuKaizou_ListWindowCtrl;
-    t->draw = DrawGearCustomizationMenu;
-    t->canClose = MenuKaizou_ListWindowCanClose;
-    t->control.check = MenuKaizou_ItemUsable;
-    t->owner = 2;
-    t->requiredSelections = 1;
-    t->itemCount = TkMn2GetListCount();
-    t->group = 3;
-    t->playSound = 0;
-    t->extent = 9;
-    TkMenuMainRegistWindow(t);
+    MenuKaizou_BuildItemList(index);
+    window->data.upgradeList.index = index;
+    window->layer = 3;
+    window->selection = 0;
+    window->firstRow = 0;
+    window->targetRow = 0;
+    window->onRegister = MenuKaizou_ListWindowInit;
+    window->update = MenuKaizou_ListWindowCtrl;
+    window->draw = DrawGearCustomizationMenu;
+    window->canClose = MenuKaizou_ListWindowCanClose;
+    window->check = MenuKaizou_ItemUsable;
+    window->owner = 2;
+    window->requiredSelections = 1;
+    window->itemCount = TkMn2GetListCount();
+    window->group = 3;
+    window->playSound = 0;
+    window->extent = 9;
+    TkMenuMainRegistWindow(window);
     TkMn2SeqStartScene(g_TkMenuKaizouSeqScene23);
-    g_MenuKaizouItemWindow = t;
+    g_MenuKaizouItemWindow = window;
 }
 
 void MenuKaizou_RestartItemList(void) {
@@ -610,29 +611,34 @@ void TkMenuKaizouCloseWindow2(void) {
     }
 }
 
-void TkMenuCtrlKaizou(Task *o)
+/* Steps of TkMenuCtrlKaizou, in order from 0; the work is done in the window */
+enum {
+    KAIZOU_MENU_OPEN, KAIZOU_MENU_RUN, KAIZOU_MENU_CLOSE, KAIZOU_MENU_CLOSE_2, KAIZOU_MENU_END
+};
+
+void TkMenuCtrlKaizou(V5Proc *task)
 {
-    s32 *state = &o->control.step;
+    s32 *state = &task->state;
 
     TOMenuGetControlPad();
     TOMenuGetControlPadRep();
     TOMenuGetControlPadTrg();
     switch (*state) {
-    case 0:
+    case KAIZOU_MENU_OPEN:
         MenuKaizou_OpenWindow();
-        *state = 1;
-    case 1:
+        *state = KAIZOU_MENU_RUN;
+    case KAIZOU_MENU_RUN:
         if (g_MenuKaizouWeaponWindow->selectionStep < 0) {
-            *state = 2;
+            *state = KAIZOU_MENU_CLOSE;
         }
         break;
-    case 2:
-        *state = 3;
-    case 3:
-        *state = 4;
-    case 4:
-        TkMenuMainSleepMenu(9);
-        TkMenuMainActiveMenu(1, 0);
+    case KAIZOU_MENU_CLOSE:
+        *state = KAIZOU_MENU_CLOSE_2;
+    case KAIZOU_MENU_CLOSE_2:
+        *state = KAIZOU_MENU_END;
+    case KAIZOU_MENU_END:
+        TkMenuMainSleepMenu(TK_MENU_KAIZOU);
+        TkMenuMainActiveMenu(TK_MENU_MAIN, 0);
         break;
     }
 }
@@ -641,17 +647,16 @@ void MenuKaizou_DrawEmptyPacket(void) { TkVU1SyncPath_thunk(); TkMn2DrawInitPack
 
 void MenuKaizou_InitScene(void) { TkMenuKaizouLoadLayout(); }
 
-
-void MenuKaizou_InitList(Task *o)
+void MenuKaizou_InitList(V5Proc *task)
 {
     s32 count;
-    u8 *idx;
+    u8 *name;
     int i;
 
-    o->control.step = 0;
+    task->state = KAIZOU_MENU_OPEN;
     g_MenuKaizouWeaponList = MsGetSaveWeaponList(-1, -1, 0, &count);
     for (i = count - 1; i > 0; i--) {
-        if (MsGetSaveWeapon(g_MenuKaizouWeaponList[i], &idx)->occupied != 0) {
+        if (MsGetSaveWeapon(g_MenuKaizouWeaponList[i], &name)->occupied != 0) {
             i++;
             break;
         }

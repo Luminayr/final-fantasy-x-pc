@@ -1,6 +1,6 @@
 #include "ovl_09468_node.h"
 
-void EgoWotPart_set_visible(MsgSet *m) {
-    Ovl9468Node *o = m->obj;
-    if (m->val != 0) { o->flags &= ~2U; } else { o->flags |= 2U; }
+void EgoWotPart_set_visible(EgoWotPartControl *args) {
+    EgoWotPart *part = args->part;
+    if (args->value != 0) { part->flags &= ~2U; } else { part->flags |= 2U; }
 }

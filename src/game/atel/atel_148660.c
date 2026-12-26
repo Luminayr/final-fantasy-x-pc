@@ -1,4 +1,8 @@
 /* tu_079 0x148660-0x148f40: low; ~Atel (config/tu_map.tsv) */
+/* Access to the actors of the event script for the battle code: most functions switch to controller 0, read or change
+ * one actor (model, weapon and armor parts, binding) and switch back. The battle bridge uses it to hand models over
+ * between event and battle. The rest prepares the event for the menu and resumes it afterwards, and keeps the current
+ * place name (area id, override, name text) that save files and the menu show. */
 #include "common.h"
 #include "ffx/atel_rumble.h"
 #include "ffx/atel_movie.h"
@@ -33,7 +37,7 @@ void AtelEnterMenuCallback(int unusedMode)
     AtelSetMenuExecStatus(1);
     Atel_ResetMsgWindowBank(1);
     TkMenuInitDummyControler();
-    EE_PROTO(void (*)(int), AtelSetOverlayStatus)(3);
+    EE_PROTO(void (*)(int), AtelSetOverlayStatus)(3); /* a plain call at the end becomes a jump */
 }
 
 void AtelSetSaveLocationArea(int v)
@@ -90,7 +94,7 @@ void AtelSetBattleSceneGroup(int v)
 void AtelSetSaveDicIndex(int idx)
 {
     EvGameState *old = AtelChangeCurrentCtrl(0);
-    ScrBlobQ *p = D_0058E3D8->script;
+    ScrBlobQ *p = g_AtelCurCtrlWork->script;
     u16 v;
 
     if (p != 0) {

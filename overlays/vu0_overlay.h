@@ -5,7 +5,20 @@
  * changes the code of the units built with -O0. The assembly names the registers of the original blocks; the C version is for
  * every other compiler and is checked against it by tests/test_vu0_helpers.py.
  * Where two helpers do the same, they differ in the order of the operands or in the scratch registers, which decides the
- * register allocation of the PS2 build. _SPLIT: one statement per instruction, which the PS2 compiler may move apart. */
+ * register allocation of the PS2 build. _SPLIT: several statements, mostly one per instruction, between which the PS2 compiler may
+ * put others (not OVL_ADD_XYZ_SPLIT, an old name for one block).
+ *
+ * Contents, in the order of the file; each section starts with a list of its macros:
+ *   vectors, also in single statements        sums, scaling, quotients
+ *   lengths, quotients and random numbers
+ *   transforms                                matrix products, projection, rotation, triangle centre
+ *   colours, fades and the camera node
+ *   quadword copies and other plain instructions, single steps
+ *   vertex loops                              transform and project n points
+ *   textured meshes                           corners, face normal, screen test, light and packet words; then forms of one renderer
+ *   single operations
+ *   effect meshes, points and arcs            whole loops of 09044, the point fan, the ray test of the model trace
+ * "left over": the lane holds what its register held before; the C version puts something else there. */
 
 #include "vu0.h"
 
@@ -13,9 +26,7 @@
  * dst.w is the w of the first source where only xyz is computed, unless it says "w kept". s is a float or its raw bits.
  *   OVL_SUB_XYZ(dst, a, b)                 dst.xyz = a.xyz - b.xyz
  *   OVL_SUB_XYZ_SRC_FIRST(dst, a, b)       the same
- *   OVL_SUB_XYZ_FROM(v, a)                 v.xyz = a.xyz - v.xyz
- *   OVL_ADD_XYZ_DST_SECOND(dst, a, b)      dst.xyz = a.xyz + b.xyz
- *   OVL_ADD_XYZ_NR(dst, a, b)              the same in $vf31, .set noreorder
+ *   OVL_ADD_XYZ_NR(dst, a, b)              dst.xyz = a.xyz + b.xyz in $vf31, .set noreorder
  *   OVL_SUB_XYZW(dst, a, b)                dst = a - b
  *   OVL_SUB_XYZW_DST_SECOND(dst, a, b)     the same in $vf31
  *   OVL_VEC3_ADD(dst, a, b)                dst.xyz = a.xyz + b.xyz, w kept
@@ -28,19 +39,17 @@
  *   OVL_SCALE_XYZ_V1(dst, src, f)          dst.xyz = src.xyz * f, through $v1
  *   OVL_SCALE_XYZ_A3(dst, src, f)          dst.xyz = src.xyz * f, through $a3 and $vf31
  *   OVL_VEC3_SCALE_F(dst, src, f, bits)    as OVL_SCALE_XYZ_F in $vf31
+ *   OVL_VEC3_SCALE_KEEP_F(dst, src, f, bits)  dst.xyz = src.xyz * f, w kept; bits as above
  *   OVL_VEC3_SCALE_INPLACE_F(v, f, bits)   v.xyz *= f; bits as above
  *   OVL_VEC3_SCALE_INPLACE_NR(v, s)        v.xyz *= s in $vf31, .set noreorder
  *   OVL_VEC3_SCALE_L(dst, src, s)          dst.xyz = src.xyz * s; the label behind it keeps the next instruction out of a delay slot
  *   OVL_SCALE_XYZ_VF9(v, f, bits)          v.xyz *= f in $vf9/$vf10; bits as above
  *   OVL_SCALE_ROW(v, s)                    v.xyz *= s in $vf9/$vf10
  *   OVL_DIV_XYZ(dst, src, s)               dst.xyz = src.xyz / s
- *   OVL_DIV_XYZ_INPLACE(v, s)              v.xyz /= s
  *   OVL_DIV_XYZ_F(dst, src, f, bits)       dst.xyz = src.xyz / f; bits as above
  *   OVL_VEC3_SUB(dst, a, b)                dst.xyz = a.xyz - b.xyz, w kept */
 #define OVL_SUB_XYZ(dst, a, b) vu0m_sub(dst, a, b, 3)
 #define OVL_SUB_XYZ_SRC_FIRST(dst, a, b) vu0m_sub(dst, a, b, 3)
-#define OVL_SUB_XYZ_FROM(v, a) vu0m_sub(v, a, v, 3)
-#define OVL_ADD_XYZ_DST_SECOND(dst, a, b) vu0m_add(dst, a, b, 3)
 #define OVL_ADD_XYZ_NR(dst, a, b) vu0m_add(dst, a, b, 3)
 #define OVL_SUB_XYZW(dst, a, b) vu0m_sub(dst, a, b, 4)
 #define OVL_SUB_XYZW_DST_SECOND(dst, a, b) vu0m_sub(dst, a, b, 4)
@@ -54,21 +63,23 @@
 #define OVL_SCALE_XYZ_V1(dst, src, f) vu0m_scale(dst, src, f, 3)
 #define OVL_SCALE_XYZ_A3(dst, src, f) vu0m_scale(dst, src, f, 3)
 #define OVL_VEC3_SCALE_F(dst, src, f, bits) (vu0m_scale(dst, src, f, 3), VU0M_SET_RAW(bits, f))
+#define OVL_VEC3_SCALE_KEEP_F(dst, src, f, bits) (vu0m_store3(dst, vu0m_scalev(vu0m_load(src), f, 3)), VU0M_SET_RAW(bits, f))
 #define OVL_VEC3_SCALE_INPLACE_F(v, f, bits) (vu0m_scale(v, v, f, 3), VU0M_SET_RAW(bits, f))
 #define OVL_VEC3_SCALE_INPLACE_NR(v, s) vu0m_scale(v, v, VU0M_RAW(s), 3)
 #define OVL_VEC3_SCALE_L(dst, src, s) vu0m_scale(dst, src, VU0M_RAW(s), 3)
 #define OVL_SCALE_XYZ_VF9(v, f, bits) (vu0m_scale(v, v, f, 3), VU0M_SET_RAW(bits, f))
 #define OVL_SCALE_ROW(v, s) vu0m_scale(v, v, VU0M_RAW(s), 3)
 #define OVL_DIV_XYZ(dst, src, s) vu0m_scale(dst, src, vu0m_div(1.0f, VU0M_RAW(s)), 3)
-#define OVL_DIV_XYZ_INPLACE(v, s) vu0m_scale(v, v, vu0m_div(1.0f, VU0M_RAW(s)), 3)
 #define OVL_DIV_XYZ_F(dst, src, f, bits) (vu0m_scale(dst, src, vu0m_div(1.0f, f), 3), VU0M_SET_RAW(bits, f))
 #define OVL_VEC3_SUB(dst, a, b) vu0m_store3(dst, vu0m_subv(vu0m_load(a), vu0m_load(b), 3))
 
+/* Old names, still used in the overlays 09116, 09206 and 09392 */
+#define OVL_ADD_XYZ_SPLIT(dst, a, b) VU0_ADD_XYZ_SRC_FIRST(dst, a, b)
+#define OVL_DIV_XYZ_INPLACE(v, s) OVL_DIV_XYZ(v, v, s)
+
 /* ---- vectors in single statements ----
- * As above, for places where the instructions of one operation are separate statements. OVL_ADD_XYZ_SPLIT names a, b and dst in turn;
- * _IN2 and _IN3 name more pointers in the first statement, which makes the PS2 compiler prepare them earlier.
- *   OVL_ADD_XYZ_SPLIT(dst, a, b)            dst.xyz = a.xyz + b.xyz
- *   OVL_SUB_XYZ_SPLIT(dst, a, b)            dst.xyz = a.xyz - b.xyz
+ * As above, for places where the instructions of one operation are separate statements. _IN2 and _IN3 name more pointers in the
+ * first statement, which makes the PS2 compiler prepare them earlier.
  *   OVL_ADD_XYZ_SPLIT_IN2(dst, a, b)        dst.xyz = a.xyz + b.xyz
  *   OVL_ADD_XYZ_SPLIT_PAIR(dst, a, b)       the same, both loads in one statement
  *   OVL_ADD_XYZ_SPLIT_LOAD(dst, a, b)       the same, only the first load on its own
@@ -78,9 +89,12 @@
  *   OVL_VEC3_SCALE_BY_X_SPLIT(dst, src, s)  dst.xyz = src.xyz * s->x
  *   OVL_VEC3_SCALE_SPLIT(dst, src, s)       dst.xyz = src.xyz * s, w kept
  *   OVL_VEC3_SCALE_SPLIT_PAIR(dst, src, s)  the same in two statements
- *   OVL_SCALE_FTOI0_VF31X_SPLIT(dst, src)   dst = (int)(src * $vf31.x); set the factor with VU0_QMTC2(31, s) */
-#define OVL_ADD_XYZ_SPLIT(dst, a, b) vu0m_add(dst, a, b, 3)
-#define OVL_SUB_XYZ_SPLIT(dst, a, b) vu0m_sub(dst, a, b, 3)
+ *   OVL_SCALE_FTOI0_REVERSED3(d0, d1, d2, base, offset, bits)
+ *                                          d0, d1, d2 = (int)(*v[2], *v[1], *v[0] * factor); v = array of three pointers at `offset` in *base,
+ *                                          bits = bit pattern of the factor
+ *   OVL_LOAD_255_VF31X()                   $vf31.x = 255.0f, the factor of OVL_SCALE_FTOI0_PTR
+ *   OVL_SCALE_FTOI0_PTR(dst, ptr, base, offset)
+ *                                          ptr = the pointer at `offset` in *base, dst = (int)(*ptr * factor) */
 #define OVL_ADD_XYZ_SPLIT_IN2(dst, a, b) vu0m_add(dst, a, b, 3)
 #define OVL_ADD_XYZ_SPLIT_PAIR(dst, a, b) vu0m_add(dst, a, b, 3)
 #define OVL_ADD_XYZ_SPLIT_LOAD(dst, a, b) vu0m_add(dst, a, b, 3)
@@ -90,19 +104,33 @@
 #define OVL_VEC3_SCALE_BY_X_SPLIT(dst, src, s) vu0m_scale(dst, src, vu0m_load(s).f[0], 3)
 #define OVL_VEC3_SCALE_SPLIT(dst, src, s) vu0m_store3(dst, vu0m_scalev(vu0m_load(src), VU0M_RAW(s), 3))
 #define OVL_VEC3_SCALE_SPLIT_PAIR(dst, src, s) vu0m_store3(dst, vu0m_scalev(vu0m_load(src), VU0M_RAW(s), 3))
-#define OVL_SCALE_FTOI0_VF31X_SPLIT(dst, src) vu0m_store(dst, vu0m_ftoiv(vu0m_scalev(vu0m_load(src), vu0_regs.vf[31].f[0], 4), 0, 4))
+#define OVL_SCALE_FTOI0_REVERSED3(d0, d1, d2, base, offset, bits) \
+    { \
+        void **_src = (void **)((u8 *)(base) + (offset)); \
+        VU0_QMTC2(31, (u32)(bits)); \
+        vu0m_store(d0, vu0m_ftoiv(vu0m_scalev(vu0m_load(_src[2]), vu0_regs.vf[31].f[0], 4), 0, 4)); \
+        vu0m_store(d1, vu0m_ftoiv(vu0m_scalev(vu0m_load(_src[1]), vu0_regs.vf[31].f[0], 4), 0, 4)); \
+        vu0m_store(d2, vu0m_ftoiv(vu0m_scalev(vu0m_load(_src[0]), vu0_regs.vf[31].f[0], 4), 0, 4)); \
+    }
+#define OVL_LOAD_255_VF31X() VU0_QMTC2(31, 0x437F0000u) /* 255.0f */
+#define OVL_SCALE_FTOI0_PTR(dst, ptr, base, offset) \
+    ((ptr) = *(void **)((u8 *)(base) + (offset)), \
+     vu0m_store(dst, vu0m_ftoiv(vu0m_scalev(vu0m_load(ptr), vu0_regs.vf[31].f[0], 4), 0, 4)))
 
 /* ---- lengths, quotients and random numbers ----
  *   OVL_LENGTH_XYZ_V0(out, v)              out = |v.xyz|, through $v0
  *   OVL_LENGTH_XZ(out, v)                  out = |v.xz|
  *   OVL_SQRT_Y(out, v)                     out = sqrt(v->y)
- *   OVL_SQRT_Y_BEGIN(v)                    Q = sqrt(v->y); OVL_GET_Q(bits) reads Q
+ *   OVL_SQRT_Y_BEGIN(v)                    Q = sqrt(v->y), waits for it; OVL_GET_Q(bits) reads Q
  *   OVL_SQRT_MEM(out, x, bits, mem)        out = sqrt(x) and its bits; mem is a variable that has to be stored before
- *   OVL_SQRT_ORDERED(out, x)               out = sqrt(x); the PS2 compiler moves no memory access across it
- *   OVL_NORMALIZE_XYZ(dst, len, src)       dst.xyz = src.xyz / |src.xyz|, and the bits of |src.xyz| in the integer len
+ *   OVL_SQRT_ORDERED(out, x)               out = sqrt(x); the PS2 compiler moves no memory access across it.
+ *                                          DEBT(REG): clobbers beyond the text: memory (delta_attack_formation_scene_update,
+ *                                          swallow_update)
+ *   OVL_NORMALIZE_XYZ(dst, len, src)       dst.xyz = src.xyz / |src.xyz|, w left over; the bits of |src.xyz| in the integer len
  *   OVL_SCALE_XYZ_BITS_FIRST(dst, src, s)  dst.xyz = src.xyz * s
  *   OVL_RANDOM_FLOAT(out)                  out = random number in [0, 1), as VU0_RAND_UNIT
- *   OVL_RANDOM_VELOCITY(out, dir, params)  out.xyz = dir / |dir| * (k.x * r + k.y), out.y -= k.z * r' + k.w; k = params, r and r' random in [0, 1) */
+ *   OVL_RANDOM_VELOCITY(out, dir, params)  out.xyz = dir / |dir| * (k.x * r + k.y), out.y -= k.z * r' + k.w; k = params, r and r'
+ *                                          random in [0, 1), r' is drawn first; w left over */
 static inline float vu0m_len_xz(Vu0Vec v)
 {
     return vu0m_sqrt(v.f[0] * v.f[0] + v.f[2] * v.f[2]);
@@ -140,7 +168,8 @@ static inline void ovl_random_velocity(void *out, const void *dir, const void *p
  * m is a 4x4 matrix of row vectors, m * v = m[0] * v.x + m[1] * v.y + m[2] * v.z + m[3] * v.w.
  *   OVL_APPLY_MATRIX(dst, m, v)                    dst = m * v
  *   OVL_PROJECT_POINT(dst, m, v)                   dst = m * v, dst.xyz /= dst.w
- *   OVL_SCREEN_OFFSET(dst, m, v, origin)           dst.xy = (m * v).xy / w - origin, origin two 28.4 fixed point words
+ *   OVL_SCREEN_OFFSET(dst, m, v, origin)           dst.xy = (m * v).xy / w - origin, origin two 28.4 fixed point words; dst.zw left
+ *                                                  over
  *   OVL_SCREEN_OFFSET_SPLIT(dst, m, v, origin)     the same in single statements
  *   OVL_MUL_MATRIX(dst, m, a)                      dst = m * a
  *   OVL_MUL_MATRIX_NR(dst, m, a)                   the same, .set noreorder
@@ -150,9 +179,14 @@ static inline void ovl_random_velocity(void *out, const void *dir, const void *p
  *   OVL_ROTATE_XY_SPLIT(m, sc)                     the same
  *   OVL_LERP_XYZ(dst, a, b, t)                     dst = (a.xyz + (b.xyz - a.xyz) * t, b.w)
  *   OVL_PLANE_POINT(dst, origin, x, y, k)          dst = (origin + x * k.x + y * k.y, 1)
- *   OVL_ORBIT_AXES(end, start, k, x, y, origin)    x = (end - start) * k.x, origin = start + x, y = (0, -1, 0) x x with the length max(k.z - y.x, k.y)
- *   OVL_POINT_AT_DISTANCE(dst, target, origin, k)  dst = (origin + d / |d| * k.w, 1) with d = target - origin; |d| replaces target.x
+ *   OVL_ORBIT_AXES(end, start, k, x, y, origin)    x = (end - start) * k.x, origin = start + x, y = (0, -1, 0) x x with the length
+ *                                                  max(k.z - y.x, k.y), y.x before that
+ *   OVL_POINT_AT_DISTANCE(dst, target, origin, k)  dst = (origin + d / |d| * k.w, 1) with d = target - origin; target becomes
+ *                                                  (|d|, d.y * d.y, d.z * d.z, left over)
  *   OVL_TRAIL_SIDE(side, delta, prev, next, bits)  d = next - prev, n = |d.xz|: delta = (d.x / n, n, d.z / n), side = (delta.z, 0, -delta.x) / 2
+ *                                                  delta is stored, then loaded again for side. It is an operand for each of the two, because the PS2
+ *                                                  compiler goes on with its reload registers behind the last operand; one operand shifts them all.
+ *                                                  delta.w = prev.w, side.w left over (0 in the C version)
  *   OVL_CENTER_TRIANGLE(rec, a, b, c)              rec[0] = centre of a, b, c, rec[2..4] = a, b, c - centre, rec[5] = 0
  *   OVL_FTOI4XY_NR(dst, src)                       VU0_ABM_FTOI4XY with .set noreorder
  *   OVL_FTOI4XY(dst, src)                          the same in $vf1/$vf2 */
@@ -255,7 +289,7 @@ static inline void ovl_center_triangle(void *rec, const void *a, const void *b, 
 #define OVL_FTOI4XY_NR(dst, src) VU0_ABM_FTOI4XY(dst, src)
 #define OVL_FTOI4XY(dst, src) VU0_ABM_FTOI4XY(dst, src)
 
-/* ---- colours and fades ----
+/* ---- colours, fades and the camera node ----
  * k is a vector of rates; (int) cuts every lane.
  *   OVL_APPROACH(v, target, k)                    v += (target - v) * k.x
  *   OVL_APPROACH_FTOI0(v, target, k, out)         the same, out = (int)v
@@ -268,7 +302,7 @@ static inline void ovl_center_triangle(void *rec, const void *a, const void *b, 
  *   OVL_COPY_FTOI0(dst, src, out)                 dst = src, out = (int)src
  *   OVL_MUL_FTOI0(dst, a, b)                      dst = (int)(a * b)
  *   OVL_FADE_FTOI12(v, from, to)                  v = to + (from - to) * v.x / v.y as 20.12 fixed point; v holds integers
- *   OVL_FADE_FIX12(v, from, to)                   the same as floats
+ *   OVL_FADE_FIX12(v, from, to)                   the same number, 4096 times the value, as floats
  *   OVL_COPY_2(dst, src, dst2, src2)              dst = src, dst2 = src2 (both read first)
  *   OVL_SUB_XYZW_2(dst, a, b, dst2, a2, b2)       dst = a - b, dst2 = a2 - b2
  *   OVL_SUB_XYZW_2_NR(dst, a, b, dst2, a2, b2)    the same, the last store under .set noreorder
@@ -276,14 +310,13 @@ static inline void ovl_center_triangle(void *rec, const void *a, const void *b, 
  *   OVL_STORE_UNIT_W_ONE_SPLIT(u, one, u2)        the same
  *   OVL_FILL_FTOI0(dst, bits)                     all lanes of dst = (int)the float with these bits
  *   OVL_ONE_FTOI0(one, src, out)                  one = (1, 1, 1, 1), out = (int)src
- *   OVL_ONE_FTOI0_OUT_SECOND(one, src, out)       the same
  *   OVL_LIGHT_INIT(src, dst, zero, zero2, one, one2, one3, one4)
  *                                                 dst = (float)src (integers), zero... = 0, one... = 1 in all lanes
  *   OVL_LIGHT_INIT_ONE_FIRST(src, dst, zero, zero2, one, one2, one3, one4)
  *                                                 the same
- *   OVL_CAMERA_TRACK_X(v)                         v[0].xyz = v[1] + (v[0] - v[1]) * v[4].x
- *   OVL_CAMERA_TRACK_Y(v)                         v[2].xyz = v[3] + (v[2] - v[3]) * v[4].y
- *   OVL_CAMERA_SHAKE(v)                           v[12].xyz *= v[13], v[9].xyz = v[10] + v[11] * v[12]
+ *   OVL_CAMERA_TRACK_X(v)                         v[0] = v[1] + (v[0] - v[1]) * v[4].x for xyz, v[0].w = v[1].w
+ *   OVL_CAMERA_TRACK_Y(v)                         v[2] = v[3] + (v[2] - v[3]) * v[4].y for xyz, v[2].w = v[3].w
+ *   OVL_CAMERA_SHAKE(v)                           v[12].xyz *= v[13], v[9] = v[10] + v[11] * v[12] for xyz, v[9].w = v[10].w
  *   OVL_CAMERA_BACK(v, m)                         v[3] = (v[0].xyz - m * v[8].xyz, v[8].w), m three rows
  *   OVL_CAMERA_RESET(v)                           v[0..4], v[9], v[10], v[12] = (0, 0, 0, 1) */
 static inline void vu0m_fill(void *d, float f)
@@ -406,7 +439,6 @@ static inline void ovl_camera_reset(void *v)
 #define OVL_STORE_UNIT_W_ONE_SPLIT(u, one, u2) (vu0m_unit_w(u), vu0m_unit_w(u2), vu0m_fill(one, 1.0f))
 #define OVL_FILL_FTOI0(dst, bits) ovl_fill_ftoi0(dst, VU0M_RAW(bits))
 #define OVL_ONE_FTOI0(one, src, out) (vu0m_fill(one, 1.0f), vu0m_store_ftoi(out, src, 0))
-#define OVL_ONE_FTOI0_OUT_SECOND(one, src, out) (vu0m_fill(one, 1.0f), vu0m_store_ftoi(out, src, 0))
 #define OVL_LIGHT_INIT(src, dst, zero, zero2, one, one2, one3, one4) ovl_light_init(src, dst, zero, zero2, one, one2, one3, one4)
 #define OVL_LIGHT_INIT_ONE_FIRST(src, dst, zero, zero2, one, one2, one3, one4) ovl_light_init(src, dst, zero, zero2, one, one2, one3, one4)
 #define OVL_CAMERA_TRACK_X(v) ovl_track(v, 0)
@@ -416,7 +448,8 @@ static inline void ovl_camera_reset(void *v)
 #define OVL_CAMERA_RESET(v) ovl_camera_reset(v)
 
 /* ---- quadword copies and other plain instructions ----
- * The copies go through $a3 like MMI_COPY_VEC_A3. In the split halves the extra operand only keeps its address alive.
+ * The copies named _A3 go through $a3 like MMI_COPY_VEC_A3, _VF31 and _ROW through $vf31. In the split halves the extra operand
+ * only keeps its address alive.
  *   OVL_LQ_A3_IN2(dst, src)                 $a3 = src
  *   OVL_SQ_A3_IN2(dst, src)                 dst = $a3
  *   OVL_LQ_A3_M(dst, src)                   $a3 = src, the address folded into the instruction
@@ -427,20 +460,23 @@ static inline void ovl_camera_reset(void *v)
  *   OVL_COPY_VEC2_A3(dst, src, dst2, src2)  dst = src, dst2 = src2
  *   OVL_ZERO_128(q)                         q = 0, a 128-bit variable
  *   OVL_MOVE_ZERO(i)                        i = 0 as an instruction of its own
+ *   OVL_COPY_VEC_VF31_M(dst, src)           dst = src, VU0_COPY_VEC_VF31 of vu0.h that names the memory it reads and writes instead of all
+ *                                           memory: the PS2 compiler keeps other values in registers across it (draw_gap_trail)
  *   OVL_COPY_ROW(v, off, src)               the vector at the offset off of v = src
  *   OVL_COPY_ROW_2(v, off, off2, src)       the same for two offsets
  *   OVL_LENGTH_XYZ_VF31(out, v)             out = |v.xyz|
  *   OVL_DISTANCE_XYZ_VF31(out, a, b)        out = |a.xyz - b.xyz| */
-#define OVL_LQ_A3_IN2(dst, src) MMI_COPY_LQ_A3_SRC(src)
+#define OVL_LQ_A3_IN2(dst, src) MMI_COPY_LQ_A3(src)
 #define OVL_SQ_A3_IN2(dst, src) MMI_COPY_SQ_A3(dst)
-#define OVL_LQ_A3_M(dst, src) MMI_COPY_LQ_A3_SRC(src)
+#define OVL_LQ_A3_M(dst, src) MMI_COPY_LQ_A3(src)
 #define OVL_SQ_A3_M(dst) MMI_COPY_SQ_A3(dst)
-#define OVL_LQ_A3_IN3(dst, src) MMI_COPY_LQ_A3_SRC(src)
+#define OVL_LQ_A3_IN3(dst, src) MMI_COPY_LQ_A3(src)
 #define OVL_SQ_A3_S2(dst) MMI_COPY_SQ_A3(dst)
 #define OVL_COPY_VEC_A3_IN3(dst, src, other) vu0m_copy(dst, src)
 #define OVL_COPY_VEC2_A3(dst, src, dst2, src2) (vu0m_copy(dst, src), vu0m_copy(dst2, src2))
 #define OVL_ZERO_128(q) VU0M_SET_VEC(q, vu0m_vec(0.0f, 0.0f, 0.0f, 0.0f))
 #define OVL_MOVE_ZERO(i) ((i) = 0)
+#define OVL_COPY_VEC_VF31_M(dst, src) vu0m_copy(dst, src)
 #define OVL_COPY_ROW(v, off, src) vu0m_copy((u8 *)(v) + (off), src)
 #define OVL_COPY_ROW_2(v, off, off2, src) (vu0m_copy((u8 *)(v) + (off), src), vu0m_copy((u8 *)(v) + (off2), src))
 #define OVL_LENGTH_XYZ_VF31(out, v) ((out) = vu0m_len3(v))
@@ -459,7 +495,8 @@ static inline void ovl_camera_reset(void *v)
  *   OVL_LOAD_MATRIX_PAIR(m, m2)                 $vf1-$vf4 = m, $vf9-$vf12 = m2
  *   OVL_PROJECT_POINTS_DEPTH(limits, src, dst, n, dst2, depth)
  *                                               the same with m2 in $vf9-$vf12, and *depth++ = p.w * limits.x + I, limited to
- *                                               limits.y..I. limits: number of the register that holds the two factors
+ *                                               limits.y..I, plus $vf21.x (0 in the mesh renderers).
+ *                                               limits: number of the register that holds the two factors
  *   OVL_PROJECT_POINTS_KEEP_W(m, src, dst, n)   p = m * *src++, *dst++ = (p.xyz / p.w, p.w)
  *   OVL_TRANSFORM_POINTS(m, v, n)               *v = m * *v, v++ */
 /* the matrix in $vf<row>.. times v */
@@ -595,7 +632,8 @@ static inline void ovl_transform_points(const void *m, void *v, s32 n)
  *   OVL_PUT_STQ(vf, p, st)                   *p = st.xyz * corner.w
  *   OVL_PUT_STQ_S16(vf, p, uv)               *p = (u, v, 1) * corner.w, two s16 with 12 fraction bits
  *   OVL_PUT_STQ_NORMAL(vf, p, normal)        $vf18 = normal, *p = ((texture * $vf18).xy + $vf25) * $vf12 and $vf25.z, times corner.w
- *   OVL_PUT_LIT_COLOR(p)                     *p = colour matrix * max(light * $vf18, 0) * base colour, limited to 0..I, as integers
+ *   OVL_PUT_LIT_COLOR(p)                     *p = colour matrix * max(light * $vf18, 0) * base colour, xyz limited to 0..I, as
+ *                                            integers. The light goes in with w = 1, so row $vf16 is the ambient colour
  *   OVL_PUT_LIT_COLOR_NORMAL(p, normal)      the same after $vf18 = normal
  *   OVL_PUT_LIT_COLOR_VF31(p, normal)        the same, normal in $vf31
  *   OVL_PUT_XYZ(vf, p)                       *p = corner.xy with 4 fraction bits, zw as integers
@@ -727,12 +765,11 @@ static inline void ovl_put_xyzf(int corner, void *p) { vu0m_store(p, vu0m_ftoiv(
  *   OVL_XFORM_POINT_VF26(dst, v, m)          dst = m * v
  *   OVL_XFORM_VF18(dst, v)                   dst = $vf18 = ($vf5-$vf8) * v
  *   OVL_PROJECT_CORNER(vf, v, st, p)         corner = M * v, divided by its w (w kept); p[0] = st.xyz / w, p[2] = corner with fog in w, 4
- *                                            fraction bits
+ *                                            fraction bits; fog = w * $vf17.x + I, limited to $vf17.y..I
  *   OVL_PROJECT_CORNER_S16(vf, dst, v)       dst = corner = M * v for three s16, (xyz / w, 1 / w)
- *   OVL_LOAD_S16_VF31(v)                     $vf31 = (v.x, v.y, v.z, 1), three s16
- *   OVL_LOAD_UV_VF31(uv)                     $vf31 = (u, v, 1, 0), two s16 with 12 fraction bits
- *   OVL_PROJECT_VF31(vf)                     corner = ($vf10-$vf13) * ($vf31.xyz - $vf19.xyz, $vf31.w), divided by its w
- *   OVL_STQ_VF31(vf)  OVL_XYZF_VF31(vf)      $vf31.xyz *= corner.w; $vf31 = corner with 4 fraction bits
+ *   OVL_PROJECT_S16_VF31(vf, v)              corner = ($vf10-$vf13) * (v.xyz - $vf19.xyz, 1), v three s16; divided by its w, which
+ *                                            becomes 1
+ *   OVL_XYZF_VF31(vf)                        $vf31 = corner with 4 fraction bits
  *   OVL_LOAD_STQ_VF31(vf, st)                $vf31 = st.xyz * corner.w
  *   OVL_PUT_STQ_SCROLL(vf, p, normal)        as OVL_PUT_STQ_NORMAL with the scale in $vf19, plus $vf17.xy
  *   OVL_PUT_STQ_SCROLL_POSITION(vf, p, normal, v)
@@ -757,10 +794,10 @@ static inline void ovl_put_xyzf(int corner, void *p) { vu0m_store(p, vu0m_ftoiv(
  *   OVL_BLEND_VF5_VF6(dst, t)                dst = $vf5 * (1 - t) + $vf6 * t
  *   OVL_PROJECT_ORIGIN(m, v)                 $vf17.xyz = (m * v).xyz / w
  *   OVL_ENV_DIRECTION(dst, v)                p = ($vf5-$vf8) * v, dst.xyz = p.xyz / p.w - $vf17.xyz
- *   OVL_NORMALIZE_VF29(v)                    v.xyz /= |v.xyz|
+ *   OVL_NORMALIZE_VF29(v)                    v.xyz /= |v.xyz| in $vf29, v.w left over
  *   OVL_PUT_ENV_CORNER(vf, p, dir)           p[0] = (dir.xy + 1) * $vf16 and 1, times corner.w; p[1] = base colour with the alpha times
- *                                            1 - |(light * $vf18).xy|; p[10] = ((($vf12-$vf15) * $vf18).xy squared + 1) * $vf26 and 1, times
- *                                            corner.w */
+ *                                            1 - |(light * $vf18).xy|, limited to 0..I, as integers;
+ *                                            p[10] = ((($vf12-$vf15) * $vf18).xy squared + 1) * $vf26 and 1, times corner.w */
 static inline void ovl_project_corner(int corner, const void *v, const void *st, void *p)
 {
     Vu0Vec *c = &vu0_regs.vf[corner], xyzf;
@@ -871,10 +908,7 @@ static inline void ovl_put_env_corner(int corner, void *p, const void *dir)
 #define OVL_PROJECT_CORNER(corner, v, st, p) ovl_project_corner(corner, v, st, p)
 #define OVL_PROJECT_CORNER_S16(corner, dst, v) \
     (vu0_regs.vf[corner] = ovl_perspective(ovl_xform(1, ovl_load_s16(v, 1, 0))), VU0_SQC2(corner, 0, dst))
-#define OVL_LOAD_S16_VF31(v) ((void)(vu0_regs.vf[31] = ovl_load_s16(v, 1, 0)))
-#define OVL_LOAD_UV_VF31(uv) ((void)(vu0_regs.vf[31] = ovl_load_uv(uv)))
-#define OVL_PROJECT_VF31(corner) ovl_project_vf31(corner)
-#define OVL_STQ_VF31(corner) ((void)(vu0_regs.vf[31] = ovl_stq(corner, vu0_regs.vf[31])))
+#define OVL_PROJECT_S16_VF31(corner, v) ((void)(vu0_regs.vf[31] = ovl_load_s16((v), 1, 0)), ovl_project_vf31(corner))
 #define OVL_XYZF_VF31(corner) ((void)(vu0_regs.vf[31] = vu0m_ftoiv(vu0_regs.vf[corner], 4, 4)))
 #define OVL_LOAD_STQ_VF31(corner, st) ((void)(vu0_regs.vf[31] = ovl_stq(corner, vu0m_load(st))))
 #define OVL_PUT_STQ_SCROLL(corner, p, normal) (VU0_LQC2(18, 0, normal), ovl_put_stq_scroll(corner, p))
@@ -909,12 +943,12 @@ static inline void ovl_put_env_corner(int corner, void *p, const void *dir)
  *                                          dst = src, dst2 = src2
  *   OVL_MUL_FTOI0_DST_FIRST(dst, a, b)     dst = a * b as integers
  *   OVL_SCALE_XYZ_INPLACE_V0_A1(v, s)      OVL_SCALE_XYZ_INPLACE; the PS2 compiler keeps $v0 and $a1 free
- *   OVL_FACE_NORMAL_VF6(dst, a, b, c)      dst.xyz = (b - a) x (c - a)
+ *   OVL_FACE_NORMAL_VF6(dst, a, b, c)      dst.xyz = (b - a) x (c - a), w left over
  *   OVL_SET_128(a, b, i)                   a = b = (128, 128, 128, 128), i = the same as integers
  *   OVL_STACK_ADDRESS(d, off, object)      d = object, computed again from $sp, where the object is at the offset off
  *   OVL_OR(v, x)                           v |= x as an instruction of its own
  *   OVL_MTC1(f, v)                         MIPS_MTC1 that the PS2 compiler may move
- *   OVL_LD_CONST_A1(d, sym)                MIPS_LD_CONST through $a1
+ *   OVL_LD_CONST_A1(d, sym)                d = the 64 bits at sym. The text loads them into $a1, so d has to be a variable in $a1
  *   OVL_HI_IN2(hi, sym, x, f)              MIPS_HI after the values x and f are ready
  *   OVL_NO_DELAY_SLOT()                    the PS2 assembler leaves the next branch delay slot empty */
 static inline void ovl_set_128(void *a, void *b, void *i)
@@ -944,7 +978,7 @@ static inline void ovl_set_128(void *a, void *b, void *i)
  *   OVL_ZERO_2(p, off, off2)               clears the quadwords at p + off and p + off2
  *   OVL_LOAD_ROWS4_2(r0, r1, r2, r3, off, s0, s1, s2, s3, off2, p, m, m2)
  *                                          loads the matrices m = p + off and m2 = p + off2
- *   OVL_REPEAT_2(p, off, off2)            copies the first two quadwords of p to p + off and p + off2
+ *   OVL_REPEAT_2(p, off, off2)            copies the quadword at p to p + off, the one behind it to p + off2
  *   OVL_GIF_DMA_KICK(tag)                  starts the GIF DMA chain at the scratchpad address tag. Needs ffx/dma_channel.h.
  *   OVL_GIF_DMA_KICK_AT(tag, scratchpad)   the same, scratchpad is the DMA address bit 0x80000000
  *   OVL_LOAD_MATRICES(world, projection, point)
@@ -952,27 +986,34 @@ static inline void ovl_set_128(void *a, void *b, void *i)
  *   OVL_LOAD_MATRICES_LIMITS(world, projection, point, limits)
  *                                          and $vf20 = limits, which lies 0x1200 bytes behind projection
  *   OVL_LOAD_2_OFF(r0, off0, r1, off1, p)  loads p + off0 and p + off1
- *   OVL_CORNER_DISTANCES_YZ(tri, buf)      buf->d0, d1, d2 = distance of the corners tri->v0, v1, v2 from the point $vf21 in the yz plane
+ *   OVL_CORNER_DISTANCES_YZ(tri, buf)      buf->d0, d1, d2 = distance of the corners tri->v0, v1, v2 from the point $vf21 in the yz
+ *                                          plane, in x; y and z get other values
  *   OVL_PUT_FADED_TRIANGLE(pkt, tri, buf)  writes the GIF tag, state and three projected corners of tri at buf->pkt_cur, which
  *                                          becomes buf->last_giftag; pkt = behind the tag
  *   OVL_PUT_ORBIT_POINT(pkt, pt, buf, sine)
  *                                          the same for one point that circles around pt->v20
  *   OVL_TRANSFORM_MESH(m, mesh, src, dst)  dst[i] = m * src[i] for the mesh->vtx_cnt points of the mesh
- *   OVL_FADE_BY_HEIGHT(mesh, part, state)  transforms the points of the mesh and writes their fade: 1 below state->center, less
- *                                          above it, and the fog with its peak at the centre
+ *   OVL_FADE_BY_HEIGHT(mesh, part, state)  for each point of the mesh, with y = its height after part->matrix (the points are not
+ *                                          stored):
+ *                                          *output = (y > center ? 1 : f, f * 256), f = 1 - |y - center| * slope, at least 0
  *   OVL_SPLIT_TRIANGLE_6(p0, p1, p2, face, dst, tex0)
- *                                          transforms a triangle and writes the six around its centre (128 bytes each)
+ *                                          transforms a triangle with $vf8-$vf11 and writes the six around its centre (128 bytes
+ *                                          each: tex0, three texture coordinates, three corners, their mean)
  *   OVL_PUT_ARC(arc, buf, sine, count)     writes an arc at buf->cur as a line strip, or as a point if it has no segments
  *   OVL_PUT_ARC_SINE_A0(arc, buf, sine, count)
  *                                          the PS2 code expects the sine table in $a0: OVL_ADDRESS_A0(sine)
  *   OVL_FAN_SETUP(view, proj, p)           scales the spokes of a fan of eight triangles
- *   OVL_FAN_PROJECT(p)                     projects its centre p->position; bit 0x80 of OVL_GET_STATUS = not on the screen
- *   OVL_PUT_FAN(p, fan, depth)             writes the colour, the centre and the eight corners; depth = the projected centre
+ *   OVL_FAN_PROJECT(p)                     projects its centre p->position and leaves Q = 1 / w for OVL_PUT_FAN; bit 0x80 of
+ *                                          OVL_GET_STATUS = not all of the fan lies in the 4096 x 4096 area of the GS, or w < 1
+ *   OVL_PUT_FAN(p, fan, depth)             writes the colour, the centre and the eight corners, the first one again at the end;
+ *                                          depth = the projected centre. The spokes and the texture offsets are scaled by the Q of
+ *                                          OVL_FAN_PROJECT. The two change $vf15-$vf17 and $vf11, so each fan starts with OVL_FAN_SETUP
  *   OVL_CLEAR(v), OVL_AND(v, mask)         v = 0 and v &= mask as instructions of their own
  *   OVL_LOAD_RAY(direction, origin, m)     the ray for OVL_TRACE_TRIANGLE, m takes it from the mesh to the world
  *   OVL_TRACE_TRIANGLE(v0, v1, v2, trace, out)
  *                                          if the ray meets the triangle nearer (trace->select_minimum) or farther than before:
- *                                          trace->selected_parameter = place on the ray, trace->hit = 1, out = point in the world */
+ *                                          trace->selected_parameter = t, trace->hit = 1, out = the point origin - direction * t
+ *                                          in the world */
 /* v * the matrix in $vf16.., divided by w; w = 1/w */
 static inline Vu0Vec ovl_screen_point(Vu0Vec v)
 {
@@ -1146,10 +1187,10 @@ static inline u8 *ovl_put_arc_point(u8 *p, const void *vector, const float *sine
 #define OVL_LOAD_2_OFF(r0, off0, r1, off1, p) (VU0_LQC2(r0, off0, p), VU0_LQC2(r1, off1, p))
 #define OVL_CORNER_DISTANCES_YZ(tri, buf) ovl_corner_distances_yz(&(tri)->v0, (buf)->d0)
 #define OVL_PUT_FADED_TRIANGLE(pkt, tri, buf) \
-    ((buf)->last_giftag = (buf)->pkt_cur, vu0m_copy((buf)->pkt_cur.p, &(buf)->tags.tag0), (pkt).p = (buf)->pkt_cur.p + 16, \
-     ovl_put_faded_triangle((pkt).p, (const u8 *)(tri), &(buf)->tags.tag2))
+    ((buf)->last_giftag = (buf)->pkt_cur, vu0m_copy((void *)(buf)->pkt_cur, &(buf)->tags.tag0), (pkt) = (u8 *)(buf)->pkt_cur + 16, \
+     ovl_put_faded_triangle((pkt), (const u8 *)(tri), &(buf)->tags.tag2))
 #define OVL_PUT_ORBIT_POINT(pkt, pt, buf, sine) \
-    ((buf)->last_giftag = (buf)->pkt_cur, vu0m_copy((buf)->pkt_cur.p, &(buf)->tag0), (pkt) = (buf)->pkt_cur.p + 16, \
+    ((buf)->last_giftag = (buf)->pkt_cur, vu0m_copy((void *)(buf)->pkt_cur, &(buf)->tags.tag0), (pkt) = (u8 *)(buf)->pkt_cur + 16, \
      ovl_put_orbit_point(pkt, &(pt)->v20, (pt)->f10, (pt)->f08, (pt)->h1C, (pt)->b02, sine))
 #define OVL_TRANSFORM_MESH(m, mesh, src, dst) ovl_transform_mesh(m, src, dst, (mesh)->vtx_cnt)
 #define OVL_FADE_BY_HEIGHT(mesh, part, state) \
@@ -1158,9 +1199,9 @@ static inline u8 *ovl_put_arc_point(u8 *p, const void *vector, const float *sine
 #define OVL_SPLIT_TRIANGLE_6(p0, p1, p2, face, dst, tex0) ovl_split_triangle_6(p0, p1, p2, face, dst, tex0)
 #define OVL_PUT_ARC(arc, buf, sine, count) \
     do { \
-        u8 *_p = (buf)->cur.p; \
+        u8 *_p = (u8 *)(buf)->cur; \
         int _phase = (arc)->phase, _n = (buf)->segments; \
-        (buf)->last.p = _p; \
+        (buf)->last = (uptr)_p; \
         vu0m_copy(_p, _n ? &(buf)->strip_tag : &(buf)->point_tag); \
         if (_n) { \
             *_p = _n; \
@@ -1178,7 +1219,7 @@ static inline u8 *ovl_put_arc_point(u8 *p, const void *vector, const float *sine
                 _n--; \
             } \
         } while (_n); \
-        (buf)->cur.p = _p; \
+        (buf)->cur = (uptr)_p; \
     } while (0)
 #define OVL_PUT_ARC_SINE_A0(arc, buf, sine, count) OVL_PUT_ARC(arc, buf, sine, count)
 #define OVL_ADDRESS_A0(sym) ((void)0)
@@ -1297,5 +1338,15 @@ static inline void ovl_trace_triangle(const void *v0, const void *v1, const void
     (VU0_LQC2(1, 0, direction), VU0_LQC2(2, 0, origin), OVL_LOAD_ROWS4(9, 10, 11, 12, m))
 #define OVL_TRACE_TRIANGLE(v0, v1, v2, trace, out) \
     ovl_trace_triangle(v0, v1, v2, &(trace)->selected_parameter, &(trace)->hit, (trace)->select_minimum, out)
+
+/* The corner macros with plain parameters: `points[index]` as an argument gives the address order of the original code. */
+static inline void ovl_triangle_normal(float *normal, const float *a, const float *b, const float *c)
+{
+    OVL_FACE_NORMAL(normal, a, b, c);
+}
+static inline void ovl_load_triangle(const float *a, const float *b, const float *c)
+{
+    OVL_LOAD_CORNERS(a, b, c);
+}
 
 #endif /* FFX_VU0_OVERLAY_H */

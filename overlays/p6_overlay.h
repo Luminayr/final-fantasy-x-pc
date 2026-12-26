@@ -1,9 +1,7 @@
 #ifndef FFX_P6_OVERLAY_H
 #define FFX_P6_OVERLAY_H
 
-/* Package P6: shared battle-camera/effect library TUs found in ~116 group 0x11 containers
- * (families F2, F7, F14 of docs/overlay-families.tsv). Symbols are named by their address
- * in the reference container file09047. */
+/* Package P6: shared battle-camera/effect library, linked into about 120 containers. The reference is 09047. */
 
 #include "common.h"
 #include "ffx/particle_slot.h"
@@ -19,7 +17,7 @@ float MsGetChrGround(int id);
 int Sg_GetCurExecFrames(void);
 void MsCopyCameraMatrix(void *m);
 void MsCopyScreenMatrix(void *m);
-void sceVu0MulMatrix(void *a, void *b, void *c);
+void sceVu0MulMatrix(void *a, const void *b, const void *c);
 void sceVu0CopyMatrix(void *src, void *dst);
 
 extern int g_pppUpdatePaused;
@@ -47,7 +45,7 @@ typedef struct EgoIVec {
 
 struct EgoStdMat;
 
-/* 0x150-byte transform object (D_01B00690 in file09047) bound to three EgoVec components */
+/* 0x150-byte transform object (such as g_root_mat) with a node each for position, rotation and scale */
 typedef struct EgoStdMat {
     EgoNode node;            /* 0x000 */
     u8 pad01C[4];
@@ -55,13 +53,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];           /* 0x060 local rotation matrix */
     EgoFloat4 mA0[4];           /* 0x0A0 world matrix */
     EgoFloat4 mE0[4];           /* 0x0E0 world rotation matrix */
-    union {
-        EgoInt4 rot;         /* 0x120 world rotation angles */
-        struct {
-            int pad[3];
-            struct EgoStdMat *parent; /* 0x12C (aliases rot.w) */
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;                      /* 0x120 world rotation angles */
+    struct EgoStdMat *parent;   /* 0x12C */
     EgoFloat4 scale;            /* 0x130 world scale */
     EgoVec *n0;           /* 0x140 position */
     EgoVec *n2;           /* 0x144 scale */
@@ -72,14 +67,14 @@ typedef struct EgoStdMat {
 typedef struct EgoStdMatInit {
     EgoStdMat *obj;
     EgoNode *ringParent;
-    struct EgoStdMat *parent;
+    EgoStdMat *parent;
     EgoVec *n0;
     EgoIVec *n1;
     EgoVec *n2;
 } EgoStdMatInit;
 
 
-/* F2 particle (ppp) effect element */
+/* Particle (ppp) effect element */
 typedef struct EgoPartRes {
     HeapCfg config;
     EgoFloat4 scale[0];         /* 0x20, one initial scale per part */
@@ -121,16 +116,16 @@ typedef struct {
     int val;
 } EgoPartControl;
 
-/* F2 positional sound emitter */
+/* Positional sound emitter */
 typedef struct EgoSe {
     EgoNode node;            /* 0x00 */
     EgoStdMat *frame;        /* 0x1C */
     EgoVec *pos;          /* 0x20 */
     struct PtrHolder8 *se;  /* 0x24 bank-six sound entry */
-    int w28;                /* 0x28 */
+    int w28;                /* 0x28 volume, 256 = full */
     int flags;              /* 0x2C bit0: start pending, bit1: non-positional */
     int delay;              /* 0x30 */
-    int vol;                /* 0x34 */
+    int vol;                /* 0x34 pan of a non-positional sound, 64 = center */
 } EgoSe;
 
 /* resident vector / matrix helpers */

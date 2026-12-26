@@ -1,12 +1,13 @@
 #include "p9_overlay.h"
+#include "externs.h"
 
 /* Interpolator setup (family F9, TU rank 42, file09206). */
 
-EffectTrack *effect_camera_get_track(EffectCamera *obj, int sel);
 float angle_unwrap_signed(float a, float b);
 
-void effect_camera_track_set_table(EffectCamera *obj, int sel, float *src, int count, int n)
+void effect_camera_track_set_table(void *arg, int sel, float *src, int count, int n)
 {
+    EffectCamera *obj = arg;
     EffectTrack *t = effect_camera_get_track(obj, sel);
 
     t->src = src;
@@ -35,9 +36,9 @@ void effect_camera_track_set_orbit(EffectCamera *obj, int sel, float *src, int c
     EffectTrack *t = effect_camera_get_track(obj, sel);
 
     if (sel == 0) {
-        t->ref = &obj->ref0;
+        t->ref = &obj->target;
     } else {
-        t->ref = &obj->ref1;
+        t->ref = &obj->position;
     }
     t->src = src;
     t->count = count;
@@ -52,9 +53,9 @@ void effect_camera_track_set_orbit_eased(EffectCamera *obj, int sel, float *src,
     EffectTrack *t = effect_camera_get_track(obj, sel);
 
     if (sel == 0) {
-        t->ref = &obj->ref0;
+        t->ref = &obj->target;
     } else {
-        t->ref = &obj->ref1;
+        t->ref = &obj->position;
     }
     t->src = src;
     t->arg = arg;

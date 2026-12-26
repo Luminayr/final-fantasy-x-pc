@@ -1,12 +1,11 @@
 #include "ffx/model_work.h"
 #include "mdc_draw.h"
+#include "scene.h"
 
 #include "ovl_resident.h"
-typedef struct {
-    u8 pad00[0x104];
-    float f104;
-} State9319_09319;
+#include "p8_api.h"
 
+/* Same layout as P8Targets; typed pC4 avoids pointer-to-sptr cast on handles[0x20]. */
 typedef struct {
     u8 pad00[0x04];
     s32 w04;
@@ -16,13 +15,12 @@ typedef struct {
     void *pC4;
 } Obj758;
 
-extern float D_01B006D8[];
-extern Obj758 D_01B00758;
-extern MdcHdr *D_01B056E8;
-extern State9319_09319 *D_01B056EC;
-extern u8 *D_01B056F0;
+extern float g_clone_scales[];
+extern Obj758 g_targets;
+extern MdcHdr *g_clone_mdc;
+extern VoodooWork *g_scene_work;
+extern u8 *g_clone_hsv_palette;
 
-extern void *Sg_PacketGetPtr(void);
 extern void Ch_SetSysMotion(void *, int, int);
 extern void Ch_SetMotionSpeed(void *, int);
 extern void Ch_MotionSetNextHokan(void *, int);
@@ -32,17 +30,10 @@ extern void op_chara_hsv_make(void *, void *);
 extern void op_chara_hsv(void *, void *, int, int, int, int);
 struct Chr;
 
-extern int effect_target_get_chr_id(int);
-extern void *effect_target_get_handle(int);
-extern void *effect_target_get_model_id(int);
-extern void effect_target_set_draw_en_effect(int, int);
-extern void *effect_chr_alloc_with_mgrp(void *);
-extern void effect_copy_screen_camera_mtx(float (*)[4], float (*)[4]);
-extern void effect_target_set_texture_base(int, int, int);
 
 void voodoo_spawn_clone(void)
 {
-    Obj758 *o = &D_01B00758;
+    Obj758 *o = &g_targets;
     void *s1;
     int s0;
 
@@ -55,7 +46,7 @@ void voodoo_spawn_clone(void)
     if (s0 == 13) {
         Ch_ModelSetHide(s1, 1, 1);
     }
-    op_mdc_all_make_delhide(D_01B056E8, s1, 1, 0);
+    op_mdc_all_make_delhide(g_clone_mdc, s1, 1, 0);
     Ch_MotionSetNextHokan(s1, 0);
     if (s0 == 8) {
         Ch_SetSysMotion(s1, 1, 18);
@@ -66,13 +57,13 @@ void voodoo_spawn_clone(void)
     Ch_EnClip(s1, 0);
     effect_target_set_draw_en_effect(1, 1);
     Ch_ClutCreate(s1);
-    op_chara_hsv_make(s1, D_01B056F0);
+    op_chara_hsv_make(s1, g_clone_hsv_palette);
 }
 
 void voodoo_set_clone_scale(void)
 {
-    State9319_09319 *s0 = D_01B056EC;
-    s0->f104 = D_01B006D8[effect_target_get_chr_id(0) - 8];
+    VoodooWork *s0 = g_scene_work;
+    s0->cloneScale = g_clone_scales[effect_target_get_chr_id(0) - 8];
 }
 
 void voodoo_draw_clone(float (*a0)[4], u8 a1)
@@ -85,35 +76,35 @@ void voodoo_draw_clone(float (*a0)[4], u8 a1)
     float m4[4][4];
     void *s0;
 
-    op_chara_hsv(effect_target_get_handle(1), D_01B056F0, 0, -128, -32, 0);
+    op_chara_hsv(effect_target_get_handle(1), g_clone_hsv_palette, 0, -128, -32, 0);
     s0 = effect_target_get_handle(1);
     Ch_TextureLoadImage(s0, -1);
     Ch_TextureLoadClut(s0, -1);
 
     draw.flags = 28;
-    draw.packetStart = Sg_PacketGetPtr();
-    draw.drawIdLo = 68;
-    draw.drawIdHi = 128;
+    draw.workBuffer = Sg_PacketGetPtr();
+    draw.blend.alpha = 68;
+    draw.blend.fix = 128;
     draw.x0A = 0;
-    draw.x0C = 0;
-    draw.x0E = 0;
+    draw.textureOffsets.texture = 0;
+    draw.textureOffsets.palette = 0;
     draw.u = 0;
     draw.v = 0;
     draw.red = 0;
     draw.green = 0;
     draw.blue = 0;
     draw.alpha = 0;
-    draw.x1C = -128;
-    draw.x1D = -128;
-    draw.x1E = -128;
-    draw.x1F = a1;
-    draw.clearPacket = 0.0f;
-    draw.clearPoints = 0.0f;
-    draw.clear3C = 0.0f;
-    draw.x40 = 0;
-    draw.x42 = 0;
-    draw.clear44 = 0.0f;
-    draw.clear48 = 0.0f;
+    draw.specular[0] = -128;
+    draw.specular[1] = -128;
+    draw.specular[2] = -128;
+    draw.specular[3] = a1;
+    draw.packet = 0;
+    draw.points = 0;
+    draw.normals = 0;
+    draw.x40[0] = 0;
+    draw.x40[1] = 0;
+    draw.secondMatrix = 0;
+    draw.x48 = 0;
     draw.baseLevel = 0;
     draw.lightLevel = 0;
 
@@ -126,5 +117,5 @@ void voodoo_draw_clone(float (*a0)[4], u8 a1)
     draw.lightColors = m4;
     draw.lightPositions = m3;
     draw.localMatrix = a0;
-    op1_mdc_draw(D_01B056E8, mdcRequest(&draw), a0, m2, m1);
+    op1_mdc_draw(g_clone_mdc, mdcRequest(&draw), a0, m2, m1);
 }

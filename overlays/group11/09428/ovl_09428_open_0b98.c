@@ -1,94 +1,85 @@
-#define OPEN_RING_ANG_TBL D_01B01B00
-#define OPEN_RING_DIST D_01B01B0C
-#define OPEN_RING_VEL_Y D_01B01B10
-#define OPEN_RING_FRAME D_01B01B14
-#define OPEN_RING_DUR D_01B01B1C
-#define OPEN_RING_START_FN aqua_breath_mouth_mist_bone73_seq
-#define OPEN_RING_NEXT_FN aqua_breath_trail_hit_check_r5_seq
-#define OPEN_RING_PARTICLE_FN func_01B01538
-#define OPEN_RING_TRAIL_FN rcef_kick_par_fade_in_task
-#define OPEN_RING_SPAWN_FN aqua_breath_ring_particle_spawn
-#define OPEN_RING_V0_X -4.0f
-#define OPEN_RING_BONE 0x4A
-#define OPEN_RING_USE_POS_P
-#define OPEN_RING_CUSTOM_STEP
-#define OPEN_RING_EXTRA_DECL void aqua_breath_sweep_back_seq(W3Task *t);
+/* Overlay 09428: Aqua Breath, the jet of rings sweeps from one side to the other, back, and over once more. Only the
+ * rings of the last pass hit the targets. */
+#define AQUA_BREATH_MOUTH_BONE 0x4A
+#define AQUA_BREATH_MOUTH_X -4.0f
 #include "../../open_ring_spawn.inc.c"
 
-void aqua_breath_sweep_out_seq(W3Task *t)
+extern void aqua_breath_mouth_mist_bone73_seq(W3Task *task);
+extern void aqua_breath_trail_hit_check_r5_seq(W3Task *task);
+void aqua_breath_sweep_back_seq(W3Task *task);
+
+void aqua_breath_sweep_out_seq(W3Task *task)
 {
     float pos[4];
     float vel[4];
-    float ang;
-    RcefObj *o;
+    float angle;
+    RcefObj *spark;
     int i;
 
-    ang = rcefLerp(1, D_01B01B00[1], D_01B01B00[2], (float)D_01B01B14 / 25.0f);
-    if (D_01B01B14 == 0) {
-        rcefMainCreateTask(&D_00313CB0, aqua_breath_mouth_mist_bone73_seq);
+    angle = rcefLerp(1, g_sweep_angles[1], g_sweep_angles[2], (float)g_breath_frame / 25.0f);
+    if (g_breath_frame == 0) {
+        rcefMainCreateTask(&g_RcefMainCtx, aqua_breath_mouth_mist_bone73_seq);
     }
-    o = rcefMainCreateTask(&D_00313CB0, func_01B01538);
-    aqua_breath_ring_particle_spawn(o, ang, 0, 2);
-    if ((D_01B01B14 & 0xF) == 0) {
-        VEC3_COPY(pos, o->pos);
-        VEC3_COPY(vel, o->vel);
-        o = rcefMainCreateTask(&D_00313CB0, rcef_kick_par_fade_in_task);
-        o->pos[0] = pos[0];
-        o->pos[1] = pos[1];
-        o->pos[2] = pos[2];
-
-        o->pos[3] = 0.0f;
-        o->vel[0] = vel[0];
-        o->vel[1] = vel[1];
-        o->vel[2] = vel[2];
-        o->vel[3] = 0.0f;
+    spark = rcefMainCreateTask(&g_RcefMainCtx, rcef_spark_trail_parent_task_thunk);
+    aqua_breath_ring_particle_spawn(spark, angle, 0, 2);
+    if ((g_breath_frame & 0xF) == 0) {
+        RC_VEC4_COPY(pos, spark->pos);
+        RC_VEC4_COPY(vel, spark->vel);
+        spark = rcefMainCreateTask(&g_RcefMainCtx, rcef_kick_par_fade_in_task);
+        spark->pos[0] = pos[0];
+        spark->pos[1] = pos[1];
+        spark->pos[2] = pos[2];
+        spark->pos[3] = 0.0f;
+        spark->vel[0] = vel[0];
+        spark->vel[1] = vel[1];
+        spark->vel[2] = vel[2];
+        spark->vel[3] = 0.0f;
     }
     for (i = 1; i < 2; i++) {
-        RcefObj *o3 = rcefMainCreateTask(&D_00313CB0, func_01B01538);
-        aqua_breath_ring_particle_spawn(o3, ang, i, 2);
+        RcefObj *ring = rcefMainCreateTask(&g_RcefMainCtx, rcef_spark_trail_parent_task_thunk);
+        aqua_breath_ring_particle_spawn(ring, angle, i, 2);
     }
-    D_01B01B14++;
-    if (D_01B01B14 >= 26) {
-        D_01B01B14 = 0;
-        rcefTaskSetSeq(t, aqua_breath_sweep_back_seq);
+    g_breath_frame++;
+    if (g_breath_frame >= 26) {
+        g_breath_frame = 0;
+        rcefTaskSetSeq(task, aqua_breath_sweep_back_seq);
     }
 }
 
-void aqua_breath_sweep_back_seq(W3Task *t)
+void aqua_breath_sweep_back_seq(W3Task *task)
 {
     float pos[4];
     float vel[4];
-    float ang;
-    RcefObj *o;
+    float angle;
+    RcefObj *spark;
     int i;
 
-    ang = rcefLerp(1, D_01B01B00[2], D_01B01B00[1], (float)D_01B01B14 / 25.0f);
-    if (D_01B01B14 >= 25) {
-        o = rcefMainCreateTask(&D_00313CB0, aqua_breath_trail_hit_check_r5_seq);
+    angle = rcefLerp(1, g_sweep_angles[2], g_sweep_angles[1], (float)g_breath_frame / 25.0f);
+    if (g_breath_frame >= 25) {
+        spark = rcefMainCreateTask(&g_RcefMainCtx, aqua_breath_trail_hit_check_r5_seq);
     } else {
-        o = rcefMainCreateTask(&D_00313CB0, func_01B01538);
+        spark = rcefMainCreateTask(&g_RcefMainCtx, rcef_spark_trail_parent_task_thunk);
     }
-    aqua_breath_ring_particle_spawn(o, ang, 0, 2);
-    if ((D_01B01B14 & 0xF) == 0) {
-        VEC3_COPY(pos, o->pos);
-        VEC3_COPY(vel, o->vel);
-        o = rcefMainCreateTask(&D_00313CB0, rcef_kick_par_fade_in_task);
-        o->pos[0] = pos[0];
-        o->pos[1] = pos[1];
-        o->pos[2] = pos[2];
-
-        o->pos[3] = 0.0f;
-        o->vel[0] = vel[0];
-        o->vel[1] = vel[1];
-        o->vel[2] = vel[2];
-        o->vel[3] = 0.0f;
+    aqua_breath_ring_particle_spawn(spark, angle, 0, 2);
+    if ((g_breath_frame & 0xF) == 0) {
+        RC_VEC4_COPY(pos, spark->pos);
+        RC_VEC4_COPY(vel, spark->vel);
+        spark = rcefMainCreateTask(&g_RcefMainCtx, rcef_kick_par_fade_in_task);
+        spark->pos[0] = pos[0];
+        spark->pos[1] = pos[1];
+        spark->pos[2] = pos[2];
+        spark->pos[3] = 0.0f;
+        spark->vel[0] = vel[0];
+        spark->vel[1] = vel[1];
+        spark->vel[2] = vel[2];
+        spark->vel[3] = 0.0f;
     }
     for (i = 1; i < 2; i++) {
-        RcefObj *o3 = rcefMainCreateTask(&D_00313CB0, func_01B01538);
-        aqua_breath_ring_particle_spawn(o3, ang, i, 2);
+        RcefObj *ring = rcefMainCreateTask(&g_RcefMainCtx, rcef_spark_trail_parent_task_thunk);
+        aqua_breath_ring_particle_spawn(ring, angle, i, 2);
     }
-    D_01B01B14++;
-    if (D_01B01B14 >= 51) {
-        t->flags |= 4;
+    g_breath_frame++;
+    if (g_breath_frame >= 51) {
+        task->flags |= RCEF_TASK_END;
     }
 }

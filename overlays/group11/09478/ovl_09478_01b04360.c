@@ -1,27 +1,30 @@
-/* Two-pass environment-mapped mesh renderer for one model part: back-face and guard-band culls each triangle on
- * VU0 and streams 20-triangle GIF packets from two alternating scratchpad banks. The first pass maps the texture by
- * the direction from the model origin to each vertex and shades it by the length of the lit normal; the second pass
- * maps a second texture by the squared view-space normal. */
+/* Draws one part of a model twice, as a reflection added to the picture. The first pass chooses the place in the texture by the direction
+ * from the origin of the model to the vertex and shades it by the length of the lit normal, the second takes another texture by the
+ * squared view-space normal. See mesh_banks.h for the packets.
+ * A triangle is 21 quadwords: GIF tag; TEX0 and three corners of STQ, RGBAQ, XYZF for each pass. */
 #include "vu0.h"
 #include "vu0_overlay.h"
 
-typedef unsigned long long u64;
 typedef float Vec[4];
 typedef Vec Matrix[4];
 
 #include "../../textured_mesh_geometry.h"
 
-extern void *sceDmaGetChan(int);
-extern void sceDmaSend(void *, void *);
 struct Oef2Hdr;
-extern struct Oef2Hdr D_01B167A0;
+extern struct Oef2Hdr g_effect_oef2_data;
 extern void effect_copy_screen_camera_mtx(Matrix, Matrix);
 extern void vu0_project_points(Vec *, Vec *, int);
 
 #include "../../textured_mesh_matrix.h"
+#include "ffx/gs_prim.h"
+#include "gs_packet.h"
+#include "mesh_banks.h"
 
-#include "ovl_qword.h"
-#include "ovl_resident.h"
+#include "ffx/oef2.h"
+
+#define PACKET_TRIANGLES 20
+#define TRIANGLE_QWC 21
+#define SETUP_QWC 0
 
 #define WRITE_VERTEX(vf, k) \
     VU0_LQC2(18, 0, normals[tri->normal[k]]); \
@@ -37,50 +40,39 @@ static inline void copy_qword(void *dst, void *src)
     MMI_COPY_VEC_A3(dst, src);
 }
 
-void zanmato_draw_blade_reflection(int unused, Entry *entry, Matrix normalMatrix, Matrix model, Matrix envMatrix, Matrix texture,
-                   u64 tex0, int alpha, float shade)
+void zanmato_draw_blade_reflection(struct Chr *chr, Entry *entry, Matrix normalMatrix, Matrix model, Matrix envMatrix,
+                   Matrix texture, u64 tex0, int alpha, float shade)
 {
     Matrix view, screen, camera, transform;
     Vec v, scale, tmp;
     u32 color[4];
     Vec normal;
-    void *ch;
+    DmaChannel *channel;
     Vec *vertices, *normals, *projected;
     Qword *p;
-    Qword *pkt;
+    Qword *packet;
     u64 tex;
-    int j, k, left, info, cnt, next;
+    int j, k, facesLeft, side, used, next;
     int bank = 0;
     float *row2, *origin;
-    Submesh *sub;
-    Group *grp;
+    Submesh *part;
+    Group *group;
     Triangle *tri;
 
-    func_002DA610(0, 0);
-    ch = sceDmaGetChan(2);
+    sceGsSyncPath(0, 0);
+    channel = sceDmaGetChan(2);
 
     /* Setup packet: ALPHA and the first texture. */
-    p = (Qword *)EE_ADDR(0x70000000);
-    p->q = 0;
-    p->w[0] = 0x70000003;
-    p = (Qword *)EE_ADDR(0x70000010);
-    p->q = 0;
-    p->d[0] = 0x1000000000008002ULL;
-    p->d[1] = 14;
-    p = (Qword *)EE_ADDR(0x70000020);
-    p->d[0] = 0x0000008000000048ULL;
-    p->d[1] = 0x42;
-    p = (Qword *)EE_ADDR(0x70000030);
-    p->d[0] = tex0;
-    p->d[1] = 6;
-    sceDmaSend(ch, (void *)0xF0000000U);
-    func_002DA610(0, 0);
+    GS_PACKET_BEGIN(p, 2);
+    GS_PACKET_ADD(p, SCE_GS_SET_ALPHA(0, 2, 0, 1, 128), GS_REG_ALPHA_1);
+    GS_PACKET_ADD(p, tex0, GS_REG_TEX0_1);
+    GS_PACKET_SEND(channel);
 
     color[0] = 128;
     color[1] = 128;
     color[2] = 128;
     color[3] = (int)(alpha << 7) / (int)color[2];
-    tex = *(u64 *)op_oef2_a_get(&D_01B167A0, 2, 5);
+    tex = *(u64 *)op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_TEXTURES, 5);
 
     /* Prefill both scratchpad banks with 20 two-pass triangle packets. */
     for (; bank < 2; bank = next) {
@@ -88,24 +80,22 @@ void zanmato_draw_blade_reflection(int unused, Entry *entry, Matrix normalMatrix
         row2 = model[2];
         origin = model[3];
         next = bank + 1;
-        p = (bank & 1) == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
-        p->q = 0;
-        p->w[0] = 0x700001A4;
-        p++;
-        for (k = 19; k >= 0; k--) {
+        p = TRIANGLE_BANK(bank & 1);
+        MESH_BANK_BEGIN(p);
+        for (k = PACKET_TRIANGLES - 1; k >= 0; k--) {
             p->q = 0;
-            p->d[0] = 0xA02DC00000008002ULL;
-            p->d[1] = 0x4124124126ULL;
+            p->d[0] = SCE_GIF_SET_TAG(2, 1, 1, SCE_GS_SET_PRIM(GS_PRIM_TRIANGLE, 1, 1, 0, 1, 0, 0, 0, 0), 0, 10);
+            p->d[1] = GIF_REG_TEX0_1 | (GIF_REGS_TRIANGLE(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2) << 4);
             p++;
             p->d[0] = tex0;
-            p->d[1] = 6;
+            p->d[1] = GS_REG_TEX0_1;
             p++;
             copy_qword(&p[1], color);
             copy_qword(&p[4], color);
             copy_qword(&p[7], color);
             p += 9;
             p->d[0] = tex;
-            p->d[1] = 6;
+            p->d[1] = GS_REG_TEX0_1;
             p++;
             copy_qword(&p[1], color);
             copy_qword(&p[4], color);
@@ -114,9 +104,9 @@ void zanmato_draw_blade_reflection(int unused, Entry *entry, Matrix normalMatrix
         }
     }
 
-    info = 0;
+    side = 0;
     sceVu0UnitMatrix(view);
-    cnt = 0;
+    used = 0;
     effect_copy_screen_camera_mtx(screen, camera);
     v[0] = 1.0f;
     v[1] = 1.0f;
@@ -130,12 +120,12 @@ void zanmato_draw_blade_reflection(int unused, Entry *entry, Matrix normalMatrix
     OVL_ZERO_VF21_LOAD_2(25, v, 16, scale);
     VU0_SET_GUARD_BAND(20);
 
-    pkt = (Qword *)EE_ADDR(0x70000000);
-    p = (Qword *)EE_ADDR(0x70000010);
-    sub = entry->submesh;
-    grp = (Group *)((u8 *)sub + sub->group_offset);
-    vertices = (Vec *)((u8 *)sub + sub->vertex_offset);
-    normals = (Vec *)((u8 *)sub + sub->normal_offset);
+    packet = GS_PACKET;
+    p = GS_PACKET + 1;
+    part = entry->submesh;
+    group = meshGroups(part);
+    vertices = meshVertices(part);
+    normals = meshNormals(part);
     MMI_COPY_VEC_A3(transform[0], model[0]);
     MMI_COPY_VEC_A3(transform[1], model[1]);
     MMI_COPY_VEC_A3(transform[2], row2);
@@ -165,14 +155,12 @@ void zanmato_draw_blade_reflection(int unused, Entry *entry, Matrix normalMatrix
     OVL_LOAD_ROWS_0122(12, 13, 14, 15, texture);
     VU0_LQC2(26, 0, v);
     projected = Sg_PacketGetPtr();
-    vu0_project_points(vertices, projected, sub->points);
-    for (left = sub->faces; left > 0; left -= grp->count, grp = (Group *)tri) {
-        tri = (Triangle *)(grp + 1);
-        if (grp->kind == 16) {
-            for (j = 0; j < grp->count; j++, tri++) {
-
-                OVL_FACE_NORMAL(normal, tri->vertex[0] * 16 + (uptr)projected, tri->vertex[1] * 16 + (uptr)projected,
-                            tri->vertex[2] * 16 + (uptr)projected);
+    vu0_project_points(vertices, projected, part->points);
+    for (facesLeft = part->faces; facesLeft > 0; facesLeft -= group->count, group = (Group *)tri) {
+        tri = (Triangle *)(group + 1);
+        if (group->kind == 16) {
+            for (j = 0; j < group->count; j++, tri++) {
+                ovl_triangle_normal(normal, projected[tri->vertex[0]], projected[tri->vertex[1]], projected[tri->vertex[2]]);
                 if (normal[2] > 0.0f) {
                     continue;
                 }
@@ -189,32 +177,14 @@ void zanmato_draw_blade_reflection(int unused, Entry *entry, Matrix normalMatrix
                 WRITE_VERTEX(23, 1);
                 WRITE_VERTEX(24, 2);
                 p += 10;
-                if (++cnt >= 20) {
-                    func_002DA610(0, 0);
-                    sceDmaSend(ch, (void *)((uptr)pkt | 0x80000000U));
-                    cnt = 0;
-                    info ^= 1;
-                    p = info == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
-                    pkt = p;
-                    p->q = 0;
-                    p->w[0] = 0x700001A4;
-                    p++;
+                if (++used >= PACKET_TRIANGLES) {
+                    MESH_BANK_SEND_FULL(channel, packet, p, used, side);
                 }
             }
         }
-        if (cnt != 0) {
-            pkt->q = 0;
-            pkt->w[0] = (cnt * 21) | 0x70000000;
-            cnt = 0;
-            func_002DA610(0, 0);
-            sceDmaSend(ch, (void *)((uptr)pkt | 0x80000000U));
-            info ^= 1;
-            p = info == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
-            pkt = p;
-            p->q = 0;
-            p->w[0] = 0x700001A4;
-            p++;
+        if (used != 0) {
+            MESH_BANK_SEND_REST(channel, packet, p, used, side);
         }
     }
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
 }

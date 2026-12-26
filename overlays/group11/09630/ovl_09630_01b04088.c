@@ -1,26 +1,24 @@
 #include "three_pass_mesh_state.h"
+#include "p8_api.h"
 
-extern MeshEffect09630 *D_01B0C0B0;
-extern void effect_target_set_calc_norm(int, int);
-extern P8Task *effect_task_alloc(P8TaskFn);
-extern void effect_task_enqueue(P8Task *);
+extern MeshEffect09630 *g_scene_work;
 extern void dark_shiva_summon_blend_draw_task(P8Task *);
 
 void shiva_summon_blend_draw_start(void)
 {
-    MeshEffect09630 *s0 = D_01B0C0B0;
-    P8Task *h;
+    MeshEffect09630 *work = g_scene_work;
+    P8Task *task;
 
-    s0->blend.finalWeight = 0;
-    s0->blend.overlayWeight = 0;
-    s0->blend.stage = 0;
-    s0->blend.remaining = 0xA0;
+    work->blend.finalWeight = 0;
+    work->blend.overlayWeight = 0;
+    work->blend.stage = MESH_BLEND_FADES_IN;
+    work->blend.remaining = 0xA0;
     effect_target_set_calc_norm(-1, 1);
     effect_target_set_calc_norm(1, 1);
-    s0->mesh.rotation.vectors.overlay[1] = 0;
-    s0->mesh.rotation.vectors.overlay[0] = -0.9424779f;
-    s0->mesh.rotation.vectors.overlay[2] = 1.5707964f;
-    h = effect_task_alloc(dark_shiva_summon_blend_draw_task);
-    effect_task_enqueue(h);
-    s0->drawTask = h;
+    work->mesh.rotation.vectors.overlay[1] = 0;
+    work->mesh.rotation.vectors.overlay[0] = -0.9424779f;
+    work->mesh.rotation.vectors.overlay[2] = 1.5707964f;
+    task = effect_task_alloc(dark_shiva_summon_blend_draw_task);
+    effect_task_enqueue(task);
+    work->drawTask = task;
 }

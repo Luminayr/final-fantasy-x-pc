@@ -1,32 +1,14 @@
-#include "common.h"
+#include "anima_summon.h"
+#include "anima_summon_steps.h"
 
-typedef struct Ovl09645Work2 {
-    u8 pad00[0x29D0];
-    u8 f29D0[0x18];
-    s32 w29E8;
-    float f29EC;
-    float f29F0;
-} Ovl09645Work2;
+extern EgoTaskTag g_task_tag;
 
-extern u8 D_01B00B18[];
+extern void unused_anima_summon_scene_task(EgoTaskCall *);
 
-void unused_anima_summon_scene_task(void *);
-void EgoTask_init(void *);
-void EgoTaskTag_push_back(void *);
-
-void unused_anima_summon_scene_start(Ovl09645Work2 *a0)
+void unused_anima_summon_scene_start(AnimaScene *scene)
 {
-    void *args[3];
-
-    args[0] = a0->f29D0;
-    args[1] = unused_anima_summon_scene_task;
-    args[2] = a0;
-    EgoTask_init(args);
-
-    args[0] = D_01B00B18;
-    args[1] = a0->f29D0;
-    EgoTaskTag_push_back(args);
-
-    a0->w29E8 = 0;
-    a0->f29EC = a0->f29F0 = 0.0f;
+    ego_task_init(&scene->task, unused_anima_summon_scene_task, scene);
+    ego_task_push_back(&g_task_tag, &scene->task);
+    scene->state = ANIMA_SCENE_START;
+    scene->time = scene->phaseTime = 0.0f;
 }

@@ -1,6 +1,5 @@
 #include "common.h"
-
-extern void effect_camera_update_all(void);
+#include "p8_api.h"
 
 void effect_camera_update_all_cb(void)
 {

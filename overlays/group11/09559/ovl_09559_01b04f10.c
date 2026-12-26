@@ -1,13 +1,12 @@
-/* Overlay 09559: rank 595 actor flag batch setter (0x01B04F10..0x01B04F88). */
+/* Effect 09559 (Delta Attack): shows or hides a list of characters. */
 #include "scene_objects.h"
+#include "ovl_resident.h"
 
-int MsSetChrVisible(int, int);
-
-void scene_actors_set_visible(SceneActor *a0, int a1, int a2) {
-    while (a1-- != 0) {
-        if (a0->id != 0xFF) {
-            MsSetChrVisible(a0->id, a2);
+void scene_actors_set_visible(SceneActor *actor, int count, int visible) {
+    while (count-- != 0) {
+        if (actor->id != 0xFF) {
+            MsSetChrVisible(actor->id, visible);
         }
-        a0++;
+        actor++;
     }
 }

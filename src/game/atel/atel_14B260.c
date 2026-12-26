@@ -1,4 +1,8 @@
 /* tu_081 0x14b260-0x14c3a8: low; ~Atel (config/tu_map.tsv) */
+/* Setup of Atel script controllers and dispatch of native functions. It creates the controller and actor work for an
+ * event map, a menu script or the battle scripts. The script interpreter calls every native through this file: the
+ * top 4 bits of the opcode choose one of 16 tables, the rest the entry. It also sends system events, such as a
+ * collision, to an actor as signals; a few sound and HDD option helpers stand at the start. */
 #include "common.h"
 #include "ffx/atel_rumble.h"
 #include "ffx/atel_movie.h"
@@ -20,7 +24,7 @@ void TkRefreshHDD(void)
         flag = 0;
     }
     cfg[0xE] = flag;
-    D_005661F4 = flag;
+    g_HddMode = flag;
     TkRefreshHDDMode();
 }
 
@@ -50,8 +54,8 @@ void AtelStopSoundAll(void)
             TkSndUpdate();
         }
     }
-    EE_PROTO(void (*)(int), SndMusicStop)(-1);
-    EE_PROTO(void (*)(int), SndMusicClear)(-1);
+    SndMusicStop(-1);
+    SndMusicClear(-1);
     TkSyncV(0);
     TkSndUpdate();
     for (i = 0; i < 0x100; i++) {
@@ -64,8 +68,8 @@ void AtelStopSoundAll(void)
     }
     TkSyncV(0);
     TkSndUpdate();
-    EE_PROTO(void (*)(int), SndMusicStop)(-1);
-    EE_PROTO(void (*)(int), SndMusicClear)(-1);
+    SndMusicStop(-1);
+    SndMusicClear(-1);
     TkSyncV(0);
     TkSndUpdate();
     SndSqsAllVoiceTerminate();
@@ -286,8 +290,8 @@ void AtelCallNative(u32 opcode, Actor *actor, AtelOpState *state, ScriptCtx *ctx
 
     if ((opcode >> 12) == 6) {
         flags = actor->flags34.w;
-        if (!(flags & 0x100000)) {
-            actor->flags34.w = flags | 0x200000;
+        if (!(flags & ATEL_CAMERA_ATTACHED)) {
+            actor->flags34.w = flags | ATEL_CAMERA_OP_UNATTACHED;
         }
     }
     invoke = AtelGetOperation(opcode)->invoke;
@@ -462,21 +466,24 @@ void AtelBattleSetUp(ScrBlobQ **bins, s32 *scriptFlags, int count, void *vars, v
     EvGameState *ctrl;
     int actorId;
     char *localVars = localWork;
-    int total_actors = 0;
-    int total_lines = 0;
+    int total_actors;
+    int total_lines;
     int total_bgs;
     int total_elines;
-    int total_ns = 0;
+    int total_ns;
     int i;
     int j;
     ScrBlobQ *bin;
     s32 sub;
 
     ctrl = AtelRequireCtrlWork(ctrl_id, 0, actorWork, -1);
-    ((volatile EvGameState *)ctrl)->messages = 0; /* DEBT(FAKE): keeps both stores in place */
-    ((volatile EvGameState *)ctrl)->resolveLocal = AtelGetActorLocalVarAdrs; /* DEBT(FAKE): keeps both stores in place */
+    ctrl->messages = 0;
+    ctrl->resolveLocal = AtelGetActorLocalVarAdrs;
+    total_actors = 0;
+    total_lines = 0;
     total_elines = 0;
     total_bgs = 0;
+    total_ns = 0;
     for (i = 0; i < count; i++) {
         bin = bins[i];
 

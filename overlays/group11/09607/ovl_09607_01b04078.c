@@ -1,19 +1,17 @@
 #include "model_particle_scene.h"
+#include "p8_api.h"
 
-extern u8 D_01B0BB70[];
-extern ParticleScene9607 *D_01B0BC98;
-
-void effect_task_free(P8Task *a0);
-void particle_mgr_free(void *a0, void *a1);
+extern struct P8PppMgr g_particle_mgr[];
+extern ParticleScene9607 *g_scene_work;
 
 void dark_hellfire_slab_emitter_stop(void)
 {
-    ParticleScene9607 *s1 = D_01B0BC98;
+    ParticleScene9607 *scene = g_scene_work;
 
-    if (s1->updateTask != 0) {
-        effect_task_free(s1->updateTask);
-        s1->updateTask = 0;
+    if (scene->updateTask != 0) {
+        effect_task_free(scene->updateTask);
+        scene->updateTask = 0;
     }
-    particle_mgr_free(D_01B0BB70, &s1->sourceModel);
-    particle_mgr_free(D_01B0BB70, &s1->model);
+    particle_mgr_free(g_particle_mgr, &scene->groundHighModel);
+    particle_mgr_free(g_particle_mgr, &scene->model);
 }

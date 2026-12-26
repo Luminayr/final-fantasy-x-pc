@@ -4,13 +4,24 @@
 
 #include "ovl_resident.h"
 #include "vu0_overlay.h"
-extern void *D_01B00048;
-extern float D_01B009B0[16];
-extern float D_01B009F0[16];
+extern void *g_ego_packet_ptr;
+extern float g_ego_camera_mtx[16];
+extern float g_ego_screen_mtx[16];
 extern float eff_sin_t[4096];
 
 extern void EgoRing_reserve(EgoReservation *arg);
 extern void EgoNode_detach(EgoAncBld **arg);
+
+static inline void project_and_grow(SpriteParticle *p, float out[4][4], float m[4][4])
+{
+    sceVu0MulMatrix(out, g_ego_screen_mtx, m);
+    if (p->growth < 4.0f) {
+        p->growth += 0.2f;
+        if (p->growth > 4.0f) {
+            p->growth = 4.0f;
+        }
+    }
+}
 
 void EgoAncBld_visit(EgoIter *arg)
 {
@@ -24,6 +35,7 @@ void EgoAncBld_visit(EgoIter *arg)
     EgoAncBld *st;
     s32 k;
     s32 i;
+    s32 rnd;
 
     EgoVisitChildren(arg);
 
@@ -35,12 +47,10 @@ void EgoAncBld_visit(EgoIter *arg)
     if (st->age < 0.15f) {
         float center;
         float scale;
-
-        s32 random;
         if (st->cooldown-- == 0) {
-            random = MsRnd();
-            spawn.count = ((random >> 2) & 31) + 16;
-            st->cooldown = (random & 3) + 1;
+            rnd = MsRnd();
+            spawn.count = ((rnd >> 2) & 31) + 16;
+            st->cooldown = (rnd & 3) + 1;
             spawn.ring = &st->ring;
             EgoRing_reserve(&spawn);
 
@@ -50,8 +60,6 @@ void EgoAncBld_visit(EgoIter *arg)
                 SpriteParticle *p = SpriteSegment(spawn.segments[k]);
                 for (i = 0; i < (s32)spawn.lengths[k]; i++, p++) {
                     float r;
-
-                    u32 rnd;
                     p->anim.frame = 0;
                     p->anim.timer = 0;
                     r = frnd() - center;
@@ -83,11 +91,8 @@ void EgoAncBld_visit(EgoIter *arg)
         return;
     }
 
-
-    ((volatile SpriteDraw *)&spr)->flags = 0x80;
-
-    ((volatile SpriteDraw *)&spr)->field18 = 0;
-    spr.matrix = mtx;
+    spr.flags = 0x80;
+    spr.field18 = 0;
     mat[0][1] = 0.0f;
     mat[0][2] = 0.0f;
     mat[0][3] = 0.0f;
@@ -98,9 +103,10 @@ void EgoAncBld_visit(EgoIter *arg)
     mat[2][1] = 0.0f;
     mat[2][3] = 0.0f;
     spr.secondMatrix = mtx;
+    spr.matrix = mtx;
     spr.packedParams = 0;
     {
-        void *tmp = D_01B00048;
+        void *tmp = g_ego_packet_ptr;
         st->live = 0;
         spr.packet = tmp;
     }
@@ -111,7 +117,7 @@ void EgoAncBld_visit(EgoIter *arg)
             if (p->active && p->c.rgba.a != 0) {
                 float scale;
                 u32 rot;
-                sceVu0ApplyMatrix(mat[3], D_01B009B0, p->pos);
+                sceVu0ApplyMatrix(mat[3], g_ego_camera_mtx, p->pos);
                 rot = p->rot;
                 scale = p->baseScale * p->growth;
                 mat[2][2] = scale;
@@ -120,19 +126,7 @@ void EgoAncBld_visit(EgoIter *arg)
                 sc[0] = eff_sin_t[(rot >> 4) & 0xFFF];
                 sc[1] = eff_sin_t[((rot + 0x4000) >> 4) & 0xFFF];
                 OVL_ROTATE_XY(mat, sc);
-                {
-                    /* DEBT(FAKE): retail keeps the matrix address live in a callee-saved
-                     * register across the loop but rebuilds it from sp for this call. */
-                    void *dst;
-                    OVL_STACK_ADDRESS(dst, 64, mtx);
-                    sceVu0MulMatrix(dst, D_01B009F0, mat);
-                }
-                if (p->growth < 4.0f) {
-                    p->growth += 0.2f;
-                    if (p->growth > 4.0f) {
-                        p->growth = 4.0f;
-                    }
-                }
+                project_and_grow(p, mtx, mat);
                 spr.color = p->c.color;
                 p->active = step_sprite_animation(&p->anim, st->anims[p->animationIndex], &spr, 0);
                 p->c.rgba.a -= 4;
@@ -147,6 +141,6 @@ void EgoAncBld_visit(EgoIter *arg)
         }
     }
 
-    D_01B00048 = spr.packet;
+    g_ego_packet_ptr = spr.packet;
     st->age += (1.0f / 30.0f);
 }

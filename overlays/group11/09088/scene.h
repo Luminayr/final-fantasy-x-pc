@@ -2,7 +2,7 @@
 #define FFX_09088_SCENE_H
 
 #include "common.h"
-#include "ffx/script_slot.h"
+#include "p8_types.h"
 
 struct Chr;
 
@@ -62,10 +62,12 @@ typedef struct {
     u16 flags;
 } SoundSequence;
 
+struct ShapeAnimation;
+
 typedef struct {
     u8 pad00[0x10];
     u8 (*records)[32];
-    int *values;
+    struct ShapeAnimation **values;
 } SceneResource;
 
 typedef int (*SceneCallback)(void);
@@ -75,12 +77,12 @@ typedef struct {
     SceneCallback draw;
 } SceneDispatch;
 
-extern SceneTargets D_01B00620;
-extern SceneDispatch D_01B00000;
-extern int D_01B02C40, D_01B02C44;
+extern SceneTargets g_targets;
+extern SceneDispatch g_overlay_header;
+extern int g_effect_id, g_ready_sent;
 
 int effect_run_update_tasks(void);
-int func_01B008D8(int);
+int effect_empty_callback_stub(int);
 void effect_save_screen_color_no_bg(void);
 void effect_restore_screen_color_no_bg(void);
 void effect_list_pool_init(void);
@@ -97,24 +99,10 @@ void effect_se_play_simple(void *resource, int index);
 
 struct HeapCfg;
 
-typedef struct PoolNode {
-    struct PoolNode *prev;
-    struct PoolNode *next;
-    /* DEBT(TYPE): The payload shares its pointer type with the list cursor. */
-    struct PoolNode *val;
-} PoolNode;
-
-typedef struct {
-    /* The list header reuses a node. prev is the head, next the tail,
-     * and val the iteration cursor. EE GCC relies on that aliasing. */
-    PoolNode links;
-    int count;
-} ParticleList;
-
 typedef struct {
     u8 pad00[0x1C];
     struct HeapCfg *cfg;
-    ParticleList list;
+    P8List list;
 } ParticleManager;
 
 typedef struct SceneParticle {
@@ -148,11 +136,11 @@ typedef struct SceneParticle {
 
 extern ParticleManager *g_PppCurrentHeapMgr;
 void particle_mgr_init(ParticleManager *, void *, void *, int);
-SceneParticle *particle_mgr_start(ParticleManager *, SceneParticle *, int, int, int, int, float);
-void effect_list_init(ParticleList *);
-int effect_list_push_back(ParticleList *, void *);
-int effect_list_remove(ParticleList *, void *);
-void effect_list_iter_next(ParticleList *);
-void *effect_list_iter_get(ParticleList *);
+SceneParticle *particle_mgr_start(ParticleManager *, SceneParticle *, int, float, int, int, void *);
+void effect_list_init(P8List *);
+int effect_list_push_back(P8List *, void *);
+int effect_list_remove(P8List *, void *);
+void effect_list_iter_next(P8List *);
+void *effect_list_iter_get(P8List *);
 
 #endif

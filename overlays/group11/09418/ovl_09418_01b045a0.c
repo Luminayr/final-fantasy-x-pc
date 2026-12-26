@@ -1,90 +1,51 @@
-#include "p8_particle_setup.h"
+/* Effect 09418: event scene effect in which Tidus falls into the water. One task starts seven particle effects on the
+ * water surface. Another watches the height of Tidus: it starts one more effect just above the surface before he
+ * arrives, and when he passes the surface it stops these and starts the final effects at the point where he fell in
+ * and at a fixed place. No battle command uses it. */
 #include "particle_runtime.h"
-#include "common.h"
+#include "collapse_scene.h"
 
 #include "ovl_resident.h"
-extern void *D_01B0004C;
-extern T6_PrOps D_01B00060;
-extern void *D_01B005C4;
-extern u8 D_01B00B40;
-extern u8 D_01B00B58[0x20];
-extern u8 D_01B00B78;
-extern u8 D_01B027A0;
-extern u8 D_01B028C0;
-extern HeapMgr D_01B0F4D0;
-extern HeapCfg *D_01B0F4FC;
-extern u8 D_01BC3480;
-extern u8 D_01CC3480;
+#include "ffx/oef2.h"
+#include "ego_targets_init.h"
+extern u8 *g_packet_buf_start;
+extern PppPropOps g_particle_prop_ops[];
+extern struct Oef2Hdr *g_effect_oef2;
+extern EgoTaskTag g_task_tag;
+extern TidusFall g_tidus_fall_task;
+extern CollapseScene g_scene_task;
+extern u8 g_work_mem;
+extern u8 g_packet_buf;
 
-extern void ego_targets_init_simple(void);
-extern void geosgano_collapse_debris_start(void *);
-extern void geosgano_collapse_scene_task(void *);
-extern void func_01B04EE8(void *);
-extern void EgoTask_init(void *);
-extern void EgoTaskTag_init(void *);
-extern void EgoTaskTag_push_back(void *);
+extern void ego_targets_init_simple(int id);
+extern void geosgano_tidus_fall_start(TidusFall *);
+extern void geosgano_collapse_scene_task(EgoTaskCall *);
 
-typedef struct {
-    u8 pad00[0x18];
-    int f18;
-    float f1C;
-    float f20;
-    int pad24;
-    int f28;
-} OvlB_09418_01b045a0;
-
-void geosgano_collapse_scene_start(OvlB_09418_01b045a0 *a0) {
-    struct {
-        void *p00;
-        void *p04;
-        void *p08;
-    } arg0;
-
-    arg0.p00 = a0;
-    arg0.p04 = (void *)geosgano_collapse_scene_task;
-    arg0.p08 = a0;
-    EgoTask_init(&arg0);
-
-    arg0.p00 = &D_01B00B40;
-    arg0.p04 = a0;
-    EgoTaskTag_push_back(&arg0);
-
-    a0->f18 = 0;
-    a0->f1C = a0->f20 = 0.0f;
-    a0->f28 = 0;
+void geosgano_collapse_scene_start(CollapseScene *scene)
+{
+    ego_task_init(&scene->task, geosgano_collapse_scene_task, scene);
+    ego_task_push_back(&g_task_tag, &scene->task);
+    scene->state = 0;
+    scene->seconds[0] = scene->seconds[1] = 0.0f;
+    scene->frames = 0;
 }
 
-int geosgano_collapse_init(void) {
-    struct {
-        void *p00;
-        int p04;
-        int pad08;
-        int pad0C;
-    } arg0;
-    void *tmp10;
+int geosgano_collapse_init(int id)
+{
+    ego_targets_init_simple(id);
+    g_packet_buf_start = &g_packet_buf;
+    ego_task_tag_init(&g_task_tag);
+    ego_ctrl_init(&g_scene_root, 0);
+    g_scene_root.b1B = 1;
+    ego_ctrl_init(&g_effect_root, 0);
 
-    ego_targets_init_simple();
-    D_01B0004C = &D_01CC3480;
-    tmp10 = &D_01B00B40;
-    EgoTaskTag_init(&tmp10);
-
-    arg0.p00 = D_01B00B58;
-    arg0.p04 = 0;
-    func_01B04EE8(&arg0);
-
-    D_01B00B58[0x1B] = 1;
-
-    arg0.p00 = &D_01B00B78;
-    arg0.p04 = 0;
-    func_01B04EE8(&arg0);
-
-    op_oef2_set2(D_01B005C4);
-    D_01B0F4FC = P8ParticleConfig(D_01B005C4, 0);
-    _pppInitData(D_01B0F4FC, &D_01B00060);
-    pppInitEnv(&D_01B0F4D0, D_01B0F4FC, &D_01BC3480, 0x100000);
-    op_oef2_tex_clut_cue_multi(D_01B005C4, 0, 1000, 2);
-    op_oef2_sound_cue_multi(D_01B005C4, 0, 1000, 2);
-    geosgano_collapse_debris_start(&D_01B027A0);
-    geosgano_collapse_scene_start((OvlB_09418_01b045a0 *)&D_01B028C0);
+    op_oef2_set2(g_effect_oef2);
+    g_particle_cfg = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_PARTICLES, 0);
+    _pppInitData(&g_particle_cfg->config, g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg->config, &g_work_mem, 0x100000);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_EGO);
+    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_EGO);
+    geosgano_tidus_fall_start(&g_tidus_fall_task);
+    geosgano_collapse_scene_start(&g_scene_task);
     return 0;
 }

@@ -1,20 +1,16 @@
 #ifndef OVL_09126_EXTERNS_H
 #define OVL_09126_EXTERNS_H
 
-/* Shared extern declarations for overlay container 09126. */
-extern int D_01B004E0;
-extern unsigned char D_01B00690[];
-extern unsigned char D_01B008B8[];
-extern unsigned char D_01B008D8[];
-extern unsigned char D_01B00940[];
-extern unsigned char D_01B00B90[];
-extern unsigned char D_01B0DDF0[];
-extern int D_01B0DE1C;
-extern void func_01B03490(void *);
-extern void EgoBgVal_start_fade_with_threshold(void *);
-extern void func_01B07188(void *);
-extern void func_01B098F8(void *);
-extern void func_01B0BA58(void *);
-extern void EgoListItm_unlink(void *);
+#include "scene.h"
+
+extern int g_caster_id;
+extern EgoStdMat g_root_mat;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern EgoIVec g_target_ang;
+extern EgoChr g_target_ego_chr;
+extern struct HeapMgr g_particle_heap_mgr;
+extern EgoPartRes *g_particle_cfg;
+extern ModelLight g_bg_light;
 
 #endif /* OVL_09126_EXTERNS_H */

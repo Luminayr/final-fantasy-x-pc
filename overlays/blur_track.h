@@ -3,8 +3,8 @@
 
 #include "common.h"
 
-/* Sg_Blur receives both endpoints. After the last sample, bit 0
- * allows the completion callback to keep the task alive. */
+/* Blur of the screen: Sg_Blur gets a value that goes in a straight line from `start` to `end`. After the last frame
+ * onFinish runs first, then bit 0 of `flags` is tested, so the callback can keep the task alive. */
 typedef struct BlurTrack BlurTrack;
 typedef void (*BlurFinish)(BlurTrack *);
 struct BlurTrack {

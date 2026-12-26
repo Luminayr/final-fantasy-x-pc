@@ -1,40 +1,32 @@
+/* Effect 09656 (Hellfire, underwater): the end of the piece of ground that was torn out, with its particles; and the
+ * start of the flame above the ground at the targets. */
 #include "model_particle_scene.h"
-#include "vu0.h"
+#include "vector_ops.h"
+#include "p8_api.h"
 
-extern u8 D_01B0A860[];
-extern ParticleScene9607 *D_01B0A988;
-
-void effect_task_free(P8Task *a0);
-void particle_mgr_free(void *a0, void *a1);
-extern s32 particle_mgr_start(void *, ParticleModel *, int, int, int, ParticleModelUpdate, float);
+extern P8PppMgr g_particle_mgr;
+extern ParticleScene9607 *g_scene_work;
 
 void dark_hellfire_slab_emitter_stop(void)
 {
-    ParticleScene9607 *s1 = D_01B0A988;
+    ParticleScene9607 *scene = g_scene_work;
 
-    if (s1->updateTask != 0) {
-        effect_task_free(s1->updateTask);
-        s1->updateTask = 0;
+    if (scene->updateTask != 0) {
+        effect_task_free(scene->updateTask);
+        scene->updateTask = 0;
     }
-    particle_mgr_free(D_01B0A860, &s1->sourceModel);
-    particle_mgr_free(D_01B0A860, &s1->model);
+    particle_mgr_free(&g_particle_mgr, &scene->groundHighModel);
+    particle_mgr_free(&g_particle_mgr, &scene->model);
 }
 
 void dark_hellfire_short_ground_flame_start(void)
 {
-    ParticleScene9607 *s0 = D_01B0A988;
-    ParticleModel *model = &s0->sourceModel;
+    ParticleScene9607 *scene = g_scene_work;
+    ParticleModel *model = &scene->groundHighModel;
 
-    particle_mgr_start(D_01B0A860, model, 5, 0, 0, 0, 0.15f);
-    {
-        float *dst = model->position;
-        float *src = s0->ground;
-        MMI_COPY_VEC_A3(dst, src);
-        model->heading = s0->heading;
-        model->position[1] -= 60.0f;
-        {
-            float *dst2 = s0->origin;
-            MMI_COPY_VEC_A3(dst2, dst);
-        }
-    }
+    particle_mgr_start(&g_particle_mgr, model, 5, 0.15f, 0, 0, 0);
+    copy_vec(model->position, scene->ground);
+    model->heading = scene->heading;
+    model->position[1] -= 60.0f;
+    copy_vec(scene->origin, model->position);
 }

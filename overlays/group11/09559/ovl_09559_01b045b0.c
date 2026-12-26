@@ -1,16 +1,17 @@
-/* Overlay 09559: rank 672 resource table init (0x01B045B0..0x01B04610). */
+/* Effect 09559 (Delta Attack): loads the textures of both resource files of the scene. */
 #include "common.h"
 
 #include "ovl_resident.h"
-extern u8 D_01D189F0[];
-extern u8 D_01CCF360[];
+#include "ffx/oef2.h"
+extern Oef2Hdr g_init_texture_oef2_heap_buf;
+extern Oef2Hdr g_init_texture_oef2_data;
 
 void scene_cue_dual_oef2_textures(void) {
-    u8 *p;
-    p = D_01D189F0;
-    op_oef2_set2(p);
-    op_oef2_tex_clut_cue_multi(p, 0, 10, 256);
-    p = D_01CCF360;
-    op_oef2_set2(p);
-    op_oef2_tex_clut_cue_multi(p, 0, 10, 256);
+    Oef2Hdr *oef2;
+    oef2 = &g_init_texture_oef2_heap_buf;
+    op_oef2_set2(oef2);
+    op_oef2_tex_clut_cue_multi(oef2, 0, 10, 256);
+    oef2 = &g_init_texture_oef2_data;
+    op_oef2_set2(oef2);
+    op_oef2_tex_clut_cue_multi(oef2, 0, 10, 256);
 }

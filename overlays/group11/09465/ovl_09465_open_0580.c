@@ -1,68 +1,53 @@
-#include "rcef_overlay.h"
-#include "target_spread.h"
+/* Effect 09465 (Aqua Breath): the first step. The farthest target decides how long the breath travels, the angles to
+ * the targets how far it sweeps, at least 25 degrees to each side. */
+#include "aqua_breath.h"
 
-extern float D_01B01AD0[3];
-extern float D_01B01ADC;
-extern float D_01B01AE0;
-extern int D_01B01AE4;
-extern int D_01B01AE8;
-extern int D_01B01AEC;
-extern float D_01B01AF0;
-extern int D_01B01AF4;
-extern float D_01B01B00[16][4];
-extern int D_01B01C00[16];
-
-extern void aqua_breath_ready_seq(W3Task *);
-
-extern float rcefTargetGetDist(int);
-extern float rcefTargetGetOriginAngle(void);
-extern float rcefTargetGetHeight(int);
-extern void rcefGetChrElemPos(int, int, float *, float *);
-extern void rcefGetChrPosOptY0(int, int, float *);
-
-void aqua_breath_init_bone0b_seq(W3Task *t)
+void aqua_breath_init_bone0b_seq(W3Task *task)
 {
-    float v0[4];
-    float v1[4];
+    float offset[4];
+    float mouth_pos[4];
     float max_ang;
     float base_ang;
     int i;
 
-    if (MsGetBattleScene() == 0x02380000) {
+    if (MsGetBattleScene() == 0x02380000 /* one single scene; which one is not known */) {
         rcefSetTargets(0xB, 0, 0, 1);
     } else {
         rcefSetTargets(0xB, 0, 6, 1);
     }
     max_ang = 0.0f;
-    D_01B01AF4 = D_00313CB0.target_count;
-    D_01B01ADC = max_ang;
+    g_target_count = g_RcefMainCtx.target_count;
+    g_breath_distance = max_ang;
     base_ang = rcefTargetGetOriginAngle();
-    v0[0] = max_ang;
-    v0[1] = max_ang;
-    v0[2] = max_ang;
-    v0[3] = max_ang;
-    rcefGetChrElemPos(D_00313CB0.caster, 0xB, v0, v1);
-    for (i = 0; i < D_01B01AF4; i++) {
+    offset[0] = max_ang;
+    offset[1] = max_ang;
+    offset[2] = max_ang;
+    offset[3] = max_ang;
+    rcefGetChrElemPos(g_RcefMainCtx.caster, 0xB, offset, mouth_pos);
+    for (i = 0; i < g_target_count; i++) {
         float dist;
         dist = rcefTargetGetDist(i) + 20.0f;
-        if (D_01B01ADC < dist) {
-            D_01B01ADC = dist;
-            D_01B01AE8 = (int)(dist / 3.0f);
-            D_01B01AE0 = rcefTargetGetHeight(i);
+        if (g_breath_distance < dist) {
+            g_breath_distance = dist;
+            g_breath_travel_frames = (int)(dist / 3.0f);
+            g_breath_height_delta = rcefTargetGetHeight(i);
         }
-        max_ang = targetSpread(i, base_ang, max_ang);
-        rcefGetChrPosOptY0(D_00313CB0.targets[i], 0, D_01B01B00[i]);
+        dist = rcAngleDiff(rcefTargetGetAngle(i), base_ang);
+        if (max_ang < dist) {
+            max_ang = dist;
+        }
+        rcefGetChrPosOptY0(g_RcefMainCtx.targets[i], 0, g_target_ground_pos[i]);
     }
     if (max_ang < 0.436332315f) {
         max_ang = 0.436332315f;
     }
-    D_01B01AD0[0] = base_ang;
-    D_01B01AD0[1] = base_ang - max_ang;
-    D_01B01AD0[2] = base_ang + max_ang;
-    D_01B01AF0 = 1.0f;
-    D_01B01AE4 = 0;
-    D_01B01AEC = 0;
-    func_002EF0D0(D_01B01C00, 0, 0x40);
-    rcefTaskSetSeq(t, aqua_breath_ready_seq);
-    rcefTaskCallSeq(t, rcefTaskWaitCueIdleSeq);
+    g_sweep_angles[0] = base_ang;
+    g_sweep_angles[1] = base_ang - max_ang;
+    g_sweep_angles[2] = base_ang + max_ang;
+    g_breath_alpha = 1.0f;
+    g_breath_frame = 0;
+    g_cast_done = 0;
+    memset(g_target_hit_flags, 0, 0x40);
+    rcefTaskSetSeq(task, aqua_breath_ready_seq);
+    rcefTaskCallSeq(task, rcefTaskWaitCueIdleSeq);
 }

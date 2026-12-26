@@ -1,12 +1,15 @@
+/* One frame of the 18 particles of an emitter: speed, place and angles. The includer defines PARTICLE_SCENE, the type
+ * of the scene. */
+#include "p8_math.h"
 #include "model_particle_scene.h"
 
-extern PARTICLE_SCENE *PARTICLE_EFFECT;
+extern PARTICLE_SCENE *g_scene_work;
 
 static inline float advance_angle(float spin, float current)
 {
     float angle = current + spin;
-    if (angle > 3.1415927f) angle -= 6.2831855f;
-    else if (angle < -3.1415927f) angle += 6.2831855f;
+    if (angle > PI) angle -= TWO_PI;
+    else if (angle < -PI) angle += TWO_PI;
 
     return angle;
 }
@@ -16,16 +19,13 @@ static inline float advance_angle(float spin, float current)
 #define ANGLE(v, i) (PARTICLE_FROM_VELOCITY(v)->angles[i])
 #define SPIN(v, i) (PARTICLE_FROM_VELOCITY(v)->spin[i])
 
-void PARTICLE_UPDATE(void)
+void hellfire_debris_particle_step(void)
 {
-    Particle *p = PARTICLE_EFFECT->emitter.particles;
+    Particle *p = g_scene_work->emitter.particles;
     float *position = p->position, *velocity = p->velocity;
     const int stride = sizeof(Particle) / sizeof(float);
     int i;
     for (i = 17; i >= 0; position += stride, velocity += stride, i--, p++) {
-        /* The original aligns this loop entry to eight bytes. */
-        /* DEBT(FAKE): Handwritten template uses .align to control the emitted instructions. */
-        __asm__ volatile(".align 3");
         EMITTER_ADD_VECTOR(velocity, p->acceleration);
         EMITTER_ADD_VECTOR(position, velocity);
         ANGLE(velocity, 0) = advance_angle(SPIN(velocity, 0), ANGLE(velocity, 0));

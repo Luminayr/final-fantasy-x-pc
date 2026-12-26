@@ -1,35 +1,25 @@
 #include "p6_ring.h"
 
+/* Hand out the next `count` entries of the ring as one or two segments, then
+ * describe the live entries in the same way. The includer may define P6_FULL_WRAP, see below. */
 static inline void ReserveRing(EgoReservation *a)
 {
     EgoRing *o = a->ring;
     u16 n = a->count;
-    u16 widx;
+    u32 capacity = o->capacity;
+    u16 index;                  /* first new entry, later the end of the live entries */
     u16 end;
 
-#ifdef P6_FULL_WRAP
-    u32 capacity = o->capacity;
-#define P6_CAPACITY ((u16)capacity)
-#else
-#define P6_CAPACITY (o->capacity)
-#endif
-
-    if (n > P6_CAPACITY) {
+    if (n > (u16)capacity) {
         a->lengths[0] = 0;
         return;
     }
 
-    widx = o->writeIndex;
+    index = o->writeIndex;
+    a->segments[0] = o->storage + index * o->stride;
+    end = index + n;
 
-    {
-        u32 st = o->stride;
-
-        u8 *bs = o->storage;
-        a->segments[0] = bs + widx * st;
-    }
-    end = widx + n;
-
-    if (end <= P6_CAPACITY) {
+    if (end <= (u16)capacity) {
         a->lengths[0] = n;
         a->lengths[1] = 0;
         if (end == o->capacity) {
@@ -41,16 +31,14 @@ static inline void ReserveRing(EgoReservation *a)
 #ifdef P6_FULL_WRAP
         /* These versions expose the full head span on wrap, even for
          * a request shorter than the ring capacity. */
-        u32 tail = capacity - widx;
-        u8 *storage = o->storage;
+        u32 tail = capacity - index;
+
         a->lengths[0] = tail;
-        a->segments[1] = storage;
+        a->segments[1] = o->storage;
         a->lengths[1] = o->capacity - tail;
 #else
-        u16 tail = o->capacity - widx;
-        u16 head = n - (o->capacity - widx);
-        a->lengths[0] = tail;
-        a->lengths[1] = head;
+        a->lengths[0] = capacity - index;
+        a->lengths[1] = n - (capacity - index);
         a->segments[1] = o->storage;
 #endif
         o->writeIndex = end - o->capacity;
@@ -65,30 +53,15 @@ static inline void ReserveRing(EgoReservation *a)
         o->readIndex = o->writeIndex;
     }
 
-    {
-        u32 r0 = o->readIndex;
-        u32 stride2 = o->stride;
-        u8 *base2 = o->storage;
-
-        u32 sum16;
-
-        int cmp;
-
-        u16 tmp;
-        o->segments[0] = base2 + r0 * stride2;
-        tmp = o->readIndex + o->usedCount;
-        sum16 = tmp;
-        cmp = ((u16)sum16 > o->capacity);
-        if (cmp) {
-            o->lengths[0] = o->capacity - o->readIndex;
-            o->lengths[1] = o->usedCount - (o->capacity - o->readIndex);
-            o->segments[1] = base2;
-        } else {
-            o->lengths[0] = o->usedCount;
-            o->lengths[1] = 0;
-            o->segments[1] = o->usedCount * stride2 + base2;
-        }
+    o->segments[0] = o->storage + o->readIndex * o->stride;
+    index = o->readIndex + o->usedCount;
+    if (index > o->capacity) {
+        o->lengths[0] = o->capacity - o->readIndex;
+        o->lengths[1] = o->usedCount - (o->capacity - o->readIndex);
+        o->segments[1] = o->storage;
+    } else {
+        o->lengths[0] = o->usedCount;
+        o->lengths[1] = 0;
+        o->segments[1] = o->storage + o->usedCount * o->stride;
     }
 }
-
-#undef P6_CAPACITY

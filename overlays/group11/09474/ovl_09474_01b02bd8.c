@@ -1,39 +1,20 @@
 #include "common.h"
+#include "yojimbo_scene.h"
+#include "ovl_resident.h"
 
-typedef struct {
-    u8 pad0[0xD0];
-    float pos[4];
-    u8 padE0[0x50];
-} Ovl09474Obj_01b02bd8;
-
-typedef struct {
-    Ovl09474Obj_01b02bd8 obj[9];
-    u8 padAB0[0x220];
-    float vecCD0[4];
-    u8 padCE0[0x160];
-    u8 bufE40[0x84];
-} Ovl09474State_01b02bd8;
-
-extern u8 D_01B0A2F8;
-extern Ovl09474State_01b02bd8 *D_01B0A480;
-
-extern void yiSetBackColor(void *);
-extern void effect_get_saved_back_color(void *);
-extern void particle_mgr_free(void *, void *);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
 
 void yojimbo_summon_portal_close_fade(void) {
-    int c[4];
-    Ovl09474State_01b02bd8 *s = D_01B0A480;
-    u8 *p = s->bufE40;
+    int backColor[4];
+    YojimboWork *work = g_scene;
+    P8Fade *fade = &work->fade;
 
-    effect_screen_fade_gray_start(p, 75, 0, 0.0f, 0.3f);
-    *(float *)(p + 0x0C) = 0.0f;
-    *(float *)(p + 0x1C) = 1.0f;
-    particle_mgr_free(&D_01B0A2F8, &s->obj[8]);
-    s->obj[1].pos[1] = s->vecCD0[1];
-    s->obj[0].pos[1] = s->vecCD0[1];
-    s->obj[7].pos[1] += 3000.0f;
-    effect_get_saved_back_color(c);
-    yiSetBackColor(c);
+    effect_screen_fade_gray_start(fade, 0.0f, 0.3f, 75, 0);
+    fade->start[3] = 0.0f;
+    fade->end[3] = 1.0f;
+    particle_mgr_free(&g_particle_mgr, &work->particles[8]);
+    work->particles[1].trans.f[1] = work->origin.f[1];
+    work->particles[0].trans.f[1] = work->origin.f[1];
+    work->particles[7].trans.f[1] += 3000.0f;
+    effect_get_saved_back_color(backColor);
+    yiSetBackColor(backColor);
 }

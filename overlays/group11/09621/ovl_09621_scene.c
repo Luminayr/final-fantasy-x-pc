@@ -1,654 +1,316 @@
-#include "common.h"
-#include "effect_resource_nodes.h"
+#include "jecht_shot.h"
 #include "vector_ops.h"
 #include "vu0.h"
 #include "ovl_resident.h"
-typedef float Vec[4] __attribute__((aligned(16)));
-typedef struct {
-    u8 pad[0x20];
-    u32 state;
-    u8 rest[0xcc];
-} Child_09621_scene;
-typedef struct {
-    u8 pad00[0x20];
-    Vec value;
-} VectorNode_09621_scene;
-typedef struct {
-    u8 pad00[0x20];
-    s32 angles[3];
-    u8 pad2c[4];
-} RotationNode_09621_scene;
-typedef struct {
-    u8 pad00[0x58];
-    void *actor;
-    u8 pad5c[0xa0 - 0x5c];
-} ActorNode;
-typedef struct {
-    u8 pad00[0x20];
-    Vec position;
-    s32 angles[3];
-    u8 pad3c[0x14];
-} PositionNode_09621_scene;
-typedef struct {
-    ComponentTransformNode base;
-    void *newParent;
-    u8 pad154[0x4c];
-    Vec position;
-    u8 pad1b0[0x10];
-} TrackingTransform;
-typedef struct {
-    u8 pad00[0x50];
-    ComponentTransformNode *transform;
-    void *data;
-    u8 pad58[0x90];
-    u32 flags;
-    u8 padEC[0x14];
-} SceneAnimation;
-typedef struct {
-    SceneAnimation *object;
-    void *parent;
-    ComponentTransformNode *transform;
-    AnimationPrograms *resource;
-    void *data;
-    s32 index;
-} SceneAnimationInit;
-typedef struct {
-    Vec matrix[4], start, target;
-    u32 stage;
-    int delay;
-    float position, fade, speed, fadeSpeed, baseA, baseB, accel, fadeAccel;
-    void *resource;
-    u8 pad8c[0x24];
-    ActorNode actor;
-    PositionNode_09621_scene positionNode;
-    VectorNode_09621_scene actorScale, offset, scale, endOffset, endScale, initialScale;
-    RotationNode_09621_scene sourceRotation, rotation, tilt;
-    TrackingTransform tracking;
-    ComponentTransformNode transforms[4];
-    SceneAnimation effects[3];
-    ResourceNode sound;
-    void *pulseTarget;
-    u8 padD8C[4];
-    Child_09621_scene children[20];
-} Scene_09621_scene;
-typedef struct {
-    void *task;
-    Scene_09621_scene *work;
-} Task_09621_scene;
-typedef struct {
-    void *target;
-    float initialX, finalX, initialY, finalY, initialGain, finalGain, duration;
-    int flags;
-} PulseArgs_09621_scene;
-typedef struct {
-    void *object, *parent, *source;
-} NodeInit_09621_scene;
 
-typedef union {
-    PulseArgs_09621_scene pulse;
-    struct {
-        NodeInit_09621_scene init;
-        ComponentTransformInit command __attribute__((aligned(16)));
-    } attach;
-    struct { void *object; float value; int duration; } ramp;
-    struct { TrackingTransform *object; void *parent; float weight; } reparent;
-    struct { TrackingTransform *object; u8 dirty, tick; } update;
-    struct { SceneAnimation *object; float *values; u16 frames; } tint;
-    struct { ResourceNode *object; int delay; } start;
-    ComponentTransformInit transform;
-    SceneAnimationInit effect;
-    ResourceNodeInit resource;
-    Vec v[3];
-} Args;
-extern u8 D_01B00BB0[], D_01B00970[], D_01B00910[], D_01B00940[], D_01B00BF0[], D_01B17E88[], D_01B007C8[],
-    D_01B00CE0;
-extern AnimationPrograms *D_01B17EB4;
-extern struct Oef2Hdr *D_01B0070C;
-extern int D_01B007C0;
-extern Vec D_01B00900, D_01B00CF0;
-extern void EgoMovMat_set_target_scale(void *);
-extern void func_01B0B3A8(void *);
-extern void EgoMovMat_visit(void *);
-extern void EgoNode_detach(void *);
-extern void EgoShake_start(PulseArgs_09621_scene *);
-extern void func_01B0D840(void *);
-extern void func_01B0DE58(void *);
-extern void func_01B0DF60(void *);
-extern void func_01B10B58(void *);
-extern void func_01B11028(void *);
-extern void func_01B11078(void *);
-extern void func_01B11120(void *);
-extern void func_01B116C0(void *);
-extern void func_01B12B10(ComponentTransformInit *);
-extern void func_01B12B60(void *);
-extern void func_01B12C08(void *);
-extern void func_01B15240(void *);
-extern void func_01B15278(ResourceNodeInit *);
-extern void func_01B15A78(void *);
-extern void func_01B15AE8(SceneAnimationInit *);
-extern void func_01B15B38(void *);
-extern void EgoNdPart_free(void *);
-extern void EgoListItm_unlink(void *);
+extern void jecht_shot_debris_piece_start(DebrisPiece *, EgoChr *, int, EgoFloat4 *, EgoFloat4 *);
 
-/* f and e are the same message: the original stores the transform and resource through the frame
-   and the rest through the message pointer. */
-static __inline__ void start_effect(SceneAnimationInit *f, SceneAnimationInit *e, SceneAnimation *object, ComponentTransformNode *transform, int index)
+void jecht_shot_meteor_task(EgoTaskCall *call)
 {
-    e->object = object;
-    e->parent = D_01B00BF0;
-    f->transform = transform;
-    f->resource = D_01B17EB4;
-    e->data = D_01B17E88;
-    e->index = index;
-}
-
-/* DEBT(FAKE): The dummy output keeps the X store ahead of the scale pointer.
- * The caller writes the actual pointer before submitting the transform. */
-#define PREPARE_SCALE(node, message, factor) { \
-    (node).value[0] = 1.0f; \
-    (node).value[1] = 1.0f; \
-    (node).value[2] = 1.0f; \
-    (node).value[3] = (factor); \
-     \
-}
-
-void jecht_shot_meteor_task(Task_09621_scene *task)
-{
-    Vec v;
-    Args a;
-    void *release0, *release1, *release2, *release3, *release4, *release5, *release6, *release7, *release8,
-        *release9, *release10, *release11, *release12, *release13, *release14, *release15, *release16, *release17,
-        *release18, *release19, *release20, *release21, *release22;
-    Scene_09621_scene *w = task->work;
+    EgoFloat4 v;
+    Meteor *meteor = call->context;
     int i;
 
 again:
-    switch (w->stage) {
-    case 0:
-        w->delay = 67;
-        w->stage++;
-    case 1: {
-        Args *p;
-        ComponentTransformInit *q;
-
-        int x;
-        int y;
-        int z;
-
-        if (w->delay > 0)
+    switch (meteor->state) {
+    case JECHT_METEOR_WAIT:
+        meteor->timer = 67;
+        meteor->state++;
+        /* fallthrough */
+    case JECHT_METEOR_SETUP_GLOW:
+        if (meteor->timer > 0) {
             break;
-        p = &a;
-        /* DEBT(FAKE): The dummy output keeps both node addresses live before
-         * the object store. The assignment below overwrites it immediately. */
-
-        *(void *volatile *)&a.attach.init.object = &w->positionNode;
-
-        a.attach.init.source = &w->tracking;
-        p->attach.init.parent = D_01B00BB0;
-        func_01B11028(p);
-        w->positionNode.angles[0] = 0;
-        w->positionNode.angles[1] = 0;
-        w->positionNode.angles[2] = 0;
-        a.attach.init.object = &w->rotation;
-        p->attach.init.parent = D_01B00BB0;
-        func_01B116C0(p);
-        x = w->sourceRotation.angles[0];
-        y = w->sourceRotation.angles[1] + 0x4000;
-        z = w->sourceRotation.angles[2];
-        q = &a.attach.command;
-        {
-
-            void *node;
-            node = &w->transforms[0];
-            a.attach.command.object = node;
-            a.attach.command.position = &w->positionNode;
-            w->rotation.angles[0] = x;
-            w->rotation.angles[1] = y;
-            w->rotation.angles[2] = z;
-            a.attach.command.rotation = &w->rotation;
-            q->parent = D_01B00BB0;
-            q->componentData = D_01B00970;
-            q->scale = D_01B00910;
         }
-        func_01B12B10(q);
-        w->transforms[0].state = w->tracking.base.state;
-        a.attach.init.object = &w->initialScale;
-        p->attach.init.parent = D_01B00BB0;
-        func_01B10B58(p);
-        a.transform.object = &w->transforms[3];
-
-        *(volatile float *)&w->initialScale.value[2] = 1.0f;
-        w->initialScale.value[3] = 0.1f;
-        p->transform.rotation = D_01B00940;
-        a.transform.scale = &w->initialScale;
-        w->initialScale.value[1] = 1.0f;
-
-        *(volatile float *)&w->initialScale.value[0] = 1.0f;
-        p->transform.parent = D_01B00BB0;
-        p->transform.componentData = D_01B00970;
-        a.transform.position = &w->positionNode;
-        func_01B12B10(&p->transform);
-        start_effect(&a.effect, &p->effect, &w->effects[2], &w->transforms[3], 2);
-        func_01B15AE8(&p->effect);
-
-        {
-
-            struct Oef2Hdr *hdr = *(struct Oef2Hdr *volatile *)&D_01B0070C;
-
-            *(void *volatile *)&p->resource.parent = D_01B00BB0;
-
-            *(void *volatile *)&p->resource.source = D_01B00970;
-            a.resource.target = &w->positionNode;
-            a.resource.resource = hdr;
-            p->resource.index = 1;
-            a.resource.object = &w->sound;
-        }
-        func_01B15278(&p->resource);
-        a.start.object = &w->sound;
-        a.start.delay = 0;
-        func_01B15240(p);
-        w->delay = 30;
-        w->stage++;
+        ego_rt_pos2_init(&meteor->center, &g_scene_root, &meteor->tracking.base);
+        meteor->center.translation[0] = 0.0f;
+        meteor->center.translation[1] = 0.0f;
+        meteor->center.translation[2] = 0.0f;
+        ego_ivec_init(&meteor->rotation, &g_scene_root);
+        meteor->rotation.v.x = meteor->sourceRotation.v.x;
+        meteor->rotation.v.y = meteor->sourceRotation.v.y + 0x4000;
+        meteor->rotation.v.z = meteor->sourceRotation.v.z;
+        ego_std_mat_init(&meteor->transforms[0], &g_scene_root, &g_root_mat, &meteor->center.node, &meteor->rotation, &g_ego_unit_scale);
+        meteor->transforms[0].order = meteor->tracking.base.order;
+        ego_vec_init(&meteor->initialScale, &g_scene_root);
+        meteor->initialScale.v.x = 1.0f;
+        meteor->initialScale.v.y = 1.0f;
+        meteor->initialScale.v.z = 1.0f;
+        meteor->initialScale.v.w = 0.1f;
+        ego_std_mat_init(&meteor->transforms[3], &g_scene_root, &g_root_mat, &meteor->center.node, &g_root_rot,
+                         &meteor->initialScale);
+        ego_part_init(&meteor->parts[2], &g_effect_root, &meteor->transforms[3], g_particle_cfg, &g_particle_heap_mgr,
+                      2);
+        ego_se_init(&meteor->sound, &g_scene_root, &g_root_mat, &meteor->center.node, g_tex_se_oef2, 1);
+        ego_se_start(&meteor->sound, 0);
+        meteor->timer = 30;
+        meteor->state++;
         break;
-    }
-    case 2:
-        if (w->delay <= 0) {
-            w->stage = 20;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+    case JECHT_METEOR_WAIT_FALL:
+        if (meteor->timer <= 0) {
+            meteor->state = JECHT_METEOR_FALL;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 20: {
-        Args *p;
 
-        p = &a;
-        a.attach.init.object = &w->offset;
-        p->attach.init.parent = D_01B00BB0;
-        func_01B10B58(p);
-        w->offset.value[0] = 0.0f;
-        w->offset.value[1] = 0.0f;
-        w->offset.value[2] = 0.0f;
-        w->offset.value[3] = 1.0f;
-        a.attach.init.object = &w->scale;
-        p->attach.init.parent = D_01B00BB0;
-        func_01B10B58(p);
-        PREPARE_SCALE(w->scale, a.transform, 0.5f);
-        p->transform.parent = D_01B00BB0;
-        a.transform.componentData = &w->transforms[0];
-        a.transform.position = &w->offset;
-        p->transform.rotation = D_01B00940;
-        a.transform.scale = &w->scale;
-        a.transform.object = &w->transforms[1];
-        func_01B12B10(&p->transform);
-        w->transforms[1].state = w->transforms[0].state;
-        start_effect(&a.effect, &p->effect, &w->effects[0], &w->transforms[1], 1);
-        func_01B15AE8(&p->effect);
-
-        {
-            Args *rampArgs;
-
-            p->ramp.value = 1.0f;
-            rampArgs = p;
-
-            a.ramp.object = &w->actor;
-            p->ramp.duration = 10;
-            func_01B0D840(rampArgs);
+    case JECHT_METEOR_FALL:
+        ego_vec_init(&meteor->offset, &g_scene_root);
+        meteor->offset.v.x = 0.0f;
+        meteor->offset.v.y = 0.0f;
+        meteor->offset.v.z = 0.0f;
+        meteor->offset.v.w = 1.0f;
+        ego_vec_init(&meteor->scale, &g_scene_root);
+        meteor->scale.v.x = 1.0f;
+        meteor->scale.v.y = 1.0f;
+        meteor->scale.v.z = 1.0f;
+        meteor->scale.v.w = 0.5f;
+        ego_std_mat_init(&meteor->transforms[1], &g_scene_root, &meteor->transforms[0], &meteor->offset, &g_root_rot,
+                         &meteor->scale);
+        meteor->transforms[1].order = meteor->transforms[0].order;
+        ego_part_init(&meteor->parts[0], &g_effect_root, &meteor->transforms[1], g_particle_cfg, &g_particle_heap_mgr,
+                      1);
+        ego_chr_set_transparent(&meteor->model, 1.0f, 10);
+        meteor->modelSize = meteor->modelScale.v.w;
+        meteor->glowSize = meteor->scale.v.w;
+        meteor->modelScale.v.w = 0.0f;
+        meteor->scale.v.w = 0.0f;
+        meteor->progress = 0.0f;
+        meteor->speed = 0.0f;
+        meteor->accel = 0.0f;
+        meteor->size = 0.0f;
+        meteor->sizeSpeed = 0.0f;
+        meteor->sizeAccel = 0.0f;
+        meteor->state++;
+        /* fallthrough */
+    case JECHT_METEOR_FALLS_GROWS:
+        meteor->accel += 0.00001f;
+        meteor->speed += meteor->accel;
+        meteor->progress += meteor->speed;
+        sceVu0SubVector(&v, &meteor->target, &meteor->start);
+        sceVu0ScaleVector(&v, &v, meteor->progress);
+        v.w = 0.0f;
+        sceVu0AddVector(&meteor->tracking.position, &meteor->start, &v);
+        sceVu0CopyVector(&g_meteor_pos, &meteor->tracking.position);
+        meteor->sizeAccel += 0.00004f;
+        meteor->sizeSpeed += meteor->sizeAccel;
+        meteor->size += meteor->sizeSpeed;
+        if (meteor->size >= 1.0f) {
+            meteor->state++;
+            meteor->size = 1.0f;
         }
-        w->baseA = w->actorScale.value[3];
-        w->baseB = w->scale.value[3];
-        w->stage++;
-        w->actorScale.value[3] = 0.0f;
-        w->scale.value[3] = 0.0f;
-        w->position = 0.0f;
-        w->speed = 0.0f;
-        w->accel = 0.0f;
-        w->fade = 0.0f;
-        w->fadeSpeed = 0.0f;
-        w->fadeAccel = 0.0f;
-    }
-    case 21:
-        w->accel += 0.00001f;
-        w->speed += w->accel;
-        w->position += w->speed;
-        sceVu0SubVector(v, w->target, w->start);
-        sceVu0ScaleVector(v, v, w->position);
-        v[3] = 0.0f;
-        sceVu0AddVector(w->tracking.position, w->start, v);
-        sceVu0CopyVector(D_01B00CF0, w->tracking.position);
-        w->fadeAccel += 0.00004f;
-        w->fadeSpeed += w->fadeAccel;
-        w->fade += w->fadeSpeed;
-        if (w->fade >= 1.0f) {
-            w->stage++;
-            w->fade = 1.0f;
-        }
-        w->actorScale.value[3] = w->baseA * w->fade;
-        w->scale.value[3] = w->baseB * w->fade;
+        meteor->modelScale.v.w = meteor->modelSize * meteor->size;
+        meteor->scale.v.w = meteor->glowSize * meteor->size;
         break;
-    case 22:
-        w->position += w->speed;
-        sceVu0SubVector(v, w->target, w->start);
-        sceVu0ScaleVector(v, v, w->position);
-        v[3] = 0.0f;
-        sceVu0AddVector(w->tracking.position, w->start, v);
-        sceVu0CopyVector(D_01B00CF0, w->tracking.position);
-        if (w->position >= 1.0f) {
-            v[0] = 1.0f;
-            a.tint.object = &w->effects[0];
-            v[1] = 1.0f;
-            v[3] = 0.0f;
-            v[2] = 1.0f;
-            a.tint.frames = 10;
-            a.tint.values = v;
-            func_01B15A78(&a.tint);
-            sceVu0CopyVector(w->tracking.position, w->target);
-            w->stage = 50;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+    case JECHT_METEOR_FALLS:
+        meteor->progress += meteor->speed;
+        sceVu0SubVector(&v, &meteor->target, &meteor->start);
+        sceVu0ScaleVector(&v, &v, meteor->progress);
+        v.w = 0.0f;
+        sceVu0AddVector(&meteor->tracking.position, &meteor->start, &v);
+        sceVu0CopyVector(&g_meteor_pos, &meteor->tracking.position);
+        if (meteor->progress >= 1.0f) {
+            v.x = 1.0f;
+            v.y = 1.0f;
+            v.z = 1.0f;
+            v.w = 0.0f;
+            ego_part_start_color_fade(&meteor->parts[0], &v, 10);
+            sceVu0CopyVector(&meteor->tracking.position, &meteor->target);
+            meteor->state = JECHT_METEOR_AT_CASTER;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 50: {
-        Args *p;
 
-        p = &a;
-        {
-            void *parent;
-            void *obj;
-            parent = w->resource;
-            obj = &w->tracking;
-            a.reparent.object = obj;
-            a.reparent.parent = parent;
-            p->reparent.weight = 0.25f;
-        }
-        EgoMovMat_set_target_scale(p);
-        a.attach.init.object = &w->endOffset;
-        p->attach.init.parent = D_01B00BB0;
-        func_01B10B58(p);
-        v[0] = 0.0f;
-        v[2] = -100.0f;
-        v[1] = 0.0f;
-        v[3] = 0.0f;
-        sceVu0ApplyMatrix(v, w->transforms[1].matrix, v);
-        sceVu0AddVector(w->endOffset.value, w->positionNode.position, v);
-        a.attach.init.object = &w->endScale;
-        p->attach.init.parent = D_01B00BB0;
-        func_01B10B58(p);
-        a.transform.object = &w->transforms[2];
-        PREPARE_SCALE(w->endScale, a.transform, 0.1f);
-        p->transform.parent = D_01B00BB0;
-        p->transform.componentData = D_01B00970;
-        a.transform.position = &w->endOffset;
-        a.transform.rotation = &w->rotation;
-        a.transform.scale = &w->endScale;
-        func_01B12B10(&p->transform);
-        start_effect(&a.effect, &p->effect, &w->effects[1], &w->transforms[2], 10);
-        func_01B15AE8(&p->effect);
-        a.pulse.target = w->pulseTarget;
-        p->pulse.initialX = 3.0f;
-        p->pulse.finalX = 8.0f;
-        p->pulse.initialGain = 1.0f;
-        p->pulse.initialY = 3.0f;
-        p->pulse.finalY = 8.0f;
-        p->pulse.finalGain = 1.0f;
-        p->pulse.duration = 15.0f;
-        a.pulse.flags = 0;
-        EgoShake_start(&p->pulse);
-        w->delay = 30;
-        w->stage++;
-    }
-    case 51:
-        if (w->delay < 11) {
-            release0 = &w->effects[0];
-            EgoNdPart_free(&release0);
-            release1 = &w->effects[0];
-            func_01B15B38(&release1);
-            w->initialScale.value[0] = 1.0f;
-            w->initialScale.value[1] = 1.0f;
-            w->initialScale.value[2] = 1.0f;
-            w->initialScale.value[3] = 0.1f;
-            if (!(w->effects[2].flags & 4)) {
-                release2 = &w->effects[2];
-                EgoNdPart_free(&release2);
+    case JECHT_METEOR_AT_CASTER:
+        ego_mov_mat_set_parent(&meteor->tracking, meteor->hand, 0.25f);
+        ego_vec_init(&meteor->endOffset, &g_scene_root);
+        v.x = 0.0f;
+        v.y = 0.0f;
+        v.z = -100.0f;
+        v.w = 0.0f;
+        sceVu0ApplyMatrix(&v, meteor->transforms[1].mA0, &v);
+        sceVu0AddVector(&meteor->endOffset.v, &meteor->center.node.v, &v);
+        ego_vec_init(&meteor->endScale, &g_scene_root);
+        meteor->endScale.v.x = 1.0f;
+        meteor->endScale.v.y = 1.0f;
+        meteor->endScale.v.z = 1.0f;
+        meteor->endScale.v.w = 0.1f;
+        ego_std_mat_init(&meteor->transforms[2], &g_scene_root, &g_root_mat, &meteor->endOffset, &meteor->rotation,
+                         &meteor->endScale);
+        ego_part_init(&meteor->parts[1], &g_effect_root, &meteor->transforms[2], g_particle_cfg, &g_particle_heap_mgr,
+                      10);
+        screen_shake_start(meteor->shake, 3.0f, 8.0f, 3.0f, 8.0f, 1.0f, 1.0f, 15.0f, 0);
+        meteor->timer = 30;
+        meteor->state++;
+        /* fallthrough */
+    case JECHT_METEOR_CHANGE_GLOW:
+        if (meteor->timer < 11) {
+            ego_part_free(&meteor->parts[0]);
+            ego_part_stop(&meteor->parts[0]);
+            meteor->initialScale.v.x = 1.0f;
+            meteor->initialScale.v.y = 1.0f;
+            meteor->initialScale.v.z = 1.0f;
+            meteor->initialScale.v.w = 0.1f;
+            if (!(meteor->parts[2].flags & 4)) {
+                ego_part_free(&meteor->parts[2]);
             }
-            release3 = &w->effects[2];
-            func_01B15B38(&release3);
+            ego_part_stop(&meteor->parts[2]);
+            ego_part_init(&meteor->parts[2], &g_effect_root, &meteor->transforms[3], g_particle_cfg,
+                          &g_particle_heap_mgr, 11);
+            meteor->state++;
+        }
+        /* fallthrough */
+    case JECHT_METEOR_SPIN_SLOWS:
+        meteor->spin.v.z = (int)((float)meteor->spin.v.z * 0.93f);
+        if (meteor->spin.v.z >= -32) {
+            meteor->spin.v.z = 0;
+            meteor->state++;
+        }
+        break;
+    case JECHT_METEOR_SPIN_STOPPED:
+        if (meteor->timer <= 0) {
+            meteor->state = JECHT_METEOR_WAIT_FADE;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
+        }
+        break;
+
+    case JECHT_METEOR_WAIT_FADE:
+        meteor->timer = 31;
+        meteor->state = JECHT_METEOR_FADE_GLOW;
+        /* fallthrough */
+    case JECHT_METEOR_FADE_GLOW:
+        if (meteor->timer < 11) {
+            v.x = 1.0f;
+            v.y = 1.0f;
+            v.z = 1.0f;
+            v.w = 0.0f;
+            ego_part_start_color_fade(&meteor->parts[2], &v, 10);
+            meteor->state++;
+        }
+        break;
+    case JECHT_METEOR_FREE_GLOW:
+        if (meteor->timer <= 0) {
+            ego_part_free(&meteor->parts[2]);
+            ego_part_stop(&meteor->parts[2]);
+            meteor->state = JECHT_METEOR_LEAVE_CASTER;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
+        }
+        break;
+
+    case JECHT_METEOR_LEAVE_CASTER:
+        ego_mov_mat_set_parent(&meteor->tracking, &g_root_mat, 1.0f);
+        ego_mov_mat_visit(&meteor->tracking, g_ego_visit_mark);
+        sceVu0CopyVector(&meteor->endOffset.v, &meteor->center.node.v);
+        meteor->endScale.v.x = 1.0f;
+        meteor->endScale.v.y = 1.0f;
+        meteor->endScale.v.z = 1.0f;
+        meteor->endScale.v.w = 0.1f;
+        meteor->rotation.v.x = 0x3000;
+        meteor->rotation.v.y = 0x1000;
+        meteor->rotation.v.z = 0;
+        meteor->transforms[2].order = 1;
+        if (!(meteor->parts[1].flags & 4)) {
+            ego_part_free(&meteor->parts[1]);
+        }
+        ego_part_stop(&meteor->parts[1]);
+        {
+            int index = 0;
+
+            ego_part_init(&meteor->parts[1], &g_effect_root, &meteor->transforms[2], g_particle_cfg,
+                          &g_particle_heap_mgr, 9);
+            sceVu0CopyVector(&meteor->start, &meteor->tracking.position);
             {
-                Args *p = &a;
+                /* Center of all characters that are hit; only the sum is taken relative to `base`. */
+                struct { EgoFloat4 position, sum, base; } c, *p = &c;
+                EgoFloat4 *center = &v, *sum;
+                float inverse;
+                int count, bits;
 
-                start_effect(&a.effect, &p->effect, &w->effects[2], &w->transforms[3], 11);
-                func_01B15AE8(&p->effect);
-
-            }
-            w->stage++;
-        }
-    case 52:
-        w->tilt.angles[2] = (int)((float)w->tilt.angles[2] * 0.93f);
-        if (w->tilt.angles[2] >= -32) {
-            w->tilt.angles[2] = 0;
-            w->stage++;
-        }
-        break;
-    case 53:
-        if (w->delay <= 0) {
-            w->stage = 30;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
-        }
-        break;
-    case 30:
-        w->delay = 31;
-        w->stage = 31;
-    case 31:
-        if (w->delay < 11) {
-            v[0] = 1.0f;
-            a.tint.object = &w->effects[2];
-            v[1] = 1.0f;
-            v[3] = 0.0f;
-            v[2] = 1.0f;
-            a.tint.frames = 10;
-            a.tint.values = v;
-            func_01B15A78(&a.tint);
-            w->stage++;
-        }
-        break;
-    case 32:
-        if (w->delay <= 0) {
-            release4 = &w->effects[2];
-            EgoNdPart_free(&release4);
-            release5 = &w->effects[2];
-            func_01B15B38(&release5);
-            w->stage = 10;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
-        }
-        break;
-    case 10: {
-        Args *p;
-
-        TrackingTransform *tracking;
-
-        u8 *stack;
-
-        float *base;
-
-        int count;
-        int i;
-        float *start;
-        float *center;
-
-        float *dst;
-        float *sum;
-        float inverse;
-        int limit;
-
-
-        Args *initial;
-
-        initial = &a;
-
-        p = initial;
-
-        tracking = &w->tracking;
-        p->reparent.parent = D_01B00970;
-        a.reparent.object = tracking;
-        p->reparent.weight = 1.0f;
-        EgoMovMat_set_target_scale(p);
-        a.update.object = tracking;
-        a.update.tick = D_01B00CE0;
-        EgoMovMat_visit(p);
-        sceVu0CopyVector(w->endOffset.value, w->positionNode.position);
-        w->endScale.value[3] = 0.1f;
-        w->rotation.angles[0] = 0x3000;
-        w->rotation.angles[1] = 0x1000;
-        w->transforms[2].state = 1;
-        w->endScale.value[0] = 1.0f;
-        w->endScale.value[1] = 1.0f;
-        w->endScale.value[2] = 1.0f;
-        w->rotation.angles[2] = 0;
-        if (!(w->effects[1].flags & 4)) {
-            release6 = &w->effects[1];
-            EgoNdPart_free(&release6);
-        }
-        release7 = &w->effects[1];
-        func_01B15B38(&release7);
-        i = 0;
-        start = w->start;
-        start_effect(&a.effect, &p->effect, &w->effects[1], &w->transforms[2], 9);
-        func_01B15AE8(&p->effect);
-
-        sceVu0CopyVector(start, w->tracking.position);
-        center = v;
-        sceVu0CopyVector(a.v[2], D_01B00900);
-        limit = D_01B007C0;
-        p->v[1][3] = 1.0f;
-        a.v[1][0] = 0.0f;
-        a.v[1][1] = 0.0f;
-        a.v[1][2] = 0.0f;
-        count = 0;
-        if (limit > 0) {
-            do {
-                if (MsEffectGetTargetFlag(D_01B007C8[i])) {
-                    /* DEBT(FAKE): In this EE frame v starts at sp and a.v[0] follows
-                     * at sp+16. The call computes its address independently of p. */
-                    MsGetChrBtlPos(D_01B007C8[i], (float *)(stack + sizeof(Vec)));
-                    OVL_VEC3_SUB(p->v[0], p->v[0], p->v[2]);
-                    sum = a.v[1];
-                    OVL_VEC3_ADD(sum, sum, p->v[0]);
-                    count++;
+                vec_copy(&c.base, &g_root_pos.v);
+                p->sum.w = 1.0f;
+                c.sum.x = 0.0f;
+                c.sum.y = 0.0f;
+                c.sum.z = 0.0f;
+                count = 0;
+                for (; index < g_target_count; index++) {
+                    if (MsEffectGetTargetFlag(g_target_ids[index])) {
+                        chr_get_btl_pos(g_target_ids[index], &c.position);
+                        OVL_VEC3_SUB(&c.position, &c.position, &c.base);
+                        sum = &c.sum;
+                        OVL_VEC3_ADD(sum, sum, &c.position);
+                        count++;
+                    }
                 }
-                limit = D_01B007C0;
-                i++;
-            } while (i < limit);
+                sum = &c.sum;
+                inverse = 1.0f / count;
+                OVL_VEC3_SCALE_KEEP_F(&c.position, sum, inverse, bits);
+                OVL_VEC3_ADD(center, &c.base, &c.position);
+                center->w = 1.0f;
+            }
         }
-        base = p->v[2];
-
-        sum = a.v[1];
-        inverse = 1.0f / count;
-        OVL_VEC3_SCALE_SPLIT(p->v[0], sum, inverse);
-        dst = center;
-        OVL_VEC3_ADD(dst, base, p->v[0]);
-        dst[3] = 1.0f;
-        sceVu0SubVector(w->target, v, start);
-        w->position = 0.0f;
-        w->stage++;
+        sceVu0SubVector(&meteor->target, &v, &meteor->start);
+        meteor->progress = 0.0f;
+        meteor->state++;
         break;
-    }
-    case 11:
-        w->position += 0.1f;
-        sceVu0ScaleVector(v, w->target, w->position);
-        sceVu0AddVector(w->tracking.position, w->start, v);
-        w->tracking.position[3] = 1.0f;
-        if (w->position >= 0.9f) {
-            sceVu0AddVector(w->tracking.position, w->start, w->target);
-            w->tracking.position[3] = 1.0f;
-            w->stage = 60;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+    case JECHT_METEOR_FLIES_TO_TARGETS:
+        meteor->progress += 0.1f;
+        sceVu0ScaleVector(&v, &meteor->target, meteor->progress);
+        sceVu0AddVector(&meteor->tracking.position, &meteor->start, &v);
+        meteor->tracking.position.w = 1.0f;
+        if (meteor->progress >= 0.9f) {
+            sceVu0AddVector(&meteor->tracking.position, &meteor->start, &meteor->target);
+            meteor->tracking.position.w = 1.0f;
+            meteor->state = JECHT_METEOR_BREAK;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 60: {
-        Args *p;
 
-        if (!(w->effects[1].flags & 4)) {
-            release8 = &w->effects[1];
-            EgoNdPart_free(&release8);
+    case JECHT_METEOR_BREAK:
+        if (!(meteor->parts[1].flags & 4)) {
+            ego_part_free(&meteor->parts[1]);
         }
-        release9 = &w->effects[1];
-        func_01B15B38(&release9);
-        sceVu0CopyMatrix(w->matrix, Ch_GetRootGlobalMatrix(w->actor.actor, 0));
-        sceVu0ScaleVector(w->matrix[0], w->matrix[0], 62500.0f);
-        sceVu0ScaleVector(w->matrix[1], w->matrix[1], 62500.0f);
-        sceVu0ScaleVector(w->matrix[2], w->matrix[2], 62500.0f);
-        sceVu0InversMatrix(w->matrix, w->matrix);
-        p = &a;
-        for (i = 0; i < 20; i++)
-            jecht_shot_debris_piece_start(&w->children[i], &w->actor, i, w->tracking.position, w->matrix);
-        {
-            float initialX = 2.0f;
-            float finalX = 5.0f;
-            float initialY = 6.0f;
-            float finalY = 14.0f;
-            float initialGain = 1.0f;
-
-            volatile PulseArgs_09621_scene *ordered = &p->pulse;
-
-            float duration;
-            void *target;
-            /* DEBT(FAKE): The dummy output schedules all five constants before the first store. */
-            ordered->finalX = finalX;
-            target = *(void *volatile *)&w->pulseTarget;
-            ordered->initialX = initialX;
-            ordered->initialY = initialY;
-            ordered->finalY = finalY;
-            ordered->initialGain = initialGain;
-
-            duration = 20.0f;
-            /* DEBT(FAKE): Keep the duration load ahead of clearing the final gain. */
-            *(volatile float *)&a.pulse.finalGain = 0.0f;
-            *(void *volatile *)&a.pulse.target = target;
-            p->pulse.duration = duration;
-            a.pulse.flags = 0;
+        ego_part_stop(&meteor->parts[1]);
+        sceVu0CopyMatrix(meteor->matrix, Ch_GetRootGlobalMatrix((Chr *)meteor->model.chr, 0));
+        sceVu0ScaleVector(&meteor->matrix[0], &meteor->matrix[0], 62500.0f);
+        sceVu0ScaleVector(&meteor->matrix[1], &meteor->matrix[1], 62500.0f);
+        sceVu0ScaleVector(&meteor->matrix[2], &meteor->matrix[2], 62500.0f);
+        sceVu0InversMatrix(meteor->matrix, meteor->matrix);
+        for (i = 0; i < JECHT_DEBRIS_COUNT; i++) {
+            jecht_shot_debris_piece_start(&meteor->pieces[i], &meteor->model, i, &meteor->tracking.position,
+                                          meteor->matrix);
         }
-        EgoShake_start(&p->pulse);
-        w->stage++;
-    }
-    case 61: {
-        int bits = 20000;
-        for (i = 0; i < 20; i++) {
-            Child_09621_scene *c = &w->children[i];
-            bits &= c->state;
+        screen_shake_start(meteor->shake, 2.0f, 5.0f, 6.0f, 14.0f, 1.0f, 0.0f, 20.0f, 0);
+        meteor->state++;
+        /* fallthrough */
+    case JECHT_METEOR_PIECES_FLY: {
+        int finished = JECHT_TASK_FINISHED;
+
+        for (i = 0; i < JECHT_DEBRIS_COUNT; i++) {
+            DebrisPiece *piece = &meteor->pieces[i];
+            finished &= piece->state;
         }
-        if (bits) {
-            w->stage = 10000;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        if (finished) {
+            meteor->state = JECHT_METEOR_END;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
     }
-    case 10000:
-        release10 = &w->transforms[3];
-        func_01B12C08(&release10);
-        release11 = &w->transforms[3];
-        func_01B12B60(&release11);
-        release12 = &w->transforms[1];
-        func_01B12C08(&release12);
-        release13 = &w->transforms[1];
-        func_01B12B60(&release13);
-        release14 = &w->transforms[0];
-        func_01B12C08(&release14);
-        release15 = &w->transforms[0];
-        func_01B12B60(&release15);
-        release16 = &w->positionNode;
-        func_01B11120(&release16);
-        release17 = &w->positionNode;
-        func_01B11078(&release17);
-        release18 = &w->tracking;
-        EgoNode_detach(&release18);
-        release19 = &w->tracking;
-        func_01B0B3A8(&release19);
-        release20 = &w->actor;
-        func_01B0DF60(&release20);
-        release21 = &w->actor;
-        func_01B0DE58(&release21);
-        Ch_Dispose(w->actor.actor);
-        release22 = task->task;
-        EgoListItm_unlink(&release22);
-        w->stage = 20000;
+
+    case JECHT_METEOR_END:
+        ego_std_mat_detach(&meteor->transforms[3]);
+        ego_std_mat_free(&meteor->transforms[3]);
+        ego_std_mat_detach(&meteor->transforms[1]);
+        ego_std_mat_free(&meteor->transforms[1]);
+        ego_std_mat_detach(&meteor->transforms[0]);
+        ego_std_mat_free(&meteor->transforms[0]);
+        ego_rt_pos2_detach(&meteor->center);
+        ego_rt_pos2_free(&meteor->center);
+        ego_node_detach(&meteor->tracking.base.node);
+        ego_mov_mat_free(&meteor->tracking);
+        ego_chr_detach(&meteor->model);
+        ego_chr_restore(&meteor->model);
+        Ch_Dispose((Chr *)meteor->model.chr);
+        ego_task_unlink(call->task);
+        meteor->state = JECHT_TASK_FINISHED;
         break;
     }
-    w->delay--;
+    meteor->timer--;
 }

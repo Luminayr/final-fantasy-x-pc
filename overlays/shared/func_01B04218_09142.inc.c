@@ -1,4 +1,4 @@
-/* One function shared by containers 09142, 09232, 09575: the includer defines SHARED_FN and declares the types and externs. */
+/* A spline that is a straight line: n points between two ends. The includer defines SHARED_FN and declares op_spline_xyz_table. */
 void SHARED_FN(float *a0, float (*dst)[4], int n, float x0, float y0, float z0, float x1, float y1, float z1)
 {
     int i;

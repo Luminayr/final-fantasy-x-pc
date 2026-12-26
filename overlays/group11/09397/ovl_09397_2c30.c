@@ -1,42 +1,31 @@
-#include "common.h"
+#include "scene.h"
+#include "p8_api.h"
+#include "ffx/particle_light.h"
 
-typedef struct {
-    u8 pad0000[0x1444];
-    int framesRemaining;
-} FadeEffect;
+extern DissolveDeathWork *g_scene_work;
+extern void *g_caster_hsv_palette;
 
-extern FadeEffect *D_01B09E00;
-extern void *D_01B09E08;
-extern void *effect_target_get_handle(int actor);
-extern void op_chara_hsv(void *character, void *buffer, int hue, int saturation, int value, int flags);
-extern void effect_task_free(void *task);
-
-static inline int apply_hsv_fade(int rem, int dur, int ds, int dv)
+static inline int lerp_int(int x, int t, int d)
 {
-    int elapsed = dur - rem;
-    int s = elapsed * ds;
-    int v = elapsed * dv;
-
-    int durationAtCall;
-    int actor;
-    v /= dur;
-    s /= dur;
-    actor = -1;
-    durationAtCall = dur;
-
-    op_chara_hsv(effect_target_get_handle(actor), D_01B09E08, 0, s, v, 0);
-    return 0;
+    return (t * x) / d;
 }
 
-void dissolve_death_hsv_desat_task(void *task)
+void dissolve_death_hsv_desat_task(P8Task *task)
 {
-    FadeEffect *effect = D_01B09E00;
+    DissolveDeathWork *effect = g_scene_work;
+    int t, s, v;
 
-    if (effect->framesRemaining > 0) {
-        effect->framesRemaining--;
+    if (effect->hsvFrames > 0) {
+        effect->hsvFrames--;
     }
-    apply_hsv_fade(effect->framesRemaining, 80, -48, -16);
-    if (effect->framesRemaining <= 0) {
+    {
+        int d = 80;
+        t = d - effect->hsvFrames;
+        s = lerp_int(-48, t, d);
+        v = lerp_int(-16, t, 80);
+    }
+    op_chara_hsv(effect_target_get_handle(-1), g_caster_hsv_palette, 0, s, v, 0);
+    if (effect->hsvFrames <= 0) {
         effect_task_free(task);
     }
 }

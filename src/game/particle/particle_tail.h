@@ -2,6 +2,7 @@
 #define PARTICLE_TAIL_H
 
 #include "ffx/particle_light.h"
+#include "ke_vector.h"
 
 /* The two matrices hold the source basis and the projected copy.
  * The point vectors also serve as scratch space during color setup. */
@@ -90,13 +91,20 @@ typedef struct TailBuf {
 
 extern float eff_sin_t[];
 
-/* DEBT(CAST): integer row addresses keep the original reload of the
- * captured buffer pointer after each quadword store. */
 #define TAIL_COPY_MATRIX(rows, source) { \
-    *(u_long128 *)(uptr)&(rows)[0] = ((u_long128 *)(source))[0]; \
-    *(u_long128 *)(uptr)&(rows)[1] = ((u_long128 *)(source))[1]; \
-    *(u_long128 *)(uptr)&(rows)[2] = ((u_long128 *)(source))[2]; \
-    *(u_long128 *)(uptr)&(rows)[3] = ((u_long128 *)(source))[3]; \
+    *(u_long128 *)&(rows)[0] = ((u_long128 *)(source))[0]; \
+    *(u_long128 *)&(rows)[1] = ((u_long128 *)(source))[1]; \
+    *(u_long128 *)&(rows)[2] = ((u_long128 *)(source))[2]; \
+    *(u_long128 *)&(rows)[3] = ((u_long128 *)(source))[3]; \
+}
+
+/* The view and projection matrices and the VU0 registers for the tail drawers; the body of their nested function setup() */
+#define TAIL_SETUP(buf, base, mng) { \
+    TAIL_COPY_MATRIX((buf)->view, g_pppWorldViewMatrix); \
+    TAIL_COPY_MATRIX((buf)->proj, g_pppScreenMatrix); \
+    (buf)->out[0].w = 0.0f; \
+    (buf)->out[1].w = 0.0f; \
+    VU0_TAIL_SETUP(buf, (base)->m10, (mng)->pose.scale); \
 }
 
 static inline void tailClearColors(TailStorage *w)
@@ -143,7 +151,7 @@ static inline void tailReset(TailStorage *w, int randomize)
     w->trail.unk1F4 = 0;
     w->trail.time = 0;
     if (randomize) {
-        w->trail.seed = func_002EFD78();
+        w->trail.seed = rand();
     }
     tailClearColors(w);
 }

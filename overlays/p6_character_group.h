@@ -6,7 +6,6 @@
 
 typedef struct {
     EgoChr character;
-    u8 pad9C[4];
 } EgoChrSlot;
 
 typedef struct {
@@ -22,7 +21,7 @@ typedef struct {
     EgoChrSlot slots[8];
     int count;
     u8 *ids;
-    void *context;
+    int context;
     int sourceId;
     u8 flags;
 } EgoTgts;
@@ -31,7 +30,7 @@ typedef struct {
     EgoTgts *group;
     EgoNode *parent;
     int sourceId;
-    void *context;
+    int context;
     u8 flags;
 } EgoTgtsInit;
 
@@ -46,7 +45,7 @@ typedef struct {
     EgoChrSlot slots[64];
     int count;
     u8 *ids;
-    void *context;
+    int context;
     int sourceId;
     u8 flags;
 } EgoTgts64;
@@ -55,7 +54,7 @@ typedef struct {
     EgoTgts64 *group;
     EgoNode *parent;
     int sourceId;
-    void *context;
+    int context;
     u8 flags;
 } EgoTgtsInit64;
 
@@ -63,10 +62,6 @@ typedef struct {
     EgoVec scl[64];
     EgoVec pos[64];
 } EgoGroupNodes64;
-
-
-#define P6_GROUP_SLOT(group, index) \
-    (&((EgoTgts *)((u8 *)(group) + (index) * sizeof(EgoChrSlot)))->slots[0])
 
 typedef struct {
     EgoVec position;

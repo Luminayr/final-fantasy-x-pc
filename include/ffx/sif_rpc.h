@@ -1,12 +1,15 @@
 #ifndef FFX_U5_H
 #define FFX_U5_H
 
+/* SIF remote calls: packets, state, slots of the file and memory card functions, and functions of the SDK libraries,
+ * tk and op. */
+
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 
-/* ---- SIF RPC (EE side of Sony's sifrpc: c_2FA4A8, c_2FB4C8) ---- */
+/* ---- SIF RPC (EE side of Sony's sifrpc) ---- */
 
 /* 0x40-byte SIF command packet as used by the RPC layer */
 typedef struct SifRpcPkt {
@@ -65,9 +68,9 @@ typedef struct SifServeData {
 typedef struct SifQueueData {
     s32 key;                    /* 0x00 thread id */
     s32 active;                 /* 0x04 */
-    SifServeData *link;         /* 0x08 registered servers */
-    SifServeData *start;        /* 0x0C pending requests */
-    SifServeData *end;          /* 0x10 */
+    struct SifServeData *link;         /* 0x08 registered servers */
+    struct SifServeData *start;        /* 0x0C pending requests */
+    struct SifServeData *end;          /* 0x10 */
     struct SifQueueData *next;  /* 0x14 */
 } SifQueueData;
 
@@ -97,7 +100,7 @@ void sceSifExitCmd(void);
 void sceSifExecRequest(SifServeData *sd);
 SifServeData *sceSifGetNextRequest(SifQueueData *qd);
 
-/* file I/O client (c_2FB4C8/c_2FD578) */
+/* file I/O client */
 enum { FIO_SLOT_COUNT = 32, FIO_SLOT_RESERVED = 0x10000000 };
 
 typedef struct FioSlot {
@@ -120,10 +123,10 @@ extern FioCallback g_FioCallbacks;
 int sceFsInit(void);
 void _sceFsIobSemaMK(void);
 
-/* ---- memory card client (Sony libmc, c_2DE7C0) ---- */
+/* ---- memory card client (Sony libmc) ---- */
 typedef struct McDescParam {    /* 0x30-byte request for fd based calls */
     s32 fd;                     /* 0x00 */
-    s32 port;                   /* 0x04 DEBT(NAME): only rpc 0x15 uses it */
+    s32 port;                   /* 0x04 */
     s32 slot;                   /* 0x08 */
     s32 size;                   /* 0x0C */
     s32 offset;                 /* 0x10 */
@@ -158,7 +161,7 @@ extern SifReadCompletion g_McReadCompletion;
 extern s32 g_McRpcResult[];        /* rpc receive buffer */
 extern s32 g_SceMcCurrentCmd;          /* last command */
 extern s32 g_SceMcSema;          /* client semaphore */
-s32 PollSema(s32 sema);    /* PollSema */
+s32 PollSema(s32 sema);
 void mceIntrReadFixAlign(volatile void *p); /* volatile: SIF RPC end-callback argument */
 int scePadSetReqState(int a, int b, int c);
 typedef struct U5Blk12 {        /* 12 bytes, byte aligned */
@@ -168,19 +171,19 @@ typedef struct U5Blk12 {        /* 12 bytes, byte aligned */
 extern McTblGetDir g_McRenameDirEntry;
 void mceGetInfoApdx(volatile void *arg); /* volatile: SIF RPC end-callback argument */
 
-/* ---- cdvd callback thread (c_2DF880) ---- */
+/* ---- cdvd callback thread ---- */
 extern volatile int g_SceCdCallbackFuncCode; /* volatile: copied from g_SceCdFuncCode in the RPC end callback */
 extern int g_SceCdCallbackThreadId;
 extern int g_SceCdCallbackSema;          /* callback thread semaphore */
-extern int D_0078D60C;
+extern volatile int D_0078D60C; /* volatile: cleared together with it */
 extern char g_SceCdCbLoopFmt[];
 void ExitDeleteThread(void);
 extern char g_McPwdBuf[0x400];  /* dir/table name returned by the IOP (read uncached) */
 
-/* ---- cdvd client (Sony libcdvd, c_2E08F0) ---- */
+/* ---- cdvd client (Sony libcdvd) ---- */
 void _sceCd_cd_callback(volatile void *arg); /* volatile: SIF RPC end-callback argument */
-void sceSifAddCmdHandler(u32 cid, SifCmdHandler func, void *data); /* sceSifAddCmdHandler */
-void sceSifRemoveCmdHandler(u32 cid);                         /* sceSifRemoveCmdHandler */
+void sceSifAddCmdHandler(u32 cid, SifCmdHandler func, void *data);
+void sceSifRemoveCmdHandler(u32 cid);
 void _sceCd_Poff_Intr(void *packet, void *context);
 void _Cdvd_cbLoop(void *arg);  /* callback thread entry */
 int PowerOffCB(void);
@@ -193,13 +196,13 @@ extern s32 g_CdCallerThreadId;
 extern ThreadParam g_CdCallerThreadParam;
 extern ThreadParam g_CdCallbackThreadParam;
 extern char g_GpValue[];       /* _gp */
-void ChangeThreadPriority(s32 tid, s32 prio);      /* ChangeThreadPriority, also in q0.h */
+void ChangeThreadPriority(s32 tid, s32 prio);
 
-/* ---- event resource slots (c_298D80) ---- */
-void DebugPrintf(char *fmt, ...); /* debug print, also in t6.h */
-void opu_et_unit_free_by_id(int id);
+/* ---- functions of op and yi ---- */
+void DebugPrintf(char *fmt, ...);
+void opu_et_unit_free_by_id(int key);
 int yiGetLoadedMapIndex(void);
-void op_et_eff_send_common_signal(int id, int v);
+void op_et_eff_send_common_signal(int key, int signal);
 extern int g_OpMapIndexCheckList[0x12];
 extern char g_OpEtBindOffFmt[];
 extern char g_OpEtBindOffSignalFmt[];
@@ -208,12 +211,12 @@ extern char g_OpEtBindSendCommonSignalFmt[];
 extern char g_OpRippleOnMsg[];
 extern char g_OpRippleOffMsg[];
 
-/* ---- matrix helpers (c_2D3F30) ---- */
-void Math_UnitMatrix(float (*m)[4]);  /* unit matrix */
+/* ---- matrix helpers ---- */
+void Math_UnitMatrix(float (*m)[4]);
 void Math_TransposeMatrix(float (*m)[4]);
 extern u16 g_MathSinQuarterTable[0x2000];      /* quarter sine table */
 
-/* ---- IOP module loader client (c_2FF640) ---- */
+/* ---- IOP module loader client ---- */
 extern SifClientData D_795340;  /* symbol name as generated by splat */
 typedef struct U5LfBuf {         /* loadfile RPC buffer (0x200 bytes) */
     union {
@@ -237,8 +240,8 @@ int _lf_bind(void);
 int _lf_version(void);
 void sceResetttyinit(void);
 
-/* ---- memory card wrappers (c_2D8340) ---- */
-extern int g_SndIopErrorMask;          /* card change mask seen last time */
+/* ---- sound errors, memory card wrappers ---- */
+extern int g_SndIopErrorMask;          /* errors of the IOP sound driver at the last call of SndSqsIopSoundErrorStatus */
 int TkMcSync(int mode, int *command, int *result);
 int sceMcGetInfo(int port, int slot, u32 *type, u32 *free, u32 *format);
 int sceMcGetDir(int port, int slot, const char *name, int flags, int maxent, McTblGetDir *table);

@@ -2,46 +2,36 @@
 #include "vu0.h"
 
 #include "ovl_resident.h"
-typedef struct {
-    u8 pad000[0xEB4];
-    s32 timer;    /* 0xEB4 */
-    s32 maxTimer; /* 0xEB8 */
-} Work1D80;
+#include "externs.h"
 
-extern Work1D80 *D_01B097A8;
-extern s32 D_01B006A8[5];
-extern u8 D_01B096E0[];
+extern s32 g_mote_bone_ids[5];
 
-extern void effect_target_get_bone_pos(s32, s32, s32, float *);
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
-extern ShapeAnimation **particle_mgr_get_shape_anim(void *, s32);
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 
 void metamorphosis2_bone_motes_step(void)
 {
     float pos[4];
-    Work1D80 *w = D_01B097A8;
+    Metamorphosis2Work *w = g_scene_work;
     s32 alpha;
     s32 count;
     s32 i;
     s32 j;
 
-    if (w->timer <= 0) {
+    if (w->moteTimer <= 0) {
         return;
     }
 
-    w->timer--;
-    alpha = (w->timer * 128) / w->maxTimer;
-    count = (w->timer * 4) / w->maxTimer;
+    w->moteTimer--;
+    alpha = (w->moteTimer * 128) / w->moteMaxTimer;
+    count = (w->moteTimer * 4) / w->moteMaxTimer;
 
     for (i = 0; i < 5; i++) {
-        effect_target_get_bone_pos(-1, D_01B006A8[i], 0, pos);
+        effect_target_get_bone_pos(-1, g_mote_bone_ids[i], 0, pos);
         for (j = 0; j < count; j++) {
             AnimatedParticleSlot *p = animated_particle_pool_alloc();
             if (p == 0) {
                 return;
             }
-            shape_player_init(&p->animation, *particle_mgr_get_shape_anim(D_01B096E0, 3));
+            shape_player_init(&p->animation, *particle_mgr_get_shape_anim(&g_particle_mgr, 3));
             MMI_COPY_VEC_A3(p->pos, pos);
             p->pos[0] += op_random(2.0f);
             p->pos[1] += op_random(2.0f);
@@ -64,7 +54,7 @@ void metamorphosis2_bone_motes_step(void)
             if (p == 0) {
                 return;
             }
-            shape_player_init(&p->animation, *particle_mgr_get_shape_anim(D_01B096E0, 2));
+            shape_player_init(&p->animation, *particle_mgr_get_shape_anim(&g_particle_mgr, 2));
             MMI_COPY_VEC_A3(p->pos, pos);
             p->pos[0] += op_random(2.0f);
             p->pos[1] += op_random(2.0f);

@@ -1,4 +1,7 @@
 /* tu_092 0x152308-0x152420: low; unk_152308 (config/tu_map.tsv) */
+/* Script functions 504a to 504d of the Atel scripts. The first three take an actor number from the script stack and
+ * test, reset or change the speed of the motion of that actor's character. The last one sets the thickness of all
+ * active characters. */
 #include "common.h"
 #include "ffx/atel_rumble.h"
 #include "ffx/chr_menu_ext.h"
@@ -13,7 +16,7 @@ int Native_504a_ChrMotionActiveOf(Actor *a, AtelOpState *op, ScriptCtx *ctx)
     if (c == 0) {
         return 0;
     }
-    return c->vm.b2A != 0;
+    return c->vm.waitMotion != 0;
 }
 
 int Native_504b_ChrResetMotionOf(Actor *a, AtelOpState *op, ScriptCtx *ctx)

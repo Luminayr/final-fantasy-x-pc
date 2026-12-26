@@ -1,4 +1,8 @@
 /* tu_213 0x1e4cd0-0x1e7af0: low; ~Ms (config/tu_map.tsv) */
+/* Two groups of battle code. The first is helpers: target lists of a command (linked, per hit, sorted by side), the
+ * queue of death effects for petrified characters, characters leaving and returning for an effect, and the special
+ * actions of Yojimbo and the Magus Sisters. The second is script functions 0x70xx and 0x71xx of battle scripts:
+ * messages, camera requests, waiting, battle rules, and ending a character's action, effect or motion. */
 #include "common.h"
 #include "ffx/battle_menu_ext.h"
 #include "ffx/battle_excel.h"
@@ -11,10 +15,10 @@ void MsEffectChrMotionOut(u8 id)
 {
     BtlChr *c = MsGetChr(id);
 
-    if (c->fABF == 0) {
+    if (c->effectMotionOut == 0) {
         g_BtlChrMotionOutStarted = 1;
-        c->fABF = 1;
-        c->fF6 = 0;
+        c->effectMotionOut = 1;
+        c->dying = 0;
         c->battlePosition.kind += BTL_POS_ESCAPE_DELTA;
         c->movePosition.kind = c->battlePosition.kind;
         MsSetMotion(id, 0x12, 1, 0, 1, 0, 0);
@@ -26,11 +30,11 @@ void MsEffectChrMotionIn(u8 id)
     float pos[4];
     BtlChr *c = MsGetChr(id);
 
-    if (c->fABF != 0) {
-        c->fABF = 0;
+    if (c->effectMotionOut != 0) {
+        c->effectMotionOut = 0;
         c->battlePosition.kind -= BTL_POS_ESCAPE_DELTA;
         c->movePosition.kind = c->battlePosition.kind;
-        c->fB0 = 0xFF;
+        c->currentMotion = 0xFF;
         c->directionChangeFlag = 1;
         MsSetChrMoveFlag(id, 0);
         MsGetChrEscapePos(id, pos);
@@ -42,7 +46,7 @@ void MsEffectChrMotionIn(u8 id)
 }
 
 int MsEffectChrMotionSync(u8 id) {
-    return MsGetChr(id)->fF2 != 0;
+    return MsGetChr(id)->motionPlaying != 0;
 }
 
 int MsEffectChrGetLoveLoveMax(void) {
@@ -52,7 +56,7 @@ int MsEffectChrGetLoveLoveMax(void) {
     for (i = 0; i < 7; i++) {
         if (MsGetRamChrFemale(i) != 0 && MsGetSavePlyJoin(i) != 0 &&
             MsGetChrStatDeath(i) == 0 && MsGetChrStatStone(i) == 0 &&
-            (D_003172F0.f20FE == 0 || i == 6)) {
+            (btl.underwater == 0 || i == 6)) {
             int val = g_SaveData.loveParams[i];
             if (best_val < val) {
                 best_val = val;
@@ -66,9 +70,9 @@ int MsEffectChrGetLoveLoveMax(void) {
 void *MsGetEffectMemory(int *out)
 {
     if (out != 0) {
-        *out = D_003172F0.ent[0].w4;
+        *out = btl.effectMemorySize;
     }
-    return D_003172F0.ent[0].handle;
+    return btl.effectMemory;
 }
 
 int MsGetBtlGilAmount(int unused)
@@ -92,14 +96,14 @@ u8 *MsGetBattleList(int mode, int *out) {
     switch (mode) {
     case 5:
         for (i = 0; i < 0x12; i++) {
-            if (MsGetChr(i)->f10 != 0 && MsGetRamChrSummon(i) != 0) {
+            if (MsGetChr(i)->inUse != 0 && MsGetRamChrSummon(i) != 0) {
                 res[count++] = i;
             }
         }
         break;
     case 8:
         for (i = 0; i < 0x12; i++) {
-            if (MsGetChr(i)->f10 != 0) {
+            if (MsGetChr(i)->inUse != 0) {
                 res[count++] = i;
             }
         }
@@ -110,13 +114,13 @@ u8 *MsGetBattleList(int mode, int *out) {
             BtlChr *c;
             id = g_BtlParty[i];
             c = MsGetChr(id);
-            if (id != 0xFF && c->f10 != 0 && c->condition.bytes.escaped == 0 && (c->participation.packed & BATTLE_ACTIVE_OR_SCRIPT_MASK) != 0) {
+            if (id != 0xFF && c->inUse != 0 && c->condition.bytes.escaped == 0 && (c->participation.packed & BATTLE_ACTIVE_OR_SCRIPT_MASK) != 0) {
                 res[count++] = id;
             }
         }
         for (i = 0; i < 0x12; i++) {
             BtlChr *c = MsGetChr(i);
-            if ((c->f10 != 0 && c->condition.bytes.escaped == 0 && (c->participation.packed & BATTLE_ACTIVE_OR_SCRIPT_MASK) != 0) || D_003172F0.f2119 == i) {
+            if ((c->inUse != 0 && c->condition.bytes.escaped == 0 && (c->participation.packed & BATTLE_ACTIVE_OR_SCRIPT_MASK) != 0) || btl.exchangedForSummonId == i) {
                 int add = 1;
                 for (j = 0; j < count; j++) {
                     if (res[j] == i) {
@@ -135,7 +139,7 @@ u8 *MsGetBattleList(int mode, int *out) {
     case 11:
         for (i = 0; i < 8; i++) {
             BtlChr *c = MsGetMon(i);
-            if (c->f10 != 0 && c->condition.bytes.escaped == 0 && (c->participation.packed & BATTLE_ACTIVE_OR_SCRIPT_MASK) != 0) {
+            if (c->inUse != 0 && c->condition.bytes.escaped == 0 && (c->participation.packed & BATTLE_ACTIVE_OR_SCRIPT_MASK) != 0) {
                 res[count++] = i + 0x14;
             }
         }
@@ -143,7 +147,7 @@ u8 *MsGetBattleList(int mode, int *out) {
     case 19:
         for (i = 0; i < 8; i++) {
             BtlChr *c = MsGetMon(i);
-            if (c->fE != 0xFFFF && c->cursorOn != 0) {
+            if (c->chrNum != 0xFFFF && c->cursorOn != 0) {
                 res[count++] = i + 0x14;
             }
         }
@@ -151,15 +155,15 @@ u8 *MsGetBattleList(int mode, int *out) {
     case 10:
         for (i = 0; i < 0x11; i++) {
             BtlChr *c;
-            id = D_003172F0.reserves[i];
+            id = btl.reserves[i];
             c = MsGetChr(id);
-            if (id != 0xFF && c->f10 != 0 && c->condition.bytes.escaped == 0 && (c->participation.packed & BATTLE_ACTIVE_OR_SCRIPT_MASK) != 0 && D_003172F0.f2119 != i) {
+            if (id != 0xFF && c->inUse != 0 && c->condition.bytes.escaped == 0 && (c->participation.packed & BATTLE_ACTIVE_OR_SCRIPT_MASK) != 0 && btl.exchangedForSummonId != i) {
                 res[count++] = id;
             }
         }
         for (i = 0; i < 8; i++) {
             BtlChr *c = MsGetChr(i);
-            if (c->f10 != 0 && c->condition.bytes.escaped == 0 && (c->participation.packed & BATTLE_ACTIVE_OR_SCRIPT_MASK) != 0 && D_003172F0.f2119 != i) {
+            if (c->inUse != 0 && c->condition.bytes.escaped == 0 && (c->participation.packed & BATTLE_ACTIVE_OR_SCRIPT_MASK) != 0 && btl.exchangedForSummonId != i) {
                 int add = 1;
                 for (j = 0; j < count; j++) {
                     if (res[j] == i) {
@@ -196,11 +200,11 @@ u8 *MsGetTargetList(int characterId, int *out) {
         int seen;
         int i;
 
-        res = c->fA00;
+        res = c->targetList;
         if (cmd != 0) {
             mask = cmd->actions[cmd->actionIndex].targets;
         } else {
-            mask = c->fA80;
+            mask = c->targets;
         }
         seen = 0;
         for (i = 0; i < 7; i++) {
@@ -232,15 +236,15 @@ u8 *MsGetTargetList(int characterId, int *out) {
 int MsGetChrLinkSet(int id, int mask) {
     if (!((mask >> id) & 1)) {
         BtlChr *c = MsGetChr(id);
-        int parent = c->fFF;
+        int parent = c->linkParent;
         mask |= 1 << id;
         if (parent != 0xFF) {
             mask = MsGetChrLinkSet(parent, mask);
         }
-        if (c->f100 != 0) {
+        if (c->linkCount != 0) {
             int i;
             for (i = 0; i < 31; i++) {
-                parent = MsGetChr(i)->fFF;
+                parent = MsGetChr(i)->linkParent;
                 if (parent == id) {
                     mask = MsGetChrLinkSet(i, mask);
                 }
@@ -406,7 +410,7 @@ float MsLineSideDist(int mode, float *a, float *b, float *c) {
     }
     d = -dx * a[0] + dz * a[2];
     len = sqrtf(dz * dz + dx * dx);
-    if (func_002EC198(func_002ED038(len), 0) != 0) {
+    if (dpcmp(fptodp(len), 0) != 0) {
         return (dx * c[0] - dz * c[2] + d) / len;
     }
     return 0.0f;
@@ -518,53 +522,48 @@ int MsDeathYoujinbou(int a) {
 
 void MsStoneInit(void)
 {
-    D_003172F0.effects.bytes.stoneEnabled = 0;
-    D_003172F0.effects.bytes.stoneCount = 0;
-    D_003172F0.effects.bytes.stoneActive = 0;
-    D_003172F0.stoneStartedMask = 0;
-    D_003172F0.effects.bytes.stoneMoves = 0;
+    btl.effects.bytes.stoneEnabled = 0;
+    btl.effects.bytes.stoneCount = 0;
+    btl.effects.bytes.stoneActive = 0;
+    btl.stoneStartedMask = 0;
+    btl.effects.bytes.stoneMoves = 0;
 }
 
 int MsStoneRegist(int id) {
     int r = 1;
     int i;
-    for (i = 0; i < D_003172F0.effects.bytes.stoneCount; i++) {
-        if (D_003172F0.stoneQueue[i] == id) {
+    for (i = 0; i < btl.effects.bytes.stoneCount; i++) {
+        if (btl.stoneQueue[i] == id) {
             r = 0;
             break;
         }
     }
-    if ((D_003172F0.stoneStartedMask >> id) & 1) {
+    if ((btl.stoneStartedMask >> id) & 1) {
         r = 0;
     }
-    if (r != 0 && D_003172F0.effects.bytes.stoneCount < BATTLE_STONE_CAPACITY) {
-        D_003172F0.stoneQueue[D_003172F0.effects.bytes.stoneCount] = id;
-        D_003172F0.effects.bytes.stoneCount++;
+    if (r != 0 && btl.effects.bytes.stoneCount < BATTLE_STONE_CAPACITY) {
+        btl.stoneQueue[btl.effects.bytes.stoneCount] = id;
+        btl.effects.bytes.stoneCount++;
     }
     return r;
 }
 
 int MsStoneEffectProcess(void) {
-    GameState *g;
     int r = 0;
     int i;
     int k;
 
-    if (D_003172F0.effects.bytes.stoneCount > 0 && D_003172F0.effects.bytes.stoneEnabled != 0) {
+    if (btl.effects.bytes.stoneCount > 0 && btl.effects.bytes.stoneEnabled != 0) {
         r = 1;
-        while (D_003172F0.effects.bytes.stoneActive < BATTLE_STONE_CONCURRENT) {
-            i = D_003172F0.stoneQueue[0];
-            D_003172F0.stoneStartedMask |= 1 << i;
-            D_003172F0.effects.bytes.stoneCount--;
-            g = &D_003172F0; /* DEBT(FAKE): alias only steers the base register of the loop tests */
-            for (k = 0; k < D_003172F0.effects.bytes.stoneCount; k++) {
-                D_003172F0.stoneQueue[k] = D_003172F0.stoneQueue[k + 1];
+        while (btl.effects.bytes.stoneCount > 0 && btl.effects.bytes.stoneActive < BATTLE_STONE_CONCURRENT) {
+            i = btl.stoneQueue[0];
+            btl.stoneStartedMask |= 1 << i;
+            btl.effects.bytes.stoneCount--;
+            for (k = 0; k < btl.effects.bytes.stoneCount; k++) {
+                btl.stoneQueue[k] = btl.stoneQueue[k + 1];
             }
             if (MsDeathEffectStart(i, 7)) {
-                D_003172F0.effects.bytes.stoneActive++;
-            }
-            if (g->effects.bytes.stoneCount <= 0) {
-                break;
+                btl.effects.bytes.stoneActive++;
             }
         }
     }
@@ -573,32 +572,32 @@ int MsStoneEffectProcess(void) {
 
 int MsStoneEffectCheck(void)
 {
-    return D_003172F0.effects.bytes.stoneCount + D_003172F0.effects.bytes.stoneActive;
+    return btl.effects.bytes.stoneCount + btl.effects.bytes.stoneActive;
 }
 
 void MsStoneMove(int a, BtlChr *c)
 {
-    D_003172F0.effects.bytes.stoneMoves++;
+    btl.effects.bytes.stoneMoves++;
     MsSetMotion(a, 0x4F, 1, 0, 1, 0, 0);
 }
 
 int MsGetNativePollResult(int *p)
 {
     if (*p != 0) {
-        return 1;
+        return ATEL_POLL_DONE;
     }
-    return 5;
+    return ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
 }
 
 void Native_7002_btlExe(Actor *a, AtelOpState *u, ScriptCtx *ctx) {
     int x = AtelPopStackInteger(a, ctx);
     int y = AtelPopStackInteger(a, ctx);
-    func_002EF240(g_MsBtlExeDebugFmt, y, x);
+    printf(g_MsBtlExeDebugFmt, y, x);
     MsBattleLabelExe(y, 1, x);
 }
 
 int Native_7002_btlExe_Poll(void) {
-    return 1;
+    return ATEL_POLL_DONE;
 }
 
 int Native_708a_btlInitEncount(Actor *ctx, AtelOpState *unused, ScriptCtx *arg)
@@ -624,7 +623,7 @@ int Native_7001_btlSetRandPosFlag(Actor *ctx, AtelOpState *unused, ScriptCtx *ar
 {
     int v = AtelPopStackInteger(ctx, arg);
 
-    D_0031880D = v & 1;
+    g_BtlRandPosFlag = v & 1;
     return 0;
 }
 
@@ -655,7 +654,7 @@ int Native_7033_btlSetEnMapID(Actor *ctx, AtelOpState *unused, ScriptCtx *arg)
     u8 id = *AtelGetBattleIdAdrs2(ctx);
 
     if (id != 0xFF) {
-        MsGetChr(id)->f32 = flag;
+        MsGetChr(id)->enMapId = flag;
     }
     return 0;
 }
@@ -688,8 +687,8 @@ int Native_700a_btlSetHeight(Actor *a, AtelOpState *unused, ScriptCtx *ctx) {
     int id = *AtelGetBattleIdAdrs2(a);
     if (id != 0xFF) {
         BtlChr *c = MsGetChr(id);
-        c->f1CC = v;
-        c->f1F8 = f;
+        c->heightMode = v;
+        c->battleHeightOffset = f;
         MsSetChrHeight(id);
     }
     return 0;
@@ -724,21 +723,21 @@ s8 Native_7005_btlGetWater(void)
 int Native_7015_btlPrint(Actor *a, AtelOpState *u, ScriptCtx *ctx) {
     u8 id = *AtelGetBattleIdAdrs2(a);
     int v = AtelPopStackInteger(a, ctx);
-    func_002EF240(g_MsScriptPrintStarFmt, v, v, id);
+    printf(g_MsScriptPrintStarFmt, v, v, id);
     return 0;
 }
 
 int Native_70b1_btlPrintSp(Actor *a, AtelOpState *u, ScriptCtx *ctx) {
     u8 id = *AtelGetBattleIdAdrs2(a);
     int v = AtelPopStackInteger(a, ctx);
-    func_002EF240(g_MsScriptPrintHashFmt, v, v, id);
+    printf(g_MsScriptPrintHashFmt, v, v, id);
     return 0;
 }
 
 int Native_705f_btlPrintF(Actor *a, AtelOpState *u, ScriptCtx *ctx) {
     u8 id = *AtelGetBattleIdAdrs2(a);
     float f = AtelPopStackFloat(a, ctx);
-    func_002EF240(g_MsScriptPrintFloatFmt, f, id);
+    printf(g_MsScriptPrintFloatFmt, f, id);
     return 0;
 }
 
@@ -763,9 +762,9 @@ int Native_70df_btlCheckBtlScene(Actor *ctx, AtelOpState *unused, ScriptCtx *arg
     int r = 0;
     int v = AtelPopStackInteger(ctx, arg);
 
-    if (D_003172F0.battlePhase != 0) {
-        if (D_003172F0.currentField != 0) {
-            if (D_003172F0.currentField->id == v >> 16) {
+    if (btl.battlePhase != 0) {
+        if (btl.currentField != 0) {
+            if (btl.currentField->id == v >> 16) {
                 r = 1;
             }
         }
@@ -786,7 +785,7 @@ int Native_702f_btlOut(Actor *a, AtelOpState *unused, ScriptCtx *ctx) {
         if (chr != 0 && c->condition.bytes.stone == 0) {
             s8 s;
             Ch_ResetMotion(chr);
-            s = c->f20;
+            s = c->systemMotionType;
             Ch_SetSysMotion(chr, s, ms_motion_trans(c, 1));
         }
         MsSetChrVisibleAppear(id, 0);
@@ -799,9 +798,9 @@ int Native_702f_btlOut(Actor *a, AtelOpState *unused, ScriptCtx *ctx) {
 
 int Native_7034_btlComplete(Actor *a, AtelOpState *u, ScriptCtx *c) {
     int v = AtelPopStackInteger(a, c);
-    D_003172F0.ending.bytes.result = v;
-    if (D_003172F0.battlePhase == 1) {
-        D_003172F0.battlePhase = 2;
+    btl.ending.bytes.result = v;
+    if (btl.battlePhase == 1) {
+        btl.battlePhase = 2;
     }
     return v;
 }
@@ -814,14 +813,14 @@ u8 Native_7035_btlGetCompInfo(void)
 int Native_703c_btlOff(Actor *a, int *out, ScriptCtx *ctx) {
     int v = 0;
     int x = AtelPopStackInteger(a, ctx);
-    if (D_003172F0.f14 == 0) {
-        D_003172F0.f14 = 2;
+    if (btl.cameraState == 0) {
+        btl.cameraState = 2;
         if (MsAtelRequestSystem(x, 2, a, &v) < 0) {
-            D_003172F0.f14 = 0;
+            btl.cameraState = 0;
         }
     }
     *out = v;
-    return func_002EF240(g_MsBtlOffInitFmt, v, D_003172F0.f14);
+    return printf(g_MsBtlOffInitFmt, v, btl.cameraState);
 }
 
 int Native_703c_btlOff_Poll(int a, int *b) {
@@ -831,14 +830,14 @@ int Native_703c_btlOff_Poll(int a, int *b) {
 int Native_7097_btlOff2(Actor *a, int *out, ScriptCtx *ctx) {
     int v = 0;
     int x = AtelPopStackInteger(a, ctx);
-    if (D_003172F0.f14 == 0) {
-        D_003172F0.f14 = 1;
+    if (btl.cameraState == 0) {
+        btl.cameraState = 1;
         if (MsAtelRequestSystem(x, 2, a, &v) < 0) {
-            D_003172F0.f14 = 0;
+            btl.cameraState = 0;
         }
     }
     *out = v;
-    return func_002EF240(g_MsBtlOff2InitFmt, v, D_003172F0.f14);
+    return printf(g_MsBtlOff2InitFmt, v, btl.cameraState);
 }
 
 int Native_7097_btlOff2_Poll(int a, int *b) {
@@ -856,36 +855,36 @@ extern char g_MsWaitIdleChrDeathFmt[];
 extern char g_MsWaitIdleCountsFmt[];
 
 int Native_703e_btlWait_Poll(void) {
-    int ret = 5;
+    int ret = ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
     int i;
 
-    if (D_003172F0.f14 != 0 && D_003172F0.f15 == 1) {
-        D_003172F0.f15 = 0;
+    if (btl.cameraState != 0 && btl.systemRequestIsVoice == 1) {
+        btl.systemRequestIsVoice = 0;
     }
-    if (D_003172F0.f2114 >= 0 || D_003172F0.f2100 != 0 || D_003172F0.f2108 != 0 || D_003172F0.commandQueue.count != 0 || D_003172F0.messages.count != 0) {
-        D_003172F0.effects.bytes.actorId = -1;
+    if (btl.turnEndActor >= 0 || btl.pauseCount != 0 || btl.effectOverlayBusy != 0 || btl.commandQueue.count != 0 || btl.messages.count != 0) {
+        btl.effects.bytes.actorId = -1;
         ret = 0;
-        D_003172F0.effects.bytes.effectId = 0xDE;
-        if (D_003172F0.f3B != 0) {
-            func_002EF240(g_MsWaitIdleCountsFmt, D_003172F0.f2114, D_003172F0.f2100, D_003172F0.f2108, D_003172F0.commandQueue.count);
+        btl.effects.bytes.effectId = 0xDE;
+        if (btl.debugTrace != 0) {
+            printf(g_MsWaitIdleCountsFmt, btl.turnEndActor, btl.pauseCount, btl.effectOverlayBusy, btl.commandQueue.count);
         }
     } else {
         for (i = 0; i < 0x1F; i++) {
             BtlChr *c = MsGetChr(i);
             int hit = 0;
 
-            if (c->participation.bytes.active != 0 && (c->adjustPos != 0 || c->fF2 != 0 || c->effectState != 0)) {
-                D_003172F0.effects.bytes.effectId = 0xDF;
-                D_003172F0.effects.bytes.actorId = i;
-                if (D_003172F0.f3B != 0) {
-                    func_002EF240(g_MsWaitIdleChrMotionFmt, i, c->adjustPos, c->fF2, c->effectState);
+            if (c->participation.bytes.active != 0 && (c->adjustPos != 0 || c->motionPlaying != 0 || c->effectState != 0)) {
+                btl.effects.bytes.effectId = 0xDF;
+                btl.effects.bytes.actorId = i;
+                if (btl.debugTrace != 0) {
+                    printf(g_MsWaitIdleChrMotionFmt, i, c->adjustPos, c->motionPlaying, c->effectState);
                 }
                 hit = 1;
-            } else if (c->f10 != 0 && (c->fF6 != 0 || c->fAB0 != 0)) {
-                D_003172F0.effects.bytes.effectId = 0xDD;
-                D_003172F0.effects.bytes.actorId = i;
-                if (D_003172F0.f3B != 0) {
-                    func_002EF240(g_MsWaitIdleChrDeathFmt, i, c->fF6, c->fAB0);
+            } else if (c->inUse != 0 && (c->dying != 0 || c->actionState != 0)) {
+                btl.effects.bytes.effectId = 0xDD;
+                btl.effects.bytes.actorId = i;
+                if (btl.debugTrace != 0) {
+                    printf(g_MsWaitIdleChrDeathFmt, i, c->dying, c->actionState);
                 }
                 hit = 1;
             }
@@ -901,7 +900,7 @@ int Native_703e_btlWait_Poll(void) {
 int Native_7081_btlWaitExe_Poll(void)
 {
     if (g_BtlMainPhaseStarted == 1) {
-        return 5;
+        return ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
     }
     return 0;
 }
@@ -915,7 +914,7 @@ int Native_703f_camReq(Actor *a, int *out, ScriptCtx *ctx) {
         y = 0;
     }
     if (g_BtlDebugTrace != 0) {
-        func_002EF240(g_MsScriptCallFmt, x);
+        printf(g_MsScriptCallFmt, x);
     }
     r = MsAtelRequestCamera(y, 0xFF, x, 0xFFFF, 1, 2, a, &v);
     *out = v;
@@ -949,8 +948,8 @@ s32 Native_7042_btlMes(Actor *arg0, AtelOpState *arg1, ScriptCtx *arg2) {
     temp_19 = AtelPopStackInteger(arg0, arg2);
     temp_18 = AtelPopStackInteger(arg0, arg2);
     temp_17 = Clamp0To6(AtelPopStackInteger(arg0, arg2));
-    temp_16 = D_003172F0.sceneBanks[1].messages;
-    D_003172F0.f1980 = temp_18;
+    temp_16 = btl.sceneBanks[1].messages;
+    btl.lastMessage = temp_18;
     if (temp_16 != 0) {
         TODrawAMES(temp_17, (u8 *)temp_16 + temp_16[temp_18 * 2 + MsGetSaveConfigHiragana()].offset, temp_19, temp_20, temp_21);
     }
@@ -970,8 +969,8 @@ s32 Native_711f_BtlMsgDrawAmes(Actor *arg0, AtelOpState *arg1, ScriptCtx *arg2) 
     temp_19 = AtelPopStackInteger(arg0, arg2);
     temp_18 = AtelPopStackInteger(arg0, arg2);
     temp_17 = Clamp0To6(AtelPopStackInteger(arg0, arg2));
-    temp_16 = D_003172F0.sceneBanks[0].messages;
-    D_003172F0.f1980 = temp_18;
+    temp_16 = btl.sceneBanks[0].messages;
+    btl.lastMessage = temp_18;
     if (temp_16 != 0) {
         if (MsGetBattleMessageFlag() != 0) {
             TODrawAMES(temp_17, (u8 *)temp_16 + temp_16[temp_18 * 2 + MsGetSaveConfigHiragana()].offset, temp_19, temp_20, temp_21);
@@ -985,10 +984,10 @@ int Native_7072_btlmes2(Actor *a, AtelOpState *unused, ScriptCtx *ctx)
 {
     int x = AtelPopStackInteger(a, ctx);
     int y = Clamp0To6(AtelPopStackInteger(a, ctx));
-    GameState *g = &D_003172F0;
+    GameState *g = &btl;
     BattleTextOffset *p;
 
-    g->f1980 = x;
+    g->lastMessage = x;
     p = g->sceneBanks[1].messages;
     if (p != 0) {
         TODrawAMES_EVJIMAKU(y, (u8 *)p + p[x * 2 + MsGetSaveConfigHiragana()].offset);
@@ -1010,10 +1009,10 @@ int Native_70b7_btlmesa(Actor *a, AtelOpState *unused, ScriptCtx *ctx)
 {
     int x = AtelPopStackInteger(a, ctx);
     int y = Clamp0To6(AtelPopStackInteger(a, ctx));
-    GameState *g = &D_003172F0;
+    GameState *g = &btl;
     BattleTextOffset *p;
 
-    g->f1980 = x;
+    g->lastMessage = x;
     p = g->sceneBanks[1].messages;
     if (p != 0) {
         TODrawAMES_EVJIMAKU_ALBHED(y, (u8 *)p + p[x * 2 + MsGetSaveConfigHiragana()].offset);
@@ -1024,9 +1023,9 @@ int Native_70b7_btlmesa(Actor *a, AtelOpState *unused, ScriptCtx *ctx)
 int Native_7121_BtlMsgDrawAlbhed(Actor *a, AtelOpState *unused, ScriptCtx *ctx) {
     int x = AtelPopStackInteger(a, ctx);
     int y = Clamp0To6(AtelPopStackInteger(a, ctx));
-    GameState *g = &D_003172F0;
+    GameState *g = &btl;
     BattleTextOffset *p;
-    g->f1980 = x;
+    g->lastMessage = x;
     p = g->sceneBanks[0].messages;
     if (p != 0 && MsGetBattleMessageFlag() != 0) {
         TODrawAMES_EVJIMAKU_ALBHED(y, (u8 *)p + p[x * 2 + MsGetSaveConfigHiragana()].offset);
@@ -1042,7 +1041,7 @@ int Native_7043_btlMesWait(Actor *ctx, int *out, ScriptCtx *arg)
 int Native_7043_btlMesWait_Poll(Actor *ctx, int *p)
 {
     int id = *p;
-    int r = 5;
+    int r = ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
 
     if (TOGetMessageStatus(id) != 0) {
         if (TOIsMessageStatus3Pressed(id) == 0) {
@@ -1061,7 +1060,7 @@ int Native_70a9_btlmeswait_voice(Actor *ctx, int *out, ScriptCtx *arg)
 
 int Native_70a9_btlmeswait_voice_Poll(int unused, int *p) {
     int h = *p;
-    int r = 5;
+    int r = ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
     int v = TOGetMessageStatus(h);
     if (v != 0) {
         if (TOIsMessageStatus3Pressed(h) == 1 || (SndGetStreamState() == 0 && v == 3)) {
@@ -1102,9 +1101,9 @@ int Native_70b4_btlFadeOutWeapon(Actor *ctx)
 
     if (id != 0xFF) {
         c = MsGetChr(id);
-        c->fC25 = 8;
+        c->weaponFadeFrames = 8;
         MsResetWeaponEffectAttribute(id, c);
-        MsWeaponSetTransparent(id, c->fC24, c->fC25);
+        MsWeaponSetTransparent(id, c->weaponReadSlot, c->weaponFadeFrames);
     }
     return 0;
 }
@@ -1113,7 +1112,7 @@ int Native_7079_btlResetWeapon(Actor *a) {
     u8 id = *AtelGetBattleIdAdrs2(a);
     if (id != 0xFF) {
         BtlChr *c;
-        func_002EF240(g_MsResetWeaponFmt, id);
+        printf(g_MsResetWeaponFmt, id);
         c = MsGetChr(id);
         MsResetAutoStatus(c);
         MsSetRamChrParam(id);
@@ -1133,8 +1132,8 @@ void Native_7099_btlSetCursorType(Actor *ctx, void *unused, ScriptCtx *arg)
 }
 
 int Native_70a0_btlSetUpVectorFlag(Actor *a, AtelOpState *u, ScriptCtx *c) {
-    s8 old = D_003172F0.f212C;
-    D_003172F0.f212C = AtelPopStackInteger(a, c) & 1;
+    s8 old = btl.summonCameraOn;
+    btl.summonCameraOn = AtelPopStackInteger(a, c) & 1;
     return old;
 }
 
@@ -1147,7 +1146,7 @@ void Native_70a2_btlMotionRead(Actor *ctx, int *out, ScriptCtx *arg)
 }
 
 int Native_70a2_btlMotionRead_Poll(void) {
-    return g_BtlRegMotionFlag != 0 ? 5 : 0;
+    return g_BtlRegMotionFlag != 0 ? ATEL_POLL_DONE | ATEL_POLL_CONTINUE : 0;
 }
 
 int Native_70a4_btlMotionDispose(void) {
@@ -1155,21 +1154,15 @@ int Native_70a4_btlMotionDispose(void) {
     return 0;
 }
 
-typedef struct {
-    float f0[4];
-    u8 pad10[0x212D - 0x10];
-    u8 f212D;
-} GameState7510;
-extern GameState7510 _gs_7510 __asm__(PORT_SYMBOL("D_003172F0"));
 extern char g_MsSetMapCenterFmt[];
 
 int Native_70a5_btlSetMapCenter(Actor *a, AtelOpState *unused, ScriptCtx *ctx) {
-    _gs_7510.f0[3] = 1.0f;
-    _gs_7510.f0[2] = AtelPopStackFloat(a, ctx);
-    _gs_7510.f0[1] = AtelPopStackFloat(a, ctx);
-    _gs_7510.f0[0] = AtelPopStackFloat(a, ctx);
-    _gs_7510.f212D = 1;
-    func_002EF240(g_MsSetMapCenterFmt, _gs_7510.f0[0], _gs_7510.f0[1], _gs_7510.f0[2]);
+    btl.mapCenter[3] = 1.0f;
+    btl.mapCenter[2] = AtelPopStackFloat(a, ctx);
+    btl.mapCenter[1] = AtelPopStackFloat(a, ctx);
+    btl.mapCenter[0] = AtelPopStackFloat(a, ctx);
+    btl.mapCenterOn = 1;
+    printf(g_MsSetMapCenterFmt, btl.mapCenter[0], btl.mapCenter[1], btl.mapCenter[2]);
     return 0;
 }
 
@@ -1221,7 +1214,7 @@ int Native_70ee_btlGetYoujinboCommand(Actor *a, AtelOpState *unused, ScriptCtx *
     } else if (sum <= 0x4F) {
         msg = 0x30E1;
     }
-    func_002EF240(g_MsSetCommandFmt, msg, y, x);
+    printf(g_MsSetCommandFmt, msg, y, x);
     return msg;
 }
 
@@ -1231,12 +1224,12 @@ int Native_70eb_btlGetYoujinboRandom(void) {
 
 int Native_70e3_btlGetEffectMemory(Actor *a, AtelOpState *unused, ScriptCtx *ctx) {
     int size = AtelPopStackInteger(a, ctx);
-    GameState *g = &D_003172F0;
-    if (g->ent[0].handle == 0) {
-        g->ent[0].w4 = size;
+    GameState *g = &btl;
+    if (g->effectMemory == 0) {
+        g->effectMemorySize = size;
         Sg_MemSetAlign(0x40);
-        g->ent[0].handle = user_malloc(size, 5, g_MsScriptAllocMemLabel, -1);
-        MsMemCheckRegist(g->ent[0].handle, size);
+        g->effectMemory = user_malloc(size, 5, g_MsScriptAllocMemLabel, -1);
+        MsMemCheckRegist(g->effectMemory, size);
     }
     return 0;
 }
@@ -1283,9 +1276,9 @@ int Native_7126_btlSetChrNoDispose(Actor *ctx, AtelOpState *unused, ScriptCtx *a
     if (id < 0) {
         id = 0xFF;
     } else {
-        MsGetChr(id)->f3E = 1;
+        MsGetChr(id)->noDispose = 1;
         for (i = 0; i < 2; i++) {
-            MsGetWeapon(id, i)->f3E = 1;
+            MsGetWeapon(id, i)->noDispose = 1;
         }
     }
     return id;
@@ -1314,10 +1307,10 @@ int Native_7012_btlTerminateEffect(Actor *ctx)
             c->effectState = 3;
             break;
         case 9:
-            c->fF2 = 0;
+            c->motionPlaying = 0;
             break;
         default:
-            c->fF2 = 0;
+            c->motionPlaying = 0;
             break;
         }
     }
@@ -1330,11 +1323,11 @@ int Native_7016_btlTerminateMotion(Actor *a, void *op, ScriptCtx *ctx) {
     u32 id = *idp;
     BtlChr *c = MsGetChr(id);
 
-    if (id != 0xFF && c->fB3 == 0) {
+    if (id != 0xFF && c->motionDisabled == 0) {
         MsTerminateMotion(c);
-        c->fB2 = motion;
+        c->nextMotion = motion;
         if (g_BtlDebugTrace != 0) {
-            func_002EF240(g_MsMotionTerminateFmt, id, motion, c->fF2, c->hitTerminateFlag);
+            printf(g_MsMotionTerminateFmt, id, motion, c->motionPlaying, c->hitTerminateFlag);
         }
     }
     return 0;

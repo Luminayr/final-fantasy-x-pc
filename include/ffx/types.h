@@ -1,8 +1,8 @@
 #ifndef FFX_TYPES_H
 #define FFX_TYPES_H
 
-/* Shared structs/typedefs of the whole image. One definition per type; area-specific record types that no global or
- * prototype refers to stay in the w<N>.h of their area. Names are guesses unless a DEBT(NAME) says otherwise. */
+/* The types that more than one area of the program uses. Records of one area are in the headers of that area. The names
+ * describe the use; the ones without evidence are marked where they are defined. */
 
 #include "common.h"
 #include "ffx/op_timed.h"

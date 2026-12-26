@@ -1,41 +1,43 @@
+/* Effect 09490 (Power Shot): runs the script of the scene up to the next command that waits. It stands still while
+ * the game does. */
 #include "effect_script.h"
 #include "ovl_resident.h"
 
-extern EffectScriptOpcode D_01B00F50[];
+extern EffectScriptOpcode g_effect_script_opcode_handlers[];
 
 
-s32 effect_script_run_gated(EffectScript *arg0) {
-    EffectScriptWord *p;
+s32 effect_script_run_gated(EffectScript *script) {
+    EffectScriptWord *pc;
 
     if (Sg_GetCurExecFrames() == 0) {
         return 0;
     }
 
-    p = arg0->pc;
-    while (arg0->state == EFFECT_SCRIPT_RUNNING) {
-        p = D_01B00F50[p->cmd.opcode](arg0, p);
+    pc = script->pc;
+    while (script->state == EFFECT_SCRIPT_RUNNING) {
+        pc = g_effect_script_opcode_handlers[pc->opcode](script, pc);
     }
-    arg0->pc = p;
+    script->pc = pc;
 
-    switch (arg0->state) {
+    switch (script->state) {
         case EFFECT_SCRIPT_STOPPED:
             return 1;
         case EFFECT_SCRIPT_WAIT_FRAMES:
-            if (arg0->wait != 0xFFFF) {
-                arg0->wait--;
-                if (arg0->wait == 0) {
-                    arg0->state = EFFECT_SCRIPT_RUNNING;
+            if (script->wait != EFFECT_SCRIPT_FOREVER) {
+                script->wait--;
+                if (script->wait == 0) {
+                    script->state = EFFECT_SCRIPT_RUNNING;
                 }
             }
             break;
         case EFFECT_SCRIPT_WAIT_CALLBACK:
-            arg0->onWait(arg0);
+            script->onWait(script);
             break;
         default:
             return 0;
     }
-    if (arg0->onTick != 0) {
-        arg0->onTick(arg0);
+    if (script->onTick != 0) {
+        script->onTick(script);
     }
     return 0;
 }

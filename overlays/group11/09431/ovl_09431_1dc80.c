@@ -1,92 +1,43 @@
-#include "common.h"
+#include "total_annihilation.h"
 #include "ovl_resident.h"
 
-extern u8 D_01B00AF0[], D_01B00B08[], D_01B00880[], D_01B00850[], D_01B008E0[];
-extern void total_annihilation_dual_laser_task(void *);
-extern void EgoTask_init(void *);
-extern void EgoTaskTag_push_back(void *);
-extern void func_01B261F0(void *);
-extern void func_01B27870(void *);
-extern void func_01B22728(void *);
-extern void func_01B28CC0(void *);
-extern void func_01B2A578(void *);
-extern void total_annihilation_laser_start(void *, void *, void *);
-
-void total_annihilation_dual_laser_start(u8 *obj, u8 *src, float *position, int arg3, int arg4)
+void total_annihilation_dual_laser_start(DualLaser *laser, EgoChr *caster, EgoFloat4 *position, EgoShake *shake,
+                                         EgoTgts *targets)
 {
-    void *msg[12];
-    u8 *translation = obj + 0x30;
-    u8 *rotation = obj + 0x180;
-    u8 *turn = obj + 0x1B0;
-    u8 *matrix = obj + 0x1E0;
-    u8 *joint = obj + 0x720;
+    ego_task_init(&laser->task, total_annihilation_dual_laser_task, laser);
+    ego_task_push_back(&g_task_tag, &laser->task);
 
-    msg[0] = obj;
-    msg[1] = total_annihilation_dual_laser_task;
-    msg[2] = obj;
-    EgoTask_init(msg);
-    msg[0] = D_01B00AF0;
-    msg[1] = obj;
-    EgoTaskTag_push_back(msg);
+    ego_vec_init(&laser->position, &g_scene_root);
+    sceVu0CopyVector(&laser->position.v, position);
+    ego_ivec_init(&laser->rotation, &g_scene_root);
+    ego_chr_get_yaw16(caster, &laser->rotation.v);
+    ego_std_mat_init(&laser->mat, &g_scene_root, &g_root_mat, &laser->position, &laser->rotation, &g_ego_unit_scale);
 
-    msg[0] = translation;
-    msg[1] = D_01B00B08;
-    func_01B261F0(msg);
+    ego_ivec_init(&laser->turn, &g_scene_root);
+    laser->turn.v.x = 0;
+    laser->turn.v.y = 0x4000;
+    laser->turn.v.z = 0;
+    ego_bone_mat_init(&laser->bone, &g_scene_root, &g_root_pos, &laser->turn, &g_ego_unit_scale);
+    laser->bone.bone = 111;
+    laser->bone.chr = caster->chr;
 
-    sceVu0CopyVector(obj + 0x50, position);
-    msg[0] = rotation;
-    msg[1] = D_01B00B08;
-    func_01B27870(msg);
-    msg[0] = src;
-    msg[1] = obj + 0x1A0;
-    func_01B22728(msg);
-    {
-        void **q;
-        u8 *transformType;
-        u8 *defaultScale;
-        transformType = D_01B008E0;
-        q = msg + 4;
-        q[0] = matrix;
-        msg[7] = translation;
-        q[2] = transformType;
-        msg[8] = rotation;
-        defaultScale = D_01B00880;
-        q[1] = D_01B00B08;
-        q[5] = defaultScale;
-        func_01B28CC0(q);
-    }
-
-    msg[0] = turn;
-    msg[1] = D_01B00B08;
-    func_01B27870(msg);
-    *(int *)(obj + 0x1D0) = 0;
-    *(int *)(obj + 0x1D4) = 0x4000;
-    *(int *)(obj + 0x1D8) = 0;
-    msg[0] = joint;
-    msg[1] = D_01B00B08;
-    msg[2] = D_01B00850;
-    msg[3] = turn;
-    msg[4] = D_01B00880;
-    func_01B2A578(msg);
-    *(s32 *)(obj + 0x874) = 0x6F;
-    *(s32 *)(obj + 0x870) = *(s32 *)(src + 0x58);
-    total_annihilation_laser_start(obj + 0xBC0, matrix, joint);
-    *(float *)(obj + 0x12B0) = -60.0f;
-    *(float *)(obj + 0x12B4) = 0.0f;
-    *(float *)(obj + 0x12B8) = 30.0f;
-    *(float *)(obj + 0x12C0) = 20.0f;
-    *(float *)(obj + 0x4A50) = 9.5f;
-    *(float *)(obj + 0x4A54) = 1.0f;
-    *(float *)(obj + 0x4A58) = -10.5f;
-    total_annihilation_laser_start(obj + 0x4C20, matrix, joint);
-    *(float *)(obj + 0x5310) = -60.0f;
-    *(float *)(obj + 0x5314) = 0.0f;
-    *(float *)(obj + 0x5318) = -30.0f;
-    *(float *)(obj + 0x5320) = 20.0f;
-    *(float *)(obj + 0x8AB0) = -9.5f;
-    *(float *)(obj + 0x8AB4) = 1.0f;
-    *(float *)(obj + 0x8AB8) = -10.5f;
-    *(int *)(obj + 0x28) = arg4;
-    *(int *)(obj + 0x24) = arg3;
-    *(int *)(obj + 0x18) = 0;
+    total_annihilation_laser_start(&laser->lasers[0], &laser->mat, &laser->bone);
+    laser->lasers[0].emitter.position.x = -60.0f;
+    laser->lasers[0].emitter.position.y = 0.0f;
+    laser->lasers[0].emitter.position.z = 30.0f;
+    laser->lasers[0].emitter.velocity.x = 20.0f;
+    laser->lasers[0].arc.origin.translation[0] = 9.5f;
+    laser->lasers[0].arc.origin.translation[1] = 1.0f;
+    laser->lasers[0].arc.origin.translation[2] = -10.5f;
+    total_annihilation_laser_start(&laser->lasers[1], &laser->mat, &laser->bone);
+    laser->lasers[1].emitter.position.x = -60.0f;
+    laser->lasers[1].emitter.position.y = 0.0f;
+    laser->lasers[1].emitter.position.z = -30.0f;
+    laser->lasers[1].emitter.velocity.x = 20.0f;
+    laser->lasers[1].arc.origin.translation[0] = -9.5f;
+    laser->lasers[1].arc.origin.translation[1] = 1.0f;
+    laser->lasers[1].arc.origin.translation[2] = -10.5f;
+    laser->targets = targets;
+    laser->shake = shake;
+    laser->state = ANNIHILATION_BURSTS_WAIT_LASERS;
 }

@@ -3,24 +3,21 @@
 #include "scene.h"
 
 #include "vu0.h"
+#include "vector_ops.h"
 
 #include "ovl_resident.h"
 #include "ovl_globals.h"
-static inline void copy_vec(void *dst, void *src)
-{
-    MMI_COPY_VEC_A3(dst, src);
-}
 
 extern u8 g_pppChrScale[];
 extern void *g_pppPacketPtr;
 
 extern void _pppStartPart(Slot80 *, s32, PppPdt *, s32);
-extern void particle_obj_init(void *, s32, s32, s32);
+extern void particle_obj_init(void *, s32, s32, void *);
 extern void effect_copy_screen_camera_mtx(void *, void *);
 extern void sceVu0CopyVectorXYZ(void *, void *);
 extern s32 effect_sound_seq_update_2d(SoundSequence *);
 
-SceneParticle *particle_mgr_start(ParticleManager *mgr, SceneParticle *obj, s32 idx, s32 a3, s32 t0, s32 t1, float scale)
+SceneParticle *particle_mgr_start(ParticleManager *mgr, SceneParticle *obj, s32 idx, float scale, s32 a3, s32 t0, void *t1)
 {
     obj->position[0] = obj->position[1] = obj->position[2] = 0.0f;
     obj->position[3] = 1.0f;
@@ -39,11 +36,11 @@ s32 particle_mgr_update_2d_sound(ParticleManager *mgr, void *a1)
     float m40[4][4];
     float v80[4];
     s32 cnt;
-    ParticleList *list = &mgr->list;
+    P8List *list = &mgr->list;
     SceneParticle *e;
     float (*m40p)[4];
 
-    list->links.val = list->links.prev;
+    list->links.iter.cur = list->links.node.prev;
     cnt = 0;
     g_PppCurrentHeapMgr = mgr;
     if (a1 != 0) {

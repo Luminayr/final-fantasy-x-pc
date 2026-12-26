@@ -1,30 +1,26 @@
 #include "particle_part_scene.h"
-#include "vu0.h"
+#include "vector_ops.h"
+#include "p8_api.h"
+#include "ifrit_particles.h"
 
-extern PartScene9612 *D_01B0A568;
-extern u8 D_01B0A408[];
-extern u8 D_01B0A448[];
+extern PartScene9612 *g_scene_work;
+extern struct P8PppMgr g_particle_mgr_cfg1;
+extern struct P8PppMgr g_particle_mgr_cfg2;
 
-P8PObj *particle_mgr_start(void *, P8PObj *, int, int, int, P8PObjFn, float);
+void dark_ifrit_summon_rock_start(void) {
+    PartScene9612 *scene = g_scene_work;
+    P8PObj *particle = &scene->parts.objects[3];
+    float yaw = scene->yaw;
 
-static inline void copy_vec(void *dst, void *src) {
-    MMI_COPY_VEC_A3(dst, src);
-}
+    particle_mgr_start(&g_particle_mgr_cfg1, particle, IFRIT_PARTICLE_ROCK_UPPER, 0.04f, 0, 0, 0);
+    copy_vec(particle->trans.f, scene->eruption);
+    particle->rot.v.y = yaw;
+    particle->trans.f[1] += 65.0f;
 
-void dark_ifrit_summon_rock_pillars_start(void) {
-    PartScene9612 *s0 = D_01B0A568;
-    P8PObj *s2 = &s0->parts.objects[3];
-    float f22 = s0->f1800;
-
-    particle_mgr_start(D_01B0A408, s2, 0, 0, 0, 0, 0.04f);
-    copy_vec(s2->trans.f, s0->vec1520);
-    s2->rot.v.y = f22;
-    s2->trans.f[1] += 65.0f;
-
-    s2 = &s0->parts.objects[5];
-    particle_mgr_start(D_01B0A448, s2, 0, 0, 0, 0, 0.04f);
-    copy_vec(s2->trans.f, s0->vec1520);
-    s2->rot.v.y = f22;
-    s2->trans.f[1] += 65.0f;
-    s0->phase = 0.0f;
+    particle = &scene->parts.objects[5];
+    particle_mgr_start(&g_particle_mgr_cfg2, particle, IFRIT_PARTICLE_ROCK_LOWER, 0.04f, 0, 0, 0);
+    copy_vec(particle->trans.f, scene->eruption);
+    particle->rot.v.y = yaw;
+    particle->trans.f[1] += 65.0f;
+    scene->phase = 0.0f;
 }

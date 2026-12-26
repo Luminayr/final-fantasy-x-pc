@@ -1,4 +1,8 @@
 /* tu_342 0x2d7c20-0x2d81e8: low; ~Snd (config/tu_map.tsv) */
+/* Sends sound data to the sound driver and waits for it: separate sound effects, battle wave banks, the common wave
+ * banks and music. Battle waves, and music requested by number, first wait until no voice or shout stream is playing.
+ * Event scripts, the battle and the effect loader in op_2931B0.c use these functions. The file also resets the whole
+ * sound state at game start. */
 #include "common.h"
 #include "ffx/platform_cd.h"
 #include "ffx/op_trail.h"
@@ -38,7 +42,7 @@ int SndSyncTrans(int a)
 
     r = SndSyncStandby(a);
     if (a == 0) {
-        D_0078BA1C |= r;
+        g_SndStandbyBusy |= r;
     }
     return r;
 }
@@ -58,25 +62,25 @@ void SndSepTransNonblock(void *a, int b)
 {
     SqsSeSeparateDataSend(a, b, 1);
     g_SndStandbyState.pend |= 1;
-    D_0078BA1C |= g_SndStandbyState.pend;
+    g_SndStandbyBusy |= g_SndStandbyState.pend;
 }
 
 void SndSepTransSepOnly(void *a, int b)
 {
     SqsSeSeparateDataSend(a, b, 0);
     g_SndStandbyState.pend |= 1;
-    D_0078BA1C |= g_SndStandbyState.pend;
+    g_SndStandbyBusy |= g_SndStandbyState.pend;
 }
 
 void SndStandbySepWave(void)
 {
-    D_0078BA1C = 1;
+    g_SndStandbyBusy = 1;
     SqsWaveQueueLoad();
 }
 
 void SndStandbyBattleWaveBlock(SqsBankHdr *bank, int size)
 {
-    D_0078BA1C = 1;
+    g_SndStandbyBusy = 1;
     g_SndDataSendingFlag = 1;
     if (size <= 0x2FFFF)
     {
@@ -85,7 +89,7 @@ void SndStandbyBattleWaveBlock(SqsBankHdr *bank, int size)
             do
             {
                 TkSndUpdateMain();
-                CALL_TkSyncV_INT(0);
+                TkSyncV(0);
             } while ((g_SndVagStreamBusy | g_SndShoutStreamBusy) != 0);
         }
         SqsBattleWaveDataSend(bank, size);
@@ -98,7 +102,7 @@ void SndStandbyBattleWave(SqsBankHdr *bank, int size)
 {
     u32 pending;
 
-    g_SndDataSendingFlag = D_0078BA1C = 1;
+    g_SndDataSendingFlag = g_SndStandbyBusy = 1;
     if (size <= 0x2FFFF)
     {
         if ((g_SndVagStreamBusy | g_SndShoutStreamBusy) != 0)
@@ -106,14 +110,14 @@ void SndStandbyBattleWave(SqsBankHdr *bank, int size)
             do
             {
                 TkSndUpdateMain();
-                CALL_TkSyncV_INT(0);
+                TkSyncV(0);
             } while ((g_SndVagStreamBusy | g_SndShoutStreamBusy) != 0);
         }
         SqsBattleWaveDataSend(bank, size);
         SndSqsIopFrame();
         pending = g_SndStandbyState.pend | 1;
         g_SndStandbyState.pend = pending;
-        D_0078BA1C |= pending;
+        g_SndStandbyBusy |= pending;
     }
 }
 
@@ -133,7 +137,7 @@ void SndSetWaveData(void *arg0)
     if (arg0 == 0) {
         arg0 = (s16 *)g_SndDefaultCommonWaveList;
     }
-    D_0078BA1C = 1;
+    g_SndStandbyBusy = 1;
     p = arg0;
     for (i = 0; i < 16; i++, p++) {
         if (*p != -1) {
@@ -167,11 +171,10 @@ int SndGetWaveSize(SqsBankHdr *bank)
     return size + 0x20;
 }
 
-
 void SndInitWork(void)
 {
     SndInitFootSepWork();
-    D_0078BA1C = 0;
+    g_SndStandbyBusy = 0;
     g_SndStreamBusyFlags = 0;
     g_SndStandbyVoiceFlag = 0;
     SndInitNowPlayMusic();
@@ -209,12 +212,12 @@ void SndMusicRead(u32 id)
             do
             {
                 TkSndUpdateMain();
-                CALL_TkSyncV_INT(0);
+                TkSyncV(0);
             } while ((g_SndVagStreamBusy | g_SndShoutStreamBusy) != 0);
         }
         SqsMusicDataRead(id);
         pending = g_SndStandbyState.pend | 1;
         g_SndStandbyState.pend = pending;
-        D_0078BA1C |= pending;
+        g_SndStandbyBusy |= pending;
     }
 }

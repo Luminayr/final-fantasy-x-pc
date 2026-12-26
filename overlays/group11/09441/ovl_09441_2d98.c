@@ -1,20 +1,21 @@
+#include "battle_list.h"
 #include "scene.h"
+#include "p8_api.h"
+#include "ovl_resident.h"
 
-extern int D_01B093BC;
+extern int g_limit_mode;
 
-u8 *MsGetBattleList(int a0, int *a1);
-int effect_target_get_chr_id(int a0);
-void MsEffectChrMotionOut(int a0);
-void MsEffectChrMotionIn(int a0);
+void MsEffectChrMotionOut(u8 id);
+void MsEffectChrMotionIn(u8 id);
 
 void tornado_burst_free(void)
 {
-    particle_mgr_free(&D_01B092E0, &D_01B093A8->objects[3]);
+    particle_mgr_free(&g_particle_mgr, &g_scene->objects[3]);
 }
 
 int tornado_is_overdrive_miss(void)
 {
-    return D_01B093BC == 0;
+    return g_limit_mode == 0;
 }
 
 void effect_allies_motion_out(void)
@@ -24,12 +25,12 @@ void effect_allies_motion_out(void)
     u8 id;
     int i;
 
-    list = MsGetBattleList(9, &count);
+    list = MsGetBattleList(BATTLE_LIST_PARTY, &count);
     id = effect_target_get_chr_id(-1);
     for (i = 0; i < count; i++) {
-        u8 c = list[i];
-        if (c != id) {
-            MsEffectChrMotionOut(c);
+        u8 chr = list[i];
+        if (chr != id) {
+            MsEffectChrMotionOut(chr);
         }
     }
 }
@@ -41,12 +42,12 @@ void effect_allies_motion_in(void)
     u8 id;
     int i;
 
-    list = MsGetBattleList(9, &count);
+    list = MsGetBattleList(BATTLE_LIST_PARTY, &count);
     id = effect_target_get_chr_id(-1);
     for (i = 0; i < count; i++) {
-        u8 c = list[i];
-        if (c != id) {
-            MsEffectChrMotionIn(c);
+        u8 chr = list[i];
+        if (chr != id) {
+            MsEffectChrMotionIn(chr);
         }
     }
 }

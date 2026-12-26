@@ -1,78 +1,26 @@
-#include "common.h"
+#include "death_scene.h"
 
-#include "ovl_msg_types.h"
 #include "ovl_resident.h"
 #include "externs.h"
-extern void ego_death_burst_wait_task(void *);
 
-extern u8 D_01B009E0[];
+extern void ego_death_burst_wait_task(EgoTaskCall *);
 
-void ego_death_burst_start(u8 *a0, void *a1) {
-    union {
-        Args6 p;
-        struct {
-            u8 pad[0x10];
-            Args6 q;
-        } u;
-    } arg;
-    u8 *s3 = a0 + 0x170;
-    u8 *s4 = a0 + 0x1A0;
-    u8 *s5 = a0 + 0x20;
-    float f20;
+void ego_death_burst_start(DeathBurst *burst, float *position, float unused) {
+    ego_task_init(&burst->task, ego_death_burst_wait_task, burst);
+    ego_task_push_back(&g_task_tag, &burst->task);
 
-    arg.p.a = a0;
-    arg.p.b = (void *)ego_death_burst_wait_task;
-    arg.p.c = a0;
-    EgoTask_init(&arg.p);
+    ego_vec_init(&burst->position, &g_scene_root);
+    sceVu0CopyVector(&burst->position.v, position);
+    burst->position.v.w = 1.0f;
 
-    f20 = 1.0f;
-    arg.p.a = D_01B009E0;
-    arg.p.b = a0;
-    EgoTaskTag_push_back(&arg.p);
+    ego_vec_init(&burst->scale, &g_scene_root);
+    burst->scale.v.x = 1.0f;
+    burst->scale.v.y = 1.0f;
+    burst->scale.v.z = 1.0f;
+    burst->scale.v.w = 0.2f;
 
-    arg.p.a = s3;
-    arg.p.b = D_01B009F8;
-    func_01B0D668(&arg.p);
+    ego_std_mat_init(&burst->transform, &g_scene_root, &g_root_mat, &burst->position, &g_root_rot, &burst->scale);
+    ego_part_init(&burst->particle, &g_effect_root, &burst->transform, g_particle_cfg, &g_particle_heap_mgr, 1);
 
-    sceVu0CopyVector(a0 + 0x190, a1);
-    *(float *)(a0 + 0x19C) = f20;
-
-    arg.p.a = s4;
-    arg.p.b = D_01B009F8;
-    func_01B0D668(&arg.p);
-
-    *(float *)(a0 + 0x1C8) = f20;
-    {
-        u8 *c = (u8 *)EE_ADDR(0x01B00000);
-        float f0 = 0.2f;
-        Args6 *q = &arg.u.q;
-        arg.u.q.a = s5;
-        c += 0x7D0;
-        *(float *)(a0 + 0x1C0) = f20;
-        {
-            u8 *e = (u8 *)EE_ADDR(0x01B00000);
-            *(float *)(a0 + 0x1C4) = f20;
-            e += 0x7A0;
-            *(float *)(a0 + 0x1CC) = f0;
-            {
-                Args6 *a0q = q;
-                q->b = D_01B009F8;
-                q->c = c;
-                arg.u.q.d = s3;
-                q->e = e;
-                arg.u.q.f = s4;
-                func_01B0E7F0(a0q);
-            }
-        }
-    }
-
-    arg.p.a = a0 + 0x1D0;
-    arg.p.b = D_01B00A18;
-    arg.p.c = s5;
-    arg.p.d = D_01B12D24;
-    arg.p.e = D_01B12CF8;
-    arg.p.f = (void *)1;
-    func_01B10950(&arg.p);
-
-    *(s32 *)(a0 + 0x18) = 0;
+    burst->state = DEATH_BURST_RUNS;
 }

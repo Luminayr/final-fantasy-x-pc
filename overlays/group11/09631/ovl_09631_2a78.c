@@ -1,53 +1,45 @@
+/* Effect 09631 (Summon): two steps of the scene. In the first the particles of the ascent go dark in 10 frames and
+ * are freed. In the second a particle starts 200 units above the place of the scene and the caster, made transparent,
+ * is put 260 units above that, turning quickly at first and then more slowly. */
 #include "vu0.h"
-#include "p8_types.h"
 #include "effect_script.h"
-#include "common.h"
+#include "scene.h"
+#include "p8_math.h"
 
-extern u8 *D_01B0A1E0;
-extern u8 D_01B0A0B8[];
+extern P8PppMgr g_particle_mgr;
 
-int particle_mgr_free(void *a0, void *a1);
-void particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float f0);
-void effect_target_set_transparent(int a0, int a1, float f0);
+int particle_mgr_free(void *mgr, void *particle);
+void *particle_mgr_start(void *mgr, void *particle, int index, float scale, int delay, int trigger, void *onFrame);
+void effect_target_set_transparent(int idx, float alpha, int frames);
 
 #define SHARED_FN bahamut_summon_fade_ascent_emitters_step
-#define SHARED_S1 D_01B0A1E0
+#define SHARED_S1 g_scene_work
 #define SHARED_S2 particle_mgr_free
-#define SHARED_S3 D_01B0A0B8
+#define SHARED_S3 &g_particle_mgr
+#define SHARED_S4 DarkBahamutWork
 #include "shared/func_01B02C88_09212.inc.c"
 #undef SHARED_FN
 #undef SHARED_S1
 #undef SHARED_S2
 #undef SHARED_S3
+#undef SHARED_S4
 
 void bahamut_summon_start_descent(void)
 {
-    u8 *s1 = D_01B0A1E0;
-    u8 *s0 = s1 + 0x130;
-    float ang;
+    DarkBahamutWork *scene = g_scene_work;
+    FadeActor *descent = &scene->actors[1];
+    float yaw;
 
-    particle_mgr_start(D_01B0A0B8, s0, 1, 0, 0, 0, 0.25f);
-    {
-        u8 *dst = s1 + 0x200;
-        u8 *src = s1 + 0xA60;
-        MMI_COPY_VEC_A3(dst, src);
-        *(float *)(s0 + 0xC4) = *(float *)(s1 + 0x3148);
-        *(float *)(s0 + 0xD4) -= 200.0f;
-        {
-            u8 *dst2 = s1 + 0xA50;
-            MMI_COPY_VEC_A3(dst2, dst);
-        }
-    }
-    *(float *)(s1 + 0xA54) -= 260.0f;
-    effect_target_set_transparent(-1, 1, 0.0f);
-    ang = *(float *)(s1 + 0x3148) + 0.62831855f;
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
-    *(float *)(s1 + 0xA44) = ang;
-    *(float *)(s1 + 0xA84) = 0.15707964f;
-    *(float *)(s1 + 0xA94) = 0.0031415927f;
-    *(int *)(s1 + 0x3154) = 1;
+    particle_mgr_start(&g_particle_mgr, descent, BAHAMUT_PARTICLE_DESCENT, 0.25f, 0, 0, 0);
+    MMI_COPY_VEC_A3(descent->position, scene->origin);
+    descent->rotation[1] = scene->set.yaw;
+    descent->position[1] -= 200.0f;
+    MMI_COPY_VEC_A3(scene->position, descent->position);
+    scene->position[1] -= 260.0f;
+    effect_target_set_transparent(-1, 0.0f, 1);
+    yaw = wrapped_angle(scene->set.yaw + 0.62831855f);
+    scene->angles[1] = yaw;
+    scene->velocity[1] = 0.15707964f;
+    scene->target[1] = 0.0031415927f;
+    scene->set.enabled = 1;
 }

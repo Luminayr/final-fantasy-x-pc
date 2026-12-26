@@ -1,48 +1,41 @@
-#include "p6_overlay.h"
-
+/* Effect 09557 (Camisade): a velocity in the tree of the Ego runtime that bounces off the ground. */
+#include "camisade.h"
 #include "ovl_resident.h"
-typedef struct ObjA780 {
-    EgoNode node;        /* 0x00 */
-    u8 pad1C[4];
-    float v[4];         /* 0x20 */
-    float f30;          /* 0x30 */
-    float f34;          /* 0x34 */
-    float f38;          /* 0x38 */
-} ObjA780;
+#include "p8_api.h"
 
-extern void func_01B0AB78(EgoIter *);
+extern void EgoNode_visit_thunk(EgoIter *);
 extern void ego_vec3_scale(void *, void *, float);
-extern void vu0_vec3_sub(void *, void *, void *);
 
-void EgoVecGdHit_visit(register EgoIter *s0)
+/* Adds the velocity to the position in its parent. Below the ground (y points down) the position is thrown back. */
+void EgoVecGdHit_visit(register EgoIter *iter)
 {
-    float v[4];
-    float w[4];
-    ObjA780 *o;
-    ObjA780 *p;
-    float t;
-    float k;
+    float position[4];
+    float rest[4];
+    EgoVecGdHit *velocity;
+    EgoVec *target;
+    float part;
+    float factor;
 
-    func_01B0AB78(s0);
-    if (!((u8)(s0->done & 1))) {
+    EgoNode_visit_thunk(iter);
+    if (!((u8)(iter->done & 1))) {
         return;
     }
-    o = (ObjA780 *)s0->cur;
-    p = (ObjA780 *)o->node.parent;
-    sceVu0AddVector(v, p->v, o->v);
-    if (v[1] > o->f38) {
-        v[1] = v[1] - o->f38;
-        t = v[1] / o->v[1];
-        ego_vec3_scale(w, o->v, t);
-        vu0_vec3_sub(v, o->v, w);
-        k = -o->f30;
-        o->v[1] = w[1] * k;
-        v[1] = o->f38 + w[1] * k;
-        k = o->f34;
-        o->v[0] = w[0] * k;
-        o->v[2] = w[2] * k;
-        v[0] = v[0] + (p->v[0] + w[0] * k);
-        v[2] = v[2] + (p->v[2] + w[2] * k);
+    velocity = (EgoVecGdHit *)iter->cur;
+    target = (EgoVec *)velocity->base.node.parent;
+    sceVu0AddVector(position, &target->v, &velocity->base.v);
+    if (position[1] > velocity->ground) {
+        position[1] = position[1] - velocity->ground;
+        part = position[1] / velocity->base.v.y;
+        ego_vec3_scale(rest, &velocity->base.v, part);
+        vu0_vec3_sub(position, &velocity->base.v, rest);
+        factor = -velocity->bounce;
+        velocity->base.v.y = rest[1] * factor;
+        position[1] = velocity->ground + rest[1] * factor;
+        factor = velocity->friction;
+        velocity->base.v.x = rest[0] * factor;
+        velocity->base.v.z = rest[2] * factor;
+        position[0] = position[0] + (target->v.x + rest[0] * factor);
+        position[2] = position[2] + (target->v.z + rest[2] * factor);
     }
-    sceVu0CopyVector(p->v, v);
+    sceVu0CopyVector(&target->v, position);
 }

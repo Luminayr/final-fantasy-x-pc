@@ -1,8 +1,9 @@
 #include "ego_children.h"
 #include "p6_short_visit.h"
 #include "p6_attach.h"
+#include "trail_ring.h"
 
-extern EgoClass g_vtbl_7f40; /* EgoRing */
+extern EgoClass g_ego_ring_class; /* EgoRing */
 
 void EgoRing_visit_children(EgoShortVisit *visit)
 {
@@ -19,31 +20,24 @@ void EgoRing_detach(EgoNode **node)
     EgoDetachChild(*node);
 }
 
-/* The ring in 09194 puts storage before capacity and has no segments. */
+/* This variant puts storage before capacity and has no segments. */
 typedef struct {
-    EgoNode node;
-    void *storage;
-    u16 capacity, stride;
-    u16 writeIndex, usedCount, readIndex;
-} EgoRingView;
-
-typedef struct {
-    EgoRingView *obj;
+    TrailRing *obj;
     EgoNode *parent;
     void *storage;
     u16 capacity, stride;
-} EgoRingViewInit;
+} TrailRingInit;
 
-void EgoRing_init(EgoRingViewInit *arg)
+void EgoRing_init(TrailRingInit *arg)
 {
-    EgoAttachNode(&arg->obj->node, arg->parent, &g_vtbl_7f40);
-    arg->obj->capacity = arg->capacity;
-    arg->obj->storage = arg->storage;
+    EgoAttachNode(&arg->obj->node, arg->parent, &g_ego_ring_class);
+    arg->obj->max = arg->capacity;
+    arg->obj->buf = arg->storage;
     arg->obj->stride = arg->stride;
-    arg->obj->readIndex = 0;
-    arg->obj->usedCount = 0;
-    arg->obj->writeIndex = 0;
+    arg->obj->tail = 0;
+    arg->obj->count = 0;
+    arg->obj->head = 0;
 }
 
-void ovl_09194_01b08100(void) {
+void EgoRing_free(void) {
 }

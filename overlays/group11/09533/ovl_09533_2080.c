@@ -1,37 +1,37 @@
 #include "particle_runtime.h"
+#include "p8_api.h"
+#include "externs.h"
 
-extern HeapCfg *D_01B006C8;
-extern HeapMgr D_01B006D0;
-extern Slot80 D_01B00980[];
+extern HeapCfg *g_particle_cfg;
+extern HeapMgr g_particle_heap_mgr;
+extern Slot80 g_hit_parts[];
 struct Chr;
 struct Vec4;
-extern struct Chr *D_01B00DA8;
-extern struct Chr *D_01B00DAC;
-extern int D_01B00E60;
-extern char D_01B03838[];
+extern struct Chr *g_monster2_chr;
+extern struct Chr *g_monster3_chr;
+extern int g_effect_frame;
+extern char g_msg_s2_hit_init[];
 
-extern int func_01B02BC0(char *, ...);
 extern void Ch_ElemGetPos(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out);
 
-int ss_liki_hit_init(Slot80 *p)
+int ss_liki_hit_init(Slot80 *part)
 {
-    func_01B02BC0(D_01B03838, D_01B00E60);
-    g_PppCurrentHeapMgr = &D_01B006D0;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B006C8->parts, 2), 1);
-    p->pose.position.x = 0.0f;
-    p->pose.position.y = 0.0f;
-    p->pose.position.z = 0.0f;
-    p->pose.position.w = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.0625f;
-    p->pose.scale[3] = 1.0f;
-    if (p - D_01B00980 == 0) {
-        Ch_ElemGetPos(D_01B00DA8, 5, 0, (struct Vec4 *)&p->pose.position.x);
+    effect_debug_log(g_msg_s2_hit_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, SS_LIKI_PARTICLE_HIT);
+    part->pose.position.x = 0.0f;
+    part->pose.position.y = 0.0f;
+    part->pose.position.z = 0.0f;
+    part->pose.position.w = 1.0f;
+    part->pose.angles[0] = 0;
+    part->pose.angles[1] = 0;
+    part->pose.angles[2] = 0;
+    part->pose.angles[3] = 1;
+    part->pose.scale[2] = part->pose.scale[1] = part->pose.scale[0] = 0.0625f;
+    part->pose.scale[3] = 1.0f;
+    if (part - g_hit_parts == 0) {
+        Ch_ElemGetPos(g_monster2_chr, 5, 0, &part->pose.position);
     } else {
-        Ch_ElemGetPos(D_01B00DAC, 5, 0, (struct Vec4 *)&p->pose.position.x);
+        Ch_ElemGetPos(g_monster3_chr, 5, 0, &part->pose.position);
     }
     return 1;
 }

@@ -1,56 +1,54 @@
-#include "common.h"
-
-#include "ovl_msg_types.h"
+#include "ego_init.h"
+#include "ego_visit.h"
 #include "ovl_resident.h"
-#include "externs.h"
-extern void *D_01B00048;
-extern u8 D_01B00A98[];
+#include "effect_start_states.h"
+#include "ffx/oef2.h"
 
-extern int op_oef2_tex_clut_cue_check(int);
+extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern struct HeapMgr g_particle_heap_mgr;
+extern u8 *g_ego_packet_ptr;
+extern void *g_packet_buf_start;
+extern u8 g_ego_visit_mark;
+extern int g_start_state;
+extern int g_effect_id;
+extern EgoTaskTag g_precam_task_tag;
+extern EgoNode g_precam_scene_root;
+extern EgoNode g_precam_effect_root;
+
 int energy_ray_short_pre_update(void)
 {
-    CtxTick ctx;
-    void *m[4];
-
+    /* Loading steps: go on to the next step in the same frame as soon as the present one is done. */
     for (;;) {
-        switch (D_01B00044) {
-        case 0:
-            if (op_et_cue_busy_check(2) == 0) {
-                D_01B00044++;
+        switch (g_start_state) {
+        case EFFECT_START_WAIT_CUE:
+            if (op_et_cue_busy_check(OEF2_USER_EGO) == 0) {
+                g_start_state++;
                 continue;
             }
             return 0;
-        case 1:
-            if (op_oef2_tex_clut_cue_check(2) != 0) {
+        case EFFECT_START_WAIT_TEXTURES:
+            if (op_oef2_tex_clut_cue_check(OEF2_USER_EGO) != 0) {
                 return 0;
             }
-            D_01B00044++;
+            g_start_state++;
             continue;
-        case 2:
-            if (op_oef2_sound_cue_check(2) != 0) {
+        case EFFECT_START_WAIT_SOUNDS:
+            if (op_oef2_sound_cue_check(OEF2_USER_EGO) != 0) {
                 return 0;
             }
-            MsEffectReady(D_01B00678, 0);
-            D_01B00044 = 4;
+            MsEffectReady(g_effect_id, 0);
+            g_start_state = EFFECT_START_READY;
             break;
         }
         break;
     }
 
-    g_PppCurrentHeapMgr = D_01B17448;
-    D_01B00048 = D_01B0004C;
-    D_01B00A74++;
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    g_ego_packet_ptr = g_packet_buf_start;
+    g_ego_visit_mark++;
 
-    m[0] = D_01B00A48;
-    EgoTaskTag_run_tasks(m);
-
-    ctx.node = D_01B00A98;
-    ctx.tick = D_01B00A74;
-    EgoCtrl_visit(&ctx);
-
-    ctx.node = D_01B00AD8;
-    ctx.tick = D_01B00A74;
-    EgoCtrl_visit(&ctx);
-
+    ego_task_tag_run_tasks(&g_precam_task_tag);
+    ego_ctrl_visit(&g_precam_scene_root, g_ego_visit_mark);
+    ego_ctrl_visit(&g_precam_effect_root, g_ego_visit_mark);
     return 0;
 }

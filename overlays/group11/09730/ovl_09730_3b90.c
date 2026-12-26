@@ -1,34 +1,31 @@
 #include "particle_runtime.h"
 #include "ovl_resident.h"
+#include "reaper_particles.h"
 
-extern float D_01B00748;
-extern float D_01B00758;
-extern float D_01B0075C;
-extern HeapCfg *D_01B007B0;
-extern HeapMgr D_01B007B8;
-extern float D_01B00A00[4];
+extern float g_reaper_scale;
+extern float g_aura_scale;
+extern float g_aura_offset_y;
+extern HeapCfg *particle_data;
+extern HeapMgr g_particle_heap_mgr;
+extern float g_reaper_anchor_pos[4];
 
-
-int reaper_aura_part2_init(Slot80 *p)
+int reaper_aura_part2_init(Slot80 *part)
 {
-    HeapCfg *cfg = D_01B007B0;
-    DISC_WORD(PppPdt) *arr = DISC_PTR(DISC_WORD(PppPdt), cfg->parts);
-    float s;
-    float y;
+    float scale;
+    float offsetY;
 
-    SelectParticleHeap(&D_01B007B8);
-    _pppStartPart(p, 0x1000, DISC_PTR(PppPdt, arr[2]), 1);
-    sceVu0CopyVector(&p->pose.position.x, D_01B00A00);
-    y = D_01B0075C;
-    s = D_01B00748 * D_01B00758;
-    p->pose.position.y += y;
-    p->pose.angles[3] = 1;
-    p->pose.scale[3] = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.scale[0] = s;
-    p->pose.scale[1] = s;
-    p->pose.scale[2] = s;
+    StartParticlePart(part, &g_particle_heap_mgr, particle_data, REAPER_PARTICLE_AURA);
+    sceVu0CopyVector(&part->pose.position.x, g_reaper_anchor_pos);
+    offsetY = g_aura_offset_y;
+    scale = g_reaper_scale * g_aura_scale;
+    part->pose.position.y += offsetY;
+    part->pose.angles[3] = 1;
+    part->pose.scale[3] = 1.0f;
+    part->pose.angles[0] = 0;
+    part->pose.angles[1] = 0;
+    part->pose.angles[2] = 0;
+    part->pose.scale[0] = scale;
+    part->pose.scale[1] = scale;
+    part->pose.scale[2] = scale;
     return 1;
 }

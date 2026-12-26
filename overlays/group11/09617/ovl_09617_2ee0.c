@@ -1,90 +1,77 @@
-#include "common.h"
+/* Effect 09617 (Triumphant Grasp): the five motions of the caster. From frame 40 on he rises until he stands on the
+ * ground. */
+#include "triumphant_grasp.h"
+#include "triumphant_grasp_steps.h"
 #include "ovl_resident.h"
 #include "externs.h"
 
+extern s32 g_caster_motion_ids[][5];
 
-extern s32 D_01B00710[][5];
-
-typedef struct {
-    void *p00;
-    u8 *p04;
-} Ctx2EE0;
-
-void triumphant_grasp_caster_motion_task(Ctx2EE0 *a0) {
-    u8 pad[0x10];
-    void *tmp0;
-    void *tmp1;
-    u8 *s = a0->p04;
-    (void)pad;
-
-retry:
-    switch (*(u32 *)(s + 0x18)) {
-        case 0:
-            MsEffectSetMotion(*(s32 *)(*(u8 **)(s + 0x2C) + 0x54), D_01B00710[*(s32 *)(s + 0x24)][0]);
-            {
-                u32 st = *(u32 *)(s + 0x18);
-                *(u32 *)(s + 0x18) = st + 1;
+static inline void triumphant_grasp_caster_motion_step(EgoTaskCall *call, GraspCasterMotion *motion) {
+    switch (motion->state) {
+        case GRASP_CASTER_MOTION_0:
+            MsEffectSetMotion(motion->caster->id, g_caster_motion_ids[motion->motionSet][0]);
+            motion->state++;
+            break;
+        case GRASP_CASTER_MOTION_1:
+            if (MsEffectCheckMotion(motion->caster->id) != 0) {
+                MsEffectSetMotion(motion->caster->id, g_caster_motion_ids[motion->motionSet][1]);
+                motion->timer = 69;
+                motion->state++;
             }
             break;
-        case 1:
-            if (MsEffectCheckMotion(*(s32 *)(*(u8 **)(s + 0x2C) + 0x54)) != 0) {
-                MsEffectSetMotion(*(s32 *)(*(u8 **)(s + 0x2C) + 0x54), D_01B00710[*(s32 *)(s + 0x24)][1]);
-                *(s32 *)(s + 0x1C) = 69;
-                (*(u32 *)(s + 0x18))++;
+        case GRASP_CASTER_MOTION_1_WAITS:
+            if (motion->timer <= 0) {
+                motion->state = GRASP_CASTER_MOTION_2;
+                triumphant_grasp_caster_motion_step(call, motion);
+                return;
             }
             break;
-        case 2:
-            if (*(s32 *)(s + 0x1C) <= 0) {
-                *(u32 *)(s + 0x18) = 10;
-                goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+        case GRASP_CASTER_MOTION_2:
+            MsEffectSetMotion(motion->caster->id, g_caster_motion_ids[motion->motionSet][2]);
+            motion->state++;
+            break;
+        case GRASP_CASTER_MOTION_3:
+            if (MsEffectCheckMotion(motion->caster->id) != 0) {
+                MsEffectSetMotion(motion->caster->id, g_caster_motion_ids[motion->motionSet][3]);
+                motion->timer = 30;
+                motion->state++;
             }
             break;
-        case 10:
-            MsEffectSetMotion(*(s32 *)(*(u8 **)(s + 0x2C) + 0x54), D_01B00710[*(s32 *)(s + 0x24)][2]);
-            {
-                u32 st = *(u32 *)(s + 0x18);
-                *(u32 *)(s + 0x18) = st + 1;
+        case GRASP_CASTER_MOTION_3_WAITS:
+            if (motion->timer <= 0) {
+                motion->state = GRASP_CASTER_MOTION_4;
+                triumphant_grasp_caster_motion_step(call, motion);
+                return;
             }
             break;
-        case 11:
-            if (MsEffectCheckMotion(*(s32 *)(*(u8 **)(s + 0x2C) + 0x54)) != 0) {
-                MsEffectSetMotion(*(s32 *)(*(u8 **)(s + 0x2C) + 0x54), D_01B00710[*(s32 *)(s + 0x24)][3]);
-                *(s32 *)(s + 0x1C) = 30;
-                (*(u32 *)(s + 0x18))++;
-            }
+        case GRASP_CASTER_MOTION_4:
+            MsEffectSetMotion(motion->caster->id, g_caster_motion_ids[motion->motionSet][4]);
+            motion->state++;
             break;
-        case 12:
-            if (*(s32 *)(s + 0x1C) <= 0) {
-                *(u32 *)(s + 0x18) = 10000;
-                goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
-            }
-            break;
-        case 10000:
-            MsEffectSetMotion(*(s32 *)(*(u8 **)(s + 0x2C) + 0x54), D_01B00710[*(s32 *)(s + 0x24)][4]);
-            {
-                u32 st = *(u32 *)(s + 0x18);
-                *(u32 *)(s + 0x18) = st + 1;
-            }
-            break;
-        case 10001:
-            if (MsEffectCheckMotion(*(s32 *)(*(u8 **)(s + 0x2C) + 0x54)) != 0) {
-                tmp0 = *(void **)(s + 0x2C);
-                func_01B05A70(&tmp0);
-                MsEffectEndMotion(*(s32 *)(*(u8 **)(s + 0x2C) + 0x54), 0);
-                tmp1 = a0->p00;
-                EgoListItm_unlink(&tmp1);
-                *(u32 *)(s + 0x18) = 20000;
+        case GRASP_CASTER_MOTION_4_ENDS:
+            if (MsEffectCheckMotion(motion->caster->id) != 0) {
+                ego_chr_clear_org_mtx(motion->caster);
+                MsEffectEndMotion(motion->caster->id, 0);
+                ego_task_unlink(call->task);
+                motion->state = GRASP_CASTER_DONE;
             }
             break;
     }
 
-    if ((*(s32 *)(s + 0x20))++ >= 40) {
-        if (*(float *)(s + 0x1A4) > *(float *)(s + 0x28)) {
-            *(float *)(s + 0x1A4) -= 0.15f;
-            if (*(float *)(s + 0x1A4) <= *(float *)(s + 0x28)) {
-                *(float *)(s + 0x1A4) = *(float *)(s + 0x28);
+    if (motion->frame++ >= 40) {
+        if (motion->position.v.y > motion->ground) {
+            motion->position.v.y -= 0.15f;
+            if (motion->position.v.y <= motion->ground) {
+                motion->position.v.y = motion->ground;
             }
         }
     }
-    (*(s32 *)(s + 0x1C))--;
+    motion->timer--;
+}
+
+void triumphant_grasp_caster_motion_task(EgoTaskCall *call) {
+    EgoFloat4 unused; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
+
+    triumphant_grasp_caster_motion_step(call, call->context);
 }

@@ -1,56 +1,43 @@
-typedef unsigned char u8;
-extern void ego_targets_init_battle(void);
-extern void EgoTaskTag_init(void *);
-extern void fn_ovl_2110(void *);
-extern void EgoChrAng_init(void *);
-extern void fn_sys_2b4980(void *);
-extern void *fn_sys_2b49a0(void *, int, int);
-extern void fn_sys_2678e0(void *, void *);
-extern void fn_sys_267a68(void *, void *, void *, int);
-extern void fn_sys_2d02e8(void *, int, int, int);
-extern void fn_sys_2944b0(void *, int, int, int);
-extern void fn_sys_294468(void *, int, int);
+#include "ego_targets_init.h"
+#include "p8_particle_setup.h"
+#include "particle_runtime.h"
+#include "ego_init.h"
+#include "ovl_resident.h"
+
 extern void firaga_start(void *);
 
-extern void *g_ovl_ptr_4c;
-extern u8 g_ovl_dat_50[];
-extern void *g_ovl_ptr_528;
-extern u8 g_ovl_dat_540;
-extern u8 g_ovl_dat_8f0[];
-extern u8 g_ovl_dat_908[];
-extern u8 g_ovl_dat_928[];
-extern u8 g_ovl_dat_950[];
-extern u8 g_ovl_dat_b60[];
-extern u8 g_ovl_dat_c880[];
-extern void *g_ovl_ptr_c8ac;
-extern u8 g_ovl_dat_1b975e0[];
-extern u8 g_ovl_dat_1c975e0[];
+extern void *g_packet_buf_start;
+extern T6_PrOps g_particle_prop_ops;
+extern void *g_effect_oef2;
+extern u8 g_target_ids;
+extern EgoTaskTag g_task_tag;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern EgoChrAng g_target_ang;
+extern u8 g_scene_task[];
+extern HeapMgr g_particle_heap_mgr;
+extern HeapCfg *g_particle_cfg;
+extern u8 g_work_mem[];
+extern u8 g_packet_buf[];
 
-int firaga_init(void) {
-    void *m0[2];
-    void *m1;
-    ego_targets_init_battle();
-    g_ovl_ptr_4c = g_ovl_dat_1c975e0;
-    m1 = g_ovl_dat_8f0;
-    EgoTaskTag_init(&m1);
-    m0[0] = g_ovl_dat_908;
-    m0[1] = 0;
-    fn_ovl_2110(m0);
-    g_ovl_dat_908[27] = 1;
-    m0[0] = g_ovl_dat_928;
-    m0[1] = 0;
-    fn_ovl_2110(m0);
-    m0[0] = g_ovl_dat_950;
-    m0[1] = g_ovl_dat_908;
-    EgoChrAng_init(m0);
-    g_ovl_dat_950[52] = g_ovl_dat_540;
-    fn_sys_2b4980(g_ovl_ptr_528);
-    g_ovl_ptr_c8ac = fn_sys_2b49a0(g_ovl_ptr_528, 8, 0);
-    fn_sys_2678e0(g_ovl_ptr_c8ac, g_ovl_dat_50);
-    fn_sys_267a68(g_ovl_dat_c880, g_ovl_ptr_c8ac, g_ovl_dat_1b975e0, 0x100000);
-    fn_sys_2d02e8(g_ovl_ptr_528, 0, 1000, 2);
-    fn_sys_2944b0(g_ovl_ptr_528, 0, 1000, 2);
-    fn_sys_294468(fn_sys_2b49a0(g_ovl_ptr_528, 6, 1), 0, 2);
-    firaga_start(g_ovl_dat_b60);
+int firaga_init(int id) {
+    ego_targets_init_battle(id);
+    g_packet_buf_start = g_packet_buf;
+
+    ego_task_tag_init(&g_task_tag);
+    ego_ctrl_init(&g_scene_root, 0);
+    g_scene_root.b1B = 1;
+    ego_ctrl_init(&g_effect_root, 0);
+    ego_chr_ang_init(&g_target_ang, &g_scene_root);
+    g_target_ang.chrId = g_target_ids;
+
+    op_oef2_set2(g_effect_oef2);
+    g_particle_cfg = P8ParticleConfig(g_effect_oef2, 0);
+    _pppInitData(g_particle_cfg, &g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_work_mem, 0x100000);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 2);
+    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, 2);
+    op_oef2_stream_cue(op_oef2_a_get(g_effect_oef2, OEF2_TABLE_SOUNDS, 1), 0, 2);
+    firaga_start(g_scene_task);
     return 0;
 }

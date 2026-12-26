@@ -1,57 +1,53 @@
 /* tu_229 0x207f50-0x208448: low; ~TOGetButtonIconWidth (config/tu_map.tsv) */
+/* Draws a message string directly at a screen position, without a message window. A second version, which nothing calls,
+ * also puts a plain colored box in the place of each button icon and fills in macros, which may contain further macros.
+ * Beside that the file returns the names of items, equipment, commands and auto-abilities, used for the macros in
+ * to_204080.c, the height of a line and the width of a button icon in a text. */
 #include "common.h"
 #include "ffx/menu_queue.h"
 #include "ffx/menu_to_ext.h"
 #include "ffx/menu_caption.h"
 #include "ffx/menu_popup.h"
 #include "ffx/globals.h"
-extern u8 g_TOGlyphInfo[];
+#include "ffx/message_text.h"
 
+void TODrawMacroExpansion(s32 id, u8 *code, TextItem *item);
 
 void TODrawPlainTextDefault(u8 *name, int x, int y)
 {
     TODrawPlainText(name, x, y, 0, 0x80);
 }
 
-void TODrawPlainTextStyle(u8 *text, int b, int c, u8 d)
+void TODrawPlainTextStyle(u8 *text, int x, int y, u8 clut)
 {
-    TODrawPlainText(text, b, c, d, 0x80);
+    TODrawPlainText(text, x, y, clut, 0x80);
 }
 
-extern TextItem g_TOTextItem;
-
-void TODrawPlainText(u8 *str, int x, int y, u8 a3, u8 a4)
+void TODrawPlainText(u8 *text, int x, int y, u8 clut, u8 alpha)
 {
-    TextItem *p = &g_TOTextItem;
-    u8 *q = g_TOGlyphInfo;
+    TextItem *item = &g_TOTextItem;
+    TOGlyphInfo *glyph = &g_TOGlyphInfo;
 
-    func_002EF0D0(q, 0, 0x20);
-    func_002EF0D0(p, 0, 0x14);
-    p->box.x0 = x;
-    p->box.y0 = y;
-    p->col.c[0] = 0x80;
-    p->col.c[1] = 0x80;
-    p->col.c[2] = 0x80;
-    p->col.c[3] = a4;
-    p->f12 = 0;
-    p->f13 = a3;
-    while (*str != 0) {
-        str = TOGetFontInfo(str, q);
-        TOMakePktFont1612(p, q);
+    memset(glyph, 0, sizeof(TOGlyphInfo));
+    memset(item, 0, sizeof(TextItem));
+    messageItemInit(item, x, y, 0x80, 0x80, 0x80, alpha, FONT_MODE_SHADOW, clut);
+    while (*text != 0) {
+        text = TOGetFontInfo(text, glyph);
+        TOMakePktFont1612(item, glyph);
     }
 }
 
 int TOGetLineFeedHeight(void)
 {
-    return 20;
+    return MESSAGE_LINE_H;
 }
 
 u8 *TOStdGetItemName(int id)
 {
     u8 *base;
-    BattleItemData *e = MsGetRomItem(id, &base);
+    BattleItemData *item = MsGetRomItem(id, &base);
 
-    return base + e->action.name.parts[0].offset;
+    return base + item->action.name.parts[0].offset;
 }
 
 u8 *TOStdGetWeaponName(int id)
@@ -62,98 +58,98 @@ u8 *TOStdGetWeaponName(int id)
 u8 *TOGetComName(int id)
 {
     u8 *base;
-    BattleActionData *e = MsGetComData(id, &base);
+    BattleActionData *command = MsGetComData(id, &base);
 
-    return base + e->name.parts[0].offset;
+    return base + command->name.parts[0].offset;
 }
 
-u8 *TOGetAbilityName(int a)
+u8 *TOGetAbilityName(int id)
 {
-    u8 *pos;
-    BattleAutoAbility *t = MsGetRomAbility(a, &pos);
+    u8 *base;
+    BattleAutoAbility *ability = MsGetRomAbility(id, &base);
 
-    return pos + t->name.parts[0].offset;
+    return base + ability->name.parts[0].offset;
 }
 
-void TODrawMacroExpansion(s32 arg0, u8 *arg1, TextItem *arg2);
-
-void TODrawMacroMessageText(s32 a0, u8 *s, int x, int y, int b13)
+void TODrawMacroMessageText(s32 id, u8 *text, int x, int y, int clut)
 {
-    TextItem *p = &g_TOTextItem;
-    u8 *q = g_TOGlyphInfo;
+    TextItem *item = &g_TOTextItem;
+    TOGlyphInfo *glyph = &g_TOGlyphInfo;
 
-    func_002EF0D0(q, 0, 0x20);
-    func_002EF0D0(p, 0, 0x14);
-    p->box.x0 = x;
-    p->box.y0 = y;
+    memset(glyph, 0, sizeof(TOGlyphInfo));
+    memset(item, 0, sizeof(TextItem));
+    item->box.x0 = x;
+    item->box.y0 = y;
     g_TOTextItem.col.c[0] = 0x80;
-    p->col.c[1] = 0x80;
-    p->col.c[2] = 0x80;
-    p->col.c[3] = 0x80;
-    p->f13 = b13;
-    p->f12 = 0;
-    while (*s != 0) {
-        switch (TOGetGroup(*s)) {
-        case 4:
-            TOGetFontInfo(s, q);
-            TOMakePktFont1612(p, q);
+    item->col.c[1] = 0x80;
+    item->col.c[2] = 0x80;
+    item->col.c[3] = 0x80;
+    item->clut = clut;
+    item->fontMode = FONT_MODE_SHADOW;
+    while (*text != 0) {
+        switch (TOGetGroup(*text)) {
+        case MESSAGE_GROUP_CHARACTER:
+            TOGetFontInfo(text, glyph);
+            TOMakePktFont1612(item, glyph);
             break;
-        case 2:
-            if (*s == 0x10 && (u32)(s[1] - 0x50) < 8) {
-                TODrawMacroExpansion(a0, s, p);
-            } else if (*s == 0x0B) {
-                TOMakePktButtonIconBox(s[1], p->box.x0, p->box.y0);
-                p->box.x0 += TOGetButtonIconWidth(s[1]);
+        case MESSAGE_GROUP_CONTROL:
+            if (*text == MESSAGE_INPUT && (text[1] >= MESSAGE_INPUT_DIGITS && text[1] < MESSAGE_INPUT_DIGITS + MESSAGE_INPUT_DIGITS_MAX)) {
+                TODrawMacroExpansion(id, text, item);
+            } else if (*text == MESSAGE_BUTTON) {
+                TOMakePktButtonIconBox(text[1], item->box.x0, item->box.y0);
+                item->box.x0 += TOGetButtonIconWidth(text[1]);
             }
             break;
-        case 3:
-            TODrawMacroExpansion(a0, s, p);
+        case MESSAGE_GROUP_MACRO:
+            TODrawMacroExpansion(id, text, item);
             break;
         }
-        s = (u8 *)TOSkipCode(s);
+        text = TOSkipCode(text);
     }
 }
 
-void TODrawMacroExpansion(s32 arg0, u8 *arg1, TextItem *arg2) {
-    u8 *p;
+void TODrawMacroExpansion(s32 id, u8 *code, TextItem *item) {
+    u8 *text;
 
-    func_002EF0D0(g_TOGlyphInfo, 0, 0x20);
-    p = TOGetChangeMacroAddress(arg0, arg1);
-    if (p != 0) {
-        while (*p != 0) {
-            if (*p == 7) {
-                if ((u32)((p[1] + 0x20) & 0xFF) < 0x10U) {
-                    arg2->box.x0 += p[1] + 0xFF20;
+    memset(&g_TOGlyphInfo, 0, sizeof(TOGlyphInfo));
+    text = TOGetChangeMacroAddress(id, code);
+    if (text != 0) {
+        while (*text != 0) {
+            if (*text == MESSAGE_POSITION) {
+                if (text[1] >= MESSAGE_POSITION_FURTHER && text[1] < MESSAGE_POSITION_FURTHER_END) {
+                    item->box.x0 += text[1] - MESSAGE_POSITION_FURTHER;
                 }
-            } else if (TOGetGroup(*p) == 3) {
-                { u8 *_a1 = p;  TODrawMacroExpansion(arg0, _a1, arg2); }
+            } else if (TOGetGroup(*text) == MESSAGE_GROUP_MACRO) {
+                TODrawMacroExpansion(id, text, item);
+                text = TOSkipCode(text);
+                continue;
             } else {
-                TOGetFontInfo(p, g_TOGlyphInfo);
-                TOMakePktFont1612(arg2, g_TOGlyphInfo);
+                TOGetFontInfo(text, &g_TOGlyphInfo);
+                TOMakePktFont1612(item, &g_TOGlyphInfo);
             }
-            p = TOSkipCode(p);
+            text = TOSkipCode(text);
         }
     }
 }
 
 int TOGetButtonIconWidth(u32 id)
 {
-    int r = 0;
+    int width = 0;
 
-    if (id - 0x40 <= 15) {
-        r = 0x11;
+    if (id >= MESSAGE_BUTTON_DIRECTIONS && id < MESSAGE_BUTTON_DIRECTIONS_END) {
+        width = 0x11;
     }
-    if (id - 0x30 <= 3) {
-        r = 0x12;
+    if (id >= MESSAGE_BUTTON_FIRST && id < MESSAGE_BUTTON_L1) {
+        width = 0x12;
     }
-    if (id - 0x34 <= 3) {
-        r = 0x14;
+    if (id >= MESSAGE_BUTTON_L1 && id < MESSAGE_BUTTON_START) {
+        width = 0x14;
     }
-    if (id - 0x38 <= 1) {
-        r = 0x2A;
+    if (id >= MESSAGE_BUTTON_START && id < MESSAGE_BUTTON_END) {
+        width = 0x2A;
     }
-    if (id == 0x60) {
-        r = 0x37;
+    if (id == MESSAGE_BUTTON_60) {
+        width = 0x37;
     }
-    return r + 2;
+    return width + 2;
 }

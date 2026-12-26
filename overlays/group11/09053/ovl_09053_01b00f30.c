@@ -5,8 +5,8 @@
 
 #include "ovl_resident.h"
 #include "vu0_overlay.h"
-extern ShapeDrawWork D_01B007A0;
-extern u8 D_01B05B60[];
+extern ShapeDrawWork g_shape_draw_work;
+extern u8 g_beam_sound_seq[];
 extern void sceVu0InterVectorXYZ(void *, const void *, const void *, float);
 extern void *op_shape_draw(void *, ShapeDrawParams *);
 extern float bezier_eval_quad(float, float, float, float);
@@ -27,7 +27,7 @@ void lancet_beam_draw_task(void *task)
 {
     Matrix object, view, projection, rotation, scale, basis;
     float center[4], position[4], offset[4], direction[4];
-    Beam *beam = D_01B05B58;
+    Beam *beam = g_beam;
     BeamSegment *seg;
     float t, next;
     int i;
@@ -53,53 +53,46 @@ void lancet_beam_draw_task(void *task)
     scale[0][0] = scale[1][1] = scale[2][2] = 0.05f;
 
     if (beam->timer) {
-        BeamSegment *cursor;
-        float *z_axis = object[2];
         float step = 0.15707964f;
-        float *rotation_base = rotation[0];
 
-        i = 3;
-        cursor = seg;
-        for (; i >= 0; seg++, i--, cursor++) {
-            BeamSegment *active = cursor;
+        for (i = 0; i < 4; seg++, i++) {
             ShapeFrame *frame;
-
+            ShapeDrawParams *draw = &g_shape_draw_work.draw;
+            float angle;
             float *point;
-            float angle = active->angle + step;
-            D_01B007A0.draw.matrix = object;
-            D_01B007A0.draw.secondMatrix = 0;
+
+            draw->matrix = object;
+            draw->secondMatrix = 0;
+            angle = seg->angle + step;
             if (angle > 3.1415927f)
                 angle -= 6.2831855f;
             else if (angle < -3.1415927f)
                 angle += 6.2831855f;
-            active->angle = angle;
-            sceVu0UnitMatrix(rotation_base);
-            sceVu0RotMatrixZ(rotation_base, rotation_base, active->angle);
-            sceVu0MulMatrix(rotation_base, basis, rotation_base);
-            sceVu0ApplyMatrix(position, rotation_base, offset);
+            seg->angle = angle;
+            sceVu0UnitMatrix(rotation);
+            sceVu0RotMatrixZ(rotation, rotation, seg->angle);
+            sceVu0MulMatrix(rotation, basis, rotation);
+            sceVu0ApplyMatrix(position, rotation, offset);
             addPosition(position, position, center);
             sceVu0ApplyMatrix(position, beam, position);
             addPosition(position, beam->origin, position);
-            point = active->position;
-
-            MMI_COPY_LQ_A3(active->position, position);
+            point = seg->position;
+            MMI_COPY_LQ_A3_IN2(seg->position, position);
             MMI_COPY_SQ_A3(point);
-            D_01B007A0.draw.color.word = active->color.packed;
+            draw->color = seg->color.packed;
             sceVu0UnitMatrix(object);
-            sceVu0ScaleVectorXYZ(object[0], object[0], active->scale);
-            sceVu0ScaleVectorXYZ(object[1], object[1], active->scale);
-            sceVu0ScaleVectorXYZ(z_axis, z_axis, active->scale);
-            sceVu0ApplyMatrix(object[3], projection, active->position);
+            sceVu0ScaleVectorXYZ(object[0], object[0], seg->scale);
+            sceVu0ScaleVectorXYZ(object[1], object[1], seg->scale);
+            sceVu0ScaleVectorXYZ(object[2], object[2], seg->scale);
+            sceVu0ApplyMatrix(object[3], projection, seg->position);
             sceVu0MulMatrix(object, view, object);
 
             frame = ShapePlayerTick(&seg->player);
-            D_01B007A0.draw.packet = op_shape_draw((u8 *)seg->player.data + frame->offset, &D_01B007A0.draw);
-            animated_trail_draw(&seg->trail, (EffectVec *)scale, (EffectVec *)point);
+            draw->packet = op_shape_draw((u8 *)seg->player.data + frame->offset, draw);
+            animated_trail_draw(&seg->trail, (EffectVec *)scale, (EffectVec *)seg->position);
         }
-        /* DEBT(FAKE): Two extra uses of the Z-axis address around the sequence-state copy raise its allocation
-         * priority above the hoisted Y-axis address, so the Z axis keeps $fp and the Y axis is spilled. */
-        effect_vec_copy(D_01B05B60, position);
-        effect_sound_seq_update(D_01B05B60);
+        effect_vec_copy(g_beam_sound_seq, position);
+        effect_sound_seq_update(g_beam_sound_seq);
     } else if (seg->trail.steps > 0) {
         for (i = 0; i < 4; i++, seg++) {
             seg->trail.steps /= 2;

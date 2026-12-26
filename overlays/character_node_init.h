@@ -3,7 +3,8 @@
 
 #include "common.h"
 
-/* Passed through the P6 attach callback to the new character node. */
+/* Argument of EgoChr_init and EgoChr_init_base: the new character node and its parent. With bit 0 of `flags`
+ * characterId is the number of a character of the event script, without it a battle number. */
 typedef struct {
     void *object;
     void *parent;

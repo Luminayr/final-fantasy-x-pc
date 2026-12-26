@@ -1,5 +1,10 @@
 /* tu_010 0x10d0a0-0x10d6d0: low; ~Ch (config/tu_map.tsv) */
+/* Texture upload of characters into GS memory. It sets the GS base address of a character's images and palettes
+ * (CLUTs), sends them over the GIF DMA channel, and sends the current pictures of an animated texture over VIF1.
+ * Particle effects and ATEL scripts call the upload directly. The rest is loose helpers: the VIF1 interrupt that
+ * counts finished chains, a GS screen clear, and the save flag that forces projected shadows in battle. */
 #include "common.h"
+#include "ffx/gs_regs.h"
 #include "ffx/dma_channel.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -96,7 +101,7 @@ void ch_TextureLoad(ChrTextureUpload *arg0, int cnt, int c)
         pkt[0] = 0x70000002;
         pkt[2] = 0x1000000000008001L;
         pkt[3] = 0xE;
-        pkt[5] = 0x3F;
+        pkt[5] = GS_REG_TEXFLUSH;
         pkt[1] = 0;
         FlushCache(0);
         sceDmaSend(dmaGif, pkt);
@@ -146,13 +151,13 @@ s32 Ch_TextureSetClutBase(Chr *chr, s32 v, s32 w)
     return Ch_TextureSetBase(chr->clutUploads, chr->clutCount, w, v);
 }
 
-extern DmaChannel *D_00307F4C; /* DMA channel handle passed to sceDmaSend */
+extern DmaChannel *dmaVif1; /* DMA channel handle passed to sceDmaSend */
 void Ch_TextureLoadAnim(Chr *chr) {
     u64 sp[0xA00 / 8];
     u64 *temp_2;
 
     if (chr->textureAnim != 0) {
-        if (D_0057EAE8 != 0) {
+        if (g_ChrTextureAnimOn != 0) {
             temp_2 = chr_texanim_draw(chr->textureAnimSlot, sp, Ch_TextureGetImageAddr(chr, 0));
             if (temp_2 != sp) {
                 temp_2[1] = 0;
@@ -160,7 +165,7 @@ void Ch_TextureLoadAnim(Chr *chr) {
                 FlushCache(0);
                 do {
                 } while (*(volatile s32 *)EE_ADDR(0x10009000) & 0x100); /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
-                sceDmaSend(D_00307F4C, sp);
+                sceDmaSend(dmaVif1, sp);
                 do {
 
                 } while (*(volatile s32 *)EE_ADDR(0x10009000) & 0x100); /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
@@ -180,27 +185,27 @@ void Ch_TextureLoadClut(Chr *chr, int v)
     ch_TextureLoad(chr->clutUploads, chr->clutCount, v);
 }
 
-Cmd16 *Sg_GsGet(void);
+GsAdEntry *Sg_GsGet(void);
 void Sg_GsInc(void);
 void Sg_GsZBUF(int zmsk);
 void Sg_GsXYZF2L(int x, int y, int z);
 
 void Sg_GsClear(int fbp, int fbw, int h, int rgba)
 {
-    Cmd16 *p;
+    GsAdEntry *p;
 
     Sg_GsSetPacket(0);
     Sg_GsStart();
     p = Sg_GsGet();
-    p->q.raw = ((fbp / 0x800) & 0x1FF) | ((s64)((fbw / 0x40) & 0x3F) << 16);
-    p->id.d = 0x4C;
-    p->q.v.z = 0;
+    p->data.raw = ((fbp / 0x800) & 0x1FF) | ((s64)((fbw / 0x40) & 0x3F) << 16);
+    p->reg.d = GS_REG_FRAME_1;
+    p->data.xyz.z = 0;
     p++;
-    p->id.d = 0x18;
-    p->q.raw = 0;
+    p->reg.d = GS_REG_XYOFFSET_1;
+    p->data.raw = 0;
     p++;
-    p->q.raw = ((s64)(fbw - 1) << 16) | ((s64)(h - 1) << 48);
-    p->id.d = 0x40;
+    p->data.raw = ((s64)(fbw - 1) << 16) | ((s64)(h - 1) << 48);
+    p->reg.d = GS_REG_SCISSOR_1;
     Sg_GsInc();
     Sg_GsInc();
     Sg_GsInc();
@@ -215,23 +220,23 @@ void Sg_GsClear(int fbp, int fbw, int h, int rgba)
 }
 
 extern void *g_ChrShadowHideFlagPtr;
-/* DEBT(CAST) */ /* DEBT(GOTO) */
-int Ch_IsShadowHidden(u8 *chr)
+int Ch_IsShadowHidden(Chr *chr)
 {
     u8 *p;
     void *ptr;
-    s8 c;
 
     p = (u8 *)TkGetSaveEventAddress();
     ptr = p + 0xD2;
     g_ChrShadowHideFlagPtr = ptr;
     *(void **)EE_ADDR(0x00100000) = ptr;
-    if (MsBattleCheck() == 0 || (c = (s8)chr[0x192]) == 2) {
-zero:
+    if (MsBattleCheck() == 0) {
         return 0;
     }
-    if (c == 3) {
-        goto zero; /* DEBT(GOTO): preserve ee-gcc CFG */
+    if (chr->motionType == 2) {
+        return 0;
+    }
+    if (chr->motionType == 3) {
+        return 0;
     }
     return p[0xD2];
 }

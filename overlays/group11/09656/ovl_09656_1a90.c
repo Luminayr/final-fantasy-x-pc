@@ -1,16 +1,7 @@
 #include "particle_draw_setup.h"
 
 #include "ovl_resident.h"
-extern ParticleScene9607 *D_01B0A988;
-extern void effect_camera_init(int);
-extern ParticleMeshTransform *effect_camera_get_slot(int);
+#include "p8_api.h"
+extern ParticleScene9607 *g_scene_work;
 
-#define SHARED_FN hellfire_camera_init
-#define SHARED_S1 D_01B0A988
-#define SHARED_S2 effect_camera_init
-#define SHARED_S3 effect_camera_get_slot
-#include "shared/func_01B01DD0_09607.inc.c"
-#undef SHARED_FN
-#undef SHARED_S1
-#undef SHARED_S2
-#undef SHARED_S3
+#include "shared/hellfire_camera_init.inc.c"

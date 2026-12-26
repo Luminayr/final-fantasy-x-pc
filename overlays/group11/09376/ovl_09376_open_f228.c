@@ -1,42 +1,54 @@
+/* Effect 09376 (Thunder 603B): the scene task, run once per frame. It takes the hits of the command in random order
+ * and handles them one after another: apply the damage, start one lightning particle at the target and play the
+ * sound. After the last hit the task ends. */
 /* EE Battle-Effect Overlay: group 0x11, file 09376
  * .text: 0x01B0F228..0x01B0F558 (1 function).
  */
 #include "p6_character_group.h"
 #include "ovl_resident.h"
+#include "ego_api.h"
+#include "ego_init.h"
 
-extern void *D_01B00550;
-extern int D_01B00554;
-extern u8 D_01B00680[];
-extern EgoIVec D_01B006E0;
-extern EgoStdMat D_01B00710;
-extern EgoNode D_01B00938;
-extern EgoNode D_01B00958;
-extern EgoTgts64 D_01B00980;
-extern EgoGroupNodes64 D_01B031C0;
-extern EgoStdMat D_01B049C0[64];
-extern EgoNdPart D_01B09DC0[64];
-extern EgoMotionSlot D_01B0DDC0[64];
-extern struct HeapMgr D_01B192B0;
-extern void *D_01B192DC;
+extern void *g_effect_oef2;
+extern int g_effect_id;
+extern EgoVec g_root_pos;
+extern EgoIVec g_root_rot;
+extern EgoStdMat g_root_mat;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern EgoTgts64 g_target_group;
+extern EgoGroupNodes64 g_target_part_vecs;
+extern EgoStdMat g_target_part_mats[64];
+extern EgoNdPart g_target_parts[64];
+extern EgoSe g_target_ses[64];
+extern struct HeapMgr g_particle_heap_mgr;
+extern void *g_particle_cfg;
 
-extern void EgoTgts64_init_random(EgoTgtsInit64 *);
-extern void func_01B10BB8(void *);
-extern void func_01B13C30(void *);
-extern void func_01B14DB8(EgoStdMatInit *);
-extern void func_01B16670(void *);
-extern void func_01B166A8(EgoGroupMotion64 *);
-extern void func_01B16F18(EgoPartArg *);
-extern void EgoListItm_unlink(void *);
+static __inline__ void ego_tgts64_init_random(EgoTgts64 *group, EgoNode *parent, int sourceId, int context, u8 flags)
+{
+    EgoTgtsInit64 m;
+    m.group = group;
+    m.parent = parent;
+    m.sourceId = sourceId;
+    m.context = context;
+    m.flags = flags;
+    EgoTgts64_init_random(&m);
+}
+
+static __inline__ void ego_se64_init(EgoSe *se, EgoNode *parent, EgoVec *pos, EgoStdMat *frame, void *res, int mode)
+{
+    struct { EgoSe *se; EgoNode *parent; EgoVec *pos; EgoStdMat *frame; void *res; int mode; } m;
+    m.se = se;
+    m.parent = parent;
+    m.pos = pos;
+    m.frame = frame;
+    m.res = res;
+    m.mode = mode;
+    EgoSe_init(&m);
+}
 
 void boss_thunder_scene_task(EgoGroupCallback *arg)
 {
-    union {
-        void *p[6];
-        EgoTgtsInit64 grp;
-        EgoStdMatInit link;
-        EgoPartArg part;
-        EgoGroupMotion64 mot;
-    } msg;
     EgoGroupEffect *eff = arg->effect;
 
     eff->elapsed += 1.0f / 30.0f;
@@ -45,12 +57,7 @@ void boss_thunder_scene_task(EgoGroupCallback *arg)
 
     switch (eff->state) {
     case 0:
-        msg.grp.group = &D_01B00980;
-        msg.grp.parent = &D_01B00938;
-        msg.grp.sourceId = D_01B00554;
-        msg.grp.context = 0;
-        msg.grp.flags = 1;
-        EgoTgts64_init_random(&msg.grp);
+        ego_tgts64_init_random(&g_target_group, &g_scene_root, g_effect_id, 0, 1);
         eff->state = 10;
         /* fallthrough */
     case 10:
@@ -61,59 +68,29 @@ void boss_thunder_scene_task(EgoGroupCallback *arg)
     case 11:
         if (eff->frame > 25) {
             int i = eff->index;
-            EgoTgts64 *grp = &D_01B00980;
-            EgoStdMat *xf = &D_01B049C0[i];
-            EgoVec *pos = &D_01B031C0.pos[i];
-            EgoVec *scl = &D_01B031C0.scl[i];
-            EgoNdPart *ppp = &D_01B09DC0[i];
+            EgoTgts64 *grp = &g_target_group;
+            EgoStdMat *xf = &g_target_part_mats[i];
+            EgoVec *pos = &g_target_part_vecs.pos[i];
+            EgoVec *scl = &g_target_part_vecs.scl[i];
+            EgoNdPart *ppp = &g_target_parts[i];
 
-            MsSetDamage(D_01B00554, P6_GROUP_SLOT(grp, i)->character.id, 0);
+            MsSetDamage(g_effect_id, grp->slots[i].character.id, 0);
 
-            msg.p[0] = pos;
-            msg.p[1] = &D_01B00938;
-            func_01B13C30(&msg);
+            ego_vec_init(pos, &g_scene_root);
+            ego_chr_get_optpos17(&grp->slots[eff->index].character, &pos->v);
 
-            msg.p[0] = P6_GROUP_SLOT(grp, eff->index);
-            msg.p[1] = &pos->v;
-            func_01B10BB8(&msg);
-
-            msg.p[0] = scl;
-            msg.p[1] = &D_01B00938;
-            func_01B13C30(&msg);
-
+            ego_vec_init(scl, &g_scene_root);
             scl->v.x = 1.0f;
             scl->v.y = 1.0f;
             scl->v.z = 1.0f;
             scl->v.w = 0.3f;
 
-            msg.link.obj = xf;
-            msg.link.ringParent = &D_01B00938;
-            msg.link.parent = &D_01B00710;
-            msg.link.n0 = pos;
-            msg.link.n1 = &D_01B006E0;
-            msg.link.n2 = scl;
-            func_01B14DB8(&msg.link);
+            ego_std_mat_init(xf, &g_scene_root, &g_root_mat, pos, &g_root_rot, scl);
             xf->order = 1;
 
-            msg.part.obj = ppp;
-            msg.part.parent = &D_01B00958;
-            msg.part.transform = xf;
-            msg.part.res = D_01B192DC;
-            msg.part.heap = &D_01B192B0;
-            msg.part.idx = 0;
-            func_01B16F18(&msg.part);
-
-            msg.mot.obj = &D_01B0DDC0[eff->index];
-            msg.mot.parent = &D_01B00938;
-            msg.mot.data = D_01B00680;
-            msg.mot.transform = xf;
-            msg.mot.resource = D_01B00550;
-            msg.mot.mode = 0;
-            func_01B166A8(&msg.mot);
-
-            msg.p[0] = &D_01B0DDC0[eff->index];
-            msg.p[1] = 0;
-            func_01B16670(&msg);
+            ego_part_init(ppp, &g_effect_root, xf, g_particle_cfg, &g_particle_heap_mgr, 0);
+            ego_se64_init(&g_target_ses[eff->index], &g_scene_root, &g_root_pos, xf, g_effect_oef2, 0);
+            ego_se_start(&g_target_ses[eff->index], 0);
 
             eff->index++;
             if (eff->index >= grp->count) {
@@ -123,11 +100,7 @@ void boss_thunder_scene_task(EgoGroupCallback *arg)
         }
         break;
     case 10000:
-        {
-            void *end_msg[1];
-            end_msg[0] = arg->task;
-            EgoListItm_unlink(end_msg);
-        }
+        ego_task_unlink(arg->task);
         break;
     }
     eff->frame++;

@@ -1,17 +1,16 @@
-/* Shared ee-gcc2.96 helper (TU rank 432, 10 containers): normalize 3D vector and return length. */
+/* Effect 09473 (Death): makes a vector one unit long and returns the length it had. */
 #include "common.h"
-
-extern double sqrt(double);
+#include "ovl_resident.h"
 
 float vec3_normalize_len(float *v)
 {
-    double d = sqrt((double)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
-    float len = (float)d;
+    double root = sqrt((double)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
+    float len = (float)root;
     if (len != 0.0f) {
-        float inv = 1.0f / len;
-        v[0] *= inv;
-        v[1] *= inv;
-        v[2] *= inv;
+        float inverse = 1.0f / len;
+        v[0] *= inverse;
+        v[1] *= inverse;
+        v[2] *= inverse;
     }
     return len;
 }

@@ -5,15 +5,15 @@
 #include "ovl_resident.h"
 #include "p6_overlay.h"
 #include "vu0_overlay.h"
+#include "ego_api.h"
 extern HeapMgr *g_PppCurrentHeapMgr;
 extern float g_pppWorldMatrix[16];
 extern float g_pppWorldViewMatrix[16];
 extern float g_pppWorldScreenMatrix[16];
 extern float g_pppChrScale[4];
-extern int g_pppPacketPtr;
-extern int D_01B00048;
+extern void *g_pppPacketPtr;
+extern void *g_ego_packet_ptr;
 
-extern void EgoNode_detach(void *);
 
 void EgoNdPartL_visit(Update *ctx)
 {
@@ -31,7 +31,7 @@ void EgoNdPartL_visit(Update *ctx)
         while (child != o) {
             ctx->node = child;
             child = child->prev;
-            ctx->node->klass->methods[EGO_NODE_VISIT].visitShort((EgoShortVisit *)ctx);
+            EgoVisitShortNode((EgoNode *)ctx->node, (EgoShortVisit *)ctx);
         }
         ctx->node = o;
         o->tick = ctx->tick;
@@ -89,7 +89,7 @@ void EgoNdPartL_visit(Update *ctx)
     sceVu0CopyVector(o->particle.pose.scale, scale);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_pppPacketPtr = D_01B00048;
+    g_pppPacketPtr = g_ego_packet_ptr;
     g_PppCurrentHeapMgr = o->mgr;
     if (_pppRunPart(pobj, PARTICLE_STEP_CALLBACKS) != 0) {
         g_PppCurrentHeapMgr = o->mgr;
@@ -98,7 +98,7 @@ void EgoNdPartL_visit(Update *ctx)
         EgoNode_detach(msg);
         o->flags |= 4U;
     }
-    D_01B00048 = g_pppPacketPtr;
+    g_ego_packet_ptr = g_pppPacketPtr;
     if (g_pppUpdatePaused == 0 && o->partCallbacks != 0) {
         pppCallObjectCallbacks(pobj, o->partCallbacks, o->parameter);
     }

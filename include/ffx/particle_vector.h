@@ -1,6 +1,8 @@
 #ifndef FFX_R6_H
 #define FFX_R6_H
 
+/* Keys and work of vector values of a particle, spread in a cone, and a few functions of op, particle and abm. */
+
 #include "common.h"
 #include "ffx/types.h"
 
@@ -12,17 +14,16 @@ extern char g_OpFpEffectFreeMsg[];
 extern char g_OpEtBattleEffectInitMsg[];
 extern char g_OpEtPrayEffSendReadThroughMsg[];
 extern u8 g_OpBattleEffect;
-extern OpusPool *D_0054D5E8[];
+extern OpusPool *g_OpusPools[];
 ScriptSub *opus_no_get(OpusPool *pool, ScriptSub *sub, s16 id);
 
-/* DEBT(CAST): direct indexing swaps the EE address registers in the removal loops. */
 static inline ScriptSub *opusSlotAt(OpusPool *pool, int index)
 {
-    return (ScriptSub *)((u8 *)pool->slots.subs + (index << 8));
+    return &pool->slots.subs[index];
 }
 
 
-/* The slot retains the key whose delta is subtracted at teardown. */
+/* The work keeps the key: pppPointLoopCon2 takes its delta off again. */
 typedef struct ParticleFloatVectorKey { s32 frameTime; u8 pad4[0xC]; float delta[3]; } ParticleFloatVectorKey;
 typedef struct ParticleIntVectorKey { s32 frameTime; u8 pad4[0xC]; int delta[3]; } ParticleIntVectorKey;
 
@@ -66,8 +67,8 @@ typedef union ParticleScratch {
 
 extern ParticleScratch g_KeLensDummy;
 
-void opu_unit_free_by_oef2(OpusPool *obj, struct Oef2Hdr *a);
-void opu_unit_free_by_id(OpusPool *obj, int a);
+void opu_unit_free_by_oef2(OpusPool *pool, struct Oef2Hdr *effect);
+void opu_unit_free_by_id(OpusPool *pool, int key);
 void KeLnsShpPlay_Reset(ParticleFrameCursor *dst, DISC_WORD(ShapeAnimation) *p);
 
 typedef struct R6Wkw0w1C {
@@ -87,21 +88,6 @@ typedef struct R6HeapRef2 {
     void *p4;
 } R6HeapRef2;
 
-typedef struct R6Dump {     /* record printed by abmap_dump_panel. DEBT(NAME): guessed */
-    u16 h0;
-    u8 pad2[2];
-    u16 h4;
-    u8 pad6[2];
-    u16 h8;
-    u8 padA[2];
-    u16 hC;
-    u8 padE[2];
-    u16 h10;
-    u16 h12;
-    u8 b14;
-    u8 b15;
-    u8 b16;
-} R6Dump;
 extern char g_AbmapDumpPanelFmt[];
 
 typedef struct R6Ptr0 { void *p0; } R6Ptr0;
@@ -112,7 +98,7 @@ void AbmapDrawGridTexture(int a, int b);
 typedef struct Oef2SoundRef { int id; int flags; } Oef2SoundRef;
 extern Oef2SoundRef g_OpOef2SepRefTable[OEF2_CUE_CAPACITY];
 
-extern u8 g_pppScreenMatrix[];
+extern float g_pppScreenMatrix[4][4];
 
 
 extern char g_OpOvlEffectInitMsg[];
@@ -123,14 +109,8 @@ void op_mdc_mem_transfer_cue_free_all(void);
 
 typedef struct R6Link { struct R6Link *next; } R6Link;
 
-typedef struct R6Blk {      /* DEBT(NAME): heap block header printed by pppDumpHeap */
-    struct R6Blk *next;
-    int w4;
-    int w8;
-} R6Blk;
-typedef struct R6BlkHead { u8 pad0[4]; R6Blk *first; } R6BlkHead;
 
-void func_206C440(int a, int b);
+void func_206C440(sptr heap, int b);
 
 typedef struct R6Vec3 { float x; float y; float z; } R6Vec3;
 

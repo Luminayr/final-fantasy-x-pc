@@ -12,22 +12,10 @@ typedef union QWord_09351 {
     float f[4];
 } QWord_09351;
 
-extern ParticleScene9351 *D_01B0E828;
+extern ParticleScene9351 *g_scene_work;
 extern void hellfire_target_impact_cb(ParticleModel *);
-extern P8Motion D_01B0E808;
+extern P8Motion g_caster_motion_seq;
 
-extern void effect_target_get_pos(s32, void *, s32);
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-extern s32 particle_mgr_start(void *, ParticleModel *, s32, s32, s32, ParticleModelUpdate, float);
-extern void effect_screen_shake_start(ParticleShake *, s32);
-extern void effect_target_set_org_mtx(s32, s32);
-extern void effect_motion_seq_end(P8Motion *, s32);
-extern void effect_set_other_allies_visible(s32);
-
-extern void effect_targets_get_center_pos(void *);
-extern ShapeAnimation **particle_mgr_get_shape_anim(void *, s32);
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
 void hellfire_targets_fall_start(void)
 {
@@ -39,10 +27,10 @@ void hellfire_targets_fall_start(void)
     s32 delay = 32;
     s32 i;
 
-    target = D_01B0E828->targets;
-    model = D_01B0E828->items;
-    shake = D_01B0E828->shakes;
-    count = D_01B011F4;
+    target = g_scene_work->targets;
+    model = g_scene_work->items;
+    shake = g_scene_work->shakes;
+    count = g_target_count;
 
     for (i = 0; i < count; i++) {
         s32 trigger;
@@ -77,7 +65,7 @@ void hellfire_targets_fall_start(void)
         target->delay = delay;
         target->mode = 0;
         target->finished = 0;
-        particle_mgr_start(D_01B0D6B8, model, 13, trigger, 0, hellfire_target_impact_cb, 0.1f);
+        particle_mgr_start(g_particle_mgr, model, 13, 0.1f, trigger, 0, hellfire_target_impact_cb);
 
         {
             void *dst = model->position;
@@ -96,14 +84,14 @@ void hellfire_targets_fall_start(void)
         shake->delay = trigger;
         shake->flags |= 3;
 
-        delay += 1 + func_002EFD78() % 10;
+        delay += 1 + rand() % 10;
         target++;
         model++;
         shake++;
     }
 
     effect_target_set_org_mtx(-1, 0);
-    effect_motion_seq_end(&D_01B0E808, 0);
+    effect_motion_seq_end(&g_caster_motion_seq, 0);
     effect_set_other_allies_visible(1);
 }
 
@@ -113,7 +101,7 @@ void hellfire_rising_embers_update(void)
     QWord_09351 sp40;
     QWord_09351 sp50;
     QWord_09351 sp60;
-    ParticleScene9351 *scene = D_01B0E828;
+    ParticleScene9351 *scene = g_scene_work;
     s32 i;
 
     sp60.f[0] = 0.0f;
@@ -131,7 +119,7 @@ void hellfire_rising_embers_update(void)
         if (p == 0) {
             break;
         }
-        tex = particle_mgr_get_shape_anim(D_01B0D6B8, 0);
+        tex = particle_mgr_get_shape_anim(g_particle_mgr, 0);
         shape_player_init(&p->animation, *tex);
         sceVu0UnitMatrix(mtx);
         sceVu0RotMatrixY(mtx, mtx, op_random(3.1415927f));
@@ -164,7 +152,7 @@ void hellfire_rising_embers_update(void)
         if (p == 0) {
             break;
         }
-        tex = particle_mgr_get_shape_anim(D_01B0D6B8, 1);
+        tex = particle_mgr_get_shape_anim(g_particle_mgr, 1);
         shape_player_init(&p->animation, *tex);
         sceVu0UnitMatrix(mtx);
         sceVu0RotMatrixY(mtx, mtx, op_random(3.1415927f));

@@ -2,8 +2,5 @@
 #define OVL_09730_EXTERNS_H
 
 /* Shared extern declarations for overlay container 09730. */
-extern void *g_PppCurrentHeapMgr;
-extern float D_01B00AA0;
-struct PppMngFull;
-extern void _pppAllFreePObject(struct PppMngFull *);
+extern float g_reaper_alpha;
 #endif /* OVL_09730_EXTERNS_H */

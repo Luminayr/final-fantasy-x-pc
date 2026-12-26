@@ -1,9 +1,10 @@
 #include "externs.h"
+#include "ffx/particle_slot.h"
 /* Overlay 09487: optional callbacks and particle cleanup. */
-void _pppAllFreePObject(void *);
-int particle_free_pobject_done(void *p)
+void _pppAllFreePObject(Slot80 *);
+int particle_free_pobject_done(Slot80 *part)
 {
-    g_PppCurrentHeapMgr = D_01B007D8;
-    _pppAllFreePObject(p);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppAllFreePObject(part);
     return 1;
 }

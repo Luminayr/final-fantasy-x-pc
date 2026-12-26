@@ -17,26 +17,15 @@ void P1_MD_4FD0_FUNC(P1MdOmd *omd, P1MdReq *req, P1MdArg2 *arg2, void *arg3, P1M
     P1MdPrim *prim;
     void *vtx_buf;
     u8 *uv_buf;
-    s32 prev;
 
     (void)arg3;
 
     spr = op_spr_alloc(0x1800);
     omd->flags |= 4;
     req = op_md_spr_init(omd, req, spr);
-    {
-        u32 col = req->color;
-        P1_MD_UNPACK_COLOR(col);
-    }
-    P1_MD_SQC2_VF31(0x350, spr);
-    {
-        u8 *amb_ptr = req->ambient;
-        P1_MD_UNPACK_AMBIENT_COLOR(amb_ptr, spr);
-    }
-    {
-        s32 n_off = omd->nrm_cnt << 4;
-        uv_buf = spr->nrm_buf + n_off;
-    }
+    P1_MD_STORE_COLOR(req->color, spr);
+    P1_MD_UNPACK_AMBIENT_COLOR(req->ambient, spr);
+    uv_buf = spr->nrm_buf + (omd->nrm_cnt << 4);
     spr->uv_buf = uv_buf;
     P1_MD_TRANSFORM_VERTS_NOFOG(omd, req, spr);
     {
@@ -52,45 +41,22 @@ void P1_MD_4FD0_FUNC(P1MdOmd *omd, P1MdReq *req, P1MdArg2 *arg2, void *arg3, P1M
 next_prim:
     switch (prim->type) {
     case 0x10:
-        {
-            unsigned long long tag0 = 0x902DC00000008001UL;
-            unsigned long long reglist = 0x0000000412412412UL;
-#ifdef P1_MD_4FD0_UNPACK_PRIM_COLOR
-            unsigned long long tex0;
-#else
-            unsigned long long tex0;
-#endif
-            spr->tag0 = tag0;
-            spr->reglist0 = reglist;
-            tex0 = arg4->tex0;
-            spr->tex0 = tex0;
-        }
+        spr->tag0 = 0x902DC00000008001UL;
+        spr->reglist0 = 0x0000000412412412UL;
+        spr->tex0 = arg4->tex0;
 #ifdef P1_MD_4FD0_UNPACK_PRIM_COLOR
         P1_MD_UNPACK_PRIM_COLOR(prim, spr);
 #endif
-        {
-            s32 *r8 = (s32 *)g_OpTexSizeTable;
-            s32 uv_v;
-            count = req->uv_u;
-            uv_v = req->uv_v;
-            P1_MD_UV_SCROLL_AND_KICK_STATE(spr, r8, count, uv_v);
-            r8 = &g_OpDrawStats.submittedQuads;
-            count = prim->tri_cnt;
-            prev = r8[1];
-            r8[1] = prev + count;
-        }
+        P1_MD_UV_SCROLL_AND_KICK_STATE(spr, g_OpTexSizeTable, req->uv_u, req->uv_v);
+        count = prim->tri_cnt;
+        g_OpDrawStats.submittedTriangles += count;
         prim++;
-        P1_MD_DRAW_TRIS_4FD0(prim, count, vtx_buf, spr, P1_MD_4FD0_VTX_SHIFT);
-        goto next_prim; /* DEBT(GOTO): for(;;)+switch dispatch likely original */
+        P1_MD_DRAW_TRIS_4FD0(prim, count, vtx_buf, nrm_buf, spr, P1_MD_4FD0_VTX_SHIFT);
+        goto next_prim; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
     default:
         break;
     }
-    {
-        s32 *st = &g_OpDrawStats.submittedQuads;
-        s32 n = spr->tri_stat;
-        prev = st[4];
-        st[4] = prev + n;
-    }
-    P1_MD_WAIT_DMA_END();
+    g_OpDrawStats.drawnTriangles += spr->tri_stat;
+    dmaWaitGif();
     op_spr_free(0x1800);
 }

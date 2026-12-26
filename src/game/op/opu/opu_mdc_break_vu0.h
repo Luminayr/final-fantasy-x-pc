@@ -2,10 +2,19 @@
 #define FFX_OPU_MDC_BREAK_VU0_H
 
 /*
- * Reconstructed VU0/MMI & GIF-DMA macros for opus_mdc_break_calc_draw (opus_mdc_break_draw).
+ * Blocks of opus_mdc_break_calc_draw, which draws a model that breaks into its triangles (pieces):
+ *   OP_MDC_BREAK_INIT_VU0     once: the clip bounds, the masks for the packets, the counters at 0
+ *   OP_MDC_BREAK_DRAW_PIECE   for each piece: project it with ctx->viewPiece, write its packet, send every eight over PATH3
  * Raw .word encodings are VU0 instructions ee-as 2.9 cannot encode (vclipw with a partial dest field, vsqrt Q);
  * each carries its mnemonic in a comment.
  */
+
+/* An address that the draw block loads as a word. Written through this union the two keep their place among the other
+ * stores of the setup. */
+typedef union {
+    void *pointer;
+    u32 word;
+} MdcBreakAddress;
 
 /* OP_MDC_BREAK_DRAW_PIECE alternates two 0x800-byte DMA buffers. */
 typedef struct {
@@ -18,8 +27,8 @@ typedef struct {
     u32 batchPieces;
     u8 reserved20C[0x14];
     u32 packingMasks[2][4];
-    void *base;
-    void *cursor;
+    MdcBreakAddress base;
+    MdcBreakAddress cursor;
     u32 bufferIndex;
 } MdcBreakContext;
 
@@ -126,15 +135,15 @@ static inline void vu0m_mdc_break_send(MdcBreakContext *ctx, MdcBreakScratch *sp
     gif->qwc = 0;
     gif->chcr.word = 0x105;
     ctx->bufferIndex ^= 1;
-    ctx->cursor = &spr->buffers[ctx->bufferIndex][2];
+    ctx->cursor.pointer = &spr->buffers[ctx->bufferIndex][2];
 }
 
 static inline void vu0m_mdc_break_draw(const MdcBreakPiece *piece, MdcBreakContext *ctx, MdcBreakScratch *spr)
 {
-    if (vu0m_mdc_break_piece(ctx->cursor, piece, ctx->viewPiece, &vu0_regs.vf[27])) {
+    if (vu0m_mdc_break_piece(ctx->cursor.pointer, piece, ctx->viewPiece, &vu0_regs.vf[27])) {
         ctx->batchPieces++;
         ctx->pieces++;
-        ctx->cursor = (Qword *)ctx->cursor + 10;
+        ctx->cursor.pointer = (Qword *)ctx->cursor.pointer + 10;
         if (ctx->batchPieces >= 8) {
             vu0m_mdc_break_send(ctx, spr);
         }

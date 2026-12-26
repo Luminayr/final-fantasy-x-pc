@@ -15,18 +15,11 @@ float op_deg_get(float *v, float x0, float z0, float x1, float z1);
 #define RING_UV_SCALE(v) (v)
 #endif
 
-/* DEBT(TYPE): pinned $6 holds angle index in loop 2 and normal column pointer in loop 3; unpinned Vec4 * shrinks ovl_09335_ringmesh .text from 0x7ec to 0x7e4. */
-typedef union {
-    int i;
-    Vec4 *p;
-} RegRing6;
-
 void *RING_MESH_FUNCTION(const P2Wave *wv, const P2Ring *rg, const P2Texture *tex, P2Mesh *out, const Vec4 *m0, const Vec4 *m1,
                      const Vec4 *m2)
 {
     float c_f0_0;
     float r_f1;
-    RegRing6 r6;
     Vec4 m[4] __attribute__((aligned(16)));
     union {
         u_long128 packed;
@@ -41,18 +34,16 @@ void *RING_MESH_FUNCTION(const P2Wave *wv, const P2Ring *rg, const P2Texture *te
     int k;
     int i;
     int j;
+    int index;
     int a;
     int c;
-    int cur;
     int n;
-    int q;
     float r;
-    float dr;
     float te;
     float ang;
     float t;
-    float rEnd;
-    float cs;
+    float x;
+    float y;
     float ox;
     float oy;
     float x0;
@@ -76,7 +67,7 @@ void *RING_MESH_FUNCTION(const P2Wave *wv, const P2Ring *rg, const P2Texture *te
     out->primitiveOffset = 0x20;
     out->vertexOffset = 0xc040;
     out->normalOffset = 0x10450;
-    hdr->type = 7;
+    hdr->type = OMD_GT4L;
     mesh = out;
     {
         u64 tex0 = tex->tex0;
@@ -97,30 +88,17 @@ void *RING_MESH_FUNCTION(const P2Wave *wv, const P2Ring *rg, const P2Texture *te
         a = i * 128;
         c = (a + 0x400) & 0xFFF;
 #endif
-        for (j = 32; j >= 0; j--) {
+        for (j = 0; j < 33; j++) {
 #ifdef RING_MESH_TWIST
             a = (int)(i * 128.0f + height) & 0xFFF;
             c = (a + 0x400) & 0xFFF;
 #endif
-            {
-                float vx;
-                float vy;
-                np->x = eff_sin_t[c];
-                np->y = eff_sin_t[a];
-#ifdef RING_MESH_TWIST
-                r_f1 = eff_sin_t[a];
-                vy = r_f1 * t;
-                vx = eff_sin_t[c] * t;
-                vp->y = vy;
-                vp->x = vx;
-#else
-                vx = eff_sin_t[c] * t;
-                r_f1 = eff_sin_t[a];
-                vy = r_f1 * t;
-                vp->x = vx;
-                vp->y = vy;
-#endif
-            }
+            np->x = eff_sin_t[c];
+            np->y = eff_sin_t[a];
+            x = eff_sin_t[c] * t;
+            y = eff_sin_t[a] * t;
+            vp->x = x;
+            vp->y = y;
             np++;
             vp++;
             r += wv->params[0].xyz[1];
@@ -135,7 +113,7 @@ void *RING_MESH_FUNCTION(const P2Wave *wv, const P2Ring *rg, const P2Texture *te
     r = rg->dr;
     ang = rg->a;
     g = rg->da;
-    for (i = 32; i >= 0; i--) {
+    for (i = 0; i < 33; i++) {
         r += rg->ddr;
         g += rg->dda;
         t += r;
@@ -148,28 +126,27 @@ void *RING_MESH_FUNCTION(const P2Wave *wv, const P2Ring *rg, const P2Texture *te
     ang = rg->a;
     g = rg->da;
     for (i = 0; i < 33; i++) {
-        int off;
-
-        off = i * 16;
-        vp = (Vec4 *)((u8 *)mesh + mesh->vertexOffset + off);
-        r6.i = (int)(ox - ang) & 0xFFF;
+        vp = (Vec4 *)((u8 *)mesh + mesh->vertexOffset) + i;
+        index = (int)(ox - ang);
+        index &= 0xFFF;
         r_f1 = te - t;
-        r_f1 = eff_sin_t[r6.i] * r_f1;
-        if (r6.i < 0x800) {
-            k = r6.i / 2;
+        r_f1 = eff_sin_t[index] * r_f1;
+        if (index < 0x800) {
+            k = index / 2;
+            k += 0x200;
         } else {
-            k = r6.i - 0x800;
+            k = index - 0x800;
             k = k / 2;
+            k += 0x200;
         }
-        k += 0x200;
-        cs = eff_sin_t[k];
+        y = eff_sin_t[k];
         {
             float root;
-            c_f0_0 = cs * cs;
+            c_f0_0 = y * y;
             VU0_SQRT(root, c_f0_0);
 
         }
-        for (j = 32; j >= 0; j--) {
+        for (j = 0; j < 33; j++) {
             vp->z = r_f1;
             vp->w = 1.0f;
             vp += 33;
@@ -185,18 +162,18 @@ void *RING_MESH_FUNCTION(const P2Wave *wv, const P2Ring *rg, const P2Texture *te
     n = (int)ang;
     n = ((u32)n - 0x400U) & 0xFFFU;
     for (i = 0; i < 33; i++) {
-
+        int cur;
         if (i == 0) {
             cur = n;
         } else {
             if (i == 32) {
-
+                cur = (int)ang;
             } else {
                 vp = (Vec4 *)((u8 *)mesh + mesh->vertexOffset) + i;
                 ang = op_deg_get(0, vp[1].x, vp[1].z, vp[0].x, vp[0].z);
+                cur = (int)ang;
             }
-            cur = (int)ang;
-            cur = ((u32)cur - 0x400U) & 0xFFFU;
+            cur = (cur - 0x400) & 0xFFF;
         }
         if (cur >= 0x800) {
             cur -= 0x1000;
@@ -205,24 +182,20 @@ void *RING_MESH_FUNCTION(const P2Wave *wv, const P2Ring *rg, const P2Texture *te
             n -= 0x1000;
         }
         n = ((cur + n) / 2) & 0xFFF;
-        {
-            Vec4 *q;
-            q = (Vec4 *)((u8 *)mesh + mesh->normalOffset);
-            r6.p = q + i;
-        }
+        np = (Vec4 *)((u8 *)mesh + mesh->normalOffset) + i;
         horizontalExtent = eff_sin_t[n];
-        cs = eff_sin_t[(n + 0x400) & 0xFFF];
-        for (j = 32; j >= 0; j--) {
-            r6.p->z = cs;
-            r6.p->x *= horizontalExtent;
-            r6.p->y *= horizontalExtent;
-            r6.p += 33;
+        y = eff_sin_t[(n + 0x400) & 0xFFF];
+        for (j = 0; j < 33; j++) {
+            np->z = y;
+            np->x *= horizontalExtent;
+            np->y *= horizontalExtent;
+            np += 33;
         }
     }
 
     s1 = 0.0f;
     r = wv->params[0].xyz[0];
-    for (i = 32; i >= 0; i--) {
+    for (i = 0; i < 33; i++) {
         r += wv->params[0].xyz[1];
         s1 += r;
     }
@@ -274,55 +247,47 @@ void *RING_MESH_FUNCTION(const P2Wave *wv, const P2Ring *rg, const P2Texture *te
 #endif
 
     pr = mesh->prim;
-    rEnd = wv->params[0].xyz[0];
-    dr = wv->params[0].xyz[1];
     for (i = 0; i < 32; i++) {
         a = i * 128;
         c = (a + 0x400) & 0xFFF;
         t = 0.0f;
-        r = rEnd;
+        r = wv->params[0].xyz[0];
         k = i * 33;
         for (j = 0; j < 32; j++) {
-            float x, y, ax, ay, bx, by, cx, cy, dx, dy;
-            int n1;
-            int n33;
-            int n34;
-            int a4;
-            q = k + j;
-            a4 = j * 4;
-            n34 = q + 34;
-            n1 = q + 1;
-            n33 = q + 33;
-            pr->vertex[0] = q;
-            pr->normal[0] = q;
-            pr->normal[1] = n1;
-            pr->normal[2] = n33;
-            pr->normal[3] = n34;
-            pr->vertex[1] = n1;
-            pr->vertex[2] = n33;
-            pr->vertex[3] = n34;
-            q = 128 - a4;
+            float ax, ay, bx, by, cx, cy, dx, dy;
+            index = k + j;
+            pr->normal[0] = index;
+            pr->vertex[0] = index;
+            pr->normal[1] = index + 1;
+            pr->normal[2] = index + 33;
+            pr->normal[3] = index + 34;
+            pr->vertex[1] = index + 1;
+            pr->vertex[2] = index + 33;
+            pr->vertex[3] = index + 34;
+            index = 128 - (j * 4);
 
             {
-                u64 al;
-                u64 cc;
-                al = (u8)q;
-                al <<= 24;
+                u64 alpha;
+                u64 color;
 
-                cc = 0x808080;
-                /* DEBT(FAKE): keeps the grey constant from folding into the OR. */
-                cc |= al;
-                /* DEBT(FAKE): keeps the discarded alpha color alive; the retail code computes it without a use. */
+                alpha = (u64)(u8)index << 24;
+
+                color = 0x808080;
+                /* DEBT(FAKE): keeps the grey constant in the loop and first in the OR. */
+                color |= alpha;
+                /* DEBT(FAKE): the original computes this color with the alpha ramp and then does not use it. */
             }
-            n1 = (int)0x80808080;
-            pr->rgba[1] = (u32)n1;
-            pr->rgba[2] = (u32)n1;
-            pr->rgba[3] = (u32)n1;
-            pr->rgba[0] = (u32)n1;
+            {
+                int rgba = (int)0x80808080;
+                pr->rgba[1] = (u32)rgba;
+                pr->rgba[2] = (u32)rgba;
+                pr->rgba[3] = (u32)rgba;
+                pr->rgba[0] = (u32)rgba;
+            }
 
             x = eff_sin_t[c] * t;
             y = eff_sin_t[a] * t;
-            r += dr;
+            r += wv->params[0].xyz[1];
             ax = x * x0;
             ay = y * y0;
             x = eff_sin_t[(c + 0x80) & 0xFFF] * t;

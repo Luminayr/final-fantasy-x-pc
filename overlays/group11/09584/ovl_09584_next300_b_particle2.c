@@ -1,30 +1,17 @@
-#include "ffx/particle_step.h"
-/* Battle-effect overlay 09584: byte-exact C helpers and callbacks. */
-#include "particle_runtime.h"
-#include "ovl_globals.h"
+/* Effect 09584: one step and the end of a "genko" part. */
+#include "looping_particle.h"
+#include "p8_api.h"
 
-extern HeapMgr D_01B00928;
-extern int D_01B00D60;
-extern char D_01B02828[];
+extern int g_effect_frame;
+extern char g_msg_s1_genko_close[];
 
-
-void sceVu0MulMatrix(void *a, void *b, void *c);
-
-int func_01B023F0(char *fmt, ...);
-
-int seymour_pyrefly_swarm_update(Slot80 *p)
+int seymour_pyrefly_swarm_update(Slot80 *part)
 {
-    pppSetMatrix(p);
-    sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
-    sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00928;
-    return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
+    return RunPart(part);
 }
 
-int seymour_pyrefly_swarm_close(Slot80 *p)
+int seymour_pyrefly_swarm_close(Slot80 *part)
 {
-    func_01B023F0(D_01B02828, D_01B00D60);
-    g_PppCurrentHeapMgr = &D_01B00928;
-    _pppAllFreePObject(p);
-    return 1;
+    effect_debug_log(g_msg_s1_genko_close, g_effect_frame);
+    return FreePart(part);
 }

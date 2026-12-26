@@ -1,41 +1,41 @@
+/* Effect 09437 (Blitz Ace): the task of the scene. Every frame it runs the script and, unless the game is paused, the
+ * motions of the caster and the partner, and puts the caster and the ball at their places. When the script and the
+ * motion of the caster have both ended, it cleans up and ends itself. */
 #include "p8_motion.h"
 #include "effect_script.h"
 #include "common.h"
 
 #include "vector_ops.h"
 #include "ovl_resident.h"
-#include "externs.h"
-extern u8 *D_01B00CF4;
-extern EffectScript D_01B0A550;
-extern P8Motion D_01B0A5B0;
-extern P8Motion D_01B0A5D0;
+#include "scene.h"
+#include "ffx/types_shape.h"
+extern ShapeDrawWork g_shape_draw_work;
+extern EffectScript g_scene_script;
+extern P8Motion g_caster_motion_seq;
+extern P8Motion g_partner_motion_seq;
 
 extern void blitz_ace_cleanup(void);
-extern int effect_motion_seq_update(P8Motion *);
-extern void effect_task_free(void *);
-extern void shape_draw_work_reset(void);
-extern s32 effect_script_run(EffectScript *);
 
-void blitz_ace_script_task(void *a0)
+void blitz_ace_script_task(P8Task *task)
 {
-    u8 *s0 = D_01B0A5F0;
-    s32 s2;
-    s32 s1;
+    BlitzAceWork *work = g_scene_work;
+    s32 script_done;
+    s32 motion_done;
 
     shape_draw_work_reset();
-    D_01B00CF4 = D_01B0A5F8;
-    s2 = effect_script_run(&D_01B0A550);
+    g_shape_draw_work.draw.packet = g_shape_packet_buf;
+    script_done = effect_script_run(&g_scene_script);
     if (Sg_GetPause() != 0) {
         return;
     }
-    s1 = effect_motion_seq_update(&D_01B0A5B0);
-    effect_motion_seq_update(&D_01B0A5D0);
-    if (s2 == 0 || s1 == 0) {
-        copy_vec(s0 + 0x1B80, s0 + 0x1BA0);
-        copy_vec(s0 + 0x1BE0, s0 + 0x1C00);
+    motion_done = effect_motion_seq_update(&g_caster_motion_seq);
+    effect_motion_seq_update(&g_partner_motion_seq);
+    if (script_done == 0 || motion_done == 0) {
+        copy_vec(&work->casterMatrix.r[3], &work->casterPosition);
+        copy_vec(&work->ballMatrix.r[3], &work->ballPosition);
         return;
     }
-    *(s32 *)(s0 + 0x1F30) = 1;
+    work->finished = 1;
     blitz_ace_cleanup();
-    effect_task_free(a0);
+    effect_task_free(task);
 }

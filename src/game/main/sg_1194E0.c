@@ -1,4 +1,8 @@
 /* tu_026 0x1194e0-0x119f30: low; ~Sg (config/tu_map.tsv) */
+/* Free camera that circles around the player: the right stick turns it and a button steps through six distances. The
+ * main loop in sg_11A538.c calls Sg_CameraSetPlayer after the characters are calculated; it computes the position and
+ * passes it to the camera module (MsCameraSetRect in ms_1A56F8.c), which uses it only while no other camera is
+ * registered there. Also here: the settings of the screen matrix, and the clip matrix for character drawing. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -6,7 +10,7 @@
 #include "ffx/chr_gs_packet.h"
 #include "ffx/globals.h"
 
-U0Vec *Sg_GetLookVector(U0Vec *out)
+ChrVector *Sg_GetLookVector(ChrVector *out)
 {
     g_SgLookVector.x = g_SgCameraRef[0] - g_SgCameraPos[0];
     g_SgLookVector.y = g_SgCameraRef[1] - g_SgCameraPos[1];
@@ -72,7 +76,7 @@ extern s32 g_SgMouseCameraPitchStep;
 void Sg_CaptureEnable(void);
 int Sg_GetPlayerPos(float *);
 
-void Sg_CalcViewClipMatrix(float (*m)[4], s32 mode)
+void Sg_CalcViewClipMatrix(float (*m)[4], u64 mode)
 {
     float dpt;
     float near;
@@ -117,6 +121,11 @@ void Sg_SetMouseCameraEnable(s32 v)
     g_SgMouseCameraEnable = v;
 }
 
+/* mouse state at fixed addresses, like the clock at 0x2004A1C */
+extern s32 g_SgMouseButtons __asm__(PORT_SYMBOL("0x2004ABC"));
+extern float g_SgMouseMoveX __asm__(PORT_SYMBOL("0x2004AC0"));
+extern float g_SgMouseMoveY __asm__(PORT_SYMBOL("0x2004AC4"));
+
 void Sg_ControlMouseCamera(void)
 {
     float v0[4];
@@ -127,32 +136,17 @@ void Sg_ControlMouseCamera(void)
     if (g_SgMouseCameraEnable == 0) {
         return;
     }
-    {
-        u8 *b0 = (u8 *)EE_ADDR(0x2000000);
-        u8 *b1;
-        u8 *b2;
-        s32 btn;
-        btn = *(volatile s32 *)(b0 + 0x4ABC); /* DEBT(FAKE): keeps the load in place */
-        b1 = (u8 *)EE_ADDR(0x2000000);
-        b2 = (u8 *)EE_ADDR(0x2000000);
-        fx = *(float *)(b1 + 0x4AC0);
-        fy = *(float *)(b2 + 0x4AC4);
-        if (btn & 1) {
-            g_SgMouseCameraYawStep = (s32)((fx < 0.0f) ? (fx * -fx) : (fx * fx));
-            {
-                float t = *(volatile float *)(b2 + 0x4AC4); /* DEBT(FAKE): keeps the load in place */
-                g_SgMouseCameraPitchStep = (s32)((t < 0.0f) ? (t * -t) : (t * t));
-            }
-        }
-        {
-            s32 b = *(s32 *)(b0 + 0x4ABC);
-            if (b & 0x100) {
-                g_SgCameraDistanceTarget = g_SgCameraDistance = g_SgCameraDistance - (fy * g_SgCameraDistance) / 250.0f;
-                fy = 0.0f;
-            } else if (!(b & 0x10000)) {
-                return;
-            }
-        }
+    fx = g_SgMouseMoveX;
+    fy = g_SgMouseMoveY;
+    if (g_SgMouseButtons & 1) {
+        g_SgMouseCameraYawStep = ((g_SgMouseMoveX < 0.0f) ? (g_SgMouseMoveX * -g_SgMouseMoveX) : (g_SgMouseMoveX * g_SgMouseMoveX));
+        g_SgMouseCameraPitchStep = ((g_SgMouseMoveY < 0.0f) ? (g_SgMouseMoveY * -g_SgMouseMoveY) : (g_SgMouseMoveY * g_SgMouseMoveY));
+    }
+    if (g_SgMouseButtons & 0x100) {
+        g_SgCameraDistanceTarget = g_SgCameraDistance = g_SgCameraDistance - (fy * g_SgCameraDistance) / 250.0f;
+        fy = 0.0f;
+    } else if (!(g_SgMouseButtons & 0x10000)) {
+        return;
     }
     v0[0] = -(fx * g_SgCameraDistance) / 1000.0f;
     v0[1] = -(fy * g_SgCameraDistance) / 1000.0f;
@@ -268,10 +262,10 @@ void Sg_CameraSetPlayer(void)
     if (g_SgCameraDistance < 1.0f) {
         g_SgCameraDistance = 1.0f;
     }
-    v[1] = (float)func_002E8278((double)g_SgCameraAngle[0]);
-    c = (float)func_002E7B28((double)g_SgCameraAngle[0]);
-    v[0] = (float)(func_002E8278((double)g_SgCameraAngle[1]) * (double)c);
-    v[2] = (float)(func_002E7B28((double)g_SgCameraAngle[1]) * (double)c);
+    v[1] = (float)sin((double)g_SgCameraAngle[0]);
+    c = (float)cos((double)g_SgCameraAngle[0]);
+    v[0] = (float)(sin((double)g_SgCameraAngle[1]) * (double)c);
+    v[2] = (float)(cos((double)g_SgCameraAngle[1]) * (double)c);
     v[0] *= -g_SgCameraDistance;
     v[1] *= -g_SgCameraDistance;
     v[2] *= -g_SgCameraDistance;

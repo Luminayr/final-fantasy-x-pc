@@ -1,894 +1,436 @@
+/* Effect 09657 (Thor's Hammer, underwater version of 09208): scene task that steers the tasks for the caster motions, the
+ * camera and the lightning arcs. A charge builds up at bone 114 of the caster, then arcs run from there to the middle
+ * of the targets, and a strike, a blur and a white flash follow. After the flash all targets take the damage at once.
+ * In one battle scene the first target is moved by 80 units along z, until the strike is over. */
 #include "ffx/oef2.h"
-#include "effect_character.h"
-#include "particle_tracker.h"
-#include "model_light_fade.h"
-#include "blur_node.h"
-#include "color_transition.h"
-#include "character_node_init.h"
-#include "particle_node_init.h"
-#include "effect_resource_nodes.h"
-#include "scene_translation.h"
 #include "controller.h"
-#include "scene_animation_restart.h"
+#include "thors_hammer_steps.h"
+#include "ego_objects.h"
 #include "ovl_resident.h"
 #include "externs.h"
+#include "thors_hammer_particles.h"
 
 typedef struct {
-    u8 pad00[0x18];
-    u32 state;      /* 0x18 */
+    EgoTask task;
+    u32 state;                  /* 0x18 */
     u8 pad1C[0x0C];
-    s32 totalFrames;        /* 0x28 */
-    s32 stateFrames;        /* 0x2C */
-    float vec30[4]; /* 0x30 */
-    float vec40[4]; /* 0x40 */
-} ObjB4A0;
+    s32 totalFrames;            /* 0x28 */
+    s32 stateFrames;            /* 0x2C */
+    EgoFloat4 chrPos;           /* 0x30 position to restore */
+    EgoFloat4 groupCenter;      /* 0x40 the same of the target group */
+} ThorsHammerScene;
 
+/* Lightning along the arcs. */
 typedef struct {
-    void *p0;
-    ObjB4A0 *obj;
-} ArgB4A0;
+    EgoTask task;
+    u32 state;
+} ShortArcs;
 
-
-typedef BlurPositionNode Node30;
-
-extern struct Oef2Hdr *D_01B00848;
-extern s32 D_01B00850[2];
-extern ParticlePathTiming D_01B00860;
-extern ParticlePathTiming D_01B008B0;
-extern s32 D_01B00908;
-extern u8 D_01B00918;
-extern u8 D_01B00A30[];
-extern ComponentTransformNode D_01B00AC0;
-extern EgoNode D_01B00D20;
-extern ParticleNode D_01B00D40;
 struct Pool;
-extern struct Pool D_01B00D80;
-extern struct Pool D_01B01FE0;
-extern ParticleNode D_01B05130;
-extern ParticleNode D_01B05190;
-extern LinkedEffectNode D_01B051F0[2];
-extern ParticleTracker D_01B05290[2];
-extern SceneCharacterTransform D_01B06BF0;
-extern BlurNode D_01B06E50;
-extern ColorTransition D_01B06F50;
-extern EgoChr D_01B07010;
-extern SceneTranslation D_01B07150;
-extern u8 D_01B071A0[];
-extern Node30 D_01B07290[9];
-extern ComponentTransformNode D_01B077D0[6];
-extern AnimationNode D_01B08CD0[6];
-extern ResourceNode D_01B09B40[3];
-extern u8 D_01B09C20[];
-extern s32 D_01B09C38; /* State at D_01B09C20 + 0x18. */
-extern u8 D_01B1B400[];
-extern AnimationPrograms *D_01B1B42C;
 
-extern int MsSetChrPos(int, float *);
+extern struct Oef2Hdr *g_effect_oef2;
+extern s32 g_caster_part_bones[2];               /* bones of the hands */
+extern ParticlePathTiming g_main_arc_path_params;
+extern ParticlePathTiming g_extra_arc_path_params;
+extern s32 g_caster_id;                  /* battle id of the caster */
+extern u8 g_target_ids;
+extern EgoVec g_root_pos;               /* origin */
+extern EgoStdMat g_root_mat;            /* world */
+extern EgoNode g_effect_root;
+extern struct Pool g_main_arc_pool;
+extern struct Pool g_extra_arc_pool;
+extern ParticleNode g_main_arc;
+extern ParticleNode g_extra_arcs;
+extern LinkedEffectNode g_arc_targets[2];
+extern ParticleTracker g_arc_trackers[2];
+extern EgoBoneMat g_caster_bone_mat;
+extern BlurNode g_screen_blur;
+extern ColorTransition g_screen_flash;
+extern EgoChr g_summoner_ego_chr;
+extern SceneTranslation g_arc_origin_pos;
+extern SceneTranslation g_arc_waypoint_pos;
+extern EgoVec g_scene_vecs[10];           /* positions and scales */
+extern EgoIVec g_scene_rots[2];
+extern EgoStdMat g_scene_mats[8];
+extern EgoNdPart g_scene_parts[6];
+extern EgoSe g_scene_ses[3];
+extern ShortArcs g_arcs_task;
+extern struct HeapMgr g_particle_heap_mgr;
+extern EgoPartRes *g_particle_cfg;
+
+extern int MsSetChrPos(int, EgoFloat4 *);
 extern void MsEffectEndMotion(s32, s32);
 extern int MsGetSummonerNum(int);
 
-extern void thors_hammer_short_arcs_start(void *, void *, void *, void *, void *, void *);
+extern void thors_hammer_short_arcs_start(ShortArcs *, ParticleNode *, ParticleNode *, LinkedEffectNode *,
+                                          LinkedEffectNode *, ParticleTracker *);
 
-extern void EgoThLine_init(ParticleTrackerInit *);
-extern void func_01B0CE00(ParticleTracker **);
-extern void EgoThLine_detach(ParticleTracker **);
-extern void EgoThCst_init(ParticleNodeInit *);
-extern void func_01B0EB88(ParticleNode **);
-extern void func_01B0ED70(ParticleNode **);
-extern void EgoThTgt_init(LinkedEffectInit *);
-extern void func_01B0EE48(LinkedEffectNode **);
-extern void EgoThTgt_detach(LinkedEffectNode **);
-extern void EgdBlur2_init(BlurNodeInit *);
-extern void func_01B0F0A8(BlurNode **);
-extern void func_01B0F678(BlurNode **);
-extern void ego_color_scalar_fade_start(ColorAndScalarFade *);
-
-extern void EgoFlash_init(ColorTransitionInit *);
-extern void EgoFlash_start_fade_and_detach(ColorTransitionMessage *);
-typedef struct {
-    EgoChr *object;
-    s32 bone;
-    float *position;
-} BonePositionMessage_09657_01b0b4a0;
-
-extern void func_01B108E8(BonePositionMessage_09657_01b0b4a0 *);
-
-extern void func_01B10DF0(CharacterNodeInit *);
-extern void func_01B10E90(EgoChr **);
-extern void func_01B10F98(EgoChr **);
-extern void EgoBgVal_start_fade_with_threshold(LightFadeWithThreshold *);
-typedef struct {
-    Node30 *node;
-    void *parent;
-} ScaleNodeInit;
-
-extern void func_01B14848(ScaleNodeInit *);
-extern void func_01B14D18(SceneTranslationInit *);
-
-extern void func_01B16068(ComponentTransformInit *);
-extern void func_01B160B8(ComponentTransformNode **);
-typedef struct {
-    ComponentTransformNode *node;
-    u8 changed; /* Written by the callback before it visits the transform components. */
-    u8 value;
-} NodeValueMessage;
-
-extern void func_01B160F0(NodeValueMessage *);
-extern void func_01B16160(ComponentTransformNode **);
-extern void func_01B17920(TransformNodeInit *);
-
-extern void func_01B18798(ResourceCountdown *);
-extern void func_01B187D0(ResourceNodeInit *);
-extern void func_01B19040(AnimationNodeInit *);
-extern void func_01B19090(AnimationNode **);
-extern void EgoNdPart_free(AnimationNode **);
-
-typedef struct {
-    ComponentTransformNode *object;
-    EgoNode *parent;
-    ComponentTransformNode *componentData;
-    void *position;
-    void *rotation;
-    Node30 *scale;
-} TypedTransformInit;
-
-typedef struct {
-    ResourceNode *object;
-    EgoNode *parent;
-    ComponentTransformNode *source;
-    void *target;
-    struct Oef2Hdr *resource;
-    s32 index;
-} TypedResourceInit;
-
-typedef struct {
-    AnimationNode *object;
-    ParticleNode *parent;
-    ComponentTransformNode *transform;
-    AnimationPrograms *resource;
-    void *data;
-    s32 index;
-} TypedAnimationInit;
-
-typedef union {
-    BlurNodeInit blur;
-    ParticleTrackerInit trackerInit;
-    LinkedEffectInit linkedInit;
-    SceneTranslationInit positionInit;
-    ScaleNodeInit scaleInit;
-    ParticleNodeInit particle;
-    ComponentTransformInit transform;
-    struct {
-        void *p0;
-        void *p4;
-        void *p8;
-        void *pC;
-        void *p10;
-        void *p14;
-        void *p18;
-    } p;
-    CharacterNodeInit character;
-    BonePositionMessage_09657_01b0b4a0 bonePosition;
-    NodeValueMessage nodeValue;
-    ColorTransitionInit colorInit;
-    ColorTransitionMessage color;
-    ColorAndScalarFade colorFade;
-    LightFadeWithThreshold lightFade;
-    ResourceCountdown countdown;
-    ResourceNodeInit resource;
-    AnimationNodeInit animation;
-    TransformNodeInit nodeInit;
-    struct {
-        float v0[4];
-        float v10[4];
-    } v;
-} Msg50;
-
-void thors_hammer_uw_scene_task(ArgB4A0 *arg)
+void thors_hammer_uw_scene_task(EgoTaskCall *call)
 {
-    /* DEBT(TYPE): unpinned int locals change regalloc on pinned $2/$5 */
-    typedef union { u8 *p; u32 u; s32 i; } RegB4A0;
-    RegB4A0 r_v0;
-    u8 *r_v1;
-    u8 *r_a0;
-    RegB4A0 r_a1;
-    u8 *r_a2;
-    u8 *r_a3;
-    float r_f2;
-    /* DEBT(FAKE): Reserve the unused prefix before the shared message at retail sp+0x50. */
-    u8 pad00[0x50];
-    Msg50 m50;
-    AnimationNode *m70;
-    AnimationNode *m74;
-    AnimationNode *m78;
-    ComponentTransformNode *m7C;
-    ComponentTransformNode *m80;
-    AnimationNode *m84;
-    AnimationNode *m88;
-    AnimationNode *m8C;
-    BlurNode *m90;
-    BlurNode *m94;
-    AnimationNode *m98;
-    AnimationNode *m9C;
-    AnimationNode *mA0;
-    AnimationNode *mA4;
-    ParticleTracker *mA8;
-    ParticleTracker *mAC;
-    ParticleTracker *mB0;
-    ParticleTracker *mB4;
-    ParticleNode *mB8;
-    ParticleNode *mBC;
-    ParticleNode *mC0;
-    ParticleNode *mC4;
-    LinkedEffectNode *mC8;
-    LinkedEffectNode *mCC;
-    LinkedEffectNode *mD0;
-    LinkedEffectNode *mD4;
-    EgoChr *mD8;
-    EgoChr *mDC;
-    void *mE0;
-    ComponentTransformNode *p7e60 = &D_01B077D0[5];
-    Node30 *p7290 = &D_01B07290[0];
-    BlurNode *p6e50 = &D_01B06E50;
-    TargetGroup *targets = &D_01B05450;
-    struct Pool *p0d80 = &D_01B00D80;
-    Node30 *p7380 = p7290 + 5;
-    AnimationNode *p91d0 = &D_01B08CD0[5];
-    Node30 *p73e0 = p7290 + 7;
-    ObjB4A0 *s4 = arg->obj;
-    Node30 *p7320 = p7290 + 3;
-    Node30 *p73b0 = p7290 + 6;
-    u8 *p7770 = D_01B07770;
-    ComponentTransformNode *p77d0 = &D_01B077D0[0];
-    ColorTransition *p6f50 = &D_01B06F50;
-    ComponentTransformNode *p7bc0 = &D_01B077D0[3];
-    ComponentTransformNode *p7d10 = &D_01B077D0[4];
-    EgoChr *p7010 = &D_01B07010;
-    AnimationNode *p8cd0 = &D_01B08CD0[0];
-    ParticleNode *p5130 = &D_01B05130;
-    Node30 *p7410 = p7290 + 8;
-    AnimationNode *p8ed0 = &D_01B08CD0[2];
-    ParticleNode *p5190 = &D_01B05190;
-    struct Pool *p1fe0 = &D_01B01FE0;
-    u8 *p6e10 = D_01B06E10;
-    AnimationNode *p90d0 = &D_01B08CD0[4];
-    ParticleTracker *p5290 = &D_01B05290[0];
-    EgoChr *p70b0 = &D_01B070B0;
-    ModelLight *p6d50 = &D_01B06D50;
-    ComponentTransformNode *p7920 = &D_01B077D0[1];
-    Node30 *p72c0 = p7290 + 1;
-    SceneCharacterTransform *p6bf0 = &D_01B06BF0;
-    AnimationNode *p8fd0 = &D_01B08CD0[3];
-    SceneTranslation *p7150 = &D_01B07150;
-    ComponentTransformNode *p7a70 = &D_01B077D0[2];
-    LinkedEffectNode *p5240 = &D_01B051F0[1];
-    Node30 *p72f0 = p7290 + 2;
-    u8 *p71a0 = D_01B071A0;
-    ParticleTracker *p52d0 = &D_01B05290[1];
-    LinkedEffectNode *p51f0 = &D_01B051F0[0];
-    ParticlePathTiming *p0860 = &D_01B00860;
-    ParticlePathTiming *p08b0 = &D_01B008B0;
+    EgoFloat4 matrix[4]; /* DEBT(PADDING): nothing uses these 80 bytes; dark_ixion_summon_scene_task (09614) has the same two here */
+    EgoFloat4 position;
+    EgoStdMat *impactMat = &g_scene_mats[5];
+    EgoVec *chargeScale = &g_scene_vecs[0];
+    BlurNode *blur = &g_screen_blur;
+    TargetGroup *targets = &g_target_group;
+    struct Pool *pool = &g_main_arc_pool;
+    EgoVec *leftPos = &g_scene_vecs[5];
+    EgoNdPart *impactPart = &g_scene_parts[5];
+    EgoVec *handScale = &g_scene_vecs[7];
+    ThorsHammerScene *scene = call->context;
+    EgoVec *burstScale = &g_scene_vecs[3];
+    EgoVec *rightPos = &g_scene_vecs[6];
+    EgoIVec *casterRot = &g_scene_rots[0];
+    EgoStdMat *chargeMat = &g_scene_mats[0];
+    ColorTransition *flash = &g_screen_flash;
+    EgoStdMat *leftMat = &g_scene_mats[3];
+    EgoStdMat *rightMat = &g_scene_mats[4];
+    EgoChr *summoner = &g_summoner_ego_chr;
+    EgoNdPart *chargePart = &g_scene_parts[0];
+    ParticleNode *arc = &g_main_arc;
+    EgoVec *impactScale = &g_scene_vecs[8];
+    EgoNdPart *burstPart = &g_scene_parts[2];
+    ParticleNode *thinArcs = &g_extra_arcs;
+    struct Pool *thinPool = &g_extra_arc_pool;
+    EgoVec *groupPos = &g_target_group_pos;
+    EgoNdPart *rightPart = &g_scene_parts[4];
+    ParticleTracker *head = &g_arc_trackers[0];
+    EgoChr *caster = &g_caster_ego_chr;
+    ModelLight *light = &g_bg_light;
+    EgoStdMat *glowMat = &g_scene_mats[1];
+    EgoVec *glowScale = &g_scene_vecs[1];
+    EgoBoneMat *bone = &g_caster_bone_mat;
+    EgoNdPart *leftPart = &g_scene_parts[3];
+    SceneTranslation *hammerPos = &g_arc_origin_pos;
+    EgoStdMat *burstMat = &g_scene_mats[2];
+    LinkedEffectNode *lastTarget = &g_arc_targets[1];
+    EgoVec *burstPos = &g_scene_vecs[2];
+    SceneTranslation *bonePoint = &g_arc_waypoint_pos;
+    ParticleTracker *cameraHead = &g_arc_trackers[1];
+    LinkedEffectNode *firstTarget = &g_arc_targets[0];
+    ParticlePathTiming *timing = &g_main_arc_path_params;
+    ParticlePathTiming *thinTiming = &g_extra_arc_path_params;
 
 retry:
-    switch (s4->state) {
-        case 0:
-            if (MsGetSummonerNum(D_01B00908) == 0xFF) {
-                Msg50 *m = &m50;
-                m->character.parent = D_01B00D00;
-                m->character.characterId = 1;
-                m50.character.object = p7010;
-                m50.character.flags = 0;
-                func_01B10DF0(&m->character);
-            } else {
-                s32 v = MsGetSummonerNum(D_01B00908);
-                Msg50 *m = &m50;
-                m->character.parent = D_01B00D00;
-                m50.character.characterId = v;
-                m50.character.flags = 0;
-                m50.character.object = p7010;
-                func_01B10DF0(&m->character);
-            }
-            {
-                Msg50 *m = &m50;
-                m50.v.v10[0] = 0.0f;
-                m50.v.v10[1] = 0.0f;
-                m50.v.v10[2] = 0.0f;
-                m50.v.v10[3] = 0.0f;
-                MsGetChrPos(D_01B00918, s4->vec30);
-                sceVu0CopyVector(s4->vec40, &targets->center.v);
-                if (MsGetBattleScene() == 0x01590000) {
-                    m50.v.v10[2] += 80.0f;
-                    sceVu0AddVector(m->v.v0, s4->vec30, m50.v.v10);
-                    MsSetChrPos(D_01B00918, m->v.v0);
-                    sceVu0AddVector(&targets->center.v, &targets->center.v, m50.v.v10);
-                }
-            }
-            s4->state = 10;
-            /* fallthrough */
-        case 10: {
-            Msg50 *m = &m50;
-            m->nodeInit.position = D_01B00A30;
-            m->nodeInit.parent = &D_01B00D20;
-            m->nodeInit.scale = D_01B00A60;
-            m50.nodeInit.object = &p6bf0->node;
-            m50.nodeInit.rotation = p7770;
-            func_01B17920(&m->nodeInit);
-            {
-                SceneTranslationInit *tr = &m50.positionInit;
-                p6bf0->character = p70b0->chr;
-                tr->parent = &D_01B00D20;
-                p6bf0->joint = 114;
-                m50.positionInit.object = p7150;
-                m50.positionInit.source = &p6bf0->node;
-                func_01B14D18(&m->positionInit);
-            }
-            {
-                LinkedEffectInit *message = &m50.linkedInit;
-                p7150->translation[0] = -0.25f;
-                message->parent = D_01B00D00;
-                m->linkedInit.node = p51f0;
-                p7150->translation[1] = 4.0f;
-                m50.linkedInit.source = p6e10;
-                p7150->translation[2] = -0.1f;
-                m50.linkedInit.link = 0;
-                EgoThTgt_init(message);
-            }
-            m->linkedInit.parent = D_01B00D00;
-            m->linkedInit.node = p5240;
-            m50.linkedInit.source = p71a0;
-            m50.linkedInit.link = p51f0;
-            EgoThTgt_init(&m->linkedInit);
-            KeThResHd_Init(p0d80, 1, 96);
-            KeThResHd_Init(p1fe0, 4, 64);
+    switch (scene->state) {
+    case THOR_SCENE_START:
+        if (MsGetSummonerNum(g_caster_id) == 0xFF) {
+            ego_chr_init(summoner, &g_scene_root, 1, 0);
+        } else {
+            ego_chr_init(summoner, &g_scene_root, MsGetSummonerNum(g_caster_id), 0);
+        }
+        {
+            EgoFloat4 pos;
+            EgoFloat4 offset;
 
-            m->particle.node = p5130;
-            m50.particle.p4C = p5240;
-            m->particle.parent = &D_01B00D40;
-            m50.particle.p44 = p7150;
-            m50.particle.pool = p0d80;
-            m50.particle.p40 = p0860;
-            m50.particle.p48 = p6bf0;
-            EgoThCst_init(&m->particle);
+            offset.x = 0.0f;
+            offset.y = 0.0f;
+            offset.z = 0.0f;
+            offset.w = 0.0f;
+            MsGetChrPos(g_target_ids, &scene->chrPos.x);
+            sceVu0CopyVector(&scene->groupCenter, &targets->center.v);
+            if (MsGetBattleScene() == 0x01590000) {
+                offset.z += 80.0f;
+                sceVu0AddVector(&pos, &scene->chrPos, &offset);
+                MsSetChrPos(g_target_ids, &pos);
+                sceVu0AddVector(&targets->center.v, &targets->center.v, &offset);
+            }
+        }
+        scene->state = THOR_SCENE_SETUP_ARCS;
+        /* fallthrough */
+    case THOR_SCENE_SETUP_ARCS:
+        ego_bone_mat_init(bone, &g_precam_scene_root, &g_root_pos, casterRot, &g_ego_unit_scale);
+        bone->chr = caster->chr;
+        bone->bone = THOR_HAMMER_BONE;
+        ego_rt_pos2_init(hammerPos, &g_precam_scene_root, &bone->base);
+        hammerPos->translation[0] = -0.25f;
+        hammerPos->translation[1] = 4.0f;
+        hammerPos->translation[2] = -0.1f;
+        ego_th_tgt_init(firstTarget, &g_scene_root, groupPos, 0);
+        ego_th_tgt_init(lastTarget, &g_scene_root, &bonePoint->node, firstTarget);
+        KeThResHd_Init(pool, 1, 96);
+        KeThResHd_Init(thinPool, 4, 64);
+        ego_th_cst_init(arc, &g_effect_root, lastTarget, &hammerPos->node, pool, timing, bone);
+        ego_th_cst_init(thinArcs, &g_effect_root, lastTarget, &hammerPos->node, thinPool, thinTiming, bone);
+        ego_th_line_init(head, &g_effect_root, arc);
+        ego_th_line_init(cameraHead, &g_effect_root, arc);
+        thors_hammer_short_arcs_start(&g_arcs_task, arc, thinArcs, firstTarget, lastTarget, head);
+        scene->stateFrames = 0;
+        scene->state++;
+        /* fallthrough */
+    case THOR_SCENE_SETUP_CHARGE:
+        ego_vec_init(chargeScale, &g_scene_root);
+        chargeScale->v.x = 1.0f;
+        chargeScale->v.y = 1.0f;
+        chargeScale->v.z = 1.0f;
+        chargeScale->v.w = 0.080000006f;
+        ego_std_mat_init(chargeMat, &g_scene_root, &g_root_mat, &hammerPos->node, casterRot, chargeScale);
+        scene->state++;
+        /* fallthrough */
+    case THOR_SCENE_SETUP_RIGHT_HAND:
+        ego_vec_init(handScale, &g_scene_root);
+        handScale->v.x = 1.0f;
+        handScale->v.y = 1.0f;
+        handScale->v.z = 1.0f;
+        handScale->v.w = 0.05f;
+        ego_vec_init(rightPos, &g_scene_root);
+        ego_chr_get_bone_pos(caster, g_caster_part_bones[1], &rightPos->v);
+        rightPos->v.w = 1.0f;
+        ego_std_mat_init(rightMat, &g_scene_root, &g_root_mat, rightPos, casterRot, handScale);
+        scene->state++;
+        /* fallthrough */
+    case THOR_SCENE_SETUP_LEFT_HAND:
+        ego_vec_init(leftPos, &g_scene_root);
+        ego_chr_get_bone_pos(caster, g_caster_part_bones[0], &leftPos->v);
+        leftPos->v.w = 1.0f;
+        ego_std_mat_init(leftMat, &g_scene_root, &g_root_mat, leftPos, casterRot, handScale);
+        scene->state = THOR_SCENE_GLOW;
+        goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-            m->particle.parent = &D_01B00D40;
-            m50.particle.node = p5190;
-            m50.particle.p4C = p5240;
-            m50.particle.p44 = p7150;
-            m50.particle.pool = p1fe0;
-            m50.particle.p40 = p08b0;
-            m50.particle.p48 = p6bf0;
+    case THOR_SCENE_GLOW:
+        scene->stateFrames = 0;
+        scene->state = 21;
+        /* fallthrough */
+    case 21:
+        scene->state++;
+        /* fallthrough */
+    case THOR_SCENE_SETUP_GLOW:
+        ego_vec_init(glowScale, &g_scene_root);
+        glowScale->v.x = 1.0f;
+        glowScale->v.y = 1.0f;
+        glowScale->v.z = 1.0f;
+        glowScale->v.w = 0.03f;
+        ego_std_mat_init(glowMat, &g_scene_root, &g_root_mat, &hammerPos->node, casterRot, glowScale);
+        scene->stateFrames = 0;
+        scene->state++;
+        /* fallthrough */
+    case 23:
+        scene->state++;
+        /* fallthrough */
+    case 24:
+        scene->state = THOR_SCENE_BURST;
+        goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-            EgoThCst_init(&m->particle);
-            m->trackerInit.parent = &D_01B00D40;
-            m->trackerInit.node = p5290;
-            m50.trackerInit.particle = p5130;
-            EgoThLine_init(&m->trackerInit);
-            m->trackerInit.parent = &D_01B00D40;
-            m->trackerInit.node = p52d0;
-            m50.trackerInit.particle = p5130;
+    case THOR_SCENE_BURST:
+        scene->stateFrames = 0;
+        scene->state = 31;
+        /* fallthrough */
+    case 31:
+        scene->stateFrames = 0;
+        scene->state++;
+        /* fallthrough */
+    case THOR_SCENE_START_BURST:
+        ego_flash_init(flash, &g_effect_root);
+        flash->current.r = flash->current.g = flash->current.b = 255.0f;
+        flash->current.a = 128.0f;
+        flash->target.r = flash->target.g = flash->target.b = 255.0f;
+        flash->target.a = 0.0f;
+        ego_vec_init(burstPos, &g_scene_root);
+        sceVu0CopyVector(&burstPos->v, &hammerPos->node.v);
+        ego_vec_init(burstScale, &g_scene_root);
+        burstScale->v.x = 1.0f;
+        burstScale->v.y = 1.0f;
+        burstScale->v.z = 1.0f;
+        burstScale->v.w = 0.048f;
+        ego_std_mat_init(burstMat, &g_scene_root, &g_root_mat, &hammerPos->node, casterRot, burstScale);
+        ego_part_init(burstPart, &g_effect_root, burstMat, g_particle_cfg, &g_particle_heap_mgr,
+                      THOR_PARTICLE_CHARGE_BURST);
+        g_arcs_task.state = 10;
+        handScale->v.x = 1.0f;
+        handScale->v.y = 1.0f;
+        handScale->v.z = 1.0f;
+        handScale->v.w = 0.4f;
+        leftMat->n0 = &hammerPos->node;
+        scene->stateFrames = 0;
+        scene->state++;
+        /* fallthrough */
+    case 33:
+        scene->state = THOR_SCENE_BALL;
+        goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-            EgoThLine_init(&m->trackerInit);
-            thors_hammer_short_arcs_start(D_01B09C20, p5130, p5190, p51f0, p5240, p5290);
-            s4->stateFrames = 0;
-            s4->state++;
-            /* fallthrough */
+    case THOR_SCENE_BALL:
+        ego_vec_init(impactScale, &g_scene_root);
+        impactScale->v.x = 1.0f;
+        impactScale->v.y = 1.0f;
+        impactScale->v.z = 1.0f;
+        impactScale->v.w = 0.12f;
+        ego_std_mat_init(impactMat, &g_scene_root, &g_root_mat, groupPos, casterRot, impactScale);
+        ego_std_mat_visit(impactMat, 0xFF);
+        ego_part_init(impactPart, &g_effect_root, impactMat, g_particle_cfg, &g_particle_heap_mgr,
+                      THOR_PARTICLE_BALL);
+        g_caster_task.state = THOR_CASTER_KEEP_MOTION;
+        scene->stateFrames = 0;
+        scene->state++;
+        /* fallthrough */
+    case 41:
+        scene->state++;
+        /* fallthrough */
+    case 42:
+        scene->state++;
+        /* fallthrough */
+    case THOR_SCENE_TURN_TARGETS:
+        scene->stateFrames = 0;
+        scene->state++;
+        /* fallthrough */
+    case 44:
+        scene->state = THOR_SCENE_CHARGE;
+        goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
+
+    case THOR_SCENE_CHARGE:
+        scene->state = THOR_SCENE_START_CHARGE;
+        /* fallthrough */
+    case THOR_SCENE_START_CHARGE:
+        TkSetVibrateStream(7, 1, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
+        chargeScale->v.x = 1.0f;
+        chargeScale->v.y = 1.0f;
+        chargeScale->v.z = 1.0f;
+        chargeScale->v.w = 0.0385f;
+        ego_part_init(chargePart, &g_effect_root, chargeMat, g_particle_cfg, &g_particle_heap_mgr,
+                      THOR_PARTICLE_CHARGE);
+        ego_se_init(&g_scene_ses[0], &g_scene_root, &g_root_mat, &hammerPos->node, g_effect_oef2, THOR_SE_CHARGE);
+        ego_se_start(&g_scene_ses[0], 0);
+        scene->stateFrames = 0;
+        scene->state++;
+        break;
+    case THOR_SCENE_CHARGE_WAITS:
+        if (burstScale->v.w > 0.03f) {
+            burstScale->v.w -= 0.001f;
         }
-        case 11: {
-            Msg50 *m = &m50;
-            m50.scaleInit.node = p7290;
-            m->scaleInit.parent = D_01B00D00;
-            func_01B14848(&m->scaleInit);
-            m->transform.parent = D_01B00D00;
-            m->transform.object = p77d0;
-            m->transform.componentData = &D_01B00AC0;
-            p7290->v.x = 1.0f;
-            p7290->v.y = 1.0f;
-            m50.transform.position = p7150;
-            p7290->v.w = 0.080000006f;
-            m50.transform.rotation = p7770;
-            m50.transform.scale = p7290;
-            p7290->v.z = 1.0f;
-            func_01B16068(&m->transform);
-            s4->state++;
-            /* fallthrough */
+        if (scene->stateFrames >= 67) {
+            g_caster_task.state = THOR_CASTER_PLAY_BD;
+            g_arcs_task.state = THOR_ARCS_RELEASE;
+            g_camera_task.state = THOR_CAMERA_FOLLOW_LIGHTNING;
+            handScale->v.x = 1.0f;
+            handScale->v.y = 1.0f;
+            handScale->v.z = 1.0f;
+            handScale->v.w = 0.044999998f;
+            rightMat->n0 = (EgoVec *)head;
+            ego_part_stop(rightPart);
+            ego_part_init(rightPart, &g_effect_root, rightMat, g_particle_cfg, &g_particle_heap_mgr,
+                          THOR_PARTICLE_LIGHTNING_HEAD);
+            ego_se_init(&g_scene_ses[2], &g_scene_root, &g_root_mat, (EgoVec *)head, g_effect_oef2, THOR_SE_LIGHTNING);
+            ego_se_start(&g_scene_ses[2], 0);
+            scene->state++;
         }
-        case 12: {
-            Msg50 *m = &m50;
-            ComponentTransformInit *transform = &m50.transform;
-            m50.scaleInit.node = p73e0;
-            m->scaleInit.parent = D_01B00D00;
-            func_01B14848(&m->scaleInit);
-            m->scaleInit.parent = D_01B00D00;
-            p73e0->v.w = 0.05f;
-            p73e0->v.x = 1.0f;
-            p73e0->v.y = 1.0f;
-            p73e0->v.z = 1.0f;
-            m50.scaleInit.node = p73b0;
-            func_01B14848(&m->scaleInit);
-            m->bonePosition.object = p70b0;
-            m50.bonePosition.bone = D_01B00850[1];
-            m50.bonePosition.position = &p73b0->v.x;
-            func_01B108E8(&m->bonePosition);
-            {
-                TypedTransformInit *xf = (TypedTransformInit *)m;
-                xf->parent = (EgoNode *)D_01B00D00;
-                ((TypedTransformInit *)&m50)->object = p7d10;
-                p73b0->v.w = 1.0f;
-                xf->componentData = &D_01B00AC0;
-                ((TypedTransformInit *)&m50)->position = p73b0;
-                ((TypedTransformInit *)&m50)->rotation = p7770;
-                ((TypedTransformInit *)&m50)->scale = p73e0;
-                func_01B16068((ComponentTransformInit *)xf);
-            }
-            s4->state++;
-            /* fallthrough */
+        break;
+    case THOR_SCENE_LIGHTNING_RUNS:
+        if (head->flags & 1) {
+            ego_part_free(rightPart);
+            ego_part_stop(rightPart);
+            ego_std_mat_detach(rightMat);
+            ego_std_mat_free(rightMat);
+            scene->state = THOR_SCENE_STRIKE;
+            goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
-        case 13: {
-            Msg50 *m = &m50;
-            ComponentTransformInit *transform = &m50.transform;
-            m50.scaleInit.node = p7380;
-            m->scaleInit.parent = D_01B00D00;
-            func_01B14848(&m->scaleInit);
-            m50.bonePosition.bone = D_01B00850[0];
-            m->bonePosition.object = p70b0;
-            m50.bonePosition.position = &p7380->v.x;
-            func_01B108E8(&m->bonePosition);
-            {
-                TypedTransformInit *xf = (TypedTransformInit *)m;
-                xf->parent = (EgoNode *)D_01B00D00;
-                ((TypedTransformInit *)&m50)->object = p7bc0;
-                p7380->v.w = 1.0f;
-                xf->componentData = &D_01B00AC0;
-                ((TypedTransformInit *)&m50)->position = p7380;
-                ((TypedTransformInit *)&m50)->rotation = p7770;
-                ((TypedTransformInit *)&m50)->scale = p73e0;
-                func_01B16068((ComponentTransformInit *)xf);
-            }
-            s4->state = 20;
-            goto retry; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
+        break;
+
+    case THOR_SCENE_STRIKE:
+        scene->state = THOR_SCENE_START_STRIKE;
+        /* fallthrough */
+    case THOR_SCENE_START_STRIKE:
+        handScale->v.x = 1.0f;
+        handScale->v.y = 1.0f;
+        handScale->v.z = 1.0f;
+        handScale->v.w = 0.28f;
+        sceVu0CopyVector(&leftPos->v, head->position);
+        leftMat->n0 = leftPos;
+        ego_part_stop(leftPart);
+        ego_part_init(leftPart, &g_effect_root, leftMat, g_particle_cfg, &g_particle_heap_mgr, THOR_PARTICLE_STRIKE);
+        ego_se_init(&g_scene_ses[1], &g_scene_root, leftMat, &g_root_pos, g_effect_oef2, THOR_SE_STRIKE);
+        ego_se_start(&g_scene_ses[1], 0);
+        scene->stateFrames = 0;
+        scene->state++;
+        break;
+    case THOR_SCENE_STRIKE_BLUR:
+        if (scene->stateFrames >= 8) {
+            ego_blur_init(blur, &g_effect_root, leftPos, &g_root_mat);
+            initBlurFade(blur);
+            ego_blur_start_fade(blur, 0, 1.0f / 29.0f, 1.0f / 29.0f);
+            scene->stateFrames = 0;
+            scene->state++;
         }
-        case 20:
-            s4->stateFrames = 0;
-            s4->state = 21;
-            /* fallthrough */
-        case 21:
-            s4->state++;
-            /* fallthrough */
-        case 22: {
-            Msg50 *m = &m50;
-            m50.scaleInit.node = p72c0;
-            m->scaleInit.parent = D_01B00D00;
-            func_01B14848(&m->scaleInit);
-            {
-                ComponentTransformNode *component = &D_01B00AC0;
-                m->transform.parent = D_01B00D00;
-                m50.transform.object = p7920;
-                m->transform.componentData = component;
-                p72c0->v.x = 1.0f;
-                p72c0->v.y = 1.0f;
-                p72c0->v.z = 1.0f;
-                p72c0->v.w = 0.03f;
-                m50.transform.position = p7150;
-                m50.transform.rotation = p7770;
-                m50.transform.scale = p72c0;
-            }
-            func_01B16068(&m->transform);
-            s4->stateFrames = 0;
-            s4->state++;
-            /* fallthrough */
+        /* fallthrough */
+    case THOR_SCENE_STRIKE_FLASH:
+        if (scene->stateFrames >= 30) {
+            flash->current.r = flash->current.g = flash->current.b = 255.0f;
+            flash->current.a = 0.0f;
+            flash->target.r = flash->target.g = flash->target.b = 255.0f;
+            flash->target.a = 128.0f;
+            ego_flash_start_fade_and_detach(flash, 1.0f / 30.0f, 1);
+            scene->state++;
         }
-        case 23:
-            s4->state++;
-            /* fallthrough */
-        case 24:
-            s4->state = 30;
-            goto retry; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
-        case 30:
-            s4->state = 31;
-            s4->stateFrames = 0;
-            /* fallthrough */
-        case 31:
-            s4->stateFrames = 0;
-            s4->state++;
-            /* fallthrough */
-        case 32: {
-            Msg50 *m = &m50;
-            m->colorInit.transition = p6f50;
-            m->colorInit.parent = (EgoNode *)&D_01B00D40;
-            EgoFlash_init(&m->colorInit);
-            p6f50->current.a = 128.0f;
-            p6f50->current.b = 255.0f;
-            ((ScaleNodeInit *)m)->parent = D_01B00D00;
-            p6f50->current.g = 255.0f;
-            p6f50->current.r = 255.0f;
-            p6f50->target.b = 255.0f;
-            p6f50->target.g = 255.0f;
-            p6f50->target.a = 0.0f;
-            ((ScaleNodeInit *)&m50)->node = p72f0;
-            p6f50->target.r = 255.0f;
-            func_01B14848(&m->scaleInit);
-            sceVu0CopyVector(&p72f0->v.x, &p7150->node.v);
-            m->scaleInit.parent = D_01B00D00;
-            m->scaleInit.node = p7320;
-            func_01B14848(&m->scaleInit);
-            {
-                TypedTransformInit *xf = (TypedTransformInit *)m;
-                xf->parent = (EgoNode *)D_01B00D00;
-                ((TypedTransformInit *)&m50)->object = p7a70;
-                xf->componentData = &D_01B00AC0;
-                p7320->v.x = 1.0f;
-                p7320->v.y = 1.0f;
-                p7320->v.z = 1.0f;
-                p7320->v.w = 0.048f;
-                ((TypedTransformInit *)&m50)->position = p7150;
-                ((TypedTransformInit *)&m50)->rotation = p7770;
-                ((TypedTransformInit *)&m50)->scale = p7320;
-                func_01B16068((ComponentTransformInit *)xf);
-            }
-            {
-                AnimationNodeInit *message = &m50.animation;
-                r_a1.p = (u8 *)D_01B1B42C;
-                r_v0.p = D_01B1B400;
-                *(ParticleNode *volatile *)&message->parent = &D_01B00D40;
-                r_a3 = (u8 *)&D_01B077D0[2];
-                message->index = 10;
-                m50.animation.resource = (AnimationPrograms *)r_a1.p;
-                r_a0 = (u8 *)message;
-                r_a1.p = (u8 *)EE_ADDR(0x01B10000);
-                message->data = r_v0.p;
-                r_a1.p += -28976;
-                m50.animation.transform = (ComponentTransformNode *)r_a3;
-                m50.animation.object = (AnimationNode *)r_a1.p;
-                func_01B19040((AnimationNodeInit *)r_a0);
-            }
-            {
-                float w = 0.4f;
-                SceneTranslation *pos;
-                (*(volatile s32 *)&D_01B09C38) = 10; /* DEBT(FAKE): volatile cast steers store order */
-                pos = p7150;
-                (*(volatile float *)&p73e0->v.z) = 1.0f; /* DEBT(FAKE): volatile cast steers store order */
-                r_v0.u = s4->state;
-                (p73e0->v.w) = w;
-                r_v0.u++;
-                (*(volatile float *)&p73e0->v.x) = 1.0f; /* DEBT(FAKE): volatile cast steers store order */
-                s4->state = r_v0.u;
-                r_v0.p = (u8 *)EE_ADDR(0x01B00000);
-                (*(volatile float *)&p73e0->v.y) = 1.0f; /* DEBT(FAKE): volatile cast steers store order */
-                r_v0.p += 0x7BC0;
-                (*(volatile s32 *)&s4->stateFrames) = 0; /* DEBT(FAKE): volatile cast steers store order */
-                *(void *volatile *)&((ComponentTransformNode *)r_v0.p)->position = pos;
-            }
-            /* fallthrough */
+        break;
+    case THOR_SCENE_STRIKE_ENDS:
+        if (scene->stateFrames >= 58) {
+            MsSetChrPos(g_target_ids, &scene->chrPos);
+            sceVu0CopyVector(&targets->center.v, &scene->groupCenter);
+            ego_part_free(burstPart);
+            ego_part_stop(burstPart);
+            scene->state = THOR_SCENE_SHOW_TARGETS;
+            goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
-        case 33:
-            s4->state = 40;
-            goto retry; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
-        case 40: {
-            Msg50 *m = &m50;
-            m50.scaleInit.node = p7410;
-            m->scaleInit.parent = D_01B00D00;
-            func_01B14848(&m->scaleInit);
-            {
-                TypedTransformInit *xf = (TypedTransformInit *)m;
-                ((TypedTransformInit *)&m50)->object = p7e60;
-                xf->componentData = &D_01B00AC0;
-                p7410->v.x = 1.0f;
-                p7410->v.y = 1.0f;
-                p7410->v.z = 1.0f;
-                p7410->v.w = 0.12f;
-                xf->parent = (EgoNode *)D_01B00D00;
-                ((TypedTransformInit *)&m50)->position = p6e10;
-                ((TypedTransformInit *)&m50)->rotation = p7770;
-                ((TypedTransformInit *)&m50)->scale = p7410;
-                func_01B16068((ComponentTransformInit *)xf);
-            }
-            m->nodeValue.node = p7e60;
-            m50.nodeValue.value = 0xFF;
-            func_01B160F0(&m->nodeValue);
-            {
-                AnimationNodeInit *message = &m50.animation;
-                r_a0 = (u8 *)EE_ADDR(0x01B20000);
-                r_a2 = *(void *volatile *)(r_a0 - 19412); /* DEBT(FAKE): volatile read steers load order */
-                message->parent = &D_01B00D40;
-                r_a1.i = 3;
-                *(void *volatile *)&m50.animation.resource = r_a2;
-                r_v1 = (u8 *)EE_ADDR(0x01B20000);
-                message->index = r_a1.i;
-                r_v1 += -19456;
-                r_a1.p = (u8 *)EE_ADDR(0x01B10000);
-                r_a3 = (u8 *)EE_ADDR(0x01B00000);
-                message->data = r_v1;
-                r_a1.p += -28208;
-                r_a3 += 0x7E60;
-                r_a0 = (u8 *)message;
-                *(void *volatile *)&m50.animation.object = r_a1.p;
-                m50.animation.transform = (ComponentTransformNode *)r_a3;
-                func_01B19040((AnimationNodeInit *)r_a0);
-            }
-            D_01B09BE8.state = 50;
-            s4->stateFrames = 0;
-            s4->state++;
-            /* fallthrough */
+        break;
+
+    case THOR_SCENE_SHOW_TARGETS:
+        MsEffectEndMotion(caster->id, 0);
+        g_camera_task.state = THOR_CAMERA_TARGETS;
+        scene->stateFrames = 0;
+        scene->state++;
+        break;
+    case THOR_SCENE_FREE_ARCS:
+        if (scene->stateFrames > 0) {
+            ego_node_detach(&blur->node);
+            ego_node_free(&blur->node);
+            ego_part_free(impactPart);
+            ego_part_stop(impactPart);
+            ego_part_free(leftPart);
+            ego_part_stop(leftPart);
+            ego_th_line_detach(head);
+            ego_th_line_free(head);
+            ego_th_line_detach(cameraHead);
+            ego_th_line_free(cameraHead);
+            ego_th_cst_detach(arc);
+            ego_th_cst_free(arc);
+            ego_th_cst_detach(thinArcs);
+            ego_th_cst_free(thinArcs);
+            ego_th_tgt_detach(firstTarget);
+            ego_th_tgt_free(firstTarget);
+            ego_th_tgt_detach(lastTarget);
+            ego_th_tgt_free(lastTarget);
+            scene->state++;
         }
-        case 41:
-            s4->state++;
-            /* fallthrough */
-        case 42:
-            s4->state++;
-            /* fallthrough */
-        case 43:
-            s4->stateFrames = 0;
-            s4->state++;
-            /* fallthrough */
-        case 44:
-            s4->state = 50;
-            goto retry; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
-        case 50:
-            s4->state = 51;
-            /* fallthrough */
-        case 51: {
-            TkSetVibrateStream(7, 1, op_oef2_a_get(D_01B00848, 5, 0));
-            p7290->v.x = 1.0f;
-            p7290->v.y = 1.0f;
-            p7290->v.z = 1.0f;
-            {
-                Msg50 *m = &m50;
-                ResourceNode *restartNode;
-                {
-                    AnimationNodeInit *message = &m50.animation;
-                    prepareProgram4(&m50.animation, message, p8cd0, p77d0,
-                                    D_01B1B42C, D_01B1B400, &D_01B00D40);
-                    p7290->v.w = 0.0385f;
-                    func_01B19040(message);
-                }
-                {
-                    TypedResourceInit *res = (TypedResourceInit *)m;
-                    struct Oef2Hdr *header = D_01B00848;
-                    restartNode = &D_01B09B40[0];
-                    res->parent = (EgoNode *)D_01B00D00;
-                    res->source = &D_01B00AC0;
-                    ((TypedResourceInit *)&m50)->target = p7150;
-                    ((TypedResourceInit *)&m50)->resource = header;
-                    res->index = 2;
-                    ((TypedResourceInit *)&m50)->object = restartNode;
-                    func_01B187D0((ResourceNodeInit *)res);
-                }
-                m50.countdown.object = restartNode;
-                m50.countdown.frames = 0;
-                func_01B18798(&m50.countdown);
-            }
-            s4->stateFrames = 0;
-            s4->state++;
-            break;
+        break;
+    case THOR_SCENE_FLASH_FADES:
+        if (scene->stateFrames >= 2) {
+            flash->current.r = flash->current.g = flash->current.b = 255.0f;
+            flash->current.a = 128.0f;
+            flash->target.r = flash->target.g = flash->target.b = 255.0f;
+            flash->target.a = 0.0f;
+            ego_flash_start_fade_and_detach(flash, 0.1f, 1);
+            MsSetDamage(g_caster_id, -5, 0);
+            light->factors[0] = light->factors[1] = light->factors[2] = light->factors[3] = 1.0f;
+            light->color[0] = light->color[1] = light->color[2] = 1.0f;
+            ego_bg_val_start_fade_with_threshold(light, 0, 0.02f, 1.0f);
+            scene->state++;
         }
-        case 52: {
-            if (p7320->v.w > 0.03f) {
-                p7320->v.w -= 0.001f;
-            }
-            if (s4->stateFrames >= 67) {
-                D_01B09BE8.state = 60;
-                D_01B09C38 = 30;
-                p73e0->v.x = 1.0f;
-                D_01B09C68.state = 400;
-                p73e0->v.y = 1.0f;
-                p7d10->position = p5290;
-                p73e0->v.z = 1.0f;
-                p73e0->v.w = 0.044999998f;
-                m70 = p90d0;
-                func_01B19090(&m70);
-                {
-                    AnimationNodeInit *message = &m50.animation;
-                    prepareRestart(&m50.animation, message, p90d0, p7d10,
-                                   D_01B1B42C, D_01B1B400, &D_01B00D40, 6);
-                    func_01B19040(message);
-                }
-                {
-                    Msg50 *m = &m50;
-                    TypedResourceInit *res = (TypedResourceInit *)m;
-                    ResourceNode *node = &D_01B09B40[2];
-                    res->parent = (EgoNode *)D_01B00D00;
-                    res->source = &D_01B00AC0;
-                    ((TypedResourceInit *)&m50)->target = p5290;
-                    ((TypedResourceInit *)&m50)->resource = D_01B00848;
-                    res->index = 5;
-                    ((TypedResourceInit *)&m50)->object = node;
-                    func_01B187D0((ResourceNodeInit *)res);
-                }
-                m50.countdown.object = &D_01B09B40[2];
-                m50.countdown.frames = 0;
-                func_01B18798(&m50.countdown);
-                s4->state++;
-            }
-            break;
+        break;
+    case THOR_SCENE_UW_WAIT_END:
+        if (scene->stateFrames >= 50) {
+            scene->state = THOR_SCENE_END;
+            goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
-        case 53:
-            if (p5290->flags & 1) {
-                m74 = p90d0;
-                EgoNdPart_free(&m74);
-                m78 = p90d0;
-                func_01B19090(&m78);
-                m7C = p7d10;
-                func_01B16160(&m7C);
-                m80 = p7d10;
-                func_01B160B8(&m80);
-                s4->state = 60;
-                goto retry; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
-            }
-            break;
-        case 60:
-            s4->state = 61;
-            /* fallthrough */
-        case 61: {
-            p73e0->v.w = 0.28f;
-            p73e0->v.x = 1.0f;
-            p73e0->v.y = 1.0f;
-            p73e0->v.z = 1.0f;
-            sceVu0CopyVector(&p7380->v.x, p5290->position);
-            p7bc0->position = p7380;
-            m84 = p8fd0;
-            func_01B19090(&m84);
-            {
-                Msg50 *m = &m50;
-                {
-                    TypedAnimationInit *an = (TypedAnimationInit *)m;
-                    ((TypedAnimationInit *)&m50)->object = p8fd0;
-                    an->parent = &D_01B00D40;
-                    ((TypedAnimationInit *)&m50)->resource = D_01B1B42C;
-                    an->data = D_01B1B400;
-                    ((TypedAnimationInit *)&m50)->transform = p7bc0;
-                    ((TypedAnimationInit *)&m50)->index = 0;
-                    func_01B19040((AnimationNodeInit *)an);
-                }
-                {
-                    TypedResourceInit *res = (TypedResourceInit *)m;
-                    ResourceNode *node = &D_01B09B40[1];
-                    res->parent = (EgoNode *)D_01B00D00;
-                    ((TypedResourceInit *)&m50)->source = p7bc0;
-                    res->target = D_01B00A30;
-                    ((TypedResourceInit *)&m50)->resource = D_01B00848;
-                    res->index = 3;
-                    ((TypedResourceInit *)&m50)->object = node;
-                    func_01B187D0((ResourceNodeInit *)res);
-                    m50.countdown.object = node;
-                }
-                m50.countdown.frames = 0;
-                func_01B18798(&m->countdown);
-            }
-            s4->stateFrames = 0;
-            s4->state++;
-            break;
-        }
-        case 62:
-            if (s4->stateFrames >= 8) {
-                Msg50 *m = &m50;
-                m50.blur.position = p7380;
-                m->blur.parent = &D_01B00D40;
-                m->blur.transform = &D_01B00AC0;
-                m->blur.object = p6e50;
-                EgdBlur2_init(&m->blur);
-                START_BLUR_FADE_29(m50, m, colorFade, p6e50, ego_color_scalar_fade_start);
-                s4->stateFrames = 0;
-                s4->state++;
-            }
-            /* fallthrough */
-        case 63:
-            if (s4->stateFrames >= 30) {
-                Msg50 *m = &m50;
-                initWhiteFade(p6f50);
-                orderWhiteFade(&m50.color, p6f50, &p6f50->target.a);
-                r_f2 = 1.0f / 30.0f;
-                m50.color.transition = p6f50;
-                m->color.step = r_f2;
-                m->color.repetitions = 1;
-                EgoFlash_start_fade_and_detach(&m->color);
-                s4->state++;
-            }
-            break;
-        case 64:
-            if (s4->stateFrames >= 58) {
-                MsSetChrPos(D_01B00918, s4->vec30);
-                sceVu0CopyVector(&targets->center.v, s4->vec40);
-                m88 = p8ed0;
-                EgoNdPart_free(&m88);
-                m8C = p8ed0;
-                func_01B19090(&m8C);
-                s4->state = 70;
-                goto retry; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
-            }
-            break;
-        case 70:
-            MsEffectEndMotion(p70b0->id, 0);
-            D_01B09C68.state = 700;
-            s4->stateFrames = 0;
-            s4->state++;
-            break;
-        case 71:
-            if (s4->stateFrames > 0) {
-                m90 = p6e50;
-                func_01B0F678(&m90);
-                m94 = p6e50;
-                func_01B0F0A8(&m94);
-                m98 = p91d0;
-                EgoNdPart_free(&m98);
-                m9C = p91d0;
-                func_01B19090(&m9C);
-                mA0 = p8fd0;
-                EgoNdPart_free(&mA0);
-                mA4 = p8fd0;
-                func_01B19090(&mA4);
-                mA8 = p5290;
-                EgoThLine_detach(&mA8);
-                mAC = p5290;
-                func_01B0CE00(&mAC);
-                mB0 = p52d0;
-                EgoThLine_detach(&mB0);
-                mB4 = p52d0;
-                func_01B0CE00(&mB4);
-                mB8 = p5130;
-                func_01B0ED70(&mB8);
-                mBC = p5130;
-                func_01B0EB88(&mBC);
-                mC0 = p5190;
-                func_01B0ED70(&mC0);
-                mC4 = p5190;
-                func_01B0EB88(&mC4);
-                mC8 = p51f0;
-                EgoThTgt_detach(&mC8);
-                mCC = p51f0;
-                func_01B0EE48(&mCC);
-                mD0 = p5240;
-                EgoThTgt_detach(&mD0);
-                mD4 = p5240;
-                func_01B0EE48(&mD4);
-                s4->state++;
-            }
-            break;
-        case 72:
-            if (s4->stateFrames >= 2) {
-                Msg50 *m = &m50;
-                initWhiteFadeOut(p6f50);
-                orderWhiteFade(&m50.color, p6f50, &p6f50->current.a);
-                r_f2 = 0.1f;
-                m50.color.transition = p6f50;
-                m->color.step = r_f2;
-                m->color.repetitions = 1;
-                EgoFlash_start_fade_and_detach(&m->color);
-                MsSetDamage(D_01B00908, -5, 0);
-                p6d50->factors[2] = 1.0f;
-                p6d50->factors[1] = 1.0f;
-                p6d50->factors[0] = 1.0f;
-                p6d50->color[2] = 1.0f;
-                p6d50->color[1] = 1.0f;
-                p6d50->color[0] = 1.0f;
-                m50.lightFade.fade.object = p6d50;
-                p6d50->factors[3] = 1.0f;
-                m->lightFade.fade.rate = 0.02f;
-                m->lightFade.endThreshold = 1.0f;
-                m50.lightFade.fade.mode = 0;
-                EgoBgVal_start_fade_with_threshold(&m->lightFade);
-                s4->state++;
-            }
-            break;
-        case 73:
-            if (s4->stateFrames >= 50) {
-                s4->state = 10000;
-                goto retry; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
-            }
-            break;
-        case 10000: {
-            D_01B09BE8.state = 10000;
-            D_01B09C38 = 10000;
-            D_01B09C68.state = 10000;
-            mD8 = p7010;
-            func_01B10F98(&mD8);
-            mDC = p7010;
-            func_01B10E90(&mDC);
-            mE0 = arg->p0;
-            EgoListItm_unlink(&mE0);
-            break;
-        }
+        break;
+
+    case THOR_SCENE_END:
+        g_caster_task.state = THOR_CASTER_END;
+        g_arcs_task.state = THOR_ARCS_END;
+        g_camera_task.state = THOR_CAMERA_END;
+        ego_chr_detach(summoner);
+        ego_chr_restore(summoner);
+        ego_task_unlink(call->task);
+        break;
     }
 
-    s4->stateFrames = (s32)((u32)s4->stateFrames + 1U);
-    s4->totalFrames = (s32)((u32)s4->totalFrames + 1U);
+    scene->stateFrames++;
+    scene->totalFrames++;
 }

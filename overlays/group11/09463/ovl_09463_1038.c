@@ -1,17 +1,11 @@
-/* 09463 callback clear helper (56 B, 09463 @ 0x01B01038). */
+/* Effect 09463 (Self-Destruct): the vibration of the controller, once in the first frame of the explosion. */
+#include "p8_types.h"
+#include "p8_api.h"
 
-#include "common.h"
+extern struct Oef2Hdr g_effect_oef2_data;
 
-typedef struct {
-    u8 pad00[0x104];
-    void *p104;
-} EffSlot_09463;
-
-extern u8 g_c420[];
-extern void effect_vibrate_stream_play(void *, int, int);
-
-void bomb_self_destruct_vibrate_cb(EffSlot_09463 *o)
+void bomb_self_destruct_vibrate_cb(P8PObj *particle)
 {
-    effect_vibrate_stream_play(g_c420, 1, 0);
-    o->p104 = 0;
+    effect_vibrate_stream_play(&g_effect_oef2_data, 1, 0);
+    particle->on_tick = 0;
 }

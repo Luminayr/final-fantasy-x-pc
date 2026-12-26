@@ -1,215 +1,224 @@
 /* tu_235 0x20e248-0x20e8a0: low; unk_20E248 (config/tu_map.tsv) */
+/* Text helpers of the menu code. The main group belongs to the small 8 pixel high font: it converts ASCII text and
+ * numbers to the codes of this font, finds the texture rectangle of a character and draws or measures a string;
+ * to_1F5060.c draws its small-font strings with it. The others give the width of texts with fixed 12 or 10 pixel
+ * characters. A queue of numbers is drawn and emptied each time the message windows are drawn, but nothing in the sources
+ * calls TONumberQueuePush, which fills it. The same holds for TOAsciiToFontCodes, TODrawFontString,
+ * TOMakePktTexAlphaState, TOTextWidth12Raw, TOStrWidth12 and TOStrWidth10. */
 #include "common.h"
+#include "ffx/gs_psm.h"
 #include "ffx/menu_queue.h"
 #include "ffx/menu_to_ext.h"
 #include "ffx/menu_caption.h"
 #include "ffx/menu_track.h"
 #include "ffx/menu_popup.h"
 #include "ffx/menu_layout.h"
+#include "ffx/menu_screens.h"
+#include "ffx/gs_values.h"
 
-void TOAsciiToFontCodes(s8 *s, u8 *d)
+extern u8 g_TOFontGlyphTable[][4];
+
+void TOAsciiToFontCodes(s8 *text, u8 *out)
 {
-    while (*s != 0) {
-        if (*s >= 0x20 && *s < 0x7B) {
-            int k = *s - 0x20;
+    while (*text != 0) {
+        if (*text >= 0x20 && *text < 0x7B) {
+            int index = *text - 0x20;
 
-            if (U3_CHARMAP[k][0] == 0) {
-                *d++ = U3_CHARMAP[k][1];
+            if (g_TOAsciiFontCodeTable[index][0] == 0) {
+                *out++ = g_TOAsciiFontCodeTable[index][1];
             } else {
-                d[0] = U3_CHARMAP[k][0];
-                d[1] = U3_CHARMAP[k][1];
-                d += 2;
+                out[0] = g_TOAsciiFontCodeTable[index][0];
+                out[1] = g_TOAsciiFontCodeTable[index][1];
+                out += 2;
             }
         }
-        s++;
+        text++;
     }
-    *d = 0;
+    *out = 0;
 }
 
-int TOTextWidthGlyphs(u8 *s)
+int TOTextWidthGlyphs(u8 *text)
 {
-    R4CharInfo info;
-    int w = 0;
+    TOGlyphInfo glyph;
+    int width = 0;
 
-    while (*s != 0) {
-        TOFontGlyphSprite(s, &info);
-        w += 1 + info.h10;
-        if (info.h16 != 0) {
-            w += 5;
+    while (*text != 0) {
+        TOFontGlyphSprite(text, &glyph);
+        width += 1 + glyph.width;
+        if (glyph.marks != 0) {
+            width += 5;
         }
-        s = TOSkipCode(s);
+        text = TOSkipCode(text);
     }
-    return w;
+    return width;
 }
 
 void TONumberQueueClear(void)
 {
-    func_002EF0D0(g_TONumberQueue, 0, 0x180);
+    memset(g_TONumberQueue, 0, 0x180);
     g_TONumberQueueCount = 0;
 }
 
-void TODrawFontString(u8 *s, s16 x, s16 y)
+void TODrawFontString(u8 *text, s16 x, s16 y)
 {
-    TODrawFontStringEx(s, x, y, 0);
+    TODrawFontStringEx(text, x, y, 0);
 }
 
-void TODrawFontStringEx(u8 *s, s16 x, s16 y, int a)
+void TODrawFontStringEx(u8 *text, s16 x, s16 y, int clut)
 {
-    R4CharInfo ci;
-    TextItem it;
+    TOGlyphInfo glyph;
+    TextItem item;
 
-    func_002EF0D0(&ci, 0, sizeof(ci));
-    func_002EF0D0(&it, 0, sizeof(it));
-    it.box.x0 = x;
-    it.box.y0 = y;
-    it.col.c[0] = 0x80;
-    it.col.c[1] = 0x80;
-    it.col.c[2] = 0x80;
-    it.col.c[3] = 0x80;
-    it.f13 = a;
-    EE_PROTO(int (*)(void), TOMkpPlainDrawRegs)();
-    while (*s) {
-        TOFontGlyphSprite(s, &ci);
-        TOGlyphAdvance(&it, &ci);
-        s = TOSkipCode(s);
+    memset(&glyph, 0, sizeof(glyph));
+    memset(&item, 0, sizeof(item));
+    item.box.x0 = x;
+    item.box.y0 = y;
+    item.col.c[0] = 0x80;
+    item.col.c[1] = 0x80;
+    item.col.c[2] = 0x80;
+    item.col.c[3] = 0x80;
+    item.clut = clut;
+    TOMkpPlainDrawRegs();
+    while (*text) {
+        TOFontGlyphSprite(text, &glyph);
+        TOGlyphAdvance(&item, &glyph);
+        text = TOSkipCode(text);
     }
 }
 
-extern u8 g_TOFontGlyphTable[][4];
-
-u8 *TOFontGlyphSprite(u8 *s, R4CharInfo *out)
+u8 *TOFontGlyphSprite(u8 *text, TOGlyphInfo *out)
 {
-    int c;
-    int w;
+    int glyph;
+    int width;
     int u;
     int v;
 
-    if (s[0] < 0x30) {
-        c = s[1] + 0xA0;
+    if (text[0] < 0x30) {
+        glyph = text[1] + 0xA0;
     } else {
-        c = s[0] - 0x30;
+        glyph = text[0] - 0x30;
     }
-    out->h2 = 0x14;
-    w = g_TOFontGlyphTable[c][3];
-    out->h12 = 8;
-    out->h10 = w;
-    u = g_TOFontGlyphTable[c][0];
-    out->h6 = u;
-    v = g_TOFontGlyphTable[c][1];
-    out->hA = u + w;
-    out->h8 = v;
-    out->hC = v + 8;
-    out->h16 = g_TOFontGlyphTable[c][2];
-    out->h4 = (u64)(g_TOFontGlyphTable[c][2] & 8) >> 3;
-    return s;
+    out->psm = SCE_GS_PSMT4;
+    width = g_TOFontGlyphTable[glyph][3];
+    out->height = 8;
+    out->width = width;
+    u = g_TOFontGlyphTable[glyph][0];
+    out->u0 = u;
+    v = g_TOFontGlyphTable[glyph][1];
+    out->u1 = u + width;
+    out->v0 = v;
+    out->v1 = v + 8;
+    out->marks = g_TOFontGlyphTable[glyph][2];
+    out->clut = (u64)(g_TOFontGlyphTable[glyph][2] & 8) >> 3;
+    return text;
 }
 
-void TONumberFontString(const char *s, u8 *d)
+void TONumberFontString(const char *text, u8 *out)
 {
-    V4Rgba4 rep = g_TOFontNumberSymbolChars;
+    V4Rgba4 symbols = g_TOFontNumberSymbolChars;
 
-    while (*s != 0) {
-        if ((u8)(*s - '0') < 10) {
-            *d++ = *s++;
-        } else if (*s == ' ') {
-            *d++ = ':';
-            s++;
-        } else if ((u8)(*s - '-') < 3) {
-            *d++ = rep.c[*s++ - '-'];
+    while (*text != 0) {
+        if (*text >= '0' && *text <= '9') {
+            *out++ = *text++;
+        } else if (*text == ' ') {
+            *out++ = ':';
+            text++;
+        } else if (*text >= '-' && *text <= '/') {
+            *out++ = symbols.c[*text++ - '-'];
         }
     }
-    *d = 0;
+    *out = 0;
 }
 
-void TONumberQueuePush(int a, int b, int c)
+void TONumberQueuePush(int x, int y, int value)
 {
-    int n = g_TONumberQueueCount;
+    int index = g_TONumberQueueCount;
 
-    g_TONumberQueueCount = n + 1;
-    g_TONumberQueue[n].h0 = 1;
-    g_TONumberQueue[n].h4 = a;
-    g_TONumberQueue[n].h6 = b;
-    g_TONumberQueue[n].w8 = c;
+    g_TONumberQueueCount = index + 1;
+    g_TONumberQueue[index].active = 1;
+    g_TONumberQueue[index].x = x;
+    g_TONumberQueue[index].y = y;
+    g_TONumberQueue[index].value = value;
 }
 
 void TODrawNumberQueue(void)
 {
-    char buf[0x20];
-    u8 work[0x20];
+    char text[0x20];
+    u8 codes[0x20];
     int i;
 
-    TOMakePktScissor(0, 0, 0x1FF, 0x19F);
+    TOMakePktScissor(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
     for (i = 0; i < g_TONumberQueueCount; i++) {
-        func_002F0008(buf, g_TONumberQueueFmt, g_TONumberQueue[i].w8);
-        TONumberFontString(buf, work);
-        TOMkpFont3d80String(work, g_TONumberQueue[i].h4, g_TONumberQueue[i].h6);
+        sprintf(text, g_TONumberQueueFmt, g_TONumberQueue[i].value);
+        TONumberFontString(text, codes);
+        TOMkpFont3d80String(codes, g_TONumberQueue[i].x, g_TONumberQueue[i].y);
     }
     TONumberQueueClear();
 }
 
-GsAdPacket *TOMakePktTexAlphaState(GsAdPacket *p)
+GsAdPacket *TOMakePktTexAlphaState(GsAdPacket *packet)
 {
-    p[0].data = SCE_GIF_SET_TAG(5, 1, 0, 0, 0, 1);
-    p[0].reg = 0xE;
-    p[1].data = 0;
-    p[1].reg = GS_REG_TEXFLUSH;
-    p[2].data = 0x8000000044;
-    p[2].reg = GS_REG_ALPHA_1;
-    p[3].data = 0xF;
-    p[3].reg = GS_REG_TEST_1;
-    p[4].data = 0x60;
-    p[4].reg = GS_REG_TEX1_1;
-    p[5].data = 5;
-    p[5].reg = GS_REG_CLAMP_1;
-    return p + 6;
+    packet[0].data = SCE_GIF_SET_TAG(5, 1, 0, 0, 0, 1);
+    packet[0].reg = GIF_REG_AD;
+    packet[1].data = 0;
+    packet[1].reg = GS_REG_TEXFLUSH;
+    packet[2].data = SCE_GS_SET_ALPHA(0, 1, 0, 1, 0x80);
+    packet[2].reg = GS_REG_ALPHA_1;
+    packet[3].data = SCE_GS_SET_TEST(1, 7, 0, 0, 0, 0, 0, 0);
+    packet[3].reg = GS_REG_TEST_1;
+    packet[4].data = SCE_GS_SET_TEX1(0, 0, 1, 1, 0, 0, 0);
+    packet[4].reg = GS_REG_TEX1_1;
+    packet[5].data = SCE_GS_SET_CLAMP(1, 1, 0, 0, 0, 0);
+    packet[5].reg = GS_REG_CLAMP_1;
+    return packet + 6;
 }
 
-int TOTextWidth12Raw(u8 *s)
+int TOTextWidth12Raw(u8 *text)
 {
-    int w = 0;
+    int width = 0;
 
-    while (*s) {
-        w += 12;
-        s = TOSkipCode(s);
+    while (*text) {
+        width += 12;
+        text = TOSkipCode(text);
     }
-    return w;
+    return width;
 }
 
-int TOTextWidth12Out(u8 *s, int *out)
+int TOTextWidth12Out(u8 *text, int *out)
 {
-    int w = 0;
+    int width = 0;
 
-    while (*s) {
-        w += 12;
-        s = TOSkipCode(s);
+    while (*text) {
+        width += 12;
+        text = TOSkipCode(text);
     }
-    w -= 2;
-    *out = w;
+    width -= 2;
+    *out = width;
     return 0;
 }
 
-int TOTextWidth12(u8 *s)
+int TOTextWidth12(u8 *text)
 {
-    int w = 0;
+    int width = 0;
 
-    while (*s) {
-        w += 12;
-        s = TOSkipCode(s);
+    while (*text) {
+        width += 12;
+        text = TOSkipCode(text);
     }
-    return w - 2;
+    return width - 2;
 }
 
-int TOStrWidth12(const char *s)
+int TOStrWidth12(const char *text)
 {
-    return func_002F0840(s) * 12;
+    return strlen(text) * 12;
 }
 
-int TOStrWidth10(const char *s)
+int TOStrWidth10(const char *text)
 {
-    return func_002F0840(s) * 10;
+    return strlen(text) * 10;
 }
 
-int TOStrWidth10_2(const char *s)
+int TOStrWidth10_2(const char *text)
 {
-    return func_002F0840(s) * 10;
+    return strlen(text) * 10;
 }

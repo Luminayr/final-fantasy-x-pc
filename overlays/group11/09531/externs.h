@@ -2,9 +2,15 @@
 #define OVL_09531_EXTERNS_H
 
 /* Shared extern declarations for overlay container 09531. */
-extern int D_01B0044C;
-extern void *D_01B00450;
-extern int D_01B00458;
-extern unsigned char *D_01B00464;
+extern int g_effect_id;
+extern struct Chr *g_ball_chr;
+extern int g_effect_frame;
+extern unsigned char *g_ppp_packet_buf;
+
+/* The particles of the effect, named after the debug messages of the functions that start them. */
+enum BesaidSwimParticle {
+    BESAID_SWIM_PARTICLE_SPLASH = 0,
+    BESAID_SWIM_PARTICLE_HEADING = 1
+};
 
 #endif /* OVL_09531_EXTERNS_H */

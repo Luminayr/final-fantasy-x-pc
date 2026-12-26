@@ -1,27 +1,17 @@
-/* Battle-effect overlay 09540: 0x01B02618..0x01B026E0 */
-#include "particle_runtime.h"
+/* Effect 09540 (the port of Kilika): starts the large cloud of smoke, "s1_smk_all" in the log texts. */
+#include "looping_particle.h"
+#include "p8_api.h"
+#include "kilika_port_particles.h"
 
-extern HeapCfg *D_01B00AF4;
-extern HeapMgr D_01B00AF8;
-extern int D_01B01EB4;
-extern char D_01B033B0[];
+extern int g_effect_frame;
+extern char g_msg_s1_smk_all_init[];
 
-int func_01B02FE0(char *, ...);
-
-int kilika_port_smoke_all_init(Slot80 *p)
+int kilika_port_smoke_all_init(Slot80 *part)
 {
-    func_01B02FE0(D_01B033B0, D_01B01EB4);
-    g_PppCurrentHeapMgr = &D_01B00AF8;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00AF4->parts, 2), 1);
-    p->pose.position.x = -179.0f;
-    p->pose.position.y = -10.0f;
-    p->pose.position.z = 152.0f;
-    p->pose.position.w = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.271800399f;
-    p->pose.scale[3] = 1.0f;
+    effect_debug_log(g_msg_s1_smk_all_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, KILIKA_PORT_PARTICLE_SMOKE_ALL);
+    SetPartPosition(part, -179.0f, -10.0f, 152.0f);
+    SetPartAngles(part, 0, 0, 0);
+    SetPartScale(part, 0.2718004f);
     return 1;
 }

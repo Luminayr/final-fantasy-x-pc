@@ -7,8 +7,9 @@ typedef struct {
     float r, g, b, a;
 } EffectColor;
 
-/* Initialization computes target - current. The updater adds delta * step to
- * current and packs the four channels into a single RGBA word. */
+/* A colored flash (EgoFlash). The start computes delta = target - current. Every frame delta * step is added to
+ * current, the color is packed into one word and drawn over the screen. At the target it begins again from the first
+ * color, `remaining` times in all; with bit 0 of `flags` the node then leaves its parent. */
 typedef struct {
     EgoNode node;
     u8 pad1C[4];
@@ -56,13 +57,6 @@ static inline void initWhiteFadeOut(ColorTransition *color)
     color->target.g = 255.0f;
     color->target.r = 255.0f;
     color->target.a = 0.0f;
-}
-
-/* Preserve the store order shared by the scene controllers' white fades. */
-static inline void orderWhiteFade(ColorTransitionMessage *message, ColorTransition *color, float *alpha)
-{
-    /* DEBT(FAKE): The dummy pointer output orders target red before the real pointer store. */
-    /* DEBT(FAKE): Repeat the dummy output to order alpha after red and before the pointer. */
 }
 
 #endif

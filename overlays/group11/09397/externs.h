@@ -1,10 +1,12 @@
 #ifndef OVL_09397_EXTERNS_H
 #define OVL_09397_EXTERNS_H
 
+#include "p8_api.h"
+#include "scene.h"
+
 /* Shared extern declarations for overlay container 09397. */
-extern unsigned char D_01B09D38[];
-extern unsigned char *D_01B09E04;
-extern void effect_color_flash_start(void *, int);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+extern P8PppMgr g_particle_mgr;
+extern DissolveDeathWork *g_scene_work;
+extern unsigned char *g_caster_mdc;
 
 #endif /* OVL_09397_EXTERNS_H */

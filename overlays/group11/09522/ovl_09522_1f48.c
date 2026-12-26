@@ -1,132 +1,109 @@
-/* 09522 state machine 1 (808 B). */
-#include "common.h"
-
+/* 09522: Jecht Bomber, task of the hit: the target shakes, is lifted, shakes again and falls back. */
+#include "scene.h"
 #include "ovl_resident.h"
-#include "externs.h"
-typedef struct {
-    u8 pad00[0x18];
-    u32 state;
-    u32 substate;
-    int timer;
-    int cnt24;
-    int parity;
-    float f2c;
-    float f30;
-    float f34;
-    float f38;
-    float f3c;
-    u8 *p40;
-    u8 pad44[0x60];
-    float fa4;
-} Ovl09522Obj;
 
-typedef struct {
-    u32 w00;
-    Ovl09522Obj *obj;
-} Ovl09522Ctx;
-
-
-void jecht_bomber_hit_task(Ovl09522Ctx *a0)
+static inline void jecht_bomber_hit_step(EgoTaskCall *call, HitEffect *w)
 {
-    Ovl09522Obj *s0 = a0->obj;
-    u32 pad00[4];
-    u32 arg10;
-
-    again:
-    switch (s0->state) {
-    case 0:
-        s0->state++;
-        s0->f30 = 1.0f;
-        s0->timer = 6;
-        s0->cnt24 = 0;
-        s0->parity = 0;
+    switch (w->state) {
+    case JECHT_BOMBER_HIT_SHAKE:
+        w->state++;
+        w->lowered = 1.0f;
+        w->timer = 6;
+        w->delay = 0;
+        w->direction = 0;
         /* fallthrough */
-
-    case 1:
-        s0->f30 += (float)(1 - ((s0->parity & 1) << 1)) * 0.05f;
-        if (++s0->cnt24 > 0) {
-            s0->cnt24 = 0;
-            s0->parity++;
+    case JECHT_BOMBER_HIT_SHAKES:
+        /* up and down by a twentieth of its height, every frame the other way */
+        w->lowered += (float)(1 - (w->direction & 1) * 2) * 0.05f;
+        if (++w->delay > 0) {
+            w->delay = 0;
+            w->direction++;
         }
-        if (s0->timer > 0) {
+        if (w->timer > 0) {
             break;
         }
-        s0->state = 20;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        w->state = JECHT_BOMBER_HIT_LIFT;
+        jecht_bomber_hit_step(call, w);
+        return;
 
-    case 20:
-        s0->timer = 25;
-        s0->f3c = 0.15f;
-        s0->state = 21;
+    case JECHT_BOMBER_HIT_LIFT:
+        /* 25 frames for the lift and the second shake together */
+        w->timer = 25;
+        w->speed = 0.15f;
+        w->state = JECHT_BOMBER_HIT_LIFTS;
         /* fallthrough */
-
-    case 21:
-        s0->f3c -= 0.02f;
-        if (s0->f3c <= 0.0f) {
-            s0->state = 10;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+    case JECHT_BOMBER_HIT_LIFTS:
+        w->speed -= 0.02f;
+        if (w->speed <= 0.0f) {
+            w->state = JECHT_BOMBER_HIT_SHAKE_LIFTED;
+            jecht_bomber_hit_step(call, w);
+            return;
         }
-        s0->f30 -= s0->f3c;
+        w->lowered -= w->speed;
         break;
 
-    case 10:
-        s0->cnt24 = 0;
-        s0->state = 11;
-        s0->parity = 0;
+    case JECHT_BOMBER_HIT_SHAKE_LIFTED:
+        w->delay = 0;
+        w->state = JECHT_BOMBER_HIT_SHAKES_LIFTED;
+        w->direction = 0;
         /* fallthrough */
-
-    case 11:
-        s0->f30 += (float)(1 - ((s0->parity & 1) << 1)) * 0.03f;
-        if (++s0->cnt24 > 0) {
-            s0->cnt24 = 0;
-            s0->parity++;
+    case JECHT_BOMBER_HIT_SHAKES_LIFTED:
+        w->lowered += (float)(1 - (w->direction & 1) * 2) * 0.03f;
+        if (++w->delay > 0) {
+            w->delay = 0;
+            w->direction++;
         }
-        if (s0->timer > 0) {
+        if (w->timer > 0) {
             break;
         }
-        s0->state = 30;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        w->state = JECHT_BOMBER_HIT_FALL;
+        jecht_bomber_hit_step(call, w);
+        return;
 
-    case 30:
-        s0->substate = 10;
-        s0->state = 31;
+    case JECHT_BOMBER_HIT_FALL:
+        w->reaction = JECHT_BOMBER_REACTION_DAMAGE;
+        w->state = JECHT_BOMBER_HIT_FALLS;
         /* fallthrough */
-
-    case 31:
-        s0->f30 += 0.05f;
-        if (s0->f30 >= 1.0f) {
-            s0->f30 = 1.0f;
-            s0->state = 10000;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+    case JECHT_BOMBER_HIT_FALLS:
+        w->lowered += 0.05f;
+        if (w->lowered >= 1.0f) {
+            w->lowered = 1.0f;
+            w->state = JECHT_BOMBER_HIT_END;
+            jecht_bomber_hit_step(call, w);
+            return;
         }
         break;
 
-    case 10000:
-        arg10 = a0->w00;
-        EgoListItm_unlink(&arg10);
-        s0->state = 20000;
+    case JECHT_BOMBER_HIT_END:
+        ego_task_unlink(call->task);
+        w->state = JECHT_BOMBER_HIT_FINISHED;
         break;
     }
 
-    switch (s0->substate) {
-    case 0:
-        MsEffectSetMotion(*(int *)(s0->p40 + 0x54), 24);
-        s0->substate++;
+    switch (w->reaction) {
+    case JECHT_BOMBER_REACTION_PLAY_24:
+        MsEffectSetMotion(w->target->id, 24);
+        w->reaction++;
         break;
-
-    case 1:
-        if (MsEffectCheckMotion(*(int *)(s0->p40 + 0x54)) != 0) {
-            MsEffectSetMotion(*(int *)(s0->p40 + 0x54), 25);
-            s0->substate++;
+    case JECHT_BOMBER_REACTION_PLAY_25:
+        if (MsEffectCheckMotion(w->target->id) != 0) {
+            MsEffectSetMotion(w->target->id, 25);
+            w->reaction++;
         }
         break;
-
-    case 10:
-        MsSetDamage(g_ovl_760, *(int *)(s0->p40 + 0x54), 0);
-        s0->substate++;
+    case JECHT_BOMBER_REACTION_DAMAGE:
+        MsSetDamage(g_caster_id, w->target->id, 0);
+        w->reaction++;
         break;
     }
 
-    s0->timer--;
-    s0->fa4 = s0->f34 - s0->f2c * (1.0f - s0->f30);
+    w->timer--;
+    w->origin.v.y = w->groundY - w->height * (1.0f - w->lowered);
+}
+
+void jecht_bomber_hit_task(EgoTaskCall *call)
+{
+    EgoFloat4 unused; /* DEBT(PADDING): never used; stack space of the original */
+
+    jecht_bomber_hit_step(call, call->context);
 }

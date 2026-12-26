@@ -1,3 +1,4 @@
+/* Effect 09539 (Thunder Fury): starts one hit with its particle, sound and damage, at a fifth of the given size. */
 #define OVL_9539_FUNC ovl_09539_p6_29f0
 #define OVL_9539_SCALE 0.2f
 #define OVL_9539_M5 0

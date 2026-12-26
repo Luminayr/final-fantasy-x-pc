@@ -2,6 +2,7 @@
 #define FFX_09439_SCENE_H
 
 #include "p8_types.h"
+#include "p8_effects.h"
 #include "particle_emit_types.h"
 #include "target_track.h"
 
@@ -11,7 +12,7 @@ typedef struct {
     u8 pad10B0[0x10];
     ColorTrack color;
     TargetTrack targets[8];
-    P8EffectTrack tracks[2];
+    P8Fade tracks[2];
     u8 attachment[0x40];
     u8 targetAttachments[8][0x40];
     float yaw;
@@ -20,9 +21,9 @@ typedef struct {
 } SceneWork_09439;
 typedef SceneWork_09439 SceneWork;
 
-extern SceneWork_09439 *D_01B081A0;
-extern P8PppMgr D_01B080D8;
-extern u8 *D_01B0811C;
+extern SceneWork_09439 *g_scene_work;
+extern P8PppMgr g_particle_mgr;
+extern u8 *g_ppp_packet_buf;
 
 void dragon_fang_script_task(P8Task *);
 void dragon_fang_particle_task(P8Task *);

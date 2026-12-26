@@ -1,20 +1,19 @@
-/* Shared 09522-family task init (92 B, 8 containers). */
-#include "common.h"
-#include "externs.h"
+/* The same in 8 overlays (units.json lists them), here for 09522 (Jecht Bomber): starts the task of the scene. */
+#include "ego_init.h"
 
-extern u8 fn_ovl_23f0[];
+typedef struct EgoEffectScene {
+    EgoTask task;
+    u32 state;                  /* 0x18 */
+    int frame;                  /* 0x1C */
+} EgoEffectScene;
 
-void ego_effect_start_task_clear_frame(u8 *a0)
+extern EgoTaskTag g_task_tag;
+extern void ego_effect_scene_task(EgoTaskCall *call);
+
+void ego_effect_start_task_clear_frame(EgoEffectScene *scene)
 {
-    void *buf[3];
-
-    buf[0] = a0;
-    buf[1] = fn_ovl_23f0;
-    buf[2] = a0;
-    EgoTask_init(buf);
-    buf[0] = g_ovl_b20;
-    buf[1] = a0;
-    EgoTaskTag_push_back(buf);
-    *(u32 *)(a0 + 0x1C) = 0;
-    *(u32 *)(a0 + 0x18) = 0;
+    ego_task_init(&scene->task, ego_effect_scene_task, scene);
+    ego_task_push_back(&g_task_tag, &scene->task);
+    scene->frame = 0;
+    scene->state = 0;
 }

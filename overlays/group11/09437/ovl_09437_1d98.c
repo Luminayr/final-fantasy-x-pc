@@ -1,37 +1,33 @@
+/* Effect 09437 (Blitz Ace): the start values. The partner is the woman of the party with the highest affection; her
+ * voice is loaded here. If there is none, the scene goes on without a partner. */
 #include "common.h"
-#include "externs.h"
+#include "scene.h"
 
-extern s32 D_01B00748[];
-extern s32 D_01B0A5C4;
-extern s32 D_01B0A5E4;
+extern s32 g_partner_voice_cue_ids[];
+extern s32 g_caster_motion_seq_done;
+extern s32 g_partner_motion_seq_done;
 
 extern int MsGetChrModelID(s32);
-extern void effect_overdrive_slot_reset(void);
-extern float effect_target_get_yaw(s32);
-extern void effect_target_get_pos(s32, void *, s32);
-extern void effect_sound_stream_cue(void *, s32, s32);
 
 void blitz_ace_init_state(void)
 {
-    u8 *s1 = D_01B0A5F0;
-    s32 s0;
+    BlitzAceWork *work = g_scene_work;
+    s32 partner;
 
-    effect_target_get_pos(-1, s1 + 0x1C10, 0);
-    *(float *)(s1 + 0x1F10) = effect_target_get_yaw(-1);
-    s0 = MsEffectChrGetLoveLoveMax();
-    if (s0 >= 0) {
-        s32 v;
-        *(s32 *)(s1 + 0x1F18) = s0;
-        *(s32 *)(s1 + 0x1F1C) = MsGetChrModelID(s0);
-        v = D_01B00748[s0];
-        *(s32 *)(s1 + 0x1F20) = v;
-        effect_sound_stream_cue(D_01B12470, v, 0);
+    effect_target_get_pos(-1, &work->origin, 0);
+    work->yaw = effect_target_get_yaw(-1);
+    partner = MsEffectChrGetLoveLoveMax();
+    if (partner >= 0) {
+        work->partner = partner;
+        work->partnerModel = MsGetChrModelID(partner);
+        work->partnerVoice = g_partner_voice_cue_ids[partner];
+        effect_sound_stream_cue(&g_effect_oef2_data, work->partnerVoice, 0);
     } else {
-        *(s32 *)(s1 + 0x1F1C) = -1;
+        work->partnerModel = -1;
     }
-    *(s32 *)(s1 + 0x1F30) = 0;
-    *(s32 *)(s1 + 0x1F14) = -1;
-    D_01B0A5C4 = 1;
-    D_01B0A5E4 = 1;
+    work->finished = 0;
+    work->afterimage = -1;
+    g_caster_motion_seq_done = 1;
+    g_partner_motion_seq_done = 1;
     effect_overdrive_slot_reset();
 }

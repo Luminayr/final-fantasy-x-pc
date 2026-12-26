@@ -1,15 +1,15 @@
 #include "ovl_resident.h"
-/* Twin functions 0x01B02A28..0x01B02B7C in 09575 (0x01B02A88..0x01B02BDC in 09574). */
-extern char D_01B02E08[];
+/* 09574 and 09575 (Blaster): the debug print of a list of points, and a spline that is a straight line. */
+extern char g_msg_vec4_entry[];
 
 void effect_debug_print_vec4_array(float (*v)[4], int n)
 {
     int i;
     for (i = 0; i < n; i++, v++) {
-        func_002EF240(D_01B02E08, (*v)[0], (*v)[1], (*v)[2], (*v)[3], i);
+        printf(g_msg_vec4_entry, (*v)[0], (*v)[1], (*v)[2], (*v)[3], i);
     }
 }
 
-#define SHARED_FN spline_init_linear_segment
-#include "shared/func_01B04218_09142.inc.c"
-#undef SHARED_FN
+#define SPLINE_INIT_LINE spline_init_linear_segment
+#include "spline_line.inc.c"
+#undef SPLINE_INIT_LINE

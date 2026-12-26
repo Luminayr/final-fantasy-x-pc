@@ -1,46 +1,8 @@
-#include "ego.h"
+#include "ego_screen_blur.h"
+#include "p6_attach.h"
 
-typedef struct EgdBlur {
-    EgoClass *klass;
-    struct EgdBlur *prev;
-    struct EgdBlur *next;
-    struct EgdBlur *head;
-    struct EgdBlur *tail;
-    struct EgdBlur *parent;
-    u16 count;
-    u8 b1A;
-    u8 b1B;
-    u8 pad1C[0x08];
-    int w24;
-} EgdBlur;
-
-typedef struct {
-    EgdBlur *n;
-    EgdBlur *p;
-} Arg0838;
-
-extern EgoClass g_vt_0838; /* EgdBlur */
-
-void EgdBlur_init_zero_flag(Arg0838 *a)
+void EgdBlur_init_zero_flag(EgdBlurInit *a)
 {
-    EgdBlur *n = a->n;
-    EgdBlur *p = a->p;
-    n->klass = &g_vt_0838;
-    n->b1A = 0xFF;
-    n->tail = n;
-    n->head = n;
-    n->parent = p;
-    n->b1B = 0;
-    if (p != 0) {
-        n->prev = p;
-        n->next = p->tail;
-        if (p->tail == p) {
-            p->head = n;
-        } else {
-            p->tail->prev = n;
-        }
-        p->tail = n;
-        p->count++;
-    }
-    a->n->w24 = 0;
+    EgoAttachNode(&a->blur->node, a->parent, &g_egd_blur_class);
+    a->blur->bufferOffset = 0;
 }

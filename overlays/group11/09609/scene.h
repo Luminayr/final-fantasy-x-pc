@@ -3,40 +3,46 @@
 
 #include "trail_flight.h"
 #include "effect_script.h"
-
-typedef struct {
-    s32 scriptIndex, count;
-    u8 targets[32];
-} FlightSlot;
-
-typedef struct {
-    BounceFlight items[4];
-    int count, completed, finished;
-} FinalVolley;
+#include "p8_api.h"
 
 /* Like TrailScene through yaw, followed by a script queue in this variant. */
 typedef struct {
     P8PObj objects[40];
     P8Vec origin;             /* 0x2F80 */
-    TrailFlash flash;         /* 0x2F90 */
+    ColorTrack flash;         /* 0x2F90 */
+    u8 pad3030[0x80];
     TrailGroup group;         /* 0x30B0 */
     TrailVolley volley;       /* 0x5C30 */
     BounceGroup bounce;       /* 0x8550 */
-    FinalVolley burst;        /* 0xD770 */
+    TrailBurst burst;         /* 0xD770 */
     float yaw;                /* 0xEC00 */
     FlightSlot slots[4];
     FlightSlot *current;
     s32 count, next, state, done;
-} FlightScene;
+} ReelsScene;
 
-extern FlightScene *D_01B0DF78;
-extern P8PppMgr D_01B0DEB0;
-extern P8Task *effect_task_alloc(P8TaskFn);
-extern void effect_task_free(P8Task *);
-extern void effect_task_enqueue(P8Task *);
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
-extern int particle_mgr_free(P8PppMgr *, P8PObj *);
+extern ReelsScene *g_scene;
+extern P8PppMgr g_particle_mgr;
 
-extern ShapeAnimation **particle_mgr_get_shape_anim(P8PppMgr *, s32);
+/* The particles that the reels start by number (names by role). The others come from
+ * tables by element, status or weapon. The effects 09490, 09609 and 09688 number their particles
+ * differently: the same name can have another number there. */
+enum ReelsParticle {
+    REELS_AUROCHS_HIT = 4,
+    REELS_AUROCHS_AURA = 5,
+    REELS_ICE_CHARGE = 10,          /* in addition, for ice (element 2) */
+    REELS_ATTACK_AURA = 13,
+    REELS_STATUS_AURA = 16,
+    REELS_AUROCHS_GROUND = 16,      /* the same particle */
+    REELS_AUROCHS_HIT_DAMAGE = 25,  /* of the one ball that deals the damage */
+    REELS_AUROCHS_BALL = 33,        /* at the ball in the hand */
+    REELS_AUROCHS_BALL_TRAIL = 39
+};
+
+/* Sprites in the particle file, named after their pictures; the numbers differ between the three effects, too. */
+enum ReelsSprite {
+    REELS_SPRITE_ICE_MIST = 0,       /* a white cloud, drawn faint */
+    REELS_SPRITE_FIRE_TRAIL = 10     /* a flame */
+};
 
 #endif

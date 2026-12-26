@@ -2,7 +2,7 @@
 #define FFX_VU0_SG_H
 
 /* VU0/MMI loops of the Sg model library (0x1238B0) over indexed vertices. The tables are found through two globals:
- * D_00580E00 holds the address of the positions and D_00580E04 that of the normals, 16 bytes per entry. */
+ * g_SgVtexTable holds the address of the positions and g_SgNormTable that of the normals, 16 bytes per entry. */
 
 #include "vu0.h"
 #include "ffx/chr_cmd.h"
@@ -12,8 +12,8 @@
 #define VU0_SG_COPY_INDEXED(dst, indices, count) \
     do { \
         u8 *_out = (u8 *)(dst); \
-        const Vu0Vec *_pos = (const Vu0Vec *)D_00580E00; \
-        const Vu0Vec *_nrm = (const Vu0Vec *)D_00580E04; \
+        const Vu0Vec *_pos = (const Vu0Vec *)g_SgVtexTable; \
+        const Vu0Vec *_nrm = (const Vu0Vec *)g_SgNormTable; \
         do { \
             vu0m_copy(_out, &_pos[(indices)[0]]); \
             vu0m_copy(_out + 0x10, &_nrm[(indices)[1]]); \
@@ -28,7 +28,7 @@
  * Evidence: trapping addi, fixed scratch registers. */
 #define VU0_SG_PERSPECTIVE_INDEXED(dst, indices, count, stride) \
     do { \
-        const Vu0Vec *_pos = (const Vu0Vec *)D_00580E00; \
+        const Vu0Vec *_pos = (const Vu0Vec *)g_SgVtexTable; \
         do { \
             Vu0Vec _v = vu0m_load(&_pos[*(const u16 *)(indices)]); \
             _v = vu0m_xform(&vu0_regs.vf[4], _v.f[0], _v.f[1], _v.f[2], _v.f[3]); \

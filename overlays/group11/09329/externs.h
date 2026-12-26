@@ -1,8 +1,8 @@
 #ifndef OVL_09329_EXTERNS_H
 #define OVL_09329_EXTERNS_H
+#include "p8_api.h"
 
 /* Shared extern declarations for overlay container 09329. */
-extern unsigned char D_01B07358[];
-extern void shape_projectile_spawn_bounce_debris(void *);
+extern unsigned char g_particle_mgr[];
 
 #endif /* OVL_09329_EXTERNS_H */

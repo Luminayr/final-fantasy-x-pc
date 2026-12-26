@@ -1,6 +1,7 @@
 #ifndef FFX_TRAIL_EFFECT_H
 #define FFX_TRAIL_EFFECT_H
 
+#include "ffx/int64.h"
 #include "ffx/shape_animation.h"
 #include "trail_ring.h"
 #include "trail_trace.h"
@@ -86,7 +87,7 @@ typedef struct {
     s8 flag, ptype;
     s16 pc;
     u8 tno, timposx, res[2];
-    unsigned long long tex0;
+    u64 tex0;
 } TrailPrim;
 typedef struct {
     u32 colors[4];
@@ -98,7 +99,7 @@ typedef struct {
     u8 material;
     u8 reserved9[3];
     u32 zeroC;
-    unsigned long long offset;
+    u64 offset;
     u32 color, zero1C;
     void *projection[4], *light;
     void *packet;

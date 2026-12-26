@@ -1,15 +1,14 @@
 #include "particle_part_scene.h"
+#include "p8_api.h"
 
-extern PartScene9348 *D_01B0AB88;
+extern PartScene9348 *g_scene_work;
 extern void ifrit_summon_debris_part1_cb(struct ScriptWork *, void *);
 extern void ifrit_summon_debris_part2_cb(struct ScriptWork *, void *);
 extern void ifrit_summon_spawn_burst_embers(void);
 extern void ifrit_summon_spawn_rising_sparks(void);
-extern void effect_screen_blur_start(BlurTrack *, s32);
-extern void effect_screen_shake_start(ParticleShake *, s32);
 
 void ifrit_summon_debris_explode_start(void) {
-    PartScene9348 *base = D_01B0AB88;
+    PartScene9348 *base = g_scene_work;
     PartCallback *firstCallbacks = base->parts.firstCallbacks;
     ParticlePart *firstParts = base->parts.first;
     P8PObj *firstObject = &base->parts.objects[3];
@@ -48,7 +47,7 @@ void ifrit_summon_debris_explode_start(void) {
     ifrit_summon_spawn_burst_embers();
     ifrit_summon_spawn_rising_sparks();
 
-    ClearBlurCallback(&base->blurs[0]);
+    base->blurs[0].onFinish = 0;
     blur->start = 0x64;
     blur->end = 0x28;
     blur->delay = 0;

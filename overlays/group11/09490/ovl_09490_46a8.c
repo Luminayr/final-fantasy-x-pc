@@ -1,8 +1,9 @@
+/* The same in 24 overlays (units.json lists them), here for 09490 (Power Shot): keeps a particle at the anchor point
+ * of the effect, which effect_get_anchor_pos gives. */
 #include "p8_types.h"
 
-/* Polymorphic 8-byte tail-call thunk shared across 24 containers (calls different targets). */
-extern void func_01B03E00(float *);
+extern void effect_get_anchor_pos(float *);
 
-void func_01B046A8(P8PObj *obj) {
-    func_01B03E00(obj->trans.f);
+void effect_anchor_sync_pobj_pos(P8PObj *particle) {
+    effect_get_anchor_pos(particle->trans.f);
 }

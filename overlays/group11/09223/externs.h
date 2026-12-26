@@ -1,27 +1,22 @@
 #ifndef OVL_09223_EXTERNS_H
 #define OVL_09223_EXTERNS_H
+#include "ego_init.h"
 
 /* Shared extern declarations for overlay container 09223. */
-extern int D_01B004EC;
-extern unsigned char D_01B004F8;
-extern unsigned char D_01B006A0[];
-extern unsigned char D_01B008B0[];
-extern unsigned char D_01B008C8[];
-extern unsigned char D_01B008E8[];
-extern unsigned char D_01B00950[];
-extern unsigned char D_01B00C00[];
-extern unsigned char D_01B00D50[];
-extern unsigned char D_01B00D80[];
-extern unsigned char D_01B00DB0[];
-extern unsigned char D_01B00DE0[];
-extern int D_01B00E14;
-extern unsigned char D_01B0D1C8[];
-extern void *D_01B0D1F4;
-extern void func_01B05C60(void *);
-extern void func_01B08CB0(void *);
-extern void func_01B0AE10(void *);
-extern void EgoTask_init(void *);
-extern void EgoListItm_unlink(void *);
-extern void EgoTaskTag_push_back(void *);
+extern int g_caster_id;
+extern unsigned char g_target_ids;
+extern EgoStdMat g_root_mat;
+extern EgoTaskTag g_task_tag;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern EgoIVec g_caster_ang;
+extern EgoStdMat g_target_mat;
+extern EgoVec g_seed_scale;
+extern EgoIVec g_seed_rot;
+extern EgoVec g_hit_effect_scale;
+extern EgoIVec g_hit_effect_rot;
+extern int g_attack_missed;
+extern struct HeapMgr g_particle_heap_mgr;
+extern EgoPartRes *g_particle_cfg;
 
 #endif /* OVL_09223_EXTERNS_H */

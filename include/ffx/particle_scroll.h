@@ -1,6 +1,8 @@
 #ifndef FFX_PARTICLE_SCROLL_H
 #define FFX_PARTICLE_SCROLL_H
 
+/* The moving texture of a particle model: key and work. */
+
 #include "ffx/particle_light.h"
 
 /* In this variant the 0x100 switch precedes the matrix switch.
@@ -24,7 +26,7 @@ typedef struct ParticleScrollWork {
     ParticleUvMotion uv;
 } ParticleScrollWork;
 
-extern double func_002E8D40(double, double);
+extern double fmod(double, double);
 
 /* Loop resets retain the current texture coordinates. */
 #define PARTICLE_STOP_SCROLL(w) \
@@ -49,8 +51,8 @@ extern double func_002E8D40(double, double);
     (work)->uv.u += (work)->uv.vu; \
     (work)->uv.vv += (work)->uv.av; \
     (work)->uv.v += (work)->uv.vv; \
-    (work)->uv.u = (float)func_002E8D40((double)(work)->uv.u, 32768.0); \
-    (work)->uv.v = (float)func_002E8D40((double)(work)->uv.v, 32768.0); \
+    (work)->uv.u = (float)fmod((double)(work)->uv.u, 32768.0); \
+    (work)->uv.v = (float)fmod((double)(work)->uv.v, 32768.0); \
 }
 
 #endif

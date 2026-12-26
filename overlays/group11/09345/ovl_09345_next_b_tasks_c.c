@@ -1,9 +1,8 @@
 /* Battle-effect overlay 09345: byte-exact C helpers and callbacks. */
 #include "rcef_overlay.h"
+#include "externs.h"
 extern s32 g_RcefMainCaster;
-void all_attack_recover_motion_seq(W3Task *t);
 void all_attack_finish_seq(W3Task *t);
-void all_attack_task_end_seq(W3Task *t);
 void all_attack_recover_motion_seq(W3Task *t)
 {
     int caster=g_RcefMainCaster;
@@ -22,5 +21,5 @@ void all_attack_finish_seq(W3Task *t)
 
 void all_attack_task_end_seq(W3Task *t)
 {
-    t->flags |= 4;
+    t->flags |= RCEF_TASK_END;
 }

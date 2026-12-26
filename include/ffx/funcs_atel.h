@@ -1,7 +1,8 @@
 #ifndef FFX_FUNCS_ATEL_H
 #define FFX_FUNCS_ATEL_H
 
-/* ---- functions of the w1 chunks, 0x127900-0x12DD60 ---- */
+/* Part of funcs.h: functions of atel. */
+
 u8 *AtelGetSaveDicName(int idx, int b);
 int Native_003b_MoveSetTargetWorker(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_003c_TurnToWorker(Actor *a, AtelOpState *op, ScriptCtx *ctx);
@@ -164,7 +165,7 @@ float Native_00c2_GetEntranceAtYaw(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_00c3_TurnIsActive(Actor *a);
 int Native_00c4_MoveIsActive(Actor *a);
 int Native_00c7_GetTurnMotion(Actor *a, AtelOpState *op, ScriptCtx *ctx);
-float func_0012C748(Actor *a, AtelOpState *op, ScriptCtx *ctx);
+float Native_00c9_GetEntranceAtCameraEntry(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_00ca_PartyAdd(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_00cb_PartyRemove(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_00cc_PartyIsJoined(Actor *a, AtelOpState *op, ScriptCtx *ctx);
@@ -217,13 +218,13 @@ int Native_0104_MusicPlay(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_0166_MusicStart(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_0167_MusicSetReplayPoint(void);
 void Native_0105_MusicWaitLoaded(void);
-void AtelClearCameraMatrixFlag(void);
-/* Callees below are partly INCLUDE_ASM. For those, argument count, void/int return and pointer-vs-int were read from the disassembly; widths stay `int` (narrowing parameters to u8/u16 changes caller codegen, tested). Prototypes that still disagree with the asm carry their own DEBT(TYPE). */
+int AtelClearCameraMatrixFlag(void);
 void Ch_SetDirF(void *p, float f);
 void Sg_SetTkAntiXYB(int a, int b, int c);
 void Sg_GetTkAntiXYB(int *a, int *b, int *c);
 int TkGetEventNewGame(void);
 void TkSetEventNewGame(int v);
+float TkGetMessageSpeed(int i);
 int Native_0084_MsgWaitEx_Poll(Actor *a, AtelOpState *op);
 int Native_0084_MsgWaitEx_Result(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_00f6_WaitWorkerSignal_Poll(Actor *a, AtelOpState *op);
@@ -337,20 +338,20 @@ float AtelSetTurnAlternateSpeed(Actor *a, int slot, float v);
 float AtelSetTurnPitchStep(Actor *a, int slot, float v);
 float AtelSetTurnRollStep(Actor *a, int slot, float v);
 void AtelSetMoveYawStepAll(Actor *a, float f);
-float AtelSetTurnAlternateSpeedAll(Actor *a, float f); /* returns f (asm leaves it in $f0) */
+float AtelSetTurnAlternateSpeedAll(Actor *a, float f); /* returns f */
 void AtelSetMovePitchStepAll(Actor *a, float f);
 void AtelSetTurnSpeedAll(Actor *a, float f);
 void AtelSetTurnPitchStepAll(Actor *a, float f);
 void AtelSetTurnRollStepAll(Actor *a, float f);
-s32 Script_StopMove(Actor *actor, s32 slotIndex);
-int Script_StopTurn(Actor *a, int n);
+void Script_StopMove(Actor *actor, s32 slotIndex);
+void Script_StopTurn(Actor *actor, s32 slotIndex);
 void Atel_StartMoveBlock(Actor *a, int p, int q, int h);
 void AtelStartTurnBlock(Actor *a, int p, int q, int h);
 void Atel_CopyTurnAngles(Actor *a, int v);
 ActorBind *AtelGetSlotBind(Actor *a, int slot);
 void AtelPushStackFloat(Actor *a, ScriptCtx *ctx, float f);
 void AtelPushStackInteger(Actor *a, ScriptCtx *ctx, sptr v);
-/* NAME guess: script operand fetchers */
+/* Take an operand of the script from its stack. */
 sptr AtelPopStackInteger(Actor *a, ScriptCtx *ctx);
 float AtelPopStackFloat(Actor *a, ScriptCtx *ctx);
 void Atel_SetLevelTarget(Actor *a, int v);
@@ -379,7 +380,7 @@ int AtelSetActorUcEnable(Actor *a, int v);
 int AtelGetNowCtrlTopId(void);
 void AtelMenuExec(void);
 int AtelGetKeepPlayStatusNoStopFanfare(void);
-void AtelSetBattleEndKeepRecoverType(s32 v);
+int AtelSetBattleEndKeepRecoverType(s32 v);
 int AtelGetKeepPlayStatusRecover(void);
 int AtelGetKeepPlayStatusOtakara(void);
 int AtelGetKeepPlayStatusWhiteInOut(void);
@@ -395,7 +396,7 @@ int AtelSetGuideMapDrawFlag(int v);
 int AtelSetGuideMapForceDrawFlag(int v);
 s32 AtelEventGetMotionIndex(s32 a, s32 b);
 void AtelSetBindObject(Actor *a);
-int Atel_EffectEndPoll(int id); /* callee asm reads no argument register (unused parameter); C callers c_12C948.c:94 pass 1 */
+int Atel_EffectEndPoll(int id); /* the function does not read its parameter */
 void TkChSetBattleChrNum(Actor *a);
 void AtelAllClearEffectFlag(void);
 int AtelGetWaterBattleEffect(void);
@@ -419,9 +420,9 @@ u16 AtelGetItemMapY(void);
 int brnd(int v);
 void MsSetSavePlyJoin(int v, int f);
 int MsExchangeSaveParty(int a, int b);
-int TOGetMessageStatus(int a);
+int TOGetMessageStatus(int id);
 int TOGetMessageSizePackedStub(const char *text);
-int TOGetMessageInputCursor(int v);
+int TOGetMessageInputCursor(int id);
 float TkMtSquareRoot(float v);
 float Math_WrapAngle(float a);
 float Math_Atan2XZ(float a, float b, float c, float d);
@@ -430,6 +431,6 @@ int SndGetStreamState(void);
 void SndMusicRead(u32 id);
 void SndMusicReplayPointSet(void);
 void SndMusicReplayPointClear(u32 id);
-long long func_002EAC30(long long a, long long b);
+long long __muldi3(long long a, long long b);
 
 #endif /* FFX_FUNCS_ATEL_H */

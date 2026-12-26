@@ -1,251 +1,139 @@
+/* Overlay 09490: Power Shot, the thrown ball (the functions are those of Attack Reels): it flies to the target,
+ * starts the hit particle of its weapon model, flashes the screen and rebounds. */
 #include "trail_scene.h"
 #include "vu0.h"
+#include "p8_math.h"
 
 #include "ovl_resident.h"
-extern s32 D_01B00B20[];
-extern float D_01B00B38[];
-extern void particle_apply_damage(P8PObj *);
+extern s32 g_attack_hit_particle_ids[];
+extern float g_attack_hit_scales[];
 
 extern s32 MsGetSaveChrWeaponModel(s32);
-extern void vec3_dir_to_pitch_yaw(void *, void *, void *);
-extern void vec3_add_rotated_offset(void *, void *, void *);
 
 void reels_attack_aura_start(void) {
-    TrailScene *s = D_01B0B398;
-    P8PObj *w = &s->objects[16];
-    P8Vec *dst;
-    P8Vec *src;
-    u8 *hi;
+    TrailScene *scene = g_scene;
+    P8PObj *aura = &scene->objects[16];
 
-    particle_mgr_start(&D_01B0B2D0, w, 0x10, 0, 0, 0, 0.5f);
-    dst = &w->trans;
-    src = &s->origin;
-    MMI_COPY_VEC_A3(dst, src);
-    hi = (u8 *)s + 0x8000;
-    *(w->rot.f + 1) = *(float *)(hi + (((u8 *)&s->yaw - (u8 *)s) - 0x8000));
-    *(s32 *)(hi + (((u8 *)&s->bounce.mode - (u8 *)s) - 0x8000)) = 0;
+    particle_mgr_start(&g_particle_mgr, aura, REELS_ATTACK_AURA, 0.5f, 0, 0, 0);
+    MMI_COPY_VEC_A3(&aura->trans, &scene->origin);
+    scene->bounce.mode = 0;
+    aura->rot.f[1] = scene->yaw;
 }
 
-void reels_attack_hit_start(BounceFlight *arg0, float *arg1) {
-    P8PObj *w;
-    s32 idx;
+void reels_attack_hit_start(TrailFlight *flight, float *angles) {
+    P8PObj *hit;
+    s32 weapon;
 
-    idx = MsGetSaveChrWeaponModel(effect_target_get_chr_id(-1)) - 0x4029;
-    w = &arg0->impact;
-    particle_mgr_start(&D_01B0B2D0, w, D_01B00B20[idx], 0, 0, particle_apply_damage, D_01B00B38[idx]);
-    MMI_COPY_VEC_A3(&w->trans, &arg0->motion.destination);
-    *w->rot.f = arg1[0];
-    *(w->rot.f + 1) = arg1[1];
-    w->param.chr = effect_target_get_chr_id(arg0->target);
+    weapon = MsGetSaveChrWeaponModel(effect_target_get_chr_id(-1)) - 0x4029;
+    hit = &flight->impact;
+    particle_mgr_start(&g_particle_mgr, hit, g_attack_hit_particle_ids[weapon], g_attack_hit_scales[weapon], 0, 0, particle_apply_damage);
+    MMI_COPY_VEC_A3(&hit->trans, flight->end);
+    *hit->rot.f = angles[0];
+    *(hit->rot.f + 1) = angles[1];
+    hit->param.chr = effect_target_get_chr_id(flight->target);
 }
 
-void reels_attack_ball_rebound_task(P8Task *arg0) {
-    float t;
-    EffectVec prev;
-    BounceFlight *obj;
-    TrailScene *s;
-    BounceGroup *sub;
-    EffectVec *pos;
-    EffectVec *vel;
-    float floorY;
-    float a;
-    s32 alpha;
+#define REELS_REBOUND_TASK reels_attack_ball_rebound_task
+#define REELS_FRAME_RUNS (Sg_GetCurExecFrames() != 0)
+#include "../../reels_attack_rebound.inc.c"
 
-    obj = arg0->arg.work;
-    s = D_01B0B398;
-    sub = &s->bounce;
-
-    if (obj->remaining > 0 && Sg_GetCurExecFrames() != 0) {
-        obj->remaining--;
-    }
-
-    pos = &obj->position;
-    MMI_COPY_VEC_A3(&prev, pos);
-
-    vel = &obj->velocity;
-    obj->velocity.y += 0.4f;
-    VU0_ADD_XYZ_INPLACE(pos, vel);
-
-    floorY = s->origin.v.y - 2.0f;
-    if (obj->position.y >= floorY) {
-        float len;
-
-        obj->motion.rebound.y = obj->velocity.y * -0.75f;
-        obj->motion.rebound.x = obj->velocity.x * 0.95f;
-        obj->motion.rebound.z = obj->velocity.z * 0.95f;
-        if (obj->motion.rebound.y > 0.0f) {
-            obj->motion.rebound.y = 0.0f;
-        }
-        if (obj->direction.x < 0.0f) {
-            if (obj->motion.rebound.x < 0.0f) {
-                obj->motion.rebound.x = 0.0f;
-            }
-        } else {
-            if (obj->motion.rebound.x >= 0.0f) {
-                obj->motion.rebound.x = 0.0f;
-            }
-        }
-        if (obj->direction.z < 0.0f) {
-            if (obj->motion.rebound.z < 0.0f) {
-                obj->motion.rebound.z = 0.0f;
-            }
-        } else {
-            if (obj->motion.rebound.z >= 0.0f) {
-                obj->motion.rebound.z = 0.0f;
-            }
-        }
-
-        MMI_COPY_VEC_A3(vel, &obj->motion.rebound);
-
-        if (obj->motion.rebound.y > 0.0f) {
-            t = obj->position.y - floorY;
-            t /= obj->position.y - prev.y;
-            obj->position.x = prev.x + (obj->position.x - prev.x) * t;
-            obj->position.z = prev.z + (obj->position.z - prev.z) * t;
-        }
-        obj->position.y = floorY;
-
-        VU0_LENGTH_XYZ_A3(len, vel);
-
-        {
-            t = len / obj->motion.rebound.w;
-            obj->angularVelocity.x *= t;
-            obj->angularVelocity.y *= t;
-        }
-    }
-
-    {
-        float d = obj->angularVelocity.x;
-        float *p = &obj->angles.x;
-        a = *p + d;
-        if (a > 3.1415927f) {
-            a -= 6.2831855f;
-        } else if (a < -3.1415927f) {
-            a += 6.2831855f;
-        }
-        *p = a;
-    }
-
-    {
-        float d = obj->angularVelocity.z;
-        float *p = &obj->angles.y;
-        a = *p + d;
-        if (a > 3.1415927f) {
-            a -= 6.2831855f;
-        } else if (a < -3.1415927f) {
-            a += 6.2831855f;
-        }
-        *p = a;
-    }
-
-    alpha = 0x80;
-    if (obj->remaining < 20) {
-        alpha = (obj->remaining * 0x80) / 20;
-    }
-    blitz_weapon_draw_mdc(&obj->angles.x, &pos->x, alpha);
-
-    if (obj->remaining <= 0) {
-        sub->completed++;
-        effect_task_free(arg0);
-    }
-}
-
-void reels_attack_ball_flight_task(P8Task *arg0) {
+void reels_attack_ball_flight_task(P8Task *task) {
     EffectVec pos;
     EffectVec rot;
     EffectVec zero;
-    BounceFlight *obj;
-    TrailScene *s;
-    BounceGroup *sub;
-    EffectVec *v270;
-    EffectVec *v260;
-    EffectVec *anglesPtr;
+    TrailFlight *flight;
+    TrailScene *scene;
+    BounceGroup *balls;
+    float *end;
+    float *start;
+    float *angles;
     float t;
     s32 i;
 
-    obj = arg0->arg.work;
-    s = D_01B0B398;
-    sub = &s->bounce;
+    flight = task->arg.work;
+    scene = g_scene;
+    balls = &scene->bounce;
 
-    if (obj->remaining > 0 && Sg_GetCurExecFrames() != 0) {
-        obj->remaining--;
+    if (flight->remaining > 0 && Sg_GetCurExecFrames() != 0) {
+        flight->remaining--;
     }
 
-    v270 = &obj->motion.destination;
-    anglesPtr = &obj->angles;
-    v260 = &obj->position;
+    end = flight->end;
+    angles = flight->angles;
+    start = flight->start;
     {
         float *dst = &pos.x;
-        float *p1 = &v260->x;
-        float *p0 = &v270->x;
-        t = (float)obj->remaining / (float)obj->duration;
+        float *from = start;
+        float *to = end;
+        t = (float)flight->remaining / (float)flight->duration;
         for (i = 0; i < 3; i++) {
-            *dst++ = *p0++ * (1.0f - t) + *p1++ * t;
+            *dst++ = *to++ * (1.0f - t) + *from++ * t;
         }
     }
     pos.w = 1.0f;
 
-    blitz_weapon_draw_mdc(&anglesPtr->x, &pos.x, 0x80);
+    blitz_weapon_draw_mdc(angles, &pos.x, 0x80);
 
-    if (obj->remaining <= 0) {
-        float len;
+    if (flight->remaining <= 0) {
+        float speed;
 
-        reels_attack_hit_start(obj, &anglesPtr->x);
-        MMI_COPY_VEC_A3(v260, &pos);
+        reels_attack_hit_start(flight, angles);
+        MMI_COPY_VEC_A3(start, &pos);
 
         zero.x = 0.0f;
         zero.y = 0.0f;
         zero.z = 0.0f;
         zero.w = 1.0f;
-        MMI_COPY_VEC_A3(&obj->velocity, &zero);
+        MMI_COPY_VEC_A3(flight->velocity, &zero);
 
+        /* The rebound: up with 2 to 4 units a frame, forwards or backwards and to the side by chance, but never
+         * straight up. `pos` is the velocity now, not the place. */
         pos.x = op_random(1.0f);
         pos.y = -(op_random(1.0f) + 3.0f);
         t = op_random(0.2f) + 0.1f;
         if (t < 0.05f && t > -0.05f) {
             t = 0.1f;
         }
-        {
-            float pz = t * 6.0f;
-            pos.z = -pz;
-        }
+        pos.z = -(t * 6.0f);
         pos.w = 1.0f;
-        vec3_add_rotated_offset(anglesPtr, &obj->velocity, &pos);
+        vec3_add_rotated_offset(angles, flight->velocity, &pos);
         vec3_dir_to_pitch_yaw(&rot, &zero, &pos);
 
         pos.x = 0.0f;
         pos.y = 0.0f;
         pos.z = -0.7f;
         pos.w = 1.0f;
-        MMI_COPY_VEC_A3(&obj->direction, &zero);
-        vec3_add_rotated_offset(&rot, &obj->direction, &pos);
+        MMI_COPY_VEC_A3(flight->direction, &zero);
+        vec3_add_rotated_offset(&rot, flight->direction, &pos);
 
-        MMI_COPY_VEC_A3(v270, &obj->velocity);
+        /* from here on `end` holds the first velocity and its length */
+        MMI_COPY_VEC_A3(end, flight->velocity);
 
-        VU0_LENGTH_XYZ_A3(len, &obj->velocity);
-        obj->motion.rebound.w = len;
+        VU0_LENGTH_XYZ_A3(speed, flight->velocity);
+        flight->end[3] = speed;
 
-        obj->angularVelocity.x = (op_random(0.1f) + 0.05f) * 3.1415927f;
-        obj->angularVelocity.y = -(op_random_p(0.1f) + 0.05f) * 3.1415927f;
-        obj->angularVelocity.z = 0.0f;
-        obj->remaining = 0x28;
+        flight->angularVelocity[0] = (op_random(0.1f) + 0.05f) * PI;
+        flight->angularVelocity[1] = -(op_random_p(0.1f) + 0.05f) * PI;
+        flight->angularVelocity[2] = 0.0f;
+        flight->remaining = 40;
 
-        if (sub->mode == 1) {
-            TrailFlash *flash = &s->flash;
-            flash->drawArgs[0] = 0x48;
-            flash->startColor.rgba[3] = 0x80;
-            flash->startColor.rgba[2] = 0x80;
-            flash->startColor.rgba[1] = 0x80;
-            flash->startColor.rgba[0] = 0x80;
-            flash->endColor.rgba[0] = 0x80;
-            flash->endColor.rgba[1] = 0x80;
-            flash->endColor.rgba[2] = 0x80;
-            flash->endColor.rgba[3] = 0;
+        /* the ball from the caster's hand makes the picture flash */
+        if (balls->mode == 1) {
+            ColorTrack *flash = &scene->flash;
+            flash->blend = 0x48;
+            flash->start[3] = 0x80;
+            flash->start[2] = 0x80;
+            flash->start[1] = 0x80;
+            flash->start[0] = 0x80;
+            flash->end[0] = 0x80;
+            flash->end[1] = 0x80;
+            flash->end[2] = 0x80;
+            flash->end[3] = 0;
             flash->delay = 0;
-            flash->drawArgs[1] = 0;
-            effect_color_flash_start(flash, 0x14);
+            flash->fix = 0;
+            effect_color_flash_start(flash, 20);
         }
 
-        arg0->top->fn = reels_attack_ball_rebound_task;
+        task->top->fn = reels_attack_ball_rebound_task;
     }
 }

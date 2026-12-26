@@ -1,39 +1,31 @@
 #include "model_particle_scene.h"
 #include "vu0.h"
+#include "p8_api.h"
+#include "p8_math.h"
+#include "hellfire_particles.h"
 
-extern u8 D_01B0BB70[];
-extern ParticleScene9607 *D_01B0BC98;
+extern struct P8PppMgr g_particle_mgr[];
+extern ParticleScene9607 *g_scene_work;
 
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-extern s32 particle_mgr_start(void *, ParticleModel *, int, int, int, ParticleModelUpdate, float);
-extern void effect_screen_shake_start(ParticleShake *, s32);
-extern void effect_zoom_blur_start(Burst *, s32);
-extern P8Task *effect_task_alloc(P8TaskFn);
-extern void effect_task_enqueue(P8Task *);
-extern void hellfire_foot_sparks_task(P8Task *);
+extern void hellfire_hand_sparks_task(P8Task *);
 
-void hellfire_rear_stance_start(void) {
-    ParticleScene9607 *scene = D_01B0BC98;
+void hellfire_front_stance_start(void) {
+    ParticleScene9607 *scene = g_scene_work;
     ParticleModel *model;
     ParticleShake *shake;
     P8Task *task;
-    float ang;
+    float yaw;
 
     scene->facing[0] = 0;
-    ang = scene->heading - 0.5235988f;
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
-    scene->facing[1] = ang;
+    yaw = wrapped_angle(scene->heading - 0.5235988f);
+    scene->facing[1] = yaw;
     scene->facing[2] = 0;
 
     effect_target_make_scale_rot_mtx(-1, scene->transform, scene->facing);
     MMI_COPY_VEC_A3(scene->source, scene->offsetPoint);
 
     model = &scene->burstModel;
-    particle_mgr_start(D_01B0BB70, model, 6, 17, 0, 0, 0.12f);
+    particle_mgr_start(g_particle_mgr, model, HELLFIRE_PARTICLE_FRONT_STANCE, 0.12f, 17, 0, 0);
     MMI_COPY_VEC_A3(scene->burstModel.position, scene->offsetPoint);
     model->heading = scene->facing[1];
     model->position[1] -= 1.0f;
@@ -57,7 +49,7 @@ void hellfire_rear_stance_start(void) {
     SetImpactBurst(&scene->impact, 124);
     effect_zoom_blur_start(&scene->impact, 0x50);
 
-    task = effect_task_alloc(hellfire_foot_sparks_task);
+    task = effect_task_alloc(hellfire_hand_sparks_task);
     task->arg.half[0] = 10;
     task->arg.half[1] = 46;
     effect_task_enqueue(task);

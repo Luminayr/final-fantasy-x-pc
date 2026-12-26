@@ -1,26 +1,14 @@
 /* 09047 starts a group effect by enqueuing its embedded EgoTask. */
 #include "p6_character_group.h"
+#include "ego_init.h"
 #include "externs.h"
 
-extern void func_01B02BE8(EgoTaskCall *);
-extern void EgoTask_init(EgoTaskInit *);
-extern void EgoTaskTag_push_back(EgoTaskArg *);
+extern void ego_group_effect_task(EgoTaskCall *);
 
 void ego_group_effect_start(EgoGroupEffect *eff)
 {
-    union {
-        EgoTaskInit init;
-        EgoTaskArg enqueue;
-    } msg;
-
-    msg.init.obj = &eff->task;
-    msg.init.func = func_01B02BE8;
-    msg.init.context = eff;
-    EgoTask_init(&msg.init);
-
-    msg.enqueue.task = &D_01B008A0;
-    msg.enqueue.link = &eff->task.link;
-    EgoTaskTag_push_back(&msg.enqueue);
+    ego_task_init(&eff->task, ego_group_effect_task, eff);
+    ego_task_push_back(&g_task_tag, &eff->task);
 
     eff->state = 0;
     eff->elapsed = eff->elapsed20 = 0.0f;

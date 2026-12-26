@@ -1,45 +1,39 @@
+/* Switches the open message windows to the other language after the English setting was changed in the menu. For each
+ * of the eight windows it picks the native or the international text, measures it again and corrects the window
+ * position and size. Called by TOMenuOpen when the menu closes. */
 #include "common.h"
-typedef struct {
-    u8 pad0[0x2C]; u16 state; u8 pad2E[2];
-    u16 x,y; u8 pad34[4]; s16 w,h,cw,ch; s16 rect[6];
-    int native[3]; u8 pad58[12]; int international[3];
-    u8 pad70[16]; int active[3];
-} SwapMessage;
-typedef struct { u8 pad0[8]; s16 x,y,z; u8 padE[2]; void *widget; SwapMessage *message; } SwapWindow;
-extern SwapWindow *D_0068F0A8[];
-int MsGetSaveConfigEnglish(void);
-int TOSwapRenewMessage(SwapMessage *);
-void TOSetMessageWindowPosition(int,int,int,int);
-void TOSnapWindowRect(void *);
-void TOSetRectDirect(s16 *,int,int,int,int);
+#include "ffx/menu_queue.h"
+#include "ffx/menu_layout.h"
+#include "ffx/menu_popup.h"
+
+static inline void set_message_text(TOMsgWindow *message, u8 *start, u8 *page, u8 *end)
+{
+    message->messageStart = start;
+    message->pageStart = page;
+    message->text = end;
+}
+
 void TOSwapInternationalMessageWindow(void)
 {
     int i;
-    SwapWindow **window = D_0068F0A8;
-    for (i=0; i<8; i++,window++) {
-        SwapMessage *m=(*window)->message;
-        if ((unsigned)(m->state-1)<3 && m->active[1]!=0) {
-            int a,b,c;
-            if (MsGetSaveConfigEnglish()==0) {
-                m=(*window)->message;
-                a=m->native[0];
-                b=m->native[1];
-                c=m->native[2];
+    MessageWindowSet **window = g_TOMessageWindows;
+
+    for (i = 0; i < MESSAGE_WINDOW_COUNT; i++, window++) {
+        TOMsgWindow *message = (*window)->message;
+
+        if ((message->state >= MESSAGE_STATE_REVEAL && message->state <= MESSAGE_STATE_END) && message->pageStart != 0) {
+            if (MsGetSaveConfigEnglish() == 0) {
+                set_message_text((*window)->message, (*window)->message->primaryText, (*window)->message->primaryPage, (*window)->message->primaryEnd);
             } else {
-                m=(*window)->message;
-                a=m->international[0];
-                b=m->international[1];
-                c=m->international[2];
+                set_message_text((*window)->message, (*window)->message->alternateText, (*window)->message->alternatePage, (*window)->message->alternateEnd);
             }
-            m->active[2]=c;
-            m->active[1]=b;
-            m->active[0]=a;
             TOSwapRenewMessage((*window)->message);
-            TOSetMessageWindowPosition(i,(*window)->z,(*window)->x,(*window)->y);
-            TOSnapWindowRect((*window)->widget);
+            TOSetMessageWindowPosition(i, (*window)->align, (*window)->x, (*window)->y);
+            TOSnapWindowRect((*window)->window);
             {
-                SwapMessage *layout=(*window)->message;
-                TOSetRectDirect(layout->rect,(s16)(layout->x+(layout->w-layout->cw)/2),(s16)(layout->y+(layout->h-layout->ch)/2),layout->cw,layout->ch);
+                TOMsgWindow *layout = (*window)->message;
+
+                TOSetRectDirect(&layout->box.x0, (s16)(layout->x + (layout->w - layout->textW) / 2), (s16)(layout->y + (layout->h - layout->textH) / 2), layout->textW, layout->textH);
             }
         }
     }

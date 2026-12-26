@@ -1,5 +1,8 @@
 /* tu_340 0x2d6808-0x2d7090: low; ~Snd (config/tu_map.tsv) */
-/* DEBT(NAME): module and names guessed: pad/event glue (see w10.h). */
+/* Footsteps, cloth and other sounds that the motion of a character triggers. A table gives the sound effect for each
+ * kind of step, each of 16 characters and up to four ground types; the event loader fills it from the event script.
+ * Ch_Sound and script commands play from it. Three bit masks switch the step, cloth and event sounds of each
+ * character on and off, a fourth selects 3D sound; a battle saves and restores all four. */
 #include "common.h"
 #include "ffx/platform_cd.h"
 #include "ffx/op_trail.h"
@@ -30,57 +33,68 @@ extern s32 g_SndFootSepKind12[16];
 
 s32 *SndGetFootSepWork(s32 a, s32 b, s32 c)
 {
-    s32 *base;
+    s32 *r;
 
     b = (b < 0) ? 0 : (b > 15 ? 15 : b);
 
     switch (a) {
     case 10:
-        return &g_SndFootSepKind10[b];
+        r = &g_SndFootSepKind10[b];
+        break;
     case 11:
-        return &g_SndFootSepKind11[b];
+        r = &g_SndFootSepKind11[b];
+        break;
     case 12:
-        return &g_SndFootSepKind12[b];
+        r = &g_SndFootSepKind12[b];
+        break;
     case 14:
-        return &g_SndFootSepKind14[b];
+        r = &g_SndFootSepKind14[b];
+        break;
     case 15:
-        return &g_SndFootSepKind15[b];
+        r = &g_SndFootSepKind15[b];
+        break;
     case 13:
         c = (c < 0) ? 0 : (c > 3 ? 3 : c);
-        base = g_SndFootSepKind13[0];
-        return (s32 *)((b << 4) + (uptr)(base + c));
+        r = &g_SndFootSepKind13[b][c];
+        break;
     case 9:
         c = (c < 0) ? 0 : (c > 3 ? 3 : c);
-        base = g_SndFootSepKind9[0];
-        return (s32 *)((b << 4) + (uptr)(base + c));
+        r = &g_SndFootSepKind9[b][c];
+        break;
     case 8:
         c = (c < 0) ? 0 : (c > 3 ? 3 : c);
-        base = g_SndFootSepKind8[0];
-        return (s32 *)((b << 4) + (uptr)(base + c));
+        r = &g_SndFootSepKind8[b][c];
+        break;
     case 2:
-        return &g_SndFootSepKind2[b];
+        r = &g_SndFootSepKind2[b];
+        break;
     case 3:
-        return &g_SndFootSepKind3[b];
+        r = &g_SndFootSepKind3[b];
+        break;
     case 4:
-        return &g_SndFootSepKind4[b];
+        r = &g_SndFootSepKind4[b];
+        break;
     case 6:
-        return &g_SndFootSepKind6[b];
+        r = &g_SndFootSepKind6[b];
+        break;
     case 7:
-        return &g_SndFootSepKind7[b];
+        r = &g_SndFootSepKind7[b];
+        break;
     case 5:
         c = (c < 0) ? 0 : (c > 3 ? 3 : c);
-        base = g_SndFootSepKind5[0];
-        return (s32 *)((b << 4) + (uptr)(base + c));
+        r = &g_SndFootSepKind5[b][c];
+        break;
     case 1:
         c = (c < 0) ? 0 : (c > 3 ? 3 : c);
-        base = g_SndFootSepKind1[0];
-        return (s32 *)((b << 4) + (uptr)(base + c));
+        r = &g_SndFootSepKind1[b][c];
+        break;
     case 0:
     default:
         c = (c < 0) ? 0 : (c > 3 ? 3 : c);
-        base = g_SndFootSepWork[0];
-        return (s32 *)((b << 4) + (uptr)(base + c));
+        r = &g_SndFootSepWork[b][c];
+        break;
     }
+    return r;
 }
 
 void SndClearFootSepWork(s32 unused)
@@ -148,17 +162,17 @@ void SndResetFootStatus(void) {
 }
 
 void SndPushFootStatus(void) {
-    g_SndFoot3dMask.pend = g_SndFoot3dMask.cur;
-    g_SndFootMask.pend = g_SndFootMask.cur;
-    g_SndKinuMask.pend = g_SndKinuMask.cur;
-    g_SndEventMask.pend = g_SndEventMask.cur;
+    g_SndFoot3dMask.saved = g_SndFoot3dMask.cur;
+    g_SndFootMask.saved = g_SndFootMask.cur;
+    g_SndKinuMask.saved = g_SndKinuMask.cur;
+    g_SndEventMask.saved = g_SndEventMask.cur;
 }
 
 void SndPopFootStatus(void) {
-    g_SndFoot3dMask.cur = g_SndFoot3dMask.pend;
-    g_SndFootMask.cur = g_SndFootMask.pend;
-    g_SndKinuMask.cur = g_SndKinuMask.pend;
-    g_SndEventMask.cur = g_SndEventMask.pend;
+    g_SndFoot3dMask.cur = g_SndFoot3dMask.saved;
+    g_SndFootMask.cur = g_SndFootMask.saved;
+    g_SndKinuMask.cur = g_SndKinuMask.saved;
+    g_SndEventMask.cur = g_SndEventMask.saved;
 }
 
 void SndSetFoot3dStatus(s32 bit, s32 on) {
@@ -244,7 +258,7 @@ void SndKickFoot(s32 kind, s32 ch, s32 pan, s32 var)
     AtelSoundRecord *wk;
 
     if (kind == 0xFF) {
-        EE_PROTO(int (*)(void), AtelClearCameraMatrixFlag)();
+        AtelClearCameraMatrixFlag();
         mask = g_SndEventMask.cur;
         sep = SndKickFootEvent(var);
     } else {
@@ -254,7 +268,7 @@ void SndKickFoot(s32 kind, s32 ch, s32 pan, s32 var)
         if (ch < 0) {
             return;
         }
-        EE_PROTO(int (*)(void), AtelClearCameraMatrixFlag)();
+        AtelClearCameraMatrixFlag();
         switch (kind) {
         case 4:
             mask = g_SndKinuMask.cur;
@@ -331,7 +345,7 @@ void SndKickFoot(s32 kind, s32 ch, s32 pan, s32 var)
         wk->work.sep = sep;
         wk->work.source.actorId = slot;
         wk->work.param = &wk->params;
-        wk->params.flags = (wk->params.flags | 2) & ~1;
+        wk->params.flags = (wk->params.flags | ATEL_SOUND_ACTOR) & ~ATEL_SOUND_SEGMENT;
         g_TkSndKickFlag = 1;
         g_TkSndLastKickId = pan;
         Snd3dFootRequest(&wk->work, 1, 0x100);

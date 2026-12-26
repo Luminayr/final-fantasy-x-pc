@@ -1,5 +1,6 @@
 #include "ffx/model_work.h"
 #include "common.h"
+#include "ffx/gs_regs.h"
 #include "ffx/dma_channel.h"
 #include "textured_mesh_matrix.h"
 #include "vu0.h"
@@ -14,7 +15,7 @@ typedef union {
 #include "textured_mesh_geometry.h"
 #include "p1_overlay.h"
 
-extern int func_002DA610(int, int);
+extern int sceGsSyncPath(int, int);
 extern void DEPTH_PARAMS(Vec, int *);
 extern void PROJECT_MATRICES(Matrix, Matrix);
 extern void LIGHT_MATRIX(Matrix);
@@ -23,16 +24,9 @@ extern void CHARACTER_POSITION(int, Vec, int);
 extern float CHARACTER_HEIGHT(int);
 #define BASE ((Word *)EE_ADDR(0x70000000))
 static inline Word *bank(int n) { return n ? (Word *)EE_ADDR(0x70002100) : (Word *)EE_ADDR(0x70000100); }
-
-#define ad(w, val, reg)                                                                                            \
-    {                                                                                                              \
-        Word *header = (w);                                                                 \
-        header->d[0] = (val);                                                                                      \
-        header->d[1] = (reg);                                                                                      \
-    }
 #define kick(ch, w)                                                                                                    \
     {                                                                                                                  \
-        func_002DA610(0, 0);                                                                                           \
+        sceGsSyncPath(0, 0);                                                                                           \
         sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(w));                                                                      \
     }
 /* blend the neutral (vf5) and target (vf6) colors by weight into output */
@@ -91,10 +85,10 @@ void DRAW_HEIGHT_BAND_MESH(P1Chr *character, MdcHdr *mesh, Matrix world, Matrix 
     Word *out, *base;
     MdcModelEntry *entries = mesh->entries;
     int k;
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     Ch_TextureLoadImage(character, -1);
     Ch_TextureLoadClut(character, -1);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     DEPTH_PARAMS(depth, fogColor);
     ch = sceDmaGetChan(2);
     out = BASE;
@@ -106,21 +100,21 @@ void DRAW_HEIGHT_BAND_MESH(P1Chr *character, MdcHdr *mesh, Matrix world, Matrix 
     out->d[1] = 14;
     out++;
     out->d[0] = 0x7000d;
-    out->d[1] = 71;
+    out->d[1] = GS_REG_TEST_1;
     out++;
     out->d[0] = 33;
-    out->d[1] = 20;
+    out->d[1] = GS_REG_TEX1_1;
     out++;
     out->d[0] = 0x31000108;
-    out->d[1] = 78;
+    out->d[1] = GS_REG_ZBUF_1;
     out++;
     out->d[0] = 5;
-    out->d[1] = 8;
+    out->d[1] = GS_REG_CLAMP_1;
     out++;
     out->d[0] = (long long)fogColor[0] | ((unsigned long long)(long long)fogColor[1] << 8) | ((unsigned long long)(long long)fogColor[2] << 16);
-    out->d[1] = 61;
+    out->d[1] = GS_REG_FOGCOL;
     sceDmaSend(ch, (void *)0xF0000000U);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     out = BASE;
     out->q = 0;
     out->w[0] = 0x70000003;
@@ -188,8 +182,14 @@ void DRAW_HEIGHT_BAND_MESH(P1Chr *character, MdcHdr *mesh, Matrix world, Matrix 
         OVL_LOAD_ROWS3(9, 10, 11, transform);
         for (remaining = sub->faces; remaining > 0;) {
             Triangle *face;
-            ad(BASE + 2, ((unsigned long long)group->tex0[1] << 32) | group->tex0[0], 6);
-            ad(BASE + 3, ((unsigned long long)group->alpha[1] << 32) | group->alpha[0], 66);
+            Word *header = BASE + 2;
+
+            /* TEX0 and ALPHA of the group */
+            header->d[0] = ((unsigned long long)group->tex0[1] << 32) | group->tex0[0];
+            header->d[1] = GS_REG_TEX0_1;
+            header++;
+            header->d[0] = ((unsigned long long)group->alpha[1] << 32) | group->alpha[0];
+            header->d[1] = GS_REG_ALPHA_1;
             face = (Triangle *)(group + 1);
             {
                 Word *packet = BASE;
@@ -198,9 +198,8 @@ void DRAW_HEIGHT_BAND_MESH(P1Chr *character, MdcHdr *mesh, Matrix world, Matrix 
             if (group->kind == 16)
                 for (j = 0; j < group->count; j++, face++) {
                     unsigned flags;
-
-                    OVL_LOAD_CORNERS(face->vertex[0] * 16 + (uptr)projected, face->vertex[1] * 16 + (uptr)projected,
-                                     face->vertex[2] * 16 + (uptr)projected);
+                    ovl_load_triangle(projected[face->vertex[0]], projected[face->vertex[1]],
+                                      projected[face->vertex[2]]);
                     OVL_FACE_NORMAL_LOADED_SPLIT(cross);
                     if (cross[2] >= 0)
                         continue;
@@ -239,5 +238,5 @@ void DRAW_HEIGHT_BAND_MESH(P1Chr *character, MdcHdr *mesh, Matrix world, Matrix 
         }
     }
     }
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
 }

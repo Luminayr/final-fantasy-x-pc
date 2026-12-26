@@ -1,156 +1,84 @@
 #include "p6_pair.h"
-#include "p6_messages.h"
+#include "ego_init.h"
 #include "ovl_resident.h"
 #include "externs.h"
+#include "power_wave_steps.h"
 
-extern EgoPairModes D_01B004E0[];
-extern void *D_01B181CC;
+extern EgoPairModes g_side_particle_ids[];
 
-extern void MsEffectEndMotion(s32, s32);
-
-void power_wave_parented_caster_task(EgoPairTask9693 *s0) {
-    EgoMessages6 args;
-    void *m30[1];
-    EgoPair9693 *s4 = s0->work;
+void power_wave_parented_caster_task(EgoTaskCall *call) {
+    EgoPair9693 *pair = call->context;
 
     for (;;) {
-        switch (s4->common.state) {
-        case 0: {
-            EgoPairActor *chr = s4->common.actor;
-            MsEffectSetMotion(chr->animation, 178);
-            s4->common.state += 1;
+        switch (pair->common.state) {
+        case POWER_WAVE_CASTER_PLAY_178:
+            MsEffectSetMotion(pair->common.actor->id, 178);
+            pair->common.state++;
             break;
-        }
-        case 1: {
-            EgoPairActor *chr = s4->common.actor;
-            if (MsEffectCheckMotion(chr->animation) != 0) {
-                EgoVec *s2 = &s4->common.origin;
-                EgoVec *s1 = &s4->common.scale;
-                EgoStdMat *s3 = &s4->first;
-                chr = s4->common.actor;
-                MsEffectSetMotion(chr->animation, 179);
+        case POWER_WAVE_CASTER_PLAY_179:
+            if (MsEffectCheckMotion(pair->common.actor->id) != 0) {
+                MsEffectSetMotion(pair->common.actor->id, 179);
 
-                args[0] = s2;
-                args[1] = D_01B00978;
-                func_01B11D68(args);
+                ego_vec_init(&pair->common.origin, &g_scene_root);
+                pair->common.origin.v.x = (pair->common.side * 2.0f + -1.0f) * -12.0f;
+                pair->common.origin.v.y = 25.0f;
+                pair->common.origin.v.z = -4.0f;
+                pair->common.origin.v.w = 1.0f;
+                ego_vec_init(&pair->common.scale, &g_scene_root);
+                pair->common.scale.v.x = 1.0f;
+                pair->common.scale.v.y = 1.0f;
+                pair->common.scale.v.z = 1.0f;
+                pair->common.scale.v.w = 130.0f;
+                ego_std_mat_init(&pair->first, &g_scene_root, pair->parent, &pair->common.origin, &g_root_rot,
+                                 &pair->common.scale);
+                ego_part_init(&pair->firstEffect, &g_effect_root, &pair->first, g_particle_cfg, &g_particle_heap_mgr,
+                              g_side_particle_ids[pair->common.side].first);
 
-                s4->common.origin.v.w = 1.0f;
-                s4->common.origin.v.y = 25.0f;
-                s4->common.origin.v.z = -4.0f;
-                s4->common.origin.v.x = ((float)s4->common.side * 2.0f + -1.0f) * -12.0f;
-
-                args[0] = s1;
-                args[1] = D_01B00978;
-                func_01B11D68(args);
-
-                s4->common.scale.v.x = 1.0f;
-                s4->common.scale.v.y = 1.0f;
-                s4->common.scale.v.z = 1.0f;
-                *(float *)&s4->common.scale.v.w = 130.0f;
-
-                {
-                    void **p = &args[P6_SECOND];
-                    *(volatile void **)&p[1] = D_01B00978;
-                    args[P6_SECOND + 2] = s4->parent;
-                    args[P6_SECOND + 3] = s2;
-                    *(volatile void **)&p[4] = D_01B00720;
-                    args[P6_SECOND + 5] = s1;
-                    args[P6_SECOND] = s3;
-                    func_01B13B48(p);
-                }
-
-                {
-                    struct {
-                        void *p[5];
-                        s32 mode;
-                    } *part = (void *)args;
-                    part->p[0] = s4->firstEffect;
-                    part->p[1] = D_01B00998;
-                    part->p[2] = s3;
-                    part->p[3] = D_01B181CC;
-                    part->p[4] = D_01B181A0;
-                    part->mode = D_01B004E0[s4->common.side].first;
-                    func_01B15CA8(part);
-                }
-
-                s4->common.timer = 40;
-                s4->common.state += 1;
+                /* the second particle follows after 40 frames, motion 180 after 110 more */
+                pair->common.timer = 40;
+                pair->common.state++;
             }
             break;
-        }
-        case 2:
-            if (s4->common.timer <= 0) {
-                s4->common.state = 10;
+        case POWER_WAVE_CASTER_HOLDS_179:
+            if (pair->common.timer <= 0) {
+                pair->common.state = POWER_WAVE_CASTER_SECOND_PARTICLE;
                 continue;
             }
             break;
-        case 10: {
-            EgoVec *s1 = &s4->common.secondScale;
-            EgoStdMat *s2 = &s4->second;
-            args[0] = s1;
-            args[1] = D_01B00978;
-            func_01B11D68(args);
+        case POWER_WAVE_CASTER_SECOND_PARTICLE:
+            ego_vec_init(&pair->common.secondScale, &g_scene_root);
+            pair->common.secondScale.v.x = 1.0f;
+            pair->common.secondScale.v.y = 1.0f;
+            pair->common.secondScale.v.z = 1.0f;
+            pair->common.secondScale.v.w = 600.0f;
+            ego_std_mat_init(&pair->second, &g_scene_root, pair->parent, pair->common.secondOrigin, &g_root_rot,
+                             &pair->common.secondScale);
+            ego_part_init(&pair->secondEffect, &g_effect_root, &pair->second, g_particle_cfg, &g_particle_heap_mgr,
+                          g_side_particle_ids[pair->common.side].second);
 
-            s4->common.secondScale.v.x = 1.0f;
-            s4->common.secondScale.v.y = 1.0f;
-            s4->common.secondScale.v.z = 1.0f;
-            *(float *)&s4->common.secondScale.v.w = 600.0f;
-
-            {
-                void **p = args;
-                p[1] = D_01B00978;
-                p[2] = s4->parent;
-                p[3] = s4->common.secondOrigin;
-                p[4] = D_01B00720;
-                p[5] = s1;
-                p[0] = s2;
-                func_01B13B48(p);
-            }
-
-            {
-                struct {
-                    void *p[5];
-                    s32 mode;
-                } *part = (void *)args;
-                part->p[0] = s4->secondEffect;
-                part->p[1] = D_01B00998;
-                part->p[2] = s2;
-                part->p[3] = D_01B181CC;
-                part->p[4] = D_01B181A0;
-                part->mode = D_01B004E0[s4->common.side].second;
-                func_01B15CA8(part);
-            }
-
-            s4->common.timer = 110;
-            s4->common.state += 1;
+            pair->common.timer = 110;
+            pair->common.state++;
             break;
-        }
-        case 11:
-            if (s4->common.timer <= 0) {
-                s4->common.state = 20;
+        case POWER_WAVE_CASTER_WAIT_PARTICLE:
+            if (pair->common.timer <= 0) {
+                pair->common.state = POWER_WAVE_CASTER_PLAY_180;
                 continue;
             }
             break;
-        case 20: {
-            EgoPairActor *chr = s4->common.actor;
-            MsEffectSetMotion(chr->animation, 180);
-            s4->common.side = 0;
-            s4->common.state += 1;
+        case POWER_WAVE_CASTER_PLAY_180:
+            MsEffectSetMotion(pair->common.actor->id, 180);
+            pair->common.side = 0;
+            pair->common.state++;
             break;
-        }
-        case 21: {
-            EgoPairActor *chr = s4->common.actor;
-            if (MsEffectCheckMotion(chr->animation) != 0) {
-                chr = s4->common.actor;
-                MsEffectEndMotion(chr->animation, 0);
-                m30[0] = s0->task;
-                EgoListItm_unlink(m30);
-                s4->common.state = 20000;
+        case POWER_WAVE_CASTER_WAIT_180:
+            if (MsEffectCheckMotion(pair->common.actor->id) != 0) {
+                MsEffectEndMotion(pair->common.actor->id, 0);
+                ego_task_unlink(call->task);
+                pair->common.state = POWER_WAVE_FINISHED;
             }
             break;
         }
-        }
-        s4->common.timer -= 1;
+        pair->common.timer--;
         break;
     }
 }

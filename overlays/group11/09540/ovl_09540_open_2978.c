@@ -1,35 +1,29 @@
-/* Battle-effect overlay 09540: 0x01B02978..0x01B02AA8 */
-#include "particle_runtime.h"
+/* Effect 09540 (the port of Kilika): starts one of the 23 puffs of smoke at its place, with a random size;
+ * "s1_smk_vib" in the log texts. */
+#include "looping_particle.h"
+#include "random_unit.h"
+#include "p8_api.h"
+#include "kilika_port_particles.h"
 
-extern HeapCfg *D_01B00AF4;
-extern HeapMgr D_01B00AF8;
-extern Slot80 D_01B00B30[];
-extern float D_01B004D0[][4];
-extern int D_01B01EB4;
-extern char D_01B03410[];
+extern Slot80 g_smoke_vib_parts[];
+extern float g_smoke_vib_pos_table[][4];
+extern int g_effect_frame;
+extern char g_msg_s1_smk_vib_init[];
 
-int func_01B02FE0(char *, ...);
-int func_002EFD78(void);
+int rand(void);
 
-int kilika_port_smoke_vib_init(Slot80 *p)
+int kilika_port_smoke_vib_init(Slot80 *part)
 {
-    int idx;
-    float s;
+    int index;
 
-    func_01B02FE0(D_01B03410, D_01B01EB4);
-    g_PppCurrentHeapMgr = &D_01B00AF8;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00AF4->parts, 4), 1);
-    idx = p - D_01B00B30;
-    p->pose.position.x = D_01B004D0[idx][0];
-    p->pose.position.y = D_01B004D0[idx][1];
-    p->pose.position.z = D_01B004D0[idx][2];
-    p->pose.position.w = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    s = ((float)(func_002EFD78() & 0x7FFF) / 32767.0f - 0.5f) * 2.0f * 0.0625f + 0.1875f;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = s;
-    p->pose.scale[3] = 1.0f;
+    effect_debug_log(g_msg_s1_smk_vib_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, KILIKA_PORT_PARTICLE_SMOKE_VIB);
+    index = part - g_smoke_vib_parts;
+    part->pose.position.x = g_smoke_vib_pos_table[index][0];
+    part->pose.position.y = g_smoke_vib_pos_table[index][1];
+    part->pose.position.z = g_smoke_vib_pos_table[index][2];
+    part->pose.position.w = 1.0f;
+    SetPartAngles(part, 0, 0, 0);
+    SetPartScale(part, RANDOM_SIGNED() * 0.0625f + 0.1875f);
     return 1;
 }

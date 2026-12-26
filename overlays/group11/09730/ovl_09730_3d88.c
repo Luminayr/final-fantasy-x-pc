@@ -1,9 +1,6 @@
-#include "externs.h"
-extern unsigned char D_01B007B8[];
+#include "looping_particle.h"
 
-int particle_free_pobject_done(void *a0)
+int particle_free_pobject_done(Slot80 *part)
 {
-    g_PppCurrentHeapMgr = D_01B007B8;
-    _pppAllFreePObject(a0);
-    return 1;
+    return FreePart(part);
 }

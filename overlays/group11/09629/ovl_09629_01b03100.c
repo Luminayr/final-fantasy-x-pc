@@ -1,54 +1,26 @@
-#include "common.h"
+#include "draws_sword_tasks.h"
 #include "ovl_resident.h"
 
-typedef struct TblEntry0620 {
-    u16 h00;
-    u16 pad02;
-    u16 h04;
-    u16 pad06;
-} TblEntry0620;
-
-typedef struct Task3100 {
-    u8 pad00[0x18];       /* 0x00 */
-    u32 state;            /* 0x18 */
-    u8 pad1C[0x18];       /* 0x1C */
-    s32 timer;            /* 0x34 */
-    u8 pad38[0x04];       /* 0x38 */
-    s32 idx;              /* 0x3C */
-} Task3100;
-
-typedef struct Ctx3100 {
-    void *p00;
-    Task3100 *task;
-} Ctx3100;
-
-extern TblEntry0620 g_tbl_0620[];
-extern void EgoListItm_unlink(void *);
-
-void draws_sword_fp_enable_task(Ctx3100 *ctx)
+void draws_sword_fp_enable_task(EgoTaskCall *call)
 {
-    Task3100 *t = ctx->task;
+    FpEnableWork *work = call->context;
 
-retry:
-    switch (t->state) {
-    case 0:
-        t->timer = 119;
-        t->state++;
-    case 1:
-        if (t->timer <= 0) {
-            t->state = 10;
-            goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+    switch (work->state) {
+    case FP_SET_DELAY:
+        work->timer = 119;
+        work->state++;
+    case FP_WAITS:
+        if (work->timer <= 0) {
+            work->state = FP_ENABLE;
+            draws_sword_fp_enable_task(call);
+            return;
         }
         break;
-    case 10:
-        pppFpIDon(g_tbl_0620[t->idx].h04);
-        {
-            void *msg[1];
-            msg[0] = ctx->p00;
-            EgoListItm_unlink(msg);
-        }
-        t->state = 20000;
+    case FP_ENABLE:
+        pppFpIDon(g_fp_id_pairs[work->index].second);
+        ego_task_unlink(call->task);
+        work->state = FP_FINISHED;
         break;
     }
-    t->timer--;
+    work->timer--;
 }

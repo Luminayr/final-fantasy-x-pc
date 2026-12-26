@@ -1,51 +1,49 @@
-/* Draw_09431 a trail along four recorded positions, interpolating sprites at decreasing intervals. */
+/* Draws a trail along four recorded positions, interpolating sprites at decreasing intervals. */
 #include "vu0.h"
 #include "position_trail.h"
+#include "ffx/shape_animation.h"
 #include "p6_visit.h"
+#include "ego_init.h"
 #include "ovl_resident.h"
+#include "total_annihilation_steps.h"
 
 typedef float Vector[4];
+/* ShapeDrawParams, but the original clears its texture offset as one word. */
 typedef struct {
     u16 pad00, drawFlags;
     u8 color[4];
     u32 textureOffset;
     s16 orderIndex;
-    u16 field0e;
+    u16 depthBias;
     void *matrix, *packet;
     u8 field18, pad19[3];
     void *secondMatrix;
     u8 pad20[16];
-} Draw_09431;
+} TrailSpriteDraw;
 
-extern u8 D_01B00B04;
-extern Vector D_01B00980[4], D_01B00A30[4], D_01B00A70[4];
-extern void *D_01B00048;
+extern u8 g_ego_visit_mark;
+extern float g_ego_camera_mtx[4][4];
+extern float g_ego_screen_mtx[4][4];
+extern Vector g_root_world_mtx[4];
+extern u8 *g_ego_packet_ptr;
 extern void sceVu0SubVector(void *, void *, void *), sceVu0DivVector(void *, void *, float);
 extern float KeVu0VecLen(void *);
-extern void *op_shape_draw(void *, Draw_09431 *);
-extern void func_01B26338(void *), func_01B26240(void *), func_01B27968(void *),
-    func_01B278C0(void *), func_01B28DB8(void *), func_01B28D10(void *),
-    EgoListItm_unlink(void *), func_01B2CCC8(void *);
+extern void *op_shape_draw(void *, TrailSpriteDraw *);
 
-#define DEF_CALL1(name) static __inline__ void call_##name(void *a) { void *m[1]; m[0] = a; name(m); }
-DEF_CALL1(func_01B26338)
-DEF_CALL1(func_01B26240)
-DEF_CALL1(func_01B27968)
-DEF_CALL1(func_01B278C0)
-DEF_CALL1(func_01B28DB8)
-DEF_CALL1(func_01B28D10)
-DEF_CALL1(EgoListItm_unlink)
-DEF_CALL1(func_01B2CCC8)
+static __inline__ void copy_vector(float *dst, float *src)
+{
+    VU0_KE_COPY_XYZW(dst, src);
+}
 
-void total_annihilation_orb_trail_task(PositionTrailTask *task)
+void total_annihilation_orb_trail_task(EgoTaskCall *task)
 {
     struct {
         u8 pad00[0x80];
         Vector basis[4], matrix[4], current, previous, difference, next, color, colorStep;
-        Draw_09431 draw;
+        TrailSpriteDraw draw;
         EgoIter visit;
     } work;
-    PositionTrail *trail = task->trail;
+    PositionTrail *trail = task->context;
     Vector *history;
     int index, stop, copies;
     float scale, spacing, remaining, distance, length;
@@ -54,21 +52,21 @@ void total_annihilation_orb_trail_task(PositionTrailTask *task)
     EgoVisitCallback update;
 
     work.visit.cur = &trail->source->node;
-    work.visit.mark = D_01B00B04;
+    work.visit.mark = g_ego_visit_mark;
     update = work.visit.cur->klass->methods[EGO_NODE_VISIT].visit;
     update(&work.visit);
     switch (trail->state) {
-    case 0:
+    case ANNIHILATION_TRAIL_START:
         trail->state++;
         trail->frame = 0;
-    case 1:
+    case ANNIHILATION_TRAIL_RUNS:
         index = trail->frame % 4;
         index = 3 - index;
         firstSample = index;
         /* A negative frame can select slots 4..6 in the adjacent position node
          * before the signed frame check. The copy still lies within the trail. */
         sceVu0CopyVector(trail->history[index], &trail->source->mA0[3]);
-        trail->frame = (s32)((u32)trail->frame + 1u);
+        trail->frame++;
         if (trail->frame < 2)
             return;
         {
@@ -94,10 +92,10 @@ void total_annihilation_orb_trail_task(PositionTrailTask *task)
             work.draw.drawFlags = 0x80;
             work.draw.matrix = work.matrix;
             work.draw.textureOffset = 0;
-            work.draw.field0e = work.draw.orderIndex = 0;
+            work.draw.depthBias = work.draw.orderIndex = 0;
             work.draw.secondMatrix = 0;
-            image = trail->animation + *(s16 *)(trail->animation + 0x10);
-            sceVu0CopyMatrix(work.basis, D_01B00980);
+            image = (u8 *)trail->animation + trail->animation->frames[0].offset;
+            sceVu0CopyMatrix(work.basis, g_root_world_mtx);
             work.basis[0][0] *= 0.2f;
             work.basis[1][1] *= 0.2f;
             work.basis[2][2] *= 0.2f;
@@ -116,11 +114,11 @@ void total_annihilation_orb_trail_task(PositionTrailTask *task)
                 VU0_KE_FTOI0_SB4(work.draw.color, work.color);
                 VU0_KE_SCALE_XYZ(work.matrix[0], work.basis[0], scale);
                 VU0_KE_SCALE_XYZ(work.matrix[1], work.basis[1], scale);
-                VU0_KE_APPLY_MATRIX(work.matrix[3], D_01B00A30, work.current);
-                VU0_MUL_MATRIX(work.matrix, D_01B00A70, work.matrix);
+                VU0_KE_APPLY_MATRIX(work.matrix[3], g_ego_camera_mtx, work.current);
+                VU0_MUL_MATRIX(work.matrix, g_ego_screen_mtx, work.matrix);
                 /* The sprite builder returns the next write cursor for this packet. */
-                work.draw.packet = D_01B00048;
-                D_01B00048 = op_shape_draw(image, &work.draw);
+                work.draw.packet = g_ego_packet_ptr;
+                g_ego_packet_ptr = op_shape_draw(image, &work.draw);
                 if (--copies == 0)
                     return;
                 VU0_KE_SUB_XYZW(work.color, work.color, work.colorStep);
@@ -144,9 +142,8 @@ void total_annihilation_orb_trail_task(PositionTrailTask *task)
                     }
                     if (index == stop)
                         return;
-                    VU0_KE_COPY_XYZW(work.previous, work.next);
-                    /* DEBT(TYPE): retail forms this address as an integer sum with the scaled index first. */
-                    VU0_KE_COPY_XYZW(work.next, (float *)(index * sizeof(Vector) + (uptr)history));
+                    copy_vector(work.previous, work.next);
+                    copy_vector(work.next, history[index]);
                     VU0_KE_SUB_XYZW(work.difference, work.next, work.previous);
                     remaining -= length;
                     length = VU0_KE_LENGTH_XYZ(work.difference);
@@ -154,20 +151,20 @@ void total_annihilation_orb_trail_task(PositionTrailTask *task)
                 }
             }
         }
-    case 0x1000:
-        copies = trail->flags & 4;
+    case ANNIHILATION_TRAIL_END:
+        copies = trail->part.flags & 4;
         if (copies) {
-            call_func_01B26338(&trail->position);
-            call_func_01B26240(&trail->position);
-            call_func_01B26338(&trail->scale);
-            call_func_01B26240(&trail->scale);
-            call_func_01B27968(&trail->rotation);
-            call_func_01B278C0(&trail->rotation);
-            call_func_01B28DB8(&trail->transform);
-            call_func_01B28D10(&trail->transform);
-            call_EgoListItm_unlink(task->handle);
-            call_func_01B2CCC8(task->handle);
-            trail->state = 0x2000;
+            ego_vec_detach(&trail->position);
+            ego_vec_free(&trail->position);
+            ego_vec_detach(&trail->scale);
+            ego_vec_free(&trail->scale);
+            ego_ivec_detach(&trail->rotation);
+            ego_ivec_free(&trail->rotation);
+            ego_std_mat_detach(&trail->transform);
+            ego_std_mat_free(&trail->transform);
+            ego_task_unlink(task->task);
+            ego_task_free(task->task);
+            trail->state = ANNIHILATION_EFFECT_FINISHED;
         }
         break;
     }

@@ -1,15 +1,13 @@
 /* Battle-effect overlay 09345: 0x01B01018..0x01B01604 */
 #include "rcef_overlay.h"
 #include "vu0.h"
+#include "externs.h"
 
-extern float D_01B01970[][4];
-extern int D_01B019B0[];
+extern float g_projectile_landing_positions[][4];
+extern int g_volley_target_ids[];
 
-void rcefObjAttachChr(RcefObj *o, int chr, int bone);
-void rcefMainKickPar(RcefMainCtx *ctx, RcefObj *o, int a2, int a3);
 float rcefGetChrDir(int chr);
 
-void all_attack_task_end_seq(W3Task *t);
 void all_attack_upper_muzzle_burst_seq(W3Task *t);
 void all_attack_lower_muzzle_burst_seq(W3Task *t);
 void all_attack_projectile_impact_seq(W3Task *t);
@@ -22,7 +20,7 @@ void all_attack_impact_blast_seq(W3Task *t);
 void all_attack_upper_muzzle_glow_seq(W3Task *t)
 {
     RcefObj *o = (RcefObj *)t;
-    RcefMainCtx *c = &D_00313CB0;
+    RcefMainCtx *c = &g_RcefMainCtx;
 
     rcefObjAttachChr(o, c->caster, 0x18);
     o->pos[0] = 0.0f;
@@ -45,7 +43,7 @@ void all_attack_upper_muzzle_glow_seq(W3Task *t)
 void all_attack_lower_muzzle_glow_seq(W3Task *t)
 {
     RcefObj *o = (RcefObj *)t;
-    RcefMainCtx *c = &D_00313CB0;
+    RcefMainCtx *c = &g_RcefMainCtx;
 
     rcefObjAttachChr(o, c->caster, 0x25);
     o->pos[0] = 0.0f;
@@ -63,17 +61,17 @@ void all_attack_lower_muzzle_glow_seq(W3Task *t)
 
 void all_attack_spawn_muzzle_pair_seq(W3Task *t)
 {
-    RcefMainCtx *c = &D_00313CB0;
+    RcefMainCtx *c = &g_RcefMainCtx;
 
     rcefMainCreateTask(c, all_attack_upper_muzzle_burst_seq);
     rcefMainCreateTask(c, all_attack_lower_muzzle_burst_seq);
-    t->flags |= 4;
+    t->flags |= RCEF_TASK_END;
 }
 
 void all_attack_upper_muzzle_burst_seq(W3Task *t)
 {
     RcefObj *o = (RcefObj *)t;
-    RcefMainCtx *c = &D_00313CB0;
+    RcefMainCtx *c = &g_RcefMainCtx;
 
     rcefObjAttachChr(o, c->caster, 0x18);
     o->pos[0] = 0.0f;
@@ -96,7 +94,7 @@ void all_attack_upper_muzzle_burst_seq(W3Task *t)
 void all_attack_lower_muzzle_burst_seq(W3Task *t)
 {
     RcefObj *o = (RcefObj *)t;
-    RcefMainCtx *c = &D_00313CB0;
+    RcefMainCtx *c = &g_RcefMainCtx;
 
     rcefObjAttachChr(o, c->caster, 0x25);
     o->pos[0] = 0.0f;
@@ -124,7 +122,7 @@ void all_attack_projectile_launch_seq(W3Task *t)
     float z;
 
     VEC3_COPY(p0, o->pos);
-    VEC3_COPY(p1, D_01B01970[idx]);
+    VEC3_COPY(p1, g_projectile_landing_positions[idx]);
     VEC3_SUB(vel, p1, p0);
     VEC3_SCALE(vel, vel, 1.0f / 30.0f);
     vel[1] -= 9.6f;
@@ -145,7 +143,7 @@ void all_attack_projectile_launch_seq(W3Task *t)
     o->scale[1] = 0.06f;
     o->scale[2] = 0.06f;
     o->scale[3] = z;
-    rcefMainKickPar(&D_00313CB0, o, 0, 0);
+    rcefMainKickPar(&g_RcefMainCtx, o, 0, 0);
     rcefTaskSetSeq(t, all_attack_projectile_impact_seq);
     rcefTaskWait(t, 20);
 }
@@ -158,12 +156,12 @@ void all_attack_projectile_impact_seq(W3Task *t)
     float *p;
 
     if (idx & 1) {
-        o = rcefMainCreateTask(&D_00313CB0, all_attack_impact_blast_seq);
+        o = rcefMainCreateTask(&g_RcefMainCtx, all_attack_impact_blast_seq);
     } else {
-        o = rcefMainCreateTask(&D_00313CB0, all_attack_impact_blast_se_seq);
+        o = rcefMainCreateTask(&g_RcefMainCtx, all_attack_impact_blast_se_seq);
     }
-    ang = rcefGetChrDir(D_01B019B0[idx / 2]);
-    p = D_01B01970[idx];
+    ang = rcefGetChrDir(g_volley_target_ids[idx / 2]);
+    p = g_projectile_landing_positions[idx];
     o->pos[0] = p[0];
     o->pos[1] = p[1] - 0.1f;
     o->pos[2] = p[2];
@@ -180,12 +178,12 @@ void all_attack_impact_blast_se_seq(W3Task *t)
 {
     RcefObj *o = (RcefObj *)t;
 
-    rcefObjSetMode(o, 0x40);
+    rcefObjSetMode(o, RCEF_OBJ_WORLD_AXES);
     o->scale[0] = 0.05f;
     o->scale[1] = 0.05f;
     o->scale[2] = 0.05f;
     o->scale[3] = 0;
-    rcefMainKickPar(&D_00313CB0, o, 0, 2);
+    rcefMainKickPar(&g_RcefMainCtx, o, 0, 2);
     rcefTaskSetSeq(t, all_attack_impact_se_wait_seq);
     rcefTaskWait(t, 9);
 }

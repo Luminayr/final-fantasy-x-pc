@@ -1,7 +1,16 @@
 #ifndef FFX_ANIMATED_PARTICLE_H
 #define FFX_ANIMATED_PARTICLE_H
 
+#include "common.h"
 #include "ffx/types.h"
+
+/* Flags of AnimatedParticle: what the step of the particle does with it. */
+enum {
+    ANIM_PARTICLE_ENDLESS = 1,  /* `remaining` does not count down */
+    ANIM_PARTICLE_FADE = 2,     /* alpha falls with the life */
+    ANIM_PARTICLE_COLOR = 4,    /* from color0 to color1 */
+    ANIM_PARTICLE_SCALE = 8     /* from scale0 to scale1 */
+};
 
 /* The draw step advances the current frame in units of 0x200 ticks. */
 typedef struct {
@@ -25,7 +34,8 @@ typedef struct {
     u8 pad04[12];
     float pos[4];
     float velocity[4];
-    int life, remaining, flags;
+    int life, remaining;
+    int flags;                  /* ANIM_PARTICLE_* */
     u8 pad3C[4];
     ParticleAnimation anim;
     int color0[4], color1[4];
@@ -46,14 +56,12 @@ typedef struct {
     float matrix[16];
 } AnimatedParticlePool;
 
-void *func_002EF0D0(void *, int, int);
+void *memset(void *, int, LIBC_SIZE(int));
 void *op_shape_draw(void *, ShapeDrawParams *);
 void sceVu0CopyMatrix(void *, void *);
 void sceVu0CopyVector(void *, void *);
 void sceVu0ApplyMatrix(void *, void *, void *);
-double func_002ED038(float);
-double func_002E9290(double);
-float func_002EC440(double);
+double sqrt(double);
 
 /* DEBT(CAST): The signed displacement must be the first addend on EE. */
 static inline void *ParticleFrameImage(ShapeAnimation *data, int offset)
@@ -63,7 +71,7 @@ static inline void *ParticleFrameImage(ShapeAnimation *data, int offset)
 
 static inline void InitParticleAnimation(ParticleAnimation *p, ShapeAnimation *data)
 {
-    func_002EF0D0(p, 0, sizeof(*p));
+    memset(p, 0, sizeof(*p));
     p->data = data;
     p->frame = data->frames;
     p->image = ParticleFrameImage(data, data->frames[0].offset);
@@ -100,10 +108,11 @@ static inline void ApplyParticleForces(AnimatedParticlePool *pool, AnimatedParti
         p->velocity[1] += pool->gravity;
     }
     if (pool->drag_on) {
-        len = func_002EC440(func_002E9290(func_002ED038(
-            p->velocity[0] * p->velocity[0] +
-            p->velocity[1] * p->velocity[1] +
-            p->velocity[2] * p->velocity[2])));
+        double squared = p->velocity[0] * p->velocity[0] +
+                         p->velocity[1] * p->velocity[1] +
+                         p->velocity[2] * p->velocity[2];
+
+        len = sqrt(squared);
         if (len != 0.0f) {
             speed = len - pool->drag;
             if (speed < 0.0f) {

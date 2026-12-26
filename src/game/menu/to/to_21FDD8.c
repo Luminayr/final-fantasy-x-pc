@@ -1,26 +1,41 @@
 /* tu_246 0x21fdd8-0x2207e8: low; ~TOMenuInit (config/tu_map.tsv) */
+/* Opens the menu for the main loop and reads the pad for all menu screens. Opening loads the menu textures and runs
+ * the TK menu until it closes, then swaps the message windows if the English setting has changed. The pad part gives
+ * held, new and repeated buttons, uses the left stick as direction keys and can take the dummy pad input of the menu
+ * code instead of the real pad. The end starts and stops the event script of the menu and sends it requests, gives
+ * the parameter the menu was opened with, and has two small queues. */
 #include "common.h"
+#include "ffx/menu_work_addr.h"
 #include "ffx/menu_aeon.h"
 #include "ffx/menu_queue.h"
 #include "ffx/menu_to_ext.h"
 #include "ffx/menu_popup.h"
 #include "ffx/menu_layout.h"
+#include "ffx/op_pad.h"
+#include "ffx/menu_screens.h"
+#include "ffx/menu_panel.h"
+
+/* The left stick as direction keys: a direction counts below LOW and from HIGH on. It is repeated like the keys, first after DELAY frames. */
+enum { STICK_LOW = 0x18, STICK_CENTER = 0x80, STICK_HIGH = 0xE9 };
+enum { STICK_REPEAT_DELAY = 14, STICK_REPEAT_FRAMES = 5 };
+
+enum { MENU_ATEL_CTRL = 6 }; /* controller of the event script of the menu */
 
 void TOMenuInit(void)
 {
     g_TOMenuOpenFlag = 0;
-    D_00323954 = 0;
+    g_TkMenuTutoActive = 0;
     g_TOMenuOpenParam = 0;
-    D_00692C00.n = 0;
-    D_00692C20.n = 0;
+    g_TOMenuQueueA.count = 0;
+    g_TOMenuQueueB.count = 0;
     TOMenuClearControlPadBuff();
 }
 
-int TOMenuOpen(int a)
+int TOMenuOpen(int openParam)
 {
     u8 pad[0x90]; /* DEBT(PADDING): unused local area */
 
-    if (AtelGetHyoukaMenuEnable() != 1 && a == 0) {
+    if (AtelGetHyoukaMenuEnable() != 1 && openParam == 0) {
         return 1;
     }
     if (MsBattleGetStatus() != 0) {
@@ -29,13 +44,13 @@ int TOMenuOpen(int a)
     g_TOMenuOpenEnglish = MsGetSaveConfigEnglish();
     g_TOMenuOpenFlag = 1;
     TOMenuClearControlPadBuff();
-    TOSetExeMessageWindowArea(2);
-    g_TOMenuOpenParam = a;
+    TOSetExeMessageWindowArea(MESSAGE_AREA_MENU);
+    g_TOMenuOpenParam = openParam;
     TOTransTextureMenu();
-    TOSeqBuffFlashScene(1);
-    TkMenuStart(a);
+    TOSeqBuffFlashScene(SEQ_BANK_MENU);
+    TkMenuStart(openParam);
     TOMenuClearControlPadBuff();
-    TOSetExeMessageWindowArea(0);
+    TOSetExeMessageWindowArea(MESSAGE_AREA_MAIN);
     if (g_TOMenuOpenEnglish != MsGetSaveConfigEnglish()) {
         TOSwapInternationalMessageWindow();
     }
@@ -51,10 +66,10 @@ void TODrawMenu(void)
     TOSetAddPkt();
     TOOpenPktbuff();
     g_TODrawMenuFuncTable[g_TODrawMenuMode]();
-    TOMakePktScissor(0, 0, 0x1FF, 0x19F);
+    TOMakePktScissor(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
     TOClosePktbuff();
     TODrawKick();
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     TOInitAddPkt();
 }
 
@@ -65,102 +80,81 @@ void TOInitMenuGraph(void) {
 
 void TOSwapMenuDrawBuff(void)
 {
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     TkSyncV(0);
     FlushCache(0);
     sceGsSwapDBuffDc(g_TOMenuDBuffDc, g_TOMenuDrawBuffIdx);
     g_TOMenuDrawBuffIdx++;
 }
 
-typedef struct {
-    u8 pad00[2];
-    s8 rep[16];
-    u16 h12;
-    u16 h14;
-    u16 h16;
-    u16 h18;
-    u16 h1A;
-    u16 h1C;
-    u8 b1E;
-    u8 b1F;
-    u8 b20;
-    u8 b21;
-    u16 h22;
-    u16 h24;
-    u16 h26;
-    u8 pad28[0x18];
-} PadBlockFull;
-
-extern PadBlockFull _pad_D_003238D0 __asm__(PORT_SYMBOL("D_003238D0"));
-
 void TOMenuGetPadStatus(void)
 {
-    u16 prev = _pad_D_003238D0.h22;
-    int i;
+    u16 previousHold = toPad.stickHold;
+    int button;
 
-    _pad_D_003238D0.h12 = 0;
-    _pad_D_003238D0.h14 = 0;
-    _pad_D_003238D0.h16 = 0;
-    _pad_D_003238D0.h22 = 0;
-    _pad_D_003238D0.h24 = 0;
-    _pad_D_003238D0.h26 = 0;
+    toPad.hold = 0;
+    toPad.trigger = 0;
+    toPad.repeat = 0;
+    toPad.stickHold = 0;
+    toPad.stickTrigger = 0;
+    toPad.stickRepeat = 0;
     if (TkMenuGetDummyControlerFlag() == 1) {
         TkMenuFlushDummyControler();
     }
     if (TkMenuGetDummyControlerFlag() == 1) {
-        _pad_D_003238D0.h12 = TkMenuGetDummyControler();
-        _pad_D_003238D0.h18 = TkMenuGetDummyControler();
-        _pad_D_003238D0.h14 = TkMenuGetDummyControlerT();
-        _pad_D_003238D0.h1A = TkMenuGetDummyControlerT();
-        _pad_D_003238D0.h16 = TkMenuGetDummyControlerR();
-        _pad_D_003238D0.h1C = TkMenuGetDummyControlerR();
-        _pad_D_003238D0.b1E = TOMenuGetDummyAnalogControler(2);
-        _pad_D_003238D0.b1F = TOMenuGetDummyAnalogControler(3);
+        toPad.hold = TkMenuGetDummyControler();
+        toPad.hold2 = TkMenuGetDummyControler();
+        toPad.trigger = TkMenuGetDummyControlerT();
+        toPad.trigger2 = TkMenuGetDummyControlerT();
+        toPad.repeat = TkMenuGetDummyControlerR();
+        toPad.repeat2 = TkMenuGetDummyControlerR();
+        toPad.leftX = TOMenuGetDummyAnalogControler(PAD_AXIS_LEFT_X);
+        toPad.leftY = TOMenuGetDummyAnalogControler(PAD_AXIS_LEFT_Y);
     } else {
-        _pad_D_003238D0.h12 = TkGetControlerHist(0, 0, 0);
-        _pad_D_003238D0.h14 = TkGetControlerTrigHist(0, 0, 0);
-        _pad_D_003238D0.h16 = TkGetControlerReptHist(0, 0, 0);
-        _pad_D_003238D0.h18 = TkGetControlerHist(0, 0, 0);
-        _pad_D_003238D0.h18 |= TkGetControlerHist(0, 0, -1);
-        _pad_D_003238D0.h1A = TkGetControlerTrigHist(0, 0, 0);
-        _pad_D_003238D0.h1A |= TkGetControlerTrigHist(0, 0, -1);
-        _pad_D_003238D0.h1C = TkGetControlerReptHist(0, 0, 0);
-        _pad_D_003238D0.h1C |= TkGetControlerReptHist(0, 0, -1);
-        _pad_D_003238D0.b1E = TkGetControlerAnalogHist(0, 0, 2, 0);
-        _pad_D_003238D0.b1F = TkGetControlerAnalogHist(0, 0, 3, 0);
-        _pad_D_003238D0.h22 = _pad_D_003238D0.h12 & 0xFFF;
-        if (_pad_D_003238D0.b1F < 0x18) {
-            _pad_D_003238D0.h22 |= 0x1000;
+        toPad.hold = TkGetControlerHist(0, 0, 0);
+        toPad.trigger = TkGetControlerTrigHist(0, 0, 0);
+        toPad.repeat = TkGetControlerReptHist(0, 0, 0);
+        toPad.hold2 = TkGetControlerHist(0, 0, 0);
+        toPad.hold2 |= TkGetControlerHist(0, 0, -1);
+        toPad.trigger2 = TkGetControlerTrigHist(0, 0, 0);
+        toPad.trigger2 |= TkGetControlerTrigHist(0, 0, -1);
+        toPad.repeat2 = TkGetControlerReptHist(0, 0, 0);
+        toPad.repeat2 |= TkGetControlerReptHist(0, 0, -1);
+        toPad.leftX = TkGetControlerAnalogHist(0, 0, PAD_AXIS_LEFT_X, 0);
+        toPad.leftY = TkGetControlerAnalogHist(0, 0, PAD_AXIS_LEFT_Y, 0);
+        toPad.stickHold = toPad.hold & ~OP_PAD_DIRECTIONS;
+        if (toPad.leftY < STICK_LOW) {
+            toPad.stickHold |= OP_PAD_UP;
         }
-        if (_pad_D_003238D0.b1F >= 0xE9) {
-            _pad_D_003238D0.h22 |= 0x4000;
+        if (toPad.leftY >= STICK_HIGH) {
+            toPad.stickHold |= OP_PAD_DOWN;
         }
-        if (_pad_D_003238D0.b1E < 0x18) {
-            _pad_D_003238D0.h22 |= 0x8000;
+        if (toPad.leftX < STICK_LOW) {
+            toPad.stickHold |= OP_PAD_LEFT;
         }
-        if (_pad_D_003238D0.b1E >= 0xE9) {
-            _pad_D_003238D0.h22 |= 0x2000;
+        if (toPad.leftX >= STICK_HIGH) {
+            toPad.stickHold |= OP_PAD_RIGHT;
         }
-        _pad_D_003238D0.h24 = _pad_D_003238D0.h22 & (prev ^ _pad_D_003238D0.h22);
-        for (i = 0; i < 16; i++) {
-            u16 bit = 1 << i;
+        toPad.stickTrigger = toPad.stickHold & (previousHold ^ toPad.stickHold);
+        for (button = 0; button < 16; button++) {
+            u16 bit = 1 << button;
 
-            if (bit == 0x800 || bit == 0x100) {
+            if (bit == OP_PAD_START || bit == OP_PAD_SELECT) {
                 continue;
             }
-            if (_pad_D_003238D0.h24 & bit) {
-                if (_pad_D_003238D0.rep[i] == 0) {
-                    _pad_D_003238D0.h26 |= bit;
+            if (toPad.stickTrigger & bit) {
+                if (toPad.repeatTimer[button] == 0) {
+                    toPad.stickRepeat |= bit;
                 }
             } else {
-                _pad_D_003238D0.rep[i]++;
+                toPad.repeatTimer[button]++;
             }
-            if ((_pad_D_003238D0.h22 & bit) == 0) {
-                _pad_D_003238D0.rep[i] = 0;
+            if ((toPad.stickHold & bit) == 0) {
+                toPad.repeatTimer[button] = 0;
             }
-            if (_pad_D_003238D0.rep[i] == 14) {
-                _pad_D_003238D0.h26 |= bit;
-                _pad_D_003238D0.rep[i] = 9;
+            if (toPad.repeatTimer[button] == STICK_REPEAT_DELAY) {
+                toPad.stickRepeat |= bit;
+                toPad.repeatTimer[button] = STICK_REPEAT_DELAY - STICK_REPEAT_FRAMES;
             }
         }
     }
@@ -168,11 +162,11 @@ void TOMenuGetPadStatus(void)
 
 void TOMenuClearControlPadBuff(void)
 {
-    func_002EF0D0(&D_003238D0, 0, 0x40);
-    D_003238D0.b1E = 0x80;
-    D_003238D0.b1F = 0x80;
-    D_003238D0.b20 = 0x80;
-    D_003238D0.b21 = 0x80;
+    memset(&toPad, 0, sizeof(toPad));
+    toPad.leftX = STICK_CENTER;
+    toPad.leftY = STICK_CENTER;
+    toPad.rightX = STICK_CENTER;
+    toPad.rightY = STICK_CENTER;
 }
 
 u16 TOMenuGetControlPad(void)
@@ -180,10 +174,10 @@ u16 TOMenuGetControlPad(void)
     if (TkMenuGetDummyControlerFlag() == 1) {
         return g_TOMenuPadHold;
     }
-    if (D_003238D0.h12 & 0xF000) {
-        return D_003238D0.h12;
+    if (toPad.hold & (OP_PAD_UP | OP_PAD_RIGHT | OP_PAD_DOWN | OP_PAD_LEFT)) {
+        return toPad.hold;
     }
-    return D_003238D0.h22;
+    return toPad.stickHold;
 }
 
 u16 TOMenuGetControlPadTrg(void)
@@ -191,10 +185,10 @@ u16 TOMenuGetControlPadTrg(void)
     if (TkMenuGetDummyControlerFlag() == 1) {
         return g_TOMenuPadTrigger;
     }
-    if (D_003238D0.h12 & 0xF000) {
-        return D_003238D0.h14;
+    if (toPad.hold & (OP_PAD_UP | OP_PAD_RIGHT | OP_PAD_DOWN | OP_PAD_LEFT)) {
+        return toPad.trigger;
     }
-    return D_003238D0.h24;
+    return toPad.stickTrigger;
 }
 
 u16 TOMenuGetControlPadRep(void)
@@ -202,10 +196,10 @@ u16 TOMenuGetControlPadRep(void)
     if (TkMenuGetDummyControlerFlag() == 1) {
         return g_TOMenuPadRepeat;
     }
-    if (D_003238D0.h12 & 0xF000) {
-        return D_003238D0.h16;
+    if (toPad.hold & (OP_PAD_UP | OP_PAD_RIGHT | OP_PAD_DOWN | OP_PAD_LEFT)) {
+        return toPad.repeat;
     }
-    return D_003238D0.h26;
+    return toPad.stickRepeat;
 }
 
 u16 TOMenuGetSimpleControlPad(void)
@@ -238,38 +232,38 @@ u16 TOMenuGetControlPadRep2(void)
     return g_TOMenuPadRepeat2;
 }
 
-int TOMenuGetControlPadAnalogHist(int a, int b, int c, int d)
+int TOMenuGetControlPadAnalogHist(int port, int slot, int axis, int history)
 {
     if (TkMenuGetDummyControlerFlag() == 1) {
-        return TOMenuGetDummyAnalogControler(c) & 0xFF;
+        return TOMenuGetDummyAnalogControler(axis) & 0xFF;
     }
-    return TkGetControlerAnalogHist(a, b, c, d);
+    return TkGetControlerAnalogHist(port, slot, axis, history);
 }
 
 void TODrawMenuEnvOnly(void)
 {
-    char buf[0x230]; /* DEBT(PADDING): unused local keeps the original frame size */
+    SgDBuff db; /* DEBT(PADDING): not used; the original keeps 0x230 bytes on the stack, the size of this type */
 
     TOMkpSetEnvScreenScissor();
 }
 
 void TOGetMainMenuDataP(void)
 {
-    if (D_003238D0.h14 & 0x40) {
+    if (toPad.trigger & OP_PAD_CROSS) {
         g_TOMenuOpenParam = 0;
-        SndPlayClick(4);
+        SndPlayClick(BTL_SE_CANCEL);
     }
-    if (D_003238D0.h14 & 1) {
-        SndPlayClick(1);
+    if (toPad.trigger & OP_PAD_L2) {
+        SndPlayClick(BTL_SE_CURSOR);
         D_00692C3C = 1;
         TOInitMessageWindow(7);
         g_TODrawMenuMode = 2;
     } else {
-        if (TOMenuGetControlPadRep() & 0x1000) {
-            SndPlayClick(1);
+        if (TOMenuGetControlPadRep() & OP_PAD_UP) {
+            SndPlayClick(BTL_SE_CURSOR);
         }
-        if (TOMenuGetControlPadRep() & 0x4000) {
-            SndPlayClick(1);
+        if (TOMenuGetControlPadRep() & OP_PAD_DOWN) {
+            SndPlayClick(BTL_SE_CURSOR);
         }
     }
 }
@@ -277,10 +271,10 @@ void TOGetMainMenuDataP(void)
 void TODrawMenuBack(void)
 {
     TOOpenPktbuff();
-    TOMakePktScissor(0, 0, 0x1FF, 0x19F);
+    TOMakePktScissor(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
     TOClosePktbuff();
     TODrawKick();
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
 }
 
 void TODrawMenuMode6Nop(void) {
@@ -297,26 +291,27 @@ void TODrawMenuResetOnZero(int a)
     }
 }
 
-void TOMenuAtelStart(void)
+int TOMenuAtelStart(void)
 {
-    AtelCommonSetUp(6, (u8 *)EE_ADDR(0x1D34B00), (ScrBlobQ *)EE_ADDR(0x1D36B00), (AtelTextEntry *)EE_ADDR(0x1D3EB00), 0, 0);
+    AtelCommonSetUp(MENU_ATEL_CTRL, MENU_ATEL_WORK, MENU_ATEL_SCRIPT, MENU_ATEL_TEXT, 0, 0);
     g_TOMenuAtelActiveFlag = 1;
+    NO_RESULT;
 }
 
 void TOMenuAtelFree(void)
 {
     if (g_TOMenuAtelActiveFlag != 0) {
-        AtelCtrlRemove(6);
+        AtelCtrlRemove(MENU_ATEL_CTRL);
         g_TOMenuAtelActiveFlag = 0;
     }
 }
 
-void TOMenuAtelReq(int a, int b, int c)
+void TOMenuAtelReq(int level, int receiver, int entry)
 {
-    EvGameState *h = AtelChangeCurrentCtrl(6);
+    EvGameState *previous = AtelChangeCurrentCtrl(MENU_ATEL_CTRL);
 
-    AtelRegistSignalWithoutSameTag(0xFFFF, b, 0, a, c);
-    AtelSetCurrentCtrl(h);
+    AtelRegistSignalWithoutSameTag(0xFFFF, receiver, 0, level, entry);
+    AtelSetCurrentCtrl(previous);
 }
 
 s32 TOMenuGetOpenParam(void)
@@ -324,29 +319,31 @@ s32 TOMenuGetOpenParam(void)
     return g_TOMenuOpenParam;
 }
 
-void TOMenuToggleOpenParamHigh(s32 v)
+void TOMenuToggleOpenParamHigh(s32 bits)
 {
-    g_TOMenuOpenParam = (v ^ g_TOMenuOpenParam) & 0xFFFF0000;
+    g_TOMenuOpenParam = (bits ^ g_TOMenuOpenParam) & TK_MENU_MODE_MASK;
 }
 
-int TOMenuQueuePushA(int a, int b)
+enum { MENU_QUEUE_SIZE = 4 };
+
+int TOMenuQueuePushA(int firstArg, int secondArg)
 {
-    if (D_00692C00.n >= 4) {
+    if (g_TOMenuQueueA.count >= MENU_QUEUE_SIZE) {
         return 0;
     }
-    D_00692C00.h[D_00692C00.n] = b;
-    D_00692C00.w[D_00692C00.n] = a;
-    D_00692C00.n++;
+    g_TOMenuQueueA.secondArg[g_TOMenuQueueA.count] = secondArg;
+    g_TOMenuQueueA.firstArg[g_TOMenuQueueA.count] = firstArg;
+    g_TOMenuQueueA.count++;
     return 1;
 }
 
-int TOMenuQueuePushB(int a, int b)
+int TOMenuQueuePushB(int firstArg, int secondArg)
 {
-    if (D_00692C20.n >= 4) {
+    if (g_TOMenuQueueB.count >= MENU_QUEUE_SIZE) {
         return 0;
     }
-    D_00692C20.h[D_00692C20.n] = b;
-    D_00692C20.w[D_00692C20.n] = a;
-    D_00692C20.n++;
+    g_TOMenuQueueB.secondArg[g_TOMenuQueueB.count] = secondArg;
+    g_TOMenuQueueB.firstArg[g_TOMenuQueueB.count] = firstArg;
+    g_TOMenuQueueB.count++;
     return 1;
 }

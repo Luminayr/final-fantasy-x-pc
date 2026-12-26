@@ -1,50 +1,53 @@
+/* Effect 09532: sets up an event effect for five monster models that no battle command uses. Four of them get a
+ * particle effect that follows them for 20 frames, and from frame 20 on bubbles appear around all five for 60 frames.
+ * The callbacks of both are in ovl_09532_open_09b8.c. The event script starts the effect with effect flag 0 and ends
+ * it with flag 1. */
 #include "p8_particle_setup.h"
 #include "particle_runtime.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
-extern T6_PrOps D_01B00040;
-extern u8 D_01B00428;
-extern struct Chr *D_01B004F0[];
-extern void *D_01B0050C;
-extern void *D_01B0051C;
-extern HeapCfg *D_01B00520;
-extern HeapMgr D_01B00528;
-extern u8 D_01B007E0;
-extern char D_01B01FC8[];
-extern char D_01B01FD8[];
-extern u8 D_01B02140;
-extern u8 D_01B1BE80;
+#include "p8_api.h"
+#include "timed_effect.h"
+extern PppPropOps g_particle_prop_ops;
+extern TtEnt g_effect_timeline[];
+extern struct Chr *g_monster_chrs[];
+extern void *g_particle_heap_buf;
+extern void *g_anim_particle_buf;
+extern HeapCfg *g_particle_cfg;
+extern HeapMgr g_particle_heap_mgr;
+extern TtRing g_tt_scene;
+extern char g_msg_op_effect_init[];
+extern char g_msg_mc_mon[];
+extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_work_mem;
 
-extern int func_01B01380(char *, ...);
-extern void func_01B013B0(char *, ...);
-extern void timed_effect_ring_init(void *, void *, int);
 struct Chr;
 extern struct Chr *AtelGetCharHandleFromBindPC2(int id);
 
-int luca_water_effect_init(int a0)
+int luca_water_effect_init(int effect_id)
 {
     int i;
 
-    func_01B01380(D_01B01FC8);
-    D_01B004EC = a0;
-    D_01B0050C = &D_01B1BE80;
-    D_01B00510 = (u8 *)D_01B0050C + 0x80000;
-    D_01B00514 = (u8 *)D_01B00510 + 0x80000;
-    D_01B0051C = (u8 *)D_01B00514 + 0x80000;
-    D_01B00930 = D_01B0051C;
-    D_01B00508 = &D_01B02140;
-    op_oef2_set2(D_01B00508);
-    op_oef2_tex_clut_cue_multi(D_01B00508, 0, 1000, 0x2000);
-    D_01B00520 = P8ParticleConfig(D_01B00508, 0);
-    _pppInitData(D_01B00520, &D_01B00040);
-    pppInitEnv(&D_01B00528, D_01B00520, D_01B0050C, 0x80000);
-    BindParticleResources(&D_01B00528, D_01B00520);
-    timed_effect_ring_init(&D_01B007E0, &D_01B00428, 5);
+    effect_debug_log(g_msg_op_effect_init);
+    g_effect_id = effect_id;
+    g_particle_heap_buf = &g_work_mem;
+    g_ppp_packet_buf = (u8 *)g_particle_heap_buf + 0x80000;
+    g_anim_particle_packet_buf = (u8 *)g_ppp_packet_buf + 0x80000;
+    g_anim_particle_buf = (u8 *)g_anim_particle_packet_buf + 0x80000;
+    g_bubble_particles = g_anim_particle_buf;
+    g_effect_oef2 = &g_effect_oef2_data;
+    op_oef2_set2(g_effect_oef2);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_TIMED_EFFECT);
+    g_particle_cfg = P8ParticleConfig(g_effect_oef2, 0);
+    _pppInitData(g_particle_cfg, &g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_particle_heap_buf, 0x80000);
+    BindParticleResources(&g_particle_heap_mgr, g_particle_cfg);
+    timed_effect_ring_init(&g_tt_scene, g_effect_timeline, 5);
     for (i = 0; i < 5; i++) {
-        D_01B004F0[i] = AtelGetCharHandleFromBindPC2(i + 0x14);
-        if (D_01B004F0[i] == 0) {
-            func_01B013B0(D_01B01FD8, 0x14);
+        g_monster_chrs[i] = AtelGetCharHandleFromBindPC2(i + 0x14);
+        if (g_monster_chrs[i] == 0) {
+            effect_debug_error(g_msg_mc_mon, 0x14);
         }
     }
     return 1;

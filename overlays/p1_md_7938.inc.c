@@ -10,15 +10,12 @@ extern void op_md_vertex_point4_plus_ffx_fog(void *omd, void *req, void *spr);
 
 extern u32 g_OpTexSizeTable[];
 
-s32 P1_MD_7938_FUNC(void *omdArg, void *reqArg, void *arg2, void *arg3, void *arg4Arg, s32 arg5Arg)
+s32 P1_MD_7938_FUNC(P1MdOmd *omd, P1MdReq *req, void *arg2, void *arg3, P1MdArg4Range *arg4, s32 arg5)
 {
-    P1MdReq *req = reqArg;
-    s32 arg5 = arg5Arg;
-    P1MdArg4Range *arg4 = arg4Arg;
-    P1MdOmd *omd = omdArg;
     P1MdSprExt *spr;
     void *nrm_buf;
     P1MdPrim *prim;
+    s32 count;
     void *vtx_buf;
     s32 fog;
 
@@ -28,11 +25,7 @@ s32 P1_MD_7938_FUNC(void *omdArg, void *reqArg, void *arg2, void *arg3, void *ar
     spr = op_spr_alloc(0x1800);
     req = op_md_spr_init(omd, req, spr);
     P1_MD_ZERO_QW(0x1E0, spr);
-    {
-        u32 col = req->color;
-        P1_MD_UNPACK_COLOR(col);
-    }
-    P1_MD_SQC2_VF31(0x350, spr);
+    P1_MD_STORE_COLOR(req->color, spr);
     fog = op_ffxambient_to_omdambient();
     P1_MD_INIT_FOG_SPECULAR(req->ambient, req->fog_alpha, fog, spr);
     {
@@ -46,7 +39,7 @@ s32 P1_MD_7938_FUNC(void *omdArg, void *reqArg, void *arg2, void *arg3, void *ar
 
     spr->u420 = arg4->u0C;
     spr->s424 = arg5;
-    spr->u430.p = arg4->data30;
+    spr->pieces = (uptr)arg4->data30;
     vtx_buf = spr->vtx_buf;
     nrm_buf = spr->nrm_buf;
     prim = (P1MdPrim *)((u8 *)omd + omd->prim_off);
@@ -54,43 +47,27 @@ s32 P1_MD_7938_FUNC(void *omdArg, void *reqArg, void *arg2, void *arg3, void *ar
 next_prim:
     switch (prim->type) {
     case 0x10:
-        {
-            unsigned long long reglist = 0x0000000412412412UL;
-            u32 off0 = req->tex_off_lo;
-            u32 off1 = req->tex_off_hi;
-            spr->tag0 = P1_MD_7938_TAG0;
-            spr->reglist0 = reglist;
-            spr->tag1 = P1_MD_7938_TAG1;
-            spr->reglist1 = reglist;
-            spr->tex0_lo = prim->tex0_lo + off0;
-            spr->tex0_hi = prim->tex0_hi + (off1 << 5);
-        }
+        spr->tag0 = P1_MD_7938_TAG0;
+        spr->reglist0 = 0x0000000412412412UL;
+        spr->tag1 = P1_MD_7938_TAG1;
+        spr->reglist1 = 0x0000000412412412UL;
+        spr->tex0_lo = prim->tex0_lo + req->tex_off_lo;
+        spr->tex0_hi = prim->tex0_hi + (req->tex_off_hi << 5);
         P1_MD_UNPACK_PRIM_COLOR(prim, spr);
-        {
-            void *t0_tmp = g_OpTexSizeTable;
-            s32 s3_tmp = req->uv_u;
-            s32 uv_v = req->uv_v;
-            s32 prev;
-            P1_MD_UV_SCROLL_AND_KICK_STATE(spr, (u32 *)t0_tmp, s3_tmp, uv_v);
-            s3_tmp = prim->tri_cnt;
-            t0_tmp = &g_OpDrawStats.submittedQuads;
-            prim++;
-            prev = ((s32 *)t0_tmp)[1];
-            ((s32 *)t0_tmp)[1] = prev + s3_tmp;
+        P1_MD_UV_SCROLL_AND_KICK_STATE(spr, g_OpTexSizeTable, req->uv_u, req->uv_v);
+        count = prim->tri_cnt;
+        g_OpDrawStats.submittedTriangles += count;
+        prim++;
 #ifdef P1_MD_7938_HAS_FOG
-            P1_MD_DRAW_TRIS_7938(prim, s3_tmp, vtx_buf, nrm_buf, spr, P1_MD_7938_TAIL);
+        P1_MD_DRAW_TRIS_7938(prim, count, vtx_buf, nrm_buf, spr, P1_MD_7938_TAIL);
 #else
-            P1_MD_DRAW_TRIS_73A8(prim, s3_tmp, vtx_buf, nrm_buf, spr);
+        P1_MD_DRAW_TRIS_73A8(prim, count, vtx_buf, nrm_buf, spr);
 #endif
-        }
-        goto next_prim; /* DEBT(GOTO): for(;;)+switch dispatch likely original */
+        goto next_prim; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
     default:
         break;
     }
-wait_dma:
-    if (*(volatile u32 *)EE_ADDR(0x1000A000) & 0x100) { /* volatile: GIF DMA D2_CHCR, bit 8 = STR (HW MMIO) */
-        goto wait_dma; /* DEBT(GOTO): DMA polling loop; while loop likely original */
-    }
+    dmaWaitGif();
     op_spr_free(0x1800);
     return spr->s424;
 }

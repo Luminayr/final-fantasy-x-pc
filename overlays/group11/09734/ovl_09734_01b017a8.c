@@ -1,35 +1,38 @@
+/* Effect 09734 (Candle of Life): one frame of the beam from the finger of the Reaper (named after g_reaper_chr). It
+ * stands at his place, lower by an offset (10 times his scale), points level at the target and has his size. */
 #include "ffx/particle_step.h"
 #include "common.h"
 
 #include "ovl_resident.h"
 #include "ovl_globals.h"
 #include "externs.h"
-extern float D_01B009C0[4];
-extern float D_01B00A40[4];
+#include "p8_api.h"
+extern struct HeapMgr g_particle_heap_mgr;
+extern float g_reaper_pos[4];
+extern float g_target_root_pos[4];
 
-extern void mtx_make_scale_uniform(void *, float);
 extern void mtx_look_dir(void *, void *);
 struct PppMngFull;
 extern int _pppRunPart(struct PppMngFull *, int);
 
-int doom_finger_beam_part0_update(struct PppMngFull *a0)
+int doom_finger_beam_part0_update(struct PppMngFull *slot)
 {
-    float m0[4][4];
-    float m1[4][4];
-    float v0[4];
-    float v1[4];
+    float look_mtx[4][4];
+    float scale_mtx[4][4];
+    float beam_pos[4];
+    float dir[4];
 
-    sceVu0CopyVector(v0, D_01B009C0);
-    v0[1] = D_01B009C0[1] + D_01B007A4 * D_01B00798;
-    sceVu0UnitMatrix(m0);
-    mtx_make_scale_uniform(m1, D_01B007A0 * D_01B00798);
-    sceVu0SubVector(v1, D_01B00A40, D_01B009C0);
-    v1[1] = 0.0f;
-    mtx_look_dir(m0, v1);
-    sceVu0TransMatrix(m0, m0, v0);
-    sceVu0MulMatrix(g_pppWorldMatrix, m0, m1);
+    sceVu0CopyVector(beam_pos, g_reaper_pos);
+    beam_pos[1] = g_reaper_pos[1] + g_finger_beam_offset_y * g_reaper_scale;
+    sceVu0UnitMatrix(look_mtx);
+    mtx_make_scale_uniform(scale_mtx, g_finger_beam_scale * g_reaper_scale);
+    sceVu0SubVector(dir, g_target_root_pos, g_reaper_pos);
+    dir[1] = 0.0f;
+    mtx_look_dir(look_mtx, dir);
+    sceVu0TransMatrix(look_mtx, look_mtx, beam_pos);
+    sceVu0MulMatrix(g_pppWorldMatrix, look_mtx, scale_mtx);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = D_01B00800;
-    return _pppRunPart(a0, PARTICLE_STEP_CALLBACKS) == 0;
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    return _pppRunPart(slot, PARTICLE_STEP_CALLBACKS) == 0;
 }

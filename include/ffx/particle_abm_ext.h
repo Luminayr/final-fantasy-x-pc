@@ -2,6 +2,8 @@
 
 #define FFX_W8_H
 
+/* Four small records. No code uses them. */
+
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"

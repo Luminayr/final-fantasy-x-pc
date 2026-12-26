@@ -5,7 +5,23 @@
 
 /* Each helper that has a meaning of its own exists twice: the asm that matches the original, and the same operation in C
  * (on top of vu0_math.h) for other compilers. The comment in front of a group gives the operation. Wrappers for one
- * instruction have no C form unless noted: a file that still uses them is not converted yet (docs/VU0.md). */
+ * instruction have no C form unless one stands behind them: a file that still uses such a wrapper is not converted yet
+ * (docs/VU0.md).
+ *
+ * Contents, in the order of the file:
+ *   single instructions and copies    VU0_LQC2, MMI_COPY_*, MIPS_*
+ *   matrices and colours              VU0_LOAD_MATRIX_ROWS, VU0_MUL_MATRIX, MMI_MUL_COLOR
+ *   vectors on $vf30/$vf31            RC_*; VU0_LERP3_256; float to integer, square root: VU0_FTOI0_*, VU0_SQRT
+ *   world map                         VU0_ABM_*, MMI_ABM_*
+ *   point lists, random numbers       VU0_MORPH_S16_POINT, VU0_RAND_UNIT
+ *   particles and trails              VU0_KE_*, VU0_TAIL_*
+ *   culling of a node                 YIR_*
+ *   vectors on $vf1/$vf2, $vf30/$vf31, $vf9-$vf11   VU0_ADD_XYZ, VU0_LENGTH_XYZ_A3, VU0_WEIGHTED_BLEND_XYZ and others
+ *   inline functions                  mmi_*, vu0_*: sums, scaling, normalising, lengths, clip test, ribbon axes
+ *   addresses and layout checks       MIPS_HI, VU0_UNIT_MATRIX_VF4, VU0_CHECK_OFFSET
+ *   clearing, diagonal matrices       MMI_ZERO_*, MMI_*_MATRIX, and matrix functions on $vf24-$vf31
+ * Where a description says dst.xyz, the block still stores all 16 bytes unless it says otherwise: dst.w is the w of the first
+ * source, or what the register held before if the result has a register of its own ("left over"). */
 #define VU0_ASM 0
 #include "vu0_math.h"
 
@@ -15,7 +31,7 @@
 
 #define VU0_LQC2(reg, off, p) (vu0_regs.vf[reg] = vu0m_load((const u8 *)(p) + (off)))
 #define VU0_SQC2(reg, off, p) vu0m_store((u8 *)(p) + (off), vu0_regs.vf[reg])
-/* GPR <-> VU0 register: qmtc2 moves a GPR into the x field, qmfc2 reads the x field (a 128-bit value: all of the register). */
+/* GPR <-> VU0 register: both move all 128 bits. With a float or an int only the x field has a meaning. */
 #define VU0_QMTC2(reg, v) do { __typeof__(v) _v = (v); __builtin_memcpy(&vu0_regs.vf[reg], &_v, sizeof(_v)); } while (0)
 #define VU0_QMFC2(v, reg) VU0M_SET_VEC(v, vu0_regs.vf[reg])
 #define VU0_QMTC2_NI(reg, v) VU0_QMTC2(reg, v)
@@ -42,22 +58,27 @@
 #define MIPS_ADDIU0(d, imm) __asm__ volatile("addiu %0, $0, " #imm : "=r"(d))
 /* FPU -> GPR raw bit move (mfc1): lets the float constant be moved to a GPR before the first VU0 macro, as in the original code */
 #define MIPS_MFC1(v, f) VU0M_SET_RAW(v, f)
-/* same with $zero as the first source: MMI_OP3Z("pextlh", d, b) is `pextlh d, $0, b` */
+/* MMI_OP2Z that the compiler may move or drop: MMI_OP3Z("pextlh", d, b) is `pextlh d, $0, b` */
 #define MMI_OP3Z(name, d, b) (void)0
-/* EE kernel call: EE_LI_V1(n) is `addiu $3, $0, n`, EE_SYSCALL(r, a) is `syscall 0` (arg stays in $4, result r pinned to $2) */
+/* EE kernel call: EE_LI_V1(n) is `addiu $3, $0, n`, EE_SYSCALL(r, a) is `syscall 0` (arg stays in $4, the result comes in $2).
+ * The macro does not tie them: a and r have to be variables in $4 and $2. */
 #define EE_LI_V1(n) __asm__ volatile("addiu $3, $0, " #n : : : "$3")
 #define EE_SYSCALL(r, a) __asm__ volatile("syscall 0" : "=r"(r) : "r"(a) : "$3", "memory")
 
 /* Capture the caller address before a C dispatcher makes any calls. */
 #define MIPS_STORE_RA(p) (*(s32 *)(p) = (s32)(uptr)__builtin_return_address(0)) /* the full address does not fit */
-/* Split lq/sq halves via $a3 ($7): only for DEBT(ORDER) sites where merging into MMI_COPY_VEC_A3 changes ee-gcc scheduling/regalloc. */
-#define MMI_COPY_LQ_A3(dst, src) (vu0_regs.gpr[7] = vu0m_load(src))
-#define MMI_COPY_LQ_A3_SRC(src) (vu0_regs.gpr[7] = vu0m_load(src))
+/* A 128-bit copy through $a3 ($7) as two statements, for the places where one block (MMI_COPY_VEC_A3) gives other registers than the
+ * original: each statement prepares only its own pointer.
+ * DEBT(ORDER): MMI_COPY_LQ_A3_IN2 also lists the destination, which its text does not use (only ovl_09053_01b00f30.c needs it). */
+#define MMI_COPY_LQ_A3(src) (vu0_regs.gpr[7] = vu0m_load(src))
+#define MMI_COPY_LQ_A3_IN2(dst, src) MMI_COPY_LQ_A3(src)
 #define MMI_COPY_SQ_A3(dst) vu0m_store(dst, vu0_regs.gpr[7])
 #define MMI_COPY_VEC_A3(dst, src) vu0m_copy(dst, src)
 #define MMI_COPY_VEC_A3_SRC_FIRST(dst, src) vu0m_copy(dst, src)
 #define MMI_COPY_VEC_T0(dst, src) vu0m_copy(dst, src)
-/* Scale a 3D vector's xyz components by a float scalar on VU0 ($vf4..$vf6, $t0 scratch). */
+#define MMI_COPY_VEC_V0(dst, src) vu0m_copy(dst, src)
+#define MMI_COPY_VEC_V0_MEM(dst, src) vu0m_copy(dst, src)
+/* dst.xyz = src.xyz * scale ($vf4-$vf6, $t0 scratch; dst.w is left over from earlier code) */
 #define VU0_SCALE_XYZ(dst, src, scale) vu0m_scale(dst, src, scale, 3)
 /* Transfer a VU0 x-lane scalar to an FPU register through $a3 ($7), matching Square's VU0 helpers. */
 #define VU0_QMFC2_TO_FLOAT_A3(out, reg) ((out) = vu0_regs.vf[reg].f[0])
@@ -67,8 +88,6 @@
 #define VU0_SET_I_255() ((void)(vu0_regs.i = 255.0f))
 #define VU0_SET_GUARD_BAND(reg) ((void)(vu0_regs.vf[reg] = vu0m_vec(4096.0f, 4096.0f, 0.0f, 0.0f)))
 
-
-#define VU0_LQC2_INPUTS(vf, p, p1, p2) __asm__ volatile("lqc2 $vf" #vf ", 0(%0)" : : "r"(p), "r"(p1), "r"(p2) : "memory")
 /* MMI shift by immediate: MMI_OPI("psrlw", d, a, 7) is `psrlw d, a, 7` */
 #define MMI_OPI(name, d, a, n) (void)0
 
@@ -77,16 +96,10 @@
 
 
 #define VU0_LQC2_IN1(reg, p, p1) VU0_LQC2(reg, 0, p)
-#define VU0_SQC2_IN1(reg, p, p1) VU0_SQC2(reg, 0, p)
 
 /* GPR -> FPU raw bit move (mtc1) */
 #define MIPS_MTC1(f, v) VU0M_SET_RAW(f, v)
 
-
-#define VU0_LQC2_IN5(vf, n, a, b, c, d, e) \
-    __asm__ volatile("lqc2 $vf" #vf ", 0(%" #n ")" : : "r"(a), "r"(b), "r"(c), "r"(d), "r"(e) : "memory")
-#define VU0_LQC2_IN3(vf, n, a, b, c) \
-    __asm__ volatile("lqc2 $vf" #vf ", 0(%" #n ")" : : "r"(a), "r"(b), "r"(c) : "memory")
 /* explicit `nop` written inside an original VU0 asm sequence (one instruction) */
 #define MIPS_NOP() ((void)0)
 /* Integer load/store/shift instructions that the original wrote inside a VU0 asm sequence (one instruction each;
@@ -97,10 +110,6 @@
 #define MIPS_ASM_DSLL(v, sa) __asm__ volatile("dsll %0, %0, " #sa : "+r"(v))
 /* dsll d, s, sa as an instruction of its own (a C shift would be moved into the delay slot of the branch before it) */
 #define MIPS_ASM_DSLL_TO(d, s, sa) __asm__ volatile("dsll %0, %1, " #sa : "=r"(d) : "r"(s))
-/* DEBT(FAKE): the two halves of a symbol address as separate instructions (`lui d, %hi(sym)` / `addiu d, s, %lo(sym)`),
- * for places where the original keeps the high part in another than the compiler would choose.
- * Not volatile: the scheduler may place other instructions between them, as in the original. */
-#define MIPS_LUI_HI(d, sym) __asm__("lui %0, %%hi(" #sym ")" : "=r"(d))
 
 #define MMI_ASM_LQ(r, off, p) __asm__ volatile("lq $" #r ", " #off "(%0)" : : "r"(p) : "$" #r, "memory")
 #define MMI_ASM_LQ_IN2(r, off, n, a, b) \
@@ -115,12 +124,10 @@
 #define MMI_LQV(d, off, p) \
     ((d) = ({ __typeof__(d) _d; __builtin_memcpy(&_d, (const u8 *)(p) + (off), 16); _d; }))
 /* DEBT(FAKE): MMI_ASM_LQ/MMI_ASM_SQ without the "memory" clobber and not volatile, as the original copy macro was
- * written: the compiler keeps treating loads around the copy as loop invariants (op_2point_shadow). */
+ * written: the compiler keeps treating loads around the copy as loop invariants (op_2point_shadow). The sq only reads its
+ * register, but the original names it here as well: the match needs it. */
 #define MMI_ASM_LQ_NM(r, off, p) __asm__("lq $" #r ", " #off "(%0)" : : "r"(p) : "$" #r)
-#define MMI_ASM_SQ_NM(r, off, p) __asm__("sq $" #r ", " #off "(%0)" : : "r"(p))
-/* VU0_LQC2_IN3 with a displacement: `lqc2 $vf, off(<operand n>)`, the other operands only prepared before it */
-#define VU0_LQC2_OFF_IN3(vf, off, n, a, b, c) \
-    __asm__ volatile("lqc2 $vf" #vf ", " #off "(%" #n ")" : : "r"(a), "r"(b), "r"(c) : "memory")
+#define MMI_ASM_SQ_NM(r, off, p) __asm__("sq $" #r ", " #off "(%0)" : : "r"(p) : "$" #r)
 
 #define MIPS_CVT_W_S(d, s) VU0M_SET_RAW(d, vu0m_ftoi(s)) /* d is a float that holds the bits of an integer */
 /* More integer/FPU load-store instructions that the original wrote inside an asm sequence (one instruction each) */
@@ -163,8 +170,8 @@
 
 /* Named block (§4 rule 5): dst.xyz = a.xyz + (b.xyz - a.xyz) * t.x * (1/256), one straight-line block.
  * The 12 result bytes are stored through a GPR (qmfc2 + sd, pextuw + sw), as in the original.
- * DEBT(REG): the scratch GPR (constant, then result) is $v0 as in the original block, which also declares $v1 as
- * scratch (clobber list); the pointers are compiler-chosen. */
+ * The scratch GPR (constant, then result) is $v0 as in the original block; the pointers are compiler-chosen.
+ * DEBT(REG): clobbers beyond the text: $3 (opf_rel, opf_rel2, opu_v_lerp) */
 static inline void VU0_LERP3_256(void *dst, const void *a, const void *b, const void *t)
 {
     Vu0Vec from = vu0m_load(a);
@@ -179,8 +186,7 @@ static inline void VU0_LERP3_256(void *dst, const void *a, const void *b, const 
  * soff(src) and the result is stored at doff(dst).
  *   VU0_FTOI0_CLAMP255_SB   byte  = (int)max(min(f, 255.0), 0.0)
  *   VU0_FTOI0_SHL16_SW      word  = (int)f << 16
- * DEBT(REG): the scratch GPRs are $v0/$v1 as in the original blocks; dst is an in/out operand there (the caller
- * keeps its own copy of the pointer for these blocks). */
+ * DEBT(REG): the conversion uses $v0 for the value and only the clamp needs $v1 for the upper limit. */
 static inline void VU0_FTOI0_CLAMP255_SB(void *dst, int doff, const void *src, int soff)
 {
     float f = *(const float *)((const u8 *)src + soff);
@@ -203,11 +209,9 @@ static inline void VU0_FTOI0_SHL16_SW(void *dst, int doff, const void *src, int 
 /* Named block (docs/ASM_POLICY.md §4 rule 5): inline VU0 helpers of the abm world-map code, one straight-line block per operation,
  * pointers chosen by the compiler.
  *   VU0_ABM_APPLY_POINT(dst, m, v)  dst = m * (v.xyz, 1)   (4x4 matrix times point)
- *   VU0_ABM_PERSP_DIV(p, bits)      p.xyz /= w             (w given as raw float bits in a GPR)
  *   VU0_ABM_FTOI4XY(dst, src)       dst.xy = 28.4 fixed point of src.xy, dst.zw = (int)src.zw */
 #define VU0_ABM_APPLY_POINT(dst, m, v) vu0m_apply_point(dst, m, v)
 #define VU0_ABM_APPLY_POINT_SRC_FIRST(dst, m, v) vu0m_apply_point(dst, m, v)
-#define VU0_ABM_PERSP_DIV(p, bits) vu0m_scale(p, p, vu0m_div(1.0f, VU0M_RAW(bits)), 3)
 static inline void VU0_ABM_FTOI4XY(void *dst, const void *src)
 {
     Vu0Vec v = vu0m_load(src), xy = vu0m_ftoiv(v, 4, 2);
@@ -219,7 +223,8 @@ static inline void VU0_ABM_FTOI4XY(void *dst, const void *src)
 }
 
 /*   VU0_ABM_MUL_MATRIX(dst, m, a)      dst = m * a, 4x4 (all rows of a loaded first, results stored at the end)
- *   MMI_ABM_COLOR_SCALE(c, p, k)       c = four colour bytes of *p, each (byte * k[i]) >> 7 (k is a 128-bit value)
+ *   MMI_ABM_COLOR_SCALE(c, p, k)       c = four colour bytes of *p, each (byte * k[i]) >> 7 (k: a weight in the low half of each
+ *                                      word)
  *   VU0_ABM_PACK_XYZ1(dst, rec)        dst = (float)(rec->x, rec->y, rec->z, 1) from three s16
  *   VU0_ABM_PACK_XY_OFS(dst, rec, o)   dst = ((float)(rec->x + o->x), (float)(rec->y + o->y), 0, 1) from s16 pairs
  *   VU0_ABM_DIST2(out, a, b)           out = raw float bits of |b - a|^2 (xyz)
@@ -257,8 +262,8 @@ static inline void VU0_ABM_FTOI4XY(void *dst, const void *src)
     vu0m_store(dst, vu0m_xform(&vu0_regs.vf[28], ((const s16 *)(src))[0] / 16.0f, ((const s16 *)(src))[1] / 16.0f, 0.0f, 1.0f))
 #define VU0_ABM_PACK_XY_FIX12(dst, src) \
     vu0m_store(dst, vu0m_vec(((const s16 *)(src))[0] / 4096.0f, ((const s16 *)(src))[1] / 4096.0f, 0.0f, 1.0f))
-/* Named block (§4 rule 5): x = x + (((y - x) * fac) >> 7) on each of four colour bytes (one MMI block; fac is a 128-bit value holding
- * the 0..128 blend weight in each halfword). DEBT(REG): $t0/$t1 are the scratch registers of the original block. */
+/* Named block (§4 rule 5): x = x + (((y - x) * fac) >> 7) on each of four colour bytes (one MMI block; fac is a 128-bit value with
+ * the 0..128 blend weight in the low half of each word). DEBT(REG): $t0/$t1 are the scratch registers of the original block. */
 #define MMI_ABM_LERP_COLOR(x, y, fac) \
     do { \
         u8 _x[4], _y[4]; \
@@ -295,11 +300,11 @@ static inline void vu0m_morph_s16_point(s16 *out, const s16 *a, const s16 *b, fl
  * out = next(R) + (float)-1, i.e. [1, 2) - 1 = [0, 1).  Straight-line; scratch $t0 as in the original block. */
 #define VU0_RAND_UNIT(out) VU0M_SET_RAW(out, vu0m_rand_unit())
 
-/* Named block (§4 rule 5): load a constant vector into $vf1 and the 64-bit word at *pi into the VU0 I register ($vi21). Goes through
- * $t0, the scratch register the original blocks name. */
+/* Named block (§4 rule 5): load a constant vector into $vf1 and the float at *pi into the VU0 I register ($vi21). Reads 8 bytes at
+ * pi, through $t0, the scratch register the original blocks name. */
 #define VU0_LOAD_VF1_I(pk, pi) (vu0_regs.vf[1] = vu0m_load(pk), vu0_regs.i = *(const float *)(pi))
 
-/* Named block (§4 rule 5): inline VU0 vector helpers of the particle trail drawers (particle_288570.c), one straight-line block each;
+/* Named block (§4 rule 5): inline VU0 vector helpers of the particle and trail code, one straight-line block each;
  * pointers and floats are compiler-chosen registers.  DEBT(REG): $v0 is the scratch GPR the original blocks name.
  *   VU0_KE_SCALE_XYZ(dst, src, f)    dst.xyz = src.xyz * f, dst.w kept
  *   VU0_KE_SCALE_XYZW(dst, src, f)   dst = src * f
@@ -415,8 +420,7 @@ static inline void YIR_CULL_XFORM(const void *pos, const void *rad, const void *
     vu0m_store(r, s);
 }
 /* Named block (§4 rule 5): out.x = length of $vf5.xyz (.word = vsqrt Q, $vf5x).
- * DEBT(FAKE): no "memory" clobber although the block stores to out: with the clobber GCSE drops the c[2] value the
- * original keeps in a register across the block.  out is only read after the block, never cached before it. */
+ * sqc2 writes a full quadword. The address register and memory output describe the same aligned vector. */
 /* the asm stores the whole register: (length, y * y + z * z, z * z, w) */
 static inline void YIR_VF5_LENGTH(void *out)
 {
@@ -446,8 +450,11 @@ static inline void YIR_VF5_LENGTH(void *out)
  *   VU0_STORE_UNIT_W(p)                    store $vf0 = (0, 0, 0, 1) to *p
  *   VU0_COPY_VEC_VF31(dst, src)            128-bit vector copy through $vf31 (src operand first)
  *   VU0_ADD_XYZ_VF31_INPLACE(dst, src)     dst.xyz += src.xyz through $vf31/$vf30
- *   VU0_SCALE_XYZ_VF31(dst, src, bits)     dst.xyz = src.xyz * bits through $vf31/$vf30
- *   VU0_SCALE_XYZ_BITS_INPLACE(v, bits)    v.xyz *= bits through $vf9/$vf10
+ *   VU0_SUB_XYZ_VF31_INPLACE(dst, src)     dst.xyz -= src.xyz through $vf31/$vf30
+ *   VU0_FTOI0_INPLACE(v)                   the bits of a float in v become (int)v
+ *   VU0_FTOI4_VF31(dst, src)               dst = src as integers with 4 fraction bits, four lanes
+ *   VU0_SCALE_XYZ_VF31(dst, src, bits)     dst.xyz = src.xyz * the float with these bits, through $vf31/$vf30
+ *   VU0_SCALE_XYZ_BITS_INPLACE(v, bits)    v.xyz *= the float with these bits, through $vf9/$vf10
  *   VU0_ADD_XYZW_VF10(dst, a, b)           dst.xyzw = a.xyzw + b.xyzw through $vf10/$vf11 */
 #define MMI_ZERO_MAT4(m) vu0m_zero(m, 64)
 #define VU0_STORE_UNIT_W(p) vu0m_unit_w(p)
@@ -474,9 +481,6 @@ static inline void VU0_WEIGHTED_BLEND_XYZ(void *dst, const void *a, const void *
 /* MIPS_STORE_RA_T7(p): *p = return address of the function it stands in, through $t7. A macro, so that the C version
  * does not depend on inlining. */
 #define MIPS_STORE_RA_T7(p) MIPS_STORE_RA(p)
-
-/* d = sym, a double declared by the caller, loaded through $at as the assembler macro does */
-#define MIPS_LD_CONST(d, sym) ((d) = (sym))
 
 /* Stores followed by a written-out nop: MMI_SD_ZERO_NOP clears 8 bytes, VU0_STORE_UNIT_W_NOP stores (0, 0, 0, 1) */
 #define MMI_SD_ZERO_NOP(p) vu0m_zero(p, 8)
@@ -594,7 +598,13 @@ static inline void vu0_scale_basis_vf9(void *dst, const void *src, const void *s
 /* out = (length of v.xyz, v.y * v.y, v.z * v.z, v.w): callers only use x ($vf9/$vf10).
  * VU0_LENGTH_XYZ_TO is the
  * macro form, for pointers in variables tied to a hard register (an inline function would copy them to another one).
- * VU0_LENGTH_XYZ_TO_V0 also names $v0 as scratch, which the original block does not use but evidently declared. */
+ * VU0_LENGTH_XYZ_TO_V0 also names $v0 as scratch, which the original block does not use but evidently declared.
+ * It writes 16 bytes at out, but has no "memory" clobber, as in the original: there gcc keeps the result of the first
+ * block in $f0 over the next two, which write new lengths to the same address, and never loads it again:
+ *   pppDrawMdlInfDraw     load 0x273DB0, blocks store at 0x273DD8 and 0x273E00, $f0 stored at 0x273DDC and 0x273E20
+ *   pppDrawMdlCameraDraw  load 0x275790, blocks store at 0x2757BC and 0x2757E8, $f0 stored at 0x2757C0 and 0x2757F8
+ * So C that reads out again after a second block with the same out sees the first length on the EE. All users were
+ * looked at for this: they read out once, use the first length openly, or have a comment (and HOST_ONLY where it matters). */
 #define VU0_LENGTH_XYZ_TO(out, v) vu0_length_xyz_to(out, v)
 #define VU0_LENGTH_XYZ_TO_V0(out, v) vu0_length_xyz_to(out, v)
 static inline void vu0_length_xyz_to(void *out, const void *v)
@@ -680,7 +690,7 @@ static inline void vu0_morph_weight(float t)
     vu0_regs.vf[6].f[0] = t;
 }
 
-/* ==== Added with the conversion of src/game/op/opp, src/game/op/opu, src/game/abm and src/game/particle ==== */
+/* ---- addresses, single loads, the unit matrix, layout checks ---- */
 
 /* The two halves of a symbol address as separate instructions, where the original keeps the high part in a register of
  * its own: MIPS_HI(hi, sym) then MIPS_LO(d, hi, sym) gives d = &sym. The _V forms stay in place between other statements. */
@@ -714,7 +724,7 @@ static inline void VU0_UNIT_MATRIX_VF4(void *m)
 /* EE layout of a structure whose fields a helper names by their offset. The C versions use the fields. */
 #define VU0_CHECK_OFFSET(type, member, offset) extern char vu0_offset_check[1]
 
-/* ---- Added with the rc, yi, sa and platform files ---- */
+/* ---- VU0 data memory, more single instructions ---- */
 
 /* VU0 data memory, 256 quadwords */
 #define VU0_DATA_MEM vu0_data_mem
@@ -726,7 +736,7 @@ static inline void VU0_UNIT_MATRIX_VF4(void *m)
 #define MIPS_DMOVE(d, s) ((d) = (s))
 #define MIPS_DADDIU0(d, imm) ((d) = (imm))
 
-/* ==== Added with the conversion of src/game/op ==== */
+/* ---- C versions of single instructions; return address, clearing, diagonal matrices, matrix functions ---- */
 
 /* C versions of single integer instructions: they have a plain C meaning and only stand in asm to keep their place */
 #undef MIPS_ADDI0
@@ -741,11 +751,6 @@ static inline void VU0_UNIT_MATRIX_VF4(void *m)
 #define MMI_ASM_LQ_IN2(r, off, n, a, b) MMI_ASM_LQ(r, off, (n) ? (const u8 *)(b) : (const u8 *)(a))
 #define MMI_ASM_SQ(r, off, p) vu0m_store((u8 *)(p) + (off), vu0_regs.gpr[r])
 
-/* MIPS_LD_CONST with one instruction per statement. The compiler counts statements when it decides what to move out of a
- * loop, so the two are not interchangeable there. Two bare statements, so do not use it as the body of an if; a block or a do-while
- * around them does not match in every file. */
-#define MIPS_LD_CONST_SPLIT(d, sym) MIPS_LD_CONST(d, sym)
-
 /* Two written-out nops */
 #define MIPS_NOP2() ((void)0)
 
@@ -757,7 +762,7 @@ static inline void VU0_UNIT_MATRIX_VF4(void *m)
 #define MIPS_CRASH() __builtin_trap()
 
 /* MIPS_STORE_RA_SPR(off): the scratchpad word at `off` = return address (through $v0).
- * MIPS_STORE_RA_NOP(p): MIPS_STORE_RA followed by a written-out nop. */
+ * MIPS_STORE_RA_NOP(p): MIPS_STORE_RA followed by a written-out nop, without the "memory" clobber. */
 #define MIPS_STORE_RA_SPR(off) MIPS_STORE_RA((uptr)0x70000000 + (off))
 #define MIPS_STORE_RA_NOP(p) MIPS_STORE_RA((uptr)(p))
 
@@ -860,18 +865,7 @@ static inline float vu0_distance_xyz_gpr(const void *a, const void *b)
     return vu0m_sqrt(vu0m_dist2(a, b));
 }
 
-/* ==== Added with the conversion of src/game/battle, tk, atel, chr and op/opf ==== */
-
 /* MMI_ASM_SQ with a second pointer that is prepared before it, the counterpart of MMI_ASM_LQ_IN2 */
 #define MMI_ASM_SQ_IN2(r, off, n, a, b) MMI_ASM_SQ(r, off, (n) ? (u8 *)(b) : (u8 *)(a))
-
-/* Constants that the original loads through the assembler's $at or relative to $gp. sym or offset says where the EE has the
- * value, which other compilers take from the last argument.
- *   MIPS_LD_CONST_VALUE(d, sym, value)          a double. Unlike MIPS_LD_CONST it is not volatile and declares $at
- *   MIPS_LD_CONST_AFTER(d, sym, x, value)       the same in two instructions, not before x is known
- *   MIPS_LWC1_GP(f, offset, value)              a float at $gp - offset */
-#define MIPS_LD_CONST_VALUE(d, sym, value) ((d) = (value))
-#define MIPS_LD_CONST_AFTER(d, sym, x, value) ((d) = (value))
-#define MIPS_LWC1_GP(f, offset, value) ((f) = (value))
 
 #endif /* VU0_H */

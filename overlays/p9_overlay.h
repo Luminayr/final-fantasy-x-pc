@@ -1,7 +1,7 @@
 #ifndef P9_OVERLAY_H
 #define P9_OVERLAY_H
 
-/* Package p9 (overlay families F8/F11/F9/F13): shared declarations. */
+/* Package p9: shared declarations of the camera and motion code. */
 
 #include "common.h"
 
@@ -17,11 +17,11 @@ void sceVu0InterVectorXYZ(float dst[4], float a[4], float b[4], float t);  /* a*
 void sceVu0ScaleVectorXYZ(float dst[4], float src[4], float s);            /* dst.xyz = src.xyz * s */
 
 /* Resident libm (soft-double sqrt, float atan2). */
-double func_002E9290(double x);
-float func_002E94A0(float y, float x);
+double sqrt(double x);
+float atan2f(float y, float x);
 
-/* Resident memset and the effect primitive submit used by the F11 motion code. */
-void *func_002EF0D0(void *dst, int c, int n);
+/* Resident memset and the effect primitive submit used by the motion code. */
+void *memset(void *dst, int c, LIBC_SIZE(int) n);
 struct ShapeDrawParams;
 void *op_shape_draw(void *prim, struct ShapeDrawParams *ctx);
 

@@ -1,6 +1,5 @@
-/* EE Battle-Effect Overlay: group 0x11, file 09526 (0x01B0B708..0x01B0B9EC, -O0, shared across 21 containers)
- * Load base: 0x01B00000, .text: 0x01B0B708..0x01B0B9EC (2 functions)
- */
+/* The same in 21 overlays (units.json lists them), here for 09526 (Jecht Beam): two functions of the Ego runtime, the
+ * visit of a vector node and the matrix of a rotation. */
 #include "common.h"
 
 extern float eff_sin_t[];
@@ -8,24 +7,21 @@ extern float eff_sin_t[];
 #define P6_SIN(a) eff_sin_t[((a) & 0xFFFF) >> 4]
 #define P6_COS(a) eff_sin_t[((a) + 0x4000 & 0xFFFF) >> 4]
 
-void func_01B08A70(void *m);
+void EgoIVec_visit_thunk(void *m);
 void ego_mtx_mul(float (*dst)[4], float (*a)[4], float (*b)[4]);
 
-void func_01B0B708(register void *a0, register unsigned char a1)
+/* Built without optimization: `register` keeps the parameters out of the stack, so it stands in the original. */
+void ego_ivec_visit(register void *node, register unsigned char mark)
 {
     struct {
-        void *p;
-        unsigned char f4;
-        unsigned char f5;
-    } m;
+        void *node;
+        unsigned char done;
+        unsigned char mark;
+    } args;
 
-    m.p = a0;
-    m.f5 = a1;
-    func_01B08A70(&m);
+    args.node = node;
+    args.mark = mark;
+    EgoIVec_visit_thunk(&args);
 }
 
-#define SHARED_FN ego_mtx_rot_xyz
-#define SHARED_S1 ego_mtx_mul
 #include "shared/func_01B088C8_09047.inc.c"
-#undef SHARED_FN
-#undef SHARED_S1

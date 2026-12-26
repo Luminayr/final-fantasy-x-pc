@@ -3,7 +3,9 @@
 
 /* More vector operations of the rc library (rcbg, rcef, rcfx), next to RC_VEC3_* in vu0.h: one asm block each on $vf31/$vf30.
  * They are macros and name their sources before the destination, both for the register allocation of the PS2 build.
- * A scale factor is a float or an integer that holds the bits of one. */
+ * A scale factor is a float or an integer that holds the bits of one.
+ * RC_VEC3_SCALE_INPLACE is under .set noreorder: at the end of a function the retail code has a nop in the delay slot of jr $ra,
+ * where the assembler would else move the store. */
 
 #include "vu0.h"
 
@@ -25,10 +27,6 @@
 #define RC_VEC3_SCALE_INPLACE(v, s) vu0m_scale(v, v, VU0M_RAW(s), 3)
 #define RC_VEC3_SCALE_F(dst, src, f, i) (vu0m_scale(dst, src, f, 3), VU0M_SET_RAW(i, f))
 #define RC_VEC3_ADD_VF31(a, b) (vu0_regs.vf[31] = vu0m_addv(vu0m_load(a), vu0m_load(b), 3))
-
-/* RC_CLIP_NEXT(v, flags): flags = clip tests of m * *v++, with m from vu0_clip_begin (bits as in VU0_CLIP_NEXT; on the PS2 the
- * bits above 5 hold the three tests before). */
-#define RC_CLIP_NEXT(v, flags) ((flags) = vu0m_clip_flags(&vu0_regs.vf[4], v), (v) = (void *)((u8 *)(v) + 16))
 
 /* Inline function forms of the same operations. With an array element as argument the PS2 compiler adds index and base in the other
  * order than for the macros, which is what most of the rcfx code has. */

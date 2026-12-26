@@ -1,14 +1,11 @@
-#include "particle_runtime.h"
+#include "looping_particle.h"
+#include "p8_api.h"
 
-extern HeapMgr D_01B00808;
-extern int D_01B012C0;
-int func_01B03970(char *fmt, ...);
-extern char D_01B04BC8[];
+extern int g_effect_frame;
+extern char g_msg_s1_hamon_light_close[];
 
-int macalania_spring3_ripple_light_close(Slot80 *p)
+int macalania_spring3_ripple_light_close(Slot80 *part)
 {
-    func_01B03970(D_01B04BC8, D_01B012C0);
-    g_PppCurrentHeapMgr = &D_01B00808;
-    _pppAllFreePObject(p);
-    return 1;
+    effect_debug_log(g_msg_s1_hamon_light_close, g_effect_frame);
+    return FreePart(part);
 }

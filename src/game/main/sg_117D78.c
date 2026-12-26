@@ -1,9 +1,14 @@
 /* tu_025 0x117d78-0x1194e0: low; ~Sg (config/tu_map.tsv) */
+/* Full-screen effects and frame setup of the main loop (sg_11A538.c). Sg_DrawFilter draws the active effects: flash,
+ * fade to or from black or white, a color blended over the picture or subtracted from it, blur with the last picture,
+ * and a blur behind a chosen depth. The Acc functions keep a copy of the picture in a second buffer and blend it in.
+ * The rest sets the GS frame, scissor and clear at the start of each frame and for each screen. */
 #define g_SgAccClearMode _hdr_g_SgAccClearMode
 #define g_SgAccClearR _hdr_g_SgAccClearR
 #define g_SgAccClearG _hdr_g_SgAccClearG
 #define g_SgAccClearB _hdr_g_SgAccClearB
 #include "common.h"
+#include "ffx/gs_psm.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
 #include "ffx/atel_actor_table.h"
@@ -13,18 +18,6 @@
 #undef g_SgAccClearR
 #undef g_SgAccClearG
 #undef g_SgAccClearB
-
-typedef struct {
-    u8 kind;
-    u8 b1;
-    u8 b2;
-    u8 b3;
-    s16 h4;
-    s16 h6;
-    s16 h8;
-    s16 hA;
-    s32 wC;
-} FxSlotSigned;
 
 typedef struct {
     u64 tbp0 : 14; u64 tbw : 6; u64 psm : 6; u64 tw : 4; u64 th : 4; u64 tcc : 1; u64 tfx : 2;
@@ -44,7 +37,7 @@ typedef union {
     } s;
 } GsTex0Pkt;
 
-Cmd16 *Sg_GsGet(void);
+GsAdEntry *Sg_GsGet(void);
 void Sg_GsInc(void);
 void Sg_GsTexHokan(int a);
 void Sg_GsALPHA(int a, int b, int c, int d, int e);
@@ -64,21 +57,18 @@ extern s8 g_SgAccClearB;
 
 void Sg_Flash(int a, int b, int c, int d)
 {
-    g_SgFlashCmd.b0 = 6;
+    g_SgFlashCmd.kind = 6;
     g_SgFilterActiveMask |= 4;
-    g_SgFlashCmd.h4 = a;
-    g_SgFlashCmd.h6 = a;
-    g_SgFlashCmd.b1 = b;
-    g_SgFlashCmd.b2 = c;
-    g_SgFlashCmd.b3 = d;
+    g_SgFlashCmd.counter = a;
+    g_SgFlashCmd.value.duration = a;
+    g_SgFlashCmd.r = b;
+    g_SgFlashCmd.g = c;
+    g_SgFlashCmd.b = d;
 }
-
-extern FxSlot _sg_fx_slots[] __asm__(PORT_SYMBOL("g_SgFxSlots"));
-extern FxSlotSigned _sg_fx_signed[] __asm__(PORT_SYMBOL("g_SgFxSlots"));
 
 void Sg_Fade_Common(int a, int b, int c)
 {
-    FxSlot *s = &_sg_fx_slots[4];
+    FxSlot *s = &g_SgFxSlots[4];
 
     g_SgFilterActiveMask |= 0x10;
     if (b) {
@@ -86,11 +76,11 @@ void Sg_Fade_Common(int a, int b, int c)
     } else {
         s->kind = c ? 5 : 3;
     }
-    s->h4 = a;
-    s->h6 = a;
-    s->b3 = 0xFF;
-    s->b2 = 0xFF;
-    s->b1 = 0xFF;
+    s->counter = a;
+    s->value.duration = a;
+    s->b = 0xFF;
+    s->g = 0xFF;
+    s->r = 0xFF;
 }
 
 void Sg_FadeOutW(int v)
@@ -120,14 +110,14 @@ s16 Sg_GetBlur(void)
 
 void Sg_Blur(int a)
 {
-    g_SgBlurCmd.b0 = 1;
+    g_SgBlurCmd.kind = 1;
     g_SgFilterActiveMask |= 2;
     if (a) {
-        g_SgBlurCmd.h6 = a;
-        g_SgBlurCmd.h4 = 1;
+        g_SgBlurCmd.value.alpha = a;
+        g_SgBlurCmd.counter = 1;
     } else {
-        g_SgBlurCmd.h4 = 0;
-        g_SgBlurCmd.h6 = 0;
+        g_SgBlurCmd.counter = 0;
+        g_SgBlurCmd.value.alpha = 0;
     }
 }
 
@@ -138,34 +128,23 @@ s16 Sg_AccGetAlpha(void)
 
 void Sg_AccSetAlpha(int a, int b)
 {
-    FxSlotSigned *s = _sg_fx_signed;
+    FxSlot *s = g_SgFxSlots;
 
     s->kind = 0;
     g_SgFilterActiveMask |= 1;
-    s->h4 = b;
+    s->counter = b;
     if (b != 0) {
-        s16 a16 = a;
-        s32 diff;
-        s32 var_lo;
-
-        s->h8 = a;
-        diff = s->h6 - a16;
-        if (diff >= 0) {
-            var_lo = diff / b;
-        } else {
-            var_lo = (a16 - s->h6) / b;
-        }
-        b = var_lo;
-        s->hA = b;
-        if ((s16)b == 0) {
-            s->hA = 1;
+        s->target = a;
+        s->step = (s->value.alpha - s->target >= 0 ? s->value.alpha - s->target : s->target - s->value.alpha) / b;
+        if (s->step == 0) {
+            s->step = 1;
         }
     } else {
-        s->h6 = a;
+        s->value.alpha = a;
     }
-    if (s->h6 != 0) {
-        if (s->h4 == 0) {
-            s->h4 = 1;
+    if (s->value.alpha != 0) {
+        if (s->counter == 0) {
+            s->counter = 1;
         }
     }
 }
@@ -177,13 +156,13 @@ void Sg_FilterAdd(int a, int b, int c, int d)
     s->kind = 7;
     g_SgFilterActiveMask |= 8;
     if (d != 0) {
-        s->h4 = 1;
-        s->b2 = b;
-        s->b3 = c;
-        s->h6 = d;
-        s->b1 = a;
+        s->counter = 1;
+        s->g = b;
+        s->b = c;
+        s->value.alpha = d;
+        s->r = a;
     } else {
-        s->h4 = 0;
+        s->counter = 0;
     }
 }
 
@@ -198,9 +177,10 @@ void Sg_FlashReset(void)
     g_SgFlashCounter = 0;
 }
 
-void Sg_FilterReset(void)
+int Sg_FilterReset(void)
 {
     g_SgFilterCounter = 0;
+    NO_RESULT;
 }
 
 void Sg_FadeReset(void)
@@ -215,7 +195,7 @@ s16 Sg_FadeGetCounter(void)
 
 void Sg_DrawFilterFill(FxSlot *s, int v)
 {
-    Sg_GsRGBAQ(s->b1, s->b2, s->b3, v);
+    Sg_GsRGBAQ(s->r, s->g, s->b, v);
     Sg_GsPRIM(0x46);
     Sg_GsXYZF2(0, 0);
     Sg_GsXYZF2(g_SgScreenWidth, g_SgScreenHeight);
@@ -239,7 +219,7 @@ s32 Sg_GetFocus(s32 i)
     return g_SgFocusTable[i];
 }
 
-void Sg_SetFocus(s32 i, s32 v)
+int Sg_SetFocus(s32 i, s32 v)
 {
     g_SgFocusTable[i] = v;
     if (v != 0) {
@@ -248,6 +228,7 @@ void Sg_SetFocus(s32 i, s32 v)
     } else {
         g_SgFocusMask &= ~1;
     }
+    NO_RESULT;
 }
 
 void Sg_ToggleEnableFocus(void)
@@ -268,7 +249,7 @@ void Sg_FocusReset(void)
 
 void Sg_InitFilter(void)
 {
-    CALL_func_002ED0E0_INT(g_SgFxSlots, 0x50U);
+    CALL_bzero_INT(g_SgFxSlots, sizeof(g_SgFxSlots));
     g_SgFilterActiveMask = 0;
     g_SgFocusMask = 0;
     Sg_FocusReset();
@@ -281,7 +262,7 @@ void Sg_DrawFilterDispQuad(int a)
     p->q = 0;
     p->s.u.tex0.tbp0 = (u32)g_SgVramAddrDisp >> 6;
     p->s.u.tex0.tbw = 8;
-    p->s.u.tex0.psm = 1;
+    p->s.u.tex0.psm = SCE_GS_PSMCT24;
     p->s.u.tex0.tw = 9;
     p->s.u.tex0.th = 9;
     p->s.u.tex0.tcc = 0;
@@ -305,7 +286,7 @@ void Sg_DrawFilterQuad(int a)
     p = (GsTex0Pkt *)Sg_GsGet();
     p->s.u.tex0.tbp0 = (u32)g_SgVramAddrDraw >> 6;
     p->s.u.tex0.tbw = 8;
-    p->s.u.tex0.psm = 1;
+    p->s.u.tex0.psm = SCE_GS_PSMCT24;
     p->s.u.tex0.tw = 9;
     p->s.u.tex0.th = 9;
     p->s.u.tex0.tcc = 0;
@@ -342,88 +323,88 @@ void Sg_DrawFilter(void)
     }
     Sg_GsTEST(1, 1, 0, 0, 0, 0, 1, 1);
     for (i = 0; i < 5; i++) {
-        FxSlotSigned *s = &((FxSlotSigned *)g_SgFxSlots)[i];
+        FxSlot *s = &g_SgFxSlots[i];
         s32 v;
 
-        if (s->h4 == 0) {
+        if (s->counter == 0) {
             g_SgFilterActiveMask &= ~(1 << i);
             continue;
         }
         switch (s->kind) {
         case 6:
-            v = (s->h4 * 127) / s->h6;
+            v = (s->counter * 127) / s->value.duration;
             Sg_GsALPHA(0, 1, 2, 1, v);
-            Sg_DrawFilterFill((FxSlot *)s, v);
-            s->h4--;
+            Sg_DrawFilterFill(s, v);
+            s->counter--;
             break;
         case 4:
-            v = (s->h4 * 255) / s->h6;
+            v = (s->counter * 255) / s->value.duration;
             Sg_GsALPHA(0, 1, 2, 1, v);
-            Sg_DrawFilterFill((FxSlot *)s, v);
-            s->h4--;
+            Sg_DrawFilterFill(s, v);
+            s->counter--;
             break;
         case 5:
-            s->h4--;
-            if (s->h4 == 0) {
-                s->h4 = 1;
+            s->counter--;
+            if (s->counter == 0) {
+                s->counter = 1;
                 v = 0xFF;
             } else {
-                v = 0xFF - (s->h4 * 255) / s->h6;
+                v = 0xFF - (s->counter * 255) / s->value.duration;
             }
             Sg_GsALPHA(0, 1, 2, 1, v);
-            Sg_DrawFilterFill((FxSlot *)s, v);
+            Sg_DrawFilterFill(s, v);
             break;
         case 2:
-            s->h4--;
-            v = 0x7F - (s->h4 * 127) / s->h6;
+            s->counter--;
+            v = 0x7F - (s->counter * 127) / s->value.duration;
             Sg_GsALPHA(1, 2, 2, 2, v);
-            Sg_DrawFilterFill((FxSlot *)s, v);
+            Sg_DrawFilterFill(s, v);
             break;
         case 3:
-            s->h4--;
-            if (s->h4 == 0) {
-                s->h4 = 1;
+            s->counter--;
+            if (s->counter == 0) {
+                s->counter = 1;
                 v = 0;
             } else {
-                v = (s->h4 * 127) / s->h6;
+                v = (s->counter * 127) / s->value.duration;
             }
             Sg_GsALPHA(1, 2, 2, 2, v);
-            Sg_DrawFilterFill((FxSlot *)s, v);
+            Sg_DrawFilterFill(s, v);
             break;
         case 1:
             if (g_SgScreenWidth == 0x200) {
-                Sg_DrawFilterDispQuad(s->h6);
+                Sg_DrawFilterDispQuad(s->value.alpha);
             }
             break;
         case 0:
-            s->h4--;
-            if (s->h8 != s->h6) {
-                if (s->h6 < s->h8) {
-                    s->h6 += s->hA;
-                    if (s->h8 < s->h6) {
-                        s->h6 = s->h8;
+            s->counter--;
+            if (s->target != s->value.alpha) {
+                if (s->value.alpha < s->target) {
+                    s->value.alpha += s->step;
+                    if (s->target < s->value.alpha) {
+                        s->value.alpha = s->target;
                     }
                 } else {
-                    s->h6 -= s->hA;
-                    if (s->h6 < s->h8) {
-                        s->h6 = s->h8;
+                    s->value.alpha -= s->step;
+                    if (s->value.alpha < s->target) {
+                        s->value.alpha = s->target;
                     }
                 }
             }
-            if (s->h6 != 0 && s->h4 == 0) {
-                s->h4 = 1;
+            if (s->value.alpha != 0 && s->counter == 0) {
+                s->counter = 1;
             }
             if (g_SgAccCurrentRequest == 0 && g_SgScreenWidth == 0x200) {
-                Sg_AccDrawAlphaQuad(s->h6);
+                Sg_AccDrawAlphaQuad(s->value.alpha);
             }
             break;
         case 7:
-            Sg_GsALPHA(0, 1, 2, 1, s->h6);
-            Sg_DrawFilterFill((FxSlot *)s, 0);
+            Sg_GsALPHA(0, 1, 2, 1, s->value.alpha);
+            Sg_DrawFilterFill(s, 0);
             break;
         case 8:
-            Sg_GsALPHA(1, 0, 2, 2, s->h6);
-            Sg_DrawFilterFill((FxSlot *)s, 0);
+            Sg_GsALPHA(1, 0, 2, 2, s->value.alpha);
+            Sg_DrawFilterFill(s, 0);
             break;
         }
     }
@@ -468,17 +449,17 @@ void Sg_AccRequestCurrent(int unused)
     g_SgAccCurrentRequest = 0x1;
 }
 
-void Sg_AccSetDrawMap(s8 v)
+void Sg_AccSetDrawMap(int v)
 {
     g_SgAccDrawMapEnable = v;
 }
 
-void Sg_AccSetDrawChr(s8 v)
+void Sg_AccSetDrawChr(int v)
 {
     g_SgAccDrawChrEnable = v;
 }
 
-void Sg_AccEnableBG(s8 v)
+void Sg_AccEnableBG(int v)
 {
     g_SgAccBgEnable = v;
 }
@@ -491,7 +472,7 @@ void Sg_AccDrawAlphaQuad(int a)
     p = (GsTex0Pkt *)Sg_GsGet();
     p->s.u.tex0.tbp0 = 0x1A00;
     p->s.u.tex0.tbw = 8;
-    p->s.u.tex0.psm = 0xA;
+    p->s.u.tex0.psm = SCE_GS_PSMCT16S;
     p->s.u.tex0.tw = 9;
     p->s.u.tex0.th = 9;
     p->s.u.tex0.tcc = 0;
@@ -507,7 +488,7 @@ void Sg_AccDrawAlphaQuad(int a)
     Sg_GsXYZF2(0x200, 0x1A0);
 }
 
-void sg_AccSetCurrent(void)
+int sg_AccSetCurrent(void)
 {
     if (g_SgAccCurrentRequest != 0) {
         GsTex0Pkt *p;
@@ -520,7 +501,7 @@ void sg_AccSetCurrent(void)
         p->s.u.raw = 0;
         p->s.u.tex0.tbp0 = (u32)g_SgVramAddrDraw >> 6;
         p->s.u.tex0.tbw = 8;
-        p->s.u.tex0.psm = 1;
+        p->s.u.tex0.psm = SCE_GS_PSMCT24;
         p->s.u.tex0.tw = 9;
         p->s.u.tex0.th = 9;
         p->s.u.tex0.tcc = 0;
@@ -537,6 +518,7 @@ void sg_AccSetCurrent(void)
         g_SgAccCurrentRequest = 0;
         Sg_GsEnd();
     }
+    NO_RESULT;
 }
 
 void Sg_DrawSetFrame(void)
@@ -551,7 +533,7 @@ void Sg_DrawSetFrame(void)
         Sg_GsFRAME2_16(0xD0, 0);
         break;
     case 2:
-        EE_PROTO(s32 (*)(s32, s32), Sg_GsFRAME_16)(((s32)g_SgDrawTargetAddr / 2048), 0);
+        Sg_GsFRAME_16(((s32)g_SgDrawTargetAddr / 2048), 0);
         Sg_GsFRAME2_16(((s32)g_SgDrawTargetAddr / 2048), 0);
         break;
     }
@@ -593,7 +575,7 @@ void Sg_AccDrawBG(void)
     SendSpadToMFIFO(Sg_GsEnd2());
 }
 
-void Sg_AccSetFrameMap(void)
+int Sg_AccSetFrameMap(void)
 {
     GsDmaPkt *buffer;
 
@@ -608,6 +590,7 @@ void Sg_AccSetFrameMap(void)
         Sg_GsZBUF(0);
         SendSpadToMFIFO(Sg_GsEnd2());
     }
+    NO_RESULT;
 }
 
 void Sg_AccSetClear(int a, int b, int c, int d)
@@ -662,8 +645,8 @@ void Sg_DrawSetEnvironmentInit(void)
 {
     s32 col[4];
 
-    g_SgVramAddrDraw = (D_00307F2C & 1) ? 0 : 0x34000;
-    g_SgVramAddrDisp = (D_00307F2C & 1) ? 0x34000 : 0;
+    g_SgVramAddrDraw = (g_SgFrameCount & 1) ? 0 : 0x34000;
+    g_SgVramAddrDisp = (g_SgFrameCount & 1) ? 0x34000 : 0;
     if (g_SgClearIgnoreZFlag != 0) {
         g_SgDrawTargetPrev = -1;
         g_SgClearIgnoreZFlag = 0;
@@ -702,14 +685,14 @@ void Sg_DrawSetEnvironmentInit(void)
     }
     Sg_GsEnd();
     Sg_GsSync();
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
 }
 
 s32 Sg_DrawSetEnvironmentInitMovie(void)
 {
     s32 pad[4];
 
-    g_SgVramAddrDraw = (D_00307F2C & 1) ? 0 : (g_SgScreenWidth * g_SgScreenHeight);
+    g_SgVramAddrDraw = (g_SgFrameCount & 1) ? 0 : (g_SgScreenWidth * g_SgScreenHeight);
     Sg_GsSetPacket(g_SgDrawEnvPacket);
     Sg_GsStart();
     Sg_GsFRAME((u32)g_SgVramAddrDraw >> 0xB, 0);
@@ -722,7 +705,7 @@ s32 Sg_DrawSetEnvironmentInitMovie(void)
     Sg_GsZBUF2(1);
     Sg_GsEnd();
     Sg_GsSync();
-    return func_002DA610(0, 0);
+    return sceGsSyncPath(0, 0);
 }
 
 void Sg_DrawSetEnvironment(int screen)

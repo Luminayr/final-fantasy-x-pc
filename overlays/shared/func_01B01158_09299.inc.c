@@ -1,4 +1,5 @@
-/* One function shared by containers 09299, 09702: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
+/* One frame of an effect that belongs to an event. Flag 0 of the event script runs the ring of timed effects, flag 1
+ * ends the effect. The includer defines SHARED_FN and SHARED_S1 to SHARED_S10, and declares what is used here. */
 int SHARED_FN(void)
 {
     if (SHARED_S1 == 0) return 0;

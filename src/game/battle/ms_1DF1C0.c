@@ -1,4 +1,8 @@
 /* tu_207 0x1df1c0-0x1dfc50: low; ~Ms (config/tu_map.tsv) */
+/* Loading of battle sounds into sound memory. The sound data of characters and of the battle itself is split into
+ * sequence and wave parts, put in a 16-entry queue and transferred one after the other by the battle main loop; a
+ * character's sounds count as ready when its last part is done. Also frees these sounds, starts character voice lines
+ * through the event scripts, and reads the music for the end of the battle. */
 #include "common.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
@@ -11,10 +15,10 @@ void MsSEPtransInit(void) {
     g_SepTransCount = 0;
     D_00662EE8 = 0;
     for (i = 127; i >= 0; i--) {
-        D_003172F0.w175C[i] = 0;
+        btl.commonSepIds[i] = 0;
     }
-    D_003172F0.f1759 = 0;
-    D_003172F0.f175A = 0;
+    btl.commonSoundReady = 0;
+    btl.pendingCommonSoundTransfers = 0;
 }
 
 int MsSEPtransCheck(void) {
@@ -73,8 +77,8 @@ int MsSEPtransProcess(void)
                         c->soundReady = 1;
                     }
                 } else {
-                    if (--D_003172F0.f175A == 0) {
-                        D_003172F0.f1759 = 1;
+                    if (--btl.pendingCommonSoundTransfers == 0) {
+                        btl.commonSoundReady = 1;
                         MsBtlReadSceneFree();
                     }
                 }
@@ -120,7 +124,7 @@ int MsRegistSEdata(BtlChr *chr, u8 *data) {
                                 }
                             } else {
                                 if (j < 0x80) {
-                                    D_003172F0.w175C[j] = SndGetSepNumber(p);
+                                    btl.commonSepIds[j] = SndGetSepNumber(p);
                                 }
                             }
                         }
@@ -130,9 +134,9 @@ int MsRegistSEdata(BtlChr *chr, u8 *data) {
                         if (chr != 0) {
                             chr->soundTransferCount++;
                             chr->pendingSoundTransfers++;
-                            MsSEPtransRegist(chr->f0C, data + first, off - first, i);
+                            MsSEPtransRegist(chr->id, data + first, off - first, i);
                         } else {
-                            D_003172F0.f175A++;
+                            btl.pendingCommonSoundTransfers++;
                             MsSEPtransRegist(0xFF, data + first, off - first, i);
                         }
                     }
@@ -153,9 +157,9 @@ int MsRegistSEdata(BtlChr *chr, u8 *data) {
                         if (chr != 0) {
                             chr->soundTransferCount++;
                             chr->pendingSoundTransfers++;
-                            MsSEPtransRegist(chr->f0C, data + first, off - first, i);
+                            MsSEPtransRegist(chr->id, data + first, off - first, i);
                         } else {
-                            D_003172F0.f175A++;
+                            btl.pendingCommonSoundTransfers++;
                             MsSEPtransRegist(0xFF, data + first, off - first, i);
                         }
                     }
@@ -172,43 +176,49 @@ void MsSEPbattleClear(void)
     int i;
 
     for (i = 0; i < 128; i++) {
-        if (D_003172F0.w175C[i] != 0) {
-            SndSepClear(D_003172F0.w175C[i]);
-            D_003172F0.w175C[i] = 0;
+        if (btl.commonSepIds[i] != 0) {
+            SndSepClear(btl.commonSepIds[i]);
+            btl.commonSepIds[i] = 0;
         }
     }
-    D_003172F0.f1759 = 0;
+    btl.commonSoundReady = 0;
+}
+
+/* Forget a sound of the character when another character uses it too. */
+static inline void MsSEPkeepShared(BtlChr *c, int i, int id, s32 sep)
+{
+    int j;
+    int k;
+
+    for (j = 0; j < 31; j++) {
+        BtlChr *d;
+
+        if (j == id) {
+            continue;
+        }
+        d = MsGetChr(j);
+        for (k = 0; k < 32; k++) {
+            if (sep == d->sepIds[k]) {
+                c->sepIds[i] = 0;
+                return;
+            }
+        }
+    }
 }
 
 void MsSEPchrClear(BtlChr *c, int clr) {
     int me;
     int i;
-    int j;
-    int k;
     s32 h;
-    BtlChr *d;
 
     if (clr) {
-        me = c->f0C;
+        me = c->id;
         for (i = 0; i < 32; i++) {
             h = c->sepIds[i];
             if (h == 0) {
                 continue;
             }
-            for (j = 0; j < 31; j++) {
-                if (j == me) {
-                    continue;
-                }
-                d = MsGetChr(j);
-                for (k = 0; k < 32; k++) {
-                    if (h == d->sepIds[k]) {
-                        goto found; /* DEBT(GOTO): leaves both search loops */
-                    }
-                }
-            }
-            continue;
-        found:
-            c->sepIds[i] = 0;
+            MsSEPkeepShared(c, i, me, h);
         }
     }
     for (i = 0; i < 32; i++) {

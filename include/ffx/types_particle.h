@@ -1,6 +1,8 @@
 #ifndef FFX_TYPES_PARTICLE_H
 #define FFX_TYPES_PARTICLE_H
 
+/* Part of types.h: records of the particle scripts: emitters, trails, lens, keys, heap. */
+
 /* The renderer indexes the color history by particle age. */
 typedef struct Particle {   /* 0xA0 bytes */
     u32 flags;              /* bit 0: alive */
@@ -193,13 +195,9 @@ typedef struct ParticleModelMatrix {
 
 typedef struct ParticleLensWork {
     Vec4 transform[4];
-    union {
-        Vec4 rows[4];
-        struct {
-            Vec4 axes[3];
-            float x, y, z, intensity;
-        } offset;
-    } basis;
+    /* A second matrix. The lane w of its last row holds the intensity. */
+    Vec4 axes[3];
+    float x, y, z, intensity;
     float position[3];
     u8 phase;
     u8 intervalMinusOne;
@@ -270,8 +268,8 @@ typedef struct ParticleTimedDraw {
     ParticleDrawColor color;
     void *matrix;
     float scale;
-    u16 duration;
-    u16 mode; /* fade duration or two per-axis scale modes */
+    u16 duration; /* no time: ParticleLensWork.distanceXY is divided by it for the size */
+    u16 mode; /* KeLnsStretch_Draw: distanceXY at which the picture is no longer faded; KeLnsScale_Draw: a byte each for x and y */
     float *axisScale;
 } ParticleTimedDraw;
 

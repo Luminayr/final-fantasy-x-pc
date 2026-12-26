@@ -1,5 +1,8 @@
 /* tu_310 0x28b480-0x28d740: low; ~ppp (config/tu_map.tsv) */
-/* Module guess: event-script VM / field-event runtime (no __FILE__ string found for this range). */
+/* Particle programs for lens flares and for steering. The flare programs keep a light source and draw its parts with
+ * ke_27F2E8.c, at once or from the callback list that op_ot_draw runs after the 3D packets; one light reads the Z
+ * buffer back and dims by the hidden share of its area. The others make a particle home in on a target, pull it to a
+ * point, test it against a sphere and spawn an object at the hit, set matrices, or fade a palette. */
 #include "common.h"
 #include "ffx/gs_image.h"
 #include "ffx/particle_prog_ext.h"
@@ -238,7 +241,7 @@ void pppKeLnsLpTDraw(ScriptWork *base, ParticleLensSampleMessage *msg, T6_PrEnt 
     v[3] = 1.0f;
     sceVu0ApplyMatrix(v, base->m50, v);
     sceVu0ScaleVector(w->projected.vector, v, 1.0f / v[3]);
-    w->projected.stamped.frame = g_pppOtList.u.head.frame;
+    w->projected.stamped.frame = g_pppOtList.frame;
 }
 
 
@@ -271,19 +274,18 @@ void pppKeLnsLpTOtDraw(void *context, int index, int frame)
     int b8c;
     int div;
 
-
-    if (w->projected.stamped.frame != g_pppOtList.u.head.frame) {
-        w->work.basis.offset.intensity = 0.0f;
+    if (w->projected.stamped.frame != g_pppOtList.frame) {
+        w->work.intensity = 0.0f;
         return;
     }
-    if (w->work.basis.offset.intensity == 0.0f) {
+    if (w->work.intensity == 0.0f) {
         return;
     }
     div = w->work.intervalMinusOne + 1;
     b8c = w->work.phase;
     i = div;
     if ((b8c % div) != (frame % div)) {
-        w->work.basis.offset.intensity *= w->work.attenuation;
+        w->work.intensity *= w->work.attenuation;
         return;
     }
     db = Sg_GetDBuffDC(&i);
@@ -302,8 +304,8 @@ void pppKeLnsLpTOtDraw(void *context, int index, int frame)
     d0 = w->sampleWidth;
     d1 = w->sampleHeight;
     rect1[0] = v10[0] - (d0 << 3);
-    rect1[2] = v10[0] + (d0 << 3);
     rect1[1] = v10[1] - (d1 << 3);
+    rect1[2] = v10[0] + (d0 << 3);
     rect1[3] = v10[1] + (d1 << 3);
     if (rect1[0] < rect2[0]) {
         rect1[0] = rect2[0];
@@ -328,7 +330,7 @@ void pppKeLnsLpTOtDraw(void *context, int index, int frame)
     s2 = (rect1[2] - rect1[0] + 0xF) >> 4;
     s5 = (rect1[3] - rect1[1] + 0xF) >> 4;
     if (s2 <= 0 || s5 <= 0) {
-        w->work.basis.offset.intensity = 0.0f;
+        w->work.intensity = 0.0f;
         w->work.attenuation = 0.0f;
         return;
     }
@@ -342,7 +344,7 @@ void pppKeLnsLpTOtDraw(void *context, int index, int frame)
     p += 0x60;
     FlushCache(0);
     sceGsExecStoreImage(&store_img, p);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     z = v10[2] >> 4;
     for (i = 0; i < s5; i++) {
         for (j = 0; j < s2; j++) {
@@ -357,7 +359,7 @@ void pppKeLnsLpTOtDraw(void *context, int index, int frame)
     op_spr_free(0x3060);
     f20 /= (float)(d0 * d1);
     w->work.attenuation = f20;
-    w->work.basis.offset.intensity *= f20;
+    w->work.intensity *= f20;
 }
 
 void pppKeLnsLpTCon(ScriptWork *base, T6_PrEnt *ctx) {
@@ -371,7 +373,7 @@ void pppKeLnsLpTCon(ScriptWork *base, T6_PrEnt *ctx) {
     w->sampleHeight = 0;
     w->work.intervalMinusOne = 2;
     pppCallbackListAdd(&g_pppOtList, &w->node, pppKeLnsLpTOtDraw, w);
-    w->projected.stamped.frame = ~g_pppOtList.u.head.frame;
+    w->projected.stamped.frame = ~g_pppOtList.frame;
     g_KeLnsLpTPhaseCounter++;
 }
 
@@ -592,13 +594,7 @@ void KeLnsLens_DeltaCon(ScriptWork *base, T6_PrEnt *ctx) {
 #define PARTICLE_NO_TARGET ((void *)&g_KeLensDummy)
 
 #define PARTICLE_BIND_TARGET(dst, ref) \
-    { \
-        if ((ref)->classIndex != SCRIPT_CLASS_NONE) { \
-            (dst) = scriptWorkRef(ref); \
-        } else { \
-            (dst) = PARTICLE_NO_TARGET; \
-        } \
-    }
+    ((dst) = ((ref)->classIndex != SCRIPT_CLASS_NONE) ? scriptWorkRef(ref) : PARTICLE_NO_TARGET)
 
 typedef struct {
     float blend;
@@ -674,12 +670,10 @@ typedef struct {
     ParticlePullField *field;
 } ParticlePullWork;
 
-void pppKeGrvEff(ScriptWork *object, const ParticlePullKey *msg, T6_PrEnt *ctx)
+void pppKeGrvEff(ScriptWork *base, const ParticlePullKey *msg, T6_PrEnt *ctx)
 {
     Vec4 delta;
-    ScriptWork *base = object;
-    s32 *slots = PROPERTY_SLOTS(ctx);
-    ParticlePullWork *wk = (ParticlePullWork *)(base->data + slots[2]);
+    ParticlePullWork *wk = SLOT_WORK(ParticlePullWork, base, ctx, 2);
     s32 frame = base->frameTime;
 
     if (frame == msg->frameTime) {
@@ -691,8 +685,8 @@ void pppKeGrvEff(ScriptWork *object, const ParticlePullKey *msg, T6_PrEnt *ctx)
     if (g_pppUpdatePaused == 0) {
         ParticlePullField *tgt = wk->field;
         if (tgt != PARTICLE_NO_TARGET) {
-            Vec4 *position = (Vec4 *)(base->data + slots[0]);
-            Vec4 *velocity = (Vec4 *)(base->data + slots[1]);
+            Vec4 *position = SLOT_WORK(Vec4, base, ctx, 0);
+            Vec4 *velocity = SLOT_WORK(Vec4, base, ctx, 1);
             float len;
 
             sceVu0SubVector(&delta, tgt->center, position);
@@ -770,8 +764,6 @@ void pppKeHitBornCon(ScriptWork *base, T6_PrEnt *ctx) {
     *SLOT_WORK(u8, base, ctx, 2) = 0;
 }
 
-extern float D_005744A8;
-
 void pppKeHitChkPxB(ScriptWork *base, ParticleHitMessage *msg, T6_PrEnt *ctx)
 {
     BallLine ball;
@@ -803,7 +795,7 @@ void pppKeHitChkPxB(ScriptWork *base, ParticleHitMessage *msg, T6_PrEnt *ctx)
                 sceVu0SubVector(&ball.origin, position, sphere->center);
                 sceVu0CopyVector(&ball.displacement, velocity);
                 if (KeVu0ItrsBallLine(&ball) != 0) {
-                    if (!(ball.t < D_005744A8) && !(ball.t > 1.0f)) {
+                    if (!(ball.t < -0.0f) && !(ball.t > 1.0f)) {
                         hit->flags |= PARTICLE_HIT_FOUND;
                         sceVu0ScaleVector(&offset, &ball.displacement, ball.t);
                         sceVu0AddVector(&offset, &offset, &ball.origin);
@@ -897,23 +889,22 @@ void pppKeParMatR(ScriptWork *o)
     sceVu0CopyVector(&o->position.vector, &pos);
 }
 
-u32 func_002ECF38(float v);
 void FlushCache(s32 mode);
 
 void pppKeTkFadeDraw(ScriptWork *base, ParticleClutKey *key, T6_PrEnt *ctx)
 {
+    Vec4 delta;
+    Vec4 color;
+    GsLoadImage image;
     ParticleFadeWork *w = SLOT_WORK(ParticleFadeWork, base, ctx, 0);
     ParticleClutBuffer *buf;
-    u32 *dst;
-    s32 pos;
-    s32 i;
-    u32 col1;
-    u32 col0;
+    T6_LtRes *res;
+    u32 startColor, endColor;
+    int n;
+    int i;
+    u32 *p;
     float span;
-    Vec4 delta;
-    Vec4 cur;
-    GsLoadImage image;
-    V2Tex0 tex0;
+    u64 tex0;
 
     if (g_pppUpdatePaused == 0) {
         w->velocity += w->acceleration;
@@ -927,80 +918,61 @@ void pppKeTkFadeDraw(ScriptWork *base, ParticleClutKey *key, T6_PrEnt *ctx)
     if (key->resIdx == 0xFFFF) {
         return;
     }
-    buf = (ParticleClutBuffer *)op_spr_alloc(sizeof(ParticleClutBuffer));
+    buf = op_spr_alloc(sizeof(*buf));
+    n = (int)w->value;
+    startColor = key->startColor;
+    endColor = key->endColor;
     {
-        ParticleClutSteps *src = &g_KeMdlClutSteps;
-        u_long128 q;
-        T6_LtRes *e;
-        float f0;
-        u32 idx;
+        u_long128 *to = buf->steps.quad, *from = g_KeMdlClutSteps.quad;
 
-        f0 = w->value;
-        q = src->quad[0];
-        idx = key->resIdx;
-        buf->steps.quad[0] = q;
-        col1 = key->startColor;
-
-        q = src->quad[1];
-        pos = (s32)f0;
-
-        col0 = key->endColor;
-        buf->steps.quad[1] = q;
-        e = &g_PppCurrentHeapMgr->res[idx];
-        {
-            u64 packed = ((u64)e->tex0Hi << 32) | (u64)e->tex0Lo;
-            __builtin_memcpy(&tex0, &packed, sizeof(tex0));
-        }
+        *to++ = *from++;
+        *to = *from;
     }
-    if (pos < 0) {
-        if (pos < -PARTICLE_CLUT_COUNT) {
-            pos = -PARTICLE_CLUT_COUNT;
+    res = &g_PppCurrentHeapMgr->res[key->resIdx];
+    tex0 = ((s64)res->tex0Hi << 32) | res->tex0Lo;
+    if (n < 0) {
+        if (n < -PARTICLE_CLUT_COUNT) {
+            n = -PARTICLE_CLUT_COUNT;
         }
-        pos += PARTICLE_CLUT_COUNT;
-        dst = buf->colors + ((pos & (PARTICLE_CLUT_COUNT - PARTICLE_CLUT_BLOCK)) + g_KeMdlClutBlockOfs[pos & (PARTICLE_CLUT_BLOCK - 1)]);
-        for (i = pos; i < PARTICLE_CLUT_COUNT; i++) {
-            *dst = col1;
-            dst += buf->steps.step[i & (PARTICLE_CLUT_BLOCK - 1)];
+        n += PARTICLE_CLUT_COUNT;
+        p = &buf->colors[(n & (PARTICLE_CLUT_COUNT - PARTICLE_CLUT_BLOCK)) + g_KeMdlClutBlockOfs[n & (PARTICLE_CLUT_BLOCK - 1)]];
+        for (i = n; i < PARTICLE_CLUT_COUNT; i++) {
+            *p = startColor;
+            p += buf->steps.step[i & (PARTICLE_CLUT_BLOCK - 1)];
         }
-        span = (float)pos;
+        span = n;
         i = 0;
-        dst = buf->colors;
+        p = buf->colors;
     } else {
-        if (pos >= PARTICLE_CLUT_COUNT) {
-            pos = PARTICLE_CLUT_COUNT - 1;
+        if (n >= PARTICLE_CLUT_COUNT) {
+            n = PARTICLE_CLUT_COUNT - 1;
         }
-        dst = buf->colors;
-        for (i = 0; i < pos; i++) {
-            *dst = col0;
-            dst += buf->steps.step[i & (PARTICLE_CLUT_BLOCK - 1)];
+        p = buf->colors;
+        for (i = 0; i < n; i++) {
+            *p = endColor;
+            p += buf->steps.step[i & (PARTICLE_CLUT_BLOCK - 1)];
         }
-        span = (float)PARTICLE_CLUT_COUNT - (float)pos;
-        pos = PARTICLE_CLUT_COUNT;
+        span = (float)PARTICLE_CLUT_COUNT - n;
+        n = PARTICLE_CLUT_COUNT;
     }
-    cur.x = (float)(s32)(col0 & 0xFF);
-    cur.y = (float)(s32)((col0 >> 8) & 0xFF);
-    cur.z = (float)(s32)((col0 >> 16) & 0xFF);
-    cur.w = (float)(s32)(col0 >> 24);
-    delta.x = (float)(s32)(col1 & 0xFF);
-    delta.y = (float)(s32)((col1 >> 8) & 0xFF);
-    delta.z = (float)(s32)((col1 >> 16) & 0xFF);
-    delta.w = (float)(s32)(col1 >> 24);
-    sceVu0SubVector(&delta, &delta, &cur);
+    color.x = (s32)(endColor & 0xFF);
+    color.y = (s32)((endColor >> 8) & 0xFF);
+    color.z = (s32)((endColor >> 16) & 0xFF);
+    color.w = (s32)((endColor >> 24) & 0xFF);
+    delta.x = (s32)(startColor & 0xFF);
+    delta.y = (s32)((startColor >> 8) & 0xFF);
+    delta.z = (s32)((startColor >> 16) & 0xFF);
+    delta.w = (s32)((startColor >> 24) & 0xFF);
+    sceVu0SubVector(&delta, &delta, &color);
     sceVu0DivVector(&delta, &delta, span);
-    for (; i < pos; i++) {
-        u32 c = func_002ECF38(cur.w) << 24;
-        u32 gb;
-
-        c |= func_002ECF38(cur.x);
-        gb = func_002ECF38(cur.y) << 8;
-        gb |= func_002ECF38(cur.z) << 16;
-        *dst = c | gb;
-        sceVu0AddVector(&cur, &cur, &delta);
-        dst += buf->steps.step[i & (PARTICLE_CLUT_BLOCK - 1)];
+    for (; i < n; i++) {
+        *p = ((u32)color.w << 24) | ((u32)color.z << 16) | ((u32)color.y << 8) | (u32)color.x;
+        sceVu0AddVector(&color, &color, &delta);
+        p += buf->steps.step[i & (PARTICLE_CLUT_BLOCK - 1)];
     }
-    sceGsSetDefLoadImage(&image, (u16)tex0.cbp, 4, (u16)tex0.cpsm, 0, 0, 16, 16);
+    sceGsSetDefLoadImage(&image, ((V2Tex0 *)&tex0)->cbp, 4, ((V2Tex0 *)&tex0)->cpsm, 0, 0, 16, 16);
     FlushCache(0);
     sceGsExecLoadImage(&image, buf);
-    func_002DA610(0, 0);
-    op_spr_free(sizeof(ParticleClutBuffer));
+    sceGsSyncPath(0, 0);
+    op_spr_free(sizeof(*buf));
 }

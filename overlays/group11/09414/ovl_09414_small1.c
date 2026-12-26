@@ -1,25 +1,27 @@
+/* 09414: holds the effect back until its resources are loaded and the battle lets it start, and two callbacks that
+ * do nothing. */
 #include "common.h"
 #include "ovl_resident.h"
-extern int D_01B00440;
-extern int D_01B00444;
-extern int D_01B00448;
-extern int D_01B0044C;
+extern int g_cue_done;
+extern int g_ready_sent;
+extern int g_motion_ready;
+extern int g_effect_id;
 
-int func_01B01AA0(void)
+int effect_release_stub(void)
 {
     return 1;
 }
 
-int func_01B01AA8(void)
+int effect_callback08_stub(void)
 {
     return 1;
 }
 
 #define SHARED_FN timed_effect_ready_poll
-#define SHARED_S1 D_01B00440
-#define SHARED_S2 D_01B00444
-#define SHARED_S3 D_01B0044C
-#define SHARED_S4 D_01B00448
+#define SHARED_S1 g_cue_done
+#define SHARED_S2 g_ready_sent
+#define SHARED_S3 g_effect_id
+#define SHARED_S4 g_motion_ready
 #include "shared/func_01B010A0_09299.inc.c"
 #undef SHARED_FN
 #undef SHARED_S1

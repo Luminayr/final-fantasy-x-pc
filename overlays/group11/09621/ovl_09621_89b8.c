@@ -1,1136 +1,325 @@
-/*
- * DEBT(REG): Uses register-pinned locals, empty __asm__ barriers,
- * stores, strict-aliasing casts, and symbol aliases to match ee-gcc
- * 2.9 register allocation and scheduling for jecht_shot_scene_task (4264 B).
- */
-#include "common.h"
-#include "effect_resource_nodes.h"
-#include "transform_node_init.h"
+/* Effect 09621 (Ultimate Jecht Shot): the task that directs the scene, started by jecht_shot_init. It starts the
+ * tasks for the motions of the caster, a burst, the meteor and the motions of each target; the camera has its own
+ * task in ovl_09621_5808.c. The meteor falls towards the caster, stays at a bone of the caster, flies to the center
+ * of the targets and breaks into 20 pieces. The damage comes at the end. */
+#include "jecht_shot.h"
 #include "vector_ops.h"
 #include "ovl_resident.h"
-#include "vu0_overlay.h"
+#include "ffx/oef2.h"
 
-typedef float Vec[4] __attribute__((aligned(16)));
-
-typedef struct {
-    u8 pad00[0x20];
-    Vec value;
-} VectorNode_09621_89b8;
-
-typedef struct {
-    u8 pad00[0x20];
-    s32 angles[3];
-    u8 pad2C[4];
-} RotationNode_09621_89b8;
-
-typedef struct {
-    u8 pad00[0x20];
-    Vec position;
-    Vec offset;
-    u8 pad40[0x10];
-} PositionNode_09621_89b8;
-
-typedef struct {
-    u8 pad00[0x150];
-    s32 source;
-    s32 mode;
-    u8 pad158[8];
-} LinkNode;
-
-typedef struct {
-    u8 pad00[0xE8];
-    u32 flags;
-    u8 padEC[0x14];
-} EffectNode_09621_89b8;
-
-typedef struct {
-    u8 pad00[0x30];
-    float color[4];
-    u8 pad40[0x20];
-    float scale[4];
-    u8 pad70[0x80];
-} Blur_09621_89b8;
-
-typedef struct {
-    u8 pad00[0x20];
-    float color[4];
-    float target[4];
-    u8 pad40[0x20];
-} Fade;
-
-typedef struct {
-    u8 pad00[0x28];
-    s32 state;
-    u8 pad2C[0x24];
-} Follower;
-
-typedef struct {
-    u8 pad00[0x60];
-    s32 state;
-    u8 pad64[0x1FEC];
-} Spawner;
-
-typedef struct {
-    u8 pad00[0x1C];
-    s32 delay;
-    u8 pad20[4];
-} Spark;
-
-typedef struct {
-    u8 pad00[0x58];
-    s32 source;
-} Actor;
-
-typedef struct {
-    u8 pad00[0x18];
-    u32 stage;
-    s32 tick;
-    s32 delay;
-    u8 pad24[0xC];
-    u8 camera[0x20];
-    u8 beams[8][0xA0];
-    s32 beamCount;
-    u8 pad554[0x1C];
-    Actor *actor;
-    u8 pad574[0xC];
-    VectorNode_09621_89b8 position;
-    VectorNode_09621_89b8 scale;
-    VectorNode_09621_89b8 glowScale;
-    VectorNode_09621_89b8 bodyPosition;
-    VectorNode_09621_89b8 bodyScale;
-    RotationNode_09621_89b8 bodyRotation;
-    LinkNode leftLink;
-    LinkNode rightLink;
-    PositionNode_09621_89b8 left;
-    PositionNode_09621_89b8 right;
-    EffectNode_09621_89b8 leftEffect;
-    EffectNode_09621_89b8 rightEffect;
-    EffectNode_09621_89b8 bodyEffect;
-    ComponentTransformNode leftTransform;
-    ComponentTransformNode rightTransform;
-    ComponentTransformNode effectTransform;
-    ComponentTransformNode bodyTransform;
-    Blur_09621_89b8 blur;
-    Fade fade;
-    ResourceNode sound;
-    ResourceNode chime;
-    void *pulseTarget;
-    u8 pad1404[0xC];
-    Follower follower;
-    Spawner spawner;
-    u8 burst[0x520];
-    Spark sparks[1];
-} Work_09621_89b8;
-
-typedef struct {
-    void *task;
-    Work_09621_89b8 *work;
-} Task_09621_89b8;
-
-typedef struct {
-    void *target;
-    float initialX, finalX, initialY, finalY, initialGain, finalGain, duration;
-    int flags;
-} PulseArgs_09621_89b8;
-
-typedef union {
-    struct { void *object; void *parent; void *source; void *link; u8 active; } camera;
-    struct { void *object; void *parent; } init;
-    struct { void *object; void *value; } pair;
-    struct { void *object; int value; } word;
-    struct { void *object; float rate; int mode; } fade;
-    struct { void *object; int mode; float rate; float scale; } blur;
-    struct { void *object; void *color; float rate; int mode; } tint;
-    struct { void *object; void *parent; void *a; void *b; void *c; } link;
-    ComponentTransformInit transform;
-    AnimationNodeInit effect;
-    ResourceNodeInit resource;
-    struct { Vec position; Vec sum; Vec origin; } center;
-    struct { Vec pad[2]; PulseArgs_09621_89b8 args; } pulse;
-} Args;
-
-extern u8 D_01B00BB0[], D_01B00BF0[], D_01B00970[], D_01B00910[], D_01B00940[], D_01B008E0[],
-    D_01B007C8[];
-extern u8 D_01B00C60[];
-extern void *D_01B007BC;
-extern void *D_01B17EB4;
-extern u8 D_01B17E88[];
-extern u8 D_01B00BF0_g1[] __asm__(OVERLAY_SYMBOL("D_01B00BF0"));
-extern u8 D_01B17E88_g1[] __asm__(OVERLAY_SYMBOL("D_01B17E88"));
-extern u8 D_01B00BF0_g2[] __asm__(OVERLAY_SYMBOL("D_01B00BF0"));
-extern u8 D_01B17E88_g2[] __asm__(OVERLAY_SYMBOL("D_01B17E88"));
-extern void *D_01B17EB4_g2 __asm__(OVERLAY_SYMBOL("D_01B17EB4"));
-extern struct Oef2Hdr *D_01B0070C, *D_01B00708;
-extern int D_01B007C0;
-extern u32 D_01B00D38;
-extern Vec D_01B00900, D_01B00D10;
+extern JechtShotCamera g_camera_task;
 
 extern void op_et_tex_load_triger(int);
 extern int op_oef2_tex_clut_cue_check(int);
-extern void jecht_shot_impact_burst_start(void *, void *, void *);
-extern void jecht_shot_target_hit_start(void *, void *);
-extern void jecht_shot_caster_motion_start(void *, void *, void *);
-extern void jecht_shot_meteor_start(void *, void *, void *, void *);
-extern void func_01B0A090(void *);
-extern void func_01B0A660(void *);
-extern void EgoFlash_init(void *);
-extern void EgoFlash_start_fade(void *);
-extern void EgoFlash_start_fade_and_detach(void *);
-extern void EgoBgValL_start_color_fade(void *);
-extern void EgoBgValL_init(void *);
-extern void EgoBgValL_start_fade(void *);
-extern void EgoBgValL_start_fade_with_threshold(void *);
-extern void EgoShake_start(void *);
-extern void EgoTgts_init(void *);
-extern void EgoTgts_cleanup(void *);
-extern void func_01B0BD18(void *);
-extern void func_01B0D4C0(void *);
-extern void func_01B0D6B8(void *);
-extern void func_01B0DA00(void *);
-extern void func_01B10B58(void *);
-extern void func_01B11028(void *);
-extern void func_01B116C0(void *);
-extern void func_01B12B10(void *);
-extern void func_01B143C8(void *);
-extern void func_01B15240(void *);
-extern void func_01B15278(void *);
-extern void func_01B15A40(void *);
-extern void func_01B15AE8(void *);
-extern void func_01B15B38(void *);
-extern void EgoNdPart_free(void *);
-extern void EgoListItm_unlink(void *);
+extern void EgoNdPart_set_active(void *);
+extern void jecht_shot_impact_burst_start(ImpactBurst *, EgoStdMat *, EgoVec *);
+extern void jecht_shot_target_hit_start(TargetHit *, EgoChr *);
+extern void jecht_shot_caster_motion_start(CasterMotion *, EgoChr *, EgoStdMat *);
+extern void jecht_shot_meteor_start(Meteor *, EgoStdMat *, EgoStdMat *, ScreenShake *);
 
-enum { SLOT_TASK = 13, SLOT_SOUND, SLOT_RIGHT, SLOT_LEFT_TRANSFORM, SLOT_RESULT, SLOT_RELEASE, SLOT_BLUR, SLOT_POSITION, SLOT_COUNT };
-/* DEBT(FAKE): read of a spill slot (reload at this use) */
-#define ACD_V(T, x) (*(T volatile *)&(x))
-
-#define SEQ() (void)0
-
-#define HIDE(x) (void)0
-
-typedef union {
-    void *p;
-    u8 *b;
-    s32 i;
-    u32 u;
-} Reg89B8; /* DEBT(TYPE): splitting pinned $2/$4/$5/$6/$19 into separate locals causes GCSE hoisting and $20-$23 swaps */
-
-void jecht_shot_scene_task(Task_09621_89b8 *task)
+static __inline__ void ego_part_set_active(EgoNdPart *part, int active)
 {
-    void *r2_7_1;
-    Reg89B8 a2_reg;
-    Reg89B8 r2_4_1;
-    Reg89B8 r2_2_1;
-    void *r2_3_1; /* DEBT(TYPE): union on $3 moves s.s $f0,2456($fp) before s.s $f20,2452($fp) via alias-set-0 edge on SLOT_RIGHT */
-    Reg89B8 r_5_1;
-    ComponentTransformNode *exf;
-    EffectNode_09621_89b8 *s7_effect;
-    void *s4_reg;
-    void *s2_reg;
-    Reg89B8 s3_reg;
-    Vec v;
-    Args a;
-    void *r[SLOT_COUNT];
-    Work_09621_89b8 *w;
+    EgoPartControl args;
+    args.obj = part;
+    args.val = active;
+    EgoNdPart_set_active(&args);
+}
+
+/* Scene of Jecht Shot. */
+void jecht_shot_scene_task(EgoTaskCall *call)
+{
+    EgoFloat4 v;
+    JechtShot *scene = call->context;
     int i;
 
-    *(Task_09621_89b8 *volatile *)&r[SLOT_TASK] = task;
-    w = *(Work_09621_89b8 *volatile *)&task->work; /* DEBT(FAKE): volatile read steers load order */
-
 again:
-    switch (w->stage) {
-    case 0: {
-        Args *p;
-        u8 *parent;
-        VectorNode_09621_89b8 *bodyPosition;
-        VectorNode_09621_89b8 *bodyScale;
-        u8 *componentData;
-        void *source;
-        u32 stage;
-
-        parent = D_01B00BB0;
-        p = &a;
-        p->camera.parent = parent;
-        a.camera.object = w->camera;
-        a.camera.source = D_01B007BC;
-        a.camera.link = 0;
-        a.camera.active = 0;
-        bodyPosition = &w->bodyPosition;
-        s2_reg = &w->bodyRotation;
-        bodyScale = &w->bodyScale;
-        s4_reg = &w->bodyTransform;
-        EgoTgts_init(p);
-        {
-            r2_3_1 = &w->sound;
-            a.init.object = bodyPosition;
-            r[SLOT_SOUND] = r2_3_1;
-            p->init.parent = parent;
-            func_01B10B58(p);
-        }
-        a.pair.object = w->actor;
-        a.pair.value = w->bodyPosition.value;
-        func_01B0DA00(p);
-        a.init.object = s2_reg;
-        w->bodyPosition.value[3] = 1.0f;
-        p->init.parent = parent;
-        func_01B116C0(p);
-        {
-            s32 v = 0x10000;
-            Args *a0p;
-            w->bodyRotation.angles[0] = 0;
-            w->bodyRotation.angles[2] = 0;
-            a0p = p;
-
-            w->bodyRotation.angles[1] = v;
-            a.init.object = bodyScale;
-            p->init.parent = parent;
-            func_01B10B58(a0p);
-        }
-        a.pair.object = w->actor;
-        a.pair.value = w->bodyScale.value;
-        func_01B0D4C0(p);
-        componentData = D_01B00970;
-        a.transform.rotation = s2_reg;
-        a.transform.object = s4_reg;
-        a.transform.position = bodyPosition;
-        a.transform.scale = bodyScale;
-        p->transform.parent = parent;
-        p->transform.componentData = componentData;
-        func_01B12B10(p);
-        a.pair.object = w->actor;
-        a.pair.value = s4_reg;
-        func_01B0D6B8(p);
-        {
-            u8 *lb = D_01B00940;
-            LinkNode *rl = &w->rightLink;
-            u8 *lc;
-            SEQ();
-
-            s2_reg = D_01B008E0;
-            *(u8 *volatile *)&p->link.b = lb;
-            lc = D_01B00910;
-            *(LinkNode**)&a.link.object = rl;
-
-            *(u8 *volatile *)&p->link.c = lc;
-            *(u8 *volatile *)&p->link.parent = parent;
-            p->link.a = s2_reg;
-            func_01B143C8(p);
-        }
-        {
-            Actor *actor = w->actor;
-            Fade *fp = &w->fade;
-            u8 *pBF0;
-            s32 asrc;
-            r2_3_1 = (void *)70;
-            pBF0 = D_01B00BF0;
-            asrc = actor->source;
-
-            w->rightLink.mode = (sptr)r2_3_1;
-            w->rightLink.source = asrc;
-            a.init.object = fp;
-            p->init.parent = pBF0;
-            EgoFlash_init(p);
-        }
-        jecht_shot_caster_motion_start(&w->follower, w->actor, s4_reg);
-        {
-            struct Oef2Hdr *res = D_01B0070C;
-            r2_4_1.u = 10;
-            w->stage = r2_4_1.u;
-            p->resource.parent = parent;
-            p->resource.source = componentData;
-            p->resource.target = s2_reg;
-            a.resource.resource = res;
-            r_5_1.p = r[SLOT_SOUND];
-            a.resource.object = r_5_1.p;
-            a.resource.index = 0;
-            func_01B15278(p);
-        }
-        {
-            u32 f = w->sound.flags;
-            ResourceNode *so = r[SLOT_SOUND];
-            *(ResourceNode *volatile *)&a.word.object = so;
-            *(volatile u32 *)&w->sound.flags = f | 6;
-            a.word.value = 0;
-            func_01B15240(p);
+    switch (scene->state) {
+    case JECHT_SCENE_SETUP:
+        ego_tgts_init(&scene->targets, &g_scene_root, g_caster_id, 0, 0);
+        ego_vec_init(&scene->bodyPosition, &g_scene_root);
+        ego_chr_get_pos(scene->actor, &scene->bodyPosition.v);
+        scene->bodyPosition.v.w = 1.0f;
+        ego_ivec_init(&scene->bodyRotation, &g_scene_root);
+        scene->bodyRotation.v.x = 0;
+        scene->bodyRotation.v.y = 0x10000;
+        scene->bodyRotation.v.z = 0;
+        ego_vec_init(&scene->bodyScale, &g_scene_root);
+        ego_chr_get_scale(scene->actor, &scene->bodyScale.v);
+        ego_std_mat_init(&scene->bodyFrame, &g_scene_root, &g_root_mat, &scene->bodyPosition, &scene->bodyRotation,
+                         &scene->bodyScale);
+        ego_chr_set_org_mtx(scene->actor, &scene->bodyFrame);
+        ego_bone_mat_init(&scene->handBone, &g_scene_root, &g_root_pos, &g_root_rot, &g_ego_unit_scale);
+        scene->handBone.chr = scene->actor->chr;
+        scene->handBone.bone = 70;
+        ego_flash_init(&scene->flash, &g_effect_root);
+        jecht_shot_caster_motion_start(&scene->motion, scene->actor, &scene->bodyFrame);
+        scene->state = JECHT_SCENE_SETUP_EYE_GLOWS;
+        ego_se_init(&scene->sound, &g_scene_root, &g_root_mat, &g_root_pos, g_tex_se_oef2, 0);
+        scene->sound.flags |= 6;
+        ego_se_start(&scene->sound, 0);
+        break;
+    case JECHT_SCENE_SETUP_EYE_GLOWS:
+        ego_bone_mat_init(&scene->headBone, &g_scene_root, &g_root_pos, &g_root_rot, &g_ego_unit_scale);
+        scene->headBone.chr = scene->actor->chr;
+        scene->headBone.bone = 12;
+        ego_rt_pos2_init(&scene->left, &g_scene_root, &scene->headBone.base);
+        scene->left.translation[0] = 1.65f;
+        scene->left.translation[1] = -0.14f;
+        scene->left.translation[2] = -0.4f;
+        ego_rt_pos2_init(&scene->right, &g_scene_root, &scene->headBone.base);
+        scene->right.translation[0] = 1.65f;
+        scene->right.translation[1] = -0.14f;
+        scene->right.translation[2] = 0.4f;
+        ego_vec_init(&scene->eyeScale, &g_scene_root);
+        scene->eyeScale.v.x = 1.0f;
+        scene->eyeScale.v.y = 1.0f;
+        scene->eyeScale.v.z = 1.0f;
+        scene->eyeScale.v.w = 0.05f;
+        ego_std_mat_init(&scene->leftFrame, &g_scene_root, &g_root_mat, &scene->left.node, &g_root_rot,
+                         &scene->eyeScale);
+        ego_part_init(&scene->leftGlow, &g_effect_root, &scene->leftFrame, g_particle_cfg, &g_particle_heap_mgr, 6);
+        ego_std_mat_init(&scene->rightFrame, &g_scene_root, &g_root_mat, &scene->right.node, &g_root_rot,
+                         &scene->eyeScale);
+        ego_part_init(&scene->rightGlow, &g_effect_root, &scene->rightFrame, g_particle_cfg, &g_particle_heap_mgr, 6);
+        scene->state = JECHT_SCENE_WAIT_EFFECT;
+        goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
+    case JECHT_SCENE_WAIT_EFFECT:
+        scene->timer = 110;
+        scene->state++;
+        /* fallthrough */
+    case JECHT_SCENE_START_EFFECT:
+        if (scene->timer <= 0) {
+            ego_vec_init(&scene->position, &g_scene_root);
+            scene->position.v.x = -15.0f;
+            scene->position.v.y = 19.7f;
+            scene->position.v.z = -57.0f;
+            scene->position.v.w = 1.0f;
+            ego_vec_init(&scene->scale, &g_scene_root);
+            scene->scale.v.x = 1.0f;
+            scene->scale.v.y = 1.0f;
+            scene->scale.v.z = 1.0f;
+            scene->scale.v.w = 6.0f;
+            ego_std_mat_init(&scene->effectFrame, &g_scene_root, &scene->bodyFrame, &scene->position, &g_root_rot,
+                             &scene->scale);
+            ego_part_init(&scene->effect, &g_effect_root, &scene->effectFrame, g_particle_cfg, &g_particle_heap_mgr, 7);
+            ego_bg_val_l_init(&scene->light, &g_effect_root);
+            screen_shake_start(scene->shake, 1.0f, 2.0f, 4.0f, 8.0f, 1.0f, 0.0f, 15.0f, 0);
+            scene->state = JECHT_SCENE_WAIT_BURST;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    }
-    case 10: {
-        Args *p = &a;
-        LinkNode *link;
-        PositionNode_09621_89b8 *left;
-        ComponentTransformNode *rightTransform;
-        VectorNode_09621_89b8 *glowScale;
-        EffectNode_09621_89b8 *leftEffect;
-
-        {
-            u8 *la = D_01B008E0;
-            u8 *lc = D_01B00910;
-            Args *a0p;
-
-            *(u8**)&p->link.a = la;
-            link = &w->leftLink;
-            *(u8**)&p->link.c = lc;
-
-            r_5_1.p = &w->right;
-            s2_reg = D_01B00BB0;
-            s3_reg.b = D_01B00940;
-            *(LinkNode**)&a.link.object = link;
-            r[SLOT_RIGHT] = r_5_1.p;
-            {
-                ComponentTransformNode *lt;
-                /* DEBT(FAKE): Model a partial store to preserve field ordering. */
-                lt = &w->leftTransform;
-                *(u8**)&p->link.parent = s2_reg;
-                a0p = p;
-
-                *(u8**)&p->link.b = s3_reg.b;
-                left = &w->left;
-
-                r[SLOT_LEFT_TRANSFORM] = lt;
-                glowScale = &w->glowScale;
-                func_01B143C8(a0p);
-            }
-        }
-        {
-            float f165;
-            float fm14;
-            f165 = 1.65f;
-            {
-                Actor *act = *(Actor**)&w->actor;
-                r_5_1.i = 12;
-                a.init.object = left;
-                p->init.parent = s2_reg;
-                leftEffect = &w->leftEffect;
-                {
-                    r2_3_1 = (void *)(sptr)act->source;
-                    /* DEBT(FAKE): Reserve output registers before the following assignments. */
-                    rightTransform = &w->rightTransform;
-
-                    w->leftLink.mode = r_5_1.i;
-                    w->leftLink.source = (sptr)r2_3_1;
-                }
-                a.link.a = link;
-                func_01B11028(p);
-            }
-            /* DEBT(FAKE): Reserve output registers before the following assignments. */
-            fm14 = -0.14f;
-            {
-                float fm04 = -0.4f;
-                Args *a0p;
-                /* DEBT(FAKE): Reserve output registers before the following assignments. */
-                a0p = p;
-
-                *(volatile float *)&w->left.offset[0] = f165;
-                *(volatile float *)&w->left.offset[1] = fm14;
-                *(float *)&w->left.offset[2] = fm04;
-                *(LinkNode**)&a.link.a = link;
-                {
-
-                    r2_3_1 = ACD_V(PositionNode_09621_89b8 *, r[SLOT_RIGHT]);
-                    p->init.object = r2_3_1;
-                }
-                p->init.parent = s2_reg;
-                func_01B11028(a0p);
-            }
-            w->right.offset[0] = f165;
-            w->right.offset[1] = fm14;
-            w->right.offset[2] = 0.4f;
-        }
-        a.init.object = glowScale;
-        p->init.parent = s2_reg;
-        func_01B10B58(p);
-        {
-            float f1 = 1.0f;
-            float f05 = 0.05f;
-            Args *a0p;
-            r2_4_1.p = r[SLOT_LEFT_TRANSFORM];
-
-            p->transform.object = r2_4_1.p;
-            w->glowScale.value[2] = f1;
-            /* DEBT(FAKE): Model a partial store to preserve field ordering. */
-            a0p = p;
-            w->glowScale.value[3] = f05;
-            a.transform.position = left;
-            w->glowScale.value[1] = f1;
-            w->glowScale.value[0] = f1;
-            p->transform.parent = s2_reg;
-            p->transform.componentData = D_01B00970;
-            p->transform.rotation = s3_reg.p;
-            a.transform.scale = glowScale;
-            func_01B12B10(a0p);
-        }
-        {
-            u8 *par;
-            u8 *dat;
-            /* DEBT(FAKE): Reserve output registers before the following assignments. */
-            r2_3_1 = r[SLOT_LEFT_TRANSFORM];
-            r2_2_1.p = D_01B17EB4;
-            r2_4_1.p = p;
-
-            *(ComponentTransformNode *volatile *)&a.effect.transform = (ComponentTransformNode *)r2_3_1;
-            *(AnimationPrograms *volatile *)&a.effect.resource = (AnimationPrograms *)r2_2_1.p;
-            par = D_01B00BF0_g1;
-            dat = D_01B17E88_g1;
-            *(AnimationNode *volatile *)&a.effect.object = (AnimationNode *)leftEffect;
-            r2_3_1 = (void *)6;
-            *(u8**)&p->effect.parent = par;
-            *(u8**)&p->effect.data = dat;
-            p->effect.index = (sptr)r2_3_1;
-            func_01B15AE8(r2_4_1.p);
-        }
-        a.transform.object = rightTransform;
-        p->transform.parent = s2_reg;
-        p->transform.componentData = D_01B00970;
-        {
-            r_5_1.p = r[SLOT_RIGHT];
-            a.transform.position = r_5_1.p;
-        }
-        p->transform.rotation = s3_reg.p;
-        a.transform.scale = glowScale;
-        func_01B12B10(p);
-        {
-            Args *a0p;
-            u8 *par;
-            u8 *dat;
-            r2_3_1 = D_01B17EB4_g2;
-            par = D_01B00BF0_g2;
-            r2_2_1.p = &w->rightEffect;
-            a0p = p;
-
-            a.effect.object = (AnimationNode *)r2_2_1.p;
-            *(u8 *volatile *)&p->effect.parent = par;
-            *(AnimationPrograms *volatile *)&a.effect.resource = r2_3_1;
-            dat = D_01B17E88_g2;
-            *(ComponentTransformNode *volatile *)&a.effect.transform = rightTransform;
-            r2_3_1 = (AnimationPrograms *)6;
-            p->effect.index = (sptr)r2_3_1;
-            p->effect.data = dat;
-            func_01B15AE8(a0p);
-        }
-        w->stage = 20;
-        goto again; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
-    }
-    case 20:
-        w->delay = 110;
-        w->stage = 21;
-    case 21:
-        if (w->delay <= 0) {
-            Args *p = &a;
-            VectorNode_09621_89b8 *sc;
-            u8 *pBF0;
-            EffectNode_09621_89b8 *be;
-            float f1_0;
-            u8 *pBB0;
-
-            {
-                Args *a0p;
-                r2_4_1.p = &w->position;
-
-                pBB0 = D_01B00BB0;
-
-                r[SLOT_POSITION] = r2_4_1.p;
-                sc = &w->scale;
-
-                *(VectorNode_09621_89b8**)&a.init.object = r2_4_1.p;
-                exf = &w->effectTransform;
-                /* DEBT(FAKE): Reserve output registers before the following assignments. */
-                a0p = p;
-                p->init.parent = pBB0;
-                func_01B10B58(a0p);
-            }
-            {
-                float f0;
-                Blur_09621_89b8 *bl;
-                float f1;
-                float f2;
-                /* DEBT(FAKE): Reserve output registers before the following assignments. */
-                f1_0 = 1.0f;
-                f0 = -15.0f;
-
-                bl = &w->blur;
-                f1 = 19.7f;
-                {
-
-                    /* DEBT(FAKE): Reserve output registers before the following assignments. */
-                    f2 = -57.0f;
-                    pBF0 = D_01B00BF0;
-                }
-                {
-                    Args *a0p;
-                    w->position.value[3] = f1_0;
-                    a0p = p;
-
-                    w->position.value[0] = f0;
-                    be = &w->bodyEffect;
-
-                    *(volatile float *)&w->position.value[1] = f1;
-                    *(volatile float *)&w->position.value[2] = f2;
-                    *(VectorNode_09621_89b8 *volatile *)&a.init.object = sc;
-                    *(void *volatile *)&r[SLOT_BLUR] = bl;
-                    p->init.parent = pBB0;
-                    func_01B10B58(a0p);
-                }
-            }
-            {
-                float f6 = 6.0f;
-                void *rot;
-                r2_3_1 = &w->bodyTransform;
-
-                *(volatile float *)&w->scale.value[0] = f1_0;
-                rot = D_01B00940;
-                *(volatile float *)&w->scale.value[1] = f1_0;
-                *(volatile float *)&w->scale.value[2] = f1_0;
-                {
-                    Args *a0p;
-                    /* DEBT(FAKE): Model a partial store to preserve field ordering. */
-                    a0p = p;
-                    w->scale.value[3] = f6;
-                    p->transform.parent = pBB0;
-                    a.transform.componentData = r2_3_1;
-                    {
-                        r2_3_1 = r[SLOT_POSITION];
-                        a.transform.position = r2_3_1;
-                    }
-                    p->transform.rotation = rot;
-                    a.transform.scale = sc;
-                    a.transform.object = exf;
-                    func_01B12B10(a0p);
-                }
-            }
-            {
-                AnimationPrograms *res;
-                u8 *dat;
-                {
-                    r2_4_1.b = (u8 *)EE_ADDR(0x01B10000);
-                    r_5_1.b = (u8 *)EE_ADDR(0x01B10000);
-
-                    res = *(AnimationPrograms **)(r2_4_1.b + 32436);
-                    dat = r_5_1.b + 32392;
-                }
-                a.effect.object = (AnimationNode *)be;
-                r_5_1.i = 7;
-                a.effect.transform = exf;
-                a.effect.resource = res;
-                *(u8**)&p->effect.data = dat;
-                p->effect.index = r_5_1.i;
-                p->effect.parent = pBF0;
-                func_01B15AE8(p);
-            }
-            a.init.object = r[SLOT_BLUR];
-            p->init.parent = pBF0;
-            EgoBgValL_init(p);
-            {
-                float f8 = 8.0f;
-                float f2;
-                PulseArgs_09621_89b8 *a0q;
-                float f4;
-                void *tgt;
-                float f15;
-                s2_reg = &a.pulse.args;
-                /* DEBT(FAKE): Reserve output registers before the following assignments. */
-                f2 = 2.0f;
-                a0q = s2_reg;
-                f4 = 4.0f;
-                *(volatile float *)&((PulseArgs_09621_89b8 *)s2_reg)->finalY = f8;
-                tgt = *(void *volatile *)&w->pulseTarget; /* DEBT(FAKE): volatile read steers load order */
-                *(volatile float *)&((PulseArgs_09621_89b8 *)s2_reg)->finalX = f2;
-                *(volatile float *)&((PulseArgs_09621_89b8 *)s2_reg)->initialY = f4;
-                *(volatile float *)&((PulseArgs_09621_89b8 *)s2_reg)->initialGain = f1_0;
-                *(volatile float *)&((PulseArgs_09621_89b8 *)s2_reg)->initialX = f1_0;
-                /* DEBT(FAKE): Model a partial store to preserve field ordering. */
-                f15 = 15.0f;
-
-                *(volatile s32 *)&a.pulse.args.finalGain = 0;
-                *(void *volatile *)&a.pulse.args.target = tgt;
-                *(volatile float *)&((PulseArgs_09621_89b8 *)s2_reg)->duration = f15;
-                a.pulse.args.flags = 0;
-                EgoShake_start(a0q);
-            }
-            w->stage = 40;
-            goto again; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
-        }
-        break;
-    case 40:
-        w->delay = 60;
-        w->stage = 41;
+    case JECHT_SCENE_WAIT_BURST:
+        scene->timer = 60;
+        scene->state++;
+        /* fallthrough */
     case 41:
-        w->stage++;
+        scene->state++;
         break;
-    case 42:
-        if (w->delay <= 0) {
-            w->position.value[0] = 5.0f;
-            w->position.value[1] = -30.0f;
-            w->position.value[2] = -3.0f;
-            w->position.value[3] = 1.0f;
-            jecht_shot_impact_burst_start(w->burst, &w->bodyTransform, &w->position);
-            w->stage = 30;
-            goto again; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
+    case JECHT_SCENE_START_BURST:
+        if (scene->timer <= 0) {
+            scene->position.v.x = 5.0f;
+            scene->position.v.y = -30.0f;
+            scene->position.v.z = -3.0f;
+            scene->position.v.w = 1.0f;
+            jecht_shot_impact_burst_start(&scene->burst, &scene->bodyFrame, &scene->position);
+            scene->state = JECHT_SCENE_WAIT_FLASH;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 30:
-        w->delay = 177;
-        w->stage = 31;
-    case 31:
-        if (w->delay <= 0) {
-            Args *p = &a;
-
-            {
-                float f0 = 0.0f;
-                float f255 = 255.0f;
-                int m1;
-                float rate;
-                Args *a0p;
-                r2_3_1 = &w->fade;
-
-                w->fade.color[0] = f0;
-                m1 = 1;
-
-                w->fade.target[0] = f255;
-                a0p = p;
-
-                *(volatile float *)&w->fade.color[3] = f0;
-                *(volatile float *)&w->fade.color[2] = f0;
-                *(volatile float *)&w->fade.color[1] = f0;
-                *(volatile float *)&w->fade.target[3] = f255;
-                *(volatile float *)&w->fade.target[2] = f255;
-                *(volatile float *)&w->fade.target[1] = f255;
-                rate = 0.2f;
-                a.fade.object = r2_3_1;
-                p->fade.mode = m1;
-                p->fade.rate = rate;
-                EgoFlash_start_fade(a0p);
-            }
-            w->delay = 4;
-            w->stage++;
+    case JECHT_SCENE_WAIT_FLASH:
+        scene->timer = 177;
+        scene->state++;
+        /* fallthrough */
+    case JECHT_SCENE_START_FLASH:
+        if (scene->timer <= 0) {
+            scene->flash.current.r = scene->flash.current.g = scene->flash.current.b = scene->flash.current.a = 0.0f;
+            scene->flash.target.r = scene->flash.target.g = scene->flash.target.b = scene->flash.target.a = 255.0f;
+            ego_flash_start_fade(&scene->flash, 0.2f, 1);
+            scene->timer = 4;
+            scene->state++;
         }
         break;
-    case 32:
-        if (w->delay <= 0) {
-            Args *p;
-
+    case JECHT_SCENE_START_METEOR:
+        if (scene->timer <= 0) {
             MsSetChrVisible(21, 0);
             MsSetChrVisible(22, 0);
-            w->fade.target[0] = w->fade.target[1] = w->fade.target[2] = w->fade.target[3] = 0.0f;
-            r[SLOT_BLUR] = &w->blur;
-            p = &a;
-            a.fade.object = &w->fade;
-            p->fade.rate = 1.0f / 15.0f;
-            p->fade.mode = 1;
-            EgoFlash_start_fade_and_detach(p);
-            *(volatile float *)&w->blur.color[0] = 0.0f;
-            *(volatile float *)&w->blur.scale[3] = 0.0f;
-            *(volatile float *)&w->blur.scale[2] = 0.0f;
-            *(volatile float *)&w->blur.scale[1] = 0.0f;
-            *(volatile float *)&w->blur.scale[0] = 0.0f;
-            *(volatile float *)&w->blur.color[2] = 0.0f;
-            w->blur.color[1] = 0.0f;
-            a.blur.mode = 0;
-            p->blur.object = ACD_V(Blur_09621_89b8 *, r[SLOT_BLUR]);
-            p->blur.rate = 1.0f;
-            EgoBgValL_start_fade(p);
-            *(volatile float *)&w->scale.value[2] = 1.0f;
-            *(volatile float *)&w->scale.value[3] = 0.36f;
-            w->effectTransform.componentData = D_01B00970;
-            w->effectTransform.position = D_01B008E0;
-            w->scale.value[1] = 1.0f;
-            w->scale.value[0] = 1.0f;
-            if (!(w->bodyEffect.flags & 4)) {
-                r[0] = &w->bodyEffect;
-                EgoNdPart_free(&r[0]);
+            scene->flash.target.r = scene->flash.target.g = scene->flash.target.b = scene->flash.target.a = 0.0f;
+            ego_flash_start_fade_and_detach(&scene->flash, 1.0f / 15.0f, 1);
+            scene->light.targetScale.x = scene->light.targetScale.y = scene->light.targetScale.z =
+                scene->light.targetFogScale.x = scene->light.targetFogScale.y = scene->light.targetFogScale.z =
+                    scene->light.targetFogScale.w = 0.0f;
+            ego_bg_val_l_start_fade(&scene->light, 0, 1.0f);
+            scene->scale.v.x = 1.0f;
+            scene->scale.v.y = 1.0f;
+            scene->scale.v.z = 1.0f;
+            scene->scale.v.w = 0.36f;
+            scene->effectFrame.parent = &g_root_mat;
+            scene->effectFrame.n0 = &g_root_pos;
+            if (!(scene->effect.flags & 4)) {
+                ego_part_free(&scene->effect);
             }
-            r[1] = &w->bodyEffect;
-            func_01B15B38(&r[1]);
-            {
-                AnimationPrograms *res;
-                exf = &w->effectTransform;
-
-                /* DEBT(FAKE): Reserve output registers before the following assignments. */
-                res = D_01B17EB4;
-
-                r2_2_1.p = D_01B00BF0;
-                {
-                    s4_reg = &w->bodyEffect;
-                    *(AnimationNode *volatile *)&a.effect.object = (AnimationNode *)s4_reg;
-                }
-                /* DEBT(FAKE): Reserve output registers before the following assignments. */
-                r_5_1.p = D_01B17E88;
-
-                *(u8**)&p->effect.parent = r2_2_1.p;
-                a.effect.transform = exf;
-                /* DEBT(FAKE): Model a partial store to preserve field ordering. */
-                r2_3_1 = (void *)3;
-
-                a.effect.resource = res;
-                r2_4_1.p = p;
-                p->effect.data = r_5_1.p;
-                p->effect.index = (sptr)r2_3_1;
-                func_01B15AE8(r2_4_1.p);
-            }
-            jecht_shot_meteor_start(&w->spawner, &w->rightLink, &w->bodyTransform, w->pulseTarget);
-            w->stage = 50;
-            goto again; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
+            ego_part_stop(&scene->effect);
+            ego_part_init(&scene->effect, &g_effect_root, &scene->effectFrame, g_particle_cfg, &g_particle_heap_mgr, 3);
+            jecht_shot_meteor_start(&scene->meteor, &scene->handBone.base, &scene->bodyFrame, scene->shake);
+            scene->state = JECHT_SCENE_HIDE_EFFECT;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 50:
-        if (D_01B00D38 >= 170) {
-            a.word.value = 0;
-            a.word.object = &w->bodyEffect;
-            func_01B15A40(&a);
-            w->stage++;
+    case JECHT_SCENE_HIDE_EFFECT:
+        if (g_camera_task.state >= JECHT_CAMERA_METEOR) {
+            ego_part_set_active(&scene->effect, 0);
+            scene->state++;
         }
         break;
-    case 51:
-        if (D_01B00D38 >= 410) {
-            {
-                int one;
-                s4_reg = &w->bodyEffect;
-                r2_4_1.p = &a;
-                one = 1;
-
-                a.word.object = s4_reg;
-                ((Args *)r2_4_1.p)->word.value = one;
-                func_01B15A40(r2_4_1.p);
-            }
-            w->stage = 60;
-            goto again; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
+    case JECHT_SCENE_SHOW_EFFECT:
+        if (g_camera_task.state >= JECHT_CAMERA_ABOVE_CASTER) {
+            ego_part_set_active(&scene->effect, 1);
+            scene->state = JECHT_SCENE_WAIT_IMPACT;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 60:
-        w->delay = 125;
-        w->stage = 61;
+    case JECHT_SCENE_WAIT_IMPACT:
+        scene->timer = 125;
+        scene->state++;
+        /* fallthrough */
     case 61:
-        if (w->delay < 11)
-            w->stage++;
+        if (scene->timer < 11) {
+            scene->state++;
+        }
         break;
-    case 62:
-        if (w->delay <= 0) {
-            Args *p;
-            float *origin;
-            float *sum;
-
-
-            int n;
-
-            u8 *stack;
-            float *result, *position;
-            float inverse;
-            float *pv;
-
-            p = &a;
-            HIDE(p);
-            sceVu0CopyVector(a.center.origin, D_01B00900);
-            s3_reg.i = 0;
+    case JECHT_SCENE_IMPACT:
+        if (scene->timer <= 0) {
             {
-                float f1 = 1.0f;
-                pv = w->position.value;
+                int index;
 
-                a.center.sum[0] = 0.0f;
-                *(void *volatile *)&r[SLOT_RESULT] = pv;
-                n = 0;
-                a.center.sum[1] = 0.0f;
-                a.center.sum[2] = 0.0f;
-                p->center.sum[3] = f1;
-            }
-            /* DEBT(FAKE): the original computes these loop-invariant pointers on both paths around the loop */
-            if (0 < D_01B007C0) {
-
-                r[SLOT_POSITION] = &w->position;
-                r[SLOT_BLUR] = &w->blur;
-                r[SLOT_RELEASE] = &r[3];
-                exf = &w->effectTransform;
-
-                s4_reg = &w->bodyEffect;
-                origin = (float *)(stack + 0x30);
-                sum = (float *)(stack + 0x20);
-            /* DEBT(FAKE): a goto loop, so the loop optimizer does not hoist the stack addresses */
-            next:
                 {
-                    u8 *ptr = &D_01B007C8[s3_reg.i];
+                    /* Center of all characters that are hit; only the sum is taken relative to `base`. */
+                    struct { EgoFloat4 position, sum, base; } c, *p = &c;
+                    EgoFloat4 *center = &scene->position.v, *sum;
+                    float inverse;
+                    int count, bits;
 
-                    if (MsEffectGetTargetFlag(*ptr)) {
-                        float *pv0;
-                        float *pv1;
-                        MsGetChrBtlPos(*ptr, a.center.position);
-                        pv0 = a.center.position;
-                        OVL_VEC3_SUB(pv0, pv0, origin);
-                        pv1 = pv0;
-                        OVL_VEC3_ADD(sum, sum, pv1);
-                        n++;
+                    count = 0;
+                    index = 0;
+                    vec_copy(&c.base, &g_root_pos.v);
+                    c.sum.x = 0.0f;
+                    c.sum.y = 0.0f;
+                    c.sum.z = 0.0f;
+                    p->sum.w = 1.0f;
+                    for (; index < g_target_count; index++) {
+                        if (MsEffectGetTargetFlag(g_target_ids[index])) {
+                            chr_get_btl_pos(g_target_ids[index], &c.position);
+                            OVL_VEC3_SUB(&c.position, &c.position, &c.base);
+                            sum = &c.sum;
+                            OVL_VEC3_ADD(sum, sum, &c.position);
+                            count++;
+                        }
                     }
-                }
-                {
-                    s3_reg.i++;
-                    r2_2_1.i = D_01B007C0;
-                    if (s3_reg.i < r2_2_1.i)
-                        goto next; /* DEBT(GOTO): goto loop prevents loop-invariant hoisting; for/do-while likely original */
-                }
-            } else {
-                Blur_09621_89b8 *b2;
-                void **r3;
-                r_5_1.p = &w->position;
-                b2 = &w->blur;
-                r3 = &r[3];
-                r[SLOT_POSITION] = r_5_1.p;
-                r[SLOT_BLUR] = b2;
-                r[SLOT_RELEASE] = r3;
-                exf = &w->effectTransform;
-                s4_reg = &w->bodyEffect;
-                origin = (float *)(stack + 0x30);
-                sum = (float *)(stack + 0x20);
-            }
-            inverse = 1.0f / n;
-            {
-                float *pos_v0;
-                float f25;
-                r2_4_1.p = a.center.position;
-                OVL_VEC3_SCALE_SPLIT_PAIR(r2_4_1.p, sum, inverse);
-                r_5_1.p = r[SLOT_RESULT];
-                pos_v0 = r2_4_1.p;
-
-                OVL_VEC3_ADD(r_5_1.p, origin, pos_v0);
-                f25 = 0.7f / 25.0f;
-
-                ((float *)r_5_1.p)[3] = 1.0f;
-                *(volatile float *)&w->scale.value[2] = 1.0f;
-                *(volatile float *)&w->scale.value[3] = f25;
-            }
-            {
-                u32 flg = w->bodyEffect.flags & 4;
-                VectorNode_09621_89b8 *vp = ACD_V(VectorNode_09621_89b8 *, r[SLOT_POSITION]);
-                w->scale.value[1] = 1.0f;
-                w->effectTransform.position = vp;
-                w->scale.value[0] = 1.0f;
-                if (!flg) {
-                    r[2] = s4_reg;
-                    EgoNdPart_free(&r[2]);
+                    sum = &c.sum;
+                    inverse = 1.0f / count;
+                    OVL_VEC3_SCALE_KEEP_F(&c.position, sum, inverse, bits);
+                    OVL_VEC3_ADD(center, &c.base, &c.position);
+                    center->w = 1.0f;
                 }
             }
-            r[3] = s4_reg;
-            i = 0;
-            func_01B15B38(r[SLOT_RELEASE]);
-            {
-                AnimationPrograms *res;
-                Args *a0p;
-                {
-                    u8 *h1 = (u8 *)EE_ADDR(0x01B10000);
-                    r_5_1.b = (u8 *)EE_ADDR(0x01B00000);
-
-                    res = *(AnimationPrograms **)(h1 + 32436);
-                    r2_2_1.b = r_5_1.b + 3056;
-                }
-                r2_3_1 = D_01B17E88;
-                a.effect.object = (AnimationNode *)s4_reg;
-                *(u8**)&p->effect.parent = r2_2_1.b;
-                a.effect.transform = exf;
-                r_5_1.i = 8;
-                a.effect.resource = res;
-                /* DEBT(FAKE): Model a partial store to preserve field ordering. */
-                a0p = p;
-
-                p->effect.data = r2_3_1;
-                p->effect.index = r_5_1.i;
-                func_01B15AE8(a0p);
+            scene->scale.v.x = 1.0f;
+            scene->scale.v.y = 1.0f;
+            scene->scale.v.z = 1.0f;
+            scene->scale.v.w = 0.7f / 25.0f;
+            scene->effectFrame.n0 = &scene->position;
+            if (!(scene->effect.flags & 4)) {
+                ego_part_free(&scene->effect);
             }
-            op_oef2_tex_clut_cue_multi(D_01B0070C, 21, 25, 2);
-            {
-                float f200 = 200.0f;
-                Blur_09621_89b8 *bl;
-                float f128;
-                float f02;
-                r2_4_1.p = p;
-                bl = r[SLOT_BLUR];
-                /* DEBT(FAKE): Reserve output registers before the following assignments. */
-                f128 = 128.0f;
-                f02 = 0.02f;
-
-                *(volatile float *)&v[2] = f200;
-                *(volatile float *)&v[3] = f128;
-                *(volatile float *)&v[0] = f200;
-                v[1] = f200;
-                *(Blur_09621_89b8 *volatile *)&a.tint.object = bl;
-                p->tint.rate = f02;
-                a.tint.color = v;
-                a.tint.mode = 0;
-                EgoBgValL_start_color_fade(r2_4_1.p);
+            ego_part_stop(&scene->effect);
+            ego_part_init(&scene->effect, &g_effect_root, &scene->effectFrame, g_particle_cfg, &g_particle_heap_mgr, 8);
+            op_oef2_tex_clut_cue_multi(g_tex_se_oef2, 21, 25, OEF2_USER_EGO);
+            v.x = 200.0f;
+            v.y = 200.0f;
+            v.z = 200.0f;
+            v.w = 128.0f;
+            ego_bg_val_l_start_color_fade(&scene->light, &v, 0.02f, 0);
+            for (i = 0; i < scene->targets.count; i++) {
+                jecht_shot_target_hit_start(&scene->hits[i], &scene->targets.chrs[i]);
             }
-            if (0 < w->beamCount) for (; i < w->beamCount; i++)
-                jecht_shot_target_hit_start(&w->sparks[i], w->beams[i]);
-            w->delay = 90;
-            w->stage++;
+            scene->timer = 90;
+            scene->state++;
         }
         break;
-    case 63:
-        if (w->delay <= 0) {
-            if (op_oef2_tex_clut_cue_check(2) == 0) {
-                Args *p;
-                ResourceNode *chime;
-
-                {
-                    float f1 = 1.0f;
-                    r2_3_1 = (void *)1;
-                    p = &a;
-                    a.tint.object = &w->blur;
-                    p->tint.mode = (sptr)r2_3_1;
-                    a.tint.color = v;
-                    p->tint.rate = f1;
-                    EgoBgValL_start_color_fade(p);
-                    w->leftTransform.position = &w->position;
-                    w->glowScale.value[2] = f1;
-                    *(volatile float *)&w->glowScale.value[3] = 0.07f;
-                    *(volatile float *)&w->glowScale.value[0] = f1;
-                    *(volatile float *)&w->glowScale.value[1] = f1;
+    case JECHT_SCENE_SECOND_IMPACT:
+        if (scene->timer <= 0) {
+            if (op_oef2_tex_clut_cue_check(OEF2_USER_EGO) == 0) {
+                ego_bg_val_l_start_color_fade(&scene->light, &v, 1.0f, 1);
+                scene->leftFrame.n0 = &scene->position;
+                scene->eyeScale.v.x = 1.0f;
+                scene->eyeScale.v.y = 1.0f;
+                scene->eyeScale.v.z = 1.0f;
+                scene->eyeScale.v.w = 0.07f;
+                scene->leftFrame.n2->v.w *= 0.9f * 0.8f;
+                if (!(scene->leftGlow.flags & 4)) {
+                    ego_part_free(&scene->leftGlow);
                 }
-                ((VectorNode_09621_89b8 *)w->leftTransform.scale)->value[3] *= 0.9f * 0.8f;
-                if (!(w->leftEffect.flags & 4)) {
-                    s7_effect = &w->leftEffect;
-                    r[4] = s7_effect;
-                    EgoNdPart_free(&r[4]);
-                } else {
-                    s7_effect = &w->leftEffect;
+                ego_part_stop(&scene->leftGlow);
+                ego_part_init(&scene->leftGlow, &g_effect_root, &scene->leftFrame, g_particle_cfg, &g_particle_heap_mgr,
+                              12);
+                ego_se_init(&scene->finish, &g_scene_root, &g_root_mat, &g_root_pos, g_tex_se_oef2, 3);
+                scene->finish.flags |= 6;
+                ego_se_start(&scene->finish, 0);
+                for (i = 0; i < scene->targets.count; i++) {
+                    scene->hits[i].state = JECHT_HIT_SECOND;
                 }
-                r[5] = s7_effect;
-                func_01B15B38(&r[5]);
-                {
-                    u8 *par;
-                    Args *a0p;
-                    chime = &w->chime;
-                    r2_7_1 = D_01B17EB4;
-                    par = D_01B00BF0;
-                    a.effect.object = (AnimationNode *)s7_effect;
-                    r2_2_1.p = &w->leftTransform;
-                    p->effect.parent = par;
-                    r_5_1.p = D_01B17E88;
-                    a.effect.transform = r2_2_1.p;
-                    a.effect.resource = r2_7_1;
-                    /* DEBT(FAKE): Model a partial store to preserve field ordering. */
-                    a2_reg.i = 12;
-                    a0p = p;
-
-                    *(u8**)&p->effect.data = r_5_1.p;
-                    p->effect.index = a2_reg.i;
-                    /* DEBT(FAKE): Model a partial store to preserve field ordering. */
-                    i = 0;
-                    func_01B15AE8(a0p);
-                }
-                {
-                    u8 *par = D_01B00BB0;
-                    ((ResourceNodeInit *)p)->parent = par;
-                    ((ResourceNodeInit *)p)->source = D_01B00970;
-                    ((ResourceNodeInit *)p)->target = D_01B008E0;
-                    *(struct Oef2Hdr **)&a.resource.resource = D_01B0070C;
-                    ((ResourceNodeInit *)p)->index = 3;
-                    *(ResourceNode **)&a.resource.object = chime;
-                    func_01B15278(p);
-                }
-                {
-                    u32 cf = w->chime.flags;
-                    Args *a0p = p;
-                    a.word.object = chime;
-                    w->chime.flags = cf | 6;
-                    a.word.value = 0;
-                    func_01B15240(a0p);
-                }
-                for (; i < w->beamCount; i++)
-                    w->sparks[i].delay = 50;
-                w->delay = 62;
-                w->stage++;
+                scene->timer = 62;
+                scene->state++;
             }
         }
         break;
-    case 64:
-        if (w->delay <= 0) {
-
-            if (!(w->leftEffect.flags & 4)) {
-                s7_effect = &w->leftEffect;
-                r[6] = s7_effect;
-                EgoNdPart_free(&r[6]);
-            } else {
-                s7_effect = &w->leftEffect;
+    case JECHT_SCENE_SECOND_IMPACT_ENDS:
+        if (scene->timer <= 0) {
+            if (!(scene->leftGlow.flags & 4)) {
+                ego_part_free(&scene->leftGlow);
             }
-            r[7] = s7_effect;
-            func_01B15B38(&r[7]);
-            op_oef2_tex_clut_cue_multi(D_01B00708, 0, 1, 2);
-            {
-                u32 st = w->stage + 1;
-                w->stage = st;
-            }
+            ego_part_stop(&scene->leftGlow);
+            op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1, OEF2_USER_EGO);
+            scene->state++;
         }
         break;
-    case 65:
-        if (op_oef2_tex_clut_cue_check(2) == 0) {
-            {
-                AnimationPrograms *res = D_01B17EB4;
-                Args *p;
-                w->glowScale.value[3] = 0.05f;
-                a2_reg.p = &w->leftEffect;
-                a.effect.object = a2_reg.p;
-                r2_3_1 = D_01B00BF0;
-                p = &a;
-                p->effect.parent = r2_3_1;
-                r2_7_1 = &w->leftTransform;
-                r_5_1.p = D_01B17E88;
-                a.effect.transform = r2_7_1;
-                a.effect.resource = res;
-                p->effect.data = r_5_1.p;
-                a.effect.index = 0;
-                i = 0;
-                func_01B15AE8(p);
+    case JECHT_SCENE_DAMAGE:
+        if (op_oef2_tex_clut_cue_check(OEF2_USER_EGO) == 0) {
+            scene->eyeScale.v.w = 0.05f;
+            ego_part_init(&scene->leftGlow, &g_effect_root, &scene->leftFrame, g_particle_cfg, &g_particle_heap_mgr, 0);
+            for (i = 0; i < scene->targets.count; i++) {
+                scene->hits[i].state = JECHT_HIT_DAMAGE;
             }
-            if (w->beamCount > 0) {
-                do {
-                    w->sparks[i].delay = 10000;
-                    i++;
-                } while (i < w->beamCount);
-            }
-            w->delay = 90;
-            w->stage++;
+            scene->timer = 90;
+            scene->state++;
         }
         break;
-    case 66:
-        if (w->delay <= 0) {
-            w->stage = 10000;
-            goto again; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
+    case JECHT_SCENE_WAIT_END:
+        if (scene->timer <= 0) {
+            scene->state = JECHT_SCENE_END;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 10000: {
-        Args *p = &a;
-
-        w->blur.scale[2] = 1.0f;
-        w->blur.scale[1] = 1.0f;
-        w->blur.scale[0] = 1.0f;
-        w->blur.color[2] = 1.0f;
-        w->blur.color[1] = 1.0f;
-        w->blur.color[0] = 1.0f;
-        w->blur.scale[3] = 1.0f;
-        w->blur.color[3] = 1.0f;
-        a.blur.object = &w->blur;
-        p->blur.rate = 0.05f;
-        p->blur.scale = 1.0f;
-        a.blur.mode = 0;
-        EgoBgValL_start_fade_with_threshold(p);
-        w->stage++;
+    case JECHT_SCENE_END:
+        scene->light.targetScale.x = scene->light.targetScale.y = scene->light.targetScale.z =
+            scene->light.targetFogScale.x = scene->light.targetFogScale.y = scene->light.targetFogScale.z = 1.0f;
+        scene->light.targetScale.w = scene->light.targetFogScale.w = 1.0f;
+        ego_bg_val_l_start_fade_with_threshold(&scene->light, 0, 0.05f, 1.0f);
+        scene->state++;
         break;
-    }
-    case 10001:
-        if (w->follower.state == 20000 && w->spawner.state == 20000 && (w->leftEffect.flags & 4)) {
-            r[8] = w->camera;
-            func_01B0BD18(&r[8]);
-            r[9] = w->camera;
-            EgoTgts_cleanup(&r[9]);
-            r2_4_1 = *(Reg89B8 *)&r[SLOT_TASK];
-            r[10] = ((Task_09621_89b8 *)r2_4_1.p)->task;
-            EgoListItm_unlink(&r[10]);
+    case JECHT_SCENE_END_FREE:
+        if (scene->motion.state == JECHT_TASK_FINISHED && scene->meteor.state == JECHT_TASK_FINISHED && (scene->leftGlow.flags & 4)) {
+            ego_tgts_detach(&scene->targets);
+            ego_tgts_free(&scene->targets);
+            ego_task_unlink(call->task);
             op_et_tex_load_triger(1);
-            r[11] = D_01B00C60;
-            func_01B0A660(&r[11]);
-            r[12] = D_01B00C60;
-            func_01B0A090(&r[12]);
+            ego_blur_detach(&g_screen_blur);
+            ego_blur_free(&g_screen_blur);
         }
         break;
     }
-    if (w->stage >= 60 && w->stage < 10000)
-        sceVu0CopyVector(w->position.value, D_01B00D10);
-    w->tick++;
-    w->delay--;
+    if (scene->state >= JECHT_SCENE_WAIT_IMPACT && scene->state < JECHT_SCENE_END) {
+        sceVu0CopyVector(&scene->position.v, &g_camera_focus);
+    }
+    scene->time++;
+    scene->timer--;
 }

@@ -1,6 +1,8 @@
+/* Effect 09475 (Kozuka): draws a knife that sticks in the target and fades out. */
 #include "ffx/model_work.h"
 #include "triangle_scene.h"
 #include "mdc_draw.h"
+#include "p8_math.h"
 #include "ovl_resident.h"
 
 extern void effect_copy_screen_camera_mtx(void *, void *);
@@ -9,51 +11,51 @@ extern void effect_get_light_dir_mtx(void *);
 
 void kozuka_draw_embedded_knife(Matrix model)
 {
-    int c28;
+    int opaque;
     OverlayDraw draw;
-    float mat0[4][4];
-    float mat1[4][4];
-    float mat2[4][4];
-    float mat3[4][4];
-    float mat4[4][4];
-    TriangleScene *s = D_01B0A068;
+    float model_screen_mtx[4][4];
+    float screen_mtx[4][4];
+    float camera_mtx[4][4];
+    float lightColors[4][4];
+    float lightDirections[4][4];
+    TriangleScene *scene = g_scene;
 
     draw.flags = 28;
-    draw.packetStart = Sg_PacketGetPtr();
-    draw.drawIdLo = 68;
-    draw.drawIdHi = 128;
+    draw.workBuffer = Sg_PacketGetPtr();
+    draw.blend.alpha = 68;
+    draw.blend.fix = 128;
     draw.x0A = 0;
     draw.u = 0;
     draw.v = 0;
     draw.red = 128;
     draw.green = 128;
     draw.blue = 128;
-    draw.x0C = 0;
-    draw.x0E = 0;
-    draw.alpha = (s->fadeFrames * 128) / TRIANGLE_FADE_FRAMES;
-    c28 = 128;
-    draw.baseLevel = c28;
-    draw.x1C = 0;
-    draw.x1D = 0;
-    draw.x1E = 0;
-    draw.x1F = 0;
-    draw.clearPacket = 0.0f;
-    draw.clearPoints = 0.0f;
-    draw.clear3C = 0.0f;
-    draw.x40 = 0;
-    draw.x42 = 0;
-    draw.clear44 = 0.0f;
-    draw.clear48 = 0.0f;
+    draw.textureOffsets.texture = 0;
+    draw.textureOffsets.palette = 0;
+    draw.alpha = fade_level(128, 0, scene->fadeFrames, TRIANGLE_FADE_FRAMES);
+    opaque = 128;
+    draw.baseLevel = opaque;
+    draw.specular[0] = 0;
+    draw.specular[1] = 0;
+    draw.specular[2] = 0;
+    draw.specular[3] = 0;
+    draw.packet = 0;
+    draw.points = 0;
+    draw.normals = 0;
+    draw.x40[0] = 0;
+    draw.x40[1] = 0;
+    draw.secondMatrix = 0;
+    draw.x48 = 0;
     draw.lightLevel = 0;
-    effect_copy_screen_camera_mtx(mat1, mat2);
-    sceVu0MulMatrix(mat0, mat2, model);
-    sceVu0MulMatrix(mat0, mat1, mat0);
-    effect_get_light_color_mtx(mat3);
-    effect_get_light_dir_mtx(mat4);
+    effect_copy_screen_camera_mtx(screen_mtx, camera_mtx);
+    sceVu0MulMatrix(model_screen_mtx, camera_mtx, model);
+    sceVu0MulMatrix(model_screen_mtx, screen_mtx, model_screen_mtx);
+    effect_get_light_color_mtx(lightColors);
+    effect_get_light_dir_mtx(lightDirections);
 
-    draw.matrix = mat0;
-    draw.lightColors = mat3;
-    draw.lightPositions = mat4;
+    draw.matrix = model_screen_mtx;
+    draw.lightColors = lightColors;
+    draw.lightPositions = lightDirections;
     draw.localMatrix = model;
-    op1_mdc_draw(D_01B0A078, mdcRequest(&draw), model, mat2, mat1);
+    op1_mdc_draw(g_embedded_knife_mdc, mdcRequest(&draw), model, camera_mtx, screen_mtx);
 }

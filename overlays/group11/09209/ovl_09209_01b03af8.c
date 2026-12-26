@@ -1,41 +1,19 @@
-#include "common.h"
+#include "scene.h"
+#include "p8_api.h"
+#include "p8_math.h"
 
-typedef struct {
-    u8 pad00[0xC0];
-    float fC0;
-    float fC4;
-    u8 padC8[0x08];
-    float vecD0[4];
-} Sub720_09209_01b03af8;
+extern u8 g_particle_mgr[];
+extern DiamondDustScene *g_scene_work;
 
-typedef struct {
-    u8 pad00[0x720];
-    Sub720_09209_01b03af8 sub720;
-    u8 pad800[0x5A78];
-    float f6278;
-} OvlState_09209_01b03af8;
-
-extern u8 D_01B0BC30[];
-extern OvlState_09209_01b03af8 *D_01B0BD58;
-
-extern void diamond_dust_get_hand_pos(void *);
-extern void particle_mgr_start(void *, void *, int, int, int, int, float);
 
 void diamond_dust_snap_spark_start(void)
 {
-    OvlState_09209_01b03af8 *s = D_01B0BD58;
-    Sub720_09209_01b03af8 *m = &s->sub720;
-    float ang;
+    DiamondDustScene *s = g_scene_work;
+    FadeActor *m = &s->particles[6];
 
-    particle_mgr_start(D_01B0BC30, m, 6, 0, 0, 0, 0.015f);
-    diamond_dust_get_hand_pos(m->vecD0);
-    m->fC0 = 0.7853982f;
-    ang = s->f6278 + 0.7853982f;
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
-    m->fC4 = ang;
-    m->vecD0[1] -= 0.5f;
+    particle_mgr_start(g_particle_mgr, m, 6, 0.015f, 0, 0, 0);
+    diamond_dust_get_hand_pos(m->position);
+    m->rotation[0] = 0.7853982f;
+    m->rotation[1] = wrapped_angle(s->casterYaw + 0.7853982f);
+    m->position[1] -= 0.5f;
 }

@@ -1,52 +1,37 @@
-#include "common.h"
+/* 09532: one frame of an animated particle: its place, and depending on its flags its life, opacity, color and size. */
+#include "animated_particle.h"
 #include "ovl_resident.h"
 
-typedef struct {
-    u8 pad00[0x10];
-    float pos[4];
-    float vel[4];
-    int max_life;
-    int life;
-    int flags;
-    u8 pad3c[0x34];
-    float scale;
-    u8 pad74[4];
-    int cur_rgb[3];
-    float alpha;
-    u8 pad88[8];
-    int c0[4];
-    int c1[4];
-    float s0;
-    float s1;
-} PartObj_09532;
 
-
-int particle_anim_step(PartObj_09532 *p)
+int particle_anim_step(AnimatedParticle *particle)
 {
-    if (!(p->flags & 1)) {
-        if (--p->life <= 0) {
+    if (!(particle->flags & ANIM_PARTICLE_ENDLESS)) {
+        if (--particle->remaining <= 0) {
             return 0;
         }
     }
-    if (p->flags & 2) {
-        p->alpha = (float)p->life / (float)p->max_life;
+    if (particle->flags & ANIM_PARTICLE_FADE) {
+        particle->anim.alpha = (float)particle->remaining / (float)particle->life;
     }
-    if (p->flags & 4) {
-        float t = 1.0f - (float)p->life / (float)p->max_life;
-        p->alpha = ((float)p->c0[3] + (float)(p->c1[3] - p->c0[3]) * t) / 127.0f;
-        p->cur_rgb[0] = (int)((float)p->c0[0] + (float)(p->c1[0] - p->c0[0]) * t);
-        p->cur_rgb[1] = (int)((float)p->c0[1] + (float)(p->c1[1] - p->c0[1]) * t);
-        p->cur_rgb[2] = (int)((float)p->c0[2] + (float)(p->c1[2] - p->c0[2]) * t);
-        if (p->alpha < 0.0f) {
-            p->alpha = 0.0f;
+    if (particle->flags & ANIM_PARTICLE_COLOR) {
+        float t = 1.0f - (float)particle->remaining / (float)particle->life;
+        particle->anim.alpha =
+            ((float)particle->color0[3] + (float)(particle->color1[3] - particle->color0[3]) * t) / 127.0f;
+        particle->anim.r = (int)((float)particle->color0[0] + (float)(particle->color1[0] - particle->color0[0]) * t);
+        particle->anim.g = (int)((float)particle->color0[1] + (float)(particle->color1[1] - particle->color0[1]) * t);
+        particle->anim.b = (int)((float)particle->color0[2] + (float)(particle->color1[2] - particle->color0[2]) * t);
+        if (particle->anim.alpha < 0.0f) {
+            particle->anim.alpha = 0.0f;
         }
-        if (p->alpha > 1.0f) {
-            p->alpha = 1.0f;
+        if (particle->anim.alpha > 1.0f) {
+            particle->anim.alpha = 1.0f;
         }
     }
-    if (p->flags & 8) {
-        p->scale = p->s0 + (p->s1 - p->s0) * (1.0f - (float)p->life / (float)p->max_life);
+    if (particle->flags & ANIM_PARTICLE_SCALE) {
+        particle->anim.scale =
+            particle->scale0 + (particle->scale1 - particle->scale0) *
+                (1.0f - (float)particle->remaining / (float)particle->life);
     }
-    sceVu0AddVector(p->pos, p->pos, p->vel);
+    sceVu0AddVector(particle->pos, particle->pos, particle->velocity);
     return 1;
 }

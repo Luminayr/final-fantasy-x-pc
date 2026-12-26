@@ -1,26 +1,14 @@
-typedef unsigned char u8;
-typedef struct {
-    u8 pad00[0x20];
-    u8 b20[0x10];
-    u8 b30[0x10];
-    void *p40;
-    void *p44;
-} Ovl9386Obj84c8;
-typedef struct {
-    Ovl9386Obj84c8 *obj;
-    u8 b04;
-} Ovl9386Msg84c8;
-extern void fn_ovl_8780(Ovl9386Msg84c8 *msg);
-extern void fn_sys_107428(void *, void *, int, void *);
-extern void fn_sys_2dd020(void *, void *, void *);
+#include "ego_bone_pos.h"
+#include "ego_api.h"
+#include "ovl_resident.h"
 
-void EgoBonePos_visit(Ovl9386Msg84c8 *msg) {
-    Ovl9386Obj84c8 *obj;
-    fn_ovl_8780(msg);
-    if ((u8)(msg->b04 & 1) == 0) {
+void EgoBonePos_visit(EgoBonePosVisitMsg *msg) {
+    EgoBonePosNode *obj;
+    EgoVec_visit(msg);
+    if ((u8)(msg->flags & 1) == 0) {
         return;
     }
     obj = msg->obj;
-    fn_sys_107428(obj->p40, obj->p44, 0, obj->b20);
-    fn_sys_2dd020(obj->b20, obj->b20, obj->b30);
+    Ch_ElemGetPos(obj->chr, obj->bone, 0, (struct Vec4 *)&obj->position.v);
+    sceVu0AddVector(&obj->position.v, &obj->position.v, &obj->offset);
 }

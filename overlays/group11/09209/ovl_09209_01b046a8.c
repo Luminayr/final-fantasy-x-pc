@@ -1,21 +1,18 @@
 #include "common.h"
+#include "ovl_vec.h"
+#include "externs.h"
 
-typedef struct {
-    float x, y, z;
-} Vec3_46A8;
+extern Vec3 g_mid_camera_target_keys[2];
 
-extern Vec3_46A8 g_sym_09a0[2];
-
-extern void diamond_dust_focus_to_cam_local(Vec3_46A8 *out);
 
 void diamond_dust_set_cam_track_mid(void)
 {
-    Vec3_46A8 v;
-    Vec3_46A8 *p;
+    Vec3 v;
+    Vec3 *p;
     float x, y;
 
     diamond_dust_focus_to_cam_local(&v);
-    p = g_sym_09a0;
+    p = g_mid_camera_target_keys;
     x = v.x - 0.3558f;
     y = v.y - 20.0f;
     p->x = x;

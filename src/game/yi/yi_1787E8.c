@@ -1,5 +1,11 @@
 /* tu_126 0x1787e8-0x17a1b8: low; ~yi (config/tu_map.tsv) */
+/* Debug output that writes straight into the displayed frame buffer. The assert function prints file and message to
+ * the console, shows them in a box on the screen, and then either ends the program or waits for a pad button; the CD,
+ * HDD, memory, character, menu and image code call it. Its text uses the 8x16 font of yi_184EA0.c. An 8x8 text
+ * printer, a three-part meter and a matrix dump have no caller. */
 #include "common.h"
+#include "ffx/gs_regs.h"
+#include "ffx/gs_psm.h"
 #include "ffx/dma_channel.h"
 #include "ffx/yi_map.h"
 #include "ffx/atel_movie.h"
@@ -64,7 +70,7 @@ int yiPrintGs8(const u8 *str, int x0, int y0, int center, const u8 *rgba)
     y = y0;
     bg_color = rgba[0] | ((rgba[3] << 24) | ((rgba[2] << 16) | (rgba[1] << 8)));
     if (center != 0) {
-        x -= func_002F0840(str) * 4;
+        x -= strlen(str) * 4;
     }
 
     while (*str != 0) {
@@ -116,8 +122,8 @@ int yiPrintGs8(const u8 *str, int x0, int y0, int center, const u8 *rgba)
                     fbw = (int)(d >> 9) & 0x3F;
                     psm = (int)(d >> 15) & 0x1F;
                 }
-                if (psm == 1) {
-                    psm = 0;
+                if (psm == SCE_GS_PSMCT24) {
+                    psm = SCE_GS_PSMCT32;
                 }
 
                 yi_set_gs_reg(p++, ((u64)fbp << 37) | ((u64)fbw << 48) | ((u64)psm << 56), 0x50);
@@ -144,9 +150,9 @@ int yiPrintGs8(const u8 *str, int x0, int y0, int center, const u8 *rgba)
 
             FlushCache(0);
             sceDmaSync(sceDmaGetChan(2), 0, 0x100);
-            func_002DA610(0, 0);
+            sceGsSyncPath(0, 0);
             sceDmaSendN(sceDmaGetChan(2), pkt, p - pkt);
-            func_002DA610(0, 0);
+            sceGsSyncPath(0, 0);
             sceDmaSync(sceDmaGetChan(2), 0, 0x1000);
             str++;
             x += 8;
@@ -173,7 +179,7 @@ void yiPrintGs(const u8 *str, int x0, int y0, u32 max_cols, u32 max_rows, int ce
     cur_row = 0;
     bg_color = rgba[0] | ((rgba[3] << 24) | ((rgba[2] << 16) | (rgba[1] << 8)));
     if (center != 0) {
-        x -= func_002F0840(str) * 4;
+        x -= strlen(str) * 4;
     }
 
     while (*str != 0) {
@@ -234,8 +240,8 @@ void yiPrintGs(const u8 *str, int x0, int y0, u32 max_cols, u32 max_rows, int ce
                     fbw = (int)(d >> 9) & 0x3F;
                     psm = (int)(d >> 15) & 0x1F;
                 }
-                if (psm == 1) {
-                    psm = 0;
+                if (psm == SCE_GS_PSMCT24) {
+                    psm = SCE_GS_PSMCT32;
                 }
 
                 yi_set_gs_reg(p++, ((u64)fbp << 37) | ((u64)fbw << 48) | ((u64)psm << 56), 0x50);
@@ -262,9 +268,9 @@ void yiPrintGs(const u8 *str, int x0, int y0, u32 max_cols, u32 max_rows, int ce
 
             FlushCache(0);
             sceDmaSync(sceDmaGetChan(2), 0, 0x100);
-            func_002DA610(0, 0);
+            sceGsSyncPath(0, 0);
             sceDmaSendN(sceDmaGetChan(2), pkt, p - pkt);
-            func_002DA610(0, 0);
+            sceGsSyncPath(0, 0);
             sceDmaSync(sceDmaGetChan(2), 0, 0x1000);
             str++;
             x += 8;
@@ -288,7 +294,7 @@ extern const YiColor g_YiColorTransGreen;
 extern const YiColor g_YiColorTransRed;
 extern const YiColor g_YiColorTransBlue;
 
-extern int func_002F46B0(char *buf, const char *fmt, va_list ap);
+extern int vsprintf(char *buf, const char *fmt, va_list ap);
 extern void sceGsResetPath(void);
 extern int scePadRead(int port, int slot, u8 *buf);
 extern void func_002EA328(int status) __attribute__((noreturn));
@@ -364,13 +370,13 @@ void yiAssert(int cont, char *file, char *fmt, ...)
   R2Qw *p;
   fg = g_YiAssertTextColor;
   frame = g_YiAssertFrameColor;
-  func_002EF240(g_YiAssertBannerStr);
-  func_002EF240(g_YiAssertFileFmt, file);
-  func_002EF240(g_YiAssertMsgBeginStr);
+  printf(g_YiAssertBannerStr);
+  printf(g_YiAssertFileFmt, file);
+  printf(g_YiAssertMsgBeginStr);
   HOST_ONLY(va_start(ap, fmt);)
   vprintf(fmt, ap); /* original bug: ap is used before va_start */
   HOST_ONLY(va_end(ap);)
-  func_002EF240(g_YiAssertMsgEndStr);
+  printf(g_YiAssertMsgEndStr);
   for (i = 0x77; i >= 0; i--)
   {
     sceGsSyncV(0);
@@ -379,21 +385,21 @@ void yiAssert(int cont, char *file, char *fmt, ...)
   BREAK();
   g_YiGsPrintDbuff = Sg_GetDBuffDC(&dbuf);
   YI_VA_START(ap, fmt);
-  func_002EF240(g_YiAssertBannerStr);
-  func_002EF240(g_YiAssertFileFmt, file);
-  func_002EF240(g_YiAssertMsgBeginStr);
+  printf(g_YiAssertBannerStr);
+  printf(g_YiAssertFileFmt, file);
+  printf(g_YiAssertMsgBeginStr);
   vprintf(fmt, ap);
-  func_002EF240(g_YiAssertMsgEndStr);
+  printf(g_YiAssertMsgEndStr);
   if (g_YiGsPrintDbuff == 0)
   {
     if (cont == 0)
     {
       return;
     }
-    func_002EF240(g_YiAssertAbortMsg);
+    printf(g_YiAssertAbortMsg);
     func_002EA328(1);
   }
-  func_002DA610(0, 0);
+  sceGsSyncPath(0, 0);
   sceGsResetPath();
   pkt = g_YiGsPacketBuf;
   pkt->w[0] = 0x8000;
@@ -425,8 +431,8 @@ void yiAssert(int cont, char *file, char *fmt, ...)
   cy = (((int) (g_YiGsPrintDbuff->disp[0].display >> 44)) & 0x7FF) >> 1;
   y0 = cy - 0xC0;
   x0 = cx - 0xC0;
-  yi_set_gs_reg(p++, (((u64) fbp) | (((u64) fbw) << 16)) | (((u64) psm) << 24), 0x4C);
-  yi_set_gs_reg(p++, 0, 0x18);
+  yi_set_gs_reg(p++, (((u64) fbp) | (((u64) fbw) << 16)) | (((u64) psm) << 24), GS_REG_FRAME_1);
+  yi_set_gs_reg(p++, 0, GS_REG_XYOFFSET_1);
   yi_set_gs_reg(p++, 0x20000, 0x47);
   yi_set_gs_reg(p++, 6, 0);
   yi_set_gs_rgbaq(p++, &frame, 1);
@@ -445,9 +451,9 @@ void yiAssert(int cont, char *file, char *fmt, ...)
   pkt->w[0] |= n - 1;
   FlushCache(0);
   sceDmaSync(sceDmaGetChan(2), 0, 0x100);
-  func_002DA610(0, 0);
+  sceGsSyncPath(0, 0);
   sceDmaSendN(sceDmaGetChan(2), pkt, n);
-  func_002DA610(0, 0);
+  sceGsSyncPath(0, 0);
   sceDmaSync(sceDmaGetChan(2), 0, 0x100);
   yiPrintGs(g_YiAssertTitleStr, cx, cy - 0xB8, 0x2E, 1, 1, (u8 *) (&fg));
   clear.r = 0;
@@ -456,7 +462,7 @@ void yiAssert(int cont, char *file, char *fmt, ...)
   clear.a = 0;
   if (file != 0)
   {
-    if (((u32) func_002F0840(file)) >= 0x2F)
+    if (((u32) strlen(file)) >= 0x2F)
     {
       file[0x2E] = 0;
     }
@@ -464,7 +470,7 @@ void yiAssert(int cont, char *file, char *fmt, ...)
   }
   if (fmt != 0)
   {
-    func_002F46B0(buf, fmt, ap);
+    vsprintf(buf, fmt, ap);
     yiPrintGs(buf, x0 + 8, y0 + 0x40, 0x2E, 0x13, 0, (u8 *) &black);
   }
   if (cont != 0)
@@ -504,78 +510,58 @@ void yiAssert(int cont, char *file, char *fmt, ...)
 
 void yiDrawThreeSegmentMeter(R2Qw *buf, u32 v1, u32 v2, u32 v3, int flag)
 {
-    YiColor c0 = {0, 0, 0, 0x60};
-    YiColor c1;
-    YiColor c2;
-    YiColor c3;
-    YiColor c4;
-    YiColor c5;
+    YiColor back = {0, 0, 0, 0x60};
+    YiColor gray = g_YiColorTransGray;
+    YiColor dark = g_YiColorTransDarkGray;
+    YiColor green = g_YiColorTransGreen;
+    YiColor red = g_YiColorTransRed;
+    YiColor blue = g_YiColorTransBlue;
+    int x0 = 1808;
+    int y = flag ? 2240 : 2144;
+    int z = 0x800000;
+    u32 w = 480;
+    u32 h = 8;
     R2Qw *p;
-    int y;
     int shift;
-    u32 x1, x2, x3;
-    u32 tick;
-    u64 xyz1, xyz2;
+    u32 i;
     int n;
-    u64 x0;
 
-    c1 = g_YiColorTransGray;
-    c2 = g_YiColorTransDarkGray;
-    c3 = g_YiColorTransGreen;
-    c4 = g_YiColorTransRed;
-    c5 = g_YiColorTransBlue;
-
-    p = buf;
-    yi_set_gs_reg32(p++, 0x8000, 0x11030000, 0xE);
-    yi_set_gs_reg32(p++, 0x20000, 0, 0x47);
-    yi_set_gs_reg32(p++, 0x44, 0, 0x42);
-
-    y = flag ? 0x8C0 : 0x860;
-
-    yi_set_gs_reg(p++, YI_GS_RGBAQ(c2.r, c2.g, c2.b, c2.a, 1), 1);
-
-    yi_set_gs_reg32(p++, 0x46, 0, 0);
-
-    yi_set_gs_xyz_s(p++, 0x70C0, (y - 1) << 4, 0x800000, 0xD);
-    yi_set_gs_xyz(p++, 0x8F40, (y + 9) << 4, 0x800000, 0x5);
-
+    buf->w[0] = 0x8000;
+    buf->w[1] = 0x11030000;
+    buf->w[2] = 0xE;
+    buf->w[3] = 0;
+    p = buf + 1;
+    yi_set_gs_reg(p++, 0x20000, 0x47);
+    yi_set_gs_reg(p++, 0x44, 0x42);
+    yi_set_gs_rgbaq(p++, &dark, 1);
+    yi_set_gs_reg(p++, 0x46, 0);
+    yi_set_gs_reg(p++, YI_GS_XYZ((x0 - 4) << 4, (y - 1) << 4, z), 0xD);
+    yi_set_gs_reg(p++, YI_GS_XYZ((x0 + w + 4) << 4, (y + h + 1) << 4, z), 5);
     shift = 0;
-    while ((v1 >> shift) >= 0x1E0 || (v2 >> shift) >= 0x1E0 || (v3 >> shift) >= 0x1E0) {
+    while ((v1 >> shift) >= w || (v2 >> shift) >= w || (v3 >> shift) >= w) {
         shift++;
     }
 
-    x0 = 0x7100;
-    for (flag = 0x104; ((u32)flag >> shift) < 0x1E0; flag += 0x104) {
-        u32 tx = ((u32)flag >> shift) + 0x710;
-        yi_set_gs_reg32(p++, 1, 0, 0);
-        yi_set_gs_reg(p++, YI_GS_RGBAQ(c1.r, c1.g, c1.b, c1.a, 1), 1);
-        yi_set_gs_xyz(p++, tx << 4, y << 4, 0x800000, 0xD);
-        yi_set_gs_xyz(p++, tx << 4, (y + 8) << 4, 0x800000, 0x5);
+    for (i = 260; (i >> shift) < w; i += 260) {
+        yi_set_gs_reg(p++, 1, 0);
+        yi_set_gs_rgbaq(p++, &gray, 1);
+        yi_set_gs_reg(p++, YI_GS_XYZ((x0 + (i >> shift)) << 4, y << 4, z), 0xD);
+        yi_set_gs_reg(p++, YI_GS_XYZ((x0 + (i >> shift)) << 4, (y + h) << 4, z), 5);
     }
-
-    yi_set_gs_reg32(p++, 6, 0, 0);
-
-    yi_set_gs_reg(p++, YI_GS_RGBAQ(c5.r, c5.g, c5.b, c5.a, 1), 1);
-    {
-        u64 xyz0 = (u64)((y + 2) << 4) << 16;
-        xyz0 = x0 | xyz0;
-        xyz0 |= (u64)0x800000 << 32;
-        yi_set_gs_reg(p++, xyz0, 0xD);
-    }
-    yi_set_gs_reg(p++, (xyz1 = (u64)(u32)(((v1 >> shift) + 0x710) << 4) | ((u64)((y + 4) << 4) << 16) | ((u64)0x800000 << 32)), 0x5);
-
-    yi_set_gs_rgbaq(p++, &c3, 1);
-    yi_set_gs_reg(p++, xyz1, 0xD);
-    yi_set_gs_reg(p++, (xyz2 = (u64)(u32)(((v2 >> shift) + 0x710) << 4) | ((u64)((y + 6) << 4) << 16) | ((u64)0x800000 << 32)), 0x5);
-
-    yi_set_gs_rgbaq(p++, &c4, 1);
-    yi_set_gs_reg(p++, xyz2, 0xD);
-    yi_set_gs_reg(p++, YI_GS_XYZ((u32)(((v3 >> shift) + 0x710) << 4), (y + 8) << 4, 0x800000), 0x5);
-
+    yi_set_gs_reg(p++, 6, 0);
+    yi_set_gs_rgbaq(p++, &blue, 1);
+    yi_set_gs_reg(p++, YI_GS_XYZ(x0 << 4, (y + 2) << 4, z), 0xD);
+    yi_set_gs_reg(p++, YI_GS_XYZ((x0 + (v1 >> shift)) << 4, (y + 4) << 4, z), 5);
+    yi_set_gs_rgbaq(p++, &green, 1);
+    yi_set_gs_reg(p++, YI_GS_XYZ((x0 + (v1 >> shift)) << 4, (y + 4) << 4, z), 0xD);
+    yi_set_gs_reg(p++, YI_GS_XYZ((x0 + (v2 >> shift)) << 4, (y + 6) << 4, z), 5);
+    yi_set_gs_rgbaq(p++, &red, 1);
+    yi_set_gs_reg(p++, YI_GS_XYZ((x0 + (v2 >> shift)) << 4, (y + 6) << 4, z), 0xD);
+    yi_set_gs_reg(p++, YI_GS_XYZ((x0 + (v3 >> shift)) << 4, (y + 8) << 4, z), 5);
     n = p - buf;
-    buf[0].w[0] |= n - 1;
+    buf->w[0] |= n - 1;
     FlushCache(0);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     sceDmaSendN(sceDmaGetChan(2), buf, n);
 }
 
@@ -587,9 +573,9 @@ void yiDumpMatrix(float (*m)[4])
 
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 4; j++) {
-            func_002EF240(g_YiMatrixElemFmt, func_002ED038(m[i][j]));
+            printf(g_YiMatrixElemFmt, fptodp(m[i][j]));
         }
-        func_002EF240(g_YiDumpMatrixNewlineStr);
+        printf(g_YiDumpMatrixNewlineStr);
     }
-    func_002EF240(g_YiDumpMatrixNewlineStr);
+    printf(g_YiDumpMatrixNewlineStr);
 }

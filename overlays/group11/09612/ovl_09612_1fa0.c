@@ -3,27 +3,19 @@
 
 #include "ovl_resident.h"
 #include "vu0.h"
-static inline void copy_vec(void *src, void *dst)
-{
+#include "p8_api.h"
 
-    MMI_COPY_LQ_A3_SRC(src);
-    MMI_COPY_SQ_A3(dst);
-}
-
-extern PartScene9612 *D_01B0A568;
-
-extern void effect_camera_init(int);
-extern EffectCamera *effect_camera_get_slot(int);
+extern PartScene9612 *g_scene_work;
 
 void ifrit_summon_camera_init(void)
 {
-    PartScene9612 *s = D_01B0A568;
-    EffectCamera *p;
+    PartScene9612 *scene = g_scene_work;
+    EffectCamera *camera;
 
     effect_camera_init(0);
-    p = effect_camera_get_slot(0);
-    p->useTransform = 1;
-    sceVu0UnitMatrix(p);
-    sceVu0RotMatrixY(p, p, s->f1800);
-    copy_vec(s->vec1500, p->transform.m[3]);
+    camera = effect_camera_get_slot(0);
+    camera->useTransform = 1;
+    sceVu0UnitMatrix(camera);
+    sceVu0RotMatrixY(camera, camera, scene->yaw);
+    MMI_COPY_VEC_A3(camera->transform.m[3], scene->position);
 }

@@ -1,4 +1,8 @@
 /* tu_154 0x197cf8-0x198860: low; rcbgPSim (config/tu_map.tsv) */
+/* Mass-spring simulation of a model: every vertex is a particle and every edge a spring. Groups of vertices can be
+ * nailed to up to two movable anchors; damping, gravity and wind are optional. Each step writes the particle
+ * positions back into the model. The particle program pppDrawMdlPSim in pppYanagi.c creates and steps it, and
+ * ms_1D8C28.c moves the two anchors in a battle. The gravity passed in is replaced by a fixed vector. */
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
@@ -23,7 +27,7 @@ void rcbgPSimDelete(R2ObjA8 *sim) {
 void rcbgPSimInit(void *p) {
     R2ObjA8 *o = p;
 
-    func_002EF0D0(o, 0, sizeof(*o));
+    memset(o, 0, sizeof(*o));
     o->id = 0x20004;
     o->destroy = rcbgPSimDelete;
     o->update = rcbgPSimProc;
@@ -89,7 +93,7 @@ void rcbgPSimCreate(R2ObjA8 *o, S2Vt *model)
 
     p = rcbgModelGetPrimHeader(model, 0);
     while (p->type != -1) {
-        if (p->type < 4) {
+        if (p->type < OMD_G4) {
             n_edges += p->count * 3;
         } else {
             n_edges += p->count * 4;
@@ -102,7 +106,7 @@ void rcbgPSimCreate(R2ObjA8 *o, S2Vt *model)
     p = rcbgModelGetPrimHeader(model, 0);
     while (p->type != -1) {
         u8 *q = (u8 *)(p + 1);
-        if (p->type < 4) {
+        if (p->type < OMD_G4) {
             for (i = 0; i < p->count; i++) {
                 GuidePoly *poly = (GuidePoly *)q;
                 dst->a = poly->v[0];
@@ -138,7 +142,7 @@ void rcbgPSimCreate(R2ObjA8 *o, S2Vt *model)
     }
 
     dup = (s32 *)_rcAlloc(n_edges * 4, g_RcbgPSimSrcFileName, 0xAD);
-    func_002EF0D0(dup, 0, n_edges * 4);
+    memset(dup, 0, n_edges * 4);
     for (i = 0; i < n_edges - 1; i++) {
         for (j = i + 1; j < n_edges; j++) {
             if ((edges[j].a == edges[i].a || edges[j].a == edges[i].b) &&
@@ -194,10 +198,10 @@ void rcbgPSimCreateFromOMD(R2ObjA8 *o, sptr omd, float f) {
 }
 
 void rcbgPSimClearOMD(void *a) {
-    Q3Link *n = a;
+    R2ObjA8 *o = a;
 
-    if (n->link14 != 0) {
-        n->link14->link14 = 0;
+    if (o->model != 0) {
+        o->model->data = 0;
     }
 }
 
@@ -228,7 +232,7 @@ void rcbgPSimAddNail(R2ObjA8 *arg0, int which, s32 *indices, int count)
             rc_vec4_copy(&dst[i], &pos[indices[i]]);
         }
     }
-    func_002EEF1C(nail->indices, indices, count * 4);
+    memcpy(nail->indices, indices, count * 4);
     if (which != 0) {
         nail->anchor = arg0->anchors[1];
     } else {

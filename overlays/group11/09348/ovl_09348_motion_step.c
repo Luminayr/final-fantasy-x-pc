@@ -1,6 +1,7 @@
 #include "vu0.h"
 
 #include "ovl_resident.h"
+#include "p8_api.h"
 typedef struct {
     float velocity[4], acceleration[4];
     u16 spin[3];
@@ -13,7 +14,6 @@ typedef struct {
     float direction[4];
 } Model_09348;
 
-extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
 
 /* Add the acceleration to xyz while preserving the original w component. */
 #define ADD_ACCELERATION(velocity, accel) \
@@ -43,9 +43,9 @@ void debris_ballistic_spin_step(Motion_09348 *motion, Model_09348 *model, int ro
         motion->acceleration[1] = 4.0f;
         motion->acceleration[2] = vec[0] * -0.01f;
         motion->acceleration[3] = 0.0f;
-        motion->spin[0] = func_002EFD78() % 2049 - 1024;
-        motion->spin[1] = func_002EFD78() % 2049 - 1024;
-        motion->spin[2] = func_002EFD78() % 2049 - 1024;
+        motion->spin[0] = rand() % 2049 - 1024;
+        motion->spin[1] = rand() % 2049 - 1024;
+        motion->spin[2] = rand() % 2049 - 1024;
         motion->initialized = 1;
     }
     ADD_ACCELERATION(motion->velocity, motion->acceleration);

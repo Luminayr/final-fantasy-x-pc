@@ -1,26 +1,22 @@
+/* Effect 09536 (Bio Fury): the main task. When the motion, the particles, the fade of the screen and the tint of the
+ * last target are finished, the effect ends 4 frames later. */
 #include "p8_motion.h"
-#include "p8_types.h"
-/* 09536 task completion check (160 B). */
+#include "p8_api.h"
+#include "target_shade_pulse.h"
 
-typedef struct { char pad[0x30]; unsigned short flags; } Ovl09536ColorFade_0be0;
+extern P8Motion g_caster_motion_seq;
+extern struct P8PppMgr g_particle_mgr;
+extern u8 *g_ppp_packet_buf;
+extern int g_screen_fade_in_frames_left;
+extern TargetShadePulse *g_last_target_shade_pulse;
 
-extern P8Motion g_ovl_dat_4808;
-extern char g_ovl_mgr[];
-extern void *g_ovl_ptr_5c04;
-extern int g_ovl_w489c;
-extern Ovl09536ColorFade_0be0 *g_ovl_cfade_p;
-
-extern int effect_motion_seq_update(P8Motion *);
-extern int particle_mgr_update(void *, void *);
-extern void effect_task_terminate_after_delay(P8Task *);
-
-void bio_fury_main_task(P8Task *t)
+void bio_fury_main_task(P8Task *task)
 {
-    int r0 = effect_motion_seq_update(&g_ovl_dat_4808);
-    int r1 = particle_mgr_update(g_ovl_mgr, g_ovl_ptr_5c04);
+    int motion_done = effect_motion_seq_update(&g_caster_motion_seq);
+    int particles_done = particle_mgr_update(&g_particle_mgr, g_ppp_packet_buf);
 
-    if (r1 == 1 && r0 == 1 && g_ovl_w489c <= 0 && (g_ovl_cfade_p->flags & 0x8000)) {
-        t->arg.value = 3;
-        t->top->fn = effect_task_terminate_after_delay;
+    if (particles_done == 1 && motion_done == 1 && g_screen_fade_in_frames_left <= 0 && (g_last_target_shade_pulse->flags & 0x8000)) {
+        task->arg.value = 3;
+        task->top->fn = effect_task_terminate_after_delay;
     }
 }

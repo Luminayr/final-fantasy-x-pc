@@ -1,44 +1,27 @@
 #include "controller.h"
+#include "thors_hammer_steps.h"
 
-extern void thors_hammer_short_caster_task(ActorTask *);
-extern u8 g_sym_0ce8[];
+extern EgoTaskTag g_task_tag;
 
-extern void EgoTask_init(void *);
-extern void EgoTaskTag_push_back(void *);
-extern void g_fn_10990(void *);
+extern void thors_hammer_short_caster_task(EgoTaskCall *);
+extern void EgoChr_play_motion_thunk(void *);
+
+static __inline__ void ego_chr_play_motion_thunk(EgoChr *chr, int motion)
+{
+    struct { EgoChr *chr; int motion; } m;
+    m.chr = chr;
+    m.motion = motion;
+    EgoChr_play_motion_thunk(&m);
+}
 
 void thors_hammer_uw_caster_start(ActorController *controller, EgoChr *actor)
 {
-    union {
-        struct {
-            ActorController *object;
-            void (*callback)(ActorTask *);
-            ActorController *work;
-        } start;
-        struct {
-            void *parent;
-            ActorController *child;
-        } attach;
-        struct {
-            EgoChr *actor;
-            int id;
-        } animation;
-    } msg;
-
-    msg.start.object = controller;
-    msg.start.callback = thors_hammer_short_caster_task;
-    msg.start.work = controller;
-    EgoTask_init(&msg.start);
-
-    msg.attach.parent = g_sym_0ce8;
-    msg.attach.child = controller;
-    EgoTaskTag_push_back(&msg.attach);
+    ego_task_init(&controller->task, thors_hammer_short_caster_task, controller);
+    ego_task_push_back(&g_task_tag, &controller->task);
 
     controller->actor = actor;
-    msg.animation.actor = actor;
-    msg.animation.id = 188;
-    g_fn_10990(&msg.animation);
+    ego_chr_play_motion_thunk(actor, 188);
 
     controller->stateFrames = 0;
-    controller->state = 0;
+    controller->state = THOR_CASTER_IDLE;
 }

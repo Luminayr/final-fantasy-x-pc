@@ -1,42 +1,33 @@
-/* EE battle-effect overlay 09661: byte-exact C.
- * .text 0x01B00BC0..0x01B00D80.
- * Shared vector/matrix, particle scene, and timed callback helpers.
- */
+/* Effect 09661: the wait for the resources, one frame of the effect and three callbacks without work. */
 #include "timed_effect.h"
 #include "particle_runtime.h"
 
 #include "ovl_resident.h"
-extern int D_01B005B0;
-extern int D_01B005B4;
-extern int D_01B005B8;
-extern u8 *D_01B005C0;
-extern int D_01B005C4;
-extern HeapMgr D_01B005D0;
-extern int D_01B00784;
-extern TtRing D_01B00788;
-extern char D_01B01588[];
-extern char D_01B01598[];
+#include "ovl_globals.h"
+#include "p8_api.h"
+extern int g_cue_done;
+extern int g_ready_sent;
+extern int g_motion_ready;
+extern u8 *g_ppp_packet_buf;
+extern int g_effect_id;
+extern HeapMgr g_particle_heap_mgr;
+extern int g_effect_frame;
+extern TtRing g_tt_scene;
+extern char g_msg_s0_time[];
+extern char g_msg_effect_terminate_time[];
 
-extern u8 g_pppCameraMatrix[];
-extern u8 g_pppScreenMatrix[];
-extern void *g_pppPacketPtr;
+extern u8 *g_pppPacketPtr;
 
-int func_01B011C0(char *fmt, ...);
-int func_01B01218(char *fmt, ...);
-void func_01B01258(int a, int b);
-int timed_effect_ring_update(TtRing *r);
-int timed_effect_ring_end(TtRing *r);
-
-int func_01B00BC0(void)
+int effect_callback08_stub(void)
 {
     return 1;
 }
 
 #define SHARED_FN timed_effect_ready_poll
-#define SHARED_S1 D_01B005B0
-#define SHARED_S2 D_01B005B4
-#define SHARED_S3 D_01B005C4
-#define SHARED_S4 D_01B005B8
+#define SHARED_S1 g_cue_done
+#define SHARED_S2 g_ready_sent
+#define SHARED_S3 g_effect_id
+#define SHARED_S4 g_motion_ready
 #include "shared/func_01B010A0_09299.inc.c"
 #undef SHARED_FN
 #undef SHARED_S1
@@ -45,19 +36,19 @@ int func_01B00BC0(void)
 #undef SHARED_S4
 
 #define SHARED_FN timed_effect_atel_main_update
-#define SHARED_S1 D_01B005B8
-#define SHARED_S2 D_01B005D0
-#define SHARED_S3 D_01B005C0
-#define SHARED_S4 func_01B01258
-#define SHARED_S5 func_01B01218
-#define SHARED_S6 D_01B01588
-#define SHARED_S7 D_01B00788
+#define SHARED_S1 g_motion_ready
+#define SHARED_S2 g_particle_heap_mgr
+#define SHARED_S3 g_ppp_packet_buf
+#define SHARED_S4 effect_debug_screen_locate
+#define SHARED_S5 effect_debug_screen_print
+#define SHARED_S6 g_msg_s0_time
+#define SHARED_S7 g_tt_scene
 #define SHARED_S8 timed_effect_ring_update
 #define SHARED_S9 timed_effect_ring_end
-#define SHARED_S10 func_01B011C0
-#define SHARED_S11 D_01B01598
-#define SHARED_S12 D_01B00784
-#define SHARED_S13 D_01B005C4
+#define SHARED_S10 effect_debug_log
+#define SHARED_S11 g_msg_effect_terminate_time
+#define SHARED_S12 g_effect_frame
+#define SHARED_S13 g_effect_id
 #include "shared/func_01B00990_09337.inc.c"
 #undef SHARED_FN
 #undef SHARED_S1
@@ -74,12 +65,12 @@ int func_01B00BC0(void)
 #undef SHARED_S12
 #undef SHARED_S13
 
-int func_01B00D70(void)
+int effect_callback3c_stub(void)
 {
     return 1;
 }
 
-int func_01B00D78(void)
+int effect_optional_callbacks_stub(void)
 {
     return 1;
 }

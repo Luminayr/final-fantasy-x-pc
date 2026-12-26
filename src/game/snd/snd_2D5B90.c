@@ -1,5 +1,8 @@
 /* tu_339 0x2d5b90-0x2d6808: low; ~Snd (config/tu_map.tsv) */
-/* DEBT(NAME): module and names guessed: event flag pairs (cur,pend) (see w10.h). */
+/* Central state of the game's sound layer. Once per V sync it sends the queued commands to the sound driver on the
+ * IOP and refreshes the busy flags of the voice, shout and data transfers, which other code polls before it goes on.
+ * It also remembers the current music and the sound mode and type settings, and has a queue that clears music or
+ * stops a sound effect after a number of frames. */
 #include "common.h"
 #include "ffx/platform_cd.h"
 #include "ffx/op_trail.h"
@@ -69,15 +72,15 @@ void SndSepLock(s32 on) {
     g_SndSepLockFlag = on != 0;
 }
 
-extern s8 D_005661F4;
+extern s8 g_HddMode;
 extern u8 g_SndHddEioHandledFlag;
 int TkCdReadSync(int v);
 void set_hdd_err(s8 v);
 int SndIopEioErrorStatus(void);
 void SndSeqIopCommandSendMain(void) {
     SqsIopCommandSend();
-    if (g_SndHddEioHandledFlag == 0 && D_005661F4 != 0 && SndIopEioErrorStatus() != 0 && TkCdReadSync(1) == 0) {
-        D_005661F4 = 0;
+    if (g_SndHddEioHandledFlag == 0 && g_HddMode != 0 && SndIopEioErrorStatus() != 0 && TkCdReadSync(1) == 0) {
+        g_HddMode = 0;
         g_SndHddEioHandledFlag = 1;
         TkRefreshHDDMode();
         set_hdd_err(1);
@@ -111,8 +114,8 @@ s32 SndGetDataSendingFlag(void) {
     return g_SndDataSendingFlag;
 }
 
-s32 func_002D5E98(void) {
-    return D_0078BA1C;
+s32 SndGetStandbyBusy(void) {
+    return g_SndStandbyBusy;
 }
 
 s32 SndSyncStandby(s32 wait) {
@@ -141,7 +144,7 @@ s32 SndSqsVagStreamingPlayState(void) {
 void SndSetStraightStreamDigitalMode(int a) {
     SqsStraightStreamingDigitalModeSet(a);
     g_SndStandbyState.pend |= 1;
-    D_0078BA1C |= g_SndStandbyState.pend;
+    g_SndStandbyBusy |= g_SndStandbyState.pend;
 }
 
 void SndSetSoundMode(s32 mode) {
@@ -172,58 +175,55 @@ void SndClearMusicClearQue(void) {
 
     g_SndClearQueueCount = 0;
     for (i = 0; i < 17; i++) {
-        g_SndClearQueue[i].val = 0;
-        g_SndClearQueue[i].id = 0;
+        g_SndClearQueue[i].frames = 0;
+        g_SndClearQueue[i].music = 0;
     }
 }
 
-void SndPushMusicClearQue(s32 id, s32 val) {
-    W10Cmd *e = &g_SndClearQueue[g_SndClearQueueCount];
+void SndPushMusicClearQue(s32 music, s32 frames) {
+    SndClearQueEntry *e = &g_SndClearQueue[g_SndClearQueueCount];
 
     g_SndClearQueueCount++;
-    e->id = id;
-    e->val = val + 2;
+    e->music = music;
+    e->frames = frames + 2;
 }
 
-void SndPushSepClearQue(int arg, int value)
+void SndPushSepClearQue(int sep, int frames)
 {
     int index = g_SndClearQueueCount;
-    W10Cmd *entry = &g_SndClearQueue[index];
 
-    value += 2;
-
-    g_SndClearQueue[index].arg = arg;
-    entry->id = -1;
-    entry->val = value;
-    g_SndClearQueueCount = index + 1;
+    g_SndClearQueue[index].music = -1;
+    g_SndClearQueue[index].sep = sep;
+    g_SndClearQueue[index].frames = frames + 2;
+    g_SndClearQueueCount++;
 }
 
 void SndExecMusicClearQue(s32 a, s32 b) {
-    W10Cmd *e;
+    SndClearQueEntry *e;
     s32 i;
     s32 n;
     s32 j;
-    W10Cmd *p;
-    W10Cmd *q;
+    SndClearQueEntry *p;
+    SndClearQueEntry *q;
 
     e = g_SndClearQueue;
     for (i = 0; i < g_SndClearQueueCount; i++, e++) {
         if (a == 0) {
-            if (e->id == b) {
-                e->val = 0;
+            if (e->music == b) {
+                e->frames = 0;
             }
         }
         if (a == -1) {
-            if (e->arg == b) {
-                e->val = 0;
+            if (e->sep == b) {
+                e->frames = 0;
             }
         }
-        if (e->val > 0) {
-            if (--e->val <= 0) {
-                if (e->id < 0) {
-                    SndSepStop(e->arg);
+        if (e->frames > 0) {
+            if (--e->frames <= 0) {
+                if (e->music < 0) {
+                    SndSepStop(e->sep);
                 } else {
-                    SndMusicClear(e->id);
+                    SndMusicClear(e->music);
                 }
             }
         }
@@ -231,7 +231,7 @@ void SndExecMusicClearQue(s32 a, s32 b) {
     n = g_SndClearQueueCount;
     e = g_SndClearQueue;
     for (i = 0; i < n; i++) {
-        if (e->val <= 0) {
+        if (e->frames <= 0) {
             p = e;
             q = e + 1;
             for (j = i + 1; j < n; j++, p++, q++) {
@@ -358,7 +358,7 @@ s32 SndIsReadShoutVoiceStatus(void) {
 s32 SndReportStandbyStatus(int wait) {
     s32 v = SqsReportStandbyStatus(wait);
 
-    D_0078BA1C |= v;
+    g_SndStandbyBusy |= v;
     g_SndStandbyState.pend |= v;
     return v;
 }
@@ -368,7 +368,7 @@ void SndStatusUpdate(void)
     s32 s2 = SndSqsVagStreamingPlayState();
     s32 s0 = SndSqsShoutStreamingPlayState();
 
-    D_0078BA1C |= SndSyncStandby(0);
+    g_SndStandbyBusy |= SndSyncStandby(0);
     g_SndShoutStreamBusy |= s0;
     g_SndVagStreamBusy |= s2;
     g_SndStreamBusyFlags |= g_SndVagStreamBusy | g_SndShoutStreamBusy;
@@ -378,7 +378,7 @@ void SndStatusUpdate(void)
 void TkSndUpdateMain(void) {
     if (TkGetSoundSyncVFlag()) {
         SndSqsIopFrame();
-        D_0078BA1C = 0;
+        g_SndStandbyBusy = 0;
         g_SndShoutStreamBusy = 0;
         g_SndVagStreamBusy = 0;
         g_SndStreamBusyFlags = 0;
@@ -415,7 +415,7 @@ s32 TkSndUpdateIfSyncVChanged(s32 a) {
 }
 
 s32 TkSndIsRead(void) {
-    s32 x = D_0078BA1C | g_SndDataSendingFlag;
+    s32 x = g_SndStandbyBusy | g_SndDataSendingFlag;
     s32 y = g_SndStandbyVoiceFlag | g_SndStreamBusyFlags;
     s32 r = (x | y) != 0;
 
@@ -425,7 +425,7 @@ s32 TkSndIsRead(void) {
 
 int SndIsReadStatus(void)
 {
-    return ((D_0078BA1C | g_SndDataSendingFlag) | (g_SndStandbyVoiceFlag | g_SndStreamBusyFlags)) != 0;
+    return ((g_SndStandbyBusy | g_SndDataSendingFlag) | (g_SndStandbyVoiceFlag | g_SndStreamBusyFlags)) != 0;
 }
 
 s32 SndIsReadStatus_thunk(void) {
@@ -437,7 +437,7 @@ s32 TkSndIsRead_thunk(void) {
 }
 
 s32 TkSndReportStatus(void) {
-    return D_0078BA1C != 0;
+    return g_SndStandbyBusy != 0;
 }
 
 s32 TkSndIsReadVoice(void) {

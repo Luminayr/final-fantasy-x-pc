@@ -1,13 +1,15 @@
 #ifndef FFX_Q4_H
 #define FFX_Q4_H
 
+/* The tables of the battle that are read from files, with the records for sounds and magic effects, and functions of
+ * battle, chr and op. */
+
 #include "common.h"
 #include "ffx/chr_shade.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 
-/* q4 area: globals and records first seen in chunks c_1A8850..c_1EC020 */
 extern u8 g_MsVectorBuildDateString[];
 extern s32 g_BtlComBufCount;
 extern u8 g_BtlMoveTarget[];
@@ -18,10 +20,10 @@ extern s32 g_WeaponNameTableSize;
 extern ExcelTable *g_WeaponNameTable; /* weapon-name text table (MsWeaponNameRead) */
 extern s32 g_SepTransCount;
 extern s32 g_BtlMemCheck;
+/* Address of the reserved block. An integer in the original: MsMemCheckSum matches only with a signed integer (12 off with any
+   pointer type or u32, 19 as a struct or an array with g_BtlMemCheck). */
 extern sptr g_BtlMemCheckBuf;
 extern void *g_BtlRegMotion;
-extern struct Q4Node *g_Sep3dList;
-extern u8 g_MsSEP3DNodeTable[];
 extern s8 g_BtlRegMotionFlag;
 extern s8 g_BtlBattleType;
 extern u8 g_BtlCheckPartyPos;
@@ -47,7 +49,20 @@ typedef struct BattleExcelFile {
 } BattleExcelFile;
 extern BattleExcelFile g_BtlMenuText[17];
 extern struct BattleNumberEvent *g_BtlNumbers;
-typedef struct Q4Node { u8 b0; u8 b1; u8 b2; u8 b3; s16 h4; s16 h6; s32 key; struct Q4Node *next; float pos[4]; } Q4Node; /* pos: DEBT(TYPE) length guessed (MsSEP3Dprocess) */ /* DEBT(NAME): list at g_Sep3dList */
+/* Playing 3D sound effect (MsSEP3Dregist). MsSEP3Dprocess follows its source and frees it when the sound has ended. */
+typedef struct Sep3dNode {
+    u8 used;
+    u8 posMode;     /* mode of MsSEP3DPos if the sound follows the character, else 0 */
+    u8 chrId;
+    u8 delay;       /* calls of MsSEP3Dprocess to skip before the first check */
+    s16 fadeFrames; /* length of the fade-out, 0 for none */
+    s16 fadeLeft;
+    s32 key;        /* sound handle */
+    struct Sep3dNode *next;
+    float pos[4];
+} Sep3dNode;
+extern Sep3dNode *g_Sep3dList;
+extern Sep3dNode g_MsSEP3DNodeTable[16];
 
 
 typedef struct BattleSoundTransfer {
@@ -103,7 +118,7 @@ int MsSetChrWeak(int a, int b);
 s32 MsCameraGet(s32 a, s32 b, s32 c);
 void Ch_SetPos(Chr *chr, float x, float z);
 void op_et_bindeff_off_signal(Chr *chr);
-int op_et_eff(struct Oef2Hdr *a, int b, int c, int d);
+int op_et_eff(struct Oef2Hdr *effect, int table, int entry, int effectKey);
 void Ch_SetPos3(Chr *chr, float x, float y, float z);
 BtlChr *MsGetWeaponSpecial(int kind, int flag);
 extern float g_BtlGround;
@@ -116,7 +131,6 @@ float MsGetChrCamWidth(int id);
 float MsGetChrCamHeight(int id);
 float MsGetChrBtlPosHeight2(int id);
 
-/* Data used by the newly recovered script/debug helpers. */
 extern char g_MsWeaponNameMemLabel[];
 
 #endif

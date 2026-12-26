@@ -1,35 +1,28 @@
+/* Starts particles at joints of the caster. The includer defines EMIT_JOINT, the function; PARTICLE_SCENE, the type
+ * of the scene; JOINT_COUNT, one joint or two; ANIMATION_ID, the shape. With LOWERED_ORIGIN the way to the origin of
+ * the scene ends 20 less in y and is bent. */
 #include "model_particle_scene.h"
 #include "animated_particle_slot.h"
 #include "vu0.h"
 #include "vu0_overlay.h"
+#include "p8_math.h"
 
 #define COPY_VEC(dst, src) { MMI_COPY_VEC_A3(dst, src); }
 
-static inline void wrap_angle(float *dst, float delta)
-{
-    float a = *dst + delta;
-    if (a > 3.1415927f) {
-        a -= 6.2831855f;
-    } else if (a < -3.1415927f) {
-        a += 6.2831855f;
-    }
-    *dst = a;
-}
+extern PARTICLE_SCENE *g_scene_work;
+extern P8PppMgr g_particle_mgr[];
 
-extern PARTICLE_SCENE *EFFECT;
-extern P8PppMgr RESOURCES[];
-
-extern ShapeAnimation **GET_ANIMATION(P8PppMgr *a0, s32 a1);
-extern float GET_HEIGHT(s32 a0);
-extern void GET_JOINT(s32 a0, s32 a1, s32 a2, float *a3);
+extern ShapeAnimation **particle_mgr_get_shape_anim(P8PppMgr *a0, s32 a1);
+extern float effect_target_get_ground_y(s32 a0);
+extern void effect_target_get_bone_pos(int idx, int bone, void *offset, void *out);
 extern void sceVu0UnitMatrix(float (*m)[4]);
-extern void ROTATE_MATRIX(float (*m)[4], float *v);
+extern void mtx_rot_zxy(float (*m)[4], float *v);
 extern void sceVu0RotMatrixX(float (*dst)[4], float (*src)[4], float a0);
 extern void sceVu0RotMatrixY(float (*dst)[4], float (*src)[4], float a0);
 extern void sceVu0MulMatrix(float (*dst)[4], float (*a1)[4], float (*a2)[4]);
 extern void sceVu0ApplyMatrix(float *dst, float (*m)[4], float *src);
-extern AnimatedParticleSlot *ALLOC_SLOT(void);
-extern void PLAY_SHAPE(ShapePlayer *, ShapeAnimation *);
+extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
+extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 extern float op_random(float a0);
 
 void EMIT_JOINT(void)
@@ -40,15 +33,15 @@ void EMIT_JOINT(void)
     float delta[4];
     float offset[4];
     float points[2][4];
-    PARTICLE_SCENE *scene = EFFECT;
+    PARTICLE_SCENE *scene = g_scene_work;
     Emitter *emitter = &scene->emitter;
     ShapeAnimation *animation;
     float heightLimit;
     float (*point)[4];
     s32 i;
 
-    GET_JOINT(-1, 0x11, 0, joint11);
-    GET_JOINT(-1, 0x37, 0, joint37);
+    effect_target_get_bone_pos(-1, 0x11, 0, joint11);
+    effect_target_get_bone_pos(-1, 0x37, 0, joint37);
 
     OVL_SUB_XYZ_SRC_FIRST(delta, joint11, joint37);
 
@@ -56,7 +49,7 @@ void EMIT_JOINT(void)
 
     emitter->position[1] -= 3.0f;
     sceVu0UnitMatrix(emitter->matrix);
-    ROTATE_MATRIX(emitter->matrix, emitter->rotation);
+    mtx_rot_zxy(emitter->matrix, emitter->rotation);
     emitter->matrix[3][2] = -100.0f;
     wrap_angle(&emitter->orbitAngle, 0.0017453293f);
 
@@ -73,21 +66,21 @@ void EMIT_JOINT(void)
 
     VU0_ADD_XYZ_INPLACE(emitter->position, offset);
 
-    animation = *GET_ANIMATION(RESOURCES, ANIMATION_ID);
-    heightLimit = GET_HEIGHT(-1) - 1.0f;
-    GET_JOINT(-1, 0x92, 0, points[0]);
-    GET_JOINT(-1, 0xA3, 0, points[1]);
+    animation = *particle_mgr_get_shape_anim(g_particle_mgr, ANIMATION_ID);
+    heightLimit = effect_target_get_ground_y(-1) - 1.0f;
+    effect_target_get_bone_pos(-1, 0x92, 0, points[0]);
+    effect_target_get_bone_pos(-1, 0xA3, 0, points[1]);
 
     offset[0] = 0.0f;
     offset[1] = 0.0f;
     offset[3] = 1.0f;
     point = points;
     for (i = 0; i < JOINT_COUNT; point++, i++) {
-        AnimatedParticleSlot *p = ALLOC_SLOT();
+        AnimatedParticleSlot *p = animated_particle_pool_alloc();
         if (p == 0) {
             break;
         }
-        PLAY_SHAPE(&p->animation, animation);
+        shape_player_init(&p->animation, animation);
         sceVu0UnitMatrix(matrix);
         sceVu0RotMatrixY(matrix, matrix, op_random(3.1415927f));
         offset[2] = op_random(10.0f);
@@ -119,7 +112,7 @@ void EMIT_JOINT(void)
     emitter->countdown--;
     if (emitter->countdown == 0) {
         s32 duration = 30;
-        emitter->phase = 1;
+        emitter->phase = HELLFIRE_SLAB_THROWN;
         emitter->countdown = duration;
         delta[0] = (scene->origin[0] - emitter->position[0]) / 29.0f;
 #ifdef LOWERED_ORIGIN

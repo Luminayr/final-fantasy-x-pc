@@ -1,48 +1,34 @@
 #include "p8_types.h"
 #include "shape_particle.h"
-#include "ovl_vec.h"
 #include "ovl_resident.h"
+#include "p8_api.h"
+#include "scene.h"
 /* 09286 projectile/particle update task (528 B). */
 
-typedef struct {
-    Vec4 v00;
-    Vec4 v10;
-    float f20;
-    int w24;
-    int w28;
-} Ovl09286State_0c78;
-
-extern Ovl09286State_0c78 g_ovl_state;
-extern P8PObj g_ovl_ctx;
+extern ThrownItemArc g_thrown_item_arc;
+extern P8PObj g_particles;
 extern u8 g_ovl_mgr[];
 
-extern void effect_get_caster_bone_pos_indexed(int, void *);
 extern void sceVu0InterVectorXYZ(void *, void *, void *, float);
-extern float bezier_eval_quad(float, float, float, float);
-extern void particle_mgr_free(void *, void *);
-extern int effect_task_free(void *);
-extern ShapeParticle *simple_particle_pool_alloc(void);
-extern int *particle_mgr_get_shape_anim(void *, int);
-extern void shape_player_init(void *, int);
 
-void thrown_item_arc_spark_task(void *arg0)
+void thrown_item_arc_spark_task(P8Task *arg0)
 {
-    Ovl09286State_0c78 *st = &g_ovl_state;
+    ThrownItemArc *st = &g_thrown_item_arc;
     P8PObj *ctx;
     int i;
 
-    if (st->w24 > 0) {
-        if (--st->w24 > 0) {
+    if (st->delay > 0) {
+        if (--st->delay > 0) {
             return;
         }
-        effect_get_caster_bone_pos_indexed(st->w28, &st->v10);
+        effect_get_caster_bone_pos_indexed(st->casterId, st->startPos.f);
     }
 
-    ctx = &g_ovl_ctx;
-    sceVu0InterVectorXYZ(&ctx->trans.v.x, &st->v00, &st->v10, st->f20);
-    ctx->trans.v.y -= bezier_eval_quad(0.0f, 30.0f, 0.0f, st->f20);
-    st->f20 += 0.05f;
-    if (st->f20 >= 1.0f) {
+    ctx = &g_particles;
+    sceVu0InterVectorXYZ(&ctx->trans.v.x, st->targetPos.f, st->startPos.f, st->progress);
+    ctx->trans.v.y -= bezier_eval_quad(0.0f, 30.0f, 0.0f, st->progress);
+    st->progress += 0.05f;
+    if (st->progress >= 1.0f) {
         particle_mgr_free(g_ovl_mgr, ctx);
         effect_task_free(arg0);
     } else {

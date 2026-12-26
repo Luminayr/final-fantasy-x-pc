@@ -1,43 +1,40 @@
 #include "particle_step.h"
 #include "particle_runtime.h"
 #include "ovl_resident.h"
+#include "particle_slot_pose.h"
 #include "ovl_globals.h"
+#include "p8_api.h"
 typedef float sceVu0FMATRIX[4][4];
 typedef float sceVu0FVECTOR[4];
 
-extern float D_01B0079C;
-extern HeapMgr D_01B007E0;
-extern void *D_01B00920;
-extern int D_01B00928;
+extern float g_hit_part_scale;
+extern HeapMgr g_particle_heap_mgr;
+extern struct Chr *g_target_chr;
+extern int g_stone_inflicted;
 
+extern void effect_debug_draw_matrix_axes(void *, float);
 
-extern void mtx_make_scale_uniform(void *, float);
-extern void func_01B02A78(void *, float);
-
-int blaster_beam_part_update(Slot80 *arg)
+int blaster_hit_part_update(Slot80 *part)
 {
-    sceVu0FMATRIX m0;
-    sceVu0FMATRIX m1;
-    sceVu0FVECTOR v;
+    sceVu0FMATRIX worldMatrix;
+    sceVu0FMATRIX scaleMatrix;
+    sceVu0FVECTOR hitPos;
 
-    if (D_01B00928 == 0) {
+    if (g_stone_inflicted == 0) {
         return 0;
     }
-    arg->pose.scale[0] = D_01B0079C;
-    arg->pose.scale[1] = D_01B0079C;
-    arg->pose.scale[2] = D_01B0079C;
-    arg->pose.scale[3] = 1.0f;
-    Ch_GetRootGlobalMatrix(D_01B00920, m0);
-    mtx_make_scale_uniform(m1, 1000.0f);
-    sceVu0MulMatrix(m0, m0, m1);
-    Ch_OptposGet(D_01B00920, 0x10, v);
-    sceVu0CopyVector(m0[3], v);
-    func_01B02A78(m0, 10.0f);
-    mtx_make_scale_uniform(m1, D_01B0079C);
-    sceVu0MulMatrix(m0, m0, m1);
-    sceVu0CopyMatrix(g_pppWorldMatrix, m0);
+    SetPartScale(part, g_hit_part_scale);
+    Ch_GetRootGlobalMatrix(g_target_chr, worldMatrix);
+    mtx_make_scale_uniform(scaleMatrix, 1000.0f);
+    sceVu0MulMatrix(worldMatrix, worldMatrix, scaleMatrix);
+    Ch_OptposGet(g_target_chr, 0x10, hitPos);
+    sceVu0CopyVector(worldMatrix[3], hitPos);
+    effect_debug_draw_matrix_axes(worldMatrix, 10.0f);
+    mtx_make_scale_uniform(scaleMatrix, g_hit_part_scale);
+    sceVu0MulMatrix(worldMatrix, worldMatrix, scaleMatrix);
+    sceVu0CopyMatrix(g_pppWorldMatrix, worldMatrix);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    SelectParticleHeap(&D_01B007E0);
-    return _pppRunPart(arg, PARTICLE_STEP_CALLBACKS) == 0;
+    SelectParticleHeap(&g_particle_heap_mgr);
+    return _pppRunPart(part, PARTICLE_STEP_CALLBACKS) == 0;
 }

@@ -17,10 +17,32 @@ typedef struct {
     u8 pad44[0x0C];
 } SceneTranslation;
 
+/* The point moves with `mat` from now on. */
+static __inline__ void scene_translation_set_source(SceneTranslation *point, EgoStdMat *mat)
+{
+    point->source = (ComponentTransformNode *)mat;
+}
+
 typedef struct {
     SceneTranslation *object;
     EgoNode *parent;
     ComponentTransformNode *source;
 } SceneTranslationInit;
+
+/* Position of another point under a matrix (EgoRtPos). */
+typedef struct EgoRtPos {
+    EgoVec node;                /* node.v is the output world position at +0x20. */
+    EgoVec *local;              /* 0x30 */
+    EgoStdMat *source;          /* 0x34 */
+    u8 pad38[8];
+} EgoRtPos;
+
+typedef struct EgoRtPosInit {
+    EgoRtPos *object;
+    EgoNode *parent;
+    EgoVec *local;
+    EgoStdMat *source;
+} EgoRtPosInit;
+
 
 #endif

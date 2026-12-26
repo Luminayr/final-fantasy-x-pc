@@ -1,30 +1,31 @@
+/* Effect 09654 (Zanmato, short): keeps the picture of the slash in front of the camera, turned by about 50 degrees. */
 #include "common.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
 
-void zanmato_screen_slash_diag_sync_cam(u8 *a0)
+void zanmato_screen_slash_diag_sync_cam(P8PObj *particle)
 {
-    u8 m0[0x40];
-    u8 m1[0x40];
-    float v[4];
-    u8 *p80 = a0 + 0x80;
-    float s;
+    float screen_mtx[4][4];
+    float matrix[4][4];         /* the camera, then the turn of the slash */
+    float offset[4];
+    P8Vec *basis = particle->basis.mtx;
+    float scale;
 
-    effect_copy_screen_camera_mtx(m0, m1);
-    sceVu0InversMatrix(p80, m1);
-    v[0] = 0.0f;
-    v[1] = 0.0f;
-    v[2] = 5.0f;
-    v[3] = 1.0f;
-    sceVu0ApplyMatrix(a0 + 0xD0, p80, v);
-    *(float *)(a0 + 0xDC) = 1.0f;
-    sceVu0UnitMatrix(m1);
-    sceVu0RotMatrixZ(m1, m1, 0.8796459436416626f);
-    sceVu0MulMatrix(p80, p80, m1);
-    s = effect_camera_get_depth_scale() * 0.0018f;
-    *(float *)(a0 + 0x6C) = s;
-    *(float *)(a0 + 0x68) = s;
-    *(float *)(a0 + 0x64) = s;
-    *(float *)(a0 + 0x60) = s;
+    effect_copy_screen_camera_mtx(screen_mtx, matrix);
+    sceVu0InversMatrix(basis, matrix);
+    offset[0] = 0.0f;
+    offset[1] = 0.0f;
+    offset[2] = 5.0f;
+    offset[3] = 1.0f;
+    sceVu0ApplyMatrix(particle->trans.f, basis, offset);
+    particle->trans.v.w = 1.0f;
+    sceVu0UnitMatrix(matrix);
+    sceVu0RotMatrixZ(matrix, matrix, 0.8796459436416626f);
+    sceVu0MulMatrix(basis, basis, matrix);
+    scale = effect_camera_get_depth_scale() * 0.0018f;
+    particle->scale.v.w = scale;
+    particle->scale.v.z = scale;
+    particle->scale.v.y = scale;
+    particle->scale.v.x = scale;
 }

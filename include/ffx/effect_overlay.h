@@ -1,6 +1,8 @@
 #ifndef FFX_EFFECT_OVERLAY_H
 #define FFX_EFFECT_OVERLAY_H
 
+/* Head of a battle effect overlay: its script and its entry functions. */
+
 #include "common.h"
 
 /* ATEL event script of the effect, not the EffectScript VM of overlays/effect_script.h.
@@ -17,6 +19,7 @@ typedef struct BattleEffectScript {
 typedef union BattleEffectEntry {
     int (*withResult)(void);
     void (*withoutResult)(void);
+    void (*withEffectId)(int effectId); /* +0x20, called by MsEffectForceFree */
 } BattleEffectEntry;
 
 /* Names describe the call sites in Sg_Main. Either phase can advance a scene. */
@@ -29,7 +32,7 @@ enum BattleEffectPhase {
  * after loading. Only Opus images continue with OpusPoolCallbacks. */
 typedef struct BattleEffectOverlay {
     int (*start)(int effectId);
-    int (*release)(int); /* DEBT(TYPE): event cleanup needs the int return convention, but ignores the result. */
+    int (*release)(int); /* no caller uses the result; opus_ovl_shutdown leaves it unset */
     BattleEffectEntry callback08;
     void (*beforeCamera)(int);
     void (*drawPass)(int);

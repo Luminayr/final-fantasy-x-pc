@@ -1,14 +1,7 @@
-#include "common.h"
-
-typedef struct {
-    u8 pad00[0x10];
-    s8 b10;
-    s8 b11;
-} Struct4990;
+#include "ffx/op_runtime.h"
 
 extern int g_OpuKind1EffectKey;
-extern int D_0054D5EC;
-extern Struct4990 g_OpRuntimeState;
+extern void *g_OpusOverlayPool;
 
 extern int MsGetEff2Chr(int);
 extern float MsGetChrBtlDir(int);
@@ -17,16 +10,16 @@ extern void func_0206C3B8(int);
 
 void opus_ovl_shutdown_restore_chr_dir(void)
 {
-    volatile int unused; /* DEBT(FAKE): volatile keeps unused stack slot */
+    u8 unused[4]; /* DEBT(PADDING): preserves unused 4-byte stack slot */
     int chr;
-    Struct4990 *p;
+    OpRuntimeState *p;
 
     chr = MsGetEff2Chr(g_OpuKind1EffectKey);
     MsSetChrDirF(chr, MsGetChrBtlDir(chr));
-    D_0054D5EC = 0;
+    g_OpusOverlayPool = 0;
     p = &g_OpRuntimeState;
     p->b11 = 0;
-    if (p->b10 != 0) {
+    if (p->debugMode != 0) {
         func_0206C3B8(1);
         func_0206C3B8(2);
         func_0206C3B8(0x8003);

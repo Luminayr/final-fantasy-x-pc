@@ -1,38 +1,40 @@
-/* Overlay 09559: rank 141 debug error display and pause loop (0x01B01768..0x01B019A8). */
+/* The same in 5 overlays (units.json lists them), here for 09559 (Delta Attack): debug aids. An error stops the game
+ * and shows its name with file and line until square is held and triangle pressed. Square also pauses the effect;
+ * then triangle goes on by one frame. */
 #include "common.h"
+#include "ffx/int64.h"
 
 #include "ovl_resident.h"
 typedef struct DBuff {
     u8 pad0[0x100];
-    unsigned long long clear0;
+    u64 clear0;
     u8 pad108[0xE8];
-    unsigned long long clear1;
+    u64 clear1;
     u8 pad1F8[0x38];
 } DBuff;
 
-extern char *D_01B00048[];
-extern int D_01B000DC;
-extern char D_01B0B450[];
-extern char D_01B0B460[];
-extern char D_01B0B478[];
-extern char D_01B0B488[];
-extern char D_01B0B498[];
+extern char *g_error_status_names[];
+extern int g_debug_paused;
+extern char g_msg_ka_error_trap[];
+extern char g_msg_error_status[];
+extern char g_msg_file[];
+extern char g_msg_line[];
+extern char g_msg_exit_shikaku_sankaku[];
 
 void sceGsSetDefDBuff(DBuff *, short, short, short, short, short, short);
 void func_002B42E0(int);
 void op_num_xy_set(int, int);
-void op_num(const char *, ...);
-int func_002F0008(char *, const char *, ...);
+int sprintf(char *, const char *, ...);
 void func_002B4340(void);
 int TkSyncV(int);
 int sceGsSwapDBuff(DBuff *, int);
 void effect_controller_poll_history(void);
-int func_01B023D8(int);
-int func_01B02408(int);
+u16 scene_pad_get_held(int);
+u16 scene_pad_get_trigger(int);
 u16 TkGetControlerTrigHist(int, int, int);
 u16 TkGetControlerReptHist(int, int, int);
 
-void effect_debug_error_screen(int a0, int a1, int a2) {
+void effect_debug_error_screen(int error, const char *file, int line) {
     DBuff db;
     char str[256];
     int frame = 0;
@@ -42,38 +44,38 @@ void effect_debug_error_screen(int a0, int a1, int a2) {
     db.clear0 = 0x3F80000080000000ULL;
 
     while (1) {
-        func_002DA610(0, 0);
+        sceGsSyncPath(0, 0);
         TkSyncV(1);
         FlushCache(0);
         sceGsSwapDBuff(&db, frame);
         frame ^= 1;
         effect_controller_poll_history();
-        if ((func_01B023D8(0) & 0x80) && (func_01B02408(0) & 0x10)) {
+        if ((scene_pad_get_held(0) & 0x80) && (scene_pad_get_trigger(0) & 0x10)) {
             break;
         }
         func_002B42E0(1);
         op_num_xy_set(2, 2);
-        op_num(D_01B0B450);
+        op_num(g_msg_ka_error_trap);
         op_num_xy_set(2, 4);
-        func_002F0008(str, D_01B0B460, D_01B00048[a0]);
+        sprintf(str, g_msg_error_status, g_error_status_names[error]);
         op_num(str);
         op_num_xy_set(2, 6);
-        func_002F0008(str, D_01B0B478, a1);
+        sprintf(str, g_msg_file, file);
         op_num(str);
-        op_num(D_01B0B488, a2);
-        op_num(D_01B0B498);
+        op_num(g_msg_line, line);
+        op_num(g_msg_exit_shikaku_sankaku);
         func_002B4340();
     }
 }
 
 void effect_debug_pause_step(void) {
-    if (func_01B02408(0) & 0x80) {
-        D_01B000DC = !D_01B000DC;
+    if (scene_pad_get_trigger(0) & 0x80) {
+        g_debug_paused = !g_debug_paused;
     }
-    while (D_01B000DC != 0 && !(TkGetControlerReptHist(0, 0, 0) & 0x10)) {
+    while (g_debug_paused != 0 && !(TkGetControlerReptHist(0, 0, 0) & 0x10)) {
         TkSyncV(1);
         if (TkGetControlerTrigHist(0, 0, 0) & 0x80) {
-            D_01B000DC = 0;
+            g_debug_paused = 0;
         }
     }
 }

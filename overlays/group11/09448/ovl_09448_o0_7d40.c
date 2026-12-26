@@ -1,4 +1,5 @@
-/* Shared P6 -O0 helper: light fade cleanup (hash 56790d, 172B). */
+/* Effect 09448 (Freedom and others): takes the light object of the battle map (EgoBgVal) out and sets the kept
+ * colours of the background and the fog again. Compiled without optimization. */
 #include "p6_overlay.h"
 #include "model_light_fade.h"
 
@@ -8,7 +9,7 @@ typedef struct {
     ModelLight *obj;
 } EgoFadeArg;
 
-extern void func_01B08500(void *);
+extern void ego_bg_val_detach(void *);
 extern void yiSetFogColor(int *);
 
 void EgoBgVal_restore(register EgoFadeArg *arg)
@@ -16,8 +17,8 @@ void EgoBgVal_restore(register EgoFadeArg *arg)
     float one[4] __attribute__((aligned(16)));
     int amb[4] __attribute__((aligned(16)));
 
-    func_01B08500(arg->obj);
-    OVL_ONE_FTOI0_OUT_SECOND(one, arg->obj->originalAmbient, amb);
+    ego_bg_val_detach(arg->obj);
+    OVL_ONE_FTOI0(one, arg->obj->originalAmbient, amb);
     yiSetBackColor(arg->obj->originalColor);
     yiSetColorScale(one);
     yiRenderDisable(4);

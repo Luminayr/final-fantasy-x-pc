@@ -1,24 +1,14 @@
-#include "common.h"
-#include "externs.h"
+#include "thors_hammer.h"
+#include "thors_hammer_steps.h"
 
-extern u8 thors_hammer_short_hits_task[];
+extern void thors_hammer_short_hits_task(EgoTaskCall *);
 
-
-void thors_hammer_short_hits_start(u8 *a0, u8 *a1)
+void thors_hammer_short_hits_start(ShortHits *work, TargetGroup *targets)
 {
-    void *msg[4];
-
-    msg[0] = a0;
-    msg[1] = thors_hammer_short_hits_task;
-    msg[2] = a0;
-    EgoTask_init(msg);
-
-    msg[0] = g_sym_0ce8;
-    msg[1] = a0;
-    EgoTaskTag_push_back(msg);
-
-    a1[0x1724] |= 2;
-    *(void **)(a0 + 0x1C) = a1;
-    *(int *)(a0 + 0x2C) = 0;
-    *(int *)(a0 + 0x18) = 0;
+    ego_task_init(&work->task, thors_hammer_short_hits_task, work);
+    ego_task_push_back(&g_task_tag, &work->task);
+    targets->flags |= 2;
+    work->targets = targets;
+    work->stateFrames = 0;
+    work->state = THOR_HITS_IDLE;
 }

@@ -1,45 +1,31 @@
+/* Overlay 09609: Wakka's Reels, draws one reel: four symbols, cut off at the window of the reel, and the shade over
+ * them. */
 #include "common.h"
-#include "ffx/dma_channel.h"
 
-#include "ovl_qword.h"
-#include "ovl_resident.h"
+#include "p8_math.h"
 #include "externs.h"
-typedef unsigned long long u64;
-
-typedef struct {
-    s32 count;
-    u8 *data;
-} ReelTbl3318;
-
-typedef struct {
-    ReelTbl3318 *tbl;
-    s32 pos;
-    s32 speed;
-    s32 timer;
-    s32 target;
-    s32 unk14;
-    s32 state;
-} Reel3318;
+#include "reels_slot.h"
+#include "gs_packet.h"
 
 
 extern void reels_slot_draw_reel_shade(s32, s32);
 
-void reels_slot_draw_reel(Reel3318 *r, s32 x, s32 y) {
+void reels_slot_draw_reel(Reel *reel, s32 x, s32 y) {
     DmaChannel *ch;
-    Qword *p;
+    Qword *packet;
     s32 x0, x1, y0, y1;
-    s32 idx, draw_y, i;
-    ReelTbl3318 *tbl;
-    u8 *data;
+    s32 index, symbolY, i;
+    ReelStrip *strip;
+    u8 *symbols;
 
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)EE_ADDR(0x70000000);
+    packet = GS_PACKET;
     x0 = x;
-    x1 = x + 0x37;
+    x1 = x + REEL_WIDTH;
     y0 = y;
-    y1 = y + 0x69;
+    y1 = y + REEL_HEIGHT;
     if (x0 > 0x200) {
         x0 = 0;
         x1 = 0x200;
@@ -56,68 +42,51 @@ void reels_slot_draw_reel(Reel3318 *r, s32 x, s32 y) {
         if (y1 > 0x1A0) y1 = 0x1A0;
     }
 
-    p->q = 0;
-    p->w[0] = 0x70000002;
-    p++;
+    /* GS_PACKET_BEGIN(packet, 1), but packet is set above, before the clipping. */
+    packet->q = 0;
+    packet->w[0] = DMA_TAG_END(2);
+    packet++;
+    packet->q = 0;
+    packet->d[0] = SCE_GIF_SET_TAG(1, 1, 0, 0, 0, 1);
+    packet->d[1] = GIF_REG_AD;
+    packet++;
+    GS_PACKET_ADD(packet, SCE_GS_SET_SCISSOR(x0, x1, y0, y1), GS_REG_SCISSOR_1);
+    GS_PACKET_SEND(ch);
 
-    p->q = 0;
-    p->d[0] = 0x1000000000008001ULL;
-    p->d[1] = 0xEULL;
-    p++;
+    index = reel->pos >> 16;
+    symbolY = (y << 4) - (((reel->pos & 0xFFFF) * REEL_SYMBOL_HEIGHT) >> 12);
+    strip = reel->strip;
+    symbols = strip->symbols;
 
-    p->d[0] = (u64)x0 | ((u64)x1 << 16) | ((u64)y0 << 32) | ((u64)y1 << 48);
-    p->d[1] = 0x40ULL;
-
-    sceDmaSend(ch, (void *)0xF0000000U);
-    func_002DA610(0, 0);
-
-    idx = r->pos >> 16;
-    draw_y = (y << 4) - (((r->pos & 0xFFFF) * 0x23) >> 12);
-    tbl = r->tbl;
-    data = tbl->data;
-
-    r->unk14++;
-    if (r->unk14 > 3) {
-        r->unk14 = -3;
+    reel->pulse_phase++;
+    if (reel->pulse_phase > 3) {
+        reel->pulse_phase = -3;
     }
 
     for (i = 0; i < 4; i++) {
-        s32 sym = data[idx];
-        s32 rgb;
-        if (sym == 10) {
-            s32 d = 3;
-            rgb = r->unk14;
-            if (rgb < 0) rgb = -rgb;
-            rgb = (rgb * 0x80 + (d - rgb) * 0xF0) / d;
+        s32 symbol = symbols[index];
+        s32 gray;
+        if (symbol == 10) {
+            gray = reel->pulse_phase;
+            if (gray < 0) gray = -gray;
+            gray = fade_level(0x80, 0xF0, gray, 3);
         } else {
-            rgb = 0x80;
+            gray = 0x80;
         }
-        reels_slot_draw_symbol(sym, x, draw_y, 0x37, 0x23, rgb, 0x80);
-        idx++;
-        if (idx >= tbl->count) {
-            idx = 0;
+        reels_slot_draw_symbol(symbol, x, symbolY, REEL_WIDTH, REEL_SYMBOL_HEIGHT, gray, 0x80);
+        index++;
+        if (index >= strip->count) {
+            index = 0;
         }
-        draw_y += 0x230;
+        symbolY += REEL_SYMBOL_HEIGHT * 16;
     }
 
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)EE_ADDR(0x70000000);
-    p->q = 0;
-    p->w[0] = 0x70000002;
-    p++;
-
-    p->q = 0;
-    p->d[0] = 0x1000000000008001ULL;
-    p->d[1] = 0xEULL;
-    p++;
-
-    p->d[0] = g_GsEnvInitPacket[10];
-    p->d[1] = 0x40ULL;
-
-    sceDmaSend(ch, (void *)0xF0000000U);
-    func_002DA610(0, 0);
+    GS_PACKET_BEGIN(packet, 1);
+    GS_PACKET_ADD(packet, g_GsEnvInitPacket[10], GS_REG_SCISSOR_1);
+    GS_PACKET_SEND(ch);
 
     reels_slot_draw_reel_shade(x, y);
 }

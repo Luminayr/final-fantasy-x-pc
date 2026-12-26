@@ -1,57 +1,32 @@
-#include "particle_runtime.h"
+/* Event scene 09420 (Geosgano): sets up one of the three particles of the pole, each at its fixed place. */
+#include "looping_particle.h"
+#include "p8_api.h"
+#include "externs.h"
 
-extern HeapCfg *D_01B00878;
-extern HeapMgr D_01B00880;
-extern Slot80 D_01B00DB0[];
-extern int D_01B01258;
-extern char D_01B045F8[];
+extern Slot80 g_pole_parts[];
+extern int g_effect_frame;
+extern char g_msg_s3_pole_init[];
 
-int func_01B03858(char *, ...);
-
-void geosgano_pole_init(Slot80 *p)
+void geosgano_pole_init(Slot80 *part)
 {
-    int idx;
+    int index;
 
-    func_01B03858(D_01B045F8, D_01B01258);
-    idx = p - D_01B00DB0;
-    if (idx == 0) {
-        g_PppCurrentHeapMgr = &D_01B00880;
-        _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00878->parts, 2), 1);
-        p->pose.position.x = -189.7202606f;
-        p->pose.position.y = -66.0f;
-        p->pose.position.z = -22.80844879f;
-        p->pose.position.w = 1.0f;
-        p->pose.angles[0] = 0;
-        p->pose.angles[1] = 0;
-        p->pose.angles[2] = 0;
-        p->pose.angles[3] = 1;
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.295498997f;
-        p->pose.scale[3] = 1.0f;
-    } else if (idx == 1) {
-        g_PppCurrentHeapMgr = &D_01B00880;
-        _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00878->parts, 3), 1);
-        p->pose.position.x = -119.7202606f;
-        p->pose.position.y = -42.0f;
-        p->pose.position.z = 26.19155121f;
-        p->pose.position.w = 1.0f;
-        p->pose.angles[0] = 0;
-        p->pose.angles[1] = 0;
-        p->pose.angles[2] = 0;
-        p->pose.angles[3] = 1;
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.5804989934f;
-        p->pose.scale[3] = 1.0f;
-    } else if (idx == 2) {
-        g_PppCurrentHeapMgr = &D_01B00880;
-        _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00878->parts, 4), 1);
-        p->pose.position.x = -175.7202606f;
-        p->pose.position.y = -67.0f;
-        p->pose.position.z = 48.19155121f;
-        p->pose.position.w = 1.0f;
-        p->pose.angles[0] = 0;
-        p->pose.angles[1] = 0;
-        p->pose.angles[2] = 0;
-        p->pose.angles[3] = 1;
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.5804989934f;
-        p->pose.scale[3] = 1.0f;
+    effect_debug_log(g_msg_s3_pole_init, g_effect_frame);
+    index = part - g_pole_parts;
+    if (index == 0) {
+        StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, GEOSGANO_PARTICLE_POLE_0);
+        SetPartPosition(part, -189.7202606f, -66.0f, -22.80844879f);
+        SetPartAngles(part, 0, 0, 0);
+        SetPartScale(part, 0.295498997f);
+    } else if (index == 1) {
+        StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, GEOSGANO_PARTICLE_POLE_1);
+        SetPartPosition(part, -119.7202606f, -42.0f, 26.19155121f);
+        SetPartAngles(part, 0, 0, 0);
+        SetPartScale(part, 0.5804989934f);
+    } else if (index == 2) {
+        StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, GEOSGANO_PARTICLE_POLE_2);
+        SetPartPosition(part, -175.7202606f, -67.0f, 48.19155121f);
+        SetPartAngles(part, 0, 0, 0);
+        SetPartScale(part, 0.5804989934f);
     }
 }

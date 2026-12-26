@@ -1,5 +1,8 @@
 /* tu_330 0x2b4ff8-0x2b6b50: low; ~op (config/tu_map.tsv) */
-/* DEBT(NAME): module and names guessed: resource loader wrappers (see w10.h). */
+/* Math functions of the effect scripts, used by the opu, opp and opf files. Matrices: rotation with the axes in any
+ * order, translation, scale, product and applying them to points; the angles are in steps of 1/4096 turn. Splines: a
+ * smooth curve through given points, used for paths. Geometry on the ground plane: direction and distance between
+ * points, and where a line crosses a circle. */
 #include "common.h"
 #include "vu0.h"
 #include "ffx/platform_cd.h"
@@ -15,26 +18,26 @@ void op_trans_m(Vec4 *dst, const Vec4 *src, const Vec4 *translation)
 }
 
 
-void op_rt_m_6(void *a, void *b, void *c, void *d, int sel)
+void op_rt_m_6(void *dst, void *src, void *angles, void *translation, int order)
 {
-    switch (sel) {
+    switch (order) {
     case 0:
-        op_rt_m(a, b, c, d);
+        op_rt_m(dst, src, angles, translation);
         break;
     case 1:
-        op_rt_m_xyz(a, b, c, d);
+        op_rt_m_xyz(dst, src, angles, translation);
         break;
     case 2:
-        op_rt_m_xzy(a, b, c, d);
+        op_rt_m_xzy(dst, src, angles, translation);
         break;
     case 3:
-        op_rt_m_yxz(a, b, c, d);
+        op_rt_m_yxz(dst, src, angles, translation);
         break;
     case 4:
-        op_rt_m_yzx(a, b, c, d);
+        op_rt_m_yzx(dst, src, angles, translation);
         break;
     case 5:
-        op_rt_m_zxy(a, b, c, d);
+        op_rt_m_zxy(dst, src, angles, translation);
         break;
     }
 }
@@ -60,19 +63,19 @@ void op_unit_m(float *m)
     ((int *)m)[0] = one;
 }
 
-void op_unit_m_scale(float *m, float a)
+void op_unit_m_scale(float *m, float scale)
 {
-    MMI_SCALE_MATRIX(m, a);
+    MMI_SCALE_MATRIX(m, scale);
 }
 
-void op_unit_m_scale2(int *m, int *s)
+void op_unit_m_scale2(int *m, int *scale)
 {
-    MMI_SCALE_MATRIX_XYZ(m, s);
+    MMI_SCALE_MATRIX_XYZ(m, scale);
 }
 
 void op_m_copy(void *dst_, void *src_)
 {
-    volatile u_long128 *dst = dst_, *src = src_; /* volatile: Square op_m_copy 128-bit quadword copy order */
+    volatile u_long128 *dst = dst_, *src = src_; /* DEBT(FAKE): volatile only keeps the loads and stores in order and out of the delay slot of the return */
     u_long128 a = src[0], b = src[1], c = src[2], d = src[3];
     dst[0] = a;
     dst[1] = b;
@@ -113,8 +116,8 @@ void op_xyzw_scale(Vec4 *dst, const Vec4 *src, float scale)
 void op_spline_table(float *m, float *x, float *y, int n)
 {
     int stride = (n + 3) & 0xFC;
-    int sz = stride * 8;
-    float *h = op_spr_alloc(sz);
+    int size = stride * 8;
+    float *h = op_spr_alloc(size);
     float *d = h + stride;
     int i;
 
@@ -143,14 +146,14 @@ void op_spline_table(float *m, float *x, float *y, int n)
             m[i] = (m[i] - h[i] * m[i + 1]) / d[i];
         }
     }
-    op_spr_free(sz);
+    op_spr_free(size);
 }
 
-double func_002E9290(double);
+double sqrt(double);
 
 void op_spline_xyz_table(float *tbl, float *pts, int n)
 {
-    int sz;
+    int size;
     float *buf;
     float *mx;
     float *my;
@@ -159,11 +162,11 @@ void op_spline_xyz_table(float *tbl, float *pts, int n)
     float *q;
     int i;
 
-    sz = ((n + 3) & 0xFC) * 4;
+    size = ((n + 3) & 0xFC) * 4;
     mx = tbl + n;
     my = mx + n;
     mz = my + n;
-    buf = op_spr_alloc(sz);
+    buf = op_spr_alloc(size);
     tbl[0] = 0.0f;
     p = pts;
     for (i = 1; i < n; i++) {
@@ -172,7 +175,7 @@ void op_spline_xyz_table(float *tbl, float *pts, int n)
         float dz = p[6] - p[2];
         double prev = tbl[i - 1];
         p += 4;
-        tbl[i] = prev + func_002E9290(dx * dx + dy * dy + dz * dz);
+        tbl[i] = prev + sqrt(dx * dx + dy * dy + dz * dz);
     }
     if (tbl[n - 1] != 0.0f) {
         for (i = 1; i < n; i++) {
@@ -209,7 +212,7 @@ void op_spline_xyz_table(float *tbl, float *pts, int n)
         p += 4;
     }
     op_spline_table(mz, tbl, buf, n);
-    op_spr_free(sz);
+    op_spr_free(size);
 }
 
 float op_spline(float t, float *y, float *x, float *m, int n)
@@ -258,14 +261,14 @@ void op_spline_xyz(float *dst, float t, float *pts, float *tbl, int n)
     int i;
     s32 top;
     float *q;
-    s32 nxt;
+    s32 next;
     float *p;
 
     idx = g_OpScratchStackIdx;
-    nxt = idx + 1;
+    next = idx + 1;
     buf = g_OpScratchStack.samples[idx];
-    g_OpScratchStack.samples[nxt] = buf + ((n + 3) & 0xFC);
-    g_OpScratchStackIdx = nxt;
+    g_OpScratchStack.samples[next] = buf + ((n + 3) & 0xFC);
+    g_OpScratchStackIdx = next;
     mx = tbl + n;
     my = mx + n;
     mz = my + n;
@@ -299,8 +302,8 @@ void op_spline_xyz(float *dst, float t, float *pts, float *tbl, int n)
     g_OpScratchStackIdx = top - 1;
 }
 
-double func_002E9290(double);
-double func_002E8C28(double, double);
+double sqrt(double);
+double atan2(double, double);
 
 float op_deg_get(float *dist, float x0, float y0, float x1, float y1)
 {
@@ -308,77 +311,63 @@ float op_deg_get(float *dist, float x0, float y0, float x1, float y1)
     float dy = y0 - y1;
 
     if (dist) {
-        float d = dx * dx + dy * dy;
-        /* DEBT(FAKE): The original converts d to double once more than it uses; the dead copy keeps that call. */
-        double dd = d;
-        *dist = func_002E9290(d);
+        *dist = sqrt(dx * dx + dy * dy);
     }
-    return (int)(-((float)func_002E8C28(dy, dx) * 2048.0f / 3.141592f) + -1024.0f) & 0xFFF;
+    return (int)(-((float)atan2(dy, dx) * 2048.0f / 3.141592f) + -1024.0f) & 0xFFF;
 }
 
 extern float g_OpAxisYVec[4];
 extern float g_OpAxisZVec[4];
 void sceVu0OuterProduct(void *a, void *b, void *c);
 
-/* Builds a frame whose third row is c and multiplies it into b. */
-void op_vector_m(float *a, void *b, float *c)
+/* The matrix whose z axis points along direction, translated to position. The other axes come from the cross product with
+ * the y axis, or with the z axis if direction is vertical. */
+void op_vector_m(float *dst, void *position, float *direction)
 {
-    float m[4][4];
-    float t[4];
+    float axes[4][4];
+    float side[4];
+    int slanted;
 
-    int nz;
-    int x0, x2;
-    float *pa = a;
-    void *pb = b;
-
-    x0 = ((int *)c)[0];
-    x2 = ((int *)c)[2];
-
-    nz = 0;
-    if (x0 | x2) {
-        /* DEBT(FAKE): The two nops and the opaque counter keep the original's explicit flag test. */
-        MIPS_NOP();
-        nz++;
-    }
-    MIPS_NOP();
-    if (nz) {
-        sceVu0OuterProduct(t, g_OpAxisYVec, c);
+    OP_DIRECTION_NOT_VERTICAL(slanted, direction);
+    if (slanted) {
+        sceVu0OuterProduct(side, g_OpAxisYVec, direction);
     } else {
-        sceVu0OuterProduct(t, g_OpAxisZVec, c);
+        sceVu0OuterProduct(side, g_OpAxisZVec, direction);
     }
-    sceVu0UnitMatrix(m);
-    sceVu0Normalize(m[0], t);
-    sceVu0Normalize(m[2], c);
-    sceVu0OuterProduct(m[1], m[2], m[0]);
-    sceVu0TransMatrix(pa, m, pb);
+    sceVu0UnitMatrix(axes);
+    sceVu0Normalize(axes[0], side);
+    sceVu0Normalize(axes[2], direction);
+    sceVu0OuterProduct(axes[1], axes[2], axes[0]);
+    sceVu0TransMatrix(dst, axes, position);
 }
 
-void op_vector_m_to(float *a, void *b, void *c)
+void op_vector_m_to(float *dst, void *position, void *target)
 {
-    int tmp[4];
+    int direction[4];
 
-    vu0_direction(tmp, b, c);
-    op_vector_m(a, b, (float *)tmp);
+    vu0_direction(direction, position, target);
+    op_vector_m(dst, position, (float *)direction);
 }
 
+/* Is the angle v between lo and hi? All three are taken modulo 4096, one turn, so the range may pass 0. */
 int op_deg_in_check(float v, float lo, float hi) {
-    int temp_3;
-    int temp_5;
-    int temp_4;
+    int low;
+    int high;
+    int angle;
 
-    temp_3 = (int)lo;
-    temp_5 = (int)hi;
-    temp_4 = (int)v;
-    temp_3 &= 0xFFF;
-    temp_5 &= 0xFFF;
-    temp_4 &= 0xFFF;
-    if (temp_5 < temp_3) {
-        if ((temp_4 >= temp_3) || (temp_5 >= temp_4)) {
+    low = (int)lo;
+    high = (int)hi;
+    angle = (int)v;
+    low &= 0xFFF;
+    high &= 0xFFF;
+    angle &= 0xFFF;
+    if (high < low) {
+        if ((angle >= low) || (high >= angle)) {
             return 1;
         }
         return 0;
     }
-    if ((temp_4 >= temp_3) && (temp_5 >= temp_4)) {
+    if ((angle >= low) && (high >= angle)) {
         return 1;
     }
     return 0;
@@ -392,25 +381,25 @@ float op_length_get(const Vec4 *a, const Vec4 *b)
 
 void op_rot_m_y(void *dst, void *src, float angle);
 
-void op_rot_m_y_apply(void *a, void *b, float angle)
+void op_rot_m_y_apply(void *dst, void *src, float angle)
 {
     int m[4][4];
 
     MMI_UNIT_MATRIX(m);
     op_rot_m_y(m, m, angle);
-    op_apply_m_w1((Vec4 *)a, (Vec4 *)m, (Vec4 *)b);
+    op_apply_m_w1((Vec4 *)dst, (Vec4 *)m, (Vec4 *)src);
 }
 
-void op_point_mirror_rot_y(void *a, void *origin, void *target, float angle)
+void op_point_mirror_rot_y(void *dst, void *origin, void *target, float angle)
 {
-    int tmp[4];
+    int offset[4];
     int save[8];
     void *b = origin;
     void *c = target;
 
-    OP_MIRROR_BEGIN(tmp, b, c, save);
-    op_rot_m_y_apply(tmp, tmp, angle);
-    OP_MIRROR_END(a, b, tmp, save);
+    OP_MIRROR_BEGIN(offset, b, c, save);
+    op_rot_m_y_apply(offset, offset, angle);
+    OP_MIRROR_END(dst, b, offset, save);
 }
 
 int op_circle_cross(float *rx, float *ry, float cx, float cy, float r, float x0, float y0, float x1, float y1);
@@ -428,16 +417,10 @@ int op_point_get_line_circle(Vec4 *out0, Vec4 *out1, float cx, float cy, float r
     float dist0;
     float dist1;
     float dist2;
-    float sy1 = y1;
-    float sy0 = y0;
-    float sx0 = x0;
-    float sx1 = x1;
     int n;
-    Vec4 *pp0;
 
-    n = op_circle_cross(rx, ry, cx, cy, r, sx0, sy0, sx1, sy1);
-    pp0 = &p0;
-    MMI_SQ_ZERO(0, pp0);
+    n = op_circle_cross(rx, ry, cx, cy, r, x0, y0, x1, y1);
+    MMI_SQ_ZERO(0, &p0);
     MMI_SQ_ZERO(0, &p1);
     p0.x = rx[0];
     p0.z = ry[0];
@@ -447,20 +430,16 @@ int op_point_get_line_circle(Vec4 *out0, Vec4 *out1, float cx, float cy, float r
         return 0;
     }
     if (n == 1) {
-        u_long128 q = *(u_long128 *)pp0;
-        *(u_long128 *)out0 = q;
+        MMI_COPY_VEC_V0(out0, &p0);
         return 1;
     } else {
         float deg0;
         float deg1;
         float deg2;
 
-        {
-            float a2 = sx1;
-            deg0 = OP_DEG_GET(sx0, sy0, a2, sy1, &dist0);
-        }
-        deg1 = OP_DEG_GET(sx0, sy0, p0.x, p0.z, &dist1);
-        deg2 = OP_DEG_GET(sx0, sy0, p1.x, p1.z, &dist2);
+        deg0 = OP_DEG_GET(x0, y0, x1, y1, &dist0);
+        deg1 = OP_DEG_GET(x0, y0, p0.x, p0.z, &dist1);
+        deg2 = OP_DEG_GET(x0, y0, p1.x, p1.z, &dist2);
         if (dist2 < dist1) {
             u_long128 tmpP = *(u_long128 *)&p0;
             float tmpD = deg1;
@@ -483,11 +462,8 @@ int op_point_get_line_circle(Vec4 *out0, Vec4 *out1, float cx, float cy, float r
             }
             return 0;
         } else {
-            float c = 128.0f;
-            float hi = deg0 + c;
-            sx1 = deg0 - c;
-            if (op_deg_in_check(deg1, sx1, hi)) {
-                if (op_deg_in_check(deg2, sx1, hi)) {
+            if (op_deg_in_check(deg1, deg0 - 128.0f, deg0 + 128.0f)) {
+                if (op_deg_in_check(deg2, deg0 - 128.0f, deg0 + 128.0f)) {
                     out0->x = p0.x;
                     out0->z = p0.z;
                     out1->x = p1.x;
@@ -498,7 +474,7 @@ int op_point_get_line_circle(Vec4 *out0, Vec4 *out1, float cx, float cy, float r
                 out0->z = p0.z;
                 return 1;
             }
-            if (op_deg_in_check(deg2, sx1, hi)) {
+            if (op_deg_in_check(deg2, deg0 - 128.0f, deg0 + 128.0f)) {
                 out0->x = p1.x;
                 out0->z = p1.z;
                 return 1;
@@ -508,64 +484,51 @@ int op_point_get_line_circle(Vec4 *out0, Vec4 *out1, float cx, float cy, float r
     }
 }
 
-extern double D_00575CB8;
-extern double D_00575CC0;
-double func_002E76D0(double);
-double func_002EBC70(double, double);
+double atan(double);
+double fabs(double);
 
-/* DEBT(FAKE): This C reconstruction reproduces handwritten assembly for hand-allocated $at. */
+/* The angle of the line from (x0, y0) to (x1, y1), in radians from 0 to 2 pi. */
 float rcAngle2D(float x0, float y0, float x1, float y1)
 {
     float dx = x1 - x0;
     float dy = y1 - y0;
-    int quad;
-    float a;
-    double da;
-    double dq;
-    double d;
+    int quadrant;
+    float angle;
 
-    if (func_002EC198(func_002ED038(dx), 0.0) >= 0) {
-        quad = 0;
-        if (func_002EC198(func_002ED038(dy), 0.0) < 0) {
+    if (dx >= 0.0) {
+        quadrant = 0;
+        if (dy < 0.0) {
             float tmp = dx;
-            quad = 3;
+            quadrant = 3;
             dx = -dy;
             dy = tmp;
         }
-    } else if (func_002EC198(func_002ED038(dy), 0.0) >= 0) {
+    } else if (dy >= 0.0) {
         float tmp = dx;
-        quad = 1;
+        quadrant = 1;
         dx = dy;
         dy = -tmp;
     } else {
         dx = -dx;
-        quad = 2;
+        quadrant = 2;
         dy = -dy;
     }
-    MIPS_SET_ISA4();
     if (dx < dy) {
-        double r;
-        MIPS_SET_ISA3();
-        r = func_002E76D0(func_002ED038(dx / dy));
-        MIPS_LD_CONST(d, D_00575CB8);
-        a = func_002EC440(func_002EBC08(d, r));
+        angle = 3.141592f / 2.0 - atan(dx / dy);
     } else {
-        a = func_002EC440(func_002E76D0(func_002ED038(dy / dx)));
+        angle = atan(dy / dx);
     }
-    da = func_002ED038(a);
-    dq = func_002EC1E8(quad);
-    MIPS_LD_CONST(d, D_00575CC0);
-    return func_002EC440(func_002EBBB0(da, func_002EBC70(dq, d)));
+    return angle + quadrant * (3.141592f / 2.0);
 }
 
 
 void op_rot_point(float x0, float y0, float angle, float x1, float y1, float *px, float *py)
 {
     float a = -angle;
-    float c = func_002EC440(func_002E7B28(func_002ED038(a)));
+    float c = cos(a);
     float dx = x1 - x0;
     float dy = y1 - y0;
-    float s = func_002EC440(func_002E8278(func_002ED038(a)));
+    float s = sin(a);
 
     *px = dx * c + dy * s + x0;
     *py = -dx * s + dy * c + y0;
@@ -577,20 +540,14 @@ int op_circle_cross(float *rx, float *ry, float cx, float cy, float r, float x0,
 {
     float lx, ly;
     float angle;
-    double dly;
     float dx;
 
     angle = rcAngle2D(x0, y0, x1, y1);
     op_rot_point(0.0f, 0.0f, -angle, cx - x0, cy - y0, &lx, &ly);
-    dly = func_002ED038(ly);
-    if (func_002EC198(dly, 0.0) < 0) {
-        dly = func_002EBC08(0.0, dly);
-    }
-    if (func_002EC198(dly, func_002ED038(r)) > 0) {
+    if (fabs(ly) > r) {
         return 0;
     }
-    func_002ED038(r * r - ly * ly);
-    dx = func_002EC440(func_002E9290(func_002ED038(r * r - ly * ly)));
+    dx = sqrt(r * r - ly * ly);
     op_rot_point(cx, cy, angle, cx + dx, cy - ly, rx, ry);
     if (dx == 0.0f) {
         return 1;

@@ -1,4 +1,8 @@
 /* tu_064 0x1365d0-0x137250: low; ~Sqs (config/tu_map.tsv) */
+/* Atel script functions of table 12, which the script interpreter calls by opcode; some work only in the debug mode.
+ * They write the save event data to a file on the host PC and read it back, load maps, field particles and sound
+ * data, switch screen capture, and play foot sounds. The last one runs the start and the end code of a battle
+ * directly after each other. */
 #include "common.h"
 #include "ffx/atel_expansion.h"
 #include "ffx/atel_chr_cmd.h"
@@ -106,7 +110,7 @@ int Native_c00c_LoadFieldParticle(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int v = AtelPopStackInteger(a, ctx);
 
     if (TkIsDebug() != 0) {
-        func_002EF240(g_AtelMsgLoadFieldParticleWarn);
+        printf(g_AtelMsgLoadFieldParticleWarn);
         /* The loader leaves -1 in $v0. */
         EE_ONLY(return ((int (*)(int))yiLoadFieldParticleNo)(v);)
         HOST_ONLY(yiLoadFieldParticleNo(v); return -1;)
@@ -118,7 +122,7 @@ int Native_c00b_LoadBtlFieldParticle(Actor *a, AtelOpState *op, ScriptCtx *ctx) 
     int v = AtelPopStackInteger(a, ctx);
 
     if (TkIsDebug() != 0) {
-        func_002EF240(g_AtelMsgLoadBtlFieldParticleWarn);
+        printf(g_AtelMsgLoadBtlFieldParticleWarn);
         /* The loader leaves -1 in $v0. */
         EE_ONLY(return ((int (*)(int))yiLoadBattleFieldParticleNo)(v);)
         HOST_ONLY(yiLoadBattleFieldParticleNo(v); return -1;)
@@ -341,5 +345,5 @@ void Native_c024_BtlEnd(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
 }
 
 int Native_c024_BtlEnd_Poll(void) {
-    return 1;
+    return ATEL_POLL_DONE;
 }

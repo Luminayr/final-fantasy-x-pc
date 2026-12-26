@@ -1,181 +1,180 @@
 #include "p6_short_visit.h"
-
-typedef struct EgdBlur {
-    EgoClass *klass;
-    u32 unk04;
-    struct EgdBlur *next;
-    u32 unk0C;
-    struct EgdBlur *head;
-    u32 unk14;
-    u16 unk18;
-    u8 b1A;
-    u8 b1B;
-    u8 b1C;
-    u8 pad1D[3];
-    float f20;
-} EgdBlur;
-
-typedef struct Ovl09647Ctx {
-    EgdBlur *cur;
-    u8 b04;
-    u8 b05;
-} Ovl09647Ctx;
+#include "ego_screen_blur.h"
+#include "ffx/types.h"
+#include "ffx/gs_env.h"
+#include "ffx/gs_prim.h"
+#include "ffx/gs_regs.h"
+#include "ffx/gs_values.h"
 
 typedef struct {
     float x;
     float y;
-} BlurVec2_09647_01b07360;
+} BlurVec2;
 
-typedef struct BlurPktParams_09647_01b07360 {
-    u32 col[4];          /* 0x00 */
-    BlurVec2_09647_01b07360 pos;        /* 0x10 */
-    float pad18[2];      /* 0x18 */
-    unsigned long long frame; /* 0x20 */
-    unsigned long long alpha; /* 0x28 */
-    unsigned long long xyoff; /* 0x30 */
-    float zoom;          /* 0x38 */
-    u32 pad3C;           /* 0x3C */
-    u8 *pkt;             /* 0x40 */
-    u8 pad44[28];        /* 0x44 */
-    u8 ctx;              /* 0x60 */
-    u8 pad61[15];        /* 0x61 */
-} BlurPktParams_09647_01b07360;
+typedef struct BlurPktParams {
+    u32 color[4];       /* 0x00 */
+    BlurVec2 center;    /* 0x10 the point that keeps its place, in pixels */
+    float pad18[2];     /* 0x18 */
+    u64 dispfb;         /* 0x20 DISPFB of the frame buffer that the picture is taken from */
+    u64 alpha;          /* 0x28 */
+    u64 xyoffset;       /* 0x30 */
+    float zoom;         /* 0x38 part of the picture that fills the screen */
+    u32 pad3C;          /* 0x3C */
+    u8 *packet;         /* 0x40 */
+    u8 pad44[28];       /* 0x44 */
+    u8 context;         /* 0x60 0 or 1, added to the addresses of the registers of the first context */
+    u8 pad61[15];       /* 0x61 */
+} BlurPktParams;
+
+/* A doubleword of the packet: a register, two coordinates in 1/16 pixel or two texture coordinates. */
+typedef union {
+    u64 value;
+    u32 xy[2];
+    float st[2];
+} BlurDword;
+
+typedef struct {
+    BlurDword data, reg;
+} BlurRegister;
+
+/* A strip of four corners with one color, and the TEST register as it was before. */
+typedef struct {
+    BlurDword tag[2];
+    BlurDword texTopLeft, q;
+    u_long128 color;
+    BlurDword topLeft, topLeftZ;
+    BlurDword texTopRight, padTopRight, topRight, topRightZ;
+    BlurDword texBottomLeft, padBottomLeft, bottomLeft, bottomLeftZ;
+    BlurDword texBottomRight, padBottomRight, bottomRight, bottomRightZ;
+    GsEnvEntry restoreTest;
+} BlurStrip;
+
+typedef struct {
+    BlurDword tag[2];
+    BlurRegister tex0, test, alpha, tex1, clamp;
+    BlurStrip strip;
+} BlurPacket;
+
+#define BLUR_SCREEN_WIDTH 512
+#define BLUR_SCREEN_HEIGHT 416
+#define BLUR_TEXTURE_SIZE 1024.0f
 
 extern u_long128 g_GsEnvTestEntry;
-extern u8 *D_01B00048;
+extern u8 *g_ego_packet_ptr;
 
-void *Sg_GetDBuffDC(s32 *p);
-void op_packet_add_ot_after_ppp(void *pkt, u32 qwc, s32 pri, s32 flag);
+SgDBuffDc *Sg_GetDBuffDC(s32 *index);
+void op_packet_add_ot_after_ppp(void *pkt, s32 qwc, s32 pri, s32 flag);
+
+/* Reads a register value through a plain pointer. Read as a member of the environment, the compiler orders the loads around it differently. */
+static inline u64 read_register(const u64 *value) {
+    return *value;
+}
 
 static inline void copy_xy(float *d, float *s) {
     d[0] = s[0];
     d[1] = s[1];
 }
 
-typedef union {
-    unsigned long long ul;
-    u32 w[2];
-    float f[2];
-} GsDword;
+static inline void build_blur_pkt(BlurPktParams *params) {
+    BlurPacket *packet = (BlurPacket *)params->packet;
+    BlurStrip *strip = &packet->strip;
+    u64 dispfb, texture, format;
+    u16 left = params->xyoffset & 0xFFFF;
+    u16 top = (params->xyoffset >> 32) & 0xFFFF;
+    u32 right = left + BLUR_SCREEN_WIDTH * 16;
+    u32 bottom;
+    float center[2];
+    float s0, t0, s1, t1;
 
-typedef union {
-    u_long128 q;
-    u32 w[4];
-} GsQword;
+    packet->tag[0].value = SCE_GIF_SET_TAG(1, 0, 0, 0, 0, 5);
+    packet->tag[1].value = 0xEEEEE;     /* address and data, five times */
 
-static inline void build_blur_pkt(BlurPktParams_09647_01b07360 *p) {
-    GsDword *t2 = (GsDword *)p->pkt;
-    GsDword *t1 = t2 + 12;
-    unsigned long long f;
-    u16 ox = p->xyoff & 0xFFFF;
-    u16 oy = (p->xyoff >> 32) & 0xFFFF;
-    u32 x1 = ox + 8192;
-    u32 y1;
-    float tmp[2];
-    float s0, t0, s1, t0_b;
+    dispfb = params->dispfb;
+    texture = SCE_GS_SET_TEX0((dispfb & 0x1FF) << 5, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0);
+    format = (((dispfb >> 15) & 0x1F) << 20) | ((dispfb & 0x7E00) << 5);    /* the format and the width of the frame buffer */
+    packet->tex0.data.value = texture | format | SCE_GS_SET_TEX0(0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0);
+    packet->tex0.reg.value = params->context + GS_REG_TEX0_1;
+    packet->test.data.value = SCE_GS_SET_TEST(1, 0, 0, 3, 0, 0, 0, 0);   /* the alpha test always fails: only the color is written */
+    packet->test.reg.value = params->context + GS_REG_TEST_1;
+    packet->alpha.data.value = params->alpha;
+    packet->alpha.reg.value = params->context + GS_REG_ALPHA_1;
+    packet->tex1.data.value = SCE_GS_SET_TEX1(1, 0, 1, 1, 0, 0, 0);
+    packet->tex1.reg.value = params->context + GS_REG_TEX1_1;
+    packet->clamp.data.value = SCE_GS_SET_CLAMP(2, 2, 0, 511, 0, 415);
+    packet->clamp.reg.value = params->context + GS_REG_CLAMP_1;
 
-    t2[0].ul = 0x5000000000000001UL;
-    t2[1].ul = 0x000EEEEEUL;
+    copy_xy(center, &params->center.x);
 
-    f = p->frame;
-    {
-        unsigned long long a = ((f & 0x1FF) << 5) | (0xA000UL << 18);
-        unsigned long long b = (((f >> 15) & 0x1F) << 20) | ((f & 0x7E00) << 5);
-        t2[2].ul = (a | b) | 0x28000000UL;
-    }
-    t2[3].ul = p->ctx + 6;
-    t2[4].ul = 0x3001;
-    t2[5].ul = p->ctx + 71;
-    t2[6].ul = p->alpha;
-    t2[7].ul = p->ctx + 66;
-    t2[8].ul = 97;
-    t2[9].ul = p->ctx + 20;
-    t2[10].ul = 0x067C007FC00AUL;
-    t2[11].ul = p->ctx + 8;
+    strip->tag[0].value = SCE_GIF_SET_TAG(1, 1, 1, SCE_GS_SET_PRIM(GS_PRIM_TRIANGLE_STRIP, 1, 1, 0, 1, 0, 0, params->context, 0), 0, 10);
+    strip->tag[1].value = GIF_REGS4(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_ST) |
+                          (GIF_REGS4(GIF_REG_XYZF2, GIF_REG_ST, GIF_REG_XYZF2, GIF_REG_ST) << 16) |
+                          (GIF_REGS2(GIF_REG_XYZF2, GIF_REG_AD) << 32);
 
-    copy_xy(tmp, &p->pos.x);
+    s0 = (center[0] - center[0] * params->zoom) * (1.0f / BLUR_TEXTURE_SIZE);
+    strip->texTopLeft.st[0] = s0;
+    t0 = (center[1] - center[1] * params->zoom) * (1.0f / BLUR_TEXTURE_SIZE);
+    strip->q.st[0] = 1.0f;
+    strip->texTopLeft.st[1] = t0;
 
-    t1[0].ul = (((((unsigned long long)p->ctx << 9) | 92UL)) << 47) | 0xA000400000008001UL;
-    t1[1].ul = 0x00E424242412UL;
+    strip->color = *(u_long128 *)params->color;
+    strip->topLeft.xy[0] = left;
+    strip->topLeft.xy[1] = top;
+    strip->topLeftZ.value = 0;
 
-    s0 = (tmp[0] - tmp[0] * p->zoom) * (1.0f / 1024.0f);
-    t1[2].f[0] = s0;
-    t0 = (tmp[1] - tmp[1] * p->zoom) * (1.0f / 1024.0f);
-    t1[3].f[0] = 1.0f;
-    t1[2].f[1] = t0;
+    s1 = (center[0] + (BLUR_SCREEN_WIDTH - center[0]) * params->zoom) * (1.0f / BLUR_TEXTURE_SIZE);
+    strip->texTopRight.st[0] = s1;
+    strip->texTopRight.st[1] = t0;
+    strip->texBottomLeft.st[0] = s0;
+    strip->topRight.xy[0] = right;
+    strip->topRight.xy[1] = top;
+    strip->topRightZ.value = 0;
 
-    *(u_long128 *)&t1[4] = *(u_long128 *)p->col;
-    t1[6].w[0] = ox;
-    t1[6].w[1] = oy;
-    t1[7].ul = 0;
+    t1 = (center[1] + (BLUR_SCREEN_HEIGHT - center[1]) * params->zoom) * (1.0f / BLUR_TEXTURE_SIZE);
+    strip->texBottomLeft.st[1] = t1;
+    bottom = top + BLUR_SCREEN_HEIGHT * 16;
+    strip->bottomLeft.xy[0] = left;
+    strip->bottomLeft.xy[1] = bottom;
+    strip->bottomLeftZ.value = 0;
 
-    s1 = (tmp[0] + (512.0f - tmp[0]) * p->zoom) * (1.0f / 1024.0f);
-    t1[8].f[0] = s1;
-    t1[8].f[1] = t0;
-    t1[12].f[0] = s0;
-    t1[10].w[0] = x1;
-    t1[10].w[1] = oy;
-    t1[11].ul = 0;
+    strip->texBottomRight.st[0] = s1;
+    strip->texBottomRight.st[1] = t1;
+    strip->bottomRight.xy[0] = right;
+    strip->bottomRight.xy[1] = bottom;
+    strip->bottomRightZ.value = 0;
 
-    t0_b = (tmp[1] + (416.0f - tmp[1]) * p->zoom) * (1.0f / 1024.0f);
-    t1[12].f[1] = t0_b;
-    y1 = oy + 6656;
-    t1[14].w[0] = ox;
-    t1[14].w[1] = y1;
-    t1[15].ul = 0;
+    strip->restoreTest.quad = g_GsEnvTestEntry;
 
-    t1[16].f[0] = s1;
-    t1[16].f[1] = t0_b;
-    t1[18].w[0] = x1;
-    t1[18].w[1] = y1;
-    t1[19].ul = 0;
-
-    ((GsQword *)&t1[20])->q = g_GsEnvTestEntry;
-
-    p->pkt += 272;
+    params->packet += sizeof(BlurPacket);
 }
 
-void EgdBlur_visit(Ovl09647Ctx *arg0) {
-    BlurPktParams_09647_01b07360 p;
-    s32 dbIdx;
-    EgdBlur *s1;
-    u8 *dbuf;
-    u8 *base;
+void EgdBlur_visit(EgoShortVisit *visit)
+{
+    BlurPktParams params;
+    s32 bufferIndex;
+    SgDBuffDc *drawBuffers;
+    u8 *packet;
 
-    s1 = arg0->cur;
-    if (s1->b1A == arg0->b05) {
-        arg0->b04 = 0;
-    } else {
-        EgdBlur *s0 = s1->head;
-        while (s0 != s1) {
-            arg0->cur = s0;
-            s0 = s0->next;
-            arg0->cur->klass->methods[EGO_NODE_VISIT].visitShort((EgoShortVisit *)arg0);
-        }
-        arg0->cur = s1;
-        s1->b1A = arg0->b05;
-        arg0->b04 = 1;
-    }
+    EgoVisitShortChildren(visit);
 
-    if (arg0->cur->b1C != 0) {
-        EgdBlur *cur;
-        dbuf = (u8 *)Sg_GetDBuffDC(&dbIdx);
-        base = D_01B00048;
-        p.frame = *(unsigned long long *)(dbuf + (dbIdx & 1) * 40 + 16);
-        p.pkt = base + 16;
-        p.xyoff = *(unsigned long long *)(dbuf + 128);
-        p.ctx = 0;
-        p.alpha = 68;
-        p.pos.x = 255.5f;
-        p.pos.y = 111.5f;
-        p.col[0] = 128;
-        p.col[1] = 128;
-        p.col[2] = 128;
-        cur = arg0->cur;
-        p.col[3] = cur->b1C;
-        p.zoom = cur->f20;
-        build_blur_pkt(&p);
-        op_packet_add_ot_after_ppp(base, (u32)(p.pkt - base) >> 4, 0, 0);
-        D_01B00048 = p.pkt;
+    if (((EgdBlur *)visit->cur)->alpha != 0) {
+        EgdBlur *blur;
+        drawBuffers = Sg_GetDBuffDC(&bufferIndex);
+        packet = g_ego_packet_ptr;
+        params.dispfb = read_register(&drawBuffers->disp[bufferIndex & 1].dispfb.value);
+        params.packet = packet + sizeof(OpChain10);
+        params.xyoffset = read_register(&drawBuffers->page[0].draw[0].ad.xyoffset.data);
+        params.context = 0;
+        params.alpha = SCE_GS_SET_ALPHA(0, 1, 0, 1, 0);
+        params.center.x = 255.5f;
+        params.center.y = 111.5f;
+        params.color[0] = 128;
+        params.color[1] = 128;
+        params.color[2] = 128;
+        blur = (EgdBlur *)visit->cur;
+        params.color[3] = blur->alpha;
+        params.zoom = blur->zoom;
+        build_blur_pkt(&params);
+        op_packet_add_ot_after_ppp(packet, (u32)(params.packet - packet) >> 4, 0, 0);
+        g_ego_packet_ptr = params.packet;
     }
 }

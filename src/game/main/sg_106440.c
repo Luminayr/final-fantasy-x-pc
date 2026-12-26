@@ -1,31 +1,35 @@
 /* tu_006 0x106440-0x106dc8: medium; ~Sg (config/tu_map.tsv) */
+/* The main light of the scene: three directional lights and one ambient color, kept as a direction matrix and a color
+ * matrix for VU0. Event scripts set them through sg_14F708.c, and atel_1382E0.c saves and restores them. For each
+ * character drawn, Sg_LightSetChr replaces the lights named in the character's mask with its own light values, which
+ * Ch_PLightCalc in sg_10D6D0.c computes from the point lights. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
 #include "ffx/atel_actor_table.h"
 #include "ffx/chr_gs_packet.h"
 
-s32 *Sg_LightGetColorMatrixPtr(void)
+Vec4 *Sg_LightGetColorMatrixPtr(void)
 {
-    return &g_SgLightColorMatrix;
+    return &g_SgLightColorMatrix[0].vec;
 }
 
-s32 *Sg_LightGetNormalMatrixPtr(void)
+Vec4 *Sg_LightGetNormalMatrixPtr(void)
 {
-    return &g_SgLightDirMatrix;
+    return &g_SgLightDirMatrix[0].vec;
 }
 
-s32 *Sg_GetLightColorMatrix(void)
+Vec4 *Sg_GetLightColorMatrix(void)
 {
-    return &g_SgLightColorMatrix;
+    return &g_SgLightColorMatrix[0].vec;
 }
 
-s32 *Sg_GetLightDirMatrix(void)
+Vec4 *Sg_GetLightDirMatrix(void)
 {
-    return &g_SgLightDirMatrix;
+    return &g_SgLightDirMatrix[0].vec;
 }
 
-V128 *Sg_GetLightPos(s32 unused, V128 *dst)
+ChrVector *Sg_GetLightPos(s32 unused, ChrVector *dst)
 {
     if (dst != 0) {
         *dst = g_SgLightDir0;
@@ -35,13 +39,13 @@ V128 *Sg_GetLightPos(s32 unused, V128 *dst)
 
 void Sg_InitLight(void)
 {
-    sceVu0LightColorMatrix(&g_SgLightColorMatrix, &g_SgLightColor0, &g_SgLightColor1, &g_SgLightColor2, &g_SgLightAmbientColor);
-    sceVu0NormalLightMatrix(&g_SgLightDirMatrix, &g_SgLightDir0, &g_SgLightDir1, &g_SgLightDir2);
+    sceVu0LightColorMatrix(&g_SgLightColorMatrix[0].vec, &g_SgLightColor0, &g_SgLightColor1, &g_SgLightColor2, &g_SgLightAmbientColor);
+    sceVu0NormalLightMatrix(g_SgLightDirMatrix[0].f, &g_SgLightDir0, &g_SgLightDir1, &g_SgLightDir2);
 }
 
 void Sg_LightSetDir(int i, void *v)
 {
-    V128 *in = (V128 *)v;
+    ChrVector *in = (ChrVector *)v;
 
     switch (i) {
     case 0:
@@ -54,28 +58,28 @@ void Sg_LightSetDir(int i, void *v)
         g_SgLightDir2 = *in;
         break;
     }
-    sceVu0NormalLightMatrix(&g_SgLightDirMatrix, &g_SgLightDir0, &g_SgLightDir1, &g_SgLightDir2);
+    sceVu0NormalLightMatrix(g_SgLightDirMatrix[0].f, &g_SgLightDir0, &g_SgLightDir1, &g_SgLightDir2);
 }
 
 void Sg_LightGetDir(int i, void *v)
 {
     switch (i) {
     case 0:
-        *(V128 *)v = g_SgLightDir0;
+        *(ChrVector *)v = g_SgLightDir0;
         break;
     case 1:
-        *(V128 *)v = g_SgLightDir1;
+        *(ChrVector *)v = g_SgLightDir1;
         break;
     case 2:
-        *(V128 *)v = g_SgLightDir2;
+        *(ChrVector *)v = g_SgLightDir2;
         break;
     }
 }
 
 void Sg_LightSetColor(int i, void *v)
 {
-    V128 unused[4];
-    V128 *in = (V128 *)v;
+    ChrVector unused[4];
+    ChrVector *in = (ChrVector *)v;
 
     switch (i) {
     case 0:
@@ -91,12 +95,12 @@ void Sg_LightSetColor(int i, void *v)
         g_SgLightAmbientColor = *in;
         break;
     }
-    sceVu0LightColorMatrix(&g_SgLightColorMatrix, &g_SgLightColor0, &g_SgLightColor1, &g_SgLightColor2, &g_SgLightAmbientColor);
+    sceVu0LightColorMatrix(&g_SgLightColorMatrix[0].vec, &g_SgLightColor0, &g_SgLightColor1, &g_SgLightColor2, &g_SgLightAmbientColor);
 }
 
 void Sg_LightGetColor(int i, void *v)
 {
-    V128 *out = (V128 *)v;
+    ChrVector *out = (ChrVector *)v;
     switch (i) {
     case 0: *out = g_SgLightColor0; break;
     case 1: *out = g_SgLightColor1; break;
@@ -127,7 +131,7 @@ void Sg_LightSetDirXYZ(s32 a, float x, float y, float z)
     Sg_LightSetDir(a, v);
 }
 
-void func_001067E0(s32 a, float x, float y, float z)
+void Sg_LightSetDirXYZ2(s32 a, float x, float y, float z)
 {
     float v[4];
 
@@ -142,31 +146,31 @@ typedef struct {
     u8 pad0[0x194];
     s8 b194;
     u8 pad195[0x1EB];
-    V128 v380;
-    V128 v390;
-    V128 v3A0;
-    V128 v3B0;
-    V128 v3C0;
-    V128 v3D0;
-    V128 v3E0;
+    ChrVector v380;
+    ChrVector v390;
+    ChrVector v3A0;
+    ChrVector v3B0;
+    ChrVector v3C0;
+    ChrVector v3D0;
+    ChrVector v3E0;
 } SgLight106810;
 
 void Sg_LightSetChr(SgLight106810 *p)
 {
-    V128 v0;
-    V128 v1;
-    V128 v2;
-    V128 v3;
+    ChrVector v0;
+    ChrVector v1;
+    ChrVector v2;
+    ChrVector v3;
     int f = p->b194;
 
     sceVu0NormalLightMatrix(
-        &g_SgLightDirMatrix,
+        g_SgLightDirMatrix[0].f,
         (v0 = (f & 1) ? p->v3C0 : g_SgLightDir0, &v0),
         (v1 = (f & 2) ? p->v3D0 : g_SgLightDir1, &v1),
         (v2 = (f & 4) ? p->v3E0 : g_SgLightDir2, &v2)
     );
     sceVu0LightColorMatrix(
-        &g_SgLightColorMatrix,
+        &g_SgLightColorMatrix[0].vec,
         (v0 = (f & 1) ? p->v380 : g_SgLightColor0, &v0),
         (v1 = (f & 2) ? p->v390 : g_SgLightColor1, &v1),
         (v2 = (f & 4) ? p->v3A0 : g_SgLightColor2, &v2),
@@ -200,9 +204,9 @@ void Light_Set(s32 idx, s32 r, s32 g, s32 b, s32 a, s32 e)
     Sg_LightSetColor(idx, v);
     fe = (float)e;
     fa = (float)a;
-    v[1] = func_002E89C0(sg_106440_deg2rad(fe));
-    v[0] = func_002E89C0(sg_106440_deg2rad(fa)) * func_002E8648(sg_106440_deg2rad(fe));
-    v[2] = func_002E8648(sg_106440_deg2rad(fa)) * func_002E8648(sg_106440_deg2rad(fe));
+    v[1] = sinf(sg_106440_deg2rad(fe));
+    v[0] = sinf(sg_106440_deg2rad(fa)) * cosf(sg_106440_deg2rad(fe));
+    v[2] = cosf(sg_106440_deg2rad(fa)) * cosf(sg_106440_deg2rad(fe));
     Sg_LightSetDir(idx, v);
     if (ffx_debugmode != 0) {
         func_20271A0(idx, r, g, b, a, e);

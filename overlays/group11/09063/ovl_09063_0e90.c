@@ -1,48 +1,11 @@
-typedef unsigned char u8;
+#include "scene.h"
+#include "p8_math.h"
 
-typedef struct {
-    u8 pad00[0xC0];
-    float fC0;
-    float fC4;
-    float fC8;
-    u8 padCC[0x2CC];
-    int idx;
-    u8 pad39C[0x134];
-    float f4D0;
-    float f4D4;
-    float f4D8;
-    u8 pad4DC[0x14];
-} Ovl09063Obj;
-
-extern Ovl09063Obj *g_ptr_6008;
-
-void particle_step_euler_angles_cb(Ovl09063Obj *obj)
+void particle_step_euler_angles_cb(ParticleProjectile *obj)
 {
-    Ovl09063Obj *p;
-    float a;
+    CoinEffect *p = &g_coins[obj->index];
 
-    p = &g_ptr_6008[obj->idx];
-    a = obj->fC0 + p->f4D0;
-    if (a > 3.1415927f) {
-        a -= 6.2831855f;
-    } else if (a < -3.1415927f) {
-        a += 6.2831855f;
-    }
-    obj->fC0 = a;
-
-    a = obj->fC4 + p->f4D4;
-    if (a > 3.1415927f) {
-        a -= 6.2831855f;
-    } else if (a < -3.1415927f) {
-        a += 6.2831855f;
-    }
-    obj->fC4 = a;
-
-    a = obj->fC8 + p->f4D8;
-    if (a > 3.1415927f) {
-        a -= 6.2831855f;
-    } else if (a < -3.1415927f) {
-        a += 6.2831855f;
-    }
-    obj->fC8 = a;
+    obj->object.rot.v.x = wrapped_angle(obj->object.rot.v.x + p->spin[0]);
+    obj->object.rot.v.y = wrapped_angle(obj->object.rot.v.y + p->spin[1]);
+    obj->object.rot.v.z = wrapped_angle(obj->object.rot.v.z + p->spin[2]);
 }

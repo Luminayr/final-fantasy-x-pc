@@ -1,22 +1,19 @@
 #ifndef FFX_P6_PAIR_H
 #define FFX_P6_PAIR_H
 
+#include "effect_character.h"
 #include "p6_overlay.h"
 
-/* Animations 178 through 180 trigger two effects for each side. */
-typedef struct {
-    u8 pad00[0x54];
-    s32 animation;
-    s32 word58;
-    u8 pad5C[0x44];
-} EgoPairActor;
+/* The tasks of the two casters at the sides of Power Wave (09622, 09693): each plays the motions 178 to 180 and
+ * starts two particles. The steps are in power_wave_steps.h. */
+typedef EgoChr EgoPairActor;
 
 typedef struct {
     s32 first, second;
 } EgoPairModes;
 
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;
     s32 timer, side;
     EgoPairActor *actor;
@@ -30,7 +27,7 @@ typedef struct {
 typedef struct {
     EgoPairState common;
     EgoStdMat first, second;
-    u8 firstEffect[0x100], secondEffect[0x100];
+    EgoNdPart firstEffect, secondEffect;
 } EgoPair9622;
 
 typedef struct {
@@ -39,21 +36,11 @@ typedef struct {
     EgoStdMat first, second;
     EgoStdMat *parent;
     u8 pad404[12];
-    u8 firstEffect[0x100], secondEffect[0x100];
+    EgoNdPart firstEffect, secondEffect;
 } EgoPair9693;
 
 typedef struct {
-    void *task;
-    EgoPair9622 *work;
-} EgoPairTask9622;
-
-typedef struct {
-    void *task;
-    EgoPair9693 *work;
-} EgoPairTask9693;
-
-typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;
     s32 timer;
     EgoVec origin;
@@ -62,13 +49,8 @@ typedef struct {
     u8 pad58[8];
     EgoVec scale;
     EgoStdMat transform;
-    u8 effect[0x100];
+    EgoNdPart effect;
 } EgoDecayEffect;
-
-typedef struct {
-    void *task;
-    EgoDecayEffect *work;
-} EgoDecayTask;
 
 typedef struct {
     u8 col[8];
@@ -84,7 +66,8 @@ typedef struct {
 } PairOrigin;
 
 typedef struct {
-    u8 pad00[0x34];
+    EgoNode node;
+    u8 pad1C[0x18];
     u8 flags34;
     u8 pad35[0x1F];
     u8 flags54;

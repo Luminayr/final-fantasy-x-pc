@@ -1,36 +1,18 @@
-#include "vu0.h"
-#include "p8_types.h"
+#include "scene.h"
+#include "vector_ops.h"
+#include "p8_api.h"
 
-typedef struct {
-    float f[4];
-} Vec4Q_09209;
-
-typedef struct {
-    P8PObj items[8];
-    u8 pad980[0x70];
-    Vec4Q_09209 vec9F0;
-    u8 padA00[0x5878];
-    float f6278;
-} Ovl09209State_01b036e8;
-
-extern u8 D_01B0BC30[];
-extern Ovl09209State_01b036e8 *D_01B0BD58;
-
-extern void particle_mgr_start(void *, void *, int, int, int, int, float);
-
-static inline void copy_vec(void *dst, void *src)
-{
-    MMI_COPY_VEC_A3(dst, src);
-}
+extern u8 g_particle_mgr[];
+extern DiamondDustScene *g_scene_work;
 
 void diamond_dust_ice_mist_start(void)
 {
-    P8PObj *it = &D_01B0BD58->items[4];
-    Ovl09209State_01b036e8 *s = D_01B0BD58;
+    FadeActor *it = &g_scene_work->particles[4];
+    DiamondDustScene *s = g_scene_work;
 
-    particle_mgr_start(D_01B0BC30, it, 4, 0, 0, 0, 0.12f);
-    copy_vec(&s->items[4].trans.f, &s->vec9F0);
-    it->rot.v.y = s->f6278;
-    it->offset.v.z = 95.0f;
-    it->trans.f[1] -= 1.0f;
+    particle_mgr_start(g_particle_mgr, it, 4, 0.12f, 0, 0, 0);
+    copy_vec(s->particles[4].position, s->focusPos);
+    it->rotation[1] = s->casterYaw;
+    it->offset[2] = 95.0f;
+    it->position[1] -= 1.0f;
 }

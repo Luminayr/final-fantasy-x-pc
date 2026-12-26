@@ -1,73 +1,57 @@
+/* Effect 09558 (Passado): starts a volley of needles whenever the one before is over, until the scene tells it to
+ * end; then it waits for the last one. */
 #include "scene.h"
+#include "passado_steps.h"
 
-typedef struct { void *p0; Emitter *work; } Ovl09558Task;
-
-extern u8 D_01B00B80[];
-
-void EgoTask_init(void *a0);
-void EgoListItm_unlink(void *a0);
-void EgoTaskTag_push_back(void *a0);
-
-void passado_emitter_task(Ovl09558Task *task)
+void passado_emitter_task(EgoTaskCall *call)
 {
-    /* DEBT(PADDING): Preserve the stack slot before the task teardown message. */
-    u32 pad[4];
-    Emitter *s = task->work;
+    EgoFloat4 unused; /* DEBT(PADDING): never used; stack space of the original */
+    Emitter *emitter = call->context;
+    int finished, i;
 
-    switch (s->state) {
-    case 0:
-        s->timer = 0;
-        s->state++;
-        s->count = 0;
-    case 1:
-        if (s->timer > 0) {
+    switch (emitter->state) {
+    case PASSADO_EMITTER_START:
+        emitter->timer = 0;
+        emitter->state++;
+        emitter->count = 0;
+        /* fallthrough */
+    case PASSADO_EMITTER_RUNS:
+        if (emitter->timer > 0) {
             break;
         }
-        if (s->batch[0].state == 0x4E20) {
-            passado_volley_start(&s->batch[0], s->source, s->target, s->context, s->rotation);
-            s->timer = 0xA;
-            s->count++;
+        if (emitter->batch[0].state == PASSADO_DONE) {
+            passado_volley_start(&emitter->batch[0], emitter->source, emitter->target, emitter->targetChr, emitter->rotation);
+            emitter->timer = 10;
+            emitter->count++;
         }
         break;
-    case 0x2710:
-        {
-            int mask = 0x4E20;
-            int i;
-            for (i = 0; i < 1; i++) {
-                mask &= s->batch[i].state;
-            }
-            if (mask != 0) {
-                void *arg = task->p0;
-                EgoListItm_unlink(&arg);
-                s->state = 0x4E20;
-            }
+    case PASSADO_EMITTER_END:
+        finished = PASSADO_DONE;
+        for (i = 0; i < EMITTER_VOLLEYS; i++) {
+            finished &= emitter->batch[i].state & PASSADO_DONE;
+        }
+        if (finished != 0) {
+            ego_task_unlink(call->task);
+            emitter->state = PASSADO_DONE;
         }
         break;
     }
-    s->timer--;
+    emitter->timer--;
 }
 
-void passado_emitter_start(Emitter *s, EgoStdMat *a1, EgoStdMat *a2, void *a3, EgoVec *a4)
+void passado_emitter_start(Emitter *emitter, EgoStdMat *source, EgoStdMat *target, EgoChr *targetChr, EgoIVec *rotation)
 {
-    void *args[3];
     int i;
 
-    args[0] = s;
-    args[1] = (void *)passado_emitter_task;
-    args[2] = s;
-    EgoTask_init(args);
+    ego_task_init(&emitter->task, passado_emitter_task, emitter);
+    ego_task_push_back(&g_task_tag, &emitter->task);
 
-    args[0] = D_01B00B80;
-    args[1] = s;
-    EgoTaskTag_push_back(args);
-
-    for (i = 0; i >= 0; i--) {
-        s->batch[i].state = 0x4E20;
+    for (i = EMITTER_VOLLEYS - 1; i >= 0; i--) {
+        emitter->batch[i].state = PASSADO_DONE;
     }
-
-    s->rotation = a4;
-    s->context = a3;
-    s->target = a2;
-    s->source = a1;
-    s->state = 0;
+    emitter->rotation = rotation;
+    emitter->targetChr = targetChr;
+    emitter->target = target;
+    emitter->source = source;
+    emitter->state = PASSADO_EMITTER_START;
 }

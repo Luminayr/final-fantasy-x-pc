@@ -1,5 +1,10 @@
 /* tu_033 0x11e2c8-0x11eda0: low; ~Sg (config/tu_map.tsv) */
+/* Debug drawing with lines. In debug mode the calls for color, line, box, circle and sphere only write commands into
+ * a buffer; the main loop draws them once per frame and empties the buffer. Ch_DrawIcons uses it to show the height
+ * and collision radius of a character. The file starts with the last GS packet helpers of sg_11D750.c and ends with a
+ * test function that a script can call. */
 #include "common.h"
+#include "ffx/gs_regs.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
 #include "ffx/chr_fx_slot.h"
@@ -10,10 +15,10 @@ void Sg_GsUV(int x, int y)
 {
     s32 i = g_SgGsPacketIndex;
 
-    g_SgGsPacket[i].cmd.id.d = 3;
-    g_SgGsPacket[i].cmd.q.v.x = x << 4;
-    g_SgGsPacket[i].cmd.q.v.y = y << 4;
-    g_SgGsPacket[i].cmd.q.v.z = 0;
+    g_SgGsPacket[i].cmd.reg.d = 3;
+    g_SgGsPacket[i].cmd.data.xyz.x = x << 4;
+    g_SgGsPacket[i].cmd.data.xyz.y = y << 4;
+    g_SgGsPacket[i].cmd.data.xyz.z = 0;
     g_SgGsPacketIndex = i + 1;
 }
 
@@ -21,10 +26,10 @@ void Sg_GsUV2(int x, int y)
 {
     s32 i = g_SgGsPacketIndex;
 
-    g_SgGsPacket[i].cmd.id.d = 3;
-    g_SgGsPacket[i].cmd.q.v.x = (x << 4) + 0xF;
-    g_SgGsPacket[i].cmd.q.v.y = (y << 4) + 0xF;
-    g_SgGsPacket[i].cmd.q.v.z = 0;
+    g_SgGsPacket[i].cmd.reg.d = 3;
+    g_SgGsPacket[i].cmd.data.xyz.x = (x << 4) + 0xF;
+    g_SgGsPacket[i].cmd.data.xyz.y = (y << 4) + 0xF;
+    g_SgGsPacket[i].cmd.data.xyz.z = 0;
     g_SgGsPacketIndex = i + 1;
 }
 
@@ -32,7 +37,7 @@ void Sg_GsTEXFLUSH(void)
 {
     s32 i = g_SgGsPacketIndex;
 
-    g_SgGsPacket[i].cmd.id.d = 0x3F;
+    g_SgGsPacket[i].cmd.reg.d = GS_REG_TEXFLUSH;
     g_SgGsPacketIndex = i + 1;
 }
 
@@ -41,7 +46,7 @@ void Sg_Gs0(void)
     sgClearQword(&g_SgGsPacket[g_SgGsPacketIndex].data.ul128);
 }
 
-Cmd16 *Sg_GsGet(void)
+GsAdEntry *Sg_GsGet(void)
 {
     return &g_SgGsPacket[g_SgGsPacketIndex].cmd;
 }
@@ -66,22 +71,22 @@ void Sg_DbColor(s32 a, s32 b, s32 c)
 
 void Sg_DbLine(void)
 {
-    u8 *p = g_SgDbBufferCur;
+    s16 *p = (s16 *)g_SgDbBufferCur;
 
     if (ffx_debugmode) {
-        *(s16 *)(p + 2) = 1; /* DEBT(CAST): s16 stores through the byte cursor (a union/s16 member does not reload the cursor like the original); DEBT(ORDER): scheduler flips these two stores */
-        *(s16 *)p = 1;
+        p[0] = 1;
+        p[1] = 1;
         g_SgDbBufferCur += 4;
     }
 }
 
 void Sg_DbLineStrip(void)
 {
-    u8 *p = g_SgDbBufferCur;
+    s16 *p = (s16 *)g_SgDbBufferCur;
 
     if (ffx_debugmode) {
-        *(s16 *)(p + 2) = 2; /* DEBT(CAST), DEBT(ORDER): see Sg_DbLine */
-        *(s16 *)p = 1;
+        p[0] = 1;
+        p[1] = 2;
         g_SgDbBufferCur += 4;
     }
 }
@@ -101,12 +106,12 @@ void Sg_DbVertex(float *v)
 
 void Sg_Db2DVertex(s32 a, s32 b)
 {
-    u8 *p = g_SgDbBufferCur;
+    s16 *p = (s16 *)g_SgDbBufferCur;
 
     if (ffx_debugmode) {
-        *(s16 *)p = 4; /* DEBT(CAST): see Sg_DbLine */
-        *(s16 *)(p + 2) = a;
-        *(s16 *)(p + 4) = b;
+        p[0] = 4;
+        p[1] = a;
+        p[2] = b;
         g_SgDbBufferCur += 8;
     }
 }
@@ -155,8 +160,8 @@ void Sg_DbInitTables(void)
 
     for (i = 0; i < 13; i++) {
         a = (float)i * (3.141592f * 2.0f) / 12.0f;
-        g_SgDbCosTable[i] = func_002E8648(a);
-        g_SgDbSinTable[i] = func_002E89C0(a);
+        g_SgDbCosTable[i] = cosf(a);
+        g_SgDbSinTable[i] = sinf(a);
     }
 }
 
@@ -306,7 +311,7 @@ void Sg_DbDraw(void)
     }
 }
 
-void func_0011ECC8(void) {
+void Sg_Dmy(void) {
 }
 
 int Sg_Test(int cmd)

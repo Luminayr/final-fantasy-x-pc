@@ -1,56 +1,39 @@
+/* 09533 (battle on the S.S. Liki): one puff of smoke. It lives for 24 frames, grows to twice its size and fades out. */
 #include "common.h"
 
+#include "random_unit.h"
 #include "ovl_resident.h"
-typedef struct {
-    u8 pad00[0x10];
-    float f10, f14, f18;
-    u8 pad1C[0x04];
-    float f20, f24, f28;
-    u8 pad2C[0x04];
-    int w30, w34, w38;
-    u8 pad3C[0x38];
-    float f74;
-    u8 pad78[0x18];
-    int w90, w94, w98, w9C;
-    int wA0, wA4, wA8, wAC;
-    float fB0, fB4;
-    u8 padB8[0x08];
-} PtObj2;
+#include "externs.h"
 
-extern char D_01B037B0[];
-
-extern int func_01B02BC0(char *, ...);
-extern PtObj2 *anim_particle_pool_alloc(void *, void *);
-
-void ss_liki_spawn_smoke_particle(void *pool, void *tex, float *pos, float *dir)
+void ss_liki_spawn_smoke_particle(AnimatedParticlePool *pool, ShapeAnimation *animation, struct Vec4 *pos, float *dir)
 {
-    float v[4];
-    float s;
-    PtObj2 *p = anim_particle_pool_alloc(pool, tex);
-    if (p == 0) {
-        func_01B02BC0(D_01B037B0);
+    float velocity[4];
+    float scale;
+    AnimatedParticle *smoke = anim_particle_pool_alloc(pool, animation);
+    if (smoke == 0) {
+        effect_debug_log(g_msg_per_overflow);
         return;
     }
-    sceVu0ScaleVectorXYZ(v, dir, (((float)(func_002EFD78() & 0x7FFF) / 32767.0f - 0.5f) * 2.0f) * 0.1f + 0.1f);
-    p->w34 = 24;
-    p->w30 = 24;
-    p->w38 = 12;
-    p->f10 = pos[0] + (((float)(func_002EFD78() & 0x7FFF) / 32767.0f - 0.5f) * 2.0f);
-    p->f14 = pos[1] + (((float)(func_002EFD78() & 0x7FFF) / 32767.0f - 0.5f) * 2.0f);
-    p->f18 = pos[2] + (((float)(func_002EFD78() & 0x7FFF) / 32767.0f - 0.5f) * 2.0f);
-    p->f20 = v[0];
-    p->f24 = v[1];
-    p->f28 = v[2];
-    p->f74 = TkDegtoRad(((float)(func_002EFD78() & 0x7FFF) / 32767.0f) * 360.0f);
-    p->w90 = 0x81;
-    p->w94 = 0x86;
-    p->w98 = 0x8D;
-    p->w9C = 0x08;
-    p->wA0 = 0x71;
-    p->wA4 = 0x84;
-    p->wA8 = 0xA7;
-    p->wAC = 0;
-    s = (((float)(func_002EFD78() & 0x7FFF) / 32767.0f) * 0.03125f + 0.0625f) * 1.4f;
-    p->fB0 = s;
-    p->fB4 = s * 2.0f;
+    sceVu0ScaleVectorXYZ(velocity, dir, RANDOM_SIGNED() * 0.1f + 0.1f);
+    smoke->remaining = 24;
+    smoke->life = 24;
+    smoke->flags = ANIM_PARTICLE_COLOR | ANIM_PARTICLE_SCALE;
+    smoke->pos[0] = pos->x + RANDOM_SIGNED();
+    smoke->pos[1] = pos->y + RANDOM_SIGNED();
+    smoke->pos[2] = pos->z + RANDOM_SIGNED();
+    smoke->velocity[0] = velocity[0];
+    smoke->velocity[1] = velocity[1];
+    smoke->velocity[2] = velocity[2];
+    smoke->anim.rotation = TkDegtoRad(RANDOM_UNIT() * 360.0f);
+    smoke->color0[0] = 0x81;
+    smoke->color0[1] = 0x86;
+    smoke->color0[2] = 0x8D;
+    smoke->color0[3] = 0x08;
+    smoke->color1[0] = 0x71;
+    smoke->color1[1] = 0x84;
+    smoke->color1[2] = 0xA7;
+    smoke->color1[3] = 0;
+    scale = (RANDOM_UNIT() * 0.03125f + 0.0625f) * 1.4f;
+    smoke->scale0 = scale;
+    smoke->scale1 = scale * 2.0f;
 }

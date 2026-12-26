@@ -3,6 +3,7 @@
 
 #include "vu0.h"
 #include "color_track.h"
+#include "zoom_blur.h"
 
 typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
@@ -20,17 +21,12 @@ typedef struct {
     int countdown, phase;
 } Emitter;
 
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
+/* Emitter.phase of the slab of ground that Hellfire throws (09351, 09607, 09649, 09656) */
+enum HellfireSlabPhase {
+    HELLFIRE_SLAB_HELD = 0,
+    HELLFIRE_SLAB_THROWN = 1,
+    HELLFIRE_SLAB_BROKEN = 2                /* in 18 pieces */
+};
 
 /* Add the xyz components in place while preserving w. */
 #define EMITTER_ADD_VECTOR(a, b)                                                                           \

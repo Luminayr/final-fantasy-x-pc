@@ -1,4 +1,8 @@
 /* tu_011 0x10d6d0-0x10de98: medium; ~Sg (config/tu_map.tsv) */
+/* The list of point lights: each has a position, a color, a radius and a falloff. Event scripts (sg_14F708.c) and
+ * particle effects (ppp_268680.c, particle_2781C8.c) allocate the list and set the lights. Ch_PLightCalc adds up, for
+ * one character, the lights that reach it into four color and direction pairs; ch_10AD70.c calls it, and
+ * Sg_LightSetChr in sg_106440.c uses the result when the character is drawn. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -57,21 +61,15 @@ void Sg_PLightSetPos(s32 idx, s32 mask, float x, float y, float z)
     }
 }
 
-void Sg_PLightSetColor(s32 arg0, s32 arg1, s32 arg2, s32 arg3)
+void Sg_PLightSetColor(s32 idx, s32 r, s32 g, s32 b)
 {
-    SgPointLight *entry;
-    s32 outside;
+    SgPointLight *e = &g_SgPLightList[idx];
 
-
-    entry = &g_SgPLightList[arg0];
-    outside = g_SgPLightCount < arg0;
-    if (outside == 0)
-    {
-        entry->color[0] = (float) ((float) arg1 / 255.0f);
-        entry->color[1] = (float) ((float) arg2 / 255.0f);
-        entry->color[2] = (float) ((float) arg3 / 255.0f);
+    if (g_SgPLightCount >= idx) {
+        e->color[0] = r / 255.0f;
+        e->color[1] = g / 255.0f;
+        e->color[2] = b / 255.0f;
     }
-    return;
 }
 
 void Sg_PLightGetPos(s32 idx, float *x, float *y, float *z)
@@ -182,21 +180,21 @@ void Sg_PLightDefine(s32 idx, float x, float y, float z, float w, s32 a, s32 b, 
 
 void Ch_PLightSetEnable(Chr *chr, int v)
 {
-    chr->b194 = v;
+    chr->pointLightEnable = v;
 }
 
 s8 Ch_PLightGetEnable(Chr *chr)
 {
-    return chr->b194;
+    return chr->pointLightEnable;
 }
 
 void Ch_PLightSetEnableMask(Chr *chr, s32 val, s32 mask)
 {
-    chr->b194 = ((u8)chr->b194 & ~mask) | val;
+    chr->pointLightEnable = ((u8)chr->pointLightEnable & ~mask) | val;
 }
 
 float sqrtf(float);
-double func_002E8E60(double, double);
+double pow(double, double);
 
 void Ch_PLightCalc(Chr *chr)
 {
@@ -219,16 +217,16 @@ void Ch_PLightCalc(Chr *chr)
             float *c;
             float *dr;
 
-            v[0] = chr->v6D0.value.x - pl->x;
-            v[1] = chr->v6D0.value.y - pl->y;
-            v[2] = chr->v6D0.value.z - pl->z;
+            v[0] = chr->v6D0.x - pl->x;
+            v[1] = chr->v6D0.y - pl->y;
+            v[2] = chr->v6D0.z - pl->z;
             d = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
             att = pl->radius - d;
             if (att < 0.0f) {
                 continue;
             }
             if (pl->attenuation != 0.0f) {
-                att = (float)(1.0 - func_002E8E60((double)(1.0f - att / pl->radius), (double)pl->attenuation));
+                att = (float)(1.0 - pow((double)(1.0f - att / pl->radius), (double)pl->attenuation));
             } else {
                 att = 1.0f;
             }

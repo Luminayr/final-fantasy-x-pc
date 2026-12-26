@@ -1,58 +1,34 @@
-#include "common.h"
+#include "death_scene.h"
 #include "externs.h"
 
-typedef struct {
-    void *p00;
-    void *p04;
-} OvlCtx_09689_01b086c8;
+extern void ego_death_burst_start(DeathBurst *, float *, float);
 
-typedef struct {
-    u8 pad00[0x18];
-    u32 state18;
-    u8 pad1C[0x2B4];
-} OvlSub2D0_09689_01b086c8;
+void ego_death_burst_spawner_task(EgoTaskCall *call) {
+    EgoFloat4 matrix[4]; /* DEBT(PADDING): nothing uses these 96 bytes; ego_death_burst_spawner_start has a matrix and an offset here */
+    EgoFloat4 offset;
+    EgoFloat4 unused;
+    DeathBurstSpawner *spawner = call->context;
 
-typedef struct {
-    u8 pad00[0x28];
-    u32 state28;
-    int timer2C;
-    int cnt30;
-    void *p34;
-    u8 pad38[0x08];
-    OvlSub2D0_09689_01b086c8 sub[2];
-} OvlMid;
-
-extern void ego_death_burst_start(void *, void *, float);
-
-void ego_death_burst_spawner_task(OvlCtx_09689_01b086c8 *a0) {
-    u8 pad[0x60];
-    void *tmp60;
-    void *tmp64;
-    OvlMid *s = a0->p04;
-
-    switch (s->state28) {
-    case 0:
-        s->state28 = 10;
-        s->timer2C = 40;
+    switch (spawner->state) {
+    case DEATH_SPAWNER_START:
+        spawner->state = DEATH_SPAWNER_RUNS;
+        spawner->timer = 40;
         break;
-    case 10:
-        if (s->timer2C <= 0) {
-            int idx = s->cnt30 % 2;
-            if (s->sub[idx].state18 == 20000) {
-                ego_death_burst_start(&s->sub[idx], s, 1.0f);
-                s->timer2C = 55;
-                s->cnt30++;
+    case DEATH_SPAWNER_RUNS:
+        if (spawner->timer <= 0) {
+            int index = spawner->count % 2;
+            if (spawner->bursts[index].state == DEATH_FINISHED) {
+                ego_death_burst_start(&spawner->bursts[index], spawner->position, 1.0f);
+                spawner->timer = 55;
+                spawner->count++;
             }
         }
         break;
-    case 10000:
-        tmp60 = a0->p00;
-        EgoListItm_unlink(&tmp60);
-        tmp64 = a0->p00;
-        func_01B11980(&tmp64);
-        s->state28 = 20000;
+    case DEATH_SPAWNER_END:
+        ego_task_unlink(call->task);
+        ego_task_free(call->task);
+        spawner->state = DEATH_FINISHED;
         break;
     }
-    s->timer2C--;
-    (void)pad;
+    spawner->timer--;
 }

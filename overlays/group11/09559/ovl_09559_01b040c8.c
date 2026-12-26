@@ -1,27 +1,29 @@
-/* Overlay 09559: rank 505 CameraRoll dispatcher (0x01B040C8..0x01B04150). */
+/* The same in 5 overlays (units.json lists them), here for 09559 (Delta Attack): one step of the roll of a camera in
+ * the way its mode says. */
 #include "scene_camera.h"
+#include "camera_track_modes.h"
 
-extern char D_01B0B4D0[];
-extern char D_01B0B6C8[];
+extern char g_kacam_file_name[];
+extern char g_msg_illegal_rot_camera_sts[];
 
 void effect_camera_roll_step_lerp(CameraRoll *, float *);
 void effect_camera_roll_step_table(CameraRoll *, float *);
-int func_002EF240(const char *, ...);
+int printf(const char *, ...);
 void effect_debug_error_screen(int, const char *, int);
 
-void effect_camera_roll_step_checked(CameraRoll *a0, float *a1) {
-    switch (a0->mode) {
-        case 0:
+void effect_camera_roll_step_checked(CameraRoll *roll, float *out) {
+    switch (roll->mode) {
+        case CAMERA_ROLL_STILL:
             break;
-        case 1:
-            effect_camera_roll_step_lerp(a0, a1);
+        case CAMERA_ROLL_LERP:
+            effect_camera_roll_step_lerp(roll, out);
             break;
-        case 2:
-            effect_camera_roll_step_table(a0, a1);
+        case CAMERA_ROLL_TABLE:
+            effect_camera_roll_step_table(roll, out);
             break;
         default:
-            func_002EF240(D_01B0B6C8, a0->mode);
-            effect_debug_error_screen(14, D_01B0B4D0, 0x6BA);
+            printf(g_msg_illegal_rot_camera_sts, roll->mode);
+            effect_debug_error_screen(14, g_kacam_file_name, 0x6BA);
             break;
     }
 }

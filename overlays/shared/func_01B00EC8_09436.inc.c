@@ -1,24 +1,26 @@
-/* One function shared by containers 09436, 09493: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
-int SHARED_FN(void)
+/* Starts the scene of Energy Rain: divides the work memory, sets up the particles and the state, and starts the
+ * effect script and the two tasks of the scene. The includer declares P8PppMgr and P8Task and defines INIT_STATE, the
+ * function that sets the state, and PARTICLE_TASK, the task of the particles. */
+int energy_rain_scene_start(void)
 {
-    u8 *p = SHARED_S1;
-    P8PppMgr *mgr = &SHARED_S2;
-    P8Task *t;
+    u8 *buffer = g_work_mem;
+    P8PppMgr *mgr = &g_particle_mgr;
+    P8Task *task;
 
-    SHARED_S3 = 0;
-    SHARED_S4 = p + 0x40000;
-    SHARED_S5 = p + 0x140000;
-    SHARED_S6 = p + 0x1C0000;
-    mgr->cfg = P8ParticleConfig(SHARED_S7, 0);
-    SHARED_S8(mgr, D_01B00040, p, 0x40000);
-    SHARED_S9();
-    SHARED_S10(&SHARED_S11, SHARED_S12);
-    SHARED_S13(1);
-    t = SHARED_S14(SHARED_S15);
-    t->group = 1;
-    SHARED_S16(t);
-    t = SHARED_S14(SHARED_S17);
-    t->group = 2;
-    SHARED_S16(t);
+    g_particle_heap_buf = 0;
+    g_ppp_packet_buf = buffer + 0x40000;
+    g_shape_packet_buf = buffer + 0x140000;
+    g_scene_work = (EnergyRainWork *)(buffer + 0x1C0000);
+    mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
+    particle_mgr_init(mgr, g_particle_prop_ops, buffer, 0x40000);
+    INIT_STATE();
+    effect_script_start(&g_scene_script, g_scene_script_code);
+    effect_set_map_color_mod(1);
+    task = effect_task_alloc(energy_rain_script_task);
+    task->group = 1;
+    effect_task_enqueue(task);
+    task = effect_task_alloc(PARTICLE_TASK);
+    task->group = 2;
+    effect_task_enqueue(task);
     return 0;
 }

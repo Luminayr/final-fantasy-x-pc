@@ -1,6 +1,8 @@
+/* Effect 09177 (Drain and Stamina Spring under water): task that moves the absorbed energy along a curve from the
+ * target to the caster in 12 frames, draws its trail and scatters small particles. On arrival it starts the burst at
+ * the caster. The task is started by the init in 09176/ovl_09176_0948.c. Also used by 09179 (Osmose under water). */
 #include "beam_projectile.h"
 #include "ovl_resident.h"
-/* 09176 beam/projectile update task (604 B). */
 
 typedef float sceVu0FVECTOR[4] __attribute__((aligned(16)));
 typedef float sceVu0FMATRIX[4][4] __attribute__((aligned(16)));
@@ -8,8 +10,8 @@ typedef float sceVu0FMATRIX[4][4] __attribute__((aligned(16)));
 struct Oef2Hdr;
 extern struct Oef2Hdr g_ovl_res;
 
-extern void fn_ovl_0c30(BeamWork *);
-extern void fn_ovl_0f20(BeamWork *);
+extern void drain_beam_uw_trail_init(BeamWork *);
+extern void drain_beam_uw_emit_return_orbs(BeamWork *);
 extern void effect_task_free(P8Task *);
 extern float bezier_eval_cubic(float, float, float, float, float);
 extern void animated_trail_draw(AnimatedTrail *, void *, void *);
@@ -23,7 +25,7 @@ void bezier_trail_flight_task(P8Task *task)
     if (work->launchDelay > 0) {
         work->launchDelay--;
         if (work->launchDelay == 0) {
-            fn_ovl_0c30(work);
+            drain_beam_uw_trail_init(work);
         }
         return;
     }
@@ -52,7 +54,7 @@ void bezier_trail_flight_task(P8Task *task)
         int i;
         work->flightFrames--;
         if (work->flightFrames == 0) {
-            fn_ovl_0f20(work);
+            drain_beam_uw_emit_return_orbs(work);
         }
         for (i = 0; i < 6; i++) {
             AnimatedParticleSlot *part = animated_particle_pool_alloc();

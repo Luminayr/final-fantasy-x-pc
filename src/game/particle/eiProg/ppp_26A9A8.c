@@ -1,4 +1,8 @@
 /* tu_289 0x26a9a8-0x26ac38: low; ~ppp (config/tu_map.tsv) */
+/* Heap of the ppp particle system: a linked list of blocks inside a given buffer, with create, allocate, free and
+ * dump. ppp_266F10.c uses it for all particle objects. The file also has the flag that pauses all particle updates,
+ * set by a field script command, and the property callback that calls a function from the slot callback table by the
+ * class index of the object. */
 #include "common.h"
 #include "ffx/particle_vector.h"
 #include "ffx/particle_prog_ext.h"
@@ -13,11 +17,11 @@ void pppSetUpdatePaused(int a0)
     g_pppUpdatePaused = a0;
 }
 
-void pppDumpHeap(R6BlkHead *h) {
-    R6Blk *b = h->first;
+void pppDumpHeap(HHead *h) {
+    HBlk *b = h->first;
 
     do {
-        func_002EF240(g_pppDumpHeapBlockFmt, b->w8, b, b->next, b->w4, (int)((sptr)b->next - (sptr)b));
+        printf(g_pppDumpHeapBlockFmt, b->used, b, b->next, b->prev, (int)((sptr)b->next - (sptr)b));
         b = b->next;
     } while (b != 0);
 }
@@ -25,7 +29,6 @@ void pppDumpHeap(R6BlkHead *h) {
 void pppCreateHeap(HHead *h, HBlk *buf, int size)
 {
     HBlk *end = (HBlk *)((char *)buf + size) - 1;
-
 
     buf->next = end;
     h->first = buf;
@@ -46,24 +49,19 @@ void *pppAlloc(HHead *h, int size)
     HBlk *nb;
 
     size = ((size + 15) & 0xFFFFFFF0) + sizeof(HBlk);
-    /* DEBT(GOTO): the search loop is entered from three places (layout of the original) */
-    if (h->cur == 0) {
-        goto init; /* DEBT(GOTO): preserve ee-gcc CFG */
+    if (h->cur != 0) {
+        b = h->cur->next;
+    } else {
+        b = h->first->next;
+        h->cur = h->first;
     }
-    b = h->cur->next;
-    goto search; /* DEBT(GOTO): preserve ee-gcc CFG */
-wrap:
-    b = h->last;
-    h->cur = 0;
-    goto search; /* DEBT(GOTO): preserve ee-gcc CFG */
-init:
-    b = h->first->next;
-    h->cur = h->first;
-search:
+retry:
     for (;;) {
         if (b->prev == 0) {
             if (h->cur != 0) {
-                goto wrap; /* DEBT(GOTO): preserve ee-gcc CFG */
+                b = h->last;
+                h->cur = 0;
+                goto retry; /* DEBT(GOTO): search once more from the end (a nested loop is 54 instructions off) */
             }
             return 0;
         }
@@ -114,43 +112,43 @@ void pppFree(HHead *h, HBlk *p)
     }
 }
 
-void func_0026AB90(void) {
+void pppEmptyProg1_Step(void) {
 }
 
-void func_0026AB98(void) {
+void pppEmptyProg1_Con(void) {
 }
 
-void func_0026ABA0(void) {
+void pppEmptyProg1_Des(void) {
 }
 
-void func_0026ABA8(void) {
+void pppEmptyProg2_Step(void) {
 }
 
-void func_0026ABB0(void) {
+void pppEmptyProg2_Con(void) {
 }
 
-void func_0026ABB8(void) {
+void pppEmptyProg2_Des(void) {
 }
 
-void func_0026ABC0(void) {
+void pppEmptyProg3_Step(void) {
 }
 
-void func_0026ABC8(void) {
+void pppEmptyProg4_Step(void) {
 }
 
-void func_0026ABD0(void) {
+void pppEmptyProg4_Con(void) {
 }
 
-void pppCallSlotCallback(ScriptWork *base, EvW4 *ev, T6_PrEnt *ctx)
+void pppCallSlotCallback(ScriptWork *base, ParticleCallbackKey *ev, T6_PrEnt *ctx)
 {
     ScriptSlotCallback *tbl = g_pppSlotCallbackTable;
     ScriptSlotCallback fn;
 
-    *SLOT_WORK(int, base, ctx, 0) = ev->w4;
+    *SLOT_WORK(int, base, ctx, 0) = ev->argument;
     if (tbl != 0) {
         fn = tbl[base->cls->callbackIndex];
         if (fn != 0) {
-            fn(base, ev->w4);
+            fn(base, ev->argument);
         }
     }
 }

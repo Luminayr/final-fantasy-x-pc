@@ -1,4 +1,8 @@
 /* tu_131 0x180618-0x180b70: low; unk_180618 (config/tu_map.tsv) */
+/* Reads map files from the host PC (host0:) instead of the CD, for development. An index file, one for each of two
+ * groups, gives the name of a map file by its number, and that file is then read whole into memory. Its only user, a
+ * loader in yi_171EF0.c, has no caller. Two unused image helpers at the start count the references to each image and
+ * limit the palette alpha to 0x7F. */
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
@@ -6,19 +10,7 @@
 #include "ffx/yi_image.h"
 #include "ffx/yi_snd_req.h"
 
-typedef struct YiSub180618 {
-    u32 w00;
-    u32 imgIdx;
-    u8 pad_08[0x118];
-} YiSub180618;
-
-typedef struct YiObj180618 {
-    u8 pad_00[0x20];
-    YiSub180618 *subs;
-    u32 count;
-} YiObj180618;
-
-void yiImage_CountReferences(Sys597F00 *s)
+void yiImage_CountReferences(YiRenderWork *s)
 {
     u32 i, j;
 
@@ -32,7 +24,7 @@ void yiImage_CountReferences(Sys597F00 *s)
     }
 }
 
-int yiImage_ClampClutAlpha(Sys597F00 *s)
+int yiImage_ClampClutAlpha(YiRenderWork *s)
 {
     u32 i;
     int j;
@@ -41,10 +33,10 @@ int yiImage_ClampClutAlpha(Sys597F00 *s)
 
     for (i = 0; i < s->imageCount; i++) {
         switch (s->images[i].psm) {
-        case 0x14:
+        case SCE_GS_PSMT4:
             n = 0x10;
             break;
-        case 0x13:
+        case SCE_GS_PSMT8:
             n = 0x100;
             break;
         default:
@@ -68,7 +60,7 @@ int Yi_OpenHostFile(char *name) {
 
     n = 2;
     __builtin_memcpy(path, g_YiHostPathPrefix, 7); /* strcpy(path, "host0:") with the literal kept in rodata */
-    func_002F032C(path, name);
+    strcat(path, name);
     FlushCache(0);
     do {
         fd = sceOpen(path, 1);
@@ -86,7 +78,7 @@ int Yi_ReadFileChunked(int fd, char *buf, int size) {
         n = sceRead(fd, buf, size > 0x40000 ? 0x40000 : size);
         if (n < 0) {
             sceClose(fd);
-            func_002EF240(g_YiFileReadErrorMsg);
+            printf(g_YiFileReadErrorMsg);
             return -1;
         }
         size -= n;
@@ -130,7 +122,7 @@ char *TkResolveMapFileName(u32 group, int idx)
     int fd;
 
     if (group >= 2) {
-        func_002EF240(g_YiMapFileNameBadGroupMsg);
+        printf(g_YiMapFileNameBadGroupMsg);
         func_002EA328(0);
     }
     g_YiPackedFileName[0] = 0;
@@ -141,11 +133,11 @@ char *TkResolveMapFileName(u32 group, int idx)
     Yi_FileSeek(fd, hdr[0], 0);
     Yi_ReadFileChunked(fd, g_YiPackedFileName, hdr[1]);
     Yi_FileClose(fd);
-    func_002EF240(g_YiMapFileNameInFuncMsg);
-    func_002EF240(g_YiMapFileNameOffsetFmt, hdr[0]);
-    func_002EF240(g_YiMapFileNameIndexFmt, idx);
-    func_002EF240(g_YiMapFileNameSizeFmt, hdr[1]);
-    func_002EF240(g_YiMapFileNameResultFmt, g_YiPackedFileName);
+    printf(g_YiMapFileNameInFuncMsg);
+    printf(g_YiMapFileNameOffsetFmt, hdr[0]);
+    printf(g_YiMapFileNameIndexFmt, idx);
+    printf(g_YiMapFileNameSizeFmt, hdr[1]);
+    printf(g_YiMapFileNameResultFmt, g_YiPackedFileName);
     return g_YiPackedFileName;
 }
 
@@ -154,7 +146,7 @@ void TkReadMapFile(u32 group, int idx, char *buf) {
     int fd;
     int size;
 
-    func_002EF240(g_YiReadMapFileFmt, name);
+    printf(g_YiReadMapFileFmt, name);
     fd = Yi_OpenHostFile(name);
     size = Yi_FileGetSize(fd);
     Yi_FileSeek(fd, 0, 0);

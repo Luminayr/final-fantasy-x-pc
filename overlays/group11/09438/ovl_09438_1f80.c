@@ -1,59 +1,38 @@
-/* EE Battle-Effect Overlay: group 0x11, file 09438 (0x01B01F80..0x01B02384)
- * .text: 2 functions (1,028 bytes)
- */
+/* Effect 09438 (Shooting Star): the impact, with its particle, sound, flash and damage, and in the limit mode the
+ * start of the flight of the target; then the way of the caster back to his place. */
+#include "p8_effects.h"
 #include "effect_script.h"
 #include "common.h"
 #include "scene.h"
-#include "vu0.h"
+#include "color_flash.h"
+#include "p8_math.h"
+#include "p8_api.h"
 
-extern u8 D_01B0F660[];
-extern u8 D_01B00440[];
-extern int D_01B09070;
+extern struct Oef2Hdr g_effect_oef2_data;
+extern P8SeqCmd g_impact_sound_cmds[];
+extern int g_limit_mode;
 extern void shooting_star_eject_flight_task(P8Task *);
 
-void particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
-void effect_sound_seq_init(void *a0, void *a1, void *a2);
-void effect_apply_damage(int a0, int a1);
-void effect_target_set_visible_appear(int a0, int a1);
-void effect_target_set_org_mtx(int a0, void *a1);
-float effect_target_get_yaw(int a0);
-void effect_target_get_pos(int a0, void *a1, int a2);
-void vec3_add_rotated_offset(void *a0, void *a1, void *a2);
-void effect_target_set_shadow(int a0, int a1);
-void effect_color_flash_start(ColorTrack *a0, int a1);
-void effect_target_get_btl_pos(int a0, void *a1);
-void effect_vibrate_stream_play(void *a0, int a1, int a2);
-float curve_blend_5pt(float f0, float f1, float f2, float f3, float f4, float f5);
-void effect_target_set_pos(int a0, void *a1);
+void effect_target_set_shadow(int target, int on);
 
 void shooting_star_impact_start(void)
 {
-    SceneWork_09438 *w = D_01B09058;
-    float ang;
+    SceneWork_09438 *w = g_scene_work;
     u8 *attachment;
     ColorTrack *color;
 
-    particle_mgr_start(&D_01B08F90, &w->object, 0, 0, 0, 0, 0.35f);
-    {
-        float *dst = w->object.trans.f;
-        float *src = w->target;
-        MMI_COPY_VEC_A3(dst, src);
-    }
+    particle_mgr_start(&g_particle_mgr, &w->object, 0, 0.35f, 0, 0, 0);
+    copy_vec(w->object.trans.f, w->target);
     w->object.trans.f[1] = w->origin[1] - 10.0f;
     w->object.offset.f[2] = 8.0f;
     w->object.rot.f[0] = 0.25132743f;
-    ang = w->yaw + 3.1415927f;
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
-    w->object.rot.f[1] = ang;
+    w->object.rot.f[1] = wrapped_angle(w->yaw + PI);
     attachment = w->attachment;
-    effect_sound_seq_init(attachment, D_01B0F660, D_01B00440);
+    effect_sound_seq_init(attachment, &g_effect_oef2_data, g_impact_sound_cmds);
     w->object.attachment = attachment;
     effect_apply_damage(-5, 0);
-    if (D_01B09070 == 1) {
+    /* in the limit mode the target flies off for 65 frames: up with 4 units a frame and away with 10 */
+    if (g_limit_mode == 1) {
         float rot[4];
         float ofs[4];
         P8Task *t;
@@ -89,26 +68,17 @@ void shooting_star_impact_start(void)
         effect_task_enqueue(t);
     }
     color = &w->color;
-    color->blend = 0x48;
-    color->start[3] = 0x80;
-    color->start[2] = 0x80;
-    color->start[1] = 0x80;
-    color->start[0] = 0x80;
-    color->end[0] = 0x80;
-    color->end[1] = 0x80;
-    color->end[2] = 0x80;
-    color->end[3] = 0;
-    color->delay = 0;
-    color->fix = 0;
+    set_flash(color, 0x80, 0x80, 0, 0);
     effect_color_flash_start(color, 0x14);
+    /* the caster goes back to his place in 14 frames */
     effect_target_get_btl_pos(-1, w->returnPoint);
     {
-        int flag = D_01B09070;
+        int flag = g_limit_mode;
         w->moveFrames = 0xE;
         if (flag != 0) {
-            effect_vibrate_stream_play(D_01B0F660, 1, 1);
+            effect_vibrate_stream_play(&g_effect_oef2_data, 1, 1);
         } else {
-            effect_vibrate_stream_play(D_01B0F660, 1, 2);
+            effect_vibrate_stream_play(&g_effect_oef2_data, 1, 2);
         }
     }
 }
@@ -116,9 +86,9 @@ void shooting_star_impact_start(void)
 void shooting_star_return_step(EffectScript *command)
 {
     float pos[4];
-    SceneWork_09438 *w = D_01B09058;
-    float *p1;
-    float *p0;
+    SceneWork_09438 *w = g_scene_work;
+    float *endPos;
+    float *startPos;
     float t;
     int i;
 
@@ -126,11 +96,11 @@ void shooting_star_return_step(EffectScript *command)
         w->moveFrames--;
     }
     t = (float)w->moveFrames / 14.0f;
-    p1 = w->returnPoint;
-    p0 = w->target;
+    endPos = w->returnPoint;
+    startPos = w->target;
     for (i = 0; i < 3; i++) {
-        float d = p1[i] - p0[i];
-        pos[i] = p0[i] + curve_blend_5pt(d, d * 1.05f, d * 0.5f, d * 0.1f, 0.0f, t);
+        float d = endPos[i] - startPos[i];
+        pos[i] = startPos[i] + curve_blend_5pt(d, d * 1.05f, d * 0.5f, d * 0.1f, 0.0f, t);
     }
     effect_target_set_pos(-1, pos);
     if (w->moveFrames <= 0) {

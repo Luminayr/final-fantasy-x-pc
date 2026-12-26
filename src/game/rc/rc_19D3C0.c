@@ -1,4 +1,7 @@
 /* tu_164 0x19d3c0-0x19d458: low; unk_19D3C0 (config/tu_map.tsv) */
+/* Code that the game never calls. The main function only touches one or two functions each of the TIM2 and RSD
+ * loaders, the vector and box helpers, the model simulation and the RCEF effect module, on local variables without
+ * values. */
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
@@ -16,7 +19,7 @@ void rcDummyLinkRefs(void)
 {
     Tim2Img a;
     RsdData b;
-    W3Obj20 d;
+    RcBBox d;
     Vec4 c;
     W3ObjBig e;
 

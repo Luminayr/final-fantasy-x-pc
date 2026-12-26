@@ -1,21 +1,18 @@
 #include "common.h"
 #include "ovl_resident.h"
 #include "externs.h"
+#include "ffx/oef2.h"
 
-struct Oef2Texture;
-extern void *D_01B006C4;
-extern struct Oef2Texture *D_01B00CB0;
-extern void *D_01B00CB8;
-extern u8 D_01B00CC0;
-extern char D_01B037C8[];
-
-extern int func_01B02BC0(char *, ...);
+extern struct Oef2Hdr *g_effect_oef2;
+extern AnimatedParticle *g_anim_particle_bufs[2];
+extern AnimatedParticlePool g_bubble_pool;
+extern char g_msg_s1_bubble_init[];
 
 int ss_liki_bubble_init(void)
 {
-    func_01B02BC0(D_01B037C8);
-    D_01B00CB0 = op_oef2_a_get(D_01B006C4, 4, 0);
-    anim_particle_pool_init(&D_01B00CC0, D_01B00CB8, 100);
-    anim_particle_pool_set_forces(&D_01B00CC0, 0, 0.0f, 0.0f);
+    effect_debug_log(g_msg_s1_bubble_init);
+    g_bubble_shape_anim = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_MODELS, SS_LIKI_SPRITE_BUBBLE);
+    anim_particle_pool_init(&g_bubble_pool, g_anim_particle_bufs[0], 100);
+    anim_particle_pool_set_forces(&g_bubble_pool, 0.0f, 0.0f, 0);
     return 1;
 }

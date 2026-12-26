@@ -1,39 +1,21 @@
-#include "vu0.h"
+#include "vector_ops.h"
 #include "model_particle_scene.h"
 
 #include "ovl_resident.h"
-#define COPY_VEC(dst, src) MMI_COPY_VEC_A3(dst, src)
+#include "p8_api.h"
 
-typedef struct S33B8Count {
-    s32 s00;
-    s32 count;
-} S33B8Count;
-
-extern ParticleScene9351 *D_01B0E828;
-extern S33B8Count D_01B011F0;
+extern ParticleScene9351 *g_scene_work;
+extern P8Targets g_targets;
 extern void hellfire_targets_lift_task(P8Task *);
 
-extern void effect_target_get_pos(s32 a0, float *a1, s32 a2);
-extern float effect_target_get_ground_y(s32 a0);
-extern float vec3_distance(float *a0, float *a1);
-extern void vec3_dir_to_pitch_yaw(float *dst, float *a1, float *a2);
-extern float effect_target_get_yaw(s32 a0);
-extern void effect_target_set_org_mtx(s32 a0, float (*m)[4]);
-extern void effect_target_play_foot_se(s32 a0, s32 a1);
-extern P8Task *effect_task_alloc(P8TaskFn);
-extern void effect_task_enqueue(P8Task *);
-extern void effect_target_make_scale_rot_mtx(s32 a0, void *a1, float *a2);
-extern void mtx_rot_zxy(float (*m)[4], float *v);
-extern void effect_target_get_bone_pos(s32 a0, s32 a1, s32 a2, float *a3);
-extern void vec3_add_rotated_offset(float *a0, float *a1, float *a2);
 
 void hellfire_targets_lift_start(void)
 {
     float v00[4];
     float v10[4];
-    ParticleScene9351 *g = D_01B0E828;
+    ParticleScene9351 *g = g_scene_work;
     ParticleTarget *e = g->targets;
-    s32 n = D_01B011F0.count;
+    s32 n = g_targets.count;
     float max_dist = 0.0f;
     s32 i;
     P8Task *t;
@@ -87,7 +69,7 @@ void hellfire_targets_lift_start(void)
     if (max_dist > 35.0f) {
         e = g->targets;
         max_dist = 35.0f / max_dist;
-        for (i = 0; i < D_01B011F0.count; i++, e++) {
+        for (i = 0; i < g_targets.count; i++, e++) {
             e->endRadius *= max_dist;
         }
     }
@@ -101,14 +83,14 @@ void hellfire_ifrit_charge_pose(void)
 {
     float m00[4][4];
     float v40[4];
-    ParticleScene9351 *g = D_01B0E828;
+    ParticleScene9351 *g = g_scene_work;
 
     vec3_dir_to_pitch_yaw(g->facing, g->offsetPoint, g->origin);
     g->facing[0] = -0.41887903f;
     g->facing[1] = g->heading;
     g->facing[2] = 0.0f;
     effect_target_make_scale_rot_mtx(-1, g->transform, g->facing);
-    COPY_VEC(g->transform[3], g->offsetPoint);
+    copy_vec(g->transform[3], g->offsetPoint);
     v40[0] = 0.0f;
     v40[1] = 0.0f;
     v40[2] = 120.0f;
@@ -133,7 +115,7 @@ void hellfire_ifrit_charge_pose(void)
 void hellfire_get_mouth_fireball_pos(float *a0)
 {
     float v00[4];
-    ParticleScene9351 *g = D_01B0E828;
+    ParticleScene9351 *g = g_scene_work;
 
     effect_target_get_bone_pos(-1, 0x5C, 0, a0);
     v00[0] = 0.0f;

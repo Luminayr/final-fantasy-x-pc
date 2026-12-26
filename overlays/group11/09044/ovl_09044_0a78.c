@@ -1,42 +1,42 @@
 #include "v6_runtime.h"
 
-extern HeapCfg *D_01B09BB0[64];
-extern int D_01B09DB0[64];
-extern Slot80 D_01B09EB0[64];
-extern HeapMgr D_01B0BEB0;
+extern HeapCfg *g_particle_cfgs[64];
+extern int g_particle_slot_keys[64];
+extern Slot80 g_particle_slots[64];
+extern HeapMgr g_particle_heap_mgr;
 
 void opus_ovl_part_reset_all(int a)
 {
     int i;
     int j;
 
-    g_PppCurrentHeapMgr = &D_01B0BEB0;
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
     for (i = 63; i >= 0; i--) {
-        D_01B09BB0[i] = 0;
+        g_particle_cfgs[i] = 0;
     }
     for (j = 0; j < 64; j++) {
-        if (D_01B09DB0[j] != 0) {
-            D_01B09DB0[j] = 0;
-            g_PppCurrentHeapMgr = &D_01B0BEB0;
-            _pppAllFreePObject(&D_01B09EB0[j]);
+        if (g_particle_slot_keys[j] != 0) {
+            g_particle_slot_keys[j] = 0;
+            g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+            _pppAllFreePObject(&g_particle_slots[j]);
         }
     }
 }
 
-int opus_ovl_part_free(V6HeapOwner *o)
+int opus_ovl_part_free(ScriptSub *o)
 {
-    Slot80 *s;
-
-    if (o->state == 3) {
-        s = o->slot;
+    if (o->drawSelector == OPUS_PARTICLE_DRAW) {
+        Slot80 **particle = &o->work.particle;
+        Slot80 *s = *particle;
         if (s != 0) {
-            HeapMgr *m = &D_01B0BEB0;
+            HeapMgr *m = &g_particle_heap_mgr;
 
             g_PppCurrentHeapMgr = m;
             _pppAllFreePObject(s);
-            D_01B09DB0[s->slotIndex] = 0;
-            o->slot = 0;
-            o->state = 0;
+            g_particle_slot_keys[s->slotIndex] = 0;
+            *particle = 0;
+            o->drawSelector = 0;
         }
     }
+    NO_RESULT;
 }

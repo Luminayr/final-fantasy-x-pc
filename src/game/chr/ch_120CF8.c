@@ -1,4 +1,8 @@
 /* tu_039 0x120cf8-0x1229d0: low; ~Ch (config/tu_map.tsv) */
+/* Walking and collision of characters. The first part works on the floor triangles of the map: it finds the triangle
+ * under a character, stops it at closed edges, slides it along them and sets the ground height. The triangle also
+ * tells the step sound, encounter group, water and shade. Sg_ChrMovePushApart, called every frame by Ch_CalcMain,
+ * moves the characters, pushes overlapping ones apart by weight and tells ATEL whom a walking player touches. */
 #include "common.h"
 #include "ffx/id_map.h"
 #include "ffx/chr_cmd.h"
@@ -35,7 +39,7 @@ void Sg_IdSetPtr(GuideSrc *map) {
     }
     for (chr = g_ChrPool; chr != g_ChrPool + g_ChrPoolCount; chr++) {
         if (chr->active != 0) {
-            chr->u828.s.h82E = -1;
+            chr->u828.s.triangleIndex = -1;
         }
     }
 }
@@ -164,19 +168,20 @@ float Sg_IdFindTriangleXYZOverScale(float x, float y, float z)
     return Sg_IdFindTriangle(v) / g_SgIdScale;
 }
 
-int Sg_IdMatchChr(Chr *chr, int i)
+/* Does this kind of surface block the character? The kinds 0x30 to 0x3F stand for another one, set by the event script. */
+static inline int Sg_IdSurfaceBlocks(Chr *chr, u32 kind)
 {
-    u32 v = g_SgIdTriangles[i].surface & 0x7F;
+    int blocked;
 
-again:
-    switch (v) {
+    switch (kind) {
     case 1:
         return 1;
     case 2:
+        blocked = 1;
         if (chr == Sg_GetPlayer()) {
-            return 0;
+            blocked = 0;
         }
-        return 1;
+        return blocked;
     case 14:
         return chr == Sg_GetPlayer();
     case 13:
@@ -185,11 +190,15 @@ again:
     case 0x34: case 0x35: case 0x36: case 0x37:
     case 0x38: case 0x39: case 0x3A: case 0x3B:
     case 0x3C: case 0x3D: case 0x3E: case 0x3F:
-        v = g_ChrIdMapTable[v - 0x30];
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        return Sg_IdSurfaceBlocks(chr, g_ChrIdMapTable[kind - 0x30]);
     default:
         return 0;
     }
+}
+
+int Sg_IdMatchChr(Chr *chr, int i)
+{
+    return Sg_IdSurfaceBlocks(chr, g_SgIdTriangles[i].surface & 0x7F);
 }
 
 void Sg_IdSetMaxStepHeight(float v)
@@ -267,7 +276,7 @@ s32 Sg_IdWalk(Chr *chr, float *pos, s32 idx)
         chr->triangle[2][0] = (float)v[2]->x;
         chr->triangle[2][1] = (float)v[2]->y;
         chr->triangle[2][2] = (float)v[2]->z;
-        chr->u828.s.h82E = idx;
+        chr->u828.s.triangleIndex = idx;
         return 0;
     }
 check_next:
@@ -462,7 +471,7 @@ void Sg_IdSetEffectTable(s32 i, int vArg)
 
 int Ch_IdGetEffectTable(Chr *chr)
 {
-    if (chr->b192 == 2) {
+    if (chr->motionType == 2) {
         return (((int)(chr->flags.raw >> 29) & 1) == 0) ? 9 : 8;
     }
     return g_SgIdEffectTables[Ch_IdGetEffect(chr) + g_SgIdEffectTableIndex * 4];
@@ -486,83 +495,74 @@ void Sg_IdChrMove(Chr *chr)
 {
     float pos[4];
     float scale;
-    s32 flag;
-    s16 saved_idx;
+    s32 ignore;
+    s32 tri;
     s32 i;
 
     if (g_SgIdTriangles == 0) {
-        chr->position.value.x += chr->displacement[0];
-        chr->position.value.z += chr->displacement[2];
+        chr->position.x += chr->displacement[0];
+        chr->position.z += chr->displacement[2];
         chr->surface = 0xFFFE0000;
         chr->normal[0] = 0.0f;
         chr->normal[1] = -1.0f;
         chr->normal[2] = 0.0f;
-        chr->f178 = 0.0f;
+        chr->groundY = 0.0f;
         return;
     }
     scale = g_SgIdScale;
-    flag = 0;
-    {
-        float x = chr->position.value.x * scale;
-        float y = chr->position.value.y * scale;
-        pos[0] = x;
-        pos[1] = y;
-        pos[2] = chr->position.value.z * scale;
-        g_SgIdStepHeight = g_SgIdMaxStepHeight * scale;
-        chr->mapPosition[0] = x;
-        chr->mapPosition[1] = y;
-
-        chr->mapPosition[2] = pos[2];
-    }
+    g_SgIdStepHeight = g_SgIdMaxStepHeight * scale;
+    pos[0] = chr->mapPosition[0] = chr->position.x * scale;
+    pos[1] = chr->mapPosition[1] = chr->position.y * scale;
+    pos[2] = chr->mapPosition[2] = chr->position.z * scale;
+    ignore = 0;
     if (Sg_GetIgnoreID() != 0 && chr->flags.collision.b9 != 0) {
-        flag = 1;
-        chr->u828.s.h82E = -1;
+        ignore = 1;
+        chr->u828.s.triangleIndex = -1;
     }
-    if (chr->u828.s.h82E == -1) {
-        chr->u828.s.h82E = Sg_IdFindTriangle(pos);
+    if (chr->u828.s.triangleIndex == -1) {
+        chr->u828.s.triangleIndex = Sg_IdFindTriangle(pos);
     }
-    saved_idx = chr->u828.s.h82E;
+    tri = chr->u828.s.triangleIndex;
     pos[0] += chr->displacement[0] * scale;
     pos[1] = 0.0f;
     pos[2] += chr->displacement[2] * scale;
-    if (saved_idx == -1) {
-        if (flag != 0) {
-            chr->position.value.x += chr->displacement[0];
-            chr->position.value.z += chr->displacement[2];
+    if (tri == -1) {
+        if (ignore != 0) {
+            chr->position.x += chr->displacement[0];
+            chr->position.z += chr->displacement[2];
         } else {
-            chr->position.value.x += chr->displacement[0] * 10.0f;
-            chr->position.value.z += chr->displacement[2] * 10.0f;
+            chr->position.x += chr->displacement[0] * 10.0f;
+            chr->position.z += chr->displacement[2] * 10.0f;
         }
         return;
     }
-    if (flag == 0) {
-        for (i = 0; ; i++) {
+    if (ignore == 0) {
+        i = 0;
+        while (1) {
             if (i >= 4) {
                 return;
             }
             g_SgIdWalkDepth = 0;
-            if (Sg_IdWalk(chr, pos, chr->u828.s.h82E) == 0) {
-                goto done; /* DEBT(GOTO): preserve ee-gcc CFG */
+            if (Sg_IdWalk(chr, pos, chr->u828.s.triangleIndex) != 0 && !(Sg_GetIgnoreID() != 0 && chr->flags.collision.b9 != 0)) {
+                if (chr->u828.s.triangleIndex != -1) {
+                    Sg_IdSlideEdge(chr->mapPosition, pos);
+                }
+                chr->u828.s.triangleIndex = tri;
+                i++;
+            } else {
+                break;
             }
-            if (Sg_GetIgnoreID() != 0 && chr->flags.collision.b9 != 0) {
-                goto done; /* DEBT(GOTO): preserve ee-gcc CFG */
-            }
-            if (chr->u828.s.h82E != -1) {
-                Sg_IdSlideEdge(chr->mapPosition, pos);
-            }
-            chr->u828.s.h82E = saved_idx;
         }
     }
-done:
-    if (chr->u828.s.h82E != -1 && g_SgIdTriangles != 0) {
-        chr->surface = g_SgIdTriangles[chr->u828.s.h82E].surface;
+    if (chr->u828.s.triangleIndex != -1 && g_SgIdTriangles != 0) {
+        chr->surface = g_SgIdTriangles[chr->u828.s.triangleIndex].surface;
     } else {
         chr->surface = 0xFFFE0000;
     }
-    Sg_IdGetNormal(chr->normal, chr->u828.s.h82E);
-    chr->f178 = Sg_IdGetHeight(pos, chr->u828.s.h82E) / scale;
-    chr->position.value.x = pos[0] / scale;
-    chr->position.value.z = pos[2] / scale;
+    Sg_IdGetNormal(chr->normal, chr->u828.s.triangleIndex);
+    chr->groundY = Sg_IdGetHeight(pos, chr->u828.s.triangleIndex) / scale;
+    chr->position.x = pos[0] / scale;
+    chr->position.z = pos[2] / scale;
 }
 
 float Sg_VectorGetLengthXZ(float *a, float *b)
@@ -576,74 +576,72 @@ float Sg_VectorGetLengthXZ(float *a, float *b)
 
 s32 Sg_ChrPushApart(Chr *a, Chr *b, float r, float d)
 {
-    s32 mode = 0;
-    float w1 = 1.0f;
-    float w0 = 1.0f;
     float pad00[4]; /* DEBT(PADDING): unused 16-byte frame slot in the original */
-    float diff[4];
-    float p1;
+    float dir[4];
+    float wb = 1.0f;
+    float wa = 1.0f;
+    float other; /* the larger weight first, later the share of the second character */
+    float depth;
+    s32 both = 0;
 
-    if (b->f50C < 0.0f) {
-        w0 = 0.0f;
-        if (a->f50C < 0.0f) {
-            w0 = Sg_VectorGetLengthXZ(&a->previousPosition.value.x, &a->position.value.x);
-            mode = 1;
-            w1 = Sg_VectorGetLengthXZ(&b->previousPosition.value.x, &b->position.value.x);
-            if (w0 == w1) {
+    if (b->weight < 0.0f) {
+        wa = 0.0f;
+        if (a->weight < 0.0f) {
+            both = 1;
+            wa = Sg_VectorGetLengthXZ(&a->previousPosition.x, &a->position.x);
+            wb = Sg_VectorGetLengthXZ(&b->previousPosition.x, &b->position.x);
+            if (wa == wb) {
                 return 0;
             }
-            p1 = (w0 < w1) ? w1 : w0;
-            w0 /= p1;
-            w1 /= p1;
+            other = wa < wb ? wb : wa;
+            wa /= other;
+            wb /= other;
         }
+    } else if (a->weight < 0.0f) {
+        wb = 0.0f;
     } else {
-        if (a->f50C < 0.0f) {
-            w1 = 0.0f;
-        } else {
-            w0 = a->f50C;
-            w1 = b->f50C;
-            if (w0 == 0.0f && w1 == 0.0f) {
-                w1 = 1.0f;
-                w0 = 1.0f;
-            }
+        wa = a->weight;
+        wb = b->weight;
+        if (wa == 0.0f && wb == 0.0f) {
+            wa = wb = 1.0f;
         }
     }
-    r -= d;
-    diff[0] = a->position.value.x - b->position.value.x;
-    diff[1] = 0.0f;
-    diff[2] = a->position.value.z - b->position.value.z;
-    sceVu0Normalize(diff, diff);
-    d = (w0 * r) / (w0 + w1);
+    depth = r - d;
+    dir[0] = a->position.x - b->position.x;
+    dir[1] = 0.0f;
+    dir[2] = a->position.z - b->position.z;
+    sceVu0Normalize(dir, dir);
+    d = wa * depth / (wa + wb); /* the distance is not needed any more: now the share of the first character */
     if (d < 0.0f) {
         return 0;
     }
-    p1 = r - d;
-    if (mode != 0) {
+    other = depth - d;
+    if (both != 0) {
         if (d != 0.0f) {
-            a->displacement[0] += diff[0] * d;
-            a->displacement[2] += diff[2] * d;
+            a->displacement[0] += dir[0] * d;
+            a->displacement[2] += dir[2] * d;
             if (a->displacement[0] != 0.0f || a->displacement[2] != 0.0f) {
                 a->flags.raw |= 0x20;
             }
         }
-        if (p1 != 0.0f) {
-            b->displacement[0] -= diff[0] * p1;
-            b->displacement[2] -= diff[2] * p1;
+        if (other != 0.0f) {
+            b->displacement[0] -= dir[0] * other;
+            b->displacement[2] -= dir[2] * other;
             if (b->displacement[0] != 0.0f || b->displacement[2] != 0.0f) {
                 b->flags.raw |= 0x20;
             }
         }
     } else {
-        if (p1 != 0.0f) {
-            a->displacement[0] += diff[0] * p1;
-            a->displacement[2] += diff[2] * p1;
+        if (other != 0.0f) {
+            a->displacement[0] += dir[0] * other;
+            a->displacement[2] += dir[2] * other;
             if (a->displacement[0] != 0.0f || a->displacement[2] != 0.0f) {
                 a->flags.raw |= 0x20;
             }
         }
         if (d != 0.0f) {
-            b->displacement[0] -= diff[0] * d;
-            b->displacement[2] -= diff[2] * d;
+            b->displacement[0] -= dir[0] * d;
+            b->displacement[2] -= dir[2] * d;
             if (b->displacement[0] != 0.0f || b->displacement[2] != 0.0f) {
                 b->flags.raw |= 0x20;
             }
@@ -651,7 +649,6 @@ s32 Sg_ChrPushApart(Chr *a, Chr *b, float r, float d)
     }
     return a->flags.collision.b5 | b->flags.collision.b5;
 }
-
 extern Chr *g_SgPushChrs[];
 
 void Sg_ChrSortByZ(s32 n)
@@ -662,7 +659,7 @@ void Sg_ChrSortByZ(s32 n)
     for (i = 0; i < n; i++) {
         k = i;
         for (j = i; j < n; j++) {
-            if (g_SgPushChrs[k]->position.value.z >= g_SgPushChrs[j]->position.value.z) {
+            if (g_SgPushChrs[k]->position.z >= g_SgPushChrs[j]->position.z) {
                 k = j;
             }
         }
@@ -692,7 +689,7 @@ void Sg_ChrMovePushApart(void)
     s32 j;
 
     for (c = g_ChrPool; c != g_ChrPool + g_ChrPoolCount; c++) {
-        if (c->active != 0 && (c->b18C == 0 || c->b18D != 0)) {
+        if (c->active != 0 && (c->hideFlags == 0 || c->hideCalc != 0)) {
             c->flags.raw &= ~0x4000ULL;
         }
     }
@@ -700,27 +697,27 @@ void Sg_ChrMovePushApart(void)
     do {
         g_SgPushChrCount = 0;
         for (c = g_ChrPool; c != g_ChrPool + g_ChrPoolCount; c++) {
-            if (c->active != 0 && (c->b18C == 0 || c->b18D != 0)) {
+            if (c->active != 0 && (c->hideFlags == 0 || c->hideCalc != 0)) {
                 if (c->flags.collision.b8 == 0) {
                     g_SgPushChrs[g_SgPushChrCount++] = c;
                 }
                 if (c->flags.collision.b7 != 0) {
-                    c->position.value.x += c->displacement[0];
-                    c->position.value.y += c->displacement[1];
-                    c->position.value.z += c->displacement[2];
+                    c->position.x += c->displacement[0];
+                    c->position.y += c->displacement[1];
+                    c->position.z += c->displacement[2];
                 } else {
                     Sg_IdChrMove(c);
-                    c->position.value.y += c->displacement[1];
+                    c->position.y += c->displacement[1];
                 }
                 {
                     float *v = c->displacement;
                     v[0] = v[1] = v[2] = 0.0f;
                 }
-                c->collisionRadius = c->f4F0 * ((c->f60 + c->f68) * 0.5f);
-                if (c->f528 != 0.0f) {
-                    c->collisionTop = c->position.value.y - c->f528;
+                c->collisionRadius = c->thickness * ((c->scaleX + c->scaleZ) * 0.5f);
+                if (c->hitHeight != 0.0f) {
+                    c->collisionTop = c->position.y - c->hitHeight;
                 } else {
-                    c->collisionTop = c->v6B0.value.y;
+                    c->collisionTop = c->top.y;
                 }
             }
         }
@@ -729,30 +726,30 @@ void Sg_ChrMovePushApart(void)
         for (i = 0; i < g_SgPushChrCount; i++) {
             Chr *b;
             c = g_SgPushChrs[i];
-            for (j = i + 1; j < g_SgPushChrCount && (b = g_SgPushChrs[j], !(c->position.value.z + c->collisionRadius * 2.0f < b->position.value.z - b->collisionRadius * 2.0f)); j++) {
+            for (j = i + 1; j < g_SgPushChrCount && (b = g_SgPushChrs[j], !(c->position.z + c->collisionRadius * 2.0f < b->position.z - b->collisionRadius * 2.0f)); j++) {
                 float rsum;
                 float dist;
-                if (c->position.value.x + c->collisionRadius * 2.0f < b->position.value.x - b->collisionRadius * 2.0f) {
+                if (c->position.x + c->collisionRadius * 2.0f < b->position.x - b->collisionRadius * 2.0f) {
                     continue;
                 }
-                if (c->position.value.x - c->collisionRadius * 2.0f > b->position.value.x + b->collisionRadius * 2.0f) {
+                if (c->position.x - c->collisionRadius * 2.0f > b->position.x + b->collisionRadius * 2.0f) {
                     continue;
                 }
                 if (c->flags.collision.b30 != 0 && b->flags.collision.b30 != 0) {
-                    if (c->collisionTop > b->v6A0.value.y || c->v6A0.value.y < b->collisionTop) {
+                    if (c->collisionTop > b->bottom.y || c->bottom.y < b->collisionTop) {
                         continue;
                     }
                 }
                 rsum = c->collisionRadius + b->collisionRadius;
-                dist = Sg_VectorGetLengthXZ(&c->position.value.x, &b->position.value.x);
+                dist = Sg_VectorGetLengthXZ(&c->position.x, &b->position.x);
                 if (rsum <= dist) {
                     continue;
                 }
                 moved += Sg_ChrPushApart(c, b, rsum, dist);
-                if (c->flags.collision.b9 != 0 && c->f160 != 0.0f) {
+                if (c->flags.collision.b9 != 0 && c->speed != 0.0f) {
                     b->flags.raw |= 0x4000;
                 }
-                if (b->flags.collision.b9 != 0 && b->f160 != 0.0f) {
+                if (b->flags.collision.b9 != 0 && b->speed != 0.0f) {
                     c->flags.raw |= 0x4000;
                 }
             }
@@ -760,7 +757,7 @@ void Sg_ChrMovePushApart(void)
         iter++;
     } while (moved != 0 && iter < 2);
     for (c = g_ChrPool; c != g_ChrPool + g_ChrPoolCount; c++) {
-        if (c->active != 0 && (c->b18C == 0 || c->b18D != 0)) {
+        if (c->active != 0 && (c->hideFlags == 0 || c->hideCalc != 0)) {
             if ((c->flags.raw & 0xC000) == 0x4000) {
                 AtelEventSystemRequestByChar(c, 2);
             }

@@ -1,4 +1,8 @@
 /* tu_187 0x1b89d8-0x1ba7d0: low; ~Ms (config/tu_map.tsv) */
+/* Fills the battle records of all characters when a battle is loaded. Party members and aeons get their values from
+ * the save data, monsters from their monster file. For each of them it also builds the lists of commands, and for the
+ * party the lists of weapons and armor. Other functions read and set the known and disabled commands of a character.
+ * The record lookup by id for the data tables is here too; battle and menu code use it. */
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/battle_excel.h"
@@ -79,7 +83,7 @@ int MsGetChrID(BtlChr *o)
     int a = 0;
     int b = 0;
     int r = 0;
-    int cmd = o->fE;
+    int cmd = o->chrNum;
     int i = cmd & 0xFFF;
 
     switch (cmd >> 12) {
@@ -119,7 +123,7 @@ void MsCheckStatus(void) {
     int i;
     for (i = 0; i < 0x1F; i++) {
         BtlChr *c = MsGetChr(i);
-        if (c->f10 != 0) {
+        if (c->inUse != 0) {
             c->params.currentHp = MsCheckRange(c->params.currentHp, 0, c->params.maxHp);
             c->params.currentMp = MsCheckRange(c->params.currentMp, 0, c->params.maxMp);
         }
@@ -130,8 +134,6 @@ extern PlayerCommandData g_MsPlayerCommandData;
 void MsSetRamChrParam(int id);
 int MsSetChrImageDamageAttack(void *c);
 void MsBuildGearList(int id);
-
-extern u8 _ram_g_SaveData[] __asm__(PORT_SYMBOL("g_SaveData"));
 
 void MsSetRamChrData(void)
 {
@@ -146,40 +148,40 @@ void MsSetRamChrData(void)
         int b;
 
         c = MsGetChr(i);
-        c->f0C = i;
-        c->f14 = i;
+        c->id = i;
+        c->ownerId = i;
         c->specialWeaponId = 0xFF;
-        c->f11 = 1;
+        c->ownsResources = 1;
         c->modelOn = 1;
-        c->f37 = 1;
-        if (D_003172F0.f20FE != 0) {
+        c->hideCalc = 1;
+        if (btl.underwater != 0) {
             a = (i <= 0x11) ? 3 : 1;
             b = 0;
         } else {
             a = 1;
             b = 1;
         }
-        c->f2A[2] = 3;
+        c->shadowModes[2] = 3;
         c->motionDisposeFlag = 1;
         c->modelDisposeFlag = 1;
-        c->f25 = b;
-        c->f26[1] = -1;
-        c->f26[2] = -1;
-        c->f2A[0] = 0;
-        c->f2A[1] = 1;
-        c->f26[0] = b;
-        c->f20 = a;
+        c->shadowEntry = b;
+        c->shadowRequests[1] = -1;
+        c->shadowRequests[2] = -1;
+        c->shadowModes[0] = 0;
+        c->shadowModes[1] = 1;
+        c->shadowRequests[0] = b;
+        c->systemMotionType = a;
     }
     for (i = 0; i < 0x1F; i++) {
         c = MsGetChr(i);
         MsClearDamageSlots(c);
         c->existFlag = 1;
         c->blowExistFlag = 1;
-        c->fA94 = 1;
-        c->fA9E = 0xFF;
-        c->f40 = 1.0f;
-        c->f44 = 1.0f;
-        c->f15 = 1;
+        c->commandUseOn = 1;
+        c->eventFlag = 0xFF;
+        c->opacity = 1.0f;
+        c->specular = 1.0f;
+        c->shown = 1;
         c->visibleOut = 1;
         c->visibleOutOn = 0;
         c->weaponVisible = 1;
@@ -188,74 +190,74 @@ void MsSetRamChrData(void)
         }
         c->bodyHitFlag = 1;
         for (j = 0; j < 4; j++) {
-            c->f2E[j] = 1;
+            c->bodyHitRequests[j] = 1;
         }
         c->fastModelFlag = 1;
         c->damageChr = i;
         c->cursorElement = 1;
-        c->fAA4 = 0xFF;
-        c->fAA5 = 0xFF;
+        c->inputCueIndex = 0xFF;
+        c->commandCueIndex = 0xFF;
         c->effectHitCount = 8;
         c->fACF = 1;
-        c->fAEC = 1;
-        c->fAD5 = 1;
-        c->fB1 = 0x10;
+        c->effectLevel = 1;
+        c->afterimageAllowed = 1;
+        c->waitMotion = 0x10;
         MsMagicEffectSet(i, c);
-        c->fBC = 0x100;
+        c->motionSpeed = 0x100;
         c->motionSpeedNormal = 0x100;
         c->scaleMultiplier = 8;
-        c->f17C = 40.0f;
+        c->attackDistance = 40.0f;
         c->winPose = 1;
         c->directionChangeEffect = 1;
-        c->fFF = 0xFF;
+        c->linkParent = 0xFF;
         c->numberPrintElement = 0xFF;
-        c->fB2 = 0xFF;
+        c->nextMotion = 0xFF;
         c->weakMotion = 0;
         c->attackMotionType = 0;
         c->returnMotionType = 0;
-        c->fCF = 1;
-        c->fF8 = 0xFF;
+        c->footSoundOn = 1;
+        c->headTargetId = 0xFF;
         c->infoIndex = 0xFF;
         c->detailIndex = 0xFF;
-        c->f60 = 1.0f;
-        c->f64 = 1.0f;
-        c->f68 = 1.0f;
-        c->f6C = 1.0f;
-        c->fB0 = 0xFF;
+        c->scaleX = 1.0f;
+        c->scaleY = 1.0f;
+        c->scaleZ = 1.0f;
+        c->bindScale = 1.0f;
+        c->currentMotion = 0xFF;
         c->f180 = 0;
         c->f184 = 0;
-        c->f194 = 3.0f;
+        c->cueMoveSpeed = 3.0f;
         c->f198 = 3.0f;
-        c->f190 = 0.4f;
+        c->cueMoveAccel = 0.4f;
         c->turnFrames = 6;
         c->returnTurnFrames = 6;
         c->idle2Probability = j;
         c->attackIncSpeed = 0x20;
         c->attackDecSpeed = 0x20;
-        c->f19C = 50.0f;
-        c->f1B0 = 0.2f;
-        c->f32 = 1;
-        c->f1F4 = 0;
-        c->f1CC = 1;
+        c->weight = 50.0f;
+        c->battlePosTolerance = 0.2f;
+        c->enMapId = 1;
+        c->battleHeight = 0;
+        c->heightMode = 1;
         c->params.guardedId = 0xFF;
-        if (D_003172F0.f20FE != 0) {
-            c->f34 = 0;
+        if (btl.underwater != 0) {
+            c->gravityMode = 0;
         } else {
-            c->f34 = 1;
+            c->gravityMode = 1;
         }
         w = MsGetWeapon(i, 0);
-        w->fE = i + 0x5000;
-        w->fD = 0xE;
+        w->chrNum = i + 0x5000;
+        w->bindElement = 0xE;
         w = MsGetWeapon(i, 1);
-        w->fE = i + 0x5100;
-        w->fD = 0xF;
+        w->chrNum = i + 0x5100;
+        w->bindElement = 0xF;
     }
     for (i = 0; i < 3; i++) {
         u8 id = g_SaveInParty[i];
         if (id != 0xFF) {
             c = MsGetChr(id);
             c->battlePosition.index = i;
-            c->f10 = 1;
+            c->inUse = 1;
             c->participation.bytes.active = 1;
             if (i == 1) {
                 c->centerChrFlag = i;
@@ -267,12 +269,12 @@ void MsSetRamChrData(void)
         g_BtlParty[i] = 0xFF;
     }
     for (i = 0; i < 0x11; i++) {
-        g_MsPartyReserveList[i] = _ram_g_SaveData[offsetof(SaveData, party.reserve) + i];
+        g_MsPartyReserveList[i] = g_SaveData.party.members[i + 3];
     }
     for (i = 0; i < 0x12; i++) {
         c = MsGetChr(i);
-        if (MsGetSavePlyJoin(i) == 1 || c->f10 != 0) {
-            c->f10 = 1;
+        if (MsGetSavePlyJoin(i) == 1 || c->inUse != 0) {
+            c->inUse = 1;
             c->actionOn = 1;
             c->effectTargetFlag = 1;
             c->ctbListOn = 1;
@@ -282,8 +284,8 @@ void MsSetRamChrData(void)
     }
     for (i = 0; i < 0x12; i++) {
         c = MsGetChr(i);
-        c->fA95 = 1;
-        c->fE = i;
+        c->nameConvertOn = 1;
+        c->chrNum = i;
         MsGetChrID(c);
         MsSetRamChr(0, i);
         for (j = 0; j < 2; j++) {
@@ -295,19 +297,19 @@ void MsSetRamChrData(void)
         c = MsGetChr(i);
         if (MsGetRamChrMonster(i) != 0) {
             c->deathPattern = 3;
-            c->fB6 = 3;
+            c->defaultDeathPattern = 3;
             c->appearMotionFlag = 3;
             c->battlePosition.kind = BTL_POS_MONSTER;
         } else {
             c->deathPattern = 0;
-            c->fB6 = 0;
+            c->defaultDeathPattern = 0;
             if (MsGetRamChrSummon(i) != 0) {
                 c->battlePosition.index = i - 8;
                 c->battlePosition.kind = BTL_POS_SUMMON;
-                c->f1E = 1;
+                c->bindEffectPending = 1;
                 c->appearMotionFlag = 8;
                 c->deathReturn = 1;
-                c->fAD5 = 0;
+                c->afterimageAllowed = 0;
                 if (i == 0x10) {
                     c->centerChrFlag = 1;
                 }
@@ -321,14 +323,14 @@ void MsSetRamChrData(void)
     j = 0;
     for (i = 0; i < 8; i++) {
         c = MsGetMon(i);
-        c->fE = D_003172F0.sceneBanks[1].scene->monsterIds[i];
+        c->chrNum = btl.sceneBanks[1].scene->monsterIds[i];
         MsGetChrID(c);
-        if (c->fE != 0xFFFF) {
-            MsSetMonsterCheck(c->fE, MsGetSaveMonsterMeet());
+        if (c->chrNum != 0xFFFF) {
+            MsSetMonsterCheck(c->chrNum, MsGetSaveMonsterMeet());
             c->battlePosition.index = j++;
-            c->fAB3 = 1;
-            c->f10 = 1;
-            c->f39 = 1;
+            c->autoInput = 1;
+            c->inUse = 1;
+            c->motionRequestOn = 1;
             c->actionOn = 1;
             c->effectTargetFlag = 1;
             c->ctbListOn = 1;
@@ -344,7 +346,7 @@ void MsSetRamMonData(void) {
     int i;
 
     for (i = 0; i < 8; i++) {
-        if (S2_MsGetMon(i)->f10 != 0) {
+        if (S2_MsGetMon(i)->inUse != 0) {
             MsSetRamChr(0, i + 0x14);
         }
     }
@@ -402,7 +404,7 @@ int MsChrUnableToAct(int id) {
     int r = 0;
     BtlChr *c = MsGetChr(id);
 
-    if (c->params.currentHp <= 0 || c->fA94 == 0 || c->condition.bytes.escaped != 0 || c->params.recoveryBattles != 0) {
+    if (c->params.currentHp <= 0 || c->commandUseOn == 0 || c->condition.bytes.escaped != 0 || c->params.recoveryBattles != 0) {
         r = 1;
     }
     return r;
@@ -458,7 +460,7 @@ void MsSetCommandUse(int id, int cmd, int on)
 
     switch (cmd >> 12) {
     case 0:
-        MsGetChr(i)->fA94 = on;
+        MsGetChr(i)->commandUseOn = on;
         break;
     case 3:
         c = MsGetChr(id);
@@ -509,18 +511,16 @@ void MsClearDamageSlots(BtlChr *p) {
 
 void MsSetRamChr(int unused, int id)
 {
-    int r_6_1;
-    uptr r5;
-    u8 *r7;
     BtlChr *c = MsGetChr(id);
     BattleChrParams *params = &c->params;
+    BtlItemSlot *items;
+    int j;
 
     MsStructClear(params, sizeof(*params));
     if (MsGetRamChrMonster(id) == 0) {
-        BattlePlayerData *ex = MsGetExcelData(id, D_003172F0.playerTable, 0);
-        PartySlot *ps = &g_SavePartySlots[id];
-        u8 *name = ((u8 *)g_SavePartySlots) + 0xD80 + id * 0x14;
-        int j;
+        BattlePlayerData *ex = MsGetExcelData(id, btl.playerTable, 0);
+        PartySlot *ps = &g_SaveData.slot[id];
+        char *name = g_SaveData.names[id];
 
         for (j = 0; j < 0x14; j++) {
             params->name[j] = *name++;
@@ -555,16 +555,11 @@ void MsSetRamChr(int unused, int id)
         params->apMultiplier = 1.0f;
         params->gilStealRate = 0xFF;
         MsSetRamChrParam(id);
-        {
-            s32 off = id * sizeof(BtlItemSlot);
-            u16 c3000 = 0x3000;
-            r5 = (uptr)g_BtlItemMem;
-            params->statusFlags = 0;
-            params->statusFlags2 = 0;
-            params->forcedCommand = c3000;
-            r7 = (u8 *)r5 + off;
-            c->items = (BtlItemSlot *)r7;
-        }
+        params->statusFlags = 0;
+        params->statusFlags2 = 0;
+        params->forcedCommand = 0x3000;
+        items = &g_BtlItemMem[id];
+        c->items = items;
         if (MsGetRamChrSummon(id) != 0) {
             params->skipCommand = 0;
         } else {
@@ -579,10 +574,10 @@ void MsSetRamChr(int unused, int id)
         MsSetChrImageDamageAttack(c);
         MsSetRamChrAbility(id, c);
         MsBuildGearList(id);
-        if (D_003172F0.f20FE != 0 || D_003172F0.f2115 == 2) {
+        if (btl.underwater != 0 || btl.battleType == 2) {
             MsSetCommandUse(id, 0x3002, 1);
         }
-        if (D_003172F0.forcePartyHpOne != 0) {
+        if (btl.forcePartyHpOne != 0) {
             params->currentHp = 1;
         }
     } else {
@@ -591,35 +586,18 @@ void MsSetRamChr(int unused, int id)
         BattleMonsterFile *m48 = c->file.monsterFile;
         int cnt;
         int i;
+        int k;
 
         if (m48 != 0) {
-            u8 *mname;
-            BtlItemSlot *dst;
-            u8 *m2F;
+            u8 *name;
 
-            {
-                u16 w08 = m->motionGroupId;
-                c->motionGroupId = w08;
+            c->motionGroupId = m->motionGroupId;
+            name = lang->text + (u16)lang->name;
+            for (j = 0; j < 0x28; j++) {
+                params->name[j] = name[j];
             }
-            m2F = m->statusResist;
-            {
-                int loff = lang->name.offset;
-                mname = lang->text + loff;
-            }
-            {
-                for (r_6_1 = 0; r_6_1 < 0x28; r_6_1++) {
-                    params->name[r_6_1] = mname[r_6_1];
-                }
-            }
-            {
-                u8 *p52;
-                u8 ff;
-                r7 = params->equipmentIds;
-                p52 = r7 + 1;
-                ff = 0xFF;
-                for (r_6_1 = 1; r_6_1 >= 0; r_6_1--) {
-                    *p52-- = ff;
-                }
+            for (j = 0; j < 2; j++) {
+                params->equipmentIds[j] = 0xFF;
             }
             params->maxHp = m->hp;
             params->maxMp = m->mp;
@@ -666,24 +644,16 @@ void MsSetRamChr(int unused, int id)
             params->autoStatus.flags = 0;
             params->autoStatus.flags2 = 0;
             params->baseAutoStatus.flags = m->autoStatusFlags;
-            {
-                u16 h4A = m->autoStatusTimed;
-                params->baseAutoStatus.timed = h4A;
-            }
+            params->baseAutoStatus.timed = m->autoStatusTimed;
             params->baseAutoStatus.flags2 = m->autoStatusFlags2;
             params->extraAutoStatus.flags = 0;
             params->extraAutoStatus.timed = 0;
             params->extraAutoStatus.flags2 = 0;
-            {
-                BtlItemSlot *src;
-                r5 = m48->itemsOffset;
-                src = (BtlItemSlot *)((u8 *)m48 + (s32)r5);
-                dst = &g_BtlItemMem[id];
-                *dst = *src;
-                c->items = dst;
-            }
+            items = &g_BtlItemMem[id];
+            *items = *(BtlItemSlot *)((u8 *)m48 + m48->itemsOffset);
+            c->items = items;
             for (i = 0; i < 0x19; i++) {
-                params->statusResist[i] = MsCheckRange(params->statusResist[i] + m2F[i], 0, 0xFF);
+                params->statusResist[i] = MsCheckRange(params->statusResist[i] + m->statusResist[i], 0, 0xFF);
             }
             params->extraStatusResist = m->extraStatusResist;
             params->forcedCommand = m->forcedCommand;
@@ -695,22 +665,16 @@ void MsSetRamChr(int unused, int id)
         params->apMultiplier = 1.0f;
         MsSetChrImageDamageAttack(c);
         cnt = 0;
-        {
-            u16 cmd0 = 0x3001;
-            btl_ply_win[id].commands[cnt++] = cmd0;
-        }
-        {
-            int j;
-            for (j = 0; j < 16; j++) {
-                if (cnt < 0x14 && m->commands[j] != 0) {
-                    btl_ply_win[id].commands[cnt++] = m->commands[j];
-                }
+        btl_ply_win[id].commands[cnt++] = 0x3001;
+        for (k = 0; k < 16; k++) {
+            if (cnt < 0x14 && m->commands[k] != 0) {
+                btl_ply_win[id].commands[cnt++] = m->commands[k];
             }
         }
         for (; cnt < 0x14; cnt++) {
             btl_ply_win[id].commands[cnt] = 0xFF;
         }
-        if (D_003172F0.forceMonsterHpOne != 0) {
+        if (btl.forceMonsterHpOne != 0) {
             params->currentHp = 1;
         }
     }
@@ -718,10 +682,8 @@ void MsSetRamChr(int unused, int id)
     MsSetChrWeak(id, -1);
     MsSetAutoStatus(c);
     if (params->currentHp <= 0 || (c->params.statusFlags & 1)) {
-        u16 f = c->params.statusFlags | 1;
-        s8 v2 = 2;
-        c->condition.bytes.death = v2;
-        c->params.statusFlags = f;
+        c->condition.bytes.death = 2;
+        c->params.statusFlags |= 1;
     }
 }
 
@@ -843,23 +805,23 @@ void MsSetRamChrAbility(int id, BtlChr *chr) {
         if ((cmd->action.menuFlags & 7) == 0) {
             switch (cmd->action.commandGroup) {
             case 1:
-                list = btl_ply_win[id].f78;
+                list = btl_ply_win[id].group1;
                 max = 0x18;
                 break;
             case 2:
-                list = btl_ply_win[id].f48;
+                list = btl_ply_win[id].group2;
                 max = 0x18;
                 break;
             case 3:
-                list = btl_ply_win[id].fA8;
+                list = btl_ply_win[id].group3;
                 max = 0x20;
                 break;
             case 14:
-                list = btl_ply_win[id].fE8;
+                list = btl_ply_win[id].group14;
                 max = 0x20;
                 break;
             case 4:
-                list = btl_ply_win[id].f128;
+                list = btl_ply_win[id].group4;
                 max = 0x18;
                 break;
             }
@@ -868,7 +830,7 @@ void MsSetRamChrAbility(int id, BtlChr *chr) {
                 list = btl_ply_win[id].left;
                 max = 8;
             } else if ((cmd->action.flags >> 11) & 1) {
-                list = btl_ply_win[id].f38;
+                list = btl_ply_win[id].right;
                 max = 8;
             } else {
                 list = btl_ply_win[id].commands;
@@ -909,22 +871,21 @@ void MsSetRamChrAbility(int id, BtlChr *chr) {
 
 void MsBuildGearList(int id) {
     BtlPlyWin *win = btl_ply_win;
-    int k;
+    int kind;
+    int i;
+    int n;
+    u16 *dst;
 
-    win = &win[id];
-    for (k = 0; k < 2; k++) {
-        u16 *h2 = win->armor;
-        u16 *dst = win->weapons;
-        int i;
-
-        if (k != 0) {
-            dst = h2;
+    for (kind = 0; kind < 2; kind++) {
+        n = 0;
+        if (kind == 0) {
+            dst = win[id].weapons;
+        } else {
+            dst = win[id].armor;
         }
-
-        for (i = 0; i < 0xC8; i++) {
-            SaveEquipment *p = &g_SaveEquipment[i];
-            if (p->occupied != 0 && p->kind == k && p->owner == id && !((p->flags >> 1) & 1)) {
-                *dst++ = i + 0x5000;
+        for (i = 0; i < 200; i++) {
+            if (g_SaveEquipment[i].occupied != 0 && g_SaveEquipment[i].kind == kind && g_SaveEquipment[i].owner == id && !((g_SaveEquipment[i].flags >> 1) & 1)) {
+                dst[n++] = i + 0x5000;
             }
         }
     }

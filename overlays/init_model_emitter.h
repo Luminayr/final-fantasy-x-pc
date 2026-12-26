@@ -1,10 +1,11 @@
 #ifndef FFX_INIT_MODEL_EMITTER_H
 #define FFX_INIT_MODEL_EMITTER_H
 
+#include "p8_math.h"
 #include "model_particle_scene.h"
 
 struct YiMesh1854D8;
-extern int yiRectToOMD_maketex(struct YiMesh1854D8 *, float *, float *, int, unsigned long long, unsigned long long, float);
+extern int yiRectToOMD_maketex(struct YiMesh1854D8 *, float *, float *, int, u64, u64, float);
 
 static inline void InitModelEmitter(Emitter *emitter, const float *heading)
 {
@@ -13,12 +14,7 @@ static inline void InitModelEmitter(Emitter *emitter, const float *heading)
     float angle;
 
     emitter->rotation[0] = 0.0f;
-    angle = *heading - 1.2217306f;
-    if (angle > 3.1415927f) {
-        angle -= 6.2831855f;
-    } else if (angle < -3.1415927f) {
-        angle += 6.2831855f;
-    }
+    angle = wrapped_angle(*heading - 1.2217306f);
     emitter->rotation[1] = angle;
     emitter->countdown = 91;
     emitter->rotation[2] = 0.0f;
@@ -51,7 +47,7 @@ static inline void InitModelEmitter(Emitter *emitter, const float *heading)
         p->acceleration[2] = 0.0f;
         p->acceleration[3] = 0.0f;
     }
-    emitter->phase = 0;
+    emitter->phase = HELLFIRE_SLAB_HELD;
 }
 
 #endif

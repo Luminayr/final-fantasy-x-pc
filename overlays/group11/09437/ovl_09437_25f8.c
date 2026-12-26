@@ -1,31 +1,19 @@
 #include "common.h"
 
 #include "vector_ops.h"
-typedef struct {
-    float x, y, z, w;
-} __attribute__((aligned(16))) Vec4;
+#include "scene.h"
 
-typedef struct {
-    u8 pad00[0x1BA0];
-    Vec4 v1BA0;
-    u8 pad1BB0[0x60];
-    Vec4 v1C10;
-    u8 pad1C20[0x2FC];
-    int w1F1C;
-} Work25F8;
-
-extern Work25F8 *D_01B0A5F0;
-extern void func_0029A848(Vec4 *);
+extern void op_et_sword_attribute_origin_off(P8Vec *);
 
 void blitz_ace_jump_back_pos(void)
 {
-    Work25F8 *w = D_01B0A5F0;
-    copy_vec(&w->v1BA0, &w->v1C10);
-    w->v1BA0.y -= 40.0f;
-    func_0029A848(&w->v1BA0);
+    BlitzAceWork *work = g_scene_work;
+    copy_vec(&work->casterPosition, &work->origin);
+    work->casterPosition.v.y -= 40.0f;
+    op_et_sword_attribute_origin_off(&work->casterPosition);
 }
 
 int blitz_ace_has_no_partner(void)
 {
-    return D_01B0A5F0->w1F1C == -1;
+    return g_scene_work->partnerModel == -1;
 }

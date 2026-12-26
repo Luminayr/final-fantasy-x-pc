@@ -1,4 +1,8 @@
 /* tu_347 0x2d9730-0x2dba00: low; libgraph (config/tu_map.tsv) */
+/* Global settings of the program: debug mode, language, video mode and the Asia flag, each with get and set
+ * functions, the PC flag, which can only be read here, and a fixed default event mode. Debug mode can be changed only
+ * while the PC flag is set. Setting the video mode also sets the cycle mode of the sound driver, and Sg_MainInit
+ * picks the display mode from it. The atel, battle, movie, sound and tk modules read these settings. */
 #include "common.h"
 #include "ffx/op_trail.h"
 #include "ffx/platform_sound_ext.h"
@@ -62,7 +66,7 @@ void FFXSetVideoMode(int a)
     if ((u32)a >= 2) {
         a = 0;
     }
-    D_00567EB1 = a;
+    g_FFXVideoMode = a;
     switch (a) {
     case 0:
         SndSetCycleMode(0);
@@ -71,12 +75,12 @@ void FFXSetVideoMode(int a)
         SndSetCycleMode(1);
         break;
     }
-    func_002EF240(g_FfxVideoModeFmt, (s8)D_00567EB1);
+    printf(g_FfxVideoModeFmt, g_FFXVideoMode);
 }
 
 int FFXGetVideoMode(void)
 {
-    return (s8)D_00567EB1;
+    return g_FFXVideoMode;
 }
 
 u8 FFXGetAsiaMode(void)

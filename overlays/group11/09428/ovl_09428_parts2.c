@@ -1,26 +1,4 @@
-#include "rcef_overlay.h"
-void rcefMainKickPar(RcefMainCtx *, RcefObj *, int, int);
-extern int D_01B01B20;
-extern int D_01B01C30[];
-void aqua_breath_sustain_m179_60f_seq(W3Task *);
-void aqua_breath_target_splash_seq(W3Task *);
-void aqua_breath_target_hit_wait_seq(W3Task *);
-void aqua_breath_sweep_out_seq(W3Task *);
-void aqua_breath_task_end_seq(W3Task *);
-void aqua_breath_mouth_mist_fade_seq(W3Task *);
+/* Overlay 09428: the hit of one target. */
+#include "aqua_breath.h"
 
-#define SHARED_FN aqua_breath_target_hit_wait_seq
-#define SHARED_S1 D_01B01C30
-#define SHARED_S2 aqua_breath_target_splash_seq
-#define SHARED_S3 D_01B01B20
-#include "shared/func_01B01840_09428.inc.c"
-#undef SHARED_FN
-#undef SHARED_S1
-#undef SHARED_S2
-#undef SHARED_S3
-
-#define SHARED_FN aqua_breath_target_splash_seq
-#define SHARED_S1 aqua_breath_task_end_seq
-#include "shared/func_01B018F8_09428.inc.c"
-#undef SHARED_FN
-#undef SHARED_S1
+#include "shared/aqua_breath_target_hit.inc.c"

@@ -1,43 +1,38 @@
-#include "common.h"
+/* Effect 09654 (Zanmato, short): the target of the camera moves from 15 to 40 units above the place of the attack, at
+ * a fixed offset to it; both points are in the space of the camera script. */
+#include "paired_scene.h"
 
 #include "ovl_resident.h"
-extern u8 *g_state_db20;
+#include "p8_api.h"
+extern PairedScene *g_scene;
+
 typedef struct {
     float x, y, z;
-} Vec3_6158;
+} TargetKey;
 
-extern Vec3_6158 g_vec_08e0[];
+extern TargetKey g_camera_target_keys[];
 
-extern void *effect_camera_get_slot(int);
-
-void zanmato_get_cam_local_target_pos(void *a0)
+void zanmato_get_cam_local_target_pos(float *out_pos)
 {
-    u8 mat[0x40];
-    u8 *st = g_state_db20;
+    float worldToCamera[4][4];
+    PairedScene *scene = g_scene;
 
-    sceVu0InversMatrix(mat, effect_camera_get_slot(0));
-    sceVu0ApplyMatrix(a0, mat, st + 0xCB0);
+    sceVu0InversMatrix(worldToCamera, effect_camera_get_slot(0));
+    sceVu0ApplyMatrix(out_pos, worldToCamera, &scene->targetPosition);
 }
 
 void zanmato_update_cam_target_pair(void)
 {
-    float v[4];
-    Vec3_6158 *p;
-    float x;
-    float y;
-    float z;
-    float c1;
-    float y1;
-    float c4;
-    float y2;
+    float target[4];
+    TargetKey *key;
 
-    zanmato_get_cam_local_target_pos(v);
-    p = g_vec_08e0;
-    p->x = v[0] + 5.9999f;
-    p->y = v[1] - 15.0f;
-    p->z = v[2] - 6.4552f;
-    p++;
-    p->x = v[0] + 5.9999f;
-    p->y = v[1] - 40.0f;
-    p->z = v[2] - 6.4552f;
+    zanmato_get_cam_local_target_pos(target);
+    key = g_camera_target_keys;
+    key->x = target[0] + 5.9999f;
+    key->y = target[1] - 15.0f;
+    key->z = target[2] - 6.4552f;
+    key++;
+    key->x = target[0] + 5.9999f;
+    key->y = target[1] - 40.0f;
+    key->z = target[2] - 6.4552f;
 }

@@ -2,62 +2,45 @@
 #include "effect_script.h"
 #include "common.h"
 #include "externs.h"
+#include "p8_api.h"
+#include "ovl_resident.h"
 
-typedef struct {
-    u8 pad000[0x260];
-    int w260;           /* 0x260 */
-    float f264;         /* 0x264 */
-    int w268;           /* 0x268 */
-    int w26C;           /* 0x26C */
-    u8 sub270[0x340];   /* 0x270 */
-    int w5B0;           /* 0x5B0 */
-    u8 pad5B4[0x1C];
-    int w5D0;           /* 0x5D0 */
-} Obj9716;
+extern u8 *g_ppp_packet_buf;
+extern EffectScript g_scene_script;
+extern P8Motion g_caster_motion_seq;
+extern int g_caster_motion_seq_done;
 
-extern int D_01B07E4C;
-extern EffectScript D_01B07E50;
-extern P8Motion D_01B07EB0;
-extern int D_01B07EC4;
-extern Obj9716 *D_01B07ED0;
-
-extern int effect_script_run(EffectScript *);
-extern int effect_motion_seq_update(P8Motion *);
-extern int particle_mgr_update(void *, int);
 extern void boss_hsv_death_cleanup(void);
-extern void MsEffectTerminate(int);
-extern float effect_target_get_yaw(int);
-extern void effect_target_get_pos(int, void *, int);
 
-void boss_hsv_death_script_task(void *a0)
+void boss_hsv_death_script_task(P8Task *task)
 {
-    Obj9716 *s1 = D_01B07ED0;
-    int s0 = effect_script_run(&D_01B07E50);
-    effect_motion_seq_update(&D_01B07EB0);
-    if (s0 == 1) {
-        s1->w5D0 = 1;
-        effect_task_free(a0);
+    BossHsvDeathWork *work = g_scene_work;
+    int finished = effect_script_run(&g_scene_script);
+    effect_motion_seq_update(&g_caster_motion_seq);
+    if (finished == 1) {
+        work->finished = 1;
+        effect_task_free(task);
     }
 }
 
-void boss_hsv_death_particles_task(void)
+void boss_hsv_death_particles_task(P8Task *task)
 {
-    Obj9716 *s0 = D_01B07ED0;
-    if (particle_mgr_update(D_01B07E08, D_01B07E4C) == 1 && s0->w5D0 == 1) {
+    BossHsvDeathWork *work = g_scene_work;
+    if (particle_mgr_update(&g_particle_mgr, g_ppp_packet_buf) == 1 && work->finished == 1) {
         boss_hsv_death_cleanup();
-        MsEffectTerminate(D_01B07E00);
+        MsEffectTerminate(g_effect_id);
     }
 }
 
 void boss_hsv_death_work_init(void)
 {
-    Obj9716 *s0 = D_01B07ED0;
-    s0->w260 = 0;
-    s0->f264 = effect_target_get_yaw(-1);
-    s0->w268 = 0;
-    s0->w26C = 0;
-    effect_target_get_pos(-1, s0->sub270, 3);
-    s0->w5B0 = 0;
-    s0->w5D0 = 0;
-    D_01B07EC4 = 1;
+    BossHsvDeathWork *work = g_scene_work;
+    work->rotation.v.x = 0.0f;
+    work->rotation.v.y = effect_target_get_yaw(-1);
+    work->rotation.v.z = 0.0f;
+    work->rotation.v.w = 0.0f;
+    effect_target_get_pos(-1, &work->position, 3);
+    work->w5B0 = 0;
+    work->finished = 0;
+    g_caster_motion_seq_done = 1;
 }

@@ -1,61 +1,12 @@
-#include "rcef_overlay.h"
-extern int g_RcefMainCaster;
-extern int D_01B01AEC;
-void aqua_breath_sustain_m193_90f_seq(W3Task *t);
-void aqua_breath_recover_m194_seq(W3Task *t);
-void aqua_breath_finish_seq(W3Task *t);
-void aqua_breath_task_end_seq(W3Task *t);
+#include "aqua_breath.h"
 
-void aqua_breath_sustain_m193_90f_seq(W3Task *t)
-{
-    rcefSetMotion(g_RcefMainCaster, 193);
-    rcefTaskSetSeq(t, aqua_breath_recover_m194_seq);
-    rcefTaskWait(t, 90);
-}
+#define AQUA_BREATH_SUSTAIN_SEQ aqua_breath_sustain_m193_90f_seq
+#define AQUA_BREATH_SUSTAIN_MOTION 193
+#define AQUA_BREATH_SUSTAIN_FRAMES 90
+#define AQUA_BREATH_RECOVER_SEQ aqua_breath_recover_m194_seq
+#define AQUA_BREATH_RECOVER_MOTION 194
+#include "shared/aqua_breath_cast_end.inc.c"
 
-void aqua_breath_recover_m194_seq(W3Task *t)
-{
-    int caster = g_RcefMainCaster;
-    rcefSetMotion(caster, 194);
-    rcefTaskSetSeq(t, aqua_breath_finish_seq);
-    rcefTaskCallSeq(t, rcefTaskWaitMotionSeq);
-    t->frame[t->sp].count = caster;
-}
-
-void aqua_breath_finish_seq(W3Task *t)
-{
-    D_01B01AEC = 1;
-    rcefResetCasterMotion();
-    rcefTaskSetSeq(t, aqua_breath_task_end_seq);
-}
-
-void aqua_breath_task_end_seq(W3Task *t)
-{
-    t->flags |= 4;
-}
-
-void rcefMainKickPar(RcefMainCtx *, RcefObj *, int, int);
-void aqua_breath_mouth_mist_fade_seq(W3Task *);
-void aqua_breath_mouth_mist_bone11_seq(W3Task *t)
-{
-    RcefObj *o = (RcefObj *)t;
-    rcefObjAttachChr(o, D_00313CB0.caster, 11);
-    rcefObjSetMode(o, 0x100);
-    o->rot[0] = 0.0f;
-    o->rot[1] = -90.0f;
-    o->rot[2] = 0.0f;
-    o->rot[3] = 0;
-    o->scale[0] = 0.1f;
-    o->scale[1] = 0.1f;
-    o->scale[2] = 0.1f;
-    o->scale[3] = 0.0f;
-    rcefMainKickPar(&D_00313CB0, o, 0, 2);
-    rcefTaskSetSeq(t, aqua_breath_mouth_mist_fade_seq);
-    rcefTaskWait(t, 70);
-}
-void aqua_breath_mouth_mist_fade_seq(W3Task *t)
-{
-    ((RcefObj *)t)->rgba_vel[3] = -0.1f;
-    rcefTaskSetSeq(t, aqua_breath_task_end_seq);
-    rcefTaskWait(t, 10);
-}
+#define AQUA_BREATH_MOUTH_MIST_SEQ aqua_breath_mouth_mist_bone11_seq
+#define AQUA_BREATH_MOUTH 11
+#include "shared/aqua_breath_mouth_mist.inc.c"

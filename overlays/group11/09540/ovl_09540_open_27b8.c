@@ -1,32 +1,26 @@
-/* Battle-effect overlay 09540: 0x01B027B8..0x01B0289C */
-#include "particle_runtime.h"
+/* Effect 09540 (the port of Kilika): starts one of the eight falling clouds of smoke at its place, "s1_smk_fall" in
+ * the log texts. */
+#include "looping_particle.h"
+#include "p8_api.h"
+#include "kilika_port_particles.h"
 
-extern HeapCfg *D_01B00AF4;
-extern HeapMgr D_01B00AF8;
-extern Slot80 D_01B016B0[];
-extern float D_01B00640[][4];
-extern int D_01B01EB4;
-extern char D_01B033E0[];
+extern Slot80 g_smoke_fall_parts[];
+extern float g_smoke_fall_pos_table[][4];
+extern int g_effect_frame;
+extern char g_msg_s1_smk_fall_init[];
 
-int func_01B02FE0(char *, ...);
-
-int kilika_port_smoke_fall_init(Slot80 *p)
+int kilika_port_smoke_fall_init(Slot80 *part)
 {
-    int idx;
+    int index;
 
-    func_01B02FE0(D_01B033E0, D_01B01EB4);
-    g_PppCurrentHeapMgr = &D_01B00AF8;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00AF4->parts, 3), 1);
-    idx = p - D_01B016B0;
-    p->pose.position.x = D_01B00640[idx][0];
-    p->pose.position.y = D_01B00640[idx][1];
-    p->pose.position.z = D_01B00640[idx][2];
-    p->pose.position.w = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.151501f;
-    p->pose.scale[3] = 1.0f;
+    effect_debug_log(g_msg_s1_smk_fall_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, KILIKA_PORT_PARTICLE_SMOKE_FALL);
+    index = part - g_smoke_fall_parts;
+    part->pose.position.x = g_smoke_fall_pos_table[index][0];
+    part->pose.position.y = g_smoke_fall_pos_table[index][1];
+    part->pose.position.z = g_smoke_fall_pos_table[index][2];
+    part->pose.position.w = 1.0f;
+    SetPartAngles(part, 0, 0, 0);
+    SetPartScale(part, 0.151501f);
     return 1;
 }

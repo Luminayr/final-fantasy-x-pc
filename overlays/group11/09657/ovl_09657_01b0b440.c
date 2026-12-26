@@ -1,27 +1,14 @@
 #include "controller.h"
+#include "thors_hammer_steps.h"
 
-extern void func_01B0AA28(ControllerTask *);
+extern EgoTaskTag g_precam_task_tag;
 
-typedef struct {
-    void *object;
-    union { void (*callback)(ControllerTask *); SceneController *controller; } arg;
-    SceneController *work;
-} Msg3_09657;
+extern void thors_hammer_camera_task(EgoTaskCall *);
 
-extern u8 D_01B00CD0[];
-extern void EgoTask_init(void *);
-extern void EgoTaskTag_push_back(void *);
-
-void thors_hammer_short_camera_start(SceneController *o)
+void thors_hammer_short_camera_start(SceneController *camera)
 {
-    Msg3_09657 m;
-    m.object = o;
-    m.arg.callback = func_01B0AA28;
-    m.work = o;
-    EgoTask_init(&m);
-    m.object = D_01B00CD0;
-    m.arg.controller = o;
-    EgoTaskTag_push_back(&m);
-    o->totalFrames = 0;
-    o->state = 410;
+    ego_task_init(&camera->task, thors_hammer_camera_task, camera);
+    ego_task_push_back(&g_precam_task_tag, &camera->task);
+    camera->totalFrames = 0;
+    camera->state = THOR_CAMERA_OPENING;
 }

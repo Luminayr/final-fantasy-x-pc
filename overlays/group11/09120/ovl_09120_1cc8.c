@@ -1,101 +1,31 @@
-#include "externs.h"
-typedef unsigned char u8;
+#include "scene.h"
+#include "ego_init.h"
 
-typedef struct {
-    void *a;
-    void *b;
-    int c;
-    u8 d;
-    u8 pad[3];
-} Msg34e0;
+extern u8 g_target_ids;
+extern EgoChr g_target_ego_chr;
+extern EgoSe g_burst_ses[2];
+extern EgoStdMat g_root_mat;
+extern EgoTaskTag g_task_tag;
+extern EgoNode g_scene_root;
+extern struct Oef2Hdr *g_effect_oef2;
 
-typedef struct {
-    u8 pad00[0x4E0];
-    u8 b4E0[0x20];
-    u8 b500[0x610];
-    int wB10;
-    int wB14;
-} Ovl9120Eff_09120;
+void fire_burst_start(FireBurstScene *eff)
+{
+    EgoVec *basePos = &eff->basePos;
 
-extern void fire_burst_task(void);
-extern void EgoTask_init(void *msg);
-extern void EgoTaskTag_push_back(void *msg);
-extern void fn_ovl_34e0(void *msg);
-extern void fn_ovl_3240(void *msg);
-extern void fn_ovl_8cf8(void *msg);
-extern void fn_ovl_8cc0(void *msg);
+    ego_task_init(&eff->task, fire_burst_task, eff);
+    ego_task_push_back(&g_task_tag, &eff->task);
 
-extern u8 g_ovl_b398;
-extern u8 g_ovl_dat_0820[];
-extern u8 g_ovl_dat_07a8[];
+    ego_chr_init(&g_target_ego_chr, &g_scene_root, g_target_ids, 0);
+    ego_vec_init(basePos, &g_scene_root);
+    ego_chr_get_optpos17_grounded(&g_target_ego_chr, &basePos->v, 0);
 
-void fire_burst_start(Ovl9120Eff_09120 *eff) {
-    void *m0[10];
-    u8 *p1248 = eff->b4E0;
-    u8 *p768;
-    u8 *p820;
-    u8 *p7a8;
-    u8 *p7a8_2;
-    u8 *p540;
+    ego_se_init(&g_burst_ses[0], &g_scene_root, &g_root_mat, basePos, g_effect_oef2, 0);
+    ego_se_start(&g_burst_ses[0], 0);
 
-    m0[0] = eff;
-    m0[1] = (void *)fire_burst_task;
-    m0[2] = eff;
-    EgoTask_init(m0);
+    ego_se_init(&g_burst_ses[1], &g_scene_root, &g_root_mat, basePos, g_effect_oef2, 1);
+    ego_se_start(&g_burst_ses[1], 0);
 
-    m0[0] = g_ovl_dat_0750;
-    m0[1] = eff;
-    EgoTaskTag_push_back(m0);
-
-    p820 = g_ovl_dat_0820;
-    p768 = g_ovl_dat_0768;
-    ((Msg34e0 *)m0)->a = p820;
-    ((Msg34e0 *)m0)->b = p768;
-    ((Msg34e0 *)m0)->c = g_ovl_b398;
-    ((Msg34e0 *)m0)->d = 0;
-    fn_ovl_34e0(m0);
-
-    m0[0] = p1248;
-    m0[1] = p768;
-    fn_ovl_6280(m0);
-
-    m0[0] = p820;
-    m0[1] = eff->b500;
-    m0[2] = 0;
-    fn_ovl_3240(m0);
-
-    {
-        void *p370 = g_ovl_p370;
-        void **v0;
-        p7a8 = g_ovl_dat_07a8;
-        p540 = g_ovl_dat_0540;
-        v0 = m0 + 4;
-        m0[4] = p7a8;
-        m0[8] = p370;
-        p7a8_2 = p7a8 + 56;
-        v0[1] = p768;
-        v0[2] = p540;
-        m0[7] = p1248;
-        m0[9] = 0;
-        fn_ovl_8cf8(v0);
-    }
-
-    m0[0] = p7a8;
-    m0[1] = 0;
-    fn_ovl_8cc0(m0);
-
-    m0[0] = p7a8_2;
-    m0[1] = p768;
-    m0[2] = p540;
-    m0[3] = p1248;
-    m0[4] = g_ovl_p370;
-    m0[5] = (void *)1;
-    fn_ovl_8cf8(m0);
-
-    m0[0] = p7a8_2;
-    m0[1] = 0;
-    fn_ovl_8cc0(m0);
-
-    eff->wB10 = 0;
-    eff->wB14 = 0;
+    eff->elapsed = 0.0f;
+    eff->nextBurst = 0;
 }

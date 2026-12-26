@@ -1,127 +1,92 @@
-#include "shape_draw.h"
+/* Effect 09559 (Delta Attack): draws the pool of curves. Behind the head of a curve lies a row of sprites that get
+ * weaker towards its end; their size can change along the row, too. */
+#include "sprite_animation.h"
 #include "transform_point.h"
+#include "scene.h"
 #include "vu0.h"
 
 #include "ovl_resident.h"
-typedef struct {
-    float points[4][4];
-    float tangents[4][4];
-    void *shape;
-    u8 segments, samples, mode, pad87;
-    s16 frame, duration;
-    u32 color, colorStep;
-    float scale, scaleStep, scaleAccel, spacing;
-    u8 padA4[12];
-} Curve;
 
-extern Curve D_01B0F590[32];
 extern float g_pppCameraMatrix[4][4], g_pppScreenMatrix[4][4];
-extern void op_spline_xyz(void *, void *, void *, int, float);
-extern int func_002EC198(double, double);
-extern void *op_shape_draw(void *, ShapeDraw *);
+extern void op_spline_xyz(float *dst, float t, void *pts, void *tbl, int n);
 
-#define DRAW_POINT(limit)                                                                          \
-    {                                                                                              \
-        int cmp = func_002EC198(t, limit);                                                         \
- \
-        float sample;                                                     \
- \
-        float *arg;                                                         \
-        arg = v;                                                                                   \
-        sample = t;                                                                                \
- \
-                                                             \
-        if (cmp <= 0) {                                                                            \
-            float (*projection)[4];                                                                \
-            float *row;                                                     \
-            op_spline_xyz(arg, curve->points, curve->tangents, curve->segments, sample);           \
-            point[3] = 1.0f;                                                                       \
-            model[0][0] = model[1][1] = model[2][2] = scale;                                       \
-            row = translation_row;                                                                 \
-            TRANSFORM_POINT(row, g_pppCameraMatrix, v);                                                   \
-            projection = g_pppScreenMatrix;                                                               \
-            VU0_ABM_MUL_MATRIX(projected, projection, model);                                      \
-            shape = curve->shape;                                                                  \
-            draw.color = color;                                                                    \
-            op_shape_draw(shape, &draw);                                                           \
-        }                                                                                          \
+/* Draw the shape at the point t of the curve, unless t is at or past the end (1.0). */
+#define DRAW_POINT()                                                            \
+    if (t <= 0.9999999999) {                                                    \
+        op_spline_xyz(point, t, curve->points, curve->tangents, curve->pointCount); \
+        point[3] = 1.0f;                                                        \
+        model[0][0] = model[1][1] = model[2][2] = scale;                        \
+        TRANSFORM_POINT(model[3], g_pppCameraMatrix, point);                    \
+        VU0_ABM_MUL_MATRIX(projected, g_pppScreenMatrix, model);                \
+        shape = curve->shape;                                                   \
+        draw.color = color;                                                     \
+        op_shape_draw(shape, &draw);                                            \
     }
 
-void scene_curve_pool_draw(void) {
-    ShapeDraw draw;
+void scene_curve_pool_draw(void)
+{
+    SpriteDraw draw;
     float model[4][4], projected[4][4], point[4];
     int i;
-    float *translation_row;
-    float *v;
-    draw.flags08 = 0;
+
+    draw.packedParams = 0;
     draw.flags = 4;
-    draw.flags18 = 0;
-    draw.matrix = draw.matrix1C = projected;
+    draw.field18 = 0;
+    draw.matrix = draw.secondMatrix = projected;
     sceVu0UnitMatrix(model);
-    {
-        float *initial_row = model[3];
-        translation_row = initial_row;
-    }
-    v = point;
     for (i = 0; i < 32; i++) {
-        int offset = i * sizeof(Curve);
+        SceneCurve *curve = &g_curve_pool[i];
 
-        Curve *base;
-        Curve *curve;
-
-        void *loaded;
-        void *shape = 0;
-        base = D_01B0F590;
-        curve = (Curve *)((char *)base + offset);
-        loaded = curve->shape;
-        if (loaded) {
-            float t;
-            float scale, step;
-            float accel;
-            u32 color, fade;
-            int samples;
+        if (curve->shape) {
+            float t = (float)curve->frame / (float)curve->duration;
+            float scale = curve->scale;
+            float step = curve->scaleStep;
+            float accel = curve->scaleAccel;
+            int samples = curve->samples;
+            u32 color = curve->color;
+            u32 fade = curve->colorStep;
             float spacing;
-            t = (float)curve->frame / (float)curve->duration;
-            scale = curve->scale;
-            step = curve->scaleStep;
-            accel = curve->scaleAccel;
-            samples = curve->samples;
-            color = curve->color;
-            fade = curve->colorStep;
+            void *shape = 0;            /* stays 0 when no point is drawn, which frees the curve */
+
             if (!curve->mode) {
                 spacing = 1.0f / (samples * curve->duration);
-                do {
-                    DRAW_POINT(0.9999999999);
+                for (;;) {
+                    DRAW_POINT();
                     t -= spacing;
                     samples--;
-                    if (func_002EC198(t, 0.0) < 0)
+                    if (t < 0.0) {
                         break;
+                    }
                     if (!samples) {
                         color -= fade;
                         samples = curve->samples;
-                        if (!(color & 0xFF000000))
+                        if (!(color & 0xFF000000)) {
                             break;
+                        }
                         if (step < 0.0f) {
                             scale += step;
-                            if (func_002EC198(scale, 0.0) <= 0)
+                            if (scale <= 0.0) {
                                 break;
+                            }
                             step += accel;
                         }
                     }
-                } while (1);
+                }
             } else {
                 spacing = curve->spacing;
-                do {
-                    DRAW_POINT(0.9999999999);
+                for (;;) {
+                    DRAW_POINT();
                     t -= spacing;
                     color -= fade;
-                    if (func_002EC198(t, 0.0) < 0)
+                    if (t < 0.0) {
                         break;
-                    if (!(color & 0xFF000000))
+                    }
+                    if (!(color & 0xFF000000)) {
                         break;
+                    }
                     scale += step;
                     step += accel;
-                } while (1);
+                }
             }
             curve->shape = shape;
         }

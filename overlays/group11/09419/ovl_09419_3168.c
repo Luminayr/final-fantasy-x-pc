@@ -1,74 +1,68 @@
-#include "common.h"
+/* Effect 09419: event scene effect with four timelines that start on effect flags 0 to 3 of the event script; flag 4
+ * ends it. First come air bubbles from Tidus and a distortion effect, then a shock and a ripple, then the roof with
+ * smoke, two ripples and five splashes, and at last falling rocks with smoke. Except for the bubbles from Tidus, all
+ * effects are at fixed places. No battle command uses it. */
+#include "timed_effect.h"
 
 #include "ovl_resident.h"
 #include "ovl_globals.h"
 #include "externs.h"
-typedef struct {
-    int frame;
-    u8 pad04[0x10C];
-} TtRing_09419;
+#include "p8_api.h"
+extern u8 *g_ppp_packet_buf;
+extern u8 *g_anim_particle_packet_buf;
+extern HeapMgr g_particle_heap_mgr;
+extern TtRing g_s0_tt_scene;
+extern TtRing g_s1_tt_scene;
+extern TtRing g_s2_tt_scene;
+extern TtRing g_s3_tt_scene;
+extern char g_msg_time0[];
+extern char g_msg_time1[];
+extern char g_msg_time2[];
+extern char g_msg_time3[];
+extern char g_msg_effect_terminate_time[];
 
-extern int D_01B007C8;
-extern int D_01B007CC;
-extern u8 D_01B007E8;
-extern TtRing_09419 D_01B01060;
-extern TtRing_09419 D_01B01170;
-extern TtRing_09419 D_01B01280;
-extern TtRing_09419 D_01B01390;
-extern char D_01B04248[];
-extern char D_01B04258[];
-extern char D_01B04268[];
-extern char D_01B04278[];
-extern char D_01B04288[];
-
-extern void *g_PppCurrentHeapMgr;
-extern int g_pppPacketPtr;
-
-extern int func_01B03408(char *, ...);
-extern void func_01B03460(char *, ...);
-extern void func_01B034A0(int, int);
-extern int timed_effect_ring_update(void *);
-extern int timed_effect_ring_end_quiet(void *);
+extern HeapMgr *g_PppCurrentHeapMgr;
+extern u8 *g_pppPacketPtr;
 
 int geosgano_escape_effect_update(void)
 {
-    if (D_01B007C0 == 0) {
+    if (g_motion_ready == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &D_01B007E8;
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
-    g_pppPacketPtr = D_01B007C8;
-    D_01B007D0 = D_01B007CC;
+    g_pppPacketPtr = g_ppp_packet_buf;
+    g_anim_particle_packet_ptr = g_anim_particle_packet_buf;
     if (AtelGetEffectFlag(0) != 0) {
-        func_01B034A0(0x20, 0x1A);
-        func_01B03460(D_01B04248, D_01B01060.frame);
-        timed_effect_ring_update(&D_01B01060);
+        effect_debug_screen_locate(0x20, 0x1A);
+        effect_debug_screen_print(g_msg_time0, g_s0_tt_scene.frame);
+        timed_effect_ring_update(&g_s0_tt_scene);
     }
     if (AtelGetEffectFlag(1) != 0) {
-        func_01B034A0(0x20, 0x1B);
-        func_01B03460(D_01B04258, D_01B01170.frame);
-        timed_effect_ring_update(&D_01B01170);
+        effect_debug_screen_locate(0x20, 0x1B);
+        effect_debug_screen_print(g_msg_time1, g_s1_tt_scene.frame);
+        timed_effect_ring_update(&g_s1_tt_scene);
     }
     if (AtelGetEffectFlag(2) != 0) {
-        func_01B034A0(0x20, 0x1C);
-        func_01B03460(D_01B04268, D_01B01280.frame);
-        timed_effect_ring_update(&D_01B01280);
+        effect_debug_screen_locate(0x20, 0x1C);
+        effect_debug_screen_print(g_msg_time2, g_s2_tt_scene.frame);
+        timed_effect_ring_update(&g_s2_tt_scene);
     }
     if (AtelGetEffectFlag(3) != 0) {
-        func_01B034A0(0x20, 0x1D);
-        func_01B03460(D_01B04278, D_01B01390.frame);
-        timed_effect_ring_update(&D_01B01390);
+        effect_debug_screen_locate(0x20, 0x1D);
+        effect_debug_screen_print(g_msg_time3, g_s3_tt_scene.frame);
+        timed_effect_ring_update(&g_s3_tt_scene);
     }
     if (AtelGetEffectFlag(4) != 0) {
-        timed_effect_ring_end_quiet(&D_01B01060);
-        timed_effect_ring_end_quiet(&D_01B01170);
-        timed_effect_ring_end_quiet(&D_01B01280);
-        timed_effect_ring_end_quiet(&D_01B01390);
-        func_01B03408(D_01B04288, D_01B01058);
-        MsEffectTerminate(D_01B007D8);
+        timed_effect_ring_end_quiet(&g_s0_tt_scene);
+        timed_effect_ring_end_quiet(&g_s1_tt_scene);
+        timed_effect_ring_end_quiet(&g_s2_tt_scene);
+        timed_effect_ring_end_quiet(&g_s3_tt_scene);
+        effect_debug_log(g_msg_effect_terminate_time, g_effect_frame);
+        MsEffectTerminate(g_effect_id);
         return 1;
     }
-    D_01B01058++;
+    g_effect_frame++;
     return 1;
 }

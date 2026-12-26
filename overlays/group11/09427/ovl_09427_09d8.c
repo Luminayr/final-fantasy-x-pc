@@ -1,33 +1,31 @@
+/* Effect 09427: starts a single particle effect at the world origin and ends when it is over. The scene script has
+ * only two instructions, a call of ice_crack_start_cb and a stop. The camera, target and sound instructions in the
+ * other files of this directory belong to the shared effect script interpreter. No battle command uses it. */
+#include "ffx/types.h"
 #include "effect_script.h"
 #include "p8_particle_setup.h"
-/* 09427 effect initializer (176 B). */
+#include "p8_api.h"
 
-extern u8 g_ovl_buf[];
-extern u8 g_ovl_res[];
-extern u8 g_ovl_dat_0040[];
-extern EffectScriptWord g_ovl_dat_04c8[];
-extern EffectScript g_ovl_script;
-extern void *g_ovl_ptr_6a40;
-extern void *g_ovl_ptr_6a44;
-extern P8PppMgr g_ovl_mgr;
-
-extern void particle_mgr_init(void *, void *, void *, int);
-extern void effect_script_start(EffectScript *, EffectScriptWord *);
-extern P8Task *effect_task_alloc(P8TaskFn);
-extern void effect_task_enqueue(P8Task *);
-extern void effect_script_particles_poll(P8Task *);
+extern u8 g_work_mem[];
+extern struct Oef2Hdr g_effect_oef2_data;
+extern PppPropOps g_particle_prop_ops[];
+extern EffectScriptWord g_scene_script_code[];
+extern EffectScript g_scene_script;
+extern void *g_particle_heap_buf;
+extern void *g_ppp_packet_buf;
+extern P8PppMgr g_particle_mgr;
 
 int ice_crack_scene_init(void)
 {
-    u8 *p = g_ovl_buf;
-    P8PppMgr *mgr = &g_ovl_mgr;
+    u8 *memory = g_work_mem;
+    P8PppMgr *mgr = &g_particle_mgr;
     P8Task *task;
 
-    g_ovl_ptr_6a44 = p + 0x40000;
-    g_ovl_ptr_6a40 = p;
-    mgr->cfg = P8ParticleConfig(g_ovl_res, 0);
-    particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_6a40, 0x40000);
-    effect_script_start(&g_ovl_script, g_ovl_dat_04c8);
+    g_ppp_packet_buf = memory + 0x40000;
+    g_particle_heap_buf = memory;
+    mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
+    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x40000);
+    effect_script_start(&g_scene_script, g_scene_script_code);
     task = effect_task_alloc(effect_script_particles_poll);
     task->group = 2;
     effect_task_enqueue(task);

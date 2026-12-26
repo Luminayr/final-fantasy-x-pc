@@ -1,0 +1,54 @@
+#ifndef FFX_09190_SCENE_H
+#define FFX_09190_SCENE_H
+
+#include "p6_character_group.h"
+#include "p6_pair.h"
+#include "particle_tracker.h"
+
+/* This EgoTgts variant keeps a pointer to the primary target ahead of the count.
+ * It visits the linked targets returned by MsGetTargetLinkList. */
+typedef struct {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoChrSlot slots[8];         /* 0x020 */
+    EgoChrSlot *primary;         /* 0x520 */
+    int count;
+    u8 *ids;
+    int context;
+    int sourceId;
+    u8 flags;
+} HolyTargets;
+
+typedef struct {
+    HolyTargets *group;
+    EgoNode *parent;
+    int sourceId;
+    int context;
+    u8 flags;
+} HolyTargetsInit;
+
+void EgoTgts_init_link_list(HolyTargetsInit *);
+
+typedef struct {
+    ParticleNode *emitter;
+    int result;
+} HolyPathQuery;
+
+/* The scene launches eight tasks, one per bolt. Each has a separate path pool. */
+typedef struct {
+    EgoTask task;
+    u32 state;
+    u8 pad1C[0x10];
+    int frame;
+    EgoIVec rotation;           /* 0x030 */
+    EgoVec hitPosition;         /* 0x060 */
+    EgoVec scale;               /* 0x090 */
+    EgoNdPart particle;         /* 0x0C0 */
+    EgoStdMat transform;        /* 0x1C0 */
+    u8 pool[0xC60];             /* 0x310 KeThResHd_Init(..., 1, 64) */
+    PairOrigin target;          /* 0xF70 */
+    ParticleNode emitter;       /* 0xFC0 */
+} HolyBolt;
+
+
+#endif

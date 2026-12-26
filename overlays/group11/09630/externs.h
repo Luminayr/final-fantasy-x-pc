@@ -1,11 +1,17 @@
 #ifndef OVL_09630_EXTERNS_H
 #define OVL_09630_EXTERNS_H
+#include "p8_api.h"
 
 /* Shared extern declarations for overlay container 09630. */
-extern int D_01B0BF40;
+extern int g_effect_id;
 struct Oef2Hdr;
-extern struct Oef2Hdr D_01B11810;
-extern void effect_target_make_scale_rot_mtx(int, void *, void *);
-extern void vec3_add_rotated_offset(void *, void *, void *);
+extern struct Oef2Hdr g_effect_oef2_data;
+
+/* The particles of the effect, named after the functions that start them. */
+enum ShivaParticle {
+    SHIVA_PARTICLE_CLOAK_BURST = 0,  /* three, 45 degrees apart */
+    SHIVA_PARTICLE_DESCENT = 2,
+    SHIVA_PARTICLE_ICE_PILLAR = 3
+};
 
 #endif /* OVL_09630_EXTERNS_H */

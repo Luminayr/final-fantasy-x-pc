@@ -5,14 +5,8 @@
 #include "ovl_vec.h"
 #include "ovl_resident.h"
 #include "externs.h"
-typedef struct {
-    u8 pad00[0x4];
-    s32 w04;
-    u8 pad08[0xD];
-    u8 b15;
-    u8 pad16[0xAE];
-    void *pC4;
-} Obj5E8;
+#include "p8_api.h"
+#include "p8_math.h"
 
 typedef struct {
     u8 pad00[0x390];
@@ -25,41 +19,29 @@ typedef struct {
     Vec4 vec3F0;
 } Work62B0_09249_1068;
 
-extern Work62B0_09249_1068 *D_01B062B0;
-extern Obj5E8 D_01B005E8;
-extern P8Motion D_01B06290;
-extern const P8MotCmd D_01B00560[];
+extern Work62B0_09249_1068 *g_scene_work;
+extern P8Targets g_targets;
+extern P8Motion g_actor_motion_seq;
+extern const P8MotCmd g_actor_motion_cmds[];
 
-extern void *effect_chr_alloc_with_mgrp(s32);
-extern float effect_target_get_yaw(s32);
-extern void effect_target_set_org_mtx(s32, void *);
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-extern void effect_motion_seq_init_sys(int, P8Motion *, const P8MotCmd *);
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 
 void rising_actor_spawn(void)
 {
-    Work62B0_09249_1068 *s1 = D_01B062B0;
-    Obj5E8 *s0 = &D_01B005E8;
+    Work62B0_09249_1068 *s1 = g_scene_work;
+    P8Targets *s0 = &g_targets;
     void *id;
     float ang;
 
     id = effect_chr_alloc_with_mgrp(12308);
-    s0->b15 = 32;
-    s0->pC4 = id;
+    s0->ids[1] = 32;
+    s0->handles[32] = (sptr)id;
     Ch_EnClip(id, 0);
     {
-        s32 next = s0->w04;
+        s32 next = s0->count;
         s1->w3D0 = 0;
-        s0->w04 = next + 1;
+        s0->count = next + 1;
     }
-    ang = effect_target_get_yaw(0) + 3.1415927f;
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
+    ang = wrapped_angle(effect_target_get_yaw(0) + 3.1415927f);
     s1->w3D8 = 0;
     s1->w3DC = 0;
     s1->f3D4 = ang;
@@ -69,16 +51,16 @@ void rising_actor_spawn(void)
     s1->vec3E0.y -= 50.0f;
     effect_target_set_org_mtx(1, s1->sub390);
     effect_target_make_scale_rot_mtx(1, s1->sub390, &s1->w3D0);
-    effect_motion_seq_init_sys(1, &D_01B06290, D_01B00560);
+    effect_motion_seq_init_sys(1, &g_actor_motion_seq, g_actor_motion_cmds);
 }
 
 void rising_actor_emit_particles(void)
 {
-    Work62B0_09249_1068 *s1 = D_01B062B0;
+    Work62B0_09249_1068 *s1 = g_scene_work;
     AnimatedParticleSlot *s0 = animated_particle_pool_alloc();
 
     if (s0 != 0) {
-        shape_player_init(&s0->animation, op_oef2_a_get(&D_01B0BA10, 9, 0));
+        shape_player_init(&s0->animation, op_oef2_a_get(&g_effect_oef2_data, 9, 0));
         MMI_COPY_VEC_A3(&s0->pos, &s1->vec3E0);
         s0->pos[0] += op_random(4.0f);
         s0->pos[1] += op_random(4.0f);

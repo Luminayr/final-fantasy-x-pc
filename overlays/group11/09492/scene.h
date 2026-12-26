@@ -2,8 +2,12 @@
 #define OVL_09492_SCENE_H
 
 #include "p8_motion.h"
+#include "slice_dice_phase.h"
 #include "effect_script.h"
-#include "vu0_overlay.h"
+#include "vu0.h"
+#include "vector_ops.h"
+#include "externs.h"
+#include "vector_ops.h"
 
 typedef struct {
     P8PObj parts[6];
@@ -14,7 +18,8 @@ typedef struct {
     u8 attachments[6][0x40];
     int side, next, count; /* 0x950 */
     int remaining, duration, turnFrames, phase;
-    int preset, alternate, limitRadius, alternateSide, unk97C;
+    int preset, alternate, limitRadius, alternateSide;
+    int unk97C;                 /* only cleared */
     u8 targets[16];
 } TargetMotion_09492;
 
@@ -24,23 +29,20 @@ typedef struct {
     u8 pad270[0x10];
     TargetMotion_09492 motion; /* 0x280 */
     u8 padC10[0x120];
-    float yaw;
-    int character, done;
+    float yaw;                  /* 0xD30 */
+    int afterimage, done;       /* 0xD34 */
 } TargetScene;
 
+/* The start of P8Targets. */
 typedef struct {
-    int unk0, count;
+    int casterId, count;
 } TargetList;
 
-extern P8Motion D_01B09078;
-extern TargetList D_01B00678;
-extern P8PppMgr D_01B08FD0;
-extern TargetScene *D_01B09098;
+extern P8Motion g_motion_seq;
+extern TargetList g_targets;
+extern P8PppMgr g_particle_mgr;
+extern TargetScene *g_scene;
 
-static __inline__ void copy_vec4_a3(void *dst, void *src)
-{
-    MMI_COPY_LQ_A3_SRC(src);
-    MMI_COPY_SQ_A3(dst);
-}
+extern void slice_dice_compute_dash_path(TargetMotion_09492 *);
 
 #endif

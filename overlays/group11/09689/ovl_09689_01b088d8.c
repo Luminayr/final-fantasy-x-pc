@@ -1,82 +1,47 @@
-#include "common.h"
-
-#include "../../types/Ovl09432Ctx.h"
+#include "death_scene.h"
 #include "externs.h"
 
-typedef struct {
-    u8 pad00[0x18];
-    u32 state18;
-    int timer1C;
-    void *p20;
-} OvlSmall;
+extern void EgoChr_check_motion_thunk(void *);
+extern void EgoChr_play_motion_thunk(void *);
 
-extern u8 D_01B009E0;
-
-extern void func_01B0A388(void *);
-extern void func_01B0A468(void *);
-
-void ego_death_boss_motion_task(Ovl09432Ctx *a0) {
-    struct {
-        void *p00;
-        int res;
-        int pad08;
-        int pad0C;
-    } arg0;
-    struct {
-        void *p00;
-        int p04;
-        int pad08;
-        int pad0C;
-    } arg10;
-    void *tmp20;
-    void *tmp24;
-    OvlSmall *s = a0->p04;
-
-    switch (s->state18) {
-    case 0:
-        arg0.p00 = s->p20;
-        func_01B0A388(&arg0);
-        if (arg0.res != 0) {
-            void **q = (void **)&arg10;
-            q[0] = s->p20;
-            q[1] = (void *)0x4B;
-            func_01B0A468(q);
-            s->state18++;
-        }
-        break;
-    case 1:
-        break;
-    case 10000:
-        tmp20 = a0->p00;
-        EgoListItm_unlink(&tmp20);
-        tmp24 = a0->p00;
-        func_01B11980(&tmp24);
-        s->state18 = 20000;
-        break;
-    }
-    s->timer1C--;
+static __inline__ void ego_chr_play_motion(EgoChr *chr, int motion)
+{
+    struct { EgoChr *chr; int motion; } m;
+    m.chr = chr;
+    m.motion = motion;
+    EgoChr_play_motion_thunk(&m);
 }
 
-void ego_death_boss_motion_start(OvlSmall *a0, void *a1) {
-    struct {
-        void *p00;
-        void *p04;
-        void *p08;
-    } arg;
+/* Motion 0x4A, then 0x4B as soon as the first one has ended. */
+void ego_death_boss_motion_task(EgoTaskCall *call) {
+    struct { EgoChr *chr; int ended; } check;
+    DeathMotion *motion = call->context;
 
-    arg.p00 = a0;
-    arg.p04 = ego_death_boss_motion_task;
-    arg.p08 = a0;
-    EgoTask_init(&arg);
+    switch (motion->state) {
+    case DEATH_MOTION_PLAY_4B:
+        check.chr = motion->character;
+        EgoChr_check_motion_thunk(&check);
+        if (check.ended != 0) {
+            ego_chr_play_motion(motion->character, 0x4B);
+            motion->state++;
+        }
+        break;
+    case DEATH_MOTION_HOLDS_4B:
+        break;
+    case DEATH_MOTION_END:
+        ego_task_unlink(call->task);
+        ego_task_free(call->task);
+        motion->state = DEATH_FINISHED;
+        break;
+    }
+    motion->timer--;
+}
 
-    arg.p00 = &D_01B009E0;
-    arg.p04 = a0;
-    EgoTaskTag_push_back(&arg);
+void ego_death_boss_motion_start(DeathMotion *motion, EgoChr *character) {
+    ego_task_init(&motion->task, ego_death_boss_motion_task, motion);
+    ego_task_push_back(&g_task_tag, &motion->task);
+    ego_chr_play_motion(character, 0x4A);
 
-    arg.p00 = a1;
-    arg.p04 = (void *)0x4A;
-    func_01B0A468(&arg);
-
-    a0->p20 = a1;
-    a0->state18 = 0;
+    motion->character = character;
+    motion->state = DEATH_MOTION_PLAY_4B;
 }

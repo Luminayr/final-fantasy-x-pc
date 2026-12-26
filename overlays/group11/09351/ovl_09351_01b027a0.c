@@ -1,40 +1,35 @@
-#include "vu0.h"
+#include "vector_ops.h"
 #include "model_particle_scene.h"
 #include "animated_particle_slot.h"
 #include "ovl_resident.h"
+#include "p8_api.h"
 
-#define COPY_VEC(dst, src) MMI_COPY_VEC_A3(dst, src)
-
-extern ParticleScene9351 *D_01B0E828;
-extern u8 D_01B0D6B8[];
+extern ParticleScene9351 *g_scene_work;
+extern u8 g_particle_mgr[];
 extern void particle_model_track_caster_bone(ParticleModel *);
 
-extern void particle_mgr_start(void *a0, void *a1, s32 a2, s32 a3, s32 a4, s32 a5, float f0);
-extern float bezier_eval_cubic(float a0, float a1, float a2, float a3, float a4);
-extern void particle_mgr_free(void *a0, void *a1);
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
-extern ShapeAnimation **particle_mgr_get_shape_anim(void *a0, s32 a1);
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-extern void effect_task_free(P8Task *a0);
 
-void hellfire_hand_flames_start(void)
+ParticleModel *hellfire_hand_flames_start(void)
 {
-    ParticleScene9351 *g = D_01B0E828;
+    ParticleScene9351 *g = g_scene_work;
     ParticleModel *it = &g->items[8];
+    ParticleModel *started;
 
-    particle_mgr_start(D_01B0D6B8, it, 11, 0, 0, 0, 0.05f);
+    particle_mgr_start(g_particle_mgr, it, 11, 0.05f, 0, 0, 0);
     it->arg.value = 0x11;
     it->update = particle_model_track_caster_bone;
 
     it = &g->items[9];
-    particle_mgr_start(D_01B0D6B8, it, 11, 0, 0, 0, 0.05f);
-    BindSecondBeamModel(it, particle_model_track_caster_bone);
+    started = particle_mgr_start(g_particle_mgr, it, 11, 0.05f, 0, 0, 0);
+    it->arg.value = 0x37;
+    it->update = particle_model_track_caster_bone;
+    return started;
 }
 
 void hellfire_bezier_beams_task(P8Task *a0)
 {
     float v00[4];
-    BeamPath *beam = D_01B0E828->beams;
+    BeamPath *beam = g_scene_work->beams;
     s32 done = 0;
     s32 i;
 
@@ -48,9 +43,9 @@ void hellfire_bezier_beams_task(P8Task *a0)
         v00[1] = bezier_eval_cubic(beam->control[0][1], beam->control[1][1], beam->control[2][1], beam->control[3][1], beam->progress);
         v00[2] = bezier_eval_cubic(beam->control[0][2], beam->control[1][2], beam->control[2][2], beam->control[3][2], beam->progress);
         v00[3] = 1.0f;
-        COPY_VEC(beam->model.position, v00);
+        copy_vec(beam->model.position, v00);
         if (beam->remaining == 0) {
-            particle_mgr_free(D_01B0D6B8, beam);
+            particle_mgr_free(g_particle_mgr, beam);
             done = 1;
         } else {
             beam->remaining--;
@@ -61,8 +56,8 @@ void hellfire_bezier_beams_task(P8Task *a0)
             if (p == 0) {
                 break;
             }
-            shape_player_init(&p->animation, *particle_mgr_get_shape_anim(D_01B0D6B8, 0));
-            COPY_VEC(p->pos, v00);
+            shape_player_init(&p->animation, *particle_mgr_get_shape_anim(g_particle_mgr, 0));
+            copy_vec(p->pos, v00);
             p->pos[0] += op_random(8.0f);
             p->pos[1] += op_random(8.0f);
             p->pos[2] += op_random(8.0f);

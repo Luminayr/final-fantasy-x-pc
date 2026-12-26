@@ -1,17 +1,19 @@
 #ifndef FFX_Q6_H
 #define FFX_Q6_H
 
+/* Globals and sequences of the main menu, the row of its option list, and functions of menu and abm. */
+
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 
-#define SYS_TBL ((SysEntry *)EE_ADDR(0x1D57300))
+#include "ffx/menu_work_addr.h"
 
 extern int g_MenuKaizouState;
 extern Task *g_TkMenuAskYesNoWindow;
 extern Task *g_TOMenuYesNoWindow;
-extern int D_00323954;
+extern int g_TkMenuTutoActive;
 extern u8 g_TkMenuSaveSyncPort;
 extern u8 g_TkMenuSaveSyncStep;
 extern u8 g_TkMenuDummyControlerFlag;
@@ -22,7 +24,7 @@ extern u8 g_TkMenuScreenX2Flag;
 extern int g_TkMenuMainMode;
 extern int g_TkMenuDrawShadeRatio;
 extern int g_TkMenuDrawShadeRatioStep;
-extern SysIf *g_TkMenuMainSaTask;
+extern struct SaTaskGroup *g_TkMenuMainSaTask;
 extern int g_TkMenuMainIgnoreJoinFlag;
 extern u8 g_TkMenuFrameCount;
 extern int g_TkMenuPlayerListMask;
@@ -42,7 +44,7 @@ extern s8 g_TkMenuSummonStep;
 extern int g_TkMenuMainActiveMask;
 extern int g_TkMn2MainFrameRatioDiff;
 extern int g_TkMn2MainFrameRatio;
-extern s8 D_00326439;
+extern s8 g_TOMenuFirstReadEndFlag;
 extern u8 g_TkMenuBuildDateStringB[];
 extern int g_TkMenuMainCmdSlide;
 extern int g_TkMenuMainMaxOptions;
@@ -53,7 +55,7 @@ extern int g_TkMenuAbilityListMax;
 extern u8 g_AbmapBuildDateStr[];
 extern float g_NkzAuronLimitTimeTable[];
 extern float g_NkzTidusLimitTimeTable[];
-extern u8 D_00370918[];
+extern u8 g_pppPropOpsFull[];
 extern u8 g_OpBattleStreamOn;
 
 extern Task *g_MenuKaizouWeaponWindow;
@@ -78,8 +80,12 @@ extern Task *g_TkMenuIShopSellWindow;
 extern Task *g_TkMenuIShopGilWindow;
 
 
-/* DEBT(NAME): 8-byte table entry, members guessed */
-typedef struct Q6Ent8 { int w0; s16 h4; s16 h6; } Q6Ent8;
+/* Line of the main menu (TkMenuMainGetOptionMenu, TkMenuMainGetOptionEnabled). */
+typedef struct TkMenuMainOption {
+    int menu;
+    s16 enabled;
+    s16 playerSelect; /* 0: opens at once, 1: choose a character first, 2: the same with TkMenuMainSetIgnoreJoinFlag(1) */
+} TkMenuMainOption;
 
 extern int g_TkMenuSaveRequiredKB;
 extern u8 g_TkMenuPlayerList[];
@@ -87,10 +93,10 @@ extern u8 g_TkMenuSummonList[];
 extern u8 *TkMenuHelpMessage;
 extern u8 *g_TkMenuHelpMessagePtr;
 extern int g_TkMenuHelpWindowAnim;
-extern Q6Ent8 g_TkMenuMainOptionTable[];
+extern TkMenuMainOption g_TkMenuMainOptionTable[];
 extern Task *g_TkMenuMainCmdWindow;
 extern int g_TkMenuMainCmdDone;
-extern u8 D_00326438;
+extern u8 g_TkMenuAbmActive;
 extern int g_TkMenuHelpParam;
 extern u8 g_TkMenuNameEntrySeqScene0[];
 extern u8 g_TkMenuNameEntrySeqScene22[];
@@ -131,8 +137,8 @@ void AbmapRectTweenIn(AbmMenuWindow *w); /* window resize callback */
 
 Task *TkMenuMainAllocWindow(void);
 int TkMn2ArmsRefreshArms(s32 *p);
-void MenuNameEntry_DrawSideNames(Task *a);
-int MenuNameEntry_SideSelectionCheck(Task *window, int a1, int action);
+void MenuNameEntry_DrawSideNames(Task *window);
+int MenuNameEntry_SideSelectionCheck(Task *window, int index, int action);
 void MenuWShop_SubWindow4Draw(Task *window);
 extern char g_TkMenuKaizouModelQueueName[];
 extern u8 g_TkMenuKaizouSeqScene0[];
@@ -149,18 +155,18 @@ extern FlagRec g_TkMn2IShopBuySellPlate;
 
 extern u8 g_TkMenuDummyAnalogLeft[4];
 extern u8 g_TkMenuDummyAnalogRight[4];
-void TkMenuInitSaveChoice(Task *o);
+void TkMenuInitSaveChoice(Task *window);
 void TkMenuDrawSaveChoice(Task *window);
-void MenuSave_DrawMesBox(Task *o);
+void MenuSave_DrawMesBox(Task *window);
 
 extern u8 g_TkMenuPlayerList[];
 extern int g_TkMenuPartyBits;
 
-extern u8 *g_TkMenuPacketPtr;
-void *TOAdpCursorFlip(void *list, int a, int b, int c);
-void *TOAdpBlackBarXYWDefault(void *list, int a, int b, int c);
+extern GsAdPacket *g_TkMenuPacketPtr;
+void *TOAdpCursorFlip(void *list, int x, int y, int flip);
+void *TOAdpBlackBarXYWDefault(void *list, int x, int y, int w);
 struct TkBoxParam;
-u8 *MenuDraw_CurvedBox(u8 *p_in, int flags, struct TkBoxParam *s);
+GsAdPacket *MenuDraw_CurvedBox(GsAdPacket *packet, int flags, struct TkBoxParam *box);
 
 extern u8 g_MenuItemSeqScene9[];
 extern u8 g_MenuItemSeqScene19[];

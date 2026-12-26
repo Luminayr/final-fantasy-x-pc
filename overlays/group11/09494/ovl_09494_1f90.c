@@ -1,73 +1,58 @@
+/* Effect 09494 (Blitz Ace, underwater): the start of the attack. The afterimage of the weapon is turned on and off
+ * here. The dash starts a particle at the caster, puts the caster under the control of the scene and lowers the light
+ * to half in 30 frames; then the caster is put 35 units and the width of the target away from the first target. */
 #include "common.h"
 
 #include "vector_ops.h"
 #include "ovl_resident.h"
-typedef struct {
-    float x, y, z, w;
-} __attribute__((aligned(16))) Vec4;
-
-#include "../../types/Sub260.h"
-
-#include "../../types/Ovl09494Work_09437.h"
-
-extern u8 D_01B0A228[];
-extern Ovl09494Work_09437 *D_01B0A310;
-
-extern void *effect_target_get_handle(int);
-extern void effect_target_get_pos(int, void *, int);
-extern float effect_target_get_width(int);
-extern void effect_target_set_org_mtx(int, void *);
-extern void effect_target_make_scale_rot_mtx(int, void *, void *);
-extern int particle_mgr_start(void *, void *, int, int, int, int, float);
-extern void vec3_add_rotated_offset(void *, void *, void *);
-extern void effect_screen_fade_gray_start(void *, int, int, float, float);
+#include "scene.h"
 
 void blitz_ace_afterimage_start(void)
 {
-    Ovl09494Work_09437 *w = D_01B0A310;
-    w->w1F14 = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
+    BlitzAceWork *work = g_scene_work;
+    work->afterimage = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
 }
 
 void blitz_ace_afterimage_fade(void)
 {
-    Ovl09494Work_09437 *w = D_01B0A310;
-    op_et_weapon_afterimage_fade(w->w1F14);
-    w->w1F14 = -1;
+    BlitzAceWork *work = g_scene_work;
+    op_et_weapon_afterimage_fade(work->afterimage);
+    work->afterimage = -1;
 }
 
 void blitz_ace_uw_dash_start(void)
 {
-    Ovl09494Work_09437 *w = D_01B0A310;
-    Sub260 *s = &w->s260;
+    BlitzAceWork *work = g_scene_work;
+    P8PObj *dash = &work->particles[2];
 
-    particle_mgr_start(D_01B0A228, s, 2, 0, 0, 0, 0.0149999997f);
-    copy_vec(&s->vD0, &w->v1C10);
-    s->fC4 = w->f1F10;
-    s->vD0.y -= 0.5f;
-    w->v1B90.x = 0.0f;
-    w->v1B90.y = w->f1F10;
-    w->v1B90.z = 0.0f;
-    w->v1B90.w = 0.0f;
-    effect_target_make_scale_rot_mtx(-1, w->f1B50, &w->v1B90);
-    copy_vec(&w->v1B80, &w->v1C10);
-    copy_vec(&w->v1BA0, &w->v1C10);
-    effect_target_set_org_mtx(-1, w->f1B50);
-    effect_screen_fade_gray_start(w->f1DD0, 30, 0, 1.0f, 0.5f);
+    particle_mgr_start(&g_particle_mgr, dash, BLITZ_ACE_PARTICLE_DASH_UNDERWATER, 0.015f, 0, 0, 0);
+    copy_vec(&dash->trans, &work->origin);
+    dash->rot.f[1] = work->yaw;
+    dash->trans.f[1] -= 0.5f;
+    work->casterRotation.f[0] = 0.0f;
+    work->casterRotation.f[1] = work->yaw;
+    work->casterRotation.f[2] = 0.0f;
+    work->casterRotation.f[3] = 0.0f;
+    effect_target_make_scale_rot_mtx(-1, &work->casterMatrix, &work->casterRotation);
+    copy_vec(&work->casterMatrix.r[3], &work->origin);
+    copy_vec(&work->casterPosition, &work->origin);
+    effect_target_set_org_mtx(-1, &work->casterMatrix);
+    effect_screen_fade_gray_start(&work->fades[0], 1.0f, 0.5f, 30, 0);
 }
 
 void blitz_ace_uw_approach_target(void)
 {
-    Ovl09494Work_09437 *w = D_01B0A310;
-    Vec4 rot;
-    Vec4 off;
+    BlitzAceWork *work = g_scene_work;
+    float rotation[4];
+    float offset[4];
 
-    rot.x = 0.0f;
-    rot.y = w->f1F10;
-    rot.z = 0.0f;
-    off.x = 0.0f;
-    off.y = 0.0f;
-    off.z = effect_target_get_width(0) + 35.0f;
-    effect_target_get_pos(0, &w->v1C20, 0);
-    vec3_add_rotated_offset(&rot, &w->v1C20, &off);
-    copy_vec(&w->v1BA0, &w->v1C20);
+    rotation[0] = 0.0f;
+    rotation[1] = work->yaw;
+    rotation[2] = 0.0f;
+    offset[0] = 0.0f;
+    offset[1] = 0.0f;
+    offset[2] = effect_target_get_width(0) + 35.0f;
+    effect_target_get_pos(0, &work->approach, 0);
+    vec3_add_rotated_offset(rotation, &work->approach, offset);
+    copy_vec(&work->casterPosition, &work->approach);
 }

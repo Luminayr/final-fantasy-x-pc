@@ -1,32 +1,9 @@
 #include "common.h"
-
+#include "ffx/gs_regs.h"
+#include "frame_blend_packet.h"
 #include "ovl_resident.h"
-typedef struct {
-    unsigned long long q[2];
-    unsigned long long gif0;
-    unsigned long long gif1;
-    unsigned long long w20;
-    unsigned long long w28;
-    unsigned long long w30;
-    unsigned long long w38;
-    unsigned long long w40;
-    unsigned long long w48;
-    unsigned long long w50;
-    unsigned long long w58;
-    unsigned long long w60;
-    unsigned long long w68;
-    u32 rgba[4];
-    float stq0[4];
-    u32 xyz0[4];
-    float stq1[4];
-    u32 xyz1[4];
-    float stq2[4];
-    u32 xyz2[4];
-    float stq3[4];
-    u32 xyz3[4];
-} Pkt1930;
 
-extern Pkt1930 D_01B01930;
+extern FrameBlendPacket g_screen_blur_packet;
 extern void earthquake_restore_gs_env(void);
 
 void earthquake_draw_screen_blur(u32 alpha)
@@ -36,68 +13,68 @@ void earthquake_draw_screen_blur(u32 alpha)
     u8 *buf;
     unsigned long long tex;
 
-    D_01B01930.gif0 = 0xE02A400000008001ULL;
-    D_01B01930.gif1 = 0x005252525216EEEEULL;
-    D_01B01930.w20 = 0x0000008000000080ULL;
-    D_01B01930.w28 = 0x3B;
-    D_01B01930.w30 = 0x44;
-    D_01B01930.w38 = 0x42;
+    g_screen_blur_packet.gifTag = 0xE02A400000008001ULL;
+    g_screen_blur_packet.gifRegs = 0x005252525216EEEEULL;
+    g_screen_blur_packet.texa = 0x0000008000000080ULL;
+    g_screen_blur_packet.texaReg = 0x3B;
+    g_screen_blur_packet.alpha = 0x44;
+    g_screen_blur_packet.alphaReg = GS_REG_ALPHA_1;
 
     buf = ((idx & 1) == 0) ? (p + 0x1D0) : (p + 0x60);
-    D_01B01930.w40 = *(unsigned long long *)(buf + 0x20);
-    D_01B01930.w48 = 0x18;
-    D_01B01930.w50 = 0x067C007FC00AULL;
-    D_01B01930.w58 = 8;
+    g_screen_blur_packet.xyOffset = *(unsigned long long *)(buf + 0x20);
+    g_screen_blur_packet.xyOffsetReg = GS_REG_XYOFFSET_1;
+    g_screen_blur_packet.clamp = 0x067C007FC00AULL;
+    g_screen_blur_packet.clampReg = GS_REG_CLAMP_1;
 
     tex = *(unsigned long long *)buf;
-    D_01B01930.w60 = (unsigned long long)(((s32)(tex & 0x1FF) << 5) | 0x24020000) | 0x0000000240000000ULL;
-    D_01B01930.w68 = 0;
+    g_screen_blur_packet.tex0 = (unsigned long long)(((s32)(tex & 0x1FF) << 5) | 0x24020000) | 0x0000000240000000ULL;
+    g_screen_blur_packet.tex0High = 0;
 
-    D_01B01930.rgba[2] = 0x80;
-    D_01B01930.rgba[1] = 0x80;
-    D_01B01930.rgba[0] = 0x80;
-    D_01B01930.rgba[3] = alpha;
+    g_screen_blur_packet.rgba[2] = 0x80;
+    g_screen_blur_packet.rgba[1] = 0x80;
+    g_screen_blur_packet.rgba[0] = 0x80;
+    g_screen_blur_packet.rgba[3] = alpha;
 
-    D_01B01930.stq0[0] = 0.0f;
-    D_01B01930.stq0[1] = 0.0f;
-    D_01B01930.stq0[2] = 1.0f;
-    D_01B01930.stq0[3] = 0.0f;
+    g_screen_blur_packet.stq0[0] = 0.0f;
+    g_screen_blur_packet.stq0[1] = 0.0f;
+    g_screen_blur_packet.stq0[2] = 1.0f;
+    g_screen_blur_packet.stq0[3] = 0.0f;
 
-    D_01B01930.xyz0[0] = 0x7000;
-    D_01B01930.xyz0[1] = 0x7300;
-    D_01B01930.xyz0[2] = 0x00FFFFFF;
-    D_01B01930.xyz0[3] = 0;
+    g_screen_blur_packet.xyz0[0] = 0x7000;
+    g_screen_blur_packet.xyz0[1] = 0x7300;
+    g_screen_blur_packet.xyz0[2] = 0x00FFFFFF;
+    g_screen_blur_packet.xyz0[3] = 0;
 
-    D_01B01930.stq1[0] = 1.0f;
-    D_01B01930.stq1[1] = 0.0f;
-    D_01B01930.stq1[2] = 1.0f;
-    D_01B01930.stq1[3] = 0.0f;
+    g_screen_blur_packet.stq1[0] = 1.0f;
+    g_screen_blur_packet.stq1[1] = 0.0f;
+    g_screen_blur_packet.stq1[2] = 1.0f;
+    g_screen_blur_packet.stq1[3] = 0.0f;
 
-    D_01B01930.xyz1[0] = 0x8FF0;
-    D_01B01930.xyz1[1] = 0x7300;
-    D_01B01930.xyz1[2] = 0x00FFFFFF;
-    D_01B01930.xyz1[3] = 0;
+    g_screen_blur_packet.xyz1[0] = 0x8FF0;
+    g_screen_blur_packet.xyz1[1] = 0x7300;
+    g_screen_blur_packet.xyz1[2] = 0x00FFFFFF;
+    g_screen_blur_packet.xyz1[3] = 0;
 
-    D_01B01930.stq2[0] = 0.0f;
-    D_01B01930.stq2[1] = 0.8125f;
-    D_01B01930.stq2[2] = 1.0f;
-    D_01B01930.stq2[3] = 0.0f;
+    g_screen_blur_packet.stq2[0] = 0.0f;
+    g_screen_blur_packet.stq2[1] = 0.8125f;
+    g_screen_blur_packet.stq2[2] = 1.0f;
+    g_screen_blur_packet.stq2[3] = 0.0f;
 
-    D_01B01930.xyz2[0] = 0x7000;
-    D_01B01930.xyz2[1] = 0x8CF0;
-    D_01B01930.xyz2[2] = 0x00FFFFFF;
-    D_01B01930.xyz2[3] = 0;
+    g_screen_blur_packet.xyz2[0] = 0x7000;
+    g_screen_blur_packet.xyz2[1] = 0x8CF0;
+    g_screen_blur_packet.xyz2[2] = 0x00FFFFFF;
+    g_screen_blur_packet.xyz2[3] = 0;
 
-    D_01B01930.stq3[0] = 1.0f;
-    D_01B01930.stq3[1] = 0.8125f;
-    D_01B01930.stq3[2] = 1.0f;
-    D_01B01930.stq3[3] = 0.0f;
+    g_screen_blur_packet.stq3[0] = 1.0f;
+    g_screen_blur_packet.stq3[1] = 0.8125f;
+    g_screen_blur_packet.stq3[2] = 1.0f;
+    g_screen_blur_packet.stq3[3] = 0.0f;
 
-    D_01B01930.xyz3[0] = 0x8FF0;
-    D_01B01930.xyz3[1] = 0x8CF0;
-    D_01B01930.xyz3[2] = 0x00FFFFFF;
-    D_01B01930.xyz3[3] = 0;
+    g_screen_blur_packet.xyz3[0] = 0x8FF0;
+    g_screen_blur_packet.xyz3[1] = 0x8CF0;
+    g_screen_blur_packet.xyz3[2] = 0x00FFFFFF;
+    g_screen_blur_packet.xyz3[3] = 0;
 
-    op_packet_add_ot_after_ppp(&D_01B01930, 16, 1, 0);
+    op_packet_add_ot_after_ppp(&g_screen_blur_packet, 16, 1, 0);
     earthquake_restore_gs_env();
 }

@@ -1,4 +1,8 @@
 /* tu_065 0x137250-0x137a00: low; unk_137250 (config/tu_map.tsv) */
+/* Atel script functions of table 12, which the script interpreter calls by opcode; some work only in the debug mode.
+ * They clear or give all 26 Al Bhed primers, give all items and commands, and copy a message text into the name of
+ * the first character. Others read a file from CD, set the water height for the camera, start a shout voice and set
+ * the sound mode. */
 #include "common.h"
 #include "ffx/atel_expansion.h"
 #include "ffx/atel_chr_cmd.h"
@@ -8,11 +12,11 @@ int Native_c025_SetChrName(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     const char *s = Msg_Text(AtelPopStackInteger(a, ctx));
     int room = MsGetSaveChrNameSize(0);
 
-    if ((u32)func_002F0840(s) < (u32)room) {
+    if ((u32)strlen(s) < (u32)room) {
         char *r = MsGetSaveChrName(0);
 
         if (r != 0) {
-            func_002F072C(r, s);
+            strcpy(r, s);
             ok = 1;
         }
     }
@@ -68,7 +72,7 @@ int Native_c02a_OutputEncountStart(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int v = AtelPopStackInteger(a, ctx);
 
     if (TkIsDebug() != 0) {
-        CALL_TkSetOutputEncount(v);
+        TkSetOutputEncount(v);
         if (TkIsDebug() != 0) {
             if (v != 0) {
                 func_2059B48();
@@ -122,7 +126,7 @@ int Native_c034_EnableSetTexture(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
 }
 
 sptr Native_c035_GetBindPcChr(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
-    return (sptr)AtelGetCharHandleFromBindPC(AtelPopStackInteger(a, ctx)); /* DEBT(CAST): returns Chr * as the opcode result */
+    return (sptr)AtelGetCharHandleFromBindPC(AtelPopStackInteger(a, ctx)); /* the opcode result is the address */
 }
 
 int Native_c036_FpSetDisp(Actor *a, AtelOpState *op, ScriptCtx *ctx) {

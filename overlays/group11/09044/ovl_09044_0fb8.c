@@ -2,190 +2,93 @@
 #include "vu0.h"
 #include "vu0_overlay.h"
 
-#include "ovl_resident.h"
-extern void *op_shape_draw(void *, void *);
-typedef unsigned long long u_long64;
+#include "ffx/op_trail.h"
 
-typedef struct S0fb8SubA8 {
-    s16 h00;
-    s16 h02;
-    s16 h04;
-} S0fb8SubA8;
+ScriptSub *opus_no_get(OpusPool *, ScriptSub *, s16);
+void *opus_local_get(ScriptThread *, ScriptSub *);
+void op_unit_m_scale(void *, float);
+void op_rt_m(void *, void *, void *, void *);
+void op_xyz_scale(float *, float *, float);
+void *op_shape_draw(OpShapePacket *, ShapeDrawParams *);
 
-typedef struct S0fb8Curve {
-    s16 h00;
-    u8 pad02[6];
-    void *p08;
-    void *p0C;
-} S0fb8Curve;
-
-typedef struct S0fb8Node {
-    u8 pad00[0x1E];
-    u8 b1E;
-    u8 pad1F[0x1D];
-    float f3C;
-    float f40;
-    u8 pad44[4];
-    float f48;
-    u8 pad4C[0x44];
-    float f90;
-    float f94;
-    float f98;
-    u8 pad9C[0x0C];
-    S0fb8SubA8 *pA8;
-    u8 padAC[4];
-    u16 hB0;
-    u8 padB2[6];
-    s16 hB8;
-    u8 padBA[2];
-    S0fb8Curve *pBC;
-    u8 padC0[8];
-    u32 uC8;
-} S0fb8Node;
-
-typedef struct S0fb8Obj {
-    u16 h00;
-    u16 h02;
-    u32 u04;
-    u_long64 u08;
-    u8 *p10;
-    void *p14;
-    u32 u18;
-    u8 *p1C;
-    u8 pad20[0x20];
-    u8 mat40[0x40];
-    float mat80[4][4];
-    u8 matC0[0x40];
-    u8 pad100[0x120];
-    S0fb8Node *p220;
-    u8 pad224[0x9C];
-    u8 mat2C0[0x40];
-} S0fb8Obj;
-
-typedef struct S0fb8Ctx {
-    u8 pad00[0x20];
-    S0fb8Node *p20;
-    u8 pad24[4];
-    float (*p28)[4];
-    u8 pad2C[0x28];
-    void *p54;
-    u8 pad58[8];
-    void *p60[1];
-} S0fb8Ctx;
-
-typedef struct S0fb8Res {
-    u8 pad00[0x10];
-    s16 h10;
-} S0fb8Res;
-
-S0fb8Node *opus_no_get(S0fb8Ctx *ctx, S0fb8Node *node, s32 idx);
-void op_spline_xyz(float *dst, void *p08, void *p0C, s32 h00, float t);
-void op_unit_m_scale(void *mat, float s);
-void op_rt_m(void *dst, void *src, void *p30, void *p90);
-void *opus_local_get(S0fb8Obj *obj, S0fb8Node *node);
-void op_xyz_scale(void *p40, void *p90, float f);
-
-void opus_draw_spline_shapes(S0fb8Obj *obj_arg, S0fb8Ctx *ctx_arg)
+void opus_draw_spline_shapes(ScriptThread *th, OpusPool *pool)
 {
-    S0fb8Ctx *ctx = ctx_arg;
-    S0fb8Node *node;
-    S0fb8SubA8 *sub;
-    S0fb8Curve *curve;
+    ScriptSub *node;
+    void *matC0;
+    s16 *args;
+    OpuSplBuf *curve;
     s32 count;
     float step;
     float t;
     s32 i;
     float (*pts)[4];
-    void *matC0;
-    S0fb8Node *node2;
-    S0fb8Res *res;
+    ScriptSub *node2;
+    ShapeAnimation *res;
     void *mtx_ret;
-    void *res_data;
+    OpShapePacket *res_data;
+    u32 color;
+    u8 *packet;
 
-    node = obj_arg->p220;
-    sub = node->pA8;
-    if (sub->h00 != 0) {
-        node2 = opus_no_get(ctx, node, sub->h00);
+    node = th->sub;
+    args = node->a8.drawArgs;
+    if (args[0] != 0) {
+        node2 = opus_no_get(pool, node, args[0]);
     } else {
         node2 = node;
     }
 
-    count = (s32)node->f40;
-    step = 1.0f / node->f48;
-    curve = node2->pBC;
+    count = (s32)node->params[1].xyz[0];
+    step = 1.0f / node->params[1].xyz[2];
+    curve = node2->work.spline;
     t = 0.0f;
-    pts = ctx->p28;
+    pts = pool->slots.workBuffer;
     for (i = 0; i < count; i++, pts++, t += step) {
-        op_spline_xyz(*pts, curve->p08, curve->p0C, curve->h00, t);
+        op_spline_xyz(*pts, t, curve->path.values, curve->table, curve->count);
     }
 
-    matC0 = obj_arg->matC0;
-    node2 = opus_no_get(ctx, node, node->hB8);
+    matC0 = th->drawMatrix;
+    node2 = opus_no_get(pool, node, node->control.local.id);
     op_unit_m_scale(matC0, 1.0f);
-    op_rt_m(matC0, matC0, (u8 *)node2 + 0x30, (u8 *)node2 + 0x90);
-    node2 = opus_no_get(ctx, node, sub->h04);
-    if (node2 == ctx->p20) {
+    op_rt_m(matC0, matC0, node2->params, node2->pos);
+    node2 = opus_no_get(pool, node, args[2]);
+    if (node2 == pool->slots.subs) {
         return;
     }
 
-    i = 0;
-    {
-        /* DEBT(TYPE): pinned $2 holds scaled index (u32) then ctx+index (u8 *). */
-        register union { u8 *p; u32 u; } b1e;
-        b1e.u = node->b1E;
-        b1e.u <<= 2;
-        b1e.p = (u8 *)ctx + b1e.u;
-        res = op_oef2_a_get(*(void **)(b1e.p + 0x60), 4, sub->h02);
-    }
-    {
-        u8 *m40;
-        S0fb8Obj *a0_tmp;
-        S0fb8Node *a1_tmp;
-        u32 uc8;
-        void *p54;
-        res_data = (u8 *)res + res->h10;
-        obj_arg->h02 = 128;
-        m40 = obj_arg->mat40;
-        a1_tmp = node;
-        a0_tmp = obj_arg;
-        uc8 = node->uC8;
-        p54 = ctx->p54;
-        obj_arg->u08 = 0;
-        obj_arg->u04 = uc8;
-        obj_arg->p10 = m40;
-        obj_arg->p14 = p54;
-        obj_arg->p1C = m40;
-        mtx_ret = opus_local_get(a0_tmp, a1_tmp);
-    }
+    res = op_oef2_a_get(pool->resources[node->resourceIndex].effect, OEF2_TABLE_MODELS, args[1]);
+    res_data = shapePacketAt(res, res->frames[0].offset);
+    th->result.shape.flags = 128;
+    color = node->data.draw.color.word;
+    packet = pool->packetCursor;
+    th->result.shape.color = color;
+    th->result.shape.secondMatrix = th->workMatrix.values;
+    th->result.shape.matrix = th->workMatrix.values;
+    __builtin_memset(&th->result.shape.params, 0, sizeof(ShapeParams));
+    th->result.shape.packet = packet;
+    mtx_ret = opus_local_get(th, node);
 
-    pts = ctx->p28;
-    if (count > 0) {
-        do {
-            VU0_ABM_APPLY_POINT(obj_arg->mat80[3], matC0, pts);
 
-            if (obj_arg->mat80[3][1] > node->f94) {
-                node->hB0 |= 0x1000;
-                node2->hB0 |= 0x1000;
-                goto after_loop; /* goto: search hit: keep matching point and skip post-loop pts-- */
-            }
-
-            {
-                float sc = node->f3C * (1.0f / 4096.0f);
-                OVL_SCALE_MATRIX(obj_arg->mat80, sc);
-                VU0_ABM_APPLY_POINT(obj_arg->mat80[3], mtx_ret, pts);
-                VU0_ABM_MUL_MATRIX(obj_arg->mat40, obj_arg->mat2C0, obj_arg->mat80);
-            }
-            obj_arg->p14 = op_shape_draw(res_data, obj_arg);
-            i++;
-            pts++;
-        } while (i < count);
+    pts = pool->slots.workBuffer;
+    for (i = 0; i < count; i++, pts++) {
+        VU0_ABM_APPLY_POINT(th->modelMatrix[3], matC0, pts);
+        if (th->modelMatrix[3][1] > node->pos[1]) {
+            node->flags.events |= 0x1000;
+            node2->flags.events |= 0x1000;
+            goto hit; /* goto: search hit: keep matching point and skip post-loop pts-- */
+        }
+        {
+            float sc = node->params[0].w * (1.0f / 4096.0f);
+            OVL_SCALE_MATRIX(th->modelMatrix, sc);
+            VU0_ABM_APPLY_POINT(th->modelMatrix[3], mtx_ret, pts);
+            VU0_ABM_MUL_MATRIX(th->workMatrix.values, th->screenMatrix, th->modelMatrix);
+        }
+        th->result.shape.packet = op_shape_draw(res_data, &th->result.shape);
     }
     pts--;
-
-after_loop:
-    node2->f90 = (*pts)[0];
-    node2->f94 = (*pts)[1];
-    node2->f98 = (*pts)[2];
-    op_xyz_scale((u8 *)node2 + 0x40, (u8 *)node2 + 0x90, 16.0f);
-    ctx->p54 = obj_arg->p14;
+hit:
+    node2->pos[0] = (*pts)[0];
+    node2->pos[1] = (*pts)[1];
+    node2->pos[2] = (*pts)[2];
+    op_xyz_scale(node2->params[1].xyz, node2->pos, 16.0f);
+    pool->packetCursor = th->result.shape.packet;
 }

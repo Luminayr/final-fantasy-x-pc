@@ -1,63 +1,40 @@
-typedef unsigned char u8;
-typedef unsigned short u16;
+/* Effect 09539 (Thunder Fury): one frame of an effect on the Ego runtime. It runs the tasks, then the nodes of the
+ * scene, and ends the effect when flag 1 of the task list is set and nothing is left in the tree of drawn nodes. */
+#include "ego_objects.h"
+#include "../../ego_visit.h"
+#include "ovl_resident.h"
 
-extern int g_ovl_state;
-extern int g_ovl_arg0;
-extern int g_ovl_arg1;
-extern void *g_ovl_handle;
-extern void *g_ovl_table;
-extern void *g_sys_table_ptr;
-extern u8 g_ovl_obj_720[];
-extern u8 g_ovl_obj_930[];
-extern u8 g_ovl_cnt_944;
-extern u8 g_ovl_obj_948[];
-extern u8 g_ovl_obj_968[];
+extern int g_start_state;
+extern u8 *g_ego_packet_ptr;
+extern u8 *g_packet_buf_start;
+extern int g_effect_id;
+extern struct HeapMgr g_particle_heap_mgr;
+extern struct HeapMgr *g_sys_table_ptr;
+extern u8 g_ego_visit_mark;
+extern EgoStdMat g_root_mat;
+extern EgoTaskTag g_task_tag;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
 
 extern void ego_sync_camera_and_pause(void);
-extern void EgoTaskTag_run_tasks(void *msg);
-extern void fn_ovl_88f0(void *msg);
-extern void EgoCtrl_visit(void *msg);
-extern void fn_sys_1cddd8(void *handle);
 
-typedef struct {
-    void *obj;
-    u8 pad4;
-    u8 cnt;
-    u8 pad6[2];
-} EgoMsg8;
-
-int ego_effect_tick(void) {
-    if (g_ovl_state < 4) {
+int ego_effect_tick(void)
+{
+    if (g_start_state < 4) {
         return 0;
     }
-    {
-        EgoMsg8 m0;
-        void *m1[4];
-        g_sys_table_ptr = &g_ovl_table;
-        g_ovl_arg0 = g_ovl_arg1;
-        ego_sync_camera_and_pause();
+    g_sys_table_ptr = &g_particle_heap_mgr;
+    g_ego_packet_ptr = g_packet_buf_start;
+    ego_sync_camera_and_pause();
 
-        g_ovl_cnt_944 = (u8)(g_ovl_cnt_944 + 1);
-        m1[0] = g_ovl_obj_930;
-        EgoTaskTag_run_tasks(m1);
+    g_ego_visit_mark++;
+    ego_task_tag_run_tasks(&g_task_tag);
+    ego_std_mat_visit(&g_root_mat, g_ego_visit_mark);
+    ego_ctrl_visit(&g_scene_root, g_ego_visit_mark);
+    ego_ctrl_visit(&g_effect_root, g_ego_visit_mark);
 
-        m0.obj = g_ovl_obj_720;
-        m0.cnt = g_ovl_cnt_944;
-        fn_ovl_88f0(&m0);
-
-        m0.obj = g_ovl_obj_948;
-        m0.cnt = g_ovl_cnt_944;
-        EgoCtrl_visit(&m0);
-
-        m0.obj = g_ovl_obj_968;
-        m0.cnt = g_ovl_cnt_944;
-        EgoCtrl_visit(&m0);
-
-        if ((*(int *)(g_ovl_obj_930 + 16) & 1) != 0) {
-            if (*(u16 *)(g_ovl_obj_968 + 24) == 0) {
-                fn_sys_1cddd8(g_ovl_handle);
-            }
-        }
-        return 0;
+    if ((g_task_tag.flags & 1) && g_effect_root.count == 0) {
+        MsEffectTerminate(g_effect_id);
     }
+    return 0;
 }

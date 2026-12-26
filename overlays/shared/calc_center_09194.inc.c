@@ -1,4 +1,5 @@
-/* One function shared by containers 09194, 09647: the includer defines SHARED_FN and declares the types and externs. */
+/* The middle of the targets that the effect hits, reckoned from the start position of the caster. The includer defines SHARED_FN
+ * and declares what is used here. */
 static __inline__ void SHARED_FN(float *dst)
 {
     float pos[4];
@@ -8,14 +9,14 @@ static __inline__ void SHARED_FN(float *dst)
     s32 n;
 
     n = 0;
-    sceVu0CopyVector(origin, D_01B00FB0);
+    sceVu0CopyVector(origin, g_caster_start_pos);
     sum[0] = 0.0f;
     sum[1] = 0.0f;
     sum[2] = 0.0f;
     sum[3] = 1.0f;
-    for (i = 0; i < D_01B00684; i++) {
-        if (MsEffectGetTargetFlag(D_01B00690[i])) {
-            MsGetChrBtlPos(D_01B00690[i], pos);
+    for (i = 0; i < g_target_count; i++) {
+        if (MsEffectGetTargetFlag(g_target_ids[i])) {
+            MsGetChrBtlPos(g_target_ids[i], pos);
             OVL_VEC3_SUB(pos, pos, origin);
             OVL_VEC3_ADD(sum, sum, pos);
             n++;

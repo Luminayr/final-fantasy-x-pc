@@ -1,113 +1,83 @@
-#include "common.h"
+/* Overlay 09435: Slice & Dice, state at the start: place of the caster, fixed way points if the battle scene or the
+ * model of the target has them, and the radius of the arena. */
+#include "motion.h"
 #include "ovl_resident.h"
+#include "p8_api.h"
 
-typedef struct {
-    u8 pad00[0x260];
-    u8 f260[0x20];
-    u8 f280[0x950];
-    u8 padBD0[0x160];
-    float fD30;
-    int fD34;
-    int fD38;
-} Big9248;
+extern int g_dash_waypoint_scenes[];
+extern int g_small_arena_scenes[];
+extern int g_dash_waypoint_target_models[];
 
-typedef struct {
-    u8 pad00[0x950];
-    float f950;
-    u8 pad954[0x1C];
-    int f970;
-    int f974;
-    int f978;
-    int f97C;
-} Sub280;
-
-typedef struct {
-    u8 pad00[0x14];
-    int f14;
-} State9228;
-
-extern Big9248 *D_01B09248;
-extern State9228 D_01B09228;
-extern int D_01B004A0[];
-extern int D_01B004D8[];
-extern int D_01B004E8[];
-
-extern void effect_target_get_pos(int, void *, int);
-extern float effect_target_get_yaw(int);
-extern int effect_target_get_model_id(int);
-extern void effect_get_map_center(void *);
-extern float vec3_distance_xz(void *, void *);
 extern void slice_dice_set_target_weights(int);
 
 void slice_dice_init_state(void)
 {
-    float tmp[4];
-    Big9248 *s1 = D_01B09248;
-    Sub280 *s0 = (Sub280 *)s1->f280;
-    int id;
-    int res;
+    float center[4];
+    TargetScene *scene = g_scene_work;
+    TargetMotion_09435 *motion = &scene->motion;
+    int sceneId;
+    int index;
     float radius;
 
-    effect_target_get_pos(-1, s1->f260, 0);
-    s1->fD30 = effect_target_get_yaw(-1);
-    id = MsGetBattleScene();
-    res = -1;
+    effect_target_get_pos(-1, scene->origin, 0);
+    scene->yaw = effect_target_get_yaw(-1);
+    sceneId = MsGetBattleScene();
+    index = -1;
     {
-        int idx = 0;
-        {
-            int *p0 = D_01B004A0;
-            for (; *p0 != -1; p0++, idx++) {
-                if (*p0 == id) {
-                    res = idx;
-                    break;
-                }
+        int *entry = g_dash_waypoint_scenes;
+        int i = 0;
+
+        for (; *entry != -1; entry++, i++) {
+            if (*entry == sceneId) {
+                index = i;
+                break;
             }
         }
     }
-    s0->f970 = res;
+    motion->preset = index;
     radius = 100.0f;
-    if (res == -1 && id != 0x02050000) {
-        {
-            int *p0 = D_01B004D8;
-            int v = D_01B004D8[0];
-            while (v != -1) {
-                if (v == id) {
-                    radius = 50.0f;
-                    break;
-                }
-                p0++;
-                v = *p0;
+    /* No points for this scene: perhaps the target has some. The arena has a radius of 100, in some scenes of 50. */
+    if (index == -1 && sceneId != 0x02050000) {
+        int *list;
+        int model;
+
+        for (list = g_small_arena_scenes; *list != -1; list++) {
+            if (*list == sceneId) {
+                radius = 50.0f;
+                break;
             }
         }
-        id = effect_target_get_model_id(0);
-        res = -1;
+        model = effect_target_get_model_id(0);
+        index = -1;
         {
-            int idx = 0;
-            int *p0 = D_01B004E8;
-            for (; *p0 != -1; p0++, idx++) {
-                if (*p0 == id) {
-                    res = idx;
+            int i = 0;
+            int *entry = g_dash_waypoint_target_models;
+
+            for (; *entry != -1; entry++, i++) {
+                if (*entry == model) {
+                    index = i;
                     break;
                 }
             }
         }
-        if (res != -1) {
-            s0->f974 = res;
-            s0->f970 = -2;
+        if (index != -1) {
+            motion->alternate = index;
+            motion->preset = -2;
         }
-        s0->f978 = 1;
+        motion->limitRadius = 1;
     } else {
-        s0->f978 = 0;
+        motion->limitRadius = 0;
     }
 
-    s0->f950 = radius;
-    effect_get_map_center(tmp);
-    if (vec3_distance_xz(tmp, s1->f260) > s0->f950) {
-        s0->f978 = 0;
+    motion->radius = radius;
+    effect_get_map_center(center);
+    /* a caster who stands outside already is not kept inside */
+    if (vec3_distance_xz(center, scene->origin) > motion->radius) {
+        motion->limitRadius = 0;
     }
-    s0->f97C = 0;
+    motion->alternateSide = 0;
     slice_dice_set_target_weights(-1);
-    s1->fD34 = -1;
-    s1->fD38 = 0;
-    D_01B09228.f14 = 1;
+    scene->afterimage = -1;
+    scene->done = 0;
+    g_caster_motion_seq.done = 1;
 }

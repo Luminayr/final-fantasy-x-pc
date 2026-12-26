@@ -3,8 +3,9 @@
 
 #include "common.h"
 
+/* The start of P8Targets. */
 typedef struct {
-    int w0;
+    int casterId;
     int count;
 } OvlHdr;
 

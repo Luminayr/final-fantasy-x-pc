@@ -1,8 +1,12 @@
-#include "particle_slot.h"
+/* Effect 09044: starts an Opus effect script; no battle command uses this effect. Its built-in resource holds one
+ * script and no textures, models, sounds or particles. In debug mode it runs an effect read from test files instead.
+ * Most of the other files in this directory are the command library that some 130 Opus effects share: shards, arcs,
+ * ring waves, screen dome, dissolving models. */
+#include "v6_runtime.h"
 
-extern T6_PrOps *D_01B00210[];
-extern HeapCfg *D_01B09BB0[64];
-extern HeapMgr D_01B0BEB0;
+extern T6_PrOps *g_particle_prop_ops_tbl[];
+extern HeapCfg *g_particle_cfgs[64];
+extern HeapMgr g_particle_heap_mgr;
 extern Oef2Hdr D_01B0C520;
 extern u8 D_01B0CBC0[];
 
@@ -20,11 +24,8 @@ extern OvlR6Obj *opu_init(int a, void *b, Oef2Hdr *c, void *d, int e, int f, int
 #undef SHARED_S2
 #undef SHARED_S3
 
-void opus_ovl_part_init_slot(V6HeapOwner *o)
-{
-    INIT_PARTICLE_SLOT(o, D_01B0BEB0, opus_ovl_part_find_cfg, D_01B09BB0, D_01B00210);
-}
+#include "opus_ovl_part_init_slot.inc.c"
 
-void func_01B00FB0(void)
+void opus_ovl_callback64_stub(void)
 {
 }

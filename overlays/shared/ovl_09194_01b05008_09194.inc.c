@@ -1,151 +1,73 @@
-/* One function shared by containers 09194, 09647: the includer defines SHARED_FN and declares the types and externs. */
-void SHARED_FN(TaskCtx5008 *s7) {
-    void *msg[10];
-    void *m3[1];
-    Obj5008 *s6 = s7->obj;
+/* Used by 09194 and 09647; for the short beam the includer defines BEAM_TYPE. */
+#include "energy_ray_beam.h"
 
-    if (g_sym_0040 == 0) {
-    if (s6->f2C94 != 0) {
-        s6->fE78 -= 0.04f;
-        if (s6->fE78 < 0.0f) {
-            s6->fE78 = 0.0f;
+/* The type of the beam; 09647 names the short one. */
+#ifndef BEAM_TYPE
+#define BEAM_TYPE EnergyRayLongBeam
+#endif
+
+/* From nextHitTime on one hit every 0.1 s: particles where the ray touched something, and from the sixth hit on the
+ * damage. */
+void energy_ray_beam_damage_task(EgoTaskCall *call)
+{
+    BEAM_TYPE *beam = call->context;
+
+    if (g_update_paused != 0) {
+        return;
+    }
+    if (beam->hits != 0) {
+        beam->laser.gapOpacity -= 0.04f;
+        if (beam->laser.gapOpacity < 0.0f) {
+            beam->laser.gapOpacity = 0.0f;
         }
     }
-
-    {
-    s32 state = s6->f2C8C;
-    if (state == 1) {
-        s6->f2C98 += (1.0f / 30.0f);
-        if (s6->f2C98 >= s6->f2C9C) {
-            if (s6->f2C94 >= 5) {
-                MsSetDamage(g_sym_0680, -5, 0);
-            }
-            if (s6->f460[s6->f2C94][3] > 0.0f) {
-                Obj5008 *b30;
-
-                msg[0] = &BASE30(s6, s6->f2C94)->f27A0[0];
-                msg[1] = g_sym_0a78;
-                fn_01b10348(msg);
-
-                sceVu0CopyVector(BASE30(s6, s6->f2C94)->f27A0[0].vec20, s6->f460[s6->f2C94]);
-                BASE30(s6, s6->f2C94)->f27A0[0].vec20[3] = 1.0f;
-
-                msg[0] = &BASE30(s6, s6->f2C94)->fEA0[0];
-                msg[1] = g_sym_0a78;
-                fn_01b10348(msg);
-
-                BASE30(s6, s6->f2C94)->fEA0[0].vec20[0] = 1.0f;
-                BASE30(s6, s6->f2C94)->fEA0[0].vec20[1] = 1.0f;
-                BASE30(s6, s6->f2C94)->fEA0[0].vec20[2] = 1.0f;
-
-                if (g_sym_11e0 == state) {
-                    float f = frnd() - 1.0f;
-                    s32 idx = s6->f2C94;
-                    float c1 = 0.4f;
-                    float c2 = 0.2f;
-                    void *p0;
-                    void *a1;
-                    void *a2;
-                    void *a3;
-                    void *t0;
-                    Obj5008 *b30_2;
-                    void **m;
-                    f = f * c1;
-                    f = f + c2;
-                    p0 = &BASE150(s6, idx)->f1080[0];
-                    msg[4] = p0;
-                    b30_2 = BASE30(s6, idx);
-                    m = &msg[4];
-                    b30_2->fEA0[0].vec20[3] = f;
-                    ((AliasP5008 *)&m[1])->p = g_sym_0a78;
-                    a3 = &b30_2->f27A0[0];
-                    a2 = g_sym_0830;
-                    ((AliasP5008 *)&m[2])->p = a2;
-                    t0 = &b30_2->fEA0[0];
-                    msg[7] = a3;
-                    a1 = g_sym_0800;
-                    m[4] = a1;
-                    msg[9] = t0;
-                    fn_01b12740(m);
-
-                    {
-                        s32 idx2 = s6->f2C94;
-                        void *mtx = &BASE150(s6, idx2)->f1080[0];
-                        msg[0] = &BASE100(s6, idx2)->f1DA0[0];
-                        msg[1] = g_sym_0ab8;
-                        msg[2] = mtx;
-                        msg[3] = g_sym_7b84;
-                        msg[4] = g_sym_7b58;
-                        msg[5] = (void *)4;
-                        fn_01b15718(msg);
-                    }
-                } else {
-                    Obj5008 *b30_2;
-                    float f;
-                    s32 idx;
-
-                    BASE30(s6, s6->f2C94)->f27A0[0].vec20[1] -= 1.0f;
-                    f = (frnd() - 1.0f) * 0.2f + 0.1f;
-                    idx = s6->f2C94;
-
-                    b30_2 = BASE30(s6, idx);
-                    msg[0] = &BASE150(s6, idx)->f1080[0];
-                    b30_2->fEA0[0].vec20[3] = f;
-                    msg[1] = g_sym_0a78;
-                    msg[2] = g_sym_0830;
-                    msg[3] = &b30_2->f27A0[0];
-                    msg[4] = g_sym_0800;
-                    msg[5] = &b30_2->fEA0[0];
-                    fn_01b12740(msg);
-
-                    {
-                        s32 idx2 = s6->f2C94;
-                        void *mtx = &BASE150(s6, idx2)->f1080[0];
-                        msg[0] = &BASE100(s6, idx2)->f1DA0[0];
-                        msg[1] = g_sym_0ab8;
-                        msg[2] = mtx;
-                        msg[3] = g_sym_7b84;
-                        msg[4] = g_sym_7b58;
-                        msg[5] = (void *)1;
-                        fn_01b15718(msg);
-                    }
-                }
-            }
-
-            if (s6->f2C94 == 0) {
-                msg[0] = g_sym_14c8;
-                msg[1] = g_sym_0a78;
-                msg[2] = g_sym_0830;
-                msg[3] = g_sym_0cb0;
-                msg[4] = g_sym_0668;
-                msg[5] = (void *)3;
-                fn_01b14ea8(msg);
-
-                msg[0] = g_sym_14c8;
-                msg[1] = 0;
-                fn_01b14e70(msg);
-
-                msg[0] = g_sym_14c8 + 0x38;
-                msg[1] = g_sym_0a78;
-                msg[2] = g_sym_0830;
-                msg[3] = g_sym_0cb0;
-                msg[4] = g_sym_0668;
-                msg[5] = (void *)4;
-                fn_01b14ea8(msg);
-
-                msg[0] = g_sym_14c8 + 0x38;
-                msg[1] = 0;
-                fn_01b14e70(msg);
-            }
-
-            s6->f2C94++;
-            if (s6->f2C94 >= 10) {
-                m3[0] = s7->task;
-                EgoListItm_unlink(m3);
-            }
-            s6->f2C9C += 0.1f;
+    if (beam->damageState != 1) {
+        return;
+    }
+    beam->damageTime += (1.0f / 30.0f);
+    if (beam->damageTime >= beam->nextHitTime) {
+        if (beam->hits >= 5) {
+            MsSetDamage(g_caster_id, -5, 0);
         }
-    }
-    }
+        if (beam->emitter.samples[beam->hits][3] > 0.0f) {
+            ego_vec_init(&beam->hitPos[beam->hits], (EgoNode *)g_scene_root);
+            sceVu0CopyVector(&beam->hitPos[beam->hits].v, beam->emitter.samples[beam->hits]);
+            beam->hitPos[beam->hits].v.w = 1.0f;
+
+            ego_vec_init(&beam->hitScale[beam->hits], (EgoNode *)g_scene_root);
+            beam->hitScale[beam->hits].v.x = 1.0f;
+            beam->hitScale[beam->hits].v.y = 1.0f;
+            beam->hitScale[beam->hits].v.z = 1.0f;
+
+            if (g_target_model_kind == 1) {
+                beam->hitScale[beam->hits].v.w = (frnd() - 1.0f) * 0.4f + 0.2f;
+                ego_std_mat_init(&beam->hitMats[beam->hits], (EgoNode *)g_scene_root, (EgoStdMat *)g_root_mat,
+                                 &beam->hitPos[beam->hits], (EgoIVec *)g_root_rot, &beam->hitScale[beam->hits]);
+                ego_part_init(&beam->hitParts[beam->hits], (EgoNode *)g_effect_root, &beam->hitMats[beam->hits],
+                              g_particle_cfg, (struct HeapMgr *)g_particle_heap_mgr, 4);
+            } else {
+                beam->hitPos[beam->hits].v.y -= 1.0f;
+                beam->hitScale[beam->hits].v.w = (frnd() - 1.0f) * 0.2f + 0.1f;
+                ego_std_mat_init(&beam->hitMats[beam->hits], (EgoNode *)g_scene_root, (EgoStdMat *)g_root_mat,
+                                 &beam->hitPos[beam->hits], (EgoIVec *)g_root_rot, &beam->hitScale[beam->hits]);
+                ego_part_init(&beam->hitParts[beam->hits], (EgoNode *)g_effect_root, &beam->hitMats[beam->hits],
+                              g_particle_cfg, (struct HeapMgr *)g_particle_heap_mgr, 1);
+            }
+        }
+
+        if (beam->hits == 0) {
+            ego_se_init((EgoSe *)g_hit_ses, (EgoNode *)g_scene_root, (EgoStdMat *)g_root_mat, (EgoVec *)g_target_center,
+                        g_effect_oef2, 3);
+            ego_se_start((EgoSe *)g_hit_ses, 0);
+            ego_se_init((EgoSe *)g_hit_ses + 1, (EgoNode *)g_scene_root, (EgoStdMat *)g_root_mat,
+                        (EgoVec *)g_target_center, g_effect_oef2, 4);
+            ego_se_start((EgoSe *)g_hit_ses + 1, 0);
+        }
+
+        beam->hits++;
+        if (beam->hits >= BEAM_HITS) {
+            ego_task_unlink(call->task);
+        }
+        beam->nextHitTime += 0.1f;
     }
 }

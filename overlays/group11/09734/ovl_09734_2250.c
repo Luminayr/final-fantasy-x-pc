@@ -1,32 +1,35 @@
+/* Effect 09734 (Candle of Life): holds the effect back until its resources are loaded, reports it as ready, and
+ * waits until the battle lets it start. */
 #include "common.h"
+#include "ffx/oef2.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
 
-extern int D_01B007D4;
-extern int D_01B007D8;
+extern int g_cue_done;
+extern int g_ready_sent;
 
 int timed_effect_ready_poll_motion(void)
 {
     if (Sg_GetCurExecFrames() == 0) {
         return 0;
     }
-    if (D_01B007D4 == 0) {
-        if (op_et_cue_busy_check(0x2000) != 0) {
+    if (g_cue_done == 0) {
+        if (op_et_cue_busy_check(OEF2_USER_TIMED_EFFECT) != 0) {
             return 1;
         }
-        D_01B007D4 = D_01B007D4 + 1;
+        g_cue_done = g_cue_done + 1;
     }
-    if (D_01B007D8 == 0) {
-        D_01B007D8 = 1;
-        MsEffectReady(D_01B007F0, 1);
+    if (g_ready_sent == 0) {
+        g_ready_sent = 1;
+        MsEffectReady(g_effect_id, 1);
     }
-    if (D_01B007DC == 0) {
-        if (MsEffectMotionLevel(D_01B007F0) > 0) {
-            D_01B007DC = D_01B007DC + 1;
-            return D_01B007DC;
+    if (g_motion_ready == 0) {
+        if (MsEffectMotionLevel(g_effect_id) > 0) {
+            g_motion_ready = g_motion_ready + 1;
+            return g_motion_ready;
         }
         return 1;
     }
-    return D_01B007DC;
+    return g_motion_ready;
 }

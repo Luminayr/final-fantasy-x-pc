@@ -1,4 +1,5 @@
-/* One function shared by containers 09142, 09232, 09575: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
+/* Debug aid: a line in the space of the scene, drawn in 8 pieces. Pieces with an end outside of the screen are left
+ * out. The includer defines SHARED_FN and SHARED_S1 to SHARED_S4, and declares ClipVert and what else is used here. */
 void SHARED_FN(void *mtx, float *p0, float *p1, u64 rgba)
 {
     float cur[4];

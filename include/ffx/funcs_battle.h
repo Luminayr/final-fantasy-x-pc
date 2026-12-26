@@ -1,7 +1,8 @@
 #ifndef FFX_FUNCS_BATTLE_H
 #define FFX_FUNCS_BATTLE_H
 
-/* ---- functions of the w4 chunks, 0x1A9C50-0x1D1BF0 ---- */
+/* Part of funcs.h: functions of battle. */
+
 u16 *MsGetSaveWeaponList(int chr, int kind, int unequipped, int *out);
 void MsCameraPriority(int id, int v);
 void MsCameraResetScale(int a);
@@ -28,7 +29,7 @@ s8 MsBattleWater(void);
 void MsBattleDisposeAtEvent(void);
 void Enc_ResetAll(int a);
 void MsBtlScriptRecordFree(int i);
-void func_001ADEF0(void);
+void MsBtlFreeEffectMem(void);
 void MsBattleDraw(void);
 void MsBattleCursorCalc(void);
 s8 MsBattleGetStatus(void);
@@ -46,7 +47,7 @@ int MsGetBattleScene(void);
 int MsBattleReadData(void);
 int MsBattleReadDataNB(int reset);
 int MsBattlePreloadMenuText(int idx);
-s8 func_001AF9E8(int flag);
+s8 MsSetNoEffectLoad(int flag);
 int MsGetAsiaMode(void);
 void MsBtlReadInit(void);
 void MsBtlReadFileDone(CdReadRequest *req);
@@ -68,7 +69,7 @@ void MsPopBtlPosAll(void);
 void MsPopBtlPos(BtlChr *chr);
 void MsGetSummonerPos(BtlChr *chr, int id, int mode, float *out);
 void MsBtlChrInitMem(void);
-u8 *MsGetChrTop(void);
+BtlChr *MsGetChrTop(void);
 void MsBtlChrFreeMem(void);
 int MsBtlChrNumCheck(int id);
 BtlChr *MsGetMon(int id);
@@ -193,7 +194,7 @@ Chr *MsGetWeaponHandle(int id, int n);
 int MsGetSaveChrNameSize(int v);
 int MsGetSavePlyJoin(int id);
 int MsGetSavePlyJoined(int id);
-void MsSetSavePlyBit4(u8 id, int on);
+void MsSetSavePlyBit4(int id, int on);
 int MsGetSavePlyLeft(u8 id);
 void MsSetSavePlyLeft(u8 id, int on);
 int MsGetSavePlyFix(int id);
@@ -228,6 +229,7 @@ int MsGetSaveCommandUse(int id, int cmd);
 int MsAddLoveParam(int i, int add);
 void MsSetItemCheck(int n, u16 *bits);
 int MsSaveItemUse(int item, int delta);
+u8 *MsSaveItemNumBuffer(int *n);
 u8 *MsGetSaveWeaponName(int id);
 u8 *MsImportantName(int a);
 void MsSetUseItem(int v);
@@ -236,6 +238,7 @@ u16 *MsGetSaveItemUse(void);
 int MsGetSaveChrWeaponModel(int id);
 int MsGetSaveChrArmorModel(int id);
 int MsGetSaveWeaponModel(int id);
+int MsGetSaveWeaponAmount(int *out);
 int MsRemoveSaveWeapon(int id);
 int SwapSaveGear(int id1, int id2);
 int MsAddEquipment(SaveEquipment *src);
@@ -325,8 +328,7 @@ int MsCheckMegas(int x);
 int MsCommandKindMode(int a, BattleActionData *p);
 int MsCheckTargetsNear(int id, BtlChr *c, int mask);
 int MsGetMagicEffNum(int id, int cmd, BattleActionData *p);
-/* Callees below are partly INCLUDE_ASM. For those, argument count, void/int return and pointer-vs-int were read from the disassembly; widths stay `int` (narrowing parameters to u8/u16 changes caller codegen, tested). Prototypes that still disagree with the asm carry their own DEBT(TYPE). */
-void Ch_ModelCreatePacket(void *);
+void Ch_ModelCreatePacket(Chr *chr);
 void Sg_Blur(int);
 void Sg_MemSetAlign(int alignment);
 void user_free(void *payload, int heap);
@@ -393,14 +395,13 @@ void MsCalcCursorPos(void);
 void MsNumberDrawProcess(void);
 int MsMenuReadText(int, int);
 void op_oef2_sep_free_all(int);
-void op_et_weapon_init(struct Oef2Hdr *, int);
-void op_et_weapon_free(struct Oef2Hdr *id);
+void op_et_weapon_init(struct Oef2Hdr *effect, int flag);
+void op_et_weapon_free(struct Oef2Hdr *effect);
 void op_et_battle_effect_init(void);
 void op_et_battle_effect_free(void);
-void op_et_bindeff_send_common_signal(void *, int);
-void op_et_bindeff2(Chr *key);
+void op_et_bindeff_send_common_signal(void *chr, int signal);
+void op_et_bindeff2(Chr *chr);
 
-/* ---- functions of the w5 chunks, 0x1D2258-0x1EF878 ---- */
 u8 *MsGetTargetSortList(int chr_id, int *out_cnt, int mode);
 /* Prototypes below match the C definitions in src/ (the compiler checks them against the bodies). */
 void MsMotionPosCheckAll(void);
@@ -431,8 +432,8 @@ int MsCleanInputCue(int a, int b);
 void MsBattleSpecialCameraPause(int v);
 void MsBattleSpecialCameraFree(void);
 void MsBattleSpecialFree(void);
-struct Blk662D28;
-void MsSpecialSeaMatrix(Chr *a, int b, struct Blk662D28 *work);
+struct BattleSpecialWork;
+void MsSpecialSeaMatrix(Chr *a, int b, struct BattleSpecialWork *work);
 void MsSetSleepRecoverFlag(BtlChr *c);
 int MsCheckChrHitMotionAll(void);
 void MsStatusEndMotion(int a, BtlChr *c);
@@ -442,19 +443,19 @@ int MsCheckDefenseMotion(BtlChr *c);
 void MsPaymentProcessStart(BtlChr *c);
 int MsPaymentProcess(BtlChr *c);
 u8 *MsMenuGetBtlEndText(int a, int b);
-void *TkBtlEndGetText(int id);
+void *TkBtlEndGetText(int textId);
 u8 *MsGetRomBtlText(int a, int b);
-int TkMenuGetCommandMax(MenuCommandEntry *table, int flag, int group, int subgroup);
-int TkMenuGetCommandOffset(MenuCommandEntry *table, int flag, int group, int subgroup);
+int TkMenuGetCommandMax(MenuCommandEntry *entry, int flag, int group, int subgroup);
+int TkMenuGetCommandOffset(MenuCommandEntry *entry, int flag, int group, int subgroup);
 MenuCommandEntry *MsMenuStatusNum(int a, u8 **b);
 int MsMenuStatusNumSize(void);
 int MsMenuCheckLook(void);
 int MsMenuCheckChrLook(int id);
 int MsMenuCheckChrLive(int id);
-u8 MsMenuAbsElement(u8 id);
-u8 MsMenuInvElement(u8 id);
-u8 MsMenuHalfElement(u8 id);
-u8 MsMenuWeakElement(u8 id);
+u8 MsMenuAbsElement(int id);
+u8 MsMenuInvElement(int id);
+u8 MsMenuHalfElement(int id);
+u8 MsMenuWeakElement(int id);
 int MsMenuBitStatus(int id);
 u8 *MsMenuCountStatus(int id);
 int MsMenuBitStatus2(int id);
@@ -490,9 +491,9 @@ int MsMusicStop(int a);
 void MsNowMusicStop(void);
 void MsMusicVolume(int a, int b);
 void MsChrSEfoot(int id, int v);
-int MsChrSePlayUnhasted(u8 id, int b);
-int MsChrSeFade(u8 id, int unused, int v);
-int MsRegSEplay3(u8 id, int key);
+int MsChrSePlayUnhasted(int id, int b);
+int MsChrSeFade(int id, int unused, int v);
+int MsRegSEplay3(int id, int key);
 int MsRegSEfade(int a, u32 key, int c);
 void MsAbilityMapSetCommand(int a, int v);
 void MsInitBallSpline(s32 id);
@@ -524,7 +525,7 @@ s32 MsLimitTypeDeathCheck(s32 source_id, BtlChr *source, s32 target_id, BtlChr *
 int MsLimitTypeEscapeCheck(int a, BtlChr *c);
 void MsSummonLimitSave(BtlChr *c);
 void MsSummonLimitLoad(BtlChr *c);
-int MsEffectLimitSync(u8 id);
+int MsEffectLimitSync(int id);
 void MsRikkuLimitReadDone(CdReadRequest *req);
 void MsCheckLimitUp(int a, BtlChr *c);
 int MsRestartMagicCamera(int id);
@@ -605,14 +606,13 @@ int Native_7111_btlMouseOff(Actor *ctx, AtelOpState *unused, ScriptCtx *arg);
 int Native_700f_GetActorProperty(Actor *ctx, AtelOpState *unused, ScriptCtx *arg);
 int Native_70aa_GetSelfProperty(Actor *ctx, AtelOpState *unused, ScriptCtx *arg);
 int Native_SetActorProperty(Actor *ctx, AtelOpState *unused, ScriptCtx *arg);
-void Native_70a7_btlGetMotionData(Actor *ctx, void *unused, ScriptCtx *arg);
+float Native_70a7_btlGetMotionData(Actor *ctx, void *unused, ScriptCtx *arg);
 int Native_7019_btlGetReCom(Actor *ctx);
 int Native_70ec_btlGetItemNum(Actor *ctx, AtelOpState *unused, ScriptCtx *arg);
 int Native_702d_btlResetMove(Actor *ctx);
 int Native_7030_btlGetMoveFlag(Actor *ctx);
 int Native_7095_btlGetMoveFrameRest(Actor *ctx);
 int MsBattleStatusMenuless(void);
-/* Callees below are partly INCLUDE_ASM. For those, argument count, void/int return and pointer-vs-int were read from the disassembly; widths stay `int` (narrowing parameters to u8/u16 changes caller codegen, tested). Prototypes that still disagree with the asm carry their own DEBT(TYPE). */
 void Native_7064_btlVoiceStandby(Actor *ctx, int *out, ScriptCtx *arg);
 int Native_7084_btlResetAfterImage(Actor *ctx);
 int Native_7051_btlWaitNormalEffect(Actor *ctx);
@@ -636,7 +636,7 @@ int MsSetChrDirTarget(int id, int a, int b, int c, int d, int e);
 float MsGetChrBtlPosHeight(s32 id);
 float MsGetDirMode(int id, BtlChr *chr, float *pos, int flag, s32 *out_ok, s32 *out_ang_flag);
 float MsGetMoveTargetPos(int id, BtlChr *chr, int mode, float *pos, int *out_flag);
-/* DEBT(TYPE): return type inferred from v0 holding the state stored in f1D1. */
+/* Returns the state that it stores in battleDirectionIndex. */
 int MsSetDirThetaMode(BtlChr *c);
 int MsGetDamageResult(int a, int b, int *c, int *d, int *e);
 void MsSetAutoStatus(BtlChr *c);
@@ -665,15 +665,15 @@ int MsChrSePlay(int id, int b);
 int MsRegSEplay(int id, u32 key);
 SphereGridBonuses *MsGetAbilityMap(int a);
 void MsWeaponSetTransparent(int id, int a, int b);
-int MsRegMotionRead(int a); /* callee asm reads no argument register (unused parameter); C callers c_1E6F08.c:93 pass 1 */
-struct Q4Node *MsSEP3DFind(int a);
+int MsRegMotionRead(int a); /* the function does not read its parameter */
+struct Sep3dNode *MsSEP3DFind(int a);
 int MsSEP3Dregist(int mode, int id, int key, int flag, float *pos);
 int MsLimitTypeExpGet(int a, int b, int c);
 int MsLimitUp(int a, BtlChr *c, int b);
 int Clamp0To6(int a);
 int MsWaitMotionPick(Chr *w, BtlChr *c, int v);
-int TOIsMessageStatus3Pressed(int a);
-int TOGetWindowStatus(int a);
-int TOBtlOpenSignWindow(u16 a);
+int TOIsMessageStatus3Pressed(int id);
+int TOGetWindowStatus(int id);
+int TOBtlOpenSignWindow(u16 id);
 
 #endif /* FFX_FUNCS_BATTLE_H */

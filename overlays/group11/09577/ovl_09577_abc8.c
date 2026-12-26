@@ -1,24 +1,24 @@
 #include "p6_ring.h"
 
-extern EgoClass D_01B05AC0; /* EgoVecStk */
+extern EgoClass g_ego_vec_stk_class; /* EgoVecStk */
 
 typedef struct {
-    EgoSourceRing *obj;      /* 0x00 */
-    EgoNode *parent;     /* 0x04 */
-    u8 *buf;            /* 0x08 */
-    u16 cap;            /* 0x0C */
-    u16 stride;         /* 0x0E */
-    EgoNode *src;        /* 0x10 */
-} ArgABC8;
+    EgoSourceRing *stack; /* 0x00 */
+    EgoNode *parent;      /* 0x04 */
+    u8 *storage;          /* 0x08 */
+    u16 capacity;         /* 0x0C */
+    u16 stride;           /* 0x0E */
+    EgoNode *source;      /* 0x10 */
+} EgoVecStkInit;
 
-void EgoVecStk_init(ArgABC8 *a)
+void EgoVecStk_init(EgoVecStkInit *args)
 {
-    EgoAttachNode(&a->obj->ring.node, a->parent, &D_01B05AC0);
-    a->obj->ring.capacity = a->cap;
-    a->obj->source = a->src;
-    a->obj->ring.storage = a->buf;
-    a->obj->ring.stride = a->stride;
-    a->obj->ring.usedCount = 0;
-    a->obj->ring.writeIndex = 0;
-    a->obj->ring.readIndex = 0;
+    EgoAttachNode(&args->stack->ring.node, args->parent, &g_ego_vec_stk_class);
+    args->stack->ring.capacity = args->capacity;
+    args->stack->source = args->source;
+    args->stack->ring.storage = args->storage;
+    args->stack->ring.stride = args->stride;
+    args->stack->ring.usedCount = 0;
+    args->stack->ring.writeIndex = 0;
+    args->stack->ring.readIndex = 0;
 }

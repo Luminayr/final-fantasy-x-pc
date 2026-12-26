@@ -1,23 +1,12 @@
+#define TARGET_GROUP_SPECIAL_CENTER
+#include "target_group.h"
 #include "vector_ops.h"
-
 #include "ovl_resident.h"
 #include "vu0_overlay.h"
-typedef struct {
-    u8 bytes[0x290];
-} Target_09208;
+#include "ego_init.h"
 
 typedef struct {
-    u8 pad00[0xB0];
-    float origin[4];
-    Target_09208 targets[8];
-    u8 gap[0x1720 - 0xC0 - 8 * sizeof(Target_09208)];
-    int count;
-    u8 pad1724[0x10];
-    u8 flags;
-} TargetGroup_09208;
-
-typedef struct {
-    Target_09208 *target;
+    EgoChr *target;
     float *result;
 } PositionQuery;
 
@@ -29,49 +18,54 @@ typedef struct {
 } __attribute__((aligned(16))) CenterFrame;
 
 typedef struct {
-    TargetGroup_09208 *group;
+    TargetGroup *group;
     float *result;
     const float *origin;
-} CenterCommand;
+} EgoTgtsFallCenterArg;
 
-extern void func_01B13A60(PositionQuery *);
 
-void EgoTgts_compute_center(CenterCommand *cmd)
+static __inline__ float *copy_origin_vec(float *dst, const float *src)
+{
+    sceVu0CopyVector(dst, (float *)src);
+    return dst;
+}
+
+static __inline__ PositionQuery *query_pos(PositionQuery *q)
+{
+    EgoChr_get_optpos17_thunk(q);
+    return q;
+}
+
+void EgoTgts_compute_center(EgoTgtsFallCenterArg *cmd)
 {
     CenterFrame buffers;
-
-
-    CenterFrame *frame;
-    CenterCommand *command = cmd;
-    TargetGroup_09208 *group = command->group;
+    EgoTgtsFallCenterArg *command = cmd;
+    TargetGroup *group = command->group;
     int i;
     float *result;
     float inverseCount;
 
-
     if (group->flags & 8) {
-        sceVu0SubVector(command->result, group->origin, command->origin);
+        sceVu0SubVector(command->result, (float *)&group->special_position, command->origin);
         result = command->result;
     } else {
         i = 0;
-        sceVu0CopyVector(frame->origin, command->origin);
-        frame = &buffers;
+        copy_origin_vec(buffers.origin, command->origin);
         buffers.sum[0] = 0.0f;
         buffers.sum[1] = 0.0f;
         buffers.sum[2] = 0.0f;
         buffers.sum[3] = 1.0f;
         for (; i < group->count; i++) {
-            frame = &buffers;
             {
-                int stride = sizeof(Target_09208);
+                int stride = sizeof(Target);
                 int offset;
-                TargetGroup_09208 *entry;
+                TargetGroup *entry;
                 buffers.query.result = buffers.position;
                 offset = i * stride;
-                entry = (TargetGroup_09208 *)((u8 *)group + offset);
-                buffers.query.target = entry->targets;
+                entry = (TargetGroup *)((u8 *)group + offset);
+                buffers.query.target = &entry->targets[0].character;
             }
-            func_01B13A60(&frame->query);
+            query_pos(&buffers.query);
             OVL_VEC3_SUB(buffers.position, buffers.position, buffers.origin);
             OVL_VEC3_ADD(buffers.sum, buffers.sum, buffers.position);
         }

@@ -1,6 +1,8 @@
 #ifndef FFX_S6_H
 #define FFX_S6_H
 
+/* The history of the SQS state, colours of the main menu plates, and functions of menu, op and abm. */
+
 #include "common.h"
 #include "ffx/oef2.h"
 
@@ -15,12 +17,11 @@ extern char g_OpuEnLockNoWeaponHandleMsg[];
 
 extern int g_TkMn2MainPlateColor0;
 extern int g_TkMn2MainPlateColor1;
-typedef struct S6Pt { s16 x; s16 y; } S6Pt; /* DEBT(NAME) */
-extern S6Pt g_TkMn2MainPlatePos;
+extern MenuPos g_TkMn2MainPlatePos;
 extern s16 g_TkMn2MainPlateHeight;
 extern SifDmaTransfer g_SqsSifDmaTransfers[2];
 extern int g_SqsSifDmaId;
-void TOMenuDrawStatusPlayerPlate(int a, int b, int c);
+void TOMenuDrawStatusPlayerPlate(int chr, int x, int y);
 u16 TOMenuGetControlPad(void);
 u16 TOMenuGetControlPadRep(void);
 u16 TOMenuGetControlPadTrg(void);
@@ -56,28 +57,27 @@ void op_mul_m(void *a, void *b, void *c);
 extern int g_SqsStraightPlaybackIndex;
 extern SqsStreamStatus g_SqsStraightStreamStatus;
 extern char g_SqsStraightPlaybackIndexFmt[];
-long long func_002E9C38(long long a, long long b); /* DEBT(TYPE): guessed 64-bit divide */
+long long __divdi3(long long a, long long b); /* libgcc: 64-bit divide */
 
-void *TOAddPktBaseMesFontRGBA(void *list, void *a, int b, int c, int d, int e, int f, int g, int h);
-void *TOAdpStrFontMCode(void *a, u8 *s, int c, int d, int e, int f, int g, int h, int i);
-u8 *TOAddPktMesValueRGBA(void *a, int b, int c, int d, int e, int f, int g, int h, int i);
+void *TOAddPktBaseMesFontRGBA(void *list, void *text, int x, int y, int clut, int r, int g, int b, int a);
+void *TOAdpStrFontMCode(void *list, u8 *text, int x, int y, int clut, int r, int g, int b, int a);
+u8 *TOAddPktMesValueRGBA(void *list, int value, int x, int y, int clut, int r, int g, int b, int a);
 
-void *TOAddPktBaseMesFontPlain(void *list, void *a, int b, int c);
-void *TOAddPktBaseMesFontLClutRGBA(void *list, int a, void *b, int c, int d, int e, int f, int g, int h, int i);
+void *TOAddPktBaseMesFontPlain(void *list, void *text, int x, int y);
+void *TOAddPktBaseMesFontLClutRGBA(void *list, int id, void *text, int x, int y, int clut, int r, int g, int b, int a);
 extern char g_AbmapDumpBytesHeaderFmt[];
 extern char g_AbmapDumpBytesByteNewlineFmt[];
 extern char g_AbmapDumpBytesByteFmt[];
 extern char g_AbmapDumpBytesNewlineStr[];
 
-extern u8 g_pppScreenMatrix[];
+extern float g_pppScreenMatrix[4][4];
 extern int g_AbmapPacketBufIndex;
 extern HeapMgr g_AbmapHeapMgr[];
 extern u8 g_pppCameraMatrix[];
 extern u8 g_pppFpWoodMatrix[];
 
-u8 *TOAdpValueFontLClutRightRGBA(void *a, int b, int c, int d, int e, int f, int g, int h, int i);
+u8 *TOAdpValueFontLClutRightRGBA(void *list, int value, int x, int y, int clut, int r, int g, int b, int a);
 
-typedef struct S6Hdr { u8 pad0[0xC]; s16 x; s16 y; } S6Hdr; /* DEBT(NAME) */
 extern u8 g_AbmapKindSizeIndexTable[];
 int AbmapRangesOverlap(float a, float b, float c, float d);
 

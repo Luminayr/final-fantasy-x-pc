@@ -1,78 +1,35 @@
-/* PAL 0x01B01B78, container 09341. Effect state dispatcher. */
-#include "common.h"
+/* Effect 09341: an actor of an event scene (actor 0x14 of the field script) dissolves. This task hides its model and
+ * draws a lit copy in its place, flashes the screen white and plays the actor's motions. Two particle parts start one
+ * after the other, and with the second one the copy fades out over 120 frames. The copy is the class EgoChrOvr, drawn
+ * in ovl_09341_2b28.c. */
+#include "ego_chr_ovr.h"
+#include "ego_chr_mat2.h"
+#include "ego_init.h"
+#include "color_transition.h"
 #include "ovl_resident.h"
-#include "externs.h"
+#include "ego_api.h"
+#include "ego_chr_pos2.h"
+#include "ego_objects.h"
 
-typedef struct {
-    u8 pad00[0x18];
-    u32 state; /* 0x18 */
-    u8 pad1C[0x0C];
-    s32 timer; /* 0x28 */
-} OvlObj1B78;
-
-typedef struct {
-    void *w00;
-    OvlObj1B78 *obj;
-} OvlCtx1B78;
-
-typedef struct {
-    u8 pad00[0x20];
-    float f20, f24, f28, f2C;
-    float f30, f34, f38, f3C;
-} ColorObj1B78;
-
-typedef struct {
-    u8 pad00[0x20];
-    float f20, f24, f28, f2C;
-} VecObj1B78;
-
-typedef struct {
-    u8 pad00[0x70];
-    s32 w70;
-} SubA60;
-
-typedef struct {
-    u8 pad00[0x44];
-    u8 b44;
-} SubB00;
-
-typedef struct { u8 dummy; } ObjCT;
-typedef struct { u8 dummy; } ObjET;
-typedef struct { u8 dummy; } ObjPT;
-
-typedef struct {
-    ObjET *obj;
-    void *p9d8;
-    ObjCT *node;
-    ObjPT *deec;
-    void *dec0;
-    s32 flag;
-} MsgBB18;
-
-typedef union {
-    void *p;
-    u8 *b;
-    u32 u;
-    float f;
-} Slot1B78;
-
-typedef struct {
-    void *w0;
-    void *w1;
-    u32 w2;
-    u8 b12;
-} InitMsg1B78;
-
-extern void *D_01B00578_b;
-extern void *D_01B00578_c;
-extern u8 D_01B00730[];
-extern u32 D_01B009F4;
-extern ColorObj1B78 D_01B00A00;
-extern SubA60 D_01B00A60;
-extern u8 D_01B00BE0[3][0x150];
-extern u8 D_01B010D0[];
-extern u8 D_01B01240[];
-extern ObjPT *D_01B0DEEC;
+extern struct Oef2Hdr *g_effect_oef2;
+extern EgoVec g_ego_unit_scale;
+extern EgoIVec g_root_rot;
+extern EgoStdMat g_root_mat;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern void *g_monster_mdc;
+extern ColorTransition g_screen_flash;
+extern EgoChr g_monster_ego_chr;
+extern EgoChrPos2Local g_monster_pos;
+extern EgoVec g_part_vecs[3];
+extern EgoStdMat g_part_mats[3];
+extern EgoNdPart g_scene_parts[2];
+extern EgoSe g_scene_se;
+extern EgoIVec g_monster_rot;
+extern EgoChrOvr g_monster_chr_ovr;
+extern EgoChrMat2 g_monster_mat;
+extern struct HeapMgr g_particle_heap_mgr;
+extern EgoPartRes *g_particle_cfg;
 
 extern void EgoChrMat2_init(void *);
 extern void EgoChrOvr_set_fade_range(void *);
@@ -82,404 +39,257 @@ extern void EgoChrOvr_set_blend_params(void *);
 extern void EgoChrOvr_start_alpha_fade(void *);
 extern void EgoChrOvr_enable(void *);
 extern void EgoChrOvr_init(void *);
-extern void EgoFlash_init(void *);
-extern void EgoFlash_start_fade_and_detach(void *);
-extern void func_01B04798(void *);
-extern void func_01B04AE0(void *);
-extern void func_01B04BC0(void *);
-extern void func_01B04FB0(void *);
-extern void func_01B05020(void *);
-extern void func_01B050C0(void *);
-extern void func_01B07DC0(void *);
-extern void func_01B08290(void *);
-extern void func_01B08D00(void *);
-extern void func_01B099B8(void *);
-extern void func_01B0B270(void *);
-extern void func_01B0B2A8(void *);
-extern void func_01B0BB18(void *);
-extern void EgoListItm_unlink(void *);
+extern void EgoChr_set_draw_en_effect_thunk(void *);
 
-static __inline__ void call_2a28(void *p) { void *m = p; EgoChrOvr_enable(&m); }
-static __inline__ void call_50c0(void *p) { void *m = p; func_01B050C0(&m); }
-static __inline__ void call_cb70(void *p) { void *m = p; EgoListItm_unlink(&m); }
+typedef struct {
+    EgoChr *chr;
+    u32 done;
+} EgoChrMotionCheck;
 
-void ego_chr_ovr_death_scene_task(OvlCtx1B78 *ctx)
+static __inline__ void call_chr_set_draw_en_effect(EgoChr *chr, s32 v)
 {
-    u8 *r_3_1;
-    u8 *r_2_1;
-    union {
-        Slot1B78 w[12];
-        InitMsg1B78 init;
-        struct {
-            Slot1B78 pad0[4];
-            Slot1B78 w1[7];
-        } s1;
-        struct {
-            Slot1B78 pad0[8];
-            Slot1B78 w2[2];
-        } s2;
-    } msg;
-    OvlObj1B78 *obj = ctx->obj;
+    struct { EgoChr *chr; s32 v; } m;
+    m.chr = chr;
+    m.v = v;
+    EgoChr_set_draw_en_effect_thunk(&m);
+}
+
+static __inline__ void call_chr_play_motion(EgoChr *chr, u32 motion)
+{
+    struct { EgoChr *chr; u32 motion; } m;
+    m.chr = chr;
+    m.motion = motion;
+    EgoChr_play_motion_thunk(&m);
+}
+
+static __inline__ void call_chr_pos2_init(EgoChrPos2Local *vec, EgoNode *parent, EgoChr *chr)
+{
+    struct { EgoChrPos2Local *vec; EgoNode *parent; EgoChr *chr; } m;
+    m.vec = vec;
+    m.parent = parent;
+    m.chr = chr;
+    EgoChrPos2_init(&m);
+}
+
+static __inline__ void call_chr_mat2_init(EgoChrMat2 *obj, EgoNode *parent, EgoChr *chr)
+{
+    EgoChrMat2Init m;
+    m.obj = obj;
+    m.parent = parent;
+    m.character = chr;
+    EgoChrMat2_init(&m);
+}
+
+static __inline__ void call_chr_ovr_init(EgoChrOvr *obj, EgoNode *parent, EgoChr *chr, EgoChrMat2 *mat)
+{
+    struct { EgoChrOvr *obj; EgoNode *parent; EgoChr *chr; EgoChrMat2 *mat; } m;
+    m.obj = obj;
+    m.parent = parent;
+    m.chr = chr;
+    m.mat = mat;
+    EgoChrOvr_init(&m);
+}
+
+static __inline__ s32 call_chr_ovr_build_mdc(EgoChrOvr *obj, void *buf, u32 texBase, u32 clutBase, s32 mode, void *work,
+                                              s32 flags)
+{
+    struct {
+        EgoChrOvr *obj;
+        void *buf;
+        u32 texBase;
+        u32 clutBase;
+        s32 mode;
+        void *work;
+        s32 flags;
+        s32 ret;
+    } m;
+    m.obj = obj;
+    m.buf = buf;
+    m.texBase = texBase;
+    m.clutBase = clutBase;
+    m.mode = mode;
+    m.work = work;
+    m.flags = flags;
+    EgoChrOvr_build_mdc(&m);
+    return m.ret;
+}
+
+static __inline__ void call_chr_ovr_set_tex_mode(EgoChrOvr *obj, s32 mode, void *tex)
+{
+    struct { EgoChrOvr *obj; s32 mode; void *tex; } m;
+    m.obj = obj;
+    m.mode = mode;
+    m.tex = tex;
+    EgoChrOvr_set_tex_mode(&m);
+}
+
+static __inline__ void call_chr_ovr_set_blend_params(EgoChrOvr *obj, void *params)
+{
+    struct { EgoChrOvr *obj; void *params; } m;
+    m.obj = obj;
+    m.params = params;
+    EgoChrOvr_set_blend_params(&m);
+}
+
+static __inline__ void call_chr_ovr_enable(EgoChrOvr *obj)
+{
+    EgoChrOvr *m = obj;
+    EgoChrOvr_enable(&m);
+}
+
+static __inline__ void call_chr_ovr_set_fade_range(EgoChrOvr *obj, float f04, float f08, float f0C, float f10)
+{
+    struct { EgoChrOvr *obj; float f04, f08, f0C, f10; } m;
+    m.obj = obj;
+    m.f04 = f04;
+    m.f08 = f08;
+    m.f0C = f0C;
+    m.f10 = f10;
+    EgoChrOvr_set_fade_range(&m);
+}
+
+static __inline__ void call_chr_ovr_start_alpha_fade(EgoChrOvr *obj, s32 frames, s32 h08)
+{
+    struct { EgoChrOvr *obj; s32 frames; s32 h08; } m;
+    m.obj = obj;
+    m.frames = frames;
+    m.h08 = h08;
+    EgoChrOvr_start_alpha_fade(&m);
+}
+
+void ego_chr_ovr_death_scene_task(EgoTaskCall *ctx)
+{
+    Ovl09341Scene *obj = ctx->context;
 
 again:
     switch (obj->state) {
     case 0: {
-        Slot1B78 *p1;
-        SubA60 *pA60 = &D_01B00A60;
-        u8 *p9b8 = D_01B009B8;
-        SubB00 *pB00;
-        u8 *p1240;
-        u8 *p1300;
-        void *a0p;
-        s32 one = 1;
-        pB00 = (SubB00 *)EE_ADDR(0x01B00000);
-        p1240 = (u8 *)EE_ADDR(0x01B00000);
-        p1300 = (u8 *)EE_ADDR(0x01B00000);
-        p1240 += 0x1240;
-        pB00 = (SubB00 *)((u8 *)pB00 + 0xB00);
-        p1300 += 0x1300;
-        msg.init.w2 = 0x14;
-        msg.init.w0 = pA60;
-        a0p = &msg;
-        msg.init.w1 = p9b8;
-        msg.init.b12 = one;
-        func_01B05020(a0p);
+        EgoChr *monsterChr = &g_monster_ego_chr;
+        EgoNode *sceneRoot = &g_scene_root;
+        EgoChrPos2Local *monsterPos = &g_monster_pos;
+        EgoChrOvr *monsterOvr = &g_monster_chr_ovr;
+        EgoChrMat2 *monsterMat = &g_monster_mat;
 
-        pA60->w70 = one;
-        msg.w[0].p = pA60;
-        msg.w[1].u = 0;
-        func_01B04798(&msg);
+        ego_chr_init(monsterChr, sceneRoot, 0x14, 1);
+        monsterChr->i70 = 1;
+        call_chr_set_draw_en_effect(monsterChr, 0);
+        call_chr_mat2_init(monsterMat, sceneRoot, monsterChr);
+        call_chr_ovr_init(monsterOvr, &g_effect_root, monsterChr, monsterMat);
+        call_chr_ovr_build_mdc(monsterOvr, g_monster_mdc, 0x000F0000, 0x000BB800, 1, 0, 1);
+        call_chr_ovr_set_tex_mode(monsterOvr, 2, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_TEXTURES, 6));
+        call_chr_ovr_set_blend_params(monsterOvr, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_CLUTS, 6));
+        call_chr_ovr_enable(monsterOvr);
 
-        msg.w[0].p = p1300;
-        msg.w[1].p = p9b8;
-        msg.w[2].p = pA60;
-        EgoChrMat2_init(&msg);
+        ego_flash_init(&g_screen_flash, &g_effect_root);
+        call_chr_pos2_init(monsterPos, sceneRoot, monsterChr);
 
-        msg.w[0].p = p1240;
-        msg.w[1].p = D_01B009D8;
-        msg.w[2].p = pA60;
-        msg.w[3].p = p1300;
-        EgoChrOvr_init(&msg);
-
-        p1 = msg.s1.w1;
-        msg.s1.w1[1].u = D_01B009F4;
-        p1[2].u = 0x000F0000;
-        p1[3].u = 0x000BB800;
-        p1[6].u = one;
-        msg.s1.w1[0].p = p1240;
-        p1[4].u = one;
-        msg.s1.w1[5].u = 0;
-        EgoChrOvr_build_mdc(p1);
-
-        {
-            s32 a1 = 2;
-            void *ret;
-            s32 k2;
-            r_3_1 = (u8 *)EE_ADDR(0x01B00000);
-            ret = op_oef2_a_get(*(void **)(r_3_1 + 0x578), a1, 6);
-            k2 = 2;
-            a0p = &msg;
-            msg.w[1].u = k2;
-            msg.w[2].p = ret;
-            msg.w[0].p = p1240;
-            EgoChrOvr_set_tex_mode(a0p);
-        }
-
-        msg.w[1].p = op_oef2_a_get(D_01B00578_b, 3, 6);
-        msg.w[0].p = p1240;
-        EgoChrOvr_set_blend_params(&msg);
-
-        call_2a28(p1240);
-
-        msg.w[0].p = &D_01B00A00;
-        msg.w[1].p = D_01B009D8;
-        EgoFlash_init(&msg);
-
-        msg.w[0].p = pB00;
-        msg.w[1].p = p9b8;
-        msg.w[2].p = pA60;
-        func_01B08290(&msg);
-
-        {
-            void *d578;
-            u8 *h11d0;
-            msg.w[1].p = p9b8;
-            d578 = D_01B00578_c;
-            h11d0 = (u8 *)EE_ADDR(0x01B00000);
-            r_2_1 = (u8 *)EE_ADDR(0x01B00000);
-            msg.w[3].p = pB00;
-            r_2_1 += 0x790;
-            msg.w[4].p = d578;
-            msg.w[2].p = r_2_1;
-            h11d0 += 0x11D0;
-            pB00->b44 = 0;
-            a0p = &msg;
-            msg.w[0].p = h11d0;
-            msg.w[5].u = 0;
-            func_01B0B2A8(a0p);
-
-            msg.w[0].p = h11d0;
-            msg.w[1].u = 0;
-            func_01B0B270(&msg);
-        }
+        monsterPos->mode = 0;
+        ego_se_init(&g_scene_se, sceneRoot, &g_root_mat, &monsterPos->base, g_effect_oef2, 0);
+        ego_se_start(&g_scene_se, 0);
 
         obj->state = 10;
-        goto again; /* DEBT(GOTO): tail-retry switch without loop.c invariant hoisting */
+        goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
     }
 
     case 10: {
-        msg.w[0].p = &D_01B00A60;
-        msg.w[1].u = 0x10751051;
-        func_01B04BC0(&msg);
-
+        call_chr_play_motion(&g_monster_ego_chr, 0x10751051);
         {
             float f255 = 255.0f;
-            ColorObj1B78 *pa00 = &D_01B00A00;
+            ColorTransition *flash = &g_screen_flash;
             float fz = 0.0f;
             float f128 = 128.0f;
-            pa00->f28 = f255;
-            pa00->f24 = f255;
-            pa00->f20 = f255;
-            pa00->f2C = f128;
-            pa00->f38 = fz;
-            pa00->f34 = fz;
-            pa00->f30 = fz;
-            pa00->f3C = f128;
-            msg.w[0].p = pa00;
-            msg.w[1].f = 0.05f;
-            msg.w[2].u = 1;
-            EgoFlash_start_fade_and_detach(&msg);
+            flash->current.b = f255;
+            flash->current.g = f255;
+            flash->current.r = f255;
+            flash->current.a = f128;
+            flash->target.b = fz;
+            flash->target.g = fz;
+            flash->target.r = fz;
+            flash->target.a = f128;
+            ego_flash_start_fade_and_detach(flash, 0.05f, 1);
         }
-
         obj->state++;
         break;
     }
 
-    case 11:
-        msg.w[0].p = &D_01B00A60;
-        func_01B04AE0(&msg);
-        if (msg.w[1].u != 0) {
-            u32 v0 = 0x10750000;
-            Slot1B78 *a0p;
-            a0p = msg.s1.w1;
-            v0 |= 0x1053;
-            msg.s1.w1[0].p = &D_01B00A60;
-            a0p[1].u = v0;
-            func_01B04BC0(a0p);
+    case 11: {
+        EgoChrMotionCheck check;
+        check.chr = &g_monster_ego_chr;
+        EgoChr_check_motion_thunk(&check);
+        if (check.done != 0) {
+            call_chr_play_motion(&g_monster_ego_chr, 0x10751053);
             obj->state = 20;
             obj->timer = 0;
-            goto again; /* DEBT(GOTO): tail-retry switch without loop.c invariant hoisting */
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
+    }
 
     case 20: {
-        Slot1B78 *p1;
-        VecObj1B78 *p1210;
-        u8 *pS2;
-        VecObj1B78 *pBB0;
-        u8 *p9b8;
-        u8 *pBE0;
-        u8 *pE80;
-        SubB00 *pB00;
-        float f1;
-        void *a0p;
-        if (obj->timer < 20) {
-            break;
+        if (obj->timer >= 20) {
+            EgoIVec *monsterRot = &g_monster_rot;
+            EgoChr *monsterChr = &g_monster_ego_chr;
+            EgoVec *partOffset = &g_part_vecs[2];
+            EgoStdMat *partMat0 = &g_part_mats[0];
+            EgoChrPos2Local *monsterPos = &g_monster_pos;
+            EgoStdMat *monsterRootMat = &g_part_mats[2];
+            EgoVec *partScale0 = &g_part_vecs[0];
+            EgoNdPart *part0 = &g_scene_parts[0];
+
+            ego_ivec_init(monsterRot, &g_scene_root);
+            ego_chr_get_yaw16(monsterChr, &monsterRot->v);
+            ego_std_mat_init(monsterRootMat, &g_scene_root, &g_root_mat, &monsterPos->base, monsterRot, &g_ego_unit_scale);
+
+            ego_vec_init(partOffset, &g_scene_root);
+            partOffset->v.x = 0.0f;
+            partOffset->v.y = -10.0f;
+            partOffset->v.z = -10.0f;
+            partOffset->v.w = 1.0f;
+
+            ego_vec_init(partScale0, &g_scene_root);
+            partScale0->v.x = 1.0f;
+            partScale0->v.y = 1.0f;
+            partScale0->v.z = 1.0f;
+            partScale0->v.w = 2.0f;
+
+            ego_std_mat_init(partMat0, &g_scene_root, monsterRootMat, partOffset, &g_root_rot, partScale0);
+            ego_part_init(part0, &g_effect_root, partMat0, g_particle_cfg, &g_particle_heap_mgr, 0);
+            call_chr_ovr_set_fade_range(&g_monster_chr_ovr, 100.0f, 200.0f, -2000.0f, -4.0f);
+
+            obj->timer = 0;
+            obj->state++;
         }
-        p1210 = (VecObj1B78 *)EE_ADDR(0x01B00000);
-        p9b8 = (u8 *)EE_ADDR(0x01B00000);
-        p1210 = (VecObj1B78 *)((u8 *)p1210 + 0x1210);
-        p1 = msg.s1.w1;
-        p9b8 += 0x9B8;
-        msg.s1.w1[0].p = p1210;
-        pS2 = (u8 *)EE_ADDR(0x01B00000);
-        pBB0 = (VecObj1B78 *)EE_ADDR(0x01B00000);
-        pBE0 = (u8 *)EE_ADDR(0x01B00000);
-        pB00 = (SubB00 *)EE_ADDR(0x01B00000);
-        pBB0 = (VecObj1B78 *)((u8 *)pBB0 + 0xBB0);
-        pBE0 += 0xBE0;
-        pS2 += 0xA60;
-        pB00 = (SubB00 *)((u8 *)pB00 + 0xB00);
-        p1[1].p = p9b8;
-        func_01B08D00(p1);
-
-        pE80 = pBE0 + 0x2A0;
-        {
-            float *pf20 = &p1210->f20;
-            msg.s1.w1[0].p = pS2;
-            msg.s1.w1[1].p = pf20;
-            func_01B04FB0(p1);
-        }
-
-        f1 = 1.0f;
-        {
-            u8 *h790 = (u8 *)EE_ADDR(0x01B00000);
-            msg.s1.w1[3].p = pB00;
-            msg.s1.w1[0].p = pE80;
-            h790 += 0x790;
-            p1[2].p = h790;
-            msg.s1.w1[4].p = p1210;
-            r_3_1 = D_01B00730;
-            a0p = p1;
-            p1[5].p = r_3_1;
-            p1[1].p = p9b8;
-            func_01B099B8(a0p);
-        }
-
-        pS2 = (u8 *)(pBB0 - 2);
-        msg.s1.w1[0].p = pBB0;
-        p1[1].p = p9b8;
-        func_01B07DC0(p1);
-        pBB0->f20 = 0.0f;
-        pBB0->f24 = -10.0f;
-        pBB0->f28 = -10.0f;
-        pBB0->f2C = f1;
-
-        msg.s1.w1[0].p = pS2;
-        p1[1].p = p9b8;
-        func_01B07DC0(p1);
-        {
-            float f2 = 2.0f;
-            u8 *h760;
-            h760 = (u8 *)EE_ADDR(0x01B00000);
-            ((VecObj1B78 *)pS2)->f28 = f1;
-            h760 += 0x760;
-            ((VecObj1B78 *)pS2)->f2C = f2;
-            a0p = p1;
-            ((void **)p1)[1] = p9b8;
-            ((void **)msg.s1.w1)[2] = pE80;
-            ((void **)msg.s1.w1)[3] = pBB0;
-            ((void **)p1)[4] = h760;
-            msg.s1.w1[5].p = pS2;
-            ((VecObj1B78 *)pS2)->f24 = f1;
-            ((VecObj1B78 *)pS2)->f20 = f1;
-            msg.s1.w1[0].p = pBE0;
-            func_01B099B8(a0p);
-        }
-
-        {
-            ObjPT *deec;
-            u8 *h3;
-            u8 *h4;
-            deec = D_01B0DEEC;
-            r_2_1 = D_01B009D8;
-            h3 = (u8 *)EE_ADDR(0x01B00000);
-            h4 = (u8 *)EE_ADDR(0x01B10000);
-            h3 += 0xFD0;
-            h4 -= 0x2140;
-            msg.s1.w1[0].p = h3;
-            a0p = p1;
-            p1[1].p = r_2_1;
-            msg.s1.w1[2].p = pBE0;
-            msg.s1.w1[3].p = deec;
-            p1[4].p = h4;
-            msg.s1.w1[5].u = 0;
-            func_01B0BB18(a0p);
-        }
-
-        {
-            u8 *h1240 = (u8 *)EE_ADDR(0x01B00000);
-            float f100;
-            float f200;
-            float fm2000;
-            float fm4;
-            f100 = 100.0f;
-            f200 = 200.0f;
-            h1240 += 0x1240;
-            fm2000 = -2000.0f;
-            a0p = p1;
-            fm4 = -4.0f;
-            msg.s1.w1[0].p = h1240;
-            p1[1].f = f100;
-            p1[2].f = f200;
-            p1[3].f = fm2000;
-            p1[4].f = fm4;
-            EgoChrOvr_set_fade_range(a0p);
-        }
-
-        obj->timer = 0;
-        obj->state++;
         break;
     }
 
     case 21: {
-        Slot1B78 *p1;
-        VecObj1B78 *pBB0;
-        VecObj1B78 *pB80;
-        u8 *p9b8;
-        u8 *pD30;
-        u8 *pE80;
-        u8 *p10D0;
-        void *a0p;
-        if (obj->timer < 125) {
-            break;
-        }
-        pBB0 = (VecObj1B78 *)EE_ADDR(0x01B00000);
-        p9b8 = (u8 *)EE_ADDR(0x01B00000);
-        pBB0 = (VecObj1B78 *)((u8 *)pBB0 + 0xBB0);
-        p1 = msg.s1.w1;
-        pB80 = pBB0 - 1;
-        p9b8 += 0x9B8;
-        msg.s1.w1[0].p = pB80;
-        pD30 = D_01B00BE0[1];
-        p10D0 = D_01B010D0;
-        a0p = p1;
-        p1[1].p = p9b8;
-        pE80 = pD30 + 0x150;
-        func_01B07DC0(a0p);
-        {
-            float f1_21 = 1.0f;
-            u8 *h760;
-            float f325;
-            h760 = (u8 *)EE_ADDR(0x01B00000);
-            f325 = 0.325f;
-            h760 += 0x760;
-            pB80->f28 = f1_21;
-            a0p = p1;
-            pB80->f2C = f325;
-            p1[1].p = p9b8;
-            msg.s1.w1[2].p = pE80;
-            msg.s1.w1[3].p = pBB0;
-            p1[4].p = h760;
-            msg.s1.w1[5].p = pB80;
-            pB80->f24 = f1_21;
-            pB80->f20 = f1_21;
-            msg.s1.w1[0].p = pD30;
-            func_01B099B8(a0p);
-        }
+        if (obj->timer >= 125) {
+            EgoVec *partOffset = &g_part_vecs[2];
+            EgoVec *partScale1 = &g_part_vecs[1];
+            EgoStdMat *partMat1 = &g_part_mats[1];
+            EgoNdPart *part1 = &g_scene_parts[1];
+            EgoStdMat *monsterRootMat = &g_part_mats[2];
 
-        {
-            MsgBB18 *m = (MsgBB18 *)p1;
-            ((MsgBB18 *)msg.s1.w1)->obj = (ObjET *)p10D0;
-            m->p9d8 = D_01B009D8;
-            ((MsgBB18 *)msg.s1.w1)->node = (ObjCT *)pD30;
-            ((MsgBB18 *)msg.s1.w1)->deec = D_01B0DEEC;
-            m->dec0 = D_01B0DEC0;
-            m->flag = 1;
-            func_01B0BB18(m);
+            ego_vec_init(partScale1, &g_scene_root);
+            partScale1->v.x = 1.0f;
+            partScale1->v.y = 1.0f;
+            partScale1->v.z = 1.0f;
+            partScale1->v.w = 0.325f;
+
+            ego_std_mat_init(partMat1, &g_scene_root, monsterRootMat, partOffset, &g_root_rot, partScale1);
+            ego_part_init(part1, &g_effect_root, partMat1, g_particle_cfg, &g_particle_heap_mgr, 1);
+            call_chr_ovr_start_alpha_fade(&g_monster_chr_ovr, 0x78, 0x10);
+            obj->state++;
         }
-
-        msg.s1.w1[0].p = D_01B01240;
-        p1[1].u = 0x78;
-        p1[2].u = 0x10;
-        EgoChrOvr_start_alpha_fade(p1);
-
-        obj->state++;
         break;
     }
 
     case 22: {
-        Slot1B78 *p1 = msg.s1.w1;
-        msg.s1.w1[0].p = &D_01B00A60;
-        func_01B04AE0(p1);
-        if (msg.s1.w1[1].u != 0) {
-            u32 v0 = 0x10750000;
-            Slot1B78 *a0p;
-            a0p = msg.s2.w2;
-            v0 |= 0x1054;
-            msg.s2.w2[0].p = &D_01B00A60;
-            a0p[1].u = v0;
-            func_01B04BC0(a0p);
+        EgoChrMotionCheck check;
+        check.chr = &g_monster_ego_chr;
+        EgoChr_check_motion_thunk(&check);
+        if (check.done != 0) {
+            call_chr_play_motion(&g_monster_ego_chr, 0x10751054);
             obj->state++;
         }
         break;
@@ -488,13 +298,13 @@ again:
     case 23:
         if (obj->timer >= 210) {
             obj->state = 10000;
-            goto again; /* DEBT(GOTO): tail-retry switch without loop.c invariant hoisting */
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
     case 10000:
-        call_50c0(&D_01B00A60);
-        call_cb70(ctx->w00);
+        ego_chr_restore(&g_monster_ego_chr);
+        ego_task_unlink(ctx->task);
         break;
     }
 

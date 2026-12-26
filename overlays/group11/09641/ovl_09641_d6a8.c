@@ -1,135 +1,73 @@
-#include "ego.h"
+#include "camera_commands.h"
+#include "ego_cam_type.h"
 #include "vu0.h"
 #include "ovl_resident.h"
 #include "vu0_overlay.h"
 
-typedef struct {
-    u8 *obj;
-    float f04;
-    float f08;
-    u32 u0C;
-} Arg10D8;
-
-typedef struct {
-    u8 *obj;
-    u32 shift;
-    u32 set;
-} Arg1120_09641_d6a8;
-
-typedef struct EgoCam EgoCam;
-struct EgoCam {
-    EgoClass *klass;
-    EgoCam *prev;
-    EgoCam *next;
-    EgoCam *tail;
-    EgoCam *head;
-    EgoCam *parent;
-    u16 count;
-    u8 b1A;
-    u8 b1B;
-    u32 pad1C;
-    u8 vec20[0x48];
-    float f68;
-    float f6C;
-    u8 pad70[0x0C];
-    u32 w7C;
-    u8 pad80[0x0C];
-    u32 w8C;
-    u8 pad90[0x0C];
-    u16 h9C;
-    u8 pad9E[0x2E];
-    float fCC;
-    u8 padD0[0x1C];
-    float fEC;
-    u8 padF0[0x38];
-    u32 w128;
-    u32 w12C;
-    u32 w130;
-    s32 p134;
-    u8 b138;
-    u8 b139;
-    u8 b13A;
-    u8 b13B;
-};
-
-typedef struct {
-    EgoCam *node;
-    EgoCam *parent;
-    float f08;
-} Arg1168;
-
-extern EgoClass g_vtable_1168; /* EgoCam */
-extern int MsEffectCameraGet(int, int, int);
+extern EgoClass g_ego_cam_class; /* EgoCam */
+extern int MsEffectCameraGet(int, u32, int);
 extern void MsBattleSpecialCameraPause(int);
 extern int MsCameraResetMove(s32, int);
 
-void EgoCam_start_depth_ramp(Arg10D8 *a)
+void EgoCam_start_depth_ramp(CameraRange *args)
 {
-    u8 *obj = a->obj;
-    if (a->u0C < 2) {
-        float cur = *(float *)(obj + 0x68);
-        float f04;
-        *(float *)(obj + 0xEC) = 1.0f;
-        *(float *)(obj + 0xFC) = a->f08;
-        f04 = a->f04;
-        *(float *)(obj + 0xCC) = f04;
-        *(float *)(obj + 0xDC) = cur - f04;
-        *(u16 *)(obj + 0x9C) = (u16)a->u0C;
+    EgoCam *cam = args->object;
+    if (args->mode < 2) {
+        cam->rampLeft.w = 1.0f;
+        cam->rampRate.w = args->rate;
+        cam->rampEnd.w = args->distance;
+        cam->rampDelta.w = cam->depth - cam->rampEnd.w;
+        cam->depthMode = args->mode;
     }
 }
 
-void EgoCam_set_flag(Arg1120_09641_d6a8 *a)
+void EgoCam_set_flag(CameraFlag *args)
 {
-    u8 *obj = a->obj;
-    if (a->set != 0) {
-        *(u32 *)(obj + 0x130) |= (1 << a->shift);
+    EgoCam *cam = args->object;
+    if (args->set != 0) {
+        cam->flags |= (1 << args->shift);
     } else {
-        *(u32 *)(obj + 0x130) &= ~(1 << a->shift);
+        cam->flags &= ~(1 << args->shift);
     }
 }
 
-int EgoCam_init(Arg1168 *a)
+int EgoCam_init(CameraInit *args)
 {
-    EgoCam *n = a->node;
-    EgoCam *p = a->parent;
-    u8 *v;
-    float f;
+    EgoCam *cam = args->object;
+    EgoNode *parent = args->parent;
 
-    n->klass = &g_vtable_1168;
-    n->b1A = 0xFF;
-    n->head = n;
-    n->tail = n;
-    n->parent = p;
-    n->b1B = 0;
-    if (p != 0) {
-        n->prev = p;
-        n->next = p->head;
-        if (p->head == p) {
-            p->tail = n;
+    cam->node.klass = &g_ego_cam_class;
+    cam->node.mark = 0xFF;
+    cam->node.last = &cam->node;
+    cam->node.first = &cam->node;
+    cam->node.parent = parent;
+    cam->node.b1B = 0;
+    if (parent != 0) {
+        cam->node.next = parent;
+        cam->node.prev = parent->last;
+        if (parent->last == parent) {
+            parent->first = &cam->node;
         } else {
-            p->head->prev = n;
+            parent->last->next = &cam->node;
         }
-        p->head = n;
-        p->count++;
+        parent->last = &cam->node;
+        parent->count++;
     }
 
-    v = n->vec20;
-    OVL_CAMERA_RESET(v);
+    OVL_CAMERA_RESET(&cam->eye);
 
-    n->w12C = 0;
-    n->w128 = 0;
-    n->w130 = 0;
-    n->w8C = 0;
-    n->w7C = 0;
-    n->b13B = 0;
-    n->h9C = 0;
-    n->p134 = MsEffectCameraGet(1, 0, 7);
-    n->f6C = MsCameraGetScrDpt();
-    f = a->f08;
-    n->f68 = f;
-    n->fEC = 0.0f;
-    n->fCC = f;
+    cam->targetSource = 0;
+    cam->eyeSource = 0;
+    cam->flags = 0;
+    cam->baseRoll = 0;
+    cam->roll = 0;
+    cam->offsetMode = 0;
+    cam->depthMode = 0;
+    cam->id = MsEffectCameraGet(1, 0, 7);
+    cam->originalDepth = MsCameraGetScrDpt();
+    cam->rampEnd.w = cam->depth = args->distance;
+    cam->rampLeft.w = 0.0f;
     MsBattleSpecialCameraPause(1);
-    MsCameraResetMove(n->p134, 0);
-    return MsCameraResetMove(n->p134, 1);
+    MsCameraResetMove(cam->id, 0);
+    return MsCameraResetMove(cam->id, 1);
 }

@@ -1,30 +1,17 @@
-#include "ffx/particle_step.h"
-/* Battle-effect overlay 09419: byte-exact C helpers and callbacks. */
-#include "particle_runtime.h"
-#include "ovl_globals.h"
+/* Event scene 09419 (Geosgano, the way out): one step and the end of the shock, "s1_shock" in the log texts. */
+#include "looping_particle.h"
+#include "p8_api.h"
 
-extern HeapMgr D_01B007E8;
-extern int D_01B01058;
-extern char D_01B041E0[];
+extern int g_effect_frame;
+extern char g_msg_s1_shock_close[];
 
-
-void sceVu0MulMatrix(void *a, void *b, void *c);
-
-int func_01B03408(char *fmt, ...);
-
-int geosgano_escape_shock_update(Slot80 *p)
+int geosgano_escape_shock_update(Slot80 *part)
 {
-    pppSetMatrix(p);
-    sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
-    sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B007E8;
-    return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
+    return RunPart(part);
 }
 
-int geosgano_escape_shock_close(Slot80 *p)
+int geosgano_escape_shock_close(Slot80 *part)
 {
-    func_01B03408(D_01B041E0, D_01B01058);
-    g_PppCurrentHeapMgr = &D_01B007E8;
-    _pppAllFreePObject(p);
-    return 1;
+    effect_debug_log(g_msg_s1_shock_close, g_effect_frame);
+    return FreePart(part);
 }

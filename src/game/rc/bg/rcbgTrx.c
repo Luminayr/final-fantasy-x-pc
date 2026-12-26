@@ -1,19 +1,24 @@
 /* tu_158 0x199e00-0x19a1a0: medium; rcbgTrx (config/tu_map.tsv) */
+/* Pictures of the pre-rendered background that have several frames in main memory (RcbgTrx): create, free, set the GS
+ * transfer registers and allocate the frames, in 8-bit or 32-bit pixels. The background layers use them for their
+ * picture cells and palettes; the sending is in rcbgTrxTex.c. In front stands a query for the alpha of one pixel of a
+ * layer, which nothing calls. */
 #include "common.h"
+#include "ffx/gs_psm.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
 #include "ffx/rc_bg_ext.h"
 #include "ffx/field_particle.h"
 #include "ffx/yi_snd_req.h"
 
-u8 *rcbgSceneGetLayerPixelsStub(W3Pool *p, int idx, int *w, int *h)
+u8 *rcbgSceneGetLayerPixelsStub(RcbgScene *p, int idx, int *w, int *h)
 {
     return 0;
 }
 
-int rcbgSceneGetLayerAlpha(W3Pool *p, int idx, int x, int y)
+int rcbgSceneGetLayerAlpha(RcbgScene *p, int idx, int x, int y)
 {
-    W3Voice *v = &p->voices[idx];
+    RcbgLayer *v = &p->layers[idx];
     int dx;
     int dy;
     int size[2];
@@ -36,22 +41,22 @@ int rcbgSceneGetLayerAlpha(W3Pool *p, int idx, int x, int y)
     return pal[pix[dx + v->i24 + (dy + v->i28) * size[0]] * 4 + 3];
 }
 
-W3Img *rcbgTrxNew(void) {
-    W3Img *p = _rcAlloc(sizeof(W3Img), g_RcbgTrxSrcFileName, 0x1C);
+RcbgTrx *rcbgTrxNew(void) {
+    RcbgTrx *p = _rcAlloc(sizeof(RcbgTrx), g_RcbgTrxSrcFileName, 0x1C);
 
     rcbgTrxInit(p);
     return p;
 }
 
-void rcbgTrxDelete(W3Item *item)
+void rcbgTrxDelete(RcbgObject *item)
 {
-    W3Img *img = (W3Img *)item;
+    RcbgTrx *img = (RcbgTrx *)item;
 
     rcbgTrxFini(img);
     _rcFree(img);
 }
 
-void rcbgTrxInit(W3Img *o) {
+void rcbgTrxInit(RcbgTrx *o) {
     o->item.id = 0x20002;
     o->item.dtor = rcbgTrxDelete;
     o->item.update = 0;
@@ -66,7 +71,7 @@ void rcbgTrxInit(W3Img *o) {
     o->pendingFrame = -1;
 }
 
-void rcbgTrxFini(W3Img *img)
+void rcbgTrxFini(RcbgTrx *img)
 {
     if (img->flags & 1) {
         if (img->buf != 0) {
@@ -86,7 +91,7 @@ void rcbgTrxSetRegs(p, a, b, c, d, e, f, g)
     void *p;
     short a, b, c, d, e, f, g;
 {
-    W3Img *img = p;
+    RcbgTrx *img = p;
 
     img->bitbltbuf = (s64)a << 32 | (s64)b << 48 | (s64)c << 56;
     img->trxpos = (s64)d << 32 | (s64)e << 48;
@@ -95,14 +100,14 @@ void rcbgTrxSetRegs(p, a, b, c, d, e, f, g)
 
 void rcbgTrxAllocEntries(void *p, short kind, short w, short h, int n)
 {
-    W3Img *img = p;
+    RcbgTrx *img = p;
 
     img->frameCount = n;
     switch (kind) {
-    case 0x13:
+    case SCE_GS_PSMT8:
         img->stride = w * h + 0x10;
         break;
-    case 0:
+    case SCE_GS_PSMCT32:
         img->stride = w * h * 4 + 0x10;
         break;
     }

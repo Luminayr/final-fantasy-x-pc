@@ -2,8 +2,7 @@
 #define FFX_DEBUG_GIF_PACKET_H
 
 #include "common.h"
-
-typedef unsigned long long u64;
+#include "ffx/int64.h"
 
 typedef struct DbgPkt {
     u_long128 dma;

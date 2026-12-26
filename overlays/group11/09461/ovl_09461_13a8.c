@@ -1,53 +1,54 @@
+/* Effect 09461 (Stone Breath): the pool for the particles of the breath: clouds, smoke and drops. The first function
+ * sets it up and starts the task that draws them. The second takes the next free one, searching the pool as a ring, and
+ * returns 0 if all are in use. */
 #include "impact_particle.h"
 #include "externs.h"
-extern ScaledImpactParticle *D_01B06D68;
-extern s32 D_01B06D6C;
+#include "p8_api.h"
+extern ScaledBreathParticle *g_scaled_breath_particle_pool;
+extern s32 g_scaled_breath_particle_next_index;
 extern void stone_breath_particles_draw_task(P8Task *);
 
-extern P8Task *effect_task_alloc(P8TaskFn);
-extern void effect_task_enqueue(P8Task *);
-
-P8Task *scaled_impact_particle_pool_init(ScaledImpactParticle *a0, s32 a1)
+P8Task *scaled_breath_particle_pool_init(ScaledBreathParticle *particle, s32 count)
 {
     s32 i;
-    P8Task *s0;
+    P8Task *task;
 
-    D_01B06D68 = a0;
-    for (i = 0; i < a1; i++) {
-        a0->active = 0;
-        a0++;
+    g_scaled_breath_particle_pool = particle;
+    for (i = 0; i < count; i++) {
+        particle->active = 0;
+        particle++;
     }
-    D_01B06D6C = 0;
-    D_01B06D70 = a1;
-    D_01B06D74 = 0;
-    s0 = effect_task_alloc(&stone_breath_particles_draw_task);
-    effect_task_enqueue(s0);
-    return s0;
+    g_scaled_breath_particle_next_index = 0;
+    g_scaled_breath_particle_pool_size = count;
+    g_scaled_breath_particle_active_count = 0;
+    task = effect_task_alloc(&stone_breath_particles_draw_task);
+    effect_task_enqueue(task);
+    return task;
 }
 
-ScaledImpactParticle *scaled_impact_particle_pool_alloc(void)
+ScaledBreathParticle *scaled_breath_particle_pool_alloc(void)
 {
     s32 i;
-    s32 idx;
-    ScaledImpactParticle *e;
+    s32 index;
+    ScaledBreathParticle *particle;
 
-    idx = D_01B06D6C;
-    for (i = 0; i < D_01B06D70; i++) {
-        e = &D_01B06D68[idx];
-        idx++;
-        if (idx >= D_01B06D70) {
-            idx = 0;
+    index = g_scaled_breath_particle_next_index;
+    for (i = 0; i < g_scaled_breath_particle_pool_size; i++) {
+        particle = &g_scaled_breath_particle_pool[index];
+        index++;
+        if (index >= g_scaled_breath_particle_pool_size) {
+            index = 0;
         }
-        if (e->active == 0) {
-            e->motion.startColor.packed = 0x80808080;
-            e->motion.endColor.packed = 0x80808080;
-            e->endScale = 1.0f;
-            e->active = 1;
-            e->stopOnLastFrame = 0;
-            e->colorFrame = 0;
-            e->scaleDuration = 0;
-            D_01B06D6C = idx;
-            return e;
+        if (particle->active == 0) {
+            particle->motion.startColor.packed = 0x80808080;
+            particle->motion.endColor.packed = 0x80808080;
+            particle->endScale = 1.0f;
+            particle->active = 1;
+            particle->stopOnLastFrame = 0;
+            particle->colorFrame = 0;
+            particle->scaleDuration = 0;
+            g_scaled_breath_particle_next_index = index;
+            return particle;
         }
     }
     return 0;

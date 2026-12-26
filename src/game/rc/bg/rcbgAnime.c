@@ -1,4 +1,6 @@
 /* tu_147 0x190e38-0x190f20: medium; rcbgAnime (config/tu_map.tsv) */
+/* Frame list of the animation of a background layer: set up at normal speed, free, and change the number of frames,
+ * with new frames cleared. rcbgLoad.c fills the list from the map data; the animation is stepped in rcbgDebug.c. */
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
@@ -7,7 +9,7 @@
 #include "ffx/yi_snd_req.h"
 
 void rcbgAnimeInit(R2Anim *a) {
-    func_002EF0D0(a, 0, sizeof(R2Anim));
+    memset(a, 0, sizeof(R2Anim));
     a->speed = 0x100;
 }
 
@@ -23,7 +25,7 @@ void rcbgAnimeSetDataCnt(R2Anim *a, int n) {
     if (a->n < n) {
         int size = (n - a->n) * 4;
 
-        func_002EF0D0(a->frames + a->n, 0, size);
+        memset(a->frames + a->n, 0, size);
     }
     a->n = n;
 }

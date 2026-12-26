@@ -1,19 +1,19 @@
 #ifndef OVL_09190_EXTERNS_H
 #define OVL_09190_EXTERNS_H
 
+#include "ego_objects.h"
+#include "ego_ofs_vec.h"
+
 /* Shared extern declarations for overlay container 09190. */
-extern int D_01B006B8;
-extern unsigned char D_01B006C8;
-extern unsigned char D_01B00840[];
-extern unsigned char D_01B00870[];
-extern unsigned char D_01B00A98[];
-extern unsigned char D_01B01020[];
-extern unsigned char D_01B01180[];
-extern unsigned char D_01B0E280[];
-extern void *D_01B0E2AC;
-extern void func_01B08510(void *);
-extern void func_01B09D68(void *);
-extern void func_01B0BEC8(void *);
-extern void EgoListItm_unlink(void *);
+extern int g_effect_id;
+extern unsigned char g_target_ids;
+extern EgoIVec g_root_rot;
+extern EgoStdMat g_root_mat;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern EgoOfsVec g_bolt_origin_pos;
+extern EgoVec g_target_pos;
+extern struct HeapMgr g_particle_heap_mgr;
+extern EgoPartRes *g_particle_cfg;
 
 #endif /* OVL_09190_EXTERNS_H */
