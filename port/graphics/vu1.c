@@ -951,6 +951,10 @@ static void checkProjection(u32 pc, const F4 *input)
 {
     const u32 top = vu1State.top;
     const I4 *words = (const I4 *)input;
+
+    if (top + 10 > 1024) {
+        ffxFatal("map top %u outside memory", top);
+    }
     u32 count = words[top][0] & 0xFFFF, animation = words[top + 1][0] & 0xFFFF;
     u32 start = top + (words[top][1] & 0xFFFF), output = top + (words[top][2] & 0xFFFF) + 6;
     u32 streams = animation == 1 || animation == 3 || animation == 4 ? 4 : 3;
@@ -962,7 +966,7 @@ static void checkProjection(u32 pc, const F4 *input)
     }
     const MapMesh mesh = { count, animation, input + start, input + start + count * 3, input + start + count * 6 };
     const MapPass pass = { input[1], input[2], input[3], input[5], input[6], input[7], words[4][0] & 0xFFFF,
-                           environment, !environment && (words[5][1] & 0xFFFF) };
+                           environment, !environment && (words[5][1] & 0xFFFF), input[0], input + 8 };
     const MapVertex *expected = (const MapVertex *)(vu1Memory + output * 16);
 
     mapProject(&s_Matrices, &pass, &mesh, vertices);
@@ -976,6 +980,46 @@ static void checkProjection(u32 pc, const F4 *input)
             }
         }
     }
+    const u32 *base = (const u32 *)(vu1Memory + (output - 6) * 16);
+    const u32 *last = base + 20;
+    u32 tag = output + count * 9;
+    if (memcmp(base, input + top + 2, 80) || memcmp(last + 1, (const u32 *)(input + top + 8) + 1, 12)) {
+        ffxFatal("map state differs at %u", pc);
+    }
+    for (u32 first = 0; first < count * 3 && (words[5][0] & 0xFFFF); first += 3) {
+        MapVertex polygon[MAP_POLYGON];
+        int culled = 0, n = mapClip(&s_Matrices, &pass, &mesh, first, vertices + first, polygon, &culled);
+
+        if (!n) {
+            continue;
+        }
+        if (n < 0 || tag + 1 + 3 * n > 1024) {
+            ffxFatal("map clip overflow at %u", pc);
+        }
+        const u32 *header = (const u32 *)(vu1Memory + tag * 16);
+        const u32 *tagData = (const u32 *)(input + top + 9);
+        if ((last[0] & 0x8000) || (header[0] & 0x7FFF) != (u32)n || header[1] != tagData[1] ||
+            header[2] != (culled ? 4095u : tagData[2]) || header[3] != tagData[3]) {
+            ffxFatal("map clip at %u triangle %u tag %u: expected %u/%x got %d/%d last %x",
+                     pc, first / 3, tag, header[0] & 0x7FFF, header[2], n, culled, last[0]);
+        }
+        for (int i = 0; i < n; i++) {
+            const u32 *a = header + 4 + 12 * i, *b = (const u32 *)(polygon + i);
+            for (int k = 0; k < 12; k++) {
+                if (k != 3 && a[k] != b[k]) {
+                    ffxFatal("clipped vertex at %u (mode %u), triangle %u vertex %d word %d: expected %08X, got %08X",
+                             pc, animation, first / 3, i, k, a[k], b[k]);
+                }
+            }
+        }
+        last = header;
+        tag += 1 + 3 * n;
+        vu1Stats.clipped++;
+    }
+    if ((last[0] & 0x8000) == 0) {
+        ffxFatal("map clip packet at %u ends early, last %x", pc, last[0]);
+    }
+    vu1Stats.triangles += count;
 }
 
 static void checkRun(void)

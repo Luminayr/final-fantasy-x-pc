@@ -18,6 +18,8 @@ typedef struct MapPass {
     F4 centre, scale, fog, animation, tint, bias;
     u32 cull;
     int environment, adjustColour;
+    F4 bounds;
+    const F4 *projection;
 } MapPass;
 
 typedef struct MapVertex {
@@ -26,5 +28,9 @@ typedef struct MapVertex {
 } MapVertex;
 
 void mapProject(const MapMatrices *matrices, const MapPass *pass, const MapMesh *mesh, MapVertex *out);
+
+enum { MAP_POLYGON = 8 }; /* A triangle clipped by five planes */
+int mapClip(const MapMatrices *matrices, const MapPass *pass, const MapMesh *mesh, u32 first,
+            const MapVertex *triangle, MapVertex *out, int *culled);
 
 #endif

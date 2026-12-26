@@ -305,6 +305,7 @@ void ffxRendererReport(void)
             }
         }
         if (ffxOptions.vu1 == VU1_CHECK) {
+            fprintf(stderr, "ffx: checked %llu map triangles and %llu clipped polygons\n", vu1Stats.triangles, vu1Stats.clipped);
             fprintf(stderr, "ffx: %llu VU1 programs differ between blocks and steps\n", vu1Stats.different);
         }
     }
