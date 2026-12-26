@@ -289,6 +289,11 @@ int main(void)
         CHECK(b && b->serial > serial && b->source.group == 30 && b->source.file == (int)i);
     }
     CHECK(!textureBound(&state));
+    const Texture *tile = textureTile(97, PSMT8);
+    CHECK(tile && tile->source.group == 28 && tile->source.file == 20 && tile->source.offset == 16);
+    for (u32 i = 0; i < 8192; i++) {
+        CHECK(tile->pixels[i] == 42);
+    }
     serial = b->serial;
     textureClear();
     b = textureImage(pixels, 128, 64, PSMT8, 2, 8192);

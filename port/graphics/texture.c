@@ -78,6 +78,18 @@ int textureReadWord(u32 address, const u64 *targets, u32 *value)
     return 1;
 }
 
+static Patch *newPatch(u32 block)
+{
+    Patch *patch = calloc(1, sizeof(*patch));
+
+    if (!patch) {
+        ffxFatal("no memory for texture patch");
+    }
+    patch->low = patch->high = s_Blocks[block].source;
+    s_Patches[block] = patch;
+    return patch;
+}
+
 void texturePatch(u32 block, const u32 *words, const u32 *mask, FfxFileSource source)
 {
     Patch *patch = s_Patches[block];
@@ -86,18 +98,13 @@ void texturePatch(u32 block, const u32 *words, const u32 *mask, FfxFileSource so
     if (!patch) {
         const u32 *old = blockPixels(block);
 
-        patch = calloc(1, sizeof(*patch));
-        if (!patch) {
-            ffxFatal("no memory for texture patch");
-        }
+        patch = newPatch(block);
         if (!old && s_Blocks[block].image) {
             s_Unavailable[block] = ~0u;
         }
         if (old && mask) {
             memcpy(patch->words, old, sizeof(patch->words));
         }
-        patch->low = patch->high = s_Blocks[block].source;
-        s_Patches[block] = patch;
     }
     if (!mask) {
         memcpy(patch->words, words, sizeof(patch->words));
@@ -277,6 +284,17 @@ static void evict(void)
             textureRestorePage(page);
         }
     }
+    /* A binding outlives the cache slot. Preserve just its surviving
+     * blocks, including the high byte above a drawn 24-bit target. */
+    for (u32 block = 0; block < GS_BLOCKS; block++) {
+        if (s_Blocks[block].serial == old->serial) {
+            const u32 *pixels = blockPixels(block);
+            Patch *patch = newPatch(block);
+
+            memcpy(patch->words, pixels, sizeof(patch->words));
+            textureOverwrite(block);
+        }
+    }
     free(old->pixels);
     old->serial = 0;
     s_Bytes -= old->bytes * 2;
@@ -437,6 +455,8 @@ void textureBind(const Texture *image, u32 base, const u8 *data)
                 ffxFileSource(data + at, 1, &source);
             }
             s_Blocks[base + i].source = source;
+        } else {
+            s_Blocks[base + i].source = s_Blocks[base + i - i % 32].source;
         }
     }
 }
