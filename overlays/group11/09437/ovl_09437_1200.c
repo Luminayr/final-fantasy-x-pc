@@ -28,7 +28,7 @@ void effect_framebuffer_restore(void) {
 
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000002;
     p++;
@@ -44,7 +44,7 @@ void effect_framebuffer_restore(void) {
     sceDmaSend(ch, (void *)0xF0000000U);
     func_002DA610(0, 0);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000005;
     p++;
@@ -72,7 +72,7 @@ void effect_framebuffer_restore(void) {
     sceDmaSend(ch, (void *)0xF0000000U);
     func_002DA610(0, 0);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000007;
     p++;

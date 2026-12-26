@@ -221,7 +221,7 @@ void op_clut_dma_upload(u8 *addr, int n_, int tbp_, int flag)
             volatile u32 *r; /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
             u32 v;
         wait:
-            r = (volatile u32 *)0x1000A000; /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
+            r = (volatile u32 *)EE_ADDR(0x1000A000); /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
             v = *r;
             v &= 0x100;
             MIPS_NOP();
@@ -262,7 +262,7 @@ void op_oef2_texture_load(Oef2Texture *t, int flag)
 
     if (t->data == 0) {
         /* debug register dump to the scratchpad (one instruction per macro) */
-        u32 *dump = (u32 *)0x70003F00;
+        u32 *dump = (u32 *)EE_ADDR(0x70003F00);
         MIPS_DUMP_GPRS(dump);
         DebugPrintf(g_OpOef2TextureLoadErrMsg);
         op_dump_words_32(&g_OpOef2TexClutOvlSet, g_OpTexcuevDumpLabel);

@@ -183,7 +183,7 @@ int billboard_event_update(void)
         return 0;
     }
     {
-        u8 *base = (u8 *)0x01B00000;
+        u8 *base = (u8 *)EE_ADDR(0x01B00000);
         *(volatile int *)(base + 0x510) = TkGetControlerHist(0, 0, 0);
     }
     g_PppCurrentHeapMgr = &D_01B00408;

@@ -64,12 +64,12 @@ typedef struct DmaRegisterMap {
 #define DMA_SET_NORMAL_MODE(channel) (((DmaChannelRegs *)(channel))->chcr.bytes[0] &= 0xF3)
 
 /* The ABM and particle renderers load individual register addresses. */
-#define DMA_GIF_MADR (*(volatile u32 *)0x1000A010) /* volatile: DMA D2_MADR (GIF) (HW MMIO) */
-#define DMA_GIF_QWC (*(volatile u32 *)0x1000A020) /* volatile: DMA D2_QWC (GIF) (HW MMIO) */
-#define DMA_STATUS (*(volatile u32 *)0x1000E010) /* volatile: DMA D_STAT (HW MMIO) */
+#define DMA_GIF_MADR (*(volatile u32 *)EE_ADDR(0x1000A010)) /* volatile: DMA D2_MADR (GIF) (HW MMIO) */
+#define DMA_GIF_QWC (*(volatile u32 *)EE_ADDR(0x1000A020)) /* volatile: DMA D2_QWC (GIF) (HW MMIO) */
+#define DMA_STATUS (*(volatile u32 *)EE_ADDR(0x1000E010)) /* volatile: DMA D_STAT (HW MMIO) */
 #define DMA_GIF_COMPLETE 4U
-#define DMA_GIF_CHANNEL ((DmaChannel *)0x1000A000)
-#define DMA_FROM_SPR_CHANNEL ((DmaChannel *)0x1000D000) /* scratchpad to memory; sadr is the scratchpad address */
+#define DMA_GIF_CHANNEL ((DmaChannel *)EE_ADDR(0x1000A000))
+#define DMA_FROM_SPR_CHANNEL ((DmaChannel *)EE_ADDR(0x1000D000)) /* scratchpad to memory; sadr is the scratchpad address */
 extern DmaChannel *g_OpDmaGif; /* GIF channel cached by the effect renderer */
 
 DmaChannel *sceDmaGetChan(int id);

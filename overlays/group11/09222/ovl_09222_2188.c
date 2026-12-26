@@ -80,7 +80,7 @@ void seed_cannon_shot_start(u8 *s1)
         float *a2p;
         f20 = 1.0f;
         f0 = -7.5f;
-        ha1 = (u8 *)0x01B00000;
+        ha1 = (u8 *)EE_ADDR(0x01B00000);
         f1 = -10.0f;
         a0p = s1 + 0x120;
         u.v0[3] = f20;
@@ -107,7 +107,7 @@ void seed_cannon_shot_start(u8 *s1)
         u.s20.u20.p[0] = p160;
         r_5_1 = s1 + 0x3B0;
         *(float *)(s1 + 0x150) = f20;
-        r_3_1 = (u8 *)0x01B00000;
+        r_3_1 = (u8 *)EE_ADDR(0x01B00000);
         effect = r_5_1;
         v0 = &u.s20.u20;
         *(float *)(s1 + 0x154) = f20;
@@ -115,7 +115,7 @@ void seed_cannon_shot_start(u8 *s1)
         f0 = 0.6f;
         v1 = r_3_1 + 0x0880;
         p550 = r_5_1;
-        hs2 = (u8 *)0x01B00000;
+        hs2 = (u8 *)EE_ADDR(0x01B00000);
         *(float *)(s1 + 0x158) = f20;
         r_5_1 = s1 + 0x2B0;
         *(float *)(s1 + 0x15C) = f0;
@@ -163,7 +163,7 @@ void seed_cannon_shot_start(u8 *s1)
         float f0 = 0.002f;
         u8 *hv1;
         Param *a0m;
-        hv1 = (u8 *)0x01B00000;
+        hv1 = (u8 *)EE_ADDR(0x01B00000);
         *(float *)(s1 + 0x348) = f20;
         r_3_1 = hv1 + 0x07F8;
         *(float *)(s1 + 0x340) = f20;
@@ -193,7 +193,7 @@ void seed_cannon_shot_start(u8 *s1)
         Param *a0m;
         v0c = 0x2000;
         v1c = 0x1000;
-        r_5_1 = (u8 *)0x01B00000;
+        r_5_1 = (u8 *)EE_ADDR(0x01B00000);
         u.s10.u10.p[0] = a0e;
         a1d = r_5_1 + 0x07F8;
         p->p[2] = d5d0;
@@ -237,7 +237,7 @@ void seed_cannon_shot_start(u8 *s1)
         void *a0p;
         s32 a1v;
         s32 a2v;
-        r_3_1 = (u8 *)0x01B00000;
+        r_3_1 = (u8 *)EE_ADDR(0x01B00000);
         a0p = *(void **)(r_3_1 + 0x0410);
         *(float *)(s1 + 0x530) = f0;
         a1v = 4;
@@ -260,7 +260,7 @@ void seed_cannon_shot_start(u8 *s1)
 
     {
         r_3_1 = p2b0;
-        r_2_1 = (u8 *)0x01B00000;
+        r_2_1 = (u8 *)EE_ADDR(0x01B00000);
         u.s10.u10.p[2] = s1;
         r_2_1 = r_2_1 + 0x1F00;
         u.s10.u10.p[0] = r_3_1;
@@ -281,8 +281,8 @@ void seed_cannon_shot_start(u8 *s1)
         void *v0p;
         Param *a0m;
         u8 *dde0_r;
-        r_5_1 = (u8 *)0x01B00000;
-        r_2_1 = (u8 *)0x01B00000;
+        r_5_1 = (u8 *)EE_ADDR(0x01B00000);
+        r_2_1 = (u8 *)EE_ADDR(0x01B00000);
         v1p = *(void **)(r_5_1 + 0x0410);
         v0p = r_2_1 + 0x0B20;
         p->p[2] = v0p;

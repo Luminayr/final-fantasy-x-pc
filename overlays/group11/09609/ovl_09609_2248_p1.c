@@ -308,7 +308,7 @@ void effect_gs_set_test_always(void) {
     func_002DA610(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000002;
     p++;
@@ -332,7 +332,7 @@ void effect_gs_restore_test(void) {
     func_002DA610(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000002;
     p++;

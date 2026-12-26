@@ -10,7 +10,7 @@
 int TkMn2IsLastAbilitySlotFree(SaveEquipment *equipment);
 
 #ifndef SYS_TBL
-#define SYS_TBL ((SysEntry *)0x1D57300)
+#define SYS_TBL ((SysEntry *)EE_ADDR(0x1D57300))
 #endif
 
 extern SgDBuffDc *g_TOMenuDBuffDc; /* draw environment from Sg_GetDBuffDC (TOInitMenuGraph) */

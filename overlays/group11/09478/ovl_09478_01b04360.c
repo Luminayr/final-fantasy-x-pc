@@ -60,17 +60,17 @@ void zanmato_draw_blade_reflection(int unused, Entry *entry, Matrix normalMatrix
     ch = sceDmaGetChan(2);
 
     /* Setup packet: ALPHA and the first texture. */
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000003;
-    p = (Qword *)0x70000010;
+    p = (Qword *)EE_ADDR(0x70000010);
     p->q = 0;
     p->d[0] = 0x1000000000008002ULL;
     p->d[1] = 14;
-    p = (Qword *)0x70000020;
+    p = (Qword *)EE_ADDR(0x70000020);
     p->d[0] = 0x0000008000000048ULL;
     p->d[1] = 0x42;
-    p = (Qword *)0x70000030;
+    p = (Qword *)EE_ADDR(0x70000030);
     p->d[0] = tex0;
     p->d[1] = 6;
     sceDmaSend(ch, (void *)0xF0000000U);
@@ -88,7 +88,7 @@ void zanmato_draw_blade_reflection(int unused, Entry *entry, Matrix normalMatrix
         row2 = model[2];
         origin = model[3];
         next = bank + 1;
-        p = (bank & 1) == 0 ? (Qword *)0x70000000 : (Qword *)0x70002000;
+        p = (bank & 1) == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
         p->q = 0;
         p->w[0] = 0x700001A4;
         p++;
@@ -130,8 +130,8 @@ void zanmato_draw_blade_reflection(int unused, Entry *entry, Matrix normalMatrix
     OVL_ZERO_VF21_LOAD_2(25, v, 16, scale);
     VU0_SET_GUARD_BAND(20);
 
-    pkt = (Qword *)0x70000000;
-    p = (Qword *)0x70000010;
+    pkt = (Qword *)EE_ADDR(0x70000000);
+    p = (Qword *)EE_ADDR(0x70000010);
     sub = entry->submesh;
     grp = (Group *)((u8 *)sub + sub->group_offset);
     vertices = (Vec *)((u8 *)sub + sub->vertex_offset);
@@ -194,7 +194,7 @@ void zanmato_draw_blade_reflection(int unused, Entry *entry, Matrix normalMatrix
                     sceDmaSend(ch, (void *)((uptr)pkt | 0x80000000U));
                     cnt = 0;
                     info ^= 1;
-                    p = info == 0 ? (Qword *)0x70000000 : (Qword *)0x70002000;
+                    p = info == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
                     pkt = p;
                     p->q = 0;
                     p->w[0] = 0x700001A4;
@@ -209,7 +209,7 @@ void zanmato_draw_blade_reflection(int unused, Entry *entry, Matrix normalMatrix
             func_002DA610(0, 0);
             sceDmaSend(ch, (void *)((uptr)pkt | 0x80000000U));
             info ^= 1;
-            p = info == 0 ? (Qword *)0x70000000 : (Qword *)0x70002000;
+            p = info == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
             pkt = p;
             p->q = 0;
             p->w[0] = 0x700001A4;

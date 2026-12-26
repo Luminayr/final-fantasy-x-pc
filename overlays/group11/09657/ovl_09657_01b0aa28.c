@@ -116,9 +116,9 @@ void thors_hammer_uw_camera_task(ControllerTask *a0)
             float f21;
             u8 *c_r2;
             {
-                u8 *v1 = (u8 *)0x01B00000;
+                u8 *v1 = (u8 *)EE_ADDR(0x01B00000);
                 void *arg0;
-                c_r2 = (u8 *)0x01B00000;
+                c_r2 = (u8 *)EE_ADDR(0x01B00000);
                 m = &frame.u.m0;
                 c_r2 = c_r2 + 0xD20;
                 r2_2_1.i = *(int *)(v1 + 0x908);
@@ -170,7 +170,7 @@ void thors_hammer_uw_camera_task(ControllerTask *a0)
                     CallMsg *m1;
                     r2_4_1 = D_01B07350_c;
                     r2_5_1 = D_01B07FB0_c;
-                    r2_3_1 = (u8 *)0x01B00000;
+                    r2_3_1 = (u8 *)EE_ADDR(0x01B00000);
                     frame.u.s.m1.p[3] = r2_4_1;
                     m1 = &frame.u.s.m1;
                     frame.u.s.m1.p[0] = r2_5_1;
@@ -271,7 +271,7 @@ void thors_hammer_uw_camera_task(ControllerTask *a0)
                 r2_3_1 = D_01B077A0_b;
                 frame.u.m0.p[3] = position;
                 tv0 = -0x2000;
-                r2_5_1 = (u8 *)0x01B10000;
+                r2_5_1 = (u8 *)EE_ADDR(0x01B10000);
                 m->p[5] = c_r3;
                 ((EgoIVec *)r2_3_1)->v.y = tv0;
                 r2_5_1 -= 0x7F00;
@@ -290,7 +290,7 @@ void thors_hammer_uw_camera_task(ControllerTask *a0)
             {
                 u8 *tv0;
                 frame.u.m0.p[0] = second;
-                tv0 = (u8 *)0x01B00000;
+                tv0 = (u8 *)EE_ADDR(0x01B00000);
                 m->p[1] = c_r2;
                 tv0 += 0x7FB0;
                 r2_4_1 = m;
@@ -385,7 +385,7 @@ void thors_hammer_uw_camera_task(ControllerTask *a0)
         }
         for (i = 0; i < frame.count; p++, i++) {
             int id = *p;
-            r2_5_1 = (u8 *)0x01B00000;
+            r2_5_1 = (u8 *)EE_ADDR(0x01B00000);
             if (id != *(int *)(r2_5_1 + 0x908)) {
                 n = group->count;
                 for (j = 0; j < n; j++) {

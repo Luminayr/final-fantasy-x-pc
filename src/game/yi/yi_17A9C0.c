@@ -1259,7 +1259,7 @@ void yiExecStoreImage(const GsStoreImage *packet, void *a1)
     u64 v20, v40;
     s32 psm, w, h;
 
-    u8 *csr = (u8 *)0x12001000;
+    u8 *csr = (u8 *)EE_ADDR(0x12001000);
 
     func_002DA610(0, 0);
     *csr &= 0xFD;
@@ -1274,10 +1274,10 @@ void yiExecStoreImage(const GsStoreImage *packet, void *a1)
     FlushCache(0);
     sceDmaSendN(ch, p, 6);
 wait_finish:
-    if (((*(u8 *)0x12001000 >> 1) & 1) == 0) {
+    if (((*(u8 *)EE_ADDR(0x12001000) >> 1) & 1) == 0) {
         goto wait_finish; /* DEBT(GOTO): preserve ee-gcc CFG */
     }
-    ((YiOff1 *)0x1200103F)->x = *(u8 *)0x12001040 | 1;
+    ((YiOff1 *)EE_ADDR(0x1200103F))->x = *(u8 *)EE_ADDR(0x12001040) | 1;
     size = (s32)packet->gif.trxreg.size.height * (s32)packet->gif.trxreg.size.width;
     psm = (s32)packet->gif.bitbltbuf.source.format;
     switch (psm) {
@@ -1304,7 +1304,7 @@ wait_finish:
     FlushCache(0);
     sceDmaRecvN(ch, a1, size);
     sceDmaSync(ch, 0, 0x100);
-    ((YiOff1 *)0x1200103F)->x = *(u8 *)0x12001040 & 0xFE;
+    ((YiOff1 *)EE_ADDR(0x1200103F))->x = *(u8 *)EE_ADDR(0x12001040) & 0xFE;
     p = g_YiGsReadbackPacket;
     p[0] = 0x8001;
     p[1] = 0x10000000;

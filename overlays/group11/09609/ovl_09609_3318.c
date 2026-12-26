@@ -35,7 +35,7 @@ void reels_slot_draw_reel(Reel3318 *r, s32 x, s32 y) {
     func_002DA610(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     x0 = x;
     x1 = x + 0x37;
     y0 = y;
@@ -103,7 +103,7 @@ void reels_slot_draw_reel(Reel3318 *r, s32 x, s32 y) {
     func_002DA610(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000002;
     p++;

@@ -1276,7 +1276,7 @@ int TOSwapInternationalEnvExecMenu(void)
         *st = 2;
         break;
     case 2:
-        TODVDFileStartRead(g_TOSwapEnvMenuLanguage, 0xD, (void *)0x1D3EB00);
+        TODVDFileStartRead(g_TOSwapEnvMenuLanguage, 0xD, (void *)EE_ADDR(0x1D3EB00));
         *st = 3;
         break;
     case 3:

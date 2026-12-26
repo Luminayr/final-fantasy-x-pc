@@ -1380,7 +1380,7 @@ u16 *opu_mdmap(ScriptThread *th, u16 *pc)
         op_rt_m(th->m80, th->m80, sub->params[0].xyz, sub->pos);
         op_mul_m(th->m80, opus_local_get(th, sub), th->m80);
         op_mul_m(th->mC0, th->m2C0, th->m80);
-        op_md_draw_map_test((OmdH *)0x6800000, th->mC0, (void *)0x1F00000);
+        op_md_draw_map_test((OmdH *)EE_ADDR(0x6800000), th->mC0, (void *)EE_ADDR(0x1F00000));
         break;
     case 0x2000:
         break;
@@ -3118,7 +3118,7 @@ u16 *opu_mimic(ScriptThread *th, u16 *instruction)
                 func_002EA328(1);
             }
             DebugPrintf(g_OpuMdcMakeMallocFallbackMsg);
-            buf = (void *)0x01E80000;
+            buf = (void *)EE_ADDR(0x01E80000);
         }
         m->mdcBuf = buf;
         op_mdc_all_make_main(buf, chr, 2, 0, 0, th->pool.slots.workBuffer);

@@ -216,7 +216,7 @@ void self_destruct_motion_179_delay(W3Task *t)
 
 int rcef_ovl_init(int eff_id)
 {
-    rcefMainInit(&D_00313CB0, eff_id, D_01B00ED0, 0x01E80000, 0x00080000, (u8 *)0x01D80000, 1, D_01B00590, (struct HeapMgr *)D_01B00598);
+    rcefMainInit(&D_00313CB0, eff_id, D_01B00ED0, 0x01E80000, 0x00080000, (u8 *)EE_ADDR(0x01D80000), 1, D_01B00590, (struct HeapMgr *)D_01B00598);
     rcefMainCreateTask(&D_00313CB0, self_destruct_seq_wait_cue_idle);
     return 0;
 }

@@ -7,8 +7,8 @@
 #include "ffx/platform_sound_ext.h"
 
 /* VIF0 registers (0x10003800 block) */
-#define VIF0_FBRST (*(u32 *)0x10003810)
-#define VIF0_ERR (*(u32 *)0x10003820)
+#define VIF0_FBRST (*(u32 *)EE_ADDR(0x10003810))
+#define VIF0_ERR (*(u32 *)EE_ADDR(0x10003820))
 
 void SqsStraightStreamingDataSend(sptr a0, sptr a1, sptr a2, int a3);
 void SqsBattleStreamingDataSend(sptr a, sptr b);
@@ -50,10 +50,10 @@ extern R7Blk20 g_SceDmaEnv;
 
 
 /* DMAC registers: global enable (read) / write ports and SPR channels */
-#define DMAC_ENABLER (*(volatile u32 *)0x1000F520) /* volatile: DMA D_ENABLER (HW MMIO) */
-#define DMAC_ENABLEW (*(volatile u32 *)0x1000F590) /* volatile: DMA D_ENABLEW (HW MMIO) */
-#define D8_CHCR (*(volatile u32 *)0x1000B000) /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
-#define D9_CHCR (*(volatile u32 *)0x1000B400) /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
+#define DMAC_ENABLER (*(volatile u32 *)EE_ADDR(0x1000F520)) /* volatile: DMA D_ENABLER (HW MMIO) */
+#define DMAC_ENABLEW (*(volatile u32 *)EE_ADDR(0x1000F590)) /* volatile: DMA D_ENABLEW (HW MMIO) */
+#define D8_CHCR (*(volatile u32 *)EE_ADDR(0x1000B000)) /* volatile: DMA D3_CHCR (fromIPU) (HW MMIO) */
+#define D9_CHCR (*(volatile u32 *)EE_ADDR(0x1000B400)) /* volatile: DMA D4_CHCR (toIPU) (HW MMIO) */
 
 #define UNCACHED(p) ((void *)((u32)(p) | 0x20000000))
 

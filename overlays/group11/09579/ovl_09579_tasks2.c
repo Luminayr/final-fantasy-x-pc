@@ -13,7 +13,7 @@ void aqua_breath_task_end_seq(W3Task *t);
 
 int rcef_ovl_init(int eff_id)
 {
-    rcefMainInit(&D_00313CB0, eff_id, D_01B01C10, 0x01E40000, 0x000C0000, (u8 *)0x01D40000, 1, D_01B00540, (struct HeapMgr *)D_01B00548);
+    rcefMainInit(&D_00313CB0, eff_id, D_01B01C10, 0x01E40000, 0x000C0000, (u8 *)EE_ADDR(0x01D40000), 1, D_01B00540, (struct HeapMgr *)D_01B00548);
     rcefMainCreateTask(&D_00313CB0, aqua_breath_init_bone48_seq);
     return 0;
 }

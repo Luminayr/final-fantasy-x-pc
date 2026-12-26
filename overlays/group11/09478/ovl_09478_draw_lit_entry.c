@@ -56,7 +56,7 @@ void mesh_draw_lit_entry(P1Chr *chr, Entry *entry, Matrix model, Matrix normalMa
     Ch_TextureLoadClut(chr, -1);
 
     /* Setup packet: the TEX0 and ALPHA registers follow per group. */
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000003;
     p++;
@@ -67,7 +67,7 @@ void mesh_draw_lit_entry(P1Chr *chr, Entry *entry, Matrix model, Matrix normalMa
     /* Prefill both scratchpad banks with 20 triangle GIF tags. */
     for (; bank < 2; bank = next) {
         next = bank + 1;
-        p = (bank & 1) == 0 ? (Qword *)0x70000100 : (Qword *)0x70002100;
+        p = (bank & 1) == 0 ? (Qword *)EE_ADDR(0x70000100) : (Qword *)EE_ADDR(0x70002100);
         p->q = 0;
         p->w[0] = 0x700000C8;
         p++;
@@ -100,8 +100,8 @@ void mesh_draw_lit_entry(P1Chr *chr, Entry *entry, Matrix model, Matrix normalMa
     color[3] = 128.0f;
     VU0_LQC2(19, 0, color);
 
-    pkt = (Qword *)0x70000100;
-    p = (Qword *)0x70000110;
+    pkt = (Qword *)EE_ADDR(0x70000100);
+    p = (Qword *)EE_ADDR(0x70000110);
     sub = entry->submesh;
     grp = (Group *)((u8 *)sub + sub->group_offset);
     vertices = (Vec *)((u8 *)sub + sub->vertex_offset);
@@ -117,10 +117,10 @@ void mesh_draw_lit_entry(P1Chr *chr, Entry *entry, Matrix model, Matrix normalMa
     OVL_LOAD_ROWS3(9, 10, 11, transform);
     for (left = sub->faces; left > 0; left -= grp->count, grp = (Group *)tri) {
         {
-            Qword *q = (Qword *)0x70000020;
+            Qword *q = (Qword *)EE_ADDR(0x70000020);
             q->d[0] = ((u64)grp->tex0[1] << 32) | grp->tex0[0];
             q->d[1] = 6;
-            q = (Qword *)0x70000030;
+            q = (Qword *)EE_ADDR(0x70000030);
             q->d[0] = ((u64)grp->alpha[1] << 32) | grp->alpha[0];
             q->d[1] = 0x42;
         }
@@ -152,7 +152,7 @@ void mesh_draw_lit_entry(P1Chr *chr, Entry *entry, Matrix model, Matrix normalMa
                     sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
                     cnt = 0;
                     info ^= 1;
-                    p = info == 0 ? (Qword *)0x70000100 : (Qword *)0x70002100;
+                    p = info == 0 ? (Qword *)EE_ADDR(0x70000100) : (Qword *)EE_ADDR(0x70002100);
                     pkt = p;
                     p->q = 0;
                     p->w[0] = 0x700000C8;
@@ -167,7 +167,7 @@ void mesh_draw_lit_entry(P1Chr *chr, Entry *entry, Matrix model, Matrix normalMa
             func_002DA610(0, 0);
             sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
             info ^= 1;
-            p = info == 0 ? (Qword *)0x70000100 : (Qword *)0x70002100;
+            p = info == 0 ? (Qword *)EE_ADDR(0x70000100) : (Qword *)EE_ADDR(0x70002100);
             pkt = p;
             p->q = 0;
             p->w[0] = 0x700000C8;

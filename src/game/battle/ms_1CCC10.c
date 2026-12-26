@@ -107,11 +107,11 @@ int MsEffectRead(int chr_id, int eff_id)
                 chr->effectOverlay = 0;
             } else {
                 D_003172F0.f2108 = 1;
-                *(BattleEffectOverlay *volatile *)&chr->effectOverlay = (BattleEffectOverlay *)0x01B00000;
+                *(BattleEffectOverlay *volatile *)&chr->effectOverlay = (BattleEffectOverlay *)EE_ADDR(0x01B00000);
                 *(volatile s8 *)&chr->readPending = 1;
                 req.key = chr_id;
                 op_ovl_effect_init();
-                GetCD()->readFile(idx, (void *)0x01B00000, MsEffectReadDone, &req);
+                GetCD()->readFile(idx, (void *)EE_ADDR(0x01B00000), MsEffectReadDone, &req);
             }
         }
     } else {
@@ -873,11 +873,11 @@ int MsEventEffectRead(int a) {
         GetCD()->f10(0x11);
         a = MsEffectFileNumber(a, -1);
         if (GetCD()->f14(a) > 0) {
-            BattleEffectOverlay *addr = (BattleEffectOverlay *)0x01B00000;
+            BattleEffectOverlay *addr = (BattleEffectOverlay *)EE_ADDR(0x01B00000);
             D_00662618 = 1;
             g_MsEventEffectOverlay = addr;
             op_ovl_effect_init();
-            GetCD()->readFile(a, (void *)0x1B00000, MsEventEffectReadDone, 0);
+            GetCD()->readFile(a, (void *)EE_ADDR(0x1B00000), MsEventEffectReadDone, 0);
         }
     } else {
         MsBattleError(g_MsEffectReadErrMsg);

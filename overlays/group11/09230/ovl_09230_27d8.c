@@ -80,14 +80,14 @@ typedef struct
 extern s32 D_01B005F0;
 extern s32 D_01B005F4;
 extern s32 D_01B005F8;
-#define OVL_HI  ((u8 *) 0x01B00000)
-#define OVL_HI1 ((u8 *) 0x01B10000)
+#define OVL_HI  ((u8 *) EE_ADDR(0x01B00000))
+#define OVL_HI1 ((u8 *) EE_ADDR(0x01B10000))
 extern u8 D_01B00720[];
 extern u8 D_01B00750[];
 extern u8 D_01B00780[];
 extern u8 D_01B007B0[];
-extern u8 D_01B009F8_11[] __asm__(PORT_SYMBOL("D_01B009F8"));
-extern u8 D_01B106A0_11[] __asm__(PORT_SYMBOL("D_01B106A0"));
+extern u8 D_01B009F8_11[] __asm__(OVERLAY_SYMBOL("D_01B009F8"));
+extern u8 D_01B106A0_11[] __asm__(OVERLAY_SYMBOL("D_01B106A0"));
 extern u8 D_01B00A18[];
 extern u8 D_01B00A50[];
 extern u8 D_01B00A88[];
@@ -101,8 +101,8 @@ extern RotNode27D8 D_01B01290[2];
 extern Trans27D8 D_01B01390;
 extern Trans27D8 D_01B01780;
 extern u8 D_01B018E0[];
-extern u8 D_01B018E0_a[] __asm__(PORT_SYMBOL("D_01B018E0"));
-extern u8 D_01B018E0_b[] __asm__(PORT_SYMBOL("D_01B018E0"));
+extern u8 D_01B018E0_a[] __asm__(OVERLAY_SYMBOL("D_01B018E0"));
+extern u8 D_01B018E0_b[] __asm__(OVERLAY_SYMBOL("D_01B018E0"));
 extern Trans27D8 D_01B01A30;
 extern Inst27D8 D_01B01C40[2];
 extern Inst27D8 D_01B01E40;

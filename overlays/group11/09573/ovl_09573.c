@@ -263,7 +263,7 @@ void boss_death_chr_dissolve_fade_out(W3Task *t)
 
 int rcef_ovl_init(int eff_id)
 {
-    rcefMainInit(&D_00313CB0, eff_id, D_01B01150, 0x01E40000, 0x000C0000, (u8 *)0x01D40000, 1, D_01B00680, (struct HeapMgr *)D_01B00688);
+    rcefMainInit(&D_00313CB0, eff_id, D_01B01150, 0x01E40000, 0x000C0000, (u8 *)EE_ADDR(0x01D40000), 1, D_01B00680, (struct HeapMgr *)D_01B00688);
     rcefMainCreateTask(&D_00313CB0, boss_death_seq_init_wait_cue);
     return 0;
 }

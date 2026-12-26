@@ -15,20 +15,20 @@ void effect_gs_restore_test_zbuf(void)
 
     ch = sceDmaGetChan(2);
 
-    spad = (Qword *)0x70000000;
+    spad = (Qword *)EE_ADDR(0x70000000);
     spad->q = 0;
     spad->w[0] = 0x70000003;
 
-    spad = (Qword *)0x70000010;
+    spad = (Qword *)EE_ADDR(0x70000010);
     spad->q = 0;
     spad->d[0] = 0x2000000000008001UL;
     spad->d[1] = 0xEE;
 
-    spad = (Qword *)0x70000020;
+    spad = (Qword *)EE_ADDR(0x70000020);
     spad->d[0] = g_GsEnvInitPacket[12];
     spad->d[1] = 71;
 
-    spad = (Qword *)0x70000030;
+    spad = (Qword *)EE_ADDR(0x70000030);
     spad->d[0] = g_GsEnvInitPacket[6];
     spad->d[1] = 78;
 

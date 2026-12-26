@@ -17,7 +17,7 @@ extern void sceVu0MulMatrix(void *, void *, void *);
 extern void PROJECTION_MATRICES(Matrix *, Matrix *);
 extern void DEPTH_PARAMS(float *, void *);
 
-#define SETUP ((Word *)0x70000000)
+#define SETUP ((Word *)EE_ADDR(0x70000000))
 
 /* Project one vertex, writing its perspective-correct STQ and packed XYZF. */
 #define PROJECT_VERTEX(reg, index) { \
@@ -59,7 +59,7 @@ void DRAW_LIT_MESH(Mesh *mesh, Matrix *world, Vec *vertices, int alpha)
     setup->d[1] = 0xE;
     for (i = 0; i < 2; i++) {
         int slots;
-        setup = ((i & 1) == 0) ? (Word *)0x70000100 : (Word *)0x70002100;
+        setup = ((i & 1) == 0) ? (Word *)EE_ADDR(0x70000100) : (Word *)EE_ADDR(0x70002100);
         setup++;
         for (slots = 0; slots < 20; slots++) {
             setup->q = 0;
@@ -89,16 +89,16 @@ void DRAW_LIT_MESH(Mesh *mesh, Matrix *world, Vec *vertices, int alpha)
     stq[3] = 0.0f;
     OVL_LIT_MESH_SETUP(fog_params, &transform);
 
-    out = (Word *)0x70000100;
+    out = (Word *)EE_ADDR(0x70000100);
     out->q = 0;
     out->w[0] = 0x700000c8;
-    bank = (Word *)0x70000100;
-    out = (Word *)0x70000110;
+    bank = (Word *)EE_ADDR(0x70000100);
+    out = (Word *)EE_ADDR(0x70000110);
     side = 0;
     count = 0;
     remaining = mesh->triangles;
     if (remaining > 0) {
-        base_bank = (Word *)0x70000100;
+        base_bank = (Word *)EE_ADDR(0x70000100);
         full_tag = 0x700000c8;
         normal_ptr = normal;
         do {
@@ -158,7 +158,7 @@ void DRAW_LIT_MESH(Mesh *mesh, Matrix *world, Vec *vertices, int alpha)
                                 func_002DA610(0, 0);
                                 side ^= 1;
                                 sceDmaSend(channel, (void *)((uptr)bank | 0x80000000U));
-                                out = !side ? base_bank : (Word *)0x70002100;
+                                out = !side ? base_bank : (Word *)EE_ADDR(0x70002100);
                                 out->q = 0;
                                 bank = out;
                                 out->w[0] = full_tag;
@@ -176,7 +176,7 @@ void DRAW_LIT_MESH(Mesh *mesh, Matrix *world, Vec *vertices, int alpha)
                 bank->q = 0;
                 bank->w[0] = 0x70000000 | (count * 10);
                 side ^= 1;
-                out = !side ? base_bank : (Word *)0x70002100;
+                out = !side ? base_bank : (Word *)EE_ADDR(0x70002100);
                 func_002DA610(0, 0);
                 sceDmaSend(channel, (void *)((uptr)bank | 0x80000000U));
                 out->q = 0;

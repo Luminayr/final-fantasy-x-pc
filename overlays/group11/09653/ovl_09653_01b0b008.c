@@ -341,7 +341,7 @@ void thors_hammer_short_camera_task(ArgB008 *s0)
         float f1_0;
         float m40;
         {
-            u8 *base90c = (u8 *)0x01B00000;
+            u8 *base90c = (u8 *)EE_ADDR(0x01B00000);
 
             initCharacterNode(p70a0, &D_01B00D20, base90c, 0);
         }

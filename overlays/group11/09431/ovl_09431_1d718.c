@@ -21,7 +21,7 @@ extern void EgoListItm_unlink(void *);
 extern void func_01B2CCC8(void *);
 
 /* Group 11 effect overlays are loaded at this address. */
-#define EFFECT_OVERLAY_BASE ((u8 *)0x01B00000)
+#define EFFECT_OVERLAY_BASE ((u8 *)EE_ADDR(0x01B00000))
 
 typedef struct {
     u8 pad[0x74];

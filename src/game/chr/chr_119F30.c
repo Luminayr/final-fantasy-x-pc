@@ -83,7 +83,7 @@ void Sg_LoadElfSymbols(char *filename)
     Elf32Ehdr_119F30 *eh;
     void *phdr;
     Elf32Shdr_119F30 *shdr;
-    u8 *addr = (u8 *)0x05F01000;
+    u8 *addr = (u8 *)EE_ADDR(0x05F01000);
     Elf32Shdr_119F30 *str_shdr = 0;
     Elf32Shdr_119F30 *sym_shdr = 0;
     s32 num_syms;
@@ -109,7 +109,7 @@ void Sg_LoadElfSymbols(char *filename)
 
     if (str_shdr != 0) {
         g_SgSymStrings = (char *)addr;
-        Sg_PcReadL(filename, (void *)0x05F01000, str_shdr->sh_offset, str_shdr->sh_size);
+        Sg_PcReadL(filename, (void *)EE_ADDR(0x05F01000), str_shdr->sh_offset, str_shdr->sh_size);
         addr += str_shdr->sh_size;
         while ((uptr)addr & 0xF) {
             addr++;

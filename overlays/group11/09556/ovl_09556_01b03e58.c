@@ -70,7 +70,7 @@ void razzia_sandy_anim_task(Arg3E58 *arg)
             {
                 void *ptr500 = g_ptr_0500;
                 float f1 = 1.0f;
-                u8 *s6c0 = (u8 *)0x01B00000;
+                u8 *s6c0 = (u8 *)EE_ADDR(0x01B00000);
                 void **p1 = m1;
                 s6c0 += 0x6C0;
                 o->v50[3] = f1;

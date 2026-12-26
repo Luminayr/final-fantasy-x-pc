@@ -309,7 +309,7 @@ u16 *opu_md_etc(ScriptThread *th, u16 *pc)
         void *m40, *mC0, *loc;
         if (g_OpuMdEtcVnIndexDone == 0) {
             int t;
-            op_md_vn_index(m, (void *)0x6800000, (void *)0x6C00000);
+            op_md_vn_index(m, (void *)EE_ADDR(0x6800000), (void *)EE_ADDR(0x6C00000));
             t = g_OpuMdEtcVnIndexDone + 1;
             g_OpuMdEtcVnIndexDone = t;
         }

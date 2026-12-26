@@ -36,7 +36,7 @@ void effect_draw_jittered_screen_strips(int horizontalJitter, int verticalJitter
     func_002DA610(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (StripQword *)0x70000000;
+    p = (StripQword *)EE_ADDR(0x70000000);
     Sg_GetDBuffDC(&info);
     field = info;
     p->q = 0;
@@ -132,7 +132,7 @@ void effect_draw_jittered_screen_strips(int horizontalJitter, int verticalJitter
     func_002DA610(0, 0);
 
     for (i = 0; i < 2; i++) {
-        p = (i & 1) == 0 ? (StripQword *)0x70000000 : (StripQword *)0x70002000;
+        p = (i & 1) == 0 ? (StripQword *)EE_ADDR(0x70000000) : (StripQword *)EE_ADDR(0x70002000);
         p->q = 0;
         p->w[0] = 0x7000001A;
         p++;
@@ -176,7 +176,7 @@ void effect_draw_jittered_screen_strips(int horizontalJitter, int verticalJitter
         int halfHeight;
         int upperDisplacement, lowerBase, middleBase;
 
-        p = (i & 1) == 0 ? (StripQword *)0x70000000 : (StripQword *)0x70002000;
+        p = (i & 1) == 0 ? (StripQword *)EE_ADDR(0x70000000) : (StripQword *)EE_ADDR(0x70002000);
         packet = p;
         p += 2;
         row = func_002EFD78() % 417;
@@ -239,7 +239,7 @@ void effect_draw_jittered_screen_strips(int horizontalJitter, int verticalJitter
     }
     func_002DA610(0, 0);
 
-    p = (StripQword *)0x70000000;
+    p = (StripQword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000008;
     p++;

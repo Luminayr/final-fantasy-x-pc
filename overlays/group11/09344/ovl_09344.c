@@ -283,7 +283,7 @@ void single_shot_target_impact_par_task(W3Task *t)
 
 int rcef_ovl_init(int eff_id)
 {
-    rcefMainInit(&D_00313CB0, eff_id, D_01B00F50, 0x01E80000, 0x00080000, (u8 *)0x01D80000, 1, (int *)D_01B00608, (struct HeapMgr *)D_01B00610);
+    rcefMainInit(&D_00313CB0, eff_id, D_01B00F50, 0x01E80000, 0x00080000, (u8 *)EE_ADDR(0x01D80000), 1, (int *)D_01B00608, (struct HeapMgr *)D_01B00610);
     rcefMainCreateTask(&D_00313CB0, rcef_seq_stream2_wait_cue_idle);
     return 0;
 }

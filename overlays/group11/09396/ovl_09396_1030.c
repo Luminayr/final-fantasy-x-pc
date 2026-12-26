@@ -33,7 +33,7 @@ void mind_blast_upload_capture_cb(u8 *a0)
     func_002DA610(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (SprQword *)0x70000000;
+    p = (SprQword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000002;
     p++;
@@ -65,7 +65,7 @@ void mind_blast_white_fade_task(void *a0)
     }
 
     ch = sceDmaGetChan(2);
-    p = (SprQword *)0x70000000;
+    p = (SprQword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x7000000D;
     p++;

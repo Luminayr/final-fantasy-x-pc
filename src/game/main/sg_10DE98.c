@@ -31,18 +31,18 @@ void *Sg_GetSpadPtr_thunk(void)
 
 void Sg_MFIFOReset(void)
 {
-    while (*(volatile u32 *)0x10009000 & 0x100) { /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
+    while (*(volatile u32 *)EE_ADDR(0x10009000) & 0x100) { /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
     }
-    while (*(volatile u32 *)0x1000D000 & 0x100) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+    while (*(volatile u32 *)EE_ADDR(0x1000D000) & 0x100) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
     }
-    *(volatile s32 *)0x1000E000 = (*(volatile s32 *)0x1000E000 & ~0xC) | 0x8; /* volatile: DMA D_CTRL (HW MMIO) */
-    *(volatile u32 *)0x1000E050 = 0x800000; /* volatile: DMA D_RBOR (HW MMIO) */
-    *(volatile u32 *)0x1000E040 = 0x1FFFF0; /* volatile: DMA D_RBSR (HW MMIO) */
-    *(volatile u32 *)0x1000D010 = 0x800000; /* volatile: DMA D8_MADR (fromSPR) (HW MMIO) */
-    *(volatile u32 *)0x10009030 = 0x800000; /* volatile: DMA D1_TADR (VIF1) (HW MMIO) */
-    *(volatile u32 *)0x10009010 = 0; /* volatile: DMA D1_MADR (VIF1) (HW MMIO) */
-    *(volatile u32 *)0x10009020 = 0; /* volatile: DMA D1_QWC (VIF1) (HW MMIO) */
-    *(volatile u32 *)0x10009000 = 0x1C5; /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
+    *(volatile s32 *)EE_ADDR(0x1000E000) = (*(volatile s32 *)EE_ADDR(0x1000E000) & ~0xC) | 0x8; /* volatile: DMA D_CTRL (HW MMIO) */
+    *(volatile u32 *)EE_ADDR(0x1000E050) = 0x800000; /* volatile: DMA D_RBOR (HW MMIO) */
+    *(volatile u32 *)EE_ADDR(0x1000E040) = 0x1FFFF0; /* volatile: DMA D_RBSR (HW MMIO) */
+    *(volatile u32 *)EE_ADDR(0x1000D010) = 0x800000; /* volatile: DMA D8_MADR (fromSPR) (HW MMIO) */
+    *(volatile u32 *)EE_ADDR(0x10009030) = 0x800000; /* volatile: DMA D1_TADR (VIF1) (HW MMIO) */
+    *(volatile u32 *)EE_ADDR(0x10009010) = 0; /* volatile: DMA D1_MADR (VIF1) (HW MMIO) */
+    *(volatile u32 *)EE_ADDR(0x10009020) = 0; /* volatile: DMA D1_QWC (VIF1) (HW MMIO) */
+    *(volatile u32 *)EE_ADDR(0x10009000) = 0x1C5; /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
     Sg_MFIFOInitState(0x800000);
 }
 
@@ -62,16 +62,16 @@ void *SendSpadToMFIFO(void *addr)
         if (qwc == 0) {
             return addr;
         }
-        while (*(volatile u32 *)0x1000D000 & 0x100) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+        while (*(volatile u32 *)EE_ADDR(0x1000D000) & 0x100) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
             g_SgMfifoBusyWaits++;
         }
         bytes = qwc << 4;
-        *(volatile u32 *)0x1000D080 = 0x2000; /* volatile: DMA D8_SADR (fromSPR) (HW MMIO) */
-        *(volatile u32 *)0x1000D020 = qwc; /* volatile: DMA D8_QWC (fromSPR) (HW MMIO) */
+        *(volatile u32 *)EE_ADDR(0x1000D080) = 0x2000; /* volatile: DMA D8_SADR (fromSPR) (HW MMIO) */
+        *(volatile u32 *)EE_ADDR(0x1000D020) = qwc; /* volatile: DMA D8_QWC (fromSPR) (HW MMIO) */
         g_SgMfifoFullWaits--;
         do {
-            u32 a = *(volatile u32 *)0x10009030; /* volatile: DMA D1_TADR (VIF1) (HW MMIO) */
-            u32 b = *(volatile u32 *)0x1000D010; /* volatile: DMA D8_MADR (fromSPR) (HW MMIO) */
+            u32 a = *(volatile u32 *)EE_ADDR(0x10009030); /* volatile: DMA D1_TADR (VIF1) (HW MMIO) */
+            u32 b = *(volatile u32 *)EE_ADDR(0x1000D010); /* volatile: DMA D8_MADR (fromSPR) (HW MMIO) */
             if (a != b) {
                 b -= 0x200000;
                 free_bytes = (a - b) & 0x1FFFF0;
@@ -81,24 +81,24 @@ void *SendSpadToMFIFO(void *addr)
             (*(volatile s32 *)&g_SgMfifoFullWaits)++; /* volatile: VIF1/fromSPR ring-buffer wait spin counter */
         } while (bytes >= free_bytes);
         SYNC_DMA();
-        *(volatile u32 *)0x1000D000 = 0x100; /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+        *(volatile u32 *)EE_ADDR(0x1000D000) = 0x100; /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
         g_SgMfifoSide = 0;
-        return (void *)0x70000000;
+        return (void *)EE_ADDR(0x70000000);
     } else {
         qwc = ((sptr)addr - 0x70000000) >> 4;
         if (qwc == 0) {
             return addr;
         }
-        while (*(volatile u32 *)0x1000D000 & 0x100) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+        while (*(volatile u32 *)EE_ADDR(0x1000D000) & 0x100) { /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
             g_SgMfifoBusyWaits++;
         }
         bytes = qwc << 4;
-        *(volatile u32 *)0x1000D080 = 0; /* volatile: DMA D8_SADR (fromSPR) (HW MMIO) */
-        *(volatile u32 *)0x1000D020 = qwc; /* volatile: DMA D8_QWC (fromSPR) (HW MMIO) */
+        *(volatile u32 *)EE_ADDR(0x1000D080) = 0; /* volatile: DMA D8_SADR (fromSPR) (HW MMIO) */
+        *(volatile u32 *)EE_ADDR(0x1000D020) = qwc; /* volatile: DMA D8_QWC (fromSPR) (HW MMIO) */
         g_SgMfifoFullWaits--;
         do {
-            u32 a = *(volatile u32 *)0x10009030; /* volatile: DMA D1_TADR (VIF1) (HW MMIO) */
-            u32 b = *(volatile u32 *)0x1000D010; /* volatile: DMA D8_MADR (fromSPR) (HW MMIO) */
+            u32 a = *(volatile u32 *)EE_ADDR(0x10009030); /* volatile: DMA D1_TADR (VIF1) (HW MMIO) */
+            u32 b = *(volatile u32 *)EE_ADDR(0x1000D010); /* volatile: DMA D8_MADR (fromSPR) (HW MMIO) */
             if (a != b) {
                 b -= 0x200000;
                 free_bytes = (a - b) & 0x1FFFF0;
@@ -108,9 +108,9 @@ void *SendSpadToMFIFO(void *addr)
             (*(volatile s32 *)&g_SgMfifoFullWaits)++; /* volatile: VIF1/fromSPR ring-buffer wait spin counter */
         } while (bytes >= free_bytes);
         SYNC_DMA();
-        *(volatile u32 *)0x1000D000 = 0x100; /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+        *(volatile u32 *)EE_ADDR(0x1000D000) = 0x100; /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
         g_SgMfifoSide = 1;
-        return (void *)0x70002000;
+        return (void *)EE_ADDR(0x70002000);
     }
 }
 
@@ -161,7 +161,7 @@ void Sg_MFIFOSync(void)
     volatile int cnt = 0x1234; /* volatile: Square busy-wait timeout counter (Sg_MFIFOSync) */
     volatile int j; /* volatile: Square busy-wait delay loop counter (Sg_MFIFOSync) */
 
-    while ((*(volatile s32 *)0x10009000 & 0x100) && cnt != 0) { /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
+    while ((*(volatile s32 *)EE_ADDR(0x10009000) & 0x100) && cnt != 0) { /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
         j = 0x4D2;
         do {
             j--;
@@ -169,11 +169,11 @@ void Sg_MFIFOSync(void)
         cnt--;
     }
     if (cnt == 0) {
-        *(volatile s32 *)0x10003C10 = 9; /* volatile: VIF1_FBRST (HW MMIO) */
-        ((struct { s32 x; } *)0x10009000)->x &= ~0x100;
+        *(volatile s32 *)EE_ADDR(0x10003C10) = 9; /* volatile: VIF1_FBRST (HW MMIO) */
+        ((struct { s32 x; } *)EE_ADDR(0x10009000))->x &= ~0x100;
         DebugPrintf(g_SgVifResetFmt, D_00307F2C);
     }
-    *(volatile s32 *)0x1000E000 &= ~0xC; /* volatile: DMA D_CTRL (HW MMIO) */
+    *(volatile s32 *)EE_ADDR(0x1000E000) &= ~0xC; /* volatile: DMA D_CTRL (HW MMIO) */
 }
 
 void Ch_EffectPacketStoreStrip(u16 *p)

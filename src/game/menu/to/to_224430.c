@@ -26,12 +26,12 @@ void TkMenuCtrlWorldMap(Task *o)
         }
         break;
     case 2:
-        TODVDFileStartRead(0x12, 0x17, (void *)0x800000);
+        TODVDFileStartRead(0x12, 0x17, (void *)EE_ADDR(0x800000));
         *state = 3;
         break;
     case 3:
         if (TODVDFileReadPoll() == 0) {
-            TOTransImageHL((void *)0x800000, 0x3800, 0x13, 0, 0, 0x200, 0x1A0);
+            TOTransImageHL((void *)EE_ADDR(0x800000), 0x3800, 0x13, 0, 0, 0x200, 0x1A0);
             *state = 4;
         }
         break;

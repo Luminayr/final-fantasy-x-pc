@@ -88,7 +88,7 @@ void rcef_par_target_opt0_par1_scale01(W3Task *t)
 
 int rcef_ovl_init(int eff_id)
 {
-    rcefMainInit(&D_00313CB0, eff_id, D_01B00940, 0x01E80000, 0x00080000, (u8 *)0x01D80000, 1, D_01B004F0, (struct HeapMgr *)D_01B004F8);
+    rcefMainInit(&D_00313CB0, eff_id, D_01B00940, 0x01E80000, 0x00080000, (u8 *)EE_ADDR(0x01D80000), 1, D_01B004F0, (struct HeapMgr *)D_01B004F8);
     rcefMainCreateTask(&D_00313CB0, rcef_seq_wait_cue_idle);
     return 0;
 }

@@ -95,7 +95,7 @@ void mind_blast_shatter_screen_start(void)
     func_002DA610(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x7000000C;
     p++;

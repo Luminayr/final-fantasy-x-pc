@@ -51,7 +51,7 @@ extern OpScratchStack g_OpScratchStack;
 extern OpScratchStack g_OpSprTailStack;
 extern s8 g_OpScratchStackIdx;
 extern s8 g_OpSprTailTop;
-#define GIF_CHCR (*(volatile u32 *)0x1000A000) /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
+#define GIF_CHCR (*(volatile u32 *)EE_ADDR(0x1000A000)) /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
 
 int op_mdc_size_get_main(Chr *chr, int b, int c, int d);
 void ops_init_draw_work(void);

@@ -128,13 +128,13 @@ void Sg_ControlMouseCamera(void)
         return;
     }
     {
-        u8 *b0 = (u8 *)0x2000000;
+        u8 *b0 = (u8 *)EE_ADDR(0x2000000);
         u8 *b1;
         u8 *b2;
         s32 btn;
         btn = *(volatile s32 *)(b0 + 0x4ABC); /* DEBT(FAKE): keeps the load in place */
-        b1 = (u8 *)0x2000000;
-        b2 = (u8 *)0x2000000;
+        b1 = (u8 *)EE_ADDR(0x2000000);
+        b2 = (u8 *)EE_ADDR(0x2000000);
         fx = *(float *)(b1 + 0x4AC0);
         fy = *(float *)(b2 + 0x4AC4);
         if (btn & 1) {

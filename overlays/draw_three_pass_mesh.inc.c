@@ -130,7 +130,7 @@ void DRAW_THREE_PASS_MESH(Mesh *mesh, Matrix matrix, Vec *externalUV, int alpha,
 {
     Matrix axis, env, view;
     Vec projected[3], spare, position, normal, st;
-    Qword *p = (Qword *)0x70000000;
+    Qword *p = (Qword *)EE_ADDR(0x70000000);
     Qword *map, *reflection;
     void *camera;
     DmaChannel *ch;
@@ -195,9 +195,9 @@ void DRAW_THREE_PASS_MESH(Mesh *mesh, Matrix matrix, Vec *externalUV, int alpha,
                 /* Widened per triangle: GCSE then keeps the 64-bit blend unshifted across the loop. */
                 wide = blend;
                 if ((j & 1) == 0)
-                    p = (Qword *)0x70000000;
+                    p = (Qword *)EE_ADDR(0x70000000);
                 else
-                    p = (Qword *)0x70002000;
+                    p = (Qword *)EE_ADDR(0x70002000);
                 base = p;
                 p->q = 0;
                 p->w[0] = 0x70000024;
@@ -255,7 +255,7 @@ void DRAW_THREE_PASS_MESH(Mesh *mesh, Matrix matrix, Vec *externalUV, int alpha,
         }
     }
     func_002DA610(0, 0);
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000003;
     p++;

@@ -804,7 +804,7 @@ int MsCheckRikkuLimit(int id, BtlChr *c, BattleCommand *e) {
         c->params.usingOverdrive = 1;
         GetCD()->f10(0xD);
         GetCD()->f14(0x20);
-        GetCD()->readFile(0x20, (void *)0x1EF0000, MsRikkuLimitReadDone, &arg);
+        GetCD()->readFile(0x20, (void *)EE_ADDR(0x1EF0000), MsRikkuLimitReadDone, &arg);
     }
     return r;
 }
@@ -871,7 +871,7 @@ int MsSetRikkuLimit(int id, BtlChr *c, BattleCommand *e)
 
                     y = *(volatile int *)&items[1];
                 }
-                row = MsGetExcelData(y, (ExcelTable *)0x1EF0000, 0);
+                row = MsGetExcelData(y, (ExcelTable *)EE_ADDR(0x1EF0000), 0);
                 cmd = row->commandIds[items[0]];
             }
         }

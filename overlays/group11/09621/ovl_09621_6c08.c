@@ -48,7 +48,7 @@ void jecht_shot_impact_burst_start(u8 *a0, void *a1, void *a2) {
             Args6 *q = &arg.u.q;
             *(volatile float *)(a0 + 0x40) = f20;
             {
-                u8 *e = (u8 *)0x01B00000;
+                u8 *e = (u8 *)EE_ADDR(0x01B00000);
                 *(volatile float *)(a0 + 0x44) = f20;
                 e += 0x940;
                 *(volatile float *)(a0 + 0x48) = f20;

@@ -169,7 +169,7 @@ static __inline__ void p6_18fb0_c100(void *a0, void *a1, void *a3, void *a4, voi
     struct { void *a0; void *a1; void *a2; void *a3; void *a4; void *a5; } m;
     void **mp;
     void *t3 = a3;
-    void *t2 = (void *)0x01B00000;
+    void *t2 = (void *)EE_ADDR(0x01B00000);
     m.a3 = t3;
     mp = &m.a0;
     m.a0 = a0;

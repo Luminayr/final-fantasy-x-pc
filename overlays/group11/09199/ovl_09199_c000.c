@@ -227,7 +227,7 @@ void ixion_thors_hammer_scene_task(ArgC000 *arg)
     BlurNode *p6e30 = &D_01B06E30;
     ColorTransition *p6f30 = &D_01B06F30;
 
-    extern u8 sharedRotation[] __asm__(PORT_SYMBOL("D_01B07750"));
+    extern u8 sharedRotation[] __asm__(OVERLAY_SYMBOL("D_01B07750"));
     u8 *rotationBase = sharedRotation;
     SceneCharacterTransform *p6bd0 = &D_01B06BD0;
     u8 *scaleNode = D_01B00A50;

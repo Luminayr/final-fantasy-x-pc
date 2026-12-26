@@ -83,7 +83,7 @@ void DRAW_SHARD(OmdH *mesh, OmdH *overlayMesh, ShardMatrix model, ShardMatrix no
     /* Prefill both scratchpad banks with ten triangle packets (GIF tag, ALPHA, TEX0 and RGBAQ of all passes). */
     for (; i < 2; i = next) {
         next = i + 1;
-        p = (i & 1) == 0 ? (ShardQword *)0x70000000 : (ShardQword *)0x70002000;
+        p = (i & 1) == 0 ? (ShardQword *)EE_ADDR(0x70000000) : (ShardQword *)EE_ADDR(0x70002000);
         p->q = 0;
         p->w[0] = 0x70000154;
         p++;
@@ -143,8 +143,8 @@ void DRAW_SHARD(OmdH *mesh, OmdH *overlayMesh, ShardMatrix model, ShardMatrix no
     VU0_SET_GUARD_BAND(20);
     OVL_LOAD_ROWS4(5, 6, 7, 8, normalMatrix);
 
-    pkt = (ShardQword *)0x70000000;
-    p = (ShardQword *)0x70000010;
+    pkt = (ShardQword *)EE_ADDR(0x70000000);
+    p = (ShardQword *)EE_ADDR(0x70000010);
     group = (OmdPrimH *)((u8 *)mesh + mesh->pa);
     vertices = (u8 *)mesh + mesh->va;
     normals = (s16(*)[3])((u8 *)mesh + mesh->na);
@@ -187,7 +187,7 @@ void DRAW_SHARD(OmdH *mesh, OmdH *overlayMesh, ShardMatrix model, ShardMatrix no
                     sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
                     used = 0;
                     info ^= 1;
-                    p = info == 0 ? (ShardQword *)0x70000000 : (ShardQword *)0x70002000;
+                    p = info == 0 ? (ShardQword *)EE_ADDR(0x70000000) : (ShardQword *)EE_ADDR(0x70002000);
                     pkt = p;
                     p->q = 0;
                     p->w[0] = 0x70000154;
@@ -202,7 +202,7 @@ void DRAW_SHARD(OmdH *mesh, OmdH *overlayMesh, ShardMatrix model, ShardMatrix no
             func_002DA610(0, 0);
             sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
             info ^= 1;
-            p = info == 0 ? (ShardQword *)0x70000000 : (ShardQword *)0x70002000;
+            p = info == 0 ? (ShardQword *)EE_ADDR(0x70000000) : (ShardQword *)EE_ADDR(0x70002000);
             pkt = p;
             p->q = 0;
             p->w[0] = 0x70000154;

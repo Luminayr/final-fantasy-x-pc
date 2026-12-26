@@ -82,7 +82,7 @@ void ronso_seed_cannon_shot_start(Work09464 *work)
     {
         Param *a0m;
         work->position.value.f[3] = f20;
-        r_3 = (u8 *)0x01B00000;
+        r_3 = (u8 *)EE_ADDR(0x01B00000);
 
         u.s10.u10.p[0] = scale;
         r_3 = (void *)(r_3 + 0x07F8);
@@ -99,7 +99,7 @@ void ronso_seed_cannon_shot_start(Work09464 *work)
         u.s20.u20.p[0] = primaryModel;
         r_5 = work->secondaryModel;
         work->scale.value.f[0] = f20;
-        hv1 = (u8 *)0x01B00000;
+        hv1 = (u8 *)EE_ADDR(0x01B00000);
 
         effect = r_5;
         r_2 = (u8 *)&u.s20.u20;
@@ -111,7 +111,7 @@ void ronso_seed_cannon_shot_start(Work09464 *work)
         work->scale.value.f[2] = f20;
         r_5 = work->link;
         f0 = 0.6f;
-        hs2 = (u8 *)0x01B00000;
+        hs2 = (u8 *)EE_ADDR(0x01B00000);
 
         link = r_5;
         d5d0 = hs2 + 0x05D0;
@@ -141,7 +141,7 @@ void ronso_seed_cannon_shot_start(Work09464 *work)
         s32 a2v;
         void *a0p;
         s32 a1v;
-        r_5 = (u8 *)0x01B00000;
+        r_5 = (u8 *)EE_ADDR(0x01B00000);
         a2v = 0;
 
         a0p = *(void **)(r_5 + 0x0410);
@@ -159,7 +159,7 @@ void ronso_seed_cannon_shot_start(Work09464 *work)
     {
         u_long128 q = work->position.value.quad;
         Param *a0m;
-        r_3 = (u8 *)0x01B00000;
+        r_3 = (u8 *)EE_ADDR(0x01B00000);
 
         u.s10.u10.p[0] = secondaryScale;
         r_3 = (void *)(r_3 + 0x07F8);
@@ -174,7 +174,7 @@ void ronso_seed_cannon_shot_start(Work09464 *work)
         float f0 = 0.0015f;
         u8 *ha1;
         Param *a0m;
-        ha1 = (u8 *)0x01B00000;
+        ha1 = (u8 *)EE_ADDR(0x01B00000);
         work->secondaryScale.value.f[2] = f20;
 
         r_5 = ha1 + 0x07F8;
@@ -211,7 +211,7 @@ void ronso_seed_cannon_shot_start(Work09464 *work)
         work->rotation.value.angles[1] = v1c;
         v0c = 0x2000;
         p->p[2] = d5d0;
-        r_3 = (u8 *)0x01B00000;
+        r_3 = (u8 *)EE_ADDR(0x01B00000);
 
         work->rotation.value.halves[1] = 0;
         r_3 = (void *)(r_3 + 0x07F8);
@@ -277,7 +277,7 @@ void ronso_seed_cannon_shot_start(Work09464 *work)
     {
         Param *a0m;
         r_4 = link;
-        r_2 = (u8 *)0x01B00000;
+        r_2 = (u8 *)EE_ADDR(0x01B00000);
 
         u.s10.u10.p[2] = work->primary;
         r_2 = (void *)(r_2 + 0x1F00);
@@ -314,20 +314,20 @@ void ronso_seed_cannon_shot_start(Work09464 *work)
 
 
         u8 *dde0_r;
-        r_2 = (u8 *)0x01B00000;
+        r_2 = (u8 *)EE_ADDR(0x01B00000);
 
-        hs2 = (u8 *)0x01B00000;
+        hs2 = (u8 *)EE_ADDR(0x01B00000);
 
         v1p = *(void **)(r_2 + 0x0410);
         de18 = hs2 + 0x0E18;
         work->phase = 0;
         r_2 = D_01B00B20;
-        hs3 = (u8 *)0x01B00000;
+        hs3 = (u8 *)EE_ADDR(0x01B00000);
         p->p[2] = r_2;
         d540 = hs3 + 0x0540;
         u.s10.u10.p[4] = v1p;
         a0m = p;
-        hv1 = (u8 *)0x01B00000;
+        hv1 = (u8 *)EE_ADDR(0x01B00000);
         u.s10.u10.p[0] = de18;
         r_3 = hv1 + 0x07F8;
         p->p[3] = d540;
@@ -343,8 +343,8 @@ void ronso_seed_cannon_shot_start(Work09464 *work)
         {
             void *a1f;
             s32 v1c;
-            r_4 = (u8 *)0x01B00000;
-            r_5 = (u8 *)0x01B00000;
+            r_4 = (u8 *)EE_ADDR(0x01B00000);
+            r_5 = (u8 *)EE_ADDR(0x01B00000);
 
             r_2 = *(u8 **)(r_4 + 0x0410);
             a1f = (void *)(r_5 + 0x07F8);

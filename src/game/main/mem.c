@@ -12,7 +12,7 @@ char *Sg_GetFuncName(uptr a);
 
 void Sg_MemSetRtAddr(s32 a);
 
-#define MEM_DEBUG_NAME_TABLE ((char (*)[0x20])0x05FB0000)
+#define MEM_DEBUG_NAME_TABLE ((char (*)[0x20])EE_ADDR(0x05FB0000))
 
 void Sg_MemClearStrAll(void)
 {
@@ -75,7 +75,7 @@ void Sg_MemSetStr(void *p, u8 *name, s32 line)
     R0Blk *hdr = (R0Blk *)p - 1;
     u8 *rname = name;
     s32 idx = 0;
-    char (*table)[0x20] = (char (*)[0x20])0x05FB0000;
+    char (*table)[0x20] = (char (*)[0x20])EE_ADDR(0x05FB0000);
 
     if (ffx_debugmode == 0 || p == 0) {
         return;

@@ -310,7 +310,7 @@ void thrust_kick_stagger_step_task(W3Task *t)
 
 int rcef_ovl_init(int eff_id)
 {
-    rcefMainInit(&D_00313CB0, eff_id, D_01B01470, 0x01E80000, 0x00080000, (u8 *)0x01D80000, 1, D_01B005B8, (struct HeapMgr *)D_01B005C0);
+    rcefMainInit(&D_00313CB0, eff_id, D_01B01470, 0x01E80000, 0x00080000, (u8 *)EE_ADDR(0x01D80000), 1, D_01B005B8, (struct HeapMgr *)D_01B005C0);
     rcefMainCreateTask(&D_00313CB0, thrust_kick_seq_init_stream1_wait_cue);
     return 0;
 }

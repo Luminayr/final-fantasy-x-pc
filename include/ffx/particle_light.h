@@ -583,7 +583,7 @@ void sa_HddExFileRead(void);
 
 /* ---- abmap_send_line ---- */
 #ifndef GIF_CHCR
-#define GIF_CHCR (*(volatile u32 *)0x1000A000) /* volatile: GIF DMA D2_CHCR, bit 8 = STR (HW MMIO) */
+#define GIF_CHCR (*(volatile u32 *)EE_ADDR(0x1000A000)) /* volatile: GIF DMA D2_CHCR, bit 8 = STR (HW MMIO) */
 #endif
 
 /* ---- abmap_draw_window_bg ---- */

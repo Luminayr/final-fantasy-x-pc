@@ -38,7 +38,7 @@ void reels_slot_draw_symbol(s32 sym, s32 x, s32 y16, s32 w, s32 h, s32 rgb, s32 
     y0 = y16 + 0x72F8;
     y1 = y16 + ((h + 0x730) << 4) - 8;
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000010;
     p++;

@@ -82,7 +82,7 @@ retry:
         if (o->uBF8 >= 0x50) {
             void *ptr = g_ptr_2e0d4;
             void *sub5c0 = o->sub5C0;
-            u8 *s0b28 = (u8 *)0x01B00000;
+            u8 *s0b28 = (u8 *)EE_ADDR(0x01B00000);
             void **p1;
             void *sub470;
             u8 *s2e0a8;
@@ -92,7 +92,7 @@ retry:
             s0b28 += 0xB28;
             sub470 = o->sub470;
             p1[1] = s0b28;
-            s2e0a8 = (u8 *)0x01B30000;
+            s2e0a8 = (u8 *)EE_ADDR(0x01B30000);
             *(void * volatile *)&u.m0[2] = sub470;
             s2e0a8 -= 0x1F58;
             *(void * volatile *)&u.m0[3] = ptr;

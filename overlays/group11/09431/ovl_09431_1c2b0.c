@@ -43,7 +43,7 @@ typedef struct {
     void *volatile handle; /* DEBT(FAKE): volatile field steers load order */
 } Resources;
 /* Group 11 effect overlays load at this address. */
-#define EFFECT_RESOURCES ((Resources *)0x01B00000)
+#define EFFECT_RESOURCES ((Resources *)EE_ADDR(0x01B00000))
 void total_annihilation_barrage_task(Event *ctx)
 {
     float point[4];

@@ -6,7 +6,7 @@ extern u8 D_01B01D20[];
 void munch_init_seq(W3Task *t);
 int rcef_ovl_init(int id)
 {
-    rcefMainInit(&D_00313CB0,id,D_01B01D20,0x01e80000,0x80000,(u8 *)0x01d80000,1,D_01B005B8,(struct HeapMgr *)D_01B005C0);
+    rcefMainInit(&D_00313CB0,id,D_01B01D20,0x01e80000,0x80000,(u8 *)EE_ADDR(0x01d80000),1,D_01B005B8,(struct HeapMgr *)D_01B005C0);
     rcefMainCreateTask(&D_00313CB0,munch_init_seq);
     return 0;
 }

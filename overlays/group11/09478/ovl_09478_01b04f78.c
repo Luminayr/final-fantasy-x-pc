@@ -13,28 +13,28 @@ void effect_gs_set_test_gequal_zbuf_clamp(void)
 
     ch = sceDmaGetChan(2);
 
-    spad = (Qword *)0x70000000;
+    spad = (Qword *)EE_ADDR(0x70000000);
     spad->q = 0;
     spad->w[0] = 0x70000005;
 
-    spad = (Qword *)0x70000010;
+    spad = (Qword *)EE_ADDR(0x70000010);
     spad->q = 0;
     spad->d[0] = 0x1000000000008004UL;
     spad->d[1] = 14;
 
-    spad = (Qword *)0x70000020;
+    spad = (Qword *)EE_ADDR(0x70000020);
     spad->d[0] = 0x0007000DUL;
     spad->d[1] = 71;
 
-    spad = (Qword *)0x70000030;
+    spad = (Qword *)EE_ADDR(0x70000030);
     spad->d[0] = 33;
     spad->d[1] = 20;
 
-    spad = (Qword *)0x70000040;
+    spad = (Qword *)EE_ADDR(0x70000040);
     spad->d[0] = 0x31000108UL;
     spad->d[1] = 78;
 
-    spad = (Qword *)0x70000050;
+    spad = (Qword *)EE_ADDR(0x70000050);
     spad->d[0] = 5;
     spad->d[1] = 8;
 

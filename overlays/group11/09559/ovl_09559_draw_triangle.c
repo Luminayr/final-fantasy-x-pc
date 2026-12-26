@@ -31,7 +31,7 @@ void effect_camera_draw_debug_marker(void) {
     channel = sceDmaGetChan(2);
     effect_copy_screen_camera_mtx(projection, view);
     actor = scene_camera_get_slot(-1);
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000009;
     p++;

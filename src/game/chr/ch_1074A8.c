@@ -438,7 +438,7 @@ typedef union {
     Vec4 v;
 } Vec4CE;
 
-#define SPAD_MAT ((float (*)[4])0x70000000)
+#define SPAD_MAT ((float (*)[4])EE_ADDR(0x70000000))
 
 void Ch_CalcElement(Chr *chr)
 {
@@ -1124,7 +1124,7 @@ void Ch_CalcMain(void)
         }
         }
     }
-    t0 = *(volatile u32 *)0x10000000; /* volatile: EE T0_COUNT (HW MMIO) */
+    t0 = *(volatile u32 *)EE_ADDR(0x10000000); /* volatile: EE T0_COUNT (HW MMIO) */
     for (p = g_ChrPool; p != (g_ChrPool + g_ChrPoolCount); p++) {
         if (!p->active) {
             continue;
@@ -1141,7 +1141,7 @@ void Ch_CalcMain(void)
             }
         }
     }
-    g_ChrFuka[1] = *(volatile u32 *)0x10000000 - t0; /* volatile: EE T0_COUNT (HW MMIO) */
+    g_ChrFuka[1] = *(volatile u32 *)EE_ADDR(0x10000000) - t0; /* volatile: EE T0_COUNT (HW MMIO) */
 }
 
 void func_00109B80(void) {

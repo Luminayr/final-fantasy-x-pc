@@ -39,7 +39,7 @@ void rcef_seq_end_caster_motion0_finish(W3Task *t)
 
 int rcef_ovl_init(int eff_id)
 {
-    rcefMainInit(&D_00313CB0, eff_id, D_01B01440, 0x01E80000, 0x00080000, (u8 *)0x01D80000, 1, D_01B00478, (struct HeapMgr *)D_01B00480);
+    rcefMainInit(&D_00313CB0, eff_id, D_01B01440, 0x01E80000, 0x00080000, (u8 *)EE_ADDR(0x01D80000), 1, D_01B00478, (struct HeapMgr *)D_01B00480);
     rcefMainCreateTask(&D_00313CB0, bad_breath_seq_init_stream2_wait_cue);
     return 0;
 }

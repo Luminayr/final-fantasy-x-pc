@@ -11,7 +11,7 @@ void effect_gs_set_test_tex1_zbuf_clamp_nowait(void) {
 
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000005;
     p++;

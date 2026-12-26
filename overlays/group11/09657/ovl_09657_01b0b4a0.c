@@ -534,7 +534,7 @@ retry:
                 message->index = 10;
                 m50.animation.resource = (AnimationPrograms *)r_a1.p;
                 r_a0 = (u8 *)message;
-                r_a1.p = (u8 *)0x01B10000;
+                r_a1.p = (u8 *)EE_ADDR(0x01B10000);
                 message->data = r_v0.p;
                 r_a1.p += -28976;
                 m50.animation.transform = (ComponentTransformNode *)r_a3;
@@ -552,7 +552,7 @@ retry:
                 r_v0.u++;
                 (*(volatile float *)&p73e0->v.x) = 1.0f; /* DEBT(FAKE): volatile cast steers store order */
                 s4->state = r_v0.u;
-                r_v0.p = (u8 *)0x01B00000;
+                r_v0.p = (u8 *)EE_ADDR(0x01B00000);
                 (*(volatile float *)&p73e0->v.y) = 1.0f; /* DEBT(FAKE): volatile cast steers store order */
                 r_v0.p += 0x7BC0;
                 (*(volatile s32 *)&s4->stateFrames) = 0; /* DEBT(FAKE): volatile cast steers store order */
@@ -587,16 +587,16 @@ retry:
             func_01B160F0(&m->nodeValue);
             {
                 AnimationNodeInit *message = &m50.animation;
-                r_a0 = (u8 *)0x01B20000;
+                r_a0 = (u8 *)EE_ADDR(0x01B20000);
                 r_a2 = *(void *volatile *)(r_a0 - 19412); /* DEBT(FAKE): volatile read steers load order */
                 message->parent = &D_01B00D40;
                 r_a1.i = 3;
                 *(void *volatile *)&m50.animation.resource = r_a2;
-                r_v1 = (u8 *)0x01B20000;
+                r_v1 = (u8 *)EE_ADDR(0x01B20000);
                 message->index = r_a1.i;
                 r_v1 += -19456;
-                r_a1.p = (u8 *)0x01B10000;
-                r_a3 = (u8 *)0x01B00000;
+                r_a1.p = (u8 *)EE_ADDR(0x01B10000);
+                r_a3 = (u8 *)EE_ADDR(0x01B00000);
                 message->data = r_v1;
                 r_a1.p += -28208;
                 r_a3 += 0x7E60;

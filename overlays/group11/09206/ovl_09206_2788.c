@@ -15,7 +15,7 @@ void effect_gs_copy_fb_to_vram_d00(void) {
     func_002DA610(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x7000000C;
     p++;

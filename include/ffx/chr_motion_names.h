@@ -37,11 +37,11 @@ extern s32 g_SgCaptureContinuous;
 extern s32 g_SgCaptureCounter;
 extern u8 g_SgSjisCharClass[];
 extern s8 g_SgCaptureTimestamp[];
-extern u8 D_02004A1C __asm__("0x2004A1C");
-extern u8 D_02004A20 __asm__("0x2004A20");
-extern u8 D_02004A24 __asm__("0x2004A24");
-extern u8 D_02004A28 __asm__("0x2004A28");
-extern u8 D_02004A2C __asm__("0x2004A2C");
+extern u8 D_02004A1C __asm__(PORT_SYMBOL("0x2004A1C"));
+extern u8 D_02004A20 __asm__(PORT_SYMBOL("0x2004A20"));
+extern u8 D_02004A24 __asm__(PORT_SYMBOL("0x2004A24"));
+extern u8 D_02004A28 __asm__(PORT_SYMBOL("0x2004A28"));
+extern u8 D_02004A2C __asm__(PORT_SYMBOL("0x2004A2C"));
 void Sg_Assert(int a, const char *b, const char *c, int d, char *buf, int f);
 
 /* c_146180 */

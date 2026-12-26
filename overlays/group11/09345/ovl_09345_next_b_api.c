@@ -6,7 +6,7 @@ extern u8 D_01B019C0[];
 void all_attack_init_targets_seq(W3Task *t);
 int rcef_ovl_init(int id)
 {
-    rcefMainInit(&D_00313CB0,id,D_01B019C0,0x01e80000,0x80000,(u8 *)0x01d80000,1,D_01B00608,(struct HeapMgr *)D_01B00610);
+    rcefMainInit(&D_00313CB0,id,D_01B019C0,0x01e80000,0x80000,(u8 *)EE_ADDR(0x01d80000),1,D_01B00608,(struct HeapMgr *)D_01B00610);
     rcefMainCreateTask(&D_00313CB0,all_attack_init_targets_seq);
     return 0;
 }

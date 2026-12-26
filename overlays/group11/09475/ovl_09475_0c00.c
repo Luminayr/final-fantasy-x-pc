@@ -14,7 +14,7 @@ void effect_gs_restore_test_zbuf(void) {
 
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000003;
     p++;

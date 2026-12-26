@@ -25,7 +25,7 @@ float sqrtf(float x);
 
 void Sg_ClothRodMaxPin(ClothSpring *c, int n, ClothVec4 *verts)
 {
-    ClothVec4 *sp = (ClothVec4 *)0x70000000;
+    ClothVec4 *sp = (ClothVec4 *)EE_ADDR(0x70000000);
 
     for (; n--; c++) {
         ClothVec4 *v0 = &verts[c->h0];
@@ -44,7 +44,7 @@ void Sg_ClothRodMaxPin(ClothSpring *c, int n, ClothVec4 *verts)
 
 void Sg_ClothRodMax(ClothSpring *c, int n, ClothVec4 *verts)
 {
-    ClothVec4 *sp = (ClothVec4 *)0x70000000;
+    ClothVec4 *sp = (ClothVec4 *)EE_ADDR(0x70000000);
 
     for (; n--; c++) {
         ClothVec4 *v0 = &verts[c->h0];
@@ -64,7 +64,7 @@ void Sg_ClothRodMax(ClothSpring *c, int n, ClothVec4 *verts)
 
 void Sg_ClothRodMinPin(ClothSpring *c, int n, ClothVec4 *verts)
 {
-    ClothVec4 *sp = (ClothVec4 *)0x70000000;
+    ClothVec4 *sp = (ClothVec4 *)EE_ADDR(0x70000000);
 
     for (; n--; c++) {
         ClothVec4 *v0 = &verts[c->h0];
@@ -83,7 +83,7 @@ void Sg_ClothRodMinPin(ClothSpring *c, int n, ClothVec4 *verts)
 
 void Sg_ClothRodMin(ClothSpring *c, int n, ClothVec4 *verts)
 {
-    ClothVec4 *sp = (ClothVec4 *)0x70000000;
+    ClothVec4 *sp = (ClothVec4 *)EE_ADDR(0x70000000);
 
     for (; n--; c++) {
         ClothVec4 *v0 = &verts[c->h0];
@@ -103,7 +103,7 @@ void Sg_ClothRodMin(ClothSpring *c, int n, ClothVec4 *verts)
 
 void Sg_ClothRodFixPin(ClothSpring *c, int n, ClothVec4 *verts)
 {
-    ClothVec4 *sp = (ClothVec4 *)0x70000000;
+    ClothVec4 *sp = (ClothVec4 *)EE_ADDR(0x70000000);
 
     for (; n--; c++) {
         ClothVec4 *v0 = &verts[c->h0];
@@ -121,7 +121,7 @@ void Sg_ClothRodFixPin(ClothSpring *c, int n, ClothVec4 *verts)
 
 void Sg_ClothRodFix(ClothSpring *c, int n, ClothVec4 *verts)
 {
-    ClothVec4 *sp = (ClothVec4 *)0x70000000;
+    ClothVec4 *sp = (ClothVec4 *)EE_ADDR(0x70000000);
 
     for (; n--; c++) {
         ClothVec4 *v0 = &verts[c->h0];
@@ -415,7 +415,7 @@ void Sg_CreateVectorFromHV(void *out, float a, float b);
 void sceVu0TransposeMatrix(void *a, void *b);
 
 #define CF(off, T) (*(T *)((u8 *)chr + (off)))
-#define SPR ((ClothVec4 *)0x70000000)
+#define SPR ((ClothVec4 *)EE_ADDR(0x70000000))
 #define BONE(n) ((u8 *)CF(0x320, u8 *) + (n) * 0x140 + 0x90)
 
 /* DEBT(TYPE): non-void (no value is produced): v0 stays live at the exit, which keeps the first flag test out of the delay slot */
@@ -447,7 +447,7 @@ int Sg_ClothStep(Chr *chr)
     ClothCol *col;
     ClothVec4 *cw;
     ClothVert *v;
-    ClothVec4 *spr = (ClothVec4 *)0x70000000;
+    ClothVec4 *spr = (ClothVec4 *)EE_ADDR(0x70000000);
 
     if (!((s32)(((s64)chr->flags.raw << 11) >> 32) & 1)) {
         NO_RESULT;

@@ -270,7 +270,7 @@ void op_vram_clear(s32 x0, s32 n)
             *(u32 *)p = k0;
             addr = 0x80000100;
             addr = (u32)(uptr)buf + addr;
-            d = (volatile u32 *)0x10008000; /* volatile: DMA D0_CHCR (VIF0) (HW MMIO) */
+            d = (volatile u32 *)EE_ADDR(0x10008000); /* volatile: DMA D0_CHCR (VIF0) (HW MMIO) */
             j = 4;
             chcr = 0x105;
             d[0x2020 / 4] = 0;
@@ -442,7 +442,7 @@ void op_ot_draw(void) {
     D_003F3828 = 0;
     D_003F3824 = 0;
     op_func_before_ot_run();
-    temp_18 = *(volatile s32 *)0x10000000 & 0xFFFF; /* volatile: EE T0_COUNT (HW MMIO) */
+    temp_18 = *(volatile s32 *)EE_ADDR(0x10000000) & 0xFFFF; /* volatile: EE T0_COUNT (HW MMIO) */
     op_et_tex_load();
     op_tex_pool_load();
     func_002DA610(0, 0);
@@ -468,7 +468,7 @@ void op_ot_draw(void) {
     sceDmaSend(g_OpDmaGif, g_OpOtBucketLast);
     func_002DA610(0, 0);
     EE_PROTO(int (*)(), op_func_final_run)();
-    g_OpOtDrawTime = *(volatile s32 *)0x10000000 - temp_18; /* volatile: EE T0_COUNT (HW MMIO) */
+    g_OpOtDrawTime = *(volatile s32 *)EE_ADDR(0x10000000) - temp_18; /* volatile: EE T0_COUNT (HW MMIO) */
 }
 
 /* A DMA NEXT tag occupies the entire 16-byte bucket before its links are filled. */
@@ -617,8 +617,8 @@ void op_ot_chain_check(void)
             DebugPrintf(g_OpOtChainCodeErrMsg);
             DebugPrintf(g_OpOtChainOldAddrFmt, prev);
             DebugPrintf(g_OpOtChainNowAddrFmt, p);
-            *(volatile OpChain10 **)0x70003F80 = prev; /* volatile: EE scratchpad RAM (HW SPR) */
-            *(volatile OpChain10 **)0x70003F90 = p; /* volatile: EE scratchpad RAM (HW SPR) */
+            *(volatile OpChain10 **)EE_ADDR(0x70003F80) = prev; /* volatile: EE scratchpad RAM (HW SPR) */
+            *(volatile OpChain10 **)EE_ADDR(0x70003F90) = p; /* volatile: EE scratchpad RAM (HW SPR) */
             MIPS_CRASH();
         }
         prev = p;

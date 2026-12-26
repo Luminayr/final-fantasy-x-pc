@@ -29,7 +29,7 @@ void effect_limit_overlay_draw(void) {
     func_002DA610(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000003;
     p++;
@@ -54,7 +54,7 @@ void effect_limit_overlay_draw(void) {
         s32 d = 10;
         a = ((d - D_01B09068) * 64) / d;
     }
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000004;
     p++;
@@ -96,7 +96,7 @@ void effect_limit_overlay_draw(void) {
         s32 d = 10;
         a = ((d - D_01B09068) * 128) / d;
     }
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000011;
     p++;
@@ -211,7 +211,7 @@ void effect_limit_overlay_draw(void) {
     sceDmaSend(ch, (void *)0xF0000000U);
     func_002DA610(0, 0);
 
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000002;
     p++;

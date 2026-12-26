@@ -21,7 +21,7 @@ void screen_overlay_draw_white_flash_cb(void *arg0, void *arg1)
     func_002DA610(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (SprQword *)0x70000000;
+    p = (SprQword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000003;
     p++;
@@ -37,7 +37,7 @@ void screen_overlay_draw_white_flash_cb(void *arg0, void *arg1)
     sceDmaSend(ch, (void *)0xF0000000U);
     func_002DA610(0, 0);
 
-    p = (SprQword *)0x70000000;
+    p = (SprQword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000004;
     p++;
@@ -62,7 +62,7 @@ void screen_overlay_draw_white_flash_cb(void *arg0, void *arg1)
     sceDmaSend(ch, (void *)0xF0000000U);
     func_002DA610(0, 0);
 
-    p = (SprQword *)0x70000000;
+    p = (SprQword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000002;
     p++;

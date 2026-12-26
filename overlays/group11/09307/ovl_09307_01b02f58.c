@@ -131,7 +131,7 @@ void ego_regurgitate_scene_task(Task_09307_01b02f58 *task)
 
     switch (work->state) {
     case 0: {
-        u8 *hv1 = (u8 *)0x01B00000;
+        u8 *hv1 = (u8 *)EE_ADDR(0x01B00000);
         u8 *pA78;
         u8 *h18;
         u8 *h20;
@@ -151,14 +151,14 @@ void ego_regurgitate_scene_task(Task_09307_01b02f58 *task)
         float scale;
         r2.i = *(s32 *)(hv1 + 0x69C);
         pA78 = D_01B00A78;
-        h18 = (u8 *)0x01B00000;
-        h22 = (u8 *)0x01B00000;
+        h18 = (u8 *)EE_ADDR(0x01B00000);
+        h22 = (u8 *)EE_ADDR(0x01B00000);
         packet[2].i = r2.i;
-        h20 = (u8 *)0x01B00000;
-        hv0 = (u8 *)0x01B00000;
-        h19 = (u8 *)0x01B00000;
+        h20 = (u8 *)EE_ADDR(0x01B00000);
+        hv0 = (u8 *)EE_ADDR(0x01B00000);
+        h19 = (u8 *)EE_ADDR(0x01B00000);
         v0_1000 = hv0 + 0x1000;
-        h16 = (u8 *)0x01B00000;
+        h16 = (u8 *)EE_ADDR(0x01B00000);
         p1490 = (Vec30 *)(h16 + 0x1490);
         p1170 = h18 + 0x1170;
         p10a0 = h20 + 0x10A0;
@@ -242,7 +242,7 @@ void ego_regurgitate_scene_task(Task_09307_01b02f58 *task)
         packet[1].ptr = pA78;
         func_01B08360(&packet[0]);
 
-        r2.p = (u8 *)0x01B00000;
+        r2.p = (u8 *)EE_ADDR(0x01B00000);
         *(s32 *)&p1400->f20 = 0;
         r2.p += 0x1000;
         *(s32 *)&p1400->f24 = 0;
@@ -275,7 +275,7 @@ void ego_regurgitate_scene_task(Task_09307_01b02f58 *task)
         Word *p8;
 
         {
-            hv1b.p = (u8 *)0x01B00000;
+            hv1b.p = (u8 *)EE_ADDR(0x01B00000);
             MsEffectSetMotion(*(s32 *)(hv1b.p + 0x69C), 0xBA);
         }
         p8 = &packet[8];
@@ -287,7 +287,7 @@ void ego_regurgitate_scene_task(Task_09307_01b02f58 *task)
         {
             Word *a0;
             u8 *p1000;
-            hv1b.p = (u8 *)0x01B00000;
+            hv1b.p = (u8 *)EE_ADDR(0x01B00000);
             a0 = &packet[0];
             p1000 = hv1b.p + 0x1000;
             packet[2].ptr = p4;

@@ -130,7 +130,7 @@ next_prim:
         break;
     }
 wait_dma:
-    if (*(volatile u32 *)0x1000A000 & 0x100) { /* volatile: GIF DMA D2_CHCR, bit 8 = STR (HW MMIO) */
+    if (*(volatile u32 *)EE_ADDR(0x1000A000) & 0x100) { /* volatile: GIF DMA D2_CHCR, bit 8 = STR (HW MMIO) */
         goto wait_dma; /* DEBT(GOTO): DMA polling loop; while loop likely original */
     }
     op_spr_free(0x1800);

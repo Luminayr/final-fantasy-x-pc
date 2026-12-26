@@ -270,7 +270,7 @@ void *op_spr_alloc(s32 a) {
             return (void *)v6;
         }
     }
-    *(s32 *)0x70003FE0 = a;
+    *(s32 *)EE_ADDR(0x70003FE0) = a;
     MIPS_STORE_RA_SPR(0x3FF0);
     DebugPrintf(g_OpSprAllocErrMsg);
     func_002EA328(1);
@@ -305,7 +305,7 @@ void op_spr_free(s32 n) {
             return;
         }
     }
-    *(s32 *)0x70003FE0 = n;
+    *(s32 *)EE_ADDR(0x70003FE0) = n;
     MIPS_STORE_RA_SPR(0x3FF0);
     DebugPrintf(g_OpSprFreeErrMsg);
     func_002EA328(1);

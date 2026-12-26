@@ -89,7 +89,7 @@ void DRAW_TEXTURED_MESH(int unused, MdcHdr *mesh, Matrix model, Matrix texture, 
     ch = sceDmaGetChan(2);
 
     /* Upload the blend and texture registers. */
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000003;
     p++;
@@ -116,11 +116,11 @@ void DRAW_TEXTURED_MESH(int unused, MdcHdr *mesh, Matrix model, Matrix texture, 
 #ifdef DRAW_FIRST_ENTRY_ONLY
     for (j = 0; j < 2; j = next) {
         next = j + 1;
-        p = (j & 1) == 0 ? (Qword *)0x70000000 : (Qword *)0x70002000;
+        p = (j & 1) == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
 #else
     for (; bank < 2; bank = next) {
         next = bank + 1;
-        p = (bank & 1) == 0 ? (Qword *)0x70000000 : (Qword *)0x70002000;
+        p = (bank & 1) == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
 #endif
         p->q = 0;
         p->w[0] = 0x700000C8;
@@ -174,8 +174,8 @@ void DRAW_TEXTURED_MESH(int unused, MdcHdr *mesh, Matrix model, Matrix texture, 
     VU0_LQC2(17, 0, bias);
 #endif
 
-    pkt = (Qword *)0x70000000;
-    p = (Qword *)0x70000010;
+    pkt = (Qword *)EE_ADDR(0x70000000);
+    p = (Qword *)EE_ADDR(0x70000010);
 #ifdef DRAW_FIRST_ENTRY_ONLY
     entries = mesh->entries;
     for (i = 0, entry = entries; i < 1; entry++, i++) {
@@ -235,7 +235,7 @@ void DRAW_TEXTURED_MESH(int unused, MdcHdr *mesh, Matrix model, Matrix texture, 
                         sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
                         cnt = 0;
                         info ^= 1;
-                        p = info == 0 ? (Qword *)0x70000000 : (Qword *)0x70002000;
+                        p = info == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
                         pkt = p;
                         p->q = 0;
                         p->w[0] = 0x700000C8;
@@ -250,7 +250,7 @@ void DRAW_TEXTURED_MESH(int unused, MdcHdr *mesh, Matrix model, Matrix texture, 
                 func_002DA610(0, 0);
                 sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
                 info ^= 1;
-                p = info == 0 ? (Qword *)0x70000000 : (Qword *)0x70002000;
+                p = info == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
                 pkt = p;
                 p->q = 0;
                 p->w[0] = 0x700000C8;

@@ -112,7 +112,7 @@ void DRAW_INFLUENCE_MESH(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix normalMa
     ch = sceDmaGetChan(2);
 
     /* Fog and test registers. */
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000006;
     p++;
@@ -138,7 +138,7 @@ void DRAW_INFLUENCE_MESH(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix normalMa
     func_002DA610(0, 0);
 
     /* Setup packet: the TEX0 and ALPHA registers follow per group. */
-    p = (Qword *)0x70000000;
+    p = (Qword *)EE_ADDR(0x70000000);
     p->q = 0;
     p->w[0] = 0x70000003;
     p++;
@@ -149,7 +149,7 @@ void DRAW_INFLUENCE_MESH(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix normalMa
     /* Prefill both scratchpad banks with the triangle GIF tags. */
     for (j = 0; j < 2; j = next) {
         next = j + 1;
-        p = (j & 1) == 0 ? (Qword *)0x70000100 : (Qword *)0x70002100;
+        p = (j & 1) == 0 ? (Qword *)EE_ADDR(0x70000100) : (Qword *)EE_ADDR(0x70002100);
         p++;
         for (k = TRIANGLES_PER_BANK - 1; k >= 0; k--) {
             p->q = 0;
@@ -183,13 +183,13 @@ void DRAW_INFLUENCE_MESH(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix normalMa
     OVL_ZERO_VF21();
     OVL_LOAD_ROWS4(13, 14, 15, 16, light);
 
-    p = (Qword *)0x70000100;
+    p = (Qword *)EE_ADDR(0x70000100);
     p->q = 0;
     p->w[0] = 0x70000000 | (TRIANGLES_PER_BANK * 10);
     /* The projection and influence helpers share four regions of the packet arena. */
     projected = Sg_PacketGetPtr();
-    pkt = (Qword *)0x70000100;
-    p = (Qword *)0x70000110;
+    pkt = (Qword *)EE_ADDR(0x70000100);
+    p = (Qword *)EE_ADDR(0x70000110);
     worldPoints = (Vec *)((u8 *)Sg_PacketGetPtr() + 0x60000);
     info = 0;
     cnt = 0;
@@ -214,10 +214,10 @@ void DRAW_INFLUENCE_MESH(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix normalMa
         COMPUTE_ALPHA(alpha, worldPoints, sub->points, influences, count);
         for (left = sub->faces; left > 0; left -= grp->count, grp = (Group *)tri) {
             {
-                Qword *q = (Qword *)0x70000020;
+                Qword *q = (Qword *)EE_ADDR(0x70000020);
                 q->d[0] = ((u64)grp->tex0[1] << 32) | grp->tex0[0];
                 q->d[1] = 6;
-                q = (Qword *)0x70000030;
+                q = (Qword *)EE_ADDR(0x70000030);
                 q->d[0] = ((u64)grp->alpha[1] << 32) | grp->alpha[0];
                 q->d[1] = 0x42;
             }
@@ -249,7 +249,7 @@ void DRAW_INFLUENCE_MESH(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix normalMa
                         sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
                         cnt = 0;
                         info ^= 1;
-                        p = info == 0 ? (Qword *)0x70000100 : (Qword *)0x70002100;
+                        p = info == 0 ? (Qword *)EE_ADDR(0x70000100) : (Qword *)EE_ADDR(0x70002100);
                         pkt = p;
                         p->q = 0;
                         p->w[0] = 0x70000000 | (TRIANGLES_PER_BANK * 10);
@@ -264,7 +264,7 @@ void DRAW_INFLUENCE_MESH(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix normalMa
                 func_002DA610(0, 0);
                 sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
                 info ^= 1;
-                p = info == 0 ? (Qword *)0x70000100 : (Qword *)0x70002100;
+                p = info == 0 ? (Qword *)EE_ADDR(0x70000100) : (Qword *)EE_ADDR(0x70002100);
                 pkt = p;
                 p->q = 0;
                 p->w[0] = 0x70000000 | (TRIANGLES_PER_BANK * 10);

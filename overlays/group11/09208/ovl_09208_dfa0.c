@@ -515,8 +515,8 @@ dispatch:
             func_01B17790(&message->nodeInit);
             {
 
-                extern EgoVec scales[4] __asm__(PORT_SYMBOL("D_01B09080"));
-                extern SceneTranslation translations[2] __asm__(PORT_SYMBOL("D_01B08F40"));
+                extern EgoVec scales[4] __asm__(OVERLAY_SYMBOL("D_01B09080"));
+                extern SceneTranslation translations[2] __asm__(OVERLAY_SYMBOL("D_01B08F40"));
                 EgoVec *scale = &scales[0];
                 EgoStdMatInit *link = &command.component;
                 r2.p = &D_01B00AB0;

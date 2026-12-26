@@ -281,7 +281,7 @@ void rcef_seq_play_se0_finish(W3Task *t)
 
 int rcef_ovl_init(int eff_id)
 {
-    rcefMainInit(&D_00313CB0, eff_id, D_01B01120, 0x01E80000, 0x00080000, (u8 *)0x01D00000, 1, D_01B00450, (struct HeapMgr *)D_01B00498);
+    rcefMainInit(&D_00313CB0, eff_id, D_01B01120, 0x01E80000, 0x00080000, (u8 *)EE_ADDR(0x01D00000), 1, D_01B00450, (struct HeapMgr *)D_01B00498);
     rcefMainCreateTask(&D_00313CB0, full_auto_seq_init_targets_wait_cue);
     return 0;
 }

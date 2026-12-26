@@ -99,14 +99,14 @@ void meteor_rock_start(Obj9247 *obj, void *a1, int a2, int a3, int a4)
         {
             int r = MsRnd() & 0x400;
             Param6_09247 *q;
-            u8 *pA10 = (u8 *)0x01B00000;
+            u8 *pA10 = (u8 *)EE_ADDR(0x01B00000);
             u8 *p9B0;
             u.s.q.fc = p050;
             q = &u.s.q;
             u.s.q.f0 = obj->s230;
             obj->w0D8 = r + 1308;
             q->f8 = pA10 + 0xA10;
-            p9B0 = (u8 *)0x01B00000;
+            p9B0 = (u8 *)EE_ADDR(0x01B00000);
             u.s.q.f10 = obj->s0B0;
             q->f4 = D_01B00C38;
             q->f14 = p9B0 + 0x9B0;

@@ -617,7 +617,7 @@ void AbmapCalcLinkPoints(void)
 
 void abmap_reset_link_points(void)
 {
-    lpamng->nextSample = (AbmLinkSample *)0x1E52998;
+    lpamng->nextSample = (AbmLinkSample *)EE_ADDR(0x1E52998);
     AbmapCalcLinkPoints();
 }
 
@@ -1025,7 +1025,7 @@ typedef struct AbmMapHeader {
 
 void LoadAbmap(void)
 {
-    AbmMapHeader *map = (AbmMapHeader *)0x01F00000;
+    AbmMapHeader *map = (AbmMapHeader *)EE_ADDR(0x01F00000);
     u8 *src = (u8 *)(map + 1);
     SaveMenu *menu = MsGetSaveMenu();
 

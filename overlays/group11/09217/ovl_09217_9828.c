@@ -209,13 +209,13 @@ void ego_breath_scene_task(OvlCtx9828 *ctx)
             break;
         }
         {
-            u8 *hv0 = (u8 *)0x01B00000;
-            u8 *ha2 = (u8 *)0x01B00000;
+            u8 *hv0 = (u8 *)EE_ADDR(0x01B00000);
+            u8 *ha2 = (u8 *)EE_ADDR(0x01B00000);
             u8 *hv1;
-            ha1.b = (u8 *)0x01B00000;
-            ha0.b = (u8 *)0x01B10000;
+            ha1.b = (u8 *)EE_ADDR(0x01B00000);
+            ha0.b = (u8 *)EE_ADDR(0x01B10000);
             p0b20 = hv0 + 0x0B20;
-            hv1 = (u8 *)0x01B00000;
+            hv1 = (u8 *)EE_ADDR(0x01B00000);
             p7910 = ha2 + 0x7910;
             p7a30 = ha1.b + 0x7A30;
             p80a0 = ha0.b - 0x7F60;
@@ -286,16 +286,16 @@ void ego_breath_scene_task(OvlCtx9828 *ctx)
                         }
                     }
                 } while (1);
-                hv1_a.b = (u8 *)0x01B00000;
+                hv1_a.b = (u8 *)EE_ADDR(0x01B00000);
             } else {
-                hv1_a.b = (u8 *)0x01B00000;
+                hv1_a.b = (u8 *)EE_ADDR(0x01B00000);
             }
 
             {
                 void *d690;
                 void *ad8;
                 u8 *p90e8;
-                ha0.b = (u8 *)0x01B10000;
+                ha0.b = (u8 *)EE_ADDR(0x01B10000);
                 d690 = *(void **)(hv1_a.b + 0x0690);
                 ad8 = D_01B00AD8;
                 p90e8 = ha0.b - 0x6F18;
@@ -336,9 +336,9 @@ void ego_breath_scene_task(OvlCtx9828 *ctx)
             break;
         }
         {
-            u8 *hv1 = (u8 *)0x01B00000;
+            u8 *hv1 = (u8 *)EE_ADDR(0x01B00000);
             List7B20 *l0;
-            k160.b = (u8 *)0x01B00000;
+            k160.b = (u8 *)EE_ADDR(0x01B00000);
             l0 = (List7B20 *)(hv1 + 0x7B20);
             p6f0 = k160.b + 0x06F0;
             cnt = l0->count;
@@ -349,7 +349,7 @@ void ego_breath_scene_task(OvlCtx9828 *ctx)
             u8 *p8db0;
             Slot9828 *p1;
             void **p2;
-            ha1.b = (u8 *)0x01B10000;
+            ha1.b = (u8 *)EE_ADDR(0x01B10000);
             f20 = 1.0f;
             p8db0 = ha1.b - 0x7250;
             p1 = msg.s.m1;
@@ -374,17 +374,17 @@ void ego_breath_scene_task(OvlCtx9828 *ctx)
                             float f0 = 1.3f;
                             u8 *hv0;
                             void *a0p;
-                            hv1_a.b = (u8 *)0x01B00000;
+                            hv1_a.b = (u8 *)EE_ADDR(0x01B00000);
                             msg.s.m2[0] = s1;
                             hv1_a.b = hv1_a.b + 0x0AD8;
                             ((VecObj9828 *)s0)->f2C = f0;
-                            hv0 = (u8 *)0x01B00000;
+                            hv0 = (u8 *)EE_ADDR(0x01B00000);
                             msg.s.m2[5] = s0;
                             k160.b = hv0 + 0x08B0;
                             p2[1] = hv1_a.b;
                             a0p = p2;
                             ((VecObj9828 *)s0)->f20 = f20;
-                            hv1_a.b = (u8 *)0x01B00000;
+                            hv1_a.b = (u8 *)EE_ADDR(0x01B00000);
                             ((VecObj9828 *)s0)->f24 = f20;
                             hv1_a.b = hv1_a.b + 0x0880;
                             ((VecObj9828 *)s0)->f28 = f20;
@@ -418,14 +418,14 @@ void ego_breath_scene_task(OvlCtx9828 *ctx)
                         {
                             List7B20 *l1;
                             ha0.u = 1;
-                            k160.b = (u8 *)0x01B00000;
+                            k160.b = (u8 *)EE_ADDR(0x01B00000);
                             *p6f0 = (u8)ha0.u;
                             l1 = (List7B20 *)(k160.b + 0x7B20);
                             cnt = l1->count;
                         }
                     } else {
                         List7B20 *l2;
-                        hv1_a.b = (u8 *)0x01B00000;
+                        hv1_a.b = (u8 *)EE_ADDR(0x01B00000);
                         l2 = (List7B20 *)(hv1_a.b + 0x7B20);
                         cnt = l2->count;
                     }
@@ -435,7 +435,7 @@ void ego_breath_scene_task(OvlCtx9828 *ctx)
             } while (++j < cnt);
         }
         {
-            u8 *hv0 = (u8 *)0x01B00000;
+            u8 *hv0 = (u8 *)EE_ADDR(0x01B00000);
             Data6A0 *p6a0;
             p6a0 = (Data6A0 *)(hv0 + 0x06A0);
             if (p6a0->f24 < 0.8f) {
@@ -450,7 +450,7 @@ void ego_breath_scene_task(OvlCtx9828 *ctx)
     }
 
     case 30: {
-        u8 *ha1 = (u8 *)0x01B00000;
+        u8 *ha1 = (u8 *)EE_ADDR(0x01B00000);
         float f1 = 1.0f;
         Data6A0 *p6a0;
         s32 st31;
@@ -463,7 +463,7 @@ void ego_breath_scene_task(OvlCtx9828 *ctx)
         goto case31_body; /* DEBT(GOTO): share section base lui a1,0x1b0 across case 30/31 fallthrough */
 
     case 31:
-        ha1 = (u8 *)0x01B00000;
+        ha1 = (u8 *)EE_ADDR(0x01B00000);
     case31_body: {
         Data6A0 *p6a0_31;
         p6a0_31 = (Data6A0 *)(ha1 + 0x06A0);

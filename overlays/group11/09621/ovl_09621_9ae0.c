@@ -105,7 +105,7 @@ s32 jecht_shot_init(void) {
     op_oef2_set2(D_01B0070C);
     {
 
-        u8 *s6 = (u8 *)0x01B10000;
+        u8 *s6 = (u8 *)EE_ADDR(0x01B10000);
         HeapCfg *p = P8ParticleConfig(D_01B00708, 0);
         *(HeapCfg **)(s6 + 0x7EB4) = p;
         _pppInitData(p, &D_01B00050);

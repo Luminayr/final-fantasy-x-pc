@@ -292,12 +292,12 @@ void ego_swallow_scene_task(Arg2500 *a0)
             u8 *hv0;
             void *v0;
 
-            hv0 = (u8 *)0x01B00000;
+            hv0 = (u8 *)EE_ADDR(0x01B00000);
             s1 = st.b.m2.w;
             st.b.m2.w[0] = s12b0;
             v0 = hv0 + 0x0988;
-            h4 = (u8 *)0x01B00000;
-            h5 = (u8 *)0x01B00000;
+            h4 = (u8 *)EE_ADDR(0x01B00000);
+            h5 = (u8 *)EE_ADDR(0x01B00000);
             s13a0 = (Sub13A0 *)(h4 + 0x13A0);
             s11e0 = D_01B011E0;
             s0fb0 = &D_01B00FB0;
@@ -312,7 +312,7 @@ void ego_swallow_scene_task(Arg2500 *a0)
                 void **q;
                 float f1;
                 void **a0m;
-                hd760 = (u8 *)0x01B00000;
+                hd760 = (u8 *)EE_ADDR(0x01B00000);
                 st.c.m3[0] = s13a0;
                 f0 = 1.0f;
                 q = st.c.m3;

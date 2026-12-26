@@ -235,7 +235,7 @@ retry:
         break;
 
     case 20: {
-        u8 *hs2 = (u8 *)0x01B00000;
+        u8 *hs2 = (u8 *)EE_ADDR(0x01B00000);
         Sub0A60 *pv0 = &D_01B00A60[0];
         EgoVec *s0;
         EgoIVec *s3;
@@ -327,18 +327,18 @@ retry:
             s32 arg1 = D_01B00580;
             CharacterTransform *p1;
             struct Chr *h;
-            hv1_1 = (u8 *)0x01B00000;
+            hv1_1 = (u8 *)EE_ADDR(0x01B00000);
             r_5_1.i = 1;
             p1 = (CharacterTransform *)(hv1_1 + 0x1B10);
             p1->transform.order = r_5_1.i;
             h = MsGetChrHandle(arg1);
             {
-                u8 *hv1 = (u8 *)0x01B00000;
+                u8 *hv1 = (u8 *)EE_ADDR(0x01B00000);
                 CharacterTransform *p2;
                 CharacterTransform *p3;
                 s32 arg2;
                 s32 cb3;
-                r_5_1.p = (u8 *)0x01B00000;
+                r_5_1.p = (u8 *)EE_ADDR(0x01B00000);
                 arg2 = *(s32 *)(hv1 + 0x0580);
                 p2 = (CharacterTransform *)(r_5_1.p + 0x1B10);
                 p2->w154 = 0x36;
@@ -365,7 +365,7 @@ retry:
 
             {
                 void *a0p;
-                r_5_1.p = (u8 *)0x01B10000;
+                r_5_1.p = (u8 *)EE_ADDR(0x01B10000);
                 s0 = D_01B01D70;
                 v0_0 = *(void **)(r_5_1.p + 0x065C);
                 hs1 = (u8 *)&D_01B019B0[0];
@@ -409,7 +409,7 @@ retry:
                 void *v0;
                 EgoNdPart *a1;
                 void *a0p;
-                r_5_1.p = (u8 *)0x01B00000;
+                r_5_1.p = (u8 *)EE_ADDR(0x01B00000);
                 v0 = D_01B1065C;
                 a1 = (EgoNdPart *)(r_5_1.p + 0x1E70);
                 a0p = &msg;
@@ -435,7 +435,7 @@ retry:
                 EgoStdMat *p1860;
                 void *a0p;
                 r_2_1.p = D_01B1065C;
-                r_5_1.p = (u8 *)0x01B00000;
+                r_5_1.p = (u8 *)EE_ADDR(0x01B00000);
                 p1860 = (EgoStdMat *)(r_5_1.p + 0x1860);
                 a0p = &msg;
                 msg.part.obj = s0;
@@ -453,7 +453,7 @@ retry:
         break;
 
     case 22: {
-        hv1_1 = (u8 *)0x01B00000;
+        hv1_1 = (u8 *)EE_ADDR(0x01B00000);
         if (MsEffectCheckMotion(*(s32 *)(hv1_1 + 0x0580)) != 0) {
             CharacterTransform *s4;
             EgoIVec *s1;
@@ -472,13 +472,13 @@ retry:
                 void *a0p;
                 f21 = 0.3f;
                 p9a0->f30 = f0;
-                hs4 = (u8 *)0x01B00000;
+                hs4 = (u8 *)EE_ADDR(0x01B00000);
                 msg.w[0] = p9a0;
-                hs1 = (u8 *)0x01B00000;
+                hs1 = (u8 *)EE_ADDR(0x01B00000);
                 p9a0->f6C = f0;
-                r_16_1 = (u8 *)0x01B00000;
+                r_16_1 = (u8 *)EE_ADDR(0x01B00000);
                 p9a0->f68 = f0;
-                hs5 = (u8 *)0x01B00000;
+                hs5 = (u8 *)EE_ADDR(0x01B00000);
                 p9a0->f64 = f0;
                 s0 = (EgoVec *)(r_16_1 + 0x1290);
                 p9a0->f60 = f0;
@@ -544,8 +544,8 @@ retry:
                     u8 *hs0;
                     void *v0;
                     void *a0p;
-                    r_5_1.p = (u8 *)0x01B10000;
-                    hs0 = (u8 *)0x01B00000;
+                    r_5_1.p = (u8 *)EE_ADDR(0x01B10000);
+                    hs0 = (u8 *)EE_ADDR(0x01B00000);
                     v0 = *(void **)(r_5_1.p + 0x065C);
                     s0b = (EgoNode *)(hs0 + 0x0978);
                     s1b = &D_01B10630;
@@ -562,7 +562,7 @@ retry:
                 }
 
                 {
-                    u8 *hv0 = (u8 *)0x01B00000;
+                    u8 *hv0 = (u8 *)EE_ADDR(0x01B00000);
                     void *a0p = &msg;
                     EgoIVec *p1070;
                     p1070 = (EgoIVec *)(hv0 + 0x1070);
@@ -576,7 +576,7 @@ retry:
                     void *a0p;
                     hv1_1 = (u8 *)&D_01B01070;
                     v0_m3000 = -0xBB8;
-                    r_5_1.p = (u8 *)0x01B00000;
+                    r_5_1.p = (u8 *)EE_ADDR(0x01B00000);
                     ((EgoIVec *)hv1_1)->v.x = 0;
                     r_5_1.p += 0x12C0;
                     ((EgoIVec *)hv1_1)->v.z = v0_m3000;
@@ -589,7 +589,7 @@ retry:
 
                 {
                     float f1 = 1.5f;
-                    u8 *hv0 = (u8 *)0x01B00000;
+                    u8 *hv0 = (u8 *)EE_ADDR(0x01B00000);
                     float f0 = -1.0f;
                     EgoVec *p12c0;
                     u8 *hv1;
@@ -597,8 +597,8 @@ retry:
                     EgoIVec *p1070;
                     void *a0p;
                     p12c0 = (EgoVec *)(hv0 + 0x12C0);
-                    hv1 = (u8 *)0x01B00000;
-                    r_5_1.p = (u8 *)0x01B00000;
+                    hv1 = (u8 *)EE_ADDR(0x01B00000);
+                    r_5_1.p = (u8 *)EE_ADDR(0x01B00000);
                     p12c0->v.x = f1;
                     p1b10 = (CharacterTransform *)(hv1 + 0x1B10);
                     p12c0->v.y = f0;
@@ -617,12 +617,12 @@ retry:
                 }
 
                 {
-                    u8 *hv1 = (u8 *)0x01B10000;
+                    u8 *hv1 = (u8 *)EE_ADDR(0x01B10000);
                     EgoNdPart *a1;
                     EgoStdMat *p15c0;
                     s32 one;
                     void *a0p;
-                    r_5_1.p = (u8 *)0x01B00000;
+                    r_5_1.p = (u8 *)EE_ADDR(0x01B00000);
                     r_2_1.p = *(void **)(hv1 + 0x065C);
                     a1 = (EgoNdPart *)(r_5_1.p + 0x2270);
                     msg.part.obj = a1;

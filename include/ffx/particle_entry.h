@@ -6,7 +6,7 @@
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 
-#define SYS_TBL ((SysEntry *)0x1D57300)
+#define SYS_TBL ((SysEntry *)EE_ADDR(0x1D57300))
 
 extern int g_MenuKaizouState;
 extern Task *g_TkMenuAskYesNoWindow;
