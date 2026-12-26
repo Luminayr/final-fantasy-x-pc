@@ -1,19 +1,6 @@
 /* Map geometry. The order of the four products matters even for the translation column. */
 #include "map_geometry.h"
-
-static F4 direction(const F4 *m, F4 p)
-{
-    p = vuFinite(p);
-    F4 v = vuFinite(m[0]) * p[0];
-
-    v += vuFinite(m[1]) * p[1];
-    return v + vuFinite(m[2]) * p[2];
-}
-
-static F4 transform(const F4 *m, F4 p)
-{
-    return direction(m, p) + vuFinite(m[3]) * finite1(p[3]);
-}
+#include "geometry.h"
 
 static void multiply(F4 *out, const F4 *left, const F4 *right)
 {

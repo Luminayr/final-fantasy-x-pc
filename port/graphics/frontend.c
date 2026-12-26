@@ -307,6 +307,9 @@ void ffxRendererReport(void)
         if (ffxOptions.vu1 == VU1_CHECK || ffxOptions.vu1 == VU1_NATIVE) {
             fprintf(stderr, "ffx: %s %llu map triangles and %llu clipped polygons\n",
                     ffxOptions.vu1 == VU1_CHECK ? "checked" : "native", vu1Stats.triangles, vu1Stats.clipped);
+            if (ffxOptions.vu1 == VU1_CHECK) {
+                fprintf(stderr, "ffx: checked %llu character vertices\n", vu1Stats.characters);
+            }
         }
         if (ffxOptions.vu1 == VU1_CHECK) {
             fprintf(stderr, "ffx: %llu VU1 programs differ between blocks and steps\n", vu1Stats.different);

@@ -6,6 +6,7 @@
  * cut off, not rounded. */
 #include "vu1.h"
 #include "map_geometry.h"
+#include "character_geometry.h"
 
 typedef struct Flags {
     u32 cycle;                 /* when it can be read */
@@ -27,7 +28,8 @@ VuStats vu1Stats;
 VuState vu1State = { .r = 0x3F800000 };
 u32 vu1Code[PROGRAM_SIZE * 2];
 static Op s_Ops[PROGRAM_SIZE];
-static int s_MapProgram = -1;
+enum { UNKNOWN, MAP, CHARACTER, OTHER };
+static int s_Program;
 static u32 s_Cycle, s_QReady, s_PReady, s_QBusy, s_PBusy;
 static u32 s_VfReady[32][4], s_ViReady[16];
 static Mac s_Mac[HISTORY];
@@ -867,7 +869,7 @@ void vu1Load(u32 address, const void *code, u32 bytes)
         }
     }
     if (changed) {
-        s_MapProgram = -1;
+        s_Program = UNKNOWN;
         s_NeedsStatus = vu1ReadsStatus();
         vu1BlocksChanged();
     }
@@ -887,12 +889,60 @@ static u32 countGif(const void *data, u32 quadwords)
     return used;
 }
 
+/* Check at submission. The specular pass can reuse the surface buffer. */
+static struct {
+    u32 start, size, pc;
+    F4 data[183];
+} s_Surface;
+
+static void checkSurface(u32 pc, const F4 *input, u32 top)
+{
+    if (pc != 44 && pc != 54 && pc != 70 && pc != 95 && pc != 117 && pc != 162) {
+        return;
+    }
+    if (top + 366 > 1024) {
+        ffxFatal("character top %u outside memory", top);
+    }
+    I4 tag = (I4)input[top + 2];
+    CharacterMesh mesh = { input + top + 3, tag[0] & 0x7FFF, !!(tag[1] & 0x8000) };
+    CharacterPass pass = { input, input + 12, input + 20, input + 16, VF(8), input[38], !vu1Vi[6] };
+    CharacterHistory history = { VF(23), VF(24), vu1State.clip };
+    u32 prefix = pc == 54 || pc == 95 ? 0 : 2;
+
+    if (mesh.count > 60) {
+        ffxFatal("too many character vertices at %u: %u", pc, mesh.count);
+    }
+    s_Surface.pc = pc;
+    s_Surface.start = top + 185 - prefix;
+    s_Surface.size = prefix + 1 + mesh.count * 3;
+    if (prefix) {
+        s_Surface.data[0] = input[top + 183];
+        s_Surface.data[1] = pc == 117 ? input[39] : input[top + 184];
+    }
+    s_Surface.data[prefix] = (F4)tag;
+    characterSurface(s_Surface.data + prefix + 1, &mesh, &pass, &history);
+    vu1Stats.characters += mesh.count;
+}
+
 static u32 skipGif(const void *data, u32 quadwords)      /* finds the end of the packet in the same way, without drawing */
 {
     const u32 *w = data;
     static u32 rest;
     u32 used = 0, i;
 
+    if (s_Surface.size) {
+        const u32 *actual = (const u32 *)s_Surface.data;
+
+        if (data != quadword(s_Surface.start)) {
+            ffxFatal("character packet at %u starts at %td, expected %u", s_Surface.pc, ((const u8 *)data - vu1Memory) / 16, s_Surface.start);
+        }
+        for (u32 j = 0; j < s_Surface.size * 4; j++) {
+            if (w[j] != actual[j]) {
+                ffxFatal("character packet at %u, word %u: expected %08X, got %08X", s_Surface.pc, j, w[j], actual[j]);
+            }
+        }
+        s_Surface.size = 0;
+    }
     while (used < quadwords) {
         if (rest & 0x7FFFFFFF) {
             used++;
@@ -918,18 +968,21 @@ static u32 skipGif(const void *data, u32 quadwords)      /* finds the end of the
     return used;
 }
 
-/* Only check the known map upload. Character starts 0 and 2 have different inputs. */
-static int mapProgram(void)
+/* Identify the complete upload. The two programs share start addresses. */
+static int program(void)
 {
-    if (s_MapProgram < 0) {
+    if (s_Program == UNKNOWN) {
         u32 hash = 2166136261u;
 
         for (u32 i = 0; i < 1376 * 2; i++) {
             hash = (hash ^ vu1Code[i]) * 16777619u;
+            if (i + 1 == 412 * 2 && hash == 0x55B7D4EC) {
+                return s_Program = CHARACTER;
+            }
         }
-        s_MapProgram = hash == 0x07129C16;
+        s_Program = hash == 0x07129C16 ? MAP : OTHER;
     }
-    return s_MapProgram;
+    return s_Program;
 }
 
 /* The adapter between the unpacked streams and the existing GIF rasterizer. */
@@ -1060,8 +1113,14 @@ static void checkRun(void)
     state[0] = vu1State;
     s_Sent = 0;
     vu1Gif = skipGif;
+    if (program() == CHARACTER) {
+        checkSurface(first, (const F4 *)memory[0], state[0].top);
+    }
     count[0] = vu1RunSteps();
-    if (mapProgram()) {
+    if (s_Surface.size) {
+        ffxFatal("missing character surface at %u", first);
+    }
+    if (program() == MAP) {
         /* After a clipped run the common epilogue jumps back through the
          * saved return address. The new run will overwrite that register. */
         u32 entry = first == 1148 ? vi[0][15] : first;
@@ -1114,7 +1173,7 @@ void vu1Continue(u32 top, u32 itop)
             s_Status[i].cycle = s_Clip[i].cycle = 0;
         }
     }
-    if (vu1Mode == VU1_NATIVE && mapProgram() && drawMap(vu1State.pc, (const F4 *)vu1Memory, top, 0)) {
+    if (vu1Mode == VU1_NATIVE && program() == MAP && drawMap(vu1State.pc, (const F4 *)vu1Memory, top, 0)) {
         return;
     }
     if (vu1Mode == VU1_CHECK) {
