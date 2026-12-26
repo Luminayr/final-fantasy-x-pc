@@ -8,8 +8,11 @@ typedef struct FfxFileSource {
 } FfxFileSource;
 
 void ffxFileLoaded(const void *data, unsigned size, int group, int file);
+/* A staged image may have been reordered. Any part names the start of the source image. */
+void ffxFileStage(const void *to, const void *from, unsigned size);
 void ffxFilesForget(const void *data, unsigned size);
 void ffxFilesMove(const void *to, const void *from, unsigned size);
+unsigned ffxFileSpan(const void *data, FfxFileSource *source);
 int ffxFileSource(const void *data, unsigned size, FfxFileSource *source);
 
 #endif

@@ -3,6 +3,7 @@
  * frustum culled and sorted from far to near. Textures and palettes still go through the MFIFO. */
 #include "common.h"
 #include "draw.h"
+#include "file_source.h"
 #include "ffx/dma_channel.h"
 #include "ffx/gs_regs.h"
 #include "ffx/yi_map.h"
@@ -375,6 +376,9 @@ void yiRender_destroy(YiRenderWork *s) {
 }
 
 void yiRender_resettex(YiRenderWork *s) {
+    ffxFilesForget(s->textureData, sizeof(s->textureData));
+    ffxFilesForget(s->source, sizeof(s->source));
+    ffxFilesForget(s->output, sizeof(s->output));
     s->w9E7D8 = 0;
     s->wC0E14 = 0;
     s->wC0E18 = 0;

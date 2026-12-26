@@ -36,5 +36,22 @@ int main(void)
     CHECK(!ffxFileSource(data + 16, 1, &source));
     ffxFilesForget(data, sizeof(data));
     CHECK(!ffxFileSource(data + 4095, 1, &source));
+    ffxFileLoaded(data, 256, 19, 235);
+    ffxFileStage(data + 512, data + 32, 128);
+    ffxFileStage(data + 640, data + 160, 96);
+    ffxFilesForget(data, 256);
+    CHECK(ffxFileSource(data + 600, 1, &source) && source.group == 19 && source.file == 235 && source.offset == 32);
+    CHECK(!ffxFileSource(data + 512, 224, &source));
+    CHECK(ffxFileSource(data + 640, 96, &source) && source.offset == 160);
+    ffxFileLoaded(data, 256, 19, 236);
+    ffxFileStage(data + 544, data + 128, 32);
+    CHECK(ffxFileSpan(data + 512, &source) == 32 && source.file == 235);
+    CHECK(ffxFileSpan(data + 544, &source) == 32 && source.file == 236 && source.offset == 128);
+    CHECK(ffxFileSpan(data + 576, &source) == 64 && source.file == 235 && source.offset == 32);
+    CHECK(!ffxFileSource(data + 512, 128, &source));
+    ffxFilesForget(data, 256);
+    ffxFileStage(data + 640, data, 96);
+    CHECK(!ffxFileSource(data + 640, 96, &source));
+    ffxFilesForget(data, sizeof(data));
     return 0;
 }

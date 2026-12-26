@@ -640,10 +640,16 @@ static void imageData(const u8 *data, u32 bytes)
         u32 length = (s_Left * bits + 7) / 8;
 
         length = length < bytes ? length : bytes;
-        if (ffxFileSource(data, length, &source)) {
-            fprintf(gsTrace, "upload %u bytes from group %d file %d offset %u\n", length, source.group, source.file, source.offset);
-        } else {
-            fprintf(gsTrace, "upload %u bytes from unidentified buffer\n", length);
+        for (u32 at = 0; at < length;) {
+            u32 span = ffxFileSpan(data + at, &source);
+
+            if (!span) {
+                fprintf(gsTrace, "upload %u bytes from unidentified buffer\n", length - at);
+                break;
+            }
+            span = span < length - at ? span : length - at;
+            fprintf(gsTrace, "upload %u bytes from group %d file %d offset %u\n", span, source.group, source.file, source.offset);
+            at += span;
         }
     }
     if (ffxOptions.textureCache && !dx && !dy && !s_X && !s_Y && !s_BlockCount &&

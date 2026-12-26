@@ -59,9 +59,12 @@ The front end keeps the GS state and memory, receives packets and sets up primit
 `python3 port/graphics/shaders/generate.py` with glslc and spirv-cross available.
 
 With `--trace-gs N PATH`, image uploads include the disc group, file number within the group
-and byte offset in the decoded file when the entire piece is in a known file. The loader records
-the range before its completion callback. Heap compaction moves that range. Freeing or overwriting
-any part discards it. A copy in a staging buffer can have an unidentified source.
+and byte offset in the decoded file. The loader records the range before its completion callback.
+Heap compaction moves that range. Freeing or overwriting any part of the decoded file discards it.
+The map loader records each image in its staging buffer separately. Reordered data names the
+start of the original image. Palette rows keep their own origins in both the original and the
+colour-adjusted packets. Replacing 16 colours changes two strips of a row. A transfer can
+therefore have several sources. Unknown buffers are reported explicitly.
 
 ### Texture uploads
 
@@ -69,7 +72,9 @@ any part discards it. A copy in a staging buffer can have an unidentified source
 layout). The source is the file and byte offset where known. The key includes dimensions and
 format. Check the actual bytes on every reuse, since images can change in place. The same image
 can move to a new destination. A change to a small rectangle, such as an eye, still goes through
-the pixel writer. The renderer report counts full images and how many bytes skipped conversion.
+the pixel writer. The GPU samples an exact match directly at level zero. It uploads deferred
+pages of the packed copy when a draw, display or partial transfer needs them. The renderer
+report counts full images, bytes that skipped conversion, direct bindings and deferred pages.
 
 ### Geometry
 

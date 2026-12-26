@@ -4,6 +4,7 @@
  * yiRender_draw sends in every pass. Two copy functions replace one 256 or 16 color palette inside that packet; the
  * texture animation uses them. The functions that read back or upload all palettes directly are not called. */
 #include "common.h"
+#include "file_source.h"
 #include "ffx/gs_psm.h"
 #include "ffx/gs_image.h"
 #include "ffx/yi_scene_ext.h"
@@ -339,6 +340,8 @@ void yiClutAlloc_makepacket(void *ctx, const R2Quad *src, int count, u32 mode)
         qp[3] = 0;
         qp += 4;
         if (src != 0) {
+            ffxFileStage(o->packet.rec[i].colors, src, sizeof(o->packet.rec[i].colors));
+            ffxFileStage(o->copy.rec[i].colors, src, sizeof(o->copy.rec[i].colors));
             for (j = 0; j < 64; j++) {
                 qp[0] = src->a;
                 qp[1] = src->b;
@@ -358,6 +361,8 @@ void yiClutAlloc_copy256(YiRenderWork *o, R2Quad *src, int idx) {
     R2Quad *d = (R2Quad *)o->source[idx].colors;
     int i;
 
+    ffxFileStage(o->source[idx].colors, src, sizeof(o->source[idx].colors));
+    ffxFileStage(o->output[idx].colors, src, sizeof(o->output[idx].colors));
     for (i = 0; i < 64; i++) {
         d[i].a = src[i].a;
         d[i].b = src[i].b;
@@ -367,7 +372,14 @@ void yiClutAlloc_copy256(YiRenderWork *o, R2Quad *src, int idx) {
 }
 
 void yiClutAlloc_copy16(YiRenderWork *o, R2Quad *src, int idx, int sub) {
-    R2Quad *d = &((R2Quad *)o->source[idx].colors)[(sub / 2) * 8 + (sub % 2) * 2];
+    int first = (sub / 2) * 8 + (sub % 2) * 2;
+    R2Quad *d = (R2Quad *)o->source[idx].colors + first;
+    R2Quad *out = (R2Quad *)o->output[idx].colors + first;
+
+    for (int i = 0; i < 2; i++) {
+        ffxFileStage(d + 4 * i, src + 2 * i, 32);
+        ffxFileStage(out + 4 * i, src + 2 * i, 32);
+    }
 
     d->a = src->a;
     d->b = src->b;

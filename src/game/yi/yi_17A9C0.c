@@ -4,6 +4,7 @@
  * texture swap frames. Texture pixels go to the GS, or, from GS block 0x3C00 on, into a buffer in main memory, where
  * 8-bit images are reordered. The two writers, which save the same chunks to a file, have no caller. */
 #include "common.h"
+#include "file_source.h"
 #include "ffx/gs_regs.h"
 #include "ffx/gs_psm.h"
 #include "ffx/gs_image.h"
@@ -714,6 +715,7 @@ void yiLoadVramImage(YiRenderWork *ctx, void *texture, void *pixels)
     case 0x14: /* PSMT4 */
         n = tex->w * tex->h;
         n = n / 32;
+        ffxFileStage(dst, src, n * 16);
         for (i = 0; i < n; i++) {
             for (j = 0; j < 4; j++) {
                 dst[j] = src[j];
@@ -723,11 +725,14 @@ void yiLoadVramImage(YiRenderWork *ctx, void *texture, void *pixels)
         }
         break;
     case 0x13: /* PSMT8 */
-        yiSwizzleImage(tex->w, tex->h, (u8 *)src, (u8 *)dst);
+        if (yiSwizzleImage(tex->w, tex->h, (u8 *)src, (u8 *)dst) == 0) {
+            ffxFileStage(dst, src, tex->w * tex->h);
+        }
         break;
     case 0: /* PSMCT32 */
         n = tex->w * tex->h;
         n = n / 8;
+        ffxFileStage(dst, src, n * 16);
         for (i = 0; i < n; i++) {
             for (j = 0; j < 4; j++) {
                 dst[j] = src[j];
