@@ -118,7 +118,7 @@ void AtelExecDrawShape(void) {
             mat = g_AtelShapeBaseMatrix;
             mat.m[0][0] = (float)e->scaleX * (1.0f / 256.0f) * ffxWide;
             mat.m[1][1] = (float)e->scaleY * (1.0f / 256.0f);
-            mat.m[3][0] += (float)e->x * ffxWide;
+            mat.m[3][0] = (mat.m[3][0] + (float)e->x - 2048.0f) * ffxWide + 2048.0f; /* 2048: the middle of the screen */
             mat.m[3][1] += (float)e->y;
             ffxWidePainted();
             shape = shapePacketAt(base, (e->frame + base->frames)->offset);
