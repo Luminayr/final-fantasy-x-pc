@@ -114,6 +114,32 @@ static int intraPicture(void)
     return 0;
 }
 
+static int samplePages(void)
+{
+    GsState s = { 0 };
+    GsPages pages = { 0 };
+
+    s.tpsm = PSMT8;
+    s.tw = 7;
+    s.th = 6;
+    s.tbw0 = 2;
+    s.tbp0 = GS_BLOCKS - 32;
+    gsSamplePages(&pages, &s, 1);
+    CHECK(!gsPagesMeet(&pages, &pages));
+    s.mmin = 2;
+    s.mxl = 1;
+    s.tbp1 = 64;
+    s.tbw1 = 2;
+    gsSamplePages(&pages, &s, 1);
+    CHECK(pages.bits[0] == 4 && !pages.bits[7]);
+    s.wms = 3;
+    s.minu = 127;
+    s.maxu = 128;
+    gsSamplePages(&pages, &s, 1);
+    CHECK(pages.bits[0] == 5 && pages.bits[7] == 1ull << 63);
+    return 0;
+}
+
 int main(void)
 {
     /* A V4-32 UNPACK spans transfers while VIF1 gets a separate command. */
@@ -125,6 +151,7 @@ int main(void)
     GsVertex vertices[] = { { 16, 24, 10, { 128, 0, 0, 128 } }, { 80, 24, 10 }, { 16, 88, 10 } };
     GsPixel old = { 0, 2 }, pixel;
 
+    CHECK(!samplePages());
     CHECK(!movieFields());
     CHECK(!intraPicture());
     vifReset();

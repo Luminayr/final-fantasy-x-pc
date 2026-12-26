@@ -52,6 +52,7 @@ int pngWritePixels(const char *path, const u32 *pixels, int width, int height, i
 extern u32 *gsMemory;                                      /* 4 MB: what the program sent, and what was drawn if the pages are read */
 u32 gsPixelAddress(u32 psm, u32 bp, u32 bw, u32 x, u32 y);  /* in units of 4 bits */
 void gsPagesOf(GsPages *pages, u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 w, u32 h);      /* adds the pages of a rectangle */
+void gsSamplePages(GsPages *pages, const GsState *state, int direct);
 int gsPagesMeet(const GsPages *a, const GsPages *b);
 u32 gsReadPixel(u32 psm, u32 bp, u32 bw, u32 x, u32 y);
 void gsWritePixel(u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 value);

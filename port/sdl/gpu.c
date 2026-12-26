@@ -84,6 +84,7 @@ static u32 s_StepCount, s_StepRoom;
 static Touched s_Reads, s_Writes;         /* by the primitives of the last step */
 static u32 s_FirstPrim;                   /* primitives of the last step that have no tiles yet */
 static u32 s_BlockAt[GS_BLOCKS];          /* 1 + index in the last step's blocks */
+static GsPages s_Pending;                 /* complete images newer in gsMemory */
 static GsPages s_Drawn;                   /* newer on the GPU than in gsMemory */
 static GsPages s_Fine;                    /* drawn to: the copies differ */
 static int s_Copies, s_PictureScale;
@@ -96,7 +97,7 @@ static SDL_GPUTexture *s_Picture;
 static SDL_GPUFence *s_Fences[2];
 static int s_Open;
 static struct {
-    unsigned long long submits, steps, feedback, reads, tiles, entries, images, bindings;
+    unsigned long long submits, steps, feedback, reads, tiles, entries, images, bindings, deferred, restored;
 } s_Stats;
 
 static int meet(const Touched *a, const Touched *b)
@@ -596,6 +597,7 @@ static void openOnMain(void *result)
         SDL_SubmitGPUCommandBuffer(commands);
         SDL_ReleaseGPUTransferBuffer(s_Device, all);
     }
+    memset(&s_Pending, 0, sizeof(s_Pending));
     memset(&s_Drawn, 0, sizeof(s_Drawn));
     memset(&s_Fine, 0, sizeof(s_Fine));
 }
@@ -637,6 +639,58 @@ static u32 bindImage(const Texture *image)
     return s_Images[i].offset;
 }
 
+/* An image may be replaced again before anything reads its packed layout. */
+static void gpuImagePages(u32 first, u32 count)
+{
+    s_Stats.deferred += count;
+    for (u32 page = first; page < first + count; page++) {
+        u64 bit = 1ull << page % 64;
+
+        s_Pending.bits[page / 64] |= bit;
+        s_Drawn.bits[page / 64] &= ~bit;
+        s_Fine.bits[page / 64] &= ~bit;
+    }
+}
+
+static void writeBlocks(const FfxBlockWrite *blocks, u32 count);
+
+static void uploadPending(const GsPages *pages)
+{
+    static FfxBlockWrite blocks[GS_BLOCKS];
+    u32 count = 0;
+
+    for (u32 i = 0; i < GS_PAGES / 64; i++) {
+        u64 bits = pages->bits[i] & s_Pending.bits[i];
+
+        s_Pending.bits[i] &= ~bits;
+        for (u32 page = i * 64; bits; bits >>= 1, page++) {
+            if (!(bits & 1)) {
+                continue;
+            }
+            for (u32 j = 0; j < 32; j++) {
+                blocks[count++].block = page * 32 + j;
+            }
+        }
+    }
+    if (count) {
+        writeBlocks(blocks, count);
+        s_Stats.restored += count / 32;
+    }
+}
+
+static void gpuWritten(const FfxBlockWrite *blocks, u32 count)
+{
+    GsPages pages = { 0 };
+
+    for (u32 i = 0; i < count; i++) {
+        u32 page = blocks[i].block / 32;
+
+        pages.bits[page / 64] |= 1ull << page % 64;
+    }
+    uploadPending(&pages);
+    writeBlocks(blocks, count);
+}
+
 static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)[256], u32 paletteCount, const GsPrim *prims, u32 count)
 {
     u32 firstState = s_Arrays[STATES].size / sizeof(GsState), firstPalette = s_Arrays[PALETTES].size / 4, i, n;
@@ -650,7 +704,7 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
         u32 j, y1 = 0;
         Touched reads, writes;
         GsPages texture = { 0 }, frame = { 0 }, z = { 0 };
-        GpuStep *step = s_StepCount ? lastStep() : newStep();
+        GpuStep *step;
         Target t = { s->fbp, s->fbw, s->fpsm, s->zbp, s->zpsm, (s->flags & GS_Z_WRITE) != 0 };
         GsPrim *out;
         int fine = 0;
@@ -673,18 +727,29 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
                     batch[prims[i].state].image = bindImage(image);
                 }
             }
+            if (s_Stats.deferred) {
+                GsPages packed = { 0 };
+
+                gsSamplePages(&packed, s, batch[prims[i].state].image != 0);
+                uploadPending(&packed);
+            }
             addTouched(&reads, &texture, textureBits(s->tpsm));
         }
         gsPagesOf(&frame, s->fpsm, s->fbp, s->fbw, 0, 0, s->fbw * 64, y1);
+        uploadPending(&frame);
         addTouched(&writes, &frame, (s->fpsm & 7) == 2 ? ~0u : ~s->fbmsk);
         addPages(&s_Drawn, &frame);
         addPages(&s_Fine, &frame);
-        if (t.writesZ) {
+        if (depth) {
             gsPagesOf(&z, s->zpsm, s->zbp, s->fbw, 0, 0, s->fbw * 64, y1);
+            uploadPending(&z);
+        }
+        if (t.writesZ) {
             addTouched(&writes, &z, s->zpsm == PSMZ24 ? 0x00FFFFFFu : ~0u);
             addPages(&s_Drawn, &z);
             addPages(&s_Fine, &z);
         }
+        step = s_StepCount ? lastStep() : newStep();
         if (step->tiles || step->feedback || s_FirstPrim != s_Arrays[PRIMS].size / sizeof(GsPrim)) {
             const Target *old = &step->target;
             int same = old->fbp == t.fbp && old->fbw == t.fbw && old->fpsm == t.fpsm && (!depth || (old->zbp == t.zbp && old->zpsm == t.zpsm));
@@ -722,7 +787,7 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
     }
 }
 
-static void gpuWritten(const FfxBlockWrite *blocks, u32 count)
+static void writeBlocks(const FfxBlockWrite *blocks, u32 count)
 {
     Touched writes;
     GpuStep *step = s_StepCount ? lastStep() : newStep();
@@ -916,6 +981,7 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
     if (!s_Open) {
         return 0;
     }
+    uploadPending(&s_Pending);
     record(commands);
     gsDescribeDisplay(&d, display);
     if (!d.width || !d.height) {
@@ -949,6 +1015,9 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
 
 static void gpuReport(void)
 {
+    if (s_Stats.deferred) {
+        fprintf(stderr, "ffx: GPU: uploaded %llu of %llu deferred pages\n", s_Stats.restored, s_Stats.deferred);
+    }
     if (s_Stats.bindings) {
         fprintf(stderr, "ffx: GPU: %llu direct texture bindings, %llu images\n", s_Stats.bindings, s_Stats.images);
     }
@@ -959,5 +1028,5 @@ static void gpuReport(void)
 }
 
 const FfxRenderer ffxRendererGpu = {
-    "gs", "the PS2's graphics path on the GPU", gpuOpen, gpuClose, gpuDraw, gpuWritten, gpuRead, gpuShow, gpuVsync, gpuReport,
+    "gs", "the PS2's graphics path on the GPU", gpuOpen, gpuClose, gpuDraw, gpuWritten, gpuRead, gpuShow, gpuVsync, gpuReport, gpuImagePages,
 };

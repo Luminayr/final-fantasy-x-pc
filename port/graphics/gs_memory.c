@@ -92,6 +92,19 @@ void gsPagesOf(GsPages *pages, u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 w, u32
     }
 }
 
+/* Pages still needed from the packed copy. Include region repeat, mip levels
+ * and address wrap even when the declared size extends past the last page. */
+void gsSamplePages(GsPages *pages, const GsState *s, int direct)
+{
+    u32 u = s->wms < 2 ? (1u << s->tw) - 1 : s->minu | s->maxu;
+    u32 v = s->wmt < 2 ? (1u << s->th) - 1 : s->minv | s->maxv;
+    u32 first = direct && u < (1u << s->tw) && v < (1u << s->th);
+
+    for (u32 level = first; level <= (s->mmin >= 2 ? s->mxl : 0); level++) {
+        gsPagesOf(pages, s->tpsm, (&s->tbp0)[level], (&s->tbw0)[level], 0, 0, (u >> level) + 1, (v >> level) + 1);
+    }
+}
+
 int gsPagesMeet(const GsPages *a, const GsPages *b)
 {
     int i;

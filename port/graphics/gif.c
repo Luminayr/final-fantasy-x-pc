@@ -614,7 +614,9 @@ static void uploadImage(const Texture *image, u32 base)
     u32 count = image->bytes / 256;
 
     memcpy(gsMemory + base * 64, image->packed, image->bytes);
-    if (frontModule()) {
+    if (frontModule() && frontModule()->imagePages && base % 32 == 0) {
+        frontModule()->imagePages(base / 32, count / 32);
+    } else if (frontModule()) {
         for (u32 i = 0; i < count; i++) {
             blocks[i].block = base + i;
         }
