@@ -77,6 +77,9 @@ def capture(args, program, renderer, case, root, vu1=None):
         raise ValueError(f'geometry check failed or no check report, see {log}')
     if vu1 == 'native' and not re.search(r'ffx: native \d+ map triangles', text):
         raise ValueError(f'no native geometry report, see {log}')
+    if vu1 == 'native' and (' 0 VU1 programs with 0 instructions' not in text or
+                            not re.search(r'ffx: native \d+ character vertices', text)):
+        raise ValueError(f'incomplete native geometry or interpreter fallback, see {log}')
     # --screenshots also requests frames before --render-from opens the renderer.
     missed = re.findall(r'no picture at vertical blank (\d+)', text)
     if any(int(blank) >= case.first for blank in missed):

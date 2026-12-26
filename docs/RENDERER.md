@@ -61,9 +61,10 @@ The front end keeps the GS state and memory, receives packets and sets up primit
 ### Geometry
 
 The default `--vu1 blocks` and the instruction interpreter `--vu1 steps` remain available. On the PAL
-map passes, `--vu1 native` uses the C matrix, animation, projection and clipping routines. The current
-adapter still receives unpacked streams and sends the resulting vertices to the same GIF rasterizer.
-Character passes run through the block interpreter. See [Geometry](GEOMETRY.md) for the packet layouts.
+map and character passes, `--vu1 native` uses the C geometry routines. The current adapter still
+receives unpacked streams and sends the resulting vertices to the same GIF rasterizer. Unknown
+programs or entries fall back to the block interpreter. The picture test requires zero interpreted
+programs when testing the native path. See [Geometry](GEOMETRY.md) for the packet layouts.
 
 `--vu1 check` compares the two interpreters. It also checks the map matrices, state, tags and vertex
 attributes calculated in C against the instruction interpreter. A mismatch stops the program and prints

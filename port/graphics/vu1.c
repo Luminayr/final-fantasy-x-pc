@@ -974,6 +974,46 @@ static void characterPackets(u32 pc, const F4 *input, u32 top, CharacterHistory 
     }
 }
 
+static int drawCharacter(u32 pc, const F4 *input, u32 top)
+{
+    if (pc == 0) {
+        VF(8) = input[35];
+        vu1State.pc = 2;
+        return 1;
+    }
+    if (pc == 2 || pc == 42) {
+        vu1State.pc = pc == 2 ? 42 : 44;
+        return 1;
+    }
+    if (pc >= 4 && pc <= 18 && !(pc & 1)) {
+        static const u32 starts[] = { 44, 162, 70, 117 };
+
+        vu1Vi[6] = (pc >> 1) & 1;
+        vu1State.pc = starts[(pc - 4) / 4];
+        return 1;
+    }
+    CharacterHistory history = { VF(23), VF(24), vu1State.clip };
+
+    characterPackets(pc, input, top, &history);
+    if (!s_Character.count) {
+        return 0;
+    }
+    for (u32 i = 0; i < s_Character.count; i++) {
+        const CharacterPacket *packet = &s_Character.packets[i];
+
+        memcpy(vu1Memory + packet->start * 16, packet->data, packet->size * sizeof(F4));
+        vu1Kick(packet->start);
+    }
+    if (pc == 117 || pc == 162) {
+        VF(8) = input[35];
+    }
+    VF(23) = history.first;
+    VF(24) = history.second;
+    vu1State.clip = history.clip;
+    vu1State.pc = pc == 44 ? 54 : pc == 70 ? 95 : pc;
+    return 1;
+}
+
 static u32 skipGif(const void *data, u32 quadwords)      /* finds the end of the packet in the same way, without drawing */
 {
     const u32 *w = data;
@@ -1225,8 +1265,13 @@ void vu1Continue(u32 top, u32 itop)
             s_Status[i].cycle = s_Clip[i].cycle = 0;
         }
     }
-    if (vu1Mode == VU1_NATIVE && program() == MAP && drawMap(vu1State.pc, (const F4 *)vu1Memory, top, 0)) {
-        return;
+    if (vu1Mode == VU1_NATIVE) {
+        const F4 *input = (const F4 *)vu1Memory;
+
+        if ((program() == MAP && drawMap(vu1State.pc, input, top, 0)) ||
+            (program() == CHARACTER && drawCharacter(vu1State.pc, input, top))) {
+            return;
+        }
     }
     if (vu1Mode == VU1_CHECK) {
         checkRun();
