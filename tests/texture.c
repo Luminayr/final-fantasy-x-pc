@@ -53,6 +53,22 @@ static int indexedViews(void)
     return 0;
 }
 
+static int wrappedTransfers(void)
+{
+    GsPages read = { 0 }, expected = { 0 };
+
+    gsTransferPages(&read, PSMCT32, 32, 8, 2047, 2046, 3, 5);
+    for (u32 y = 2046; y < 2051; y++) {
+        for (u32 x = 2047; x < 2050; x++) {
+            u32 page = gsPixelAddress(PSMCT32, 32, 8, x & 2047, y & 2047) / 16384;
+
+            expected.bits[page / 64] |= 1ull << (page % 64);
+        }
+    }
+    CHECK(!memcmp(&read, &expected, sizeof(read)));
+    return 0;
+}
+
 static int deferredPages(void)
 {
     static u8 data[16384];
@@ -90,6 +106,7 @@ int main(void)
 
     CHECK(!indexedViews());
     CHECK(!deferredPages());
+    CHECK(!wrappedTransfers());
     ffxFileLoaded(data, sizeof(data), 28, 20);
     a = textureImage(pixels, 128, 64, PSMT8, 2, 8192, &reuse);
     CHECK(a && !reuse && a->bytes == 8192);

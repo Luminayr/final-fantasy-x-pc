@@ -571,12 +571,8 @@ static void restoreRectangle(u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 w, u32 h
 {
     GsPages pages = { 0 };
 
-    if (x + w > 2048 || y + h > 2048) {
-        textureRestore(NULL);
-    } else {
-        gsPagesOf(&pages, psm, bp, bw, x, y, w, h);
-        textureRestore(&pages);
-    }
+    gsTransferPages(&pages, psm, bp, bw, x, y, w, h);
+    textureRestore(&pages);
 }
 
 static void copyLocal(void)
@@ -596,7 +592,7 @@ static void copyLocal(void)
     if (dir) {
         FFX_STUB("GS local copy direction", "ignored; overlapping copies read the old contents");
     }
-    gsPagesOf(&pages, spsm, sbp, sbw, sx, sy, w, h);
+    gsTransferPages(&pages, spsm, sbp, sbw, sx, sy, w, h);
     readBack(&pages);
     if (ffxOptions.textureCache) {
         restoreRectangle(dpsm, dbp, dbw, dx, dy, w, h);
@@ -779,7 +775,7 @@ void gsStoreImage(u64 bitbltbuf, u64 trxpos, u64 trxreg, void *out, u32 size)
     GsPages pages = { 0 };
 
     gsFlush();
-    gsPagesOf(&pages, psm, bp, bw, sx, sy, w, h);
+    gsTransferPages(&pages, psm, bp, bw, sx, sy, w, h);
     readBack(&pages);
     memset(out, 0, size);
     for (y = 0; y < h; y++) {

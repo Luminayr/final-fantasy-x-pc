@@ -92,6 +92,25 @@ void gsPagesOf(GsPages *pages, u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 w, u32
     }
 }
 
+/* Transfer coordinates wrap at 2048 independently on each axis. */
+void gsTransferPages(GsPages *pages, u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 w, u32 h)
+{
+    x &= 2047;
+    y &= 2047;
+    while (h) {
+        u32 rows = h < 2048 - y ? h : 2048 - y;
+
+        for (u32 left = w, u = x; left; u = 0) {
+            u32 columns = left < 2048 - u ? left : 2048 - u;
+
+            gsPagesOf(pages, psm, bp, bw, u, y, columns, rows);
+            left -= columns;
+        }
+        h -= rows;
+        y = 0;
+    }
+}
+
 /* Pages still needed from the packed copy. Include region repeat, mip levels
  * and address wrap even when the declared size extends past the last page. */
 void gsSamplePages(GsPages *pages, const GsState *s, int direct)
