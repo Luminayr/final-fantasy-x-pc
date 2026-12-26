@@ -58,6 +58,17 @@ The front end keeps the GS state and memory, receives packets and sets up primit
 `gs_pixel.h` as C. The GPU renderer uses the same file in a compute shader. After changing it or `gs_state.h`, run
 `python3 port/graphics/shaders/generate.py` with glslc and spirv-cross available.
 
+### Map geometry
+
+The default `--vu1 blocks` and the instruction interpreter `--vu1 steps` remain available. On the PAL
+map passes, `--vu1 native` uses the C matrix, animation, projection and clipping routines. The current
+adapter still receives unpacked streams and sends the resulting vertices to the same GIF rasterizer.
+Character passes run through the block interpreter. See [Geometry](GEOMETRY.md) for the packet layouts.
+
+`--vu1 check` compares the two interpreters. It also checks the map matrices, state, tags and vertex
+attributes calculated in C against the instruction interpreter. A mismatch stops the program and prints
+the location and the differing words. The final report counts map triangles and clipped polygons.
+
 ### Comparing pictures
 
     python3 tests/pictures.py REFERENCE build/ffx --disc PATH --card HIGHWAY --menu-card LODGE --out REPORT
@@ -70,6 +81,7 @@ when the main card already has it. Two complete sets of saved pictures need neit
 
 The default groups cover 679 frames. Use `--groups` to select one or more by name. For a quick comparison
 of three field events, add `--events 1 16 17`. This selects only `events-1x` unless groups are given explicitly.
+`--vu1 native` or `--vu1 check` applies to the program on the right. The test checks its geometry report.
 
 - `events-1x` contains 320 PAL events at blank 2700, including the movies in 194 and 309. The optional
   `events-16x9` and `events-3x` repeat the survey at wide aspect and triple resolution respectively.

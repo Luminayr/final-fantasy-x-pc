@@ -45,7 +45,7 @@ class Case:
     last: int = 0
 
 
-def capture(args, program, renderer, case, root):
+def capture(args, program, renderer, case, root, vu1=None):
     log = root / (case.name + '.log')
     folder = log.with_suffix('')
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -59,6 +59,8 @@ def capture(args, program, renderer, case, root):
                '--aspect', '16:9' if case.name.startswith('events-16x9/') else '4:3',
                '--scale', '3' if case.name.startswith('events-3x/') else '1',
                '--vsyncs', str(case.end), *case.options]
+        if vu1:
+            cmd.extend(['--vu1', vu1])
         if not case.name.startswith('effects-1x/'):
             cmd.append('--sparse')
         if case.shot:
@@ -71,6 +73,10 @@ def capture(args, program, renderer, case, root):
     text = log.read_text(errors='replace')
     if result.returncode or re.search(r"heap (?:is broken|reports an error)|heap's first free|trying soft", text):
         raise ValueError(f'capture failed, see {log}')
+    if vu1 == 'check' and 'ffx: 0 VU1 programs differ between blocks and steps' not in text:
+        raise ValueError(f'geometry check failed or no check report, see {log}')
+    if vu1 == 'native' and not re.search(r'ffx: native \d+ map triangles', text):
+        raise ValueError(f'no native geometry report, see {log}')
     # --screenshots also requests frames before --render-from opens the renderer.
     missed = re.findall(r'no picture at vertical blank (\d+)', text)
     if any(int(blank) >= case.first for blank in missed):
@@ -129,13 +135,13 @@ def cases(groups, events):
                 yield Case(f'{group}/{name}', end, options, pad, tuple(checks), shot)
 
 
-def pictures(args, source, renderer, case, output):
+def pictures(args, source, renderer, case, output, vu1=None):
     group = case.name.split('/')[0]
     if source.is_dir() and (source / group).is_dir():
         root = source
     else:
         root = output
-        capture(args, source / 'ffx' if source.is_dir() else source, renderer, case, root)
+        capture(args, source / 'ffx' if source.is_dir() else source, renderer, case, root, vu1)
     path = root / case.name
     if case.shot:
         image = path.with_suffix('.png')
@@ -214,7 +220,7 @@ def survey(args):
     def run(case):
         try:
             a = pictures(args, args.reference, args.left, case, args.out / 'left')
-            b = pictures(args, args.candidate, args.right, case, args.out / 'right')
+            b = pictures(args, args.candidate, args.right, case, args.out / 'right', args.vu1)
             expected = {Path(case.name).name + '.png'} if case.shot else {
                 f'{n:06}.png' for n in range(case.first or case.every, (case.last or case.end) + 1, case.every)
             }
@@ -251,6 +257,7 @@ def main():
     parser.add_argument('candidate', type=Path)
     parser.add_argument('--left', default='gs')
     parser.add_argument('--right', default='gs')
+    parser.add_argument('--vu1', choices=('blocks', 'steps', 'check', 'native'), help='geometry for candidate captures')
     parser.add_argument('--disc', default=os.environ.get('FFX_DISC'))
     parser.add_argument('--card', type=Path, help='input card for the survey')
     parser.add_argument('--menu-card', type=Path, help='lodge card for tests/menus.py if --card is the highway')
@@ -266,6 +273,8 @@ def main():
         parser.error('use distinct event numbers and at least one event group with --events')
     if args.jobs < 1 or args.timeout < 1 or len(args.groups) != len(set(args.groups)):
         parser.error('use positive jobs and timeout and distinct groups')
+    if args.vu1 and any((args.candidate / group).is_dir() for group in args.groups):
+        parser.error('--vu1 requires fresh candidate captures')
     if args.menu_card and not args.menu_card.is_dir():
         parser.error('no such menu card')
     for source in (args.reference, args.candidate):

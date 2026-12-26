@@ -40,7 +40,7 @@ typedef struct FfxOptions {
     unsigned int renderFrom;   /* the renderer is switched on at this vertical blank */
     FfxShot shots[32];         /* pictures to write */
     unsigned int shotCount;
-    int vu1;                   /* VU1_BLOCKS, VU1_STEPS or VU1_CHECK of graphics/gs.h */
+    int vu1;                   /* VU1_* in renderer.h */
     unsigned int sparse;       /* draw only so many vertical blanks before each picture, 0: always */
     const char *tracePath;     /* what is drawn in one frame, as text */
     unsigned int trace;

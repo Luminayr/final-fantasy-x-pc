@@ -26,7 +26,6 @@ typedef struct VuStats {
 } VuStats;
 extern VuStats vu1Stats;
 extern _Alignas(16) u8 vu1Memory[0x4000];
-enum { VU1_BLOCKS, VU1_STEPS, VU1_CHECK };                  /* the fast way, the reference, both compared */
 extern int vu1Mode;
 void vu1Reset(void);
 void vu1Load(u32 address, const void *code, u32 bytes);    /* MPG; address in bytes */

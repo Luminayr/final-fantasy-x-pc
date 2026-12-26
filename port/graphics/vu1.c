@@ -932,63 +932,40 @@ static int mapProgram(void)
     return s_MapProgram;
 }
 
+/* The adapter between the unpacked streams and the existing GIF rasterizer. */
 static MapMatrices s_Matrices;
 
-static void checkMap(u32 pc)
+static void setupMap(u32 pc, const F4 *data)
 {
-    const F4 *data = (const F4 *)vu1Memory;
-    MapMatrices m;
-
-    mapMatrices(&m, data + 8, data + 12, data + 16, data + 20, pc == 2 ? data + 32 : NULL);
-    if (memcmp(m.view, data + 36, sizeof(m.view)) || memcmp(m.screen, data + 52, sizeof(m.screen)) ||
-        (pc == 2 && memcmp(m.texture, data + 40, sizeof(m.texture)))) {
-        ffxFatal("map matrices differ at start %u", pc);
-    }
-    s_Matrices = m;
+    mapMatrices(&s_Matrices, data + 8, data + 12, data + 16, data + 20, pc == 2 ? data + 32 : NULL);
 }
 
-static void checkProjection(u32 pc, const F4 *input)
+static u32 mapPacket(u32 pc, const F4 *input, u32 top, F4 *packet)
 {
-    const u32 top = vu1State.top;
     const I4 *words = (const I4 *)input;
-
-    if (top + 10 > 1024) {
-        ffxFatal("map top %u outside memory", top);
-    }
     u32 count = words[top][0] & 0xFFFF, animation = words[top + 1][0] & 0xFFFF;
-    u32 start = top + (words[top][1] & 0xFFFF), output = top + (words[top][2] & 0xFFFF) + 6;
+    u32 start = top + (words[top][1] & 0xFFFF);
     u32 streams = animation == 1 || animation == 3 || animation == 4 ? 4 : 3;
     int environment = pc == 490 || pc == 612;
-    MapVertex vertices[1024 / 3];
+    u32 tag = 6 + count * 9;
+    u32 *last = (u32 *)(packet + 5);
+    MapVertex *vertices = (MapVertex *)(packet + 6);
 
-    if (start + streams * count * 3 > 1024 || output + count * 9 > 1024) {
-        ffxFatal("map range at %u: top %u count %u start %u output %u", pc, top, count, start, output);
+    if (start + streams * count * 3 > 1024 || tag > 1024) {
+        ffxFatal("map range at %u: top %u count %u start %u", pc, top, count, start);
     }
     const MapMesh mesh = { count, animation, input + start, input + start + count * 3, input + start + count * 6 };
     const MapPass pass = { input[1], input[2], input[3], input[5], input[6], input[7], words[4][0] & 0xFFFF,
                            environment, !environment && (words[5][1] & 0xFFFF), input[0], input + 8 };
-    const MapVertex *expected = (const MapVertex *)(vu1Memory + output * 16);
 
+    memcpy(packet, input + top + 2, 5 * sizeof(F4));
+    packet[5] = input[top + 8];
     mapProject(&s_Matrices, &pass, &mesh, vertices);
-    for (u32 i = 0; i < count * 3; i++) {
-        /* Only the third STQ has an area in w. */
-        const u32 *a = (const u32 *)(expected + i), *b = (const u32 *)(vertices + i);
-
-        for (u32 k = 0; k < 12; k++) {
-            if ((k != 3 || i % 3 == 2) && a[k] != b[k]) {
-                ffxFatal("map vertex at %u (mode %u), vertex %u word %u: expected %08X, got %08X", pc, animation, i, k, a[k], b[k]);
-            }
-        }
-    }
-    const u32 *base = (const u32 *)(vu1Memory + (output - 6) * 16);
-    const u32 *last = base + 20;
-    u32 tag = output + count * 9;
-    if (memcmp(base, input + top + 2, 80) || memcmp(last + 1, (const u32 *)(input + top + 8) + 1, 12)) {
-        ffxFatal("map state differs at %u", pc);
-    }
+    vu1Stats.triangles += count;
     for (u32 first = 0; first < count * 3 && (words[5][0] & 0xFFFF); first += 3) {
+        const MapVertex *triangle = vertices + first;
         MapVertex polygon[MAP_POLYGON];
-        int culled = 0, n = mapClip(&s_Matrices, &pass, &mesh, first, vertices + first, polygon, &culled);
+        int culled = 0, n = mapClip(&s_Matrices, &pass, &mesh, first, triangle, polygon, &culled);
 
         if (!n) {
             continue;
@@ -996,30 +973,77 @@ static void checkProjection(u32 pc, const F4 *input)
         if (n < 0 || tag + 1 + 3 * n > 1024) {
             ffxFatal("map clip overflow at %u", pc);
         }
-        const u32 *header = (const u32 *)(vu1Memory + tag * 16);
-        const u32 *tagData = (const u32 *)(input + top + 9);
-        if ((last[0] & 0x8000) || (header[0] & 0x7FFF) != (u32)n || header[1] != tagData[1] ||
-            header[2] != (culled ? 4095u : tagData[2]) || header[3] != tagData[3]) {
-            ffxFatal("map clip at %u triangle %u tag %u: expected %u/%x got %d/%d last %x",
-                     pc, first / 3, tag, header[0] & 0x7FFF, header[2], n, culled, last[0]);
+        last[0] &= 0x7FFF;
+        packet[tag] = input[top + 9];
+        last = (u32 *)(packet + tag++);
+        last[0] = n;
+        if (culled) {
+            last[2] = 4095;
         }
-        for (int i = 0; i < n; i++) {
-            const u32 *a = header + 4 + 12 * i, *b = (const u32 *)(polygon + i);
-            for (int k = 0; k < 12; k++) {
-                if (k != 3 && a[k] != b[k]) {
-                    ffxFatal("clipped vertex at %u (mode %u), triangle %u vertex %d word %d: expected %08X, got %08X",
-                             pc, animation, first / 3, i, k, a[k], b[k]);
+        memcpy(packet + tag, polygon, n * sizeof(MapVertex));
+        tag += 3 * n;
+        vu1Stats.clipped++;
+    }
+    last[0] |= 0x8000;
+    return tag;
+}
+
+static int drawMap(u32 pc, const F4 *input, u32 top, int check)
+{
+    if (pc == 0 || pc == 2) {
+        setupMap(pc, input);
+        if (check) {
+            const F4 *expected = (const F4 *)vu1Memory;
+
+            if (memcmp(s_Matrices.view, expected + 36, sizeof(s_Matrices.view)) ||
+                memcmp(s_Matrices.screen, expected + 52, sizeof(s_Matrices.screen)) ||
+                (pc == 2 && memcmp(s_Matrices.texture, expected + 40, sizeof(s_Matrices.texture)))) {
+                ffxFatal("map matrices differ at start %u", pc);
+            }
+        } else {
+            vu1State.pc = pc == 0 ? 84 : 490;
+        }
+        return 1;
+    }
+    if (pc != 84 && pc != 206 && pc != 490 && pc != 612) {
+        return 0;
+    }
+    if (top + 10 > 1024) {
+        ffxFatal("map top %u outside memory", top);
+    }
+
+    static F4 packet[1024];
+    const I4 *words = (const I4 *)input;
+    u32 start = top + (words[top][2] & 0xFFFF);
+    u32 size = mapPacket(pc, input, top, packet);
+
+    if (start + size > 1024) {
+        ffxFatal("map output at %u exceeds memory", start);
+    }
+    if (check) {
+        const u32 *expected = (const u32 *)(vu1Memory + start * 16);
+        const u32 *actual = (const u32 *)packet;
+        u32 tag = 5, end = 6 + (words[top][0] & 0xFFFF) * 9;
+
+        for (u32 i = 0; i < size; i++) {
+            if (i == end) {
+                tag = i;
+                end += 1 + 3 * (actual[i * 4] & 0x7FFF);
+            }
+            /* Only xyz is part of STQ. The first run uses w of every third vertex for the area. */
+            int scratch = i > tag && (i - tag - 1) % 3 == 0 && (tag != 5 || (i - tag - 1) % 9 != 6);
+            for (u32 j = i * 4; j < i * 4 + 4 - scratch; j++) {
+                if (expected[j] != actual[j]) {
+                    ffxFatal("map packet at %u, word %u: expected %08X, got %08X", pc, j, expected[j], actual[j]);
                 }
             }
         }
-        last = header;
-        tag += 1 + 3 * n;
-        vu1Stats.clipped++;
+    } else {
+        memcpy(vu1Memory + start * 16, packet, size * sizeof(F4));
+        vu1Kick(start);
+        vu1State.pc = pc == 84 || pc == 206 ? 206 : 612;
     }
-    if ((last[0] & 0x8000) == 0) {
-        ffxFatal("map clip packet at %u ends early, last %x", pc, last[0]);
-    }
-    vu1Stats.triangles += count;
+    return 1;
 }
 
 static void checkRun(void)
@@ -1037,10 +1061,12 @@ static void checkRun(void)
     s_Sent = 0;
     vu1Gif = skipGif;
     count[0] = vu1RunSteps();
-    if ((first == 0 || first == 2) && mapProgram()) {
-        checkMap(first);
-    } else if ((first == 84 || first == 206 || first == 490 || first == 612) && mapProgram()) {
-        checkProjection(first, (const F4 *)memory[0]);
+    if (mapProgram()) {
+        /* After a clipped run the common epilogue jumps back through the
+         * saved return address. The new run will overwrite that register. */
+        u32 entry = first == 1148 ? vi[0][15] : first;
+
+        drawMap(entry, (const F4 *)memory[0], state[0].top, 1);
     }
     sent = s_Sent;
     memcpy(memory[1], vu1Memory, sizeof(vu1Memory));
@@ -1087,6 +1113,9 @@ void vu1Continue(u32 top, u32 itop)
             s_Mac[i].cycle = 0;
             s_Status[i].cycle = s_Clip[i].cycle = 0;
         }
+    }
+    if (vu1Mode == VU1_NATIVE && mapProgram() && drawMap(vu1State.pc, (const F4 *)vu1Memory, top, 0)) {
+        return;
     }
     if (vu1Mode == VU1_CHECK) {
         checkRun();
