@@ -25,6 +25,9 @@ static int packedImage(u32 format, u32 w, u32 h)
 
             if (format == PSMCT32) {
                 memcpy(&expected, data + i * 4, 4);
+            } else if (format == PSMCT16 || format == PSMCT16S) {
+                expected = 0;
+                memcpy(&expected, data + i * 2, 2);
             } else if (format == PSMT8) {
                 expected = data[i];
             } else {
@@ -237,6 +240,8 @@ int main(void)
     GsState state = { .tbp0 = 96, .tbw0 = 2, .tw = 7, .th = 6, .tpsm = PSMT8 };
 
     CHECK(!packedImage(PSMCT32, 128, 64));
+    CHECK(!packedImage(PSMCT16, 128, 128));
+    CHECK(!packedImage(PSMCT16S, 128, 128));
     CHECK(!packedImage(PSMT8, 256, 128));
     CHECK(!packedImage(PSMT4, 256, 256));
     CHECK(!indexedViews());

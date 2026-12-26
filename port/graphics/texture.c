@@ -368,6 +368,8 @@ static void pack(Texture *image)
 
             if (format == PSMCT32) {
                 memcpy(dst + a / 2, src + i * 4, 4);
+            } else if (format == PSMCT16 || format == PSMCT16S) {
+                memcpy(dst + a / 2, src + i * 2, 2);
             } else if (format == PSMT8) {
                 dst[a / 2] = src[i];
             } else {
@@ -393,6 +395,8 @@ Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 s
     }
     switch (format) {
     case PSMCT32: pageWidth = 64; pageHeight = 32; break;
+    case PSMCT16:
+    case PSMCT16S: pageWidth = 64; pageHeight = 64; break;
     case PSMT8: pageWidth = 128; pageHeight = 64; break;
     case PSMT4: pageWidth = 128; pageHeight = 128; break;
     default: return NULL;
