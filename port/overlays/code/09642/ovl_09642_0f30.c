@@ -2,6 +2,7 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "vu0.h"
+#include "ffx/oef2.h"
 
 typedef union EffectScriptWord EffectScriptWord;
 
@@ -10,22 +11,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -147,6 +135,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -184,7 +173,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -193,7 +183,8 @@ typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
-    P8Vec origin, emissionPosition, restorePosition;
+    P8Vec origin, emissionPosition;
+    P8Vec standPosition;
     ColorTrack flash;
     u8 padA40[0xA0];
     BlurTrack blur;
@@ -203,41 +194,59 @@ typedef struct {
     u8 padD28[0x20];
     float heading;
     u8 padD4C[0x18];
-    int emissionFrames, wD68, finished;
+    int emissionFrames;
+    int wD68;
+    int finished;
 } Scene9642;
 
 struct Oef2Hdr;
 
-extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
 static inline P8PppCfg *P8ParticleConfig(void *base, int index)
 {
-    return op_oef2_a_get(base, 8, index);
+    return op_oef2_a_get(base, OEF2_TABLE_PARTICLES, index);
 }
 
-extern u8 D_01B00040[];
+struct ShapeAnimation;
 
-extern EffectScriptWord D_01B006A8[];
+struct EffectScript;
 
-extern EffectScriptWord D_01B00820[];
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern P8PppMgr D_01B08FE0;
+void effect_task_enqueue(P8Task *);
 
-extern int D_01B09020;
+void particle_mgr_init(void *, void *, void *, int);
 
-extern EePtr D_01B09024;
+void *animated_particle_pool_init(void *, int);
 
-extern EffectScript D_01B09028;
+void effect_set_map_color_mod(int);
 
-extern EffectScript D_01B09088;
+void effect_script_start(void *, const void *);
 
-extern EePtr D_01B09148;
+extern u8 g_particle_prop_ops[];
 
-extern EePtr D_01B0914C;
+extern EffectScriptWord g_scene_script_code[];
 
-extern u8 D_01B0E8A0[];
+extern EffectScriptWord g_camera_script_code[];
 
-extern u8 D_01BF7400[];
+extern P8PppMgr g_particle_mgr;
+
+extern EePtr g_particle_heap_buf;
+
+extern EePtr g_ppp_packet_buf;
+
+extern EffectScript g_scene_script;
+
+extern EffectScript g_camera_script;
+
+extern EePtr g_scene_work;
+
+extern EePtr g_shape_packet_buf;
+
+extern struct Oef2Hdr g_effect_oef2_data;
+
+extern u8 g_work_mem[];
 
 extern void shiva_summon_short_script_task(P8Task *);
 
@@ -247,41 +256,37 @@ extern void shiva_summon_short_init_state(void);
 
 extern void shiva_summon_camera_init(void);
 
-extern void effect_set_map_color_mod(int);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
-
-extern void particle_mgr_init(void *, void *, void *, int);
-
-extern void effect_script_start(EffectScript *, EffectScriptWord *);
-
-extern void animated_particle_pool_init(void *, int);
+enum {
+    WORK_HEAP_SIZE = 0x40000,
+    WORK_PPP_PACKETS = WORK_HEAP_SIZE,
+    WORK_SHAPE_PACKETS = 0x120000,
+    WORK_ANIMATED_PARTICLES = 0x160000,
+    WORK_SCENE = 0x180000
+};
 
 int shiva_summon_short_scene_start(void)
 {
-    u8 *mem = D_01BF7400;
-    P8PppMgr *e = &D_01B08FE0;
-    P8Task *t;
+    u8 *mem = g_work_mem;
+    P8PppMgr *mgr = &g_particle_mgr;
+    P8Task *task;
 
-    D_01B09024 = EE_PUT(mem + 0x40000);
-    D_01B09020 = 0;
-    D_01B0914C = EE_PUT(mem + 0x120000);
-    D_01B09148 = EE_PUT((Scene9642 *)(mem + 0x180000));
-    e->cfg = EE_PUT(P8ParticleConfig(D_01B0E8A0, 0));
-    particle_mgr_init(e, D_01B00040, mem, 0x40000);
+    g_ppp_packet_buf = EE_PUT(mem + WORK_PPP_PACKETS);
+    g_particle_heap_buf = 0;
+    g_shape_packet_buf = EE_PUT(mem + WORK_SHAPE_PACKETS);
+    g_scene_work = EE_PUT((Scene9642 *)(mem + WORK_SCENE));
+    mgr->cfg = EE_PUT(P8ParticleConfig(&g_effect_oef2_data, 0));
+    particle_mgr_init(mgr, g_particle_prop_ops, mem, WORK_HEAP_SIZE);
     shiva_summon_short_init_state();
     shiva_summon_camera_init();
-    effect_script_start(&D_01B09028, D_01B006A8);
-    effect_script_start(&D_01B09088, D_01B00820);
+    effect_script_start(&g_scene_script, g_scene_script_code);
+    effect_script_start(&g_camera_script, g_camera_script_code);
     effect_set_map_color_mod(1);
-    t = effect_task_alloc(shiva_summon_short_script_task);
-    t->group = 1;
-    effect_task_enqueue(t);
-    animated_particle_pool_init(mem + 0x160000, 0x400);
-    t = effect_task_alloc(shiva_summon_particle_task);
-    t->group = 2;
-    effect_task_enqueue(t);
+    task = effect_task_alloc(shiva_summon_short_script_task);
+    task->group = 1;
+    effect_task_enqueue(task);
+    animated_particle_pool_init(mem + WORK_ANIMATED_PARTICLES, 0x400);
+    task = effect_task_alloc(shiva_summon_particle_task);
+    task->group = 2;
+    effect_task_enqueue(task);
     return 0;
 }

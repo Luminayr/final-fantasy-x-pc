@@ -1,66 +1,47 @@
-#include "particle_step.h"
-#include "particle_runtime.h"
-
+/* Event scene 09708 (Macalania spring): the second ripples, one at Tidus and one at Yuna. They follow bone 3 of the two
+ * on the surface of the water. The one at Tidus fades out from frame 2961 of the scene on. */
+#include "timed_effect.h"
+#include "looping_particle.h"
 #include "ovl_resident.h"
-#include "ovl_globals.h"
 #include "externs.h"
-extern int D_01B00C40;
-extern float D_01B00644;
-extern float D_01B00648;
-extern HeapCfg *D_01B00670;
-extern HeapMgr D_01B00678;
-extern Slot80 D_01B00A30[];
-extern char D_01B027F0[];
+#include "p8_api.h"
+#include "macalania_spring_particles.h"
+extern TtRing g_tt_scene;
+extern float g_ripple2_tidus_surface_y;
+extern float g_ripple2_yuna_surface_y;
+extern Slot80 g_ripple2_parts[];
+extern char g_msg_s1_hamon2_init[];
 
-
-extern int func_01B02430(char *, ...);
-
-int macalania_spring1_ripple2_init(Slot80 *p)
+int macalania_spring1_ripple2_init(Slot80 *part)
 {
-    func_01B02430(D_01B027F0, D_01B00C30);
-    g_PppCurrentHeapMgr = &D_01B00678;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00670->parts, 13), 1);
-    p->pose.position.x = 0.0f;
-    p->pose.position.y = 0.0f;
-    p->pose.position.z = 0.0f;
-    p->pose.position.w = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    if (p - D_01B00A30 == 0) {
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.0762439966f;
-        p->pose.scale[3] = 1.0f;
+    effect_debug_log(g_msg_s1_hamon2_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, SPRING_PARTICLE_RIPPLE);
+    SetPartPosition(part, 0.0f, 0.0f, 0.0f);
+    SetPartAngles(part, 0, 0, 0);
+    if (part - g_ripple2_parts == 0) {
+        SetPartScale(part, 0.0762439966f);
     } else {
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.0494199991f;
-        p->pose.scale[3] = 1.0f;
+        SetPartScale(part, 0.0494199991f);
     }
     return 1;
 }
 
-int macalania_spring1_ripple2_update(Slot80 *p)
+int macalania_spring1_ripple2_update(Slot80 *part)
 {
-    float m[4][4];
+    float surface[4][4];
 
-    if (p - D_01B00A30 == 0) {
-        lake_build_surface_mtx_bone3(m, D_01B00C34, D_01B00644, p->pose.scale[0]);
-        if (D_01B00C40 >= 0xB91) {
-            if (FadeParticleAlpha(p, 0x199) <= 0) {
+    if (part - g_ripple2_parts == 0) {
+        lake_build_surface_mtx_bone3(surface, g_tidus_chr, g_ripple2_tidus_surface_y, part->pose.scale[0]);
+        if (g_tt_scene.frame >= 0xB91) {
+            if (FadeParticleAlpha(part, 0x199) <= 0) {
                 return 0;
             }
         }
     } else {
-        lake_build_surface_mtx_bone3(m, D_01B00C38, D_01B00648, p->pose.scale[0]);
+        lake_build_surface_mtx_bone3(surface, g_yuna_chr, g_ripple2_yuna_surface_y, part->pose.scale[0]);
     }
-    sceVu0CopyMatrix(&g_pppWorldMatrix, m);
+    sceVu0CopyMatrix(&g_pppWorldMatrix, surface);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00678;
-    if (_pppRunPart(p, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = &D_01B00678;
-        _pppAllFreePObject(p);
-        g_PppCurrentHeapMgr = &D_01B00678;
-        _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00670->parts, 13), 1);
-    }
-    return 1;
+    return RunLoopingPart(part, SPRING_PARTICLE_RIPPLE);
 }

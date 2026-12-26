@@ -1,9 +1,9 @@
 #ifndef OVL_09328_EXTERNS_H
 #define OVL_09328_EXTERNS_H
+#include "p8_api.h"
 
 /* Shared extern declarations for overlay container 09328. */
-extern unsigned char D_01B064E0[];
-extern unsigned char D_01B0B8E0[];
-extern void effect_target_get_pos(int, void *, int);
+extern unsigned char g_caster_sound_seq[];
+extern unsigned char g_effect_oef2_data[];
 
 #endif /* OVL_09328_EXTERNS_H */

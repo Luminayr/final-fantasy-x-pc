@@ -1,190 +1,185 @@
-#include "vu0.h"
+/* Effect 09631 (Summon): starts the scene and runs its two scripts, one for the caster and the effects, one for
+ * camera and sound. The map is switched off in front of a dark blue background. The caster flies in turning, with
+ * trails on four bones, shoots up, falls back from high above and lands on the map, which is visible again; the
+ * landing brings particles, blur and a camera shake. */
+#include "common.h"
+#include "ffx/types.h"
+#include "vector_ops.h"
 #include "p8_particle_setup.h"
 #include "p8_motion.h"
 #include "effect_script.h"
 #include "effect_camera.h"
 #include "common.h"
+#include "scene.h"
+#include "scene_scripts.h"
 
-static __inline__ void copy_vec4(void *dst, void *src)
-{
+extern struct Oef2Hdr g_stream_oef2_data;
+extern u8 g_work_mem[];
+extern struct Oef2Hdr g_effect_oef2_data;
+extern PppPropOps g_particle_prop_ops[];
+extern EffectScriptWord g_scene_script_code[];
+extern EffectScriptWord g_camera_script_code[];
+extern P8PppMgr g_particle_mgr;
+extern P8Motion g_caster_motion_seq;
+extern int g_effect_id;
+extern void *g_particle_heap_buf;
+extern void *g_ppp_packet_buf;
+extern u32 g_caster_motion_seq_done;
+extern void *g_bahamut_mdc;
 
-    MMI_COPY_LQ_A3_SRC(src);
-    MMI_COPY_SQ_A3(dst);
-}
-
-extern u8 D_01BEC010[];
-extern u8 D_01CD5A40[];
-extern u8 D_01B0F920[];
-extern u8 D_01B00040[];
-extern EffectScriptWord D_01B00848[];
-extern EffectScriptWord D_01B00C88[];
-extern P8PppMgr D_01B0A0B8;
-extern EffectScript D_01B0A100;
-extern EffectScript D_01B0A160;
-extern P8Motion D_01B0A1C0;
-extern u32 D_01B0A0B0;
-extern u32 D_01B0A0F8;
-extern void *D_01B0A0FC;
-extern u32 D_01B0A1D4;
-extern u8 *D_01B0A1E0;
-extern void *D_01B0A1E4;
-extern void *D_01B0A1E8;
-extern void *D_01B01244;
-
-void op_oef2_set2(void *a0);
-void particle_mgr_init(P8PppMgr *a0, void *a1, void *a2, int a3);
+void op_oef2_set2(void *res);
+void particle_mgr_init(P8PppMgr *mgr, void *data, void *buf, int size);
 void dark_bahamut_summon_work_init(void);
 void bahamut_summon_build_mdc_model(void);
 void bahamut_summon_camera_init(void);
 void effect_script_start(EffectScript *, EffectScriptWord *);
-void effect_set_map_color_mod(int a0);
-void op_et_tex_load_triger(int a0);
-int MsPauseChrEffectAll(int a0);
-u8 *effect_task_alloc(void *fn);
-void effect_task_enqueue(void *a0);
-void dark_bahamut_summon_script_task(void *a0);
-void bahamut_summon_particles_task(void);
-void shape_draw_work_reset(void);
-int effect_script_run(EffectScript *);
+void effect_set_map_color_mod(int on);
+void op_et_tex_load_triger(int on);
+int MsPauseChrEffectAll(int on);
+P8Task *effect_task_alloc(P8TaskFn);
+void effect_task_enqueue(P8Task *);
+void dark_bahamut_summon_script_task(P8Task *);
+void bahamut_summon_particles_task(P8Task *);
 extern int effect_motion_seq_update(P8Motion *);
-void bahamut_summon_back_color_lerp_step(void *a0);
+void bahamut_summon_back_color_lerp_step(void *fade);
 void effect_camera_update_all(void);
 void dark_bahamut_summon_scene_cleanup(void);
-void effect_task_free(void *a0);
-int particle_mgr_update(P8PppMgr *a0, void *a1);
+void effect_task_free(P8Task *);
+int particle_mgr_update(P8PppMgr *mgr, void *packet);
 extern void MsEffectTerminate(int);
-void effect_target_get_pos(int a0, void *a1, int a2);
-float effect_target_get_yaw(int a0);
-void effect_target_set_org_mtx(int a0, void *a1);
-void effect_target_make_scale_rot_mtx(int a0, void *a1, void *a2);
-void effect_target_set_visible_appear(int a0, int a1);
-void effect_target_set_visible(int a0, int a1);
-void bahamut_summon_back_color_lerp_start(void *a0, int a1);
+void effect_target_get_pos(int idx, void *pos, int mode);
+float effect_target_get_yaw(int idx);
+void effect_target_set_org_mtx(int idx, void *dst);
+void effect_target_make_scale_rot_mtx(int idx, void *dst, void *angles);
+void effect_target_set_visible_appear(int idx, int visible);
+void effect_target_set_visible(int idx, int visible);
+void bahamut_summon_back_color_lerp_start(int *color, int frames);
 void effect_camera_init(int a0);
-EffectCamera *effect_camera_get_slot(int a0);
-void sceVu0UnitMatrix(void *a0);
-void sceVu0RotMatrixY(void *a0, void *a1, float a2);
-void effect_target_set_draw_en_effect(int a0, int a1);
-void effect_target_set_shadow(int a0, int a1);
-void effect_target_set_transparent(int a0, float a2, int a1);
+EffectCamera *effect_camera_get_slot(int id);
+void sceVu0UnitMatrix(void *dst);
+void sceVu0RotMatrixY(void *dst, void *src, float angle);
+void effect_target_set_draw_en_effect(int idx, int on);
+void effect_target_set_shadow(int idx, int on);
+void effect_target_set_transparent(int idx, float alpha, int frames);
 void effect_camera_free(void);
-void effect_target_bindeff_on(int a0);
-void effect_set_map_render(int a0);
+void effect_target_bindeff_on(int idx);
+void effect_set_map_render(int on);
+
+/* Places in the work memory; the particle heap is at its start. */
+enum {
+    WORK_HEAP_SIZE = 0x40000,
+    WORK_PPP_PACKETS = WORK_HEAP_SIZE,
+    WORK_SHAPE_PACKETS = 0x140000,
+    WORK_BAHAMUT_MDC = 0x180000,
+    WORK_SCENE = 0x1C0000
+};
 
 int dark_bahamut_summon_scene_init(void)
 {
-    u8 *s0;
-    P8PppMgr *s1;
-    u8 *p;
+    u8 *base;
+    P8PppMgr *mgr;
+    P8Task *task;
 
-    op_oef2_set2(D_01BEC010);
-    s0 = D_01CD5A40;
-    D_01B0A0F8 = 0;
-    D_01B0A0FC = s0 + 0x40000;
-    D_01B0A1E8 = s0 + 0x140000;
-    D_01B0A1E4 = s0 + 0x180000;
-    D_01B0A1E0 = s0 + 0x1C0000;
-    s1 = &D_01B0A0B8;
-    s1->cfg = P8ParticleConfig(D_01B0F920, 0);
-    particle_mgr_init(s1, D_01B00040, s0, 0x40000);
+    op_oef2_set2(&g_stream_oef2_data);
+    base = g_work_mem;
+    g_particle_heap_buf = 0;
+    g_ppp_packet_buf = base + WORK_PPP_PACKETS;
+    g_shape_packet_buf = base + WORK_SHAPE_PACKETS;
+    g_bahamut_mdc = base + WORK_BAHAMUT_MDC;
+    g_scene_work = (DarkBahamutWork *)(base + WORK_SCENE);
+    mgr = &g_particle_mgr;
+    mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
+    particle_mgr_init(mgr, g_particle_prop_ops, base, WORK_HEAP_SIZE);
     dark_bahamut_summon_work_init();
     bahamut_summon_build_mdc_model();
     bahamut_summon_camera_init();
-    effect_script_start(&D_01B0A100, D_01B00848);
-    effect_script_start(&D_01B0A160, D_01B00C88);
+    effect_script_start(&g_scene_script, g_scene_script_code);
+    effect_script_start(&g_camera_script, g_camera_script_code);
     effect_set_map_color_mod(1);
     op_et_tex_load_triger(0);
     MsPauseChrEffectAll(0);
-    p = effect_task_alloc(dark_bahamut_summon_script_task);
-    p[0x18] = 1;
-    effect_task_enqueue(p);
-    p = effect_task_alloc(bahamut_summon_particles_task);
-    p[0x18] = 2;
-    effect_task_enqueue(p);
+    task = effect_task_alloc(dark_bahamut_summon_script_task);
+    task->group = 1;
+    effect_task_enqueue(task);
+    task = effect_task_alloc(bahamut_summon_particles_task);
+    task->group = 2;
+    effect_task_enqueue(task);
     return 0;
 }
 
-void dark_bahamut_summon_script_task(void *a0)
+void dark_bahamut_summon_script_task(P8Task *task)
 {
-    u8 *s1 = D_01B0A1E0;
-    int s0;
+    DarkBahamutWork *work = g_scene_work;
+    int finished;
 
-    shape_draw_work_reset();
-    D_01B01244 = D_01B0A1E8;
-    s0 = effect_script_run(&D_01B0A100);
-    effect_script_run(&D_01B0A160);
-    if (s0 == 0) {
-        copy_vec4(s1 + 0x9B0, s1 + 0xA50);
-        effect_motion_seq_update(&D_01B0A1C0);
-        bahamut_summon_back_color_lerp_step(s1 + 0xE40);
+    finished = run_scene_scripts();
+    if (finished == 0) {
+        copy_vec(work->model[3], work->position);
+        effect_motion_seq_update(&g_caster_motion_seq);
+        bahamut_summon_back_color_lerp_step(&work->backColor);
         effect_camera_update_all();
     } else {
-        *(int *)(s1 + 0x3158) = 1;
+        work->set.finished = 1;
         dark_bahamut_summon_scene_cleanup();
-        effect_task_free(a0);
+        effect_task_free(task);
     }
 }
 
-void bahamut_summon_particles_task(void)
+void bahamut_summon_particles_task(P8Task *task)
 {
-    u8 *s0 = D_01B0A1E0;
+    DarkBahamutWork *work = g_scene_work;
 
-    if (particle_mgr_update(&D_01B0A0B8, D_01B0A0FC) == 1) {
-        if (*(int *)(s0 + 0x3158) == 1) {
-            MsEffectTerminate(D_01B0A0B0);
+    if (particle_mgr_update(&g_particle_mgr, g_ppp_packet_buf) == 1) {
+        if (work->set.finished == 1) {
+            MsEffectTerminate(g_effect_id);
         }
     }
 }
 
 void dark_bahamut_summon_work_init(void)
 {
-    float v0[4];
-    float v1[4];
-    u8 *s1 = D_01B0A1E0;
-    u8 *s0;
-    u8 *p;
+    float casterPos[4];
+    float casterAngles[4];
+    DarkBahamutWork *work = g_scene_work;
+    ModelColorFade *fade;
 
-    effect_target_get_pos(-1, v0, 0);
-    copy_vec4(s1 + 0xA60, v0);
-    v1[0] = 0.0f;
-    v1[1] = effect_target_get_yaw(-1);
-    v1[2] = 0.0f;
-    v1[3] = 0.0f;
-    {
-        u8 *dst = s1 + 0xA40;
-        MMI_COPY_VEC_A3(dst, v1);
-    }
-    copy_vec4(s1 + 0xA50, v0);
-    s0 = s1 + 0x980;
-    effect_target_set_org_mtx(-1, s0);
-    effect_target_make_scale_rot_mtx(-1, s0, v1);
-    copy_vec4(s1 + 0x9B0, s1 + 0xA50);
+    effect_target_get_pos(-1, casterPos, 0);
+    copy_vec(work->origin, casterPos);
+    casterAngles[0] = 0.0f;
+    casterAngles[1] = effect_target_get_yaw(-1);
+    casterAngles[2] = 0.0f;
+    casterAngles[3] = 0.0f;
+    copy_vec(work->angles, casterAngles);
+    copy_vec(work->position, casterPos);
+    effect_target_set_org_mtx(-1, work->model);
+    effect_target_make_scale_rot_mtx(-1, work->model, casterAngles);
+    copy_vec(work->model[3], work->position);
     effect_target_set_visible_appear(-1, 1);
     effect_target_set_visible(-1, 0);
-    *(float *)(s1 + 0x3148) = v1[1];
-    p = s1 + 0xE40;
-    *(int *)(s1 + 0xE40) = 0;
-    *(int *)(p + 0x04) = 0;
-    *(int *)(p + 0x08) = 0;
-    *(int *)(p + 0x0C) = 0x80;
-    bahamut_summon_back_color_lerp_start(p, 1);
-    *(int *)(s1 + 0x3140) = 0;
-    *(int *)(s1 + 0x3144) = 0;
-    *(int *)(s1 + 0x3158) = 0;
-    D_01B0A1D4 = 1;
+    work->set.yaw = casterAngles[1];
+    fade = &work->backColor;
+    fade->current[0] = 0;
+    fade->current[1] = 0;
+    fade->current[2] = 0;
+    fade->current[3] = 0x80;
+    bahamut_summon_back_color_lerp_start(fade->current, 1);
+    work->set.updateTask = 0;
+    work->set.drawTask = 0;
+    work->set.finished = 0;
+    g_caster_motion_seq_done = 1;
 }
 
 void bahamut_summon_camera_init(void)
 {
-    u8 *s1 = D_01B0A1E0;
-    EffectCamera *s0;
+    DarkBahamutWork *work = g_scene_work;
+    EffectCamera *camera;
 
     effect_camera_init(0);
-    s0 = effect_camera_get_slot(0);
-    s0->useTransform = 1;
-    sceVu0UnitMatrix(s0);
-    sceVu0RotMatrixY(s0, s0, *(float *)(s1 + 0x3148));
-    copy_vec4(s0->transform.m[3], s1 + 0xA50);
+    camera = effect_camera_get_slot(0);
+    camera->useTransform = 1;
+    sceVu0UnitMatrix(camera);
+    sceVu0RotMatrixY(camera, camera, work->set.yaw);
+    copy_vec(camera->transform.m[3], work->position);
 }
 
 void dark_bahamut_summon_scene_cleanup(void)
@@ -199,19 +194,12 @@ void dark_bahamut_summon_scene_cleanup(void)
     effect_set_map_render(1);
 }
 
-void bahamut_summon_back_color_lerp_start(void *a0, int a1)
+void bahamut_summon_back_color_lerp_start(int *color, int frames)
 {
-    u8 *v0 = D_01B0A1E0;
-    u8 *a2 = v0 + 0xE40;
+    ModelColorFade *fade = &g_scene_work->backColor;
 
-    {
-        u8 *dst = v0 + 0xE50;
-        MMI_COPY_VEC_A3(dst, a2);
-    }
-    {
-        u8 *dst = v0 + 0xE60;
-        MMI_COPY_VEC_A3(dst, a0);
-    }
-    *(int *)(a2 + 0x34) = a1;
-    *(int *)(a2 + 0x30) = a1;
+    MMI_COPY_VEC_A3(fade->start, fade->current);
+    MMI_COPY_VEC_A3(fade->end, color);
+    fade->remaining = frames;
+    fade->duration = frames;
 }

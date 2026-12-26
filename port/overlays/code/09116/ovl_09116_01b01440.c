@@ -85,7 +85,7 @@ typedef struct {
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0CopyMatrix(void *, void *);
 
@@ -95,15 +95,15 @@ extern void sceVu0RotMatrixZ(void *, void *, float);
 
 extern float op_random_p(float);
 
-extern ShapeDrawParams D_01B00720;
+extern ShapeDrawParams g_shape_draw_work;
 
-extern s32 D_01B06D20;
+extern s32 g_breath_fade_delay_frames;
 
-extern EePtr D_01B06D28;
+extern EePtr g_impact_particle_pool;
 
-extern s32 D_01B06D30;
+extern s32 g_impact_particle_pool_size;
 
-extern s32 D_01B06D34;
+extern s32 g_impact_particle_active_count;
 
 void effect_copy_screen_camera_mtx(float *, float *);
 
@@ -122,14 +122,14 @@ void impact_particle_pool_update(P8Task *task)
     s32 i;
     s32 active = 0;
 
-    e = EE_GET(ImpactParticle *, D_01B06D28);
+    e = EE_GET(ImpactParticle *, g_impact_particle_pool);
     effect_copy_screen_camera_mtx(mat40, mat80);
-    draw = &D_01B00720;
+    draw = &g_shape_draw_work;
     draw->matrix = EE_PUT(matC0);
     draw->secondMatrix = EE_PUT(mat100);
     sceVu0UnitMatrix(mat00);
 
-    for (i = 0; i < D_01B06D30; i++, e++) {
+    for (i = 0; i < g_impact_particle_pool_size; i++, e++) {
         if (e->active == 0) {
             continue;
         }
@@ -137,7 +137,7 @@ void impact_particle_pool_update(P8Task *task)
             e->delay--;
             continue;
         }
-        if (D_01B06D20 == 0) {
+        if (g_breath_fade_delay_frames == 0) {
             e->motion.colorHold = 0.0f;
         }
 
@@ -149,23 +149,23 @@ void impact_particle_pool_update(P8Task *task)
 
         if (e->motion.colorHold > 0.0f) {
             float f = e->motion.colorHold - 1.0f;
-            draw->color.word = e->motion.startColor.packed;
+            draw->color = e->motion.startColor.packed;
             e->motion.colorHold = f;
         } else if (e->colorDuration > 0) {
             s32 t = e->colorFrame;
             if (t < 0) {
                 t = -t;
             }
-            draw->color.channel[0] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 0, t, e->colorDuration);
-            draw->color.channel[1] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 1, t, e->colorDuration);
-            draw->color.channel[2] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 2, t, e->colorDuration);
-            draw->color.channel[3] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 3, t, e->colorDuration);
+            ((u8 *)&(*draw).color)[0] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 0, t, e->colorDuration);
+            ((u8 *)&(*draw).color)[1] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 1, t, e->colorDuration);
+            ((u8 *)&(*draw).color)[2] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 2, t, e->colorDuration);
+            ((u8 *)&(*draw).color)[3] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 3, t, e->colorDuration);
             e->colorFrame++;
             if (e->colorFrame > e->colorDuration) {
                 e->colorDuration = 0;
             }
         } else {
-            draw->color.word = e->motion.endColor.packed;
+            draw->color = e->motion.endColor.packed;
             e->active = 0;
         }
 
@@ -202,5 +202,5 @@ void impact_particle_pool_update(P8Task *task)
         active++;
     }
 
-    D_01B06D34 = active;
+    g_impact_particle_active_count = active;
 }

@@ -2,6 +2,25 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -9,6 +28,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -42,22 +73,25 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
-extern u8 g_ovl_mgr[];
+struct ShapeAnimation;
 
-extern P8PObj g_ovl_ctx;
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
+extern struct P8PppMgr g_particle_mgr;
+
+extern P8PObj g_ice_crack_particle;
 
 void ice_crack_start_cb(void)
 {
-    P8PObj *ctx = &g_ovl_ctx;
+    P8PObj *ctx = &g_ice_crack_particle;
 
-    particle_mgr_start(g_ovl_mgr, ctx, 0, 0, 0, 0, 1.0f);
+    particle_mgr_start(&g_particle_mgr, ctx, 0, 1.0f, 0, 0, 0);
     ctx->trans.v.w = 1.0f;
     ctx->trans.v.y = 0.0f;
     ctx->trans.v.z = 0.0f;

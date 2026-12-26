@@ -2,6 +2,7 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "ffx/shape_animation.h"
+#include "vu0.h"
 
 typedef union P8Vec {
     u_long128 q;
@@ -43,22 +44,28 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
-void particle_fade_out_60f_tick(P8PObj *arg0)
+static inline int fade_level(int from, int to, int left, int duration)
 {
-    EE_ARGUMENT(arg0);
-    s32 t = --arg0->param.countdown;
-    s32 v = (t << 12) / 60;
+    return (left * from + (duration - left) * to) / duration;
+}
 
-    arg0->channels[3] = v;
-    arg0->channels[2] = v;
-    arg0->channels[1] = v;
-    arg0->channels[0] = v;
-    if (t == 0) {
-        arg0->on_tick = 0;
+void particle_fade_out_60f_tick(P8PObj *particle)
+{
+    EE_ARGUMENT(particle);
+    s32 left = --particle->param.countdown;
+    s32 level = fade_level(0x1000, 0, left, 60);
+
+    particle->channels[3] = level;
+    particle->channels[2] = level;
+    particle->channels[1] = level;
+    particle->channels[0] = level;
+    if (left == 0) {
+        particle->on_tick = 0;
     }
 }

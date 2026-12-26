@@ -1,92 +1,86 @@
-#include "common.h"
+/* Overlay 09490: Power Shot, runs the motions of a character after a list of commands (P8MotCmd): starts one, waits
+ * until it ends or for a number of frames, then takes the next. */
+#include "p8_motion.h"
 
 #include "ovl_resident.h"
-typedef struct {
-    s32 cmd;
-    s32 arg;
-} MotionEntry;
-
-typedef struct {
-    MotionEntry *entries;
-    int unk04;
-    int unk08;
-    void *unk0C;
-    s32 idx;
-    s32 done;
-    s16 timer;
-    s16 unk1A;
-    s16 mode;
-} MotionCtrl;
-
+#include "p8_api.h"
 extern signed char Ch_GetWaitMotion(void *);
 extern void Ch_MotionSetNextHokan(void *, s32);
 extern void Ch_ResetMotion(void *);
-extern int Ch_SetSequence(void *, s32);
+extern int Ch_SetSequence(void *, u32);
 extern void Ch_SetSysMotion(void *chr, int grp, int idx);
 extern s32 Ch_GetSeqFrame(void *);
 extern void effect_target_cloth_reset_with_norm(int);
-extern void effect_motion_seq_set_speed(MotionCtrl *, s32);
-extern void effect_motion_seq_end(MotionCtrl *, s32);
+extern void effect_motion_seq_set_speed(P8Motion *, s32);
 
-s32 effect_motion_seq_update_gated(MotionCtrl *ctrl) {
-    MotionEntry *entry;
+static __inline__ int motion_ended(void *chr)
+{
+    int ended = 1;
+
+    if (Ch_GetWaitMotion(chr) != 0) {
+        ended = 0;
+    }
+    return ended;
+}
+
+s32 effect_motion_seq_update_gated(P8Motion *seq) {
+    const P8MotCmd *command;
     s32 frames;
     s32 ready;
 
-    if (ctrl->done == 1) {
+    if (seq->done == 1) {
         return 1;
     }
     if (Sg_GetCurExecFrames() == 0) {
         return 0;
     }
 
-    if (ctrl->timer == 0) {
-        ctrl->unk1A++;
-        if (ctrl->mode == 0) {
-            ready = MsEffectCheckMotion(ctrl->unk08);
+    /* ready: the motion has ended, or the frames of the command are over */
+    if (seq->wait == 0) {
+        seq->timer++;
+        /* kind 0 is a motion of the battle, 1 one of the character's own, 2 a system motion */
+        if (seq->kind == 0) {
+            ready = MsEffectCheckMotion(seq->slot);
         } else {
-            s32 ok = 1;
-            if (Ch_GetWaitMotion(ctrl->unk0C) != 0) {
-                ok = 0;
-            }
-            ready = ok;
+            ready = motion_ended((void *)seq->handle);
         }
     } else {
-        ctrl->timer--;
-        ready = ctrl->timer == 0;
+        seq->wait--;
+        ready = seq->wait == 0;
     }
 
     if (ready) {
         while (1) {
-            ctrl->idx++;
-            entry = &ctrl->entries[ctrl->idx];
-            switch (entry->cmd) {
-            case -2:
-                effect_motion_seq_set_speed(ctrl, entry->arg);
+            /* the next command; those that only set something take no time */
+            seq->pc++;
+            command = &seq->cmds[seq->pc];
+            switch (command->cmd) {
+            case P8_MOTION_SET_SPEED:
+                effect_motion_seq_set_speed(seq, command->arg);
                 continue;
-            case -3:
-                Ch_MotionSetNextHokan(ctrl->unk0C, 0);
+            case P8_MOTION_NO_BLEND:
+                Ch_MotionSetNextHokan((void *)seq->handle, 0);
                 continue;
-            case -4:
-                effect_target_cloth_reset_with_norm(ctrl->unk04);
+            case P8_MOTION_RESET_CLOTH:
+                effect_target_cloth_reset_with_norm(seq->id);
                 continue;
-            case -1:
+            case P8_MOTION_NONE:
                 frames = 1;
                 break;
             default:
-                switch (ctrl->mode) {
+                switch (seq->kind) {
                 case 0:
-                    frames = MsEffectSetMotion(ctrl->unk08, entry->cmd);
+                    frames = MsEffectSetMotion(seq->slot, command->cmd);
                     break;
                 case 1:
-                    Ch_ResetMotion(ctrl->unk0C);
-                    Ch_SetSequence(ctrl->unk0C, entry->cmd);
-                    frames = Ch_GetSeqFrame(ctrl->unk0C);
+                    Ch_ResetMotion((void *)seq->handle);
+                    Ch_SetSequence((void *)seq->handle, command->cmd);
+                    frames = Ch_GetSeqFrame((void *)seq->handle);
                     break;
                 case 2:
-                    Ch_ResetMotion(ctrl->unk0C);
-                    Ch_SetSysMotion(ctrl->unk0C, 1, entry->cmd);
-                    frames = Ch_GetSeqFrame(ctrl->unk0C);
+                    Ch_ResetMotion((void *)seq->handle);
+                    Ch_SetSysMotion((void *)seq->handle, 1, command->cmd);
+                    frames = Ch_GetSeqFrame((void *)seq->handle);
                     break;
                 default:
                     frames = 1;
@@ -97,46 +91,48 @@ s32 effect_motion_seq_update_gated(MotionCtrl *ctrl) {
             break;
         }
 
-        switch (entry->arg) {
-        case -1:
-            effect_motion_seq_end(ctrl, 0);
+        /* how long it lasts, or what comes after it */
+        switch (command->arg) {
+        case P8_WAIT_END_0:
+            effect_motion_seq_end(seq, 0);
             break;
-        case -2:
-            ctrl->timer = 0;
-            ctrl->unk1A = 0;
+        case P8_WAIT_MOTION:
+            seq->wait = 0;
+            seq->timer = 0;
             break;
-        case -3:
-            effect_motion_seq_end(ctrl, 1);
+        case P8_WAIT_END_1:
+            effect_motion_seq_end(seq, 1);
             break;
-        case -4:
-            ctrl->done = 1;
+        case P8_WAIT_DONE:
+            seq->done = 1;
             break;
-        case -5:
-            effect_motion_seq_end(ctrl, 3);
+        case P8_WAIT_END_3:
+            effect_motion_seq_end(seq, 3);
             break;
-        case -6:
-            effect_motion_seq_end(ctrl, 2);
+        case P8_WAIT_END_2:
+            effect_motion_seq_end(seq, 2);
             break;
-        case -7:
+        case P8_WAIT_REPEAT:
+            /* a motion without a length: motion 0x10 instead, else one frame */
             if (frames <= 0) {
-                s32 mode = ctrl->mode;
-                if (mode == 0) {
-                    frames = MsEffectSetMotion(ctrl->unk08, 0x10);
-                    if (frames <= mode) {
+                s32 kind = seq->kind;
+                if (kind == 0) {
+                    frames = MsEffectSetMotion(seq->slot, 0x10);
+                    if (frames <= kind) {
                         frames = 1;
                     }
                 } else {
                     frames = 1;
                 }
             }
-            ctrl->timer = frames;
-            ctrl->idx--;
+            seq->wait = frames;
+            seq->pc--;
             break;
         default:
-            ctrl->timer = entry->arg;
+            seq->wait = command->arg;
             break;
         }
     }
 
-    return ctrl->done;
+    return seq->done;
 }

@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 void rcefTaskSetSeq(W3Task *, W3TaskFn);
 
@@ -13,93 +13,87 @@ void rcefTaskCallSeq(W3Task *, W3TaskFn);
 
 void rcefTaskWaitCueIdleSeq(W3Task *);
 
-extern float rcefTargetGetAngle(int);
+void rcefGetChrElemPos(int, int, float *, float *);
+
+extern float g_sweep_angles[3];
+
+extern float g_breath_distance;
+
+extern float g_breath_height_delta;
+
+extern float g_breath_alpha;
+
+extern int g_breath_frame;
+
+extern int g_breath_travel_frames;
+
+extern int g_cast_done;
+
+extern int g_target_count;
+
+extern float g_target_ground_pos[16][4];
+
+extern int g_target_hit_flags[16];
 
 extern float rcAngleDiff(float, float);
 
-static inline float targetSpread(int index, float baseAngle, float spread)
-{
-
-    float angle = rcAngleDiff(rcefTargetGetAngle(index), baseAngle);
-
-    if (spread < angle) {
-        spread = angle;
-    }
-    return spread;
-}
-
-extern float D_01B01AA0[3];
-
-extern int D_01B01AB4;
-
-extern int D_01B01AB8;
-
-extern int D_01B01ABC;
-
-extern float D_01B01AC0;
-
-extern int D_01B01AC4;
-
-extern float D_01B01AAC;
-
-extern float D_01B01AB0;
-
-extern float D_01B01AD0[16][4];
-
-extern int D_01B01BD0[16];
-
-extern void aqua_breath_ready_seq(W3Task *);
+extern float rcefTargetGetAngle(int);
 
 extern float rcefTargetGetDist(int);
 
-extern float rcefTargetGetOriginAngle(void);
-
 extern float rcefTargetGetHeight(int);
+
+extern float rcefTargetGetOriginAngle(void);
 
 extern void rcefGetChrElemPos(int, int, float *, float *);
 
 extern void rcefGetChrPosOptY0(int, int, float *);
 
-void aqua_breath_init_bone48_seq(W3Task *t)
+extern void aqua_breath_ready_seq(W3Task *);
+
+void aqua_breath_init_bone48_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    float v0[4];
-    float v1[4];
+    EE_ARGUMENT(task);
+    float offset[4];
+    float mouth_pos[4];
     float max_ang;
     float base_ang;
     int i;
 
     rcefSetTargets(0x48, 0, 6, 1);
     max_ang = 0.0f;
-    D_01B01AC4 = D_00313CB0.target_count;
-    D_01B01AAC = max_ang;
+    g_target_count = g_RcefMainCtx.target_count;
+    g_breath_distance = max_ang;
     base_ang = rcefTargetGetOriginAngle();
-    v0[0] = max_ang;
-    v0[1] = max_ang;
-    v0[2] = max_ang;
-    v0[3] = max_ang;
-    rcefGetChrElemPos(D_00313CB0.caster, 0x48, v0, v1);
-    for (i = 0; i < D_01B01AC4; i++) {
+    offset[0] = max_ang;
+    offset[1] = max_ang;
+    offset[2] = max_ang;
+    offset[3] = max_ang;
+    rcefGetChrElemPos(g_RcefMainCtx.caster, 0x48, offset, mouth_pos);
+    for (i = 0; i < g_target_count; i++) {
         float dist;
         dist = rcefTargetGetDist(i) + 20.0f;
-        if (D_01B01AAC < dist) {
-            D_01B01AAC = dist;
-            D_01B01AB8 = (int)(dist / 3.0f);
-            D_01B01AB0 = rcefTargetGetHeight(i);
+        if (g_breath_distance < dist) {
+            g_breath_distance = dist;
+            g_breath_travel_frames = (int)(dist / 3.0f);
+            g_breath_height_delta = rcefTargetGetHeight(i);
         }
-        max_ang = targetSpread(i, base_ang, max_ang);
-        rcefGetChrPosOptY0(D_00313CB0.targets[i], 0, D_01B01AD0[i]);
+        dist = rcAngleDiff(rcefTargetGetAngle(i), base_ang);
+        if (max_ang < dist) {
+            max_ang = dist;
+        }
+        rcefGetChrPosOptY0(g_RcefMainCtx.targets[i], 0, g_target_ground_pos[i]);
     }
     if (max_ang < 0.436332315f) {
         max_ang = 0.436332315f;
     }
-    D_01B01AA0[0] = base_ang;
-    D_01B01AA0[1] = base_ang + max_ang;
-    D_01B01AA0[2] = base_ang - max_ang;
-    D_01B01AC0 = 1.0f;
-    D_01B01AB4 = 0;
-    D_01B01ABC = 0;
-    func_002EF0D0(D_01B01BD0, 0, 0x40);
-    rcefTaskSetSeq(t, aqua_breath_ready_seq);
-    rcefTaskCallSeq(t, rcefTaskWaitCueIdleSeq);
+    g_sweep_angles[0] = base_ang;
+    g_sweep_angles[1] = base_ang + max_ang;
+    g_sweep_angles[2] = base_ang - max_ang;
+    g_breath_alpha = 1.0f;
+    g_breath_frame = 0;
+    g_cast_done = 0;
+    memset(g_target_hit_flags, 0, 0x40);
+    rcefTaskSetSeq(task, aqua_breath_ready_seq);
+    rcefTaskCallSeq(task, rcefTaskWaitCueIdleSeq);
 }

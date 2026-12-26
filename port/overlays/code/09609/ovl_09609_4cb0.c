@@ -74,6 +74,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -107,26 +108,31 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
+typedef struct TrailFlight {
     P8PObj moving, impact;
-    float start[4], end[4];
+    float start[4];
+    float end[4];
     float angles[4];
-    u8 pad290[0x30];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
     int remaining, duration;
-    int target, unk51C;
+    int target, index;
 } TrailFlight;
 
-extern P8PppMgr D_01B0DEB0;
+struct ShapeAnimation;
 
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern s32 D_01B00CE0[];
+extern P8PppMgr g_particle_mgr;
 
-extern float D_01B00CF0[];
+extern s32 g_status_ball_aura_particle_ids[];
 
-void reels_status_ball_aura_start(TrailFlight *arg0, s32 arg1)
+extern float g_status_ball_aura_scales[];
+
+void reels_status_ball_aura_start(TrailFlight *ball, s32 mode)
 {
-    EE_ARGUMENT(arg0);
-    particle_mgr_start(&D_01B0DEB0, &arg0->moving, D_01B00CE0[arg1], 0, 0, 0, D_01B00CF0[arg1]);
+    EE_ARGUMENT(ball);
+    particle_mgr_start(&g_particle_mgr, &ball->moving, g_status_ball_aura_particle_ids[mode], g_status_ball_aura_scales[mode], 0, 0, 0);
 }

@@ -9,22 +9,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -59,58 +46,13 @@ struct P8Task {
     u8 group;
 };
 
-typedef union P8Vec {
-    u_long128 q;
-    float f[4];
-    struct {
-        float x, y, z, w;
-    } v;
-} P8Vec;
-
-typedef struct P8PObj P8PObj;
-
-typedef void (*P8PObjFn)(P8PObj *);
-
-struct P8PObj {
-    u8 pad00[0x1E];
-    u16 enabled;
-    u8 pad20[0x20];
-    P8Vec position;
-    int rotation[4];
-    P8Vec scale;
-    s16 channels[4];
-    u8 pad78[8];
-    union {
-        P8Vec mtx[4];
-        float matrix[4][4];
-    } basis;
-    P8Vec rot;
-    P8Vec trans;
-    P8Vec offset;
-    P8Vec color;
-    EePtr on_frame;
-    EePtr on_tick;
-    EePtr slotCallbacks;
-    EePtr partCallbacks;
-    EePtr attachment;
-    int delay;
-    int frame;
-    int trigger;
-    union {
-        int chr;
-        int countdown;
-    } param;
-    u16 flags;
-    u8 mode;
-};
-
-extern EffectScript g_ovl_dat_a;
+extern EffectScript g_motion_seq_or_script;
 
 extern unsigned char g_ovl_dat_b[];
 
 extern EePtr g_ovl_cnt;
 
-extern int fn_ovl_3520(EffectScript *);
+extern int effect_seq_or_script_update(EffectScript *);
 
 extern int particle_mgr_update(void *, void *);
 
@@ -119,7 +61,7 @@ extern void effect_task_terminate_after_delay(P8Task *);
 void effect_script_particles_poll(P8Task *t)
 {
     EE_ARGUMENT(t);
-    int a = fn_ovl_3520(&g_ovl_dat_a);
+    int a = effect_seq_or_script_update(&g_motion_seq_or_script);
     int b = particle_mgr_update(g_ovl_dat_b, EE_GET(void *, g_ovl_cnt));
     if (b == 1 && a == 1) {
         t->arg.value = 3;

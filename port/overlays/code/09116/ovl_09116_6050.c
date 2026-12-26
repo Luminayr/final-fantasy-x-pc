@@ -32,9 +32,9 @@ typedef struct {
     u8 pad38[8];
 } P8Fade;
 
-extern P8Task *effect_task_alloc(void *);
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern void effect_task_enqueue(P8Task *);
+void effect_task_enqueue(P8Task *);
 
 extern void effect_screen_fade_task(P8Task *);
 

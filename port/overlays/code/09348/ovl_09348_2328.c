@@ -66,6 +66,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -106,47 +107,27 @@ typedef struct {
 
 extern int MsGetBattleScene(void);
 
-extern unsigned char D_01B0A9C0[];
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern unsigned char D_01C00590[];
+void effect_sound_seq_init(void *, void *, const void *);
 
-static __inline__ void copy_first_position(float *dest, float *src)
-{
+void effect_screen_blur_start(void *, int);
 
-    vu0m_copy(dest, src);
-}
+void effect_screen_fade_gray_start(void *, float, float, int, int);
 
-static __inline__ void copy_middle_position(float *dest, float *src)
-{
+void effect_screen_shake_start(void *, int);
 
-    vu0m_copy(dest, src);
-}
+extern unsigned char g_particle_mgr_cfg0[];
 
-static __inline__ void copy_last_position(P8PObj *part, float *src)
-{
-    float *rs = src;
-    (vu0_regs.gpr[7] = vu0m_load(rs));
+extern unsigned char g_tex_se_oef2_data[];
 
-    vu0m_store(part->trans.f, vu0_regs.gpr[7]);
-}
+extern EePtr g_scene_work;
 
-extern EePtr D_01B0AB88;
+extern int g_raised_intro_particle_scenes[];
 
-extern int D_01B01008[];
-
-extern u8 D_01B01028[];
+extern u8 g_eruption_intro_sound_cmds[];
 
 extern void ifrit_summon_emblem_lift_cb(P8PObj *);
-
-extern P8PObj *particle_mgr_start(void *, P8PObj *, int, int, int, P8PObjFn, float);
-
-extern void effect_sound_seq_init(void *, void *, void *);
-
-extern void effect_screen_fade_gray_start(void *, float, float, int, int);
-
-extern void effect_screen_blur_start(BlurTrack *, int);
-
-extern void effect_screen_shake_start(ParticleShake *, int);
 
 void ifrit_summon_eruption_intro_start(void)
 {
@@ -159,18 +140,17 @@ void ifrit_summon_eruption_intro_start(void)
     int *p;
     float y;
     float base_y;
-    P8PObj *sub1;
-    P8PObj *sub2;
+    P8PObj *part;
     BlurTrack *firstBlur;
     BlurTrack *secondBlur;
     ParticleShake *p15C8;
 
-    s = EE_GET(PartScene9348 *, D_01B0AB88);
+    s = EE_GET(PartScene9348 *, g_scene_work);
     s->liftVelocity = 0.0f;
     id = MsGetBattleScene();
     found = -1;
     i = 0;
-    p = D_01B01008;
+    p = g_raised_intro_particle_scenes;
     while (*p != -1) {
         if (*p == id) {
             found = i;
@@ -183,30 +163,31 @@ void ifrit_summon_eruption_intro_start(void)
     y = s->vec1580[1];
     if (found != -1) base_y = y - 0.2f; else base_y = y;
 
-    particle_mgr_start(D_01B0A9C0, &s->parts.objects[0], 0, 0, 0, 0, 0.035f);
-    copy_first_position(s->parts.objects[0].trans.f, s->vec1580);
-    s->parts.objects[0].trans.f[1] -= 12.0f;
-    s->parts.objects[0].rot.v.y = s->f1840;
-    s->parts.objects[0].offset.v.x = -0.5f;
-    s->parts.objects[0].on_tick = EE_PUT(ifrit_summon_emblem_lift_cb);
+    part = &s->parts.objects[0];
+    particle_mgr_start(g_particle_mgr_cfg0, part, 0, 0.035f, 0, 0, 0);
+    vu0m_copy(part->trans.f, s->vec1580);
+    part->trans.f[1] -= 12.0f;
+    part->rot.v.y = s->f1840;
+    part->offset.v.x = -0.5f;
+    part->on_tick = EE_PUT(ifrit_summon_emblem_lift_cb);
 
-    sub2 = &s->parts.objects[2];
-    particle_mgr_start(D_01B0A9C0, sub2, 2, 0x98, 0, 0, 0.003f);
-    copy_last_position(sub2, s->vec1580);
-    sub2->rot.v.y = s->f1840;
-    sub2->trans.f[1] = base_y - 0.2f;
+    part = &s->parts.objects[2];
+    particle_mgr_start(g_particle_mgr_cfg0, part, 2, 0.003f, 0x98, 0, 0);
+    vu0m_copy(part->trans.f, s->vec1580);
+    part->rot.v.y = s->f1840;
+    part->trans.f[1] = base_y - 0.2f;
 
-    sub1 = &s->parts.objects[1];
-    particle_mgr_start(D_01B0A9C0, sub1, 1, 0x66, 0, 0, 0.035f);
-    copy_middle_position(sub1->trans.f, s->vec1580);
+    part = &s->parts.objects[1];
+    particle_mgr_start(g_particle_mgr_cfg0, part, 1, 0.035f, 0x66, 0, 0);
+    vu0m_copy(part->trans.f, s->vec1580);
 
-    effect_sound_seq_init(s->buf1800, D_01C00590, D_01B01028);
+    effect_sound_seq_init(s->buf1800, g_tex_se_oef2_data, g_eruption_intro_sound_cmds);
     half = 0.5f;
-    sub1->rot.v.y = s->f1840;
-    sub1->attachment = EE_PUT(s->buf1800);
-    sub1->trans.f[1] = base_y - half;
+    part->rot.v.y = s->f1840;
+    part->attachment = EE_PUT(s->buf1800);
+    part->trans.f[1] = base_y - half;
     opacity = -0.7f;
-    sub1->offset.v.x = opacity;
+    part->offset.v.x = opacity;
     effect_screen_fade_gray_start(s->buf1630, 1.0f, half, 0x1E, 0);
 
     firstBlur = &s->blurs[0];

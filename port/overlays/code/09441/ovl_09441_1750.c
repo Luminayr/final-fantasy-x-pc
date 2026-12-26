@@ -11,22 +11,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -132,17 +119,23 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
 typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -162,6 +155,20 @@ typedef struct {
     u8 pad2E[2];
 } TargetTrack;
 
+struct ShapeAnimation;
+
+struct EffectScript;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void particle_mgr_init(void *, void *, void *, int);
+
+void effect_set_map_color_mod(int);
+
+void effect_script_start(void *, const void *);
+
 typedef struct {
     float matrix[4][4];
     float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
@@ -174,10 +181,10 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], destination[4];
+    float origin[4], center[4], moveStart[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
-    P8EffectTrack effects[2];
+    P8Fade effects[2];
     u8 attachments[8][0x40];
     TargetMotion_09441 motion[8];
     EePtr motionTask;
@@ -187,56 +194,52 @@ typedef struct {
 
 typedef SceneWork_09441 SceneWork;
 
-extern EePtr D_01B093A8;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B092E0;
-
-P8Task *effect_task_alloc(void *);
-
-void effect_task_enqueue(P8Task *);
+extern P8PppMgr g_particle_mgr;
 
 void tornado_script_task(P8Task *);
 
 void tornado_particle_task(P8Task *);
 
-extern u8 D_01B00040[];
+extern u8 g_particle_prop_ops[];
 
-extern EffectScriptWord D_01B005B0[];
+extern EffectScriptWord g_scene_script_code[];
 
-extern EePtr D_01B09320;
+extern EePtr g_particle_heap_buf;
 
-extern EePtr D_01B09324;
+extern EePtr g_ppp_packet_buf;
 
-extern EffectScript D_01B09328;
+extern EffectScript g_scene_script;
 
-extern EePtr D_01B093AC;
+extern EePtr g_framebuffer_save_buf;
 
-extern Oef2Hdr D_01B10250;
+extern Oef2Hdr g_effect_oef2_data;
 
-extern u8 D_01C01380[];
-
-void particle_mgr_init(void *, void *, void *, int);
+extern u8 g_work_mem[];
 
 void tornado_init_state(void);
 
-void effect_script_start(EffectScript *, EffectScriptWord *);
-
-void effect_set_map_color_mod(int);
+enum {
+    WORK_PPP_PACKETS = 0x40000,
+    WORK_FRAMEBUFFER = 0x140000,
+    WORK_SCENE = 0x1A8000
+};
 
 int effect_script_work_scene_init(void)
 {
-    u8 *buf = D_01C01380;
-    P8PppMgr *mgr = &D_01B092E0;
+    u8 *buf = g_work_mem;
+    P8PppMgr *mgr = &g_particle_mgr;
     P8Task *t;
 
-    D_01B09324 = EE_PUT(buf + 0x40000);
-    D_01B093AC = EE_PUT(buf + 0x140000);
-    D_01B093A8 = EE_PUT((SceneWork *)(buf + 0x1A8000));
-    D_01B09320 = EE_PUT(buf);
-    mgr->cfg = EE_PUT(op_oef2_a_get(&D_01B10250, 8, 0));
-    particle_mgr_init(mgr, D_01B00040, EE_GET(void *, D_01B09320), 0x40000);
+    g_ppp_packet_buf = EE_PUT(buf + WORK_PPP_PACKETS);
+    g_framebuffer_save_buf = EE_PUT(buf + WORK_FRAMEBUFFER);
+    g_scene = EE_PUT((SceneWork *)(buf + WORK_SCENE));
+    g_particle_heap_buf = EE_PUT(buf);
+    mgr->cfg = EE_PUT(op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_PARTICLES, 0));
+    particle_mgr_init(mgr, g_particle_prop_ops, EE_GET(void *, g_particle_heap_buf), WORK_PPP_PACKETS);
     tornado_init_state();
-    effect_script_start(&D_01B09328, D_01B005B0);
+    effect_script_start(&g_scene_script, g_scene_script_code);
     effect_set_map_color_mod(1);
     t = effect_task_alloc(tornado_script_task);
     t->group = 1;

@@ -1,22 +1,16 @@
+/* Effect 09437 (Blitz Ace): loads the ball (model 0x4029) and, if there is one, a second model, and removes them at
+ * the end. */
 #include "common.h"
 
 #include "ovl_resident.h"
-typedef struct {
-    u8 pad00[0x1F1C];
-    int w1F1C;
-} Work1E58;
-
-extern Work1E58 *D_01B0A5F0;
-extern void *effect_target_get_handle(int);
-extern void effect_target_set_org_mtx(int, void *);
-extern void effect_chr_load_start(int);
+#include "scene.h"
 
 void blitz_ace_cleanup(void)
 {
-    Work1E58 *w = D_01B0A5F0;
+    BlitzAceWork *work = g_scene_work;
     Sg_SetPause(0);
     Ch_Dispose(effect_target_get_handle(1));
-    if (w->w1F1C != -1) {
+    if (work->partnerModel != -1) {
         Ch_Dispose(effect_target_get_handle(2));
     }
     effect_target_set_org_mtx(-1, 0);
@@ -24,9 +18,9 @@ void blitz_ace_cleanup(void)
 
 void blitz_ace_load_extra_chrs(void)
 {
-    Work1E58 *w = D_01B0A5F0;
-    effect_chr_load_start(0x4029);
-    if (w->w1F1C != -1) {
-        effect_chr_load_start(w->w1F1C);
+    BlitzAceWork *work = g_scene_work;
+    effect_chr_load_start(BLITZ_ACE_MODEL_BALL);
+    if (work->partnerModel != -1) {
+        effect_chr_load_start(work->partnerModel);
     }
 }

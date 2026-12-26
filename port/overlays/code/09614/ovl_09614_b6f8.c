@@ -3,82 +3,11 @@
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
 
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    float distance;
-} CameraInit;
-
-typedef struct {
-    EePtr object;
-    s32 angle;
-} CameraAngle;
-
-typedef struct {
-    EePtr object;
-    EePtr position;
-} CameraPosition;
-
-typedef struct {
-    u8 pad00[0x128];
-    EePtr vector30Source;
-    EePtr vector50Source;
-    u32 flags;
-} CameraTargetState;
-
-typedef struct {
-    EePtr object;
-    EePtr target;
-} CameraTarget;
-
-typedef struct {
-    EePtr object;
-    EePtr vector;
-} CameraVectorCommand;
-
-typedef struct {
-    EePtr object;
-    float value;
-} CameraValue;
-
-typedef struct {
-    EePtr object;
-    EePtr vector;
-    float rate;
-} CameraVectorBlend;
-
-typedef struct {
-    EePtr object;
-    float distance;
-    float rate;
-    u32 mode;
-} CameraRange;
-
-typedef struct {
-    EePtr object;
-    u32 shift;
-    u32 set;
-} CameraFlag;
-
-typedef struct {
-    EePtr object;
-    EePtr angles;
-    EePtr rates;
-    s32 mode;
-} CameraAngularAxes;
-
-typedef struct {
-    EePtr object;
-    EePtr values;
-    EePtr rates;
-    s32 mode;
-} CameraLinearAxes;
-
 struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -132,6 +61,54 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoChr {
+    EePtr klass;
+    u8 pad04[0x1C];
+    P5Vec pos20;
+    P5Vec pos30;
+    float scale[3];
+    u8 pad4C[4];
+    EePtr org;
+    int id;
+    s32 chr;
+    int i5C;
+    u32 motion;
+    int i64;
+    u32 gravity;
+    int i6C;
+    int i70;
+    float f74;
+    float f78;
+    float f7C;
+    float f80;
+    float f84;
+    float f88;
+    float f8C;
+    float f90;
+    u16 flags;
+    u16 h96;
+    u16 h98;
+    u8 pad9A[6];
+} EgoChr;
+
 typedef struct EgoNode {
     EePtr klass;
     EePtr next;
@@ -155,6 +132,405 @@ typedef struct EgoFloat4 {
     float x, y, z, w;
 } __attribute__((aligned(16))) EgoFloat4;
 
+typedef struct EgoInt4 {
+    int x, y, z, w;
+} __attribute__((aligned(16))) EgoInt4;
+
+typedef struct EgoVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 v;
+} EgoVec;
+
+typedef struct EgoIVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoInt4 v;
+} EgoIVec;
+
+struct EgoStdMat;
+
+typedef struct EgoStdMat {
+    EgoNode node;
+    u8 pad01C[4];
+    EgoFloat4 m20[4];
+    EgoFloat4 m60[4];
+    EgoFloat4 mA0[4];
+    EgoFloat4 mE0[4];
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
+    EgoFloat4 scale;
+    EePtr n0;
+    EePtr n2;
+    EePtr n1;
+    u8 order;
+} EgoStdMat;
+
+typedef struct EgoStdMatInit {
+    EePtr obj;
+    EePtr ringParent;
+    EePtr parent;
+    EePtr n0;
+    EePtr n1;
+    EePtr n2;
+} EgoStdMatInit;
+
+void sceVu0ApplyMatrix(void *, void *, void *);
+
+void sceVu0CopyVector(void *, void *);
+
+extern void EgoListItm_unlink(void *);
+
+static __inline__ void ego_task_unlink(EgoTask *task)
+{
+    EePtr arg = EE_PUT(task);
+    EgoListItm_unlink(&arg);
+}
+
+extern void EgoVec_init(void *);
+
+extern void EgoIVec_init(void *);
+
+extern void EgoStdMat_init(void *);
+
+extern void EgoStdMat_visit_thunk(void *);
+
+static __inline__ void ego_vec_init(EgoVec *vec, EgoNode *parent)
+{
+    struct { EePtr vec; EePtr parent; } args;
+    args.vec = EE_PUT(vec);
+    args.parent = EE_PUT(parent);
+    EgoVec_init(&args);
+}
+
+static __inline__ void ego_ivec_init(EgoIVec *vec, EgoNode *parent)
+{
+    struct { EePtr vec; EePtr parent; } args;
+    args.vec = EE_PUT(vec);
+    args.parent = EE_PUT(parent);
+    EgoIVec_init(&args);
+}
+
+static __inline__ void ego_std_mat_init(EgoStdMat *mat, EgoNode *parent, EgoStdMat *parentMat, EgoVec *position, EgoIVec *rotation, EgoVec *scale)
+{
+    EgoStdMatInit args;
+    args.obj = EE_PUT(mat);
+    args.ringParent = EE_PUT(parent);
+    args.parent = EE_PUT(parentMat);
+    args.n0 = EE_PUT(position);
+    args.n1 = EE_PUT(rotation);
+    args.n2 = EE_PUT(scale);
+    EgoStdMat_init(&args);
+}
+
+static __inline__ void ego_std_mat_visit(EgoStdMat *mat, u8 mark)
+{
+    struct { EePtr mat; u8 done, mark; } args;
+    args.mat = EE_PUT(mat);
+    args.mark = mark;
+    EgoStdMat_visit_thunk(&args);
+}
+
+extern void EgoNode_detach(void *);
+
+static __inline__ void ego_node_detach(EgoNode *node)
+{
+    EePtr arg = EE_PUT(node);
+    EgoNode_detach(&arg);
+}
+
+extern void EgoChr_init(void *);
+
+extern void EgoChr_get_ground_pos_thunk(void *);
+
+extern void EgoChr_get_scale_thunk(void *);
+
+extern void EgoChr_get_yaw16_thunk(void *);
+
+extern void EgoChr_set_org_mtx_thunk(void *);
+
+typedef struct EgoChrQuery {
+    EePtr chr;
+    EePtr out;
+} EgoChrQuery;
+
+static __inline__ void ego_chr_init(EgoChr *chr, EgoNode *parent, int id, u8 flags)
+{
+    struct { EePtr chr; EePtr parent; int id; u8 flags; } args;
+    args.chr = EE_PUT(chr);
+    args.parent = EE_PUT(parent);
+    args.id = id;
+    args.flags = flags;
+    EgoChr_init(&args);
+}
+
+static __inline__ void ego_chr_get_ground_pos(EgoChr *chr, EgoFloat4 *out)
+{
+    EgoChrQuery args;
+    args.chr = EE_PUT(chr);
+    args.out = EE_PUT(out);
+    EgoChr_get_ground_pos_thunk(&args);
+}
+
+static __inline__ void ego_chr_get_scale(EgoChr *chr, EgoFloat4 *out)
+{
+    EgoChrQuery args;
+    args.chr = EE_PUT(chr);
+    args.out = EE_PUT(out);
+    EgoChr_get_scale_thunk(&args);
+}
+
+static __inline__ void ego_chr_get_yaw16(EgoChr *chr, EgoInt4 *out)
+{
+    struct { EePtr chr; EePtr out; } args;
+    args.chr = EE_PUT(chr);
+    args.out = EE_PUT(out);
+    EgoChr_get_yaw16_thunk(&args);
+}
+
+static __inline__ void ego_chr_set_org_mtx(EgoChr *chr, EgoStdMat *mat)
+{
+    struct { EePtr chr; EePtr mat; } args;
+    args.chr = EE_PUT(chr);
+    args.mat = EE_PUT(mat);
+    EgoChr_set_org_mtx_thunk(&args);
+}
+
+typedef struct EgoCam {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 eye;
+    EgoFloat4 eyeGoal;
+    EgoFloat4 target;
+    EgoFloat4 targetGoal;
+    float eyeDamp, targetDamp;
+    float depth;
+    float originalDepth;
+    float angleLeft[3];
+    float roll;
+    float angleRate[3];
+    float baseRoll;
+    s16 angles[6];
+    s16 depthMode;
+    u8 pad9E[2];
+    EgoFloat4 distance;
+    EgoFloat4 screenOffset;
+
+    EgoFloat4 rampEnd;
+    EgoFloat4 rampDelta;
+    EgoFloat4 rampLeft;
+    EgoFloat4 rampRate;
+    EgoFloat4 moveEnd;
+    EgoFloat4 moveDelta;
+    float moveLeft, moveTime;
+    EePtr eyeSource;
+    EePtr targetSource;
+    int flags;
+    int id;
+    u8 angleMode;
+    u8 targetMode;
+    u8 eyeMode;
+    u8 offsetMode;
+    u8 pad13C[4];
+} EgoCam;
+
+extern int EgoCam_init(void *);
+
+extern void EgoCam_set_eye_src(void *);
+
+extern void EgoCam_set_target_src(void *);
+
+extern void EgoCam_set_eye_damp(void *);
+
+extern void EgoCam_set_target_damp(void *);
+
+extern void EgoCam_set_roll(void *);
+
+extern void EgoCam_set_screen_offset(void *);
+
+extern void EgoCam_start_depth_ramp(void *);
+
+extern void EgoCam_start_orbit(void *);
+
+extern void EgoCam_set_target(void *);
+
+extern void EgoCam_set_target_goal(void *);
+
+extern void EgoCam_set_eye(void *);
+
+extern void EgoCam_set_flag(void *);
+
+extern void EgoCam_free(void *);
+
+static __inline__ void ego_cam_init(EgoCam *cam, EgoNode *parent, float depth)
+{
+    struct { EePtr cam; EePtr parent; float depth; } args;
+    args.cam = EE_PUT(cam);
+    args.parent = EE_PUT(parent);
+    args.depth = depth;
+    EgoCam_init(&args);
+}
+
+static __inline__ void ego_cam_set_eye_src(EgoCam *cam, EgoVec *source)
+{
+    struct { EePtr cam; EePtr source; } args;
+    args.cam = EE_PUT(cam);
+    args.source = EE_PUT(source);
+    EgoCam_set_eye_src(&args);
+}
+
+static __inline__ void ego_cam_set_target_src(EgoCam *cam, EgoVec *source)
+{
+    struct { EePtr cam; EePtr source; } args;
+    args.cam = EE_PUT(cam);
+    args.source = EE_PUT(source);
+    EgoCam_set_target_src(&args);
+}
+
+static __inline__ void ego_cam_set_eye_damp(EgoCam *cam, float damp)
+{
+    struct { EePtr cam; float damp; } args;
+    args.cam = EE_PUT(cam);
+    args.damp = damp;
+    EgoCam_set_eye_damp(&args);
+}
+
+static __inline__ void ego_cam_set_target_damp(EgoCam *cam, float damp)
+{
+    struct { EePtr cam; float damp; } args;
+    args.cam = EE_PUT(cam);
+    args.damp = damp;
+    EgoCam_set_target_damp(&args);
+}
+
+static __inline__ void ego_cam_set_roll(EgoCam *cam, int angle)
+{
+    struct { EePtr cam; int angle; } args;
+    args.cam = EE_PUT(cam);
+    args.angle = angle;
+    EgoCam_set_roll(&args);
+}
+
+static __inline__ void ego_cam_set_screen_offset(EgoCam *cam, EgoFloat4 *offset)
+{
+    struct { EePtr cam; EePtr offset; } args;
+    args.cam = EE_PUT(cam);
+    args.offset = EE_PUT(offset);
+    EgoCam_set_screen_offset(&args);
+}
+
+static __inline__ void ego_cam_start_depth_ramp(EgoCam *cam, float depth, float rate, u32 mode)
+{
+    struct { EePtr cam; float depth, rate; u32 mode; } args;
+    args.cam = EE_PUT(cam);
+    args.depth = depth;
+    args.rate = rate;
+    args.mode = mode;
+    EgoCam_start_depth_ramp(&args);
+}
+
+static __inline__ void ego_cam_set_target(EgoCam *cam, EgoFloat4 *position)
+{
+    struct { EePtr cam; EePtr position; } args;
+    args.cam = EE_PUT(cam);
+    args.position = EE_PUT(position);
+    EgoCam_set_target(&args);
+}
+
+static __inline__ void ego_cam_set_target_goal(EgoCam *cam, EgoFloat4 *position)
+{
+    struct { EePtr cam; EePtr position; } args;
+    args.cam = EE_PUT(cam);
+    args.position = EE_PUT(position);
+    EgoCam_set_target_goal(&args);
+}
+
+static __inline__ void ego_cam_set_eye(EgoCam *cam, EgoFloat4 *position)
+{
+    struct { EePtr cam; EePtr position; } args;
+    args.cam = EE_PUT(cam);
+    args.position = EE_PUT(position);
+    EgoCam_set_eye(&args);
+}
+
+enum CamOrbitMode {
+    CAM_ORBIT_START = 0,
+    CAM_ORBIT_CHANGE = 1
+};
+
+static __inline__ void ego_cam_start_orbit(EgoCam *cam, EgoInt4 *angles, EgoFloat4 *rates, int mode)
+{
+    struct { EePtr cam; EePtr angles; EePtr rates; enum CamOrbitMode mode; } args;
+    args.cam = EE_PUT(cam);
+    args.angles = EE_PUT(angles);
+    args.rates = EE_PUT(rates);
+    args.mode = mode;
+    EgoCam_start_orbit(&args);
+}
+
+static __inline__ void ego_cam_set_flag(EgoCam *cam, u32 shift, u32 set)
+{
+    struct { EePtr cam; u32 shift; u32 set; } args;
+    args.cam = EE_PUT(cam);
+    args.shift = shift;
+    args.set = set;
+    EgoCam_set_flag(&args);
+}
+
+static __inline__ void ego_cam_free(EgoCam *cam)
+{
+    struct { EePtr cam; } args;
+    args.cam = EE_PUT(cam);
+    EgoCam_free(&args);
+}
+
+typedef struct {
+    u8 pad00[0xA0];
+    float matrix[4][4];
+    u8 padE0[0x4C];
+    EePtr componentData;
+    u8 pad130[0x10];
+    EePtr position;
+    EePtr scale;
+    EePtr rotation;
+    u8 state;
+    u8 pad14D[3];
+} ComponentTransformNode;
+
+typedef struct {
+    EgoVec node;
+    float translation[4];
+    EePtr source;
+    u8 pad44[0x0C];
+} SceneTranslation;
+
+typedef struct {
+    float currentColor[4];
+    float targetColor[4];
+    float colorDelta[4];
+    float colorRate;
+    float colorPhase;
+    float scalarRate;
+    float scalarPhase;
+    float currentScalar;
+    float targetScalar;
+    float scalarDelta;
+    u32 flags;
+} ColorAndScalarChannels;
+
+typedef EgoVec BlurPositionNode;
+
+typedef struct {
+    EgoNode node;
+    u8 pad1C[4];
+    ColorAndScalarChannels fade;
+    EePtr position;
+    EePtr transform;
+    u8 bufferOffset;
+} BlurNode;
+
 typedef struct {
     float r, g, b, a;
 } EffectColor;
@@ -173,127 +549,270 @@ typedef struct {
     u8 pad5F;
 } ColorTransition;
 
-typedef struct {
-    EePtr transition;
-    float step;
-    s32 repetitions;
-} ColorTransitionMessage;
+extern void EgoRtPos2_init(void *);
 
-typedef struct EgoVec {
+extern void EgoFlash_init(void *);
+
+extern void EgoFlash_start_fade_and_detach(void *);
+
+extern void EgdBlur2_init(void *);
+
+extern void ego_color_scalar_fade_start(void *);
+
+extern void EgdBlur2_detach(void *);
+
+static __inline__ void ego_rt_pos2_init(SceneTranslation *position, EgoNode *parent, EgoStdMat *source)
+{
+    struct {
+        EePtr position;
+        EePtr parent;
+        EePtr source;
+    } args;
+    args.position = EE_PUT(position);
+    args.parent = EE_PUT(parent);
+    args.source = EE_PUT(source);
+    EgoRtPos2_init(&args);
+}
+
+static __inline__ void ego_flash_init(ColorTransition *flash, EgoNode *parent)
+{
+    struct {
+        EePtr flash;
+        EePtr parent;
+    } args;
+    args.flash = EE_PUT(flash);
+    args.parent = EE_PUT(parent);
+    EgoFlash_init(&args);
+}
+
+static __inline__ void ego_flash_start_fade_and_detach(ColorTransition *flash, float rate, int detach)
+{
+    struct {
+        EePtr flash;
+        float rate;
+        int detach;
+    } args;
+    args.flash = EE_PUT(flash);
+    args.rate = rate;
+    args.detach = detach;
+    EgoFlash_start_fade_and_detach(&args);
+}
+
+static __inline__ void ego_blur_init(BlurNode *blur, EgoNode *parent, EgoVec *position, EgoStdMat *transform)
+{
+    struct {
+        EePtr blur;
+        EePtr parent;
+        EePtr position;
+        EePtr transform;
+    } args;
+    args.blur = EE_PUT(blur);
+    args.parent = EE_PUT(parent);
+    args.position = EE_PUT(position);
+    args.transform = EE_PUT(transform);
+    EgdBlur2_init(&args);
+}
+
+static __inline__ void ego_blur_start_fade(BlurNode *blur, int mode, float colorRate, float scalarRate)
+{
+    struct {
+        EePtr blur;
+        int mode;
+        float colorRate;
+        float scalarRate;
+    } args;
+    args.blur = EE_PUT(blur);
+    args.mode = mode;
+    args.colorRate = colorRate;
+    args.scalarRate = scalarRate;
+    ego_color_scalar_fade_start(&args);
+}
+
+static __inline__ void ego_blur_detach(BlurNode *blur)
+{
+    struct { EePtr blur; } args;
+    args.blur = EE_PUT(blur);
+    EgdBlur2_detach(&args);
+}
+
+extern void EgoCam_start_eye_ramp(void *);
+
+extern void EgoCam_start_screen_offset(void *);
+
+extern void EgoChr_cloth_reset(void *);
+
+extern void EgoChr_set_pos(void *);
+
+extern void EgoChr_set_rot(void *);
+
+extern void EgoChr_visit(void *);
+
+static __inline__ void ego_cam_start_eye_ramp(EgoCam *cam, EgoFloat4 *position, float rate)
+{
+    struct { EePtr cam; EePtr position; float rate; } args;
+    args.cam = EE_PUT(cam);
+    args.position = EE_PUT(position);
+    args.rate = rate;
+    EgoCam_start_eye_ramp(&args);
+}
+
+static __inline__ void ego_cam_start_screen_offset(EgoCam *cam, EgoFloat4 *offset, EgoFloat4 *rate, int mode)
+{
+    struct { EePtr cam; EePtr offset; EePtr rate; int mode; } args;
+    args.cam = EE_PUT(cam);
+    args.offset = EE_PUT(offset);
+    args.rate = EE_PUT(rate);
+    args.mode = mode;
+    EgoCam_start_screen_offset(&args);
+}
+
+static __inline__ void ego_chr_cloth_reset(EgoChr *chr)
+{
+    struct { EePtr chr; } args;
+    args.chr = EE_PUT(chr);
+    EgoChr_cloth_reset(&args);
+}
+
+static __inline__ void ego_chr_set_pos(EgoChr *chr, EgoFloat4 *position)
+{
+    struct { EePtr chr; EePtr position; } args;
+    args.chr = EE_PUT(chr);
+    args.position = EE_PUT(position);
+    EgoChr_set_pos(&args);
+}
+
+static __inline__ void ego_chr_set_rot(EgoChr *chr, float yaw)
+{
+    struct { EePtr chr; float yaw; } args;
+    args.chr = EE_PUT(chr);
+    args.yaw = yaw;
+    EgoChr_set_rot(&args);
+}
+
+static __inline__ void ego_chr_visit(EgoChr *chr, u8 mark)
+{
+    struct { EePtr chr; u8 done, mark; } args;
+    args.chr = EE_PUT(chr);
+    args.mark = mark;
+    EgoChr_visit(&args);
+}
+
+static __inline__ void ego_vec_init_origin(EgoVec *position, EgoNode *parent)
+{
+    ego_vec_init(position, parent);
+    position->v.x = 0.0f;
+    position->v.y = 0.0f;
+    position->v.z = 0.0f;
+    position->v.w = 1.0f;
+}
+
+static __inline__ void ego_ivec_init_zero(EgoIVec *angles, EgoNode *parent)
+{
+    ego_ivec_init(angles, parent);
+    angles->v.x = 0;
+    angles->v.y = 0;
+    angles->v.z = 0;
+}
+
+typedef struct EgdBlur {
     EgoNode node;
-    u8 pad1C[4];
-    EgoFloat4 v;
-} EgoVec;
+    u8 alpha;
+    u8 pad1D[3];
+    float zoom;
+    int bufferOffset;
+} EgdBlur;
 
-void sceVu0ApplyMatrix(void *, void *, void *);
-
-void sceVu0CopyVector(void *, void *);
-
-typedef struct {
-    float currentColor[4];
-    float targetColor[4];
-    float colorDelta[4];
-    float colorRate;
-    float colorPhase;
-    float scalarRate;
-    float scalarPhase;
-    float currentScalar;
-    float targetScalar;
-    float scalarDelta;
-    u32 flags;
-} ColorAndScalarChannels;
-
-typedef struct {
-    EePtr object;
-    s32 mode;
-    float colorRate;
-    float scalarRate;
-} ColorAndScalarFade;
-
-typedef struct {
-    u8 pad00[0x20];
-    float vector[4];
-} SceneVectorNode;
-
-typedef struct {
-    u8 pad00[0x20];
-    s32 angles[3];
-    u8 pad2C[4];
-} SceneRotationNode;
-
-typedef struct {
-    u8 pad00[0xA0];
-    float matrix[4][4];
-    u8 padE0[0x4C];
-    EePtr componentData;
-    u8 pad130[0x10];
-    EePtr position;
-    EePtr scale;
-    EePtr rotation;
-    u8 state;
-    u8 pad14D[3];
-} ComponentTransformNode;
-
-typedef struct {
-    EePtr object;
+typedef struct EgdBlurInit {
+    EePtr blur;
     EePtr parent;
-    EePtr componentData;
-    EePtr position;
-    EePtr rotation;
-    EePtr scale;
-} ComponentTransformInit;
+} EgdBlurInit;
 
-typedef EgoVec BlurPositionNode;
+extern void EgdBlur_init_zero_flag(EgdBlurInit *);
 
-typedef struct {
-    EgoNode node;
-    u8 pad1C[4];
-    ColorAndScalarChannels fade;
-    EePtr position;
-    EePtr transform;
-    u8 bufferOffset;
-} BlurNode;
+extern void EgdBlur_detach(void *);
 
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    EePtr position;
-    EePtr transform;
-} BlurNodeInit;
+static __inline__ void ego_screen_blur_init(EgdBlur *blur, EgoNode *parent)
+{
+    EgdBlurInit args;
+    args.blur = EE_PUT(blur);
+    args.parent = EE_PUT(parent);
+    EgdBlur_init_zero_flag(&args);
+}
 
-typedef struct {
-    EgoVec node;
-    float translation[4];
-    EePtr source;
-    u8 pad44[0x0C];
-} SceneTranslation;
+static __inline__ void ego_screen_blur_detach(EgdBlur *blur)
+{
+    EePtr arg = EE_PUT(blur);
+    EgdBlur_detach(&arg);
+}
 
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    EePtr source;
-} SceneTranslationInit;
+enum IxionCameraStep {
+    IXION_CAMERA_START = 0,
+    IXION_CAMERA_START_HOLDS = 1,
 
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    s32 characterId;
-    u8 flags;
-} CharacterNodeInit;
+    IXION_CAMERA_OPENING = 150,
+    IXION_CAMERA_OPENING_MOVES = 151,
+    IXION_CAMERA_OPENING_BLUR_FADES = 152,
+    IXION_CAMERA_OPENING_HOLDS = 153,
 
-typedef struct {
-    EePtr object;
-    EePtr parent;
-} VectorNodeInit;
+    IXION_CAMERA_FLASH = 160,
+    IXION_CAMERA_FLASH_WAITS = 161,
 
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    EePtr componentData;
-    EePtr position;
-    EePtr rotation;
-    EePtr scale;
-} SceneTransformInit;
+    IXION_CAMERA_SLIDE = 170,
+    IXION_CAMERA_SLIDE_MOVES = 172,
+
+    IXION_CAMERA_STOP_APPROACH = 180,
+    IXION_CAMERA_APPROACH_STOPPED = 181,
+
+    IXION_CAMERA_APPROACH = 200,
+    IXION_CAMERA_APPROACH_MOVES = 201,
+    IXION_CAMERA_APPROACH_HOLDS = 202,
+
+    IXION_CAMERA_TILT = 400,
+    IXION_CAMERA_TILT_BLUR_ENDS = 401,
+    IXION_CAMERA_TILT_MOVES = 402,
+
+    IXION_CAMERA_TURN = 410,
+    IXION_CAMERA_TURN_SHIFTS_PICTURE = 411,
+    IXION_CAMERA_TURN_WAITS = 412,
+    IXION_CAMERA_TURN_MOVES = 413,
+
+    IXION_CAMERA_BONE_SHOT = 700,
+    IXION_CAMERA_BONE_SHOT_HOLDS = 701,
+    IXION_CAMERA_BONE_SHOT_MOVES = 702,
+
+    IXION_CAMERA_STOP = 800,
+    IXION_CAMERA_STOPPED = 801,
+
+    IXION_CAMERA_ARRIVAL = 900,
+    IXION_CAMERA_ARRIVAL_APPROACHES = 901,
+    IXION_CAMERA_ARRIVAL_GOES_BACK = 902,
+    IXION_CAMERA_ARRIVAL_WAITS = 903,
+    IXION_CAMERA_ARRIVAL_HOLDS = 904,
+
+    IXION_CAMERA_RISE = 1000,
+    IXION_CAMERA_RISE_STARTS_BLUR = 1002,
+    IXION_CAMERA_RISE_MOVES = 1003,
+    IXION_CAMERA_RISE_HOLDS = 1004,
+
+    IXION_CAMERA_END = 10000
+};
+
+typedef struct CameraWork {
+    EgoTask task;
+    u32 state;
+    float speed;
+    u8 pad20[0x14];
+    s32 totalFrames;
+    s32 stateFrames;
+    s32 angularStep;
+} CameraWork;
+
+enum BattleListMode {
+    BATTLE_LIST_PARTY = 9,
+
+    BATTLE_LIST_MONSTERS = 11,
+    BATTLE_LIST_ALL = 16
+};
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
@@ -305,1178 +824,598 @@ extern int MsSetChrVisible(int, int);
 
 extern unsigned char *MsGetBattleList(int, int *);
 
-extern unsigned char D_01B00B90;
+extern int g_caster_id;
 
-extern unsigned char D_01B00F6C;
+extern u8 g_target_ids;
 
-extern unsigned char D_01B00FB0[];
+extern EgoVec g_root_pos;
 
-extern void EgoFlash_init(void *);
+extern EgoVec g_ego_unit_scale;
 
-extern void func_01B126C0(void *);
+extern EgoStdMat g_root_mat;
 
-extern void func_01B128B8(void *);
+extern u8 g_ego_visit_mark;
 
-extern void func_01B12AE8(void *);
+extern EgoNode g_precam_scene_root;
 
-extern void func_01B12E30(void *);
+extern EgoNode g_effect_root;
 
-extern void func_01B16A10(void *);
+extern EgoVec g_target_org_pos;
 
-extern void func_01B17578(void *);
+extern EgoVec g_target_org_scale;
 
-extern void func_01B182B8(void *);
+extern EgoIVec g_target_org_rot;
 
-extern void EgoListItm_unlink(void *);
+extern EgoStdMat g_target_org_mat;
 
-typedef struct {
-    u8 pad00[0x18];
-    u32 state;
-    float f1C;
-    u8 pad20[0x14];
-    s32 totalFrames;
-    s32 stateFrames;
-    u32 angularStep;
-} ObjB6F8;
+extern EgdBlur g_opening_blur;
 
-typedef struct {
-    EePtr p0;
-    EePtr obj;
-} ArgB6F8;
+extern BlurNode g_camera_blur;
 
-typedef struct {
-    u8 pad00[0x1C];
-    u8 b1C;
-    u8 pad1D[3];
-    float f20;
-    s32 w24;
-} Obj4280_09614;
+extern EgoCam g_ego_cam;
+
+extern ColorTransition g_camera_flash;
+
+extern EgoChr g_target_ego_chr;
+
+extern SceneTranslation g_offset_positions[];
+
+extern EgoVec g_scene_vecs_tail[];
+
+extern EgoIVec g_scene_rots[];
+
+extern EgoStdMat g_scene_mats[];
 
 extern void MsGetMapCenter(void *);
 
-extern int MsSetChrVisible(int, int);
-
-extern unsigned char *MsGetBattleList(int, int *);
-
-extern void EgdBlur_init_zero_flag(void *);
-
-extern void func_01B104A8(void *);
-
-extern void EgoCam_set_eye_src(CameraTarget *);
-
-extern void EgoCam_set_target_src(CameraTarget *);
-
-extern void EgoCam_set_target(CameraVectorCommand *);
-
-extern void EgoCam_set_target_goal(CameraVectorCommand *);
-
-extern void EgoCam_set_eye(CameraVectorCommand *);
-
-extern void EgoCam_set_eye_damp(CameraValue *);
-
-extern void EgoCam_set_target_damp(CameraValue *);
-
-extern void EgoCam_start_orbit(CameraAngularAxes *);
-
-extern void EgoCam_set_roll(CameraAngle *);
-
-extern void EgoCam_set_screen_offset(CameraPosition *);
-
-extern void EgoCam_start_screen_offset(CameraLinearAxes *);
-
-extern void EgoCam_start_eye_ramp(CameraVectorBlend *);
-
-extern void EgoCam_start_depth_ramp(CameraRange *);
-
-extern void EgoCam_set_flag(CameraFlag *);
-
-extern void EgoCam_init(CameraInit *);
-
-extern void func_01B10AA0(void *);
-
-extern void func_01B110A0(void *);
-
-extern void EgdBlur2_init(BlurNodeInit *);
-
-extern void func_01B11830(EePtr *);
-
-extern void ego_color_scalar_fade_start(ColorAndScalarFade *);
-
-extern void EgoFlash_start_fade_and_detach(ColorTransitionMessage *);
-
-extern void func_01B12650(void *);
-
-extern void func_01B12F10(void *);
-
-extern void func_01B12F48(void *);
-
-extern void func_01B12FB8(CharacterNodeInit *);
-
-extern void func_01B13090(void *);
-
-extern void func_01B16EE0(SceneTranslationInit *);
-
-extern void func_01B18230(ComponentTransformInit *);
-
-extern s32 D_01B00B84;
-
-extern EgoVec D_01B00CA0;
-
-extern SceneVectorNode D_01B00CD0;
-
-extern ComponentTransformNode D_01B00D30;
-
-extern EgoNode D_01B00F90;
-
-extern SceneVectorNode D_01B00FF0;
-
-extern SceneVectorNode D_01B01020;
-
-extern SceneRotationNode D_01B01050;
-
-extern ComponentTransformNode D_01B01080;
-
-extern Obj4280_09614 D_01B04280;
-
-extern BlurNode D_01B04330;
-
-extern CameraTargetState D_01B043B0;
-
-extern ColorTransition D_01B04A90;
-
-extern u8 D_01B04AF0[];
-
-extern SceneTranslation D_01B04C80[4];
-
-extern SceneVectorNode D_01B04EB0[10];
-
-extern SceneRotationNode D_01B05120[5];
-
-extern ComponentTransformNode D_01B05210[];
-
-typedef struct {
-    EePtr object;
-    EePtr parent;
-} RotationNodeInit_09614_b6f8;
-
-typedef struct {
-    EePtr object;
-    EePtr transform;
-} CharacterTransformBind;
-
-typedef struct {
-    EePtr object;
-    EePtr parent;
-} GlowInit;
-
-typedef union {
-    RotationNodeInit_09614_b6f8 rotationInit;
-    CharacterTransformBind bind;
-    GlowInit glow;
-    VectorNodeInit vectorInit;
-    ComponentTransformInit commandData;
-    SceneTransformInit component;
-    CameraInit cameraInit;
-    BlurNodeInit blur;
-    SceneTranslationInit translation;
-    CameraValue cameraValue;
-    CameraVectorBlend blend;
-    ColorTransitionMessage color;
-    CameraTarget target;
-    CameraVectorCommand vectorCommand;
-    CameraAngle cameraAngle;
-    CameraPosition cameraPosition;
-    CameraRange range;
-    CameraAngularAxes angularAxes;
-    CameraLinearAxes linearAxes;
-    CameraFlag flag;
-    ColorAndScalarFade fade;
-    EePtr args[6];
-    struct {
-        EePtr p0;
-        EePtr p4;
-        EePtr p8;
-        EePtr pC;
-        EePtr p10;
-        EePtr p14;
-    } p;
-    CharacterNodeInit characterInit;
-    struct {
-        EePtr p0;
-        u8 b4;
-        u8 b5;
-    } b1;
-    float v[4];
-    struct {
-        EePtr p0;
-        EePtr p4;
-        float f8;
-        float fC;
-    } pointerFloats;
-    struct {
-        EePtr p0;
-        s32 w4;
-        s32 w8;
-    } integers;
-} CameraMessage;
-
-typedef union {
-    CameraMessage head;
-    struct {
-        float vector[4];
-        CameraMessage command;
-    } withVector;
-} SceneWork_09614;
-
-void dark_ixion_summon_camera_task(ArgB6F8 *arg)
+void dark_ixion_summon_camera_task(EgoTaskCall *call)
 {
-    EE_ARGUMENT(arg);
+    EE_ARGUMENT(call);
+    EgoFloat4 matrix[4];
+    EgoFloat4 position;
+    EgoFloat4 rate;
+    EgoInt4 turn;
+    SceneTranslation *focus = &g_offset_positions[3];
+    EgoIVec *eyeAngles = &g_scene_rots[4];
+    EgdBlur *picture = &g_opening_blur;
+    EgoVec *eye = &g_scene_vecs_tail[9];
+    EgoChr *target = &g_target_ego_chr;
+    ColorTransition *flash = &g_camera_flash;
+    EgoStdMat *eyeMat = &g_scene_mats[7];
+    SceneTranslation *blurPoint = &g_offset_positions[1];
+    CameraWork *work = EE_GET(void *, call->context);
+    EgoCam *cam = &g_ego_cam;
+    BlurNode *blur = &g_camera_blur;
+    EgoStdMat *targetMat = &g_scene_mats[3];
 
-    u8 reserved00[0x40];
-    float vec40[4] __attribute__((aligned(16)));
-    float vec50[4];
-    s32 vec60[4];
-    SceneWork_09614 work;
-    EePtr mA0;
-    s32 cntA4;
-    EePtr mA8;
-    EePtr mAC;
-    EePtr mB0;
-    EePtr mB4;
-    EePtr mB8;
-    s32 cntBC;
-    SceneTranslation *p4d70 = &D_01B04C80[3];
-    SceneRotationNode *p51e0 = &D_01B05120[4];
-    Obj4280_09614 *p4280 = &D_01B04280;
-    SceneVectorNode *p5060 = &D_01B04EB0[9];
-    u8 *p4af0 = D_01B04AF0;
-    ColorTransition *p4a90 = &D_01B04A90;
-    SceneTranslation *p4d20 = &D_01B04C80[2];
-    ComponentTransformNode *p5b40 = &D_01B05210[7];
-    SceneTranslation *p4cd0 = &D_01B04C80[1];
-
-    ObjB6F8 *s = EE_GET(ObjB6F8 *, arg->obj);
-    CameraTargetState *p43b0 = &D_01B043B0;
-    BlurNode *p4330 = &D_01B04330;
-    ComponentTransformNode *p5600 = &D_01B05210[3];
-
-    switch (s->state) {
-    case 0:
-        s->state++;
+    switch (work->state) {
+    case IXION_CAMERA_START:
+        work->state++;
         break;
-    case 1:
+    case IXION_CAMERA_START_HOLDS:
         break;
+    case IXION_CAMERA_OPENING: {
+        EgoVec *targetPosition = &g_scene_vecs_tail[0];
+        EgoIVec *targetAngles = &g_scene_rots[0];
+        SceneTranslation *eyePoint = &g_offset_positions[2];
+        s32 count;
+        s32 i;
+        u8 *id;
 
-    case 150: {
-        CameraMessage *m = &work.head;
-        CameraMessage *m8;
-        SceneVectorNode *p4eb0 = p5060 - 9;
-        SceneRotationNode *p5120 = p51e0 - 4;
-        u8 *list;
-        m->characterInit.parent = EE_PUT(&D_01B00F90);
-        work.head.characterInit.object = EE_PUT(p4af0);
-        work.head.characterInit.characterId = D_01B00B90;
-        work.head.characterInit.flags = 0;
-        func_01B12FB8(&m->characterInit);
-        cntBC = 0;
-        MsGetMapCenter(vec40);
-        work.head.p.p0 = EE_PUT(p4af0);
-        m->p.p4 = EE_PUT(vec40);
-        func_01B12AE8(m);
-        work.head.p.p0 = EE_PUT(p4af0);
-        work.head.p.p4 = 0;
-        func_01B12F10(m);
-        work.head.b1.p0 = EE_PUT(p4af0);
-        work.head.b1.b5 = D_01B00F6C;
-        func_01B13090(m);
-        work.head.p.p0 = EE_PUT(p4eb0);
-        m->p.p4 = EE_PUT(&D_01B00F90);
-        func_01B16A10(m);
-        work.head.p.p0 = EE_PUT(p4af0);
-        work.head.p.p4 = EE_PUT(&p4eb0->vector[0]);
-        func_01B12E30(m);
-        p4eb0->vector[3] = 1.0f;
-        (&m->rotationInit)->object = EE_PUT(p5120);
-        (&m->rotationInit)->parent = EE_PUT(&D_01B00F90);
-        func_01B17578(m);
-        work.head.p.p0 = EE_PUT(p4af0);
-        work.head.p.p4 = EE_PUT(&p5120->angles[0]);
-        func_01B12F48(m);
-        m8 = &work.withVector.command;
-        (&work.withVector.command.component)->object = EE_PUT(p5600);
-        (&m8->component)->parent = EE_PUT(&D_01B00F90);
-        (&m8->component)->componentData = EE_PUT(&D_01B00D30);
-        (&work.withVector.command.component)->position = EE_PUT(p4eb0);
-        (&work.withVector.command.component)->rotation = EE_PUT(p5120);
-        (&m8->component)->scale = EE_PUT(&D_01B00CD0);
-        func_01B18230(&m8->commandData);
-        work.head.b1.p0 = EE_PUT(p5600);
-        work.head.b1.b5 = D_01B00F6C;
-        func_01B182B8(m);
-        (&m->vectorInit)->object = EE_PUT(&D_01B00FF0);
-        (&m->vectorInit)->parent = EE_PUT(&D_01B00F90);
-        func_01B16A10(m);
-        D_01B00FF0.vector[0] = 0.0f;
-        D_01B00FF0.vector[1] = 0.0f;
-        D_01B00FF0.vector[2] = 0.0f;
-        D_01B00FF0.vector[3] = 1.0f;
-        (&m->vectorInit)->object = EE_PUT(&D_01B01020);
-        (&m->vectorInit)->parent = EE_PUT(&D_01B00F90);
-        func_01B16A10(m);
-        work.head.p.p0 = EE_PUT(p4af0);
-        m->p.p4 = EE_PUT(&D_01B01020.vector[0]);
-        func_01B126C0(m);
-        m->p.p4 = EE_PUT(&D_01B00F90);
-        work.head.p.p0 = EE_PUT(&D_01B01050);
-        func_01B17578(m);
-        D_01B01050.angles[0] = 0;
-        D_01B01050.angles[1] = 0;
-        D_01B01050.angles[2] = 0;
+        ego_chr_init(target, &g_precam_scene_root, g_target_ids, 0);
+
+        MsGetMapCenter(&position);
+        ego_chr_set_pos(target, &position);
+        ego_chr_set_rot(target, 0.0f);
+        ego_chr_visit(target, g_ego_visit_mark);
+
+        ego_vec_init(targetPosition, &g_precam_scene_root);
+        ego_chr_get_ground_pos(target, &targetPosition->v);
+        targetPosition->v.w = 1.0f;
+        ego_ivec_init(targetAngles, &g_precam_scene_root);
+        ego_chr_get_yaw16(target, &targetAngles->v);
+        ego_std_mat_init(targetMat, &g_precam_scene_root, &g_root_mat, targetPosition, targetAngles, &g_ego_unit_scale);
+        ego_std_mat_visit(targetMat, g_ego_visit_mark);
+
+        ego_vec_init_origin(&g_target_org_pos, &g_precam_scene_root);
+        ego_vec_init(&g_target_org_scale, &g_precam_scene_root);
+        ego_chr_get_scale(target, &g_target_org_scale.v);
+        ego_ivec_init_zero(&g_target_org_rot, &g_precam_scene_root);
+        ego_std_mat_init(&g_target_org_mat, &g_precam_scene_root, targetMat, &g_target_org_pos, &g_target_org_rot,
+                         &g_target_org_scale);
+        ego_std_mat_visit(&g_target_org_mat, g_ego_visit_mark);
+        ego_chr_set_org_mtx(target, &g_target_org_mat);
+        ego_chr_cloth_reset(target);
+
         {
-            SceneTransformInit *frame = &m->component;
-            frame->object = EE_PUT(&D_01B01080);
-            frame->parent = EE_PUT(&D_01B00F90);
-            frame->position = EE_PUT(&D_01B00FF0);
-            frame->rotation = EE_PUT(&D_01B01050);
-            frame->scale = EE_PUT(&D_01B01020);
-            (&work.head.component)->componentData = EE_PUT(p5600);
-            func_01B18230(&m->commandData);
-        }
-        work.head.b1.p0 = EE_PUT(&D_01B01080);
-        work.head.b1.b5 = D_01B00F6C;
-        func_01B182B8(m);
-        (&m->bind)->transform = EE_PUT(&D_01B01080);
-        work.head.p.p0 = EE_PUT(p4af0);
-        func_01B128B8(m);
-        mA0 = EE_PUT(p4af0);
-        func_01B12650(&mA0);
-        m8->translation.parent = EE_PUT(&D_01B00F90);
-        m8->translation.source = EE_PUT(p5600);
-        work.withVector.command.translation.object = EE_PUT(p4d20);
-        func_01B16EE0(&m8->translation);
-        p4d20->translation[1] = -14.0f;
-        m8->cameraInit.parent = EE_PUT(&D_01B00F90);
-        m8->cameraInit.distance = 700.0f;
-        work.withVector.command.cameraInit.object = EE_PUT(p43b0);
-        EgoCam_init(&m8->cameraInit);
-        work.withVector.command.cameraValue.object = EE_PUT(p43b0);
-        work.withVector.command.cameraValue.value = 0.0f;
-        EgoCam_set_target_damp(&m8->cameraValue);
-        work.withVector.command.target.object = EE_PUT(p43b0);
-        work.withVector.command.target.target = EE_PUT(p4d20);
-        EgoCam_set_eye_src(&m8->target);
-        work.withVector.vector[0] = 0.0f;
-        work.withVector.vector[1] = -16.0f;
-        work.withVector.vector[2] = -4.0f;
-        work.withVector.vector[3] = 1.0f;
-        sceVu0ApplyMatrix(work.withVector.vector, p5600->matrix, work.withVector.vector);
-        m8->vectorCommand.vector = EE_PUT(work.withVector.vector);
-        work.withVector.command.vectorCommand.object = EE_PUT(p43b0);
-        EgoCam_set_target(&m8->vectorCommand);
-        ((CameraPosition *)m8)->position = EE_PUT(work.withVector.vector);
-        work.withVector.vector[0] = 10.0f;
-        work.withVector.vector[1] = 0.0f;
-        work.withVector.vector[2] = 0.0f;
-        work.withVector.command.cameraPosition.object = EE_PUT(p43b0);
-        EgoCam_set_screen_offset(&m8->cameraPosition);
-        list = MsGetBattleList(0x10, &cntA4);
-        if (cntBC < cntA4) {
-            do {
-                if (*list != D_01B00B90 && *list != D_01B00B84 && *list != 0xFF) {
-                    MsSetChrVisible(*list, 0);
-                }
-                cntBC++;
-                list++;
-            } while (cntBC < cntA4);
-        }
-        s->stateFrames = 0;
-        s->state++;
+            EgoFloat4 vector;
 
+            ego_rt_pos2_init(eyePoint, &g_precam_scene_root, &g_scene_mats[3]);
+            eyePoint->translation[1] = -14.0f;
+            ego_cam_init(cam, &g_precam_scene_root, 700.0f);
+            ego_cam_set_target_damp(cam, 0.0f);
+            ego_cam_set_eye_src(cam, &eyePoint->node);
+            vector.x = 0.0f;
+            vector.y = -16.0f;
+            vector.z = -4.0f;
+            vector.w = 1.0f;
+            sceVu0ApplyMatrix(&vector, targetMat->mA0, &vector);
+            ego_cam_set_target(cam, &vector);
+            vector.x = 10.0f;
+            vector.y = 0.0f;
+            vector.z = 0.0f;
+            ego_cam_set_screen_offset(cam, &vector);
+        }
+
+        id = MsGetBattleList(BATTLE_LIST_ALL, &count);
+        for (i = 0; i < count; i++, id++) {
+            if (*id != g_target_ids && *id != g_caster_id && *id != 0xFF) {
+                MsSetChrVisible(*id, 0);
+            }
+        }
+        work->stateFrames = 0;
+        work->state++;
     }
-    case 151:
-        vec40[0] = 0.0f;
-        vec40[1] = -1.0f;
-        vec40[2] = -50.0f;
-        vec40[3] = 1.0f;
-        sceVu0ApplyMatrix(vec40, p5600->matrix, vec40);
-        {
-            CameraVectorCommand *message = &work.withVector.command.vectorCommand;
-            message->vector = EE_PUT(vec40);
-            message->object = EE_PUT(p43b0);
-            EgoCam_set_target_goal(message);
-        }
-        {
-            CameraValue *message = &work.withVector.command.cameraValue;
-            work.withVector.command.cameraValue.object = EE_PUT(p43b0);
-            message->value = 0.985f;
-            EgoCam_set_target_damp(message);
-        }
-        {
-            GlowInit *glow = &work.withVector.command.glow;
-            glow->object = EE_PUT(p4280);
-            glow->parent = EE_PUT(D_01B00FB0);
-            EgdBlur_init_zero_flag(glow);
-        }
-        p4280->w24 = 0;
-        p4280->f20 = 1.0f;
-        p4280->b1C = 0;
-        s->stateFrames = 0;
-        s->state++;
+
+    case IXION_CAMERA_OPENING_MOVES:
+        position.x = 0.0f;
+        position.y = -1.0f;
+        position.z = -50.0f;
+        position.w = 1.0f;
+        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        ego_cam_set_target_goal(cam, &position);
+        ego_cam_set_target_damp(cam, 0.985f);
+        ego_screen_blur_init(picture, &g_effect_root);
+        picture->bufferOffset = 0;
+        picture->zoom = 1.0f;
+        picture->alpha = 0;
+        work->stateFrames = 0;
+        work->state++;
         break;
 
-    case 152:
-        p4280->b1C = (u8)(s32)(((float)((s32)(70U - (u32)s->stateFrames)) / 70.0f) * 110.0f);
-        if (p4280->b1C == 0) {
-            s->state++;
+    case IXION_CAMERA_OPENING_BLUR_FADES:
+        picture->alpha = (float)(70 - work->stateFrames) / 70.0f * 110.0f;
+        if (picture->alpha == 0) {
+            work->state++;
         }
         break;
 
-    case 153:
+    case IXION_CAMERA_OPENING_HOLDS:
         break;
 
-    case 160:
-        s->state++;
-        s->stateFrames = 0;
+    case IXION_CAMERA_FLASH:
+        work->state++;
+        work->stateFrames = 0;
         break;
 
-    case 161:
-        if (s->stateFrames >= 25) {
-            {
-                EePtr *msg = work.withVector.command.args;
-                work.withVector.command.p.p0 = EE_PUT(p4a90);
-                msg[1] = EE_PUT(D_01B00FB0);
-                EgoFlash_init(msg);
-            }
-            p4a90->current.b = 255.0f;
-            p4a90->current.g = 255.0f;
-            p4a90->current.r = 255.0f;
-            p4a90->current.a = 128.0f;
-            p4a90->target.b = 255.0f;
-            p4a90->target.g = 255.0f;
-            p4a90->target.r = 255.0f;
-            p4a90->target.a = 0.0f;
-            {
-                ColorTransitionMessage *msg = &work.withVector.command.color;
-                msg->transition = EE_PUT(p4a90);
-                msg->step = 1.0f / 30.0f;
-                msg->repetitions = 1;
-                EgoFlash_start_fade_and_detach(msg);
-            }
-            vec40[0] = -45.0f;
-            vec40[1] = -30.0f;
-            vec40[2] = -43.0f;
-            vec40[3] = 1.0f;
-            sceVu0ApplyMatrix(vec40, p5600->matrix, vec40);
-            {
-                CameraVectorCommand *message = &work.withVector.command.vectorCommand;
-                message->object = EE_PUT(p43b0);
-                message->vector = EE_PUT(vec40);
-                EgoCam_set_target_goal(message);
-            }
-            work.withVector.command.cameraValue.object = EE_PUT(p43b0);
-            work.withVector.command.cameraValue.value = 0.0f;
-            EgoCam_set_target_damp(&work.withVector.command.cameraValue);
-            s->state = 200;
+    case IXION_CAMERA_FLASH_WAITS:
+        if (work->stateFrames >= 25) {
+            ego_flash_init(flash, &g_effect_root);
+            flash->current.r = flash->current.g = flash->current.b = 255.0f;
+            flash->current.a = 128.0f;
+            flash->target.r = flash->target.g = flash->target.b = 255.0f;
+            flash->target.a = 0.0f;
+            ego_flash_start_fade_and_detach(flash, 1.0f / 30.0f, 1);
+            position.x = -45.0f;
+            position.y = -30.0f;
+            position.z = -43.0f;
+            position.w = 1.0f;
+            sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+            ego_cam_set_target_goal(cam, &position);
+            ego_cam_set_target_damp(cam, 0.0f);
+            work->state = IXION_CAMERA_APPROACH;
         }
         break;
 
     case 162:
         break;
 
-    case 200: {
-        CameraMessage *m = &work.withVector.command;
-        work.withVector.command.p.p0 = EE_PUT(p51e0);
-        m->p.p4 = EE_PUT(&D_01B00F90);
-        func_01B17578(m);
-        p51e0->angles[0] = 0;
-        p51e0->angles[1] = 0x6000;
-        p51e0->angles[2] = 0;
-        (&m->vectorInit)->object = EE_PUT(p5060);
-        (&m->vectorInit)->parent = EE_PUT(&D_01B00F90);
-        func_01B16A10(m);
-        p5060->vector[0] = 0.0f;
-        p5060->vector[1] = 0.0f;
-        p5060->vector[2] = 0.0f;
-        p5060->vector[3] = 1.0f;
-        work.withVector.command.component.componentData = EE_PUT(p5600);
-        work.withVector.command.component.position = EE_PUT(p5060);
-        work.withVector.command.component.rotation = EE_PUT(p51e0);
-        m->component.scale = EE_PUT(&D_01B00CD0);
-        (&work.withVector.command.component)->object = EE_PUT(p5b40);
-        (&m->component)->parent = EE_PUT(&D_01B00F90);
-        func_01B18230(&m->commandData);
-        p5b40->state = 2;
-        m->translation.parent = EE_PUT(&D_01B00F90);
-        work.withVector.command.translation.object = EE_PUT(p4d70);
-        work.withVector.command.translation.source = EE_PUT(p5b40);
-        func_01B16EE0(&m->translation);
-        p4d70->translation[0] = 0.0f;
-        p4d70->translation[1] = -10.0f;
-        p4d70->translation[2] = 120.0f;
-        p4d70->translation[3] = 1.0f;
-        work.withVector.command.target.object = EE_PUT(p43b0);
-        work.withVector.command.target.target = EE_PUT(p4d70);
-        EgoCam_set_target_src(&m->target);
-        {
-            CameraAngularAxes *axes = &m->angularAxes;
-            axes->angles = EE_PUT(vec60);
-            vec60[2] = 0xE000;
-            vec60[0] = 0;
-            vec40[0] = 0.0f;
-            vec60[1] = 0;
-            vec40[1] = 0.0f;
-            vec40[2] = 0.98f;
-            axes->object = EE_PUT(p43b0);
-            axes->rates = EE_PUT(vec40);
-            ((CameraAngularAxes *)&work.withVector.command)->mode = 0;
-            EgoCam_start_orbit(axes);
-        }
-        vec40[0] = 160.0f;
-        vec40[1] = 0.0f;
-        vec50[0] = 0.98f;
-        vec50[1] = 0.0f;
-        {
-            CameraLinearAxes *message = &m->linearAxes;
-            message->object = EE_PUT(p43b0);
-            message->values = EE_PUT(vec40);
-            message->rates = EE_PUT(vec50);
-            ((CameraLinearAxes *)&work.withVector.command)->mode = 0;
-            EgoCam_start_screen_offset(message);
-        }
-        s->f1C = 3.0f;
-        s->state++;
+    case IXION_CAMERA_APPROACH:
+        ego_ivec_init(eyeAngles, &g_precam_scene_root);
+        eyeAngles->v.x = 0;
+        eyeAngles->v.y = 0x6000;
+        eyeAngles->v.z = 0;
+        ego_vec_init_origin(eye, &g_precam_scene_root);
+        ego_std_mat_init(eyeMat, &g_precam_scene_root, targetMat, eye, eyeAngles, &g_ego_unit_scale);
+        eyeMat->order = 2;
+        ego_rt_pos2_init(focus, &g_precam_scene_root, eyeMat);
+        focus->translation[0] = 0.0f;
+        focus->translation[1] = -10.0f;
+        focus->translation[2] = 120.0f;
+        focus->translation[3] = 1.0f;
+        ego_cam_set_target_src(cam, &focus->node);
+        turn.x = 0;
+        position.x = 0.0f;
+        turn.y = 0;
+        position.y = 0.0f;
+        turn.z = 0xE000;
+        position.z = 0.98f;
+        ego_cam_start_orbit(cam, &turn, &position, CAM_ORBIT_START);
+        position.x = 160.0f;
+        position.y = 0.0f;
+        rate.x = 0.98f;
+        rate.y = 0.0f;
+        ego_cam_start_screen_offset(cam, &position, &rate, 0);
+        work->speed = 3.0f;
+        work->state++;
         break;
-    }
 
-    case 201:
-        p4d70->translation[2] -= s->f1C;
-        s->f1C *= 0.975f;
-        if (p4d70->translation[2] <= 23.0f) {
-            p4d70->translation[2] = 23.0f;
-            s->state = 202;
+    case IXION_CAMERA_APPROACH_MOVES:
+        focus->translation[2] -= work->speed;
+        work->speed *= 0.975f;
+        if (focus->translation[2] <= 23.0f) {
+            focus->translation[2] = 23.0f;
+            work->state = IXION_CAMERA_APPROACH_HOLDS;
         }
         break;
 
-    case 202:
+    case IXION_CAMERA_APPROACH_HOLDS:
         break;
 
-    case 180:
-        s->state = 181;
+    case IXION_CAMERA_STOP_APPROACH:
+        work->state = IXION_CAMERA_APPROACH_STOPPED;
         break;
 
-    case 181:
+    case IXION_CAMERA_APPROACH_STOPPED:
         break;
 
-    case 410:
-        {
-            BlurNodeInit *msg = &work.withVector.command.blur;
-            work.withVector.command.blur.object = EE_PUT(p4330);
-            msg->parent = EE_PUT(D_01B00FB0);
-            msg->position = EE_PUT(&D_01B00CA0);
-            msg->transform = EE_PUT(&D_01B00D30);
-            EgdBlur2_init(msg);
-        }
-        p4330->fade.currentColor[2] = 128.0f;
-        p4330->fade.currentColor[1] = 128.0f;
-        p4330->fade.currentColor[0] = 128.0f;
-        p4330->fade.currentColor[3] = 0.0f;
-        p4330->fade.targetColor[2] = 128.0f;
-        p4330->fade.targetColor[1] = 128.0f;
-        p4330->fade.targetColor[0] = 128.0f;
-        p4330->fade.targetColor[3] = 90.0f;
-        p4330->fade.currentScalar = 1.0f;
-        p4330->fade.targetScalar = 1.0f;
-        {
-            ColorAndScalarFade *fade = &work.withVector.command.fade;
-            fade->object = EE_PUT(p4330);
-            ((ColorAndScalarFade *)&work.withVector.command)->mode = 0;
-            fade->colorRate = 0.1f;
-            fade->scalarRate = 1.0f;
-            ego_color_scalar_fade_start(fade);
-        }
-        s->stateFrames = 0;
-        s->state++;
+    case IXION_CAMERA_TURN:
+        ego_blur_init(blur, &g_effect_root, &g_root_pos, &g_root_mat);
+        blur->fade.currentColor[0] = blur->fade.currentColor[1] = blur->fade.currentColor[2] = 128.0f;
+        blur->fade.currentColor[3] = 0.0f;
+        blur->fade.targetColor[0] = blur->fade.targetColor[1] = blur->fade.targetColor[2] = 128.0f;
+        blur->fade.targetColor[3] = 90.0f;
+        blur->fade.currentScalar = 1.0f;
+        blur->fade.targetScalar = 1.0f;
+        ego_blur_start_fade(blur, 0, 0.1f, 1.0f);
+        work->stateFrames = 0;
+        work->state++;
         break;
 
-    case 411:
-        if (s->stateFrames >= 10) {
-            vec40[0] = -200.0f;
-            vec50[0] = 0.98f;
-            vec40[1] = -20.0f;
-            vec50[1] = 0.98f;
-            {
-                CameraLinearAxes *axes = &work.withVector.command.linearAxes;
-                axes->object = EE_PUT(p43b0);
-                axes->rates = EE_PUT(vec50);
-                axes->values = EE_PUT(vec40);
-                ((CameraLinearAxes *)&work.withVector.command)->mode = 0;
-                EgoCam_start_screen_offset(axes);
-            }
-            vec60[2] = 0x2000;
-            vec40[2] = 0.025f;
-            {
-                CameraAngularAxes *message = &work.withVector.command.angularAxes;
-                CameraMessage *cm = &work.withVector.command;
-
-                s32 modeA1;
-                cm->angularAxes.angles = EE_PUT(vec60);
-                cm->angularAxes.rates = EE_PUT(vec40);
-                modeA1 = 1;
-                message->mode = modeA1;
-                vec60[0] = 0;
-                vec40[0] = 0.0f;
-                vec60[1] = 0;
-                vec40[1] = 0.0f;
-                message->object = EE_PUT(p43b0);
-                EgoCam_start_orbit(message);
-            }
-            work.withVector.command.cameraValue.object = EE_PUT(p43b0);
-            work.withVector.command.cameraValue.value = 0.0f;
-            EgoCam_set_target_damp(&work.withVector.command.cameraValue);
-            s->state++;
+    case IXION_CAMERA_TURN_SHIFTS_PICTURE:
+        if (work->stateFrames >= 10) {
+            position.x = -200.0f;
+            position.y = -20.0f;
+            rate.x = 0.98f;
+            rate.y = 0.98f;
+            ego_cam_start_screen_offset(cam, &position, &rate, 0);
+            turn.x = 0;
+            position.x = 0.0f;
+            turn.y = 0;
+            position.y = 0.0f;
+            turn.z = 0x2000;
+            position.z = 0.025f;
+            ego_cam_start_orbit(cam, &turn, &position, CAM_ORBIT_CHANGE);
+            ego_cam_set_target_damp(cam, 0.0f);
+            work->state++;
         }
         break;
 
-    case 412:
-        if (s->stateFrames >= 25) {
-            s->angularStep = 0x10;
-            s->f1C = 0.0f;
-            s->state++;
+    case IXION_CAMERA_TURN_WAITS:
+        if (work->stateFrames >= 25) {
+            work->angularStep = 0x10;
+            work->speed = 0.0f;
+            work->state++;
         }
-    case 413:
-        s->f1C += 0.05f;
-        if (p4d70->translation[2] < 30.0f) {
-            p4d70->translation[2] += s->f1C;
+
+    case IXION_CAMERA_TURN_MOVES:
+        work->speed += 0.05f;
+        if (focus->translation[2] < 30.0f) {
+            focus->translation[2] += work->speed;
         }
-        s->angularStep += 8;
-        p51e0->angles[1] = (s32)((u32)p51e0->angles[1] + s->angularStep);
+        work->angularStep += 8;
+        eyeAngles->v.y += work->angularStep;
         break;
 
-    case 400:
-        s->state++;
-        s->stateFrames = 0;
-    case 401:
-        if (s->stateFrames >= 4) {
-            p4330->fade.targetColor[3] = 0.0f;
-            {
-                ColorAndScalarFade *fade = &work.withVector.command.fade;
-                work.withVector.command.fade.object = EE_PUT(p4330);
-                fade->colorRate = 0.05f;
-                fade->scalarRate = 1.0f;
-                work.withVector.command.fade.mode = 0;
-                ego_color_scalar_fade_start(fade);
-            }
-            s->state++;
+    case IXION_CAMERA_TILT:
+        work->state++;
+        work->stateFrames = 0;
+
+    case IXION_CAMERA_TILT_BLUR_ENDS:
+        if (work->stateFrames >= 4) {
+            blur->fade.targetColor[3] = 0.0f;
+            ego_blur_start_fade(blur, 0, 0.05f, 1.0f);
+            work->state++;
         }
-    case 402:
-        s->f1C += 0.05f;
-        if (p4d70->translation[2] < 30.0f) {
-            p4d70->translation[2] += s->f1C;
+
+    case IXION_CAMERA_TILT_MOVES:
+        work->speed += 0.05f;
+        if (focus->translation[2] < 30.0f) {
+            focus->translation[2] += work->speed;
         }
-        s->angularStep += 8;
-        if (p51e0->angles[0] >= -0x7FF) {
-            p51e0->angles[0] = (s32)((u32)p51e0->angles[0] - s->angularStep);
+        work->angularStep += 8;
+        if (eyeAngles->v.x >= -0x7FF) {
+            eyeAngles->v.x -= work->angularStep;
         }
-        if (p51e0->angles[1] < 0x5800) {
-            p51e0->angles[1] = (s32)((u32)p51e0->angles[1] + s->angularStep);
+        if (eyeAngles->v.y < 0x5800) {
+            eyeAngles->v.y += work->angularStep;
         }
         break;
 
-    case 700:
-        vec40[0] = -200.0f;
-        vec40[1] = -20.0f;
-        vec50[0] = 0.0f;
-        vec50[1] = 0.0f;
-        {
-            CameraLinearAxes *axes = &work.withVector.command.linearAxes;
-            axes->object = EE_PUT(p43b0);
-            axes->values = EE_PUT(vec40);
-            ((CameraLinearAxes *)&work.withVector.command)->mode = 0;
-            axes->rates = EE_PUT(vec50);
-            EgoCam_start_screen_offset(axes);
-        }
-        {
-            CameraAngularAxes *axes = &work.withVector.command.angularAxes;
-            CameraMessage *cm = &work.withVector.command;
-            vec60[2] = 0x2000;
-            cm->angularAxes.angles = EE_PUT(vec60);
-            vec60[0] = 0;
-            vec40[0] = 0.0f;
-            vec60[1] = 0;
-            vec40[1] = 0.0f;
-            vec40[2] = 0.0f;
-            axes->object = EE_PUT(p43b0);
-            axes->rates = EE_PUT(vec40);
-            cm->angularAxes.mode = 1;
-            EgoCam_start_orbit(axes);
-        }
-        p4280->b1C = 0;
-        p4280->f20 = 1.0f;
-        {
-            CameraFlag *flag = &work.withVector.command.flag;
-            flag->object = EE_PUT(p43b0);
-            work.withVector.command.flag.shift = 0;
-            flag->set = 1;
-            EgoCam_set_flag(flag);
-        }
-        {
-            CameraFlag *flag = &work.withVector.command.flag;
-            flag->object = EE_PUT(p43b0);
-            flag->shift = 1;
-            work.withVector.command.flag.set = 0;
-            EgoCam_set_flag(flag);
-        }
-        p43b0->flags = (s32)p43b0->flags & ~8;
-        vec40[0] = 30.0f;
-        vec40[1] = -9.0f;
-        vec40[2] = -25.0f;
-        vec40[3] = 0.0f;
-        sceVu0ApplyMatrix(vec40, p5600->matrix, vec40);
-        sceVu0AddVector(vec40, &D_01B04C80[0].node.v, vec40);
-        {
-            CameraVectorCommand *msg = &work.withVector.command.vectorCommand;
-            work.withVector.command.vectorCommand.object = EE_PUT(p43b0);
-            msg->vector = EE_PUT(vec40);
-            EgoCam_set_target_goal(msg);
-        }
-        work.withVector.command.cameraValue.object = EE_PUT(p43b0);
-        work.withVector.command.cameraValue.value = 0.0f;
-        EgoCam_set_target_damp(&work.withVector.command.cameraValue);
-        work.withVector.command.target.object = EE_PUT(p43b0);
-        work.withVector.command.target.target = 0;
-        EgoCam_set_target_src(&work.withVector.command.target);
-        work.withVector.command.target.object = EE_PUT(p43b0);
-        work.withVector.command.target.target = 0;
-        EgoCam_set_eye_src(&work.withVector.command.target);
-        vec40[0] = 0.0f;
-        vec40[1] = 2.5f;
-        vec40[2] = 0.0f;
-        vec40[3] = 0.0f;
-        sceVu0ApplyMatrix(vec40, p5600->matrix, vec40);
-        sceVu0AddVector(vec40, &p4cd0->node.v, vec40);
-        {
-            CameraVectorCommand *msg = &work.withVector.command.vectorCommand;
-            work.withVector.command.vectorCommand.object = EE_PUT(p43b0);
-            msg->vector = EE_PUT(vec40);
-            EgoCam_set_eye(msg);
-        }
-        vec40[0] = 60.0f;
-        vec40[1] = -10.0f;
-        vec40[2] = 0.0f;
-        {
-            CameraPosition *message = &work.withVector.command.cameraPosition;
-            message->object = EE_PUT(p43b0);
-            message->position = EE_PUT(vec40);
-            EgoCam_set_screen_offset(message);
-        }
-        s->state++;
+    case IXION_CAMERA_BONE_SHOT:
+        position.x = -200.0f;
+        position.y = -20.0f;
+        rate.x = 0.0f;
+        rate.y = 0.0f;
+        ego_cam_start_screen_offset(cam, &position, &rate, 0);
+        turn.x = 0;
+        position.x = 0.0f;
+        turn.y = 0;
+        position.y = 0.0f;
+        turn.z = 0x2000;
+        position.z = 0.0f;
+        ego_cam_start_orbit(cam, &turn, &position, CAM_ORBIT_CHANGE);
+        picture->alpha = 0;
+        picture->zoom = 1.0f;
+        ego_cam_set_flag(cam, 0, 1);
+        ego_cam_set_flag(cam, 1, 0);
+        cam->flags &= ~8;
+        position.x = 30.0f;
+        position.y = -9.0f;
+        position.z = -25.0f;
+        position.w = 0.0f;
+        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        sceVu0AddVector(&position, &g_offset_positions[0].node.v, &position);
+        ego_cam_set_target_goal(cam, &position);
+        ego_cam_set_target_damp(cam, 0.0f);
+        ego_cam_set_target_src(cam, 0);
+        ego_cam_set_eye_src(cam, 0);
+        position.x = 0.0f;
+        position.y = 2.5f;
+        position.z = 0.0f;
+        position.w = 0.0f;
+        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        sceVu0AddVector(&position, &blurPoint->node.v, &position);
+        ego_cam_set_eye(cam, &position);
+        position.x = 60.0f;
+        position.y = -10.0f;
+        position.z = 0.0f;
+        ego_cam_set_screen_offset(cam, &position);
+        work->state++;
         break;
 
-    case 701:
+    case IXION_CAMERA_BONE_SHOT_HOLDS:
         break;
 
-    case 702:
-        vec40[0] = 10.0f;
-        vec40[1] = 0.0f;
-        vec40[2] = -70.0f;
-        vec40[3] = 0.0f;
-        sceVu0ApplyMatrix(vec40, p5600->matrix, vec40);
-        sceVu0AddVector(vec40, &D_01B04C80[0].node.v, vec40);
-        {
-            CameraVectorCommand *msg = &work.withVector.command.vectorCommand;
-            work.withVector.command.vectorCommand.object = EE_PUT(p43b0);
-            msg->vector = EE_PUT(vec40);
-            EgoCam_set_target_goal(msg);
-        }
-        {
-            CameraValue *message = &work.withVector.command.cameraValue;
-            work.withVector.command.cameraValue.object = EE_PUT(p43b0);
-            message->value = 0.95f;
-            EgoCam_set_target_damp(message);
-        }
-        {
-            CameraRange *range = &work.withVector.command.range;
-            work.withVector.command.range.object = EE_PUT(p43b0);
-            range->distance = 400.0f;
-            range->rate = 0.95f;
-            work.withVector.command.range.mode = 0;
-            EgoCam_start_depth_ramp(range);
-        }
-        s->state++;
+    case IXION_CAMERA_BONE_SHOT_MOVES:
+        position.x = 10.0f;
+        position.y = 0.0f;
+        position.z = -70.0f;
+        position.w = 0.0f;
+        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        sceVu0AddVector(&position, &g_offset_positions[0].node.v, &position);
+        ego_cam_set_target_goal(cam, &position);
+        ego_cam_set_target_damp(cam, 0.95f);
+        ego_cam_start_depth_ramp(cam, 400.0f, 0.95f, 0);
+        work->state++;
         break;
 
     case 703:
         break;
 
     case 704:
-        s->state++;
+        work->state++;
         break;
 
     case 705:
         break;
 
-    case 170:
-        vec40[0] = 0.0f;
-        vec40[1] = -14.0f;
-        vec40[2] = 0.0f;
-        vec40[3] = 1.0f;
-        sceVu0ApplyMatrix(vec40, p5600->matrix, vec40);
-        {
-            CameraVectorBlend *message = &work.withVector.command.blend;
-            message->vector = EE_PUT(vec40);
-            message->object = EE_PUT(p43b0);
-            message->rate = 0.01f;
-            EgoCam_start_eye_ramp(message);
-        }
-        p5060->vector[1] = -14.0f;
-        p5060->vector[0] = 0.0f;
-        p5b40->state = 3;
-        p5060->vector[2] = 0.0f;
-        p51e0->angles[0] = 0x1400;
-        p51e0->angles[1] = 0x1000;
-        p51e0->angles[2] = 0;
-        p4d70->translation[0] = 0.0f;
-        p4d70->translation[1] = 0.0f;
-        p4d70->translation[2] = 50.0f;
-        p4d70->translation[3] = 1.0f;
-        work.withVector.command.cameraValue.object = EE_PUT(p43b0);
-        work.withVector.command.cameraValue.value = 0.0f;
-        EgoCam_set_target_damp(&work.withVector.command.cameraValue);
-        work.withVector.command.target.object = EE_PUT(p43b0);
-        work.withVector.command.target.target = EE_PUT(p4d70);
-        EgoCam_set_target_src(&work.withVector.command.target);
-        {
-            CameraPosition *message = &work.withVector.command.cameraPosition;
-            vec40[0] = -2000.0f;
-            vec40[1] = 0.0f;
-            vec40[2] = 0.0f;
-            message->position = EE_PUT(vec40);
-            work.withVector.command.cameraPosition.object = EE_PUT(p43b0);
-            EgoCam_set_screen_offset(message);
-        }
-        s->f1C = -100.0f;
-        s->state++;
-    case 171:
-        s->state++;
-    case 172: {
-        CameraPosition *message = &work.withVector.command.cameraPosition;
-        message->position = EE_PUT(vec40);
-        p51e0->angles[1] = (s32)((u32)p51e0->angles[1] + 0x60U);
-        vec40[0] = s->f1C;
-        vec40[1] = 0.0f;
-        vec40[2] = 0.0f;
-        work.withVector.command.cameraPosition.object = EE_PUT(p43b0);
-        EgoCam_set_screen_offset(message);
-        s->f1C += 3.0f;
-        s->f1C -= 1.0f;
-        p4d70->translation[2] -= 0.45f;
-        break;
-    }
+    case IXION_CAMERA_SLIDE:
+        position.x = 0.0f;
+        position.y = -14.0f;
+        position.z = 0.0f;
+        position.w = 1.0f;
+        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        ego_cam_start_eye_ramp(cam, &position, 0.01f);
+        eye->v.x = 0.0f;
+        eye->v.y = -14.0f;
+        eye->v.z = 0.0f;
+        eyeMat->order = 3;
+        eyeAngles->v.x = 0x1400;
+        eyeAngles->v.y = 0x1000;
+        eyeAngles->v.z = 0;
+        focus->translation[0] = 0.0f;
+        focus->translation[1] = 0.0f;
+        focus->translation[2] = 50.0f;
+        focus->translation[3] = 1.0f;
+        ego_cam_set_target_damp(cam, 0.0f);
+        ego_cam_set_target_src(cam, &focus->node);
+        position.x = -2000.0f;
+        position.y = 0.0f;
+        position.z = 0.0f;
+        ego_cam_set_screen_offset(cam, &position);
+        work->speed = -100.0f;
+        work->state++;
 
-    case 1000:
-        {
-            CameraFlag *flag = &work.withVector.command.flag;
-            flag->object = EE_PUT(p43b0);
-            work.withVector.command.flag.shift = 0;
-            flag->set = 1;
-            EgoCam_set_flag(flag);
-        }
-        {
-            CameraFlag *flag = &work.withVector.command.flag;
-            flag->object = EE_PUT(p43b0);
-            flag->shift = 1;
-            work.withVector.command.flag.set = 0;
-            EgoCam_set_flag(flag);
-        }
-        p43b0->flags = (s32)p43b0->flags & ~8;
-        work.withVector.command.target.object = EE_PUT(p43b0);
-        work.withVector.command.target.target = 0;
-        EgoCam_set_eye_src(&work.withVector.command.target);
-        sceVu0ApplyMatrix(vec40, p5600->matrix, D_01B04C80[0].translation);
-        work.withVector.command.cameraValue.object = EE_PUT(p43b0);
-        work.withVector.command.cameraValue.value = 0.0f;
-        EgoCam_set_eye_damp(&work.withVector.command.cameraValue);
-        {
-            CameraVectorCommand *msg = &work.withVector.command.vectorCommand;
-            work.withVector.command.vectorCommand.object = EE_PUT(p43b0);
-            msg->vector = EE_PUT(vec40);
-            EgoCam_set_eye(msg);
-        }
-        sceVu0CopyVector(&p5060->vector[0], D_01B04C80[0].translation);
-        p51e0->angles[0] = 0;
-        p51e0->angles[1] = 0;
-        p51e0->angles[2] = 0;
-        p4d70->translation[0] = 15.0f;
-        p4d70->translation[1] = -7.5f;
-        p4d70->translation[2] = -22.5f;
-        p4d70->translation[3] = 1.0f;
-        work.withVector.command.cameraValue.object = EE_PUT(p43b0);
-        work.withVector.command.cameraValue.value = 0.0f;
-        EgoCam_set_target_damp(&work.withVector.command.cameraValue);
-        work.withVector.command.target.object = EE_PUT(p43b0);
-        work.withVector.command.target.target = EE_PUT(p4d70);
-        EgoCam_set_target_src(&work.withVector.command.target);
-        vec40[0] = 160.0f;
-        vec40[1] = 0.0f;
-        vec40[2] = 0.0f;
-        {
-            CameraPosition *message = &work.withVector.command.cameraPosition;
-            work.withVector.command.cameraPosition.object = EE_PUT(p43b0);
-            message->position = EE_PUT(vec40);
-            EgoCam_set_screen_offset(message);
-        }
-        s->stateFrames = 0;
-        s->f1C = 0.05f;
-        s->state++;
+    case 171:
+        work->state++;
+
+    case IXION_CAMERA_SLIDE_MOVES:
+        eyeAngles->v.y += 0x60;
+        position.x = work->speed;
+        position.y = 0.0f;
+        position.z = 0.0f;
+        ego_cam_set_screen_offset(cam, &position);
+        work->speed += 3.0f;
+        work->speed -= 1.0f;
+        focus->translation[2] -= 0.45f;
+        break;
+
+    case IXION_CAMERA_RISE:
+        ego_cam_set_flag(cam, 0, 1);
+        ego_cam_set_flag(cam, 1, 0);
+        cam->flags &= ~8;
+        ego_cam_set_eye_src(cam, 0);
+        sceVu0ApplyMatrix(&position, targetMat->mA0, g_offset_positions[0].translation);
+        ego_cam_set_eye_damp(cam, 0.0f);
+        ego_cam_set_eye(cam, &position);
+        sceVu0CopyVector(&eye->v, g_offset_positions[0].translation);
+        eyeAngles->v.x = 0;
+        eyeAngles->v.y = 0;
+        eyeAngles->v.z = 0;
+        focus->translation[0] = 15.0f;
+        focus->translation[1] = -7.5f;
+        focus->translation[2] = -22.5f;
+        focus->translation[3] = 1.0f;
+        ego_cam_set_target_damp(cam, 0.0f);
+        ego_cam_set_target_src(cam, &focus->node);
+        position.x = 160.0f;
+        position.y = 0.0f;
+        position.z = 0.0f;
+        ego_cam_set_screen_offset(cam, &position);
+        work->stateFrames = 0;
+        work->speed = 0.05f;
+        work->state++;
         break;
 
     case 1001:
-        s->state++;
-    case 1002:
-        if (s->stateFrames >= 10) {
-            p4330->fade.currentColor[3] = 0.0f;
-            p4330->fade.targetColor[3] = 80.0f;
-            {
-                ColorAndScalarFade *fade = &work.withVector.command.fade;
-                fade->object = EE_PUT(p4330);
-                ((ColorAndScalarFade *)&work.withVector.command)->mode = 0;
-                fade->colorRate = 0.05f;
-                fade->scalarRate = 1.0f;
-                ego_color_scalar_fade_start(fade);
-            }
-            s->state++;
+        work->state++;
+
+    case IXION_CAMERA_RISE_STARTS_BLUR:
+        if (work->stateFrames >= 10) {
+            blur->fade.currentColor[3] = 0.0f;
+            blur->fade.targetColor[3] = 80.0f;
+            ego_blur_start_fade(blur, 0, 0.05f, 1.0f);
+            work->state++;
         }
-    case 1003:
-        s->f1C += 1.0f;
-        p4d70->translation[0] += 2.0f;
-        p4d70->translation[1] += 1.5f;
-        p4d70->translation[2] -= 2.5f;
-        if (s->stateFrames >= 30) {
-            s->state++;
+
+    case IXION_CAMERA_RISE_MOVES:
+        work->speed += 1.0f;
+        focus->translation[0] += 2.0f;
+        focus->translation[1] += 1.5f;
+        focus->translation[2] -= 2.5f;
+        if (work->stateFrames >= 30) {
+            work->state++;
         }
-    case 1004: {
-        SceneTranslation *p4c80 = &D_01B04C80[0];
-        sceVu0CopyVector(vec40, p4c80->translation);
-        vec40[2] += 2.0f;
-        vec40[1] -= s->f1C;
-        sceVu0ApplyMatrix(vec40, p5600->matrix, vec40);
-        {
-            CameraVectorCommand *command = &work.withVector.command.vectorCommand;
-            command->vector = EE_PUT(vec40);
-            work.withVector.command.vectorCommand.object = EE_PUT(p43b0);
-            EgoCam_set_eye(command);
-        }
+
+    case IXION_CAMERA_RISE_HOLDS: {
+        SceneTranslation *start = &g_offset_positions[0];
+
+        sceVu0CopyVector(&position, start->translation);
+        position.z += 2.0f;
+        position.y -= work->speed;
+        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        ego_cam_set_eye(cam, &position);
         break;
     }
 
-    case 800:
-        s->state = 801;
+    case IXION_CAMERA_STOP:
+        work->state = IXION_CAMERA_STOPPED;
         break;
 
-    case 801:
+    case IXION_CAMERA_STOPPED:
         break;
 
-    case 900:
-        {
-            BlurNodeInit *msg = &work.withVector.command.blur;
-            work.withVector.command.blur.object = EE_PUT(p4330);
-            msg->parent = EE_PUT(D_01B00FB0);
-            msg->position = EE_PUT(&D_01B00CA0);
-            msg->transform = EE_PUT(&D_01B00D30);
-            EgdBlur2_init(msg);
-        }
-        p4330->fade.currentColor[2] = 128.0f;
-        p4330->fade.currentColor[1] = 128.0f;
-        p4330->fade.currentColor[0] = 128.0f;
-        p4330->fade.currentColor[3] = 0.0f;
-        p4330->fade.targetColor[2] = 128.0f;
-        p4330->fade.targetColor[1] = 128.0f;
-        p4330->fade.currentScalar = 1.0f;
-        p4330->fade.targetScalar = 1.0f;
-        p4330->fade.targetColor[0] = 128.0f;
-        p4330->fade.targetColor[3] = 0.0f;
-        {
-            ColorAndScalarFade *fade = &work.withVector.command.fade;
-            fade->object = EE_PUT(p4330);
-            ((ColorAndScalarFade *)&work.withVector.command)->mode = 0;
-            fade->colorRate = 1.0f;
-            fade->scalarRate = 1.0f;
-            ego_color_scalar_fade_start(fade);
-        }
-        vec40[0] = -2.0f;
-        vec40[1] = -20.0f;
-        vec40[2] = -70.0f;
-        vec40[3] = 1.0f;
-        sceVu0ApplyMatrix(vec40, p5600->matrix, vec40);
-        {
-            CameraVectorBlend *message = &work.withVector.command.blend;
-            work.withVector.command.blend.object = EE_PUT(p43b0);
-            message->vector = EE_PUT(vec40);
-            message->rate = 0.01f;
-            EgoCam_start_eye_ramp(message);
-        }
-        p5060->vector[0] = -7.0f;
-        p5060->vector[1] = -10.0f;
-        p5060->vector[2] = -70.0f;
-        p51e0->angles[0] = 0;
-        p51e0->angles[1] = 0;
-        p51e0->angles[2] = 0;
-        p4d70->translation[0] = 0.0f;
-        p4d70->translation[1] = 0.0f;
-        p4d70->translation[2] = 130.0f;
-        p4d70->translation[3] = 1.0f;
-        work.withVector.command.cameraValue.object = EE_PUT(p43b0);
-        work.withVector.command.cameraValue.value = 0.0f;
-        EgoCam_set_target_damp(&work.withVector.command.cameraValue);
-        work.withVector.command.target.object = EE_PUT(p43b0);
-        work.withVector.command.target.target = EE_PUT(p4d70);
-        EgoCam_set_target_src(&work.withVector.command.target);
-        vec40[0] = 0.0f;
-        vec40[1] = 0.0f;
-        vec50[0] = 0.0f;
-        vec50[1] = 0.0f;
-        {
-            CameraLinearAxes *axes = &work.withVector.command.linearAxes;
-            axes->object = EE_PUT(p43b0);
-            axes->values = EE_PUT(vec40);
-            axes->rates = EE_PUT(vec50);
-            work.withVector.command.linearAxes.mode = 0;
-            EgoCam_start_screen_offset(axes);
-        }
-        {
-            CameraRange *range = &work.withVector.command.range;
-            work.withVector.command.range.object = EE_PUT(p43b0);
-            range->distance = 400.0f;
-            work.withVector.command.range.rate = 0.0f;
-            work.withVector.command.range.mode = 0;
-            EgoCam_start_depth_ramp(range);
-        }
-        s->stateFrames = 0;
-        s->state++;
+    case IXION_CAMERA_ARRIVAL:
+        ego_blur_init(blur, &g_effect_root, &g_root_pos, &g_root_mat);
+        blur->fade.currentColor[0] = blur->fade.currentColor[1] = blur->fade.currentColor[2] = 128.0f;
+        blur->fade.currentColor[3] = 0.0f;
+        blur->fade.targetColor[0] = blur->fade.targetColor[1] = blur->fade.targetColor[2] = 128.0f;
+        blur->fade.currentScalar = 1.0f;
+        blur->fade.targetScalar = 1.0f;
+        blur->fade.targetColor[3] = 0.0f;
+        ego_blur_start_fade(blur, 0, 1.0f, 1.0f);
+        position.x = -2.0f;
+        position.y = -20.0f;
+        position.z = -70.0f;
+        position.w = 1.0f;
+        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        ego_cam_start_eye_ramp(cam, &position, 0.01f);
+        eye->v.x = -7.0f;
+        eye->v.y = -10.0f;
+        eye->v.z = -70.0f;
+        eyeAngles->v.x = 0;
+        eyeAngles->v.y = 0;
+        eyeAngles->v.z = 0;
+        focus->translation[0] = 0.0f;
+        focus->translation[1] = 0.0f;
+        focus->translation[2] = 130.0f;
+        focus->translation[3] = 1.0f;
+        ego_cam_set_target_damp(cam, 0.0f);
+        ego_cam_set_target_src(cam, &focus->node);
+        position.x = 0.0f;
+        position.y = 0.0f;
+        rate.x = 0.0f;
+        rate.y = 0.0f;
+        ego_cam_start_screen_offset(cam, &position, &rate, 0);
+        ego_cam_start_depth_ramp(cam, 400.0f, 0.0f, 0);
+        work->stateFrames = 0;
+        work->state++;
         break;
 
-    case 901:
-        p4d70->translation[2] -= 1.2f;
-        if (s->stateFrames >= 70) {
-            vec40[0] = -12.0f;
-            vec40[1] = -25.0f;
-            vec40[2] = -70.0f;
-            vec40[3] = 1.0f;
-            sceVu0ApplyMatrix(vec40, p5600->matrix, vec40);
-            {
-                CameraVectorBlend *message = &work.withVector.command.blend;
-                message->object = EE_PUT(p43b0);
-                message->vector = EE_PUT(vec40);
-                message->rate = 0.01f;
-                EgoCam_start_eye_ramp(message);
-            }
-            p5060->vector[0] = 0.0f;
-            p5060->vector[1] = -5.0f;
-            p5060->vector[2] = -70.0f;
-            p51e0->angles[0] = 0;
-            p51e0->angles[1] = 0x4400;
-            p51e0->angles[2] = 0;
-            p4d70->translation[0] = 0.0f;
-            p4d70->translation[1] = 0.0f;
-            p4d70->translation[2] = 35.0f;
-            p4d70->translation[3] = 1.0f;
-            {
-                CameraRange *range = &work.withVector.command.range;
-                range->object = EE_PUT(p43b0);
-                range->distance = 800.0f;
-                work.withVector.command.range.rate = 0.0f;
-                work.withVector.command.range.mode = 0;
-                EgoCam_start_depth_ramp(range);
-            }
-            {
-                CameraAngle *msg = &work.withVector.command.cameraAngle;
-                msg->object = EE_PUT(p43b0);
-                msg->angle = -0x800;
-                EgoCam_set_roll(msg);
-            }
-            p4330->fade.currentColor[3] = 0.0f;
-            p4330->fade.targetColor[3] = 80.0f;
-            p4330->fade.currentScalar = 1.0f;
-            p4330->fade.targetScalar = 0.95f;
-            p4330->position = EE_PUT(&p4cd0->node);
-            {
-                ColorAndScalarFade *fade = &work.withVector.command.fade;
-                fade->object = EE_PUT(p4330);
-                ((ColorAndScalarFade *)&work.withVector.command)->mode = 0;
-                fade->colorRate = 1.0f / 45.0f;
-                fade->scalarRate = 1.0f;
-                ego_color_scalar_fade_start(fade);
-            }
-            s->f1C = 0.0f;
-            s->stateFrames = 0;
-            s->state++;
+    case IXION_CAMERA_ARRIVAL_APPROACHES:
+        focus->translation[2] -= 1.2f;
+        if (work->stateFrames >= 70) {
+            position.x = -12.0f;
+            position.y = -25.0f;
+            position.z = -70.0f;
+            position.w = 1.0f;
+            sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+            ego_cam_start_eye_ramp(cam, &position, 0.01f);
+            eye->v.x = 0.0f;
+            eye->v.y = -5.0f;
+            eye->v.z = -70.0f;
+            eyeAngles->v.x = 0;
+            eyeAngles->v.y = 0x4400;
+            eyeAngles->v.z = 0;
+            focus->translation[0] = 0.0f;
+            focus->translation[1] = 0.0f;
+            focus->translation[2] = 35.0f;
+            focus->translation[3] = 1.0f;
+            ego_cam_start_depth_ramp(cam, 800.0f, 0.0f, 0);
+            ego_cam_set_roll(cam, -0x800);
+            blur->fade.currentColor[3] = 0.0f;
+            blur->fade.targetColor[3] = 80.0f;
+            blur->fade.currentScalar = 1.0f;
+            blur->fade.targetScalar = 0.95f;
+            blur->position = EE_PUT(&blurPoint->node);
+            ego_blur_start_fade(blur, 0, 1.0f / 45.0f, 1.0f);
+            work->speed = 0.0f;
+            work->stateFrames = 0;
+            work->state++;
         }
         break;
 
-    case 902:
-        p4d70->translation[2] += s->f1C;
-        s->f1C += 0.1f;
-        if (s->stateFrames >= 20) {
-            vec40[0] = -7.0f;
-            vec40[1] = -40.0f;
-            vec40[2] = -70.0f;
-            vec40[3] = 1.0f;
-            sceVu0ApplyMatrix(vec40, p5600->matrix, vec40);
-            {
-                CameraVectorBlend *message = &work.withVector.command.blend;
-                message->vector = EE_PUT(vec40);
-                message->object = EE_PUT(p43b0);
-                message->rate = 1.0f;
-                EgoCam_start_eye_ramp(message);
-            }
-            s->state++;
+    case IXION_CAMERA_ARRIVAL_GOES_BACK:
+        focus->translation[2] += work->speed;
+        work->speed += 0.1f;
+        if (work->stateFrames >= 20) {
+            position.x = -7.0f;
+            position.y = -40.0f;
+            position.z = -70.0f;
+            position.w = 1.0f;
+            sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+            ego_cam_start_eye_ramp(cam, &position, 1.0f);
+            work->state++;
         }
         break;
 
-    case 903:
-        if (s->stateFrames >= 65) {
-            vec40[0] = -7.0f;
-            vec40[1] = -20.0f;
-            vec40[2] = -70.0f;
-            vec40[3] = 1.0f;
-            sceVu0ApplyMatrix(vec40, p5600->matrix, vec40);
-            {
-                CameraVectorBlend *message = &work.withVector.command.blend;
-                work.withVector.command.blend.object = EE_PUT(p43b0);
-                message->vector = EE_PUT(vec40);
-                message->rate = 0.4f;
-                EgoCam_start_eye_ramp(message);
-            }
-            p4330->fade.targetColor[3] = 0.0f;
-            {
-                ColorAndScalarFade *fade = &work.withVector.command.fade;
-                fade->object = EE_PUT(p4330);
-                ((ColorAndScalarFade *)&work.withVector.command)->mode = 0;
-                fade->colorRate = 0.05f;
-                fade->scalarRate = 1.0f;
-                ego_color_scalar_fade_start(fade);
-            }
-            s->state++;
+    case IXION_CAMERA_ARRIVAL_WAITS:
+        if (work->stateFrames >= 65) {
+            position.x = -7.0f;
+            position.y = -20.0f;
+            position.z = -70.0f;
+            position.w = 1.0f;
+            sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+            ego_cam_start_eye_ramp(cam, &position, 0.4f);
+            blur->fade.targetColor[3] = 0.0f;
+            ego_blur_start_fade(blur, 0, 0.05f, 1.0f);
+            work->state++;
         }
         break;
 
-    case 904:
+    case IXION_CAMERA_ARRIVAL_HOLDS:
         break;
 
-    case 10000:
-        mA8 = EE_PUT(p4330);
-        func_01B11830(&mA8);
-        mAC = EE_PUT(p4280);
-        func_01B104A8(&mAC);
-        mB0 = EE_PUT(p43b0);
-        func_01B110A0(&mB0);
-        mB4 = EE_PUT(p43b0);
-        func_01B10AA0(&mB4);
-        mB8 = arg->p0;
-        EgoListItm_unlink(&mB8);
+    case IXION_CAMERA_END:
+        ego_blur_detach(blur);
+        ego_screen_blur_detach(picture);
+        ego_node_detach(&cam->node);
+        ego_cam_free(cam);
+        ego_task_unlink(EE_GET(struct EgoTask *, call->task));
         break;
     }
 
-    s->stateFrames = (s32)((u32)s->stateFrames + 1U);
-    s->totalFrames = (s32)((u32)s->totalFrames + 1U);
+    work->stateFrames++;
+    work->totalFrames++;
 }

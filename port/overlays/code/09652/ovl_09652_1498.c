@@ -25,19 +25,19 @@ typedef struct V6DebugState {
     EePtr wA8;
 } V6DebugState;
 
+extern V6DebugState g_OpDebugControls;
+
 extern HandlePool g_OpusHandlePool;
 
 extern s8 g_OpDebugMode;
 
-extern V6DebugState D_2008250;
-
 void op_oef2_set2(Oef2Hdr *);
 
-extern Oef2Hdr D_01B0D110;
+extern Oef2Hdr g_effect_oef2;
 
-extern u8 D_01C54610[];
+extern u8 g_work_mem[];
 
-extern u8 D_01BAB4F0[];
+extern struct Oef2Hdr g_tex_data_oef2;
 
 OvlR6Obj *opu_init(int, void *, Oef2Hdr *, void *, int, int, int);
 
@@ -45,23 +45,23 @@ void opus_ovl_init(OvlR6Obj *);
 
 void op_oef2_set(Oef2Hdr *, void *);
 
-void opus_ovl_boot_with_bank_late(int a)
+void opus_ovl_boot_with_bank_late(int effectKey)
 {
-    V6DebugState *hw = &D_2008250;
-    void *end = D_01C54610;
-    Oef2Hdr *h;
-    void *p;
+    V6DebugState *debug = &g_OpDebugControls;
+    void *end = g_work_mem;
+    Oef2Hdr *effect;
+    void *script;
 
     if (g_OpDebugMode == 0) {
-        (&g_OpusHandlePool)->ovl = EE_PUT(&D_01B0D110);
-    } else if (hw->h40 & 0x10) {
-        (&g_OpusHandlePool)->ovl = hw->wA8;
+        (&g_OpusHandlePool)->ovl = EE_PUT(&g_effect_oef2);
+    } else if (debug->h40 & 0x10) {
+        (&g_OpusHandlePool)->ovl = debug->wA8;
     } else {
-        (&g_OpusHandlePool)->ovl = EE_PUT(&D_01B0D110);
+        (&g_OpusHandlePool)->ovl = EE_PUT(&g_effect_oef2);
     }
-    h = EE_GET(struct Oef2Hdr *, (&g_OpusHandlePool)->ovl);
-    op_oef2_set2(h);
-    p = op_oef2_a_get(h, 1, 0);
-    op_oef2_set(h, D_01BAB4F0);
-    opus_ovl_init(opu_init(1, p, h, end, 0x200, 0, a));
+    effect = EE_GET(struct Oef2Hdr *, (&g_OpusHandlePool)->ovl);
+    op_oef2_set2(effect);
+    script = op_oef2_a_get(effect, OEF2_TABLE_SCRIPTS, 0);
+    op_oef2_set(effect, &g_tex_data_oef2);
+    opus_ovl_init(opu_init(1, script, effect, end, 0x200, 0, effectKey));
 }

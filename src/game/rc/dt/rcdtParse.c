@@ -1,4 +1,6 @@
 /* tu_166 0x19d608-0x19d688: medium; rcdtParse (config/tu_map.tsv) */
+/* Two small pieces of the rc data loaders: the end, size and empty test of a data block (the rest is in rcdtChunk.c),
+ * and the creation of the parser that reads such a block (its functions are in rcdtRsd2.c). */
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
@@ -6,17 +8,17 @@
 #include "ffx/field_particle.h"
 #include "ffx/yi_snd_req.h"
 
-u8 *rcdtChunkGetEnd(W3Pair *p)
+u8 *rcdtChunkGetEnd(RcdtChunk *p)
 {
     return p->ptr + p->size;
 }
 
-int rcdtChunkGetSize(W3Pair *p)
+int rcdtChunkGetSize(RcdtChunk *p)
 {
     return p->size;
 }
 
-int rcdtChunkIsEmpty(W3Pair *p)
+int rcdtChunkIsEmpty(RcdtChunk *p)
 {
     int r;
 
@@ -27,8 +29,8 @@ int rcdtChunkIsEmpty(W3Pair *p)
     return r;
 }
 
-W3Reader *rcdtParseNew(void) {
-    W3Reader *p = _rcAlloc(sizeof(W3Reader), g_RcdtParseSrcFileName, 0x17);
+RcdtParse *rcdtParseNew(void) {
+    RcdtParse *p = _rcAlloc(sizeof(RcdtParse), g_RcdtParseSrcFileName, 0x17);
 
     rcdtParseInit(p);
     return p;

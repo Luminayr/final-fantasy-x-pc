@@ -1,40 +1,30 @@
-/* Attached particle update at 0x01B04380. Emission samples joint 50, rotates a
- * ten-unit offset by a random Z/Y rotation, and draws particles until both animation
- * batches finish. The emitter state is block-scoped, which numbers its pseudo so that
+/* One frame of the sprites round the actor. Until the scene sets `finished`, two to five new ones appear every two to
+ * five frames, ten units away from bone 50 in a random direction. After that the last ones run out, and the node leaves
+ * the tree. The emitter state is block-scoped, which numbers its pseudo so that
  * GCSE hoists the ring and spawn addresses in retail's spill-slot order.
  */
 #include "p6_visit.h"
-#include "sprite_ring.h"
-#include "effect_character.h"
+#include "ego_anc_bld.h"
 #include "vu0.h"
 
 #include "ovl_resident.h"
 #include "vu0_overlay.h"
-typedef struct {
-    EgoRing ring;
-    u8 pad38[8];
-    float v40[4];
-    EgoChr *attached;
-    ShapeAnimation *anims[2];
-    s32 live;
-    u32 cooldown, finished;
-} State_09433;
 
-extern void *D_01B00048;
-extern float D_01B00810[16];
-extern float D_01B00850[16];
+extern u8 *g_ego_packet_ptr;
+extern float g_ego_camera_mtx[16];
+extern float g_ego_screen_mtx[16];
 extern float eff_sin_t[4096];
 
 extern void EgoRing_reserve(EgoReservation *arg);
 extern void EgoNode_detach(EgoNode **arg);
 
-/* 05AB8 forwards this record to 07D88, which requests the joint origin from character->chr. */
+/* Arguments of EgoChr_get_bone_pos_thunk: `out` gets the position of a bone of the character. */
 typedef struct {
     EgoChr *character;
     int joint;
     P5Vec *out;
 } JointPosition;
-extern void func_01B05AB8(JointPosition *);
+extern void EgoChr_get_bone_pos_thunk(JointPosition *);
 extern void ego_mtx_mul(float dst[][4], float left[][4], float right[][4]);
 
 static inline void place(float *pos, float m[4][4], float *offset, P5Vec *origin)
@@ -103,12 +93,16 @@ static inline void rotation_zyx(float m[4][4], u32 *angles)
     ego_mtx_mul(m, a, b);
 }
 
-/* DEBT(FAKE): the unused result keeps the call from being a sibling call, which gcc 2.9 refuses to inline;
- * inlined, the call takes its matrix addresses straight from sp as in retail. */
-static inline int to_screen(float out[4][4], float m[4][4])
+/* Screen matrix of a particle, then its growth from 0 to 0.7. */
+static inline void project_and_grow(SpriteParticle *particle, float screen[4][4], float world[4][4])
 {
-    sceVu0MulMatrix(out, D_01B00850, m);
-    return 0;
+    sceVu0MulMatrix(screen, g_ego_screen_mtx, world);
+    if (particle->growth < 0.7f) {
+        particle->growth += 0.07f;
+        if (particle->growth > 1.0f) {
+            particle->growth = 0.7f;
+        }
+    }
 }
 
 void EgoAncBld_visit(EgoIter *arg)
@@ -116,7 +110,7 @@ void EgoAncBld_visit(EgoIter *arg)
     float mat[4][4];
     float mtx[4][4];
     EgoReservation spawn;
-    SpriteDraw spr;
+    SpriteDraw sprite;
     EgoIter child;
     P5Vec origin;
     float offset[4];
@@ -125,9 +119,10 @@ void EgoAncBld_visit(EgoIter *arg)
         JointPosition query;
         float sc[4];
     } work;
-    EgoNode *kill_arg;
-    s32 k;
+    EgoNode *ring;
+    s32 segment;
     s32 i;
+    s32 random;                    /* last value of MsRnd() */
 
     EgoVisitChildren(arg);
 
@@ -136,87 +131,82 @@ void EgoAncBld_visit(EgoIter *arg)
     }
 
     {
-        State_09433 *st = (State_09433 *)arg->cur;
+        EgoAncBld *billboards = (EgoAncBld *)arg->cur;
         {
-            EgoChr *attached = st->attached;
+            EgoChr *source = billboards->source;
             child.mark = arg->mark;
-            child.cur = (EgoNode *)attached;
-            attached->klass->methods[EGO_NODE_VISIT].visit(&child);
+            child.cur = (EgoNode *)source;
+            source->klass->methods[EGO_NODE_VISIT].visit(&child);
         }
 
-        if (!st->finished) {
-
-            s32 random;
+        if (!billboards->finished) {
             float center, amplitude;
             float sizeFactor;
 
-            if (--st->cooldown != (u32)-1)
-                goto draw; /* DEBT(GOTO): preserve ee-gcc CFG */
-            random = MsRnd();
-            spawn.count = ((random >> 2) & 3) + 2;
-            st->cooldown = (random & 3) + 1;
-            spawn.ring = &st->ring;
-            EgoRing_reserve(&spawn);
-            center = 0.99f;
-            amplitude = 0.05f;
-            {
-                JointPosition *q = &work.query;
-                q->character = st->attached;
-                q->joint = 50;
-                q->out = &origin;
-                func_01B05AB8(q);
-            }
-            sizeFactor = 0.6f;
-            sceVu0UnitMatrix(mat);
-            offset[2] = 0;
-            offset[1] = 0;
-            offset[3] = 1;
-            angles[0] = 0;
-            for (k = 0; k < 2; k++) {
-                SpriteParticle *p = SpriteSegment(spawn.segments[k]);
+            if (--billboards->cooldown == (u32)-1) {
+                random = MsRnd();
+                spawn.count = ((random >> 2) & 3) + 2;
+                billboards->cooldown = (random & 3) + 1;
+                spawn.ring = &billboards->ring;
+                EgoRing_reserve(&spawn);
+                center = 0.99f;
+                amplitude = 0.05f;
+                {
+                    JointPosition *request = &work.query;
+                    request->character = billboards->source;
+                    request->joint = 50;
+                    request->out = &origin;
+                    EgoChr_get_bone_pos_thunk(request);
+                }
+                sizeFactor = 0.6f;
+                sceVu0UnitMatrix(mat);
+                offset[2] = 0;
+                offset[1] = 0;
+                offset[3] = 1;
+                angles[0] = 0;
+                for (segment = 0; segment < 2; segment++) {
+                    SpriteParticle *particle = SpriteSegment(spawn.segments[segment]);
 
-                for (i = 0; i < (s32)spawn.lengths[k]; i++, p++) {
-                    float r, size;
+                    for (i = 0; i < (s32)spawn.lengths[segment]; i++, particle++) {
+                        float deviation;
 
-                    u32 rnd;
+                        particle->anim.frame = 0;
+                        particle->anim.timer = 0;
+                        deviation = frnd() - center;
+                        random = MsRnd();
+                        particle->anim.timer = random;
+                        particle->animationIndex = ((random & 3) == 0);
+                        if (particle->animationIndex) {
+                            float size = deviation * 0.1f + amplitude;
+                            particle->baseScale = (size * amplitude + amplitude) * sizeFactor;
+                            particle->c.color = 0x80808080;
+                            particle->rot = 0;
+                        } else {
+                            float size = deviation * 0.75f + 0.15f;
+                            particle->baseScale = (size * amplitude + amplitude) * sizeFactor;
+                            particle->c.color = 0x80808080;
+                            particle->rot = particle->anim.timer;
+                        }
+                        particle->growth = 0.0f;
+                        particle->active = 1;
+                        particle->vy = (frnd() - center) * 0.5f;
+                        angles[1] = MsRnd();
+                        angles[2] = MsRnd() & 0x7fff;
 
-                    p->anim.frame = 0;
-                    p->anim.timer = 0;
-                    r = frnd() - center;
-                    rnd = MsRnd();
-                    p->anim.timer = rnd;
-                    p->animationIndex = ((rnd & 3) == 0);
-                    if (p->animationIndex) {
-                        size = r * 0.1f + amplitude;
-                        p->c.color = 0x80808080;
-                        p->rot = 0;
-                    } else {
-                        size = r * 0.75f + 0.15f;
-                        p->c.color = 0x80808080;
-                        p->rot = p->anim.timer;
+                        rotation_zyx(mat, angles);
+                        offset[0] = 10.0f;
+                        place(particle->pos, mat, offset, &origin);
                     }
-                    p->baseScale = (size * amplitude + amplitude) * sizeFactor;
-
-                    p->growth = 0.0f;
-                    p->active = 1;
-                    p->vy = (frnd() - center) * 0.5f;
-                    angles[1] = MsRnd();
-                    angles[2] = MsRnd() & 0x7fff;
-
-                    rotation_zyx(mat, angles);
-                    offset[0] = 10.0f;
-                    place(p->pos, mat, offset, &origin);
                 }
             }
-        } else if (st->live == 0) {
-            kill_arg = &st->ring.node;
-            EgoNode_detach(&kill_arg);
+        } else if (billboards->live == 0) {
+            ring = &billboards->ring.node;
+            EgoNode_detach(&ring);
             return;
         }
 
-draw:
-        spr.flags = 0x80;
-        spr.field18 = 0;
+        sprite.flags = 0x80;
+        sprite.field18 = 0;
         mat[0][1] = 0.0f;
         mat[0][2] = 0.0f;
         mat[0][3] = 0.0f;
@@ -226,44 +216,38 @@ draw:
         mat[2][0] = 0.0f;
         mat[2][1] = 0.0f;
         mat[2][3] = 0.0f;
-        spr.secondMatrix = mtx;
-        spr.matrix = mtx;
-        spr.packedParams = 0;
-        spr.packet = D_01B00048;
-        st->live = 0;
+        sprite.secondMatrix = mtx;
+        sprite.matrix = mtx;
+        sprite.packedParams = 0;
+        sprite.packet = g_ego_packet_ptr;
+        billboards->live = 0;
 
-        for (k = 0; k < 2; k++) {
-            SpriteParticle *p = SpriteSegment(st->ring.segments[k]);
-            for (i = 0; i < (s32)st->ring.lengths[k]; i++, p++) {
-                if (p->active) {
+        for (segment = 0; segment < 2; segment++) {
+            SpriteParticle *particle = SpriteSegment(billboards->ring.segments[segment]);
+            for (i = 0; i < (s32)billboards->ring.lengths[segment]; i++, particle++) {
+                if (particle->active) {
                     float scale;
-                    u32 rot;
+                    u32 angle;
 
-                    sceVu0ApplyMatrix(mat[3], D_01B00810, p->pos);
-                    rot = p->rot;
-                    scale = p->baseScale * p->growth;
+                    sceVu0ApplyMatrix(mat[3], g_ego_camera_mtx, particle->pos);
+                    angle = particle->rot;
+                    scale = particle->baseScale * particle->growth;
                     mat[2][2] = scale;
                     mat[1][1] = scale;
                     mat[0][0] = scale;
-                    work.sc[0] = eff_sin_t[(rot >> 4) & 0xFFF];
-                    work.sc[1] = eff_sin_t[((rot + 0x4000) >> 4) & 0xFFF];
+                    work.sc[0] = eff_sin_t[(angle >> 4) & 0xFFF];
+                    work.sc[1] = eff_sin_t[((angle + 0x4000) >> 4) & 0xFFF];
                     OVL_ROTATE_XY_SPLIT(mat, work.sc);
-                    to_screen(mtx, mat);
-                    if (p->growth < 0.7f) {
-                        p->growth += 0.07f;
-                        if (p->growth > 1.0f) {
-                            p->growth = 0.7f;
-                        }
-                    }
-                    spr.color = p->c.color;
-                    p->active = step_sprite_animation(&p->anim, st->anims[p->animationIndex], &spr, 0);
-                    p->pos[1] += p->vy;
-                    p->vy += 0.03f;
-                    st->live++;
+                    project_and_grow(particle, mtx, mat);
+                    sprite.color = particle->c.color;
+                    particle->active = step_sprite_animation(&particle->anim, billboards->anims[particle->animationIndex], &sprite, 0);
+                    particle->pos[1] += particle->vy;
+                    particle->vy += 0.03f;
+                    billboards->live++;
                 }
             }
         }
 
-        D_01B00048 = spr.packet;
+        g_ego_packet_ptr = sprite.packet;
     }
 }

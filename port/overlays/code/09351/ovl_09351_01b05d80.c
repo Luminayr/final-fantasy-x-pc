@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -89,11 +90,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -102,19 +99,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -237,11 +232,11 @@ typedef struct {
     int acknowledged;
 } ParticleScene9351;
 
-extern EePtr D_01B0E828;
+void effect_screen_fade_gray_start(void *, float, float, int, int);
 
-extern void effect_screen_fade_gray_start(ParticleTransition *, float, float, int, int);
+extern EePtr g_scene_work;
 
 void hellfire_restore_gray_fade(void)
 {
-    effect_screen_fade_gray_start(&EE_GET(ParticleScene9351 *, D_01B0E828)->transitions[1], 0.5f, 1.0f, 0x1E, 0);
+    effect_screen_fade_gray_start(&EE_GET(ParticleScene9351 *, g_scene_work)->transitions[1], 0.5f, 1.0f, 0x1E, 0);
 }

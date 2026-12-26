@@ -39,12 +39,10 @@ TYPES = {
     "g_MsCameraTracks": pick("MsCameraTrackPair", 1),
     # Eight lists each; the lists themselves follow and have no label.
     "g_AbmapStartNodeListsType0": array_of(8), "g_AbmapStartNodeListsType1": array_of(8), "g_AbmapStartNodeListsType2": array_of(8),
-    # The second pool (overlays name it D_0054D5EC) belongs to it: opu_init is called with 0 and 1.
-    "D_0054D5E8": array_of(2),
-    "g_MsBtlDummyChr": used_as("BtlChr", 1),
-    "g_MsSEP3DNodeTable": used_as("Q4Node", 16),
+    # The second pool (overlays name it g_OpusOverlayPool) belongs to it: opu_init is called with 0 and 1.
+    "g_OpusPools": array_of(2),
     # 32 entries, declared as one.
-    "g_AbmapPppProps": pick("T6_PrOps", 32),
+    "g_AbmapPppProps": pick("PppPropOps", 32),
 }
 # Address of a table without a declaration: number of elements.
 DISCOVER = {0x325F10: 1}      # one of its members has a label, which would end it

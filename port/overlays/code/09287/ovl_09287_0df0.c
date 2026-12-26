@@ -2,6 +2,8 @@
 #include "common.h"
 #include "ffx/shape_animation.h"
 #include "vu0.h"
+#include "ffx/vec4.h"
+#include "ffx/script_slot.h"
 
 typedef union {
     u32 packed;
@@ -21,47 +23,62 @@ typedef struct {
     float position[4];
     float velocity[3], angle;
     float scale;
-    float f34;
+    float zOffset;
     int life, colorDuration, colorFrame;
     ShapeColor startColor, endColor;
 } ShapeParticle;
 
-typedef struct {
-    float x, y, z, w;
-} Vec4;
-
 extern float op_random(float);
 
-extern int func_002EFD78(void);
+extern int rand(void);
 
 extern float frnd(void);
 
-struct Vec4;
+typedef struct P8Task P8Task;
 
-extern s32 D_01B069F4;
+typedef void (*P8TaskFn)(P8Task *);
 
-extern u8 D_01B069F8[];
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
 
-extern void effect_target_get_bone_pos(s32, s32, void *, void *);
+struct ShapeAnimation;
 
-extern ShapeParticle *simple_particle_pool_alloc(void);
+EePtr *particle_mgr_get_shape_anim(void *, int);
 
-extern EePtr *particle_mgr_get_shape_anim(void *, s32);
+void shape_player_init(void *, void *);
 
-extern void shape_player_init(void *, void *);
+void *simple_particle_pool_alloc(void);
 
-void bash_charge_emit_dust_task(void)
+void effect_target_get_bone_pos(int, int, void *, void *);
+
+extern s32 g_dust_emit_frames_left;
+
+extern u8 g_particle_mgr[];
+
+void bash_charge_emit_dust_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     Vec4 v00;
     Vec4 v10;
     Vec4 v20;
     Vec4 v30;
     s32 i;
 
-    if (D_01B069F4 <= 0) {
+    if (g_dust_emit_frames_left <= 0) {
         return;
     }
-    D_01B069F4--;
+    g_dust_emit_frames_left--;
     effect_target_get_bone_pos(-1, 6, 0, &v10);
     v10.y += 5.0f;
     v30.x = -800.0f;
@@ -83,7 +100,7 @@ void bash_charge_emit_dust_task(void)
         } else {
             vu0m_copy(&v00, &v20);
         }
-        shape_player_init(s0, EE_GET(void *, *particle_mgr_get_shape_anim(D_01B069F8, 1)));
+        shape_player_init(s0, EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(g_particle_mgr, 1)));
         s0->position[0] = v00.x + op_random(5.0f);
         s0->position[1] = v00.y + op_random(5.0f);
         s0->position[2] = v00.z + op_random(5.0f);
@@ -93,7 +110,7 @@ void bash_charge_emit_dust_task(void)
         s0->velocity[2] = (frnd() - 1.5f) * 0.6f;
         s0->angle = op_random(3.1415927f);
         s0->scale = (op_random(1.0f) + 1.0f) * 0.03f;
-        sz = (func_002EFD78() % 16) + 16;
+        sz = (rand() % 16) + 16;
         s0->endColor.rgba[3] = 0;
         s0->life = sz;
         s0->colorDuration = sz;
@@ -113,7 +130,7 @@ void bash_charge_emit_dust_task(void)
         } else {
             vu0m_copy(&v00, &v20);
         }
-        shape_player_init(s0, EE_GET(void *, *particle_mgr_get_shape_anim(D_01B069F8, 0)));
+        shape_player_init(s0, EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(g_particle_mgr, 0)));
         s0->position[0] = v00.x + op_random(5.0f);
         s0->position[1] = v00.y + op_random(5.0f);
         s0->position[2] = v00.z + op_random(5.0f);
@@ -123,7 +140,7 @@ void bash_charge_emit_dust_task(void)
         s0->velocity[2] = (frnd() - 1.5f) * 0.6f;
         s0->angle = op_random(3.1415927f);
         s0->scale = (op_random(1.0f) + 1.0f) * 0.15f;
-        sz = (func_002EFD78() % 16) + 16;
+        sz = (rand() % 16) + 16;
         s0->startColor.rgba[3] = 64;
         s0->endColor.rgba[3] = 0;
         s0->startColor.rgba[1] = 160;

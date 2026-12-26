@@ -12,7 +12,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -119,13 +119,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -141,21 +138,20 @@ typedef struct Chr Chr;
 
 typedef struct P5Vec {
     float x, y, z, w;
-} P5Vec;
+} __attribute__((aligned(16))) P5Vec;
 
-typedef struct P5Org P5Org;
+typedef struct EgoChrOrigin EgoChrOrigin;
 
-typedef struct P5Msg {
+typedef struct EgoChrOriginVisit {
     EePtr org;
-    u8 b4;
-    u8 b5;
-} P5Msg;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
 
-struct P5Org {
+struct EgoChrOrigin {
     EePtr klass;
     u8 pad04[0x9C];
-    u8 mtxA0[0x30];
-    P5Vec posD0;
+    P5Vec world[4];
 };
 
 typedef struct EgoChr {
@@ -167,7 +163,7 @@ typedef struct EgoChr {
     u8 pad4C[4];
     EePtr org;
     int id;
-    EePtr chr;
+    s32 chr;
     int i5C;
     u32 motion;
     int i64;
@@ -185,6 +181,7 @@ typedef struct EgoChr {
     u16 flags;
     u16 h96;
     u16 h98;
+    u8 pad9A[6];
 } EgoChr;
 
 typedef struct {
@@ -216,7 +213,6 @@ typedef union {
 
 typedef struct {
     EgoChr character;
-    u8 pad9C[4];
     TargetDrawable drawable;
     EgoIVec rotation;
     EgoVec position;
@@ -243,7 +239,7 @@ typedef struct {
     int count;
     float f1714;
     EePtr ids;
-    int w171C;
+    int context;
     int sourceId;
     u8 flags;
 } TargetGroup;
@@ -279,33 +275,33 @@ typedef struct {
     EePtr drawable;
 } TargetDrawableCommand;
 
-extern EgoClass D_01B09D40;
+extern EgoClass g_ego_tgts_class;
 
-extern u8 D_01B00AC0[];
+extern u8 g_root_mat[];
 
-extern void func_01B10DF0(CharacterNodeInit *);
+extern void EgoChr_init(CharacterNodeInit *);
 
-extern void func_01B10A38(TargetPositionCommand *);
+extern void EgoChr_get_pos_thunk(TargetPositionCommand *);
 
-extern void func_01B10B18(TargetPositionCommand *);
+extern void EgoChr_get_optpos17_thunk(TargetPositionCommand *);
 
-extern void func_01B14848(EgoAttachArg *);
+extern void EgoVec_init(EgoAttachArg *);
 
-extern void func_01B153B0(EgoAttachArg *);
+extern void EgoIVec_init(EgoAttachArg *);
 
-extern void func_01B16068(ComponentTransformInit *);
+extern void EgoStdMat_init(ComponentTransformInit *);
 
-extern void func_01B160F0(EgoIter *);
+extern void EgoStdMat_visit_thunk(EgoIter *);
 
-extern void func_01B10D80(TargetRotationCommand *);
+extern void EgoChr_get_yaw16_thunk(TargetRotationCommand *);
 
-extern void func_01B106F0(TargetDrawableCommand *);
+extern void EgoChr_set_org_mtx_thunk(TargetDrawableCommand *);
 
 extern void sceVu0CopyVector(void *, void *);
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0InversMatrix(void *, void *);
+extern void sceVu0InversMatrix(void *, const void *);
 
 extern int MsGetChrScale(int, float *);
 
@@ -318,7 +314,7 @@ static __inline__ void attach_character(void *object, void *parent, int id)
     m.parent = EE_PUT(parent);
     m.characterId = id;
     m.flags = 0;
-    func_01B10DF0(&m);
+    EgoChr_init(&m);
 }
 
 static __inline__ void attach_vector(EgoNode *node, EgoNode *parent)
@@ -326,7 +322,7 @@ static __inline__ void attach_vector(EgoNode *node, EgoNode *parent)
     EgoAttachArg m;
     m.node = EE_PUT(node);
     m.parent = EE_PUT(parent);
-    func_01B14848(&m);
+    EgoVec_init(&m);
 }
 
 static __inline__ void attach_rotation(EgoNode *node, EgoNode *parent)
@@ -334,7 +330,7 @@ static __inline__ void attach_rotation(EgoNode *node, EgoNode *parent)
     EgoAttachArg m;
     m.node = EE_PUT(node);
     m.parent = EE_PUT(parent);
-    func_01B153B0(&m);
+    EgoIVec_init(&m);
 }
 
 static __inline__ void get_position(EgoChr *character, EgoFloat4 *out)
@@ -342,7 +338,7 @@ static __inline__ void get_position(EgoChr *character, EgoFloat4 *out)
     TargetPositionCommand m;
     m.character = EE_PUT(character);
     m.out = EE_PUT(out);
-    func_01B10A38(&m);
+    EgoChr_get_pos_thunk(&m);
 }
 
 static __inline__ void get_center(EgoChr *character, EgoFloat4 *out)
@@ -350,7 +346,7 @@ static __inline__ void get_center(EgoChr *character, EgoFloat4 *out)
     TargetPositionCommand m;
     m.out = EE_PUT(out);
     m.character = EE_PUT(character);
-    func_01B10B18(&m);
+    EgoChr_get_optpos17_thunk(&m);
 }
 
 static __inline__ void get_rotation(EgoChr *character, EgoInt4 *out)
@@ -358,7 +354,7 @@ static __inline__ void get_rotation(EgoChr *character, EgoInt4 *out)
     TargetRotationCommand m;
     m.character = EE_PUT(character);
     m.out = EE_PUT(out);
-    func_01B10D80(&m);
+    EgoChr_get_yaw16_thunk(&m);
 }
 
 static __inline__ void link_transform(void *object, EgoNode *parent, void *data, void *position, void *rotation, void *scale)
@@ -370,7 +366,7 @@ static __inline__ void link_transform(void *object, EgoNode *parent, void *data,
     m.position = EE_PUT(position);
     m.rotation = EE_PUT(rotation);
     m.scale = EE_PUT(scale);
-    func_01B16068(&m);
+    EgoStdMat_init(&m);
 }
 
 static __inline__ void link_group_transform(void *object, EgoNode *parent, void *position, void *rotation, void *scale)
@@ -378,11 +374,11 @@ static __inline__ void link_group_transform(void *object, EgoNode *parent, void 
     ComponentTransformInit m;
     m.object = EE_PUT(object);
     m.parent = EE_PUT(parent);
-    m.componentData = EE_PUT(D_01B00AC0);
+    m.componentData = EE_PUT(g_root_mat);
     m.position = EE_PUT(position);
     m.rotation = EE_PUT(rotation);
     m.scale = EE_PUT(scale);
-    func_01B16068(&m);
+    EgoStdMat_init(&m);
 }
 
 static __inline__ void visit_nodes(EgoNode *node, int mark)
@@ -390,7 +386,7 @@ static __inline__ void visit_nodes(EgoNode *node, int mark)
     EgoIter m;
     m.cur = EE_PUT(node);
     m.mark = mark;
-    func_01B160F0(&m);
+    EgoStdMat_visit_thunk(&m);
 }
 
 static __inline__ void attach_drawable(EgoChr *character, TargetDrawable *drawable)
@@ -398,7 +394,7 @@ static __inline__ void attach_drawable(EgoChr *character, TargetDrawable *drawab
     TargetDrawableCommand m;
     m.character = EE_PUT(character);
     m.drawable = EE_PUT(drawable);
-    func_01B106F0(&m);
+    EgoChr_set_org_mtx_thunk(&m);
 }
 
 void EgoTgts_init_special_center(TargetGroupInit *args)
@@ -411,7 +407,7 @@ void EgoTgts_init_special_center(TargetGroupInit *args)
     EgoNode *parent = EE_GET(EgoNode *, args->parent);
     int i;
 
-    node->klass = EE_PUT(&D_01B09D40);
+    node->klass = EE_PUT(&g_ego_tgts_class);
     node->mark = 0xff;
     node->last = EE_PUT(node);
     node->first = EE_PUT(node);
@@ -428,18 +424,16 @@ void EgoTgts_init_special_center(TargetGroupInit *args)
         parent->count++;
     }
     group = EE_GET(TargetGroup *, args->group);
-    group->w171C = args->w0C;
+    group->context = args->w0C;
     group->sourceId = args->sourceId;
-    {
-        u8 flags = args->flags | 2;
+    group->flags = args->flags;
+    group->flags |= 2;
 
-        group->flags = flags;
+    if (group->flags & 1) {
+        group->ids = EE_PUT(MsGetTargetList(group->sourceId, &group->count));
+    } else {
+        group->ids = EE_PUT(MsGetTargetList(group->sourceId, &group->count));
     }
-
-    (void)0;
-
-    group->ids = EE_PUT(MsGetTargetList(group->sourceId, &group->count));
-
     for (i = 0, target = group->targets; i < group->count; i++, target++) {
         attach_character(&target->character, EE_GET(EgoNode *, args->parent), EE_GET(u8 *, group->ids)[i]);
 
@@ -484,24 +478,19 @@ center_ready:
     visit_nodes(&group->drawable.transform.node, 0);
     sceVu0InversMatrix(matrix, group->drawable.transform.mA0);
 
-    i = 0;
-    target = group->targets;
-    if (group->count > 0) {
-        do {
-            attach_vector(&target->position.node, EE_GET(EgoNode *, args->parent));
-            get_position(&target->character, &target->position.v);
-            target->position.v.w = 1.0f;
-            sceVu0ApplyMatrix(&group->positions[i], matrix, &target->position.v);
-            attach_vector(&target->scale.node, EE_GET(EgoNode *, args->parent));
-            MsGetChrScale(target->character.id, &target->scale.v.x);
-            target->scale.v.w = Ch_GetDataScale(EE_GET(Chr *, target->character.chr)) * 0.001f;
-            attach_rotation(&target->rotation.node, EE_GET(EgoNode *, args->parent));
-            get_rotation(&target->character, &target->rotation.v);
-            link_transform(&target->drawable.components, EE_GET(EgoNode *, args->parent), &group->drawable, &target->position, &target->rotation, &target->scale);
+    for (i = 0, target = group->targets; i < group->count; i++, target++) {
+        attach_vector(&target->position.node, EE_GET(EgoNode *, args->parent));
+        get_position(&target->character, &target->position.v);
+        target->position.v.w = 1.0f;
+        sceVu0ApplyMatrix(&group->positions[i], matrix, &target->position.v);
+        attach_vector(&target->scale.node, EE_GET(EgoNode *, args->parent));
+        MsGetChrScale(target->character.id, &target->scale.v.x);
+        target->scale.v.w = Ch_GetDataScale(EE_GET(struct Chr *, target->character.chr)) * 0.001f;
+        attach_rotation(&target->rotation.node, EE_GET(EgoNode *, args->parent));
+        get_rotation(&target->character, &target->rotation.v);
+        link_transform(&target->drawable.components, EE_GET(EgoNode *, args->parent), &group->drawable, &target->position,
+                       &target->rotation, &target->scale);
 
-            attach_drawable(&target->character, &target->drawable);
-            i++;
-            target++;
-        } while (i < group->count);
+        attach_drawable(&target->character, &target->drawable);
     }
 }

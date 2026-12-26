@@ -1,6 +1,10 @@
 /* tu_324 0x2af1d0-0x2b0fc0: low; ~opp (config/tu_map.tsv) */
-/* DEBT(NAME): module and names guessed: animation data readers (see w10.h). */
+/* Draw functions for the units of effect scripts; the draw loop in opp_2AC750.c picks one by the draw selector of the
+ * unit. They draw effect models and copies of character models, plain or with up to four parallel or point lights, a
+ * line between two units, and the trail of a weapon. A first group draws debug pictures: a spline, a texture, bone
+ * lines and a circle test. Effect overlays use the model and light setup too. */
 #include "common.h"
+#include "ffx/gs_regs.h"
 #include "ffx/dma_channel.h"
 #include "ffx/gs_env.h"
 #include "ffx/model_draw.h"
@@ -10,28 +14,30 @@
 #include "ffx/opus_operand.h"
 #include "ffx/particle_work_ext.h"
 #include "ffx/op_sif_ext.h"
+#include "op_vu0.h"
 #include "opp_vu0.h"
 
-void opp_dbg(ScriptThread *o, OpusPool *b)
+/* Debug pictures, the first word of the list of the unit says which: 1 spline, 2 texture, 3 bone, 4 line, 5 line and circle */
+void opp_dbg(ScriptThread *th, OpusPool *pool)
 {
-    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
-    s16 k = *EE_GET(s16 *, t->a8.drawArgs);
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
+    s16 kind = *EE_GET(s16 *, sub->a8.drawArgs);
 
-    switch (k) {
+    switch (kind) {
     case 1:
-        opp_dbg_draw_spl(o, b);
+        opp_dbg_draw_spl(th, pool);
         break;
     case 2:
-        opp_dbg_draw_texture(o, b);
+        opp_dbg_draw_texture(th, pool);
         break;
     case 3:
-        opp_dbg_line_en_bone3(o, b);
+        opp_dbg_line_en_bone3(th, pool);
         break;
     case 4:
-        opp_dbg_draw_line(o, b);
+        opp_dbg_draw_line(th, pool);
         break;
     case 5:
-        opp_dbg_draw_line_circle(o, (sptr)b);
+        opp_dbg_draw_line_circle(th, (sptr)pool);
         break;
     }
 }
@@ -39,37 +45,37 @@ void opp_dbg(ScriptThread *o, OpusPool *b)
 extern char g_OppDbgDrawSplErrStr[];
 void op_num(const char *fmt, ...);
 struct ScriptSub;
-void opp_dbg_draw_spl(ScriptThread *o, OpusPool *b)
+/* The spline of this unit (id 0) or another one */
+void opp_dbg_draw_spl(ScriptThread *o, OpusPool *pool)
 {
-    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
-    s16 idx = EE_GET(s16 *, t->a8.drawArgs)[1];
-    ScriptSub *tgt;
-    OpuSplBuf *spl;
+    ScriptSub *sub = EE_GET(ScriptSub *, o->sub);
+    s16 id = EE_GET(s16 *, sub->a8.drawArgs)[1];
+    ScriptSub *source;
+    OpuSplBuf *spline;
     void *loc;
 
-    if (idx == 0) {
-        tgt = t;
+    if (id == 0) {
+        source = sub;
     } else {
-        tgt = opus_no_get(b, t, idx);
+        source = opus_no_get(pool, sub, id);
     }
-    spl = EE_GET(struct OpuSplBuf *, tgt->work.spline);
-    if (spl == 0) {
-        if (D_2008250.b2 != 0) {
+    spline = EE_GET(struct OpuSplBuf *, source->work.spline);
+    if (spline == 0) {
+        if (g_OpDebugControls.printNumbers != 0) {
             op_num(g_OppDbgDrawSplErrStr);
         }
         return;
     }
-    loc = opus_local_get(o, t);
-    if (spl->local != 0) {
-        op_unit_m_scale(o, 0.0625f);
+    loc = opus_local_get(o, sub);
+    if (spline->local != 0) {
+        op_unit_m_scale(o, 1.0f / 16.0f);
         sceVu0MulMatrix(o, loc, o);
-        sceVu0MulMatrix(o, o->m2C0, o);
+        sceVu0MulMatrix(o, o->screenMatrix, o);
     } else {
-        sceVu0MulMatrix(o, o->m2C0, loc);
+        sceVu0MulMatrix(o, o->screenMatrix, loc);
     }
-    op_spline_draw_path3(EE_GET(float *, spl->path.values), EE_GET(float *, spl->table), spl->count, o, EE_GET(void *, b->slots.workBuffer));
+    op_spline_draw_path3(EE_GET(float *, spline->path.values), EE_GET(float *, spline->table), spline->count, o, EE_GET(void *, pool->slots.workBuffer));
 }
-
 
 typedef struct OppTextureHeader {
     OpChain10 dma;
@@ -95,66 +101,66 @@ typedef struct OppBlendPacket {
     u_long128 reserved[5];
 } OppBlendPacket;
 
-void opp_dbg_draw_texture(ScriptThread *o, OpusPool *b)
+/* A sprite with the TEX0 that stands behind the list, by the offset in its second word */
+void opp_dbg_draw_texture(ScriptThread *th, OpusPool *pool)
 {
-    OppTexturePacket *pkt = (OppTexturePacket *)EE_GET(u8 *, b->packetCursor);
-    s16 *args = EE_GET(s16 *, EE_GET(ScriptSub *, o->sub)->a8.drawArgs);
-    u16 *src = (u16 *)((u8 *)args + args[1]);
+    OppTexturePacket *packet = EE_GET(OppTexturePacket *, pool->packetCursor);
+    s16 *args = EE_GET(s16 *, EE_GET(ScriptSub *, th->sub)->a8.drawArgs);
+    u16 *tex0 = (u16 *)((u8 *)args + args[1]);
 
-    pkt->header.tag = 0x800B400000008001ULL;
-    pkt->header.regs = 0x00000000E42412EEULL;
-    pkt->header.tex0[0] = src[0];
-    pkt->header.tex0[1] = src[1];
-    pkt->header.tex0[2] = src[2];
-    pkt->header.tex0[3] = src[3];
-    pkt->header.tex0Reg = 6ULL;
-    pkt->header.tex1 = 1ULL;
-    pkt->header.tex1Reg = 0x14ULL;
-    pkt->sprite.st0 = U128(000000003F800000, 0000000000000000);
-    pkt->sprite.rgba = U128(0000008000000080, 0000008000000080);
-    pkt->sprite.xyz0 = U128(00000000FFFFFFFE, 0000780000007200);
-    pkt->sprite.st1 = U128(000000003F800000, 3F8000003F800000);
-    pkt->sprite.xyz1 = U128(00000000FFFFFFFE, 0000880000008000);
+    packet->header.tag = 0x800B400000008001ULL;
+    packet->header.regs = 0x00000000E42412EEULL;
+    packet->header.tex0[0] = tex0[0];
+    packet->header.tex0[1] = tex0[1];
+    packet->header.tex0[2] = tex0[2];
+    packet->header.tex0[3] = tex0[3];
+    packet->header.tex0Reg = GS_REG_TEX0_1;
+    packet->header.tex1 = 1ULL;
+    packet->header.tex1Reg = GS_REG_TEX1_1;
+    packet->sprite.st0 = U128(000000003F800000, 0000000000000000);
+    packet->sprite.rgba = U128(0000008000000080, 0000008000000080);
+    packet->sprite.xyz0 = U128(00000000FFFFFFFE, 0000780000007200);
+    packet->sprite.st1 = U128(000000003F800000, 3F8000003F800000);
+    packet->sprite.xyz1 = U128(00000000FFFFFFFE, 0000880000008000);
     {
-        GsEnvPacket *gs = &g_GsEnvInitPacket;
-        pkt->sprite.restore = gsEnvQuad(&gs->tex1);
+        GsEnvPacket *env = &g_GsEnvInitPacket;
+        packet->sprite.restore = gsEnvQuad(&env->tex1);
     }
-    op_packet_add_ot_after_ppp(&pkt->header.dma, sizeof(*pkt) / sizeof(Qword), 0, 0);
-    b->packetCursor = EE_PUT((u8 *)(pkt + 1));
+    op_packet_add_ot_after_ppp(&packet->header.dma, sizeof(*packet) / sizeof(Qword), 0, 0);
+    pool->packetCursor = EE_PUT((u8 *)(packet + 1));
 }
 
-
-void opp_dbg_draw_texture_direct(u16 *src)
+/* The same sprite with blending, sent at once instead of put into the ordering table */
+void opp_dbg_draw_texture_direct(u16 *tex0)
 {
     OppBlendPacket buffer;
-    OppBlendPacket *pkt = &buffer;
+    OppBlendPacket *packet = &buffer;
 
-    pkt->header.tag = 0x900B400000008001ULL;
-    pkt->header.regs = 0x0000000E42412EEEULL;
-    pkt->header.tex0[0] = src[0];
-    pkt->header.tex0[1] = src[1];
-    pkt->header.tex0[2] = src[2];
-    pkt->header.tex0[3] = src[3];
-    pkt->header.tex0Reg = 6ULL;
-    pkt->header.tex1 = 1ULL;
-    pkt->header.tex1Reg = 0x14ULL;
-    pkt->alphaLow = 0xC8;
-    pkt->alphaHigh = 0x80;
-    pkt->alphaReg = 0x42ULL;
-    pkt->sprite.st0 = U128(000000003F800000, 0000000000000000);
-    pkt->sprite.rgba = U128(0000008000000080, 0000008000000080);
-    pkt->sprite.xyz0 = U128(00000000FFFFFFFE, 0000780000007200);
-    pkt->sprite.st1 = U128(000000003F800000, 3F8000003F800000);
-    pkt->sprite.xyz1 = U128(00000000FFFFFFFE, 0000880000008000);
-    pkt->sprite.restore = g_GsEnvInitPacket.tex1.quad;
-    MMI_SQ_ZERO(0x0, pkt);
-    pkt->header.dma.tag = 0x7000000A;
+    packet->header.tag = 0x900B400000008001ULL;
+    packet->header.regs = 0x0000000E42412EEEULL;
+    packet->header.tex0[0] = tex0[0];
+    packet->header.tex0[1] = tex0[1];
+    packet->header.tex0[2] = tex0[2];
+    packet->header.tex0[3] = tex0[3];
+    packet->header.tex0Reg = GS_REG_TEX0_1;
+    packet->header.tex1 = 1ULL;
+    packet->header.tex1Reg = GS_REG_TEX1_1;
+    packet->alphaLow = 0xC8;
+    packet->alphaHigh = 0x80;
+    packet->alphaReg = GS_REG_ALPHA_1;
+    packet->sprite.st0 = U128(000000003F800000, 0000000000000000);
+    packet->sprite.rgba = U128(0000008000000080, 0000008000000080);
+    packet->sprite.xyz0 = U128(00000000FFFFFFFE, 0000780000007200);
+    packet->sprite.st1 = U128(000000003F800000, 3F8000003F800000);
+    packet->sprite.xyz1 = U128(00000000FFFFFFFE, 0000880000008000);
+    packet->sprite.restore = g_GsEnvInitPacket.tex1.quad;
+    MMI_SQ_ZERO(0x0, packet);
+    packet->header.dma.tag = 0x7000000A;
     FlushCache(0);
-    func_002DA610(0, 0);
-    sceDmaSend(g_OpDmaGif, pkt);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
+    sceDmaSend(g_OpDmaGif, packet);
+    sceGsSyncPath(0, 0);
 }
-
 
 typedef union OppPacketWord {
     u64 q;
@@ -182,6 +188,12 @@ typedef struct OppMarker {
     OppLineVector color, low, high;
 } OppMarker;
 
+typedef struct OppMarkerPacket {
+    u_long128 dma;
+    u64 tag, regs;
+    OppMarker markers[1]; /* as many as the tag counts */
+} OppMarkerPacket;
+
 void op_xyz_scale(void *, void *, float);
 void opus_chara_root_m_get(void *, void *);
 void opus_get_bone_matrix(void *, void *, int);
@@ -190,349 +202,207 @@ void op_rtp_w1(void *, void *, void *);
 void op_packet_add_ot_model(void *, s32, s32, s32);
 void op_mul_m(void *a, void *b, void *c);
 
-static inline u_long128 oppLineColor(u32 rgba)
-{
-    u_long128 color;
-    MMI_EXPAND_U8X4(color, rgba);
-    return color;
-}
+/* dst and src: quadword-aligned vectors, copied in one piece */
+#define OP_COPY_QUAD(dst, src) do { *(u_long128 *)(dst) = *(const u_long128 *)(src); } while (0)
 
 static inline void oppInitDebugLine(OppLinePacket *line)
 {
     line->tag = 0x5024C00000008001ULL;
     line->regs = 0x4141EULL;
     line->alpha.signedByte[0] = -0x78;
-    line->alphaReg.q = 0x42ULL;
+    line->alphaReg.q = GS_REG_ALPHA_1;
     line->color0.bytes[4] = 0;
 }
 
-void opp_dbg_line_en_bone3(ScriptThread *o, OpusPool *b)
+/* A line from bone params[1].x of the character to the point params[0] in the space of that bone */
+void opp_dbg_line_en_bone3(ScriptThread *o, OpusPool *pool)
 {
-    OpusPool *volatile b_slot; /* DEBT(FAKE): stack slot the original keeps */
-    ScriptThread *arg0 = o;
-    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
-    u8 *s0;
+    ScriptSub *sub = EE_GET(ScriptSub *, o->sub);
+    void *offset = o->drawMatrix;
+    void *boneMatrix = o->workMatrix.values;
+    void *start = o->modelMatrix;
+    void *tip = o->modelMatrix[1];
     OppLinePacket *line;
     Chr *chr;
     int bone;
-    float sc;
-    void *pC0 = arg0->mC0;
-    void *p40 = arg0->m40;
-    void *p90 = arg0->m80[1];
-    u_long128 *p80 = (u_long128 *)(arg0->m80);
-    void *v1p;
-    void *loc;
+    float scale;
+    void *local;
+    u8 *end;
 
-    b_slot = b;
-    {
-        u32 idx = t->characterId;
-        float f40;
-        f40 = t->params[1].xyz[0];
-        s0 = EE_GET(u8 *, b->packetCursor);
-        chr = owu_chr_hd[idx];
-        bone = (int)f40;
-    }
-    sc = 10.0f / Ch_GetDataScale(chr);
-    op_xyz_scale(pC0, t->params[0].xyz, sc);
-    opus_chara_root_m_get(arg0, chr);
-    opus_get_bone_matrix(p40, chr, bone);
-    op_mul_m(arg0, arg0, p40);
-    v1p = arg0->translation;
-    *p80 = *(u_long128 *)v1p;
-    op_apply_m_w1(p90, arg0, pC0);
-    loc = opus_local_get(arg0, t);
-    op_mul_m(arg0, arg0->m2C0, loc);
-    line = (OppLinePacket *)s0;
+    line = EE_GET(OppLinePacket *, pool->packetCursor);
+    chr = (Chr *)owu_chr_hd[sub->characterId];
+    bone = (int)sub->params[1].xyz[0];
+    scale = 10.0f / Ch_GetDataScale(chr);
+    op_xyz_scale(offset, sub->params[0].xyz, scale);
+    opus_chara_root_m_get(o, chr);
+    opus_get_bone_matrix(boneMatrix, chr, bone);
+    op_mul_m(o, o, boneMatrix);
+    MMI_COPY_VEC_V0(start, o->translation);
+    op_apply_m_w1(tip, o, offset);
+    local = opus_local_get(o, sub);
+    op_mul_m(o, o->screenMatrix, local);
     oppInitDebugLine(line);
-    line->color0.packed = oppLineColor(0xF0F0F0F0);
-    {
-        void *a2 = p80;
-        void *a0;
-        a0 = &line->position0;
-        op_rtp_w1(a0, arg0, a2);
-    }
-    line->color1.packed = oppLineColor(0xF00000F0);
-    op_rtp_w1(&line->position1, arg0, p90);
-    s0 = (u8 *)(line + 1);
-    {
-        OpusPool *bp = b_slot;
-        op_packet_add_ot_model(EE_GET(u8 *, bp->packetCursor), (s32)(s0 - EE_GET(u8 *, bp->packetCursor)) / 16, 0, 0);
-        v1p = b_slot;
-        ((OpusPool *)v1p)->packetCursor = EE_PUT(s0);
-    }
+    op_store_rgba_words(&line->color0.packed, 0xF0F0F0F0);
+    op_rtp_w1(&line->position0, o, start);
+    op_store_rgba_words(&line->color1.packed, 0xF00000F0);
+    op_rtp_w1(&line->position1, o, tip);
+    end = (u8 *)(line + 1);
+    op_packet_add_ot_model(EE_GET(u8 *, pool->packetCursor), (s32)(end - EE_GET(u8 *, pool->packetCursor)) / 16, 0, 0);
+    pool->packetCursor = EE_PUT(end);
 }
 
-void opp_dbg_draw_line(ScriptThread *o, OpusPool *b)
+/* A line between two units */
+void opp_dbg_draw_line(ScriptThread *o, OpusPool *pool)
 {
-    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
-    u8 *s0 = EE_GET(u8 *, b->packetCursor);
+    ScriptSub *sub = EE_GET(ScriptSub *, o->sub);
+    u8 *packet = EE_GET(u8 *, pool->packetCursor);
     OppLinePacket *line;
-    s16 *pA8 = EE_GET(s16 *, t->a8.drawArgs);
-    s16 idx1 = pA8[1];
-    s16 idx2 = pA8[2];
-    ScriptSub *t1 = opus_no_get(b, t, idx1);
-    ScriptSub *t2 = opus_no_get(b, t, idx2);
-    void *loc = opus_local_get(o, t);
+    s16 *args = EE_GET(s16 *, sub->a8.drawArgs);
+    s16 firstId = args[1];
+    s16 secondId = args[2];
+    ScriptSub *first = opus_no_get(pool, sub, firstId);
+    ScriptSub *second = opus_no_get(pool, sub, secondId);
+    void *loc = opus_local_get(o, sub);
 
-    op_mul_m(o, o->m2C0, loc);
-    line = (OppLinePacket *)s0;
+    op_mul_m(o, o->screenMatrix, loc);
+    line = (OppLinePacket *)packet;
     oppInitDebugLine(line);
-    line->color0.packed = oppLineColor(0xF0F0F0F0);
-    op_rtp_w1(&line->position0, o, t1->pos);
-    line->color1.packed = oppLineColor(0xF00000F0);
-    op_rtp_w1(&line->position1, o, t2->pos);
-    s0 = (u8 *)(line + 1);
-    op_packet_add_ot_model(EE_GET(u8 *, b->packetCursor), (s32)(s0 - EE_GET(u8 *, b->packetCursor)) / 16, 0, 0);
-    b->packetCursor = EE_PUT(s0);
+    op_store_rgba_words(&line->color0.packed, 0xF0F0F0F0);
+    op_rtp_w1(&line->position0, o, first->pos);
+    op_store_rgba_words(&line->color1.packed, 0xF00000F0);
+    op_rtp_w1(&line->position1, o, second->pos);
+    packet = (u8 *)(line + 1);
+    op_packet_add_ot_model(EE_GET(u8 *, pool->packetCursor), (s32)(packet - EE_GET(u8 *, pool->packetCursor)) / 16, 0, 0);
+    pool->packetCursor = EE_PUT(packet);
 }
 
 extern u32 g_OpFrameCounter;
 void op_point_mirror_rot_y(void *, void *, void *, float);
 s32 op_point_get_line_circle(void *, void *, float, float, float, float, float, float, float);
 
+/* A line between two units and, as 64 small squares, a circle around a third with the radius params[0].w / 16. Larger squares
+ * mark the points where op_point_get_line_circle finds that they meet. */
 void opp_dbg_draw_line_circle(ScriptThread *o, sptr poolAddress)
 {
-#define pool ((OpusPool *)poolAddress) /* DEBT(CAST): preserve the cursor store before loading the line endpoints */
-    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
-    s16 *pA8 = EE_GET(s16 *, t->a8.drawArgs);
-    s16 idx2 = pA8[2];
-    s16 idx3 = pA8[3];
-    union { ScriptSub *endpoint; u8 *scratch; } targets[3];
-    u8 *t390;
-    ScriptSub *t3;
-    void *loc;
-    u8 *s0;
+    OpusPool *pool = (OpusPool *)poolAddress;
+    ScriptSub *sub = EE_GET(ScriptSub *, o->sub);
+    s16 *args = EE_GET(s16 *, sub->a8.drawArgs);
+    s16 secondId = args[2];
+    s16 circleId = args[3];
+    ScriptSub *first;
+    ScriptSub *second;
+    ScriptSub *circle;
+    void *local;
+    u8 *packet;
     OppLinePacket *line;
-    float ang;
-    u8 *p100;
-    u8 *pt;
+    float angle;
+    u8 *point;
+    int color;
+    int phase;
     int i;
-    int n;
-    int col;
-    sptr r4;
+    int hits;
 
-    targets[0].endpoint = opus_no_get(pool, t, pA8[1]);
-    {
-        ScriptSub *a1 = t;
-        int a2;
-        a2 = idx2;
-        targets[1].endpoint = opus_no_get(pool, a1, a2);
-    }
-    {
-        ScriptSub *a1 = t;
-        int a2;
-        ScriptSub *r;
-        a2 = idx3;
-        r = opus_no_get(pool, a1, a2);
-        a1 = t;
-        t3 = r;
-        loc = opus_local_get(o, a1);
-    }
-    op_mul_m(o, o->m2C0, loc);
-    s0 = EE_GET(u8 *, pool->packetCursor);
-    line = (OppLinePacket *)s0;
+    first = opus_no_get(pool, sub, args[1]);
+    second = opus_no_get(pool, sub, secondId);
+    circle = opus_no_get(pool, sub, circleId);
+    local = opus_local_get(o, sub);
+    op_mul_m(o, o->screenMatrix, local);
+    packet = EE_GET(u8 *, pool->packetCursor);
+    line = (OppLinePacket *)packet;
     oppInitDebugLine(line);
-    {
-        ScriptSub *g;
-        line->color0.packed = oppLineColor(0xF0F0F0F0);
-        g = targets[0].endpoint;
-        op_rtp_w1(&line->position0, o, g->pos);
-        line->color1.packed = oppLineColor(0xF00000F0);
-        g = targets[1].endpoint;
-        op_rtp_w1(&line->position1, o, g->pos);
+    op_store_rgba_words(&line->color0.packed, 0xF0F0F0F0);
+    op_rtp_w1(&line->position0, o, first->pos);
+    op_store_rgba_words(&line->color1.packed, 0xF00000F0);
+    op_rtp_w1(&line->position1, o, second->pos);
+    packet = (u8 *)(line + 1);
+    op_packet_add_ot_model(EE_GET(u8 *, pool->packetCursor), (s32)(packet - EE_GET(u8 *, pool->packetCursor)) / 16, 0, 0);
+    pool->packetCursor = EE_PUT(packet);
+    angle = (float)g_OpFrameCounter * 4.0f;
+    /* a pulsing colour that the loop below replaces by a fixed one */
+    phase = g_OpFrameCounter & 0x1F;
+    if (phase >= 0x10) {
+        color = (0x1F - phase) << 3;
+    } else {
+        color = phase << 3;
     }
-    s0 = (u8 *)(line + 1);
-    op_packet_add_ot_model(EE_GET(u8 *, pool->packetCursor), (s32)(s0 - EE_GET(u8 *, pool->packetCursor)) / 16, 0, 0);
-    {
-        u32 dv;
-        float four;
-        float tf;
-        pool->packetCursor = EE_PUT(s0);
-        dv = g_OpFrameCounter;
-        tf = (float)dv;
-        dv = g_OpFrameCounter;
-        four = 4.0f;
-        dv &= 0x1F;
-        ang = tf * four;
-        {
-            /* DEBT(FAKE): the original computes this blink condition and then uses the same colour either way */
-            int blink = (s32)dv < 0x10;
-        }
-    }
-    s0 = EE_GET(u8 *, pool->packetCursor);
-    {
+    packet = EE_GET(u8 *, pool->packetCursor);
+    ((OppMarkerPacket *)packet)->tag = 0x4003400000008040ULL;
+    ((OppMarkerPacket *)packet)->regs = 0x441EULL;
+    packet = (u8 *)((OppMarkerPacket *)packet)->markers;
+    for (i = 0; i < 64; i++) {
+        OppMarker *marker = (OppMarker *)packet;
 
-        u64 k;
-        u64 k2;
-        float sc;
-        float step;
-        r4 = (sptr)o->scratch.matrix[1];
-        targets[2].scratch = (u8 *)r4;
-        k = 0x4003400000008040ULL;
-        *(u64 *)(s0 + 0x10) = k;
-        k2 = 0x441EULL;
-        sc = 0.0625f;
-        t390 = (u8 *)t3->pos;
-        pt = *(u8 * *)&targets[2].scratch;
-        p100 = (u8 *)o->scratch.matrix[0];
-        *(u64 *)(s0 + 0x18) = k2;
-        col = 0x40;
-        step = 64.0f;
-        s0 += 0x20;
-        i = 0x3F;
-        do {
-            OppMarker *marker = (OppMarker *)s0;
-            MMI_SQ_ZERO(0x100, o);
-            o->scratch.matrix[0][0] = t3->pos[0];
-            o->scratch.matrix[0][1] = 0.0f;
-            o->scratch.matrix[0][2] = t3->pos[2] + t3->params[0].w * sc;
-            func_002B37A0();
-            {
-                u8 *x0 = pt;
-                u8 *x1 = t390;
-                u8 *x2 = p100;
-                op_point_mirror_rot_y(x0, x1, x2, ang);
-            }
-            i--;
-            func_002B37A8();
-            marker->high.bytes[4] = 0;
-            marker->alpha.signedByte[0] = -0x78;
-            marker->color.bytes[4] = col;
-            marker->alphaReg.q = 0x42;
-            marker->color.bytes[8] = col;
-            marker->color.signedByte[0] = -0x80;
-            marker->color.bytes[12] = col;
-            op_rtp_w1(marker->low.bytes, o, pt);
-            marker->high.packed = marker->low.packed;
-            {
-                s32 x;
-                s32 y;
-                s32 xm;
-                s32 ym;
-                x = marker->low.lane[0];
-                ang += step;
-                y = marker->low.lane[1];
-                xm = x - 0x10;
-                ym = y - 0x10;
-                x += 0x10;
-                y += 0x10;
-                marker->high.lane[0] = x;
-                marker->low.lane[0] = xm;
-                marker->high.lane[1] = y;
-                marker->low.lane[1] = ym;
-            }
-            s0 = (u8 *)(marker + 1);
-        } while (i >= 0);
+        MMI_SQ_ZERO(0x100, o);
+        o->scratch.matrix[0][0] = circle->pos[0];
+        o->scratch.matrix[0][1] = 0.0f;
+        o->scratch.matrix[0][2] = circle->pos[2] + circle->params[0].w * (1.0f / 16.0f);
+        func_002B37A0();
+        op_point_mirror_rot_y(o->scratch.matrix[1], circle->pos, o->scratch.matrix[0], angle);
+        func_002B37A8();
+        marker->high.bytes[4] = 0;
+        marker->alpha.signedByte[0] = -0x78;
+        marker->alphaReg.q = 0x42;
+        marker->color.signedByte[0] = -0x80;
+        color = 0x40;
+        marker->color.bytes[4] = color;
+        marker->color.bytes[8] = color;
+        marker->color.bytes[12] = color;
+        op_rtp_w1(marker->low.bytes, o, o->scratch.matrix[1]);
+        MMI_COPY_VEC_V0_MEM(&marker->high, &marker->low);
+        marker->high.lane[0] = marker->low.lane[0] + 0x10;
+        marker->low.lane[0] -= 0x10;
+        marker->high.lane[1] = marker->low.lane[1] + 0x10;
+        marker->low.lane[1] -= 0x10;
+        angle += 64.0f;
+        packet = (u8 *)(marker + 1);
     }
-    op_packet_add_ot_model(EE_GET(u8 *, pool->packetCursor), (s32)(s0 - EE_GET(u8 *, pool->packetCursor)) / 16, 0, 0);
-    {
+    op_packet_add_ot_model(EE_GET(u8 *, pool->packetCursor), (s32)(packet - EE_GET(u8 *, pool->packetCursor)) / 16, 0, 0);
+    pool->packetCursor = EE_PUT(packet);
+    hits = op_point_get_line_circle(o->scratch.matrix[0], o->scratch.matrix[1], circle->pos[0], circle->pos[2], circle->params[0].w * (1.0f / 16.0f),
+                                    first->pos[0], first->pos[2], second->pos[0], second->pos[2]);
+    packet = EE_GET(u8 *, pool->packetCursor);
+    point = (u8 *)o->scratch.matrix[0];
+    ((OppMarkerPacket *)packet)->tag = (u64)(hits | 0x8000) | 0x4003400000000000ULL;
+    ((OppMarkerPacket *)packet)->regs = 0x441EULL;
+    packet = (u8 *)((OppMarkerPacket *)packet)->markers;
+    for (i = 0; i < hits; i++) {
+        OppMarker *marker = (OppMarker *)packet;
 
-        u8 *a1 = targets[2].scratch;
-        ScriptSub *g;
-        float f0v;
-        float f12v;
-        float f13v;
-        float f14v;
-        float f15v;
-        float f16v;
-        float f17v;
-        float f18v;
-        pool->packetCursor = EE_PUT(s0);
-        f0v = t3->params[0].w;
-        g = targets[0].endpoint;
-        f14v = 0.0625f;
-        f16v = g->pos[2];
-        g = targets[1].endpoint;
-        f14v = f0v * f14v;
-        f13v = t3->pos[2];
-        f18v = g->pos[2];
-        g = targets[0].endpoint;
-        f12v = t3->pos[0];
-        f15v = g->pos[0];
-        g = targets[1].endpoint;
-        f17v = g->pos[0];
-        n = op_point_get_line_circle(p100, a1, f12v, f13v, f14v, f15v, f16v, f17v, f18v);
+        marker->alpha.signedByte[0] = -0x78;
+        marker->high.bytes[4] = 0;
+        marker->alphaReg.q = 0x42;
+        marker->color.signedByte[0] = -0x80;
+        marker->color.signedByte[4] = -0x80;
+        marker->color.signedByte[8] = -0x10;
+        marker->color.signedByte[12] = -0x10;
+        op_rtp_w1(marker->low.bytes, o, point);
+        MMI_COPY_VEC_V0_MEM(&marker->high, &marker->low);
+        marker->high.lane[0] = marker->low.lane[0] + 0x40;
+        marker->low.lane[0] -= 0x40;
+        marker->high.lane[1] = marker->low.lane[1] + 0x40;
+        marker->low.lane[1] -= 0x40;
+        point += 0x10;
+        packet = (u8 *)(marker + 1);
     }
-    pt = p100;
-    s0 = EE_GET(u8 *, pool->packetCursor);
-    *(u64 *)(s0 + 0x10) = (u64)(n | 0x8000) | 0x4003400000000000ULL;
-    *(u64 *)(s0 + 0x18) = 0x441EULL;
-    s0 += 0x20;
-    if (n > 0) {
-
-        u64 k42;
-        s32 m10;
-        k42 = 0x42ULL;
-        col = -0x80;
-        m10 = -0x10;
-        i = n;
-        do {
-            OppMarker *marker = (OppMarker *)s0;
-            {
-                r4 = -0x78;
-                marker->high.bytes[4] = 0;
-                marker->alpha.signedByte[0] = r4;
-            }
-            {
-                void *x1 = o;
-                u8 *x0;
-                u8 *x2;
-                marker->alphaReg.q = k42;
-                x0 = marker->low.bytes;
-                marker->color.signedByte[0] = col;
-                x2 = pt;
-                marker->color.signedByte[4] = col;
-                marker->color.signedByte[8] = m10;
-                marker->color.signedByte[12] = m10;
-                op_rtp_w1(x0, x1, x2);
-            }
-            marker->high.packed = marker->low.packed;
-            {
-                s32 x;
-                s32 y;
-                s32 xm;
-                s32 ym;
-                x = marker->low.lane[0];
-                pt += 0x10;
-                y = marker->low.lane[1];
-                i--;
-                xm = x - 0x40;
-                ym = y - 0x40;
-                x += 0x40;
-                y += 0x40;
-                marker->high.lane[0] = x;
-                marker->low.lane[0] = xm;
-                marker->high.lane[1] = y;
-                marker->low.lane[1] = ym;
-            }
-            s0 = (u8 *)(marker + 1);
-        } while (i != 0);
+    if (hits != 0) {
+        op_packet_add_ot_model(EE_GET(u8 *, pool->packetCursor), (s32)(packet - EE_GET(u8 *, pool->packetCursor)) / 16, 0, 0);
+        pool->packetCursor = EE_PUT(packet);
     }
-    if (n != 0) {
-        op_packet_add_ot_model(EE_GET(u8 *, pool->packetCursor), (s32)(s0 - EE_GET(u8 *, pool->packetCursor)) / 16, 0, 0);
-        pool->packetCursor = EE_PUT(s0);
-    }
-#undef pool
 }
-
 
 void op_rt_m(void *, void *, void *, void *);
 
-void opp_md(ScriptThread *o, OpusPool *b)
+/* Draw function 2, model of the effect file. Two modes say what params[0].w and params[1].w are: 1 scale (256 is 1), 2 alpha,
+ * 3 and 4 the offset of the texture in u and v. */
+void opp_md(ScriptThread *o, OpusPool *pool)
 {
-    /* The original builds it at the start of the thread; with 64-bit pointers it would reach into m80. */
-    OpMdDrawReq request;
-    OpMdDrawReq *req = &request;
+    OpMdDrawReq *req = (OpMdDrawReq *)o;
     ScriptSub *sub = EE_GET(ScriptSub *, o->sub);
     void *p80;
     void *pC0;
-    float sc;
+    float scale;
     s8 *mode;
     OpMdDrawReq *d;
-    u32 params;
-    void *work;
-    u8 *packet;
-    u8 *a1;
 
     if (owu_chr_drawoff_back[sub->characterId] & sub->flags.drawOffMask) {
         return;
@@ -540,11 +410,11 @@ void opp_md(ScriptThread *o, OpusPool *b)
     d = req;
     req->color.packed = sub->data.draw.color.word;
     req->uv.packed = 0;
-    sc = 256.0f;
+    scale = 256.0f;
     mode = sub->a8.drawModes;
     switch (mode[0]) {
     case 1:
-        sc = sub->params[0].w;
+        scale = sub->params[0].w;
         break;
     case 2:
         VU0_FTOI0_CLAMP255_SB(d, offsetof(OpMdDrawReq, color.channel[3]), sub, offsetof(ScriptSub, params[0].w));
@@ -558,7 +428,7 @@ void opp_md(ScriptThread *o, OpusPool *b)
     }
     switch (mode[1]) {
     case 1:
-        sc = sub->params[1].w;
+        scale = sub->params[1].w;
         break;
     case 2:
         VU0_FTOI0_CLAMP255_SB(d, offsetof(OpMdDrawReq, color.channel[3]), sub, offsetof(ScriptSub, params[1].w));
@@ -570,183 +440,139 @@ void opp_md(ScriptThread *o, OpusPool *b)
         VU0_FTOI0_SHL16_SW(d, offsetof(OpMdDrawReq, uv.offset.v), sub, offsetof(ScriptSub, params[1].w));
         break;
     }
-    p80 = o->m80;
+    p80 = o->modelMatrix;
     req->drawId = sub->data.draw.mode.drawId;
-    pC0 = o->mC0;
+    pC0 = o->drawMatrix;
     req->flags = sub->data.draw.flags;
     req->textureOffsets.packed = sub->data.draw.textureOffsets.packed;
-    op_unit_m_scale(p80, sc * (1.0f / 2097152.0f));
+    op_unit_m_scale(p80, scale * (1.0f / 2097152.0f));
     op_rt_m(p80, p80, sub->params[0].xyz, sub->pos);
-    a1 = opus_local_get(o, sub);
-    op_mul_m(p80, a1, p80);
-    op_mul_m(pC0, o->m2C0, p80);
-    work = EE_GET(void *, b->slots.workBuffer);
-    a1 = (u8 *)req;
+    op_mul_m(p80, opus_local_get(o, sub), p80);
+    op_mul_m(pC0, o->screenMatrix, p80);
+    req->workBuffer = pool->slots.workBuffer;
     req->specular = 0;
-    req->workBuffer = EE_PUT(work);
-    params = sub->data.draw.params.word;
-    {
-
-        OpusPool *source = b;
-        OpMdDrawReq *draw = req;
-        packet = EE_GET(u8 *, source->packetCursor);
-        draw->x40 = params;
-    }
+    req->x40 = sub->data.draw.params.word;
     req->matrix = EE_PUT(pC0);
     req->viewMatrix = EE_PUT(p80);
+    req->packet = pool->packetCursor;
+    MODEL_GEOMETRY_CLEAR(&req->geometry);
     req->secondMatrix = 0;
-    req->packet = EE_PUT(packet);
-    req->geometry.packed = 0;
-    b->packetCursor = EE_PUT(op1_md_draw((OmdH *)EE_GET(int *, sub->data.draw.playback.resource), (OpMdDrawReq *)a1));
+    pool->packetCursor = EE_PUT(op1_md_draw(EE_GET(OmdH *, sub->data.draw.playback.resource), req));
 }
 
-
-void op_rt_m(void *, void *, void *, void *);
-void op_rtp_w1(void *, void *, void *);
-void op_packet_add_ot_model(void *, s32, s32, s32);
-void op_mul_m(void *a, void *b, void *c);
-
-void opp_md_point4(ScriptThread *arg0, OpusPool *arg1)
+/* Draw function 16, model of the effect file with point lights.
+ * List of the unit: a word not used here, model, four light units (0: none). */
+void opp_md_point4(ScriptThread *arg0, OpusPool *pool)
 {
     ScriptThread *o = arg0;
-    void *p80 = o->m80;
-    void *pC0 = o->mC0;
-    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
-    s16 *pA8 = EE_GET(s16 *, t->a8.drawArgs);
-    s16 *pA8_1 = pA8 + 1;
-    float sc = t->params[0].w;
-    OpMdDrawReq *p100;
-    OmdH *ret;
+    void *p80 = o->modelMatrix;
+    void *pC0 = o->drawMatrix;
+    ScriptSub *sub = EE_GET(ScriptSub *, o->sub);
+    s16 *args = EE_GET(s16 *, sub->a8.drawArgs);
+    s16 *lights = args + 1;
+    float scale = sub->params[0].w;
+    OpMdDrawReq *req;
+    OmdH *model;
 
-    *(u_long128 *)o->result.values[0] = OPUS_PARAM_QUAD(t->params[0]);
+    MMI_COPY_VEC_V0_MEM(o->result.values[0], &sub->params[0]);
     o->result.words[0] = 0;
-    p100 = &o->scratch.draw;
-    op_unit_m_scale(p80, sc * (1.0f / 2097152.0f));
-    op_rt_m(p80, p80, t->params[0].xyz, t->pos);
-    op_mul_m(pC0, opus_local_get(arg0, t), p80);
-    op_mul_m(pC0, o->m2C0, pC0);
-    ret = opps_md_init_notc(p100, arg0, arg1, t, pA8[1]);
+    req = &o->scratch.draw;
+    op_unit_m_scale(p80, scale * (1.0f / 2097152.0f));
+    op_rt_m(p80, p80, sub->params[0].xyz, sub->pos);
+    op_mul_m(pC0, opus_local_get(arg0, sub), p80);
+    op_mul_m(pC0, o->screenMatrix, pC0);
+    model = opps_md_init_notc(req, arg0, pool, sub, args[1]);
     o->scratch.draw.flags |= 0x40;
-    opps_md_point4_init(p100, arg0, arg1, t, pA8_1);
-    arg1->packetCursor = EE_PUT(op1_md_draw(ret, p100));
+    opps_md_point4_init(req, arg0, pool, sub, lights);
+    pool->packetCursor = EE_PUT(op1_md_draw(model, req));
 }
 
-void *opps_md_init_notc(OpMdDrawReq *d, ScriptThread *arg1, OpusPool *p2, ScriptSub *p3, s32 arg4)
+/* Fills a draw request from the unit; returns the model with that index, or NULL for a negative one */
+void *opps_md_init_notc(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool, ScriptSub *sub, s32 index)
 {
-    ScriptThread *p1 = arg1;
-    u32 c80 = 0x80;
-    void *pC0 = p1->mC0;
-    void *p40 = p1->m40;
-    void *p80 = p1->m80;
-    uptr v0;
-    u32 v1;
+    unsigned long long *uv = &req->uv.packed;
+    u32 *textureOffsets = &req->textureOffsets.packed;
+    const u16 *drawId = &sub->data.draw.mode.drawId;
 
-    v0 = p3->data.draw.color.word;
-    d->specular = 0;
-    d->color.packed = v0;
-    *(u64 *)&d->uv.packed = 0;
-    v0 = (uptr)EE_GET(void *, p2->slots.workBuffer);
-    v1 = p3->data.draw.flags;
-    *(volatile u8 *)&d->lightLevel = c80;
-    *(volatile u8 *)&d->baseLevel = c80;
-    *(EePtr *)&d->workBuffer = EE_PUT(v0);
-    *(u32 *)&d->flags = v1;
-    v0 = (uptr)EE_GET(u8 *, p2->packetCursor);
-    v1 = *(u16 *)&p3->data.draw.mode.drawId;
-    *(EePtr *)&d->packet = EE_PUT(v0);
-    d->drawId = v1;
-    d->lightPositions = EE_PUT((Vec4 *)p40);
-    d->localMatrix = EE_PUT(p80);
-    d->matrix = EE_PUT(pC0);
-    d->secondMatrix = 0;
-    d->textureOffsets.packed = 0;
-    d->x40 = 0;
-    d->geometry.packed = 0;
-    d->lightColors = EE_PUT((Vec4 *)p1);
-    if (arg4 >= 0) {
-        return op_oef2_a_get(EE_GET(struct Oef2Hdr *, p2->resources[p3->resourceIndex].effect), 4, arg4);
+    req->color.packed = sub->data.draw.color.word;
+    req->specular = 0;
+    *uv = 0;
+    req->flags = sub->data.draw.flags;
+    req->workBuffer = pool->slots.workBuffer;
+    req->baseLevel = 0x80;
+    req->lightLevel = 0x80;
+    req->secondMatrix = 0;
+    *textureOffsets = 0;
+    req->x40 = 0;
+    MODEL_GEOMETRY_CLEAR(&req->geometry);
+    req->lightColors = EE_PUT(thread->result.vectors);
+    req->packet = pool->packetCursor;
+    req->lightPositions = EE_PUT(thread->workMatrix.values);
+    req->localMatrix = EE_PUT(thread->modelMatrix);
+    req->matrix = EE_PUT(thread->drawMatrix);
+    req->drawId = *drawId;
+    if (index >= 0) {
+        return op_oef2_a_get(EE_GET(struct Oef2Hdr *, pool->resources[sub->resourceIndex].effect), 4, index);
     }
     return 0;
 }
 
+static inline int opLightLevel(float value)
+{
+    s32 intensity = (s32)value;
+    s32 level = intensity / 2;
+
+    if (level >= 0x80) {
+        intensity = 0x80;
+    } else {
+        intensity = level;
+    }
+    if (intensity < 0) {
+        intensity = 0;
+    }
+    return intensity;
+}
+
 static inline void opSetLightLevels(OpMdDrawReq *req, ScriptSub *sub)
 {
-    s32 c80 = 0x80;
-    s32 cm1 = -1;
-    s32 r;
-    s32 v;
-
-    r = (s32)sub->params[0].xyz[0];
-    v = (u32)r >> 31;
-    v = (r + v) >> 1;
-    if (v >= 0x80) {
-        r = c80;
-    } else {
-        r = v;
-    }
-    if (r <= cm1) {
-        r = 0;
-    }
-    req->baseLevel = r;
-
-    r = (s32)sub->params[1].w;
-    v = (u32)r >> 31;
-    v = (r + v) >> 1;
-    if (v >= 0x80) {
-        r = c80;
-    } else {
-        r = v;
-    }
-    if (r <= cm1) {
-        r = 0;
-    }
-    req->lightLevel = r;
+    req->baseLevel = opLightLevel(sub->params[0].xyz[0]);
+    req->lightLevel = opLightLevel(sub->params[1].w);
 }
 
 static inline void opParallelLights(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool, ScriptSub *sub, const s16 *args)
 {
-    ScriptThread *fp = thread;
-    OpusPool *lightPool = pool;
-    OpMdDrawReq *draw = req;
-    ScriptSub *source = sub;
-    const s16 *p = args + 1;
-    Vec4 *colors = EE_GET(struct Vec4 *, draw->lightColors);
-    Vec4 *positions = EE_GET(struct Vec4 *, draw->lightPositions);
-    u32 scratchAddr;
+    Vec4 *positions = EE_GET(struct Vec4 *, req->lightPositions);
+    Vec4 *colors = EE_GET(struct Vec4 *, req->lightColors);
+    const s16 *ids = args + 1;
+    u32 scratch;
     s32 i;
 
     OPP_ZERO_TWO_MATRICES(colors, positions);
-    scratchAddr = 0x70003F00;
-    i = 3;
-    do {
-        if (*p != 0) {
-            ScriptSub *t = opus_no_get(lightPool, source, *p);
+    scratch = 0x70003F00;
+    for (i = 3; i >= 0; colors++, positions++, ids++, i--) {
+        if (*ids != 0) {
+            ScriptSub *light = opus_no_get(pool, sub, *ids);
 
-            OPP_PARALLEL_LIGHT(source, t, positions, colors);
+            OPP_PARALLEL_LIGHT(sub, light, positions, colors);
         }
-        colors++;
-        positions++;
-        p++;
-    } while (--i >= 0);
-    opSetLightLevels(draw, source);
+    }
+    opSetLightLevels(req, sub);
 }
 
+/* Up to four parallel lights. args[1] to args[4] are the units that stand for them, 0 is no light. */
 void opps_md_parallel4_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool, ScriptSub *sub, const s16 *args)
 {
     opParallelLights(req, thread, pool, sub, args);
 }
 
-
+/* The same with point lights at the positions of the units */
 void opps_md_point4_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool, ScriptSub *sub, const s16 *args)
 {
-    OpusPool *lightPool = pool;
-    OpMdDrawReq *draw = req;
-    ScriptSub *source = sub;
-    Vec4 *colors = EE_GET(struct Vec4 *, draw->lightColors);
-    Vec4 *positions = EE_GET(struct Vec4 *, draw->lightPositions);
-    u32 scratchAddr;
-    u32 fp;
-    const s16 *p = args + 1;
+    Vec4 *colors = EE_GET(struct Vec4 *, req->lightColors);
+    Vec4 *positions = EE_GET(struct Vec4 *, req->lightPositions);
+    const s16 *ids = args + 1;
+    u32 scratch;
+    u32 zero;
     s32 i;
 
     MMI_SQ_ZERO(0x0, colors);
@@ -757,58 +583,49 @@ void opps_md_point4_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool,
     MMI_SQ_ZERO(0x10, positions);
     MMI_SQ_ZERO(0x20, positions);
     MMI_SQ_ZERO(0x30, positions);
-    scratchAddr = 0x70003F00;
-    fp = 0;
-    i = 3;
-    do {
-        if (*p != 0) {
-            ScriptSub *t = opus_no_get(lightPool, source, *p);
-            u32 v0;
-            u_long128 q;
+    scratch = 0x70003F00;
+    zero = 0;
+    for (i = 3; i >= 0; colors++, positions++, ids++, i--) {
+        if (*ids != 0) {
+            ScriptSub *light = opus_no_get(pool, sub, *ids);
 
-            OPP_COPY_SUB_POS(positions, t);
-            v0 = *(u32 *)&t->params[1].w;
-            OPP_SCALE_BITS(v0, 0x3D800000);
-            *(u32 *)&positions->w = v0;
-            v0 = t->data.draw.color.word;
-            OPP_COLOR_SCALED(colors, q, v0, 0x3C800000);
+            OPP_POINT_LIGHT(light, positions, colors);
         }
-        colors++;
-        positions++;
-        p++;
-    } while (--i >= 0);
-    opSetLightLevels(draw, source);
+    }
+    opSetLightLevels(req, sub);
 }
 
-void opp_gline(ScriptThread *arg0, OpusPool *arg1)
+/* Draw function 6, a line from this unit to another, each end in the colour of its unit */
+void opp_gline(ScriptThread *arg0, OpusPool *pool)
 {
-    ScriptSub *s1 = EE_GET(ScriptSub *, arg0->sub);
-    ScriptSub *s4 = opus_no_get(arg1, s1, s1->a8.h);
-    u8 *s0 = EE_GET(u8 *, arg1->packetCursor);
+    ScriptSub *sub = EE_GET(ScriptSub *, arg0->sub);
+    ScriptSub *other = opus_no_get(pool, sub, sub->a8.h);
+    u8 *packet = EE_GET(u8 *, pool->packetCursor);
     OppLinePacket *line;
-    void *loc = opus_local_get(arg0, s1);
+    void *loc = opus_local_get(arg0, sub);
 
-    op_mul_m(arg0, arg0->m2C0, loc);
-    line = (OppLinePacket *)s0;
+    op_mul_m(arg0, arg0->screenMatrix, loc);
+    line = (OppLinePacket *)packet;
     line->tag = 0x5024C00000008001ULL;
     line->regs = 0x4141EULL;
-    line->alpha.b[0] = s1->data.draw.mode.alpha.low;
+    line->alpha.b[0] = sub->data.draw.mode.alpha.low;
     {
-        u8 c3 = s1->data.draw.mode.alpha.high;
-        line->alphaReg.q = 0x42ULL;
-        line->color0.bytes[4] = c3;
+        u8 fix = sub->data.draw.mode.alpha.high;
+        line->alphaReg.q = GS_REG_ALPHA_1;
+        line->color0.bytes[4] = fix;
     }
-    line->color0.packed = oppLineColor(s1->data.draw.color.word);
-    op_rtp_w1(&line->position0, arg0, s1->pos);
-    line->color1.packed = oppLineColor(s4->data.draw.color.word);
-    op_rtp_w1(&line->position1, arg0, s4->pos);
-    s0 = (u8 *)(line + 1);
-    op_packet_add_ot_model(EE_GET(u8 *, arg1->packetCursor), (s32)(s0 - EE_GET(u8 *, arg1->packetCursor)) / 16, 0, 0);
-    arg1->packetCursor = EE_PUT(s0);
+    op_store_rgba_words(&line->color0.packed, sub->data.draw.color.word);
+    op_rtp_w1(&line->position0, arg0, sub->pos);
+    op_store_rgba_words(&line->color1.packed, other->data.draw.color.word);
+    op_rtp_w1(&line->position1, arg0, other->pos);
+    packet = (u8 *)(line + 1);
+    op_packet_add_ot_model(EE_GET(u8 *, pool->packetCursor), (s32)(packet - EE_GET(u8 *, pool->packetCursor)) / 16, 0, 0);
+    pool->packetCursor = EE_PUT(packet);
 }
 
 void opus_rt_m_chara(void *dst, int id, float scale, void *a2, void *a3, int live);
 
+/* Draw function 13, model copy of the character (see opu_mdc) */
 void opp_mdc(ScriptThread *thread, OpusPool *drawPool) {
     MdcHdr *model;
     ScriptSub *sub;
@@ -818,10 +635,10 @@ void opp_mdc(ScriptThread *thread, OpusPool *drawPool) {
     void *actorMatrix;
     void *cameraMatrix;
 
-    actorMatrix = thread->m80;
+    actorMatrix = thread->modelMatrix;
     sub = EE_GET(ScriptSub *, thread->sub);
-    transform = thread->mC0;
-    cameraMatrix = thread->m2C0;
+    transform = thread->drawMatrix;
+    cameraMatrix = thread->screenMatrix;
     draw = &thread->scratch.draw;
     opus_rt_m_chara(actorMatrix, sub->characterId, sub->params[0].w, sub->params[0].xyz, sub->pos, thread->inBattle);
     pool = &thread->pool;
@@ -834,184 +651,128 @@ void opp_mdc(ScriptThread *thread, OpusPool *drawPool) {
     pool->packetCursor = EE_PUT(op1_mdc_draw(model, draw, actorMatrix, thread->localMatrix, cameraMatrix));
 }
 
-
+/* Draw function 14, the same with parallel lights. List of the unit: model, four light units. The x angle is not used. */
 void opp_mdc_parallel4(ScriptThread *arg0, OpusPool *arg1)
 {
     ScriptThread *o = arg0;
-    void *p80 = o->m80;
-    void *pC0 = o->mC0;
+    void *p80 = o->modelMatrix;
+    void *pC0 = o->drawMatrix;
     OpMdDrawReq *p100 = &o->scratch.draw;
-    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
-    s16 *pA8 = EE_GET(s16 *, t->a8.drawArgs);
+    ScriptSub *sub = EE_GET(ScriptSub *, o->sub);
+    s16 *args = EE_GET(s16 *, sub->a8.drawArgs);
     MdcHdr *ret;
 
-    *(u_long128 *)o->result.values[0] = OPUS_PARAM_QUAD(t->params[0]);
+    MMI_COPY_VEC_V0_MEM(o->result.values[0], &sub->params[0]);
     o->result.words[0] = 0;
-    opus_rt_m_chara(p80, t->characterId, t->params[0].w, arg0, t->pos, o->inBattle);
-    op_mul_m(pC0, opus_local_get(arg0, t), p80);
-    op_mul_m(pC0, o->m2C0, pC0);
-    ret = opps_mdc_init(p100, o, arg1, t, *pA8);
-    opps_mdc_parallel4_init(p100, arg0, arg1, t, pA8);
-    arg1->packetCursor = EE_PUT(op1_mdc_draw(ret, p100, p80, o->localMatrix, o->m2C0));
+    opus_rt_m_chara(p80, sub->characterId, sub->params[0].w, arg0, sub->pos, o->inBattle);
+    op_mul_m(pC0, opus_local_get(arg0, sub), p80);
+    op_mul_m(pC0, o->screenMatrix, pC0);
+    ret = opps_mdc_init(p100, o, arg1, sub, *args);
+    opps_mdc_parallel4_init(p100, arg0, arg1, sub, args);
+    arg1->packetCursor = EE_PUT(op1_mdc_draw(ret, p100, p80, o->localMatrix, o->screenMatrix));
 }
 
+/* Draw function 15, the same with point lights */
 void opp_mdc_point4(ScriptThread *arg0, OpusPool *arg1)
 {
     ScriptThread *o = arg0;
-    void *p80 = o->m80;
-    void *pC0 = o->mC0;
+    void *p80 = o->modelMatrix;
+    void *pC0 = o->drawMatrix;
     OpMdDrawReq *p100 = &o->scratch.draw;
-    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
-    s16 *pA8 = EE_GET(s16 *, t->a8.drawArgs);
+    ScriptSub *sub = EE_GET(ScriptSub *, o->sub);
+    s16 *args = EE_GET(s16 *, sub->a8.drawArgs);
     MdcHdr *ret;
 
-    *(u_long128 *)o->result.values[0] = OPUS_PARAM_QUAD(t->params[0]);
+    MMI_COPY_VEC_V0_MEM(o->result.values[0], &sub->params[0]);
     o->result.words[0] = 0;
-    opus_rt_m_chara(p80, t->characterId, t->params[0].w, arg0, t->pos, o->inBattle);
-    op_mul_m(pC0, opus_local_get(arg0, t), p80);
-    op_mul_m(pC0, o->m2C0, pC0);
-    ret = opps_mdc_init(p100, o, arg1, t, *pA8);
+    opus_rt_m_chara(p80, sub->characterId, sub->params[0].w, arg0, sub->pos, o->inBattle);
+    op_mul_m(pC0, opus_local_get(arg0, sub), p80);
+    op_mul_m(pC0, o->screenMatrix, pC0);
+    ret = opps_mdc_init(p100, o, arg1, sub, *args);
     o->scratch.draw.flags |= 0x40;
-    opps_mdc_point4_init(p100, arg0, arg1, t, pA8);
-    arg1->packetCursor = EE_PUT(op1_mdc_draw(ret, p100, p80, o->localMatrix, o->m2C0));
+    opps_mdc_point4_init(p100, arg0, arg1, sub, args);
+    arg1->packetCursor = EE_PUT(op1_mdc_draw(ret, p100, p80, o->localMatrix, o->screenMatrix));
 }
 
-void *opps_mdc_init(OpMdDrawReq *a0, ScriptThread *a1, OpusPool *a2, ScriptSub *a3, s32 a4)
+/* Like opps_md_init_notc for a model copy (-1: none), and loads the textures of the character */
+void *opps_mdc_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool, ScriptSub *sub, s32 index)
 {
-    u32 c808080;
-    u32 c80;
-    ScriptThread *r_a1;
-    void *pC0;
-    void *p40;
-    uptr v1;
-    void *p80;
-    u32 alpha;
-    u32 flg;
-    u32 params;
-    uptr pkt;
-    Chr *hd;
+    const u16 *drawId = &sub->data.draw.mode.drawId;
+    Chr *chr;
 
-    c808080 = 0x808080;
-    c80 = 0x80;
-    r_a1 = a1;
-    pC0 = r_a1->mC0;
-    p40 = r_a1->m40;
-    v1 = a3->data.draw.color.word;
-    p80 = r_a1->m80;
-    a0->color.packed = c808080;
-    a0->specular = v1;
-    ((u8 *)&a0->specular)[3] = 0;
-    alpha = a3->data.draw.color.channel[3];
-    a0->uv.packed = 0;
-    a0->color.channel[3] = alpha;
-    flg = a3->data.draw.flags;
-    a0->textureOffsets.packed = 0;
-    a0->flags = flg;
-    v1 = (uptr)EE_GET(void *, a2->slots.workBuffer);
-    params = a3->data.draw.params.word;
-    *(volatile u8 *)&a0->lightLevel = c80;
-    a0->baseLevel = c80;
-    a0->workBuffer = EE_PUT((void *)v1);
-    v1 = a3->data.draw.mode.drawId;
-    pkt = (uptr)EE_GET(u8 *, a2->packetCursor);
-    a0->x40 = params;
-    *(volatile EePtr *)&a0->packet = EE_PUT(pkt);
-    a0->drawId = v1;
-    a0->lightPositions = EE_PUT((Vec4 *)p40);
-    a0->localMatrix = EE_PUT(p80);
-    a0->matrix = EE_PUT(pC0);
-    a0->secondMatrix = 0;
-    {
-        unsigned long long *pair = &a0->geometry.packed;
-        *pair = 0;
-    }
-    a0->lightColors = EE_PUT((Vec4 *)r_a1);
-    hd = owu_chr_hd[a3->characterId];
-    Ch_TextureLoadImage(hd, -1);
-    EE_PROTO(int (*)(Chr *, int), Ch_TextureLoadClut)(hd, -1);
-    if (a4 != -1) {
-        return (void *)op_oef2_a_get(EE_GET(struct Oef2Hdr *, a2->resources[a3->resourceIndex].effect), 4, a4);
+    req->specular = sub->data.draw.color.word;
+    req->color.packed = 0x808080;
+    ((u8 *)&req->specular)[3] = 0;
+    req->color.channel[3] = sub->data.draw.color.channel[3];
+    req->uv.packed = 0;
+    req->flags = sub->data.draw.flags;
+    req->textureOffsets.packed = 0;
+    req->x40 = sub->data.draw.params.word;
+    req->workBuffer = pool->slots.workBuffer;
+    req->baseLevel = 0x80;
+    req->lightLevel = 0x80;
+    req->secondMatrix = 0;
+    MODEL_GEOMETRY_CLEAR(&req->geometry);
+    req->lightColors = EE_PUT(thread->result.vectors);
+    req->packet = pool->packetCursor;
+    req->lightPositions = EE_PUT(thread->workMatrix.values);
+    req->localMatrix = EE_PUT(thread->modelMatrix);
+    req->matrix = EE_PUT(thread->drawMatrix);
+    req->drawId = *drawId;
+    chr = (Chr *)owu_chr_hd[sub->characterId];
+    Ch_TextureLoadImage(chr, -1);
+    EE_PROTO(int (*)(Chr *, int), Ch_TextureLoadClut)(chr, -1);
+    if (index != -1) {
+        return op_oef2_a_get(EE_GET(struct Oef2Hdr *, pool->resources[sub->resourceIndex].effect), 4, index);
     }
     return 0;
 }
 
-void *opps_mdc_init_notc(OpMdDrawReq *a0, ScriptThread *a1, OpusPool *a2, ScriptSub *a3, int a4)
+/* The same without loading the textures */
+void *opps_mdc_init_notc(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool, ScriptSub *sub, s32 index)
 {
-    ScriptSub *r_a3 = a3;
-    u32 c808080;
-    OpusPool *r_a2;
-    u32 spec;
-    u32 c80;
-    void *pC0;
-    void *p40;
-    void *p80;
-    int r_a4;
-    int neg1;
-    u32 flg;
-    uptr wb;
-    u32 params;
-    uptr pkt;
-    u32 did;
+    const u16 *drawId = &sub->data.draw.mode.drawId;
+    s32 none = -1;
 
-    c808080 = 0x808080;
-    r_a2 = a2;
-    spec = r_a3->data.draw.color.word;
-    c80 = 0x80;
-    a0->color.packed = c808080;
-    pC0 = a1->mC0;
-    a0->specular = spec;
-    p40 = a1->m40;
-    ((u8 *)&a0->specular)[3] = 0;
-    p80 = a1->m80;
-    r_a4 = a4;
-    spec = r_a3->data.draw.color.channel[3];
-    neg1 = -1;
-    a0->uv.packed = 0;
-    a0->color.channel[3] = spec;
-    flg = r_a3->data.draw.flags;
-    a0->textureOffsets.packed = 0;
-    a0->flags = flg;
-    wb = (uptr)EE_GET(void *, r_a2->slots.workBuffer);
-    params = r_a3->data.draw.params.word;
-    {
-        volatile OpMdDrawReq *draw = a0; /* DEBT(FAKE): forces reloads of the request */
-        draw->lightLevel = c80;
-        draw->workBuffer = EE_PUT((void *)wb);
-        draw->baseLevel = c80;
-    }
-    a0->x40 = params;
-    pkt = (uptr)EE_GET(u8 *, r_a2->packetCursor);
-    did = r_a3->data.draw.mode.drawId;
-    a0->packet = EE_PUT((u8 *)pkt);
-    a0->drawId = did;
-    a0->lightPositions = EE_PUT((Vec4 *)p40);
-    a0->localMatrix = EE_PUT(p80);
-    a0->matrix = EE_PUT(pC0);
-    a0->secondMatrix = 0;
-    a0->geometry.packed = 0;
-    a0->lightColors = EE_PUT((Vec4 *)a1);
-    if (r_a4 != neg1) {
-        return op_oef2_a_get(EE_GET(struct Oef2Hdr *, r_a2->resources[r_a3->resourceIndex].effect), 4, r_a4);
+    req->specular = sub->data.draw.color.word;
+    req->color.packed = 0x808080;
+    ((u8 *)&req->specular)[3] = 0;
+    req->color.channel[3] = sub->data.draw.color.channel[3];
+    req->uv.packed = 0;
+    req->flags = sub->data.draw.flags;
+    req->textureOffsets.packed = 0;
+    req->x40 = sub->data.draw.params.word;
+    req->workBuffer = pool->slots.workBuffer;
+    req->baseLevel = 0x80;
+    req->lightLevel = 0x80;
+    req->secondMatrix = 0;
+    MODEL_GEOMETRY_CLEAR(&req->geometry);
+    req->lightColors = EE_PUT(thread->result.vectors);
+    req->packet = pool->packetCursor;
+    req->lightPositions = EE_PUT(thread->workMatrix.values);
+    req->localMatrix = EE_PUT(thread->modelMatrix);
+    req->matrix = EE_PUT(thread->drawMatrix);
+    req->drawId = *drawId;
+    if (index != none) {
+        return op_oef2_a_get(EE_GET(struct Oef2Hdr *, pool->resources[sub->resourceIndex].effect), 4, index);
     }
     return 0;
 }
 
+/* As opps_md_parallel4_init */
 void opps_mdc_parallel4_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool, ScriptSub *sub, const s16 *args)
 {
     opParallelLights(req, thread, pool, sub, args);
 }
 
-
-void opps_mdc_point4_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool, ScriptSub *sub, const s16 *args)
+/* As opps_md_point4_init, but params[0].w of a light scales its colour */
+int opps_mdc_point4_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool, ScriptSub *sub, const s16 *args)
 {
-    OpusPool *lightPool = pool;
-    OpMdDrawReq *draw = req;
-    ScriptSub *source = sub;
-    Vec4 *colors = EE_GET(struct Vec4 *, draw->lightColors);
-    Vec4 *positions = EE_GET(struct Vec4 *, draw->lightPositions);
-    u32 scratchAddr;
-    u32 fp;
-    const s16 *p = args + 1;
+    Vec4 *colors = EE_GET(struct Vec4 *, req->lightColors);
+    Vec4 *positions = EE_GET(struct Vec4 *, req->lightPositions);
+    const s16 *ids = args + 1;
+    u32 scratch;
+    u32 zero;
     s32 i;
 
     MMI_SQ_ZERO(0x0, colors);
@@ -1022,42 +783,35 @@ void opps_mdc_point4_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool
     MMI_SQ_ZERO(0x10, positions);
     MMI_SQ_ZERO(0x20, positions);
     MMI_SQ_ZERO(0x30, positions);
-    scratchAddr = 0x70003F00;
-    fp = 0;
-    i = 3;
-    do {
-        if (*p != 0) {
-            ScriptSub *t = opus_no_get(lightPool, source, *p);
-            u32 v0;
+    scratch = 0x70003F00;
+    zero = 0;
+    for (i = 3; i >= 0; colors++, positions++, ids++, i--) {
+        if (*ids != 0) {
+            ScriptSub *light = opus_no_get(pool, sub, *ids);
 
-            OPP_COPY_SUB_POS(positions, t);
-            v0 = *(u32 *)&t->params[1].w;
-            OPP_SCALE_BITS(v0, 0x3D800000);
-            *(u32 *)&positions->w = v0;
-            OPP_POINT_LIGHT_COLOR(t, v0, colors);
+            OPP_POINT_LIGHT_MDC(light, positions, colors);
         }
-        colors++;
-        positions++;
-        p++;
-    } while (--i >= 0);
-    opSetLightLevels(draw, source);
+    }
+    opSetLightLevels(req, sub);
+    NO_RESULT;
 }
 
-
-void opp_weapon_shadow(ScriptThread *o, OpusPool *b)
+/* Draw function 5, trail of a weapon (see opu_weapon_etc), moved along by params[1].y */
+void opp_weapon_shadow(ScriptThread *th, OpusPool *pool)
 {
-    ScriptSub *t = EE_GET(ScriptSub *, o->sub);
-    u8 *packet = EE_GET(u8 *, b->packetCursor);
+    ScriptSub *sub = EE_GET(ScriptSub *, th->sub);
+    u8 *packet = EE_GET(u8 *, pool->packetCursor);
     union { float f; int bits; } progress;
-    int v;
+    int value;
 
-    progress.f = t->params[1].xyz[1];
-    v = progress.bits;
+    progress.f = sub->params[1].xyz[1];
+    value = progress.bits;
 
-    OPP_FTOI0_INPLACE(v);
-    b->packetCursor = EE_PUT(weaponShadowDraw(EE_GET(struct OpWeaponTrail *, t->work.trail), v, packet, t->data.shadow.color,
-                                    t->a8.trailColor, t->data.shadow.alphaMode));
+    OPP_FTOI0_INPLACE(value);
+    pool->packetCursor = EE_PUT(weaponShadowDraw(EE_GET(struct OpWeaponTrail *, sub->work.trail), value, packet, sub->data.shadow.color,
+                                    sub->a8.trailColor, sub->data.shadow.alphaMode));
 }
 
+/* Draw function 11, empty here (see opu_et_ovl) */
 void opp_et_ovl(ScriptThread *thread, OpusPool *pool) {
 }

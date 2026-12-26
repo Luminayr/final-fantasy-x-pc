@@ -1,4 +1,8 @@
 /* tu_292 0x26bde0-0x26cce0: low; ~ppp (config/tu_map.tsv) */
+/* Matrix programs of the ppp particle system. The first functions build rotation matrices around X, Y and Z from a
+ * sine table and combine them in all six orders; other ppp and abmap code uses them too. The callbacks below build
+ * the local matrix of a particle object from the translation, angles and scale in its data slots. The "Front" variant
+ * writes the screen matrix instead, without the rotation of the view, so the object keeps facing the screen. */
 #include "common.h"
 #include "ffx/particle_prog_ext.h"
 #include "ffx/particle_vector.h"
@@ -138,28 +142,20 @@ void pppGetRotMatrixZYX(void *dst, s32 *angles)
 }
 
 /* Script slots 0, 1 and 2 hold translation, Euler angles and scale. */
-#define RESOLVE_TRANSFORM(o, slots, position, angles, scale) { \
-    int scaleOffset = (slots)[2] + (int)sizeof(*(o)); \
-    int positionOffset = (slots)[0] + (int)sizeof(*(o)); \
-    (angles) = (slots)[1] + (int)sizeof(*(o)); \
-    (scale) = (Vec4 *)((char *)(o) + scaleOffset); \
-    (position) = (ScriptTranslation *)((char *)(o) + positionOffset); \
- \
-     \
-}
-
 static inline void applyScriptTransform(ScriptWork *o, T6_PrEnt *ctx, void (*rotate)(void *, s32 *))
 {
     ScriptTranslation *position;
     Vec4 *scale;
     Vec4 *basis;
     int *slots;
-    int angles;
+    s32 *angles;
 
     basis = o->m10;
     slots = PROPERTY_SLOTS(ctx);
-    RESOLVE_TRANSFORM(o, slots, position, angles, scale);
-    rotate(basis, (s32 *)((char *)o + angles));
+    position = (ScriptTranslation *)((char *)(o + 1) + slots[0]);
+    angles = (s32 *)((char *)(o + 1) + slots[1]);
+    scale = (Vec4 *)((char *)(o + 1) + slots[2]);
+    rotate(basis, angles);
     VU0_SCALE_BASIS_VF9_INPLACE(basis, scale);
     {
         s64 xy = position->xy;
@@ -209,11 +205,13 @@ void pppMatrixFrontXYZ(ScriptWork *o, PropertyEvent *event, T6_PrEnt *ctx)
     void *view;
     void *translation;
     void *projection;
-    int angles;
+    s32 *angles;
 
     slots = PROPERTY_SLOTS(ctx);
-    RESOLVE_TRANSFORM(o, slots, position, angles, scale);
-    pppGetRotMatrixXYZ(local, (s32 *)((char *)o + angles));
+    position = (ScriptTranslation *)((char *)(o + 1) + slots[0]);
+    angles = (s32 *)((char *)(o + 1) + slots[1]);
+    scale = (Vec4 *)((char *)(o + 1) + slots[2]);
+    pppGetRotMatrixXYZ(local, angles);
     VU0_SCALE_BASIS_VF9_INPLACE(local, scale);
     {
         s64 xy = position->xy;

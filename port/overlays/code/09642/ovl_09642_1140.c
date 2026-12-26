@@ -108,6 +108,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -145,7 +146,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -154,7 +156,8 @@ typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
-    P8Vec origin, emissionPosition, restorePosition;
+    P8Vec origin, emissionPosition;
+    P8Vec standPosition;
     ColorTrack flash;
     u8 padA40[0xA0];
     BlurTrack blur;
@@ -164,27 +167,31 @@ typedef struct {
     u8 padD28[0x20];
     float heading;
     u8 padD4C[0x18];
-    int emissionFrames, wD68, finished;
+    int emissionFrames;
+    int wD68;
+    int finished;
 } Scene9642;
 
-extern int D_01B08FD8;
+struct ShapeAnimation;
 
-extern P8PppMgr D_01B08FE0;
-
-extern EePtr D_01B09024;
-
-extern EePtr D_01B09148;
+int particle_mgr_update(void *, void *);
 
 extern void MsEffectTerminate(int);
 
-extern int particle_mgr_update(void *, void *);
+extern int g_effect_id;
+
+extern P8PppMgr g_particle_mgr;
+
+extern EePtr g_ppp_packet_buf;
+
+extern EePtr g_scene_work;
 
 void shiva_summon_particle_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    Scene9642 *w = EE_GET(Scene9642 *, D_01B09148);
+    Scene9642 *work = EE_GET(Scene9642 *, g_scene_work);
 
-    if (particle_mgr_update(&D_01B08FE0, EE_GET(void *, D_01B09024)) == 1 && w->finished == 1) {
-        MsEffectTerminate(D_01B08FD8);
+    if (particle_mgr_update(&g_particle_mgr, EE_GET(u8 *, g_ppp_packet_buf)) == 1 && work->finished == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }

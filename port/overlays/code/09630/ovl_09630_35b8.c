@@ -108,6 +108,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -145,7 +146,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -169,25 +171,24 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
-        struct {
-            MeshPassVector axis;
-            MeshPassVector reflection;
-            MeshPassVector overlay;
-        } vectors;
-        float values[12];
-    } rotation;
-    MeshPassVector uv[20][96];
-    MeshPassVector modelRotation;
-    MeshPassVector modelPosition;
-} ThreePassMeshState;
-
-typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
     P8Vec origin, emissionPosition, restorePosition;
-    ThreePassMeshState mesh;
+
+    struct {
+        union {
+            struct {
+                MeshPassVector axis;
+                MeshPassVector reflection;
+                MeshPassVector overlay;
+            } vectors;
+            float values[12];
+        } rotation;
+        MeshPassVector uv[20][96];
+        MeshPassVector modelRotation;
+        MeshPassVector modelPosition;
+    } mesh;
     ColorTrack flash;
     u8 pad8290[0xA0];
     BlurTrack blur;
@@ -213,17 +214,17 @@ extern int Ch_TextureSetClutBase(struct Chr *, int, int);
 
 extern int Ch_TextureSetImageBase(struct Chr *, int, int);
 
-extern int D_01B0BF40;
+extern int g_effect_id;
 
-extern P8PppMgr D_01B0BF48;
+extern P8PppMgr g_particle_mgr;
 
-extern EePtr D_01B0BF8C;
+extern EePtr g_ppp_packet_buf;
 
-extern EePtr D_01B0C0B0;
+extern EePtr g_scene_work;
 
-extern EePtr D_01B0C0B8;
+extern EePtr g_shiva_mdc;
 
-extern EePtr D_01B0C0BC;
+extern EePtr g_prop_mdc;
 
 struct Chr;
 
@@ -231,26 +232,27 @@ extern struct Chr *effect_target_get_handle(int);
 
 extern int particle_mgr_update(void *, void *);
 
-void shiva_summon_particle_task(void)
+void shiva_summon_particle_task(P8Task *task)
 {
-    MeshEffect09630 *w = EE_GET(MeshEffect09630 *, D_01B0C0B0);
-    if (particle_mgr_update(&D_01B0BF48, EE_GET(void *, D_01B0BF8C)) == 1 && w->finished == 1) {
-        MsEffectTerminate(D_01B0BF40);
+    EE_ARGUMENT(task);
+    MeshEffect09630 *work = EE_GET(MeshEffect09630 *, g_scene_work);
+    if (particle_mgr_update(&g_particle_mgr, EE_GET(u8 *, g_ppp_packet_buf)) == 1 && work->finished == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }
 
 void shiva_summon_capture_shiva_mdc(void)
 {
-    struct Chr *h = effect_target_get_handle(-1);
-    Ch_TextureSetImageBase(h, -1, 0x3C00);
-    Ch_TextureSetClutBase(h, -1, 0x2EE0);
-    op_mdc_all_make_delhide(EE_GET(void *, D_01B0C0B8), h, 1, 0);
+    struct Chr *chr = effect_target_get_handle(-1);
+    Ch_TextureSetImageBase(chr, -1, 0x3C00);
+    Ch_TextureSetClutBase(chr, -1, 0x2EE0);
+    op_mdc_all_make_delhide(EE_GET(struct MdcHdr *, g_shiva_mdc), chr, 1, 0);
 }
 
 void shiva_summon_capture_prop_mdc(void)
 {
-    struct Chr *h = effect_target_get_handle(1);
-    Ch_TextureSetImageBase(h, -1, 0x3C00);
-    Ch_TextureSetClutBase(h, -1, 0x2EE0);
-    op_mdc_all_make_delhide(EE_GET(void *, D_01B0C0BC), h, 1, 0);
+    struct Chr *chr = effect_target_get_handle(1);
+    Ch_TextureSetImageBase(chr, -1, 0x3C00);
+    Ch_TextureSetClutBase(chr, -1, 0x2EE0);
+    op_mdc_all_make_delhide(EE_GET(struct MdcHdr *, g_prop_mdc), chr, 1, 0);
 }

@@ -22,6 +22,31 @@ typedef struct {
     u8 pad9A[6];
 } ColorTrack;
 
+typedef struct {
+    float pos[4];
+    float angles[4];
+    float velocity[4];
+    float acceleration[4];
+    float angularVelocity[4];
+    float angularAccel[4];
+    float lightAngles[4];
+    float lightStep[4];
+    float scale[4];
+    float uv[2];
+    float uvStep[2];
+    s32 fadeDuration;
+    s32 fadeLeft;
+    s32 hold;
+    s32 delay;
+    s32 scaleDuration;
+    s32 scaleLeft;
+    s32 color1;
+    s32 color2;
+    s32 material;
+    s32 tint;
+    u8 padC8[8];
+} IceShard;
+
 typedef struct P8Task P8Task;
 
 typedef void (*P8TaskFn)(P8Task *);
@@ -40,47 +65,131 @@ struct P8Task {
     u8 group;
 };
 
-extern EePtr D_01B0A478;
+typedef union P8Vec {
+    u_long128 q;
+    float f[4];
+    struct {
+        float x, y, z, w;
+    } v;
+} P8Vec;
+
+typedef struct P8Mtx {
+    P8Vec r[4];
+} P8Mtx;
+
+typedef struct P8PObj P8PObj;
+
+typedef void (*P8PObjFn)(P8PObj *);
+
+struct P8PObj {
+    u8 pad00[0x1E];
+    u16 enabled;
+    u8 pad20[0x20];
+    P8Vec position;
+    int rotation[4];
+    P8Vec scale;
+    s16 channels[4];
+    u8 pad78[8];
+    union {
+        P8Vec mtx[4];
+        float matrix[4][4];
+    } basis;
+    P8Vec rot;
+    P8Vec trans;
+    P8Vec offset;
+    P8Vec color;
+    EePtr on_frame;
+    EePtr on_tick;
+    EePtr slotCallbacks;
+    EePtr partCallbacks;
+    EePtr attachment;
+    int delay;
+    int frame;
+    int trigger;
+    union {
+        int chr;
+        int countdown;
+        int index;
+    } param;
+    u16 flags;
+    u8 mode;
+};
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    P8PObj particles[8];
+    P8Mtx casterMatrix;
+    P8Vec casterRotation;
+    P8Vec casterPosition;
+    P8Vec origin;
+    P8Vec focus;
+    IceShard shards[100];
+    ColorTrack flashes[2];
+    BlurTrack blurs[2];
+    u8 pad5CB8[0x68];
+    P8Fade fades[2];
+    u8 pad5DA0[0x4D0];
+    EePtr shardTask;
+    EePtr modelTask;
+    float yaw;
+    u8 pad627C[8];
+    int damageDelay;
+    u8 pad6288[4];
+    int finished;
+} DiamondDustWork;
+
+extern EePtr g_scene_work;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void effect_screen_blur_start(void *, int);
+
+void effect_color_flash_start(void *, int);
 
 extern void diamond_dust_shards_update_task(P8Task *);
 
-extern void effect_color_flash_start(ColorTrack *, s32);
-
-extern void effect_screen_blur_start(BlurTrack *, s32);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
-
 void diamond_dust_shatter_start(void)
 {
-    u8 *base = EE_GET(u8 *, D_01B0A478);
-    ColorTrack *p = (ColorTrack *)(base + 0x5BE0);
-    BlurTrack *arr;
-    P8Task *h;
+    DiamondDustWork *work = EE_GET(DiamondDustWork *, g_scene_work);
+    ColorTrack *flash = &work->flashes[1];
+    BlurTrack *blur;
+    P8Task *task;
 
-    p->start[2] = 0xFF;
-    p->start[1] = 0xFF;
-    p->start[0] = 0xFF;
-    p->start[3] = 0x80;
-    p->end[0] = 0xFF;
-    p->end[1] = 0xFF;
-    p->end[2] = 0xFF;
-    p->end[3] = 0;
-    p->delay = 0;
-    p->blend = 0x48;
-    p->fix = 0;
-    effect_color_flash_start(p, 0x18);
+    flash->start[2] = 0xFF;
+    flash->start[1] = 0xFF;
+    flash->start[0] = 0xFF;
+    flash->start[3] = 0x80;
+    flash->end[0] = 0xFF;
+    flash->end[1] = 0xFF;
+    flash->end[2] = 0xFF;
+    flash->end[3] = 0;
+    flash->delay = 0;
+    flash->blend = 0x48;
+    flash->fix = 0;
+    effect_color_flash_start(flash, 0x18);
 
-    arr = (BlurTrack *)(base + 0x5C9C);
-    arr->onFinish = 0;
-    arr->start = 0x50;
-    arr->end = 0x14;
-    arr->delay = 0;
-    effect_screen_blur_start(arr, 0x5A);
+    blur = &work->blurs[1];
+    blur->onFinish = 0;
+    blur->start = 0x50;
+    blur->end = 0x14;
+    blur->delay = 0;
+    effect_screen_blur_start(blur, 0x5A);
 
-    *(s32 *)(base + 0x6284) = 0xC;
-    h = effect_task_alloc(diamond_dust_shards_update_task);
-    *(EePtr *)(base + 0x6270) = EE_PUT(h);
-    effect_task_enqueue(h);
+    work->damageDelay = 12;
+    task = effect_task_alloc(diamond_dust_shards_update_task);
+    work->shardTask = EE_PUT(task);
+    effect_task_enqueue(task);
 }

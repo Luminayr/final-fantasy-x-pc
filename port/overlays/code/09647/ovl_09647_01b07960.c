@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -106,36 +106,30 @@ static inline void EgoAttachNode(EgoNode *n, EgoNode *p, EgoClass *klass)
     EgoLinkChild(n, p);
 }
 
-extern EgoClass g_vt_7960;
+extern EgoClass g_ego_ring_class;
 
 typedef struct {
     EgoNode node;
-    EePtr p1C;
-    u16 h20;
-    u16 h22;
-    u16 h24;
-    u16 h26;
-    u16 h28;
-} Obj7960;
+    EePtr storage;
+    u16 capacity, stride;
+    u16 writeIndex, usedCount, readIndex;
+} EgoRingView;
 
 typedef struct {
     EePtr obj;
     EePtr parent;
-    EePtr p08;
-    u16 h0C;
-    u16 h0E;
-} Arg7960;
+    EePtr storage;
+    u16 capacity, stride;
+} EgoRingViewInit;
 
-void EgoRing_init(Arg7960 *a)
+void EgoRing_init(EgoRingViewInit *arg)
 {
-    EE_ARGUMENT(a);
-    u16 h0E;
-    EgoAttachNode(&EE_GET(Obj7960 *, a->obj)->node, EE_GET(EgoNode *, a->parent), &g_vt_7960);
-    EE_GET(Obj7960 *, a->obj)->h20 = a->h0C;
-    EE_GET(Obj7960 *, a->obj)->p1C = a->p08;
-    h0E = a->h0E;
-    EE_GET(Obj7960 *, a->obj)->h24 = 0;
-    EE_GET(Obj7960 *, a->obj)->h28 = 0;
-    EE_GET(Obj7960 *, a->obj)->h26 = 0;
-    EE_GET(Obj7960 *, a->obj)->h22 = h0E;
+    EE_ARGUMENT(arg);
+    EgoAttachNode(&EE_GET(EgoRingView *, arg->obj)->node, EE_GET(EgoNode *, arg->parent), &g_ego_ring_class);
+    EE_GET(EgoRingView *, arg->obj)->capacity = arg->capacity;
+    EE_GET(EgoRingView *, arg->obj)->storage = arg->storage;
+    EE_GET(EgoRingView *, arg->obj)->stride = arg->stride;
+    EE_GET(EgoRingView *, arg->obj)->readIndex = 0;
+    EE_GET(EgoRingView *, arg->obj)->usedCount = 0;
+    EE_GET(EgoRingView *, arg->obj)->writeIndex = 0;
 }

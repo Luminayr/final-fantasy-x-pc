@@ -92,17 +92,23 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
 typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -122,6 +128,16 @@ typedef struct {
     u8 pad2E[2];
 } TargetTrack;
 
+struct ShapeAnimation;
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+int particle_mgr_free(void *, void *);
+
+void effect_apply_damage_all(P8PObj *);
+
+void effect_color_flash_start(void *, int);
+
 typedef struct {
     float matrix[4][4];
     float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
@@ -134,10 +150,10 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], destination[4];
+    float origin[4], center[4], moveStart[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
-    P8EffectTrack effects[2];
+    P8Fade effects[2];
     u8 attachments[8][0x40];
     TargetMotion_09441 motion[8];
     EePtr motionTask;
@@ -145,56 +161,54 @@ typedef struct {
     int turnFrames, moveFrames, characterKey, ready;
 } SceneWork_09441;
 
-extern EePtr D_01B093A8;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B092E0;
+extern P8PppMgr g_particle_mgr;
 
-void *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+enum TornadoParticle {
+    TORNADO_PARTICLE_VORTEX = 0,
+    TORNADO_PARTICLE_BURST = 1,
+    TORNADO_PARTICLE_IMPACT = 2,
+    TORNADO_PARTICLE_BURST_HIT = 3,
+    TORNADO_PARTICLE_AT_TARGET = 4
+};
 
-void particle_mgr_free(P8PppMgr *, P8PObj *);
-
-void effect_color_flash_start(ColorTrack *, int);
-
-static inline void copy_vec(void *dst, void *src)
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-extern void effect_apply_damage_all(P8PObj *);
-
 void tornado_burst_impact_start(void)
 {
-    SceneWork_09441 *s = EE_GET(SceneWork_09441 *, D_01B093A8);
-    P8PObj *obj;
-    ColorTrack *p;
-    float c04;
+    SceneWork_09441 *work = EE_GET(SceneWork_09441 *, g_scene);
+    P8PObj *particle;
+    ColorTrack *flash;
 
-    particle_mgr_free(&D_01B092E0, &s->objects[0]);
-    c04 = 0.04f;
+    particle_mgr_free(&g_particle_mgr, &work->objects[0]);
 
-    obj = &s->objects[1];
-    particle_mgr_start(&D_01B092E0, obj, 1, 0, 0, 0, c04);
-    copy_vec(s->objects[1].trans.f, s->center);
-    obj->rot.v.y = s->targetYaw;
-    *(obj->trans.f + 1) -= 0.5f;
+    particle = &work->objects[1];
+    particle_mgr_start(&g_particle_mgr, particle, TORNADO_PARTICLE_BURST, 0.04f, 0, 0, 0);
+    copy_vec(work->objects[1].trans.f, work->center);
+    particle->rot.v.y = work->targetYaw;
+    *(particle->trans.f + 1) -= 0.5f;
 
-    obj = &s->objects[3];
-    particle_mgr_start(&D_01B092E0, obj, 3, 0, 0, effect_apply_damage_all, c04);
-    copy_vec(s->objects[3].trans.f, s->center);
-    obj->rot.v.y = s->targetYaw;
-    *(obj->trans.f + 1) -= 0.5f;
+    particle = &work->objects[3];
+    particle_mgr_start(&g_particle_mgr, particle, TORNADO_PARTICLE_BURST_HIT, 0.04f, 0, 0, effect_apply_damage_all);
+    copy_vec(work->objects[3].trans.f, work->center);
+    particle->rot.v.y = work->targetYaw;
+    *(particle->trans.f + 1) -= 0.5f;
 
-    p = &s->colors[0];
-    p->start[2] = 0xFF;
-    p->start[1] = 0xFF;
-    p->start[0] = 0xFF;
-    p->start[3] = 0x80;
-    p->end[0] = 0xFF;
-    p->end[1] = 0xFF;
-    p->end[2] = 0xFF;
-    p->end[3] = 0;
-    p->delay = 0;
-    p->blend = 0x48;
-    p->fix = 0;
-    effect_color_flash_start(p, 0x1E);
+    flash = &work->colors[0];
+    flash->start[2] = 0xFF;
+    flash->start[1] = 0xFF;
+    flash->start[0] = 0xFF;
+    flash->start[3] = 0x80;
+    flash->end[0] = 0xFF;
+    flash->end[1] = 0xFF;
+    flash->end[2] = 0xFF;
+    flash->end[3] = 0;
+    flash->delay = 0;
+    flash->blend = 0x48;
+    flash->fix = 0;
+    effect_color_flash_start(flash, 0x1E);
 }

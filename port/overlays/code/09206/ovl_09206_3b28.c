@@ -44,7 +44,7 @@ typedef struct EffectCamera {
     } transform;
     float unk40, unk44, roll;
     u32 pad4C;
-    EffectVec ref1, ref0;
+    EffectVec position, target;
     EffectTrack track[2];
     EffectRamp ramp[2];
     EffectCameraShake shake;
@@ -130,6 +130,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -167,7 +168,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -191,13 +193,12 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
+    struct {
         struct {
             MeshPassVector axis;
             MeshPassVector reflection;
             MeshPassVector overlay;
         } vectors;
-        float values[12];
     } rotation;
     MeshPassVector uv[20][96];
     MeshPassVector modelRotation;
@@ -236,15 +237,15 @@ extern void sceVu0UnitMatrix(void *);
 
 extern void sceVu0RotMatrixY(void *, void *, float);
 
-extern EePtr D_01B0C888;
+void effect_camera_init(int);
 
-extern void effect_camera_init(int);
+void *effect_camera_get_slot(int);
 
-extern EffectCamera *effect_camera_get_slot(int);
+extern EePtr g_scene_work;
 
 void shiva_summon_camera_init(void)
 {
-    MeshEffect09206 *w = EE_GET(MeshEffect09206 *, D_01B0C888);
+    MeshEffect09206 *w = EE_GET(MeshEffect09206 *, g_scene_work);
     EffectCamera *o;
     effect_camera_init(0);
     o = effect_camera_get_slot(0);

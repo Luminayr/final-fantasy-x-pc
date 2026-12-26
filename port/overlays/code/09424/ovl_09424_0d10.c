@@ -20,6 +20,37 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -27,11 +58,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -61,43 +88,36 @@ struct ParticleShake {
     u8 pad2E[2];
 };
 
-extern unsigned char D_01B08300[];
+extern struct P8PppMgr g_particle_mgr;
 
-extern EePtr D_01B08804;
+extern EePtr g_ppp_packet_buf;
 
-extern P8Motion D_01B06358;
+struct ShapeAnimation;
 
-extern P8Motion D_01B06378;
+void effect_task_terminate_after_delay(P8Task *);
 
-extern BlurTrack D_01B08250;
+int particle_mgr_update(void *, void *);
 
-extern ParticleShake D_01B08270;
+int effect_motion_seq_update(void *);
 
-extern void effect_task_terminate_after_delay(P8Task *);
+extern P8Motion g_caster_motion_seq;
 
-extern int effect_motion_seq_update(P8Motion *);
+extern P8Motion g_monster_motion_seq;
 
-extern s32 particle_mgr_update(void *, void *);
+extern BlurTrack g_screen_blur;
 
-void desperado_main_task(P8Task *a0)
+extern ParticleShake g_screen_shake;
+
+void desperado_main_task(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    s32 s0 = effect_motion_seq_update(&D_01B06358);
-    s32 s1 = effect_motion_seq_update(&D_01B06378);
+    EE_ARGUMENT(task);
+    s32 casterDone = effect_motion_seq_update(&g_caster_motion_seq);
+    s32 monsterDone = effect_motion_seq_update(&g_monster_motion_seq);
 
-    if (particle_mgr_update(D_01B08300, EE_GET(unsigned char *, D_01B08804)) == 1 && s0 == 1 && s1 == 1) {
-        BlurTrack *o1 = &D_01B08250;
-        ParticleShake *o2 = &D_01B08270;
-        s32 c3 = 3;
-        P8Task *p08;
-        P8TaskFn p0a30;
-        u16 t1 = o1->flags;
-        u16 t2 = o2->flags;
-        p0a30 = effect_task_terminate_after_delay;
-        p08 = EE_GET(P8Task *, a0->top);
-        *(u16 *)&o1->flags = t1 & ~1;
-        *(u16 *)&o2->flags = t2 & ~4;
-        a0->arg.value = c3;
-        p08->fn = EE_PUT(p0a30);
+    if (particle_mgr_update(&g_particle_mgr, EE_GET(unsigned char *, g_ppp_packet_buf)) == 1 && casterDone == 1 && monsterDone == 1) {
+        g_screen_blur.flags &= ~1;
+        g_screen_shake.flags &= ~4;
+        task->arg.value = 3;
+        EE_GET(P8Task *, task->top)->fn = EE_PUT(effect_task_terminate_after_delay);
     }
 }

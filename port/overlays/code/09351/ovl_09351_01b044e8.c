@@ -25,6 +25,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -39,18 +52,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -88,11 +89,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -101,19 +98,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -262,54 +257,61 @@ static inline void SetImpactBurst(Burst *impact, int timer)
     impact->end = 0.0f;
 }
 
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+void effect_target_make_scale_rot_mtx(int, void *, void *);
+
+void effect_zoom_blur_start(void *, int);
+
+void effect_screen_shake_start(void *, int);
+
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
+static inline void wrap_angle(float *angle, float delta)
+{
+    float a = *angle + delta;
+    if (a > 3.1415927f) {
+        a -= 6.2831855f;
+    } else if (a < -3.1415927f) {
+        a += 6.2831855f;
+    }
+    *angle = a;
+}
+
 extern void hellfire_foot_sparks_task(P8Task *);
 
-extern u8 D_01B0D6B8[];
+extern u8 g_particle_mgr[];
 
-extern ParticleModel D_01B0D960[];
+extern ParticleModel g_rear_stance_model[];
 
-extern EePtr D_01B0E828;
-
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-
-extern void *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
-
-extern void effect_screen_shake_start(ParticleShake *, s32);
-
-extern void effect_zoom_blur_start(Burst *, s32);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
+extern EePtr g_scene_work;
 
 void hellfire_rear_stance_start(void)
 {
-    ParticleScene9351 *s2 = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *s2 = EE_GET(ParticleScene9351 *, g_scene_work);
     ParticleModel *s0;
     ParticleShake *s1;
     Burst *impact;
     P8Task *t;
-    float *p;
-    float ang;
 
     s2->facing[0] = 0.0f;
     s2->facing[1] = s2->heading;
     s2->facing[2] = 0.0f;
-    p = &s2->facing[1];
-    ang = *p + -0.5235988f;
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
-    *p = ang;
+    wrap_angle(&s2->facing[1], -0.5235988f);
 
     effect_target_make_scale_rot_mtx(-1, s2->transform, s2->facing);
-    vu0m_copy(s2->transform[3], s2->rear);
+    copy_vec(s2->transform[3], s2->rear);
 
-    s0 = D_01B0D960;
-    particle_mgr_start(D_01B0D6B8, s0, 2, 0x11, 0, 0, 0.12f);
-    vu0m_copy(s0->position, s2->rear);
+    s0 = g_rear_stance_model;
+    particle_mgr_start(g_particle_mgr, s0, 2, 0.12f, 0x11, 0, 0);
+    copy_vec(s0->position, s2->rear);
     s0->pitch = s2->facing[0];
     s0->heading = s2->facing[1];
     s0->position[1] -= 1.0f;

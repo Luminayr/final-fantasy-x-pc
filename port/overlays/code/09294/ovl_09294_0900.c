@@ -2,6 +2,7 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "ffx/shape_animation.h"
+#include "ffx/oef2.h"
 #include "vu0.h"
 
 typedef struct P8Task P8Task;
@@ -21,6 +22,29 @@ struct P8Task {
     } arg;
     u8 group;
 };
+
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
 
 typedef struct P8Node {
     EePtr prev;
@@ -93,6 +117,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -136,11 +161,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -193,76 +214,82 @@ typedef struct {
 
 struct Oef2Hdr;
 
-extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
 static inline P8PppCfg *P8ParticleConfig(void *base, int index)
 {
-    return op_oef2_a_get(base, 8, index);
+    return op_oef2_a_get(base, OEF2_TABLE_PARTICLES, index);
 }
 
-extern u8 D_01B6F3C0[];
+struct ShapeAnimation;
 
-extern EePtr D_01B07F80;
+struct Chr;
 
-extern EePtr D_01B07F84;
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern EePtr D_01B07BA0;
+void effect_task_enqueue(P8Task *);
 
-extern P8PppMgr D_01B07BA8;
+void particle_mgr_init(void *, void *, void *, int);
 
-extern u8 D_01B0D2E0[];
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern u8 D_01B00040[];
+void *simple_particle_pool_init(void *, int);
 
-extern P8PObj D_01B07BF0;
+P8Task *bounce_particle_pool_init(void *, s32);
 
-extern P8PObj D_01B071C0[];
+void shape_draw_work_reset_packet(P8Task *);
 
-extern P8CharacterPath D_01B06A40[];
+void effect_target_get_pos(int, void *, int);
 
-extern s32 D_01B004D8[];
+void effect_target_get_btl_pos(int, float *);
 
-extern P8SoundFollower D_01B07B40;
+void effect_targets_get_center_pos(void *);
 
-extern u8 D_01B00450[];
+float effect_target_get_yaw(int);
 
-extern const P8MotCmd D_01B00468[];
+void effect_apply_damage_all_no_motion(void);
 
-extern const P8MotCmd D_01B00478[];
+void effect_motion_seq_init(int, void *, const void *);
 
-extern P8Motion D_01B06A18;
+void effect_sound_follower_start(void *, void *, const void *, int);
 
-extern void particle_mgr_init(void *, void *, void *, s32);
+void effect_chr_path_start(void *, int, void *, float, float, float, int);
 
-extern void effect_targets_get_center_pos(void *);
+extern u8 g_work_mem[];
 
-extern P8PObj *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
+extern EePtr g_particle_heap_buf;
 
-extern float effect_target_get_yaw(s32);
+extern EePtr g_ppp_packet_buf;
 
-extern void effect_chr_path_start(P8CharacterPath *, s32, float *, s32, float, float, float);
+extern EePtr g_shape_packet_buf;
+
+extern P8PppMgr g_particle_mgr;
+
+extern u8 g_effect_oef2_data[];
+
+extern u8 g_particle_prop_ops[];
+
+extern P8PObj g_target_center_particle;
+
+extern P8PObj g_hit_particles[];
+
+extern P8CharacterPath g_chr_paths[];
+
+extern P8Targets g_targets;
+
+extern P8SoundFollower g_caster_sound_follower;
+
+extern u8 g_caster_sound_cmds[];
+
+extern const P8MotCmd g_target_motion_cmds[];
+
+extern const P8MotCmd g_caster_motion_cmds[];
+
+extern P8Motion g_caster_motion_seq;
 
 extern signed char MsGetChrFormation(s32);
 
 extern int MsSetChrFormation(s32, s32);
-
-extern void effect_target_get_pos(s32, void *, s32);
-
-extern void effect_target_get_btl_pos(s32, void *);
-
-extern void effect_motion_seq_init(s32, P8Motion *, const P8MotCmd *);
-
-extern void effect_sound_follower_start(P8SoundFollower *, void *, void *, s32);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
-
-extern void simple_particle_pool_init(void *, s32);
-
-extern P8Task *bounce_particle_pool_init(BounceParticle *, s32);
-
-extern void shape_draw_work_reset_packet(P8Task *);
 
 extern void thwack_main_task(P8Task *);
 
@@ -272,38 +299,36 @@ extern void thwack_path_debris_cb(P8CharacterPath *);
 
 extern void thwack_return_path_cb(P8CharacterPath *);
 
-extern void effect_apply_damage_all_no_motion(void);
-
 s32 thwack_scene_init(void)
 {
     float v00[4];
-    u8 *p = D_01B6F3C0;
+    u8 *p = g_work_mem;
     P8PppMgr *mgr;
     P8PObj *e;
     P8CharacterPath *c;
     s32 i;
     P8Task *t;
 
-    D_01B07F84 = EE_PUT((s32 *)(p + 0x40000));
-    D_01B07BA0 = EE_PUT(p + 0x140000);
-    D_01B07F80 = EE_PUT(p);
-    mgr = &D_01B07BA8;
-    mgr->cfg = EE_PUT(P8ParticleConfig(D_01B0D2E0, 0));
-    particle_mgr_init(mgr, D_01B00040, EE_GET(void *, D_01B07F80), 0x40000);
+    g_ppp_packet_buf = EE_PUT((s32 *)(p + 0x40000));
+    g_shape_packet_buf = EE_PUT(p + 0x140000);
+    g_particle_heap_buf = EE_PUT(p);
+    mgr = &g_particle_mgr;
+    mgr->cfg = EE_PUT(P8ParticleConfig(g_effect_oef2_data, 0));
+    particle_mgr_init(mgr, g_particle_prop_ops, EE_GET(void *, g_particle_heap_buf), 0x40000);
 
     effect_targets_get_center_pos(v00);
     {
-        P8PObj *e0 = &D_01B07BF0;
+        P8PObj *e0 = &g_target_center_particle;
         float *dst;
-        particle_mgr_start(mgr, e0, 1, 0x1D, 0, 0, 0.5f);
+        particle_mgr_start(mgr, e0, 1, 0.5f, 0x1D, 0, 0);
         dst = e0->trans.f;
         vu0m_copy(dst, v00);
         e0->trans.f[1] -= 4.0f;
         e0->rot.v.y = effect_target_get_yaw(-1);
     }
 
-    c = D_01B06A40;
-    effect_chr_path_start(c, -1, v00, 0x1E, 0.02f, 0.03f, 0.99f);
+    c = g_chr_paths;
+    effect_chr_path_start(c, -1, v00, 0.02f, 0.03f, 0.99f, 0x1E);
     c->motion.done = 1;
     c->delay = 0xE;
     c->onStep = EE_PUT(thwack_path_debris_cb);
@@ -314,25 +339,25 @@ s32 thwack_scene_init(void)
         MsSetChrFormation(i, MsGetChrFormation(i) - 1);
     }
 
-    e = D_01B071C0;
-    for (i = 0; i < D_01B004D8[1]; i++, c++) {
-        particle_mgr_start(mgr, e, 0, 0x25, 0, (void *)effect_apply_damage_all_no_motion, 0.3f);
+    e = g_hit_particles;
+    for (i = 0; i < g_targets.count; i++, c++) {
+        particle_mgr_start(mgr, e, 0, 0.3f, 0x25, 0, effect_apply_damage_all_no_motion);
         effect_target_get_pos(i, e->trans.f, 1);
         e->rot.v.y = effect_target_get_yaw(i);
         effect_target_get_btl_pos(i, v00);
         e++;
-        effect_chr_path_start(c, i, v00, 0x10, 0.6f, 1.2f, 1.0f);
-        effect_motion_seq_init(i, &c->motion, D_01B00468);
+        effect_chr_path_start(c, i, v00, 0.6f, 1.2f, 1.0f, 0x10);
+        effect_motion_seq_init(i, &c->motion, g_target_motion_cmds);
         c->delay = 0x25;
         c->onStep = EE_PUT(thwack_path_dust_cb);
     }
 
     {
-        P8SoundFollower *o = &D_01B07B40;
-        effect_sound_follower_start(o, D_01B0D2E0, D_01B00450, 1);
+        P8SoundFollower *o = &g_caster_sound_follower;
+        effect_sound_follower_start(o, g_effect_oef2_data, g_caster_sound_cmds, 1);
         o->target = -1;
     }
-    effect_motion_seq_init(-1, &D_01B06A18, D_01B00478);
+    effect_motion_seq_init(-1, &g_caster_motion_seq, g_caster_motion_cmds);
 
     t = effect_task_alloc(shape_draw_work_reset_packet);
     t->group = 1;

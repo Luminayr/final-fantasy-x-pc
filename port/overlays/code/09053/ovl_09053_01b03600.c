@@ -2,6 +2,7 @@
 #include "common.h"
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
+#include "ffx/script_slot.h"
 
 static __inline__ void copyEffectVector(u_long128 *dst, const u_long128 *src)
 {
@@ -10,10 +11,10 @@ static __inline__ void copyEffectVector(u_long128 *dst, const u_long128 *src)
     *dst = value;
 }
 
-extern u_long128 D_01B05F00;
+extern u_long128 g_saved_back_color;
 
 void effect_get_saved_back_color(u_long128 *out)
 {
     EE_ARGUMENT(out);
-    copyEffectVector(out, &D_01B05F00);
+    copyEffectVector(out, &g_saved_back_color);
 }

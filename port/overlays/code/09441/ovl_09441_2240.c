@@ -21,6 +21,29 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -61,17 +84,23 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
 typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -91,6 +120,26 @@ typedef struct {
     u8 pad2E[2];
 } TargetTrack;
 
+struct Chr;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void effect_target_get_pos(int, void *, int);
+
+float effect_target_get_yaw(int);
+
+float effect_target_get_ground_y(int);
+
+void effect_target_set_org_mtx(int, void *);
+
+void effect_target_play_foot_se(int, int);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
+
+float vec3_distance(void *, void *);
+
 typedef struct {
     float matrix[4][4];
     float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
@@ -103,10 +152,10 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], destination[4];
+    float origin[4], center[4], moveStart[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
-    P8EffectTrack effects[2];
+    P8Fade effects[2];
     u8 attachments[8][0x40];
     TargetMotion_09441 motion[8];
     EePtr motionTask;
@@ -114,90 +163,73 @@ typedef struct {
     int turnFrames, moveFrames, characterKey, ready;
 } SceneWork_09441;
 
-extern EePtr D_01B093A8;
+extern EePtr g_scene;
 
-P8Task *effect_task_alloc(void *);
-
-void effect_task_enqueue(P8Task *);
+extern P8Targets g_targets;
 
 void tornado_targets_lift_task(P8Task *);
 
-void effect_target_get_pos(int, float *, int);
-
-void vec3_dir_to_pitch_yaw(float *, float *, float *);
+struct Chr;
 
 extern float op_random(float);
-
-extern int D_01B007C4;
-
-extern float effect_target_get_yaw(int);
 
 extern int effect_target_can_jump(int);
 
 extern void effect_target_set_shadow(int, int);
 
-extern void effect_target_play_foot_se(int, int);
-
-extern void effect_target_set_org_mtx(int, void *);
-
-extern float effect_target_get_ground_y(s32);
-
-extern float vec3_distance(float *, void *);
-
 void tornado_targets_lift_start(void)
 {
-    float v0[4];
-    float v1[4];
-    SceneWork_09441 *base = EE_GET(SceneWork_09441 *, D_01B093A8);
-    s32 count = D_01B007C4;
-    TargetMotion_09441 *p = base->motion;
+    float pos[4];
+    float angles[4];
+    SceneWork_09441 *work = EE_GET(SceneWork_09441 *, g_scene);
+    s32 count = g_targets.count;
+    TargetMotion_09441 *motion = work->motion;
     s32 i;
-    P8Task *t;
+    P8Task *task;
 
-    for (i = 0; i < count; i++, p++) {
-        float h;
-        float dy;
-        float vel;
+    for (i = 0; i < count; i++, motion++) {
+        float ground_y;
+        float speed;
 
-        effect_target_get_pos(i, v0, 0);
-        h = effect_target_get_ground_y(i);
-        p->position[1] = v0[1];
-        dy = (op_random(5.0f) + 300.0f + (v0[1] - h)) / 499.0f;
-        v0[1] = base->center[1];
-        p->startRadius = vec3_distance(v0, base->center);
-        p->endRadius = 80.0f;
-        vec3_dir_to_pitch_yaw(v1, base->center, v0);
+        effect_target_get_pos(i, pos, 0);
+        ground_y = effect_target_get_ground_y(i);
+        motion->position[1] = pos[1];
+        speed = (op_random(5.0f) + 300.0f + (pos[1] - ground_y)) / 499.0f;
+        pos[1] = work->center[1];
+        motion->startRadius = vec3_distance(pos, work->center);
+        motion->endRadius = 80.0f;
+        vec3_dir_to_pitch_yaw(angles, work->center, pos);
 
-        p->angle = v1[1];
-        p->angularVelocity = 0.0f;
-        p->angularAcceleration = -0.006283186f;
-        p->velocity[0] = 0.0f;
-        p->velocity[1] = dy * -2.0f;
-        p->velocity[2] = 0.0f;
-        p->velocity[3] = 0.0f;
-        p->acceleration[0] = 0.0f;
-        p->acceleration[1] = (dy + dy) / 499.0f;
-        p->acceleration[2] = 0.0f;
-        p->acceleration[3] = 0.0f;
-        p->rotation[0] = 0.0f;
-        p->rotation[1] = effect_target_get_yaw(i);
-        p->rotation[2] = 0.0f;
-        p->rotation[3] = 0.0f;
-        p->scale[0] = 1.0f;
-        p->scale[1] = 1.0f;
-        p->scale[2] = 1.0f;
-        p->frames = 500;
-        p->delay = 0;
+        motion->angle = angles[1];
+        motion->angularVelocity = 0.0f;
+        motion->angularAcceleration = -0.006283186f;
+        motion->velocity[0] = 0.0f;
+        motion->velocity[1] = speed * -2.0f;
+        motion->velocity[2] = 0.0f;
+        motion->velocity[3] = 0.0f;
+        motion->acceleration[0] = 0.0f;
+        motion->acceleration[1] = speed * 2.0f / 499.0f;
+        motion->acceleration[2] = 0.0f;
+        motion->acceleration[3] = 0.0f;
+        motion->rotation[0] = 0.0f;
+        motion->rotation[1] = effect_target_get_yaw(i);
+        motion->rotation[2] = 0.0f;
+        motion->rotation[3] = 0.0f;
+        motion->scale[0] = 1.0f;
+        motion->scale[1] = 1.0f;
+        motion->scale[2] = 1.0f;
+        motion->frames = 500;
+        motion->delay = 0;
 
         if (effect_target_can_jump(i) == 1) {
-            effect_target_set_org_mtx(i, p->matrix);
+            effect_target_set_org_mtx(i, motion->matrix);
             effect_target_set_shadow(i, 0);
             effect_target_play_foot_se(i, 0);
         }
     }
 
-    t = effect_task_alloc(tornado_targets_lift_task);
-    t->group = 1;
-    effect_task_enqueue(t);
-    base->motionTask = EE_PUT(t);
+    task = effect_task_alloc(tornado_targets_lift_task);
+    task->group = 1;
+    effect_task_enqueue(task);
+    work->motionTask = EE_PUT(task);
 }

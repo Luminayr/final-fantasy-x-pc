@@ -1,4 +1,8 @@
 /* tu_085 0x14d940-0x14f3e0: low; ~Atel (config/tu_map.tsv) */
+/* Life cycle of an event: loads the event file with its script, texts and sounds, then the music and the map, runs it
+ * every frame, and removes it again when the scene changes. The frame function also steps sprites, sound and rumble
+ * and checks for pause and soft reset. The file manages the movie that an event keeps in memory, and the event and
+ * movie fields of the save data. */
 #include "common.h"
 #include "ffx/atel_rumble.h"
 #include "ffx/atel_movie.h"
@@ -48,7 +52,7 @@ int AtelGetEventMode(void)
     return g_AtelEventMode;
 }
 
-void func_0014D9E8(void) {
+void AtelEventSetUpHookStub(void) {
 }
 
 void yiReset_thunk(void)
@@ -448,7 +452,7 @@ void Atel_CheckPause(void)
         ok = 0;
     }
     if (ok != 0 && g_AtelPauseFlag != 0) {
-        EE_PROTO(int (*)(s32), Sg_MenuSetReserve)(hdd | 0x41000000U);
+        Sg_MenuSetReserve(hdd | 0x41000000U);
         gs->f210.w |= 4;
         AtelClearPauseFlag();
         g_AtelPauseDelay = 12;
@@ -702,7 +706,7 @@ void AtelEventSetUp(int id)
 
     AtelPs2DebugString(g_AtelSetupMsgInitWork);
     AtelResetMsgWindowBanks();
-    func_0014D9E8();
+    AtelEventSetUpHookStub();
     AtelSetOverlayStatus(0);
     AtelClearPauseFlag();
     MsBattleExeClear();
@@ -931,17 +935,17 @@ void AtelInitActorBuffer(void)
 
 void AtelClearMenuOtakaraFlag(void)
 {
-    D_0058F933 = 0;
+    g_AtelMenuOtakaraFlag = 0;
 }
 
 void AtelSetMenuOtakaraFlag(void)
 {
-    D_0058F933 = 1;
+    g_AtelMenuOtakaraFlag = 1;
 }
 
 s8 AtelCheckMenuOtakaraFlag(void)
 {
-    return D_0058F933;
+    return g_AtelMenuOtakaraFlag;
 }
 
 int TkCdSizeKBCached(void)

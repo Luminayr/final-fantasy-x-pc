@@ -1,8 +1,7 @@
 #include "scene_objects.h"
+#include "ovl_resident.h"
 
-void Ch_DrawSetSituation(struct Chr *, int);
-
-void scene_actor_set_draw_situation(SceneActor *p, int a)
+void scene_actor_set_draw_situation(SceneActor *actor, int situation)
 {
-    Ch_DrawSetSituation(p->handle, a);
+    Ch_DrawSetSituation(actor->handle, situation);
 }

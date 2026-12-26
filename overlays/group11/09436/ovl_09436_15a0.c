@@ -1,75 +1,65 @@
-#include "vu0.h"
+/* Effect 09436 (Energy Rain): the way of the caster to the targets, three functions for the effect script. The first
+ * turns on the afterimage of the weapon. The second starts a particle at the caster and puts the caster under the
+ * control of the scene. The third moves the caster along a straight line, frame by frame; 8 frames before the end the
+ * motion of the vault begins. */
+#include "vector_ops.h"
 #include "p8_motion.h"
 #include "effect_script.h"
 #include "common.h"
+#include "scene.h"
+#include "ovl_resident.h"
 
-extern u8 D_01B09290[];
-extern P8Motion D_01B09338;
-extern const P8MotCmd D_01B00898[];
-extern u8 *D_01B09358;
+extern P8Motion g_caster_motion_seq;
+extern const P8MotCmd g_vault_motion_cmds[];
 
-void *effect_target_get_handle(int a0);
-int op_et_weapon_afterimage(void *a0, int a1, int a2, int a3, int a4, int a5, int a6);
-void *particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float f0);
-void effect_target_make_scale_rot_mtx(int a0, void *a1, void *a2);
-void effect_target_set_org_mtx(int a0, void *a1);
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+struct Chr;
 
 void energy_rain_afterimage_start(void)
 {
-    u8 *s0 = D_01B09358;
+    EnergyRainWork *work = g_scene_work;
 
-    *(int *)(s0 + 0x54BC) = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
+    work->afterimage = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
 }
 
 void energy_rain_dash_start(void)
 {
-    u8 *s0 = D_01B09358;
-    u8 *s1 = s0 + 0x850;
-    u8 *s2 = s0 + 0xF70;
-    u8 *s3;
+    EnergyRainWork *work = g_scene_work;
+    P8PObj *dash = &work->particles[7];
+    P8Vec *origin = &work->origin;
+    P8Mtx *matrix;
 
-    particle_mgr_start(D_01B09290, s1, 7, 0, 0, 0, 0.15f);
-    {
-        u8 *dst = s0 + 0x920;
-        MMI_COPY_VEC_A3(dst, s2);
-    }
-    s3 = s0 + 0xD10;
-    *(float *)(s1 + 0xC4) = *(float *)(s0 + 0x54A0);
-    *(float *)(s1 + 0xD4) -= 0.5f;
-    *(float *)(s0 + 0xF50) = 0.0f;
-    *(float *)(s0 + 0xF54) = *(float *)(s0 + 0x54A0);
-    *(float *)(s0 + 0xF58) = 0.0f;
-    *(float *)(s0 + 0xF5C) = 0.0f;
-    effect_target_make_scale_rot_mtx(-1, s3, s0 + 0xF50);
-    {
-        u8 *dst = s0 + 0xD40;
-        MMI_COPY_VEC_A3(dst, s2);
-    }
-    {
-        u8 *dst = s0 + 0xF60;
-        MMI_COPY_VEC_A3(dst, s2);
-    }
-    effect_target_set_org_mtx(-1, s3);
+    particle_mgr_start(&g_particle_mgr, dash, ENERGY_RAIN_PARTICLE_DASH, 0.15f, 0, 0, 0);
+    copy_vec(&work->particles[7].trans, origin);
+    matrix = &work->casterMatrix;
+    dash->rot.f[1] = work->yaw;
+    dash->trans.f[1] -= 0.5f;
+    work->casterRotation.f[0] = 0.0f;
+    work->casterRotation.f[1] = work->yaw;
+    work->casterRotation.f[2] = 0.0f;
+    work->casterRotation.f[3] = 0.0f;
+    effect_target_make_scale_rot_mtx(-1, matrix, &work->casterRotation);
+    copy_vec(&work->casterMatrix.r[3], origin);
+    copy_vec(&work->casterPosition, origin);
+    effect_target_set_org_mtx(-1, matrix);
 }
 
-void energy_rain_approach_step(EffectScript *a0)
+void energy_rain_approach_step(EffectScript *script)
 {
-    u8 *s0 = D_01B09358;
-    float t;
-    float omt;
+    EnergyRainWork *work = g_scene_work;
+    float left;
+    float done;
 
-    if (*(int *)(s0 + 0x54A8) > 0) {
-        *(int *)(s0 + 0x54A8) -= 1;
+    if (work->approachFrames > 0) {
+        work->approachFrames -= 1;
     }
-    t = (float)*(int *)(s0 + 0x54A8) / (float)*(int *)(s0 + 0x54AC);
-    omt = 1.0f - t;
-    *(float *)(s0 + 0xF60) = *(float *)(s0 + 0xF80) * omt + *(float *)(s0 + 0xF70) * t;
-    *(float *)(s0 + 0xF68) = *(float *)(s0 + 0xF88) * omt + *(float *)(s0 + 0xF78) * t;
-    if (*(int *)(s0 + 0x54A8) == 8) {
-        effect_motion_seq_init(-1, &D_01B09338, D_01B00898);
+    left = (float)work->approachFrames / (float)work->approachDuration;
+    done = 1.0f - left;
+    work->casterPosition.f[0] = work->approachEnd.f[0] * done + work->origin.f[0] * left;
+    work->casterPosition.f[2] = work->approachEnd.f[2] * done + work->origin.f[2] * left;
+    if (work->approachFrames == 8) {
+        effect_motion_seq_init(-1, &g_caster_motion_seq, g_vault_motion_cmds);
     }
-    if (*(int *)(s0 + 0x54A8) <= 0) {
-        a0->state = EFFECT_SCRIPT_RUNNING;
+    if (work->approachFrames <= 0) {
+        script->state = EFFECT_SCRIPT_RUNNING;
     }
 }

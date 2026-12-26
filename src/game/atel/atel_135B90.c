@@ -1,4 +1,8 @@
 /* tu_062 0x135b90-0x135e88: low; ~Atel (config/tu_map.tsv) */
+/* Callback queues of the Atel module: two queues with room for 15 named steps each. A step runs once per call until
+ * it returns nonzero, then the next one moves to the front. The end of a battle puts its steps for music, sounds, map
+ * and characters into queue 0, and equipment menus use it to refresh the equipment; AtelExecCtrlEvent and
+ * AtelExecMenuCtrl run it. */
 #include "common.h"
 #include "ffx/atel_expansion.h"
 #include "ffx/atel_chr_cmd.h"
@@ -31,7 +35,7 @@ void AtelRegistCallbackQue2(int i, AtelQueueCallback fn, char *name) {
         if (g_AtelCallbackQueues[i].entries[n].fn == 0) {
             g_AtelCallbackQueues[i].entries[n].fn = fn;
             g_AtelCallbackQueues[i].entries[n].state = 0;
-            func_002F0C10(g_AtelCallbackQueues[i].entries[n].name, name, ATEL_CALLBACK_NAME_BYTES - 1);
+            strncpy(g_AtelCallbackQueues[i].entries[n].name, name, ATEL_CALLBACK_NAME_BYTES - 1);
             g_AtelCallbackQueues[i].entries[n].name[ATEL_CALLBACK_NAME_BYTES - 1] = 0;
             g_AtelCallbackQueues[i].entries[n + 1].fn = 0;
             break;
@@ -55,7 +59,7 @@ s32 AtelExecCallbackQue(s32 i) {
             for (n = 0; n < ATEL_QUEUE_CAPACITY; n++) {
                 dst->fn = src->fn;
                 dst->state = src->state;
-                func_002F072C(dst->name, src->name);
+                strcpy(dst->name, src->name);
                 src++;
                 dst++;
             }
@@ -111,7 +115,7 @@ s32 AtelCountCallbackQue(s32 arg0) {
     return count;
 }
 
-void func_00135E28(s32 a)
+void AtelWalkCallbackQueStub(s32 a)
 {
     s32 remaining;
 

@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -66,9 +66,9 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
-extern EgoClass D_01B027B8;
+extern EgoClass g_ego_list_tag_class;
 
-void func_01B0BBB0(EgoListItm *);
+void ego_list_itm_init(EgoListItm *);
 
 void EgoTask_run(EgoTaskMsg *a)
 {
@@ -98,7 +98,7 @@ void EgoListTag_init(EePtr *a)
     EE_ARGUMENT(a);
     EgoTaskTag *obj;
 
-    EE_GET(EgoTaskTag *, (*a))->klass = EE_PUT(&D_01B027B8);
+    EE_GET(EgoTaskTag *, (*a))->klass = EE_PUT(&g_ego_list_tag_class);
     obj = EE_GET(EgoTaskTag *, *a);
-    func_01B0BBB0(&obj->ring);
+    ego_list_itm_init(&obj->ring);
 }

@@ -3,47 +3,51 @@
 #include "vu0.h"
 
 typedef struct {
-    u8 pad00[0x20];
-    float v20[4];
-    float v30[4];
-    float v40[4];
-    float f50;
-    float f54;
-    float f58;
-    float f5C;
-    float f60;
-    float f64;
-    float f68;
-    s32 w6C;
-} ObjB8B8;
+    float currentColor[4];
+    float targetColor[4];
+    float colorDelta[4];
+    float colorRate;
+    float colorPhase;
+    float scalarRate;
+    float scalarPhase;
+    float currentScalar;
+    float targetScalar;
+    float scalarDelta;
+    u32 flags;
+} ColorAndScalarChannels;
 
 typedef struct {
-    EePtr obj;
-    s32 flag;
-    float f08;
-    float f0C;
-} ArgsB8B8;
+    u8 pad00[0x20];
+    ColorAndScalarChannels channels;
+} ColorAndScalarTarget;
 
-void ego_color_scalar_fade_start(ArgsB8B8 *a)
+typedef struct {
+    EePtr object;
+    s32 mode;
+    float colorRate;
+    float scalarRate;
+} ColorAndScalarFade;
+
+void ego_color_scalar_fade_start(ColorAndScalarFade *a)
 {
     EE_ARGUMENT(a);
-    ObjB8B8 *o = EE_GET(ObjB8B8 *, a->obj);
+    ColorAndScalarTarget *o = EE_GET(void *, a->object);
 
-    o->f50 = a->f08;
-    o->f58 = a->f0C;
-    if (a->flag != 0) {
-        o->w6C = 1;
+    o->channels.colorRate = a->colorRate;
+    o->channels.scalarRate = a->scalarRate;
+    if (a->mode != 0) {
+        o->channels.flags = 1;
         return;
     }
 
-    o->w6C = 0;
+    o->channels.flags = 0;
     {
-        float *v40 = o->v40;
-        float *v30 = o->v30;
-        float *v20 = o->v20;
+        float *v40 = o->channels.colorDelta;
+        float *v30 = o->channels.targetColor;
+        float *v20 = o->channels.currentColor;
         vu0m_sub(v40, v30, v20, 4);
     }
 
-    o->f54 = o->f5C = 0.0f;
-    o->f68 = o->f64 - o->f60;
+    o->channels.colorPhase = o->channels.scalarPhase = 0.0f;
+    o->channels.scalarDelta = o->channels.targetScalar - o->channels.currentScalar;
 }

@@ -1,15 +1,16 @@
 #ifndef OVERLAYS_TYPES_ELEM3900_H
 #define OVERLAYS_TYPES_ELEM3900_H
 
-/* Uses the fixed-width types from common.h; included where the type was defined. */
+#include "ffx/particle_slot.h"
 
+/* Particle at a target of the reaper. */
 typedef struct {
-    int f00;
-    int f04;
-    int f08;
-    int f0C;
-    u8 f10[0x10];
-    u8 f20[0x80];
+    int chrId;
+    int damageStatus;           /* bit 0 of what MsGetDamageStatus gives; nothing reads it */
+    int framesLeft;             /* 35 at the start; 0: over */
+    int f0C;                    /* not used */
+    float position[4];          /* 0x10 */
+    Slot80 part;                /* 0x20 */
 } Elem3900;
 
 #endif

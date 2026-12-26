@@ -74,6 +74,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -89,7 +90,7 @@ int effect_list_push_back(P8List *, void *);
 
 extern void particle_obj_init(P8PObj *, int, int, P8PObjFn);
 
-P8PObj *particle_mgr_start(P8PppMgr *mgr, P8PObj *o, int idx, int delay, int trigger, P8PObjFn on_frame, float scale)
+P8PObj *particle_mgr_start(P8PppMgr *mgr, P8PObj *o, int idx, float scale, int delay, int trigger, P8PObjFn on_frame)
 {
     EE_ARGUMENT(mgr); EE_ARGUMENT(o); EE_ARGUMENT(on_frame);
 

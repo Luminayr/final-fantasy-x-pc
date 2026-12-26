@@ -1,56 +1,12 @@
-/* Battle-effect overlay 09345: byte-exact C helpers and callbacks. */
+/* Effect 09345 (All): two volleys at all targets, built from chained tasks of the resident RCEF library. The caster
+ * turns to the first target and fires two projectiles from bones 0x18 and 0x25, then turns to the last target and
+ * fires two more. They land near these two targets; every target takes its damage in two steps. This file starts the
+ * scene, the steps are in the other files. */
 #include "rcef_overlay.h"
-extern int D_01B00608[];
-extern u8 D_01B00610[0x38];
-extern u8 D_01B019C0[];
+extern int g_particle_prop_ops_tbl[];
+extern u8 g_particle_heap_mgr[0x38];
+extern u8 g_effect_oef2_packet[];
 void all_attack_init_targets_seq(W3Task *t);
-int rcef_ovl_init(int id)
-{
-    rcefMainInit(&D_00313CB0,id,D_01B019C0,0x01e80000,0x80000,(u8 *)EE_ADDR(0x01d80000),1,D_01B00608,(struct HeapMgr *)D_01B00610);
-    rcefMainCreateTask(&D_00313CB0,all_attack_init_targets_seq);
-    return 0;
-}
 
-int rcef_ovl_fini(void)
-{
-    rcefMainFini((W3ObjBig *)&D_00313CB0);
-    return 0;
-}
-
-int rcef_ovl_set_env(void)
-{
-    rcefMainSetEnv(&D_00313CB0);
-    return 0;
-}
-
-int rcef_ovl_set_env2(void)
-{
-    rcefMainSetEnv2(&D_00313CB0);
-    return 0;
-}
-
-int rcef_ovl_run_after(void)
-{
-    rcefMainProcRunAfter(&D_00313CB0);
-    return 0;
-}
-
-int func_01B01940(void)
-{
-    return 0;
-}
-
-int func_01B01948(void)
-{
-    return 0;
-}
-
-int func_01B01950(void)
-{
-    return 0;
-}
-
-int func_01B01958(void)
-{
-    return 0;
-}
+#define RCEF_FIRST_SEQ all_attack_init_targets_seq
+#include "rcef_ovl_api.inc.c"

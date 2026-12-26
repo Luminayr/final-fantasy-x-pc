@@ -4,13 +4,38 @@
 #include "ffx/shape_animation.h"
 #include "vu0.h"
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 struct Chr;
 
 struct Chr *effect_caster_weapon_get_handle(void);
 
-void effect_caster_weapon_get_pos(float *);
+void effect_caster_weapon_get_pos(void *);
 
 void effect_caster_weapon_hide(void);
+
+struct Chr;
 
 void effect_caster_weapon_show(void);
 
@@ -24,13 +49,13 @@ extern int Ch_SetHideEffect(struct Chr *, int);
 
 struct Vec4;
 
-int Ch_SetHideEffect(struct Chr *, int);
-
-void effect_caster_weapon_get_pos(float *arg0)
+void effect_caster_weapon_get_pos(void *out)
 {
-    EE_ARGUMENT(arg0);
-    Ch_ElemGetPos(effect_caster_weapon_get_handle(), 0, 0, (struct Vec4 *)arg0);
-    arg0[3] = 1.0f;
+    EE_ARGUMENT(out);
+    float *pos = out;
+
+    Ch_ElemGetPos(effect_caster_weapon_get_handle(), 0, 0, (struct Vec4 *)pos);
+    pos[3] = 1.0f;
 }
 
 void effect_caster_weapon_hide(void)

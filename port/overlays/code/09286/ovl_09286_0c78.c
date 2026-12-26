@@ -3,6 +3,43 @@
 #include "ffx/script_slot.h"
 #include "ffx/shape_animation.h"
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -10,6 +47,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -43,6 +92,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -66,14 +116,10 @@ typedef struct {
     float position[4];
     float velocity[3], angle;
     float scale;
-    float f34;
+    float zOffset;
     int life, colorDuration, colorFrame;
     ShapeColor startColor, endColor;
 } ShapeParticle;
-
-typedef struct {
-    float x, y, z, w;
-} Vec4;
 
 extern void sceVu0CopyVector(void *, void *);
 
@@ -81,57 +127,57 @@ extern float op_random(float);
 
 extern float frnd(void);
 
-struct Vec4;
+struct ShapeAnimation;
+
+void effect_task_free(P8Task *);
+
+int particle_mgr_free(void *, void *);
+
+EePtr *particle_mgr_get_shape_anim(void *, int);
+
+void shape_player_init(void *, void *);
+
+void *simple_particle_pool_alloc(void);
+
+void effect_get_caster_bone_pos_indexed(int, void *);
+
+float bezier_eval_quad(float, float, float, float);
 
 typedef struct {
-    Vec4 v00;
-    Vec4 v10;
-    float f20;
-    int w24;
-    int w28;
-} Ovl09286State_0c78;
+    P8Vec targetPos;
+    P8Vec startPos;
+    float progress;
+    int delay;
+    int casterId;
+} ThrownItemArc;
 
-extern Ovl09286State_0c78 g_ovl_state;
+extern ThrownItemArc g_thrown_item_arc;
 
-extern P8PObj g_ovl_ctx;
+extern P8PObj g_particles;
 
 extern u8 g_ovl_mgr[];
 
-extern void effect_get_caster_bone_pos_indexed(int, void *);
-
 extern void sceVu0InterVectorXYZ(void *, void *, void *, float);
 
-extern float bezier_eval_quad(float, float, float, float);
-
-extern void particle_mgr_free(void *, void *);
-
-extern void effect_task_free(void *);
-
-extern ShapeParticle *simple_particle_pool_alloc(void);
-
-extern EePtr *particle_mgr_get_shape_anim(void *, int);
-
-extern void shape_player_init(void *, void *);
-
-void thrown_item_arc_spark_task(void *arg0)
+void thrown_item_arc_spark_task(P8Task *arg0)
 {
     EE_ARGUMENT(arg0);
-    Ovl09286State_0c78 *st = &g_ovl_state;
+    ThrownItemArc *st = &g_thrown_item_arc;
     P8PObj *ctx;
     int i;
 
-    if (st->w24 > 0) {
-        if (--st->w24 > 0) {
+    if (st->delay > 0) {
+        if (--st->delay > 0) {
             return;
         }
-        effect_get_caster_bone_pos_indexed(st->w28, &st->v10);
+        effect_get_caster_bone_pos_indexed(st->casterId, st->startPos.f);
     }
 
-    ctx = &g_ovl_ctx;
-    sceVu0InterVectorXYZ(&ctx->trans.v.x, &st->v00, &st->v10, st->f20);
-    ctx->trans.v.y -= bezier_eval_quad(0.0f, 30.0f, 0.0f, st->f20);
-    st->f20 += 0.05f;
-    if (st->f20 >= 1.0f) {
+    ctx = &g_particles;
+    sceVu0InterVectorXYZ(&ctx->trans.v.x, st->targetPos.f, st->startPos.f, st->progress);
+    ctx->trans.v.y -= bezier_eval_quad(0.0f, 30.0f, 0.0f, st->progress);
+    st->progress += 0.05f;
+    if (st->progress >= 1.0f) {
         particle_mgr_free(g_ovl_mgr, ctx);
         effect_task_free(arg0);
     } else {
@@ -141,7 +187,7 @@ void thrown_item_arc_spark_task(void *arg0)
             if (p == 0) {
                 break;
             }
-            shape_player_init(p, EE_GET(void *, *particle_mgr_get_shape_anim(g_ovl_mgr, 0)));
+            shape_player_init(p, EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(g_ovl_mgr, 0)));
             sceVu0CopyVector(&p->position[0], &ctx->trans.v.x);
             p->position[0] += op_random(1.0f);
             p->position[1] += op_random(1.0f);

@@ -1,58 +1,31 @@
-#include "common.h"
+#include "scene.h"
+#include "ego_init.h"
 #include "ovl_resident.h"
-#include "externs.h"
 
-typedef struct {
-    u8 pad00[0x54];
-    s32 p54;
-} Sub28F8;
+extern EgoTaskTag g_task_tag;
 
-typedef struct {
-    u8 pad00[0x18];
-    Sub28F8 *sub;
-    int flag;
-} Obj28F8;
-
-typedef struct {
-    void *p00;
-    Obj28F8 *obj;
-} Arg28F8;
-
-extern void MsEffectEndMotion(s32, int);
-extern void EgoListItm_unlink(void **);
-
-void meteor_caster_motion_task(Arg28F8 *a)
+void meteor_caster_motion_task(EgoTaskCall *a)
 {
-    Obj28F8 *o = a->obj;
-    void *tmp;
+    MeteorCasterMotion *o = a->context;
 
-    if (o->flag != 0) {
+    if (o->done != 0) {
         return;
     }
-    if (MsEffectCheckMotion(o->sub->p54) != 0) {
-        Sub28F8 *sub;
-        MsEffectSetMotion(o->sub->p54, 0xB3);
-        sub = o->sub;
-        MsEffectEndMotion(sub->p54, 6);
-        tmp = a->p00;
-        EgoListItm_unlink(&tmp);
+    if (MsEffectCheckMotion(o->chr->id) != 0) {
+        EgoChr *sub;
+        MsEffectSetMotion(o->chr->id, 0xB3);
+        sub = o->chr;
+        MsEffectEndMotion(sub->id, 6);
+        ego_task_unlink(a->task);
     }
 }
 
-void meteor_caster_motion_start(Obj28F8 *o, Sub28F8 *sub)
+void meteor_caster_motion_start(MeteorCasterMotion *o, EgoChr *sub)
 {
-    void *args[3];
+    ego_task_init(&o->task, meteor_caster_motion_task, o);
+    ego_task_push_back(&g_task_tag, &o->task);
 
-    args[0] = o;
-    args[1] = (void *)meteor_caster_motion_task;
-    args[2] = o;
-    EgoTask_init(args);
-
-    args[0] = D_01B00C20;
-    args[1] = o;
-    EgoTaskTag_push_back(args);
-
-    o->sub = sub;
-    MsEffectSetMotion(sub->p54, 0xB2);
-    o->flag = 0;
+    o->chr = sub;
+    MsEffectSetMotion(sub->id, 0xB2);
+    o->done = 0;
 }

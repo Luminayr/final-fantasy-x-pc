@@ -1,19 +1,28 @@
 #ifndef OVL_09521_EXTERNS_H
 #define OVL_09521_EXTERNS_H
 
+#include "animated_particle.h"
+#include "p8_api.h"
+#include "timed_effect.h"
+
 /* Shared extern declarations for overlay container 09521. */
-extern int D_01B004F0;
-extern void *D_01B004F8;
-extern void *D_01B004FC;
-extern int D_01B00504;
-extern void *D_01B009C0;
+extern int g_motion_ready;
+extern void *g_ppp_packet_buf;
+extern void *g_anim_particle_packet_buf;
+extern int g_effect_id;
+extern void *g_splash_shape_anim; /* DEBT(TYPE): ShapeAnimation; with that type besaid_splash_effect_init is 12 instructions off */
+extern ShapeDrawWork g_shape_draw_work;
+extern AnimatedParticlePool g_splash_particle_pools[2];
 struct Chr;
-extern struct Chr *D_01B181E0;
-extern int D_01B181E8;
-extern unsigned char D_01B181F0[];
-extern unsigned char D_01B18300[];
-extern unsigned char D_01B18410[];
-extern unsigned char D_01B18520[];
-extern unsigned char D_01B18630[];
+extern struct Chr *g_tidus_chr;
+extern int g_effect_frame;
+extern TtRing g_s1_tt_scene;
+extern TtRing g_s2_tt_scene;
+extern TtRing g_s3_tt_scene;
+extern TtRing g_s4_tt_scene;
+extern TtRing g_s5_tt_scene;
+
+extern void besaid_splash_spawn_droplet(AnimatedParticlePool *, ShapeAnimation *, float *);
+extern void besaid_splash_spawn_ball_spray(AnimatedParticlePool *, ShapeAnimation *, struct Vec4 *);
 
 #endif /* OVL_09521_EXTERNS_H */

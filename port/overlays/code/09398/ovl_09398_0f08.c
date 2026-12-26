@@ -4,6 +4,25 @@
 #include "ffx/shape_animation.h"
 #include "vu0.h"
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -12,6 +31,18 @@ typedef union P8Vec {
     } v;
 } P8Vec;
 
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -19,11 +50,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -77,32 +104,28 @@ typedef struct {
 
 extern float op_random(float);
 
-struct Vec4;
+struct ShapeAnimation;
 
-typedef struct {
-    float x, y, z, w;
-} __attribute__((aligned(16))) Vec4;
+EePtr *particle_mgr_get_shape_anim(void *, int);
 
-extern u8 D_01B06490[];
+void shape_player_init(void *, void *);
 
-extern void effect_target_get_pos(int, Vec4 *, int);
+void *animated_particle_pool_alloc(void);
 
-extern EePtr *particle_mgr_get_shape_anim(void *, int);
+void effect_target_get_pos(int, void *, int);
 
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
+extern u8 g_particle_mgr[];
 
 void bulldoze_path_dust_cb(P8CharacterPath *path)
 {
     EE_ARGUMENT(path);
-    Vec4 v0;
+    P8Vec v0;
     AnimatedParticleSlot *p;
 
     effect_target_get_pos(-1, &v0, 0);
     p = animated_particle_pool_alloc();
     if (p != 0) {
-        shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(D_01B06490, 0)));
+        shape_player_init(&p->animation, EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(g_particle_mgr, 0)));
         vu0m_copy(&p->pos, &v0);
         {
             float r = op_random(2.0f);
@@ -132,7 +155,7 @@ void bulldoze_path_dust_cb(P8CharacterPath *path)
         p->endColor.rgba[3] = 0;
         p = animated_particle_pool_alloc();
         if (p != 0) {
-            shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(D_01B06490, 1)));
+            shape_player_init(&p->animation, EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(g_particle_mgr, 1)));
             vu0m_copy(&p->pos, &v0);
             p->pos[0] += op_random(2.0f);
             p->pos[1] -= 2.0f;

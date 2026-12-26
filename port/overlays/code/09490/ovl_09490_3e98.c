@@ -32,7 +32,7 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-extern int func_002EFD78(void);
+extern int rand(void);
 
 static inline void ResetSeededTrail(SeededTrail *trail)
 {
@@ -44,16 +44,16 @@ static inline void ResetSeededTrail(SeededTrail *trail)
     trail->startColor.packed = 0x80808080;
     trail->startScale = 1.0f;
     trail->endScale = 1.0f;
-    trail->seed = (u16)func_002EFD78();
+    trail->seed = (u16)rand();
     sample = (u8 *)trail + sizeof(*trail) - 1;
     for (i = sizeof(trail->valid) - 1; i >= 0; i--) {
         *sample-- = 0;
     }
 }
 
-void seeded_trail_init(SeededTrail *, ShapeAnimation *);
+void shape_player_init(void *, void *);
 
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
+void seeded_trail_init(SeededTrail *, ShapeAnimation *);
 
 void seeded_trail_init(SeededTrail *trail, ShapeAnimation *data)
 {

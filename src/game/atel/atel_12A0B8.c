@@ -1,5 +1,8 @@
 /* tu_049 0x12a0b8-0x12af80: low; unk_12A0B8 (config/tu_map.tsv) */
-/* Field-script opcode handlers (module name unknown; no source-file string found). See ffx/w1.h. */
+/* Atel script functions of table 0, which the script interpreter calls by opcode. The first half sets the size of a
+ * message window, opens and closes it, and waits for the text or for the choice of the player; the text itself is
+ * drawn by the TO message windows. The rest sets frame limits for moves and turns, lengthens line triggers, tells on
+ * which side of a line an actor is, and returns the map entrance and the last map jumps. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_misc_ext.h"
@@ -45,18 +48,12 @@ extern void TOSetMessageWindowPositionRect(int, int, int, int, int, int);
 extern void TOSetSelectMessageWindow(int, int, int, int);
 
 int Native_006a_MsgOpen(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
-    Actor *c_a0 = a;
-    ScriptCtx *c_a1 = ctx;
-    int flags;
-    int id;
-    AtelMessageWindow *e;
-    int has40;
+    int flags = AtelPopStackInteger(a, ctx);
+    int id = AtelPopStackInteger(a, ctx);
+    AtelMessageWindow *e = AtelGetMesWinWork(id);
+    int hasInput;
     u32 w;
     int al, b, r, g;
-
-    flags = AtelPopStackInteger(c_a0, c_a1);
-    id = AtelPopStackInteger(a, ctx);
-    e = AtelGetMesWinWork(id);
 
     e->status = 1;
     flags = AtelSetUpMesWin(e, flags);
@@ -67,11 +64,11 @@ int Native_006a_MsgOpen(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     g = e->col.c[1];
     r = w & 0xFF;
     al = w >> 24;
-    has40 = flags & 0x40;
     TOInitMessageWindow(id);
     TOSetWindowRGBA(id, b, g, r, al);
     TOSetMessageWindowType(id, e->mode, e->messageType | e->extraTypeFlags);
-    if (has40) {
+    hasInput = flags & 0x40;
+    if (hasInput) {
         TOSetInputValueMessageWindow(id, e->initialDigit, e->cancelDigit, e->initialValue);
     }
     EE_PROTO(void (*)(int, u8 *, u8 *), TOSetMessageAuto)(id, e->message, e->alternateMessage);
@@ -82,7 +79,7 @@ int Native_006a_MsgOpen(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     }
     TOSetMessageWindowPriority(id, id);
     TOSetMessageWindowFocus(id);
-    if (!has40 && (flags & 2)) {
+    if (!hasInput && (flags & 2)) {
         TOSetSelectMessageWindow(id, e->initialChoice, e->cancelChoice, e->requiredChoices);
     }
     TOOpenMessageWindow(id);
@@ -110,12 +107,12 @@ int Native_01e9_MsgCloseWait_Poll(Actor *a, AtelOpState *op) {
     int ret = 0;
 
     if (op->args.v1 == 0) {
-        ret = 5;
+        ret = ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
     } else {
         switch (kind) {
         case 0:
         case 4:
-            ret = 5;
+            ret = ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
             break;
         case 3:
             ret = 0;
@@ -167,14 +164,14 @@ int Native_007d_MsgSelect_Poll(Actor *a, AtelOpState *op)
                 h = *p;
             }
             op->message.selection = h;
-            r = 1;
+            r = ATEL_POLL_DONE;
         }
         break;
     case 0:
     case 3:
     case 4:
         op->message.selection = h;
-        r = 1;
+        r = ATEL_POLL_DONE;
         break;
     }
     return r;
@@ -227,7 +224,7 @@ int Native_0084_MsgWaitEx_Poll(Actor *a, AtelOpState *op)
         break;
     case 0:
     case 4:
-        r = 1;
+        r = ATEL_POLL_DONE;
         break;
     }
     return r;
@@ -334,7 +331,7 @@ int Native_007f_SetTriggerMode(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int type = a->hdr->type;
 
     if (type == 2 || type == 3 || type == 5 || type == 6) {
-        a->flags34.b.f13 = v;
+        a->flags34.b.triggerMode = v;
         return 1;
     }
     return 0;

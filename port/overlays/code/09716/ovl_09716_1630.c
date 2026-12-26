@@ -2,6 +2,43 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -10,42 +47,17 @@ typedef union P8Vec {
     } v;
 } P8Vec;
 
-typedef struct P8PObj P8PObj;
+typedef struct HeapCfg P8PppCfg;
 
-typedef void (*P8PObjFn)(P8PObj *);
-
-struct P8PObj {
-    u8 pad00[0x1E];
-    u16 enabled;
-    u8 pad20[0x20];
-    P8Vec position;
-    int rotation[4];
-    P8Vec scale;
-    s16 channels[4];
-    u8 pad78[8];
-    union {
-        P8Vec mtx[4];
-        float matrix[4][4];
-    } basis;
-    P8Vec rot;
-    P8Vec trans;
-    P8Vec offset;
-    P8Vec color;
-    EePtr on_frame;
-    EePtr on_tick;
-    EePtr slotCallbacks;
-    EePtr partCallbacks;
-    EePtr attachment;
-    int delay;
-    int frame;
-    int trigger;
-    union {
-        int chr;
-        int countdown;
-    } param;
-    u16 flags;
-    u8 mode;
-};
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct {
     int cmd, arg;
@@ -54,11 +66,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -72,22 +80,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -104,78 +99,96 @@ struct EffectScript {
     u8 call_sp;
 };
 
-extern int D_01B07E00;
-
-extern unsigned char D_01B07E08[];
-
-extern void effect_task_free(void *);
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
 
 typedef struct {
     u8 pad000[0x260];
-    int w260;
-    float f264;
-    int w268;
-    int w26C;
-    u8 sub270[0x340];
+    P8Vec rotation;
+    P8Vec position;
+    ColorTrack flash;
+    u8 pad320[0x290];
     int w5B0;
-    u8 pad5B4[0x1C];
-    int w5D0;
-} Obj9716;
+    float shellScroll;
+    int shellInFrames;
+    int shellInDuration;
+    int shellOutFrames;
+    int shellOutDuration;
+    int hsvFrames;
+    u8 pad5CC[4];
+    int finished;
+} BossHsvDeathWork;
 
-extern EePtr D_01B07E4C;
+extern EePtr g_scene_work;
 
-extern EffectScript D_01B07E50;
+extern P8PppMgr g_particle_mgr;
 
-extern P8Motion D_01B07EB0;
+struct ShapeAnimation;
 
-extern int D_01B07EC4;
+struct EffectScript;
 
-extern EePtr D_01B07ED0;
+void effect_task_free(P8Task *);
 
-extern int effect_script_run(EffectScript *);
+int particle_mgr_update(void *, void *);
 
-extern int effect_motion_seq_update(P8Motion *);
+void effect_target_get_pos(int, void *, int);
 
-extern int particle_mgr_update(void *, void *);
+float effect_target_get_yaw(int);
 
-extern void boss_hsv_death_cleanup(void);
+int effect_motion_seq_update(void *);
+
+s32 effect_script_run(struct EffectScript *);
+
+extern int g_effect_id;
 
 extern void MsEffectTerminate(int);
 
-extern float effect_target_get_yaw(int);
+extern EePtr g_ppp_packet_buf;
 
-extern void effect_target_get_pos(int, void *, int);
+extern EffectScript g_scene_script;
 
-void boss_hsv_death_script_task(void *a0)
+extern P8Motion g_caster_motion_seq;
+
+extern int g_caster_motion_seq_done;
+
+extern void boss_hsv_death_cleanup(void);
+
+void boss_hsv_death_script_task(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    Obj9716 *s1 = EE_GET(Obj9716 *, D_01B07ED0);
-    int s0 = effect_script_run(&D_01B07E50);
-    effect_motion_seq_update(&D_01B07EB0);
-    if (s0 == 1) {
-        s1->w5D0 = 1;
-        effect_task_free(a0);
+    EE_ARGUMENT(task);
+    BossHsvDeathWork *work = EE_GET(BossHsvDeathWork *, g_scene_work);
+    int finished = effect_script_run(&g_scene_script);
+    effect_motion_seq_update(&g_caster_motion_seq);
+    if (finished == 1) {
+        work->finished = 1;
+        effect_task_free(task);
     }
 }
 
-void boss_hsv_death_particles_task(void)
+void boss_hsv_death_particles_task(P8Task *task)
 {
-    Obj9716 *s0 = EE_GET(Obj9716 *, D_01B07ED0);
-    if (particle_mgr_update(D_01B07E08, EE_GET(void *, D_01B07E4C)) == 1 && s0->w5D0 == 1) {
+    EE_ARGUMENT(task);
+    BossHsvDeathWork *work = EE_GET(BossHsvDeathWork *, g_scene_work);
+    if (particle_mgr_update(&g_particle_mgr, EE_GET(u8 *, g_ppp_packet_buf)) == 1 && work->finished == 1) {
         boss_hsv_death_cleanup();
-        MsEffectTerminate(D_01B07E00);
+        MsEffectTerminate(g_effect_id);
     }
 }
 
 void boss_hsv_death_work_init(void)
 {
-    Obj9716 *s0 = EE_GET(Obj9716 *, D_01B07ED0);
-    s0->w260 = 0;
-    s0->f264 = effect_target_get_yaw(-1);
-    s0->w268 = 0;
-    s0->w26C = 0;
-    effect_target_get_pos(-1, s0->sub270, 3);
-    s0->w5B0 = 0;
-    s0->w5D0 = 0;
-    D_01B07EC4 = 1;
+    BossHsvDeathWork *work = EE_GET(BossHsvDeathWork *, g_scene_work);
+    work->rotation.v.x = 0.0f;
+    work->rotation.v.y = effect_target_get_yaw(-1);
+    work->rotation.v.z = 0.0f;
+    work->rotation.v.w = 0.0f;
+    effect_target_get_pos(-1, &work->position, 3);
+    work->w5B0 = 0;
+    work->finished = 0;
+    g_caster_motion_seq_done = 1;
 }

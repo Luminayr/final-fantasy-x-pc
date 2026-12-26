@@ -22,6 +22,52 @@ struct P8Task {
     u8 group;
 };
 
+typedef union P8Vec {
+    u_long128 q;
+    float f[4];
+    struct {
+        float x, y, z, w;
+    } v;
+} P8Vec;
+
+typedef struct P8PObj P8PObj;
+
+typedef void (*P8PObjFn)(P8PObj *);
+
+struct P8PObj {
+    u8 pad00[0x1E];
+    u16 enabled;
+    u8 pad20[0x20];
+    P8Vec position;
+    int rotation[4];
+    P8Vec scale;
+    s16 channels[4];
+    u8 pad78[8];
+    union {
+        P8Vec mtx[4];
+        float matrix[4][4];
+    } basis;
+    P8Vec rot;
+    P8Vec trans;
+    P8Vec offset;
+    P8Vec color;
+    EePtr on_frame;
+    EePtr on_tick;
+    EePtr slotCallbacks;
+    EePtr partCallbacks;
+    EePtr attachment;
+    int delay;
+    int frame;
+    int trigger;
+    union {
+        int chr;
+        int countdown;
+        int index;
+    } param;
+    u16 flags;
+    u8 mode;
+};
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -29,11 +75,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -58,97 +100,91 @@ typedef struct {
     float position[4];
     float velocity[3], angle;
     float scale;
-    float f34;
+    float zOffset;
     int life, colorDuration, colorFrame;
     ShapeColor startColor, endColor;
 } ShapeParticle;
+
+struct Oef2Hdr;
 
 extern float op_random(float);
 
 extern float op_random_p(float);
 
-extern int func_002EFD78(void);
-
-struct Oef2Hdr;
+extern int rand(void);
 
 extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
 
-extern int D_01B08188;
+extern int g_dissolve_started;
 
-extern int D_01B0818C;
+extern int g_dissolve_final_growth;
 
 struct Oef2Hdr;
 
-extern struct Oef2Hdr D_01B0D520;
+extern struct Oef2Hdr g_effect_oef2_data;
 
-typedef struct Ovl09293Sub {
-    u8 pad00[0x14];
-    s16 h14;
-    s16 h16;
-} Ovl09293Sub;
+void effect_task_free(P8Task *);
 
-typedef struct Ovl09293Node {
-    u_long128 q00;
-    u8 pad10[0x10];
-    float f20;
-    float f24;
-    int w28;
-    int w2C;
-    int w30;
-    u8 pad34[0xC];
-} Ovl09293Node;
-
-extern u_long128 D_01B00690[];
-
-extern void effect_task_terminate_after_delay(P8Task *);
-
-extern P8Motion D_01B074D8;
-
-extern Ovl09293Node D_01B07E80[];
-
-extern EePtr D_01B08180;
-
-extern u8 D_01B08190[];
-
-extern EePtr D_01B081D4;
-
-void mesh_draw_influence_spheres(void *, void *, void *, void *, void *, void *, int);
-
-void *effect_target_get_handle(int);
-
-void effect_target_get_bone_pos(int, int, float *, float *);
-
-void effect_target_get_root_mtx(int, void *);
-
-void effect_target_get_bone_mtx_unscaled(int, int, void *);
-
-void func_01B03488(int, int);
-
-void effect_target_set_draw_en_effect(int, int);
-
-void effect_target_get_root_light_mtx(int, void *);
-
-void effect_get_light_color_mtx(void *);
-
-void effect_target_set_texture_base(int, int, int);
-
-extern int effect_motion_seq_update(P8Motion *);
-
-void effect_task_free(void *);
+void effect_task_terminate_after_delay(P8Task *);
 
 int particle_mgr_update(void *, void *);
 
+void shape_player_init(void *, void *);
+
+void *simple_particle_pool_alloc(void);
+
+void *effect_target_get_handle(int);
+
+void effect_target_get_bone_pos(int, int, void *, void *);
+
+void effect_target_get_bone_mtx_unscaled(int, int, void *);
+
+void effect_target_get_root_mtx(int, void *);
+
+void effect_target_get_root_light_mtx(int, void *);
+
+void effect_target_set_visible(int, int);
+
+void effect_target_set_draw_en_effect(int, int);
+
+void effect_target_set_texture_base(int, int, int);
+
+int effect_motion_seq_update(void *);
+
+void effect_get_light_color_mtx(void *);
+
 float bezier_eval_quad(float, float, float, float);
 
-void shape_player_init(ShapeParticle *, void *);
+void mesh_draw_influence_spheres(void *, void *, void *, void *, void *, void *, int);
 
-ShapeParticle *simple_particle_pool_alloc(void);
+typedef struct DissolveSphere {
+    u_long128 pos;
+    u8 pad10[0x10];
+    float radius;
+    float maxRadius;
+    int timer;
+    int duration;
+    int phase;
+    u8 pad34[0xC];
+} DissolveSphere;
+
+extern u_long128 g_dissolve_sphere_centers[];
+
+extern P8Motion g_caster_motion_seq;
+
+extern DissolveSphere g_dissolve_spheres[];
+
+extern EePtr g_caster_mdc;
+
+extern u8 g_particle_mgr[];
+
+extern EePtr g_ppp_packet_buf;
 
 int death_aura_draw_update(void);
 
 int death_aura_nodes_step(void);
 
-void death_aura_start_fade_out_cb(void);
+void death_aura_start_fade_out_cb(P8PObj *);
 
 void death_effect_update_task(P8Task *a0)
 {
@@ -157,42 +193,36 @@ void death_effect_update_task(P8Task *a0)
     int s1;
     int v1;
 
-    s0 = effect_motion_seq_update(&D_01B074D8);
+    s0 = effect_motion_seq_update(&g_caster_motion_seq);
     s1 = death_aura_draw_update();
-    v1 = particle_mgr_update(D_01B08190, EE_GET(void *, D_01B081D4));
+    v1 = particle_mgr_update(g_particle_mgr, EE_GET(void *, g_ppp_packet_buf));
     if (v1 == 1 && s0 == 1 && s1 == 1) {
         effect_target_set_draw_en_effect(-1, 0);
         effect_target_set_texture_base(-1, -1, -1);
-        func_01B03488(-1, 0);
+        effect_target_set_visible(-1, 0);
         a0->arg.value = 3;
         EE_GET(P8Task *, a0->top)->fn = EE_PUT(effect_task_terminate_after_delay);
     }
 }
 
-void death_blade_spark_emitter_task(Ovl09293Sub *a0)
+void death_blade_spark_emitter_task(P8Task *a0)
 {
     EE_ARGUMENT(a0);
     float pos[4];
     ShapeParticle *p;
     int i;
 
-    if (a0->h14 != 0) {
-        a0->h14--;
+    if (a0->arg.half[0] != 0) {
+        a0->arg.half[0]--;
         return;
     }
-    {
-        int v = (u16)a0->h16 - 1;
-        int t = v << 16;
-
-        a0->h16 = v;
-        if (t == 0) {
-            effect_task_free(a0);
-            return;
-        }
+    if (--a0->arg.half[1] == 0) {
+        effect_task_free(a0);
+        return;
     }
     p = simple_particle_pool_alloc();
     if (p != 0) {
-        shape_player_init(p, op_oef2_a_get(&D_01B0D520, 9, 0));
+        shape_player_init(p, op_oef2_a_get(&g_effect_oef2_data, 9, 0));
         pos[0] = 1200.0f;
         pos[1] = 0.0f;
         pos[2] = 0.0f;
@@ -215,7 +245,7 @@ void death_blade_spark_emitter_task(Ovl09293Sub *a0)
                     break;
                 }
                 i++;
-                shape_player_init(p, op_oef2_a_get(&D_01B0D520, 9, 1));
+                shape_player_init(p, op_oef2_a_get(&g_effect_oef2_data, 9, 1));
                 pos[0] = 1200.0f;
                 pos[1] = op_random(500.0f);
                 pos[2] = op_random(500.0f);
@@ -234,7 +264,7 @@ void death_blade_spark_emitter_task(Ovl09293Sub *a0)
     }
 }
 
-void death_sync_par_to_bone45_cb(u8 *a0)
+void death_sync_par_to_bone45_cb(P8PObj *a0)
 {
     EE_ARGUMENT(a0);
     float pos[4];
@@ -243,36 +273,38 @@ void death_sync_par_to_bone45_cb(u8 *a0)
     pos[1] = 0.0f;
     pos[2] = 0.0f;
     pos[3] = 1.0f;
-    effect_target_get_bone_pos(-1, 0x45, pos, (float *)(a0 + 0xD0));
-    effect_target_get_bone_mtx_unscaled(-1, 0x45, a0 + 0x80);
-    a0[0x126] = 2;
+    effect_target_get_bone_pos(-1, 0x45, pos, a0->trans.f);
+    effect_target_get_bone_mtx_unscaled(-1, 0x45, a0->basis.mtx);
+    a0->mode = 2;
 }
 
-void death_aura_activate_cb(u8 *a0)
+void death_aura_activate_cb(P8PObj *a0)
 {
     EE_ARGUMENT(a0);
-    D_01B08188 = 1;
-    *(EePtr *)(a0 + 0x100) = EE_PUT(death_aura_start_fade_out_cb);
-    *(int *)(a0 + 0x11C) = 0x50;
+    g_dissolve_started = 1;
+    a0->on_frame = EE_PUT(death_aura_start_fade_out_cb);
+    a0->trigger = 0x50;
 }
 
-void death_aura_start_fade_out_cb(void)
+void death_aura_start_fade_out_cb(P8PObj *a0)
 {
-    D_01B0818C = 1;
+    EE_ARGUMENT(a0);
+    (void)a0;
+    g_dissolve_final_growth = 1;
 }
 
 void death_aura_nodes_init(void)
 {
     int i;
-    Ovl09293Node *d = D_01B07E80;
-    u_long128 *s = D_01B00690;
+    DissolveSphere *d = g_dissolve_spheres;
+    u_long128 *s = g_dissolve_sphere_centers;
 
     for (i = 0; i < 6; i++) {
-        vu0m_copy(&d->q00, s);
-        d->w28 = 1;
+        vu0m_copy(&d->pos, s);
+        d->timer = 1;
         s++;
-        d->f20 = 0.0f;
-        d->w30 = 0;
+        d->radius = 0.0f;
+        d->phase = 0;
         d++;
     }
 }
@@ -282,7 +314,7 @@ void death_target_apply_tex_and_mdc(void)
     void *s0 = effect_target_get_handle(-1);
 
     effect_target_set_texture_base(-1, 0x3C00, 0x2EE0);
-    op_mdc_all_make_delhide(EE_GET(u8 *, D_01B08180), s0, 1, 0);
+    op_mdc_all_make_delhide(EE_GET(u8 *, g_caster_mdc), s0, 1, 0);
 }
 
 int death_aura_draw_update(void)
@@ -296,36 +328,36 @@ int death_aura_draw_update(void)
     effect_target_get_root_mtx(-1, m0);
     effect_target_get_root_light_mtx(-1, m1);
     effect_get_light_color_mtx(m2);
-    mesh_draw_influence_spheres(effect_target_get_handle(-1), EE_GET(u8 *, D_01B08180), m0, m1, m2, D_01B07E80, 6);
+    mesh_draw_influence_spheres(effect_target_get_handle(-1), EE_GET(u8 *, g_caster_mdc), m0, m1, m2, g_dissolve_spheres, 6);
     return ret;
 }
 
 int death_aura_nodes_step(void)
 {
-    Ovl09293Node *p;
+    DissolveSphere *p;
     int i;
     int ret;
 
-    if (D_01B08188 == 0) {
+    if (g_dissolve_started == 0) {
         return 0;
     }
     ret = 1;
-    p = D_01B07E80;
+    p = g_dissolve_spheres;
     for (i = 0; i < 6; i++, p++) {
-        if (p->w30 == 0) {
-            if (--p->w28 == 0) {
-                p->f24 = op_random_p(20.0f) + 20.0f;
-                p->w28 = p->w2C = func_002EFD78() % 21 + 20;
-                if (D_01B0818C == 1) {
-                    p->w30 = 1;
+        if (p->phase == 0) {
+            if (--p->timer == 0) {
+                p->maxRadius = op_random_p(20.0f) + 20.0f;
+                p->timer = p->duration = rand() % 21 + 20;
+                if (g_dissolve_final_growth == 1) {
+                    p->phase = 1;
                 }
             }
-            p->f20 = bezier_eval_quad(0.0f, p->f24, 0.0f, (float)p->w28 / (float)p->w2C);
+            p->radius = bezier_eval_quad(0.0f, p->maxRadius, 0.0f, (float)p->timer / (float)p->duration);
             ret = 0;
         } else {
-            p->f20 += 0.75f;
-            if (p->f20 > 100.0f) {
-                p->f20 = 100.0f;
+            p->radius += 0.75f;
+            if (p->radius > 100.0f) {
+                p->radius = 100.0f;
             } else {
                 ret = 0;
             }

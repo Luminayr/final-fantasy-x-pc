@@ -46,11 +46,6 @@ typedef struct {
     s32 frames, ticks, pairIndex;
 } OrbitWork;
 
-typedef struct {
-    EgoTask *self;
-    OrbitWork *work;
-} OrbitTask;
-
 typedef union {
     void *p;
     s32 i;
@@ -59,10 +54,10 @@ typedef union {
     u8 b[4];
 } Word;
 
-extern OrbitNode D_01B04BF0;
-extern OrbitWork D_01B04EB0;
+extern OrbitNode g_orbit_circle;
+extern OrbitWork g_orbit_streams_work;
 
-void aerospark_orbit_streams_task(OrbitTask *task);
+void aerospark_orbit_streams_task(EgoTaskCall *task);
 void aerospark_orbit_streams_start(OrbitWork *work, const float *end, const float *start);
 void EgoCirPos_init(AttachFollower *);
 void EgoCirLine_init(OrbitInitCommand *command);

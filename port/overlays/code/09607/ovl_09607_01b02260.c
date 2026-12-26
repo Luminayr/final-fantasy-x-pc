@@ -33,7 +33,7 @@ struct ParticleModel {
     u8 mode, pad127[9];
 };
 
-extern void effect_target_get_bone_pos(int, int, void *, void *);
+void effect_target_get_bone_pos(int, int, void *, void *);
 
 void particle_model_track_caster_bone(ParticleModel *model)
 {

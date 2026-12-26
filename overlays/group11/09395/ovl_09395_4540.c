@@ -1,7 +1,7 @@
 #include "animated_particle.h"
 #include "vu0_overlay.h"
 
-void anim_particle_pool_set_forces(AnimatedParticlePool *pool, float *matrix, float gravity, float drag)
+void anim_particle_pool_set_forces(AnimatedParticlePool *pool, float gravity, float drag, float *matrix)
 {
     float *destination = pool->matrix;
 

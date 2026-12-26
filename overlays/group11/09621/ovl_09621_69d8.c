@@ -1,106 +1,61 @@
-#include "common.h"
-
-#include "ovl_msg_types.h"
+#include "jecht_shot.h"
 #include "ovl_resident.h"
-#include "externs.h"
+#include "ffx/oef2.h"
+
 extern int op_oef2_tex_clut_cue_check(s32);
 
-extern u8 D_01B00940[];
+/* Task of the energy: it gathers, then bursts. */
+void jecht_shot_impact_burst_task(EgoTaskCall *call)
+{
+    ImpactBurst *burst = call->context;
 
-typedef struct {
-    void *p00;
-    u8 *p04;
-} Ctx69D8;
-
-void jecht_shot_impact_burst_task(Ctx69D8 *a0) {
-    union {
-        Args6 p;
-        struct {
-            u8 pad[0x10];
-            Args6 q;
-        } u;
-    } arg;
-    void *tmp;
-    u8 *s = a0->p04;
-
-retry:
-    switch (*(u32 *)(s + 0x1C)) {
-        case 0:
-            *(s32 *)(s + 0x18) = 0xB0;
-            (*(u32 *)(s + 0x1C))++;
-            /* fallthrough */
-        case 1:
-            if (*(s32 *)(s + 0x18) <= 0) {
-                (*(u32 *)(s + 0x1C))++;
-            }
-            break;
-        case 2:
-            *(float *)(s + 0x4C) *= 0.5f;
-            if (*(float *)(s + 0x4C) <= 1.0f) {
-                *(u32 *)(s + 0x1C) = 10;
-            }
-            break;
-        case 10:
-            op_oef2_tex_clut_cue_multi(D_01B0070C, 11, 20, 2);
-            {
-                u32 st = *(u32 *)(s + 0x1C);
-                *(u32 *)(s + 0x1C) = st + 1;
-            }
-            /* fallthrough */
-        case 11:
-            if (op_oef2_tex_clut_cue_check(2) == 0) {
-                u8 *s1 = s + 0x50;
-                u8 *s2 = s + 0x1D0;
-                arg.p.a = s1;
-                arg.p.b = D_01B00BB0;
-                func_01B10B58(&arg.p);
-
-                {
-                    float f1 = 1.0f;
-                    Args6 *q = &arg.u.q;
-                    float f0 = 15.75f;
-                    {
-                        void *e = D_01B00940;
-                        void *c = *(void **)(s + 0x1AC);
-                        void *d = *(void **)(s + 0x1C0);
-                        Args6 *a0q = q;
-                        *(volatile float *)(s + 0x78) = f1;
-                        *(float *)(s + 0x7C) = f0;
-                        q->b = D_01B00BB0;
-                        arg.u.q.c = c;
-                        arg.u.q.d = d;
-                        q->e = e;
-                        arg.u.q.f = s1;
-                        *(volatile float *)(s + 0x70) = f1;
-                        *(volatile float *)(s + 0x74) = f1;
-                        arg.u.q.a = s2;
-                        func_01B12B10(a0q);
-                    }
-                }
-
-                arg.p.a = s + 0x420;
-                arg.p.b = D_01B00BF0;
-                arg.p.c = s2;
-                arg.p.d = D_01B17EB4;
-                arg.p.e = D_01B17E88;
-                arg.p.f = (void *)4;
-                func_01B15AE8(&arg.p);
-
-                (*(u32 *)(s + 0x1C))++;
-            }
-            break;
-        case 12:
-            *(u32 *)(s + 0x1C) = 10000;
-            goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
-        case 10000: {
-            u32 f = *(u32 *)(s + 0x408) & 4;
-            if (f & *(u32 *)(s + 0x508)) {
-                tmp = a0->p00;
-                EgoListItm_unlink(&tmp);
-                *(u32 *)(s + 0x1C) = 20000;
-            }
-            break;
+again:
+    switch (burst->state) {
+    case JECHT_BURST_GATHER:
+        burst->timer = 0xB0;
+        burst->state++;
+        /* fallthrough */
+    case JECHT_BURST_GATHERS:
+        if (burst->timer <= 0) {
+            burst->state++;
         }
+        break;
+    case JECHT_BURST_SHRINKS:
+        burst->scale.v.w *= 0.5f;
+        if (burst->scale.v.w <= 1.0f) {
+            burst->state = JECHT_BURST_LOAD_TEXTURES;
+        }
+        break;
+    case JECHT_BURST_LOAD_TEXTURES:
+        op_oef2_tex_clut_cue_multi(g_tex_se_oef2, 11, 20, OEF2_USER_EGO);
+        burst->state++;
+        /* fallthrough */
+    case JECHT_BURST_START:
+        if (op_oef2_tex_clut_cue_check(OEF2_USER_EGO) == 0) {
+            ego_vec_init(&burst->burstScale, &g_scene_root);
+            burst->burstScale.v.x = 1.0f;
+            burst->burstScale.v.y = 1.0f;
+            burst->burstScale.v.z = 1.0f;
+            burst->burstScale.v.w = 15.75f;
+            /* DEBT(CAST): the pointer is loaded as an EgoNode *, only so the order of the loads is right. */
+            ego_std_mat_init(&burst->burstFrame, &g_scene_root, (EgoStdMat *)*(EgoNode **)&burst->frame.parent, burst->frame.n0, &g_root_rot,
+                             &burst->burstScale);
+            ego_part_init(&burst->burst, &g_effect_root, &burst->burstFrame, g_particle_cfg, &g_particle_heap_mgr, 4);
+            burst->state++;
+        }
+        break;
+    case 12:
+        burst->state = JECHT_BURST_END;
+        goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
+    case JECHT_BURST_END: {
+        u32 finished = burst->glow.flags & 4;
+
+        if (finished & burst->burst.flags) {
+            ego_task_unlink(call->task);
+            burst->state = JECHT_TASK_FINISHED;
+        }
+        break;
     }
-    (*(s32 *)(s + 0x18))--;
+    }
+    burst->timer--;
 }

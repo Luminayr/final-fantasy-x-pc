@@ -3,6 +3,13 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 
+enum BattleListMode {
+    BATTLE_LIST_PARTY = 9,
+
+    BATTLE_LIST_MONSTERS = 11,
+    BATTLE_LIST_ALL = 16
+};
+
 typedef struct P8Task P8Task;
 
 typedef void (*P8TaskFn)(P8Task *);
@@ -92,17 +99,23 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
 typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -122,6 +135,12 @@ typedef struct {
     u8 pad2E[2];
 } TargetTrack;
 
+struct ShapeAnimation;
+
+int particle_mgr_free(void *, void *);
+
+int effect_target_get_chr_id(int);
+
 typedef struct {
     float matrix[4][4];
     float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
@@ -134,10 +153,10 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], destination[4];
+    float origin[4], center[4], moveStart[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
-    P8EffectTrack effects[2];
+    P8Fade effects[2];
     u8 attachments[8][0x40];
     TargetMotion_09441 motion[8];
     EePtr motionTask;
@@ -145,30 +164,26 @@ typedef struct {
     int turnFrames, moveFrames, characterKey, ready;
 } SceneWork_09441;
 
-extern EePtr D_01B093A8;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B092E0;
+extern P8PppMgr g_particle_mgr;
 
-void particle_mgr_free(P8PppMgr *, P8PObj *);
+extern unsigned char *MsGetBattleList(int, int *);
 
-extern int D_01B093BC;
+extern int g_limit_mode;
 
-u8 *MsGetBattleList(int, int *);
+void MsEffectChrMotionOut(u8);
 
-int effect_target_get_chr_id(int);
-
-void MsEffectChrMotionOut(int);
-
-void MsEffectChrMotionIn(int);
+void MsEffectChrMotionIn(u8);
 
 void tornado_burst_free(void)
 {
-    particle_mgr_free(&D_01B092E0, &EE_GET(SceneWork_09441 *, D_01B093A8)->objects[3]);
+    particle_mgr_free(&g_particle_mgr, &EE_GET(SceneWork_09441 *, g_scene)->objects[3]);
 }
 
 int tornado_is_overdrive_miss(void)
 {
-    return D_01B093BC == 0;
+    return g_limit_mode == 0;
 }
 
 void effect_allies_motion_out(void)
@@ -178,12 +193,12 @@ void effect_allies_motion_out(void)
     u8 id;
     int i;
 
-    list = MsGetBattleList(9, &count);
+    list = MsGetBattleList(BATTLE_LIST_PARTY, &count);
     id = effect_target_get_chr_id(-1);
     for (i = 0; i < count; i++) {
-        u8 c = list[i];
-        if (c != id) {
-            MsEffectChrMotionOut(c);
+        u8 chr = list[i];
+        if (chr != id) {
+            MsEffectChrMotionOut(chr);
         }
     }
 }
@@ -195,12 +210,12 @@ void effect_allies_motion_in(void)
     u8 id;
     int i;
 
-    list = MsGetBattleList(9, &count);
+    list = MsGetBattleList(BATTLE_LIST_PARTY, &count);
     id = effect_target_get_chr_id(-1);
     for (i = 0; i < count; i++) {
-        u8 c = list[i];
-        if (c != id) {
-            MsEffectChrMotionIn(c);
+        u8 chr = list[i];
+        if (chr != id) {
+            MsEffectChrMotionIn(chr);
         }
     }
 }

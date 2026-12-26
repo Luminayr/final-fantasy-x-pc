@@ -1,57 +1,35 @@
+#include "group11/09734/sys_motion_seq.h"
 #include "common.h"
 
 #include "ovl_resident.h"
-extern void _pppAllFreePObject(void *);
-extern struct Chr *D_01B00658;
-extern u8 D_01B00708;
-extern float D_01B00748;
-extern u8 D_01B007B8;
-extern float D_01B00A10[4];
-extern float D_01B00A20[4];
-extern u8 D_01B00A30;
-extern int D_01B00AA8;
-extern u8 D_01B033D8;
-extern u8 D_01B05B80;
+#include "p8_api.h"
+#include "looping_particle.h"
+extern struct Chr *g_reaper_chr;
+extern SysMotionEntry g_reaper_motion_cmds[];
+extern float g_reaper_scale;
+extern float g_reaper_anchor_rot[4];
+extern float g_reaper_anchor_scale[4];
+extern float g_reaper_anchor_mtx[4][4];
+extern int g_reaper_fade_done;
+extern SysMotionSeq g_reaper_motion_seq;
+extern float g_reaper_org_mtx[16];
 
-extern void *g_PppCurrentHeapMgr;
-
-extern void mtx_make_scale_uniform(void *, float);
-extern void effect_sys_motion_seq_init(void *, void *, struct Chr *);
-extern void effect_sys_motion_seq_update(void *);
 struct Chr;
 
-int particle_free_pobject_done(void *a0)
+int particle_free_pobject_done(Slot80 *part)
 {
-    g_PppCurrentHeapMgr = &D_01B007B8;
-    _pppAllFreePObject(a0);
-    return 1;
+    return FreePart(part);
 }
 
-#define SHARED_FN reaper_chr_init
-#define SHARED_S1 D_01B00AA8
-#define SHARED_S2 D_01B00A20
-#define SHARED_S3 D_01B00748
-#define SHARED_S4 D_01B00A10
-#define SHARED_S5 effect_sys_motion_seq_init
-#define SHARED_S6 D_01B033D8
-#define SHARED_S7 D_01B00708
-#include "shared/func_01B04540_09487.inc.c"
-#undef SHARED_FN
-#undef SHARED_S1
-#undef SHARED_S2
-#undef SHARED_S3
-#undef SHARED_S4
-#undef SHARED_S5
-#undef SHARED_S6
-#undef SHARED_S7
+#include "shared/reaper_chr_init.inc.c"
 
 int farplane_wind_chr_update(void)
 {
     float mat[4][4];
 
-    mtx_make_scale_uniform(mat, D_01B00748 * 0.00100000005f);
-    sceVu0MulMatrix(&D_01B05B80, &D_01B00A30, mat);
-    Ch_SetOrgMatrix(D_01B00658, &D_01B05B80);
-    effect_sys_motion_seq_update(&D_01B033D8);
-    return D_01B00AA8 == 0;
+    mtx_make_scale_uniform(mat, g_reaper_scale * 0.00100000005f);
+    sceVu0MulMatrix(g_reaper_org_mtx, g_reaper_anchor_mtx, mat);
+    Ch_SetOrgMatrix(g_reaper_chr, g_reaper_org_mtx);
+    effect_sys_motion_seq_update(&g_reaper_motion_seq);
+    return g_reaper_fade_done == 0;
 }

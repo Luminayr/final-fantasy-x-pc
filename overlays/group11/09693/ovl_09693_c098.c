@@ -1,619 +1,188 @@
+/* Effect 09693 (Power Wave): the scene task, run every tick by the Ego task queue. Two characters, models 0x10AD and
+ * 0x10AE, act together: one is the caster, the other is found in the battle by its model. Both play their cast
+ * motions and charge particles, then a beam joins each of them to the first target. The target glows violet at the
+ * end. */
 #include "paired_effect.h"
+#include "p6_beam.h"
+#include "ovl_resident.h"
 #include "externs.h"
+#include "power_wave_steps.h"
+
+/* Models of the two characters that charge the beam. */
+enum { POWER_WAVE_LEFT_MODEL = 0x10AD, POWER_WAVE_RIGHT_MODEL = 0x10AE };
 
 typedef struct {
-  u8 pad00[0x18];
-  u32 state;
-  int frame, timer;
-  u8 pad24[12];
-  EgoPairActor lead, actors[2];
-  EgoVec origins[2];
-  EgoVec leadPosition, leadScale;
-  EgoVec positions[2], scales[2];
-  EgoIVec leadRotation, rotations[2];
-  EgoStdMat root, transforms[2];
-  struct {
-    u8 pad00[0x20];
-    float rgba[4], secondary[4];
-    u8 pad40[0x20];
-  } color;
-  EgoPair9693 sequences[2];
-  SideEffect effects[2];
-  EgoFadeModel fade;
-  u8 pad9E20[0x54];
-  u8 attachment[0x10];
-} OvlObjC098;
-typedef struct
-{
-  void *color;
-  float step;
-  u32 flag;
-} FadeMsgC098;
-typedef struct
-{
-  void *task;
-  OvlObjC098 *obj;
-} OvlCtxC098;
-extern void *D_01B004D8;
-extern u32 D_01B0059C;
-extern u8 D_01B005A8;
-extern u8 D_01B006C0[];
-extern u8 D_01B181D0[];
-extern u8 *MsGetBattleList(s32, s32 *);
+    EgoTask task;
+    u32 state;                  /* 0x0018 */
+    int frame, timer;
+    u8 pad24[12];
+    EgoPairActor lead, actors[2];
+    EgoVec origins[2];
+    EgoVec leadPosition, leadScale;
+    EgoVec positions[2], scales[2];
+    EgoIVec leadRotation, rotations[2];
+    EgoStdMat root, transforms[2];
+    PairFlash flash;
+    EgoPair9693 sequences[2];
+    SideEffect effects[2];
+    EgoFadeModel fade;
+    u8 pad9E20[0x54];
+    EgoSe sound;
+} PowerWaveScene;
+
+extern struct Oef2Hdr *g_effect_oef2;
+extern int g_caster_id;                  /* battle id of the character that acts */
+extern u8 g_target_ids[];                   /* battle id of the lead */
+extern EgoVec g_root_pos;               /* origin */
+extern u8 g_chr_glow_mdc_buf[];
 extern int power_wave_parented_caster_start(EgoPair9693 *, EgoPairActor *, s32, EgoVec *, EgoStdMat *);
-extern void EgoFlash_init(void *);
-extern void EgoFlash_start_fade_and_detach(void *);
-extern void func_01B0E6D0(void *);
-extern void func_01B0EC10(void *);
-extern void func_01B0EFC8(void *);
-extern void func_01B0F068(void *);
-extern void func_01B0F170(void *);
-extern void func_01B15400(void *);
-extern void func_01B15438(void *);
 
-#define PREPARE_MESSAGE(ptr) (void)0
-
-#define COMMIT_PARENT(msg) (void)0
-
-#define CACHE_ADDRESSES(a, b, c, d) (void)0
-
-#define LOAD_AFTER_PARENT(node, msg) (void)0
-
-void power_wave_parented_scene_task(OvlCtxC098 *ctx)
+void power_wave_parented_scene_task(EgoTaskCall *call)
 {
-    register union { void *p; u32 u; } scratch;
-    u32 r_5_1;
-    void *r_4_1;
-    u32 r_3_1;
-  /* Addresses cached while the scene nodes are attached. */
-  enum {
-    SECOND_POSITION_V, FIRST_SCALE, SECOND_ROTATION_V, LEAD_POSITION,
-    ROOT, FIRST_SCALE_V, SECOND_SCALE, LEAD_POSITION_V,
-    SECOND_TRANSFORM, FIRST_SEQUENCE, SECOND_SCALE_V, LEAD_ROTATION,
-    LEAD_SCALE_V, FIRST_POSITION, SECOND_SEQUENCE, LEAD_ROTATION_V,
-    FIRST_ORIGIN, FIRST_ROTATION, FIRST_POSITION_V, FIRST_TRANSFORM,
-    SECOND_POSITION, FIRST_ROTATION_V, SECOND_ORIGIN, SECOND_ROTATION,
-    SLOT_COUNT
-  };
-  OvlObjC098 *obj = ctx->obj;
-  void **messageHead;
-  /* DEBT(PADDING): Reserve the quadword before the setup message. */
-  u32 pad00[4];
-  union
-  {
-    void *p[12];
-    struct
-    {
-      void *node;
-      void *parent;
-      u32 id;
-      u8 mode;
-      u8 pad[3];
-    } bind;
-    FadeMsgC098 fade;
-    struct
-    {
-      void *a;
-      void *b;
-      void *c;
-      void *d;
-      void *e;
-      u32 f;
-    } attach;
-    struct
-    {
-      void *node;
-      u32 value;
-    } ctrl;
-    struct
-    {
-      void *pad10[4];
-      void *link[6];
-    } s;
-  } msg;
-  struct
-  {
-    s32 count;
-    void *m1;
-    void *m2;
-    void *m3;
-    void *m4;
-    void *m5;
-    s32 target_id;
-    void *slots[SLOT_COUNT];
-  } st;
-  again:
-  switch (obj->state)
-  {
-    case 0:
-    {
-      u8 *p;
-      s32 i;
-      void **mp;
-      void **mp2;
-      EgoVec *leadScale;
-      {
-        s32 r_10ad = MsGetChrModelID(D_01B0059C);
+    EgoFloat4 unused; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
+    PowerWaveScene *scene = call->context;
+    int i;                              /* also the flags of the last state */
 
-        if (r_10ad == 0x10AD)
-        {
-          u32 id = D_01B0059C;
+again:
+    switch (scene->state) {
+    case POWER_WAVE_SCENE_SETUP: {
+        int count;
+        int otherModel;
+        u8 *id;
 
-          mp = msg.p;
-          mp[1] = D_01B00978;
-
-          r_5_1 = 0x10AE;
-          msg.bind.id = id;
-          r_4_1 = mp;
-          PREPARE_MESSAGE(r_4_1);
-          msg.bind.node = &obj->actors[0];
-          msg.bind.mode = 0;
-
-
-          st.target_id = r_5_1;
-          func_01B0EFC8(r_4_1);
+        if (MsGetChrModelID(g_caster_id) == POWER_WAVE_LEFT_MODEL) {
+            ego_chr_init(&scene->actors[0], &g_scene_root, g_caster_id, 0);
+            otherModel = POWER_WAVE_RIGHT_MODEL;
+        } else {
+            ego_chr_init(&scene->actors[1], &g_scene_root, g_caster_id, 0);
+            otherModel = POWER_WAVE_LEFT_MODEL;
         }
-        else
-        {
-          u32 id = D_01B0059C;
+        ego_chr_init(&scene->lead, &g_scene_root, g_target_ids[0], 0);
 
-          mp = msg.p;
-          mp[1] = D_01B00978;
-
-          r_5_1 = 0x10AD;
-          msg.bind.id = id;
-          r_4_1 = mp;
-          PREPARE_MESSAGE(r_4_1);
-          *((void *volatile *) (&msg.bind.node)) = &obj->actors[1];
-          *((volatile s32 *) (&st.target_id)) = r_5_1;
-
-
-          msg.bind.mode = 0;
-          func_01B0EFC8(r_4_1);
+        id = MsGetBattleList(BATTLE_LIST_MONSTERS, &count);
+        for (i = 0; i < count; i++, id++) {
+            if (MsGetChrModelID(*id) == otherModel) {
+                break;
+            }
         }
-      }
-      {
-        u32 id;
-        void *p978;
-        {
-
-          /* DEBT(FAKE): Dummy a1 output delays the actor setup stores. */
-          p978 = D_01B00978;
-
+        if (otherModel == POWER_WAVE_RIGHT_MODEL) {
+            ego_chr_init(&scene->actors[1], &g_scene_root, *id, 0);
+        } else {
+            ego_chr_init(&scene->actors[0], &g_scene_root, *id, 0);
         }
-        id = D_01B005A8;
-        mp[1] = p978;
-        COMMIT_PARENT(mp);
-        {
-          void *a0p = mp;
-          msg.bind.id = id;
-          *((void *volatile *) (&msg.bind.node)) = &obj->lead;
-          i = 0;
-          msg.bind.mode = 0;
-          func_01B0EFC8(a0p);
-        }
-      }
-      p = MsGetBattleList(0xB, &st.count);
-      {
-        void *r5;
-        void *r3;
-        void *r4;
-        r5 = &obj->leadPosition;
-        scratch.p = &obj->leadPosition.v;
-        r3 = &obj->leadRotation;
-        r4 = &obj->leadRotation.v;
 
-        st.slots[LEAD_POSITION] = r5;
-        st.slots[LEAD_POSITION_V] = scratch.p;
-        st.slots[LEAD_ROTATION] = r3;
-        st.slots[LEAD_ROTATION_V] = r4;
-        r5 = &obj->leadScale.v;
-        scratch.p = &obj->root;
-        r3 = &obj->positions[0];
-        r4 = &obj->positions[0].v;
-        CACHE_ADDRESSES(r5, scratch.p, r3, r4);
-        st.slots[LEAD_SCALE_V] = r5;
-        st.slots[ROOT] = scratch.p;
-        st.slots[FIRST_POSITION] = r3;
-        st.slots[FIRST_POSITION_V] = r4;
-        r5 = &obj->rotations[0];
-        scratch.p = &obj->rotations[0].v;
-        r3 = &obj->scales[0];
-        r4 = &obj->scales[0].v;
-        CACHE_ADDRESSES(r5, scratch.p, r3, r4);
-        st.slots[FIRST_ROTATION] = r5;
-        st.slots[FIRST_ROTATION_V] = scratch.p;
-        st.slots[FIRST_SCALE] = r3;
-        st.slots[FIRST_SCALE_V] = r4;
-        r5 = &obj->transforms[0];
-        scratch.p = &obj->positions[1];
-        r3 = &obj->positions[1].v;
-        r4 = &obj->rotations[1];
-        CACHE_ADDRESSES(r5, scratch.p, r3, r4);
-        st.slots[FIRST_TRANSFORM] = r5;
-        st.slots[SECOND_POSITION] = scratch.p;
-        st.slots[SECOND_POSITION_V] = r3;
-        st.slots[SECOND_ROTATION] = r4;
-        r5 = &obj->rotations[1].v;
-        scratch.p = &obj->scales[1];
-        r3 = &obj->scales[1].v;
-        r4 = &obj->transforms[1];
-        CACHE_ADDRESSES(r5, scratch.p, r3, r4);
-        st.slots[SECOND_ROTATION_V] = r5;
-        st.slots[SECOND_SCALE] = scratch.p;
-        st.slots[SECOND_SCALE_V] = r3;
-        st.slots[SECOND_TRANSFORM] = r4;
-        r5 = &obj->origins[0];
-        scratch.p = &obj->origins[1];
-        r3 = &obj->sequences[0];
-        r4 = &obj->sequences[1];
+        ego_vec_init(&scene->leadPosition, &g_scene_root);
+        ego_chr_get_pos(&scene->lead, &scene->leadPosition.v);
+        scene->leadPosition.v.w = 1.0f;
+        ego_ivec_init(&scene->leadRotation, &g_scene_root);
+        ego_chr_get_yaw16(&scene->lead, &scene->leadRotation.v);
+        ego_vec_init(&scene->leadScale, &g_scene_root);
+        ego_chr_get_scale(&scene->lead, &scene->leadScale.v);
+        ego_std_mat_init(&scene->root, &g_scene_root, &g_root_mat, &scene->leadPosition, &scene->leadRotation,
+                         &scene->leadScale);
 
-        leadScale = &obj->leadScale;
-        mp2 = msg.s.link;
+        ego_vec_init(&scene->positions[0], &g_scene_root);
+        ego_chr_get_pos(&scene->actors[0], &scene->positions[0].v);
+        scene->positions[0].v.w = 1.0f;
+        ego_ivec_init(&scene->rotations[0], &g_scene_root);
+        ego_chr_get_yaw16(&scene->actors[0], &scene->rotations[0].v);
+        ego_vec_init(&scene->scales[0], &g_scene_root);
+        ego_chr_get_scale(&scene->actors[0], &scene->scales[0].v);
+        ego_std_mat_init(&scene->transforms[0], &g_scene_root, &g_root_mat, &scene->positions[0], &scene->rotations[0],
+                         &scene->scales[0]);
 
-        st.slots[FIRST_ORIGIN] = r5;
-        st.slots[SECOND_ORIGIN] = scratch.p;
-        st.slots[FIRST_SEQUENCE] = r3;
-        st.slots[SECOND_SEQUENCE] = r4;
-      }
-      for (; i < st.count; i++, p++)
-      {
-        {
-          s32 r_res = MsGetChrModelID(*p);
-          r_5_1 = st.target_id;
-          if (r_res == r_5_1)
-          {
-            break;
-          }
-        }
-      }
+        ego_vec_init(&scene->positions[1], &g_scene_root);
+        ego_chr_get_pos(&scene->actors[1], &scene->positions[1].v);
+        scene->positions[1].v.w = 1.0f;
+        ego_ivec_init(&scene->rotations[1], &g_scene_root);
+        ego_chr_get_yaw16(&scene->actors[1], &scene->rotations[1].v);
+        ego_vec_init(&scene->scales[1], &g_scene_root);
+        ego_chr_get_scale(&scene->actors[1], &scene->scales[1].v);
+        ego_std_mat_init(&scene->transforms[1], &g_scene_root, &g_root_mat, &scene->positions[1], &scene->rotations[1],
+                         &scene->scales[1]);
 
-      if (st.target_id == 0x10AE)
-      {
-        u32 id;
-        /* DEBT(FAKE): Dummy a1 output delays the actor setup stores. */
-        id = *p;
-        mp[1] = D_01B00978;
+        ego_vec_init(&scene->origins[0], &g_scene_root);
+        scene->origins[0].v.x = 12.0f;
+        scene->origins[0].v.y = -5.0f;
+        scene->origins[0].v.z = 0.0f;
+        scene->origins[0].v.w = 1.0f;
+        ego_vec_init(&scene->origins[1], &g_scene_root);
+        scene->origins[1].v.x = -12.0f;
+        scene->origins[1].v.y = -5.0f;
+        scene->origins[1].v.z = 0.0f;
+        scene->origins[1].v.w = 1.0f;
 
-        {
-          void *a0p = mp;
-          PREPARE_MESSAGE(a0p);
-          msg.bind.id = id;
-          msg.bind.node = &obj->actors[1];
-          msg.bind.mode = 0;
-          func_01B0EFC8(a0p);
-        }
-      }
-      else
-      {
-        u32 id = *p;
-        void *d978;
-        void *a0p;
-        d978 = D_01B00978;
-        a0p = mp;
-        mp[1] = d978;
-        msg.bind.id = id;
-        msg.bind.node = &obj->actors[0];
-        msg.bind.mode = 0;
-        func_01B0EFC8(a0p);
-      }
-      {
-        float f20;
-        float f21;
-        void *t2;
-        void *t3;
+        power_wave_parented_caster_start(&scene->sequences[0], &scene->actors[0], 0, &scene->origins[0],
+                                         &scene->transforms[0]);
+        power_wave_parented_caster_start(&scene->sequences[1], &scene->actors[1], 1, &scene->origins[1],
+                                         &scene->transforms[1]);
 
-        void *t4;
-        void *t5;
-        t3 = st.slots[LEAD_POSITION];
-        /* DEBT(FAKE): Dummy output preserves the order of the two parent loads. */
-
-        msg.p[0] = t3;
-
-        mp[1] = D_01B00978;
-        f20 = 1.0f;
-        func_01B11D68(mp);
-        f21 = -5.0f;
-        t2 = st.slots[LEAD_POSITION_V];
-        msg.p[0] = &obj->lead;
-        msg.p[1] = t2;
-        func_01B0EC10(mp);
-        *((volatile float *) (&obj->leadPosition.v.w)) = f20;
-        *((void *volatile *) (&mp[1])) = D_01B00978;
-        t3 = st.slots[LEAD_ROTATION];
-        LOAD_AFTER_PARENT(t3, mp);
-        msg.p[0] = t3;
-        func_01B12E90(mp);
-        t4 = st.slots[LEAD_ROTATION_V];
-        msg.p[0] = &obj->lead;
-        msg.p[1] = t4;
-        func_01B0EF58(mp);
-        mp[1] = D_01B00978;
-        msg.p[0] = leadScale;
-        func_01B11D68(mp);
-        t5 = st.slots[LEAD_SCALE_V];
-        msg.p[0] = &obj->lead;
-        msg.p[1] = t5;
-        func_01B0E6D0(mp);
-        t2 = st.slots[ROOT];
-        t3 = st.slots[LEAD_POSITION];
-        t5 = st.slots[LEAD_ROTATION];
-
-        *((void *volatile *) (&msg.s.link[0])) = t2;
-        *((void *volatile *) (&msg.s.link[3])) = t3;
-        msg.s.link[4] = t5;
-        msg.s.link[5] = leadScale;
-        mp2[2] = D_01B00750;
-        mp2[1] = D_01B00978;
-        func_01B13B48(mp2);
-        mp[1] = D_01B00978;
-        t2 = st.slots[FIRST_POSITION];
-        LOAD_AFTER_PARENT(t2, mp);
-        msg.p[0] = t2;
-        func_01B11D68(mp);
-        t3 = st.slots[FIRST_POSITION_V];
-        msg.p[0] = &obj->actors[0];
-        msg.p[1] = t3;
-        messageHead = &msg.p[0];
-        func_01B0EC10(mp);
-        *((volatile float *) (&obj->positions[0].v.w)) = f20;
-        *((void *volatile *) (&mp[1])) = D_01B00978;
-        t5 = st.slots[FIRST_ROTATION];
-        LOAD_AFTER_PARENT(t5, mp);
-        msg.p[0] = t5;
-        func_01B12E90(mp);
-        t2 = st.slots[FIRST_ROTATION_V];
-        msg.p[0] = &obj->actors[0];
-        msg.p[1] = t2;
-        func_01B0EF58(mp);
-        mp[1] = D_01B00978;
-        t3 = st.slots[FIRST_SCALE];
-        LOAD_AFTER_PARENT(t3, mp);
-        msg.p[0] = t3;
-        func_01B11D68(mp);
-        t4 = st.slots[FIRST_SCALE_V];
-        msg.p[0] = &obj->actors[0];
-        msg.p[1] = t4;
-        func_01B0E6D0(mp);
-        t5 = st.slots[FIRST_TRANSFORM];
-        {
-          void *a0p = mp;
-          PREPARE_MESSAGE(a0p);
-          *messageHead = t5;
-          mp[2] = D_01B00750;
-          mp[1] = D_01B00978;
-          COMMIT_PARENT(mp);
-          t2 = st.slots[FIRST_POSITION];
-          t3 = st.slots[FIRST_ROTATION];
-          t5 = st.slots[FIRST_SCALE];
-          msg.p[3] = t2;
-          msg.p[4] = t3;
-          msg.p[5] = t5;
-          func_01B13B48(a0p);
-        }
-        mp[1] = D_01B00978;
-        t2 = st.slots[SECOND_POSITION];
-        LOAD_AFTER_PARENT(t2, mp);
-        msg.p[0] = t2;
-        func_01B11D68(mp);
-        t3 = st.slots[SECOND_POSITION_V];
-        msg.p[0] = &obj->actors[1];
-        msg.p[1] = t3;
-        func_01B0EC10(mp);
-        *((volatile float *) (&obj->positions[1].v.w)) = f20;
-        *((void *volatile *) (&mp[1])) = D_01B00978;
-        t5 = st.slots[SECOND_ROTATION];
-        LOAD_AFTER_PARENT(t5, mp);
-        msg.p[0] = t5;
-        func_01B12E90(mp);
-        t2 = st.slots[SECOND_ROTATION_V];
-        msg.p[0] = &obj->actors[1];
-        msg.p[1] = t2;
-        func_01B0EF58(mp);
-        mp[1] = D_01B00978;
-        t3 = st.slots[SECOND_SCALE];
-        LOAD_AFTER_PARENT(t3, mp);
-        msg.p[0] = t3;
-        func_01B11D68(mp);
-        t4 = st.slots[SECOND_SCALE_V];
-        msg.p[0] = &obj->actors[1];
-        msg.p[1] = t4;
-        func_01B0E6D0(mp);
-        t5 = st.slots[SECOND_TRANSFORM];
-        {
-          void *a0p = mp;
-          PREPARE_MESSAGE(a0p);
-          *messageHead = t5;
-          mp[2] = D_01B00750;
-          mp[1] = D_01B00978;
-          COMMIT_PARENT(mp);
-          t2 = st.slots[SECOND_POSITION];
-          t3 = st.slots[SECOND_ROTATION];
-          t5 = st.slots[SECOND_SCALE];
-          msg.p[3] = t2;
-          msg.p[4] = t3;
-          msg.p[5] = t5;
-          func_01B13B48(a0p);
-        }
-        /* DEBT(FAKE): Repeated operands preserve the parent register allocation across origin setup. */
-        mp[1] = D_01B00978;
-        t2 = st.slots[FIRST_ORIGIN];
-        LOAD_AFTER_PARENT(t2, mp);
-        msg.p[0] = t2;
-        func_01B11D68(mp);
-        {
-          float f12 = 12.0f;
-          void *a0p;
-          a0p = mp;
-          PREPARE_MESSAGE(a0p);
-          *((volatile float *) (&obj->origins[0].v.y)) = f21;
-          *(volatile float *)&obj->origins[0].v.z = 0.0f;
-          *((volatile float *) (&obj->origins[0].v.w)) = f20;
-          *((void *volatile *) (&mp[1])) = D_01B00978;
-          *((volatile float *) (&obj->origins[0].v.x)) = f12;
-          t3 = st.slots[SECOND_ORIGIN];
-
-          msg.p[0] = t3;
-          func_01B11D68(a0p);
-        }
-        {
-          EgoPair9693 *sequence = st.slots[FIRST_SEQUENCE];
-          EgoPairActor *actor = &obj->actors[0];
-          s32 side;
-          EgoVec *origin;
-          EgoStdMat *transform;
-          float fm12;
-
-          obj->origins[1].v.y = f21;
-          side = 0;
-
-          obj->origins[1].v.w = f20;
-          fm12 = -12.0f;
-          origin = st.slots[FIRST_ORIGIN];
-          *(float *)&obj->origins[1].v.z = 0.0f;
-          transform = st.slots[FIRST_TRANSFORM];
-          obj->origins[1].v.x = fm12;
-          power_wave_parented_caster_start(sequence, actor, side, origin, transform);
-        }
-        {
-          void *a0p;
-          power_wave_parented_caster_start(st.slots[SECOND_SEQUENCE], &obj->actors[1], 1, st.slots[SECOND_ORIGIN], st.slots[SECOND_TRANSFORM]);
-          t3 = D_01B004D8;
-          /* DEBT(FAKE): Dummy dependency models register pressure after B430 without reading a return value. */
-          t2 = D_01B006C0;
-
-          mp[1] = D_01B00978;
-          {
-            void *attachmentAddress = obj->attachment;
-            a0p = mp;
-            t5 = st.slots[ROOT];
-            PREPARE_MESSAGE(a0p);
-            msg.attach.c = t5;
-            mp[3] = t2;
-            msg.attach.e = t3;
-            *messageHead = attachmentAddress;
-            msg.attach.f = 0;
-            func_01B15438(a0p);
-            msg.ctrl.node = attachmentAddress;
-          }
-        }
-      }
-      msg.ctrl.value = 0;
-      func_01B15400(mp);
-      obj->timer = 0xF;
-      obj->state++;
-      break;
-    }
-
-    case 1:
-    {
-      void **mp;
-      if (obj->timer > 0)
-      {
+        ego_se_init(&scene->sound, &g_scene_root, &scene->root, &g_root_pos, g_effect_oef2, 0);
+        ego_se_start(&scene->sound, 0);
+        scene->timer = 15;
+        scene->state++;
         break;
-      }
-      mp = msg.p;
-      mp[1] = D_01B00998;
-      msg.p[0] = &obj->color;
-      EgoFlash_init(mp);
-      {
-        float fz = 0.0f;
-        void *a0p;
-        float f255;
-
-        float f64;
-
-        float f05;
-        a0p = mp;
-        f255 = 255.0f;
-        f64 = 64.0f;
-
-        obj->color.rgba[0] = f255;
-        obj->color.rgba[3] = f64;
-
-        obj->color.secondary[3] = fz;
-        obj->color.rgba[2] = f255;
-
-        obj->color.rgba[1] = f255;
-        obj->color.secondary[1] = fz;
-        obj->color.secondary[0] = fz;
-        obj->color.secondary[2] = fz;
-        f05 = 0.05f;
-        msg.fade.color = &obj->color;
-        ((FadeMsgC098 *)mp)->flag = 1;
-        ((FadeMsgC098 *)mp)->step = f05;
-        EgoFlash_start_fade_and_detach(a0p);
-      }
-      obj->state = 10;
-      goto again; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
     }
 
-    case 10:
-      obj->state = 11;
-      obj->timer = 0x26;
-      break;
+    case POWER_WAVE_SCENE_FLASH:
+        if (scene->timer <= 0) {
+            ego_flash_init(&scene->flash, &g_effect_root);
+            scene->flash.color.x = scene->flash.color.y = scene->flash.color.z = 255.0f;
+            scene->flash.color.w = 64.0f;
+            scene->flash.targetColor.w = scene->flash.targetColor.x = scene->flash.targetColor.y =
+                scene->flash.targetColor.z = 0.0f;
+            ego_flash_start_fade_and_detach(&scene->flash, 0.05f, 1);
+            scene->state = POWER_WAVE_SCENE_WAIT_BEAMS;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
+        }
+        break;
 
-    case 11:
-      if (obj->timer > 0)
-    {
-      break;
-    }
-      power_wave_side_beam_start(&obj->effects[0], &obj->lead, &obj->actors[0], 0, &obj->origins[0], &obj->transforms[0]);
-      power_wave_side_beam_start(&obj->effects[1], &obj->lead, &obj->actors[0], 1, &obj->origins[1], &obj->transforms[1]);
-      obj->timer = 0x28;
-      obj->state++;
-      break;
+    case POWER_WAVE_SCENE_WAIT_BEAMS:
+        scene->state = POWER_WAVE_SCENE_START_BEAMS;
+        scene->timer = 38;
+        break;
 
-    case 12:
-      if (obj->timer > 0)
-    {
-      break;
-    }
-      power_wave_chr_glow_start(&obj->fade, &obj->lead, &obj->root, D_01B181D0, 0x60000);
-      obj->timer = 0x3C;
-      obj->state++;
-      break;
+    case POWER_WAVE_SCENE_START_BEAMS:
+        if (scene->timer <= 0) {
+            power_wave_side_beam_start(&scene->effects[0], &scene->lead, &scene->actors[0], 0, &scene->origins[0],
+                                       &scene->transforms[0]);
+            power_wave_side_beam_start(&scene->effects[1], &scene->lead, &scene->actors[0], 1, &scene->origins[1],
+                                       &scene->transforms[1]);
+            scene->timer = 40;
+            scene->state++;
+        }
+        break;
 
-    case 13:
-      if (obj->timer > 0)
-    {
-      break;
-    }
-      obj->state = 10000;
-      goto again; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
+    case POWER_WAVE_SCENE_START_GLOW:
+        if (scene->timer <= 0) {
+            power_wave_chr_glow_start(&scene->fade, &scene->lead, &scene->root, g_chr_glow_mdc_buf, 0x60000);
+            scene->timer = 60;
+            scene->state++;
+        }
+        break;
 
-    case 10000:
-    {
+    case POWER_WAVE_SCENE_WAIT_END:
+        if (scene->timer <= 0) {
+            scene->state = POWER_WAVE_SCENE_END;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
+        }
+        break;
 
-
-      u32 flags;
-      u32 secondSequence;
-      scratch.u = obj->effects[0].state;
-      r_3_1 = obj->sequences[0].common.state;
-      flags = r_3_1 & 0x4E20;
-      scratch.u = flags & scratch.u;
-      secondSequence = obj->sequences[1].common.state;
-      scratch.u &= secondSequence;
-      r_3_1 = obj->effects[1].state;
-      flags = scratch.u & r_3_1;
-      if (flags != 0)
-      {
-        st.m1 = &obj->actors[0];
-        func_01B0F170(&st.m1);
-        st.m2 = &obj->actors[0];
-        func_01B0F068(&st.m2);
-        st.m3 = &obj->actors[1];
-        func_01B0F170(&st.m3);
-        st.m4 = &obj->actors[1];
-        func_01B0F068(&st.m4);
-        st.m5 = ctx->task;
-        EgoListItm_unlink(&st.m5);
-      }
-      break;
+    case POWER_WAVE_SCENE_END:
+        i = POWER_WAVE_FINISHED;
+        i &= scene->sequences[0].common.state & POWER_WAVE_FINISHED;
+        i &= scene->effects[0].state & POWER_WAVE_FINISHED;
+        i &= scene->sequences[1].common.state & POWER_WAVE_FINISHED;
+        i &= scene->effects[1].state & POWER_WAVE_FINISHED;
+        if (i != 0) {
+            ego_chr_detach(&scene->actors[0]);
+            ego_chr_restore(&scene->actors[0]);
+            ego_chr_detach(&scene->actors[1]);
+            ego_chr_restore(&scene->actors[1]);
+            ego_task_unlink(call->task);
+        }
+        break;
     }
 
-  }
-
-
-  obj->timer--;
+    scene->timer--;
 }

@@ -1,4 +1,8 @@
 /* tu_183 0x1b4100-0x1b5298: low; ~Ms (config/tu_map.tsv) */
+/* Owns the character records of a battle: 31 characters (party, aeons, monsters, special weapons) and two weapon
+ * records for each of them. It allocates, clears and frees the records, turns a character id into its record, and
+ * creates and frees the character models. The rest creates weapon models and attaches them to the character or
+ * detaches them; the weapons of three characters also get a character record of their own. */
 #include <stddef.h>
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
@@ -9,7 +13,8 @@
 #include "ffx/battle_fx_ext.h"
 
 /* The weapon records are the first part of a BtlChr (0x50 bytes on the EE) */
-#define BTL_WEAPON_SIZE ((int)offsetof(BtlChr, f50))
+#define BTL_WEAPON_SIZE ((int)offsetof(BtlChr, moveStartPos))
+#define BTL_WEAPON(index) ((BtlChr *)((u8 *)g_MsBtlChrWeaponMem + (index) * BTL_WEAPON_SIZE))
 
 void MsBtlChrInit(void);
 
@@ -20,15 +25,15 @@ void MsBtlChrInitMem(void) {
 }
 
 void MsBtlChrGetMem(void) {
-    void *p = user_malloc(31 * sizeof(BtlChr), 5, g_MsBtlChrMemLabel, -1);
+    BtlChr *chr = user_malloc(BTL_CHR_MAX * sizeof(BtlChr), 5, g_MsBtlChrMemLabel, -1);
 
-    g_MsBtlChrMemBase = p;
-    g_MsBtlMonTable = (BtlChr *)p + 20;
-    g_MsBtlChrWeaponMem = user_malloc(2 * 31 * BTL_WEAPON_SIZE, 5, g_MsBtlWeaponMemLabel, -1);
+    g_MsBtlChrMemBase = chr;
+    g_MsBtlMonTable = &chr[BTL_MON_TOP];
+    g_MsBtlChrWeaponMem = user_malloc(BTL_WEAPON_MAX * BTL_WEAPON_SIZE, 5, g_MsBtlWeaponMemLabel, -1);
     MsBtlChrInit();
 }
 
-u8 *MsGetChrTop(void) {
+BtlChr *MsGetChrTop(void) {
     return g_MsBtlChrMemBase;
 }
 
@@ -43,37 +48,30 @@ void MsBtlChrFreeMem(void) {
 }
 
 void MsBtlChrInit(void) {
-    int off = 0;
-    int i = 0x1E;
+    int i;
 
-    do {
-        MsStructClear(g_MsBtlChrMemBase + off, sizeof(BtlChr));
-        i--;
-        off += sizeof(BtlChr);
-    } while (i >= 0);
-    MsStructClear(g_MsBtlDummyChr, sizeof(BtlChr));
-    off = 0;
-    i = 0x3D;
-    do {
-        MsStructClear(g_MsBtlChrWeaponMem + off, BTL_WEAPON_SIZE);
-        i--;
-        off += BTL_WEAPON_SIZE;
-    } while (i >= 0);
+    for (i = 0; i < BTL_CHR_MAX; i++) {
+        MsStructClear(&g_MsBtlChrMemBase[i], sizeof(BtlChr));
+    }
+    MsStructClear(&g_MsBtlDummyChr, sizeof(BtlChr));
+    for (i = 0; i < BTL_WEAPON_MAX; i++) {
+        MsStructClear(BTL_WEAPON(i), BTL_WEAPON_SIZE);
+    }
 }
 
 int MsBtlChrNumCheck(int id) {
-    return (u8)id < 0x1F;
+    return (u8)id < BTL_CHR_MAX;
 }
 
 BtlChr *MsGetChr(int id) {
     id &= 0xFF;
-    if (id < 0x1F) {
-        return (BtlChr *)g_MsBtlChrMemBase + id;
+    if (id < BTL_CHR_MAX) {
+        return &g_MsBtlChrMemBase[id];
     }
-    if (id < 0x5D) {
-        return (BtlChr *)(g_MsBtlChrWeaponMem + ((id - 0x1F) * BTL_WEAPON_SIZE));
+    if (id < BTL_CHR_MAX + BTL_WEAPON_MAX) {
+        return BTL_WEAPON(id - BTL_CHR_MAX);
     }
-    return (BtlChr *)g_MsBtlDummyChr;
+    return &g_MsBtlDummyChr;
 }
 
 BtlChr *MsGetMon(int id) {
@@ -82,11 +80,12 @@ BtlChr *MsGetMon(int id) {
 
 BtlChr *MsGetWeapon(int id, int flag) {
     id &= 0xFF;
-    if (id < 0x1F) {
+    if (id < BTL_CHR_MAX) {
         if (flag == 0) {
-            return (BtlChr *)(g_MsBtlChrWeaponMem + id * BTL_WEAPON_SIZE); /* DEBT(CAST): the 0x50-byte weapon records are handed out as BtlChr */
+            return BTL_WEAPON(id); /* DEBT(CAST): a shorter record; MsGetChr returns the same ones for ids 31 to 92 and
+                                      functions take both kinds, so a type of its own needs more casts */
         }
-        return (BtlChr *)(g_MsBtlChrWeaponMem + ((id + 0x1F) * BTL_WEAPON_SIZE));
+        return BTL_WEAPON(id + BTL_CHR_MAX);
     }
     return 0;
 }
@@ -101,24 +100,24 @@ int MsChrDispose(int id, BtlChr *p, int flags) {
     if (chr != 0) {
         if (flags & 8) {
             Ch_ModelPurgePacket(chr, 1);
-            p->f3A = 1;
+            p->packetPending = 1;
         }
         if (flags & 1) {
             Ch_Dispose(chr);
             p->chr = 0;
         }
     }
-    if (p->f11 != 0 && p->f12 == 0) {
+    if (p->ownsResources != 0 && p->isSpecialWeapon == 0) {
         r = 1;
         MsEffectWeaponFree(id);
         m = p->modelId;
         a = p->motionGroupId;
-        b = p->f20;
-        if (a != 0 && (flags & 4) && p->f3E == 0) {
+        b = p->systemMotionType;
+        if (a != 0 && (flags & 4) && p->noDispose == 0) {
             ChN_DisposeSystemMGRP(a, b);
-            p->f38 = 0;
+            p->motionReady = 0;
         }
-        if (m != 0 && (flags & 2) && p->f3E == 0) {
+        if (m != 0 && (flags & 2) && p->noDispose == 0) {
             ChN_DataDispose(m, 0);
         }
         if (p->file.buffer != 0) {
@@ -140,7 +139,7 @@ void MsBtlChrFreeAll(void)
 
     for (i = 0; i < 0x5D; i++) {
         c = MsGetChr(i);
-        if (c->chr != 0 && c->f12 == 0) {
+        if (c->chr != 0 && c->isSpecialWeapon == 0) {
             Ch_Dispose(c->chr);
         }
     }
@@ -153,7 +152,7 @@ void MsBtlChrFreeAll(void)
         if (c->motionDisposeFlag != 0) {
             flags |= 4;
         }
-        c->f3E = 0;
+        c->noDispose = 0;
         MsChrDispose(i, c, flags);
     }
 }
@@ -162,11 +161,11 @@ int MsChrCreatePacket(BtlChr *c) {
     Chr *chr = c->chr;
     int r = 0;
 
-    if (c->f3A != 0 && chr != 0) {
+    if (c->packetPending != 0 && chr != 0) {
         r = 1;
         Ch_ModelCreatePacket(chr);
     }
-    c->f3A = 0;
+    c->packetPending = 0;
     return r;
 }
 
@@ -192,10 +191,10 @@ void MsBtlChrFree(s32 id, s32 v)
 
 void MsBtlChrInfoFree(BtlChr *chr) {
     chr->adjustPos = 0;
-    chr->fF2 = 0;
+    chr->motionPlaying = 0;
     chr->directionFramesLeft = 0;
     chr->directionChangeFlag = 0;
-    chr->fD5 = 0;
+    chr->moveMode = 0;
     chr->effectResource = 0;
 }
 
@@ -229,25 +228,25 @@ Chr *MsBtlChrRegist(int a, s32 model)
     } else {
         Ch_GetPos(chr, &pos[0], &pos[1], &pos[2]);
     }
-    if (c->f10C == 0) {
-        c->f1A4 = Ch_GetThicknessBtl(chr);
+    if (c->thicknessSet == 0) {
+        c->thickness = Ch_GetThicknessBtl(chr);
     }
-    if (c->f10D == 0) {
+    if (c->damageNumberPosSet == 0) {
         c->damageNumberPos = (MsGetChrHeight(id) * 13.0f) / 14.0f;
     }
-    weight = c->f19C;
+    weight = c->weight;
     if (c->condition.bytes.stone != 0) {
         weight = -1.0f;
     }
     Ch_SetMotionSpeed(chr, c->motionSpeedNormal);
-    Ch_SetThickness(chr, c->f1A4);
+    Ch_SetThickness(chr, c->thickness);
     Ch_SetWeight(chr, weight);
-    Ch_SetDirF(chr, c->f1D4[c->f1D1]);
-    Ch_SetScale(chr, 7, c->f60, c->f64, c->f68);
-    Ch_BindSetScale(chr, c->f6C);
+    Ch_SetDirF(chr, c->battleDirections[c->battleDirectionIndex]);
+    Ch_SetScale(chr, 7, c->scaleX, c->scaleY, c->scaleZ);
+    Ch_BindSetScale(chr, c->bindScale);
     Ch_SetSp(chr, 0.0f);
     Ch_SetTransparent(chr, 1.0f, 0);
-    Ch_EffectSetEffectLevel(chr, c->fAEC);
+    Ch_EffectSetEffectLevel(chr, c->effectLevel);
     MsSetNormalCalc(c);
     MsSetMotBinAddress(c, c->motionNumber);
     MsSetChrEngine(chr, c);
@@ -270,8 +269,8 @@ Chr *MsBtlChrRegist(int a, s32 model)
             show = 0;
         }
     }
-    if (c->f1E != 0) {
-        c->f1F = 1;
+    if (c->bindEffectPending != 0) {
+        c->bindEffectActive = 1;
         op_et_bindeff(chr);
     }
     MsSetChrVisibleAppear(id, show);
@@ -361,7 +360,7 @@ void *MsBtlWeaponRegist(int chr_id, int a1, int slot)
         f2B = 0;
 
         if (sp != 0) {
-            u8 sp_id = sp->f0C;
+            u8 sp_id = sp->id;
             sp->chr = hdl;
             switch (sp_id) {
             case 0x1C:
@@ -375,9 +374,9 @@ void *MsBtlWeaponRegist(int chr_id, int a1, int slot)
                 MsPushBtlPos(sp);
                 MsGetChrBtlPos(0x1E, pos);
                 MsSetChrPosReset(0x1E, pos);
-                sp->f1D4[0] = chr->f1D4[0];
-                sp->f1D4[1] = chr->f1D4[1];
-                MsSetChrDirF(0x1E, sp->f1D4[sp->f1D1]);
+                sp->battleDirections[0] = chr->battleDirections[0];
+                sp->battleDirections[1] = chr->battleDirections[1];
+                MsSetChrDirF(0x1E, sp->battleDirections[sp->battleDirectionIndex]);
             case 0x1D:
                 f2E = 1;
                 f2B = 1;
@@ -385,28 +384,28 @@ void *MsBtlWeaponRegist(int chr_id, int a1, int slot)
                 break;
             }
             chr->specialWeaponId = sp_id;
-            sp->f14 = chr_id;
-            sp->f12 = 1;
-            sp->f15 = 1;
-            sp->f2A[1] = f2B;
-            sp->f2E[0] = f2E;
-            sp->f32 = f32;
-            sp->f34 = f34;
+            sp->ownerId = chr_id;
+            sp->isSpecialWeapon = 1;
+            sp->shown = 1;
+            sp->shadowModes[1] = f2B;
+            sp->bodyHitRequests[0] = f2E;
+            sp->enMapId = f32;
+            sp->gravityMode = f34;
             MsSetMotBinAddress(sp, sp->motionNumber);
             Ch_SetBattleChrNum(hdl, sp_id);
-            Ch_SetWeight(hdl, sp->f19C);
+            Ch_SetWeight(hdl, sp->weight);
             if (wep->motionGroupId != 0) {
-                sp->f38 = 1;
+                sp->motionReady = 1;
                 MsSetMotion(sp_id, 0x27, 0, 0, 1, 0, 0);
                 MsSetMotion(sp_id, 0, 0, 0, 1, 0, 0);
             }
         }
-        wep->f2A[1] = f2B;
-        wep->f2E[0] = f2E;
-        wep->f32 = f32;
-        wep->f34 = f34;
+        wep->shadowModes[1] = f2B;
+        wep->bodyHitRequests[0] = f2E;
+        wep->enMapId = f32;
+        wep->gravityMode = f34;
         MsSetChrEngine(hdl, wep);
-        chr->f175 = f175;
+        chr->weaponAttachable = f175;
         if (f175 == 0 || chr->weaponVisible == 0) {
             Ch_SetHideBattle(hdl, 1);
             Ch_SetHideEffect(hdl, 1);
@@ -425,13 +424,13 @@ void *MsBtlWeaponRegist(int chr_id, int a1, int slot)
 void MsSetChrEngine(Chr *chr, BtlChr *c)
 {
     Ch_SetOffset(chr, 0, 0, 0);
-    Ch_SetHideCalc(chr, c->f37);
-    Ch_SetMotionType(chr, c->f20);
-    Ch_SetFieldMode(chr, c->f20);
-    Ch_EnMapID(chr, c->f32);
-    Ch_SetGravMode(chr, c->f34);
-    Ch_SetCalcNorm(chr, c->f33);
-    EE_PROTO(void (*)(Chr *, int), Ch_EngineSetFast)(EE_ONLY(chr, c->fastModelFlag)); /* the callee is empty */
+    Ch_SetHideCalc(chr, c->hideCalc);
+    Ch_SetMotionType(chr, c->systemMotionType);
+    Ch_SetFieldMode(chr, c->systemMotionType);
+    Ch_EnMapID(chr, c->enMapId);
+    Ch_SetGravMode(chr, c->gravityMode);
+    Ch_SetCalcNorm(chr, c->calcNorm);
+    Ch_EngineSetFast(chr, c->fastModelFlag); /* the callee is empty */
     Ch_EnClip(chr, 0);
     Ch_SetClipZ(chr, 5000.0f);
     msSetChrBodyHit(c, 2, 1);
@@ -466,11 +465,11 @@ Chr *MsGetWeaponHandle(int id, int n)
     id &= 0xFF;
     chr = 0;
     s = MsGetWeapon(id, n);
-    if (s != 0 && (chr = s->chr) == 0 && s->f100 != 0) {
+    if (s != 0 && (chr = s->chr) == 0 && s->linkCount != 0) {
         cnt = 0;
         for (i = 0; i < 0x1F; i++) {
             b = MsGetChr(i);
-            if (b->fFF == id) {
+            if (b->linkParent == id) {
                 cnt++;
                 chr = b->chr;
                 if (cnt > n) {
@@ -496,11 +495,11 @@ int MsAttachWeapon(int id, int i)
     s = MsGetWeapon(id, i);
     chr = s->chr;
     t = MsGetChrHandle(id);
-    if (chr != 0 && t != 0 && c->f175 != 0) {
+    if (chr != 0 && t != 0 && c->weaponAttachable != 0) {
         MsHideArm(id, 1);
-        Ch_BindToElem(chr, t, s->fD);
-        if (c->f176[i] != 0) {
-            c->f176[i] = 0;
+        Ch_BindToElem(chr, t, s->bindElement);
+        if (c->weaponDetached[i] != 0) {
+            c->weaponDetached[i] = 0;
             if (id == 5) {
                 b = MsGetWeaponSpecial(5, i);
                 if (b != 0) {
@@ -528,15 +527,15 @@ int MsDetachWeapon(int id, int i)
     c = MsGetChr(id);
     s = MsGetWeaponSpecial(id, i);
     if (s != 0) {
-        s->f15C = c->f15C;
+        s->targetDirection = c->targetDirection;
     }
     s = MsGetWeapon(id, i);
     chr = s->chr;
     t = MsGetChrHandle(id);
-    if (chr != 0 && c->f175 != 0) {
-        c->f176[i] = 1;
+    if (chr != 0 && c->weaponAttachable != 0) {
+        c->weaponDetached[i] = 1;
         MsHideArm(id, 0);
-        Ch_OptposGet(t, s->fD, pos);
+        Ch_OptposGet(t, s->bindElement, pos);
         f = Ch_GetRot(t);
         Ch_BindToElem(chr, 0, 0);
         Ch_SetPos3(chr, pos[0], pos[1], pos[2]);
@@ -563,7 +562,7 @@ int MsGetChrInBattle(u8 id) {
     BtlChr *c;
     if (MsBtlChrNumCheck(id)) {
         c = MsGetChr(id);
-        if (c->f10 != 0) {
+        if (c->inUse != 0) {
             return c->participation.bytes.active;
         }
     }

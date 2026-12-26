@@ -1,3 +1,7 @@
+/* Effect 09244 (Blades, Blade Shower): the caster runs up to the first target and hits it four times. This start
+ * function starts the run and four hit particles with random angles and offsets around the target; the first three
+ * only play the hit motion, the fourth deals the damage. The main task then sends the caster back to its battle
+ * position and ends the effect. */
 #include "p8_character_path.h"
 #include "ffx/oef2.h"
 #include "p8_effects.h"
@@ -8,84 +12,58 @@
 
 #include "ovl_vec.h"
 #include "externs.h"
-typedef struct Ovl09244Ctx {
-    u8 pad00[0xC0];
-    float fC0;
-    float fC4;
-    float fC8;
-    u8 padCC[0x04];
-    Vec4 pos;
-    float fE0;
-    float fE4;
-    float fE8;
-    u8 padEC[0x34];
-    int w120;
-    u8 pad124[0x0C];
-} Ovl09244Ctx;
+#include "p8_api.h"
+#include "ovl_resident.h"
 
-extern u8 D_01B00040[];
-extern int D_01B00388[4];
-extern u8 D_01B00398[];
-extern const P8MotCmd D_01B003C8[];
-extern P8Motion D_01B05128;
-extern Ovl09244Ctx D_01B05150[4];
-extern P8CharacterPath D_01B05610[2];
-extern P8SoundFollower D_01B05790;
-extern P8PppMgr D_01B057F8;
-extern void *D_01B05838;
-extern Oef2Hdr D_01B0B1B0;
-extern u8 D_01B76600[];
+extern u8 g_particle_prop_ops[];
+extern int g_hit_particle_delay_frames[4];
+extern u8 g_caster_sound_cmds[];
+extern const P8MotCmd g_caster_motion_cmds[];
+extern P8Motion g_caster_motion_seq;
+extern P8PObj g_hit_particles[4];
+extern P8CharacterPath g_caster_paths[2];
+extern P8SoundFollower g_caster_sound_follower;
+extern P8PppMgr g_particle_mgr;
+extern void *g_particle_heap_buf;
+extern Oef2Hdr g_effect_oef2_data;
+extern u8 g_work_mem[];
 
-extern void blades_main_task(void *);
-extern void particle_apply_damage(void *);
-extern void particle_apply_hit_motion_only(void *);
+extern void blades_main_task(P8Task *);
 
-float op_random(float);
-void particle_mgr_init(void *, void *, void *, int);
-void effect_target_get_pos(int, void *, int);
-void *particle_mgr_start(void *, void *, int, int, int, void *, float);
-int effect_target_get_chr_id(int);
-void vec3_dir_to_pitch_yaw(void *, void *, void *);
-void vec3_add_rotated_offset(void *, void *, void *);
-void effect_chr_path_start(P8CharacterPath *, int, void *, int, float, float, float);
-void effect_sound_follower_start(P8SoundFollower *, void *, void *, int);
-void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-u8 *effect_task_alloc(void *);
-void effect_task_enqueue(void *);
 
 int blades_scene_init(void)
 {
     Vec4 v0;
     Vec4 v1;
     Vec4 v2;
-    u8 *buf = D_01B76600;
+    u8 *buf = g_work_mem;
     P8PppMgr *mgr;
-    Ovl09244Ctx *ctx;
+    P8PObj *ctx;
     int i;
-    u8 *t;
+    P8Task *t;
 
-    D_01B05838 = buf;
-    D_01B0583C = buf + 0x40000;
-    mgr = &D_01B057F8;
-    mgr->cfg = op_oef2_a_get(&D_01B0B1B0, 8, 0);
-    particle_mgr_init(mgr, D_01B00040, D_01B05838, 0x40000);
+    g_particle_heap_buf = buf;
+    g_ppp_packet_buf = buf + 0x40000;
+    mgr = &g_particle_mgr;
+    mgr->cfg = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_PARTICLES, 0);
+    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x40000);
 
-    ctx = D_01B05150;
+    ctx = g_hit_particles;
     effect_target_get_pos(0, &v0, 1);
     for (i = 0; i < 4; i++) {
-        particle_mgr_start(mgr, ctx, 0, D_01B00388[i], 0, (i == 3) ? particle_apply_damage : particle_apply_hit_motion_only,
-                      0.15f);
+        particle_mgr_start(mgr, ctx, 0, 0.15f, g_hit_particle_delay_frames[i], 0,
+                      (i == 3) ? particle_apply_damage : particle_apply_hit_motion_only);
         {
-            Vec4 *vp = &ctx->pos;
+            float *vp = ctx->trans.f;
             MMI_COPY_VEC_A3(vp, &v0);
         }
-        ctx->fC0 = op_random(6.2831855f);
-        ctx->fC4 = op_random(6.2831855f);
-        ctx->fC8 = op_random(6.2831855f);
-        ctx->fE0 += op_random(4.0f);
-        ctx->fE4 += op_random(3.0f);
-        ctx->fE8 += op_random(4.0f);
-        ctx->w120 = effect_target_get_chr_id(0);
+        ctx->rot.v.x = op_random(6.2831855f);
+        ctx->rot.v.y = op_random(6.2831855f);
+        ctx->rot.v.z = op_random(6.2831855f);
+        ctx->offset.v.x += op_random(4.0f);
+        ctx->offset.v.y += op_random(3.0f);
+        ctx->offset.v.z += op_random(4.0f);
+        ctx->param.chr = effect_target_get_chr_id(0);
         ctx++;
     }
 
@@ -100,14 +78,14 @@ int blades_scene_init(void)
     v2.w = 0.0f;
     vec3_add_rotated_offset(&v2, &v0, &v1);
 
-    effect_chr_path_start(&D_01B05610[0], -1, &v0, 0x1E, 0.5f, 0.7f, 0.99f);
-    D_01B057F0 = 0;
-    D_01B05610[0].motion.done = 1;
-    effect_sound_follower_start(&D_01B05790, &D_01B0B1B0, D_01B00398, 1);
-    D_01B05790.target = -1;
-    effect_motion_seq_init(-1, &D_01B05128, D_01B003C8);
+    effect_chr_path_start(&g_caster_paths[0], -1, &v0, 0.5f, 0.7f, 0.99f, 0x1E);
+    g_return_started = 0;
+    g_caster_paths[0].motion.done = 1;
+    effect_sound_follower_start(&g_caster_sound_follower, &g_effect_oef2_data, g_caster_sound_cmds, 1);
+    g_caster_sound_follower.target = -1;
+    effect_motion_seq_init(-1, &g_caster_motion_seq, g_caster_motion_cmds);
     t = effect_task_alloc(blades_main_task);
-    t[0x18] = 2;
+    t->group = 2;
     effect_task_enqueue(t);
     return 0;
 }

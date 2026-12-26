@@ -61,17 +61,11 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
-
-typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
 
 typedef struct {
     int cmd, arg;
@@ -80,16 +74,24 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -109,6 +111,14 @@ typedef struct {
     u8 pad2E[2];
 } TargetTrack;
 
+void effect_target_get_pos(int, void *, int);
+
+float effect_target_get_yaw(int);
+
+void effect_overdrive_slot_reset(void);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
+
 typedef struct {
     float matrix[4][4];
     float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
@@ -121,10 +131,10 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], destination[4];
+    float origin[4], center[4], moveStart[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
-    P8EffectTrack effects[2];
+    P8Fade effects[2];
     u8 attachments[8][0x40];
     TargetMotion_09441 motion[8];
     EePtr motionTask;
@@ -132,68 +142,50 @@ typedef struct {
     int turnFrames, moveFrames, characterKey, ready;
 } SceneWork_09441;
 
-extern P8Motion D_01B09388;
+extern P8Motion g_caster_motion_seq;
 
-extern EePtr D_01B093A8;
-
-void effect_target_get_pos(int, float *, int);
-
-void vec3_dir_to_pitch_yaw(float *, float *, float *);
+extern EePtr g_scene;
 
 extern int MsGetBattleScene(void);
 
-extern s32 D_01B00590[];
-
-extern float effect_target_get_yaw(s32);
+extern s32 g_center_on_first_target_scenes[];
 
 extern void effect_get_enemies_center_pos(void *);
 
-extern void effect_overdrive_slot_reset(P8Motion *);
-
 void tornado_init_state(void)
 {
-    float v[4];
-    SceneWork_09441 *s = EE_GET(SceneWork_09441 *, D_01B093A8);
-    s32 id;
-    s32 *p;
-    s32 res;
-    s32 idx;
+    float angles[4];
+    SceneWork_09441 *work = EE_GET(SceneWork_09441 *, g_scene);
+    s32 battle_scene;
+    s32 *listed;
+    s32 found;
+    s32 index;
 
-    effect_target_get_pos(-1, s->origin, 0);
-    s->initialYaw = effect_target_get_yaw(-1);
-    id = MsGetBattleScene();
-    res = -1;
-    p = D_01B00590;
-    idx = 0;
-    while (*p != -1) {
-        if (*p == id) {
-            res = idx;
+    effect_target_get_pos(-1, work->origin, 0);
+    work->initialYaw = effect_target_get_yaw(-1);
+    battle_scene = MsGetBattleScene();
+    found = -1;
+    listed = g_center_on_first_target_scenes;
+    index = 0;
+    while (*listed != -1) {
+        if (*listed == battle_scene) {
+            found = index;
             break;
         }
-        p++;
-        idx++;
+        listed++;
+        index++;
     }
-    if (res < 0) {
-        effect_get_enemies_center_pos(s->center);
+    if (found < 0) {
+        effect_get_enemies_center_pos(work->center);
     } else {
-        effect_target_get_pos(0, s->center, 4);
+        effect_target_get_pos(0, work->center, 4);
     }
-    s->center[1] = s->origin[1];
-    vec3_dir_to_pitch_yaw(v, s->origin, s->center);
-    {
-
-        float y = *(volatile float *)&v[1];
-
-        volatile SceneWork_09441 *state = s;
-        state->turnFrames = 0x10;
-        state->characterKey = -1;
-        state->ready = 0;
-        {
-
-            P8Motion *q = &D_01B09388;
-            s->targetYaw = y;
-            q->done = 1;
-            effect_overdrive_slot_reset(q);
-        }
-    }
+    work->center[1] = work->origin[1];
+    vec3_dir_to_pitch_yaw(angles, work->origin, work->center);
+    work->targetYaw = angles[1];
+    work->turnFrames = 0x10;
+    work->characterKey = -1;
+    work->ready = 0;
+    g_caster_motion_seq.done = 1;
+    effect_overdrive_slot_reset();
 }

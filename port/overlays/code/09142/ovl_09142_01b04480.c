@@ -2,21 +2,21 @@
 #include "common.h"
 #include "ffx/shape_animation.h"
 
-void *func_002EF0D0(void *, int, int);
+void *memset(void *, int, unsigned long);
 
-typedef struct Ovl09142Entry {
+typedef struct SysMotionEntry {
     int id;
     int trigger;
     EePtr cb;
     EePtr arg;
-} Ovl09142Entry;
+} SysMotionEntry;
 
-typedef struct Ovl09142Ctrl {
+typedef struct SysMotionSeq {
     EePtr entries;
     EePtr ctx;
     int idx;
     int total;
-} Ovl09142Ctrl;
+} SysMotionSeq;
 
 void Ch_SetSysMotion(void *, int, int);
 
@@ -26,18 +26,18 @@ int Ch_MotionGetFrame(void *);
 
 void Ch_ResetMotion(void *);
 
-void effect_sys_motion_seq_init(Ovl09142Ctrl *ctrl, Ovl09142Entry *entries, void *ctx)
+void effect_sys_motion_seq_init(SysMotionSeq *ctrl, SysMotionEntry *entries, void *ctx)
 {
     EE_ARGUMENT(ctrl); EE_ARGUMENT(entries); EE_ARGUMENT(ctx);
-    func_002EF0D0(ctrl, 0, sizeof(Ovl09142Ctrl));
+    memset(ctrl, 0, sizeof(SysMotionSeq));
     ctrl->entries = EE_PUT(entries);
     ctrl->ctx = EE_PUT(ctx);
 }
 
-void effect_sys_motion_seq_update(Ovl09142Ctrl *ctrl)
+void effect_sys_motion_seq_update(SysMotionSeq *ctrl)
 {
     EE_ARGUMENT(ctrl);
-    Ovl09142Entry *entries = EE_GET(Ovl09142Entry *, ctrl->entries);
+    SysMotionEntry *entries = EE_GET(SysMotionEntry *, ctrl->entries);
     int flag;
 
     if (entries[ctrl->idx].id == 0) {

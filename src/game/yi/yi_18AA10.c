@@ -1,5 +1,10 @@
 /* tu_136 0x18aa10-0x18b680: low; ~yiClutAlloc (config/tu_map.tsv) */
+/* Palettes (CLUTs) of the map textures: up to 72 blocks of 256 colors, each with a fixed place in GS memory for each
+ * layout mode. The map loader gives the palettes of a map file to this file, which builds the GIF packet that
+ * yiRender_draw sends in every pass. Two copy functions replace one 256 or 16 color palette inside that packet; the
+ * texture animation uses them. The functions that read back or upload all palettes directly are not called. */
 #include "common.h"
+#include "ffx/gs_psm.h"
 #include "ffx/gs_image.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
@@ -34,15 +39,15 @@ int yiClutAlloc_get256idx(void) {
     return g_YiClutAllocCount;
 }
 
-extern s32 g_YiClutOffsetsMode2[4];
-extern s32 g_YiClutOffsetsMode34[4];
+extern u32 g_YiClutOffsetsMode2[4];
+extern u32 g_YiClutOffsetsMode34[4];
 
 /* next CLUT address in VRAM words / 64; q3.h declares the slot counter g_YiClutAllocCount as int, it is compared unsigned */
 s32 yiClutAlloc_get256(s32 mode) {
-    s32 *ofs;
+    const u32 *ofs;
     s32 addr;
 
-    if ((u32)g_YiClutAllocCount >= 0x48U) {
+    if ((u32)g_YiClutAllocCount >= YI_PALETTE_COUNT) {
         BREAK();
         return -1;
     }
@@ -70,9 +75,6 @@ s32 yiClutAlloc_get256(s32 mode) {
     return addr / 64;
 }
 
-extern u32 _yi_g_YiClutOffsetsMode2[] __asm__(PORT_SYMBOL("g_YiClutOffsetsMode2")); /* DEBT(TYPE): u32 shifts */
-extern u32 _yi_g_YiClutOffsetsMode34[] __asm__(PORT_SYMBOL("g_YiClutOffsetsMode34")); /* DEBT(TYPE): u32 shifts */
-
 void yiClutAlloc_ReadbackAll(u8 *dst, int count, int mode)
 {
     GsStoreImage tag;
@@ -84,18 +86,18 @@ void yiClutAlloc_ReadbackAll(u8 *dst, int count, int mode)
     switch (mode) {
     case 2:
         addr = 0xB4000;
-        tbl = _yi_g_YiClutOffsetsMode2;
+        tbl = g_YiClutOffsetsMode2;
         g_YiClutAllocSplit = 0x20;
         break;
     case 3:
         addr = 0x18000;
-        tbl = _yi_g_YiClutOffsetsMode34;
+        tbl = g_YiClutOffsetsMode34;
         g_YiClutAllocSplit = 0x20;
         break;
     case 4:
         addr = 0x82000;
         g_YiClutAllocSplit = 0x10;
-        tbl = _yi_g_YiClutOffsetsMode34;
+        tbl = g_YiClutOffsetsMode34;
         break;
     }
     sub = 0;
@@ -104,25 +106,26 @@ void yiClutAlloc_ReadbackAll(u8 *dst, int count, int mode)
             addr = 0xB8000;
         }
         if ((u32)i < g_YiClutAllocSplit) {
-            sceGsSetDefStoreImage(&tag, (s16)(addr / 64 + (tbl[sub++] >> 6)), 1, 0, 0, 0, 0x10, 0x10);
+            sceGsSetDefStoreImage(&tag, (s16)(addr / 64 + (tbl[sub++] >> 6)), 1, SCE_GS_PSMCT32, 0, 0, 0x10, 0x10);
             FlushCache(0);
-            func_002DA610(0, 0);
+            sceGsSyncPath(0, 0);
             sceGsExecStoreImage(&tag, dst);
             if (sub >= 4) {
                 sub = 0;
                 addr += 0x800;
             }
         } else {
-            sceGsSetDefStoreImage(&tag, (s16)(addr / 64), 1, 0, 0, 0, 0x10, 0x10);
+            sceGsSetDefStoreImage(&tag, (s16)(addr / 64), 1, SCE_GS_PSMCT32, 0, 0, 0x10, 0x10);
             addr += 0x100;
             FlushCache(0);
-            func_002DA610(0, 0);
+            sceGsSyncPath(0, 0);
             sceGsExecStoreImage(&tag, dst);
         }
     }
 }
 
-int yiClutAlloc_ReadbackAllToPacket(R2Sys460 *o, int count, int mode) /* DEBT(TYPE): falls off end (non-void keeps $v0 live for bnezl) */
+/* int, but it returns nothing: with void the branch at the end of the loop is bne, in the original it is bnel. */
+int yiClutAlloc_ReadbackAllToPacket(YiRenderWork *o, int count, int mode)
 {
     GsStoreImage tag;
     int addr;
@@ -133,18 +136,18 @@ int yiClutAlloc_ReadbackAllToPacket(R2Sys460 *o, int count, int mode) /* DEBT(TY
     switch (mode) {
     case 2:
         addr = 0xB4000;
-        tbl = _yi_g_YiClutOffsetsMode2;
+        tbl = g_YiClutOffsetsMode2;
         g_YiClutAllocSplit = 0x20;
         break;
     case 3:
         addr = 0x18000;
-        tbl = _yi_g_YiClutOffsetsMode34;
+        tbl = g_YiClutOffsetsMode34;
         g_YiClutAllocSplit = 0x20;
         break;
     case 4:
         addr = 0x82000;
         g_YiClutAllocSplit = 0x10;
-        tbl = _yi_g_YiClutOffsetsMode34;
+        tbl = g_YiClutOffsetsMode34;
         break;
     }
     sub = 0;
@@ -153,20 +156,20 @@ int yiClutAlloc_ReadbackAllToPacket(R2Sys460 *o, int count, int mode) /* DEBT(TY
             addr = 0xB8000;
         }
         if ((u32)i < g_YiClutAllocSplit) {
-            sceGsSetDefStoreImage(&tag, (s16)(addr / 64 + (tbl[sub++] >> 6)), 1, 0, 0, 0, 0x10, 0x10);
+            sceGsSetDefStoreImage(&tag, (s16)(addr / 64 + (tbl[sub++] >> 6)), 1, SCE_GS_PSMCT32, 0, 0, 0x10, 0x10);
             FlushCache(0);
-            func_002DA610(0, 0);
-            sceGsExecStoreImage(&tag, o->rec[i].q);
+            sceGsSyncPath(0, 0);
+            sceGsExecStoreImage(&tag, o->source[i].colors);
             if (sub >= 4) {
                 sub = 0;
                 addr += 0x800;
             }
         } else {
-            sceGsSetDefStoreImage(&tag, (s16)(addr / 64), 1, 0, 0, 0, 0x10, 0x10);
+            sceGsSetDefStoreImage(&tag, (s16)(addr / 64), 1, SCE_GS_PSMCT32, 0, 0, 0x10, 0x10);
             addr += 0x100;
             FlushCache(0);
-            func_002DA610(0, 0);
-            sceGsExecStoreImage(&tag, o->rec[i].q);
+            sceGsSyncPath(0, 0);
+            sceGsExecStoreImage(&tag, o->source[i].colors);
         }
     }
     NO_RESULT;
@@ -183,18 +186,18 @@ void yiClutAlloc_UploadAll(u8 *dst, int count, int mode)
     switch (mode) {
     case 2:
         addr = 0xB4000;
-        tbl = _yi_g_YiClutOffsetsMode2;
+        tbl = g_YiClutOffsetsMode2;
         g_YiClutAllocSplit = 0x20;
         break;
     case 3:
         addr = 0x18000;
-        tbl = _yi_g_YiClutOffsetsMode34;
+        tbl = g_YiClutOffsetsMode34;
         g_YiClutAllocSplit = 0x20;
         break;
     case 4:
         addr = 0x82000;
         g_YiClutAllocSplit = 0x10;
-        tbl = _yi_g_YiClutOffsetsMode34;
+        tbl = g_YiClutOffsetsMode34;
         break;
     }
     sub = 0;
@@ -203,19 +206,19 @@ void yiClutAlloc_UploadAll(u8 *dst, int count, int mode)
             addr = 0xB8000;
         }
         if ((u32)i < g_YiClutAllocSplit) {
-            sceGsSetDefLoadImage(&tag, (s16)(addr / 64 + (tbl[sub++] >> 6)), 1, 0, 0, 0, 0x10, 0x10);
+            sceGsSetDefLoadImage(&tag, (s16)(addr / 64 + (tbl[sub++] >> 6)), 1, SCE_GS_PSMCT32, 0, 0, 0x10, 0x10);
             FlushCache(0);
-            func_002DA610(0, 0);
+            sceGsSyncPath(0, 0);
             sceGsExecLoadImage(&tag, dst);
             if (sub >= 4) {
                 sub = 0;
                 addr += 0x800;
             }
         } else {
-            sceGsSetDefLoadImage(&tag, (s16)(addr / 64), 1, 0, 0, 0, 0x10, 0x10);
+            sceGsSetDefLoadImage(&tag, (s16)(addr / 64), 1, SCE_GS_PSMCT32, 0, 0, 0x10, 0x10);
             addr += 0x100;
             FlushCache(0);
-            func_002DA610(0, 0);
+            sceGsSyncPath(0, 0);
             sceGsExecLoadImage(&tag, dst);
         }
     }
@@ -223,7 +226,7 @@ void yiClutAlloc_UploadAll(u8 *dst, int count, int mode)
 
 typedef struct {
     u64 tag[2];
-    R2Rec460 rec[0x48];
+    YiPaletteRow rec[YI_PALETTE_COUNT];
 } YiClutPacketBuffer;
 
 typedef struct {
@@ -260,22 +263,22 @@ void yiClutAlloc_makepacket(void *ctx, const R2Quad *src, int count, u32 mode)
     switch (o->mode) {
     case 2:
         addr = 0xB4000;
-        tbl = _yi_g_YiClutOffsetsMode2;
+        tbl = g_YiClutOffsetsMode2;
         g_YiClutAllocSplit = 0x20;
         break;
     case 3:
         addr = 0x18000;
-        tbl = _yi_g_YiClutOffsetsMode34;
+        tbl = g_YiClutOffsetsMode34;
         g_YiClutAllocSplit = 0x20;
         break;
     case 4:
         addr = 0x82000;
-        tbl = _yi_g_YiClutOffsetsMode34;
+        tbl = g_YiClutOffsetsMode34;
         g_YiClutAllocSplit = 0x10;
         break;
     default:
         addr = 0xB4000;
-        tbl = _yi_g_YiClutOffsetsMode2;
+        tbl = g_YiClutOffsetsMode2;
         break;
     }
 
@@ -286,7 +289,7 @@ void yiClutAlloc_makepacket(void *ctx, const R2Quad *src, int count, u32 mode)
     p[3] = (count * 0x46) | 0x51000000;
 
     sub = 0;
-    for (i = 0; i < 0x48; i++) {
+    for (i = 0; i < YI_PALETTE_COUNT; i++) {
         u32 *qp;
         u64 trxpos = GS_TRXPOS;
 
@@ -351,8 +354,8 @@ void yiClutAlloc_makepacket(void *ctx, const R2Quad *src, int count, u32 mode)
     o->copyQwc = o->packetQwc;
 }
 
-void yiClutAlloc_copy256(R2Sys460 *o, R2Quad *src, int idx) {
-    R2Quad *d = o->rec[idx].q;
+void yiClutAlloc_copy256(YiRenderWork *o, R2Quad *src, int idx) {
+    R2Quad *d = (R2Quad *)o->source[idx].colors;
     int i;
 
     for (i = 0; i < 64; i++) {
@@ -363,8 +366,8 @@ void yiClutAlloc_copy256(R2Sys460 *o, R2Quad *src, int idx) {
     }
 }
 
-void yiClutAlloc_copy16(R2Sys460 *o, R2Quad *src, int idx, int sub) {
-    R2Quad *d = &o->rec[idx].q[(sub / 2) * 8 + (sub % 2) * 2];
+void yiClutAlloc_copy16(YiRenderWork *o, R2Quad *src, int idx, int sub) {
+    R2Quad *d = &((R2Quad *)o->source[idx].colors)[(sub / 2) * 8 + (sub % 2) * 2];
 
     d->a = src->a;
     d->b = src->b;

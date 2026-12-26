@@ -61,14 +61,16 @@ typedef struct {
     s16 pad18E;
 } SceneCamera;
 
-extern int D_01B0B2F0;
+SceneCamera *scene_camera_get_slot(int);
 
-extern SceneCamera D_01B0B300[];
+extern int g_active_camera_index;
+
+extern SceneCamera g_scene_cameras[];
 
 SceneCamera *scene_camera_get_slot(int i)
 {
     if (i == -1) {
-        i = D_01B0B2F0;
+        i = g_active_camera_index;
     }
-    return &D_01B0B300[i];
+    return &g_scene_cameras[i];
 }

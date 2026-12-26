@@ -1,69 +1,24 @@
-#include "ego.h"
+#include "ego_th.h"
+#include "p6_attach.h"
 
-typedef struct EgoThTgt EgoThTgt;
+extern EgoClass g_ego_th_tgt_class; /* EgoThTgt */
 
-struct EgoThTgt {
-    EgoClass *klass;
-    EgoThTgt *prev;
-    EgoThTgt *next;
-    EgoThTgt *tail;
-    EgoThTgt *head;
-    EgoThTgt *parent;
-    u16 child_count;
-    u8 flag1A;
-    u8 flag1B;
-    u32 pad1C;
-    float f20[4];
-    u8 pad30[0x0C];
-    void *p3C;
-    EgoThTgt *p40;
-    EgoThTgt *p44;
-};
-
-typedef struct {
-    EgoThTgt *node;
-    EgoThTgt *parent;
-    EgoThTgt *p40;
-    EgoThTgt *p44;
-} InitArgsA;
-
-extern EgoClass g_vtable_a318; /* EgoThTgt */
-
-void EgoThTgt_init_with_aux(InitArgsA *args)
+void EgoThTgt_init_with_aux(EgoThTgtInit *args)
 {
-    EgoThTgt *node = args->node;
-    EgoThTgt *parent = args->parent;
-    EgoThTgt *p44;
+    EgoThTgt *node = args->target;
 
-    node->klass = &g_vtable_a318;
-    node->flag1A = 0xFF;
-    node->head = node;
-    node->tail = node;
-    node->parent = parent;
-    node->flag1B = 0;
-
-    if (parent != 0) {
-        node->prev = parent;
-        node->next = parent->head;
-        if (parent->head == parent) {
-            parent->tail = node;
-        } else {
-            parent->head->prev = node;
-        }
-        parent->head = node;
-        parent->child_count++;
-    }
+    EgoAttachNode(&node->node, args->parent, &g_ego_th_tgt_class);
 
     {
-        EgoThTgt *p40 = args->p40;
-        EgoThTgt *p44r = args->p44;
-        node->p44 = p44r;
-        node->p40 = p40;
-        if (p44r != 0) {
-            void *p3c = p44r->f20;
-            node->p3C = p3c;
+        EgoVec *position = args->position;
+        EgoThTgt *link = args->link;
+        node->link = link;
+        node->position = position;
+        if (link != 0) {
+            void *nextPath = &link->pos;
+            node->nextPath = nextPath;
             return;
         }
-        node->p3C = 0;
+        node->nextPath = 0;
     }
 }

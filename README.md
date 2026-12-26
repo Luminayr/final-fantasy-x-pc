@@ -3,9 +3,10 @@
 A native port of Final Fantasy X (PS2, PAL) built from the
 [decompilation](https://github.com/khasinski/final-fantasy-x-decomp). Targets: macOS arm64, Linux arm64 and x86-64, Windows x86-64.
 
-**Status: the game runs without a picture and without sound.** On macOS arm64 the program loads everything from the user's own copy
-and plays from the logos through New Game, Dream Zanarkand and the first battles, with scripted input. The effects of spells,
-attacks and events and the Game Over screen run their own code. A renderer, a sound system and input devices are missing: see "Stubs" in [docs/PLATFORM.md](docs/PLATFORM.md). The repository holds no game data.
+**Status: the game runs with a picture, without sound.** On macOS arm64 the program loads everything from the user's own copy
+and plays from the logos through New Game, Dream Zanarkand and the first battles, with a pad script or with keyboard and pad in a
+window. The effects of spells, attacks and events and the Game Over screen run their own code. A sound system is missing: see "Stubs"
+in [docs/PLATFORM.md](docs/PLATFORM.md). The repository holds no game data.
 
 ## Build
 
@@ -18,6 +19,8 @@ attacks and events and the Game Over screen run their own code. A renderer, a so
 
     build/ffx --disc PATH_TO_THE_DISC_IMAGE --pad tests/new_game.pad --clock 20260101120000 --vsyncs 69500
     FFX_DISC=PATH_TO_THE_DISC_IMAGE python3 tests/smoke.py build/ffx
+
+    build/ffx --disc PATH_TO_THE_DISC_IMAGE --window      # to play; needs a build with -DFFX_SDL=ON
 
 It prints what the game does. [docs/PLATFORM.md](docs/PLATFORM.md) lists the options and describes threads, memory and backends.
 Add `-DCMAKE_BUILD_TYPE=RelWithDebInfo` to the first command for a faster program. The effect overlays are 3400 files; `-DFFX_OVERLAYS=OFF` leaves them out.

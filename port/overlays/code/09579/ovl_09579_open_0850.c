@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 RcefObj *rcefMainCreateTask(RcefMainCtx *, W3TaskFn);
 
@@ -22,28 +22,33 @@ void rcefTaskCallSeq(W3Task *, W3TaskFn);
 
 void rcefTaskWaitMotionSeq(W3Task *);
 
-extern int D_01B01AC4;
+extern int g_target_count;
 
-extern void rcef_0970(W3Task *);
+void aqua_breath_target_hit_wait_seq(W3Task *);
 
-extern void rcef_0ea8(W3Task *);
+enum {
+    AQUA_BREATH_SE_BREATH = 0,
+    AQUA_BREATH_SE_SPLASH = 1
+};
 
-extern void aqua_breath_target_hit_wait_seq(W3Task *);
+extern void aqua_breath_sustain_seq(W3Task *);
 
-void rcef_seq_spawn_target_waves_wait_motion(W3Task *t)
+extern void aqua_breath_sweep_seq(W3Task *);
+
+void rcef_seq_spawn_target_waves_wait_motion(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
     int caster;
     int i;
 
-    caster = D_00313CB0.caster;
-    for (i = 0; i < D_01B01AC4; i++) {
-        W3Task *c = RcefStartTask(&D_00313CB0, aqua_breath_target_hit_wait_seq);
-        c->frame[c->sp].count = i;
+    caster = g_RcefMainCtx.caster;
+    for (i = 0; i < g_target_count; i++) {
+        W3Task *child = RcefStartTask(&g_RcefMainCtx, aqua_breath_target_hit_wait_seq);
+        child->frame[child->sp].count = i;
     }
-    rcefPlaySe(0);
-    rcefMainCreateTask(&D_00313CB0, rcef_0ea8);
-    rcefTaskSetSeq(t, rcef_0970);
-    rcefTaskCallSeq(t, rcefTaskWaitMotionSeq);
-    t->frame[t->sp].count = caster;
+    rcefPlaySe(AQUA_BREATH_SE_BREATH);
+    rcefMainCreateTask(&g_RcefMainCtx, aqua_breath_sweep_seq);
+    rcefTaskSetSeq(task, aqua_breath_sustain_seq);
+    rcefTaskCallSeq(task, rcefTaskWaitMotionSeq);
+    task->frame[task->sp].count = caster;
 }

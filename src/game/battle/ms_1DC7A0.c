@@ -1,4 +1,8 @@
 /* tu_205 0x1dc7a0-0x1dd7b8: low; ~Ms (config/tu_map.tsv) */
+/* Rewards of a battle and contents of treasure boxes, both collected in btlgetdata. For a defeated enemy it adds AP,
+ * gil and item drops, or the bribe item, and rolls a new weapon or armor with random owner, slots and abilities. For
+ * the field it reads the treasure table from disc and turns an entry into gil, an item, a key item or a piece of
+ * equipment. */
 #include "common.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
@@ -240,12 +244,12 @@ void MsGetItem(int a0, BtlChr *a1, BtlItemSlot *a2, int a3, int a4) {
             item_id = a2->drops[0].itemIds;
             item_cnt = a2->drops[0].quantities;
         }
-        if (D_003172F0.multiplyAP100 != 0) {
+        if (btl.multiplyAP100 != 0) {
             ap *= 100;
         }
         gil = a2->gil;
         r = 1;
-        if (D_003172F0.multiplyGil100 != 0) {
+        if (btl.multiplyGil100 != 0) {
             gil *= 100;
         }
         for (i = 0; i < 18; i++) {
@@ -260,12 +264,12 @@ void MsGetItem(int a0, BtlChr *a1, BtlItemSlot *a2, int a3, int a4) {
             BattleRewards *bg = &btlgetdata;
             bg->gil = MsCheckRange(bg->gil + gil * r, 0, 999999999);
             for (i = 0; i < 2; i++) {
-                if (brnd(10) % 255 < a2->dropRates[i] || (D_003172F0.forceHit != 0 && a2->dropRates[i] != 0)) {
+                if (brnd(10) % 255 < a2->dropRates[i] || (btl.forceHit != 0 && a2->dropRates[i] != 0)) {
                     int rare;
                     int idx;
                     u16 id;
                     int cnt;
-                    if ((brnd(11) & 0xFF) < 0x20 || D_003172F0.forceRareDrop != 0) {
+                    if ((brnd(11) & 0xFF) < 0x20 || btl.forceRareDrop != 0) {
                         rare = 1;
                     } else {
                         rare = 0;
@@ -273,21 +277,21 @@ void MsGetItem(int a0, BtlChr *a1, BtlItemSlot *a2, int a3, int a4) {
                     idx = i * 2 + rare;
                     id = item_id[idx];
                     cnt = item_cnt[idx];
-                    if ((a4 >> 1) & 1) {
+                    if ((a4 >> BTL_ST2_DISTILL_POWER) & 1) {
                         id = 0x2046;
-                    } else if ((a4 >> 2) & 1) {
+                    } else if ((a4 >> BTL_ST2_DISTILL_MANA) & 1) {
                         id = 0x2047;
-                    } else if ((a4 >> 3) & 1) {
+                    } else if ((a4 >> BTL_ST2_DISTILL_SPEED) & 1) {
                         id = 0x2048;
-                    } else if ((a4 >> 4) & 1) {
-                    } else if ((a4 >> 5) & 1) {
+                    } else if ((a4 >> BTL_ST2_DISTILL_MOVE) & 1) {
+                    } else if ((a4 >> BTL_ST2_DISTILL_ABILITY) & 1) {
                         id = 0x2049;
                     }
                     BattleRewards_AddItem(id, cnt, &btlgetdata);
                 }
             }
         }
-        if (brnd(10) % 255 < a2->equipmentRate || (D_003172F0.forceHit != 0 && a2->equipmentRate != 0)) {
+        if (brnd(10) % 255 < a2->equipmentRate || (btl.forceHit != 0 && a2->equipmentRate != 0)) {
             BattleRewards_AddGear(a0, a2, &btlgetdata);
         }
     }

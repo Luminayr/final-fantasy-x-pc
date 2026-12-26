@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -109,13 +109,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -159,15 +156,15 @@ typedef struct {
     EePtr mesh;
 } Arg20968;
 
-extern EgoClass D_01B19A40;
+extern EgoClass g_ego_omd_class;
 
-void func_01B20968(Arg20968 *arg)
+void EgoOmd_init(Arg20968 *params)
 {
-    EE_ARGUMENT(arg);
-    Node20968 *node = EE_GET(Node20968 *, arg->node);
-    EgoLinkChild(&node->node, EE_GET(EgoNode *, arg->parent));
-    node->transform = arg->transform;
-    node->mesh = arg->mesh;
+    EE_ARGUMENT(params);
+    Node20968 *node = EE_GET(Node20968 *, params->node);
+    EgoLinkChild(&node->node, EE_GET(EgoNode *, params->parent));
+    node->transform = params->transform;
+    node->mesh = params->mesh;
     node->color = 0x80808080;
-    EE_GET(Node20968 *, arg->node)->node.klass = EE_PUT(&D_01B19A40);
+    EE_GET(Node20968 *, params->node)->node.klass = EE_PUT(&g_ego_omd_class);
 }

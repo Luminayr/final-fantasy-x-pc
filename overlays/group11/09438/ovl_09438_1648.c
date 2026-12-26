@@ -1,7 +1,8 @@
+/* Effect 09438 (Shooting Star): the two tasks of the scene and functions for its script. The caster runs forward at 3
+ * units a frame until he is 30 units from his place in front of the first target. He slides the rest within 21 frames
+ * and raises dust in the last 14 of them. The afterimage of his weapon begins and ends here too. */
+#include "p8_effects.h"
 #include "p8_motion.h"
-/* EE Battle-Effect Overlay: group 0x11, file 09438 (0x01B01648..0x01B01D98)
- * .text: 9 functions (1,872 bytes)
- */
 #include "effect_script.h"
 #include "common.h"
 #include "scene.h"
@@ -10,63 +11,50 @@
 #include "ovl_resident.h"
 #include "externs.h"
 #include "vu0.h"
-extern void *D_01B00764;
-extern int D_01B08F88;
-extern int D_01B0904C;
-extern EffectScript D_01B08FD8;
-extern P8Motion D_01B09038;
-extern u8 D_01B00428[];
+#include "p8_api.h"
+#include "ffx/types_shape.h"
+extern ShapeDrawWork g_shape_draw_work;
+extern int g_effect_id;
+extern int g_caster_motion_seq_done;
+extern EffectScript g_scene_script;
+extern P8Motion g_caster_motion_seq;
+extern P8SeqCmd g_skid_sound_cmds[];
 
-void shape_draw_work_reset(void);
-int effect_script_run(EffectScript *);
-extern int effect_motion_seq_update(P8Motion *);
-int particle_mgr_update(P8PppMgr *a0, void *a1);
-void effect_target_get_pos(int a0, void *a1, int a2);
-float effect_target_get_yaw(int a0);
-float effect_target_get_width(int a0);
-void vec3_add_rotated_offset(void *a0, void *a1, void *a2);
 void effect_overdrive_slot_reset(void);
-void *effect_target_get_handle(int a0);
-void effect_target_set_pos(int a0, void *a1);
-float vec3_distance_xz(void *a0, void *a1);
-void effect_sound_follower_start(SceneEffect *a0, void *a1, void *a2, int a3);
-ShapeAnimation **particle_mgr_get_shape_anim(P8PppMgr *a0, int a1);
-AnimatedParticleSlot *animated_particle_pool_alloc(void);
-void shape_player_init(ShapePlayer *, ShapeAnimation *);
-float curve_blend_5pt(float f0, float f1, float f2, float f3, float f4, float f5);
+float vec3_distance_xz(void *a, void *b);
 
 void effect_clear_pause(void);
 
-void shooting_star_script_task(P8Task *a0)
+void shooting_star_script_task(P8Task *task)
 {
-    SceneWork_09438 *w = D_01B09058;
+    SceneWork_09438 *w = g_scene_work;
     int r;
 
     shape_draw_work_reset();
-    D_01B00764 = D_01B09060;
-    r = effect_script_run(&D_01B08FD8);
+    g_shape_draw_work.draw.packet = g_shape_packet_buf;
+    r = effect_script_run(&g_scene_script);
     if (Sg_GetPause() == 0) {
-        int r2 = effect_motion_seq_update(&D_01B09038);
-        if (r != 0 && r2 != 0) {
+        int motionDone = effect_motion_seq_update(&g_caster_motion_seq);
+        if (r != 0 && motionDone != 0) {
             w->ready = 1;
             effect_clear_pause();
-            effect_task_free(a0);
+            effect_task_free(task);
         }
     }
 }
 
 void shooting_star_particle_task(P8Task *task)
 {
-    SceneWork_09438 *w = D_01B09058;
+    SceneWork_09438 *w = g_scene_work;
     int r;
 
     if (Sg_GetPause() == 0) {
-        r = particle_mgr_update(&D_01B08F90, D_01B08FD4);
+        r = particle_mgr_update(&g_particle_mgr, g_ppp_packet_buf);
     } else {
         r = 0;
     }
     if (r == 1 && w->ready == 1) {
-        MsEffectTerminate(D_01B08F88);
+        MsEffectTerminate(g_effect_id);
     }
 }
 
@@ -74,7 +62,7 @@ void shooting_star_init_state(void)
 {
     float rot[4];
     float ofs[4];
-    SceneWork_09438 *w = D_01B09058;
+    SceneWork_09438 *w = g_scene_work;
     float *p;
 
     effect_target_get_pos(-1, w->origin, 0);
@@ -92,7 +80,7 @@ void shooting_star_init_state(void)
     vec3_add_rotated_offset(rot, p, ofs);
     w->ready = 0;
     w->characterKey = -1;
-    D_01B0904C = 1;
+    g_caster_motion_seq_done = 1;
     effect_overdrive_slot_reset();
 }
 
@@ -103,14 +91,14 @@ void effect_clear_pause(void)
 
 void shooting_star_afterimage_start(void)
 {
-    SceneWork_09438 *w = D_01B09058;
+    SceneWork_09438 *w = g_scene_work;
 
     w->characterKey = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
 }
 
 void shooting_star_afterimage_fade(void)
 {
-    SceneWork_09438 *w = D_01B09058;
+    SceneWork_09438 *w = g_scene_work;
 
     op_et_weapon_afterimage_fade(w->characterKey);
     w->characterKey = -1;
@@ -121,7 +109,7 @@ void shooting_star_dash_step(EffectScript *command)
     float pos[4];
     float rot[4];
     float ofs[4];
-    SceneWork_09438 *w = D_01B09058;
+    SceneWork_09438 *w = g_scene_work;
 
     effect_target_get_pos(-1, pos, 0);
     rot[0] = 0.0f;
@@ -140,8 +128,8 @@ void shooting_star_dash_step(EffectScript *command)
         MMI_COPY_VEC_A3(dst, pos);
         w->moveFrames = 0x15;
         effect = &w->effect;
-        effect_sound_follower_start(effect, &D_01B0F660, D_01B00428, 1);
-        effect->word54 = -1;
+        effect_sound_follower_start(effect, &g_effect_oef2_data, g_skid_sound_cmds, 1);
+        effect->target = -1;
         command->state = EFFECT_SCRIPT_RUNNING;
     }
 }
@@ -155,7 +143,7 @@ void shooting_star_emit_skid_dust(void)
 
     effect_target_get_pos(-1, pos, 3);
     pos[1] -= 2.0f;
-    animation = *particle_mgr_get_shape_anim(&D_01B08F90, 4);
+    animation = *particle_mgr_get_shape_anim(&g_particle_mgr, 4);
     for (i = 0; i < 2; i++) {
         slot = animated_particle_pool_alloc();
         if (slot == 0) {
@@ -180,7 +168,7 @@ void shooting_star_emit_skid_dust(void)
         slot->colorFrame = -0x10;
         slot->endColor.rgba[3] = 0;
     }
-    animation = op_oef2_a_get(&D_01B0F660, 9, 0);
+    animation = op_oef2_a_get(&g_effect_oef2_data, 9, 0);
     slot = animated_particle_pool_alloc();
     if (slot != 0) {
         shape_player_init(&slot->animation, animation);
@@ -206,27 +194,27 @@ void shooting_star_emit_skid_dust(void)
 void shooting_star_skid_step(EffectScript *command)
 {
     float pos[4];
-    SceneWork_09438 *w = D_01B09058;
-    float *p1;
-    float *p0;
+    SceneWork_09438 *work = g_scene_work;
+    float *endPos;
+    float *startPos;
     float t;
     int i;
 
-    if (w->moveFrames > 0) {
-        w->moveFrames--;
+    if (work->moveFrames > 0) {
+        work->moveFrames--;
     }
-    t = (float)w->moveFrames / 21.0f;
-    p1 = w->target;
-    p0 = w->returnPoint;
+    t = (float)work->moveFrames / 21.0f;
+    endPos = work->target;
+    startPos = work->returnPoint;
     for (i = 0; i < 3; i++) {
-        float d = p1[i] - p0[i];
-        pos[i] = p0[i] + curve_blend_5pt(d, d, d * 1.2f, d * 0.5f, 0.0f, t);
+        float distance = endPos[i] - startPos[i];
+        pos[i] = startPos[i] + curve_blend_5pt(distance, distance, distance * 1.2f, distance * 0.5f, 0.0f, t);
     }
     effect_target_set_pos(-1, pos);
-    if (w->moveFrames < 0xF) {
+    if (work->moveFrames < 0xF) {
         shooting_star_emit_skid_dust();
     }
-    if (w->moveFrames <= 0) {
+    if (work->moveFrames <= 0) {
         command->state = EFFECT_SCRIPT_RUNNING;
     }
 }

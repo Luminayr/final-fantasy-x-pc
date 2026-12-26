@@ -4,45 +4,6 @@
 #include "ffx/shape_animation.h"
 #include "vu0.h"
 
-typedef union EffectScriptWord EffectScriptWord;
-
-typedef struct EffectScript EffectScript;
-
-typedef void (*EffectScriptCallback)(EffectScript *);
-
-union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
-    s32 number;
-    EePtr pointer;
-    EePtr values;
-    EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
-};
-
-struct EffectScript {
-    EePtr pc;
-    EePtr loop_pc[4];
-    EePtr call_pc[4];
-    EePtr onWait;
-    EePtr onTick;
-    EffectScriptWord reg[8];
-    u16 loop_cnt[4];
-    u16 wait;
-    u8 state;
-    u8 loop_sp;
-    u8 call_sp;
-};
-
 typedef struct P8Node {
     EePtr prev;
     EePtr next;
@@ -114,6 +75,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -147,28 +109,33 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
+typedef struct TrailFlight {
     P8PObj moving, impact;
-    float start[4], end[4];
+    float start[4];
+    float end[4];
     float angles[4];
-    u8 pad290[0x30];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
     int remaining, duration;
-    int target, unk51C;
+    int target, index;
 } TrailFlight;
 
-extern P8PppMgr D_01B0B2D0;
+struct ShapeAnimation;
 
-P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+extern P8PppMgr g_particle_mgr;
 
 void reels_elem_ball_aura_start(TrailFlight *, int);
 
-extern s32 D_01B00958[];
+extern s32 g_elem_ball_aura_particle_ids[];
 
-extern float D_01B00968[];
+extern float g_elem_ball_aura_scales[];
 
 void reels_elem_ball_aura_start(TrailFlight *item, s32 mode)
 {
     EE_ARGUMENT(item);
-    particle_mgr_start(&D_01B0B2D0, &item->moving, D_01B00958[mode], 0, 0, 0, D_01B00968[mode]);
+    particle_mgr_start(&g_particle_mgr, &item->moving, g_elem_ball_aura_particle_ids[mode], g_elem_ball_aura_scales[mode], 0, 0, 0);
 }

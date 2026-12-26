@@ -22,7 +22,8 @@ typedef struct {
 
 typedef struct {
     float *values;
-    /* Mode 1 stores the angle difference and endpoints. Mode 2
+    /* Mode 1: `phase` is the end angle, unwrapped from the start, `step` the
+     * start angle and `end` the exact last value. Mode 2
      * reuses the first two floats for spline phase and step. */
     float phase, step, end;
     int remaining;
@@ -65,5 +66,9 @@ typedef struct {
     s16 frame;                /* 0x18C */
     s16 pad18E;
 } SceneCamera;
+
+SceneCamera *scene_camera_get_slot(int idx);
+void scene_camera_update_slot(SceneCamera *camera);
+void scene_camera_frame_reset(void);
 
 #endif

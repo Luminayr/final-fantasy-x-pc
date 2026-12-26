@@ -1,22 +1,19 @@
+/* Effect 09463 (Self-Destruct): two embers a frame from random bones of the caster until the bomb goes off. They sink
+ * at first, then rise, and fade out in 32 frames. */
 #include "animated_particle_slot.h"
 #include "ffx/oef2.h"
 
 #include "ovl_resident.h"
-extern s32 D_01B06630;
-extern Oef2Hdr D_01B0C420;
+#include "p8_types.h"
+#include "p8_api.h"
+extern s32 g_detonation_timer;
+extern Oef2Hdr g_effect_oef2_data;
 
-extern void effect_target_get_bone_pos(int, int, void *, AnimatedParticleSlot *);
-extern void effect_task_free(void *);
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
-
-void bomb_self_destruct_emit_embers_task(void *task)
+void bomb_self_destruct_emit_embers_task(P8Task *task)
 {
     int i;
 
-    s32 v0 = D_01B06630;
-
-    if (v0 <= 0) {
+    if (g_detonation_timer <= 0) {
         effect_task_free(task);
         return;
     }
@@ -26,8 +23,8 @@ void bomb_self_destruct_emit_embers_task(void *task)
         if (p == 0) {
             break;
         }
-        shape_player_init(&p->animation, op_oef2_a_get(&D_01B0C420, 9, 0));
-        effect_target_get_bone_pos(-1, (func_002EFD78() % 155) + 2, 0, p);
+        shape_player_init(&p->animation, op_oef2_a_get(&g_effect_oef2_data, 9, 0));
+        effect_target_get_bone_pos(-1, (rand() % 155) + 2, 0, p);
         p->velocity[0] = (frnd() - 1.5f) * 0.5f;
         p->velocity[1] = (frnd() - 1.0f) * 0.4f;
         p->velocity[2] = (frnd() - 1.5f) * 0.5f;

@@ -42,15 +42,16 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
-extern void func_01B03E00(float *);
+extern void effect_get_anchor_pos(float *);
 
-void func_01B046A8(P8PObj *obj)
+void effect_anchor_sync_pobj_pos(P8PObj *particle)
 {
-    EE_ARGUMENT(obj);
-    func_01B03E00(obj->trans.f);
+    EE_ARGUMENT(particle);
+    effect_get_anchor_pos(particle->trans.f);
 }

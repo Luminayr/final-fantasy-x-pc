@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 void rcefPlayStream(int, int);
 
@@ -15,31 +15,31 @@ void rcefTaskCallSeq(W3Task *, W3TaskFn);
 
 void rcefTaskWaitCueIdleSeq(W3Task *);
 
-int MsGetColorStatus(int);
-
 int MsGetDamageStatus(int, int, u32 *, u32 *, u32 *, u32 *, u32 *, u32 *);
 
-extern int D_01B01CD0;
+int MsGetColorStatus(int);
 
-extern int D_01B01D14;
+extern EePtr g_target_task;
 
-extern int D_01B01D18;
+extern int g_use_long_approach_dist;
 
-extern int D_01B01D1C;
+extern int g_target_will_die;
+
+extern int g_target_color_status;
 
 extern void munch_ready_seq(W3Task *);
 
-void munch_init_seq(W3Task *t)
+void munch_init_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    int target = D_00313CB0.targets[0];
-    int caster = D_00313CB0.caster;
+    EE_ARGUMENT(task);
+    int target = g_RcefMainCtx.targets[0];
+    int caster = g_RcefMainCtx.caster;
 
-    D_01B01D1C = MsGetColorStatus(target);
-    D_01B01CD0 = 0;
-    D_01B01D14 = (MsGetChrModelID(caster) == 0x1041);
-    D_01B01D18 = MsGetDamageStatus(D_00313CB0.eff_id, target, 0, 0, 0, 0, 0, 0);
+    g_target_color_status = MsGetColorStatus(target);
+    g_target_task = 0;
+    g_use_long_approach_dist = (MsGetChrModelID(caster) == 0x1041);
+    g_target_will_die = MsGetDamageStatus(g_RcefMainCtx.eff_id, target, 0, 0, 0, 0, 0, 0);
     rcefPlayStream(2, 0);
-    rcefTaskSetSeq(t, munch_ready_seq);
-    rcefTaskCallSeq(t, rcefTaskWaitCueIdleSeq);
+    rcefTaskSetSeq(task, munch_ready_seq);
+    rcefTaskCallSeq(task, rcefTaskWaitCueIdleSeq);
 }

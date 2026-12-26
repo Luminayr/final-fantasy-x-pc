@@ -19,7 +19,7 @@ typedef struct EffectTrack {
     int type;
 } EffectTrack;
 
-float float_table_sample_smooth(float *, int, int, float);
+float float_table_sample_smooth(float, float *, int, int);
 
 void effect_camera_track_step_table(EffectTrack *t, float out[3])
 {
@@ -28,9 +28,9 @@ void effect_camera_track_step_table(EffectTrack *t, float out[3])
 
     if (--t->total != 0) {
         t->pos += t->step;
-        out[0] = float_table_sample_smooth(src, t->count, 3, t->pos);
-        out[1] = float_table_sample_smooth(src + 1, t->count, 3, t->pos);
-        out[2] = float_table_sample_smooth(src + 2, t->count, 3, t->pos);
+        out[0] = float_table_sample_smooth(t->pos, src, t->count, 3);
+        out[1] = float_table_sample_smooth(t->pos, src + 1, t->count, 3);
+        out[2] = float_table_sample_smooth(t->pos, src + 2, t->count, 3);
     } else {
         t->type = 0;
         src += t->count * 3 - 3;

@@ -5,13 +5,13 @@ void EgoChr_restore(void *);
 
 void EgoChr_visit(void *);
 
-void func_01B04A30(void *arg)
+void EgoChr_restore_thunk(void *arg)
 {
     EE_ARGUMENT(arg);
     EgoChr_restore(arg);
 }
 
-void func_01B04A68(void *arg)
+void EgoChr_visit_thunk(void *arg)
 {
     EE_ARGUMENT(arg);
     EgoChr_visit(arg);

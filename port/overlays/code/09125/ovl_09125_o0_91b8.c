@@ -4,7 +4,7 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 
-void sceVu0MulMatrix(void *, void *, void *);
+void sceVu0MulMatrix(void *, const void *, const void *);
 
 void sceVu0CopyMatrix(void *, void *);
 
@@ -18,7 +18,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -120,13 +120,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -165,7 +162,7 @@ static inline Vu0Vec ovl_fade(const void *v, const void *from, const void *to)
     return vu0m_addv(b, vu0m_scalev(vu0m_subv(vu0m_load(from), b, 4), vu0m_div(n.f[0], n.f[1]), 4), 4);
 }
 
-extern EePtr D_01B00048;
+extern EePtr g_ego_packet_ptr;
 
 extern EgoFloat4 g_pppWorldMatrix[4];
 
@@ -183,7 +180,7 @@ extern void ego_vec3_scale(EgoFloat4 *, EgoFloat4 *, float);
 
 extern int ego_ppp_run_part(HeapMgr *, Slot80 *, int);
 
-extern void func_01B09948(EgoNdPart *);
+extern void ego_part_free(EgoNdPart *);
 
 void EgoNdPart_visit(EgoIter *it)
 {
@@ -235,12 +232,12 @@ void EgoNdPart_visit(EgoIter *it)
     sceVu0CopyVector(o->particle.pose.scale, &scl);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_pppPacketPtr = D_01B00048;
+    g_pppPacketPtr = g_ego_packet_ptr;
     if (ego_ppp_run_part(EE_GET(struct HeapMgr *, o->heap), pobj, PARTICLE_STEP_CALLBACKS) != 0) {
-        func_01B09948(o);
+        ego_part_free(o);
         o->flags |= 4;
     }
-    D_01B00048 = g_pppPacketPtr;
+    g_ego_packet_ptr = g_pppPacketPtr;
     if (g_pppUpdatePaused == 0 && EE_GET(EePtr *, o->partCallbacks) != 0) {
         pppCallObjectCallbacks(pobj, EE_GET(EePtr *, o->partCallbacks), EE_GET(void *, o->context));
     }

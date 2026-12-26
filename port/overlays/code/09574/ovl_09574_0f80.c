@@ -7,17 +7,17 @@ void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-extern EePtr D_01B007D0;
+extern EePtr g_beam_sound_cue;
 
 struct Chr;
 
-extern EePtr D_01B00918;
+extern EePtr g_caster_chr;
 
-extern float D_01B00798;
+extern float g_beam_scale;
 
-extern EePtr D_01B007D8;
+extern EePtr g_particle_cfg;
 
-extern HeapMgr D_01B007E0;
+extern HeapMgr g_particle_heap_mgr;
 
 struct Chr;
 
@@ -27,38 +27,39 @@ struct PtrHolder8;
 
 extern int op_oef2_se_3d_on(struct PtrHolder8 *, const float *, int);
 
-int effect_ppp_start_part_with_3d_se(Slot80 *p)
+static __inline__ void start_part(EePtr *active, Slot80 *part, HeapMgr *heap, int index)
 {
-    EE_ARGUMENT(p);
-    float mtx[16];
+    u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, g_particle_cfg)->parts)));
+    *active = EE_PUT(heap);
+    _pppStartPart(part, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[index]))), 1);
+}
 
-    Ch_GetRootGlobalMatrix(EE_GET(struct Chr *, D_01B00918), mtx);
-    {
-        EePtr *p3924 = &g_PppCurrentHeapMgr;
-        u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007D8)->parts)));
-        HeapMgr *env = &D_01B007E0;
-        *p3924 = EE_PUT(env);
-        _pppStartPart(p, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[1]))), 1);
-    }
+int blaster_beam_part_start(Slot80 *part)
+{
+    EE_ARGUMENT(part);
+    float casterMatrix[16];
 
-    p->pose.position.x = 0.0f;
+    Ch_GetRootGlobalMatrix(EE_GET(struct Chr *, g_caster_chr), casterMatrix);
+    start_part(&g_PppCurrentHeapMgr, part, &g_particle_heap_mgr, 1);
+
+    part->pose.position.x = 0.0f;
     {
-        float s = D_01B00798;
+        float scale = g_beam_scale;
 
         float one = 1.0f;
-        p->pose.position.w = one;
-        p->pose.angles[3] = 1;
-        p->pose.position.y = 0.0f;
-        p->pose.position.z = 0.0f;
-        p->pose.angles[0] = 0;
-        p->pose.angles[1] = 0;
-        p->pose.angles[2] = 0;
-        p->pose.scale[0] = s;
-        p->pose.scale[1] = s;
-        p->pose.scale[2] = s;
-        p->pose.scale[3] = one;
+        part->pose.position.w = one;
+        part->pose.angles[3] = 1;
+        part->pose.position.y = 0.0f;
+        part->pose.position.z = 0.0f;
+        part->pose.angles[0] = 0;
+        part->pose.angles[1] = 0;
+        part->pose.angles[2] = 0;
+        part->pose.scale[0] = scale;
+        part->pose.scale[1] = scale;
+        part->pose.scale[2] = scale;
+        part->pose.scale[3] = one;
     }
 
-    op_oef2_se_3d_on(EE_GET(void *, D_01B007D0), &mtx[12], 0x100);
+    op_oef2_se_3d_on(EE_GET(Oef2SoundCue *, g_beam_sound_cue), &casterMatrix[12], 0x100);
     return 1;
 }

@@ -1,10 +1,16 @@
 /* tu_023 0x116cb8-0x117d38: medium; ~Ch (config/tu_map.tsv) */
+/* Texture and palette tables of characters. It turns the texture block of a loaded model into upload records for
+ * images and palettes (CLUTs) and GS TEX0 settings, and prepares the shared specular texture, which Ch_DrawMain sends
+ * when needed. It also makes a private copy of a character's palettes, so that effects can recolor it; op_2A2220.c
+ * changes hue, saturation and value of the copy. A petrified character gets no new copy. */
 #include "common.h"
+#include "ffx/gs_psm.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
 #include "ffx/atel_actor_table.h"
 #include "ffx/chr_fx_slot.h"
 #include "ffx/chr_gs_packet.h"
+#include "chr_packet.h"
 
 
 void Ch_TexDataMapping(ChrParamSub *s)
@@ -44,18 +50,19 @@ void Ch_TexDataMapping(ChrParamSub *s)
     }
 }
 
-void Sg_GsloadSetBase(ChrTextureUpload *t)
+s32 Sg_GsloadSetBase(ChrTextureUpload *t)
 {
     t->pk.bitbltbuf.DBP = t->tbp;
+    NO_RESULT;
 }
 
-R0Pkt *Ch_TextureUploadPktWrite(R0Pkt *pkt, ChrTextureUpload *t)
+QwPkt *Ch_TextureUploadPktWrite(QwPkt *pkt, ChrTextureUpload *t)
 {
-    R0Pkt *ret;
+    QwPkt *ret;
 
-    pkt->w4 = 0;
-    pkt->q8 = 0;
-    pkt->w0 = 0x10000006;
+    pkt->dma.address = 0;
+    pkt->dma.vif = 0;
+    pkt->dma.tag = 0x10000006;
     pkt++;
     ret = pkt + 6;
     *(V0GsLoadPk *)pkt = t->pk;
@@ -64,7 +71,7 @@ R0Pkt *Ch_TextureUploadPktWrite(R0Pkt *pkt, ChrTextureUpload *t)
 
 void Sg_GsloadInitPacket(V0GsLoadPk *p, int dbw, int dpsm, int dsax, int dsay, int rrw, int rrh)
 {
-    func_002EF0D0(p, 0, sizeof(V0GsLoadPk));
+    memset(p, 0, sizeof(V0GsLoadPk));
     p->vif1 = 0x51000005;
     p->giftag.NLOOP = 4;
     p->giftag.EOP = 1;
@@ -96,15 +103,15 @@ void Ch_TextureSetClut(ChrPaletteSource *in, ChrTextureUpload *t)
     int rrh;
 
     if (in->count <= 16) {
-        t->n.i = 1;
+        t->clutBlocks = 1;
         rrh = 2;
     } else {
-        t->n.i = 4;
+        t->clutBlocks = 4;
         rrh = 16;
     }
     t->data = in->data;
-    t->blocks = t->n.h;
-    Sg_GsloadInitPacket(&t->pk, 1, 0, 0, 0, 16, rrh);
+    t->blocks = t->clutBlocks;
+    Sg_GsloadInitPacket(&t->pk, 1, SCE_GS_PSMCT32, 0, 0, 16, rrh);
 }
 
 void Ch_TextureSetRegs(const ChrTextureLink *src, ChrTextureInfo *dst)
@@ -114,10 +121,10 @@ void Ch_TextureSetRegs(const ChrTextureLink *src, ChrTextureInfo *dst)
 
     dst->clutIndex = src->clutIndex;
     dst->imageIndex = src->imageIndex;
-    *(volatile u16 *)&dst->imageWidth = src->width;
+    dst->imageWidth = src->width;
     dst->imageHeight = src->height;
-    dst->b11 = src->offsets & 0xFF;
-    dst->b12 = src->offsets >> 8;
+    dst->alphaMode = src->offsets & 0xFF;
+    dst->alphaFix = src->offsets >> 8;
     dst->height = 1;
     dst->width = 1;
     while (dst->height < src->height) {
@@ -128,13 +135,13 @@ void Ch_TextureSetRegs(const ChrTextureLink *src, ChrTextureInfo *dst)
         dst->width <<= 1;
         tw++;
     }
-    dst->tex0.bits.TBW = (u64)dst->imageWidth >> 6;
+    dst->tex0.bits.TBW = dst->imageWidth / 64;
     dst->tex0.bits.TW = tw;
     dst->tex0.bits.TH = th;
     dst->tex0.bits.PSM = src->format;
     dst->tex0.bits.TCC = 1;
     dst->tex0.bits.TFX = 0;
-    dst->tex0.bits.CPSM = 0;
+    dst->tex0.bits.CPSM = SCE_GS_PSMCT32;
     dst->tex0.bits.CSM = 0;
     dst->tex0.bits.CSA = 0;
     dst->tex0.bits.CLD = 1;
@@ -167,7 +174,7 @@ s32 func_00117370(void)
 
 void Ch_TextureReMapping(Chr *chr)
 {
-    ChrParamSub *s = chr->param->sub14;
+    ChrParamSub *s = chr->param->textures;
     u8 *work;
     s32 i;
     s32 n;
@@ -216,7 +223,7 @@ void Ch_TextureReMapping(Chr *chr)
 
 u16 Ch_TextureGetNbImage(Chr *chr)
 {
-    ChrParamSub *s = chr->param->sub14;
+    ChrParamSub *s = chr->param->textures;
 
     if (s == 0) {
         return 0;
@@ -226,7 +233,7 @@ u16 Ch_TextureGetNbImage(Chr *chr)
 
 u16 Ch_TextureGetNbClut(Chr *chr)
 {
-    ChrParamSub *s = chr->param->sub14;
+    ChrParamSub *s = chr->param->textures;
 
     if (s == 0) {
         return 0;
@@ -236,7 +243,7 @@ u16 Ch_TextureGetNbClut(Chr *chr)
 
 void *Ch_TextureGetImagePtr(Chr *chr, s32 i, s32 *width, s32 *height)
 {
-    ChrParamSub *s = chr->param->sub14;
+    ChrParamSub *s = chr->param->textures;
     ChrTextureImage *e;
 
     if (s == 0) {
@@ -250,7 +257,7 @@ void *Ch_TextureGetImagePtr(Chr *chr, s32 i, s32 *width, s32 *height)
 
 void *Ch_TextureGetClutPtr(Chr *chr, int i, s32 *out)
 {
-    ChrParamSub *sub = chr->param->sub14;
+    ChrParamSub *sub = chr->param->textures;
     ChrPaletteSource *p;
     void *data;
 
@@ -294,69 +301,59 @@ typedef struct {
     u32 gif;
 } TexDataHdr;
 
-typedef union {
-    struct {
-        u32 w0;
-        u32 w4;
-        u64 q8;
-    } s;
-    s16 h[8];
-} Pkt16;
-
-Pkt16 *Ch_TextureSendSpecular(Pkt16 *pkt)
+QwPkt *Ch_TextureSendSpecular(QwPkt *pkt)
 {
     ChrTextureUpload *t;
     s32 d;
 
     t = &g_ChrSpecularImageUpload;
-    pkt->s.w0 = 0x30000006;
-    pkt->s.w4 = DISC_ADDR(t);
-    pkt->s.q8 = 0;
+    pkt->dma.tag = 0x30000006;
+    pkt->dma.address = DISC_ADDR(t);
+    pkt->dma.vif = 0;
     pkt++;
     {
         TexDataHdr *h;
         d = t->data;
         h = DISC_PTR(TexDataHdr, d - 0x8000);
         h->vif1 = (u16)h->vif1 | 0x51000000;
-        pkt->s.w0 = ((h->gif & 0x7FFF) + 2) | 0x30000000;
+        pkt->dma.tag = ((h->gif & 0x7FFF) + 2) | 0x30000000;
     }
-    pkt->s.w4 = t->data - 0x20;
-    pkt->s.q8 = 0;
+    pkt->dma.address = t->data - 0x20;
+    pkt->dma.vif = 0;
     pkt++;
     t = &g_ChrSpecularClutUpload;
-    pkt->s.w0 = 0x30000006;
-    pkt->s.w4 = DISC_ADDR(t);
-    pkt->s.q8 = 0;
+    pkt->dma.tag = 0x30000006;
+    pkt->dma.address = DISC_ADDR(t);
+    pkt->dma.vif = 0;
     pkt++;
     {
         TexDataHdr *h;
         d = t->data;
         h = DISC_PTR(TexDataHdr, d - 0x8000);
         h->vif1 = (u16)h->vif1 | 0x51000000;
-        pkt->s.w0 = ((h->gif & 0x7FFF) + 2) | 0x30000000;
+        pkt->dma.tag = ((h->gif & 0x7FFF) + 2) | 0x30000000;
     }
-    pkt->s.w4 = t->data - 0x20;
-    pkt->s.q8 = 0;
+    pkt->dma.address = t->data - 0x20;
+    pkt->dma.vif = 0;
     return pkt + 1;
 }
 
-/* DEBT(CAST): integer-width views follow the existing shared interfaces. */
 void Ch_TextureSetup(Chr *chr)
 {
     ChrParamSub *parameters;
     u8 *work;
 
-    parameters = chr->param->sub14;
-    if ((parameters != 0) && ((u16) parameters->version >= 0x1029U))
+    parameters = chr->param->textures;
+    if ((parameters != 0) && (parameters->version >= 0x1029U))
     {
         work = user_malloc((parameters->linkCount * sizeof(ChrTextureInfo)) + (parameters->paletteCount * sizeof(ChrTextureUpload)) + (parameters->imageCount * sizeof(ChrTextureUpload)), 6, g_ChrTextureSrcFileName, 0x170);
-        func_002EF0D0(work, 0, Sg_MemGetSize(work));
+        memset(work, 0, Sg_MemGetSize(work));
         Sg_MemSetStr(work, g_ChrTextureMemLabel, -1);
         chr->work6E8 = work;
         Ch_TextureReMapping(chr);
         if (chr->textureAnim != 0)
         {
-            chr->textureAnimSlot = chr_texanim_set(chr->param->sub14, chr);
+            chr->textureAnimSlot = chr_texanim_set(chr->param->textures, chr);
         }
     }
 }
@@ -393,7 +390,7 @@ static inline s32 clutCopySize(const u8 *src)
 void Ch_ClutMapping(Chr *chr, s32 copy)
 {
     u8 unused[0x20];
-    ChrParamSub *sub = chr->param->sub14;
+    ChrParamSub *sub = chr->param->textures;
     ChrClut *tbl = chr->cluts;
     s32 i, off, dataOff;
 
@@ -412,7 +409,7 @@ void Ch_ClutMapping(Chr *chr, s32 copy)
             tbl[i].source = src;
             tbl[i].count = CHR_TEX_PALETTES(sub)[i].count;
             if (copy != 0) {
-                func_002EEF1C(tbl[i].copy - 0x20, src - 0x20, tbl[i].size);
+                memcpy(tbl[i].copy - 0x20, src - 0x20, tbl[i].size);
             }
             off = dataOff + tbl[i].size;
         }
@@ -424,7 +421,7 @@ extern char g_ChrClutMemLabelFmt[];
 void Ch_ClutCreate(Chr *chr)
 {
     char name[0x20];
-    ChrParamSub *sub = chr->param->sub14;
+    ChrParamSub *sub = chr->param->textures;
     s32 i, off, dataOff;
 
     if (op_get_chr_status_stone(chr) == 0) {
@@ -442,7 +439,7 @@ void Ch_ClutCreate(Chr *chr)
         }
         Sg_MemSetAlign(0x40);
         chr->cluts = user_malloc(off, 6, g_ChrTextureSrcFileName, 0x1CA);
-        func_002F0008(name, g_ChrClutMemLabelFmt, chr->w04);
+        sprintf(name, g_ChrClutMemLabelFmt, chr->name);
         Sg_MemSetStr(chr->cluts, (u8 *)name, -1);
         Ch_ClutMapping(chr, 1);
         Ch_ClutEnable(chr, 1);

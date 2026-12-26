@@ -3,12 +3,13 @@
 #include "vu0.h"
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
+#include "ffx/script_slot.h"
 
 struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -62,6 +63,37 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
+typedef struct EgoNode {
+    EePtr klass;
+    EePtr next;
+    EePtr prev;
+    EePtr first;
+    EePtr last;
+    EePtr parent;
+    u16 count;
+    u8 mark;
+    u8 b1B;
+} EgoNode;
+
+typedef struct EgoIter {
+    EePtr cur;
+    u8 done;
+    u8 mark;
+    u8 pad06[10];
+} EgoIter;
+
+typedef struct EgoBgAmb {
+    EgoNode node;
+    u8 pad1C[4];
+    float current[4];
+    float target[4];
+    float delta[4];
+    float step;
+    float progress;
+    int smooth;
+    u8 pad5C[4];
+} EgoBgAmb;
+
 static inline void ovl_set_128(void *a, void *b, void *i)
 {
     Vu0Vec v = vu0m_vec(128.0f, 128.0f, 128.0f, 128.0f);
@@ -71,20 +103,11 @@ static inline void ovl_set_128(void *a, void *b, void *i)
     vu0m_store(i, vu0m_ftoiv(v, 0, 4));
 }
 
-void yiSetColorOffset(void *);
+void yiSetColorOffset(int *);
 
 void yiRenderEnable(int);
 
-typedef struct {
-    EePtr klass;
-    u8 pad04[0x1C];
-    float startColor[4];
-    float endColor[4];
-    u8 pad40[0x18];
-    int active;
-} EgoBgAmb;
-
-extern EgoClass D_01B08CF0;
+extern EgoClass g_ego_bg_amb_class;
 
 extern void EgoNode_attach(EePtr *);
 
@@ -94,11 +117,11 @@ void EgoBgAmb_init(EePtr *command)
     EgoBgAmb *effect;
     int packed[4] __attribute__((aligned(16)));
 
-    EE_GET(EgoBgAmb *, (*command))->klass = EE_PUT(&D_01B08CF0);
+    EE_GET(EgoBgAmb *, (*command))->node.klass = EE_PUT(&g_ego_bg_amb_class);
     effect = EE_GET(EgoBgAmb *, *command);
     EgoNode_attach(command);
-    ovl_set_128(effect->startColor, effect->endColor, packed);
+    ovl_set_128(effect->current, effect->target, packed);
     yiSetColorOffset(packed);
     yiRenderEnable(4);
-    effect->active = 1;
+    effect->smooth = 1;
 }

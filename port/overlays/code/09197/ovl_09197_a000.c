@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -80,58 +80,80 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
-extern EgoClass D_01B08BD0;
+typedef struct EgoFloat4 {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EgoFloat4;
 
-typedef struct {
+typedef struct EgoInt4 {
+    int x, y, z, w;
+} __attribute__((aligned(16))) EgoInt4;
+
+typedef struct EgoVec {
     EgoNode node;
-    u8 pad1C[0x14];
-    EePtr p30;
-    EePtr p34;
-    int w38;
-    int w3C;
-    int w40;
-    u8 pad44[0x0C];
-    u8 b50;
-    u8 b51;
-    u8 b52;
-} ObjA000_09197_a000;
+    u8 pad1C[4];
+    EgoFloat4 v;
+} EgoVec;
 
-typedef struct {
+typedef struct EgoIVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoInt4 v;
+} EgoIVec;
+
+typedef struct EgoLookAng {
+    EgoIVec base;
+    EePtr targetPos;
+    EePtr originPos;
+    s32 angleOffset[3];
+    float rate[3];
+    u8 flag50;
+    u8 flag51;
+    u8 flag52;
+    u8 pad53[13];
+} EgoLookAng;
+
+typedef struct EgoLookAngInit {
     EePtr obj;
     EePtr parent;
-    EePtr p08;
-    EePtr p0C;
-} ArgA000_09197_a000;
+    EePtr target;
+    EePtr origin;
+} EgoLookAngInit;
 
-void EgoLookAng_init(ArgA000_09197_a000 *a)
+static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
 {
-    EE_ARGUMENT(a);
-    ObjA000_09197_a000 *o = EE_GET(ObjA000_09197_a000 *, a->obj);
-    EgoNode *p = EE_GET(EgoNode *, a->parent);
-
-    o->node.mark = 0xFF;
-    o->node.last = EE_PUT(&o->node);
-    o->node.first = EE_PUT(&o->node);
-    o->node.parent = EE_PUT(p);
-    o->node.b1B = 0;
+    n->mark = 0xFF;
+    n->last = EE_PUT(n);
+    n->first = EE_PUT(n);
+    n->parent = EE_PUT(p);
+    n->b1B = 0;
     if (p != 0) {
-        o->node.next = EE_PUT(p);
-        o->node.prev = p->last;
+        n->next = EE_PUT(p);
+        n->prev = p->last;
         if (EE_GET(struct EgoNode *, p->last) == p) {
-            p->first = EE_PUT(&o->node);
+            p->first = EE_PUT(n);
         } else {
-            EE_GET(struct EgoNode *, p->last)->next = EE_PUT(&o->node);
+            EE_GET(struct EgoNode *, p->last)->next = EE_PUT(n);
         }
-        p->last = EE_PUT(&o->node);
+        p->last = EE_PUT(n);
         p->count++;
     }
-    o->p30 = a->p08;
-    o->w3C = 0;
-    o->w40 = 0;
-    o->p34 = a->p0C;
-    o->b52 = 0;
-    o->b50 = 0;
-    o->b51 = 0;
-    o->w38 = 0;
-    EE_GET(ObjA000_09197_a000 *, a->obj)->node.klass = EE_PUT(&D_01B08BD0);
+}
+
+extern EgoClass g_ego_look_ang_class;
+
+void EgoLookAng_init(EgoLookAngInit *a)
+{
+    EE_ARGUMENT(a);
+    EgoLookAng *o = EE_GET(EgoLookAng *, a->obj);
+
+    EgoLinkChild(&o->base.node, EE_GET(EgoNode *, a->parent));
+    o->targetPos = a->target;
+    o->angleOffset[1] = 0;
+    o->angleOffset[2] = 0;
+    o->originPos = a->origin;
+    o->flag52 = 0;
+    o->flag50 = 0;
+    o->flag51 = 0;
+    o->angleOffset[0] = 0;
+    EE_GET(EgoLookAng *, a->obj)->base.node.klass = EE_PUT(&g_ego_look_ang_class);
 }

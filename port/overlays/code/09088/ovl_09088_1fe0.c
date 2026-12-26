@@ -2,30 +2,38 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
-struct HeapCfg;
-
-typedef struct PoolNode {
+typedef struct P8Node {
     EePtr prev;
     EePtr next;
-
     EePtr val;
-} PoolNode;
+} P8Node;
 
-typedef struct {
+typedef struct P8List {
 
-    PoolNode links;
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
     int count;
-} ParticleList;
+} P8List;
+
+typedef struct HeapCfg P8PppCfg;
+
+struct HeapCfg;
 
 typedef struct {
     u8 pad00[0x1C];
     EePtr cfg;
-    ParticleList list;
+    P8List list;
 } ParticleManager;
 
 void particle_mgr_init(ParticleManager *, void *, void *, int);
 
-void effect_list_init(ParticleList *);
+void effect_list_init(P8List *);
 
 struct HeapMgr;
 

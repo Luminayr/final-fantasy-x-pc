@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -44,6 +44,11 @@ typedef struct EgoTaskTag {
     u32 flags;
 } EgoTaskTag;
 
+typedef struct EgoTaskArg {
+    EePtr task;
+    EePtr link;
+} EgoTaskArg;
+
 typedef struct EgoTaskMsg {
     EePtr obj;
     int removed;
@@ -60,6 +65,12 @@ typedef struct EgoTask {
     EePtr func;
     EePtr context;
 } EgoTask;
+
+typedef struct EgoTaskInit {
+    EePtr obj;
+    EePtr func;
+    EePtr context;
+} EgoTaskInit;
 
 typedef struct EgoNode {
     EePtr klass;
@@ -80,25 +91,22 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
-typedef struct Chr Chr;
-
 typedef struct P5Vec {
     float x, y, z, w;
-} P5Vec;
+} __attribute__((aligned(16))) P5Vec;
 
-typedef struct P5Org P5Org;
+typedef struct EgoChrOrigin EgoChrOrigin;
 
-typedef struct P5Msg {
+typedef struct EgoChrOriginVisit {
     EePtr org;
-    u8 b4;
-    u8 b5;
-} P5Msg;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
 
-struct P5Org {
+struct EgoChrOrigin {
     EePtr klass;
     u8 pad04[0x9C];
-    u8 mtxA0[0x30];
-    P5Vec posD0;
+    P5Vec world[4];
 };
 
 typedef struct EgoChr {
@@ -110,7 +118,7 @@ typedef struct EgoChr {
     u8 pad4C[4];
     EePtr org;
     int id;
-    EePtr chr;
+    s32 chr;
     int i5C;
     u32 motion;
     int i64;
@@ -128,66 +136,81 @@ typedef struct EgoChr {
     u16 flags;
     u16 h96;
     u16 h98;
+    u8 pad9A[6];
 } EgoChr;
 
+extern void EgoTask_init(void *);
+
+extern void EgoTaskTag_push_back(void *);
+
+static __inline__ void ego_task_init(EgoTask *task, void (*func)(EgoTaskCall *), void *context)
+{
+    EgoTaskInit args;
+    args.obj = EE_PUT(task);
+    args.func = EE_PUT(func);
+    args.context = EE_PUT(context);
+    EgoTask_init(&args);
+}
+
+static __inline__ void ego_task_push_back(EgoTaskTag *tag, EgoTask *task)
+{
+    EgoTaskArg args;
+    args.task = EE_PUT(tag);
+    args.link = EE_PUT(&task->link);
+    EgoTaskTag_push_back(&args);
+}
+
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;
     EePtr actor;
     u8 pad20[0x0C];
     int stateFrames;
 } ActorController;
 
-typedef struct {
-    EePtr task;
-    EePtr obj;
-} ActorTask;
-
 void thors_hammer_uw_caster_start(ActorController *, EgoChr *);
 
-extern void thors_hammer_short_caster_task(ActorTask *);
+enum ThorCasterStep {
+    THOR_CASTER_IDLE = 0,
+    THOR_CASTER_PLAY_B8 = 10,
+    THOR_CASTER_WAIT_B8 = 11,
+    THOR_CASTER_PLAY_B9 = 20,
+    THOR_CASTER_HOLDS_B9 = 21,
+    THOR_CASTER_PLAY_BA = 30,
+    THOR_CASTER_WAIT_BA = 31,
+    THOR_CASTER_PLAY_BB = 40,
+    THOR_CASTER_HOLDS_BB = 41,
+    THOR_CASTER_KEEP_MOTION = 50,
+    THOR_CASTER_HOLDS_MOTION = 51,
+    THOR_CASTER_PLAY_BD = 60,
+    THOR_CASTER_WAIT_BD = 61,
+    THOR_CASTER_HOLDS_BC = 62,
+    THOR_CASTER_END = 10000
+};
 
-extern u8 g_sym_0ce8[];
+extern EgoTaskTag g_task_tag;
 
-extern void EgoTask_init(void *);
+extern void thors_hammer_short_caster_task(EgoTaskCall *);
 
-extern void EgoTaskTag_push_back(void *);
+extern void EgoChr_play_motion_thunk(void *);
 
-extern void g_fn_10990(void *);
+static __inline__ void ego_chr_play_motion_thunk(EgoChr *chr, int motion)
+{
+    struct { EePtr chr; int motion; } m;
+    m.chr = EE_PUT(chr);
+    m.motion = motion;
+    EgoChr_play_motion_thunk(&m);
+}
 
 void thors_hammer_uw_caster_start(ActorController *controller, EgoChr *actor)
 {
     EE_ARGUMENT(controller); EE_ARGUMENT(actor);
-    union {
-        struct {
-            EePtr object;
-            EePtr callback;
-            EePtr work;
-        } start;
-        struct {
-            EePtr parent;
-            EePtr child;
-        } attach;
-        struct {
-            EePtr actor;
-            int id;
-        } animation;
-    } msg;
-
-    msg.start.object = EE_PUT(controller);
-    msg.start.callback = EE_PUT(thors_hammer_short_caster_task);
-    msg.start.work = EE_PUT(controller);
-    EgoTask_init(&msg.start);
-
-    msg.attach.parent = EE_PUT(g_sym_0ce8);
-    msg.attach.child = EE_PUT(controller);
-    EgoTaskTag_push_back(&msg.attach);
+    ego_task_init(&controller->task, thors_hammer_short_caster_task, controller);
+    ego_task_push_back(&g_task_tag, &controller->task);
 
     controller->actor = EE_PUT(actor);
-    msg.animation.actor = EE_PUT(actor);
-    msg.animation.id = 188;
-    g_fn_10990(&msg.animation);
+    ego_chr_play_motion_thunk(actor, 188);
 
     controller->stateFrames = 0;
-    controller->state = 0;
+    controller->state = THOR_CASTER_IDLE;
 }

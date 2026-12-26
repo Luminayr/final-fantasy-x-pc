@@ -25,6 +25,10 @@ typedef struct {
 
 int Sg_GetCurExecFrames(void);
 
+void timed_effect_ring_init(TtRing *, TtEnt *, int);
+
+int timed_effect_ring_end_quiet(TtRing *);
+
 static inline int TtFinish(TtRing *r, TtEnt *e, TtSlot *sl)
 {
     if (EE_GET(void (*)(int), e->on_end) != 0) {
@@ -34,27 +38,27 @@ static inline int TtFinish(TtRing *r, TtEnt *e, TtSlot *sl)
     return --r->active;
 }
 
-void *func_002EF0D0(void *, int, int);
+void *memset(void *, int, unsigned long);
 
-extern char D_01B042A8[];
+extern char g_msg_tt_scene_init[];
 
-extern char D_01B042B8[];
+extern char g_msg_tt_scene_close[];
 
-int func_01B03408(char *, ...);
+int effect_debug_log(char *, ...);
 
-void func_01B03438(char *, ...);
+void effect_debug_error(char *, ...);
 
 void timed_effect_ring_init(TtRing *r, TtEnt *tbl, int n)
 {
     EE_ARGUMENT(r); EE_ARGUMENT(tbl);
     int i;
 
-    func_01B03408(D_01B042A8);
+    effect_debug_log(g_msg_tt_scene_init);
     if (n > 32) {
-        func_01B03438(D_01B042A8);
+        effect_debug_error(g_msg_tt_scene_init);
     }
 
-    func_002EF0D0(r, 0, sizeof(*r));
+    memset(r, 0, sizeof(*r));
     r->entries = EE_PUT(tbl);
     r->count = n;
     r->active = n;
@@ -136,7 +140,8 @@ int timed_effect_ring_end_quiet(TtRing *r)
     }
 
     if (r->active != 0) {
-        func_01B03438(D_01B042B8);
+        effect_debug_error(g_msg_tt_scene_close);
     }
 
+    return 0;
 }

@@ -9,18 +9,14 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-extern int D_01B00788;
+extern int g_targets_effect_id;
 
 extern int MsEffectCheckMotion(int);
 
@@ -62,7 +58,7 @@ int effect_motion_seq_update(P8Motion *m)
             ready = MsEffectCheckMotion(m->slot);
         } else {
             int r = 1;
-            if (Ch_GetWaitMotion(EE_GET(void *, m->handle.chr)) != 0) {
+            if (Ch_GetWaitMotion(EE_GET(void *, m->handle)) != 0) {
                 r = 0;
             }
             ready = r;
@@ -81,13 +77,13 @@ int effect_motion_seq_update(P8Motion *m)
             effect_motion_seq_set_speed(m, c->arg);
             continue;
         case -3:
-            Ch_MotionSetNextHokan(EE_GET(void *, m->handle.chr), 0);
+            Ch_MotionSetNextHokan(EE_GET(void *, m->handle), 0);
             continue;
         case -4:
             effect_target_cloth_reset(m->id);
             continue;
         case -5:
-            MsEffectPlayEndMotion(D_01B00788);
+            MsEffectPlayEndMotion(g_targets_effect_id);
             wait_val = 1;
             break;
         case -1:
@@ -99,14 +95,14 @@ int effect_motion_seq_update(P8Motion *m)
                 wait_val = MsEffectSetMotion(m->slot, c->cmd);
                 break;
             case 1:
-                Ch_ResetMotion(EE_GET(void *, m->handle.chr));
-                Ch_SetSequence(EE_GET(void *, m->handle.chr), c->cmd);
-                wait_val = Ch_GetSeqFrame(EE_GET(void *, m->handle.chr));
+                Ch_ResetMotion(EE_GET(void *, m->handle));
+                Ch_SetSequence(EE_GET(void *, m->handle), c->cmd);
+                wait_val = Ch_GetSeqFrame(EE_GET(void *, m->handle));
                 break;
             case 2:
-                Ch_ResetMotion(EE_GET(void *, m->handle.chr));
-                Ch_SetSysMotion(EE_GET(void *, m->handle.chr), 1, c->cmd);
-                wait_val = Ch_GetSeqFrame(EE_GET(void *, m->handle.chr));
+                Ch_ResetMotion(EE_GET(void *, m->handle));
+                Ch_SetSysMotion(EE_GET(void *, m->handle), 1, c->cmd);
+                wait_val = Ch_GetSeqFrame(EE_GET(void *, m->handle));
                 break;
             default:
                 wait_val = 1;

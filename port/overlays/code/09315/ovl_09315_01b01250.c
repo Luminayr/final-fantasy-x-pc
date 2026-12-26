@@ -43,6 +43,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -85,9 +86,9 @@ typedef struct {
     u8 pad3C8[8];
 } HazeParticle;
 
-void karma_trail_anchor_bone24_cb(HazeParticle *);
+void effect_target_get_bone_pos(int, int, void *, void *);
 
-extern void effect_target_get_bone_pos(int, int, float *, void *);
+void karma_trail_anchor_bone24_cb(HazeParticle *);
 
 void karma_trail_anchor_bone24_cb(HazeParticle *particle)
 {

@@ -65,6 +65,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -77,11 +78,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -95,22 +92,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -171,7 +155,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -180,7 +165,8 @@ typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
-    P8Vec origin, emissionPosition, restorePosition;
+    P8Vec origin, emissionPosition;
+    P8Vec standPosition;
     ColorTrack flash;
     u8 padA40[0xA0];
     BlurTrack blur;
@@ -190,7 +176,9 @@ typedef struct {
     u8 padD28[0x20];
     float heading;
     u8 padD4C[0x18];
-    int emissionFrames, wD68, finished;
+    int emissionFrames;
+    int wD68;
+    int finished;
 } Scene9642;
 
 static __inline__ void copy_vec4_a3(void *dst, void *src)
@@ -198,52 +186,64 @@ static __inline__ void copy_vec4_a3(void *dst, void *src)
     vu0m_copy(dst, src);
 }
 
-extern EePtr D_01B00BC4;
+extern EePtr g_shape_packet_buf;
 
-extern EffectScript D_01B09028;
+extern EePtr g_shape_packet_ptr;
 
-extern EffectScript D_01B09088;
+extern EffectScript g_scene_script;
 
-extern P8Motion D_01B090E8;
-
-extern P8Motion D_01B09108;
-
-extern P8Motion D_01B09128;
-
-extern EePtr D_01B09148;
-
-extern EePtr D_01B0914C;
-
-extern int effect_motion_seq_update(P8Motion *);
-
-extern void effect_task_free(P8Task *);
+extern EffectScript g_camera_script;
 
 extern void shape_draw_work_reset(void);
 
-extern void effect_camera_update_all(void);
+extern s32 effect_script_run(EffectScript *);
 
-extern int effect_script_run(EffectScript *);
-
-void shiva_summon_short_script_task(P8Task *a0)
+static __inline__ s32 run_scene_scripts(void)
 {
-    EE_ARGUMENT(a0);
-    Scene9642 *w = EE_GET(Scene9642 *, D_01B09148);
-    int r;
+    s32 done;
 
     shape_draw_work_reset();
-    D_01B00BC4 = D_01B0914C;
-    r = effect_script_run(&D_01B09028);
-    effect_script_run(&D_01B09088);
-    if (r == 0) {
-        copy_vec4_a3(w->transforms[0].r[3].f, w->poses[0].position.f);
-        copy_vec4_a3(w->transforms[1].r[3].f, w->poses[1].position.f);
-        copy_vec4_a3(w->transforms[2].r[3].f, w->poses[2].position.f);
-        effect_motion_seq_update(&D_01B090E8);
-        effect_motion_seq_update(&D_01B09108);
-        effect_motion_seq_update(&D_01B09128);
+    g_shape_packet_ptr = g_shape_packet_buf;
+    done = effect_script_run(&g_scene_script);
+    effect_script_run(&g_camera_script);
+    return done;
+}
+
+struct EffectScript;
+
+void effect_task_free(P8Task *);
+
+void shape_draw_work_reset(void);
+
+int effect_motion_seq_update(void *);
+
+void effect_camera_update_all(void);
+
+s32 effect_script_run(EffectScript *);
+
+extern P8Motion g_yuna_motion_seq;
+
+extern P8Motion g_caster_motion_seq;
+
+extern P8Motion g_cloak_motion_seq;
+
+extern EePtr g_scene_work;
+
+void shiva_summon_short_script_task(P8Task *task)
+{
+    EE_ARGUMENT(task);
+    Scene9642 *work = EE_GET(Scene9642 *, g_scene_work);
+
+    if (run_scene_scripts() == 0) {
+        copy_vec4_a3(work->transforms[0].r[3].f, work->poses[0].position.f);
+        copy_vec4_a3(work->transforms[1].r[3].f, work->poses[1].position.f);
+        copy_vec4_a3(work->transforms[2].r[3].f, work->poses[2].position.f);
+        effect_motion_seq_update(&g_yuna_motion_seq);
+        effect_motion_seq_update(&g_caster_motion_seq);
+        effect_motion_seq_update(&g_cloak_motion_seq);
         effect_camera_update_all();
     } else {
-        w->finished = 1;
-        effect_task_free(a0);
+        work->finished = 1;
+        effect_task_free(task);
     }
 }

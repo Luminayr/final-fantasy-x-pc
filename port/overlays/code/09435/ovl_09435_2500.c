@@ -3,6 +3,52 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 
+typedef union P8Vec {
+    u_long128 q;
+    float f[4];
+    struct {
+        float x, y, z, w;
+    } v;
+} P8Vec;
+
+typedef struct P8PObj P8PObj;
+
+typedef void (*P8PObjFn)(P8PObj *);
+
+struct P8PObj {
+    u8 pad00[0x1E];
+    u16 enabled;
+    u8 pad20[0x20];
+    P8Vec position;
+    int rotation[4];
+    P8Vec scale;
+    s16 channels[4];
+    u8 pad78[8];
+    union {
+        P8Vec mtx[4];
+        float matrix[4][4];
+    } basis;
+    P8Vec rot;
+    P8Vec trans;
+    P8Vec offset;
+    P8Vec color;
+    EePtr on_frame;
+    EePtr on_tick;
+    EePtr slotCallbacks;
+    EePtr partCallbacks;
+    EePtr attachment;
+    int delay;
+    int frame;
+    int trigger;
+    union {
+        int chr;
+        int countdown;
+        int index;
+    } param;
+    u16 flags;
+    u8 mode;
+};
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -10,11 +56,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -26,49 +68,54 @@ static __inline__ void copy_vec4_a3(void *dst, void *src)
     vu0m_copy(dst, src);
 }
 
-typedef struct {
-    u8 pad00[0x720];
-    float v720[4];
-    float v730[4];
-    u8 pad740[0x60];
-    float v7A0[4];
-    float v7B0[4];
-    float v7C0[4];
-    u8 pad7D0[0x190];
-    int f960;
-    int f964;
-} Sub2500;
+void effect_target_get_pos(int, void *, int);
 
-extern const P8MotCmd D_01B006C0[];
+void effect_motion_seq_init(int, void *, const void *);
 
-extern const P8MotCmd D_01B006D0[];
-
-extern P8Motion D_01B09228;
-
-extern void slice_dice_compute_dash_path(Sub2500 *);
-
-extern void effect_target_get_pos(int, void *, int);
-
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+float angle_unwrap_signed(float, float);
 
 extern float angle_unwrap_signed(float, float);
 
-void slice_dice_return_start(Sub2500 *s)
-{
-    EE_ARGUMENT(s);
-    float ang;
-    const P8MotCmd *tbl;
+typedef struct {
+    P8PObj parts[6];
+    float initialRotation[4], targetRotation[4], turnRotation[4];
+    float destination[4], approach[4], waypoint[4];
+    float velocity[4];
+    u8 pad790[0x10];
+    float pivot[4], start[4], end[4];
+    u8 attachments[6][0x40];
+    float radius;
+    int side, next, count;
+    int remaining, duration, turnFrames, phase;
+    int preset;
+    int alternate;
+    int limitRadius, alternateSide;
+    int unk980;
+    u8 targets[16];
+} TargetMotion_09435;
 
-    slice_dice_compute_dash_path(s);
-    ang = angle_unwrap_signed(s->v720[1], s->v730[1]);
-    if (s->v720[1] <= ang) {
-        tbl = D_01B006C0;
+extern P8Motion g_caster_motion_seq;
+
+extern void slice_dice_compute_dash_path(TargetMotion_09435 *);
+
+extern const P8MotCmd g_return_turn_pos_motion_cmds[];
+
+extern const P8MotCmd g_return_turn_neg_motion_cmds[];
+
+void slice_dice_return_start(TargetMotion_09435 *motion)
+{
+    EE_ARGUMENT(motion);
+    const P8MotCmd *commands;
+
+    slice_dice_compute_dash_path(motion);
+    if (motion->initialRotation[1] <= angle_unwrap_signed(motion->initialRotation[1], motion->targetRotation[1])) {
+        commands = g_return_turn_pos_motion_cmds;
     } else {
-        tbl = D_01B006D0;
+        commands = g_return_turn_neg_motion_cmds;
     }
-    effect_motion_seq_init(-1, &D_01B09228, tbl);
-    effect_target_get_pos(-1, s->v7B0, 0);
-    copy_vec4_a3(s->v7C0, s->v7A0);
-    s->f964 = 0x1A;
-    s->f960 = 0x1A;
+    effect_motion_seq_init(-1, &g_caster_motion_seq, commands);
+    effect_target_get_pos(-1, motion->start, 0);
+    copy_vec4_a3(motion->end, motion->pivot);
+    motion->duration = 0x1A;
+    motion->remaining = 0x1A;
 }

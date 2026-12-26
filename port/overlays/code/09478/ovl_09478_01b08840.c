@@ -68,6 +68,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -77,6 +78,47 @@ typedef struct {
     P8Vec rotation;
     P8Vec position;
 } MeshPose;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xC0];
+    float rotation[4], translation[4], offset[4];
+    u8 padF0[0x40];
+} ParticlePoseView;
+
+typedef union {
+    u_long128 quad;
+    float f[4];
+    int i[4];
+    unsigned long long halves[2];
+} RibbonVector;
+
+typedef union {
+    u32 packed;
+    u8 channel[4];
+} RibbonColor;
+
+typedef struct {
+    RibbonVector left[9], right[9];
+    RibbonColor colors[2];
+    int next, count;
+} Ribbon;
+
+typedef struct {
+    Ribbon ribbon;
+    s32 fadeDelay;
+} DelayedRibbon;
 
 typedef struct ScreenProjection ScreenProjection;
 
@@ -96,20 +138,15 @@ struct ScreenProjection {
 };
 
 typedef struct {
-    float m0[4][4], m1[4][4];
+    float upperMatrix[4][4], lowerMatrix[4][4];
     float rot[3], deceleration;
     float drot[3], speed;
-    EePtr pA0; EePtr pA4; EePtr pA8;
+    EePtr upperMesh; EePtr lowerMesh;
+    EePtr vertices;
     float planeY, height;
     int alpha, delay, fadeDelay, fadeFrames, mode;
     u32 padC8[2];
-} ReflectionItem;
-
-typedef struct {
-    u8 pad00[0xC0];
-    float rotation[4], translation[4];
-    u8 padE0[0x50];
-} ParticlePoseView;
+} SlicedTarget;
 
 typedef struct {
     union {
@@ -120,22 +157,24 @@ typedef struct {
     union { P8Vec r[4]; float m[4][4]; } transforms[2];
     MeshPose poses[2];
     P8Vec origin;
-    u8 padCB0[0x20];
+    P8Vec targetPosition;
+    u8 padCC0[0x10];
 
     union {
-        ReflectionItem items[17];
+        SlicedTarget items[17];
         struct {
-            u8 padCD0[0x7C0];
-            ColorTrack color;
-            u8 pad1530[0x2C0];
-            u8 sub17F0[0x90];
+            u8 padCD0[0x680];
+            DelayedRibbon bladeRibbon __attribute__((aligned(16)));
+            ColorTrack flashes[5];
+            P8Fade fades[3];
+            u8 pad1870[0x10];
             ScreenProjection projections[2];
         } screen;
     } effects;
-    EePtr poseTask; EePtr reflectionTask;
+    EePtr bladeTask; EePtr slicedTargetsTask;
     float heading;
     float offsetY, offsetZ, angle;
-    int spinDelay, spinFrames;
+    int reflectionDelay, reflectionFrames;
 } PairedScene;
 
 typedef struct {
@@ -145,39 +184,55 @@ typedef struct {
 
 extern void MsEffectCameraEnd(int);
 
-extern EePtr D_01B102F0;
+typedef Scene9478 ZanmatoScene;
 
-extern u8 D_01B102B0[];
+extern EePtr g_scene;
 
-extern void effect_task_free(void *);
+void effect_task_free(P8Task *);
 
-extern void effect_target_set_org_mtx(int, void *);
+void effect_target_set_org_mtx(int, void *);
 
-extern void effect_motion_seq_end(void *, int);
+void effect_target_set_visible(int, int);
 
-extern void effect_target_set_visible(int, int);
+void effect_set_other_allies_visible(int);
 
-extern void effect_set_other_allies_visible(int);
+void effect_set_opponents_visible(int);
 
-extern void effect_set_opponents_visible(int);
+void effect_motion_seq_end(void *, int);
 
-extern void effect_camera_free(void);
+void effect_camera_free(void);
+
+typedef struct {
+    int cmd, arg;
+} P8MotCmd;
+
+typedef struct {
+    EePtr cmds;
+    int id, slot;
+    s32 handle;
+    int pc, done;
+    s16 wait;
+    u16 timer;
+    s16 kind;
+} P8Motion;
+
+extern P8Motion g_motion_seq;
 
 void zanmato_finish_camera_restore(void)
 {
-    Scene9478 *s0 = EE_GET(Scene9478 *, D_01B102F0);
-    P8Task *p = EE_GET(P8Task *, s0->scene.reflectionTask);
+    ZanmatoScene *work = EE_GET(ZanmatoScene *, g_scene);
+    P8Task *task = EE_GET(P8Task *, work->scene.slicedTargetsTask);
 
-    if (p != 0) {
-        effect_task_free(p);
-        s0->scene.reflectionTask = 0;
+    if (task != 0) {
+        effect_task_free(task);
+        work->scene.slicedTargetsTask = 0;
     }
     effect_target_set_org_mtx(-1, 0);
-    effect_motion_seq_end(D_01B102B0, 0);
+    effect_motion_seq_end(&g_motion_seq, 0);
     effect_target_set_visible(-1, 1);
     effect_set_other_allies_visible(1);
     effect_set_opponents_visible(1);
     MsEffectCameraEnd(0);
     effect_camera_free();
-    s0->cleanedUp = 1;
+    work->cleanedUp = 1;
 }

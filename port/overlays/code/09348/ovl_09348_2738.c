@@ -66,6 +66,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -104,34 +105,34 @@ typedef struct {
     int finished;
 } PartScene9348;
 
-static inline void copy_vec(void *dst, void *src)
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-extern EePtr D_01B0AB88;
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern u8 D_01B0AA08[];
+extern EePtr g_scene_work;
 
-extern u8 D_01B0AA48[];
+extern u8 g_particle_mgr_cfg1[];
 
-extern P8PObj *particle_mgr_start(void *, P8PObj *, int, int, int, P8PObjFn, float);
+extern u8 g_particle_mgr_cfg2[];
 
 void ifrit_summon_rock_pillars_start(void)
 {
-    PartScene9348 *s = EE_GET(PartScene9348 *, D_01B0AB88);
+    PartScene9348 *s = EE_GET(PartScene9348 *, g_scene_work);
     P8PObj *obj;
     float f1840 = s->f1840;
     float y;
 
     obj = &s->parts.objects[3];
-    particle_mgr_start(D_01B0AA08, obj, 0, 0, 0, 0, 0.04f);
+    particle_mgr_start(g_particle_mgr_cfg1, obj, 0, 0.04f, 0, 0, 0);
     copy_vec(obj->trans.f, s->vec1580);
     obj->rot.v.y = f1840;
     obj->trans.f[1] += 65.0f;
 
     obj = &s->parts.objects[5];
-    particle_mgr_start(D_01B0AA48, obj, 0, 0, 0, 0, 0.04f);
+    particle_mgr_start(g_particle_mgr_cfg2, obj, 0, 0.04f, 0, 0, 0);
     copy_vec(obj->trans.f, s->vec1580);
     obj->rot.v.y = f1840;
     obj->trans.f[1] += 65.0f;

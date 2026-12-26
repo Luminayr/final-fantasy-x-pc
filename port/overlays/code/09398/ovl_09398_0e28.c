@@ -27,11 +27,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -44,44 +40,44 @@ static inline void SetTaskCountdown(P8Task *task, int frames, P8TaskFn callback)
     EE_GET(P8Task *, task->top)->fn = EE_PUT(callback);
 }
 
-extern int g_timer_6480;
+void effect_task_terminate_after_delay(P8Task *);
 
-extern int g_flag_6484;
+int particle_mgr_update(void *, void *);
 
-extern const P8MotCmd g_data_0618[];
+void effect_caster_face_target(int, int, int);
 
-extern P8Motion g_data_6338;
+void effect_motion_seq_init(int, void *, const void *);
 
-extern u8 g_data_6490[];
+int effect_motion_seq_update(void *);
 
-extern EePtr g_ptr_6864;
+extern int g_frames_to_arrival_motion;
 
-extern void effect_task_terminate_after_delay(P8Task *);
+extern int g_arrival_motion_started;
 
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+extern const P8MotCmd g_caster_arrival_motion_cmds[];
 
-extern void effect_caster_face_target(int, int, int);
+extern P8Motion g_caster_motion_seq;
 
-extern int effect_motion_seq_update(P8Motion *);
+extern u8 g_particle_mgr[];
 
-extern int particle_mgr_update(void *, void *);
+extern EePtr g_ppp_packet_buf;
 
 void bulldoze_main_task(P8Task *t)
 {
     EE_ARGUMENT(t);
     int r;
 
-    if (g_timer_6480 > 0) {
-        g_timer_6480--;
-        if (g_timer_6480 == 0) {
-            effect_motion_seq_init(-1, &g_data_6338, g_data_0618);
+    if (g_frames_to_arrival_motion > 0) {
+        g_frames_to_arrival_motion--;
+        if (g_frames_to_arrival_motion == 0) {
+            effect_motion_seq_init(-1, &g_caster_motion_seq, g_caster_arrival_motion_cmds);
             effect_caster_face_target(0, 10, 20);
-            g_flag_6484 = 1;
+            g_arrival_motion_started = 1;
         }
     }
 
-    r = effect_motion_seq_update(&g_data_6338);
-    if (particle_mgr_update(g_data_6490, EE_GET(void *, g_ptr_6864)) == 1 && g_flag_6484 == 1 && r == 1) {
+    r = effect_motion_seq_update(&g_caster_motion_seq);
+    if (particle_mgr_update(g_particle_mgr, EE_GET(void *, g_ppp_packet_buf)) == 1 && g_arrival_motion_started == 1 && r == 1) {
         SetTaskCountdown(t, 3, effect_task_terminate_after_delay);
     }
 }

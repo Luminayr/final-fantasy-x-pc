@@ -20,6 +20,11 @@ typedef struct EffectTrack {
     int type;
 } EffectTrack;
 
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
 void sceVu0InterVectorXYZ(float *, EffectVec *, EffectVec *, float);
 
 void effect_camera_track_step_lerp(EffectTrack *s, float *dst)
@@ -29,7 +34,7 @@ void effect_camera_track_step_lerp(EffectTrack *s, float *dst)
     if (s->pos < 1.0f) {
         sceVu0InterVectorXYZ(dst, &s->to, &s->from, s->pos);
     } else {
-        do { vu0m_copy(dst, &s->to); } while (0);
+        copy_vec(dst, &s->to);
         s->type = 0;
     }
 }

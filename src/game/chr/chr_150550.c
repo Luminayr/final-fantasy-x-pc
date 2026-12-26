@@ -1,4 +1,8 @@
 /* tu_089 0x150550-0x1508a0: low; unk_150550 (config/tu_map.tsv) */
+/* Script functions 4001, 403a to 4046, 5000, 5002 and 5003 of the Atel scripts. The first group changes settings of
+ * the scene and the player: water surface height, shadow direction, player control angle, fixed direction and diving;
+ * 4041, 4042 and 4044 do nothing. The 50xx functions start a motion sequence on the character of the calling actor
+ * and wait until its motion is over. */
 #include "common.h"
 #include "ffx/atel_rumble.h"
 #include "ffx/chr_menu_ext.h"
@@ -29,7 +33,7 @@ int Native_403c_SetWaterLimit(Actor *a, AtelOpState *op, ScriptCtx *ctx)
 
 int Native_4001_SetSuimen(Actor *a, AtelOpState *op, ScriptCtx *ctx)
 {
-    EE_PROTO(void (*)(double), Sg_SetSuimen)(func_002ED038(AtelPopStackFloat(a, ctx))); /* DEBT(CAST): called unprototyped in the original (float promoted to double) */
+    EE_PROTO(int (*)(), Sg_SetSuimen)(AtelPopStackFloat(a, ctx)); /* DEBT(CAST): called unprototyped in the original (float promoted to double) */
     return 0;
 }
 
@@ -120,5 +124,5 @@ int Native_5003_ChrWaitMotion_Poll(Actor *a)
     if (c == 0) {
         return 0;
     }
-    return c->vm.b2A != 0 ? 0 : 5;
+    return c->vm.waitMotion != 0 ? 0 : ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
 }

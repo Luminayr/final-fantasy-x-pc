@@ -1,4 +1,8 @@
 /* tu_206 0x1dd7b8-0x1df1c0: low; ~Ms (config/tu_map.tsv) */
+/* Key items and the names of weapons and armor. The first part loads the key item texts and reads, sets and clears
+ * the key item bits in the save. The rest picks the name of a piece of equipment: a fixed priority list tests its
+ * flags, abilities and slots and gives a name number, and the name table holds a name and a model for each owner.
+ * Used for won and found equipment in ms_1DC7A0.c and for the starting equipment in ms_1BC440.c. */
 #include "common.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
@@ -394,6 +398,7 @@ int MsWeaponNameNum_Armor(SaveEquipment *r)
     int mp_up;
     int sos_buf;
     int auto_buf2;
+    int n;
 
     v_8008 = MsGearHasAbility(r, 0x8008);
     v_8008 += MsGearHasAbility(r, 0x8009);
@@ -498,8 +503,8 @@ int MsWeaponNameNum_Armor(SaveEquipment *r)
     if (MsGearHasAbility(r, 0x801B) && MsGearHasAbility(r, 0x801C)) {
         return 0x5059;
     }
-    v_8008 = auto_buf + MsGearHasAbility(r, 0x8056);
-    if (v_8008 >= 3) {
+    n = auto_buf + MsGearHasAbility(r, 0x8056);
+    if (n >= 3) {
         return 0x505A;
     }
     if (elem_eat >= 3) {
@@ -520,8 +525,7 @@ int MsWeaponNameNum_Armor(SaveEquipment *r)
     if (sos_buf >= 4) {
         return 0x5060;
     }
-    auto_buf2 = sos_buf + auto_buf2;
-    if (auto_buf2 >= 4) {
+    if (sos_buf + auto_buf2 >= 4) {
         return 0x5061;
     }
     if (stat_proof >= 3) {
@@ -536,14 +540,14 @@ int MsWeaponNameNum_Armor(SaveEquipment *r)
     if (elem_proof >= 3) {
         return 0x5065;
     }
-    if (auto_buf2 >= 3) {
+    if (sos_buf + auto_buf2 >= 3) {
         return 0x5066;
     }
-    v_8008 = auto_buf + MsGearHasAbility(r, 0x8056);
-    if (v_8008 >= 2) {
+    n = auto_buf + MsGearHasAbility(r, 0x8056);
+    if (n >= 2) {
         return 0x5067;
     }
-    if (auto_buf2 >= 2) {
+    if (sos_buf + auto_buf2 >= 2) {
         return 0x5068;
     }
     if (MsGearHasAbility(r, 0x8057) || MsGearHasAbility(r, 0x805C)) {
@@ -576,20 +580,20 @@ int MsWeaponNameNum_Armor(SaveEquipment *r)
     if (mp_up >= 3) {
         return 0x5072;
     }
-    v_8008 = 0;
+    n = 0;
     if (MsGearHasAbility(r, 0x8021) || MsGearHasAbility(r, 0x8020)) {
-        v_8008++;
+        n++;
     }
     if (MsGearHasAbility(r, 0x8025) || MsGearHasAbility(r, 0x8024)) {
-        v_8008++;
+        n++;
     }
     if (MsGearHasAbility(r, 0x8029) || MsGearHasAbility(r, 0x8028)) {
-        v_8008++;
+        n++;
     }
     if (MsGearHasAbility(r, 0x802D) || MsGearHasAbility(r, 0x802C)) {
-        v_8008++;
+        n++;
     }
-    if (v_8008 >= 2) {
+    if (n >= 2) {
         return 0x5073;
     }
     if (stat_proof >= 2) {
@@ -667,7 +671,7 @@ int MsWeaponNameNum_Armor(SaveEquipment *r)
     if (hp_up + mp_up >= 4) {
         return 0x508C;
     }
-    if (((u8 *)r)[0xB] >= 4) {
+    if (r->slots >= 4) {
         return 0x508D;
     }
     if (def_up > 0 && mdef_up > 0) {
@@ -697,7 +701,7 @@ int MsWeaponNameNum_Armor(SaveEquipment *r)
     if (MsGearHasAbility(r, 0x8074) || MsGearHasAbility(r, 0x8075)) {
         return 0x5096;
     }
-    if (((u8 *)r)[0xB] >= 3) {
+    if (r->slots >= 3) {
         return 0x5097;
     }
     if (MsGearHasAbility(r, 0x806A) || MsGearHasAbility(r, 0x806B)) {
@@ -712,7 +716,7 @@ int MsWeaponNameNum_Armor(SaveEquipment *r)
     if (MsGearHasAbility(r, 0x8072) || MsGearHasAbility(r, 0x8073)) {
         return 0x509B;
     }
-    if (((u8 *)r)[0xB] >= 2) {
+    if (r->slots >= 2) {
         return 0x509C;
     }
     return 0x509D;

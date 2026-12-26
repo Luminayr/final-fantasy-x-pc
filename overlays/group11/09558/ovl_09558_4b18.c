@@ -1,92 +1,69 @@
 #include "scene.h"
+#include "passado_steps.h"
 
-extern void func_01B0CBD8(void *);
-extern void func_01B0CB30(void *);
-extern void func_01B0B408(void *);
-extern void func_01B0B310(void *);
-extern void EgoListItm_unlink(void *);
+/* A step that goes on at once calls the function again; the compiler makes a jump of it. */
+static inline void passado_volley_step(EgoTaskCall *call, EffectBatch *volley)
+{
+    s32 i, n;
 
-void passado_volley_task(BatchTask *s4) {
-    /* DEBT(PADDING): Reserve the first stack quadword before the teardown messages. */
-    u8 pad00[0x10];
-    void *m10[1];
-    void *m14[1];
-    void *m18[1];
-    void *m1C[1];
-    void *m20[1];
-    void *m24[1];
-    void *m28[1];
-    EffectBatch *s3 = s4->work;
-    s32 i;
-    s32 v;
-    (void)pad00;
-
-loop:
-    switch (s3->state) {
-    case 0:
-        s3->timer = 40;
-        s3->state += 1;
+    switch (volley->state) {
+    case PASSADO_VOLLEY_START:
+        volley->timer = 40;
+        volley->state++;
         /* fallthrough */
-    case 1:
-        if (s3->timer > 0) {
+    case PASSADO_VOLLEY_START_WAITS:
+        if (volley->timer > 0) {
             break;
         }
-        s3->count = 16;
-        s3->timer = 0;
-        s3->state += 1;
-        goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-    case 2:
-        if (s3->timer > 0) {
+        volley->count = 16;
+        volley->timer = 0;
+        volley->state++;
+        passado_volley_step(call, volley);
+        return;
+    case PASSADO_VOLLEY_SHOTS:
+        if (volley->timer > 0) {
             break;
         }
-        v = s3->count % 5;
-        if (s3->meshes[v].state == 20000 && s3->secondary[v].state == s3->meshes[v].state) {
-            passado_needle_mesh_start(&s3->meshes[v], s3->source, &s3->origin);
-            if (--s3->count != 0) {
-                passado_needle_hit_start(&s3->secondary[v], s3->target, s3->context, s3->rotation, 0);
-                s3->timer = 6;
+        n = volley->count % 5;
+        if (volley->meshes[n].state == PASSADO_DONE && volley->secondary[n].state == PASSADO_DONE) {
+            passado_needle_mesh_start(&volley->meshes[n], volley->source, &volley->origin);
+            if (--volley->count != 0) {
+                passado_needle_hit_start(&volley->secondary[n], volley->target, volley->targetChr, volley->rotation, 0);
+                volley->timer = 6;
             } else {
-                passado_needle_hit_start(&s3->secondary[v], s3->target, s3->context, s3->rotation, 1);
-                s3->state = 10000;
-                goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+                passado_needle_hit_start(&volley->secondary[n], volley->target, volley->targetChr, volley->rotation, 1);
+                volley->state = PASSADO_VOLLEY_END;
+                passado_volley_step(call, volley);
+                return;
             }
         }
         break;
-    case 10000:
-        v = s3->flags & 4;
-        if (v != 0) {
-            v = 20000;
-            {
-                u8 *p = (u8 *)&s3->meshes[0].state;
-                for (i = 0; i < 5; i++) {
-                    u32 m = v & 20000;
-                    s32 st = *(s32 *)p;
-                    p += sizeof(MeshEffect);
-                    v = m & st;
-                }
+    case PASSADO_VOLLEY_END:
+        n = volley->part.flags & 4;
+        if (n != 0) {
+            n = PASSADO_DONE;
+            for (i = 0; i < 5; i++) {
+                n &= volley->meshes[i].state & PASSADO_DONE;
             }
-            if (v != 0) {
-                EgoStdMat *s0 = &s3->transform;
-                EgoVec *s1 = &s3->origin;
-                EgoVec *s2 = &s3->scale;
-                m10[0] = s0;
-                func_01B0CBD8(m10);
-                m14[0] = s0;
-                func_01B0CB30(m14);
-                m18[0] = s1;
-                func_01B0B408(m18);
-                m1C[0] = s1;
-                func_01B0B310(m1C);
-                m20[0] = s2;
-                func_01B0B408(m20);
-                m24[0] = s2;
-                func_01B0B310(m24);
-                m28[0] = s4->task;
-                EgoListItm_unlink(m28);
-                s3->state = 20000;
+            if (n != 0) {
+                ego_std_mat_detach(&volley->transform);
+                ego_std_mat_free(&volley->transform);
+                ego_vec_detach(&volley->origin);
+                ego_vec_free(&volley->origin);
+                ego_vec_detach(&volley->scale);
+                ego_vec_free(&volley->scale);
+                ego_task_unlink(call->task);
+                volley->state = PASSADO_DONE;
             }
         }
         break;
     }
-    s3->timer -= 1;
+    volley->timer--;
+}
+
+void passado_volley_task(EgoTaskCall *call)
+{
+    EgoFloat4 unused; /* DEBT(PADDING): never used; stack space of the original */
+
+    passado_volley_step(call, call->context);
 }

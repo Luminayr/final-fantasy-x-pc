@@ -8,7 +8,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -129,20 +129,21 @@ extern void yiGetBackColor(int *);
 
 extern void yiGetFogColor(int *);
 
-void EgoBgVal_init(ModelLightInit *arg)
+void EgoBgVal_init_base(ModelLightInit *arg)
 {
     EE_ARGUMENT(arg);
-    ModelLight *obj = EE_GET(ModelLight *, arg->object);
+    ModelLight *light = EE_GET(ModelLight *, arg->object);
     int amb[4] __attribute__((aligned(16)));
 
     EgoNode_attach(arg);
-    yiGetBackColor(obj->originalColor);
+    yiGetBackColor(light->originalColor);
     yiGetFogColor(amb);
-    ovl_light_init(amb, obj->originalAmbient, obj->ambientDelta, obj->colorDelta, obj->currentAmbient, obj->factors, obj->currentColor, obj->color);
-    yiSetColorScale(obj->currentColor);
+    ovl_light_init(amb, light->originalAmbient, light->ambientDelta, light->colorDelta, light->currentAmbient, light->factors, light->currentColor, light->color);
+
+    yiSetColorScale(light->currentColor);
     yiRenderEnable(4);
-    obj->flags = 1;
-    obj->endThreshold = 1.0f;
-    obj->darkThreshold = 0.005f;
-    obj->progress = 1.0f;
+    light->flags = 1;
+    light->endThreshold = 1.0f;
+    light->darkThreshold = 0.005f;
+    light->progress = 1.0f;
 }

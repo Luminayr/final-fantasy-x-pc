@@ -1,4 +1,8 @@
 /* tu_107 0x161aa0-0x162618: high; tex_anim_old (config/tu_map.tsv) */
+/* Texture animation of characters for files of version 0; tex_anim.c calls these functions and has the newer variant.
+ * Each channel shows one image on a part of the character's texture: keys with a duration, a fixed key, keys played
+ * after a random pause, or a scrolling image. Scrolled images are copied into the texture in memory, all others are
+ * added to the upload packet. */
 #include "common.h"
 #include "ffx/yi_map.h"
 #include "ffx/atel_movie.h"
@@ -7,7 +11,7 @@
 
 void TexAnim_StartOld(int a0, int a1, int a2)
 {
-    TexAnimSlot *r = &D_0078D898[a0];
+    TexAnimSlot *r = &g_TexAnimSlots[a0];
 
     if (r->header != 0) {
         TexAnimChannel *ent = &((TexAnimWorkOld *)r->work)->ent[a1];
@@ -44,7 +48,7 @@ typedef struct {
 
 void chr_texanim_set_old(int idx, Chr *owner, ChrParamSub *sub)
 {
-    TaFileHdrOld *hdr = (TaFileHdrOld *)D_0078D898[idx].header;
+    TaFileHdrOld *hdr = (TaFileHdrOld *)g_TexAnimSlots[idx].header;
     TexAnimWorkOld *w;
     TexAnimChannel *ent;
     int i;
@@ -52,8 +56,8 @@ void chr_texanim_set_old(int idx, Chr *owner, ChrParamSub *sub)
     int cnt;
 
     w = (TexAnimWorkOld *)user_malloc(sizeof(TexAnimWorkOld), 10, g_TexAnimOldSrcFileName, 0x69);
-    D_0078D898[idx].work = w;
-    D_0078D898[idx].animation = 0;
+    g_TexAnimSlots[idx].work = w;
+    g_TexAnimSlots[idx].animation = 0;
     ent = w->ent;
     for (i = 7; i >= 0; i--, ent++) {
         ent->keyIndex = 0;
@@ -90,14 +94,12 @@ void chr_texanim_set_old(int idx, Chr *owner, ChrParamSub *sub)
             case 2:
                 TexAnim_StartOld(idx, i, 3);
                 tex_anim_pos_set_old(idx, i, 0);
-                {
-                    int mv = w->map.b[i];
-                    if (mv != -1) {
-                        TaDataEntOld *d = &((TaDataEntOld *)((u8 *)hdr + hdr->w08.w))[i];
-                        TexAnimChannel *e = &w->ent[i];
-                        e->stepX = d->f00;
-                        e->stepY = d->f04;
-                    }
+                j = w->map.b[i];
+                if (j != -1) {
+                    TaDataEntOld *d = &((TaDataEntOld *)((u8 *)hdr + hdr->w08.w))[i];
+                    TexAnimChannel *e = &w->ent[i];
+                    e->stepX = d->f00;
+                    e->stepY = d->f04;
                 }
                 break;
             }
@@ -129,12 +131,13 @@ void chr_texanim_main_sub_old(int idx)
     TexAnimTexture *tex_tbl;
     int anim;
     int i;
+    int y;
     int cnt;
     TexAnimKey *keys;
     TexAnimKey *key;
     TexAnimTexture *tex;
 
-    r = &D_0078D898[idx];
+    r = &g_TexAnimSlots[idx];
     hdr = r->header;
     if (hdr == 0) {
         return;
@@ -147,8 +150,8 @@ void chr_texanim_main_sub_old(int idx)
         tex_tbl = (TexAnimTexture *)((u8 *)hdr + hdr->texturesOffset);
         anim = r->animation;
         for (i = 0; i < w->count.w; i++) {
-            int mv = w->map.b[i];
-            if (mv != -1) {
+            y = w->map.b[i];
+            if (y != -1) {
                 TaOldData *dat = (TaOldData *)((u8 *)hdr + hdr->dataOffset);
                 TexAnimChannel *ent = &w->ent[i];
                 dat += i;
@@ -170,7 +173,7 @@ void chr_texanim_main_sub_old(int idx)
                                     ent->keyIndex = 0;
                                     key = keys;
                                 }
-                                ent->extraDuration = ((func_002EFD78() & 0xFF) * key->randomDuration) / 256;
+                                ent->extraDuration = ((rand() & 0xFF) * key->randomDuration) / 256;
                             }
                         }
                     }
@@ -189,7 +192,7 @@ void chr_texanim_main_sub_old(int idx)
                         keys = (TexAnimKey *)((u8 *)hdr + dat->anim[anim].offset);
                         switch (ent->phase) {
                         case 0:
-                            ent->timer = func_002EFD78() % 90 + 60;
+                            ent->timer = rand() % 90 + 60;
                             ent->phase = 1;
                             ent->keyIndex = 0;
                             break;
@@ -231,7 +234,7 @@ void chr_texanim_main_sub_old(int idx)
                                     ent->keyIndex = 0;
                                     key = keys;
                                 }
-                                ent->extraDuration = ((func_002EFD78() & 0xFF) * key->randomDuration) / 256;
+                                ent->extraDuration = ((rand() & 0xFF) * key->randomDuration) / 256;
                             }
                         }
                         ent->offsetX += ent->stepX;
@@ -273,12 +276,11 @@ void chr_texanim_main_sub_old(int idx)
                         u8 *dst = DISC_PTR(u8, w->images[dat->textureIndex].w);
                         int pitch = (s16)w->widths[dat->textureIndex].h;
                         int y0 = (int)ent->offsetY;
-                        int y;
 
                         dst += (s16)x;
                         for (y = 0; y < tex->h; y++) {
                             int sy = (y + y0) % ent->height;
-                            func_002EEF1C(dst + pitch * (y + ent->y), src + ent->width * sy, ent->width);
+                            memcpy(dst + pitch * (y + ent->y), src + ent->width * sy, ent->width);
                         }
                     }
                 } else {
@@ -295,7 +297,7 @@ u32 *setLoadImageTagsTexAnim(u32 *tag, u32 *data, u32 x, u32 y, int w, int h, in
 
 sptr chr_texanim_draw_sub_old(int index, sptr value)
 {
-    TexAnimSlot *r = &D_0078D898[index];
+    TexAnimSlot *r = &g_TexAnimSlots[index];
     TexAnimWorkOld *w;
     int i;
 
@@ -336,8 +338,8 @@ void chr_texanim_memory_move_old(ChrParamSub *sub, int idx)
     TexAnimWorkOld *w;
     int i = 0;
 
-    D_0078D898[idx].header = DISC_PTR(TexAnimHeader, sub->animation);
-    w = D_0078D898[idx].work;
+    g_TexAnimSlots[idx].header = DISC_PTR(TexAnimHeader, sub->animation);
+    w = g_TexAnimSlots[idx].work;
     if (sub->imageCount != 0) {
         do {
             w->images[i].w = CHR_TEX_IMAGES(sub)[i].data;
@@ -348,7 +350,7 @@ void chr_texanim_memory_move_old(ChrParamSub *sub, int idx)
 
 void tex_anim_pos_set_old(int a0, int a1, int a2)
 {
-    TexAnimSlot *r = &D_0078D898[a0];
+    TexAnimSlot *r = &g_TexAnimSlots[a0];
 
     if (r->header != 0) {
         TexAnimWorkOld *w = r->work;
@@ -394,7 +396,7 @@ void tex_anim_no_set_old(int i, int mode, int v)
     int n;
 
     if (mode == 4) {
-        r = &D_0078D898[i];
+        r = &g_TexAnimSlots[i];
         if (r->header != 0) {
             r->animation = v;
             s = ((TexAnimWorkOld *)r->work)->ent;

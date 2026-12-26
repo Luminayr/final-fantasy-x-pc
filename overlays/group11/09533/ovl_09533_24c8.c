@@ -1,140 +1,114 @@
+/* Overlay 09533: event Ss Liki battle start, start of the effect: divides the work memory, sets up particles and the
+ * time lines of the five scenes, and looks up the models of Tidus and of the six monsters. A missing model is only
+ * reported. */
 #include "common.h"
 #include "ffx/oef2.h"
+#include "p8_particle_setup.h"
+#include "particle_runtime.h"
+#include "timed_effect.h"
 
 #include "ovl_resident.h"
-typedef struct {
-    u8 pad00[0x14];
-    s32 w14;
-    s32 w18;
-    s32 w1C;
-} OefData;
+#include "externs.h"
+#include "p8_api.h"
 
-typedef struct {
-    u8 pad00[0x20];
-    s32 w20;
-    s32 w24;
-    s32 w28;
-} PppEnv;
+extern PppPropOps g_particle_prop_ops[];
+extern TtEnt g_s0_effect_timeline[];
+extern TtEnt g_s1_effect_timeline[];
+extern TtEnt g_s2_effect_timeline[];
+extern TtEnt g_s3_effect_timeline[];
+extern TtEnt g_s4_effect_timeline[];
+extern u8 *g_particle_heap_buf;
+extern u8 *g_ppp_packet_buf;
+extern u8 *g_anim_particle_packet_buf;
+extern u8 *g_anim_particle_buf;
+extern s32 g_effect_id;
+extern Oef2Hdr *g_effect_oef2;
+extern HeapCfg *g_particle_cfg;
+extern HeapMgr g_particle_heap_mgr;
+extern AnimatedParticle *g_anim_particle_bufs[2];
+extern struct Chr *g_tidus_chr;
+extern struct Chr *g_monster2_chr;
+extern struct Chr *g_monster3_chr;
+extern struct Chr *g_monster5_chr;
+extern struct Chr *g_monster6_chr;
+extern struct Chr *g_monster1_chr;
+extern TtRing g_s0_tt_scene;
+extern TtRing g_s1_tt_scene;
+extern TtRing g_s2_tt_scene;
+extern TtRing g_s3_tt_scene;
+extern TtRing g_s4_tt_scene;
+extern char g_msg_op_effect_init[];
+extern char g_msg_pc_tidus[];
+extern char g_msg_monster2[];
+extern char g_msg_monster3[];
+extern char g_msg_monster1[];
+extern char g_msg_monster5[];
+extern char g_msg_monster6[];
+extern char g_msg_monster4[];
+extern Oef2Hdr g_effect_oef2_data[];
+extern u8 g_work_mem[];
 
-typedef struct {
-    s16 h00;
-    s16 h02;
-    u8 pad04[0x2C];
-} ObjC80;
+extern struct Chr *AtelGetCharHandleFromBindPC2(s32);
 
-extern u8 D_01B00040[];
-extern u8 D_01B00540[];
-extern u8 D_01B005A0[];
-extern u8 D_01B005D0[];
-extern u8 D_01B00600[];
-extern u8 D_01B00630[];
-extern u8 *D_01B006AC;
-extern u8 *D_01B006B0;
-extern u8 *D_01B006B4;
-extern u8 *D_01B006BC;
-extern s32 D_01B006C0;
-extern u8 *D_01B006C4;
-extern OefData *D_01B006C8;
-extern PppEnv D_01B006D0;
-extern ObjC80 D_01B00C80;
-extern void *D_01B00CB8[2];
-extern void *D_01B00DA0;
-extern void *D_01B00DA4;
-extern void *D_01B00DA8;
-extern void *D_01B00DAC;
-extern void *D_01B00DB0;
-extern void *D_01B00DB4;
-extern void *D_01B00DB8;
-extern u8 D_01B00E68[];
-extern u8 D_01B00F78[];
-extern u8 D_01B01088[];
-extern u8 D_01B01198[];
-extern u8 D_01B012A8[];
-extern u8 D_01B03888[];
-extern u8 D_01B03898[];
-extern u8 D_01B038A8[];
-extern u8 D_01B038B8[];
-extern u8 D_01B038C8[];
-extern u8 D_01B038D8[];
-extern u8 D_01B038E8[];
-extern u8 D_01B038F8[];
-extern u8 D_01B03AB0[];
-extern u8 D_01B769F0[];
-
-extern int func_01B02BC0(void *, ...);
-extern void func_01B02BF0(void *, ...);
-extern void timed_effect_ring_init(void *, void *, s32);
-extern void _pppInitData(void *, void *);
-extern void pppInitEnv(void *, void *, void *, s32);
-extern void *AtelGetCharHandleFromBindPC2(s32);
-
-int ss_liki_effect_init(s32 a0)
+int ss_liki_effect_init(s32 effect_id)
 {
-    u8 *p0;
-    u8 *p1;
-    u8 *p2;
-    u8 *p3;
-    OefData *oef;
-    s32 w14, w18, w1c;
+    u8 *ppp_heap;
+    u8 *ppp_packets;
+    u8 *pool_packets;
+    u8 *pool_mem;
 
-    func_01B02BC0(D_01B03888);
-    D_01B006C0 = a0;
-    D_01B006C4 = D_01B03AB0;
+    effect_debug_log(g_msg_op_effect_init);
+    g_effect_id = effect_id;
+    g_effect_oef2 = g_effect_oef2_data;
 
-    p0 = D_01B769F0;
-    p1 = p0 + 0x80000;
-    p2 = p1 + 0x80000;
-    p3 = p2 + 0x80000;
-    D_01B00CB8[0] = p3;
-    D_01B00CB8[1] = p3 + 0x4B00;
-    D_01B006B0 = p1;
-    D_01B006B4 = p2;
-    D_01B006BC = p3;
-    D_01B006AC = p0;
+    ppp_heap = g_work_mem;
+    ppp_packets = ppp_heap + 0x80000;
+    pool_packets = ppp_packets + 0x80000;
+    pool_mem = pool_packets + 0x80000;
+    g_anim_particle_bufs[0] = (AnimatedParticle *)pool_mem;
+    g_anim_particle_bufs[1] = (AnimatedParticle *)(pool_mem + 0x4B00);
+    g_ppp_packet_buf = ppp_packets;
+    g_anim_particle_packet_buf = pool_packets;
+    g_anim_particle_buf = pool_mem;
+    g_particle_heap_buf = ppp_heap;
 
-    op_oef2_set2(D_01B03AB0);
-    op_oef2_tex_clut_cue_multi(D_01B006C4, 0, 1000, 0x2000);
-    D_01B006C8 = op_oef2_a_get((Oef2Hdr *)D_01B006C4, 8, 0);
-    _pppInitData(D_01B006C8, D_01B00040);
-    pppInitEnv(&D_01B006D0, D_01B006C8, D_01B006AC, 0x80000);
+    op_oef2_set2(g_effect_oef2_data);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_TIMED_EFFECT);
+    g_particle_cfg = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_PARTICLES, 0);
+    _pppInitData(g_particle_cfg, g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_particle_heap_buf, 0x80000);
 
-    oef = D_01B006C8;
-    w14 = oef->w14;
-    w18 = oef->w18;
-    w1c = oef->w1C;
-    D_01B006D0.w20 = w14;
-    D_01B006D0.w24 = w18;
-    D_01B006D0.w28 = w1c;
+    BindParticleResources(&g_particle_heap_mgr, g_particle_cfg);
 
-    func_002EF0D0(&D_01B00C80, 0, 0x30);
-    D_01B00C80.h02 = 0x80;
+    memset(&g_shape_draw_work, 0, sizeof(g_shape_draw_work));
+    g_shape_draw_work.draw.flags = 0x80;
 
-    timed_effect_ring_init(D_01B00E68, D_01B00540, 4);
-    timed_effect_ring_init(D_01B00F78, D_01B005A0, 2);
-    timed_effect_ring_init(D_01B01088, D_01B005D0, 2);
-    timed_effect_ring_init(D_01B01198, D_01B00600, 2);
-    timed_effect_ring_init(D_01B012A8, D_01B00630, 2);
+    timed_effect_ring_init(&g_s0_tt_scene, g_s0_effect_timeline, 4);
+    timed_effect_ring_init(&g_s1_tt_scene, g_s1_effect_timeline, 2);
+    timed_effect_ring_init(&g_s2_tt_scene, g_s2_effect_timeline, 2);
+    timed_effect_ring_init(&g_s3_tt_scene, g_s3_effect_timeline, 2);
+    timed_effect_ring_init(&g_s4_tt_scene, g_s4_effect_timeline, 2);
 
-    if ((D_01B00DA0 = AtelGetCharHandleFromBindPC2(0)) == 0) {
-        func_01B02BF0(D_01B03898);
+    if ((g_tidus_chr = AtelGetCharHandleFromBindPC2(0)) == 0) {
+        effect_debug_error(g_msg_pc_tidus);
     }
-    if ((D_01B00DA8 = AtelGetCharHandleFromBindPC2(0x15)) == 0) {
-        func_01B02BF0(D_01B038A8);
+    if ((g_monster2_chr = AtelGetCharHandleFromBindPC2(0x15)) == 0) {
+        effect_debug_error(g_msg_monster2);
     }
-    if ((D_01B00DAC = AtelGetCharHandleFromBindPC2(0x16)) == 0) {
-        func_01B02BF0(D_01B038B8);
+    if ((g_monster3_chr = AtelGetCharHandleFromBindPC2(0x16)) == 0) {
+        effect_debug_error(g_msg_monster3);
     }
-    if ((D_01B00DB8 = AtelGetCharHandleFromBindPC2(0x14)) == 0) {
-        func_01B02BF0(D_01B038C8);
+    if ((g_monster1_chr = AtelGetCharHandleFromBindPC2(0x14)) == 0) {
+        effect_debug_error(g_msg_monster1);
     }
-    if ((D_01B00DB0 = AtelGetCharHandleFromBindPC2(0x18)) == 0) {
-        func_01B02BF0(D_01B038D8);
+    if ((g_monster5_chr = AtelGetCharHandleFromBindPC2(0x18)) == 0) {
+        effect_debug_error(g_msg_monster5);
     }
-    if ((D_01B00DB4 = AtelGetCharHandleFromBindPC2(0x19)) == 0) {
-        func_01B02BF0(D_01B038E8);
+    if ((g_monster6_chr = AtelGetCharHandleFromBindPC2(0x19)) == 0) {
+        effect_debug_error(g_msg_monster6);
     }
-    if ((D_01B00DA4 = AtelGetCharHandleFromBindPC2(0x17)) == 0) {
-        func_01B02BF0(D_01B038F8);
+    if ((g_monster4_chr = AtelGetCharHandleFromBindPC2(0x17)) == 0) {
+        effect_debug_error(g_msg_monster4);
     }
     return 1;
 }

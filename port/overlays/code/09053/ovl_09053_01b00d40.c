@@ -49,19 +49,19 @@ typedef struct {
     int unkA30, unkA34, timer;
 } Beam;
 
-extern EePtr D_01B05B58;
+extern EePtr g_beam;
+
+struct Oef2Hdr;
 
 extern void sceVu0UnitMatrix(void *);
 
-struct Oef2Hdr;
-
 extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
 
-extern float D_01B00558[];
+extern float g_beam_segment_angles[];
 
 struct Oef2Hdr;
 
-extern struct Oef2Hdr D_01B0B670;
+extern struct Oef2Hdr g_effect_oef2_data;
 
 float vec3_distance(void *, void *);
 
@@ -74,10 +74,10 @@ void animated_trail_init(AnimatedTrail *, ShapeAnimation *, float *);
 void lancet_beam_init(float *a0, void *a1, void *a2)
 {
     EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
-    Beam *beam = EE_GET(Beam *, D_01B05B58);
+    Beam *beam = EE_GET(Beam *, g_beam);
     BeamSegment *segment;
-    ShapeAnimation *segmentData = op_oef2_a_get(&D_01B0B670, 9, 0);
-    ShapeAnimation *trailData = op_oef2_a_get(&D_01B0B670, 9, 1);
+    ShapeAnimation *segmentData = op_oef2_a_get(&g_effect_oef2_data, 9, 0);
+    ShapeAnimation *trailData = op_oef2_a_get(&g_effect_oef2_data, 9, 1);
     int i;
 
     segment = beam->segments;
@@ -102,7 +102,7 @@ void lancet_beam_init(float *a0, void *a1, void *a2)
         trail->endColor.rgba[3] = 0x08;
         trail->spacing = 0.55f;
         trail->steps = 0x46;
-        segment->angle = D_01B00558[i];
+        segment->angle = g_beam_segment_angles[i];
     }
 
     sceVu0UnitMatrix(beam->transform);

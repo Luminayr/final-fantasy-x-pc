@@ -1,17 +1,12 @@
 #include "common.h"
+#include "externs.h"
+#include "ego_init.h"
 
-extern u8 g_sym_0a68[];
-extern void g_fn_4630(void *);
-extern void g_fn_4410(void *);
+extern EgoChr g_caster_ego_chr;
 
 int thors_hammer_cleanup(void)
 {
-    void *p0;
-    void *p1;
-
-    p0 = g_sym_0a68;
-    g_fn_4630(&p0);
-    p1 = g_sym_0a68;
-    g_fn_4410(&p1);
+    ego_chr_detach(&g_caster_ego_chr);
+    ego_chr_restore(&g_caster_ego_chr);
     return 0;
 }

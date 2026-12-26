@@ -61,8 +61,8 @@ typedef struct {
     s16 pad18E;
 } SceneCamera;
 
-void effect_camera_shake_stop(SceneCamera *p)
+void effect_camera_shake_stop(SceneCamera *camera)
 {
-    EE_ARGUMENT(p);
-    p->mode = 0;
+    EE_ARGUMENT(camera);
+    camera->mode = 0;
 }

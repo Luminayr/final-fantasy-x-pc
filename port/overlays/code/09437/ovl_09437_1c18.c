@@ -2,6 +2,25 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "vu0.h"
+#include "ffx/types_shape.h"
+
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
 
 typedef union P8Vec {
     u_long128 q;
@@ -10,6 +29,10 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct P8Mtx {
+    P8Vec r[4];
+} P8Mtx;
 
 typedef struct P8PObj P8PObj;
 
@@ -43,6 +66,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -55,11 +79,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -73,22 +93,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -110,51 +117,101 @@ static __inline__ void copy_vec(void *dst, void *src)
     vu0m_copy(dst, src);
 }
 
-extern int Sg_GetPause(void);
+extern signed char Sg_GetPause(void);
 
-extern EePtr D_01B0A5F0;
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
 
-extern EePtr D_01B0A5F8;
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
-extern EePtr D_01B00CF4;
+struct EffectScript;
 
-extern EffectScript D_01B0A550;
+void effect_task_free(P8Task *);
 
-extern P8Motion D_01B0A5B0;
+void shape_draw_work_reset(void);
 
-extern P8Motion D_01B0A5D0;
+int effect_motion_seq_update(void *);
+
+s32 effect_script_run(struct EffectScript *);
+
+extern EePtr g_shape_packet_buf;
+
+typedef struct {
+    P8PObj particles[23];
+    P8Mtx casterMatrix;
+    P8Vec casterRotation;
+    P8Vec casterPosition;
+    P8Mtx ballMatrix;
+    P8Vec ballRotation;
+    P8Vec ballPosition;
+    P8Vec origin;
+    P8Vec approach;
+    P8Vec pathStart;
+    P8Vec pathEnd;
+    P8Vec shotRotation;
+    ColorTrack flash;
+    u8 pad1D00[0xD0];
+    P8Fade fades[2];
+    u8 pad1E50[0xC0];
+    float yaw;
+    int afterimage;
+    int partner;
+    int partnerModel;
+    int partnerVoice;
+    int pathFrames;
+    int sparkDelay;
+    int flipFrames;
+    int finished;
+} BlitzAceWork;
+
+extern EePtr g_scene_work;
+
+extern ShapeDrawWork g_shape_draw_work;
+
+extern EffectScript g_scene_script;
+
+extern P8Motion g_caster_motion_seq;
+
+extern P8Motion g_partner_motion_seq;
 
 extern void blitz_ace_cleanup(void);
 
-extern int effect_motion_seq_update(P8Motion *);
-
-extern void effect_task_free(void *);
-
-extern void shape_draw_work_reset(void);
-
-extern s32 effect_script_run(EffectScript *);
-
-void blitz_ace_script_task(void *a0)
+void blitz_ace_script_task(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    u8 *s0 = EE_GET(unsigned char *, D_01B0A5F0);
-    s32 s2;
-    s32 s1;
+    EE_ARGUMENT(task);
+    BlitzAceWork *work = EE_GET(BlitzAceWork *, g_scene_work);
+    s32 script_done;
+    s32 motion_done;
 
     shape_draw_work_reset();
-    D_01B00CF4 = D_01B0A5F8;
-    s2 = effect_script_run(&D_01B0A550);
+    g_shape_draw_work.draw.packet = g_shape_packet_buf;
+    script_done = effect_script_run(&g_scene_script);
     if (Sg_GetPause() != 0) {
         return;
     }
-    s1 = effect_motion_seq_update(&D_01B0A5B0);
-    effect_motion_seq_update(&D_01B0A5D0);
-    if (s2 == 0 || s1 == 0) {
-        copy_vec(s0 + 0x1B80, s0 + 0x1BA0);
-        copy_vec(s0 + 0x1BE0, s0 + 0x1C00);
+    motion_done = effect_motion_seq_update(&g_caster_motion_seq);
+    effect_motion_seq_update(&g_partner_motion_seq);
+    if (script_done == 0 || motion_done == 0) {
+        copy_vec(&work->casterMatrix.r[3], &work->casterPosition);
+        copy_vec(&work->ballMatrix.r[3], &work->ballPosition);
         return;
     }
-    *(s32 *)(s0 + 0x1F30) = 1;
+    work->finished = 1;
     blitz_ace_cleanup();
-    effect_task_free(a0);
+    effect_task_free(task);
 }

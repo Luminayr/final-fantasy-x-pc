@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 RcefObj *rcefMainCreateTask(RcefMainCtx *, W3TaskFn);
 
@@ -14,67 +14,72 @@ static inline W3Task *RcefStartTask(RcefMainCtx *ctx, W3TaskFn fn)
     return &rcefMainCreateTask(ctx, fn)->task;
 }
 
-int func_002EFD78(void);
+int rand(void);
 
-extern int D_01B01AB4;
+enum {
+    RCEF_TASK_ACTIVE = 1,
+    RCEF_TASK_CONTINUE = 2,
+    RCEF_TASK_END = 4
+};
 
-extern int D_01B01AB8;
+extern int g_breath_frame;
 
-extern float D_01B01AC0;
+extern int g_breath_travel_frames;
 
-extern float D_01B01AA4;
+extern float g_breath_alpha;
+
+extern float g_sweep_angle_max;
 
 extern void aqua_breath_ring_particle_spawn(RcefObj *, float, int, int);
 
-extern void func_01B014D8(W3Task *);
+extern void rcef_spark_trail_parent_task_thunk(W3Task *);
 
 extern void rcef_spark_child_spawn_task(W3Task *);
 
-void rcef_dual_ring_emitter_task(W3Task *t)
+void rcef_dual_ring_emitter_task(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
     int i;
-    int n = 20;
-    float a;
-    float ang;
+    int fadeFrames = 20;
+    float alpha;
+    float angle;
 
-    a = (float)(n - D_01B01AB4) / (float)n;
-    D_01B01AC0 = a;
-    if (a < 0.0f) {
-        D_01B01AC0 = 0.0f;
+    alpha = (float)(fadeFrames - g_breath_frame) / (float)fadeFrames;
+    g_breath_alpha = alpha;
+    if (alpha < 0.0f) {
+        g_breath_alpha = 0.0f;
     }
-    ang = D_01B01AA4;
+    angle = g_sweep_angle_max;
     for (i = 0; i < 2; i++) {
-        RcefObj *o = rcefMainCreateTask(&D_00313CB0, func_01B014D8);
-        aqua_breath_ring_particle_spawn(o, ang, i, 2);
+        RcefObj *ring = rcefMainCreateTask(&g_RcefMainCtx, rcef_spark_trail_parent_task_thunk);
+        aqua_breath_ring_particle_spawn(ring, angle, i, 2);
     }
-    D_01B01AB4++;
-    if (D_01B01AB8 + 20 < D_01B01AB4) {
-        t->flags |= 4;
+    g_breath_frame++;
+    if (g_breath_travel_frames + 20 < g_breath_frame) {
+        task->flags |= RCEF_TASK_END;
     }
 }
 
-void rcef_spark_trail_parent_task(W3Task *t)
+void rcef_spark_trail_parent_task(RcefObj *obj)
 {
-    EE_ARGUMENT(t);
-    RcefObj *o = (RcefObj *)t;
+    EE_ARGUMENT(obj);
     float alpha;
-    int cnt;
+    int age;
 
-    alpha = D_01B01AC0 * 0.4f;
-    cnt = t->frame[t->sp].count;
-    if ((func_002EFD78() & 0xF) == 0) {
-        W3Task *c = RcefStartTask(&D_00313CB0, rcef_spark_child_spawn_task);
-        c->frame[c->sp].count = (s32)EE_PUT(t);
+    alpha = g_breath_alpha * 0.4f;
+    age = obj->task.frame[obj->task.sp].count;
+    if ((rand() & 0xF) == 0) {
+        W3Task *child = RcefStartTask(&g_RcefMainCtx, rcef_spark_child_spawn_task);
+        child->frame[child->sp].count = (s32)EE_PUT(obj);
     }
-    cnt++;
-    if (cnt >= D_01B01AB8) {
-        t->flags |= 4;
+    age++;
+    if (age >= g_breath_travel_frames) {
+        obj->task.flags |= RCEF_TASK_END;
     } else {
-        if (D_01B01AB8 - 5 < cnt) {
-            alpha *= (float)(D_01B01AB8 - cnt) / 5.0f;
+        if (g_breath_travel_frames - 5 < age) {
+            alpha *= (float)(g_breath_travel_frames - age) / 5.0f;
         }
-        t->frame[t->sp].count = cnt;
+        obj->task.frame[obj->task.sp].count = age;
     }
-    o->rgba[3] = alpha;
+    obj->rgba[3] = alpha;
 }

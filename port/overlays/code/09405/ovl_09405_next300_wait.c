@@ -15,10 +15,10 @@ void rcefTaskWaitMotionLevelSeq(W3Task *);
 
 void munch_approach_target_seq(W3Task *);
 
-void munch_ready_seq(W3Task *t)
+void munch_ready_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
  rcefEffectReady(0);
- rcefTaskSetSeq(t,munch_approach_target_seq);
- rcefTaskCallSeq(t,rcefTaskWaitMotionLevelSeq);
+ rcefTaskSetSeq(task,munch_approach_target_seq);
+ rcefTaskCallSeq(task,rcefTaskWaitMotionLevelSeq);
 }

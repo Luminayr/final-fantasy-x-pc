@@ -33,6 +33,29 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -77,6 +100,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -114,7 +138,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -138,13 +163,12 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
+    struct {
         struct {
             MeshPassVector axis;
             MeshPassVector reflection;
             MeshPassVector overlay;
         } vectors;
-        float values[12];
     } rotation;
     MeshPassVector uv[20][96];
     MeshPassVector modelRotation;
@@ -180,15 +204,17 @@ extern int Ch_TextureSetClutBase(struct Chr *, int, int);
 
 extern int Ch_TextureSetImageBase(struct Chr *, int, int);
 
-extern EePtr D_01B0C888;
+struct Chr;
 
-extern struct Chr *effect_target_get_handle(s32);
+void effect_task_free(P8Task *);
 
-extern void effect_task_free(P8Task *);
+void *effect_target_get_handle(int);
+
+extern EePtr g_scene_work;
 
 void shiva_summon_blend_draw_stop(void)
 {
-    MeshEffect09206 *s0 = EE_GET(MeshEffect09206 *, D_01B0C888);
+    MeshEffect09206 *s0 = EE_GET(MeshEffect09206 *, g_scene_work);
     struct Chr *h;
 
     if (EE_GET(P8Task *, s0->drawTask) != 0) {

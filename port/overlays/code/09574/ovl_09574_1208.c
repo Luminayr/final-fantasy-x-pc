@@ -12,17 +12,17 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
 struct Chr;
 
-extern struct Chr *MsGetChrHandle(int);
-
 struct Oef2Hdr;
+
+extern struct Chr *MsGetChrHandle(int);
 
 extern int op_oef2_sound_cue_multi(struct Oef2Hdr *, unsigned short, unsigned short, int);
 
@@ -30,129 +30,143 @@ extern void op_oef2_set2(void *);
 
 extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
-extern int op_oef2_tex_clut_cue_multi(void *, unsigned short, unsigned short, int);
+extern int op_oef2_tex_clut_cue_multi(struct Oef2Hdr *, unsigned short, unsigned short, int);
 
 extern void op_oef2_set2(void *);
 
-extern int MsGetDamageStatus(int, int, void *, void *, void *, void *, void *, void *);
+extern int MsGetDamageStatus(int, int, unsigned int *, unsigned int *, unsigned int *, unsigned int *, unsigned int *, unsigned int *);
 
 extern int MsGetEff2Chr(int);
 
 extern unsigned char *MsGetTargetList(int, int *);
 
-extern EePtr D_01B007D0;
+extern int MsGetMotionNum(int);
 
-extern EePtr D_01B007D4;
+extern EePtr g_beam_sound_cue;
+
+extern EePtr g_hit_sound_cue;
 
 struct Chr;
 
-extern EePtr D_01B00918;
+extern EePtr g_caster_chr;
+
+struct Oef2Hdr;
+
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
+
+static __inline__ void load_se(EePtr *dst, struct Oef2Hdr *res, int idx)
+{
+    *dst = EE_PUT(op_oef2_a_get(res, OEF2_TABLE_SOUNDS, idx));
+}
 
 int MsGetEff2Chr(int);
 
 unsigned char *MsGetTargetList(int, int *);
 
-extern u8 D_01B8BC10[];
+struct Chr;
 
-extern Oef2Hdr D_01B04890;
+void timed_effect_ring_init_quiet(void *, void *, int);
 
-extern T6_PrOps D_01B00040[];
+typedef struct {
+    int start;
+    int len;
+    EePtr on_start;
+    EePtr on_run;
+    EePtr on_end;
+    int arg;
+} TtEnt;
 
-extern u8 D_01B006A8[];
+typedef struct {
+    int enabled;
+    int pad;
+} TtSlot;
 
-extern u8 D_01B00720[];
+typedef struct {
+    int frame;
+    int count;
+    int active;
+    TtSlot slot[32];
+    EePtr entries;
+} TtRing;
 
-extern u8 D_01B00930[];
+extern u8 g_work_mem[];
 
-extern u8 D_01B00A40[];
+extern Oef2Hdr g_effect_oef2_data;
 
-extern EePtr D_01B007C0;
+extern PppPropOps g_particle_prop_ops[];
 
-extern EePtr D_01B007C4;
+extern TtEnt g_motion_177_effect_timeline[];
 
-extern int D_01B007C8;
+extern TtEnt g_motion_185_effect_timeline[];
 
-extern EePtr D_01B007CC;
+extern TtRing g_motion_177_tt_scene;
 
-extern EePtr D_01B007D8;
+extern TtRing g_motion_185_tt_scene;
 
-extern HeapMgr D_01B007E0;
+extern EePtr g_particle_heap_buf;
 
-extern int D_01B00914;
+extern EePtr g_ppp_packet_buf;
 
-extern int D_01B0091C;
+extern int g_effect_id;
 
-extern EePtr D_01B00920;
+extern EePtr g_effect_oef2;
 
-extern int D_01B00924;
+extern EePtr g_particle_cfg;
 
-extern int D_01B00928;
+extern HeapMgr g_particle_heap_mgr;
 
-extern int MsGetMotionNum(int);
+extern int g_caster_id;
 
-extern void timed_effect_ring_init_quiet(void *, void *, int);
+extern int g_target_id;
 
-static __inline__ void load_se(EePtr *dst, void *res, int idx)
+extern EePtr g_target_chr;
+
+extern int g_caster_motion_variant;
+
+extern int g_stone_inflicted;
+
+static __inline__ void init_resources(EePtr *oef2, EePtr *work, u8 *mem, EePtr *packet, int *slot, int id)
 {
-    *dst = EE_PUT(op_oef2_a_get(res, 6, idx));
+    *oef2 = EE_PUT(&g_effect_oef2_data);
+    *work = EE_PUT(mem);
+    *packet = EE_PUT(mem + 0x80000);
+    *slot = id;
 }
 
-static __inline__ void init_resources(EePtr *work, int id, int *id_slot)
+int blaster_beam_init(int eff_id)
 {
+    int target_count;
+    int damage_status;
+    u8 *target_ids;
+    int motion;
 
-    *(volatile EePtr *)&D_01B007CC = EE_PUT(&D_01B04890);
-    *work = EE_PUT(D_01B8BC10);
-    D_01B007C4 = EE_PUT(D_01B8BC10 + 0x80000);
-    *id_slot = id;
-}
-
-static __inline__ void finish_setup(int input)
-{
-    int value;
-    int *out;
-    int mode;
-    out = &D_01B00928;
-    value = input;
-    mode = D_01B00924;
-    value >>= 2;
-    value &= 1;
-    *out = value;
-    if (mode == 0) {
-        timed_effect_ring_init_quiet(D_01B00930, D_01B006A8, 5);
+    init_resources(&g_effect_oef2, &g_particle_heap_buf, g_work_mem, &g_ppp_packet_buf, &g_effect_id, eff_id);
+    op_oef2_set2(EE_GET(Oef2Hdr *, g_effect_oef2));
+    op_oef2_tex_clut_cue_multi(EE_GET(Oef2Hdr *, g_effect_oef2), 0, 1000, OEF2_USER_TIMED_EFFECT);
+    op_oef2_sound_cue_multi(EE_GET(Oef2Hdr *, g_effect_oef2), 0, 1000, OEF2_USER_TIMED_EFFECT);
+    load_se(&g_beam_sound_cue, EE_GET(Oef2Hdr *, g_effect_oef2), 0);
+    load_se(&g_hit_sound_cue, EE_GET(Oef2Hdr *, g_effect_oef2), 1);
+    g_particle_cfg = EE_PUT(op_oef2_a_get(EE_GET(Oef2Hdr *, g_effect_oef2), OEF2_TABLE_PARTICLES, 0));
+    _pppInitData(EE_GET(HeapCfg *, g_particle_cfg), g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, EE_GET(HeapCfg *, g_particle_cfg), EE_GET(u8 *, g_particle_heap_buf), 0x80000);
+    BindParticleResources(&g_particle_heap_mgr, EE_GET(HeapCfg *, g_particle_cfg));
+    g_caster_id = MsGetEff2Chr(g_effect_id);
+    g_caster_chr = EE_PUT(MsGetChrHandle(g_caster_id));
+    target_ids = MsGetTargetList(g_effect_id, &target_count);
+    g_target_id = *target_ids;
+    g_target_chr = EE_PUT(MsGetChrHandle(g_target_id));
+    motion = MsGetMotionNum(g_caster_id);
+    if (motion == 0xB1) {
+        g_caster_motion_variant = 0;
+    } else if (motion == 0xB9) {
+        g_caster_motion_variant = 1;
+    }
+    MsGetDamageStatus(g_effect_id, g_target_id, &damage_status, 0, 0, 0, 0, 0);
+    g_stone_inflicted = (damage_status >> 2) & 1;
+    if (g_caster_motion_variant == 0) {
+        timed_effect_ring_init_quiet(&g_motion_177_tt_scene, g_motion_177_effect_timeline, 5);
     } else {
-        timed_effect_ring_init_quiet(D_01B00A40, D_01B00720, 5);
+        timed_effect_ring_init_quiet(&g_motion_185_tt_scene, g_motion_185_effect_timeline, 5);
     }
-}
-
-int blaster_beam_init(int a0)
-{
-    int sp00;
-    int sp04;
-    u8 *p;
-    int v;
-
-    init_resources(&D_01B007C0, a0, &D_01B007C8);
-    op_oef2_set2((char *)&D_01B04890);
-    op_oef2_tex_clut_cue_multi(EE_GET(Oef2Hdr *, D_01B007CC), 0, 1000, 0x2000);
-    op_oef2_sound_cue_multi(EE_GET(Oef2Hdr *, D_01B007CC), 0, 1000, 0x2000);
-    load_se(&D_01B007D0, EE_GET(Oef2Hdr *, D_01B007CC), 0);
-    load_se(&D_01B007D4, EE_GET(Oef2Hdr *, D_01B007CC), 1);
-    D_01B007D8 = EE_PUT(op_oef2_a_get(EE_GET(Oef2Hdr *, D_01B007CC), 8, 0));
-    _pppInitData(EE_GET(HeapCfg *, D_01B007D8), D_01B00040);
-    pppInitEnv(&D_01B007E0, EE_GET(HeapCfg *, D_01B007D8), EE_GET(u8 *, D_01B007C0), 0x80000);
-    BindParticleResources(&D_01B007E0, EE_GET(HeapCfg *, D_01B007D8));
-    D_01B00914 = MsGetEff2Chr(D_01B007C8);
-    D_01B00918 = EE_PUT(MsGetChrHandle(D_01B00914));
-    p = MsGetTargetList(D_01B007C8, &sp00);
-    D_01B0091C = *p;
-    D_01B00920 = EE_PUT(MsGetChrHandle(D_01B0091C));
-    v = MsGetMotionNum(D_01B00914);
-    if (v == 0xB1) {
-        D_01B00924 = 0;
-    } else if (v == 0xB9) {
-        D_01B00924 = 1;
-    }
-    MsGetDamageStatus(D_01B007C8, D_01B0091C, &sp04, 0, 0, 0, 0, 0);
-    finish_setup(sp04);
     return 1;
 }

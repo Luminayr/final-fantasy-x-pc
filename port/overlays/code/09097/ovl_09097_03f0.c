@@ -7,15 +7,15 @@ extern void MsEffectReady(int, int);
 
 extern int MsEffectMotionLevel(int);
 
-extern EePtr g_hdr[];
+extern EePtr g_overlay_header[];
 
-extern int g_53f0;
+extern int g_effect_id;
 
-extern int g_53f4;
+extern int g_ready_sent;
 
-extern int fn_0590(void);
+extern int effect_scene_ready_poll(void);
 
-extern void fn_05d0(void);
+extern void effect_scene_init(void);
 
 extern void effect_run_camera_tasks(void);
 
@@ -26,18 +26,18 @@ int effect_wait_ready_with_poll(void)
     if (op_et_cue_busy_check(1) != 0) {
         return 0;
     }
-    if (fn_0590() != 1) {
+    if (effect_scene_ready_poll() != 1) {
         return 0;
     }
-    if (g_53f4 == 0) {
-        MsEffectReady(g_53f0, 0);
-        g_53f4 = 1;
+    if (g_ready_sent == 0) {
+        MsEffectReady(g_effect_id, 0);
+        g_ready_sent = 1;
     }
-    if (MsEffectMotionLevel(g_53f0) <= 0) {
+    if (MsEffectMotionLevel(g_effect_id) <= 0) {
         return 0;
     }
-    fn_05d0();
-    g_hdr[3] = EE_PUT(effect_run_camera_tasks);
-    g_hdr[4] = EE_PUT(effect_run_update_tasks);
+    effect_scene_init();
+    g_overlay_header[3] = EE_PUT(effect_run_camera_tasks);
+    g_overlay_header[4] = EE_PUT(effect_run_update_tasks);
     return 0;
 }

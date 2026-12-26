@@ -15,68 +15,58 @@ extern int MsSetDamage(int, int, int);
 
 extern void Ch_OptposGet(struct Chr *, int, void *);
 
-extern float D_01B00954;
+extern float g_target_part_scale;
 
-extern Slot80 D_01B00B10[];
+extern Slot80 g_target_parts[];
 
-extern s32 D_01B00F58;
+extern s32 g_target_count;
 
-extern s32 D_01B00F60[];
+extern s32 g_target_death_flags[];
 
-extern EePtr D_01B009D0;
+extern EePtr g_particle_cfg;
 
-extern int D_01B009BC;
+extern int g_effect_id;
 
-extern HeapMgr D_01B009D8;
+extern HeapMgr g_particle_heap_mgr;
 
-extern EePtr D_01B00F54;
+extern EePtr g_target_chr_ids;
 
 struct Chr;
-
-extern void Ch_OptposGet(struct Chr *, int, void *);
 
 int mega_death_target_part2_init(Slot80 *p)
 {
     EE_ARGUMENT(p);
-    int index = p - D_01B00B10;
+    int index = p - g_target_parts;
     void *actor;
     float scale;
 
-    if (D_01B00F58 - 1 < index) {
+    if (g_target_count - 1 < index) {
         return 1;
     }
-    if (!D_01B00F60[index]) {
-        MsSetDamage(D_01B009BC, EE_GET(u8 *, D_01B00F54)[index], 0);
+    if (!g_target_death_flags[index]) {
+        MsSetDamage(g_effect_id, EE_GET(u8 *, g_target_chr_ids)[index], 0);
         return 1;
     }
-    actor = MsGetChrHandle(EE_GET(u8 *, D_01B00F54)[index]);
+    actor = MsGetChrHandle(EE_GET(u8 *, g_target_chr_ids)[index]);
     {
         HeapCfg *cfg;
         u32 *args;
         EePtr *slot;
         slot = &g_PppCurrentHeapMgr;
-        cfg = EE_GET(HeapCfg *, D_01B009D0);
+        cfg = EE_GET(HeapCfg *, g_particle_cfg);
         args = ((u32 *)ffxHostAddress((unsigned int)(cfg->parts)));
-        *slot = EE_PUT(&D_01B009D8);
+        *slot = EE_PUT(&g_particle_heap_mgr);
         _pppStartPart(p, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(args[2]))), 1);
     }
     Ch_OptposGet(actor, 16, &p->pose.position.x);
-    {
-        int one;
-        p->pose.angles[0] = 0;
-        one = 1;
-        scale = D_01B00954;
-
-        *(volatile float *)&p->pose.scale[3] = 1.0f;
-        p->pose.angles[3] = one;
-
-        *(volatile float *)&p->pose.scale[2] = scale;
-        p->pose.angles[1] = 0;
-
-        *(volatile int *)&p->pose.angles[2] = 0;
-        p->pose.scale[0] = scale;
-
-        *(volatile float *)&p->pose.scale[1] = scale;
-    }
+    p->pose.angles[0] = 0;
+    scale = g_target_part_scale;
+    p->pose.angles[1] = 0;
+    p->pose.angles[2] = 0;
+    p->pose.angles[3] = 1;
+    p->pose.scale[0] = scale;
+    p->pose.scale[1] = scale;
+    p->pose.scale[2] = scale;
+    p->pose.scale[3] = 1.0f;
     return 1;
 }

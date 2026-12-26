@@ -43,6 +43,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -57,7 +58,8 @@ typedef struct {
     u8 attachments[6][0x40];
     int side, next, count;
     int remaining, duration, turnFrames, phase;
-    int preset, alternate, limitRadius, alternateSide, unk97C;
+    int preset, alternate, limitRadius, alternateSide;
+    int unk97C;
     u8 targets[16];
 } TargetMotion_09492;
 
@@ -68,17 +70,17 @@ typedef struct {
     TargetMotion_09492 motion;
     u8 padC10[0x120];
     float yaw;
-    int character, done;
+    int afterimage, done;
 } TargetScene;
 
-extern EePtr D_01B09098;
+extern EePtr g_scene;
 
 extern void op_et_weapon_afterimage_fade(int);
 
 void slice_dice_afterimage_fade(void)
 {
-    TargetScene *w = EE_GET(TargetScene *, D_01B09098);
+    TargetScene *scene = EE_GET(TargetScene *, g_scene);
 
-    op_et_weapon_afterimage_fade(w->character);
-    w->character = -1;
+    op_et_weapon_afterimage_fade(scene->afterimage);
+    scene->afterimage = -1;
 }

@@ -1,6 +1,6 @@
 #include "v6_runtime.h"
 
-extern HeapCfg *D_01B09BB0[64];
+extern HeapCfg *g_particle_cfgs[64];
 
 /* 0x01B00BB0: free every ppp resource of sub a0 */
 void opus_ovl_part_unload_oef2(Oef2Hdr *sub)
@@ -9,10 +9,10 @@ void opus_ovl_part_unload_oef2(Oef2Hdr *sub)
 
     if (sub->cnt[8] != 0) {
         do {
-            void *o = op_oef2_a_get(sub, 8, i);
+            void *o = op_oef2_a_get(sub, OEF2_TABLE_PARTICLES, i);
 
             if (o != 0) {
-                HeapCfg **tbl = D_01B09BB0;
+                HeapCfg **tbl = g_particle_cfgs;
                 int k;
 
                 for (k = 0x3F; k >= 0; k--) {

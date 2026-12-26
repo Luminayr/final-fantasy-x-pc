@@ -9,7 +9,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -82,25 +82,22 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
-typedef struct Chr Chr;
-
 typedef struct P5Vec {
     float x, y, z, w;
-} P5Vec;
+} __attribute__((aligned(16))) P5Vec;
 
-typedef struct P5Org P5Org;
+typedef struct EgoChrOrigin EgoChrOrigin;
 
-typedef struct P5Msg {
+typedef struct EgoChrOriginVisit {
     EePtr org;
-    u8 b4;
-    u8 b5;
-} P5Msg;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
 
-struct P5Org {
+struct EgoChrOrigin {
     EePtr klass;
     u8 pad04[0x9C];
-    u8 mtxA0[0x30];
-    P5Vec posD0;
+    P5Vec world[4];
 };
 
 typedef struct EgoChr {
@@ -112,7 +109,7 @@ typedef struct EgoChr {
     u8 pad4C[4];
     EePtr org;
     int id;
-    EePtr chr;
+    s32 chr;
     int i5C;
     u32 motion;
     int i64;
@@ -130,11 +127,11 @@ typedef struct EgoChr {
     u16 flags;
     u16 h96;
     u16 h98;
+    u8 pad9A[6];
 } EgoChr;
 
 typedef struct {
     EgoChr character;
-    u8 pad9C[4];
 } EgoChrSlot;
 
 typedef struct {
@@ -150,7 +147,7 @@ typedef struct {
     EgoChrSlot slots[8];
     int count;
     EePtr ids;
-    EePtr context;
+    int context;
     int sourceId;
     u8 flags;
 } EgoTgts;
@@ -159,17 +156,15 @@ typedef struct {
     EePtr group;
     EePtr parent;
     int sourceId;
-    EePtr context;
+    int context;
     u8 flags;
 } EgoTgtsInit;
 
-struct Chr;
-
 extern u8 *MsGetTargetList(int, int *);
 
-extern EgoClass D_01B025B0;
+extern EgoClass g_ego_tgts_class;
 
-extern void func_01B04870(EgoChrSlotArg *);
+extern void EgoChr_init(EgoChrSlotArg *);
 
 void EgoTgts_init(EgoTgtsInit *arg)
 {
@@ -179,7 +174,7 @@ void EgoTgts_init(EgoTgtsInit *arg)
     EgoNode *parent = EE_GET(EgoNode *, arg->parent);
     int i;
 
-    group->node.klass = EE_PUT(&D_01B025B0);
+    group->node.klass = EE_PUT(&g_ego_tgts_class);
     group->node.mark = 255;
     group->node.first = EE_PUT(EE_GET(struct EgoNode *, (group->node.last = EE_PUT(&group->node))));
     group->node.parent = EE_PUT(parent);
@@ -195,9 +190,8 @@ void EgoTgts_init(EgoTgtsInit *arg)
         parent->last = EE_PUT(&group->node);
         parent->count++;
     }
-
-    *(volatile EePtr *)&group->context = arg->context;
-    group->sourceId = *(volatile int *)&arg->sourceId;
+    group->context = arg->context;
+    group->sourceId = arg->sourceId;
     group->flags = arg->flags;
 
     if (group->flags & 1) {
@@ -211,6 +205,6 @@ void EgoTgts_init(EgoTgtsInit *arg)
         msg.parent = arg->parent;
         msg.id = id;
         msg.flags = 0;
-        func_01B04870(&msg);
+        EgoChr_init(&msg);
     }
 }

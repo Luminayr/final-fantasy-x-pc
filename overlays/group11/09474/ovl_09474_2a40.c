@@ -1,95 +1,37 @@
-#include "common.h"
-#include "vu0.h"
+/* 09474, Yojimbo is summoned: starts the petals and the mist at once and three petals with lights after 80 frames, all about
+ * 3000 units above the scene. The first three parts of the last particle give off light. */
+#include "vector_ops.h"
+#include "yojimbo_scene.h"
 
-typedef struct {
-    u8 pad000[0xC4];
-    float fC4;
-    u8 pad0C8[0x8];
-    float vD0[4];
-    u8 pad0E0[0x2C];
-    void *p10C;
-    u8 pad110[0x20];
-} Sub9474;
-
-typedef struct {
-    Sub9474 sub0;          /* 0x000 */
-    Sub9474 sub1;          /* 0x130 */
-    u8 pad260[0x5F0];
-    Sub9474 sub2;          /* 0x850 */
-    u8 pad980[0x130];
-    void *arrAB0[5];       /* 0xAB0 */
-    u8 padAC4[0x20C];
-    float vCD0[4];         /* 0xCD0 */
-    u8 padCE0[0x1E8];
-    float fEC8;            /* 0xEC8 */
-} State9474;
-
-extern u8 D_01B0A2F8[];
-extern State9474 *D_01B0A480;
-extern void yojimbo_summon_emit_point_light(void *, void *);
-extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
-
-static inline void copy_vec(void *dst, void *src)
-{
-    MMI_COPY_VEC_A3(dst, src);
-}
-
-static inline void copy_vec_v1(void *dst, void *src)
-{
-    void *d = dst;
-    MMI_COPY_VEC_A3(d, src);
-}
+extern void yojimbo_summon_emit_point_light(struct ScriptWork *, void *);
 
 void yojimbo_summon_petals_lights_start(void)
 {
-    State9474 *s = D_01B0A480;
-    u8 *pA2F8 = D_01B0A2F8;
-    Sub9474 *sub;
-    float *vCD0 = s->vCD0;
+    YojimboWork *work = g_scene;
+    P8PObj *particle;
     int i;
 
-    sub = &s->sub1;
-    particle_mgr_start(pA2F8, sub, 1, 0, 0, 0, 0.01f);
-    copy_vec(sub->vD0, vCD0);
-    {
-        float f0 = sub->vD0[1];
-        float f1 = s->fEC8;
-        f0 -= 3000.0f;
-        sub->fC4 = f1;
-        sub->vD0[1] = f0;
-    }
-
-    sub = &s->sub0;
-    particle_mgr_start(pA2F8, sub, 0, 0, 0, 0, 0.02f);
-    copy_vec(sub->vD0, vCD0);
-    {
-        float f0 = sub->vD0[1];
-        float f1 = ((State9474 *)sub)->fEC8;
-        f0 -= 3000.0f;
-        sub->fC4 = f1;
-        sub->vD0[1] = f0;
-    }
-
-    sub = &((State9474 *)sub)->sub2;
-    particle_mgr_start(pA2F8, sub, 7, 80, 0, 0, 0.005f);
-    copy_vec(sub->vD0, vCD0);
-    {
-        float f0 = sub->vD0[1];
-        float f1 = 10.0f;
-        f0 += f1;
-        sub->vD0[1] = f0;
-        f0 -= 3000.0f;
-        f1 = s->fEC8;
-        sub->vD0[1] = f0;
-        sub->fC4 = f1;
-    }
-
+    particle = &work->particles[1];
+    particle_mgr_start(&g_particle_mgr, particle, YOJIMBO_PARTICLE_PETALS, 0.01f, 0, 0, 0);
+    copy_vec(particle->trans.f, work->origin.f);
+    particle->rot.v.y = work->yaw;
+    particle->trans.v.y -= 3000.0f;
+    particle = &work->particles[0];
+    particle_mgr_start(&g_particle_mgr, particle, YOJIMBO_PARTICLE_MIST, 0.02f, 0, 0, 0);
+    copy_vec(particle->trans.f, work->origin.f);
+    particle->rot.v.y = work->yaw;
+    particle->trans.v.y -= 3000.0f;
+    particle = &work->particles[7];
+    particle_mgr_start(&g_particle_mgr, particle, YOJIMBO_PARTICLE_LIGHTS, 0.005f, 80, 0, 0);
+    copy_vec(particle->trans.f, work->origin.f);
+    particle->trans.v.y += 10.0f;
+    particle->rot.v.y = work->yaw;
+    particle->trans.v.y -= 3000.0f;
     for (i = 4; i >= 0; i--) {
-        s->arrAB0[i] = 0;
+        work->lightCallbacks[i] = 0;
     }
-
-    sub->p10C = s->arrAB0;
-    s->arrAB0[2] = yojimbo_summon_emit_point_light;
-    s->arrAB0[1] = yojimbo_summon_emit_point_light;
-    s->arrAB0[0] = yojimbo_summon_emit_point_light;
+    work->lightCallbacks[2] = yojimbo_summon_emit_point_light;
+    work->lightCallbacks[1] = yojimbo_summon_emit_point_light;
+    work->lightCallbacks[0] = yojimbo_summon_emit_point_light;
+    particle->partCallbacks = work->lightCallbacks;
 }

@@ -80,6 +80,9 @@ renderer needs `DISC_ADDR(pointer)` there; every place has to be changed when it
 - **C library**: `libc.c`. The original algorithm is used where hosts could differ (`rand`, `qsort`); `port/libm` holds
   newlib's functions for sine, arc tangent, square root and so on, so that all hosts give the same results. Single precision on
   the EE has no infinity and no NaN; the port does not imitate this.
+  The game calls these functions by their usual names. So that they neither replace the host's nor are replaced by them, the
+  build puts `port/include/game_libc.h` before every file of the game: `rand` is `ffx_rand` there. A new function of the
+  library needs a line in that header and in `game_libc_end.h`. `libc_host.c` has the part that uses the host's library.
 
 ## Functions written from the assembly
 

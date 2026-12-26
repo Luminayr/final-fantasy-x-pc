@@ -1,4 +1,8 @@
 /* tu_082 0x14c3a8-0x14ce18: low; ~Atel (config/tu_map.tsv) */
+/* Draws and animates the 128 sprites (shapes) of the event scripts. The sprite natives set the animation, position,
+ * scale, color and alpha of a slot; the event frame steps the animations, and the draw step builds the packets in a
+ * buffer that the script supplies. Nothing is stepped or drawn during a battle. The end of the file has text helpers:
+ * numbers to digits, removing or replacing leading characters, and reading a hex number. */
 #include "common.h"
 #include "ffx/gs_env.h"
 #include "ffx/chr_motion_names.h"
@@ -15,7 +19,7 @@ void Atel_StepSprites(void) {
     int frame;
     int t;
 
-    if (g_AtelShapeBuffer != 0 && MsBattleCheck_thunk() == 0 && D_0058F7F4 != 0) {
+    if (g_AtelShapeBuffer != 0 && MsBattleCheck_thunk() == 0 && g_AtelShapeEnable != 0) {
         for (i = 0x7F; i >= 0; i--, e++) {
             if (e->active != 0) {
                 frame = e->frame;
@@ -89,7 +93,7 @@ void AtelExecDrawShape(void) {
     if (MsBattleCheck_thunk() != 0) {
         return;
     }
-    if (D_0058F7F4 == 0) {
+    if (g_AtelShapeEnable == 0) {
         return;
     }
     e = atelShapeSlots;
@@ -116,10 +120,10 @@ void AtelExecDrawShape(void) {
             mat.m[3][0] += (float)e->x;
             mat.m[3][1] += (float)e->y;
             shape = shapePacketAt(base, (e->frame + base->frames)->offset);
-            shapeWork.draw.color.channel[0] = (u32)(e->brightness * e->red) / 0xFFU;
-            shapeWork.draw.color.channel[1] = (u32)(e->brightness * e->green) / 0xFFU;
-            shapeWork.draw.color.channel[2] = (u32)(e->brightness * e->blue) / 0xFFU;
-            shapeWork.draw.color.channel[3] = e->alpha;
+            SHAPE_RGBA(shapeWork.draw)[0] = (u32)(e->brightness * e->red) / 0xFFU;
+            SHAPE_RGBA(shapeWork.draw)[1] = (u32)(e->brightness * e->green) / 0xFFU;
+            SHAPE_RGBA(shapeWork.draw)[2] = (u32)(e->brightness * e->blue) / 0xFFU;
+            SHAPE_RGBA(shapeWork.draw)[3] = e->alpha;
             shapeWork.draw.params.otIndex = 0x1030;
             if (e->drawMode != mode) {
                 if (e->drawMode != 0) {
@@ -130,7 +134,7 @@ void AtelExecDrawShape(void) {
                 mode = e->drawMode;
             }
             shapeWork.draw.packet = EE_PUT(ptr);
-            if (g_AtelShapeBufferLimit > (uptr)ptr + op_shape_packet_size(shape)) {
+            if (g_AtelShapeBufferLimit > (u8 *)ptr + op_shape_packet_size(shape)) {
                 ptr = op_shape_draw(shape, &shapeWork.draw);
             } else {
                 break;
@@ -145,14 +149,14 @@ void AtelExecDrawShape(void) {
 void AtelSetupShape(u64 *buffer, s32 size, struct OpTim2 *texture)
 {
     g_AtelShapeBuffer = buffer;
-    g_AtelShapeBufferLimit = (sptr)buffer + size - 0xA0;
+    g_AtelShapeBufferLimit = (u8 *)buffer + size - 0xA0;
     g_AtelShapeTexture = texture;
-    D_0058F7F4 = 1;
+    g_AtelShapeEnable = 1;
 }
 
 void AtelSetShapeEnable(s32 v)
 {
-    D_0058F7F4 = v;
+    g_AtelShapeEnable = v;
 }
 
 void AtelRegistShape(int i, ShapeAnimation *animation)

@@ -82,11 +82,11 @@ typedef struct {
     int delay, colorDuration, colorFrame;
     int scaleDuration, scaleFrame;
     int stopOnLastFrame, active;
-} ScaledImpactParticle;
+} ScaledBreathParticle;
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0CopyMatrix(void *, void *);
 
@@ -96,120 +96,125 @@ extern void sceVu0RotMatrixZ(void *, void *, float);
 
 extern float op_random_p(float);
 
-extern int D_01B06D70;
+extern int g_scaled_breath_particle_pool_size;
 
-extern int D_01B06D74;
+extern int g_scaled_breath_particle_active_count;
 
-extern ShapeDrawParams D_01B00720;
+void effect_copy_screen_camera_mtx(void *, void *);
 
-extern EePtr D_01B06D68;
+extern ShapeDrawWork g_shape_draw_work;
 
-void effect_copy_screen_camera_mtx(float *, float *);
+extern EePtr g_scaled_breath_particle_pool;
 
 void *op_shape_draw(void *, ShapeDrawParams *);
 
 void stone_breath_particles_draw_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    float mat00[16];
-    float mat40[16];
-    float mat80[16];
-    float matC0[16];
-    float mat100[16];
-    ScaledImpactParticle *e;
+    float scaleMatrix[16];
+    float screenMatrix[16];
+    float cameraMatrix[16];
+    float shapeMatrix[16];
+    float offsetMatrix[16];
+    ScaledBreathParticle *particle;
     ShapeDrawParams *draw;
     s32 i;
-    s32 active = 0;
+    s32 activeCount = 0;
 
-    e = EE_GET(ScaledImpactParticle *, D_01B06D68);
-    effect_copy_screen_camera_mtx(mat40, mat80);
-    draw = &D_01B00720;
-    draw->matrix = EE_PUT(matC0);
-    draw->secondMatrix = EE_PUT(mat100);
-    sceVu0UnitMatrix(mat00);
+    particle = EE_GET(ScaledBreathParticle *, g_scaled_breath_particle_pool);
+    effect_copy_screen_camera_mtx(screenMatrix, cameraMatrix);
+    draw = &g_shape_draw_work.draw;
+    draw->matrix = EE_PUT(shapeMatrix);
+    draw->secondMatrix = EE_PUT(offsetMatrix);
+    sceVu0UnitMatrix(scaleMatrix);
 
-    for (i = 0; i < D_01B06D70; i++, e++) {
-        float s;
+    for (i = 0; i < g_scaled_breath_particle_pool_size; i++, particle++) {
+        float scale;
         float *position;
-        if (e->active == 0) {
+        if (particle->active == 0) {
             continue;
         }
-        if (e->delay > 0) {
-            e->delay--;
+        if (particle->delay > 0) {
+            particle->delay--;
             continue;
         }
 
         {
-            float *velocity = e->motion.velocity;
-            vu0m_add(velocity, velocity, e->motion.acceleration, 3);
+            float *velocity = particle->motion.velocity;
+            vu0m_add(velocity, velocity, particle->motion.acceleration, 3);
 
-            position = e->motion.position;
+            position = particle->motion.position;
             vu0m_add(position, position, velocity, 3);
         }
 
-        if (e->motion.colorHold > 0.0f) {
-            float f = e->motion.colorHold - 1.0f;
-            draw->color.word = e->motion.startColor.packed;
-            e->motion.colorHold = f;
-        } else if (e->colorDuration > 0) {
-            s32 t = e->colorFrame;
-            if (t < 0) {
-                t = -t;
+        if (particle->motion.colorHold > 0.0f) {
+            float framesLeft = particle->motion.colorHold - 1.0f;
+            draw->color = particle->motion.startColor.packed;
+            particle->motion.colorHold = framesLeft;
+        } else if (particle->colorDuration > 0) {
+            s32 frame = particle->colorFrame;
+            if (frame < 0) {
+                frame = -frame;
             }
-            draw->color.channel[0] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 0, t, e->colorDuration);
-            draw->color.channel[1] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 1, t, e->colorDuration);
-            draw->color.channel[2] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 2, t, e->colorDuration);
-            draw->color.channel[3] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 3, t, e->colorDuration);
-            e->colorFrame++;
-            if (e->colorFrame > e->colorDuration) {
-                e->colorDuration = 0;
-            }
-        } else {
-            draw->color.word = e->motion.endColor.packed;
-            e->active = 0;
-        }
-
-        if (e->motion.position[1] > e->floorY) {
-            e->motion.position[1] = e->floorY;
-            e->motion.velocity[1] = 0.0f;
-            e->motion.acceleration[1] = 0.0f;
-            e->colorDuration <<= 1;
-            e->motion.velocity[0] *= op_random_p(0.5f) + 1.0f;
-            e->motion.velocity[2] *= op_random_p(0.5f) + 1.0f;
-        }
-
-        s = e->scale;
-        if (e->scaleDuration > 0) {
-            float ratio = (float)e->scaleFrame / (float)e->scaleDuration;
-            s *= (e->startScale * (1.0f - ratio) + e->endScale * ratio);
-            e->scaleFrame++;
-            if (e->scaleFrame > e->scaleDuration) {
-                e->scaleDuration = 0;
+            ((u8 *)&(*draw).color)[0] = ShapeChannel(&particle->motion.startColor, &particle->motion.endColor, 0, frame,
+                                                particle->colorDuration);
+            ((u8 *)&(*draw).color)[1] = ShapeChannel(&particle->motion.startColor, &particle->motion.endColor, 1, frame,
+                                                particle->colorDuration);
+            ((u8 *)&(*draw).color)[2] = ShapeChannel(&particle->motion.startColor, &particle->motion.endColor, 2, frame,
+                                                particle->colorDuration);
+            ((u8 *)&(*draw).color)[3] = ShapeChannel(&particle->motion.startColor, &particle->motion.endColor, 3, frame,
+                                                particle->colorDuration);
+            particle->colorFrame++;
+            if (particle->colorFrame > particle->colorDuration) {
+                particle->colorDuration = 0;
             }
         } else {
-            s *= e->endScale;
+            draw->color = particle->motion.endColor.packed;
+            particle->active = 0;
         }
 
-        mat00[10] = s;
-        mat00[5] = s;
-        mat00[0] = s;
-        sceVu0RotMatrixZ(matC0, mat00, e->motion.velocity[3]);
-        sceVu0ApplyMatrix(&matC0[12], mat80, position);
-        sceVu0CopyMatrix(mat100, matC0);
-        mat100[14] += e->zOffset;
-        sceVu0MulMatrix(mat100, mat40, mat100);
-        sceVu0MulMatrix(matC0, mat40, matC0);
+        if (particle->motion.position[1] > particle->floorY) {
+            particle->motion.position[1] = particle->floorY;
+            particle->motion.velocity[1] = 0.0f;
+            particle->motion.acceleration[1] = 0.0f;
+            particle->colorDuration <<= 1;
+            particle->motion.velocity[0] *= op_random_p(0.5f) + 1.0f;
+            particle->motion.velocity[2] *= op_random_p(0.5f) + 1.0f;
+        }
+
+        scale = particle->scale;
+        if (particle->scaleDuration > 0) {
+            float ratio = (float)particle->scaleFrame / (float)particle->scaleDuration;
+            scale *= (particle->startScale * (1.0f - ratio) + particle->endScale * ratio);
+            particle->scaleFrame++;
+            if (particle->scaleFrame > particle->scaleDuration) {
+                particle->scaleDuration = 0;
+            }
+        } else {
+            scale *= particle->endScale;
+        }
+
+        scaleMatrix[10] = scale;
+        scaleMatrix[5] = scale;
+        scaleMatrix[0] = scale;
+
+        sceVu0RotMatrixZ(shapeMatrix, scaleMatrix, particle->motion.velocity[3]);
+        sceVu0ApplyMatrix(&shapeMatrix[12], cameraMatrix, position);
+        sceVu0CopyMatrix(offsetMatrix, shapeMatrix);
+        offsetMatrix[14] += particle->zOffset;
+        sceVu0MulMatrix(offsetMatrix, screenMatrix, offsetMatrix);
+        sceVu0MulMatrix(shapeMatrix, screenMatrix, shapeMatrix);
 
         {
-            ShapeAnimation *anim = EE_GET(ShapeAnimation *, e->motion.animation.data);
-            ShapeFrame *fr = ShapePlayerTick(&e->motion.animation);
-            if (e->stopOnLastFrame == 1 && e->motion.animation.playing == 0) {
-                e->active = 0;
+            ShapeAnimation *anim = EE_GET(ShapeAnimation *, particle->motion.animation.data);
+            ShapeFrame *shapeFrame = ShapePlayerTick(&particle->motion.animation);
+            if (particle->stopOnLastFrame == 1 && particle->motion.animation.playing == 0) {
+                particle->active = 0;
             }
-            draw->packet = EE_PUT(op_shape_draw((u8 *)anim + fr->offset, draw));
+            draw->packet = EE_PUT(op_shape_draw((u8 *)anim + shapeFrame->offset, draw));
         }
-        active++;
+        activeCount++;
     }
 
-    D_01B06D74 = active;
+    g_scaled_breath_particle_active_count = activeCount;
 }

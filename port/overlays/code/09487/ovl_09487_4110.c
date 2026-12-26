@@ -2,39 +2,37 @@
 #include "common.h"
 #include "ffx/chr_shade.h"
 
-extern int Sg_GetCurExecFrames(void);
+struct Chr;
 
 extern int Sg_GetCurExecFrames(void);
 
-extern EePtr D_01B00658;
+extern int Sg_GetCurExecFrames(void);
 
-extern float D_01B0076C;
+extern EePtr g_reaper_chr;
 
-extern float D_01B00AC0;
+extern float g_reaper_fade_frames;
 
-extern int D_01B00AC4;
+extern float g_reaper_alpha;
 
-extern int D_01B00AC8;
+extern int g_hits_done;
+
+extern int g_reaper_fade_done;
 
 extern void death_fury_draw_glow_model(float);
 
 int reaper_fade_update(void)
 {
-    if (!D_01B00AC4) {
+    if (!g_hits_done) {
         return 1;
     }
     if (Sg_GetCurExecFrames()) {
-        D_01B00AC0 -= 1.0f / D_01B0076C;
+        g_reaper_alpha -= 1.0f / g_reaper_fade_frames;
     }
-    D_01B00AC0 = (D_01B00AC0 < 0.0f) ? 0.0f : ((D_01B00AC0 > 1.0f) ? 1.0f : D_01B00AC0);
-    {
-        void *p = EE_GET(void *, D_01B00658);
-        float v = D_01B00AC0;
-        Ch_SetTransparent(p, v, 0);
-    }
-    death_fury_draw_glow_model(D_01B00AC0);
-    if (D_01B00AC0 == 0.0f) {
-        D_01B00AC8 = 1;
+    do { (g_reaper_alpha) = ((g_reaper_alpha) < 0.0f) ? 0.0f : (((g_reaper_alpha) > 1.0f) ? 1.0f : (g_reaper_alpha)); } while (0);
+    Ch_SetTransparent(EE_GET(struct Chr *, g_reaper_chr), g_reaper_alpha, 0);
+    death_fury_draw_glow_model(g_reaper_alpha);
+    if (g_reaper_alpha == 0.0f) {
+        g_reaper_fade_done = 1;
         return 0;
     }
     return 1;

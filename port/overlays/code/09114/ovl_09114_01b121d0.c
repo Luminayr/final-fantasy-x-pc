@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -135,7 +135,7 @@ typedef struct {
     EePtr transform;
 } BlurNodeInit;
 
-extern EgoClass g_vtable_21d0;
+extern EgoClass g_egd_blur2_class;
 
 void EgdBlur2_init(BlurNodeInit *message)
 {
@@ -143,7 +143,7 @@ void EgdBlur2_init(BlurNodeInit *message)
     EgoNode *node = &EE_GET(BlurNode *, message->object)->node;
     EgoNode *parent = EE_GET(void *, message->parent);
 
-    node->klass = EE_PUT(&g_vtable_21d0);
+    node->klass = EE_PUT(&g_egd_blur2_class);
     node->mark = 0xff;
     node->last = EE_PUT(node);
     node->first = EE_PUT(node);

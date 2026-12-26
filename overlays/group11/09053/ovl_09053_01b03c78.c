@@ -1,25 +1,21 @@
 /* Shared 09053-family helper (TU rank 40, 226 containers): init 256-node free ring. */
-#include "p7_overlay.h"
-
 #include "p8_types.h"
 
-typedef P8Task P7Node;
-
-extern P7Node D_01B05F10[256];
-extern P7Node *D_01B07B10;
-extern P7Node *D_01B07B14;
-extern P7Node *D_01B07B18;
-extern P7Node *D_01B07B1C;
-extern u16 D_01B07B20;
+extern P8Task g_task_pool[256];
+extern P8Task *g_task_list_head;
+extern P8Task *g_task_list_tail;
+extern P8Task *g_task_free_ring;
+extern P8Task *g_task_run_cursor;
+extern u16 g_task_free_count;
 
 void effect_task_pool_init(void)
 {
-    P7Node *q;
-    P7Node *p;
+    P8Task *q;
+    P8Task *p;
     int i;
     int n;
 
-    p = D_01B05F10;
+    p = g_task_pool;
     p->prev = p + 255;
     for (i = 0; i < 255; i++) {
         q = p + 1;
@@ -28,15 +24,15 @@ void effect_task_pool_init(void)
         p = q;
     }
     n = 256;
-    D_01B07B20 = n;
-    q->next = D_01B05F10;
-    D_01B07B18 = D_01B05F10;
-    D_01B07B10 = 0;
-    D_01B07B14 = 0;
-    D_01B07B1C = 0;
+    g_task_free_count = n;
+    q->next = g_task_pool;
+    g_task_free_ring = g_task_pool;
+    g_task_list_head = 0;
+    g_task_list_tail = 0;
+    g_task_run_cursor = 0;
 }
 
 u16 effect_task_pool_free_count(void)
 {
-    return D_01B07B20;
+    return g_task_free_count;
 }

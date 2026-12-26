@@ -2,6 +2,24 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -42,6 +60,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -54,11 +73,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -72,22 +87,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -104,93 +106,140 @@ struct EffectScript {
     u8 call_sp;
 };
 
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
+
+typedef struct ScreenProjection ScreenProjection;
+
+struct ScreenProjection {
+    u8 pad00[0xE0];
+    float offset[4];
+    u8 rgba[4];
+    EePtr project;
+    float params[3];
+    u8 pad104[0xC];
+    int w110;
+    int screenX, screenY;
+    int actor;
+    int target;
+    s16 mode;
+    u8 pad126[0x1A];
+};
+
+typedef struct {
+    P8PObj shatter[6];
+    P8PObj hands[2];
+    P8Vec casterRot;
+    P8Vec casterPos;
+    ColorTrack flash;
+    u8 padA40[0x80];
+    ScreenProjection zoomBlur;
+    int finished;
+    int whiteFadeDelay;
+    int whiteFadeFrames;
+} MindBlastWork;
+
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0InversMatrix(void *, void *);
+extern void sceVu0InversMatrix(void *, const void *);
 
 extern void MsEffectTerminate(int);
 
 extern float MsCameraGetScrDpt(void);
 
-typedef unsigned long long u64;
+struct EffectScript;
 
-extern EePtr D_01B07AE4;
+void effect_task_free(P8Task *);
 
-extern EePtr D_01B07B68;
-
-extern int D_01B07A98;
-
-extern int D_01B07B5C;
-
-extern u8 D_01B07AA0[];
-
-extern EffectScript D_01B07AE8;
-
-extern P8Motion D_01B07B48;
-
-int effect_script_run(EffectScript *);
-
-extern int effect_motion_seq_update(P8Motion *);
-
-void effect_task_free(void *);
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
 int particle_mgr_update(void *, void *);
 
+void effect_target_get_pos(int, void *, int);
+
 float effect_target_get_yaw(int);
 
-void effect_target_get_pos(int, void *, int);
+void effect_target_get_bone_pos(int, int, void *, void *);
+
+int effect_motion_seq_update(void *);
+
+void effect_copy_screen_camera_mtx(void *, void *);
+
+float effect_camera_get_depth_scale(void);
+
+s32 effect_script_run(struct EffectScript *);
+
+extern unsigned char g_particle_mgr[];
+
+extern void mind_blast_follow_camera_cb(P8PObj *);
+
+extern float effect_camera_get_depth_scale(void);
+
+extern void mind_blast_calc_camera_front_pose(void *, float *);
+
+typedef unsigned long long u64;
+
+extern EePtr g_ppp_packet_buf;
+
+extern EePtr g_scene_work;
+
+extern int g_effect_id;
+
+extern int g_caster_motion_seq_done;
+
+extern u8 g_particle_mgr[];
+
+extern EffectScript g_scene_script;
+
+extern P8Motion g_caster_motion_seq;
 
 u8 *particle_mgr_get_resource(void *, int);
 
 void op_md_tex0_reset(void *, u64);
 
-void particle_mgr_start(void *, void *, int, int, int, void *, float);
+void mind_blast_cleanup_stub(void);
 
-void effect_target_get_bone_pos(int, int, void *, void *);
-
-float MsCameraGetScrDpt(void);
-
-void effect_copy_screen_camera_mtx(void *, void *);
-
-void func_01B00E18(void);
-
-void mind_blast_calc_camera_front_pose(void *, float *);
-
-void mind_blast_script_task(void *a0)
+void mind_blast_script_task(P8Task *a0)
 {
     EE_ARGUMENT(a0);
-    u8 *w = EE_GET(u8 *, D_01B07B68);
-    int r0 = effect_script_run(&D_01B07AE8);
-    int r1 = effect_motion_seq_update(&D_01B07B48);
+    MindBlastWork *w = EE_GET(MindBlastWork *, g_scene_work);
+    int r0 = effect_script_run(&g_scene_script);
+    int r1 = effect_motion_seq_update(&g_caster_motion_seq);
 
     if (r0 == 1 && r1 == 1) {
-        *(int *)(w + 0xC00) = 1;
-        func_01B00E18();
+        w->finished = 1;
+        mind_blast_cleanup_stub();
         effect_task_free(a0);
     }
 }
 
-void mind_blast_particles_task(void)
+void mind_blast_particles_task(P8Task *task)
 {
-    u8 *w = EE_GET(u8 *, D_01B07B68);
-    int r = particle_mgr_update(D_01B07AA0, EE_GET(u8 *, D_01B07AE4));
+    EE_ARGUMENT(task);
+    MindBlastWork *w = EE_GET(MindBlastWork *, g_scene_work);
+    int r = particle_mgr_update(g_particle_mgr, EE_GET(u8 *, g_ppp_packet_buf));
 
-    if (r == 1 && *(int *)(w + 0xC00) == 1) {
-        MsEffectTerminate(D_01B07A98);
+    if (r == 1 && w->finished == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }
 
 void mind_blast_work_init(void)
 {
-    u8 *w = EE_GET(u8 *, D_01B07B68);
+    MindBlastWork *w = EE_GET(MindBlastWork *, g_scene_work);
 
-    *(float *)(w + 0x980) = 0.0f;
-    *(float *)(w + 0x984) = effect_target_get_yaw(-1);
-    *(float *)(w + 0x988) = 0.0f;
-    *(float *)(w + 0x98C) = 0.0f;
-    effect_target_get_pos(-1, w + 0x990, 3);
-    *(int *)(w + 0xC00) = 0;
-    D_01B07B5C = 1;
+    w->casterRot.v.x = 0.0f;
+    w->casterRot.v.y = effect_target_get_yaw(-1);
+    w->casterRot.v.z = 0.0f;
+    w->casterRot.v.w = 0.0f;
+    effect_target_get_pos(-1, w->casterPos.f, 3);
+    w->finished = 0;
+    g_caster_motion_seq_done = 1;
 }
 
 void mind_blast_rebind_shatter_tex0(void)
@@ -198,29 +247,29 @@ void mind_blast_rebind_shatter_tex0(void)
     int i;
 
     for (i = 3; i < 0x36; i++) {
-        u8 *p = particle_mgr_get_resource(D_01B07AA0, i);
-        op_md_tex0_reset(EE_GET(void *, *(int *)(p + 0x1C)), 0x000664A21A00ULL);
+        u8 *p = particle_mgr_get_resource(g_particle_mgr, i);
+        op_md_tex0_reset(EE_GET(void *, *(EePtr *)(p + 0x1C)), 0x000664A21A00ULL);
     }
 }
 
-void func_01B00E18(void)
+void mind_blast_cleanup_stub(void)
 {
 }
 
 void mind_blast_hand_emitters_start(void)
 {
-    u8 *w = EE_GET(u8 *, D_01B07B68);
-    u8 *s0 = D_01B07AA0;
-    u8 *s2 = w + 0x720;
+    MindBlastWork *w = EE_GET(MindBlastWork *, g_scene_work);
+    u8 *mgr = g_particle_mgr;
+    P8PObj *hand = &w->hands[0];
 
-    particle_mgr_start(s0, s2, 0, 0, 0, 0, 0.35f);
-    effect_target_get_bone_pos(-1, 0x17, 0, w + 0x7F0);
-    *(float *)(s2 + 0xC4) = *(float *)(w + 0x984);
+    particle_mgr_start(mgr, hand, 0, 0.35f, 0, 0, 0);
+    effect_target_get_bone_pos(-1, 0x17, 0, hand->trans.f);
+    hand->rot.v.y = w->casterRot.v.y;
 
-    s2 = w + 0x850;
-    particle_mgr_start(s0, s2, 0, 0, 0, 0, 0.35f);
-    effect_target_get_bone_pos(-1, 0x1A, 0, w + 0x920);
-    *(float *)(s2 + 0xC4) = *(float *)(w + 0x984);
+    hand = &w->hands[1];
+    particle_mgr_start(mgr, hand, 0, 0.35f, 0, 0, 0);
+    effect_target_get_bone_pos(-1, 0x1A, 0, hand->trans.f);
+    hand->rot.v.y = w->casterRot.v.y;
 }
 
 float effect_camera_get_depth_scale(void)
@@ -244,8 +293,8 @@ void mind_blast_calc_camera_front_pose(void *a0, float *a1)
     a1[3] = 1.0f;
 }
 
-void mind_blast_follow_camera_cb(u8 *a0)
+void mind_blast_follow_camera_cb(P8PObj *obj)
 {
-    EE_ARGUMENT(a0);
-    mind_blast_calc_camera_front_pose(a0 + 0x80, (float *)(a0 + 0xD0));
+    EE_ARGUMENT(obj);
+    mind_blast_calc_camera_front_pose(obj->basis.matrix, obj->trans.f);
 }

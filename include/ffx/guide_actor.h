@@ -1,6 +1,8 @@
 #ifndef FFX_GUIDE_ACTOR_H
 #define FFX_GUIDE_ACTOR_H
 
+/* What the guide map asks atel about actors: position, angle, flags. */
+
 typedef struct GuideMapActorInfo {
     int id;
     int flags;

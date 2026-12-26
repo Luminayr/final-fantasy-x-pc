@@ -20,11 +20,11 @@ struct P8Task {
     u8 group;
 };
 
-extern EePtr D_01B07B10;
+extern EePtr g_task_list_head;
 
-extern EePtr D_01B07B14;
+extern EePtr g_task_list_tail;
 
-P8Task *effect_task_alloc(void *);
+P8Task *effect_task_alloc(P8TaskFn);
 
 void effect_task_free(P8Task *);
 
@@ -33,17 +33,17 @@ void effect_task_pop_child(P8Task *);
 void effect_task_enqueue(P8Task *t)
 {
     EE_ARGUMENT(t);
-    if (EE_GET(P8Task *, D_01B07B10) != 0) {
-        t->prev = D_01B07B14;
+    if (EE_GET(P8Task *, g_task_list_head) != 0) {
+        t->prev = g_task_list_tail;
         t->next = 0;
-        EE_GET(P8Task *, D_01B07B14)->next = EE_PUT(t);
+        EE_GET(P8Task *, g_task_list_tail)->next = EE_PUT(t);
     } else {
         t->next = 0;
         t->prev = 0;
-        D_01B07B10 = EE_PUT(t);
+        g_task_list_head = EE_PUT(t);
     }
     t->top = EE_PUT(t);
-    D_01B07B14 = EE_PUT(t);
+    g_task_list_tail = EE_PUT(t);
 }
 
 void effect_task_push_child(P8Task *t, P8TaskFn fn)

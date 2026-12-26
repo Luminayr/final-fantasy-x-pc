@@ -1,41 +1,34 @@
-#include "common.h"
+/* Effect 09490 (Power Shot): fills the table of the caster and the targets, from the battle or, outside of one, from
+ * the numbers that are already in it. */
+#include "p8_types.h"
 
-typedef struct {
-    s32 unk00;
-    s32 unk04;
-    u8 *unk08;
-    s32 unk0C;
-    void *unk10;
-    u8 unk14[0x30];
-    void *unk44[0x20];
-} Unk46D8;
+struct Chr;
 
-extern Unk46D8 D_01B00D28;
+extern P8Targets g_targets;
 
 extern s32 MsGetEff2Chr(int);
 extern u8 *MsGetTargetList(int, int *);
-extern void *effect_chr_get_handle(s32);
-extern void effect_targets_fill_damage_info(s32, Unk46D8 *, u8 *);
+extern struct Chr *effect_chr_get_handle(s32);
+extern void effect_targets_fill_damage_info(s32, P8Targets *, u8 *);
 
-void effect_targets_init_battle_no_arg(s32 arg0) {
-    Unk46D8 *p = &D_01B00D28;
-    s32 s1 = arg0;
+void effect_targets_init_battle_no_arg(s32 effectKey) {
+    P8Targets *targets = &g_targets;
 
-    p->unk0C = 0;
-    D_01B00D28.unk00 = MsGetEff2Chr(arg0);
-    p->unk10 = effect_chr_get_handle(D_01B00D28.unk00);
-    effect_targets_fill_damage_info(s1, p, MsGetTargetList(s1, &p->unk04));
+    targets->mode = 0;
+    targets->chr = MsGetEff2Chr(effectKey);
+    targets->handle = effect_chr_get_handle(targets->chr);
+    effect_targets_fill_damage_info(effectKey, targets, MsGetTargetList(effectKey, &targets->count));
 }
 
 void effect_targets_init_field_no_arg(void) {
-    Unk46D8 *p = &D_01B00D28;
+    P8Targets *targets = &g_targets;
     s32 i;
 
-    p->unk0C = 1;
-    p->unk10 = effect_chr_get_handle(p->unk00);
-    for (i = 0; i < p->unk04; i++) {
-        u8 idx = p->unk14[i];
-        p->unk44[idx] = effect_chr_get_handle(idx);
+    targets->mode = 1;
+    targets->handle = effect_chr_get_handle(targets->chr);
+    for (i = 0; i < targets->count; i++) {
+        u8 index = targets->ids[i];
+        targets->handles[index] = (sptr)effect_chr_get_handle(index);
     }
-    p->unk08 = p->unk14;
+    targets->list = targets->ids;
 }

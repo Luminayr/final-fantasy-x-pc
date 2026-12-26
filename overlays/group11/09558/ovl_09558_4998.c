@@ -1,66 +1,27 @@
-#include "model_node.h"
+/* Effect 09558 (Passado): starts the model of one needle in front of Mindy. */
+#include "ffx/oef2.h"
+#include "scene.h"
+#include "passado_steps.h"
 #include "ovl_resident.h"
-#include "externs.h"
 
+void passado_needle_mesh_start(MeshEffect *needle, EgoStdMat *parent, EgoVec *origin)
+{
+    ego_task_init(&needle->task, passado_needle_mesh_task, needle);
+    ego_task_push_back(&g_task_tag, &needle->task);
 
-void passado_needle_mesh_start(MeshEffect *effect, EgoStdMat *parent, EgoVec *origin) {
-    union {
-        void *words[4];
-        MeshInit mesh;
-        struct { MeshEffect *effect; void (*callback)(MeshTask *); MeshEffect *work; } task;
-    } arg;
-    EgoStdMatInit link;
-    EgoStdMat *transform = &effect->transform;
-    EgoVec *position = &effect->position;
-    EgoVec *scale = &effect->scale;
-
-    arg.task.effect = effect;
-    arg.task.callback = passado_needle_mesh_task;
-    arg.task.work = effect;
-    EgoTask_init(&arg);
-
-    arg.words[0] = D_01B00B80;
-    arg.words[1] = effect;
-    EgoTaskTag_push_back(&arg);
-
-    arg.words[0] = position;
-    arg.words[1] = D_01B00B98;
-    func_01B0B2C0(&arg);
-
-    effect->position.v.x = origin->v.x;
-    effect->position.v.y = -0.5f;
-    effect->position.v.z = origin->v.z;
-    effect->position.v.w = 1.0f;
-
-    arg.words[0] = scale;
-    arg.words[1] = D_01B00B98;
-    func_01B0B2C0(&arg);
-
-    effect->scale.v.x = 1.0f;
-    effect->scale.v.y = 1.0f;
-    effect->scale.v.z = 1.0f;
-    effect->scale.v.w = 0.049999997f;
-
-    {
-        EgoStdMatInit *p = &link;
-        p->ringParent = (EgoNode *)D_01B00B98;
-        link.parent = parent;
-        link.n0 = position;
-        p->n1 = (EgoIVec *)D_01B00940;
-        link.n2 = scale;
-        link.obj = transform;
-        func_01B0CAE0(p);
-    }
-
-    {
-        MeshData *mesh = op_oef2_a_get(D_01B007A8, 4, 0);
-        arg.mesh.draw = &effect->draw;
-        arg.mesh.parent = (EgoNode *)D_01B00BB8;
-        arg.mesh.transform = transform;
-        arg.mesh.mesh = mesh;
-        EgoOmd_init(&arg.mesh);
-    }
-
-    effect->state = 0;
-    ((u8 *)&effect->draw.color)[3] = 0x40;
+    ego_vec_init(&needle->position, &g_scene_root);
+    needle->position.v.x = origin->v.x;
+    needle->position.v.y = -0.5f;
+    needle->position.v.z = origin->v.z;
+    needle->position.v.w = 1.0f;
+    ego_vec_init(&needle->scale, &g_scene_root);
+    needle->scale.v.x = 1.0f;
+    needle->scale.v.y = 1.0f;
+    needle->scale.v.z = 1.0f;
+    needle->scale.v.w = 0.049999997f;
+    ego_std_mat_init(&needle->transform, &g_scene_root, parent, &needle->position, &g_root_rot, &needle->scale);
+    ego_omd_init(&needle->draw, &g_effect_root, &needle->transform,
+                 op_oef2_a_get(g_effect_oef2, OEF2_TABLE_MODELS, PASSADO_MODEL_NEEDLE));
+    needle->state = PASSADO_NEEDLE_START;
+    needle->draw.alpha = 0x40;
 }

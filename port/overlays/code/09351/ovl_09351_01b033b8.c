@@ -4,6 +4,11 @@
 #include "ffx/mdc_model.h"
 #include "ffx/model_draw_types.h"
 
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
 typedef struct BlurTrack BlurTrack;
 
 typedef void (*BlurFinish)(BlurTrack *);
@@ -25,6 +30,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -39,18 +57,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -81,6 +87,29 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -88,11 +117,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -101,19 +126,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -236,6 +259,8 @@ typedef struct {
     int acknowledged;
 } ParticleScene9351;
 
+struct Chr;
+
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
 extern void sceVu0AddVector(void *, void *, void *);
@@ -246,50 +271,47 @@ extern float op_random(float);
 
 extern void Sg_Blur(int);
 
-typedef struct S33B8Count {
-    s32 s00;
-    s32 count;
-} S33B8Count;
+struct Chr;
 
-extern EePtr D_01B0E828;
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern S33B8Count D_01B011F0;
+void effect_task_enqueue(P8Task *);
+
+void effect_target_get_pos(int, void *, int);
+
+float effect_target_get_yaw(int);
+
+float effect_target_get_ground_y(int);
+
+void effect_target_get_bone_pos(int, int, void *, void *);
+
+void effect_target_make_scale_rot_mtx(int, void *, void *);
+
+void effect_target_set_org_mtx(int, void *);
+
+void effect_target_play_foot_se(int, int);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
+
+void vec3_add_rotated_offset(void *, void *, void *);
+
+float vec3_distance(void *, void *);
+
+void mtx_rot_zxy(void *, void *);
+
+extern EePtr g_scene_work;
+
+extern P8Targets g_targets;
 
 extern void hellfire_targets_lift_task(P8Task *);
-
-extern void effect_target_get_pos(s32, float *, s32);
-
-extern float effect_target_get_ground_y(s32);
-
-extern float vec3_distance(float *, float *);
-
-extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
-
-extern float effect_target_get_yaw(s32);
-
-extern void effect_target_set_org_mtx(s32, float (*)[4]);
-
-extern void effect_target_play_foot_se(s32, s32);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
-
-extern void effect_target_make_scale_rot_mtx(s32, void *, float *);
-
-extern void mtx_rot_zxy(float (*)[4], float *);
-
-extern void effect_target_get_bone_pos(s32, s32, void *, float *);
-
-extern void vec3_add_rotated_offset(float *, float *, float *);
 
 void hellfire_targets_lift_start(void)
 {
     float v00[4];
     float v10[4];
-    ParticleScene9351 *g = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *g = EE_GET(ParticleScene9351 *, g_scene_work);
     ParticleTarget *e = g->targets;
-    s32 n = D_01B011F0.count;
+    s32 n = g_targets.count;
     float max_dist = 0.0f;
     s32 i;
     P8Task *t;
@@ -343,7 +365,7 @@ void hellfire_targets_lift_start(void)
     if (max_dist > 35.0f) {
         e = g->targets;
         max_dist = 35.0f / max_dist;
-        for (i = 0; i < D_01B011F0.count; i++, e++) {
+        for (i = 0; i < g_targets.count; i++, e++) {
             e->endRadius *= max_dist;
         }
     }
@@ -357,14 +379,14 @@ void hellfire_ifrit_charge_pose(void)
 {
     float m00[4][4];
     float v40[4];
-    ParticleScene9351 *g = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *g = EE_GET(ParticleScene9351 *, g_scene_work);
 
     vec3_dir_to_pitch_yaw(g->facing, g->offsetPoint, g->origin);
     g->facing[0] = -0.41887903f;
     g->facing[1] = g->heading;
     g->facing[2] = 0.0f;
     effect_target_make_scale_rot_mtx(-1, g->transform, g->facing);
-    vu0m_copy(g->transform[3], g->offsetPoint);
+    copy_vec(g->transform[3], g->offsetPoint);
     v40[0] = 0.0f;
     v40[1] = 0.0f;
     v40[2] = 120.0f;
@@ -390,7 +412,7 @@ void hellfire_get_mouth_fireball_pos(float *a0)
 {
     EE_ARGUMENT(a0);
     float v00[4];
-    ParticleScene9351 *g = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *g = EE_GET(ParticleScene9351 *, g_scene_work);
 
     effect_target_get_bone_pos(-1, 0x5C, 0, a0);
     v00[0] = 0.0f;

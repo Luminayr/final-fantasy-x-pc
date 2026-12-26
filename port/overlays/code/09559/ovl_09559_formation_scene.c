@@ -2,843 +2,995 @@
 #include "common.h"
 #include "ffx/op_timed.h"
 #include "vu0.h"
+#include "ffx/types.h"
 
-typedef struct {
-    int actorId;
-    EePtr model;
+typedef struct SceneActor {
+    int id;
+    EePtr handle;
     int motion, endFrame;
-    u32 frame;
-    s16 originalYaw;
-    s16 yaw;
+    int frame;
+    s16 battleYaw, yaw;
     u16 phase, age;
     float width, height;
-    float radius, scaledRadius;
-    u8 pad2c[4];
+    float baseScale;
+    float scale;
+    u8 pad2C[4];
     union {
-        u_long128 position;
-        float coordinates[4];
-    } original;
+        float pos[4];
+        u_long128 quad;
+    } battlePos;
     union {
-        u_long128 position;
-        float coordinates[4];
-    } transform;
-    u8 pad50[0x80];
-} Actor;
+        float pos[4];
+        u_long128 quad;
+    } position;
+    float battleMtx[16];
+    union {
+        u_long128 q[4];
+        float f[16];
+    } mtx;
+} SceneActor;
 
-extern u32 D_01B00A1C, D_01B00A20, D_01B00A24, D_01B0D268, D_01B0D1B4,
-    g_pppUpdatePaused, D_01B1DBA0;
+typedef struct {
+    float pos[4], vel[3], acc[3];
+    EePtr animation;
+    int inViewSpace;
+    EePtr cb;
+    float scale, scaleVel, scaleAcc;
+    s16 rotation, pad42;
+    u32 color;
+    s16 timer, frame;
+    u8 pad4C[4];
+} SceneSlot80;
 
-extern s32 D_01B0BAE0, D_01B0D260, D_01B0D26C;
+typedef struct SceneCurve {
+    float points[4][4];
+    float tangents[4][4];
+    EePtr shape;
+    u8 pointCount, samples, mode, pad87;
+    s16 frame, duration;
+    u32 color, colorStep;
+    float scale, scaleStep, scaleAccel, spacing;
+    u8 padA4[12];
+} SceneCurve;
 
-typedef union {
-    s32 clock[3];
-    u8 particle[0x80];
-} OpeningParticle;
+typedef union LineTrailPoint {
+    float pos[4];
+    u_long128 quad;
+} LineTrailPoint;
 
-extern OpeningParticle D_01B0C880;
+typedef struct LineTrail {
+    LineTrailPoint end, start;
+    EePtr shape;
+    int count, frame, duration;
+    u32 color;
+    float scale;
+    u8 pad38[8];
+} LineTrail;
 
-extern s16 D_01B0D1EA, D_01B0D1F4;
+typedef struct {
+    float x, y, z;
+} CameraPoint;
 
-extern s16 D_01B0D1C8;
+typedef struct {
+    float value[4], target[4];
+    EePtr points;
+    EePtr otherEndpoint;
+    EePtr curve;
+    float phase, step;
+    int remaining;
+    int count;
+    int mode;
+} CameraTrack;
 
-extern u8 D_01B1DBC0[], D_01B00128[], D_01B0D100[], D_01D189F0[],
-    D_01B0D270[];
+typedef struct {
+    EePtr values;
 
-extern Actor D_01B0D2A0[3], D_01B0D510[];
+    float phase, step, end;
+    int remaining;
+    int count;
+    int mode;
+} CameraRoll;
+
+typedef struct {
+    EePtr values;
+    EePtr curve;
+    float phase, step;
+    int pad10;
+    int remaining;
+    int count;
+    int mode;
+} CameraDepth;
+
+typedef struct {
+    float eyeAmplitude, refAmplitude;
+    int eyeSamples, refSamples;
+} CameraShake;
+
+typedef struct {
+    float transform[4][4];
+    float transpose[4][4];
+    float pitch, yaw, roll;
+    u8 pad8C[4];
+    float eye[4], ref[4];
+    CameraTrack eyeTrack;
+    CameraTrack refTrack;
+    CameraRoll rollTrack;
+    CameraDepth depthTrack;
+    CameraShake shake;
+    float dist, screenDepth;
+    int active;
+    u8 mode;
+    s8 targetSelect;
+    s8 useMatrix;
+    u8 pad18B;
+    s16 frame;
+    s16 pad18E;
+} SceneCamera;
+
+SceneCamera *scene_camera_get_slot(int);
+
+typedef struct CameraKeyframe {
+    EePtr eyePoints;
+    int eyeCount;
+    EePtr refPoints;
+    int refCount;
+    EePtr curve;
+    float depth[2];
+    float roll[2];
+    int endFrame;
+} CameraKeyframe;
+
+extern EePtr g_PppCurrentHeapMgr;
+
+static inline void SelectParticleHeap(HeapMgr *heap)
+{
+    EePtr *active = &g_PppCurrentHeapMgr;
+    *active = EE_PUT(heap);
+}
+
+void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
+
+void _pppAllFreePObject(Slot80 *);
+
+void _pppInitData(HeapCfg *, PppPropOps *);
+
+void _pppInitData(HeapCfg *, PppPropOps *);
+
+void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
+
+enum DeltaAttackStep {
+    DELTA_STEP_OPENING = 0,
+    DELTA_STEP_OPENING_WAIT = 1,
+    DELTA_STEP_GATHER = 3,
+    DELTA_STEP_CLIMB = 6,
+    DELTA_STEP_ASCENT = 8,
+    DELTA_STEP_PROJECTILE = 9,
+    DELTA_STEP_PARTY_RAYS = 13,
+    DELTA_STEP_BEAM_TRIANGLE = 16,
+    DELTA_STEP_BURST = 21,
+    DELTA_STEP_SPARKS = 23,
+    DELTA_STEP_FINALE = 24,
+    DELTA_STEP_END = 100
+};
+
+static inline void copy_quad(u_long128 *dst, const u_long128 *src)
+{
+    *dst = *src;
+}
+
+extern u32 g_resource_ready, g_motion_ready;
+
+extern int g_ready_sent, g_particles_ready, g_scene_state, g_pppUpdatePaused;
+
+extern EePtr g_camera_keyframe;
+
+extern s32 g_effect_id, g_target_count, g_after_ot3d_handle;
+
+extern Slot80 g_opening_part, g_opening_ground_part, g_map_hidden_part, g_gather_shrink_part, g_world_origin_part,
+    g_projectile_part, g_projectile_target_part, g_impact_part, g_scene_center_part, g_after_ot3d_part,
+    g_finale_party0_part, g_finale_party2_part;
+
+extern Slot80 g_party_parts[3], g_curve_endpoint_parts[3];
+
+extern s16 g_opening_wait_frame, g_party_rays_frame;
+
+extern s16 g_party_rays_started;
+
+extern HeapCfg g_particle_cfg_data;
+
+extern PppPropOps g_particle_prop_ops[];
+
+extern HeapMgr g_particle_heap_mgr;
+
+extern u8 g_init_texture_oef2_heap_buf[];
+
+extern int g_saved_back_color[4];
+
+extern SceneActor g_caster_actors[3], g_target_actors[];
+
+extern int scene_camera_seq_step(void);
 
 extern int op_et_cue_busy_check(int); extern int MsEffectMotionLevel(int); extern int Sg_GetCurExecFrames(void); extern int op_oef2_tex_clut_cue_check(int);
 
-extern void MsEffectReady(int, int); extern void _pppInitData(void *, void *); extern void pppInitEnv(void *, void *, void *, int);
+extern void MsEffectReady(int, int);
 
-extern void yiRenderEnable(int); extern void yiSetBackColor(void *); extern void scene_actors_restore_battle_pos(Actor *, int); extern void scene_actor_set_draw_situation(Actor *, int); extern void scene_targets_set_draw_situation(int); extern void MsEffectTerminate(int);
+extern void yiRenderEnable(int); extern void yiSetBackColor(const int *); extern void scene_actors_restore_battle_pos(SceneActor *, int); extern void scene_actor_set_draw_situation(SceneActor *, int); extern void scene_targets_set_draw_situation(int); extern void MsEffectTerminate(int);
 
-extern void scene_curve_pool_tick(void); extern void scene_camera_seq_step(void); extern void scene_actors_build_matrices(Actor *, int); extern void scene_camera_update_all(void);
+extern void scene_curve_pool_tick(void); extern void scene_actors_build_matrices(SceneActor *, int); extern void scene_camera_update_all(void);
 
-typedef struct {
-    u_long128 position;
-    u8 pad10[0x70];
-} Trail;
-
-typedef struct {
-    u8 pad00[0x30];
-    u_long128 position;
-    u8 pad40[0x10];
-} Marker;
-
-typedef struct {
-    u8 data[0xb0];
-} Sprite;
+typedef union {
+    float points[5][4];
+    u_long128 quads[5];
+} RayPath;
 
 typedef union {
     float coordinates[4];
     u_long128 position;
 } SceneVector;
 
-extern SceneVector D_01B0D210;
+extern SceneVector g_scene_center;
 
-extern EePtr D_01B0C7F4;
+extern EePtr g_stage_texture_oef2;
 
-extern int D_01B00A00[3], D_01B00A10[3];
+extern int g_party_curve_styles[3], g_party_curve_colors[3];
 
-extern EePtr g_PppCurrentHeapMgr;
+extern CameraKeyframe g_party_rays_camera_script[];
 
-extern u8 D_01B0CC80[], D_01B01100[], D_01BE99B0[],
-    D_01B0CB80[];
+extern ShapeAnimation g_curve_texture;
 
-extern Sprite D_01B0F590[];
+extern SceneCurve g_curve_pool[];
 
-extern Trail D_01B0C9C0[];
-
-extern Marker D_01B01130[];
+extern RayPath g_party_ray_paths[];
 
 extern void scene_camera_set_yaw_pos(float *, int);
 
-extern int op_oef2_tex_clut_cue_multi(void *, int, int, int);
+extern int op_oef2_tex_clut_cue_multi(struct Oef2Hdr *, u16, u16, int);
 
-extern int scene_actor_set_motion(Actor *, int);
+extern int scene_actor_set_motion(SceneActor *, int);
 
-extern void scene_curve_pool_init(void); extern void scene_actors_place_in_circle(Actor *, int, float *, u16, u16, float);
+extern void scene_curve_pool_init(void); extern void scene_actors_place_in_circle(SceneActor *, int, float *, u16, u16, float);
 
-extern void _pppAllFreePObject(void *); extern void scene_camera_start_script(void *);
+extern void scene_camera_start_script(CameraKeyframe *);
 
-extern void scene_curve_init(Sprite *, void *, int, int, int, int, void *, int, float, float, float, int, int);
+extern void scene_curve_init(SceneCurve *, float (*)[4], int, int, int, int, ShapeAnimation *, float, float, float, u32, u32, int);
 
-extern void scene_ppp_start_part(void *, int, float, float, float, float, float, float, float, float, float);
+extern void scene_ppp_start_part(Slot80 *, int, float, float, float, float, float, float, float, float, float);
 
-extern s16 D_01B0D1C2;
+extern s16 g_climb_started;
 
-extern s16 D_01B0D1EE;
+extern s16 g_climb_frame;
 
-extern u8 D_01B00DB8[], D_01BE7A90[], D_01BE84F0[], D_01BE8F50[];
+extern CameraKeyframe g_climb_camera_script[];
 
-extern EePtr D_01B0C7CC;
+extern ShapeAnimation g_party0_sprites, g_party1_sprites, g_party2_sprites;
 
-extern void scene_slot80_pool_clear(void); extern void scene_targets_set_visible(int); extern void scene_actor_set_pos(Actor *, float, float, float);
+extern EePtr g_climb_sound;
 
-extern void scene_sprite_pool_spawn_on_bones(Actor *, void *, int, float);
+extern void scene_slot80_pool_clear(void); extern void scene_targets_set_visible(int); extern void scene_actor_set_pos(SceneActor *, float, float, float);
 
-extern int op_oef2_se_on(void *, int, int);
+extern void scene_sprite_pool_spawn_on_bones(SceneActor *, ShapeAnimation *, int, float);
 
-extern s16 D_01B0D1E8;
+extern int op_oef2_se_on(Oef2SoundCue *, int, int);
 
-extern s16 D_01B0D1BC;
+extern s16 g_opening_frame;
 
-extern int D_01B0D264;
+extern s16 g_opening_started;
 
-extern int D_01B0D280, D_01B0D284;
+extern int g_other_actor_count;
 
-extern Actor D_01B0F4C0, D_01B0DB90[];
+extern int g_is_battle_565_0, g_is_battle_566_0;
 
-extern u8 D_01B009F0[];
+extern SceneActor g_summoner_actor, g_other_actors[];
 
-extern void func_01B06958(void); extern void Ch_ModelSetHide(void *, int, int); extern void yiRenderDisable(int); extern void yiGetBackColor(void *);
+extern const int g_black_color[4];
 
-extern void scene_actors_bindeff_draw_off(Actor *, int); extern void scene_actor_set_visible(Actor *, int); extern void scene_actors_set_visible(Actor *, int, int);
+extern signed char Ch_ModelSetHide(struct Chr *, int, int);
 
-extern EePtr D_01B0C7F0; extern EePtr D_01B0C7C4;
+extern void scene_camera_seq_stop(void); extern void yiRenderDisable(int); extern void yiGetBackColor(int *);
 
-extern int D_01B1DBA8, D_01B1DBA4;
+extern void scene_actors_bindeff_draw_off(SceneActor *, int); extern void scene_actor_set_visible(SceneActor *, int); extern void scene_actors_set_visible(SceneActor *, int, int);
 
-extern s16 D_01B0D1D2;
+extern EePtr g_vibrate_bank;
 
-extern u8 D_01B00B08[], D_01B0C800[];
+extern EePtr g_opening_sound;
 
-extern void TkSetVibrateStream(int, int, void *); extern void scene_actors_apply_org_matrices(Actor *, int); extern void scene_actors_hide_shadows(void);
+extern int g_camera_keyframe_index, g_camera_keyframe_frames;
 
-extern void Ch_ElemGetPos(void *, int, void *, float *);
+extern s16 g_opening_frames_left;
+
+extern CameraKeyframe g_opening_camera_script[];
+
+extern void TkSetVibrateStream(int, int, struct AtelRumbleBank *); extern void scene_actors_apply_org_matrices(SceneActor *, int); extern void scene_actors_hide_shadows(void);
+
+extern void Ch_ElemGetPos(struct Chr *, int, void *, float *);
 
 extern float MsGetChrGround(int);
 
-extern float *scene_camera_get_slot(int);
+extern void effect_camera_shake_start(SceneCamera *, int, int, float, float); extern void effect_camera_shake_stop(SceneCamera *);
 
-extern void effect_camera_shake_start(float *, int, int, float, float); extern void effect_camera_shake_stop(float *);
+extern s16 g_finale_started;
 
-extern void effect_camera_shake_start(float *, int, int, float, float); extern void effect_camera_shake_stop(float *);
+extern s16 g_finale_frame, g_finale_shake_frame;
 
-extern float *scene_camera_get_slot(int);
+extern CameraKeyframe g_finale_camera_script[];
 
-extern EePtr D_01B0C7F0;
+extern EePtr g_finale_sound;
 
-extern s16 D_01B0D1D0;
-
-extern s16 D_01B0D1FC, D_01B0D1FE;
-
-extern u8 D_01B01690[], D_01B0CF80[], D_01B0D000[];
-
-extern EePtr D_01B0C7E4;
-
-extern float D_01B0D220[4];
+extern float g_initial_scene_center[4];
 
 extern void sceVu0CopyVector(float *, float *); extern void pppGetRotMatrixY(float (*)[4], int); extern void sceVu0ApplyMatrix(float *, float (*)[4], float *);
 
-extern s16 D_01B0D1F8, D_01B0D200, D_01B0D202;
+extern s16 g_burst_frame, g_burst_hits_left, g_burst_hit_delay_frames;
 
-extern s16 D_01B0D1CC;
+extern s16 g_burst_started;
 
-extern EePtr D_01B0C7E0;
+extern EePtr g_burst_sound;
 
-extern u8 D_01B01430[], D_01B0CD00[], D_01B0CF00[], D_01B0D080[], D_01B0C900[],
-    D_01BE9A20[];
+extern CameraKeyframe g_burst_camera_script[];
 
-extern float D_01B0BAC0[2][4];
+extern ShapeAnimation g_beam_texture;
 
-extern void delta_attack_place_targets(Actor *, int, float *, u16, u16, float); extern void scene_actors_apply_org_matrices(Actor *, int);
+extern float g_burst_path[2][4];
+
+extern void delta_attack_place_targets(SceneActor *, int, float *, u16, u16, float);
 
 extern int FFXGetLang(void); extern int MsSetDamage(int, int, int);
 
 extern float frnd(void);
 
-extern s16 D_01B0D1F0;
+extern s16 g_ascent_frame;
 
-extern s16 D_01B0D1C4;
+extern s16 g_ascent_started;
 
-extern EePtr D_01B0C7D0;
+extern EePtr g_ascent_sound;
 
-extern u8 D_01B00E68[], D_01B0CC00[], D_01B0C980[][0x80];
+extern CameraKeyframe g_ascent_camera_script[];
 
 extern float eff_sin_t[4096];
 
 static inline float sampleAngle(u32 angle)
 { return eff_sin_t[(angle >> 4) & 4095]; }
 
-extern u8 D_01BE7A90[], D_01BE84F0[], D_01BE8F50[];
-
-extern void scene_sprite_pool_spawn_on_bones(Actor *, void *, int, float);
-
-static inline void descendActor(Actor *a, void *path, float drop)
+static inline void riseActor(SceneActor *a, ShapeAnimation *sprites, float rise)
 {
-    scene_sprite_pool_spawn_on_bones(a, path, 4, 0.06f);
-    a->transform.coordinates[1] -= drop;
+    scene_sprite_pool_spawn_on_bones(a, sprites, 4, 0.06f);
+    a->position.pos[1] -= rise;
 }
 
-extern s16 D_01B0D1C6;
+extern s16 g_projectile_started;
 
-extern s16 D_01B0D1F2;
+extern s16 g_projectile_frame;
 
-extern u8 D_01B00F88[], D_01B0CD80[][0x80], D_01B0D130[];
+extern CameraKeyframe g_projectile_camera_script[];
 
-extern float D_01B01030[][3][4];
+extern float g_projectile_spline[3][4];
 
-extern float D_01B0B9B0[3][4];
+extern float g_projectile_curve_paths[][3][4];
 
-extern int D_01B0B9A0, D_01B0B9A4, D_01B0B9A8, D_01B0C7D4,
-    D_01B0C7D8;
+extern float g_projectile_points[3][4];
 
-extern void op_spline_xyz_table(void *, void *, int); extern void op_spline_xyz(void *, float, void *, void *, int);
+extern int g_projectile_launched, g_projectile_step, g_projectile_elapsed;
 
-extern s16 D_01B0D1EC;
+extern EePtr g_projectile_sound; extern EePtr g_impact_sound;
 
-extern s16 D_01B0D1C0;
+extern void op_spline_xyz_table(float *, float *, int); extern void op_spline_xyz(float *, float, float *, float *, int);
 
-extern EePtr D_01B0C7C8;
+extern s16 g_gather_frame;
 
-extern int D_01B00D58[3];
+extern s16 g_gather_started;
 
-extern u8 D_01B00CE0[], D_01B0CB00[];
+extern EePtr g_gather_sound;
+
+extern int g_party_part_effects[3];
+
+extern CameraKeyframe g_gather_camera_script[];
 
 extern float ratio_clamped_inv(int, int);
 
-extern void vec3_from_yaw_len(float *, float, int); extern void scene_actors_hide_shadows(void);
+extern void vec3_from_yaw_len(float *, float, int);
 
-typedef struct {
-    float position[4], velocity[3], spin[3];
-    EePtr texture;
-    int type;
-    EePtr update;
-    float size, growth, acceleration;
-    int pad40, color;
-    u16 age, flags;
-} Spark;
+extern s16 g_sparks_frame;
 
-extern s16 D_01B0D1FA;
+extern s16 g_sparks_started;
 
-extern s16 D_01B0D1CE;
+extern int g_is_battle_583_0, g_is_battle_586_0, g_is_battle_395_70;
 
-extern int D_01B0D28C, D_01B0D290, D_01B0D294;
+extern CameraKeyframe g_ending_camera_script_565_0[], g_ending_camera_script_566_0[], g_ending_camera_script_583_0[],
+    g_ending_camera_script_586_0[], g_ending_camera_script_395_70[];
 
-extern u8 D_01B01478[][0x48], D_01BE9DA0[];
+extern CameraKeyframe g_ending_camera_script[];
 
-extern void scene_actors_restore_shadows(void); extern void scene_actors_bindeff_draw_on(Actor *, int); extern void MsGetChrScale(int, float *); extern void Ch_SetOrgMatrix(void *, void *); extern void scene_sprite_step_motion(void *);
+extern ShapeAnimation g_spark_texture;
 
-extern float Ch_GetDataScale(void *); extern float MsGetChrGround(int);
+extern void scene_actors_restore_shadows(void); extern void scene_actors_bindeff_draw_on(SceneActor *, int); extern void Ch_SetOrgMatrix(struct Chr *, float *); extern void scene_sprite_step_motion(SceneSlot80 *);
 
-extern Spark *scene_slot80_pool_alloc(void);
+extern int MsGetChrScale(int, float *);
+
+extern float Ch_GetDataScale(struct Chr *);
+
+extern SceneSlot80 *scene_slot80_pool_alloc(void);
 
 typedef float Position[4];
 
-typedef struct {
-    u_long128 from, to;
-    int active, subdivisions, age, lifetime;
-    u32 color;
-    float width;
-    u8 pad38[8];
-} Beam;
+extern s16 g_beam_triangle_started;
 
-extern s16 D_01B0D1CA;
+extern s16 g_beam_triangle_frame;
 
-extern s16 D_01B0D1F6;
+extern CameraKeyframe g_beam_triangle_camera_script[];
 
-extern u8 D_01B012F8[];
+extern EePtr g_beam_triangle_sound;
 
-extern EePtr D_01B0C7DC;
+extern int g_line_trail_wrap_index;
 
-extern int D_01B18B94;
+extern Position g_beam_triangle_sides[3], g_beam_triangle_paths[3][3], g_finish_path[2];
 
-extern Position D_01B0D230[3], D_01B01350[3][3], D_01B0BAA0[2];
+extern float g_beam_triangle_matrices[3][4][4], g_beam_triangle_eye_keys[6], g_beam_triangle_target_keys[6];
 
-extern float D_01B0B9E0[3][4][4], D_01B013E0[6], D_01B013F8[6];
-
-extern Beam D_01B10B90[512];
+extern LineTrail g_line_trail_pool[512];
 
 extern void sceVu0Normalize(Position, Position); extern void sceVu0ScaleVector(Position, Position, float); extern void sceVu0AddVector(Position, Position, Position); extern void sceVu0SubVector(Position, Position, Position);
 
-extern int atan2_to_u16_angle(float, float);
+extern u16 atan2_to_u16_angle(float, float);
 
 extern void mtx_look_dir(float (*)[4], Position); extern void scene_slot64_pool_clear(void);
 
-extern int scene_line_trail_pool_add(Position, Position, int, void *, int, int, float);
+extern LineTrail *scene_line_trail_pool_add(Position, Position, int, ShapeAnimation *, int, int, float);
 
-extern Sprite *scene_curve_pool_alloc(void);
+extern SceneCurve *scene_curve_pool_alloc(void);
 
 int delta_attack_formation_scene_update(void)
 {
     int i;
     int t;
-    if (!D_01B00A1C) {
-        if (op_et_cue_busy_check(D_01B0BAE0))
+    if (!g_resource_ready) {
+        if (op_et_cue_busy_check(g_effect_id))
             return 0;
-        D_01B00A1C++;
+        g_resource_ready++;
     }
-    if (!D_01B00A20) {
-        D_01B00A20 = 1;
-        MsEffectReady(D_01B0BAE0, 0);
+    if (!g_ready_sent) {
+        g_ready_sent = 1;
+        MsEffectReady(g_effect_id, 0);
     }
-    if (!D_01B00A24) {
-        if (MsEffectMotionLevel(D_01B0BAE0) <= 0)
+    if (!g_motion_ready) {
+        if (MsEffectMotionLevel(g_effect_id) <= 0)
             return 0;
-        D_01B00A24++;
+        g_motion_ready++;
     }
     if (Sg_GetCurExecFrames() == 0)
         g_pppUpdatePaused = 1;
     else
         g_pppUpdatePaused = 0;
-    if (!D_01B0D268) {
+    if (!g_particles_ready) {
         if (op_oef2_tex_clut_cue_check(256))
             return 0;
-        D_01B0D268 = 1;
-        _pppInitData(D_01B1DBC0, D_01B00128);
-        pppInitEnv(D_01B0D100, D_01B1DBC0, D_01D189F0, 0x80000);
+        g_particles_ready = 1;
+        _pppInitData(&g_particle_cfg_data, g_particle_prop_ops);
+        pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg_data, g_init_texture_oef2_heap_buf, 0x80000);
     }
-    switch (D_01B0D1B4) {
+    switch (g_scene_state) {
 
-    case 0:
-
-    {
+    case DELTA_STEP_OPENING:
+    if (!0) {
         float scale;
         int i;
-        float *layer;
-        if (!D_01B0D1BC) {
-            D_01B0D1BC = 1;
+        SceneCamera *camera;
+        if (!g_opening_started) {
+            g_opening_started = 1;
 
-            if (D_01B0D280) {
-                Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 4, 1); Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 5, 1); Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 6, 1); Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 7, 1);
-            } else if (D_01B0D284) {
-                Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 4, 1); Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 5, 1); Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 6, 1); Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 7, 1);
+            if (g_is_battle_565_0) {
+                Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 4, 1); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 5, 1); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 6, 1); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 7, 1);
+            } else if (g_is_battle_566_0) {
+                Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 4, 1); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 5, 1); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 6, 1); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 7, 1);
             }
 
-            TkSetVibrateStream(7, 0, EE_GET(void *, D_01B0C7F0));
+            TkSetVibrateStream(7, 0, EE_GET(struct AtelRumbleBank *, g_vibrate_bank));
             scene_targets_set_visible(0);
-            scene_actors_bindeff_draw_off(D_01B0D510, D_01B0D260);
-            scene_actor_set_visible(&D_01B0D2A0[1], 0);
-            scene_actor_set_visible(&D_01B0D2A0[2], 0);
-            scene_actor_set_visible(&D_01B0F4C0, 0);
-            scene_actors_set_visible(D_01B0DB90, D_01B0D264, 0);
-            scene_actors_apply_org_matrices(D_01B0D2A0, 3);
-            scene_actors_apply_org_matrices(D_01B0D510, D_01B0D260);
-            D_01B0D1D2 = scene_actor_set_motion(D_01B0D2A0, 192);
-            {
-                u_long128 *p = &D_01B0D2A0[0].transform.position;
-                *p = D_01B0D210.position;
-            }
-            scene_camera_set_yaw_pos(D_01B0D210.coordinates, D_01B0D2A0[0].yaw);
-            scene_camera_start_script(D_01B00B08);
+            scene_actors_bindeff_draw_off(g_target_actors, g_target_count);
+            scene_actor_set_visible(&g_caster_actors[1], 0);
+            scene_actor_set_visible(&g_caster_actors[2], 0);
+            scene_actor_set_visible(&g_summoner_actor, 0);
+            scene_actors_set_visible(g_other_actors, g_other_actor_count, 0);
+            scene_actors_apply_org_matrices(g_caster_actors, 3);
+            scene_actors_apply_org_matrices(g_target_actors, g_target_count);
+            g_opening_frames_left = scene_actor_set_motion(g_caster_actors, 192);
+            copy_quad(&g_caster_actors[0].position.quad, &g_scene_center.position);
+            scene_camera_set_yaw_pos(g_scene_center.coordinates, g_caster_actors[0].yaw);
+            scene_camera_start_script(g_opening_camera_script);
         }
         if (!g_pppUpdatePaused) {
-            if (D_01B1DBA8 == 2 && !D_01B1DBA4)
+            if (g_camera_keyframe_index == 2 && !g_camera_keyframe_frames)
                 scene_actors_hide_shadows();
-            if (D_01B0D1D2 == 62) {
-                op_oef2_se_on(EE_GET(void *, D_01B0C7C4), 64, 256);
-                scene_ppp_start_part(D_01B0C800, 10, D_01B0D210.coordinates[0], D_01B0D210.coordinates[1],
-                                   D_01B0D210.coordinates[2], 0, D_01B0D2A0[0].yaw, 0, 0.2f, 0.2f, 0.2f);
-            } else if (D_01B0D1D2 == 25) {
-                Ch_ElemGetPos(EE_GET(void *, D_01B0D2A0[0].model), 5, 0, D_01B0D210.coordinates);
-                D_01B0D210.coordinates[1] = MsGetChrGround(D_01B0D2A0[0].actorId) - 0.1f;
-                scene_ppp_start_part(D_01B0C880.particle, 12, D_01B0D210.coordinates[0], D_01B0D210.coordinates[1],
-                                   D_01B0D210.coordinates[2], 0, D_01B0D2A0[0].yaw, 0, 0.09f, 0.09f, 0.09f);
-                scene_actor_set_draw_situation(D_01B0D2A0, 1);
+            if (g_opening_frames_left == 62) {
+                op_oef2_se_on(EE_GET(Oef2SoundCue *, g_opening_sound), 64, 256);
+                scene_ppp_start_part(&g_opening_part, 10, g_scene_center.coordinates[0], g_scene_center.coordinates[1],
+                                   g_scene_center.coordinates[2], 0, g_caster_actors[0].yaw, 0, 0.2f, 0.2f, 0.2f);
+            } else if (g_opening_frames_left == 25) {
+                Ch_ElemGetPos(EE_GET(struct Chr *, g_caster_actors[0].handle), 5, 0, g_scene_center.coordinates);
+                g_scene_center.coordinates[1] = MsGetChrGround(g_caster_actors[0].id) - 0.1f;
+                scene_ppp_start_part(&g_opening_ground_part, 12, g_scene_center.coordinates[0], g_scene_center.coordinates[1],
+                                   g_scene_center.coordinates[2], 0, g_caster_actors[0].yaw, 0, 0.09f, 0.09f, 0.09f);
+                scene_actor_set_draw_situation(g_caster_actors, 1);
             }
-            if (D_01B0D1D2 >= 6 && D_01B0D1D2 <= 21) {
-                scale = (D_01B0D1D2 - 6) / 15.0f;
-                layer = scene_camera_get_slot(0);
-                effect_camera_shake_start(layer, 1, 1, scale, scale);
+            if (g_opening_frames_left >= 6 && g_opening_frames_left <= 21) {
+                scale = (g_opening_frames_left - 6) / 15.0f;
+                camera = scene_camera_get_slot(0);
+                effect_camera_shake_start(camera, 1, 1, scale, scale);
             } else
                 effect_camera_shake_stop(scene_camera_get_slot(0));
-            D_01B0D1E8++;
-            if (!--D_01B0D1D2) {
-                D_01B0D1D2 = scene_actor_set_motion(D_01B0D2A0, 193);
-                D_01B0D1B4 = 1;
+            g_opening_frame++;
+            if (!--g_opening_frames_left) {
+                g_opening_frames_left = scene_actor_set_motion(g_caster_actors, 193);
+                g_scene_state = DELTA_STEP_OPENING_WAIT;
             }
         }
         break;
-    }
+    } else {
+        int i;
+        if (!g_opening_started) {
+            g_opening_started = 1;
+            scene_camera_seq_stop();
+            scene_targets_set_visible(0);
+            op_oef2_tex_clut_cue_multi(EE_GET(struct Oef2Hdr *, g_stage_texture_oef2), 0, 29, 256);
 
-    case 1:
-        if (!g_pppUpdatePaused)
-            D_01B0D1EA++;
-        if (D_01B0C880.clock[2] >= (s32)((u32)D_01B0C880.clock[1] - 0x2d000))
-            D_01B0D1B4 = 3;
-        break;
+            if (g_is_battle_565_0) {
+                Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 4, 1); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 5, 1); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 6, 1); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 7, 1);
+            } else if (g_is_battle_566_0) {
+                Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 4, 1); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 5, 1); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 6, 1); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 7, 1);
+            }
 
-    case 3: {
-        int i, frame;
-        float root, ratio;
-        Actor *a;
-        if (!D_01B0D1C0) {
-            D_01B0D1C0 = 1;
-            { g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); _pppAllFreePObject(D_01B0C880.particle); ((u16 *)(D_01B0C880.particle))[15] = 0; };
-            op_oef2_tex_clut_cue_multi(EE_GET(void *, D_01B0C7F4), 0, 3, 256);
-            D_01B0D210.coordinates[0] = D_01B0D210.coordinates[1] = D_01B0D210.coordinates[2] = 0;
-            scene_camera_set_yaw_pos(D_01B0D210.coordinates, 0);
-            scene_camera_start_script(D_01B00CE0);
-            scene_actor_set_draw_situation(D_01B0D2A0, 0);
+        }
+        if (!g_pppUpdatePaused && ++g_opening_frame >= 20) {
             yiRenderDisable(1);
             yiRenderDisable(4);
             yiRenderDisable(16);
-            yiGetBackColor(D_01B0D270);
-            yiSetBackColor(D_01B009F0);
+            yiGetBackColor(g_saved_back_color);
+            yiSetBackColor(g_black_color);
+            scene_actors_bindeff_draw_off(g_target_actors, g_target_count);
+            scene_actor_set_visible(&g_summoner_actor, 0);
+            scene_actors_set_visible(g_other_actors, g_other_actor_count, 0);
+            scene_actor_set_visible(&g_caster_actors[0], 0);
+            scene_actor_set_visible(&g_caster_actors[1], 0);
+            scene_actor_set_visible(&g_caster_actors[2], 0);
+            g_scene_state = DELTA_STEP_BURST;
+        }
+        break;
+    }
+    case DELTA_STEP_OPENING_WAIT:
+        if (!g_pppUpdatePaused)
+            g_opening_wait_frame++;
+        if (g_opening_ground_part.currentTime >= g_opening_ground_part.duration - (45 << 12))
+            g_scene_state = DELTA_STEP_GATHER;
+        break;
+
+    case DELTA_STEP_GATHER: {
+        int i, frame;
+        float root, ratio;
+        SceneActor *a;
+        if (!g_gather_started) {
+            g_gather_started = 1;
+            { g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); _pppAllFreePObject(&g_opening_ground_part); (&g_opening_ground_part)->slotIndex = 0; };
+            op_oef2_tex_clut_cue_multi(EE_GET(struct Oef2Hdr *, g_stage_texture_oef2), 0, 3, 256);
+            g_scene_center.coordinates[0] = g_scene_center.coordinates[1] = g_scene_center.coordinates[2] = 0;
+            scene_camera_set_yaw_pos(g_scene_center.coordinates, 0);
+            scene_camera_start_script(g_gather_camera_script);
+            scene_actor_set_draw_situation(g_caster_actors, 0);
+            yiRenderDisable(1);
+            yiRenderDisable(4);
+            yiRenderDisable(16);
+            yiGetBackColor(g_saved_back_color);
+            yiSetBackColor(g_black_color);
             scene_actors_hide_shadows();
-            scene_actor_set_visible(&D_01B0D2A0[0], 1);
-            scene_actor_set_visible(&D_01B0D2A0[1], 1);
-            scene_actor_set_visible(&D_01B0D2A0[2], 1);
+            scene_actor_set_visible(&g_caster_actors[0], 1);
+            scene_actor_set_visible(&g_caster_actors[1], 1);
+            scene_actor_set_visible(&g_caster_actors[2], 1);
             scene_targets_set_visible(1);
-            scene_actor_set_motion(&D_01B0D2A0[0], 194);
-            scene_actor_set_motion(&D_01B0D2A0[1], 192);
-            scene_actor_set_motion(&D_01B0D2A0[2], 192);
-            scene_actors_place_in_circle(D_01B0D2A0, 3, D_01B0D210.coordinates, 0, 0x8000, 100);
-            delta_attack_place_targets(D_01B0D510, D_01B0D260, D_01B0D210.coordinates, 0, 0, 25);
-            scene_ppp_start_part(D_01B0C900, 0, D_01B0D210.coordinates[0], -410, D_01B0D210.coordinates[2], 0, 5461, 0,
+            scene_actor_set_motion(&g_caster_actors[0], 194);
+            scene_actor_set_motion(&g_caster_actors[1], 192);
+            scene_actor_set_motion(&g_caster_actors[2], 192);
+            scene_actors_place_in_circle(g_caster_actors, 3, g_scene_center.coordinates, 0, 0x8000, 100);
+            delta_attack_place_targets(g_target_actors, g_target_count, g_scene_center.coordinates, 0, 0, 25);
+            scene_ppp_start_part(&g_map_hidden_part, 0, g_scene_center.coordinates[0], -410, g_scene_center.coordinates[2], 0, 5461, 0,
                                0.051f, 0.051f, 0.051f);
         }
         if (!g_pppUpdatePaused) {
-            ratio = ratio_clamped_inv((s16)D_01B0D1EC - 205, 60);
-            if (!(s16)D_01B0D1EC)
-                op_oef2_se_on(EE_GET(void *, D_01B0C7C8), 64, 256);
+            ratio = ratio_clamped_inv(g_gather_frame - 205, 60);
+            if (!g_gather_frame)
+                op_oef2_se_on(EE_GET(Oef2SoundCue *, g_gather_sound), 64, 256);
             ((root) = ({ __typeof__(vu0m_sqrt(({ __typeof__(ratio) _raw = (ratio); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }))) _val = (vu0m_sqrt(({ __typeof__(ratio) _raw = (ratio); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }))); __typeof__(root) _out; __builtin_memcpy(&_out, &_val, 4); _out; }));
 
-            frame = (s16)++D_01B0D1EC;
+            frame = ++g_gather_frame;
             if (frame == 90) {
-                Actor *a = D_01B0D2A0;
+                SceneActor *a = g_caster_actors;
                 for (i = 0; i < 3; i++, a++) {
                     float pos[4];
-                    vec3_from_yaw_len(pos, 2 * a->width , a->yaw);
-                    pos[0] += a->transform.coordinates[0];
-                    pos[1] = a->transform.coordinates[1] - a->height * 0.25f;
-                    pos[2] += a->transform.coordinates[2];
-                    scene_ppp_start_part(D_01B0C980[i], D_01B00D58[i], pos[0], pos[1], pos[2],
+                    vec3_from_yaw_len(pos, 2 * a->width, a->yaw);
+                    pos[0] += a->position.pos[0];
+                    pos[1] = a->position.pos[1] - a->height * 0.25f;
+                    pos[2] += a->position.pos[2];
+                    scene_ppp_start_part(&g_party_parts[i], g_party_part_effects[i], pos[0], pos[1], pos[2],
                                        0, -a->yaw - 0x4000, 0, 0.5f, 0.5f, 0.5f);
                 }
             } else if (frame == 110) {
-                scene_ppp_start_part(D_01B0CB00, 16, 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0.5f);
+                scene_ppp_start_part(&g_gather_shrink_part, 16, 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0.5f);
             } else if (frame == 215) {
-                scene_ppp_start_part(D_01B0CB80, 2, 0, 0, 0, 0, -5461, 0, 0.5f, 0.5f, 0.5f);
+                scene_ppp_start_part(&g_world_origin_part, 2, 0, 0, 0, 0, -5461, 0, 0.5f, 0.5f, 0.5f);
             } else if (frame == 278) {
-                { g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); _pppAllFreePObject(D_01B0CB00); ((u16 *)(D_01B0CB00))[15] = 0; };
+                { g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); _pppAllFreePObject(&g_gather_shrink_part); (&g_gather_shrink_part)->slotIndex = 0; };
             }
-            if ((s16)D_01B0D1EC >= 260) {
-                if ((s16)D_01B0D1EC == 260) {
-                    scene_actor_set_motion(&D_01B0D2A0[0], 195);
-                    scene_actor_set_motion(&D_01B0D2A0[1], 193);
-                    scene_actor_set_motion(&D_01B0D2A0[2], 193);
+            if (g_gather_frame >= 260) {
+                if (g_gather_frame == 260) {
+                    scene_actor_set_motion(&g_caster_actors[0], 195);
+                    scene_actor_set_motion(&g_caster_actors[1], 193);
+                    scene_actor_set_motion(&g_caster_actors[2], 193);
                 }
-                a = D_01B0D2A0;
+                a = g_caster_actors;
                 for (i = 0; i < 3; i++, a++) {
                     switch (i) {
                     case 0:
                         if (a->motion == 195) {
-                            if ((s32)a->frame < 23)
+                            if (a->frame < 23)
                                 break;
                             if (a->frame == a->endFrame)
                                 scene_actor_set_motion(a, 196);
                         } else if (a->motion != 196)
                             break;
-                        scene_sprite_pool_spawn_on_bones(a, D_01BE7A90, 4, 0.06f);
-                        a->transform.coordinates[1] -= 1.5f;
+                        scene_sprite_pool_spawn_on_bones(a, &g_party0_sprites, 4, 0.06f);
+                        a->position.pos[1] -= 1.5f;
                         break;
                     case 1:
                         if (a->motion == 193) {
-                            if ((s32)a->frame < 20)
+                            if (a->frame < 20)
                                 break;
                             if (a->frame == a->endFrame)
                                 scene_actor_set_motion(a, 194);
                         } else if (a->motion != 194)
                             break;
-                        scene_sprite_pool_spawn_on_bones(a, D_01BE84F0, 4, 0.06f);
-                        a->transform.coordinates[1] -= 5.0f;
+                        scene_sprite_pool_spawn_on_bones(a, &g_party1_sprites, 4, 0.06f);
+                        a->position.pos[1] -= 5.0f;
                         break;
                     case 2:
                         if (a->motion == 193) {
-                            if ((s32)a->frame < 28)
+                            if (a->frame < 28)
                                 break;
                             if (a->frame == a->endFrame)
                                 scene_actor_set_motion(a, 194);
                         } else if (a->motion != 194)
                             break;
-                        scene_sprite_pool_spawn_on_bones(a, D_01BE8F50, 4, 0.06f);
-                        a->transform.coordinates[1] -= 5.0f;
+                        scene_sprite_pool_spawn_on_bones(a, &g_party2_sprites, 4, 0.06f);
+                        a->position.pos[1] -= 5.0f;
                         break;
                     }
                 }
             }
-            if ((s16)D_01B0D1EC >= 205) {
+            if (g_gather_frame >= 205) {
                 float half = root * 0.5f;
-                float *scale = (float *)D_01B0CB00;
-                scale[26] = half;
-                scale[25] = half;
-                scale[24] = half;
+                Slot80 *part = &g_gather_shrink_part;
+                part->pose.scale[2] = half;
+                part->pose.scale[1] = half;
+                part->pose.scale[0] = half;
             }
-            a = D_01B0D510;
+            a = g_target_actors;
 
             root = root * 0.5f + 0.5f;
-            delta_attack_place_targets(a, D_01B0D260, D_01B0D210.coordinates, (u16)(D_01B0D1EC << 8), 0,
+            delta_attack_place_targets(a, g_target_count, g_scene_center.coordinates, (u16)(g_gather_frame << 8), 0,
                                 root * 25);
 
             {
                 int n;
-                for (n = 0; n < D_01B0D260; n++, a++)
-                    a->scaledRadius = a->radius * root;
+                for (n = 0; n < g_target_count; n++, a++)
+                    a->scale = a->baseScale * root;
             }
-            if ((s16)D_01B0D1EC >= 320)
-                D_01B0D1B4 = 6;
+            if (g_gather_frame >= 320)
+                g_scene_state = DELTA_STEP_CLIMB;
         }
         break;
     }
 
-    case 6: {
+    case DELTA_STEP_CLIMB: {
         int i;
-        Actor *a;
-        if (!D_01B0D1C2) {
-            op_oef2_tex_clut_cue_multi(EE_GET(void *, D_01B0C7F4), 5, 9, 256);
-            D_01B0D1C2 = 1;
+        SceneActor *a;
+        if (!g_climb_started) {
+            op_oef2_tex_clut_cue_multi(EE_GET(struct Oef2Hdr *, g_stage_texture_oef2), 5, 9, 256);
+            g_climb_started = 1;
             {
-                float *center = D_01B0D210.coordinates;
+                float *center = g_scene_center.coordinates;
                 center[1] = -400.0f;
                 scene_camera_set_yaw_pos(center, 0);
             }
-            scene_camera_start_script(D_01B00DB8);
+            scene_camera_start_script(g_climb_camera_script);
             scene_slot80_pool_clear();
             scene_targets_set_visible(0);
-            scene_actor_set_pos(&D_01B0D2A0[0], 0, -390, 0);
-            D_01B0D2A0[0].yaw = 0x5400;
-            scene_actor_set_pos(&D_01B0D2A0[1], 15, -405, 0);
-            D_01B0D2A0[1].yaw = 0x6800;
-            scene_actor_set_pos(&D_01B0D2A0[2], -15, -400, 0);
-            D_01B0D2A0[2].yaw = -0x400;
+            scene_actor_set_pos(&g_caster_actors[0], 0, -390, 0);
+            g_caster_actors[0].yaw = 0x5400;
+            scene_actor_set_pos(&g_caster_actors[1], 15, -405, 0);
+            g_caster_actors[1].yaw = 0x6800;
+            scene_actor_set_pos(&g_caster_actors[2], -15, -400, 0);
+            g_caster_actors[2].yaw = -0x400;
         }
         if (!g_pppUpdatePaused) {
-            if (D_01B0D1EE == 0)
-                op_oef2_se_on(EE_GET(void *, D_01B0C7CC), 64, 256);
-            if (D_01B0D1EE == 45) {
+            if (g_climb_frame == 0)
+                op_oef2_se_on(EE_GET(Oef2SoundCue *, g_climb_sound), 64, 256);
+            if (g_climb_frame == 45) {
                 scene_slot80_pool_clear();
-                scene_actor_set_pos(&D_01B0D2A0[0], 0, -390, 0);
-                D_01B0D2A0[0].yaw = 0x4000;
-                scene_actor_set_pos(&D_01B0D2A0[1], 15, -405, 0);
-                scene_actor_set_pos(&D_01B0D2A0[2], -15, -400, 0);
+                scene_actor_set_pos(&g_caster_actors[0], 0, -390, 0);
+                g_caster_actors[0].yaw = 0x4000;
+                scene_actor_set_pos(&g_caster_actors[1], 15, -405, 0);
+                scene_actor_set_pos(&g_caster_actors[2], -15, -400, 0);
             }
-            a = D_01B0D2A0;
+            a = g_caster_actors;
             for (i = 0; i < 3; i++, a++) {
                 switch (i) {
                 case 0:
-                    descendActor(a, D_01BE7A90, 1.5f);
+                    riseActor(a, &g_party0_sprites, 1.5f);
                     break;
                 case 1:
-                    descendActor(a, D_01BE84F0, 5.0f);
+                    riseActor(a, &g_party1_sprites, 5.0f);
                     break;
                 case 2:
-                    descendActor(a, D_01BE8F50, 5.0f);
+                    riseActor(a, &g_party2_sprites, 5.0f);
                     break;
                 }
             }
-            if (++D_01B0D1EE >= 105)
-                D_01B0D1B4 = 8;
+            if (++g_climb_frame >= 105)
+                g_scene_state = DELTA_STEP_ASCENT;
         }
         break;
     }
 
-    case 8: {
+    case DELTA_STEP_ASCENT: {
         int i, frame;
-        Actor *a;
-        if (!D_01B0D1C4) {
-            D_01B0D1C4 = 1;
-            scene_camera_start_script(D_01B00E68);
+        SceneActor *a;
+        if (!g_ascent_started) {
+            g_ascent_started = 1;
+            scene_camera_start_script(g_ascent_camera_script);
             scene_slot80_pool_clear();
             {
                 int n;
-                Actor *p;
-                for (n = 0, p = D_01B0D2A0; n < 3; n++, p++)
+                SceneActor *p;
+                for (n = 0, p = g_caster_actors; n < 3; n++, p++)
                     p->phase = p->age = 0;
             }
-            scene_actors_place_in_circle(D_01B0D2A0, 3, D_01B0D210.coordinates, 0, 0x8000, 72);
-            D_01B0D2A0[0].transform.coordinates[1] = -275;
+            scene_actors_place_in_circle(g_caster_actors, 3, g_scene_center.coordinates, 0, 0x8000, 72);
+            g_caster_actors[0].position.pos[1] = -275;
         }
         if (!g_pppUpdatePaused) {
-            if (D_01B0D1F0 == 85)
-                op_oef2_se_on(EE_GET(void *, D_01B0C7D0), 64, 256);
-            a = D_01B0D2A0;
+            if (g_ascent_frame == 85)
+                op_oef2_se_on(EE_GET(Oef2SoundCue *, g_ascent_sound), 64, 256);
+            a = g_caster_actors;
             for (i = 0; i < 3; i++, a++) {
                 switch (i) {
                 case 0:
-                    { int phase; if ((a)->motion == 196) { if ((a)->age == 50) scene_actor_set_motion(a, 196 + 1); phase = 0; rise0: scene_sprite_pool_spawn_on_bones(a, D_01BE7A90, 4, 0.06f); (a)->transform.coordinates[1] = -550.0f - (1.0f - sampleAngle((((a)->age) * (0x4000) / (50 + 44)))) * -275.0f - (sampleAngle(phase + 0x4000) + 1.0f) * 20.0f; } else if ((a)->motion == 196 + 1) { if ((s32)(a)->frame >= (a)->endFrame) scene_actor_set_motion(a, 196 + 2); else { phase = ((a)->age - 50) * 0x8000 / (44); goto rise0; } } else { ; } };
+                    { int phase; if ((a)->motion == 196) { if ((a)->age == 50) scene_actor_set_motion(a, 196 + 1); phase = 0; rise0: scene_sprite_pool_spawn_on_bones(a, &g_party0_sprites, 4, 0.06f); (a)->position.pos[1] = -550.0f - (1.0f - sampleAngle((((a)->age) * (0x4000) / (50 + 44)))) * -275.0f - (sampleAngle(phase + 0x4000) + 1.0f) * 20.0f; } else if ((a)->motion == 196 + 1) { if ((a)->frame >= (a)->endFrame) scene_actor_set_motion(a, 196 + 2); else { phase = ((a)->age - 50) * 0x8000 / (44); goto rise0; } } else { ; } };
                     break;
                 case 1:
-                    { int phase; if ((a)->motion == 194) { if ((a)->age == 20) scene_actor_set_motion(a, 194 + 1); phase = 0; rise1: scene_sprite_pool_spawn_on_bones(a, D_01BE84F0, 4, 0.06f); (a)->transform.coordinates[1] = -550.0f - (1.0f - sampleAngle((((a)->age) * (0x4000) / (20 + 30)))) * -275.0f - (sampleAngle(phase + 0x4000) + 1.0f) * 20.0f; } else if ((a)->motion == 194 + 1) { if ((s32)(a)->frame >= (a)->endFrame) scene_actor_set_motion(a, 194 + 2); else { phase = ((a)->age - 20) * 0x8000 / (30); goto rise1; } } else { ; } };
+                    { int phase; if ((a)->motion == 194) { if ((a)->age == 20) scene_actor_set_motion(a, 194 + 1); phase = 0; rise1: scene_sprite_pool_spawn_on_bones(a, &g_party1_sprites, 4, 0.06f); (a)->position.pos[1] = -550.0f - (1.0f - sampleAngle((((a)->age) * (0x4000) / (20 + 30)))) * -275.0f - (sampleAngle(phase + 0x4000) + 1.0f) * 20.0f; } else if ((a)->motion == 194 + 1) { if ((a)->frame >= (a)->endFrame) scene_actor_set_motion(a, 194 + 2); else { phase = ((a)->age - 20) * 0x8000 / (30); goto rise1; } } else { ; } };
                     break;
                 case 2:
-                    { int phase; if ((a)->motion == 194) { if ((a)->age == 20) scene_actor_set_motion(a, 194 + 1); phase = 0; rise2: scene_sprite_pool_spawn_on_bones(a, D_01BE8F50, 4, 0.06f); (a)->transform.coordinates[1] = -550.0f - (1.0f - sampleAngle((((a)->age) * (0x4000) / (20 + 30)))) * -275.0f - (sampleAngle(phase + 0x4000) + 1.0f) * 20.0f; } else if ((a)->motion == 194 + 1) { if ((s32)(a)->frame >= (a)->endFrame) scene_actor_set_motion(a, 194 + 2); else { phase = ((a)->age - 20) * 0x8000 / (30); goto rise2; } } else { if (a->motion == 197 && (s32)a->frame >= a->endFrame) scene_actor_set_motion(a, 198); } };
+                    { int phase; if ((a)->motion == 194) { if ((a)->age == 20) scene_actor_set_motion(a, 194 + 1); phase = 0; rise2: scene_sprite_pool_spawn_on_bones(a, &g_party2_sprites, 4, 0.06f); (a)->position.pos[1] = -550.0f - (1.0f - sampleAngle((((a)->age) * (0x4000) / (20 + 30)))) * -275.0f - (sampleAngle(phase + 0x4000) + 1.0f) * 20.0f; } else if ((a)->motion == 194 + 1) { if ((a)->frame >= (a)->endFrame) scene_actor_set_motion(a, 194 + 2); else { phase = ((a)->age - 20) * 0x8000 / (30); goto rise2; } } else { if (a->motion == 197 && a->frame >= a->endFrame) scene_actor_set_motion(a, 198); } };
 
                     break;
                 }
                 a->age++;
             }
-            frame = D_01B0D1F0;
+            frame = g_ascent_frame;
             if (frame == 105) {
-                TkSetVibrateStream(7, 1, EE_GET(void *, D_01B0C7F0));
-                scene_actor_set_motion(&D_01B0D2A0[2], 197);
+                TkSetVibrateStream(7, 1, EE_GET(struct AtelRumbleBank *, g_vibrate_bank));
+                scene_actor_set_motion(&g_caster_actors[2], 197);
             } else if (frame == 125) {
-                scene_ppp_start_part(D_01B0CC00, 13, D_01B0D2A0[2].transform.coordinates[0],
-                                   D_01B0D2A0[2].transform.coordinates[1] + 8,
-                                   D_01B0D2A0[2].transform.coordinates[2], 0, 0, 0, 0.05f, 0.05f, 0.05f);
+                scene_ppp_start_part(&g_projectile_part, 13, g_caster_actors[2].position.pos[0],
+                                   g_caster_actors[2].position.pos[1] + 8,
+                                   g_caster_actors[2].position.pos[2], 0, 0, 0, 0.05f, 0.05f, 0.05f);
             } else if (frame == 165) {
                 int i;
-                Actor *p = D_01B0D2A0;
+                SceneActor *p = g_caster_actors;
                 for (i = 0; i < 3; i++, p++)
-                    scene_ppp_start_part(D_01B0C980[i], 18, p->transform.coordinates[0],
-                                       p->transform.coordinates[1], p->transform.coordinates[2], 0, 0, 0, 0.084f,
+                    scene_ppp_start_part(&g_party_parts[i], 18, p->position.pos[0],
+                                       p->position.pos[1], p->position.pos[2], 0, 0, 0, 0.084f,
                                        0.084f, 0.084f);
             } else if (frame == 225) {
-                op_oef2_tex_clut_cue_multi(EE_GET(void *, D_01B0C7F4), 10, 14, 256);
+                op_oef2_tex_clut_cue_multi(EE_GET(struct Oef2Hdr *, g_stage_texture_oef2), 10, 14, 256);
             }
-            if (++D_01B0D1F0 >= 265)
-                D_01B0D1B4 = 9;
+            if (++g_ascent_frame >= 265)
+                g_scene_state = DELTA_STEP_PROJECTILE;
         }
         break;
     }
 
-    case 9: {
-        Actor *a;
-        u8 *flash;
+    case DELTA_STEP_PROJECTILE: {
+        SceneActor *a;
+        Slot80 *flash;
         const float ground = -2954.7095f;
         int i;
-        if (!D_01B0D1C6) {
-            D_01B0D1C6 = 1;
-            { g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); _pppAllFreePObject(D_01B0CB80); ((u16 *)(D_01B0CB80))[15] = 0; };
-            scene_camera_start_script(D_01B00F88);
-            scene_ppp_start_part(D_01B0CC80, 5, 0, ground, 0, 0, 0, 0, 0.195998f, 0.195998f,
+        if (!g_projectile_started) {
+            g_projectile_started = 1;
+            { g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); _pppAllFreePObject(&g_world_origin_part); (&g_world_origin_part)->slotIndex = 0; };
+            scene_camera_start_script(g_projectile_camera_script);
+            scene_ppp_start_part(&g_projectile_target_part, 5, 0, ground, 0, 0, 0, 0, 0.195998f, 0.195998f,
                                0.195998f);
-            scene_actor_set_motion(&D_01B0D2A0[1], 197);
-            D_01B0B9A0 = D_01B0B9A4 = 0;
-            D_01B0B9A8 = -1;
+            scene_actor_set_motion(&g_caster_actors[1], 197);
+            g_projectile_launched = g_projectile_step = 0;
+            g_projectile_elapsed = -1;
         }
         if (!g_pppUpdatePaused) {
-            a = &D_01B0D2A0[1];
-            if (!D_01B0D1F2)
-                op_oef2_se_on(EE_GET(void *, D_01B0C7D4), 64, 256);
+            a = &g_caster_actors[1];
+            if (!g_projectile_frame)
+                op_oef2_se_on(EE_GET(Oef2SoundCue *, g_projectile_sound), 64, 256);
             if (a->motion == 197) {
-                if (a->frame == (u32)a->endFrame - 10) {
-                    scene_ppp_start_part(D_01B0CC00, 7, 0, 0, 0, 0, 0, 0, 0.05f, 0.05f, 0.05f);
-                } else if ((s32)a->frame >= a->endFrame)
+                if (a->frame == a->endFrame - 10) {
+                    scene_ppp_start_part(&g_projectile_part, 7, 0, 0, 0, 0, 0, 0, 0.05f, 0.05f, 0.05f);
+                } else if (a->frame >= a->endFrame)
                     scene_actor_set_motion(a, 198);
             } else if (a->motion == 198) {
-                if ((s32)a->frame >= 28)
+                if (a->frame >= 28)
                     scene_actor_set_motion(a, 199);
             } else if (a->motion == 199) {
-                if ((s32)a->frame >= 23 && !D_01B0B9A0) {
-                    Ch_ElemGetPos(EE_GET(void *, a->model), 123, 0, D_01B0B9B0[0]);
-                    D_01B0B9B0[0][3] = D_01B0B9B0[1][3] = D_01B0B9B0[2][3] = 1;
-                    D_01B0B9B0[2][0] = D_01B0B9B0[2][2] = 0;
-                    D_01B0B9B0[2][1] = ground;
-                    D_01B0B9B0[1][0] = D_01B0B9B0[0][0] * 0.7 + D_01B0B9B0[2][0] * 0.3;
-                    D_01B0B9B0[1][1] = D_01B0B9B0[0][1] * 0.5 + D_01B0B9B0[2][1] * 0.5;
-                    D_01B0B9B0[1][2] = D_01B0B9B0[0][2] * 0.7 + D_01B0B9B0[2][2] * 0.3;
-                    op_spline_xyz_table(D_01B0D130, D_01B0B9B0, 3);
-                    D_01B0B9A8 = 0;
-                    D_01B0B9A0 = 1;
+                if (a->frame >= 23 && !g_projectile_launched) {
+                    Ch_ElemGetPos(EE_GET(struct Chr *, a->handle), 123, 0, g_projectile_points[0]);
+                    g_projectile_points[0][3] = g_projectile_points[1][3] = g_projectile_points[2][3] = 1;
+                    g_projectile_points[2][0] = g_projectile_points[2][2] = 0;
+                    g_projectile_points[2][1] = ground;
+                    g_projectile_points[1][0] = g_projectile_points[0][0] * 0.7 + g_projectile_points[2][0] * 0.3;
+                    g_projectile_points[1][1] = g_projectile_points[0][1] * 0.5 + g_projectile_points[2][1] * 0.5;
+                    g_projectile_points[1][2] = g_projectile_points[0][2] * 0.7 + g_projectile_points[2][2] * 0.3;
+                    op_spline_xyz_table(g_projectile_spline[0], g_projectile_points[0], 3);
+                    g_projectile_elapsed = 0;
+                    g_projectile_launched = 1;
                 }
             }
-            flash = D_01B0CC00;
-            if (*(u16 *)(flash + 0x1e)) {
-                if (!D_01B0B9A0)
-                    Ch_ElemGetPos(EE_GET(void *, D_01B0D2A0[1].model), 123, 0, (float *)(flash + 0x40));
-                else if (D_01B0B9A4 >= 51) {
-                    { g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); _pppAllFreePObject(flash); ((u16 *)(flash))[15] = 0; };
+            flash = &g_projectile_part;
+            if (flash->slotIndex) {
+                if (!g_projectile_launched)
+                    Ch_ElemGetPos(EE_GET(struct Chr *, g_caster_actors[1].handle), 123, 0, &flash->pose.position.x);
+                else if (g_projectile_step >= 51) {
+                    { g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); _pppAllFreePObject(flash); (flash)->slotIndex = 0; };
                 } else
-                    op_spline_xyz(flash + 0x40, D_01B0B9A4++ / 50.0f,
-                                  D_01B0B9B0, D_01B0D130, 3);
-                {
-                    u8 *g = D_01B0CC00;
-                    *(float *)(g + 0x4c) = 1;
-                }
+                    op_spline_xyz(&flash->pose.position.x, g_projectile_step++ / 50.0f,
+                                  g_projectile_points[0], g_projectile_spline[0], 3);
+                g_projectile_part.pose.position.w = 1;
             }
-            if (D_01B0D1F2 == 131) {
-                op_oef2_se_on(EE_GET(void *, D_01B0C7D8), 64, 256);
-                scene_ppp_start_part(D_01B0CD00, 4, 0, ground, 0, 0, 0, 0, 1.1f, 1.1f, 1.1f);
-            } else if (D_01B0D1F2 == 151) {
-
-                int guard;
-                int unused;
-
+            if (g_projectile_frame == 131) {
+                op_oef2_se_on(EE_GET(Oef2SoundCue *, g_impact_sound), 64, 256);
+                scene_ppp_start_part(&g_impact_part, 4, 0, ground, 0, 0, 0, 0, 1.1f, 1.1f, 1.1f);
+            } else if (g_projectile_frame == 151) {
                 for (i = 0; i < 3; i++) {
                     float zero = 0;
-                    u8 *obj = D_01B0CD80[i];
-                    float *p = D_01B01030[i][0];
-                    scene_ppp_start_part(obj, 3, p[0], p[1], p[2], zero, zero, zero, 1.2f, 1.2f, 1.2f);
-                    scene_curve_init(&D_01B0F590[i], p, 3, 76, 0, 0, D_01BE99B0, D_01B00A00[i], 2, -0.2f, 0.04f, D_01B00A10[i], 4);
+                    Slot80 *obj = &g_curve_endpoint_parts[i];
+                    float (*path)[4] = g_projectile_curve_paths[i];
+                    scene_ppp_start_part(obj, 3, path[0][0], path[0][1], path[0][2], zero, zero, zero, 1.2f, 1.2f, 1.2f);
+                    scene_curve_init(&g_curve_pool[i], path, 3, 76, 0, 0, &g_curve_texture, 2, -0.2f, 0.04f,
+                                     g_party_curve_styles[i], g_party_curve_colors[i], 4);
                 }
             }
-            if (D_01B0B9A8 >= 0)
-                D_01B0B9A8++;
-            if ((s16)++D_01B0D1F2 >= 190)
-                D_01B0D1B4 = 13;
+            if (g_projectile_elapsed >= 0)
+                g_projectile_elapsed++;
+            if (++g_projectile_frame >= 190)
+                g_scene_state = DELTA_STEP_PARTY_RAYS;
         }
         break;
     }
 
-    case 13:
-        if (!D_01B0D1C8) {
+    case DELTA_STEP_PARTY_RAYS:
+        if (!g_party_rays_started) {
             int i;
-            D_01B0D210.coordinates[1] = -2400.0f;
-            scene_camera_set_yaw_pos(D_01B0D210.coordinates, 0);
-            op_oef2_tex_clut_cue_multi(EE_GET(void *, D_01B0C7F4), 15, 15, 256);
-            scene_actor_set_motion(&D_01B0D2A0[0], 198);
-            scene_actor_set_motion(&D_01B0D2A0[1], 196);
-            scene_actor_set_motion(&D_01B0D2A0[2], 196);
-            D_01B0D1C8 = 1;
+            g_scene_center.coordinates[1] = -2400.0f;
+            scene_camera_set_yaw_pos(g_scene_center.coordinates, 0);
+            op_oef2_tex_clut_cue_multi(EE_GET(struct Oef2Hdr *, g_stage_texture_oef2), 15, 15, 256);
+            scene_actor_set_motion(&g_caster_actors[0], 198);
+            scene_actor_set_motion(&g_caster_actors[1], 196);
+            scene_actor_set_motion(&g_caster_actors[2], 196);
+            g_party_rays_started = 1;
             scene_curve_pool_init();
-            scene_actors_place_in_circle(D_01B0D2A0, 3, D_01B0D210.coordinates, 0, 0x8000, 72.0f);
-            g_PppCurrentHeapMgr = EE_PUT(D_01B0D100);
-            _pppAllFreePObject(D_01B0CC80);
-            *(u16 *)(D_01B0CC80 + 0x1e) = 0;
-            scene_camera_start_script(D_01B01100);
-
+            scene_actors_place_in_circle(g_caster_actors, 3, g_scene_center.coordinates, 0, 0x8000, 72.0f);
+            g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+            _pppAllFreePObject(&g_projectile_target_part);
+            g_projectile_target_part.slotIndex = 0;
+            scene_camera_start_script(g_party_rays_camera_script);
             {
-                Actor *party = D_01B0D2A0;
+                SceneActor *party = g_caster_actors;
                 for (i = 0; i < 3; i++) {
-                    u_long128 p = party[i].transform.position;
-                    u_long128 *mp = &D_01B01130[i].position;
-                    D_01B0C9C0[i].position = *mp = p;
-                    scene_curve_init(&D_01B0F590[i], &D_01B01130[i], 4, 64, 0, 0, D_01BE99B0, D_01B00A00[i], 2.0f,
-                                -0.2f, 0.04f, D_01B00A10[i], 2);
+                    u_long128 p = party[i].position.quad;
+                    u_long128 *mp = &g_party_ray_paths[i].quads[3];
+                    (*(u_long128 *)&(&g_party_parts[i])->pose.position) = *mp = p;
+                    scene_curve_init(&g_curve_pool[i], g_party_ray_paths[i].points, 4, 64, 0, 0, &g_curve_texture, 2.0f,
+                                     -0.2f, 0.04f, g_party_curve_styles[i], g_party_curve_colors[i], 2);
                 }
             }
-            scene_ppp_start_part(D_01B0CB80, 21, 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0.5f);
+            scene_ppp_start_part(&g_world_origin_part, 21, 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0.5f);
         }
-        if (!g_pppUpdatePaused && (s16)++D_01B0D1F4 >= 60)
-            D_01B0D1B4 = 16;
+        if (!g_pppUpdatePaused && ++g_party_rays_frame >= 60)
+            g_scene_state = DELTA_STEP_BEAM_TRIANGLE;
         break;
 
-    case 16: {
+    case DELTA_STEP_BEAM_TRIANGLE: {
         int k, life, color;
-        Beam *beam;
-        if (!D_01B0D1CA) {
+        if (!g_beam_triangle_started) {
             int i;
-            float *n;
-            Position (*paths)[3];
-            Trail *trail;
-            D_01B0D1CA = 1;
+            g_beam_triangle_started = 1;
             scene_curve_pool_init();
-            D_01B0D210.coordinates[1] = -1000;
-            scene_camera_set_yaw_pos(D_01B0D210.coordinates, 0);
-            scene_actors_place_in_circle(D_01B0D2A0, 3, D_01B0D210.coordinates, 0, 0x8000, 112.32f);
-            { g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); _pppAllFreePObject(D_01B0CB80); ((u16 *)(D_01B0CB80))[15] = 0; };
-            { g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); _pppAllFreePObject(D_01B0CC80); ((u16 *)(D_01B0CC80))[15] = 0; };
-            scene_camera_start_script(D_01B012F8);
-
-            for (i = 0, paths = D_01B01350, trail = D_01B0C9C0, n = D_01B0D230[0]; i < 3;
-                 trail++, n += 4, i++) {
+            g_scene_center.coordinates[1] = -1000;
+            scene_camera_set_yaw_pos(g_scene_center.coordinates, 0);
+            scene_actors_place_in_circle(g_caster_actors, 3, g_scene_center.coordinates, 0, 0x8000, 112.32f);
+            { g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); _pppAllFreePObject(&g_world_origin_part); (&g_world_origin_part)->slotIndex = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); _pppAllFreePObject(&g_projectile_target_part); (&g_projectile_target_part)->slotIndex = 0; };
+            scene_camera_start_script(g_beam_triangle_camera_script);
+            for (i = 0; i < 3; i++) {
+                SceneActor *a = &g_caster_actors[i];
+                float *n;
                 Position *path;
-                Actor *a = &D_01B0D2A0[i];
                 float x, y, z;
+                g_beam_triangle_sides[i][0] = a->position.pos[0];
+                n = g_beam_triangle_sides[i];
                 n[1] = n[3] = 0;
-                n[0] = a->transform.coordinates[0];
-                n[2] = a->transform.coordinates[2];
+                n[2] = a->position.pos[2];
                 sceVu0Normalize(n, n);
-                path = paths[i];
-                x = a->transform.coordinates[0];
-                y = a->transform.coordinates[1];
-                z = a->transform.coordinates[2];
-                {
-                    u_long128 *src = &a->transform.position;
-                    trail->position = *src;
-                }
-                path[0][0] = x * 8;
+                x = a->position.pos[0];
+                y = a->position.pos[1];
+                z = a->position.pos[2];
+                g_beam_triangle_paths[i][0][0] = x * 8;
+                path = g_beam_triangle_paths[i];
+                path[0][1] = y;
                 path[0][2] = z * 8;
                 path[1][0] = x * 4;
+                path[1][1] = y;
                 path[1][2] = z * 4;
                 path[2][0] = x + n[0] * 10;
-                path[2][1] = path[1][1] = path[0][1] = y;
+                path[2][1] = y;
                 path[2][2] = z + n[2] * 10;
-                scene_curve_init(&D_01B0F590[i], path, 3, 20, 0, 0, D_01BE99B0, D_01B00A00[i], 2, -0.2f, 0.04f, D_01B00A10[i], 8);
+                {
+
+                    u_long128 *src = &a->position.quad;
+                    (*(u_long128 *)&(&g_party_parts[i])->pose.position) = *src;
+                }
+                scene_curve_init(&g_curve_pool[i], path, 3, 20, 0, 0, &g_curve_texture, 2, -0.2f, 0.04f,
+                                 g_party_curve_styles[i], g_party_curve_colors[i], 8);
             }
             for (i = 0; i < 3; i++)
-                { u8 *obj; g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); obj = (D_01B0CD80[i]); _pppAllFreePObject(obj); *(u16 *)(obj + 0x1e) = 0; };
+                { Slot80 *obj; g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); obj = (&g_curve_endpoint_parts[i]); _pppAllFreePObject(obj); obj->slotIndex = 0; };
         }
         if (!g_pppUpdatePaused) {
-            if (!D_01B0D1F6)
-                op_oef2_se_on(EE_GET(void *, D_01B0C7DC), 64, 256);
-            if (D_01B0D1F6 == 20) {
-
-                {
-                    Actor *a = D_01B0D2A0;
-                    float *n = D_01B0D230[0];
-                    int i;
-                    for (i = 0; i < 3; n += 4, i++, a++) {
-                        Position pos, delta;
-                        int angle;
-                        pos[0] = a->transform.coordinates[0] + n[0] * 10;
-                        pos[1] = a->transform.coordinates[1];
-                        pos[2] = a->transform.coordinates[2] + n[2] * 10;
-                        angle = atan2_to_u16_angle(n[0], n[2]);
-                        scene_ppp_start_part(D_01B0CD80[i], 20, pos[0], pos[1], pos[2], 0, angle, 0, 0.5f, 0.5f,
-                                           0.5f);
-                        {
-                            Actor *b;
-                            if (i >= 2)
-                                b = D_01B0D2A0;
-                            else
-                                b = &D_01B0D2A0[i + 1];
-                            sceVu0SubVector(delta, b->transform.coordinates, a->transform.coordinates);
-                            mtx_look_dir(D_01B0B9E0[i], delta);
-                            scene_line_trail_pool_add(a->transform.coordinates, b->transform.coordinates, 10, D_01BE9A20, 0, 1, 5);
-                        }
+            if (!g_beam_triangle_frame)
+                op_oef2_se_on(EE_GET(Oef2SoundCue *, g_beam_triangle_sound), 64, 256);
+            if (g_beam_triangle_frame == 20) {
+                SceneActor *a = g_caster_actors;
+                int i;
+                for (i = 0; i < 3; i++, a++) {
+                    Position pos, delta;
+                    int angle;
+                    pos[0] = a->position.pos[0] + g_beam_triangle_sides[i][0] * 10;
+                    pos[1] = a->position.pos[1];
+                    pos[2] = a->position.pos[2] + g_beam_triangle_sides[i][2] * 10;
+                    angle = atan2_to_u16_angle(g_beam_triangle_sides[i][0], g_beam_triangle_sides[i][2]);
+                    scene_ppp_start_part(&g_curve_endpoint_parts[i], 20, pos[0], pos[1], pos[2], 0, angle, 0, 0.5f, 0.5f,
+                                       0.5f);
+                    {
+                        SceneActor *b;
+                        if (i >= 2)
+                            b = g_caster_actors;
+                        else
+                            b = &g_caster_actors[i + 1];
+                        sceVu0SubVector(delta, b->position.pos, a->position.pos);
+                        mtx_look_dir(g_beam_triangle_matrices[i], delta);
+                        scene_line_trail_pool_add(a->position.pos, b->position.pos, 10, &g_beam_texture, 0, 1, 5);
                     }
-                    D_01B18B94 = 3;
                 }
+                g_line_trail_wrap_index = 3;
             }
-            t = D_01B0D1F6 - 20;
+            t = g_beam_triangle_frame - 20;
             if (t >= 0) {
                 if (t < 100) {
-                int age = t;
-                float fraction = age / 100.f;
-                int count = (age >> 3) + 2;
+                float fraction = t / 100.f;
+                int count = (t >> 3) + 2;
                 float width = (fraction + 3.0f) * 0.025;
                 float life = (60.0f - fraction * 24.0f) * 0.25f;
-                int sequence = D_01B0D1F6;
+                int sequence = g_beam_triangle_frame;
                 int i, j;
-                if (age == 0)
+                if (t == 0)
                     count = 32;
                 do {
-                    Actor *actor = D_01B0D2A0;
+                    SceneActor *actor = g_caster_actors;
                     for (i = 0; i < 3; i++, actor++) {
                         for (j = 0; j < 2; j++, sequence++) {
+
                             Position v, extra, mirror, pad[2], path[3];
                             float w; float *to;
                             int steps;
@@ -846,7 +998,7 @@ int delta_attack_formation_scene_update(void)
                             v[0] = (((frnd() - 1.0f) - (0.5)) * (2));
                             v[1] = (((frnd() - 1.0f) - (0.5)) * (2));
                             v[2] = (frnd() - 1.0f) + 0.2;
-                            if (age > 0 && age < 70 && (sequence & 31) == 0) {
+                            if (t > 0 && t < 70 && (sequence & 31) == 0) {
                                 fork = 1;
                                 if (v[0] > 0)
                                     v[0] += 1;
@@ -872,53 +1024,52 @@ int delta_attack_formation_scene_update(void)
                                 extra[2] = 0;
                                 extra[3] = 1;
                             }
-                            sceVu0ApplyMatrix(v, D_01B0B9E0[i], v);
-                            sceVu0ApplyMatrix(mirror, D_01B0B9E0[i], mirror);
+                            sceVu0ApplyMatrix(v, g_beam_triangle_matrices[i], v);
+                            sceVu0ApplyMatrix(mirror, g_beam_triangle_matrices[i], mirror);
                             if (fork)
-                                sceVu0ApplyMatrix(extra, D_01B0B9E0[i], extra);
+                                sceVu0ApplyMatrix(extra, g_beam_triangle_matrices[i], extra);
                             {
-                                Actor *b = i < 2 ? &D_01B0D2A0[i + 1] : D_01B0D2A0;
-                                to = b->transform.coordinates;
+                                SceneActor *b = i < 2 ? &g_caster_actors[i + 1] : g_caster_actors;
+                                to = b->position.pos;
                             }
-                            sceVu0AddVector(path[0], actor->transform.coordinates, v);
+                            sceVu0AddVector(path[0], actor->position.pos, v);
                             path[0][3] = 1;
                             sceVu0AddVector(path[2], to, mirror);
                             path[2][3] = 1;
                             w = (frnd() - 1.0f) * 3.0 * width;
                             steps = (int)((frnd() - 1.0f) * 3.0 * life);
                             if (fork) {
-                                Sprite *sprite;
-                                sceVu0AddVector(path[1], actor->transform.coordinates, to);
+                                SceneCurve *sprite;
+                                sceVu0AddVector(path[1], actor->position.pos, to);
                                 sceVu0ScaleVector(path[1], path[1], 0.5);
                                 sceVu0AddVector(path[1], path[1], extra);
                                 path[1][3] = 1;
                                 sprite = scene_curve_pool_alloc();
                                 if (sprite)
-                                    scene_curve_init(sprite, path, 3, (steps >> 2) + 5, 1, j & 1, D_01BE9DA0, 0x80808ca0, 0.05f,
-                                                0.0015625f, 0, 0x04040404, 1);
+                                    scene_curve_init(sprite, path, 3, (steps >> 2) + 5, 1, j & 1, &g_spark_texture, 0.05f,
+                                                     0.0015625f, 0, 0x80808ca0, 0x04040404, 1);
                             } else if (j == 0)
-                                scene_line_trail_pool_add(path[0], path[2], steps, D_01BE9DA0, 0x40808080, 1, w);
+                                scene_line_trail_pool_add(path[0], path[2], steps, &g_spark_texture, 0x40808080, 1, w);
                             else
-                                scene_line_trail_pool_add(path[2], path[0], steps, D_01BE9DA0, 0x40808080, 1, w);
+                                scene_line_trail_pool_add(path[2], path[0], steps, &g_spark_texture, 0x40808080, 1, w);
                         }
                     }
                 } while (--count);
                 }
-                if (D_01B0D1F6 < 184) {
+                if (g_beam_triangle_frame < 184) {
                     int i;
                     {
                         int n = 512 - 3;
-                        Beam *b = &D_01B10B90[3];
-                        do {
-                            if (b->active && ++b->age >= b->lifetime)
-                                b->active = 0;
-                            b++;
-                        } while (--n);
+                        LineTrail *b = &g_line_trail_pool[3];
+                        for (; n; n--, b++) {
+                            if (EE_GET(void *, b->shape) && ++b->frame >= b->duration)
+                                b->shape = 0;
+                        }
                     }
                     if (t >= 15) {
                         int fade = t - 15;
                         int n = 3;
-                        Beam *b = D_01B10B90;
+                        LineTrail *b = g_line_trail_pool;
                         color = fade * 96 / 85;
                         life = 30 - fade * 30 / 85;
                         k = fade >> 2;
@@ -930,148 +1081,148 @@ int delta_attack_formation_scene_update(void)
                             life = 4;
                         color = ((color) | (color) << 8 | (color) << 16 | (color) << 24);
                         do {
-                            if (b->active) {
-                                b->subdivisions = k;
-                                b->lifetime = life;
+                            if (EE_GET(void *, b->shape)) {
+                                b->count = k;
+                                b->duration = life;
                                 b->color = color;
-                                if (++b->age >= life)
-                                    b->age = 0;
+                                if (++b->frame >= life)
+                                    b->frame = 0;
                             }
                             b++;
                         } while (--n);
                     }
                 }
-                if (D_01B0D1F6 == 150) {
-                    Actor *a = D_01B0D2A0;
-                    float *layer = scene_camera_get_slot(0);
+                if (g_beam_triangle_frame == 150) {
+                    SceneActor *a = g_caster_actors;
+                    SceneCamera *camera = scene_camera_get_slot(0);
                     int i;
-                    D_01B013E0[0] = layer[36];
-                    D_01B013E0[1] = layer[37];
-                    D_01B013E0[2] = layer[38];
-                    D_01B013F8[0] = layer[40];
-                    D_01B013F8[1] = layer[41];
-                    D_01B013F8[2] = layer[42];
-                    op_oef2_tex_clut_cue_multi(EE_GET(void *, D_01B0C7F4), 20, 24, 256);
+                    g_beam_triangle_eye_keys[0] = camera->eye[0];
+                    g_beam_triangle_eye_keys[1] = camera->eye[1];
+                    g_beam_triangle_eye_keys[2] = camera->eye[2];
+                    g_beam_triangle_target_keys[0] = camera->ref[0];
+                    g_beam_triangle_target_keys[1] = camera->ref[1];
+                    g_beam_triangle_target_keys[2] = camera->ref[2];
+                    op_oef2_tex_clut_cue_multi(EE_GET(struct Oef2Hdr *, g_stage_texture_oef2), 20, 24, 256);
                     for (i = 0; i < 3; i++, a++)
                         scene_actor_set_visible(a, 0);
                 }
-                t = D_01B0D1F6 - 150;
+                t = g_beam_triangle_frame - 150;
                 if (t >= 0 && t <= 70) {
                     int yaw = (int)((t / 70.0f) * 16384) + 0x4000;
                     int i;
-                    Actor *a = D_01B0D2A0;
-                    Trail *trail;
-                    scene_actors_place_in_circle(a, 3, D_01B0D210.coordinates, 0, 0x8000, sampleAngle(yaw) * 112.32000000000001);
-                    trail = D_01B0C9C0;
-                    beam = D_01B10B90;
-
-                    for (i = 0; i < 3; i++, a++, beam++, trail++) {
-                        beam->from = a->transform.position;
+                    SceneActor *a;
+                    scene_actors_place_in_circle(g_caster_actors, 3, g_scene_center.coordinates, 0, 0x8000, sampleAngle(yaw) * 112.32000000000001);
+                    for (i = 0, a = g_caster_actors; i < 3; i++, a++) {
+                        g_line_trail_pool[i].end.quad = a->position.quad;
                         {
-                            Actor *b;
-                            if (i >= 2)
-                                b = D_01B0D2A0;
-                            else
-                                b = &D_01B0D2A0[i + 1];
-                            beam->to = b->transform.position;
+                            SceneActor *b = i < 2 ? &g_caster_actors[i + 1] : g_caster_actors;
+                            g_line_trail_pool[i].start.quad = b->position.quad;
                         }
-                        trail->position = a->transform.position;
+                        (*(u_long128 *)&(&g_party_parts[i])->pose.position) = a->position.quad;
                     }
                     if (t < 30) {
                         s16 fade = (int)(4096.0f - (t << 12) / 30.0f);
-                        u8 *o = D_01B0C980[0];
+                        Slot80 *part = g_party_parts;
                         int n;
-                        for (n = 0; n < 3; n++, o += 0x80) {
-                            *(s16 *)(o + 0x76) = fade;
-                            *(s16 *)(o + 0x74) = fade;
-                            *(s16 *)(o + 0x72) = fade;
-                            *(s16 *)(o + 0x70) = fade;
+                        for (n = 0; n < 3; n++, part++) {
+                            part->scale[0] = part->scale[1] = part->scale[2] = part->scale[3] = fade;
                         }
                     }
                 }
-                t = D_01B0D1F6 - 190;
+                t = g_beam_triangle_frame - 190;
                 if (t >= 0 && t < 60) {
                     int rest = 60 - t;
                     float width = rest / 12.0f;
                     int n = 3;
-                    Beam *b;
+                    LineTrail *b;
                     int gray;
-                    b = D_01B10B90;
+                    b = g_line_trail_pool;
                     gray = rest * 96 / 60;
                     k = rest / 3;
                     gray = ((gray) | (gray) << 8 | (gray) << 16 | (gray) << 24);
                     do {
-                        if (b->active) {
+                        if (EE_GET(void *, b->shape)) {
                             b->color = gray;
-                            b->subdivisions = k;
-                            b->width = width;
+                            b->count = k;
+                            b->scale = width;
                         }
                         b++;
                     } while (--n);
                 } else if (t == 60)
                     scene_slot64_pool_clear();
-                if (D_01B0D1F6 == 184) {
-                    scene_ppp_start_part(D_01B0CF00, 15, 0, D_01B0D210.coordinates[1], 0, 0, 0, 0, 0.4f, 0.4f, 0.4f);
-                } else if (D_01B0D1F6 == 194) {
+                if (g_beam_triangle_frame == 184) {
+                    scene_ppp_start_part(&g_scene_center_part, 15, 0, g_scene_center.coordinates[1], 0, 0, 0, 0, 0.4f, 0.4f, 0.4f);
+                } else if (g_beam_triangle_frame == 194) {
                     int i;
                     for (i = 0; i < 3; i++)
-                        { u8 *obj; g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); obj = (D_01B0C980[i]); _pppAllFreePObject(obj); *(u16 *)(obj + 0x1e) = 0; };
+                        { Slot80 *obj; g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); obj = (&g_party_parts[i]); _pppAllFreePObject(obj); obj->slotIndex = 0; };
                     scene_curve_pool_init();
-                } else if (D_01B0D1F6 == 274) {
-                    sceVu0CopyVector(D_01B0BAA0[0], D_01B0D210.coordinates);
-                    sceVu0CopyVector(D_01B0BAA0[1], D_01B0D210.coordinates);
-                    D_01B0BAA0[1][1] += 2000;
-                    scene_curve_init(D_01B0F590, D_01B0BAA0, 2, 60, 0, 0, D_01BE9A20, 0x10808ca0, 4, -0.4f, 0.08f, 0, 8);
-                    scene_ppp_start_part(D_01B0CD00, 14, 0, D_01B0D210.coordinates[1] + 100, 0, 0, 0, 0, 1, 1, 1);
+                } else if (g_beam_triangle_frame == 274) {
+                    sceVu0CopyVector(g_finish_path[0], g_scene_center.coordinates);
+                    sceVu0CopyVector(g_finish_path[1], g_scene_center.coordinates);
+                    g_finish_path[1][1] += 2000;
+                    scene_curve_init(g_curve_pool, g_finish_path, 2, 60, 0, 0, &g_beam_texture, 4, -0.4f, 0.08f,
+                                     0x10808ca0, 0, 8);
+                    scene_ppp_start_part(&g_impact_part, 14, 0, g_scene_center.coordinates[1] + 100, 0, 0, 0, 0, 1, 1, 1);
                 }
             }
-            if (++D_01B0D1F6 >= 304)
-                D_01B0D1B4 = 21;
+            if (++g_beam_triangle_frame >= 304)
+                g_scene_state = DELTA_STEP_BURST;
         }
         break;
     }
 
-    case 21: {
-        int i, frame;
+    case DELTA_STEP_BURST: {
+        int i, burstFrame, frame;
         float scale;
-
-        const int delay = 0;
-
-        if (!D_01B0D1CC) {
-            D_01B0D1CC = 1;
-            op_oef2_tex_clut_cue_multi(EE_GET(void *, D_01B0C7F4), 30, 32, 256);
+        const int delay = 0 ? 30 : 0;
+        if (!g_burst_started) {
+            g_burst_started = 1;
+            op_oef2_tex_clut_cue_multi(EE_GET(struct Oef2Hdr *, g_stage_texture_oef2), 30, 32, 256);
             scene_curve_pool_init();
-            D_01B0D210.coordinates[1] = D_01B0D210.coordinates[0] = D_01B0D210.coordinates[2] = 0;
-            D_01B0D210.coordinates[3] = 1;
-            scene_camera_set_yaw_pos(D_01B0D210.coordinates, 0);
+            g_scene_center.coordinates[1] = g_scene_center.coordinates[0] = g_scene_center.coordinates[2] = 0;
+            g_scene_center.coordinates[3] = 1;
+            scene_camera_set_yaw_pos(g_scene_center.coordinates, 0);
+            if (0) {
+                SceneActor *a = g_target_actors;
 
-            do {} while (0);
-            { g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); _pppAllFreePObject(D_01B0CD00); ((u16 *)(D_01B0CD00))[15] = 0; };
-            { g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); _pppAllFreePObject(D_01B0CF00); ((u16 *)(D_01B0CF00))[15] = 0; };
-            { g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); _pppAllFreePObject(D_01B0CC80); ((u16 *)(D_01B0CC80))[15] = 0; };
+                float k = 0.5f;
 
-            scene_camera_start_script(D_01B01430);
-            scene_ppp_start_part(D_01B0CB80, 21, 0, D_01B0D210.coordinates[0], 0, 0, 0, 0, 0.5f, 0.5f, 0.5f);
+                for (i = 0; i < g_target_count; i++, a++)
+                    a->scale = a->baseScale * k;
+                scene_actors_apply_org_matrices(g_caster_actors, 3);
+                scene_actors_apply_org_matrices(g_target_actors, g_target_count);
+                scene_ppp_start_part(&g_map_hidden_part, 0, g_scene_center.coordinates[0], -410, g_scene_center.coordinates[2], 0, 5461, 0,
+                                   0.051f, 0.051f, 0.051f);
+            } else {
+                { g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); _pppAllFreePObject(&g_impact_part); (&g_impact_part)->slotIndex = 0; };
+                { g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); _pppAllFreePObject(&g_scene_center_part); (&g_scene_center_part)->slotIndex = 0; };
+                { g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); _pppAllFreePObject(&g_projectile_target_part); (&g_projectile_target_part)->slotIndex = 0; };
+            }
+            scene_camera_start_script(g_burst_camera_script);
+            scene_ppp_start_part(&g_world_origin_part, 21, 0, g_scene_center.coordinates[0], 0, 0, 0, 0, 0.5f, 0.5f, 0.5f);
             scene_targets_set_visible(1);
-            delta_attack_place_targets(D_01B0D510, D_01B0D260, D_01B0D210.coordinates, 0, 0, 10.0f);
+            delta_attack_place_targets(g_target_actors, g_target_count, g_scene_center.coordinates, 0, 0, 10.0f);
         }
         if (!g_pppUpdatePaused) {
-            if (!D_01B0D1F8) {
-
-                op_oef2_se_on(EE_GET(void *, D_01B0C7E0), 64, 256);
-
-                TkSetVibrateStream(7, 2, EE_GET(void *, D_01B0C7F0));
+            if (!g_burst_frame) {
+                if (!0)
+                    op_oef2_se_on(EE_GET(Oef2SoundCue *, g_burst_sound), 64, 256);
+                TkSetVibrateStream(7, 2, EE_GET(struct AtelRumbleBank *, g_vibrate_bank));
             }
-
-            if ((s16)*(u16 *)&D_01B0D1F8 == delay) {
-                sceVu0CopyVector(D_01B0BAC0[0], D_01B0D210.coordinates);
-                sceVu0CopyVector(D_01B0BAC0[1], D_01B0D210.coordinates);
-                D_01B0BAC0[0][1] -= 2000;
-                scene_curve_init(D_01B0F590, D_01B0BAC0, 2, 15, 0, 0, D_01BE9A20, 0x40808ca0, 5.6f, -0.4f, 0.08f, 0x02000000, 4);
+            if (0 && g_burst_frame == 5)
+                op_oef2_se_on(EE_GET(Oef2SoundCue *, g_burst_sound), 64, 256);
+            burstFrame = g_burst_frame;
+            if (burstFrame == delay) {
+                sceVu0CopyVector(g_burst_path[0], g_scene_center.coordinates);
+                sceVu0CopyVector(g_burst_path[1], g_scene_center.coordinates);
+                g_burst_path[0][1] -= 2000;
+                scene_curve_init(g_curve_pool, g_burst_path, 2, 15, 0, 0, &g_beam_texture, 5.6f, -0.4f, 0.08f,
+                                 0x40808ca0, 0x02000000, 4);
             }
-            frame = (s16)*(u16 *)&D_01B0D1F8;
+            frame = g_burst_frame;
             if (frame >= delay + 15 && frame < delay + 30) {
-                float *layer;
+                SceneCamera *camera;
                 {
 
                     u32 d = frame - delay - 15;
@@ -1084,192 +1235,189 @@ int delta_attack_formation_scene_update(void)
                         f = (s32)((d & 1) | (d >> 1));
                         f += f;
                     }
-                    scale = 1.0f;
-                    scale -= f / 15.0f;
+                    scale = 1.0f - f / 15.0f;
                 }
-                layer = scene_camera_get_slot(0);
+                camera = scene_camera_get_slot(0);
                 scale *= 5.0f;
-                effect_camera_shake_start(layer, 1, 1, scale, scale);
+                effect_camera_shake_start(camera, 1, 1, scale, scale);
             } else if (frame >= delay + 55) {
                 float fade = 1.0f - (frame / 150);
                 effect_camera_shake_start(scene_camera_get_slot(0), 1, 1, fade, fade);
                 if (FFXGetLang() != 1) {
-                    if (!D_01B0D202 && (s16)D_01B0D200 > 0) {
-                        D_01B0D202 = (int)(((frnd() - 1.0f) * 10.0f + 20.0f) / D_01B0D260);
-                        MsSetDamage(D_01B0BAE0,
-                                      D_01B0D510[(s16)D_01B0D200 % D_01B0D260].actorId, 0);
-                        D_01B0D200--;
+                    if (!g_burst_hit_delay_frames && g_burst_hits_left > 0) {
+                        g_burst_hit_delay_frames = (int)(((frnd() - 1.0f) * 10.0f + 20.0f) / g_target_count);
+                        MsSetDamage(g_effect_id,
+                                      g_target_actors[g_burst_hits_left % g_target_count].id, 0);
+                        g_burst_hits_left--;
                     }
-                    D_01B0D202--;
+                    g_burst_hit_delay_frames--;
                 }
             } else
                 effect_camera_shake_stop(scene_camera_get_slot(0));
-            if ((s16)D_01B0D1F8 == delay + 15) {
-                scene_ppp_start_part(D_01B0D080, 8, 0, D_01B0D210.coordinates[0], 0, 0, 0, 0, 2, 2, 2);
-                scene_ppp_start_part(D_01B0CD00, 23, 0, D_01B0D210.coordinates[0], 0, 0, 0, 0, 2, 2, 2);
-            } else if ((s16)D_01B0D1F8 == delay + 55)
-                scene_ppp_start_part(D_01B0CF00, 1, 0, D_01B0D210.coordinates[0], 0, 0, 0, 0, 2, 2, 2);
-            if ((s16)D_01B0D1F8 == delay + 61) {
-                { g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); _pppAllFreePObject(D_01B0CB80); ((u16 *)(D_01B0CB80))[15] = 0; };
+            if (g_burst_frame == delay + 15) {
+                scene_ppp_start_part(&g_after_ot3d_part, 8, 0, g_scene_center.coordinates[0], 0, 0, 0, 0, 2, 2, 2);
+                scene_ppp_start_part(&g_impact_part, 23, 0, g_scene_center.coordinates[0], 0, 0, 0, 0, 2, 2, 2);
+            } else if (g_burst_frame == delay + 55)
+                scene_ppp_start_part(&g_scene_center_part, 1, 0, g_scene_center.coordinates[0], 0, 0, 0, 0, 2, 2, 2);
+            if (g_burst_frame == delay + 61) {
+                { g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); _pppAllFreePObject(&g_world_origin_part); (&g_world_origin_part)->slotIndex = 0; };
                 scene_targets_set_visible(0);
             }
-            if ((s16)++D_01B0D1F8 >= delay + 205)
-                D_01B0D1B4 = 23;
+            if (++g_burst_frame >= delay + 205)
+                g_scene_state = DELTA_STEP_SPARKS;
         }
         break;
     }
 
-    case 23: {
+    case DELTA_STEP_SPARKS: {
         float scale[4];
         int i;
-        if (!D_01B0D1CE) {
+        if (!g_sparks_started) {
             float minX, maxX, minZ, maxZ;
-            Actor *a;
-            D_01B0D1CE = 1;
+            SceneActor *a;
+            g_sparks_started = 1;
             scene_curve_pool_init();
             scene_slot80_pool_clear();
             scene_actors_restore_shadows();
-            op_oef2_tex_clut_cue_multi(EE_GET(void *, D_01B0C7F4), 35, 36, 256);
-            minZ = 1e17f;
-            maxZ = -1e17f;
-            { g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); _pppAllFreePObject(D_01B0C900); ((u16 *)(D_01B0C900))[15] = 0; };
-            minX = minZ;
-            { g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); _pppAllFreePObject(D_01B0CB80); ((u16 *)(D_01B0CB80))[15] = 0; };
-            maxX = maxZ;
-            { g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); _pppAllFreePObject(D_01B0CD00); ((u16 *)(D_01B0CD00))[15] = 0; };
-            { g_PppCurrentHeapMgr = EE_PUT(D_01B0D100); _pppAllFreePObject(D_01B0CF00); ((u16 *)(D_01B0CF00))[15] = 0; };
+            op_oef2_tex_clut_cue_multi(EE_GET(struct Oef2Hdr *, g_stage_texture_oef2), 35, 36, 256);
+            minX = minZ = 1e17f;
+            maxX = maxZ = -1e17f;
+            { g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); _pppAllFreePObject(&g_map_hidden_part); (&g_map_hidden_part)->slotIndex = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); _pppAllFreePObject(&g_world_origin_part); (&g_world_origin_part)->slotIndex = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); _pppAllFreePObject(&g_impact_part); (&g_impact_part)->slotIndex = 0; };
+            { g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr); _pppAllFreePObject(&g_scene_center_part); (&g_scene_center_part)->slotIndex = 0; };
             yiRenderEnable(1);
             yiRenderEnable(4);
             yiRenderEnable(16);
-            yiSetBackColor(D_01B0D270);
-            D_01B0D210.coordinates[1] = D_01B0D210.coordinates[2] = D_01B0D210.coordinates[0] = 0;
-            scene_actors_bindeff_draw_on(D_01B0D510, D_01B0D260);
-            for (i = 0, a = D_01B0D510; i < D_01B0D260; i++, a++) {
-                if (a->original.coordinates[0] < minX)
-                    minX = a->original.coordinates[0];
-                if (a->original.coordinates[0] > maxX)
-                    maxX = a->original.coordinates[0];
-                if (a->original.coordinates[2] < minZ)
-                    minZ = a->original.coordinates[2];
-                if (a->original.coordinates[2] > maxZ)
-                    maxZ = a->original.coordinates[2];
-                a->transform.position = a->original.position;
-                MsGetChrScale(a->actorId, scale);
-                a->scaledRadius = Ch_GetDataScale(EE_GET(void *, a->model)) * scale[1] * 0.001f;
-                a->yaw = a->originalYaw;
+            yiSetBackColor(g_saved_back_color);
+            g_scene_center.coordinates[1] = g_scene_center.coordinates[2] = g_scene_center.coordinates[0] = 0;
+            scene_actors_bindeff_draw_on(g_target_actors, g_target_count);
+            for (i = 0, a = g_target_actors; i < g_target_count; i++, a++) {
+                if (a->battlePos.pos[0] < minX)
+                    minX = a->battlePos.pos[0];
+                if (a->battlePos.pos[0] > maxX)
+                    maxX = a->battlePos.pos[0];
+                if (a->battlePos.pos[2] < minZ)
+                    minZ = a->battlePos.pos[2];
+                if (a->battlePos.pos[2] > maxZ)
+                    maxZ = a->battlePos.pos[2];
+                a->position.quad = a->battlePos.quad;
+                MsGetChrScale(a->id, scale);
+                a->scale = Ch_GetDataScale(EE_GET(struct Chr *, a->handle)) * scale[1] * 0.001f;
+                a->yaw = a->battleYaw;
                 scene_actor_set_visible(a, 1);
-                Ch_SetOrgMatrix(EE_GET(void *, a->model), 0);
+                Ch_SetOrgMatrix(EE_GET(struct Chr *, a->handle), 0);
             }
-            D_01B0D210.coordinates[0] = (minX + maxX) * 0.5f;
-            D_01B0D210.coordinates[1] = MsGetChrGround(D_01B0D510[0].actorId);
-            D_01B0D210.coordinates[2] = (minZ + maxZ) * 0.5f;
-            D_01B0D210.coordinates[3] = 1;
-            scene_camera_set_yaw_pos(D_01B0D210.coordinates, D_01B0D510[0].yaw);
+            g_scene_center.coordinates[0] = (minX + maxX) * 0.5f;
+            g_scene_center.coordinates[1] = MsGetChrGround(g_target_actors[0].id);
+            g_scene_center.coordinates[2] = (minZ + maxZ) * 0.5f;
+            g_scene_center.coordinates[3] = 1;
+            scene_camera_set_yaw_pos(g_scene_center.coordinates, g_target_actors[0].yaw);
 
-            if (D_01B0D280) {
-                Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 4, 0); Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 5, 0); Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 6, 0); Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 7, 0);
-                Ch_SetOrgMatrix(EE_GET(void *, D_01B0D510[0].model), 0);
-                scene_camera_start_script(D_01B01478[1]);
-            } else if (D_01B0D284) {
-                Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 4, 0); Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 5, 0); Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 6, 0); Ch_ModelSetHide(EE_GET(void *, D_01B0D510[0].model), 7, 0);
-                Ch_SetOrgMatrix(EE_GET(void *, D_01B0D510[0].model), 0);
-                scene_camera_start_script(D_01B01478[2]);
-            } else if (D_01B0D28C) {
-                scene_actors_set_visible(D_01B0DB90, D_01B0D264, 1);
-                scene_camera_start_script(D_01B01478[3]);
-            } else if (D_01B0D290) {
-                scene_actors_set_visible(D_01B0DB90, D_01B0D264, 1);
-                scene_camera_start_script(D_01B01478[4]);
-            } else if (D_01B0D294)
-                scene_camera_start_script(D_01B01478[5]);
+            if (g_is_battle_565_0) {
+                Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 4, 0); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 5, 0); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 6, 0); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 7, 0);
+                Ch_SetOrgMatrix(EE_GET(struct Chr *, g_target_actors[0].handle), 0);
+                scene_camera_start_script(g_ending_camera_script_565_0);
+            } else if (g_is_battle_566_0) {
+                Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 4, 0); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 5, 0); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 6, 0); Ch_ModelSetHide(EE_GET(struct Chr *, g_target_actors[0].handle), 7, 0);
+                Ch_SetOrgMatrix(EE_GET(struct Chr *, g_target_actors[0].handle), 0);
+                scene_camera_start_script(g_ending_camera_script_566_0);
+            } else if (g_is_battle_583_0) {
+                scene_actors_set_visible(g_other_actors, g_other_actor_count, 1);
+                scene_camera_start_script(g_ending_camera_script_583_0);
+            } else if (g_is_battle_586_0) {
+                scene_actors_set_visible(g_other_actors, g_other_actor_count, 1);
+                scene_camera_start_script(g_ending_camera_script_586_0);
+            } else if (g_is_battle_395_70)
+                scene_camera_start_script(g_ending_camera_script_395_70);
             else
 
-                scene_camera_start_script(D_01B01478[0]);
+                scene_camera_start_script(g_ending_camera_script);
         }
         if (!g_pppUpdatePaused) {
-            if ((s16)D_01B0D1FA < 60) {
+            if (g_sparks_frame < 60) {
                 int n = 16;
                 while (n--) {
                     float r;
-                    Spark *s = scene_slot80_pool_alloc();
+                    SceneSlot80 *s = scene_slot80_pool_alloc();
                     if (!s)
                         break;
-                    s->update = EE_PUT(scene_sprite_step_motion);
-                    s->flags = s->age = 0;
-                    s->texture = EE_PUT(D_01BE9DA0);
-                    s->type = 1;
+                    s->cb = EE_PUT(scene_sprite_step_motion);
+                    s->frame = s->timer = 0;
+                    s->animation = EE_PUT(&g_spark_texture);
+                    s->inViewSpace = 1;
                     s->color = 0x20808080;
-                    s->size = 0.005f;
-                    s->growth = 0.001f;
-                    s->acceleration = -0.0002f;
-                    s->position[0] = (((frnd() - 1.0f) - (0.5)) * (8));
-                    s->position[1] = (((frnd() - 1.0f) - (0.5)) * (8));
+                    s->scale = 0.005f;
+                    s->scaleVel = 0.001f;
+                    s->scaleAcc = -0.0002f;
+                    s->pos[0] = (((frnd() - 1.0f) - (0.5)) * (8));
+                    s->pos[1] = (((frnd() - 1.0f) - (0.5)) * (8));
                     r = frnd() - 1.0f;
-                    s->position[2] = (r + 1.0f) * 10.0f;
-                    s->position[3] = 1;
-                    s->velocity[0] = (((frnd() - 1.0f) - (0.5)) * (0.1f));
-                    s->velocity[1] = (((frnd() - 1.0f) - (0.3)) * (0.02f));
-                    s->velocity[2] = (((frnd() - 1.0f) - (0.5)) * (0.1f));
-                    s->spin[0] = (((frnd() - 1.0f) - (0.5)) * (0.01f));
+                    s->pos[2] = (r + 1.0f) * 10.0f;
+                    s->pos[3] = 1;
+                    s->vel[0] = (((frnd() - 1.0f) - (0.5)) * (0.1f));
+                    s->vel[1] = (((frnd() - 1.0f) - (0.3)) * (0.02f));
+                    s->vel[2] = (((frnd() - 1.0f) - (0.5)) * (0.1f));
+                    s->acc[0] = (((frnd() - 1.0f) - (0.5)) * (0.01f));
                     r = frnd() - 1.0f;
-                    s->spin[1] = r * 0.002f;
-                    s->spin[2] = (((frnd() - 1.0f) - (0.5)) * (0.01f));
+                    s->acc[1] = r * 0.002f;
+                    s->acc[2] = (((frnd() - 1.0f) - (0.5)) * (0.01f));
                 }
             }
-            if (D_01B0D1FA == 30)
-                MsSetDamage(D_01B0BAE0, -5, 0);
-            if ((s16)++D_01B0D1FA >= 90)
-                D_01B0D1B4 = 24;
+            if (g_sparks_frame == 30)
+                MsSetDamage(g_effect_id, -5, 0);
+            if (++g_sparks_frame >= 90)
+                g_scene_state = DELTA_STEP_FINALE;
         }
         break;
     }
 
-    case 24: {
+    case DELTA_STEP_FINALE: {
         float offset[4], matrix[4][4], right[4], left[4], scale;
         int i;
-        Actor *actor;
-        if (!D_01B0D1D0) {
+        SceneActor *actor;
+        if (!g_finale_started) {
             int i;
-            Actor *p;
-            D_01B0D1D0 = 1;
+            SceneActor *p;
+            g_finale_started = 1;
             scene_targets_set_visible(0);
-            sceVu0CopyVector(D_01B0D210.coordinates, D_01B0D220);
-            for (i = 0, p = D_01B0D2A0; i < 3; i++, p++) {
-                p->yaw = D_01B0D2A0[0].yaw;
-                p->transform.position = D_01B0D210.position;
+            sceVu0CopyVector(g_scene_center.coordinates, g_initial_scene_center);
+            for (i = 0, p = g_caster_actors; i < 3; i++, p++) {
+                p->yaw = g_caster_actors[0].yaw;
+                p->position.quad = g_scene_center.position;
             }
             offset[0] = 9.5f;
             offset[1] = 0;
             offset[2] = 10.5f;
             offset[3] = 1;
-            pppGetRotMatrixY(matrix, 0x4000 - D_01B0D2A0[0].yaw);
+            pppGetRotMatrixY(matrix, 0x4000 - g_caster_actors[0].yaw);
             sceVu0ApplyMatrix(offset, matrix, offset);
-            D_01B0D2A0[1].transform.coordinates[0] += offset[0];
-            D_01B0D2A0[1].transform.coordinates[2] += offset[2];
-            scene_actor_set_visible(&D_01B0D2A0[1], 1);
-            scene_actor_set_motion(&D_01B0D2A0[1], 200);
-            scene_camera_set_yaw_pos(D_01B0D210.coordinates, D_01B0D2A0[0].yaw);
-            scene_camera_start_script(D_01B01690);
+            g_caster_actors[1].position.pos[0] += offset[0];
+            g_caster_actors[1].position.pos[2] += offset[2];
+            scene_actor_set_visible(&g_caster_actors[1], 1);
+            scene_actor_set_motion(&g_caster_actors[1], 200);
+            scene_camera_set_yaw_pos(g_scene_center.coordinates, g_caster_actors[0].yaw);
+            scene_camera_start_script(g_finale_camera_script);
         }
         if (!g_pppUpdatePaused) {
-            if (D_01B0D1FC == 0) {
-                op_oef2_se_on(EE_GET(void *, D_01B0C7E4), 64, 256);
-                TkSetVibrateStream(7, 3, EE_GET(void *, D_01B0C7F0));
+            if (g_finale_frame == 0) {
+                op_oef2_se_on(EE_GET(Oef2SoundCue *, g_finale_sound), 64, 256);
+                TkSetVibrateStream(7, 3, EE_GET(struct AtelRumbleBank *, g_vibrate_bank));
             }
-            actor = D_01B0D2A0;
+            actor = g_caster_actors;
             for (i = 0; i < 3; i++, actor++) {
                 switch (i) {
                 case 0:
-                    if (D_01B0D1FC == 40) {
+                    if (g_finale_frame == 40) {
                         scene_actor_set_visible(actor, 1);
                         scene_actor_set_motion(actor, 200);
                     }
                     if (actor->motion == 200) {
                         if (actor->frame == 17) {
-                            scene_ppp_start_part(D_01B0CF80, 11, actor->transform.coordinates[0],
-                                               actor->transform.coordinates[1] - 0.1f,
-                                               actor->transform.coordinates[2], 0, 0, 0, 0.17f, 0.17f, 0.17f);
-                            D_01B0D1FE = 0;
+                            scene_ppp_start_part(&g_finale_party0_part, 11, actor->position.pos[0],
+                                               actor->position.pos[1] - 0.1f,
+                                               actor->position.pos[2], 0, 0, 0, 0.17f, 0.17f, 0.17f);
+                            g_finale_shake_frame = 0;
                         } else if (actor->frame == actor->endFrame)
                             scene_actor_set_motion(actor, 201);
                     }
@@ -1281,18 +1429,18 @@ int delta_attack_formation_scene_update(void)
                     }
                     break;
                 case 2:
-                    if (D_01B0D1FC == 40) {
+                    if (g_finale_frame == 40) {
                         scene_actor_set_visible(actor, 1);
                         scene_actor_set_motion(actor, 200);
                     }
                     if (actor->motion == 200) {
                         if (actor->frame == 84) {
-                            Ch_ElemGetPos(EE_GET(void *, actor->model), 28, 0, right);
-                            Ch_ElemGetPos(EE_GET(void *, actor->model), 17, 0, left);
+                            Ch_ElemGetPos(EE_GET(struct Chr *, actor->handle), 28, 0, right);
+                            Ch_ElemGetPos(EE_GET(struct Chr *, actor->handle), 17, 0, left);
                             right[0] = (right[0] + left[0]) * 0.5f;
                             right[1] = (right[1] + left[1]) * 0.5f;
                             right[2] = (right[2] + left[2]) * 0.5f;
-                            scene_ppp_start_part(D_01B0D000, 19, right[0], right[1], right[2], 0, 0, 0,
+                            scene_ppp_start_part(&g_finale_party2_part, 19, right[0], right[1], right[2], 0, 0, 0,
                                                0.1f, 0.1f, 0.1f);
                         } else if (actor->frame == actor->endFrame)
                             scene_actor_set_motion(actor, 201);
@@ -1300,46 +1448,198 @@ int delta_attack_formation_scene_update(void)
                     break;
                 }
             }
-            if ((s16)D_01B0D1FE < 15) {
-                scale = 1.0f - (s16)D_01B0D1FE / 15.0f;
+            if (g_finale_shake_frame < 15) {
+                scale = 1.0f - g_finale_shake_frame / 15.0f;
                 effect_camera_shake_start(scene_camera_get_slot(0), 1, 1, scale, scale);
-                D_01B0D1FE++;
+                g_finale_shake_frame++;
             } else
                 effect_camera_shake_stop(scene_camera_get_slot(0));
-            if ((s16)++D_01B0D1FC >= 160)
-                D_01B0D1B4 = 100;
+            if (++g_finale_frame >= 160)
+                g_scene_state = DELTA_STEP_END;
         }
         break;
     }
-    case 100:
-        op_func_after_ot3d_free(D_01B0D26C);
+    case DELTA_STEP_END:
+        op_func_after_ot3d_free(g_after_ot3d_handle);
         yiRenderEnable(1);
         yiRenderEnable(4);
         yiRenderEnable(16);
-        yiSetBackColor(D_01B0D270);
-        scene_actors_restore_battle_pos(D_01B0D2A0, 3);
-        scene_actors_restore_battle_pos(D_01B0D510, D_01B0D260);
-        scene_actor_set_draw_situation(D_01B0D2A0, 0);
+        yiSetBackColor(g_saved_back_color);
+        scene_actors_restore_battle_pos(g_caster_actors, 3);
+        scene_actors_restore_battle_pos(g_target_actors, g_target_count);
+        scene_actor_set_draw_situation(g_caster_actors, 0);
         scene_targets_set_draw_situation(0);
-        MsEffectTerminate(D_01B0BAE0);
+        MsEffectTerminate(g_effect_id);
         break;
     }
     if (!g_pppUpdatePaused) {
-        Actor *a;
+        SceneActor *a;
         scene_curve_pool_tick();
-        for (i = 0, a = D_01B0D2A0; i < 3; i++, a++)
+        for (i = 0, a = g_caster_actors; i < 3; i++, a++)
             a->frame++;
         {
-            Actor *t;
+            SceneActor *t;
             int n;
-            for (n = 0, t = D_01B0D510; n < D_01B0D260; n++, t++)
+            for (n = 0, t = g_target_actors; n < g_target_count; n++, t++)
                 t->frame++;
         }
         scene_camera_seq_step();
     }
-    scene_actors_build_matrices(D_01B0D2A0, 3);
-    scene_actors_build_matrices(D_01B0D510, D_01B0D260);
-    if (D_01B1DBA0)
+    scene_actors_build_matrices(g_caster_actors, 3);
+    scene_actors_build_matrices(g_target_actors, g_target_count);
+    if (EE_GET(CameraKeyframe *, g_camera_keyframe))
         scene_camera_update_all();
+    return 0;
+}
+
+extern int g_particles_ready;
+
+extern u32 g_motion_ready;
+
+extern int g_scene_state, g_pppUpdatePaused;
+
+extern Slot80 g_opening_part;
+
+extern Slot80 g_opening_ground_part;
+
+extern Slot80 g_map_hidden_part;
+
+extern Slot80 g_party_parts[3];
+
+extern Slot80 g_gather_shrink_part;
+
+extern Slot80 g_world_origin_part;
+
+extern Slot80 g_projectile_part;
+
+extern Slot80 g_projectile_target_part;
+
+extern Slot80 g_impact_part;
+
+extern Slot80 g_curve_endpoint_parts[3];
+
+extern Slot80 g_scene_center_part;
+
+extern Slot80 g_finale_party0_part;
+
+extern Slot80 g_finale_party2_part;
+
+extern HeapMgr g_particle_heap_mgr;
+
+extern int g_draw_scene_state;
+
+extern int g_draw_frame_count;
+
+extern s16 g_opening_frame;
+
+extern s16 g_gather_frame;
+
+extern s16 g_beam_triangle_frame;
+
+extern s16 g_burst_frame;
+
+extern s16 g_sparks_frame;
+
+extern EePtr g_saved_ppp_packet_ptr;
+
+extern u8 g_ppp_packet_mem[]; extern EePtr g_pppPacketPtr;
+
+extern float g_pppCameraMatrix[4][4];
+
+extern float g_pppScreenMatrix[4][4];
+
+void MsCopyScreenMatrix(void *);
+
+void MsCopyCameraMatrix(void *);
+
+void op_zbuf_fill(int);
+
+void scene_draw_formation_ground_model(void);
+
+void scene_ppp_step_part(Slot80 *);
+
+void Ch_DrawMainSituation(int);
+
+void scene_screen_fade_in_draw(int, int, int, u8, u8, u8);
+
+void scene_screen_flash_draw(int, int, int, int, u8, u8, u8, int);
+
+void scene_sprite_pool_draw(void);
+
+int delta_attack_formation_draw(void)
+{
+    if (g_motion_ready == 0) {
+        return 0;
+    }
+    if (g_particles_ready == 0) {
+        return 0;
+    }
+    MsCopyScreenMatrix(g_pppScreenMatrix);
+    MsCopyCameraMatrix(g_pppCameraMatrix);
+    SelectParticleHeap(&g_particle_heap_mgr);
+    if (g_opening_ground_part.slotIndex != 0) {
+        op_zbuf_fill(0);
+        scene_draw_formation_ground_model();
+    }
+    g_pppPacketPtr = EE_PUT(g_ppp_packet_mem);
+    scene_ppp_step_part(&g_opening_part);
+    scene_ppp_step_part(&g_opening_ground_part);
+    scene_ppp_step_part(&g_map_hidden_part);
+    scene_ppp_step_part(&g_party_parts[0]);
+    scene_ppp_step_part(&g_party_parts[1]);
+    scene_ppp_step_part(&g_party_parts[2]);
+    scene_ppp_step_part(&g_gather_shrink_part);
+    scene_ppp_step_part(&g_world_origin_part);
+    scene_ppp_step_part(&g_projectile_part);
+    scene_ppp_step_part(&g_projectile_target_part);
+    scene_ppp_step_part(&g_impact_part);
+    scene_ppp_step_part(&g_curve_endpoint_parts[0]);
+    scene_ppp_step_part(&g_curve_endpoint_parts[1]);
+    scene_ppp_step_part(&g_curve_endpoint_parts[2]);
+    scene_ppp_step_part(&g_scene_center_part);
+    scene_ppp_step_part(&g_finale_party0_part);
+    scene_ppp_step_part(&g_finale_party2_part);
+    if (g_opening_ground_part.slotIndex != 0) {
+        Ch_DrawMainSituation(1);
+    }
+    switch (g_draw_scene_state) {
+
+    case DELTA_STEP_OPENING_WAIT:
+        if ((g_opening_ground_part.currentTime >> 12) >= (g_opening_ground_part.duration >> 12) - 65) {
+            scene_screen_fade_in_draw(g_opening_ground_part.currentTime >> 12,
+                                      (g_opening_ground_part.duration >> 12) - 65, 20, 0, 0, 0);
+        }
+        break;
+    case DELTA_STEP_GATHER:
+        if (g_gather_frame < 40) {
+            scene_screen_fade_in_draw(40 - g_gather_frame, 0, 40, 0, 0, 0);
+        }
+        break;
+    case DELTA_STEP_BEAM_TRIANGLE:
+        scene_screen_flash_draw(g_beam_triangle_frame, 20, 4, 15, 64, 64, 64, 72);
+        scene_screen_flash_draw(g_beam_triangle_frame, 274, 4, 15, 64, 64, 64, 72);
+        break;
+    case DELTA_STEP_BURST:
+
+        scene_screen_flash_draw(g_burst_frame, 55 + 0, 4, 15, 255, 255, 255, 68);
+        if (g_burst_frame > 145 + 0) {
+            int frame = g_burst_frame - (145 + 0);
+            if (frame <= 60) {
+                scene_screen_fade_in_draw(frame, 0, 60, 255, 255, 255);
+            }
+        }
+        break;
+    case DELTA_STEP_SPARKS:
+        if (g_sparks_frame < 30) {
+            scene_screen_fade_in_draw(30 - g_sparks_frame, 0, 30, 255, 255, 255);
+        }
+        break;
+    }
+    scene_sprite_pool_draw();
+    if (g_pppUpdatePaused == 0) {
+        g_draw_scene_state = g_scene_state;
+        g_draw_frame_count++;
+    }
+    g_saved_ppp_packet_ptr = g_pppPacketPtr;
     return 0;
 }

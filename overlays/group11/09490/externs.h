@@ -1,10 +1,11 @@
 #ifndef OVL_09490_EXTERNS_H
 #define OVL_09490_EXTERNS_H
+#include "p8_motion.h"
 
 /* Shared extern declarations for overlay container 09490. */
-extern unsigned char D_01B0B378[];
-extern int D_01B10478;
-extern int D_01B1047C;
-extern void effect_tex_clut_cue_range(void *, int, int);
+extern P8Motion g_caster_motion_seq;
+extern int g_animated_particle_pool_size;
+extern int g_active_particle_count;
+extern void effect_tex_clut_cue_range(void *, u16, u16);
 
 #endif /* OVL_09490_EXTERNS_H */

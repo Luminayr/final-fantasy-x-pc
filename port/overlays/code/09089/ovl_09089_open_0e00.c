@@ -7,42 +7,52 @@ void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-extern EePtr D_01B005F4;
+static inline void SetPartPosition(Slot80 *slot, float x, float y, float z)
+{
+    slot->pose.position.x = x;
+    slot->pose.position.y = y;
+    slot->pose.position.z = z;
+    slot->pose.position.w = 1.0f;
+}
 
-extern HeapMgr D_01B005F8;
+static inline void SetPartAngles(Slot80 *slot, int x, int y, int z)
+{
+    slot->pose.angles[0] = x;
+    slot->pose.angles[1] = y;
+    slot->pose.angles[2] = z;
+    slot->pose.angles[3] = 1;
+}
 
-extern Slot80 D_01B007B0[];
+static inline void SetPartScale(Slot80 *slot, float scale)
+{
+    slot->pose.scale[2] = slot->pose.scale[1] = slot->pose.scale[0] = scale;
+    slot->pose.scale[3] = 1.0f;
+}
 
-extern int D_01B008B0;
+extern EePtr g_particle_cfg;
 
-extern char D_01B02B60[];
+extern HeapMgr g_particle_heap_mgr;
 
-extern void func_01B020A0(const char *, int);
+extern Slot80 g_hamon2_parts[];
+
+extern int g_effect_frame;
+
+extern char g_msg_s1_hamon2_init[];
+
+extern int effect_debug_log(char *, ...);
 
 int spring_hamon2_init(Slot80 *o)
 {
     EE_ARGUMENT(o);
-    func_01B020A0(D_01B02B60, D_01B008B0);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B005F8);
-    _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B005F4)->parts)))[13]))), 1);
-    o->pose.position.x = 0.0f;
-    o->pose.position.y = 0.0f;
-    o->pose.position.z = 0.0f;
-    o->pose.position.w = 1.0f;
-    o->pose.angles[0] = 0;
-    o->pose.angles[1] = 0;
-    o->pose.angles[2] = 0;
-    o->pose.angles[3] = 1;
-    if (o - D_01B007B0 == 0) {
-        o->pose.scale[0] = 0.0762439966f;
-        o->pose.scale[1] = 0.0762439966f;
-        o->pose.scale[2] = 0.0762439966f;
-        o->pose.scale[3] = 1.0f;
+    effect_debug_log(g_msg_s1_hamon2_init, g_effect_frame);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, g_particle_cfg)->parts)))[13]))), 1);
+    SetPartPosition(o, 0.0f, 0.0f, 0.0f);
+    SetPartAngles(o, 0, 0, 0);
+    if (o - g_hamon2_parts == 0) {
+        SetPartScale(o, 0.0762439966f);
     } else {
-        o->pose.scale[0] = 0.0609951988f;
-        o->pose.scale[1] = 0.0609951988f;
-        o->pose.scale[2] = 0.0609951988f;
-        o->pose.scale[3] = 1.0f;
+        SetPartScale(o, 0.0609951988f);
     }
     return 1;
 }

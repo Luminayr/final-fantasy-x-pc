@@ -3,6 +3,10 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 
+typedef struct EffectVec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EffectVec;
+
 typedef union {
     u32 packed;
     u8 rgba[4];
@@ -48,63 +52,215 @@ struct P8Task {
     u8 group;
 };
 
+typedef union P8Vec {
+    u_long128 q;
+    float f[4];
+    struct {
+        float x, y, z, w;
+    } v;
+} P8Vec;
+
+typedef struct P8PObj P8PObj;
+
+typedef void (*P8PObjFn)(P8PObj *);
+
+struct P8PObj {
+    u8 pad00[0x1E];
+    u16 enabled;
+    u8 pad20[0x20];
+    P8Vec position;
+    int rotation[4];
+    P8Vec scale;
+    s16 channels[4];
+    u8 pad78[8];
+    union {
+        P8Vec mtx[4];
+        float matrix[4][4];
+    } basis;
+    P8Vec rot;
+    P8Vec trans;
+    P8Vec offset;
+    P8Vec color;
+    EePtr on_frame;
+    EePtr on_tick;
+    EePtr slotCallbacks;
+    EePtr partCallbacks;
+    EePtr attachment;
+    int delay;
+    int frame;
+    int trigger;
+    union {
+        int chr;
+        int countdown;
+        int index;
+    } param;
+    u16 flags;
+    u8 mode;
+};
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct BlurTrack BlurTrack;
+
+typedef void (*BlurFinish)(BlurTrack *);
+
+struct BlurTrack {
+    EePtr onFinish;
+    int start, end;
+    int delay;
+    int remaining, duration;
+    u16 flags;
+};
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
+
+typedef struct {
+    u8 pad00[0x60];
+    float scale[4];
+    s16 channels[4];
+    u8 pad78[0x48];
+    float rotation[4];
+    float position[4];
+    float offset[4];
+    float color[4];
+    EePtr on_frame;
+    EePtr on_tick;
+    EePtr slotCallbacks;
+    EePtr partCallbacks;
+    EePtr attachment;
+    int delay, frame, trigger;
+    int target;
+    u16 flags;
+    u8 mode;
+} __attribute__((aligned(16))) FadeActor;
+
+typedef struct {
+    ShapePlayer animation;
+    EffectVec position[32];
+    ShapeColor startColor, endColor;
+    float startScale, endScale;
+    float spacing;
+    int head;
+    int steps;
+} AnimatedTrail;
+
+typedef struct ScreenProjection ScreenProjection;
+
+struct ScreenProjection {
+    u8 pad00[0xE0];
+    float offset[4];
+    u8 rgba[4];
+    EePtr project;
+    float params[3];
+    u8 pad104[0xC];
+    int w110;
+    int screenX, screenY;
+    int actor;
+    int target;
+    s16 mode;
+    u8 pad126[0x1A];
+};
+
+typedef struct {
+    float pos[4], angles[4], velocity[4], acceleration[4], angularVelocity[4], angularAccel[4];
+    float lightAngles[4], lightStep[4], scale[4];
+    float uv[2], uvStep[2];
+    s32 fadeDuration, fadeLeft, hold, delay, scaleDuration, scaleLeft, color1, color2, material, drawFlags;
+    u8 pad[8];
+} DiamondDustShard;
+
+typedef struct {
+    FadeActor particles[8];
+    float casterMtx[4][4];
+    float casterRot[4];
+    float casterPos[4];
+    float casterStartPos[4];
+    float focusPos[4];
+    DiamondDustShard shards[100];
+    ColorTrack freezeFlash;
+    ColorTrack shatterFlash;
+    BlurTrack handChargeBlur;
+    BlurTrack shatterBlur;
+    u8 pad5CB8[0x68];
+    P8Fade darkenFade;
+    P8Fade restoreFade;
+    u8 pad5DA0[0x20];
+    ScreenProjection zoomBlurs[2];
+    AnimatedTrail handTrail;
+    EePtr shardsTask;
+    EePtr shivaMdcTask;
+    float casterYaw;
+    s32 targetMotionSpeeds[8];
+    s32 handTrailFramesLeft;
+    s32 trailParticleFramesLeft;
+    s32 shardsDamageCountdown;
+    s32 shivaMdcFadeFramesLeft;
+    s32 iceBlockParticle;
+    s32 done;
+} DiamondDustScene;
+
+extern void diamond_dust_get_hand_pos(void *);
+
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
 extern void sceVu0UnitMatrix(void *);
 
 extern float op_random(float);
 
-typedef struct Sub6040 {
-    u8 pad00[0x210];
-    u8 b210, b211, b212, b213;
-    u8 pad214[0x08];
-    s32 w21C;
-    float f220;
-    u8 pad224[0x04];
-    s32 w228;
-} Sub6040;
+struct ShapeAnimation;
 
-typedef struct Global3008 {
-    u8 pad00[0x6040];
-    Sub6040 sub6040;
-    u8 pad626C[0x30];
-    s32 w629C;
-    s32 w62A0;
-} Global3008;
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern EePtr D_01B0BD58;
+void effect_task_enqueue(P8Task *);
 
-extern u8 D_01B0BC30[];
+void effect_task_free(P8Task *);
 
-extern void effect_task_free(void *);
+EePtr *particle_mgr_get_shape_anim(void *, int);
 
-extern void diamond_dust_get_hand_pos(float *);
+void shape_player_init(void *, void *);
 
-extern void animated_trail_draw(void *, float (*)[4], float *);
+void *animated_particle_pool_alloc(void);
 
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
+void animated_trail_init(void *, void *, void *);
 
-extern EePtr *particle_mgr_get_shape_anim(void *, s32);
+void animated_trail_draw(void *, void *, void *);
 
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
+extern EePtr g_scene_work;
 
-extern void animated_trail_init(void *, void *, float *);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
+extern u8 g_particle_mgr[];
 
 void diamond_dust_hand_trail_task(P8Task *task)
 {
     EE_ARGUMENT(task);
     float mtx[4][4];
     float pos[4];
-    Global3008 *g = EE_GET(Global3008 *, D_01B0BD58);
+    DiamondDustScene *g = EE_GET(DiamondDustScene *, g_scene_work);
 
-    if (g->w629C > 0) {
-        g->w629C--;
+    if (g->handTrailFramesLeft > 0) {
+        g->handTrailFramesLeft--;
     }
-    if (g->w629C <= 0) {
-        if (g->sub6040.w228 >= 2) {
-            g->sub6040.w228 -= 2;
+    if (g->handTrailFramesLeft <= 0) {
+        if (g->handTrail.steps >= 2) {
+            g->handTrail.steps -= 2;
         } else {
             effect_task_free(task);
             return;
@@ -116,15 +272,15 @@ void diamond_dust_hand_trail_task(P8Task *task)
     mtx[1][1] = 0.03f;
     mtx[0][0] = 0.03f;
     diamond_dust_get_hand_pos(pos);
-    animated_trail_draw(&g->sub6040, mtx, pos);
+    animated_trail_draw(&g->handTrail, mtx, pos);
 
-    if (g->w62A0 > 0) {
+    if (g->trailParticleFramesLeft > 0) {
         AnimatedParticleSlot *p;
-        g->w62A0--;
+        g->trailParticleFramesLeft--;
         p = animated_particle_pool_alloc();
         if (p != 0) {
-            shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(D_01B0BC30, 1)));
-            { vu0m_copy(p->pos, pos); };
+            shape_player_init(&p->animation, EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(g_particle_mgr, 1)));
+            copy_vec(p->pos, pos);
             p->pos[0] += op_random(1.0f);
             p->pos[1] += op_random(1.0f);
             p->pos[2] += op_random(1.0f);
@@ -146,21 +302,21 @@ void diamond_dust_hand_trail_task(P8Task *task)
 void diamond_dust_hand_trail_start(void)
 {
     float pos[4];
-    Global3008 *g = EE_GET(Global3008 *, D_01B0BD58);
-    Sub6040 *s0 = &g->sub6040;
+    DiamondDustScene *g = EE_GET(DiamondDustScene *, g_scene_work);
+    AnimatedTrail *s0 = &g->handTrail;
     ShapeAnimation *tex;
 
-    tex = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(D_01B0BC30, 2));
+    tex = EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(g_particle_mgr, 2));
     diamond_dust_get_hand_pos(pos);
     animated_trail_init(s0, tex, pos);
-    s0->b213 = 64;
-    s0->b212 = 64;
-    s0->b211 = 64;
-    s0->b210 = 64;
-    s0->w228 = 160;
-    s0->w21C = 0;
-    g->w629C = 500;
-    g->w62A0 = 544;
-    s0->f220 = 0.15f;
+    s0->startColor.rgba[3] = 64;
+    s0->startColor.rgba[2] = 64;
+    s0->startColor.rgba[1] = 64;
+    s0->startColor.rgba[0] = 64;
+    s0->steps = 160;
+    s0->endScale = 0.0f;
+    g->handTrailFramesLeft = 500;
+    g->trailParticleFramesLeft = 544;
+    s0->spacing = 0.15f;
     effect_task_enqueue(effect_task_alloc(diamond_dust_hand_trail_task));
 }

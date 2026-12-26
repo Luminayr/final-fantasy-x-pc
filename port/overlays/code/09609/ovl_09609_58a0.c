@@ -43,10 +43,19 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
 
 typedef struct EffectVec {
     float x, y, z, w;
@@ -76,14 +85,17 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
+typedef struct TrailFlight {
     P8PObj moving, impact;
-    float start[4], end[4];
+    float start[4];
+    float end[4];
     float angles[4];
-    u8 pad290[0x30];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
     int remaining, duration;
-    int target, unk51C;
+    int target, index;
 } TrailFlight;
 
 typedef struct {
@@ -102,70 +114,49 @@ typedef struct {
 } TrailVolley;
 
 typedef struct {
-    P8PObj moving, impact;
-    EffectVec position;
-    union {
-        EffectVec destination;
-        EffectVec rebound;
-    } motion;
-    EffectVec angles, angularVelocity, velocity, direction;
-    u8 pad2C0[0x250];
-    int remaining, duration, target, unk51C;
-} BounceFlight;
-
-typedef struct {
-    BounceFlight items[16];
-    int delay, next, mode, count, completed, finished, unk5218;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
 } BounceGroup;
 
 typedef struct {
-    u8 pad00[0x80];
-    ShapeColor startColor, endColor;
-    int delay, remaining, duration, hold;
-    u8 drawArgs[2];
-    u8 pad9A[0x86];
-} TrailFlash;
+    TrailFlight items[4];
+    int count, completed, finished;
+} TrailBurst;
 
 typedef struct {
     s32 scriptIndex, count;
     u8 targets[32];
 } FlightSlot;
 
-typedef struct {
-    BounceFlight items[4];
-    int count, completed, finished;
-} FinalVolley;
+void effect_caster_weapon_hide(void);
 
 typedef struct {
     P8PObj objects[40];
     P8Vec origin;
-    TrailFlash flash;
+    ColorTrack flash;
+    u8 pad3030[0x80];
     TrailGroup group;
     TrailVolley volley;
     BounceGroup bounce;
-    FinalVolley burst;
+    TrailBurst burst;
     float yaw;
     FlightSlot slots[4];
     EePtr current;
     s32 count, next, state, done;
-} FlightScene;
+} ReelsScene;
 
-extern EePtr D_01B0DF78;
-
-extern void effect_caster_weapon_hide(void);
+extern EePtr g_scene;
 
 void reels_attack_volley_init_selected(void)
 {
-    FlightScene *work = EE_GET(FlightScene *, D_01B0DF78);
-    BounceGroup *blk = &work->bounce;
-    s32 cnt;
+    ReelsScene *scene = EE_GET(ReelsScene *, g_scene);
+    BounceGroup *group = &scene->bounce;
 
-    if (blk->mode == 1) {
+    if (group->mode == 1) {
         effect_caster_weapon_hide();
     }
-    blk->delay = 0;
-    blk->next = 0;
-    cnt = EE_GET(FlightSlot *, work->current)->count;
-    blk->completed = 0;
-    blk->count = cnt;
+    group->delay = 0;
+    group->next = 0;
+    group->count = EE_GET(FlightSlot *, scene->current)->count;
+    group->completed = 0;
 }

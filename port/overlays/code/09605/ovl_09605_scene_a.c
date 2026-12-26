@@ -2,6 +2,7 @@
 #include "ffx/particle_step.h"
 #include "ffx/oef2.h"
 #include "ffx/types.h"
+#include "ffx/script_slot.h"
 
 typedef struct {
     int start;
@@ -25,6 +26,8 @@ typedef struct {
     EePtr entries;
 } TtRing;
 
+void timed_effect_ring_init(TtRing *, TtEnt *, int);
+
 static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
 {
     heap->res = EE_PUT(((struct T6_LtRes *)ffxHostAddress((unsigned int)(config->res))));
@@ -34,35 +37,72 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
 
 extern EePtr g_PppCurrentHeapMgr;
 
+static inline void SelectParticleHeap(HeapMgr *heap)
+{
+    EePtr *active = &g_PppCurrentHeapMgr;
+    *active = EE_PUT(heap);
+}
+
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
 void _pppAllFreePObject(Slot80 *);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 int _pppRunPart(Slot80 *, int);
+
+static inline Slot80 *StartParticlePart(Slot80 *slot, HeapMgr *heap, HeapCfg *config, int part)
+{
+    u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(config->parts)));
+
+    SelectParticleHeap(heap);
+    _pppStartPart(slot, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[part]))), 1);
+    return slot;
+}
 
 void pppSetMatrix(Slot80 *);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
-
 struct Oef2Hdr;
+
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void op_oef2_set2(void *);
 
 extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
-extern int op_oef2_tex_clut_cue_multi(void *, unsigned short, unsigned short, int);
+extern int op_oef2_tex_clut_cue_multi(struct Oef2Hdr *, unsigned short, unsigned short, int);
 
 extern void op_oef2_set2(void *);
+
+static inline void SetPartPosition(Slot80 *slot, float x, float y, float z)
+{
+    slot->pose.position.x = x;
+    slot->pose.position.y = y;
+    slot->pose.position.z = z;
+    slot->pose.position.w = 1.0f;
+}
+
+static inline void SetPartAngles(Slot80 *slot, int x, int y, int z)
+{
+    slot->pose.angles[0] = x;
+    slot->pose.angles[1] = y;
+    slot->pose.angles[2] = z;
+    slot->pose.angles[3] = 1;
+}
+
+static inline void SetPartScale(Slot80 *slot, float scale)
+{
+    slot->pose.scale[2] = slot->pose.scale[1] = slot->pose.scale[0] = scale;
+    slot->pose.scale[3] = 1.0f;
+}
 
 extern unsigned char g_pppWorldMatrix[];
 
@@ -74,110 +114,97 @@ extern unsigned char g_pppScreenMatrix[];
 
 extern unsigned char g_pppWorldScreenMatrix[];
 
-extern T6_PrOps D_01B00040[];
+int effect_debug_log(char *, ...);
 
-extern TtEnt D_01B00450[];
+extern PppPropOps g_particle_prop_ops[];
 
-extern float D_01B00468[4];
+extern TtEnt g_effect_timeline[];
 
-extern EePtr D_01B00484;
+extern float g_flash_color[4];
 
-extern EePtr D_01B00488;
+extern EePtr g_particle_heap_buf;
 
-extern int D_01B0048C;
+extern EePtr g_ppp_packet_buf;
 
-extern EePtr D_01B00490;
+extern int g_effect_id;
 
-extern EePtr D_01B00494;
+extern EePtr g_effect_oef2;
 
-extern HeapMgr D_01B00498;
+extern EePtr g_particle_cfg;
 
-extern int D_01B005D4;
+extern HeapMgr g_particle_heap_mgr;
 
-extern TtRing D_01B005D8;
+extern int g_effect_frame;
 
-extern char D_01B01400[];
+extern TtRing g_tt_scene;
 
-extern char D_01B01418[];
+extern char g_msg_s1_flash_init[];
 
-extern char D_01B01420[];
+extern char g_msg_col[];
 
-extern char D_01B01438[];
+extern char g_msg_s1_flash_close[];
 
-extern u8 D_01B014C0[];
+extern char g_msg_op_effect_init[];
 
-extern u8 D_01B0E610[];
+extern struct Oef2Hdr g_effect_oef2_data;
 
-int func_01B01078(char *, ...);
+extern u8 g_work_mem[];
 
-void timed_effect_ring_init(TtRing *, TtEnt *, int);
-
-void luca_harbor_flash_init(Slot80 *p)
+void luca_harbor_flash_init(Slot80 *part)
 {
-    EE_ARGUMENT(p);
-    func_01B01078(D_01B01400, D_01B005D4);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B00498);
-    _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00494)->parts)))[0]))), 1);
-    p->pose.position.x = -1561.0f;
-    p->pose.position.y = -4210.1997f;
-    p->pose.position.z = -171.0f;
-    p->pose.position.w = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    p->pose.scale[0] = 4.949391f;
-    p->pose.scale[1] = 4.949391f;
-    p->pose.scale[2] = 4.949391f;
-    p->pose.scale[3] = 1.0f;
-    func_01B01078(D_01B01418, p->scale[0]);
-    func_01B01078(D_01B01418, p->scale[1]);
-    func_01B01078(D_01B01418, p->scale[2]);
-    func_01B01078(D_01B01418, p->scale[3]);
+    EE_ARGUMENT(part);
+    effect_debug_log(g_msg_s1_flash_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, EE_GET(HeapCfg *, g_particle_cfg), 0);
+    SetPartPosition(part, -1561.0f, -4210.1997f, -171.0f);
+    SetPartAngles(part, 0, 0, 0);
+    SetPartScale(part, 4.949391f);
+    effect_debug_log(g_msg_col, part->scale[0]);
+    effect_debug_log(g_msg_col, part->scale[1]);
+    effect_debug_log(g_msg_col, part->scale[2]);
+    effect_debug_log(g_msg_col, part->scale[3]);
 }
 
-int luca_harbor_flash_update(Slot80 *p)
+int luca_harbor_flash_update(Slot80 *part)
 {
-    EE_ARGUMENT(p);
-    p->scale[0] = (int)D_01B00468[0];
-    p->scale[1] = (int)D_01B00468[1];
-    p->scale[2] = (int)D_01B00468[2];
-    p->scale[3] = (int)D_01B00468[3];
-    pppSetMatrix(p);
+    EE_ARGUMENT(part);
+    part->scale[0] = (int)g_flash_color[0];
+    part->scale[1] = (int)g_flash_color[1];
+    part->scale[2] = (int)g_flash_color[2];
+    part->scale[3] = (int)g_flash_color[3];
+    pppSetMatrix(part);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B00498);
-    if (_pppRunPart(p, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = EE_PUT(&D_01B00498);
-        _pppAllFreePObject(p);
-        g_PppCurrentHeapMgr = EE_PUT(&D_01B00498);
-        _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00494)->parts)))[0]))), 1);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    if (_pppRunPart(part, PARTICLE_STEP_CALLBACKS) != 0) {
+        g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+        _pppAllFreePObject(part);
+        StartParticlePart(part, &g_particle_heap_mgr, EE_GET(HeapCfg *, g_particle_cfg), 0);
     }
     return 1;
 }
 
-int luca_harbor_flash_close(Slot80 *p)
+int luca_harbor_flash_close(Slot80 *part)
 {
-    EE_ARGUMENT(p);
-    func_01B01078(D_01B01420, D_01B005D4);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B00498);
-    _pppAllFreePObject(p);
+    EE_ARGUMENT(part);
+    effect_debug_log(g_msg_s1_flash_close, g_effect_frame);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    _pppAllFreePObject(part);
     return 1;
 }
 
-int luca_harbor_effect_init(int a0)
+int luca_harbor_effect_init(int effectId)
 {
-    func_01B01078(D_01B01438);
-    D_01B00484 = EE_PUT(D_01B0E610);
-    D_01B00488 = EE_PUT(EE_GET(u8 *, D_01B00484) + 0x80000);
-    D_01B0048C = a0;
-    D_01B00490 = EE_PUT(D_01B014C0);
-    op_oef2_set2(D_01B014C0);
-    op_oef2_tex_clut_cue_multi(EE_GET(void *, D_01B00490), 0, 0x3E8, 0x2000);
-    D_01B00494 = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B00490), 8, 0));
-    _pppInitData(EE_GET(HeapCfg *, D_01B00494), D_01B00040);
-    pppInitEnv(&D_01B00498, EE_GET(HeapCfg *, D_01B00494), EE_GET(u8 *, D_01B00484), 0x80000);
-    BindParticleResources(&D_01B00498, EE_GET(HeapCfg *, D_01B00494));
-    timed_effect_ring_init(&D_01B005D8, D_01B00450, 1);
+    effect_debug_log(g_msg_op_effect_init);
+    g_particle_heap_buf = EE_PUT(g_work_mem);
+    g_ppp_packet_buf = EE_PUT(EE_GET(u8 *, g_particle_heap_buf) + 0x80000);
+    g_effect_id = effectId;
+    g_effect_oef2 = EE_PUT(&g_effect_oef2_data);
+    op_oef2_set2(&g_effect_oef2_data);
+    op_oef2_tex_clut_cue_multi(EE_GET(struct Oef2Hdr *, g_effect_oef2), 0, 0x3E8, OEF2_USER_TIMED_EFFECT);
+    g_particle_cfg = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_effect_oef2), OEF2_TABLE_PARTICLES, 0));
+    _pppInitData(EE_GET(HeapCfg *, g_particle_cfg), g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, EE_GET(HeapCfg *, g_particle_cfg), EE_GET(u8 *, g_particle_heap_buf), 0x80000);
+    BindParticleResources(&g_particle_heap_mgr, EE_GET(HeapCfg *, g_particle_cfg));
+    timed_effect_ring_init(&g_tt_scene, g_effect_timeline, 1);
     return 1;
 }

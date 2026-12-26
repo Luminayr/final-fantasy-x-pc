@@ -61,7 +61,7 @@ typedef struct {
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0AddVector(void *, void *, void *);
 
@@ -69,11 +69,13 @@ extern void sceVu0SubVector(void *, void *, void *);
 
 extern void sceVu0UnitMatrix(void *);
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
 
 extern ShapeDrawParams g_ovl_draw;
 
 extern void *op_shape_draw(void *, void *);
+
+extern void effect_copy_screen_camera_mtx(void *, void *);
 
 void effect_copy_screen_camera_mtx(void *, void *);
 
@@ -139,10 +141,10 @@ void animated_trail_draw(AnimatedTrail *tr, EffectVec *basis, EffectVec *curPos)
             }
         }
 
-        draw->color.channel[0] = (tr->endColor.rgba[0] * i + tr->startColor.rgba[0] * (tr->steps - i)) / tr->steps;
-        draw->color.channel[1] = (tr->endColor.rgba[1] * i + tr->startColor.rgba[1] * (tr->steps - i)) / tr->steps;
-        draw->color.channel[2] = (tr->endColor.rgba[2] * i + tr->startColor.rgba[2] * (tr->steps - i)) / tr->steps;
-        draw->color.channel[3] = (tr->endColor.rgba[3] * i + tr->startColor.rgba[3] * (tr->steps - i)) / tr->steps;
+        ((u8 *)&(*draw).color)[0] = (tr->endColor.rgba[0] * i + tr->startColor.rgba[0] * (tr->steps - i)) / tr->steps;
+        ((u8 *)&(*draw).color)[1] = (tr->endColor.rgba[1] * i + tr->startColor.rgba[1] * (tr->steps - i)) / tr->steps;
+        ((u8 *)&(*draw).color)[2] = (tr->endColor.rgba[2] * i + tr->startColor.rgba[2] * (tr->steps - i)) / tr->steps;
+        ((u8 *)&(*draw).color)[3] = (tr->endColor.rgba[3] * i + tr->startColor.rgba[3] * (tr->steps - i)) / tr->steps;
 
         if (acc >= segLen) {
             vu0m_copy(&interp, &p0);
@@ -164,7 +166,7 @@ void animated_trail_draw(AnimatedTrail *tr, EffectVec *basis, EffectVec *curPos)
             sceVu0MulMatrix(mat0, m1, mat0);
         }
 
-        if (draw->color.channel[3] != 0) {
+        if (((u8 *)&(*draw).color)[3] != 0) {
             draw->packet = EE_PUT(op_shape_draw((u8 *)EE_GET(ShapeAnimation *, tr->animation.data) + fr->offset, draw));
         }
     }

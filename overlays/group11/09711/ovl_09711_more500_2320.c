@@ -1,14 +1,2 @@
-#include "scene_camera.h"
-
-extern SceneCamera D_01B0B430[];
-
-void scene_camera_update_slot(SceneCamera *);
-
-void scene_camera_update_all(void)
-{
-    int i;
-    SceneCamera *p = D_01B0B430;
-    for (i = 2; i >= 0; i--, p++) {
-        scene_camera_update_slot(p);
-    }
-}
+/* Overlay 09711: one frame of the three cameras. */
+#include "shared/scene_camera_update_all.inc.c"

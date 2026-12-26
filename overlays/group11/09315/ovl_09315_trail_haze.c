@@ -1,36 +1,26 @@
 #include "seeded_trail.h"
 #include "vu0.h"
 #include "vu0_overlay.h"
+#include "ffx/haze.h"
 #include "ffx/types.h"
 
 #include "ovl_resident.h"
-extern ShapeDrawParams D_01B00730;
+#include "p8_api.h"
+extern ShapeDrawParams g_shape_draw_work;
 
-extern void effect_copy_screen_camera_mtx(void *, void *);
 extern void *op_shape_draw(void *, ShapeDrawParams *);
 
-typedef struct {
-    EffectVec pos;
-    EffectVec color;
-    void *table;
-    u8 *packet;
-    void *matrix;
-    s32 depth;
-    union {
-        EffectVec vector;
-        struct { float xyz[3]; s32 flags; } draw;
-    } size;
-    unsigned long long tex0, scissor, xyoffset;
-    float width, height;
-} Haze;
 extern unsigned long long g_GsEnvInitPacket[];
-extern void KeHaze_InitDrawRegs(Haze *);
-extern int KeHaze_MkGifPk(Haze *);
-extern void op_packet_add_ot_model(void *, u32, s32, int);
+extern void op_packet_add_ot_model(void *, s32, s32, int);
+
+static inline void hazeSetFlags(KeHazeArg *a, s32 flags)
+{
+    __builtin_memcpy(&a->offset[3], &flags, sizeof(flags));
+}
 
 void seeded_trail_draw_haze(SeededTrail *tr, EffectVec *basis, EffectVec *curPos) {
     EffectVec *interp;
-    Haze haze;
+    KeHazeArg haze;
     EffectVec mat0[4];
     EffectVec mat1[4];
     EffectVec mat2[4];
@@ -53,18 +43,18 @@ void seeded_trail_draw_haze(SeededTrail *tr, EffectVec *basis, EffectVec *curPos
     effect_copy_screen_camera_mtx(m1, m2);
     Sg_GetDBuffDC(&dbIndex);
     texture = (dbIndex & 1) ? 0xD00 : 0;
-    haze.color.x = 136.0f;
-    haze.color.y = 120.0f;
-    haze.color.w = haze.color.z = 128.0f;
-    haze.table = m1;
-    haze.matrix = m1;
-    haze.size.vector.x = 0.0f;
-    haze.size.vector.y = 0.0f;
-    haze.size.vector.z = 1.0f;
-    haze.size.vector.w = 1.0f;
+    haze.color[0] = 136.0f;
+    haze.color[1] = 120.0f;
+    haze.color[3] = haze.color[2] = 128.0f;
+    haze.tbl = m1;
+    haze.mtx = m1;
+    haze.offset[0] = 0.0f;
+    haze.offset[1] = 0.0f;
+    haze.offset[2] = 1.0f;
+    haze.offset[3] = 1.0f;
     sceVu0CopyMatrix(mat0, m2);
     mat0[3].x = mat0[3].y = mat0[3].z = mat0[3].w = 0.0f;
-    sceVu0ApplyMatrix(&haze.size, mat0, &haze.size);
+    sceVu0ApplyMatrix(haze.offset, mat0, haze.offset);
     {
         unsigned long long tex = 0x28020000;
         OVL_OR(tex, texture);
@@ -72,8 +62,8 @@ void seeded_trail_draw_haze(SeededTrail *tr, EffectVec *basis, EffectVec *curPos
     }
     haze.scissor = g_GsEnvInitPacket[10];
     haze.xyoffset = g_GsEnvInitPacket[8];
-    haze.size.draw.flags = 0;
-    draw = &D_01B00730;
+    hazeSetFlags(&haze, 0);
+    draw = &g_shape_draw_work;
     draw->matrix = mat0;
     draw->secondMatrix = 0;
 
@@ -108,7 +98,6 @@ void seeded_trail_draw_haze(SeededTrail *tr, EffectVec *basis, EffectVec *curPos
             }
             MMI_COPY_VEC_A3(&p0, ShapeTrailSample(tr, idx));
             sceVu0SubVector(&diff, &tr->position[prev], &p0);
-            /* DEBT(FAKE): Handwritten template uses mtc1 to control the emitted instructions. */
             VU0_LENGTH_XYZ_A3(segLen, &diff);
             idx--;
             if (idx < 0) {
@@ -123,10 +112,10 @@ void seeded_trail_draw_haze(SeededTrail *tr, EffectVec *basis, EffectVec *curPos
         }
 
         seed = (seed * 0x80D + 7) & 0xFFFF;
-        draw->color.channel[0] = (tr->endColor.rgba[0] * i + tr->startColor.rgba[0] * (tr->steps - i)) / tr->steps;
-        draw->color.channel[1] = (tr->endColor.rgba[1] * i + tr->startColor.rgba[1] * (tr->steps - i)) / tr->steps;
-        draw->color.channel[2] = (tr->endColor.rgba[2] * i + tr->startColor.rgba[2] * (tr->steps - i)) / tr->steps;
-        draw->color.channel[3] = (tr->endColor.rgba[3] * i + tr->startColor.rgba[3] * (tr->steps - i)) / tr->steps;
+        SHAPE_RGBA(*draw)[0] = (tr->endColor.rgba[0] * i + tr->startColor.rgba[0] * (tr->steps - i)) / tr->steps;
+        SHAPE_RGBA(*draw)[1] = (tr->endColor.rgba[1] * i + tr->startColor.rgba[1] * (tr->steps - i)) / tr->steps;
+        SHAPE_RGBA(*draw)[2] = (tr->endColor.rgba[2] * i + tr->startColor.rgba[2] * (tr->steps - i)) / tr->steps;
+        SHAPE_RGBA(*draw)[3] = (tr->endColor.rgba[3] * i + tr->startColor.rgba[3] * (tr->steps - i)) / tr->steps;
 
         if (acc >= segLen) {
             interp = &interpolated;
@@ -152,15 +141,15 @@ void seeded_trail_draw_haze(SeededTrail *tr, EffectVec *basis, EffectVec *curPos
             sceVu0MulMatrix(mat0, m1, mat0);
         }
 
-        if (draw->color.channel[3] != 0) {
+        if (SHAPE_RGBA(*draw)[3] != 0) {
             draw->packet = op_shape_draw(SeededTrailImage(tr, seed), draw);
-            haze.packet = (u8 *)draw->packet + 16;
+            haze.out = (u8 *)draw->packet + 16;
             haze.height = haze.width = scale * 1.5f;
             KeHaze_InitDrawRegs(&haze);
             if (KeHaze_MkGifPk(&haze)) {
                 u8 *packet = draw->packet;
-                op_packet_add_ot_model(packet, (u32)(haze.packet - packet) >> 4, haze.depth / 0x3000, 0);
-                draw->packet = haze.packet;
+                op_packet_add_ot_model(packet, (u32)(haze.out - packet) >> 4, haze.depth / 0x3000, 0);
+                draw->packet = haze.out;
             }
         }
     }

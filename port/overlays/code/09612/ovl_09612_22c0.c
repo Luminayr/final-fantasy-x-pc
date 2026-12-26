@@ -26,6 +26,25 @@ struct ParticleShake {
     u8 pad2E[2];
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -33,6 +52,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -66,10 +97,53 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
 
 typedef struct {
     u8 pad00[0x28];
@@ -88,49 +162,66 @@ typedef struct {
 
 typedef struct {
     ParticleParts parts;
-    u8 buf14B0[0x30];
-    float vec14E0[4], vec14F0[4];
-    float vec1500[4], vec1510[4], vec1520[4];
+    float matrix[4][4];
+    float angles[4];
+    float position[4];
+    float origin[4];
+    float eruption[4];
     BlurTrack blurs[2];
     ParticleShake shakes[2];
     u8 pad15C8[8];
-    u8 buf15D0[0xB0];
-    u8 buf1680[0x140];
-    u8 buf17C0[0x40];
-    float f1800;
+    P8Fade fade;
+    u8 pad1610[0x70];
+    Burst impact;
+    u8 pad17A8[0x18];
+    P8SoundSequence sound;
+    u8 pad17F4[0x0C];
+    float yaw;
     int w1804;
     float phase;
     int finished;
 } PartScene9612;
 
-extern EePtr D_01B0A568;
-
-extern u8 D_01B0A408[];
-
-extern u8 D_01B0A448[];
-
-P8PObj *particle_mgr_start(void *, P8PObj *, int, int, int, P8PObjFn, float);
-
-static inline void copy_vec(void *dst, void *src)
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-void dark_ifrit_summon_rock_pillars_start(void)
+struct ShapeAnimation;
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+enum {
+    IFRIT_PARTICLE_ROCK_UPPER = 0
+};
+
+enum {
+    IFRIT_PARTICLE_ROCK_LOWER = 0,
+    IFRIT_PARTICLE_PILLAR_FLAME = 1,
+    IFRIT_PARTICLE_LANDING = 2
+};
+
+extern EePtr g_scene_work;
+
+extern struct P8PppMgr g_particle_mgr_cfg1;
+
+extern struct P8PppMgr g_particle_mgr_cfg2;
+
+void dark_ifrit_summon_rock_start(void)
 {
-    PartScene9612 *s0 = EE_GET(PartScene9612 *, D_01B0A568);
-    P8PObj *s2 = &s0->parts.objects[3];
-    float f22 = s0->f1800;
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
+    P8PObj *particle = &scene->parts.objects[3];
+    float yaw = scene->yaw;
 
-    particle_mgr_start(D_01B0A408, s2, 0, 0, 0, 0, 0.04f);
-    copy_vec(s2->trans.f, s0->vec1520);
-    s2->rot.v.y = f22;
-    s2->trans.f[1] += 65.0f;
+    particle_mgr_start(&g_particle_mgr_cfg1, particle, IFRIT_PARTICLE_ROCK_UPPER, 0.04f, 0, 0, 0);
+    copy_vec(particle->trans.f, scene->eruption);
+    particle->rot.v.y = yaw;
+    particle->trans.f[1] += 65.0f;
 
-    s2 = &s0->parts.objects[5];
-    particle_mgr_start(D_01B0A448, s2, 0, 0, 0, 0, 0.04f);
-    copy_vec(s2->trans.f, s0->vec1520);
-    s2->rot.v.y = f22;
-    s2->trans.f[1] += 65.0f;
-    s0->phase = 0.0f;
+    particle = &scene->parts.objects[5];
+    particle_mgr_start(&g_particle_mgr_cfg2, particle, IFRIT_PARTICLE_ROCK_LOWER, 0.04f, 0, 0, 0);
+    copy_vec(particle->trans.f, scene->eruption);
+    particle->rot.v.y = yaw;
+    particle->trans.f[1] += 65.0f;
+    scene->phase = 0.0f;
 }

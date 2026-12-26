@@ -26,6 +26,25 @@ struct ParticleShake {
     u8 pad2E[2];
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -33,6 +52,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -66,10 +97,53 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
 
 typedef struct {
     u8 pad00[0x28];
@@ -88,39 +162,51 @@ typedef struct {
 
 typedef struct {
     ParticleParts parts;
-    u8 buf14B0[0x30];
-    float vec14E0[4], vec14F0[4];
-    float vec1500[4], vec1510[4], vec1520[4];
+    float matrix[4][4];
+    float angles[4];
+    float position[4];
+    float origin[4];
+    float eruption[4];
     BlurTrack blurs[2];
     ParticleShake shakes[2];
     u8 pad15C8[8];
-    u8 buf15D0[0xB0];
-    u8 buf1680[0x140];
-    u8 buf17C0[0x40];
-    float f1800;
+    P8Fade fade;
+    u8 pad1610[0x70];
+    Burst impact;
+    u8 pad17A8[0x18];
+    P8SoundSequence sound;
+    u8 pad17F4[0x0C];
+    float yaw;
     int w1804;
     float phase;
     int finished;
 } PartScene9612;
 
-extern unsigned char D_01B0A3C0[];
-
-extern unsigned char D_01C00070[];
-
-static inline void copy_vec(void *dst, void *src)
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-extern EePtr D_01B0A568;
+extern struct P8PppMgr g_particle_mgr_cfg0;
 
-extern u8 D_01B01008[];
+extern struct Oef2Hdr g_effect_oef2_data;
 
-P8PObj *particle_mgr_start(void *, P8PObj *, int, int, int, P8PObjFn, float);
+extern struct Oef2Hdr g_tex_se_oef2_data;
 
-void effect_sound_seq_init(void *, void *, void *);
+enum {
+    IFRIT_PARTICLE_ERUPTION_1 = 1,
+    IFRIT_PARTICLE_ERUPTION_2 = 2
+};
 
-void effect_screen_fade_gray_start(void *, float, float, s32, s32);
+extern EePtr g_scene_work;
+
+extern P8SeqCmd g_eruption_intro_sound_cmds[];
+
+P8PObj *particle_mgr_start(void *, P8PObj *, int, float, int, int, P8PObjFn);
+
+void effect_sound_seq_init(P8SoundSequence *, void *, void *);
+
+void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 
 void effect_screen_blur_start(BlurTrack *, s32);
 
@@ -128,48 +214,48 @@ void effect_screen_shake_start(ParticleShake *, s32);
 
 void dark_ifrit_summon_eruption_intro_start(void)
 {
-    PartScene9612 *s1 = EE_GET(PartScene9612 *, D_01B0A568);
-    P8PObj *s4 = &s1->parts.objects[2];
-    BlurTrack *v1;
-    ParticleShake *s0;
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
+    P8PObj *particle = &scene->parts.objects[2];
+    BlurTrack *blur;
+    ParticleShake *shake;
 
-    s1->w1804 = 0;
-    particle_mgr_start(D_01B0A3C0, s4, 2, 50, 0, 0, 0.003f);
-    copy_vec(s4->trans.f, s1->vec1520);
-    s4->rot.v.y = s1->f1800;
-    s4->trans.f[1] -= 0.2f;
+    scene->w1804 = 0;
+    particle_mgr_start(&g_particle_mgr_cfg0, particle, IFRIT_PARTICLE_ERUPTION_2, 0.003f, 50, 0, 0);
+    copy_vec(particle->trans.f, scene->eruption);
+    particle->rot.v.y = scene->yaw;
+    particle->trans.f[1] -= 0.2f;
 
-    s4 = &s1->parts.objects[1];
-    particle_mgr_start(D_01B0A3C0, s4, 1, 0, 0, 0, 0.035f);
-    copy_vec(s4->trans.f, s1->vec1520);
-    effect_sound_seq_init(s1->buf17C0, D_01C00070, D_01B01008);
-    s4->attachment = EE_PUT(s1->buf17C0);
-    s4->rot.v.y = s1->f1800;
-    s4->trans.f[1] -= 0.5f;
-    s4->offset.v.x = -0.7f;
-    effect_screen_fade_gray_start(s1->buf15D0, 1.0f, 0.5f, 30, 0);
+    particle = &scene->parts.objects[1];
+    particle_mgr_start(&g_particle_mgr_cfg0, particle, IFRIT_PARTICLE_ERUPTION_1, 0.035f, 0, 0, 0);
+    copy_vec(particle->trans.f, scene->eruption);
+    effect_sound_seq_init(&scene->sound, &g_tex_se_oef2_data, g_eruption_intro_sound_cmds);
+    particle->attachment = EE_PUT(&scene->sound);
+    particle->rot.v.y = scene->yaw;
+    particle->trans.f[1] -= 0.5f;
+    particle->offset.v.x = -0.7f;
+    effect_screen_fade_gray_start(&scene->fade, 1.0f, 0.5f, 30, 0);
 
-    v1 = &s1->blurs[0];
-    v1->onFinish = 0;
-    v1->start = 80;
-    v1->delay = 35;
-    v1->end = 0;
-    effect_screen_blur_start(v1, 28);
+    blur = &scene->blurs[0];
+    blur->onFinish = 0;
+    blur->start = 80;
+    blur->delay = 35;
+    blur->end = 0;
+    effect_screen_blur_start(blur, 28);
 
-    v1 = &s1->blurs[1];
-    v1->onFinish = 0;
-    v1->start = 80;
-    v1->delay = 102;
-    v1->end = 40;
-    effect_screen_blur_start(v1, 76);
+    blur = &scene->blurs[1];
+    blur->onFinish = 0;
+    blur->start = 80;
+    blur->delay = 102;
+    blur->end = 40;
+    effect_screen_blur_start(blur, 76);
 
-    s0 = &s1->shakes[0];
-    effect_screen_shake_start(s0, 76);
-    s0->curve[0][1] = s0->curve[0][0] = 1.0f;
-    s0->delay = 102;
-    s0->flags |= 3;
-    s0->curve[1][0] = 4.0f;
-    s0->curve[1][2] = 0.0f;
-    s0->curve[1][1] = 4.0f;
-    s0->curve[0][2] = 0.0f;
+    shake = &scene->shakes[0];
+    effect_screen_shake_start(shake, 76);
+    shake->curve[0][1] = shake->curve[0][0] = 1.0f;
+    shake->delay = 102;
+    shake->flags |= 3;
+    shake->curve[1][0] = 4.0f;
+    shake->curve[1][2] = 0.0f;
+    shake->curve[1][1] = 4.0f;
+    shake->curve[0][2] = 0.0f;
 }

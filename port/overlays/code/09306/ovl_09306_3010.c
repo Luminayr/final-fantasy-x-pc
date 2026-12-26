@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -80,42 +80,56 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
-extern EgoClass D_01B01830;
+typedef struct EgoInt4 {
+    int x, y, z, w;
+} __attribute__((aligned(16))) EgoInt4;
+
+typedef struct EgoIVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoInt4 v;
+} EgoIVec;
+
+static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
+{
+    n->mark = 0xFF;
+    n->last = EE_PUT(n);
+    n->first = EE_PUT(n);
+    n->parent = EE_PUT(p);
+    n->b1B = 0;
+    if (p != 0) {
+        n->next = EE_PUT(p);
+        n->prev = p->last;
+        if (EE_GET(struct EgoNode *, p->last) == p) {
+            p->first = EE_PUT(n);
+        } else {
+            EE_GET(struct EgoNode *, p->last)->next = EE_PUT(n);
+        }
+        p->last = EE_PUT(n);
+        p->count++;
+    }
+}
+
+extern EgoClass g_ego_spin_ang_class;
 
 typedef struct {
-    EgoNode node;
-    u8 pad1C[0x2C];
+    EgoIVec base;
+    u8 pad30[0x18];
     float f48;
-} Obj3010;
+} EgoSpinAng;
 
 typedef struct {
     EePtr obj;
     EePtr parent;
     float f08;
-} Arg3010;
+} EgoSpinAngInitArg;
 
-void EgoSpinAng_init(Arg3010 *a)
+void EgoSpinAng_init(EgoSpinAngInitArg *a)
 {
     EE_ARGUMENT(a);
-    Obj3010 *o = EE_GET(Obj3010 *, a->obj);
-    EgoNode *p = EE_GET(EgoNode *, a->parent);
+    EgoSpinAng *o = EE_GET(EgoSpinAng *, a->obj);
 
-    o->node.mark = 0xFF;
-    o->node.last = EE_PUT(&o->node);
-    o->node.first = EE_PUT(&o->node);
-    o->node.parent = EE_PUT(p);
-    o->node.b1B = 0;
-    if (p != 0) {
-        o->node.next = EE_PUT(p);
-        o->node.prev = p->last;
-        if (EE_GET(struct EgoNode *, p->last) == p) {
-            p->first = EE_PUT(&o->node);
-        } else {
-            EE_GET(struct EgoNode *, p->last)->next = EE_PUT(&o->node);
-        }
-        p->last = EE_PUT(&o->node);
-        p->count++;
-    }
+    EgoLinkChild(&o->base.node, EE_GET(EgoNode *, a->parent));
     o->f48 = a->f08;
-    EE_GET(Obj3010 *, a->obj)->node.klass = EE_PUT(&D_01B01830);
+    EE_GET(EgoSpinAng *, a->obj)->base.node.klass = EE_PUT(&g_ego_spin_ang_class);
 }

@@ -9,56 +9,51 @@ int op_irandom(int);
 void op_xyz_scale(float *, float *, float);
 
 typedef struct {
-    float pos[3];
-    union {
-        u32 rgba;
-        u8 b[4];
-    } col;
-    union {
-        u_long128 q;
-        struct {
-            u8 pad00[0x0C];
-            s16 h0C;
-            s16 pad0E;
-        } s;
-    } v;
-} Ovl7030Item;
+    struct {
+        float xyz[3];
+        ParticleDrawColor color;
+    } position;
+    struct {
+        float xyz[3];
+        s16 frame;
+        s16 pad0E;
+    } velocity;
+} __attribute__((aligned(16))) DissolveSpark;
 
 typedef struct {
     u32 count;
     u32 cursor;
-    u32 pad08[2];
-    Ovl7030Item items[1];
-} Ovl7030Pool;
+    u8 pad08[8];
+    DissolveSpark particles[0];
+} DissolveSparkRing;
 
-void opus_dissolve_sparks_init(Ovl7030Pool *pool, u32 count)
+void opus_dissolve_sparks_init(DissolveSparkRing *pool, u32 count)
 {
     EE_ARGUMENT(pool);
     u32 i;
-    Ovl7030Item *it;
+    DissolveSpark *it;
 
     pool->count = count;
     pool->cursor = 0;
-    it = pool->items;
+    it = pool->particles;
     for (i = 0; i < pool->count; i++, it++) {
         vu0m_zero(it, 32);
-        it->v.s.h0C = 32;
-        it->col.rgba = 0x80008080;
-        it->col.b[2] = op_irandom(64) + 64;
+        it->velocity.frame = 32;
+        it->position.color.word = 0x80008080;
+        it->position.color.channel[2] = op_irandom(64) + 64;
     }
 }
 
-void opus_dissolve_sparks_emit(Ovl7030Pool *pool, float *src, u_long128 *vel)
+void opus_dissolve_sparks_emit(DissolveSparkRing *pool, float *src, u_long128 *vel)
 {
     EE_ARGUMENT(pool); EE_ARGUMENT(src); EE_ARGUMENT(vel);
-    Ovl7030Item *it;
+    DissolveSpark *it;
     u32 c;
 
-    it = &pool->items[pool->cursor % pool->count];
-    op_xyz_scale(it->pos, src, 16.0f);
-    it->v.q = *vel;
+    it = &pool->particles[pool->cursor % pool->count];
+    op_xyz_scale(it->position.xyz, src, 16.0f);
+    vu0m_copy(&it->velocity, vel);
     c = pool->cursor;
-    it->v.s.h0C = 0;
-
+    it->velocity.frame = 0;
     pool->cursor = c + 1;
 }

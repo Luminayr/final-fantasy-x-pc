@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -113,7 +113,10 @@ typedef struct EgoIter {
 typedef struct ParticlePath {
     u8 pad00[0x18];
     float lastSample;
-    u8 pad1C[0x24];
+    u8 pad1C[0x1A];
+    u8 lastIndex;
+    u8 pad37[7];
+    u16 flags;
     float samples[0][12];
 } ParticlePath;
 

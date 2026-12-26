@@ -61,28 +61,51 @@ typedef struct {
     s16 pad18E;
 } SceneCamera;
 
-void effect_camera_reset_tracks(SceneCamera *p)
+enum CameraTrackMode {
+    CAMERA_TRACK_STILL = 0,
+    CAMERA_TRACK_LERP = 1,
+    CAMERA_TRACK_VELOCITY = 2,
+    CAMERA_TRACK_TABLE = 3,
+    CAMERA_TRACK_TABLE_EASED = 4,
+    CAMERA_TRACK_ORBIT = 5,
+    CAMERA_TRACK_ORBIT_EASED = 6
+};
+
+enum CameraRollMode {
+    CAMERA_ROLL_STILL = 0,
+    CAMERA_ROLL_LERP = 1,
+    CAMERA_ROLL_TABLE = 2
+};
+
+enum CameraDepthMode {
+    CAMERA_DEPTH_STILL = 0,
+    CAMERA_DEPTH_STEP = 1,
+    CAMERA_DEPTH_TABLE = 2,
+    CAMERA_DEPTH_TABLE_EASED = 3
+};
+
+void effect_camera_reset_tracks(SceneCamera *camera)
 {
-    EE_ARGUMENT(p);
-    p->eyeTrack.mode = 0;
-    p->refTrack.mode = 0;
-    p->rollTrack.mode = 0;
-    p->depthTrack.mode = 0;
+    EE_ARGUMENT(camera);
+    camera->eyeTrack.mode = CAMERA_TRACK_STILL;
+    camera->refTrack.mode = CAMERA_TRACK_STILL;
+    camera->rollTrack.mode = CAMERA_ROLL_STILL;
+    camera->depthTrack.mode = CAMERA_DEPTH_STILL;
 }
 
-void effect_camera_shake_start(SceneCamera *p, int a, int b, float x, float y)
+void effect_camera_shake_start(SceneCamera *camera, int eyeSamples, int refSamples, float eyeAmplitude, float refAmplitude)
 {
-    EE_ARGUMENT(p);
-    CameraShake *r = &p->shake;
-    r->eyeAmplitude = x;
-    r->refAmplitude = y;
-    r->eyeSamples = a;
-    r->refSamples = b;
-    p->mode = 1;
+    EE_ARGUMENT(camera);
+    CameraShake *shake = &camera->shake;
+    shake->eyeAmplitude = eyeAmplitude;
+    shake->refAmplitude = refAmplitude;
+    shake->eyeSamples = eyeSamples;
+    shake->refSamples = refSamples;
+    camera->mode = 1;
 }
 
-void effect_camera_shake_stop(SceneCamera *p)
+void effect_camera_shake_stop(SceneCamera *camera)
 {
-    EE_ARGUMENT(p);
-    p->mode = 0;
+    EE_ARGUMENT(camera);
+    camera->mode = 0;
 }

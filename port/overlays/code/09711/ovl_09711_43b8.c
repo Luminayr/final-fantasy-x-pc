@@ -3,6 +3,8 @@
 #include "ffx/particle_step.h"
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
+#include "ffx/gs_regs.h"
+#include "ffx/gs_values.h"
 
 extern EePtr g_PppCurrentHeapMgr;
 
@@ -14,19 +16,36 @@ void pppSetMatrix(Slot80 *);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
+static inline void SetSlotTransform(Slot80 *slot, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
+{
+    slot->pose.angles[0] = (int)rx;
+    slot->pose.angles[1] = (int)ry;
+    slot->pose.position.x = x;
+    slot->pose.angles[2] = (int)rz;
+    slot->pose.position.y = y;
+    slot->pose.position.z = z;
+    slot->pose.scale[0] = sx;
+    slot->pose.scale[1] = sy;
+    slot->pose.scale[2] = sz;
+    slot->pose.position.w = 1.0f;
+    slot->slotIndex = 1;
+    slot->pose.angles[3] = 1;
+    slot->pose.scale[3] = 1.0f;
+}
+
 struct HeapMgr;
 
 extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppWorldMatrix[];
 
-extern u8 g_pppCameraMatrix[];
+extern float g_pppCameraMatrix[4][4];
 
-extern u8 g_pppWorldViewMatrix[];
+extern float g_pppWorldViewMatrix[4][4];
 
-extern u8 g_pppScreenMatrix[];
+extern float g_pppScreenMatrix[4][4];
 
-extern u8 g_pppWorldScreenMatrix[];
+extern float g_pppWorldScreenMatrix[4][4];
 
 extern EePtr g_pppPacketPtr;
 
@@ -36,119 +55,116 @@ void pppSetMatrix(Slot80 *);
 
 int _pppRunPart(Slot80 *, int);
 
-void sceVu0MulMatrix(void *, void *, void *);
+void sceVu0MulMatrix(void *, const void *, const void *);
 
-extern HeapMgr D_01B0CA20;
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
-extern EePtr D_01B1D4D0;
+extern void op_packet_add_ot_after_ppp(void *, int, int, int);
 
-void op_packet_add_ot_after_ppp(void *, int, int, int);
+extern HeapMgr g_particle_heap_mgr;
 
-void scene_ppp_start_part(Slot80 *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
+extern EePtr g_particle_part_tbl;
+
+void scene_ppp_start_part(Slot80 *part, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
-    EE_ARGUMENT(o);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B0CA20);
-    _pppStartPart(o, 0x1000, EE_GET(PppPdt *, EE_GET(EePtr *, D_01B1D4D0)[id]), 1);
-    o->pose.angles[0] = (int)rx;
-    o->pose.angles[1] = (int)ry;
-    o->pose.position.x = x;
-    o->pose.angles[2] = (int)rz;
-    o->pose.position.y = y;
-    o->pose.position.z = z;
-    o->pose.scale[0] = sx;
-    o->pose.scale[1] = sy;
-    o->pose.scale[2] = sz;
-    o->pose.position.w = 1.0f;
-    o->slotIndex = 1;
-    o->pose.angles[3] = 1;
-    o->pose.scale[3] = 1.0f;
+    EE_ARGUMENT(part);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    _pppStartPart(part, 0x1000, EE_GET(PppPdt *, EE_GET(EePtr *, g_particle_part_tbl)[id]), 1);
+    SetSlotTransform(part, x, y, z, rx, ry, rz, sx, sy, sz);
 }
 
-void scene_ppp_step_part(Slot80 *o)
+void scene_ppp_step_part(Slot80 *part)
 {
-    EE_ARGUMENT(o);
-    if (o->slotIndex != 0) {
-        pppSetMatrix(o);
+    EE_ARGUMENT(part);
+    if (part->slotIndex != 0) {
+        pppSetMatrix(part);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
         sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-        g_PppCurrentHeapMgr = EE_PUT(&D_01B0CA20);
-        if (_pppRunPart(o, PARTICLE_STEP_CALLBACKS) != 0) {
-            o->slotIndex = 0;
+        g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+        if (_pppRunPart(part, PARTICLE_STEP_CALLBACKS) != 0) {
+            part->slotIndex = 0;
         }
     }
 }
 
-void scene_screen_fade_in_draw(int cur, int start, int fin, u8 r, u8 g, u8 b)
-{
-    int t = cur - start;
-    u8 alpha;
-    unsigned long long col;
-    unsigned long long *p;
+typedef struct {
+    u64 dmaTag[2];
+    u64 giftag[2];
+    GsAdPacket alpha, rgbaq;
+    struct {
+        s32 x, y, z, unused;
+    } corners[2];
+} ScreenSpritePacket;
 
-    if (t > 0) {
-        p = (unsigned long long *)EE_GET(u8 *, g_pppPacketPtr);
-        g_pppPacketPtr = EE_PUT((u8 *)p + 0x60);
-        if (t >= fin) {
+void scene_screen_fade_in_draw(int cur, int start, int fadeIn, u8 r, u8 g, u8 b)
+{
+    int frame = cur - start;
+    u8 alpha;
+    u64 color;
+    ScreenSpritePacket *packet;
+
+    if (frame > 0) {
+        packet = (ScreenSpritePacket *)EE_GET(u8 *, g_pppPacketPtr);
+        g_pppPacketPtr = EE_PUT((u8 *)(packet + 1));
+        if (frame >= fadeIn) {
             alpha = 128;
         } else {
-            alpha = (t << 7) / fin;
+            alpha = (frame << 7) / fadeIn;
         }
-        col = (((unsigned long long)alpha << 24) | (((unsigned long long)b << 16) | ((unsigned long long)g << 8))) | (unsigned long long)r;
-        ((unsigned long long *)p)[2] = 0x4023400000008001ULL;
-        ((unsigned long long *)p)[3] = 21998;
-        ((unsigned long long *)p)[4] = 0x44;
-        ((unsigned long long *)p)[5] = 0x42;
-        ((unsigned long long *)p)[6] = col;
-        ((unsigned long long *)p)[7] = 1;
-        ((int *)p)[16] = 0x7000;
-        ((int *)p)[17] = 0x7300;
-        ((int *)p)[20] = 0x9000;
-        ((int *)p)[21] = 0x8d00;
-        ((int *)p)[18] = 0xffff00;
-        ((int *)p)[22] = 0xffff00;
-        ((int *)p)[19] = 0;
-        ((int *)p)[23] = 0;
-        op_packet_add_ot_after_ppp(p, 6, 1, 0);
+        color = (((u64)alpha << 24) | (((u64)b << 16) | ((u64)g << 8))) | (u64)r;
+        packet->giftag[0] = ((u64)(1) | ((u64)(1) << 15) | ((u64)(1) << 46) | ((u64)(0x46) << 47) | ((u64)(0) << 58) | ((u64)(4) << 60));
+        packet->giftag[1] = 0x55EE;
+        packet->alpha.data = ((u64)(0) | ((u64)(1) << 2) | ((u64)(0) << 4) | ((u64)(1) << 6) | ((u64)(0) << 32));
+        packet->alpha.reg = 0x42;
+        packet->rgbaq.data = color;
+        packet->rgbaq.reg = 0x01;
+        packet->corners[0].x = 0x7000;
+        packet->corners[0].y = 0x7300;
+        packet->corners[1].x = 0x9000;
+        packet->corners[1].y = 0x8D00;
+        packet->corners[0].z = 0xFFFF00;
+        packet->corners[1].z = 0xFFFF00;
+        packet->corners[0].unused = 0;
+        packet->corners[1].unused = 0;
+        op_packet_add_ot_after_ppp(packet, sizeof(ScreenSpritePacket) / 16, 1, 0);
     }
 }
 
-void scene_screen_flash_draw(int cur, int start, int fin, int fout, u8 r, u8 g, u8 b, int prio)
+void scene_screen_flash_draw(int cur, int start, int fadeIn, int fadeOut, u8 r, u8 g, u8 b, int blend)
 {
-    int t = cur - start;
+    int frame = cur - start;
     int total;
     u8 alpha;
-    int pr = prio;
-    int rr = r;
-    unsigned long long col;
-    unsigned long long *p;
+    u64 color;
+    ScreenSpritePacket *packet;
 
-    if (t > 0) {
-        total = fin + fout;
-        if (t < total) {
-            p = (unsigned long long *)EE_GET(u8 *, g_pppPacketPtr);
-            g_pppPacketPtr = EE_PUT((u8 *)p + 0x60);
-            if (t <= fin) {
-                alpha = (t << 7) / fin;
+    if (frame > 0) {
+        total = fadeIn + fadeOut;
+        if (frame < total) {
+            packet = (ScreenSpritePacket *)EE_GET(u8 *, g_pppPacketPtr);
+            g_pppPacketPtr = EE_PUT((u8 *)(packet + 1));
+            if (frame <= fadeIn) {
+                alpha = (frame << 7) / fadeIn;
             } else {
-                t = total - t;
-                alpha = (t << 7) / fout;
+                frame = total - frame;
+                alpha = (frame << 7) / fadeOut;
             }
-            col = (((unsigned long long)alpha << 24) | (((unsigned long long)b << 16) | ((unsigned long long)g << 8))) | (unsigned long long)rr;
-            ((unsigned long long *)p)[2] = 0x4023400000008001ULL;
-            ((unsigned long long *)p)[3] = 21998;
-            ((unsigned long long *)p)[4] = pr;
-            ((unsigned long long *)p)[5] = 66;
-            ((unsigned long long *)p)[6] = col;
-            ((unsigned long long *)p)[7] = 1;
-            ((int *)p)[16] = 0x7000;
-            ((int *)p)[17] = 0x7300;
-            ((int *)p)[20] = 0x9000;
-            ((int *)p)[21] = 0x8d00;
-            ((int *)p)[18] = 0xffff00;
-            ((int *)p)[22] = 0xffff00;
-            ((int *)p)[19] = 0;
-            ((int *)p)[23] = 0;
-            op_packet_add_ot_after_ppp(p, 6, 1, 0);
+            color = (((u64)alpha << 24) | (((u64)b << 16) | ((u64)g << 8))) | (u64)r;
+            packet->giftag[0] = ((u64)(1) | ((u64)(1) << 15) | ((u64)(1) << 46) | ((u64)(0x46) << 47) | ((u64)(0) << 58) | ((u64)(4) << 60));
+            packet->giftag[1] = 0x55EE;
+            packet->alpha.data = blend;
+            packet->alpha.reg = 0x42;
+            packet->rgbaq.data = color;
+            packet->rgbaq.reg = 0x01;
+            packet->corners[0].x = 0x7000;
+            packet->corners[0].y = 0x7300;
+            packet->corners[1].x = 0x9000;
+            packet->corners[1].y = 0x8D00;
+            packet->corners[0].z = 0xFFFF00;
+            packet->corners[1].z = 0xFFFF00;
+            packet->corners[0].unused = 0;
+            packet->corners[1].unused = 0;
+            op_packet_add_ot_after_ppp(packet, sizeof(ScreenSpritePacket) / 16, 1, 0);
         }
     }
 }

@@ -20,9 +20,9 @@ int _pppRunPart(Slot80 *, int);
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
-extern void sceVu0InversMatrix(void *, void *);
+extern void sceVu0InversMatrix(void *, const void *);
 
 extern void sceVu0CopyMatrix(void *, void *);
 
@@ -32,13 +32,13 @@ extern void MsCopyCameraMatrix(void *);
 
 extern void MsCopyScreenMatrix(void *);
 
-extern s32 D_01B0A8D0;
+extern s32 g_scan_ring_part_tt_scene;
 
-extern float D_01B003E8;
+extern float g_ring_part_z;
 
-extern float D_01B003EC;
+extern float g_ring_part_z_speed;
 
-extern HeapMgr D_01B004F8;
+extern HeapMgr g_particle_heap_mgr;
 
 extern float g_pppWorldMatrix[4][4];
 
@@ -69,15 +69,15 @@ s32 scan_ring_part_update(Slot80 *a0)
     m80[0][0] = 0.13197001f;
     sceVu0MulMatrix(m00, m00, m80);
 
-    if (D_01B0A8D0 >= 76) {
-        D_01B003E8 -= D_01B003EC;
-        D_01B003EC += 1.0f;
+    if (g_scan_ring_part_tt_scene >= 76) {
+        g_ring_part_z -= g_ring_part_z_speed;
+        g_ring_part_z_speed += 1.0f;
         a0->scale[3] = (u16)((float)a0->scale[3] * 0.800000012f);
     }
 
     vC0[0] = 0.0f;
     vC0[1] = 0.0f;
-    vC0[2] = D_01B003E8;
+    vC0[2] = g_ring_part_z;
     vC0[3] = 0.0f;
     sceVu0ApplyMatrix(vC0, m40, vC0);
 
@@ -88,9 +88,9 @@ s32 scan_ring_part_update(Slot80 *a0)
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
 
-    SelectParticleHeap(&D_01B004F8);
+    SelectParticleHeap(&g_particle_heap_mgr);
     if (_pppRunPart(a0, PARTICLE_STEP_CALLBACKS) != 0) {
-        SelectParticleHeap(&D_01B004F8);
+        SelectParticleHeap(&g_particle_heap_mgr);
         _pppAllFreePObject(a0);
         return 0;
     }

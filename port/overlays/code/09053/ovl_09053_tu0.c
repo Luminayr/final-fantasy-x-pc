@@ -13,17 +13,19 @@ extern int MsEffectMotionLevel(int);
 
 extern void op_oef2_set2(void *);
 
-extern int D_01B05B50;
+extern void MsScreenOffset(float, float);
 
-extern unsigned char D_01B0B670[];
+extern int g_effect_id;
 
-extern EePtr D_01B00000[];
+extern unsigned char g_effect_oef2_data[];
 
-extern float D_01B0078C;
+extern EePtr g_overlay_header[];
 
-extern float D_01B00790;
+extern float g_screen_offset_x;
 
-extern int D_01B05B54;
+extern float g_screen_offset_y;
+
+extern int g_ready_sent;
 
 void MsScreenOffset(float, float);
 
@@ -31,9 +33,9 @@ int effect_run_camera_tasks(void);
 
 int effect_run_update_tasks(void);
 
-int func_01B009B0(int);
+int effect_empty_callback_stub(int);
 
-void func_01B009D8(void);
+void effect_scene_init(void);
 
 void effect_targets_init_battle(int);
 
@@ -59,17 +61,17 @@ int effect_ovl_init(int eff_id)
 {
     void *res;
 
-    D_01B05B50 = eff_id;
+    g_effect_id = eff_id;
     effect_targets_init_battle(eff_id);
     effect_save_screen_color();
     effect_task_pool_init();
     effect_list_pool_init();
     op_vram_clear(0x3400, 0x800);
-    res = D_01B0B670;
+    res = g_effect_oef2_data;
     op_oef2_set2(res);
     effect_tex_clut_cue_range(res, 0, 1000);
     effect_sound_cue_range(res, 0, 1000);
-    D_01B05B54 = 0;
+    g_ready_sent = 0;
     return 0;
 }
 
@@ -78,7 +80,7 @@ int effect_teardown_screen_state(int a)
     effect_restore_screen_color();
     effect_set_map_color_mod(0);
     effect_clear_blur_and_offset();
-    return func_01B009B0(a);
+    return effect_empty_callback_stub(a);
 }
 
 int effect_wait_ready_and_start_cast_motion(void)
@@ -86,27 +88,27 @@ int effect_wait_ready_and_start_cast_motion(void)
     if (op_et_cue_busy_check(1) != 0) {
         return 0;
     }
-    if (D_01B05B54 == 0) {
+    if (g_ready_sent == 0) {
         int one = 1;
 
-        MsEffectReady(D_01B05B50, 1);
-        D_01B05B54 = one;
+        MsEffectReady(g_effect_id, 1);
+        g_ready_sent = one;
     }
-    if (MsEffectMotionLevel(D_01B05B50) <= 0) {
+    if (MsEffectMotionLevel(g_effect_id) <= 0) {
         return 0;
     }
-    func_01B009D8();
-    D_01B00000[3] = EE_PUT(effect_run_camera_tasks);
-    D_01B00000[4] = EE_PUT(effect_run_update_tasks);
+    effect_scene_init();
+    g_overlay_header[3] = EE_PUT(effect_run_camera_tasks);
+    g_overlay_header[4] = EE_PUT(effect_run_update_tasks);
     return 0;
 }
 
 int effect_run_camera_tasks(void)
 {
-    D_01B00790 = 0.0f;
-    D_01B0078C = 0.0f;
+    g_screen_offset_y = 0.0f;
+    g_screen_offset_x = 0.0f;
     effect_task_run_group(1);
-    MsScreenOffset(D_01B0078C, D_01B00790);
+    MsScreenOffset(g_screen_offset_x, g_screen_offset_y);
     return 0;
 }
 
@@ -117,7 +119,7 @@ int effect_run_update_tasks(void)
     return 0;
 }
 
-int func_01B009B0(int a)
+int effect_empty_callback_stub(int a)
 {
     return 0;
 }

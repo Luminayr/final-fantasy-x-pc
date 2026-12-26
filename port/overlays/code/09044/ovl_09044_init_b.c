@@ -38,13 +38,13 @@ void opu_main_host(int, int);
 
 void opp_main(unsigned short);
 
-void func_206C3F8(int, int, int);
+void opd_heap_display_set_par(int, int, int);
 
-extern EePtr D_0054D5EC;
+extern EePtr g_OpusOverlayPool;
 
 void opus_ovl_run_after(void)
 {
-    OvlR6Obj *o = EE_GET(OvlR6Obj *, D_0054D5EC);
+    OvlR6Obj *o = EE_GET(OvlR6Obj *, g_OpusOverlayPool);
     int mask = *(volatile u32 *)ffxFixedAddress(0x10000000) & 0xFFFF;
     int w58;
 
@@ -64,12 +64,12 @@ void opus_ovl_run_after(void)
     if (g_OpDebugMode != 0) {
         g_OpEffectRunAfterTime = *(volatile u32 *)ffxFixedAddress(0x10000000) - mask;
         if (EE_GET(void *, o->heapBuffer) != 0) {
-            func_206C3F8(o->w54 - w58, o->wB0, 1);
-            func_206C3F8(opd_heap_seg_size_sum(EE_GET(u8 *, o->pA8)), o->wAC, 2);
+            opd_heap_display_set_par(o->w54 - w58, o->wB0, 1);
+            opd_heap_display_set_par(opd_heap_seg_size_sum(EE_GET(u8 *, o->pA8)), o->wAC, 2);
         }
     }
 }
 
-void func_01B00758(void)
+void opus_ovl_callback3c_stub(void)
 {
 }

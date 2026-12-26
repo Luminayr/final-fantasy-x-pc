@@ -1,177 +1,114 @@
+/* Effect 09190 (Holy, Blessed Gem): task that drives the scene. It dims the map, fades out all characters who are not
+ * targets and plays three particle parts; with the third the map turns black. Then it starts eight bolts one by one,
+ * which come down from high above the target (ovl_09190_1ee8.c, the eighth hit applies the damage). At the end the
+ * hidden characters and the map light return. */
 #include "ovl_resident.h"
 #include "externs.h"
-typedef unsigned char u8;
-typedef unsigned short u16;
+#include "scene.h"
 
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     unsigned int state;
     u8 pad1C[0xC];
-    int w28;
+    int boltDelay;
     int frame;
-    int w30;
-    u16 arr34[32];
-    u16 h74;
-} Ovl22f8State;
+    int boltIndex;
+    u16 hidden[32];
+    u16 hiddenCount;
+} HolyScene;
 
-typedef struct {
-    int w00;
-    void *p04;
-} OvlTask_09190_22f8;
-
-typedef struct {
-    u8 pad00[0x20];
-    struct {
-        u8 pad00[0x54];
-        int w54;
-        u8 pad58[0x48];
-    } arr20[8];
-    u8 pad520[4];
-    int w524;
-} OvlNode2eb0;
-
-typedef struct {
-    u8 pad00[0x30];
-    float f30;
-    float f34;
-    float f38;
-    u8 pad3C[0x24];
-    float f60;
-    float f64;
-    float f68;
-    float f6C;
-} Ovl1060;
-
-typedef struct {
-    void *p00;
-    void *p04;
-    union {
-        void *p;
-        int w;
-        float f;
-    } u08;
-    union {
-        void *p;
-        int w;
-        float f;
-    } u0C;
-    union {
-        void *p;
-        int w;
-        u8 b;
-    } u10;
-    union {
-        void *p;
-        int w;
-    } u14;
-} OvlArgs24;
-
-typedef struct {
-    OvlArgs24 args;
-    int pad18[2];
-    int count;
-    int sp24;
-} OvlStack;
-
-extern int D_01B005F0;
-extern u8 D_01B00AB8[];
-extern OvlNode2eb0 D_01B00AE0;
-extern Ovl1060 D_01B01060;
-extern u8 D_01B01120[];
-extern u8 D_01B01150[];
-extern u8 D_01B011B0[];
-extern u8 D_01B01300[];
-extern u8 D_01B01450[];
-extern u8 D_01B01550[];
-extern u8 D_01B01650[];
-extern u8 D_01B01750[];
-extern u8 D_01B01788[];
-extern u8 D_01B0E2B0[];
+extern struct Oef2Hdr *g_effect_oef2;
+extern HolyTargets g_target_group;
+extern ModelLight g_bg_light;
+extern EgoVec g_intro_part_scale;
+extern EgoVec g_blackout_part_scale;
+extern EgoStdMat g_intro_part_mat;
+extern EgoStdMat g_blackout_part_mat;
+extern EgoNdPart g_blackout_part;
+extern EgoNdPart g_intro_part;
+extern EgoNdPart g_intro_world_part;
+extern EgoSe g_intro_sound;
+extern EgoSe g_bolts_sound;
+extern HolyBolt g_bolt_tasks[8];
 
 extern int MsGetChrModelID(int);
 extern int MsSetChrTransparent(int, float, int);
 extern int MsSetChrShadow(int, int);
 extern void ego_effect_start_task(void *);
-extern void EgoTgts_init_link_list(void *);
-extern void func_01B047E0(void *);
-extern void func_01B07858(void *);
-extern void EgoBgVal_start_fade(void *);
-extern void EgoBgVal_start_fade_with_threshold(void *);
-extern void func_01B089E0(void *);
-extern void func_01B0B620(void *);
-extern void func_01B0B658(void *);
+extern void EgoOfsVec_init(void *);
 
-void holy_scene_task(OvlTask_09190_22f8 *task)
+static __inline__ void call_tgts_init_link_list(HolyTargets *group, EgoNode *parent, int sourceId, int context, u8 flags)
 {
-    OvlStack sk;
-    Ovl22f8State *st = (Ovl22f8State *)task->p04;
+    HolyTargetsInit m;
+    m.group = group;
+    m.parent = parent;
+    m.sourceId = sourceId;
+    m.context = context;
+    m.flags = flags;
+    EgoTgts_init_link_list(&m);
+}
+
+static __inline__ void call_ofs_vec_init(EgoOfsVec *vec, EgoNode *parent, EgoVec *source)
+{
+    struct { EgoOfsVec *vec; EgoNode *parent; EgoVec *source; } m;
+    m.vec = vec;
+    m.parent = parent;
+    m.source = source;
+    EgoOfsVec_init(&m);
+}
+
+static inline void hide_bystander(HolyScene *st, HolyTargets *node, u8 *p)
+{
+    int j;
+
+    for (j = 0; j < node->count; j++) {
+        if (node->slots[j].character.id == *p) {
+            return;
+        }
+    }
+    MsSetChrTransparent(*p, 0.0f, 10);
+    st->hidden[st->hiddenCount] = *p;
+    st->hiddenCount++;
+}
+
+void holy_scene_task(EgoTaskCall *task)
+{
+    HolyScene *st = task->context;
 
 retry:
     switch (st->state) {
     case 0:
-        sk.args.p00 = &D_01B00AE0;
-        sk.args.p04 = D_01B00A98;
-        sk.args.u08.w = D_01B006B8;
-        sk.args.u0C.w = 0;
-        sk.args.u10.b = 1;
-        EgoTgts_init_link_list(&sk.args);
+        call_tgts_init_link_list(&g_target_group, &g_scene_root, g_effect_id, 0, 1);
 
-        sk.args.p00 = D_01B01180;
-        sk.args.p04 = D_01B00A98;
-        func_01B08510(&sk.args);
+        ego_vec_init(&g_target_pos, &g_scene_root);
+        ego_chr_get_optpos17(&g_target_group.slots[0].character, &g_target_pos.v);
+        g_target_pos.v.w = 1.0f;
 
-        sk.args.p00 = D_01B00AE0.arr20;
-        sk.args.p04 = D_01B01180 + 0x20;
-        func_01B047E0(&sk.args);
+        ego_se_init(&g_intro_sound, &g_scene_root, &g_root_mat, &g_target_pos, g_effect_oef2, 0);
+        ego_se_start(&g_intro_sound, 0);
 
-        *(float *)(D_01B01180 + 0x2C) = 1.0f;
-        sk.args.p00 = D_01B01750;
-        sk.args.p04 = D_01B00A98;
-        sk.args.u08.p = D_01B00870;
-        sk.args.u0C.p = D_01B01180;
-        sk.args.u10.w = D_01B005F0;
-        sk.args.u14.w = 0;
-        func_01B0B658(&sk.args);
-
-        sk.args.p00 = D_01B01750;
-        sk.args.p04 = 0;
-        func_01B0B620(&sk.args);
-
-        sk.args.p00 = &D_01B01060;
-        sk.args.p04 = D_01B00AB8;
-        func_01B07858(&sk.args);
+        ego_bg_val_init(&g_bg_light, &g_effect_root);
 
         st->state = 10;
         /* fallthrough */
     case 10:
         {
-            OvlNode2eb0 *node = &D_01B00AE0;
+            HolyTargets *node = &g_target_group;
+            int count;
             u8 *p;
-            int i, j;
+            int i;
 
-            D_01B01060.f30 = D_01B01060.f34 = D_01B01060.f38 =
-                D_01B01060.f60 = D_01B01060.f64 = D_01B01060.f68 = D_01B01060.f6C = 0.5f;
-            sk.args.p00 = &D_01B01060;
-            sk.args.u08.f = 0.05f;
-            sk.args.p04 = 0;
-            EgoBgVal_start_fade(&sk.args);
+            g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] =
+                g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = 0.5f;
+            ego_bg_val_start_fade(&g_bg_light, 0, 0.05f);
 
-            st->h74 = 0;
-            p = MsGetBattleList(16, &sk.count);
-            for (i = 0; i < sk.count; i++, p++) {
-                int n = node->w524;
-                for (j = 0; j < n; j++) {
-                    if (*(int *)((u8 *)node + j * 0xA0 + 0x74) == *p) {
-                        goto next_item; /* DEBT(GOTO): preserve ee-gcc CFG */
-                    }
-                }
-                MsSetChrTransparent(*p, 0.0f, 10);
-                st->arr34[st->h74] = *p;
-                st->h74++;
-            next_item:;
+            st->hiddenCount = 0;
+            p = MsGetBattleList(16, &count);
+            for (i = 0; i < count; i++, p++) {
+                hide_bystander(st, node, p);
             }
             st->state = 20;
-            goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+            goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
     case 20:
         st->frame = 0;
@@ -179,37 +116,22 @@ retry:
         break;
     case 21:
         if (st->frame >= 15) {
-            u8 *p1120 = D_01B01120;
-            u8 *pa98 = D_01B00A98;
-            u8 *p11b0 = D_01B011B0;
-            u8 *p1550 = D_01B01550;
+            EgoVec *introScale = &g_intro_part_scale;
+            EgoNode *sceneRoot = &g_scene_root;
+            EgoStdMat *introMat = &g_intro_part_mat;
+            EgoNdPart *introPart = &g_intro_part;
 
-            sk.args.p00 = p1120;
-            sk.args.p04 = pa98;
-            func_01B08510(&sk.args);
+            ego_vec_init(introScale, sceneRoot);
+            introScale->v.x = 1.0f;
+            introScale->v.y = 1.0f;
+            introScale->v.z = 1.0f;
+            introScale->v.w = 0.7f;
 
-            *(float *)(p1120 + 0x20) = 1.0f;
-            *(float *)(p1120 + 0x24) = 1.0f;
-            *(float *)(p1120 + 0x28) = 1.0f;
-            *(float *)(p1120 + 0x2C) = 0.7f;
-            sk.args.p00 = p11b0;
-            sk.args.p04 = pa98;
-            sk.args.u08.p = D_01B00870;
-            sk.args.u0C.p = p1120 + 0x60;
-            sk.args.u10.p = D_01B00840;
-            sk.args.u14.p = p1120;
-            func_01B09D68(&sk.args);
-
-            sk.args.p00 = p1550;
-            sk.args.p04 = D_01B00AB8;
-            sk.args.u08.p = p11b0;
-            sk.args.u0C.p = D_01B0E2AC;
-            sk.args.u10.p = D_01B0E280;
-            sk.args.u14.w = 1;
-            func_01B0BEC8(&sk.args);
+            ego_std_mat_init(introMat, sceneRoot, &g_root_mat, introScale + 2, &g_root_rot, introScale);
+            ego_part_init(introPart, &g_effect_root, introMat, g_particle_cfg, &g_particle_heap_mgr, 1);
 
             st->state = 40;
-            goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+            goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
     case 40:
@@ -218,13 +140,7 @@ retry:
         break;
     case 41:
         if (st->frame >= 30) {
-            sk.args.p00 = D_01B01650;
-            sk.args.p04 = D_01B00AB8;
-            sk.args.u08.p = D_01B00870;
-            sk.args.u0C.p = D_01B0E2AC;
-            sk.args.u10.p = D_01B0E280;
-            sk.args.u14.w = 3;
-            func_01B0BEC8(&sk.args);
+            ego_part_init(&g_intro_world_part, &g_effect_root, &g_root_mat, g_particle_cfg, &g_particle_heap_mgr, 3);
 
             st->frame = 0;
             st->state++;
@@ -234,60 +150,42 @@ retry:
         if (st->frame >= 5) {
             int m;
 
-            D_01B01060.f30 = D_01B01060.f34 = D_01B01060.f38 =
-                D_01B01060.f60 = D_01B01060.f64 = D_01B01060.f68 = D_01B01060.f6C = 0.0f;
-            sk.args.p00 = &D_01B01060;
-            sk.args.p04 = 0;
-            sk.args.u08.f = 1.0f;
-            EgoBgVal_start_fade(&sk.args);
+            g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] =
+                g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = 0.0f;
+            ego_bg_val_start_fade(&g_bg_light, 0, 1.0f);
 
             {
-                u8 *p1150 = D_01B01150;
-                u8 *p1300 = D_01B01300;
-                u8 *p1450 = D_01B01450;
+                EgoVec *blackoutScale = &g_blackout_part_scale;
+                EgoStdMat *blackoutMat = &g_blackout_part_mat;
+                EgoNdPart *blackoutPart = &g_blackout_part;
                 int c;
 
-                sk.args.p04 = D_01B00A98;
-                sk.args.p00 = p1150;
-                func_01B08510(&sk.args);
+                ego_vec_init(blackoutScale, &g_scene_root);
 
-                c = D_01B006C8;
-                *(float *)(p1150 + 0x20) = 1.0f;
-                *(float *)(p1150 + 0x24) = 1.0f;
-                *(float *)(p1150 + 0x28) = 1.0f;
+                c = g_target_ids;
+                blackoutScale->v.x = 1.0f;
+                blackoutScale->v.y = 1.0f;
+                blackoutScale->v.z = 1.0f;
                 m = MsGetChrModelID(c);
                 switch (m) {
                 case 4232:
                 case 4233:
                 case 4236:
-                    *(float *)(p1150 + 0x2C) = 4.0f;
+                    blackoutScale->v.w = 4.0f;
                     break;
                 default:
                     {
                         float one = 1.0f;
-                        *(float *)(p1150 + 0x2C) = one;
+                        blackoutScale->v.w = one;
                     }
                     break;
                 }
 
-                sk.args.p00 = p1300;
-                sk.args.p04 = D_01B00A98;
-                sk.args.u08.p = D_01B00870;
-                sk.args.u0C.p = D_01B01180;
-                sk.args.u10.p = D_01B00840;
-                sk.args.u14.p = p1150;
-                func_01B09D68(&sk.args);
-
-                sk.args.p00 = p1450;
-                sk.args.p04 = D_01B00AB8;
-                sk.args.u08.p = p1300;
-                sk.args.u0C.p = D_01B0E2AC;
-                sk.args.u10.p = D_01B0E280;
-                sk.args.u14.w = 0;
-                func_01B0BEC8(&sk.args);
+                ego_std_mat_init(blackoutMat, &g_scene_root, &g_root_mat, &g_target_pos, &g_root_rot, blackoutScale);
+                ego_part_init(blackoutPart, &g_effect_root, blackoutMat, g_particle_cfg, &g_particle_heap_mgr, 0);
             }
 
-            MsSetChrShadow(D_01B006C8, 0);
+            MsSetChrShadow(g_target_ids, 0);
             st->frame = 0;
             st->state++;
         }
@@ -295,48 +193,36 @@ retry:
     case 43:
         if (st->frame >= 50) {
             st->state = 30;
-            goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+            goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
     case 30:
-        sk.args.p00 = D_01B01020;
-        sk.args.p04 = D_01B00A98;
-        sk.args.u08.p = D_01B01180;
-        func_01B089E0(&sk.args);
+        call_ofs_vec_init(&g_bolt_origin_pos, &g_scene_root, &g_target_pos);
+        g_bolt_origin_pos.offset[1] = -300.0f;
 
-        *(float *)(D_01B01020 + 0x34) = -300.0f;
-        sk.args.p00 = D_01B01788;
-        sk.args.p04 = D_01B00A98;
-        sk.args.u08.p = D_01B00870;
-        sk.args.u0C.p = D_01B01180;
-        sk.args.u10.w = D_01B005F0;
-        sk.args.u14.w = 1;
-        func_01B0B658(&sk.args);
+        ego_se_init(&g_bolts_sound, &g_scene_root, &g_root_mat, &g_target_pos, g_effect_oef2, 1);
+        ego_se_start(&g_bolts_sound, 0);
 
-        sk.args.p00 = D_01B01788;
-        sk.args.p04 = 0;
-        func_01B0B620(&sk.args);
-
-        st->w28 = 0;
-        st->w30 = 0;
+        st->boltDelay = 0;
+        st->boltIndex = 0;
         st->state++;
         break;
     case 31:
         {
-            int t = st->w28;
+            int t = st->boltDelay;
             int prev = t;
             t = t - 1;
-            st->w28 = t;
+            st->boltDelay = t;
             if (prev != 0) {
                 break;
             }
         }
-        ego_effect_start_task(D_01B0E2B0 + st->w30 * 0x1020);
-        if (++st->w30 >= 8) {
+        ego_effect_start_task(&g_bolt_tasks[st->boltIndex]);
+        if (++st->boltIndex >= 8) {
             st->state = 50;
-            goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+            goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
-        st->w28 = (MsRnd() & 3) + 2;
+        st->boltDelay = (MsRnd() & 3) + 2;
         break;
     case 50:
         st->frame = 0;
@@ -345,9 +231,9 @@ retry:
     case 51:
         if (st->frame >= 25) {
             int i;
-            for (i = 0; i < st->h74; i++) {
-                MsSetChrVisible(st->arr34[i], 1);
-                MsSetChrTransparent(st->arr34[i], 1.0f, 15);
+            for (i = 0; i < st->hiddenCount; i++) {
+                MsSetChrVisible(st->hidden[i], 1);
+                MsSetChrTransparent(st->hidden[i], 1.0f, 15);
             }
             st->state++;
             st->frame = 0;
@@ -355,21 +241,16 @@ retry:
         break;
     case 52:
         if (st->frame >= 15) {
-            D_01B01060.f30 = D_01B01060.f34 = D_01B01060.f38 =
-                D_01B01060.f60 = D_01B01060.f64 = D_01B01060.f68 = D_01B01060.f6C = 1.0f;
-            sk.args.p00 = &D_01B01060;
-            sk.args.u08.f = 0.05f;
-            sk.args.u0C.f = 1.0f;
-            sk.args.p04 = 0;
-            EgoBgVal_start_fade_with_threshold(&sk.args);
+            g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] =
+                g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = 1.0f;
+            ego_bg_val_start_fade_with_threshold(&g_bg_light, 0, 0.05f, 1.0f);
 
             st->state = 10000;
-            goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+            goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
     case 10000:
-        sk.sp24 = task->w00;
-        EgoListItm_unlink(&sk.sp24);
+        ego_task_unlink(task->task);
         break;
     }
 

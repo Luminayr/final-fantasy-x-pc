@@ -61,17 +61,23 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
 typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -91,6 +97,10 @@ typedef struct {
     u8 pad2E[2];
 } TargetTrack;
 
+void effect_target_set_pos(int, float *);
+
+void vec3_add_rotated_offset(void *, void *, void *);
+
 typedef struct {
     float matrix[4][4];
     float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
@@ -103,10 +113,10 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], destination[4];
+    float origin[4], center[4], moveStart[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
-    P8EffectTrack effects[2];
+    P8Fade effects[2];
     u8 attachments[8][0x40];
     TargetMotion_09441 motion[8];
     EePtr motionTask;
@@ -114,49 +124,34 @@ typedef struct {
     int turnFrames, moveFrames, characterKey, ready;
 } SceneWork_09441;
 
-extern EePtr D_01B093A8;
-
-void vec3_add_rotated_offset(float *, float *, float *);
-
-static inline void copy_vec(void *dst, void *src)
-{
-    vu0m_copy(dst, src);
-}
-
-extern void effect_target_set_pos(s32, float *);
+extern EePtr g_scene;
 
 void tornado_reposition_start(void)
 {
-    float v0[4];
-    float v1[4];
-    float v2[4];
-    SceneWork_09441 *s = EE_GET(SceneWork_09441 *, D_01B093A8);
-    float *center = s->center;
+    float position[4];
+    float rotation[4];
+    float offset[4];
+    SceneWork_09441 *work = EE_GET(SceneWork_09441 *, g_scene);
 
-    copy_vec(s->objects[0].trans.f, center);
-    v1[0] = 0.0f;
-    v1[1] = s->targetYaw;
-    v1[2] = 0.0f;
-    v1[3] = 0.0f;
-    v2[0] = 0.0f;
-    v2[1] = 0.0f;
-    v2[2] = 130.0f;
-    v2[3] = 1.0f;
-    vec3_add_rotated_offset(v1, s->objects[0].trans.f, v2);
+    vu0m_copy(work->objects[0].trans.f, work->center);
+    rotation[0] = 0.0f;
+    rotation[1] = work->targetYaw;
+    rotation[2] = 0.0f;
+    rotation[3] = 0.0f;
+    offset[0] = 0.0f;
+    offset[1] = 0.0f;
+    offset[2] = 130.0f;
+    offset[3] = 1.0f;
+    vec3_add_rotated_offset(rotation, work->objects[0].trans.f, offset);
 
-    s->objects[0].on_tick = 0;
-    copy_vec(s->destination, s->objects[0].trans.f);
-    {
-        s->moveFrames = 120;
-    }
-    { vu0m_copy(v0, center); };
-    v2[2] = 105.0f;
-    v2[3] = 1.0f;
-    {
-        float *a1 = v0;
-        v2[0] = 0.0f;
-        v2[1] = 0.0f;
-        vec3_add_rotated_offset(v1, a1, v2);
-    }
-    effect_target_set_pos(-1, v0);
+    work->objects[0].on_tick = 0;
+    vu0m_copy(work->moveStart, work->objects[0].trans.f);
+    work->moveFrames = 120;
+    vu0m_copy(position, work->center);
+    offset[0] = 0.0f;
+    offset[1] = 0.0f;
+    offset[2] = 105.0f;
+    offset[3] = 1.0f;
+    vec3_add_rotated_offset(rotation, position, offset);
+    effect_target_set_pos(-1, position);
 }

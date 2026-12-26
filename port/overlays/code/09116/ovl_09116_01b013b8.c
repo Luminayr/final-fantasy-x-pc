@@ -33,11 +33,11 @@ typedef struct {
     int stopOnLastFrame, active;
 } ImpactParticle;
 
-extern EePtr D_01B06D28;
+extern EePtr g_impact_particle_pool;
 
-extern int D_01B06D2C;
+extern int g_impact_particle_next_index;
 
-extern int D_01B06D30;
+extern int g_impact_particle_pool_size;
 
 ImpactParticle *impact_particle_pool_alloc(void)
 {
@@ -45,11 +45,11 @@ ImpactParticle *impact_particle_pool_alloc(void)
     int idx;
     ImpactParticle *p;
 
-    idx = D_01B06D2C;
-    for (i = 0; i < D_01B06D30; i++) {
-        p = &EE_GET(ImpactParticle *, D_01B06D28)[idx];
+    idx = g_impact_particle_next_index;
+    for (i = 0; i < g_impact_particle_pool_size; i++) {
+        p = &EE_GET(ImpactParticle *, g_impact_particle_pool)[idx];
         idx++;
-        if (idx >= D_01B06D30) {
+        if (idx >= g_impact_particle_pool_size) {
             idx = 0;
         }
         if (p->active == 0) {
@@ -58,7 +58,7 @@ ImpactParticle *impact_particle_pool_alloc(void)
             p->motion.endColor.packed = 0x80808080;
             p->stopOnLastFrame = 0;
             p->colorFrame = 0;
-            D_01B06D2C = idx;
+            g_impact_particle_next_index = idx;
             return p;
         }
     }

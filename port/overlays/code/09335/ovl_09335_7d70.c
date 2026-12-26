@@ -23,14 +23,18 @@ typedef struct P1Sub {
     float rot[4];
     u8 padA0[0x1C];
     EePtr work;
-    u8 padC0[8];
+    u8 padC0[2];
+    u16 drawId;
+    u32 drawParams;
     P1Rgba color;
 } P1Sub;
 
 typedef struct P1Obj300 {
     u8 pad00[0x28];
     EePtr model;
-    u8 pad2C[0x7C];
+    u8 pad2C[0x28];
+    EePtr packetCursor;
+    u8 pad58[0x50];
 } P1Obj300;
 
 typedef struct P1Th {

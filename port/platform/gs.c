@@ -326,7 +326,7 @@ void sceGsResetPath(void)
 }
 
 /* sceGsSyncPath. Every transfer is complete, see hardware.c */
-int func_002DA610(int mode, int timeout)
+int sceGsSyncPath(int mode, int timeout)
 {
     (void)mode, (void)timeout;
     ffxHardware(0x10009000);

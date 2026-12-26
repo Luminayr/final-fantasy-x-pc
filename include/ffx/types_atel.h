@@ -1,15 +1,17 @@
 #ifndef FFX_TYPES_ATEL_H
 #define FFX_TYPES_ATEL_H
 
-/* ======== types from the 0x127880-0x13xxxx field-script opcode handlers (w1) ======== */
+/* Part of types.h: atel, the interpreter of the event scripts: actors, operations, signals; also shapes and rumble. */
 
 /*
  * ATEL dispatch gives each callback the active Actor and its binding's
  * AtelOpState. Invoke and result handlers also receive the operand stack
  * (ScriptCtx). Poll handlers only need the actor and pending state.
- * DEBT(NAME): all type names below (Actor, ActorMovement, AtelMessageWindow, ScriptCtx, ...) are guesses
- * made from field usage only.
+ * The type names describe the use. DEBT(NAME): ScrBlobQ, Pair32 and T6_LtPt only describe the shape of the
+ * data, and the meaning of the members named by letter and offset is unknown.
  */
+
+/* ---- movement and rotation ---- */
 
 /* Movement and rotation use separate slots. Several bindings can share one slot. */
 typedef struct AtelPosition {
@@ -104,30 +106,43 @@ typedef struct ActorRotation {
     AtelAngles saved;
 } ActorRotation; /* size 0x44 */
 
+/* ---- flags of an actor and of the game ---- */
+
 enum {
     ATEL_TRIGGER_ENABLED = 1 << 7,
-    ATEL_TRIGGER_DIRTY = 1 << 16
+    ATEL_TRIGGER_DIRTY = 1 << 16,
+    ATEL_CAMERA_ATTACHED = 1 << 20,
+    ATEL_CAMERA_OP_UNATTACHED = 1 << 21
 };
 
-/* flag word of an Actor at 0x34 (DEBT(NAME): bit meanings unknown; fields named by bit position).
-   Bit-field access is what the compiler output shows: "(x & ~mask) | (v << n)" inserts. */
+/* AtelInitBasicWork clears bits 0 and 15. Neither is tested or set again.
+ * AtelCallNative records group 6 dispatches without a camera in bit 21. No reader tests it. */
 typedef struct ActorFlags {
     unsigned b0 : 1;
-    unsigned b1 : 1;
-    unsigned b2 : 3;
-    unsigned b5 : 1;
-    unsigned b6 : 7;
-    unsigned f13 : 2;
+    unsigned enabled : 1;            /* Native_00a8_WorkerEnable */
+    unsigned battleResumed : 1;      /* clear while a battle holds the workers of the event (Atel_SetRunInBattle) */
+    unsigned acceptsSignals : 1;     /* checked by AtelDecodeSignal */
+    unsigned initDone : 1;           /* the init function returned (AtelExecInitFunc) */
+    unsigned userControlled : 1;     /* Native_00ee_WorkerIsUserControlled */
+    unsigned touching : 1;           /* result of the last touch test */
+    unsigned triggerEnabled : 1;     /* Native_0056_TriggerSetActive */
+    unsigned insideBox : 1;          /* Atel_CheckBoxTrigger */
+    unsigned ucEnabled : 1;          /* AtelSetActorUcEnable */
+    unsigned execState : 3;          /* how the last run of the bytecode ended */
+    unsigned triggerMode : 2;        /* Native_007f_SetTriggerMode */
     unsigned b15 : 1;
     unsigned triggerDirty : 1;
     unsigned crossingSide : 2;
-    unsigned b19 : 3;
-    unsigned b22 : 1;
-    unsigned b23 : 4;
-    unsigned b27 : 1;
-    unsigned b28 : 1;
+    unsigned ucCtrlCharEnabled : 1;  /* AtelSetActorUcEnableCtrlChar */
+    unsigned cameraAttached : 1;     /* Native_0002_AttachCamera */
+    unsigned cameraOpUnattached : 1;
+    unsigned runInBattle : 1;        /* Native_0177_WorkerSetRunInBattle */
+    unsigned activeCycles : 2;
+    unsigned queuedCycles : 2;
+    unsigned minimapVisible : 1;     /* Native_00ef_MinimapSetOwnVisible */
+    unsigned propagateCycle : 1;
     unsigned savedMotionGroups : 2;
-    unsigned b31 : 1;
+    unsigned runInBattleEnd : 1;     /* Native_013e_WorkerSetRunInBattleEnd */
 } ActorFlags;
 
 /* A signal from an actor with bit 28 set queues a cycle on its receiver. */
@@ -138,37 +153,9 @@ enum {
 };
 
 typedef union ActorFlagWord {
-    struct {
-        unsigned b0 : 1;
-        unsigned b1 : 1;
-        unsigned b2 : 1;
-        unsigned b3 : 1;
-        unsigned b4 : 1;
-        unsigned b5 : 1;
-        unsigned b6 : 1;
-        unsigned b7 : 1;
-        unsigned b8 : 1;
-        unsigned b9 : 1;
-        unsigned b10_12 : 3;
-        unsigned b13_14 : 2;
-        unsigned b15 : 1;
-        unsigned b16 : 1;
-        unsigned b17_18 : 2;
-        unsigned b19 : 1;
-        unsigned b20 : 1;
-        unsigned b21 : 1;
-        unsigned b22 : 1;
-        unsigned activeCycles : 2;
-        unsigned queuedCycles : 2;
-        unsigned b27 : 1;
-        unsigned propagateCycle : 1;
-        unsigned b29_30 : 2;
-        unsigned b31 : 1;
-    } bits;
-
     ActorFlags b;
-    s32 w; /* whole word, for updates of bits that have no single member (bit 7 lies inside b6) */
-    u32 u; /* whole word, for unsigned reads of sub-fields (bits 10..12 lie inside b6) */
+    s32 w; /* whole word, for tests and updates of several bits */
+    u32 u; /* whole word, for unsigned reads */
 } ActorFlagWord;
 
 typedef union GameFlags {
@@ -224,6 +211,8 @@ typedef union GameFlags {
     } init;
 } GameFlags;
 
+/* ---- script variables and the head of a script ---- */
+
 /* The high nibble selects the scalar type. Bits 25..27 select the
  * base address. The low 24 bits are a byte displacement, even for arrays. */
 enum AtelVarKind {
@@ -275,6 +264,8 @@ typedef struct ActorHdr {
      * Its initial values are stored in the script, including array data. */
     int embeddedDataOffset;
 } ActorHdr;
+
+/* ---- sound ---- */
 
 enum {
     ATEL_SOUND_SLOTS = 16,
@@ -337,12 +328,14 @@ typedef struct SqsStreamStatus {
     int playbackAtWrite;
     int firstWord;
     int iopStatus;
-    int missedHalf; /* Also addressed directly at g_SqsStraightStreamMissedHalf. */
+    int missedHalf; /* the symbol g_SqsStraightStreamMissedHalf stands for this member */
 } SqsStreamStatus;
 
 typedef struct AtelSepHeader {
     s32 sizes[8]; /* Top two bits of the first size encode format flags. */
 } AtelSepHeader;
+
+/* ---- the event file: texts, scripts, battle ends ---- */
 
 typedef struct AtelTextEntry {
     u16 offset;
@@ -408,6 +401,8 @@ typedef struct ScrBlobQ {
     u16 actorCount;
     int actorOffsets[1];
 } ScrBlobQ;
+
+/* ---- requests to a script ---- */
 
 /* Each system event selects a level and an entry in the receiver's script.
  * A script can replace the default entry table in its own variable bank. */
@@ -476,6 +471,8 @@ typedef struct ActorState {
     float contactRadius;
     float f4C;
 } ActorState;
+
+/* ---- the interpreter: stack, pending operation, bindings ---- */
 
 /* Atel operand stack. Values and type tags use the same stack index. */
 enum {
@@ -566,6 +563,8 @@ typedef struct ActorBind {
     ActorRotation *rotation;
 } ActorBind;
 
+/* ---- queued signals and crossed lines ---- */
+
 typedef struct AtelSignalLink {
     struct AtelSignalLink *next;
     struct AtelSignalLink *prev;
@@ -618,6 +617,8 @@ typedef struct AtelExtraSignalPool {
     AtelCrossingTarget targets[ATEL_CROSSING_TARGETS];
     AtelSignalNode nodes[ATEL_SIGNAL_NODES];
 } AtelExtraSignalPool;
+
+/* ---- the actor ---- */
 
 enum { ATEL_ACTOR_SLOTS = 9, ATEL_COMPACT_SLOTS = 2 };
 
@@ -779,6 +780,8 @@ typedef struct Actor {
     /* 0xB18 */ AtelParticleBinding particles[ATEL_PARTICLE_SLOTS];
 } Actor;
 
+/* ---- the operations ---- */
+
 typedef char *(*AtelVarResolver)(Actor *actor, u32 offset);
 
 /* Each opcode group is indexed by the low twelve bits of the operation ID. */
@@ -793,6 +796,8 @@ typedef struct AtelOperation {
     AtelFloatResult floatResult;
     AtelIntResult intResult;
 } AtelOperation;
+
+/* ---- message window, camera and breakpoints ---- */
 
 /* Script-side window settings. The low nibble of options counts input
  * digits and the high byte counts choices (AtelSetUpMesWin). */
@@ -845,10 +850,16 @@ typedef struct AtelBreakpoint {
     u8 savedOpcode;
     u8 resume;
 } AtelBreakpoint;
+
+/* ---- shapes ---- */
+
 typedef union OpShapeTex0 {
     s64 value;
     u32 words[2];
 } OpShapeTex0;
+
+/* OpShapePacket.flags */
+enum { SHAPE_QUADS = 0x8 }; /* quads with a colour per corner, else sprites */
 
 typedef struct OpShapePacket {
     u16 flags;
@@ -866,32 +877,7 @@ static inline OpShapePacket *shapePacketAt(void *animation, s32 offset)
     return (OpShapePacket *)((u8 *)animation + offset);
 }
 
-/* Flag 0x20 selects the explicit ordering-table index instead of packet depth. */
-typedef struct __attribute__((aligned(8))) ShapeParams {
-    s16 p0, p1;
-    s16 otIndex;
-    s16 depthBias;
-} ShapeParams;
-
-/* Shared by ATEL, animated effects and particle trails. */
-typedef struct ShapeDrawParams {
-    u16 field00;
-    u16 flags;
-    union { u32 word; u8 channel[4]; } color;
-    ShapeParams params;
-    EE_PTR(void) matrix;
-    EE_PTR(void) packet;
-    u8 field18;
-    u8 pad19[3];
-    EE_PTR(void) secondMatrix;
-} ShapeDrawParams;
-
-/* Standalone callers reserve a trailing quadword. Particle players embed
-   just the 0x20-byte parameter block. */
-typedef struct ShapeDrawWork {
-    ShapeDrawParams draw;
-    u8 pad20[16];
-} ShapeDrawWork;
+#include "ffx/types_shape.h"
 
 typedef struct RcefAnimation {
     u32 flags;
@@ -907,6 +893,8 @@ typedef struct RcefAnimation {
     EE_PTR(float) color;
     float transformed[16];
 } RcefAnimation;
+
+/* ---- rumble ---- */
 
 /* Byte offsets are relative to the bank. Zero denotes an absent effect.
    Each effect starts with two channel lengths followed by packed keys. */
@@ -924,6 +912,9 @@ typedef struct AtelRumbleKey {
 } AtelRumbleKey;
 
 struct EvGameState;
+
+/* ---- the work of the running event ---- */
+
 typedef void (*AtelCtrlHook)(struct EvGameState *);
 
 /* Samples of the controlled actor used for movement and encounter distance. */
@@ -990,7 +981,9 @@ typedef struct EvGameState {
     s32 w214;
     AtelActorMotion motion;
 } EvGameState;
-extern EvGameState *D_0058E3D8;
+extern EvGameState *g_AtelCurCtrlWork;
+
+/* ---- callback queues ---- */
 
 /* Each queue reserves its last slot for a null callback. */
 enum {
@@ -1011,6 +1004,8 @@ typedef struct AtelCallbackEntry {
 typedef struct AtelCallbackQueue {
     AtelCallbackEntry entries[ATEL_QUEUE_SLOTS];
 } AtelCallbackQueue;
+
+/* ---- operands and the objects of the particle scripts ---- */
 
 /* An operand holds a variable ID until the VM resolves it in place. */
 typedef union AtelVarRef {

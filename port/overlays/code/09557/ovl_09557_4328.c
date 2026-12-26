@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -59,101 +59,102 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
-typedef struct {
-    u8 pad00[0x1C];
-    float f1C;
-    float f20;
-    float f24;
-    float f28;
-    float f2C;
-    float f30;
-    u8 pad34[0x04];
-    float f38;
-    float f3C;
-    u8 b40;
-} Target4328_09557_4328;
-
-typedef struct {
-    EePtr dst;
-    float f04;
-    float f08;
-    float f0C;
-    float f10;
-    float f14;
-    float f18;
-    float f1C;
-    int w20;
-} Arg4328_09557_4328;
-
-typedef struct EgoShake {
+typedef struct EgoNode {
     EePtr klass;
-    EePtr prev;
     EePtr next;
-    EePtr head;
-    EePtr tail;
+    EePtr prev;
+    EePtr first;
+    EePtr last;
     EePtr parent;
     u16 count;
-    u8 b1A;
+    u8 mark;
     u8 b1B;
-    u8 pad1C[0x18];
-    int w34;
-    u8 pad38[0x08];
-    u8 b40;
-} EgoShake;
+} EgoNode;
 
-typedef struct {
-    EePtr n;
-    EePtr p;
-} Arg43A8_09557_4328;
+typedef struct EgoAttachArg {
+    EePtr node;
+    EePtr parent;
+} EgoAttachArg;
 
-extern EgoClass D_01B02310;
+typedef struct EgoIter {
+    EePtr cur;
+    u8 done;
+    u8 mark;
+    u8 pad06[10];
+} EgoIter;
 
-void EgoShake_start(Arg4328_09557_4328 *a)
+static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
 {
-    EE_ARGUMENT(a);
-    Target4328_09557_4328 *d = EE_GET(Target4328_09557_4328 *, a->dst);
-    d->f1C = a->f04;
-    d->f20 = a->f08 - a->f04;
-    d->f24 = a->f0C;
-    d->f28 = a->f10 - a->f0C;
-    d->f30 = a->f1C;
-    d->f2C = a->f1C;
-    d->f38 = a->f18;
-    d->f3C = a->f18 - a->f14;
-    d->b40 |= 1;
-    if (a->w20 != 0) {
-        d->b40 |= 2;
-    }
-}
-
-static inline void init_node(EgoShake *n, EgoShake *p, EgoClass *klass)
-{
-
-    n->klass = EE_PUT(klass);
-    n->b1A = 0xFF;
-    n->tail = EE_PUT(n);
-    n->head = EE_PUT(n);
+    n->mark = 0xFF;
+    n->last = EE_PUT(n);
+    n->first = EE_PUT(n);
     n->parent = EE_PUT(p);
     n->b1B = 0;
     if (p != 0) {
-        n->prev = EE_PUT(p);
-        n->next = p->tail;
-        if (EE_GET(struct EgoShake *, p->tail) == p) {
-            p->head = EE_PUT(n);
+        n->next = EE_PUT(p);
+        n->prev = p->last;
+        if (EE_GET(struct EgoNode *, p->last) == p) {
+            p->first = EE_PUT(n);
         } else {
-            EE_GET(struct EgoShake *, p->tail)->prev = EE_PUT(n);
+            EE_GET(struct EgoNode *, p->last)->next = EE_PUT(n);
         }
-        p->tail = EE_PUT(n);
+        p->last = EE_PUT(n);
         p->count++;
     }
-
 }
 
-void EgoShake_init(Arg43A8_09557_4328 *a)
+static inline void EgoAttachNode(EgoNode *n, EgoNode *p, EgoClass *klass)
 {
-    EE_ARGUMENT(a);
-    EgoShake *n = EE_GET(EgoShake *, a->n);
-    init_node(n, EE_GET(EgoShake *, a->p), &D_01B02310);
-    n->b40 = 0;
-    n->w34 = 0;
+    n->klass = EE_PUT(klass);
+    EgoLinkChild(n, p);
+}
+
+typedef struct {
+    EgoNode node;
+    float x, xRange;
+    float y, yRange;
+    float timer, frames;
+    float level;
+    float endStrength, strengthRange;
+    u8 flags;
+} EgoShake;
+
+typedef struct {
+    EePtr shake;
+    float x, xEnd;
+    float y, yEnd;
+    float strength, endStrength;
+    float frames;
+    int detach;
+} EgoShakeStart;
+
+extern EgoClass g_ego_shake_class;
+
+void EgoShake_start(EgoShakeStart *args)
+{
+    EE_ARGUMENT(args);
+    EgoShake *shake = EE_GET(EgoShake *, args->shake);
+
+    shake->x = args->x;
+    shake->xRange = args->xEnd - args->x;
+    shake->y = args->y;
+    shake->yRange = args->yEnd - args->y;
+    shake->frames = args->frames;
+    shake->timer = args->frames;
+    shake->endStrength = args->endStrength;
+    shake->strengthRange = args->endStrength - args->strength;
+    shake->flags |= 1;
+    if (args->detach != 0) {
+        shake->flags |= 2;
+    }
+}
+
+void EgoShake_init(EgoAttachArg *args)
+{
+    EE_ARGUMENT(args);
+    EgoShake *shake = (EgoShake *)EE_GET(EgoNode *, args->node);
+
+    EgoAttachNode(&shake->node, EE_GET(EgoNode *, args->parent), &g_ego_shake_class);
+    shake->flags = 0;
+    shake->level = 0.0f;
 }

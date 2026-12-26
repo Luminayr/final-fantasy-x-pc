@@ -1,17 +1,17 @@
 #ifndef FFX_R5_H
 #define FFX_R5_H
 
+/* Values of an aeon, the letters of the name entry, globals of the main menu windows, and functions of menu and
+ * battle. */
+
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 
-/* DEBT(NAME): menu list view; the byte index selects a one-based halfword entry. */
 int TkMn2IsLastAbilitySlotFree(SaveEquipment *equipment);
 
-#ifndef SYS_TBL
-#define SYS_TBL ((SysEntry *)EE_ADDR(0x1D57300))
-#endif
+#include "ffx/menu_work_addr.h"
 
 extern SgDBuffDc *g_TOMenuDBuffDc; /* draw environment from Sg_GetDBuffDC (TOInitMenuGraph) */
 extern s32 g_TOMenuDrawBuffIdx;
@@ -19,7 +19,7 @@ extern int g_TkMenuWeaponKindCount;
 extern ExcelTable *g_MenuWShopWeaponTable;
 
 extern Task *g_TkMenuNameEntryWindow;
-extern u8 *g_TkMenuPacketBase;
+extern GsAdPacket *g_TkMenuPacketBase;
 extern char g_TkMenuTargetSeqPosLinmLine[];
 extern char g_TkMenuTargetSeqPosRinmLine[];
 extern s16 g_TkMenuTargetIconPosA[];
@@ -38,11 +38,9 @@ extern u16 *g_MenuKaizouWeaponList;
 extern int g_TkMenuIShopShopId;
 extern ExcelTable *g_TkMenuIShopPriceTable;
 extern int g_TkMenuNameEntryChrId;
-/* 4-byte records, first byte is an in-use flag */
-typedef struct Flag4 { u8 on; u8 b1; u8 b2; u8 pad3; } Flag4; /* g_TkMenuNameEntryChars: text cells, on = first byte of the character */
-extern Flag4 g_TkMenuNameEntryChars[];
+typedef struct NameEntryChar { u8 lead; u8 trail; u8 end; u8 pad3; } NameEntryChar; /* g_TkMenuNameEntryChars: text cells; lead and trail are the bytes of the character, trail is 0 for one of a single byte, end is 0 behind two */
+extern NameEntryChar g_TkMenuNameEntryChars[];
 extern Task *TkMenuOpenSubCmdWindowMain(MenuSelectionCheck check, u8 **labels, u8 **help, s32 count, s32 width, s32 mode);
-/* DEBT(TYPE): the shop sign-extends the result of this call. The definition returns int. */
 int NkzGetItemSellPrice(int a, int b);
 
 extern Task g_TkMenuMainWindows[32];
@@ -60,28 +58,24 @@ extern int g_MenuWShopHasEmptyWeapon;
 extern s16 g_TkMn2StatusBGDiff;
 extern s16 g_TkMn2StatusBGValue;
 extern s16 g_TkMenuMainFade;
-int MenuShop_WeaponPrice(SaveEquipment *w);
-void TODapsPrintf(char *fmt, ...);
+int MenuShop_WeaponPrice(SaveEquipment *weapon);
 s32 Get_g_AtelShopRatio(void);
 
-/* DEBT(NAME): two floats, the second one is an angle kept in [-pi, pi] */
-typedef struct R5Ang { float f0; float ang; } R5Ang;
-extern R5Ang g_TOBtlActiveChrCursorAng;
-extern u16 g_TkMn2StatusWeaponMesTextOfs[];
-extern u16 g_TkMn2StatusWeaponMesPlateShifted[];
-extern u16 g_TkMn2StatusWeaponMesPlate[];
-extern u16 g_TkMn2StatusWeaponMes2PlateShifted[];
-extern u16 g_TkMn2StatusWeaponMes2Plate[];
+extern float g_TOBtlActiveChrCursorAng[4]; /* rotation for sceVu0RotMatrix; only the y angle is used, kept in [-pi, pi] */
+extern s16 g_TkMn2StatusWeaponMesTextOfs[2];
+extern FlagRec g_TkMn2StatusWeaponMesPlateShifted;
+extern FlagRec g_TkMn2StatusWeaponMesPlate;
+extern FlagRec g_TkMn2StatusWeaponMes2PlateShifted;
+extern FlagRec g_TkMn2StatusWeaponMes2Plate;
 extern char g_TkMn2StatusSeqScene11[];
 extern char g_TkMn2StatusSeqScene12[];
 extern char g_TkMenuSummonSeqScene11[];
 extern Task *g_TkMenuSummonStatusWindow;
 extern s16 g_TkMenuSelListRightColPos[];
 extern s16 g_TkMenuSelListRowPos[2]; /* x, y */
-extern u32 g_TkMn2StatusBGColor0;
-extern u32 g_TkMn2StatusBGColor1;
-extern s16 g_TkMenuKaizouIconPosY;
-extern u8 g_TkMenuConfigCursor;
+extern s32 g_TkMn2StatusBGColor0;
+extern s32 g_TkMn2StatusBGColor1;
+extern s8 g_TkMenuConfigCursor;
 extern MenuConfigItem **g_TkMenuConfigRowList;
 
 /* Offsets select the current and base values in PartySlot. */
@@ -96,7 +90,7 @@ typedef struct AeonStat {
     int (*materialCost)(int aeonId, int currentValue);
 } AeonStat;
 
-extern AeonStat D_00325900[10];
+extern AeonStat g_TkMenuSummonGrowStats[10];
 extern u8 g_TkBtlEndListCount;
 extern s32 g_TkBtlEndState;
 extern s32 g_TkBtlEndDrawState;
@@ -109,7 +103,7 @@ extern char g_TkMenuEquipSeqPosSobiplt[];
 extern char g_TkMenuEquipSeqRectSomojiplt2[];
 extern char g_TkMenuEquipSeqPosSoabplt[];
 extern char g_TkMenuEquipSeqRectSoscrol[];
-extern CmdRec *g_TkMn2DrawCursor;
+extern GsAdPacket *g_TkMn2DrawCursor;
 extern s16 g_TkMenuEquipFrameRectA[];
 extern s16 g_TkMenuEquipListPos[];
 extern s16 g_TkMenuEquipFrameRectB[];
@@ -127,16 +121,15 @@ extern char g_TkMenuSummonSeqScene0[];
 extern char g_TkMenuSummonSeqScene15[];
 extern s32 g_BtlEndSwapping;
 extern s32 g_BtlEndSpoilWeaponSide;
-extern s32 g_BtlEndEquipSlot;
 extern s32 g_BtlEndSpoilWeaponTop;
 extern u16 *g_BtlEndSaveWeaponList;
-void MenuSummon_CmdWindowCtrl(Task *o);
-void MenuSummon_WindowDraw(Task *t);
+void MenuSummon_CmdWindowCtrl(Task *window);
+void MenuSummon_WindowDraw(Task *window);
 extern int MenuSummon_CmdSelectionCheck(Task *window, int index, int action);
-void TOMenuDrawWorldMapWindow(Task *t);
-void MenuStatus_DrawMainWindow(Task *t);
-void UpdateGearCustomizationMenuState(Task *t);
-void MenuKaizou_Draw(Task *t);
+void TOMenuDrawWorldMapWindow(Task *window);
+void MenuStatus_DrawMainWindow(Task *window);
+void UpdateGearCustomizationMenuState(Task *window);
+void MenuKaizou_Draw(Task *window);
 extern void MenuKaizou_ResetState(Task *window);
 void MenuWShop_StockWindowCtrl(Task *t);
 void MenuWShop_DrawBuyList(Task *t);
@@ -147,18 +140,11 @@ extern void TkMenuHelpWindowUpdate(Task *window);
 extern void TkMenuHelpWindowDraw(Task *window);
 
 extern int g_MenuKaizouWeaponCount;
-/* Item counts are stored as words. Task initialization reads the low half. */
-typedef union ShopCount {
-    s32 value;
-    u16 low;
-} ShopCount;
-extern ShopCount g_TkMenuWShopCount;
-extern ShopCount g_TkMenuIShopCount;
+extern s32 g_TkMenuWShopCount; /* rows of the shop window */
+extern s32 g_TkMenuIShopCount;
 extern Task *g_TOMenuMainWindowTask;
 
-void TkMenuEquip_DrawCursor(void);
-/* DEBT(TYPE): this caller retains the legacy implicit-int declaration view. */
-#define CALL_TkMenuEquip_DrawCursor_INT EE_PROTO(int (*)(void), TkMenuEquip_DrawCursor)
+int TkMenuEquip_DrawCursor(void);
 
 
 /* Active-character cursor vertices and colors. */
@@ -184,6 +170,6 @@ extern float g_TOBtlActiveChrCursorScreenMtx[4][4], g_TOBtlScreenMtx[4][4], g_TO
 extern int g_TOBtlActiveChrCursorScrTop[4], g_TOBtlActiveChrCursorScrLeft[4], g_TOBtlActiveChrCursorScrRight[4];
 extern void MsGetChrHeadPos(int character, float *position);
 extern float MsRotTransPers(void *screen, void *matrix, void *vertex, int mode);
-extern void TOMkpActiveChrCursor(int x0, int y0, int x1, int y1, int x2, int y2, u32 color0, u32 color1);
+extern void TOMkpActiveChrCursor(int x0, int y0, int x1, int y1, int x2, int y2, u32 baseColor, u32 tipColor);
 
 #endif

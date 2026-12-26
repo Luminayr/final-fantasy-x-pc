@@ -118,6 +118,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -144,11 +145,11 @@ extern void sceVu0SubVector(void *, void *, void *);
 
 extern void sceVu0UnitMatrix(void *);
 
-extern void particle_mgr_free(P8PppMgr *, P8PObj *);
+void effect_task_free(P8Task *);
 
-extern void effect_task_free(P8Task *);
+int particle_mgr_free(void *, void *);
 
-extern void animated_trail_draw(AnimatedTrail *, float *, float *);
+void animated_trail_draw(void *, void *, void *);
 
 extern void particle_projectile_trail_fade_task(P8Task *);
 

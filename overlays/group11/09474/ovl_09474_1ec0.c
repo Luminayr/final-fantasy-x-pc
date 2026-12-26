@@ -1,20 +1,16 @@
 #include "common.h"
 
-#include "../../types/Ovl09474Work.h"
+#include "yojimbo_scene.h"
+#include "ovl_resident.h"
 
-extern int D_01B0A2F0;
-extern u8 D_01B0A2F8[];
-extern void *D_01B0A33C;
-extern Ovl09474Work *D_01B0A480;
+extern int g_effect_id;
+extern u8 *g_ppp_packet_buf;
 
-extern void MsEffectTerminate(int);
-extern int particle_mgr_update(void *, void *);
-
-void yojimbo_summon_particle_task(void)
+void yojimbo_summon_particle_task(P8Task *task)
 {
-    Ovl09474Work *s0 = D_01B0A480;
+    YojimboWork *work = g_scene;
 
-    if (particle_mgr_update(D_01B0A2F8, D_01B0A33C) == 1 && s0->wEDC == 1) {
-        MsEffectTerminate(D_01B0A2F0);
+    if (particle_mgr_update(&g_particle_mgr, g_ppp_packet_buf) == 1 && work->finished == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }

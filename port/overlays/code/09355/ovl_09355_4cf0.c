@@ -36,11 +36,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -76,32 +72,36 @@ extern void sceVu0SubVector(void *, void *, void *);
 
 extern void sceVu0ScaleVector(void *, void *, float);
 
-extern int MsGetChrPos(int, void *);
+extern int MsGetChrPos(int, float *);
 
-extern int MsSetChrPos(int, P8Point *);
-
-extern int effect_target_get_chr_id(int);
-
-extern int effect_motion_seq_update(P8Motion *);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_free(P8Task *);
-
-extern void effect_task_enqueue(P8Task *);
-
-extern float curve_blend_5pt(float, float, float, float, float, float);
-
-void effect_chr_path_task(P8Task *);
-
-static inline void copy_vec(P8Point *dst, P8Point *src)
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-void effect_chr_path_start(P8CharacterPath *a0, int a1, P8Point *a2, int a3, float f12, float f13, float f14)
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void effect_task_free(P8Task *);
+
+int effect_target_get_chr_id(int);
+
+int effect_motion_seq_update(void *);
+
+void effect_chr_path_start(void *, int, void *, float, float, float, int);
+
+float curve_blend_5pt(float, float, float, float, float, float);
+
+extern int MsSetChrPos(int, P8Point *);
+
+void effect_chr_path_task(P8Task *);
+
+void effect_chr_path_start(void *pathArg, int a1, void *destArg, float f12, float f13, float f14, int a3)
 {
-    EE_ARGUMENT(a0); EE_ARGUMENT(a2);
+    EE_ARGUMENT(pathArg); EE_ARGUMENT(destArg);
+    P8CharacterPath *a0 = pathArg;
+    P8Point *a2 = destArg;
     P8Point v00;
     P8Point v10;
     int id;

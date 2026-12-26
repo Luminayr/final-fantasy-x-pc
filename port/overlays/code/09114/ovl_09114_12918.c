@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -59,51 +59,95 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
-typedef struct EgoFlash {
+typedef struct EgoNode {
     EePtr klass;
-    EePtr prev;
     EePtr next;
+    EePtr prev;
     EePtr first;
     EePtr last;
     EePtr parent;
-    u16 nchild;
-    u8 f1a;
-    u8 f1b;
-    u8 pad[52];
-    int f50;
-    int f54;
-    int f58;
-    u16 f5c;
-    u16 f5e;
+    u16 count;
+    u8 mark;
+    u8 b1B;
+} EgoNode;
+
+typedef struct EgoIter {
+    EePtr cur;
+    u8 done;
+    u8 mark;
+    u8 pad06[10];
+} EgoIter;
+
+typedef struct {
+    float r, g, b, a;
+} EffectColor;
+
+typedef struct {
+    EgoNode node;
+    u8 pad1C[4];
+    EffectColor current;
+    EffectColor target;
+    EffectColor delta;
+    float phase;
+    float step;
+    s32 remaining;
+    u16 flags;
+    u8 drawMode;
+    u8 pad5F;
+} ColorTransition;
+
+typedef struct {
+    EePtr transition;
+    EePtr parent;
+} ColorTransitionInit;
+
+static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
+{
+    n->mark = 0xFF;
+    n->last = EE_PUT(n);
+    n->first = EE_PUT(n);
+    n->parent = EE_PUT(p);
+    n->b1B = 0;
+    if (p != 0) {
+        n->next = EE_PUT(p);
+        n->prev = p->last;
+        if (EE_GET(struct EgoNode *, p->last) == p) {
+            p->first = EE_PUT(n);
+        } else {
+            EE_GET(struct EgoNode *, p->last)->next = EE_PUT(n);
+        }
+        p->last = EE_PUT(n);
+        p->count++;
+    }
+}
+
+static inline void EgoAttachNode(EgoNode *n, EgoNode *p, EgoClass *klass)
+{
+    n->klass = EE_PUT(klass);
+    EgoLinkChild(n, p);
+}
+
+typedef struct {
+    EgoNode node;
+    u8 pad1C[4];
+    EffectColor current, target, delta;
+    float phase, step;
+    s32 remaining;
+    u16 flags, drawMode;
 } EgoFlash;
 
-extern EgoClass g_ovl_vtbl;
+extern EgoClass g_ego_flash_class;
 
-void EgoFlash_init(EePtr *arg)
+void EgoFlash_init(ColorTransitionInit *arg)
 {
     EE_ARGUMENT(arg);
-    EgoFlash *a0 = EE_GET(EgoFlash *, arg[0]);
-    EgoFlash *a1 = EE_GET(EgoFlash *, arg[1]);
-    a0->klass = EE_PUT(&g_ovl_vtbl);
-    a0->f1a = 255;
-    a0->last = EE_PUT(a0);
-    a0->first = EE_PUT(a0);
-    a0->parent = EE_PUT(a1);
-    a0->f1b = 0;
-    if (a1 != 0) {
-        a0->prev = EE_PUT(a1);
-        a0->next = a1->last;
-        if (EE_GET(struct EgoFlash *, a1->last) == a1) {
-            a1->first = EE_PUT(a0);
-        } else {
-            EE_GET(struct EgoFlash *, a1->last)->prev = EE_PUT(a0);
-        }
-        a1->last = EE_PUT(a0);
-        a1->nchild++;
-    }
-    a0->f50 = 0;
-    a0->f54 = 0;
-    a0->f58 = 0;
-    a0->f5c = 0;
-    a0->f5e = 72;
+    void *obj = EE_GET(ColorTransition *, arg->transition);
+    EgoFlash *flash = obj;
+
+    EgoAttachNode(&flash->node, EE_GET(struct EgoNode *, arg->parent), &g_ego_flash_class);
+    flash->phase = 0.0f;
+    flash->step = 0.0f;
+    flash->remaining = 0;
+    flash->flags = 0;
+    flash->drawMode = 72;
 }

@@ -101,6 +101,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -134,133 +135,133 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
-    s32 scriptIndex, count;
-    u8 targets[32];
-} SceneSlot;
-
-typedef struct {
-    P8PObj object, impact;
-    float start[4], end[4], rotation[4];
-    float spin[4], velocity[4], v2B0[4];
+typedef struct TrailFlight {
+    P8PObj moving, impact;
+    float start[4];
+    float end[4];
+    float angles[4];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
-    s32 remaining, duration, target, index;
-} SceneMotion;
+    int remaining, duration;
+    int target, index;
+} TrailFlight;
 
 typedef struct {
-    float position[4];
-    SceneMotion entries[8];
+    float lastPosition[4];
+    TrailFlight items[8];
     SeededTrail trail;
     EePtr source;
-    s32 remaining, mode, count, completed, done;
+    int remaining, mode;
+    int count, completed, finished;
 } TrailGroup;
 
 typedef struct {
-    SceneMotion entries[8];
+    TrailFlight items[8];
     EePtr source;
-    s32 mode, count, completed, done;
-} DirectGroup;
+    int mode, count, completed, finished;
+} TrailVolley;
 
 typedef struct {
-    SceneMotion entries[16];
-    s32 delay, next, mode, count, completed, done;
-} BurstGroup;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
+} BounceGroup;
 
 typedef struct {
-    SceneMotion entries[4];
-    s32 count, completed, done;
-} FinalGroup;
+    TrailFlight items[4];
+    int count, completed, finished;
+} TrailBurst;
 
 typedef struct {
-    P8PObj items[39];
+    s32 scriptIndex, count;
+    u8 targets[32];
+} FlightSlot;
+
+struct ShapeAnimation;
+
+void effect_task_free(P8Task *);
+
+int particle_mgr_free(void *, void *);
+
+typedef struct {
+    P8PObj objects[39];
     float origin[4];
     ColorTrack flash;
     u8 pad2F00[0x80];
-    TrailGroup subA;
-    DirectGroup subB;
-    BurstGroup subC;
-    FinalGroup subD;
-    float heading;
-    SceneSlot slots[4];
-    EePtr cur_slot;
-    s32 num_slots, slot_idx, state, done;
-} Scene9688;
+    TrailGroup group;
+    TrailVolley volley;
+    BounceGroup bounce;
+    TrailBurst burst;
+    float yaw;
+    FlightSlot slots[4];
+    EePtr current;
+    s32 count, next, state, done;
+} ReelsScene;
 
-extern EePtr D_01B0DCA8;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B0DBE0;
-
-extern void effect_task_free(P8Task *);
-
-extern int particle_mgr_free(P8PppMgr *, P8PObj *);
+extern P8PppMgr g_particle_mgr;
 
 extern void reels_elem_spawn_particles(int, float *);
 
 extern void blitz_weapon_draw_mdc_underwater(float *, float *, int);
 
-static inline void copy_vec(void *dst, void *src)
-{
-    vu0m_copy(dst, src);
-}
+extern void sceVu0UnitMatrix(void *);
 
-extern void reels_elem_hit_start_with_se(SceneMotion *, float *, s32);
-
-extern void sceVu0UnitMatrix(float (*)[4]);
+extern void reels_elem_hit_start_with_se(TrailFlight *, float *, s32);
 
 extern void seeded_trail_draw_zbias(SeededTrail *, float (*)[4], float *);
 
-void reels_elem_ball_flight_task_underwater(P8Task *a0)
+void reels_elem_ball_flight_task_underwater(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    float m00[4][4];
-    float v40[4];
-    SceneMotion *ent = EE_GET(void *, a0->arg.work);
-    TrailGroup *sub = &EE_GET(Scene9688 *, D_01B0DCA8)->subA;
-    SeededTrail *trail = &ent->trail;
+    EE_ARGUMENT(task);
+    float basis[4][4];
+    float pos[4];
+    TrailFlight *item = EE_GET(void *, task->arg.work);
+    TrailGroup *group = &EE_GET(ReelsScene *, g_scene)->group;
+    SeededTrail *trail = &item->trail;
 
-    if (ent->remaining > 0) {
-        ent->remaining--;
+    if (item->remaining > 0) {
+        item->remaining--;
     }
 
-    if (ent->remaining >= 0) {
-        float t = (float)ent->remaining / (float)ent->duration;
-        float omt = 1.0f - t;
+    if (item->remaining >= 0) {
+        float t = (float)item->remaining / (float)item->duration;
         s32 i;
         for (i = 0; i < 3; i++) {
-            v40[i] = ent->end[i] * omt + ent->start[i] * t;
+            pos[i] = item->end[i] * (1.0f - t) + item->start[i] * t;
         }
-        v40[3] = 1.0f;
-        reels_elem_spawn_particles(sub->mode, v40);
-        blitz_weapon_draw_mdc_underwater(ent->rotation, v40, 0x80);
-        copy_vec((ent->object.trans.f), (v40));
-        if (ent->remaining == 0) {
-            s32 mode;
-            reels_elem_hit_start_with_se(ent, ent->rotation, sub->mode);
-            particle_mgr_free(&D_01B0DBE0, &ent->object);
-            mode = sub->mode;
-            if (mode == 0) {
-                ent->remaining--;
+        pos[3] = 1.0f;
+        reels_elem_spawn_particles(group->mode, pos);
+        blitz_weapon_draw_mdc_underwater(item->angles, pos, 0x80);
+        vu0m_copy(item->moving.trans.f, pos);
+        if (item->remaining == 0) {
+            reels_elem_hit_start_with_se(item, item->angles, group->mode);
+            particle_mgr_free(&g_particle_mgr, &item->moving);
+            if (group->mode == 0) {
+                item->remaining--;
             } else {
-                sub->completed++;
-                effect_task_free(a0);
+                group->completed++;
+                effect_task_free(task);
                 return;
             }
         }
     } else {
         if (trail->steps <= 0) {
-            sub->completed++;
-            effect_task_free(a0);
+            group->completed++;
+            effect_task_free(task);
             return;
         }
         trail->steps--;
-        copy_vec((v40), (ent->end));
+        vu0m_copy(pos, item->end);
     }
 
-    if (sub->mode == 0) {
-        sceVu0UnitMatrix(m00);
-        m00[2][2] = 0.2f;
-        m00[1][1] = 0.2f;
-        m00[0][0] = 0.2f;
-        seeded_trail_draw_zbias(trail, m00, v40);
+    if (group->mode == 0) {
+        sceVu0UnitMatrix(basis);
+        basis[2][2] = 0.2f;
+        basis[1][1] = 0.2f;
+        basis[0][0] = 0.2f;
+        seeded_trail_draw_zbias(trail, basis, pos);
     }
 }

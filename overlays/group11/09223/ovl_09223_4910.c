@@ -1,141 +1,43 @@
-#include "common.h"
-
-#include "ovl_msg_types.h"
+#include "scene.h"
 #include "ovl_resident.h"
 #include "externs.h"
-extern void seed_burst_volley_task(void *);
-extern void func_01B0A5A0(void *);
-extern void func_01B0A568(void *);
 
-extern u8 D_01B00E18[];
-extern u8 D_01B00610[];
-extern u8 D_01B00B50[];
-extern void *D_01B004D8;
-extern float D_01B00BD4;
+extern void seed_burst_volley_task(EgoTaskCall *);
 
-typedef struct {
-    u8 pad00[0x18];
-    float unk18;
-    float unk1C;
-    s16 unk20;
-    u8 pad22[0x80E];
-    u8 unk830[0x20];
-    u8 unk850[0x10];
-    u8 unk860[0x20];
-    float unk880;
-    float unk884;
-    float unk888;
-    float unk88C;
-    u8 unk890[0x150];
-    float unk9E0;
-    float unk9E4;
-} Sub4910;
+extern EgoSe g_scene_se;
+extern EgoVec g_root_pos;
+extern float g_caster_world_mtx[4][4];
+extern u8 g_target_pos_vec[];
+extern struct Oef2Hdr *g_effect_oef2;
+extern float g_target_scale_y;
 
-void seed_burst_volley_start(Sub4910 *a0) {
+void seed_burst_volley_start(SeedBurstVolley *a0) {
     float vec[4];
-    union {
-        Args6 p;
-        struct {
-            u8 pad[0x10];
-            Args6 q;
-        } u;
-    } arg;
-    Args6 *p = &arg.p;
-    u8 *s1 = a0->unk830;
-    u8 *s4 = a0->unk860;
 
-    p->b = (void *)seed_burst_volley_task;
-    arg.p.a = a0;
-    arg.p.c = a0;
-    EgoTask_init(p);
+    ego_task_init(&a0->task, seed_burst_volley_task, a0);
+    ego_task_push_back(&g_task_tag, &a0->task);
 
-    {
-        float f20 = 1.0f;
+    a0->firedCount = 0;
+    a0->elapsed = 0.0f;
+    a0->nextFireTime = 0.0f;
 
-        arg.p.a = D_01B008B0;
-        arg.p.b = a0;
-        EgoTaskTag_push_back(p);
+    ego_vec_init(&a0->pos, &g_scene_root);
+    vec[0] = 0.0f;
+    vec[1] = -7.5f;
+    vec[2] = -10.0f;
+    vec[3] = 1.0f;
+    sceVu0ApplyMatrix(&a0->pos.v, g_caster_world_mtx, vec);
 
-        *(volatile s16 *)&a0->unk20 = 0;
-        {
-            u8 *s3 = D_01B008C8;
-            *(volatile float *)&a0->unk18 = 0.0f;
-            *(volatile float *)&a0->unk1C = 0.0f;
+    ego_vec_init(&a0->scl, &g_scene_root);
+    a0->scl.v.x = 1.0f;
+    a0->scl.v.y = 1.0f;
+    a0->scl.v.z = 1.0f;
+    a0->scl.v.w = 0.35999998f;
+    ego_std_mat_init(&a0->mat, &g_scene_root, &g_root_mat, &a0->pos, &g_caster_ang, &a0->scl);
 
-            *(void * volatile *)&arg.p.a = s1;
-            p->b = s3;
-            func_01B05C60(p);
+    ego_se_init(&g_scene_se, &g_scene_root, &g_target_mat, &g_root_pos, g_effect_oef2, 0);
+    ego_se_start(&g_scene_se, 0);
 
-        {
-            float f0 = -7.5f;
-            u8 *a1 = (u8 *)EE_ADDR(0x01B00000);
-            float f1 = -10.0f;
-            void *a0_;
-            void *a2_;
-            a0_ = a0->unk850;
-            vec[3] = f20;
-            a2_ = vec;
-            vec[1] = f0;
-            a1 += 0xA80;
-            vec[2] = f1;
-            vec[0] = 0.0f;
-            sceVu0ApplyMatrix(a0_, a1, a2_);
-        }
-
-        arg.p.a = s4;
-        p->b = s3;
-        func_01B05C60(p);
-
-        {
-            void *t = a0->unk890;
-            float f0 = 0.35999998f;
-            {
-                u8 *c = (u8 *)EE_ADDR(0x01B00000);
-                Args6 *q;
-                arg.u.q.a = t;
-                q = &arg.u.q;
-                c += 0x6A0;
-                *(volatile float *)&a0->unk888 = f20;
-                {
-                    void *e = D_01B00950;
-                    *(volatile float *)&a0->unk880 = f20;
-                    *(volatile float *)&a0->unk884 = f20;
-                    {
-                        Args6 *a0q = q;
-                        *(volatile float *)&a0->unk88C = f0;
-                        q->c = c;
-                        arg.u.q.d = s1;
-                        *(void * volatile *)&q->e = e;
-                        *(void * volatile *)&arg.u.q.f = s4;
-                        q->b = s3;
-                        func_01B08CB0(a0q);
-                    }
-                }
-            }
-        }
-
-        {
-            void *e = D_01B004D8;
-            void *c = D_01B00C00;
-            {
-                void *d = D_01B00610;
-                s1 = D_01B00E18;
-                p->b = s3;
-                p->c = c;
-                p->d = d;
-                arg.p.a = s1;
-                arg.p.e = e;
-                arg.p.f = 0;
-                func_01B0A5A0(p);
-            }
-        }
-
-        arg.p.a = s1;
-        arg.p.b = 0;
-        func_01B0A568(p);
-        }
-    }
-
-    sceVu0CopyVector(&a0->unk9E0, D_01B00B50);
-    a0->unk9E4 -= D_01B00BD4 * 10.0f;
+    sceVu0CopyVector(&a0->targetPos, g_target_pos_vec);
+    a0->targetPos.y -= g_target_scale_y * 10.0f;
 }

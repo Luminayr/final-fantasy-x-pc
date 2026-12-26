@@ -1,4 +1,8 @@
 /* tu_060 0x12f740-0x135510: low; unk_12F740 (config/tu_map.tsv) */
+/* The largest block of Atel script functions of table 0, which the script interpreter calls by opcode. It covers
+ * minimap, foot sounds, music and voice, map objects, movies, rumble, captured monsters, learned commands and
+ * settings for the end of a battle. Longer ones give a field reward (item, key item, equipment, gil) with its
+ * message, build choice texts, and read the Al Bhed primer letters from all saves on a memory card. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -11,7 +15,7 @@
 int Native_013e_WorkerSetRunInBattleEnd(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int on = AtelPopStackInteger(a, ctx) != 0;
 
-    a->flags34.b.b31 = on;
+    a->flags34.b.runInBattleEnd = on;
     return on;
 }
 
@@ -53,7 +57,7 @@ int Native_0140_MsgBuildChoiceText(Actor *a, AtelOpState *op, ScriptCtx *ctx)
     arrVar.integer = AtelGetRealVarAdrs(a, arrVar.id);
     dst[0] = 0;
     tab = MacroDic_Section(id, TkGetSaveConfigEnglish());
-    func_002F032C(dst, g_AtelChoiceTextPrefixCode);
+    strcat(dst, g_AtelChoiceTextPrefixCode);
     for (i = 0; i < count; i++) {
         int k = *arrVar.integer++ * 2;
         int bit;
@@ -66,9 +70,9 @@ int Native_0140_MsgBuildChoiceText(Actor *a, AtelOpState *op, ScriptCtx *ctx)
         bit = (mask >> i) & 1;
         if (bit != prev) {
             if (bit != 0) {
-                func_002F032C(dst, g_AtelChoiceEnabledColorCode);
+                strcat(dst, g_AtelChoiceEnabledColorCode);
             } else {
-                func_002F032C(dst, g_AtelChoiceDisabledColorCode);
+                strcat(dst, g_AtelChoiceDisabledColorCode);
             }
         }
         prev = bit;
@@ -76,15 +80,15 @@ int Native_0140_MsgBuildChoiceText(Actor *a, AtelOpState *op, ScriptCtx *ctx)
             buf[0] = 0x10;
             buf[1] = n_on + 0x30;
             buf[2] = 0;
-            func_002F032C(dst, buf);
+            strcat(dst, buf);
             n_on++;
         }
-        func_002F032C(dst, s);
+        strcat(dst, s);
         if (i < count - 1) {
-            func_002F032C(dst, g_AtelChoiceNewlineCode);
+            strcat(dst, g_AtelChoiceNewlineCode);
         }
     }
-    func_002F032C(dst, g_AtelChoiceEndColorCode);
+    strcat(dst, g_AtelChoiceEndColorCode);
     return n_on << 8;
 }
 
@@ -384,18 +388,18 @@ int Native_0202_FootSoundOffChr(Actor *a, AtelOpState *op, ScriptCtx *ctx)
 
 void Native_015b_GiveEventReward(Actor *a, AtelOpState *st, ScriptCtx *ctx)
 {
-    struct { ExcelTextBase name; int equipmentFull; } reward;
+    u8 *name;
+    int full;
     u16 wpn;
     s32 box_id;
     s32 win;
     u8 *text;
-
     EvGameState *ctrl;
 
+    full = 0;
     wpn = 0;
     SndSepPlaySimple(0x80000026);
     ctrl = AtelGetCurCtrlWork();
-    reward.equipmentFull = 0;
     ctrl->flags.w |= 0x04000000;
     box_id = AtelPopStackInteger(a, ctx);
     win = AtelPopStackInteger(a, ctx);
@@ -404,7 +408,7 @@ void Native_015b_GiveEventReward(Actor *a, AtelOpState *st, ScriptCtx *ctx)
     TOSetMacroCommandBaseType(win, 1, 1);
     text = TkBtlEndGetText(0x401D);
     if (btlgetdata.itemCount != 0) {
-        TkMsGetRomItem(btlgetdata.itemIds[0], &reward.name.bytes);
+        TkMsGetRomItem(btlgetdata.itemIds[0], &name);
         TOSetMacroCommandNumber(win, 1, (int)btlgetdata.quantities[0]);
         if (btlgetdata.quantities[0] == 1) {
             text = TkBtlEndGetText(0x4018);
@@ -414,17 +418,19 @@ void Native_015b_GiveEventReward(Actor *a, AtelOpState *st, ScriptCtx *ctx)
         MsSaveItemUse(btlgetdata.itemIds[0], btlgetdata.quantities[0]);
     }
     if (btlgetdata.hasKeyItem != 0) {
-        reward.name.bytes = MsImportantName(btlgetdata.keyItemId);
+        name = MsImportantName(btlgetdata.keyItemId);
         text = TkBtlEndGetText(0x4017);
         TkMsImportantSet(btlgetdata.keyItemId);
     }
     if (btlgetdata.equipmentCount != 0) {
         wpn = btlgetdata.equipmentIds[0];
         text = TkBtlEndGetText(0x4016);
-        if (MsAddEquipment(MsGetSaveWeapon(wpn, &reward.name.bytes)) != 0) {
-            reward.equipmentFull = 0;
+        /* one variable for the result and the flag, as in the original; a separate test gives sltiu instead of the branch (31 off) */
+        full = MsAddEquipment(MsGetSaveWeapon(wpn, &name));
+        if (full != 0) {
+            full = 0;
         } else {
-            reward.equipmentFull = 1;
+            full = 1;
         }
     }
     if (btlgetdata.gil != 0) {
@@ -432,7 +438,7 @@ void Native_015b_GiveEventReward(Actor *a, AtelOpState *st, ScriptCtx *ctx)
         text = TkBtlEndGetText(0x401A);
         MsPayGIL(-btlgetdata.gil);
     }
-    TOSetMacroCommandNumber(win, 0, (sptr)reward.name.bytes);
+    TOSetMacroCommandNumber(win, 0, (sptr)name);
     AtelPushStackInteger(a, ctx, win);
     AtelPushStackInteger(a, ctx, 0x100);
     AtelPushStackInteger(a, ctx, 0xD0);
@@ -451,18 +457,13 @@ void Native_015b_GiveEventReward(Actor *a, AtelOpState *st, ScriptCtx *ctx)
     AtelPushStackInteger(a, ctx, win);
     AtelPushStackInteger(a, ctx, 0);
     Native_006a_MsgOpen(a, st, ctx);
-    st->reward.equipment = wpn;
-    st->reward.wait = 1;
     st->reward.window = win;
-    {
-        /* DEBT(FAKE): barrier keeps reward.equipmentFull load after st->reward.window store. */
-        s32 f;
-        f = reward.equipmentFull;
-        st->reward.phase = 0;
-        st->reward.inventoryFull = f;
-        if (f == 0) {
-            MsBtlGetInit();
-        }
+    st->reward.equipment = wpn;
+    st->reward.inventoryFull = full;
+    st->reward.phase = 0;
+    st->reward.wait = 1;
+    if (full == 0) {
+        MsBtlGetInit();
     }
     Atel_UcResume();
     AtelGetMesWinWork(win)->flags |= 0x10;
@@ -475,7 +476,7 @@ int Native_015b_GiveEventReward_Poll(Actor *a, AtelOpState *op, ScriptCtx *ctx)
 
     switch (op->reward.phase) {
     case 0:
-        if (bits & 1) {
+        if (bits & ATEL_POLL_DONE) {
             op->reward.phase = 1;
         }
         break;
@@ -639,9 +640,9 @@ int Native_0177_WorkerSetRunInBattle(Actor *a, AtelOpState *op, ScriptCtx *ctx) 
     ActorFlags *f = &a->flags34.b;
     int on = AtelPopStackInteger(a, ctx) != 0;
 
-    f->b22 = on;
+    f->runInBattle = on;
     if (on) {
-        f->b31 = 1;
+        f->runInBattleEnd = 1;
     }
     return on;
 }
@@ -655,7 +656,7 @@ void Native_0179_WaitEffectFlag(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
 }
 
 int Native_0179_WaitEffectFlag_Poll(Actor *a, AtelOpState *op) {
-    return AtelGetEffectFlag(op->args.v0) ? 5 : 0;
+    return AtelGetEffectFlag(op->args.v0) ? ATEL_POLL_DONE | ATEL_POLL_CONTINUE : 0;
 }
 
 int Native_017a_SetEffectFlag(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
@@ -817,7 +818,7 @@ void Native_0189_SetMapIdPage(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
 }
 
 int Native_0189_SetMapIdPage_Poll(void) {
-    return 1;
+    return ATEL_POLL_DONE;
 }
 
 int Native_018a_SetEffectFlags2Bit(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
@@ -839,7 +840,7 @@ int Native_018c_SfxPitchDirect(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int y = AtelPopStackInteger(a, ctx);
     int z = AtelPopStackInteger(a, ctx);
 
-    CALL_SndSePitchDirect(z, y, x);
+    SndSePitchDirect(z, y, x);
     return 1;
 }
 
@@ -849,7 +850,7 @@ int Native_018d_SfxPitchTranslate(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int z = AtelPopStackInteger(a, ctx);
     int w = AtelPopStackInteger(a, ctx);
 
-    CALL_SndSePitchTranslate(w, z, y, x);
+    SndSePitchTranslate(w, z, y, x);
     return 1;
 }
 
@@ -901,7 +902,7 @@ int Native_0194_SetAlternatePortrait(Actor *a, AtelOpState *op, ScriptCtx *ctx) 
 }
 
 int Native_0195_WaitEffectStateZero_Poll(void) {
-    return AtelGetEffectState() ? 0 : 5;
+    return AtelGetEffectState() ? 0 : ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
 }
 
 int Native_0196_FpBindAttached(Actor *a, AtelOpState *op, ScriptCtx *ctx)
@@ -1060,12 +1061,13 @@ int Native_01a6_PartyFillSlots(void) {
         }
     }
     j = 0;
-    for (i = 0; i < 3; i++) {
+    i = 0;
+    do {
         if (party[i] == 0xFF) {
             if (mask == 0) {
-                goto out; /* DEBT(GOTO): preserve ee-gcc CFG */
+                break;
             }
-            for (; ; j++) {
+            for (;; j++) {
                 if ((mask >> j) & 1) {
                     party[i] = j;
                     mask &= ~(1 << j);
@@ -1074,8 +1076,8 @@ int Native_01a6_PartyFillSlots(void) {
                 }
             }
         }
-    }
-out:
+        i++;
+    } while (i < 3);
     MsSetSavePartyMember(party[0], party[1], party[2]);
     return 1;
 }
@@ -1095,7 +1097,7 @@ void Native_01a7_BtlGet(Actor *a, AtelOpState *st, ScriptCtx *ctx)
     }
     if (btlgetdata.equipmentCount != 0) {
         wpn = btlgetdata.equipmentIds[0];
-        /* DEBT(FAKE): reusing f for the result keeps the branchy 0/1 assignment */
+        /* one variable for the result and the flag, as in the original; a separate test gives sltiu instead of the branch (35 off) */
         f = MsAddEquipment(MsGetSaveWeapon(wpn, &buf[0]));
         if (f != 0) {
             f = 0;
@@ -1119,7 +1121,7 @@ int Native_01a7_BtlGet_Poll(Actor *a, AtelOpState *op) {
     u16 st = op->reward.phase;
 
     if (op->reward.inventoryFull == 0) {
-        r = 5;
+        r = ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
     } else {
         switch (st) {
         case 0:
@@ -1325,7 +1327,10 @@ extern s32 g_AtelCardSlotUsedMask[4];
 extern McTblGetDir g_AtelCardDirEntry;
 extern char g_MenuSaveFilePath[];
 
-int Native_01c5_AlBhedDictionary_Poll(Actor *a, AtelOpState *op)
+/* One step of the search for Al Bhed dictionaries on the memory card. op->card.phase is where the next call goes on; a step that needs
+ * no wait continues with the next one at once. Step 0x12 ends the search with 5, until then the result is 0. ret is a parameter as in
+ * Atel_ChrRegCallback (atel_145938.c), where it can change on the way; here only step 0x12 sets it. */
+static inline int AlBhedDictionary_Step(AtelOpState *op, int state, int ret)
 {
     s32 res4;
     s32 res6;
@@ -1333,10 +1338,7 @@ int Native_01c5_AlBhedDictionary_Poll(Actor *a, AtelOpState *op)
     s32 res13;
     s32 res15;
     s32 res17;
-    int ret = 0;
-    int state = op->card.phase;
 
-again:
     switch (state) {
     case 0:
         op->card.phase = 1;
@@ -1344,8 +1346,7 @@ again:
     case 1:
         if (MenuSave_McSync(1, 0, 0) != 0) {
             op->card.phase = 3;
-            state = 3;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            return AlBhedDictionary_Step(op, 3, ret);
         }
         break;
     case 2:
@@ -1374,8 +1375,7 @@ again:
                 } else {
                     op->card.result = 0;
                 }
-                state = 0x12;
-                goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                return AlBhedDictionary_Step(op, 0x12, ret);
             }
             op->card.phase = 2;
         }
@@ -1389,16 +1389,14 @@ again:
             if (g_AtelCardType != 2) {
                 op->card.result = 0;
             }
-            state = 0x12;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            return AlBhedDictionary_Step(op, 0x12, ret);
         case -1:
             if (op->card.firstAttempt == 0) {
                 op->card.result = 5;
                 if (g_AtelCardType != 2) {
                     op->card.result = 0;
                 }
-                state = 0x12;
-                goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                return AlBhedDictionary_Step(op, 0x12, ret);
             }
             /* fallthrough */
         case 0:
@@ -1417,31 +1415,26 @@ again:
                         op->card.result = 2;
                     }
                 }
-                state = 0x12;
-                goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                return AlBhedDictionary_Step(op, 0x12, ret);
             }
             if (g_AtelCardType != 2) {
                 op->card.result = 0;
-                state = 0x12;
-                goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                return AlBhedDictionary_Step(op, 0x12, ret);
             }
             if (op->card.mode == 1 && g_AtelCardFreeKB >= TkCdSizeKBCached()) {
                 op->card.result = 4;
-                state = 0x12;
-                goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                return AlBhedDictionary_Step(op, 0x12, ret);
             }
             op->card.slot = 0;
             op->card.phase = 5;
-            state = 5;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            return AlBhedDictionary_Step(op, 5, ret);
         default:
             if (op->card.slot != 0) {
                 op->card.result = 5;
             } else {
                 op->card.result = 0;
             }
-            state = 0x12;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            return AlBhedDictionary_Step(op, 0x12, ret);
         }
     }
     case 5: {
@@ -1452,8 +1445,7 @@ again:
         TkMcMakePath(g_AtelCardPathBuf, g_MenuSaveFilePath);
         if (TkMcGetDir(g_AtelCardPathBuf, 0, 1, &g_AtelCardDirEntry) == 0) {
             op->card.phase = 6;
-            state = 6;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            return AlBhedDictionary_Step(op, 6, ret);
         }
         op->card.phase = 2;
         break;
@@ -1461,8 +1453,7 @@ again:
     case 7:
         if (TkMcGetDir(g_AtelCardPathBuf, 1, 1, &g_AtelCardDirEntry) == 0) {
             op->card.phase = 6;
-            state = 6;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            return AlBhedDictionary_Step(op, 6, ret);
         }
         op->card.phase = 2;
         break;
@@ -1479,35 +1470,30 @@ again:
             int idx = TkParseLast2Digits(g_AtelCardDirEntry.name);
             g_AtelCardSlotUsedMask[idx / 32] |= 1 << idx;
             op->card.phase = 7;
-            state = 7;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            return AlBhedDictionary_Step(op, 7, ret);
         }
         if (res6 != 0) {
             op->card.phase = 2;
             break;
         }
         op->card.phase = 8;
-        state = 8;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        return AlBhedDictionary_Step(op, 8, ret);
     }
     case 8: {
         int idx;
         if (op->card.slot >= 0x63) {
             op->card.result = 6;
-            state = 0x12;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            return AlBhedDictionary_Step(op, 0x12, ret);
         }
         idx = op->card.slot;
         if (!((g_AtelCardSlotUsedMask[idx / 32] >> idx) & 1)) {
             op->card.slot = idx + 1;
-            state = 8;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            return AlBhedDictionary_Step(op, 8, ret);
         }
         TkMcMakeFilePath(g_AtelCardPathBuf, g_MenuSaveFilePath, idx);
         if (TkMcGetDir(g_AtelCardPathBuf, 0, 1, &g_AtelCardDirEntry) == 0) {
             op->card.phase = 9;
-            state = 9;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            return AlBhedDictionary_Step(op, 9, ret);
         }
         op->card.phase = 2;
         break;
@@ -1529,17 +1515,14 @@ again:
             if (g_AtelCardDirEntry.size == sizeof(SaveFile)) {
                 if (op->card.mode == 1) {
                     op->card.result = 4;
-                    state = 0x12;
-                    goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                    return AlBhedDictionary_Step(op, 0x12, ret);
                 }
                 op->card.phase = 0xA;
-                state = 0xA;
-                goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                return AlBhedDictionary_Step(op, 0xA, ret);
             }
             if (op->card.mode == 1 && g_AtelCardFreeKB + (int)((u32)(g_AtelCardDirEntry.size + 0x3FF) >> 10) >= 0x1A) {
                 op->card.result = 4;
-                state = 0x12;
-                goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+                return AlBhedDictionary_Step(op, 0x12, ret);
             }
             op->card.phase = 8;
             op->card.slot++;
@@ -1559,8 +1542,7 @@ again:
             break;
         }
         op->card.phase = 0xB;
-        state = 0xB;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        return AlBhedDictionary_Step(op, 0xB, ret);
     case 0xB: {
         int st = MenuSave_McSync(1, 0, &g_AtelCardFileHandle);
         if (st == 0) {
@@ -1574,8 +1556,7 @@ again:
             op->card.slot++;
         }
         op->card.phase = 0xC;
-        state = 0xC;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        return AlBhedDictionary_Step(op, 0xC, ret);
     }
     case 0xC:
         if (TkMcSeek(g_AtelCardFileHandle, 0x3D50, 0) != 0) {
@@ -1583,8 +1564,7 @@ again:
             break;
         }
         op->card.phase = 0xD;
-        state = 0xD;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        return AlBhedDictionary_Step(op, 0xD, ret);
     case 0xD: {
         int st = MenuSave_McSync(1, 0, &res13);
         if (st == 0) {
@@ -1598,8 +1578,7 @@ again:
             break;
         }
         op->card.phase = 0xE;
-        state = 0xE;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        return AlBhedDictionary_Step(op, 0xE, ret);
     }
     case 0xE:
         if (TkMcRead(g_AtelCardFileHandle, &g_AtelCardDictionaryBuf, sizeof(g_AtelCardDictionaryBuf)) != 0) {
@@ -1607,8 +1586,7 @@ again:
             break;
         }
         op->card.phase = 0xF;
-        state = 0xF;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        return AlBhedDictionary_Step(op, 0xF, ret);
     case 0xF: {
         int st = MenuSave_McSync(1, 0, &res15);
         if (st == 0) {
@@ -1623,8 +1601,7 @@ again:
             break;
         }
         op->card.phase = 0x10;
-        state = 0x10;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        return AlBhedDictionary_Step(op, 0x10, ret);
     }
     case 0x10:
         if (TkMcClose(g_AtelCardFileHandle) != 0) {
@@ -1632,8 +1609,7 @@ again:
             break;
         }
         op->card.phase = 0x11;
-        state = 0x11;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        return AlBhedDictionary_Step(op, 0x11, ret);
     case 0x11: {
         int st = MenuSave_McSync(1, 0, &res17);
         if (st == 0) {
@@ -1653,11 +1629,15 @@ again:
         break;
     }
     case 0x12:
-        ret = 5;
+        ret = ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
         break;
     }
-done:
     return ret;
+}
+
+int Native_01c5_AlBhedDictionary_Poll(Actor *a, AtelOpState *op)
+{
+    return AlBhedDictionary_Step(op, op->card.phase, 0);
 }
 
 int Native_01c5_AlBhedDictionary_Result(Actor *a, AtelOpState *op)
@@ -1812,10 +1792,10 @@ void Native_01d1_WaitFrames(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
 
 int Native_01d1_WaitFrames_Poll(Actor *a, AtelOpState *op) {
     if (g_FFXPcFlag == 0) {
-        return 5;
+        return ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
     }
-    if (D_005661F4 != 0) {
-        return 5;
+    if (g_HddMode != 0) {
+        return ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
     }
     op->args.v0 -= 1;
     return op->args.v0 < 1;
@@ -1833,7 +1813,7 @@ int Native_01d2_MsgTextMatchesSave(Actor *a, AtelOpState *op, ScriptCtx *ctx)
     } else {
         s = Msg_TextAlt(v);
     }
-    r = func_002F05E8(s, p->textEC);
+    r = strcmp(s, p->textEC);
     if (r != 0) {
         r = 0;
     } else {
@@ -1916,43 +1896,17 @@ int Native_01d7_CdQueueSector(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
 }
 
 s32 Native_01d8_VibrateStartLevel(Actor *actor, AtelOpState *op, ScriptCtx *ctx) {
-    s32 channel;
-    s32 duration;
-    s32 start;
+    s32 duration = AtelPopStackInteger(actor, ctx);
+    s32 target = AtelPopStackInteger(actor, ctx);
+    s32 start = AtelPopStackInteger(actor, ctx);
+    s32 channel = AtelPopStackInteger(actor, ctx);
+    s32 slot = AtelPopStackInteger(actor, ctx);
 
-    s32 target;
-    s32 slot;
-    s32 slotIndex;
-    s32 channelIndex;
-    s32 startStrength;
-    s32 targetStrength;
-
-    duration = AtelPopStackInteger(actor, ctx);
-    target = AtelPopStackInteger(actor, ctx);
-    start = AtelPopStackInteger(actor, ctx);
-    channel = AtelPopStackInteger(actor, ctx);
-    slot = AtelPopStackInteger(actor, ctx);
-    if (slot >= 0) {
-        slotIndex = (slot >= 8) ? 7 : slot;
-    } else {
-        slotIndex = 0;
-    }
-    if (channel >= 0) {
-        channelIndex = (channel >= 2) ? 1 : channel;
-    } else {
-        channelIndex = 0;
-    }
-    if (start >= 0) {
-        startStrength = (start >= 0x80) ? 0x7F : start;
-    } else {
-        startStrength = 0;
-    }
-    if (target >= 0) {
-        targetStrength = (target >= 0x80) ? 0x7F : target;
-    } else {
-        targetStrength = 0;
-    }
-    Vibrate_StartLevel(slotIndex, channelIndex, startStrength, targetStrength, duration);
+    slot = slot < 0 ? 0 : slot > 7 ? 7 : slot;
+    channel = channel < 0 ? 0 : channel > 1 ? 1 : channel;
+    start = start < 0 ? 0 : start > 127 ? 127 : start;
+    target = target < 0 ? 0 : target > 127 ? 127 : target;
+    Vibrate_StartLevel(slot, channel, start, target, duration);
     return 1;
 }
 
@@ -1993,7 +1947,7 @@ void Native_01dd_VibrateWait3Arg(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
 }
 
 int Native_01dd_VibrateWait3Arg_Poll(Actor *a, AtelOpState *op) {
-    return TkGetVibrateOn(op->args.v0) ? 0 : 5;
+    return TkGetVibrateOn(op->args.v0) ? 0 : ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
 }
 
 void Native_01de_VibrateWait3(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
@@ -2030,7 +1984,7 @@ void Native_01ed_DebugHang(Actor *actor, void *op, ScriptCtx *ctx)
     }
 }
 
-int func_00133A10(Actor *actor, void *op, ScriptCtx *ctx)
+int Native_01eb_VibrateSetStreamCommon(Actor *actor, void *op, ScriptCtx *ctx)
 {
     int value = AtelPopStackInteger(actor,ctx);
     AtelRumbleBank *bank = TkGetCommonVibrate();
@@ -2050,7 +2004,7 @@ int Native_01d9_SetChr6Name(void) {
         Atel_NameToLang1((u8 *)s, buf);
         s = buf;
     }
-    func_002F072C(MsGetSaveChrName(6), s);
+    strcpy(MsGetSaveChrName(6), s);
     return 1;
 }
 
@@ -2075,23 +2029,21 @@ int Native_01e1_ChrGetEffectLevel(Actor *a) {
     return 0;
 }
 
-void Native_01e2_EnableHamonEffect(void) {
-    yiScreff_enable();
+int Native_01e2_EnableHamonEffect(void) {
+    return yiScreff_enable();
 }
 
-void Native_01e3_DisableHamonEffect(void) {
-    yiScreff_disable();
+int Native_01e3_DisableHamonEffect(void) {
+    return yiScreff_disable();
 }
 
-void Native_01e4_SetHamonWave(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
-    int id = AtelPopStackInteger(a, ctx);
-    float z = AtelPopStackFloat(a, ctx);
-    float y = AtelPopStackFloat(a, ctx);
-    float x = AtelPopStackFloat(a, ctx);
-    float fy = y; /* DEBT(FAKE): y/z are moved to the argument registers before id */
-    float fz = z;
+int Native_01e4_SetHamonWave(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
+    int alpha = AtelPopStackInteger(a, ctx);
+    float amplitude = AtelPopStackFloat(a, ctx);
+    float frequency = AtelPopStackFloat(a, ctx);
+    float phaseSpeed = AtelPopStackFloat(a, ctx);
 
-    yiScreff_setWave(id, x, fy, fz);
+    return yiScreff_setWave(phaseSpeed, frequency, amplitude, alpha);
 }
 
 int Native_021e_InitHamonParam(void) {
@@ -2099,12 +2051,12 @@ int Native_021e_InitHamonParam(void) {
     return 1;
 }
 
-void Native_01e5_SetHamonColor(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
-    int x = AtelPopStackInteger(a, ctx);
-    int y = AtelPopStackInteger(a, ctx);
-    int z = AtelPopStackInteger(a, ctx);
+int Native_01e5_SetHamonColor(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
+    int b = AtelPopStackInteger(a, ctx);
+    int g = AtelPopStackInteger(a, ctx);
+    int r = AtelPopStackInteger(a, ctx);
 
-    yiScreff_setColor(z, y, x);
+    return yiScreff_setColor(r, g, b);
 }
 
 int Native_01e6_SetHamonFadeLine(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
@@ -2172,7 +2124,7 @@ int Native_01f3_SummonChoiceText(Actor *a, AtelOpState *op, ScriptCtx *ctx)
 
     dstVar.text = AtelGetRealVarAdrs(a, dstVar.id);
     *dstVar.text = 0;
-    func_002F032C(dstVar.text, g_AtelChoiceTextPrefixCode);
+    strcat(dstVar.text, g_AtelChoiceTextPrefixCode);
     for (i = 8; i < 16; i++) {
         int st = 0;
 
@@ -2185,23 +2137,23 @@ int Native_01f3_SummonChoiceText(Actor *a, AtelOpState *op, ScriptCtx *ctx)
         }
         if (st != 0) {
             if (n != 0) {
-                func_002F032C(dstVar.text, g_AtelChoiceNewlineCode);
+                strcat(dstVar.text, g_AtelChoiceNewlineCode);
             }
             switch (st) {
             case 1:
-                func_002F032C(dstVar.text, g_AtelChoiceDisabledColorCode);
+                strcat(dstVar.text, g_AtelChoiceDisabledColorCode);
                 break;
             case 2:
                 tmp[0] = 0x10;
                 tmp[1] = cnt + '0';
                 tmp[2] = 0;
-                func_002F032C(dstVar.text, g_AtelChoiceEnabledColorCode);
+                strcat(dstVar.text, g_AtelChoiceEnabledColorCode);
                 cnt++;
-                func_002F032C(dstVar.text, tmp);
+                strcat(dstVar.text, tmp);
                 break;
             }
             n++;
-            func_002F032C(dstVar.text, AtelGetSummonNameforFinalBattleSelector(i));
+            strcat(dstVar.text, AtelGetSummonNameforFinalBattleSelector(i));
         }
     }
     return cnt << 8;
@@ -2251,7 +2203,7 @@ int Native_0232_PulseDummyCtrlPending_Poll(Actor *a, AtelOpState *op) {
     int r;
 
     op->args.v1 -= 1;
-    r = op->args.v1 > 0 ? 0 : 5;
+    r = op->args.v1 > 0 ? 0 : ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
     TkMenuSetDummyControlerPending(h);
     return r;
 }
@@ -2270,7 +2222,7 @@ int Native_01f9_PartyRemoveClearBit4(Actor *a, AtelOpState *op, ScriptCtx *ctx) 
 
     AtelPushStackInteger(a, ctx, v);
     Native_00cb_PartyRemove(a, op, ctx);
-    CALL_MsSetSavePlyBit4(v, 0);
+    MsSetSavePlyBit4(v, 0);
     return 1;
 }
 
@@ -2344,7 +2296,7 @@ int Native_0216_LearnCommandMsg_Poll(Actor *a, AtelOpState *op) {
 
     switch (op->learn.phase) {
     case 0:
-        if (bits & 1) {
+        if (bits & ATEL_POLL_DONE) {
             op->learn.phase = 1;
         }
         break;
@@ -2352,7 +2304,7 @@ int Native_0216_LearnCommandMsg_Poll(Actor *a, AtelOpState *op) {
         op->learn.phase = 2;
         break;
     case 2:
-        r = 5;
+        r = ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
         break;
     }
     return r;
@@ -2634,7 +2586,7 @@ s32 Native_022b_WaitAbilityMapStart_Poll(s32 arg0, AtelOpState *arg1) {
         }
         break;
     case 1:
-        var_3 = (AbmapIsRunning() == 0) ? 0 : 5;
+        var_3 = (AbmapIsRunning() == 0) ? 0 : ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
         break;
     }
     arg1->args.v0 = var_17;
@@ -2656,7 +2608,7 @@ void Native_022d_WaitPadButton(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
 int Native_022d_WaitPadButton_Poll(Actor *a, AtelOpState *op) {
     int mask = op->args.v0;
 
-    return (TkGetControlerBind(0, 0, AtelGetControler()) & mask) ? 5 : 0;
+    return (TkGetControlerBind(0, 0, AtelGetControler()) & mask) ? ATEL_POLL_DONE | ATEL_POLL_CONTINUE : 0;
 }
 
 int Native_022e_SetMcfpInWater(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
@@ -2722,7 +2674,7 @@ int Native_0237_BuildChoiceText(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     dstVar.text = AtelGetRealVarAdrs(a, dstVar.id);
     srcVar.strings = AtelGetRealVarAdrs(a, srcVar.id);
     *dstVar.text = 0;
-    func_002F032C(dstVar.text, g_AtelChoiceTextPrefixCode);
+    strcat(dstVar.text, g_AtelChoiceTextPrefixCode);
     for (i = 0; i < cnt; i++) {
         char *s = *srcVar.strings;
         int on = (mask >> i) & 1;
@@ -2730,9 +2682,9 @@ int Native_0237_BuildChoiceText(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
         srcVar.strings++;
         if (on != cur) {
             if (on) {
-                func_002F032C(dstVar.text, g_AtelChoiceEnabledColorCode);
+                strcat(dstVar.text, g_AtelChoiceEnabledColorCode);
             } else {
-                func_002F032C(dstVar.text, g_AtelChoiceDisabledColorCode);
+                strcat(dstVar.text, g_AtelChoiceDisabledColorCode);
             }
         }
         cur = on;
@@ -2740,15 +2692,15 @@ int Native_0237_BuildChoiceText(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
             tmp[0] = 0x10;
             tmp[1] = n + '0';
             tmp[2] = 0;
-            func_002F032C(dstVar.text, tmp);
+            strcat(dstVar.text, tmp);
             n++;
         }
-        func_002F032C(dstVar.text, s);
+        strcat(dstVar.text, s);
         if (i < cnt - 1) {
-            func_002F032C(dstVar.text, g_AtelChoiceNewlineCode);
+            strcat(dstVar.text, g_AtelChoiceNewlineCode);
         }
     }
-    func_002F032C(dstVar.text, g_AtelChoiceEndColorCode);
-    func_002F072C(dstVar.text + func_002F0840(dstVar.text) + 1, dstVar.text);
+    strcat(dstVar.text, g_AtelChoiceEndColorCode);
+    strcpy(dstVar.text + strlen(dstVar.text) + 1, dstVar.text);
     return n << 8;
 }

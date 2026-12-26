@@ -2,6 +2,83 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef union P8Vec {
+    u_long128 q;
+    float f[4];
+    struct {
+        float x, y, z, w;
+    } v;
+} P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
+typedef struct P8PObj P8PObj;
+
+typedef void (*P8PObjFn)(P8PObj *);
+
+struct P8PObj {
+    u8 pad00[0x1E];
+    u16 enabled;
+    u8 pad20[0x20];
+    P8Vec position;
+    int rotation[4];
+    P8Vec scale;
+    s16 channels[4];
+    u8 pad78[8];
+    union {
+        P8Vec mtx[4];
+        float matrix[4][4];
+    } basis;
+    P8Vec rot;
+    P8Vec trans;
+    P8Vec offset;
+    P8Vec color;
+    EePtr on_frame;
+    EePtr on_tick;
+    EePtr slotCallbacks;
+    EePtr partCallbacks;
+    EePtr attachment;
+    int delay;
+    int frame;
+    int trigger;
+    union {
+        int chr;
+        int countdown;
+        int index;
+    } param;
+    u16 flags;
+    u8 mode;
+};
+
 typedef struct {
     int op, arg;
 } SoundCommand;
@@ -14,11 +91,15 @@ typedef struct {
     u16 flags;
 } SoundSequence;
 
+struct ShapeAnimation;
+
 typedef struct {
     u8 pad00[0x10];
     EePtr records;
     EePtr values;
 } SceneResource;
+
+struct HeapCfg;
 
 typedef struct SceneParticle {
     u8 pad00[0x50];
@@ -57,14 +138,16 @@ void *particle_mgr_get_resource(SceneResource *r, int i)
     return &EE_GET(u8 (*)[32], r->records)[i];
 }
 
-int *particle_mgr_get_shape_anim(SceneResource *r, int i)
+EePtr *particle_mgr_get_shape_anim(SceneResource *r, int i)
 {
     EE_ARGUMENT(r);
-    return &EE_GET(int *, r->values)[i];
+    return &EE_GET(EePtr *, r->values)[i];
 }
 
-void effect_apply_damage_all(void)
+void effect_apply_damage_all(P8PObj *obj)
 {
+    EE_ARGUMENT(obj);
+    (void)obj;
     effect_apply_damage(-5, 0);
 }
 

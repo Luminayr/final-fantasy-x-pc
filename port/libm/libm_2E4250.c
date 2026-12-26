@@ -1,15 +1,5 @@
 /* tu_356 0x2e4250-0x2e7c68: medium; unk_2E4250 (config/tu_map.tsv) */
-#include "common.h"
-#define g_LibmRemPio2fInitJk g_LibmRemPio2fInitJk_r7
-#define g_LibmTwoOverPi g_LibmTwoOverPi_r7
-#define g_LibmNpio2Hw g_LibmNpio2Hw_r7
-#include "ffx/platform_cd.h"
-#undef g_LibmNpio2Hw
-#undef g_LibmTwoOverPi
-#undef g_LibmRemPio2fInitJk
-extern const int g_LibmRemPio2fInitJk[];
-extern const int g_LibmTwoOverPi[];
-extern const int g_LibmNpio2Hw[];
+#include "libm.h"
 
 #define zero 0.0f
 #define half 5.0000000000e-01f
@@ -21,11 +11,9 @@ extern const int g_LibmNpio2Hw[];
 #define pio2_2t 6.0770999344e-11f
 #define pio2_3 6.0770943833e-11f
 #define pio2_3t 6.1232342629e-17f
-#include "ffx/op_trail.h"
-#include "ffx/platform_sound_ext.h"
 
-double func_002E7C30(double x);
-int func_002E5B48(double *x, double *y, int e0, int nx, int prec, const int *ipio2);
+double fabs(double x);
+int __kernel_rem_pio2(double *x, double *y, int e0, int nx, int prec, const int *ipio2);
 
 #define GET_HIGH_WORD(i, d) \
     do { ieee_double_shape_type gh_u; gh_u.value = (d); (i) = gh_u.parts.msw; } while (0)
@@ -49,7 +37,7 @@ int func_002E5B48(double *x, double *y, int e0, int nx, int prec, const int *ipi
 #define d_pio2_3 2.02226624871116645580e-21
 #define d_pio2_3t 8.47842766036889956997e-32
 
-int func_002E4250(double x, double *y)
+int __ieee754_rem_pio2(double x, double *y)
 {
     double z, w, t, r, fn;
     double tx[3];
@@ -89,7 +77,7 @@ int func_002E4250(double x, double *y)
         }
     }
     if (ix <= 0x413921fb) {
-        t = func_002E7C30(x);
+        t = fabs(x);
         n = (s32)(t * d_invpio2 + d_half);
         fn = (double)n;
         r = t - fn * d_pio2_1;
@@ -145,7 +133,7 @@ int func_002E4250(double x, double *y)
     while (tx[nx - 1] == d_zero) {
         nx--;
     }
-    n = func_002E5B48(tx, y, e0, nx, 2, g_LibmTwoOverPi);
+    n = __kernel_rem_pio2(tx, y, e0, nx, 2, g_LibmTwoOverPi);
     if (hx < 0) {
         y[0] = -y[0];
         y[1] = -y[1];
@@ -164,9 +152,9 @@ int func_002E4250(double x, double *y)
 #undef d_pio2_3
 #undef d_pio2_3t
 
-double func_002EBC70(double arg_a, double arg_b);
-int func_002EC198(double arg_a, double arg_b);
-float func_002E57C0(float x);
+double dpmul(double arg_a, double arg_b);
+int dpcmp(double arg_a, double arg_b);
+float __ieee754_sqrtf(float x);
 
 #define SET_HIGH_WORD(d, v) \
     do { ieee_double_shape_type sh_u; sh_u.value = (d); sh_u.parts.msw = (v); (d) = sh_u.value; } while (0)
@@ -175,7 +163,7 @@ float func_002E57C0(float x);
 #define INSERT_WORDS(d, ix0, ix1) \
     do { ieee_double_shape_type iw_u; iw_u.parts.msw = (ix0); iw_u.parts.lsw = (ix1); (d) = iw_u.value; } while (0)
 
-double func_002E4770(double x)
+double __ieee754_sqrt(double x)
 {
     double z;
     s32 sign = (int)0x80000000;
@@ -184,14 +172,14 @@ double func_002E4770(double x)
 
     EXTRACT_WORDS(ix0, ix1, x);
     if ((ix0 & 0x7ff00000) == 0x7ff00000) {
-        return func_002EBBB0(func_002EBC70(x, x), x);
+        return dpadd(dpmul(x, x), x);
     }
     if (ix0 <= 0) {
         if (((ix0 & (~sign)) | ix1) == 0) {
             return x;
         } else if (ix0 < 0) {
-            double tmp = func_002EBC08(x, x);
-            return func_002EBF18(tmp, tmp);
+            double tmp = dpsub(x, x);
+            return dpdiv(tmp, tmp);
         }
     }
     m = (ix0 >> 20);
@@ -252,12 +240,12 @@ double func_002E4770(double x)
     }
     if ((ix0 | ix1) != 0) {
         z = 1.0 - 1.0e-300;
-        if (func_002EC198(z, 1.0) >= 0) {
+        if (dpcmp(z, 1.0) >= 0) {
             z = 1.0 + 1.0e-300;
             if (q1 == (u32)0xffffffff) {
                 q1 = 0;
                 q += 1;
-            } else if (func_002EC198(z, 1.0) > 0) {
+            } else if (dpcmp(z, 1.0) > 0) {
                 if (q1 == (u32)0xfffffffe) {
                     q += 1;
                 }
@@ -291,7 +279,7 @@ double func_002E4770(double x)
 #define qS2 2.0209457874e+00f
 #define qS3 -6.8828397989e-01f
 #define qS4 7.7038154006e-02f
-float func_002E4A78(float x)
+float __ieee754_acosf(float x)
 {
     float z, p, q, r, w, s, c, df;
     s32 hx, ix;
@@ -320,7 +308,7 @@ float func_002E4A78(float x)
         z = (one + x) * 0.5f;
         p = z * (pS0 + z * (pS1 + z * (pS2 + z * (pS3 + z * (pS4 + z * pS5)))));
         q = one + z * (qS1 + z * (qS2 + z * (qS3 + z * qS4)));
-        s = func_002E57C0(z);
+        s = __ieee754_sqrtf(z);
         r = p / q;
         w = r * s - pio2_lo;
         return pi - 2.0f * (s + w);
@@ -328,7 +316,7 @@ float func_002E4A78(float x)
         s32 idf;
 
         z = (one - x) * 0.5f;
-        s = func_002E57C0(z);
+        s = __ieee754_sqrtf(z);
         df = s;
         GET_FLOAT_WORD(idf, df);
         SET_FLOAT_WORD(df, idf & 0xfffff000);
@@ -356,15 +344,15 @@ float func_002E4A78(float x)
 #undef qS4
 
 extern const float D_005774C8;
-float func_002E8370(float x);
-float func_002E8730(float x);
+float atanf(float x);
+float fabsf(float x);
 
 #define tiny 1.0e-30f
 #define pi_o_4 7.8539818525e-01f
 #define pi_o_2 1.5707963705e+00f
 #define pi 3.1415925026e+00f
 #define pi_lo 1.5099578832e-07f
-float func_002E4EA8(float y, float x)
+float __ieee754_atan2f(float y, float x)
 {
     float z;
     s32 k, m, hx, hy, ix, iy;
@@ -377,7 +365,7 @@ float func_002E4EA8(float y, float x)
         return x + y;
     }
     if (hx == 0x3f800000) {
-        return func_002E8370(y);
+        return atanf(y);
     }
     m = ((hy >> 31) & 1) | ((hx >> 30) & 2);
     if (iy == 0) {
@@ -428,7 +416,7 @@ float func_002E4EA8(float y, float x)
     } else if (hx < 0 && k < -60) {
         z = 0.0f;
     } else {
-        z = func_002E8370(func_002E8730(y / x));
+        z = atanf(fabsf(y / x));
     }
     switch (m) {
     case 0:
@@ -452,9 +440,8 @@ float func_002E4EA8(float y, float x)
 #undef pi
 #undef pi_lo
 
-extern const float g_LibmFmodfZero[];
 
-float func_002E5190(float x, float y)
+float __ieee754_fmodf(float x, float y)
 {
     s32 n, hx, hy, hz, ix, iy, sx, i;
 
@@ -531,7 +518,7 @@ float func_002E5190(float x, float y)
     }
     return x;
 }
-int func_002E53E0(float x, float *y)
+int __ieee754_rem_pio2f(float x, float *y)
 {
     float z, w, t, r, fn;
     float tx[3];
@@ -570,7 +557,7 @@ int func_002E53E0(float x, float *y)
         }
     }
     if (ix <= 0x43490f80) {
-        t = func_002E8730(x);
+        t = fabsf(x);
         n = (int)(t * invpio2 + half);
         fn = (float)n;
         r = t - fn * pio2_1;
@@ -625,7 +612,7 @@ int func_002E53E0(float x, float *y)
     while (tx[nx - 1] == zero) {
         nx--;
     }
-    n = func_002E69E0(tx, y, e0, nx, 2, g_LibmTwoOverPiF);
+    n = __kernel_rem_pio2f(tx, y, e0, nx, 2, g_LibmTwoOverPiF);
     if (hx < 0) {
         y[0] = -y[0];
         y[1] = -y[1];
@@ -644,7 +631,7 @@ int func_002E53E0(float x, float *y)
 #undef pio2_3
 #undef pio2_3t
 
-float func_002E57C0(float x)
+float __ieee754_sqrtf(float x)
 {
     float z;
     int sign = (int)0x80000000;
@@ -743,7 +730,7 @@ kcos_C4  = -2.75573143513906633035e-07,
 kcos_C5  =  2.08757232129817482790e-09,
 kcos_C6  = -1.13596475577881948265e-11;
 
-double func_002E58F8(double x, double y)
+double __kernel_cos(double x, double y)
 {
     double a, hz, z, r, qx;
     s32 ix;
@@ -778,16 +765,14 @@ static const u32 libm_rodata_00577910[28] = {
     0x00000000U, 0x41700000U, 0x00000000U, 0x3e700000U,
 };
 
-extern const int g_LibmRemPio2InitJk[];
-extern const double g_LibmRemPio2PIo2[];
-double func_002E80C0(double x, int n); /* scalbn */
-double func_002E7C88(double x); /* floor */
+double scalbn(double x, int n); /* scalbn */
+double floor(double x); /* floor */
 
 #define zero 0.0
 #define one 1.0
 #define two24 1.67772160000000000000e+07
 #define twon24 5.96046447753906250000e-08
-int func_002E5B48(double *x, double *y, int e0, int nx, int prec, const int *ipio2)
+int __kernel_rem_pio2(double *x, double *y, int e0, int nx, int prec, const int *ipio2)
 {
     int jz, jx, jv, jp, jk, carry, n, iq[20], i, j, k, m, q0, ih;
     double z, fw, f[20], fq[20], q[20];
@@ -818,8 +803,8 @@ recompute:
         iq[i] = (int)(z - two24 * fw);
         z = q[j - 1] + fw;
     }
-    z = func_002E80C0(z, q0);
-    z -= 8.0 * func_002E7C88(z * 0.125);
+    z = scalbn(z, q0);
+    z -= 8.0 * floor(z * 0.125);
     n = (int)z;
     z -= (double)n;
     ih = 0;
@@ -860,7 +845,7 @@ recompute:
         if (ih == 2) {
             z = one - z;
             if (carry != 0) {
-                z -= func_002E80C0(one, q0);
+                z -= scalbn(one, q0);
             }
         }
     }
@@ -891,7 +876,7 @@ recompute:
             q0 -= 24;
         }
     } else {
-        z = func_002E80C0(z, -q0);
+        z = scalbn(z, -q0);
         if (z >= two24) {
             fw = (double)((int)(twon24 * z));
             iq[jz] = (int)(z - two24 * fw);
@@ -902,7 +887,7 @@ recompute:
             iq[jz] = (int)z;
         }
     }
-    fw = func_002E80C0(one, q0);
+    fw = scalbn(one, q0);
     for (i = jz; i >= 0; i--) {
         q[i] = fw * (double)iq[i];
         fw *= twon24;
@@ -974,7 +959,7 @@ ksin_S4   =  2.75573137070700676789e-06,
 ksin_S5   = -2.50507602534068634195e-08,
 ksin_S6   =  1.58969099521155010221e-10;
 
-double func_002E66B0(double x, double y, int iy)
+double __kernel_sin(double x, double y, int iy)
 {
     double z, r, v;
     s32 ix;
@@ -1026,7 +1011,7 @@ static const u32 libm_rodata_005779F0[160] = {
 #define C4 -2.7557314297e-07f
 #define C5 2.0875723372e-09f
 #define C6 -1.1359647598e-11f
-float func_002E6888(float x, float y)
+float __kernel_cosf(float x, float y)
 {
     float a, hz, z, r, qx;
     int ix;
@@ -1068,7 +1053,7 @@ float floorf(float x); /* floorf */
 #define one 1.0f
 #define two8 2.5600000000e+02f
 #define twon8 3.9062500000e-03f
-int func_002E69E0(float *x, float *y, int e0, int nx, int prec, const int *ipio2)
+int __kernel_rem_pio2f(float *x, float *y, int e0, int nx, int prec, const int *ipio2)
 {
     int jz, jx, jv, jp, jk, carry, n, iq[20], i, j, k, m, q0, ih;
     float z, fw, f[20], fq[20], q[20];
@@ -1253,7 +1238,7 @@ recompute:
 #define S4 2.7557314297e-06f
 #define S5 -2.5050759689e-08f
 #define S6 1.5896910177e-10f
-float func_002E7330(float x, float y, int iy)
+float __kernel_sinf(float x, float y, int iy)
 {
     float z, r, v;
     int ix;
@@ -1286,7 +1271,7 @@ float func_002E7330(float x, float y, int iy)
 #define pio4 7.8539812565e-01f
 #define pio4lo 3.7748947079e-08f
 #define T g_LibmKernelTanfT
-float func_002E7438(float x, float y, int iy)
+float __kernel_tanf(float x, float y, int iy)
 {
     float z, r, v, w, s;
     int ix, hx;
@@ -1296,7 +1281,7 @@ float func_002E7438(float x, float y, int iy)
     if (ix < 0x31800000) {
         if ((int)x == 0) {
             if ((ix | (iy + 1)) == 0) {
-                return one / func_002E8730(x);
+                return one / fabsf(x);
             } else {
                 return (iy == 1) ? x : -one / x;
             }
@@ -1348,13 +1333,9 @@ float func_002E7438(float x, float y, int iy)
 
 /* Module: sound/misc glue, VU0 helpers */
 
-extern const double g_LibmAtanHi[]; /* atanhi */
-extern const double g_LibmAtanLo[]; /* atanlo */
-extern const double g_LibmAtanCoef[]; /* aT */
-extern const double g_LibmAtanHuge; /* huge */
-double func_002E7C30(double x);
+double fabs(double x);
 
-double func_002E76D0(double x)
+double atan(double x)
 {
     double w, s1, s2, z;
     s32 ix, hx, id;
@@ -1369,57 +1350,57 @@ double func_002E76D0(double x)
             low = gl_u.parts.lsw;
         } while (0);
         if (ix > 0x7ff00000 || (ix == 0x7ff00000 && low != 0)) {
-            return func_002EBBB0(x, x);
+            return dpadd(x, x);
         }
         if (hx > 0) {
-            return func_002EBBB0(g_LibmAtanHi[3], g_LibmAtanLo[3]);
+            return dpadd(g_LibmAtanHi[3], g_LibmAtanLo[3]);
         } else {
-            return func_002EBC08(func_002EBC08(0.0, g_LibmAtanHi[3]), g_LibmAtanLo[3]);
+            return dpsub(dpsub(0.0, g_LibmAtanHi[3]), g_LibmAtanLo[3]);
         }
     }
     if (ix < 0x3fdc0000) {
         if (ix < 0x3e200000) {
-            if (func_002EC198(func_002EBBB0(x, g_LibmAtanHuge), 1.0) > 0) {
+            if (dpcmp(dpadd(x, g_LibmAtanHuge), 1.0) > 0) {
                 return x;
             }
         }
         id = -1;
     } else {
-        x = func_002E7C30(x);
+        x = fabs(x);
         if (ix < 0x3ff30000) {
             if (ix < 0x3fe60000) {
                 id = 0;
-                x = func_002EBF18(func_002EBC08(func_002EBBB0(x, x), 1.0), func_002EBBB0(x, 2.0));
+                x = dpdiv(dpsub(dpadd(x, x), 1.0), dpadd(x, 2.0));
             } else {
                 id = 1;
-                x = func_002EBF18(func_002EBC08(x, 1.0), func_002EBBB0(x, 1.0));
+                x = dpdiv(dpsub(x, 1.0), dpadd(x, 1.0));
             }
         } else {
             if (ix < 0x40038000) {
                 id = 2;
-                x = func_002EBF18(func_002EBC08(x, 1.5), func_002EBBB0(func_002EBC70(x, 1.5), 1.0));
+                x = dpdiv(dpsub(x, 1.5), dpadd(dpmul(x, 1.5), 1.0));
             } else {
                 id = 3;
-                x = func_002EBF18(-1.0, x);
+                x = dpdiv(-1.0, x);
             }
         }
     }
-    z = func_002EBC70(x, x);
-    w = func_002EBC70(z, z);
-    s1 = func_002EBC70(z, func_002EBBB0(g_LibmAtanCoef[0], func_002EBC70(w, func_002EBBB0(g_LibmAtanCoef[2], func_002EBC70(w, func_002EBBB0(g_LibmAtanCoef[4], func_002EBC70(w, func_002EBBB0(g_LibmAtanCoef[6], func_002EBC70(w, func_002EBBB0(g_LibmAtanCoef[8], func_002EBC70(w, g_LibmAtanCoef[10])))))))))));
-    s2 = func_002EBC70(w, func_002EBBB0(g_LibmAtanCoef[1], func_002EBC70(w, func_002EBBB0(g_LibmAtanCoef[3], func_002EBC70(w, func_002EBBB0(g_LibmAtanCoef[5], func_002EBC70(w, func_002EBBB0(g_LibmAtanCoef[7], func_002EBC70(w, g_LibmAtanCoef[9])))))))));
+    z = dpmul(x, x);
+    w = dpmul(z, z);
+    s1 = dpmul(z, dpadd(g_LibmAtanCoef[0], dpmul(w, dpadd(g_LibmAtanCoef[2], dpmul(w, dpadd(g_LibmAtanCoef[4], dpmul(w, dpadd(g_LibmAtanCoef[6], dpmul(w, dpadd(g_LibmAtanCoef[8], dpmul(w, g_LibmAtanCoef[10])))))))))));
+    s2 = dpmul(w, dpadd(g_LibmAtanCoef[1], dpmul(w, dpadd(g_LibmAtanCoef[3], dpmul(w, dpadd(g_LibmAtanCoef[5], dpmul(w, dpadd(g_LibmAtanCoef[7], dpmul(w, g_LibmAtanCoef[9])))))))));
     if (id < 0) {
-        return func_002EBC08(x, func_002EBC70(x, func_002EBBB0(s1, s2)));
+        return dpsub(x, dpmul(x, dpadd(s1, s2)));
     } else {
-        double res = func_002EBC08(g_LibmAtanHi[id], func_002EBC08(func_002EBC08(func_002EBC70(x, func_002EBBB0(s1, s2)), g_LibmAtanLo[id]), x));
+        double res = dpsub(g_LibmAtanHi[id], dpsub(dpsub(dpmul(x, dpadd(s1, s2)), g_LibmAtanLo[id]), x));
         if (hx < 0) {
-            return func_002EBC08(0.0, res);
+            return dpsub(0.0, res);
         }
         return res;
     }
 }
 
-double func_002E7AE0(double x, double y)
+double copysign(double x, double y)
 {
     u32 hx, hy;
 
@@ -1429,11 +1410,11 @@ double func_002E7AE0(double x, double y)
     return x;
 }
 
-int func_002E4250(double x, double *y);
-double func_002E58F8(double x, double y);
-double func_002E66B0(double x, double y, int iy);
+int __ieee754_rem_pio2(double x, double *y);
+double __kernel_cos(double x, double y);
+double __kernel_sin(double x, double y, int iy);
 
-double func_002E7B28(double x)
+double cos(double x)
 {
     double y[2], z = 0.0;
     s32 n, ix;
@@ -1441,25 +1422,25 @@ double func_002E7B28(double x)
     GET_HIGH_WORD(ix, x);
     ix &= 0x7fffffff;
     if (ix <= 0x3fe921fb) {
-        return func_002E58F8(x, z);
+        return __kernel_cos(x, z);
     } else if (ix >= 0x7ff00000) {
-        return func_002EBC08(x, x);
+        return dpsub(x, x);
     } else {
-        n = func_002E4250(x, y);
+        n = __ieee754_rem_pio2(x, y);
         switch (n & 3) {
         case 0:
-            return func_002E58F8(y[0], y[1]);
+            return __kernel_cos(y[0], y[1]);
         case 1:
-            return func_002EBC08(0.0, func_002E66B0(y[0], y[1], 1));
+            return dpsub(0.0, __kernel_sin(y[0], y[1], 1));
         case 2:
-            return func_002EBC08(0.0, func_002E58F8(y[0], y[1]));
+            return dpsub(0.0, __kernel_cos(y[0], y[1]));
         default:
-            return func_002E66B0(y[0], y[1], 1);
+            return __kernel_sin(y[0], y[1], 1);
         }
     }
 }
 
-double func_002E7C30(double x)
+double fabs(double x)
 {
     u32 high;
 

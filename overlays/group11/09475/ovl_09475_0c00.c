@@ -1,36 +1,15 @@
-#include "common.h"
-#include "ffx/dma_channel.h"
-
-#include "ovl_qword.h"
-#include "ovl_resident.h"
-typedef unsigned long long u64;
+#include "gs_packet.h"
 
 extern u64 g_GsEnvInitPacket[];
 
-
 void effect_gs_restore_test_zbuf(void) {
-    DmaChannel *ch;
-    Qword *p;
+    DmaChannel *channel;
+    Qword *packet;
 
-    ch = sceDmaGetChan(2);
+    channel = sceDmaGetChan(2);
 
-    p = (Qword *)EE_ADDR(0x70000000);
-    p->q = 0;
-    p->w[0] = 0x70000003;
-    p++;
-
-    p->q = 0;
-    p->d[0] = 0x1000000000008002ULL;
-    p->d[1] = 0xEULL;
-    p++;
-
-    p->d[0] = g_GsEnvInitPacket[12];
-    p->d[1] = 0x47ULL;
-    p++;
-
-    p->d[0] = g_GsEnvInitPacket[6];
-    p->d[1] = 0x4EULL;
-
-    sceDmaSend(ch, (void *)0xF0000000U);
-    func_002DA610(0, 0);
+    GS_PACKET_BEGIN(packet, 2);
+    GS_PACKET_ADD(packet, g_GsEnvInitPacket[GS_ENV_TEST], GS_REG_TEST_1);
+    GS_PACKET_ADD(packet, g_GsEnvInitPacket[GS_ENV_ZBUF], GS_REG_ZBUF_1);
+    GS_PACKET_SEND(channel);
 }

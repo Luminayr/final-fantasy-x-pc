@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 void rcefSetMotion(int, int);
 
@@ -15,17 +15,17 @@ void rcefTaskSetSeq(W3Task *, W3TaskFn);
 
 void rcefTaskCallSeq(W3Task *, W3TaskFn);
 
-extern int D_01B01D14;
+void rcefSetMove(int, int, int, int, int, int, float, float, float, float, float);
 
-extern void rcefSetMove(int, int, int, int, int, int, float, float, float, float, float);
+extern int g_use_long_approach_dist;
 
 extern void munch_swallow_motion_seq(W3Task *);
 
-void munch_approach_target_seq(W3Task *t)
+void munch_approach_target_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    int caster = D_00313CB0.caster;
-    int target = D_00313CB0.targets[0];
+    EE_ARGUMENT(task);
+    int caster = g_RcefMainCtx.caster;
+    int target = g_RcefMainCtx.targets[0];
     float dist;
 
     rcefSetMotion(caster, 16);
@@ -34,7 +34,7 @@ void munch_approach_target_seq(W3Task *t)
     } else {
         dist = 0.0f;
     }
-    switch (D_01B01D14) {
+    switch (g_use_long_approach_dist) {
     case 0:
         rcefSetMove(caster, 2, 0, 30, 32, 32, 0.0f, dist + 5.0f, 0.0f, 0.0f, 0.0f);
         break;
@@ -43,7 +43,7 @@ void munch_approach_target_seq(W3Task *t)
         break;
     }
     rcefPlaySe(0);
-    rcefTaskSetSeq(t, munch_swallow_motion_seq);
-    rcefTaskCallSeq(t, rcefTaskWaitMoveSeq);
-    t->frame[t->sp].count = caster;
+    rcefTaskSetSeq(task, munch_swallow_motion_seq);
+    rcefTaskCallSeq(task, rcefTaskWaitMoveSeq);
+    task->frame[task->sp].count = caster;
 }

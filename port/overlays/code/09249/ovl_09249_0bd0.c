@@ -26,6 +26,10 @@ static inline void SetTaskCountdown(P8Task *task, int frames, P8TaskFn callback)
     EE_GET(P8Task *, task->top)->fn = EE_PUT(callback);
 }
 
+void effect_task_terminate_after_delay(P8Task *);
+
+int particle_mgr_update(void *, void *);
+
 typedef struct {
     u8 pad00[0x46C];
     s32 w46C;
@@ -36,23 +40,19 @@ typedef struct {
     s32 w558;
 } Work62B0_09249_0bd0;
 
-extern EePtr D_01B062B0;
+extern EePtr g_scene_work;
 
-extern u8 D_01B062C0[];
+extern u8 g_particle_mgr[];
 
-extern EePtr D_01B06304;
+extern EePtr g_ppp_packet_buf;
 
-extern void effect_task_terminate_after_delay(P8Task *);
-
-extern s32 D_01B062A4;
-
-extern s32 particle_mgr_update(void *, void *);
+extern s32 g_actor_motion_seq_done;
 
 void rising_actor_particles_task(P8Task *s1)
 {
     EE_ARGUMENT(s1);
-    Work62B0_09249_0bd0 *s0 = EE_GET(Work62B0_09249_0bd0 *, D_01B062B0);
-    s32 r = particle_mgr_update(D_01B062C0, EE_GET(void *, D_01B06304));
+    Work62B0_09249_0bd0 *s0 = EE_GET(Work62B0_09249_0bd0 *, g_scene_work);
+    s32 r = particle_mgr_update(g_particle_mgr, EE_GET(void *, g_ppp_packet_buf));
 
     if (r == 1 && s0->w558 == 1 && s0->w46C <= 0) {
         SetTaskCountdown(s1, 3, effect_task_terminate_after_delay);
@@ -61,10 +61,10 @@ void rising_actor_particles_task(P8Task *s1)
 
 void rising_actor_work_init(void)
 {
-    Work62B0_09249_0bd0 *v0 = EE_GET(Work62B0_09249_0bd0 *, D_01B062B0);
+    Work62B0_09249_0bd0 *v0 = EE_GET(Work62B0_09249_0bd0 *, g_scene_work);
 
     v0->w540 = 0;
     v0->w554 = 0;
     v0->w558 = 0;
-    D_01B062A4 = 1;
+    g_actor_motion_seq_done = 1;
 }

@@ -2,6 +2,8 @@
 
 #define FFX_W10_H
 
+/* A shape of a model resource, reading a file of op, and interrupt functions of the kernel. No code uses W10AnimHdr. */
+
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
@@ -9,7 +11,6 @@
 
 #define GS_CSR (*(volatile s64 *)EE_ADDR(0x12001000)) /* volatile: GS CSR (HW MMIO) */
 
-/* ---- c_2D1D68: EE kernel thread/semaphore wrappers (SDK layouts) ---- */
 /* clamp a mode index into 0..2 */
 #define W10_CLAMP_IDX(a) ((a) < 0 ? 0 : ((a) < 3 ? (a) : 2))
 
@@ -19,18 +20,9 @@ typedef struct W10AnimHdr {
     u8 data[1];
 } W10AnimHdr;
 
-/* DEBT(NAME): packed resource and 32-byte entry views from op_oef2_entry_link. */
-typedef struct W10PackedResource {
-    u8 pad0[0x14];
-    u32 entries; /* Absolute table address, or an offset from the resource. */
-} W10PackedResource;
-
-typedef struct W10PackedResourceEntry {
-    u8 pad0[0x1C];
-    s32 value; /* Absolute target address, or an offset from the resource. */
-} W10PackedResourceEntry;
-
-void *op_oef2_entry_link(W10PackedResource *resource, int index);
+struct HeapCfg;
+/* Shape of a model resource. The table and its shapes are addresses, or offsets from the header before the file is relocated. */
+void *op_oef2_entry_link(struct HeapCfg *resource, int index);
 
 int op_file_read(const char *path, void *buffer);
 

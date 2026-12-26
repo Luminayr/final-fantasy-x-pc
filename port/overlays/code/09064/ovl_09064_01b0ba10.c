@@ -2,15 +2,17 @@
 #include "common.h"
 #include "ffx/op_timed.h"
 
+struct Chr;
+
 extern void sceVu0Normalize(void *, void *);
 
 extern void sceVu0CopyVector(void *, void *);
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
+
+extern double sqrt(double);
 
 extern int Sg_GetCurExecFrames(void);
-
-struct Chr;
 
 extern int MsSetChrVisible(int, int);
 
@@ -24,49 +26,49 @@ extern int Sg_GetCurExecFrames(void);
 
 extern void *Ch_GetRootGlobalMatrix(struct Chr *, void *);
 
-extern void Ch_DrawSetSituation(void *, int);
+extern void Ch_DrawSetSituation(struct Chr *, int);
 
-extern float Ch_GetFixHeight(void *);
+extern float Ch_GetFixHeight(struct Chr *);
 
 extern void op_wot_triger(int);
 
-extern int D_01B00340;
+extern int g_scan_success;
 
-extern int D_01B00404;
+extern int g_motion_ready;
 
-extern int D_01B0045C;
+extern int g_effect_id;
 
-extern EePtr D_01B00464;
+extern EePtr g_target_ids;
 
-extern s32 D_01B003FC;
+extern s32 g_cue_done;
 
-extern s32 D_01B00400;
+extern s32 g_ready_sent;
 
-extern float D_01B00408;
+extern float g_target_radius_scale;
 
-extern s32 D_01B00344;
+extern s32 g_scene_started;
 
-extern s32 D_01B00460;
+extern s32 g_before_wot_hook_id;
 
-extern s32 D_01B00468;
+extern s32 g_target_count;
 
 struct Chr;
 
-extern EePtr D_01B00470[];
+extern EePtr g_target_chrs[];
 
-extern EePtr D_01B00338[];
+extern EePtr g_target_weapon_chrs[];
 
 extern void scan_before_wot_draw_cb(void *, void *);
 
-extern u8 D_01B0A780[];
+extern u8 g_target_center_pos[];
 
-extern float D_01B0A790[];
+extern float g_target_neg_z_dir[];
 
-extern float D_01B0A7A0;
+extern float g_target_thickness;
 
-extern float D_01B0A7A4;
+extern float g_target_height;
 
-extern float D_01B0E8E0;
+extern float g_target_diagonal_scaled;
 
 extern void MsGetChrCenterPos(s32, void *);
 
@@ -90,63 +92,63 @@ s32 scan_ovl_ready_update(void)
         return 0;
     }
 
-    if (D_01B003FC == 0) {
+    if (g_cue_done == 0) {
         if (op_et_cue_busy_check(0x2000) != 0) {
             return 1;
         }
-        D_01B003FC++;
+        g_cue_done++;
     }
 
-    if (D_01B00400 == 0) {
-        D_01B00400 = 1;
-        MsEffectReady(D_01B0045C, 1);
+    if (g_ready_sent == 0) {
+        g_ready_sent = 1;
+        MsEffectReady(g_effect_id, 1);
     }
 
-    if (D_01B00404 == 0) {
-        if (MsEffectMotionLevel(D_01B0045C) > 0) {
-            D_01B00404++;
+    if (g_motion_ready == 0) {
+        if (MsEffectMotionLevel(g_effect_id) > 0) {
+            g_motion_ready++;
         } else {
             return 1;
         }
     }
 
-    if (D_01B00340 == 0) {
+    if (g_scan_success == 0) {
         return 1;
     }
 
-    if (D_01B00344 == 0) {
-        D_01B00460 = op_func_before_wot_set(scan_before_wot_draw_cb, 0, 0, 0);
+    if (g_scene_started == 0) {
+        g_before_wot_hook_id = op_func_before_wot_set(scan_before_wot_draw_cb, 0, 0, 0);
         op_wot_triger(1);
 
-        for (i = 0; i < D_01B00468; i++) {
-            Ch_DrawSetSituation(EE_GET(struct Chr *, D_01B00470[i]), 1);
+        for (i = 0; i < g_target_count; i++) {
+            Ch_DrawSetSituation(EE_GET(struct Chr *, g_target_chrs[i]), 1);
         }
 
         for (i = 0; i < 2; i++) {
-            if (EE_GET(struct Chr *, D_01B00338[i]) != 0) {
-                Ch_DrawSetSituation(EE_GET(struct Chr *, D_01B00338[i]), 1);
+            if (EE_GET(struct Chr *, g_target_weapon_chrs[i]) != 0) {
+                Ch_DrawSetSituation(EE_GET(struct Chr *, g_target_weapon_chrs[i]), 1);
             }
         }
 
-        MsGetChrCenterPos(*EE_GET(unsigned char *, D_01B00464), D_01B0A780);
-        D_01B0A7A0 = Ch_GetThicknessBtlCam(EE_GET(struct Chr *, D_01B00470[0]));
-        D_01B0A7A4 = Ch_GetFixHeight(EE_GET(struct Chr *, D_01B00470[0]));
-        Ch_GetRootGlobalMatrix(EE_GET(struct Chr *, D_01B00470[0]), mtx);
-        sceVu0CopyVector(D_01B0A790, &mtx[8]);
-        sceVu0Normalize(D_01B0A790, D_01B0A790);
-        sceVu0ScaleVectorXYZ(D_01B0A790, D_01B0A790, -1.0f);
+        MsGetChrCenterPos(*EE_GET(unsigned char *, g_target_ids), g_target_center_pos);
+        g_target_thickness = Ch_GetThicknessBtlCam(EE_GET(struct Chr *, g_target_chrs[0]));
+        g_target_height = Ch_GetFixHeight(EE_GET(struct Chr *, g_target_chrs[0]));
+        Ch_GetRootGlobalMatrix(EE_GET(struct Chr *, g_target_chrs[0]), mtx);
+        sceVu0CopyVector(g_target_neg_z_dir, &mtx[8]);
+        sceVu0Normalize(g_target_neg_z_dir, g_target_neg_z_dir);
+        sceVu0ScaleVectorXYZ(g_target_neg_z_dir, g_target_neg_z_dir, -1.0f);
         scan_set_party_visible(0);
 
-        p = MsGetTargetLinkList(D_01B0045C, &cnt);
+        p = MsGetTargetLinkList(g_effect_id, &cnt);
         for (j = 0; j < cnt; j++) {
             MsSetChrVisible(p[j], 1);
         }
 
-        D_01B00344++;
+        g_scene_started++;
     }
 
-    if (D_01B00344 != 0) {
-        D_01B0E8E0 = (float)sqrt(D_01B0A7A0 * D_01B0A7A0 + D_01B0A7A4 * D_01B0A7A4) * D_01B00408;
+    if (g_scene_started != 0) {
+        g_target_diagonal_scaled = (float)sqrt(g_target_thickness * g_target_thickness + g_target_height * g_target_height) * g_target_radius_scale;
     }
 
     return 1;

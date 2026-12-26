@@ -1,54 +1,36 @@
+#include "p8_particle_setup.h"
+#include "particle_runtime.h"
 #include "externs.h"
-typedef unsigned char u8;
+#include "ego_api.h"
+#include "ego_targets_init.h"
+#include "ovl_resident.h"
 
-extern void ego_targets_init_battle(int);
-extern void EgoTaskTag_init(void *msg);
-extern void fn_ovl_31d00(void *msg);
-extern void fn_sys_2b4980(void *a0);
-extern void *fn_sys_2b49a0(void *a0, int a1, int a2);
-extern void fn_sys_2678e0(void *a0, void *a1);
-extern void fn_sys_267a68(void *a0, void *a1, void *a2, int a3);
-extern void fn_sys_2d02e8(void *a0, int a1, int a2, int a3);
-extern void fn_sys_2944b0(void *a0, int a1, int a2, int a3);
-extern void fn_ovl_311f8(void *a0);
+extern void *g_packet_buf_start;
+extern T6_PrOps g_particle_prop_ops;
+extern u8 g_work_mem[];
+extern u8 g_packet_buf[];
+extern u8 g_scene_task[];
 
-extern void *g_ovl_ptr_4c;
-extern u8 g_ovl_dat_50[];
-extern u8 g_ovl_dat_80070[];
-extern u8 g_ovl_dat_180070[];
-extern u8 g_ovl_dat_305f0[];
+int boss_fire_init(int id) {
+    HeapCfg *p;
 
-static __inline__ void call_39eb8(void *a0) {
-    void *m[1];
-    m[0] = a0;
-    EgoTaskTag_init(m);
-}
+    ego_targets_init_battle(id);
+    g_packet_buf_start = g_packet_buf;
 
-int boss_fire_init(int effectId) {
-    void *m0[2];
-    void *p;
+    ego_task_tag_init(&g_task_tag);
 
-    ego_targets_init_battle(effectId);
-    g_ovl_ptr_4c = g_ovl_dat_180070;
+    ego_ctrl_init(&g_scene_root, 0);
+    g_scene_root.b1B = 1;
 
-    call_39eb8(g_ovl_dat_750);
+    ego_ctrl_init(&g_effect_root, 0);
 
-    m0[0] = g_ovl_dat_768;
-    m0[1] = 0;
-    fn_ovl_31d00(m0);
-    g_ovl_dat_768[27] = 1;
-
-    m0[0] = g_ovl_dat_788;
-    m0[1] = 0;
-    fn_ovl_31d00(m0);
-
-    fn_sys_2b4980(g_ovl_ptr_370);
-    p = fn_sys_2b49a0(g_ovl_ptr_370, 8, 2);
-    g_ovl_ptr_3af7c = p;
-    fn_sys_2678e0(p, g_ovl_dat_50);
-    fn_sys_267a68(g_ovl_dat_3af50, g_ovl_ptr_3af7c, g_ovl_dat_80070, 0x100000);
-    fn_sys_2d02e8(g_ovl_ptr_370, 0, 1000, 2);
-    fn_sys_2944b0(g_ovl_ptr_370, 0, 1000, 2);
-    fn_ovl_311f8(g_ovl_dat_305f0);
+    op_oef2_set2(g_effect_oef2);
+    p = P8ParticleConfig(g_effect_oef2, 2);
+    g_particle_cfg = p;
+    _pppInitData(p, &g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_work_mem, 0x100000);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 2);
+    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, 2);
+    ego_group_effect_start(g_scene_task);
     return 0;
 }

@@ -14,6 +14,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -28,18 +41,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -71,17 +72,25 @@ struct P8Task {
 };
 
 typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
     int cmd, arg;
 } P8MotCmd;
 
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -90,19 +99,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -159,13 +166,13 @@ typedef struct {
     u8 pad11D0[0x260];
     float transform[4][4];
     float facing[4];
-    float front[4];
+    float startPlace[4];
     float groundCopy[4];
     float ground[4];
     float origin[4];
     float offsetPoint[4];
     u8 pad14D0[0x10];
-    float rear[4];
+    float stancePlace[4];
     u8 pad14F0[0x20];
     ModelParticleBounds bounds;
     u8 pad1530[0x320];
@@ -178,7 +185,9 @@ typedef struct {
     ParticleShake shakes[8];
     u8 pad2DE4[0xC];
     u8 effect[0x10];
-    u8 pad2E00[0x80];
+    u8 pad2E00[0x30];
+    P8Fade fade;
+    u8 pad2E70[0x10];
     Burst impact;
     u8 pad2FA8[0x18];
     Burst burst;
@@ -196,35 +205,35 @@ extern void *Sg_PacketGetPtr(void);
 static inline void InitParticleDraw(OverlayDraw *draw)
 {
     draw->flags = 0x20C;
-    draw->packetStart = EE_PUT(Sg_PacketGetPtr());
-    draw->drawIdLo = 0;
-    draw->drawIdHi = 128;
+    draw->workBuffer = EE_PUT(Sg_PacketGetPtr());
+    draw->blend.alpha = 0;
+    draw->blend.fix = 128;
     draw->x0A = 0;
-    draw->x0C = 0;
-    draw->x0E = 0;
+    draw->textureOffsets.texture = 0;
+    draw->textureOffsets.palette = 0;
     draw->u = 0;
     draw->v = 0;
     draw->red = 76;
     draw->green = 76;
     draw->blue = 76;
     draw->alpha = 128;
-    draw->x1C = 0;
-    draw->x1D = 0;
-    draw->x1E = 0;
-    draw->x1F = 0;
+    draw->specular[0] = 0;
+    draw->specular[1] = 0;
+    draw->specular[2] = 0;
+    draw->specular[3] = 0;
     draw->matrix = 0;
-    draw->clearPacket = 0.0f;
-    draw->clearPoints = 0.0f;
-    draw->clear3C = 0.0f;
-    draw->x40 = 0;
-    draw->x42 = 0;
-    draw->clear44 = 0.0f;
-    draw->clear48 = 0.0f;
+    draw->packet = 0;
+    draw->points = 0;
+    draw->normals = 0;
+    draw->x40[0] = 0;
+    draw->x40[1] = 0;
+    draw->secondMatrix = 0;
+    draw->x48 = 0;
 }
 
-extern EePtr D_01B0B1F8;
+extern EePtr g_scene_work;
 
 void hellfire_draw_state_init(void)
 {
-    InitParticleDraw(&EE_GET(ParticleScene9649 *, D_01B0B1F8)->draw);
+    InitParticleDraw(&EE_GET(ParticleScene9649 *, g_scene_work)->draw);
 }

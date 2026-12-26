@@ -92,17 +92,23 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
 typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -122,6 +128,20 @@ typedef struct {
     u8 pad2E[2];
 } TargetTrack;
 
+struct ShapeAnimation;
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+void effect_target_set_yaw(int, float);
+
+void effect_target_get_bone_pos(int, int, void *, void *);
+
+void effect_screen_fade_gray_start(void *, float, float, int, int);
+
+void vec3_add_rotated_offset(void *, void *, void *);
+
+float angle_unwrap_signed(float, float);
+
 typedef struct {
     float matrix[4][4];
     float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
@@ -134,10 +154,10 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], destination[4];
+    float origin[4], center[4], moveStart[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
-    P8EffectTrack effects[2];
+    P8Fade effects[2];
     u8 attachments[8][0x40];
     TargetMotion_09441 motion[8];
     EePtr motionTask;
@@ -145,80 +165,77 @@ typedef struct {
     int turnFrames, moveFrames, characterKey, ready;
 } SceneWork_09441;
 
-extern EePtr D_01B093A8;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B092E0;
+extern P8PppMgr g_particle_mgr;
 
-void *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+enum TornadoParticle {
+    TORNADO_PARTICLE_VORTEX = 0,
+    TORNADO_PARTICLE_BURST = 1,
+    TORNADO_PARTICLE_IMPACT = 2,
+    TORNADO_PARTICLE_BURST_HIT = 3,
+    TORNADO_PARTICLE_AT_TARGET = 4
+};
 
-void vec3_add_rotated_offset(float *, float *, float *);
-
-void effect_screen_fade_gray_start(P8EffectTrack *, float, float, int, int);
-
-float angle_unwrap_signed(float, float);
-
-void effect_target_set_yaw(int, float);
-
-void effect_target_get_bone_pos(int, int, void *, void *);
+static inline float wrapped_angle(float angle)
+{
+    if (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    } else if (angle < -3.1415927f) {
+        angle += 6.2831855f;
+    }
+    return angle;
+}
 
 void tornado_turn_step(void)
 {
-    SceneWork_09441 *s0 = EE_GET(SceneWork_09441 *, D_01B093A8);
-    float f0;
+    SceneWork_09441 *work = EE_GET(SceneWork_09441 *, g_scene);
+    float endYaw;
     float t;
-    float ang;
+    float yaw;
 
-    if (s0->turnFrames > 0) {
-        s0->turnFrames -= 1;
+    if (work->turnFrames > 0) {
+        work->turnFrames -= 1;
     }
-    f0 = angle_unwrap_signed(s0->initialYaw, s0->targetYaw);
-    t = (float)s0->turnFrames * 0.0625f;
-    ang = f0 * (1.0f - t) + s0->initialYaw * t;
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
-    effect_target_set_yaw(-1, ang);
+    endYaw = angle_unwrap_signed(work->initialYaw, work->targetYaw);
+    t = (float)work->turnFrames * 0.0625f;
+    yaw = wrapped_angle(endYaw * (1.0f - t) + work->initialYaw * t);
+    effect_target_set_yaw(-1, yaw);
 }
 
-void tornado_vortex_follow_tick(P8PObj *a0)
+void tornado_vortex_follow_tick(P8PObj *pobj)
 {
-    EE_ARGUMENT(a0);
-    float v0[4];
-    float v1[4];
-    float v2[4];
-    SceneWork_09441 *v = EE_GET(SceneWork_09441 *, D_01B093A8);
+    EE_ARGUMENT(pobj);
+    float bone_pos[4];
+    float rot[4];
+    float offset[4];
+    SceneWork_09441 *work = EE_GET(SceneWork_09441 *, g_scene);
 
-    if (a0->frame < 0xC0) {
-        effect_target_get_bone_pos(-1, 1, 0, v0);
-        a0->trans.v.x = v0[0];
-        a0->trans.v.z = v0[2];
+    if (pobj->frame < 0xC0) {
+        effect_target_get_bone_pos(-1, 1, 0, bone_pos);
+        pobj->trans.v.x = bone_pos[0];
+        pobj->trans.v.z = bone_pos[2];
     } else {
-        v1[0] = 0.0f;
-        v1[1] = v->targetYaw;
-        v1[2] = 0.0f;
-        v1[3] = 0.0f;
-        v2[0] = 0.0f;
-        v2[1] = 0.0f;
-        v2[2] = -1.5f;
-        v2[3] = 1.0f;
-        vec3_add_rotated_offset(v1, a0->trans.f, v2);
+        rot[0] = 0.0f;
+        rot[1] = work->targetYaw;
+        rot[2] = 0.0f;
+        rot[3] = 0.0f;
+        offset[0] = 0.0f;
+        offset[1] = 0.0f;
+        offset[2] = -1.5f;
+        offset[3] = 1.0f;
+        vec3_add_rotated_offset(rot, pobj->trans.f, offset);
     }
 }
 
 void tornado_vortex_start(void)
 {
-    SceneWork_09441 *s0 = EE_GET(SceneWork_09441 *, D_01B093A8);
+    SceneWork_09441 *work = EE_GET(SceneWork_09441 *, g_scene);
 
-    particle_mgr_start(&D_01B092E0, &s0->objects[0], 0.04f, 0, 0, 0, 0);
-    {
-        float *dst = s0->objects[0].trans.f;
-        float *src = s0->origin;
-        vu0m_copy(dst, src);
-    }
-    s0->objects[0].on_tick = EE_PUT(tornado_vortex_follow_tick);
-    s0->objects[0].rot.v.y = s0->targetYaw;
-    s0->objects[0].trans.v.y -= 0.5f;
-    effect_screen_fade_gray_start(&s0->effects[0], 0x28, 0, 1.0f, 0.5f);
+    particle_mgr_start(&g_particle_mgr, &work->objects[0], TORNADO_PARTICLE_VORTEX, 0.04f, 0, 0, 0);
+    vu0m_copy(work->objects[0].trans.f, work->origin);
+    work->objects[0].on_tick = EE_PUT(tornado_vortex_follow_tick);
+    work->objects[0].rot.v.y = work->targetYaw;
+    work->objects[0].trans.v.y -= 0.5f;
+    effect_screen_fade_gray_start(&work->effects[0], 1.0f, 0.5f, 0x28, 0);
 }

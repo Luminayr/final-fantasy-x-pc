@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -44,6 +44,11 @@ typedef struct EgoTaskTag {
     u32 flags;
 } EgoTaskTag;
 
+typedef struct EgoTaskArg {
+    EePtr task;
+    EePtr link;
+} EgoTaskArg;
+
 typedef struct EgoTaskMsg {
     EePtr obj;
     int removed;
@@ -60,6 +65,12 @@ typedef struct EgoTask {
     EePtr func;
     EePtr context;
 } EgoTask;
+
+typedef struct EgoTaskInit {
+    EePtr obj;
+    EePtr func;
+    EePtr context;
+} EgoTaskInit;
 
 typedef struct EgoNode {
     EePtr klass;
@@ -80,68 +91,135 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoChr {
+    EePtr klass;
+    u8 pad04[0x1C];
+    P5Vec pos20;
+    P5Vec pos30;
+    float scale[3];
+    u8 pad4C[4];
+    EePtr org;
+    int id;
+    s32 chr;
+    int i5C;
+    u32 motion;
+    int i64;
+    u32 gravity;
+    int i6C;
+    int i70;
+    float f74;
+    float f78;
+    float f7C;
+    float f80;
+    float f84;
+    float f88;
+    float f8C;
+    float f90;
+    u16 flags;
+    u16 h96;
+    u16 h98;
+    u8 pad9A[6];
+} EgoChr;
+
 typedef struct {
-    u8 pad00[0x18];
+    EgoChr character;
+} EgoChrSlot;
+
+typedef struct {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoChrSlot slots[8];
+    int count;
+    EePtr ids;
+    int context;
+    int sourceId;
+    u8 flags;
+} EgoTgts;
+
+typedef struct {
+    EePtr group;
+    EePtr parent;
+    int sourceId;
+    int context;
+    u8 flags;
+} EgoTgtsInit;
+
+extern void EgoTask_init(void *);
+
+extern void EgoTaskTag_push_back(void *);
+
+static __inline__ void ego_task_init(EgoTask *task, void (*func)(EgoTaskCall *), void *context)
+{
+    EgoTaskInit args;
+    args.obj = EE_PUT(task);
+    args.func = EE_PUT(func);
+    args.context = EE_PUT(context);
+    EgoTask_init(&args);
+}
+
+static __inline__ void ego_task_push_back(EgoTaskTag *tag, EgoTask *task)
+{
+    EgoTaskArg args;
+    args.task = EE_PUT(tag);
+    args.link = EE_PUT(&task->link);
+    EgoTaskTag_push_back(&args);
+}
+
+void EgoTask_init(void *);
+
+void EgoTaskTag_push_back(void *);
+
+void EgoTgts_init(void *);
+
+typedef struct {
+    EgoTask task;
     int state;
 } Effect_09306;
 
-typedef struct {
-    EePtr node;
-    EePtr parent;
-    EePtr data;
-    int index;
-    u8 active;
-} NodeMessage;
+extern int g_effect_id;
 
-extern EePtr D_01B005A4;
+extern EgoTaskTag g_task_tag;
 
-extern EgoNode D_01B00970, D_01B00988, D_01B009D0;
+extern EgoNode g_scene_root;
 
-extern void ego_swallow_pull_task(void *);
+extern EgoTgts g_target_group;
 
-extern void EgoTgts_init(NodeMessage *);
+extern void ego_swallow_pull_task(EgoTaskCall *);
 
-extern void EgoTask_init(EePtr *);
-
-extern void EgoTaskTag_push_back(EePtr *);
-
-static __inline__ void set_parent(NodeMessage *msg, EgoNode *parent)
+static __inline__ void init_targets(EgoTgts *group, EgoNode *parent, int sourceId, int context, u8 flags)
 {
-    msg->parent = EE_PUT(parent);
+    EgoTgtsInit m;
+    m.group = EE_PUT(group);
+    m.parent = EE_PUT(parent);
+    m.sourceId = sourceId;
+    m.context = context;
+    m.flags = flags;
+    EgoTgts_init(&m);
 }
 
 void ego_swallow_pull_start(Effect_09306 *effect)
 {
     EE_ARGUMENT(effect);
-    EePtr task[3];
-    NodeMessage message;
-    {
-        void *callback = (void *)ego_swallow_pull_task;
-        EePtr *args = task;
-        task[1] = EE_PUT(callback);
-        task[0] = EE_PUT(effect);
-        task[2] = EE_PUT(effect);
-        EgoTask_init(args);
-    }
-
-    task[1] = EE_PUT(effect);
-    task[0] = EE_PUT(&D_01B00970);
-    EgoTaskTag_push_back(task);
-
-    {
-        void *data;
-        int active;
-        EgoNode *node;
-
-        data = EE_GET(void *, D_01B005A4);
-        set_parent(&message, &D_01B00988);
-        node = &D_01B009D0;
-        active = 1;
-        message.node = EE_PUT(node);
-        message.data = EE_PUT(data);
-        message.index = 0;
-        message.active = active;
-    }
-    EgoTgts_init(&message);
+    ego_task_init(&effect->task, ego_swallow_pull_task, effect);
+    ego_task_push_back(&g_task_tag, &effect->task);
+    init_targets(&g_target_group, &g_scene_root, g_effect_id, 0, 1);
     effect->state = 0;
 }

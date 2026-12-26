@@ -1,8 +1,7 @@
 #include "common.h"
+#include "p8_api.h"
 
-extern void effect_target_get_opt_pos(int, int, void *);
-
-void zanmato_get_blade_tip_pos(void *a0)
+void zanmato_get_blade_tip_pos(float *out_pos)
 {
-    effect_target_get_opt_pos(0, 12, a0);
+    effect_target_get_opt_pos(0, 12, out_pos);
 }

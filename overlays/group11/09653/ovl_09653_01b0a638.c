@@ -1,112 +1,109 @@
-#include "common.h"
+#include "thors_hammer.h"
+#include "thors_hammer_steps.h"
 
-extern void g_fn_ba8(void *);
-extern void g_fn_c88(void *);
-extern void EgoListItm_unlink(void *);
+extern void EgoChr_check_motion_thunk(void *);
 
+/* Arguments of the calls for the motion of a character. */
 typedef struct {
-    int a;
-    int b;
-    int c;
-    int d;
-} Msg;
+    EgoChr *chr;
+    int motion;                 /* EgoChr_check_motion returns here whether the motion is over */
+    int unused[2];
+} MotionCall;
 
-void thors_hammer_short_caster_task(u8 *a0)
+void thors_hammer_short_caster_task(EgoTaskCall *call)
 {
-    u8 *s0 = *(u8 **)(a0 + 4);
-    Msg msg0;
-    Msg msg1;
-    Msg msg2;
-    Msg msg3;
-    Msg msg4;
+    ShortCaster *work = call->context;
+    MotionCall msg0;
+    MotionCall msg1;
+    MotionCall msg2;
+    MotionCall msg3;
 
 loop:
-    switch (*(u32 *)(s0 + 0x18)) {
-    case 0:
+    switch (work->state) {
+    case THOR_CASTER_IDLE:
     case 1:
         break;
-    case 10:
-        msg0.a = *(int *)(s0 + 0x1C);
-        msg0.b = 0xB8;
-        g_fn_c88(&msg0);
-        *(u32 *)(s0 + 0x18) += 1;
+    case THOR_CASTER_PLAY_B8:
+        msg0.chr = work->chr;
+        msg0.motion = 0xB8;
+        EgoChr_play_motion_thunk(&msg0);
+        work->state++;
         break;
-    case 11:
-        msg0.a = *(int *)(s0 + 0x1C);
-        g_fn_ba8(&msg0);
-        if (msg0.b != 0) {
-            *(u32 *)(s0 + 0x18) = 20;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+    case THOR_CASTER_WAIT_B8:
+        msg0.chr = work->chr;
+        EgoChr_check_motion_thunk(&msg0);
+        if (msg0.motion != 0) {
+            work->state = THOR_CASTER_PLAY_B9;
+            goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 20: {
-        Msg *p = &msg1;
-        p->a = *(int *)(s0 + 0x1C);
-        p->b = 0xB9;
-        g_fn_c88(p);
-        *(u32 *)(s0 + 0x18) += 1;
+    case THOR_CASTER_PLAY_B9: {
+        MotionCall *play = &msg1;
+        play->chr = work->chr;
+        play->motion = 0xB9;
+        EgoChr_play_motion_thunk(play);
+        work->state++;
         break;
     }
-    case 21:
+    case THOR_CASTER_HOLDS_B9:
         break;
-    case 30: {
-        Msg *p = &msg1;
-        p->a = *(int *)(s0 + 0x1C);
-        p->b = 0xBA;
-        g_fn_c88(p);
-        *(u32 *)(s0 + 0x18) += 1;
+    case THOR_CASTER_PLAY_BA: {
+        MotionCall *play = &msg1;
+        play->chr = work->chr;
+        play->motion = 0xBA;
+        EgoChr_play_motion_thunk(play);
+        work->state++;
         break;
     }
-    case 31:
-        msg1.a = *(int *)(s0 + 0x1C);
-        g_fn_ba8(&msg1);
-        if (msg1.b != 0) {
-            *(u32 *)(s0 + 0x18) = 40;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+    case THOR_CASTER_WAIT_BA:
+        msg1.chr = work->chr;
+        EgoChr_check_motion_thunk(&msg1);
+        if (msg1.motion != 0) {
+            work->state = THOR_CASTER_PLAY_BB;
+            goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 40: {
-        Msg *p = &msg2;
-        p->a = *(int *)(s0 + 0x1C);
-        p->b = 0xBB;
-        g_fn_c88(p);
-        *(u32 *)(s0 + 0x18) += 1;
+    case THOR_CASTER_PLAY_BB: {
+        MotionCall *play = &msg2;
+        play->chr = work->chr;
+        play->motion = 0xBB;
+        EgoChr_play_motion_thunk(play);
+        work->state++;
         break;
     }
-    case 41:
+    case THOR_CASTER_HOLDS_BB:
         break;
-    case 50:
-        *(u32 *)(s0 + 0x18) = 51;
+    case THOR_CASTER_KEEP_MOTION:
+        work->state = THOR_CASTER_HOLDS_MOTION;
         break;
-    case 51:
+    case THOR_CASTER_HOLDS_MOTION:
         break;
-    case 60: {
-        Msg *p = &msg2;
-        p->a = *(int *)(s0 + 0x1C);
-        p->b = 0xBD;
-        g_fn_c88(p);
-        *(u32 *)(s0 + 0x18) += 1;
+    case THOR_CASTER_PLAY_BD: {
+        MotionCall *play = &msg2;
+        play->chr = work->chr;
+        play->motion = 0xBD;
+        EgoChr_play_motion_thunk(play);
+        work->state++;
         break;
     }
-    case 61:
-        msg2.a = *(int *)(s0 + 0x1C);
-        g_fn_ba8(&msg2);
-        if (msg2.b != 0) {
-            Msg *p = &msg3;
-            p->a = *(int *)(s0 + 0x1C);
-            p->b = 0xBC;
-            g_fn_c88(p);
-            *(u32 *)(s0 + 0x18) += 1;
+    case THOR_CASTER_WAIT_BD:
+        msg2.chr = work->chr;
+        EgoChr_check_motion_thunk(&msg2);
+        if (msg2.motion != 0) {
+            MotionCall *play = &msg3;
+            play->chr = work->chr;
+            play->motion = 0xBC;
+            EgoChr_play_motion_thunk(play);
+            work->state++;
         }
         break;
-    case 62:
+    case THOR_CASTER_HOLDS_BC:
         break;
-    case 10000:
-        msg4.a = *(int *)(a0 + 0);
-        EgoListItm_unlink(&msg4);
+    case THOR_CASTER_END:
+        ego_task_unlink(call->task);
         break;
     }
 
-    *(int *)(s0 + 0x2C) += 1;
-    *(int *)(s0 + 0x30) += 1;
+    work->stateFrames++;
+    work->frames++;
 }

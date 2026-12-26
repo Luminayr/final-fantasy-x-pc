@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -82,21 +83,110 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef union P8Vec {
+    u_long128 q;
+    float f[4];
+    struct {
+        float x, y, z, w;
+    } v;
+} P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
+typedef struct P8PObj P8PObj;
+
+typedef void (*P8PObjFn)(P8PObj *);
+
+struct P8PObj {
+    u8 pad00[0x1E];
+    u16 enabled;
+    u8 pad20[0x20];
+    P8Vec position;
+    int rotation[4];
+    P8Vec scale;
+    s16 channels[4];
+    u8 pad78[8];
+    union {
+        P8Vec mtx[4];
+        float matrix[4][4];
+    } basis;
+    P8Vec rot;
+    P8Vec trans;
+    P8Vec offset;
+    P8Vec color;
+    EePtr on_frame;
+    EePtr on_tick;
+    EePtr slotCallbacks;
+    EePtr partCallbacks;
+    EePtr attachment;
+    int delay;
+    int frame;
+    int trigger;
+    union {
+        int chr;
+        int countdown;
+        int index;
+    } param;
+    u16 flags;
+    u8 mode;
+};
+
+typedef struct {
+    int cmd, arg;
+} P8MotCmd;
+
+typedef struct {
+    EePtr cmds;
+    int id, slot;
+    s32 handle;
+    int pc, done;
+    s16 wait;
+    u16 timer;
+    s16 kind;
+} P8Motion;
+
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -152,7 +242,7 @@ typedef struct {
     ParticleModel startModel;
     u8 pad130[0x390];
     ParticleModel groundModel;
-    ParticleModel sourceModel;
+    ParticleModel groundHighModel;
     ParticleModel burstModel;
     u8 pad850[0x130];
     ParticleModel model;
@@ -160,7 +250,7 @@ typedef struct {
     ParticleModel targetModels[24];
     ParticleModel pair[2];
     u8 transform[0x30];
-    float sourceCopy[4];
+    float transformPosition[4];
     float facing[4];
     float source[4];
     float start[4];
@@ -191,72 +281,74 @@ typedef struct {
     int finished;
 } ParticleScene9607;
 
-extern float op_random(float);
-
-extern int MsRnd(void);
-
-static inline void copy_vec(void *dst, void *src)
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-extern EePtr D_01B0A988;
+extern float op_random(float);
 
-extern ParticleObjectConfig D_01B00B50;
+extern int MsRnd(void);
 
-extern u8 D_01B0A860[];
+struct ShapeAnimation;
 
-extern u8 D_01B0A968[];
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern void effect_target_get_pos(s32, float *, s32);
+void particle_apply_damage(P8PObj *);
 
-extern float effect_target_get_yaw(s32);
+int effect_target_get_chr_id(int);
 
-extern void *particle_mgr_start(void *, ParticleModel *, int, int, int, ParticleModelUpdate, float);
+void effect_target_get_pos(int, void *, int);
 
-extern void particle_apply_damage(void *);
+float effect_target_get_yaw(int);
 
-extern s32 effect_target_get_chr_id(s32);
+void effect_target_set_org_mtx(int, void *);
 
-extern void effect_target_set_org_mtx(s32, void *);
+void effect_set_other_allies_visible(int);
 
-extern void effect_motion_seq_end(void *, s32);
+void effect_motion_seq_end(void *, int);
 
-extern void effect_set_other_allies_visible(s32);
+extern EePtr g_scene_work;
+
+extern ParticleObjectConfig g_targets;
+
+extern P8PppMgr g_particle_mgr;
+
+extern P8Motion g_caster_motion_seq;
 
 void dark_hellfire_targets_hit_start(void)
 {
-    float v[4];
-    ParticleModel *obj = EE_GET(ParticleScene9607 *, D_01B0A988)->targetModels;
+    float position[4];
+    ParticleModel *model = EE_GET(ParticleScene9607 *, g_scene_work)->targetModels;
     s32 i;
 
-    for (i = 0; i < D_01B00B50.count; i++) {
+    for (i = 0; i < g_targets.count; i++) {
         float heading;
         s32 delay;
         s32 j;
 
-        effect_target_get_pos(i, v, 5);
+        effect_target_get_pos(i, position, 5);
         heading = effect_target_get_yaw(i);
         delay = MsRnd() % 5;
 
         for (j = 0; j < 3; j++) {
-            float spd = (op_random(0.2f) + 1.0f) * 0.2f;
-            particle_mgr_start(D_01B0A860, obj, 9, delay, 0, 0, spd);
-            copy_vec(obj->position, v);
-            obj->scale[0] = op_random(20.0f);
-            obj->scale[1] = op_random(20.0f);
-            obj->scale[2] = op_random(10.0f);
-            obj->heading = heading;
+            float scale = (op_random(0.2f) + 1.0f) * 0.2f;
+            particle_mgr_start(&g_particle_mgr, model, 9, scale, delay, 0, 0);
+            copy_vec(model->position, position);
+            model->scale[0] = op_random(20.0f);
+            model->scale[1] = op_random(20.0f);
+            model->scale[2] = op_random(10.0f);
+            model->heading = heading;
             if (j == 2) {
-                obj->onEvent = EE_PUT(particle_apply_damage);
-                obj->arg.value = effect_target_get_chr_id(i);
+                model->onEvent = EE_PUT((ParticleModelUpdate)particle_apply_damage);
+                model->arg.value = effect_target_get_chr_id(i);
             }
             delay += (MsRnd() % 10) + 5;
-            obj++;
+            model++;
         }
     }
 
     effect_target_set_org_mtx(-1, 0);
-    effect_motion_seq_end(D_01B0A968, 0);
+    effect_motion_seq_end(&g_caster_motion_seq, 0);
     effect_set_other_allies_visible(1);
 }

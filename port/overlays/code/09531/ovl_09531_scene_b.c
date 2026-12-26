@@ -2,6 +2,7 @@
 #include "ffx/particle_step.h"
 #include "ffx/oef2.h"
 #include "ffx/types.h"
+#include "ffx/script_slot.h"
 
 typedef struct {
     int start;
@@ -25,6 +26,8 @@ typedef struct {
     EePtr entries;
 } TtRing;
 
+void timed_effect_ring_init(TtRing *, TtEnt *, int);
+
 static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
 {
     heap->res = EE_PUT(((struct T6_LtRes *)ffxHostAddress((unsigned int)(config->res))));
@@ -40,7 +43,7 @@ void _pppAllFreePObject(Slot80 *);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 int _pppRunPart(Slot80 *, int);
 
@@ -48,19 +51,21 @@ void pppSetMatrix(Slot80 *);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+struct Chr;
 
 struct Oef2Hdr;
+
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void op_oef2_set2(void *);
 
 extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
-extern int op_oef2_tex_clut_cue_multi(void *, unsigned short, unsigned short, int);
+extern int op_oef2_tex_clut_cue_multi(struct Oef2Hdr *, unsigned short, unsigned short, int);
 
 extern void op_oef2_set2(void *);
 
@@ -74,154 +79,167 @@ extern unsigned char g_pppScreenMatrix[];
 
 extern unsigned char g_pppWorldScreenMatrix[];
 
-extern int D_01B0044C;
+static inline void SetPartAngles(Slot80 *slot, int x, int y, int z)
+{
+    slot->pose.angles[0] = x;
+    slot->pose.angles[1] = y;
+    slot->pose.angles[2] = z;
+    slot->pose.angles[3] = 1;
+}
 
-extern EePtr D_01B00450;
+static inline void SetPartScale(Slot80 *slot, float scale)
+{
+    slot->pose.scale[2] = slot->pose.scale[1] = slot->pose.scale[0] = scale;
+    slot->pose.scale[3] = 1.0f;
+}
 
-extern int D_01B00458;
+extern int g_effect_id;
 
-extern EePtr D_01B00464;
+extern EePtr g_ball_chr;
 
-extern T6_PrOps D_01B00040[];
+extern int g_effect_frame;
 
-extern TtEnt D_01B00400[];
+extern EePtr g_ppp_packet_buf;
 
-extern TtEnt D_01B00418[];
+enum BesaidSwimParticle {
+    BESAID_SWIM_PARTICLE_SPLASH = 0,
+    BESAID_SWIM_PARTICLE_HEADING = 1
+};
 
-extern float D_01B00430[4];
+struct Chr;
 
-extern EePtr D_01B00454;
+int effect_debug_log(char *, ...);
 
-extern EePtr D_01B0045C;
+void effect_debug_error(char *, ...);
 
-extern EePtr D_01B00460;
+extern PppPropOps g_particle_prop_ops[];
 
-extern EePtr D_01B00468;
+extern TtEnt g_s0_effect_timeline[];
 
-extern HeapMgr D_01B00470;
+extern TtEnt g_s1_effect_timeline[];
 
-extern Slot80 D_01B00520;
+extern float g_splash_dir[4];
 
-extern TtRing D_01B00640;
+extern EePtr g_tidus_chr;
 
-extern TtRing D_01B00750;
+extern EePtr g_effect_oef2;
 
-extern float D_01B00860;
+extern EePtr g_particle_heap_buf;
 
-extern float D_01B00870[4];
+extern EePtr g_particle_cfg;
 
-extern float D_01B00880;
+extern HeapMgr g_particle_heap_mgr;
 
-extern char D_01B01530[];
+extern Slot80 g_effect_part;
 
-extern char D_01B01548[];
+extern TtRing g_s1_tt_scene;
 
-extern char D_01B01560[];
+extern TtRing g_s0_tt_scene;
 
-extern char D_01B01570[];
+extern float g_splash_scale;
 
-extern char D_01B01580[];
+extern float g_splash_pos[4];
 
-extern u8 D_01B015F0[];
+extern float g_splash_speed;
 
-extern u8 D_01B39EE0[];
+extern char g_msg_s1_splash_init[];
 
-void *AtelGetCharHandleFromBindPC2(int);
+extern char g_msg_s1_splash_close[];
+
+extern char g_msg_op_effect_init[];
+
+extern char g_msg_pc_tidus[];
+
+extern char g_msg_ball_hd[];
+
+extern struct Oef2Hdr g_effect_oef2_data;
+
+extern u8 g_work_mem[];
+
+struct Chr *AtelGetCharHandleFromBindPC2(int);
 
 float vec3_normalize_len(float *);
 
-int func_01B01190(char *, ...);
-
-void func_01B011C0(char *, ...);
-
-void timed_effect_ring_init(TtRing *, TtEnt *, int);
-
 int besaid_swim_wake_start(void)
 {
-    func_01B01190(D_01B01530, D_01B00458);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B00470);
-    _pppStartPart(&D_01B00520, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00468)->parts)))[0]))), 1);
-    D_01B00520.pose.position.x = 0.0f;
-    D_01B00520.pose.position.y = 0.0f;
-    D_01B00520.pose.position.z = 0.0f;
-    D_01B00520.pose.position.w = 1.0f;
-    D_01B00520.pose.angles[0] = 0;
-    D_01B00520.pose.angles[1] = 0x8000;
-    D_01B00520.pose.angles[2] = 0;
-    D_01B00520.pose.angles[3] = 1;
-    D_01B00860 = 0.7f;
-    D_01B00870[0] = -206.43983f;
-    D_01B00870[1] = -6.149711f;
-    D_01B00870[2] = -87.749146f;
-    D_01B00870[3] = 0.0f;
-    vec3_normalize_len(D_01B00430);
-    D_01B00880 = 5.0f;
+    effect_debug_log(g_msg_s1_splash_init, g_effect_frame);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    _pppStartPart(&g_effect_part, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, g_particle_cfg)->parts)))[BESAID_SWIM_PARTICLE_SPLASH]))), 1);
+    g_effect_part.pose.position.x = 0.0f;
+    g_effect_part.pose.position.y = 0.0f;
+    g_effect_part.pose.position.z = 0.0f;
+    g_effect_part.pose.position.w = 1.0f;
+    SetPartAngles(&g_effect_part, 0, 0x8000, 0);
+    g_splash_scale = 0.7f;
+    g_splash_pos[0] = -206.43983f;
+    g_splash_pos[1] = -6.149711f;
+    g_splash_pos[2] = -87.749146f;
+    g_splash_pos[3] = 0.0f;
+    vec3_normalize_len(g_splash_dir);
+    g_splash_speed = 5.0f;
     return 1;
 }
 
 int besaid_swim_wake_update(void)
 {
     float s;
-    D_01B00870[0] += D_01B00430[0] * D_01B00880;
-    D_01B00870[2] += D_01B00430[2] * D_01B00880;
-    D_01B00880 += 0.4f;
-    D_01B00520.pose.position.x = D_01B00870[0];
-    D_01B00520.pose.position.z = D_01B00870[2];
-    D_01B00520.pose.position.y = -3.0f;
-    D_01B00860 += 0.051999997f;
-    s = D_01B00860 * 0.03125f;
-    D_01B00520.pose.scale[0] = s;
-    D_01B00520.pose.scale[1] = s;
-    D_01B00520.pose.scale[2] = s;
-    D_01B00520.pose.scale[3] = 1.0f;
-    pppSetMatrix(&D_01B00520);
+    g_splash_pos[0] += g_splash_dir[0] * g_splash_speed;
+    g_splash_pos[2] += g_splash_dir[2] * g_splash_speed;
+    g_splash_speed += 0.4f;
+    g_effect_part.pose.position.x = g_splash_pos[0];
+    g_effect_part.pose.position.z = g_splash_pos[2];
+    g_effect_part.pose.position.y = -3.0f;
+    g_splash_scale += 0.051999997f;
+    s = g_splash_scale * 0.03125f;
+    SetPartScale(&g_effect_part, s);
+    pppSetMatrix(&g_effect_part);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B00470);
-    if (_pppRunPart(&D_01B00520, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = EE_PUT(&D_01B00470);
-        _pppAllFreePObject(&D_01B00520);
-        g_PppCurrentHeapMgr = EE_PUT(&D_01B00470);
-        _pppStartPart(&D_01B00520, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00468)->parts)))[0]))), 1);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    if (_pppRunPart(&g_effect_part, PARTICLE_STEP_CALLBACKS) != 0) {
+        g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+        _pppAllFreePObject(&g_effect_part);
+        g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+        _pppStartPart(&g_effect_part, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, g_particle_cfg)->parts)))[BESAID_SWIM_PARTICLE_SPLASH]))), 1);
     }
     return 1;
 }
 
 int besaid_swim_wake_end(void)
 {
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B00470);
-    _pppAllFreePObject(&D_01B00520);
-    func_01B01190(D_01B01548, D_01B00458);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    _pppAllFreePObject(&g_effect_part);
+    effect_debug_log(g_msg_s1_splash_close, g_effect_frame);
     return 1;
 }
 
-int func_01B00D08(void)
+int effect_unused_stub_return_1(void)
 {
     return 1;
 }
 
-int besaid_swim_init(int a0)
+int besaid_swim_init(int effect_id)
 {
-    func_01B01190(D_01B01560);
-    D_01B0044C = a0;
-    D_01B00460 = EE_PUT(D_01B39EE0);
-    D_01B00464 = EE_PUT(EE_GET(u8 *, D_01B00460) + 0x80000);
-    D_01B0045C = EE_PUT(D_01B015F0);
-    op_oef2_set2(D_01B015F0);
-    op_oef2_tex_clut_cue_multi(EE_GET(void *, D_01B0045C), 0, 0x3E8, 0x2000);
-    D_01B00468 = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B0045C), 8, 0));
-    _pppInitData(EE_GET(HeapCfg *, D_01B00468), D_01B00040);
-    pppInitEnv(&D_01B00470, EE_GET(HeapCfg *, D_01B00468), EE_GET(u8 *, D_01B00460), 0x80000);
-    BindParticleResources(&D_01B00470, EE_GET(HeapCfg *, D_01B00468));
-    timed_effect_ring_init(&D_01B00640, D_01B00418, 1);
-    timed_effect_ring_init(&D_01B00750, D_01B00400, 1);
-    D_01B00454 = EE_PUT(AtelGetCharHandleFromBindPC2(0));
-    if (EE_GET(void *, D_01B00454) == 0) {
-        func_01B011C0(D_01B01570);
+    effect_debug_log(g_msg_op_effect_init);
+    g_effect_id = effect_id;
+    g_particle_heap_buf = EE_PUT(g_work_mem);
+    g_ppp_packet_buf = EE_PUT(EE_GET(u8 *, g_particle_heap_buf) + 0x80000);
+    g_effect_oef2 = EE_PUT(&g_effect_oef2_data);
+    op_oef2_set2(&g_effect_oef2_data);
+    op_oef2_tex_clut_cue_multi(EE_GET(struct Oef2Hdr *, g_effect_oef2), 0, 0x3E8, OEF2_USER_TIMED_EFFECT);
+    g_particle_cfg = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_effect_oef2), OEF2_TABLE_PARTICLES, 0));
+    _pppInitData(EE_GET(HeapCfg *, g_particle_cfg), g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, EE_GET(HeapCfg *, g_particle_cfg), EE_GET(u8 *, g_particle_heap_buf), 0x80000);
+    BindParticleResources(&g_particle_heap_mgr, EE_GET(HeapCfg *, g_particle_cfg));
+    timed_effect_ring_init(&g_s1_tt_scene, g_s1_effect_timeline, 1);
+    timed_effect_ring_init(&g_s0_tt_scene, g_s0_effect_timeline, 1);
+    g_tidus_chr = EE_PUT(AtelGetCharHandleFromBindPC2(0));
+    if (EE_GET(struct Chr *, g_tidus_chr) == 0) {
+        effect_debug_error(g_msg_pc_tidus);
     }
-    D_01B00450 = EE_PUT(AtelGetCharHandleFromBindPC2(0x15));
-    if (EE_GET(void *, D_01B00450) == 0) {
-        func_01B011C0(D_01B01580);
+    g_ball_chr = EE_PUT(AtelGetCharHandleFromBindPC2(0x15));
+    if (EE_GET(struct Chr *, g_ball_chr) == 0) {
+        effect_debug_error(g_msg_ball_hd);
     }
     return 1;
 }

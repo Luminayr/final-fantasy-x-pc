@@ -3,6 +3,24 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -10,6 +28,10 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct P8Mtx {
+    P8Vec r[4];
+} P8Mtx;
 
 typedef struct P8PObj P8PObj;
 
@@ -43,6 +65,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -55,11 +78,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -73,22 +92,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -105,71 +111,90 @@ struct EffectScript {
     u8 call_sp;
 };
 
-typedef struct Vec4_09393_0db8 {
-    float x, y, z, w;
-} Vec4_09393_0db8;
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
-typedef struct Mat40 {
-    u8 pad00[0x30];
-    Vec4_09393_0db8 pos;
-} Mat40;
+typedef struct ParticleShake ParticleShake;
 
-typedef struct Work09393 {
-    u8 pad0000[0x18F0];
-    Mat40 unk18F0[3];
-    Vec4_09393_0db8 unk19B0[3];
-    Vec4_09393_0db8 unk19E0[3];
-    u8 pad1A10[0x250];
-    int unk1C60;
-} Work09393;
+struct ParticleShake {
+    EePtr onFinish;
+    float curve[2][3];
+    float phase, increment;
+    s32 delay, remaining;
+    u16 flags;
+    u8 pad2E[2];
+};
 
-extern EffectScript D_01B07B30;
+typedef struct {
+    u8 pad0000[0x4C0];
+    P8PObj impact[5];
+    P8PObj biteA[6];
+    P8PObj biteB[6];
+    P8Mtx headMtx[3];
+    P8Vec headRot[3];
+    P8Vec headPos[3];
+    int unk1A10;
+    float casterYaw;
+    int unk1A18;
+    int unk1A1C;
+    P8Vec casterPos;
+    ParticleShake shake;
+    P8Fade fade;
+    u8 pad1AA0[0x40];
+    u8 biteSoundSeq[6][0x40];
+    int finished;
+} HellbiterWork;
 
-extern P8Motion D_01B07B90;
+struct EffectScript;
 
-extern P8Motion D_01B07BB0[3];
+void effect_task_free(P8Task *);
 
-extern EePtr D_01B07C10;
+int effect_motion_seq_update(void *);
 
-int effect_script_run(EffectScript *);
+s32 effect_script_run(struct EffectScript *);
 
-extern int effect_motion_seq_update(P8Motion *);
+extern EffectScript g_scene_script;
+
+extern P8Motion g_caster_motion_seq;
+
+extern P8Motion g_head_motion_seqs[3];
+
+extern EePtr g_scene_work;
 
 void hellbiter_dispose_head_chrs(void);
 
-void effect_task_free(void *);
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
 
-void hellbiter_script_task(void *a0)
+void hellbiter_script_task(P8Task *a0)
 {
     EE_ARGUMENT(a0);
-    int r2;
     int r1;
-    Work09393 *w = EE_GET(Work09393 *, D_01B07C10);
+    int r2;
+    HellbiterWork *w = EE_GET(HellbiterWork *, g_scene_work);
     int i;
 
-    r1 = effect_script_run(&D_01B07B30);
-    r2 = effect_motion_seq_update(&D_01B07B90);
-    {
-        P8Motion *p = D_01B07BB0;
-
-        for (i = 0; i < 3; i++) {
-            effect_motion_seq_update(&p[i]);
-        }
+    r1 = effect_script_run(&g_scene_script);
+    r2 = effect_motion_seq_update(&g_caster_motion_seq);
+    for (i = 0; i < 3; i++) {
+        effect_motion_seq_update(&g_head_motion_seqs[i]);
     }
-
-    {
-        Vec4_09393_0db8 *src = w->unk19E0;
-        u8 *dp = (u8 *)&w->unk18F0[0].pos;
-        for (i = 0; i < 3; ) {
-            vu0m_copy(dp, src);
-            i++;
-            src++;
-            dp += 0x40;
-
-        }
+    for (i = 0; i < 3; i++) {
+        copy_vec(&w->headMtx[i].r[3], &w->headPos[i]);
     }
-    if (1 == r1 && r2 == r1) {
-        w->unk1C60 = 1;
+    if (r1 == 1 && r2 == 1) {
+        w->finished = 1;
         hellbiter_dispose_head_chrs();
         effect_task_free(a0);
     }

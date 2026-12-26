@@ -2,278 +2,284 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
-void effect_list_pool_init(void);
-
-typedef struct PoolNode {
+typedef struct P8Node {
     EePtr prev;
     EePtr next;
-
     EePtr val;
-} PoolNode;
+} P8Node;
 
-typedef struct {
+typedef struct P8List {
 
-    PoolNode links;
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
     int count;
-} ParticleList;
+} P8List;
 
-void effect_list_init(ParticleList *);
+void effect_list_pool_init(void);
 
-int effect_list_push_back(ParticleList *, void *);
+void effect_list_init(P8List *);
 
-int effect_list_remove(ParticleList *, void *);
+int effect_list_push_back(P8List *, void *);
 
-void effect_list_iter_next(ParticleList *);
+int effect_list_remove(P8List *, void *);
 
-void *effect_list_iter_get(ParticleList *);
+void effect_list_iter_next(P8List *);
 
-extern PoolNode D_01B049F8[1023];
+void *effect_list_iter_get(P8List *);
 
-extern u16 D_01B079EC;
+extern P8Node g_list_node_pool[1023];
 
-extern u16 D_01B079EE;
+extern u16 g_list_node_free_count;
 
-PoolNode *effect_list_node_alloc_fixed_start(void);
+extern u16 g_list_node_next_index;
 
-void effect_list_node_free(PoolNode *);
+P8Node *effect_list_node_alloc_fixed_start(void);
 
-PoolNode *effect_list_find(ParticleList *, void *);
+void effect_list_node_free(P8Node *);
+
+P8Node *effect_list_find(P8List *, void *);
 
 void effect_list_pool_init(void)
 {
     int i;
-    PoolNode *p = D_01B049F8;
+    P8Node *p = g_list_node_pool;
 
     for (i = 0; i < 1023; i++, p++) {
         p->val = 0;
     }
-    D_01B079EE = 0;
-    D_01B079EC = 1023;
+    g_list_node_next_index = 0;
+    g_list_node_free_count = 1023;
 }
 
 int effect_list_pool_free_count(void)
 {
-    return D_01B079EC;
+    return g_list_node_free_count;
 }
 
-void effect_list_init(ParticleList *list)
+void effect_list_init(P8List *list)
 {
     EE_ARGUMENT(list);
-    list->links.val = 0;
-    list->links.next = 0;
-    list->links.prev = 0;
+    list->links.iter.cur = 0;
+    list->links.node.next = 0;
+    list->links.node.prev = 0;
     list->count = 0;
 }
 
-int effect_list_push_front(ParticleList *list, void *val)
+int effect_list_push_front(P8List *list, void *val)
 {
     EE_ARGUMENT(list); EE_ARGUMENT(val);
-    PoolNode *node = effect_list_node_alloc_fixed_start();
+    P8Node *node = effect_list_node_alloc_fixed_start();
 
     if (node == 0) {
         return 0;
     }
-    if (EE_GET(struct PoolNode *, list->links.prev) == 0) {
+    if (EE_GET(struct P8Node *, list->links.node.prev) == 0) {
         node->next = 0;
         node->prev = 0;
-        list->links.next = EE_PUT(node);
-        list->links.prev = EE_PUT(node);
+        list->links.node.next = EE_PUT(node);
+        list->links.node.prev = EE_PUT(node);
     } else {
         node->prev = 0;
-        node->next = list->links.prev;
-        EE_GET(struct PoolNode *, list->links.prev)->prev = EE_PUT(node);
-        list->links.prev = EE_PUT(node);
+        node->next = list->links.node.prev;
+        EE_GET(struct P8Node *, list->links.node.prev)->prev = EE_PUT(node);
+        list->links.node.prev = EE_PUT(node);
     }
-    node->val = EE_PUT((PoolNode *)val);
+    node->val = EE_PUT(val);
     list->count++;
     return 1;
 }
 
-int effect_list_push_back(ParticleList *list, void *val)
+int effect_list_push_back(P8List *list, void *val)
 {
     EE_ARGUMENT(list); EE_ARGUMENT(val);
-    PoolNode *node = effect_list_node_alloc_fixed_start();
+    P8Node *node = effect_list_node_alloc_fixed_start();
 
     if (node == 0) {
         return 0;
     }
-    if (EE_GET(struct PoolNode *, list->links.next) == 0) {
+    if (EE_GET(struct P8Node *, list->links.node.next) == 0) {
         node->next = 0;
         node->prev = 0;
-        list->links.next = EE_PUT(node);
-        list->links.prev = EE_PUT(node);
+        list->links.node.next = EE_PUT(node);
+        list->links.node.prev = EE_PUT(node);
     } else {
-        node->prev = list->links.next;
+        node->prev = list->links.node.next;
         node->next = 0;
-        EE_GET(struct PoolNode *, list->links.next)->next = EE_PUT(node);
-        list->links.next = EE_PUT(node);
+        EE_GET(struct P8Node *, list->links.node.next)->next = EE_PUT(node);
+        list->links.node.next = EE_PUT(node);
     }
-    node->val = EE_PUT((PoolNode *)val);
+    node->val = EE_PUT(val);
     list->count++;
     return 1;
 }
 
-int effect_list_pop_front(ParticleList *list)
+int effect_list_pop_front(P8List *list)
 {
     EE_ARGUMENT(list);
-    PoolNode *node = EE_GET(struct PoolNode *, list->links.prev);
+    P8Node *node = EE_GET(struct P8Node *, list->links.node.prev);
 
     if (node == 0) {
         return 0;
     }
-    list->links.prev = node->next;
-    if (EE_GET(struct PoolNode *, list->links.prev) == 0) {
-        list->links.next = 0;
+    list->links.node.prev = node->next;
+    if (EE_GET(struct P8Node *, list->links.node.prev) == 0) {
+        list->links.node.next = 0;
     } else {
-        EE_GET(struct PoolNode *, list->links.prev)->prev = 0;
+        EE_GET(struct P8Node *, list->links.node.prev)->prev = 0;
     }
-    if (EE_GET(struct PoolNode *, list->links.val) == node) {
-        list->links.val = node->next;
+    if (EE_GET(P8Node *, list->links.iter.cur) == node) {
+        list->links.iter.cur = node->next;
     }
     effect_list_node_free(node);
     list->count--;
     return 1;
 }
 
-int effect_list_pop_back(ParticleList *list)
+int effect_list_pop_back(P8List *list)
 {
     EE_ARGUMENT(list);
-    PoolNode *node = EE_GET(struct PoolNode *, list->links.next);
+    P8Node *node = EE_GET(struct P8Node *, list->links.node.next);
 
     if (node == 0) {
         return 0;
     }
-    list->links.next = node->prev;
-    if (EE_GET(struct PoolNode *, list->links.next) == 0) {
-        list->links.prev = 0;
+    list->links.node.next = node->prev;
+    if (EE_GET(struct P8Node *, list->links.node.next) == 0) {
+        list->links.node.prev = 0;
     } else {
-        EE_GET(struct PoolNode *, list->links.next)->next = 0;
+        EE_GET(struct P8Node *, list->links.node.next)->next = 0;
     }
-    if (EE_GET(struct PoolNode *, list->links.val) == node) {
-        list->links.val = node->next;
+    if (EE_GET(P8Node *, list->links.iter.cur) == node) {
+        list->links.iter.cur = node->next;
     }
     effect_list_node_free(node);
     list->count--;
     return 1;
 }
 
-int effect_list_remove(ParticleList *list, void *val)
+int effect_list_remove(P8List *list, void *val)
 {
     EE_ARGUMENT(list); EE_ARGUMENT(val);
-    PoolNode *node = effect_list_find(list, val);
+    P8Node *node = effect_list_find(list, val);
 
     if (node == 0) {
         return 0;
     }
-    if (node == EE_GET(struct PoolNode *, list->links.prev)) {
+    if (node == EE_GET(struct P8Node *, list->links.node.prev)) {
         return effect_list_pop_front(list);
     }
-    if (node == EE_GET(struct PoolNode *, list->links.next)) {
+    if (node == EE_GET(struct P8Node *, list->links.node.next)) {
         return effect_list_pop_back(list);
     }
-    if (EE_GET(struct PoolNode *, list->links.val) == node) {
-        list->links.val = node->next;
+    if (EE_GET(P8Node *, list->links.iter.cur) == node) {
+        list->links.iter.cur = node->next;
     }
-    EE_GET(struct PoolNode *, node->prev)->next = node->next;
-    EE_GET(struct PoolNode *, node->next)->prev = node->prev;
+    EE_GET(struct P8Node *, node->prev)->next = node->next;
+    EE_GET(struct P8Node *, node->next)->prev = node->prev;
     effect_list_node_free(node);
     list->count--;
     return 1;
 }
 
-void effect_list_clear(ParticleList *list)
+void effect_list_clear(P8List *list)
 {
     EE_ARGUMENT(list);
-    PoolNode *node = EE_GET(struct PoolNode *, list->links.prev);
-    PoolNode *next;
+    P8Node *node = EE_GET(struct P8Node *, list->links.node.prev);
+    P8Node *next;
 
     if (node == 0) {
         return;
     }
-    for (next = EE_GET(struct PoolNode *, node->next); next != 0; node = next, next = EE_GET(struct PoolNode *, next->next)) {
+    for (next = EE_GET(struct P8Node *, node->next); next != 0; node = next, next = EE_GET(struct P8Node *, next->next)) {
         effect_list_node_free(node);
     }
     effect_list_init(list);
 }
 
-void effect_list_iter_prev(ParticleList *list)
+void effect_list_iter_prev(P8List *list)
 {
     EE_ARGUMENT(list);
-    if (EE_GET(struct PoolNode *, list->links.val) != 0) {
-        list->links.val = EE_GET(struct PoolNode *, list->links.val)->prev;
+    if (EE_GET(P8Node *, list->links.iter.cur) != 0) {
+        list->links.iter.cur = EE_GET(P8Node *, list->links.iter.cur)->prev;
     }
 }
 
-void effect_list_iter_next(ParticleList *list)
+void effect_list_iter_next(P8List *list)
 {
     EE_ARGUMENT(list);
-    if (EE_GET(struct PoolNode *, list->links.val) != 0) {
-        list->links.val = EE_GET(struct PoolNode *, list->links.val)->next;
+    if (EE_GET(P8Node *, list->links.iter.cur) != 0) {
+        list->links.iter.cur = EE_GET(P8Node *, list->links.iter.cur)->next;
     }
 }
 
-void *effect_list_front(ParticleList *list)
+void *effect_list_front(P8List *list)
 {
     EE_ARGUMENT(list);
-    PoolNode *node = EE_GET(struct PoolNode *, list->links.prev);
+    P8Node *node = EE_GET(struct P8Node *, list->links.node.prev);
 
     if (node == 0) {
         return 0;
     }
-    return EE_GET(struct PoolNode *, node->val);
+    return EE_GET(void *, node->val);
 }
 
-void *effect_list_back(ParticleList *list)
+void *effect_list_back(P8List *list)
 {
     EE_ARGUMENT(list);
-    if (EE_GET(struct PoolNode *, list->links.next) == 0) {
+    if (EE_GET(struct P8Node *, list->links.node.next) == 0) {
         return 0;
     }
-    return EE_GET(struct PoolNode *, EE_GET(struct PoolNode *, list->links.next)->val);
+    return EE_GET(void *, EE_GET(struct P8Node *, list->links.node.next)->val);
 }
 
-void *effect_list_iter_get(ParticleList *list)
+void *effect_list_iter_get(P8List *list)
 {
     EE_ARGUMENT(list);
-    if (EE_GET(struct PoolNode *, list->links.val) == 0) {
+    if (EE_GET(P8Node *, list->links.iter.cur) == 0) {
         return 0;
     }
-    return EE_GET(struct PoolNode *, EE_GET(struct PoolNode *, list->links.val)->val);
+    return EE_GET(void *, EE_GET(P8Node *, list->links.iter.cur)->val);
 }
 
-PoolNode *effect_list_node_alloc_fixed_start(void)
+P8Node *effect_list_node_alloc_fixed_start(void)
 {
     int idx;
-    PoolNode *node;
+    P8Node *node;
 
-    if (D_01B079EC == 0) {
+    if (g_list_node_free_count == 0) {
         return 0;
     }
-    idx = D_01B079EE;
-    while (EE_GET(struct PoolNode *, (node = &D_01B049F8[idx])->val) != 0) {
+    idx = g_list_node_next_index;
+    while (EE_GET(void *, (node = &g_list_node_pool[idx])->val) != 0) {
         idx = (idx + 2) % 1023;
     }
-    D_01B079EC--;
+    g_list_node_free_count--;
     return node;
 }
 
-void effect_list_node_free(PoolNode *node)
+void effect_list_node_free(P8Node *node)
 {
     EE_ARGUMENT(node);
     node->val = 0;
-    D_01B079EC++;
+    g_list_node_free_count++;
 }
 
-PoolNode *effect_list_find(ParticleList *list, void *val)
+P8Node *effect_list_find(P8List *list, void *val)
 {
     EE_ARGUMENT(list); EE_ARGUMENT(val);
-    PoolNode *node = EE_GET(struct PoolNode *, list->links.prev);
+    P8Node *node = EE_GET(struct P8Node *, list->links.node.prev);
 
     while (node != 0) {
-        if (EE_GET(struct PoolNode *, node->val) == (PoolNode *)val) {
+        if (EE_GET(void *, node->val) == val) {
             return node;
         }
-        node = EE_GET(struct PoolNode *, node->next);
+        node = EE_GET(struct P8Node *, node->next);
     }
     return 0;
 }

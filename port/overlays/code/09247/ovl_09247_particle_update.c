@@ -9,7 +9,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -95,6 +95,14 @@ typedef struct EgoShortVisit {
     u8 mark;
 } EgoShortVisit;
 
+typedef void (*EgoShortCallback)(EgoShortVisit *);
+
+static inline void EgoVisitShortNode(EgoNode *node, EgoShortVisit *visit)
+{
+    EgoShortCallback callback = EE_GET(void (*)(struct EgoShortVisit *), EE_GET(EgoClass *, node->klass)->methods[EGO_NODE_VISIT].visitShort);
+    callback(visit);
+}
+
 int _pppRunPart(Slot80 *, int);
 
 void _pppAllFreePObject(Slot80 *);
@@ -140,7 +148,7 @@ struct EffectNode {
     EePtr modulator;
 };
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0ScaleVector(void *, void *, float);
 
@@ -148,7 +156,7 @@ extern void sceVu0CopyVector(void *, void *);
 
 extern void sceVu0CopyMatrix(void *, void *);
 
-void sceVu0MulMatrix(void *, void *, void *);
+void sceVu0MulMatrix(void *, const void *, const void *);
 
 void sceVu0CopyMatrix(void *, void *);
 
@@ -171,6 +179,8 @@ static inline Vu0Vec ovl_fade(const void *v, const void *from, const void *to)
     return vu0m_addv(b, vu0m_scalev(vu0m_subv(vu0m_load(from), b, 4), vu0m_div(n.f[0], n.f[1]), 4), 4);
 }
 
+void EgoNode_detach(void *);
+
 extern EePtr g_PppCurrentHeapMgr;
 
 extern float g_pppWorldMatrix[16];
@@ -181,11 +191,9 @@ extern float g_pppWorldScreenMatrix[16];
 
 extern float g_pppChrScale[4];
 
-extern int g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
-extern int D_01B00048;
-
-extern void EgoNode_detach(void *);
+extern EePtr g_ego_packet_ptr;
 
 void EgoNdPartL_visit(Update *ctx)
 {
@@ -204,7 +212,7 @@ void EgoNdPartL_visit(Update *ctx)
         while (child != o) {
             ctx->node = EE_PUT(child);
             child = EE_GET(EffectNode *, child->prev);
-            EE_GET(void (*)(struct EgoShortVisit *), EE_GET(EgoClass *, EE_GET(EffectNode *, ctx->node)->klass)->methods[EGO_NODE_VISIT].visitShort)((EgoShortVisit *)ctx);
+            EgoVisitShortNode((EgoNode *)EE_GET(EffectNode *, ctx->node), (EgoShortVisit *)ctx);
         }
         ctx->node = EE_PUT(o);
         o->tick = ctx->tick;
@@ -262,7 +270,7 @@ void EgoNdPartL_visit(Update *ctx)
     sceVu0CopyVector(o->particle.pose.scale, scale);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_pppPacketPtr = D_01B00048;
+    g_pppPacketPtr = g_ego_packet_ptr;
     g_PppCurrentHeapMgr = o->mgr;
     if (_pppRunPart(pobj, PARTICLE_STEP_CALLBACKS) != 0) {
         g_PppCurrentHeapMgr = o->mgr;
@@ -271,7 +279,7 @@ void EgoNdPartL_visit(Update *ctx)
         EgoNode_detach(msg);
         o->flags |= 4U;
     }
-    D_01B00048 = g_pppPacketPtr;
+    g_ego_packet_ptr = g_pppPacketPtr;
     if (g_pppUpdatePaused == 0 && EE_GET(EePtr *, o->partCallbacks) != 0) {
         pppCallObjectCallbacks(pobj, EE_GET(EePtr *, o->partCallbacks), EE_GET(void *, o->parameter));
     }

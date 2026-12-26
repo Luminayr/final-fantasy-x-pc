@@ -1,36 +1,27 @@
-#include "common.h"
+#include "scene.h"
+#include "p8_api.h"
 
-typedef struct Ovl09212Work_09212_01b03540 {
-    u8 pad00[0xCE0];
-    u8 bCE0[0x24E4];
-    void *w31C4;
-} Ovl09212Work_09212_01b03540;
+extern BahamutSummonWork *g_scene_work;
 
-extern Ovl09212Work_09212_01b03540 *D_01B0A8E8;
-
-void bahamut_summon_back_color_lerp_start(void *a0, int a1);
 void effect_get_saved_back_color(void *a0);
-void effect_set_map_draw_group2(int a0);
-void effect_task_free(void *a0);
-void effect_screen_fade_gray_start(void *a0, float a3, float a4, int a1, int a2);
 
 void bahamut_summon_restore_bg_and_fade(void)
 {
-    Ovl09212Work_09212_01b03540 *w = D_01B0A8E8;
+    BahamutSummonWork *w = g_scene_work;
     u8 buf[0x10];
 
     effect_get_saved_back_color(buf);
     bahamut_summon_back_color_lerp_start(buf, 0x14);
-    effect_screen_fade_gray_start(w->bCE0, 0.0f, 1.0f, 0x14, 0);
+    effect_screen_fade_gray_start(w->grayFadeWork, 0.0f, 1.0f, 0x14, 0);
     effect_set_map_draw_group2(0);
 }
 
 void bahamut_summon_stop_aux_task(void)
 {
-    Ovl09212Work_09212_01b03540 *w = D_01B0A8E8;
+    BahamutSummonWork *w = g_scene_work;
 
-    if (w->w31C4 != 0) {
-        effect_task_free(w->w31C4);
-        w->w31C4 = 0;
+    if (w->auxTask != 0) {
+        effect_task_free(w->auxTask);
+        w->auxTask = 0;
     }
 }

@@ -1,45 +1,49 @@
 /* tu_265 0x23c658-0x23cbd0: medium; ~TOClearMessageWindowForMenu (config/tu_map.tsv) */
+/* Controls the menu tutorials (menu mode TK_MENU_MODE_TUTO). It backs up the save data, reads a prepared save from
+ * the disc over it but keeps the current character names, portrait and English setting, then asks the event script
+ * for the tutorial and opens the menu it is about. Meanwhile the menu takes its input from the dummy controller. When
+ * that menu closes, the real save data is put back. */
 #include "common.h"
 #include "ffx/menu_transition.h"
+#include "ffx/atel_expansion.h"
 #include "ffx/menu_aeon.h"
 #include "ffx/menu_tk_ui_ext.h"
 #include "ffx/particle_entry.h"
 #include "ffx/menu_tk_ext.h"
 #include "ffx/particle_tables.h"
 #include "ffx/tk_sprite.h"
-
-void TkMenuSetDummyControlerFlag(int a);
+#include "ffx/menu_screens.h"
 
 void MenuTuto_RestoreNames(void)
 {
-    SaveData *rec = TkGetSaveEventAddress();
-    SaveData *bak = g_MenuTutoSaveBackupPtr;
+    SaveData *save = TkGetSaveEventAddress();
+    SaveData *backup = g_MenuTutoSaveBackupPtr;
     char *name;
-    int ofs;
-    int i;
+    int offset;
+    int chr;
 
-    for (i = 0; i < 18; i++) {
-        name = MsGetSaveChrName(i);
-        ofs = name - (char *)&g_SaveData;
-        func_002F072C(name, (char *)g_MenuTutoSaveBackupPtr + ofs); /* DEBT(CAST): same offset inside the backup copy of g_SaveData */
+    for (chr = 0; chr < 18; chr++) {
+        name = MsGetSaveChrName(chr);
+        offset = name - (char *)&g_SaveData;
+        strcpy(name, (char *)g_MenuTutoSaveBackupPtr + offset); /* DEBT(CAST): the same bytes in the backup copy of g_SaveData */
     }
-    rec->alternatePortrait = bak->alternatePortrait;
+    save->alternatePortrait = backup->alternatePortrait;
 }
 
-
 typedef struct TutoEntry {
-    s32 w0;
-    s32 w4;
-    s32 w8;
-    s32 wC;
+    s32 menu;
+    s32 request; /* sent to the script when the menu opens */
+    s32 readGroup; /* save data of the tutorial */
+    s32 readIndex;
 } TutoEntry;
 
-extern SaveFile *g_TkMenuTutoBuffer;
 /* Both in-memory copies use doubleword transfers. */
 typedef union AlignedSaveData {
     SaveData data;
     u64 alignment;
 } AlignedSaveData;
+
+extern SaveFile *g_TkMenuTutoBuffer;
 extern AlignedSaveData g_TkMenuTutoSaveDataBackup;
 extern TutoEntry g_TkMenuTutoTable[];
 extern char g_TkMenuTutoSaveReadDoneMsg[];
@@ -50,97 +54,93 @@ extern char g_TkMenuTutoSummonCountFmt[];
 extern char g_TkMenuTutoTermMsg[];
 extern char g_TkMenuTutoMaskFmt[];
 
-int TkCdReadSync(int a);
-int MsGetSaveConfigEnglish(void);
-void TkMenuRefreshPartyList(void);
-void TkMenuUpdateAllPara(void);
-void TkMsSetSaveParamAll(void);
-void TOMenuAtelReq(int a, int b, int c);
-int TkMenuGetPlayerListMax(void);
-int TkMenuGetSummonListMax(void);
-void SndSepLock(int a);
+/* Steps of TkMenuCtrlTuto, in order from 0: a menu runs on the save data of the tutorial, then the own data come back */
+enum {
+    TUTO_START, TUTO_START_2, TUTO_WAIT_READ, TUTO_READ_SAVE, TUTO_WAIT_SAVE, TUTO_OPEN_MENU, TUTO_RUN, TUTO_RUN_2,
+    TUTO_CLOSE, TUTO_CLOSE_2, TUTO_END
+};
 
-void TkMenuCtrlTuto(V5Proc *o)
+void TkMenuCtrlTuto(V5Proc *task)
 {
     int i;
-    s32 *st;
+    s32 *state;
 
     i = TkGetLastSyncVCounter() - 1;
     for (i = -i; i <= 0; i++) {
         TkGetControlerTrigHist(0, 0, i);
     }
-    st = &o->step;
-    switch (o->step) {
-    case 0:
+    state = &task->state;
+    switch (task->state) {
+    case TUTO_START:
         TkMenuSetDummyControlerFlag(1);
-        *st = 1;
+        *state = TUTO_START_2;
         break;
-    case 1:
-        *st = 2;
+    case TUTO_START_2:
+        *state = TUTO_WAIT_READ;
         break;
-    case 2:
+    case TUTO_WAIT_READ:
         if (TOMenuGetFirstReadEndFlag() != 0) {
-            *st = 3;
+            *state = TUTO_READ_SAVE;
         }
         break;
-    case 3:
+    case TUTO_READ_SAVE:
         g_TkMenuTutoBuffer = TOMenuGetAbilitymapWorkAdrs_thunk();
         g_MenuTutoSaveBackupPtr = &g_TkMenuTutoSaveDataBackup.data;
         g_TkMenuTutoSaveDataBackup = *(AlignedSaveData *)&g_SaveData; /* DEBT(CAST): preserve aligned doubleword backup transfers. */
-        MENU_READ_AND_SET_STATE(g_TkMenuTutoTable[g_TkMenuTutoIndex].w8, g_TkMenuTutoTable[g_TkMenuTutoIndex].wC, g_TkMenuTutoBuffer, st, 4);
+        MENU_READ_AND_SET_STATE(g_TkMenuTutoTable[g_TkMenuTutoIndex].readGroup, g_TkMenuTutoTable[g_TkMenuTutoIndex].readIndex, g_TkMenuTutoBuffer, state, TUTO_WAIT_SAVE);
         break;
-    case 4:
+    case TUTO_WAIT_SAVE:
         {
-            int cfg = MsGetSaveConfigEnglish();
+            int english = MsGetSaveConfigEnglish();
             if (TkCdReadSync(1) != 0) {
                 break;
             }
-            func_002EF240(g_TkMenuTutoSaveReadDoneMsg);
-            __builtin_memcpy(&g_SaveData, &g_TkMenuTutoBuffer->body, sizeof(SaveData));
-            MsSetSaveConfigEnglish(cfg);
+            printf(g_TkMenuTutoSaveReadDoneMsg);
+            memcpy(&g_SaveData, &g_TkMenuTutoBuffer->body, sizeof(SaveData));
+            MsSetSaveConfigEnglish(english);
             MenuTuto_RestoreNames();
             TkMenuRefreshPartyList();
             TkMenuUpdateAllPara();
             TkMsSetSaveParamAll();
-            *st = 5;
+            *state = TUTO_OPEN_MENU;
         }
         break;
-    case 5:
-        TOMenuAtelReq(1, 0, g_TkMenuTutoTable[g_TkMenuTutoIndex].w4);
-        func_002EF240(g_TkMenuTutoRequestFmt, g_TkMenuTutoIndex, g_TkMenuTutoTable[g_TkMenuTutoIndex].w4);
-        EE_PROTO(int (*)(int), TkMn2SetMainFrameRatioDiff)(-16);
-        EE_PROTO(void (*)(int, int), TkMenuMainActiveMenu)(g_TkMenuTutoTable[g_TkMenuTutoIndex].w0, 0);
-        func_002EF240(g_TkMenuTutoOpenMenuFmt, g_TkMenuTutoTable[g_TkMenuTutoIndex].w0);
-        func_002EF240(g_TkMenuTutoPlayerCountFmt, TkMenuGetPlayerListMax());
-        func_002EF240(g_TkMenuTutoSummonCountFmt, TkMenuGetSummonListMax());
-        *st = 6;
+    case TUTO_OPEN_MENU:
+        TOMenuAtelReq(1, 0, g_TkMenuTutoTable[g_TkMenuTutoIndex].request);
+        printf(g_TkMenuTutoRequestFmt, g_TkMenuTutoIndex, g_TkMenuTutoTable[g_TkMenuTutoIndex].request);
+        TkMn2SetMainFrameRatioDiff(-16);
+        TkMenuMainActiveMenu(g_TkMenuTutoTable[g_TkMenuTutoIndex].menu, 0);
+        printf(g_TkMenuTutoOpenMenuFmt, g_TkMenuTutoTable[g_TkMenuTutoIndex].menu);
+        printf(g_TkMenuTutoPlayerCountFmt, TkMenuGetPlayerListMax());
+        printf(g_TkMenuTutoSummonCountFmt, TkMenuGetSummonListMax());
+        *state = TUTO_RUN;
         break;
-    case 6:
-    case 7:
-        if (((TkMenuMainGetMenuActiveMask() >> g_TkMenuTutoTable[g_TkMenuTutoIndex].w0) & 1) == 0) {
-            *st = 8;
+    case TUTO_RUN:
+    case TUTO_RUN_2:
+        if (((TkMenuMainGetMenuActiveMask() >> g_TkMenuTutoTable[g_TkMenuTutoIndex].menu) & 1) == 0) {
+            *state = TUTO_CLOSE;
         }
         break;
-    case 8:
+    case TUTO_CLOSE:
         {
             int mask;
             SndSepLock(0);
             TkMn2SetMainFrameRatioDiff(16);
             mask = TkMenuMainGetMenuActiveMask();
-            func_002EF240(g_TkMenuTutoTermMsg);
-            func_002EF240(g_TkMenuTutoMaskFmt, mask);
-            *st = 9;
+            printf(g_TkMenuTutoTermMsg);
+            printf(g_TkMenuTutoMaskFmt, mask);
+            *state = TUTO_CLOSE_2;
         }
         break;
-    case 9:
-        *st = 10;
-    case 10:
+    case TUTO_CLOSE_2:
+        *state = TUTO_END;
+    case TUTO_END:
         TkMenuSetDummyControlerFlag(0);
         *(AlignedSaveData *)&g_SaveData = *(AlignedSaveData *)g_MenuTutoSaveBackupPtr; /* DEBT(CAST): preserve aligned doubleword restore transfers. */
         TkMenuRefreshPartyList();
         TkMenuUpdateAllPara();
         TkMsSetSaveParamAll();
-        TkMenuMainRemoveMenu(0x16);
+        TkMenuMainRemoveMenu(TK_MENU_TUTO);
         break;
     }
 }
@@ -148,16 +148,16 @@ void TkMenuCtrlTuto(V5Proc *o)
 void MenuTuto_DrawNop(void) {
 }
 
-void MenuTuto_ResetStep(V5Proc *o) { o->step = 0; }
+void MenuTuto_ResetStep(V5Proc *task) { task->state = TUTO_START; }
 
-void MenuTuto_SetChoice(int a, int b) {
-    D_00323954 = 1;
-    g_TkMenuTutoIndex = b;
+void MenuTuto_SetChoice(V5Proc *task, int index) {
+    g_TkMenuTutoActive = 1;
+    g_TkMenuTutoIndex = index;
 }
 
 void MenuTuto_SleepNop(void) {
 }
 
 void MenuTuto_ClearChosen(void) {
-    D_00323954 = 0;
+    g_TkMenuTutoActive = 0;
 }

@@ -27,11 +27,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -44,23 +40,23 @@ static inline void SetTaskCountdown(P8Task *task, int frames, P8TaskFn callback)
     EE_GET(P8Task *, task->top)->fn = EE_PUT(callback);
 }
 
-extern u8 D_01B069F8[];
+void effect_task_terminate_after_delay(P8Task *);
 
-extern EePtr D_01B06DD4;
+int particle_mgr_update(void *, void *);
 
-extern P8Motion D_01B05FE8;
+int effect_motion_seq_update(void *);
 
-extern void effect_task_terminate_after_delay(P8Task *);
+extern u8 g_particle_mgr[];
 
-extern s32 particle_mgr_update(void *, void *);
+extern EePtr g_ppp_packet_buf;
 
-extern int effect_motion_seq_update(P8Motion *);
+extern P8Motion g_caster_motion_seq;
 
 void bash_charge_main_task(P8Task *s1)
 {
     EE_ARGUMENT(s1);
-    s32 s0 = particle_mgr_update(D_01B069F8, EE_GET(void *, D_01B06DD4));
-    s32 v1 = effect_motion_seq_update(&D_01B05FE8);
+    s32 s0 = particle_mgr_update(g_particle_mgr, EE_GET(void *, g_ppp_packet_buf));
+    s32 v1 = effect_motion_seq_update(&g_caster_motion_seq);
 
     if (v1 == 1 && s0 == 1) {
         SetTaskCountdown(s1, 3, effect_task_terminate_after_delay);

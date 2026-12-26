@@ -5,158 +5,168 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 RcefObj *rcefMainCreateTask(RcefMainCtx *, W3TaskFn);
 
 void rcefTaskSetSeq(W3Task *, W3TaskFn);
 
-int func_002EFD78(void);
+int rand(void);
 
 void rcefObjAnimeStart(RcefMainCtx *, RcefObj *, int);
 
-extern float D_01B01AA0[3];
+void rcefGetChrElemPos(int, int, float *, float *);
 
-extern float D_01B01AAC;
+enum {
+    RCEF_OBJ_ON_CHR = 0x2,
+    RCEF_OBJ_ON_DOBJ = 0x4,
+    RCEF_OBJ_CHR_YAW = 0x10,
+    RCEF_OBJ_UPRIGHT = 0x20,
+    RCEF_OBJ_WORLD_AXES = 0x40,
+    RCEF_OBJ_KEEP_PARENT_SCALE = 0x80,
+    RCEF_OBJ_FOLLOW = 0x100,
+    RCEF_OBJ_PARENT_READ = 0x1000,
+    RCEF_OBJ_FACE_VELOCITY = 0x2000,
+    RCEF_OBJ_BILLBOARD = 0x4000
+};
 
-extern float D_01B01AB0;
+extern float g_sweep_angles[3];
 
-extern int D_01B01AB4;
+extern float g_breath_distance;
 
-extern int D_01B01AB8;
+extern float g_breath_height_delta;
+
+extern int g_breath_frame;
+
+extern int g_breath_travel_frames;
+
+extern float rcefLerp(int, float, float, float);
+
+extern void rcefGetChrElemPos(int, int, float *, float *);
+
+extern void aqua_breath_ring_particle_spawn(RcefObj *, float, int, int);
+
+extern void rcef_spark_trail_parent_task_thunk(W3Task *);
+
+extern void rcef_kick_par_fade_in_task(RcefObj *);
+
+static inline void rcef_obj_set_pos(RcefObj *obj, float x, float y, float z)
+{
+    obj->pos[0] = x;
+    obj->pos[1] = y;
+    obj->pos[2] = z;
+    obj->pos[3] = 0;
+}
+
+static inline void rcef_obj_set_rot(RcefObj *obj, float x, float y, float z)
+{
+    obj->rot[0] = x;
+    obj->rot[1] = y;
+    obj->rot[2] = z;
+    obj->rot[3] = 0;
+}
+
+static inline void rcef_obj_set_scale(RcefObj *obj, float scale)
+{
+    obj->scale[0] = scale;
+    obj->scale[1] = scale;
+    obj->scale[2] = scale;
+    obj->scale[3] = 0.0f;
+}
+
+extern float cosf(float);
+
+extern float sinf(float);
+
+void aqua_breath_ring_particle_spawn(RcefObj *obj, float angle, int index, int count)
+{
+    EE_ARGUMENT(obj);
+    float offset[4];
+    float pos[4];
+    float vel[4];
+    float ahead[4];
+    float scale;
+    float growth;
+
+    if (index != 0) {
+        angle += ((float)rand() * 4.656612873077393e-10f) * 0.34906584f - 0.17453292f;
+    }
+    vel[0] = -sinf(angle) * g_breath_distance;
+    vel[1] = g_breath_height_delta;
+    vel[2] = -cosf(angle) * g_breath_distance;
+    vu0m_scale(vel, vel, ({ __typeof__(1.0f / (float)g_breath_travel_frames) _raw = (1.0f / (float)g_breath_travel_frames); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+    offset[0] = 0.0f;
+    offset[1] = 0.0f;
+    offset[2] = 0.0f;
+    offset[3] = 0.0f;
+    rcefGetChrElemPos(g_RcefMainCtx.caster, 0x48, offset, pos);
+    angle = ((float)rand() * 4.656612873077393e-10f) * 360.0f;
+    scale = ((float)rand() * 4.656612873077393e-10f) * 0.2f + 0.14f;
+    growth = scale * 1.5f;
+    scale = scale * 0.5f;
+    growth = (growth - scale) / (float)g_breath_travel_frames;
+    vu0m_scale(ahead, vel, ({ __typeof__((float)index / (float)count) _raw = ((float)index / (float)count); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+    vu0m_add(pos, pos, ahead, 3);
+    vel[1] -= ((float)rand() * 4.656612873077393e-10f) * 15.0f / (float)g_breath_travel_frames;
+    obj->flagsBC |= RCEF_OBJ_BILLBOARD;
+    rcef_obj_set_pos(obj, pos[0], pos[1], pos[2]);
+    obj->vel[0] = vel[0];
+    obj->vel[1] = vel[1];
+    obj->vel[2] = vel[2];
+    obj->vel[3] = 0.0f;
+    rcef_obj_set_rot(obj, 0.0f, 0.0f, angle);
+    rcef_obj_set_scale(obj, scale);
+    obj->scale_vel[0] = growth;
+    obj->scale_vel[1] = growth;
+    obj->scale_vel[2] = growth;
+    obj->scale_vel[3] = 0;
+    obj->rgba[0] = 0.7f;
+    obj->rgba[1] = 1.1f;
+    obj->rgba[2] = 1.0f;
+    obj->rgba[3] = 0.4f;
+    obj->task.frame[obj->task.sp].arg1 = index;
+    rcefObjAnimeStart(&g_RcefMainCtx, obj, 0);
+}
 
 extern void aqua_breath_mouth_mist_bone72_seq(W3Task *);
 
 extern void rcef_arc_wave_emitter_task(W3Task *);
 
-extern void func_01B014D8(W3Task *);
-
-extern void rcef_kick_par_fade_in_task(W3Task *);
-
-extern void rcefGetChrElemPos(int, int, float *, float *);
-
-extern float rcefLerp(int, float, float, float);
-
-extern float func_002E8648(float);
-
-extern float func_002E89C0(float);
-
-void aqua_breath_ring_particle_spawn(RcefObj *o, float ang, int idx, int count)
+void aqua_breath_ring_sweep_seq(W3Task *task)
 {
-    EE_ARGUMENT(o);
-    float v0[4];
+    EE_ARGUMENT(task);
     float pos[4];
     float vel[4];
-    float tmp[4];
-    float ang_r = ang;
-    float sc;
-    float rng_k;
-    float one_f;
-    float sc_v;
-    float *vel_p;
-
-    float c;
-
-    if (idx != 0) {
-        ang_r += (float)func_002EFD78() * 4.6566128730773926e-10f * 0.34906584f - 0.17453292f;
-    }
-    vel[0] = -func_002E89C0(ang_r) * D_01B01AAC;
-    vel[1] = D_01B01AB0;
-    one_f = 1.0f;
-    c = func_002E8648(ang_r);
-    vel[2] = -c * D_01B01AAC;
-    vel_p = vel;
-    vu0m_scale(vel_p, vel_p, ({ __typeof__(one_f / (float)D_01B01AB8) _raw = (one_f / (float)D_01B01AB8); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-    v0[0] = 0.0f;
-    v0[1] = 0.0f;
-    v0[2] = 0.0f;
-    v0[3] = 0.0f;
-
-    rcefGetChrElemPos(D_00313CB0.caster, 0x48, v0, pos);
-
-    rng_k = 4.6566128730773926e-10f;
-    {
-        float r0 = (float)func_002EFD78();
-        float k360 = 360.0f;
-        r0 *= rng_k;
-        ang_r = r0 * k360;
-    }
-    sc = (float)func_002EFD78() * rng_k * 0.2f + 0.14f;
-    {
-        sc_v = sc * 1.5f;
-        sc = sc * 0.5f;
-        sc_v = (sc_v - sc) / (float)D_01B01AB8;
-        vu0m_scale(tmp, vel_p, ({ __typeof__((float)idx / (float)count) _raw = ((float)idx / (float)count); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-
-        vu0m_add(pos, pos, tmp, 3);
-
-    }
-    vel[1] -= ((float)func_002EFD78() * rng_k * 15.0f) / (float)D_01B01AB8;
-    o->flagsBC |= 0x4000;
-    o->pos[0] = pos[0];
-    o->pos[1] = pos[1];
-    o->pos[2] = pos[2];
-    o->pos[3] = 0;
-    o->vel[0] = vel[0];
-    o->vel[1] = vel[1];
-    o->vel[2] = vel[2];
-    o->vel[3] = 0.0f;
-    o->rot[0] = 0.0f;
-    o->rot[1] = 0.0f;
-    o->rot[2] = ang_r;
-    o->rot[3] = 0;
-    o->scale[0] = sc;
-    o->scale[1] = sc;
-    o->scale[2] = sc;
-    o->scale[3] = 0.0f;
-    o->scale_vel[0] = sc_v;
-    o->scale_vel[1] = sc_v;
-    o->scale_vel[2] = sc_v;
-    o->scale_vel[3] = 0;
-    o->rgba[0] = 0.7f;
-    o->rgba[1] = 1.1f;
-    o->rgba[2] = one_f;
-    o->rgba[3] = 0.4f;
-    o->task.frame[o->task.sp].arg1 = idx;
-    rcefObjAnimeStart(&D_00313CB0, o, 0);
-}
-
-void aqua_breath_ring_sweep_seq(W3Task *t)
-{
-    EE_ARGUMENT(t);
-    float pos[4];
-    float vel[4];
-    float ang;
-    RcefObj *o;
+    float angle;
+    RcefObj *obj;
     int i;
 
-    ang = rcefLerp(1, D_01B01AA0[2], D_01B01AA0[1], (float)D_01B01AB4 / 38.0f);
-    if (D_01B01AB4 == 0) {
-        rcefMainCreateTask(&D_00313CB0, aqua_breath_mouth_mist_bone72_seq);
+    angle = rcefLerp(1, g_sweep_angles[2], g_sweep_angles[1], (float)g_breath_frame / 38.0f);
+    if (g_breath_frame == 0) {
+        rcefMainCreateTask(&g_RcefMainCtx, aqua_breath_mouth_mist_bone72_seq);
     }
-    o = rcefMainCreateTask(&D_00313CB0, func_01B014D8);
-    aqua_breath_ring_particle_spawn(o, ang, 0, 2);
-    if ((D_01B01AB4 & 0xF) == 0) {
-        vu0m_copy(pos, o->pos);
-        vu0m_copy(vel, o->vel);
-        o = rcefMainCreateTask(&D_00313CB0, rcef_kick_par_fade_in_task);
-        o->pos[0] = pos[0];
-        o->pos[1] = pos[1];
-        o->pos[2] = pos[2];
-
-        o->pos[3] = 0.0f;
-        o->vel[0] = vel[0];
-        o->vel[1] = vel[1];
-        o->vel[2] = vel[2];
-        o->vel[3] = 0.0f;
+    obj = rcefMainCreateTask(&g_RcefMainCtx, rcef_spark_trail_parent_task_thunk);
+    aqua_breath_ring_particle_spawn(obj, angle, 0, 2);
+    if ((g_breath_frame & 0xF) == 0) {
+        vu0m_copy(pos, obj->pos);
+        vu0m_copy(vel, obj->vel);
+        obj = rcefMainCreateTask(&g_RcefMainCtx, rcef_kick_par_fade_in_task);
+        obj->pos[0] = pos[0];
+        obj->pos[1] = pos[1];
+        obj->pos[2] = pos[2];
+        obj->pos[3] = 0.0f;
+        obj->vel[0] = vel[0];
+        obj->vel[1] = vel[1];
+        obj->vel[2] = vel[2];
+        obj->vel[3] = 0.0f;
     }
     for (i = 1; i < 2; i++) {
-        RcefObj *o3 = rcefMainCreateTask(&D_00313CB0, func_01B014D8);
-        aqua_breath_ring_particle_spawn(o3, ang, i, 2);
+        RcefObj *ring = rcefMainCreateTask(&g_RcefMainCtx, rcef_spark_trail_parent_task_thunk);
+        aqua_breath_ring_particle_spawn(ring, angle, i, 2);
     }
-    D_01B01AB4++;
-    if (D_01B01AB4 >= 38) {
-        D_01B01AB4 = 0;
-        rcefTaskSetSeq(t, rcef_arc_wave_emitter_task);
+    g_breath_frame++;
+    if (g_breath_frame >= 38) {
+        g_breath_frame = 0;
+        rcefTaskSetSeq(task, rcef_arc_wave_emitter_task);
     }
 }

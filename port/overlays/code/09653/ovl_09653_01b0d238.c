@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -146,13 +146,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -163,7 +160,10 @@ typedef struct EgoStdMat {
 typedef struct ParticlePath {
     u8 pad00[0x18];
     float lastSample;
-    u8 pad1C[0x24];
+    u8 pad1C[0x1A];
+    u8 lastIndex;
+    u8 pad37[7];
+    u16 flags;
     float samples[0][12];
 } ParticlePath;
 
@@ -226,12 +226,12 @@ static inline void UpdateParticleTracker(EgoIter *visit)
     if (visit->done & 1) {
         ParticleTracker *tracker = (ParticleTracker *)EE_GET(EgoNode *, visit->cur);
         if (EE_GET(ParticleNode *, tracker->particle) != 0) {
-            ParticlePositionQuery m;
-            m.particle = tracker->particle;
-            m.position = EE_PUT(tracker->position);
-            m.sampleTime = tracker->sampleTime;
-            fn_01b0ed30(&m);
-            if (m.atEnd != 0) {
+            ParticlePositionQuery args;
+            args.particle = tracker->particle;
+            args.position = EE_PUT(tracker->position);
+            args.sampleTime = tracker->sampleTime;
+            fn_01b0ed30(&args);
+            if (args.atEnd != 0) {
                 tracker->flags |= 1;
             } else {
                 tracker->flags &= ~1;
@@ -260,25 +260,62 @@ static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
     }
 }
 
-typedef struct Chr Chr;
+typedef struct {
+    EePtr parent;
+    EePtr child;
+} EgoAppendChildArg;
+
+static inline void EgoAppendChild(EgoAppendChildArg *arg)
+{
+    EgoNode *parent = EE_GET(EgoNode *, arg->parent);
+    EgoNode *child = EE_GET(EgoNode *, arg->child);
+
+    child->next = EE_PUT(parent);
+    parent->count++;
+    child->prev = parent->last;
+    EE_GET(struct EgoNode *, parent->last)->next = EE_PUT(child);
+    parent->last = EE_PUT(child);
+    child->parent = EE_PUT(parent);
+}
+
+static inline void EgoDetachChild(EgoNode *node)
+{
+    EgoNode *parent = EE_GET(struct EgoNode *, node->parent);
+
+    if (parent != 0) {
+        parent->count--;
+        if (EE_GET(struct EgoNode *, node->next) == parent) {
+            parent->last = node->prev;
+        } else {
+            EE_GET(struct EgoNode *, node->next)->prev = node->prev;
+        }
+        if (EE_GET(struct EgoNode *, node->prev) == parent) {
+            parent->first = node->next;
+        } else {
+            EE_GET(struct EgoNode *, node->prev)->next = node->next;
+        }
+        node->prev = EE_PUT(node);
+        node->next = EE_PUT(node);
+        node->parent = 0;
+    }
+}
 
 typedef struct P5Vec {
     float x, y, z, w;
-} P5Vec;
+} __attribute__((aligned(16))) P5Vec;
 
-typedef struct P5Org P5Org;
+typedef struct EgoChrOrigin EgoChrOrigin;
 
-typedef struct P5Msg {
+typedef struct EgoChrOriginVisit {
     EePtr org;
-    u8 b4;
-    u8 b5;
-} P5Msg;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
 
-struct P5Org {
+struct EgoChrOrigin {
     EePtr klass;
     u8 pad04[0x9C];
-    u8 mtxA0[0x30];
-    P5Vec posD0;
+    P5Vec world[4];
 };
 
 typedef struct EgoChr {
@@ -290,7 +327,7 @@ typedef struct EgoChr {
     u8 pad4C[4];
     EePtr org;
     int id;
-    EePtr chr;
+    s32 chr;
     int i5C;
     u32 motion;
     int i64;
@@ -308,6 +345,7 @@ typedef struct EgoChr {
     u16 flags;
     u16 h96;
     u16 h98;
+    u8 pad9A[6];
 } EgoChr;
 
 typedef struct {
@@ -330,7 +368,6 @@ typedef union {
 
 typedef struct {
     EgoChr character;
-    u8 pad9C[4];
     TargetDrawable drawable;
     EgoIVec rotation;
     EgoVec position;
@@ -355,7 +392,7 @@ typedef struct {
     int count;
     float f1714;
     EePtr ids;
-    int w171C;
+    int context;
     int sourceId;
     u8 flags;
 } TargetGroup;
@@ -374,7 +411,7 @@ typedef struct {
     EePtr group;
 } GroupPositionInit;
 
-extern EgoClass g_vtbl_d238;
+extern EgoClass g_ego_grp_pos_class;
 
 void EgoThLine_visit(EgoIter *visit)
 {
@@ -382,45 +419,16 @@ void EgoThLine_visit(EgoIter *visit)
     UpdateParticleTracker(visit);
 }
 
-typedef struct {
-    EePtr parent;
-    EePtr child;
-} AppendChild;
-
-void EgoThLine_append_child(AppendChild *message)
+void EgoThLine_append_child(EgoAppendChildArg *arg)
 {
-    EE_ARGUMENT(message);
-    EgoNode *parent = EE_GET(EgoNode *, message->parent);
-    EgoNode *child = EE_GET(EgoNode *, message->child);
-    child->next = EE_PUT(parent);
-    parent->count++;
-    child->prev = parent->last;
-    EE_GET(struct EgoNode *, parent->last)->next = EE_PUT(child);
-    parent->last = EE_PUT(child);
-    child->parent = EE_PUT(parent);
+    EE_ARGUMENT(arg);
+    EgoAppendChild(arg);
 }
 
 void EgoThLine_detach(EePtr *tracker)
 {
     EE_ARGUMENT(tracker);
-    EgoNode *n = &EE_GET(ParticleTracker *, (*tracker))->node;
-    EgoNode *p = EE_GET(struct EgoNode *, n->parent);
-    if (p != 0) {
-        p->count--;
-        if (EE_GET(struct EgoNode *, n->next) == p) {
-            p->last = n->prev;
-        } else {
-            EE_GET(struct EgoNode *, n->next)->prev = n->prev;
-        }
-        if (EE_GET(struct EgoNode *, n->prev) == p) {
-            p->first = n->next;
-        } else {
-            EE_GET(struct EgoNode *, n->prev)->next = n->next;
-        }
-        n->prev = EE_PUT(n);
-        n->next = EE_PUT(n);
-        n->parent = 0;
-    }
+    EgoDetachChild(&EE_GET(ParticleTracker *, (*tracker))->node);
 }
 
 void EgoGrpPos_init(GroupPositionInit *init)
@@ -428,9 +436,9 @@ void EgoGrpPos_init(GroupPositionInit *init)
     EE_ARGUMENT(init);
     EgoLinkChild(&EE_GET(GroupPosition *, init->object)->node, EE_GET(EgoNode *, init->parent));
     EE_GET(GroupPosition *, init->object)->group = init->group;
-    EE_GET(GroupPosition *, init->object)->node.klass = EE_PUT(&g_vtbl_d238);
+    EE_GET(GroupPosition *, init->object)->node.klass = EE_PUT(&g_ego_grp_pos_class);
 }
 
-void ovl_09653_01b0d430(void)
+void EgoGrpPos_free(void)
 {
 }

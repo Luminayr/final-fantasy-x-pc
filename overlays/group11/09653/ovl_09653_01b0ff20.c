@@ -1,19 +1,15 @@
 #include "p6_overlay.h"
+#include "ego_children.h"
 
-typedef struct {
-    EgoNode *parent;
-    EgoNode *child;
-} ArgFF20;
-
-void EgoNode_append_child(ArgFF20 *arg)
+void EgoNode_append_child(EgoAppendChildArg *args)
 {
-    EgoNode *p = arg->parent;
-    EgoNode *c = arg->child;
+    EgoNode *parent = args->parent;
+    EgoNode *child = args->child;
 
-    c->next = p;
-    c->prev = p->last;
-    p->last->next = c;
-    p->last = c;
-    c->parent = p;
-    p->count++;
+    child->next = parent;
+    child->prev = parent->last;
+    parent->last->next = child;
+    parent->last = child;
+    child->parent = parent;
+    parent->count++;
 }

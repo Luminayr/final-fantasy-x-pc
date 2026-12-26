@@ -78,6 +78,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -115,7 +116,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -139,25 +141,24 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
-        struct {
-            MeshPassVector axis;
-            MeshPassVector reflection;
-            MeshPassVector overlay;
-        } vectors;
-        float values[12];
-    } rotation;
-    MeshPassVector uv[20][96];
-    MeshPassVector modelRotation;
-    MeshPassVector modelPosition;
-} ThreePassMeshState;
-
-typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
     P8Vec origin, emissionPosition, restorePosition;
-    ThreePassMeshState mesh;
+
+    struct {
+        union {
+            struct {
+                MeshPassVector axis;
+                MeshPassVector reflection;
+                MeshPassVector overlay;
+            } vectors;
+            float values[12];
+        } rotation;
+        MeshPassVector uv[20][96];
+        MeshPassVector modelRotation;
+        MeshPassVector modelPosition;
+    } mesh;
     ColorTrack flash;
     u8 pad8290[0xA0];
     BlurTrack blur;
@@ -175,19 +176,19 @@ typedef struct {
     int emissionFrames, restorePose, finished;
 } MeshEffect09630;
 
-extern EePtr D_01B0C0B0;
+extern EePtr g_scene_work;
 
-extern Oef2Hdr D_01B11810;
+extern Oef2Hdr g_effect_oef2_data;
 
 extern void mesh_build_planar_uvs(void *, void *);
 
 void shiva_summon_build_crystal_uvs(void)
 {
-    MeshPassVector (*s0)[96] = EE_GET(MeshEffect09630 *, D_01B0C0B0)->mesh.uv;
+    MeshPassVector (*s0)[96] = EE_GET(MeshEffect09630 *, g_scene_work)->mesh.uv;
     int i;
 
     for (i = 0; i < 20; i++) {
-        mesh_build_planar_uvs(op_oef2_a_get(&D_01B11810, 4, i), s0);
+        mesh_build_planar_uvs(op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, i), s0);
         s0++;
     }
 }

@@ -15,11 +15,6 @@ struct BlurTrack {
     u16 flags;
 };
 
-static inline void ClearBlurCallback(BlurTrack *blur)
-{
-    __builtin_memset(&blur->onFinish, 0, sizeof(blur->onFinish));
-}
-
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -64,6 +59,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -101,7 +97,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -110,7 +107,8 @@ typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
-    P8Vec origin, emissionPosition, restorePosition;
+    P8Vec origin, emissionPosition;
+    P8Vec standPosition;
     ColorTrack flash;
     u8 padA40[0xA0];
     BlurTrack blur;
@@ -120,26 +118,27 @@ typedef struct {
     u8 padD28[0x20];
     float heading;
     u8 padD4C[0x18];
-    int emissionFrames, wD68, finished;
+    int emissionFrames;
+    int wD68;
+    int finished;
 } Scene9642;
 
 extern void Sg_SetFocus(int, int);
 
-extern EePtr D_01B09148;
+void effect_screen_blur_start(void *, int);
 
-extern void effect_screen_blur_start(BlurTrack *, int);
+void effect_screen_fade_gray_start(void *, float, float, int, int);
 
-extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
+extern EePtr g_scene_work;
 
 void shiva_summon_short_fade_blur_in(void)
 {
-    u8 *p = (u8 *)EE_GET(Scene9642 *, D_01B09148);
+    Scene9642 *scene = EE_GET(Scene9642 *, g_scene_work);
     BlurTrack *blur;
 
-    effect_screen_fade_gray_start((P8Fade *)(p + 0xB80), 1.0f, 0.5f, 1, 0);
-    ClearBlurCallback(&((Scene9642 *)p)->blur);
-    p += 0xAE0;
-    blur = (BlurTrack *)p;
+    effect_screen_fade_gray_start(&scene->fades[0], 1.0f, 0.5f, 1, 0);
+    blur = &scene->blur;
+    blur->onFinish = 0;
     blur->start = 0x64;
     blur->end = 0;
     blur->delay = 0;

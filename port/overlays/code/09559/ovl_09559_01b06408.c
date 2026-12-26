@@ -64,16 +64,16 @@ typedef struct {
 
 SceneCamera *scene_camera_get_slot(int);
 
-void pppGetRotMatrixY(void *, int);
+extern void sceVu0InversMatrix(void *, const void *);
 
-void sceVu0InversMatrix(void *, void *);
+extern void pppGetRotMatrixY(void *, unsigned int);
 
-void scene_camera_set_yaw_pos(u_long128 *a0, int a1)
+void scene_camera_set_yaw_pos(u_long128 *pos, int yaw)
 {
-    EE_ARGUMENT(a0);
-    SceneCamera *c = scene_camera_get_slot(0);
-    c->useMatrix = 1;
-    pppGetRotMatrixY(c->transform, -a1 - 0x4000);
-    vu0m_copy(&c->transform[3], a0);
-    sceVu0InversMatrix(c->transpose, c->transform);
+    EE_ARGUMENT(pos);
+    SceneCamera *camera = scene_camera_get_slot(0);
+    camera->useMatrix = 1;
+    pppGetRotMatrixY(camera->transform, -yaw - 0x4000);
+    vu0m_copy(&camera->transform[3], pos);
+    sceVu0InversMatrix(camera->transpose, camera->transform);
 }

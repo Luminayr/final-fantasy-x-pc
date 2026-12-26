@@ -5,9 +5,9 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
-extern s32 D_00313E50;
+extern s32 g_RcefMainFirstTarget;
 
 RcefObj *rcefMainCreateTask(RcefMainCtx *, W3TaskFn);
 
@@ -37,23 +37,64 @@ void rcefTaskWaitMotionSeq(W3Task *);
 
 void rcefGetChrPos(int, int, void *);
 
+int rcefGetChrElemNo(int, int);
+
 Chr *rcefGetChrHandle(int);
 
-extern float D_01B01C50[4][4];
+enum {
+    RCEF_OBJ_ON_CHR = 0x2,
+    RCEF_OBJ_ON_DOBJ = 0x4,
+    RCEF_OBJ_CHR_YAW = 0x10,
+    RCEF_OBJ_UPRIGHT = 0x20,
+    RCEF_OBJ_WORLD_AXES = 0x40,
+    RCEF_OBJ_KEEP_PARENT_SCALE = 0x80,
+    RCEF_OBJ_FOLLOW = 0x100,
+    RCEF_OBJ_PARENT_READ = 0x1000,
+    RCEF_OBJ_FACE_VELOCITY = 0x2000,
+    RCEF_OBJ_BILLBOARD = 0x4000
+};
 
-extern float D_01B01C80[4];
+static inline void rcef_obj_set_pos(RcefObj *obj, float x, float y, float z)
+{
+    obj->pos[0] = x;
+    obj->pos[1] = y;
+    obj->pos[2] = z;
+    obj->pos[3] = 0;
+}
 
-extern float D_01B01C90[4];
+static inline void rcef_obj_set_rot(RcefObj *obj, float x, float y, float z)
+{
+    obj->rot[0] = x;
+    obj->rot[1] = y;
+    obj->rot[2] = z;
+    obj->rot[3] = 0;
+}
 
-extern float D_01B01CE0[4];
+static inline void rcef_obj_set_scale(RcefObj *obj, float scale)
+{
+    obj->scale[0] = scale;
+    obj->scale[1] = scale;
+    obj->scale[2] = scale;
+    obj->scale[3] = 0.0f;
+}
 
-extern Vec4 D_01B01CF0;
+enum { MOTION_TARGET_FLY = 72, MOTION_TARGET_HELD = 73, MOTION_TARGET_RISE = 74 };
 
-extern float D_01B01D00[4];
+enum { PAR_SUCTION, PAR_CHEW_SPLASH, PAR_SPIT, PAR_BOUNCE_SPLASH };
 
-extern int D_01B01D10;
+extern float g_target_base_mtx[4][4];
 
-extern int D_01B01D1C;
+extern float g_target_base_mtx_scaled[4];
+
+extern float g_target_pos[4];
+
+extern Vec4 g_target_velocity;
+
+extern float g_target_accel[4];
+
+extern int g_target_seq_counter;
+
+extern int g_target_color_status;
 
 extern void munch_task_end_seq(W3Task *);
 
@@ -68,8 +109,6 @@ extern void rcefScaleMatrix100(float *);
 extern void rcMat4fSetScale001(float *);
 
 extern void rcefVecToField(float *);
-
-extern int rcefGetChrElemNo(int, int);
 
 extern float rcefGetChrDir(int);
 
@@ -93,11 +132,9 @@ extern void rcefCalcChrElemRotBaseMatrix(int, int, float *, float *);
 
 extern void rcefGetChrFrontVec(int, float *);
 
-extern void op_rt_m_yxz(void *, void *, void *, void *);
+void munch_suction_par_wait_seq(RcefObj *);
 
-void munch_suction_par_wait_seq(W3Task *);
-
-void munch_bounce_splash_seq(W3Task *);
+void munch_bounce_splash_seq(RcefObj *);
 
 void munch_target_hold_and_spit_seq(W3Task *);
 
@@ -107,345 +144,278 @@ void munch_target_recover_seq(W3Task *);
 
 void munch_target_clut_fade_seq(W3Task *);
 
-void munch_suction_par_seq(W3Task *t)
+void munch_suction_par_seq(RcefObj *obj)
 {
-    EE_ARGUMENT(t);
-    RcefObj *o = (RcefObj *)t;
-
-    rcefObjAttachChr(o, D_00313CB0.caster, 281);
-    rcefObjSetMode(o, 256);
-    o->pos[0] = 5.0f;
-    o->pos[1] = 0.0f;
-    o->pos[2] = 0.0f;
-    o->pos[3] = 0;
-    o->rot[0] = 0.0f;
-    o->rot[1] = 0.0f;
-    o->rot[2] = -90.0f;
-    o->rot[3] = 0;
-    o->scale[0] = 0.08f;
-    o->scale[1] = 0.08f;
-    o->scale[2] = 0.08f;
-    o->scale[3] = 0.0f;
-    rcefMainKickPar(&D_00313CB0, o, 0, 0);
-    rcefTaskSetSeq(t, munch_suction_par_wait_seq);
-    rcefTaskWait(t, 6);
+    EE_ARGUMENT(obj);
+    rcefObjAttachChr(obj, g_RcefMainCtx.caster, 281);
+    rcefObjSetMode(obj, RCEF_OBJ_FOLLOW);
+    rcef_obj_set_pos(obj, 5.0f, 0.0f, 0.0f);
+    rcef_obj_set_rot(obj, 0.0f, 0.0f, -90.0f);
+    rcef_obj_set_scale(obj, 0.08f);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, PAR_SUCTION);
+    rcefTaskSetSeq(&obj->task, munch_suction_par_wait_seq);
+    rcefTaskWait(&obj->task, 6);
 }
 
-void munch_suction_par_wait_seq(W3Task *t)
+void munch_suction_par_wait_seq(RcefObj *obj)
 {
-    EE_ARGUMENT(t);
-    rcefObjClearMode((RcefObj *)t);
-    rcefTaskSetSeq(t, munch_task_end_seq);
-    rcefTaskCallSeq(t, rcefTaskWaitParEndSeq);
+    EE_ARGUMENT(obj);
+    rcefObjClearMode(obj);
+    rcefTaskSetSeq(&obj->task, munch_task_end_seq);
+    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
 }
 
-void munch_chew_splash_center_seq(W3Task *t)
+void munch_chew_splash_center_seq(RcefObj *obj)
 {
-    EE_ARGUMENT(t);
-    RcefObj *o = (RcefObj *)t;
-
-    rcefObjAttachChr(o, D_00313CB0.caster, 281);
-    rcefObjSetMode(o, 256);
-    o->pos[0] = 2.0f;
-    o->pos[1] = 0.0f;
-    o->pos[2] = 0.0f;
-    o->pos[3] = 0;
-    o->rot[0] = 0.0f;
-    o->rot[1] = 90.0f;
-    o->rot[2] = 10.0f;
-    o->rot[3] = 0;
-    o->scale[0] = 0.25f;
-    o->scale[1] = 0.25f;
-    o->scale[2] = 0.25f;
-    o->scale[3] = 0.0f;
-    rcefMainKickPar(&D_00313CB0, o, 0, 1);
-    rcefTaskSetSeq(t, munch_task_end_seq);
-    rcefTaskCallSeq(t, rcefTaskWaitParEndSeq);
+    EE_ARGUMENT(obj);
+    rcefObjAttachChr(obj, g_RcefMainCtx.caster, 281);
+    rcefObjSetMode(obj, RCEF_OBJ_FOLLOW);
+    rcef_obj_set_pos(obj, 2.0f, 0.0f, 0.0f);
+    rcef_obj_set_rot(obj, 0.0f, 90.0f, 10.0f);
+    rcef_obj_set_scale(obj, 0.25f);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, PAR_CHEW_SPLASH);
+    rcefTaskSetSeq(&obj->task, munch_task_end_seq);
+    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
 }
 
-void munch_chew_splash_right_seq(W3Task *t)
+void munch_chew_splash_right_seq(RcefObj *obj)
 {
-    EE_ARGUMENT(t);
-    RcefObj *o = (RcefObj *)t;
-
-    rcefObjAttachChr(o, D_00313CB0.caster, 281);
-    rcefObjSetMode(o, 256);
-    o->pos[0] = 2.0f;
-    o->pos[1] = 0.0f;
-    o->pos[2] = 2.0f;
-    o->pos[3] = 0;
-    o->rot[0] = 0.0f;
-    o->rot[1] = 90.0f;
-    o->rot[2] = 10.0f;
-    o->rot[3] = 0;
-    o->scale[0] = 0.25f;
-    o->scale[1] = 0.25f;
-    o->scale[2] = 0.25f;
-    o->scale[3] = 0.0f;
-    rcefMainKickPar(&D_00313CB0, o, 0, 1);
-    rcefTaskSetSeq(t, munch_task_end_seq);
-    rcefTaskCallSeq(t, rcefTaskWaitParEndSeq);
+    EE_ARGUMENT(obj);
+    rcefObjAttachChr(obj, g_RcefMainCtx.caster, 281);
+    rcefObjSetMode(obj, RCEF_OBJ_FOLLOW);
+    rcef_obj_set_pos(obj, 2.0f, 0.0f, 2.0f);
+    rcef_obj_set_rot(obj, 0.0f, 90.0f, 10.0f);
+    rcef_obj_set_scale(obj, 0.25f);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, PAR_CHEW_SPLASH);
+    rcefTaskSetSeq(&obj->task, munch_task_end_seq);
+    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
 }
 
-void munch_chew_splash_left_seq(W3Task *t)
+void munch_chew_splash_left_seq(RcefObj *obj)
 {
-    EE_ARGUMENT(t);
-    RcefObj *o = (RcefObj *)t;
-
-    rcefObjAttachChr(o, D_00313CB0.caster, 281);
-    rcefObjSetMode(o, 256);
-    o->pos[0] = 2.0f;
-    o->pos[1] = 0.0f;
-    o->pos[2] = -2.0f;
-    o->pos[3] = 0;
-    o->rot[0] = 0.0f;
-    o->rot[1] = 90.0f;
-    o->rot[2] = 10.0f;
-    o->rot[3] = 0;
-    o->scale[0] = 0.25f;
-    o->scale[1] = 0.25f;
-    o->scale[2] = 0.25f;
-    o->scale[3] = 0.0f;
-    rcefMainKickPar(&D_00313CB0, o, 0, 1);
-    rcefTaskSetSeq(t, munch_task_end_seq);
-    rcefTaskCallSeq(t, rcefTaskWaitParEndSeq);
+    EE_ARGUMENT(obj);
+    rcefObjAttachChr(obj, g_RcefMainCtx.caster, 281);
+    rcefObjSetMode(obj, RCEF_OBJ_FOLLOW);
+    rcef_obj_set_pos(obj, 2.0f, 0.0f, -2.0f);
+    rcef_obj_set_rot(obj, 0.0f, 90.0f, 10.0f);
+    rcef_obj_set_scale(obj, 0.25f);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, PAR_CHEW_SPLASH);
+    rcefTaskSetSeq(&obj->task, munch_task_end_seq);
+    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
 }
 
-void munch_spit_par_seq(W3Task *t)
+void munch_spit_par_seq(RcefObj *obj)
 {
-    EE_ARGUMENT(t);
-    RcefObj *o = (RcefObj *)t;
-
-    rcefObjAttachChr(o, D_00313CB0.caster, 281);
-    o->pos[0] = 5.0f;
-    o->pos[1] = 0.0f;
-    o->pos[2] = 0.0f;
-    o->pos[3] = 0;
-    o->rot[0] = 0.0f;
-    o->rot[1] = 0.0f;
-    o->rot[2] = -90.0f;
-    o->rot[3] = 0;
-    o->scale[0] = 0.15f;
-    o->scale[1] = 0.15f;
-    o->scale[2] = 0.15f;
-    o->scale[3] = 0.0f;
-    rcefMainKickPar(&D_00313CB0, o, 0, 2);
-    rcefTaskSetSeq(t, munch_task_end_seq);
-    rcefTaskCallSeq(t, rcefTaskWaitParEndSeq);
+    EE_ARGUMENT(obj);
+    rcefObjAttachChr(obj, g_RcefMainCtx.caster, 281);
+    rcef_obj_set_pos(obj, 5.0f, 0.0f, 0.0f);
+    rcef_obj_set_rot(obj, 0.0f, 0.0f, -90.0f);
+    rcef_obj_set_scale(obj, 0.15f);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, PAR_SPIT);
+    rcefTaskSetSeq(&obj->task, munch_task_end_seq);
+    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
 }
 
-void munch_bounce_splash_seq(W3Task *t)
+void munch_bounce_splash_seq(RcefObj *obj)
 {
-    EE_ARGUMENT(t);
-    RcefObj *o = (RcefObj *)t;
-
-    rcefObjAttachChrOpt(o, D_00313CB0.targets[0], 0);
-    rcefObjSetMode(o, 32);
-    o->pos[0] = 0.0f;
-    o->pos[1] = -1.5f;
-    o->pos[2] = 0.0f;
-    o->pos[3] = 0;
-    o->scale[0] = 0.15f;
-    o->scale[1] = 0.15f;
-    o->scale[2] = 0.15f;
-    o->scale[3] = 0.0f;
-    rcefMainKickPar(&D_00313CB0, o, 0, 3);
-    rcefTaskSetSeq(t, munch_task_end_seq);
-    rcefTaskCallSeq(t, rcefTaskWaitParEndSeq);
+    EE_ARGUMENT(obj);
+    rcefObjAttachChrOpt(obj, g_RcefMainCtx.targets[0], 0);
+    rcefObjSetMode(obj, RCEF_OBJ_UPRIGHT);
+    rcef_obj_set_pos(obj, 0.0f, -1.5f, 0.0f);
+    rcef_obj_set_scale(obj, 0.15f);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, PAR_BOUNCE_SPLASH);
+    rcefTaskSetSeq(&obj->task, munch_task_end_seq);
+    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
 }
 
-void munch_target_swallow_init_seq(W3Task *t)
+void munch_target_swallow_init_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
     float dir[4];
-    int caster = D_00313CB0.caster;
-    int target = D_00313CB0.targets[0];
-    int ki;
-    float s;
+    int caster = g_RcefMainCtx.caster;
+    int target = g_RcefMainCtx.targets[0];
+    float speed;
 
-    D_01B01D10 = 0;
-    rcefGetChrPos(target, 0, D_01B01CE0);
+    g_target_seq_counter = 0;
+    rcefGetChrPos(target, 0, g_target_pos);
     rcefGetChrFrontVec(caster, dir);
-    D_01B01CF0.x = dir[0];
-    D_01B01CF0.y = -1.0f;
-    D_01B01CF0.z = dir[2];
-    D_01B01CF0.w = 0.0f;
-    rcVec3fNormalize(&D_01B01CF0);
-    s = 1.5f;
-    vu0m_scale(&D_01B01CF0, &D_01B01CF0, ({ __typeof__(s) _raw = (s); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-    D_01B01D00[0] = -D_01B01CF0.x / 6.0f;
-    D_01B01D00[1] = -D_01B01CF0.y / 6.0f;
-    D_01B01D00[2] = -D_01B01CF0.z / 6.0f;
-    rcefTaskSetSeqCont(t, munch_target_hold_and_spit_seq);
+    g_target_velocity.x = dir[0];
+    g_target_velocity.y = -1.0f;
+    g_target_velocity.z = dir[2];
+    g_target_velocity.w = 0.0f;
+    rcVec3fNormalize(&g_target_velocity);
+    speed = 1.5f;
+    vu0m_scale(&g_target_velocity, &g_target_velocity, ({ __typeof__(speed) _raw = (speed); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+    g_target_accel[0] = -g_target_velocity.x / 6.0f;
+    g_target_accel[1] = -g_target_velocity.y / 6.0f;
+    g_target_accel[2] = -g_target_velocity.z / 6.0f;
+    rcefTaskSetSeqCont(task, munch_target_hold_and_spit_seq);
 }
 
-void munch_target_hold_and_spit_seq(W3Task *t)
+void munch_target_hold_and_spit_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    float m0[16];
-    float m1[16];
-    float m2[16];
+    EE_ARGUMENT(task);
+    float bone_mtx[16];
+    float rot_base_mtx[16];
+    float scale_mtx[16];
     float rot[4];
-    float c0[4];
-    float c1[4];
-    int caster = D_00313CB0.caster;
+    float clut_add[4];
+    float clut_mul[4];
+    int caster = g_RcefMainCtx.caster;
     Chr *chr = rcefGetChrHandle(caster);
-    int target = D_00313CB0.targets[0];
-    int idx = rcefGetChrElemNo(target, 6);
-    int ki;
+    int target = g_RcefMainCtx.targets[0];
+    int element = rcefGetChrElemNo(target, 6);
+    float scale;
 
-    if (D_01B01D10 < 10) {
-        if (D_01B01D10 >= 5) {
-            vu0m_add(&D_01B01CF0, &D_01B01CF0, D_01B01D00, 3);
-            vu0m_add(D_01B01CE0, D_01B01CE0, &D_01B01CF0, 3);
-            rcMat4fSetScale001(m2);
+    if (g_target_seq_counter < 10) {
+        if (g_target_seq_counter >= 5) {
+            vu0m_add(&g_target_velocity, &g_target_velocity, g_target_accel, 3);
+            vu0m_add(g_target_pos, g_target_pos, &g_target_velocity, 3);
+            rcMat4fSetScale001(scale_mtx);
             rot[0] = rot[1] = rot[2] = rot[3] = 0.0f;
             rot[1] = rcefGetChrDir(target);
-            rot[0] = (float)D_01B01D10 * 0.05f;
+            rot[0] = (float)g_target_seq_counter * 0.05f;
             rcefVecToField(rot);
-            op_rt_m_yxz(D_01B01C50, m2, rot, D_01B01CE0);
-            ki = 0x3DCCCCCD;
-            vu0m_scale(D_01B01C50[0], D_01B01C50[0], ({ __typeof__(ki) _raw = (ki); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-            vu0m_scale(D_01B01C50[1], D_01B01C50[1], ({ __typeof__(ki) _raw = (ki); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-            vu0m_scale(D_01B01C50[2], D_01B01C50[2], ({ __typeof__(ki) _raw = (ki); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-            rcefSetChrBaseMatrix(target, D_01B01C50, 0);
+            op_rt_m_yxz(g_target_base_mtx, scale_mtx, rot, g_target_pos);
+            scale = 0.1f;
+            vu0m_scale(g_target_base_mtx[0], g_target_base_mtx[0], ({ __typeof__(scale) _raw = (scale); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+            vu0m_scale(g_target_base_mtx[1], g_target_base_mtx[1], ({ __typeof__(scale) _raw = (scale); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+            vu0m_scale(g_target_base_mtx[2], g_target_base_mtx[2], ({ __typeof__(scale) _raw = (scale); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+            rcefSetChrBaseMatrix(target, g_target_base_mtx, 0);
         }
     } else {
-        if (D_01B01D10 == 10) {
-            rcefSetMotion(target, 73);
+        if (g_target_seq_counter == 10) {
+            rcefSetMotion(target, MOTION_TARGET_HELD);
             rcefWeaponSetHide(target, 0);
         }
-        Ch_ElemGetMatrix(chr, 281, m0);
-        rcefScaleMatrix100(m0);
+        Ch_ElemGetMatrix(chr, 281, bone_mtx);
+        rcefScaleMatrix100(bone_mtx);
         rot[0] = rot[1] = rot[2] = rot[3] = 0.0f;
         rot[1] = rcefAngleWrap(rcefGetChrDir(target) + 1.57079637f);
-        rcefCalcChrElemRotBaseMatrix(target, idx, m1, rot);
-        sceVu0MulMatrix(D_01B01C50, m0, m1);
-        rcefSetChrBaseMatrix(target, D_01B01C50, D_01B01C90);
+        rcefCalcChrElemRotBaseMatrix(target, element, rot_base_mtx, rot);
+        sceVu0MulMatrix(g_target_base_mtx, bone_mtx, rot_base_mtx);
+        rcefSetChrBaseMatrix(target, g_target_base_mtx, g_target_base_mtx_scaled);
     }
-    D_01B01D10++;
-    if (t->frame[t->sp].count > 0) {
-        c0[0] = 24.0f;
-        c0[1] = 16.0f;
-        c0[2] = 0.0f;
-        c0[3] = 0.0f;
-        c1[0] = 1.4f;
-        c1[1] = 1.2f;
-        c1[2] = 0.1f;
-        c1[3] = 1.0f;
-        if (D_01B01D1C == 0) {
+    g_target_seq_counter++;
+
+    if (task->frame[task->sp].count > 0) {
+        clut_add[0] = 24.0f;
+        clut_add[1] = 16.0f;
+        clut_add[2] = 0.0f;
+        clut_add[3] = 0.0f;
+        clut_mul[0] = 1.4f;
+        clut_mul[1] = 1.2f;
+        clut_mul[2] = 0.1f;
+        clut_mul[3] = 1.0f;
+        if (g_target_color_status == 0) {
             rcefCreateChrClut(target);
-            rcefCalcChrClutAddMul(target, c0, c1);
+            rcefCalcChrClutAddMul(target, clut_add, clut_mul);
         }
         MsSetChrVisible_thunk(target, 1);
         rcefWeaponSetHide(target, 1);
-        rcefGetChrPos(target, 0, D_01B01CE0);
-        rcefGetChrFrontVec(caster, &D_01B01CF0.x);
-        D_01B01D00[0] = 0.0f;
-        D_01B01D00[1] = 1.0f;
-        D_01B01D00[2] = 0.0f;
-        D_01B01D00[3] = 0.0f;
-        {
-            float s = -2.0f;
-            vu0m_scale(&D_01B01CF0, &D_01B01CF0, ({ __typeof__(s) _raw = (s); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-        }
-        D_01B01D00[2] = -D_01B01CF0.z / 20.0f;
-        D_01B01D10 = 0;
-        D_01B01CF0.y += 2.0f;
-        D_01B01CF0.z *= 2.5f;
-        rcefSetMotion(target, 72);
-        rcefTaskSetSeqCont(t, munch_target_bounce_seq);
+        rcefGetChrPos(target, 0, g_target_pos);
+        rcefGetChrFrontVec(caster, &g_target_velocity.x);
+        g_target_accel[0] = 0.0f;
+        g_target_accel[1] = 1.0f;
+        g_target_accel[2] = 0.0f;
+        g_target_accel[3] = 0.0f;
+        vu0m_scale(&g_target_velocity, &g_target_velocity, ({ __typeof__(-2.0f) _raw = (-2.0f); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+        g_target_accel[2] = -g_target_velocity.z / 20.0f;
+        g_target_seq_counter = 0;
+        g_target_velocity.y += 2.0f;
+        g_target_velocity.z *= 2.5f;
+        rcefSetMotion(target, MOTION_TARGET_FLY);
+        rcefTaskSetSeqCont(task, munch_target_bounce_seq);
     }
 }
 
-void munch_target_bounce_seq(W3Task *t)
+void munch_target_bounce_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    float m[16];
+    EE_ARGUMENT(task);
+    float scale_mtx[16];
     float rot[4];
-    int target = D_00313CB0.targets[0];
-    int ki;
+    int target = g_RcefMainCtx.targets[0];
+    float scale;
 
-    vu0m_add(&D_01B01CF0, &D_01B01CF0, D_01B01D00, 3);
-    vu0m_add(D_01B01CE0, D_01B01CE0, &D_01B01CF0, 3);
-    if (D_01B01CF0.y >= 0.0f && D_01B01CE0[1] >= 0.0f) {
-        vu0m_scale(&D_01B01CF0, &D_01B01CF0, ({ __typeof__(0.6f) _raw = (0.6f); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-        vu0m_scale(D_01B01D00, D_01B01D00, ({ __typeof__(0.8f) _raw = (0.8f); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-        D_01B01CE0[1] = 0.0f;
-        D_01B01CF0.y = -D_01B01CF0.y;
-        if (D_01B01D10 == 0) {
+    vu0m_add(&g_target_velocity, &g_target_velocity, g_target_accel, 3);
+    vu0m_add(g_target_pos, g_target_pos, &g_target_velocity, 3);
+    if (g_target_velocity.y >= 0.0f && g_target_pos[1] >= 0.0f) {
+        vu0m_scale(&g_target_velocity, &g_target_velocity, ({ __typeof__(0.6f) _raw = (0.6f); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+        vu0m_scale(g_target_accel, g_target_accel, ({ __typeof__(0.8f) _raw = (0.8f); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+        g_target_pos[1] = 0.0f;
+        g_target_velocity.y = -g_target_velocity.y;
+        if (g_target_seq_counter == 0) {
             rcefSetDamage(target, 2);
         }
-        rcefMainCreateTask(&D_00313CB0, munch_bounce_splash_seq);
-        D_01B01D10++;
-        if (D_01B01D10 >= 3) {
-            D_01B01D10 = 0;
-            rcefTaskSetSeq(t, munch_target_recover_seq);
-            rcefTaskCallSeq(t, rcefTaskWaitMotionSeq);
-            t->frame[t->sp].count = target;
+        rcefMainCreateTask(&g_RcefMainCtx, munch_bounce_splash_seq);
+        g_target_seq_counter++;
+        if (g_target_seq_counter >= 3) {
+            g_target_seq_counter = 0;
+            rcefTaskSetSeq(task, munch_target_recover_seq);
+            rcefTaskCallSeq(task, rcefTaskWaitMotionSeq);
+            task->frame[task->sp].count = target;
         }
     }
-    rcMat4fSetScale001(m);
+    rcMat4fSetScale001(scale_mtx);
     rot[0] = rot[1] = rot[2] = rot[3] = 0.0f;
     rot[1] = rcefGetChrDir(target);
     rcefVecToField(rot);
-    op_rt_m_yxz(D_01B01C50, m, rot, D_01B01CE0);
-    ki = 0x3DCCCCCD;
-    vu0m_scale(D_01B01C50[0], D_01B01C50[0], ({ __typeof__(ki) _raw = (ki); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-    vu0m_scale(D_01B01C50[1], D_01B01C50[1], ({ __typeof__(ki) _raw = (ki); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-    vu0m_scale(D_01B01C50[2], D_01B01C50[2], ({ __typeof__(ki) _raw = (ki); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-    rcefSetChrBaseMatrix(target, D_01B01C50, 0);
+    op_rt_m_yxz(g_target_base_mtx, scale_mtx, rot, g_target_pos);
+    scale = 0.1f;
+    vu0m_scale(g_target_base_mtx[0], g_target_base_mtx[0], ({ __typeof__(scale) _raw = (scale); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+    vu0m_scale(g_target_base_mtx[1], g_target_base_mtx[1], ({ __typeof__(scale) _raw = (scale); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+    vu0m_scale(g_target_base_mtx[2], g_target_base_mtx[2], ({ __typeof__(scale) _raw = (scale); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+    rcefSetChrBaseMatrix(target, g_target_base_mtx, 0);
 }
 
-void munch_target_recover_seq(W3Task *t)
+void munch_target_recover_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    int target = D_00313E50;
+    EE_ARGUMENT(task);
+    int target = g_RcefMainFirstTarget;
 
-    MsSetChrPos_thunk(target, D_01B01C80);
+    MsSetChrPos_thunk(target, g_target_base_mtx[3]);
     rcefResetChrBaseMatrix(target);
-    rcefSetMotion(target, 74);
-    rcefTaskSetSeq(t, munch_target_clut_fade_seq);
+    rcefSetMotion(target, MOTION_TARGET_RISE);
+    rcefTaskSetSeq(task, munch_target_clut_fade_seq);
 }
 
-void munch_target_clut_fade_seq(W3Task *t)
+void munch_target_clut_fade_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    float c0[4];
-    float c1[4];
-    float c2[4];
-    float c3[4];
-    int target = D_00313E50;
+    EE_ARGUMENT(task);
+    float clut_add[4];
+    float neutral_mul[4];
+    float tint_mul[4];
+    float clut_mul[4];
+    int target = g_RcefMainFirstTarget;
 
-    if (D_01B01D1C == 0) {
-        float f;
-        int ki;
-        c0[0] = 24.0f;
-        c0[1] = 16.0f;
-        c0[2] = 0.0f;
-        c0[3] = 0.0f;
-        c1[0] = 1.0f;
-        c1[1] = 1.0f;
-        c1[2] = 1.0f;
-        c1[3] = 1.0f;
-        c2[0] = 1.4f;
-        c2[1] = 1.2f;
-        c2[2] = 0.1f;
-        c2[3] = 1.0f;
-        f = (float)(10 - D_01B01D10) / 10.0f;
-        vu0m_scale(c0, c0, ({ __typeof__(f) _raw = (f); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 4);
-        vu0m_sub(c3, c2, c1, 4);
-        vu0m_scale(c3, c3, ({ __typeof__(f) _raw = (f); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 4);
-        vu0m_add(c3, c3, c1, 4);
-        rcefCalcChrClutAddMul(target, c0, c3);
+    if (g_target_color_status == 0) {
+        float strength;
+        clut_add[0] = 24.0f;
+        clut_add[1] = 16.0f;
+        clut_add[2] = 0.0f;
+        clut_add[3] = 0.0f;
+        neutral_mul[0] = 1.0f;
+        neutral_mul[1] = 1.0f;
+        neutral_mul[2] = 1.0f;
+        neutral_mul[3] = 1.0f;
+        tint_mul[0] = 1.4f;
+        tint_mul[1] = 1.2f;
+        tint_mul[2] = 0.1f;
+        tint_mul[3] = 1.0f;
+        strength = (float)(10 - g_target_seq_counter) / 10.0f;
+        vu0m_scale(clut_add, clut_add, ({ __typeof__(strength) _raw = (strength); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 4);
+        vu0m_sub(clut_mul, tint_mul, neutral_mul, 4);
+        vu0m_scale(clut_mul, clut_mul, ({ __typeof__(strength) _raw = (strength); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 4);
+        vu0m_add(clut_mul, clut_mul, neutral_mul, 4);
+        rcefCalcChrClutAddMul(target, clut_add, clut_mul);
     }
-    D_01B01D10++;
-    if (D_01B01D10 >= 11) {
-        if (D_01B01D1C == 0) {
+    g_target_seq_counter++;
+    if (g_target_seq_counter >= 11) {
+        if (g_target_color_status == 0) {
             rcefDisposeChrClut(target);
         }
-        rcefTaskSetSeq(t, munch_target_end_motion_seq);
-        rcefTaskCallSeq(t, rcefTaskWaitMotionSeq);
-        t->frame[t->sp].count = target;
+        rcefTaskSetSeq(task, munch_target_end_motion_seq);
+        rcefTaskCallSeq(task, rcefTaskWaitMotionSeq);
+        task->frame[task->sp].count = target;
     }
 }

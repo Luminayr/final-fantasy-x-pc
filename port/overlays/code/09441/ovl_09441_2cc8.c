@@ -61,17 +61,23 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
 typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -91,6 +97,8 @@ typedef struct {
     u8 pad2E[2];
 } TargetTrack;
 
+void effect_color_flash_start(void *, int);
+
 typedef struct {
     float matrix[4][4];
     float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
@@ -103,10 +111,10 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], destination[4];
+    float origin[4], center[4], moveStart[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
-    P8EffectTrack effects[2];
+    P8Fade effects[2];
     u8 attachments[8][0x40];
     TargetMotion_09441 motion[8];
     EePtr motionTask;
@@ -114,40 +122,38 @@ typedef struct {
     int turnFrames, moveFrames, characterKey, ready;
 } SceneWork_09441;
 
-extern EePtr D_01B093A8;
-
-void effect_color_flash_start(ColorTrack *, int);
+extern EePtr g_scene;
 
 void tornado_double_flash_start(void)
 {
-    SceneWork_09441 *s = EE_GET(SceneWork_09441 *, D_01B093A8);
-    ColorTrack *p = &s->colors[1];
+    SceneWork_09441 *work = EE_GET(SceneWork_09441 *, g_scene);
+    ColorTrack *flash = &work->colors[1];
 
-    p->end[2] = 0xFF;
-    p->end[1] = 0xFF;
-    p->end[0] = 0xFF;
-    p->end[3] = 0x80;
-    p->blend = 0x48;
-    p->start[3] = 0;
-    p->start[2] = 0;
-    p->start[1] = 0;
-    p->start[0] = 0;
-    p->delay = 0;
-    p->fix = 0;
-    effect_color_flash_start(p, 0x1E);
-    p->hold = 1;
+    flash->end[2] = 0xFF;
+    flash->end[1] = 0xFF;
+    flash->end[0] = 0xFF;
+    flash->end[3] = 0x80;
+    flash->blend = 0x48;
+    flash->start[3] = 0;
+    flash->start[2] = 0;
+    flash->start[1] = 0;
+    flash->start[0] = 0;
+    flash->delay = 0;
+    flash->fix = 0;
+    effect_color_flash_start(flash, 0x1E);
+    flash->hold = 1;
 
-    p = &s->colors[2];
-    p->start[2] = 0xFF;
-    p->start[1] = 0xFF;
-    p->start[0] = 0xFF;
-    p->start[3] = 0x80;
-    p->blend = 0x48;
-    p->end[3] = 0;
-    p->end[2] = 0;
-    p->end[1] = 0;
-    p->end[0] = 0;
-    p->fix = 0;
-    p->delay = 0x1F;
-    effect_color_flash_start(p, 0x3C);
+    flash = &work->colors[2];
+    flash->start[2] = 0xFF;
+    flash->start[1] = 0xFF;
+    flash->start[0] = 0xFF;
+    flash->start[3] = 0x80;
+    flash->blend = 0x48;
+    flash->end[3] = 0;
+    flash->end[2] = 0;
+    flash->end[1] = 0;
+    flash->end[0] = 0;
+    flash->fix = 0;
+    flash->delay = 0x1F;
+    effect_color_flash_start(flash, 0x3C);
 }

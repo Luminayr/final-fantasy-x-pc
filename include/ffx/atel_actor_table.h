@@ -1,10 +1,13 @@
 #ifndef FFX_U0_H
 #define FFX_U0_H
+
+/* Tables in the expansion data of an event script: actors, sounds of the steps, actors of the guide map. And functions of atel,
+ * main, tk and chr. */
+
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
-/* ---- worker u0: chunks c_1008D8 .. c_14C478 ---- */
 
 
 void ChN_AddEventMgrp(sptr a, int b);
@@ -27,8 +30,8 @@ int Sg_IdFindTriangle(float *v);
 #ifndef va_start /* as in va-mips.h of the period compiler */
 #define va_start(ap, last) VA_START_SLOTS(ap, last, __builtin_args_info(0) >= 8 ? 0 : 8 - __builtin_args_info(0))
 #endif
-int func_002F46B0(char *buf, char *fmt, va_list ap);
-/* EE timer 0 counter (hardware register) */
+int vsprintf(char *buf, char *fmt, va_list ap);
+/* Counter of timer 1 of the EE, although the macro says T0 */
 #define T0_COUNT (*(volatile u32 *)EE_ADDR(0x10000800)) /* volatile: EE T1_COUNT (HW MMIO) */
 void func_2035A80(void);
 void func_20318A8(void);
@@ -38,7 +41,7 @@ void Sg_GsRGBAQ(int r, int g, int b, int a);
 void Sg_GsPRIM(s64 v);
 void Sg_GsXYZF2(int x, int y);
 extern s32 g_SgVCount2;
-extern ChrTextureInfo *D_003036A8;
+extern ChrTextureInfo *g_ChrCurTextureLinks;
 extern char g_SgMemEmptyName[];
 extern char g_SgMemCheckHeapAssertName[];
 extern char g_SgAlignedMallocDebugFmt[];
@@ -84,7 +87,7 @@ extern char g_AtelStrBattleEndDone[];
 extern char g_AtelStrBattleEndDone2[];
 void Atel_SetLevelVectorsXZ(Actor *a, float x, float z);
 
-extern U0Vec g_SgLookVector;
+extern ChrVector g_SgLookVector;
 extern float g_SgPlayerSpeed1;
 extern float g_SgPlayerSpeed2;
 extern float g_SgPlayerSpeed12;
@@ -94,7 +97,7 @@ extern s32 g_TkEventJumpRequest;
 void TkSetupScene(int v);
 void Atel_EventFrame(void);
 void func_00124E70(void);
-extern s8 D_005661F4;
+extern s8 g_HddMode;
 extern char g_TkHddModeEmptyString[];
 extern char g_TkMsgBattleMusic1[];
 extern char g_TkMsgBattleMusic2[];
@@ -108,13 +111,13 @@ int AtelGetBinHdrExpandMusic(ScrBlobQ *p);
 extern char g_AtelStrLoadMusicStart[];
 extern char g_AtelStrLoadMusicSyncWait[];
 extern u64 g_GsEnvTex1EntryReg;
-void op_packet_add_ot_main(void *p, int a, int b, int c);
+void op_packet_add_ot_main(void *pkt, int qwc, int prio, int unused);
 extern u16 g_TkVibrateMask;
 void Sg_DrawSetFrame(void);
 GsDmaPkt *Sg_GsEnd2(void);
 void Sg_GsFRAME(int a, int b);
 void Sg_GsFRAME2(int a, int b);
-void Sg_GsFRAME_16(int a, int b);
+int Sg_GsFRAME_16(int a, int b);
 void Sg_GsFRAME2_16(int a, int b);
 extern struct GuideTri *g_SgIdTriangles;
 extern struct GuideVtx *g_SgIdVertices;
@@ -129,6 +132,6 @@ void Sg_RegSetString(int idx, char *str);
 extern char g_ChrNameBuf[];
 extern char g_ChrNameZeroString[];
 extern char g_ChrFmtTypeId[];
-int func_002F0008(char *buf, const char *fmt, ...);
+int sprintf(char *buf, const char *fmt, ...);
 float Math_AngleStep(float a, float b, float c);
 #endif

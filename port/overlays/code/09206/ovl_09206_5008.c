@@ -77,6 +77,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -114,7 +115,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -138,13 +140,12 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
+    struct {
         struct {
             MeshPassVector axis;
             MeshPassVector reflection;
             MeshPassVector overlay;
         } vectors;
-        float values[12];
     } rotation;
     MeshPassVector uv[20][96];
     MeshPassVector modelRotation;
@@ -179,30 +180,30 @@ static __inline__ void copy_vec(void *dst, void *src)
     vu0m_copy(dst, src);
 }
 
-extern EePtr D_01B0C888;
-
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-
-extern void vec3_add_rotated_offset(void *, void *, void *);
-
-extern void effect_screen_fade_gray_start(P8Fade *, float, float, s32, s32);
-
-static inline void wrap_angle(float *p, float d)
+static inline void wrap_angle(float *angle, float delta)
 {
-    float a = *p + d;
+    float a = *angle + delta;
     if (a > 3.1415927f) {
         a -= 6.2831855f;
     } else if (a < -3.1415927f) {
         a += 6.2831855f;
     }
-    *p = a;
+    *angle = a;
 }
+
+void effect_target_make_scale_rot_mtx(int, void *, void *);
+
+void effect_screen_fade_gray_start(void *, float, float, int, int);
+
+void vec3_add_rotated_offset(void *, void *, void *);
+
+extern EePtr g_scene_work;
 
 void shiva_summon_yuna_reposition_fade_out(void)
 {
     float v0[4];
     float v1[4];
-    MeshEffect09206 *s2 = EE_GET(MeshEffect09206 *, D_01B0C888);
+    MeshEffect09206 *s2 = EE_GET(MeshEffect09206 *, g_scene_work);
     float *s1;
     float *s0;
 

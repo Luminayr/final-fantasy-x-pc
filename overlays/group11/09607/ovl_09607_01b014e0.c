@@ -1,37 +1,29 @@
+/* Effect 09607 (Hellfire): task that runs the scene script and a second script for the camera every frame. The caster
+ * leaps up, two beams fly on curves from its bones 17 and 55 to the ground at the targets, and a burst goes off
+ * there. The caster then holds up a slab with the texture of the map floor and throws it; it breaks into 18 pieces.
+ * At the end three particles hit each target, and the last one applies the damage. */
 #include "p8_motion.h"
 #include "effect_script.h"
 #include "model_particle_scene.h"
 #include "vu0.h"
+#include "scene_scripts.h"
+#include "p8_api.h"
 
-extern ParticleScene9607 *D_01B0BC98;
-extern u32 D_01B0BCA0;
-extern u32 D_01B010A4;
-extern EffectScript D_01B0BBB8;
-extern EffectScript D_01B0BC18;
-extern P8Motion D_01B0BC78;
-extern void shape_draw_work_reset(void);
-extern int effect_script_run(EffectScript *);
-extern int effect_motion_seq_update(P8Motion *);
-extern void effect_camera_update_all(void);
-extern void func_01B020C8(void *);
-extern void effect_task_free(P8Task *);
+extern ParticleScene9607 *g_scene_work;
+extern P8Motion g_caster_motion_seq;
+extern void effect_camera_free_thunk(P8Task *);
 
-void dark_hellfire_script_task(P8Task *a0)
+void dark_hellfire_script_task(P8Task *task)
 {
-    ParticleScene9607 *s1 = D_01B0BC98;
-    int s0;
+    ParticleScene9607 *scene = g_scene_work;
 
-    shape_draw_work_reset();
-    D_01B010A4 = D_01B0BCA0;
-    s0 = effect_script_run(&D_01B0BBB8);
-    effect_script_run(&D_01B0BC18);
-    if (s0 == 0) {
-        RestoreParticleSource(s1);
-        effect_motion_seq_update(&D_01B0BC78);
+    if (run_scene_scripts() == 0) {
+        PlaceCasterAtSource(scene);
+        effect_motion_seq_update(&g_caster_motion_seq);
         effect_camera_update_all();
     } else {
-        s1->finished = 1;
-        func_01B020C8(a0);
-        effect_task_free(a0);
+        scene->finished = 1;
+        effect_camera_free_thunk(task);
+        effect_task_free(task);
     }
 }

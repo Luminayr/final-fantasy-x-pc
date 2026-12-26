@@ -1,3 +1,6 @@
+/* EgoTgts::init and what it needs. The includer may define TARGET_GROUP_SPECIAL_CENTER, if one model has a middle of
+ * its own, TARGET_GROUP_HEIGHT_OFFSET, and other names for g_ego_tgts_class, EgoTgts_init and
+ * ego_chr_get_group_point. */
 #include "target_group.h"
 #include "character_node_init.h"
 #include "vector_ops.h"
@@ -18,23 +21,23 @@ typedef struct {
     TargetDrawable *drawable;
 } TargetDrawableCommand;
 
-extern EgoClass D_01B09EF0; /* EgoTgts */
-extern u8 D_01B00AB0[];
-extern void func_01B11B20(CharacterNodeInit *);
-extern void func_01B11768(TargetPositionCommand *);
-extern void func_01B11998(TargetPositionCommand *);
-extern void func_01B11810(TargetPositionCommand *);
-extern void func_01B15578(EgoAttachArg *);
-extern void func_01B160E0(EgoAttachArg *);
-extern void func_01B16D98(ComponentTransformInit *);
-extern void func_01B16E20(EgoIter *);
-extern void func_01B11AB0(TargetRotationCommand *);
-extern void func_01B11420(TargetDrawableCommand *);
+extern EgoClass g_ego_tgts_class; /* EgoTgts */
+extern u8 g_root_mat[];
+extern void EgoChr_init(CharacterNodeInit *);
+extern void EgoChr_get_pos_thunk(TargetPositionCommand *);
+extern void EgoChr_get_ground_pos_thunk(TargetPositionCommand *);
+extern void ego_chr_get_group_point(TargetPositionCommand *);
+extern void EgoVec_init(EgoAttachArg *);
+extern void EgoIVec_init(EgoAttachArg *);
+extern void EgoStdMat_init(ComponentTransformInit *);
+extern void EgoStdMat_visit_thunk(EgoIter *);
+extern void EgoChr_get_yaw16_thunk(TargetRotationCommand *);
+extern void EgoChr_set_org_mtx_thunk(TargetDrawableCommand *);
 #ifdef TARGET_GROUP_SPECIAL_CENTER
 extern void sceVu0CopyVector(void *, void *);
 #endif
 extern void sceVu0ApplyMatrix(void *, void *, void *);
-extern void sceVu0InversMatrix(void *, void *);
+extern void sceVu0InversMatrix(void *, const void *);
 extern int MsGetChrScale(int, float *);
 extern float Ch_GetDataScale(struct Chr *);
 
@@ -46,7 +49,7 @@ static __inline__ void attach_character(void *object, void *parent, int id)
     m.parent = parent;
     m.characterId = id;
     m.flags = 0;
-    func_01B11B20(&m);
+    EgoChr_init(&m);
 }
 
 static __inline__ void attach_vector(EgoNode *node, EgoNode *parent)
@@ -54,7 +57,7 @@ static __inline__ void attach_vector(EgoNode *node, EgoNode *parent)
     EgoAttachArg m;
     m.node = node;
     m.parent = parent;
-    func_01B15578(&m);
+    EgoVec_init(&m);
 }
 
 static __inline__ void attach_rotation(EgoNode *node, EgoNode *parent)
@@ -62,7 +65,7 @@ static __inline__ void attach_rotation(EgoNode *node, EgoNode *parent)
     EgoAttachArg m;
     m.node = node;
     m.parent = parent;
-    func_01B160E0(&m);
+    EgoIVec_init(&m);
 }
 
 static __inline__ void get_position(EgoChr *character, EgoFloat4 *out)
@@ -70,7 +73,7 @@ static __inline__ void get_position(EgoChr *character, EgoFloat4 *out)
     TargetPositionCommand m;
     m.character = character;
     m.out = out;
-    func_01B11768(&m);
+    EgoChr_get_pos_thunk(&m);
 }
 
 static __inline__ void get_position_r(EgoChr *character, EgoFloat4 *out)
@@ -78,7 +81,7 @@ static __inline__ void get_position_r(EgoChr *character, EgoFloat4 *out)
     TargetPositionCommand m;
     m.out = out;
     m.character = character;
-    func_01B11768(&m);
+    EgoChr_get_pos_thunk(&m);
 }
 
 static __inline__ void get_ground2(EgoChr *character, EgoFloat4 *out)
@@ -86,7 +89,7 @@ static __inline__ void get_ground2(EgoChr *character, EgoFloat4 *out)
     TargetPositionCommand m;
     m.out = out;
     m.character = character;
-    func_01B11998(&m);
+    EgoChr_get_ground_pos_thunk(&m);
 }
 
 static __inline__ void get_center(EgoChr *character, EgoFloat4 *out)
@@ -94,7 +97,7 @@ static __inline__ void get_center(EgoChr *character, EgoFloat4 *out)
     TargetPositionCommand m;
     m.out = out;
     m.character = character;
-    func_01B11810(&m);
+    ego_chr_get_group_point(&m);
 }
 
 static __inline__ void get_rotation(EgoChr *character, EgoInt4 *out)
@@ -102,10 +105,11 @@ static __inline__ void get_rotation(EgoChr *character, EgoInt4 *out)
     TargetRotationCommand m;
     m.character = character;
     m.out = out;
-    func_01B11AB0(&m);
+    EgoChr_get_yaw16_thunk(&m);
 }
 
-static __inline__ void link_transform(void *object, EgoNode *parent, void *data, void *position, void *rotation, void *scale)
+static __inline__ void link_transform(void *object, EgoNode *parent, void *data, void *position, void *rotation,
+                                      void *scale)
 {
     ComponentTransformInit m;
     m.object = object;
@@ -114,7 +118,7 @@ static __inline__ void link_transform(void *object, EgoNode *parent, void *data,
     m.position = position;
     m.rotation = rotation;
     m.scale = scale;
-    func_01B16D98(&m);
+    EgoStdMat_init(&m);
 }
 
 static __inline__ void link_group_transform(void *object, EgoNode *parent, void *position, void *rotation, void *scale)
@@ -122,11 +126,11 @@ static __inline__ void link_group_transform(void *object, EgoNode *parent, void 
     ComponentTransformInit m;
     m.object = object;
     m.parent = parent;
-    m.componentData = D_01B00AB0;
+    m.componentData = g_root_mat;
     m.position = position;
     m.rotation = rotation;
     m.scale = scale;
-    func_01B16D98(&m);
+    EgoStdMat_init(&m);
 }
 
 static __inline__ void visit_nodes(EgoNode *node, int mark)
@@ -134,7 +138,7 @@ static __inline__ void visit_nodes(EgoNode *node, int mark)
     EgoIter m;
     m.cur = node;
     m.mark = mark;
-    func_01B16E20(&m);
+    EgoStdMat_visit_thunk(&m);
 }
 
 static __inline__ void attach_drawable(EgoChr *character, TargetDrawable *drawable)
@@ -142,10 +146,10 @@ static __inline__ void attach_drawable(EgoChr *character, TargetDrawable *drawab
     TargetDrawableCommand m;
     m.character = character;
     m.drawable = drawable;
-    func_01B11420(&m);
+    EgoChr_set_org_mtx_thunk(&m);
 }
 
-void func_01B0E198(TargetGroupInit *args)
+void EgoTgts_init(TargetGroupInit *args)
 {
     EgoFloat4 matrix[4], position, sum;
     EgoNode *node = &args->group->node;
@@ -154,7 +158,7 @@ void func_01B0E198(TargetGroupInit *args)
     EgoNode *parent = args->parent;
     int i;
 
-    node->klass = &D_01B09EF0;
+    node->klass = &g_ego_tgts_class;
     node->mark = 0xff;
     node->last = node;
     node->first = node;
@@ -171,20 +175,16 @@ void func_01B0E198(TargetGroupInit *args)
         parent->count++;
     }
     group = args->group;
-    group->w171C = args->w0C;
+    group->context = args->w0C;
     group->sourceId = args->sourceId;
-    {
-        u8 flags = args->flags | 2;
-
-        group->flags = flags;
+    group->flags = args->flags;
+    group->flags |= 2;
+    /* Both cases ask for the same list; the compiler merged the calls but the test of bit 0 is left. */
+    if (group->flags & 1) {
+        group->ids = MsGetTargetList(group->sourceId, &group->count);
+    } else {
+        group->ids = MsGetTargetList(group->sourceId, &group->count);
     }
-    /* DEBT(FAKE): Empty instructions. Retail has more insns at GCSE time, which sizes the expression hash
-       table so PRE numbers the hoisted group field addresses, and so their spill slots, in retail order. */
-#ifdef TARGET_GROUP_SPECIAL_CENTER
-    (void)0;
-#endif
-    group->ids = MsGetTargetList(group->sourceId, &group->count);
-
     for (i = 0, target = group->targets; i < group->count; i++, target++) {
         attach_character(&target->character, args->parent, group->ids[i]);
 #ifdef TARGET_GROUP_SPECIAL_CENTER
@@ -214,7 +214,7 @@ void func_01B0E198(TargetGroupInit *args)
     for (i = 0; i < group->count; i++) {
         get_center(&group->targets[i].character, &position);
 #endif
-        OVL_VEC3_ADD_SPLIT(&sum, &sum, &position);
+        OVL_VEC3_ADD(&sum, &sum, &position);
     }
     {
         float invCount = 1.0f / group->count;
@@ -241,26 +241,21 @@ center_ready:
     visit_nodes(&group->drawable.transform.node, 1);
 #endif
 
-    i = 0;
-    target = group->targets;
-    if (group->count > 0) {
-        do {
-            attach_vector(&target->position.node, args->parent);
-            get_position(&target->character, &target->position.v);
-            target->position.v.w = 1.0f;
-            sceVu0ApplyMatrix(&group->positions[i], matrix, &target->position.v);
-            attach_vector(&target->scale.node, args->parent);
-            MsGetChrScale(target->character.id, &target->scale.v.x);
-            target->scale.v.w = Ch_GetDataScale(target->character.chr) * 0.001f;
-            attach_rotation(&target->rotation.node, args->parent);
-            get_rotation(&target->character, &target->rotation.v);
-            link_transform(&target->drawable.components, args->parent, &group->drawable, &target->position, &target->rotation, &target->scale);
+    for (i = 0, target = group->targets; i < group->count; i++, target++) {
+        attach_vector(&target->position.node, args->parent);
+        get_position(&target->character, &target->position.v);
+        target->position.v.w = 1.0f;
+        sceVu0ApplyMatrix(&group->positions[i], matrix, &target->position.v);
+        attach_vector(&target->scale.node, args->parent);
+        MsGetChrScale(target->character.id, &target->scale.v.x);
+        target->scale.v.w = Ch_GetDataScale((struct Chr *)target->character.chr) * 0.001f;
+        attach_rotation(&target->rotation.node, args->parent);
+        get_rotation(&target->character, &target->rotation.v);
+        link_transform(&target->drawable.components, args->parent, &group->drawable, &target->position,
+                       &target->rotation, &target->scale);
 #ifdef TARGET_GROUP_HEIGHT_OFFSET
-            visit_nodes(&target->drawable.transform.node, 0);
+        visit_nodes(&target->drawable.transform.node, 0);
 #endif
-            attach_drawable(&target->character, &target->drawable);
-            i++;
-            target++;
-        } while (i < group->count);
+        attach_drawable(&target->character, &target->drawable);
     }
 }

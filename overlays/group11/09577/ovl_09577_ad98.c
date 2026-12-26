@@ -1,34 +1,35 @@
+/* Effect 09577 (Anima is summoned): a node that remembers the last positions of another one. */
+#include "p6_overlay.h"
 #include "p6_short_visit.h"
 #include "p6_consume.h"
 
 void EgoRing_reserve_full_wrap(EgoReservation *);
-void sceVu0CopyVector(void *, void *);
 
 void EgoVecStk_consume(EgoConsume *arg)
 {
     ConsumeRingSegments(arg);
 }
 
-void func_01B0AE18(void)
+void EgoVecStk_free(void)
 {
 }
 
-void EgoVecStk_visit(EgoShortVisit *m)
+void EgoVecStk_visit(EgoShortVisit *visit)
 {
-    EgoVisitShortChildren(m);
-    if (m->done & 1) {
-        EgoSourceRing *o = (EgoSourceRing *)m->cur;
-        EgoReservation arg;
-        EgoShortVisit sub;
-        EgoNode *src;
+    EgoVisitShortChildren(visit);
+    if (visit->done & 1) {
+        EgoSourceRing *stack = (EgoSourceRing *)visit->cur;
+        EgoReservation reservation;
+        EgoShortVisit sourceVisit;
+        EgoNode *source;
 
-        src = o->source;
-        sub.mark = m->mark;
-        sub.cur = src;
-        EgoVisitShortNode(src, &sub);
-        arg.ring = &o->ring;
-        arg.count = 1;
-        EgoRing_reserve_full_wrap(&arg);
-        sceVu0CopyVector(arg.segments[0], (u8 *)o->source + 0x20);
+        source = stack->source;
+        sourceVisit.mark = visit->mark;
+        sourceVisit.cur = source;
+        EgoVisitShortNode(source, &sourceVisit);
+        reservation.ring = &stack->ring;
+        reservation.count = 1;
+        EgoRing_reserve_full_wrap(&reservation);
+        sceVu0CopyVector(reservation.segments[0], &((EgoVec *)stack->source)->v);
     }
 }

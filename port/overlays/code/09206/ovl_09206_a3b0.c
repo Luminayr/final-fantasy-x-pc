@@ -2,6 +2,8 @@
 #include "common.h"
 #include "ffx/shape_animation.h"
 #include "vu0.h"
+#include "ffx/vec4.h"
+#include "ffx/script_slot.h"
 
 typedef struct EffectVec {
     float x, y, z, w;
@@ -30,11 +32,11 @@ extern void sceVu0UnitMatrix(void *);
 
 float curve_blend_5pt(float, float, float, float, float, float);
 
-float float_table_sample_smooth(float *, s32, int, float);
+float float_table_sample_smooth(float, float *, int, int);
 
-void mtx_rot_zxy(void *, float *);
+float angle_table_sample_smooth(float, float *, int, int);
 
-float angle_table_sample_smooth(float *, s32, int, float);
+void mtx_rot_zxy(void *, void *);
 
 void effect_camera_track_step_orbit(EffectTrack *tr, float *dst)
 {
@@ -47,9 +49,9 @@ void effect_camera_track_step_orbit(EffectTrack *tr, float *dst)
 
     if (--tr->total != 0) {
         tr->pos += tr->step;
-        rot[0] = angle_table_sample_smooth(&p->x, tr->count, 3, tr->pos);
-        rot[1] = angle_table_sample_smooth(&p->y, tr->count, 3, tr->pos);
-        z = float_table_sample_smooth(&p->z, tr->count, 3, tr->pos);
+        rot[0] = angle_table_sample_smooth(tr->pos, &p->x, tr->count, 3);
+        rot[1] = angle_table_sample_smooth(tr->pos, &p->y, tr->count, 3);
+        z = float_table_sample_smooth(tr->pos, &p->z, tr->count, 3);
     } else {
         tr->type = 0;
         p += tr->count - 1;
@@ -86,9 +88,9 @@ void effect_camera_track_step_orbit_eased(EffectTrack *tr, float *dst)
         float *c = EE_GET(float *, tr->arg);
         tr->pos += tr->step;
         t = curve_blend_5pt(c[0], c[1], c[2], c[3], c[4], tr->pos);
-        rot[0] = angle_table_sample_smooth(&p->x, tr->count, 3, t);
-        rot[1] = angle_table_sample_smooth(&p->y, tr->count, 3, t);
-        z = float_table_sample_smooth(&p->z, tr->count, 3, t);
+        rot[0] = angle_table_sample_smooth(t, &p->x, tr->count, 3);
+        rot[1] = angle_table_sample_smooth(t, &p->y, tr->count, 3);
+        z = float_table_sample_smooth(t, &p->z, tr->count, 3);
     } else {
         tr->type = 0;
         p += tr->count - 1;

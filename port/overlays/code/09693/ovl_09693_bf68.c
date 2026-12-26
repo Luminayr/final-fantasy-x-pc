@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -44,6 +44,11 @@ typedef struct EgoTaskTag {
     u32 flags;
 } EgoTaskTag;
 
+typedef struct EgoTaskArg {
+    EePtr task;
+    EePtr link;
+} EgoTaskArg;
+
 typedef struct EgoTaskMsg {
     EePtr obj;
     int removed;
@@ -60,6 +65,60 @@ typedef struct EgoTask {
     EePtr func;
     EePtr context;
 } EgoTask;
+
+typedef struct EgoTaskInit {
+    EePtr obj;
+    EePtr func;
+    EePtr context;
+} EgoTaskInit;
+
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoChr {
+    EePtr klass;
+    u8 pad04[0x1C];
+    P5Vec pos20;
+    P5Vec pos30;
+    float scale[3];
+    u8 pad4C[4];
+    EePtr org;
+    int id;
+    s32 chr;
+    int i5C;
+    u32 motion;
+    int i64;
+    u32 gravity;
+    int i6C;
+    int i70;
+    float f74;
+    float f78;
+    float f7C;
+    float f80;
+    float f84;
+    float f88;
+    float f8C;
+    float f90;
+    u16 flags;
+    u16 h96;
+    u16 h98;
+    u8 pad9A[6];
+} EgoChr;
 
 typedef struct EgoNode {
     EePtr klass;
@@ -109,13 +168,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -123,12 +179,30 @@ typedef struct EgoStdMat {
     u8 order;
 } EgoStdMat;
 
-typedef struct {
-    u8 pad00[0x54];
-    s32 animation;
-    s32 word58;
-    u8 pad5C[0x44];
-} EgoPairActor;
+typedef EgoChr EgoPairActor;
+
+extern void EgoTask_init(void *);
+
+extern void EgoTaskTag_push_back(void *);
+
+static __inline__ void ego_task_init(EgoTask *task, void (*func)(EgoTaskCall *), void *context)
+{
+    EgoTaskInit args;
+    args.obj = EE_PUT(task);
+    args.func = EE_PUT(func);
+    args.context = EE_PUT(context);
+    EgoTask_init(&args);
+}
+
+static __inline__ void ego_task_push_back(EgoTaskTag *tag, EgoTask *task)
+{
+    EgoTaskArg args;
+    args.task = EE_PUT(tag);
+    args.link = EE_PUT(&task->link);
+    EgoTaskTag_push_back(&args);
+}
+
+struct Oef2Hdr;
 
 typedef struct {
     u8 pad00[0x78];
@@ -138,7 +212,7 @@ typedef struct {
 } EgoFadeDraw;
 
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;
     u8 pad1C[0x14];
     s32 speed0, timer, speed1;
@@ -148,92 +222,76 @@ typedef struct {
     EgoFadeDraw draw;
 } EgoFadeModel;
 
-typedef struct {
-    EePtr task;
-    EePtr work;
-} EgoFadeTask;
-
-void power_wave_chr_glow_start(EgoFadeModel *, EgoPairActor *, EgoStdMat *, void *, s32);
-
-enum { P6_SECOND = 4 };
-
-typedef EePtr EgoMessages5[9];
-
-extern EePtr g_SgPacketPtr;
-
-extern EePtr D_01B004D8;
-
-extern u8 D_01B00960[];
-
-extern u8 D_01B00998[];
-
-extern void power_wave_chr_glow_task(EgoFadeTask *);
-
-extern void EgoTask_init(void *);
-
-extern void EgoTaskTag_push_back(void *);
-
 extern void EgoChrOvr_init(void *);
 
 extern void EgoChrOvr_build_mdc(void *);
+
+static __inline__ void ego_chr_ovr_init(EgoFadeDraw *draw, EgoNode *parent, EgoChr *chr, EgoStdMat *transform, void *texture)
+{
+    struct { EePtr draw; EePtr parent; EePtr chr; EePtr transform; EePtr texture; } m;
+    m.draw = EE_PUT(draw);
+    m.parent = EE_PUT(parent);
+    m.chr = EE_PUT(chr);
+    m.transform = EE_PUT(transform);
+    m.texture = EE_PUT(texture);
+    EgoChrOvr_init(&m);
+}
+
+static __inline__ void ego_chr_ovr_build_mdc(EgoFadeDraw *draw, void *buffer, int size, int imageBase, int clutBase, int mode, void *work, int hidden)
+{
+    struct { EePtr draw; EePtr buffer; int size, imageBase, clutBase, mode; EePtr work; int hidden; } m;
+    m.draw = EE_PUT(draw);
+    m.buffer = EE_PUT(buffer);
+    m.size = size;
+    m.imageBase = imageBase;
+    m.clutBase = clutBase;
+    m.mode = mode;
+    m.work = EE_PUT(work);
+    m.hidden = hidden;
+    EgoChrOvr_build_mdc(&m);
+}
+
+enum PowerWaveGlowStep {
+    POWER_WAVE_GLOW_START = 0,
+    POWER_WAVE_GLOW_APPEARS = 1,
+    POWER_WAVE_GLOW_HOLDS = 2,
+    POWER_WAVE_GLOW_FADES = 3,
+    POWER_WAVE_GLOW_DONE = 10,
+    POWER_WAVE_GLOW_END = 11
+};
 
 struct Oef2Hdr;
 
 extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
-void power_wave_chr_glow_start(EgoFadeModel *s0, EgoPairActor *s3, EgoStdMat *s2, void *s4, s32 size)
+extern EePtr g_SgPacketPtr;
+
+extern EgoTaskTag g_task_tag;
+
+extern EgoNode g_effect_root;
+
+extern void EgoTask_init(void *);
+
+extern void EgoTaskTag_push_back(void *);
+
+extern EePtr g_effect_oef2;
+
+extern void power_wave_chr_glow_task(EgoTaskCall *);
+
+void power_wave_chr_glow_start(EgoFadeModel *glow, EgoPairActor *actor, EgoStdMat *transform, void *buffer, s32 size)
 {
-    EE_ARGUMENT(s0); EE_ARGUMENT(s3); EE_ARGUMENT(s2); EE_ARGUMENT(s4);
-    EePtr args[9];
-    EgoFadeDraw *s1 = &s0->draw;
+    EE_ARGUMENT(glow); EE_ARGUMENT(actor); EE_ARGUMENT(transform); EE_ARGUMENT(buffer);
+    ego_task_init(&glow->task, power_wave_chr_glow_task, glow);
+    ego_task_push_back(&g_task_tag, &glow->task);
 
-    args[0] = EE_PUT(s0);
-    args[1] = EE_PUT((void *)power_wave_chr_glow_task);
-    args[2] = EE_PUT(s0);
-    EgoTask_init(args);
+    ego_chr_ovr_init(&glow->draw, &g_effect_root, actor, transform, op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_effect_oef2), OEF2_TABLE_TEXTURES, 2));
+    ego_chr_ovr_build_mdc(&glow->draw, buffer, size, 0xF0000, 0xBB800, 2, EE_GET(void *, g_SgPacketPtr), 1);
 
-    args[0] = EE_PUT(D_01B00960);
-    args[1] = EE_PUT(s0);
-    EgoTaskTag_push_back(args);
-
-    {
-        void *v0 = op_oef2_a_get(EE_GET(void *, D_01B004D8), 2, 2);
-        EePtr *p = &args[P6_SECOND];
-        args[P6_SECOND] = EE_PUT(s1);
-        *(EePtr *)&p[1] = EE_PUT(D_01B00998);
-        args[P6_SECOND + 2] = EE_PUT(s3);
-        args[P6_SECOND + 3] = EE_PUT(s2);
-        args[P6_SECOND + 4] = EE_PUT(v0);
-        EgoChrOvr_init(p);
-    }
-
-    {
-        struct Unnamed20409 {
-            EePtr p0;
-            EePtr p1;
-            s32 size;
-            s32 w3;
-            s32 w4;
-            s32 w5;
-            EePtr p6;
-            s32 w7;
-        }; struct Unnamed20409 *p = (void *)args;
-        p->p0 = EE_PUT(s1);
-        p->p1 = EE_PUT(s4);
-        p->size = size;
-        p->w3 = 0xF0000;
-        p->w4 = 0xBB800;
-        p->w5 = 2;
-        p->p6 = g_SgPacketPtr;
-        p->w7 = 1;
-        EgoChrOvr_build_mdc(p);
-    }
-
-    s0->target = EE_PUT(s3);
-    s0->draw.red = 0x80;
-    s0->draw.green = 0x20;
-    s0->draw.blue = 0x80;
-    s0->draw.alpha = 0;
-    s0->speed0 = 0;
-    s0->state = 0;
+    glow->target = EE_PUT(actor);
+    glow->draw.red = 128;
+    glow->draw.green = 32;
+    glow->draw.blue = 128;
+    glow->draw.alpha = 0;
+    glow->speed0 = 0;
+    glow->state = POWER_WAVE_GLOW_START;
 }

@@ -2,10 +2,12 @@
 #include "common.h"
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
+#include "ffx/int64.h"
+#include "ffx/types.h"
 
-extern u8 g_pppCameraMatrix[];
+extern float g_pppCameraMatrix[4][4];
 
-extern u8 g_pppScreenMatrix[];
+extern float g_pppScreenMatrix[4][4];
 
 extern int g_pppUpdatePaused;
 
@@ -13,175 +15,168 @@ extern EePtr g_pppPacketPtr;
 
 void *AtelGetCharHandleFromBindPC2(int);
 
-void func_00266F40(void);
+void pppEffectInitStub(void);
 
-void sceVu0MulMatrix(void *, void *, void *);
+void sceVu0MulMatrix(void *, const void *, const void *);
 
-extern int D_01B057E0;
+extern int g_effect_id;
 
-extern int D_01B0629C;
+extern int g_effect_frame;
 
-extern EePtr D_01B062A0;
+extern EePtr g_tidus_chr;
 
-extern int D_01B062A4;
+extern int g_flag0_frame;
 
-extern int D_01B062A8;
+extern int g_flag1_frame;
 
-extern int D_01B062AC;
+extern int g_flag2_ready;
 
-extern int D_01B062B0;
+extern int g_flag2_frame;
 
-extern int D_01B062B4;
+extern int g_flag3_frame;
 
-extern int D_01B062B8;
+extern int g_flag4_frame;
 
-extern int D_01B062BC;
+extern int g_flag5_frame;
 
-extern int D_01B062C0;
+extern int g_flag6_frame;
 
-extern int D_01B062C4;
+extern int g_flag7_frame;
 
-extern int D_01B062CC;
+extern int g_flag10_frame;
 
-extern int D_01B062D0;
+extern int g_flag11_frame;
 
-extern int D_01B062D4;
+extern int g_flag0_started;
 
-extern int D_01B062D8;
+extern int g_flag1_started;
 
-extern int D_01B062DC;
+extern int g_flag2_started;
 
-extern int D_01B062E0;
+extern int g_flag3_started;
 
-extern int D_01B062E4;
+extern int g_flag4_started;
 
-extern int D_01B062E8;
+extern int g_flag5_started;
 
-extern int D_01B062EC;
+extern int g_flag6_started;
 
-extern int D_01B062F0;
+extern int g_flag7_started;
 
-extern int D_01B062F8;
+extern int g_flag10_started;
 
-extern int D_01B062FC;
+extern int g_flag11_started;
 
-void sceVu0ApplyMatrix(void *, const void *, const void *);
-
-typedef unsigned long long u64;
-
-typedef struct Part30_09525 {
+typedef struct SalvageDebris {
     float pos[4];
     float vel[4];
-    float f20;
-    u16 h24;
-    u16 h26;
-    s16 h28;
+    float scale;
+    u16 frame;
+    u16 shapeFrame;
+    s16 life;
     u8 pad2A[6];
-} Part30_09525;
+} SalvageDebris;
 
-typedef struct WorkC0 {
-    u16 h00;
-    u16 h02;
-    u32 w04;
-    u64 q08;
-    EePtr p10;
-    EePtr p14;
-    u8 b18;
-    u8 pad19[3];
-    EePtr p1C;
-    u8 pad20[0x10];
-    float mtx30[16];
-    float mtx70[16];
-    EePtr pB0;
-    EePtr pB4;
-    u8 padB8[8];
-} WorkC0;
+extern SalvageDebris g_debris_particles[128];
 
-typedef struct ResPtr {
-    u32 w00;
-    EePtr p04;
-} ResPtr;
+extern void salvage_sin_debris_clear(void);
 
-extern Part30_09525 D_01B00660[128];
+extern void salvage_sin_debris_update_draw(void);
 
-extern int D_01B062C8;
+struct Oef2Hdr;
 
-extern int D_01B062F4;
+extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern EePtr D_01B06378;
-
-extern u8 D_01B65100[];
-
-extern void *op_spr_alloc(int);
-
-extern void op_spr_free(int);
-
-extern void *op_shape_draw(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0CopyMatrix(void *, void *);
 
 extern void sceVu0UnitMatrix(void *);
 
-extern void oef2_cue_tex_and_sound_100(void *);
+extern void *op_spr_alloc(int);
 
-extern void salvage_sin_debris_clear(void);
+extern void op_spr_free(int);
+
+typedef struct {
+    u16 field00;
+    u16 flags;
+    u32 color;
+    u64 params;
+    EePtr matrix;
+    EePtr packet;
+    u8 field18;
+    u8 pad19[3];
+    EePtr secondMatrix;
+    u8 pad20[0x10];
+    float mtx[4][4];
+    float farMtx[4][4];
+    EePtr animation;
+    EePtr nextPacket;
+    u8 padB8[8];
+} DebrisDrawWork;
+
+extern int D_01B062C8;
+
+extern int D_01B062F4;
+
+extern EePtr g_particle_shape_tbl;
+
+extern struct Oef2Hdr g_effect_oef2_data;
+
+extern void *op_shape_draw(void *, void *);
+
+extern void oef2_cue_tex_and_sound_100(struct Oef2Hdr *);
 
 void salvage_sin_debris_update_draw(void)
 {
-    Part30_09525 *p = D_01B00660;
-    WorkC0 *w = (WorkC0 *)op_spr_alloc(0xC0);
+    SalvageDebris *p = g_debris_particles;
+    DebrisDrawWork *w = op_spr_alloc(sizeof(DebrisDrawWork));
     int i;
 
-    w->pB4 = g_pppPacketPtr;
-    w->pB0 = EE_GET(ResPtr *, D_01B06378)->p04;
+    w->nextPacket = g_pppPacketPtr;
+    w->animation = EE_PUT(((ShapeAnimation *)ffxHostAddress((unsigned int)(EE_GET(u32 *, g_particle_shape_tbl)[1]))));
     for (i = 127; i != -1; i--, p++) {
-        if (p->h28 != 0) {
-            float sc;
-            u8 *base;
-            u8 *entry;
-            sceVu0UnitMatrix(w->mtx30);
-            sc = p->f20;
-            w->mtx30[10] = sc;
-            w->mtx30[5] = sc;
-            w->mtx30[0] = sc;
-            sceVu0ApplyMatrix(&w->mtx30[12], g_pppCameraMatrix, p->pos);
-            sceVu0CopyMatrix(w->mtx70, w->mtx30);
-            sceVu0MulMatrix(w->mtx30, g_pppScreenMatrix, w->mtx30);
-            w->mtx70[14] -= 100.0f;
-            sceVu0MulMatrix(w->mtx70, g_pppScreenMatrix, w->mtx70);
-            w->b18 = 0;
-            w->h02 = 0x80;
-            w->w04 = 0x70808080;
-            w->q08 = 0;
-            w->p10 = EE_PUT(w->mtx30);
-            w->p1C = EE_PUT(w->mtx70);
-            base = EE_GET(u8 *, w->pB0);
-            entry = base + *(s16 *)(base + p->h26 * 8 + 0x10);
-            w->p14 = w->pB4;
-            w->pB4 = EE_PUT(op_shape_draw(entry, w, base));
+        if (p->life != 0) {
+            OpShapePacket *packet;
+            sceVu0UnitMatrix(w->mtx);
+            w->mtx[0][0] = w->mtx[1][1] = w->mtx[2][2] = p->scale;
+            sceVu0ApplyMatrix(w->mtx[3], g_pppCameraMatrix, p->pos);
+            sceVu0CopyMatrix(w->farMtx, w->mtx);
+            sceVu0MulMatrix(w->mtx, g_pppScreenMatrix, w->mtx);
+            w->farMtx[3][2] -= 100.0f;
+            sceVu0MulMatrix(w->farMtx, g_pppScreenMatrix, w->farMtx);
+            w->field18 = 0;
+            w->flags = 0x80;
+            w->color = 0x70808080;
+            w->params = 0;
+            w->matrix = EE_PUT(w->mtx);
+            w->secondMatrix = EE_PUT(w->farMtx);
+            packet = shapePacketAt(EE_GET(ShapeAnimation *, w->animation), (p->shapeFrame + EE_GET(ShapeAnimation *, w->animation)->frames)->offset);
+            w->packet = w->nextPacket;
+            w->nextPacket = EE_PUT(op_shape_draw(packet, w));
             if (g_pppUpdatePaused == 0) {
                 p->pos[0] += p->vel[0];
                 p->pos[1] += p->vel[1];
                 p->vel[1] += 1.0f;
                 p->pos[2] += p->vel[2];
-                p->h28--;
+                p->life--;
             }
         }
     }
-    g_pppPacketPtr = w->pB4;
-    op_spr_free(0xC0);
+    g_pppPacketPtr = w->nextPacket;
+    op_spr_free(sizeof(DebrisDrawWork));
 }
 
 int salvage_sin_init(int eff_id)
 {
-    D_01B057E0 = eff_id;
-    func_00266F40();
-    D_01B062A0 = EE_PUT(AtelGetCharHandleFromBindPC2(0));
-    oef2_cue_tex_and_sound_100(D_01B65100);
+    g_effect_id = eff_id;
+    pppEffectInitStub();
+    g_tidus_chr = EE_PUT(AtelGetCharHandleFromBindPC2(0));
+    oef2_cue_tex_and_sound_100(&g_effect_oef2_data);
     salvage_sin_debris_clear();
-    D_01B0629C = D_01B062A4 = D_01B062A8 = D_01B062B0 = D_01B062B4 = D_01B062B8 = D_01B062BC =
-    D_01B062C0 = D_01B062C4 = D_01B062C8 = D_01B062CC = D_01B062D0 = D_01B062D4 = D_01B062D8 =
-    D_01B062DC = D_01B062E0 = D_01B062E4 = D_01B062E8 = D_01B062EC = D_01B062F0 = D_01B062F4 =
-    D_01B062F8 = D_01B062FC = D_01B062AC = 0;
+    g_effect_frame = g_flag0_frame = g_flag1_frame = g_flag2_frame = g_flag3_frame = g_flag4_frame = g_flag5_frame =
+    g_flag6_frame = g_flag7_frame = D_01B062C8 = g_flag10_frame = g_flag11_frame = g_flag0_started = g_flag1_started =
+    g_flag2_started = g_flag3_started = g_flag4_started = g_flag5_started = g_flag6_started = g_flag7_started = D_01B062F4 =
+    g_flag10_started = g_flag11_started = g_flag2_ready = 0;
     return 0;
 }

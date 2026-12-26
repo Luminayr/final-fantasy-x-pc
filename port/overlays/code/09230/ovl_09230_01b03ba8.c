@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -82,16 +82,22 @@ extern void sceVu0CopyVector(void *, void *);
 
 extern void sceVu0CopyMatrix(void *, void *);
 
-extern EgoClass D_01B020B8;
+extern EgoClass g_ego_fix_mat_class;
+
+static __inline__ void *copy_vec_ret(void *dst, void *src)
+{
+    sceVu0CopyVector(dst, src);
+    return dst;
+}
 
 void EgoFixMat_copy_from(EePtr *s1)
 {
     EE_ARGUMENT(s1);
     u8 *s0 = EE_GET(u8 *, s1[0]);
 
-    ((EgoNode *)s0)->klass = EE_PUT(&D_01B020B8);
+    ((EgoNode *)s0)->klass = EE_PUT(&g_ego_fix_mat_class);
     sceVu0CopyMatrix(s0 + 0x60, EE_GET(u8 *, s1[1]) + 0x60);
     sceVu0CopyMatrix(s0 + 0xA0, EE_GET(u8 *, s1[1]) + 0xA0);
     sceVu0CopyMatrix(s0 + 0xE0, EE_GET(u8 *, s1[1]) + 0xE0);
-    sceVu0CopyVector(s0 + 0x130, EE_GET(u8 *, s1[1]) + 0x130);
+    copy_vec_ret(s0 + 0x130, EE_GET(u8 *, s1[1]) + 0x130);
 }

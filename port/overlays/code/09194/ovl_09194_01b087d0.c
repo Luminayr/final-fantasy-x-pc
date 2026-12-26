@@ -6,7 +6,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -86,6 +86,11 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
+static inline float vu0m_len_xz(Vu0Vec v)
+{
+    return vu0m_sqrt(v.f[0] * v.f[0] + v.f[2] * v.f[2]);
+}
+
 extern void sceVu0SubVector(void *, void *, void *);
 
 typedef struct EgoLookAng EgoLookAng;
@@ -159,15 +164,10 @@ void EgoLookAng_visit(Ovl09194Ctx87D0 *ctx)
 
         sceVu0SubVector(vec, EE_GET(EgoLookAng *, cur->src0)->vec20, EE_GET(EgoLookAng *, cur->src1)->vec20);
 
-        len = vu0m_sqrt(vu0m_fadd(vu0m_fmul(vec[0], vec[0]), vu0m_fmul(vec[2], vec[2])));
-        {
-            {
-                float *p = vec;
-                vec[3] = len;
-                ang[0] = (s32)(ego_vec_angle_wy(p) * 32768.0f / 3.1415927410125732421875f);
-            }
-            ang[1] = (s32)((4.7123889923095703125f - ego_vec_angle_xz(vec)) * 32768.0f / 3.1415927410125732421875f);
-        }
+        ((len) = vu0m_len_xz(vu0m_load(vec)));
+        vec[3] = len;
+        ang[0] = (s32)(ego_vec_angle_wy(vec) * 32768.0f / 3.1415927410125732421875f);
+        ang[1] = (s32)((4.7123889923095703125f - ego_vec_angle_xz(vec)) * 32768.0f / 3.1415927410125732421875f);
         ang[2] = 0;
 
         for (i = 2; i >= 0; i--) {

@@ -2,165 +2,126 @@
 #include "../../dual_texture_mesh.h"
 
 #include "ovl_resident.h"
+#include "scene.h"
+#include "p8_api.h"
+
+/* 09517, Giga-Graviton: the shell over the model of the caster, two textures that scroll and swell in changing
+ * colours. The first is taken off the picture, the second added to it. */
 typedef float Vec4[4] __attribute__((aligned(16)));
 typedef Vec4 Mat4[4] __attribute__((aligned(16)));
 
-typedef struct {
-    s32 w00;
-    s32 w04;
-    s32 w08;
-    s32 w0C;
-    s32 w10;
-    s32 w14;
-    s32 w18;
-    s32 w1C;
-    s32 w20;
-    s32 w24;
-} Ovl09517Col;
+extern Oef2Hdr g_effect_oef2_data;
 
-typedef struct {
-    u8 pad00[0x600];
-    Ovl09517Col c600;
-    Ovl09517Col c628;
-    float f650;
-    float f654;
-    s32 w658;
-    s32 w65C;
-    s32 w660;
-} Ovl09517Work;
+void effect_gs_set_test_tex1_zbuf_clamp_repeat(void);
 
-extern Ovl09517Work *D_01B087B0;
-extern MdcHdr *D_01B087B4;
-extern Oef2Hdr D_01B0DF20;
+/* level = the glow of one channel: up to the peak in the first half of the duration, back to zero in the second.
+ * An inline function gives other registers. */
+#define GLOW_LEVEL(level, glow, channel, elapsed) \
+    level = ((glow)->twicePeak[channel] * (elapsed)) / (glow)->duration; \
+    if (level > (glow)->peak[channel]) { \
+        level = (glow)->peak[channel] - (level - (glow)->peak[channel]); \
+    }
 
-void effect_task_free(void *);
-void *effect_target_get_handle(s32);
-void effect_target_get_root_mtx(s32, Mat4);
-void effect_gs_set_test_tex1_zbuf_texa(void);
-void effect_gs_restore_test_zbuf(void);
+void giga_graviton_uv_shell_task(P8Task *task) {
+    Mat4 model;
+    Mat4 texture;
+    Mat4 texture2;
+    MeshColor color0;
+    MeshColor color1;
+    GigaGravitonWork *work = g_scene_work;
+    ShellGlow *glow;
+    s32 firstElapsed, elapsed, r, g, b, a;
+    u64 tex0, tex1;
+    void *chr;
 
-void giga_graviton_uv_shell_task(void *task) {
-    Mat4 m10;
-    Mat4 m50;
-    Mat4 m90;
-    MeshColor col1;
-    MeshColor col2;
-    Ovl09517Work *work = D_01B087B0;
-    Ovl09517Col *c;
-    s32 dt, r, g, b, a;
-    unsigned long long t1, t2;
-    void *s3;
-
-    if (work->w658 > 0) {
-        work->w658--;
-    } else if (work->w660 <= 0) {
+    /* the shell stands for shellFrames, then it fades out in fadeFrames */
+    if (work->shellFrames > 0) {
+        work->shellFrames--;
+    } else if (work->fadeFrames <= 0) {
         effect_task_free(task);
         return;
     } else {
-        work->w660--;
+        work->fadeFrames--;
     }
 
-    work->f650 -= 0.0035f;
-    if (work->f650 < 0.0f) {
-        work->f650 += 1.0f;
+    work->scroll[0] -= 0.0035f;
+    if (work->scroll[0] < 0.0f) {
+        work->scroll[0] += 1.0f;
     }
-    work->f654 -= 0.0075f;
-    if (work->f654 < 0.0f) {
-        work->f654 += 1.0f;
-    }
-
-    c = &work->c600;
-    if (--work->c600.w00 < 0) {
-        s32 v = (func_002EFD78() % 21) + 20;
-        c->w04 = v;
-        work->c600.w00 = v;
-        v = func_002EFD78() % 33;
-        c->w18 = v;
-        c->w08 = v * 2;
-        c->w1C = 32;
-        c->w0C = 64;
-        c->w20 = 0;
-        c->w10 = 0;
-        v = (func_002EFD78() % 101) + 28;
-        c->w24 = v;
-        c->w14 = v * 2;
+    work->scroll[1] -= 0.0075f;
+    if (work->scroll[1] < 0.0f) {
+        work->scroll[1] += 1.0f;
     }
 
-    {
-        s32 dt1 = c->w04 - work->c600.w00;
-        a = (c->w14 * dt1) / c->w04;
-        if (a > c->w24) {
-            a = c->w24 - (a - c->w24);
-        }
-        a = (a * work->w660) / work->w65C;
-        r = (c->w08 * dt1) / c->w04;
-        if (r > c->w18) {
-            r = c->w18 - (r - c->w18);
-        }
-        g = (c->w0C * dt1) / c->w04;
-        if (g > c->w1C) {
-            g = c->w1C - (g - c->w1C);
-        }
-        b = (c->w10 * dt1) / c->w04;
-        if (b > c->w20) {
-            b = c->w20 - (b - c->w20);
-        }
-        col1.rgba[0] = r + 32;
-        col1.rgba[1] = g + 32;
-        col1.rgba[2] = b + 32;
-        col1.rgba[3] = a;
+    glow = &work->glows[0];
+    /* Two glows, each with its own time. When one is over it starts again for 21 to 41 frames, with new color and
+     * strength; the colour that this one takes off the picture is between green and yellow. */
+    if (--glow->remaining < 0) {
+        s32 random = (rand() % 21) + 20;
+        glow->duration = random;
+        glow->remaining = random;
+        random = rand() % 33;
+        glow->peak[0] = random;
+        glow->twicePeak[0] = random * 2;
+        glow->peak[1] = 32;
+        glow->twicePeak[1] = 64;
+        glow->peak[2] = 0;
+        glow->twicePeak[2] = 0;
+        random = (rand() % 101) + 28;
+        glow->peak[3] = random;
+        glow->twicePeak[3] = random * 2;
     }
 
-    c = &work->c628;
-    if (--work->c628.w00 < 0) {
-        s32 v = (func_002EFD78() % 21) + 20;
-        c->w04 = v;
-        work->c628.w00 = v;
-        c->w18 = 0;
-        c->w08 = 0;
-        c->w1C = 0;
-        c->w0C = 0;
-        v = func_002EFD78() % 49;
-        c->w20 = v;
-        c->w10 = v * 2;
-        v = (func_002EFD78() % 101) + 28;
-        c->w24 = v;
-        c->w14 = v * 2;
+    firstElapsed = glow->duration - glow->remaining;
+    GLOW_LEVEL(a, glow, 3, firstElapsed);
+    a = (a * work->fadeFrames) / work->fadeDuration;
+    GLOW_LEVEL(r, glow, 0, firstElapsed);
+    GLOW_LEVEL(g, glow, 1, firstElapsed);
+    GLOW_LEVEL(b, glow, 2, firstElapsed);
+    color0.rgba[0] = r + 32;
+    color0.rgba[1] = g + 32;
+    color0.rgba[2] = b + 32;
+    color0.rgba[3] = a;
+
+    glow = &work->glows[1];
+    /* the colour that this one adds is blue */
+    if (--glow->remaining < 0) {
+        s32 random = (rand() % 21) + 20;
+        glow->duration = random;
+        glow->remaining = random;
+        glow->peak[0] = 0;
+        glow->twicePeak[0] = 0;
+        glow->peak[1] = 0;
+        glow->twicePeak[1] = 0;
+        random = rand() % 49;
+        glow->peak[2] = random;
+        glow->twicePeak[2] = random * 2;
+        random = (rand() % 101) + 28;
+        glow->peak[3] = random;
+        glow->twicePeak[3] = random * 2;
     }
 
-    dt = c->w04 - work->c628.w00;
-    a = (c->w14 * dt) / c->w04;
-    if (a > c->w24) {
-        a = c->w24 - (a - c->w24);
-    }
-    a = (a * work->w660) / work->w65C;
-    r = (c->w08 * dt) / c->w04;
-    if (r > c->w18) {
-        r = c->w18 - (r - c->w18);
-    }
-    g = (c->w0C * dt) / c->w04;
-    if (g > c->w1C) {
-        g = c->w1C - (g - c->w1C);
-    }
-    b = (c->w10 * dt) / c->w04;
-    if (b > c->w20) {
-        b = c->w20 - (b - c->w20);
-    }
-    col2.rgba[0] = r + 80;
-    col2.rgba[1] = g + 80;
-    col2.rgba[2] = b + 128;
-    col2.rgba[3] = a;
+    elapsed = glow->duration - glow->remaining;
+    GLOW_LEVEL(a, glow, 3, elapsed);
+    a = (a * work->fadeFrames) / work->fadeDuration;
+    GLOW_LEVEL(r, glow, 0, elapsed);
+    GLOW_LEVEL(g, glow, 1, elapsed);
+    GLOW_LEVEL(b, glow, 2, elapsed);
+    color1.rgba[0] = r + 80;
+    color1.rgba[1] = g + 80;
+    color1.rgba[2] = b + 128;
+    color1.rgba[3] = a;
 
-    t1 = oef2Texture(&D_01B0DF20, 2)->header.tex0;
-    t2 = oef2Texture(&D_01B0DF20, 10)->header.tex0;
-    s3 = effect_target_get_handle(-1);
-    effect_target_get_root_mtx(-1, m10);
-    sceVu0UnitMatrix(m50);
-    sceVu0RotMatrixZ(m50, m50, 3.14159274f);
-    sceVu0RotMatrixY(m50, m50, -1.57079637f);
-    sceVu0UnitMatrix(m90);
-    sceVu0RotMatrixY(m90, m90, -1.57079637f);
-    effect_gs_set_test_tex1_zbuf_texa();
-    mesh_draw_dual_scrolling_uv(s3, D_01B087B4, m10, m50, m90, t1, t2, &col1, &col2, work->f650, 0.0f, work->f654, 0.0f);
+    tex0 = oef2Texture(&g_effect_oef2_data, 2)->header.tex0;
+    tex1 = oef2Texture(&g_effect_oef2_data, 10)->header.tex0;
+    chr = effect_target_get_handle(-1);
+    effect_target_get_root_mtx(-1, model);
+    sceVu0UnitMatrix(texture);
+    sceVu0RotMatrixZ(texture, texture, 3.1415927f);
+    sceVu0RotMatrixY(texture, texture, -1.5707964f);
+    sceVu0UnitMatrix(texture2);
+    sceVu0RotMatrixY(texture2, texture2, -1.5707964f);
+    effect_gs_set_test_tex1_zbuf_clamp_repeat();
+    mesh_draw_dual_scrolling_uv(chr, g_caster_mdc, model, texture, texture2, tex0, tex1, &color0, &color1, work->scroll[0], 0.0f, work->scroll[1], 0.0f);
     effect_gs_restore_test_zbuf();
 }

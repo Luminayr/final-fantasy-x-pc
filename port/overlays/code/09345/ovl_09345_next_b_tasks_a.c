@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 RcefObj *rcefMainCreateTask(RcefMainCtx *, W3TaskFn);
 
@@ -21,11 +21,13 @@ void rcefTaskWait(W3Task *, int);
 
 void rcefTaskWaitMotionLevelSeq(W3Task *);
 
+extern void rcefSetChrDirTarget2(int, int, int, int);
+
+extern void all_attack_ready_seq(W3Task *);
+
+extern void all_attack_spawn_muzzle_pair_seq(W3Task *);
+
 extern s32 g_RcefMainCaster;
-
-void rcefSetChrDirTarget2(int, int, int, int);
-
-void all_attack_ready_seq(W3Task *);
 
 void all_attack_prep_motion_seq(W3Task *);
 
@@ -36,8 +38,6 @@ void all_attack_first_volley_delay_seq(W3Task *);
 void all_attack_first_volley_motion_seq(W3Task *);
 
 void all_attack_first_volley_fire_seq(W3Task *);
-
-void all_attack_spawn_muzzle_pair_seq(W3Task *);
 
 void all_attack_ready_seq(W3Task *t)
 {
@@ -58,7 +58,7 @@ void all_attack_prep_motion_seq(W3Task *t)
 void all_attack_face_first_target_seq(W3Task *t)
 {
     EE_ARGUMENT(t);
-    rcefSetChrDirTarget2(D_00313CB0.caster,D_00313CB0.targets[0],2,2);
+    rcefSetChrDirTarget2(g_RcefMainCtx.caster,g_RcefMainCtx.targets[0],2,2);
     rcefTaskSetSeq(t,all_attack_first_volley_motion_seq);
     rcefTaskWait(t,6);
 }
@@ -73,8 +73,8 @@ void all_attack_first_volley_delay_seq(W3Task *t)
 void all_attack_first_volley_motion_seq(W3Task *t)
 {
     EE_ARGUMENT(t);
-    rcefSetMotion(D_00313CB0.caster,0xb0);
-    rcefMainCreateTask(&D_00313CB0,all_attack_spawn_muzzle_pair_seq);
+    rcefSetMotion(g_RcefMainCtx.caster,0xb0);
+    rcefMainCreateTask(&g_RcefMainCtx,all_attack_spawn_muzzle_pair_seq);
     rcefTaskSetSeq(t,all_attack_first_volley_fire_seq);
     rcefTaskWait(t,3);
 }

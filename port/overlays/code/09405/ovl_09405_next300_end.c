@@ -5,13 +5,17 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
-void MsEffectEndMotion(int, int);
+enum {
+    RCEF_TASK_ACTIVE = 1,
+    RCEF_TASK_CONTINUE = 2,
+    RCEF_TASK_END = 4
+};
 
-void munch_target_end_motion_seq(W3Task *t)
+void munch_target_end_motion_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
- MsEffectEndMotion(D_00313CB0.targets[0],0);
- t->flags |= 4;
+    EE_ARGUMENT(task);
+ MsEffectEndMotion(g_RcefMainCtx.targets[0],0);
+ task->flags |= RCEF_TASK_END;
 }

@@ -108,6 +108,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -145,7 +146,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -169,13 +171,12 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
+    struct {
         struct {
             MeshPassVector axis;
             MeshPassVector reflection;
             MeshPassVector overlay;
         } vectors;
-        float values[12];
     } rotation;
     MeshPassVector uv[20][96];
     MeshPassVector modelRotation;
@@ -207,21 +208,23 @@ typedef struct {
 
 extern void Sg_SetFocus(int, int);
 
-extern P8PppMgr D_01B0C700;
+struct ShapeAnimation;
 
-extern EePtr D_01B0C888;
+int particle_mgr_free(void *, void *);
 
-extern void particle_mgr_free(void *, void *);
+extern P8PppMgr g_particle_mgr;
+
+extern EePtr g_scene_work;
 
 void shiva_summon_cloak_drop_start(void)
 {
-    MeshEffect09206 *s2 = EE_GET(MeshEffect09206 *, D_01B0C888);
+    MeshEffect09206 *s2 = EE_GET(MeshEffect09206 *, g_scene_work);
     P8PObj *s0 = &s2->objects[4];
     s32 i;
 
     s2->poses[3].position.v.y -= 30.0f;
     for (i = 0; i < 3; i++) {
-        particle_mgr_free(&D_01B0C700, s0);
+        particle_mgr_free(&g_particle_mgr, s0);
         s0++;
     }
     s2->emissionFrames = 0x14;

@@ -8,7 +8,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -62,6 +62,24 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
 typedef struct EgoNode {
     EePtr klass;
     EePtr next;
@@ -81,16 +99,134 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
-extern void func_01B0F5A0(void *);
+typedef struct EgoFloat4 {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EgoFloat4;
 
-extern void func_01B11310(void *);
+typedef struct EgoInt4 {
+    int x, y, z, w;
+} __attribute__((aligned(16))) EgoInt4;
+
+typedef struct EgoVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 v;
+} EgoVec;
+
+typedef struct EgoIVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoInt4 v;
+} EgoIVec;
+
+struct EgoStdMat;
+
+typedef struct EgoStdMat {
+    EgoNode node;
+    u8 pad01C[4];
+    EgoFloat4 m20[4];
+    EgoFloat4 m60[4];
+    EgoFloat4 mA0[4];
+    EgoFloat4 mE0[4];
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
+    EgoFloat4 scale;
+    EePtr n0;
+    EePtr n2;
+    EePtr n1;
+    u8 order;
+} EgoStdMat;
+
+extern void EgoVec_init(void *);
+
+extern void EgoIVec_init(void *);
+
+static __inline__ void ego_vec_init(EgoVec *vec, EgoNode *parent)
+{
+    struct { EePtr vec; EePtr parent; } args;
+    args.vec = EE_PUT(vec);
+    args.parent = EE_PUT(parent);
+    EgoVec_init(&args);
+}
+
+static __inline__ void ego_ivec_init(EgoIVec *vec, EgoNode *parent)
+{
+    struct { EePtr vec; EePtr parent; } args;
+    args.vec = EE_PUT(vec);
+    args.parent = EE_PUT(parent);
+    EgoIVec_init(&args);
+}
+
+typedef struct EgoCamMat {
+    EgoStdMat base;
+    EgoFloat4 point;
+    EePtr target;
+    EePtr eye;
+    EePtr targetOffset;
+    EePtr eyeOffset;
+    float damp;
+    int id;
+    float distance;
+    u8 flags;
+    u8 pad17D[3];
+    EgoVec position;
+    EgoVec scale;
+    EgoIVec rotation;
+} EgoCamMat;
+
+typedef struct EgoCamMatInit {
+    EePtr cam;
+    EePtr parent;
+    EePtr parentMat;
+    EePtr position;
+    EePtr rotation;
+    EePtr scale;
+    EePtr targetOffset;
+    EePtr target;
+    EePtr eyeOffset;
+    EePtr eye;
+} EgoCamMatInit;
+
+extern void EgoCamMat_init(EgoCamMatInit *);
+
+static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
+{
+    n->mark = 0xFF;
+    n->last = EE_PUT(n);
+    n->first = EE_PUT(n);
+    n->parent = EE_PUT(p);
+    n->b1B = 0;
+    if (p != 0) {
+        n->next = EE_PUT(p);
+        n->prev = p->last;
+        if (EE_GET(struct EgoNode *, p->last) == p) {
+            p->first = EE_PUT(n);
+        } else {
+            EE_GET(struct EgoNode *, p->last)->next = EE_PUT(n);
+        }
+        p->last = EE_PUT(n);
+        p->count++;
+    }
+}
+
+struct EgoVec;
+
+struct EgoIVec;
+
+struct EgoStdMat;
+
+struct EgoTaskTag;
+
+struct EgoNode;
 
 static inline void vu0m_fill(void *d, float f)
 {
     vu0m_store(d, vu0m_vec(f, f, f, f));
 }
 
-extern EgoClass D_01B057B0;
+extern EgoClass g_ego_cam_mat_class;
 
 extern void EgoNode_append_child(void *);
 
@@ -98,135 +234,71 @@ extern void MsBattleSpecialCameraPause(int);
 
 extern int MsCameraGetID(int);
 
-typedef struct {
-    EgoNode node;
-    u8 pad01C[0x110];
-    EePtr p12C;
-    u8 pad130[0x10];
-    EePtr p140;
-    EePtr p144;
-    EePtr p148;
-    u8 b14C;
-    u8 pad14D[0x13];
-    s32 w160;
-    s32 w164;
-    s32 w168;
-    s32 w16C;
-    u8 pad170[4];
-    s32 w174;
-    u8 pad178[4];
-    u8 b17C;
-    u8 pad17D[3];
-    u8 x180[0x20];
-    u8 x1A0[0x10];
-    u8 x1B0[0x20];
-    u8 x1D0[0x10];
-    u8 x1E0[0x20];
-    u8 x200[0x10];
-} ObjA180;
+static __inline__ void ego_node_append_child(void *parent, void *child)
+{
+    struct { EePtr parent; EePtr child; } m;
+    m.parent = EE_PUT(parent);
+    m.child = EE_PUT(child);
+    EgoNode_append_child(&m);
+}
 
-typedef struct {
-    EePtr obj;
-    EePtr parent;
-    EePtr p08;
-    EePtr p0C;
-    EePtr p10;
-    EePtr p14;
-    s32 w18;
-    s32 w1C;
-    s32 w20;
-    s32 w24;
-} ArgA180;
-
-void EgoCamMat_init(ArgA180 *a0)
+void EgoCamMat_init(EgoCamMatInit *a0)
 {
     EE_ARGUMENT(a0);
-    EePtr m[2];
-    ObjA180 *s0 = EE_GET(ObjA180 *, a0->obj);
-    void *s2 = s0->x1E0;
-    void *s3 = s0->x1B0;
-    void *s4 = s0->x180;
+    EgoCamMat *s0 = EE_GET(EgoCamMat *, a0->cam);
+    EgoIVec *s2 = &s0->rotation;
+    EgoVec *s3 = &s0->scale;
+    EgoVec *s4 = &s0->position;
     EgoNode *p;
 
-    m[0] = EE_PUT(s2);
-    m[1] = 0;
-    func_01B11310(m);
-
-    m[0] = EE_PUT(s3);
-    m[1] = 0;
-    func_01B0F5A0(m);
-
-    m[0] = EE_PUT(s4);
-    m[1] = 0;
-    func_01B0F5A0(m);
+    ego_ivec_init(s2, 0);
+    ego_vec_init(s3, 0);
+    ego_vec_init(s4, 0);
 
     {
-        ObjA180 *a2 = EE_GET(ObjA180 *, a0->obj);
+        EgoCamMat *a2 = EE_GET(EgoCamMat *, a0->cam);
         p = EE_GET(EgoNode *, a0->parent);
-        a0->p0C = EE_PUT(a2->x180);
-        a0->p10 = EE_PUT(a2->x1E0);
-        a0->p14 = EE_PUT(a2->x1B0);
-        a2->node.mark = 0xFF;
-        a2->node.last = EE_PUT(&a2->node);
-        a2->node.first = EE_PUT(&a2->node);
-        a2->node.parent = EE_PUT(p);
-        a2->node.b1B = 0;
-        if (p != 0) {
-            a2->node.next = EE_PUT(p);
-            a2->node.prev = p->last;
-            if (EE_GET(struct EgoNode *, p->last) == p) {
-                p->first = EE_PUT(&a2->node);
-            } else {
-                EE_GET(struct EgoNode *, p->last)->next = EE_PUT(&a2->node);
-            }
-            p->last = EE_PUT(&a2->node);
-            p->count++;
-        }
+        a0->position = EE_PUT(&a2->position);
+        a0->rotation = EE_PUT(&a2->rotation);
+        a0->scale = EE_PUT(&a2->scale);
+        EgoLinkChild(&a2->base.node, p);
 
         {
-            void *p0C = EE_GET(void *, a0->p0C);
-            EePtr *mp = m;
-            void *p10 = EE_GET(void *, a0->p10);
-            void *p08;
-            void *p14;
-            a2->p140 = EE_PUT(p0C);
-            p08 = EE_GET(void *, a0->p08);
-            p14 = EE_GET(void *, a0->p14);
-            a2->b14C = 0;
-            a2->p144 = EE_PUT(p14);
-            a2->p12C = EE_PUT(p08);
-            a2->p148 = EE_PUT(p10);
-            m[0] = EE_PUT(s0);
-            m[1] = EE_PUT(s2);
-            EgoNode_append_child(mp);
+            EgoVec *position = EE_GET(EgoVec *, a0->position);
+            EgoIVec *rotation = EE_GET(EgoIVec *, a0->rotation);
+            EgoStdMat *parentMat;
+            EgoVec *scale;
+            a2->base.n0 = EE_PUT(position);
+            parentMat = EE_GET(EgoStdMat *, a0->parentMat);
+            scale = EE_GET(EgoVec *, a0->scale);
+            a2->base.order = 0;
+            a2->base.n2 = EE_PUT(scale);
+            a2->base.parent = EE_PUT(parentMat);
+            a2->base.n1 = EE_PUT(rotation);
+            ego_node_append_child(s0, s2);
         }
     }
 
-    m[0] = EE_PUT(s0);
-    m[1] = EE_PUT(s3);
-    EgoNode_append_child(m);
+    ego_node_append_child(s0, s3);
+    ego_node_append_child(s0, s4);
 
-    m[0] = EE_PUT(s0);
-    m[1] = EE_PUT(s4);
-    EgoNode_append_child(m);
+    (vu0m_unit_w(&s0->rotation.v), vu0m_unit_w(&s0->position.v), vu0m_fill(&s0->scale.v, 1.0f));
 
-    (vu0m_unit_w(s0->x200), vu0m_unit_w(s0->x1A0), vu0m_fill(s0->x1D0, 1.0f));
-
-    s0->b17C = 0;
+    s0->flags = 0;
     {
-        s32 w1C = a0->w1C;
-        s32 w18 = a0->w18;
-        s0->w160 = w1C;
-        s0->w168 = w18;
+        EgoStdMat *target = EE_GET(EgoStdMat *, a0->target);
+        EgoVec *targetOffset = EE_GET(EgoVec *, a0->targetOffset);
+        s0->target = EE_PUT(target);
+        s0->targetOffset = EE_PUT(targetOffset);
     }
     {
-        s32 w24 = a0->w24;
-        s32 w20 = a0->w20;
-        s0->w164 = w24;
-        s0->w16C = w20;
+        EgoStdMat *eye = EE_GET(EgoStdMat *, a0->eye);
+        EgoVec *eyeOffset = EE_GET(EgoVec *, a0->eyeOffset);
+        s0->eye = EE_PUT(eye);
+        s0->eyeOffset = EE_PUT(eyeOffset);
     }
     MsBattleSpecialCameraPause(1);
-    s0->w174 = MsCameraGetID(0);
+    s0->id = MsCameraGetID(0);
 
-    EE_GET(ObjA180 *, a0->obj)->node.klass = EE_PUT(&D_01B057B0);
+    EE_GET(EgoCamMat *, a0->cam)->base.node.klass = EE_PUT(&g_ego_cam_mat_class);
 }

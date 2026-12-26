@@ -1,4 +1,8 @@
 /* tu_036 0x11f8d0-0x11fc58: low; ~Sg (config/tu_map.tsv) */
+/* Control of the screen captures in debug mode. A capture is requested by a pad button in sg_1194E0.c, or by the
+ * debug script functions c004 and c005; the latter captures every frame. Sg_Capture, called at the end of each frame
+ * by the main loop, builds the file name from user name, capture number and time and lets sg_11EE40.c write the
+ * picture. The debug display can be hidden for it. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -11,7 +15,7 @@ s32 Sg_CaptureGetGuiHide(void)
 {
     s32 r = 0;
 
-    if (D_00307FE0 != 0) {
+    if (g_SgCaptureFramesLeft != 0) {
         r = g_SgCaptureGuiHide != 0;
     }
     return r;
@@ -19,7 +23,7 @@ s32 Sg_CaptureGetGuiHide(void)
 
 void Sg_CaptureEnable(void)
 {
-    D_00307FE0 = 1;
+    g_SgCaptureFramesLeft = 1;
     g_SgCaptureGuiHide = 1 - (g_SgCaptureGui & 1);
     g_SgCaptureDelay = 3;
     g_SgCaptureId = 0;
@@ -35,7 +39,7 @@ void Sg_CaptureEnable_Kari(int a, int b)
 {
     if (b != 0) {
         g_SgCaptureId = a;
-        D_00307FE0 = b;
+        g_SgCaptureFramesLeft = b;
         g_SgCaptureGuiHide = 1;
         g_SgCaptureDelay = 3;
         g_SgCaptureContinuous = 0;
@@ -51,7 +55,7 @@ void Sg_CaptureEnable_Kari(int a, int b)
 void Sg_CaptureEnable_KariOn(int v)
 {
     g_SgCaptureId = v;
-    D_00307FE0 = 1;
+    g_SgCaptureFramesLeft = 1;
     g_SgCaptureGuiHide = 1;
     g_SgCaptureContinuous = 1;
     g_SgCaptureCounter = 0;
@@ -64,7 +68,7 @@ void Sg_CaptureEnable_KariOn(int v)
 
 void Sg_CaptureEnable_KariOff(void)
 {
-    D_00307FE0 = 0;
+    g_SgCaptureFramesLeft = 0;
 }
 
 extern s32 g_SgCaptureNeedMkdir;
@@ -75,20 +79,20 @@ extern char g_SgCapturePathFmt[];
 s32 Sg_Capture(void) {
     char buf[0x200];
 
-    if (D_00307FE0 == 0) {
+    if (g_SgCaptureFramesLeft == 0) {
         return 0;
     }
     if (Sg_GetUserName() != 0) {
         if (g_SgCaptureNeedMkdir != 0) {
-            func_002F0008(buf, g_SgCaptureMkdirCmdFmt, Sg_GetUserName());
+            sprintf(buf, g_SgCaptureMkdirCmdFmt, Sg_GetUserName());
             func_202CF08(buf, buf);
-            func_002F0008(buf, g_SgCaptureChmodCmdFmt, Sg_GetUserName());
+            sprintf(buf, g_SgCaptureChmodCmdFmt, Sg_GetUserName());
             func_202CF08(buf, buf);
             g_SgCaptureNeedMkdir = 0;
         }
-        func_002F0008(buf, g_SgCaptureUserPathFmt, Sg_GetUserName(), g_SgCaptureId, g_SgCaptureTimestamp[0], g_SgCaptureTimestamp[1], g_SgCaptureTimestamp[2], g_SgCaptureTimestamp[3], (s32) g_SgCaptureTimestamp[4], g_SgCaptureCounter);
+        sprintf(buf, g_SgCaptureUserPathFmt, Sg_GetUserName(), g_SgCaptureId, g_SgCaptureTimestamp[0], g_SgCaptureTimestamp[1], g_SgCaptureTimestamp[2], g_SgCaptureTimestamp[3], (s32) g_SgCaptureTimestamp[4], g_SgCaptureCounter);
     } else {
-        func_002F0008(buf, g_SgCapturePathFmt, g_SgCaptureId, (s32) g_SgCaptureTimestamp[0], g_SgCaptureTimestamp[1], g_SgCaptureTimestamp[2], g_SgCaptureTimestamp[3], g_SgCaptureTimestamp[4], g_SgCaptureCounter);
+        sprintf(buf, g_SgCapturePathFmt, g_SgCaptureId, (s32) g_SgCaptureTimestamp[0], g_SgCaptureTimestamp[1], g_SgCaptureTimestamp[2], g_SgCaptureTimestamp[3], g_SgCaptureTimestamp[4], g_SgCaptureCounter);
     }
     if (g_SgCaptureContinuous != 0) {
         Sg_CaptureToFile(buf);
@@ -96,7 +100,7 @@ s32 Sg_Capture(void) {
     } else if (g_SgCaptureDelay == 0) {
         Sg_CaptureToFile(buf);
         g_SgCaptureCounter += 1;
-        D_00307FE0 -= 1;
+        g_SgCaptureFramesLeft -= 1;
     } else {
         g_SgCaptureDelay -= 1;
     }

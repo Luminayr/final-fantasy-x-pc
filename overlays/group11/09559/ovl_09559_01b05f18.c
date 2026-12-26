@@ -1,28 +1,29 @@
-/* Overlay 09559: rank 39 pool80 animation & physics callbacks (0x01B05F18..0x01B06034). */
+/* Effect 09559 (Delta Attack): one frame of a sprite, its animation and its motion. It ends with the last picture of
+ * the animation or when it has become too small to be seen. */
 #include "scene_objects.h"
 
-void scene_sprite_step_anim(SceneSlot80 *p, ShapeFrame *a1) {
-    p->timer += 0x200;
-    if (p->timer >= a1->duration) {
-        p->timer -= a1->duration;
-        p->frame++;
-        if (p->frame >= p->animation->packetCount) {
-            p->animation = 0;
+void scene_sprite_step_anim(SceneSlot80 *sprite, ShapeFrame *shapeFrame) {
+    sprite->timer += 0x200;
+    if (sprite->timer >= shapeFrame->duration) {
+        sprite->timer -= shapeFrame->duration;
+        sprite->frame++;
+        if (sprite->frame >= sprite->animation->packetCount) {
+            sprite->animation = 0;
         }
     }
 }
 
-void scene_sprite_step_motion(SceneSlot80 *p) {
-    p->scale += p->scaleVel;
-    if (p->scale < 0.002) {
-        p->animation = 0;
+void scene_sprite_step_motion(SceneSlot80 *sprite) {
+    sprite->scale += sprite->scaleVel;
+    if (sprite->scale < 0.002) {
+        sprite->animation = 0;
     } else {
-        p->scaleVel += p->scaleAcc;
-        p->pos[0] += p->vel[0];
-        p->pos[1] += p->vel[1];
-        p->pos[2] += p->vel[2];
-        p->vel[0] += p->acc[0];
-        p->vel[1] += p->acc[1];
-        p->vel[2] += p->acc[2];
+        sprite->scaleVel += sprite->scaleAcc;
+        sprite->pos[0] += sprite->vel[0];
+        sprite->pos[1] += sprite->vel[1];
+        sprite->pos[2] += sprite->vel[2];
+        sprite->vel[0] += sprite->acc[0];
+        sprite->vel[1] += sprite->acc[1];
+        sprite->vel[2] += sprite->acc[2];
     }
 }

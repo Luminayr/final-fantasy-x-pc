@@ -61,6 +61,12 @@ typedef struct {
     float v[4];
 } __attribute__((aligned(16))) Vec4A16;
 
+static __inline__ float *apply_matrix_inplace(float *v, float (*mtx)[4])
+{
+    sceVu0ApplyMatrix(v, mtx, v);
+    return v;
+}
+
 void OVL_9190_FUNC(UpdateCtx *ctx)
 {
     float mat[4][4];
@@ -104,12 +110,7 @@ void OVL_9190_FUNC(UpdateCtx *ctx)
 
 #define OVL_9190_DO_ROT() \
         OVL_9190_ROT_FN(mat, n->p48->f20); \
-        { \
-            u8 *mptr = (u8 *)mat; \
- \
-            EE_ONLY(sceVu0ApplyMatrix(mptr + 0x40, mptr, mptr + 0x40);) \
-            HOST_ONLY(sceVu0ApplyMatrix(dir.v, mptr, dir.v);) /* mat and dir follow each other on the stack */ \
-        }
+        apply_matrix_inplace(dir.v, mat);
 
 #ifndef OVL_9190_ROT_AFTER_HELPER
         OVL_9190_DO_ROT();

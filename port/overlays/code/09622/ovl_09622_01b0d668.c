@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -113,7 +113,10 @@ typedef struct EgoIter {
 typedef struct ParticlePath {
     u8 pad00[0x18];
     float lastSample;
-    u8 pad1C[0x24];
+    u8 pad1C[0x1A];
+    u8 lastIndex;
+    u8 pad37[7];
+    u16 flags;
     float samples[0][12];
 } ParticlePath;
 
@@ -129,26 +132,26 @@ typedef struct {
     int atEnd;
 } ParticlePositionQuery;
 
-void EgoThCst_sample_pos(ParticlePositionQuery *args)
+void EgoThCst_sample_pos(ParticlePositionQuery *arg)
 {
-    EE_ARGUMENT(args);
-    ParticleNode *obj = EE_GET(ParticleNode *, args->particle);
-    int idx = (int)(args->sampleTime / EE_GET(struct ParticlePathTiming *, obj->p40)->samplePeriod);
-    ParticlePath *path = EE_GET(struct ParticlePath *, obj->pathState.path);
+    EE_ARGUMENT(arg);
+    ParticleNode *particle = EE_GET(ParticleNode *, arg->particle);
+    int index = (int)(arg->sampleTime / EE_GET(struct ParticlePathTiming *, particle->p40)->samplePeriod);
+    ParticlePath *path = EE_GET(struct ParticlePath *, particle->pathState.path);
 
     if (path != 0) {
-        int maxIdx = (int)path->lastSample;
-        float *src;
+        int last = (int)path->lastSample;
+        float *sample;
 
-        if (idx >= maxIdx) {
-            args->atEnd = 1;
-            src = path->samples[maxIdx];
+        if (index >= last) {
+            arg->atEnd = 1;
+            sample = path->samples[last];
         } else {
-            args->atEnd = 0;
-            src = path->samples[idx];
+            arg->atEnd = 0;
+            sample = path->samples[index];
         }
-        EE_GET(float *, args->position)[0] = src[0];
-        EE_GET(float *, args->position)[1] = src[1];
-        EE_GET(float *, args->position)[2] = src[2];
+        EE_GET(float *, arg->position)[0] = sample[0];
+        EE_GET(float *, arg->position)[1] = sample[1];
+        EE_GET(float *, arg->position)[2] = sample[2];
     }
 }

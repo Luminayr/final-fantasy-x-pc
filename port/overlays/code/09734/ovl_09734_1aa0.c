@@ -9,36 +9,36 @@ void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
 extern void sceVu0CopyVector(void *, void *);
 
-extern float D_01B00798;
+extern float g_reaper_scale;
 
-extern EePtr D_01B007FC;
+extern EePtr g_particle_cfg;
 
-extern HeapMgr D_01B00800;
+extern HeapMgr g_particle_heap_mgr;
 
-extern u8 D_01B009C0[];
+extern float g_reaper_pos[];
 
-int candle_portal_part2_init(Slot80 *a0)
+int candle_portal_part2_init(Slot80 *slot)
 {
-    EE_ARGUMENT(a0);
-    HeapCfg *cfg = EE_GET(HeapCfg *, D_01B007FC);
+    EE_ARGUMENT(slot);
+    HeapCfg *cfg = EE_GET(HeapCfg *, g_particle_cfg);
     u32 *parts;
-    float s;
+    float scale;
 
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B00800);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
     parts = ((u32 *)ffxHostAddress((unsigned int)(cfg->parts)));
-    _pppStartPart(a0, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[2]))), 1);
-    sceVu0CopyVector(&a0->pose.position.x, D_01B009C0);
+    _pppStartPart(slot, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[2]))), 1);
+    sceVu0CopyVector(&slot->pose.position.x, g_reaper_pos);
     {
-        float y = a0->pose.position.y + 1.0f;
-        float f = D_01B00798;
-        a0->pose.angles[0] = 0;
-        a0->pose.angles[1] = 0;
-        a0->pose.angles[2] = 0;
-        a0->pose.position.y = y;
-        a0->pose.angles[3] = 1;
-        s = (float)((double)f * 0.057);
+        float y = slot->pose.position.y + 1.0f;
+        float reaperScale = g_reaper_scale;
+        slot->pose.angles[0] = 0;
+        slot->pose.angles[1] = 0;
+        slot->pose.angles[2] = 0;
+        slot->pose.position.y = y;
+        slot->pose.angles[3] = 1;
+        scale = (float)((double)reaperScale * 0.057);
     }
-    a0->pose.scale[3] = 1.0f;
-    a0->pose.scale[2] = a0->pose.scale[1] = a0->pose.scale[0] = s;
+    slot->pose.scale[3] = 1.0f;
+    slot->pose.scale[2] = slot->pose.scale[1] = slot->pose.scale[0] = scale;
     return 1;
 }

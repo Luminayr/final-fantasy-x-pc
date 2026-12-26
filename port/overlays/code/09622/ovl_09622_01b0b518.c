@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -61,6 +61,54 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoChr {
+    EePtr klass;
+    u8 pad04[0x1C];
+    P5Vec pos20;
+    P5Vec pos30;
+    float scale[3];
+    u8 pad4C[4];
+    EePtr org;
+    int id;
+    s32 chr;
+    int i5C;
+    u32 motion;
+    int i64;
+    u32 gravity;
+    int i6C;
+    int i70;
+    float f74;
+    float f78;
+    float f7C;
+    float f80;
+    float f84;
+    float f88;
+    float f8C;
+    float f90;
+    u16 flags;
+    u16 h96;
+    u16 h98;
+    u8 pad9A[6];
+} EgoChr;
+
 typedef struct EgoNode {
     EePtr klass;
     EePtr next;
@@ -109,13 +157,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -123,12 +168,67 @@ typedef struct EgoStdMat {
     u8 order;
 } EgoStdMat;
 
-typedef struct {
-    u8 pad00[0x54];
-    s32 animation;
-    s32 word58;
-    u8 pad5C[0x44];
-} EgoPairActor;
+typedef struct EgoNdPart {
+    EgoNode node;
+    EgoFloat4 scale;
+    EgoFloat4 startColor;
+    EgoFloat4 targetColor;
+    EePtr transform;
+    EePtr heap;
+    u8 pad58[0x08];
+    Slot80 particle;
+    EePtr partCallbacks;
+    s16 remaining;
+    s16 duration;
+    u32 flags;
+    int delay;
+    u8 padF0[4];
+    EePtr context;
+} EgoNdPart;
+
+extern void EgoListItm_unlink(void *);
+
+static __inline__ void ego_task_unlink(EgoTask *task)
+{
+    EePtr arg = EE_PUT(task);
+    EgoListItm_unlink(&arg);
+}
+
+typedef struct EgoBoneMat {
+    EgoStdMat base;
+    s32 chr;
+    int bone;
+} EgoBoneMat;
+
+extern void EgoNode_detach(void *);
+
+extern void EgoNode_free(void *);
+
+static __inline__ void ego_node_detach(EgoNode *node)
+{
+    EePtr arg = EE_PUT(node);
+    EgoNode_detach(&arg);
+}
+
+static __inline__ void ego_node_free(EgoNode *node)
+{
+    EePtr arg = EE_PUT(node);
+    EgoNode_free(&arg);
+}
+
+typedef struct EgoThTgt {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 pos;
+    float homingRadius;
+    float homingGain;
+    float arrivalRadius;
+    EePtr nextPath;
+    EePtr position;
+    EePtr link;
+} EgoThTgt;
+
+typedef EgoChr EgoPairActor;
 
 typedef struct {
     u8 col[8];
@@ -144,7 +244,8 @@ typedef struct {
 } PairOrigin;
 
 typedef struct {
-    u8 pad00[0x34];
+    EgoNode node;
+    u8 pad1C[0x18];
     u8 flags34;
     u8 pad35[0x1F];
     u8 flags54;
@@ -152,7 +253,7 @@ typedef struct {
 } PairEmitter;
 
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;
     float fade;
     int timer, count, side;
@@ -161,115 +262,104 @@ typedef struct {
     PairOrigin origin[2];
     EgoVec scale[2];
     EgoIVec rotation[2];
-    EgoStdMat root;
-    s32 word2F0, mode;
-    u8 pad2F8[8];
+    EgoBoneMat root;
     EgoStdMat transform[2];
-    u8 effect[2][0x100];
+    EgoNdPart effect[2];
     PairEmitter emitter[2];
-    PairOrigin shared;
+    EgoThTgt shared;
     u8 buffer0[0x18B0];
     u8 buffer1[0x2430];
 } PairedEffect;
 
-typedef struct {
-    EePtr task;
-    EePtr work;
-} PairedEffectTask;
+extern PairPalette g_beam_path_cfgs[];
 
-extern PairPalette D_01B004F0[];
+void power_wave_dual_beam_task(EgoTaskCall *);
 
-void power_wave_dual_beam_task(PairedEffectTask *);
+enum { POWER_WAVE_FINISHED = 20000 };
 
-void func_01B0D7B8(void *);
+enum PowerWaveBeamStep {
+    POWER_WAVE_BEAM_RAMP = 0,
+    POWER_WAVE_BEAM_RAMPS = 1,
+    POWER_WAVE_BEAM_HOLD = 10,
+    POWER_WAVE_BEAM_HOLDS = 11,
+    POWER_WAVE_BEAM_WAIT_FADE = 40,
+    POWER_WAVE_BEAM_START_FADE = 41,
+    POWER_WAVE_BEAM_FADES = 42,
+    POWER_WAVE_BEAM_END = 20
+};
 
-void EgoNode_detach(void *);
-
-void EgoListItm_unlink(void *);
-
-void power_wave_dual_beam_task(PairedEffectTask *arg)
+void power_wave_dual_beam_task(EgoTaskCall *call)
 {
-    EE_ARGUMENT(arg);
-    PairedEffect *w = EE_GET(PairedEffect *, arg->work);
+    EE_ARGUMENT(call);
+    PairedEffect *beam = EE_GET(void *, call->context);
 
     for (;;) {
-        switch (w->state) {
-        case 0:
-            w->timer = 5;
-            w->state++;
-        case 1:
-            if (w->timer <= 0) {
-                PairPalette *d = &D_01B004F0[w->side];
-                d->f24 += 0.05f;
-                if (d->f24 >= 0.7f) {
-                    w->state = 10;
+        switch (beam->state) {
+        case POWER_WAVE_BEAM_RAMP:
+            beam->timer = 5;
+            beam->state++;
+        case POWER_WAVE_BEAM_RAMPS:
+            if (beam->timer <= 0) {
+                PairPalette *palette = &g_beam_path_cfgs[beam->side];
+                palette->f24 += 0.05f;
+                if (palette->f24 >= 0.7f) {
+                    beam->state = POWER_WAVE_BEAM_HOLD;
                     continue;
                 }
             }
             break;
-        case 10:
-            w->timer = 30;
-            w->count = 1;
-            w->state++;
-        case 11:
-            if (w->timer <= 0) {
-                if (w->count == 0) {
-                    w->state = 40;
+        case POWER_WAVE_BEAM_HOLD:
+            beam->timer = 30;
+            beam->count = 1;
+            beam->state++;
+        case POWER_WAVE_BEAM_HOLDS:
+            if (beam->timer <= 0) {
+                if (beam->count == 0) {
+                    beam->state = POWER_WAVE_BEAM_WAIT_FADE;
                     continue;
                 }
-                w->count--;
-                w->timer = 15;
+                beam->count--;
+                beam->timer = 15;
             }
             break;
-        case 40:
-            w->timer = 14;
-            w->state++;
+        case POWER_WAVE_BEAM_WAIT_FADE:
+            beam->timer = 14;
+            beam->state++;
             break;
-        case 41:
-            if (w->timer <= 0) {
-                w->fade = 1.0f;
-                w->state++;
+        case POWER_WAVE_BEAM_START_FADE:
+            if (beam->timer <= 0) {
+                beam->fade = 1.0f;
+                beam->state++;
                 continue;
             }
             break;
-        case 42:
-            w->fade -= 0.05f;
-            if (w->fade <= 0.0f) {
-                EePtr m0[1];
-                EePtr m1[1];
-                EePtr m2[1];
-                EePtr m3[1];
-                m0[0] = EE_PUT(&w->emitter[0]);
-                EgoNode_detach(m0);
-                m1[0] = EE_PUT(&w->emitter[0]);
-                func_01B0D7B8(m1);
-                m2[0] = EE_PUT(&w->emitter[1]);
-                EgoNode_detach(m2);
-                m3[0] = EE_PUT(&w->emitter[1]);
-                func_01B0D7B8(m3);
-                w->state = 20;
+        case POWER_WAVE_BEAM_FADES:
+
+            beam->fade -= 0.05f;
+            if (beam->fade <= 0.0f) {
+                ego_node_detach(&beam->emitter[0].node);
+                ego_node_free(&beam->emitter[0].node);
+                ego_node_detach(&beam->emitter[1].node);
+                ego_node_free(&beam->emitter[1].node);
+                beam->state = POWER_WAVE_BEAM_END;
                 continue;
             } else {
-                D_01B004F0[w->side].col[0] = (u8)((float)D_01B004F0[w->side].col[0] * w->fade);
-                D_01B004F0[w->side].col[1] = (u8)((float)D_01B004F0[w->side].col[1] * w->fade);
-                D_01B004F0[w->side].col[2] = (u8)((float)D_01B004F0[w->side].col[2] * w->fade);
-                D_01B004F0[w->side].col[3] = (u8)((float)D_01B004F0[w->side].col[3] * w->fade);
-                D_01B004F0[w->side].col[4] = (u8)((float)D_01B004F0[w->side].col[4] * w->fade);
-                D_01B004F0[w->side].col[5] = (u8)((float)D_01B004F0[w->side].col[5] * w->fade);
-                D_01B004F0[w->side].col[6] = (u8)((float)D_01B004F0[w->side].col[6] * w->fade);
-                D_01B004F0[w->side].col[7] = (u8)((float)D_01B004F0[w->side].col[7] * w->fade);
+                g_beam_path_cfgs[beam->side].col[0] = (u8)((float)g_beam_path_cfgs[beam->side].col[0] * beam->fade);
+                g_beam_path_cfgs[beam->side].col[1] = (u8)((float)g_beam_path_cfgs[beam->side].col[1] * beam->fade);
+                g_beam_path_cfgs[beam->side].col[2] = (u8)((float)g_beam_path_cfgs[beam->side].col[2] * beam->fade);
+                g_beam_path_cfgs[beam->side].col[3] = (u8)((float)g_beam_path_cfgs[beam->side].col[3] * beam->fade);
+                g_beam_path_cfgs[beam->side].col[4] = (u8)((float)g_beam_path_cfgs[beam->side].col[4] * beam->fade);
+                g_beam_path_cfgs[beam->side].col[5] = (u8)((float)g_beam_path_cfgs[beam->side].col[5] * beam->fade);
+                g_beam_path_cfgs[beam->side].col[6] = (u8)((float)g_beam_path_cfgs[beam->side].col[6] * beam->fade);
+                g_beam_path_cfgs[beam->side].col[7] = (u8)((float)g_beam_path_cfgs[beam->side].col[7] * beam->fade);
             }
             break;
-        case 20:
-            {
-                EePtr m4[1];
-                m4[0] = arg->task;
-                EgoListItm_unlink(m4);
-                w->state = 20000;
-            }
+        case POWER_WAVE_BEAM_END:
+            ego_task_unlink(EE_GET(struct EgoTask *, call->task));
+            beam->state = POWER_WAVE_FINISHED;
             break;
         }
-        w->timer--;
+        beam->timer--;
         break;
     }
 }

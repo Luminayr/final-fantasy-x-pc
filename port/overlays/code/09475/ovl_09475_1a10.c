@@ -44,21 +44,18 @@ typedef Vec Matrix[4];
 
 s32 kozuka_project_target_bounds(MdcHdr *, Matrix, Vec *, float *, float *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void vu0_project_points_keep_w(float *, float *, float *, int);
 
-static __inline__ void extendBounds(float *low, float *high, Vec *projected, u16 index)
+static __inline__ void extendBounds(float *low, float *high, float *point)
 {
-
-    float *v = EE_GET(float *, (index * sizeof(Vec) + (u32)EE_PUT(projected)));
-
-    if (low[0] > v[0]) low[0] = v[0];
-    if (low[1] > v[1]) low[1] = v[1];
-    if (low[2] > v[2]) low[2] = v[2];
-    if (high[0] < v[0]) high[0] = v[0];
-    if (high[1] < v[1]) high[1] = v[1];
-    if (high[2] < v[2]) high[2] = v[2];
+    if (low[0] > point[0]) low[0] = point[0];
+    if (low[1] > point[1]) low[1] = point[1];
+    if (low[2] > point[2]) low[2] = point[2];
+    if (high[0] < point[0]) high[0] = point[0];
+    if (high[1] < point[1]) high[1] = point[1];
+    if (high[2] < point[2]) high[2] = point[2];
 }
 
 s32 kozuka_project_target_bounds(MdcHdr *model, Matrix transform, Vec *projected, float *low, float *high)
@@ -67,7 +64,15 @@ s32 kozuka_project_target_bounds(MdcHdr *model, Matrix transform, Vec *projected
     float mat[16];
     s32 total;
     s32 i;
-    MdcModelEntry *entry;
+    Submesh *sub;
+    float *local;
+    Group *prim;
+    Vec *verts;
+    s32 points;
+    s32 rem;
+    s32 kind;
+    Triangle *tri;
+    s32 j;
 
     low[0] = 20000.0f;
     low[1] = 20000.0f;
@@ -77,41 +82,37 @@ s32 kozuka_project_target_bounds(MdcHdr *model, Matrix transform, Vec *projected
     high[2] = -20000.0f;
 
     total = 0;
-    entry = model->entries;
-    for (i = 0; i < model->count; i++) {
-        Submesh *sub = meshPart(entry);
-        Group *prim = meshGroups(sub);
-        Vec *verts = meshVertices(sub);
-        s32 rem;
+    {
 
-        sceVu0MulMatrix(mat, transform, EE_GET(void *, entry->mat));
-        vu0_project_points_keep_w(mat, *verts, *projected, sub->points);
+        MdcModelEntry *entry = model->entries;
 
-        rem = sub->faces;
-        total += rem;
-        while (rem > 0) {
-            Triangle *tri = (Triangle *)(prim + 1);
-            if (prim->kind == 0x10) {
-                s32 n = prim->count;
-                s32 j;
-                for (j = 0; j < n; j++, tri++) {
-                    extendBounds(low, high, projected, tri->vertex[0]);
-                    extendBounds(low, high, projected, tri->vertex[1]);
-                    extendBounds(low, high, projected, tri->vertex[2]);
+        for (i = 0; i < model->count; i++) {
+            sub = meshPart(entry);
+            prim = meshGroups(sub);
+            verts = meshVertices(sub);
+
+            local = EE_GET(void *, entry->mat);
+            sceVu0MulMatrix(mat, transform, local);
+            vu0_project_points_keep_w(mat, *verts, *projected, sub->points);
+
+            rem = sub->faces;
+            total += rem;
+            while (rem > 0) {
+                tri = (Triangle *)(prim + 1);
+                kind = prim->kind;
+                if (kind == 0x10) {
+                    for (j = 0; j < prim->count; j++, tri++) {
+                        extendBounds(low, high, projected[tri->vertex[0]]);
+                        extendBounds(low, high, projected[tri->vertex[1]]);
+                        extendBounds(low, high, projected[tri->vertex[2]]);
+                    }
                 }
+                rem -= prim->count;
+                prim = (Group *)tri;
             }
-            rem -= prim->count;
-            prim = (Group *)tri;
-        }
-        {
-
-            MdcModelEntry *next = entry + 1;
-            s32 bytes;
-
-            entry = next;
-            bytes = sub->points * (s32)sizeof(Vec);
-
-            projected = (Vec *)((u8 *)projected + bytes);
+            entry++;
+            points = sub->points;
+            projected += points;
         }
     }
 

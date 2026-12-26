@@ -1,69 +1,38 @@
 #include "common.h"
-
-#include "ovl_msg_types.h"
+#include "scene.h"
 #include "externs.h"
-extern void seed_burst_seed_task(void *);
-extern void sceVu0CopyVector(void *, void *);
-extern void func_01B06EB0(void *);
 
+extern void seed_burst_seed_task(EgoTaskCall *);
+extern void EgoVecThrow_init(void *);
 
-typedef struct {
-    void *a;
-    void *b;
-    void *c;
-    float d;
-    float e;
-    s32 f;
-} Args6F;
+static __inline__ void ego_vec_throw_init(void *obj, EgoVec *pos, void *target, float speed, float accel, s32 flags)
+{
+    struct { void *obj; EgoVec *pos; void *target; float speed; float accel; s32 flags; } m;
+    m.obj = obj;
+    m.pos = pos;
+    m.target = target;
+    m.speed = speed;
+    m.accel = accel;
+    m.flags = flags;
+    EgoVecThrow_init(&m);
+}
 
-void seed_burst_seed_start(u8 *a0, void *a1, void *a2, s32 a3) {
-    union {
-        Args6F p;
-        struct {
-            u8 pad[0x10];
-            Args6 q;
-        } u;
-    } arg;
-    u8 *s2 = a0 + 0x50;
+void seed_burst_seed_start(SeedBurstSeed *seed, void *startPos, void *targetPos, s32 isFinal)
+{
+    EgoVec *pos = &seed->pos;
 
-    arg.p.a = a0;
-    arg.p.b = (void *)seed_burst_seed_task;
-    arg.p.c = a0;
-    EgoTask_init(&arg.p);
+    ego_task_init(&seed->task, seed_burst_seed_task, seed);
+    ego_task_push_back(&g_task_tag, &seed->task);
 
-    arg.p.a = D_01B008B0;
-    arg.p.b = a0;
-    EgoTaskTag_push_back(&arg.p);
+    seed->state = 0;
+    seed->elapsed = 0.0f;
+    sceVu0CopyVector(&seed->targetPos, targetPos);
 
-    *(s16 *)(a0 + 0x1C) = 0;
-    *(float *)(a0 + 0x18) = 0.0f;
-    sceVu0CopyVector(a0 + 0x210, a2);
+    ego_vec_init(pos, &g_scene_root);
+    sceVu0CopyVector(&pos->v, startPos);
 
-    arg.p.a = s2;
-    arg.p.b = D_01B008C8;
-    func_01B05C60(&arg.p);
+    ego_std_mat_init(&seed->mat, &g_scene_root, &g_root_mat, pos, &g_seed_rot, &g_seed_scale);
+    ego_vec_throw_init(seed->throwNode, pos, targetPos, 15.0f, 0.05f, 0);
 
-    sceVu0CopyVector(a0 + 0x70, a1);
-
-    {
-        void *t = a0 + 0x80;
-        Args6 *q = &arg.u.q;
-        arg.u.q.a = a0 + 0x80;
-        arg.u.q.d = s2;
-        q->b = D_01B008C8;
-        q->c = D_01B006A0;
-        q->e = D_01B00D80;
-        q->f = D_01B00D50;
-        func_01B08CB0(q);
-    }
-
-    arg.p.a = a0 + 0x1D0;
-    arg.p.b = s2;
-    arg.p.c = a2;
-    arg.p.d = 15.0f;
-    arg.p.e = 0.05f;
-    arg.p.f = 0;
-    func_01B06EB0(&arg.p);
-
-    *(s16 *)(a0 + 0x1E) = a3;
+    seed->isFinal = isFinal;
 }

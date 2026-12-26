@@ -2,8 +2,8 @@
 #include "p6_character_group.h"
 #include "ovl_resident.h"
 
-extern EgoClass D_01B025B0; /* EgoTgts */
-extern void func_01B04870(EgoChrSlotArg *);
+extern EgoClass g_ego_tgts_class; /* EgoTgts */
+extern void EgoChr_init(EgoChrSlotArg *);
 
 void EgoTgts_init(EgoTgtsInit *arg)
 {
@@ -12,7 +12,7 @@ void EgoTgts_init(EgoTgtsInit *arg)
     EgoNode *parent = arg->parent;
     int i;
 
-    group->node.klass = &D_01B025B0;
+    group->node.klass = &g_ego_tgts_class;
     group->node.mark = 255;
     group->node.first = group->node.last = &group->node;
     group->node.parent = parent;
@@ -28,9 +28,8 @@ void EgoTgts_init(EgoTgtsInit *arg)
         parent->last = &group->node;
         parent->count++;
     }
-
-    *(void * volatile *)&group->context = arg->context;
-    group->sourceId = *(volatile int *)&arg->sourceId;
+    group->context = arg->context;
+    group->sourceId = arg->sourceId;
     group->flags = arg->flags;
 
     if (group->flags & 1) {
@@ -44,6 +43,6 @@ void EgoTgts_init(EgoTgtsInit *arg)
         msg.parent = arg->parent;
         msg.id = id;
         msg.flags = 0;
-        func_01B04870(&msg);
+        EgoChr_init(&msg);
     }
 }

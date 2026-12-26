@@ -1,45 +1,29 @@
-#include "particle_runtime.h"
+/* Event scene 09415 (Sahagin dive): sets up one of three splashes at its fixed place. The place in the array decides
+ * which one it is; the third is a little larger. */
+#include "looping_particle.h"
+#include "p8_api.h"
+#include "externs.h"
 
-extern int D_01B00594;
-extern HeapCfg *D_01B005B0;
-extern HeapMgr D_01B005B8;
-extern Slot80 D_01B008F0[];
-extern char D_01B02928[];
+extern int g_effect_frame;
+extern Slot80 g_landsplash_parts[];
+extern char g_msg_landsplash_init[];
 
-extern int func_01B01CA8(char *, ...);
-
-int sahagin_dive_landsplash_init(Slot80 *p)
+int sahagin_dive_landsplash_init(Slot80 *part)
 {
-    int idx = p - D_01B008F0;
+    int index = part - g_landsplash_parts;
 
-    func_01B01CA8(D_01B02928, D_01B00594);
-    g_PppCurrentHeapMgr = &D_01B005B8;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B005B0->parts, 0), 1);
-    if (idx == 0) {
-        p->pose.position.x = -102.213264f;
-        p->pose.position.y = -120.44088f;
-        p->pose.position.z = -0.441482991f;
-        p->pose.position.w = 1.0f;
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.075000003f;
-        p->pose.scale[3] = 1.0f;
-    } else if (idx == 1) {
-        p->pose.position.x = 27.7867432f;
-        p->pose.position.y = -120.440872f;
-        p->pose.position.z = -128.441483f;
-        p->pose.position.w = 1.0f;
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.075000003f;
-        p->pose.scale[3] = 1.0f;
-    } else if (idx == 2) {
-        p->pose.position.x = -30.3216324f;
-        p->pose.position.y = -120.844788f;
-        p->pose.position.z = 61.5400848f;
-        p->pose.position.w = 1.0f;
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.0979989991f;
-        p->pose.scale[3] = 1.0f;
+    effect_debug_log(g_msg_landsplash_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, SAHAGIN_DIVE_PARTICLE_SPLASH);
+    if (index == 0) {
+        SetPartPosition(part, -102.213264f, -120.44088f, -0.441483f);
+        SetPartScale(part, 0.075f);
+    } else if (index == 1) {
+        SetPartPosition(part, 27.786743f, -120.44087f, -128.44148f);
+        SetPartScale(part, 0.075f);
+    } else if (index == 2) {
+        SetPartPosition(part, -30.321632f, -120.84479f, 61.540085f);
+        SetPartScale(part, 0.097999f);
     }
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
+    SetPartAngles(part, 0, 0, 0);
     return 1;
 }

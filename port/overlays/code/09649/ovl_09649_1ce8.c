@@ -14,6 +14,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -28,18 +41,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -71,17 +72,25 @@ struct P8Task {
 };
 
 typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
     int cmd, arg;
 } P8MotCmd;
 
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -90,19 +99,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -159,13 +166,13 @@ typedef struct {
     u8 pad11D0[0x260];
     float transform[4][4];
     float facing[4];
-    float front[4];
+    float startPlace[4];
     float groundCopy[4];
     float ground[4];
     float origin[4];
     float offsetPoint[4];
     u8 pad14D0[0x10];
-    float rear[4];
+    float stancePlace[4];
     u8 pad14F0[0x20];
     ModelParticleBounds bounds;
     u8 pad1530[0x320];
@@ -178,7 +185,9 @@ typedef struct {
     ParticleShake shakes[8];
     u8 pad2DE4[0xC];
     u8 effect[0x10];
-    u8 pad2E00[0x80];
+    u8 pad2E00[0x30];
+    P8Fade fade;
+    u8 pad2E70[0x10];
     Burst impact;
     u8 pad2FA8[0x18];
     Burst burst;
@@ -193,13 +202,13 @@ typedef struct {
 
 extern void Sg_SetFocus(int, int);
 
-extern EePtr D_01B0B1F8;
+void effect_screen_fade_gray_start(void *, float, float, int, int);
 
-extern void effect_screen_fade_gray_start(void *, float, float, int, int);
+extern EePtr g_scene_work;
 
 void hellfire_short_darken_focus_start(void)
 {
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x20000);
-    effect_screen_fade_gray_start(EE_GET(ParticleScene9649 *, D_01B0B1F8)->effect, 1.0f, 0.5f, 20, 0);
+    effect_screen_fade_gray_start(EE_GET(ParticleScene9649 *, g_scene_work)->effect, 1.0f, 0.5f, 20, 0);
 }

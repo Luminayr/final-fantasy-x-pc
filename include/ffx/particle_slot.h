@@ -1,6 +1,8 @@
 #ifndef FFX_PARTICLE_SLOT_H
 #define FFX_PARTICLE_SLOT_H
 
+/* The place of a particle effect, its saved state, and the sizes of a particle heap. */
+
 #include "common.h"
 #include "ffx/disc_ptr.h"
 #include "ffx/vec4.h"
@@ -55,7 +57,7 @@ typedef struct PppMngFull {
     float bounds[3];
     EE_PTR(struct T6_PrDef) p2C;
     EE_PTR(ScriptWork) list;
-    EE_PTR(DISC_WORD(struct T6_PrOps)) callbacks;
+    EE_PTR(DISC_WORD(struct PppPropOps)) callbacks;
     EE_PTR(DISC_WORD(struct T6_PrDef)) definitions;
     EE_PTR(struct T6_PrCls) classes;
     ParticlePose pose;

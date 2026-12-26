@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 void rcefMainKickPar(RcefMainCtx *, RcefObj *, int, int);
 
@@ -13,90 +13,121 @@ void rcefTaskSetSeq(W3Task *, W3TaskFn);
 
 void rcefTaskWait(W3Task *, int);
 
-int func_002EFD78(void);
+int rand(void);
 
 void rcefObjAnimeStart(RcefMainCtx *, RcefObj *, int);
 
-extern int D_01B01AB8;
+enum {
+    RCEF_OBJ_ON_CHR = 0x2,
+    RCEF_OBJ_ON_DOBJ = 0x4,
+    RCEF_OBJ_CHR_YAW = 0x10,
+    RCEF_OBJ_UPRIGHT = 0x20,
+    RCEF_OBJ_WORLD_AXES = 0x40,
+    RCEF_OBJ_KEEP_PARENT_SCALE = 0x80,
+    RCEF_OBJ_FOLLOW = 0x100,
+    RCEF_OBJ_PARENT_READ = 0x1000,
+    RCEF_OBJ_FACE_VELOCITY = 0x2000,
+    RCEF_OBJ_BILLBOARD = 0x4000
+};
 
-extern float D_01B01AC0;
-
-extern void aqua_breath_task_end_seq(W3Task *);
-
-extern void rcef_kick_par_fade_out_task(W3Task *);
-
-extern void rcefMainKickPar(RcefMainCtx *, RcefObj *, int, int);
-
-void rcef_kick_par_fade_in_task(W3Task *t)
+static inline void rcef_obj_set_pos(RcefObj *obj, float x, float y, float z)
 {
-    EE_ARGUMENT(t);
-    RcefObj *o = (RcefObj *)t;
-
-    o->rgba[2] = 1.0f;
-    o->scale[0] = 1.0f;
-    o->scale[1] = 1.0f;
-    o->scale[2] = 1.0f;
-    o->scale[3] = 0.0f;
-    o->rgba[0] = 1.0f;
-    o->rgba[1] = 1.0f;
-    o->rgba[3] = 0.0f;
-    o->rgba_vel[3] = 1.0f / (float)(D_01B01AB8 / 4);
-    rcefMainKickPar(&D_00313CB0, o, 0, 3);
-    rcefTaskSetSeq(t, rcef_kick_par_fade_out_task);
-    rcefTaskWait(t, D_01B01AB8 / 4);
+    obj->pos[0] = x;
+    obj->pos[1] = y;
+    obj->pos[2] = z;
+    obj->pos[3] = 0;
 }
 
-void rcef_kick_par_fade_out_task(W3Task *t)
+static inline void rcef_obj_set_rot(RcefObj *obj, float x, float y, float z)
 {
-    EE_ARGUMENT(t);
-    RcefObj *o = (RcefObj *)t;
-    int dur = D_01B01AB8 - (D_01B01AB8 / 4);
-
-    o->rgba_vel[3] = -1.0f / (float)dur;
-    rcefTaskSetSeq(t, aqua_breath_task_end_seq);
-    rcefTaskWait(t, dur);
+    obj->rot[0] = x;
+    obj->rot[1] = y;
+    obj->rot[2] = z;
+    obj->rot[3] = 0;
 }
 
-void rcef_spark_child_spawn_task(W3Task *t)
+static inline void rcef_obj_set_scale(RcefObj *obj, float scale)
 {
-    EE_ARGUMENT(t);
-    RcefObj *o = (RcefObj *)t;
+    obj->scale[0] = scale;
+    obj->scale[1] = scale;
+    obj->scale[2] = scale;
+    obj->scale[3] = 0.0f;
+}
+
+extern int g_breath_travel_frames;
+
+extern float g_breath_alpha;
+
+extern float g_breath_alpha;
+
+extern int g_breath_travel_frames;
+
+void aqua_breath_task_end_seq(W3Task *);
+
+extern void rcef_kick_par_fade_in_task(RcefObj *);
+
+enum AquaBreathParticle {
+    AQUA_BREATH_PARTICLE_SPLASH = 0,
+    AQUA_BREATH_PARTICLE_MOUTH_MIST = 2,
+    AQUA_BREATH_PARTICLE_WAVE = 3
+};
+
+extern void rcef_kick_par_fade_out_task(RcefObj *);
+
+void rcef_kick_par_fade_in_task(RcefObj *obj)
+{
+    EE_ARGUMENT(obj);
+    obj->rgba[2] = 1.0f;
+    rcef_obj_set_scale(obj, 1.0f);
+    obj->rgba[0] = 1.0f;
+    obj->rgba[1] = 1.0f;
+    obj->rgba[3] = 0.0f;
+    obj->rgba_vel[3] = 1.0f / (float)(g_breath_travel_frames / 4);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, AQUA_BREATH_PARTICLE_WAVE);
+    rcefTaskSetSeq(&obj->task, rcef_kick_par_fade_out_task);
+    rcefTaskWait(&obj->task, g_breath_travel_frames / 4);
+}
+
+void rcef_kick_par_fade_out_task(RcefObj *obj)
+{
+    EE_ARGUMENT(obj);
+    int frames = g_breath_travel_frames - (g_breath_travel_frames / 4);
+
+    obj->rgba_vel[3] = -1.0f / (float)frames;
+    rcefTaskSetSeq(&obj->task, aqua_breath_task_end_seq);
+    rcefTaskWait(&obj->task, frames);
+}
+
+void rcef_spark_child_spawn_task(RcefObj *obj)
+{
+    EE_ARGUMENT(obj);
     float pos[4];
     float vel[4];
-    float rotz;
-    float sc;
+    float roll;
+    float scale;
     RcefObj *parent;
 
-    parent = EE_GET(RcefObj *, t->frame[t->sp].count);
+    parent = EE_GET(RcefObj *, obj->task.frame[obj->task.sp].count);
     vu0m_copy(pos, parent->pos);
-    vel[0] = (float)func_002EFD78() * 4.6566128730773926e-10f - 0.5f;
-    vel[1] = (float)func_002EFD78() * 4.6566128730773926e-10f - 0.5f;
-    vel[2] = (float)func_002EFD78() * 4.6566128730773926e-10f - 0.5f;
-    rotz = (float)func_002EFD78() * 4.6566128730773926e-10f * 360.0f;
-    sc = (float)func_002EFD78() * 4.6566128730773926e-10f * 0.24f + 0.08f;
-    o->flagsBC |= 0x4000;
-    o->pos[0] = pos[0];
-    o->pos[1] = pos[1];
-    o->pos[2] = pos[2];
-    o->pos[3] = 0;
-    o->vel[0] = vel[0];
-    o->vel[1] = vel[1];
-    o->vel[2] = vel[2];
-    o->vel[3] = 0.0f;
-    o->rot[0] = 0.0f;
-    o->rot[1] = 0.0f;
-    o->rot[2] = rotz;
-    o->rot[3] = 0;
-    o->scale[0] = sc;
-    o->scale[1] = sc;
-    o->scale[2] = sc;
-    o->scale[3] = 0.0f;
-    o->rgba[3] = D_01B01AC0;
-    o->rgba_vel[0] = 0.0f;
-    o->rgba_vel[1] = 0.0f;
-    o->rgba_vel[2] = 0.0f;
-    o->rgba_vel[3] = -0.05f;
-    rcefObjAnimeStart(&D_00313CB0, o, 1);
-    rcefTaskSetSeq(t, aqua_breath_task_end_seq);
-    rcefTaskWait(t, 20);
+    vel[0] = ((float)rand() * 4.656612873077393e-10f) - 0.5f;
+    vel[1] = ((float)rand() * 4.656612873077393e-10f) - 0.5f;
+    vel[2] = ((float)rand() * 4.656612873077393e-10f) - 0.5f;
+    roll = ((float)rand() * 4.656612873077393e-10f) * 360.0f;
+    scale = ((float)rand() * 4.656612873077393e-10f) * 0.24f + 0.08f;
+    obj->flagsBC |= RCEF_OBJ_BILLBOARD;
+    rcef_obj_set_pos(obj, pos[0], pos[1], pos[2]);
+    obj->vel[0] = vel[0];
+    obj->vel[1] = vel[1];
+    obj->vel[2] = vel[2];
+    obj->vel[3] = 0.0f;
+    rcef_obj_set_rot(obj, 0.0f, 0.0f, roll);
+    rcef_obj_set_scale(obj, scale);
+    obj->rgba[3] = g_breath_alpha;
+    obj->rgba_vel[0] = 0.0f;
+    obj->rgba_vel[1] = 0.0f;
+    obj->rgba_vel[2] = 0.0f;
+    obj->rgba_vel[3] = -0.05f;
+    rcefObjAnimeStart(&g_RcefMainCtx, obj, 1);
+    rcefTaskSetSeq(&obj->task, aqua_breath_task_end_seq);
+    rcefTaskWait(&obj->task, 20);
 }

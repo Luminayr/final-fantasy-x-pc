@@ -20,51 +20,6 @@ struct P8Task {
     u8 group;
 };
 
-typedef union P8Vec {
-    u_long128 q;
-    float f[4];
-    struct {
-        float x, y, z, w;
-    } v;
-} P8Vec;
-
-typedef struct P8PObj P8PObj;
-
-typedef void (*P8PObjFn)(P8PObj *);
-
-struct P8PObj {
-    u8 pad00[0x1E];
-    u16 enabled;
-    u8 pad20[0x20];
-    P8Vec position;
-    int rotation[4];
-    P8Vec scale;
-    s16 channels[4];
-    u8 pad78[8];
-    union {
-        P8Vec mtx[4];
-        float matrix[4][4];
-    } basis;
-    P8Vec rot;
-    P8Vec trans;
-    P8Vec offset;
-    P8Vec color;
-    EePtr on_frame;
-    EePtr on_tick;
-    EePtr slotCallbacks;
-    EePtr partCallbacks;
-    EePtr attachment;
-    int delay;
-    int frame;
-    int trigger;
-    union {
-        int chr;
-        int countdown;
-    } param;
-    u16 flags;
-    u8 mode;
-};
-
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -72,11 +27,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -90,22 +41,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -128,29 +66,31 @@ static inline void SetTaskCountdown(P8Task *task, int frames, P8TaskFn callback)
     EE_GET(P8Task *, task->top)->fn = EE_PUT(callback);
 }
 
-extern P8Motion D_01B08468;
+struct EffectScript;
 
-extern EffectScript D_01B08408;
+void effect_task_terminate_after_delay(P8Task *);
 
-extern u8 D_01B085F8[];
+int particle_mgr_update(void *, void *);
 
-extern EePtr D_01B089D4;
+int effect_motion_seq_update(void *);
 
-extern void effect_task_terminate_after_delay(P8Task *);
+s32 effect_script_run(struct EffectScript *);
 
-extern int effect_motion_seq_update(P8Motion *);
+extern P8Motion g_caster_motion_seq;
 
-extern s32 effect_script_run(EffectScript *);
+extern EffectScript g_scene_script;
 
-extern s32 particle_mgr_update(void *, void *);
+extern u8 g_particle_mgr[];
+
+extern EePtr g_ppp_packet_buf;
 
 void mana_beam_main_task(P8Task *s2)
 {
     EE_ARGUMENT(s2);
-    s32 s0 = effect_motion_seq_update(&D_01B08468);
-    s32 s1 = effect_script_run(&D_01B08408);
+    s32 s0 = effect_motion_seq_update(&g_caster_motion_seq);
+    s32 s1 = effect_script_run(&g_scene_script);
 
-    if (particle_mgr_update(D_01B085F8, EE_GET(void *, D_01B089D4)) == 1 && s0 == 1 && s1 == 1) {
+    if (particle_mgr_update(g_particle_mgr, EE_GET(void *, g_ppp_packet_buf)) == 1 && s0 == 1 && s1 == 1) {
         SetTaskCountdown(s2, 3, effect_task_terminate_after_delay);
     }
 }

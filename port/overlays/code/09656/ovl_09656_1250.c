@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -115,19 +116,17 @@ typedef struct P8PppMgr {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -179,7 +178,7 @@ typedef struct {
     ParticleModel startModel;
     u8 pad130[0x390];
     ParticleModel groundModel;
-    ParticleModel sourceModel;
+    ParticleModel groundHighModel;
     ParticleModel burstModel;
     u8 pad850[0x130];
     ParticleModel model;
@@ -187,7 +186,7 @@ typedef struct {
     ParticleModel targetModels[24];
     ParticleModel pair[2];
     u8 transform[0x30];
-    float sourceCopy[4];
+    float transformPosition[4];
     float facing[4];
     float source[4];
     float start[4];
@@ -218,26 +217,28 @@ typedef struct {
     int finished;
 } ParticleScene9607;
 
-extern u32 D_01B0A858;
+struct ShapeAnimation;
 
-extern P8PppMgr D_01B0A860[];
+int particle_mgr_update(void *, void *);
 
-extern EePtr D_01B0A8A4;
+extern int g_effect_id;
 
-extern EePtr D_01B0A988;
+extern P8PppMgr g_particle_mgr[];
 
-int particle_mgr_update(P8PppMgr *, void *);
+extern EePtr g_ppp_packet_buf;
+
+extern EePtr g_scene_work;
 
 extern void MsEffectTerminate(int);
 
 void model_particle_scene_particles_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    ParticleScene9607 *scene = EE_GET(ParticleScene9607 *, D_01B0A988);
+    ParticleScene9607 *scene = EE_GET(ParticleScene9607 *, g_scene_work);
 
-    if (particle_mgr_update(D_01B0A860, EE_GET(void *, D_01B0A8A4)) == 1) {
+    if (particle_mgr_update(g_particle_mgr, EE_GET(void *, g_ppp_packet_buf)) == 1) {
         if (scene->finished == 1) {
-            MsEffectTerminate(D_01B0A858);
+            MsEffectTerminate(g_effect_id);
         }
     }
 }

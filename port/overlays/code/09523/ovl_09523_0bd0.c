@@ -2,6 +2,51 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef union EffectScriptWord EffectScriptWord;
+
+typedef struct EffectScript EffectScript;
+
+typedef void (*EffectScriptCallback)(EffectScript *);
+
+union EffectScriptWord {
+    u16 opcode;
+    s32 number;
+    EePtr address;
+};
+
+struct EffectScript {
+    EePtr pc;
+    EePtr loop_pc[4];
+    EePtr call_pc[4];
+    EePtr onWait;
+    EePtr onTick;
+    EffectScriptWord reg[8];
+    u16 loop_cnt[4];
+    u16 wait;
+    u8 state;
+    u8 loop_sp;
+    u8 call_sp;
+};
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -9,6 +54,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -42,38 +99,38 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
-typedef struct {
-    u8 pad00[0x2C];
-    int idx;
-} OvlArg_09523_0bd0;
+struct ShapeAnimation;
 
-extern u8 g_ovl_mgr[];
+struct EffectScript;
 
-extern P8PObj g_ovl_ctx[];
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
+int particle_mgr_free(void *, void *);
 
-extern void particle_mgr_free(void *, void *);
+extern P8PppMgr g_particle_mgr;
 
-void baaj_door_expl_start_cb(OvlArg_09523_0bd0 *arg)
+extern P8PObj g_explosion_particles[];
+
+void baaj_door_expl_start_cb(EffectScript *script)
 {
-    EE_ARGUMENT(arg);
-    P8PObj *ctx = &g_ovl_ctx[arg->idx];
+    EE_ARGUMENT(script);
+    P8PObj *ctx = &g_explosion_particles[script->reg[0].number];
 
-    particle_mgr_start(g_ovl_mgr, ctx, 0, 0, 0, 0, 0.03f);
+    particle_mgr_start(&g_particle_mgr, ctx, 0, 0.03f, 0, 0, 0);
     ctx->trans.v.z = -190.0f;
     ctx->rot.v.y = 3.1415927f;
     ctx->trans.v.y = 0.0f;
     ctx->trans.v.x = 0.0f;
 }
 
-void baaj_door_expl_stop_cb(OvlArg_09523_0bd0 *arg)
+void baaj_door_expl_stop_cb(EffectScript *script)
 {
-    EE_ARGUMENT(arg);
-    particle_mgr_free(g_ovl_mgr, &g_ovl_ctx[arg->idx]);
+    EE_ARGUMENT(script);
+    particle_mgr_free(&g_particle_mgr, &g_explosion_particles[script->reg[0].number]);
 }

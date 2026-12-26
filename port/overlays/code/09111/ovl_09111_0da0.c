@@ -3,6 +3,43 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -10,16 +47,48 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float offset[4];
+    P8SoundSequence sound;
+    u8 pad44[0x0C];
+    int mode;
+    int target;
+    u16 flags;
+} P8SoundFollower;
+
+static inline float wrapped_angle(float angle)
+{
+    if (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    } else if (angle < -3.1415927f) {
+        angle += 6.2831855f;
+    }
+    return angle;
+}
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
@@ -27,67 +96,57 @@ extern void sceVu0UnitMatrix(void *);
 
 extern void sceVu0RotMatrixY(void *, void *, float);
 
-extern int g_57e0;
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void effect_task_free(P8Task *);
+
+int effect_target_get_chr_id(int);
+
+void effect_target_get_pos(int, void *, int);
+
+void effect_target_set_pos(int, float *);
+
+float effect_target_get_yaw(int);
+
+void effect_target_set_transparent(int, float, int);
+
+int effect_apply_damage(int, int);
+
+void effect_motion_seq_init(int, void *, const void *);
+
+void effect_sound_follower_start(void *, void *, const void *, int);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
+
+float float_table_sample_smooth(float, float *, int, int);
+
+float angle_table_sample_smooth(float, float *, int, int);
+
+extern int g_damage_applied;
 
 extern unsigned char g_res_data[];
 
-extern float effect_target_get_yaw(int);
+extern float g_flee_path[6][4];
 
-extern void effect_target_get_pos(int, void *, int);
+extern float g_flee_path_offsets[5][4];
 
-extern void effect_apply_damage(int, int);
+extern int g_flee_frames_left;
 
-extern void vec3_dir_to_pitch_yaw(void *, void *, void *);
+extern float g_flee_path_param;
 
-typedef struct {
-    u8 pad00[0x18];
-    u8 prio;
-} OvlTask9111;
+extern P8Motion g_target_motion_seq;
 
-typedef struct {
-    u8 pad00[0x54];
-    int f54;
-} Sub5770;
+extern const P8MotCmd g_move_motion_cmds[];
 
-extern float g_56d0[6][4];
+extern P8SoundFollower g_target_sound_follower;
 
-extern float g_4a0[5][4];
-
-extern int g_57dc;
-
-extern float g_57d0;
-
-extern P8Motion g_55e8;
-
-extern const P8MotCmd g_508[];
-
-extern Sub5770 g_5770;
-
-extern u8 g_4f0[];
-
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-
-extern void effect_sound_follower_start(void *, void *, void *, int);
-
-extern OvlTask9111 *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(OvlTask9111 *);
-
-extern void effect_task_free(void *);
-
-extern void effect_target_set_transparent(int, float, int);
-
-extern float float_table_sample_smooth(void *, int, int, float);
-
-extern float angle_table_sample_smooth(void *, int, int, float);
-
-extern int effect_target_get_chr_id(int);
+extern u8 g_flee_sound_cmds[];
 
 extern void MsSetChrDirF(int, float);
 
-extern void effect_target_set_pos(int, void *);
-
-void bribe_uw_flee_task(void *);
+void bribe_uw_flee_task(P8Task *);
 
 void bribe_uw_flee_start(void)
 {
@@ -99,7 +158,7 @@ void bribe_uw_flee_start(void)
     float v80[4];
     float *dst;
     int i;
-    OvlTask9111 *t;
+    P8Task *t;
 
     effect_target_get_pos(-1, v60, 0);
     effect_target_get_pos(0, v40, 0);
@@ -108,61 +167,56 @@ void bribe_uw_flee_start(void)
     sceVu0RotMatrixY(mat, mat, v70[1]);
 
     vu0m_copy(v50, v40);
-    dst = g_56d0[0];
+    dst = g_flee_path[0];
     vu0m_copy(dst, v40);
     dst[3] = effect_target_get_yaw(0);
 
     for (i = 0; i < 5; i++) {
         dst += 4;
-        sceVu0ApplyMatrix(v80, mat, g_4a0[i]);
+        sceVu0ApplyMatrix(v80, mat, g_flee_path_offsets[i]);
         vu0m_add(dst, v40, v80, 3);
         vec3_dir_to_pitch_yaw(v70, v50, dst);
         dst[3] = v70[1];
         vu0m_copy(v50, dst);
     }
 
-    g_57dc = 60;
-    g_57d0 = 0.0f;
-    effect_motion_seq_init(0, &g_55e8, g_508);
-    effect_sound_follower_start(&g_5770, g_res_data, g_4f0, 1);
-    g_5770.f54 = 0;
+    g_flee_frames_left = 60;
+    g_flee_path_param = 0.0f;
+    effect_motion_seq_init(0, &g_target_motion_seq, g_move_motion_cmds);
+    effect_sound_follower_start(&g_target_sound_follower, g_res_data, g_flee_sound_cmds, 1);
+    g_target_sound_follower.target = 0;
 
     t = effect_task_alloc(bribe_uw_flee_task);
-    t->prio = 1;
+    t->group = 1;
     effect_task_enqueue(t);
 }
 
-void bribe_uw_flee_task(void *task)
+void bribe_uw_flee_task(P8Task *task)
 {
     EE_ARGUMENT(task);
     float pos[4];
     float t;
     float ang;
 
-    if (--g_57dc == 0) {
+    if (--g_flee_frames_left == 0) {
         effect_apply_damage(-5, 0);
-        g_57e0 = 1;
+        g_damage_applied = 1;
         effect_task_free(task);
         return;
     }
 
-    if (g_57dc == 10) {
+    if (g_flee_frames_left == 10) {
         effect_target_set_transparent(0, 0.0f, 10);
     }
 
-    t = g_57d0 + 0.1f;
-    g_57d0 = t;
-    pos[0] = float_table_sample_smooth(&g_56d0[0][0], 6, 4, t);
-    pos[1] = g_56d0[0][1];
-    pos[2] = float_table_sample_smooth(&g_56d0[0][2], 6, 4, t);
+    t = g_flee_path_param + 0.1f;
+    g_flee_path_param = t;
+    pos[0] = float_table_sample_smooth(t, &g_flee_path[0][0], 6, 4);
+    pos[1] = g_flee_path[0][1];
+    pos[2] = float_table_sample_smooth(t, &g_flee_path[0][2], 6, 4);
     pos[3] = 1.0f;
 
-    ang = 4.712389f - angle_table_sample_smooth(&g_56d0[0][3], 6, 4, t);
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
+    ang = wrapped_angle(4.712389f - angle_table_sample_smooth(t, &g_flee_path[0][3], 6, 4));
 
     MsSetChrDirF(effect_target_get_chr_id(0), ang);
     effect_target_set_pos(0, pos);

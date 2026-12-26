@@ -1,65 +1,36 @@
-#include "common.h"
+#include "ego_init.h"
 
 #include "ovl_resident.h"
-extern void *D_01B00668;
-extern u8 D_01B00A44;
+extern void *g_effect_oef2;
+extern u8 g_ego_visit_mark;
 
-extern void func_01B09EF8(void *);
-extern int yiRectToOMD_maketex(void *mesh, float *min, float *max, int height, unsigned long long frame, unsigned long long scissor, float scale);
-
-#include "../../types/Param1.h"
 #include "externs.h"
+#include "ffx/oef2.h"
+#include "init_model_emitter.h"
 
 typedef struct {
-    void *f0;
-    void *f4;
-    void *f8;
-    void *fc;
-    void *f10;
-    void *f14;
-    u32 pad[2];
-} Param2_09245_2c90;
+    u8 pad00[0x18];
+    s32 state;
+    u8 pad1C[0x34];
+    EgoVec pos;
+    u8 pad80[0x60];
+    EgoStdMat mat;
+} GroundOmd_09245;
 
-void heave_build_ground_omd(u8 *a0, u8 *a1, void *a2) {
+void heave_build_ground_omd(GroundOmd_09245 *a0, EgoVec *a1, EgoIVec *a2) {
     float mat[16];
     float v0[4];
     float v1[4];
-    Param1 p1;
-    Param2_09245_2c90 p2;
     u32 *tex;
-    u8 *p_a1 = a1;
-    u8 *p_e0 = a0 + 0xE0;
-    u8 *p_50 = a0 + 0x50;
-    Param1 *pp1;
 
-    tex = op_oef2_a_get(D_01B00668, 2, 6);
+    tex = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_TEXTURES, 6);
 
-    pp1 = &p1;
-    p1.f0 = p_50;
-    pp1->u.f4 = D_01B00A48;
-    func_01B08CE8(pp1);
+    ego_vec_init(&a0->pos, &g_scene_root);
+    sceVu0ScaleVector(&a0->pos.v, &a1->v, 0.1f);
+    a0->pos.v.w = 1.0f;
 
-    sceVu0ScaleVector(a0 + 0x70, p_a1 + 0x20, 0.1f);
-
-    {
-        u8 *d_820 = D_01B00820;
-        Param2_09245_2c90 *pp2;
-        u8 *d_7c0;
-        p2.fc = p_50;
-        p2.f0 = p_e0;
-        pp2 = &p2;
-        *(volatile float *)(a0 + 0x7C) = 1.0f;
-        ((volatile Param2_09245_2c90 *)pp2)->f4 = D_01B00A48;
-        d_7c0 = D_01B007C0;
-        pp2->f8 = d_820;
-        p2.f10 = a2;
-        pp2->f14 = d_7c0;
-        func_01B09E70(pp2);
-    }
-
-    p1.f0 = p_e0;
-    p1.u.b.b5 = D_01B00A44;
-    func_01B09EF8(pp1);
+    ego_std_mat_init(&a0->mat, &g_scene_root, &g_root_mat, &a0->pos, a2, &g_ego_unit_scale);
+    ego_std_mat_visit(&a0->mat, g_ego_visit_mark);
 
     v0[0] = -4.9f;
     v0[1] = 0.0f;
@@ -71,12 +42,12 @@ void heave_build_ground_omd(u8 *a0, u8 *a1, void *a2) {
     v1[2] = 4.9f;
     v1[3] = 1.0f;
 
-    sceVu0CopyMatrix(mat, a0 + 0x180);
+    sceVu0CopyMatrix(mat, a0->mat.mA0);
     sceVu0InversMatrix(mat, mat);
 
-    yiRectToOMD(D_01B0E3C0, 0x40000, 0, 0, mat, v0, v1, 1);
+    yiRectToOMD(g_ground_omd, 0x40000, 0, 0, mat, v0, v1, 1);
     yiRectToOMD_maketex(
-        D_01B0E3C0,
+        g_ground_omd,
         v0,
         v1,
         0x80,
@@ -85,5 +56,5 @@ void heave_build_ground_omd(u8 *a0, u8 *a1, void *a2) {
         1.0f
     );
 
-    *(s32 *)(a0 + 0x18) = 0;
+    a0->state = 0;
 }

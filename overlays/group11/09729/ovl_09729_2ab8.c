@@ -1,129 +1,44 @@
-#include "transform_node_init.h"
+/* Effect 09729 (Flash Flood, Tidal Wave, Dark Rain and Water Gem under water): starts one hit of the scene. It places
+ * a particle effect and a sound near a target, at a slightly random spot and size, and queues the task that deals the
+ * damage of the hit after 0.9 seconds. The director in 09728/ovl_09728_p6_2d78.c calls it once per hit with a random
+ * target and dims the battle map to 0.3 meanwhile. 09728 is the version on land. */
+#include "ego_init.h"
+#include "multi_hit.h"
 #include "ovl_resident.h"
 
-typedef struct {
-    u8 pad00[0x20];
-    u8 b20[0x100];
-    u8 b120[0x20];
-    float f140;
-    float f144;
-    float f148;
-    float f14C;
-    u8 b150[0x20];
-    float f170;
-    float f174;
-    float f178;
-    float f17C;
-    u8 b180[0x150];
-    int w2D0;
-    float f2D4;
-    int w2D8;
-    int w2DC;
-    void *p2E0;
-    u8 b2E4[0x10];
-} Ovl9729Eff;
+extern struct Oef2Hdr *g_effect_oef2;
+extern EgoIVec g_root_rot;      /* default rotation */
+extern EgoStdMat g_root_mat;    /* world */
+extern EgoTaskTag g_task_tag;
+extern EgoNode g_scene_root;      /* parent of the transforms */
+extern EgoNode g_effect_root;      /* parent of the drawn objects */
+extern struct HeapMgr g_particle_heap_mgr;
+extern EgoPartRes *g_particle_cfg;
 
-extern void *g_ovl_ptr_05a0;
-extern u8 g_ovl_dat_0740[];
-extern u8 g_ovl_dat_0770[];
-extern u8 g_ovl_dat_0980[];
-extern u8 g_ovl_dat_0998[];
-extern u8 g_ovl_dat_09b8[];
-extern u8 g_ovl_mgr[];
-extern void *g_ovl_res;
+extern void ego_multi_hit_strike_damage_task_09s(EgoTaskCall *);
 
-extern void ego_multi_hit_strike_damage_task_09s(void *);
-extern void fn_ovl_4808(void *);
-extern void fn_ovl_8500(void *);
-extern void fn_ovl_9688(ComponentTransformInit *msg);
-extern void fn_ovl_af40(void *);
-extern void fn_ovl_af78(void *);
-extern void fn_ovl_b7e8(void *);
-extern void EgoTask_init(void *);
-extern void EgoTaskTag_push_back(void *);
+void flash_flood_uw_burst_start(MultiHitStrike *burst, EgoChr *target, float size)
+{
+    ego_task_init(&burst->task, ego_multi_hit_strike_damage_task_09s, burst);
+    ego_task_push_back(&g_task_tag, &burst->task);
 
-void flash_flood_uw_burst_start(Ovl9729Eff *eff, void *tgt, float scale) {
-    ComponentCommandBuffer message;
-    u8 *p288 = eff->b120;
-    u8 *p336 = eff->b150;
-    u8 *p384 = eff->b180;
-    u8 *p740 = eff->b2E4;
+    ego_vec_init(&burst->position, &g_scene_root);
+    ego_vec_init(&burst->scale, &g_scene_root);
+    burst->scale.v.z = burst->scale.v.y = burst->scale.v.x = 1.0f;
+    burst->scale.v.w = size;
+    ego_std_mat_init(&burst->transform, &g_scene_root, &g_root_mat, &burst->position, &g_root_rot,
+                     &burst->scale);
+    ego_chr_get_optpos17_grounded(target, &burst->position.v, 0);
 
-    u8 *p998;
+    ego_part_init(&burst->part, &g_effect_root, &burst->transform, g_particle_cfg, &g_particle_heap_mgr, 1);
+    ego_se_init(&burst->se, &g_scene_root, &g_root_mat, &burst->position, g_effect_oef2, 0);
+    ego_se_start(&burst->se, 0);
 
-    message.words[0] = eff;
-    message.words[1] = (void *)ego_multi_hit_strike_damage_task_09s;
-    message.words[2] = eff;
-    EgoTask_init(message.words);
-
-    message.words[0] = g_ovl_dat_0980;
-    message.words[1] = eff;
-    EgoTaskTag_push_back(message.words);
-
-    p998 = g_ovl_dat_0998;
-    message.words[0] = p288;
-    message.words[1] = p998;
-    fn_ovl_8500(message.words);
-
-    message.words[0] = p336;
-    message.words[1] = p998;
-    fn_ovl_8500(message.words);
-
-    {
-
-        ComponentTransformInit *init;
-        float f0 = 1.0f;
-        {
-            void *v0 = g_ovl_dat_0740;
-            *(ComponentTransformNode *volatile *)&message.setup.transform.object = (ComponentTransformNode *)p384;
-            init = &message.setup.transform;
-            *(volatile float *)&eff->f17C = scale;
-            *(volatile float *)&eff->f178 = f0;
-            init->rotation = v0;
-            *(void *volatile *)&message.setup.transform.scale = p336;
-            {
-                ComponentTransformInit *argument;
-                argument = init;
-                *(volatile float *)&eff->f170 = f0;
-                *(volatile float *)&eff->f174 = f0;
-                *(void *volatile *)&init->parent = p998;
-                init->componentData = g_ovl_dat_0770;
-                message.setup.transform.position = p288;
-                fn_ovl_9688(argument);
-            }
-        }
-    }
-
-    message.words[0] = tgt;
-    message.words[1] = &eff->f140;
-    message.words[2] = 0;
-    fn_ovl_4808(message.words);
-
-    message.words[0] = eff->b20;
-    message.words[1] = g_ovl_dat_09b8;
-    message.words[2] = p384;
-    message.words[3] = g_ovl_res;
-    message.words[4] = g_ovl_mgr;
-    message.words[5] = (void *)1;
-    fn_ovl_b7e8(message.words);
-
-    message.words[0] = p740;
-    message.words[1] = p998;
-    message.words[2] = g_ovl_dat_0770;
-    message.words[3] = p288;
-    message.words[4] = g_ovl_ptr_05a0;
-    message.words[5] = 0;
-    fn_ovl_af78(message.words);
-
-    message.words[0] = p740;
-    message.words[1] = 0;
-    fn_ovl_af40(message.words);
-
-    eff->f140 += (frnd() - 0.99f) * 10.0f + (-5.0f);
-    eff->f148 += (frnd() - 0.99f) * 10.0f + (-5.0f);
-    eff->f2D4 = scale;
-    eff->p2E0 = tgt;
-    eff->w2D0 = 0;
-    eff->w2D8 = 0;
-    eff->w2DC = 0;
+    burst->position.v.x += (frnd() - 0.99f) * 10.0f + (-5.0f);
+    burst->position.v.z += (frnd() - 0.99f) * 10.0f + (-5.0f);
+    burst->size = size;
+    burst->target = target;
+    burst->time = 0.0f;
+    burst->w2D8 = 0;
+    burst->state = 0;
 }

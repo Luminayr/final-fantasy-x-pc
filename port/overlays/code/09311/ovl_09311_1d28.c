@@ -27,11 +27,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -44,25 +40,25 @@ static inline void SetTaskCountdown(P8Task *task, int frames, P8TaskFn callback)
     EE_GET(P8Task *, task->top)->fn = EE_PUT(callback);
 }
 
-extern unsigned char D_01B066D0[];
+void effect_task_terminate_after_delay(P8Task *);
 
-extern EePtr D_01B069D4;
+int particle_mgr_update(void *, void *);
 
-extern void effect_target_get_pos(int, void *, int);
+void effect_target_get_pos(int, void *, int);
 
-extern void effect_task_terminate_after_delay(P8Task *);
+int effect_motion_seq_update(void *);
 
-extern P8Motion D_01B06598;
+int effect_sound_seq_update(void *);
 
-extern u8 D_01B06728[];
+void effect_vec_copy(void *, void *);
 
-extern int effect_motion_seq_update(P8Motion *);
+extern unsigned char g_caster_sound_seq[];
 
-extern void effect_sound_seq_update(void *);
+extern EePtr g_ppp_packet_buf;
 
-extern void effect_vec_copy(void *, void *);
+extern P8Motion g_caster_motion_seq;
 
-extern int particle_mgr_update(void *, void *);
+extern u8 g_particle_mgr[];
 
 void orb_death_main_task(P8Task *task)
 {
@@ -72,10 +68,10 @@ void orb_death_main_task(P8Task *task)
     int b;
 
     effect_target_get_pos(-1, pos, 0);
-    effect_vec_copy(D_01B066D0, pos);
-    effect_sound_seq_update(D_01B066D0);
-    a = effect_motion_seq_update(&D_01B06598);
-    b = particle_mgr_update(D_01B06728, EE_GET(void *, D_01B069D4));
+    effect_vec_copy(g_caster_sound_seq, pos);
+    effect_sound_seq_update(g_caster_sound_seq);
+    a = effect_motion_seq_update(&g_caster_motion_seq);
+    b = particle_mgr_update(g_particle_mgr, EE_GET(void *, g_ppp_packet_buf));
     if (b == 1 && a == 1) {
         SetTaskCountdown(task, 3, effect_task_terminate_after_delay);
     }

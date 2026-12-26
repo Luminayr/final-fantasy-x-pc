@@ -10,22 +10,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -41,6 +28,47 @@ struct EffectScript {
     u8 loop_sp;
     u8 call_sp;
 };
+
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
 
 typedef struct P8Node {
     EePtr prev;
@@ -68,6 +96,10 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct P8Mtx {
+    P8Vec r[4];
+} P8Mtx;
 
 typedef struct HeapCfg P8PppCfg;
 
@@ -113,58 +145,100 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
-typedef struct Cfg09393_09393_0c10 {
-    int unk00;
-    int count;
-    u8 pad08[0x0C];
-    u8 ids[0xB0];
-    EePtr chrs[3];
-} Cfg09393_09393_0c10;
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
-extern u8 D_01B00040[];
+typedef struct ParticleShake ParticleShake;
 
-extern EffectScriptWord D_01B00678[];
+struct ParticleShake {
+    EePtr onFinish;
+    float curve[2][3];
+    float phase, increment;
+    s32 delay, remaining;
+    u16 flags;
+    u8 pad2E[2];
+};
 
-extern Cfg09393_09393_0c10 D_01B00740;
+typedef struct {
+    u8 pad0000[0x4C0];
+    P8PObj impact[5];
+    P8PObj biteA[6];
+    P8PObj biteB[6];
+    P8Mtx headMtx[3];
+    P8Vec headRot[3];
+    P8Vec headPos[3];
+    int unk1A10;
+    float casterYaw;
+    int unk1A18;
+    int unk1A1C;
+    P8Vec casterPos;
+    ParticleShake shake;
+    P8Fade fade;
+    u8 pad1AA0[0x40];
+    u8 biteSoundSeq[6][0x40];
+    int finished;
+} HellbiterWork;
 
-extern P8PppMgr D_01B07AE8;
+struct ShapeAnimation;
 
-extern int D_01B07B28;
+struct EffectScript;
 
-extern EePtr D_01B07B2C;
+struct Chr;
 
-extern EffectScript D_01B07B30;
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern EePtr D_01B07C10;
+void effect_task_enqueue(P8Task *);
 
-extern Oef2Hdr D_01B0DB50;
+void particle_mgr_init(void *, void *, void *, int);
 
-extern u8 D_01B93700[];
-
-void hellbiter_script_task(void *);
-
-void hellbiter_particles_task(void);
-
-void hellbiter_work_init(void);
+void effect_set_map_color_mod(int);
 
 void effect_chr_load_start(int);
 
 int effect_chr_load_poll(int);
 
-void effect_set_map_color_mod(int);
+void effect_script_start(void *, const void *);
 
-u8 *effect_task_alloc(void *);
+extern u8 g_particle_prop_ops[];
 
-void effect_task_enqueue(void *);
+extern EffectScriptWord g_scene_script_code[];
 
-void particle_mgr_init(void *, void *, void *, int);
+extern P8Targets g_targets;
 
-void effect_script_start(EffectScript *, EffectScriptWord *);
+extern P8PppMgr g_particle_mgr;
+
+extern EePtr g_particle_heap_buf;
+
+extern EePtr g_ppp_packet_buf;
+
+extern EffectScript g_scene_script;
+
+extern EePtr g_scene_work;
+
+extern Oef2Hdr g_effect_oef2_data;
+
+extern u8 g_work_mem[];
+
+void hellbiter_script_task(P8Task *);
+
+void hellbiter_particles_task(P8Task *);
+
+void hellbiter_work_init(void);
 
 void hellbiter_load_head_chr_start(void)
 {
@@ -178,30 +252,30 @@ int hellbiter_load_head_chr_poll(void)
 
 int hellbiter_scene_init(void)
 {
-    Cfg09393_09393_0c10 *p = &D_01B00740;
-    u8 *buf = D_01B93700;
+    P8Targets *p = &g_targets;
+    u8 *buf = g_work_mem;
     P8PppMgr *mgr;
     int i;
-    u8 *t;
+    P8Task *t;
 
-    D_01B07B28 = 0;
-    D_01B07B2C = EE_PUT(buf + 0x40000);
-    D_01B07C10 = EE_PUT(buf + 0x140000);
+    g_particle_heap_buf = 0;
+    g_ppp_packet_buf = EE_PUT(buf + 0x40000);
+    g_scene_work = EE_PUT((HellbiterWork *)(buf + 0x140000));
     for (i = p->count - 1; i >= 0; i--) {
         p->ids[i + 3] = p->ids[i];
     }
     p->count += 3;
-    mgr = &D_01B07AE8;
-    mgr->cfg = EE_PUT(op_oef2_a_get(&D_01B0DB50, 8, 0));
-    particle_mgr_init(mgr, D_01B00040, buf, 0x40000);
+    mgr = &g_particle_mgr;
+    mgr->cfg = EE_PUT(op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_PARTICLES, 0));
+    particle_mgr_init(mgr, g_particle_prop_ops, buf, 0x40000);
     hellbiter_work_init();
-    effect_script_start(&D_01B07B30, D_01B00678);
+    effect_script_start(&g_scene_script, g_scene_script_code);
     effect_set_map_color_mod(1);
     t = effect_task_alloc(hellbiter_script_task);
-    t[0x18] = 1;
+    t->group = 1;
     effect_task_enqueue(t);
     t = effect_task_alloc(hellbiter_particles_task);
-    t[0x18] = 2;
+    t->group = 2;
     effect_task_enqueue(t);
     return 0;
 }

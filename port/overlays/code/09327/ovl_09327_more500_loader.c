@@ -25,11 +25,11 @@ typedef struct V6DebugState {
     EePtr wA8;
 } V6DebugState;
 
+extern V6DebugState g_OpDebugControls;
+
 extern HandlePool g_OpusHandlePool;
 
 extern s8 g_OpDebugMode;
-
-extern V6DebugState D_2008250;
 
 void op_oef2_set2(Oef2Hdr *);
 
@@ -47,7 +47,7 @@ extern u8 D_01BA8EF0[];
 
 void opus_ovl_boot_with_bank(int a)
 {
-    V6DebugState *hw = &D_2008250;
+    V6DebugState *hw = &g_OpDebugControls;
     void *end = D_01C177B0;
     Oef2Hdr *h;
 
@@ -61,5 +61,5 @@ void opus_ovl_boot_with_bank(int a)
     h = EE_GET(struct Oef2Hdr *, (&g_OpusHandlePool)->ovl);
     op_oef2_set2(h);
     op_oef2_set(h, D_01BA8EF0);
-    opus_ovl_init(opu_init(1, op_oef2_a_get(h, 1, 0), h, end, 0x200, 0, a));
+    opus_ovl_init(opu_init(1, op_oef2_a_get(h, OEF2_TABLE_SCRIPTS, 0), h, end, 0x200, 0, a));
 }

@@ -1,15 +1,11 @@
-#include "particle_runtime.h"
-/* Overlay 09709: particle update and cleanup callbacks. */
-extern HeapMgr D_01B00658;
-extern int D_01B00A90;
-extern char D_01B02580[];
-void sceVu0MulMatrix(void *, void *, void *);
-int func_01B02170(char *, ...);
+#include "looping_particle.h"
+#include "p8_api.h"
+/* Effect 09709: the end of the light ripple at Tidus ("hamonlight"). */
+extern int g_effect_frame;
+extern char g_msg_s1_hamonlight_close[];
 
-int macalania_spring2_ripple_light_close(Slot80 *p)
+int macalania_spring2_ripple_light_close(Slot80 *part)
 {
-    func_01B02170(D_01B02580, D_01B00A90);
-    g_PppCurrentHeapMgr = &D_01B00658;
-    _pppAllFreePObject(p);
-    return 1;
+    effect_debug_log(g_msg_s1_hamonlight_close, g_effect_frame);
+    return FreePart(part);
 }

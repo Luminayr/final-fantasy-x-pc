@@ -7,63 +7,47 @@ extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
-typedef struct V6HeapOwner {
-    u8 pad00[0x1A];
-    u16 keyLow;
-    u8 pad1C[2];
-    u8 keyHigh;
-    u8 pad1F[0x9C];
-    u8 state;
-    EePtr slot;
-    u8 padC0[0x10];
+extern EePtr g_particle_cfgs[64];
 
-    union {
-        EePtr cfg;
-    } u;
-    u8 partIndex;
-} V6HeapOwner;
+extern int g_particle_slot_keys[64];
 
-extern EePtr D_01B085D0[64];
+extern Slot80 g_particle_slots[64];
 
-extern int D_01B087D0[64];
-
-extern Slot80 D_01B088D0[64];
-
-extern HeapMgr D_01B0A8D0;
+extern HeapMgr g_particle_heap_mgr;
 
 void opus_ovl_part_reset_all(int a)
 {
     int i;
     int j;
 
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B0A8D0);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
     for (i = 63; i >= 0; i--) {
-        D_01B085D0[i] = 0;
+        g_particle_cfgs[i] = 0;
     }
     for (j = 0; j < 64; j++) {
-        if (D_01B087D0[j] != 0) {
-            D_01B087D0[j] = 0;
-            g_PppCurrentHeapMgr = EE_PUT(&D_01B0A8D0);
-            _pppAllFreePObject(&D_01B088D0[j]);
+        if (g_particle_slot_keys[j] != 0) {
+            g_particle_slot_keys[j] = 0;
+            g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+            _pppAllFreePObject(&g_particle_slots[j]);
         }
     }
 }
 
-int opus_ovl_part_free(V6HeapOwner *o)
+int opus_ovl_part_free(ScriptSub *o)
 {
     EE_ARGUMENT(o);
-    Slot80 *s;
-
-    if (o->state == 3) {
-        s = EE_GET(Slot80 *, o->slot);
+    if (o->drawSelector == OPUS_PARTICLE_DRAW) {
+        EePtr *particle = &o->work.particle;
+        Slot80 *s = EE_GET(Slot80 *, *particle);
         if (s != 0) {
-            HeapMgr *m = &D_01B0A8D0;
+            HeapMgr *m = &g_particle_heap_mgr;
 
             g_PppCurrentHeapMgr = EE_PUT(m);
             _pppAllFreePObject(s);
-            D_01B087D0[s->slotIndex] = 0;
-            o->slot = 0;
-            o->state = 0;
+            g_particle_slot_keys[s->slotIndex] = 0;
+            *particle = 0;
+            o->drawSelector = 0;
         }
     }
+    return 0;
 }

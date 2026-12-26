@@ -2,6 +2,7 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "ffx/shape_animation.h"
+#include "ffx/oef2.h"
 #include "vu0.h"
 
 typedef struct P8Task P8Task;
@@ -93,6 +94,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -105,11 +107,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -158,6 +156,42 @@ struct Flight {
     u16 flags;
 };
 
+struct ShapeAnimation;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void particle_mgr_init(void *, void *, void *, int);
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+EePtr *particle_mgr_get_shape_anim(void *, int);
+
+void shape_player_init(void *, void *);
+
+void *simple_particle_pool_init(void *, int);
+
+void animated_trail_init(void *, void *, void *);
+
+void shape_projectile_start(void *, float);
+
+void shape_draw_work_reset_packet(P8Task *);
+
+void effect_motion_particles_done_task(P8Task *);
+
+void effect_target_get_pos(int, void *, int);
+
+float effect_target_get_yaw(int);
+
+void effect_motion_seq_init(int, void *, const void *);
+
+void effect_sound_seq_init(void *, void *, const void *);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
+
+void vec3_add_rotated_offset(void *, void *, void *);
+
 typedef struct {
     ShapePlayer animation;
     EffectVec pos;
@@ -170,87 +204,53 @@ typedef struct {
     u8 pad52[0xE];
 } FlightParticle;
 
-extern P8PppMgr D_01B06078;
+extern P8PppMgr g_particle_mgr;
 
-extern P8PObj D_01B060C0[];
-
-void particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
-
-EePtr *particle_mgr_get_shape_anim(P8PppMgr *, int);
-
-void shape_player_init(ShapePlayer *, ShapeAnimation *);
-
-void shape_projectile_start(Flight *, float);
-
-P8Task *effect_task_alloc(void *);
-
-void effect_task_enqueue(P8Task *);
+extern P8PObj g_particles[];
 
 struct Oef2Hdr;
 
-extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
 static inline P8PppCfg *P8ParticleConfig(void *base, int index)
 {
-    return op_oef2_a_get(base, 8, index);
+    return op_oef2_a_get(base, OEF2_TABLE_PARTICLES, index);
 }
 
-extern int D_01B06074;
+extern int g_finish_allowed;
 
-extern unsigned char D_01B0B910[];
+extern unsigned char g_effect_oef2_data[];
 
-extern void effect_sound_seq_init(void *, void *, void *);
+extern u8 g_work_mem[];
 
-extern u8 D_01B82540[];
+extern EePtr g_particle_heap_buf;
 
-extern EePtr D_01B06320;
+extern EePtr g_ppp_packet_buf;
 
-extern EePtr D_01B06324;
+extern EePtr g_shape_packet_buf;
 
-extern EePtr D_01B06070;
+extern u8 g_particle_prop_ops[];
 
-extern u8 D_01B00040[];
+extern u8 g_caster_sound_seq[];
 
-extern u8 D_01B05FF0[];
+extern u8 g_caster_sound_cmds[];
 
-extern u8 D_01B003D8[];
-
-extern Flight D_01B05D50;
+extern Flight g_water_projectile;
 
 extern void water_spurt_trail_cb(Flight *);
 
 extern void water_spurt_impact_cb(Flight *);
 
-extern P8Motion D_01B05D28;
+extern P8Motion g_caster_motion_seq;
 
-extern const P8MotCmd D_01B00418[];
-
-extern void shape_draw_work_reset_packet(P8Task *);
-
-extern void effect_motion_particles_done_task(P8Task *);
-
-extern void particle_mgr_init(void *, void *, void *, s32);
-
-extern void effect_target_get_pos(s32, void *, s32);
-
-extern float effect_target_get_yaw(s32);
-
-extern void vec3_dir_to_pitch_yaw(void *, void *, void *);
-
-extern void vec3_add_rotated_offset(void *, void *, void *);
-
-extern void animated_trail_init(AnimatedTrail *, ShapeAnimation *, EffectVec *);
-
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-
-extern void simple_particle_pool_init(FlightParticle *, s32);
+extern const P8MotCmd g_caster_motion_cmds[];
 
 s32 water_spurt_scene_init(void)
 {
     EffectVec v00;
     EffectVec v10;
     EffectVec v20;
-    u8 *s6 = D_01B82540;
+    u8 *s6 = g_work_mem;
     u8 *s2;
     P8PppMgr *s4;
     P8PObj *s0;
@@ -258,21 +258,21 @@ s32 water_spurt_scene_init(void)
     ShapeAnimation *tex;
     P8Task *n;
 
-    D_01B06324 = EE_PUT(s6 + 0x40000);
-    D_01B06070 = EE_PUT(s6 + 0x140000);
-    D_01B06320 = EE_PUT(s6);
-    s2 = D_01B0B910;
-    s4 = &D_01B06078;
+    g_ppp_packet_buf = EE_PUT(s6 + 0x40000);
+    g_shape_packet_buf = EE_PUT(s6 + 0x140000);
+    g_particle_heap_buf = EE_PUT(s6);
+    s2 = g_effect_oef2_data;
+    s4 = &g_particle_mgr;
     s4->cfg = EE_PUT(P8ParticleConfig(s2, 0));
-    particle_mgr_init(s4, D_01B00040, EE_GET(u8 *, D_01B06320), 0x40000);
+    particle_mgr_init(s4, g_particle_prop_ops, EE_GET(u8 *, g_particle_heap_buf), 0x40000);
 
-    s0 = &D_01B060C0[0];
-    particle_mgr_start(s4, s0, 0, 24, 0, 0, 0.03f);
+    s0 = &g_particles[0];
+    particle_mgr_start(s4, s0, 0, 0.03f, 24, 0, 0);
     effect_target_get_pos(-1, &s0->trans.f, 0);
     s0->rot.v.y = effect_target_get_yaw(-1);
     s0->trans.v.y -= 8.0f;
-    effect_sound_seq_init(D_01B05FF0, s2, D_01B003D8);
-    s0->attachment = EE_PUT(D_01B05FF0);
+    effect_sound_seq_init(g_caster_sound_seq, s2, g_caster_sound_cmds);
+    s0->attachment = EE_PUT(g_caster_sound_seq);
 
     effect_target_get_pos(0, &v10, 1);
     vec3_dir_to_pitch_yaw(&v00, &s0->trans.f, &v10);
@@ -282,7 +282,7 @@ s32 water_spurt_scene_init(void)
     v20.z = -10.5f;
     vec3_add_rotated_offset(&v00, &s0->trans.f, &v20);
 
-    w = &D_01B05D50;
+    w = &g_water_projectile;
     {
         EffectVec *pos = &w->pos;
         vu0m_copy(pos, &s0->trans.f);
@@ -292,7 +292,7 @@ s32 water_spurt_scene_init(void)
         w->cbHit = EE_PUT(water_spurt_impact_cb);
         w->delay = 28;
         w->index = 0;
-        tex = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(s4, 0));
+        tex = EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(s4, 0));
         shape_player_init(&w->animation, tex);
         w->flags = 1;
         w->color.packed = 0x80808080;
@@ -306,8 +306,8 @@ s32 water_spurt_scene_init(void)
     w->trail.endScale = 0.1f;
     shape_projectile_start(w, 8.0f);
 
-    D_01B06074 = 0;
-    effect_motion_seq_init(-1, &D_01B05D28, D_01B00418);
+    g_finish_allowed = 0;
+    effect_motion_seq_init(-1, &g_caster_motion_seq, g_caster_motion_cmds);
     n = effect_task_alloc(shape_draw_work_reset_packet);
     n->group = 1;
     effect_task_enqueue(n);

@@ -3,7 +3,7 @@
 
 int effect_sync_h_flush_get(void);
 
-void TkRestartSyncH(int);
+int TkRestartSyncH(int);
 
 int scene_sync_h_restart(void)
 {

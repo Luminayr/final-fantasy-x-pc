@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -80,6 +80,18 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
+typedef struct {
+    EgoNode node;
+    u16 capacity;
+    u16 stride;
+    EePtr storage;
+    EePtr segments[2];
+    u16 lengths[2];
+    u16 writeIndex;
+    u16 usedCount;
+    u16 readIndex;
+} EgoRing;
+
 static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
 {
     n->mark = 0xFF;
@@ -106,22 +118,33 @@ static inline void EgoAttachNode(EgoNode *n, EgoNode *p, EgoClass *klass)
     EgoLinkChild(n, p);
 }
 
-extern EgoClass D_01B05AE0;
-
 typedef struct {
+    EgoRing ring;
+    EePtr source;
+} EgoSourceRing;
+
+typedef EgoSourceRing EgoVecStk;
+
+typedef struct EgoDttTail {
     EgoNode node;
-    EePtr p1C;
-} ObjAFA8;
+    EePtr history;
+    s16 priority;
+    u8 pad22[2];
+} EgoDttTail;
 
-typedef struct {
-    EePtr obj;
+typedef struct EgoDttTailInit {
+    EePtr tail;
     EePtr parent;
-    EePtr p08;
-} ArgAFA8;
+    EePtr history;
+} EgoDttTailInit;
 
-void EgoDttTail_init(ArgAFA8 *a)
+extern void EgoDttTail_init(EgoDttTailInit *);
+
+extern EgoClass g_ego_dtt_tail_class;
+
+void EgoDttTail_init(EgoDttTailInit *arg)
 {
-    EE_ARGUMENT(a);
-    EgoAttachNode(&EE_GET(ObjAFA8 *, a->obj)->node, EE_GET(EgoNode *, a->parent), &D_01B05AE0);
-    EE_GET(ObjAFA8 *, a->obj)->p1C = a->p08;
+    EE_ARGUMENT(arg);
+    EgoAttachNode(&EE_GET(EgoDttTail *, arg->tail)->node, EE_GET(EgoNode *, arg->parent), &g_ego_dtt_tail_class);
+    EE_GET(EgoDttTail *, arg->tail)->history = arg->history;
 }

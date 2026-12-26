@@ -70,6 +70,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -79,6 +80,47 @@ typedef struct {
     P8Vec rotation;
     P8Vec position;
 } MeshPose;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xC0];
+    float rotation[4], translation[4], offset[4];
+    u8 padF0[0x40];
+} ParticlePoseView;
+
+typedef union {
+    u_long128 quad;
+    float f[4];
+    int i[4];
+    unsigned long long halves[2];
+} RibbonVector;
+
+typedef union {
+    u32 packed;
+    u8 channel[4];
+} RibbonColor;
+
+typedef struct {
+    RibbonVector left[9], right[9];
+    RibbonColor colors[2];
+    int next, count;
+} Ribbon;
+
+typedef struct {
+    Ribbon ribbon;
+    s32 fadeDelay;
+} DelayedRibbon;
 
 typedef struct ScreenProjection ScreenProjection;
 
@@ -98,20 +140,15 @@ struct ScreenProjection {
 };
 
 typedef struct {
-    float m0[4][4], m1[4][4];
+    float upperMatrix[4][4], lowerMatrix[4][4];
     float rot[3], deceleration;
     float drot[3], speed;
-    EePtr pA0; EePtr pA4; EePtr pA8;
+    EePtr upperMesh; EePtr lowerMesh;
+    EePtr vertices;
     float planeY, height;
     int alpha, delay, fadeDelay, fadeFrames, mode;
     u32 padC8[2];
-} ReflectionItem;
-
-typedef struct {
-    u8 pad00[0xC0];
-    float rotation[4], translation[4];
-    u8 padE0[0x50];
-} ParticlePoseView;
+} SlicedTarget;
 
 typedef struct {
     union {
@@ -122,22 +159,24 @@ typedef struct {
     union { P8Vec r[4]; float m[4][4]; } transforms[2];
     MeshPose poses[2];
     P8Vec origin;
-    u8 padCB0[0x20];
+    P8Vec targetPosition;
+    u8 padCC0[0x10];
 
     union {
-        ReflectionItem items[17];
+        SlicedTarget items[17];
         struct {
-            u8 padCD0[0x7C0];
-            ColorTrack color;
-            u8 pad1530[0x2C0];
-            u8 sub17F0[0x90];
+            u8 padCD0[0x680];
+            DelayedRibbon bladeRibbon __attribute__((aligned(16)));
+            ColorTrack flashes[5];
+            P8Fade fades[3];
+            u8 pad1870[0x10];
             ScreenProjection projections[2];
         } screen;
     } effects;
-    EePtr poseTask; EePtr reflectionTask;
+    EePtr bladeTask; EePtr slicedTargetsTask;
     float heading;
     float offsetY, offsetZ, angle;
-    int spinDelay, spinFrames;
+    int reflectionDelay, reflectionFrames;
 } PairedScene;
 
 typedef struct {
@@ -185,7 +224,7 @@ typedef struct EffectCamera {
     } transform;
     float unk40, unk44, roll;
     u32 pad4C;
-    EffectVec ref1, ref0;
+    EffectVec position, target;
     EffectTrack track[2];
     EffectRamp ramp[2];
     EffectCameraShake shake;
@@ -201,25 +240,21 @@ extern void sceVu0UnitMatrix(void *);
 
 extern void sceVu0RotMatrixY(void *, void *, float);
 
-extern EePtr g_state_db20;
+void effect_camera_init(int);
 
-extern void effect_camera_init(int);
+void *effect_camera_get_slot(int);
 
-extern EffectCamera *effect_camera_get_slot(int);
+extern EePtr g_scene;
 
 void zanmato_camera_init(void)
 {
-    Scene9654 *st = EE_GET(Scene9654 *, g_state_db20);
-    EffectCamera *obj;
-    u8 *dst;
-    float *src;
+    Scene9654 *scene = EE_GET(Scene9654 *, g_scene);
+    EffectCamera *camera;
 
     effect_camera_init(0);
-    obj = effect_camera_get_slot(0);
-    obj->useTransform = 1;
-    sceVu0UnitMatrix(obj);
-    sceVu0RotMatrixY(obj, obj, st->scene.heading);
-    dst = (u8 *)obj->transform.m[3];
-    src = st->scene.poses[0].position.f;
-    vu0m_copy(dst, src);
+    camera = effect_camera_get_slot(0);
+    camera->useTransform = 1;
+    sceVu0UnitMatrix(camera);
+    sceVu0RotMatrixY(camera, camera, scene->scene.heading);
+    vu0m_copy(camera->transform.m[3], scene->scene.poses[0].position.f);
 }

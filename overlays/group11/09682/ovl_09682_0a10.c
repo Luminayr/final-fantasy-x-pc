@@ -1,79 +1,10 @@
-#include "effect_script.h"
-#include "p8_particle_setup.h"
-/* 09682 init, script task, update task, and reset (456 B span / 448 B code, 4 funcs). */
-
-typedef struct {
-    u8 pad00[0x130];
-    int done;
-} Ovl09682Work;
-
-extern u8 g_ovl_buf[];
-extern u8 g_ovl_res[];
-extern u8 g_ovl_dat_0040[];
-extern EffectScriptWord g_ovl_dat_0510[];
-extern EffectScript g_ovl_script;
-extern int g_ovl_arg0;
-extern void *g_ovl_ptr_69a0;
-extern void *g_ovl_ptr_69a4;
-extern Ovl09682Work *g_ovl_work;
-extern P8PppMgr g_ovl_mgr;
-
-extern void particle_mgr_init(void *, void *, void *, int);
-extern void effect_script_start(EffectScript *, EffectScriptWord *);
-extern P8Task *effect_task_alloc(void *);
-extern void effect_task_enqueue(P8Task *);
-extern int effect_script_run(EffectScript *);
-extern void fn_ovl_0bd8(void);
-extern void effect_task_free(void *);
-extern int particle_mgr_update(void *, void *);
-extern void MsEffectTerminate(int);
-void znkd_shatter_script_task(P8Task *task);
-void znkd_shatter_particles_task(P8Task *);
-void znkd_shatter_work_init(void);
-
-int znkd_shatter_scene_init(void)
-{
-    u8 *p = g_ovl_buf;
-    P8PppMgr *mgr = &g_ovl_mgr;
-    P8Task *task;
-
-    g_ovl_ptr_69a4 = p + 0x40000;
-    g_ovl_ptr_69a0 = p;
-    g_ovl_work = (Ovl09682Work *)(p + 0x140000);
-    mgr->cfg = P8ParticleConfig(g_ovl_res, 0);
-    particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_69a0, 0x40000);
-    znkd_shatter_work_init();
-    effect_script_start(&g_ovl_script, g_ovl_dat_0510);
-    task = effect_task_alloc(znkd_shatter_script_task);
-    task->group = 1;
-    effect_task_enqueue(task);
-    task = effect_task_alloc(znkd_shatter_particles_task);
-    task->group = 2;
-    effect_task_enqueue(task);
-    return 0;
-}
-
-void znkd_shatter_script_task(P8Task *task)
-{
-    Ovl09682Work *w = g_ovl_work;
-
-    if (effect_script_run(&g_ovl_script) == 1) {
-        w->done = 1;
-        fn_ovl_0bd8();
-        effect_task_free(task);
-    }
-}
-
-void znkd_shatter_particles_task(P8Task *task)
-{
-    Ovl09682Work *w = g_ovl_work;
-
-    if (particle_mgr_update(&g_ovl_mgr, g_ovl_ptr_69a4) == 1 && w->done == 1) {
-        MsEffectTerminate(g_ovl_arg0);
-    }
-}
-
-void znkd_shatter_work_init(void)
-{
-    g_ovl_work->done = 0;
-}
+/* Effect 09682: one particle effect at a fixed place of the map; it has no targets and no battle command uses it.
+ * This file sets up the scene and runs its short script: after 20 frames the script starts the particle through
+ * ovl_09682_0be0.c, and 80 frames later it stops. The effect ends when the script and the particle are both done. */
+#define SPAWN_SCENE_INIT znkd_shatter_scene_init
+#define SPAWN_SCENE_SCRIPT_TASK znkd_shatter_script_task
+#define SPAWN_SCENE_PARTICLES_TASK znkd_shatter_particles_task
+#define SPAWN_SCENE_WORK_INIT znkd_shatter_work_init
+#define SPAWN_SCENE_CLEANUP znkd_shatter_cleanup_stub
+#define SPAWN_SCENE_WORK ParticleSpawnScene
+#include "../../particle_spawn_scene.inc.c"

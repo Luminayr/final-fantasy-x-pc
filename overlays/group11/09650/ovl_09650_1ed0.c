@@ -1,178 +1,187 @@
+/* Overlay 09650: Diamond Dust (short), breaks the model of the ice into shards: one for each triangle, thrown away
+ * from a point beside it. The break runs from one side to the other. */
 #include "common.h"
 
 #include "ovl_resident.h"
+#include "ffx/types.h"
 #include "externs.h"
+#include "scene.h"
+#include "ffx/oef2.h"
+#include "p8_api.h"
+#include "p8_math.h"
+
 typedef struct {
     s16 x, y, z;
-} V3_1ed0;
-
-
-extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
+} ShardVertex;
 
 void diamond_dust_ice_shards_init(void)
 {
-    float mtx0[16];
-    float mtx40[16];
-    float vec80[4];
-    float vec90[4];
-    float vecA0[4];
-    u8 *work = D_01B0A478;
-    u8 *s2;
-    V3_1ed0 *verts;
-    V3_1ed0 *v;
-    u8 *s1;
-    u8 *s3;
-    s32 s4;
-    s32 s5;
-    float min_z;
-    float max_z;
-    float span_z;
-    float ang;
-    u8 *s0;
+    float rotation[16];
+    float aim[16];
+    float velocity[4];
+    float source[4];
+    float direction[4];
+    DiamondDustWork *work = g_scene_work;
+    OmdH *model;
+    ShardVertex *vertices;
+    ShardVertex *vertex;
+    OmdPrimH *prims;
+    OmdG3L *triangle;
+    s32 i;
+    s32 left;
+    float minZ;
+    float maxZ;
+    float spanZ;
+    float yaw;
+    IceShard *shard;
 
-    s2 = (u8 *)op_oef2_a_get(&D_01B0FB90, 4, 0);
-    min_z = 50000.0f;
-    max_z = -50000.0f;
-    s1 = s2 + *(s32 *)(s2 + 4);
-    verts = (V3_1ed0 *)(s2 + *(s32 *)(s2 + 8));
-    s5 = *(s16 *)(s2 + 0x10);
+    model = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, 0);
+    minZ = 50000.0f;
+    maxZ = -50000.0f;
+    prims = (OmdPrimH *)((u8 *)model + model->pa);
+    vertices = (ShardVertex *)((u8 *)model + model->va);
+    left = model->pc;
 
-    while (s5 > 0) {
-        s3 = s1 + 0x10;
-        if (*(s8 *)(s1 + 1) == 1) {
-            for (s4 = 0; s4 < *(s16 *)(s1 + 2); s4++, s3 += 0x1C) {
+    /* how far the model reaches along z, by the first corner of each triangle */
+    while (left > 0) {
+        triangle = (OmdG3L *)(prims + 1);
+        if (prims->ptype == OMD_G3L) {
+            for (i = 0; i < prims->pc; i++, triangle++) {
                 float z;
-                v = &verts[*(u16 *)(s3 + 0xC)];
-                z = (float)v->z;
-                if (z < min_z) {
-                    min_z = z;
+                vertex = &vertices[triangle->face.v[0]];
+                z = (float)vertex->z;
+                if (z < minZ) {
+                    minZ = z;
                 }
-                if (z > max_z) {
-                    max_z = z;
+                if (z > maxZ) {
+                    maxZ = z;
                 }
             }
         }
-        s5 -= *(s16 *)(s1 + 2);
-        s1 = s3;
+        left -= prims->pc;
+        prims = (OmdPrimH *)triangle;
     }
 
-    span_z = max_z - min_z;
-    sceVu0UnitMatrix(mtx0);
-    s0 = work + 0xA00;
-    sceVu0RotMatrixY(mtx0, mtx0, *(float *)(work + 0x6278));
-    vec90[0] = 0.0f;
-    vec90[1] = 0.0f;
-    vec90[2] = 70.0f;
-    vec90[3] = 0.0f;
-    sceVu0ApplyMatrix(vec90, mtx0, vec90);
+    spanZ = maxZ - minZ;
+    /* the point from which the shards are thrown away: 70 units behind, by the yaw of the caster */
+    sceVu0UnitMatrix(rotation);
+    shard = work->shards;
+    sceVu0RotMatrixY(rotation, rotation, work->yaw);
+    source[0] = 0.0f;
+    source[1] = 0.0f;
+    source[2] = 70.0f;
+    source[3] = 0.0f;
+    sceVu0ApplyMatrix(source, rotation, source);
 
-    ang = *(float *)(work + 0x6278) + 3.1415927410125732f;
-    s1 = s2 + *(s32 *)(s2 + 4);
-    s5 = *(s16 *)(s2 + 0x10);
-    if (ang > 3.1415927410125732f) {
-        ang -= 6.2831854820251465f;
-    } else if (ang < -3.1415927410125732f) {
-        ang += 6.2831854820251465f;
-    }
+    /* from the data of the model to the scene: turned round, a hundredth of the size */
+    yaw = work->yaw + PI;
+    prims = (OmdPrimH *)((u8 *)model + model->pa);
+    left = model->pc;
+    yaw = wrapped_angle(yaw);
 
-    sceVu0UnitMatrix(mtx0);
-    mtx0[10] = 0.01f;
-    mtx0[5] = 0.01f;
-    mtx0[0] = 0.01f;
-    sceVu0RotMatrixY(mtx0, mtx0, ang);
+    sceVu0UnitMatrix(rotation);
+    rotation[10] = 0.01f;
+    rotation[5] = 0.01f;
+    rotation[0] = 0.01f;
+    sceVu0RotMatrixY(rotation, rotation, yaw);
 
-    while (s5 > 0) {
-        s3 = s1 + 0x10;
-        if (*(s8 *)(s1 + 1) == 1) {
-            for (s4 = 0; s4 < *(s16 *)(s1 + 2); s4++, s3 += 0x1C, s0 += 0xD0) {
-                float f;
-                s32 r;
-                v = &verts[*(u16 *)(s3 + 0xC)];
+    while (left > 0) {
+        triangle = (OmdG3L *)(prims + 1);
+        if (prims->ptype == OMD_G3L) {
+            for (i = 0; i < prims->pc; i++, triangle++, shard++) {
+                float speed;
+                s32 fade;
+                vertex = &vertices[triangle->face.v[0]];
 
-                *(float *)(s0 + 0x0) = (float)v->x;
-                *(float *)(s0 + 0x4) = 0.0f;
-                *(float *)(s0 + 0x8) = (float)v->z;
-                *(float *)(s0 + 0xC) = 1.0f;
-                *(s32 *)(s0 + 0xAC) = (s32)(((*(float *)(s0 + 0x8) - min_z) / span_z) * 10.0f) + (func_002EFD78() % 3);
-                sceVu0ApplyMatrix((float *)s0, mtx0, (float *)s0);
-                vec3_dir_to_pitch_yaw(vecA0, vec90, (float *)s0);
-                sceVu0UnitMatrix(mtx40);
-                sceVu0RotMatrixY(mtx40, mtx40, vecA0[1]);
-                vec80[0] = 0.0f;
-                vec80[1] = 0.0f;
-                vec80[2] = -(op_random(1.25f) + 1.25f);
-                vec80[3] = 1.0f;
-                sceVu0ApplyMatrix(vec80, mtx40, vec80);
+                /* at the first corner of the triangle, on the ground */
+                shard->pos[0] = (float)vertex->x;
+                shard->pos[1] = 0.0f;
+                shard->pos[2] = (float)vertex->z;
+                shard->pos[3] = 1.0f;
+                /* the break runs along z in 10 frames, up to 2 more by chance */
+                shard->delay = (s32)(((shard->pos[2] - minZ) / spanZ) * 10.0f) + (rand() % 3);
+                sceVu0ApplyMatrix(shard->pos, rotation, shard->pos);
+                /* straight away from that point */
+                vec3_dir_to_pitch_yaw(direction, source, shard->pos);
+                sceVu0UnitMatrix(aim);
+                sceVu0RotMatrixY(aim, aim, direction[1]);
+                velocity[0] = 0.0f;
+                velocity[1] = 0.0f;
+                velocity[2] = -(op_random(1.25f) + 1.25f);
+                velocity[3] = 1.0f;
+                sceVu0ApplyMatrix(velocity, aim, velocity);
 
-                *(float *)(s0 + 0x10) = 0.0f;
-                *(float *)(s0 + 0x14) = ang + op_random(0.31415927410125732f);
-                *(float *)(s0 + 0x18) = 0.0f;
-                *(float *)(s0 + 0x60) = op_random(3.1415927410125732f);
-                *(float *)(s0 + 0x64) = op_random(3.1415927410125732f);
-                *(float *)(s0 + 0x68) = op_random(3.1415927410125732f);
-                *(float *)(s0 + 0x70) = op_random(0.031415928155183792f);
-                *(float *)(s0 + 0x74) = op_random(0.031415928155183792f);
-                *(float *)(s0 + 0x78) = 0.0f;
-                *(float *)(s0 + 0x90) = op_random_p(1.0f) + 1.0f;
-                *(float *)(s0 + 0x94) = op_random_p(1.0f) + 1.0f;
-                *(float *)(s0 + 0x98) = op_random(0.01f);
-                *(float *)(s0 + 0x9C) = op_random(0.01f);
-                *(s32 *)(s0 + 0xB8) = (func_002EFD78() % 17) + 0x40;
-                *(s32 *)(s0 + 0xBC) = (func_002EFD78() % 17) + 0x20;
-                *(s32 *)(s0 + 0xC0) = func_002EFD78() % 3;
-                switch (*(s32 *)(s0 + 0xC0)) {
+                /* turn, light, place in the texture, color and size, all by chance; shards of material 0 are twice as
+                 * large */
+                shard->angles[0] = 0.0f;
+                shard->angles[1] = yaw + op_random(0.31415927410125732f);
+                shard->angles[2] = 0.0f;
+                shard->lightAngles[0] = op_random(PI);
+                shard->lightAngles[1] = op_random(PI);
+                shard->lightAngles[2] = op_random(PI);
+                shard->lightStep[0] = op_random(0.031415928155183792f);
+                shard->lightStep[1] = op_random(0.031415928155183792f);
+                shard->lightStep[2] = 0.0f;
+                shard->uv[0] = op_random_p(1.0f) + 1.0f;
+                shard->uv[1] = op_random_p(1.0f) + 1.0f;
+                shard->uvStep[0] = op_random(0.01f);
+                shard->uvStep[1] = op_random(0.01f);
+                shard->color1 = (rand() % 17) + 0x40;
+                shard->color2 = (rand() % 17) + 0x20;
+                shard->material = rand() % 3;
+                switch (shard->material) {
                 case 0:
-                    *(float *)(s0 + 0x80) = (op_random(0.5f) + 1.0f) * 0.02f * 1.5f;
-                    *(float *)(s0 + 0x84) = (op_random(0.5f) + 1.0f) * 0.02f * 1.5f;
-                    *(float *)(s0 + 0x88) = (op_random(0.5f) + 1.0f) * 0.02f * 1.5f;
+                    shard->scale[0] = (op_random(0.5f) + 1.0f) * 0.02f * 1.5f;
+                    shard->scale[1] = (op_random(0.5f) + 1.0f) * 0.02f * 1.5f;
+                    shard->scale[2] = (op_random(0.5f) + 1.0f) * 0.02f * 1.5f;
                     break;
                 case 1:
-                    *(float *)(s0 + 0x80) = (op_random(0.5f) + 1.0f) * 0.01f * 1.5f;
-                    *(float *)(s0 + 0x84) = (op_random(0.5f) + 1.0f) * 0.01f * 1.5f;
-                    *(float *)(s0 + 0x88) = (op_random(0.5f) + 1.0f) * 0.01f * 1.5f;
+                    shard->scale[0] = (op_random(0.5f) + 1.0f) * 0.01f * 1.5f;
+                    shard->scale[1] = (op_random(0.5f) + 1.0f) * 0.01f * 1.5f;
+                    shard->scale[2] = (op_random(0.5f) + 1.0f) * 0.01f * 1.5f;
                     break;
                 default:
-                    *(float *)(s0 + 0x80) = (op_random(0.1f) + 1.0f) * 0.01f * 1.5f;
-                    *(float *)(s0 + 0x84) = (op_random(0.1f) + 1.0f) * 0.01f * 1.5f;
-                    *(float *)(s0 + 0x88) = (op_random(0.1f) + 1.0f) * 0.01f * 1.5f;
+                    shard->scale[0] = (op_random(0.1f) + 1.0f) * 0.01f * 1.5f;
+                    shard->scale[1] = (op_random(0.1f) + 1.0f) * 0.01f * 1.5f;
+                    shard->scale[2] = (op_random(0.1f) + 1.0f) * 0.01f * 1.5f;
                     break;
                 }
-                f = op_random(0.25f) * 1.5f + 0.75f;
-                *(float *)(s0 + 0x40) = op_random_p(0.1f) * 1.5f + 0.01f;
-                *(float *)(s0 + 0x44) = op_random_p(0.1f) * 1.5f + 0.01f;
-                *(float *)(s0 + 0x48) = 0.0f;
-                *(float *)(s0 + 0x4C) = 0.0f;
-                if ((func_002EFD78() & 1) == 0) {
-                    *(float *)(s0 + 0x40) = -*(float *)(s0 + 0x40);
+                /* turn and flight; the accelerations are a small part of the speeds and slow them down */
+                speed = op_random(0.25f) * 1.5f + 0.75f;
+                shard->angularVelocity[0] = op_random_p(0.1f) * 1.5f + 0.01f;
+                shard->angularVelocity[1] = op_random_p(0.1f) * 1.5f + 0.01f;
+                shard->angularVelocity[2] = 0.0f;
+                shard->angularVelocity[3] = 0.0f;
+                if ((rand() & 1) == 0) {
+                    shard->angularVelocity[0] = -shard->angularVelocity[0];
                 }
-                if ((func_002EFD78() & 1) == 0) {
-                    *(float *)(s0 + 0x44) = -*(float *)(s0 + 0x44);
+                if ((rand() & 1) == 0) {
+                    shard->angularVelocity[1] = -shard->angularVelocity[1];
                 }
-                *(float *)(s0 + 0x50) = *(float *)(s0 + 0x40) * -0.005f * 1.5f;
-                *(float *)(s0 + 0x54) = *(float *)(s0 + 0x44) * -0.005f * 1.5f;
-                *(float *)(s0 + 0x58) = 0.0f;
-                *(float *)(s0 + 0x5C) = 0.0f;
-                *(float *)(s0 + 0x20) = vec80[0] * f;
-                *(float *)(s0 + 0x24) = -(op_random_p(4.5f) + 0.5f);
-                *(float *)(s0 + 0x28) = vec80[2] * f;
-                *(float *)(s0 + 0x2C) = 1.0f;
-                *(float *)(s0 + 0x30) = *(float *)(s0 + 0x20) * -0.006f * 1.5f;
-                *(float *)(s0 + 0x34) = *(float *)(s0 + 0x24) * -0.012f * 1.5f;
-                *(float *)(s0 + 0x38) = *(float *)(s0 + 0x28) * -0.006f * 1.5f;
-                *(float *)(s0 + 0x3C) = 1.0f;
-                *(s32 *)(s0 + 0xC4) = func_002EFD78() % 17;
-                *(s32 *)(s0 + 0xA8) = (func_002EFD78() % 21) + 45;
-                r = (func_002EFD78() % 11) + 20;
-                {
-                    s32 sum = *(s32 *)(s0 + 0xA8) + r;
-                    *(s32 *)(s0 + 0xA0) = r;
-                    *(s32 *)(s0 + 0xB4) = sum;
-                    *(s32 *)(s0 + 0xA4) = r;
-                    *(s32 *)(s0 + 0xB0) = sum;
-                }
+                shard->angularAccel[0] = shard->angularVelocity[0] * -0.005f * 1.5f;
+                shard->angularAccel[1] = shard->angularVelocity[1] * -0.005f * 1.5f;
+                shard->angularAccel[2] = 0.0f;
+                shard->angularAccel[3] = 0.0f;
+                shard->velocity[0] = velocity[0] * speed;
+                shard->velocity[1] = -(op_random_p(4.5f) + 0.5f);
+                shard->velocity[2] = velocity[2] * speed;
+                shard->velocity[3] = 1.0f;
+                shard->acceleration[0] = shard->velocity[0] * -0.006f * 1.5f;
+                shard->acceleration[1] = shard->velocity[1] * -0.012f * 1.5f;
+                shard->acceleration[2] = shard->velocity[2] * -0.006f * 1.5f;
+                shard->acceleration[3] = 1.0f;
+                /* opaque for 45 to 65 frames, then it fades out in 20 to 30; all that time it shrinks to half its
+                 * size */
+                shard->tint = rand() % 17;
+                shard->hold = (rand() % 21) + 45;
+                fade = (rand() % 11) + 20;
+                shard->fadeDuration = fade;
+                shard->scaleLeft = shard->hold + fade;
+                shard->fadeLeft = fade;
+                shard->scaleDuration = shard->hold + fade;
             }
         }
-        s5 -= *(s16 *)(s1 + 2);
-        s1 = s3;
+        left -= prims->pc;
+        prims = (OmdPrimH *)triangle;
     }
 }

@@ -1,54 +1,57 @@
+/* 09632, Yojimbo is summoned: the picture of the scene, drawn on a grid that bends it. For 50 frames it gets dark, down
+ * to black, while the bending grows to its full strength (a quarter turn of its sine). In the next 50 frames both go
+ * back; then the callback is taken out of the frame. */
 #include "common.h"
 #include "ffx/op_timed.h"
 
-#include "../../types/Ovl09632State_1de8.h"
+#include "scene.h"
+#include "p8_math.h"
 
-extern Ovl09632State_1de8 *D_01B096A0;
-extern int D_01B096A8;
+extern int g_warp_grid_hook_id;
 
 extern void warp_grid_draw(float, int);
 
-void yojimbo_summon_warp_grid_cb(void *arg0, void *arg1)
+void yojimbo_summon_warp_grid_cb(void *unused0, void *unused1)
 {
-    Ovl09632State_1de8 *s = D_01B096A0;
-    float f = 0.0f;
-    int val = 128;
+    YojimboScene *scene = g_scene_work;
+    float angle = 0.0f;
+    int intensity = 128;
 
-    if (s->wE0C > 0) {
-        s->wE0C--;
+    if (scene->warpGridFramesLeft > 0) {
+        scene->warpGridFramesLeft--;
     }
 
-    switch (s->wE10) {
+    switch (scene->warpGridPhase) {
     case 0: {
-        int c = s->wE0C;
-        int n = 50;
-        float t;
+        int framesLeft = scene->warpGridFramesLeft;
+        int duration = 50;
+        float remaining;
 
-        val = (c * 128) / n;
-        t = (float)c / 50.0f;
-        f = (1.0f - t) * 1.5707963705062866f + t * f;
-        if (c == 0) {
-            s->wE0C = n;
-            s->wE10 = 1;
+        intensity = fade_level(128, 0, framesLeft, duration);
+        remaining = (float)framesLeft / 50.0f;
+        angle = (1.0f - remaining) * HALF_PI + remaining * angle;
+        if (framesLeft == 0) {
+            scene->warpGridFramesLeft = duration;
+            scene->warpGridPhase = 1;
         }
         break;
     }
     case 1: {
-        int c = s->wE0C;
-        int n = 50;
-        float t;
+        int framesLeft = scene->warpGridFramesLeft;
+        int duration = 50;
+        float remaining;
 
-        val = ((n - c) * 128) / n;
-        t = (float)c / 50.0f;
-        f = (1.0f - t) * f + t * 1.5707963705062866f;
-        if (c == 0) {
-            op_func_after_ot3d_free(D_01B096A8);
-            D_01B096A8 = -1;
-            s->wE10++;
+        intensity = fade_level(0, 128, framesLeft, duration);
+        remaining = (float)framesLeft / 50.0f;
+        angle = (1.0f - remaining) * angle + remaining * HALF_PI;
+        if (framesLeft == 0) {
+            op_func_after_ot3d_free(g_warp_grid_hook_id);
+            g_warp_grid_hook_id = -1;
+            scene->warpGridPhase++;
         }
         break;
     }
     }
 
-    warp_grid_draw(f, val);
+    warp_grid_draw(angle, intensity);
 }

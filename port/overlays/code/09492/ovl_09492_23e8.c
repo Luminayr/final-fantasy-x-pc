@@ -43,6 +43,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -55,16 +56,20 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
+
+enum SliceDicePhase {
+    SLICE_DICE_START_DASH = 0,
+    SLICE_DICE_DASH = 1,
+    SLICE_DICE_GLIDE = 2,
+    SLICE_DICE_START_PRESET_DASH = 3,
+    SLICE_DICE_PRESET_DASH = 4
+};
 
 typedef union EffectScriptWord EffectScriptWord;
 
@@ -73,22 +78,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -105,6 +97,27 @@ struct EffectScript {
     u8 call_sp;
 };
 
+static __inline__ void copy_vec4_a3(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
+struct EffectScript;
+
+void effect_target_get_pos(int, void *, int);
+
+void effect_target_set_yaw(int, float);
+
+void effect_motion_seq_end(void *, int);
+
+void effect_se_3d_play(void *, int, void *, int);
+
+float angle_unwrap_signed(float, float);
+
+extern struct Oef2Hdr g_effect_oef2_data;
+
+extern float angle_unwrap_signed(float, float);
+
 typedef struct {
     P8PObj parts[6];
     float initialRotation[4], targetRotation[4], turnRotation[4];
@@ -114,7 +127,8 @@ typedef struct {
     u8 attachments[6][0x40];
     int side, next, count;
     int remaining, duration, turnFrames, phase;
-    int preset, alternate, limitRadius, alternateSide, unk97C;
+    int preset, alternate, limitRadius, alternateSide;
+    int unk97C;
     u8 targets[16];
 } TargetMotion_09492;
 
@@ -125,18 +139,22 @@ typedef struct {
     TargetMotion_09492 motion;
     u8 padC10[0x120];
     float yaw;
-    int character, done;
+    int afterimage, done;
 } TargetScene;
 
-extern P8Motion D_01B09078;
+extern P8Motion g_motion_seq;
 
-extern EePtr D_01B09098;
+extern EePtr g_scene;
 
-extern unsigned char D_01B0EA20[];
-
-extern float angle_unwrap_signed(float, float);
-
-extern void effect_target_get_pos(int, void *, int);
+static inline float wrapped_angle(float angle)
+{
+    if (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    } else if (angle < -3.1415927f) {
+        angle += 6.2831855f;
+    }
+    return angle;
+}
 
 extern void slice_dice_dash_setup(TargetMotion_09492 *);
 
@@ -152,87 +170,69 @@ extern void slice_dice_strike_start(TargetMotion_09492 *);
 
 extern void slice_dice_return_start(TargetMotion_09492 *);
 
-extern void effect_target_set_yaw(int, float);
-
-extern void effect_target_get_pos(int, void *, int);
-
-extern void effect_motion_seq_end(P8Motion *, int);
-
-extern void effect_se_3d_play(void *, int, void *, int);
-
-static __inline__ void copy_vec4(void *dst, void *src)
+void slice_dice_combo_update(EffectScript *script)
 {
-    vu0m_copy(dst, src);
-}
-
-void slice_dice_combo_update(EffectScript *a0)
-{
-    EE_ARGUMENT(a0);
+    EE_ARGUMENT(script);
     float pos[4];
-    TargetMotion_09492 *s = &EE_GET(TargetScene *, D_01B09098)->motion;
+    TargetMotion_09492 *motion = &EE_GET(TargetScene *, g_scene)->motion;
 
-    switch (s->phase) {
-    case 0:
-        slice_dice_dash_setup(s);
-        s->phase = 1;
-        s->next++;
+    switch (motion->phase) {
+    case SLICE_DICE_START_DASH:
+        slice_dice_dash_setup(motion);
+        motion->phase = SLICE_DICE_DASH;
+        motion->next++;
         break;
-    case 1:
+    case SLICE_DICE_DASH:
         {
-            int r1 = slice_dice_uw_dash_step_3d(s);
-            int r2 = slice_dice_near_waypoint_3d(s);
-            if (r2 == 1 || r1 == 1) {
-                slice_dice_strike_start(s);
-                s->phase = 2;
+            int done = slice_dice_uw_dash_step_3d(motion);
+            int near = slice_dice_near_waypoint_3d(motion);
+            if (near == 1 || done == 1) {
+                slice_dice_strike_start(motion);
+                motion->phase = SLICE_DICE_GLIDE;
             }
         }
         break;
-    case 2:
+    case SLICE_DICE_GLIDE:
         {
-            int r1 = slice_dice_decel_step(s);
-            if (r1 == 1) {
-                if (s->next < s->count) {
-                    s->phase = 0;
+            int done = slice_dice_decel_step(motion);
+            if (done == 1) {
+                if (motion->next < motion->count) {
+                    motion->phase = SLICE_DICE_START_DASH;
                 } else {
-                    effect_motion_seq_end(&D_01B09078, 0);
-                    a0->state = r1;
+                    effect_motion_seq_end(&g_motion_seq, 0);
+                    script->state = done;
                 }
-            } else if (s->remaining == 0x17) {
+            } else if (motion->remaining == 0x17) {
                 effect_target_get_pos(-1, pos, 0);
-                effect_se_3d_play(D_01B0EA20, 2, pos, 0x100);
-                copy_vec4(s->turnRotation, s->targetRotation);
-                s->turnFrames = 10;
+                effect_se_3d_play(&g_effect_oef2_data, 2, pos, 0x100);
+                copy_vec4_a3(motion->turnRotation, motion->targetRotation);
+                motion->turnFrames = 10;
             }
         }
         break;
-    case 3:
-        slice_dice_dash_setup(s);
-        s->phase = 4;
+    case SLICE_DICE_START_PRESET_DASH:
+        slice_dice_dash_setup(motion);
+        motion->phase = SLICE_DICE_PRESET_DASH;
         break;
-    case 4:
+    case SLICE_DICE_PRESET_DASH:
         {
-            int r1 = slice_dice_uw_dash_step_3d(s);
-            int r2 = slice_dice_near_dest_3d(s);
-            if (r2 == 1 || r1 == 1) {
-                slice_dice_return_start(s);
-                s->phase = 2;
+            int done = slice_dice_uw_dash_step_3d(motion);
+            int near = slice_dice_near_dest_3d(motion);
+            if (near == 1 || done == 1) {
+                slice_dice_return_start(motion);
+                motion->phase = SLICE_DICE_GLIDE;
             }
         }
         break;
     }
 
-    if (s->turnFrames > 0) {
-        float ang;
+    if (motion->turnFrames > 0) {
+        float yaw;
         float t;
-        s->turnFrames--;
-        ang = angle_unwrap_signed(s->initialRotation[1], s->turnRotation[1]);
-        t = (float)s->turnFrames / 10.0f;
-        ang = ang * (1.0f - t) + s->initialRotation[1] * t;
-        if (ang > 3.14159274f) {
-            ang -= 6.28318548f;
-        } else if (ang < -3.14159274f) {
-            ang += 6.28318548f;
-        }
-        effect_target_set_yaw(-1, ang);
+        motion->turnFrames--;
+        yaw = angle_unwrap_signed(motion->initialRotation[1], motion->turnRotation[1]);
+        t = (float)motion->turnFrames / 10.0f;
+        yaw = wrapped_angle(yaw * (1.0f - t) + motion->initialRotation[1] * t);
+        effect_target_set_yaw(-1, yaw);
     }
 }

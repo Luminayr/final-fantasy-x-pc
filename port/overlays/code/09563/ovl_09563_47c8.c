@@ -9,20 +9,20 @@ extern int op_get_chrhd_all_list(struct Chr **);
 
 void event_hide_all_chr_effects(void)
 {
-    EePtr buf[256];
-    int n = op_get_chrhd_all_list(buf);
+    EePtr chrs[256];
+    int count = op_get_chrhd_all_list(chrs);
     int i;
-    for (i = 0; i < n; i++) {
-        Ch_SetHideEffect(EE_GET(struct Chr *, buf[i]), 1);
+    for (i = 0; i < count; i++) {
+        Ch_SetHideEffect(EE_GET(struct Chr *, chrs[i]), 1);
     }
 }
 
 void event_show_all_chr_effects(void)
 {
-    EePtr buf[256];
-    int n = op_get_chrhd_all_list(buf);
+    EePtr chrs[256];
+    int count = op_get_chrhd_all_list(chrs);
     int i;
-    for (i = 0; i < n; i++) {
-        Ch_SetHideEffect(EE_GET(struct Chr *, buf[i]), 0);
+    for (i = 0; i < count; i++) {
+        Ch_SetHideEffect(EE_GET(struct Chr *, chrs[i]), 0);
     }
 }

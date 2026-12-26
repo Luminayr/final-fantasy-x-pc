@@ -1,85 +1,70 @@
+/* Effect 09439 (Dragon Fang): the two tasks of the scene and the functions for its script. The particle of the slam
+ * starts at the caster with sound, a flash and the motion for good or bad input; if the input was good, the map goes
+ * dark. Then the bursts follow, one per target and 8 to 10 frames apart, each with a screen shake and the damage;
+ * they are larger and shake more if the input was good, and the light comes back. */
 #include "p8_motion.h"
-/* EE Battle-Effect Overlay: group 0x11, file 09439 (0x01B016E8..0x01B01D5C)
- * .text: 9 functions (1,644 bytes)
- */
 #include "effect_script.h"
 #include "scene.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
 #include "vu0.h"
-extern int D_01B08194;
-extern EffectScript D_01B08120;
-extern P8Motion D_01B08180;
-extern u8 D_01B0DF70[];
-extern u8 D_01B00540[];
-extern u8 D_01B00558[];
-extern u8 D_01B00570[];
-extern const P8MotCmd D_01B00600[];
-extern const P8MotCmd D_01B00610[];
-extern P8Targets D_01B00658;
-extern void particle_apply_damage(P8PObj *);
+#include "p8_api.h"
+#include "color_flash.h"
+extern int g_caster_motion_seq_done;
+extern EffectScript g_scene_script;
+extern P8Motion g_caster_motion_seq;
+extern struct Oef2Hdr g_effect_oef2_data;
+extern P8SeqCmd g_slam_sound_cmds[];
+extern P8SeqCmd g_hit_success_sound_cmds[];
+extern P8SeqCmd g_hit_miss_sound_cmds[];
+extern const P8MotCmd g_slam_success_motion_cmds[];
+extern const P8MotCmd g_slam_miss_motion_cmds[];
+extern P8Targets g_targets;
 
-int effect_script_run(EffectScript *);
-extern int effect_motion_seq_update(P8Motion *);
-void effect_task_free(P8Task *a0);
-int particle_mgr_update(void *a0, void *a1);
-void effect_target_get_pos(int a0, void *a1, int a2);
-float effect_target_get_yaw(int a0);
 void effect_overdrive_slot_reset(void);
-void *effect_target_get_handle(int a0);
-void particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
-void effect_sound_seq_init(void *a0, void *a1, void *a2);
-void effect_color_flash_start(ColorTrack *a0, int a1);
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-void effect_screen_fade_gray_start(P8EffectTrack *a0, float f0, float f1, int a1, int a2);
-void effect_vibrate_stream_play(void *a0, int a1, int a2);
-void effect_targets_pick_weighted_hits(u8 *buf);
-int effect_target_is_flying(int a0);
-int effect_target_get_chr_id(int a0);
-void effect_screen_shake_start(TargetTrack *a0, int a1);
 
 void effect_clear_pause(void);
 
-void dragon_fang_script_task(P8Task *a0)
+void dragon_fang_script_task(P8Task *task)
 {
-    SceneWork_09439 *w = D_01B081A0;
-    int r = effect_script_run(&D_01B08120);
+    SceneWork_09439 *work = g_scene_work;
+    int scriptDone = effect_script_run(&g_scene_script);
 
     if (Sg_GetPause() == 0) {
-        int r2 = effect_motion_seq_update(&D_01B08180);
-        if (r != 0 && r2 != 0) {
-            w->ready = 1;
+        int motionDone = effect_motion_seq_update(&g_caster_motion_seq);
+        if (scriptDone != 0 && motionDone != 0) {
+            work->ready = 1;
             effect_clear_pause();
-            effect_task_free(a0);
+            effect_task_free(task);
         }
     }
 }
 
 void dragon_fang_particle_task(P8Task *task)
 {
-    SceneWork_09439 *w = D_01B081A0;
-    int r;
+    SceneWork_09439 *work = g_scene_work;
+    int finished;
 
     if (Sg_GetPause() == 0) {
-        r = particle_mgr_update(&D_01B080D8, D_01B0811C);
+        finished = particle_mgr_update(&g_particle_mgr, g_ppp_packet_buf);
     } else {
-        r = 0;
+        finished = 0;
     }
-    if (r == 1 && w->ready == 1) {
-        MsEffectTerminate(D_01B080D0);
+    if (finished == 1 && work->ready == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }
 
 void dragon_fang_init_state(void)
 {
-    SceneWork_09439 *w = D_01B081A0;
+    SceneWork_09439 *work = g_scene_work;
 
-    effect_target_get_pos(-1, w->origin, 0);
-    w->yaw = effect_target_get_yaw(-1);
-    w->ready = 0;
-    w->characterKey = -1;
-    D_01B08194 = 1;
+    effect_target_get_pos(-1, work->origin, 0);
+    work->yaw = effect_target_get_yaw(-1);
+    work->ready = 0;
+    work->characterKey = -1;
+    g_caster_motion_seq_done = 1;
     effect_overdrive_slot_reset();
 }
 
@@ -90,103 +75,91 @@ void effect_clear_pause(void)
 
 void dragon_fang_afterimage_start(void)
 {
-    SceneWork_09439 *w = D_01B081A0;
+    SceneWork_09439 *work = g_scene_work;
 
-    w->characterKey = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
+    work->characterKey = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
 }
 
 void dragon_fang_slam_start(void)
 {
-    SceneWork_09439 *w = D_01B081A0;
-    P8PObj *p = &w->objects[4];
+    SceneWork_09439 *work = g_scene_work;
+    P8PObj *slam = &work->objects[4];
     u8 *attachment;
     ColorTrack *color;
 
-    particle_mgr_start(&D_01B080D8, p, 4, 8, 0, 0, 0.05f);
-    {
-        float *dst = p->trans.f;
-        float *src = w->origin;
-        MMI_COPY_VEC_A3(dst, src);
-    }
-    p->rot.v.y = w->yaw;
-    p->trans.v.y -= 0.5f;
-    p->offset.v.x = -1.7f;
-    p->offset.v.z = -10.0f;
-    attachment = w->attachment;
-    effect_sound_seq_init(attachment, D_01B0DF70, D_01B00540);
-    p->attachment = attachment;
-    color = &w->color;
-    color->delay = 8;
-    color->blend = 0x48;
-    color->start[3] = 0x80;
-    color->start[2] = 0x80;
-    color->start[1] = 0x80;
-    color->start[0] = 0x80;
-    color->end[0] = 0x80;
-    color->end[1] = 0x80;
-    color->end[2] = 0x80;
-    color->end[3] = 0;
-    color->fix = 0;
+    particle_mgr_start(&g_particle_mgr, slam, 4, 0.05f, 8, 0, 0);
+    MMI_COPY_VEC_A3(slam->trans.f, work->origin);
+    slam->rot.v.y = work->yaw;
+    slam->trans.v.y -= 0.5f;
+    slam->offset.v.x = -1.7f;
+    slam->offset.v.z = -10.0f;
+    attachment = work->attachment;
+    effect_sound_seq_init(attachment, &g_effect_oef2_data, g_slam_sound_cmds);
+    slam->attachment = attachment;
+    color = &work->color;
+    set_flash(color, 0x80, 0x80, 0, 8);
     effect_color_flash_start(color, 0x14);
-    if (D_01B081B4 == 0) {
-        effect_motion_seq_init(-1, &D_01B08180, D_01B00610);
+    if (g_limit_mode == 0) {
+        effect_motion_seq_init(-1, &g_caster_motion_seq, g_slam_miss_motion_cmds);
     } else {
-        P8EffectTrack *q;
-        effect_motion_seq_init(-1, &D_01B08180, D_01B00600);
-        q = &w->tracks[0];
-        effect_screen_fade_gray_start(q, 1.0f, 0.5f, 0x14, 8);
-        q->value10 = 0.6f;
+        P8Fade *fade;
+        effect_motion_seq_init(-1, &g_caster_motion_seq, g_slam_success_motion_cmds);
+        fade = &work->tracks[0];
+        effect_screen_fade_gray_start(fade, 1.0f, 0.5f, 0x14, 8);
+        fade->end[0] = 0.6f;
     }
 }
 
 void dragon_fang_vibrate_play(void)
 {
-    if (D_01B081B4 != 0) {
-        effect_vibrate_stream_play(D_01B0DF70, 0, 0);
+    if (g_limit_mode != 0) {
+        effect_vibrate_stream_play(&g_effect_oef2_data, 0, 0);
     } else {
-        effect_vibrate_stream_play(D_01B0DF70, 0, 1);
+        effect_vibrate_stream_play(&g_effect_oef2_data, 0, 1);
     }
 }
 
 void dragon_fang_target_bursts_start(void)
 {
-    u8 buf[16];
-    u8 *tbl;
-    SceneWork_09439 *w = D_01B081A0;
-    P8PObj *object = &w->objects[6];
-    TargetTrack *track = w->targets;
+    u8 hits[16];
+    P8SeqCmd *soundCmds;
+    SceneWork_09439 *work = g_scene_work;
+    P8PObj *object = &work->objects[6];
+    TargetTrack *track = work->targets;
     int delay = 0;
     int i;
 
-    effect_targets_pick_weighted_hits(buf);
-    tbl = (D_01B081B4 != 0) ? D_01B00558 : D_01B00570;
-    for (i = 0; i < D_01B00658.count; i++) {
-        u8 id = buf[i];
+    effect_targets_pick_weighted_hits(hits);
+    soundCmds = (g_limit_mode != 0) ? g_hit_success_sound_cmds : g_hit_miss_sound_cmds;
+    for (i = 0; i < g_targets.count; i++) {
+        u8 id = hits[i];
         u8 *attachment;
+        /* particles 2 and 3 are for targets on the ground, 0 and 1 for flying ones; the first of each for good
+         * input */
         if (effect_target_is_flying(id) == 0) {
-            int a2;
-            float f0;
-            if (D_01B081B4 != 0) {
-                a2 = 2;
-                f0 = 0.14f;
+            int effectId;
+            float scale;
+            if (g_limit_mode != 0) {
+                effectId = 2;
+                scale = 0.14f;
             } else {
-                a2 = 3;
-                f0 = 0.09f;
+                effectId = 3;
+                scale = 0.09f;
             }
-            particle_mgr_start(&D_01B080D8, object, a2, delay, 0, particle_apply_damage, f0);
+            particle_mgr_start(&g_particle_mgr, object, effectId, scale, delay, 0, particle_apply_damage);
             effect_target_get_pos(id, object->trans.f, 6);
             object->trans.v.y -= 0.5f;
         } else {
-            particle_mgr_start(&D_01B080D8, object, D_01B081B4 == 0, delay, 0, particle_apply_damage, 0.09f);
+            particle_mgr_start(&g_particle_mgr, object, g_limit_mode == 0, 0.09f, delay, 0, particle_apply_damage);
             effect_target_get_pos(id, object->trans.f, 4);
         }
-        object->rot.v.y = w->yaw;
+        object->rot.v.y = work->yaw;
         object->param.chr = effect_target_get_chr_id(id);
-        attachment = w->targetAttachments[i];
-        effect_sound_seq_init(attachment, D_01B0DF70, tbl);
+        attachment = work->targetAttachments[i];
+        effect_sound_seq_init(attachment, &g_effect_oef2_data, soundCmds);
         object->attachment = attachment;
         object++;
-        if (D_01B081B4 != 0) {
+        if (g_limit_mode != 0) {
             effect_screen_shake_start(track, 0x1E);
             track->start[0] = 1.0f;
             track->start[1] = 0.5f;
@@ -203,19 +176,19 @@ void dragon_fang_target_bursts_start(void)
         track->start[2] = 0.0f;
         track->end[2] = 0.0f;
         track->flags |= 3;
-        delay += 8 + (func_002EFD78() % 3);
+        delay += 8 + (rand() % 3);
         track++;
     }
-    if (D_01B081B4 != 0) {
-        effect_screen_fade_gray_start(&w->tracks[1], 0.5f, 1.0f, 0x1E, 0x3C);
-        w->tracks[1].value = 0.6f;
+    if (g_limit_mode != 0) {
+        effect_screen_fade_gray_start(&work->tracks[1], 0.5f, 1.0f, 0x1E, 0x3C);
+        work->tracks[1].start[0] = 0.6f;
     }
 }
 
 void dragon_fang_afterimage_fade(void)
 {
-    SceneWork_09439 *w = D_01B081A0;
+    SceneWork_09439 *work = g_scene_work;
 
-    op_et_weapon_afterimage_fade(w->characterKey);
-    w->characterKey = -1;
+    op_et_weapon_afterimage_fade(work->characterKey);
+    work->characterKey = -1;
 }

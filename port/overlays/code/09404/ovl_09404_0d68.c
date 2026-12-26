@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 RcefObj *rcefMainCreateTask(RcefMainCtx *, W3TaskFn);
 
@@ -19,83 +19,77 @@ void rcefGetChrMatrixOpt(int, int, float *);
 
 void rcefGetChrPosOpt(int, int, float *);
 
-void mortar_smoke_trail_emitter_task(W3Task *);
+static inline void rcef_obj_set_pos(RcefObj *obj, float x, float y, float z)
+{
+    obj->pos[0] = x;
+    obj->pos[1] = y;
+    obj->pos[2] = z;
+    obj->pos[3] = 0;
+}
+
+static inline void rcef_obj_set_scale(RcefObj *obj, float scale)
+{
+    obj->scale[0] = scale;
+    obj->scale[1] = scale;
+    obj->scale[2] = scale;
+    obj->scale[3] = 0.0f;
+}
+
+enum MortarParticle {
+    MORTAR_PARTICLE_GROUND_BLAST = 0,
+    MORTAR_PARTICLE_MUZZLE = 1,
+    MORTAR_PARTICLE_SHELL = 2,
+    MORTAR_PARTICLE_CHARGE = 3
+};
 
 void rcef_seq_task_finish(W3Task *);
 
-void mortar_shell_arc_par_task(W3Task *t)
+void mortar_smoke_trail_emitter_task(W3Task *);
+
+void mortar_shell_arc_par_task(RcefObj *obj)
 {
-    EE_ARGUMENT(t);
-    RcefObj *o = (RcefObj *)t;
-    float p[4];
-    float c[4];
-    float a[4];
-    float g[4];
-    float tmp[4];
-    float m[20];
-    float kf;
-    float z;
-
-    float h;
-    float thirty;
-    int n = 60;
+    EE_ARGUMENT(obj);
+    float start[4];
+    float center[4];
+    float velocity[4];
+    float gravity[4];
+    float offset[4];
+    float matrix[16];
+    int frames = 60;
     int i;
-    int clear;
-    int caster = D_00313CB0.caster;
+    int caster = g_RcefMainCtx.caster;
 
-    rcefGetChrPosOpt(caster, 6, p);
-    rcefGetChrMatrixOpt(caster, 6, m);
-    kf = -150.0f;
-    vu0m_scale(tmp, m + 8, ({ __typeof__(kf) _raw = (kf); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-    vu0m_add(p, p, tmp, 3);
-    kf = 20.0f;
-    vu0m_scale(tmp, m + 4, ({ __typeof__(kf) _raw = (kf); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-    vu0m_add(p, p, tmp, 3);
-    z = 0.0f;
-    c[3] = z;
-    c[2] = z;
-    c[1] = z;
-    c[0] = z;
-    for (i = 0; i < D_00313CB0.target_count; i++) {
-        rcefGetChrPosOpt(D_00313CB0.targets[i], 0, tmp);
-        vu0m_add(c, c, tmp, 3);
+    rcefGetChrPosOpt(caster, 6, start);
+    rcefGetChrMatrixOpt(caster, 6, matrix);
+    vu0m_scale(offset, matrix + 8, ({ __typeof__(-150.0f) _raw = (-150.0f); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+    vu0m_add(start, start, offset, 3);
+    vu0m_scale(offset, matrix + 4, ({ __typeof__(20.0f) _raw = (20.0f); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+    vu0m_add(start, start, offset, 3);
+    center[0] = center[1] = center[2] = center[3] = 0.0f;
+    for (i = 0; i < g_RcefMainCtx.target_count; i++) {
+        rcefGetChrPosOpt(g_RcefMainCtx.targets[i], 0, offset);
+        vu0m_add(center, center, offset, 3);
     }
-    vu0m_scale(c, c, ({ __typeof__(1.0f / (float)D_00313CB0.target_count) _raw = (1.0f / (float)D_00313CB0.target_count); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-    vu0m_sub(a, c, p, 3);
-
-    ((clear) = 0);
-    vu0m_scale(a, a, ({ __typeof__(1.0f / (float)n) _raw = (1.0f / (float)n); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-    h = 0.1f;
-    thirty = 30.0f;
-
-    g[0] = 0;
-    g[1] = h;
-    a[1] -= thirty * h;
-    g[2] = 0;
-    g[3] = 0;
-    rcefMainCreateTask(&D_00313CB0, mortar_smoke_trail_emitter_task);
-    o->pos[0] = p[0];
-    o->pos[1] = p[1];
-    o->pos[2] = p[2];
-    o->vel[0] = a[0];
-    o->vel[1] = a[1];
-    o->vel[2] = a[2];
-    o->acc[0] = g[0];
-    o->acc[1] = g[1];
-    o->acc[2] = g[2];
-    o->pos[3] = 0;
-    o->vel[3] = 0;
-    o->acc[3] = 0;
-    o->scale[3] = 0;
-    o->scale[0] = 0.26f;
-    o->scale[1] = 0.26f;
-    o->scale[2] = 0.26f;
-    rcefMainKickPar(&D_00313CB0, o, 0, 2);
-    rcefTaskSetSeq(t, rcef_seq_task_finish);
-    {
-
-        int held = clear;
-
-    }
-    rcefTaskWait(t, 54);
+    vu0m_scale(center, center, ({ __typeof__(1.0f / (float)g_RcefMainCtx.target_count) _raw = (1.0f / (float)g_RcefMainCtx.target_count); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+    vu0m_sub(velocity, center, start, 3);
+    vu0m_scale(velocity, velocity, ({ __typeof__(1.0f / (float)frames) _raw = (1.0f / (float)frames); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+    gravity[0] = 0.0f;
+    gravity[1] = 0.1f;
+    gravity[2] = 0.0f;
+    gravity[3] = 0.0f;
+    velocity[1] -= gravity[1] * (frames / 2);
+    rcefMainCreateTask(&g_RcefMainCtx, mortar_smoke_trail_emitter_task);
+    rcef_obj_set_pos(obj, start[0], start[1], start[2]);
+    obj->vel[0] = velocity[0];
+    obj->vel[1] = velocity[1];
+    obj->vel[2] = velocity[2];
+    obj->vel[3] = 0.0f;
+    obj->acc[0] = gravity[0];
+    obj->acc[1] = gravity[1];
+    obj->acc[2] = gravity[2];
+    obj->acc[3] = 0.0f;
+    rcef_obj_set_scale(obj, 0.26f);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, MORTAR_PARTICLE_SHELL);
+    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
+    rcefTaskWait(&obj->task, 54);
 }

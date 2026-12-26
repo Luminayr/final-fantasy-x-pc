@@ -56,7 +56,7 @@ typedef struct EffectMotObj {
     u8 pad[8];
 } EffectMotObj;
 
-extern ShapeDrawWork D_01B007A0;
+extern ShapeDrawWork g_shape_draw_work;
 
 void effect_copy_screen_camera_mtx(float [4][4], float [4][4]);
 
@@ -70,20 +70,15 @@ void shape_draw_object_list(EffectMotObj *obj, float mtx[4][4], int count)
     int i;
 
     effect_copy_screen_camera_mtx(rot, wld);
-    ctx = &D_01B007A0.draw;
+    ctx = &g_shape_draw_work.draw;
     ctx->matrix = EE_PUT(m);
     ctx->secondMatrix = 0;
     for (i = 0; i < count; i++, obj++) {
         ShapeAnimation *data;
         ShapeFrame *key;
 
-        {
-            int col = obj->col;
-            float s = obj->scale;
-
-            ctx->color.word = col;
-            sceVu0ScaleVectorXYZ(m[0], mtx[0], s);
-        }
+        ctx->color = obj->col;
+        sceVu0ScaleVectorXYZ(m[0], mtx[0], obj->scale);
         sceVu0ScaleVectorXYZ(m[1], mtx[1], obj->scale);
         sceVu0ScaleVectorXYZ(m[2], mtx[2], obj->scale);
         sceVu0ApplyMatrix(m[3], wld, &obj->pos.x);

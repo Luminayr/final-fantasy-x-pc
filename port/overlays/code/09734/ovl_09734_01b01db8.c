@@ -3,21 +3,17 @@
 
 struct Chr;
 
-extern void Ch_PLightSetEnable(void *, int);
+extern void Ch_PLightSetEnable(struct Chr *, int);
 
 extern int Ch_SetCalcNorm(struct Chr *, int);
 
 extern void Sg_PLightAllocate(int);
+
+extern void Sg_PLightDefine(int, float, float, float, float, int, int, int, int);
 
 struct Chr;
 
-extern EePtr D_01B006A8;
-
-extern void Sg_PLightAllocate(int);
-
-void Sg_PLightDefine(int, float, float, float, float, int, int, int, int);
-
-extern int Ch_SetCalcNorm(struct Chr *, int);
+extern EePtr g_reaper_chr;
 
 int effect_plight_init_4(void)
 {
@@ -26,7 +22,7 @@ int effect_plight_init_4(void)
     Sg_PLightDefine(1, 0.0f, 0.0f, 0.0f, 100.0f, 1, 1, 1, 1);
     Sg_PLightDefine(2, 0.0f, 0.0f, 0.0f, 100.0f, 1, 1, 1, 2);
     Sg_PLightDefine(3, 0.0f, 0.0f, 0.0f, 100.0f, 1, 1, 1, 3);
-    Ch_PLightSetEnable(EE_GET(struct Chr *, D_01B006A8), 0xF);
-    Ch_SetCalcNorm(EE_GET(struct Chr *, D_01B006A8), 1);
+    Ch_PLightSetEnable(EE_GET(struct Chr *, g_reaper_chr), 0xF);
+    Ch_SetCalcNorm(EE_GET(struct Chr *, g_reaper_chr), 1);
     return 1;
 }

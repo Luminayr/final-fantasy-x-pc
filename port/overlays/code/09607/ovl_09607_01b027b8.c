@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -84,19 +85,17 @@ struct P8Task {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -148,7 +147,7 @@ typedef struct {
     ParticleModel startModel;
     u8 pad130[0x390];
     ParticleModel groundModel;
-    ParticleModel sourceModel;
+    ParticleModel groundHighModel;
     ParticleModel burstModel;
     u8 pad850[0x130];
     ParticleModel model;
@@ -156,7 +155,7 @@ typedef struct {
     ParticleModel targetModels[24];
     ParticleModel pair[2];
     u8 transform[0x30];
-    float sourceCopy[4];
+    float transformPosition[4];
     float facing[4];
     float source[4];
     float start[4];
@@ -187,44 +186,44 @@ typedef struct {
     int finished;
 } ParticleScene9607;
 
-extern EePtr D_01B0BC98;
-
-void hellfire_bezier_beams_task(P8Task *);
-
-void func_01B025B8(BeamPath *, float *, float *, float);
-
-void effect_target_get_bone_pos(int, int, void *, float *);
-
-P8Task *effect_task_alloc(void *);
-
-void effect_task_enqueue(P8Task *);
-
-void effect_screen_blur_start(BlurTrack *, int);
-
-static inline void copy_vec(void *dst, void *src)
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void effect_target_get_bone_pos(int, int, void *, void *);
+
+void effect_screen_blur_start(void *, int);
+
+extern EePtr g_scene_work;
+
+void hellfire_bezier_beams_task(P8Task *);
+
+void hellfire_bezier_beam_init(BeamPath *, float *, float *, float);
+
 void hellfire_bezier_beams_start(void)
 {
-    float v00[4];
-    float v10[4];
-    ParticleScene9607 *w = EE_GET(ParticleScene9607 *, D_01B0BC98);
+    float bonePos[4];
+    float target[4];
+    ParticleScene9607 *scene = EE_GET(ParticleScene9607 *, g_scene_work);
     BlurTrack *blur;
 
-    copy_vec(v10, w->ground);
-    v10[1] -= 30.0f;
+    copy_vec(target, scene->ground);
+    target[1] -= 30.0f;
 
-    effect_target_get_bone_pos(-1, 0x11, 0, v00);
-    func_01B025B8(&w->beams[0], v00, v10, 90.0f);
+    effect_target_get_bone_pos(-1, 0x11, 0, bonePos);
+    hellfire_bezier_beam_init(&scene->beams[0], bonePos, target, 90.0f);
 
-    effect_target_get_bone_pos(-1, 0x37, 0, v00);
-    func_01B025B8(&w->beams[1], v00, v10, -90.0f);
+    effect_target_get_bone_pos(-1, 0x37, 0, bonePos);
+    hellfire_bezier_beam_init(&scene->beams[1], bonePos, target, -90.0f);
 
     effect_task_enqueue(effect_task_alloc(hellfire_bezier_beams_task));
 
-    blur = &w->beamBlur;
+    blur = &scene->beamBlur;
     blur->onFinish = 0;
     blur->start = 0x3C;
     blur->delay = 2;

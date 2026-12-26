@@ -21,6 +21,29 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef struct P8Node {
     EePtr prev;
     EePtr next;
@@ -92,17 +115,23 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
 typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -122,6 +151,30 @@ typedef struct {
     u8 pad2E[2];
 } TargetTrack;
 
+struct ShapeAnimation;
+
+struct Chr;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void effect_task_free(P8Task *);
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+int effect_target_get_chr_id(int);
+
+void effect_target_get_pos(int, void *, int);
+
+void effect_target_make_scale_rot_mtx(int, void *, void *);
+
+void effect_sound_seq_init(void *, void *, const void *);
+
+void effect_screen_fade_gray_start(void *, float, float, int, int);
+
+void effect_screen_shake_start(void *, int);
+
 typedef struct {
     float matrix[4][4];
     float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
@@ -134,10 +187,10 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], destination[4];
+    float origin[4], center[4], moveStart[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
-    P8EffectTrack effects[2];
+    P8Fade effects[2];
     u8 attachments[8][0x40];
     TargetMotion_09441 motion[8];
     EePtr motionTask;
@@ -145,15 +198,11 @@ typedef struct {
     int turnFrames, moveFrames, characterKey, ready;
 } SceneWork_09441;
 
-extern EePtr D_01B093A8;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B092E0;
+extern P8PppMgr g_particle_mgr;
 
-P8Task *effect_task_alloc(void *);
-
-void effect_task_enqueue(P8Task *);
-
-void effect_task_free(P8Task *);
+extern P8Targets g_targets;
 
 void tornado_targets_drop_task(P8Task *);
 
@@ -161,56 +210,53 @@ void tornado_target_track_pos(P8PObj *);
 
 void tornado_target_hit_cb(P8PObj *);
 
-void *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+enum TornadoParticle {
+    TORNADO_PARTICLE_VORTEX = 0,
+    TORNADO_PARTICLE_BURST = 1,
+    TORNADO_PARTICLE_IMPACT = 2,
+    TORNADO_PARTICLE_BURST_HIT = 3,
+    TORNADO_PARTICLE_AT_TARGET = 4
+};
 
-void effect_target_get_pos(int, float *, int);
+struct Chr;
 
-void effect_target_make_scale_rot_mtx(int, float (*)[4], float *);
-
-void effect_screen_fade_gray_start(P8EffectTrack *, float, float, int, int);
+struct Oef2Hdr;
 
 extern float op_random(float);
 
-extern int func_002EFD78(void);
+extern int rand(void);
 
-extern int D_01B007C4;
-
-extern unsigned char D_01B10250[];
-
-extern int effect_target_get_chr_id(int);
+extern struct Oef2Hdr g_effect_oef2_data;
 
 extern int effect_target_can_jump(int);
 
 extern void effect_target_set_shadow(int, int);
 
-extern u8 D_01B00598[];
+extern u8 g_target_impact_sound_cmds[];
 
-extern s32 D_01B093BC;
-
-extern void effect_sound_seq_init(void *, void *, void *);
-
-extern void effect_screen_shake_start(TargetTrack *, s32);
+extern s32 g_limit_mode;
 
 void tornado_targets_drop_start(void)
 {
-    float v[4];
-    SceneWork_09441 *base = EE_GET(SceneWork_09441 *, D_01B093A8);
-    TargetTrack *track = base->tracks;
-    TargetMotion_09441 *motion = base->motion;
+    float targetPos[4];
+    SceneWork_09441 *work = EE_GET(SceneWork_09441 *, g_scene);
+    TargetTrack *track = work->tracks;
+    TargetMotion_09441 *motion = work->motion;
     s32 count;
     s32 i;
-    P8Task *t;
+    P8Task *task;
 
-    effect_task_free(EE_GET(P8Task *, base->motionTask));
-    count = D_01B007C4;
+    effect_task_free(EE_GET(P8Task *, work->motionTask));
+    count = g_targets.count;
 
     for (i = 0; i < count; i++, motion++) {
-        s32 rnd;
+        s32 randomDelay;
         P8PObj *object;
-        effect_target_get_pos(i, v, 3);
-        motion->position[0] = v[0];
+
+        effect_target_get_pos(i, targetPos, 3);
+        motion->position[0] = targetPos[0];
         motion->position[1] -= 200.0f;
-        motion->position[2] = v[2];
+        motion->position[2] = targetPos[2];
         motion->rotation[0] = op_random(3.1415927f);
         motion->rotation[1] = op_random(3.1415927f);
         motion->rotation[2] = 0;
@@ -222,10 +268,11 @@ void tornado_targets_drop_start(void)
         motion->matrix[3][0] = motion->position[0];
         motion->matrix[3][1] = motion->position[1];
         motion->matrix[3][2] = motion->position[2];
+
         motion->startRadius = 0.0f;
         motion->endRadius = 0.0f;
         motion->velocity[0] = 0.0f;
-        motion->velocity[1] = -((motion->position[1] - v[1]) / 30.0f);
+        motion->velocity[1] = -((motion->position[1] - targetPos[1]) / 30.0f);
         motion->velocity[2] = 0.0f;
         motion->velocity[3] = 0.0f;
         motion->acceleration[0] = 0.0f;
@@ -233,34 +280,35 @@ void tornado_targets_drop_start(void)
         motion->acceleration[2] = 0.0f;
         motion->acceleration[3] = 0.0f;
 
-        rnd = func_002EFD78() % 11;
+        randomDelay = rand() % 11;
         motion->frames = 30;
-        motion->delay = rnd + 20;
+        motion->delay = randomDelay + 20;
 
         if (effect_target_can_jump(i) == 1) {
             u8 *attachment;
-            s32 flag;
-            object = &base->impacts[i];
+            s32 limitMode;
+            object = &work->impacts[i];
 
-            particle_mgr_start(&D_01B092E0, object, 2, rnd + 48, 0, tornado_target_hit_cb, 0.3f);
+            particle_mgr_start(&g_particle_mgr, object, TORNADO_PARTICLE_IMPACT, 0.3f, randomDelay + 48, 0,
+                               tornado_target_hit_cb);
             {
-                float *d = object->trans.f;
-                vu0m_copy(d, v);
+                float *translation = object->trans.f;
+                vu0m_copy(translation, targetPos);
             }
             object->trans.v.y -= 1.0f;
-            object->rot.v.y = base->targetYaw;
+            object->rot.v.y = work->targetYaw;
             object->param.chr = effect_target_get_chr_id(i);
 
-            attachment = base->attachments[i];
-            effect_sound_seq_init(attachment, D_01B10250, D_01B00598);
-            flag = D_01B093BC;
+            attachment = work->attachments[i];
+            effect_sound_seq_init(attachment, &g_effect_oef2_data, g_target_impact_sound_cmds);
+            limitMode = g_limit_mode;
             object->attachment = EE_PUT(attachment);
 
-            if (flag != 0) {
+            if (limitMode != 0) {
                 float yaw;
-                object = &base->followers[i];
-                particle_mgr_start(&D_01B092E0, object, 4, 20, 0, 0, 0.3f);
-                yaw = base->targetYaw;
+                object = &work->followers[i];
+                particle_mgr_start(&g_particle_mgr, object, TORNADO_PARTICLE_AT_TARGET, 0.3f, 20, 0, 0);
+                yaw = work->targetYaw;
                 object->param.chr = i;
                 object->on_tick = EE_PUT(tornado_target_track_pos);
                 object->rot.v.y = yaw;
@@ -273,26 +321,30 @@ void tornado_targets_drop_start(void)
             track->end[0] = 2.0f;
             track->end[1] = 1.0f;
             track->end[2] = 0;
-            track->delay = rnd + 50;
+            track->delay = randomDelay + 50;
             track->flags |= 3;
             track++;
             effect_target_set_shadow(i, -1);
         } else {
-            object = &base->followers[i];
-            if (D_01B093BC != 0) {
-                particle_mgr_start(&D_01B092E0, object, 4, 0, 20, tornado_target_hit_cb, 0.3f);
+
+            object = &work->followers[i];
+            if (g_limit_mode != 0) {
+                particle_mgr_start(&g_particle_mgr, object, TORNADO_PARTICLE_AT_TARGET, 0.3f, 0, 20,
+                                   tornado_target_hit_cb);
             } else {
-                particle_mgr_start(&D_01B092E0, object, 4, 0, 20, tornado_target_hit_cb, 0.0f);
+                particle_mgr_start(&g_particle_mgr, object, TORNADO_PARTICLE_AT_TARGET, 0.0f, 0, 20,
+                                   tornado_target_hit_cb);
             }
             effect_target_get_pos(i, object->trans.f, 4);
-            object->rot.v.y = base->targetYaw;
+            object->rot.v.y = work->targetYaw;
             object->param.chr = effect_target_get_chr_id(i);
         }
     }
 
-    t = effect_task_alloc(tornado_targets_drop_task);
-    t->group = 1;
-    effect_task_enqueue(t);
-    base->motionTask = EE_PUT(t);
-    effect_screen_fade_gray_start(&base->effects[1], 20, 30, 0.5f, 1.0f);
+    task = effect_task_alloc(tornado_targets_drop_task);
+    task->group = 1;
+    effect_task_enqueue(task);
+    work->motionTask = EE_PUT(task);
+
+    effect_screen_fade_gray_start(&work->effects[1], 0.5f, 1.0f, 20, 30);
 }

@@ -20,10 +20,11 @@ struct P8Task {
     u8 group;
 };
 
-void func_01B09A30(void *);
+void effect_camera_update_all(void);
 
-void func_01B0A0C8(P8Task *task)
+void effect_camera_update_all_cb(P8Task *task)
 {
     EE_ARGUMENT(task);
-    func_01B09A30(task);
+
+    ((void (*)(P8Task *))effect_camera_update_all)(task);
 }

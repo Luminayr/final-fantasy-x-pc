@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 void rcefMainKickPar(RcefMainCtx *, RcefObj *, int, int);
 
@@ -23,9 +23,28 @@ void rcefTaskWait(W3Task *, int);
 
 void rcefTaskWaitParEndSeq(W3Task *);
 
-void all_attack_task_end_seq(W3Task *);
+enum {
+    RCEF_TASK_ACTIVE = 1,
+    RCEF_TASK_CONTINUE = 2,
+    RCEF_TASK_END = 4
+};
 
-void all_attack_damage_delay_seq(W3Task *);
+enum {
+    RCEF_OBJ_ON_CHR = 0x2,
+    RCEF_OBJ_ON_DOBJ = 0x4,
+    RCEF_OBJ_CHR_YAW = 0x10,
+    RCEF_OBJ_UPRIGHT = 0x20,
+    RCEF_OBJ_WORLD_AXES = 0x40,
+    RCEF_OBJ_KEEP_PARENT_SCALE = 0x80,
+    RCEF_OBJ_FOLLOW = 0x100,
+    RCEF_OBJ_PARENT_READ = 0x1000,
+    RCEF_OBJ_FACE_VELOCITY = 0x2000,
+    RCEF_OBJ_BILLBOARD = 0x4000
+};
+
+extern void all_attack_damage_delay_seq(W3Task *);
+
+extern void all_attack_task_end_seq(W3Task *);
 
 void all_attack_first_damage_seq(W3Task *);
 
@@ -43,10 +62,10 @@ void all_attack_impact_blast_seq(W3Task *t)
 {
     EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
-    rcefObjSetMode(o,0x40);
+    rcefObjSetMode(o, RCEF_OBJ_WORLD_AXES);
     o->scale[2]=o->scale[1]=o->scale[0]=0.05f;
     o->scale[3]=0;
-    rcefMainKickPar(&D_00313CB0,o,0,2);
+    rcefMainKickPar(&g_RcefMainCtx,o,0,2);
     rcefTaskSetSeq(t,all_attack_task_end_seq);
     rcefTaskCallSeq(t,rcefTaskWaitParEndSeq);
 }
@@ -62,7 +81,7 @@ void all_attack_first_damage_seq(W3Task *t)
 {
     EE_ARGUMENT(t);
     int i;
-    for(i=0;i<D_00313CB0.target_count;i++)rcefSetDamage(D_00313CB0.targets[i],8);
+    for(i=0;i<g_RcefMainCtx.target_count;i++)rcefSetDamage(g_RcefMainCtx.targets[i],8);
     rcefTaskSetSeq(t,all_attack_final_damage_seq);
     rcefTaskWait(t,23);
 }
@@ -71,6 +90,6 @@ void all_attack_final_damage_seq(W3Task *t)
 {
     EE_ARGUMENT(t);
     int i;
-    for(i=0;i<D_00313CB0.target_count;i++)rcefSetDamage(D_00313CB0.targets[i],0);
-    t->flags |= 4;
+    for(i=0;i<g_RcefMainCtx.target_count;i++)rcefSetDamage(g_RcefMainCtx.targets[i],0);
+    t->flags |= RCEF_TASK_END;
 }

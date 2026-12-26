@@ -1,30 +1,18 @@
-/* EE Battle-Effect Overlay: group 0x11, file 09664 (shared by 41 P6 overlays)
- * .text: 0x01B031D8..0x01B03230 (1 function, 88B).
- */
-#include "p6_overlay.h"
+/* The same in 41 overlays (units.json lists them), here for 09664 (not used by a command): puts the task of the
+ * effect into the task list, with its first state. */
+#include "ego_init.h"
 
-typedef struct {
-    u8 pad00[0x18];
+typedef struct EgoEffInit {
+    EgoTask task;
     int state;              /* 0x18 */
 } EgoEffInit;
 
-extern EgoNode D_01B009F0;
-extern void func_01B02D50(void *);
-extern void EgoTask_init(void *);
-extern void EgoTaskTag_push_back(void *);
+extern EgoTaskTag g_task_tag;
+extern void ego_effect_task(EgoTaskCall *);
 
 void ego_effect_start_task(EgoEffInit *eff)
 {
-    void *msg[3];
-
-    msg[0] = eff;
-    msg[1] = (void *)func_01B02D50;
-    msg[2] = eff;
-    EgoTask_init(msg);
-
-    msg[0] = &D_01B009F0;
-    msg[1] = eff;
-    EgoTaskTag_push_back(msg);
-
+    ego_task_init(&eff->task, ego_effect_task, eff);
+    ego_task_push_back(&g_task_tag, &eff->task);
     eff->state = 0;
 }

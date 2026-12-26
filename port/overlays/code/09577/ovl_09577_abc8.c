@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -121,26 +121,26 @@ typedef struct {
     EePtr source;
 } EgoSourceRing;
 
-extern EgoClass D_01B05AC0;
+extern EgoClass g_ego_vec_stk_class;
 
 typedef struct {
-    EePtr obj;
+    EePtr stack;
     EePtr parent;
-    EePtr buf;
-    u16 cap;
+    EePtr storage;
+    u16 capacity;
     u16 stride;
-    EePtr src;
-} ArgABC8;
+    EePtr source;
+} EgoVecStkInit;
 
-void EgoVecStk_init(ArgABC8 *a)
+void EgoVecStk_init(EgoVecStkInit *args)
 {
-    EE_ARGUMENT(a);
-    EgoAttachNode(&EE_GET(EgoSourceRing *, a->obj)->ring.node, EE_GET(EgoNode *, a->parent), &D_01B05AC0);
-    EE_GET(EgoSourceRing *, a->obj)->ring.capacity = a->cap;
-    EE_GET(EgoSourceRing *, a->obj)->source = a->src;
-    EE_GET(EgoSourceRing *, a->obj)->ring.storage = a->buf;
-    EE_GET(EgoSourceRing *, a->obj)->ring.stride = a->stride;
-    EE_GET(EgoSourceRing *, a->obj)->ring.usedCount = 0;
-    EE_GET(EgoSourceRing *, a->obj)->ring.writeIndex = 0;
-    EE_GET(EgoSourceRing *, a->obj)->ring.readIndex = 0;
+    EE_ARGUMENT(args);
+    EgoAttachNode(&EE_GET(EgoSourceRing *, args->stack)->ring.node, EE_GET(EgoNode *, args->parent), &g_ego_vec_stk_class);
+    EE_GET(EgoSourceRing *, args->stack)->ring.capacity = args->capacity;
+    EE_GET(EgoSourceRing *, args->stack)->source = args->source;
+    EE_GET(EgoSourceRing *, args->stack)->ring.storage = args->storage;
+    EE_GET(EgoSourceRing *, args->stack)->ring.stride = args->stride;
+    EE_GET(EgoSourceRing *, args->stack)->ring.usedCount = 0;
+    EE_GET(EgoSourceRing *, args->stack)->ring.writeIndex = 0;
+    EE_GET(EgoSourceRing *, args->stack)->ring.readIndex = 0;
 }

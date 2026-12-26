@@ -1,6 +1,11 @@
 /* tu_021 0x113ff8-0x115e70: low; ~Ch (config/tu_map.tsv) */
+/* Cloth simulation of characters. Ch_DrawMain runs it for each drawn character: it moves the loose vertices of the
+ * cloth by gravity, wind and the motion of the body, keeps their distances with rods (longest, shortest or fixed
+ * length), and pushes them out of the body's collision shapes. Extra passes settle the cloth when the character jumps
+ * to another place; their number depends on the character. It also holds the global and per-character wind. */
 #include "common.h"
 #include "vu0.h"
+#include "ffx/vu0_lib.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
 #include "ffx/atel_actor_table.h"
@@ -164,18 +169,17 @@ typedef struct ClothMeshInfo {
 
 void Ch_ClothResetRelation(Chr *);
 
-/* DEBT(PADDING): stack local padding to match original -0x40 frame */
 void Ch_ClothReset2(void *a)
 {
     Chr *chr = a;
-    s32 pad;
+    ClothVert unused; /* DEBT(PADDING): unused 16-byte vector in the original frame */
     s32 i;
 
     if (!((s32)(((s64)chr->flags.raw << 11) >> 32) & 1)) {
         return;
     }
 
-    for (i = 0; i < chr->hdr->h06; i++) {
+    for (i = 0; i < chr->hdr->modelCount; i++) {
         ChrEnt *slot = &chr->ents[i];
         ClothMeshInfo *info = (ClothMeshInfo *)slot->data;
         ClothVert *dst;
@@ -214,7 +218,6 @@ void Ch_ClothReset(void *a)
     Ch_ClothReset2(a);
 }
 
-/* DEBT(TYPE): global type guessed from the access width only */
 void func_001148E0(float v)
 {
     D_0057F640 = v;
@@ -258,22 +261,22 @@ s32 Ch_WindGetEnable(Chr *chr)
 
 void Ch_WindSet(Chr *chr, float x, float y, float z)
 {
-    chr->f810 = y;
-    chr->f814 = z;
-    chr->f818 = x;
+    chr->windDirH = y;
+    chr->windDirV = z;
+    chr->windSpeed = x;
     Ch_WindSetEnable(chr, 1);
 }
 
 void Ch_WindGet(Chr *chr, float *x, float *y, float *z)
 {
     if (y != 0) {
-        *y = chr->f810;
+        *y = chr->windDirH;
     }
     if (z != 0) {
-        *z = chr->f814;
+        *z = chr->windDirV;
     }
     if (x != 0) {
-        *x = chr->f818;
+        *x = chr->windSpeed;
     }
 }
 
@@ -283,21 +286,21 @@ void Sg_MatrixApplyVec3(Vec4 *dst, const Vec4 *basis, const Vec4 *direction)
 }
 
 void Ch_ClothSetFast(Chr *c) {
- c->h81C = 1;
+ c->clothFast = 1;
  c->u828.s.f828 = 0;
- switch(c->h00) {
- case 7: case 107: c->h81E=20; break;
- case 2: case 3: case 45: case 102: case 103: c->h81E=10; c->u828.s.f828=2.0f; break;
- case 6: case 106: c->h81E=15; break;
- case 1: case 4: case 44: case 101: case 104: case 122: c->h81E=10; break;
- default:c->h81E=1;break;
+ switch(c->id) {
+ case 7: case 107: c->clothFastRepeat=20; break;
+ case 2: case 3: case 45: case 102: case 103: c->clothFastRepeat=10; c->u828.s.f828=2.0f; break;
+ case 6: case 106: c->clothFastRepeat=15; break;
+ case 1: case 4: case 44: case 101: case 104: case 122: c->clothFastRepeat=10; break;
+ default:c->clothFastRepeat=1;break;
  }
 }
 
-void Ch_ClothSetAtariJimenCheck(Chr *chr)
+int Ch_ClothSetAtariJimenCheck(Chr *chr)
 {
     chr->u828.flags2 &= ~(1UL << 35);
-    if (chr->h00 == 2 || chr->h00 == 0x66) {
+    if (chr->id == 2 || chr->id == 0x66) {
         switch (chr->vm.sequence) {
         case 0x2113D:
         case 0x2113E:
@@ -307,6 +310,7 @@ void Ch_ClothSetAtariJimenCheck(Chr *chr)
             break;
         }
     }
+    NO_RESULT;
 }
 
 void Ch_ClothSetParaEdit(s8 v)
@@ -319,13 +323,11 @@ s8 Ch_ClothGetParaEdit(void)
     return g_ChrClothParaEdit;
 }
 
-/* DEBT(TYPE): global type guessed from the access width only */
 void Ch_ClothSetY(float v)
 {
     g_ChrClothY = v;
 }
 
-/* DEBT(TYPE): global type guessed from the access width only */
 void Ch_ClothSetXZ(float v)
 {
     g_ChrClothXZ = v;
@@ -387,7 +389,7 @@ void Sg_CreateVectorFromHV(void *out, float a, float b);
 void sceVu0TransposeMatrix(void *a, void *b);
 
 #define SPR ((ClothVec4 *)EE_ADDR(0x70000000))
-#define BONE(n) ((u8 *)chr->slots[n].u90)
+#define BONE(n) ((u8 *)chr->slots[n].baseMatrix)
 
 /* DEBT(TYPE): non-void (no value is produced): v0 stays live at the exit, which keeps the first flag test out of the delay slot */
 int Sg_ClothStep(Chr *chr)
@@ -426,14 +428,14 @@ int Sg_ClothStep(Chr *chr)
     if (!((s32)(((s64)chr->flags.raw << 10) >> 32) & 1)) {
         NO_RESULT;
     }
-    scale = chr->param->f3C;
+    scale = chr->param->invDataScale;
     if ((u32)(chr->u828.flags2 >> 35) & 1) {
         chr->u828.flags2 &= ~(1UL << 34);
     }
     has_plane = (u32)(chr->u828.flags2 >> 35) & 1;
     if ((u32)((u64)chr->flags.raw >> 33) & 1) {
-        wind = chr->f818 * scale;
-        Sg_CreateVectorFromHV(&v120, chr->f810, chr->f814);
+        wind = chr->windSpeed * scale;
+        Sg_CreateVectorFromHV(&v120, chr->windDirH, chr->windDirV);
     } else {
         wind = g_SgWindSpeed * scale;
         Sg_CreateVectorFromHV(&v120, g_SgWindDirH, g_SgWindDirV);
@@ -441,8 +443,8 @@ int Sg_ClothStep(Chr *chr)
     f27 = chr->f820;
     wp = &v100;
     f25 = chr->f824;
-    vu0_sub_xyz_vf4(wp, &chr->previous6A0, &chr->v6A0);
-    f23 = chr->position.value.y - chr->previousPosition.value.y;
+    vu0_sub_xyz_vf4(wp, &chr->previousBottom, &chr->bottom);
+    f23 = chr->position.y - chr->previousPosition.y;
     dist = sqrtf(vu0_dot_xyz_vf4(wp, wp));
     f28 = 0.0f;
     if (MsBattleCheck() != 0) {
@@ -450,7 +452,7 @@ int Sg_ClothStep(Chr *chr)
         dist = 0.0f;
         f24 = 17.0f;
         f23 = 0.0f;
-        if (chr->h00 == 3 && (u32)(chr->vm.sequence - 0x310B0) < 2) {
+        if (chr->id == 3 && (u32)(chr->vm.sequence - 0x310B0) < 2) {
             f25 = 0.0f;
             f27 = 0.0f;
         }
@@ -476,13 +478,13 @@ int Sg_ClothStep(Chr *chr)
     repeat = 0;
     f23 *= f20;
     reset = 0;
-    if (chr->h81C != 0 || f24 < dist || ((u32)(chr->u828.flags2 >> 34) & 1)) {
+    if (chr->clothFast != 0 || f24 < dist || ((u32)(chr->u828.flags2 >> 34) & 1)) {
         reset = 1;
-        repeat = chr->h81E;
+        repeat = chr->clothFastRepeat;
     }
     chr->u828.flags2 &= ~(1UL << 34);
     if (has_plane) {
-        chr->position.value.w = 1.0f;
+        chr->position.w = 1.0f;
         v170.x = 0.0f;
         v170.y = 0.0f;
         v170.z = 0.0f;
@@ -505,7 +507,7 @@ int Sg_ClothStep(Chr *chr)
                 continue;
             }
             sceVu0MulMatrix(m1, chr->rootBone.matrix10, BONE(info->h0));
-            soft = chr->h81C == 0;
+            soft = chr->clothFast == 0;
             if ((s32)(((s64)chr->flags.raw << 9) >> 32) & 1) {
                 v150.x = v150.y = v150.z = 0.0f;
             } else {
@@ -517,7 +519,7 @@ int Sg_ClothStep(Chr *chr)
                 if (f24 < len) {
                     soft = 0;
                     reset = 1;
-                    repeat = chr->h81E;
+                    repeat = chr->clothFastRepeat;
                     v150.x = v150.y = v150.z = 0.0f;
                 } else {
                     len = len / 1.7f;
@@ -549,7 +551,7 @@ int Sg_ClothStep(Chr *chr)
             sceVu0InversMatrix(m0, m1);
             for (c = 0; c < ((ClothHdrB *)chr->hdr)->h2C; c++) {
                 col = &DISC_PTR(ClothCol, ((ClothHdrB *)chr->hdr)->cols)[c];
-                cw = (ClothVec4 *)((u8 *)chr->p324 + c * 0x60);
+                cw = (ClothVec4 *)((u8 *)chr->collisionWork + c * 0x60);
 
                 sceVu0MulMatrix(m2, chr->rootBone.matrix10, BONE(col->hA));
                 if ((u32)((u16)col->h8 - 1) < 2) {
@@ -580,7 +582,7 @@ int Sg_ClothStep(Chr *chr)
                     damp = grp->f18;
                 }
                 {
-                    int r = func_002EFD78() % 1000;
+                    int r = rand() % 1000;
 
                     v100 = v120;
                     len = (float)r * wind;
@@ -655,7 +657,7 @@ int Sg_ClothStep(Chr *chr)
                         int ci = DISC_PTR(s16, grp->p14)[c];
 
                         col = &DISC_PTR(ClothCol, ((ClothHdrB *)chr->hdr)->cols)[ci];
-                        cw = (ClothVec4 *)((u8 *)chr->p324 + ci * 0x60);
+                        cw = (ClothVec4 *)((u8 *)chr->collisionWork + ci * 0x60);
 
                         if (col->h8 == 0) {
                             vu0_sub_xyz_vf4(spr, v, cw);
@@ -753,7 +755,7 @@ int Sg_ClothStep(Chr *chr)
         }
         reset = 0;
     } while (repeat-- != 0);
-    chr->h81C = 0;
+    chr->clothFast = 0;
     chr->flags.raw &= ~0x800000;
     NO_RESULT;
 }
@@ -780,6 +782,5 @@ void Sg_VecScale(Vec4 *dst, const Vec4 *src, float scale)
 
 void Sg_VecCopy4(u_long128 *dst, u_long128 *src)
 {
-    u_long128 t = *src; /* DEBT(FAKE): original quadword temp lives in a2 */
-    *dst = t;
+    libvu0_copy_vector(dst, src);
 }

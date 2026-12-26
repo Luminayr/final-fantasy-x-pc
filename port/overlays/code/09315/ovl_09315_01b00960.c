@@ -93,6 +93,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -105,11 +106,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -175,19 +172,39 @@ typedef struct {
     int finished;
 } HazeScene;
 
-extern EePtr D_01B06318;
+extern EePtr g_scene_work;
 
-extern P8PppMgr D_01B06320;
+extern P8PppMgr g_particle_mgr;
 
-extern Oef2Hdr D_01B0BCC0;
+extern Oef2Hdr g_effect_oef2_data;
 
-P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+struct ShapeAnimation;
 
-P8Task *effect_task_alloc(void *);
+P8Task *effect_task_alloc(P8TaskFn);
 
 void effect_task_enqueue(P8Task *);
 
-void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
+void particle_mgr_init(void *, void *, void *, int);
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+void shape_draw_work_reset_packet(P8Task *);
+
+void effect_target_get_pos(int, void *, int);
+
+float effect_target_get_yaw(int);
+
+void effect_motion_seq_init(int, void *, const void *);
+
+void effect_se_play(void *, int, int, int);
+
+void effect_set_map_color_mod(int);
+
+void effect_screen_fade_gray_start(void *, float, float, int, int);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
+
+void effect_script_particles_poll(P8Task *);
 
 struct Oef2Hdr;
 
@@ -195,46 +212,28 @@ extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
 static inline P8PppCfg *P8ParticleConfig(void *base, int index)
 {
-    return op_oef2_a_get(base, 8, index);
+    return op_oef2_a_get(base, OEF2_TABLE_PARTICLES, index);
 }
 
-extern u8 D_01B9A340[];
+extern u8 g_work_mem[];
 
-extern u8 D_01B00040[];
+extern u8 g_particle_prop_ops[];
 
-extern const P8MotCmd D_01B004E0[];
+extern const P8MotCmd g_caster_motion_cmds[];
 
-extern P8Motion D_01B062F8;
+extern P8Motion g_caster_motion_seq;
 
-extern EePtr D_01B0631C;
+extern EePtr g_shape_packet_buf;
 
-extern P8PObj D_01B06360;
+extern P8PObj g_caster_bone_particle;
 
-extern EePtr D_01B066F0;
+extern EePtr g_particle_heap_buf;
 
-extern EePtr D_01B066F4;
-
-extern void shape_draw_work_reset_packet(P8Task *);
-
-extern void effect_script_particles_poll(P8Task *);
+extern EePtr g_ppp_packet_buf;
 
 extern void karma_spawn_trails_task(P8Task *);
 
-extern void func_01B01248(P8PObj *);
-
-extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
-
-extern void effect_target_get_pos(int, void *, int);
-
-extern float effect_target_get_yaw(int);
-
-extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
-
-extern void effect_set_map_color_mod(int);
-
-extern void effect_se_play(void *, int, int, int);
-
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+extern void effect_anchor_sync_pobj_pos(P8PObj *);
 
 int karma_scene_init(void)
 {
@@ -247,21 +246,21 @@ int karma_scene_init(void)
     P8Task *proc;
     P8PppMgr *manager;
 
-    p = D_01B9A340;
-    D_01B066F0 = EE_PUT(p);
-    D_01B066F4 = EE_PUT(p + 0x40000);
-    D_01B0631C = EE_PUT(p + 0x140000);
-    D_01B06318 = EE_PUT((HazeScene *)(p + 0x180000));
+    p = g_work_mem;
+    g_particle_heap_buf = EE_PUT(p);
+    g_ppp_packet_buf = EE_PUT(p + 0x40000);
+    g_shape_packet_buf = EE_PUT(p + 0x140000);
+    g_scene_work = EE_PUT((HazeScene *)(p + 0x180000));
 
-    manager = &D_01B06320;
-    manager->cfg = EE_PUT(P8ParticleConfig(&D_01B0BCC0, 0));
-    particle_mgr_init(manager, D_01B00040, EE_GET(u8 *, D_01B066F0), 0x40000);
-    particle_mgr_start(manager, &D_01B06360, 0, 0x1E, 0, 0, 0.055f);
-    effect_target_get_pos(-1, D_01B06360.trans.f, 0);
-    D_01B06360.rot.v.y = effect_target_get_yaw(-1);
-    D_01B06360.on_tick = EE_PUT(func_01B01248);
+    manager = &g_particle_mgr;
+    manager->cfg = EE_PUT(P8ParticleConfig(&g_effect_oef2_data, 0));
+    particle_mgr_init(manager, g_particle_prop_ops, EE_GET(u8 *, g_particle_heap_buf), 0x40000);
+    particle_mgr_start(manager, &g_caster_bone_particle, 0, 0.055f, 0x1E, 0, 0);
+    effect_target_get_pos(-1, g_caster_bone_particle.trans.f, 0);
+    g_caster_bone_particle.rot.v.y = effect_target_get_yaw(-1);
+    g_caster_bone_particle.on_tick = EE_PUT(effect_anchor_sync_pobj_pos);
 
-    scene = EE_GET(HazeScene *, D_01B06318);
+    scene = EE_GET(HazeScene *, g_scene_work);
     effect_target_get_pos(-1, v0, 0);
     fade = scene->fades;
     effect_target_get_pos(0, v1, 0);
@@ -272,12 +271,12 @@ int karma_scene_init(void)
     scene->pending = 8;
     scene->finished = 0;
 
-    effect_screen_fade_gray_start(fade, 0x3C, 0, 1.0f, 0.5f);
+    effect_screen_fade_gray_start(fade, 1.0f, 0.5f, 0x3C, 0);
     fade->end[0] = 0.7f;
     fade->end[2] = 0.7f;
     effect_set_map_color_mod(1);
-    effect_se_play(&D_01B0BCC0, 0, 0x40, 0x100);
-    effect_motion_seq_init(-1, &D_01B062F8, D_01B004E0);
+    effect_se_play(&g_effect_oef2_data, 0, 0x40, 0x100);
+    effect_motion_seq_init(-1, &g_caster_motion_seq, g_caster_motion_cmds);
 
     proc = effect_task_alloc(shape_draw_work_reset_packet);
     proc->group = 1;

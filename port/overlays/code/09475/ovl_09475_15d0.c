@@ -2,6 +2,44 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "ffx/mdc_model.h"
+#include "ffx/types_shape.h"
+
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
 
 typedef union P8Vec {
     u_long128 q;
@@ -10,6 +48,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -43,6 +93,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -55,11 +106,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -73,22 +120,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -118,29 +152,7 @@ typedef struct {
 } Selected;
 
 typedef struct {
-    u8 pad00[0x18];
-    u8 unk18;
-} SceneTask;
-
-typedef struct TriangleActor {
-    u8 pad00[0xC4];
-    float yaw;
-    u8 padC8[8];
-    Vec position;
-    float unkE0;
-    u8 padE4[4];
-    float unkE8;
-    u8 padEC[0x18];
-    EePtr update;
-    u8 pad108[8];
-    EePtr attachment;
-    u8 pad114[0xC];
-    s32 selectionIndex;
-    u8 pad124[0xC];
-} TriangleActor;
-
-typedef struct {
-    TriangleActor actors[6];
+    P8PObj actors[6];
     Matrix model;
     Matrix matrices[3];
     Vec origin;
@@ -159,69 +171,75 @@ typedef struct {
     s32 ready;
 } TriangleScene;
 
-extern EePtr D_01B0A068;
+extern EePtr g_scene;
 
-void effect_task_free(SceneTask *);
+void effect_task_free(P8Task *);
 
-void kozuka_script_task(SceneTask *);
+void kozuka_script_task(P8Task *);
 
-void kozuka_particle_task(SceneTask *);
+void kozuka_particle_task(P8Task *);
 
-extern EePtr D_01B00834;
+struct ShapeAnimation;
 
-extern int D_01B09F18;
+struct EffectScript;
 
-extern u8 D_01B09F20[];
+void effect_task_free(P8Task *);
 
-extern EePtr D_01B09F64;
+int particle_mgr_update(void *, void *);
 
-extern EffectScript D_01B09F68;
+void shape_draw_work_reset(void);
 
-extern EffectScript D_01B09FC8;
+int effect_motion_seq_update(void *);
 
-extern P8Motion D_01B0A028;
-
-extern P8Motion D_01B0A048;
-
-extern EePtr D_01B0A06C;
+s32 effect_script_run(struct EffectScript *);
 
 extern void MsEffectTerminate(int);
 
+extern ShapeDrawWork g_shape_draw_work;
+
+extern int g_effect_id;
+
+extern P8PppMgr g_particle_mgr;
+
+extern EePtr g_ppp_packet_buf;
+
+extern EffectScript g_scene_script;
+
+extern EffectScript g_unused_script;
+
+extern P8Motion g_caster_motion_seq;
+
+extern P8Motion g_caster_prop_motion_seq;
+
+extern EePtr g_shape_packet_buf;
+
 extern void kozuka_dispose_props(void);
 
-extern int effect_motion_seq_update(P8Motion *);
-
-extern int particle_mgr_update(void *, void *);
-
-extern void shape_draw_work_reset(void);
-
-extern int effect_script_run(EffectScript *);
-
-void kozuka_script_task(SceneTask *task)
+void kozuka_script_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    TriangleScene *s = EE_GET(TriangleScene *, D_01B0A068);
-    int r0, r1;
+    TriangleScene *scene = EE_GET(TriangleScene *, g_scene);
+    int script_done, motion_done;
 
     shape_draw_work_reset();
-    D_01B00834 = D_01B0A06C;
-    r0 = effect_script_run(&D_01B09F68);
-    effect_script_run(&D_01B09FC8);
-    r1 = effect_motion_seq_update(&D_01B0A028);
-    effect_motion_seq_update(&D_01B0A048);
-    if (r0 != 0 && r1 != 0) {
-        s->ready = 1;
+    g_shape_draw_work.draw.packet = g_shape_packet_buf;
+    script_done = effect_script_run(&g_scene_script);
+    effect_script_run(&g_unused_script);
+    motion_done = effect_motion_seq_update(&g_caster_motion_seq);
+    effect_motion_seq_update(&g_caster_prop_motion_seq);
+    if (script_done != 0 && motion_done != 0) {
+        scene->ready = 1;
         kozuka_dispose_props();
         effect_task_free(task);
     }
 }
 
-void kozuka_particle_task(SceneTask *task)
+void kozuka_particle_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    TriangleScene *s = EE_GET(TriangleScene *, D_01B0A068);
+    TriangleScene *scene = EE_GET(TriangleScene *, g_scene);
 
-    if (particle_mgr_update(D_01B09F20, EE_GET(void *, D_01B09F64)) == 1 && s->ready == 1) {
-        MsEffectTerminate(D_01B09F18);
+    if (particle_mgr_update(&g_particle_mgr, EE_GET(u8 *, g_ppp_packet_buf)) == 1 && scene->ready == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }

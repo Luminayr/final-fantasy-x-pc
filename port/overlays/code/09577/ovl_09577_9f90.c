@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -161,28 +161,14 @@ static inline void EgoAttachNode(EgoNode *n, EgoNode *p, EgoClass *klass)
     EgoLinkChild(n, p);
 }
 
-extern EgoClass D_01B05A60;
+extern EgoClass g_egd_blur2_class;
 
 void EgdBlur2_init(BlurNodeInit *a)
 {
     EE_ARGUMENT(a);
-    BlurNodeInit *ap = a;
-    BlurNode *o;
-    int two;
-    ComponentTransformNode *transform;
-    BlurPositionNode *position;
-
-    EgoAttachNode(&EE_GET(BlurNode *, ap->object)->node, EE_GET(void *, ap->parent), &D_01B05A60);
-    o = EE_GET(BlurNode *, ap->object);
-    two = 2;
-    transform = EE_GET(ComponentTransformNode *, ap->transform);
-    position = EE_GET(BlurPositionNode *, ap->position);
-    o->bufferOffset = 0;
-    o->transform = EE_PUT(transform);
-    {
-        BlurNode *o2 = EE_GET(BlurNode *, ap->object);
-
-        o->position = EE_PUT(position);
-        o2->fade.flags = two;
-    }
+    EgoAttachNode(&EE_GET(BlurNode *, a->object)->node, EE_GET(void *, a->parent), &g_egd_blur2_class);
+    EE_GET(BlurNode *, a->object)->transform = a->transform;
+    EE_GET(BlurNode *, a->object)->position = a->position;
+    EE_GET(BlurNode *, a->object)->bufferOffset = 0;
+    EE_GET(BlurNode *, a->object)->fade.flags = 2;
 }

@@ -2,6 +2,14 @@
 #include "ffx/particle_step.h"
 #include "ffx/types.h"
 
+enum ReaperParticle {
+    REAPER_PARTICLE_PORTAL = 0,
+    REAPER_PARTICLE_TARGET = 1,
+    REAPER_PARTICLE_AURA = 2,
+    REAPER_PARTICLE_LIGHT = 3
+
+};
+
 void pppSetMatrix(Slot80 *);
 
 int _pppRunPart(Slot80 *, int);
@@ -9,6 +17,12 @@ int _pppRunPart(Slot80 *, int);
 void _pppAllFreePObject(Slot80 *);
 
 extern EePtr g_PppCurrentHeapMgr;
+
+static inline void SelectParticleHeap(HeapMgr *heap)
+{
+    EePtr *active = &g_PppCurrentHeapMgr;
+    *active = EE_PUT(heap);
+}
 
 static inline s16 FadeParticleAlpha(Slot80 *slot, int step)
 {
@@ -28,61 +42,52 @@ void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0CopyVector(void *, void *);
 
-extern EePtr D_01B007B0;
+extern EePtr particle_data;
 
-extern HeapMgr D_01B007B8;
+extern HeapMgr g_particle_heap_mgr;
 
-extern u8 D_01B00A30;
+extern float g_reaper_anchor_mtx[4][4];
 
-extern int D_01B00AA4;
+extern int g_hits_done;
 
-extern float D_01B00AB0[4];
+extern float g_reaper_part3_local_pos[4];
 
-extern u8 g_pppWorldMatrix;
+extern float g_pppWorldMatrix[4][4];
 
-extern u8 g_pppCameraMatrix;
+extern float g_pppCameraMatrix[4][4];
 
-extern u8 g_pppWorldViewMatrix;
+extern float g_pppWorldViewMatrix[4][4];
 
-extern u8 g_pppScreenMatrix;
+extern float g_pppScreenMatrix[4][4];
 
-extern u8 g_pppWorldScreenMatrix;
+extern float g_pppWorldScreenMatrix[4][4];
 
-extern void func_01B05610(void *, int, int, int, float, float);
+extern void effect_debug_pad_transform_step(float *, s32 *, float *, float, int, float);
 
-int reaper_orbit_part3_update(Slot80 *p)
+int reaper_light_part3_update(Slot80 *slot)
 {
-    EE_ARGUMENT(p);
-    float v[4];
+    EE_ARGUMENT(slot);
+    float position[4];
 
-    func_01B05610(D_01B00AB0, 0, 0, 0, 0.1000000015f, 0.0f);
-    sceVu0ApplyMatrix(v, &D_01B00A30, D_01B00AB0);
-    sceVu0CopyVector(&p->pose.position.x, v);
-    pppSetMatrix(p);
-    sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
-    sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    {
-        HeapMgr *h = &D_01B007B8;
-        g_PppCurrentHeapMgr = EE_PUT(h);
+    effect_debug_pad_transform_step(g_reaper_part3_local_pos, 0, 0, 0.1000000015f, 0, 0.0f);
+    sceVu0ApplyMatrix(position, g_reaper_anchor_mtx, g_reaper_part3_local_pos);
+    sceVu0CopyVector(&slot->pose.position.x, position);
+    pppSetMatrix(slot);
+    sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
+    sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
+    SelectParticleHeap(&g_particle_heap_mgr);
+    if (_pppRunPart(slot, PARTICLE_STEP_CALLBACKS) != 0) {
+        SelectParticleHeap(&g_particle_heap_mgr);
+        _pppAllFreePObject(slot);
+        SelectParticleHeap(&g_particle_heap_mgr);
+        _pppStartPart(slot, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, particle_data)->parts)))[REAPER_PARTICLE_LIGHT]))), 1);
     }
-    if (_pppRunPart(p, PARTICLE_STEP_CALLBACKS) != 0) {
-        {
-            HeapMgr *h = &D_01B007B8;
-            g_PppCurrentHeapMgr = EE_PUT(h);
-        }
-        _pppAllFreePObject(p);
-        {
-            HeapMgr *h = &D_01B007B8;
-            g_PppCurrentHeapMgr = EE_PUT(h);
-        }
-        _pppStartPart(p, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007B0)->parts)))[3]))), 1);
-    }
-    if (D_01B00AA4 != 0) {
-        if (FadeParticleAlpha(p, 0x88) <= 0) {
+    if (g_hits_done != 0) {
+        if (FadeParticleAlpha(slot, 0x88) <= 0) {
             return 0;
         }
     }

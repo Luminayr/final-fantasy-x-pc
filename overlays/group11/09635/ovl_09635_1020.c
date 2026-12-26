@@ -1,16 +1,10 @@
-/* EE Battle-Effect Overlay: group 0x11, file 09635 (unique 0x01B01020)
- * Load base: 0x01B00000, .text: 0x01B01020..0x01B01078 (1 function)
- */
-#include "common.h"
-
-extern u8 *D_01B07630;
-
-void effect_screen_fade_gray_start(void *a0, float f0, float f1, int a1, int a2);
+/* Effect 09635 (Hellbiter): the screen gets darker for the strikes. */
+#include "scene.h"
 
 void hellbiter_fade_dim_cb(void)
 {
-    u8 *p = D_01B07630 + 0x1A60;
+    P8Fade *fade = &g_scene_work->fade;
 
-    effect_screen_fade_gray_start(p, 1.0f, 0.5f, 0x1E, 0);
-    *(float *)(p + 0x14) = 0.65f;
+    effect_screen_fade_gray_start(fade, 1.0f, 0.5f, 30, 0);
+    fade->end[1] = 0.65f;
 }

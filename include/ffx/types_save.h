@@ -1,13 +1,14 @@
 #ifndef FFX_TYPES_SAVE_H
 #define FFX_TYPES_SAVE_H
 
+/* Part of types.h: the save data (SaveData), files with tables (ExcelTable), the camera and tables of the battle. */
+
 /* Party slot record, stride 0x94, array inside SaveData (+0x55CC == g_SavePartySlots); also returned by MsGetSavePlayerPtr(id).
    baseHp..maxMp and stats were confirmed against PAL memory card saves (Tidus/Yuna/Auron base HP 520/475/1030,
-   MP 12/84/33) and their battle use (MsSetRamChr, MsSetRamChrParam).
-   DEBT(NAME): the remaining member names are offsets until the meaning is known. */
+   MP 12/84/33) and their battle use (MsSetRamChr, MsSetRamChrParam). */
 typedef struct PartySlot {
     u16 nameOffset;
-    u16 nameMetadata;
+    u16 nameMetadata; /* Copied with the Excel row. Only nameOffset is used to fetch the name. */
     s32 baseHp;
     s32 baseMp;
     u8 baseStats[8]; /* same order as stats[] */
@@ -17,7 +18,8 @@ typedef struct PartySlot {
     s32 mp;
     s32 maxHp;
     s32 maxMp;
-    u8 partyFlags; /* bit 0: in the party (MsGetSavePlyJoin), bit 4: has joined (MsGetSavePlyJoined) */
+    u8 partyFlags; /* bit 0: in the party (MsGetSavePlyJoin), 1: MsGetSavePlyLeft, 2: cannot change places (MsGetSavePlyFix),
+                       4: has joined (MsGetSavePlyJoined) */
     u8 weapon; /* index into SaveData.equipment */
     u8 armor; /* index into SaveData.equipment */
     u8 stats[8]; /* strength, defense, magic, magicDefense, agility, luck, evasion, accuracy */
@@ -33,7 +35,7 @@ typedef struct PartySlot {
     s32 battles;
     s32 kills;
     s32 knockouts;
-    u8 pad5C[4];
+    s32 overdriveFills; /* times the overdrive gauge became full */
     u16 modeUsesRemaining[20];
     s32 learnedModeMask;
     u8 pad8C[0x94 - 0x8C];
@@ -106,18 +108,43 @@ typedef struct SaveEquipment {
     u16 abilities[4];
 } SaveEquipment;
 
-/* New-game defaults from PAL group 13, files 3, 31 and 4 respectively.
- * options bits, from the accessors in ms_1BC440.c (port names where known):
- *   1  cursor memory (MsGetSaveConfigCursorSave)      3  hiragana text (MsGetSaveConfigHiragana)
- *   5  credit names (MsGetSaveConfigCreditName)       16 English (MsSetSaveConfigEnglish)
- *   14..15 Sphere Grid type: selects ability-map file 9, 10 or 11 (AbmapBuildInitialSave); all three occur in saves. */
+/* Bits of SaveEquipment.flags, named after what the menus do with them. Equipment with bit 0, 2 or 3 can be neither sold nor thrown
+ * away after a battle; with bit 2 or 3 it cannot be customized either. */
+enum EquipmentFlagBit {
+    EQUIPMENT_BIT_NOT_FOR_SALE = 0,
+    EQUIPMENT_BIT_HIDDEN = 1, /* an empty row in the lists */
+    EQUIPMENT_BIT_LEGEND = 2, /* celestial weapon, TkFindLegendWeapon */
+    EQUIPMENT_BIT_FIXED = 3
+};
+
+/* Bit numbers in SaveMenu.options.flags. Most names come from the MsGetSaveConfig functions in ms_1BC440.c, the others from the user
+ * given behind them. Bit 7 has no name: TkRefreshSoundMode takes sound mode 0 for it, and the config menu only clears it. */
+enum SaveOptionBit {
+    SAVE_OPTION_STEREO = 0,
+    SAVE_OPTION_CURSOR_SAVE = 1,
+    SAVE_OPTION_CONTROLLER = 2,
+    SAVE_OPTION_HIRAGANA = 3,
+    SAVE_OPTION_VIBRATE = 4,
+    SAVE_OPTION_CREDIT_NAME = 5,
+    SAVE_OPTION_GUIDE_MAP = 6,
+    SAVE_OPTION_VOICE = 8, /* TkCheckPlayVoice */
+    SAVE_OPTION_SUBTITLE = 9,
+    SAVE_OPTION_BATTLE_HELP = 10,       /* help window of the battle menu, TOBtlDrawHelpWin */
+    SAVE_OPTION_FULL_MAGIC_EFFECT = 11, /* a command shows the effect of its first use every time (ms_1D00D8.c) */
+    SAVE_OPTION_HDD = 13,               /* TkRefreshHDD */
+    SAVE_OPTION_SPHERE_GRID = 14,       /* two bits: ability-map file 9, 10 or 11 (AbmapBuildInitialSave); all three occur in saves */
+    SAVE_OPTION_ENGLISH = 16
+};
+#define SAVE_OPTION_SPHERE_GRID_MASK 3
+
+/* SaveMenu, SaveCommandPanel, SaveParty: a new game takes them from the files 3, 31 and 4 of group 13 (ms_1BC440.c). */
 typedef struct SaveMenu {
     union {
         s32 flags;
         u32 mask;
         u8 bytes[4];
     } options;
-    u32 alBhedFlags;
+    s32 alBhedFlags;
     s32 battleCount;
     u8 pad0C[0x10];
 } SaveMenu;
@@ -131,13 +158,12 @@ typedef struct SaveParty {
     s32 gil;
     s32 seedOffset;
     u8 pad08[8];
-    u8 active[3];
-    u8 reserve[17];
+    u8 members[20]; /* three active, then the reserve */
     u16 sharedCommandBits[16]; /* IDs starting at 0x3060 */
     u16 startingItems[8];
     u8 startingCounts[8];
     s32 yojimboCompatibility;
-    s32 yojimboType; /* g_MsYoujinbouType, MsGetYoujinbouType/MsSetYoujinbouType (port names MsGet/SetYoujinbouType, low confidence) */
+    s32 yojimboType; /* g_MsYoujinbouType, MsGetYoujinbouType, MsSetYoujinbouType */
     s32 tidusOverdriveUses;
     u8 pad68[0x1C];
 } SaveParty;
@@ -190,8 +216,7 @@ typedef struct MonsterCaptureEntry {
 typedef struct SaveBattleHistory {
     u16 itemsGained[16]; /* g_SaveItemCheck */
     u16 itemsSpent[16]; /* g_SaveItemUse */
-    u8 monsterCaptures[512]; /* capture count per monster, 0..10 (AddMonsterCapture); a late save fills 139 entries.
-                                DEBT(TYPE): ATEL can pass unchecked 12-bit indices. */
+    u8 monsterCaptures[512]; /* capture count per monster, 0..10 (AddMonsterCapture) */
     u16 monstersMet[32]; /* g_SaveMonsterMeet */
     u16 monstersDefeated[32]; /* g_SaveMonsterDefeat */
     u16 keyItems[8];
@@ -230,7 +255,7 @@ typedef struct SaveData {
     /* 0x28 */ u8 effectMode;
     /* 0x29 */ u8 x29;
     /* 0x2A */ u8 restoreEvent;
-    /* 0x2B */ u8 x2B; /* read by an ATEL opcode only in debug builds (Native_00f9_GetEventNewGame) */
+    /* 0x2B */ u8 x2B; /* read only by Native_00f9_GetEventNewGame, and only if TkIsDebug() */
     /* 0x2C */ s32 loveParams[8];
     /* 0x4C */ u32 loveEventBits[20];
     /* 0x9C */ u8 pad9C[0x10];
@@ -245,7 +270,7 @@ typedef struct SaveData {
     /* 0xD3 */ u8 xD3;
     /* 0xD4 */ u16 areaOverride;
     /* 0xD6 */ u8 hasAreaOverride;
-    /* 0xD7 */ u8 waterBattleEffect; /* AtelGet/SetWaterBattleEffect (port names, medium); 1 in the early Baaj-area saves */
+    /* 0xD7 */ u8 waterBattleEffect; /* AtelGetWaterBattleEffect, AtelSetWaterBattleEffect; 1 in the early Baaj-area saves */
     /* 0xD8 */ AtelMovieRequest movie;
     /* 0xE4 */ AtelBattleEndStatus battleEnd;
     /* 0xE8 */ u16 dispatchAllBattleEndSignals;
@@ -270,6 +295,13 @@ typedef struct SaveData {
     SaveCharacterName names[18];
     u32 checksum;
 } SaveData;
+
+/* ATEL supplies a 12-bit index. Indices above 511 access later bytes of
+ * the same save image, beyond the capture counters in SaveBattleHistory. */
+static inline u8 *saveCaptureCounts(SaveData *save)
+{
+    return (u8 *)save + offsetof(SaveData, history.monsterCaptures);
+}
 
 typedef struct SaveSummary {
     u32 sequence;
@@ -304,7 +336,6 @@ typedef struct McTblGetDir {    /* 0x40-byte directory entry */
 } McTblGetDir;
 
 
-/* Table of {u16 start, u16 end, u32 pad[2]} ranges after an 8 byte header, stride 0xC. */
 /* Binary tables read by MsGetExcelData. Offsets are relative to the file.
  * Each range has fixed-width records followed by its string pool. */
 typedef struct ExcelRange {
@@ -328,14 +359,14 @@ typedef union ExcelTextBase {
 
 /* one movement limit of a camera area (0x20 bytes) */
 typedef struct R2Limit {
-    u32 type;   /* 0, 2: line (soft / hard), 1: floor, 3: ceiling, 4, 5: ground query */
+    u32 type;   /* 0, 2: line (soft / hard), 1, 3: range of the height (soft / hard), 4, 5: spline MsCameraArea.obj */
     float d;
     float len;
     float k;
     float nx;
     float nz;
-    float x;    /* also lower bound for types 1 and 3 */
-    float z;    /* also upper bound for types 1 and 3 */
+    float x;    /* type 1 raises a height below it, type 3 changes one above it */
+    float z;    /* type 1 lowers a height above it, type 3 changes one below it */
 } R2Limit;
 
 typedef union V2Vec4 { u_long128 q; float f[4]; Vec4 vec; } V2Vec4;
@@ -432,7 +463,7 @@ typedef struct MsCameraTrack { /* 0x620 bytes per camera endpoint */
 
 /* Each status effect table ends with an all-zero record. */
 typedef struct BattleStatusEffect {
-    u8 effectId; /* 0xFF skips slot assignment */
+    u8 effectId; /* 0xFF: no effect and no slot */
     u8 alternateId;
     u8 slot;
     u8 flags;
@@ -540,7 +571,7 @@ typedef struct MsCameraState {
     V2Vec4 up;
     float v10[4];
     float v20[4];
-    MsCameraTrack rec[2]; /* 0x30; area[j].b07 of rec[1] was e650[j].fC7 */
+    MsCameraTrack rec[2]; /* 0x30 */
     MsCameraSlot slot[4];
     u8 padC90;
     s8 bC91;
@@ -560,7 +591,6 @@ typedef struct MsCameraState {
     struct MsCameraSlotParams { float f0, f4, screenDepth; u8 padC[4]; int w10; int w14[2]; float f1C, f20; u8 pad24[0xC]; } slotParams[4];
     R2Fade fadeD80[2];
 } MsCameraState;
-
 
 
 typedef struct MsScreen {

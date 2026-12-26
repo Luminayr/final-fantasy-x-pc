@@ -3,6 +3,25 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -10,6 +29,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -43,10 +74,18 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
 
 typedef struct {
     int cmd, arg;
@@ -55,118 +94,119 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-extern float op_random(float);
-
-extern unsigned char D_01B0ED00[];
-
-extern float angle_unwrap_signed(float, float);
-
 static __inline__ void copy_vec4_a3(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
+struct ShapeAnimation;
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+void particle_apply_damage(P8PObj *);
+
+int effect_target_get_chr_id(int);
+
+void effect_target_get_pos(int, void *, int);
+
+void effect_motion_seq_init(int, void *, const void *);
+
+void effect_sound_seq_init(void *, void *, const void *);
+
+void effect_vibrate_stream_play(void *, int, int);
+
+float angle_unwrap_signed(float, float);
+
+extern struct Oef2Hdr g_effect_oef2_data;
+
+extern float angle_unwrap_signed(float, float);
+
 typedef struct {
     P8PObj parts[6];
-    float v720[4];
-    float v730[4];
-    u8 pad740[0x60];
-    float v7A0[4];
-    float v7B0[4];
-    float v7C0[4];
-    u8 sub7D0[6][0x40];
-    u8 pad950[0x04];
-    int f954;
-    int f958;
-    u8 pad95C[0x04];
-    int f960;
-    int f964;
-    u8 pad968[0x1C];
-    u8 b984[16];
-} Sub2358;
+    float initialRotation[4], targetRotation[4], turnRotation[4];
+    float destination[4], approach[4], waypoint[4];
+    float velocity[4];
+    u8 pad790[0x10];
+    float pivot[4], start[4], end[4];
+    u8 attachments[6][0x40];
+    float radius;
+    int side, next, count;
+    int remaining, duration, turnFrames, phase;
+    int preset;
+    int alternate;
+    int limitRadius, alternateSide;
+    int unk980;
+    u8 targets[16];
+} TargetMotion_09435;
 
-extern u8 D_01B00610[];
+extern P8PppMgr g_particle_mgr;
 
-extern const P8MotCmd D_01B00660[];
+extern P8Motion g_caster_motion_seq;
 
-extern const P8MotCmd D_01B00678[];
+extern void slice_dice_compute_dash_path(TargetMotion_09435 *);
 
-extern const P8MotCmd D_01B00690[];
+struct Oef2Hdr;
 
-extern const P8MotCmd D_01B006A8[];
+extern float op_random(float);
 
-extern u8 particle_apply_damage[];
+extern P8SeqCmd g_strike_sound_cmds[];
 
-extern u8 D_01B09180[];
+extern const P8MotCmd g_strike_pos_side_turn_pos_motion_cmds[];
 
-extern P8Motion D_01B09228;
+extern const P8MotCmd g_strike_neg_side_turn_pos_motion_cmds[];
 
-extern void slice_dice_compute_dash_path(Sub2358 *);
+extern const P8MotCmd g_strike_pos_side_turn_neg_motion_cmds[];
 
-extern int effect_target_get_chr_id(int);
+extern const P8MotCmd g_strike_neg_side_turn_neg_motion_cmds[];
 
-extern void effect_target_get_pos(int, void *, int);
-
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-
-extern void effect_sound_seq_init(void *, void *, void *);
-
-extern void effect_vibrate_stream_play(void *, int, int);
-
-extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
-
-void slice_dice_strike_start(Sub2358 *s)
+void slice_dice_strike_start(TargetMotion_09435 *motion)
 {
-    EE_ARGUMENT(s);
-    int flag = s->f954;
-    float ang;
-    const P8MotCmd *tbl;
+    EE_ARGUMENT(motion);
+    int side = motion->side;
+    float angle;
+    const P8MotCmd *commands;
     float scale;
-    int idx;
-    P8PObj *p;
-    u8 *sub;
+    int hit;
+    P8PObj *effect;
+    u8 *sound;
 
-    slice_dice_compute_dash_path(s);
-    ang = angle_unwrap_signed(s->v720[1], s->v730[1]);
-    if (flag == 0) {
-        if (s->v720[1] <= ang) {
-            tbl = D_01B00660;
+    slice_dice_compute_dash_path(motion);
+    angle = angle_unwrap_signed(motion->initialRotation[1], motion->targetRotation[1]);
+    if (side == 0) {
+        if (motion->initialRotation[1] <= angle) {
+            commands = g_strike_pos_side_turn_pos_motion_cmds;
         } else {
-            tbl = D_01B00690;
+            commands = g_strike_pos_side_turn_neg_motion_cmds;
         }
     } else {
-        if (s->v720[1] <= ang) {
-            tbl = D_01B00678;
+        if (motion->initialRotation[1] <= angle) {
+            commands = g_strike_neg_side_turn_pos_motion_cmds;
         } else {
-            tbl = D_01B006A8;
+            commands = g_strike_neg_side_turn_neg_motion_cmds;
         }
     }
-    effect_motion_seq_init(-1, &D_01B09228, tbl);
+    effect_motion_seq_init(-1, &g_caster_motion_seq, commands);
 
     scale = (op_random(0.2f) + 1.0f) * 0.35f;
-    idx = s->f958 - 1;
-    p = &s->parts[idx];
-    particle_mgr_start(D_01B09180, p, 1, 3, 0, particle_apply_damage, scale);
-    effect_target_get_pos(s->b984[idx], p->trans.f, 4);
-    p->rot.v.y = s->v720[1];
-    p->param.chr = effect_target_get_chr_id(s->b984[idx]);
-    sub = s->sub7D0[idx];
-    effect_sound_seq_init(sub, D_01B0ED00, D_01B00610);
-    p->attachment = EE_PUT(sub);
-    effect_vibrate_stream_play(D_01B0ED00, 1, 0);
-    effect_target_get_pos(-1, s->v7B0, 0);
-    copy_vec4_a3(s->v7C0, s->v7A0);
-    s->f964 = 0x24;
-    s->f960 = 0x24;
+    hit = motion->next - 1;
+    effect = &motion->parts[hit];
+    particle_mgr_start(&g_particle_mgr, effect, 1, scale, 3, 0, particle_apply_damage);
+    effect_target_get_pos(motion->targets[hit], effect->trans.f, 4);
+    effect->rot.v.y = motion->initialRotation[1];
+    effect->param.chr = effect_target_get_chr_id(motion->targets[hit]);
+    sound = motion->attachments[hit];
+    effect_sound_seq_init(sound, &g_effect_oef2_data, g_strike_sound_cmds);
+    effect->attachment = EE_PUT(sound);
+    effect_vibrate_stream_play(&g_effect_oef2_data, 1, 0);
+    effect_target_get_pos(-1, motion->start, 0);
+    copy_vec4_a3(motion->end, motion->pivot);
+    motion->duration = 0x24;
+    motion->remaining = 0x24;
 }

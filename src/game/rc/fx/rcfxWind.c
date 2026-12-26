@@ -1,4 +1,7 @@
 /* tu_174 0x1a4fc8-0x1a5358: medium; rcfxWind (config/tu_map.tsv) */
+/* Two parts of the particle simulation in rcfxParticle.c. The nail functions, for the object made in rcfxNail.c, move
+ * the held particles to their anchor points and clear the force on them. The rest creates the wind force and sets its
+ * direction, variation and interval; the wind itself is calculated in rcfxGravity.c. */
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
@@ -17,7 +20,7 @@ void rcfxNailUpdate(RcfxForce *force, R2Obj1A44 *particles)
     for (i = 0; i < nail->count; i++) {
         rc_vec4_copy(&nail->local[i], &positions[nail->indices[i]]);
         if (nail->anchor != 0) {
-            rcVec3fApplyMatrix(&nail->target[i], &nail->local[i], nail->anchor);
+            rcVec3fApplyMatrix((float *)&nail->target[i], (float *)&nail->local[i], (float *)nail->anchor);
         } else {
             rc_vec4_copy(&nail->target[i], &nail->local[i]);
         }
@@ -43,7 +46,7 @@ void rcfxNailCalc(RcfxForce *force, R2Obj1A44 *particles)
 
     if (p34 != 0) {
         for (i = 0; i < cnt; i++) {
-            rcVec3fApplyMatrix(&target[i], &local[i], nail->anchor);
+            rcVec3fApplyMatrix((float *)&target[i], (float *)&local[i], (float *)nail->anchor);
         }
     } else {
         for (i = 0; i < cnt; i++) {

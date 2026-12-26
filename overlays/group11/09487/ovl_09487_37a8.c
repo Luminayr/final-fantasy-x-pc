@@ -1,27 +1,30 @@
+/* Effect 09487 (Death Fury): the motion that ends the attack of the caster. It starts when the hits on all targets
+ * but one have begun, with a single target when its hit has begun, and is watched until it is over. */
 #include "common.h"
 #include "ovl_resident.h"
 
-extern int D_01B007C0;
-extern int D_01B00A90;
-extern int D_01B00AE0;
-extern int D_01B032F0;
-extern int D_01B032F4;
+extern int g_effect_id;
+extern int g_caster_id;
+extern int g_end_motion_started;
+extern int g_hit_target_count;
+extern int g_hit_started_count;
 
 
 int death_fury_end_motion_init(void)
 {
-    D_01B00AE0 = 0;
+    g_end_motion_started = 0;
+    HOST_ONLY(return 0;)
 }
 
 int death_fury_end_motion_update(void)
 {
-    if (D_01B00AE0 == 0) {
-        if ((D_01B032F0 == 1 && D_01B032F4 == 1) || (D_01B032F0 - 1 == D_01B032F4)) {
-            MsEffectPlayEndMotion(D_01B007C0);
-            D_01B00AE0++;
+    if (g_end_motion_started == 0) {
+        if ((g_hit_target_count == 1 && g_hit_started_count == 1) || (g_hit_target_count - 1 == g_hit_started_count)) {
+            MsEffectPlayEndMotion(g_effect_id);
+            g_end_motion_started++;
         }
     } else {
-        if (MsEffectCheckMotion(D_01B00A90) == -1) {
+        if (MsEffectCheckMotion(g_caster_id) == -1) {
             return 0;
         }
     }

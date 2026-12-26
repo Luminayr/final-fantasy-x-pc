@@ -108,6 +108,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -145,7 +146,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -169,25 +171,24 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
-        struct {
-            MeshPassVector axis;
-            MeshPassVector reflection;
-            MeshPassVector overlay;
-        } vectors;
-        float values[12];
-    } rotation;
-    MeshPassVector uv[20][96];
-    MeshPassVector modelRotation;
-    MeshPassVector modelPosition;
-} ThreePassMeshState;
-
-typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
     P8Vec origin, emissionPosition, restorePosition;
-    ThreePassMeshState mesh;
+
+    struct {
+        union {
+            struct {
+                MeshPassVector axis;
+                MeshPassVector reflection;
+                MeshPassVector overlay;
+            } vectors;
+            float values[12];
+        } rotation;
+        MeshPassVector uv[20][96];
+        MeshPassVector modelRotation;
+        MeshPassVector modelPosition;
+    } mesh;
     ColorTrack flash;
     u8 pad8290[0xA0];
     BlurTrack blur;
@@ -205,34 +206,38 @@ typedef struct {
     int emissionFrames, restorePose, finished;
 } MeshEffect09630;
 
-extern P8PppMgr D_01B0BF48;
+struct ShapeAnimation;
 
-extern EePtr D_01B0C0B0;
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+void effect_target_make_scale_rot_mtx(int, void *, void *);
 
-extern void effect_target_set_org_mtx(s32, void *);
+void effect_target_set_org_mtx(int, void *);
 
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
+enum ShivaParticle {
+    SHIVA_PARTICLE_CLOAK_BURST = 0,
+    SHIVA_PARTICLE_DESCENT = 2,
+    SHIVA_PARTICLE_ICE_PILLAR = 3
+};
+
+extern P8PppMgr g_particle_mgr;
+
+extern EePtr g_scene_work;
 
 void dark_shiva_summon_descent_start(void)
 {
-    MeshEffect09630 *s0 = EE_GET(MeshEffect09630 *, D_01B0C0B0);
-    P8PObj *s1 = &s0->objects[2];
-    float *s3;
-    P8Vec *s2;
+    MeshEffect09630 *work = EE_GET(MeshEffect09630 *, g_scene_work);
+    P8PObj *particle = &work->objects[2];
 
-    particle_mgr_start(&D_01B0BF48, s1, 2, 0, 0, 0, 0.2f);
-    vu0m_copy(s1->trans.f, s0->restorePosition.f);
-    *(s1->rot.f + 1) = s0->heading;
-    *(s1->trans.f + 1) -= 120.0f;
-    s3 = s0->poses[0].position.f;
-    vu0m_copy(s3, s0->restorePosition.f);
-    s2 = s0->transforms[1].r;
-    s0->poses[0].position.v.y -= 100.0f;
-    effect_target_set_org_mtx(1, s2);
-    vu0m_copy(s0->poses[1].rotation.f, s0->poses[0].rotation.f);
-    vu0m_copy(s0->poses[1].position.f, s3);
-    effect_target_make_scale_rot_mtx(1, s2, s0->poses[1].rotation.f);
-    vu0m_copy(s0->transforms[1].r[3].f, s0->poses[1].position.f);
+    particle_mgr_start(&g_particle_mgr, particle, SHIVA_PARTICLE_DESCENT, 0.2f, 0, 0, 0);
+    vu0m_copy(particle->trans.f, work->restorePosition.f);
+    *(particle->rot.f + 1) = work->heading;
+    *(particle->trans.f + 1) -= 120.0f;
+    vu0m_copy(work->poses[0].position.f, work->restorePosition.f);
+    work->poses[0].position.v.y -= 100.0f;
+    effect_target_set_org_mtx(1, work->transforms[1].r);
+    vu0m_copy(work->poses[1].rotation.f, work->poses[0].rotation.f);
+    vu0m_copy(work->poses[1].position.f, work->poses[0].position.f);
+    effect_target_make_scale_rot_mtx(1, work->transforms[1].r, work->poses[1].rotation.f);
+    vu0m_copy(work->transforms[1].r[3].f, work->poses[1].position.f);
 }

@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -80,25 +80,8 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
-extern EgoClass D_01B05A40;
-
-typedef struct {
-    EgoNode node;
-    u8 pad1C[0x08];
-    int w24;
-} Obj9AC0;
-
-typedef struct {
-    EePtr obj;
-    EePtr parent;
-} Arg9AC0;
-
-void EgdBlur_init_zero_flag(Arg9AC0 *a)
+static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
 {
-    EE_ARGUMENT(a);
-    EgoNode *n = &EE_GET(Obj9AC0 *, a->obj)->node;
-    EgoNode *p = EE_GET(EgoNode *, a->parent);
-    n->klass = EE_PUT(&D_01B05A40);
     n->mark = 0xFF;
     n->last = EE_PUT(n);
     n->first = EE_PUT(n);
@@ -115,5 +98,34 @@ void EgdBlur_init_zero_flag(Arg9AC0 *a)
         p->last = EE_PUT(n);
         p->count++;
     }
-    EE_GET(Obj9AC0 *, a->obj)->w24 = 0;
+}
+
+static inline void EgoAttachNode(EgoNode *n, EgoNode *p, EgoClass *klass)
+{
+    n->klass = EE_PUT(klass);
+    EgoLinkChild(n, p);
+}
+
+typedef struct EgdBlur {
+    EgoNode node;
+    u8 alpha;
+    u8 pad1D[3];
+    float zoom;
+    int bufferOffset;
+} EgdBlur;
+
+typedef struct EgdBlurInit {
+    EePtr blur;
+    EePtr parent;
+} EgdBlurInit;
+
+extern EgoClass g_egd_blur_class;
+
+extern void EgdBlur_init_zero_flag(EgdBlurInit *);
+
+void EgdBlur_init_zero_flag(EgdBlurInit *init)
+{
+    EE_ARGUMENT(init);
+    EgoAttachNode(&EE_GET(EgdBlur *, init->blur)->node, EE_GET(EgoNode *, init->parent), &g_egd_blur_class);
+    EE_GET(EgdBlur *, init->blur)->bufferOffset = 0;
 }

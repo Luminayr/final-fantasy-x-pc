@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -80,69 +80,125 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
-typedef struct {
-    u8 pad00[0x20];
-    struct { float x, y, z, w; } v;
-    float off_x;
-    float off_y;
-    float off_z;
+typedef struct EgoFloat4 {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EgoFloat4;
+
+typedef struct EgoVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 v;
+} EgoVec;
+
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoChr {
+    EePtr klass;
+    u8 pad04[0x1C];
+    P5Vec pos20;
+    P5Vec pos30;
+    float scale[3];
+    u8 pad4C[4];
+    EePtr org;
+    int id;
+    s32 chr;
+    int i5C;
+    u32 motion;
+    int i64;
+    u32 gravity;
+    int i6C;
+    int i70;
+    float f74;
+    float f78;
+    float f7C;
+    float f80;
+    float f84;
+    float f88;
+    float f8C;
+    float f90;
+    u16 flags;
+    u16 h96;
+    u16 h98;
+    u8 pad9A[6];
+} EgoChr;
+
+typedef struct EgoChrPos2 {
+    EgoVec base;
+    float offX, offY, offZ;
     EePtr chr;
     int bone;
     u8 mode;
-} EgoPosNode;
+    u8 pad45[11];
+} EgoChrPos2;
 
-extern void func_01B081E0(void *);
+extern void EgoVec_visit(void *);
 
-extern void func_01B08220(void *, void *);
+extern void ego_chr_get_pos(void *, void *);
 
-extern void func_01B08278(void *, void *);
+extern void ego_chr_get_bottom_pos(void *, void *);
 
-extern void func_01B082D0(void *, int, void *);
+extern void ego_chr_get_optpos(void *, int, void *);
 
-extern void func_01B08338(void *, void *);
+extern void ego_chr_get_center_pos(void *, void *);
 
-extern void func_01B08390(void *, void *);
+extern void ego_chr_get_top_pos(void *, void *);
 
-extern void func_01B083E8(void *, void *);
+extern void ego_chr_get_btl_pos(void *, void *);
 
-extern void func_01B08440(void *, void *);
+extern void ego_chr_get_ground_pos(void *, void *);
 
 void EgoChrPos2_visit(EgoIter *it)
 {
     EE_ARGUMENT(it);
-    EgoPosNode *obj;
+    EgoChrPos2 *obj;
     int zero;
 
-    func_01B081E0(it);
+    EgoVec_visit(it);
     if ((it->done & 1) == 0) {
         return;
     }
-    obj = (EgoPosNode *)EE_GET(EgoNode *, it->cur);
+    obj = (EgoChrPos2 *)EE_GET(EgoNode *, it->cur);
     switch (obj->mode) {
     case 0:
-        func_01B08220(EE_GET(void *, obj->chr), &obj->v);
+        ego_chr_get_pos(EE_GET(EgoChr *, obj->chr), &obj->base.v);
         break;
     case 1:
-        func_01B08278(EE_GET(void *, obj->chr), &obj->v);
+        ego_chr_get_bottom_pos(EE_GET(EgoChr *, obj->chr), &obj->base.v);
         break;
     case 2:
-        func_01B082D0(EE_GET(void *, obj->chr), obj->bone, &obj->v);
+        ego_chr_get_optpos(EE_GET(EgoChr *, obj->chr), obj->bone, &obj->base.v);
         break;
     case 3:
-        func_01B08338(EE_GET(void *, obj->chr), &obj->v);
+        ego_chr_get_center_pos(EE_GET(EgoChr *, obj->chr), &obj->base.v);
         break;
     case 4:
-        func_01B08390(EE_GET(void *, obj->chr), &obj->v);
+        ego_chr_get_top_pos(EE_GET(EgoChr *, obj->chr), &obj->base.v);
         break;
     case 5:
-        func_01B083E8(EE_GET(void *, obj->chr), &obj->v);
+        ego_chr_get_btl_pos(EE_GET(EgoChr *, obj->chr), &obj->base.v);
         break;
     case 6:
-        func_01B08440(EE_GET(void *, obj->chr), &obj->v);
+        ego_chr_get_ground_pos(EE_GET(EgoChr *, obj->chr), &obj->base.v);
         break;
     }
-    obj->v.x += obj->off_x;
-    obj->v.y += obj->off_y;
-    obj->v.z += obj->off_z;
+    obj->base.v.x += obj->offX;
+    obj->base.v.y += obj->offY;
+    obj->base.v.z += obj->offZ;
     zero = 0;
 }

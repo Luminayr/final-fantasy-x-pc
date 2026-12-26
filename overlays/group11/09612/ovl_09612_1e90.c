@@ -1,52 +1,35 @@
 #include "particle_part_scene.h"
-#include "vu0.h"
+#include "vector_ops.h"
+#include "p8_api.h"
 
-static inline void copy_vec(void *dst, void *src) {
-    MMI_COPY_VEC_A3(dst, src);
-}
-
-extern PartScene9612 *D_01B0A568;
-extern s32 D_01B0A55C;
-
-extern void effect_target_get_pos(s32, float *, s32);
-extern float effect_target_get_yaw(s32);
-extern void effect_target_set_org_mtx(s32, void *);
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-extern void effect_target_set_visible_appear(s32, s32);
-extern void effect_target_set_visible(s32, s32);
-extern void vec3_add_rotated_offset(void *, void *, void *);
+extern PartScene9612 *g_scene_work;
+extern s32 g_caster_motion_seq_done;
 
 void dark_ifrit_summon_work_init(void) {
-    float v0[4];
-    float v1[4];
-    float v2[4];
-    PartScene9612 *s;
-    float *v1_p;
+    float casterPos[4];
+    float rotation[4];
+    float offset[4];
+    PartScene9612 *scene = g_scene_work;
 
-    s = D_01B0A568;
-    effect_target_get_pos(-1, v0, 0);
-    copy_vec(s->vec1510, v0);
-    v1[0] = 0.0f;
-    v1[1] = effect_target_get_yaw(-1);
-    {
-        float *p14f0 = s->vec14F0;
-        v1[2] = 0.0f;
-        v1_p = v1;
-        copy_vec(p14f0, v1_p);
-    }
-    copy_vec(s->vec1500, v0);
-    effect_target_set_org_mtx(-1, s->buf14B0);
-    effect_target_make_scale_rot_mtx(-1, s->buf14B0, v1_p);
-    copy_vec(s->vec14E0, s->vec1500);
+    effect_target_get_pos(-1, casterPos, 0);
+    copy_vec(scene->origin, casterPos);
+    rotation[0] = 0.0f;
+    rotation[1] = effect_target_get_yaw(-1);
+    rotation[2] = 0.0f;
+    copy_vec(scene->angles, rotation);
+    copy_vec(scene->position, casterPos);
+    effect_target_set_org_mtx(-1, scene->matrix);
+    effect_target_make_scale_rot_mtx(-1, scene->matrix, rotation);
+    copy_vec(scene->matrix[3], scene->position);
     effect_target_set_visible_appear(-1, 1);
     effect_target_set_visible(-1, 0);
 
-    s->f1800 = v1[1];
-    copy_vec(s->vec1520, v0);
-    v2[0] = 0.0f;
-    v2[1] = 0.0f;
-    v2[2] = -5.0f;
-    vec3_add_rotated_offset(v1_p, s->vec1520, v2);
-    s->finished = 0;
-    D_01B0A55C = 1;
+    scene->yaw = rotation[1];
+    copy_vec(scene->eruption, casterPos);
+    offset[0] = 0.0f;
+    offset[1] = 0.0f;
+    offset[2] = -5.0f;
+    vec3_add_rotated_offset(rotation, scene->eruption, offset);
+    scene->finished = 0;
+    g_caster_motion_seq_done = 1;
 }

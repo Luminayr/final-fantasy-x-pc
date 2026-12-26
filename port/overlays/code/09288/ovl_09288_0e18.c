@@ -20,21 +20,52 @@ struct P8Task {
     u8 group;
 };
 
-typedef struct { char pad[0x40]; } OvlMgr_09288_0e18;
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
 
-extern OvlMgr_09288_0e18 g_ovl_mgr[];
+typedef struct P8List {
 
-extern EePtr g_ovl_ptr_4978[];
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
 
-extern int particle_mgr_update(void *, void *);
+typedef struct HeapCfg P8PppCfg;
 
-extern void effect_task_terminate_after_delay(P8Task *);
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
+struct ShapeAnimation;
+
+void effect_task_terminate_after_delay(P8Task *);
+
+int particle_mgr_update(void *, void *);
+
+extern P8PppMgr g_ovl_mgr[];
+
+extern EePtr g_ppp_packet_bufs[];
 
 void boss_appear_main_task(P8Task *t)
 {
     EE_ARGUMENT(t);
-    int r0 = particle_mgr_update(&g_ovl_mgr[0], EE_GET(void *, g_ovl_ptr_4978[0]));
-    int r1 = particle_mgr_update(&g_ovl_mgr[1], EE_GET(void *, g_ovl_ptr_4978[1]));
+    int r0 = particle_mgr_update(&g_ovl_mgr[0], EE_GET(void *, g_ppp_packet_bufs[0]));
+    int r1 = particle_mgr_update(&g_ovl_mgr[1], EE_GET(void *, g_ppp_packet_bufs[1]));
 
     if (r0 == 1 && r1 == 1) {
         t->arg.value = 3;

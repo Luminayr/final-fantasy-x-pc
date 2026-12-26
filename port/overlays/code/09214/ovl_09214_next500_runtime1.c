@@ -12,36 +12,33 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
 
 extern EePtr g_PppCurrentHeapMgr;
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
-typedef struct V6HeapOwner {
-    u8 pad00[0x1A];
-    u16 keyLow;
-    u8 pad1C[2];
-    u8 keyHigh;
-    u8 pad1F[0x9C];
-    u8 state;
-    EePtr slot;
-    u8 padC0[0x10];
+extern EePtr g_particle_prop_ops_tbl[];
 
-    union {
-        EePtr cfg;
-    } u;
-    u8 partIndex;
-} V6HeapOwner;
+extern EePtr g_particle_cfgs[64];
 
-extern EePtr D_01B00918[];
-
-extern EePtr D_01B0A8A0[64];
-
-extern HeapMgr D_01B0CBA0;
+extern HeapMgr g_particle_heap_mgr;
 
 int opus_ovl_part_find_cfg(void *);
 
-void opus_ovl_part_init_slot(V6HeapOwner *o)
+int opus_ovl_part_init_slot(ScriptSub *o)
 {
     EE_ARGUMENT(o);
-    { HeapCfg *cfg; int slot; unsigned offset; cfg = EE_GET(HeapCfg *, (o)->u.cfg); BindParticleResources(&(D_01B0CBA0), cfg); g_PppCurrentHeapMgr = EE_PUT(&(D_01B0CBA0)); slot = opus_ovl_part_find_cfg(EE_GET(HeapCfg *, (o)->u.cfg)); offset = (unsigned int)slot * sizeof(*(D_01B0A8A0)); if (slot >= 0 && EE_GET(struct HeapCfg *, (*(EePtr *)((char *)(D_01B0A8A0) + (offset)))) == 0) { (*(EePtr *)((char *)(D_01B0A8A0) + (offset))) = (o)->u.cfg; _pppInitData(EE_GET(HeapCfg *, (o)->u.cfg), EE_GET(struct T6_PrOps *, (*(EePtr *)((char *)(D_01B00918) + (offset))))); } };
+    HeapCfg *c = EE_GET(struct HeapCfg *, o->data.particle.config);
+    int slot;
+
+    BindParticleResources(&g_particle_heap_mgr, c);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    slot = opus_ovl_part_find_cfg(EE_GET(struct HeapCfg *, o->data.particle.config));
+    if (slot < 0) {
+        return slot;
+    }
+    if (EE_GET(HeapCfg *, g_particle_cfgs[slot]) == 0) {
+        g_particle_cfgs[slot] = o->data.particle.config;
+        _pppInitData(EE_GET(struct HeapCfg *, o->data.particle.config), EE_GET(PppPropOps *, g_particle_prop_ops_tbl[slot]));
+    }
+    return 0;
 }

@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -134,11 +134,11 @@ typedef struct {
     u32 pad0C;
 } HelperArg;
 
-extern EePtr D_01B019F8;
+extern EePtr g_ego_rot_mtx_funcs;
 
-extern u8 D_01B00A40[];
+extern u8 g_ego_world_screen_mtx[];
 
-extern u8 D_01B00048[];
+extern u8 g_ego_packet_ptr[];
 
 extern void EgoThCst_add_bp(HelperArg *);
 
@@ -151,6 +151,12 @@ extern void KeThCp_Draw(void *, void *, void *, void *, void *, unsigned long lo
 typedef struct {
     float v[4];
 } __attribute__((aligned(16))) Vec4A16;
+
+static __inline__ float *apply_matrix_inplace(float *v, float (*mtx)[4])
+{
+    sceVu0ApplyMatrix(v, mtx, v);
+    return v;
+}
 
 void EgoThCst_visit(UpdateCtx *ctx)
 {
@@ -194,7 +200,7 @@ void EgoThCst_visit(UpdateCtx *ctx)
         sub2.seq = ctx->seq;
         EE_GET(void (*)(struct EgoIter *), EE_GET(EgoClass *, EE_GET(EgoThCst *, sub2.node)->klass)->methods[EGO_NODE_VISIT].visit)((EgoIter *)&sub2);
 
-        EE_GET(void (*)(void *, void *), D_01B019F8)(mat, EE_GET(EgoThCst *, n->p48)->f20); { u8 *mptr = (u8 *)mat; sceVu0ApplyMatrix(dir.v, mptr, dir.v); };
+        EE_GET(void (*)(void *, void *), g_ego_rot_mtx_funcs)(mat, EE_GET(EgoThCst *, n->p48)->f20); apply_matrix_inplace(dir.v, mat);;
 
         if (n->flag54 & 1) {
             HelperArg *hp = &h;
@@ -226,6 +232,6 @@ void EgoThCst_visit(UpdateCtx *ctx)
         }
         KeThCp_Update(&dp);
 
-        KeThCp_Draw(n->data30, D_01B00A40, pair, EE_GET(void *, n->p40), D_01B00048, 0x48, 0x51801UL, n->f20);
+        KeThCp_Draw(n->data30, g_ego_world_screen_mtx, pair, EE_GET(void *, n->p40), g_ego_packet_ptr, 0x48, 0x51801UL, n->f20);
     }
 }

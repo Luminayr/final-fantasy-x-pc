@@ -1,4 +1,8 @@
 /* tu_343 0x2d81e8-0x2d8780: low; ~Snd (config/tu_map.tsv) */
+/* Music control of the game, on top of the music functions of the sqs driver interface: start, crossfade, fade out,
+ * stop, volume, tempo and pitch. Starting a song first waits until its data is loaded and registers it as the current
+ * music. More functions set volume and pan of the voice stream and the pitch of sound effects. Event scripts, menus
+ * and the battle call them. */
 #include "common.h"
 #include "ffx/platform_cd.h"
 #include "ffx/op_trail.h"
@@ -118,17 +122,17 @@ void SndVagStreamPanTranslate(int a, int b)
     iVoicePanTranslate(a, b);
 }
 
-void SndMusicStop(u32 id)
+void SndMusicStop(int id)
 {
-    if (id < 0x100) {
+    if ((u32)id < 0x100) {
         iMusicStop(id);
         SndClearNowPlayMusic(id);
     }
 }
 
-void SndMusicClear(u32 id)
+void SndMusicClear(int id)
 {
-    if (id < 0x100) {
+    if ((u32)id < 0x100) {
         iMusicClear(id);
         SndClearNowPlayMusic(id);
     }
@@ -190,14 +194,18 @@ int SndIsSepPlay(int handle)
     return SqsSeBlockPlaying(id);
 }
 
-void SndSePitchDirect(int handle, s8 a, int b)
+void SndSePitchDirect(int handle, int pitch, int b)
 {
-    SqsSePitchDirect(SndSep_IsValidHandle(handle), SndSep_HandleIndex(handle), (u8)a, b);
+    s8 value = pitch;
+
+    SqsSePitchDirect(SndSep_IsValidHandle(handle), SndSep_HandleIndex(handle), (u8)value, b);
 }
 
-void SndSePitchTranslate(int handle, int a, s8 b, int c)
+void SndSePitchTranslate(int handle, int a, int pitch, int c)
 {
-    SqsSePitchTranslate(SndSep_IsValidHandle(handle), SndSep_HandleIndex(handle), a, (u8)b, c);
+    s8 value = pitch;
+
+    SqsSePitchTranslate(SndSep_IsValidHandle(handle), SndSep_HandleIndex(handle), a, (u8)value, c);
 }
 
 void SndSetReverbPlaySwitch(int a)

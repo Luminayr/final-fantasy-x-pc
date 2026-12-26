@@ -1,23 +1,22 @@
 #include "common.h"
-
-extern void effect_chr_load_start(int);
-extern int effect_chr_load_poll(int);
+#include "p8_api.h"
+#include "externs.h"
 
 void kozuka_load_props(void)
 {
-    effect_chr_load_start(0x3019);
-    effect_chr_load_start(0x301F);
+    effect_chr_load_start(KOZUKA_MODEL_GLINT);
+    effect_chr_load_start(KOZUKA_MODEL_DAGGER);
 }
 
 int kozuka_poll_props(void)
 {
-    int r = effect_chr_load_poll(0x3019);
+    int loaded = effect_chr_load_poll(KOZUKA_MODEL_GLINT);
 
-    if (r != 1) {
+    if (loaded != 1) {
         return 0;
     }
-    if (effect_chr_load_poll(0x301F) != 1) {
-        r = 0;
+    if (effect_chr_load_poll(KOZUKA_MODEL_DAGGER) != 1) {
+        loaded = 0;
     }
-    return r;
+    return loaded;
 }

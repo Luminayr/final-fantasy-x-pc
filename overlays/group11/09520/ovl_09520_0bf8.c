@@ -1,3 +1,8 @@
+/* Effect 09520: init and main task of a scene without a battle command. It works on the caster only: four particles
+ * start at its position after 0, 30, 150 and 300 frames, the map gets darker, and during the first 120 frames
+ * ovl_09520_0f68.c shifts hue, saturation and brightness of its textures. The caster plays two motions. No damage is
+ * applied. */
+#include "ffx/types.h"
 #include "p8_motion.h"
 #include "p8_effects.h"
 #include "p8_particle_setup.h"
@@ -5,128 +10,104 @@
 
 #include "ovl_vec.h"
 #include "ovl_resident.h"
-typedef struct {
-    u8 pad00[0xC4];
-    float fC4;
-    u8 padC8[0x08];
-    Vec4 pos;
-    float fE0;
-    float fE4;
-    float fE8;
-    u8 padEC[0x44];
-} Ovl09520Ctx;
+#include "p8_api.h"
 
-typedef struct {
-    s32 w00;
-    s32 w04;
-} Cfg808;
-
-extern u8 D_01B00040[];
-extern const P8MotCmd D_01B007C0[];
-extern Cfg808 D_01B00808;
-extern void effect_task_terminate_after_delay(P8Task *);
-extern s32 D_01B04AA0;
-extern P8Motion D_01B04AA8;
-extern P8Fade D_01B04AD0[];
-extern u8 *D_01B04B50;
-extern s32 D_01B04B54;
-extern P8PppMgr D_01B04B58;
-extern Ovl09520Ctx D_01B04BA0[];
-extern u8 *D_01B05060;
-extern u8 *D_01B05064;
-extern u8 D_01B0A2D0[];
-extern u8 D_01B8F400[];
+extern PppPropOps g_particle_prop_ops[];
+extern const P8MotCmd g_caster_motion_cmds[];
+extern P8Targets g_targets;
+extern s32 g_effect_id;
+extern P8Motion g_caster_motion_seq;
+extern P8Fade g_screen_fades[];
+extern u8 *g_caster_hsv_palette;
+extern s32 g_hsv_fade_frames_left;
+extern P8PppMgr g_particle_mgr;
+extern P8PObj g_caster_particles[];
+extern u8 *g_particle_heap_buf;
+extern u8 *g_ppp_packet_buf;
+extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_work_mem[];
 
 extern void Ch_ClutCreate(void *);
 extern void op_chara_hsv_make(void *, void *);
 
-extern void effect_targets_init_field(int);
-extern void *effect_target_get_handle(int);
-extern float effect_target_get_yaw(int);
-extern void effect_target_get_pos(int, Vec4 *, int);
-extern void effect_target_bindeff_off(int);
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern int effect_motion_seq_update(P8Motion *);
-extern void effect_set_map_color_mod(int);
-extern void effect_se_play(void *, int, int, int);
-extern P8Task *effect_task_alloc(void *);
-extern void effect_task_enqueue(P8Task *);
-extern void particle_mgr_init(void *, void *, void *, int);
-extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
-extern int particle_mgr_update(void *, void *);
-extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
-
 extern void sin_death_hsv_fade_task(P8Task *);
-void sin_death_main_task(P8Task *a0);
+void sin_death_main_task(P8Task *task);
+
+/* Places in the work memory; the particle heap is at its start. */
+enum {
+    WORK_HEAP_SIZE = 0x40000,
+    WORK_PPP_PACKETS = WORK_HEAP_SIZE,
+    WORK_HSV_PALETTE = 0x140000
+};
 
 int sin_death_scene_init(void)
 {
-    u8 *p = D_01B8F400;
-    u8 *res;
+    u8 *p = g_work_mem;
+    struct Oef2Hdr *res;
     P8PppMgr *mgr;
-    Ovl09520Ctx *ctx;
+    P8PObj *ctx;
     Vec4 pos;
-    float f20;
+    float yaw;
     void *chr;
 
-    D_01B05060 = p;
-    D_01B05064 = p + 0x40000;
-    D_01B04B50 = p + 0x140000;
-    D_01B00808.w00 = 20;
-    D_01B00808.w04 = 0;
-    effect_targets_init_field(D_01B04AA0);
+    g_particle_heap_buf = p;
+    g_ppp_packet_buf = p + WORK_PPP_PACKETS;
+    g_caster_hsv_palette = p + WORK_HSV_PALETTE;
+    g_targets.chr = 20;
+    g_targets.count = 0;
+    effect_targets_init_field(g_effect_id);
 
-    res = D_01B0A2D0;
-    mgr = &D_01B04B58;
+    res = &g_effect_oef2_data;
+    mgr = &g_particle_mgr;
     mgr->cfg = P8ParticleConfig(res, 0);
-    particle_mgr_init(mgr, D_01B00040, D_01B05060, 0x40000);
+    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, WORK_HEAP_SIZE);
     effect_target_get_pos(-1, &pos, 0);
-    f20 = effect_target_get_yaw(-1);
+    yaw = effect_target_get_yaw(-1);
 
-    ctx = &D_01B04BA0[2];
-    particle_mgr_start(mgr, ctx, 2, 0, 0, 0, 0.4f);
-    MMI_COPY_VEC_A3(&ctx->pos, &pos);
-    ctx->fC4 = f20;
-    ctx->fE8 = -14.0f;
+    ctx = &g_caster_particles[2];
+    particle_mgr_start(mgr, ctx, 2, 0.4f, 0, 0, 0);
+    MMI_COPY_VEC_A3(&ctx->trans, &pos);
+    ctx->rot.v.y = yaw;
+    ctx->offset.v.z = -14.0f;
 
-    ctx = &D_01B04BA0[0];
-    particle_mgr_start(mgr, ctx, 0, 30, 0, 0, 0.4f);
-    MMI_COPY_VEC_A3(&ctx->pos, &pos);
-    ctx->fC4 = f20;
+    ctx = &g_caster_particles[0];
+    particle_mgr_start(mgr, ctx, 0, 0.4f, 30, 0, 0);
+    MMI_COPY_VEC_A3(&ctx->trans, &pos);
+    ctx->rot.v.y = yaw;
 
-    ctx = &D_01B04BA0[3];
-    particle_mgr_start(mgr, ctx, 3, 150, 0, 0, 1.5f);
-    MMI_COPY_VEC_A3(&ctx->pos, &pos);
-    ctx->fC4 = f20;
-    ctx->pos.y += 40.0f;
+    ctx = &g_caster_particles[3];
+    particle_mgr_start(mgr, ctx, 3, 1.5f, 150, 0, 0);
+    MMI_COPY_VEC_A3(&ctx->trans, &pos);
+    ctx->rot.v.y = yaw;
+    ctx->trans.v.y += 40.0f;
 
-    ctx = &D_01B04BA0[1];
-    particle_mgr_start(mgr, ctx, 1, 300, 0, 0, 0.6f);
-    MMI_COPY_VEC_A3(&ctx->pos, &pos);
-    ctx->fC4 = f20;
+    ctx = &g_caster_particles[1];
+    particle_mgr_start(mgr, ctx, 1, 0.6f, 300, 0, 0);
+    MMI_COPY_VEC_A3(&ctx->trans, &pos);
+    ctx->rot.v.y = yaw;
 
     chr = effect_target_get_handle(-1);
     Ch_ClutCreate(chr);
-    op_chara_hsv_make(chr, D_01B04B50);
+    op_chara_hsv_make(chr, g_caster_hsv_palette);
 
-    D_01B04B54 = 120;
-    effect_screen_fade_gray_start(&D_01B04AD0[0], 1.0f, 0.5f, 60, 0);
-    effect_screen_fade_gray_start(&D_01B04AD0[1], 0.5f, 1.0f, 30, 450);
+    g_hsv_fade_frames_left = 120;
+    effect_screen_fade_gray_start(&g_screen_fades[0], 1.0f, 0.5f, 60, 0);
+    effect_screen_fade_gray_start(&g_screen_fades[1], 0.5f, 1.0f, 30, 450);
     effect_set_map_color_mod(1);
     effect_target_bindeff_off(-1);
     effect_se_play(res, 0, 64, 256);
-    effect_motion_seq_init(-1, &D_01B04AA8, D_01B007C0);
+    effect_motion_seq_init(-1, &g_caster_motion_seq, g_caster_motion_cmds);
     effect_task_enqueue(effect_task_alloc(sin_death_hsv_fade_task));
     effect_task_enqueue(effect_task_alloc(sin_death_main_task));
     return 0;
 }
 
-void sin_death_main_task(P8Task *a0)
+void sin_death_main_task(P8Task *task)
 {
-    int r = effect_motion_seq_update(&D_01B04AA8);
-    if (particle_mgr_update(&D_01B04B58, D_01B05064) == 1 && r == 1) {
+    int r = effect_motion_seq_update(&g_caster_motion_seq);
+    if (particle_mgr_update(&g_particle_mgr, g_ppp_packet_buf) == 1 && r == 1) {
         Ch_ClutDispose(effect_target_get_handle(-1));
-        a0->arg.value = 3;
-        a0->top->fn = effect_task_terminate_after_delay;
+        task->arg.value = 3;
+        task->top->fn = effect_task_terminate_after_delay;
     }
 }

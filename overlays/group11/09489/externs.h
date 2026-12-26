@@ -2,10 +2,10 @@
 #define OVL_09489_EXTERNS_H
 
 /* Shared extern declarations for overlay container 09489. */
-extern void *D_01B00708;
-extern unsigned char D_01B00AE0[];
-extern unsigned char D_01B00AF8[];
-extern unsigned char D_01B00B18[];
-extern void *D_01B0EA8C;
+extern struct Oef2Hdr *g_effect_oef2;
+extern EgoTaskTag g_task_tag;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern struct HeapCfg *g_particle_cfg;
 
 #endif /* OVL_09489_EXTERNS_H */

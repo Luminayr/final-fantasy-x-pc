@@ -3,6 +3,30 @@
 #include "ffx/script_slot.h"
 #include "ffx/shape_animation.h"
 #include "vu0.h"
+#include "ffx/vec4.h"
+
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
 
 typedef struct {
     int cmd, arg;
@@ -11,11 +35,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -49,36 +69,49 @@ typedef struct {
     u8 pad72[0x0E];
 } AnimatedParticleSlot;
 
-typedef struct {
-    float x, y, z, w;
-} Vec4;
+struct Chr;
+
+struct Oef2Hdr;
 
 extern float op_random(float);
 
 extern float op_random_p(float);
 
-struct Oef2Hdr;
-
 extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
 
-extern int Ch_EnClip(void *, int);
+extern int Ch_EnClip(struct Chr *, int);
 
-struct Vec4;
+struct Chr;
+
+void shape_player_init(void *, void *);
+
+void *animated_particle_pool_alloc(void);
+
+void effect_target_get_pos(int, void *, int);
+
+float effect_target_get_yaw(int);
+
+void effect_target_make_scale_rot_mtx(int, void *, void *);
+
+void effect_target_set_org_mtx(int, void *);
+
+void effect_motion_seq_init_sys(int, void *, const void *);
+
+void *effect_chr_alloc_with_mgrp(int);
 
 struct Oef2Hdr;
 
-extern struct Oef2Hdr D_01B0BA10;
+extern struct Oef2Hdr g_effect_oef2_data;
 
-extern void effect_target_get_pos(int, void *, int);
-
-typedef struct {
-    u8 pad00[0x4];
-    s32 w04;
-    u8 pad08[0xD];
-    u8 b15;
-    u8 pad16[0xAE];
-    EePtr pC4;
-} Obj5E8;
+static inline float wrapped_angle(float angle)
+{
+    if (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    } else if (angle < -3.1415927f) {
+        angle += 6.2831855f;
+    }
+    return angle;
+}
 
 typedef struct {
     u8 pad00[0x390];
@@ -91,50 +124,31 @@ typedef struct {
     Vec4 vec3F0;
 } Work62B0_09249_1068;
 
-extern EePtr D_01B062B0;
+extern EePtr g_scene_work;
 
-extern Obj5E8 D_01B005E8;
+extern P8Targets g_targets;
 
-extern P8Motion D_01B06290;
+extern P8Motion g_actor_motion_seq;
 
-extern const P8MotCmd D_01B00560[];
-
-extern void *effect_chr_alloc_with_mgrp(s32);
-
-extern float effect_target_get_yaw(s32);
-
-extern void effect_target_set_org_mtx(s32, void *);
-
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-
-extern void effect_motion_seq_init_sys(int, P8Motion *, const P8MotCmd *);
-
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
-
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
+extern const P8MotCmd g_actor_motion_cmds[];
 
 void rising_actor_spawn(void)
 {
-    Work62B0_09249_1068 *s1 = EE_GET(Work62B0_09249_1068 *, D_01B062B0);
-    Obj5E8 *s0 = &D_01B005E8;
+    Work62B0_09249_1068 *s1 = EE_GET(Work62B0_09249_1068 *, g_scene_work);
+    P8Targets *s0 = &g_targets;
     void *id;
     float ang;
 
     id = effect_chr_alloc_with_mgrp(12308);
-    s0->b15 = 32;
-    s0->pC4 = EE_PUT(id);
+    s0->ids[1] = 32;
+    s0->handles[32] = (s32)EE_PUT(id);
     Ch_EnClip(id, 0);
     {
-        s32 next = s0->w04;
+        s32 next = s0->count;
         s1->w3D0 = 0;
-        s0->w04 = next + 1;
+        s0->count = next + 1;
     }
-    ang = effect_target_get_yaw(0) + 3.1415927f;
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
+    ang = wrapped_angle(effect_target_get_yaw(0) + 3.1415927f);
     s1->w3D8 = 0;
     s1->w3DC = 0;
     s1->f3D4 = ang;
@@ -144,16 +158,16 @@ void rising_actor_spawn(void)
     s1->vec3E0.y -= 50.0f;
     effect_target_set_org_mtx(1, s1->sub390);
     effect_target_make_scale_rot_mtx(1, s1->sub390, &s1->w3D0);
-    effect_motion_seq_init_sys(1, &D_01B06290, D_01B00560);
+    effect_motion_seq_init_sys(1, &g_actor_motion_seq, g_actor_motion_cmds);
 }
 
 void rising_actor_emit_particles(void)
 {
-    Work62B0_09249_1068 *s1 = EE_GET(Work62B0_09249_1068 *, D_01B062B0);
+    Work62B0_09249_1068 *s1 = EE_GET(Work62B0_09249_1068 *, g_scene_work);
     AnimatedParticleSlot *s0 = animated_particle_pool_alloc();
 
     if (s0 != 0) {
-        shape_player_init(&s0->animation, op_oef2_a_get(&D_01B0BA10, 9, 0));
+        shape_player_init(&s0->animation, op_oef2_a_get(&g_effect_oef2_data, 9, 0));
         vu0m_copy(&s0->pos, &s1->vec3E0);
         s0->pos[0] += op_random(4.0f);
         s0->pos[1] += op_random(4.0f);

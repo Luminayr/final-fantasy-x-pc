@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -215,7 +215,7 @@ static inline void EgoAttachRing(EgoRingInit *a, EgoClass *klass)
     EE_GET(EgoRing *, a->obj)->writeIndex = 0;
 }
 
-extern EgoClass g_vtbl_fa50;
+extern EgoClass g_ego_ring_class;
 
 void EgoTbl_visit_children(EgoShortVisit *visit)
 {
@@ -238,5 +238,5 @@ void EgoTbl_detach(EePtr *node)
 void EgoRing_init(EgoRingInit *arg)
 {
     EE_ARGUMENT(arg);
-    EgoAttachRing(arg, &g_vtbl_fa50);
+    EgoAttachRing(arg, &g_ego_ring_class);
 }

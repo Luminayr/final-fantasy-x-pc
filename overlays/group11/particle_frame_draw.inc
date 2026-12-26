@@ -5,7 +5,7 @@ extern FrameParticle PARTICLE_SLOTS[PARTICLE_COUNT];
 extern ShapeAnimation PARTICLE_ANIMATION;
 extern float g_pppWorldViewMatrix[];
 extern float g_pppScreenMatrix[];
-extern void *g_pppPacketPtr;
+extern u8 *g_pppPacketPtr;
 
 extern void sceVu0UnitMatrix(float (*)[4]);
 extern void sceVu0ApplyMatrix(float *, float *, void *);

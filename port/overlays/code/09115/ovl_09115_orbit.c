@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -139,7 +139,7 @@ void EgoCirLine_eval_point(OrbitCommand *command)
     ovl_plane_point(EE_GET(float *, command->point), basis->origin, basis->axisX, basis->axisY, weights);
 }
 
-extern EgoClass D_01B04FE8;
+extern EgoClass g_ego_cir_line_class;
 
 void EgoCirLine_init(OrbitInitCommand *command)
 {
@@ -148,7 +148,7 @@ void EgoCirLine_init(OrbitInitCommand *command)
     OrbitNode *node = EE_GET(OrbitNode *, command->node);
     EgoNode *parent = EE_GET(EgoNode *, command->parent);
 
-    node->node.klass = EE_PUT(&D_01B04FE8);
+    node->node.klass = EE_PUT(&g_ego_cir_line_class);
     node->node.mark = 0xFF;
     node->node.last = EE_PUT(&node->node);
     node->node.first = EE_PUT(&node->node);

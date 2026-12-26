@@ -8,7 +8,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -132,24 +132,23 @@ static inline void ovl_step_2(void *v, const void *delta, const void *k, void *v
 
 extern void EgoNode_visit(void *);
 
-extern void func_01B084B8(void *);
+extern void ego_bg_val_restore(void *);
 
 extern void yiSetFogColor(int *);
 
-void EgoBgVal_visit(EgoIter *it)
+void EgoBgVal_visit(EgoIter *visit)
 {
-    EE_ARGUMENT(it);
+    EE_ARGUMENT(visit);
     ModelLight *obj;
-    int col[4] __attribute__((aligned(16)));
+    int color[4] __attribute__((aligned(16)));
     int zero;
 
-    EgoNode_visit(it);
-    if ((it->done & 1) == 0) {
+    EgoNode_visit(visit);
+    if ((visit->done & 1) == 0) {
         return;
     }
-    obj = (ModelLight *)EE_GET(EgoNode *, it->cur);
+    obj = (ModelLight *)EE_GET(EgoNode *, visit->cur);
     if ((obj->flags & 1) != 0) {
-
         ovl_approach_2(obj->currentColor, obj->color, &obj->rate, obj->currentAmbient, obj->factors);
     } else {
         obj->progress += obj->rate;
@@ -161,13 +160,13 @@ void EgoBgVal_visit(EgoIter *it)
         }
     }
     yiSetColorScale(obj->currentColor);
-    col[0] = (int)((float)obj->originalColor[0] * obj->currentColor[0]);
-    col[1] = (int)((float)obj->originalColor[1] * obj->currentColor[1]);
-    col[2] = (int)((float)obj->originalColor[2] * obj->currentColor[2]);
-    col[3] = (int)((float)obj->originalColor[3] * obj->currentColor[3]);
-    yiSetBackColor(col);
-    vu0m_store(col, vu0m_ftoiv(vu0m_mulv(vu0m_load(obj->currentAmbient), vu0m_load(obj->originalAmbient), 4), 0, 4));
-    yiSetFogColor(col);
+    color[0] = (int)((float)obj->originalColor[0] * obj->currentColor[0]);
+    color[1] = (int)((float)obj->originalColor[1] * obj->currentColor[1]);
+    color[2] = (int)((float)obj->originalColor[2] * obj->currentColor[2]);
+    color[3] = (int)((float)obj->originalColor[3] * obj->currentColor[3]);
+    yiSetBackColor(color);
+    vu0m_store(color, vu0m_ftoiv(vu0m_mulv(vu0m_load(obj->currentAmbient), vu0m_load(obj->originalAmbient), 4), 0, 4));
+    yiSetFogColor(color);
     if ((obj->flags & 2) != 0) {
         if (obj->currentColor[0] < obj->darkThreshold &&
             obj->currentColor[1] < obj->darkThreshold &&
@@ -185,7 +184,7 @@ void EgoBgVal_visit(EgoIter *it)
     }
     if ((obj->flags & 4) != 0) {
         if (obj->progress >= obj->endThreshold) {
-            func_01B084B8(obj);
+            ego_bg_val_restore(obj);
         }
     }
     zero = 0;

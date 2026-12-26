@@ -11,27 +11,27 @@ typedef struct {
 
 typedef struct {
     u8 pad00[0xFF0];
-    ColorTrack ff0;
+    ColorTrack flash;
 } Ovl09436Work;
 
-extern EePtr D_01B09358;
+extern EePtr g_scene_work;
 
 extern void effect_color_flash_start(void *, int);
 
 void energy_rain_flash_start(void)
 {
-    ColorTrack *v0 = &EE_GET(Ovl09436Work *, D_01B09358)->ff0;
+    ColorTrack *track = &EE_GET(Ovl09436Work *, g_scene_work)->flash;
 
-    v0->start[3] = 0x80;
-    v0->start[2] = 0xFF;
-    v0->start[1] = 0xFF;
-    v0->start[0] = 0xFF;
-    v0->end[0] = 0xFF;
-    v0->end[1] = 0xFF;
-    v0->end[2] = 0xFF;
-    v0->end[3] = 0;
-    v0->delay = 0x18;
-    v0->blend = 0x48;
-    v0->fix = 0;
-    effect_color_flash_start(v0, 0x1E);
+    track->start[3] = 0x80;
+    track->start[2] = 0xFF;
+    track->start[1] = 0xFF;
+    track->start[0] = 0xFF;
+    track->end[0] = 0xFF;
+    track->end[1] = 0xFF;
+    track->end[2] = 0xFF;
+    track->end[3] = 0;
+    track->delay = 0x18;
+    track->blend = 0x48;
+    track->fix = 0;
+    effect_color_flash_start(track, 0x1E);
 }

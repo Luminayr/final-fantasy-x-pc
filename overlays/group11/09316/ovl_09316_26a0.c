@@ -1,329 +1,221 @@
-/* PAL 0x01B026A0, container 09316. Effect state dispatcher. */
-#include "ego.h"
-
+/* Effect 09316 (Leaping Swing, Shinryudan): scene task of the attack, a state machine that plays the caster's motions
+ * one after the other. The caster moves to the target with a particle at the place it leaves, strikes, and 5 frames
+ * into the strike the damage is applied and a particle starts at the target; then it moves back to its place. Written
+ * with the Ego object classes; the init in ovl_09316_2da0.c starts the task. */
+#include "scene.h"
+#include "ego_init.h"
 #include "ovl_resident.h"
-#include "externs.h"
-typedef struct {
-    u8 pad00[0x54];
-    s32 actor;
-    u8 pad58[0x48];
-} Entry0950;
+#include "ego_api.h"
+#include "ego_chr_pos2.h"
 
-typedef struct {
-    u8 pad00[0x20];
-    Entry0950 entries[8];
-    s32 count;
-} Obj0950;
+extern EgoStdMat g_root_mat;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern int g_caster_id;
+extern u8 g_target_ids[];
+extern EgoIVec g_root_rot;
+extern u8 g_ego_visit_mark;
+extern EgoChrs g_battle_chrs;
+extern EgoChrDrawLocal g_chr_draw;
+extern EgoSe g_scene_se;
+extern EgoChrAng g_caster_ang;
+extern EgoChrPos2Local g_target_pos;
+extern EgoVec g_target_part_scale;
+extern EgoVec g_caster_btl_pos;
+extern EgoStdMat g_target_part_mat;
+extern EgoStdMat g_caster_part_mat;
+extern EgoNdPart g_target_part;
+extern EgoNdPart g_caster_part;
+extern struct HeapMgr g_particle_heap_mgr;
+extern EgoPartRes *g_particle_cfg;
 
-typedef struct {
-    EgoTask task;
-    u32 state;
-    u8 pad1C[0x0C];
-    s32 counter28;
-    s32 counter2C;
-    Entry0950 *node;
-    u8 pad34[0x0C];
-    u8 sub40[0x40];
-} State_09316_26a0;
-
-typedef struct {
-    void *node, *parent, *p8, *pC, *p10, *p14, *p18, *p1C, *p20, *p24, *p28, *p2C;
-} Args;
-
-extern int D_01B00530;
-extern u8 D_01B00540[];
-extern u8 D_01B006B0[];
-extern u8 D_01B00904[];
-extern Obj0950 D_01B00950;
-extern u8 D_01B00E80[];
-extern u8 D_01B00EA8[];
-extern u8 D_01B01420[];
-typedef struct { u8 pad00[0x34]; s32 w34; u8 pad38[0x0C]; u8 b44; } Obj1460;
-extern Obj1460 D_01B01460;
-extern u8 D_01B014B0[];
-extern u8 D_01B01510[];
-extern u8 D_01B01540[];
-extern u8 D_01B01690[];
-extern u8 D_01B017E0[];
-extern u8 D_01B018E0[];
-extern u8 D_01B0E130[];
-extern void *D_01B0E15C;
-extern int D_01B018C8;
-
-extern void ego_build_ground_omd_256(void *, void *, void *);
-extern void EgoChrs_init(void *);
-extern void EgoChrDraw_mark_done(void *);
-extern void EgoChrDraw_init(void *);
-extern void func_01B04258(void *);
-extern void func_01B07CA8(void *);
-extern void func_01B07D30(void *);
-extern void EgoChrAng_init(void *);
-extern void func_01B0B4F0(void *);
-extern void func_01B0B528(void *);
-extern void func_01B0BD98(void *);
+extern void ego_build_ground_omd_256(void *, EgoVec *, EgoIVec *);
+extern void EgoChrPos2_visit_thunk(void *);
 
 extern void MsSetMove(int, int, int, float, int, int, int, float, float, float, float);
-extern void MsEffectEndMotion(int, int);
 
-/* DEBT(TYPE): pinned $4 holds D_01B00530 (u32) in case 0 init and split overlay pointers later; separate local reorders lui D_01B01460/D_01B00908 and moves $17=0 into jal delay slot. */
-typedef union {
-    u8 *p;
-    u32 u;
-} Reg26A0;
+struct Oef2Hdr;
+extern struct Oef2Hdr *g_effect_oef2;
+
+static __inline__ void call_chrs_init(EgoChrs *obj, EgoNode *parent, int actor, int flags)
+{
+    struct { EgoChrs *obj; EgoNode *parent; int actor; int flags; } m;
+    m.obj = obj;
+    m.parent = parent;
+    m.actor = actor;
+    m.flags = flags;
+    EgoChrs_init(&m);
+}
+
+static __inline__ void call_chr_draw_init(EgoChrDrawLocal *obj, EgoNode *parent, EgoChrs *chrs, int alpha)
+{
+    struct { EgoChrDrawLocal *obj; EgoNode *parent; EgoChrs *chrs; int alpha; } m;
+    m.obj = obj;
+    m.parent = parent;
+    m.chrs = chrs;
+    m.alpha = alpha;
+    EgoChrDraw_init(&m);
+}
+
+static __inline__ void call_chr_pos2_init(EgoChrPos2Local *obj, EgoNode *parent, EgoChr *chr)
+{
+    struct { EgoChrPos2Local *obj; EgoNode *parent; EgoChr *chr; } m;
+    m.obj = obj;
+    m.parent = parent;
+    m.chr = chr;
+    EgoChrPos2_init(&m);
+}
+
+static __inline__ void call_chr_pos2_visit(EgoChrPos2Local *obj, u8 mark)
+{
+    struct { EgoChrPos2Local *obj; u8 pad; u8 mark; } m;
+    m.obj = obj;
+    m.mark = mark;
+    EgoChrPos2_visit_thunk(&m);
+}
 
 void leaping_swing_scene_task(EgoTaskCall *arg0)
 {
-    u8 *r_3_1;
-    Reg26A0 r_4_1;
-    Args args;
-    void *detach;
-    EgoListItm *release;
-    State_09316_26a0 *st = arg0->context;
-    Obj0950 *p950 = &D_01B00950;
+    LeapingSwingScene *st = arg0->context;
+    EgoChrs *chrs = &g_battle_chrs;
 
 again:
     switch (st->state) {
     case 0: {
         s32 i;
-        Obj1460 *p1460;
-        {
-            void *p908 = D_01B00908;
-            Args *a0;
-            void *p10;
-            r_4_1.u = (u32)(D_01B00530);
-            *(void *volatile *)&args.node = p950;
-            *(u32 volatile *)&args.p8 = r_4_1.u;
-            p1460 = &D_01B01460;
-            a0 = &args;
-            p10 = (void *)0x10;
-            args.parent = p908;
-            args.pC = p10;
-            EgoChrs_init(a0);
-        }
-        for (i = 0; i < p950->count; i++) {
-            if (p950->entries[i].actor == *D_01B00540) {
-                st->node = &p950->entries[i];
+        EgoChrPos2Local *targetPos = &g_target_pos;
+        EgoChrAng *casterAng = &g_caster_ang;
+        call_chrs_init(chrs, &g_scene_root, g_caster_id, 0x10);
+        for (i = 0; i < chrs->count; i++) {
+            if (chrs->chrs[i].id == *g_target_ids) {
+                st->node = &chrs->chrs[i];
                 break;
             }
         }
-        for (i = 0; i < p950->count; i++) {
-            args.node = &p950->entries[i];
-            ((u8 *)&args)[4] = 255;
-            func_01B04258(&args);
+        for (i = 0; i < chrs->count; i++) {
+            ego_chr_set_draw_situation(&chrs->chrs[i], 255);
         }
-        {
-            void *pE80 = D_01B00E80;
-            void *p928 = D_01B00928;
-            void *pff;
-            Args *a0;
-            void *p908_s0;
-            args.node = pE80;
-            pff = (void *)0xFF;
-            p908_s0 = D_01B00908;
-            args.parent = p928;
-            a0 = &args;
-            args.pC = pff;
-            args.p8 = p950;
-            EgoChrDraw_init(a0);
-            args.p8 = st->node;
-            args.node = p1460;
-            args.parent = p908_s0;
-            func_01B07CA8(&args);
-            {
-                u8 v = (*D_01B00904 + 2) & 0xFF;
-                p1460->b44 = 0;
-                p1460->w34 = 0;
-                args.node = p1460;
-                ((u8 *)&args)[5] = v;
-            }
-            func_01B07D30(&args);
-            {
-                r_4_1.p = (u8 *)EE_ADDR(0x01B00000);
-                r_4_1.p += 0x1420;
-                args.parent = p908_s0;
-                args.node = r_4_1.p;
-                EgoChrAng_init(&args);
-            }
-            {
-                u32 b530;
-                u8 *pea8;
-                void *d528;
-                b530 = *(u8 *)&D_01B00530;
-                r_4_1.p = (u8 *)EE_ADDR(0x01B00000);
-                pea8 = r_4_1.p + 0xEA8;
-                r_3_1 = (u8 *)EE_ADDR(0x01B00000);
-                r_4_1.p = (u8 *)EE_ADDR(0x01B00000);
-                d528 = *(void **)(r_3_1 + 0x528);
-                r_3_1 = r_4_1.p + 0x6E0;
-                r_4_1.p = (u8 *)EE_ADDR(0x01B00000);
-                r_4_1.p += 0x1420;
-                *(u8 *)(r_4_1.p + 0x34) = b530;
-                {
-                    Args *p10 = (Args *)&args.p10;
-                    Args *a0;
-                    p10->parent = p908_s0;
-                    a0 = p10;
-                    args.p10 = pea8;
-                    p10->p8 = r_3_1;
-                    args.p20 = d528;
-                    args.p1C = p1460;
-                    args.p24 = 0;
-                    func_01B0B528(a0);
-                }
-            }
-        }
-        {
-            u8 *p1420;
-            r_4_1.p = st->sub40;
-            p1420 = (u8 *)EE_ADDR(0x01B00000);
-            p1420 += 0x1420;
-            ego_build_ground_omd_256(r_4_1.p, p1460, p1420);
-        }
+        call_chr_draw_init(&g_chr_draw, &g_effect_root, chrs, 0xFF);
+        call_chr_pos2_init(targetPos, &g_scene_root, st->node);
+        targetPos->mode = 0;
+        targetPos->off_y_zero = 0;
+        call_chr_pos2_visit(targetPos, (g_ego_visit_mark + 2) & 0xFF);
+        ego_chr_ang_init(casterAng, &g_scene_root);
+        casterAng->chrId = g_caster_id;
+        ego_se_init(&g_scene_se, &g_scene_root, &g_root_mat, &targetPos->base, g_effect_oef2, 0);
+        ego_build_ground_omd_256(st->sub40, &targetPos->base, &casterAng->base);
         st->state = 10;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
     }
 
     case 10:
-        MsEffectSetMotion(D_01B00530, 0xB8);
-        args.parent = 0;
-        args.node = D_01B00EA8;
-        func_01B0B4F0(&args);
+        MsEffectSetMotion(g_caster_id, 0xB8);
+        ego_se_start(&g_scene_se, 0);
         st->state++;
         break;
 
     case 11:
-        if (MsEffectCheckMotion(D_01B00530) != 0) {
-            u8 *p1690 = D_01B01690;
-            u8 *p1510 = D_01B01510;
-            u8 *p18e0 = D_01B018E0;
-            u8 *p14e0;
-            u8 *p908;
-            int r = MsEffectSetMotion(D_01B00530, 0xB9);
+        if (MsEffectCheckMotion(g_caster_id) != 0) {
+            EgoStdMat *casterMat = &g_caster_part_mat;
+            EgoVec *casterPos = &g_caster_btl_pos;
+            EgoNdPart *casterPart = &g_caster_part;
+            EgoVec *casterScale;
+            EgoNode *sceneRoot;
+            int r = MsEffectSetMotion(g_caster_id, 0xB9);
             float f1 = 1.0f;
-            MsSetMove(D_01B00530, 2, st->node->actor,
-                          0.0f, r, 0, 0, 0.0f, f1, 0.0f, 0.0f);
-            p14e0 = p1510 - 0x30;
-            p908 = D_01B00908;
-            args.node = p1510;
-            args.parent = p908;
-            func_01B077D8(&args);
-            MsGetChrBtlPos(D_01B00530, (float *)(p1510 + 0x20));
-            *(float *)(p1510 + 0x2C) = f1;
-            args.node = p14e0;
-            args.parent = p908;
-            func_01B077D8(&args);
-            *(float *)(p14e0 + 0x20) = f1;
-            *(float *)(p14e0 + 0x24) = f1;
-            *(float *)(p14e0 + 0x28) = f1;
-            *(float *)(p14e0 + 0x2C) = f1;
-            args.node = p1690;
-            args.parent = p908;
-            args.p8 = D_01B006E0;
-            args.pC = p1510;
-            args.p10 = D_01B006B0;
-            args.p14 = p14e0;
-            func_01B09C38(&args);
-            *(u8 *)(p1690 + 0x14C) = 1;
-            args.node = p18e0;
-            args.parent = D_01B00928;
-            args.p8 = p1690;
-            args.pC = D_01B0E15C;
-            args.p10 = D_01B0E130;
-            args.p14 = (void *)1;
-            func_01B0BD98(&args);
+            MsSetMove(g_caster_id, 2, st->node->id,
+                      0.0f, r, 0, 0, 0.0f, f1, 0.0f, 0.0f);
+            casterScale = casterPos - 1;
+            sceneRoot = &g_scene_root;
+            ego_vec_init(casterPos, sceneRoot);
+            MsGetChrBtlPos(g_caster_id, &casterPos->v.x);
+            casterPos->v.w = f1;
+            ego_vec_init(casterScale, sceneRoot);
+            casterScale->v.x = f1;
+            casterScale->v.y = f1;
+            casterScale->v.z = f1;
+            casterScale->v.w = f1;
+            ego_std_mat_init(casterMat, sceneRoot, &g_root_mat, casterPos, &g_root_rot, casterScale);
+            casterMat->order = 1;
+            ego_part_init(casterPart, &g_effect_root, casterMat, g_particle_cfg, &g_particle_heap_mgr, 1);
             st->state++;
         }
         break;
 
     case 12:
-        if (MsEffectCheckMotion(D_01B00530) != 0) {
+        if (MsEffectCheckMotion(g_caster_id) != 0) {
             st->state = 20;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
     case 20:
-        MsEffectSetMotion(D_01B00530, 0xBA);
+        MsEffectSetMotion(g_caster_id, 0xBA);
         st->counter2C = 0;
         st->state++;
         break;
 
     case 21:
         if (st->counter2C >= 5) {
-            u8 *p14b0 = D_01B014B0;
-            u8 *p908 = D_01B00908;
-            u8 *p1540 = D_01B01540;
-            Obj1460 *p1460 = &D_01B01460;
-            u8 *p17e0 = D_01B017E0;
-            u8 *p1420 = D_01B01420;
-            args.node = p14b0;
-            args.parent = p908;
-            func_01B077D8(&args);
+            EgoVec *targetScale = &g_target_part_scale;
+            EgoNode *sceneRoot = &g_scene_root;
+            EgoStdMat *targetMat = &g_target_part_mat;
+            EgoChrPos2Local *targetPos = &g_target_pos;
+            EgoNdPart *targetPart = &g_target_part;
+            EgoChrAng *casterAng = &g_caster_ang;
+            ego_vec_init(targetScale, sceneRoot);
             {
                 float f1 = 1.0f;
-                *(float *)(p14b0 + 0x20) = f1;
-                *(float *)(p14b0 + 0x24) = f1;
-                *(float *)(p14b0 + 0x28) = f1;
-                *(float *)(p14b0 + 0x2C) = 0.08f;
-                args.node = p1540;
-                args.parent = p908;
-                args.p8 = D_01B006E0;
-                args.pC = p1460;
-                args.p10 = p1420;
-                args.p14 = p14b0;
-                func_01B09C38(&args);
+                targetScale->v.x = f1;
+                targetScale->v.y = f1;
+                targetScale->v.z = f1;
+                targetScale->v.w = 0.08f;
+                ego_std_mat_init(targetMat, sceneRoot, &g_root_mat, &targetPos->base, &casterAng->base, targetScale);
             }
-            *(u8 *)(p1540 + 0x14C) = 1;
-            args.node = p17e0;
-            args.parent = D_01B00928;
-            args.p8 = p1540;
-            args.pC = D_01B0E15C;
-            args.p10 = D_01B0E130;
-            args.p14 = 0;
-            func_01B0BD98(&args);
-            MsSetDamage(D_01B00530, -5, 0);
+            targetMat->order = 1;
+            ego_part_init(targetPart, &g_effect_root, targetMat, g_particle_cfg, &g_particle_heap_mgr, 0);
+            MsSetDamage(g_caster_id, -5, 0);
             st->state++;
         }
         break;
 
     case 22:
-        if (MsEffectCheckMotion(D_01B00530) != 0) {
+        if (MsEffectCheckMotion(g_caster_id) != 0) {
             st->state = 30;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
     case 30:
         {
-            int r = MsEffectSetMotion(D_01B00530, 0xBB);
-            MsSetMove(D_01B00530, 1, st->node->actor,
-                          0.0f, r, 0, 0, 0.0f, 1.0f, 0.0f, 0.0f);
+            int r = MsEffectSetMotion(g_caster_id, 0xBB);
+            MsSetMove(g_caster_id, 1, st->node->id,
+                      0.0f, r, 0, 0, 0.0f, 1.0f, 0.0f, 0.0f);
         }
         st->state++;
         break;
 
     case 31:
-        if (MsEffectCheckMotion(D_01B00530) != 0) {
-            MsEffectSetMotion(D_01B00530, 0xBC);
+        if (MsEffectCheckMotion(g_caster_id) != 0) {
+            MsEffectSetMotion(g_caster_id, 0xBC);
             st->state++;
         }
         break;
 
     case 32:
-        if (MsEffectCheckMotion(D_01B00530) != 0) {
-            MsEffectEndMotion(D_01B00530, 0);
+        if (MsEffectCheckMotion(g_caster_id) != 0) {
+            MsEffectEndMotion(g_caster_id, 0);
             st->state = 10000;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
     case 10000:
-        if (D_01B018C8 & 4) {
-            detach = D_01B00E80;
+        if (g_target_part.flags & 4) {
+            EgoChrDrawLocal *detach = &g_chr_draw;
             EgoChrDraw_mark_done(&detach);
-            MsEffectEndMotion(D_01B00530, 0);
-            release = &arg0->task->link;
-            EgoListItm_unlink(&release);
+            MsEffectEndMotion(g_caster_id, 0);
+            ego_task_unlink(arg0->task);
         }
         break;
     }

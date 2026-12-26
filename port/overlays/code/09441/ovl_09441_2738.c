@@ -43,32 +43,33 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
+void effect_target_get_pos(int, void *, int);
+
+int effect_apply_damage(int, int);
+
+void effect_vibrate_stream_play(void *, int, int);
+
 void tornado_target_track_pos(P8PObj *);
 
 void tornado_target_hit_cb(P8PObj *);
 
-void effect_target_get_pos(int, float *, int);
+extern struct Oef2Hdr g_effect_oef2_data;
 
-extern u8 D_01B10250[];
-
-void effect_apply_damage(int, int);
-
-void effect_vibrate_stream_play(void *, int, int);
-
-void tornado_target_track_pos(P8PObj *a0)
+void tornado_target_track_pos(P8PObj *pobj)
 {
-    EE_ARGUMENT(a0);
-    effect_target_get_pos(a0->param.chr, a0->trans.f, 4);
+    EE_ARGUMENT(pobj);
+    effect_target_get_pos(pobj->param.chr, pobj->trans.f, 4);
 }
 
-void tornado_target_hit_cb(P8PObj *a0)
+void tornado_target_hit_cb(P8PObj *pobj)
 {
-    EE_ARGUMENT(a0);
-    effect_apply_damage(a0->param.chr, 0);
-    effect_vibrate_stream_play(D_01B10250, 0, 3);
+    EE_ARGUMENT(pobj);
+    effect_apply_damage(pobj->param.chr, 0);
+    effect_vibrate_stream_play(&g_effect_oef2_data, 0, 3);
 }

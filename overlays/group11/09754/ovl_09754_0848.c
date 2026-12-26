@@ -1,38 +1,38 @@
 #include "v6_runtime.h"
 
-extern u8 D_01B00000[];
-extern HeapCfg *D_01B0A580[64];
-extern int D_01B0A780[64];
-extern Slot80 D_01B0A880[64];
-extern HeapMgr D_01B0C880;
+extern u8 g_overlay_header[];
+extern HeapCfg *g_particle_cfgs[64];
+extern int g_particle_slot_keys[64];
+extern Slot80 g_particle_slots[64];
+extern HeapMgr g_particle_heap_mgr;
 
-void opus_ovl_init_no_vram_clear(OvlR6Obj *o)
+void opus_ovl_init_no_vram_clear(OvlR6Obj *owner)
 {
-    Slot80 *s;
+    Slot80 *slot;
     int i;
 
     if (g_OpDebugMode != 0) {
-        V6DebugState *hw = &D_2008250;
+        V6DebugState *controls = &g_OpDebugControls;
 
-        if (hw->h40 & 0x10) {
-            s16 saved = hw->h40;
+        if (controls->h40 & 0x10) {
+            s16 saved = controls->h40;
 
-            hw->h40 = 0x10;
+            controls->h40 = 0x10;
             opu_test_data_read(1);
-            hw->h40 = saved;
+            controls->h40 = saved;
         }
     }
-    o->vt50 = D_01B00000;
-    s = D_01B0A880;
+    owner->vt50 = g_overlay_header;
+    slot = g_particle_slots;
     for (i = 0; i < 64; i++) {
-        func_002EF0D0(s, 0, sizeof(Slot80));
-        s->slotIndex = i;
-        s++;
-        D_01B0A780[i] = 0;
+        memset(slot, 0, sizeof(Slot80));
+        slot->slotIndex = i;
+        slot++;
+        g_particle_slot_keys[i] = 0;
     }
     for (i = 63; i >= 0; i--) {
-        D_01B0A580[i] = 0;
+        g_particle_cfgs[i] = 0;
     }
-    func_002EF0D0(&D_01B0C880, 0, sizeof(HeapMgr));
-    o->p0C = (char *)o + 0x21200;
+    memset(&g_particle_heap_mgr, 0, sizeof(HeapMgr));
+    owner->p0C = (char *)owner + 0x21200;
 }

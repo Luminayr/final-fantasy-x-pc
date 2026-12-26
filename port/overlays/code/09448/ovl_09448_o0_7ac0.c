@@ -30,14 +30,15 @@ typedef struct {
 void EgoBgVal_start_fade(LightFadeSetup *arg)
 {
     EE_ARGUMENT(arg);
-    ModelLight *obj = EE_GET(ModelLight *, arg->object);
+    ModelLight *light = EE_GET(ModelLight *, arg->object);
 
-    obj->rate = arg->rate;
-    obj->progress = 0.0f;
+    light->rate = arg->rate;
+    light->progress = 0.0f;
     if (arg->mode != 0) {
-        obj->flags |= 1;
+        light->flags |= 1;
     } else {
-        obj->flags &= ~1;
-        (vu0m_sub(obj->colorDelta, obj->color, obj->currentColor, 4), vu0m_sub(obj->ambientDelta, obj->factors, obj->currentAmbient, 4));
+        light->flags &= ~1;
+        (vu0m_sub(light->colorDelta, light->color, light->currentColor, 4), vu0m_sub(light->ambientDelta, light->factors, light->currentAmbient, 4));
+
     }
 }

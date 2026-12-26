@@ -1,81 +1,62 @@
+/* Effect 09287 (Bash, Nautilus Charge): The caster runs along a spline of 14 fixed points and back to its battle
+ * position in 128 frames. For the first 90 frames dust from the simple particle pool rises at its node 6. After 58
+ * frames a hit particle of particle_mgr starts on every target and applies the damage of that target. The sound
+ * follows the caster. */
 #include "p8_particle_setup.h"
 #include "p8_motion.h"
 #include "p8_effects.h"
+#include "p8_api.h"
 
-typedef struct {
-    u8 pad00[0xD0];
-    u8 subD0[0x34];
-    void *p104;
-    u8 pad108[0x18];
-    s32 w120;
-    u8 pad124[0xC];
-} Entry130;
+extern u8 g_work_mem[];
+extern void *g_particle_heap_buf;
+extern s32 *g_ppp_packet_buf;
+extern u8 *g_shape_packet_buf;
+extern s32 g_dust_emit_frames_left;
+extern P8PppMgr g_particle_mgr;
+extern u8 g_effect_oef2_data[];
+extern u8 g_particle_prop_ops[];
+extern P8PObj g_charge_particle;
+extern P8PObj g_hit_particles[];
+extern P8Targets g_targets;
+extern P8Vec g_charge_path_points[];
+extern P8SoundFollower g_caster_sound_follower;
+extern u8 g_caster_sound_cmds[];
+extern P8Motion g_caster_motion_seq;
+extern const P8MotCmd g_caster_motion_cmds[];
 
-typedef struct {
-    u8 d[0x10];
-} Vec10;
-
-extern u8 D_01B938C0[];
-extern void *D_01B06DD0;
-extern s32 *D_01B06DD4;
-extern u8 *D_01B069F0;
-extern s32 D_01B069F4;
-extern P8PppMgr D_01B069F8;
-extern u8 D_01B0C120[];
-extern u8 D_01B00040[];
-extern Entry130 D_01B06CA0;
-extern Entry130 D_01B06010[];
-extern s32 D_01B00618[];
-extern Vec10 D_01B00500[];
-extern P8SoundFollower D_01B06990;
-extern u8 D_01B004C8[];
-extern P8Motion D_01B05FE8;
-extern const P8MotCmd D_01B004E0[];
-
-extern void particle_mgr_init(void *, void *, void *, s32);
-extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
-extern void effect_target_get_pos(s32, void *, s32);
-extern s32 effect_target_get_chr_id(s32);
-extern void MsMoveSplineSet(s32);
-extern void MsMoveSplineRegist(s32, s32, s32, void *);
+extern void MsMoveSplineSet(u32);
+extern void MsMoveSplineRegist(u32, s32, s32, void *);
 extern void MsMoveSpline(s32, s32, s32, float, s32);
-extern void effect_sound_follower_start(P8SoundFollower *, void *, void *, s32);
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(void *);
-extern void effect_task_enqueue(P8Task *);
-extern void simple_particle_pool_init(void *, s32);
-extern void shape_draw_work_reset_packet(P8Task *);
 extern void bash_charge_main_task(P8Task *);
 extern void bash_charge_emit_dust_task(P8Task *);
-extern void bash_charge_orient_targets_cb(void);
-extern void bash_charge_attach_bone6_cb(void *);
-extern void particle_apply_damage(void *);
+extern void bash_charge_orient_targets_cb(P8PObj *);
+extern void bash_charge_attach_bone6_cb(P8PObj *);
 
 s32 bash_charge_scene_init(void)
 {
-    u8 *p = D_01B938C0;
+    u8 *p = g_work_mem;
     P8PppMgr *mgr;
     s32 i;
     s32 s2;
-    Entry130 *e;
+    P8PObj *e;
     P8Task *t;
 
-    D_01B06DD4 = (s32 *)(p + 0x100000);
-    D_01B069F0 = p + 0x200000;
-    D_01B06DD0 = p;
-    mgr = &D_01B069F8;
-    mgr->cfg = P8ParticleConfig(D_01B0C120, 0);
-    particle_mgr_init(mgr, D_01B00040, D_01B06DD0, 0x100000);
-    e = &D_01B06CA0;
-    particle_mgr_start(mgr, e, 2, 0x30, 0xA, (void *)bash_charge_orient_targets_cb, 0.4f);
-    effect_target_get_pos(0, e->subD0, 0);
-    e->p104 = (void *)bash_charge_attach_bone6_cb;
+    g_ppp_packet_buf = (s32 *)(p + 0x100000);
+    g_shape_packet_buf = p + 0x200000;
+    g_particle_heap_buf = p;
+    mgr = &g_particle_mgr;
+    mgr->cfg = P8ParticleConfig(g_effect_oef2_data, 0);
+    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x100000);
+    e = &g_charge_particle;
+    particle_mgr_start(mgr, e, 2, 0.4f, 0x30, 0xA, bash_charge_orient_targets_cb);
+    effect_target_get_pos(0, e->trans.f, 0);
+    e->on_tick = bash_charge_attach_bone6_cb;
 
-    e = D_01B06010;
-    for (i = 0; i < D_01B00618[1]; i++, e++) {
-        particle_mgr_start(mgr, e, 1, 0x3A, 0, (void *)particle_apply_damage, 0.4f);
-        effect_target_get_pos(i, e->subD0, 1);
-        e->w120 = effect_target_get_chr_id(i);
+    e = g_hit_particles;
+    for (i = 0; i < g_targets.count; i++, e++) {
+        particle_mgr_start(mgr, e, 1, 0.4f, 0x3A, 0, particle_apply_damage);
+        effect_target_get_pos(i, e->trans.f, 1);
+        e->param.chr = effect_target_get_chr_id(i);
     }
 
     s2 = effect_target_get_chr_id(-1);
@@ -83,20 +64,20 @@ s32 bash_charge_scene_init(void)
     MsMoveSplineRegist(0, s2, 6, 0);
     MsMoveSplineRegist(0, s2, 6, 0);
     for (i = 0; i < 14; i++) {
-        MsMoveSplineRegist(0, s2, 0, &D_01B00500[i]);
+        MsMoveSplineRegist(0, s2, 0, &g_charge_path_points[i]);
     }
     MsMoveSplineRegist(0, s2, 1, 0);
     MsMoveSplineRegist(0, s2, 1, 0);
     MsMoveSpline(0, s2, 0x80, 0.5f, 0);
 
     {
-        P8SoundFollower *o = &D_01B06990;
-        effect_sound_follower_start(o, D_01B0C120, D_01B004C8, 1);
+        P8SoundFollower *o = &g_caster_sound_follower;
+        effect_sound_follower_start(o, g_effect_oef2_data, g_caster_sound_cmds, 1);
         o->target = -1;
     }
     {
-        const P8MotCmd *a2_4e0 = D_01B004E0;
-        effect_motion_seq_init(-1, &D_01B05FE8, a2_4e0);
+        const P8MotCmd *a2_4e0 = g_caster_motion_cmds;
+        effect_motion_seq_init(-1, &g_caster_motion_seq, a2_4e0);
     }
 
     t = effect_task_alloc(shape_draw_work_reset_packet);
@@ -112,6 +93,6 @@ s32 bash_charge_scene_init(void)
     t->group = 2;
     effect_task_enqueue(t);
 
-    D_01B069F4 = 0x5A;
+    g_dust_emit_frames_left = 0x5A;
     return 0;
 }

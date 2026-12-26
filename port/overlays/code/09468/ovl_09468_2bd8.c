@@ -9,7 +9,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -63,55 +63,101 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
-typedef struct {
-    u8 pad00[0xA0];
-    float mtx[16];
-    u8 padE0[0x50];
-    float vec130[3];
-    float f13C;
-} Ovl9468Owner;
-
-typedef struct Ovl9468Node Ovl9468Node;
-
-struct Ovl9468Node {
+typedef struct EgoNode {
     EePtr klass;
-    EePtr prev;
     EePtr next;
-    EePtr tail;
-    EePtr head;
+    EePtr prev;
+    EePtr first;
+    EePtr last;
     EePtr parent;
-    u16 child_cnt;
-    u8 b1A;
+    u16 count;
+    u8 mark;
     u8 b1B;
+} EgoNode;
+
+typedef struct EgoIter {
+    EePtr cur;
+    u8 done;
+    u8 mark;
+    u8 pad06[10];
+} EgoIter;
+
+typedef struct EgoFloat4 {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EgoFloat4;
+
+typedef struct EgoInt4 {
+    int x, y, z, w;
+} __attribute__((aligned(16))) EgoInt4;
+
+typedef struct EgoVec {
+    EgoNode node;
     u8 pad1C[4];
-    float pos20[4];
-    float col30[4];
-    float dst40[4];
-    EePtr owner;
-    EePtr mgr;
+    EgoFloat4 v;
+} EgoVec;
+
+typedef struct EgoIVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoInt4 v;
+} EgoIVec;
+
+struct EgoStdMat;
+
+typedef struct EgoStdMat {
+    EgoNode node;
+    u8 pad01C[4];
+    EgoFloat4 m20[4];
+    EgoFloat4 m60[4];
+    EgoFloat4 mA0[4];
+    EgoFloat4 mE0[4];
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
+    EgoFloat4 scale;
+    EePtr n0;
+    EePtr n2;
+    EePtr n1;
+    u8 order;
+} EgoStdMat;
+
+typedef struct EgoWotPart {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 scale;
+    EgoFloat4 startColor;
+    EgoFloat4 targetColor;
+    EePtr transform;
+    EePtr heap;
     u8 pad58[8];
     Slot80 particle;
     EePtr partCallbacks;
-    s16 framesLeft;
+    s16 remaining;
     s16 duration;
     u32 flags;
     int delay;
     s32 callbackId;
-    int wF4;
-    EePtr wF8;
-};
+    int unkF4;
+    EePtr context;
+} EgoWotPart;
 
-typedef struct { EePtr obj; int val; } MsgSet;
+typedef struct { EePtr part; } EgoWotPartRef;
 
 extern EePtr g_PppCurrentHeapMgr;
 
-void EgoWotPart_cleanup(MsgSet *m)
+static __inline__ int free_particles(HeapMgr *heap, Slot80 *slot)
 {
-    EE_ARGUMENT(m);
-    Ovl9468Node *o = EE_GET(Ovl9468Node *, m->obj);
-    if (!(o->flags & 4)) {
-        g_PppCurrentHeapMgr = o->mgr;
-        _pppAllFreePObject(&o->particle);
+    g_PppCurrentHeapMgr = EE_PUT(heap);
+    _pppAllFreePObject(slot);
+    return 0;
+}
 
+void EgoWotPart_cleanup(EgoWotPartRef *args)
+{
+    EE_ARGUMENT(args);
+    EgoWotPart *part = EE_GET(EgoWotPart *, args->part);
+    if (!(part->flags & 4)) {
+        free_particles(EE_GET(HeapMgr *, part->heap), &part->particle);
     }
 }

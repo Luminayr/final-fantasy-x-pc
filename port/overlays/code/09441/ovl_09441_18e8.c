@@ -92,17 +92,23 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
 typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -122,6 +128,10 @@ typedef struct {
     u8 pad2E[2];
 } TargetTrack;
 
+struct ShapeAnimation;
+
+int particle_mgr_update(void *, void *);
+
 typedef struct {
     float matrix[4][4];
     float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
@@ -134,10 +144,10 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], destination[4];
+    float origin[4], center[4], moveStart[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
-    P8EffectTrack effects[2];
+    P8Fade effects[2];
     u8 attachments[8][0x40];
     TargetMotion_09441 motion[8];
     EePtr motionTask;
@@ -145,34 +155,32 @@ typedef struct {
     int turnFrames, moveFrames, characterKey, ready;
 } SceneWork_09441;
 
-extern EePtr D_01B093A8;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B092E0;
+extern P8PppMgr g_particle_mgr;
 
 void tornado_particle_task(P8Task *);
 
 extern void MsEffectTerminate(int);
 
-extern int Sg_GetPause(void);
+extern signed char Sg_GetPause(void);
 
-extern u32 D_01B092D8;
+extern int g_effect_id;
 
-extern EePtr D_01B09324;
-
-int particle_mgr_update(void *, void *);
+extern EePtr g_ppp_packet_buf;
 
 void tornado_particle_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    SceneWork_09441 *s0 = EE_GET(SceneWork_09441 *, D_01B093A8);
-    int v1;
+    SceneWork_09441 *work = EE_GET(SceneWork_09441 *, g_scene);
+    int particlesDone;
 
     if (Sg_GetPause() == 0) {
-        v1 = particle_mgr_update(&D_01B092E0, EE_GET(void *, D_01B09324));
+        particlesDone = particle_mgr_update(&g_particle_mgr, EE_GET(void *, g_ppp_packet_buf));
     } else {
-        v1 = 0;
+        particlesDone = 0;
     }
-    if (v1 == 1 && s0->ready == 1) {
-        MsEffectTerminate(D_01B092D8);
+    if (particlesDone == 1 && work->ready == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }

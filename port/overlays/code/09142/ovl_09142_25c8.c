@@ -2,8 +2,6 @@
 #include "ffx/oef2.h"
 #include "ffx/types.h"
 
-typedef struct { EePtr v; } ASlot;
-
 static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
 {
     heap->res = EE_PUT(((struct T6_LtRes *)ffxHostAddress((unsigned int)(config->res))));
@@ -13,23 +11,23 @@ static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
+
+struct Chr;
+
+struct Oef2Hdr;
 
 extern void sceVu0Normalize(void *, void *);
 
 extern void sceVu0CopyVector(void *, void *);
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
-
-struct Chr;
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
 
 extern struct Chr *MsGetChrHandle(int);
-
-struct Oef2Hdr;
 
 extern int op_oef2_sound_cue_multi(struct Oef2Hdr *, unsigned short, unsigned short, int);
 
@@ -37,7 +35,7 @@ extern void op_oef2_set2(void *);
 
 extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
-extern int op_oef2_tex_clut_cue_multi(void *, unsigned short, unsigned short, int);
+extern int op_oef2_tex_clut_cue_multi(struct Oef2Hdr *, unsigned short, unsigned short, int);
 
 extern void op_oef2_set2(void *);
 
@@ -45,9 +43,9 @@ extern void *Ch_GetRootGlobalMatrix(struct Chr *, void *);
 
 extern void Ch_OptposGet(struct Chr *, int, void *);
 
-extern float Ch_GetFixHeight(void *);
+extern float Ch_GetFixHeight(struct Chr *);
 
-extern int MsGetDamageStatus(int, int, void *, void *, void *, void *, void *, void *);
+extern int MsGetDamageStatus(int, int, unsigned int *, unsigned int *, unsigned int *, unsigned int *, unsigned int *, unsigned int *);
 
 extern int MsGetEff2Chr(int);
 
@@ -57,51 +55,55 @@ extern void ChN_ReadSystemMGRPstart(int, int);
 
 extern int Ch_DataRead(int);
 
-extern void MsEffectSetCameraBufFloat(int, float);
+extern void MsEffectSetCameraBufFloat(unsigned int, float);
 
-extern u8 D_01B8BE20[], D_01B06B70[];
+typedef struct {
+    EePtr handle;
+} DeathTarget;
 
-extern T6_PrOps D_01B00040[];
+extern u8 g_work_mem[], g_effect_oef2_data[];
 
-extern EePtr D_01B0084C;
+extern T6_PrOps g_particle_prop_ops[];
 
-extern EePtr D_01B00850;
+extern EePtr g_particle_heap_buf;
 
-extern EePtr D_01B00854;
+extern EePtr g_ppp_packet_buf;
 
-extern EePtr D_01B00858;
+extern EePtr g_model_draw_work_buf;
 
-extern EePtr D_01B00860;
+extern EePtr g_reaper_mdc_buf;
 
-extern int D_01B0085C;
+extern EePtr g_effect_oef2;
 
-extern EePtr D_01B00864; extern EePtr D_01B00868;
+extern int g_effect_id;
 
-extern EePtr D_01B00874;
+extern EePtr g_sound_cue_0; extern EePtr g_sound_cue_1;
 
-extern HeapMgr D_01B00878;
+extern EePtr g_particle_cfg;
 
-extern int D_01B00AB8, D_01B00A98;
+extern HeapMgr g_particle_heap_mgr;
 
-extern EePtr D_01B00B30; extern EePtr D_01B00A9C;
+extern int g_caster_id, D_01B00A98;
 
-extern float D_01B00B70[4];
+extern DeathTarget g_target_chr;
 
-extern u8 D_01B00C48[], D_01B00660[];
+extern float g_target_optpos16[4];
+
+extern u8 g_target_dies_tt_scene[], g_target_dies_effect_timeline[];
 
 extern int MsGetEff2Chr(int);
 
 extern void timed_effect_ring_init_quiet(void *, void *, int);
 
-extern EePtr D_01B0086C; extern EePtr D_01B00870;
+extern EePtr g_sound_cue_2; extern EePtr g_sound_cue_3;
 
-extern int D_01B00B34, D_01B00AB4;
+extern int g_target_id, g_target_dies;
 
-extern float D_01B00B60, D_01B00B64, D_01B00C40;
+extern float g_target_thickness, g_target_height, g_reaper_tilt_supplement_deg;
 
-extern float D_01B00AC0[4], D_01B00AE0[4], D_01B00B40[4], D_01B00B50[4], D_01B00C00[4], D_01B00C10[4], D_01B00C20[4], D_01B00C30[4];
+extern float g_reaper_pos[4], D_01B00AE0[4], g_target_root_pos[4], g_target_neg_z_axis[4], g_camera_point_neg_z[4], g_camera_point_pos_z[4], g_camera_point_neg_x[4], g_camera_point_pos_x[4];
 
-extern u8 D_01B00AF0[], D_01B00D58[], D_01B00720[];
+extern u8 g_reaper_org_mtx[], g_target_survives_tt_scene[], g_target_survives_effect_timeline[];
 
 extern float Ch_GetThicknessBtl(void *);
 
@@ -117,88 +119,92 @@ extern void death_compute_cardinal_offsets(void *);
 
 static __inline__ void load_se(EePtr *dst, void *res, int idx)
 {
-    *dst = EE_PUT(op_oef2_a_get(res, 6, idx));
+    *dst = EE_PUT(op_oef2_a_get(res, OEF2_TABLE_SOUNDS, idx));
 }
 
-static __inline__ void init_resources(EePtr *work, int id, EePtr *middle, u8 *arena, int *id_slot, EePtr *end, EePtr *last)
+static __inline__ void init_resources(EePtr *work, int id, EePtr *middle, u8 *arena, int *id_slot, EePtr *end, EePtr *last, EePtr *oef2)
 {
     *work = EE_PUT(arena);
+    *id_slot = id;
     *middle = EE_PUT(arena + 0x80000);
     *end = EE_PUT(arena + 0x100000);
     *last = EE_PUT(arena + 0x180000);
-
-    *(volatile EePtr *)&(D_01B00860) = EE_PUT(D_01B06B70);
-    *id_slot = id;
+    *oef2 = EE_PUT(g_effect_oef2_data);
 }
 
 int death_effect_setup(int id)
 {
     float transform[4][4] __attribute__((aligned(16)));
     float scale[4] __attribute__((aligned(16)));
-
-    volatile int source_type, target_type;
+    struct { int source, target; } sides;
     struct { int count; int flags; } info __attribute__((aligned(16)));
     u8 *targets;
-    init_resources(&D_01B0084C, id, &D_01B00850, D_01B8BE20, &D_01B0085C, &D_01B00854, &D_01B00858);
-    op_oef2_set2((char *)D_01B06B70);
-    op_oef2_tex_clut_cue_multi(EE_GET(void *, D_01B00860), 0, 1000, 0x2000);
-    op_oef2_sound_cue_multi(EE_GET(void *, D_01B00860), 0, 1000, 0x2000);
-    load_se(&D_01B00864, EE_GET(void *, D_01B00860), 0);
-    load_se(&D_01B00868, EE_GET(void *, D_01B00860), 1);
-    load_se(&D_01B0086C, EE_GET(void *, D_01B00860), 2);
-    load_se(&D_01B00870, EE_GET(void *, D_01B00860), 3);
-    D_01B00874 = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B00860), 8, 0));
-    _pppInitData(EE_GET(HeapCfg *, D_01B00874), D_01B00040);
-    pppInitEnv(&D_01B00878, EE_GET(HeapCfg *, D_01B00874), EE_GET(u8 *, D_01B0084C), 0x80000);
-    BindParticleResources(&D_01B00878, EE_GET(HeapCfg *, D_01B00874));
+    init_resources(&g_particle_heap_buf, id, &g_ppp_packet_buf, g_work_mem, &g_effect_id, &g_model_draw_work_buf, &g_reaper_mdc_buf, &g_effect_oef2);
+    op_oef2_set2((char *)g_effect_oef2_data);
+    op_oef2_tex_clut_cue_multi(EE_GET(void *, g_effect_oef2), 0, 1000, 0x2000);
+    op_oef2_sound_cue_multi(EE_GET(void *, g_effect_oef2), 0, 1000, 0x2000);
+    load_se(&g_sound_cue_0, EE_GET(void *, g_effect_oef2), 0);
+    load_se(&g_sound_cue_1, EE_GET(void *, g_effect_oef2), 1);
+    load_se(&g_sound_cue_2, EE_GET(void *, g_effect_oef2), 2);
+    load_se(&g_sound_cue_3, EE_GET(void *, g_effect_oef2), 3);
+    g_particle_cfg = EE_PUT(op_oef2_a_get(EE_GET(void *, g_effect_oef2), OEF2_TABLE_PARTICLES, 0));
+    _pppInitData(EE_GET(HeapCfg *, g_particle_cfg), g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, EE_GET(HeapCfg *, g_particle_cfg), EE_GET(u8 *, g_particle_heap_buf), 0x80000);
+    BindParticleResources(&g_particle_heap_mgr, EE_GET(HeapCfg *, g_particle_cfg));
     ChN_ReadSystemMGRPstart(0x3015, 1);
     Ch_DataRead(0x3015);
-    D_01B00AB8 = MsGetEff2Chr(D_01B0085C);
-    targets = MsGetTargetList(D_01B0085C, &info.count);
-    D_01B00B34 = *targets;
-    D_01B00B30 = EE_PUT(MsGetChrHandle(D_01B00B34));
-    Ch_GetRootGlobalMatrix(EE_GET(void *, D_01B00B30), transform);
-    sceVu0CopyVector(D_01B00B50, transform[2]);
-    sceVu0Normalize(D_01B00B50, D_01B00B50);
-    sceVu0ScaleVectorXYZ(D_01B00B50, D_01B00B50, -1.0f);
-    sceVu0CopyVector(D_01B00B40, transform[3]);
-    D_01B00B60 = Ch_GetThicknessBtl(EE_GET(void *, D_01B00B30));
-    D_01B00B64 = Ch_GetFixHeight(EE_GET(void *, D_01B00B30));
-    source_type = effect_chr_get_team_side(D_01B00AB8);
-    target_type = effect_chr_get_team_side(D_01B00B34);
-    if (source_type == 1 && target_type == 1) { death_compute_target_front_pos(D_01B00AC0, EE_GET(void *, D_01B00B30)); } else if (source_type == 0 && target_type == 0) { death_compute_target_front_pos(D_01B00AC0, EE_GET(void *, D_01B00B30)); } else { death_compute_caster_to_target_pos(D_01B00AC0, EE_GET(void *, D_01B00B30)); }
-    *((float *)((u8 *)scale + 0)) = 0.0010000001f;
+    g_caster_id = MsGetEff2Chr(g_effect_id);
+    targets = MsGetTargetList(g_effect_id, &info.count);
+    g_target_id = *targets;
+    g_target_chr.handle = EE_PUT(MsGetChrHandle(g_target_id));
+    Ch_GetRootGlobalMatrix(EE_GET(struct Chr *, g_target_chr.handle), transform);
+    sceVu0CopyVector(g_target_neg_z_axis, transform[2]);
+    sceVu0Normalize(g_target_neg_z_axis, g_target_neg_z_axis);
+    sceVu0ScaleVectorXYZ(g_target_neg_z_axis, g_target_neg_z_axis, -1.0f);
+    sceVu0CopyVector(g_target_root_pos, transform[3]);
+    g_target_thickness = Ch_GetThicknessBtl(EE_GET(struct Chr *, g_target_chr.handle));
+    g_target_height = Ch_GetFixHeight(EE_GET(struct Chr *, g_target_chr.handle));
+    sides.source = effect_chr_get_team_side(g_caster_id);
+    sides.target = effect_chr_get_team_side(g_target_id);
+    if (sides.source == 1 && sides.target == 1) {
+        death_compute_target_front_pos(g_reaper_pos, EE_GET(struct Chr *, g_target_chr.handle));
+    } else if (sides.source == 0 && sides.target == 0) {
+        death_compute_target_front_pos(g_reaper_pos, EE_GET(struct Chr *, g_target_chr.handle));
+    } else {
+        death_compute_caster_to_target_pos(g_reaper_pos, EE_GET(struct Chr *, g_target_chr.handle));
+    }
     D_01B00AE0[0] = 1.0f;
     D_01B00AE0[1] = 1.0f;
-    *((float *)((u8 *)scale + 4)) = 0.0010000001f;
     D_01B00AE0[2] = 1.0f;
-    scale[2] = 0.0010000001f;
     D_01B00AE0[3] = 1.0f;
+    scale[0] = 0.0010000001f;
+    scale[1] = 0.0010000001f;
+    scale[2] = 0.0010000001f;
     scale[3] = 1.0f;
-    Ch_OptposGet((void *)EE_GET(void *, (((ASlot *)&D_01B00B30)->v)), 0x10, D_01B00B70);
-    death_build_reaper_mtx(D_01B00AF0, scale);
-    death_compute_cardinal_offsets(D_01B00AF0);
-    MsEffectSetCameraBufFloat(0, D_01B00AC0[0]);
-    MsEffectSetCameraBufFloat(1, D_01B00AC0[1]);
-    MsEffectSetCameraBufFloat(2, D_01B00AC0[2]);
-    MsEffectSetCameraBufFloat(3, D_01B00B70[0]);
-    MsEffectSetCameraBufFloat(4, D_01B00B70[1]);
-    MsEffectSetCameraBufFloat(5, D_01B00B70[2]);
-    MsEffectSetCameraBufFloat(6, D_01B00C00[0]);
-    MsEffectSetCameraBufFloat(7, D_01B00C00[2]);
-    MsEffectSetCameraBufFloat(8, D_01B00C10[0]);
-    MsEffectSetCameraBufFloat(9, D_01B00C10[2]);
-    MsEffectSetCameraBufFloat(10, D_01B00C30[0]);
-    MsEffectSetCameraBufFloat(11, D_01B00C30[2]);
-    MsEffectSetCameraBufFloat(12, D_01B00C20[0]);
-    MsEffectSetCameraBufFloat(13, D_01B00C20[2]);
-    MsEffectSetCameraBufFloat(14, D_01B00C40);
-    MsGetDamageStatus(D_01B0085C, D_01B00B34, &info.flags, 0, 0, 0, 0, 0);
-    D_01B00AB4 = info.flags & 1;
-    if (D_01B00AB4 != 0) {
-        timed_effect_ring_init_quiet(D_01B00C48, D_01B00660, 8);
+    Ch_OptposGet(EE_GET(struct Chr *, g_target_chr.handle), 0x10, g_target_optpos16);
+    death_build_reaper_mtx(g_reaper_org_mtx, scale);
+    death_compute_cardinal_offsets(g_reaper_org_mtx);
+    MsEffectSetCameraBufFloat(0, g_reaper_pos[0]);
+    MsEffectSetCameraBufFloat(1, g_reaper_pos[1]);
+    MsEffectSetCameraBufFloat(2, g_reaper_pos[2]);
+    MsEffectSetCameraBufFloat(3, g_target_optpos16[0]);
+    MsEffectSetCameraBufFloat(4, g_target_optpos16[1]);
+    MsEffectSetCameraBufFloat(5, g_target_optpos16[2]);
+    MsEffectSetCameraBufFloat(6, g_camera_point_neg_z[0]);
+    MsEffectSetCameraBufFloat(7, g_camera_point_neg_z[2]);
+    MsEffectSetCameraBufFloat(8, g_camera_point_pos_z[0]);
+    MsEffectSetCameraBufFloat(9, g_camera_point_pos_z[2]);
+    MsEffectSetCameraBufFloat(10, g_camera_point_pos_x[0]);
+    MsEffectSetCameraBufFloat(11, g_camera_point_pos_x[2]);
+    MsEffectSetCameraBufFloat(12, g_camera_point_neg_x[0]);
+    MsEffectSetCameraBufFloat(13, g_camera_point_neg_x[2]);
+    MsEffectSetCameraBufFloat(14, g_reaper_tilt_supplement_deg);
+    MsGetDamageStatus(g_effect_id, g_target_id, &info.flags, 0, 0, 0, 0, 0);
+    g_target_dies = info.flags & 1;
+    if (g_target_dies != 0) {
+        timed_effect_ring_init_quiet(g_target_dies_tt_scene, g_target_dies_effect_timeline, 8);
     } else {
-        timed_effect_ring_init_quiet(D_01B00D58, D_01B00720, 6);
+        timed_effect_ring_init_quiet(g_target_survives_tt_scene, g_target_survives_effect_timeline, 6);
     }
     return 1;
 }

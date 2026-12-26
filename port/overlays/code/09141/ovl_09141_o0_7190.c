@@ -14,7 +14,7 @@ typedef struct {
 
 extern void EgoNode_attach(Ovl9141Arg7190 *);
 
-void EgoChrPos_init(Ovl9141Arg7190 *arg)
+void EgoChrPos_init_base(Ovl9141Arg7190 *arg)
 {
     EE_ARGUMENT(arg);
     EgoNode_attach(arg);

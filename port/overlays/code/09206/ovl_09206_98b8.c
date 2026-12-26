@@ -43,7 +43,7 @@ typedef struct EffectCamera {
     } transform;
     float unk40, unk44, roll;
     u32 pad4C;
-    EffectVec ref1, ref0;
+    EffectVec position, target;
     EffectTrack track[2];
     EffectRamp ramp[2];
     EffectCameraShake shake;
@@ -73,15 +73,27 @@ struct P8Task {
     u8 group;
 };
 
-extern EePtr D_01B115A0;
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern int D_01B115A4;
+void effect_task_enqueue(P8Task *);
 
-extern s32 D_01B115A8;
+void effect_task_free(P8Task *);
 
-extern EffectCamera D_01B115B0[3];
+void effect_camera_init(int);
 
-extern EePtr D_01B00D8C;
+void effect_camera_free(void);
+
+void effect_camera_update_all(void);
+
+extern EePtr g_camera_update_task;
+
+extern int g_effect_camera_id;
+
+extern s32 g_active_camera_index;
+
+extern EffectCamera g_effect_cameras[3];
+
+extern EePtr g_targets_mode;
 
 int MsEffectCameraGet(s32, u32, s32);
 
@@ -91,15 +103,9 @@ void effect_pause_special_camera(void);
 
 void effect_camera_stop_tracks(EffectCamera *);
 
-P8Task *effect_task_alloc(void *);
+void effect_camera_update(EffectCamera *);
 
-void effect_task_enqueue(P8Task *);
-
-void effect_task_free(P8Task *);
-
-void func_01B09A78(EffectCamera *);
-
-void D_01B0A0C8(P8Task *);
+void effect_camera_update_all_cb(P8Task *);
 
 void effect_camera_init(s32 a0)
 {
@@ -107,59 +113,59 @@ void effect_camera_init(s32 a0)
     EffectCamera *s;
     P8Task *node;
 
-    D_01B115A4 = MsEffectCameraGet(0, 0, 7);
-    MsCameraResetMove(D_01B115A4, 0);
-    MsCameraResetMove(D_01B115A4, 1);
+    g_effect_camera_id = MsEffectCameraGet(0, 0, 7);
+    MsCameraResetMove(g_effect_camera_id, 0);
+    MsCameraResetMove(g_effect_camera_id, 1);
 
-    if (EE_GET(void *, D_01B00D8C) == 0) {
+    if (EE_GET(void *, g_targets_mode) == 0) {
         effect_pause_special_camera();
     }
 
-    s = D_01B115B0;
+    s = g_effect_cameras;
     for (i = 0; i < 3; i++, s++) {
         s->shakeMode = 0;
         s->unk145 = 0;
         s->useTransform = 0;
         s->active = 0;
-        s->ref1.w = 1.0f;
-        s->ref0.w = 1.0f;
+        s->position.w = 1.0f;
+        s->target.w = 1.0f;
         effect_camera_stop_tracks(s);
         s->unk40 = 0;
         s->unk44 = 0;
         s->roll = 0;
-        s->ref1.x = 0;
-        s->ref1.y = 0;
-        s->ref1.z = 0;
-        s->ref0.x = 0;
-        s->ref0.y = 0;
-        s->ref0.z = 0;
+        s->position.x = 0;
+        s->position.y = 0;
+        s->position.z = 0;
+        s->target.x = 0;
+        s->target.y = 0;
+        s->target.z = 0;
         s->screenDepth = 1024.0f;
     }
 
-    D_01B115A8 = 0;
+    g_active_camera_index = 0;
     if (a0 == 1) {
-        node = effect_task_alloc(D_01B0A0C8);
+        node = effect_task_alloc(effect_camera_update_all_cb);
         node->group = a0;
         effect_task_enqueue(node);
     } else {
         node = 0;
     }
-    D_01B115A0 = EE_PUT(node);
+    g_camera_update_task = EE_PUT(node);
 }
 
 void effect_camera_free(void)
 {
-    if (EE_GET(P8Task *, D_01B115A0) != 0) {
-        effect_task_free(EE_GET(P8Task *, D_01B115A0));
-        D_01B115A0 = 0;
+    if (EE_GET(P8Task *, g_camera_update_task) != 0) {
+        effect_task_free(EE_GET(P8Task *, g_camera_update_task));
+        g_camera_update_task = 0;
     }
 }
 
 void effect_camera_update_all(void)
 {
     s32 i;
-    EffectCamera *s = D_01B115B0;
+    EffectCamera *s = g_effect_cameras;
     for (i = 0; i < 3; i++, s++) {
-        func_01B09A78(s);
+        effect_camera_update(s);
     }
 }

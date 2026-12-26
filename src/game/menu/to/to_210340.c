@@ -1,16 +1,25 @@
 /* tu_238 0x210340-0x212ea8: low; ~TOBtlInitAnm (config/tu_map.tsv) */
+/* The command windows of the battle menu. For each kind of window (main list, left and right lists, submenus, summon,
+ * weapon and armor, full item list, gil input) it holds the functions that open, update, close and draw it, and sets
+ * its place and columns. to_214650.c calls these functions through the window stack. The gil window lets the player
+ * set the amount digit by digit. */
 #include "common.h"
 #include "ffx/battle_menu_ext.h"
+#include "ffx/battle_codes.h"
 #include "ffx/menu_queue.h"
 #include "ffx/menu_to_ext.h"
 #include "ffx/menu_caption.h"
 #include "ffx/menu_track.h"
 #include "ffx/menu_popup.h"
 #include "ffx/menu_panel.h"
+#include "ffx/op_pad.h"
+#include "ffx/btl_menu_window.h"
+#include "ffx/menu_screens.h"
+#include "ffx/language.h"
 
 void TOBtlInitAnm(void)
 {
-    D_00690298 = 1;
+    g_TOBtlMainWinFirstOpen = 1;
 }
 
 int func_00210350(void)
@@ -18,224 +27,254 @@ int func_00210350(void)
     return -1;
 }
 
-void TOBtlSetTargetCallback(BattleMenuWindow *o)
+void TOBtlSetTargetCallback(BattleMenuWindow *window)
 {
-    o->open = TOOpenBtlWinTarget;
-    o->update = TOWaitBtlWinTarget;
-    o->close = TOCloseBtlWinTarget;
-    o->initialize = 0;
-    o->render = TODrawWaitBtlWinTarget;
+    window->open = TOOpenBtlWinTarget;
+    window->update = TOWaitBtlWinTarget;
+    window->close = TOCloseBtlWinTarget;
+    window->initialize = 0;
+    window->render = TODrawWaitBtlWinTarget;
 }
 
-void TOBtlSetCallback(BattleMenuWindow *o)
+void TOBtlSetCallback(BattleMenuWindow *window)
 {
-    switch (o->kind) {
-    case 0:
-        if (MsCheckLeftWindow(o->owner) > 0 && D_00690298 == 1) {
-            o->open = TOOpenBtlLimitBreak;
+    switch (window->kind) {
+    case BTL_WINDOW_MAIN:
+        if (MsCheckLeftWindow(window->owner) > 0 && g_TOBtlMainWinFirstOpen == 1) {
+            window->open = TOOpenBtlLimitBreak;
         } else {
-            o->open = TOOpenBtlWinMain;
+            window->open = TOOpenBtlWinMain;
         }
-        o->update = TOWaitBtlWinMain;
-        o->close = TOCloseBtlWinMain;
-        o->initialize = 0;
-        o->render = TODrawWaitBtlWinMain;
+        window->update = TOWaitBtlWinMain;
+        window->close = TOCloseBtlWinMain;
+        window->initialize = 0;
+        window->render = TODrawWaitBtlWinMain;
         break;
-    case 13:
-        o->open = TOOpenBtlWinRight;
-        o->update = TOWaitBtlWinRight;
-        o->close = TOCloseBtlWinRight;
-        o->initialize = 0;
-        o->render = TODrawWaitBtlWinRight;
+    case BTL_WINDOW_RIGHT:
+        window->open = TOOpenBtlWinRight;
+        window->update = TOWaitBtlWinRight;
+        window->close = TOCloseBtlWinRight;
+        window->initialize = 0;
+        window->render = TODrawWaitBtlWinRight;
         break;
-    case 12:
-        o->open = TOOpenBtlWinLeft;
-        o->update = TOWaitBtlWinLeft;
-        o->close = TOCloseBtlWinLeft;
-        o->initialize = 0;
-        o->render = TODrawWaitBtlWinLeft;
+    case BTL_WINDOW_LEFT:
+        window->open = TOOpenBtlWinLeft;
+        window->update = TOWaitBtlWinLeft;
+        window->close = TOCloseBtlWinLeft;
+        window->initialize = 0;
+        window->render = TODrawWaitBtlWinLeft;
         break;
     case 1:
     case 2:
     case 3:
     case 4:
     case 14:
-        o->open = TOOpenBtlWinSub;
-        o->update = TOWaitBtlWinStd;
-        o->close = TOCloseBtlWinSub;
-        o->initialize = 0;
-        o->render = TODrawWaitBtlWinSub;
+        window->open = TOOpenBtlWinSub;
+        window->update = TOWaitBtlWinStd;
+        window->close = TOCloseBtlWinSub;
+        window->initialize = 0;
+        window->render = TODrawWaitBtlWinSub;
         break;
-    case 6:
-    case 17:
-        o->open = TOOpenBtlWinSub;
-        o->update = TOWaitBtlWinStd;
-        o->close = TOCloseBtlWinSub;
-        o->initialize = 0;
-        o->render = TODrawWaitBtlWinSub;
+    case BTL_WINDOW_ITEM:
+    case BTL_WINDOW_ITEM_2:
+        window->open = TOOpenBtlWinSub;
+        window->update = TOWaitBtlWinStd;
+        window->close = TOCloseBtlWinSub;
+        window->initialize = 0;
+        window->render = TODrawWaitBtlWinSub;
         break;
-    case 7:
-    case 15:
-        o->open = TOOpenBtlWinWeapon;
-        o->update = TOWaitBtlWinWeapon;
-        o->close = TOCloseBtlWinWeapon;
-        o->initialize = 0;
-        o->render = TODrawWaitBtlWinWeapon;
+    case BTL_WINDOW_EQUIPMENT:
+    case BTL_WINDOW_EQUIPMENT_2:
+        window->open = TOOpenBtlWinWeapon;
+        window->update = TOWaitBtlWinWeapon;
+        window->close = TOCloseBtlWinWeapon;
+        window->initialize = 0;
+        window->render = TODrawWaitBtlWinWeapon;
         break;
-    case 5:
-        o->open = TOOpenBtlWinSummon;
-        o->update = TOWaitBtlWinSummon;
-        o->close = TOCloseBtlWinSummon;
-        o->initialize = 0;
-        o->render = TODrawWaitBtlWinSummon;
+    case BTL_WINDOW_SUMMON:
+        window->open = TOOpenBtlWinSummon;
+        window->update = TOWaitBtlWinSummon;
+        window->close = TOCloseBtlWinSummon;
+        window->initialize = 0;
+        window->render = TODrawWaitBtlWinSummon;
         break;
-    case 10:
-        o->initialize = TOInitBtlWinChange;
-        o->open = TOOpenBtlWinChange;
-        o->update = TOWaitBtlWinChange;
-        o->close = TOCloseBtlWinChange;
-        o->render = TODrawWaitBtlWinChange;
+    case BTL_WINDOW_CHANGE:
+        window->initialize = TOInitBtlWinChange;
+        window->open = TOOpenBtlWinChange;
+        window->update = TOWaitBtlWinChange;
+        window->close = TOCloseBtlWinChange;
+        window->render = TODrawWaitBtlWinChange;
         break;
-    case 20:
-        o->open = TOOpenBtlWinPrepare;
-        o->update = TOWaitBtlWinPrepare;
-        o->close = TOCloseBtlWinPrepare;
-        o->initialize = 0;
-        o->render = TODrawWaitBtlWinPrepare;
+    case BTL_WINDOW_PREPARE:
+        window->open = TOOpenBtlWinPrepare;
+        window->update = TOWaitBtlWinPrepare;
+        window->close = TOCloseBtlWinPrepare;
+        window->initialize = 0;
+        window->render = TODrawWaitBtlWinPrepare;
         break;
-    case 21:
-    case 22:
-        if (o->commandId == 0x3024) {
+    case BTL_WINDOW_GIL:
+    case BTL_WINDOW_GIL_2:
+        if (window->commandId == 0x3024) {
             TOInitGilInput(100000);
         } else {
             TOInitGilInput(-1);
         }
-        o->open = TOOpenBtlWinInputGil;
-        o->update = TOWaitBtlWinInputGil;
-        o->close = TOCloseBtlWinInputGil;
-        o->initialize = 0;
-        o->render = TODrawWaitBtlWinInputGil;
+        window->open = TOOpenBtlWinInputGil;
+        window->update = TOWaitBtlWinInputGil;
+        window->close = TOCloseBtlWinInputGil;
+        window->initialize = 0;
+        window->render = TODrawWaitBtlWinInputGil;
         break;
     }
 }
 
-extern int D_00307F2C;
-typedef struct {
-    u8 pad0[0x14];
-    u16 h14;
-    u16 h16;
-} PadWorkLocal;
-extern PadWorkLocal _pad_D_003238D0 __asm__(PORT_SYMBOL("D_003238D0"));
-extern s32 _w_g_TOBtlTargetSelectedMask __asm__(PORT_SYMBOL("g_TOBtlTargetSelectedMask"));
-extern s16 _h_g_TOBtlActiveChrIdx __asm__(PORT_SYMBOL("g_TOBtlActiveChrIdx"));
-int TOBtlDrawCommandWindow(BattleMenuWindow *o);
+extern int g_SgFrameCount;
+int TOBtlDrawCommandWindow(BattleMenuWindow *window);
 
-void TOBtlSetWindowLayout(BattleMenuWindow *o)
+void TOBtlSetWindowLayout(BattleMenuWindow *window)
 {
     int w;
     int h;
 
-    switch (o->kind) {
-    case 0:
-    case 12:
-    case 13:
-        o->showZero = 0;
-        o->nfields = 1;
-        o->fields[0] = 0x1000;
-        o->posX = g_TOBtlWindowLayoutPosX;
-        o->posY = g_TOBtlWindowLayoutPosY;
-        o->cols = 1;
-        o->rows = 3;
+    switch (window->kind) {
+    case BTL_WINDOW_MAIN:
+    case BTL_WINDOW_LEFT:
+    case BTL_WINDOW_RIGHT:
+        window->showZero = 0;
+        window->nfields = 1;
+        window->fields[0] = BTL_FIELD(BTL_FIELD_NAME, 0);
+        window->posX = g_TOBtlWindowLayoutPosX;
+        window->posY = g_TOBtlWindowLayoutPosY;
+        window->cols = 1;
+        window->rows = 3;
         break;
     case 1:
     case 2:
-        o->showZero = 0;
-        o->nfields = 2;
-        o->fields[0] = 0x1000;
-        o->fields[1] = 0x403;
-        o->posX = g_TOBtlWindowLayoutPosX;
-        o->posY = g_TOBtlWindowLayoutPosY;
-        o->cols = 2;
-        o->rows = 3;
+        window->showZero = 0;
+        window->nfields = 2;
+        window->fields[0] = BTL_FIELD(BTL_FIELD_NAME, 0);
+        window->fields[1] = BTL_FIELD(BTL_FIELD_MP_COST, 3);
+        window->posX = g_TOBtlWindowLayoutPosX;
+        window->posY = g_TOBtlWindowLayoutPosY;
+        window->cols = 2;
+        window->rows = 3;
         break;
     case 3:
     case 4:
     case 14:
-        o->showZero = 0;
-        o->nfields = 2;
-        o->fields[0] = 0x1000;
-        o->fields[1] = 0x402;
-        o->posX = g_TOBtlWindowLayoutPosX;
-        o->posY = g_TOBtlWindowLayoutPosY;
-        o->cols = 2;
-        o->rows = 3;
+        window->showZero = 0;
+        window->nfields = 2;
+        window->fields[0] = BTL_FIELD(BTL_FIELD_NAME, 0);
+        window->fields[1] = BTL_FIELD(BTL_FIELD_MP_COST, 2);
+        window->posX = g_TOBtlWindowLayoutPosX;
+        window->posY = g_TOBtlWindowLayoutPosY;
+        window->cols = 2;
+        window->rows = 3;
         break;
-    case 6:
-    case 17:
-    case 20:
-        o->nfields = 3;
-        o->showZero = 1;
-        o->fields[0] = 0x100;
-        o->fields[1] = 0x1000;
-        o->fields[2] = 0x202;
-        o->posX = g_TOBtlWindowLayoutPosX;
-        o->posY = g_TOBtlWindowLayoutPosY;
-        o->cols = 2;
-        o->rows = 3;
+    case BTL_WINDOW_ITEM:
+    case BTL_WINDOW_ITEM_2:
+    case BTL_WINDOW_PREPARE:
+        window->nfields = 3;
+        window->showZero = 1;
+        window->fields[0] = BTL_FIELD(BTL_FIELD_ICON, 0);
+        window->fields[1] = BTL_FIELD(BTL_FIELD_NAME, 0);
+        window->fields[2] = BTL_FIELD(BTL_FIELD_ITEM_COUNT, 2);
+        window->posX = g_TOBtlWindowLayoutPosX;
+        window->posY = g_TOBtlWindowLayoutPosY;
+        window->cols = 2;
+        window->rows = 3;
         break;
-    case 7:
-    case 15:
-        o->nfields = 2;
-        o->showZero = 0;
-        o->fields[0] = 0x700;
-        o->fields[1] = 0x1000;
-        o->posX = g_TOBtlWindowLayoutPosX;
-        o->posY = g_TOBtlWindowLayoutPosY;
-        o->cols = 1;
-        o->rows = 3;
+    case BTL_WINDOW_EQUIPMENT:
+    case BTL_WINDOW_EQUIPMENT_2:
+        window->nfields = 2;
+        window->showZero = 0;
+        window->fields[0] = BTL_FIELD(BTL_FIELD_EQUIPMENT_ICON, 0);
+        window->fields[1] = BTL_FIELD(BTL_FIELD_NAME, 0);
+        window->posX = g_TOBtlWindowLayoutPosX;
+        window->posY = g_TOBtlWindowLayoutPosY;
+        window->cols = 1;
+        window->rows = 3;
         break;
-    case 5:
-    case 10:
-        o->showZero = 1;
-        o->nfields = 1;
-        o->fields[0] = 0x1000;
-        o->posX = g_TOBtlWindowLayoutPosX;
-        o->posY = g_TOBtlWindowLayoutPosY;
-        o->cols = 1;
-        o->rows = 3;
+    case BTL_WINDOW_SUMMON:
+    case BTL_WINDOW_CHANGE:
+        window->showZero = 1;
+        window->nfields = 1;
+        window->fields[0] = BTL_FIELD(BTL_FIELD_NAME, 0);
+        window->posX = g_TOBtlWindowLayoutPosX;
+        window->posY = g_TOBtlWindowLayoutPosY;
+        window->cols = 1;
+        window->rows = 3;
         break;
-    case 21:
-    case 22:
-        o->label[0] = MsGetRomBtlText(0x3014, 0);
-        o->label[1] = MsGetRomBtlText(0x3015, 0);
-        o->nlabels = 2;
-        o->nfields = 2;
-        o->showZero = 1;
-        o->fields[0] = 0x1100;
-        o->fields[1] = 0x1200;
-        o->posX = g_TOBtlWindowLayoutPosX;
-        o->posY = g_TOBtlWindowLayoutPosY;
-        o->cols = 1;
-        o->rows = 3;
+    case BTL_WINDOW_GIL:
+    case BTL_WINDOW_GIL_2:
+        window->label[0] = MsGetRomBtlText(0x3014, 0);
+        window->label[1] = MsGetRomBtlText(0x3015, 0);
+        window->nlabels = 2;
+        window->nfields = 2;
+        window->showZero = 1;
+        window->fields[0] = BTL_FIELD(BTL_FIELD_LABEL, 0);
+        window->fields[1] = BTL_FIELD(BTL_FIELD_NUMBER, 0);
+        window->posX = g_TOBtlWindowLayoutPosX;
+        window->posY = g_TOBtlWindowLayoutPosY;
+        window->cols = 1;
+        window->rows = 3;
         break;
     }
-    o->top = 0;
-    o->h3C = 0;
-    o->h44 = o->count;
-    TOBtlScanCommandWH(o);
-    w = o->colWidth * o->cols + (o->cols - 1) * 16;
-    h = o->rows * 20;
-    o->frame[0] = 0;
-    o->frame[1] = o->posY;
-    o->frame[2] = o->posX + w + 32;
-    o->frame[3] = o->posY + h + 2;
-    if (o->frame[2] < g_TOBtlWindowMinWidth) {
-        o->frame[2] = g_TOBtlWindowMinWidth;
+    window->top = 0;
+    window->scrollY = 0;
+    window->itemCount = window->count;
+    TOBtlScanCommandWH(window);
+    w = window->colWidth * window->cols + (window->cols - 1) * BTL_COLUMN_GAP;
+    h = window->rows * BTL_ROW_H;
+    window->frame[0] = 0;
+    window->frame[1] = window->posY;
+    window->frame[2] = window->posX + w + 32;
+    window->frame[3] = window->posY + h + 2;
+    if (window->frame[2] < g_TOBtlWindowMinWidth) {
+        window->frame[2] = g_TOBtlWindowMinWidth;
     }
-    o->area[0] = o->posX + 16;
-    o->area[1] = o->posY + 1;
-    o->area[2] = o->area[0] + w;
-    o->area[3] = o->area[1] + h;
+    window->area[0] = window->posX + 16;
+    window->area[1] = window->posY + 1;
+    window->area[2] = window->area[0] + w;
+    window->area[3] = window->area[1] + h;
+}
+
+enum { ROW_COLOR_NORMAL = 0, ROW_COLOR_NOT_USABLE = 1 };
+
+/* First or last row to draw, inside the list */
+static inline int btlClampRow(int row, int count)
+{
+    int clamped;
+
+    if (row > count) {
+        clamped = count;
+    } else {
+        clamped = row;
+        if (clamped < 0) {
+            clamped = 0;
+        }
+    }
+    return clamped;
+}
+
+/* y of a row of the list */
+static inline int btlRowY(BattleMenuWindow *window, int row)
+{
+    return window->area[1] + ((row - window->top) / window->cols) * BTL_ROW_H;
+}
+
+/* Frame and scroll bar. The rows after it are cut at the edge of the area. */
+static inline void btlDrawWindowFrame(BattleMenuWindow *window)
+{
+    int last;
+    s16 rowCount;
+
+    last = window->count - 1;
+    rowCount = (last + window->cols) / window->cols;
+    TODrawBoxXYWHC2(window->frame[0], window->frame[1], window->frame[2] - window->frame[0], window->frame[3] - window->frame[1], g_TOBtlWinFrameColor0, g_TOBtlWinFrameColor1);
+    TOMkpScrollBar(window->frame[2] - 10, window->area[1], 4, window->area[3] - window->area[1], rowCount, window->rows, window->top / window->cols);
+    TOMakePktScissor(window->area[0], window->area[1], window->area[2], window->area[3]);
+    window->draw(window);
 }
 
 extern char g_TOBtlWinSeqBnormal[];
@@ -247,47 +286,47 @@ extern char g_TOBtlWinSeqBnormalllay[];
 extern char g_TOBtlWinSeqBnormalt[];
 extern char g_TOBtlWinSeqBnormaltlay[];
 
-int TOOpenBtlWinMain(BattleMenuWindow *o)
+int TOOpenBtlWinMain(BattleMenuWindow *window)
 {
-    TOSeqInitScene(2);
-    switch (MsCheckLeftWindow(o->owner)) {
+    TOSeqInitScene(SEQ_BANK_BATTLE);
+    switch (MsCheckLeftWindow(window->owner)) {
     case 0:
-        TOSeqStartScene(2, g_TOBtlWinSeqBnormal);
-        TOSeqStartScene(2, g_TOBtlWinSeqBnormallay);
+        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBnormal);
+        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBnormallay);
         break;
     case 1:
-        TOSeqStartScene(2, g_TOBtlWinSeqBnormale);
-        TOSeqStartScene(2, g_TOBtlWinSeqBnormalelay);
+        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBnormale);
+        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBnormalelay);
         break;
     case 2:
-        TOSeqStartScene(2, g_TOBtlWinSeqBnormall);
-        TOSeqStartScene(2, g_TOBtlWinSeqBnormalllay);
+        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBnormall);
+        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBnormalllay);
         break;
     case 3:
-        TOSeqStartScene(2, g_TOBtlWinSeqBnormalt);
-        TOSeqStartScene(2, g_TOBtlWinSeqBnormaltlay);
+        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBnormalt);
+        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBnormaltlay);
         break;
     default:
-        TOSeqStartScene(2, g_TOBtlWinSeqBnormal);
-        TOSeqStartScene(2, g_TOBtlWinSeqBnormallay);
+        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBnormal);
+        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBnormallay);
         break;
     }
     return 1;
 }
 
-int TOWaitBtlWinMain(BattleMenuWindow *o)
+int TOWaitBtlWinMain(BattleMenuWindow *window)
 {
-    if (D_00690298 == 1) {
-        SndPlayClick(2);
-        D_00690298 = 0;
+    if (g_TOBtlMainWinFirstOpen == 1) {
+        SndPlayClick(BTL_SE_OPEN);
+        g_TOBtlMainWinFirstOpen = 0;
     }
-    _TOBtlGetMainPad(o);
+    _TOBtlGetMainPad(window);
     return 1;
 }
 
 int TOCloseBtlWinMain(BattleMenuWindow *window)
 {
-    TOSeqStopExecScene(2);
+    TOSeqStopExecScene(SEQ_BANK_BATTLE);
     return 1;
 }
 
@@ -296,76 +335,52 @@ int func_00210A30(void)
     return 0;
 }
 
-int TODrawWaitBtlWinMain(BattleMenuWindow *o)
+int TODrawWaitBtlWinMain(BattleMenuWindow *window)
 {
-    s16 pages;
     int start;
     int end;
     int i;
     int color;
-    int curX;
-    int n;
+    int cursorX HOST_ONLY(= 0); /* not set if the row of the cursor is empty or hidden: bug of the original, the hand stands anywhere */
 
-    n = o->count - 1;
-    pages = (n + o->cols) / o->cols;
-    TODrawBoxXYWHC2(o->frame[0], o->frame[1], o->frame[2] - o->frame[0], o->frame[3] - o->frame[1], g_TOBtlWinFrameColor0, g_TOBtlWinFrameColor1);
-    TOMkpScrollBar(o->frame[2] - 10, o->area[1], 4, o->area[3] - o->area[1], pages, o->rows, o->top / o->cols);
-    TOMakePktScissor(o->area[0], o->area[1], o->area[2], o->area[3]);
-    o->draw(o);
-    if (o->top > o->count) {
-        start = o->count;
-    } else {
-        start = o->top;
-        if (start < 0) {
-            start = 0;
-        }
-    }
-    {
-        int tmp = o->rows * o->cols + start;
-        if (tmp > o->count) {
-            end = o->count;
-        } else {
-            end = tmp;
-            if (end < 0) {
-                end = 0;
-            }
-        }
-    }
+    btlDrawWindowFrame(window);
+    start = btlClampRow(window->top, window->count);
+    end = btlClampRow(window->rows * window->cols + start, window->count);
     for (i = start; i < end; i++) {
         s16 w;
         s16 h;
-        ExcelTextBase text;
-        BattleActionData *com;
-        u8 *text2;
-        int res;
+        ExcelTextBase base;
+        BattleActionData *command;
+        u8 *name;
+        int usage;
         int x;
         int y;
 
-        if (o->items[i] == 0xFF) {
+        if (window->items[i] == BTL_ITEM_NONE) {
             continue;
         }
-        res = TOCheckBtlCommandUse(o->owner, o->items[i]);
-        if (res == -4) {
+        usage = TOCheckBtlCommandUse(window->owner, window->items[i]);
+        if (usage == BTL_NEXT_HIDDEN) {
             continue;
         }
-        com = MsGetComData(o->items[i], &text.bytes);
-        text2 = text.bytes + com->name.parts[0].offset;
-        if (res < 0) {
-            color = 1;
+        command = MsGetComData(window->items[i], &base.bytes);
+        name = base.bytes + command->name.parts[0].offset;
+        if (usage < 0) {
+            color = ROW_COLOR_NOT_USABLE;
         } else {
-            color = 0;
+            color = ROW_COLOR_NORMAL;
         }
-        _TOGetMessageWH(-1, text2, &w, &h, 0, 0);
-        x = o->area[0] + (o->colWidth - w) / 2 + (i % o->cols) * (o->colWidth + 16);
-        y = o->area[1] + ((i - o->top) / o->cols) * 20;
-        TODrawPlainTextStyle(text2, x, y, color);
-        if (i == o->cursor) {
-            curX = x;
+        _TOGetMessageWH(-1, name, &w, &h, 0, 0);
+        x = window->area[0] + (window->colWidth - w) / 2 + (i % window->cols) * (window->colWidth + BTL_COLUMN_GAP);
+        y = window->area[1] + ((i - window->top) / window->cols) * BTL_ROW_H;
+        TODrawPlainTextStyle(name, x, y, color);
+        if (i == window->cursor) {
+            cursorX = x;
         }
     }
     {
-        int curY = o->area[1] + ((o->cursor - o->top) / o->cols) * 20;
-        TOBtlAddCursorQueue(0, curX, curY);
+        int cursorY = window->area[1] + ((window->cursor - window->top) / window->cols) * BTL_ROW_H;
+        TOBtlAddCursorQueue(MENU_CURSOR_ARROW, cursorX, cursorY);
     }
     return 0;
 }
@@ -377,20 +392,20 @@ int func_00210D10(void)
 
 int TOOpenBtlWinLeft(BattleMenuWindow *window)
 {
-    TOSeqStartScene(2, g_TOBtlWinSeqBleftw);
-    TOSeqStartScene(2, g_TOBtlWinSeqBleftwlay);
+    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBleftw);
+    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBleftwlay);
     return 1;
 }
 
-int TOWaitBtlWinLeft(BattleMenuWindow *work)
+int TOWaitBtlWinLeft(BattleMenuWindow *window)
 {
-    _TOBtlGetLeftPad(work);
+    _TOBtlGetLeftPad(window);
     return 0;
 }
 
 int TOCloseBtlWinLeft(BattleMenuWindow *window)
 {
-    TOSeqStopExecScene(2);
+    TOSeqStopExecScene(SEQ_BANK_BATTLE);
     return 1;
 }
 
@@ -399,28 +414,28 @@ int func_00210D90(void)
     return 0;
 }
 
-int TODrawWaitBtlWinLeft(BattleMenuWindow *o)
+int TODrawWaitBtlWinLeft(BattleMenuWindow *window)
 {
     int i;
     int x;
     int y;
 
-    TOBtlDrawCommandWindow(o);
-    for (i = 0; i < o->selectionIndex; i++) {
-        if (o->selectedRows[i] >= o->top && o->selectedRows[i] < o->top + o->rows * o->cols) {
-            if ((D_00307F2C & 1) && o->selectedRows[i] >= o->top && o->selectedRows[i] <= o->top + o->rows * o->cols) {
-                x = o->area[0];
-                x += (o->selectedRows[i] % o->cols) * (o->colWidth + 0x10);
-                y = o->area[1] + ((o->selectedRows[i] - o->top) / o->cols) * 0x14;
-                TOBtlAddCursorQueue(0, x, y);
+    TOBtlDrawCommandWindow(window);
+    for (i = 0; i < window->selectionIndex; i++) {
+        if (window->selectedRows[i] >= window->top && window->selectedRows[i] < window->top + window->rows * window->cols) {
+            if ((g_SgFrameCount & 1) && window->selectedRows[i] >= window->top && window->selectedRows[i] <= window->top + window->rows * window->cols) {
+                x = window->area[0];
+                x += (window->selectedRows[i] % window->cols) * (window->colWidth + BTL_COLUMN_GAP);
+                y = btlRowY(window, window->selectedRows[i]);
+                TOBtlAddCursorQueue(MENU_CURSOR_ARROW, x, y);
             }
         }
     }
-    if (o->cursor >= o->top && o->cursor < o->top + o->rows * o->cols) {
-        x = o->area[0];
-        x += (o->cursor % o->cols) * (o->colWidth + 0x10);
-        y = o->area[1] + ((o->cursor - o->top) / o->cols) * 0x14;
-        TOBtlAddCursorQueue(0, x, y);
+    if (window->cursor >= window->top && window->cursor < window->top + window->rows * window->cols) {
+        x = window->area[0];
+        x += (window->cursor % window->cols) * (window->colWidth + BTL_COLUMN_GAP);
+        y = btlRowY(window, window->cursor);
+        TOBtlAddCursorQueue(MENU_CURSOR_ARROW, x, y);
         return 0;
     }
     NO_RESULT;
@@ -431,136 +446,104 @@ int func_00210F58(void)
     return 0;
 }
 
-void _TOBtlGetLeftPad(BattleMenuWindow *o)
+void _TOBtlGetLeftPad(BattleMenuWindow *window)
 {
-    s16 prev;
+    s16 previousCursor;
 
-    if (_pad_D_003238D0.h14 & 0x20) {
-        if (TOCheckBtlCommandUse(o->owner, o->selectedItems[o->selectionIndex]) < 0) {
-            SndPlayClick(3);
+    if (toPad.trigger & OP_PAD_CIRCLE) {
+        if (TOCheckBtlCommandUse(window->owner, window->selectedItems[window->selectionIndex]) < 0) {
+            SndPlayClick(BTL_SE_ERROR);
             return;
         }
-        o->selectedItems[o->selectionIndex] = o->items[o->cursor];
-        o->selectedRows[o->selectionIndex] = o->cursor;
-        o->selectionIndex++;
-        if (o->selectionIndex < o->selectionCount) {
-            MsSetUseItem(o->selectedItems[0]);
-            SndPlayClick(1);
+        btlStoreSelection(window);
+        window->selectionIndex++;
+        if (window->selectionIndex < window->selectionCount) {
+            MsSetUseItem(window->selectedItems[0]);
+            SndPlayClick(BTL_SE_CURSOR);
             return;
         }
-        if (TOBtlSetNextAction(o->owner, o->items[o->cursor]) == 1) {
-            SndPlayClick(1);
+        if (TOBtlSetNextAction(window->owner, window->items[window->cursor]) == 1) {
+            SndPlayClick(BTL_SE_CURSOR);
             return;
         }
-        SndPlayClick(3);
+        SndPlayClick(BTL_SE_ERROR);
         return;
     }
-    if (_pad_D_003238D0.h14 & 0x10) {
-        int cmd = MsMenuGetChrSkipCommand(o->owner);
-        if (cmd != 0) {
-            int bit;
-            g_TOBtlPendingCommand.id = o->owner;
-            g_TOBtlPendingCommand.actionCount = 1;
-            g_TOBtlPendingCommand.actions[0].commandIds[0] = cmd;
-            g_TOBtlPendingCommand.actions[0].commandIds[1] = 0xFF;
-            bit = 1 << o->owner;
-            _w_g_TOBtlTargetSelectedMask = bit;
-            g_TOBtlPendingCommand.actions[0].targets = bit;
-            MsSetBtlCommand(&g_TOBtlPendingCommand, 0, 0);
-            TOClearBtlActiveChr(_h_g_TOBtlActiveChrIdx);
-            TOBtlCloseHelpWin();
-            TOSeqInitAllScene(2);
-            _h_g_TOBtlActiveChrIdx = 0xFF;
-            SndPlayClick(1);
+    if (toPad.trigger & OP_PAD_TRIANGLE) {
+        int command = MsMenuGetChrSkipCommand(window->owner);
+        if (command != 0) {
+            btlSendSkipCommand(window, command);
+            SndPlayClick(BTL_SE_CURSOR);
             return;
         }
-        SndPlayClick(3);
+        SndPlayClick(BTL_SE_ERROR);
     }
-    if (_pad_D_003238D0.h14 & 4) {
-        if (MsGetSaveChrSummon(o->owner) == 0) {
-            if (TOBtlSetNextAction(o->owner, 0x3002) == 1) {
-                SndPlayClick(1);
+    if (toPad.trigger & OP_PAD_L1) {
+        if (MsGetSaveChrSummon(window->owner) == 0) {
+            if (TOBtlSetNextAction(window->owner, BTL_COMMAND_SWITCH) == 1) {
+                SndPlayClick(BTL_SE_CURSOR);
                 return;
             }
-            SndPlayClick(3);
+            SndPlayClick(BTL_SE_ERROR);
             return;
         }
-        SndPlayClick(3);
+        SndPlayClick(BTL_SE_ERROR);
         return;
     }
-    if (_pad_D_003238D0.h14 & 0x2000) {
-        if (o->selectionIndex > 0) {
-            o->selectedItems[o->selectionIndex] = 0xFF;
-            o->selectedRows[o->selectionIndex] = 0xFF;
-            o->selectionIndex--;
-            o->cursor = o->selectedRows[o->selectionIndex];
-            o->h1E = o->selectedItems[o->selectionIndex];
+    if (toPad.trigger & OP_PAD_RIGHT) {
+        if (window->selectionIndex > 0) {
+            btlStepBackSelection(window);
             MsSetUseItem(0);
-            SndPlayClick(4);
+            SndPlayClick(BTL_SE_CANCEL);
             return;
         }
         if (g_BtlActionDepth > 0) {
             TOBtlSetPrevAction();
-            ((u8 *)o)[1]++;
-            SndPlayClick(1);
+            window->state++;
+            SndPlayClick(BTL_SE_CURSOR);
         }
         return;
     }
-    prev = o->cursor;
-    if (_pad_D_003238D0.h16 & 0x1000) {
-        o->cursor -= o->cols;
+    previousCursor = window->cursor;
+    if (toPad.repeat & OP_PAD_UP) {
+        window->cursor -= window->cols;
     }
-    if (_pad_D_003238D0.h16 & 0x4000) {
-        o->cursor += o->cols;
+    if (toPad.repeat & OP_PAD_DOWN) {
+        window->cursor += window->cols;
     }
-    if (o->cursor < 0) {
-        o->cursor += o->cols;
+    btlWrapCursorRows(window);
+    btlStoreSelection(window);
+    if (window->cursor < window->top) {
+        window->top -= window->cols;
     }
-    if (o->cursor >= o->h44) {
-        if (o->cursor / o->cols > (o->h44 - 1) / o->cols) {
-            o->cursor -= o->cols;
-        } else {
-            o->cursor = o->h44 - 1;
-        }
+    if (window->cursor >= window->top + window->rows * window->cols) {
+        window->top += window->cols;
     }
-    o->selectedItems[o->selectionIndex] = o->items[o->cursor];
-    o->selectedRows[o->selectionIndex] = o->cursor;
-    if (o->cursor < o->top) {
-        o->top -= o->cols;
-    }
-    if (o->cursor >= o->top + o->rows * o->cols) {
-        o->top += o->cols;
-    }
-    if (o->h44 > o->rows * o->cols) {
-        int maxTop = ((o->h44 + o->cols - 1) / o->cols - o->rows) * o->cols;
-        o->top = (o->top > maxTop) ? maxTop : ((o->top < 0) ? 0 : o->top);
-    } else {
-        o->top = 0;
-    }
-    if (o->cursor != prev) {
-        o->h1E = o->items[o->cursor];
-        o->selectedRows[o->selectionIndex] = o->cursor;
-        o->selectedItems[o->selectionIndex] = o->items[o->cursor];
-        SndPlayClick(1);
+    btlClampTop(window);
+    if (window->cursor != previousCursor) {
+        window->selectedItem = window->items[window->cursor];
+        window->selectedRows[window->selectionIndex] = window->cursor;
+        window->selectedItems[window->selectionIndex] = window->items[window->cursor];
+        SndPlayClick(BTL_SE_CURSOR);
     }
 }
 
 int TOOpenBtlWinRight(BattleMenuWindow *window)
 {
-    TOSeqStartScene(2, g_TOBtlWinSeqBrightw);
-    TOSeqStartScene(2, g_TOBtlWinSeqBrightwlay);
+    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBrightw);
+    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBrightwlay);
     return 1;
 }
 
-int TOWaitBtlWinRight(BattleMenuWindow *work)
+int TOWaitBtlWinRight(BattleMenuWindow *window)
 {
-    _TOBtlGetRightPad(work);
+    _TOBtlGetRightPad(window);
     return 0;
 }
 
 int TOCloseBtlWinRight(BattleMenuWindow *window)
 {
-    TOSeqStopExecScene(2);
+    TOSeqStopExecScene(SEQ_BANK_BATTLE);
     return 1;
 }
 
@@ -569,28 +552,28 @@ int func_00211518(void)
     return 0;
 }
 
-int TODrawWaitBtlWinRight(BattleMenuWindow *o)
+int TODrawWaitBtlWinRight(BattleMenuWindow *window)
 {
     int i;
     int x;
     int y;
 
-    TOBtlDrawCommandWindow(o);
-    for (i = 0; i < o->selectionIndex; i++) {
-        if (o->selectedRows[i] >= o->top && o->selectedRows[i] < o->top + o->rows * o->cols) {
-            if ((D_00307F2C & 1) && o->selectedRows[i] >= o->top && o->selectedRows[i] <= o->top + o->rows * o->cols) {
-                x = o->area[0];
-                x += (o->selectedRows[i] % o->cols) * (o->colWidth + 0x10);
-                y = o->area[1] + ((o->selectedRows[i] - o->top) / o->cols) * 0x14;
-                TOBtlAddCursorQueue(0, x, y);
+    TOBtlDrawCommandWindow(window);
+    for (i = 0; i < window->selectionIndex; i++) {
+        if (window->selectedRows[i] >= window->top && window->selectedRows[i] < window->top + window->rows * window->cols) {
+            if ((g_SgFrameCount & 1) && window->selectedRows[i] >= window->top && window->selectedRows[i] <= window->top + window->rows * window->cols) {
+                x = window->area[0];
+                x += (window->selectedRows[i] % window->cols) * (window->colWidth + BTL_COLUMN_GAP);
+                y = btlRowY(window, window->selectedRows[i]);
+                TOBtlAddCursorQueue(MENU_CURSOR_ARROW, x, y);
             }
         }
     }
-    if (o->cursor >= o->top && o->cursor < o->top + o->rows * o->cols) {
-        x = o->area[0];
-        x += (o->cursor % o->cols) * (o->colWidth + 0x10);
-        y = o->area[1] + ((o->cursor - o->top) / o->cols) * 0x14;
-        TOBtlAddCursorQueue(0, x, y);
+    if (window->cursor >= window->top && window->cursor < window->top + window->rows * window->cols) {
+        x = window->area[0];
+        x += (window->cursor % window->cols) * (window->colWidth + BTL_COLUMN_GAP);
+        y = btlRowY(window, window->cursor);
+        TOBtlAddCursorQueue(MENU_CURSOR_ARROW, x, y);
         return 0;
     }
     NO_RESULT;
@@ -601,117 +584,85 @@ int func_002116E0(void)
     return 0;
 }
 
-void _TOBtlGetRightPad(BattleMenuWindow *o)
+void _TOBtlGetRightPad(BattleMenuWindow *window)
 {
-    s16 prev;
+    s16 previousCursor;
 
-    if (_pad_D_003238D0.h14 & 0x20) {
-        if (TOCheckBtlCommandUse(o->owner, o->selectedItems[o->selectionIndex]) < 0) {
-            SndPlayClick(3);
+    if (toPad.trigger & OP_PAD_CIRCLE) {
+        if (TOCheckBtlCommandUse(window->owner, window->selectedItems[window->selectionIndex]) < 0) {
+            SndPlayClick(BTL_SE_ERROR);
             return;
         }
-        o->selectedItems[o->selectionIndex] = o->items[o->cursor];
-        o->selectedRows[o->selectionIndex] = o->cursor;
-        o->selectionIndex++;
-        if (o->selectionIndex < o->selectionCount) {
-            MsSetUseItem(o->selectedItems[0]);
-            SndPlayClick(1);
+        btlStoreSelection(window);
+        window->selectionIndex++;
+        if (window->selectionIndex < window->selectionCount) {
+            MsSetUseItem(window->selectedItems[0]);
+            SndPlayClick(BTL_SE_CURSOR);
             return;
         }
-        if (TOBtlSetNextAction(o->owner, o->items[o->cursor]) == 1) {
-            SndPlayClick(1);
+        if (TOBtlSetNextAction(window->owner, window->items[window->cursor]) == 1) {
+            SndPlayClick(BTL_SE_CURSOR);
             return;
         }
-        SndPlayClick(3);
+        SndPlayClick(BTL_SE_ERROR);
         return;
     }
-    if (_pad_D_003238D0.h14 & 0x10) {
-        int cmd = MsMenuGetChrSkipCommand(o->owner);
-        if (cmd != 0) {
-            int bit;
-            g_TOBtlPendingCommand.id = o->owner;
-            g_TOBtlPendingCommand.actionCount = 1;
-            g_TOBtlPendingCommand.actions[0].commandIds[0] = cmd;
-            g_TOBtlPendingCommand.actions[0].commandIds[1] = 0xFF;
-            bit = 1 << o->owner;
-            _w_g_TOBtlTargetSelectedMask = bit;
-            g_TOBtlPendingCommand.actions[0].targets = bit;
-            MsSetBtlCommand(&g_TOBtlPendingCommand, 0, 0);
-            TOClearBtlActiveChr(_h_g_TOBtlActiveChrIdx);
-            TOBtlCloseHelpWin();
-            TOSeqInitAllScene(2);
-            _h_g_TOBtlActiveChrIdx = 0xFF;
-            SndPlayClick(1);
+    if (toPad.trigger & OP_PAD_TRIANGLE) {
+        int command = MsMenuGetChrSkipCommand(window->owner);
+        if (command != 0) {
+            btlSendSkipCommand(window, command);
+            SndPlayClick(BTL_SE_CURSOR);
             return;
         }
-        SndPlayClick(3);
+        SndPlayClick(BTL_SE_ERROR);
     }
-    if (_pad_D_003238D0.h14 & 4) {
-        if (MsGetSaveChrSummon(o->owner) == 0) {
-            if (TOBtlSetNextAction(o->owner, 0x3002) == 1) {
-                SndPlayClick(1);
+    if (toPad.trigger & OP_PAD_L1) {
+        if (MsGetSaveChrSummon(window->owner) == 0) {
+            if (TOBtlSetNextAction(window->owner, BTL_COMMAND_SWITCH) == 1) {
+                SndPlayClick(BTL_SE_CURSOR);
                 return;
             }
-            SndPlayClick(3);
+            SndPlayClick(BTL_SE_ERROR);
             return;
         }
-        SndPlayClick(3);
+        SndPlayClick(BTL_SE_ERROR);
         return;
     }
-    if (_pad_D_003238D0.h14 & 0x8000) {
-        if (o->selectionIndex > 0) {
-            o->selectedItems[o->selectionIndex] = 0xFF;
-            o->selectedRows[o->selectionIndex] = 0xFF;
-            o->selectionIndex--;
-            o->cursor = o->selectedRows[o->selectionIndex];
-            o->h1E = o->selectedItems[o->selectionIndex];
+    if (toPad.trigger & OP_PAD_LEFT) {
+        if (window->selectionIndex > 0) {
+            btlStepBackSelection(window);
             MsSetUseItem(0);
-            SndPlayClick(4);
+            SndPlayClick(BTL_SE_CANCEL);
             return;
         }
         if (g_BtlActionDepth > 0) {
             TOBtlSetPrevAction();
-            ((u8 *)o)[1]++;
-            SndPlayClick(1);
+            window->state++;
+            SndPlayClick(BTL_SE_CURSOR);
         }
         return;
     }
-    prev = o->cursor;
-    if (_pad_D_003238D0.h16 & 0x1000) {
-        o->cursor -= o->cols;
+    previousCursor = window->cursor;
+    if (toPad.repeat & OP_PAD_UP) {
+        window->cursor -= window->cols;
     }
-    if (_pad_D_003238D0.h16 & 0x4000) {
-        o->cursor += o->cols;
+    if (toPad.repeat & OP_PAD_DOWN) {
+        window->cursor += window->cols;
     }
-    if (o->cursor < 0) {
-        o->cursor += o->cols;
+    btlWrapCursorRows(window);
+    btlStoreSelection(window);
+    if (window->cursor < window->top) {
+        window->top -= window->cols;
     }
-    if (o->cursor >= o->h44) {
-        if (o->cursor / o->cols > (o->h44 - 1) / o->cols) {
-            o->cursor -= o->cols;
-        } else {
-            o->cursor = o->h44 - 1;
-        }
+    if (window->cursor >= window->top + window->rows * window->cols) {
+        window->top += window->cols;
     }
-    o->selectedItems[o->selectionIndex] = o->items[o->cursor];
-    o->selectedRows[o->selectionIndex] = o->cursor;
-    if (o->cursor < o->top) {
-        o->top -= o->cols;
-    }
-    if (o->cursor >= o->top + o->rows * o->cols) {
-        o->top += o->cols;
-    }
-    if (o->h44 > o->rows * o->cols) {
-        int maxTop = ((o->h44 + o->cols - 1) / o->cols - o->rows) * o->cols;
-        o->top = (o->top > maxTop) ? maxTop : ((o->top < 0) ? 0 : o->top);
-    } else {
-        o->top = 0;
-    }
-    if (o->cursor != prev) {
-        o->h1E = o->items[o->cursor];
-        o->selectedRows[o->selectionIndex] = o->cursor;
-        o->selectedItems[o->selectionIndex] = o->items[o->cursor];
-        SndPlayClick(1);
+    btlClampTop(window);
+    if (window->cursor != previousCursor) {
+        window->selectedItem = window->items[window->cursor];
+        window->selectedRows[window->selectionIndex] = window->cursor;
+        window->selectedItems[window->selectionIndex] = window->items[window->cursor];
+        SndPlayClick(BTL_SE_CURSOR);
     }
 }
 
@@ -727,20 +678,20 @@ int func_00211C30(void)
 
 int TOOpenBtlWinSub(BattleMenuWindow *window)
 {
-    TOSeqStartScene(2, g_TOBtlWinSeqBsub);
-    TOSeqStartScene(2, g_TOBtlWinSeqBsublay);
+    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBsub);
+    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBsublay);
     return 1;
 }
 
-int TOWaitBtlWinStd(BattleMenuWindow *work)
+int TOWaitBtlWinStd(BattleMenuWindow *window)
 {
-    _TOBtlGetStdPad(work);
+    _TOBtlGetStdPad(window);
     return 0;
 }
 
 int TOCloseBtlWinSub(BattleMenuWindow *window)
 {
-    TOSeqStopExecScene(2);
+    TOSeqStopExecScene(SEQ_BANK_BATTLE);
     return 1;
 }
 
@@ -749,28 +700,28 @@ int func_00211CB0(void)
     return 0;
 }
 
-int TODrawWaitBtlWinSub(BattleMenuWindow *o)
+int TODrawWaitBtlWinSub(BattleMenuWindow *window)
 {
     int i;
     int x;
     int y;
 
-    TOBtlDrawCommandWindow(o);
-    for (i = 0; i < o->selectionIndex; i++) {
-        if (o->selectedRows[i] >= o->top && o->selectedRows[i] < o->top + o->rows * o->cols) {
-            if ((D_00307F2C & 1) && o->selectedRows[i] >= o->top && o->selectedRows[i] <= o->top + o->rows * o->cols) {
-                x = o->area[0];
-                x += (o->selectedRows[i] % o->cols) * (o->colWidth + 0x10);
-                y = o->area[1] + ((o->selectedRows[i] - o->top) / o->cols) * 0x14;
-                TOBtlAddCursorQueue(0, x, y);
+    TOBtlDrawCommandWindow(window);
+    for (i = 0; i < window->selectionIndex; i++) {
+        if (window->selectedRows[i] >= window->top && window->selectedRows[i] < window->top + window->rows * window->cols) {
+            if ((g_SgFrameCount & 1) && window->selectedRows[i] >= window->top && window->selectedRows[i] <= window->top + window->rows * window->cols) {
+                x = window->area[0];
+                x += (window->selectedRows[i] % window->cols) * (window->colWidth + BTL_COLUMN_GAP);
+                y = btlRowY(window, window->selectedRows[i]);
+                TOBtlAddCursorQueue(MENU_CURSOR_ARROW, x, y);
             }
         }
     }
-    if (o->cursor >= o->top && o->cursor < o->top + o->rows * o->cols) {
-        x = o->area[0];
-        x += (o->cursor % o->cols) * (o->colWidth + 0x10);
-        y = o->area[1] + ((o->cursor - o->top) / o->cols) * 0x14;
-        TOBtlAddCursorQueue(0, x, y);
+    if (window->cursor >= window->top && window->cursor < window->top + window->rows * window->cols) {
+        x = window->area[0];
+        x += (window->cursor % window->cols) * (window->colWidth + BTL_COLUMN_GAP);
+        y = btlRowY(window, window->cursor);
+        TOBtlAddCursorQueue(MENU_CURSOR_ARROW, x, y);
         return 0;
     }
     NO_RESULT;
@@ -781,118 +732,95 @@ int func_00211E78(void)
     return 0;
 }
 
-int TOBtlDrawCommandWindow(BattleMenuWindow *o)
+/* Every row is made of fields, TOBtlSetWindowLayout chooses them. */
+int TOBtlDrawCommandWindow(BattleMenuWindow *window)
 {
-    s16 pages;
     int start;
-    u8 *text2;
-    int res;
+    u8 *name;
+    int usage;
     int end;
     int i;
-    int color;
-    int n;
+    int color; /* set by BTL_FIELD_NAME: every layout has it in front of the item count and the MP cost */
 
-    n = o->count - 1;
-    pages = (n + o->cols) / o->cols;
-    TODrawBoxXYWHC2(o->frame[0], o->frame[1], o->frame[2] - o->frame[0], o->frame[3] - o->frame[1], g_TOBtlWinFrameColor0, g_TOBtlWinFrameColor1);
-    TOMkpScrollBar(o->frame[2] - 10, o->area[1], 4, o->area[3] - o->area[1], pages, o->rows, o->top / o->cols);
-    TOMakePktScissor(o->area[0], o->area[1], o->area[2], o->area[3]);
-    o->draw(o);
-    if (o->top > o->count) {
-        start = o->count;
-    } else {
-        start = o->top;
-        if (start < 0) {
-            start = 0;
-        }
-    }
-    {
-        int tmp = o->rows * o->cols + start;
-        if (tmp > o->count) {
-            end = o->count;
-        } else {
-            end = tmp;
-            if (end < 0) {
-                end = 0;
-            }
-        }
-    }
+    btlDrawWindowFrame(window);
+    start = btlClampRow(window->top, window->count);
+    end = btlClampRow(window->rows * window->cols + start, window->count);
     for (i = start; i < end; i++) {
-        ExcelTextBase text;
-        BattleActionData *com;
+        ExcelTextBase base;
+        BattleActionData *command;
         int x;
         int y;
         int j;
 
-        if (o->items[i] == 0xFF) {
+        if (window->items[i] == BTL_ITEM_NONE) {
             continue;
         }
-        res = TOCheckBtlCommandUse(o->owner, o->items[i]);
-        if (res == -4) {
+        usage = TOCheckBtlCommandUse(window->owner, window->items[i]);
+        if (usage == BTL_NEXT_HIDDEN) {
             continue;
         }
-        com = MsGetComData(o->items[i], &text.bytes);
-        text2 = text.bytes + com->name.parts[0].offset;
-        x = o->area[0];
-        x += (i % o->cols) * (o->colWidth + 16);
-        y = o->area[1] + ((i - o->top) / o->cols) * 20;
-        for (j = 0; j < o->nfields; j++) {
-            u16 f = o->fields[j];
-            int digits = f & 0xFF;
-            int val;
-            SaveEquipment *w;
+        command = MsGetComData(window->items[i], &base.bytes);
+        name = base.bytes + command->name.parts[0].offset;
+        x = window->area[0];
+        x += (i % window->cols) * (window->colWidth + BTL_COLUMN_GAP);
+        y = btlRowY(window, i);
+        for (j = 0; j < window->nfields; j++) {
+            u16 field = window->fields[j];
+            int digits = field & 0xFF;
+            int value;
+            SaveEquipment *weapon;
 
-            switch (f >> 8) {
-            case 1:
-                TOMkpMenuIcon(x, y, com->icon);
-                x += 20;
+            switch (field >> 8) {
+            case BTL_FIELD_ICON:
+                TOMkpMenuIcon(x, y, command->icon);
+                x += BTL_ICON_W;
                 break;
-            case 2:
-                x += 5;
-                val = MsGetSaveItemNum(o->items[i]);
-                if (val > 0 || o->showZero == 1) {
-                    TOMkpMesValueType(digits, val, x, y, color);
+            case BTL_FIELD_ITEM_COUNT:
+                x += BTL_NUMBER_GAP;
+                value = MsGetSaveItemNum(window->items[i]);
+                if (value > 0 || window->showZero == 1) {
+                    TOMkpMesValueType(digits, value, x, y, color);
                 }
-                x += digits * 12;
+                x += digits * BTL_DIGIT_W;
                 break;
-            case 4:
-                x += 5;
-                val = MsGetCommandMP(o->owner, com);
-                if (val > 0 || o->showZero == 1) {
-                    TOMkpMesValueType(digits, val, x, y, color);
+            case BTL_FIELD_MP_COST:
+                x += BTL_NUMBER_GAP;
+                value = MsGetCommandMP(window->owner, command);
+                if (value > 0 || window->showZero == 1) {
+                    TOMkpMesValueType(digits, value, x, y, color);
                 }
-                x += digits * 12;
+                x += digits * BTL_DIGIT_W;
                 break;
-            case 5:
-                val = MsGetRamChrHP(o->items[i]);
-                if (val > 0 || o->showZero == 1) {
-                    TOMkpMesValueType(digits, val, x, y, color);
+            case BTL_FIELD_HP:
+                value = MsGetRamChrHP(window->items[i]);
+                if (value > 0 || window->showZero == 1) {
+                    TOMkpMesValueType(digits, value, x, y, color);
                 }
-                x += digits * 12;
+                x += digits * BTL_DIGIT_W;
                 break;
-            case 6:
-                val = MsGetRamChrMP(o->items[i]);
-                if (val > 0 || o->showZero == 1) {
-                    TOMkpMesValueType(digits, val, x, y, color);
+            case BTL_FIELD_MP:
+                value = MsGetRamChrMP(window->items[i]);
+                if (value > 0 || window->showZero == 1) {
+                    TOMkpMesValueType(digits, value, x, y, color);
                 }
-                x += digits * 12;
+                x += digits * BTL_DIGIT_W;
                 break;
-            case 7:
-                w = MsGetSaveWeapon(o->items[i], &text.bytes);
-                TOMkpMenuIcon(x, y, w->owner * 2 + w->kind + 1);
-                if (w->owner == w->equippedBy) {
-                    TOMkpMenuIcon(x, y, 0x31);
+            case BTL_FIELD_EQUIPMENT_ICON:
+                weapon = MsGetSaveWeapon(window->items[i], &base.bytes);
+                TOMkpMenuIcon(x, y, weapon->owner * 2 + weapon->kind + 1);
+                if (weapon->owner == weapon->equippedBy) {
+                    TOMkpMenuIcon(x, y, 0x31); /* equipped */
                 }
-                x += 20;
+                x += BTL_ICON_W;
                 break;
-            case 16:
-                if (res < 0) {
-                    color = 1;
+            case BTL_FIELD_NAME:
+                if (usage < 0) {
+                    color = ROW_COLOR_NOT_USABLE;
                 } else {
-                    color = 0;
+                    color = ROW_COLOR_NORMAL;
                 }
-                TOMkpBaseMesFont(text2, x, y, color);
-                x += o->nameWidth;
+                TOMkpBaseMesFont(name, x, y, color);
+                x += window->nameWidth;
                 break;
             }
         }
@@ -900,29 +828,29 @@ int TOBtlDrawCommandWindow(BattleMenuWindow *o)
     return 0;
 }
 
-void TOBtlDrawSummonPrim(int p, int x, int y)
+void TOBtlDrawSummonPrim(int chr, int x, int y)
 {
     TOMkpBtlWindowFrame(x, y, g_TOBtlSummonPrimW, g_TOBtlSummonPrimH);
-    TOMkpEasyMesFontLCenter(TOBtlGetChrName(p), x + g_TOBtlSummonPrimW / 2, y + g_TOBtlSummonPrimNameOfsY);
-    TOBtlDrawParamPlate(p, x + g_TOBtlSummonPrimPlateOfsX, y + g_TOBtlSummonPrimPlateOfsY);
+    TOMkpEasyMesFontLCenter(TOBtlGetChrName(chr), x + g_TOBtlSummonPrimW / 2, y + g_TOBtlSummonPrimNameOfsY);
+    TOBtlDrawParamPlate(chr, x + g_TOBtlSummonPrimPlateOfsX, y + g_TOBtlSummonPrimPlateOfsY);
 }
 
 int TOOpenBtlWinSummon(BattleMenuWindow *window)
 {
-    TOSeqStartScene(2, g_TOBtlWinSeqBsub);
-    TOSeqStartScene(2, g_TOBtlWinSeqBsublay);
+    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBsub);
+    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBsublay);
     return 1;
 }
 
-int TOWaitBtlWinSummon(BattleMenuWindow *work)
+int TOWaitBtlWinSummon(BattleMenuWindow *window)
 {
-    _TOBtlGetStdPad(work);
+    _TOBtlGetStdPad(window);
     return 1;
 }
 
 int TOCloseBtlWinSummon(BattleMenuWindow *window)
 {
-    TOSeqStopExecScene(2);
+    TOSeqStopExecScene(SEQ_BANK_BATTLE);
     return 1;
 }
 
@@ -934,25 +862,25 @@ int func_002123B0(void)
 extern s16 g_TOBtlSummonListX; /* parameter plate x */
 extern s16 g_TOBtlSummonListRowPitch; /* parameter plate row pitch */
 
-s32 TODrawWaitBtlWinSummon(BattleMenuWindow *o)
+s32 TODrawWaitBtlWinSummon(BattleMenuWindow *window)
 {
-    s16 id;
+    s16 summon;
 
-    TOBtlDrawCommandWindow(o);
-    TODrawScissorXYWH(0, 0, 0x1FF, 0x19F);
-    id = o->items[o->cursor];
-    if (id == 0x30FF) {
-        TOBtlDrawSummonPrim(0xF, g_TOBtlSummonListX, 0xB4);
-        TOBtlDrawSummonPrim(0x10, g_TOBtlSummonListX, g_TOBtlSummonListRowPitch + 0xB4);
-        TOBtlDrawSummonPrim(0x11, g_TOBtlSummonListX, g_TOBtlSummonListRowPitch * 2 + 0xB4);
+    TOBtlDrawCommandWindow(window);
+    TODrawScissorXYWH(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
+    summon = window->items[window->cursor];
+    if (summon == BTL_COMMAND_MAGUS_SISTERS) {
+        TOBtlDrawSummonPrim(SUMMON_ID_CINDY, g_TOBtlSummonListX, 0xB4);
+        TOBtlDrawSummonPrim(SUMMON_ID_SANDY, g_TOBtlSummonListX, g_TOBtlSummonListRowPitch + 0xB4);
+        TOBtlDrawSummonPrim(SUMMON_ID_MINDY, g_TOBtlSummonListX, g_TOBtlSummonListRowPitch * 2 + 0xB4);
     } else {
-        TOBtlDrawSummonPrim(id, g_TOBtlSummonListX, g_TOBtlSummonListRowPitch * 2 + 0xB4);
+        TOBtlDrawSummonPrim(summon, g_TOBtlSummonListX, g_TOBtlSummonListRowPitch * 2 + 0xB4);
     }
     {
-        s32 x = o->area[0] + (o->cursor % o->cols) * (o->colWidth + 0x10);
-        s32 y = o->area[1] + ((o->cursor - o->top) / o->cols) * 0x14;
+        s32 x = window->area[0] + (window->cursor % window->cols) * (window->colWidth + BTL_COLUMN_GAP);
+        s32 y = btlRowY(window, window->cursor);
 
-        TOBtlAddCursorQueue(0, x, y);
+        TOBtlAddCursorQueue(MENU_CURSOR_ARROW, x, y);
     }
     return 0;
 }
@@ -964,20 +892,20 @@ int func_002124F0(void)
 
 int TOOpenBtlWinWeapon(BattleMenuWindow *window)
 {
-    TOSeqStartScene(2, g_TOBtlWinSeqBsub);
-    TOSeqStartScene(2, g_TOBtlWinSeqBsublay);
+    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBsub);
+    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBsublay);
     return 1;
 }
 
-int TOWaitBtlWinWeapon(BattleMenuWindow *work)
+int TOWaitBtlWinWeapon(BattleMenuWindow *window)
 {
-    _TOBtlGetStdPad(work);
+    _TOBtlGetStdPad(window);
     return 1;
 }
 
 int TOCloseBtlWinWeapon(BattleMenuWindow *window)
 {
-    TOSeqStopExecScene(2);
+    TOSeqStopExecScene(SEQ_BANK_BATTLE);
     return 1;
 }
 
@@ -988,20 +916,20 @@ int func_00212570(void)
 
 void TOBtlDrawWeaponAbilityWindow(int id, int x, int y);
 
-s32 TODrawWaitBtlWinWeapon(BattleMenuWindow *o)
+s32 TODrawWaitBtlWinWeapon(BattleMenuWindow *window)
 {
-    s16 id;
+    s16 weapon;
 
-    TOBtlDrawCommandWindow(o);
+    TOBtlDrawCommandWindow(window);
     {
-        s32 x = o->area[0] + (o->cursor % o->cols) * (o->colWidth + 0x10);
-        s32 y = o->area[1] + ((o->cursor - o->top) / o->cols) * 0x14;
+        s32 x = window->area[0] + (window->cursor % window->cols) * (window->colWidth + BTL_COLUMN_GAP);
+        s32 y = btlRowY(window, window->cursor);
 
-        TOBtlAddCursorQueue(0, x, y);
+        TOBtlAddCursorQueue(MENU_CURSOR_ARROW, x, y);
     }
-    id = o->items[o->cursor];
-    if (id != 0xFF) {
-        TOBtlDrawWeaponAbilityWindow(id, o->frame[2] + 0x14, 0x16D);
+    weapon = window->items[window->cursor];
+    if (weapon != BTL_ITEM_NONE) {
+        TOBtlDrawWeaponAbilityWindow(weapon, window->frame[2] + 0x14, 0x16D);
     }
     return 0;
 }
@@ -1013,20 +941,20 @@ int func_00212638(void)
 
 int TOOpenBtlWinPrepare(BattleMenuWindow *window)
 {
-    TOSeqStartScene(2, g_TOBtlWinSeqBsub);
-    TOSeqStartScene(2, g_TOBtlWinSeqBsublay);
+    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBsub);
+    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBsublay);
     return 1;
 }
 
-int TOWaitBtlWinPrepare(BattleMenuWindow *work)
+int TOWaitBtlWinPrepare(BattleMenuWindow *window)
 {
-    _TOGetPadStatusPrepare(work);
+    _TOGetPadStatusPrepare(window);
     return 1;
 }
 
 int TOCloseBtlWinPrepare(BattleMenuWindow *window)
 {
-    TOSeqStopExecScene(2);
+    TOSeqStopExecScene(SEQ_BANK_BATTLE);
     return 1;
 }
 
@@ -1035,28 +963,28 @@ int func_002126B8(void)
     return 0;
 }
 
-int TODrawWaitBtlWinPrepare(BattleMenuWindow *o)
+int TODrawWaitBtlWinPrepare(BattleMenuWindow *window)
 {
     int i;
     int x;
     int y;
 
-    TOBtlDrawCommandWindow(o);
-    for (i = 0; i < o->selectionIndex; i++) {
-        if (o->selectedRows[i] >= o->top && o->selectedRows[i] < o->top + o->rows * o->cols) {
-            if ((D_00307F2C & 1) && o->selectedRows[i] >= o->top && o->selectedRows[i] <= o->top + o->rows * o->cols) {
-                x = o->area[0] - 10;
-                x += (o->selectedRows[i] % o->cols) * (o->colWidth + 0x10);
-                y = o->area[1] + ((o->selectedRows[i] - o->top) / o->cols) * 0x14;
-                TOBtlAddCursorQueue(0, x, y);
+    TOBtlDrawCommandWindow(window);
+    for (i = 0; i < window->selectionIndex; i++) {
+        if (window->selectedRows[i] >= window->top && window->selectedRows[i] < window->top + window->rows * window->cols) {
+            if ((g_SgFrameCount & 1) && window->selectedRows[i] >= window->top && window->selectedRows[i] <= window->top + window->rows * window->cols) {
+                x = window->area[0] - 10;
+                x += (window->selectedRows[i] % window->cols) * (window->colWidth + BTL_COLUMN_GAP);
+                y = btlRowY(window, window->selectedRows[i]);
+                TOBtlAddCursorQueue(MENU_CURSOR_ARROW, x, y);
             }
         }
     }
-    if (o->cursor >= o->top && o->cursor < o->top + o->rows * o->cols) {
-        x = o->area[0];
-        x += (o->cursor % o->cols) * (o->colWidth + 0x10);
-        y = o->area[1] + ((o->cursor - o->top) / o->cols) * 0x14;
-        TOBtlAddCursorQueue(0, x, y);
+    if (window->cursor >= window->top && window->cursor < window->top + window->rows * window->cols) {
+        x = window->area[0];
+        x += (window->cursor % window->cols) * (window->colWidth + BTL_COLUMN_GAP);
+        y = btlRowY(window, window->cursor);
+        TOBtlAddCursorQueue(MENU_CURSOR_ARROW, x, y);
         return 0;
     }
     NO_RESULT;
@@ -1067,32 +995,33 @@ int func_00212880(void)
     return 0;
 }
 
-void TOInitGilInput(int n)
+/* A negative limit: only the party's own gil limits the amount. */
+void TOInitGilInput(int limit)
 {
     char buf[0x10];
-    s32 max;
+    s32 gil;
 
-    func_002EF0D0(&g_TOBtlGilInputBox, 0, 0x1C);
-    max = MsGetGIL();
-    g_TOBtlGilInputBox.w8 = max;
-    if (n < 0 || max < n) {
-        g_TOBtlGilInputBox.wC = max;
+    memset(&g_TOBtlGilInputBox, 0, sizeof(g_TOBtlGilInputBox));
+    gil = MsGetGIL();
+    g_TOBtlGilInputBox.ownedGil = gil;
+    if (limit < 0 || gil < limit) {
+        g_TOBtlGilInputBox.maxGil = gil;
     } else {
-        g_TOBtlGilInputBox.wC = n;
+        g_TOBtlGilInputBox.maxGil = limit;
     }
-    g_TOBtlGilInputBox.w14 = g_TOBtlGilInputBox.w8;
-    g_TOBtlGilInputBox.w10 = 0;
+    g_TOBtlGilInputBox.remainingGil = g_TOBtlGilInputBox.ownedGil;
+    g_TOBtlGilInputBox.inputGil = 0;
     g_TOBtlGilInputBox.h6 = 0;
-    g_TOBtlGilInputBox.h4 = 0;
-    func_002F0008(buf, g_TOBtlGilInputFmt, g_TOBtlGilInputBox.wC);
-    g_TOBtlGilInputBox.h2 = func_002F0840(buf) - 1;
+    g_TOBtlGilInputBox.digit = 0;
+    sprintf(buf, g_TOBtlGilInputFmt, g_TOBtlGilInputBox.maxGil);
+    g_TOBtlGilInputBox.lastDigit = strlen(buf) - 1;
     g_TOBtlGilInputAmount = 0;
 }
 
 int TOOpenBtlWinInputGil(BattleMenuWindow *window)
 {
-    TOSeqStartScene(2, g_TOBtlWinSeqBsub);
-    TOSeqStartScene(2, g_TOBtlWinSeqBsublay);
+    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBsub);
+    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBsublay);
     return 1;
 }
 
@@ -1102,60 +1031,59 @@ typedef struct {
 
 extern Pow10Tbl g_TOBtlGilInputPow10Tbl;
 
-int TOWaitBtlWinInputGil(BattleMenuWindow *work)
+int TOWaitBtlWinInputGil(BattleMenuWindow *window)
 {
-    BattleMenuWindow *o = work;
     Pow10Tbl pow10 = g_TOBtlGilInputPow10Tbl;
     u16 pad = g_TOMenuPadRepeat;
 
-    if (pad & 0x8000) {
-        g_TOBtlGilInputBox.h4++;
-        SndPlayClick(1);
+    if (pad & OP_PAD_LEFT) {
+        g_TOBtlGilInputBox.digit++;
+        SndPlayClick(BTL_SE_CURSOR);
     }
-    if (pad & 0x2000) {
-        g_TOBtlGilInputBox.h4--;
-        SndPlayClick(1);
+    if (pad & OP_PAD_RIGHT) {
+        g_TOBtlGilInputBox.digit--;
+        SndPlayClick(BTL_SE_CURSOR);
     }
-    if (g_TOBtlGilInputBox.h4 < 0) {
-        g_TOBtlGilInputBox.h4 = g_TOBtlGilInputBox.h2;
+    if (g_TOBtlGilInputBox.digit < 0) {
+        g_TOBtlGilInputBox.digit = g_TOBtlGilInputBox.lastDigit;
     }
-    if (g_TOBtlGilInputBox.h4 > g_TOBtlGilInputBox.h2) {
-        g_TOBtlGilInputBox.h4 = 0;
+    if (g_TOBtlGilInputBox.digit > g_TOBtlGilInputBox.lastDigit) {
+        g_TOBtlGilInputBox.digit = 0;
     }
-    if (pad & 0x1000) {
-        if (g_TOBtlGilInputBox.w10 < g_TOBtlGilInputBox.wC) {
-            SndPlayClick(1);
+    if (pad & OP_PAD_UP) {
+        if (g_TOBtlGilInputBox.inputGil < g_TOBtlGilInputBox.maxGil) {
+            SndPlayClick(BTL_SE_CURSOR);
         }
-        g_TOBtlGilInputBox.w10 += pow10.v[g_TOBtlGilInputBox.h4];
+        g_TOBtlGilInputBox.inputGil += pow10.v[g_TOBtlGilInputBox.digit];
     }
-    if (pad & 0x4000) {
-        if (g_TOBtlGilInputBox.w10 > 0) {
-            SndPlayClick(1);
+    if (pad & OP_PAD_DOWN) {
+        if (g_TOBtlGilInputBox.inputGil > 0) {
+            SndPlayClick(BTL_SE_CURSOR);
         }
-        g_TOBtlGilInputBox.w10 -= pow10.v[g_TOBtlGilInputBox.h4];
+        g_TOBtlGilInputBox.inputGil -= pow10.v[g_TOBtlGilInputBox.digit];
     }
-    if (g_TOBtlGilInputBox.w10 > g_TOBtlGilInputBox.wC) {
-        g_TOBtlGilInputBox.w10 = g_TOBtlGilInputBox.wC;
+    if (g_TOBtlGilInputBox.inputGil > g_TOBtlGilInputBox.maxGil) {
+        g_TOBtlGilInputBox.inputGil = g_TOBtlGilInputBox.maxGil;
     }
-    if (g_TOBtlGilInputBox.w10 < 0) {
-        g_TOBtlGilInputBox.w10 = 0;
+    if (g_TOBtlGilInputBox.inputGil < 0) {
+        g_TOBtlGilInputBox.inputGil = 0;
     }
-    g_TOBtlGilInputBox.w14 = g_TOBtlGilInputBox.w8 - g_TOBtlGilInputBox.w10;
-    if (pad & 0x20) {
-        if (TOBtlSetNextAction(o->owner, o->items[0]) == 1) {
-            g_TOBtlGilInputAmount = g_TOBtlGilInputBox.w10;
-            SndPlayClick(1);
+    g_TOBtlGilInputBox.remainingGil = g_TOBtlGilInputBox.ownedGil - g_TOBtlGilInputBox.inputGil;
+    if (pad & OP_PAD_CIRCLE) {
+        if (TOBtlSetNextAction(window->owner, window->items[0]) == 1) {
+            g_TOBtlGilInputAmount = g_TOBtlGilInputBox.inputGil;
+            SndPlayClick(BTL_SE_CURSOR);
         } else {
-            SndPlayClick(3);
+            SndPlayClick(BTL_SE_ERROR);
         }
         NO_RESULT;
     }
-    if (pad & 0x40) {
+    if (pad & OP_PAD_CROSS) {
         if (g_BtlActionDepth > 0) {
             g_TOBtlGilInputAmount = 0;
             TOBtlSetPrevAction();
-            ((u8 *)o)[1]++;
-            SndPlayClick(4);
+            window->state++;
+            SndPlayClick(BTL_SE_CANCEL);
         }
         NO_RESULT;
     }
@@ -1164,7 +1092,7 @@ int TOWaitBtlWinInputGil(BattleMenuWindow *work)
 
 int TOCloseBtlWinInputGil(BattleMenuWindow *window)
 {
-    TOSeqStopExecScene(2);
+    TOSeqStopExecScene(SEQ_BANK_BATTLE);
     return 1;
 }
 
@@ -1173,66 +1101,67 @@ int func_00212BF0(void)
     return 0;
 }
 
-int TODrawWaitBtlWinInputGil(BattleMenuWindow *o)
+/* The amount, and below it what the party has left */
+enum { GIL_DIGITS = 9, GIL_AMOUNT_Y = 4, GIL_LEFT_Y = 0x22 };
+#define GIL_CURSOR_COLOR 0x80008080
+
+int TODrawWaitBtlWinInputGil(BattleMenuWindow *window)
 {
     int x;
-    int y0;
     int y;
-    s16 w;
-    s16 h;
-    int maxW;
+    s16 textW;
+    s16 textH;
+    int labelW;
     int totalW;
     int totalH;
 
-    maxW = 0;
+    labelW = 0;
 
-    o->label[0] = MsGetRomBtlText(0x3014, 0);
-    _TOGetMessageWH(0, o->label[0], &w, &h, 0, 0);
-    if (w > maxW) {
-        maxW = w;
+    window->label[0] = MsGetRomBtlText(0x3014, 0);
+    _TOGetMessageWH(0, window->label[0], &textW, &textH, 0, 0);
+    if (textW > labelW) {
+        labelW = textW;
     }
-    o->label[1] = MsGetRomBtlText(0x3015, 0);
-    _TOGetMessageWH(0, o->label[1], &w, &h, 0, 0);
-    if (w > maxW) {
-        maxW = w;
+    window->label[1] = MsGetRomBtlText(0x3015, 0);
+    _TOGetMessageWH(0, window->label[1], &textW, &textH, 0, 0);
+    if (textW > labelW) {
+        labelW = textW;
     }
-    if (TOGetFFXLang() == 0 && MsGetSaveConfigEnglish() == 0) {
-        totalW = maxW + 0x6C;
-        totalH = o->rows * 20;
+    if (TOGetFFXLang() == TO_LANG_JP && MsGetSaveConfigEnglish() == 0) {
+        totalW = labelW + GIL_DIGITS * FONT_L_DIGIT_W_JAPANESE;
+        totalH = window->rows * BTL_ROW_H;
     } else {
-        totalW = maxW + 0x51;
-        totalH = o->rows * 20;
+        totalW = labelW + GIL_DIGITS * FONT_L_DIGIT_W;
+        totalH = window->rows * BTL_ROW_H;
     }
-    o->top = 0;
-    o->h3C = 0;
-    o->h44 = o->count;
-    o->frame[0] = 0;
-    o->frame[1] = o->posY;
-    o->frame[2] = o->posX + totalW + 32;
-    o->frame[3] = o->posY + totalH + 2;
-    if (o->frame[2] < g_TOBtlWindowMinWidth) {
-        o->frame[2] = g_TOBtlWindowMinWidth;
+    window->top = 0;
+    window->scrollY = 0;
+    window->itemCount = window->count;
+    window->frame[0] = 0;
+    window->frame[1] = window->posY;
+    window->frame[2] = window->posX + totalW + 32;
+    window->frame[3] = window->posY + totalH + 2;
+    if (window->frame[2] < g_TOBtlWindowMinWidth) {
+        window->frame[2] = g_TOBtlWindowMinWidth;
     }
-    o->area[0] = o->posX + 16;
-    o->area[1] = o->posY + 1;
-    o->area[2] = o->area[0] + totalW;
-    o->area[3] = o->area[1] + totalH;
-    TODrawBoxXYWHC2(o->frame[0], o->frame[1], o->frame[2] - o->frame[0], o->frame[3] - o->frame[1], g_TOBtlWinFrameColor0, g_TOBtlWinFrameColor1);
-    TOMakePktScissor(o->area[0] - 20, o->area[1], o->area[2], o->area[3]);
-    x = o->area[2];
-    y0 = o->area[1];
-    y = y0 + 4;
-    TOMkpBaseMesFontPlain(o->label[0], o->area[0] - 20, y);
-    if (TOGetFFXLang() == 0 && MsGetSaveConfigEnglish() == 0) {
-        int off = g_TOBtlGilInputBox.h4 * 12 + 12;
-        TODrawBoxXYWHC2(x - off, y, 12, 20, 0x80008080, 0x80008080);
+    window->area[0] = window->posX + 16;
+    window->area[1] = window->posY + 1;
+    window->area[2] = window->area[0] + totalW;
+    window->area[3] = window->area[1] + totalH;
+    TODrawBoxXYWHC2(window->frame[0], window->frame[1], window->frame[2] - window->frame[0], window->frame[3] - window->frame[1], g_TOBtlWinFrameColor0, g_TOBtlWinFrameColor1);
+    TOMakePktScissor(window->area[0] - 20, window->area[1], window->area[2], window->area[3]);
+    x = window->area[2];
+    y = window->area[1];
+    TOMkpBaseMesFontPlain(window->label[0], window->area[0] - 20, y + GIL_AMOUNT_Y);
+    if (TOGetFFXLang() == TO_LANG_JP && MsGetSaveConfigEnglish() == 0) {
+        int cursorOfs = g_TOBtlGilInputBox.digit * FONT_L_DIGIT_W_JAPANESE + FONT_L_DIGIT_W_JAPANESE;
+        TODrawBoxXYWHC2(x - cursorOfs, y + GIL_AMOUNT_Y, FONT_L_DIGIT_W_JAPANESE, BTL_ROW_H, GIL_CURSOR_COLOR, GIL_CURSOR_COLOR);
     } else {
-        int off = g_TOBtlGilInputBox.h4 * 9 + 9;
-        TODrawBoxXYWHC2(x - off, y, 9, 20, 0x80008080, 0x80008080);
+        int cursorOfs = g_TOBtlGilInputBox.digit * FONT_L_DIGIT_W + FONT_L_DIGIT_W;
+        TODrawBoxXYWHC2(x - cursorOfs, y + GIL_AMOUNT_Y, FONT_L_DIGIT_W, BTL_ROW_H, GIL_CURSOR_COLOR, GIL_CURSOR_COLOR);
     }
-    TOMkpValueFontLClutRightType(9, g_TOBtlGilInputBox.w10, x, y, 0);
-    y = y0 + 0x22;
-    TOMkpBaseMesFontPlain(o->label[1], o->area[0] - 20, y);
-    TOMkpValueFontLClutRightType(9, g_TOBtlGilInputBox.w14, x, y, 0);
+    TOMkpValueFontLClutRightType(GIL_DIGITS, g_TOBtlGilInputBox.inputGil, x, y + GIL_AMOUNT_Y, 0);
+    TOMkpBaseMesFontPlain(window->label[1], window->area[0] - 20, y + GIL_LEFT_Y);
+    TOMkpValueFontLClutRightType(GIL_DIGITS, g_TOBtlGilInputBox.remainingGil, x, y + GIL_LEFT_Y, 0);
     return 0;
 }

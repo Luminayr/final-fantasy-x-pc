@@ -38,7 +38,7 @@ typedef struct {
     EePtr obj;
 } EgoFadeArg;
 
-extern void func_01B08500(void *);
+extern void ego_bg_val_detach(void *);
 
 extern void yiSetFogColor(int *);
 
@@ -48,7 +48,7 @@ void EgoBgVal_restore(EgoFadeArg *arg)
     float one[4] __attribute__((aligned(16)));
     int amb[4] __attribute__((aligned(16)));
 
-    func_01B08500(EE_GET(ModelLight *, arg->obj));
+    ego_bg_val_detach(EE_GET(ModelLight *, arg->obj));
     (vu0m_fill(one, 1.0f), vu0m_store_ftoi(amb, EE_GET(ModelLight *, arg->obj)->originalAmbient, 0));
     yiSetBackColor(EE_GET(ModelLight *, arg->obj)->originalColor);
     yiSetColorScale(one);

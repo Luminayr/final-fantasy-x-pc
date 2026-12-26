@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -61,6 +61,54 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoChr {
+    EePtr klass;
+    u8 pad04[0x1C];
+    P5Vec pos20;
+    P5Vec pos30;
+    float scale[3];
+    u8 pad4C[4];
+    EePtr org;
+    int id;
+    s32 chr;
+    int i5C;
+    u32 motion;
+    int i64;
+    u32 gravity;
+    int i6C;
+    int i70;
+    float f74;
+    float f78;
+    float f7C;
+    float f80;
+    float f84;
+    float f88;
+    float f8C;
+    float f90;
+    u16 flags;
+    u16 h96;
+    u16 h98;
+    u8 pad9A[6];
+} EgoChr;
+
 typedef struct EgoNode {
     EePtr klass;
     EePtr next;
@@ -109,13 +157,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -164,354 +209,361 @@ typedef struct EgoPartArg {
     int idx;
 } EgoPartArg;
 
-typedef struct Chr Chr;
-
-typedef struct P5Vec {
-    float x, y, z, w;
-} P5Vec;
-
-typedef struct P5Org P5Org;
-
-typedef struct P5Msg {
-    EePtr org;
-    u8 b4;
-    u8 b5;
-} P5Msg;
-
-struct P5Org {
-    EePtr klass;
-    u8 pad04[0x9C];
-    u8 mtxA0[0x30];
-    P5Vec posD0;
-};
-
-typedef struct EgoChr {
-    EePtr klass;
-    u8 pad04[0x1C];
-    P5Vec pos20;
-    P5Vec pos30;
-    float scale[3];
-    u8 pad4C[4];
-    EePtr org;
-    int id;
-    EePtr chr;
-    int i5C;
-    u32 motion;
-    int i64;
-    u32 gravity;
-    int i6C;
-    int i70;
-    float f74;
-    float f78;
-    float f7C;
-    float f80;
-    float f84;
-    float f88;
-    float f8C;
-    float f90;
-    u16 flags;
-    u16 h96;
-    u16 h98;
-} EgoChr;
-
-typedef struct {
-    EgoChr character;
-    u8 pad9C[4];
-} EgoChrSlot;
-
-typedef struct {
+typedef struct EgoSe {
     EgoNode node;
-    u8 pad1C[4];
-    EgoChrSlot slots[8];
-    int count;
-    EePtr ids;
-    EePtr context;
-    int sourceId;
-    u8 flags;
-} EgoTgts;
+    EePtr frame;
+    EePtr pos;
+    EePtr se;
+    int w28;
+    int flags;
+    int delay;
+    int vol;
+} EgoSe;
+
+extern void EgoListItm_unlink(void *);
+
+static __inline__ void ego_task_unlink(EgoTask *task)
+{
+    EePtr arg = EE_PUT(task);
+    EgoListItm_unlink(&arg);
+}
+
+extern void EgoVec_init(void *);
+
+extern void EgoStdMat_init(void *);
+
+static __inline__ void ego_vec_init(EgoVec *vec, EgoNode *parent)
+{
+    struct { EePtr vec; EePtr parent; } args;
+    args.vec = EE_PUT(vec);
+    args.parent = EE_PUT(parent);
+    EgoVec_init(&args);
+}
+
+static __inline__ void ego_std_mat_init(EgoStdMat *mat, EgoNode *parent, EgoStdMat *parentMat, EgoVec *position, EgoIVec *rotation, EgoVec *scale)
+{
+    EgoStdMatInit args;
+    args.obj = EE_PUT(mat);
+    args.ringParent = EE_PUT(parent);
+    args.parent = EE_PUT(parentMat);
+    args.n0 = EE_PUT(position);
+    args.n1 = EE_PUT(rotation);
+    args.n2 = EE_PUT(scale);
+    EgoStdMat_init(&args);
+}
+
+extern void EgoNdPart_init(void *);
+
+static __inline__ void ego_part_init(EgoNdPart *part, EgoNode *parent, EgoStdMat *transform, EgoPartRes *res, struct HeapMgr *heap, int index)
+{
+    EgoPartArg args;
+    args.obj = EE_PUT(part);
+    args.parent = EE_PUT(parent);
+    args.transform = EE_PUT(transform);
+    args.res = EE_PUT(res);
+    args.heap = EE_PUT(heap);
+    args.idx = index;
+    EgoNdPart_init(&args);
+}
+
+struct Oef2Hdr;
+
+extern void EgoSe_init(void *);
+
+extern void EgoSe_start_thunk(void *);
+
+static __inline__ void ego_se_init(EgoSe *se, EgoNode *parent, EgoStdMat *frame, EgoVec *position, struct Oef2Hdr *res, int index)
+{
+    struct { EePtr se; EePtr parent; EePtr frame; EePtr position; EePtr res; int index; } args;
+    args.se = EE_PUT(se);
+    args.parent = EE_PUT(parent);
+    args.frame = EE_PUT(frame);
+    args.position = EE_PUT(position);
+    args.res = EE_PUT(res);
+    args.index = index;
+    EgoSe_init(&args);
+}
+
+static __inline__ void ego_se_start(EgoSe *se, int delay)
+{
+    struct { EePtr se; int delay; } args;
+    args.se = EE_PUT(se);
+    args.delay = delay;
+    EgoSe_start_thunk(&args);
+}
+
+extern void EgoChr_get_optpos17_thunk(void *);
+
+extern void EgoChr_get_optpos17_grounded_thunk(void *);
+
+typedef struct EgoChrQuery {
+    EePtr chr;
+    EePtr out;
+} EgoChrQuery;
+
+static __inline__ void ego_chr_get_optpos17(EgoChr *chr, EgoFloat4 *out)
+{
+    EgoChrQuery args;
+    args.chr = EE_PUT(chr);
+    args.out = EE_PUT(out);
+    EgoChr_get_optpos17_thunk(&args);
+}
+
+static __inline__ void ego_chr_get_optpos17_grounded(EgoChr *chr, EgoFloat4 *out, int ground)
+{
+    struct { EePtr chr; EePtr out; int ground; } args;
+    args.chr = EE_PUT(chr);
+    args.out = EE_PUT(out);
+    args.ground = ground;
+    EgoChr_get_optpos17_grounded_thunk(&args);
+}
 
 typedef struct {
-    EePtr group;
-    EePtr parent;
-    int sourceId;
-    EePtr context;
-    u8 flags;
-} EgoTgtsInit;
+    u8 pad00[0x20];
+    float currentColor[4];
+    float color[4];
+    float colorDelta[4];
+    float currentAmbient[4];
+    float factors[4];
+    float ambientDelta[4];
+    float originalAmbient[4];
+    int originalColor[4];
+    float rate;
+    float progress;
+    float endThreshold;
+    float darkThreshold;
+    u32 flags;
+} ModelLight;
 
-typedef struct {
-    EgoVec scl[8];
-    EgoVec pos[8];
-} EgoGroupNodes;
+struct Oef2Hdr;
 
-typedef struct EgoGroupEffect {
-    EgoTask task;
-    u32 state;
-    float elapsed;
-    float elapsed20;
-    int index;
-    int frame;
-} EgoGroupEffect;
-
-typedef struct {
-    EePtr task;
-    EePtr effect;
-} EgoGroupCallback;
-
-typedef struct {
-    u8 pad00[0x38];
-} EgoMotionSlot;
-
-typedef struct {
-    EePtr obj;
-    EePtr parent;
-    EePtr transform;
-    EePtr data;
-    EePtr resource;
-    int mode;
-} EgoGroupMotion;
-
-typedef struct {
-    EePtr obj;
-    int mode;
-    float step;
-    float value;
-} EgoGroupFade;
-
-typedef struct {
-    u8 pad00[0x30];
-    float f30;
-    float f34;
-    float f38;
-    u8 pad3C[0x24];
-    float f60;
-    float f64;
-    float f68;
-    float f6C;
-} EgoFadeObj;
-
-struct Chr;
-
-extern int MsSetDamage(int, int, int);
-
-extern EePtr D_01B005A0;
-
-extern int D_01B005A4;
-
-extern int D_01B005A8;
-
-extern u8 D_01B006D0[];
-
-extern EgoIVec D_01B00730;
-
-extern EgoStdMat D_01B00760;
-
-extern EgoNode D_01B00988;
-
-extern EgoNode D_01B009A8;
-
-extern EgoTgts D_01B009D0;
-
-extern EgoGroupNodes D_01B00F10;
-
-extern EgoStdMat D_01B01210[8];
-
-extern EgoNdPart D_01B01C90[8];
-
-extern EgoMotionSlot D_01B02490[8];
-
-extern EgoFadeObj D_01B02650;
-
-extern struct HeapMgr D_01B0DC90;
-
-extern EePtr D_01B0DCBC;
-
-extern int ego_chr_is_flying(int);
-
-extern void EgoTgts_init(EgoTgtsInit *);
-
-extern void func_01B048E0(void *);
-
-extern void func_01B04918(void *);
-
-extern void func_01B07958(void *);
+extern void EgoBgVal_init(void *);
 
 extern void EgoBgVal_start_fade(void *);
 
 extern void EgoBgVal_start_fade_with_threshold(void *);
 
-extern void func_01B08610(void *);
-
-extern void func_01B09798(EgoStdMatInit *);
-
-extern void func_01B0B050(void *);
-
-extern void func_01B0B088(EgoGroupMotion *);
-
-extern void func_01B0B8F8(EgoPartArg *);
-
-extern void EgoListItm_unlink(void *);
-
-void panacea_scene_task(EgoGroupCallback *arg)
+static __inline__ void ego_bg_val_init(ModelLight *light, EgoNode *parent)
 {
-    EE_ARGUMENT(arg);
-    union {
-        EePtr p[6];
-        EgoTgtsInit grp;
-        EgoGroupFade fade;
-        EgoStdMatInit link;
-        EgoPartArg part;
-        EgoGroupMotion mot;
-    } msg;
-    EgoGroupEffect *eff = EE_GET(EgoGroupEffect *, arg->effect);
-    EgoFadeObj *fade = &D_01B02650;
+    struct {
+        EePtr light;
+        EePtr parent;
+    } args;
+    args.light = EE_PUT(light);
+    args.parent = EE_PUT(parent);
+    EgoBgVal_init(&args);
+}
 
-    eff->elapsed += 1.0f / 30.0f;
-    eff->elapsed20 += 1.0f / 30.0f;
-    eff->frame++;
+static __inline__ void ego_bg_val_start_fade(ModelLight *light, int mode, float rate)
+{
+    struct {
+        EePtr light;
+        int mode;
+        float rate;
+    } args;
+    args.light = EE_PUT(light);
+    args.mode = mode;
+    args.rate = rate;
+    EgoBgVal_start_fade(&args);
+}
 
-    switch (eff->state) {
-    case 0:
-        msg.grp.group = EE_PUT(&D_01B009D0);
-        msg.grp.parent = EE_PUT(&D_01B00988);
-        msg.grp.sourceId = D_01B005A4;
-        msg.grp.context = 0;
-        msg.grp.flags = 0;
-        EgoTgts_init(&msg.grp);
+static __inline__ void ego_bg_val_start_fade_with_threshold(ModelLight *light, int mode, float rate, float endThreshold)
+{
+    struct {
+        EePtr light;
+        int mode;
+        float rate;
+        float endThreshold;
+    } args;
+    args.light = EE_PUT(light);
+    args.mode = mode;
+    args.rate = rate;
+    args.endThreshold = endThreshold;
+    EgoBgVal_start_fade_with_threshold(&args);
+}
 
-        msg.p[0] = EE_PUT(fade);
-        msg.p[1] = EE_PUT(&D_01B009A8);
-        func_01B07958(&msg);
-        fade->f6C = 0.5f;
-        fade->f68 = 0.5f;
-        fade->f64 = 0.5f;
-        fade->f60 = 0.5f;
-        fade->f38 = 0.5f;
-        fade->f34 = 0.5f;
-        fade->f30 = 0.5f;
-        msg.fade.obj = EE_PUT(fade);
-        msg.fade.mode = 0;
-        msg.fade.step = 0.1f;
-        EgoBgVal_start_fade(&msg);
+typedef struct EgoTgts {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoChr chrs[8];
+    int count;
+    u8 pad524[0x1C];
+} EgoTgts;
 
-        eff->state = 10;
+extern void EgoTgts_init(void *);
 
-    case 10:
-        eff->frame = 100;
-        eff->state++;
-        eff->index = 0;
+static __inline__ void ego_tgts_init(EgoTgts *targets, EgoNode *parent, int sourceId, int context, u8 flags)
+{
+    struct { EePtr targets; EePtr parent; int sourceId, context; u8 flags; } m;
+    m.targets = EE_PUT(targets);
+    m.parent = EE_PUT(parent);
+    m.sourceId = sourceId;
+    m.context = context;
+    m.flags = flags;
+    EgoTgts_init(&m);
+}
 
-    case 11:
-        if (eff->frame > 25) {
-            int i = eff->index;
-            EgoTgts *grp = &D_01B009D0;
-            EgoVec *pos = &D_01B00F10.pos[i];
-            EgoVec *scl = &D_01B00F10.scl[i];
-            EgoStdMat *xf = &D_01B01210[i];
-            EgoNdPart *ppp = &D_01B01C90[i];
+struct Oef2Hdr;
 
-            msg.p[0] = EE_PUT(pos);
-            msg.p[1] = EE_PUT(&D_01B00988);
-            func_01B08610(&msg);
+struct PtrHolder8;
 
-            msg.p[0] = EE_PUT(scl);
-            msg.p[1] = EE_PUT(&D_01B00988);
-            func_01B08610(&msg);
-            scl->v.x = 1.0f;
-            scl->v.y = 1.0f;
-            scl->v.z = 1.0f;
-            scl->v.w = 1.0f;
+extern int MsSetDamage(int, int, int);
 
-            msg.link.obj = EE_PUT(xf);
-            msg.link.ringParent = EE_PUT(&D_01B00988);
-            msg.link.parent = EE_PUT(&D_01B00760);
-            msg.link.n0 = EE_PUT(pos);
-            msg.link.n1 = EE_PUT(&D_01B00730);
-            msg.link.n2 = EE_PUT(scl);
-            func_01B09798(&msg.link);
-            xf->order = 1;
+enum TargetBurstStep {
+    TARGET_BURST_SETUP = 0,
+    TARGET_BURST_FIRST_TARGET = 10,
+    TARGET_BURST_START_PART = 11,
 
-            if (ego_chr_is_flying((&((EgoTgts *)((u8 *)(grp) + (eff->index) * sizeof(EgoChrSlot)))->slots[0])->character.id)) {
-                msg.p[0] = EE_PUT((&((EgoTgts *)((u8 *)(grp) + (eff->index) * sizeof(EgoChrSlot)))->slots[0]));
-                msg.p[1] = EE_PUT(&pos->v);
-                func_01B048E0(&msg);
-                pos->v.w = 1.0f;
+    TARGET_BURST_DAMAGE = 12,
+    TARGET_BURST_BRIGHTEN = 13,
 
-                msg.part.obj = EE_PUT(ppp);
-                msg.part.parent = EE_PUT(&D_01B009A8);
-                msg.part.transform = EE_PUT(xf);
-                msg.part.res = D_01B0DCBC;
-                msg.part.heap = EE_PUT(&D_01B0DC90);
-                msg.part.idx = 1;
-                func_01B0B8F8(&msg.part);
+    TARGET_BURST_END = 10000
+};
+
+typedef struct {
+    EgoTask task;
+    u32 state;
+    float elapsed;
+    float elapsed20;
+    int target;
+    int frame;
+} TargetBurstScene;
+
+typedef struct {
+    EgoVec scale[8];
+    EgoVec position[8];
+} TargetBurstNodes;
+
+extern EePtr g_effect_oef2;
+
+extern int g_effect_id;
+
+extern int g_caster_id;
+
+extern EgoVec g_root_pos;
+
+extern EgoIVec g_root_rot;
+
+extern EgoStdMat g_root_mat;
+
+extern EgoNode g_scene_root;
+
+extern EgoNode g_effect_root;
+
+extern EgoTgts g_target_group;
+
+extern TargetBurstNodes g_target_part_vecs;
+
+extern EgoStdMat g_target_part_mats[8];
+
+extern EgoNdPart g_target_parts[8];
+
+extern EgoSe g_target_ses[8];
+
+extern ModelLight g_bg_light;
+
+extern struct HeapMgr g_particle_heap_mgr;
+
+extern EePtr g_particle_cfg;
+
+extern int ego_chr_is_flying(int);
+
+void panacea_scene_task(EgoTaskCall *call)
+{
+    EE_ARGUMENT(call);
+    TargetBurstScene *scene = EE_GET(void *, call->context);
+    ModelLight *light = &g_bg_light;
+
+    scene->elapsed += 1.0f / 30.0f;
+    scene->elapsed20 += 1.0f / 30.0f;
+    scene->frame++;
+
+    switch (scene->state) {
+    case TARGET_BURST_SETUP:
+        ego_tgts_init(&g_target_group, &g_scene_root, g_effect_id, 0, 0);
+        ego_bg_val_init(light, &g_effect_root);
+        light->factors[3] = 0.5f;
+        light->factors[2] = 0.5f;
+        light->factors[1] = 0.5f;
+        light->factors[0] = 0.5f;
+        light->color[2] = 0.5f;
+        light->color[1] = 0.5f;
+        light->color[0] = 0.5f;
+        ego_bg_val_start_fade(light, 0, 0.1f);
+        scene->state = TARGET_BURST_FIRST_TARGET;
+
+    case TARGET_BURST_FIRST_TARGET:
+        scene->frame = 100;
+        scene->state++;
+        scene->target = 0;
+
+    case TARGET_BURST_START_PART:
+        if (scene->frame > 25) {
+            int i = scene->target;
+            EgoTgts *targets = &g_target_group;
+            EgoVec *position = &g_target_part_vecs.position[i];
+            EgoVec *scale = &g_target_part_vecs.scale[i];
+            EgoStdMat *transform = &g_target_part_mats[i];
+            EgoNdPart *part = &g_target_parts[i];
+
+            ego_vec_init(position, &g_scene_root);
+
+            ego_vec_init(scale, &g_scene_root);
+            scale->v.x = 1.0f;
+            scale->v.y = 1.0f;
+            scale->v.z = 1.0f;
+            scale->v.w = 1.0f;
+            ego_std_mat_init(transform, &g_scene_root, &g_root_mat, position, &g_root_rot, scale);
+            transform->order = 1;
+
+            if (ego_chr_is_flying(targets->chrs[scene->target].id)) {
+                ego_chr_get_optpos17(&targets->chrs[scene->target], &position->v);
+                position->v.w = 1.0f;
+                ego_part_init(part, &g_effect_root, transform, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 1);
             } else {
-                msg.p[0] = EE_PUT((&((EgoTgts *)((u8 *)(grp) + (eff->index) * sizeof(EgoChrSlot)))->slots[0]));
-                msg.p[1] = EE_PUT(&pos->v);
-                msg.p[2] = EE_PUT(EE_GET(void *, 1));
-                func_01B04918(&msg);
-                pos->v.y -= 0.2f;
-                pos->v.w = 1.0f;
-
-                msg.part.obj = EE_PUT(ppp);
-                msg.part.parent = EE_PUT(&D_01B009A8);
-                msg.part.transform = EE_PUT(xf);
-                msg.part.res = D_01B0DCBC;
-                msg.part.heap = EE_PUT(&D_01B0DC90);
-                msg.part.idx = 0;
-                func_01B0B8F8(&msg.part);
+                ego_chr_get_optpos17_grounded(&targets->chrs[scene->target], &position->v, 1);
+                position->v.y -= 0.2f;
+                position->v.w = 1.0f;
+                ego_part_init(part, &g_effect_root, transform, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 0);
             }
 
-            msg.mot.obj = EE_PUT(&D_01B02490[eff->index]);
-            msg.mot.parent = EE_PUT(&D_01B00988);
-            msg.mot.transform = EE_PUT(xf);
-            msg.mot.data = EE_PUT(D_01B006D0);
-            msg.mot.resource = D_01B005A0;
-            msg.mot.mode = 0;
-            func_01B0B088(&msg.mot);
+            ego_se_init(&g_target_ses[scene->target], &g_scene_root, transform, &g_root_pos, EE_GET(struct Oef2Hdr *, g_effect_oef2), 0);
+            ego_se_start(&g_target_ses[scene->target], 0);
 
-            msg.p[0] = EE_PUT(&D_01B02490[eff->index]);
-            msg.p[1] = 0;
-            func_01B0B050(&msg);
-
-            eff->state++;
-            eff->frame = 0;
+            scene->state++;
+            scene->frame = 0;
         }
         break;
-    case 12:
-        if (eff->frame > 20) {
-            EgoTgts *grp = &D_01B009D0;
-            MsSetDamage(D_01B005A8, (&((EgoTgts *)((u8 *)(grp) + (eff->index) * sizeof(EgoChrSlot)))->slots[0])->character.id, 0);
-            eff->index++;
-            if (eff->index >= grp->count) {
-                eff->state++;
+    case TARGET_BURST_DAMAGE:
+        if (scene->frame > 20) {
+            EgoTgts *targets = &g_target_group;
+
+            MsSetDamage(g_caster_id, targets->chrs[scene->target].id, 0);
+            scene->target++;
+            if (scene->target >= targets->count) {
+                scene->state++;
             } else {
-                eff->state--;
+                scene->state--;
             }
         }
         break;
-    case 13:
-        if (eff->frame > 80) {
-            fade->f6C = 1.0f;
-            fade->f68 = 1.0f;
-            fade->f64 = 1.0f;
-            fade->f60 = 1.0f;
-            fade->f38 = 1.0f;
-            fade->f34 = 1.0f;
-            fade->f30 = 1.0f;
-            msg.fade.obj = EE_PUT(fade);
-            msg.fade.mode = 0;
-            msg.fade.step = 0.025f;
-            msg.fade.value = 1.0f;
-            EgoBgVal_start_fade_with_threshold(&msg);
-            eff->state = 10000;
+    case TARGET_BURST_BRIGHTEN:
+
+        if (scene->frame > 80) {
+            light->factors[3] = 1.0f;
+            light->factors[2] = 1.0f;
+            light->factors[1] = 1.0f;
+            light->factors[0] = 1.0f;
+            light->color[2] = 1.0f;
+            light->color[1] = 1.0f;
+            light->color[0] = 1.0f;
+            ego_bg_val_start_fade_with_threshold(light, 0, 0.025f, 1.0f);
+            scene->state = TARGET_BURST_END;
         }
         break;
-    case 10000:
-        {
-            EePtr end_msg[1];
-            end_msg[0] = arg->task;
-            EgoListItm_unlink(end_msg);
-        }
+    case TARGET_BURST_END:
+        ego_task_unlink(EE_GET(struct EgoTask *, call->task));
         break;
     }
-    eff->frame++;
+    scene->frame++;
 }

@@ -1,18 +1,9 @@
-#include "p8_types.h"
+#include "scene.h"
+#include "p8_api.h"
 
-typedef struct {
-    u8 pad00[0x6274];
-    void *p6274;
-    u8 pad6278[0x30];
-    int w62A8;
-} Ovl09209State_01b034a0;
-
-extern Ovl09209State_01b034a0 *D_01B0BD58;
+extern DiamondDustScene *g_scene_work;
 
 extern void diamond_dust_draw_shiva_mdc(void);
-extern P8Task *effect_task_alloc(void *);
-extern void effect_task_free(void *);
-extern void effect_task_enqueue(P8Task *);
 
 void diamond_dust_shiva_mdc_task(P8Task *task)
 {
@@ -21,19 +12,19 @@ void diamond_dust_shiva_mdc_task(P8Task *task)
 
 void diamond_dust_shiva_mdc_start(void)
 {
-    Ovl09209State_01b034a0 *s = D_01B0BD58;
+    DiamondDustScene *s = g_scene_work;
 
-    s->w62A8 = 20;
-    s->p6274 = effect_task_alloc(diamond_dust_shiva_mdc_task);
-    effect_task_enqueue(s->p6274);
+    s->shivaMdcFadeFramesLeft = 20;
+    s->shivaMdcTask = effect_task_alloc(diamond_dust_shiva_mdc_task);
+    effect_task_enqueue(s->shivaMdcTask);
 }
 
 void diamond_dust_shiva_mdc_stop(void)
 {
-    Ovl09209State_01b034a0 *s = D_01B0BD58;
+    DiamondDustScene *s = g_scene_work;
 
-    if (s->p6274 != 0) {
-        effect_task_free(s->p6274);
-        s->p6274 = 0;
+    if (s->shivaMdcTask != 0) {
+        effect_task_free(s->shivaMdcTask);
+        s->shivaMdcTask = 0;
     }
 }

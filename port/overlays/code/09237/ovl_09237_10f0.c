@@ -5,9 +5,11 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
-void rcefMainInit(struct RcefMainCtx *, int, u8 *, uptr, int, u8 *, int, int *, struct HeapMgr *);
+struct PppPropOps;
+
+void rcefMainInit(struct RcefMainCtx *, int, u8 *, uptr, int, u8 *, int, struct PppPropOps **, struct HeapMgr *);
 
 RcefObj *rcefMainCreateTask(RcefMainCtx *, W3TaskFn);
 
@@ -27,21 +29,25 @@ void rcefTaskWaitParEndSeq(W3Task *);
 
 void rcefTaskWaitMotionSeq(W3Task *);
 
-extern int D_01B00478[];
+enum {
+    RCEF_TASK_ACTIVE = 1,
+    RCEF_TASK_CONTINUE = 2,
+    RCEF_TASK_END = 4
+};
 
-extern u8 D_01B00480[0x38];
+void rcef_seq_task_finish(W3Task *);
 
-extern u8 D_01B01440[];
+extern int g_particle_prop_ops_tbl[];
+
+extern u8 g_particle_heap_mgr[0x38];
+
+extern u8 g_effect_oef2_packet[];
 
 extern s32 g_RcefMainCaster;
 
 void rcefMainKickPar(RcefMainCtx *, RcefObj *, int, int);
 
-void MsEffectEndMotion(int, int);
-
 void bad_breath_seq_init_stream2_wait_cue(W3Task *);
-
-void rcef_seq_task_finish(W3Task *);
 
 void rcef_seq_end_caster_motion0_finish(W3Task *);
 
@@ -50,13 +56,13 @@ void bad_breath_target_hit_par_task(W3Task *t)
     EE_ARGUMENT(t);
     RcefObj *o = (RcefObj *)t;
 
-    rcefObjAttachChrOpt(o, D_00313CB0.targets[t->frame[t->sp].count], 6);
+    rcefObjAttachChrOpt(o, g_RcefMainCtx.targets[t->frame[t->sp].count], 6);
     rcefObjSetMode(o, 0x10);
     o->scale[3] = 0;
     o->scale[0] = 0.15f;
     o->scale[1] = 0.15f;
     o->scale[2] = 0.15f;
-    rcefMainKickPar(&D_00313CB0, o, 0, 0);
+    rcefMainKickPar(&g_RcefMainCtx, o, 0, 0);
     rcefTaskSetSeq(t, rcef_seq_task_finish);
     rcefTaskCallSeq(t, rcefTaskWaitParEndSeq);
 }
@@ -76,12 +82,12 @@ void rcef_seq_end_caster_motion0_finish(W3Task *t)
 {
     EE_ARGUMENT(t);
     MsEffectEndMotion(g_RcefMainCaster, 0);
-    t->flags |= 4;
+    t->flags |= RCEF_TASK_END;
 }
 
 int rcef_ovl_init(int eff_id)
 {
-    rcefMainInit(&D_00313CB0, eff_id, D_01B01440, EE_WIDE(0x01E80000), 0x00080000, (u8 *)ffxFixedAddress(0x01D80000), 1, D_01B00478, (struct HeapMgr *)D_01B00480);
-    rcefMainCreateTask(&D_00313CB0, bad_breath_seq_init_stream2_wait_cue);
+    rcefMainInit(&g_RcefMainCtx, eff_id, g_effect_oef2_packet, EE_WIDE(0x01E80000), 0x00080000, (u8 *)ffxFixedAddress(0x01D80000), 1, g_particle_prop_ops_tbl, (struct HeapMgr *)g_particle_heap_mgr);
+    rcefMainCreateTask(&g_RcefMainCtx, bad_breath_seq_init_stream2_wait_cue);
     return 0;
 }

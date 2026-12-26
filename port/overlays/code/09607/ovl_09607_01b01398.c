@@ -4,6 +4,7 @@
 #include "ffx/script_slot.h"
 #include "ffx/mdc_model.h"
 #include "ffx/model_draw_types.h"
+#include "ffx/oef2.h"
 
 typedef union EffectScriptWord EffectScriptWord;
 
@@ -12,22 +13,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -65,6 +53,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -79,18 +80,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -140,14 +129,6 @@ typedef struct P8List {
     int count;
 } P8List;
 
-typedef union P8Vec {
-    u_long128 q;
-    float f[4];
-    struct {
-        float x, y, z, w;
-    } v;
-} P8Vec;
-
 typedef struct HeapCfg P8PppCfg;
 
 typedef struct P8PppMgr {
@@ -160,58 +141,19 @@ typedef struct P8PppMgr {
     P8List list;
 } P8PppMgr;
 
-typedef struct P8PObj P8PObj;
-
-typedef void (*P8PObjFn)(P8PObj *);
-
-struct P8PObj {
-    u8 pad00[0x1E];
-    u16 enabled;
-    u8 pad20[0x20];
-    P8Vec position;
-    int rotation[4];
-    P8Vec scale;
-    s16 channels[4];
-    u8 pad78[8];
-    union {
-        P8Vec mtx[4];
-        float matrix[4][4];
-    } basis;
-    P8Vec rot;
-    P8Vec trans;
-    P8Vec offset;
-    P8Vec color;
-    EePtr on_frame;
-    EePtr on_tick;
-    EePtr slotCallbacks;
-    EePtr partCallbacks;
-    EePtr attachment;
-    int delay;
-    int frame;
-    int trigger;
-    union {
-        int chr;
-        int countdown;
-    } param;
-    u16 flags;
-    u8 mode;
-};
-
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -263,7 +205,7 @@ typedef struct {
     ParticleModel startModel;
     u8 pad130[0x390];
     ParticleModel groundModel;
-    ParticleModel sourceModel;
+    ParticleModel groundHighModel;
     ParticleModel burstModel;
     u8 pad850[0x130];
     ParticleModel model;
@@ -271,7 +213,7 @@ typedef struct {
     ParticleModel targetModels[24];
     ParticleModel pair[2];
     u8 transform[0x30];
-    float sourceCopy[4];
+    float transformPosition[4];
     float facing[4];
     float source[4];
     float start[4];
@@ -302,7 +244,23 @@ typedef struct {
     int finished;
 } ParticleScene9607;
 
-extern u8 D_01BABFD0[];
+struct ShapeAnimation;
+
+struct EffectScript;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void particle_mgr_init(void *, void *, void *, int);
+
+void *animated_particle_pool_init(void *, int);
+
+void effect_set_map_color_mod(int);
+
+void effect_script_start(void *, const void *);
+
+extern u8 g_sound_oef2_data[];
 
 typedef struct {
     u8 heap[0x40000];
@@ -313,55 +271,43 @@ typedef struct {
     ParticleScene9607 scene;
 } ParticleSceneArena;
 
-extern ParticleSceneArena D_01BC7140;
+extern ParticleSceneArena g_work_mem;
 
 struct Oef2Hdr;
 
-extern struct Oef2Hdr D_01B100E0;
+extern struct Oef2Hdr g_effect_oef2_data;
 
-extern u8 D_01B00040[];
+extern u8 g_particle_prop_ops[];
 
-extern EffectScriptWord D_01B00810[];
+extern EffectScriptWord g_scene_script_code[];
 
-extern EffectScriptWord D_01B009B0[];
+extern EffectScriptWord g_camera_script_code[];
 
-extern P8PppMgr D_01B0A860[];
+extern P8PppMgr g_particle_mgr[];
 
-extern u32 D_01B0A8A0;
+extern EePtr g_particle_heap_buf;
 
-extern EePtr D_01B0A8A4;
+extern EePtr g_ppp_packet_buf;
 
-extern EffectScript D_01B0A8A8;
+extern EffectScript g_scene_script;
 
-extern EffectScript D_01B0A908;
+extern EffectScript g_camera_script;
 
-extern EePtr D_01B0A988;
+extern EePtr g_scene_work;
 
-extern EePtr D_01B0A98C;
+extern EePtr g_ground_slab_mesh;
 
-extern EePtr D_01B0A990;
+extern EePtr g_shape_packet_buf;
 
 void op_oef2_set2(void *);
 
-void *op_oef2_a_get(struct Oef2Hdr *, int, int);
+void *op_oef2_a_get(Oef2Hdr *, int, int);
 
-void particle_mgr_init(P8PppMgr *, void *, void *, int);
+void dark_hellfire_init_arena_layout(void);
 
-void func_01B012B8(void);
+void hellfire_camera_init(void);
 
-void func_01B01A90(void);
-
-void effect_set_map_color_mod(int);
-
-void effect_script_start(EffectScript *, EffectScriptWord *);
-
-P8Task *effect_task_alloc(void *);
-
-void effect_task_enqueue(P8Task *);
-
-void animated_particle_pool_init(void *, int);
-
-void func_01B011A0(P8Task *);
+void dark_hellfire_script_task(P8Task *);
 
 void model_particle_scene_particles_task(P8Task *);
 
@@ -371,22 +317,22 @@ int model_particle_scene_init(void)
     P8PppMgr *manager;
     P8Task *task;
 
-    op_oef2_set2(D_01BABFD0);
-    arena = &D_01BC7140;
-    D_01B0A8A0 = 0;
-    D_01B0A8A4 = EE_PUT(arena->work);
-    D_01B0A990 = EE_PUT(arena->scriptBuffer);
-    D_01B0A98C = EE_PUT((struct YiMesh1854D8 *)arena->meshBuffer);
-    D_01B0A988 = EE_PUT(&arena->scene);
-    manager = D_01B0A860;
-    manager->cfg = EE_PUT(op_oef2_a_get(&D_01B100E0, 8, 0));
-    particle_mgr_init(manager, D_01B00040, arena->heap, sizeof(arena->heap));
-    func_01B012B8();
-    func_01B01A90();
+    op_oef2_set2(g_sound_oef2_data);
+    arena = &g_work_mem;
+    g_particle_heap_buf = 0;
+    g_ppp_packet_buf = EE_PUT(arena->work);
+    g_shape_packet_buf = EE_PUT(arena->scriptBuffer);
+    g_ground_slab_mesh = EE_PUT((struct YiMesh1854D8 *)arena->meshBuffer);
+    g_scene_work = EE_PUT(&arena->scene);
+    manager = g_particle_mgr;
+    manager->cfg = EE_PUT(op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_PARTICLES, 0));
+    particle_mgr_init(manager, g_particle_prop_ops, arena->heap, sizeof(arena->heap));
+    dark_hellfire_init_arena_layout();
+    hellfire_camera_init();
     effect_set_map_color_mod(1);
-    effect_script_start(&D_01B0A8A8, D_01B00810);
-    effect_script_start(&D_01B0A908, D_01B009B0);
-    task = effect_task_alloc(func_01B011A0);
+    effect_script_start(&g_scene_script, g_scene_script_code);
+    effect_script_start(&g_camera_script, g_camera_script_code);
+    task = effect_task_alloc(dark_hellfire_script_task);
     task->group = 1;
     effect_task_enqueue(task);
     animated_particle_pool_init(arena->scratch, 0x200);

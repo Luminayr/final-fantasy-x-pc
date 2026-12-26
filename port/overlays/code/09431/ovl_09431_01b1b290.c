@@ -2,6 +2,7 @@
 #include "vu0.h"
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
+#include "ffx/shape_animation.h"
 
 void sceVu0CopyMatrix(void *, void *);
 
@@ -9,7 +10,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -118,13 +119,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -132,10 +130,30 @@ typedef struct EgoStdMat {
     u8 order;
 } EgoStdMat;
 
+typedef struct EgoNdPart {
+    EgoNode node;
+    EgoFloat4 scale;
+    EgoFloat4 startColor;
+    EgoFloat4 targetColor;
+    EePtr transform;
+    EePtr heap;
+    u8 pad58[0x08];
+    Slot80 particle;
+    EePtr partCallbacks;
+    s16 remaining;
+    s16 duration;
+    u32 flags;
+    int delay;
+    u8 padF0[4];
+    EePtr context;
+} EgoNdPart;
+
 void sceVu0CopyVector(void *, void *);
 
+struct ShapeAnimation;
+
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;
     int pad1C, frame;
     EePtr animation;
@@ -145,18 +163,94 @@ typedef struct {
     EgoVec position, scale;
     EgoIVec rotation;
     EgoStdMat transform;
-    u8 drawable[0xE8];
-    int flags;
+    EgoNdPart part;
 } PositionTrail;
 
-typedef struct {
-    EePtr handle;
-    EePtr trail;
-} PositionTrailTask;
-
-extern void total_annihilation_orb_trail_task(PositionTrailTask *);
+extern void total_annihilation_orb_trail_task(EgoTaskCall *);
 
 typedef void (*EgoVisitCallback)(EgoIter *);
+
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+extern void EgoListItm_unlink(void *);
+
+extern void EgoTask_free(void *);
+
+static __inline__ void ego_task_unlink(EgoTask *task)
+{
+    EePtr arg = EE_PUT(task);
+    EgoListItm_unlink(&arg);
+}
+
+static __inline__ void ego_task_free(EgoTask *task)
+{
+    EePtr arg = EE_PUT(task);
+    EgoTask_free(&arg);
+}
+
+extern void EgoVec_detach_thunk(void *);
+
+extern void EgoIVec_detach_thunk(void *);
+
+extern void EgoIVec_free_thunk(void *);
+
+extern void EgoVec_free(void *);
+
+extern void EgoStdMat_detach_thunk(void *);
+
+extern void EgoStdMat_free_thunk(void *);
+
+static __inline__ void ego_vec_detach(EgoVec *vec)
+{
+    EePtr arg = EE_PUT(vec);
+    EgoVec_detach_thunk(&arg);
+}
+
+static __inline__ void ego_vec_free(EgoVec *vec)
+{
+    EePtr arg = EE_PUT(vec);
+    EgoVec_free(&arg);
+}
+
+static __inline__ void ego_ivec_detach(EgoIVec *vec)
+{
+    EePtr arg = EE_PUT(vec);
+    EgoIVec_detach_thunk(&arg);
+}
+
+static __inline__ void ego_ivec_free(EgoIVec *vec)
+{
+    EePtr arg = EE_PUT(vec);
+    EgoIVec_free_thunk(&arg);
+}
+
+static __inline__ void ego_std_mat_detach(EgoStdMat *mat)
+{
+    EePtr arg = EE_PUT(mat);
+    EgoStdMat_detach_thunk(&arg);
+}
+
+static __inline__ void ego_std_mat_free(EgoStdMat *mat)
+{
+    EePtr arg = EE_PUT(mat);
+    EgoStdMat_free_thunk(&arg);
+}
 
 extern void sceVu0SubVector(void *, void *, void *);
 
@@ -166,6 +260,14 @@ extern void sceVu0CopyMatrix(void *, void *);
 
 extern void sceVu0UnitMatrix(void *);
 
+enum { ANNIHILATION_EFFECT_FINISHED = 0x2000 };
+
+enum AnnihilationTrailStep {
+    ANNIHILATION_TRAIL_START = 0,
+    ANNIHILATION_TRAIL_RUNS = 1,
+    ANNIHILATION_TRAIL_END = 0x1000
+};
+
 typedef float Vector[4];
 
 typedef struct {
@@ -173,61 +275,44 @@ typedef struct {
     u8 color[4];
     u32 textureOffset;
     s16 orderIndex;
-    u16 field0e;
+    u16 depthBias;
     EePtr matrix; EePtr packet;
     u8 field18, pad19[3];
     EePtr secondMatrix;
     u8 pad20[16];
-} Draw_09431;
+} TrailSpriteDraw;
 
-extern u8 D_01B00B04;
+extern u8 g_ego_visit_mark;
 
-extern Vector D_01B00980[4], D_01B00A30[4], D_01B00A70[4];
+extern float g_ego_camera_mtx[4][4];
 
-extern EePtr D_01B00048;
+extern float g_ego_screen_mtx[4][4];
+
+extern Vector g_root_world_mtx[4];
+
+extern EePtr g_ego_packet_ptr;
 
 extern void sceVu0SubVector(void *, void *, void *); extern void sceVu0DivVector(void *, void *, float);
 
 extern float KeVu0VecLen(void *);
 
-extern void *op_shape_draw(void *, Draw_09431 *);
+extern void *op_shape_draw(void *, TrailSpriteDraw *);
 
-extern void func_01B26338(void *); extern void func_01B26240(void *); extern void func_01B27968(void *); extern void func_01B278C0(void *); extern void func_01B28DB8(void *); extern void func_01B28D10(void *); extern void EgoListItm_unlink(void *); extern void func_01B2CCC8(void *);
+static __inline__ void copy_vector(float *dst, float *src)
+{
+    vu0m_copy(dst, src);
+}
 
-static __inline__ void call_func_01B26338(void *a)
-{ EePtr m[1]; m[0] = EE_PUT(a); func_01B26338(m); }
-
-static __inline__ void call_func_01B26240(void *a)
-{ EePtr m[1]; m[0] = EE_PUT(a); func_01B26240(m); }
-
-static __inline__ void call_func_01B27968(void *a)
-{ EePtr m[1]; m[0] = EE_PUT(a); func_01B27968(m); }
-
-static __inline__ void call_func_01B278C0(void *a)
-{ EePtr m[1]; m[0] = EE_PUT(a); func_01B278C0(m); }
-
-static __inline__ void call_func_01B28DB8(void *a)
-{ EePtr m[1]; m[0] = EE_PUT(a); func_01B28DB8(m); }
-
-static __inline__ void call_func_01B28D10(void *a)
-{ EePtr m[1]; m[0] = EE_PUT(a); func_01B28D10(m); }
-
-static __inline__ void call_EgoListItm_unlink(void *a)
-{ EePtr m[1]; m[0] = EE_PUT(a); EgoListItm_unlink(m); }
-
-static __inline__ void call_func_01B2CCC8(void *a)
-{ EePtr m[1]; m[0] = EE_PUT(a); func_01B2CCC8(m); }
-
-void total_annihilation_orb_trail_task(PositionTrailTask *task)
+void total_annihilation_orb_trail_task(EgoTaskCall *task)
 {
     EE_ARGUMENT(task);
     struct {
         u8 pad00[0x80];
         Vector basis[4], matrix[4], current, previous, difference, next, color, colorStep;
-        Draw_09431 draw;
+        TrailSpriteDraw draw;
         EgoIter visit;
     } work;
-    PositionTrail *trail = EE_GET(PositionTrail *, task->trail);
+    PositionTrail *trail = EE_GET(void *, task->context);
     Vector *history;
     int index, stop, copies;
     float scale, spacing, remaining, distance, length;
@@ -236,20 +321,20 @@ void total_annihilation_orb_trail_task(PositionTrailTask *task)
     EgoVisitCallback update;
 
     work.visit.cur = EE_PUT(&EE_GET(EgoStdMat *, trail->source)->node);
-    work.visit.mark = D_01B00B04;
+    work.visit.mark = g_ego_visit_mark;
     update = EE_GET(void (*)(struct EgoIter *), EE_GET(EgoClass *, EE_GET(EgoNode *, work.visit.cur)->klass)->methods[EGO_NODE_VISIT].visit);
     update(&work.visit);
     switch (trail->state) {
-    case 0:
+    case ANNIHILATION_TRAIL_START:
         trail->state++;
         trail->frame = 0;
-    case 1:
+    case ANNIHILATION_TRAIL_RUNS:
         index = trail->frame % 4;
         index = 3 - index;
         firstSample = index;
 
         sceVu0CopyVector(trail->history[index], &EE_GET(EgoStdMat *, trail->source)->mA0[3]);
-        trail->frame = (s32)((u32)trail->frame + 1u);
+        trail->frame++;
         if (trail->frame < 2)
             return;
         {
@@ -275,10 +360,10 @@ void total_annihilation_orb_trail_task(PositionTrailTask *task)
             work.draw.drawFlags = 0x80;
             work.draw.matrix = EE_PUT(work.matrix);
             work.draw.textureOffset = 0;
-            work.draw.field0e = work.draw.orderIndex = 0;
+            work.draw.depthBias = work.draw.orderIndex = 0;
             work.draw.secondMatrix = 0;
-            image = EE_GET(u8 *, trail->animation) + *(s16 *)(EE_GET(u8 *, trail->animation) + 0x10);
-            sceVu0CopyMatrix(work.basis, D_01B00980);
+            image = (u8 *)EE_GET(struct ShapeAnimation *, trail->animation) + EE_GET(struct ShapeAnimation *, trail->animation)->frames[0].offset;
+            sceVu0CopyMatrix(work.basis, g_root_world_mtx);
             work.basis[0][0] *= 0.2f;
             work.basis[1][1] *= 0.2f;
             work.basis[2][2] *= 0.2f;
@@ -297,11 +382,11 @@ void total_annihilation_orb_trail_task(PositionTrailTask *task)
                 VU0_KE_FTOI0_SB4(work.draw.color, work.color);
                 VU0_KE_SCALE_XYZ(work.matrix[0], work.basis[0], scale);
                 VU0_KE_SCALE_XYZ(work.matrix[1], work.basis[1], scale);
-                vu0m_apply(work.matrix[3], D_01B00A30, work.current);
-                vu0m_mul_matrix(work.matrix, D_01B00A70, work.matrix);
+                vu0m_apply(work.matrix[3], g_ego_camera_mtx, work.current);
+                vu0m_mul_matrix(work.matrix, g_ego_screen_mtx, work.matrix);
 
-                work.draw.packet = D_01B00048;
-                D_01B00048 = EE_PUT(op_shape_draw(image, &work.draw));
+                work.draw.packet = g_ego_packet_ptr;
+                g_ego_packet_ptr = EE_PUT(op_shape_draw(image, &work.draw));
                 if (--copies == 0)
                     return;
                 vu0m_sub(work.color, work.color, work.colorStep, 4);
@@ -325,9 +410,8 @@ void total_annihilation_orb_trail_task(PositionTrailTask *task)
                     }
                     if (index == stop)
                         return;
-                    vu0m_copy(work.previous, work.next);
-
-                    vu0m_copy(work.next, EE_GET(float *, (index * sizeof(Vector) + (u32)EE_PUT(history))));
+                    copy_vector(work.previous, work.next);
+                    copy_vector(work.next, history[index]);
                     vu0m_sub(work.difference, work.next, work.previous, 4);
                     remaining -= length;
                     length = vu0m_len3(work.difference);
@@ -335,20 +419,20 @@ void total_annihilation_orb_trail_task(PositionTrailTask *task)
                 }
             }
         }
-    case 0x1000:
-        copies = trail->flags & 4;
+    case ANNIHILATION_TRAIL_END:
+        copies = trail->part.flags & 4;
         if (copies) {
-            call_func_01B26338(&trail->position);
-            call_func_01B26240(&trail->position);
-            call_func_01B26338(&trail->scale);
-            call_func_01B26240(&trail->scale);
-            call_func_01B27968(&trail->rotation);
-            call_func_01B278C0(&trail->rotation);
-            call_func_01B28DB8(&trail->transform);
-            call_func_01B28D10(&trail->transform);
-            call_EgoListItm_unlink(EE_GET(void *, task->handle));
-            call_func_01B2CCC8(EE_GET(void *, task->handle));
-            trail->state = 0x2000;
+            ego_vec_detach(&trail->position);
+            ego_vec_free(&trail->position);
+            ego_vec_detach(&trail->scale);
+            ego_vec_free(&trail->scale);
+            ego_ivec_detach(&trail->rotation);
+            ego_ivec_free(&trail->rotation);
+            ego_std_mat_detach(&trail->transform);
+            ego_std_mat_free(&trail->transform);
+            ego_task_unlink(EE_GET(struct EgoTask *, task->task));
+            ego_task_free(EE_GET(struct EgoTask *, task->task));
+            trail->state = ANNIHILATION_EFFECT_FINISHED;
         }
         break;
     }

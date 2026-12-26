@@ -1,43 +1,35 @@
 #include "particle_runtime.h"
 #include "externs.h"
+#include "ovl_resident.h"
 
-extern HeapCfg *D_01B007D8;
-extern HeapMgr D_01B007E0;
-extern void *D_01B00920;
-extern s32 D_01B00928;
+extern HeapCfg *g_particle_cfg;
+extern HeapMgr g_particle_heap_mgr;
+extern struct Chr *g_target_chr;
+extern s32 g_stone_inflicted;
 
 struct Chr;
-extern void Ch_OptposGet(struct Chr *chr, int index, void *dst);
 struct PtrHolder8;
-extern int op_oef2_se_3d_on(struct PtrHolder8 *ent, const float *a, int b);
 
-static __inline__ void start_part(HeapMgr *env, Slot80 *p, HeapMgr **envslot)
+int blaster_hit_part_start(Slot80 *part)
 {
-    DISC_WORD(PppPdt) *parts = DISC_PTR(DISC_WORD(PppPdt), D_01B007D8->parts);
-    *envslot = env;
-    _pppStartPart(p, 0x1000, DISC_PTR(PppPdt, parts[0]), 1);
-}
+    float scale;
+    s32 stoneInflicted;
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, 0);
+    Ch_OptposGet(g_target_chr, 0x10, &part->pose.position.x);
 
-int blaster_beam_part_start(Slot80 *p)
-{
-    float s;
-    s32 flag;
-    start_part(&D_01B007E0, p, &g_PppCurrentHeapMgr);
-    Ch_OptposGet(D_01B00920, 0x10, &p->pose.position.x);
+    scale = g_hit_part_scale;
+    stoneInflicted = g_stone_inflicted;
+    part->pose.scale[0] = scale;
+    part->pose.scale[1] = scale;
+    part->pose.scale[2] = scale;
+    part->pose.scale[3] = 1.0f;
+    part->pose.angles[0] = 0;
+    part->pose.angles[1] = 0;
+    part->pose.angles[2] = 0;
+    part->pose.angles[3] = 1;
 
-    s = D_01B0079C;
-    flag = D_01B00928;
-    p->pose.scale[0] = s;
-    p->pose.scale[1] = s;
-    p->pose.scale[2] = s;
-    p->pose.scale[3] = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-
-    if (flag != 0) {
-        op_oef2_se_3d_on(D_01B007D4, &p->pose.position.x, 0x100);
+    if (stoneInflicted != 0) {
+        op_oef2_se_3d_on(g_hit_sound_cue, &part->pose.position.x, 0x100);
     }
     return 1;
 }

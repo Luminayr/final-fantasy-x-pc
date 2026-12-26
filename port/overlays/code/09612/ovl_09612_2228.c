@@ -25,6 +25,25 @@ struct ParticleShake {
     u8 pad2E[2];
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -65,10 +84,53 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
 
 typedef struct {
     u8 pad00[0x28];
@@ -87,59 +149,55 @@ typedef struct {
 
 typedef struct {
     ParticleParts parts;
-    u8 buf14B0[0x30];
-    float vec14E0[4], vec14F0[4];
-    float vec1500[4], vec1510[4], vec1520[4];
+    float matrix[4][4];
+    float angles[4];
+    float position[4];
+    float origin[4];
+    float eruption[4];
     BlurTrack blurs[2];
     ParticleShake shakes[2];
     u8 pad15C8[8];
-    u8 buf15D0[0xB0];
-    u8 buf1680[0x140];
-    u8 buf17C0[0x40];
-    float f1800;
+    P8Fade fade;
+    u8 pad1610[0x70];
+    Burst impact;
+    u8 pad17A8[0x18];
+    P8SoundSequence sound;
+    u8 pad17F4[0x0C];
+    float yaw;
     int w1804;
     float phase;
     int finished;
 } PartScene9612;
 
-extern u8 D_01B01030[];
+float float_table_sample_smooth(float, float *, int, int);
 
-extern EePtr D_01B0A568;
+extern float g_platform_rise_y_offsets[];
 
-extern float float_table_sample_smooth(void *, int, int, float);
+extern EePtr g_scene_work;
 
 void dark_ifrit_summon_platform_rise_step(void)
 {
-    PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
-    float d = float_table_sample_smooth(D_01B01030, 5, 1, s->phase);
-    float f3;
+    PartScene9612 *work = EE_GET(PartScene9612 *, g_scene_work);
+    float rise = float_table_sample_smooth(work->phase, g_platform_rise_y_offsets, 5, 1);
 
-    float f2;
-    float f6;
+    float side3Y;
+    float side5Y;
+    float ifritY;
 
-    float f5;
-    float f4;
-    float f1;
+    side3Y = work->origin[1];
+    side3Y += 65.0f;
+    side3Y += rise;
+    work->parts.objects[3].trans.v.y = side3Y;
 
-    f3 = s->vec1510[1];
-    f2 = 65.0f;
-    f6 = 47.0f;
-    f5 = f3;
-    f4 = f3;
+    side5Y = work->origin[1];
+    side5Y += 65.0f;
+    side5Y += rise;
+    work->parts.objects[5].trans.v.y = side5Y;
 
-    f5 += f2;
-    f3 += f2;
-    f1 = s->phase;
-    f4 += f6;
-    f2 = 0.1f;
+    ifritY = work->origin[1];
+    ifritY += 47.0f;
+    ifritY += rise;
+    work->position[1] = ifritY;
 
-    f5 += d;
-    f4 += d;
-    f3 += d;
-    f1 += f2;
-
-    s->parts.objects[5].trans.v.y = f5;
-    *(volatile float *)&s->parts.objects[3].trans.v.y = f3;
-    s->phase = f1;
-    *(volatile float *)&s->vec1500[1] = f4;
+    work->phase += 0.1f;
 }

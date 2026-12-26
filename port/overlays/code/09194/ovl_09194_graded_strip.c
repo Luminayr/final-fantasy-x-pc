@@ -3,11 +3,13 @@
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
 #include "vu0.h"
+#include "ffx/int64.h"
 #include "ffx/shape_animation.h"
 #include "ffx/mdc_model.h"
 #include "ffx/op_timed.h"
+#include "ffx/omd_type.h"
 
-void sceVu0MulMatrix(void *, void *, void *);
+void sceVu0MulMatrix(void *, const void *, const void *);
 
 void sceVu0CopyMatrix(void *, void *);
 
@@ -15,7 +17,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -192,7 +194,7 @@ typedef struct {
     s8 flag, ptype;
     s16 pc;
     u8 tno, timposx, res[2];
-    unsigned long long tex0;
+    u64 tex0;
 } TrailPrim;
 
 typedef struct {
@@ -203,10 +205,11 @@ typedef struct {
 typedef float Matrix[4][4];
 
 typedef struct {
-    u32 flags, context;
+    u32 flags;
+    EePtr context;
     u16 material, unusedA;
     u32 zeroC;
-    unsigned long long offset;
+    u64 offset;
     u32 rgba, zero1C;
     EePtr matrix[4]; EePtr light; EePtr packet; EePtr vertices; EePtr data;
     u32 zero40;
@@ -224,13 +227,13 @@ typedef struct {
     float width, tip[3], last[3];
 } Strip;
 
-extern u8 D_01B17B90[] __attribute__((aligned(16)));
+extern u8 g_lzr_trail_model[] __attribute__((aligned(16)));
 
-extern EePtr D_01B00048;
+extern EePtr g_ego_packet_ptr;
 
-extern Matrix D_01B00980, D_01B00A00, D_01B009C0, D_01B008D0;
+extern Matrix g_ego_camera_mtx, g_ego_world_screen_mtx, g_ego_screen_mtx, g_root_world_mtx;
 
-extern u32 g_SgPacketPtr;
+extern EePtr g_SgPacketPtr;
 
 extern void EgoRing_get_spans(TrailQuery *);
 
@@ -240,6 +243,16 @@ extern void sceVu0AddVector(void *, void *, void *); extern void sceVu0SubVector
 
 extern void *op1_md_draw(TrailHeader *, Draw *);
 
+static inline void convert_colors(u32 *c0, u32 *c1, u32 *c2, Strip *s)
+{
+    EgoFloat4 *color;
+
+    do { __typeof__(0x437F0000u) _v = (0x437F0000u); __builtin_memcpy(&vu0_regs.vf[31], &_v, sizeof(_v)); } while (0);
+    ((color) = EE_GET(void *, *(EePtr *)((u8 *)(s) + (((u32)(u32)EE_PUT(&((Strip *)0)->colors[2]))))), vu0m_store(c0, vu0m_ftoiv(vu0m_scalev(vu0m_load(color), vu0_regs.vf[31].f[0], 4), 0, 4)));
+    ((color) = EE_GET(void *, *(EePtr *)((u8 *)(s) + (((u32)(u32)EE_PUT(&((Strip *)0)->colors[1]))))), vu0m_store(c1, vu0m_ftoiv(vu0m_scalev(vu0m_load(color), vu0_regs.vf[31].f[0], 4), 0, 4)));
+    ((color) = EE_GET(void *, *(EePtr *)((u8 *)(s) + (((u32)(u32)EE_PUT(&((Strip *)0)->colors[0]))))), vu0m_store(c2, vu0m_ftoiv(vu0m_scalev(vu0m_load(color), vu0_regs.vf[31].f[0], 4), 0, 4)));
+}
+
 static inline void build_strip(Strip *s)
 {
     EgoFloat4 start, delta, inner, outer, center, source, spare2;
@@ -247,21 +260,13 @@ static inline void build_strip(Strip *s)
     u32 channels[3][4];
     EgoFloat4 previous[5], next[5];
     u32 rowA[5], rowB[5];
-    Strip *sv = s;
     u8 *p;
-
-    u32 *c0p;
-    u32 *c1p;
-
-    u32 *c2p;
     TrailHeader *header;
     EgoFloat4 *vertices;
     TrailPrim *primitive;
     TrailQuad *quad;
     float t, step = 1.0f;
     int row, index;
-
-    u32 scale;
     u32 c0, c1, c2;
 
     p = EE_GET(u8 *, s->backing);
@@ -270,12 +275,11 @@ static inline void build_strip(Strip *s)
     vertices = (EgoFloat4 *)p;
     p += 10 * sizeof(EgoFloat4);
     primitive = (TrailPrim *)p;
-    quad = (TrailQuad *)(primitive + 1);
-
+    p += sizeof(TrailPrim);
+    quad = (TrailQuad *)p;
     header->blend.b.alpha = 72;
     header->flag = 0;
-    header->pa = p - (u8 *)header;
-
+    header->pa = (u8 *)primitive - (u8 *)header;
     header->na = 0;
     header->blend.b.alphafix = 0;
     header->va = (u8 *)vertices - (u8 *)header;
@@ -298,30 +302,25 @@ static inline void build_strip(Strip *s)
     sceVu0Normalize(&inner, &delta);
     t = inner.x;
     inner.x = inner.y * s->width;
-    c0p = channels[0];
-    c2p = channels[2];
     inner.z = inner.w = 0;
     outer.x = inner.x * (s->width * 5.0f);
     inner.y = -t * s->width;
     outer.y = inner.y * (s->width * 5.0f);
     outer.z = outer.w = 0;
-    c1p = channels[1];
-
-    scale = 0x437f0000;
-    do { __typeof__(scale) _v = (scale); __builtin_memcpy(&vu0_regs.vf[31], &_v, sizeof(_v)); } while (0);
-    vu0m_store(c0p, vu0m_ftoiv(vu0m_scalev(vu0m_load(EE_GET(EgoFloat4 *, sv->colors[2])), vu0_regs.vf[31].f[0], 4), 0, 4));
-    vu0m_store(c1p, vu0m_ftoiv(vu0m_scalev(vu0m_load(EE_GET(EgoFloat4 *, sv->colors[1])), vu0_regs.vf[31].f[0], 4), 0, 4));
-    vu0m_store(c2p, vu0m_ftoiv(vu0m_scalev(vu0m_load(EE_GET(EgoFloat4 *, sv->colors[0])), vu0_regs.vf[31].f[0], 4), 0, 4));
+    convert_colors(channels[0], channels[1], channels[2], s);
     t = 0.0f;
     sceVu0ScaleVector(&center, &delta, t);
     sceVu0AddVector(&center, &center, &start);
     primitive->flag = 0;
-    primitive->ptype = 4;
+    primitive->ptype = OMD_G4;
     primitive->pc = 4;
     primitive->tex0 = 0;
-    c0 = (channels[0][0] & 255) | ((channels[0][1] & 255) << 8) | ((channels[0][2] & 255) << 16) | ((channels[0][3] & 255) << 24);
-    c1 = (channels[1][0] & 255) | ((channels[1][1] & 255) << 8) | ((channels[1][2] & 255) << 16) | ((channels[1][3] & 255) << 24);
-    c2 = (channels[2][0] & 255) | ((channels[2][1] & 255) << 8) | ((channels[2][2] & 255) << 16) | ((channels[2][3] & 255) << 24);
+    c0 = (channels[0][0] & 255) | ((channels[0][1] & 255) << 8) | ((channels[0][2] & 255) << 16) |
+        ((channels[0][3] & 255) << 24);
+    c1 = (channels[1][0] & 255) | ((channels[1][1] & 255) << 8) | ((channels[1][2] & 255) << 16) |
+        ((channels[1][3] & 255) << 24);
+    c2 = (channels[2][0] & 255) | ((channels[2][1] & 255) << 8) | ((channels[2][2] & 255) << 16) |
+        ((channels[2][3] & 255) << 24);
     rowA[0] = c0;
     rowA[1] = c1;
     rowA[2] = c2;
@@ -442,7 +441,7 @@ void EgoLzr_draw_graded_strip(void *node, void *unused)
     sceVu0CopyVector(&last, (EgoFloat4 *)EE_GET(u8 *, q.points[1]) + q.count[1] - 1);
     last.w = 1.0f;
     sceVu0CopyVector(&tip, EE_GET(TrailTransform *, e->tip)->world[3]);
-    sceVu0MulMatrix(world, D_01B00A00, trailWorldMatrix(e));
+    sceVu0MulMatrix(world, g_ego_world_screen_mtx, trailWorldMatrix(e));
     opacity = e->stripOpacity;
     colors[1].w = opacity * 0.1875f;
     strip.colors[0] = EE_PUT(&colors[0]);
@@ -456,11 +455,11 @@ void EgoLzr_draw_graded_strip(void *node, void *unused)
     colors[0].w = opacity;
     colors[2].z = 0.5f;
     colors[2].w = opacity * 0.0f;
-    strip.backing = EE_PUT(D_01B17B90);
+    strip.backing = EE_PUT(g_lzr_trail_model);
     strip.colors[1] = EE_PUT(&colors[1]);
     colors[2].x = 0;
     strip.colors[2] = EE_PUT(&colors[2]);
-    strip.projection = EE_PUT(&D_01B00980);
+    strip.projection = EE_PUT(&g_ego_camera_mtx);
     width = (frnd() - 1.0f) * 0.3f + 0.1f;
     strip.width = width;
     strip.tip[0] = tip.x;
@@ -471,7 +470,7 @@ void EgoLzr_draw_graded_strip(void *node, void *unused)
     strip.last[2] = last.z;
 
     build_strip(&strip);
-    header = (TrailHeader *)D_01B17B90;
+    header = (TrailHeader *)g_lzr_trail_model;
     draw.flags = 0x2404;
     draw.material = header->blend.material;
     draw.zero1C = 0;
@@ -480,14 +479,14 @@ void EgoLzr_draw_graded_strip(void *node, void *unused)
     draw.offset = 0;
     draw.data = EE_PUT((u8 *)header + header->na);
     draw.zero40 = 0;
-    draw.matrix[0] = EE_PUT(D_01B009C0);
+    draw.matrix[0] = EE_PUT(g_ego_screen_mtx);
     draw.context = g_SgPacketPtr;
-    draw.matrix44 = EE_PUT(D_01B009C0);
-    draw.matrix[1] = EE_PUT(D_01B009C0);
+    draw.matrix44 = EE_PUT(g_ego_screen_mtx);
+    draw.matrix[1] = EE_PUT(g_ego_screen_mtx);
     draw.rgba = 0x80808080;
-    draw.light = EE_PUT(D_01B008D0);
-    draw.matrix[2] = EE_PUT(D_01B009C0);
-    draw.matrix[3] = EE_PUT(D_01B009C0);
-    draw.packet = D_01B00048;
-    D_01B00048 = EE_PUT(op1_md_draw(header, &draw));
+    draw.light = EE_PUT(g_root_world_mtx);
+    draw.matrix[2] = EE_PUT(g_ego_screen_mtx);
+    draw.matrix[3] = EE_PUT(g_ego_screen_mtx);
+    draw.packet = g_ego_packet_ptr;
+    g_ego_packet_ptr = EE_PUT(op1_md_draw(header, &draw));
 }

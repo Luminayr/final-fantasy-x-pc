@@ -1,9 +1,11 @@
 #ifndef FFX_TYPES_OP_H
 #define FFX_TYPES_OP_H
 
+/* Part of types.h: the effect scripts (opus): unit, pool, thread, animations; and the state of the running effects. */
+
 #include "ffx/effect_overlay.h"
 
-/* ======== types from the 0x278000-0x2A0718 event-script VM support (w9) ======== */
+/* ---- pools and small records ---- */
 
 /* Fixed-size node pool with an intrusive free list; nodes follow a 0x10 byte header. */
 typedef struct KeThBP KeThBP;
@@ -11,7 +13,7 @@ typedef struct KeThVtx KeThVtx;
 
 typedef struct Pool {
     u8 count;                   /* number of nodes */
-    u8 size;                    /* node size selector, see KeThResHd_Init */
+    u8 size;                    /* number of KeThVtx points in a node, see KeThResHd_Init */
     u16 stride;                 /* bytes per node */
     EE_PTR(KeThBP) free;               /* head of the free list */
     int pad[2];
@@ -36,22 +38,34 @@ typedef union OppAnimColor {
     s8 delta[4];
 } OppAnimColor;
 
-/* Script thread (actor) record used by the 0x29xxxx/0x2Axxxx opcode handlers. */
+/* ---- the script unit ---- */
+
 enum {
     OPUS_TASK_COUNT = 4,
     OPUS_EXEC_LIST_COUNT = 3,
     OPUS_VISIBILITY_COUNT = 32,
-    OPUS_ALT_MATRIX = 0x80,
+    OPUS_ALT_MATRIX = 0x80
+};
+
+/* ScriptSub.drawSelector, the function in g_OppDrawHandlerTable */
+enum {
+    OPUS_SHAPE_DRAW = 1,        /* opp_anm */
+    OPUS_MODEL_DRAW = 2,        /* opp_md */
     OPUS_PARTICLE_DRAW = 3,
-    OPUS_ANIM_LIST_DRAW = 9,
+    OPUS_FLASH_DRAW = 4,        /* opp_flash */
+    OPUS_ANIM_LIST_DRAW = 9,    /* opp_anmm */
+    OPUS_SHAPE_TRAIL_DRAW = 10, /* opp_anm_sippo */
+    OPUS_SHAPE_DRIP_DRAW = 17,  /* opp_anm_yodare */
     OPUS_POOL_DRAW = 0x80
 };
 
-/* The high address bit selects the second interpreter pass. */
-typedef union OpusTaskPCs {
-    EE_PTR(u16) pc[OPUS_TASK_COUNT];
-    s32 tagged[OPUS_TASK_COUNT];
-} OpusTaskPCs;
+/* ScriptSub.updateSelector, the function in jtbl_00373518 */
+enum {
+    OPUS_MOVE_CIRCLE = 8,       /* opf_cir_gw */
+    OPUS_MOVE_CIRCLE_Z = 9,     /* opf_cirz_gw */
+    OPUS_MOVE_SPLINE = 10,      /* opf_spl_gw */
+    OPUS_MOVE_TO_UNIT = 11      /* opf_rel2 */
+};
 
 #define OPUS_TASKS_CLEAR(tasks) __builtin_memset(&(tasks), 0, sizeof(tasks))
 
@@ -110,7 +124,8 @@ typedef union OpusMotionOperands {
 
 /* Each slot is allocated and cleared in 0x100-byte units. */
 typedef struct ScriptSub {
-    OpusTaskPCs tasks;
+    /* PC of each task. The high address bit selects the second interpreter pass. All four are cleared as one quadword. */
+    EE_PTR(u16) tasks[OPUS_TASK_COUNT] __attribute__((aligned(16)));
     u8 waitTicks[OPUS_TASK_COUNT];
     u16 effectIndex;            /* index into owu_eff_status */
     u8 pad16[2];
@@ -141,7 +156,7 @@ typedef struct ScriptSub {
         s8 b;
         u8 ub[4];               /* two 3-bit fields stored by ope_md */
     } a8;                       /* 0xA8: scratch word, accessed at several widths */
-    EE_PTR(u16) pAC;                   /* jump target saved by opu_et_ovl */
+    EE_PTR(u16) jumpTarget;                   /* jump target saved by opu_et_ovl */
     OpusSlotFlags flags;
     union {
         u8 loopcnt[6];
@@ -214,10 +229,14 @@ typedef struct ScriptSub {
     } data;
 } ScriptSub;
 
+/* ---- handlers and callbacks ---- */
+
 struct OpusPool;
 struct ScriptThread;
 typedef void OpusDraw(struct ScriptThread *, struct OpusPool *);
 typedef OpusDraw *OpusDrawHandler;
+/* Like the particle operations of a pool, its draw callbacks are dispatched as int. No caller reads the result. */
+typedef int (*OpusPoolDrawHandler)(struct ScriptThread *, struct OpusPool *);
 typedef u16 *OpusCommand(struct ScriptThread *, u16 *);
 typedef OpusCommand *OpusCommandHandler;
 /* DEBT(TYPE): Dispatch as void to match the callers. Most motion callbacks
@@ -229,18 +248,20 @@ extern OpusUpdateHandler jtbl_00373518[];
 extern OpusDrawHandler g_OppDrawHandlerTable[];
 
 struct Oef2Hdr;
+struct OpusParticleBindingTarget;
 struct PppMngFull;
 
 typedef struct OpusPoolCallbacks {
-    EE_PTR(void (ScriptSub *)) prepareParticle;
-    EE_PTR(int (ScriptSub *)) startParticle;
-    EE_PTR(int (ScriptSub *)) runParticle;
-    EE_PTR(void (int)) f4C;
-    EE_PTR(int (int)) releaseParticles;
-    EE_PTR(void (ScriptSub *)) releaseSub;
-    EE_PTR(void (struct Oef2Hdr *)) clearTable8Refs; /* +0x58, see 09065 func_01B01008 */
-    EE_PTR(int (int)) f5C;
-    EE_PTR(void (struct OpusPool *)) initMemory;
+    EE_PTR(void(ScriptSub *)) prepareParticle;
+    EE_PTR(int(ScriptSub *)) startParticle;
+    EE_PTR(int(ScriptSub *)) runParticle;
+    EE_PTR(void(int)) pushConfigs;
+    EE_PTR(int(int)) releaseParticles;
+    EE_PTR(void(ScriptSub *)) releaseSub;
+    EE_PTR(void(struct Oef2Hdr *)) clearTable8Refs; /* +0x58, see 09065 func_01B01008 */
+    EE_PTR(/* +0x58, opus_ovl_part_unload_oef2 in the overlays */
+    int(int)) popConfigs;
+    EE_PTR(void(struct OpusPool *)) initMemory;
 } OpusPoolCallbacks;
 
 /* Only runParticle has a consumed result among the particle operations.
@@ -250,18 +271,21 @@ typedef struct OpusCallbacks {
     BattleEffectOverlay effect;
     OpusPoolCallbacks pool;
     union {
-        EE_PTR(void (void)) stub;
+        EE_PTR(void(void)) stub;
         /* DEBT(TYPE): 09168 and 09169 use an overlay-local object here. */
-        EE_PTR(void (void *, struct PppMngFull *, int, int)) bindParticles;
+        EE_PTR(void(struct OpusParticleBindingTarget *, struct PppMngFull *, int, int)) bindParticles; /* 09168 and 09169 */
     } callback64;
     u32 reserved68[3];
     EE_FN(OpTimedHandler) timed;
-    EE_PTR(DISC_WORD(OpusDrawHandler)) draw;         /* slot draw selector has bit 7 set */
-    EE_PTR(DISC_WORD(OpusCommandHandler)) commands;  /* opcode has bit 8 set */
+    EE_PTR(DISC_WORD(OpusPoolDrawHandler)) draw;         /* slot draw selector has bit 7 set */
+    EE_PTR(DISC_WORD(/* slot draw selector has bit 7 set */
+    OpusCommandHandler)) commands;  /* opcode has bit 8 set */
 } OpusCallbacks;
 
 
 extern OpusCallbacks g_OpusCallbacks;
+
+/* ---- the pool of units ---- */
 
 /* Three execution lists and one draw list share the same 0x100-byte slots. */
 typedef struct IdList {
@@ -303,6 +327,8 @@ typedef struct OpusPool {
     EE_PTR(void) heap;
     int heapSize;
     int packetSize;
+    u8 padB4[4];
+    u16 debugMagicNum;          /* if set, replaces the last used magic in script tests (debug mode) */
 } OpusPool;
 
 /* opu_init clears a full header before the four variable-length ID lists.
@@ -325,6 +351,8 @@ typedef struct OpusResidentStorage {
 
 extern OpusResidentStorage g_OpusResidentStorage;
 
+/* ---- the thread of the interpreter ---- */
+
 /* Commands share the first three vectors. The visibility command clears
  * the first two quadwords and marks one byte for each targeted actor. */
 typedef union OpusCommandResult {
@@ -341,9 +369,13 @@ typedef union OpusCommandResult {
 typedef struct ScriptThread {
     OpusCommandResult result;
     float translation[4];
-    float m40[4][4];
-    float m80[4][4];            /* matrices built by opu_mdmap */
-    float mC0[4][4];
+    /* The parent or bone matrix of a command, or up to four work vectors. */
+    union {
+        float values[4][4];
+        Vec4 vectors[4];
+    } workMatrix;
+    float modelMatrix[4][4];            /* matrices built by opu_mdmap */
+    float drawMatrix[4][4];
     /* Character transforms and draw setup reuse this scratch area.
        Keep the thread's four-byte alignment despite the packed UV pair. */
     union {
@@ -359,21 +391,27 @@ typedef struct ScriptThread {
     s16 listCursor;
     u16 flags;
     u8 listIndex;
-    u8 secondPass;
+    s8 secondPass;
     s8 inBattle;                /* MsBattleChrStart selects live character dimensions */
     s8 skipFirstPass;
     EE_PTR(ScriptSub) sub;
     EE_PTR(s16) activeList;
     u8 pad228[0x58];
     float localMatrix[4][4];
-    float m2C0[4][4];
-    OpusPool pool;
-    u8 pad3B4[4];
-    u16 h3B8;
+    float screenMatrix[4][4];
+    OpusPool pool;              /* copied in and out as a whole OpusPoolHeader */
 } ScriptThread;
 
-/* Scratchpad size of a thread; the original reserves 0x400 bytes. */
-#define OPUS_THREAD_SIZE ((sizeof(ScriptThread) + 0x3F) & ~0x3F)
+/* Scratchpad bytes of a thread, a multiple of 16 on every host. 0x400 on the EE. */
+#define OPUS_THREAD_SIZE ((offsetof(ScriptThread, pool) + sizeof(OpusPoolHeader) + 15) & ~15)
+
+/* Stops all four tasks of a slot. The original clears them as one quadword. */
+static inline void opusClearTasks(ScriptSub *sub)
+{
+    __builtin_memset(sub->tasks, 0, sizeof(sub->tasks));
+}
+
+/* ---- animation lists ---- */
 
 /* Each tick adds step to value. Animation setup writes both halves at once. */
 typedef union {
@@ -447,6 +485,8 @@ typedef struct OppAnimList {
 typedef u8 *OppAnimCommand(ScriptThread *, OpusPool *, u8 *, AnimWork *);
 typedef OppAnimCommand *OppAnimHandler;
 
+/* ---- characters ---- */
+
 /* The first handles mirror the battle roster. When battle ends, live
  * handles move into the remaining slots and their indices are remapped. */
 enum {
@@ -478,6 +518,8 @@ typedef struct OpCharacterStatus {
     u8 pad1C[4];
 } OpCharacterStatus;
 
+/* ---- palettes ---- */
+
 /* Hue wraps at 0x300. Saturation is in units of 1/256. */
 typedef struct OpHsv {
     s16 h, s, v, a;
@@ -488,6 +530,8 @@ typedef struct OpPaletteSnapshot {
     u16 colorCount[15];
     OpHsv colors[0];
 } OpPaletteSnapshot;
+
+/* ---- running effects and their files ---- */
 
 enum { OP_EFFECT_STATUS_COUNT = 0x200 };
 
@@ -527,6 +571,8 @@ typedef struct HandlePool {
     EE_PTR(struct Oef2Clut) clut[8][2];   /* 0xC0 */
 } HandlePool;
 
+/* ---- sounds of an effect ---- */
+
 enum {
     OEF2_CUE_SEP = 1,
     OEF2_CUE_STREAM = 2,
@@ -554,8 +600,10 @@ typedef struct Oef2SoundQueue {
     u16 count;
     s8 phase;
     u8 pad105[3];
-    Oef2SoundCue *streams[2];   /* NULL is idle, -1 waits for the channel */
+    Oef2SoundCue *streams[2];   /* NULL is idle, -1: handed over, the data is on its way to the IOP */
 } Oef2SoundQueue;
+
+/* ---- the effect test and shared flags ---- */
 
 /* The test loader uses one mask bit per path pair. The buffer pairs
  * have a different order, with encounter before extra. */
@@ -577,22 +625,22 @@ typedef struct OpTestPaths {
     char data[0x100];
 } OpTestPaths;
 
-/* Shared input and effect test controls at D_2008250. */
+/* Shared input and effect test controls at g_OpDebugControls. */
 typedef struct HwRegs2008250 {
     u8 pad0;
     s8 b1;
-    s8 b2;
+    s8 printNumbers;
     s8 b3;
-    s8 b4;
-    s8 b5;
-    s8 b6;
+    s8 restartAfterRead;
+    s8 hideGui;
+    s8 hideMenu;
     u8 pad7;
-    s8 b8;
+    s8 padEnabled;
     u8 b9;
-    s8 b0A;
-    s8 b0B;
+    s8 printCodeNames;
+    s8 flashOnCameraLimit;
     u8 pad0C[0x34];
-    u16 h40; /* OP_TEST_* resource mask */
+    u16 resourceMask; /* OP_TEST_* resource mask */
     s16 h42;
     s16 maxCameraDistance;
     u8 pad46[0x3A];
@@ -614,22 +662,28 @@ typedef struct HwRegs2008250 {
     } paths;
 } HwRegs2008250;
 
-typedef ListNode ObjTable;
 
-/* D_00703FF0. DEBT(NAME): merged from w9 "SysFlags" (b[1], b[5], h20) and w10 "W10Mgr" (flag8, val9, flagF, buf). */
+/* g_OpSysFlags. Code that uses one of the symbols inside it names the same bytes g_OpEtTexLoadTrigger, g_OpWotTrigger and so on. */
 typedef struct SysFlags {
-    u8 b[8];
-    u8 flag8;
-    u8 val9;
-    u8 bA;
-    u8 padB[1];
-    u16 hC;
-    u8 bE;
+    u8 pad00[1];
+    u8 prayEffectWait;    /* opu_ffx sets, clears and waits for it */
+    u8 pad02[1];
+    u8 etTexLoadTrigger;  /* op_et_tex_load loads the shared textures */
+    u8 frameTexFullSize;
+    u8 etBindEffOff;      /* the bound effects of all characters are off */
+    u8 texVdispLoadTrigger;
+    u8 wotTrigger;        /* op_ot_draw sends the chain from g_OpWotBucket on once more */
+    u8 hasSavedFocus; /* opus_ffxfocus_off, opus_ffxfocus_free */
+    u8 savedFocus;
+    u8 ovlEffect;         /* an effect overlay is loaded */
+    u8 eventEffect;
+    u16 cameraLimit;      /* 0: no limit, else the scale plus 0x1000 */
+    u8 etCondFlags;       /* bit 0: sword attribute, bit 1: notice3, both set while their origin is off */
     u8 hasSavedBackColor;
     int savedBackColor[4];
-    u16 h20;
-    u8 b22;
-    u8 b23;
+    u16 etBindDefaultFlags; /* added to the flags of every character */
+    u8 battleEffect;
+    u8 battleStreamOn;
 } SysFlags;
 
 /* Message passed to the attach-style opcode handlers. */

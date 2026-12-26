@@ -1,4 +1,8 @@
 /* tu_259 0x234910-0x234a30: low; unk_234910 (config/tu_map.tsv) */
+/* Entry points of the name entry screen, menu number 14 in the process table of the menu (tk_242040.c). Opening
+ * starts the two layout scenes and the input window, which is in tk_232C88.c; closing stops the scenes. For character
+ * 11 (an aeon) the saved name is first set back to the default name of the game language. The draw callback only
+ * sends an empty packet. */
 #include "common.h"
 #include "ffx/menu_aeon.h"
 #include "ffx/menu_tk_ui_ext.h"
@@ -6,6 +10,7 @@
 #include "ffx/menu_tk_ext.h"
 #include "ffx/particle_tables.h"
 #include "ffx/tk_sprite.h"
+#include "ffx/language.h"
 
 void MenuNameEntry_DrawEmptyPacket(void) {
     TkMenuDrawKick();
@@ -18,19 +23,19 @@ void MenuNameEntry_DrawEmptyPacket(void) {
 void MenuNameEntry_RegistNop(void) {
 }
 
-void TkMenuOpenNameEntry(int a, int b)
+void TkMenuOpenNameEntry(V5Proc *task, int chr)
 {
     char *name;
 
-    if (b == 11) {
+    if (chr == 11) {
         name = MsGetSaveChrName(11);
-        if (TOGetFFXLang() == 0 && MsGetSaveConfigEnglish() == 0) {
+        if (TOGetFFXLang() == TO_LANG_JP && MsGetSaveConfigEnglish() == 0) {
             Atel_NameToLang1(TOMenuGetNameMes(g_TkMenuNameEntryCharInfoJp[11].id), name);
         } else {
-            func_002F072C(name, (char *)TOMenuGetNameMes(g_TkMenuNameEntryCharInfoIntl[11].id));
+            strcpy(name, (char *)TOMenuGetNameMes(g_TkMenuNameEntryCharInfoIntl[11].id));
         }
     }
-    TkMenuOpenNameEntryWindow(0, b);
+    TkMenuOpenNameEntryWindow(0, chr);
     TkMn2SeqStartScene(g_TkMenuNameEntrySeqScene0);
     TkMn2SeqStartScene(g_TkMenuNameEntrySeqScene22);
 }

@@ -1,4 +1,8 @@
 /* tu_209 0x1e08f0-0x1e1f40: low; ~Ms (config/tu_map.tsv) */
+/* A collection of battle services. The largest parts are: changing a weapon or armor during battle (free the old
+ * model, load the new one), the reaction to signals in an attack motion (hit sound, hit effect, damage, miss), and
+ * the queue of message windows such as stolen item, capture or learned command. Smaller ones count captured monsters,
+ * keep the battle memory reserve, load the common motions and start voice streams. */
 #include "common.h"
 #include "ffx/battle_core_ext.h"
 #include "ffx/battle_excel.h"
@@ -19,37 +23,39 @@ void MsWeaponDispose(int kind, int i, int flags, BtlChr *p) {
     if (chr != 0) {
         if (flags & 8) {
             Ch_ModelPurgePacket(chr, 1);
-            p->f3A = 1;
+            p->packetPending = 1;
         }
         if (flags & 1) {
             Ch_Dispose(chr);
             p->chr = 0;
         }
     }
-    if (p->motionGroupId != 0 && (flags & 4) && p->f3E == 0) {
-        ChN_DisposeSystemMGRP(p->motionGroupId, p->f20);
+    if (p->motionGroupId != 0 && (flags & 4) && p->noDispose == 0) {
+        ChN_DisposeSystemMGRP(p->motionGroupId, p->systemMotionType);
         p->motionGroupId = 0;
-        p->f38 = 0;
+        p->motionReady = 0;
     }
-    if (p->modelId != 0 && (flags & 2) && p->f3E == 0) {
+    if (p->modelId != 0 && (flags & 2) && p->noDispose == 0) {
         ChN_DataDispose(p->modelId, 0);
         p->modelId = 0;
     }
     q = MsGetWeaponSpecial(kind, i);
     if (q != 0) {
         MsBtlChrInfoFree(q);
-        *(sptr *)&q->chr = *(sptr *)&p->chr; /* DEBT(CAST): preserve the load of chr before f04. */
+        /* DEBT(CAST): retail loads chr before modelId, as if chr were an integer like BtlChr.effectOverlay; with pointers 4 off in
+           all 24 orders. Everything else uses chr as a pointer, so this one function does not decide the type. */
+        *(sptr *)&q->chr = *(sptr *)&p->chr;
         q->modelId = p->modelId;
         q->motionGroupId = p->motionGroupId;
-        q->f38 = p->f38;
+        q->motionReady = p->motionReady;
     }
 }
 
 void MsWeaponReadSet(BtlChr *c, int a, int b) {
     if (c->effectState == 0) {
         c->effectState = 8;
-        c->fC24 = a;
-        c->fC26 = b & 0xFFF;
+        c->weaponReadSlot = a;
+        c->weaponReadItem = b & 0xFFF;
     }
 }
 
@@ -202,7 +208,6 @@ void MsMemCheckRegist(void *handle, int size) {
 void MsMemCheckSum(int n) {
     int sz = n - g_BtlMemCheck - 0x10;
     if (sz > 0) {
-        /* DEBT(TYPE): storing the address as a word preserves the original allocation sequence. */
         g_BtlMemCheckBuf = (sptr)user_malloc(sz / 64 * 64, 5, g_MsMemReserveLabel, -1);
     }
     if (n < g_BtlMemCheck) {
@@ -228,11 +233,11 @@ int MsEffectSignal(int id, int a, int b) {
 
     if (MsBtlChrNumCheck(ch) != 0 && MsGetChrTop() != 0) {
         c = MsGetChr(ch);
-        if (c->f12 != 0) {
-            ch = c->f14;
+        if (c->isSpecialWeapon != 0) {
+            ch = c->ownerId;
             c = MsGetChr(ch);
         }
-        c->f5C |= 1 << a;
+        c->motionSignals |= 1 << a;
         switch (a) {
         case 3:
         case 4:
@@ -243,7 +248,7 @@ int MsEffectSignal(int id, int a, int b) {
             MsEffectSignalMotion(ch, c, a);
             break;
         case 0:
-            c->fE9++;
+            c->motionSignalCount++;
         case 9:
             MsEffectSignalDamage(ch, c, a);
             break;
@@ -288,7 +293,7 @@ void MsEffectSignalDamage(int id, BtlChr *c, int a) {
                 k = 1;
                 break;
             }
-            if (k != 0xFF && c->fAD9 != 0) {
+            if (k != 0xFF && c->hitSoundOn != 0) {
                 if (c->soundHitCount >= 0) {
                     k = c->soundHitCount;
                 }
@@ -296,7 +301,7 @@ void MsEffectSignalDamage(int id, BtlChr *c, int a) {
                     MsChrSePlay(id, k);
                 }
             }
-            if ((fl & 7) != 0 && c->fAD6 != 0) {
+            if ((fl & 7) != 0 && c->hitEffectOn != 0) {
                 s = c->effectHitCount;
                 if (s != 0) {
                     if (fl & 0x100) {
@@ -308,8 +313,8 @@ void MsEffectSignalDamage(int id, BtlChr *c, int a) {
         }
         if (a != 0) {
             if (a == 9) {
-                c->fAD9 = 0;
-                c->fAD6 = 0;
+                c->hitSoundOn = 0;
+                c->hitEffectOn = 0;
             }
         } else if (t == 1) {
             MsSetDamage(id, -5, 0);
@@ -342,7 +347,7 @@ void MsEffectSignalHit(int id, BtlChr *c) {
             MsSetDamage(id, -5, -3);
         }
         if (r) {
-            MsClearBodyHitBits(c->fA80);
+            MsClearBodyHitBits(c->targets);
         }
         break;
     case 2:
@@ -405,38 +410,38 @@ void MsEffectSignalMotion(int id, BtlChr *c, int a) {
 
 void MsMessageCueInit(void)
 {
-    D_003172F0.messages.drawResult = 0;
-    D_003172F0.messages.count = 0;
-    D_003172F0.messages.head = 0;
-    D_003172F0.messages.remaining = 0;
-    D_003172F0.messages.skipBelow = 0;
+    btl.messages.drawResult = 0;
+    btl.messages.count = 0;
+    btl.messages.head = 0;
+    btl.messages.remaining = 0;
+    btl.messages.skipBelow = 0;
 }
 
 int MsMessageCueRegist(int op, int arg0, int arg1, int skipBelow, int duration) {
     int r = 0;
-    if (D_003172F0.messages.count < BTL_MESSAGE_CAPACITY) {
+    if (btl.messages.count < BTL_MESSAGE_CAPACITY) {
         BattleMessage *c;
         MsMenuCloseTitleWindow(0);
         r = 1;
-        c = &D_003172F0.messages.entries[(D_003172F0.messages.head + D_003172F0.messages.count) % BTL_MESSAGE_CAPACITY];
+        c = &btl.messages.entries[(btl.messages.head + btl.messages.count) % BTL_MESSAGE_CAPACITY];
         c->op = op;
         c->arg0 = arg0;
         c->arg1 = arg1;
         c->skipBelow = skipBelow;
         c->duration = duration;
-        D_003172F0.messages.count++;
+        btl.messages.count++;
     }
     return r;
 }
 
 int MsMessageCueProcess(void) {
-    if (D_003172F0.messages.remaining != 0) {
-        D_003172F0.messages.remaining--;
+    if (btl.messages.remaining != 0) {
+        btl.messages.remaining--;
     }
-    while (D_003172F0.messages.count != 0) {
-        int r = D_003172F0.messages.drawResult;
+    while (btl.messages.count != 0) {
+        int r = btl.messages.drawResult;
         if (r == 0) {
-            BattleMessage *c = &D_003172F0.messages.entries[D_003172F0.messages.head & (BTL_MESSAGE_CAPACITY - 1)];
+            BattleMessage *c = &btl.messages.entries[btl.messages.head & (BTL_MESSAGE_CAPACITY - 1)];
             r = -1;
             switch (c->op) {
             case BTL_MSG_COMMAND:
@@ -466,11 +471,11 @@ int MsMessageCueProcess(void) {
                 r = TOBtlDrawFirstStrikeEnemyMessageWindow();
                 break;
             }
-            D_003172F0.messages.drawResult = r;
-            D_003172F0.messages.remaining = c->duration;
-            D_003172F0.messages.skipBelow = c->skipBelow;
+            btl.messages.drawResult = r;
+            btl.messages.remaining = c->duration;
+            btl.messages.skipBelow = c->skipBelow;
         } else {
-            GameState *g = &D_003172F0;
+            GameState *g = &btl;
             int done = 0;
             if (r < 0) {
                 done = 1;
@@ -484,22 +489,22 @@ int MsMessageCueProcess(void) {
                 if (r >= 0) {
                     TOBtlCloseSimpleHelpMes();
                 }
-                D_003172F0.messages.head = (D_003172F0.messages.head + 1) % BTL_MESSAGE_CAPACITY;
-                D_003172F0.messages.count--;
-                D_003172F0.messages.remaining = 0;
-                D_003172F0.messages.skipBelow = 0;
-                D_003172F0.messages.drawResult = 0;
+                btl.messages.head = (btl.messages.head + 1) % BTL_MESSAGE_CAPACITY;
+                btl.messages.count--;
+                btl.messages.remaining = 0;
+                btl.messages.skipBelow = 0;
+                btl.messages.drawResult = 0;
             } else {
                 break;
             }
         }
     }
-    return D_003172F0.messages.count;
+    return btl.messages.count;
 }
 
 int MsSystemMessageOpen(int a) {
-    BattleTextOffset *p = D_003172F0.sceneBanks[0].messages;
-    D_003172F0.f1980 = a;
+    BattleTextOffset *p = btl.sceneBanks[0].messages;
+    btl.lastMessage = a;
     if (p != 0 && MsGetBattleMessageFlag() != 0) {
         TODrawAMES_CENTERMES(7, (u8 *)p + p[a * 2 + MsGetSaveConfigHiragana()].offset);
     }
@@ -522,7 +527,7 @@ int MsSystemMessageCheck(void) {
 
 int MsGetMonsterCapture(int i)
 {
-    return g_SaveData.history.monsterCaptures[i & 0xFFF];
+    return saveCaptureCounts(&g_SaveData)[i & 0xFFF];
 }
 
 void MsSetMonsterCheck(int i, u16 *bits)
@@ -554,7 +559,7 @@ int AddMonsterCapture(int idx, int delta)
         if (v > 10) {
             v = 10;
         }
-        g_SaveData.history.monsterCaptures[i] = v;
+        saveCaptureCounts(&g_SaveData)[i] = v;
     }
     return v;
 }
@@ -589,9 +594,9 @@ int MsRegMotionRead(int a) {
     int size;
 
     if (ChN_SystemMgrpLoaded()) {
-        D_003172F0.f20FF = 1;
+        btl.regMotionFlag = 1;
     } else if (Ch_RegMotionGetExistMem() == 0) {
-        D_003172F0.f20FF = 0;
+        btl.regMotionFlag = 0;
         GetCD()->f10(0x2E);
         size = ((GetCD()->f14(0) + 0x8F) & 0xFFFFFF80) - 0x10;
         Sg_MemSetAlign(0x40);
@@ -599,7 +604,7 @@ int MsRegMotionRead(int a) {
         Ch_RegMotionEntryCache(g_BtlRegMotion);
         GetCD()->readFile(0, g_BtlRegMotion, MsRegMotionReadDone, 0);
     }
-    return D_003172F0.f20FF;
+    return btl.regMotionFlag;
 }
 
 void MsRegMotionDispose(void) {
@@ -620,71 +625,65 @@ W5OffTbl *MsSetMotBinAddress(BtlChr *c, int idx)
     if (t != 0 && idx >= 0 && idx < t[0]) {
         p = (u8 *)t + t[1 + idx];
     }
-    c->f1B8 = p;
+    c->motionBinEntry = p;
     return (W5OffTbl *)t;
 }
 
 void func_001E1C68(void) {
 }
 
+/* Motion table of a character: sorted entries, each with the offset of a list of offsets to records. */
+typedef struct MotBinEntry {
+    u16 id;
+    u16 offset;
+} MotBinEntry;
+
 int MsMotBinFrame(int arg0, BtlChr *chr, int key, int val)
 {
     int ret = 0;
-    u8 *p0 = (u8 *)chr->f1B8;
-    if (p0 != 0) {
-        u8 *base = p0;
+    u16 *p = chr->motionBinEntry;
+
+    if (p != 0) {
+        u8 *base = (u8 *)p;
         int lo = 0;
-        u16 *tbl = (u16 *)(base + 2);
-        int cnt = *(u16 *)base;
-        int hi = cnt - 1;
-        u16 *found = 0;
-        if (hi >= 0) {
-            int s = hi + ((u32)hi >> 31);
-            int mid;
-            u16 *ent;
-            goto loop_mid; /* DEBT(GOTO): preserve ee-gcc CFG */
-            for (;;) {
-                if (key < ent[0]) {
-                    hi = mid - 1;
-                } else {
-                    lo = mid + 1;
-                }
-                if (lo > hi) {
-                    break;
-                }
-                s = lo + hi;
-                s = s + ((u32)s >> 31);
-            loop_mid:
-                mid = s >> 1;
-                {
-                    uptr off = (u32)mid * 4;
-                    ent = (u16 *)(off + (uptr)tbl);
-                }
-                if (ent[0] == key) {
-                    found = ent;
-                    break;
-                }
+        int hi = *p++ - 1;
+        MotBinEntry *entries = (MotBinEntry *)p;
+        MotBinEntry *found = 0;
+
+        while (lo <= hi) {
+            int mid = (lo + hi) / 2;
+            int id = entries[mid].id;
+
+            if (id == key) {
+                found = &entries[mid];
+                break;
+            }
+            if (key < id) {
+                hi = mid - 1;
+            } else {
+                lo = mid + 1;
             }
         }
         if (found != 0) {
+            u16 *offsets;
             int i;
-            found = (u16 *)(base + found[1]);
-            base = (u8 *)found;
-            hi = *(u16 *)base;
-            found++;
-            for (i = 0; i < hi; i++, found++) {
-                u8 *rec = base + *found;
-                u16 *p = (u16 *)(rec + 4);
+
+            base += found->offset;
+            offsets = (u16 *)base;
+            hi = *offsets++;
+            for (i = 0; i < hi; i++, offsets++) {
+                u8 *rec = base + *offsets;
+                u16 *values = (u16 *)(rec + 4);
                 int j;
                 for (j = 0; j < rec[1]; j++) {
-                    u16 v = *p++;
+                    u16 v = *values++;
                     if (v == 0xFFFF || v == val) {
                         ret = rec[0];
                         break;
                     }
                 }
                 for (j = 0; j < rec[2]; j++) {
-                    u16 v = *p++;
+                    u16 v = *values++;
                     if (v == 0xFFFF || v == val) {
                         ret = 0;
                         break;
@@ -712,26 +711,26 @@ int msVoiceCheckStanby(int a)
 }
 
 int MsVoiceStandby(void) {
-    if (D_003172F0.f2020 == 0) {
+    if (btl.voiceStreamId == 0) {
         return 0;
     }
     if (msVoiceCheckStanby(1) != 0) {
         return -1;
     }
-    SndStandbyStream(D_003172F0.f2020);
+    SndStandbyStream(btl.voiceStreamId);
     return 0;
 }
 
 int MsVoiceStart(void)
 {
-    if (D_003172F0.f2020 != 0) {
+    if (btl.voiceStreamId != 0) {
         if (msVoiceCheckStanby(0) != 0) {
             return -1;
         }
         SndStartStream();
-        if (D_003172F0.pendingSystemMessage >= 0) {
-            MsSystemMessageOpen(D_003172F0.pendingSystemMessage);
-            D_003172F0.pendingSystemMessage = -1;
+        if (btl.pendingSystemMessage >= 0) {
+            MsSystemMessageOpen(btl.pendingSystemMessage);
+            btl.pendingSystemMessage = -1;
         }
     }
     return 0;

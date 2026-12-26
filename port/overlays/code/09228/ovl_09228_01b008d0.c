@@ -13,11 +13,11 @@ void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -25,57 +25,57 @@ typedef float SceneVector[4] __attribute__((aligned(16)));
 
 typedef SceneVector Mat4[4] __attribute__((aligned(16)));
 
-extern T6_PrOps D_01B00040[];
+extern T6_PrOps g_particle_prop_ops[];
 
-extern char D_01B018F8[];
+extern char g_msg_file_line[];
 
-extern char D_01B01908[];
+extern char g_src_file_name[];
 
-extern s32 D_01B01940;
+extern s32 g_effect_id;
 
-extern Slot80 D_01B01960;
+extern Slot80 g_spit_part;
 
-extern Slot80 D_01B019E0;
+extern Slot80 g_landing_part;
 
-extern Slot80 D_01B01A60;
+extern Slot80 g_flight_part;
 
-extern Slot80 D_01B01AE0;
+extern Slot80 g_windup_part;
 
-extern HeapMgr D_01B01B60;
+extern HeapMgr g_particle_heap_mgr;
 
-extern u8 D_01B01B90[];
+extern u8 g_particle_heap_mem[];
 
-extern s32 D_01D023C0;
+extern s32 g_effect_frame;
 
-extern s32 D_01D023C4;
+extern s32 g_caster_id;
 
-extern s32 D_01D023C8;
+extern s32 g_target_id;
 
-extern EePtr D_01D023CC;
+extern EePtr g_caster_chr;
 
-extern EePtr D_01D023D0;
+extern EePtr g_target_chr;
 
 extern s32 D_01D023D4;
 
 extern s32 D_01D023D8;
 
-extern s16 D_01D023DC;
+extern s16 g_target_spin_angle;
 
-extern SceneVector D_01D023F0;
+extern SceneVector g_target_home_pos;
 
-extern SceneVector D_01D02420;
+extern SceneVector g_mouth_pos;
 
-extern Mat4 D_01D024C0;
+extern Mat4 g_flight_mtx;
 
-extern Mat4 D_01D02580;
+extern Mat4 g_target_org_mtx;
 
-extern Mat4 D_01D025C0;
+extern Mat4 g_target_base_mtx;
 
-extern float D_01D02600;
+extern float g_target_pivot_height;
 
-extern HeapCfg D_01D02620;
+extern HeapCfg g_particle_cfg_data;
 
-extern u8 D_01D0C970[];
+extern u8 g_effect_oef2_data[];
 
 void *Ch_GetRootGlobalMatrix(struct Chr *, void *);
 
@@ -103,7 +103,7 @@ void sceVu0MulMatrix(Mat4, Mat4, Mat4);
 
 void sceVu0UnitMatrix(Mat4);
 
-int func_002EF240(char *, ...);
+int printf(char *, ...);
 
 void regurgitate_debris_clear(void);
 
@@ -125,55 +125,55 @@ s32 regurgitate_init(s32 arg0)
     Vec4 v60 __attribute__((aligned(16)));
     s32 sp70;
 
-    D_01B01940 = arg0;
-    D_01D023C4 = MsGetEff2Chr(arg0);
-    D_01D023C8 = MsGetTargetList(D_01B01940, &sp70)[0];
-    D_01D023CC = EE_PUT(MsGetChrHandle(D_01D023C4));
-    D_01D023D0 = EE_PUT(MsGetChrHandle(D_01D023C8));
-    MsGetChrPos(D_01D023C8, D_01D023F0);
-    D_01D02600 = (double)MsGetChrHeight(D_01D023C8) * 0.3;
+    g_effect_id = arg0;
+    g_caster_id = MsGetEff2Chr(arg0);
+    g_target_id = MsGetTargetList(g_effect_id, &sp70)[0];
+    g_caster_chr = EE_PUT(MsGetChrHandle(g_caster_id));
+    g_target_chr = EE_PUT(MsGetChrHandle(g_target_id));
+    MsGetChrPos(g_target_id, g_target_home_pos);
+    g_target_pivot_height = (double)MsGetChrHeight(g_target_id) * 0.3;
     D_01D023D4 = -1;
-    D_01D023DC = 0;
-    Ch_GetRootGlobalMatrix(EE_GET(struct Chr *, D_01D023D0), D_01D025C0);
-    *(u_long128 *)D_01D025C0[3] = 0;
-    D_01D025C0[3][3] = 1.0f;
-    Ch_ElemGetPos(EE_GET(struct Chr *, D_01D023CC), 0xA8, 0, &v50);
-    Ch_ElemGetPos(EE_GET(struct Chr *, D_01D023CC), 0xEB, 0, &v60);
-    SetBoneMidpoint(D_01D02420, &v50, &v60);
-    sceVu0UnitMatrix(D_01D024C0);
-    *(u_long128 *)D_01D024C0[3] = *(u_long128 *)D_01D02420;
-    D_01D024C0[3][3] = 1.0f;
+    g_target_spin_angle = 0;
+    Ch_GetRootGlobalMatrix(EE_GET(struct Chr *, g_target_chr), g_target_base_mtx);
+    *(u_long128 *)g_target_base_mtx[3] = 0;
+    g_target_base_mtx[3][3] = 1.0f;
+    Ch_ElemGetPos(EE_GET(struct Chr *, g_caster_chr), 0xA8, 0, &v50);
+    Ch_ElemGetPos(EE_GET(struct Chr *, g_caster_chr), 0xEB, 0, &v60);
+    SetBoneMidpoint(g_mouth_pos, &v50, &v60);
+    sceVu0UnitMatrix(g_flight_mtx);
+    *(u_long128 *)g_flight_mtx[3] = *(u_long128 *)g_mouth_pos;
+    g_flight_mtx[3][3] = 1.0f;
     pppGetRotMatrixX(m00, 0);
-    sceVu0MulMatrix(D_01D02580, D_01D025C0, m00);
+    sceVu0MulMatrix(g_target_org_mtx, g_target_base_mtx, m00);
     v40[0] = v40[2] = 0.0f;
-    v40[1] = D_01D02600 * 100.0f;
+    v40[1] = g_target_pivot_height * 100.0f;
     v40[3] = 1.0f;
-    sceVu0ApplyMatrix(v40, D_01D02580, v40);
-    v40[1] -= D_01D02600;
-    D_01D02580[3][0] = D_01D024C0[3][0] + v40[0];
-    D_01D02580[3][1] = D_01D024C0[3][1] + v40[1] + D_01D02600;
-    D_01D02580[3][2] = D_01D024C0[3][2] + v40[2];
-    D_01D02580[3][3] = 1.0f;
-    Ch_SetOrgMatrix(EE_GET(struct Chr *, D_01D023D0), D_01D02580[0]);
+    sceVu0ApplyMatrix(v40, g_target_org_mtx, v40);
+    v40[1] -= g_target_pivot_height;
+    g_target_org_mtx[3][0] = g_flight_mtx[3][0] + v40[0];
+    g_target_org_mtx[3][1] = g_flight_mtx[3][1] + v40[1] + g_target_pivot_height;
+    g_target_org_mtx[3][2] = g_flight_mtx[3][2] + v40[2];
+    g_target_org_mtx[3][3] = 1.0f;
+    Ch_SetOrgMatrix(EE_GET(struct Chr *, g_target_chr), g_target_org_mtx[0]);
     D_01D023D8 = 0;
-    D_01D023C0 = 0x47;
-    regurgitate_load_resources(D_01D0C970);
+    g_effect_frame = 0x47;
+    regurgitate_load_resources(g_effect_oef2_data);
     func_0029B810(0, 0, -1);
-    _pppInitData(&D_01D02620, D_01B00040);
-    pppInitEnv(&D_01B01B60, &D_01D02620, D_01B01B90, 0x100000);
-    SelectParticleHeap(&D_01B01B60);
-    _pppStartPart(&D_01B01960, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D02620.parts)))[0]))), 1);
-    SelectParticleHeap(&D_01B01B60);
-    _pppStartPart(&D_01B019E0, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D02620.parts)))[1]))), 1);
-    SelectParticleHeap(&D_01B01B60);
-    _pppStartPart(&D_01B01A60, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D02620.parts)))[2]))), 1);
-    SelectParticleHeap(&D_01B01B60);
-    _pppStartPart(&D_01B01AE0, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D02620.parts)))[3]))), 1);
-    D_01B01AE0.slotIndex = 1;
-    D_01B01A60.slotIndex = 1;
-    D_01B019E0.slotIndex = 1;
-    D_01B01960.slotIndex = 1;
+    _pppInitData(&g_particle_cfg_data, g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg_data, g_particle_heap_mem, 0x100000);
+    SelectParticleHeap(&g_particle_heap_mgr);
+    _pppStartPart(&g_spit_part, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(g_particle_cfg_data.parts)))[0]))), 1);
+    SelectParticleHeap(&g_particle_heap_mgr);
+    _pppStartPart(&g_landing_part, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(g_particle_cfg_data.parts)))[1]))), 1);
+    SelectParticleHeap(&g_particle_heap_mgr);
+    _pppStartPart(&g_flight_part, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(g_particle_cfg_data.parts)))[2]))), 1);
+    SelectParticleHeap(&g_particle_heap_mgr);
+    _pppStartPart(&g_windup_part, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(g_particle_cfg_data.parts)))[3]))), 1);
+    g_windup_part.slotIndex = 1;
+    g_flight_part.slotIndex = 1;
+    g_landing_part.slotIndex = 1;
+    g_spit_part.slotIndex = 1;
     regurgitate_debris_clear();
-    func_002EF240(D_01B018F8, D_01B01908, 0x142);
+    printf(g_msg_file_line, g_src_file_name, 0x142);
     return 0;
 }

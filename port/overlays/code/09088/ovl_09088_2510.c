@@ -2,6 +2,27 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef struct HeapCfg P8PppCfg;
+
 typedef struct {
     int op, arg;
 } SoundCommand;
@@ -16,23 +37,10 @@ typedef struct {
 
 struct HeapCfg;
 
-typedef struct PoolNode {
-    EePtr prev;
-    EePtr next;
-
-    EePtr val;
-} PoolNode;
-
-typedef struct {
-
-    PoolNode links;
-    int count;
-} ParticleList;
-
 typedef struct {
     u8 pad00[0x1C];
     EePtr cfg;
-    ParticleList list;
+    P8List list;
 } ParticleManager;
 
 typedef struct SceneParticle {
@@ -66,7 +74,7 @@ typedef struct SceneParticle {
 
 extern EePtr g_PppCurrentHeapMgr;
 
-int effect_list_remove(ParticleList *, void *);
+int effect_list_remove(P8List *, void *);
 
 struct PppMngFull;
 

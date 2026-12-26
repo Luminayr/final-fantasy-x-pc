@@ -30,35 +30,35 @@ typedef struct {
     u8 pad66[10];
 } AttachedParticle;
 
-extern EePtr D_01B0B5FC;
+extern EePtr g_attached_particle_pool;
 
-extern s32 D_01B0B600;
+extern s32 g_attached_particle_next_index;
 
-extern s32 D_01B0B604;
+extern s32 g_attached_particle_pool_size;
 
 AttachedParticle *attached_particle_pool_alloc(void)
 {
     s32 i;
-    s32 idx = D_01B0B600;
+    s32 index = g_attached_particle_next_index;
 
-    for (i = 0; i < D_01B0B604; i++) {
-        AttachedParticle *e = &EE_GET(AttachedParticle *, D_01B0B5FC)[idx];
-        idx++;
-        if (idx >= D_01B0B604) {
-            idx = 0;
+    for (i = 0; i < g_attached_particle_pool_size; i++) {
+        AttachedParticle *particle = &EE_GET(AttachedParticle *, g_attached_particle_pool)[index];
+        index++;
+        if (index >= g_attached_particle_pool_size) {
+            index = 0;
         }
-        if (e->active == 0) {
-            e->startColor.packed = 0x80808080;
-            e->endColor.packed = 0x80808080;
-            e->delay = 0;
-            e->colorFrame = 0;
-            e->growFrames = 0;
-            e->scaleFactor = 1.0f;
-            e->flags = 0;
-            e->angularVelocity = 0.0f;
-            e->active = 1;
-            D_01B0B600 = idx;
-            return e;
+        if (particle->active == 0) {
+            particle->startColor.packed = 0x80808080;
+            particle->endColor.packed = 0x80808080;
+            particle->delay = 0;
+            particle->colorFrame = 0;
+            particle->growFrames = 0;
+            particle->scaleFactor = 1.0f;
+            particle->flags = 0;
+            particle->angularVelocity = 0.0f;
+            particle->active = 1;
+            g_attached_particle_next_index = index;
+            return particle;
         }
     }
     return 0;

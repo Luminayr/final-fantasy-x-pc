@@ -108,6 +108,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -145,7 +146,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -169,25 +171,24 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
-        struct {
-            MeshPassVector axis;
-            MeshPassVector reflection;
-            MeshPassVector overlay;
-        } vectors;
-        float values[12];
-    } rotation;
-    MeshPassVector uv[20][96];
-    MeshPassVector modelRotation;
-    MeshPassVector modelPosition;
-} ThreePassMeshState;
-
-typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
     P8Vec origin, emissionPosition, restorePosition;
-    ThreePassMeshState mesh;
+
+    struct {
+        union {
+            struct {
+                MeshPassVector axis;
+                MeshPassVector reflection;
+                MeshPassVector overlay;
+            } vectors;
+            float values[12];
+        } rotation;
+        MeshPassVector uv[20][96];
+        MeshPassVector modelRotation;
+        MeshPassVector modelPosition;
+    } mesh;
     ColorTrack flash;
     u8 pad8290[0xA0];
     BlurTrack blur;
@@ -207,110 +208,118 @@ typedef struct {
 
 extern void Sg_SetFocus(int, int);
 
-extern P8PppMgr D_01B0BF48;
+struct ShapeAnimation;
 
-extern EePtr D_01B0C0B0;
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+void effect_target_make_scale_rot_mtx(int, void *, void *);
 
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
+void effect_target_set_org_mtx(int, void *);
 
-extern void effect_target_set_org_mtx(s32, void *);
+int effect_target_set_calc_norm(int, int);
 
-extern void effect_target_set_calc_norm(s32, s32);
+void effect_zoom_blur_start(void *, int);
 
-extern void effect_color_flash_start(ColorTrack *, s32);
+void effect_color_flash_start(void *, int);
 
-extern void effect_zoom_blur_start(Burst *, s32);
-
-static inline void copy_vec(void *dst, void *src)
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
+static inline float wrapped_angle(float angle)
+{
+    if (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    } else if (angle < -3.1415927f) {
+        angle += 6.2831855f;
+    }
+    return angle;
+}
+
+enum ShivaParticle {
+    SHIVA_PARTICLE_CLOAK_BURST = 0,
+    SHIVA_PARTICLE_DESCENT = 2,
+    SHIVA_PARTICLE_ICE_PILLAR = 3
+};
+
+extern P8PppMgr g_particle_mgr;
+
+extern EePtr g_scene_work;
+
 void dark_shiva_summon_cloak_burst_start(void)
 {
-    MeshEffect09630 *s3 = EE_GET(MeshEffect09630 *, D_01B0C0B0);
-    P8PObj *s2;
-    u8 *v0;
-    float ang1;
-    float ang2;
+    MeshEffect09630 *work = EE_GET(MeshEffect09630 *, g_scene_work);
+    P8PObj *emitter;
+    float yawPlus;
+    float yawMinus;
 
-    s2 = &s3->objects[4];
-    particle_mgr_start(&D_01B0BF48, s2, 0, 0, 0, 0, 0.0007f);
-    copy_vec(s2->trans.f, s3->emissionPosition.f);
-    *(s2->rot.f + 1) = s3->heading;
-    *(s2->trans.f + 1) -= 15.0f;
+    emitter = &work->objects[4];
+    particle_mgr_start(&g_particle_mgr, emitter, SHIVA_PARTICLE_CLOAK_BURST, 0.0007f, 0, 0, 0);
+    copy_vec(emitter->trans.f, work->emissionPosition.f);
+    emitter->rot.f[1] = work->heading;
+    emitter->trans.f[1] -= 15.0f;
 
-    s2 = &s3->objects[5];
-    particle_mgr_start(&D_01B0BF48, s2, 0, 0, 0, 0, 0.000525f);
-    copy_vec(s2->trans.f, s3->emissionPosition.f);
-    ang1 = s3->heading + 0.7853982f;
-    if (ang1 > 3.1415927f) {
-        ang1 -= 6.2831855f;
-    } else if (ang1 < -3.1415927f) {
-        ang1 += 6.2831855f;
-    }
-    *(s2->rot.f + 1) = ang1;
-    *(s2->rot.f + 2) = 0.7853982f;
-    *(s2->offset.f) = 15.0f;
-    *(s2->trans.f + 1) -= 15.0f;
+    emitter = &work->objects[5];
+    particle_mgr_start(&g_particle_mgr, emitter, SHIVA_PARTICLE_CLOAK_BURST, 0.000525f, 0, 0, 0);
+    copy_vec(emitter->trans.f, work->emissionPosition.f);
+    yawPlus = wrapped_angle(work->heading + 0.7853982f);
+    emitter->rot.f[1] = yawPlus;
+    emitter->rot.f[2] = 0.7853982f;
+    emitter->offset.f[0] = 15.0f;
+    emitter->trans.f[1] -= 15.0f;
 
-    s2++;
-    particle_mgr_start(&D_01B0BF48, s2, 0, 0, 0, 0, 0.00035f);
-    vu0m_copy(s2->trans.f, s3->emissionPosition.f);
-    ang2 = s3->heading + -0.7853982f;
-    if (ang2 > 3.1415927f) {
-        ang2 -= 6.2831855f;
-    } else if (ang2 < -3.1415927f) {
-        ang2 += 6.2831855f;
-    }
-    *(s2->rot.f + 1) = ang2;
-    *(s2->rot.f + 2) = -0.7853982f;
-    *(s2->trans.f + 1) -= 15.0f;
-    *(s2->offset.f) = -15.0f;
+    emitter++;
+    particle_mgr_start(&g_particle_mgr, emitter, SHIVA_PARTICLE_CLOAK_BURST, 0.00035f, 0, 0, 0);
+    copy_vec(emitter->trans.f, work->emissionPosition.f);
+    yawMinus = wrapped_angle(work->heading + -0.7853982f);
+    *(emitter->rot.f + 1) = yawMinus;
+    *(emitter->rot.f + 2) = -0.7853982f;
+    *(emitter->trans.f + 1) -= 15.0f;
+    *(emitter->offset.f) = -15.0f;
 
-    if (s3->restorePose == 1) {
-        effect_target_make_scale_rot_mtx(-1, s3->transforms[0].r, s3->poses[0].rotation.f);
-        vu0m_copy(s3->poses[0].position.f, s3->restorePosition.f);
+    if (work->restorePose == 1) {
+        effect_target_make_scale_rot_mtx(-1, work->transforms[0].r, work->poses[0].rotation.f);
+        vu0m_copy(work->poses[0].position.f, work->restorePosition.f);
     }
 
-    effect_target_set_org_mtx(2, s3->transforms[2].r);
-    vu0m_copy(s3->poses[2].rotation.f, s3->poses[0].rotation.f);
-    vu0m_copy(s3->poses[2].position.f, s3->poses[0].position.f);
-    effect_target_make_scale_rot_mtx(2, s3->transforms[2].r, s3->poses[2].rotation.f);
-    vu0m_copy(s3->transforms[2].r[3].f, s3->poses[2].position.f);
+    effect_target_set_org_mtx(2, work->transforms[2].r);
+    vu0m_copy(work->poses[2].rotation.f, work->poses[0].rotation.f);
+    vu0m_copy(work->poses[2].position.f, work->poses[0].position.f);
+    effect_target_make_scale_rot_mtx(2, work->transforms[2].r, work->poses[2].rotation.f);
+    vu0m_copy(work->transforms[2].r[3].f, work->poses[2].position.f);
     effect_target_set_calc_norm(2, 1);
 
     {
-        ColorTrack *v0 = &s3->flash;
-        v0->start[2] = 0x80;
-        v0->start[1] = 0x80;
-        v0->start[0] = 0x80;
-        v0->start[3] = 0x80;
-        v0->end[0] = 0x80;
-        v0->end[1] = 0x80;
-        v0->end[2] = 0x80;
-        v0->end[3] = 0;
-        v0->delay = 0;
-        v0->blend = 0x48;
-        v0->fix = 0;
-        effect_color_flash_start(v0, 0x18);
+
+        ColorTrack *flash = &work->flash;
+        flash->start[2] = 0x80;
+        flash->start[1] = 0x80;
+        flash->start[0] = 0x80;
+        flash->start[3] = 0x80;
+        flash->end[0] = 0x80;
+        flash->end[1] = 0x80;
+        flash->end[2] = 0x80;
+        flash->end[3] = 0;
+        flash->delay = 0;
+        flash->blend = 0x48;
+        flash->fix = 0;
+        effect_color_flash_start(flash, 0x18);
     }
 
     {
-        Burst *v0 = &s3->burst;
-        v0->color[0] = 0x80;
-        v0->color[1] = 0x80;
-        v0->color[2] = 0x80;
-        v0->color[3] = 0x30;
-        v0->mode = 4;
-        v0->scale = 0.05f;
-        v0->phase = 0;
-        v0->timer = 0;
-        v0->start = 0;
-        v0->end = 0;
-        effect_zoom_blur_start(v0, 0x32);
+        Burst *burst = &work->burst;
+        burst->color[0] = 0x80;
+        burst->color[1] = 0x80;
+        burst->color[2] = 0x80;
+        burst->color[3] = 0x30;
+        burst->mode = 4;
+        burst->scale = 0.05f;
+        burst->phase = 0;
+        burst->timer = 0;
+        burst->start = 0;
+        burst->end = 0;
+        effect_zoom_blur_start(burst, 0x32);
     }
 
     Sg_SetFocus(0, 0);

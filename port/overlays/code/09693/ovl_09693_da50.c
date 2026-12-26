@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -61,6 +61,36 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
+typedef struct ParticleNode ParticleNode;
+
+struct ParticleNode {
+    EePtr klass;
+    EePtr prev;
+    EePtr next;
+    EePtr tail;
+    EePtr head;
+    EePtr parent;
+    u16 child_count;
+    u8 flag1A;
+    u8 flag1B;
+    u32 pad1C;
+    float f20;
+    float f24;
+    float f28;
+    float f2C;
+    struct {
+        EePtr path;
+        u8 flag;
+        u8 pad05[0x0B];
+    } pathState;
+    EePtr p40;
+    EePtr p44;
+    EePtr p48;
+    EePtr p4C;
+    EePtr pool;
+    u8 flag54;
+};
+
 typedef struct EgoNode {
     EePtr klass;
     EePtr next;
@@ -79,6 +109,31 @@ typedef struct EgoIter {
     u8 mark;
     u8 pad06[10];
 } EgoIter;
+
+typedef struct ParticlePath {
+    u8 pad00[0x18];
+    float lastSample;
+    u8 pad1C[0x1A];
+    u8 lastIndex;
+    u8 pad37[7];
+    u16 flags;
+    float samples[0][12];
+} ParticlePath;
+
+typedef struct ParticlePathTiming {
+    u8 pad00[0x20];
+    float samplePeriod;
+} ParticlePathTiming;
+
+typedef struct {
+    EgoNode node;
+    u8 pad1C[4];
+    float position[4];
+    EePtr particle;
+    float sampleTime;
+    s32 flags;
+    u8 pad3C[4];
+} ParticleTracker;
 
 static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
 {
@@ -100,29 +155,20 @@ static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
     }
 }
 
-extern EgoClass g_vt_dc20;
-
 typedef struct {
-    EgoNode node;
-    u8 pad1C[0x10];
-    float f2C;
-    EePtr p30;
-    u32 w34;
-    u32 w38;
-} ObjDC20;
-
-typedef struct {
-    EePtr obj;
+    EePtr tracker;
     EePtr parent;
-    EePtr p08;
-} ArgDC20;
+    EePtr particle;
+} ThLineInit;
 
-void EgoThLine_init(ArgDC20 *a)
+extern EgoClass g_ego_th_line_class;
+
+void EgoThLine_init(ThLineInit *arg)
 {
-    EE_ARGUMENT(a);
-    EgoLinkChild(&EE_GET(ObjDC20 *, a->obj)->node, EE_GET(EgoNode *, a->parent));
-    EE_GET(ObjDC20 *, a->obj)->node.klass = EE_PUT(&g_vt_dc20);
-    EE_GET(ObjDC20 *, a->obj)->p30 = a->p08;
-    EE_GET(ObjDC20 *, a->obj)->f2C = 1.0f;
-    EE_GET(ObjDC20 *, a->obj)->w38 = 0;
+    EE_ARGUMENT(arg);
+    EgoLinkChild(&EE_GET(ParticleTracker *, arg->tracker)->node, EE_GET(EgoNode *, arg->parent));
+    EE_GET(ParticleTracker *, arg->tracker)->node.klass = EE_PUT(&g_ego_th_line_class);
+    EE_GET(ParticleTracker *, arg->tracker)->particle = arg->particle;
+    EE_GET(ParticleTracker *, arg->tracker)->position[3] = 1.0f;
+    EE_GET(ParticleTracker *, arg->tracker)->flags = 0;
 }

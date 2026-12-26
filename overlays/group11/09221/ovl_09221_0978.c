@@ -1,86 +1,70 @@
+/* Effect 09221 (Ultrasonics, Shockwave): starts the scene. After 20 frames a particle effect starts in front of the
+ * caster, after 35 frames two more start at every target, one of them turned along the line between caster and
+ * target. The damage is applied when they start. The caster's motion and a sound sequence run with it, and a shared
+ * task waits for motion and particles to end. */
 #include "p8_motion.h"
 #include "p8_particle_setup.h"
-#include "ovl_msg_types.h"
+#include "p8_api.h"
 /* 09221 effect initializer (652 B). */
-
-typedef struct {
-    u8 pad00[0xC4];
-    float fC4;
-    u8 padC8[0x08];
-    float fD0;
-    float fD4;
-    u8 padD8[0x10];
-    float fE8;
-    u8 padEC[0x24];
-    void *w110;
-    u8 pad114[0x1C];
-} Ovl09221Ctx;
 
 extern u8 g_ovl_buf[];
 extern u8 g_ovl_res[];
-extern u8 g_ovl_dat_0040[];
-extern u8 g_ovl_dat_04f0[];
-extern const P8MotCmd g_ovl_dat_0518[];
-extern OvlHdr g_ovl_hdr;
-extern u8 effect_apply_damage_all[];
-extern P8Motion g_ovl_dat_4d08;
-extern Ovl09221Ctx g_ovl_ctx[];
+extern u8 g_particle_prop_ops[];
+extern u8 g_caster_sound_cmds[];
+extern const P8MotCmd g_caster_motion_cmds[];
+extern P8Targets g_ovl_hdr;
+extern P8Motion g_caster_motion_seq;
+extern P8PObj g_target_particles[];
 extern P8PppMgr g_ovl_mgr;
-extern Ovl09221Ctx g_ovl_ctx_b;
-extern void *g_ovl_ptr_6400;
-extern void *g_ovl_ptr_6404;
+extern P8PObj g_caster_particle;
+extern void *g_particle_heap_buf;
+extern void *g_ppp_packet_buf;
 
-extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
-extern void effect_target_get_pos(int, void *, int);
-extern float effect_target_get_yaw(int);
-extern void effect_sound_seq_init(void *, void *, void *);
-extern void vec3_dir_to_pitch_yaw(float *, void *, float *);
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(void *);
-extern void effect_task_enqueue(P8Task *);
-extern void effect_script_particles_poll(P8Task *);
 
 int ultrasonics_scene_init(void)
 {
     u8 *p = g_ovl_buf;
     u8 *res = g_ovl_res;
     P8PppMgr *mgr;
-    Ovl09221Ctx *ctx;
+    P8PObj *ctx;
     float rot[4];
     float pos[4];
     int i;
 
-    g_ovl_ptr_6400 = p;
-    g_ovl_ptr_6404 = p + 0x40000;
+    g_particle_heap_buf = p;
+    g_ppp_packet_buf = p + 0x40000;
     mgr = &g_ovl_mgr;
     mgr->cfg = P8ParticleConfig(res, 0);
-    particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_6400, 0x40000);
-    ctx = &g_ovl_ctx_b;
-    particle_mgr_start(mgr, ctx, 0, 20, 0, 0, 0.04f);
-    effect_target_get_pos(-1, &ctx->fD0, 0);
-    ctx->fC4 = effect_target_get_yaw(-1);
-    ctx->fD4 += 3.0f;
-    ctx->fE8 -= 15.0f;
+    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x40000);
+    ctx = &g_caster_particle;
+    particle_mgr_start(mgr, ctx, 0, 0.04f, 20, 0, 0);
+    effect_target_get_pos(-1, ctx->trans.f, 0);
+    ctx->rot.v.y = effect_target_get_yaw(-1);
+    ctx->trans.v.y += 3.0f;
+    ctx->offset.v.z -= 15.0f;
     p += 0x140000;
-    effect_sound_seq_init(p, res, g_ovl_dat_04f0);
-    ctx->w110 = p;
+    effect_sound_seq_init(p, res, g_caster_sound_cmds);
+    ctx->attachment = p;
     effect_target_get_pos(-1, pos, 1);
     for (i = 0; i < g_ovl_hdr.count; i++) {
         float *pos2;
-        ctx = &g_ovl_ctx[i * 2];
-        particle_mgr_start(mgr, ctx, 1, 35, 0, effect_apply_damage_all, 0.15f);
-        effect_target_get_pos(i, &ctx->fD0, 1);
-        ctx->fC4 = effect_target_get_yaw(i);
+        ctx = &g_target_particles[i * 2];
+        particle_mgr_start(mgr, ctx, 1, 0.15f, 35, 0, effect_apply_damage_all);
+        effect_target_get_pos(i, ctx->trans.f, 1);
+        ctx->rot.v.y = effect_target_get_yaw(i);
         ctx++;
-        particle_mgr_start(mgr, ctx, 2, 35, 0, 0, 0.36f);
-        pos2 = &ctx->fD0;
+        particle_mgr_start(mgr, ctx, 2, 0.36f, 35, 0, 0);
+        pos2 = ctx->trans.f;
         effect_target_get_pos(i, pos2, 3);
         vec3_dir_to_pitch_yaw(rot, pos2, pos);
-        ctx->fC4 = rot[1];
-        ctx->fE8 -= 4.0f;
+        {
+            float *rotY = &ctx->rot.v.y;
+            float *offZ = &ctx->offset.v.z;
+            *rotY = rot[1];
+            *offZ -= 4.0f;
+        }
     }
-    effect_motion_seq_init(-1, &g_ovl_dat_4d08, g_ovl_dat_0518);
+    effect_motion_seq_init(-1, &g_caster_motion_seq, g_caster_motion_cmds);
     effect_task_enqueue(effect_task_alloc(effect_script_particles_poll));
     return 0;
 }

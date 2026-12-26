@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -59,66 +59,100 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
-typedef struct NodeFCA8 {
+typedef struct EgoNode {
     EePtr klass;
-    EePtr prev;
     EePtr next;
-    EePtr tail;
-    EePtr head;
+    EePtr prev;
+    EePtr first;
+    EePtr last;
     EePtr parent;
-    u16 child_count;
-    u8 flag_1a;
-    u8 flag_1b;
-    u8 pad1C[0x40];
-    u16 f5C;
-} NodeFCA8;
+    u16 count;
+    u8 mark;
+    u8 b1B;
+} EgoNode;
+
+typedef struct EgoAttachArg {
+    EePtr node;
+    EePtr parent;
+} EgoAttachArg;
+
+typedef struct EgoIter {
+    EePtr cur;
+    u8 done;
+    u8 mark;
+    u8 pad06[10];
+} EgoIter;
 
 typedef struct {
-    EePtr obj;
+    float r, g, b, a;
+} EffectColor;
+
+typedef struct {
+    EgoNode node;
+    u8 pad1C[4];
+    EffectColor current;
+    EffectColor target;
+    EffectColor delta;
+    float phase;
+    float step;
+    s32 remaining;
+    u16 flags;
+    u8 drawMode;
+    u8 pad5F;
+} ColorTransition;
+
+typedef struct {
+    EePtr parent;
     EePtr child;
-} ArgFCA8;
+} EgoAppendChildArg;
 
-extern void EgoFlash_start_fade(ArgFCA8 *);
+typedef struct {
+    EePtr flash;
+    float rate;
+    int detach;
+} FlashFadeArg;
 
-void EgoFlash_start_fade_and_detach(ArgFCA8 *a0)
+extern void EgoFlash_start_fade(FlashFadeArg *);
+
+void EgoFlash_start_fade_and_detach(FlashFadeArg *args)
 {
-    EE_ARGUMENT(a0);
-    EgoFlash_start_fade(a0);
-    EE_GET(NodeFCA8 *, a0->obj)->f5C |= 1;
+    EE_ARGUMENT(args);
+    EgoFlash_start_fade(args);
+    EE_GET(ColorTransition *, args->flash)->flags |= 1;
 }
 
-void EgoNode_push_front(ArgFCA8 *a0)
+void EgoNode_push_front(EgoAppendChildArg *args)
 {
-    EE_ARGUMENT(a0);
-    NodeFCA8 *v0 = EE_GET(NodeFCA8 *, a0->obj);
-    NodeFCA8 *a1 = EE_GET(NodeFCA8 *, a0->child);
-    a1->prev = EE_PUT(v0);
-    v0->child_count++;
-    a1->next = v0->head;
-    EE_GET(struct NodeFCA8 *, v0->head)->prev = EE_PUT(a1);
-    v0->head = EE_PUT(a1);
-    a1->parent = EE_PUT(v0);
+    EE_ARGUMENT(args);
+    EgoNode *parent = EE_GET(EgoNode *, args->parent);
+    EgoNode *child = EE_GET(EgoNode *, args->child);
+    child->next = EE_PUT(parent);
+    parent->count++;
+    child->prev = parent->last;
+    EE_GET(struct EgoNode *, parent->last)->next = EE_PUT(child);
+    parent->last = EE_PUT(child);
+    child->parent = EE_PUT(parent);
 }
 
-void EgoNode_detach(ArgFCA8 *a0)
+void EgoNode_detach(EgoAttachArg *args)
 {
-    EE_ARGUMENT(a0);
-    NodeFCA8 *n = EE_GET(NodeFCA8 *, a0->obj);
-    NodeFCA8 *p = EE_GET(struct NodeFCA8 *, n->parent);
-    if (p != 0) {
-        p->child_count--;
-        if (EE_GET(struct NodeFCA8 *, n->prev) == p) {
-            p->head = n->next;
+    EE_ARGUMENT(args);
+    EgoNode *node = EE_GET(EgoNode *, args->node);
+    EgoNode *parent = EE_GET(struct EgoNode *, node->parent);
+    if (parent != 0) {
+        parent->count--;
+        if (EE_GET(struct EgoNode *, node->next) == parent) {
+            parent->last = node->prev;
         } else {
-            EE_GET(struct NodeFCA8 *, n->prev)->next = n->next;
+            EE_GET(struct EgoNode *, node->next)->prev = node->prev;
         }
-        if (EE_GET(struct NodeFCA8 *, n->next) == p) {
-            EE_GET(struct NodeFCA8 *, n->next)->tail = n->prev;
+        if (EE_GET(struct EgoNode *, node->prev) == parent) {
+            EE_GET(struct EgoNode *, node->prev)->first = node->next;
         } else {
-            EE_GET(struct NodeFCA8 *, n->next)->prev = n->prev;
+            EE_GET(struct EgoNode *, node->prev)->next = node->next;
         }
-        n->next = EE_PUT(n);
-        n->prev = EE_PUT(n);
-        n->parent = 0;
+        node->prev = EE_PUT(node);
+        node->next = EE_PUT(node);
+        node->parent = 0;
     }
 }

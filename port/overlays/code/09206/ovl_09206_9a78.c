@@ -43,7 +43,7 @@ typedef struct EffectCamera {
     } transform;
     float unk40, unk44, roll;
     u32 pad4C;
-    EffectVec ref1, ref0;
+    EffectVec position, target;
     EffectTrack track[2];
     EffectRamp ramp[2];
     EffectCameraShake shake;
@@ -59,7 +59,9 @@ extern void sceVu0ApplyMatrix(void *, void *, void *);
 
 extern void MsCameraSetScrDpt(int, float);
 
-extern int D_01B115A4;
+extern void MsCameraSetRoll(int, float);
+
+extern int g_effect_camera_id;
 
 void effect_camera_track_step(EffectTrack *, EffectVec *);
 
@@ -79,8 +81,8 @@ void effect_camera_update(EffectCamera *a0)
     EffectVec v0;
     EffectVec v1;
 
-    effect_camera_track_step(&a0->track[1], &a0->ref0);
-    effect_camera_track_step(&a0->track[0], &a0->ref1);
+    effect_camera_track_step(&a0->track[1], &a0->target);
+    effect_camera_track_step(&a0->track[0], &a0->position);
     effect_camera_roll_step(&a0->ramp[0], &a0->roll);
     effect_camera_depth_step(&a0->ramp[1], &a0->screenDepth);
 
@@ -96,14 +98,14 @@ void effect_camera_update(EffectCamera *a0)
         int cam;
 
         if (a0->useTransform == 0) {
-            vu0m_copy(&v0, &a0->ref1);
-            vu0m_copy(&v1, &a0->ref0);
+            vu0m_copy(&v0, &a0->position);
+            vu0m_copy(&v1, &a0->target);
         } else {
-            sceVu0ApplyMatrix(&v0, a0, &a0->ref1);
-            sceVu0ApplyMatrix(&v1, a0, &a0->ref0);
+            sceVu0ApplyMatrix(&v0, a0, &a0->position);
+            sceVu0ApplyMatrix(&v1, a0, &a0->target);
         }
 
-        cam = D_01B115A4;
+        cam = g_effect_camera_id;
         MsCameraSetRect(cam, 1, &v0);
         MsCameraSetRect(cam, 0, &v1);
         MsCameraSetRoll(cam, a0->roll);

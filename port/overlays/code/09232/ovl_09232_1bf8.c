@@ -18,7 +18,7 @@ int _pppRunPart(Slot80 *, int);
 
 void pppSetMatrix(Slot80 *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern unsigned char g_pppWorldMatrix[];
 
@@ -30,7 +30,7 @@ extern unsigned char g_pppScreenMatrix[];
 
 extern unsigned char g_pppWorldScreenMatrix[];
 
-extern HeapMgr D_01B00808;
+extern HeapMgr g_particle_heap_mgr;
 
 s32 particle_step_pobject_alive(Slot80 *s1)
 {
@@ -38,6 +38,6 @@ s32 particle_step_pobject_alive(Slot80 *s1)
     pppSetMatrix(s1);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    SelectParticleHeap(&D_01B00808);
+    SelectParticleHeap(&g_particle_heap_mgr);
     return _pppRunPart(s1, PARTICLE_STEP_CALLBACKS) == 0;
 }

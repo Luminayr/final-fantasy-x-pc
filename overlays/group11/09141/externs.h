@@ -1,11 +1,13 @@
 #ifndef OVL_09141_EXTERNS_H
 #define OVL_09141_EXTERNS_H
 
+#include "ego_init.h"
+
 /* Shared extern declarations for overlay container 09141. */
-extern void *D_01B004D8;
-extern unsigned char D_01B004F0;
-extern unsigned char D_01B00690[];
-extern unsigned char D_01B008A0[];
-extern unsigned char D_01B008D8[];
+extern struct Oef2Hdr *g_effect_oef2;
+extern unsigned char g_target_ids;
+extern EgoStdMat g_root_mat;
+extern EgoTaskTag g_task_tag;
+extern EgoNode g_effect_root;
 
 #endif /* OVL_09141_EXTERNS_H */

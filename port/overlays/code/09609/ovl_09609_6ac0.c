@@ -2,6 +2,7 @@
 #include "ffx/shape_animation.h"
 #include "vu0.h"
 #include "ffx/types.h"
+#include "ffx/script_slot.h"
 
 typedef struct EffectVec {
     float x, y, z, w;
@@ -11,6 +12,11 @@ typedef union {
     u32 packed;
     u8 rgba[4];
 } ShapeColor;
+
+static inline u8 ShapeChannel(const ShapeColor *start, const ShapeColor *end, int channel, int frame, int duration)
+{
+    return (end->rgba[channel] * frame + start->rgba[channel] * (duration - frame)) / duration;
+}
 
 typedef struct {
     EePtr data;
@@ -73,7 +79,7 @@ static inline void *SeededTrailImage(SeededTrail *trail, int seed)
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0AddVector(void *, void *, void *);
 
@@ -83,56 +89,53 @@ extern void sceVu0UnitMatrix(void *);
 
 extern void sceVu0RotMatrixZ(void *, void *, float);
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
 
-extern ShapeDrawParams D_01B01240;
+void effect_copy_screen_camera_mtx(void *, void *);
 
-extern void effect_copy_screen_camera_mtx(void *, void *);
+extern ShapeDrawParams g_shape_draw_work;
 
 extern void *op_shape_draw(void *, ShapeDrawParams *);
 
-void seeded_trail_draw(SeededTrail *tr, EffectVec *basis, EffectVec *curPos)
+void seeded_trail_draw(SeededTrail *tr, EffectVec *basis, float *curPos)
 {
     EE_ARGUMENT(tr); EE_ARGUMENT(basis); EE_ARGUMENT(curPos);
     EffectVec mat0[4];
     EffectVec mat1[4];
     EffectVec mat2[4];
-    EffectVec p0;
+
+    EffectVec segStart;
     EffectVec diff;
     EffectVec interp;
     ShapeDrawParams *draw;
     int remain;
-    EffectVec *m1 = mat1;
-    EffectVec *m2 = mat2;
     int i;
     int idx;
     int seed;
     float segLen;
     float acc;
 
-    effect_copy_screen_camera_mtx(m1, m2);
-    draw = &D_01B01240;
+    effect_copy_screen_camera_mtx(mat1, mat2);
+    draw = &g_shape_draw_work;
     draw->matrix = EE_PUT(mat0);
+
     draw->secondMatrix = 0;
 
     {
-        EffectVec *dst = ShapeTrailSample(tr, tr->head);
-        vu0m_copy(dst, curPos);
+        vu0m_copy(ShapeTrailSample(tr, tr->head), curPos);
     }
     tr->valid[tr->head] = 1;
     idx = tr->head;
-    {
-        int h = idx + 1;
-        tr->head = h;
-        if (h >= 32) {
+    if (1) {
+        if (++tr->head >= 32) {
             tr->head = 0;
         }
     }
 
     remain = 32;
     segLen = 0.0f;
-    acc = segLen;
     seed = tr->seed;
+    acc = 0.0f;
     ShapePlayerTick(&tr->animation);
     for (i = 0; i < tr->steps; i++) {
         if (acc >= segLen) {
@@ -144,8 +147,8 @@ void seeded_trail_draw(SeededTrail *tr, EffectVec *basis, EffectVec *curPos)
             if (tr->valid[prev] != 1) {
                 break;
             }
-            vu0m_copy(&p0, ShapeTrailSample(tr, idx));
-            sceVu0SubVector(&diff, &tr->position[prev], &p0);
+            vu0m_copy(&segStart, ShapeTrailSample(tr, idx));
+            sceVu0SubVector(&diff, &tr->position[prev], &segStart);
             ((segLen) = vu0m_len3(&diff));
             idx--;
             if (idx < 0) {
@@ -160,16 +163,16 @@ void seeded_trail_draw(SeededTrail *tr, EffectVec *basis, EffectVec *curPos)
         }
 
         seed = (seed * 0x80D + 7) & 0xFFFF;
-        draw->color.channel[0] = (tr->endColor.rgba[0] * i + tr->startColor.rgba[0] * (tr->steps - i)) / tr->steps;
-        draw->color.channel[1] = (tr->endColor.rgba[1] * i + tr->startColor.rgba[1] * (tr->steps - i)) / tr->steps;
-        draw->color.channel[2] = (tr->endColor.rgba[2] * i + tr->startColor.rgba[2] * (tr->steps - i)) / tr->steps;
-        draw->color.channel[3] = (tr->endColor.rgba[3] * i + tr->startColor.rgba[3] * (tr->steps - i)) / tr->steps;
+        ((u8 *)&(*draw).color)[0] = ShapeChannel(&tr->startColor, &tr->endColor, 0, i, tr->steps);
+        ((u8 *)&(*draw).color)[1] = ShapeChannel(&tr->startColor, &tr->endColor, 1, i, tr->steps);
+        ((u8 *)&(*draw).color)[2] = ShapeChannel(&tr->startColor, &tr->endColor, 2, i, tr->steps);
+        ((u8 *)&(*draw).color)[3] = ShapeChannel(&tr->startColor, &tr->endColor, 3, i, tr->steps);
 
         if (acc >= segLen) {
-            vu0m_copy(&interp, &p0);
+            vu0m_copy(&interp, &segStart);
         } else {
             sceVu0ScaleVectorXYZ(&interp, &diff, acc / segLen);
-            sceVu0AddVector(&interp, &p0, &interp);
+            sceVu0AddVector(&interp, &segStart, &interp);
             acc += tr->spacing;
         }
 
@@ -182,11 +185,12 @@ void seeded_trail_draw(SeededTrail *tr, EffectVec *basis, EffectVec *curPos)
             sceVu0ScaleVectorXYZ(&mat0[1], &basis[1], scale);
             sceVu0ScaleVectorXYZ(&mat0[2], &basis[2], scale);
             sceVu0RotMatrixZ(mat0, mat0, ((float)(seed - 0x7FFF) * (1.0f / 32768.0f)) * 3.1415927f);
-            sceVu0ApplyMatrix(&mat0[3], m2, &interp);
-            sceVu0MulMatrix(mat0, m1, mat0);
+            sceVu0ApplyMatrix(&mat0[3], mat2, &interp);
+
+            sceVu0MulMatrix(mat0, mat1, mat0);
         }
 
-        if (draw->color.channel[3] != 0) {
+        if (((u8 *)&(*draw).color)[3] != 0) {
             draw->packet = EE_PUT(op_shape_draw(SeededTrailImage(tr, seed), draw));
         }
     }

@@ -1,6 +1,7 @@
 /* Character model functions that the original has in assembly only (0x100108 to 0x1002F0, Ch_Model*Packet). Read from the
  * instructions; see "Functions written from the assembly" in docs/PLATFORM.md. */
 #include "platform.h"
+#include "game_libc.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/funcs_chr.h"
 #include "ffx/funcs_battle.h"
@@ -8,6 +9,7 @@
 #include "ffx/funcs_op.h"
 #include "ffx/funcs_yi.h"
 #include "ffx/yi_snd_req.h"
+#include "game_libc_end.h"
 #include <string.h>
 
 enum { MODEL_HEAP = 6 };
@@ -39,16 +41,16 @@ typedef struct MeshFile {
 
 _Static_assert(sizeof(ModelFile) == 0x28 && sizeof(MeshFile) == 0x24, "file layout");
 
-void func_00100108(ChrSlot *slot)
+void SG_InitBoneIdentity(ChrSlot *slot)
 {
     slot->parent = 0;
-    sceVu0UnitMatrix(slot->u90);
+    sceVu0UnitMatrix(slot->baseMatrix);
     sceVu0UnitMatrix(slot->matrix10);
     memset(slot->rotation, 0, (u8 *)slot->scale - (u8 *)slot->rotation);
     slot->scale[0] = slot->scale[1] = slot->scale[2] = slot->f11C = 1.0f;
 }
 
-ChrSlotData *func_00100178(int i, int base, int version)
+ChrSlotData *Ch_ModelGetData(int i, int base, int version)
 {
     return DISC_PTR(ChrSlotData, (u32)base + i * (version >= 0x831 && version < 0x1314 ? 0x18 : 0x28));
 }
@@ -61,7 +63,7 @@ static void move(u32 *address, u32 diff)
 }
 
 /* Turns the addresses of a model file into addresses of where it lies now. */
-void func_001001B8(ChrHdr *hdr)
+void Ch_ModelDataMapping(ChrHdr *hdr)
 {
     u32 *base = (u32 *)hdr, diff = DISC_ADDR(hdr) - *base, *materials;
     int i, k;
@@ -69,15 +71,15 @@ void func_001001B8(ChrHdr *hdr)
     if (diff == 0) {
         return;
     }
-    hdr->w10 += diff;
+    hdr->models += diff;
     hdr->boneInit += diff;
-    move(&hdr->p14, diff);
-    move(&hdr->p24, diff);
-    hdr->w18 += diff;
+    move(&hdr->positionEnvelopes, diff);
+    move(&hdr->normalEnvelopes, diff);
+    hdr->materials += diff;
     move((u32 *)((u8 *)hdr + 0x30), diff);
     *base = DISC_ADDR(hdr);
-    for (i = 0; i < hdr->h06; i++) {
-        ModelFile *model = (ModelFile *)func_00100178(i, hdr->w10, hdr->h04);
+    for (i = 0; i < hdr->modelCount; i++) {
+        ModelFile *model = (ModelFile *)Ch_ModelGetData(i, hdr->models, hdr->version);
         ChrModelPart *part;
         MeshFile *mesh;
 
@@ -97,18 +99,18 @@ void func_001001B8(ChrHdr *hdr)
             move(&mesh[k].w20, diff);
         }
     }
-    materials = DISC_PTR(u32, hdr->w18);
+    materials = DISC_PTR(u32, hdr->materials);
     for (i = 0; i < *(u16 *)hdr->pad0C; i++) {
         materials[i] += diff;
     }
-    if (hdr->p14 != 0) {
-        for (i = 0; i < hdr->h08; i++) {
-            DISC_PTR(ChrNormEntry, hdr->p14)[i].records += diff;
+    if (hdr->positionEnvelopes != 0) {
+        for (i = 0; i < hdr->envelopeCount; i++) {
+            DISC_PTR(ChrNormEntry, hdr->positionEnvelopes)[i].records += diff;
         }
     }
-    if (hdr->p24 != 0) {
+    if (hdr->normalEnvelopes != 0) {
         for (i = 0; i < *(u16 *)hdr->pad20; i++) {
-            move(&DISC_PTR(ChrNormEntry, hdr->p24)[i].records, diff);
+            move(&DISC_PTR(ChrNormEntry, hdr->normalEnvelopes)[i].records, diff);
         }
     }
 }
@@ -133,7 +135,7 @@ int Ch_ModelPurgePacket(Chr *chr, int all)
         return 0;
     }
     chr->flags.raw |= FLAG_PURGED;
-    for (i = 0; i < chr->hdr->h06; i++) {
+    for (i = 0; i < chr->hdr->modelCount; i++) {
         size += release((void **)&chr->ents[i].positions);
         size += release((void **)&chr->ents[i].normals);
         if (all > 0) {
@@ -149,7 +151,7 @@ static void *allocate(int size, int line, const char *format, const Chr *chr, in
     void *block = user_malloc(size, MODEL_HEAP, (const char *)g_ChrEmptyString, line);
     char name[64];
 
-    func_002F0008(name, format, chr->w04);
+    ffx_sprintf(name, format, chr->name);
     Sg_MemSetStr(block, (u8 *)name, index);
     Sg_MemSetType(block, 1);
     return block;
@@ -170,13 +172,12 @@ static void unpack(Vec4 *to, u32 address, int count)
 }
 
 /* Unpacks the vertices and normals of a model and allocates the work areas of its cloth. */
-void Ch_ModelCreatePacket(void *character)
+void Ch_ModelCreatePacket(Chr *chr)
 {
-    Chr *chr = character;
     int i, k, created = 0;
 
     chr->flags.raw |= FLAG_CREATED;
-    for (i = 0; i < chr->hdr->h06; i++) {
+    for (i = 0; i < chr->hdr->modelCount; i++) {
         ChrEnt *ent = &chr->ents[i];
         const ModelFile *model = (const ModelFile *)ent->data;
 

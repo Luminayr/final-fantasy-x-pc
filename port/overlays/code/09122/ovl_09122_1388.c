@@ -3,43 +3,191 @@
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
 
-extern int MsSetDamage(int, int, int);
+struct EgoIter;
 
-typedef struct {
-    u8 pad00[0x2D0];
-    float f2D0;
-    u16 h2D4;
-} Ovl9122Eff1388;
+struct EgoShortVisit;
 
-typedef struct {
-    EePtr p00;
-    EePtr eff;
-} Ovl9122Msg1388;
+struct EgoChrOriginVisit;
 
-extern int D_01B00558;
+struct EgoTaskMsg;
+
+struct EgoListItm;
+
+struct EgoTaskTag;
+
+typedef union EgoMethod {
+    EePtr visit;
+    EePtr visitShort;
+    EePtr visitOrigin;
+    EePtr unlink;
+    EePtr run;
+    EePtr runTasks;
+    EePtr stub;
+} EgoMethod;
+
+typedef struct EgoClass {
+    char name[16];
+    u32 methodCount;
+    EePtr base;
+    EgoMethod methods[0];
+} EgoClass;
+
+typedef struct EgoListItm {
+    EePtr klass;
+    EePtr next;
+    EePtr prev;
+} EgoListItm;
+
+typedef struct EgoTaskTag {
+    EePtr klass;
+    EgoListItm ring;
+    u32 flags;
+} EgoTaskTag;
+
+typedef struct EgoTaskMsg {
+    EePtr obj;
+    int removed;
+} EgoTaskMsg;
+
+typedef struct EgoTaskCall {
+    EePtr task;
+    EePtr context;
+} EgoTaskCall;
+
+typedef struct EgoTask {
+    EgoListItm link;
+    u32 flags;
+    EePtr func;
+    EePtr context;
+} EgoTask;
+
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoNode {
+    EePtr klass;
+    EePtr next;
+    EePtr prev;
+    EePtr first;
+    EePtr last;
+    EePtr parent;
+    u16 count;
+    u8 mark;
+    u8 b1B;
+} EgoNode;
+
+typedef struct EgoIter {
+    EePtr cur;
+    u8 done;
+    u8 mark;
+    u8 pad06[10];
+} EgoIter;
+
+typedef struct EgoFloat4 {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EgoFloat4;
+
+typedef struct EgoInt4 {
+    int x, y, z, w;
+} __attribute__((aligned(16))) EgoInt4;
+
+typedef struct EgoVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 v;
+} EgoVec;
+
+typedef struct EgoIVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoInt4 v;
+} EgoIVec;
+
+struct EgoStdMat;
+
+typedef struct EgoStdMat {
+    EgoNode node;
+    u8 pad01C[4];
+    EgoFloat4 m20[4];
+    EgoFloat4 m60[4];
+    EgoFloat4 mA0[4];
+    EgoFloat4 mE0[4];
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
+    EgoFloat4 scale;
+    EePtr n0;
+    EePtr n2;
+    EePtr n1;
+    u8 order;
+} EgoStdMat;
+
+typedef struct EgoNdPart {
+    EgoNode node;
+    EgoFloat4 scale;
+    EgoFloat4 startColor;
+    EgoFloat4 targetColor;
+    EePtr transform;
+    EePtr heap;
+    u8 pad58[0x08];
+    Slot80 particle;
+    EePtr partCallbacks;
+    s16 remaining;
+    s16 duration;
+    u32 flags;
+    int delay;
+    u8 padF0[4];
+    EePtr context;
+} EgoNdPart;
 
 extern void EgoListItm_unlink(void *);
 
-static __inline__ void call_9da8(void *a0)
+static __inline__ void ego_task_unlink(EgoTask *task)
 {
-    EePtr m[1];
-    m[0] = EE_PUT(a0);
-    EgoListItm_unlink(m);
+    EePtr arg = EE_PUT(task);
+    EgoListItm_unlink(&arg);
 }
 
-void ego_multi_hit_strike_damage_task_012s(Ovl9122Msg1388 *msg)
+typedef struct {
+    EgoTask task;
+    u8 pad18[8];
+    EgoNdPart particle;
+    EgoVec vectors[2];
+    EgoStdMat transform;
+    float elapsed;
+    u16 state;
+} ElementalSpell;
+
+extern int MsSetDamage(int, int, int);
+
+extern int g_caster_id;
+
+void ego_multi_hit_strike_damage_task_012s(EgoTaskCall *msg)
 {
     EE_ARGUMENT(msg);
-    Ovl9122Eff1388 *eff;
+    ElementalSpell *eff = EE_GET(void *, msg->context);
     float t;
 
-    eff = EE_GET(Ovl9122Eff1388 *, msg->eff);
-    t = eff->f2D0 + (1.0f / 30.0f);
-    eff->f2D0 = t;
-    if (eff->h2D4 == 0 && t >= 0.12f) {
-        void *p0;
-        MsSetDamage(D_01B00558, -5, 0);
-        p0 = EE_GET(void *, msg->p00);
-        call_9da8(p0);
+    t = eff->elapsed + (1.0f / 30.0f);
+    eff->elapsed = t;
+    if (eff->state == 0 && t >= 0.12f) {
+        MsSetDamage(g_caster_id, -5, 0);
+        ego_task_unlink(EE_GET(struct EgoTask *, msg->task));
     }
 }

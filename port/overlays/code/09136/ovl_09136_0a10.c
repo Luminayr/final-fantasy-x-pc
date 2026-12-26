@@ -3,6 +3,11 @@
 #include "ffx/oef2.h"
 #include "ffx/script_slot.h"
 
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
 typedef struct P8Task P8Task;
 
 typedef void (*P8TaskFn)(P8Task *);
@@ -92,6 +97,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -109,34 +115,55 @@ typedef struct {
     u8 pad38[8];
 } P8Fade;
 
-static inline void copy_vec(P8Vec *dst, P8Vec *src)
-{
-    vu0m_copy(dst, src);
-}
+struct ShapeAnimation;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void particle_mgr_init(void *, void *, void *, int);
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+void effect_target_get_pos(int, void *, int);
+
+float effect_target_get_yaw(int);
+
+float effect_target_get_ground_y(int);
+
+int effect_target_is_flying(int);
+
+void effect_apply_damage_all(P8PObj *);
+
+void effect_sound_seq_init(void *, void *, const void *);
+
+void effect_set_map_color_mod(int);
+
+void effect_screen_fade_gray_start(void *, float, float, int, int);
 
 extern u8 g_heap_base[];
 
-extern EePtr g_ptr_51f0;
+extern EePtr g_env_tri_packet_buf;
 
-extern EePtr g_ptr_55d0;
+extern EePtr g_particle_heap_buf;
 
-extern EePtr g_ptr_55d4;
+extern EePtr g_ppp_packet_buf;
 
-extern P8PppMgr g_work_51f8;
+extern P8PppMgr g_particle_mgr;
 
-extern P8PObj g_obj_5240[];
+extern P8PObj g_hit_particles[];
 
 extern Oef2Hdr g_res_data;
 
-extern u8 g_hdr_40[];
+extern u8 g_particle_prop_ops[];
 
-extern EePtr g_tbl_450[];
+extern EePtr g_ground_ice_slot_callbacks[];
 
-extern EePtr g_tbl_4d8[];
+extern EePtr g_flying_hit_slot_callbacks[];
 
-extern u8 g_tbl_5a0[];
+extern u8 g_hit_sound_cmds[];
 
-extern P8Fade g_fade_5170[];
+extern P8Fade g_screen_fades[];
 
 extern void effect_env_tri_particles_task_slow(P8Task *);
 
@@ -144,31 +171,7 @@ extern void blizzaga_draw_ice_outer_cb(struct ScriptWork *, int);
 
 extern void blizzaga_draw_ice_inner_cb(struct ScriptWork *, int);
 
-extern void effect_apply_damage_all(P8PObj *);
-
-extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
-
-extern float effect_target_get_yaw(int);
-
-extern void effect_target_get_pos(int, P8Vec *, int);
-
-extern int effect_target_is_flying(int);
-
-extern void *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
-
-extern void effect_sound_seq_init(void *, void *, void *);
-
-extern float effect_target_get_ground_y(int);
-
 extern void vu0_env_tri_set_rot(float, float);
-
-extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
-
-extern void effect_set_map_color_mod(int);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
 
 int blizzaga_scene_init(void)
 {
@@ -179,32 +182,32 @@ int blizzaga_scene_init(void)
     P8Fade *fade;
     float f20;
 
-    g_ptr_55d0 = EE_PUT(s3);
-    g_ptr_55d4 = EE_PUT(s3 + 0x40000);
-    g_ptr_51f0 = EE_PUT(s3 + 0xC0000);
-    s2 = &g_work_51f8;
-    s2->cfg = EE_PUT(op_oef2_a_get(&g_res_data, 8, 0));
-    particle_mgr_init(s2, g_hdr_40, EE_GET(u8 *, g_ptr_55d0), 0x40000);
+    g_particle_heap_buf = EE_PUT(s3);
+    g_ppp_packet_buf = EE_PUT(s3 + 0x40000);
+    g_env_tri_packet_buf = EE_PUT(s3 + 0xC0000);
+    s2 = &g_particle_mgr;
+    s2->cfg = EE_PUT(op_oef2_a_get(&g_res_data, OEF2_TABLE_PARTICLES, 0));
+    particle_mgr_init(s2, g_particle_prop_ops, EE_GET(u8 *, g_particle_heap_buf), 0x40000);
     f20 = effect_target_get_yaw(-1);
     effect_target_get_pos(0, &pos, 5);
 
     if (effect_target_is_flying(0) == 0) {
         u8 *s0;
 
-        s1 = &g_obj_5240[1];
-        particle_mgr_start(s2, s1, 1, 0, 0x12, effect_apply_damage_all, 0.4f);
+        s1 = &g_hit_particles[1];
+        particle_mgr_start(s2, s1, 1, 0.4f, 0, 0x12, effect_apply_damage_all);
         copy_vec(&s1->trans, &pos);
         *(s1->rot.f + 1) = f20;
         s0 = s3 + 0x140000;
-        effect_sound_seq_init(s0, &g_res_data, g_tbl_5a0);
+        effect_sound_seq_init(s0, &g_res_data, g_hit_sound_cmds);
         s1->attachment = EE_PUT(s0);
 
-        s1 = &g_obj_5240[0];
-        particle_mgr_start(s2, s1, 0, 0x14, 0, 0, 0.3f);
+        s1 = &g_hit_particles[0];
+        particle_mgr_start(s2, s1, 0, 0.3f, 0x14, 0, 0);
         copy_vec(&s1->trans, &pos);
         {
             float y = effect_target_get_ground_y(0) - 0.5f;
-            EePtr *tbl = g_tbl_450;
+            EePtr *tbl = g_ground_ice_slot_callbacks;
             *(s1->rot.f + 1) = f20;
             *(s1->trans.f + 1) = y;
             tbl[30] = EE_PUT(blizzaga_draw_ice_outer_cb);
@@ -214,14 +217,14 @@ int blizzaga_scene_init(void)
     } else {
         u8 *s0;
 
-        s1 = &g_obj_5240[2];
-        particle_mgr_start(s2, s1, 2, 0, 0x12, effect_apply_damage_all, 0.3f);
+        s1 = &g_hit_particles[2];
+        particle_mgr_start(s2, s1, 2, 0.3f, 0, 0x12, effect_apply_damage_all);
         copy_vec(&s1->trans, &pos);
         *(s1->rot.f + 1) = f20;
         s0 = s3 + 0x140000;
-        effect_sound_seq_init(s0, &g_res_data, g_tbl_5a0);
+        effect_sound_seq_init(s0, &g_res_data, g_hit_sound_cmds);
         {
-            EePtr *tbl = g_tbl_4d8;
+            EePtr *tbl = g_flying_hit_slot_callbacks;
             s1->attachment = EE_PUT(s0);
             tbl[30] = EE_PUT(blizzaga_draw_ice_inner_cb);
             s1->slotCallbacks = EE_PUT(tbl);
@@ -229,10 +232,10 @@ int blizzaga_scene_init(void)
         }
     }
 
-    fade = &g_fade_5170[0];
+    fade = &g_screen_fades[0];
     effect_screen_fade_gray_start(fade, 1.0f, 0.33f, 8, 0);
     fade->end[2] = 0.45f;
-    fade = &g_fade_5170[1];
+    fade = &g_screen_fades[1];
     effect_screen_fade_gray_start(fade, 0.33f, 1.0f, 0x10, 0x46);
     fade->start[2] = 0.45f;
     effect_set_map_color_mod(1);

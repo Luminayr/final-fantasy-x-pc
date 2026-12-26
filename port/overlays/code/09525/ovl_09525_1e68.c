@@ -7,25 +7,25 @@ extern int op_oef2_sound_cue_multi(struct Oef2Hdr *, unsigned short, unsigned sh
 
 extern void op_oef2_set2(void *);
 
-extern int op_oef2_tex_clut_cue_multi(void *, unsigned short, unsigned short, int);
+extern int op_oef2_tex_clut_cue_multi(struct Oef2Hdr *, unsigned short, unsigned short, int);
 
 extern void op_oef2_set2(void *);
 
-extern int func_002EF240(const char *, ...);
+extern int printf(const char *, ...);
 
-extern EePtr D_01B06320;
+extern EePtr g_mem_snapshot_top;
 
-extern EePtr D_01B06324;
+extern EePtr g_mem_snapshot_end;
 
-extern EePtr D_01B06328;
+extern EePtr g_mem_snapshot_wk;
 
-extern char D_01B04600[];
+extern char g_msg_top_end_wk[];
 
-extern char D_01B04620[];
+extern char g_msg_str[];
 
-extern char D_01B04628[];
+extern char g_msg_find_error_mem[];
 
-void oef2_cue_tex_and_sound_100(void *res)
+void oef2_cue_tex_and_sound_100(struct Oef2Hdr *res)
 {
     EE_ARGUMENT(res);
     op_oef2_set2(res);
@@ -33,37 +33,32 @@ void oef2_cue_tex_and_sound_100(void *res)
     op_oef2_sound_cue_multi(res, 0, 1000, 0x100);
 }
 
-void debug_mem_snapshot_save(u32 *a0, u32 *a1, u32 *a2)
+void debug_mem_snapshot_save(u32 *src, u32 *end, u32 *dst)
 {
-    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
-    int cond;
-
-    D_01B06320 = EE_PUT(a0);
-    D_01B06324 = EE_PUT(a1);
-    D_01B06328 = EE_PUT(a2);
-    func_002EF240(D_01B04600, a0, a1, a2);
-    cond = (a0 < a1);
-    if (cond) {
-        do {
-            *a2++ = *a0++;
-        } while (a0 < a1);
+    EE_ARGUMENT(src); EE_ARGUMENT(end); EE_ARGUMENT(dst);
+    g_mem_snapshot_top = EE_PUT(src);
+    g_mem_snapshot_end = EE_PUT(end);
+    g_mem_snapshot_wk = EE_PUT(dst);
+    printf(g_msg_top_end_wk, src, end, dst);
+    while (src < end) {
+        *dst++ = *src++;
     }
 }
 
-void debug_mem_snapshot_diff(int a0)
+void debug_mem_snapshot_diff(int withText)
 {
-    u32 *p = EE_GET(u32 *, D_01B06320);
-    u32 *end = EE_GET(u32 *, D_01B06324);
-    u32 *q = EE_GET(u32 *, D_01B06328);
+    u32 *current = EE_GET(u32 *, g_mem_snapshot_top);
+    u32 *end = EE_GET(u32 *, g_mem_snapshot_end);
+    u32 *saved = EE_GET(u32 *, g_mem_snapshot_wk);
 
-    while (p < end) {
-        if (*q != *p) {
-            if (a0 != 0) {
-                func_002EF240(D_01B04620);
+    while (current < end) {
+        if (*saved != *current) {
+            if (withText != 0) {
+                printf(g_msg_str);
             }
-            func_002EF240(D_01B04628, p, *q, *p);
+            printf(g_msg_find_error_mem, current, *saved, *current);
         }
-        p++;
-        q++;
+        current++;
+        saved++;
     }
 }

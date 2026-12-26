@@ -1,4 +1,8 @@
 /* tu_293 0x26cce0-0x26dad8: low; unk_26CCE0 (config/tu_map.tsv) */
+/* Matrix and draw callbacks of particle objects, called by the particle runner in ppp_266F10.c through the program
+ * tables of the effects. The matrix part builds the object matrix from position and scale, can multiply it by the
+ * scale that the RCEF code sets, and turns it into a screen matrix. The draw part draws a model, a model with a
+ * scrolling texture, or an animated 2D shape in the color of the object. */
 #include "common.h"
 #include "ffx/model_draw.h"
 #include "vu0.h"
@@ -226,8 +230,8 @@ void pppDrawMdlDraw(ScriptWork *base, ParticleModelKey *param, T6_PrEnt *ctx)
     draw.drawId = omdDrawId(mdl);
     draw.x0A = 0;
     draw.specular = ppvMng->specular;
-    draw.geometry.tables.points = base->pts;
-    draw.geometry.tables.normals = base->normals;
+    draw.geometry.points = base->pts;
+    draw.geometry.normals = base->normals;
     draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.matrix = EE_PUT(base->m50);
     draw.lightColors = EE_PUT(g_pppLightColors.vectors);
@@ -261,13 +265,13 @@ void pppDrawMdlSemiDraw(ScriptWork *base, ParticleDrawIdKey *param, T6_PrEnt *ct
     draw.x0A = 0;
     draw.drawId = param->drawId;
     draw.specular = ppvMng->specular;
-    draw.geometry.tables.points = base->pts;
-    draw.geometry.tables.normals = base->normals;
+    draw.geometry.points = base->pts;
+    draw.geometry.normals = base->normals;
     draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.textureOffsets.packed = 0;
     draw.uv.packed = 0;
     draw.x40 = 0;
-    draw.secondMatrix = EE_PUT(draw.matrix = EE_PUT(base->m50));
+    draw.secondMatrix = draw.matrix = EE_PUT(base->m50);
     draw.lightColors = EE_PUT(g_pppLightColors.vectors);
     draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
     draw.localMatrix = EE_PUT(base->m10);
@@ -310,8 +314,8 @@ void pppDrawMdlTsDraw(ScriptWork *base, const ParticleModelUv *param, T6_PrEnt *
     draw.drawId = omdDrawId(mdl);
     draw.x0A = 0;
     draw.specular = ppvMng->specular;
-    draw.geometry.tables.points = base->pts;
-    draw.geometry.tables.normals = base->normals;
+    draw.geometry.points = base->pts;
+    draw.geometry.normals = base->normals;
     draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.matrix = EE_PUT(base->m50);
     draw.lightColors = EE_PUT(g_pppLightColors.vectors);
@@ -358,7 +362,7 @@ void pppDrawShape0(u8 *base, u8 *k, T6_PrEnt *ctx)
     shapeWork.draw.flags = 0x80;
     __builtin_memset(&shapeWork.draw.params, 0, sizeof(ShapeParams));
     shapeWork.draw.field18 = 0;
-    MMI_MUL_COLOR(shapeWork.draw.color.channel, col_src, (u8 *)ppvMng + 0x70);
+    MMI_MUL_COLOR(SHAPE_RGBA(shapeWork.draw), col_src, (u8 *)ppvMng + 0x70);
     data = DISC_PTR(ShapeAnimation, *entry);
     frame = &data->frames[w->h2];
     ofs = frame->offset;

@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 void rcefPlayStream(int, int);
 
@@ -16,6 +16,8 @@ void rcefTaskCallSeq(W3Task *, W3TaskFn);
 void rcefTaskWaitCueIdleSeq(W3Task *);
 
 void rcefGetChrPos(int, int, void *);
+
+void rcefGetChrPosOpt(int, int, float *);
 
 extern int D_01B01108[3];
 
@@ -29,7 +31,7 @@ extern int D_01B0112C;
 
 void flamethrower_wait_ready_seq(W3Task *);
 
-void func_01B00558(W3Task *t)
+void flamethrower_init_aim_seq(W3Task *t)
 {
     EE_ARGUMENT(t);
     float caster[4];
@@ -37,15 +39,15 @@ void func_01B00558(W3Task *t)
     float farthest = 0.0f;
     int i;
 
-    D_01B01108[2] = D_00313CB0.target_count - 1;
-    D_01B01108[0] = D_00313CB0.target_count / 2;
+    D_01B01108[2] = g_RcefMainCtx.target_count - 1;
+    D_01B01108[0] = g_RcefMainCtx.target_count / 2;
     D_01B01108[1] = 0;
-    rcefGetChrPos(D_00313CB0.caster, 12, caster);
+    rcefGetChrPos(g_RcefMainCtx.caster, 12, caster);
     for (i = 0; i < 3; i++) {
         float target[4];
         float length;
 
-        rcefGetChrPosOpt(D_00313CB0.targets[D_01B01108[i]], 6, target);
+        rcefGetChrPosOpt(g_RcefMainCtx.targets[D_01B01108[i]], 6, target);
         d[0] = target[0] - caster[0];
         d[1] = 0.0f;
         d[2] = target[2] - caster[2];

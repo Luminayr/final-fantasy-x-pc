@@ -1,164 +1,72 @@
 #ifndef OVL_09577_BATTLE_EFFECT_INIT_H
 #define OVL_09577_BATTLE_EFFECT_INIT_H
 
-#include "p6_overlay.h"
+#include "ego_cam_mat.h"
+#include "p6_attach.h"
 #include "vu0.h"
 #include "vu0_overlay.h"
 
-extern EgoClass D_01B05B00; /* EgoCamMat */
-extern void func_01B128B8(void *);
-extern void func_01B10B48(void *);
+extern EgoClass g_ego_cam_mat_class; /* EgoCamMat */
 extern void EgoNode_append_child(void *);
 extern void MsBattleSpecialCameraPause(int);
-extern int MsEffectCameraGet(int, int, int);
-extern void MsCameraResetMove(int, int);
+extern int MsEffectCameraGet(int, u32, int);
+extern int MsCameraResetMove(int, int);
 
-typedef struct {
-    EgoNode node;        /* 0x000 */
-    u8 pad01C[0x110];
-    void *p12C;         /* 0x12C */
-    u8 pad130[0x10];
-    void *p140;         /* 0x140 */
-    void *p144;         /* 0x144 */
-    void *p148;         /* 0x148 */
-    u8 b14C;            /* 0x14C */
-    u8 pad14D[0x13];
-    s32 w160;           /* 0x160 */
-    s32 w164;           /* 0x164 */
-    s32 w168;           /* 0x168 */
-    s32 w16C;           /* 0x16C */
-    u8 pad170[4];
-    s32 w174;           /* 0x174 */
-    u8 pad178[4];
-    u8 b17C;            /* 0x17C */
-    u8 pad17D[3];
-    u8 x180[0x20];      /* 0x180 */
-    u8 x1A0[0x10];      /* 0x1A0 */
-    u8 x1B0[0x20];      /* 0x1B0 */
-    u8 x1D0[0x10];      /* 0x1D0 */
-    u8 x1E0[0x20];      /* 0x1E0 */
-    u8 x200[0x10];      /* 0x200 */
-} ObjB708;
+typedef EgoCamMatInit ArgB708; /* the name that 09196 uses */
 
-typedef struct {
-    ObjB708 *obj;       /* 0x00 */
-    EgoNode *parent;     /* 0x04 */
-    void *p08;          /* 0x08 */
-    void *p0C;          /* 0x0C */
-    void *p10;          /* 0x10 */
-    void *p14;          /* 0x14 */
-    s32 w18;            /* 0x18 */
-    s32 w1C;            /* 0x1C */
-    s32 w20;            /* 0x20 */
-    s32 w24;            /* 0x24 */
-} ArgB708;
-
-static __inline__ void init_battle_effect(ArgB708 *a0, int prepare)
+static __inline__ void append_child(EgoNode *parent, EgoNode *child)
 {
-    void *m[2];
-    ObjB708 *s0 = a0->obj;
-    void *s2 = s0->x1E0;
-    void *s3 = s0->x1B0;
-    void *s4 = s0->x180;
-    EgoNode *p;
+    struct { EgoNode *parent, *child; } args;
+    args.parent = parent;
+    args.child = child;
+    EgoNode_append_child(&args);
+}
 
-    m[0] = s2;
-    m[1] = 0;
-    func_01B128B8(m);
+/* The base matrix of the camera, with the three nodes that the object owns. */
+static __inline__ void init_cam_mat_base(EgoCamMatInit *init)
+{
+    EgoCamMat *cam = init->cam;
 
-    m[0] = s3;
-    m[1] = 0;
-    func_01B10B48(m);
+    init->position = &cam->position;
+    init->rotation = &cam->rotation;
+    init->scale = &cam->scale;
 
-    m[0] = s4;
-    m[1] = 0;
-    func_01B10B48(m);
+    EgoLinkChild(&cam->base.node, init->parent);
+    cam->base.n0 = init->position;
+    cam->base.n1 = init->rotation;
+    cam->base.n2 = init->scale;
+    cam->base.parent = init->parentMat;
+    cam->base.order = 0;
+}
 
-    {
-        ObjB708 *a2 = a0->obj;
-        p = a0->parent;
-        a0->p0C = a2->x180;
-        a0->p10 = a2->x1E0;
-        a0->p14 = a2->x1B0;
-        a2->node.mark = 0xFF;
-        a2->node.last = &a2->node;
-        a2->node.first = &a2->node;
-        a2->node.parent = p;
-        a2->node.b1B = 0;
-        if (p != 0) {
-            a2->node.next = p;
-            a2->node.prev = p->last;
-            if (p->last == p) {
-                p->first = &a2->node;
-            } else {
-                p->last->next = &a2->node;
-            }
-            p->last = &a2->node;
-            p->count++;
-        }
+/* The constructor of 09196. 09577 has the same with a pause of the battle camera and writes it out: with `prepare` 1 the
+ * folded test takes a place in the compiler's schedule and two registers change. */
+static __inline__ void init_battle_effect(EgoCamMatInit *init, int prepare)
+{
+    EgoCamMat *cam = init->cam;
 
-        {
-            void *p0C = a0->p0C;
-            void **mp = m;
-            void *p10 = a0->p10;
-            void *p08;
-            void *p14;
-            a2->p140 = p0C;
-            p08 = a0->p08;
+    ego_ivec_init(&cam->rotation, 0);
+    ego_vec_init(&cam->scale, 0);
+    ego_vec_init(&cam->position, 0);
+    init_cam_mat_base(init);
+    append_child(&cam->base.node, &cam->rotation.node);
+    append_child(&cam->base.node, &cam->scale.node);
+    append_child(&cam->base.node, &cam->position.node);
+    OVL_STORE_UNIT_W_ONE(&cam->rotation.v, &cam->scale.v, &cam->position.v);
 
-            p14 = a0->p14;
-            a2->b14C = 0;
-
-            a2->p148 = p10;
-            a2->p144 = p14;
-
-            a2->p12C = p08;
-            m[0] = s0;
-            m[1] = s2;
-            EgoNode_append_child(mp);
-        }
-    }
-
-    m[0] = s0;
-    m[1] = s3;
-    EgoNode_append_child(m);
-
-    m[0] = s0;
-    m[1] = s4;
-    EgoNode_append_child(m);
-
-    {
-        void *p200 = s0->x200;
-
-        void *p1D0;
-
-        void *p1A0;
-        p1D0 = s0->x1D0;
-        p1A0 = s0->x1A0;
-        OVL_STORE_UNIT_W_ONE_SPLIT(p200, p1D0, p1A0);
-    }
-
-    s0->b17C = 0;
-    {
-        s32 w1C = a0->w1C;
-        s32 w18 = a0->w18;
-        s0->w160 = w1C;
-        s0->w168 = w18;
-    }
-    {
-        s32 w24 = a0->w24;
-        s32 w20 = a0->w20;
-        s0->w164 = w24;
-        s0->w16C = w20;
-    }
+    cam->flags = 0;
+    cam->target = init->target;
+    cam->targetOffset = init->targetOffset;
+    cam->eye = init->eye;
+    cam->eyeOffset = init->eyeOffset;
     if (prepare) {
         MsBattleSpecialCameraPause(1);
     }
-    s0->w174 = MsEffectCameraGet(1, 0, 7);
-    MsCameraResetMove(s0->w174, 0);
-    MsCameraResetMove(s0->w174, 1);
+    cam->id = MsEffectCameraGet(1, 0, 7);
+    MsCameraResetMove(cam->id, 0);
+    MsCameraResetMove(cam->id, 1);
 
-    a0->obj->node.klass = &D_01B05B00;
+    init->cam->base.node.klass = &g_ego_cam_mat_class;
 }
 
 #endif

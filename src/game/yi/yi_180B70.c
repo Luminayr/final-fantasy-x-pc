@@ -1,4 +1,8 @@
 /* tu_132 0x180b70-0x184ea0: medium; ~yi (config/tu_map.tsv) */
+/* Turns map geometry into an OMD model that effects can draw. The draw packets of the map are run through a small
+ * software VIF, and the triangles, colors and texture coordinates are read from the VU memory it fills. Either one
+ * whole map object is converted, or all triangles that touch an X-Z rectangle, as Earthquake (09342) does; the other
+ * triangles of the same packets can go into a second model. Called through yi_171EF0.c. */
 #include "common.h"
 #include "ffx/model_work.h"
 #include "ffx/yi_scene_ext.h"
@@ -10,25 +14,54 @@
 
 void *yiMalloc(int size);
 
-void yiVifCtx_Clear(R2Big4000 *o) {
+typedef struct {
+    u32 w[4];
+} YiVuQ;
+
+typedef struct {
+    YiVuQ vu[0x400];
+    union {
+        struct {
+            u32 b0 : 7;
+            u32 dbf : 1;
+        } f;
+        u64 q;
+        u32 w;
+    } stat;
+    u32 w4008;
+    u8 pad400C[0x44];
+    u32 row[4];
+    u32 col[4];
+    u32 mask;
+    u32 top;
+    u32 tops;
+    u32 base;
+    u32 offset;
+    u32 mode;
+    u32 mark;
+    u8 wl;
+    u8 cl;
+} YiVifCtx;
+
+void yiVifCtx_Clear(YiVifCtx *o) {
     int i;
-    int *p = &o->q[0].a;
+    int *p = (int *)o->vu;
     for (i = 0; i < 0x400; i++) {
         p[0] = p[1] = p[2] = p[3] = 0;
         p += 4;
     }
-    o->w4000 = 0;
+    o->stat.w = 0;
     o->w4008 = 0;
-    o->a4050[0] = o->a4050[1] = o->a4050[2] = o->a4050[3] = 0;
-    o->a4060[0] = o->a4060[1] = o->a4060[2] = o->a4060[3] = 0;
-    o->w407C = 0;
-    o->w4080 = 0;
-    o->w4074 = 0;
-    o->w4078 = 0;
-    o->w4084 = 0;
-    o->w4088 = 0;
-    o->b408C = 0;
-    o->b408D = 0;
+    o->row[0] = o->row[1] = o->row[2] = o->row[3] = 0;
+    o->col[0] = o->col[1] = o->col[2] = o->col[3] = 0;
+    o->base = 0;
+    o->offset = 0;
+    o->top = 0;
+    o->tops = 0;
+    o->mode = 0;
+    o->mark = 0;
+    o->wl = 0;
+    o->cl = 0;
 }
 
 void yiVifCtx_Dump(void *unused) {
@@ -68,65 +101,39 @@ typedef union {
     } b;
 } YiVifCode;
 
-typedef struct {
-    u32 w[4];
-} YiVuQ;
 
-typedef struct {
-    YiVuQ vu[0x400];
-    union {
-        struct {
-            u32 b0 : 7;
-            u32 dbf : 1;
-        } f;
-        u64 q;
-    } stat;
-    u8 pad4008[0x48];
-    u32 row[4];
-    u32 col[4];
-    u32 mask;
-    u32 top;
-    u32 tops;
-    u32 base;
-    u32 offset;
-    u32 mode;
-    u32 mark;
-    u8 wl;
-    u8 cl;
-} YiVifCtx;
+/* the two-bit fields of an UNPACK command: vl at bit 0, vn at bit 2 */
+static inline u64 yi_vif_field(u64 v, int pos)
+{
+    return (v >> pos) & 3;
+}
 
 s32 yiExecVIFpacketUNPACK(YiVifCtx *ctx, u32 *packet, YiVifCode *code)
 {
+    u64 vl = yi_vif_field(code->s.cmd, 0);
+    u64 vn = yi_vif_field(code->s.cmd, 2);
+    u64 flag = code->s.imm >> 15;
+    u32 addr = code->s.imm & 0x3FF;
     u32 *p = packet;
-    u8 cmd = code->s.cmd;
-    u32 vl = cmd & 3;
-    u64 vn_tmp = cmd;
-    u64 vn;
-    u32 imm = code->s.imm;
-    u32 addr;
-    u32 word;
+    u32 data;
+    int bits;
     int i;
     int j;
-    int rem;
 
-    vn_tmp >>= 2;
-    addr = imm & 0x3FF;
-    vn = vn_tmp & 3;
-    if ((imm >> 15) == 1) {
+    if (flag == 1) {
         addr += ctx->tops;
     }
-
     switch (vl) {
     case 0:
         switch (vn) {
         case 0:
             for (i = 0; i < code->s.num; i++) {
                 u32 *dst = ctx->vu[addr].w;
-                word = *p++;
-                dst[0] = word;
-                dst[1] = word;
-                dst[2] = word;
-                dst[3] = word;
+                data = *p++;
+                dst[0] = data;
+                dst[1] = data;
+                dst[2] = data;
+                dst[3] = data;
                 addr++;
                 if (addr >= 0x400) {
                     BREAK();
@@ -138,8 +145,8 @@ s32 yiExecVIFpacketUNPACK(YiVifCtx *ctx, u32 *packet, YiVifCode *code)
         case 3:
             for (i = 0; i < code->s.num; i++) {
                 for (j = 0; j <= vn; j++) {
-                    word = *p++;
-                    ctx->vu[addr].w[j] = word;
+                    data = *p++;
+                    ctx->vu[addr].w[j] = data;
                 }
                 addr++;
                 if (addr >= 0x400) {
@@ -150,22 +157,22 @@ s32 yiExecVIFpacketUNPACK(YiVifCtx *ctx, u32 *packet, YiVifCode *code)
         }
         break;
     case 1:
-        rem = 0;
+        bits = 0;
         switch (vn) {
         case 0:
             for (i = 0; i < code->s.num; i++) {
                 u32 *dst = ctx->vu[addr].w;
-                if (rem == 0) {
-                    word = *p++;
-                    rem = 16;
+                if (bits == 0) {
+                    data = *p++;
+                    bits = 16;
                 } else {
-                    word >>= 16;
-                    rem -= 16;
+                    data >>= 16;
+                    bits -= 16;
                 }
-                dst[0] = word & 0xFFFF;
-                dst[1] = word & 0xFFFF;
-                dst[2] = word & 0xFFFF;
-                dst[3] = word & 0xFFFF;
+                dst[0] = data & 0xFFFF;
+                dst[1] = data & 0xFFFF;
+                dst[2] = data & 0xFFFF;
+                dst[3] = data & 0xFFFF;
                 addr++;
                 if (addr >= 0x400) {
                     BREAK();
@@ -177,14 +184,14 @@ s32 yiExecVIFpacketUNPACK(YiVifCtx *ctx, u32 *packet, YiVifCode *code)
         case 3:
             for (i = 0; i < code->s.num; i++) {
                 for (j = 0; j <= vn; j++) {
-                    if (rem == 0) {
-                        word = *p++;
-                        rem = 16;
+                    if (bits == 0) {
+                        data = *p++;
+                        bits = 16;
                     } else {
-                        word >>= 16;
-                        rem -= 16;
+                        data >>= 16;
+                        bits -= 16;
                     }
-                    ctx->vu[addr].w[j] = word & 0xFFFF;
+                    ctx->vu[addr].w[j] = data & 0xFFFF;
                 }
                 addr++;
                 if (addr >= 0x400) {
@@ -195,22 +202,22 @@ s32 yiExecVIFpacketUNPACK(YiVifCtx *ctx, u32 *packet, YiVifCode *code)
         }
         break;
     case 2:
-        rem = 0;
+        bits = 0;
         switch (vn) {
         case 0:
             for (i = 0; i < code->s.num; i++) {
                 u32 *dst = ctx->vu[addr].w;
-                if (rem == 0) {
-                    word = *p++;
-                    rem = 24;
+                if (bits == 0) {
+                    data = *p++;
+                    bits = 24;
                 } else {
-                    word >>= 8;
-                    rem -= 8;
+                    data >>= 8;
+                    bits -= 8;
                 }
-                dst[0] = word & 0xFF;
-                dst[1] = word & 0xFF;
-                dst[2] = word & 0xFF;
-                dst[3] = word & 0xFF;
+                dst[0] = data & 0xFF;
+                dst[1] = data & 0xFF;
+                dst[2] = data & 0xFF;
+                dst[3] = data & 0xFF;
                 addr++;
                 if (addr >= 0x400) {
                     BREAK();
@@ -222,14 +229,14 @@ s32 yiExecVIFpacketUNPACK(YiVifCtx *ctx, u32 *packet, YiVifCode *code)
         case 3:
             for (i = 0; i < code->s.num; i++) {
                 for (j = 0; j <= vn; j++) {
-                    if (rem == 0) {
-                        word = *p++;
-                        rem = 24;
+                    if (bits == 0) {
+                        data = *p++;
+                        bits = 24;
                     } else {
-                        word >>= 8;
-                        rem -= 8;
+                        data >>= 8;
+                        bits -= 8;
                     }
-                    ctx->vu[addr].w[j] = word & 0xFF;
+                    ctx->vu[addr].w[j] = data & 0xFF;
                 }
                 addr++;
                 if (addr >= 0x400) {
@@ -240,20 +247,20 @@ s32 yiExecVIFpacketUNPACK(YiVifCtx *ctx, u32 *packet, YiVifCode *code)
         }
         break;
     case 3:
-        rem = 0;
+        bits = 0;
         for (i = 0; i < code->s.num; i++) {
             u32 *dst = ctx->vu[addr].w;
-            if (rem == 0) {
-                word = *p++;
-                rem = 16;
+            if (bits == 0) {
+                data = *p++;
+                bits = 16;
             } else {
-                word >>= 16;
-                rem -= 16;
+                data >>= 16;
+                bits -= 16;
             }
-            dst[0] = (word & 0x1F) << 3;
-            dst[1] = (word >> 2) & 0xF8;
-            dst[2] = (word >> 7) & 0xF8;
-            dst[3] = (word >> 8) & 0x80;
+            dst[0] = (data & 0x1F) << 3;
+            dst[1] = ((data >> 5) & 0x1F) << 3;
+            dst[2] = ((data >> 10) & 0x1F) << 3;
+            dst[3] = ((data >> 15) & 1) << 7;
             addr++;
             if (addr >= 0x400) {
                 BREAK();
@@ -261,7 +268,6 @@ s32 yiExecVIFpacketUNPACK(YiVifCtx *ctx, u32 *packet, YiVifCode *code)
         }
         break;
     }
-
     return p - packet;
 }
 
@@ -279,22 +285,23 @@ s32 yiExecVIFpacket(YiVifCtx *ctx, u32 *packet, u32 len)
         if ((cmd & 0x60) == 0x60) {
             cmd = 0x60;
         }
+        /* Only MSCAL, MSCALF and MSCNT end the packet scan. */
         switch (cmd) {
         case 0x00:
         case 0x06:
         case 0x10:
         case 0x11:
         case 0x13:
-            break;
+            continue;
         case 0x01:
             ctx->wl = code.s.imm >> 8;
             ctx->cl = code.c.cl;
-            break;
+            continue;
         case 0x02:
             ctx->offset = code.s.imm & 0x3FF;
             ctx->stat.f.dbf = 0;
             ctx->tops = ctx->base;
-            break;
+            continue;
         case 0x03:
             {
                 u32 v = code.s.imm & 0x3FF;
@@ -302,16 +309,16 @@ s32 yiExecVIFpacket(YiVifCtx *ctx, u32 *packet, u32 len)
                 ctx->stat.f.dbf = 0;
                 ctx->tops = v;
             }
-            break;
+            continue;
         case 0x04:
             ctx->tops = code.s.imm & 0x3FF;
-            break;
+            continue;
         case 0x05:
             ctx->mode = code.s.imm & 3;
-            break;
+            continue;
         case 0x07:
             ctx->mark = code.s.imm;
-            break;
+            continue;
         case 0x14:
         case 0x15:
         case 0x17:
@@ -323,38 +330,38 @@ s32 yiExecVIFpacket(YiVifCtx *ctx, u32 *packet, u32 len)
                 ctx->tops = ctx->base + ctx->offset;
                 ctx->stat.f.dbf = 1;
             }
-            goto end; /* DEBT(GOTO): preserve ee-gcc CFG */
+            break;
         case 0x20:
             ctx->mask = *p++;
-            break;
+            continue;
         case 0x30:
             for (i = 0; i < 4; i++) {
                 ctx->row[i] = *p++;
             }
-            break;
+            continue;
         case 0x31:
             for (i = 0; i < 4; i++) {
                 ctx->col[i] = *p++;
             }
-            break;
+            continue;
         case 0x4A:
             for (i = 0; i < code.s.num; i++) {
                 p += 2;
             }
-            break;
+            continue;
         case 0x50:
         case 0x51:
             p += code.s.imm * 4;
-            break;
+            continue;
         case 0x60:
             p += yiExecVIFpacketUNPACK(ctx, p, &code);
-            break;
+            continue;
         default:
             BREAK();
-            break;
+            continue;
         }
+        break;
     }
-end:
     return p - packet;
 }
 
@@ -387,26 +394,19 @@ int yiScanGifTags(void *unused, int *arg1, u32 arg2) {
 
 extern u32 g_YiVifInitPacket[4];
 
-typedef struct YiPktNode {
-    u8 pad00[0x44];
-    DISC_WORD(u8) pkt;                /* 0x44: VIF packet, payload at +0x10 */
-    u32 qwc;                /* 0x48 */
-    DISC_WORD(struct YiPktNode) next; /* 0x4C */
-} YiPktNode; /* DEBT(NAME) */
-typedef struct { u8 pad0[0x7B8]; u32 cnt; u8 pad1[0xAC]; DISC_WORD(u8) head; } YiConvOff;
-
-void yiVifExecPacketChain(u8 *arg0) {
+/* run the packets of the first object through the VIF interpreter */
+void yiVifExecPacketChain(YiRenderWork *work) {
     YiVifCtx ctx;
-    YiPktNode *head;
-    YiPktNode *node;
+    YiPacketNode *head;
+    YiPacketNode *node;
 
-    yiVifCtx_Clear((R2Big4000 *)&ctx);
+    yiVifCtx_Clear(&ctx);
     yiExecVIFpacket(&ctx, g_YiVifInitPacket, 4);
-    head = DISC_PTR(YiPktNode, ((YiConvOff *)(arg0 + 0x68000))->head);
+    head = work->ent[0].head;
     if (head != 0) {
         node = head;
         do {
-            u32 *pkt = DISC_PTR(u32, node->pkt + 0x10);
+            u32 *pkt = (u32 *)node->packet + 4; /* behind the DMA tag */
             u32 rem = node->qwc * 4;
 
             while (rem != 0) {
@@ -415,7 +415,7 @@ void yiVifExecPacketChain(u8 *arg0) {
                 rem -= n;
                 pkt += n;
             }
-            node = DISC_PTR(YiPktNode, node->next);
+            node = node->next;
         } while (node != 0);
     }
     yiVifCtx_Dump(&ctx);
@@ -497,52 +497,33 @@ void yiOmd_InitEmpty(YiOmdHdr *o) {
 typedef struct { u8 b00; s8 b01; u16 h02; u32 w04; u32 w08; u32 w0C; u32 w10; u32 w14; u64 q18; } YiOmdSub2;
 typedef struct { u8 rgba[3][4]; u16 idx[3]; u16 pad12; u16 uv[3][2]; } YiOmdTexTri;
 typedef struct { u8 rgba[3][4]; u16 idx[3]; u16 pad12; } YiOmdColTri;
-u32 yiPacketConvToOMD(u8 *arg0, YiOmdHdr *dst, u32 idx)
+u32 yiPacketConvToOMD(u8 *arg0, void *buf, u32 idx)
 {
     YiVifCtx *ctx; u32 *vptr; int has_tex; u8 *vbuf; u8 *node; u32 total_qwc;
-    u8 *p; YiOmdSub2 *sub; u8 *vout; u32 i; int j; u32 rem;
-    YiConvOff *ent;
+    YiOmdHdr *dst; u8 *p; YiOmdSub2 *sub; u8 *vout; u32 i; int j; u32 rem;
 
-    if (idx >= ((YiConvOff *)(arg0 + 0x68000))->cnt) return 0;
-    ent = (YiConvOff *)((arg0 + idx * 0xC0) + 0x68000);
-    if (ent->head == 0) return 0;
+    if (idx >= ((YiRenderWork *)arg0)->w687B8) return 0;
+    if (((YiRenderWork *)arg0)->ent[idx].head == 0) return 0;
 
     ctx = yiMalloc(sizeof(YiVifCtx));
-    yiVifCtx_Clear((R2Big4000 *)ctx);
+    yiVifCtx_Clear(ctx);
 
     total_qwc = 0;
-    for (node = DISC_PTR(u8, ent->head); node != 0; node = DISC_PTR(u8, ((YiPktNode *)node)->next))
-        total_qwc += *(u32 *)(node + 0x48);
+    for (node = (u8 *)((YiRenderWork *)arg0)->ent[idx].head; node != 0; node = (u8 *)((YiPacketNode *)node)->next)
+        total_qwc += ((YiPacketNode *)node)->qwc;
 
-    {
-        u32 c192 = 0xC0;
-        u32 off;
-        u32 c68;
-        u32 c32;
-        u8 *ep;
-        total_qwc <<= 4;
-        off = idx * c192;
-        vout = (u8 *)dst + total_qwc;
-        c68 = 0x68000;
-        c32 = 0x20;
-        ep = (u8 *)(off + (uptr)arg0);
-        {
-            u32 c1024 = 0x400;
-            ep += c68;
-            dst->w00 = c1024;
-            p = (u8 *)dst + 0x20;
-            vbuf = vout;
-            dst->w04 = c32;
-            node = DISC_PTR(u8, ((YiConvOff *)ep)->head);
-            dst->w0C = 0; dst->w08 = 0;
-            dst->h14 = 0; dst->h12 = 0; dst->h10 = 0; dst->w1C = 0;
-        }
-    }
-
-    for (; node != 0; node = DISC_PTR(u8, ((YiPktNode *)node)->next)) {
+    dst = buf;
+    vout = (u8 *)dst + (total_qwc << 4);
+    vbuf = vout;
+    dst->w00 = 0x400;
+    dst->w04 = 0x20;
+    p = (u8 *)dst + 0x20;
+    dst->w0C = 0; dst->w08 = 0;
+    dst->h14 = 0; dst->h12 = 0; dst->h10 = 0; dst->w1C = 0;
+    for (node = (u8 *)((YiRenderWork *)arg0)->ent[idx].head; node != 0; node = (u8 *)((YiPacketNode *)node)->next) {
         u32 n;
-        vptr = DISC_PTR(u32, ((YiPktNode *)node)->pkt + 0x10);
-        rem = *(u32 *)(node + 0x48) * 4;
+        vptr = (u32 *)((YiPacketNode *)node)->packet + 4;
+        rem = ((YiPacketNode *)node)->qwc * 4;
         sub = (YiOmdSub2 *)p;
         n = yiExecVIFpacket((YiVifCtx *)&ctx, g_YiVifInitPacket, 4);
         p += 0x20; vptr += n; dst->h10++; rem -= n;
@@ -670,30 +651,31 @@ static inline void yiSplit_rect(float (*r)[4], float *min, float *max)
 
 typedef struct { float x, y, z, w; } YiSplitVec;
 
-static inline int yiSplit_clip(float (*pts)[4], float *min, float *max, float *mtx, YiVuQ *v, int colour)
+/* the triangle under test: the last three of the eight points */
+static inline YiSplitVec *yiSplit_tri(float (*pts)[4])
 {
+    return (YiSplitVec *)&pts[5];
+}
+
+static inline int yiSplit_clip(float *min, float *max, float *mtx, YiVuQ *v)
+{
+    float pts[8][4];
     int i;
-    YiSplitVec *tri = (YiSplitVec *)&pts[5];
 
     yiSplit_rect(pts, min, max);
     if (mtx != 0) {
         for (i = 0; i < 3; i++) {
             v[i].w[3] = 0x3F800000;
-            sceVu0ApplyMatrix(&tri[i], mtx, &v[i]);
+            sceVu0ApplyMatrix(&yiSplit_tri(pts)[i], mtx, &v[i]);
         }
     } else {
-        YiSplitVec *d = tri;
-
-        if (colour) {
-            /* DEBT(FAKE): in the untextured path the original keeps a block-local copy of the destination pointer
-             * (lw v0; move a0,v0) that copy propagation removes here; the empty asm keeps the copy alive. */
-            d = tri; /* d is tri already */
-        }
         for (i = 0; i < 3; i++) {
-            d[i].x = v[i].w[0];
-            d[i].y = v[i].w[1];
-            d[i].z = v[i].w[2];
-            d[i].w = v[i].w[3];
+            YiVuQ *q = &v[i];
+
+            yiSplit_tri(pts)[i].x = q->w[0];
+            yiSplit_tri(pts)[i].y = q->w[1];
+            yiSplit_tri(pts)[i].z = q->w[2];
+            yiSplit_tri(pts)[i].w = q->w[3];
         }
     }
     for (i = 0; i < 3; i++) {
@@ -712,14 +694,21 @@ static inline int yiSplit_clip(float (*pts)[4], float *min, float *max, float *m
     return 0;
 }
 
+/* The colours of the three corners of a triangle, from one VU word per channel */
+static inline void yi_vu_colors(u8 (*rgba)[4], YiVuQ *v)
+{
+    rgba[0][0] = v[0].w[0]; rgba[0][1] = v[0].w[1]; rgba[0][2] = v[0].w[2]; rgba[0][3] = v[0].w[3];
+    rgba[1][0] = v[1].w[0]; rgba[1][1] = v[1].w[1]; rgba[1][2] = v[1].w[2]; rgba[1][3] = v[1].w[3];
+    rgba[2][0] = v[2].w[0]; rgba[2][1] = v[2].w[1]; rgba[2][2] = v[2].w[2]; rgba[2][3] = v[2].w[3];
+}
+
 int yiOmd_SplitByBounds(void *a0, u8 *node, YiOmdHdr *dst1, YiOmdHdr *dst2, u32 *size1, u32 *size2, float *mtx, float *min, float *max, int flag)
 {
     YiOmdHdr hdr;
     YiOmdSub2 sub;
     YiOmdColTri ct;
     YiOmdTexTri tt;
-    u8 pad80[0x20]; /* unused 0x20 bytes of the original frame */
-    float pts[8][4];
+    YiOmdSub2 unused; /* DEBT(PADDING): the frame has 0x20 unused bytes behind tt, the size of a YiOmdSub2 or YiOmdHdr; not in yiOmd_ExtractInBounds */
     YiOmdSub2 *subp2;
     YiOmdSub2 *subp1;
     u8 *vbase2;
@@ -752,8 +741,8 @@ int yiOmd_SplitByBounds(void *a0, u8 *node, YiOmdHdr *dst1, YiOmdHdr *dst2, u32 
     p1 = (u8 *)dst1;
     p2 = (u8 *)dst2;
     total = 0;
-    for (t = (uptr)node; t != 0; t = (uptr)DISC_PTR(u8, *(u32 *)(t + 0x54))) {
-        total += *(u32 *)(t + 0x48);
+    for (t = (uptr)node; t != 0; t = (uptr)((YiPacketNode *)t)->link) {
+        total += ((YiPacketNode *)t)->qwc;
     }
     vbase2 = yiMallocQuiet(total << 4);
     vout2 = vbase2;
@@ -797,7 +786,7 @@ int yiOmd_SplitByBounds(void *a0, u8 *node, YiOmdHdr *dst1, YiOmdHdr *dst2, u32 
         memcpy(p2, &hdr, 0x20);
         return 0;
     }
-    yiVifCtx_Clear((R2Big4000 *)&yiSplit_ctx);
+    yiVifCtx_Clear(&yiSplit_ctx);
     ctx = &yiSplit_ctx;
     hdr.w00 = 0x400;
     hdr.w04 = 0x20;
@@ -823,9 +812,9 @@ int yiOmd_SplitByBounds(void *a0, u8 *node, YiOmdHdr *dst1, YiOmdHdr *dst2, u32 
     if (*size1 < (u32)((u32 *)p2 - (u32 *)dst2)) {
         BREAK();
     }
-    for (; node != 0; node = DISC_PTR(u8, *(u32 *)(node + 0x54))) {
-        vptr = DISC_PTR(u32, ((YiPktNode *)node)->pkt);
-        rem = *(u32 *)(node + 0x48) * 4;
+    for (; node != 0; node = (u8 *)((YiPacketNode *)node)->link) {
+        vptr = ((YiPacketNode *)node)->packet;
+        rem = ((YiPacketNode *)node)->qwc * 4;
         n = yiExecVIFpacket(ctx, g_YiVifInitPacket, 4);
         subp1 = (YiOmdSub2 *)p1;
         rem -= n;
@@ -900,24 +889,17 @@ int yiOmd_SplitByBounds(void *a0, u8 *node, YiOmdHdr *dst1, YiOmdHdr *dst2, u32 
             }
             if (has_tex != 0) {
                 for (i = 0; i < vu[0].w[0]; i++) {
-                    YiVuQ *pc;
-                    YiVuQ *pv;
-
                     tt.pad12 = 0;
                     for (k = col_idx; k < col_idx + 3; k++) {
                         vu[k].w[3] = 0x7F;
                     }
-                    pc = (YiVuQ *)(col_idx * 0x10 + (uptr)vu);
-                    tt.rgba[0][0] = pc[0].w[0]; tt.rgba[0][1] = pc[0].w[1]; tt.rgba[0][2] = pc[0].w[2]; tt.rgba[0][3] = pc[0].w[3];
-                    tt.rgba[1][0] = pc[1].w[0]; tt.rgba[1][1] = pc[1].w[1]; tt.rgba[1][2] = pc[1].w[2]; tt.rgba[1][3] = pc[1].w[3];
-                    tt.rgba[2][0] = pc[2].w[0]; tt.rgba[2][1] = pc[2].w[1]; tt.rgba[2][2] = pc[2].w[2]; tt.rgba[2][3] = pc[2].w[3];
+                    yi_vu_colors(tt.rgba, &vu[col_idx]);
                     col_idx += 3;
                     tt.uv[0][0] = vu[uv_idx].w[0]; tt.uv[0][1] = vu[uv_idx].w[1];
                     tt.uv[1][0] = vu[uv_idx + 1].w[0]; tt.uv[1][1] = vu[uv_idx + 1].w[1];
                     tt.uv[2][0] = vu[uv_idx + 2].w[0]; tt.uv[2][1] = vu[uv_idx + 2].w[1];
                     uv_idx += 3;
-                    pv = (YiVuQ *)(pos_idx * 0x10 + (uptr)vu);
-                    if (yiSplit_clip(pts, min, max, mtx, pv, 0)) {
+                    if (yiSplit_clip(min, max, mtx, &vu[pos_idx])) {
                         tt.idx[0] = dst1->h12++;
                         tt.idx[1] = dst1->h12++;
                         tt.idx[2] = dst1->h12++;
@@ -987,20 +969,13 @@ int yiOmd_SplitByBounds(void *a0, u8 *node, YiOmdHdr *dst1, YiOmdHdr *dst2, u32 
                 }
             } else {
                 for (i = 0; i < vu[0].w[0]; i++) {
-                    YiVuQ *pc;
-                    YiVuQ *pv;
-
                     ct.pad12 = 0;
                     for (k = col_idx; k < col_idx + 3; k++) {
                         vu[k].w[3] = 0x80;
                     }
-                    pc = (YiVuQ *)(col_idx * 0x10 + (uptr)vu);
-                    ct.rgba[0][0] = pc[0].w[0]; ct.rgba[0][1] = pc[0].w[1]; ct.rgba[0][2] = pc[0].w[2]; ct.rgba[0][3] = pc[0].w[3];
-                    ct.rgba[1][0] = pc[1].w[0]; ct.rgba[1][1] = pc[1].w[1]; ct.rgba[1][2] = pc[1].w[2]; ct.rgba[1][3] = pc[1].w[3];
-                    ct.rgba[2][0] = pc[2].w[0]; ct.rgba[2][1] = pc[2].w[1]; ct.rgba[2][2] = pc[2].w[2]; ct.rgba[2][3] = pc[2].w[3];
+                    yi_vu_colors(ct.rgba, &vu[col_idx]);
                     col_idx += 3;
-                    pv = (YiVuQ *)(pos_idx * 0x10 + (uptr)vu);
-                    if (yiSplit_clip(pts, min, max, mtx, pv, 1)) {
+                    if (yiSplit_clip(min, max, mtx, &vu[pos_idx])) {
                         ct.idx[0] = dst1->h12++;
                         ct.idx[1] = dst1->h12++;
                         ct.idx[2] = dst1->h12++;
@@ -1118,7 +1093,6 @@ int yiOmd_ExtractInBounds(void *a0, u8 *node, YiOmdHdr *dst, u32 *size, float *m
     YiOmdSub2 sub;
     YiOmdColTri ct;
     YiOmdTexTri tt;
-    float pts[8][4];
     u8 *p;
     YiOmdSub2 *subp;
     u8 *vbase;
@@ -1147,12 +1121,12 @@ int yiOmd_ExtractInBounds(void *a0, u8 *node, YiOmdHdr *dst, u32 *size, float *m
     if (t != 0) {
         first = p + 0x20;
         do {
-            t = DISC_PTR(u8, *(u32 *)(t + 0x54));
+            t = (u8 *)((YiPacketNode *)t)->link;
         } while (t != 0);
     } else {
         first = p + 0x20;
     }
-    yiVifCtx_Clear((R2Big4000 *)&yiSplit_ctx);
+    yiVifCtx_Clear(&yiSplit_ctx);
     ctx = &yiSplit_ctx;
     vout = Sg_PacketGetPtr();
     vbase = vout;
@@ -1176,9 +1150,9 @@ int yiOmd_ExtractInBounds(void *a0, u8 *node, YiOmdHdr *dst, u32 *size, float *m
      * into until this one has been removed as dead, so the early passes re-read vu[3] after the stores to `sub`
      * (as the original does) instead of reusing the values. */
     vu = 0;
-    for (; node != 0; node = DISC_PTR(u8, *(u32 *)(node + 0x54))) {
-        vptr = DISC_PTR(u32, ((YiPktNode *)node)->pkt);
-        rem = *(u32 *)(node + 0x48) * 4;
+    for (; node != 0; node = (u8 *)((YiPacketNode *)node)->link) {
+        vptr = ((YiPacketNode *)node)->packet;
+        rem = ((YiPacketNode *)node)->qwc * 4;
         n = yiExecVIFpacket(ctx, g_YiVifInitPacket, 4);
         subp = (YiOmdSub2 *)p;
         rem -= n;
@@ -1252,9 +1226,10 @@ int yiOmd_ExtractInBounds(void *a0, u8 *node, YiOmdHdr *dst, u32 *size, float *m
                 }
                 has_tex = 1;
                 started = 0;
-                /* DEBT(FAKE): volatile reads keep the loads apart from the 64-bit extension (lw + dsll32/dsrl32 as
-                 * in the original; a plain read is folded into lwu). */
-                sub.q18 = *(volatile u32 *)&vu[5].w[0] | ((u64)*(volatile u32 *)&vu[5].w[1] << 32); /* DEBT(FAKE): keeps the two halves as separate loads */
+                /* DEBT(FAKE): the volatile read keeps the load of the low half apart from its 64-bit extension (lw +
+                 * dsll32/dsrl32 as in the original; a plain read is folded into lwu). The high half is a signed word:
+                 * the original loads it with lw, not lwu. */
+                sub.q18 = *(volatile u32 *)&vu[5].w[0] | ((s64)(s32)vu[5].w[1] << 32);
             }
             col_idx = vu[0].w[1];
             uv_idx = col_idx + cnt * 3;
@@ -1264,24 +1239,17 @@ int yiOmd_ExtractInBounds(void *a0, u8 *node, YiOmdHdr *dst, u32 *size, float *m
             }
             if (has_tex != 0) {
                 for (i = 0; i < cnt; i++) {
-                    YiVuQ *pc;
-                    YiVuQ *pv;
-
                     tt.pad12 = 0;
                     for (k = col_idx; k < col_idx + 3; k++) {
                         vu[k].w[3] = 0x7F;
                     }
-                    pc = (YiVuQ *)(col_idx * 0x10 + (uptr)vu);
-                    tt.rgba[0][0] = pc[0].w[0]; tt.rgba[0][1] = pc[0].w[1]; tt.rgba[0][2] = pc[0].w[2]; tt.rgba[0][3] = pc[0].w[3];
-                    tt.rgba[1][0] = pc[1].w[0]; tt.rgba[1][1] = pc[1].w[1]; tt.rgba[1][2] = pc[1].w[2]; tt.rgba[1][3] = pc[1].w[3];
-                    tt.rgba[2][0] = pc[2].w[0]; tt.rgba[2][1] = pc[2].w[1]; tt.rgba[2][2] = pc[2].w[2]; tt.rgba[2][3] = pc[2].w[3];
+                    yi_vu_colors(tt.rgba, &vu[col_idx]);
                     col_idx += 3;
                     tt.uv[0][0] = vu[uv_idx + 0].w[0]; tt.uv[0][1] = vu[uv_idx + 0].w[1];
                     tt.uv[1][0] = vu[uv_idx + 1].w[0]; tt.uv[1][1] = vu[uv_idx + 1].w[1];
                     tt.uv[2][0] = vu[uv_idx + 2].w[0]; tt.uv[2][1] = vu[uv_idx + 2].w[1];
                     uv_idx += 3;
-                    pv = (YiVuQ *)(pos_idx * 0x10 + (uptr)vu);
-                    if (yiSplit_clip(pts, min, max, mtx, pv, 0)) {
+                    if (yiSplit_clip(min, max, mtx, &vu[pos_idx])) {
                         tt.idx[0] = dst->h12++;
                         tt.idx[1] = dst->h12++;
                         tt.idx[2] = dst->h12++;
@@ -1326,20 +1294,13 @@ int yiOmd_ExtractInBounds(void *a0, u8 *node, YiOmdHdr *dst, u32 *size, float *m
                 }
             } else {
                 for (i = 0; i < cnt; i++) {
-                    YiVuQ *pc;
-                    YiVuQ *pv;
-
                     ct.pad12 = 0;
                     for (k = col_idx; k < col_idx + 3; k++) {
                         vu[k].w[3] = 0x80;
                     }
-                    pc = (YiVuQ *)(col_idx * 0x10 + (uptr)vu);
-                    ct.rgba[0][0] = pc[0].w[0]; ct.rgba[0][1] = pc[0].w[1]; ct.rgba[0][2] = pc[0].w[2]; ct.rgba[0][3] = pc[0].w[3];
-                    ct.rgba[1][0] = pc[1].w[0]; ct.rgba[1][1] = pc[1].w[1]; ct.rgba[1][2] = pc[1].w[2]; ct.rgba[1][3] = pc[1].w[3];
-                    ct.rgba[2][0] = pc[2].w[0]; ct.rgba[2][1] = pc[2].w[1]; ct.rgba[2][2] = pc[2].w[2]; ct.rgba[2][3] = pc[2].w[3];
+                    yi_vu_colors(ct.rgba, &vu[col_idx]);
                     col_idx += 3;
-                    pv = (YiVuQ *)(pos_idx * 0x10 + (uptr)vu);
-                    if (yiSplit_clip(pts, min, max, mtx, pv, 1)) {
+                    if (yiSplit_clip(min, max, mtx, &vu[pos_idx])) {
                         u8 *e;
 
                         ct.idx[0] = dst->h12++;
@@ -1459,16 +1420,16 @@ int yiOmd_BuildInBounds(u8 *a0, YiEmptyOmd *a1, u32 a2, YiEmptyOmd *a3, u32 t0, 
 
     head = 0;
     cnt = 0;
-    for (i = 0; i < *(u32 *)(a0 + 0x687B8); i++) {
-        u8 *ent = (a0 + i * 0xC0) + 0x68000;
+    for (i = 0; i < ((YiRenderWork *)a0)->w687B8; i++) {
+        YiDObj *ent = &((YiRenderWork *)a0)->ent[i];
         u8 *node;
-        if (*(u16 *)(ent + 0x842) == 1) {
+        if (ent->h82 == 1) {
             continue;
         }
-        if (*(u16 *)(ent + 0x844) == 3) {
+        if (ent->h84 == 3) {
             continue;
         }
-        for (node = DISC_PTR(u8, *(u32 *)(ent + 0x868)); node != 0; node = DISC_PTR(u8, ((YiPktNode *)node)->next)) {
+        for (node = (u8 *)ent->head; node != 0; node = (u8 *)((YiPacketNode *)node)->next) {
             if (t1 != 0) {
                 pt[0] = ((float *)node)[0];
                 pt[1] = ((float *)node)[1];
@@ -1489,9 +1450,9 @@ int yiOmd_BuildInBounds(u8 *a0, YiEmptyOmd *a1, u32 a2, YiEmptyOmd *a3, u32 t0, 
                 if (head == 0) {
                     head = node;
                 } else {
-                    *(u32 *)(tail + 0x54) = DISC_ADDR(node);
+                    ((YiPacketNode *)tail)->link = (YiPacketNode *)node;
                 }
-                *(u32 *)(node + 0x54) = 0;
+                ((YiPacketNode *)node)->link = 0;
                 cnt++;
                 tail = node;
             }

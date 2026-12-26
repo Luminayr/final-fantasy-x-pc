@@ -3,60 +3,72 @@
 
 extern EePtr g_PppCurrentHeapMgr;
 
-void _pppStartPart(Slot80 *, int, PppPdt *, int);
+static inline void SelectParticleHeap(HeapMgr *heap)
+{
+    EePtr *active = &g_PppCurrentHeapMgr;
+    *active = EE_PUT(heap);
+}
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-extern float D_01B0079C;
+static inline Slot80 *StartParticlePart(Slot80 *slot, HeapMgr *heap, HeapCfg *config, int part)
+{
+    u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(config->parts)));
 
-extern EePtr D_01B007D4;
+    SelectParticleHeap(heap);
+    _pppStartPart(slot, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[part]))), 1);
+    return slot;
+}
+
+void _pppStartPart(Slot80 *, int, PppPdt *, int);
+
+extern float g_hit_part_scale;
+
+extern EePtr g_hit_sound_cue;
 
 struct Chr;
 
-extern EePtr D_01B007D8;
-
-extern HeapMgr D_01B007E0;
-
-extern EePtr D_01B00920;
-
-extern s32 D_01B00928;
-
 struct Chr;
-
-extern void Ch_OptposGet(struct Chr *, int, void *);
 
 struct PtrHolder8;
 
+extern void Ch_OptposGet(struct Chr *, int, void *);
+
 extern int op_oef2_se_3d_on(struct PtrHolder8 *, const float *, int);
 
-static __inline__ void start_part(HeapMgr *env, Slot80 *p, EePtr *envslot)
+extern EePtr g_particle_cfg;
+
+extern HeapMgr g_particle_heap_mgr;
+
+extern EePtr g_target_chr;
+
+extern s32 g_stone_inflicted;
+
+struct Chr;
+
+struct PtrHolder8;
+
+int blaster_hit_part_start(Slot80 *part)
 {
-    u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007D8)->parts)));
-    *envslot = EE_PUT(env);
-    _pppStartPart(p, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[0]))), 1);
-}
+    EE_ARGUMENT(part);
+    float scale;
+    s32 stoneInflicted;
+    StartParticlePart(part, &g_particle_heap_mgr, EE_GET(HeapCfg *, g_particle_cfg), 0);
+    Ch_OptposGet(EE_GET(struct Chr *, g_target_chr), 0x10, &part->pose.position.x);
 
-int blaster_beam_part_start(Slot80 *p)
-{
-    EE_ARGUMENT(p);
-    float s;
-    s32 flag;
-    start_part(&D_01B007E0, p, &g_PppCurrentHeapMgr);
-    Ch_OptposGet(EE_GET(void *, D_01B00920), 0x10, &p->pose.position.x);
+    scale = g_hit_part_scale;
+    stoneInflicted = g_stone_inflicted;
+    part->pose.scale[0] = scale;
+    part->pose.scale[1] = scale;
+    part->pose.scale[2] = scale;
+    part->pose.scale[3] = 1.0f;
+    part->pose.angles[0] = 0;
+    part->pose.angles[1] = 0;
+    part->pose.angles[2] = 0;
+    part->pose.angles[3] = 1;
 
-    s = D_01B0079C;
-    flag = D_01B00928;
-    p->pose.scale[0] = s;
-    p->pose.scale[1] = s;
-    p->pose.scale[2] = s;
-    p->pose.scale[3] = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-
-    if (flag != 0) {
-        op_oef2_se_3d_on(EE_GET(void *, D_01B007D4), &p->pose.position.x, 0x100);
+    if (stoneInflicted != 0) {
+        op_oef2_se_3d_on(EE_GET(Oef2SoundCue *, g_hit_sound_cue), &part->pose.position.x, 0x100);
     }
     return 1;
 }

@@ -1,48 +1,34 @@
+/* Effect 09441 (Tornado): the whirlwind is put 130 units in front of the center, on the side of the caster, and has
+ * 120 frames to move into the center. The caster is put 105 units in front of it. */
 #include "scene.h"
 #include "vu0.h"
-
-static inline void copy_vec(void *dst, void *src) {
-    MMI_COPY_VEC_A3(dst, src);
-}
-
-/* DEBT(FAKE): This copy loads the center into $7 before preparing the stack destination. */
-#define copy_vec_r(dst, src) { \
-    MMI_COPY_VEC_A3(dst, src); \
-}
-
-extern void effect_target_set_pos(s32, float *);
+#include "p8_api.h"
 
 void tornado_reposition_start(void) {
-    float v0[4];
-    float v1[4];
-    float v2[4];
-    SceneWork_09441 *s = D_01B093A8;
-    float *center = s->center;
+    float position[4];
+    float rotation[4];
+    float offset[4];
+    SceneWork_09441 *work = g_scene;
 
-    copy_vec(s->objects[0].trans.f, center);
-    v1[0] = 0.0f;
-    v1[1] = s->targetYaw;
-    v1[2] = 0.0f;
-    v1[3] = 0.0f;
-    v2[0] = 0.0f;
-    v2[1] = 0.0f;
-    v2[2] = 130.0f;
-    v2[3] = 1.0f;
-    vec3_add_rotated_offset(v1, s->objects[0].trans.f, v2);
+    MMI_COPY_VEC_A3(work->objects[0].trans.f, work->center);
+    rotation[0] = 0.0f;
+    rotation[1] = work->targetYaw;
+    rotation[2] = 0.0f;
+    rotation[3] = 0.0f;
+    offset[0] = 0.0f;
+    offset[1] = 0.0f;
+    offset[2] = 130.0f;
+    offset[3] = 1.0f;
+    vec3_add_rotated_offset(rotation, work->objects[0].trans.f, offset);
 
-    s->objects[0].on_tick = 0;
-    copy_vec(s->destination, s->objects[0].trans.f);
-    {
-        s->moveFrames = 120;
-    }
-    copy_vec_r(v0, center);
-    v2[2] = 105.0f;
-    v2[3] = 1.0f;
-    {
-        float *a1 = v0;
-        v2[0] = 0.0f;
-        v2[1] = 0.0f;
-        vec3_add_rotated_offset(v1, a1, v2);
-    }
-    effect_target_set_pos(-1, v0);
+    work->objects[0].on_tick = 0;
+    MMI_COPY_VEC_A3(work->moveStart, work->objects[0].trans.f);
+    work->moveFrames = 120;
+    MMI_COPY_VEC_A3(position, work->center);
+    offset[0] = 0.0f;
+    offset[1] = 0.0f;
+    offset[2] = 105.0f;
+    offset[3] = 1.0f;
+    vec3_add_rotated_offset(rotation, position, offset);
+    effect_target_set_pos(-1, position);
 }

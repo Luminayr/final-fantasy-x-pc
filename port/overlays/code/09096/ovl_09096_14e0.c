@@ -27,11 +27,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -44,25 +40,27 @@ static inline void SetTaskCountdown(P8Task *task, int frames, P8TaskFn callback)
     EE_GET(P8Task *, task->top)->fn = EE_PUT(callback);
 }
 
-extern int D_01B05544;
+void effect_task_terminate_after_delay(P8Task *);
 
-extern int D_01B05548;
+void effect_target_set_motion_speed(int, int);
 
-extern int D_01B0554C;
+void effect_target_set_draw_en_effect(int, int);
 
-extern int D_01B05550;
+int effect_apply_damage(int, int);
 
-extern void effect_target_set_draw_en_effect(int, int);
+int effect_motion_seq_update(void *);
 
-extern P8Motion D_01B054A8;
+extern int g_threaten_frame;
 
-extern int effect_motion_seq_update(P8Motion *);
+extern int g_target_delay_frames_left;
 
-extern void effect_target_set_motion_speed(int, int);
+extern int g_voice_started;
+
+extern int g_threaten_succeeded;
+
+extern P8Motion g_caster_motion_seq;
 
 extern void threaten_target_shake_step(void);
-
-extern void effect_apply_damage(int, int);
 
 extern void threaten_target_draw_blue_aura(void);
 
@@ -70,42 +68,40 @@ extern int MsVoiceStatus(void);
 
 extern void threaten_target_restore_tex(void);
 
-extern void effect_task_terminate_after_delay(P8Task *);
-
 void threaten_main_task(P8Task *t)
 {
     EE_ARGUMENT(t);
-    int done = effect_motion_seq_update(&D_01B054A8);
+    int done = effect_motion_seq_update(&g_caster_motion_seq);
 
-    if (D_01B05550 == 1) {
-        if (D_01B05548 > 0) {
-            if (--D_01B05548 == 0) {
+    if (g_threaten_succeeded == 1) {
+        if (g_target_delay_frames_left > 0) {
+            if (--g_target_delay_frames_left == 0) {
                 effect_target_set_motion_speed(0, 0);
             }
         } else {
-            if (++D_01B05544 >= 16) {
+            if (++g_threaten_frame >= 16) {
                 threaten_target_shake_step();
             }
-            if (D_01B05544 == 70) {
+            if (g_threaten_frame == 70) {
                 effect_apply_damage(-5, 0);
                 effect_target_set_motion_speed(0, -1);
             }
         }
         threaten_target_draw_blue_aura();
     } else {
-        if (D_01B05548 > 0) {
-            if (--D_01B05548 == 0) {
+        if (g_target_delay_frames_left > 0) {
+            if (--g_target_delay_frames_left == 0) {
                 effect_apply_damage(-5, 0);
             }
         } else {
-            D_01B05544 = 101;
+            g_threaten_frame = 101;
         }
     }
 
-    if (done == 1 && D_01B05544 >= 101) {
-        D_01B05544 = 100;
-        if (D_01B0554C == 1 && MsVoiceStatus() == 0) {
-            if (D_01B05550 == 1) {
+    if (done == 1 && g_threaten_frame >= 101) {
+        g_threaten_frame = 100;
+        if (g_voice_started == 1 && MsVoiceStatus() == 0) {
+            if (g_threaten_succeeded == 1) {
                 threaten_target_restore_tex();
                 effect_target_set_draw_en_effect(0, 0);
             }

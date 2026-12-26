@@ -43,10 +43,28 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+static __inline__ void copy_vec4_a3(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
+void effect_target_get_pos(int, void *, int);
+
+float effect_target_get_yaw(int);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
+
+void vec3_add_rotated_offset(void *, void *, void *);
+
+float angle_unwrap_signed(float, float);
+
+extern float angle_unwrap_signed(float, float);
 
 typedef struct {
     P8PObj parts[6];
@@ -57,101 +75,80 @@ typedef struct {
     u8 attachments[6][0x40];
     int side, next, count;
     int remaining, duration, turnFrames, phase;
-    int preset, alternate, limitRadius, alternateSide, unk97C;
+    int preset, alternate, limitRadius, alternateSide;
+    int unk97C;
     u8 targets[16];
 } TargetMotion_09492;
 
-extern float effect_target_get_yaw(int);
+extern float g_scene_first_dash_waypoints[][4];
 
-extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
+extern float g_scene_second_dash_waypoints[][4];
 
-extern void vec3_add_rotated_offset(float *, float *, float *);
+extern float g_target_first_dash_waypoints[][4];
 
-extern float angle_unwrap_signed(float, float);
+extern float g_target_second_dash_waypoints[][4];
 
-extern void effect_target_get_pos(int, void *, int);
-
-extern float D_01B004C0[][4];
-
-extern float D_01B004F0[][4];
-
-extern float D_01B00520[][4];
-
-extern float D_01B00530[][4];
-
-void slice_dice_select_preset_waypoint(TargetMotion_09492 *s2)
+void slice_dice_select_preset_waypoint(TargetMotion_09492 *motion)
 {
-    EE_ARGUMENT(s2);
-    float v0[4];
-    float v1[4];
-    float v2[4];
-    float v3[4];
-    float v4[4];
-    float v5[4];
-    float *p3;
-    float *p4;
-    float *pv1;
+    EE_ARGUMENT(motion);
+    float pivot[4];
+    float point[4];
+    float middle[4];
+    float rotation[4];
+    float firstPos[4];
+    float lastPos[4];
+    float *first;
+    float *last;
 
-    if (s2->preset != -2) {
-        p3 = D_01B004C0[s2->preset];
-        p4 = D_01B004F0[s2->preset];
+    if (motion->preset != -2) {
+        first = g_scene_first_dash_waypoints[motion->preset];
+        last = g_scene_second_dash_waypoints[motion->preset];
     } else {
-        p3 = D_01B00520[s2->alternate];
-        p4 = D_01B00530[s2->alternate];
-        v3[0] = 0.0f;
-        v3[1] = effect_target_get_yaw(0);
-        v3[2] = 0.0f;
-        v3[3] = 0.0f;
-        effect_target_get_pos(0, v4, 0);
-        vec3_add_rotated_offset(v3, v4, p3);
-        p3 = v4;
-        effect_target_get_pos(0, v5, 0);
-        vec3_add_rotated_offset(v3, v5, p4);
-        p4 = v5;
+        first = g_target_first_dash_waypoints[motion->alternate];
+        last = g_target_second_dash_waypoints[motion->alternate];
+
+        rotation[0] = 0.0f;
+        rotation[1] = effect_target_get_yaw(0);
+        rotation[2] = 0.0f;
+        rotation[3] = 0.0f;
+        effect_target_get_pos(0, firstPos, 0);
+        vec3_add_rotated_offset(rotation, firstPos, first);
+        first = firstPos;
+        effect_target_get_pos(0, lastPos, 0);
+        vec3_add_rotated_offset(rotation, lastPos, last);
+        last = lastPos;
     }
 
-    pv1 = v1;
-    if (s2->alternateSide != 0 && (s2->next & 1) == 0) {
-        { vu0m_copy(pv1, p4); };
+    if (motion->alternateSide != 0 && (motion->next & 1) == 0) {
+        copy_vec4_a3(point, last);
     } else {
-        { vu0m_copy(pv1, p3); };
+        copy_vec4_a3(point, first);
     }
 
-    { vu0m_copy(v0, s2->pivot); };
-    {
-        float one = 1.0f;
-        float *a2 = pv1;
-        float *a1 = v0;
-        v1[3] = one;
-        vec3_dir_to_pitch_yaw(v3, a1, a2);
-        v3[0] = 0.0f;
-        {
-            float *p760 = s2->approach;
-            float *pv2 = v2;
-            v3[2] = 0.0f;
-            v2[0] = p3[0] + (p4[0] - p3[0]) * 0.5f;
-            v2[1] = p3[1] + (p4[1] - p3[1]) * 0.5f;
-            v2[2] = p3[2] + (p4[2] - p3[2]) * 0.5f;
-            v2[3] = one;
-            do { vu0m_copy(p760, pv2); } while (0);
-        }
-    }
-    do { vu0m_copy(s2->destination, pv1); } while (0);
+    copy_vec4_a3(pivot, motion->pivot);
+    point[3] = 1.0f;
+    vec3_dir_to_pitch_yaw(rotation, pivot, point);
+    rotation[0] = 0.0f;
+    rotation[2] = 0.0f;
 
-    s2->initialRotation[0] = 0.0f;
-    s2->initialRotation[1] = effect_target_get_yaw(-1);
-    {
-        float *p730 = s2->targetRotation;
-        s2->initialRotation[2] = 0.0f;
-        s2->initialRotation[3] = 0.0f;
-        do { vu0m_copy(p730, v3); } while (0);
-    }
+    middle[0] = first[0] + (last[0] - first[0]) * 0.5f;
+    middle[1] = first[1] + (last[1] - first[1]) * 0.5f;
+    middle[2] = first[2] + (last[2] - first[2]) * 0.5f;
+    middle[3] = 1.0f;
+    copy_vec4_a3(motion->approach, middle);
+    copy_vec4_a3(motion->destination, point);
 
-    effect_target_get_pos(0, pv1, 0);
-    vec3_dir_to_pitch_yaw(v3, v0, pv1);
-    if (s2->targetRotation[1] <= angle_unwrap_signed(s2->targetRotation[1], v3[1])) {
-        s2->side = 0;
+    motion->initialRotation[0] = 0.0f;
+    motion->initialRotation[1] = effect_target_get_yaw(-1);
+    motion->initialRotation[2] = 0.0f;
+    motion->initialRotation[3] = 0.0f;
+    copy_vec4_a3(motion->targetRotation, rotation);
+
+    effect_target_get_pos(0, point, 0);
+    vec3_dir_to_pitch_yaw(rotation, pivot, point);
+    if (motion->targetRotation[1] <= angle_unwrap_signed(motion->targetRotation[1], rotation[1])) {
+        motion->side = 0;
     } else {
-        s2->side = 1;
+        motion->side = 1;
     }
 }

@@ -17,11 +17,6 @@ struct BlurTrack {
     u16 flags;
 };
 
-static inline void ClearBlurCallback(BlurTrack *blur)
-{
-    __builtin_memset(&blur->onFinish, 0, sizeof(blur->onFinish));
-}
-
 typedef struct {
     u8 packet[0x80];
     u8 start[4], end[4];
@@ -29,6 +24,19 @@ typedef struct {
     u8 blend, fix;
     u8 pad9A[6];
 } ColorTrack;
+
+typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
 
 typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
@@ -45,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -94,11 +90,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -107,19 +99,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -244,34 +234,34 @@ typedef struct {
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern u8 D_01B0D6B8[];
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern ParticleModel D_01B0E080[];
+void effect_screen_blur_start(void *, int);
 
-extern EePtr D_01B0E828;
+extern u8 g_particle_mgr[];
+
+extern ParticleModel g_fireball_charge_models[];
+
+extern EePtr g_scene_work;
 
 extern void hellfire_mouth_charge_update(ParticleModel *);
 
 extern void hellfire_fireball_launch_update(ParticleModel *);
 
-extern void particle_mgr_start(void *, ParticleModel *, s32, s32, s32, void *, float);
-
-extern void effect_screen_blur_start(BlurTrack *, s32);
-
 void hellfire_fireball_charge_start(void)
 {
-    ParticleScene9351 *scene = EE_GET(ParticleScene9351 *, D_01B0E828);
-    ParticleModel *model = D_01B0E080;
+    ParticleScene9351 *scene = EE_GET(ParticleScene9351 *, g_scene_work);
+    ParticleModel *model = g_fireball_charge_models;
     ParticleModelMotion *motion;
     BlurTrack *blur;
 
-    particle_mgr_start(D_01B0D6B8, model, 8, 0, 0, 0, 0.04f);
+    particle_mgr_start(g_particle_mgr, model, 8, 0.04f, 0, 0, 0);
     model->pitch = scene->facing[0];
     model->update = EE_PUT(hellfire_mouth_charge_update);
     model->heading = scene->facing[1];
 
     model++;
-    particle_mgr_start(D_01B0D6B8, model, 9, 0xF, 0, 0, 0.0f);
+    particle_mgr_start(g_particle_mgr, model, 9, 0.0f, 0xF, 0, 0);
     model->pitch = scene->facing[0];
     model->update = EE_PUT(hellfire_fireball_launch_update);
     model->heading = scene->facing[1];
@@ -283,16 +273,13 @@ void hellfire_fireball_charge_start(void)
     motion->acceleration[3] = 0.0f;
     sceVu0ApplyMatrix(motion->acceleration, scene->transform, motion->acceleration);
 
-    {
-        volatile ParticleModelMotion *state = motion;
-        state->remaining = 43;
-        state->velocity[3] = 0.0f;
-        state->velocity[0] = 0.0f;
-        state->velocity[1] = 0.0f;
-        state->velocity[2] = 0.0f;
-    }
+    motion->remaining = 43;
+    motion->velocity[0] = 0.0f;
+    motion->velocity[1] = 0.0f;
+    motion->velocity[2] = 0.0f;
+    motion->velocity[3] = 0.0f;
     blur = &scene->phaseBlur;
-    ClearBlurCallback(blur);
+    blur->onFinish = 0;
     {
         s32 end = 60;
         blur->start = 40;

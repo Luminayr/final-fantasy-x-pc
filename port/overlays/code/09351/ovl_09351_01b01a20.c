@@ -4,6 +4,11 @@
 #include "ffx/mdc_model.h"
 #include "ffx/model_draw_types.h"
 
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
 typedef struct BlurTrack BlurTrack;
 
 typedef void (*BlurFinish)(BlurTrack *);
@@ -25,6 +30,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -39,18 +57,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -88,11 +94,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -101,19 +103,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -236,27 +236,27 @@ typedef struct {
     int acknowledged;
 } ParticleScene9351;
 
-extern EePtr D_01B0E828;
+void effect_target_get_pos(int, void *, int);
 
-extern s32 D_01B0E81C;
+void effect_get_map_center(void *);
 
-extern void effect_target_get_pos(s32, float *, s32);
+float effect_target_get_ground_y(int);
 
-extern void effect_get_map_center(float *);
+void effect_target_make_scale_rot_mtx(int, void *, void *);
 
-extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
+void effect_target_set_org_mtx(int, void *);
 
-extern void effect_target_set_org_mtx(s32, void *);
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
 
-extern void effect_target_make_scale_rot_mtx(s32, void *, float *);
+void vec3_add_rotated_offset(void *, void *, void *);
 
-extern void vec3_add_rotated_offset(float *, float *, float *);
+extern EePtr g_scene_work;
 
-extern float effect_target_get_ground_y(s32);
+extern s32 g_caster_motion_seq_done;
 
 extern void hellfire_init_ground_slab_bounds(void);
 
-extern void func_01B01E68(void);
+extern void hellfire_slab_centroids_init(void);
 
 void hellfire_init_arena_layout(void)
 {
@@ -264,42 +264,42 @@ void hellfire_init_arena_layout(void)
     float v10[4];
     float v20[4];
     float v30[4];
-    ParticleScene9351 *g = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *g = EE_GET(ParticleScene9351 *, g_scene_work);
 
     effect_target_get_pos(-1, v00, 0);
     effect_get_map_center(v10);
     vec3_dir_to_pitch_yaw(v30, v00, v10);
     v30[0] = 0.0f;
     effect_target_set_org_mtx(-1, g->transform);
-    vu0m_copy(g->facing, v30);
+    copy_vec(g->facing, v30);
     effect_target_make_scale_rot_mtx(-1, g->transform, v30);
 
     v20[0] = 0.0f;
     v20[2] = 47.645859f;
     v20[1] = 0.0f;
     v20[3] = 1.0f;
-    vu0m_copy(g->front, v10);
+    copy_vec(g->front, v10);
     vec3_add_rotated_offset(v30, g->front, v20);
-    vu0m_copy(g->transform[3], g->front);
+    copy_vec(g->transform[3], g->front);
     g->heading = v30[1];
 
     v20[2] = -30.0f;
     v20[3] = 1.0f;
     v20[0] = 0.0f;
     v20[1] = 0.0f;
-    vu0m_copy(g->ground, v10);
+    copy_vec(g->ground, v10);
     vec3_add_rotated_offset(v30, g->ground, v20);
     g->ground[1] = effect_target_get_ground_y(-1);
-    vu0m_copy(g->groundCopy, g->ground);
-    vu0m_copy(g->origin, g->ground);
+    copy_vec(g->groundCopy, g->ground);
+    copy_vec(g->origin, g->ground);
     g->origin[1] -= 130.0f;
 
-    vu0m_copy(g->offsetPoint, v10);
+    copy_vec(g->offsetPoint, v10);
     v20[2] = 10.0f;
     vec3_add_rotated_offset(v30, g->offsetPoint, v20);
     g->offsetPoint[1] -= 50.0f;
 
-    vu0m_copy(g->rear, v10);
+    copy_vec(g->rear, v10);
     v20[2] = -20.0f;
     vec3_add_rotated_offset(v30, g->rear, v20);
 
@@ -307,7 +307,7 @@ void hellfire_init_arena_layout(void)
     g->targetTask = 0;
     g->updateTask = 0;
     g->acknowledged = 0;
-    D_01B0E81C = 1;
+    g_caster_motion_seq_done = 1;
     hellfire_init_ground_slab_bounds();
-    func_01B01E68();
+    hellfire_slab_centroids_init();
 }

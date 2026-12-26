@@ -2,6 +2,29 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 struct Chr;
 
 typedef struct {
@@ -25,7 +48,7 @@ typedef struct {
     int totalHits;
 } SceneTargets;
 
-extern SceneTargets D_01B00620;
+extern SceneTargets g_targets;
 
 void effect_targets_init_battle(int);
 
@@ -46,7 +69,7 @@ void effect_targets_init_battle(int a0_in)
     int i;
     int sum;
     u8 *p;
-    SceneTargets *ctx = &D_01B00620;
+    SceneTargets *ctx = &g_targets;
 
     ctx->mode = 0;
     i = zero;
@@ -64,21 +87,16 @@ void effect_targets_init_battle(int a0_in)
     ctx->casterObj = EE_PUT(effect_chr_get_handle(ctx->caster));
     p = MsGetTargetList(a0, &ctx->count);
     if (ctx->count > zero) {
-
-        int *pc = &ctx->damage[zero].c;
-        int *pb = &ctx->damage[0].b;
-        int *pa = &ctx->damage[0].a;
         do {
+            TargetDamage *damage = &ctx->damage[i];
             u8 id = p[i];
             int n;
+
             ctx->ids[i] = id;
             ctx->byId.objects[id] = EE_PUT(effect_chr_get_handle(id));
-            n = MsGetDamageInfo(a0, id, pa, pb, pc);
-            pc[1] = n;
+            n = MsGetDamageInfo(a0, id, &damage->a, &damage->b, &damage->c);
+            damage->hits = n;
             sum += n;
-            pb += 4;
-            pa += 4;
-            pc += 4;
             i++;
         } while (i < ctx->count);
     }

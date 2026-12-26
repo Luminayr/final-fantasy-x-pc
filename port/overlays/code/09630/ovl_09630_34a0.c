@@ -65,6 +65,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -77,11 +78,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -95,22 +92,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -171,7 +155,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -195,25 +180,24 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
-        struct {
-            MeshPassVector axis;
-            MeshPassVector reflection;
-            MeshPassVector overlay;
-        } vectors;
-        float values[12];
-    } rotation;
-    MeshPassVector uv[20][96];
-    MeshPassVector modelRotation;
-    MeshPassVector modelPosition;
-} ThreePassMeshState;
-
-typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
     P8Vec origin, emissionPosition, restorePosition;
-    ThreePassMeshState mesh;
+
+    struct {
+        union {
+            struct {
+                MeshPassVector axis;
+                MeshPassVector reflection;
+                MeshPassVector overlay;
+            } vectors;
+            float values[12];
+        } rotation;
+        MeshPassVector uv[20][96];
+        MeshPassVector modelRotation;
+        MeshPassVector modelPosition;
+    } mesh;
     ColorTrack flash;
     u8 pad8290[0xA0];
     BlurTrack blur;
@@ -231,58 +215,72 @@ typedef struct {
     int emissionFrames, restorePose, finished;
 } MeshEffect09630;
 
-extern s32 D_01B00D54;
+extern EePtr g_shape_packet_buf;
 
-extern EffectScript D_01B0BF90;
+extern EePtr g_shape_packet_ptr;
 
-extern EffectScript D_01B0BFF0;
+extern EffectScript g_scene_script;
 
-extern P8Motion D_01B0C050;
-
-extern P8Motion D_01B0C070;
-
-extern P8Motion D_01B0C090;
-
-extern EePtr D_01B0C0B0;
-
-extern s32 D_01B0C0B4;
+extern EffectScript g_camera_script;
 
 extern void shape_draw_work_reset(void);
 
 extern s32 effect_script_run(EffectScript *);
 
-extern int effect_motion_seq_update(P8Motion *);
+static __inline__ s32 run_scene_scripts(void)
+{
+    s32 done;
 
-extern void effect_camera_update_all(void);
+    shape_draw_work_reset();
+    g_shape_packet_ptr = g_shape_packet_buf;
+    done = effect_script_run(&g_scene_script);
+    effect_script_run(&g_camera_script);
+    return done;
+}
 
-extern void effect_screen_fade_gray_start(P8Fade *, float, float, s32, s32);
+struct EffectScript;
+
+void effect_task_free(P8Task *);
+
+void shape_draw_work_reset(void);
+
+int effect_motion_seq_update(void *);
+
+void effect_screen_fade_gray_start(void *, float, float, int, int);
+
+void effect_camera_update_all(void);
+
+s32 effect_script_run(EffectScript *);
+
+extern P8Motion g_caster_motion_seq;
+
+extern P8Motion g_prop_motion_seq;
+
+extern P8Motion g_cloak_motion_seq;
+
+extern EePtr g_scene_work;
 
 extern void dark_shiva_summon_scene_cleanup(void);
 
-extern void effect_task_free(void *);
-
-void dark_shiva_summon_script_task(void *s2)
+void dark_shiva_summon_script_task(P8Task *task)
 {
-    EE_ARGUMENT(s2);
-    MeshEffect09630 *s1 = EE_GET(MeshEffect09630 *, D_01B0C0B0);
-    s32 s0;
+    EE_ARGUMENT(task);
+    MeshEffect09630 *work = EE_GET(MeshEffect09630 *, g_scene_work);
+    s32 script_done;
 
-    shape_draw_work_reset();
-    D_01B00D54 = D_01B0C0B4;
-    s0 = effect_script_run(&D_01B0BF90);
-    effect_script_run(&D_01B0BFF0);
-    if (s0 == 0) {
-        vu0m_copy(s1->transforms[0].r[3].f, s1->poses[0].position.f);
-        vu0m_copy(s1->transforms[1].r[3].f, s1->poses[1].position.f);
-        vu0m_copy(s1->transforms[2].r[3].f, s1->poses[2].position.f);
-        effect_motion_seq_update(&D_01B0C050);
-        effect_motion_seq_update(&D_01B0C070);
-        effect_motion_seq_update(&D_01B0C090);
+    script_done = run_scene_scripts();
+    if (script_done == 0) {
+        vu0m_copy(work->transforms[0].r[3].f, work->poses[0].position.f);
+        vu0m_copy(work->transforms[1].r[3].f, work->poses[1].position.f);
+        vu0m_copy(work->transforms[2].r[3].f, work->poses[2].position.f);
+        effect_motion_seq_update(&g_caster_motion_seq);
+        effect_motion_seq_update(&g_prop_motion_seq);
+        effect_motion_seq_update(&g_cloak_motion_seq);
         effect_camera_update_all();
     } else {
-        effect_screen_fade_gray_start(&s1->fades[1], 0.5f, 1.0f, 1, 0);
-        s1->finished = 1;
+        effect_screen_fade_gray_start(&work->fades[1], 0.5f, 1.0f, 1, 0);
+        work->finished = 1;
         dark_shiva_summon_scene_cleanup();
-        effect_task_free(s2);
+        effect_task_free(task);
     }
 }

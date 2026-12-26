@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 RcefObj *rcefMainCreateTask(RcefMainCtx *, W3TaskFn);
 
@@ -23,11 +23,9 @@ void rcefTaskWaitCueIdleSeq(W3Task *);
 
 void rcefTaskWaitMotionLevelSeq(W3Task *);
 
-extern int D_01B01390;
-
-void rcefPlayStream(int, int);
-
 void rcef_seq_ready0_wait_motion(W3Task *);
+
+extern int g_emit_frame;
 
 void bad_breath_seq_start_motion_delay30(W3Task *);
 
@@ -38,7 +36,7 @@ void bad_breath_caster_motion_7a_wait(W3Task *);
 void bad_breath_seq_init_stream2_wait_cue(W3Task *t)
 {
     EE_ARGUMENT(t);
-    D_01B01390 = 0;
+    g_emit_frame = 0;
     rcefPlayStream(2, 0);
     rcefTaskSetSeq(t, rcef_seq_ready0_wait_motion);
     rcefTaskCallSeq(t, rcefTaskWaitCueIdleSeq);
@@ -55,7 +53,7 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 void bad_breath_seq_start_motion_delay30(W3Task *t)
 {
     EE_ARGUMENT(t);
-    rcefMainCreateTask(&D_00313CB0, bad_breath_caster_motion_7a_wait);
+    rcefMainCreateTask(&g_RcefMainCtx, bad_breath_caster_motion_7a_wait);
     rcefTaskSetSeq(t, bad_breath_seq_setup_cloud_path_bone119);
     rcefTaskWait(t, 0x1E);
 }

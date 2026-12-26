@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -109,13 +109,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -145,13 +142,13 @@ typedef struct EgoPartRef {
     EePtr obj;
 } EgoPartRef;
 
-void func_01B0AA50(EgoPartRef *);
+void ego_obj_send_target(EgoPartRef *);
 
-void func_01B0B5E0(EgoNdPart *obj)
+void ego_obj_send(EgoNdPart *obj)
 {
     EE_ARGUMENT(obj);
     EgoPartRef ref;
 
     ref.obj = EE_PUT(obj);
-    func_01B0AA50(&ref);
+    ego_obj_send_target(&ref);
 }

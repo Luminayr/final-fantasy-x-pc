@@ -19,7 +19,7 @@ typedef struct P8Targets {
     int mode;
     EePtr handle;
     u8 ids[48];
-    EePtr handles[48];
+    s32 handles[48];
     P8Dmg dmg[8];
     int total;
     int arg;
@@ -44,18 +44,14 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-extern P8Targets D_01B005A0;
+extern P8Targets g_targets;
 
 void sceVu0CopyMatrix(P8Mtx *, P8Mtx *);
 
@@ -73,7 +69,7 @@ void *effect_target_get_handle(int);
 
 void effect_target_make_scale_mtx(int, P8Mtx *);
 
-void *effect_chr_get_handle(int);
+struct Chr *effect_chr_get_handle(int);
 
 P8Mtx *Sg_GetLightDirMatrix(void);
 
@@ -140,12 +136,12 @@ void effect_motion_seq_init(int id, P8Motion *r, const P8MotCmd *cmds)
     r->cmds = EE_PUT(cmds);
     r->id = id;
     r->slot = effect_target_get_chr_id(id);
-    r->handle.chr = EE_PUT(effect_chr_get_handle(r->slot));
+    r->handle = (s32)EE_PUT(effect_chr_get_handle(r->slot));
     r->pc = -1;
     r->done = 0;
     r->wait = 1;
     r->timer = 0;
-    if (D_01B005A0.mode == 0) {
+    if (g_targets.mode == 0) {
         r->kind = 0;
     } else {
         r->kind = 1;
@@ -157,5 +153,5 @@ void effect_motion_seq_init_sys(int id, P8Motion *r, const P8MotCmd *cmds)
     EE_ARGUMENT(r); EE_ARGUMENT(cmds);
     effect_motion_seq_init(-1, r, cmds);
     r->kind = 2;
-    r->handle.chr = EE_PUT(effect_target_get_handle(id));
+    r->handle = (s32)EE_PUT(effect_target_get_handle(id));
 }

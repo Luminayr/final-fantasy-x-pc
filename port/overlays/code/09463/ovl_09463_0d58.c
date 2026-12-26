@@ -20,9 +20,80 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef union P8Vec {
+    u_long128 q;
+    float f[4];
+    struct {
+        float x, y, z, w;
+    } v;
+} P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
+typedef struct {
+    int cmd, arg;
+} P8MotCmd;
+
+typedef struct {
+    EePtr cmds;
+    int id, slot;
+    s32 handle;
+    int pc, done;
+    s16 wait;
+    u16 timer;
+    s16 kind;
+} P8Motion;
+
+typedef __typeof__(((P8Vec *)0)->v) P8Point;
+
+typedef struct P8CharacterPath P8CharacterPath;
+
 enum {
     P8_PATH_RUN_SEQUENCE_DURING_DELAY = 1,
     P8_PATH_COMPLETE = 0x8000
+};
+
+struct P8CharacterPath {
+    P8Motion motion;
+    P8Point origin, destination;
+    P8Point control[5];
+    EePtr onStep;
+    EePtr onArrival;
+    float progress, increment;
+    int characterId;
+    s32 remaining, delay;
+    u8 padAC[4];
+    u16 flags;
+    u8 padB2[0xE];
 };
 
 static inline void SetTaskCountdown(P8Task *task, int frames, P8TaskFn callback)
@@ -31,41 +102,43 @@ static inline void SetTaskCountdown(P8Task *task, int frames, P8TaskFn callback)
     EE_GET(P8Task *, task->top)->fn = EE_PUT(callback);
 }
 
-extern int g_timer_6630;
+struct ShapeAnimation;
 
-extern u8 g_data_6450[];
+void effect_task_terminate_after_delay(P8Task *);
 
-extern u8 g_data_6638[];
+int particle_mgr_update(void *, void *);
 
-extern EePtr g_ptr_67b4;
+void effect_target_set_visible(int, int);
 
-extern u16 g_flags_6500;
+void effect_target_set_shade_color(int, float, float, float, int);
 
-extern int g_val_661c;
+void effect_motion_seq_end(void *, int);
 
-extern void effect_task_terminate_after_delay(P8Task *);
+extern int g_detonation_timer;
 
-extern void effect_target_set_visible(int, int);
+extern struct P8CharacterPath g_caster_path;
 
-extern void effect_target_set_shade_color(int, float, float, float, int);
+extern struct P8PppMgr g_particle_mgr;
 
-extern void effect_motion_seq_end(void *, int);
+extern EePtr g_ppp_packet_buf;
 
-extern int particle_mgr_update(void *, void *);
+extern u16 g_caster_path_flags;
 
-void bomb_self_destruct_main_task(P8Task *t)
+extern int g_screen_fade_in_remaining;
+
+void bomb_self_destruct_main_task(P8Task *task)
 {
-    EE_ARGUMENT(t);
-    if (g_timer_6630 > 0) {
-        g_timer_6630--;
-        if (g_timer_6630 == 0) {
+    EE_ARGUMENT(task);
+    if (g_detonation_timer > 0) {
+        g_detonation_timer--;
+        if (g_detonation_timer == 0) {
             effect_target_set_visible(-1, 0);
             effect_target_set_shade_color(-1, 1.0f, 1.0f, 1.0f, 1);
-            effect_motion_seq_end(g_data_6450, 1);
+            effect_motion_seq_end(&g_caster_path, 1);
         }
     }
 
-    if (particle_mgr_update(g_data_6638, EE_GET(void *, g_ptr_67b4)) == 1 && (g_flags_6500 & P8_PATH_COMPLETE) && g_val_661c <= 0) {
-        SetTaskCountdown(t, 3, effect_task_terminate_after_delay);
+    if (particle_mgr_update(&g_particle_mgr, EE_GET(u8 *, g_ppp_packet_buf)) == 1 && (g_caster_path_flags & P8_PATH_COMPLETE) && g_screen_fade_in_remaining <= 0) {
+        SetTaskCountdown(task, 3, effect_task_terminate_after_delay);
     }
 }

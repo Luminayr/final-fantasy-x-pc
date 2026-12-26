@@ -1,234 +1,136 @@
+/* Effect 09470 (Vitality, Stamina Tablet and Tonic): the node that draws a copy of the character over the character,
+ * with the lights of the scene. */
+#include "chr_ovr.h"
+#include "chr_vu0.h"
 #include "p6_short_visit.h"
 
 #include "ovl_resident.h"
-#include "p1_overlay.h"
 
 typedef struct {
-    u8 pad[0x58];
-    P1Chr *chr;
-} EffectOwner_09470_4bb0;
-typedef struct EgoChrOvr {
-    EgoClass *klass;
-    u8 pad04[4];
-    struct EgoChrOvr *next;
-    u8 pad0C[4];
-    struct EgoChrOvr *child;
-    u8 pad14[6];
-    u8 visit_stamp;
-    u8 pad1B[0x65];
-    unsigned long long q80;
-    EffectOwner_09470_4bb0 *owner;
-    struct {
-        u8 pad00[0xa0];
-        float matrix[4][4];
-    } *transform;
-    void *payload;
-    float f94;
-    float f98;
-    u8 pad9C[0x18];
-    u16 flags;
-    u8 padB6[4];
-    s16 countdown;
-} EgoChrOvr;
+    u64 a, b;
+} VecCopy;
 
-typedef struct {
-    EgoChrOvr *node;
-    u8 active;
-    u8 stamp;
-} Visitor_09470_4bb0;
-
-typedef struct {
-    unsigned long long a;
-    unsigned long long b;
-} Copy16_09470_4bb0;
 typedef union {
-    Copy16_09470_4bb0 copy;
+    VecCopy copy;
     float values[4];
 } Vec;
 
-typedef struct {
-    u8 pad00[8];
-    unsigned long long q08;
-    float (*light_colors)[4];
-    float (*light_directions)[4];
-    u8 pad18[0x18];
-    Vec *vector30;
-    u8 pad34[0x10];
-    float (*matrix)[4];
-    void *payload;
-    Vec *vector4C;
-    float f50;
-    float f54;
-    unsigned long long q58;
-} DrawCtx_09470_4bb0;
-
-extern unsigned long long D_006F2D10;
-extern float D_01B00840[][4];
-extern Copy16_09470_4bb0 D_01B701D0;
+extern u64 g_GsEnvZbufEntry;
+extern float g_ego_world_screen_mtx[4][4];  /* world to screen */
+extern VecCopy g_vec4_ones;
 
 extern void Sg_LightGetDir(s32, float *);
 extern void Sg_LightGetColor(s32, float *);
-extern float Ch_GetDataScale(P1Chr *);
+extern float Ch_GetDataScale(Chr *);
+extern void Ch_TextureLoadImage(Chr *, int);
+extern void Ch_TextureLoadClut(Chr *, int);
 
-extern void EgoChrOvr_draw_mdc(DrawCtx_09470_4bb0 *);
-extern void EgoChrOvr_cleanup(EgoChrOvr **);
-extern void EgoNode_detach(EgoChrOvr **);
+extern void EgoChrOvr_draw_mdc(ChrDrawCtx *);
 
-typedef struct {
-    float mtx[4][4];
-    float pad40[4];
-    DrawCtx_09470_4bb0 ctx;
-    float light_col[4][4];
-    float light_dir[3][4];
-    Vec v120;
-    Vec v130;
-    EgoChrOvr *arg1;
-    EgoChrOvr *arg2;
-} DrawFrame_09470_4bb0;
-
-/* Keep repeated stack addresses local to each vector-library call. */
-static __inline__ DrawFrame_09470_4bb0 *draw_frame(DrawFrame_09470_4bb0 *frame)
+/* Vector helpers; each returns the vector that was written. */
+static __inline__ float *vec_normalize(float *v)
 {
-    DrawFrame_09470_4bb0 *base = frame;
-    return base;
+    sceVu0Normalize(v, v);
+    return v;
 }
-/* Keep the in-place vector calls in their original argument registers. */
-#define NORMALIZE_ROW(stack, index)                                                                \
-    {                                                                                              \
-        float *row = draw_frame(stack)->mtx[index];                         \
-        sceVu0Normalize(row, row);                                                                   \
-    }
 
-#define NEGATE_ROW(stack, index)                                                                   \
-    {                                                                                              \
-        float *row = draw_frame(stack)->mtx[index];                         \
- \
-        {                                                                                          \
-            float factor = -1.0f; \
-                                                      \
-            sceVu0ScaleVector(row, row, factor);                                                       \
-        }                                                                                          \
-    }
-
-#define TRANSFORM_LIGHT(stack, index)                                                              \
-    {                                                                                              \
-        float *row = draw_frame(stack)->light_dir[index];                   \
-        DrawFrame_09470_4bb0 *fm = (stack);                                           \
- \
-        sceVu0ApplyMatrix(row, fm->mtx, row);                                                          \
-    }
-
-void EgoChrOvr_visit(Visitor_09470_4bb0 *visitor)
+static __inline__ float *vec_scale(float *v, float factor)
 {
-    DrawFrame_09470_4bb0 frame;
-    EgoChrOvr *root = visitor->node;
-    EgoChrOvr *node;
-    float scale;
-    float f94;
-    float f98;
+    sceVu0ScaleVector(v, v, factor);
+    return v;
+}
 
-    if (root->visit_stamp == visitor->stamp) {
-        visitor->active = 0;
-    } else {
-        EgoChrOvr *child = root->child;
-        while (child != root) {
-            visitor->node = child;
-            child = child->next;
-            visitor->node->klass->methods[EGO_NODE_VISIT].visitShort((EgoShortVisit *)visitor);
-        }
-        visitor->node = root;
-        root->visit_stamp = visitor->stamp;
-        visitor->active = 1;
-    }
+static __inline__ float *vec_transform(float *v, float (*matrix)[4])
+{
+    sceVu0ApplyMatrix(v, matrix, v);
+    return v;
+}
 
-    if ((visitor->active & 1) == 0) {
+static __inline__ float *light_get_color(int index, float *color)
+{
+    Sg_LightGetColor(index, color);
+    return color;
+}
+
+static __inline__ float *light_get_dir(int index, float *direction)
+{
+    Sg_LightGetDir(index, direction);
+    direction[3] = 0.0f;
+    return direction;
+}
+
+/* Visit method: draws the model of the character once more with the texture that fades in from `height` on. */
+void EgoChrOvr_visit(EgoShortVisit *visit)
+{
+    float matrix[4][4];
+    float unused[4]; /* DEBT(PADDING): the original reserves it and never uses it */
+    ChrDrawCtx ctx;
+    float lightColors[4][4];
+    float lightDirections[3][4];
+    Vec color;
+    Vec scale;
+    EgoChrOvr *ovr;
+    float dataScale;
+
+    EgoVisitShortChildren(visit);
+    if ((visit->done & 1) == 0) {
         return;
     }
 
-    node = visitor->node;
-    if (node->countdown-- > 0) {
+    ovr = (EgoChrOvr *)visit->cur;
+    if (ovr->delay-- > 0) {
+        return;
+    }
+    if ((ovr->flags & CHR_OVR_ENABLED) == 0) {
+        return;
+    }
+    if (ovr->model == 0) {
         return;
     }
 
-    if ((node->flags & 1) == 0) {
-        return;
+    color.copy = g_vec4_ones;
+    scale.copy = g_vec4_ones;
+
+    if (ovr->flags & CHR_OVR_LOAD_TEXTURE) {
+        Ch_TextureLoadImage((Chr *)ovr->source->chr, -1);
+        Ch_TextureLoadClut((Chr *)ovr->source->chr, -1);
     }
 
-    if (node->payload == 0) {
-        return;
-    }
+    light_get_color(0, lightColors[0]);
+    light_get_color(1, lightColors[1]);
+    light_get_color(2, lightColors[2]);
+    light_get_color(3, lightColors[3]);
+    light_get_dir(0, lightDirections[0]);
+    light_get_dir(1, lightDirections[1]);
+    light_get_dir(2, lightDirections[2]);
 
-    frame.v120.copy = D_01B701D0;
-    frame.v130.copy = D_01B701D0;
+    /* Light directions in the space of the model. */
+    sceVu0InversMatrix(matrix, ovr->transform->mA0);
+    vec_scale(vec_normalize(matrix[0]), -1.0f);
+    vec_scale(vec_normalize(matrix[1]), -1.0f);
+    vec_scale(vec_normalize(matrix[2]), -1.0f);
+    vec_transform(lightDirections[0], matrix);
+    vec_transform(lightDirections[1], matrix);
+    vec_transform(lightDirections[2], matrix);
 
-    if (node->flags & 2) {
-        Ch_TextureLoadImage(node->owner->chr, -1);
-        Ch_TextureLoadClut(node->owner->chr, -1);
-    }
+    sceVu0MulMatrix(matrix, g_ego_world_screen_mtx, ovr->transform->mA0);
 
-    {
-        int index = 0;
-        DrawFrame_09470_4bb0 *fm = &frame;
-        Sg_LightGetColor(index, fm->light_col[0]);
-    }
-    Sg_LightGetColor(1, draw_frame(&frame)->light_col[1]);
-    Sg_LightGetColor(2, draw_frame(&frame)->light_col[2]);
-    Sg_LightGetColor(3, draw_frame(&frame)->light_col[3]);
+    dataScale = Ch_GetDataScale((Chr *)ovr->source->chr);
+    scale.values[3] = dataScale;
 
-    Sg_LightGetDir(0, draw_frame(&frame)->light_dir[0]);
-    {
-        float *d1 = draw_frame(&frame)->light_dir[1];
-        frame.light_dir[0][3] = 0.0f;
-        Sg_LightGetDir(1, d1);
-    }
-    {
-        float *d2 = draw_frame(&frame)->light_dir[2];
-        frame.light_dir[1][3] = 0.0f;
-        Sg_LightGetDir(2, d2);
-    }
-    draw_frame(&frame)->light_dir[2][3] = 0.0f;
-
-    sceVu0InversMatrix(frame.mtx, node->transform->matrix);
-
-    NORMALIZE_ROW(&frame, 0);
-    {
-        float factor = -1.0f;
-        {
-            float *row = draw_frame(&frame)->mtx[0];
-            sceVu0ScaleVector(row, row, factor);
-        }
-    }
-    NORMALIZE_ROW(&frame, 1);
-    NEGATE_ROW(&frame, 1);
-    NORMALIZE_ROW(&frame, 2);
-    NEGATE_ROW(&frame, 2);
-
-    TRANSFORM_LIGHT(&frame, 0);
-    TRANSFORM_LIGHT(&frame, 1);
-    TRANSFORM_LIGHT(&frame, 2);
-
-    sceVu0MulMatrix(frame.mtx, D_01B00840, node->transform->matrix);
-
-    scale = Ch_GetDataScale(node->owner->chr);
-    frame.v130.values[3] = scale;
-
-    f94 = node->f94 * scale * 10.0f;
-    frame.ctx.q08 = node->q80;
-    frame.ctx.payload = node->payload;
-    frame.ctx.q58 = D_006F2D10;
-    frame.ctx.vector30 = &frame.v120;
-    frame.ctx.f54 = f94;
-    frame.ctx.vector4C = &frame.v130;
-    frame.ctx.light_colors = frame.light_col;
-    frame.ctx.light_directions = frame.light_dir;
-    f98 = node->f98 * scale * 10.0f;
-    frame.ctx.matrix = frame.mtx;
-    frame.ctx.f50 = f94 + f98;
-    EgoChrOvr_draw_mdc(&frame.ctx);
-    if (node->flags & 0x10) {
-        frame.arg1 = node;
-        EgoNode_detach(&frame.arg1);
-        frame.arg2 = node;
-        EgoChrOvr_cleanup(&frame.arg2);
+    ctx.fog_tex0 = *(u64 *)ovr->tex0;
+    ctx.payload = (ChrPayload *)ovr->model;
+    ctx.q58 = g_GsEnvZbufEntry;
+    ctx.color = &color;
+    ctx.fog_end = ovr->height * dataScale * 10.0f;
+    ctx.scale = &scale;
+    ctx.light_colors = lightColors;
+    ctx.light_directions = lightDirections;
+    ctx.matrix = matrix;
+    ctx.f50 = ctx.fog_end + ovr->blend * dataScale * 10.0f;
+    EgoChrOvr_draw_mdc(&ctx);
+    if (ovr->flags & CHR_OVR_DONE) {
+        ego_node_detach(&ovr->node);
+        ego_chr_ovr_cleanup(ovr);
     }
 }

@@ -1,4 +1,8 @@
 /* tu_287 0x266f10-0x268680: low; ~ppp (config/tu_map.tsv) */
+/* Core of the ppp particle system. It turns the offsets of a loaded particle file into pointers, starts a part of it
+ * in a manager slot, creates and deletes the particle objects, and each frame runs the property callbacks of every
+ * live object and advances its key events and time. The field particles (ppp_268680.c), the op effect scripts
+ * (op_2B1720.c), the abmap effects (abmap_256098.c) and rcef_19FC00.c all run their parts through it. */
 #include "common.h"
 #include "ffx/particle_step.h"
 #include "vu0.h"
@@ -10,18 +14,18 @@
 #include "ffx/particle_tables.h"
 #include "ffx/particle_work_ext.h"
 
-void func_00266F10(void)
+void pppCopyPropOpsAndMatrixPtrs(void)
 {
-    PtrTab3 tab = D_00573F88; /* unused local copy of the table */
+    PtrTab3 tab = g_pppPropOpsAndMatrixPtrs; /* unused local copy of the table */
 }
 
-void func_00266F40(void) {
+void pppEffectInitStub(void) {
 }
 
 void dump_pobj(R6Link *n) {
-    func_002EF240(g_pppDumpPobjMsg);
+    printf(g_pppDumpPobjMsg);
     for (; n != 0; n = EE_GET(struct R6Link *, n->next)) {
-        func_002EF240(g_pppDumpPobjAddrFmt, n);
+        printf(g_pppDumpPobjAddrFmt, n);
     }
 }
 
@@ -29,11 +33,11 @@ void *pppMemAlloc(HHead *heap, HHead *sub, int size)
 {
     void *p = pppAlloc(heap, size);
 
-    D_0036F204 = 0;
+    g_pppMemAllocFailed = 0;
     if (p == 0) {
         if (sub->first == 0 || (p = pppAlloc(sub, size)) == 0) {
-            func_002EF240(g_pppMemAllocErrFmt, size);
-            D_0036F204 = 1;
+            printf(g_pppMemAllocErrFmt, size);
+            g_pppMemAllocFailed = 1;
             return 0;
         }
     }
@@ -46,9 +50,9 @@ void pppMemFree(HHead *heap, HHead *sub, void *p)
 
     if (p != 0) {
         if (blk <= EE_GET(HBlk *, heap->last)) {
-            EE_PROTO(int (*)(HHead *, void *), pppFree)(heap, p);
+            EE_PROTO(int (*)(HHead *, void *), pppFree)(heap, p); /* a plain call at the end becomes a jump */
         } else {
-            EE_PROTO(int (*)(HHead *, void *), pppFree)(sub, p);
+            EE_PROTO(int (*)(HHead *, void *), pppFree)(sub, p); /* a plain call at the end becomes a jump */
         }
     }
 }
@@ -143,50 +147,53 @@ void pppPObjectCon(ScriptWork *o)
     }
 }
 
+/* Keeps the objects of a class together; a new class goes before the first object whose priority is not lower. */
+static inline void linkObject(T6_ColMgr *m, T6_PrCls *cls, T6_PrDef *def, ScriptWork *o)
+{
+    EePtr *pp;
+    ScriptWork *cur = EE_GET(ScriptWork *, m->list);
+
+    if (cur == 0) {
+        cls->first = EE_PUT(o);
+        m->list = EE_PUT(o);
+        o->next = 0;
+        return;
+    }
+    if (cls->first != 0) {
+        o->next = EE_GET(ScriptWork *, cls->first)->next;
+        EE_GET(ScriptWork *, cls->first)->next = EE_PUT(o);
+        return;
+    }
+    pp = &m->list;
+    while (cur != 0) {
+        if (EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, cur->cls)->def)->prio >= def->prio) {
+            cls->first = EE_PUT(o);
+            *pp = EE_PUT(o);
+            o->next = EE_PUT(cur);
+            return;
+        }
+        pp = &cur->next;
+        cur = EE_GET(struct ScriptWork *, cur->next);
+    }
+    cls->first = EE_PUT(o);
+    *pp = EE_PUT(o);
+    o->next = 0;
+}
+
 ScriptWork *pppCreatePObject(T6_ColMgr *m, T6_PrCls *cls)
 {
     T6_PrDef *def = EE_GET(T6_PrDef *, cls->def);
     ScriptWork *o;
-    ScriptWork *cur;
-    EePtr *prev;
-    int prio;
 
     o = pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, EVENT_TABLE_OFFSET(def) + def->n * sizeof(DISC_WORD(PropertyEvent)));
     if (o == 0) {
         return 0;
     }
-    cur = EE_GET(ScriptWork *, m->list);
     o->frameTime = 0;
     o->pts = 0;
     o->normals = 0;
     o->cls = EE_PUT(cls);
-    if (cur == 0) {
-        cls->first = EE_PUT(o);
-        m->list = EE_PUT(o);
-        o->next = 0;
-    } else if (cls->first != 0) {
-        EePtr *next = &o->next;
-        *next = EE_GET(ScriptWork *, cls->first)->next;
-        EE_GET(ScriptWork *, cls->first)->next = EE_PUT(o);
-    } else {
-        prio = def->prio;
-        prev = &m->list;
-        cur = EE_GET(ScriptWork *, m->list);
-        do {
-            if (EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, cur->cls)->def)->prio >= prio) {
-                cls->first = EE_PUT(o);
-                *prev = EE_PUT(o);
-                o->next = EE_PUT(cur);
-                goto done; /* DEBT(GOTO): preserve ee-gcc CFG */
-            }
-            prev = &cur->next;
-            cur = EE_GET(struct ScriptWork *, cur->next);
-        } while (cur != 0);
-        cls->first = EE_PUT(o);
-        *prev = EE_PUT(o);
-        o->next = 0;
-    }
-done:
+    linkObject(m, cls, def, o);
     cls->count++;
     pppPObjectCon(o);
     return o;
@@ -262,10 +269,10 @@ typedef union PdtClass {
     DISC_WORD(T6_PrDef) def;
 } PdtClass;
 
+/* DEBT(TYPE): the original parameter was probably u32 *, it steps itself through the header; the shared prototype keeps PppPdt * */
 void _pppStartPart(T6_ColMgr *mng, s32 a1, PppPdt *part, s32 a3)
 {
-    u32 *pdt = (u32 *)part;
-    u8 *base;
+    u8 *base = (u8 *)part;
     u32 *callbackWords;
     u32 *classWords;
     s32 cnt;
@@ -274,21 +281,20 @@ void _pppStartPart(T6_ColMgr *mng, s32 a1, PppPdt *part, s32 a3)
     u8 idx;
 
     ppvMng = mng;
-    func_00266F10();
+    pppCopyPropOpsAndMatrixPtrs();
     mng->specular = 0;
     mng->scale[0] = 0x1000;
     mng->scale[1] = 0x1000;
     mng->scale[2] = 0x1000;
     mng->scale[3] = 0x1000;
-    base = (u8 *)pdt;
-    mng->duration = *pdt++;
-    mng->looping = *(u8 *)pdt;
-    pdt++;
-    {
-        u32 off = *pdt++;
-        callbackWords = (u32 *)(base + off);
-    }
-    classWords = (u32 *)(base + *pdt++);
+    mng->duration = *(s32 *)part;
+    part = (PppPdt *)((u32 *)part + 1);
+    mng->looping = *(u8 *)part;
+    part = (PppPdt *)((u32 *)part + 1);
+    callbackWords = (u32 *)(base + *(u32 *)part);
+    part = (PppPdt *)((u32 *)part + 1);
+    classWords = (u32 *)(base + *(u32 *)part);
+    part = (PppPdt *)((u32 *)part + 1);
     mng->callbackCount = *callbackWords++;
     mng->callbacks = EE_PUT((DISC_WORD(T6_PrOps) *)callbackWords);
     cnt = *classWords++;
@@ -304,7 +310,7 @@ void _pppStartPart(T6_ColMgr *mng, s32 a1, PppPdt *part, s32 a3)
     } else {
         mng->classes = 0;
     }
-    node = (T6_PrDef *)pdt;
+    node = (T6_PrDef *)part;
     if (node->next != 0) {
         mng->p2C = 0;
     }
@@ -430,7 +436,7 @@ void pppInitEnv(HeapMgr *m, HeapCfg *cfg, void *buf, int size)
     m->sub.first = 0;
 }
 
-void func_00267AC0(void) {
+void pppSMatrix(void) {
 }
 
 extern s32 g_pppAdvancePropertyCount;
@@ -486,7 +492,7 @@ static inline void advanceProperties(T6_ColMgr *m, int fp)
                                 ScriptWork *next;
                                 next = EE_GET(struct ScriptWork *, cur->next);
                                 onFrame(cur, p, pr);
-                                if (fp && D_0036F204 != 0) {
+                                if (fp && g_pppMemAllocFailed != 0) {
                                     return;
                                 }
                                 cur = next;
@@ -498,13 +504,13 @@ static inline void advanceProperties(T6_ColMgr *m, int fp)
                                 ScriptWork *next;
                                 next = EE_GET(struct ScriptWork *, cur->next);
                                 onFrame(cur, p, pr);
-                                if (fp && D_0036F204 != 0) {
+                                if (fp && g_pppMemAllocFailed != 0) {
                                     return;
                                 }
                                 if (!def->skipAfterFrame) {
                                     afterFrame(cur, p, pr);
                                 }
-                                if (fp && D_0036F204 != 0) {
+                                if (fp && g_pppMemAllocFailed != 0) {
                                     return;
                                 }
                                 cur = next;
@@ -516,7 +522,7 @@ static inline void advanceProperties(T6_ColMgr *m, int fp)
                             do {
                                 PropertyEvent *p = currentEvent(cur, def, pr, j);
                                 afterFrame(cur, p, pr);
-                                if (fp && D_0036F204 != 0) {
+                                if (fp && g_pppMemAllocFailed != 0) {
                                     return;
                                 }
                                 cur = EE_GET(struct ScriptWork *, cur->next);
@@ -525,7 +531,7 @@ static inline void advanceProperties(T6_ColMgr *m, int fp)
                     }
                 }
             } else {
-                func_002EF240(g_pppProgNullErrMsg);
+                printf(g_pppProgNullErrMsg);
             }
         }
         if (g_pppUpdatePaused == 0) {
@@ -646,16 +652,16 @@ int _pppRunPartFp(void *a, int flags)
     if (flags & PARTICLE_BEFORE_STEP) {
         pppPartCall14(m);
     }
-    D_0036F204 = 0;
+    g_pppMemAllocFailed = 0;
     pppBornPObjects(m);
-    if (D_0036F204 != 0) {
+    if (g_pppMemAllocFailed != 0) {
         if (flags & PARTICLE_AFTER_STEP) {
             pppPartCall18(m);
         }
         return 1;
     }
     pppRunPartFpObjects(m);
-    if (D_0036F204 != 0) {
+    if (g_pppMemAllocFailed != 0) {
         if (flags & PARTICLE_AFTER_STEP) {
             pppPartCall18(m);
         }

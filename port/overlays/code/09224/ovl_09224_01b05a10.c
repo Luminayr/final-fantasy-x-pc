@@ -63,11 +63,17 @@ struct Flight {
     u16 flags;
 };
 
-void shape_projectile_start(Flight *, float);
-
-P8Task *effect_task_alloc(void *);
+P8Task *effect_task_alloc(P8TaskFn);
 
 void effect_task_enqueue(P8Task *);
+
+void effect_task_free(P8Task *);
+
+void animated_trail_draw(void *, void *, void *);
+
+void shape_projectile_start(void *, float);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
 
 void sceVu0ApplyMatrix(float [4], float [4][4], float [4]);
 
@@ -81,21 +87,16 @@ void sceVu0RotMatrixY(float [4][4], float [4][4], float);
 
 void sceVu0SubVector(float [4], float [4], float [4]);
 
-void effect_task_free(P8Task *);
-
-void vec3_dir_to_pitch_yaw(EffectVec *, EffectVec *, EffectVec *);
-
 void shape_draw_object_list(Flight *, float [4][4], int);
-
-void animated_trail_draw(AnimatedTrail *, float [4][4], EffectVec *);
 
 void shape_projectile_move_task(P8Task *);
 
 void shape_projectile_trail_fade_task(P8Task *);
 
-void shape_projectile_start(Flight *s, float speed)
+void shape_projectile_start(void *arg, float speed)
 {
-    EE_ARGUMENT(s);
+    EE_ARGUMENT(arg);
+    Flight *s = arg;
     float m[4][4];
     EffectVec rot;
     P8Task *task;

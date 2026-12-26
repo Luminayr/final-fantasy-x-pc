@@ -16,8 +16,8 @@ static inline void ovl_transform_points(const void *m, void *v, s32 n)
     }
 }
 
-void vu0_transform_points(float *matrix, float *dst, int n)
+void vu0_transform_points(float *matrix, float *dst, int count)
 {
     EE_ARGUMENT(matrix); EE_ARGUMENT(dst);
-    ovl_transform_points(matrix, dst, n);
+    ovl_transform_points(matrix, dst, count);
 }

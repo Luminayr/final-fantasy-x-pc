@@ -33,6 +33,29 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -77,6 +100,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -114,7 +138,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -130,6 +155,13 @@ struct ParticleShake {
     u8 pad2E[2];
 };
 
+enum MeshBlendStage {
+    MESH_BLEND_FADES_IN = 0,
+    MESH_BLEND_HOLDS = 1,
+    MESH_BLEND_CROSSFADES = 2,
+    MESH_BLEND_DONE = 3
+};
+
 typedef struct {
     int finalWeight, overlayWeight;
     int stage, remaining;
@@ -138,13 +170,12 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
+    struct {
         struct {
             MeshPassVector axis;
             MeshPassVector reflection;
             MeshPassVector overlay;
         } vectors;
-        float values[12];
     } rotation;
     MeshPassVector uv[20][96];
     MeshPassVector modelRotation;
@@ -174,12 +205,23 @@ typedef struct {
     int emissionFrames, restorePose, finished;
 } MeshEffect09206;
 
+static inline void wrap_angle(float *angle, float delta)
+{
+    float a = *angle + delta;
+    if (a > 3.1415927f) {
+        a -= 6.2831855f;
+    } else if (a < -3.1415927f) {
+        a += 6.2831855f;
+    }
+    *angle = a;
+}
+
 typedef MeshEffect09206 MeshSceneWork;
 
 static inline void advance_mesh_blend(MeshSceneWork *work)
 {
     switch (work->blend.stage) {
-    case 0:
+    case MESH_BLEND_FADES_IN:
         {
             s32 fadeInFrames = 160;
             work->blend.remaining--;
@@ -187,21 +229,21 @@ static inline void advance_mesh_blend(MeshSceneWork *work)
             if (work->blend.remaining == 0) {
                 s32 holdFrames = 110;
                 s32 fullWeight = 128;
-                work->blend.stage = 1;
+                work->blend.stage = MESH_BLEND_HOLDS;
                 work->blend.overlayWeight = fullWeight;
                 work->blend.remaining = holdFrames;
                 work->blend.finalWeight = 0;
             }
         }
         break;
-    case 1:
+    case MESH_BLEND_HOLDS:
         work->blend.remaining--;
         if (work->blend.remaining == 0) {
             work->blend.remaining = 32;
-            work->blend.stage = 2;
+            work->blend.stage = MESH_BLEND_CROSSFADES;
         }
         break;
-    case 2:
+    case MESH_BLEND_CROSSFADES:
         {
             s32 crossfadeFrames = 32;
             s32 fadeOutFrames = 32;
@@ -209,7 +251,7 @@ static inline void advance_mesh_blend(MeshSceneWork *work)
             work->blend.finalWeight = ((crossfadeFrames - work->blend.remaining) * 128) / crossfadeFrames;
             work->blend.overlayWeight = (work->blend.remaining * 128) / fadeOutFrames;
             if (work->blend.remaining == 0) {
-                work->blend.stage = 3;
+                work->blend.stage = MESH_BLEND_DONE;
                 work->blend.overlayWeight = 0;
                 work->blend.finalWeight = 128;
             }
@@ -218,9 +260,9 @@ static inline void advance_mesh_blend(MeshSceneWork *work)
     }
 }
 
-extern void sceVu0UnitMatrix(void *);
-
 struct Chr;
+
+extern void sceVu0UnitMatrix(void *);
 
 extern void Ch_TextureLoadImage(struct Chr *, int);
 
@@ -230,38 +272,29 @@ extern int Ch_TextureSetClutBase(struct Chr *, int, int);
 
 extern int Ch_TextureSetImageBase(struct Chr *, int, int);
 
-extern EePtr D_01B0C888;
+struct Chr;
 
-extern EePtr D_01B0C890;
-
-extern EePtr D_01B0C894;
-
-void effect_camera_get_slot(s32);
-
-void mtx_rot_zxy(void *, void *);
+void *effect_target_get_handle(int);
 
 void effect_copy_screen_camera_mtx(void *, void *);
 
-void effect_get_light_color_mtx(void *);
-
-void effect_gs_set_test_tex1_zbuf_clamp(void);
-
-void *effect_target_get_handle(s32);
-
-void mesh_draw_two_pass(void *, void *, void *, void *, void *, void *, s32, s32, s32);
+void *effect_camera_get_slot(int);
 
 void effect_gs_restore_test_zbuf(void);
 
-static inline void add_angle(float *p, float d)
-{
-    float f = *p + d;
-    if (f > 3.14159274f) {
-        f -= 6.28318548f;
-    } else if (f < -3.14159274f) {
-        f += 6.28318548f;
-    }
-    *p = f;
-}
+void effect_get_light_color_mtx(void *);
+
+void mtx_rot_zxy(void *, void *);
+
+extern EePtr g_scene_work;
+
+extern EePtr g_shiva_mdc;
+
+extern EePtr g_prop_mdc;
+
+void effect_gs_set_test_tex1_zbuf_clamp(void);
+
+void mesh_draw_two_pass(void *, void *, void *, void *, void *, void *, s32, s32, s32);
 
 void shiva_summon_blend_draw_task(P8Task *task)
 {
@@ -271,12 +304,12 @@ void shiva_summon_blend_draw_task(P8Task *task)
     float m_90[4][4] __attribute__((aligned(16)));
     float m_D0[4][4] __attribute__((aligned(16)));
     float m_110[4][4] __attribute__((aligned(16)));
-    MeshEffect09206 *work = EE_GET(MeshEffect09206 *, D_01B0C888);
+    MeshEffect09206 *work = EE_GET(MeshEffect09206 *, g_scene_work);
     s32 finalWeight;
     s32 overlayWeight;
     void *s7;
 
-    add_angle(&work->mesh.rotation.vectors.overlay[1], 0.062831856f);
+    wrap_angle(&work->mesh.rotation.vectors.overlay[1], 0.062831856f);
 
     effect_camera_get_slot(0);
     sceVu0UnitMatrix(m_110);
@@ -296,7 +329,7 @@ void shiva_summon_blend_draw_task(P8Task *task)
     Ch_TextureLoadClut(s7, -1);
     sceVu0UnitMatrix(m_90);
     mtx_rot_zxy(m_90, work->poses[1].rotation.f);
-    mesh_draw_two_pass(s7, EE_GET(void *, D_01B0C890), work->transforms[1].r, m_90, m_D0, m_110, finalWeight, overlayWeight, 1);
+    mesh_draw_two_pass(s7, EE_GET(void *, g_shiva_mdc), work->transforms[1].r, m_90, m_D0, m_110, finalWeight, overlayWeight, 1);
 
     s7 = effect_target_get_handle(1);
     Ch_TextureSetImageBase(s7, -1, 15360);
@@ -305,7 +338,7 @@ void shiva_summon_blend_draw_task(P8Task *task)
     Ch_TextureLoadClut(s7, -1);
     sceVu0UnitMatrix(m_90);
     mtx_rot_zxy(m_90, work->poses[2].rotation.f);
-    mesh_draw_two_pass(s7, EE_GET(void *, D_01B0C894), work->transforms[2].r, m_90, m_D0, m_110, finalWeight, overlayWeight, 0);
-    mesh_draw_two_pass(s7, EE_GET(void *, D_01B0C894), work->transforms[2].r, m_90, m_D0, m_110, finalWeight, overlayWeight, 1);
+    mesh_draw_two_pass(s7, EE_GET(void *, g_prop_mdc), work->transforms[2].r, m_90, m_D0, m_110, finalWeight, overlayWeight, 0);
+    mesh_draw_two_pass(s7, EE_GET(void *, g_prop_mdc), work->transforms[2].r, m_90, m_D0, m_110, finalWeight, overlayWeight, 1);
     effect_gs_restore_test_zbuf();
 }

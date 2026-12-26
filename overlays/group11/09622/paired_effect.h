@@ -1,10 +1,12 @@
 #ifndef FFX_09622_PAIRED_EFFECT_H
 #define FFX_09622_PAIRED_EFFECT_H
 
+#include "ego_init.h"
+#include "ego_th.h"
 #include "p6_pair.h"
 
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;
     float fade;
     int timer, count, side;
@@ -13,24 +15,17 @@ typedef struct {
     PairOrigin origin[2];
     EgoVec scale[2];
     EgoIVec rotation[2];
-    EgoStdMat root;
-    s32 word2F0, mode;
-    u8 pad2F8[8];
+    EgoBoneMat root;
     EgoStdMat transform[2];
-    u8 effect[2][0x100];
+    EgoNdPart effect[2];
     PairEmitter emitter[2];
-    PairOrigin shared;
+    EgoThTgt shared;            /* where both beams end */
     u8 buffer0[0x18B0];
     u8 buffer1[0x2430];
 } PairedEffect;
 
-typedef struct {
-    void *task;
-    PairedEffect *work;
-} PairedEffectTask;
-
-extern PairPalette D_01B004F0[];
-void power_wave_dual_beam_task(PairedEffectTask *);
+extern PairPalette g_beam_path_cfgs[];
+void power_wave_dual_beam_task(EgoTaskCall *);
 void power_wave_dual_beam_start(PairedEffect *, EgoPairActor *, EgoPairActor *, s32, EgoVec *);
 
 #endif

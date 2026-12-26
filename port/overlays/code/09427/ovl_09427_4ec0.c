@@ -42,7 +42,7 @@ typedef struct EffectCamera {
     } transform;
     float unk40, unk44, roll;
     u32 pad4C;
-    EffectVec ref1, ref0;
+    EffectVec position, target;
     EffectTrack track[2];
     EffectRamp ramp[2];
     EffectCameraShake shake;
@@ -54,22 +54,20 @@ typedef struct EffectCamera {
     u8 pad147[9];
 } EffectCamera;
 
-typedef EffectCamera SlotObj;
+extern int g_active_camera_index;
 
-extern int g_slot_cur;
+extern EffectCamera g_effect_cameras[];
 
-extern SlotObj g_slots[];
-
-int effect_camera_set_active(int idx)
+int effect_camera_set_active(int index)
 {
-    int prev = g_slot_cur;
-    g_slot_cur = idx;
-    ((SlotObj *)((u8 *)g_slots + prev * sizeof(SlotObj)))->active = 0;
-    ((SlotObj *)((u8 *)g_slots + idx * sizeof(SlotObj)))->active = 1;
+    int prev = g_active_camera_index;
+    g_active_camera_index = index;
+    g_effect_cameras[prev].active = 0;
+    g_effect_cameras[index].active = 1;
     return prev;
 }
 
 int effect_camera_get_active(void)
 {
-    return g_slot_cur;
+    return g_active_camera_index;
 }

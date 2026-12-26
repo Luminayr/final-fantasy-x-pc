@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -71,15 +71,15 @@ typedef struct {
     EePtr p;
 } Ovl9141Arg8398;
 
-extern EgoClass D_01B01110;
+extern EgoClass g_ego_chr_ang_class;
 
-extern void EgoIVec_init(Ovl9141Arg8398 *);
+extern void EgoChrAng_init_base(Ovl9141Arg8398 *);
 
 void EgoChrAng_init(Ovl9141Arg8398 *arg)
 {
     EE_ARGUMENT(arg);
-    EgoIVec_init(arg);
-    EE_GET(EgoChrAng *, arg->p)->klass = EE_PUT(&D_01B01110);
+    EgoChrAng_init_base(arg);
+    EE_GET(EgoChrAng *, arg->p)->klass = EE_PUT(&g_ego_chr_ang_class);
     EE_GET(EgoChrAng *, arg->p)->w20 = 0;
-    *(unsigned long long *)((u8 *)EE_GET(EgoChrAng *, arg->p) + 0x28) = 0;
+    *EE_GET(EgoChrAng *, arg->p)->d28 = 0;
 }

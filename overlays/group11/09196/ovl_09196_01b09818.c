@@ -1,32 +1,23 @@
-#include "common.h"
+#include "externs.h"
+#include "ego_init.h"
 
-typedef struct Ovl09196Work32C0 {
-    u8 pad00[0x2A00];
-    u8 f2A00[0x18];
-    s32 w2A18;
-    float f2A1C;
-    float f2A20;
-} Ovl09196Work32C0;
+/* Task and clocks at the end of Scene in update_ribbon_battle_scene.inc.c. */
+typedef struct {
+    u8 objects[0x2A00];
+    EgoTask task;
+    u32 state;
+    float elapsed;
+    float phaseTime;
+} AnimaScenePrefix;
 
-extern u8 D_01B00B18[];
-extern u8 anima_summon_scene_task[];
 
-void EgoTask_init(void *);
-void EgoTaskTag_push_back(void *);
+void anima_summon_scene_task(EgoTaskCall *);
 
-void anima_summon_scene_start(Ovl09196Work32C0 *a0)
+void anima_summon_scene_start(AnimaScenePrefix *scene)
 {
-    void *args[3];
+    ego_task_init(&scene->task, anima_summon_scene_task, scene);
+    ego_task_push_back(&g_task_tag, &scene->task);
 
-    args[0] = a0->f2A00;
-    args[1] = anima_summon_scene_task;
-    args[2] = a0;
-    EgoTask_init(args);
-
-    args[0] = D_01B00B18;
-    args[1] = a0->f2A00;
-    EgoTaskTag_push_back(args);
-
-    a0->w2A18 = 0;
-    a0->f2A1C = a0->f2A20 = 0.0f;
+    scene->state = 0;
+    scene->elapsed = scene->phaseTime = 0.0f;
 }

@@ -2,6 +2,9 @@
 #include "ffx/types.h"
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
+#include "ffx/script_slot.h"
+
+struct Chr;
 
 int MsGetEff2Chr(int);
 
@@ -11,192 +14,253 @@ int op_oef2_sound_cue_multi(Oef2Hdr *, u16, u16, int);
 
 void op_oef2_set2(void *);
 
-extern int D_01B0CAD0;
+enum BattleListMode {
+    BATTLE_LIST_PARTY = 9,
 
-extern int D_01B0CAD4;
+    BATTLE_LIST_MONSTERS = 11,
+    BATTLE_LIST_ALL = 16
+};
 
-extern short D_01B0CB0C;
+extern int g_draw_frame_count;
 
-extern short D_01B0CB16;
+extern int g_scene_state;
 
-extern short D_01B0CB18;
+extern short g_gather_frame;
 
-extern short D_01B0CB1A;
+extern short g_beam_triangle_frame;
 
-extern int D_01B0CB88;
+extern short g_burst_frame;
 
-typedef struct BattleActorSlot {
+extern short g_sparks_frame;
+
+extern int g_particles_ready;
+
+typedef struct SceneActor {
     int id;
-    u8 pad04[0x3C];
-    float pos1[4];
-    u8 pad50[0x80];
-} BattleActorSlot;
+    EePtr handle;
+    int motion, endFrame;
+    int frame;
+    s16 battleYaw, yaw;
+    u16 phase, age;
+    float width, height;
+    float baseScale;
+    float scale;
+    u8 pad2C[4];
+    union {
+        float pos[4];
+        u_long128 quad;
+    } battlePos;
+    union {
+        float pos[4];
+        u_long128 quad;
+    } position;
+    float battleMtx[16];
+    union {
+        u_long128 q[4];
+        float f[16];
+    } mtx;
+} SceneActor;
 
-extern int D_01B0B400;
+struct Chr;
 
-extern EePtr D_01B0C0E4;
+int effect_camera_set_active(int);
 
-extern EePtr D_01B0C0E8;
+enum DeltaAttackStep {
+    DELTA_STEP_OPENING = 0,
+    DELTA_STEP_OPENING_WAIT = 1,
+    DELTA_STEP_GATHER = 3,
+    DELTA_STEP_CLIMB = 6,
+    DELTA_STEP_ASCENT = 8,
+    DELTA_STEP_PROJECTILE = 9,
+    DELTA_STEP_PARTY_RAYS = 13,
+    DELTA_STEP_BEAM_TRIANGLE = 16,
+    DELTA_STEP_BURST = 21,
+    DELTA_STEP_SPARKS = 23,
+    DELTA_STEP_FINALE = 24,
+    DELTA_STEP_END = 100
+};
 
-extern EePtr D_01B0C0EC;
+struct AtelRumbleBank;
 
-extern EePtr D_01B0C0F0;
+struct Chr;
 
-extern EePtr D_01B0C0F4;
+struct Oef2Hdr;
 
-extern EePtr D_01B0C0F8;
+extern void sceVu0CopyVector(void *, void *);
 
-extern EePtr D_01B0C0FC;
+extern int op_oef2_sound_cue_multi(Oef2Hdr *, u16, u16, int);
 
-extern EePtr D_01B0C100;
+extern void op_oef2_set2(void *);
 
-extern EePtr D_01B0C104;
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
-extern EePtr D_01B0C108;
+extern void op_oef2_set2(void *);
 
-extern EePtr D_01B0C10C;
+extern int MsGetDamageInfo(int, int, int *, int *, int *);
 
-extern EePtr D_01B0C110;
+extern int MsGetEff2Chr(int);
 
-extern EePtr D_01B0C114;
+extern unsigned char *MsGetBattleList(int, int *);
 
-extern EePtr D_01B0C118;
+extern u8 *MsGetTargetList(int, int *);
 
-extern Slot80 D_01B0C120;
+extern float MsGetChrGround(int);
 
-extern Slot80 D_01B0C1A0;
+extern int MsGetSummonerNum(int);
 
-extern Slot80 D_01B0C220;
+extern int g_effect_id;
 
-extern Slot80 D_01B0C2A0[3];
+extern EePtr g_opening_sound;
 
-extern Slot80 D_01B0C420;
+extern EePtr g_gather_sound;
 
-extern Slot80 D_01B0C4A0;
+extern EePtr g_climb_sound;
 
-extern Slot80 D_01B0C520;
+extern EePtr g_ascent_sound;
 
-extern Slot80 D_01B0C5A0;
+extern EePtr g_projectile_sound;
 
-extern Slot80 D_01B0C620;
+extern EePtr g_impact_sound;
 
-extern Slot80 D_01B0C6A0[3];
+extern EePtr g_beam_triangle_sound;
 
-extern Slot80 D_01B0C820;
+extern EePtr g_burst_sound;
 
-extern Slot80 D_01B0C8A0;
+extern EePtr g_finale_sound;
 
-extern Slot80 D_01B0C920;
+extern EePtr g_short_burst_sound;
 
-extern Slot80 D_01B0C9A0;
+extern EePtr g_short_finale_sound;
 
-extern s16 D_01B0CADC;
+extern EePtr g_vibrate_bank;
 
-extern s16 D_01B0CADE;
+extern EePtr g_stage_texture_oef2;
 
-extern s16 D_01B0CAE0;
+extern EePtr g_sound_oef2;
 
-extern s16 D_01B0CAE2;
+extern Slot80 g_opening_part;
 
-extern s16 D_01B0CAE4;
+extern Slot80 g_opening_ground_part;
 
-extern s16 D_01B0CAE6;
+extern Slot80 g_map_hidden_part;
 
-extern s16 D_01B0CAE8;
+extern Slot80 g_party_parts[3];
 
-extern s16 D_01B0CAEA;
+extern Slot80 g_gather_shrink_part;
 
-extern s16 D_01B0CAEC;
+extern Slot80 g_world_origin_part;
 
-extern s16 D_01B0CAEE;
+extern Slot80 g_projectile_part;
 
-extern s16 D_01B0CAF0;
+extern Slot80 g_projectile_target_part;
 
-extern s16 D_01B0CAF2;
+extern Slot80 g_impact_part;
 
-extern s16 D_01B0CAF4;
+extern Slot80 g_curve_endpoint_parts[3];
 
-extern s16 D_01B0CAF6;
+extern Slot80 g_scene_center_part;
 
-extern s16 D_01B0CAF8;
+extern Slot80 g_finale_party0_part;
 
-extern s16 D_01B0CAFA;
+extern Slot80 g_finale_party2_part;
 
-extern s16 D_01B0CAFC;
+extern Slot80 g_after_ot3d_part;
 
-extern s16 D_01B0CAFE;
+extern s16 g_opening_started;
 
-extern s16 D_01B0CB00;
+extern s16 g_opening_wait_started;
 
-extern s16 D_01B0CB02;
+extern s16 g_gather_started;
 
-extern s16 D_01B0CB04;
+extern s16 g_climb_started;
 
-extern s16 D_01B0CB06;
+extern s16 g_ascent_started;
 
-extern s16 D_01B0CB08;
+extern s16 g_projectile_started;
 
-extern s16 D_01B0CB0A;
+extern s16 g_party_rays_started;
 
-extern s16 D_01B0CB0E;
+extern s16 g_beam_triangle_started;
 
-extern s16 D_01B0CB10;
+extern s16 g_burst_started;
 
-extern s16 D_01B0CB12;
+extern s16 g_sparks_started;
 
-extern s16 D_01B0CB14;
+extern s16 g_finale_started;
 
-extern s16 D_01B0CB1C;
+extern s16 g_opening_frames_left;
 
-extern s16 D_01B0CB1E;
+extern s16 g_opening_wait_frames_left;
 
-extern s16 D_01B0CB20;
+extern s16 g_gather_frames_left;
 
-extern s16 D_01B0CB22;
+extern s16 g_climb_frames_left;
 
-extern float D_01B0CB30[4];
+extern s16 g_ascent_frames_left;
 
-extern float D_01B0CB40[16];
+extern s16 g_projectile_frames_left;
 
-extern int D_01B0CB80;
+extern s16 g_party_rays_frames_left;
 
-extern int D_01B0CB84;
+extern s16 g_beam_triangle_frames_left;
 
-extern s32 D_01B0CB8C;
+extern s16 g_burst_frames_left;
 
-extern BattleActorSlot D_01B0CBA0[3];
+extern s16 g_sparks_frames_left;
 
-extern BattleActorSlot D_01B0CE10[8];
+extern s16 g_finale_frames_left;
 
-extern BattleActorSlot D_01B0D490[8];
+extern s16 g_opening_frame;
 
-extern BattleActorSlot D_01B0EDC0;
+extern s16 g_opening_wait_frame;
 
-extern u8 D_01BE9720[];
+extern s16 g_climb_frame;
 
-extern u8 D_01C07760[];
+extern s16 g_ascent_frame;
+
+extern s16 g_projectile_frame;
+
+extern s16 g_party_rays_frame;
+
+extern s16 g_finale_frame;
+
+extern s16 g_finale_shake_frame;
+
+extern s16 g_burst_hits_left;
+
+extern s16 g_burst_hit_delay_frames;
+
+extern float g_scene_center[4];
+
+extern float g_initial_scene_center[16];
+
+extern int g_target_count;
+
+extern int g_other_actor_count;
+
+extern s32 g_after_ot3d_handle;
+
+extern SceneActor g_caster_actors[3];
+
+extern SceneActor g_target_actors[8];
+
+extern SceneActor g_other_actors[8];
+
+extern SceneActor g_summoner_actor;
+
+extern struct Oef2Hdr g_sound_oef2_data;
+
+extern struct Oef2Hdr g_stage_texture_oef2_data;
 
 int MsGetRamChrMonster(int);
 
-float MsGetChrGround(int);
+void scene_actor_init_from_chr(SceneActor *);
 
-void sceVu0CopyVector(void *, void *);
-
-int MsGetSummonerNum(int);
-
-u8 *MsGetBattleList(int, int *);
-
-int MsGetDamageInfo(int, int, int *, int *, int *);
-
-void scene_actor_init_from_chr(BattleActorSlot *);
-
-void *scene_actor_find_by_id(BattleActorSlot *, int, int);
+SceneActor *scene_actor_find_by_id(SceneActor *, int, int);
 
 void scene_cue_dual_oef2_textures(void);
 
 void effect_camera_init_prio8(int);
-
-void effect_camera_set_active(int);
 
 void scene_slot80_pool_clear(void);
 
@@ -208,107 +272,111 @@ void scene_after_ot3d_draw_pools(void *, void *);
 
 int delta_attack_formation_init(int eff_id)
 {
-    int cnt;
+    int battleCount;
     int i;
-    u8 *tlist;
-    u8 *blist;
+    u8 *targetIds;
+    u8 *battleIds;
 
-    D_01B0B400 = eff_id;
-    D_01B0CAD0 = 0;
-    D_01B0CBA0[0].id = MsGetEff2Chr(eff_id);
-    if (MsGetRamChrMonster(D_01B0CBA0[0].id) == 0) {
-        D_01B0CBA0[1].id = D_01B0CBA0[0].id + 1;
-        D_01B0CBA0[2].id = D_01B0CBA0[0].id + 2;
+    g_effect_id = eff_id;
+    g_draw_frame_count = 0;
+
+    g_caster_actors[0].id = MsGetEff2Chr(eff_id);
+    if (MsGetRamChrMonster(g_caster_actors[0].id) == 0) {
+        g_caster_actors[1].id = g_caster_actors[0].id + 1;
+        g_caster_actors[2].id = g_caster_actors[0].id + 2;
     } else {
-        D_01B0CBA0[1].id = D_01B0CBA0[0].id - 1;
-        D_01B0CBA0[2].id = D_01B0CBA0[0].id - 2;
+        g_caster_actors[1].id = g_caster_actors[0].id - 1;
+        g_caster_actors[2].id = g_caster_actors[0].id - 2;
     }
+
     for (i = 0; i < 3; i++) {
-        BattleActorSlot *p = &D_01B0CBA0[i];
-        scene_actor_init_from_chr(p);
-        D_01B0CB30[0] += p->pos1[0];
-        D_01B0CB30[2] += p->pos1[2];
+        SceneActor *actor = &g_caster_actors[i];
+        scene_actor_init_from_chr(actor);
+        g_scene_center[0] += actor->position.pos[0];
+        g_scene_center[2] += actor->position.pos[2];
     }
-    D_01B0CB30[0] /= 3.0f;
-    D_01B0CB30[2] /= 3.0f;
-    D_01B0CB30[1] = MsGetChrGround(D_01B0CBA0[0].id);
-    D_01B0CB30[3] = 1.0f;
-    sceVu0CopyVector(D_01B0CB40, D_01B0CB30);
+    g_scene_center[0] /= 3.0f;
+    g_scene_center[2] /= 3.0f;
+    g_scene_center[1] = MsGetChrGround(g_caster_actors[0].id);
+    g_scene_center[3] = 1.0f;
+    sceVu0CopyVector(g_initial_scene_center, g_scene_center);
 
-    tlist = MsGetTargetList(D_01B0B400, &D_01B0CB80);
-    for (i = 0; i < D_01B0CB80; i++) {
-        D_01B0CE10[i].id = tlist[i];
-        scene_actor_init_from_chr(&D_01B0CE10[i]);
+    targetIds = MsGetTargetList(g_effect_id, &g_target_count);
+    for (i = 0; i < g_target_count; i++) {
+        g_target_actors[i].id = targetIds[i];
+        scene_actor_init_from_chr(&g_target_actors[i]);
     }
-    if (MsGetRamChrMonster(D_01B0CBA0[0].id) == 0) {
-        D_01B0EDC0.id = MsGetSummonerNum(D_01B0CBA0[0].id);
+    if (MsGetRamChrMonster(g_caster_actors[0].id) == 0) {
+        g_summoner_actor.id = MsGetSummonerNum(g_caster_actors[0].id);
     } else {
-        D_01B0EDC0.id = 255;
+        g_summoner_actor.id = 255;
     }
-    scene_actor_init_from_chr(&D_01B0EDC0);
+    scene_actor_init_from_chr(&g_summoner_actor);
 
-    blist = MsGetBattleList(16, &cnt);
-    D_01B0CB84 = 0;
-    for (i = 0; i < cnt; i++) {
-        u8 id = blist[i];
-        if (!scene_actor_find_by_id(D_01B0CBA0, 3, id) &&
-            !scene_actor_find_by_id(D_01B0CE10, D_01B0CB80, id) &&
-            !scene_actor_find_by_id(&D_01B0EDC0, 1, id)) {
-            BattleActorSlot *q = &D_01B0D490[D_01B0CB84++];
-            q->id = id;
-            scene_actor_init_from_chr(q);
+    battleIds = MsGetBattleList(BATTLE_LIST_ALL, &battleCount);
+    g_other_actor_count = 0;
+    for (i = 0; i < battleCount; i++) {
+        u8 id = battleIds[i];
+        if (!scene_actor_find_by_id(g_caster_actors, 3, id) &&
+            !scene_actor_find_by_id(g_target_actors, g_target_count, id) &&
+            !scene_actor_find_by_id(&g_summoner_actor, 1, id)) {
+            SceneActor *actor = &g_other_actors[g_other_actor_count++];
+            actor->id = id;
+            scene_actor_init_from_chr(actor);
         }
     }
-    scene_cue_dual_oef2_textures();
-    D_01B0C114 = EE_PUT(D_01C07760);
-    op_oef2_set2(D_01C07760);
-    D_01B0C118 = EE_PUT(D_01BE9720);
-    op_oef2_set2(D_01BE9720);
-    D_01B0C0E4 = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B0C118), 6, 0));
-    D_01B0C0E8 = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B0C118), 6, 1));
-    D_01B0C0EC = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B0C118), 6, 2));
-    D_01B0C0F0 = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B0C118), 6, 3));
-    D_01B0C0F4 = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B0C118), 6, 4));
-    D_01B0C0F8 = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B0C118), 6, 5));
-    D_01B0C0FC = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B0C118), 6, 6));
-    D_01B0C100 = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B0C118), 6, 7));
-    D_01B0C104 = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B0C118), 6, 8));
-    D_01B0C108 = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B0C118), 6, 9));
-    D_01B0C10C = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B0C118), 6, 10));
-    op_oef2_sound_cue_multi(EE_GET(void *, D_01B0C118), 0, 10, 256);
-    D_01B0C110 = EE_PUT(op_oef2_a_get(EE_GET(void *, D_01B0C118), 5, 1));
 
-    D_01B0CADC = D_01B0CADE = D_01B0CAE0 = D_01B0CAE2 =
-    D_01B0CAE4 = D_01B0CAE6 = D_01B0CAE8 = D_01B0CAEA =
-    D_01B0CAEC = D_01B0CAEE = D_01B0CAF0 = D_01B0CAF2 =
-    D_01B0CAF4 = D_01B0CAF6 = D_01B0CAF8 = D_01B0CAFA =
-    D_01B0CAFC = D_01B0CAFE = D_01B0CB00 = D_01B0CB02 =
-    D_01B0CB04 = D_01B0CB06 = D_01B0CB08 = D_01B0CB0A =
-    D_01B0CB0C = D_01B0CB0E = D_01B0CB10 = D_01B0CB12 =
-    D_01B0CB14 = D_01B0CB16 = D_01B0CB18 = D_01B0CB1A =
-    D_01B0CB1C = 0;
-    D_01B0CB1E = 0x7FFF;
-    MsGetDamageInfo(D_01B0B400, D_01B0CE10[0].id, 0, 0, 0);
+    scene_cue_dual_oef2_textures();
+    g_stage_texture_oef2 = EE_PUT(&g_stage_texture_oef2_data);
+    op_oef2_set2(&g_stage_texture_oef2_data);
+    g_sound_oef2 = EE_PUT(&g_sound_oef2_data);
+    op_oef2_set2(&g_sound_oef2_data);
+    g_opening_sound = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_sound_oef2), OEF2_TABLE_SOUNDS, 0));
+    g_gather_sound = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_sound_oef2), OEF2_TABLE_SOUNDS, 1));
+    g_climb_sound = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_sound_oef2), OEF2_TABLE_SOUNDS, 2));
+    g_ascent_sound = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_sound_oef2), OEF2_TABLE_SOUNDS, 3));
+    g_projectile_sound = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_sound_oef2), OEF2_TABLE_SOUNDS, 4));
+    g_impact_sound = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_sound_oef2), OEF2_TABLE_SOUNDS, 5));
+    g_beam_triangle_sound = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_sound_oef2), OEF2_TABLE_SOUNDS, 6));
+    g_burst_sound = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_sound_oef2), OEF2_TABLE_SOUNDS, 7));
+    g_finale_sound = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_sound_oef2), OEF2_TABLE_SOUNDS, 8));
+    g_short_burst_sound = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_sound_oef2), OEF2_TABLE_SOUNDS, 9));
+    g_short_finale_sound = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_sound_oef2), OEF2_TABLE_SOUNDS, 10));
+    op_oef2_sound_cue_multi(EE_GET(struct Oef2Hdr *, g_sound_oef2), 0, 10, 256);
+    g_vibrate_bank = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_sound_oef2), OEF2_TABLE_VIBRATIONS, 1));
+
+    g_opening_started = g_opening_wait_started = g_gather_started = g_climb_started =
+    g_ascent_started = g_projectile_started = g_party_rays_started = g_beam_triangle_started =
+    g_burst_started = g_sparks_started = g_finale_started = g_opening_frames_left =
+    g_opening_wait_frames_left = g_gather_frames_left = g_climb_frames_left = g_ascent_frames_left =
+    g_projectile_frames_left = g_party_rays_frames_left = g_beam_triangle_frames_left = g_burst_frames_left =
+    g_sparks_frames_left = g_finale_frames_left = g_opening_frame = g_opening_wait_frame =
+    g_gather_frame = g_climb_frame = g_ascent_frame = g_projectile_frame =
+    g_party_rays_frame = g_beam_triangle_frame = g_burst_frame = g_sparks_frame =
+    g_finale_frame = 0;
+    g_finale_shake_frame = 0x7FFF;
+    MsGetDamageInfo(g_effect_id, g_target_actors[0].id, 0, 0, 0);
     {
-        int n = D_01B0CB80;
-        D_01B0CB20 = n * 5;
-        D_01B0CB22 = 0;
+
+        int targetCount = g_target_count;
+        g_burst_hits_left = targetCount * 5;
+        g_burst_hit_delay_frames = 0;
     }
 
-    D_01B0C120.slotIndex = D_01B0C1A0.slotIndex = D_01B0C220.slotIndex =
-    D_01B0C2A0[0].slotIndex = D_01B0C2A0[1].slotIndex = D_01B0C2A0[2].slotIndex =
-    D_01B0C420.slotIndex = D_01B0C4A0.slotIndex = D_01B0C520.slotIndex =
-    D_01B0C5A0.slotIndex = D_01B0C620.slotIndex = D_01B0C6A0[0].slotIndex =
-    D_01B0C6A0[1].slotIndex = D_01B0C6A0[2].slotIndex = D_01B0C820.slotIndex =
-    D_01B0C8A0.slotIndex = D_01B0C920.slotIndex = D_01B0C9A0.slotIndex = 0;
+    g_opening_part.slotIndex = g_opening_ground_part.slotIndex = g_map_hidden_part.slotIndex =
+    g_party_parts[0].slotIndex = g_party_parts[1].slotIndex = g_party_parts[2].slotIndex =
+    g_gather_shrink_part.slotIndex = g_world_origin_part.slotIndex = g_projectile_part.slotIndex =
+    g_projectile_target_part.slotIndex = g_impact_part.slotIndex = g_curve_endpoint_parts[0].slotIndex =
+    g_curve_endpoint_parts[1].slotIndex = g_curve_endpoint_parts[2].slotIndex = g_scene_center_part.slotIndex =
+    g_finale_party0_part.slotIndex = g_finale_party2_part.slotIndex = g_after_ot3d_part.slotIndex = 0;
 
-    D_01B0CAD4 = 0;
-    D_01B0CB88 = 0;
+    g_scene_state = DELTA_STEP_OPENING;
+    g_particles_ready = 0;
     effect_camera_init_prio8(0);
     effect_camera_set_active(0);
     scene_slot80_pool_clear();
     scene_curve_pool_init();
     scene_slot64_pool_clear();
-    D_01B0CB8C = op_func_after_ot3d_set(scene_after_ot3d_draw_pools, 0, 0, 0);
+    g_after_ot3d_handle = op_func_after_ot3d_set(scene_after_ot3d_draw_pools, 0, 0, 0);
     return 0;
 }

@@ -1,35 +1,14 @@
-/* Battle-effect overlay 09419: byte-exact C helpers and callbacks. */
-#include "common.h"
+/* Overlay 09419: the compiled-out debug output. */
+#include "effect_debug_output.inc.c"
 
-#include "ovl_vec_helpers.h"
-#include "ovl_resident.h"
-float vec3_normalize_len(float *v)
-{
-    OVL_VEC3_NORMALIZE_LEN_BODY(v);
-}
-
-int func_01B03408(char *fmt, ...)
-{
-    return 0;
-}
-
-void func_01B03438(char *fmt, ...)
+void effect_debug_unused_1(void)
 {
 }
 
-int func_01B03460(char *fmt, ...)
-{
-    return 0;
-}
-
-void func_01B03490(void)
+void effect_debug_unused_2(void)
 {
 }
 
-void func_01B03498(void)
-{
-}
-
-void func_01B034A0(int a, int b)
+void effect_debug_screen_locate(int x, int y)
 {
 }

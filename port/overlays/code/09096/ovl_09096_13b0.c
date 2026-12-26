@@ -46,11 +46,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -83,49 +79,49 @@ typedef struct {
     u16 flags;
 } P8SoundFollower;
 
-extern unsigned char D_01B054D0[];
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern EePtr D_01B05540;
+void effect_task_enqueue(P8Task *);
 
-extern int D_01B05544;
+int effect_get_caster_chr_id(void);
 
-extern int D_01B05548;
+void effect_target_get_pos(int, void *, int);
 
-extern int D_01B0554C;
+void effect_target_set_draw_en_effect(int, int);
 
-extern int D_01B05550;
+void effect_motion_seq_init(int, void *, const void *);
 
-extern void effect_target_get_pos(int, void *, int);
+void effect_sound_follower_start(void *, void *, const void *, int);
 
-extern void effect_target_set_draw_en_effect(int, int);
+extern float g_target_base_pos[];
 
-extern int D_01B001E8;
+extern EePtr g_target_mdc;
 
-extern int D_01B00040[];
+extern int g_threaten_frame;
 
-extern int D_01B00060[];
+extern int g_target_delay_frames_left;
 
-extern const P8MotCmd D_01B00088[];
+extern int g_voice_started;
 
-extern P8Motion D_01B054A8;
+extern int g_threaten_succeeded;
 
-extern P8SoundFollower D_01B054E0;
+extern int g_target_new_status_flags;
 
-extern u8 D_01B0B5D0[];
+extern int g_hit_delay_frames[];
 
-extern u8 D_01B0B780[];
+extern int g_target_sound_cmds[];
 
-extern int effect_get_caster_chr_id(void);
+extern const P8MotCmd g_caster_motion_cmds[];
+
+extern P8Motion g_caster_motion_seq;
+
+extern P8SoundFollower g_target_sound_follower;
+
+extern u8 g_sound_oef2_data[];
+
+extern u8 g_work_mem[];
 
 extern void threaten_target_apply_tex_and_mdc(void);
-
-extern void effect_sound_follower_start(P8SoundFollower *, void *, int *, int);
-
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
 
 extern void voice_start_task(P8Task *);
 
@@ -138,25 +134,25 @@ int threaten_scene_init(void)
     int val;
     P8Task *t;
 
-    D_01B05540 = EE_PUT(D_01B0B780);
-    flag = (D_01B001E8 >> 11) & 1;
-    D_01B05550 = flag;
+    g_target_mdc = EE_PUT(g_work_mem);
+    flag = (g_target_new_status_flags >> 11) & 1;
+    g_threaten_succeeded = flag;
     idx = effect_get_caster_chr_id();
-    D_01B05544 = 0;
-    val = D_01B00040[idx];
-    D_01B05548 = val;
+    g_threaten_frame = 0;
+    val = g_hit_delay_frames[idx];
+    g_target_delay_frames_left = val;
     if (flag == 1) {
-        effect_target_get_pos(0, D_01B054D0, 0);
+        effect_target_get_pos(0, g_target_base_pos, 0);
         threaten_target_apply_tex_and_mdc();
         effect_target_set_draw_en_effect(0, 1);
-        D_01B00060[1] = D_01B05548;
-        effect_sound_follower_start(&D_01B054E0, D_01B0B5D0, D_01B00060, 1);
-        D_01B054E0.target = 0;
+        g_target_sound_cmds[1] = g_target_delay_frames_left;
+        effect_sound_follower_start(&g_target_sound_follower, g_sound_oef2_data, g_target_sound_cmds, 1);
+        g_target_sound_follower.target = 0;
     } else {
-        D_01B05548 = val + 0xF;
+        g_target_delay_frames_left = val + 0xF;
     }
-    D_01B0554C = 0;
-    effect_motion_seq_init(-1, &D_01B054A8, D_01B00088);
+    g_voice_started = 0;
+    effect_motion_seq_init(-1, &g_caster_motion_seq, g_caster_motion_cmds);
     t = effect_task_alloc(voice_start_task);
     t->group = 1;
     effect_task_enqueue(t);

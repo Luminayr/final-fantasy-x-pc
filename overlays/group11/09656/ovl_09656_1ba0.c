@@ -1,12 +1,6 @@
 #include "particle_draw_setup.h"
+#include "p8_api.h"
 
-extern ParticleScene9607 *D_01B0A988;
-extern void effect_copy_screen_camera_mtx(void *, void *);
+extern ParticleScene9607 *g_scene_work;
 
-#define SHARED_FN dark_hellfire_draw_mesh_mtx
-#define SHARED_S1 effect_copy_screen_camera_mtx
-#define SHARED_S2 D_01B0A988
-#include "shared/func_01B01EE0_09607.inc.c"
-#undef SHARED_FN
-#undef SHARED_S1
-#undef SHARED_S2
+#include "shared/dark_hellfire_draw_mesh_mtx.inc.c"

@@ -1,4 +1,8 @@
 /* tu_003 0x104528-0x104718: low; ~ch (config/tu_map.tsv) */
+/* Small helpers for character files. One corrects the addresses inside a motion resource when its block is registered
+ * or has moved in memory; ch_104718.c calls it for every resource of a motion group. The others build the name of a
+ * character from its id: the top 4 bits choose the group and its letter, the lower 12 bits are the number. The names
+ * label memory blocks and appear in error messages. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -14,13 +18,13 @@ void Ch_RelObjRelocate(ChrVmRes *o, s32 d)
     if (o != 0) {
         DISC_MOVE(ChrVmHdr, o->entries, d);
         DISC_MOVE(ChrVmRec, o->recs, d);
-        for (i = 0; i < o->h8; i++) {
+        for (i = 0; i < o->sequenceCount; i++) {
             ChrVmHdr *ent = DISC_GET(ChrVmHdr, o->entries) + i;
 
             DISC_MOVE(s16, ent->ofs, d);
             DISC_MOVE(s8, ent->base, d);
         }
-        for (i = 0; i < o->hA; i++) {
+        for (i = 0; i < o->recCount; i++) {
             ChrVmRec *ent = DISC_GET(ChrVmRec, o->recs) + i;
 
             DISC_MOVE(s16, ent->tab, d);
@@ -37,7 +41,7 @@ char *ch_create_chrname(int v)
     int k = (v >> 12) & 0xF;
     char *buf = g_ChrChrNameBuf;
 
-    func_002F0008(buf, g_ChrFmtNameTypeId, sg_getdbname(k), sg_getdbtype(k), v & 0xFFF);
+    sprintf(buf, g_ChrFmtNameTypeId, sg_getdbname(k), sg_getdbtype(k), v & 0xFFF);
     return buf;
 }
 
@@ -50,7 +54,7 @@ char *ch_create_name(int v)
         return g_ChrNameZeroString;
     }
     buf = g_ChrNameBuf;
-    func_002F0008(buf, g_ChrFmtTypeId, sg_getdbtype(k), v & 0xFFF);
+    sprintf(buf, g_ChrFmtTypeId, sg_getdbtype(k), v & 0xFFF);
     return buf;
 }
 

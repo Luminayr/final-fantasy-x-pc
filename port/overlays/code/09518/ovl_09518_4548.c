@@ -28,34 +28,34 @@ struct P8Task {
     u8 group;
 };
 
-extern void effect_task_free(void *);
+void effect_task_free(P8Task *);
 
 extern void *op_flash_ot(u8 *, unsigned int, u8, u8);
 
-void effect_color_flash_task(P8Task *t)
+void effect_color_flash_task(P8Task *task)
 {
-    EE_ARGUMENT(t);
-    ColorTrack *obj = EE_GET(void *, t->arg.work);
-    u8 c[4];
+    EE_ARGUMENT(task);
+    ColorTrack *track = EE_GET(void *, task->arg.work);
+    u8 color[4];
     u32 packed;
 
-    if (obj->delay > 0) {
-        obj->delay--;
+    if (track->delay > 0) {
+        track->delay--;
         return;
     }
-    if (obj->remaining == 0) {
-        if (obj->hold == 0) {
-            effect_task_free(t);
+    if (track->remaining == 0) {
+        if (track->hold == 0) {
+            effect_task_free(task);
             return;
         }
-        obj->hold--;
+        track->hold--;
     } else {
-        obj->remaining--;
+        track->remaining--;
     }
-    c[0] = (obj->start[0] * obj->remaining + obj->end[0] * (obj->duration - obj->remaining)) / obj->duration;
-    c[1] = (obj->start[1] * obj->remaining + obj->end[1] * (obj->duration - obj->remaining)) / obj->duration;
-    c[2] = (obj->start[2] * obj->remaining + obj->end[2] * (obj->duration - obj->remaining)) / obj->duration;
-    c[3] = (obj->start[3] * obj->remaining + obj->end[3] * (obj->duration - obj->remaining)) / obj->duration;
-    __builtin_memcpy(&packed, c, sizeof(packed));
-    op_flash_ot(obj->packet, packed, obj->blend, obj->fix);
+    color[0] = (track->start[0] * track->remaining + track->end[0] * (track->duration - track->remaining)) / track->duration;
+    color[1] = (track->start[1] * track->remaining + track->end[1] * (track->duration - track->remaining)) / track->duration;
+    color[2] = (track->start[2] * track->remaining + track->end[2] * (track->duration - track->remaining)) / track->duration;
+    color[3] = (track->start[3] * track->remaining + track->end[3] * (track->duration - track->remaining)) / track->duration;
+    __builtin_memcpy(&packed, color, sizeof(packed));
+    op_flash_ot(track->packet, packed, track->blend, track->fix);
 }

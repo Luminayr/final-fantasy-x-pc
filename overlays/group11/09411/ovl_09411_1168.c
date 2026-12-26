@@ -1,35 +1,34 @@
-/* 09411 bone/emitter dispatch (188 B, 09411 @ 0x01B01168). */
-
+/* Effect 09411 (event scene with Klikk): at frame 2 of the motion of the actor dust and small stones fall from its
+ * attach points 5 and 7, at frame 8 from 4 and 8. */
 #include "common.h"
+#include "p8_api.h"
 
 struct Chr;
-extern struct Chr *effect_target_get_handle(int);
 extern int Ch_MotionGetFrame(struct Chr *chr);
-extern void effect_target_get_opt_pos(int, int, float *);
-extern void klikk_appear_emit_droplets(float *);
+extern void klikk_appear_emit_dust(float *);
 
 void klikk_appear_footstep_check(void)
 {
     float pos[4];
-    int v = Ch_MotionGetFrame(effect_target_get_handle(-1)) >> 8;
+    int frame = Ch_MotionGetFrame(effect_target_get_handle(-1)) >> 8;
 
-    v -= 2;
-    if (v < 0) {
-        v = 10;
+    frame -= 2;
+    if (frame < 0) {
+        frame = 10;
     }
 
-    switch (v) {
+    switch (frame) {
     case 0:
         effect_target_get_opt_pos(-1, 5, pos);
-        klikk_appear_emit_droplets(pos);
+        klikk_appear_emit_dust(pos);
         effect_target_get_opt_pos(-1, 7, pos);
-        klikk_appear_emit_droplets(pos);
+        klikk_appear_emit_dust(pos);
         break;
     case 6:
         effect_target_get_opt_pos(-1, 4, pos);
-        klikk_appear_emit_droplets(pos);
+        klikk_appear_emit_dust(pos);
         effect_target_get_opt_pos(-1, 8, pos);
-        klikk_appear_emit_droplets(pos);
+        klikk_appear_emit_dust(pos);
         break;
     }
 }

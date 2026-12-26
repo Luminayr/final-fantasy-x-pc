@@ -1,8 +1,8 @@
 #ifndef FFX_FUNCS_H
 #define FFX_FUNCS_H
 
-/* Every function of the image, declared exactly once. Functions that are C in src/ take their signature from the body;
- * the remaining (INCLUDE_ASM) callees carry the best signature known from their callers. */
+/* Functions of the program, in nine parts. It is not the whole list: others are declared in the headers of their area,
+ * and some in both. */
 
 #include "ffx/types.h"
 #include "ffx/dma_channel.h"

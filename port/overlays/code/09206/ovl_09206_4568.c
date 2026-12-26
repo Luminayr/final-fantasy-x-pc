@@ -2,6 +2,7 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "vu0.h"
+#include "ffx/oef2.h"
 
 typedef struct BlurTrack BlurTrack;
 
@@ -77,6 +78,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -114,7 +116,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -138,13 +141,12 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
+    struct {
         struct {
             MeshPassVector axis;
             MeshPassVector reflection;
             MeshPassVector overlay;
         } vectors;
-        float values[12];
     } rotation;
     MeshPassVector uv[20][96];
     MeshPassVector modelRotation;
@@ -179,40 +181,38 @@ static __inline__ void copy_vec(void *dst, void *src)
     vu0m_copy(dst, src);
 }
 
-extern void sceVu0MulMatrix(void *, void *, void *);
-
-extern void sceVu0UnitMatrix(void *);
-
-struct Oef2Hdr;
-
-extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
-
-extern void sceVu0RotMatrix(void *, void *, float *);
-
-extern EePtr D_01B0C888;
-
-struct Oef2Hdr;
-
-extern struct Oef2Hdr D_01B11E30;
-
-extern void sceVu0RotMatrix(void *, void *, float *);
-
-extern void mesh_draw_three_pass(void *, void *, void *, s32, s32, s32);
-
-extern void effect_gs_copy_fb_to_vram_d00(void);
-
-extern void effect_copy_screen_camera_mtx(void *, void *);
-
-static inline void wrap_angle(float *p, float d)
+static inline void wrap_angle(float *angle, float delta)
 {
-    float a = *p + d;
+    float a = *angle + delta;
     if (a > 3.1415927f) {
         a -= 6.2831855f;
     } else if (a < -3.1415927f) {
         a += 6.2831855f;
     }
-    *p = a;
+    *angle = a;
 }
+
+struct Oef2Hdr;
+
+extern void sceVu0MulMatrix(void *, const void *, const void *);
+
+extern void sceVu0UnitMatrix(void *);
+
+extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
+
+extern void sceVu0RotMatrix(void *, void *, float *);
+
+void effect_copy_screen_camera_mtx(void *, void *);
+
+extern EePtr g_scene_work;
+
+struct Oef2Hdr;
+
+extern struct Oef2Hdr g_effect_oef2_data;
+
+extern void mesh_draw_three_pass(void *, void *, void *, s32, s32, s32);
+
+extern void effect_gs_copy_fb_to_vram_d00(void);
 
 void shiva_summon_crystal_draw_task(P8Task *task)
 {
@@ -220,7 +220,7 @@ void shiva_summon_crystal_draw_task(P8Task *task)
     float m0[4][4];
     float m1[4][4];
     float m2[4][4];
-    MeshEffect09206 *s2 = EE_GET(MeshEffect09206 *, D_01B0C888);
+    MeshEffect09206 *s2 = EE_GET(MeshEffect09206 *, g_scene_work);
     s32 i;
 
     wrap_angle(&s2->mesh.rotation.vectors.reflection[1], 0.015707964f);
@@ -235,6 +235,6 @@ void shiva_summon_crystal_draw_task(P8Task *task)
     sceVu0MulMatrix(m0, m2, m0);
     sceVu0MulMatrix(m0, m1, m0);
     for (i = 0; i < 20; i++) {
-        mesh_draw_three_pass(op_oef2_a_get(&D_01B11E30, 4, i), m0, EE_GET(MeshEffect09206 *, D_01B0C888)->mesh.uv[i], 0x50, 0x80, 0x20);
+        mesh_draw_three_pass(op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, i), m0, EE_GET(MeshEffect09206 *, g_scene_work)->mesh.uv[i], 0x50, 0x80, 0x20);
     }
 }

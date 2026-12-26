@@ -100,6 +100,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -133,161 +134,175 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
-    s32 scriptIndex, count;
-    u8 targets[32];
-} SceneSlot;
-
-typedef struct {
-    P8PObj object, impact;
-    float start[4], end[4], rotation[4];
-    float spin[4], velocity[4], v2B0[4];
+typedef struct TrailFlight {
+    P8PObj moving, impact;
+    float start[4];
+    float end[4];
+    float angles[4];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
-    s32 remaining, duration, target, index;
-} SceneMotion;
+    int remaining, duration;
+    int target, index;
+} TrailFlight;
 
 typedef struct {
-    float position[4];
-    SceneMotion entries[8];
+    float lastPosition[4];
+    TrailFlight items[8];
     SeededTrail trail;
     EePtr source;
-    s32 remaining, mode, count, completed, done;
+    int remaining, mode;
+    int count, completed, finished;
 } TrailGroup;
 
 typedef struct {
-    SceneMotion entries[8];
+    TrailFlight items[8];
     EePtr source;
-    s32 mode, count, completed, done;
-} DirectGroup;
+    int mode, count, completed, finished;
+} TrailVolley;
 
 typedef struct {
-    SceneMotion entries[16];
-    s32 delay, next, mode, count, completed, done;
-} BurstGroup;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
+} BounceGroup;
 
 typedef struct {
-    SceneMotion entries[4];
-    s32 count, completed, done;
-} FinalGroup;
+    TrailFlight items[4];
+    int count, completed, finished;
+} TrailBurst;
 
 typedef struct {
-    P8PObj items[39];
+    s32 scriptIndex, count;
+    u8 targets[32];
+} FlightSlot;
+
+struct ShapeAnimation;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void effect_task_free(P8Task *);
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+int particle_mgr_free(void *, void *);
+
+EePtr *particle_mgr_get_shape_anim(void *, int);
+
+void effect_caster_weapon_get_pos(void *);
+
+typedef struct {
+    P8PObj objects[39];
     float origin[4];
     ColorTrack flash;
     u8 pad2F00[0x80];
-    TrailGroup subA;
-    DirectGroup subB;
-    BurstGroup subC;
-    FinalGroup subD;
-    float heading;
-    SceneSlot slots[4];
-    EePtr cur_slot;
-    s32 num_slots, slot_idx, state, done;
-} Scene9688;
+    TrailGroup group;
+    TrailVolley volley;
+    BounceGroup bounce;
+    TrailBurst burst;
+    float yaw;
+    FlightSlot slots[4];
+    EePtr current;
+    s32 count, next, state, done;
+} ReelsScene;
 
-extern EePtr D_01B0DCA8;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B0DBE0;
+extern P8PppMgr g_particle_mgr;
 
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_free(P8Task *);
-
-extern void effect_task_enqueue(P8Task *);
-
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
-
-extern int particle_mgr_free(P8PppMgr *, P8PObj *);
-
-extern EePtr *particle_mgr_get_shape_anim(P8PppMgr *, s32);
+enum ReelsSprite {
+    REELS_SPRITE_ICE_MIST = 1,
+    REELS_SPRITE_BUBBLE = 10,
+    REELS_SPRITE_FIRE_TRAIL = 11,
+    REELS_SPRITE_ICE_SHARD = 13
+};
 
 extern void reels_elem_spawn_particles(int, float *);
 
-extern void effect_caster_weapon_get_pos(float *);
+extern void sceVu0UnitMatrix(void *);
 
-extern s32 D_01B00B20[];
-
-extern void sceVu0UnitMatrix(float (*)[4]);
+extern s32 g_elem_throw_flash_particle_ids[];
 
 extern void seeded_trail_draw_zbias(SeededTrail *, float (*)[4], float *);
 
 extern void seeded_trail_init(SeededTrail *, ShapeAnimation *);
 
-void reels_elem_charge_trail_task(P8Task *a0)
+void reels_elem_charge_trail_task(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    float m00[4][4];
-    float v40[4];
-    Scene9688 *g = EE_GET(Scene9688 *, D_01B0DCA8);
-    TrailGroup *sub = &g->subA;
+    EE_ARGUMENT(task);
+    float basis[4][4];
+    float pos[4];
+    ReelsScene *scene = EE_GET(ReelsScene *, g_scene);
+    TrailGroup *group = &scene->group;
     SeededTrail *trail;
 
-    if (sub->remaining > 0) {
-        sub->remaining--;
+    if (group->remaining > 0) {
+        group->remaining--;
     }
-    trail = &sub->trail;
-    effect_caster_weapon_get_pos(v40);
-    if (sub->remaining <= 0) {
-        if (sub->mode == 0 && trail->steps > 0) {
+    trail = &group->trail;
+    effect_caster_weapon_get_pos(pos);
+    if (group->remaining <= 0) {
+        if (group->mode == 0 && trail->steps > 0) {
             trail->steps--;
-            vu0m_copy(v40, sub->position);
+            vu0m_copy(pos, group->lastPosition);
         } else {
-            effect_task_free(a0);
+            effect_task_free(task);
             return;
         }
     } else {
-        reels_elem_spawn_particles(sub->mode, v40);
-        vu0m_copy(sub->position, v40);
+        reels_elem_spawn_particles(group->mode, pos);
+        vu0m_copy(group->lastPosition, pos);
     }
 
-    if (sub->mode == 0) {
-        sceVu0UnitMatrix(m00);
-        m00[2][2] = 0.2f;
-        m00[1][1] = 0.2f;
-        m00[0][0] = 0.2f;
-        seeded_trail_draw_zbias(trail, m00, v40);
+    if (group->mode == 0) {
+        sceVu0UnitMatrix(basis);
+        basis[2][2] = 0.2f;
+        basis[1][1] = 0.2f;
+        basis[0][0] = 0.2f;
+        seeded_trail_draw_zbias(trail, basis, pos);
     }
 }
 
-void reels_elem_fire_trail_init(SeededTrail *a0)
+void reels_elem_fire_trail_init(SeededTrail *trail)
 {
-    EE_ARGUMENT(a0);
-    ShapeAnimation *tex = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(&D_01B0DBE0, 11));
-    seeded_trail_init(a0, tex);
-    a0->steps = 0x10;
-    a0->spacing = 1.0f;
-    a0->endScale = 0.5f;
-    a0->startColor.rgba[3] = 0x40;
+    EE_ARGUMENT(trail);
+    ShapeAnimation *animation = EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(&g_particle_mgr, REELS_SPRITE_FIRE_TRAIL));
+    seeded_trail_init(trail, animation);
+    trail->steps = 16;
+    trail->spacing = 1.0f;
+    trail->endScale = 0.5f;
+    trail->startColor.rgba[3] = 0x40;
 }
 
 void reels_elem_charge_trail_start(void)
 {
-    Scene9688 *g = EE_GET(Scene9688 *, D_01B0DCA8);
-    TrailGroup *sub = &g->subA;
+    ReelsScene *scene = EE_GET(ReelsScene *, g_scene);
+    TrailGroup *group = &scene->group;
 
-    if (sub->mode == 0) {
-        reels_elem_fire_trail_init(&sub->trail);
+    if (group->mode == 0) {
+        reels_elem_fire_trail_init(&group->trail);
     }
-    if (sub->mode != 1) {
-        sub->remaining = 0x71;
+    if (group->mode != 1) {
+        group->remaining = 113;
         effect_task_enqueue(effect_task_alloc(reels_elem_charge_trail_task));
     }
 }
 
 void reels_elem_throw_flash_start_free_all(void)
 {
-    Scene9688 *g = EE_GET(Scene9688 *, D_01B0DCA8);
-    TrailGroup *sub = &g->subA;
-    s32 idx;
-    P8PObj *it;
-    float f;
+    ReelsScene *scene = EE_GET(ReelsScene *, g_scene);
+    TrailGroup *group = &scene->group;
+    s32 id;
+    P8PObj *object;
 
-    particle_mgr_free(&D_01B0DBE0, EE_GET(P8PObj *, sub->source));
-    idx = D_01B00B20[sub->mode];
-    it = &g->items[idx];
-    particle_mgr_start(&D_01B0DBE0, it, idx, 0, 0, 0, 0.2f);
-    effect_caster_weapon_get_pos(it->trans.f);
-    it->rot.v.y = g->heading;
-    it->offset.v.y = 3.0f;
-    it->offset.v.z = -3.0f;
+    particle_mgr_free(&g_particle_mgr, EE_GET(P8PObj *, group->source));
+    id = g_elem_throw_flash_particle_ids[group->mode];
+    object = &scene->objects[id];
+    particle_mgr_start(&g_particle_mgr, object, id, 0.2f, 0, 0, 0);
+    effect_caster_weapon_get_pos(object->trans.f);
+    object->rot.v.y = scene->yaw;
+    object->offset.v.y = 3.0f;
+    object->offset.v.z = -3.0f;
 }

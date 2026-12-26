@@ -1,7 +1,13 @@
 /* tu_169 0x19fc00-0x1a21e0: low; ~rcef (config/tu_map.tsv) */
+/* Core of RCEF, the framework that a group of effect overlays is built on. The overlay starts it with its OEF2
+ * archive and particle tables and runs it every frame; when no task is left, the effect is ended. It has a task list
+ * with waiting steps, and objects that move, follow a character or map object and draw a particle, a sprite animation
+ * or a model. Also here: screen color fade, screen shake and blur. */
 #include "ffx/model_draw.h"
+#include "ffx/particle_step.h"
 #include "ffx/dma_channel.h"
 #include "common.h"
+#include "ffx/gs_regs.h"
 #include "ffx/oef2_range.h"
 #include "ffx/gs_env.h"
 #include "ffx/yi_map.h"
@@ -87,7 +93,7 @@ void rcefMainSetEnv2(RcefMainCtx *o)
 
 extern float g_pppCameraMatrix[16];
 extern float g_pppScreenMatrix[16];
-extern float D_00313EF0[16];
+extern float g_RcefInvCameraRotMatrix[16];
 void MsEffectTerminate(int key);
 
 void rcefScreenShake(RcefMainCtx *o);
@@ -95,14 +101,14 @@ void rcefBlurUpdate(void *o);
 
 void rcefMainProcRunAfter(RcefMainCtx *o)
 {
-    W3Sched *sched = &o->sched;
+    RcefTaskCtrl *sched = &o->sched;
 
     g_PppCurrentHeapMgr = o->heap;
     MsCopyCameraMatrix(g_pppCameraMatrix);
     MsCopyScreenMatrix(g_pppScreenMatrix);
-    sceVu0CopyMatrix(D_00313EF0, g_pppCameraMatrix);
-    D_00313EF0[12] = D_00313EF0[13] = D_00313EF0[14] = 0.0f;
-    sceVu0InversMatrix(D_00313EF0, D_00313EF0);
+    sceVu0CopyMatrix(g_RcefInvCameraRotMatrix, g_pppCameraMatrix);
+    g_RcefInvCameraRotMatrix[12] = g_RcefInvCameraRotMatrix[13] = g_RcefInvCameraRotMatrix[14] = 0.0f;
+    sceVu0InversMatrix(g_RcefInvCameraRotMatrix, g_RcefInvCameraRotMatrix);
     g_pppPacketPtr = o->drawBuffer;
     rcefTaskCtrlProc(&sched->head);
     if (rcefTaskCtrlIsEnd(sched) != 0) {
@@ -245,14 +251,14 @@ int rcbgChrHandleIndex(Chr *chr)
 
 
 void rcefMainColorUpdate(void) {
-    rcefColorUpdate(&D_00313CB0);
+    rcefColorUpdate(&g_RcefMainCtx);
 }
 
 void rcefColorSetManual(int a)
 {
-    D_00313CB0.color.manual = a;
+    g_RcefMainCtx.color.manual = a;
     if (a != 0) {
-        D_00313CB0.color.mode = 3;
+        g_RcefMainCtx.color.mode = 3;
     }
 }
 
@@ -340,14 +346,14 @@ void *rcefColorDrawBuffered(void *prio, void *buf, u32 rgba, u8 alpha_lo, u8 alp
     p->ul64[1] = 0xE;
     p++;
     p->ul64[0] = 0;
-    p->ul64[1] = 0x47;
+    p->ul64[1] = GS_REG_TEST_1;
     p++;
     p->ul64[0] = 0x0000000131000108UL;
-    p->ul64[1] = 0x4E;
+    p->ul64[1] = GS_REG_ZBUF_1;
     p++;
     p->ui32[0] = alpha_lo;
     p->ui32[1] = alpha_hi;
-    p->ul64[1] = 0x42;
+    p->ul64[1] = GS_REG_ALPHA_1;
     p++;
     p->ul64[0] = rgba;
     p->ul64[1] = 1;
@@ -406,14 +412,14 @@ void rcefColorDrawImmediate(void *unused, u32 rgba, u8 alpha_lo, u8 alpha_hi)
     p->ul64[1] = 0xE;
     p++;
     p->ul64[0] = 0;
-    p->ul64[1] = 0x47;
+    p->ul64[1] = GS_REG_TEST_1;
     p++;
     p->ul64[0] = 0x0000000131000108UL;
-    p->ul64[1] = 0x4E;
+    p->ul64[1] = GS_REG_ZBUF_1;
     p++;
     p->ui32[0] = alpha_lo;
     p->ui32[1] = alpha_hi;
-    p->ul64[1] = 0x42;
+    p->ul64[1] = GS_REG_ALPHA_1;
     p++;
     p->ul64[0] = rgba;
     p->ul64[1] = 1;
@@ -475,7 +481,7 @@ void rcefScreenShake(RcefMainCtx *o)
     if (mode >= 3 && o->shake.duration > 0) {
         s *= (float)(o->shake.duration - o->shake.elapsed) / (float)o->shake.duration;
     }
-    amp = (float)(o->shake.amplitude + func_002EFD78() % o->shake.randomRange);
+    amp = (float)(o->shake.amplitude + rand() % o->shake.randomRange);
     if (odd != 0) {
         x = s * amp;
         y = 0.0f;
@@ -543,7 +549,7 @@ void rcefObjInit(void *p)
 {
     RcefObj *o = p;
 
-    func_002EF0D0(o, 0, sizeof(*o));
+    memset(o, 0, sizeof(*o));
     rcefTaskInit(&o->task);
     o->scale[3] = 0;
     o->particleScale[3] = 0;
@@ -668,7 +674,7 @@ void rcefObjCalcLocalMatrix(RcefObj *o)
         v2[0] = v2[1] = v2[2] = v2[3] = 0.0f;
         op_rt_m_yxz((float *)m3, (float *)m3, pRot, v2);
         sceVu0MulMatrix(m0, m3, m0);
-        sceVu0MulMatrix(m0, D_00313EF0, m0);
+        sceVu0MulMatrix(m0, g_RcefInvCameraRotMatrix, m0);
         rot[2] = 0.0f;
     }
     op_rt_m_yxz(o->localMatrix, (float *)m0, pRot, pos);
@@ -868,7 +874,7 @@ void rcefObjClearMode(RcefObj *o) {
 }
 
 void rcefParInit(RcefPar *o) {
-    func_002EF0D0(o, 0, sizeof(*o));
+    memset(o, 0, sizeof(*o));
     o->part.pose.angles[3] = 1;
     o->part.pose.position.w = 1.0f;
     o->sx = 1.0f;
@@ -945,7 +951,7 @@ void rcefParProc(void *b)
         /* Self-stores of the heap pointer (likely a heap-select macro): reload deletes them, but the %hi base and its
            copy stay allocated across the calls (s4/s8 in the frame). */
         g_PppCurrentHeapMgr = g_PppCurrentHeapMgr;
-        if (_pppRunPart(pp, 0x30)) {
+        if (_pppRunPart(pp, PARTICLE_STEP_CALLBACKS)) {
             g_PppCurrentHeapMgr = g_PppCurrentHeapMgr;
             _pppAllFreePObject(pp);
             o->flags = 0;
@@ -955,7 +961,7 @@ void rcefParProc(void *b)
 
 
 void rcefAnimeInit(RcefAnimation *o) {
-    func_002EF0D0(o, 0, sizeof(*o));
+    memset(o, 0, sizeof(*o));
     o->step = 0x200;
 }
 
@@ -995,24 +1001,24 @@ void rcefAnimeDraw(RcefAnimation *o) {
     blue = (int)(color[2] * 128.0f);
     alpha = (int)(color[3] * 128.0f);
     if (red >= 0) {
-        draw->color.channel[0] = red < 256 ? red : 255;
+        SHAPE_RGBA(*draw)[0] = red < 256 ? red : 255;
     } else {
-        draw->color.channel[0] = 0;
+        SHAPE_RGBA(*draw)[0] = 0;
     }
     if (green >= 0) {
-        draw->color.channel[1] = green < 256 ? green : 255;
+        SHAPE_RGBA(*draw)[1] = green < 256 ? green : 255;
     } else {
-        draw->color.channel[1] = 0;
+        SHAPE_RGBA(*draw)[1] = 0;
     }
     if (blue >= 0) {
-        draw->color.channel[2] = blue < 256 ? blue : 255;
+        SHAPE_RGBA(*draw)[2] = blue < 256 ? blue : 255;
     } else {
-        draw->color.channel[2] = 0;
+        SHAPE_RGBA(*draw)[2] = 0;
     }
     if (alpha >= 0) {
-        draw->color.channel[3] = alpha < 256 ? alpha : 255;
+        SHAPE_RGBA(*draw)[3] = alpha < 256 ? alpha : 255;
     } else {
-        draw->color.channel[3] = 0;
+        SHAPE_RGBA(*draw)[3] = 0;
     }
     draw->packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
     g_pppPacketPtr = EE_PUT(op_shape_draw(shapePacketAt(anim, frame->offset), draw));
@@ -1040,7 +1046,7 @@ void rcefAnimeStep(RcefAnimation *o)
 }
 
 void rcefModelInit(RcefDrawObj *b) {
-    func_002EF0D0(b, 0, sizeof(*b));
+    memset(b, 0, sizeof(*b));
 }
 
 void rcefModelFini(void *b)
@@ -1067,11 +1073,11 @@ void rcefSetupDraw(RcefDrawObj *o, int *mdl, float *mtx, float *col)
 }
 
 void rcefObjDrawModel(RcefDrawObj *effect);
-void func_001A1BE8(RcefDrawObj *unused);
+void rcefObjDrawStub(RcefDrawObj *unused);
 void rcefObjDraw(RcefDrawObj *arg0) {
     if (arg0->flags & 1) {
         rcefObjDrawModel(arg0);
-        func_001A1BE8(arg0);
+        rcefObjDrawStub(arg0);
     }
 }
 
@@ -1109,13 +1115,13 @@ void rcefObjDrawModel(RcefDrawObj *effect) {
     g_pppPacketPtr = EE_PUT(op1_md_draw((OmdH *)EE_GET(int *, effect->model), request));
 }
 
-void func_001A1BE8(RcefDrawObj *unused)
+void rcefObjDrawStub(RcefDrawObj *unused)
 {
 }
 
 void rcefTaskInit(W3Task *t)
 {
-    func_002EF0D0(t, 0, sizeof(W3Task));
+    memset(t, 0, sizeof(W3Task));
     t->flags |= 1;
     t->fnCleanup = EE_PUT(rcefTaskFini);
     t->prio = 0x8000;
@@ -1207,7 +1213,7 @@ void rcefTaskKill(W3Task *t)
     pppMemFree(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, t);
 }
 
-void rcefTaskCtrlInit(W3Sched *s)
+void rcefTaskCtrlInit(RcefTaskCtrl *s)
 {
     rcefTaskInit(&s->head);
     rcefTaskInit(&s->tail);
@@ -1218,7 +1224,7 @@ void rcefTaskCtrlInit(W3Sched *s)
     s->i178 = 0;
 }
 
-void rcefTaskCtrlFini(W3Sched *s)
+void rcefTaskCtrlFini(RcefTaskCtrl *s)
 {
     while (EE_GET(struct W3Task *, s->tail.prev) != &s->head) {
         rcefTaskKill(EE_GET(struct W3Task *, s->tail.prev));
@@ -1258,21 +1264,21 @@ void rcefTaskCtrlAdd(W3Task *t, W3Task *n) {
     }
 }
 
-int rcefTaskCtrlIsEnd(W3Sched *s)
+int rcefTaskCtrlIsEnd(RcefTaskCtrl *s)
 {
     return EE_GET(struct W3Task *, s->head.next) == &s->tail;
 }
 
 void rcefTaskWaitCueIdleSeq(W3Task *t)
 {
-    if (op_et_cue_busy_check(D_00313CB0.eff_id) == 0) {
+    if (op_et_cue_busy_check(g_RcefMainCtx.eff_id) == 0) {
         rcefTaskRetSeqCont(t);
     }
 }
 
 void rcefTaskWaitMotionLevelSeq(W3Task *t)
 {
-    if (MsEffectMotionLevel(D_00313CB0.eff_id) != 0) {
+    if (MsEffectMotionLevel(g_RcefMainCtx.eff_id) != 0) {
         rcefTaskRetSeqCont(t);
     }
 }

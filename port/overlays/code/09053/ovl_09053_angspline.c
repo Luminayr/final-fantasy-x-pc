@@ -38,7 +38,7 @@ float angle_unwrap_near(float a, float b)
     return a;
 }
 
-float angle_table_sample_smooth(float *tbl, int n, int stride, float x)
+float angle_table_sample_smooth(float x, float *tbl, int n, int stride)
 {
     EE_ARGUMENT(tbl);
     int i = x;

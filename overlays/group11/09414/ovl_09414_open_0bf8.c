@@ -1,34 +1,19 @@
-#include "particle_runtime.h"
+/* Effect 09414 (event, a Sahagin is eaten): starts particle 3 at one of two places, by the number of its slot. */
+#include "looping_particle.h"
+#include "externs.h"
 
-extern HeapCfg *D_01B00474;
-extern HeapMgr D_01B00478;
-extern Slot80 D_01B005B0[];
+extern Slot80 g_rock_parts[];
 
-void sahagin_eaten_rock_init(Slot80 *p)
+void sahagin_eaten_rock_init(Slot80 *part)
 {
-    g_PppCurrentHeapMgr = &D_01B00478;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00474->parts, 3), 1);
-    if (p - D_01B005B0 == 0) {
-        p->pose.position.x = 20.4126263f;
-        p->pose.position.y = -35.9432526f;
-        p->pose.position.z = -142.465393f;
-        p->pose.position.w = 1.0f;
-        p->pose.angles[0] = 0;
-        p->pose.angles[1] = -0x5600;
-        p->pose.angles[2] = 0;
-        p->pose.angles[3] = 1;
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.412496001f;
-        p->pose.scale[3] = 1.0f;
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, SAHAGIN_EATEN_PARTICLE_ROCK);
+    if (part - g_rock_parts == 0) {
+        SetPartPosition(part, 20.412626f, -35.943253f, -142.4654f);
+        SetPartAngles(part, 0, -0x5600, 0);
+        SetPartScale(part, 0.412496f);
     } else {
-        p->pose.position.x = 27.7211189f;
-        p->pose.position.y = -26.273674f;
-        p->pose.position.z = -184.319473f;
-        p->pose.position.w = 1.0f;
-        p->pose.angles[0] = 0;
-        p->pose.angles[1] = 0;
-        p->pose.angles[2] = 0;
-        p->pose.angles[3] = 1;
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.723492026f;
-        p->pose.scale[3] = 1.0f;
+        SetPartPosition(part, 27.721119f, -26.273674f, -184.31947f);
+        SetPartAngles(part, 0, 0, 0);
+        SetPartScale(part, 0.723492f);
     }
 }

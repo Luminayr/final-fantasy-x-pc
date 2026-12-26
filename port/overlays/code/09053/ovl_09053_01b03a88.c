@@ -2,6 +2,7 @@
 #include "common.h"
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
+#include "ffx/script_slot.h"
 
 static __inline__ void copyEffectVector(u_long128 *dst, const u_long128 *src)
 {

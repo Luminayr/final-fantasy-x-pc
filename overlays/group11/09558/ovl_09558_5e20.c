@@ -2,6 +2,6 @@
 
 void EgoChrOvr_enable(CharacterDraw **arg)
 {
-    CharacterDraw *n = *arg;
-    n->flags |= 1;
+    CharacterDraw *draw = *arg;
+    draw->flags |= 1;
 }

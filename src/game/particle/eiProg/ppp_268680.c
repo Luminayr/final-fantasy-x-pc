@@ -1,5 +1,10 @@
 /* tu_288 0x268680-0x26a9a8: medium; ~ppp (config/tu_map.tsv) */
+/* Field particles (Fp): the particle effects of the current map. yi_171EF0.c loads their table with the map and calls
+ * the loop that runs and draws them through ppp_266F10.c; effects without an id are skipped when out of view. The
+ * rest is the interface by effect id or group for the field scripts: start, stop, hide, attach to a character bone or
+ * map object, and save and restore the state around a battle. It also manages their point lights. */
 #include "common.h"
+#include "ffx/particle_step.h"
 #include "ffx/oef2_range.h"
 #include "vu0.h"
 #include "ffx/particle_abm_ext.h"
@@ -77,16 +82,13 @@ void pppSetFpTex(Oef2Hdr *h)
     }
 }
 
-extern char *_fp_tex_buf __asm__(PORT_SYMBOL("g_pppFpTexBuf"));
-
-
 void pppSetFpTex2(char *src, int n)
 {
-    if (_fp_tex_buf == 0 && n > 0) {
-        _fp_tex_buf = user_malloc(n, 0xB, g_pppFpTexAllocName, 0);
-        func_002EEF1C(_fp_tex_buf, src, n);
-        op_oef2_set2(_fp_tex_buf);
-        op_oef2_tex_clut_cue_multi((Oef2Hdr *)_fp_tex_buf, 0, 10000, 0x40000000);
+    if (g_pppFpTexBuf == 0 && n > 0) {
+        g_pppFpTexBuf = user_malloc(n, 0xB, g_pppFpTexAllocName, 0);
+        memcpy(g_pppFpTexBuf, src, n);
+        op_oef2_set2(g_pppFpTexBuf);
+        op_oef2_tex_clut_cue_multi((Oef2Hdr *)g_pppFpTexBuf, 0, 10000, 0x40000000);
     }
 }
 
@@ -105,7 +107,7 @@ void pppSetFpPdt(FpPdtTbl *pdt)
 
     g_pppFpDispFlag = 1;
     g_pppFpPdt = pdt;
-    _pppInitData(&pdt->header, D_0036F210);
+    _pppInitData(&pdt->header, g_pppPropOps);
     pppInitEnv(&g_pppFpHeapMgr, &g_pppFpPdt->header, g_pppFpHeapBuf, 0x40000);
 
     if (g_pppFpHeapBlock == 0) {
@@ -240,13 +242,13 @@ void pppFpSetWoodMatrix(void) {
     q[2] = *(u_long128 *)c;
 }
 
+static inline void scaleBasis(Vec4 *v, float scale)
+{
+    VU0_SCALE_XYZ_BITS_INPLACE(v, scale);
+}
+
 void pppFpSetRotMatrix(Slot80 *slot, int order) {
-    s32 v4;
-    float f0;
     ParticleModelMatrix *m;
-    s32 v3;
-    Vec4 *p1;
-    Vec4 *p2;
 
     switch (order & 0xFF) {
     case 0:
@@ -271,26 +273,13 @@ void pppFpSetRotMatrix(Slot80 *slot, int order) {
         pppGetRotMatrixXYZ(g_pppWorldMatrix, slot->pose.angles);
         break;
     }
-    f0 = slot->pose.scale[0];
     m = g_pppWorldMatrix;
-    VU0_SCALE_XYZ_VF9(m, f0, v3);
-
-    p1 = &m->basis[1];
-    f0 = slot->pose.scale[1];
-    VU0_SCALE_XYZ_BITS_INPLACE(p1, f0);
-
-    f0 = slot->pose.scale[2];
-    p2 = &m->basis[2];
-    VU0_SCALE_XYZ_VF9(p2, f0, v3);
-
-    {
-        float f1 = slot->pose.position.x;
-        m->x = f1;
-        f0 = slot->pose.position.y;
-        m->y = f0;
-        f1 = slot->pose.position.z;
-        m->z = f1;
-    }
+    scaleBasis(&m->basis[0], slot->pose.scale[0]);
+    scaleBasis(&m->basis[1], slot->pose.scale[1]);
+    scaleBasis(&m->basis[2], slot->pose.scale[2]);
+    m->x = slot->pose.position.x;
+    m->y = slot->pose.position.y;
+    m->z = slot->pose.position.z;
 }
 
 void pppFpSetDrawMatrix(s32 arg0) {
@@ -361,23 +350,17 @@ void pppFpLoopMatrix(Slot80 *s80, ParticleAttachment *attachment, FpPdtEntry *en
             sceVu0Normalize(m[2], m[2]);
         }
         if (attachment->flags & FP_EXTRACT_SCALE) {
-            u8 *gm = (u8 *)g_pppWorldMatrix;
-            float *out;
-            u8 *r1;
+            Vec4 *gm = g_pppWorldMatrix->basis;
             float v;
 
             sceVu0CopyMatrix(gm, attachment->mtx);
             EE_PROTO(s32 (*)(void *, void *, void *), sceVu0MulMatrix)(gm, m, gm);
-            out = tmp;
-            vu0_length_xyz_to(out, gm);
+            VU0_LENGTH_XYZ_TO_V0(tmp, &gm[0]);
             v = tmp[0];
             s80->pose.scale[0] = v;
-
-            r1 = gm + 0x10;
-            VU0_LENGTH_XYZ_TO(out, r1);
-            gm += 0x20;
+            VU0_LENGTH_XYZ_TO_V0(tmp, &gm[1]);
             s80->pose.scale[1] = v;
-            vu0_length_xyz_to(out, gm);
+            VU0_LENGTH_XYZ_TO_V0(tmp, &gm[2]);
             s80->pose.scale[2] = v;
         } else {
             u8 *gm = (u8 *)g_pppWorldMatrix;
@@ -420,11 +403,11 @@ void pppFpInfPrint(void)
     }
     dist = len_vec.x;
     op_num_xy_set(2, 2);
-    func_002F0008(buf, g_pppFpInfCamPosFmt, (s32)cam_pos.x, (s32)cam_pos.y, (s32)cam_pos.z);
+    sprintf(buf, g_pppFpInfCamPosFmt, (s32)cam_pos.x, (s32)cam_pos.y, (s32)cam_pos.z);
     op_num(buf);
-    func_002F0008(buf, g_pppFpInfPlyPosFmt, (s32)ply_pos.x, (s32)ply_pos.y, (s32)ply_pos.z);
+    sprintf(buf, g_pppFpInfPlyPosFmt, (s32)ply_pos.x, (s32)ply_pos.y, (s32)ply_pos.z);
     op_num(buf);
-    func_002F0008(buf, g_pppFpInfDistFmt, (s32)dist);
+    sprintf(buf, g_pppFpInfDistFmt, (s32)dist);
     op_num(buf);
 }
 
@@ -450,7 +433,7 @@ void pppFpLoop(void)
         return;
     }
     MsCopyScreenMatrix(g_pppScreenMatrix);
-    EE_PROTO(s32 (*)(void *), MsCopyCameraMatrix)(g_pppCameraMatrix);
+    EE_PROTO(s32 (*)(void *), MsCopyCameraMatrix)(g_pppCameraMatrix); /* an int result is reserved here; overlays declare it void */
     if (g_pppFpPdtActiveFlag != 0) {
         pppFpSetWoodMatrix();
     }
@@ -496,7 +479,7 @@ void pppFpLoop(void)
             s80->scale[2] = (s16)col[2];
             s80->scale[3] = (s16)col[3];
             g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
-            if (_pppRunPartFp(s80, 0x30) != 0) {
+            if (_pppRunPartFp(s80, PARTICLE_STEP_CALLBACKS) != 0) {
                 g_PppCurrentHeapMgr = EE_PUT(&g_pppFpHeapMgr);
                 _pppAllFreePObject(s80);
                 s80->status = PPP_SLOT_IDLE;
@@ -522,7 +505,7 @@ void pppFpLoop(void)
     dbg = FFXIsDebug();
     used = (sptr)EE_GET(u8 *, g_pppPacketPtr) - (sptr)g_pppFpPacketBuf;
     if (dbg != 0 && used > g_pppFpPacketSize) {
-        func_002EF240(g_pppFpLoopPacketErrFmt, used / 1024);
+        printf(g_pppFpLoopPacketErrFmt, used / 1024);
         BREAK();
     }
     g_pppFpPacketUsed = used;
@@ -973,10 +956,10 @@ void pppFpDispDebug(void)
     int kind;
     u32 flags;
 
-    func_002EF240(g_pppFpDispDebugStartMsg);
-    func_002EF240(g_pppFpDispDebugFlagFmt, g_pppFpDispFlag ? g_pppFpDispDebugOnStr : g_pppFpDispDebugOffStr);
-    func_002EF240(g_pppFpDispDebugHeaderMsg);
-    func_002EF240(g_pppFpDispDebugRuleMsg);
+    printf(g_pppFpDispDebugStartMsg);
+    printf(g_pppFpDispDebugFlagFmt, g_pppFpDispFlag ? g_pppFpDispDebugOnStr : g_pppFpDispDebugOffStr);
+    printf(g_pppFpDispDebugHeaderMsg);
+    printf(g_pppFpDispDebugRuleMsg);
     if (g_pppFpPdt != 0) {
         n = g_pppFpPdt->header.count;
         s = g_pppFpSlotTable;
@@ -1001,7 +984,7 @@ void pppFpDispDebug(void)
                 kind = 4;
                 break;
             }
-            func_002EF240(g_pppFpDispDebugRowFmt, i, e->effectId, e->secondaryId, g_pppFpDebugStateNameTable[st], (flags & FP_HIDDEN) ? g_pppFpDispDebugOffStr : g_pppFpDispDebugOnPaddedStr,
+            printf(g_pppFpDispDebugRowFmt, i, e->effectId, e->secondaryId, g_pppFpDebugStateNameTable[st], (flags & FP_HIDDEN) ? g_pppFpDispDebugOffStr : g_pppFpDispDebugOnPaddedStr,
                           g_pppFpDebugKindNameTable[kind], w->target.raw, w->boneIndex, flags);
             e++;
             s++;
@@ -1009,7 +992,7 @@ void pppFpDispDebug(void)
             i++;
         }
     }
-    func_002EF240(g_pppFpDispDebugEndMsg);
+    printf(g_pppFpDispDebugEndMsg);
 }
 
 u16 pppFpGetMngCnt(void) {
@@ -1103,7 +1086,7 @@ void pppFpPointLightProc(void)
                 buf[i].rad = Sg_PLightGetRadius(i);
                 Sg_PLightGetColor(i, &buf[i].r, &buf[i].g, &buf[i].b);
                 buf[i].light = Sg_PLightGetLight(i);
-                buf[i].atten = (float)EE_PROTO(s32 (*)(s32), Sg_PLightGetAttenuation)(i);
+                buf[i].atten = (float)EE_PROTO(s32 (*)(s32), Sg_PLightGetAttenuation)(i); /* called without a prototype: the float result is read as an int */
             }
             Sg_PLightDispose();
         }
@@ -1112,7 +1095,7 @@ void pppFpPointLightProc(void)
         for (i = 0; i < cur; i++) {
             Sg_PLightDefine(
                 i, buf[i].x, buf[i].y, buf[i].z, buf[i].rad, buf[i].r, buf[i].g, buf[i].b, buf[i].light);
-            EE_PROTO(void (*)(s32, double), Sg_PLightSetAttenuation)(i, (double)buf[i].atten);
+            EE_PROTO(void (*)(s32, double), Sg_PLightSetAttenuation)(i, (double)buf[i].atten); /* called without a prototype: the float goes as a double */
         }
         for (; i < g_pppFpPointLightNext; i++) {
             Sg_PLightSetEnable(i, 0);

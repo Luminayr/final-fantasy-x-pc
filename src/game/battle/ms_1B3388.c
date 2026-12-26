@@ -1,4 +1,8 @@
 /* tu_182 0x1b3388-0x1b4100: medium; ~Ms (config/tu_map.tsv) */
+/* Two tables of the battle data. The first part looks up the encounter list: area, group and member, for the code in
+ * ms_1ACFD8.c that picks and starts battles. The second part reads battle positions from the formation table of the
+ * scene: places of party, aeons and monsters, their escape places, and the place of the summoner beside each aeon. It
+ * also puts the characters in place after an aeon was summoned. */
 #include "common.h"
 #include "vu0.h"
 #include "ffx/yi_scene_ext.h"
@@ -10,22 +14,22 @@
 void MsCopyPointsOffset(u8 *src_base, u8 *dst_base, int idx);
 void MsAddPoint(float *dst, float *a, float *b);
 void MsDivVector(float *v, float s);
-float func_002E8648(float x);
-float func_002E89C0(float x);
+float cosf(float x);
+float sinf(float x);
 
 void MsBtlListInit(void) {
-    GsTbl *t = D_003172F0.pF4;
+    GsTbl *t = btl.btlSceneTable;
 
-    D_003172F0.h100 = (u32)(t->off8 - t->off4) / sizeof(BattleFieldEntry);
-    D_003172F0.pF8 = (BattleFieldEntry *)((u8 *)t + t->off4);
-    D_003172F0.encounterData = (u8 *)t + t->off8;
+    btl.fieldCount = (u32)(t->off8 - t->off4) / sizeof(BattleFieldEntry);
+    btl.fields = (BattleFieldEntry *)((u8 *)t + t->off4);
+    btl.encounterData = (u8 *)t + t->off8;
 }
 
 BattleFieldEntry *MsBtlListField(int i) {
-    if (i < 0 || i >= D_003172F0.h100) {
+    if (i < 0 || i >= btl.fieldCount) {
         i = 0;
     }
-    return D_003172F0.pF8 + i;
+    return btl.fields + i;
 }
 
 BattleEncounterTable *MsBtlListEncount(int id) {
@@ -52,40 +56,31 @@ BattleEncounterGroup *MsBtlListGroup(int a, int n) {
 }
 
 int MsBtlListCDpos(int id, int *group, int *member) {
-    int base;
     BattleFieldEntry *field = MsBtlListField(id);
     BattleEncounterTable *enc = MsBtlListEncount(id);
     BattleEncounterGroup *grp;
-    int g = *group;
-    int m;
+    int base;
     int i;
 
-    if (g < 0 || g >= enc->groupCount) {
+    if (*group < 0 || *group >= enc->groupCount) {
         *group = 0;
-        g = 0;
     }
-    i = 0;
     base = 0;
-    if (g > 0) {
-        do {
-            base += MsBtlListGroup(id, i)->memberCount;
-            i++;
-        } while (i < *group);
+    for (i = 0; i < *group; i++) {
+        base += MsBtlListGroup(id, i)->memberCount;
     }
     grp = MsBtlListGroup(id, *group);
-    m = *member;
-    if (m < 0 || m >= grp->memberCount) {
+    if (*member < 0 || *member >= grp->memberCount) {
         *member = 0;
-        m = 0;
     }
-    return field->memberBase + base + m;
+    return field->memberBase + base + *member;
 }
 
 int MsBtlListFieldNum(int id) {
     int r = -1;
     int i;
-    for (i = 0; i < D_003172F0.h100; i++) {
-        if (D_003172F0.pF8[i].id == id && id > 0) {
+    for (i = 0; i < btl.fieldCount; i++) {
+        if (btl.fields[i].id == id && id > 0) {
             r = i;
             break;
         }
@@ -165,27 +160,25 @@ int MsBtlGetPos(int mode, BtlChr *chr, int formation, int type, int idx, float *
         break;
     case 11:
         if (idx >= 0 && idx < p->scalarCount) {
-            fptr = (float *)(base + ((BattleFormationFull *)p)->scalarOffset);
+            fptr = (float *)base;
+            fptr = (float *)((u8 *)fptr + ((BattleFormationFull *)p)->scalarOffset);
             fptr += idx;
         }
         break;
     case 12:
-        if (out == 0) {
-            return 0;
+        if (out != 0) {
+            MsGetSummonerPos(chr, idx, 0, out);
         }
-        MsGetSummonerPos(chr, idx, 0, out);
         return 0;
     case 13:
-        if (out == 0) {
-            return 0;
+        if (out != 0) {
+            MsGetSummonerPos(chr, idx, 1, out);
         }
-        MsGetSummonerPos(chr, idx, 1, out);
         return 0;
     case 14:
-        if (out == 0) {
-            return 0;
+        if (out != 0) {
+            MsGetSummonerPos(chr, idx, 2, out);
         }
-        MsGetSummonerPos(chr, idx, 2, out);
         return 0;
     }
     if (vptr != 0) {
@@ -218,7 +211,7 @@ int MsBtlGetPos(int mode, BtlChr *chr, int formation, int type, int idx, float *
 
 void MsSelectRandomFormation(int arg0)
 {
-    BattleFormation *p = (BattleFormation *)D_003172F0.sceneBanks[0].data;
+    BattleFormation *p = (BattleFormation *)btl.sceneBanks[0].data;
     int n = p->formationCount;
     int first = -1;
     int last = -1;
@@ -242,8 +235,8 @@ void MsSelectRandomFormation(int arg0)
         last = idx;
     }
     idx = first + MsRnd() % (last - first);
-    D_003172F0.selectedFormation = idx + 1;
-    MsCopyPointsOffset(D_003172F0.sceneBanks[0].data, D_003172F0.sceneBanks[1].data, idx);
+    btl.selectedFormation = idx + 1;
+    MsCopyPointsOffset(btl.sceneBanks[0].data, btl.sceneBanks[1].data, idx);
 }
 
 void MsCopyPointsOffset(u8 *src_base, u8 *dst_base, int idx)
@@ -330,7 +323,7 @@ void MsGetSummonerPos(BtlChr *chr, int id, int mode, float *out)
     dist = 0.0f;
     c = MsGetChr(id);
     MsBtlGetPos(0, c, c->battlePosition.formation, c->battlePosition.kind, c->battlePosition.index, out);
-    dir = c->f1D4[c->f1D1] - 0.7853981852531433f;
+    dir = c->battleDirections[c->battleDirectionIndex] - 0.7853981852531433f;
     switch (c->modelId) {
     case 0x3001:
         if (mode != 0) {
@@ -401,7 +394,7 @@ void MsGetSummonerPos(BtlChr *chr, int id, int mode, float *out)
                 c = MsGetChr(i + 15);
                 MsBtlGetPos(0, c, c->battlePosition.formation, c->battlePosition.kind, c->battlePosition.index, pos);
                 MsAddPoint(out, out, pos);
-                d = c->f1D4[c->f1D1];
+                d = c->battleDirections[c->battleDirectionIndex];
                 if (first != 0) {
                     first = 0;
                     dir = MsNearRag(0.0f, d);
@@ -412,7 +405,7 @@ void MsGetSummonerPos(BtlChr *chr, int id, int mode, float *out)
             }
             dir /= 3.0f;
             MsDivVector(out, 3.0f);
-            chr->f1D4[1] = dir;
+            chr->battleDirections[1] = dir;
             dir -= 3.9269909858703613f;
             if (mode != 0) {
                 dist = 10.0f;
@@ -421,8 +414,8 @@ void MsGetSummonerPos(BtlChr *chr, int id, int mode, float *out)
         break;
     }
     if (dist != 0.0f) {
-        out[0] += (func_002E8648(dir) - func_002E89C0(dir)) * dist;
-        out[2] += (func_002E89C0(dir) + func_002E8648(dir)) * dist;
+        out[0] += (cosf(dir) - sinf(dir)) * dist;
+        out[2] += (sinf(dir) + cosf(dir)) * dist;
     }
 }
 
@@ -460,10 +453,10 @@ void MsSetChrPosAfterSummon(int summoner, int unusedId, int unusedFlag)
         chr->adjustPos = 0;
         chr->params.actionsTaken = 0;
         chr->directionFramesLeft = 0;
-        chr->fD5 = 0;
+        chr->moveMode = 0;
         MsGetChrBtlPos(id, pos);
         MsSetChrPosReset(id, pos);
-        MsSetChrDirF(id, chr->f1D4[chr->f1D1]);
+        MsSetChrDirF(id, chr->battleDirections[chr->battleDirectionIndex]);
         MsSetChrVisibleAppear(id, 1);
         MsStatusEffectCheck(id);
     }
@@ -472,7 +465,7 @@ void MsSetChrPosAfterSummon(int summoner, int unusedId, int unusedFlag)
     msSetEndDir(chr);
     chr->battlePosition.kind = 0xD;
     MsPushBtlPos(chr);
-    MsRegSEfade(summoner, chr->fC36, 0x14);
+    MsRegSEfade(summoner, chr->magicSound, 0x14);
     MsSetBtlChrWeight(summoner, 1);
     if (flag != 0) {
         MsSetMotion(summoner, 1, 1, 0, 1, 0, 0);

@@ -21,6 +21,29 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -28,11 +51,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -50,6 +69,8 @@ typedef struct {
     u8 pad54[0x0C];
 } TargetMotion_09342;
 
+extern void earthquake_crack_set_all_draw_situation(int);
+
 static inline void SetTaskCountdown(P8Task *task, int frames, P8TaskFn callback)
 {
     task->arg.value = frames;
@@ -62,55 +83,55 @@ extern struct Chr *MsGetChrHandle(int);
 
 extern void Ch_DrawMainSituation(int);
 
-extern void Ch_DrawSetSituation(void *, int);
+extern void Ch_DrawSetSituation(struct Chr *, int);
 
 extern unsigned char *MsGetBattleList(int, int *);
 
-extern s32 D_01B0058C;
+struct Chr;
 
-extern void effect_task_terminate_after_delay(P8Task *);
+void effect_task_free(P8Task *);
 
-extern P8Motion D_01B055F8;
+void effect_task_terminate_after_delay(P8Task *);
 
-extern TargetMotion_09342 D_01B05670[];
+int particle_mgr_update(void *, void *);
 
-extern u8 D_01B05970[];
+void effect_target_get_pos(int, void *, int);
 
-extern EePtr D_01B05AE4;
+void effect_target_set_pos(int, float *);
 
-extern void *MsGetWeaponHandle(u32, int);
+int effect_target_set_gravity(int, int);
 
-extern void effect_target_get_pos(int, MotionVector *, int);
+int effect_apply_damage(int, int);
 
-extern void effect_target_set_pos(int, MotionVector *);
+int effect_motion_seq_update(void *);
 
-extern s32 effect_target_set_gravity(int, int);
+extern s32 g_target_count;
 
-extern void effect_apply_damage(s32, int);
+extern P8Motion g_caster_motion_seq;
 
-extern int effect_motion_seq_update(P8Motion *);
+extern TargetMotion_09342 g_target_launches[];
 
-extern void effect_task_free(P8Task *);
+extern u8 g_particle_mgr[];
 
-extern int particle_mgr_update(void *, void *);
+extern EePtr g_ppp_packet_buf;
 
-void earthquake_crack_set_all_draw_situation(int);
+extern void *MsGetWeaponHandle(int, int);
 
 void earthquake_crack_set_list_draw_situation(u8 *, int, int);
 
 void earthquake_crack_main_task(P8Task *a0)
 {
     EE_ARGUMENT(a0);
-    int r1 = effect_motion_seq_update(&D_01B055F8);
-    int r2 = particle_mgr_update(D_01B05970, EE_GET(u8 *, D_01B05AE4));
+    int r1 = effect_motion_seq_update(&g_caster_motion_seq);
+    int r2 = particle_mgr_update(g_particle_mgr, EE_GET(u8 *, g_ppp_packet_buf));
     int i;
     int n;
 
     Ch_DrawMainSituation(1);
     if (r2 == 1 && r1 == 1) {
-        n = D_01B0058C;
+        n = g_target_count;
         for (i = 0; i < n; i++) {
-            if (D_01B05670[i].done == 0) {
+            if (g_target_launches[i].done == 0) {
                 break;
             }
         }

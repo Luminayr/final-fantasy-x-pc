@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -84,19 +85,17 @@ struct P8Task {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -157,7 +156,7 @@ typedef struct {
     ParticleModel startModel;
     u8 pad130[0x390];
     ParticleModel groundModel;
-    ParticleModel sourceModel;
+    ParticleModel groundHighModel;
     ParticleModel burstModel;
     u8 pad850[0x130];
     ParticleModel model;
@@ -165,7 +164,7 @@ typedef struct {
     ParticleModel targetModels[24];
     ParticleModel pair[2];
     u8 transform[0x30];
-    float sourceCopy[4];
+    float transformPosition[4];
     float facing[4];
     float source[4];
     float start[4];
@@ -212,38 +211,38 @@ typedef struct {
 
 extern void *Sg_PacketGetPtr(void);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 static inline void InitParticleDraw(OverlayDraw *draw)
 {
     draw->flags = 0x20C;
-    draw->packetStart = EE_PUT(Sg_PacketGetPtr());
-    draw->drawIdLo = 0;
-    draw->drawIdHi = 128;
+    draw->workBuffer = EE_PUT(Sg_PacketGetPtr());
+    draw->blend.alpha = 0;
+    draw->blend.fix = 128;
     draw->x0A = 0;
-    draw->x0C = 0;
-    draw->x0E = 0;
+    draw->textureOffsets.texture = 0;
+    draw->textureOffsets.palette = 0;
     draw->u = 0;
     draw->v = 0;
     draw->red = 76;
     draw->green = 76;
     draw->blue = 76;
     draw->alpha = 128;
-    draw->x1C = 0;
-    draw->x1D = 0;
-    draw->x1E = 0;
-    draw->x1F = 0;
+    draw->specular[0] = 0;
+    draw->specular[1] = 0;
+    draw->specular[2] = 0;
+    draw->specular[3] = 0;
     draw->matrix = 0;
-    draw->clearPacket = 0.0f;
-    draw->clearPoints = 0.0f;
-    draw->clear3C = 0.0f;
-    draw->x40 = 0;
-    draw->x42 = 0;
-    draw->clear44 = 0.0f;
-    draw->clear48 = 0.0f;
+    draw->packet = 0;
+    draw->points = 0;
+    draw->normals = 0;
+    draw->x40[0] = 0;
+    draw->x40[1] = 0;
+    draw->secondMatrix = 0;
+    draw->x48 = 0;
 }
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0UnitMatrix(void *);
 
@@ -251,44 +250,44 @@ extern void sceVu0RotMatrixY(void *, void *, float);
 
 extern void *Sg_PacketGetPtr(void);
 
-extern EePtr D_01B0BC98;
+void effect_copy_screen_camera_mtx(void *, void *);
 
-extern void effect_camera_init(int);
+void effect_camera_init(int);
 
-extern ParticleMeshTransform *effect_camera_get_slot(int);
+void *effect_camera_get_slot(int);
+
+extern EePtr g_scene_work;
 
 void hellfire_camera_init(void)
 {
-    ParticleScene9607 *scene = EE_GET(ParticleScene9607 *, D_01B0BC98);
-    ParticleMeshTransform *obj;
+    ParticleScene9607 *scene = EE_GET(ParticleScene9607 *, g_scene_work);
+    ParticleMeshTransform *camera;
 
     effect_camera_init(0);
-    obj = effect_camera_get_slot(0);
-    obj->active = 1;
-    sceVu0UnitMatrix(obj->matrix);
-    sceVu0RotMatrixY(obj->matrix, obj->matrix, scene->heading);
-    vu0m_copy(obj->matrix[3], scene->start);
+    camera = effect_camera_get_slot(0);
+    camera->active = 1;
+    sceVu0UnitMatrix(camera->matrix);
+    sceVu0RotMatrixY(camera->matrix, camera->matrix, scene->heading);
+    vu0m_copy(camera->matrix[3], scene->start);
 }
 
 void hellfire_draw_state_init(void)
 {
-    InitParticleDraw(&EE_GET(ParticleScene9607 *, D_01B0BC98)->draw);
+    InitParticleDraw(&EE_GET(ParticleScene9607 *, g_scene_work)->draw);
 }
-
-extern void effect_copy_screen_camera_mtx(void *, void *);
 
 void dark_hellfire_draw_mesh_mtx(MeshModel *mesh, float *matrix)
 {
     EE_ARGUMENT(mesh); EE_ARGUMENT(matrix);
-    float result[4][4];
-    float left[4][4];
-    float right[4][4];
+    float screen_matrix[4][4];
+    float projection[4][4];
+    float view[4][4];
     OpMdDrawReq *draw;
 
-    effect_copy_screen_camera_mtx(left, right);
-    sceVu0MulMatrix(result, right, matrix);
-    sceVu0MulMatrix(result, left, result);
-    draw = mdcRequest(&EE_GET(ParticleScene9607 *, D_01B0BC98)->draw);
-    draw->matrix = EE_PUT(result);
+    effect_copy_screen_camera_mtx(projection, view);
+    sceVu0MulMatrix(screen_matrix, view, matrix);
+    sceVu0MulMatrix(screen_matrix, projection, screen_matrix);
+    draw = mdcRequest(&EE_GET(ParticleScene9607 *, g_scene_work)->draw);
+    draw->matrix = EE_PUT(screen_matrix);
     op1_md_draw((struct OmdH *)mesh, draw);
 }

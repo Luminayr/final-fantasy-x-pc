@@ -3,41 +3,39 @@
 
 struct Chr;
 
-extern int func_002DA610(int, int);
+extern int sceGsSyncPath(int, int);
 
-extern int op_mdc_size_get(void *, int, int);
+extern int op_mdc_size_get(struct Chr *, int, int);
 
 extern int Ch_SetCalcNorm(struct Chr *, int);
 
-extern int D_01B01318;
+extern int g_glow_uv_offset_u;
 
-extern int D_01B0131C;
+extern int g_glow_uv_offset_v;
 
-extern int D_01B01320;
+extern int g_glow_uv_step_1;
 
-extern int D_01B01324;
+extern int g_glow_uv_step_2;
 
 struct Chr;
 
-extern EePtr D_01B00788;
+extern EePtr g_reaper_chr;
 
-extern EePtr D_01B00978;
+extern EePtr g_reaper_mdc;
 
-extern EePtr D_01B009AC;
+extern EePtr g_reaper_mdc_buf;
 
 extern EePtr g_SgPacketPtr;
 
-extern int Ch_SetCalcNorm(struct Chr *, int);
-
 void effect_chr_build_mdc_delhide(void)
 {
-    Ch_SetCalcNorm(EE_GET(struct Chr *, D_01B00788), 1);
-    op_mdc_size_get(EE_GET(struct Chr *, D_01B00788), 2, 1);
-    if (EE_GET(void *, D_01B00978) == 0) {
-        D_01B00978 = D_01B009AC;
+    Ch_SetCalcNorm(EE_GET(struct Chr *, g_reaper_chr), 1);
+    op_mdc_size_get(EE_GET(struct Chr *, g_reaper_chr), 2, 1);
+    if (EE_GET(void *, g_reaper_mdc) == 0) {
+        g_reaper_mdc = g_reaper_mdc_buf;
     }
-    func_002DA610(0, 0);
-    op_mdc_all_make_delhide(EE_GET(void *, D_01B00978), EE_GET(struct Chr *, D_01B00788), 2, EE_GET(void *, g_SgPacketPtr));
-    D_01B0131C = D_01B01318 = 0;
-    D_01B01324 = D_01B01320 = 0x1CCC8;
+    sceGsSyncPath(0, 0);
+    op_mdc_all_make_delhide(EE_GET(void *, g_reaper_mdc), EE_GET(struct Chr *, g_reaper_chr), 2, EE_GET(void *, g_SgPacketPtr));
+    g_glow_uv_offset_v = g_glow_uv_offset_u = 0;
+    g_glow_uv_step_2 = g_glow_uv_step_1 = 0x1CCC8;
 }

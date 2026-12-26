@@ -1,6 +1,8 @@
 #ifndef FFX_EFFECT_OVERLAY_H
 #define FFX_EFFECT_OVERLAY_H
 
+/* Head of a battle effect overlay: its script and its entry functions. */
+
 #include "common.h"
 
 /* ATEL event script of the effect, not the EffectScript VM of overlays/effect_script.h.
@@ -17,6 +19,7 @@ typedef struct BattleEffectScript {
 typedef union BattleEffectEntry {
     EE_PTR(int (void)) withResult;
     EE_PTR(void (void)) withoutResult;
+    EE_PTR(void (int effectId)) withEffectId; /* +0x20, called by MsEffectForceFree */
 } BattleEffectEntry;
 
 /* Names describe the call sites in Sg_Main. Either phase can advance a scene. */

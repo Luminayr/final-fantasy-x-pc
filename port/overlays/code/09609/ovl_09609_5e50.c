@@ -4,6 +4,7 @@
 #include "ffx/shape_animation.h"
 #include "ffx/chr_shade.h"
 #include "vu0.h"
+#include "ffx/int64.h"
 
 typedef struct P8Task P8Task;
 
@@ -22,6 +23,29 @@ struct P8Task {
     } arg;
     u8 group;
 };
+
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
 
 typedef struct P8Node {
     EePtr prev;
@@ -94,10 +118,19 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
 
 typedef struct EffectVec {
     float x, y, z, w;
@@ -127,14 +160,17 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
+typedef struct TrailFlight {
     P8PObj moving, impact;
-    float start[4], end[4];
+    float start[4];
+    float end[4];
     float angles[4];
-    u8 pad290[0x30];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
     int remaining, duration;
-    int target, unk51C;
+    int target, index;
 } TrailFlight;
 
 typedef struct {
@@ -153,228 +189,231 @@ typedef struct {
 } TrailVolley;
 
 typedef struct {
-    P8PObj moving, impact;
-    EffectVec position;
-    union {
-        EffectVec destination;
-        EffectVec rebound;
-    } motion;
-    EffectVec angles, angularVelocity, velocity, direction;
-    u8 pad2C0[0x250];
-    int remaining, duration, target, unk51C;
-} BounceFlight;
-
-typedef struct {
-    BounceFlight items[16];
-    int delay, next, mode, count, completed, finished, unk5218;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
 } BounceGroup;
 
 typedef struct {
-    u8 pad00[0x80];
-    ShapeColor startColor, endColor;
-    int delay, remaining, duration, hold;
-    u8 drawArgs[2];
-    u8 pad9A[0x86];
-} TrailFlash;
+    TrailFlight items[4];
+    int count, completed, finished;
+} TrailBurst;
 
 typedef struct {
     s32 scriptIndex, count;
     u8 targets[32];
 } FlightSlot;
 
-typedef struct {
-    BounceFlight items[4];
-    int count, completed, finished;
-} FinalVolley;
+struct ShapeAnimation;
+
+struct Chr;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void effect_task_free(P8Task *);
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+int particle_mgr_free(void *, void *);
+
+int effect_target_get_chr_id(int);
+
+void effect_targets_get_center_pos(void *);
+
+float effect_target_get_ground_y(int);
+
+int effect_apply_damage(int, int);
+
+struct Chr *effect_caster_weapon_get_handle(void);
+
+void effect_caster_weapon_get_pos(void *);
+
+void effect_caster_weapon_hide(void);
+
+void effect_se_3d_play(void *, int, void *, int);
+
+void effect_vibrate_stream_play(void *, int, int);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
+
+void vec3_add_rotated_offset(void *, void *, void *);
+
+float vec3_distance(void *, void *);
 
 typedef struct {
     P8PObj objects[40];
     P8Vec origin;
-    TrailFlash flash;
+    ColorTrack flash;
+    u8 pad3030[0x80];
     TrailGroup group;
     TrailVolley volley;
     BounceGroup bounce;
-    FinalVolley burst;
+    TrailBurst burst;
     float yaw;
     FlightSlot slots[4];
     EePtr current;
     s32 count, next, state, done;
-} FlightScene;
+} ReelsScene;
 
-extern EePtr D_01B0DF78;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B0DEB0;
+extern P8PppMgr g_particle_mgr;
 
-extern P8Task *effect_task_alloc(void *);
+enum ReelsParticle {
+    REELS_AUROCHS_HIT = 4,
+    REELS_AUROCHS_AURA = 5,
+    REELS_ICE_CHARGE = 10,
+    REELS_ATTACK_AURA = 13,
+    REELS_STATUS_AURA = 16,
+    REELS_AUROCHS_GROUND = 16,
+    REELS_AUROCHS_HIT_DAMAGE = 25,
+    REELS_AUROCHS_BALL = 33,
+    REELS_AUROCHS_BALL_TRAIL = 39
+};
 
-extern void effect_task_free(P8Task *);
+struct Chr;
 
-extern void effect_task_enqueue(P8Task *);
-
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
-
-extern int particle_mgr_free(P8PppMgr *, P8PObj *);
+struct Oef2Hdr;
 
 extern float op_random(float);
 
-extern void effect_caster_weapon_hide(void);
+extern struct Oef2Hdr g_effect_oef2_data;
 
-extern int effect_target_get_chr_id(int);
-
-extern void effect_se_3d_play(void *, int, void *, int);
-
-extern void effect_vibrate_stream_play(void *, int, int);
-
-extern void vec3_add_rotated_offset(void *, void *, void *);
-
-extern u8 D_01B17DF0[];
-
-extern u8 D_01C03DD0[];
-
-extern void *effect_caster_weapon_get_handle(void);
-
-extern void effect_caster_weapon_get_pos(void *);
+extern struct Oef2Hdr g_tex_se_oef2_data;
 
 extern void blitz_weapon_draw_mdc(void *, void *, s32);
 
-extern float effect_target_get_ground_y(s32);
-
-extern void effect_targets_get_center_pos(void *);
-
-extern void effect_apply_damage(s32, s32);
-
-extern void vec3_dir_to_pitch_yaw(void *, void *, void *);
-
-extern float vec3_distance(void *, void *);
-
-void reels_aurochs_ball_flight_task_with_se(P8Task *arg0)
+void reels_aurochs_ball_flight_task_with_se(P8Task *task)
 {
-    EE_ARGUMENT(arg0);
+    EE_ARGUMENT(task);
     EffectVec pos;
-    BounceFlight *obj;
-    FlightScene *s;
-    FinalVolley *sub;
-    EffectVec *p270;
-    EffectVec *p260;
-    float t;
+    TrailFlight *flight;
+    ReelsScene *scene;
+    TrailBurst *burst;
+    float *end;
+    float *start;
+    float left;
     s32 i;
 
-    obj = EE_GET(void *, arg0->arg.work);
-    s = EE_GET(FlightScene *, D_01B0DF78);
-    sub = &s->burst;
+    flight = EE_GET(void *, task->arg.work);
+    scene = EE_GET(ReelsScene *, g_scene);
+    burst = &scene->burst;
 
-    if (obj->remaining > 0) {
-        obj->remaining--;
+    if (flight->remaining > 0) {
+        flight->remaining--;
     }
 
-    p270 = &obj->motion.destination;
-    p260 = &obj->position;
-    t = (float)obj->remaining / (float)obj->duration;
+    end = flight->end;
+    start = flight->start;
+    left = (float)flight->remaining / (float)flight->duration;
     for (i = 0; i < 3; i++) {
-        ((float *)&pos)[i] = ((float *)p270)[i] * (1.0f - t) + ((float *)p260)[i] * t;
+        ((float *)&pos)[i] = end[i] * (1.0f - left) + start[i] * left;
     }
     pos.w = 1.0f;
 
-    blitz_weapon_draw_mdc(&obj->angles, &pos, 0x80);
-    vu0m_copy(&obj->moving.trans.v, &pos);
+    blitz_weapon_draw_mdc(flight->angles, &pos, 0x80);
+    vu0m_copy(&flight->moving.trans.v, &pos);
 
-    if (obj->remaining <= 0) {
-        P8PObj *w;
-        s32 type;
-        if (obj->target == 0) {
-            type = 0x19;
-            for (i = 0; i < EE_GET(FlightSlot *, s->current)->count; i++) {
-                effect_apply_damage(effect_target_get_chr_id(EE_GET(FlightSlot *, s->current)->targets[i]), 0);
+    if (flight->remaining <= 0) {
+        P8PObj *impact;
+        s32 particle;
+        if (flight->target == 0) {
+            particle = REELS_AUROCHS_HIT_DAMAGE;
+            for (i = 0; i < EE_GET(FlightSlot *, scene->current)->count; i++) {
+                effect_apply_damage(effect_target_get_chr_id(EE_GET(FlightSlot *, scene->current)->targets[i]), 0);
             }
-            effect_vibrate_stream_play(D_01B17DF0, 1, 2);
-            effect_se_3d_play(D_01C03DD0, 0x12, p270, 0x100);
+            effect_vibrate_stream_play(&g_effect_oef2_data, 1, 2);
+            effect_se_3d_play(&g_tex_se_oef2_data, 0x12, end, 0x100);
         } else {
-            type = 4;
+            particle = REELS_AUROCHS_HIT;
         }
 
-        w = &obj->impact;
-        particle_mgr_start(&D_01B0DEB0, w, type, 0, 0, 0, 0.4f);
-        vu0m_copy(&obj->impact.trans.v, p270);
-        w->rot.v.y = s->yaw;
-        w->trans.v.y -= 0.5f;
-        particle_mgr_free(&D_01B0DEB0, &obj->moving);
-        sub->completed++;
-        effect_task_free(arg0);
+        impact = &flight->impact;
+        particle_mgr_start(&g_particle_mgr, impact, particle, 0.4f, 0, 0, 0);
+        vu0m_copy(&flight->impact.trans.v, end);
+        impact->rot.v.y = scene->yaw;
+        impact->trans.v.y -= 0.5f;
+        particle_mgr_free(&g_particle_mgr, &flight->moving);
+        burst->completed++;
+        effect_task_free(task);
     }
 }
 
 void reels_aurochs_throw_triple_fade(void)
 {
-    EffectVec v0;
-    EffectVec v1;
-    EffectVec v2;
-    EffectVec v3;
-    FlightScene *s;
-    FinalVolley *sub;
-    void *p2730;
-    BounceFlight *obj;
+    EffectVec startPos;
+    EffectVec targetPos;
+    EffectVec yawRot;
+    EffectVec offset;
+    ReelsScene *scene;
+    TrailBurst *burst;
+    void *weaponAura;
+    TrailFlight *flight;
     P8Task *task;
     s32 i;
 
-    s = EE_GET(FlightScene *, D_01B0DF78);
-    sub = &s->burst;
-    p2730 = &s->objects[33];
-    effect_caster_weapon_get_pos(&v0);
-    v2.x = 0.0f;
-    v2.y = s->yaw;
-    v2.z = 0.0f;
-    v2.w = 0.0f;
-    v3.w = 1.0f;
-    effect_targets_get_center_pos(&v1);
-    v1.y = effect_target_get_ground_y(0);
+    scene = EE_GET(ReelsScene *, g_scene);
+    burst = &scene->burst;
+    weaponAura = &scene->objects[33];
+    effect_caster_weapon_get_pos(&startPos);
+    yawRot.x = 0.0f;
+    yawRot.y = scene->yaw;
+    yawRot.z = 0.0f;
+    yawRot.w = 0.0f;
+    offset.w = 1.0f;
+    effect_targets_get_center_pos(&targetPos);
+    targetPos.y = effect_target_get_ground_y(0);
 
-    obj = sub->items;
-    for (i = 0; i < 3; i++, obj++) {
+    flight = burst->items;
+    for (i = 0; i < 3; i++, flight++) {
 
-        (vu0m_copy(&obj->position, &v0), vu0m_copy(&obj->motion.destination, &v1));
+        vu0m_copy(flight->start, &startPos);
+        vu0m_copy(flight->end, &targetPos);
 
         switch (i) {
         case 0:
-            v3.x = 0.0f;
-            v3.y = -25.0f;
-            v3.z = 0.0f;
+            offset.x = 0.0f;
+            offset.y = -25.0f;
+            offset.z = 0.0f;
             break;
         case 1:
-            v3.x = 40.0f;
-            v3.y = 0.0f;
-            v3.z = op_random(15.0f);
+            offset.x = 40.0f;
+            offset.y = 0.0f;
+            offset.z = op_random(15.0f);
             break;
         case 2:
-            v3.x = -40.0f;
-            v3.y = 0.0f;
-            v3.z = op_random(15.0f);
+            offset.x = -40.0f;
+            offset.y = 0.0f;
+            offset.z = op_random(15.0f);
             break;
         }
 
-        vec3_add_rotated_offset(&v2, &obj->motion.destination, &v3);
-        vec3_dir_to_pitch_yaw(&obj->angles, &obj->position, &obj->motion.destination);
-        obj->remaining = (s32)(vec3_distance(&obj->position, &obj->motion.destination) / 10.0f);
-        if (obj->remaining < 0) {
-            obj->remaining = 1;
+        vec3_add_rotated_offset(&yawRot, flight->end, &offset);
+        vec3_dir_to_pitch_yaw(flight->angles, flight->start, flight->end);
+        flight->remaining = (s32)(vec3_distance(flight->start, flight->end) / 10.0f);
+        if (flight->remaining < 0) {
+            flight->remaining = 1;
         }
+
         if (i == 0) {
-            obj->remaining += 2;
+            flight->remaining += 2;
         }
-        obj->duration = obj->remaining;
-        particle_mgr_start(&D_01B0DEB0, &obj->moving, 0x27, 0, 0, 0, 0.08f);
+        flight->duration = flight->remaining;
+        particle_mgr_start(&g_particle_mgr, &flight->moving, REELS_AUROCHS_BALL_TRAIL, 0.08f, 0, 0, 0);
         {
-            P8Vec *c0 = &obj->moving.rot;
-            vu0m_copy(c0, &obj->angles);
+            P8Vec *ballRot = &flight->moving.rot;
+            vu0m_copy(ballRot, flight->angles);
         }
-        obj->target = i;
+        flight->target = i;
         task = effect_task_alloc(reels_aurochs_ball_flight_task_with_se);
-        task->arg.work = EE_PUT(obj);
+        task->arg.work = EE_PUT(flight);
         effect_task_enqueue(task);
     }
 
-    sub->completed = 0;
-    sub->count = 3;
-    particle_mgr_free(&D_01B0DEB0, p2730);
+    burst->completed = 0;
+    burst->count = 3;
+    particle_mgr_free(&g_particle_mgr, weaponAura);
     effect_caster_weapon_hide();
     Ch_SetTransparent(effect_caster_weapon_get_handle(), 0.0f, 1);
 }

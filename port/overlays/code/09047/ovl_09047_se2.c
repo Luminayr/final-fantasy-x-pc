@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -109,13 +109,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -134,19 +131,19 @@ typedef struct EgoSe {
     int vol;
 } EgoSe;
 
+typedef struct EgoSeInit {
+    EePtr obj;
+    EePtr parent;
+    EePtr frame;
+    EePtr pos;
+    EePtr res;
+    int index;
+} EgoSeInit;
+
 typedef struct EgoSeStart {
     EePtr obj;
     int delay;
 } EgoSeStart;
-
-typedef struct EgoSeInit {
-    EePtr obj;
-    int w04;
-    EePtr frame;
-    EePtr pos;
-    EePtr res;
-    int idx;
-} EgoSeInit;
 
 void EgoNode_attach(EgoSeInit *);
 
@@ -157,13 +154,13 @@ void EgoSe_start(EgoSeStart *a)
     EE_GET(EgoSe *, a->obj)->flags |= 1;
 }
 
-void EgoSe_init(EgoSeInit *a)
+void EgoSe_init_base(EgoSeInit *a)
 {
     EE_ARGUMENT(a);
     EgoSe *obj = EE_GET(EgoSe *, a->obj);
 
     EgoNode_attach(a);
-    obj->se = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, a->res), 6, a->idx));
+    obj->se = EE_PUT(op_oef2_a_get(EE_GET(struct Oef2Hdr *, a->res), OEF2_TABLE_SOUNDS, a->index));
     obj->frame = a->frame;
     obj->pos = a->pos;
     obj->vol = 64;

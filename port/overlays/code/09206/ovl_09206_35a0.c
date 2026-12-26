@@ -2,6 +2,7 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "vu0.h"
+#include "ffx/oef2.h"
 
 typedef struct BlurTrack BlurTrack;
 
@@ -108,6 +109,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -145,7 +147,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -169,13 +172,12 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
+    struct {
         struct {
             MeshPassVector axis;
             MeshPassVector reflection;
             MeshPassVector overlay;
         } vectors;
-        float values[12];
     } rotation;
     MeshPassVector uv[20][96];
     MeshPassVector modelRotation;
@@ -214,22 +216,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -248,54 +237,54 @@ struct EffectScript {
 
 struct Oef2Hdr;
 
-extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
 static inline P8PppCfg *P8ParticleConfig(void *base, int index)
 {
-    return op_oef2_a_get(base, 8, index);
+    return op_oef2_a_get(base, OEF2_TABLE_PARTICLES, index);
 }
 
-extern u8 D_01C0D9C0[];
+extern u8 g_work_mem[];
 
-extern u8 D_01B00040[];
+extern u8 g_particle_prop_ops[];
 
-extern EffectScriptWord D_01B006A8[];
+extern EffectScriptWord g_scene_script_code[];
 
-extern EffectScriptWord D_01B00A40[];
+extern EffectScriptWord g_camera_script_code[];
 
-extern P8PppMgr D_01B0C700;
+extern P8PppMgr g_particle_mgr;
 
-extern s32 D_01B0C740;
+extern EePtr g_particle_heap_buf;
 
-extern EePtr D_01B0C744;
+extern EePtr g_ppp_packet_buf;
 
-extern EffectScript D_01B0C748;
+extern EffectScript g_scene_script;
 
-extern EffectScript D_01B0C7A8;
+extern EffectScript g_camera_script;
 
-extern EePtr D_01B0C888;
+extern EePtr g_scene_work;
 
-extern EePtr D_01B0C88C;
+extern EePtr g_shape_packet_buf;
 
-extern EePtr D_01B0C890;
+extern EePtr g_shiva_mdc;
 
-extern EePtr D_01B0C894;
+extern EePtr g_prop_mdc;
 
-extern u8 D_01B11E30[];
+extern struct Oef2Hdr g_effect_oef2_data;
 
-extern void func_01B036F0(P8Task *);
+extern void mesh_scene_script_task(P8Task *);
 
-extern void func_01B037F8(P8Task *);
+extern void shiva_summon_particle_task(P8Task *);
 
-extern void func_01B03868(void);
+extern void shiva_summon_capture_shiva_mdc(void);
 
-extern void func_01B03928(void);
+extern void mesh_scene_init_state(void);
 
-extern void func_01B03B28(void);
+extern void shiva_summon_camera_init(void);
 
 extern void effect_set_map_color_mod(s32);
 
-extern P8Task *effect_task_alloc(void *);
+extern P8Task *effect_task_alloc(P8TaskFn);
 
 extern void effect_task_enqueue(P8Task *);
 
@@ -303,34 +292,34 @@ extern void particle_mgr_init(void *, void *, void *, s32);
 
 extern void effect_script_start(EffectScript *, EffectScriptWord *);
 
-extern void animated_particle_pool_init(void *, s32);
+extern void *animated_particle_pool_init(void *, s32);
 
 s32 three_pass_mesh_scene_init(void)
 {
-    u8 *s1 = D_01C0D9C0;
+    u8 *s1 = g_work_mem;
     P8PppMgr *s0;
     P8Task *p;
 
-    D_01B0C740 = 0;
-    D_01B0C744 = EE_PUT(s1 + 0x40000);
-    D_01B0C88C = EE_PUT(s1 + 0x120000);
-    D_01B0C890 = EE_PUT(s1 + 0x160000);
-    D_01B0C894 = EE_PUT(s1 + 0x1A0000);
-    D_01B0C888 = EE_PUT((MeshSceneWork *)(s1 + 0x1D0000));
-    s0 = &D_01B0C700;
-    s0->cfg = EE_PUT(P8ParticleConfig(D_01B11E30, 0));
-    particle_mgr_init(s0, D_01B00040, s1, 0x40000);
-    func_01B03868();
-    func_01B03928();
-    func_01B03B28();
-    effect_script_start(&D_01B0C748, D_01B006A8);
-    effect_script_start(&D_01B0C7A8, D_01B00A40);
+    g_particle_heap_buf = 0;
+    g_ppp_packet_buf = EE_PUT(s1 + 0x40000);
+    g_shape_packet_buf = EE_PUT(s1 + 0x120000);
+    g_shiva_mdc = EE_PUT(s1 + 0x160000);
+    g_prop_mdc = EE_PUT(s1 + 0x1A0000);
+    g_scene_work = EE_PUT((MeshSceneWork *)(s1 + 0x1D0000));
+    s0 = &g_particle_mgr;
+    s0->cfg = EE_PUT(P8ParticleConfig(&g_effect_oef2_data, 0));
+    particle_mgr_init(s0, g_particle_prop_ops, s1, 0x40000);
+    shiva_summon_capture_shiva_mdc();
+    mesh_scene_init_state();
+    shiva_summon_camera_init();
+    effect_script_start(&g_scene_script, g_scene_script_code);
+    effect_script_start(&g_camera_script, g_camera_script_code);
     effect_set_map_color_mod(1);
-    p = effect_task_alloc(func_01B036F0);
+    p = effect_task_alloc(mesh_scene_script_task);
     p->group = 1;
     effect_task_enqueue(p);
     animated_particle_pool_init(s1 + 0x1B0000, 0x400);
-    p = effect_task_alloc(func_01B037F8);
+    p = effect_task_alloc(shiva_summon_particle_task);
     p->group = 2;
     effect_task_enqueue(p);
     return 0;

@@ -1,49 +1,44 @@
+/* Overlay 09649: Hellfire (short), puts the targets into the air at once, 125 to 135 units above their places, the
+ * farthest at most 35 from the center. */
 #include "model_particle_scene.h"
 #include "ovl_resident.h"
 #include "externs.h"
+#include "p8_api.h"
 
-extern ParticleScene9649 *D_01B0B1F8;
-extern ParticleObjectConfig D_01B008F0;
+extern ParticleScene9649 *g_scene_work;
+extern ParticleObjectConfig g_targets;
 extern void hellfire_targets_lift_task(P8Task *);
-
-extern void effect_target_get_pos(s32, float *, s32);
-extern float vec3_distance(float *, float *);
-extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
-extern float effect_target_get_yaw(s32);
-extern P8Task *effect_task_alloc(void *);
-extern void effect_task_enqueue(P8Task *);
 
 void hellfire_targets_lift_start(void) {
     float position[4];
     float angles[4];
-    ParticleScene9649 *scene = D_01B0B1F8;
+    ParticleScene9649 *scene = g_scene_work;
     ParticleTarget *target = scene->targets;
-    ParticleTarget *first = target;
-    s32 count = D_01B008F0.count;
+    s32 count = g_targets.count;
     float maxDistance = 0.0f;
     s32 i;
-    P8Task *obj;
+    P8Task *task;
 
     for (i = 0; i < count; i++) {
-        float dist, angle, speed;
+        float distance;
 
         target->motion.done = 1;
         effect_target_get_pos(i, position, 0);
         effect_target_get_ground_y(i);
         target->position[1] = position[1];
         op_random(5.0f);
+        /* 125 to 135 units above its place */
         target->position[1] = op_random(5.0f) + -130.0f + position[1];
         position[1] = scene->ground[1];
-        dist = vec3_distance(position, scene->ground);
-        if (maxDistance < dist) {
-            maxDistance = dist;
+        distance = vec3_distance(position, scene->ground);
+        if (maxDistance < distance) {
+            maxDistance = distance;
         }
-        target->startRadius = dist;
-        target->endRadius = dist;
+        target->startRadius = distance;
+        target->endRadius = distance;
         vec3_dir_to_pitch_yaw(angles, scene->ground, position);
 
-        angle = angles[1];
-        speed = 0.034906585f;
+        target->angle = angles[1];
         target->velocity[0] = 0;
         target->velocity[1] = 0;
         target->velocity[2] = 0;
@@ -53,12 +48,10 @@ void hellfire_targets_lift_start(void) {
         target->acceleration[2] = 0;
         target->acceleration[3] = 0;
         target->rotation[0] = 0;
-        target->angle = angle;
-        target->angularVelocity = speed;
+        target->angularVelocity = 0.034906585f;
 
         {
-            float yaw = effect_target_get_yaw(i);
-            target->rotation[1] = yaw;
+            target->rotation[1] = effect_target_get_yaw(i);
             target->rotation[2] = 0;
             target->rotation[3] = 0;
             target->scale[0] = 0.75f;
@@ -77,15 +70,15 @@ void hellfire_targets_lift_start(void) {
     }
 
     if (35.0f < maxDistance) {
-        target = first;
+        target = scene->targets;
         maxDistance = 35.0f / maxDistance;
-        for (i = 0; i < D_01B008F0.count; i++) {
+        for (i = 0; i < g_targets.count; i++) {
             target->endRadius *= maxDistance;
             target++;
         }
     }
 
-    obj = effect_task_alloc(hellfire_targets_lift_task);
-    effect_task_enqueue(obj);
-    scene->targetTask = obj;
+    task = effect_task_alloc(hellfire_targets_lift_task);
+    effect_task_enqueue(task);
+    scene->targetTask = task;
 }

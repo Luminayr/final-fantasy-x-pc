@@ -6,11 +6,15 @@
 
 struct Chr;
 
-struct MdcHdr;
-
-extern EePtr D_01B0B39C;
+void *effect_target_get_weapon_handle(int, int);
 
 struct Chr *effect_caster_weapon_get_handle(void);
+
+struct Chr;
+
+struct MdcHdr;
+
+extern EePtr g_weapon_mdc;
 
 void blitz_weapon_build_mdc(void);
 
@@ -20,8 +24,6 @@ extern int Ch_TextureSetClutBase(struct Chr *, int, int);
 
 extern int Ch_TextureSetImageBase(struct Chr *, int, int);
 
-extern struct Chr *effect_target_get_weapon_handle(s32, s32);
-
 struct Chr *effect_caster_weapon_get_handle(void)
 {
     return effect_target_get_weapon_handle(-1, 0);
@@ -29,11 +31,11 @@ struct Chr *effect_caster_weapon_get_handle(void)
 
 void blitz_weapon_build_mdc(void)
 {
-    struct Chr *ch = effect_caster_weapon_get_handle();
+    struct Chr *weapon = effect_caster_weapon_get_handle();
 
-    Ch_TextureSetImageBase(ch, -1, 0x3C00);
-    Ch_TextureSetClutBase(ch, -1, 0x2EE0);
-    op_mdc_all_make_delhide(EE_GET(struct MdcHdr *, D_01B0B39C), ch, 1, 0);
-    Ch_TextureSetImageBase(ch, -1, -1);
-    Ch_TextureSetClutBase(ch, -1, -1);
+    Ch_TextureSetImageBase(weapon, -1, 0x3C00);
+    Ch_TextureSetClutBase(weapon, -1, 0x2EE0);
+    op_mdc_all_make_delhide(EE_GET(struct MdcHdr *, g_weapon_mdc), weapon, 1, 0);
+    Ch_TextureSetImageBase(weapon, -1, -1);
+    Ch_TextureSetClutBase(weapon, -1, -1);
 }

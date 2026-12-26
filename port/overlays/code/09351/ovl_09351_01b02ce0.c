@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -89,11 +90,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -102,19 +99,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -237,33 +232,33 @@ typedef struct {
     int acknowledged;
 } ParticleScene9351;
 
-extern EePtr g_st_e828;
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void effect_target_get_bone_pos(int, int, void *, void *);
+
+void effect_screen_blur_start(void *, int);
+
+extern EePtr g_scene_work;
 
 extern void hellfire_bezier_beams_task(P8Task *);
 
-extern void effect_target_get_bone_pos(int, int, void *, void *);
-
-extern void g_fn_2ae0(BeamPath *, float *, float *, float);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
-
-extern void effect_screen_blur_start(BlurTrack *, int);
+extern void hellfire_bezier_beam_init(BeamPath *, float *, float *, float);
 
 void hellfire_bezier_beams_start(void)
 {
     float start[4];
-    ParticleScene9351 *scene = EE_GET(ParticleScene9351 *, g_st_e828);
+    ParticleScene9351 *scene = EE_GET(ParticleScene9351 *, g_scene_work);
     float *end;
     BlurTrack *blur;
 
     effect_target_get_bone_pos(-1, 17, 0, start);
     end = scene->groundCopy;
-    g_fn_2ae0(&scene->beams[0], start, end, 90.0f);
+    hellfire_bezier_beam_init(&scene->beams[0], start, end, 90.0f);
 
     effect_target_get_bone_pos(-1, 55, 0, start);
-    g_fn_2ae0(&scene->beams[1], start, end, -90.0f);
+    hellfire_bezier_beam_init(&scene->beams[1], start, end, -90.0f);
 
     effect_task_enqueue(effect_task_alloc(hellfire_bezier_beams_task));
 

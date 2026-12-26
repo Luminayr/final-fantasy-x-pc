@@ -2,6 +2,9 @@
 #include "ffx/dma_channel.h"
 #include "vu0.h"
 #include "ffx/yi_image.h"
+#include "ffx/gs_regs.h"
+#include "ffx/gs_prim.h"
+#include "ffx/gs_values.h"
 
 static inline Vu0Vec ovl_xform(int row, Vu0Vec v)
 {
@@ -75,15 +78,14 @@ static inline Vu0Vec ovl_normal_st(Vu0Vec v, Vu0Vec scale)
 static inline void ovl_put_xyzf(int corner, void *p)
 { vu0m_store(p, vu0m_ftoiv(vu0_regs.vf[corner], 4, 4)); }
 
+static inline void ovl_triangle_normal(float *normal, const float *a, const float *b, const float *c)
+{
+    (ovl_load_corners((const void *)(a), (const void *)(b), (const void *)(c)), ovl_face_normal(normal));
+}
+
 typedef float ShardVec[4] __attribute__((aligned(16)));
 
 typedef ShardVec ShardMatrix[4];
-
-typedef union {
-    u_long128 q;
-    u64 d[2];
-    u32 w[4];
-} ShardQword;
 
 typedef struct {
     u8 colors[12];
@@ -94,9 +96,7 @@ typedef struct {
     u16 pad26;
 } ShardTriangle;
 
-extern void *Sg_PacketGetPtr(void);
-
-extern void effect_copy_screen_camera_mtx(ShardMatrix, ShardMatrix);
+extern void effect_copy_screen_camera_mtx(void *, void *);
 
 extern void effect_get_fog_params(ShardVec, s32 *);
 
@@ -106,6 +106,11 @@ static inline void multiply_matrix(float out[][4], float left[][4], float right[
 {
     vu0m_mul_matrix(out, left, right);
 }
+
+typedef struct {
+    ShardVec projected[0x8000];
+    float depth[1];
+} ShardArena;
 
 static inline void copy_qword(void *dst, void *src)
 {
@@ -118,65 +123,66 @@ void diamond_dust_draw_shard_3pass(OmdH *mesh, OmdH *overlayMesh, ShardMatrix mo
     ShardMatrix screen, camera, transform;
     ShardVec bias, scale, shift, fogParameters;
     s32 fogColor[4];
-    ShardQword colors[3];
+    Qword colors[3];
     ShardVec normal;
-    DmaChannel *ch;
+    DmaChannel *channel;
     s16 (*normals)[3];
-    ShardQword *p; ShardQword *q; ShardQword *r; ShardQword *pkt;
+    Qword *p; Qword *q; Qword *r; Qword *packet;
     OmdPrimH *group; OmdPrimH *otherGroup;
     ShardTriangle *tri; ShardTriangle *overlay;
     ShardVec *projected;
     float *depth;
     void *vertices;
     u64 tex;
-    int k, left, next, used, info;
+    int k, facesLeft, next, used, side;
     int i = 0;
 
-    func_002DA610(0, 0);
-    colors[0].w[0] = 128;
-    colors[0].w[1] = 128;
-    colors[0].w[2] = 128;
-    colors[0].w[3] = (int)(firstAlpha << 7) / (int)colors[0].w[2];
-    colors[1].w[0] = tint + 64;
-    colors[1].w[1] = 64;
-    colors[1].w[2] = 128;
-    colors[1].w[3] = (int)(secondAlpha << 7) / (int)colors[1].w[2];
-    colors[2].w[0] = 128;
-    colors[2].w[1] = 128;
-    colors[2].w[2] = 128;
-    colors[2].w[3] = (int)(thirdAlpha << 7) / (int)colors[2].w[2];
+    sceGsSyncPath(0, 0);
+    colors[0].ui32[0] = 128;
+    colors[0].ui32[1] = 128;
+    colors[0].ui32[2] = 128;
+    colors[0].ui32[3] = (int)(firstAlpha << 7) / (int)colors[0].ui32[2];
+    colors[1].ui32[0] = tint + 64;
+    colors[1].ui32[1] = 64;
+    colors[1].ui32[2] = 128;
+    colors[1].ui32[3] = (int)(secondAlpha << 7) / (int)colors[1].ui32[2];
+    colors[2].ui32[0] = 128;
+    colors[2].ui32[1] = 128;
+    colors[2].ui32[2] = 128;
+    colors[2].ui32[3] = (int)(thirdAlpha << 7) / (int)colors[2].ui32[2];
 
     for (; i < 2; i = next) {
         next = i + 1;
-        p = (i & 1) == 0 ? (ShardQword *)ffxFixedAddress(0x70000000) : (ShardQword *)ffxFixedAddress(0x70002000);
-        p->q = 0;
-        p->w[0] = 0x70000154;
+        p = ((i & 1) == 0 ? (Qword *)ffxFixedAddress(0x70000000) + (0) : (Qword *)ffxFixedAddress(0x70002000) + (0));
+        p->ul128 = 0;
+        p->ui32[0] = (0x70000000ULL | (10 * 34));
         p++;
-        for (k = 9; k >= 0; k--) {
+        for (k = 10 - 1; k >= 0; k--) {
             q = p + 12;
             r = p + 23;
-            p->q = 0;
-            p->d[0] = 0xB02DC00000008003ULL;
-            p->d[1] = 0x04124124126EULL;
+            p->ul128 = 0;
+            p->ul64[0] = ((u64)(3) | ((u64)(1) << 15) | ((u64)(1) << 46) | ((u64)(((u64)(3) | ((u64)(1) << 3) | ((u64)(1) << 4) | ((u64)(0) << 5) | ((u64)(1) << 6) | ((u64)(0) << 7) | ((u64)(0) << 8) | ((u64)(0) << 9) | ((u64)(0) << 10))) << 47) | ((u64)(0) << 58) | ((u64)(11) << 60));
+            p->ul64[1] = ((14ULL) | ((6ULL) << 4)) |
+                (((((2ULL) | ((1ULL) << 4)) | ((4ULL) << 8)) | ((((2ULL) | ((1ULL) << 4)) | ((4ULL) << 8)) << 12) | ((((2ULL) | ((1ULL) << 4)) | ((4ULL) << 8)) << 24)) << 8);
             p++;
-            p->d[0] = 0x0000008000000044ULL;
-            p->d[1] = 0x42;
+            p->ul64[0] = ((u64)(0) | ((u64)(1) << 2) | ((u64)(0) << 4) | ((u64)(1) << 6) | ((u64)(128) << 32));
+            p->ul64[1] = 0x42;
             p++;
             copy_qword(&p[2], &colors[0]);
             copy_qword(&p[5], &colors[0]);
             copy_qword(&p[8], &colors[0]);
-            q->d[0] = 0x0000008000000048ULL;
-            q->d[1] = 0x42;
+            q->ul64[0] = ((u64)(0) | ((u64)(2) << 2) | ((u64)(0) << 4) | ((u64)(1) << 6) | ((u64)(128) << 32));
+            q->ul64[1] = 0x42;
             q++;
-            q->d[0] = secondTexture;
+            q->ul64[0] = secondTexture;
             q++;
             copy_qword(&q[1], &colors[1]);
             copy_qword(&q[4], &colors[1]);
             copy_qword(&q[7], &colors[1]);
-            r->d[0] = 0x0000008000000048ULL;
-            r->d[1] = 0x42;
+            r->ul64[0] = ((u64)(0) | ((u64)(2) << 2) | ((u64)(0) << 4) | ((u64)(1) << 6) | ((u64)(128) << 32));
+            r->ul64[1] = 0x42;
             r++;
-            r->d[0] = thirdTexture;
+            r->ul64[0] = thirdTexture;
             r++;
             copy_qword(&r[1], &colors[2]);
             copy_qword(&r[4], &colors[2]);
@@ -185,9 +191,10 @@ void diamond_dust_draw_shard_3pass(OmdH *mesh, OmdH *overlayMesh, ShardMatrix mo
         }
     }
 
-    info = 0;
-    ch = sceDmaGetChan(2);
+    side = 0;
+    channel = sceDmaGetChan(2);
     used = 0;
+
     effect_copy_screen_camera_mtx(screen, camera);
     effect_get_fog_params(fogParameters, fogColor);
     bias[0] = 1.0f;
@@ -208,8 +215,9 @@ void diamond_dust_draw_shard_3pass(OmdH *mesh, OmdH *overlayMesh, ShardMatrix mo
     ((void)(vu0_regs.vf[20] = vu0m_vec(4096.0f, 4096.0f, 0.0f, 0.0f)));
     (((vu0_regs.vf[5] = vu0m_load((const u8 *)(normalMatrix) + (0))), (vu0_regs.vf[6] = vu0m_load((const u8 *)(normalMatrix) + (16))), (vu0_regs.vf[7] = vu0m_load((const u8 *)(normalMatrix) + (32)))), (vu0_regs.vf[8] = vu0m_load((const u8 *)(normalMatrix) + (48))));
 
-    pkt = (ShardQword *)ffxFixedAddress(0x70000000);
-    p = (ShardQword *)ffxFixedAddress(0x70000010);
+    packet = ((0) == 0 ? (Qword *)ffxFixedAddress(0x70000000) + (0) : (Qword *)ffxFixedAddress(0x70002000) + (0));
+    p = ((0) == 0 ? (Qword *)ffxFixedAddress(0x70000000) + (0) : (Qword *)ffxFixedAddress(0x70002000) + (0)) + 1;
+
     group = (OmdPrimH *)((u8 *)mesh + mesh->pa);
     vertices = (u8 *)mesh + mesh->va;
     normals = (s16 (*)[3])((u8 *)mesh + mesh->na);
@@ -218,18 +226,18 @@ void diamond_dust_draw_shard_3pass(OmdH *mesh, OmdH *overlayMesh, ShardMatrix mo
     multiply_matrix(transform, screen, transform);
     vu0m_load4(&vu0_regs.vf[1], transform);
     projected = Sg_PacketGetPtr();
-    depth = (float *)((u8 *)Sg_PacketGetPtr() + 0x80000);
+    depth = ((ShardArena *)Sg_PacketGetPtr())->depth;
     vu0_project_points_s16(vertices, projected, depth, mesh->vc);
-    for (left = mesh->pc; left > 0; left -= group->pc, group = (OmdPrimH *)tri) {
+    for (facesLeft = mesh->pc; facesLeft > 0; facesLeft -= group->pc, group = (OmdPrimH *)tri) {
         tex = ((u64)group->tex0.words[1] << 32) | group->tex0.words[0];
         tri = (ShardTriangle *)(group + 1);
         overlay = (ShardTriangle *)(otherGroup + 1);
-        if (group->ptype == 3) {
+        if (group->ptype == OMD_GT3L) {
             for (i = 0; i < group->pc; i++, tri++, overlay++) {
                 u32 clipped;
 
-                (ovl_load_corners(EE_GET(const void *, (tri->vertex[0] * 16 + (u32)EE_PUT(projected))), EE_GET(const void *, (tri->vertex[1] * 16 + (u32)EE_PUT(projected))), EE_GET(const void *, (tri->vertex[2] * 16 + (u32)EE_PUT(projected)))), ovl_face_normal(normal));
-
+                ovl_triangle_normal(normal, projected[tri->vertex[0]], projected[tri->vertex[1]],
+                                    projected[tri->vertex[2]]);
                 if (normal[2] < 0.0f) {
                     continue;
                 }
@@ -238,7 +246,7 @@ void diamond_dust_draw_shard_3pass(OmdH *mesh, OmdH *overlayMesh, ShardMatrix mo
                     continue;
                 }
                 p += 2;
-                p->d[0] = tex;
+                p->ul64[0] = tex;
                 p++;
                 vu0m_store(p, ovl_stq(22, ovl_load_uv(tri->uv[0]))); vu0m_store((u8 *)(p) + 176, ovl_stq(22, vu0m_addv(ovl_load_uv(overlay->uv[0]), vu0_regs.vf[19], 2))); (vu0_regs.vf[18] = ovl_load_s16(normals[tri->normal[0]], 4096, 12), vu0m_store((u8 *)(p) + 352, ovl_stq(22, ovl_normal_st(vu0_regs.vf[18], vu0_regs.vf[12])))); p += 2; ((ovl_put_xyzf(22, p), ovl_put_xyzf(22, (u8 *)(p) + (176))), ovl_put_xyzf(22, (u8 *)(p) + 352));
                 p++;
@@ -247,32 +255,32 @@ void diamond_dust_draw_shard_3pass(OmdH *mesh, OmdH *overlayMesh, ShardMatrix mo
                 vu0m_store(p, ovl_stq(24, ovl_load_uv(tri->uv[2]))); vu0m_store((u8 *)(p) + 176, ovl_stq(24, vu0m_addv(ovl_load_uv(overlay->uv[2]), vu0_regs.vf[19], 2))); (vu0_regs.vf[18] = ovl_load_s16(normals[tri->normal[2]], 4096, 12), vu0m_store((u8 *)(p) + 352, ovl_stq(24, ovl_normal_st(vu0_regs.vf[18], vu0_regs.vf[12])))); p += 2; ((ovl_put_xyzf(24, p), ovl_put_xyzf(24, (u8 *)(p) + (176))), ovl_put_xyzf(24, (u8 *)(p) + 352));
                 p += 23;
                 if (++used >= 10) {
-                    func_002DA610(0, 0);
-                    sceDmaSend(ch, ((const void *)(pkt)));
+                    sceGsSyncPath(0, 0);
+                    sceDmaSend(channel, ((const void *)(packet)));
                     used = 0;
-                    info ^= 1;
-                    p = info == 0 ? (ShardQword *)ffxFixedAddress(0x70000000) : (ShardQword *)ffxFixedAddress(0x70002000);
-                    pkt = p;
-                    p->q = 0;
-                    p->w[0] = 0x70000154;
+                    side ^= 1;
+                    p = ((side) == 0 ? (Qword *)ffxFixedAddress(0x70000000) + (0) : (Qword *)ffxFixedAddress(0x70002000) + (0));
+                    packet = p;
+                    p->ul128 = 0;
+                    p->ui32[0] = (0x70000000ULL | (10 * 34));
                     p++;
                 }
             }
         }
         if (used != 0) {
-            pkt->q = 0;
-            pkt->w[0] = (used * 34) | 0x70000000;
+            packet->ul128 = 0;
+            packet->ui32[0] = (0x70000000ULL | (used * 34));
             used = 0;
-            func_002DA610(0, 0);
-            sceDmaSend(ch, ((const void *)(pkt)));
-            info ^= 1;
-            p = info == 0 ? (ShardQword *)ffxFixedAddress(0x70000000) : (ShardQword *)ffxFixedAddress(0x70002000);
-            pkt = p;
-            p->q = 0;
-            p->w[0] = 0x70000154;
+            sceGsSyncPath(0, 0);
+            sceDmaSend(channel, ((const void *)(packet)));
+            side ^= 1;
+            p = ((side) == 0 ? (Qword *)ffxFixedAddress(0x70000000) + (0) : (Qword *)ffxFixedAddress(0x70002000) + (0));
+            packet = p;
+            p->ul128 = 0;
+            p->ui32[0] = (0x70000000ULL | (10 * 34));
             p++;
         }
         otherGroup = (OmdPrimH *)overlay;
     }
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
 }

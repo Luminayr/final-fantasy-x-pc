@@ -3,13 +3,13 @@
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
 
-void func_01B03E08(void *);
+void ego_obj_detach_base(void *);
 
-void func_01B03DC0(void *msg)
+void ego_obj_detach(void *msg)
 {
     EE_ARGUMENT(msg);
     int ret;
 
-    func_01B03E08(msg);
+    ego_obj_detach_base(msg);
     ret = 0;
 }

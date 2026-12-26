@@ -1,5 +1,8 @@
 /* tu_301 0x278c40-0x279f40: medium; unk_278C40 (config/tu_map.tsv) */
-/* Module guess: event-script VM / field-event runtime (no __FILE__ string found for this range). */
+/* Particle callbacks for objects that repeat a part of their life. They draw a model with a scrolling texture, one of
+ * them optionally with texture animation and centered on the camera, and add keyed steps and speeds to position,
+ * angle and scale. When the object jumps back to its loop start, their loop handlers clear the speeds or take the
+ * first step back. The last callback creates child objects at the vertices of a vertex group. */
 #include "common.h"
 #include "ffx/model_draw.h"
 #include "vu0.h"
@@ -92,8 +95,8 @@ void pppDrawMdlLoopDraw(ScriptWork *base, const ParticleScrollKey *k, T6_PrEnt *
     draw.localMatrix = EE_PUT(base->m10);
     draw.uv.offset.v = (s32)(w->uv.v * 65536.0f);
     draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
-    draw.geometry.tables.points = base->pts;
-    draw.geometry.tables.normals = base->normals;
+    draw.geometry.points = base->pts;
+    draw.geometry.normals = base->normals;
     draw.x0A = 0;
     draw.textureOffsets.packed = 0;
     draw.specular = 0;
@@ -313,7 +316,7 @@ typedef struct TextureMotionWork {
 void pppDrawMdlCameraLoopInit(const TextureMotionKey *s, TextureMotionWork *d)
 {
     OmdH *shape;
-    W3ImgPair *h;
+    RcbgTrxTex *h;
 
     shape = DISC_PTR(OmdH, EE_GET(struct T6_LtRes *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->res)[s->motion.resIdx].shape);
     d->uv.u = s->motion.delta.u;
@@ -380,7 +383,7 @@ void pppDrawMdlCameraLoopDraw(ScriptWork *base, const TextureMotionKey *k, T6_Pr
         if (k->animate != 0) {
             w->animation.elapsed++;
             if (w->animation.elapsed >= k->frameDelay) {
-                W3ImgPair *anim = Yn_FpTrxTexGet(k->animId);
+                RcbgTrxTex *anim = Yn_FpTrxTexGet(k->animId);
                 if (anim != 0) {
                     w->animation.elapsed = 0;
                     PARTICLE_ADVANCE_TEXTURE(anim, w->animation);
@@ -441,8 +444,8 @@ void pppDrawMdlCameraLoopDraw(ScriptWork *base, const TextureMotionKey *k, T6_Pr
     draw.uv.offset.u = (s32)(w->uv.u * 65536.0f);
     draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
     draw.uv.offset.v = (s32)(w->uv.v * 65536.0f);
-    draw.geometry.tables.points = base->pts;
-    draw.geometry.tables.normals = base->normals;
+    draw.geometry.points = base->pts;
+    draw.geometry.normals = base->normals;
     draw.x0A = 0;
     draw.textureOffsets.packed = 0;
     draw.specular = 0;

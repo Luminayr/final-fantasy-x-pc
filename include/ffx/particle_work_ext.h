@@ -1,93 +1,63 @@
 #ifndef FFX_V6_H
 #define FFX_V6_H
 
+/* Fog of the effects, start points of particles, globals of op, and functions of particle, op, yi, abm and chr. */
+
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/script_slot.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 
-/* DEBT(NAME): script work area at slot[0] reset by pppKeThCon/pppKeThCon2 */
-typedef struct V6Sub {
-    u8 pad0[0xC];
-    int wC;
-    u8 pad10[0x14];
-    int w24;
-    u8 pad28[4];
-    int w2C;
-} V6Sub;
-
-typedef struct V6Wk {
-    Pair p;
-    u8 pad8[8];
-    V6Sub s;
-    u8 pad40[0x2C];
-    int w6C;
-    long long d70;
-    long long d78;
-    long long d80;
-    long long d88;
-} V6Wk;
-
-/* ---- particle update (pppDrawShapeFieldStep, pppShapeFieldRevStep). DEBT(NAME): names guessed from the use ---- */
 void sceVu0AddVector(Vec4 *dst, const Vec4 *lhs, const Vec4 *rhs);
 
 void pppDeletePObject(ScriptWork *o);
 
-typedef struct EvW4 {
-    int w0;
-    int w4;
-} EvW4;
+/* pppCallSlotCallback passes the argument to the callback of the object's class. */
+typedef struct ParticleCallbackKey {
+    s32 frameTime;
+    int argument;
+} ParticleCallbackKey;
 
 extern char g_OpusForcedDrawShutDownMsg[]; /* "\n(op)\tshut down\tet forced draw !!!\n\n" */
 
 extern char g_SaDecodeAssertZeroStr[]; /* "0" */
 extern char g_SaDecodeSrcFileName[]; /* "decode.c" */
 
-/* DEBT(NAME): 16-byte segment records stored below a block (opd_heap_seg_size_sum): index k lives at p - k * 16,
- * the count of records is the u16 just below p */
-typedef struct V6Seg {
-    int start;
-    int end;
-    u16 h8;
-    u16 next;
-    u8 padC[4];
-} V6Seg;
-
 void SndStandbyBattleStream(sptr a, sptr b);
-/* DEBT(CAST): callers in c_293C08 treat SndStandbyBattleStream as returning int (v0 stays reserved after the call) */
+/* DEBT(CAST): the callers in op_2931B0.c treat SndStandbyBattleStream as returning int (v0 stays reserved
+ * after the call) */
 #define V6_D76F0(a, b) (EE_PROTO(int (*)(sptr, sptr), SndStandbyBattleStream)(a, b))
 
 extern char g_OpEtEffOffSignalFmt[]; /* "(op)\tet_eff_off_signal:id(%x)\n" */
 extern char g_OpEtEffSendCommonSignalFmt[]; /* "(op)\tet_eff_send_common_signal:id(0x%x),signal(0x%x)\n" */
 extern char g_OpEtEffSendCommonAndSignalFmt[]; /* "(op)\tet_eff_send_common_andsignal:id(0x%x),signal(0x%x)\n" */
 
-/* DEBT(NAME): fog/depth-like parameter block: colour bytes, near/far/limit from yiGetFogParam, derived
- * scale terms at 0x10..0x1C (op_fog_param_set) and three float vectors reset by op_fog_param_init */
-typedef struct V6Env {
-    u8 col[3];
-    u8 pad3;
-    float f4;
-    float f8;
-    float fC;
-    float f10;
-    float f14;
-    float f18;
-    float f1C;
-    float v20[4];
-    float v30[4];
-    float v40[4];
-} V6Env;
-extern V6Env g_OpFogParam;
+/* Fog of the effect models. A curve gives a value for the depth, limited to min..max. The flags of a draw request select
+ * a real curve or its constant (opMdTransform). op_fog_param_set makes the fog curve as yiRender_setfogparam does. */
+typedef struct OpFogCurve {
+    float slope, min, offset, max;
+} OpFogCurve;
 
-void yiGetFogParam(float *x, float *y, float *z); /* as in t2.h */
-void yiGetFogColor(int *v); /* as in t2.h */
+typedef struct OpFogParam {
+    u8 color[3];
+    u8 pad3;
+    float nearDepth, farDepth, amount; /* yiGetFogParam */
+    OpFogCurve fog;
+    OpFogCurve colorScale;
+    OpFogCurve constantFog;
+    OpFogCurve constantScale;
+} OpFogParam;
+extern OpFogParam g_OpFogParam;
+
+void yiGetFogParam(float *x, float *y, float *z);
+void yiGetFogColor(int *v);
 
 void abmap_state_lerp_radius(void);
 void AbmapState_MovingToTarget(void);
 
 struct Chr;
-int Ch_CheckHandle(struct Chr *chr); /* as in r1.h */
+int Ch_CheckHandle(struct Chr *chr);
 
 struct U4WrapKey;
 void pppDrawFilterScrollStep(ScriptWork *base, struct U4WrapKey *k, T6_PrEnt *ctx);
@@ -95,20 +65,40 @@ void pppDrawFilterPacket(void *base, struct U4WrapKey *k, T6_PrEnt *ctx);
 
 extern char g_OpEtBattleEffectFreeMsg[]; /* "(op)\top_et_battle_effect_free( battle end )\n" */
 void opus_change_chrhd_battle_to_ffx(void);
-void op_et_battle_init(struct Oef2Hdr *h);
+void op_et_battle_init(struct Oef2Hdr *effect);
 
-extern T6_PrOps D_0036F210[];
+extern PppPropOps g_pppPropOps[];
 
-/* DEBT(NAME): words saved/restored around opu_main_host by opu_run_battle_host */
+/* Shared packet buffer: opu_run_battle_host lends the cursor to a pool without a buffer of its own. */
 extern u8 *g_OpEffectPacketBufPtr;
 extern EE_PTR(u8) g_OpEffectPacketCursor;
 extern u8 *g_OpEffectPacketEnd;
-void opu_main_host(int a, int b);
+
+/* The execution lists of a pool, by the functions that run them */
+enum {
+    OPUS_LIST_BEFORE = 0, /* op_effect_run_before */
+    OPUS_LIST_AFTER = 1,  /* op_effect_run_after */
+    OPUS_LIST_BATTLE = 2  /* opu_run_battle_host */
+};
+void opu_main_host(u16 poolIndex, u8 list);
+
+/* The kind of an effect, in the top four bits of its key (OpEffectStatus.key). With 0 there the battle is told when the effect ends.
+ * The names are from the messages of opu_et_end. */
+#define EFFECT_KEY_TYPE 0xF0000000
+#define EFFECT_KEY_WEAPON 0x30000000
+#define EFFECT_KEY_BIND 0x40000000
+#define EFFECT_KEY_BIND2 0x50000000
+
+/* Effect files that g_OpusHandlePool holds: resources and weapon */
+enum { OP_MONSTER_FILES = 8, OP_WEAPON_FILES = 4 };
+
+/* Size of g_OpuEtHeapBuf, the heap of pool 0 */
+enum { OPUS_HEAP_SIZE = 0x60000 };
 
 int Ch_IdGetEffectTable(Chr *c);
 extern char g_OpuBind2NoGroundIdFmt[]; /* "(op)\topu_bind2\t\tno ground id(%d)\n" */
-void func_002EA328(int a) __attribute__((noreturn)); /* exit(), as in t6.h */
-void DebugPrintf(char *fmt, ...); /* debug print, as in t6.h */
+void func_002EA328(int a) __attribute__((noreturn)); /* exit() */
+void DebugPrintf(char *fmt, ...); /* debug print */
 
 typedef struct EvPointSpawn {
     s32 frameTime;
@@ -130,9 +120,9 @@ extern Slot80 g_OpPartSlots[OP_PARTICLE_SLOTS];
 extern u8 g_OpPartHeapBuf[];
 
 
-int opus_get_weapon_index_by_chrid(int v); /* as in s6.h */
+int opus_get_weapon_index_by_chrid(int v);
 
-int yiDObjToOMD(sptr a, int b); /* defined in c_172DA0.c */
+int yiDObjToOMD(sptr a, int b); /* defined in yi_171EF0.c */
 void op_unit_m_scale(void *m, float a);
 void *opus_local_get(ScriptThread *th, ScriptSub *sub);
 u16 *ope_md(ScriptThread *thread, u16 *op);
@@ -155,9 +145,9 @@ void pppDrawShapeFieldRevRender(ScriptWork *o, PtEmitter *k, T6_PrEnt *ctx, stru
 void pppShapeFieldRevStep(PtEmitter *e, PtOwner *o);
 void pppDrawShapeFieldStep(PtEmitter *e, PtOwner *o);
 
-/* Resource color/visibility helpers used by op_et_astatus_effect_off. */
-void opus_chara_rgba_set(Chr *, int, s32);
-void opus_chara_status_rgb_set(Chr *, s32);
+/* The color of a character and the color of its status, in battle also for its two weapons. */
+void opus_chara_rgba_set(Chr *chr, int rgba, s32 inBattle);
+void opus_chara_status_rgb_set(Chr *chr, s32 inBattle);
 extern s8 g_OpEtAstatusChangeOffFmt;
 
 #endif

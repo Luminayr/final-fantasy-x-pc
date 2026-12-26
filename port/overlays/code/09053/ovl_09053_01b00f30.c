@@ -74,21 +74,21 @@ typedef struct {
     int unkA30, unkA34, timer;
 } Beam;
 
-extern EePtr D_01B05B58;
+extern EePtr g_beam;
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0UnitMatrix(void *);
 
 extern void sceVu0RotMatrixZ(void *, void *, float);
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
 
-extern ShapeDrawWork D_01B007A0;
+extern ShapeDrawWork g_shape_draw_work;
 
-extern u8 D_01B05B60[];
+extern u8 g_beam_sound_seq[];
 
 extern void sceVu0InterVectorXYZ(void *, const void *, const void *, float);
 
@@ -120,7 +120,7 @@ void lancet_beam_draw_task(void *task)
     EE_ARGUMENT(task);
     Matrix object, view, projection, rotation, scale, basis;
     float center[4], position[4], offset[4], direction[4];
-    Beam *beam = EE_GET(Beam *, D_01B05B58);
+    Beam *beam = EE_GET(Beam *, g_beam);
     BeamSegment *seg;
     float t, next;
     int i;
@@ -146,52 +146,46 @@ void lancet_beam_draw_task(void *task)
     scale[0][0] = scale[1][1] = scale[2][2] = 0.05f;
 
     if (beam->timer) {
-        BeamSegment *cursor;
-        float *z_axis = object[2];
         float step = 0.15707964f;
-        float *rotation_base = rotation[0];
 
-        i = 3;
-        cursor = seg;
-        for (; i >= 0; seg++, i--, cursor++) {
-            BeamSegment *active = cursor;
+        for (i = 0; i < 4; seg++, i++) {
             ShapeFrame *frame;
-
+            ShapeDrawParams *draw = &g_shape_draw_work.draw;
+            float angle;
             float *point;
-            float angle = active->angle + step;
-            D_01B007A0.draw.matrix = EE_PUT(object);
-            D_01B007A0.draw.secondMatrix = 0;
+
+            draw->matrix = EE_PUT(object);
+            draw->secondMatrix = 0;
+            angle = seg->angle + step;
             if (angle > 3.1415927f)
                 angle -= 6.2831855f;
             else if (angle < -3.1415927f)
                 angle += 6.2831855f;
-            active->angle = angle;
-            sceVu0UnitMatrix(rotation_base);
-            sceVu0RotMatrixZ(rotation_base, rotation_base, active->angle);
-            sceVu0MulMatrix(rotation_base, basis, rotation_base);
-            sceVu0ApplyMatrix(position, rotation_base, offset);
+            seg->angle = angle;
+            sceVu0UnitMatrix(rotation);
+            sceVu0RotMatrixZ(rotation, rotation, seg->angle);
+            sceVu0MulMatrix(rotation, basis, rotation);
+            sceVu0ApplyMatrix(position, rotation, offset);
             addPosition(position, position, center);
             sceVu0ApplyMatrix(position, beam, position);
             addPosition(position, beam->origin, position);
-            point = active->position;
-
+            point = seg->position;
             (vu0_regs.gpr[7] = vu0m_load(position));
             vu0m_store(point, vu0_regs.gpr[7]);
-            D_01B007A0.draw.color.word = active->color.packed;
+            draw->color = seg->color.packed;
             sceVu0UnitMatrix(object);
-            sceVu0ScaleVectorXYZ(object[0], object[0], active->scale);
-            sceVu0ScaleVectorXYZ(object[1], object[1], active->scale);
-            sceVu0ScaleVectorXYZ(z_axis, z_axis, active->scale);
-            sceVu0ApplyMatrix(object[3], projection, active->position);
+            sceVu0ScaleVectorXYZ(object[0], object[0], seg->scale);
+            sceVu0ScaleVectorXYZ(object[1], object[1], seg->scale);
+            sceVu0ScaleVectorXYZ(object[2], object[2], seg->scale);
+            sceVu0ApplyMatrix(object[3], projection, seg->position);
             sceVu0MulMatrix(object, view, object);
 
             frame = ShapePlayerTick(&seg->player);
-            D_01B007A0.draw.packet = EE_PUT(op_shape_draw((u8 *)EE_GET(ShapeAnimation *, seg->player.data) + frame->offset, &D_01B007A0.draw));
-            animated_trail_draw(&seg->trail, (EffectVec *)scale, (EffectVec *)point);
+            draw->packet = EE_PUT(op_shape_draw((u8 *)EE_GET(ShapeAnimation *, seg->player.data) + frame->offset, draw));
+            animated_trail_draw(&seg->trail, (EffectVec *)scale, (EffectVec *)seg->position);
         }
-
-        effect_vec_copy(D_01B05B60, position);
-        effect_sound_seq_update(D_01B05B60);
+        effect_vec_copy(g_beam_sound_seq, position);
+        effect_sound_seq_update(g_beam_sound_seq);
     } else if (seg->trail.steps > 0) {
         for (i = 0; i < 4; i++, seg++) {
             seg->trail.steps /= 2;

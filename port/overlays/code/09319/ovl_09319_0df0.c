@@ -20,6 +20,33 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef union P8Vec {
+    u_long128 q;
+    float f[4];
+    struct {
+        float x, y, z, w;
+    } v;
+} P8Vec;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -27,43 +54,73 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-extern unsigned char D_01B056F8[];
-
-extern EePtr D_01B05C04;
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
 
 typedef struct {
-    u8 pad00[0x110];
-    s32 w110;
-} State9319_09319_0df0;
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
 
-extern void effect_task_terminate_after_delay(P8Task *);
+typedef struct {
+    float offset[4];
+    P8SoundSequence sound;
+    u8 pad44[0x0C];
+    int mode;
+    int target;
+    u16 flags;
+} P8SoundFollower;
 
-extern P8Motion D_01B056C8;
+typedef struct {
+    P8Vec cloneRot;
+    P8Vec clonePos;
+    u8 pad20[0x40];
+    u8 targetSoundSeq[0x40];
+    P8SoundFollower soundFollower;
+    u8 padFC[0x08];
+    float cloneScale;
+    s32 phase;
+    s32 timer;
+    s32 finished;
+} VoodooWork;
 
-extern EePtr D_01B056EC;
+void effect_task_terminate_after_delay(P8Task *);
 
-extern int effect_motion_seq_update(P8Motion *);
+int particle_mgr_update(void *, void *);
 
-extern int particle_mgr_update(void *, void *);
+int effect_motion_seq_update(void *);
+
+extern unsigned char g_particle_mgr[];
+
+extern EePtr g_ppp_packet_buf;
+
+extern P8Motion g_caster_motion_seq;
+
+extern EePtr g_scene_work;
 
 void voodoo_main_task(P8Task *a0)
 {
     EE_ARGUMENT(a0);
-    int r1 = effect_motion_seq_update(&D_01B056C8);
-    int r2 = particle_mgr_update(D_01B056F8, EE_GET(unsigned char *, D_01B05C04));
+    int r1 = effect_motion_seq_update(&g_caster_motion_seq);
+    int r2 = particle_mgr_update(g_particle_mgr, EE_GET(unsigned char *, g_ppp_packet_buf));
 
-    if (r2 == 1 && r1 == 1 && EE_GET(State9319_09319_0df0 *, D_01B056EC)->w110 == 1) {
+    if (r2 == 1 && r1 == 1 && EE_GET(VoodooWork *, g_scene_work)->finished == 1) {
         a0->arg.value = 3;
         EE_GET(P8Task *, a0->top)->fn = EE_PUT(effect_task_terminate_after_delay);
     }

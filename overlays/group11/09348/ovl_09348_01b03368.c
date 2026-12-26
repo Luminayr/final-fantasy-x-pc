@@ -1,19 +1,15 @@
 #include "particle_part_scene.h"
+#include "screen_projection.h"
 
 #include "vector_ops.h"
-extern u8 D_01B0AA48;
-extern PartScene9348 *D_01B0AB88;
+#include "p8_api.h"
+extern u8 g_particle_mgr_cfg2;
+extern PartScene9348 *g_scene_work;
 
 extern void Ch_Vu1SetClipmode(void *, int);
-extern void *effect_target_get_weapon_handle(int, int);
-extern P8PObj *particle_mgr_start(void *, P8PObj *, int, int, int, P8PObjFn, float);
-extern void effect_screen_blur_start(BlurTrack *, int);
-extern void effect_screen_shake_start(ParticleShake *, int);
-extern void effect_screen_fade_gray_start(void *, float, float, int, int);
-extern void effect_zoom_blur_start(void *, int);
 
 void ifrit_summon_drop_prepare(void) {
-    PartScene9348 *s = D_01B0AB88;
+    PartScene9348 *s = g_scene_work;
     float y;
     s->vec14E0[0] = s->vec1540[0];
     y = s->vec1570[1] - 120.0f;
@@ -23,7 +19,7 @@ void ifrit_summon_drop_prepare(void) {
 }
 
 void ifrit_summon_drop_step(void) {
-    PartScene9348 *s = D_01B0AB88;
+    PartScene9348 *s = g_scene_work;
     float y = s->vec1540[1] + 1.5f;
     s->vec1540[1] = y;
     s->vec1560[1] += 1.5f;
@@ -31,14 +27,14 @@ void ifrit_summon_drop_step(void) {
 }
 
 void ifrit_summon_landing_impact_start(void) {
-    PartScene9348 *s = D_01B0AB88;
+    PartScene9348 *s = g_scene_work;
     P8PObj *obj = &s->parts.objects[7];
     BlurTrack *blur;
     ParticleShake *wave;
-    u8 *p;
+    ScreenProjection *zoom;
     float y;
 
-    particle_mgr_start(&D_01B0AA48, obj, 2, 21, 0, 0, 0.3f);
+    particle_mgr_start(&g_particle_mgr_cfg2, obj, 2, 0.3f, 21, 0, 0);
     copy_vec(obj->trans.f, s->vec1570);
     *(obj->rot.f + 1) = s->f1840;
     *(obj->trans.f + 1) -= 2.0f;
@@ -65,25 +61,25 @@ void ifrit_summon_landing_impact_start(void) {
     wave->curve[1][1] = 4.0f;
     wave->curve[0][2] = 0.0f;
 
-    p = s->buf16C0;
-    p[0xF0] = 0x80;
-    p[0xF1] = 0x80;
-    p[0xF2] = 0x80;
-    p[0xF3] = 0x40;
-    *(u16 *)(p + 0x124) = 2;
-    *(int *)(p + 0x11C) = -1;
-    *(int *)(p + 0x120) = 0x5C;
-    *(int *)(p + 0x110) = 0x76;
-    *(float *)(p + 0xF8) = 0.0f;
-    *(float *)(p + 0xFC) = 0.05f;
-    *(float *)(p + 0x100) = 0.0f;
-    effect_zoom_blur_start(p, 48);
+    zoom = (ScreenProjection *)s->buf16C0;
+    zoom->rgba[0] = 0x80;
+    zoom->rgba[1] = 0x80;
+    zoom->rgba[2] = 0x80;
+    zoom->rgba[3] = 0x40;
+    zoom->mode = 2;
+    zoom->actor = -1;
+    zoom->target = 0x5C;
+    zoom->w110 = 0x76;
+    zoom->params[0] = 0.0f;
+    zoom->params[1] = 0.05f;
+    zoom->params[2] = 0.0f;
+    effect_zoom_blur_start(zoom, 48);
 
     effect_screen_fade_gray_start(s->buf1630, 0.5f, 1.0f, 16, 180);
 }
 
 void ifrit_summon_yuna_ground_snap(void) {
-    PartScene9348 *s = D_01B0AB88;
+    PartScene9348 *s = g_scene_work;
     float y = s->vec1570[1];
     s->vec1540[1] = y;
     s->vec14E0[1] = y;

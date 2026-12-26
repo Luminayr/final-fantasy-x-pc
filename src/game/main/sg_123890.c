@@ -1,15 +1,14 @@
+/* Returns the current position and normal tables that sg_123844.c has set. ch_113938.c stores both in the header of
+ * an effect packet, as offsets from the header. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 
 sptr sg_getvtex(void)
 {
-    return D_00580E00;
+    return g_SgVtexTable;
 }
 
 sptr sg_getnorm(void)
 {
-    return D_00580E04;
+    return g_SgNormTable;
 }
-
-/* The next routine starts on a 16-byte boundary. */
-__asm__(".align 4");

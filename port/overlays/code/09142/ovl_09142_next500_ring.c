@@ -25,6 +25,8 @@ typedef struct {
 
 int Sg_GetCurExecFrames(void);
 
+int timed_effect_ring_end_quiet(TtRing *);
+
 static inline int TtFinish(TtRing *r, TtEnt *e, TtSlot *sl)
 {
     if (EE_GET(void (*)(int), e->on_end) != 0) {
@@ -34,7 +36,7 @@ static inline int TtFinish(TtRing *r, TtEnt *e, TtSlot *sl)
     return --r->active;
 }
 
-void *func_002EF0D0(void *, int, int);
+void *memset(void *, int, unsigned long);
 
 int func_01B031E8(char *fmt, ...)
 {
@@ -82,7 +84,7 @@ void timed_effect_ring_init_quiet(TtRing *r, TtEnt *tbl, int n)
     EE_ARGUMENT(r); EE_ARGUMENT(tbl);
     int i;
 
-    func_002EF0D0(r, 0, sizeof(*r));
+    memset(r, 0, sizeof(*r));
     r->entries = EE_PUT(tbl);
     r->count = n;
     r->active = n;
@@ -163,4 +165,5 @@ int timed_effect_ring_end_quiet(TtRing *r)
         }
     }
 
+    return 0;
 }

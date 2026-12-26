@@ -32,15 +32,18 @@ struct P8Task {
     u8 group;
 };
 
-extern P8Task *effect_task_alloc(void *);
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern void effect_task_enqueue(P8Task *);
+void effect_task_enqueue(P8Task *);
+
+void effect_screen_blur_start(void *, int);
 
 extern void effect_screen_blur_task(P8Task *);
 
-void effect_screen_blur_start(BlurTrack *b, int dur)
+void effect_screen_blur_start(void *arg, int dur)
 {
-    EE_ARGUMENT(b);
+    EE_ARGUMENT(arg);
+    BlurTrack *b = arg;
     P8Task *t;
 
     b->flags = 0;

@@ -38,7 +38,7 @@ typedef struct P8Targets {
     int mode;
     EePtr handle;
     u8 ids[48];
-    EePtr handles[48];
+    s32 handles[48];
     P8Dmg dmg[8];
     int total;
     int arg;
@@ -84,17 +84,23 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
 typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -114,6 +120,14 @@ typedef struct {
     u8 pad2E[2];
 } TargetTrack;
 
+struct Chr;
+
+void effect_target_make_scale_rot_mtx(int, void *, void *);
+
+void effect_target_set_org_mtx(int, void *);
+
+void effect_target_play_foot_se(int, int);
+
 typedef struct {
     float matrix[4][4];
     float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
@@ -126,10 +140,10 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], destination[4];
+    float origin[4], center[4], moveStart[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
-    P8EffectTrack effects[2];
+    P8Fade effects[2];
     u8 attachments[8][0x40];
     TargetMotion_09441 motion[8];
     EePtr motionTask;
@@ -137,13 +151,13 @@ typedef struct {
     int turnFrames, moveFrames, characterKey, ready;
 } SceneWork_09441;
 
-extern EePtr D_01B093A8;
+extern EePtr g_scene;
 
-extern P8Targets D_01B007C0;
+extern P8Targets g_targets;
 
 void tornado_targets_drop_task(P8Task *);
 
-void effect_target_make_scale_rot_mtx(int, float (*)[4], float *);
+struct Chr;
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
@@ -151,78 +165,74 @@ extern void sceVu0UnitMatrix(void *);
 
 extern void sceVu0RotMatrixY(void *, void *, float);
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
 
-extern void effect_target_play_foot_se(int, int);
-
-extern void effect_target_set_org_mtx(int, void *);
-
-static inline void add_angle(float *dst, float delta)
+static inline void wrap_angle(float *angle, float delta)
 {
-    float a = *dst + delta;
+    float a = *angle + delta;
     if (a > 3.1415927f) {
         a -= 6.2831855f;
     } else if (a < -3.1415927f) {
         a += 6.2831855f;
     }
-    *dst = a;
+    *angle = a;
 }
 
 void tornado_targets_drop_task(P8Task *task)
 {
     EE_ARGUMENT(task);
     float mat[4][4];
-    float v0[4];
-    float v1[4];
-    TargetMotion_09441 *p = EE_GET(SceneWork_09441 *, D_01B093A8)->motion;
+    float offset[4];
+    float rotated[4];
+    TargetMotion_09441 *motion = EE_GET(SceneWork_09441 *, g_scene)->motion;
     s32 i;
 
-    v0[0] = 0.0f;
-    v0[1] = 0.0f;
-    v0[3] = 0.0f;
+    offset[0] = 0.0f;
+    offset[1] = 0.0f;
+    offset[3] = 0.0f;
 
-    for (i = 0; i < D_01B007C0.count; i++, p++) {
+    for (i = 0; i < g_targets.count; i++, motion++) {
         float ratio;
-        float r;
+        float radius;
 
-        if (p->delay > 0) {
-            p->delay -= 1;
+        if (motion->delay > 0) {
+            motion->delay -= 1;
             continue;
         }
-        if (p->frames <= 0) {
+        if (motion->frames <= 0) {
             continue;
         }
-        ratio = (float)(p->frames) / 500.0f;
-        r = p->endRadius * (1.0f - ratio) + p->startRadius * ratio;
-        p->frames -= 1;
+        ratio = (float)(motion->frames) / 500.0f;
+        radius = motion->endRadius * (1.0f - ratio) + motion->startRadius * ratio;
+        motion->frames -= 1;
 
-        p->velocity[1] += p->acceleration[1];
-        p->position[1] += p->velocity[1];
-        p->angularVelocity += p->angularAcceleration;
-        if (p->angularVelocity < -0.12566371f) {
-            p->angularVelocity = -0.12566371f;
+        motion->velocity[1] += motion->acceleration[1];
+        motion->position[1] += motion->velocity[1];
+        motion->angularVelocity += motion->angularAcceleration;
+        if (motion->angularVelocity < -0.12566371f) {
+            motion->angularVelocity = -0.12566371f;
         }
 
-        add_angle(&p->angle, p->angularVelocity);
+        wrap_angle(&motion->angle, motion->angularVelocity);
 
-        if (p->frames == 0) {
+        if (motion->frames == 0) {
             effect_target_set_org_mtx(i, 0);
             effect_target_play_foot_se(i, 1);
         }
 
-        add_angle(&p->rotation[0], 0.31415927f);
-        add_angle(&p->rotation[1], -0.31415927f);
+        wrap_angle(&motion->rotation[0], 0.31415927f);
+        wrap_angle(&motion->rotation[1], -0.31415927f);
 
-        v0[2] = -r;
+        offset[2] = -radius;
         sceVu0UnitMatrix(mat);
-        sceVu0RotMatrixY(mat, mat, p->angle);
-        sceVu0ApplyMatrix(v1, mat, v0);
-        effect_target_make_scale_rot_mtx(i, p->matrix, p->rotation);
-        sceVu0ScaleVectorXYZ(p->matrix[0], p->matrix[0], p->scale[0]);
-        sceVu0ScaleVectorXYZ(p->matrix[1], p->matrix[1], p->scale[1]);
-        sceVu0ScaleVectorXYZ(p->matrix[2], p->matrix[2], p->scale[2]);
-        p->matrix[3][0] = p->position[0];
-        p->matrix[3][1] = p->position[1];
-        p->matrix[3][2] = p->position[2];
+        sceVu0RotMatrixY(mat, mat, motion->angle);
+        sceVu0ApplyMatrix(rotated, mat, offset);
+        effect_target_make_scale_rot_mtx(i, motion->matrix, motion->rotation);
+        sceVu0ScaleVectorXYZ(motion->matrix[0], motion->matrix[0], motion->scale[0]);
+        sceVu0ScaleVectorXYZ(motion->matrix[1], motion->matrix[1], motion->scale[1]);
+        sceVu0ScaleVectorXYZ(motion->matrix[2], motion->matrix[2], motion->scale[2]);
+        motion->matrix[3][0] = motion->position[0];
+        motion->matrix[3][1] = motion->position[1];
+        motion->matrix[3][2] = motion->position[2];
     }
 }

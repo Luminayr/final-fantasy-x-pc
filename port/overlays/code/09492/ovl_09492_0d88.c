@@ -43,6 +43,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -55,16 +56,18 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
+
+void effect_target_get_pos(int, void *, int);
+
+float effect_target_get_yaw(int);
+
+int effect_target_get_model_id(int);
 
 typedef struct {
     P8PObj parts[6];
@@ -75,7 +78,8 @@ typedef struct {
     u8 attachments[6][0x40];
     int side, next, count;
     int remaining, duration, turnFrames, phase;
-    int preset, alternate, limitRadius, alternateSide, unk97C;
+    int preset, alternate, limitRadius, alternateSide;
+    int unk97C;
     u8 targets[16];
 } TargetMotion_09492;
 
@@ -86,69 +90,63 @@ typedef struct {
     TargetMotion_09492 motion;
     u8 padC10[0x120];
     float yaw;
-    int character, done;
+    int afterimage, done;
 } TargetScene;
 
-extern P8Motion D_01B09078;
+extern P8Motion g_motion_seq;
 
-extern EePtr D_01B09098;
+extern EePtr g_scene;
 
 extern int MsGetBattleScene(void);
 
-extern int D_01B004A0[];
+extern int g_dash_waypoint_scenes[];
 
-extern int D_01B004B0[];
-
-extern void effect_target_get_pos(int, void *, int);
-
-extern float effect_target_get_yaw(int);
-
-extern int effect_target_get_model_id(int);
+extern int g_dash_waypoint_target_models[];
 
 extern void slice_dice_set_target_weights(int);
 
 void slice_dice_uw_init_state(void)
 {
-    TargetScene *s2 = EE_GET(TargetScene *, D_01B09098);
-    TargetMotion_09492 *s1 = &s2->motion;
-    int res;
+    TargetScene *scene = EE_GET(TargetScene *, g_scene);
+    TargetMotion_09492 *motion = &scene->motion;
+    int index;
 
-    effect_target_get_pos(-1, s2->origin, 0);
-    s2->yaw = effect_target_get_yaw(-1);
+    effect_target_get_pos(-1, scene->origin, 0);
+    scene->yaw = effect_target_get_yaw(-1);
 
-    res = -1;
+    index = -1;
     {
         int id = MsGetBattleScene();
-        int idx = 0;
-        int *p0 = D_01B004A0;
-        for (; *p0 != -1; p0++, idx++) {
-            if (*p0 == id) {
-                res = idx;
+        int i = 0;
+        int *entry = g_dash_waypoint_scenes;
+        for (; *entry != -1; entry++, i++) {
+            if (*entry == id) {
+                index = i;
                 break;
             }
         }
     }
-    s1->preset = res;
-    if (res == -1) {
+    motion->preset = index;
+    if (index == -1) {
         int id = effect_target_get_model_id(0);
-        int idx = 0;
-        int *p0 = D_01B004B0;
-        for (; *p0 != -1; p0++, idx++) {
-            if (*p0 == id) {
-                res = idx;
+        int i = 0;
+        int *entry = g_dash_waypoint_target_models;
+        for (; *entry != -1; entry++, i++) {
+            if (*entry == id) {
+                index = i;
                 break;
             }
         }
-        if (res != -1) {
-            s1->alternate = res;
-            s1->preset = -2;
+        if (index != -1) {
+            motion->alternate = index;
+            motion->preset = -2;
         }
     }
 
-    s1->limitRadius = 0;
-    s1->alternateSide = 0;
+    motion->limitRadius = 0;
+    motion->alternateSide = 0;
     slice_dice_set_target_weights(-1);
-    s2->character = -1;
-    s2->done = 0;
-    D_01B09078.done = 1;
+    scene->afterimage = -1;
+    scene->done = 0;
+    g_motion_seq.done = 1;
 }

@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -83,6 +83,13 @@ typedef struct {
     u16 capacity;
     u16 stride;
     EePtr storage;
+} EgoTbl;
+
+typedef struct {
+    EgoNode node;
+    u16 capacity;
+    u16 stride;
+    EePtr storage;
     EePtr segments[2];
     u16 lengths[2];
     u16 writeIndex;
@@ -102,25 +109,20 @@ static inline void ReserveRing(EgoReservation *a)
 {
     EgoRing *o = EE_GET(EgoRing *, a->ring);
     u16 n = a->count;
-    u16 widx;
+    u32 capacity = o->capacity;
+    u16 index;
     u16 end;
 
-    if (n > (o->capacity)) {
+    if (n > (u16)capacity) {
         a->lengths[0] = 0;
         return;
     }
 
-    widx = o->writeIndex;
+    index = o->writeIndex;
+    a->segments[0] = EE_PUT(EE_GET(u8 *, o->storage) + index * o->stride);
+    end = index + n;
 
-    {
-        u32 st = o->stride;
-
-        u8 *bs = EE_GET(u8 *, o->storage);
-        a->segments[0] = EE_PUT(bs + widx * st);
-    }
-    end = widx + n;
-
-    if (end <= (o->capacity)) {
+    if (end <= (u16)capacity) {
         a->lengths[0] = n;
         a->lengths[1] = 0;
         if (end == o->capacity) {
@@ -130,10 +132,8 @@ static inline void ReserveRing(EgoReservation *a)
         }
     } else {
 
-        u16 tail = o->capacity - widx;
-        u16 head = n - (o->capacity - widx);
-        a->lengths[0] = tail;
-        a->lengths[1] = head;
+        a->lengths[0] = capacity - index;
+        a->lengths[1] = n - (capacity - index);
         a->segments[1] = o->storage;
 
         o->writeIndex = end - o->capacity;
@@ -148,45 +148,43 @@ static inline void ReserveRing(EgoReservation *a)
         o->readIndex = o->writeIndex;
     }
 
-    {
-        u32 r0 = o->readIndex;
-        u32 stride2 = o->stride;
-        u8 *base2 = EE_GET(u8 *, o->storage);
-
-        u32 sum16;
-
-        int cmp;
-
-        u16 tmp;
-        o->segments[0] = EE_PUT(base2 + r0 * stride2);
-        tmp = o->readIndex + o->usedCount;
-        sum16 = tmp;
-        cmp = ((u16)sum16 > o->capacity);
-        if (cmp) {
-            o->lengths[0] = o->capacity - o->readIndex;
-            o->lengths[1] = o->usedCount - (o->capacity - o->readIndex);
-            o->segments[1] = EE_PUT(base2);
-        } else {
-            o->lengths[0] = o->usedCount;
-            o->lengths[1] = 0;
-            o->segments[1] = EE_PUT(o->usedCount * stride2 + base2);
-        }
+    o->segments[0] = EE_PUT(EE_GET(u8 *, o->storage) + o->readIndex * o->stride);
+    index = o->readIndex + o->usedCount;
+    if (index > o->capacity) {
+        o->lengths[0] = o->capacity - o->readIndex;
+        o->lengths[1] = o->usedCount - (o->capacity - o->readIndex);
+        o->segments[1] = o->storage;
+    } else {
+        o->lengths[0] = o->usedCount;
+        o->lengths[1] = 0;
+        o->segments[1] = EE_PUT(EE_GET(u8 *, o->storage) + o->usedCount * o->stride);
     }
 }
+
+typedef struct {
+    EgoTbl table;
+    u32 offsets[2];
+    u16 lengths[2];
+} EgoRingOffsets;
 
 typedef struct {
     EePtr ring;
     u16 count;
 } EgoConsume;
 
+static inline u32 EgoRingSpanBytes(u32 count, u32 stride)
+{
+    return count * stride;
+}
+
 static inline void ConsumeRingSegments(EgoConsume *arg)
 {
-    EgoRing *p = EE_GET(EgoRing *, arg->ring);
+    EgoRingOffsets *p = EE_GET(EgoRingOffsets *, arg->ring);
     s32 cnt = arg->count;
 
     if (cnt < p->lengths[0]) {
         p->lengths[0] -= cnt;
-        EE_STEP(u8 *, p->segments[0], + (cnt * p->stride));
+        p->offsets[0] += EgoRingSpanBytes(cnt, p->table.stride);
     } else {
         cnt -= p->lengths[0];
         if (cnt >= p->lengths[1]) {
@@ -194,10 +192,9 @@ static inline void ConsumeRingSegments(EgoConsume *arg)
             p->lengths[0] = 0;
         } else {
             p->lengths[0] = p->lengths[1] - cnt;
-
-            p->segments[0] = EE_PUT((u8 *)0 + cnt * p->stride);
+            p->offsets[0] = EgoRingSpanBytes(cnt, p->table.stride);
             p->lengths[1] = 0;
-            p->segments[1] = EE_PUT(EE_GET(u8 *, p->segments[0]) + p->lengths[0] * p->stride);
+            p->offsets[1] = p->offsets[0] + EgoRingSpanBytes(p->lengths[0], p->table.stride);
         }
     }
 }

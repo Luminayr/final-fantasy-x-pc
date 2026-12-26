@@ -3,18 +3,18 @@
 
 extern void op_spline_xyz_table(float *, float *, int);
 
-void spline_init_linear_segment(float *a0, float (*pts)[4], int n, float x0, float y0, float z0, float x1, float y1, float z1)
+void spline_init_linear_segment(float *table, float (*points)[4], int count, float x0, float y0, float z0, float x1, float y1, float z1)
 {
-    EE_ARGUMENT(a0); EE_ARGUMENT(pts);
+    EE_ARGUMENT(table); EE_ARGUMENT(points);
     int i;
-    float (*p)[4] = pts;
+    float (*point)[4] = points;
 
-    for (i = 0; i < n; i++, p++) {
-        float t = (float)i / (float)(n - 1);
-        (*p)[0] = x0 + (x1 - x0) * t;
-        (*p)[1] = y0 + (y1 - y0) * t;
-        (*p)[2] = z0 + (z1 - z0) * t;
-        (*p)[3] = 1.0f;
+    for (i = 0; i < count; i++, point++) {
+        float t = (float)i / (float)(count - 1);
+        (*point)[0] = x0 + (x1 - x0) * t;
+        (*point)[1] = y0 + (y1 - y0) * t;
+        (*point)[2] = z0 + (z1 - z0) * t;
+        (*point)[3] = 1.0f;
     }
-    op_spline_xyz_table(a0, pts[0], n);
+    op_spline_xyz_table(table, points[0], count);
 }

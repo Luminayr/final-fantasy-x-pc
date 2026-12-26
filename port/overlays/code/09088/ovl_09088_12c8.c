@@ -2,6 +2,29 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 struct Chr;
 
 typedef struct {
@@ -25,7 +48,7 @@ typedef struct {
     int totalHits;
 } SceneTargets;
 
-extern SceneTargets D_01B00620;
+extern SceneTargets g_targets;
 
 int effect_target_get_chr_id(int);
 
@@ -33,19 +56,19 @@ struct Chr *effect_target_get_handle(int);
 
 struct Chr;
 
-extern int MsGetChrPos(int, void *);
+extern int MsGetChrPos(int, float *);
 
 extern void *Ch_GetRootGlobalMatrix(struct Chr *, void *);
 
 extern void Ch_SetOrgMatrix(struct Chr *, float *);
 
-extern int D_01B0062C;
+extern int g_targets_mode;
 
 extern int MsSetChrPos(int, float *);
 
 extern int MsSetChrTransparent(int, float, int);
 
-extern int MsSetChrDirTarget(int, int, int, int, int);
+extern int MsSetChrDirTarget(int, int, int, int, int, int);
 
 void effect_target_set_transparent(int a0, int a1, float f)
 {
@@ -60,7 +83,7 @@ void effect_target_set_org_mtx(int a0, void *a1)
 
     if (a1 != 0) {
         Ch_GetRootGlobalMatrix(s2, a1);
-    } else if (D_01B0062C == 0) {
+    } else if (g_targets_mode == 0) {
         int s0 = effect_target_get_chr_id(a0);
         MsGetChrPos(s0, buf);
         MsSetChrPos(s0, buf);
@@ -71,5 +94,5 @@ void effect_target_set_org_mtx(int a0, void *a1)
 void effect_target_face_target(int a0, int a1, int a2)
 {
     int p = effect_target_get_chr_id(a0);
-    MsSetChrDirTarget(D_01B00620.caster, 2, p, a1, a2);
+    MsSetChrDirTarget(g_targets.caster, 2, p, a1, a2 , 0);
 }

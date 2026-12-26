@@ -1,41 +1,16 @@
-#include "common.h"
-#include "ffx/dma_channel.h"
+#include "gs_packet.h"
 
-#include "ovl_qword.h"
-#include "ovl_resident.h"
-
-
+/* Alpha and depth test, filtered textures, depth writes on and textures that end at their edge. */
 void effect_gs_set_test_tex1_zbuf_clamp_nowait(void) {
-    DmaChannel *ch;
-    Qword *p;
+    DmaChannel *channel;
+    Qword *packet;
 
-    ch = sceDmaGetChan(2);
+    channel = sceDmaGetChan(2);
 
-    p = (Qword *)EE_ADDR(0x70000000);
-    p->q = 0;
-    p->w[0] = 0x70000005;
-    p++;
-
-    p->q = 0;
-    p->d[0] = 0x1000000000008004ULL;
-    p->d[1] = 0xEULL;
-    p++;
-
-    p->d[0] = 0x0005000DULL;
-    p->d[1] = 0x47ULL;
-    p++;
-
-    p->d[0] = 0x21ULL;
-    p->d[1] = 0x14ULL;
-    p++;
-
-    p->d[0] = 0x31000108ULL;
-    p->d[1] = 0x4EULL;
-    p++;
-
-    p->d[0] = 0x5ULL;
-    p->d[1] = 0x8ULL;
-
-    sceDmaSend(ch, (void *)0xF0000000U);
-    func_002DA610(0, 0);
+    GS_PACKET_BEGIN(packet, 4);
+    GS_PACKET_ADD(packet, SCE_GS_SET_TEST(1, 6, 0, 0, 0, 0, 1, 2), GS_REG_TEST_1);
+    GS_PACKET_ADD(packet, SCE_GS_SET_TEX1(1, 0, 1, 0, 0, 0, 0), GS_REG_TEX1_1);
+    GS_PACKET_ADD(packet, SCE_GS_SET_ZBUF(0x108, SCE_GS_PSMZ24, 0), GS_REG_ZBUF_1);
+    GS_PACKET_ADD(packet, SCE_GS_SET_CLAMP(1, 1, 0, 0, 0, 0), GS_REG_CLAMP_1);
+    GS_PACKET_SEND(channel);
 }

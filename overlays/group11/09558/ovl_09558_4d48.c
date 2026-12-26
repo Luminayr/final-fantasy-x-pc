@@ -1,68 +1,35 @@
+/* Effect 09558 (Passado): starts one volley: a particle in front of Mindy and room for five needles and their hits. */
 #include "scene.h"
-#include "externs.h"
+#include "passado_steps.h"
 
-
-void passado_volley_start(EffectBatch *s4, EgoStdMat *s5, EgoStdMat *s8, void *s7, EgoVec *s6) {
+void passado_volley_start(EffectBatch *volley, EgoStdMat *source, EgoStdMat *target, EgoChr *targetChr, EgoIVec *rotation)
+{
     s32 i;
 
-    EffectArgs args;
+    ego_task_init(&volley->task, passado_volley_task, volley);
+    ego_task_push_back(&g_task_tag, &volley->task);
 
-    args[0] = s4;
-    args[1] = (void *)passado_volley_task;
-    args[2] = s4;
-    EgoTask_init(args);
-
-    args[0] = D_01B00B80;
-    args[1] = s4;
-    EgoTaskTag_push_back(args);
-
-    args[0] = &s4->origin;
-    args[1] = D_01B00B98;
-    func_01B0B2C0(args);
-
-    s4->origin.v.x = 0.0f;
-    s4->origin.v.y = -4.5f;
-    s4->origin.v.z = -3.2f;
-    s4->origin.v.w = 1.0f;
-    args[0] = &s4->scale;
-    args[1] = D_01B00B98;
-    func_01B0B2C0(args);
-
-    s4->scale.v.x = 1.0f;
-    s4->scale.v.y = 1.0f;
-    s4->scale.v.z = 1.0f;
-    *(float *)&s4->scale.v.w = 75.0f;
-
-    {
-        void **link = &args[LINK_START];
-        *(volatile void **)&link[LINK_PARENT] = D_01B00B98;
-        args[LINK_START + LINK_TRANSFORM] = &s4->transform;
-        args[LINK_START + LINK_ORIGIN] = &s4->origin;
-        *(volatile void **)&link[LINK_ROTATION] = D_01B00940;
-        args[LINK_START + LINK_SCALE] = &s4->scale;
-        args[LINK_START + LINK_SOURCE] = s5;
-        func_01B0CAE0(link);
-    }
-
-    {
-        void **p = args;
-        p[EFFECT_INSTANCE] = s4->effect;
-        p[EFFECT_PARENT] = D_01B00BB8;
-        p[EFFECT_TRANSFORM] = &s4->transform;
-        p[EFFECT_DATA] = D_01B110FC;
-        args[EFFECT_RESOURCE] = D_01B110D0;
-        args[EFFECT_MODE] = (void *)1;
-        func_01B0EC40(p);
-    }
+    ego_vec_init(&volley->origin, &g_scene_root);
+    volley->origin.v.x = 0.0f;
+    volley->origin.v.y = -4.5f;
+    volley->origin.v.z = -3.2f;
+    volley->origin.v.w = 1.0f;
+    ego_vec_init(&volley->scale, &g_scene_root);
+    volley->scale.v.x = 1.0f;
+    volley->scale.v.y = 1.0f;
+    volley->scale.v.z = 1.0f;
+    volley->scale.v.w = 75.0f;
+    ego_std_mat_init(&volley->transform, &g_scene_root, source, &volley->origin, &g_root_rot, &volley->scale);
+    ego_part_init(&volley->part, &g_effect_root, &volley->transform, g_particle_cfg,
+                  &g_particle_heap_mgr, PASSADO_PARTICLE_VOLLEY);
 
     for (i = 0; i < 5; i++) {
-        s4->meshes[i].state = 20000;
-        s4->secondary[i].state = 20000;
+        volley->meshes[i].state = PASSADO_DONE;
+        volley->secondary[i].state = PASSADO_DONE;
     }
-
-    s4->rotation = s6;
-    s4->context = s7;
-    s4->target = s8;
-    s4->source = s5;
-    s4->state = 0;
+    volley->rotation = rotation;
+    volley->targetChr = targetChr;
+    volley->target = target;
+    volley->source = source;
+    volley->state = PASSADO_VOLLEY_START;
 }

@@ -1,6 +1,10 @@
+/* The ring of timed effects. The includer defines TT_RING_FN_INIT and TT_RING_FN_END, two of the functions. For the
+ * debug messages it defines TT_RING_FN_LOG and TT_RING_FN_ERR with the texts TT_RING_STR_INIT and TT_RING_STR_END,
+ * and TT_RING_LOG_END for a message at the end. TT_RING_STUB_V1 to V3 and TT_RING_STUB_0 to 5 are empty functions in
+ * front of the ring. */
 #include "timed_effect.h"
 
-void *func_002EF0D0(void *, int, int);
+void *memset(void *, int, LIBC_SIZE(int));
 
 #ifdef TT_RING_FN_LOG
 extern char TT_RING_STR_INIT[];
@@ -61,7 +65,7 @@ void TT_RING_FN_INIT(TtRing *r, TtEnt *tbl, int n)
         TT_RING_FN_ERR(TT_RING_STR_INIT);
     }
 #endif
-    func_002EF0D0(r, 0, sizeof(*r));
+    memset(r, 0, sizeof(*r));
     r->entries = tbl;
     r->count = n;
     r->active = n;
@@ -70,7 +74,7 @@ void TT_RING_FN_INIT(TtRing *r, TtEnt *tbl, int n)
     }
 }
 
-int TT_RING_FN_UPDATE(TtRing *r)
+int timed_effect_ring_update(TtRing *r)
 {
 #include "timed_effect_update.inc"
 }
@@ -103,4 +107,5 @@ int TT_RING_FN_END(TtRing *r)
         TT_RING_FN_ERR(TT_RING_STR_END);
     }
 #endif
+    HOST_ONLY(return 0;)
 }

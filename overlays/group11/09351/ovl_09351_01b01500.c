@@ -1,16 +1,19 @@
 #include "common.h"
-
 #include "ovl_resident.h"
-#include "externs.h"
-extern s32 D_01B0D6B0;
-extern s32 D_01B0D6B4;
 
-extern void effect_targets_init_battle(int);
+/* Wait until shared/func_01B01500_09351_body.inc.c passes a0 to effect_targets_init_battle
+ * before including externs.h / p8_api.h here. */
+extern unsigned char D_01B13FE0[];
+extern unsigned char g_se_oef2_data[];
+extern s32 g_effect_id;
+extern s32 g_ready_sent;
+
+extern void effect_targets_init_battle(HOST_ONLY(s32 effectId)); /* the original leaves the argument out; a0 still holds it */
 extern void effect_save_screen_color(void);
 extern void effect_task_pool_init(void);
 extern void effect_list_pool_init(void);
-extern void func_01B01700(void);
-extern void effect_tex_clut_cue_range(void *, s32, s32);
+extern void hellfire_face_map_center(void);
+extern void effect_tex_clut_cue_range(void *, u16, u16);
 extern void effect_sound_cue_range(void *, s32, s32);
 
 s32 hellfire_effect_init(s32 a0)

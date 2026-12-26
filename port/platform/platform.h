@@ -45,7 +45,7 @@ void ffxStop(const char *reason);      /* prints how far the program came and ex
 extern unsigned int ffxFrameCount;     /* swaps of the display buffer */
 
 /* ---- log (log.c) ---- */
-#define FFX_PRINTF(a, b) __attribute__((format(printf, a, b)))
+#define FFX_PRINTF(a, b) __attribute__((format(__printf__, a, b)))
 void ffxLog(const char *format, ...) FFX_PRINTF(1, 2);
 void ffxFatal(const char *format, ...) FFX_PRINTF(1, 2) __attribute__((noreturn));
 /* Something that has no implementation. Logged the first time, counted, and listed when the program stops. */

@@ -27,11 +27,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -40,13 +36,13 @@ typedef struct {
 
 extern void effect_task_terminate_after_delay(P8Task *);
 
-extern P8Motion D_01B062E8;
+extern P8Motion g_caster_motion_seq;
 
-extern int D_01B06D34;
+extern int g_impact_particle_active_count;
 
-extern u8 D_01B06D38[];
+extern u8 g_particle_mgr[];
 
-extern EePtr D_01B06FE4;
+extern EePtr g_ppp_packet_buf;
 
 void cone_breath_emit_cloud_step(void);
 
@@ -61,9 +57,9 @@ void cone_breath_main_task(P8Task *a0)
     int v1;
 
     cone_breath_emit_cloud_step();
-    s0 = particle_mgr_update(D_01B06D38, EE_GET(void *, D_01B06FE4));
-    v1 = effect_motion_seq_update(&D_01B062E8);
-    if (v1 == 1 && s0 == 1 && D_01B06D34 == 0) {
+    s0 = particle_mgr_update(g_particle_mgr, EE_GET(void *, g_ppp_packet_buf));
+    v1 = effect_motion_seq_update(&g_caster_motion_seq);
+    if (v1 == 1 && s0 == 1 && g_impact_particle_active_count == 0) {
         a0->arg.value = 3;
         EE_GET(P8Task *, a0->top)->fn = EE_PUT(effect_task_terminate_after_delay);
     }

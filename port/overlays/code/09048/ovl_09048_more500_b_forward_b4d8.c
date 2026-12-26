@@ -5,13 +5,13 @@ void EgoNdPart_stop(void *);
 
 void EgoNdPart_visit(void *);
 
-void func_01B0B4D8(void *arg)
+void EgoNdPart_stop_thunk(void *arg)
 {
     EE_ARGUMENT(arg);
     EgoNdPart_stop(arg);
 }
 
-void func_01B0B510(void *arg)
+void EgoNdPart_visit_thunk(void *arg)
 {
     EE_ARGUMENT(arg);
     EgoNdPart_visit(arg);

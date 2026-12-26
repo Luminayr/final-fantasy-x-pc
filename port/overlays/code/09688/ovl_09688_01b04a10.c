@@ -101,6 +101,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -134,102 +135,110 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
-    s32 scriptIndex, count;
-    u8 targets[32];
-} SceneSlot;
-
-typedef struct {
-    P8PObj object, impact;
-    float start[4], end[4], rotation[4];
-    float spin[4], velocity[4], v2B0[4];
+typedef struct TrailFlight {
+    P8PObj moving, impact;
+    float start[4];
+    float end[4];
+    float angles[4];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
-    s32 remaining, duration, target, index;
-} SceneMotion;
+    int remaining, duration;
+    int target, index;
+} TrailFlight;
 
 typedef struct {
-    float position[4];
-    SceneMotion entries[8];
+    float lastPosition[4];
+    TrailFlight items[8];
     SeededTrail trail;
     EePtr source;
-    s32 remaining, mode, count, completed, done;
+    int remaining, mode;
+    int count, completed, finished;
 } TrailGroup;
 
 typedef struct {
-    SceneMotion entries[8];
+    TrailFlight items[8];
     EePtr source;
-    s32 mode, count, completed, done;
-} DirectGroup;
+    int mode, count, completed, finished;
+} TrailVolley;
 
 typedef struct {
-    SceneMotion entries[16];
-    s32 delay, next, mode, count, completed, done;
-} BurstGroup;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
+} BounceGroup;
 
 typedef struct {
-    SceneMotion entries[4];
-    s32 count, completed, done;
-} FinalGroup;
+    TrailFlight items[4];
+    int count, completed, finished;
+} TrailBurst;
 
 typedef struct {
-    P8PObj items[39];
+    s32 scriptIndex, count;
+    u8 targets[32];
+} FlightSlot;
+
+struct ShapeAnimation;
+
+void effect_task_free(P8Task *);
+
+int particle_mgr_free(void *, void *);
+
+typedef struct {
+    P8PObj objects[39];
     float origin[4];
     ColorTrack flash;
     u8 pad2F00[0x80];
-    TrailGroup subA;
-    DirectGroup subB;
-    BurstGroup subC;
-    FinalGroup subD;
-    float heading;
-    SceneSlot slots[4];
-    EePtr cur_slot;
-    s32 num_slots, slot_idx, state, done;
-} Scene9688;
+    TrailGroup group;
+    TrailVolley volley;
+    BounceGroup bounce;
+    TrailBurst burst;
+    float yaw;
+    FlightSlot slots[4];
+    EePtr current;
+    s32 count, next, state, done;
+} ReelsScene;
 
-extern EePtr D_01B0DCA8;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B0DBE0;
+extern P8PppMgr g_particle_mgr;
 
-extern void effect_task_free(P8Task *);
-
-extern int particle_mgr_free(P8PppMgr *, P8PObj *);
-
-static inline void copy_vec(void *dst, void *src)
+static __inline__ void copy_vec4_a3(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
 extern void blitz_weapon_draw_mdc_underwater(float *, float *, s32);
 
-extern void reels_status_hit_start_with_se(SceneMotion *, float *, s32);
+extern void reels_status_hit_start_with_se(TrailFlight *, float *, s32);
 
-void reels_status_ball_flight_task_underwater(P8Task *a0)
+void reels_status_ball_flight_task_underwater(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    float v00[4];
-    SceneMotion *ent = EE_GET(void *, a0->arg.work);
-    DirectGroup *subB = &EE_GET(Scene9688 *, D_01B0DCA8)->subB;
+    EE_ARGUMENT(task);
+    float pos[4];
+    TrailFlight *item = EE_GET(void *, task->arg.work);
+    TrailVolley *group = &EE_GET(ReelsScene *, g_scene)->volley;
     float t;
-    float omt;
+    float passed;
     s32 i;
 
-    if (ent->remaining > 0) {
-        ent->remaining--;
+    if (item->remaining > 0) {
+        item->remaining--;
     }
-    t = (float)ent->remaining / (float)ent->duration;
-    omt = 1.0f - t;
+    t = (float)item->remaining / (float)item->duration;
+    passed = 1.0f - t;
     for (i = 0; i < 3; i++) {
-        v00[i] = ent->end[i] * omt + ent->start[i] * t;
+        pos[i] = item->end[i] * passed + item->start[i] * t;
     }
-    v00[3] = 1.0f;
-    blitz_weapon_draw_mdc_underwater(ent->rotation, v00, 0x80);
-    copy_vec((ent->object.trans.f), (v00));
-    if (ent->remaining <= 0) {
-        s32 cnt;
-        reels_status_hit_start_with_se(ent, ent->rotation, subB->mode);
-        particle_mgr_free(&D_01B0DBE0, &ent->object);
-        cnt = subB->completed;
-        subB->completed = cnt + 1;
-        effect_task_free(a0);
+    pos[3] = 1.0f;
+    blitz_weapon_draw_mdc_underwater(item->angles, pos, 0x80);
+    copy_vec4_a3((item->moving.trans.f), (pos));
+    if (item->remaining <= 0) {
+        s32 completed;
+        reels_status_hit_start_with_se(item, item->angles, group->mode);
+        particle_mgr_free(&g_particle_mgr, &item->moving);
+        completed = group->completed;
+        group->completed = completed + 1;
+        effect_task_free(task);
     }
 }

@@ -10,11 +10,11 @@ void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -36,57 +36,57 @@ u8 *MsGetTargetList(int, int *);
 
 void sceVu0ScaleVector(void *, void *, float);
 
-extern int D_01B012C0;
+extern int g_effect_id;
 
-extern int D_01D01400;
+extern int g_effect_frame;
 
-extern int D_01D01404;
+extern int g_caster_id;
 
-extern int D_01D01408;
-
-struct Chr;
-
-extern EePtr D_01D0140C;
-
-extern int D_01D0141C;
-
-extern float D_01D01440[4];
-
-extern float D_01D01510;
-
-extern T6_PrOps D_01B00040[];
-
-extern Slot80 D_01B012D0;
-
-extern Slot80 D_01B01350;
-
-extern HeapMgr D_01B013D0;
-
-extern u8 D_01B01400[];
-
-extern EePtr D_01D01410;
-
-extern EePtr D_01D01414;
-
-extern EePtr D_01D01418;
-
-extern u16 D_01D01420;
-
-extern u16 D_01D01422;
-
-extern float D_01D014D0[16];
-
-extern HeapCfg D_01D01550;
-
-extern u8 D_01D15500[];
-
-void *MsGetWeaponHandle(int, int);
-
-float MsGetChrHeight(int);
+extern int g_target_id;
 
 struct Chr;
 
-void *Ch_GetRootGlobalMatrix(struct Chr *, void *);
+extern EePtr g_caster_chr;
+
+extern int g_target_saved_shadow_mode;
+
+extern float g_target_start_pos[4];
+
+extern float g_target_half_height;
+
+extern void *MsGetWeaponHandle(int, int);
+
+extern float MsGetChrHeight(int);
+
+extern void *Ch_GetRootGlobalMatrix(struct Chr *, void *);
+
+extern T6_PrOps g_particle_prop_ops[];
+
+extern Slot80 g_mouth_front_part;
+
+extern Slot80 g_mouth_part;
+
+extern HeapMgr g_particle_heap_mgr;
+
+extern u8 g_particle_heap_mem[];
+
+extern EePtr g_target_chr;
+
+extern EePtr g_target_weapon_chr_0;
+
+extern EePtr g_target_weapon_chr_1;
+
+extern u16 g_target_spin_angle;
+
+extern u16 g_target_spin_speed;
+
+extern float g_target_base_mtx[16];
+
+extern HeapCfg g_particle_cfg_data;
+
+extern u8 g_effect_oef2_data[];
+
+struct Chr;
 
 void opus_cue_oef2_tex_sound_shapes(void *);
 
@@ -94,34 +94,34 @@ int swallow_init(int eff_id)
 {
     int targetCount;
 
-    D_01B012C0 = eff_id;
-    D_01D01408 = MsGetEff2Chr(eff_id);
-    D_01D01404 = *MsGetTargetList(D_01B012C0, &targetCount);
-    D_01D01404 = MsGetEff2Chr(D_01B012C0);
-    D_01D01408 = *MsGetTargetList(D_01B012C0, &targetCount);
-    D_01D0140C = EE_PUT(MsGetChrHandle(D_01D01404));
-    D_01D01410 = EE_PUT(MsGetChrHandle(D_01D01408));
-    D_01D01414 = EE_PUT(MsGetWeaponHandle(D_01D01408, 0));
-    D_01D01418 = EE_PUT(MsGetWeaponHandle(D_01D01408, 1));
-    MsGetChrPos(D_01D01408, D_01D01440);
-    D_01D01510 = MsGetChrHeight(D_01D01408) * 0.5;
-    D_01D0141C = -1;
-    D_01D01422 = D_01D01420 = 0;
-    Ch_GetRootGlobalMatrix(EE_GET(struct Chr *, D_01D01410), D_01D014D0);
-    *(u_long128 *)&D_01D014D0[12] = 0;
-    D_01D014D0[15] = 1.0f;
-    sceVu0ScaleVector(&D_01D014D0[0], &D_01D014D0[0], 100.0f);
-    sceVu0ScaleVector(&D_01D014D0[4], &D_01D014D0[4], 100.0f);
-    sceVu0ScaleVector(&D_01D014D0[8], &D_01D014D0[8], 100.0f);
-    D_01D01400 = 0x47;
-    opus_cue_oef2_tex_sound_shapes(D_01D15500);
-    _pppInitData(&D_01D01550, D_01B00040);
-    pppInitEnv(&D_01B013D0, &D_01D01550, D_01B01400, 0x100000);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B013D0);
-    _pppStartPart(&D_01B012D0, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D01550.parts)))[0]))), 1);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B013D0);
-    _pppStartPart(&D_01B01350, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D01550.parts)))[1]))), 1);
-    D_01B01350.slotIndex = 1;
-    D_01B012D0.slotIndex = 1;
+    g_effect_id = eff_id;
+    g_target_id = MsGetEff2Chr(eff_id);
+    g_caster_id = *MsGetTargetList(g_effect_id, &targetCount);
+    g_caster_id = MsGetEff2Chr(g_effect_id);
+    g_target_id = *MsGetTargetList(g_effect_id, &targetCount);
+    g_caster_chr = EE_PUT(MsGetChrHandle(g_caster_id));
+    g_target_chr = EE_PUT(MsGetChrHandle(g_target_id));
+    g_target_weapon_chr_0 = EE_PUT(MsGetWeaponHandle(g_target_id, 0));
+    g_target_weapon_chr_1 = EE_PUT(MsGetWeaponHandle(g_target_id, 1));
+    MsGetChrPos(g_target_id, g_target_start_pos);
+    g_target_half_height = MsGetChrHeight(g_target_id) * 0.5;
+    g_target_saved_shadow_mode = -1;
+    g_target_spin_speed = g_target_spin_angle = 0;
+    Ch_GetRootGlobalMatrix(EE_GET(struct Chr *, g_target_chr), g_target_base_mtx);
+    *(u_long128 *)&g_target_base_mtx[12] = 0;
+    g_target_base_mtx[15] = 1.0f;
+    sceVu0ScaleVector(&g_target_base_mtx[0], &g_target_base_mtx[0], 100.0f);
+    sceVu0ScaleVector(&g_target_base_mtx[4], &g_target_base_mtx[4], 100.0f);
+    sceVu0ScaleVector(&g_target_base_mtx[8], &g_target_base_mtx[8], 100.0f);
+    g_effect_frame = 0x47;
+    opus_cue_oef2_tex_sound_shapes(g_effect_oef2_data);
+    _pppInitData(&g_particle_cfg_data, g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg_data, g_particle_heap_mem, 0x100000);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    _pppStartPart(&g_mouth_front_part, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(g_particle_cfg_data.parts)))[0]))), 1);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    _pppStartPart(&g_mouth_part, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(g_particle_cfg_data.parts)))[1]))), 1);
+    g_mouth_part.slotIndex = 1;
+    g_mouth_front_part.slotIndex = 1;
     return 0;
 }

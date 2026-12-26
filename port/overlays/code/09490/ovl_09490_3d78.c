@@ -4,45 +4,6 @@
 #include "ffx/shape_animation.h"
 #include "vu0.h"
 
-typedef union EffectScriptWord EffectScriptWord;
-
-typedef struct EffectScript EffectScript;
-
-typedef void (*EffectScriptCallback)(EffectScript *);
-
-union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
-    s32 number;
-    EePtr pointer;
-    EePtr values;
-    EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
-};
-
-struct EffectScript {
-    EePtr pc;
-    EePtr loop_pc[4];
-    EePtr call_pc[4];
-    EePtr onWait;
-    EePtr onTick;
-    EffectScriptWord reg[8];
-    u16 loop_cnt[4];
-    u16 wait;
-    u8 state;
-    u8 loop_sp;
-    u8 call_sp;
-};
-
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -83,10 +44,33 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    int cmd, arg;
+} P8MotCmd;
+
+typedef struct {
+    EePtr cmds;
+    int id, slot;
+    s32 handle;
+    int pc, done;
+    s16 wait;
+    u16 timer;
+    s16 kind;
+} P8Motion;
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
 
 typedef struct EffectVec {
     float x, y, z, w;
@@ -116,14 +100,17 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
+typedef struct TrailFlight {
     P8PObj moving, impact;
-    float start[4], end[4];
+    float start[4];
+    float end[4];
     float angles[4];
-    u8 pad290[0x30];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
     int remaining, duration;
-    int target, unk51C;
+    int target, index;
 } TrailFlight;
 
 typedef struct {
@@ -142,20 +129,8 @@ typedef struct {
 } TrailVolley;
 
 typedef struct {
-    P8PObj moving, impact;
-    EffectVec position;
-    union {
-        EffectVec destination;
-        EffectVec rebound;
-    } motion;
-    EffectVec angles, angularVelocity, velocity, direction;
-    u8 pad2C0[0x250];
-    int remaining, duration, target, unk51C;
-} BounceFlight;
-
-typedef struct {
-    BounceFlight items[16];
-    int delay, next, mode, count, completed, finished, unk5218;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
 } BounceGroup;
 
 typedef struct {
@@ -164,17 +139,10 @@ typedef struct {
 } TrailBurst;
 
 typedef struct {
-    u8 pad00[0x80];
-    ShapeColor startColor, endColor;
-    int delay, remaining, duration, hold;
-    u8 drawArgs[2];
-    u8 pad9A[0x86];
-} TrailFlash;
-
-typedef struct {
     P8PObj objects[40];
     P8Vec origin;
-    TrailFlash flash;
+    ColorTrack flash;
+    u8 pad3030[0x80];
     TrailGroup group;
     TrailVolley volley;
     BounceGroup bounce;
@@ -183,34 +151,36 @@ typedef struct {
     int sequenceIndex, sequenceState, sequenceDone;
 } TrailScene;
 
-extern EePtr D_01B0B398;
+void effect_target_get_pos(int, void *, int);
+
+float effect_target_get_yaw(int);
+
+void effect_motion_seq_end(void *, int);
+
+typedef TrailScene ReelsScene;
+
+extern EePtr g_scene;
 
 void effect_caster_weapon_show(void);
 
-void effect_target_get_pos(int, float *, int);
+extern P8Motion g_caster_motion_seq;
 
-extern u8 D_01B0B378[];
-
-extern s32 D_01B0B38C;
-
-extern float effect_target_get_yaw(s32);
-
-extern void effect_motion_seq_end(void *, s32);
+extern s32 g_caster_motion_seq_done;
 
 void reels_scene_state_reset(void)
 {
-    TrailScene *s = EE_GET(TrailScene *, D_01B0B398);
+    TrailScene *scene = EE_GET(ReelsScene *, g_scene);
 
-    effect_target_get_pos(-1, s->origin.f, 0);
-    s->yaw = effect_target_get_yaw(-1);
-    s->sequenceState = 0;
-    s->sequenceIndex = 0;
-    s->sequenceDone = 0;
-    D_01B0B38C = 1;
+    effect_target_get_pos(-1, scene->origin.f, 0);
+    scene->yaw = effect_target_get_yaw(-1);
+    scene->sequenceState = 0;
+    scene->sequenceIndex = 0;
+    scene->sequenceDone = 0;
+    g_caster_motion_seq_done = 1;
 }
 
 void reels_scene_cleanup(void)
 {
-    effect_motion_seq_end(D_01B0B378, 0);
+    effect_motion_seq_end(&g_caster_motion_seq, 0);
     effect_caster_weapon_show();
 }

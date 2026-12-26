@@ -62,7 +62,7 @@ typedef struct P3Thread {
     u8 pad224[0x9C];
     float m2C0[4][4];
     P3Obj300 obj300;
-    int res[4];
+    EePtr res[4];
 } P3Thread;
 
 ScriptSub *opus_no_get(void *, ScriptSub *, short);

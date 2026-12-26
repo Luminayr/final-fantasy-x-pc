@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -61,6 +61,54 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoChr {
+    EePtr klass;
+    u8 pad04[0x1C];
+    P5Vec pos20;
+    P5Vec pos30;
+    float scale[3];
+    u8 pad4C[4];
+    EePtr org;
+    int id;
+    s32 chr;
+    int i5C;
+    u32 motion;
+    int i64;
+    u32 gravity;
+    int i6C;
+    int i70;
+    float f74;
+    float f78;
+    float f7C;
+    float f80;
+    float f84;
+    float f88;
+    float f8C;
+    float f90;
+    u16 flags;
+    u16 h96;
+    u16 h98;
+    u8 pad9A[6];
+} EgoChr;
+
 typedef struct EgoNode {
     EePtr klass;
     EePtr next;
@@ -80,33 +128,34 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
-typedef struct {
+extern void EgoChr_detach_thunk(void *);
+
+static __inline__ void ego_chr_detach(EgoChr *chr)
+{
+    EePtr arg = EE_PUT(chr);
+    EgoChr_detach_thunk(&arg);
+}
+
+typedef struct EgoTgts {
     EgoNode node;
     u8 pad1C[4];
-    u8 items[8][0xA0];
+    EgoChr chrs[8];
     int count;
-} Obj3470;
+    u8 pad524[0x1C];
+} EgoTgts;
 
-typedef struct {
-    EePtr obj;
-} Arg3470;
-
-extern void func_01B04A50(EePtr *);
-
-void EgoTgts_detach_all(Arg3470 *a)
+void EgoTgts_detach_all(EePtr *a)
 {
     EE_ARGUMENT(a);
-    Obj3470 *o = EE_GET(Obj3470 *, a->obj);
+    EgoTgts *o = EE_GET(EgoTgts *, *a);
     int i;
-    EePtr ptr;
     EgoNode *n;
     EgoNode *p;
 
     for (i = 0; i < o->count; i++) {
-        ptr = EE_PUT(o->items[i]);
-        func_01B04A50(&ptr);
+        ego_chr_detach(&o->chrs[i]);
     }
-    n = &EE_GET(Obj3470 *, a->obj)->node;
+    n = &EE_GET(EgoTgts *, (*a))->node;
     p = EE_GET(struct EgoNode *, n->parent);
     if (p != 0) {
         p->count--;

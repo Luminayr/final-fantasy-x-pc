@@ -16,9 +16,9 @@ typedef struct EgoRay {
 
 float ego_sqrtf(float);
 
-double func_002E76D0(double);
+double atan(double);
 
-double func_002E8C28(double, double);
+double atan2(double, double);
 
 void sceVu0SubVector(void *, void *, void *);
 
@@ -70,10 +70,10 @@ float ego_vec_angle_xz(float *v)
     s = v[0] * v[2];
     if (s > 0.0f) {
         s = (v[0] > 0.0f) ? 0.0f : -3.1415927f;
-        s = s + func_002E76D0(v[2] / v[0]);
+        s = s + atan(v[2] / v[0]);
     } else if (s < 0.0f) {
         s = (v[2] > 0.0f) ? 1.5707964f : -1.5707964f;
-        s = s - func_002E76D0(v[0] / v[2]);
+        s = s - atan(v[0] / v[2]);
     } else if (v[0] != 0.0f) {
         s = (v[0] > 0.0f) ? 0.0f : 3.1415927f;
     } else if (v[2] != 0.0f) {
@@ -92,10 +92,10 @@ float ego_vec_angle_yw(float *v)
     s = v[1] * v[3];
     if (s > 0.0f) {
         s = (v[1] > 0.0f) ? 0.0f : -3.1415927f;
-        s = s + func_002E76D0(v[3] / v[1]);
+        s = s + atan(v[3] / v[1]);
     } else if (s < 0.0f) {
         s = (v[3] > 0.0f) ? 1.5707964f : -1.5707964f;
-        s = s - func_002E76D0(v[1] / v[3]);
+        s = s - atan(v[1] / v[3]);
     } else if (v[1] != 0.0f) {
         s = (v[1] > 0.0f) ? 0.0f : 3.1415927f;
     } else if (v[3] != 0.0f) {
@@ -114,10 +114,10 @@ float ego_vec_angle_wy(float *v)
     s = v[3] * v[1];
     if (s > 0.0f) {
         s = (v[3] > 0.0f) ? 0.0f : -3.1415927f;
-        s = s + func_002E76D0(v[1] / v[3]);
+        s = s + atan(v[1] / v[3]);
     } else if (s < 0.0f) {
         s = (v[1] > 0.0f) ? 1.5707964f : -1.5707964f;
-        s = s - func_002E76D0(v[3] / v[1]);
+        s = s - atan(v[3] / v[1]);
     } else if (v[3] != 0.0f) {
         s = (v[3] > 0.0f) ? 0.0f : 3.1415927f;
     } else if (v[1] != 0.0f) {
@@ -172,6 +172,6 @@ int ego_solve_arc_intercept(int far, float a, float b, float c, float d, float *
     *dist = r;
     x = a / d / r;
     y = (b - c * t) / d / r;
-    *angle = -func_002E8C28(y, x);
+    *angle = -atan2(y, x);
     return 1;
 }

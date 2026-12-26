@@ -6,7 +6,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -92,6 +92,33 @@ typedef struct EgoShortVisit {
     u8 mark;
 } EgoShortVisit;
 
+typedef void (*EgoShortCallback)(EgoShortVisit *);
+
+static inline void EgoVisitShortNode(EgoNode *node, EgoShortVisit *visit)
+{
+    EgoShortCallback callback = EE_GET(void (*)(struct EgoShortVisit *), EE_GET(EgoClass *, node->klass)->methods[EGO_NODE_VISIT].visitShort);
+    callback(visit);
+}
+
+static inline void EgoVisitShortChildren(EgoShortVisit *m)
+{
+    EgoNode *root = EE_GET(EgoNode *, m->cur);
+
+    if (root->mark == m->mark) {
+        m->done = 0;
+    } else {
+        EgoNode *cur = EE_GET(struct EgoNode *, root->last);
+        while (cur != root) {
+            m->cur = EE_PUT(cur);
+            cur = EE_GET(struct EgoNode *, cur->prev);
+            EgoVisitShortNode(EE_GET(EgoNode *, m->cur), m);
+        }
+        m->cur = EE_PUT(root);
+        root->mark = m->mark;
+        m->done = 1;
+    }
+}
+
 extern void sceVu0CopyVector(void *, void *);
 
 static inline void ovl_step_y(void *v, const void *delta, void *k, void *out)
@@ -103,84 +130,58 @@ static inline void ovl_step_y(void *v, const void *delta, void *k, void *out)
     rate[0] += rate[1];
 }
 
-typedef struct EgoFlash {
-    EePtr klass;
-    EePtr prev;
-    EePtr next;
-    EePtr tail;
-    EePtr head;
-    EePtr parent;
-    u16 child_count;
-    u8 visit_id;
-    u8 pad1B[5];
-    float v20[4];
-    float v30[4];
-    float v40[4];
-    float v50[2];
-    s32 w58;
-    u16 h5C;
-    u8 b5E;
-} EgoFlash;
+typedef struct {
+    float r, g, b, a;
+} EffectColor;
 
-typedef struct VisitCtx10518 {
-    EePtr node;
-    u8 visited;
-    u8 visit_id;
-} VisitCtx10518;
+typedef struct {
+    EgoNode node;
+    u8 pad1C[4];
+    EffectColor current;
+    EffectColor target;
+    EffectColor delta;
+    float phase;
+    float step;
+    s32 remaining;
+    u16 flags;
+    u8 drawMode;
+    u8 pad5F;
+} ColorTransition;
 
-extern EePtr g_ptr_0048;
+extern EePtr g_ego_packet_ptr;
 
 extern void *op_flash_ot(void *, u32, unsigned char, unsigned char);
 
 extern void EgoNode_detach(void *);
 
-static inline void iter_children(VisitCtx10518 *it)
-{
-    EgoFlash *root = EE_GET(EgoFlash *, it->node);
-    EgoFlash *n;
-
-    if (root->visit_id == it->visit_id) {
-        it->visited = 0;
-        return;
-    }
-    n = EE_GET(struct EgoFlash *, root->head);
-    while (n != root) {
-        it->node = EE_PUT(n);
-        n = EE_GET(struct EgoFlash *, n->next);
-        EE_GET(void (*)(struct EgoShortVisit *), EE_GET(EgoClass *, EE_GET(EgoFlash *, it->node)->klass)->methods[EGO_NODE_VISIT].visitShort)((EgoShortVisit *)it);
-    }
-    it->node = EE_PUT(root);
-    root->visit_id = it->visit_id;
-    it->visited = 1;
-}
-
-void EgoFlash_visit_clamp(VisitCtx10518 *ctx)
+void EgoFlash_visit_clamp(EgoShortVisit *ctx)
 {
     EE_ARGUMENT(ctx);
     s32 col[4];
     EePtr msg[4];
 
-    iter_children(ctx);
+    EgoVisitShortChildren(ctx);
 
-    if (ctx->visited & 1) {
-        EgoFlash *n = EE_GET(EgoFlash *, ctx->node);
-        float *v20 = n->v20;
-        if (n->w58 != 0) {
-            ovl_step_y(v20, n->v40, n->v50, col);
+    if (ctx->done & 1) {
+        void *object = EE_GET(EgoNode *, ctx->cur);
+        ColorTransition *n = object;
+        EffectColor *color = &n->current;
+        if (n->remaining != 0) {
+            ovl_step_y(color, &n->delta, &n->phase, col);
 
-            if (n->v50[0] >= 0.999f) {
-                sceVu0CopyVector(v20, n->v30);
-                n->v50[0] = 0.0f;
-                n->w58--;
+            if (n->phase >= 0.999f) {
+                sceVu0CopyVector(color, &n->target);
+                n->phase = 0.0f;
+                n->remaining--;
             }
 
-            g_ptr_0048 = EE_PUT(op_flash_ot(
-                EE_GET(void *, g_ptr_0048),
+            g_ego_packet_ptr = EE_PUT(op_flash_ot(
+                EE_GET(void *, g_ego_packet_ptr),
                 (u32)(col[0] | (col[1] << 8) | (col[2] << 16) | (col[3] << 24)),
-                n->b5E,
+                n->drawMode,
                 0x80
             ));
-        } else if (n->h5C & 1) {
+        } else if (n->flags & 1) {
             msg[0] = EE_PUT(n);
             EgoNode_detach(msg);
         }

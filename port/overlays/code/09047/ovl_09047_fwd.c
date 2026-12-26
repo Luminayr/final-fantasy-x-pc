@@ -3,10 +3,10 @@
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
 
-void func_01B07908(void *);
+void ego_forward_target(void *);
 
-void func_01B078C8(void *msg)
+void ego_forward_method(void *msg)
 {
     EE_ARGUMENT(msg);
-    func_01B07908(msg);
+    ego_forward_target(msg);
 }

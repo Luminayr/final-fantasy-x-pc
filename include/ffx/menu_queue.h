@@ -1,10 +1,14 @@
 #ifndef FFX_Q5_H
 #define FFX_Q5_H
 
+/* Macros of the texts, the Al Bhed table, slots of the menu sequences, Libra and timer states, and functions of
+ * menu. */
+
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
+#include "ffx/menu_draw.h"
 
 extern MessageInput *g_TOMsgSelects[];
 
@@ -15,37 +19,44 @@ typedef struct MenuMacroArg {
     u8 pad02[2];
     sptr value; /* number, or the address of the text for type 0 */
 } MenuMacroArg;
-extern MenuMacroArg *D_0066AB00[][32];
+extern MenuMacroArg *g_TOMacroCmds[][32];
 
-/* Pad state block at D_003238D0 (0x40 bytes). DEBT(NAME): guessed from the h12/h22 accessors. */
+/* Pad state of the menus, 0x40 bytes: TOGetPadStatus and TOMenuGetPadStatus fill it. The words at 0x12..0x1C are also
+   g_TOMenuPadHold, g_TOMenuPadTrigger, g_TOMenuPadRepeat and g_TOMenuPadHold2 to g_TOMenuPadRepeat2.
+   The bits are those of op_pad.h, with one exception: for all languages but Japanese Pad_ReadCurrDevice exchanges circle
+   and cross of the first pad, so OP_PAD_CIRCLE is always the button that confirms and OP_PAD_CROSS the one that cancels. */
 typedef struct PadBlock {
-    /* 0x00 */ u8 pad00[0x12];
-    /* 0x12 */ u16 h12;
-    /* 0x14 */ u16 h14;
-    /* 0x16 */ u16 h16;
-    /* 0x18 */ u8 pad18[6];
-    /* 0x1E */ u8 b1E;
-    /* 0x1F */ u8 b1F;
-    /* 0x20 */ u8 b20;
-    /* 0x21 */ u8 b21;
-    /* 0x22 */ u16 h22;
-    /* 0x24 */ u16 h24;
-    /* 0x26 */ u16 h26;
+    /* 0x00 */ s8 scanRequest; /* set after each drawn frame, cleared by TOGetPadStatus */
+    /* 0x01 */ s8 b1;
+    /* 0x02 */ s8 repeatTimer[16]; /* one per button bit */
+    /* 0x12 */ u16 hold;
+    /* 0x14 */ u16 trigger;
+    /* 0x16 */ u16 repeat;
+    /* 0x18 */ u16 hold2; /* the same three with history step -1 added */
+    /* 0x1A */ u16 trigger2;
+    /* 0x1C */ u16 repeat2;
+    /* 0x1E */ u8 leftX; /* left stick, 0x80 is the centre */
+    /* 0x1F */ u8 leftY;
+    /* 0x20 */ u8 rightX; /* right stick (guessed): reset to 0x80 like the left one, never read */
+    /* 0x21 */ u8 rightY;
+    /* 0x22 */ u16 stickHold; /* buttons, with the left stick as direction keys */
+    /* 0x24 */ u16 stickTrigger;
+    /* 0x26 */ u16 stickRepeat;
     /* 0x28 */ u8 pad28[0x18];
 } PadBlock;
-extern PadBlock D_003238D0;
+extern PadBlock toPad;
 
-/* Four-entry request queue (c_2203B8): count, halfword args, word args. DEBT(NAME): guessed. */
+/* TOMenuQueuePushA/B store both arguments in parallel arrays. Only the count is read. */
 typedef struct ReqQueue {
-    /* 0x00 */ s16 n;
+    /* 0x00 */ s16 count;
     /* 0x02 */ u8 pad02[2];
-    /* 0x04 */ s16 h[4];
-    /* 0x0C */ s32 w[4];
+    /* 0x04 */ s16 secondArg[4];
+    /* 0x0C */ s32 firstArg[4];
 } ReqQueue;
-extern ReqQueue D_00692C00;
-extern ReqQueue D_00692C20;
+extern ReqQueue g_TOMenuQueueA;
+extern ReqQueue g_TOMenuQueueB;
 
-extern MenuCmd *D_00668740[];
+extern TOMsgWindow *g_TOMsgWindows[];
 extern MenuSlot *g_TOWindows[];
 
 extern s8 g_BtlDoublecastActions;
@@ -56,7 +67,14 @@ extern u8 g_TOFreeBuff[];
 
 extern s32 g_TOAddPktEnabled;
 
-extern u8 g_TOFFXToAlbhedTable[];
+typedef struct AlbhedTbl {
+    u8 f0;
+    u8 letter; /* Al Bhed character code */
+    u8 primer; /* bit in g_TOAlbhedFlg: the letter is known */
+    u8 f3;
+} AlbhedTbl;
+
+extern AlbhedTbl g_TOFFXToAlbhedTable[];
 
 
 extern u8 g_TOMesTextBuildDateString[];
@@ -101,7 +119,7 @@ extern s8 g_TODebugPrintFlag;
 
 extern s16 D_003249A8;
 
-extern s8 D_003249AA;
+extern s8 g_TOBtlStatusWinDisp;
 
 typedef struct InfoWinParam {
     s16 character;
@@ -140,11 +158,10 @@ extern s32 g_TOMenuHelpExtMode;
 
 extern s32 g_TOMenuHelpExtArg;
 
-extern s32 g_BtlGetDataGil;
 
-extern sptr g_TkMn2DrawEndMax;
+extern GsAdPacket *g_TkMn2DrawEndMax;
 
-extern s32 g_TkMn2DrawUsedMax;
+extern u32 g_TkMn2DrawUsedMax;
 
 extern s32 g_TkMn2ListMax;
 
@@ -155,7 +172,7 @@ extern s16 g_TkMn2StatusBGDiff;
 extern s16 g_TkMn2StatusBGValue;
 
 
-void TOSeqDraw(int i, int b);
+void TOSeqDraw(int bank, int layer);
 
 void TODapsInit(void);
 
@@ -163,7 +180,7 @@ extern float g_TOBtlLimitTimerNowTime;
 
 extern float g_TOBtlLimitTimerStartTime;
 
-extern s8 D_00690298;
+extern s8 g_TOBtlMainWinFirstOpen;
 
 extern s32 g_TkBtlEndDrawFlag;
 
@@ -183,7 +200,7 @@ extern s32 g_TkMn2FontShade3[]; /* 2 entries, [0] is current */
 
 extern s32 g_TkMn2SummonGrowMax;
 
-extern sptr g_TOPktBuf;
+extern u32 *g_TOPktBuf;
 
 extern sptr g_TOPktBufEnd;
 
@@ -191,88 +208,82 @@ extern sptr g_TOPktBuffKickLimit;
 
 s32 TOGetWordCount(s32 id, u8 *text);
 int TOGetWordCountLimit(int id, u8 *text, int limit);
-s32 TOTextScrollStepLang(MenuCmd *win);
-s32 _TOCloseMessageWaitNormal(MenuCmd *m);
+s32 TOTextScrollStepLang(TOMsgWindow *win);
+s32 _TOCloseMessageWaitNormal(TOMsgWindow *win);
 
 void *TOAdpSetEnvScreenScissor(void *list);
 
 void *TOAdpSetEnvSubFont(void *list);
 
-void *TOAdpIconSpriteTriple(void *list, int a, int b);
+void *TOAddPktMenuIcon(void *list, int x, int y, u8 icon);
 
-void *TOAddPktMenuIcon(void *list, int a, int b, u8 c);
+void *TOAdpBtlIcon(void *list, int icon, int x, int y);
 
-void *TOAdpBtlIcon(void *list, int a, int b, int c);
+void *TOAdpButtonIcon(void *list, int id, int x, int y);
 
-void *TOAdpButtonIcon(void *list, int a, int b, int c);
+void *TOAddPktBaseMesFontPlain(void *list, void *text, int x, int y);
 
-void *TOAddPktBaseMesFontPlain(void *list, void *a, int b, int c);
+void *TOAdpWindowFrameSheet3E00(void *list, int x0, int y0, int x1, int y1);
 
-void *TOAdpWindowFrameSheet3E00(void *list, int a, int b, int c, int d);
+void *TOAdpWindowFrameSheet3F00(void *list, int x0, int y0, int x1, int y1);
 
-void *TOAdpValueFontSRight(void *list, int a, int b, int c, int d);
+void *TOAddPktMesValue(void *list, int value, int x, int y, int clut);
 
-void *TOAdpWindowFrameSheet3F00(void *list, int a, int b, int c, int d);
+void *TOAdpValueFontLClutRight(void *list, int value, int x, int y, int clut);
 
-void *TOAddPktMenuWeaponNameIcon(void *list, int a, int b, int c, int d);
+void *TOAddPktBaseMesFont(void *list, void *text, int x, int y, int clut);
 
-void *TOAddPktMesValue(void *list, int a, int b, int c, int d);
+void *TOAddPktBaseMesFontL(void *list, int id, void *text, int x, int y);
 
-void *TOAdpValueFontLClutRight(void *list, int a, int b, int c, int d);
+void *TOAdpShapeDaDb(void *list, int x, int y, int w, int color0, int color1);
 
-void *TOAddPktBaseMesFont(void *list, void *a, int b, int c, int d);
+void *TOAdpShapeDaDbIconD7(void *list, int x, int y, int w, int color0, int color1);
 
-void *TOAddPktBaseMesFontL(void *list, int a, void *b, int c, int d);
+void *TOAdpShapeDaDbIcon10b(void *list, int x, int y, int w, int color0, int color1);
 
-void *TOAdpShapeDaDb(void *list, int a, int b, int c, int d, int e);
+void *TOAdpShapeDaDbIcon10a(void *list, int x, int y, int w, int color0, int color1);
 
-void *TOAdpShapeDaDbIconD7(void *list, int a, int b, int c, int d, int e);
+void *TOAdpMenuIconWeaponName(void *list, int id, int x, int y, int clut);
 
-void *TOAdpShapeDaDbIcon10b(void *list, int a, int b, int c, int d, int e);
+void *TOAdpMenuIconAbilityName(void *list, int id, int x, int y, int clut);
 
-void *TOAdpShapeDaDbIcon10a(void *list, int a, int b, int c, int d, int e);
+void *TOAdpMenuIconImportantName(void *list, int id, int x, int y, int clut);
 
-void *TOAdpMenuIconWeaponName(void *list, int a, int b, int c, int d);
+void *TOAdpMenuIconChrName(void *list, int id, int x, int y, int clut);
 
-void *TOAdpMenuIconAbilityName(void *list, int a, int b, int c, int d);
+void *TOAdpValueFontM(void *list, int value, int x, int y, int clut);
 
-void *TOAdpMenuIconImportantName(void *list, int a, int b, int c, int d);
+void *TOAdpValueFontMClutRight(void *list, int value, int x, int y, int clut);
 
-void *TOAdpMenuIconChrName(void *list, int a, int b, int c, int d);
+void *TOAdpValueFont3d80(void *list, int value, int x, int y, int clut);
 
-void *TOAdpValueFontM(void *list, int a, int b, int c, int d);
+void *TODrawUIPicture(void *list, int x, int y, int leftColor, int rightColor);
 
-void *TOAdpValueFontMClutRight(void *list, int a, int b, int c, int d);
+void *TOAddPktMesValueType(void *list, int digits, int value, int x, int y, int clut);
 
-void *TOAdpValueFont3d80(void *list, int a, int b, int c, int d);
+void *TOAdpValueFontLClutRightType(void *list, int digits, int value, int x, int y, int clut);
 
-void *TODrawUIPicture(void *list, int a, int b, int c, int d);
+void *TOAddPktBaseMesFontAlpha(void *list, void *text, int x, int y, int clut, int alpha);
 
-void *TOAddPktMesValueType(void *list, int a, int b, int c, int d, int e);
+void *TOAddPktBaseMesFontLClut(void *list, int id, void *text, int x, int y, int clut);
 
-void *TOAdpValueFontLClutRightType(void *list, int a, int b, int c, int d, int e);
+void *TOAddPktMesFont1612Grey(void *list, u8 *text, int x, int y, int clut, int inter);
 
-void *TOAddPktBaseMesFontAlpha(void *list, void *a, int b, int c, int d, int e);
+void *TOAdpFaceSprite(void *list, int id, int x, int y, int r, int g, int b, int a);
 
-void *TOAddPktBaseMesFontLClut(void *list, int a, void *b, int c, int d, int e);
+void *TOAdpFacePlySmnSprite(void *list, int id, int x, int y, int r, int g, int b, int a);
 
-void *TOAddPktMesFont1612Grey(void *list, u8 *a, int b, int c, int d, int e);
+void *TOAdpMovieImage(void *list, int tex, int x, int y, int w, int h);
 
-void *TOAdpFaceSprite(void *list, int a, int b, int c, int d, int e, int f, int g);
-
-void *TOAdpFacePlySmnSprite(void *list, int a, int b, int c, int d, int e, int f, int g);
-
-void *TOAdpMovieImage(void *list, int a, int b, int c, int d, int e);
-
-void *TOAdpBtlIconRGBA(void *list, int a, int b, int c, u8 d, u8 e, u8 f, u8 g);
+void *TOAdpBtlIconRGBA(void *list, int icon, int x, int y, u8 r, u8 g, u8 b, u8 a);
 
 void *TOAdpBlackBarXYW(void *list, int a, int b, int c, int d, int e, int f, u8 g);
 
-void *TOAddPktBaseMesFontLClutAlpha(void *list, int a, void *b, int c, int d, int e, int f);
+void *TOAddPktBaseMesFontLClutAlpha(void *list, int id, void *text, int x, int y, int clut, int alpha);
 
-void *TOAdpBtlDamageNumRGBA(void *list, int a, int b, int c, u8 d, u8 e, u8 f, u8 g);
+void *TOAdpBtlDamageNumRGBA(void *list, int digit, int x, int y, u8 r, u8 g, u8 b, u8 a);
 
-void *TOAdpShapePartIndexXYWHC2(void *list, int a, int b, int c, int d, int e, int f, int g);
+void *TOAdpShapePartIndexXYWHC2(void *list, int id, int x, int y, int w, int h, int leftColor, int rightColor);
 
 extern Task *g_TOMenuWorldMapTask;
 
@@ -284,13 +295,13 @@ extern Task *g_TkMenuLimitWindow;
 
 extern Task *g_TkMenuLimitModeWindow;
 
-void TODrawPlainText(u8 *str, int x, int y, u8 a3, u8 a4);
+void TODrawPlainText(u8 *text, int x, int y, u8 clut, u8 alpha);
 
-void TkMenuDrawThreePartBarH14(int a, int b, int c);
+void TkMenuDrawThreePartBarH14(int x, int y, int w);
 
 extern s8 g_TOBtlInfoWinOpen;
 
-extern s16 g_TOBtlInfoWinLastTarget;
+extern u16 g_TOBtlInfoWinLastTarget;
 
 extern s32 g_TOPktSide;
 
@@ -306,19 +317,19 @@ extern u8 g_TOBtlHelpMesText[];
 
 extern s16 g_TOBtlCursorQueueCount;
 
-extern Ent8 g_TOBtlCursorQueue[];
+extern TOBtlCursor g_TOBtlCursorQueue[];
 
-void TOInitWindowCallBack(MenuSlot *s);
+void TOInitWindowCallBack(MenuSlot *window);
 
-s32 TOWinGrowRightEnd(MenuSlot *s);
+s32 TOWinGrowRightEnd(MenuSlot *window);
 
-void *TOAdpCursorFlipRGBA(void *list, int a, int b, int c, u8 d, u8 e, u8 f, u8 g);
+void *TOAdpCursorFlipRGBA(void *list, int x, int y, int flip, u8 r, u8 g, u8 b, u8 a);
 
-void *TOAdpBarCaps(void *list, int a, int b, int c, u8 d, u8 e, u8 f, u8 g);
+void *TOAdpBarCaps(void *list, int x, int y, int w, u8 r, u8 g, u8 b, u8 a);
 
-void *TOAdpThreePartBarH18RGBA(void *list, int a, int b, int c, u8 d, u8 e, u8 f, u8 g);
+void *TOAdpThreePartBarH18RGBA(void *list, int x, int y, int w, u8 r, u8 g, u8 b, u8 a);
 
-void *TOAdpButtonIconRGBA(void *list, int a, int b, int c, u8 d, u8 e, u8 f, u8 g);
+void *TOAdpButtonIconRGBA(void *list, int id, int x, int y, u8 r, u8 g, u8 b, u8 a);
 
 extern MenuShapeBank g_TOShapeBank0;
 
@@ -334,16 +345,16 @@ extern char g_TOBtlWinSeqBclose[];
 
 extern char g_TOBtlAuronLimitSeqBgood[];
 
-int TOSeqCheckTermScene(int a, const char *name);
+int TOSeqCheckTermScene(int bank, const char *name);
 
 extern s32 g_TOMenuOpenFlag;
 
-extern s32 D_00323954;
+extern s32 g_TkMenuTutoActive;
 
 
 void TOMenuClearControlPadBuff(void);
 
-extern CmdRec *g_TkMn2DrawCursor;
+extern GsAdPacket *g_TkMn2DrawCursor;
 
 extern Task *g_TkMenuSummonGrowWindow;
 
@@ -351,15 +362,16 @@ extern char g_TkMenuSummonSeqScene16[];
 
 extern Task *g_TkMenuSummonWindow2;
 
+/* Title bar that opens to its width; the names are guessed from TOMoveEntry and TOAddPktWindowEntryBar. */
 typedef struct Slot16 {
-    s16 h0; /* dirty flag */
-    s16 h2; /* x */
-    s16 h4; /* y */
-    s16 h6;
-    s16 h8;
-    s16 hA;
-    s16 hC;
-    s16 hE;
+    s16 active;
+    s16 x;
+    s16 y;
+    s16 width;
+    s16 drawWidth; /* grows to width */
+    s16 frame;
+    s16 frameCount;
+    s16 keepWidth; /* 1: a move does not start the opening again */
 } Slot16;
 extern Slot16 g_TOWindowEntries[];
 
@@ -398,7 +410,7 @@ extern s32 D_00690698;
 
 extern u8 D_00690678[];
 
-int TOSeqStartSceneDrawContinue(int a, const char *name);
+int TOSeqStartSceneDrawContinue(int bank, const char *name);
 
 extern u8 g_TOMenuAtelActiveFlag;
 
@@ -408,16 +420,21 @@ extern s32 g_TkMenuSummonGrowState;
 
 void TOSetNewPageMessage(int id);
 
-typedef struct Ent32 {
-    s16 h0;
-    s16 h2;
-    s16 h4;
+/* TOSeqSlot.state */
+enum { SEQ_SLOT_FREE = 0, SEQ_SLOT_START = 1, SEQ_SLOT_RUN = 2, SEQ_SLOT_LOOP = 3, SEQ_SLOT_STOP = 4 };
+/* The data banks of the scenes and named values: first argument of the TOSeq... functions */
+enum { SEQ_BANK_SYSTEM = 0, SEQ_BANK_MENU = 1, SEQ_BANK_BATTLE = 2, SEQ_BANK_COUNT = 3 };
+enum { SEQ_SLOT_COUNT = 8 }; /* for each bank */
+
+typedef struct TOSeqSlot {
+    s16 state;     /* SEQ_SLOT_FREE ..., names guessed from TOSeqDraw and TOSeqStartScene */
+    s16 keep;      /* 1: stays when all scenes are stopped */
+    s16 loop;
     u8 pad6[2];
-    s8 b8; /* first byte of the name */
-    u8 pad9[0x13];
-    s32 w1C; /* table index for TkMenuIsTermScene */
-} Ent32;
-extern Ent32 g_TOSeqSlots[][8];
+    char name[0x14];
+    s32 scene;     /* handle, see TkMenuGetSceneHandle */
+} TOSeqSlot;
+extern TOSeqSlot g_TOSeqSlots[][SEQ_SLOT_COUNT];
 
 typedef struct LimitTimerState {
     s32 state;
@@ -430,7 +447,7 @@ extern LimitTimerState g_TOBtlLimitTimer;
 
 void TOInitPadData(void);
 
-void TOSetExeMessageWindowArea(int a);
+void TOSetExeMessageWindowArea(int area);
 
 extern s32 g_TOBtlWindowActive;
 
@@ -441,11 +458,11 @@ extern s16 g_TOBtlLimitWinTextY;
 extern s32 g_TkMenuSummonCmdCount;
 
 
-extern R4Ptrs *D_0068F0A8[];
+extern MessageWindowSet *g_TOMessageWindows[];
 
-void TOOpenWindow(int i);
+void TOOpenWindow(int id);
 
-void TOOpenMessage(int i);
+void TOOpenMessage(int id);
 
 extern char g_TODapsBuf[]; /* text with inline control codes (8 = locate), built by to_20E8A0.c */
 
@@ -457,21 +474,21 @@ extern s16 g_TODapsPosX;
 
 extern char g_TOBtlHelpWinSeqBhline[];
 
-int TOSeqStartSceneNoErase(int a, const char *name);
+int TOSeqStartSceneNoErase(int bank, const char *name);
 
 extern s32 g_BtlMessageLast;
 
 
-extern Rec0E g_BtlEndListEntries[];
+extern BtlEndListEntry g_BtlEndListEntries[];
 
-typedef struct Rec12 {
-    s16 h0;
+typedef struct NumberQueueEntry {
+    s16 active; /* TONumberQueuePush sets it to 1, nobody reads it */
     s16 h2;
-    s16 h4;
-    s16 h6;
-    s32 w8;
-} Rec12;
-extern Rec12 g_TONumberQueue[];
+    s16 x;
+    s16 y;
+    s32 value;
+} NumberQueueEntry;
+extern NumberQueueEntry g_TONumberQueue[];
 
 extern s32 g_TONumberQueueCount;
 
@@ -488,7 +505,7 @@ extern s32 g_TkBtlEndSpoilWeaponCursor[];
 extern u16 *g_BtlEndSaveWeaponList;
 
 
-void _TOBtlGetMainPad(BattleMenuWindow *wk);
+void _TOBtlGetMainPad(BattleMenuWindow *window);
 
 extern u32 g_TkBtlEndGilStep;
 
@@ -498,7 +515,7 @@ extern s32 g_TkMenuEquipFade;
 
 extern s32 g_TkMenuEquipListOpen;
 
-void TkMn2GetStatusWeaponMesPos(s16 *out, int a);
+void TkMn2GetStatusWeaponMesPos(s16 *dst, int shifted);
 
 
 void AtelCommonSetUp(int ctrl_id, u8 *actorWork, ScrBlobQ *bin, AtelTextEntry *messages, int arg4, AtelDbgWork *dbg);

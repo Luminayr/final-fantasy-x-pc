@@ -1,101 +1,60 @@
+/* Effect 09437 (Blitz Ace): the shot. The ball starts 80 units in front of the target, 25 above the caster's height,
+ * with a trail behind it, and flies for 12 frames to the body of the target; if the target does not fly, to the
+ * ground under it. */
 #include "common.h"
-#include "vu0.h"
+#include "vector_ops.h"
+#include "scene.h"
 
-typedef struct {
-    u8 pad00[0xC0];
-    float rot[2];
-    u8 padC8[0x3C];
-    void *cb104;
-} Sub130;
-
-typedef struct {
-    u8 pad00[0x130];
-    Sub130 f130;
-    u8 pad238[0x3B8];
-    u8 f5F0[0x15B4];
-    float f1BA4;
-    u8 pad1BA8[0x8];
-    u8 f1BB0[0x30];
-    float f1BE0[4];
-    float f1BF0[4];
-    float f1C00[4];
-    u8 pad1C10[0x20];
-    float f1C30[4];
-    float f1C40[4];
-    float f1C50[4];
-    u8 pad1C60[0x2B0];
-    float f1F10;
-    u8 pad1F14[0x10];
-    s32 w1F24;
-    s32 w1F28;
-} Work2DA8;
-
-extern Work2DA8 *D_01B0A5F0;
-extern u8 D_01B0A508[];
-extern u8 blitz_ace_ball_trail_track[];
-
-extern void particle_mgr_free(void *, void *);
-extern s32 effect_target_is_flying(s32);
-extern void effect_target_get_pos(s32, float *, s32);
-extern void vec3_add_rotated_offset(float *, float *, float *);
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-extern void effect_target_set_org_mtx(s32, void *);
-extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
-extern void vec3_dir_to_pitch_yaw(float *, void *, void *);
-
-static inline void copy_vec(float *dst, float *src)
-{
-    MMI_COPY_VEC_A3(dst, src);
-}
+extern void blitz_ace_ball_trail_track(P8PObj *);
 
 void blitz_ace_ball_shot_init(void)
 {
-    float sp0[4];
-    float sp10[4];
-    float sp20[4];
-    Work2DA8 *w = D_01B0A5F0;
-    Sub130 *sub;
+    float pos[4];
+    float rot[4];
+    float offset[4];
+    BlitzAceWork *work = g_scene_work;
+    P8PObj *trail;
 
-    particle_mgr_free(D_01B0A508, w->f5F0);
+    particle_mgr_free(&g_particle_mgr, &work->particles[5]);
     if (effect_target_is_flying(0) == 0) {
-        effect_target_get_pos(0, sp0, 6);
-        sp0[1] -= 0.5f;
+        effect_target_get_pos(0, pos, 6);
+        pos[1] -= 0.5f;
     } else {
-        effect_target_get_pos(0, sp0, 4);
+        effect_target_get_pos(0, pos, 4);
     }
 
-    copy_vec(w->f1C40, sp0);
-    sp0[1] = w->f1BA4;
-    sp10[0] = 0.0f;
-    sp10[1] = w->f1F10;
-    sp10[2] = 0.0f;
-    sp10[3] = 0.0f;
-    sp20[0] = 0.0f;
-    sp20[1] = -25.0f;
-    sp20[2] = 80.0f;
-    sp20[3] = 1.0f;
-    vec3_add_rotated_offset(sp10, sp0, sp20);
+    copy_vec(work->pathEnd.f, pos);
+    pos[1] = work->casterPosition.f[1];
+    rot[0] = 0.0f;
+    rot[1] = work->yaw;
+    rot[2] = 0.0f;
+    rot[3] = 0.0f;
+    offset[0] = 0.0f;
+    offset[1] = -25.0f;
+    offset[2] = 80.0f;
+    offset[3] = 1.0f;
+    vec3_add_rotated_offset(rot, pos, offset);
 
-    copy_vec(w->f1C30, sp0);
-    w->f1BF0[0] = 0.0f;
-    w->f1BF0[1] = w->f1F10;
-    w->f1BF0[2] = 0.0f;
-    w->f1BF0[3] = 0.0f;
-    effect_target_make_scale_rot_mtx(1, w->f1BB0, w->f1BF0);
+    copy_vec(work->pathStart.f, pos);
+    work->ballRotation.f[0] = 0.0f;
+    work->ballRotation.f[1] = work->yaw;
+    work->ballRotation.f[2] = 0.0f;
+    work->ballRotation.f[3] = 0.0f;
+    effect_target_make_scale_rot_mtx(1, &work->ballMatrix, &work->ballRotation);
 
-    copy_vec(w->f1BE0, sp0);
-    copy_vec(w->f1C00, sp0);
-    effect_target_set_org_mtx(1, w->f1BB0);
+    copy_vec(work->ballMatrix.r[3].f, pos);
+    copy_vec(work->ballPosition.f, pos);
+    effect_target_set_org_mtx(1, &work->ballMatrix);
 
-    sub = &w->f130;
-    particle_mgr_start(D_01B0A508, sub, 1, 0, 0, 0, 0.04f);
-    vec3_dir_to_pitch_yaw(sp10, w->f1C30, w->f1C40);
+    trail = &work->particles[1];
+    particle_mgr_start(&g_particle_mgr, trail, BLITZ_ACE_PARTICLE_BALL_TRAIL, 0.04f, 0, 0, 0);
+    vec3_dir_to_pitch_yaw(rot, work->pathStart.f, work->pathEnd.f);
 
-    sub->rot[0] = sp10[0];
-    sub->rot[1] = sp10[1];
-    sub->cb104 = blitz_ace_ball_trail_track;
-    copy_vec(w->f1C50, sp10);
+    trail->rot.f[0] = rot[0];
+    trail->rot.f[1] = rot[1];
+    trail->on_tick = blitz_ace_ball_trail_track;
+    copy_vec(work->shotRotation.f, rot);
 
-    w->w1F24 = 12;
-    w->w1F28 = 1;
+    work->pathFrames = 12;
+    work->sparkDelay = 1;
 }

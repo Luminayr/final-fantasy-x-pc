@@ -1,102 +1,103 @@
+/* The pool of animated particles, with forces that act on all of them. */
 #include "animated_particle.h"
 
-void *ANIM_PART_POOL_EXT_DRAW_ANIM(ParticleAnimation *, ShapeDrawParams *, void *, float);
-void ANIM_PART_POOL_EXT_SPAWN_ONE(AnimatedParticle *, ShapeAnimation *);
-void ANIM_PART_POOL_EXT_RESET_ONE(AnimatedParticle *);
-int ANIM_PART_POOL_EXT_STEP_ONE(AnimatedParticle *);
+void *particle_anim_draw_zbias(ParticleAnimation *, ShapeDrawParams *, void *, float);
+void anim_particle_spawn(AnimatedParticle *, ShapeAnimation *);
+void anim_particle_reset(AnimatedParticle *);
+int particle_anim_step(AnimatedParticle *);
 
-void ANIM_PART_POOL_FN_SET_ALPHA(AnimatedParticle *p, float alpha)
+void anim_particle_set_alpha(AnimatedParticle *particle, float alpha)
 {
-    p->anim.alpha = alpha;
+    particle->anim.alpha = alpha;
 }
 
-void ANIM_PART_POOL_FN_INIT(AnimatedParticlePool *p, AnimatedParticle *items, int n)
+void anim_particle_pool_init(AnimatedParticlePool *pool, AnimatedParticle *items, int count)
 {
     int i;
-    func_002EF0D0(p, 0, sizeof(*p));
-    p->count = n;
-    p->items = items;
-    p->gravity_on = 0;
-    p->drag_on = 0;
-    p->matrix_on = 0;
-    for (i = 0; i < n; i++, items++) {
-        ANIM_PART_POOL_EXT_RESET_ONE(items);
+    memset(pool, 0, sizeof(*pool));
+    pool->count = count;
+    pool->items = items;
+    pool->gravity_on = 0;
+    pool->drag_on = 0;
+    pool->matrix_on = 0;
+    for (i = 0; i < count; i++, items++) {
+        anim_particle_reset(items);
     }
 }
 
-void ANIM_PART_POOL_FN_UPDATE(AnimatedParticlePool *p)
+void anim_particle_pool_update(AnimatedParticlePool *pool)
 {
     int i;
-    AnimatedParticle *q;
-    q = p->items;
-    for (i = 0; i < p->count; i++, q++) {
-        if (q->active != 0) {
-            if (ANIM_PART_POOL_EXT_STEP_ONE(q) == 0) {
-                ANIM_PART_POOL_EXT_RESET_ONE(q);
+    AnimatedParticle *particle;
+    particle = pool->items;
+    for (i = 0; i < pool->count; i++, particle++) {
+        if (particle->active != 0) {
+            if (particle_anim_step(particle) == 0) {
+                anim_particle_reset(particle);
             } else {
-                ApplyParticleForces(p, q);
+                ApplyParticleForces(pool, particle);
             }
         }
     }
 }
 
-AnimatedParticle *ANIM_PART_POOL_FN_ALLOC(AnimatedParticlePool *p, ShapeAnimation *a)
+AnimatedParticle *anim_particle_pool_alloc(AnimatedParticlePool *pool, ShapeAnimation *animation)
 {
     int i;
-    AnimatedParticle *q = p->items;
-    for (i = 0; i < p->count; i++, q++) {
-        if (q->active == 0) {
-            ANIM_PART_POOL_EXT_SPAWN_ONE(q, a);
-            return q;
+    AnimatedParticle *particle = pool->items;
+    for (i = 0; i < pool->count; i++, particle++) {
+        if (particle->active == 0) {
+            anim_particle_spawn(particle, animation);
+            return particle;
         }
     }
     return 0;
 }
 
-void *ANIM_PART_POOL_FN_DRAW(AnimatedParticlePool *p, ShapeDrawParams *draw, void *packet, float depth)
+void *anim_particle_pool_draw(AnimatedParticlePool *pool, ShapeDrawParams *draw, void *packet, float depth)
 {
     int i;
-    AnimatedParticle *q = p->items;
-    for (i = 0; i < p->count; i++, q++) {
-        if (q->active != 0) {
-            UpdateParticlePosition(p, q);
-            packet = ANIM_PART_POOL_EXT_DRAW_ANIM(&q->anim, draw, packet, depth);
+    AnimatedParticle *particle = pool->items;
+    for (i = 0; i < pool->count; i++, particle++) {
+        if (particle->active != 0) {
+            UpdateParticlePosition(pool, particle);
+            packet = particle_anim_draw_zbias(&particle->anim, draw, packet, depth);
         }
     }
     return packet;
 }
 
-void ANIM_PART_POOL_FN_SET_FORCES(AnimatedParticlePool *p, float *matrix, float gravity, float drag)
+void anim_particle_pool_set_forces(AnimatedParticlePool *pool, float gravity, float drag, float *matrix)
 {
     if (gravity != 0.0f) {
-        p->gravity_on = 1;
-        p->gravity = gravity;
+        pool->gravity_on = 1;
+        pool->gravity = gravity;
     } else {
-        p->gravity_on = 0;
+        pool->gravity_on = 0;
     }
     if (drag != 0.0f) {
-        p->drag_on = 1;
-        p->drag = drag;
+        pool->drag_on = 1;
+        pool->drag = drag;
     } else {
-        p->drag_on = 0;
+        pool->drag_on = 0;
     }
     if (matrix != 0) {
-        p->matrix_on = 1;
-        sceVu0CopyMatrix(p->matrix, matrix);
+        pool->matrix_on = 1;
+        sceVu0CopyMatrix(pool->matrix, matrix);
     } else {
-        p->matrix_on = 0;
+        pool->matrix_on = 0;
     }
 }
 
-int ANIM_PART_POOL_FN_COUNT_ACTIVE(AnimatedParticlePool *p)
+int anim_particle_pool_count_active(AnimatedParticlePool *pool)
 {
     int i;
-    int n = 0;
-    AnimatedParticle *q = p->items;
-    for (i = 0; i < p->count; i++, q++) {
-        if (q->active != 0) {
-            n++;
+    int active = 0;
+    AnimatedParticle *particle = pool->items;
+    for (i = 0; i < pool->count; i++, particle++) {
+        if (particle->active != 0) {
+            active++;
         }
     }
-    return n;
+    return active;
 }

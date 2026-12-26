@@ -1,44 +1,39 @@
+/* Effect 09441 (Tornado): the whirlwind bursts. It is replaced by two particles at the center, the second of which
+ * does the damage, and the screen flashes white for 30 frames. */
 #include "scene.h"
-#include "vu0.h"
-
-static inline void copy_vec(void *dst, void *src) {
-    MMI_COPY_VEC_A3(dst, src);
-}
-
-extern void effect_apply_damage_all(P8PObj *);
+#include "vector_ops.h"
+#include "p8_api.h"
 
 void tornado_burst_impact_start(void) {
-    SceneWork_09441 *s = D_01B093A8;
-    P8PObj *obj;
-    ColorTrack *p;
-    float c04;
+    SceneWork_09441 *work = g_scene;
+    P8PObj *particle;
+    ColorTrack *flash;
 
-    particle_mgr_free(&D_01B092E0, &s->objects[0]);
-    c04 = 0.04f;
+    particle_mgr_free(&g_particle_mgr, &work->objects[0]);
 
-    obj = &s->objects[1];
-    particle_mgr_start(&D_01B092E0, obj, 1, 0, 0, 0, c04);
-    copy_vec(s->objects[1].trans.f, s->center);
-    obj->rot.v.y = s->targetYaw;
-    *(obj->trans.f + 1) -= 0.5f;
+    particle = &work->objects[1];
+    particle_mgr_start(&g_particle_mgr, particle, TORNADO_PARTICLE_BURST, 0.04f, 0, 0, 0);
+    copy_vec(work->objects[1].trans.f, work->center);
+    particle->rot.v.y = work->targetYaw;
+    *(particle->trans.f + 1) -= 0.5f;
 
-    obj = &s->objects[3];
-    particle_mgr_start(&D_01B092E0, obj, 3, 0, 0, effect_apply_damage_all, c04);
-    copy_vec(s->objects[3].trans.f, s->center);
-    obj->rot.v.y = s->targetYaw;
-    *(obj->trans.f + 1) -= 0.5f;
+    particle = &work->objects[3];
+    particle_mgr_start(&g_particle_mgr, particle, TORNADO_PARTICLE_BURST_HIT, 0.04f, 0, 0, effect_apply_damage_all);
+    copy_vec(work->objects[3].trans.f, work->center);
+    particle->rot.v.y = work->targetYaw;
+    *(particle->trans.f + 1) -= 0.5f;
 
-    p = &s->colors[0];
-    p->start[2] = 0xFF;
-    p->start[1] = 0xFF;
-    p->start[0] = 0xFF;
-    p->start[3] = 0x80;
-    p->end[0] = 0xFF;
-    p->end[1] = 0xFF;
-    p->end[2] = 0xFF;
-    p->end[3] = 0;
-    p->delay = 0;
-    p->blend = 0x48;
-    p->fix = 0;
-    effect_color_flash_start(p, 0x1E);
+    flash = &work->colors[0];
+    flash->start[2] = 0xFF;
+    flash->start[1] = 0xFF;
+    flash->start[0] = 0xFF;
+    flash->start[3] = 0x80;
+    flash->end[0] = 0xFF;
+    flash->end[1] = 0xFF;
+    flash->end[2] = 0xFF;
+    flash->end[3] = 0;
+    flash->delay = 0;
+    flash->blend = 0x48;
+    flash->fix = 0;
+    effect_color_flash_start(flash, 0x1E);
 }

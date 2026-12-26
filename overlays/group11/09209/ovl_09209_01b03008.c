@@ -1,53 +1,25 @@
 #include "animated_particle_slot.h"
-#include "p8_types.h"
-#include "vu0.h"
-
+#include "scene.h"
+#include "vector_ops.h"
 #include "ovl_resident.h"
-#define COPY_VEC(dst, src) { MMI_COPY_VEC_A3(dst, src); }
+#include "p8_api.h"
 
-typedef struct Sub6040 {
-    u8 pad00[0x210];
-    u8 b210, b211, b212, b213;
-    u8 pad214[0x08];
-    s32 w21C;
-    float f220;
-    u8 pad224[0x04];
-    s32 w228;
-} Sub6040;
+extern DiamondDustScene *g_scene_work;
+extern u8 g_particle_mgr[];
 
-typedef struct Global3008 {
-    u8 pad00[0x6040];
-    Sub6040 sub6040;          /* 0x6040..0x626C */
-    u8 pad626C[0x30];
-    s32 w629C;                /* 0x629C */
-    s32 w62A0;                /* 0x62A0 */
-} Global3008;
-
-extern Global3008 *D_01B0BD58;
-extern u8 D_01B0BC30[];
-
-extern void effect_task_free(void *);
-extern void diamond_dust_get_hand_pos(float *);
-extern void animated_trail_draw(void *, float (*)[4], float *);
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
-extern ShapeAnimation **particle_mgr_get_shape_anim(void *, s32);
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-extern void animated_trail_init(void *, void *, float *);
-extern P8Task *effect_task_alloc(void *);
-extern void effect_task_enqueue(P8Task *);
 
 void diamond_dust_hand_trail_task(P8Task *task)
 {
     float mtx[4][4];          /* sp+0x00 */
     float pos[4];             /* sp+0x40 */
-    Global3008 *g = D_01B0BD58;
+    DiamondDustScene *g = g_scene_work;
 
-    if (g->w629C > 0) {
-        g->w629C--;
+    if (g->handTrailFramesLeft > 0) {
+        g->handTrailFramesLeft--;
     }
-    if (g->w629C <= 0) {
-        if (g->sub6040.w228 >= 2) {
-            g->sub6040.w228 -= 2;
+    if (g->handTrailFramesLeft <= 0) {
+        if (g->handTrail.steps >= 2) {
+            g->handTrail.steps -= 2;
         } else {
             effect_task_free(task);
             return;
@@ -59,15 +31,15 @@ void diamond_dust_hand_trail_task(P8Task *task)
     mtx[1][1] = 0.03f;
     mtx[0][0] = 0.03f;
     diamond_dust_get_hand_pos(pos);
-    animated_trail_draw(&g->sub6040, mtx, pos);
+    animated_trail_draw(&g->handTrail, mtx, pos);
 
-    if (g->w62A0 > 0) {
+    if (g->trailParticleFramesLeft > 0) {
         AnimatedParticleSlot *p;
-        g->w62A0--;
+        g->trailParticleFramesLeft--;
         p = animated_particle_pool_alloc();
         if (p != 0) {
-            shape_player_init(&p->animation, *particle_mgr_get_shape_anim(D_01B0BC30, 1));
-            COPY_VEC(p->pos, pos);
+            shape_player_init(&p->animation, *particle_mgr_get_shape_anim(g_particle_mgr, 1));
+            copy_vec(p->pos, pos);
             p->pos[0] += op_random(1.0f);
             p->pos[1] += op_random(1.0f);
             p->pos[2] += op_random(1.0f);
@@ -89,21 +61,21 @@ void diamond_dust_hand_trail_task(P8Task *task)
 void diamond_dust_hand_trail_start(void)
 {
     float pos[4];             /* sp+0x00 */
-    Global3008 *g = D_01B0BD58;
-    Sub6040 *s0 = &g->sub6040;
+    DiamondDustScene *g = g_scene_work;
+    AnimatedTrail *s0 = &g->handTrail;
     ShapeAnimation *tex;
 
-    tex = *particle_mgr_get_shape_anim(D_01B0BC30, 2);
+    tex = *particle_mgr_get_shape_anim(g_particle_mgr, 2);
     diamond_dust_get_hand_pos(pos);
     animated_trail_init(s0, tex, pos);
-    s0->b213 = 64;
-    s0->b212 = 64;
-    s0->b211 = 64;
-    s0->b210 = 64;
-    s0->w228 = 160;
-    s0->w21C = 0;
-    g->w629C = 500;
-    g->w62A0 = 544;
-    s0->f220 = 0.15f;
+    s0->startColor.rgba[3] = 64;
+    s0->startColor.rgba[2] = 64;
+    s0->startColor.rgba[1] = 64;
+    s0->startColor.rgba[0] = 64;
+    s0->steps = 160;
+    s0->endScale = 0.0f;
+    g->handTrailFramesLeft = 500;
+    g->trailParticleFramesLeft = 544;
+    s0->spacing = 0.15f;
     effect_task_enqueue(effect_task_alloc(diamond_dust_hand_trail_task));
 }

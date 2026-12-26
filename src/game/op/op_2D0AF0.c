@@ -1,9 +1,13 @@
 /* tu_334 0x2d0af0-0x2d1d68: low; unk_2D0AF0 (config/tu_map.tsv) */
-/* DEBT(NAME): module and names guessed: misc globals (see w10.h). */
+/* Lighting steps of the model renderers in op_2B6B50.c. They turn the light directions into the space of the model
+ * and compute the light at each normal, from the four lights of the draw request, taken as directions or as points.
+ * The two steps for character models add the current scene lights, one of them with fog. The last function computes
+ * the texture coordinates of a reflection map. */
 #include "common.h"
 #include "vu0.h"
 #include "ffx/platform_cd.h"
 #include "ffx/op_trail.h"
+#include "ffx/particle_work_ext.h"
 #include "ffx/op_packed_resource.h"
 #include "ffx/model_draw_types.h"
 #include "op_md_scratch.h"
@@ -19,17 +23,19 @@ void op_matrix_light4_vector_noneg(Vec4 *output, const Vec4 *input, const Vec4 *
     OP_MD_LIGHT4_MATRIX_NONEG(output, input, axes);
 }
 
-void op_normal_light44_ffx(void *arg0, void *arg1, void *arg2, void *arg3)
+/* The lights of the scene: colors, ambient color, and directions seen along the axes of a model. No C code calls it. */
+void op_normal_light44_ffx(void *directions, void *colors, void *ambient, void *axes)
 {
-    op_ffxlight_to_omdlight(arg1, arg0, arg2);
-    op_matrix_light4_vector((Vec4 *)arg0, (Vec4 *)arg0, (Vec4 *)arg3);
+    op_ffxlight_to_omdlight(colors, directions, ambient);
+    op_matrix_light4_vector((Vec4 *)directions, (Vec4 *)directions, (Vec4 *)axes);
 }
 
-void op_md_white_vectors(W10MultiplierCount *info, sptr unused, void *arg2)
+/* Full light for every normal */
+void op_md_white_vectors(OmdH *omd, sptr unused, void *renderScratch)
 {
-    ModelRenderScratch *scratch = arg2;
-    int remaining = info->count;
-    Vec4 *value = (Vec4 *)EE_GET(u8 *, scratch->normals);
+    ModelRenderScratch *scratch = renderScratch;
+    int remaining = omd->nc;
+    Vec4 *value = EE_GET(Vec4 *, scratch->normals);
 
     if (remaining > 0) {
         do {
@@ -47,19 +53,27 @@ void func_002D0F50(void) {
 }
 
 
-void op_md_normal_light4_plus_ffx(OmdH *a0, OpMdDrawReq *a1, ModelRenderScratch *a2)
-{
-    u8 *w = EE_GET(u8 *, a2->normals);
-    u8 *w_c0 = w + 0xC0;
+/* Lights at the start of the normals in the scratchpad; OP_MD_LIGHT_NORMALS_FFX loads them before it writes there. */
+typedef struct ModelLightWork {
+    u8 reserved[0x40];
+    Vec4 requestDirections[4];
+    Vec4 sceneColors[4];
+    Vec4 sceneDirections[4];
+    u32 sceneAmbient;
+} ModelLightWork;
 
-    op_ffxlight_to_omdlight(w + 0x80, w_c0, w + 0x100);
-    op_matrix_light4_vector((Vec4 *)(w + 0x40), EE_GET(struct Vec4 *, a1->lightPositions), (Vec4 *)EE_GET(void *, a1->localMatrix));
-    op_matrix_light4_vector((Vec4 *)w_c0, (Vec4 *)w_c0, (Vec4 *)EE_GET(void *, a1->localMatrix));
-    OP_MD_LIGHT_NORMALS_FFX(a0, a1, a2, w);
+/* Light of each normal from the four lights of the request, taken as directions, and the three of the scene */
+void op_md_normal_light4_plus_ffx(OmdH *omd, OpMdDrawReq *request, ModelRenderScratch *scratch)
+{
+    ModelLightWork *work = EE_GET(ModelLightWork *, scratch->normals);
+    Vec4 *sceneDirections = work->sceneDirections;
+
+    op_ffxlight_to_omdlight((u8 *)work->sceneColors, (u8 *)sceneDirections, &work->sceneAmbient);
+    op_matrix_light4_vector(work->requestDirections, EE_GET(struct Vec4 *, request->lightPositions), EE_GET(Vec4 *, request->localMatrix));
+    op_matrix_light4_vector(sceneDirections, sceneDirections, EE_GET(Vec4 *, request->localMatrix));
+    OP_MD_LIGHT_NORMALS_FFX(omd, request, scratch, (u8 *)work);
 }
 
-
-extern u_long128 _op_md_vertex_point4_plus_ffx_fog_env[] __asm__(PORT_SYMBOL("g_OpFogParam"));
 
 void op_md_vertex_point4_plus_ffx_fog(OmdH *p0, OpMdDrawReq *p1, ModelRenderScratch *p2)
 {
@@ -69,9 +83,9 @@ void op_md_vertex_point4_plus_ffx_fog(OmdH *p0, OpMdDrawReq *p1, ModelRenderScra
     u8 *vna;
 
     op_ffxlight_to_omdlight(w + 0x80, w_c0, (u32 *)(w + 0x100));
-    op_matrix_light4_vector((Vec4 *)w_c0, (Vec4 *)w_c0, (Vec4 *)EE_GET(void *, p1->localMatrix));
+    op_matrix_light4_vector((Vec4 *)w_c0, (Vec4 *)w_c0, EE_GET(Vec4 *, p1->localMatrix));
     {
-        u_long128 *env = _op_md_vertex_point4_plus_ffx_fog_env;
+        OpFogParam *env = &g_OpFogParam;
         OP_MD_KEEP_FOG(env, p2);
         OP_MD_KEEP_FOG_FADE(env, p2);
     }
@@ -80,17 +94,20 @@ void op_md_vertex_point4_plus_ffx_fog(OmdH *p0, OpMdDrawReq *p1, ModelRenderScra
 }
 
 
-void op_md_vertex_point4_s16(OmdH *p0, OpMdDrawReq *p1, ModelRenderScratch *p2)
+/* Projects the vertices and lights the normals with the four lights of the request, taken as points. The
+ * points of the model are s16[3] and its normals 4.12 fixed point. */
+void op_md_vertex_point4_s16(OmdH *omd, OpMdDrawReq *request, ModelRenderScratch *scratch)
 {
-    OP_MD_POINT_LIGHT_LOAD(p1);
-    OP_MD_POINT_LIGHT_S16(p0, p1, p2);
+    OP_MD_POINT_LIGHT_LOAD(request);
+    OP_MD_POINT_LIGHT_S16(omd, request, scratch);
 }
 
 
-void op_md_vertex_point4_float(OmdH *p0, OpMdDrawReq *p1, ModelRenderScratch *p2)
+/* The same for points and normals in float */
+void op_md_vertex_point4_float(OmdH *omd, OpMdDrawReq *request, ModelRenderScratch *scratch)
 {
-    OP_MD_POINT_LIGHT_LOAD(p1);
-    OP_MD_POINT_LIGHT_FLOAT(p0, p1, p2);
+    OP_MD_POINT_LIGHT_LOAD(request);
+    OP_MD_POINT_LIGHT_FLOAT(omd, request, scratch);
 }
 
 
@@ -98,25 +115,27 @@ void sceVu0Normalize(void *a, void *b);
 void op_unit_m_scale(void *m, float a);
 void op_mul_m(void *a, void *b, void *c);
 
-void op_md_ref_uv_make(OmdH *p0, OpMdDrawReq *p1, u8 *p2, Vec4 *p3, int p4, u32 p5, u32 p6)
+/* Texture coordinates of a reflection map of width * height texels, one quadword per normal. uv first holds the matrices:
+ * 0..2 the axes of the model, 4..7 the same scaled by scale / 4096, with an offset of 2^20 in the last row. */
+void op_md_ref_uv_make(OmdH *omd, OpMdDrawReq *request, u8 *unused, Vec4 *uv, int scale, u32 width, u32 height)
 {
 
-    Vec4 *m4;
+    Vec4 *positionAxes;
 
     {
-        void *a1;
-        a1 = EE_GET(void *, p1->localMatrix);
-        m4 = &p3[4];
-        sceVu0Normalize(p3, a1);
+        void *axis;
+        axis = EE_GET(void *, request->localMatrix);
+        positionAxes = &uv[4];
+        sceVu0Normalize(uv, axis);
     }
-    sceVu0Normalize(&p3[1], (Vec4 *)EE_GET(void *, p1->localMatrix) + 1);
-    sceVu0Normalize(&p3[2], (Vec4 *)EE_GET(void *, p1->localMatrix) + 2);
-    op_unit_m_scale(m4, (float)p4 * 0.000244140625f);
-    op_mul_m(m4, p3, m4);
-    p3[7].x = 1048576.0f;
-    p3[7].y = 1048576.0f;
-    /* DEBT(FAKE): original binary loads dead 0x70003f00 into $s0 and preserves unused p2 in $s6 */
-    m4 = (Vec4 *)EE_ADDR(0x70003F00);
-    OP_MD_REFLECT_UV(p0, p1, p3, p5, p6);
+    sceVu0Normalize(&uv[1], EE_GET(Vec4 *, request->localMatrix) + 1);
+    sceVu0Normalize(&uv[2], EE_GET(Vec4 *, request->localMatrix) + 2);
+    op_unit_m_scale(positionAxes, (float)scale * (1.0f / 4096.0f));
+    op_mul_m(positionAxes, uv, positionAxes);
+    uv[7].x = 1048576.0f;
+    uv[7].y = 1048576.0f;
+    /* DEBT(FAKE): original binary loads dead 0x70003f00 into $s0 and preserves the unused parameter in $s6 */
+    positionAxes = (Vec4 *)EE_ADDR(0x70003F00);
+    OP_MD_REFLECT_UV(omd, request, uv, width, height);
 }
 

@@ -2,6 +2,7 @@
 #include "ffx/shape_animation.h"
 #include "ffx/script_slot.h"
 #include "vu0.h"
+#include "ffx/vec4.h"
 
 typedef struct EffectVec {
     float x, y, z, w;
@@ -118,6 +119,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -145,9 +147,40 @@ typedef struct {
     float impactScale;
 } CoinEffect;
 
-typedef struct {
-    float x, y, z, w;
-} Vec4;
+extern EePtr g_coins;
+
+extern P8PppMgr g_particle_mgr;
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+void particle_projectile_start(void *, int, float);
+
+int effect_target_get_chr_id(int);
+
+int effect_get_caster_chr_id(void);
+
+void effect_target_get_pos(int, void *, int);
+
+float effect_target_get_ground_y(int);
+
+float effect_target_get_width(int);
+
+void effect_target_get_bone_pos(int, int, void *, void *);
+
+void effect_sound_seq_init(void *, void *, const void *);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
+
+void vec3_add_rotated_offset(void *, void *, void *);
+
+float vec3_distance(void *, void *);
+
+void effect_script_particles_poll(P8Task *);
+
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
 
 extern void sceVu0AddVector(void *, void *, void *);
 
@@ -155,62 +188,25 @@ extern void sceVu0SubVector(void *, void *, void *);
 
 extern float op_random(float);
 
-struct Vec4;
+extern s32 g_throw_bones[];
 
-static inline void copy_vec(void *dst, void *src)
-{
-    vu0m_copy(dst, src);
-}
+extern s32 g_coin_values[];
 
-extern s32 D_01B00368[];
+extern s32 g_coin_particle_ids[];
 
-extern s32 D_01B00308[];
+extern float g_coin_impact_scales[];
 
-extern s32 D_01B00328[];
+extern u8 g_coin_throw_sound_cmds[];
 
-extern float D_01B00348[];
+extern P8PObj g_path_particles[];
 
-extern u8 D_01B00388[];
+extern u8 g_coin_throw_sound_seq[];
 
-extern P8PObj D_01B06130[];
-
-extern EePtr D_01B06128;
-
-extern u8 D_01B064C0[];
-
-extern P8PppMgr D_01B06540[];
-
-extern u8 D_01B0C3F0[];
-
-extern s32 effect_target_get_chr_id(s32);
+extern u8 g_effect_oef2_data[];
 
 extern s32 MsGetBtlGilAmount(s32);
 
-extern s32 effect_get_caster_chr_id(void);
-
-extern void effect_target_get_bone_pos(s32, s32, void *, void *);
-
-extern void effect_target_get_pos(s32, void *, s32);
-
-extern void vec3_dir_to_pitch_yaw(void *, void *, void *);
-
-extern float vec3_distance(void *, void *);
-
 extern void sceVu0DivVectorXYZ(void *, void *, float);
-
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
-
-extern float effect_target_get_width(s32);
-
-extern float effect_target_get_ground_y(s32);
-
-extern void vec3_add_rotated_offset(void *, void *, void *);
-
-extern void effect_sound_seq_init(void *, void *, void *);
-
-extern void particle_projectile_start(void *, s32, float);
-
-extern void effect_script_particles_poll(P8Task *);
 
 extern void particle_step_euler_angles_cb(ParticleProjectile *);
 
@@ -248,7 +244,7 @@ void spare_change_throw_coins_task(P8Task *task)
 
     {
         s32 r = effect_get_caster_chr_id();
-        effect_target_get_bone_pos(-1, D_01B00368[r], 0, &v00);
+        effect_target_get_bone_pos(-1, g_throw_bones[r], 0, &v00);
     }
     effect_target_get_pos(0, &v10, 4);
     vec3_dir_to_pitch_yaw(&v20, &v00, &v10);
@@ -264,7 +260,7 @@ void spare_change_throw_coins_task(P8Task *task)
         s6 = 0;
     }
 
-    mgr = D_01B06540;
+    mgr = &g_particle_mgr;
     if (s6 > 0) {
         s32 step;
         s32 delay;
@@ -274,9 +270,9 @@ void spare_change_throw_coins_task(P8Task *task)
         copy_vec(&v40, &v00);
         step = s0 / (s6 + 1);
         delay = step;
-        p = D_01B06130;
+        p = g_path_particles;
         for (i = 0; i < s6; i++, p++) {
-            P8PObj *r = particle_mgr_start(mgr, p, 8, delay, 0, 0, 0.0075f);
+            P8PObj *r = particle_mgr_start(mgr, p, 8, 0.0075f, delay, 0, 0);
             sceVu0AddVector(&v40, &v40, &v30);
             copy_vec(&p->trans.q, &v40);
             p->trans.f[3] = 1.0f;
@@ -288,7 +284,7 @@ void spare_change_throw_coins_task(P8Task *task)
         }
     }
 
-    coin = EE_GET(CoinEffect *, D_01B06128);
+    coin = EE_GET(CoinEffect *, g_coins);
     s3 = 0;
     v20.x = 0.0f;
     i = 0;
@@ -296,7 +292,7 @@ void spare_change_throw_coins_task(P8Task *task)
     fs0f = effect_target_get_ground_y(0);
     while (s5 > 0) {
         float d;
-        if (s5 < D_01B00308[i]) {
+        if (s5 < g_coin_values[i]) {
             i++;
             if (i >= 7) {
                 break;
@@ -306,7 +302,7 @@ void spare_change_throw_coins_task(P8Task *task)
         if (s3 >= 24) {
             break;
         }
-        particle_mgr_start(mgr, &coin->flight.object, D_01B00328[i], 0, 0, 0, 0.01f);
+        particle_mgr_start(mgr, &coin->flight.object, g_coin_particle_ids[i], 0.01f, 0, 0, 0);
         copy_vec(&coin->flight.object.trans.q, &v00);
         copy_vec(coin->flight.target, &v10);
         d = 5.0f;
@@ -317,15 +313,15 @@ void spare_change_throw_coins_task(P8Task *task)
         if (fs0f < coin->flight.target[1]) {
             coin->flight.target[1] = fs0f;
         }
-        coin->flight.manager = EE_PUT(D_01B06540);
+        coin->flight.manager = EE_PUT(&g_particle_mgr);
         coin->flight.delay = -1;
         coin->flight.onMove = EE_PUT(particle_step_euler_angles_cb);
         coin->flight.onHit = EE_PUT(spare_change_coin_hit_cb);
         coin->flight.flags = 2;
         coin->flight.index = s3;
         if (s3 == 0) {
-            effect_sound_seq_init(D_01B064C0, D_01B0C3F0, D_01B00388);
-            coin->flight.object.attachment = EE_PUT(D_01B064C0);
+            effect_sound_seq_init(g_coin_throw_sound_seq, g_effect_oef2_data, g_coin_throw_sound_cmds);
+            coin->flight.object.attachment = EE_PUT(g_coin_throw_sound_seq);
         } else {
             d += op_random(1.0f);
         }
@@ -334,8 +330,8 @@ void spare_change_throw_coins_task(P8Task *task)
         coin->spin[0] = op_random(0.31415927f);
         coin->spin[1] = op_random(0.31415927f);
         coin->spin[2] = op_random(0.31415927f);
-        coin->impactScale = D_01B00348[i];
-        s5 -= D_01B00308[i];
+        coin->impactScale = g_coin_impact_scales[i];
+        s5 -= g_coin_values[i];
         coin++;
     }
 

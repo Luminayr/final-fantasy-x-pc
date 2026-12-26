@@ -4,6 +4,7 @@
 #include "vu0.h"
 #include "ffx/mdc_model.h"
 #include "ffx/model_draw_types.h"
+#include "ffx/types_shape.h"
 
 typedef struct P8Task P8Task;
 
@@ -23,51 +24,6 @@ struct P8Task {
     u8 group;
 };
 
-typedef union P8Vec {
-    u_long128 q;
-    float f[4];
-    struct {
-        float x, y, z, w;
-    } v;
-} P8Vec;
-
-typedef struct P8PObj P8PObj;
-
-typedef void (*P8PObjFn)(P8PObj *);
-
-struct P8PObj {
-    u8 pad00[0x1E];
-    u16 enabled;
-    u8 pad20[0x20];
-    P8Vec position;
-    int rotation[4];
-    P8Vec scale;
-    s16 channels[4];
-    u8 pad78[8];
-    union {
-        P8Vec mtx[4];
-        float matrix[4][4];
-    } basis;
-    P8Vec rot;
-    P8Vec trans;
-    P8Vec offset;
-    P8Vec color;
-    EePtr on_frame;
-    EePtr on_tick;
-    EePtr slotCallbacks;
-    EePtr partCallbacks;
-    EePtr attachment;
-    int delay;
-    int frame;
-    int trigger;
-    union {
-        int chr;
-        int countdown;
-    } param;
-    u16 flags;
-    u8 mode;
-};
-
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -75,11 +31,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -93,22 +45,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -134,6 +73,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -149,18 +101,6 @@ typedef struct {
     int countdown, phase;
 } Emitter;
 
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
-
 typedef struct ParticleShake ParticleShake;
 
 struct ParticleShake {
@@ -173,20 +113,30 @@ struct ParticleShake {
 };
 
 typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -243,13 +193,13 @@ typedef struct {
     u8 pad11D0[0x260];
     float transform[4][4];
     float facing[4];
-    float front[4];
+    float startPlace[4];
     float groundCopy[4];
     float ground[4];
     float origin[4];
     float offsetPoint[4];
     u8 pad14D0[0x10];
-    float rear[4];
+    float stancePlace[4];
     u8 pad14F0[0x20];
     ModelParticleBounds bounds;
     u8 pad1530[0x320];
@@ -262,7 +212,9 @@ typedef struct {
     ParticleShake shakes[8];
     u8 pad2DE4[0xC];
     u8 effect[0x10];
-    u8 pad2E00[0x80];
+    u8 pad2E00[0x30];
+    P8Fade fade;
+    u8 pad2E70[0x10];
     Burst impact;
     u8 pad2FA8[0x18];
     Burst burst;
@@ -275,46 +227,48 @@ typedef struct {
     int acknowledged;
 } ParticleScene9649;
 
-extern EePtr D_01B0B174;
+struct EffectScript;
 
-extern EePtr D_01B0B204;
+void effect_task_free(P8Task *);
 
-extern EePtr D_01B00B04;
+void shape_draw_work_reset(void);
 
-extern EffectScript D_01B0B178;
+int effect_motion_seq_update(void *);
 
-extern P8Motion D_01B0B1D8;
+void effect_camera_update_all(void);
 
-extern EePtr D_01B0B1F8;
+s32 effect_script_run(struct EffectScript *);
 
-extern EePtr D_01B0B200;
+extern EePtr g_ppp_packet_buf;
 
-extern void func_01B01CE0(void *);
+extern EePtr g_shape_packet_buf;
 
-extern int effect_motion_seq_update(P8Motion *);
+extern ShapeDrawWork g_shape_draw_work;
 
-extern void effect_task_free(P8Task *);
+extern EffectScript g_scene_script;
 
-extern void shape_draw_work_reset(void);
+extern P8Motion g_caster_motion_seq;
 
-extern void effect_camera_update_all(void);
+extern EePtr g_scene_work;
 
-extern s32 effect_script_run(EffectScript *);
+extern EePtr g_ppp_packet_ptr;
 
-void hellfire_script_task(P8Task *a0)
+extern void effect_camera_free_thunk(P8Task *);
+
+void hellfire_script_task(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    ParticleScene9649 *s0 = EE_GET(ParticleScene9649 *, D_01B0B1F8);
+    EE_ARGUMENT(task);
+    ParticleScene9649 *scene = EE_GET(ParticleScene9649 *, g_scene_work);
 
     shape_draw_work_reset();
-    D_01B00B04 = D_01B0B204;
-    D_01B0B200 = D_01B0B174;
-    if (effect_script_run(&D_01B0B178) == 0) {
-        effect_motion_seq_update(&D_01B0B1D8);
+    g_shape_draw_work.draw.packet = g_shape_packet_buf;
+    g_ppp_packet_ptr = g_ppp_packet_buf;
+    if (effect_script_run(&g_scene_script) == 0) {
+        effect_motion_seq_update(&g_caster_motion_seq);
         effect_camera_update_all();
-    } else if (s0->finished == 1) {
-        s0->acknowledged = 1;
-        func_01B01CE0(a0);
-        effect_task_free(a0);
+    } else if (scene->finished == 1) {
+        scene->acknowledged = 1;
+        effect_camera_free_thunk(task);
+        effect_task_free(task);
     }
 }

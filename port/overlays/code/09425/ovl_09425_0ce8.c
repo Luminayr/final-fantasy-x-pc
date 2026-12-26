@@ -20,6 +20,37 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -27,40 +58,38 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-extern P8Motion g_ovl_snd0;
+struct ShapeAnimation;
 
-extern P8Motion g_ovl_snd1;
+void effect_task_terminate_after_delay(P8Task *);
 
-extern char g_ovl_mgr[];
+int particle_mgr_update(void *, void *);
 
-extern EePtr g_ovl_ptr_4b94;
+int effect_motion_seq_update(void *);
 
-extern int effect_motion_seq_update(P8Motion *);
+extern P8Motion g_caster_motion_seq;
 
-extern int particle_mgr_update(void *, void *);
+extern P8Motion g_target_motion_seq;
 
-extern void effect_task_terminate_after_delay(P8Task *);
+extern struct P8PppMgr g_particle_mgr;
 
-void dual_fade_death_main_task(P8Task *t)
+extern EePtr g_ppp_packet_buf;
+
+void dual_fade_death_main_task(P8Task *task)
 {
-    EE_ARGUMENT(t);
-    int r0 = effect_motion_seq_update(&g_ovl_snd0);
-    int r1 = effect_motion_seq_update(&g_ovl_snd1);
-    int r2 = particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ovl_ptr_4b94));
+    EE_ARGUMENT(task);
+    int motion0_done = effect_motion_seq_update(&g_caster_motion_seq);
+    int motion1_done = effect_motion_seq_update(&g_target_motion_seq);
+    int particles_done = particle_mgr_update(&g_particle_mgr, EE_GET(void *, g_ppp_packet_buf));
 
-    if (r2 == 1 && r0 == 1 && r1 == 1) {
-        t->arg.value = 3;
-        EE_GET(P8Task *, t->top)->fn = EE_PUT(effect_task_terminate_after_delay);
+    if (particles_done == 1 && motion0_done == 1 && motion1_done == 1) {
+        task->arg.value = 3;
+        EE_GET(P8Task *, task->top)->fn = EE_PUT(effect_task_terminate_after_delay);
     }
 }

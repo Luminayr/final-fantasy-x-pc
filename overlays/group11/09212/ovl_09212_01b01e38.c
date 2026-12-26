@@ -3,14 +3,37 @@
 #include "ffx/types.h"
 
 #include "ovl_resident.h"
+#include "p8_api.h"
 static __inline__ TrailPoint4 *trailPosition(ModelTrail *trail, int index)
 {
     return (TrailPoint4 *)(index * sizeof(TrailPoint4) + (uptr)trail + ((u8 *)&((ModelTrail *)0)->pos - (u8 *)0));
 }
 
-extern ShapeDrawParams D_01B012F0;
+static __inline__ TrailFrame *tickModelTrail(ModelTrail *tr)
+{
+    TrailFrame *fr = &tr->res->frames[tr->frame];
+    if (tr->active != 0) {
+        tr->timer -= 512;
+        if (tr->timer <= 0) {
+            tr->frame++;
+            if (tr->frame >= tr->res->count) {
+                if (fr->flags & 0x80) {
+                    tr->frame = 0;
+                } else {
+                    tr->frame--;
+                    tr->active = 0;
+                    return fr;
+                }
+            }
+            fr = &tr->res->frames[tr->frame];
+            tr->timer = fr->duration;
+        }
+    }
+    return fr;
+}
 
-extern void effect_copy_screen_camera_mtx(void *, void *);
+extern ShapeDrawParams g_shape_draw_work;
+
 extern void *op_shape_draw(void *, ShapeDrawParams *);
 
 void model_trail_draw(ModelTrail *tr, TrailPoint4 *basis, TrailPoint4 *curPos)
@@ -33,28 +56,10 @@ void model_trail_draw(ModelTrail *tr, TrailPoint4 *basis, TrailPoint4 *curPos)
     TrailFrame *fr;
 
     effect_copy_screen_camera_mtx(m1, m2);
-    fr = &tr->res->frames[tr->frame];
-    if (tr->active != 0) {
-        tr->timer -= 512;
-        if (tr->timer <= 0) {
-            tr->frame++;
-            if (tr->frame >= tr->res->count) {
-                if (fr->flags & 0x80) {
-                    tr->frame = 0;
-                } else {
-                    tr->frame--;
-                    tr->active = 0;
-                    goto done_anim; /* DEBT(GOTO): preserve ee-gcc CFG */
-                }
-            }
-            fr = &tr->res->frames[tr->frame];
-            tr->timer = fr->duration;
-        }
-    }
-done_anim:
+    fr = tickModelTrail(tr);
     {
         TrailPoint4 *dst = trailPosition(tr, tr->head);
-        draw = &D_01B012F0;
+        draw = &g_shape_draw_work;
         draw->matrix = mat0;
         draw->secondMatrix = 0;
         MMI_COPY_VEC_A3(dst, curPos);
@@ -74,6 +79,7 @@ done_anim:
     i = 0;
     if (tr->steps > 0) {
         int prev;
+
         int neg1 = -1;
         int c127 = 127;
         prev = idx - 1;
@@ -94,10 +100,10 @@ done_anim:
                 }
                 if (segLen != 0.0f) {
 draw_step:
-                    draw->color.channel[0] = (tr->endColor.rgba[0] * i + tr->startColor.rgba[0] * (tr->steps - i)) / tr->steps;
-                    draw->color.channel[1] = (tr->endColor.rgba[1] * i + tr->startColor.rgba[1] * (tr->steps - i)) / tr->steps;
-                    draw->color.channel[2] = (tr->endColor.rgba[2] * i + tr->startColor.rgba[2] * (tr->steps - i)) / tr->steps;
-                    draw->color.channel[3] = (tr->endColor.rgba[3] * i + tr->startColor.rgba[3] * (tr->steps - i)) / tr->steps;
+                    SHAPE_RGBA(*draw)[0] = (tr->endColor.rgba[0] * i + tr->startColor.rgba[0] * (tr->steps - i)) / tr->steps;
+                    SHAPE_RGBA(*draw)[1] = (tr->endColor.rgba[1] * i + tr->startColor.rgba[1] * (tr->steps - i)) / tr->steps;
+                    SHAPE_RGBA(*draw)[2] = (tr->endColor.rgba[2] * i + tr->startColor.rgba[2] * (tr->steps - i)) / tr->steps;
+                    SHAPE_RGBA(*draw)[3] = (tr->endColor.rgba[3] * i + tr->startColor.rgba[3] * (tr->steps - i)) / tr->steps;
 
                     if (acc >= segLen) {
                         MMI_COPY_VEC_A3(&interp, &p0);
@@ -106,10 +112,8 @@ draw_step:
                         sceVu0AddVector(&interp, &p0, &interp);
                         acc += tr->spacing;
                     }
-                    i++;
-
                     {
-                        float t = (float)i / (float)tr->steps;
+                        float t = (float)(i + 1) / (float)tr->steps;
                         float scale = tr->startScale * (1.0f - t) + tr->endScale * t;
                         interp.w = 1.0f;
                         sceVu0UnitMatrix(mat0);
@@ -120,30 +124,24 @@ draw_step:
                         sceVu0MulMatrix(mat0, m1, mat0);
                     }
 
-                    if (draw->color.channel[3] != 0) {
+                    if (SHAPE_RGBA(*draw)[3] != 0) {
                         draw->packet = op_shape_draw((u8 *)tr->res + fr->shapeOffset, draw);
                     }
-                } else {
-                    i++;
                 }
-                {
-                    int cmp;
-                    int steps = tr->steps;
-                    cmp = (i < steps);
-                    if (!cmp) {
-                        break;
-                    }
-                    if (!(acc >= segLen)) {
-                        goto draw_step; /* DEBT(GOTO): preserve ee-gcc CFG */
-                    }
-                    prev = idx - 1;
-                    if (prev < 0) {
-                        prev = 127;
-                    }
-                    acc -= segLen;
-                    if (tr->valid[prev] == 0) {
-                        break;
-                    }
+                i++;
+                if (i >= tr->steps) {
+                    break;
+                }
+                if (!(acc >= segLen)) {
+                    goto draw_step; /* DEBT(GOTO): preserve ee-gcc CFG */
+                }
+                prev = idx - 1;
+                if (prev < 0) {
+                    prev = 127;
+                }
+                acc -= segLen;
+                if (tr->valid[prev] == 0) {
+                    break;
                 }
             }
         }

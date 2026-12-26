@@ -27,6 +27,25 @@ struct ParticleShake {
     u8 pad2E[2];
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -34,6 +53,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -67,6 +98,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -147,19 +179,23 @@ extern float op_random(float);
 
 extern float op_random_p(float);
 
-extern u8 D_01B0AA08;
+struct ShapeAnimation;
 
-extern u8 D_01B0AA48;
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern EePtr D_01B0AB88;
+EePtr *particle_mgr_get_shape_anim(void *, int);
 
-extern P8PObj *particle_mgr_start(void *, P8PObj *, int, int, int, P8PObjFn, float);
+void shape_player_init(void *, void *);
 
-extern EePtr *particle_mgr_get_shape_anim(void *, int);
+void *animated_particle_pool_alloc(void);
 
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
+struct AnimatedParticleSlot;
 
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
+extern u8 g_particle_mgr_cfg1;
+
+extern u8 g_particle_mgr_cfg2;
+
+extern EePtr g_scene_work;
 
 void ifrit_summon_spawn_rising_sparks(void)
 {
@@ -167,7 +203,7 @@ void ifrit_summon_spawn_rising_sparks(void)
     float mat1[16];
     float v80[4];
     float v90[4];
-    PartScene9348 *s = EE_GET(PartScene9348 *, D_01B0AB88);
+    PartScene9348 *s = EE_GET(PartScene9348 *, g_scene_work);
     int i, j;
 
     sceVu0UnitMatrix(mat0);
@@ -183,7 +219,7 @@ void ifrit_summon_spawn_rising_sparks(void)
             if (p == 0) {
                 break;
             }
-            tex = particle_mgr_get_shape_anim(&D_01B0AA08, 2);
+            tex = particle_mgr_get_shape_anim(&g_particle_mgr_cfg1, 2);
             shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *tex));
             copy_vec(p->pos, s->vec1560);
             p->pos[1] += op_random(20.0f) - 30.0f;
@@ -214,7 +250,7 @@ void ifrit_summon_spawn_rising_sparks(void)
 
 void ifrit_summon_yuna_rise_step(void)
 {
-    PartScene9348 *s = EE_GET(PartScene9348 *, D_01B0AB88);
+    PartScene9348 *s = EE_GET(PartScene9348 *, g_scene_work);
     float y = s->vec1540[1] - 1.0f;
     s->vec1540[1] = y;
     s->vec14E0[1] = y;
@@ -224,7 +260,7 @@ void ifrit_summon_yuna_hover_offset(void)
 {
     float mat[16];
     float v[4];
-    PartScene9348 *s = EE_GET(PartScene9348 *, D_01B0AB88);
+    PartScene9348 *s = EE_GET(PartScene9348 *, g_scene_work);
     float y;
 
     sceVu0UnitMatrix(mat);
@@ -242,7 +278,7 @@ void ifrit_summon_yuna_hover_offset(void)
 
 void ifrit_summon_ascent_step(void)
 {
-    PartScene9348 *s = EE_GET(PartScene9348 *, D_01B0AB88);
+    PartScene9348 *s = EE_GET(PartScene9348 *, g_scene_work);
     float y;
     s->vec1560[1] -= 1.0f;
     y = s->vec1540[1] - 0.5f;
@@ -252,9 +288,9 @@ void ifrit_summon_ascent_step(void)
 
 void ifrit_summon_pillar_flame_start(void)
 {
-    PartScene9348 *s = EE_GET(PartScene9348 *, D_01B0AB88);
+    PartScene9348 *s = EE_GET(PartScene9348 *, g_scene_work);
     P8PObj *obj = &s->parts.objects[6];
-    particle_mgr_start(&D_01B0AA48, obj, 1, 0, 0, 0, 0.055f);
+    particle_mgr_start(&g_particle_mgr_cfg2, obj, 1, 0.055f, 0, 0, 0);
     copy_vec(obj->trans.f, s->vec1560);
     obj->rot.v.y = s->f1840;
     obj->trans.f[1] += 20.0f;

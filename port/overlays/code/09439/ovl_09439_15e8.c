@@ -11,22 +11,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -132,17 +119,23 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
 typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -168,7 +161,7 @@ typedef struct {
     u8 pad10B0[0x10];
     ColorTrack color;
     TargetTrack targets[8];
-    P8EffectTrack tracks[2];
+    P8Fade tracks[2];
     u8 attachment[0x40];
     u8 targetAttachments[8][0x40];
     float yaw;
@@ -178,56 +171,66 @@ typedef struct {
 
 typedef SceneWork_09439 SceneWork;
 
-extern EePtr D_01B081A0;
+extern EePtr g_scene_work;
 
-extern P8PppMgr D_01B080D8;
+extern P8PppMgr g_particle_mgr;
 
-extern EePtr D_01B0811C;
+extern EePtr g_ppp_packet_buf;
 
 void dragon_fang_script_task(P8Task *);
 
 void dragon_fang_particle_task(P8Task *);
 
-extern u8 D_01B00040[];
+struct ShapeAnimation;
 
-extern EffectScriptWord D_01B00588[];
+struct EffectScript;
 
-extern EePtr D_01B08118;
-
-extern EffectScript D_01B08120;
-
-extern EePtr D_01B081A4;
-
-extern Oef2Hdr D_01B0DF70;
-
-extern u8 D_01BD3200[];
-
-void particle_mgr_init(P8PppMgr *, void *, void *, int);
-
-void dragon_fang_init_state(void);
-
-void effect_script_start(EffectScript *, EffectScriptWord *);
-
-void effect_set_map_color_mod(int);
-
-P8Task *effect_task_alloc(void *);
+P8Task *effect_task_alloc(P8TaskFn);
 
 void effect_task_enqueue(P8Task *);
 
+void particle_mgr_init(void *, void *, void *, int);
+
+void effect_set_map_color_mod(int);
+
+void effect_script_start(void *, const void *);
+
+extern u8 g_particle_prop_ops[];
+
+extern EffectScriptWord g_scene_script_code[];
+
+extern EePtr g_particle_heap_buf;
+
+extern EffectScript g_scene_script;
+
+extern EePtr g_framebuffer_save_buf;
+
+extern Oef2Hdr g_effect_oef2_data;
+
+extern u8 g_work_mem[];
+
+void dragon_fang_init_state(void);
+
+enum {
+    WORK_PPP_PACKETS = 0x40000,
+    WORK_FRAMEBUFFER = 0x140000,
+    WORK_SCENE = 0x1A8000
+};
+
 int effect_script_work_scene_init(void)
 {
-    u8 *buf = D_01BD3200;
-    P8PppMgr *mgr = &D_01B080D8;
+    u8 *buf = g_work_mem;
+    P8PppMgr *mgr = &g_particle_mgr;
     P8Task *t;
 
-    D_01B0811C = EE_PUT(buf + 0x40000);
-    D_01B081A4 = EE_PUT(buf + 0x140000);
-    D_01B081A0 = EE_PUT((SceneWork *)(buf + 0x1A8000));
-    D_01B08118 = EE_PUT(buf);
-    mgr->cfg = EE_PUT(op_oef2_a_get(&D_01B0DF70, 8, 0));
-    particle_mgr_init(mgr, D_01B00040, EE_GET(void *, D_01B08118), 0x40000);
+    g_ppp_packet_buf = EE_PUT(buf + WORK_PPP_PACKETS);
+    g_framebuffer_save_buf = EE_PUT(buf + WORK_FRAMEBUFFER);
+    g_scene_work = EE_PUT((SceneWork *)(buf + WORK_SCENE));
+    g_particle_heap_buf = EE_PUT(buf);
+    mgr->cfg = EE_PUT(op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_PARTICLES, 0));
+    particle_mgr_init(mgr, g_particle_prop_ops, EE_GET(void *, g_particle_heap_buf), WORK_PPP_PACKETS);
     dragon_fang_init_state();
-    effect_script_start(&D_01B08120, D_01B00588);
+    effect_script_start(&g_scene_script, g_scene_script_code);
     effect_set_map_color_mod(1);
     t = effect_task_alloc(dragon_fang_script_task);
     t->group = 1;

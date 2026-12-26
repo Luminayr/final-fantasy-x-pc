@@ -1,35 +1,26 @@
+/* 09474, Yojimbo is summoned: moves the position of Yuna 50 units forward and 20 to the side, and puts the dog
+ * Daigoro there, turned like her. */
 #include "common.h"
-#include "vu0.h"
-
-static inline void copy_vec(void *dst, void *src) {
-    MMI_COPY_VEC_A3(dst, src);
-}
-
-extern u8 *D_01B0A480;
-
-extern void vec3_add_rotated_offset(void *a0, void *a1, void *a2);
-extern void effect_target_set_org_mtx(s32 a0, void *a1);
-extern void effect_target_make_scale_rot_mtx(s32 a0, void *a1, void *a2);
+#include "yojimbo_scene.h"
+#include "vector_ops.h"
 
 void yojimbo_summon_daigoro_place(void) {
-    float v0[4];
-    float v1[4];
-    u8 *s = D_01B0A480;
-    u8 *p_c90;
+    float rot[4];
+    float offset[4];
+    YojimboWork *work = g_scene;
 
-    v0[0] = 0.0f;
-    v0[1] = *(float *)(s + 0xEC8);
-    v0[2] = 0.0f;
-    v0[3] = 0.0f;
-    v1[0] = -20.0f;
-    v1[1] = 0.0f;
-    v1[2] = -50.0f;
-    v1[3] = 1.0f;
-    vec3_add_rotated_offset(v0, s + 0xC60, v1);
+    rot[0] = 0.0f;
+    rot[1] = work->yaw;
+    rot[2] = 0.0f;
+    rot[3] = 0.0f;
+    offset[0] = -20.0f;
+    offset[1] = 0.0f;
+    offset[2] = -50.0f;
+    offset[3] = 1.0f;
+    vec3_add_rotated_offset(rot, &work->yunaPosition, offset);
 
-    effect_target_set_org_mtx(1, s + 0xB50);
-    p_c90 = s + 0xC90;
-    copy_vec(p_c90, s + 0xC50);
-    copy_vec(s + 0xCA0, s + 0xC60);
-    effect_target_make_scale_rot_mtx(1, s + 0xB50, p_c90);
+    effect_target_set_org_mtx(1, &work->daigoroMatrix);
+    copy_vec(&work->daigoroRotation, &work->yunaRotation);
+    copy_vec(&work->daigoroPosition, &work->yunaPosition);
+    effect_target_make_scale_rot_mtx(1, &work->daigoroMatrix, &work->daigoroRotation);
 }

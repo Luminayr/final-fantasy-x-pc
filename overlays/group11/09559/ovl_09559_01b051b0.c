@@ -1,17 +1,16 @@
-/* Overlay 09559: rank 580 actor loop caller (0x01B051B0..0x01B05230). */
-#include "common.h"
+/* Effect 09559 (Delta Attack): sets the draw situation of all targets. */
 #include "scene_objects.h"
 
-extern int D_01B0D260;
-extern SceneActor D_01B0D510[];
+extern int g_target_count;
+extern SceneActor g_target_actors[];
 
 void scene_actor_set_draw_situation(struct Chr *, int);
 
-void scene_targets_set_draw_situation(int a0) {
+void scene_targets_set_draw_situation(int situation) {
     int i;
-    for (i = 0; i < D_01B0D260; i++) {
+    for (i = 0; i < g_target_count; i++) {
         /* The callee wants the actor and takes the character's second word for a character: on the PS2 this sets a byte in low
          * memory and nothing else. */
-        EE_ONLY(scene_actor_set_draw_situation((&D_01B0D510[i])->handle, a0);)
+        EE_ONLY(scene_actor_set_draw_situation((&g_target_actors[i])->handle, situation);)
     }
 }

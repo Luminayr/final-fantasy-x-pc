@@ -27,44 +27,40 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-extern P8Motion g_ovl_dat_4e68;
+void effect_task_terminate_after_delay(P8Task *);
 
-extern int g_ovl_flag_68d0;
+int particle_mgr_update(void *, void *);
+
+int effect_apply_damage(int, int);
+
+int effect_motion_seq_update(void *);
+
+extern P8Motion g_caster_motion_seq;
+
+extern int g_damage_applied;
 
 extern char g_ovl_mgr[];
 
-extern EePtr g_ovl_ptr_691c;
-
-extern int particle_mgr_update(void *, void *);
-
-extern void effect_apply_damage(int, int);
-
-extern int effect_motion_seq_update(P8Motion *);
-
-extern void effect_task_terminate_after_delay(P8Task *);
+extern EePtr g_ppp_packet_buf;
 
 void effect_motion_particles_damage_on_end_task(P8Task *t)
 {
     EE_ARGUMENT(t);
-    int r0 = particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ovl_ptr_691c));
+    int r0 = particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ppp_packet_buf));
     int r1;
 
-    if (r0 == 1 && g_ovl_flag_68d0 == 0) {
+    if (r0 == 1 && g_damage_applied == 0) {
         effect_apply_damage(-5, 2);
-        g_ovl_flag_68d0 = 1;
+        g_damage_applied = 1;
     }
-    r1 = effect_motion_seq_update(&g_ovl_dat_4e68);
+    r1 = effect_motion_seq_update(&g_caster_motion_seq);
     if (r1 == 1 && r0 == 1) {
         t->arg.value = 3;
         EE_GET(P8Task *, t->top)->fn = EE_PUT(effect_task_terminate_after_delay);

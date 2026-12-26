@@ -26,6 +26,25 @@ struct ParticleShake {
     u8 pad2E[2];
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -33,6 +52,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -66,10 +97,53 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
 
 typedef struct {
     u8 pad00[0x28];
@@ -88,16 +162,21 @@ typedef struct {
 
 typedef struct {
     ParticleParts parts;
-    u8 buf14B0[0x30];
-    float vec14E0[4], vec14F0[4];
-    float vec1500[4], vec1510[4], vec1520[4];
+    float matrix[4][4];
+    float angles[4];
+    float position[4];
+    float origin[4];
+    float eruption[4];
     BlurTrack blurs[2];
     ParticleShake shakes[2];
     u8 pad15C8[8];
-    u8 buf15D0[0xB0];
-    u8 buf1680[0x140];
-    u8 buf17C0[0x40];
-    float f1800;
+    P8Fade fade;
+    u8 pad1610[0x70];
+    Burst impact;
+    u8 pad17A8[0x18];
+    P8SoundSequence sound;
+    u8 pad17F4[0x0C];
+    float yaw;
     int w1804;
     float phase;
     int finished;
@@ -108,77 +187,83 @@ static __inline__ void copy_vec(void *dst, void *src)
     vu0m_copy(dst, src);
 }
 
-extern u8 D_01B0A448;
+enum {
+    IFRIT_PARTICLE_ROCK_LOWER = 0,
+    IFRIT_PARTICLE_PILLAR_FLAME = 1,
+    IFRIT_PARTICLE_LANDING = 2
+};
 
-extern EePtr D_01B0A568;
+extern struct P8PppMgr g_particle_mgr_cfg2;
 
-extern P8PObj *particle_mgr_start(void *, P8PObj *, int, int, int, P8PObjFn, float);
+extern EePtr g_scene_work;
+
+extern P8PObj *particle_mgr_start(void *, P8PObj *, int, float, int, int, P8PObjFn);
 
 extern void effect_screen_blur_start(BlurTrack *, int);
 
 extern void effect_screen_shake_start(ParticleShake *, int);
 
-extern void effect_screen_fade_gray_start(void *, float, float, int, int);
+extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 
-extern void effect_zoom_blur_start(void *, int);
+extern void effect_zoom_blur_start(Burst *, int);
 
 void dark_ifrit_summon_drop_prepare(void)
 {
-    PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
-    s->vec1500[1] = s->vec1510[1] - 120.0f;
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
+    scene->position[1] = scene->origin[1] - 120.0f;
 }
 
 void dark_ifrit_summon_drop_step(void)
 {
-    PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
-    s->vec1500[1] += 1.5f;
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
+    scene->position[1] += 1.5f;
 }
 
 void dark_ifrit_summon_landing_impact_start(void)
 {
-    PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
-    P8PObj *obj = &s->parts.objects[7];
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
+    P8PObj *particle = &scene->parts.objects[7];
     BlurTrack *blur;
-    ParticleShake *wave;
-    u8 *p;
+    ParticleShake *shake;
+    Burst *impact;
 
-    particle_mgr_start(&D_01B0A448, obj, 2, 21, 0, 0, 0.3f);
-    copy_vec(obj->trans.f, s->vec1510);
-    *(obj->rot.f + 1) = s->f1800;
-    *(obj->trans.f + 1) -= 2.0f;
+    particle_mgr_start(&g_particle_mgr_cfg2, particle, IFRIT_PARTICLE_LANDING, 0.3f, 21, 0, 0);
+    copy_vec(particle->trans.f, scene->origin);
+    *(particle->rot.f + 1) = scene->yaw;
+    *(particle->trans.f + 1) -= 2.0f;
 
-    blur = &s->blurs[1];
-    s->blurs[1].onFinish = 0;
+    blur = &scene->blurs[1];
+    scene->blurs[1].onFinish = 0;
     blur->start = 40;
     blur->end = 0;
     blur->delay = 50;
-    s->vec1500[1] = s->vec1510[1];
+    scene->position[1] = scene->origin[1];
     effect_screen_blur_start(blur, 1);
 
-    wave = &s->shakes[1];
-    effect_screen_shake_start(wave, 25);
-    wave->flags |= 3;
-    wave->delay = 22;
-    wave->curve[0][0] = 1.0f;
-    wave->curve[0][1] = 1.0f;
-    wave->curve[1][0] = 4.0f;
-    wave->curve[1][2] = 0.0f;
-    wave->curve[1][1] = 4.0f;
-    wave->curve[0][2] = 0.0f;
+    shake = &scene->shakes[1];
+    effect_screen_shake_start(shake, 25);
+    shake->flags |= 3;
+    shake->delay = 22;
+    shake->curve[0][0] = 1.0f;
+    shake->curve[0][1] = 1.0f;
+    shake->curve[1][0] = 4.0f;
+    shake->curve[1][2] = 0.0f;
+    shake->curve[1][1] = 4.0f;
+    shake->curve[0][2] = 0.0f;
 
-    p = s->buf1680;
-    p[0xF0] = 0x80;
-    p[0xF1] = 0x80;
-    p[0xF2] = 0x80;
-    p[0xF3] = 0x40;
-    *(u16 *)(p + 0x124) = 2;
-    *(int *)(p + 0x11C) = -1;
-    *(int *)(p + 0x120) = 0x5C;
-    *(int *)(p + 0x110) = 0x76;
-    *(float *)(p + 0xF8) = 0.0f;
-    *(float *)(p + 0xFC) = 0.05f;
-    *(float *)(p + 0x100) = 0.0f;
-    effect_zoom_blur_start(p, 48);
+    impact = &scene->impact;
+    impact->color[0] = 0x80;
+    impact->color[1] = 0x80;
+    impact->color[2] = 0x80;
+    impact->color[3] = 0x40;
+    impact->mode = 2;
+    impact->target = -1;
+    impact->phase = 0x5C;
+    impact->timer = 0x76;
+    impact->start = 0.0f;
+    impact->scale = 0.05f;
+    impact->end = 0.0f;
+    effect_zoom_blur_start(impact, 48);
 
-    effect_screen_fade_gray_start(s->buf15D0, 0.5f, 1.0f, 16, 180);
+    effect_screen_fade_gray_start(&scene->fade, 0.5f, 1.0f, 16, 180);
 }

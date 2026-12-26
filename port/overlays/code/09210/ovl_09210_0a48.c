@@ -27,18 +27,24 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-extern int g_ovl_timer;
+void effect_task_terminate_after_delay(P8Task *);
+
+int particle_mgr_update(void *, void *);
+
+void effect_motion_particles_hide_caster_task(P8Task *);
+
+void effect_target_set_visible(int, int);
+
+int effect_motion_seq_update(void *);
+
+extern int g_caster_hide_timer;
 
 extern P8Motion g_ovl_dat_a;
 
@@ -46,23 +52,15 @@ extern unsigned char g_ovl_dat_b[];
 
 extern EePtr g_ovl_cnt;
 
-extern void effect_target_set_visible(int, int);
-
-extern int effect_motion_seq_update(P8Motion *);
-
-extern int particle_mgr_update(void *, void *);
-
-extern void effect_task_terminate_after_delay(P8Task *);
-
 void effect_motion_particles_hide_caster_task(P8Task *t)
 {
     EE_ARGUMENT(t);
     int a;
     int b;
 
-    if (g_ovl_timer > 0) {
-        g_ovl_timer--;
-        if (g_ovl_timer <= 0) {
+    if (g_caster_hide_timer > 0) {
+        g_caster_hide_timer--;
+        if (g_caster_hide_timer <= 0) {
             effect_target_set_visible(-1, 0);
         }
     }

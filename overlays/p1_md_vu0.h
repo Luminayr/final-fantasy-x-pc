@@ -1,6 +1,7 @@
 #ifndef FFX_OVL_P1_MD_VU0_H
 #define FFX_OVL_P1_MD_VU0_H
 
+#include "ffx/dma_channel.h"
 #include "vu0.h"
 
 /* Reconstructed VU0/MMI & GIF-DMA macros for the shared p1 battle-effect model renderers.
@@ -132,9 +133,17 @@ typedef struct {
     u32 u420;                 /* 0x420 */
     s32 s424;                 /* 0x424 */
     u8 pad428[8];             /* 0x428 */
-    /* DEBT(TYPE): alias-set-0 union keeps omd->prim_off load ordered after spr->u430 store. */
-    union { u8 *p; u32 u; } u430; /* 0x430 */
+    uptr pieces;              /* 0x430 address of the state of the pieces, for the drawing block */
 } P1MdSprExt;
+
+/* The registers that a drawing block saves */
+typedef struct {
+    u8 pad000[0x3D0];         /* 0x000 */
+    u_long128 s2;             /* 0x3D0 */
+    u_long128 s1;             /* 0x3E0 */
+    u_long128 s0;             /* 0x3F0 */
+} P1MdSavedRegs;
+#define P1_MD_SAVED(spr) ((P1MdSavedRegs *)(spr))
 
 typedef struct {
     u8 pad00[0x3C];
@@ -337,7 +346,7 @@ static inline void p1MdTransformFaded(const P1MdOmd *omd, OpMdDrawReq *req, void
     *last = 0;
     req->secondMatrix = req->matrix;
     for (i = 0; i < (u16)omd->vtx_cnt; i++, out += fog != 0 ? 0x20 : 0x10) {
-        Vu0Vec v = opMdPoint(req->geometry.tables.points, i, 0);
+        Vu0Vec v = opMdPoint(req->geometry.points, i, 0);
         Vu0Vec p = vu0m_xform(local, v.f[0], v.f[1], v.f[2], v.f[3]);
         float y = p1MdWeight(p.f[1], maxY, slopeY), z = p1MdWeight(p.f[2], maxZ, slopeZ);
 
@@ -359,28 +368,26 @@ static inline void p1MdTransformFaded(const P1MdOmd *omd, OpMdDrawReq *req, void
     }
 }
 
-#define P1_MD_SQC2_VF31(off, base) OP_MD_STORE_COLOR(base)
-#define P1_MD_UNPACK_COLOR(color) OP_MD_UNPACK_COLOR(color)
+#define P1_MD_STORE_COLOR(color, spr) (OP_MD_UNPACK_COLOR(color), OP_MD_STORE_COLOR(spr))
+#define dmaWaitGif() OP_MD_WAIT_GIF_DMA()
 #define P1_MD_INIT_FOG_SPECULAR(spec_ptr, alpha, fog_val, spr) OP_MD_INIT_FOG_SPECULAR(spec_ptr, alpha, fog_val, spr)
 #define P1_MD_LOAD_CLIP_BOUNDS(clip_tab) OP_MD_LOAD_CLIP_BOUNDS(clip_tab)
 #define P1_MD_UNPACK_PRIM_COLOR(prim, spr) OP_MD_UNPACK_PRIM_COLOR(prim, spr)
 #define P1_MD_UV_SCROLL_AND_KICK_STATE(spr, uv_tab, uv_u, uv_v) \
-    OP_MD_ENV_UV_SCROLL_AND_KICK(spr, (const u32 *)(uv_tab), uv_u, uv_v)
-#define P1_MD_WAIT_DMA_END() OP_MD_WAIT_GIF_DMA()
+    OP_MD_UV_SCROLL_AND_KICK(spr, (const u32 *)(uv_tab), uv_u, uv_v)
 #define P1_MD_UNPACK_AMBIENT_COLOR(amb_ptr, spr) OP_MD_UNPACK_SPECULAR(amb_ptr, spr)
 #define P1_MD_TRANSFORM_VERTS_NOFOG(omd, req, spr) OP_MD_TRANSFORM_VERTS_DUAL((const OmdH *)(omd), req, spr)
 #define P1_MD_COPY_QW(dst, src) vu0m_copy(dst, src)
 #define P1_MD_ZERO_QW(off, base) MMI_SQ_ZERO(off, base)
-#define P1_MD_KICK_STATE_ZERO_UV(spr) \
-    (vu0m_zero(((ModelRenderScratch *)(spr))->state.shading.uvScroll, 16), OP_MD_KICK_STATE(spr))
+#define P1_MD_KICK_STATE(spr) OP_MD_KICK_STATE(spr)
 
 #define P1_MD_RUN(prim, count, vtx, shift, nrm, spr, pieces, form) \
     ((prim) = (void *)(uptr)p1MdDrawTriangles(prim, count, vtx, shift, nrm, spr, (const Vu0Vec *)(spr)->uv_buf, pieces, form), \
      (count) = 0)
 #define P1_MD_DRAW_TRIS_4818(prim, count, vtx_buf, nrm_buf, spr, vtx_shift) \
     P1_MD_RUN(prim, count, vtx_buf, (vtx_shift)[0] - '0', nrm_buf, spr, 0, P1_MD_LIT | P1_MD_ENV)
-#define P1_MD_DRAW_TRIS_4FD0(prim, count, vtx_buf, spr, vtx_shift) \
-    P1_MD_RUN(prim, count, vtx_buf, (vtx_shift)[0] - '0', 0, spr, 0, P1_MD_ENV)
+#define P1_MD_DRAW_TRIS_4FD0(prim, count, vtx_buf, nrm_buf, spr, vtx_shift) \
+    ((void)(nrm_buf), P1_MD_RUN(prim, count, vtx_buf, (vtx_shift)[0] - '0', 0, spr, 0, P1_MD_ENV))
 #define P1_MD_DRAW_TRIS_2FE0(prim, count, vtx_buf, nrm_buf, spr) \
     P1_MD_RUN(prim, count, vtx_buf, 4, nrm_buf, spr, 0, P1_MD_LIT | P1_MD_FADE)
 #define P1_MD_DRAW_TRIS_3078(prim, count, vtx_buf, nrm_buf, spr) \
@@ -390,7 +397,7 @@ static inline void p1MdTransformFaded(const P1MdOmd *omd, OpMdDrawReq *req, void
         P1MdPieces _pieces; \
         _pieces.index = (const s16 *)(uptr)(spr)->u420; \
         _pieces.face = &(spr)->s424; \
-        _pieces.pieces = (spr)->u430.p; \
+        _pieces.pieces = (u8 *)(spr)->pieces; \
         P1_MD_RUN(prim, count, vtx, shift, nrm, spr, &_pieces, form); \
     } while (0)
 #define P1_MD_DRAW_TRIS_73A8(prim, count, vtx_buf, nrm_buf, spr) \

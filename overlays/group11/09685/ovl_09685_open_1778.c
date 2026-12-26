@@ -1,247 +1,221 @@
+/* Effect 09685: the nine windows. A window appears when its flag is set. When the flag goes out, it fades out within
+ * 8 frames, and unless all close together, a closing particle plays for 23 frames. The places of the windows are
+ * given in the space of the camera, so they stay still on the screen. */
 #include "particle_step.h"
-/* EE Battle-Effect Overlay: group 0x11, file 09685
- * .text: 0x01B01778..0x01B02080 (11 functions).
- */
+#include "particle_slot_pose.h"
 #include "particle_runtime.h"
 
 #include "ovl_resident.h"
 #include "ovl_globals.h"
 #include "externs.h"
-extern float D_01B00380;
-extern float D_01B00384;
-extern float D_01B00390[9][4];
-extern float D_01B00420;
-extern float D_01B00428[9];
-extern HeapCfg *D_01B00474;
-extern HeapMgr D_01B00478;
-extern s32 D_01B00ED0[9];
-extern s32 D_01B00EF8[9];
-extern float D_01B00F20[9];
-extern float D_01B00F48[9];
-extern s32 D_01B00F70[9];
-extern char D_01B043F8[];
-extern char D_01B04410[];
-extern char D_01B04428[];
-extern char D_01B04440[];
-extern char D_01B04458[];
-extern char D_01B04470[];
-extern char D_01B04488[];
+#include "p8_api.h"
+extern float g_window_view_depth;
+extern float g_winclose_scale;
+extern float g_window_view_pos[WINDOW_COUNT][4];
+extern float g_window_scale_yz;
+extern float g_window_scale_x[WINDOW_COUNT];
+extern HeapCfg *g_particle_cfg;
+extern HeapMgr g_particle_heap_mgr;
+extern s32 g_window_visible[WINDOW_COUNT];
+extern s32 g_winclose_active[WINDOW_COUNT];
+extern float g_window_alpha[WINDOW_COUNT];
+extern float g_window_closing[WINDOW_COUNT];
+extern s32 g_winclose_frames_left[WINDOW_COUNT];
+extern char g_msg_drawstart_window[];
+extern char g_msg_closestart_window[];
+extern char g_msg_drawstart_winclose[];
+extern char g_msg_drawend_window[];
+extern char g_msg_drawend_winclose[];
+extern char g_msg_s1_winclose_close[];
+extern char g_msg_s1_window_close[];
 
-extern void mtx_make_scale_uniform(float *, float);
-extern int func_01B02910(const char *, int);
-extern void func_01B04080(void *, float);
+/* Empty in the retail game; it stands behind effect_debug_draw_axis_cross and takes a matrix and a length. */
+extern void effect_debug_draw_matrix_axes(void *, float);
 
-static inline float clamp_val(float v, float lo, float hi)
+static inline float clamp_val(float value, float lo, float hi)
 {
-    if (v < lo) {
+    if (value < lo) {
         return lo;
     }
-    if (v > hi) {
+    if (value > hi) {
         return hi;
     }
-    return v;
+    return value;
 }
 
-static inline void clamp_f(float *p, float lo, float hi)
+static inline void clamp_f(float *value, float lo, float hi)
 {
-    *p = clamp_val(*p, lo, hi);
+    *value = clamp_val(*value, lo, hi);
 }
 
-void jecht_shot_windows_state_update(int flag)
+void jecht_shot_windows_state_update(int showClosing)
 {
     int i;
 
-    for (i = 0; i < 9; i++) {
-        if (D_01B00E80[i] == 1 && D_01B00ED0[i] == 0) {
-            D_01B00ED0[i] = 1;
-            D_01B00F20[i] = 1.0f;
-            func_01B02910(D_01B043F8, i);
-        } else if (D_01B00E80[i] == 0 && D_01B00EA8[i] == 1) {
-            func_01B02910(D_01B04410, i);
-            D_01B00F48[i] = 1.0f;
-            if (flag != 0) {
-                D_01B00EF8[i] = 1;
-                func_01B02910(D_01B04428, i);
-                D_01B00F70[i] = 0x18;
+    for (i = 0; i < WINDOW_COUNT; i++) {
+        if (g_window_flags[i] == 1 && g_window_visible[i] == 0) {
+            g_window_visible[i] = 1;
+            g_window_alpha[i] = 1.0f;
+            effect_debug_log(g_msg_drawstart_window, i);
+        } else if (g_window_flags[i] == 0 && g_window_flags_prev[i] == 1) {
+            effect_debug_log(g_msg_closestart_window, i);
+            g_window_closing[i] = 1.0f;
+            if (showClosing != 0) {
+                g_winclose_active[i] = 1;
+                effect_debug_log(g_msg_drawstart_winclose, i);
+                g_winclose_frames_left[i] = 0x18;
             }
         }
-        if (D_01B00F48[i] == 1.0f) {
-            D_01B00F20[i] -= 0.125f;
-            clamp_f(&D_01B00F20[i], 0.0f, 1.0f);
-            if (D_01B00F20[i] == 0.0f) {
-                D_01B00ED0[i] = 0;
-                func_01B02910(D_01B04440, i);
-                D_01B00F48[i] = 0.0f;
+        if (g_window_closing[i] == 1.0f) {
+            g_window_alpha[i] -= 0.125f;
+            clamp_f(&g_window_alpha[i], 0.0f, 1.0f);
+            if (g_window_alpha[i] == 0.0f) {
+                g_window_visible[i] = 0;
+                effect_debug_log(g_msg_drawend_window, i);
+                g_window_closing[i] = 0.0f;
             }
         }
-        if (D_01B00EF8[i] != 0) {
-            if (--D_01B00F70[i] == 0) {
-                D_01B00EF8[i] = 0;
-                func_01B02910(D_01B04458, i);
+        if (g_winclose_active[i] != 0) {
+            if (--g_winclose_frames_left[i] == 0) {
+                g_winclose_active[i] = 0;
+                effect_debug_log(g_msg_drawend_winclose, i);
             }
         }
     }
 }
 
-void jecht_shot_winclose_part_start(Slot80 *o)
+void jecht_shot_winclose_part_start(Slot80 *slot)
 {
-    g_PppCurrentHeapMgr = &D_01B00478;
-    _pppStartPart(o, 0x1000, PARTICLE_PART(D_01B00474->parts, 0), 1);
-    o->pose.position.x = 0.0f;
-    o->pose.position.y = 0.0f;
-    o->pose.position.z = 0.0f;
-    o->pose.position.w = 1.0f;
-    o->pose.angles[0] = 0;
-    o->pose.angles[1] = 0;
-    o->pose.angles[2] = 0;
-    o->pose.angles[3] = 1;
-    o->pose.scale[0] = 1.0f;
-    o->pose.scale[1] = 1.0f;
-    o->pose.scale[2] = 1.0f;
-    o->pose.scale[3] = 1.0f;
+    StartParticlePart(slot, &g_particle_heap_mgr, g_particle_cfg, 0);
+    particle_pose_set(slot, 0.0f, 0.0f, 0.0f, 1.0f);
 }
 
-void jecht_shot_winclose_part_draw(int idx, Slot80 *o)
+void jecht_shot_winclose_part_draw(int index, Slot80 *slot)
 {
-    float m0[16];
-    float m1[16];
-    float m2[16];
-    float m3[4][4];
-    float v1[4];
+    float camera[16];
+    float cameraInverse[16];
+    float scaling[16];
+    float world[4][4];
+    float offset[4];
 
-    o->pose.scale[0] = D_01B00384;
-    o->pose.scale[1] = D_01B00384;
-    o->pose.scale[2] = D_01B00384;
-    o->pose.scale[3] = 1.0f;
-    MsCopyCameraMatrix(m0);
-    sceVu0InversMatrix(m1, m0);
-    sceVu0CopyMatrix(m3, m1);
-    D_01B00390[idx][2] = D_01B00380;
-    sceVu0ApplyMatrix(v1, m3[0], D_01B00390[idx]);
-    sceVu0AddVector(m3[3], m3[3], v1);
-    mtx_make_scale_uniform(m2, D_01B00384);
-    sceVu0MulMatrix(m3, m3, m2);
-    sceVu0CopyMatrix(g_pppWorldMatrix, m3);
-    func_01B04080(g_pppWorldMatrix, 50.0f);
+    SetPartScale(slot, g_winclose_scale);
+    MsCopyCameraMatrix(camera);
+    sceVu0InversMatrix(cameraInverse, camera);
+    sceVu0CopyMatrix(world, cameraInverse);
+    g_window_view_pos[index][2] = g_window_view_depth;
+    sceVu0ApplyMatrix(offset, world[0], g_window_view_pos[index]);
+    sceVu0AddVector(world[3], world[3], offset);
+    mtx_make_scale_uniform(scaling, g_winclose_scale);
+    sceVu0MulMatrix(world, world, scaling);
+    sceVu0CopyMatrix(g_pppWorldMatrix, world);
+    effect_debug_draw_matrix_axes(g_pppWorldMatrix, 50.0f);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00478;
-    _pppRunPart(o, PARTICLE_STEP_CALLBACKS);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppRunPart(slot, PARTICLE_STEP_CALLBACKS);
 }
 
-void jecht_shot_winclose_init(Slot80 *o)
+void jecht_shot_winclose_init(Slot80 *slots)
 {
     int i;
 
-    for (i = 0; i < 9; i++) {
-        jecht_shot_winclose_part_start(&o[i]);
+    for (i = 0; i < WINDOW_COUNT; i++) {
+        jecht_shot_winclose_part_start(&slots[i]);
     }
 }
 
-int jecht_shot_winclose_update(Slot80 *o)
+int jecht_shot_winclose_update(Slot80 *slots)
 {
     int i;
 
-    for (i = 0; i < 9; i++) {
-        if (D_01B00EF8[i] != 0) {
-            if (D_01B00F70[i] == 0x17) {
-                jecht_shot_winclose_part_start(&o[i]);
+    for (i = 0; i < WINDOW_COUNT; i++) {
+        if (g_winclose_active[i] != 0) {
+            if (g_winclose_frames_left[i] == 0x17) {
+                jecht_shot_winclose_part_start(&slots[i]);
             }
-            jecht_shot_winclose_part_draw(i, &o[i]);
+            jecht_shot_winclose_part_draw(i, &slots[i]);
         }
     }
     return 1;
 }
 
-int jecht_shot_winclose_close(Slot80 *o)
+int jecht_shot_winclose_close(Slot80 *slots)
 {
     int i;
 
-    func_01B02910(D_01B04470, D_01B00E70);
-    for (i = 0; i < 9; i++) {
-        g_PppCurrentHeapMgr = &D_01B00478;
-        _pppAllFreePObject(&o[i]);
+    effect_debug_log(g_msg_s1_winclose_close, g_effect_frame);
+    for (i = 0; i < WINDOW_COUNT; i++) {
+        g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+        _pppAllFreePObject(&slots[i]);
     }
     return 1;
 }
 
-void jecht_shot_window_part_start(Slot80 *o)
+void jecht_shot_window_part_start(Slot80 *slot)
 {
-    g_PppCurrentHeapMgr = &D_01B00478;
-    _pppStartPart(o, 0x1000, PARTICLE_PART(D_01B00474->parts, 1), 1);
-    o->pose.position.x = 0.0f;
-    o->pose.position.y = 0.0f;
-    o->pose.position.z = 0.0f;
-    o->pose.position.w = 1.0f;
-    o->pose.angles[0] = 0;
-    o->pose.angles[1] = 0;
-    o->pose.angles[2] = 0;
-    o->pose.angles[3] = 1;
-    o->pose.scale[0] = 1.0f;
-    o->pose.scale[1] = 1.0f;
-    o->pose.scale[2] = 1.0f;
-    o->pose.scale[3] = 1.0f;
+    StartParticlePart(slot, &g_particle_heap_mgr, g_particle_cfg, 1);
+    particle_pose_set(slot, 0.0f, 0.0f, 0.0f, 1.0f);
 }
 
-void jecht_shot_window_part_draw(int idx, Slot80 *o, float alpha)
+void jecht_shot_window_part_draw(int index, Slot80 *slot, float alpha)
 {
-    float m0[16];
-    float m1[16];
-    float m2[16];
-    float m3[4][4];
-    float v1[4];
+    float camera[16];
+    float cameraInverse[16];
+    float scaling[16];
+    float world[4][4];
+    float offset[4];
 
-    o->pose.scale[0] = D_01B00428[idx];
-    o->pose.scale[1] = D_01B00420;
-    o->pose.scale[2] = D_01B00420;
-    o->pose.scale[3] = 1.0f;
-    MsCopyCameraMatrix(m0);
-    sceVu0InversMatrix(m1, m0);
-    sceVu0CopyMatrix(m3, m1);
-    D_01B00390[idx][2] = D_01B00380;
-    sceVu0ApplyMatrix(v1, m3[0], D_01B00390[idx]);
-    sceVu0AddVector(m3[3], m3[3], v1);
-    mtx_make_scale_uniform(m2, D_01B00420);
-    m2[0] = D_01B00428[idx];
-    sceVu0MulMatrix(m3, m3, m2);
-    sceVu0CopyMatrix(g_pppWorldMatrix, m3);
-    func_01B04080(g_pppWorldMatrix, 50.0f);
+    slot->pose.scale[0] = g_window_scale_x[index];
+    slot->pose.scale[1] = g_window_scale_yz;
+    slot->pose.scale[2] = g_window_scale_yz;
+    slot->pose.scale[3] = 1.0f;
+    MsCopyCameraMatrix(camera);
+    sceVu0InversMatrix(cameraInverse, camera);
+    sceVu0CopyMatrix(world, cameraInverse);
+    g_window_view_pos[index][2] = g_window_view_depth;
+    sceVu0ApplyMatrix(offset, world[0], g_window_view_pos[index]);
+    sceVu0AddVector(world[3], world[3], offset);
+    mtx_make_scale_uniform(scaling, g_window_scale_yz);
+    scaling[0] = g_window_scale_x[index];
+    sceVu0MulMatrix(world, world, scaling);
+    sceVu0CopyMatrix(g_pppWorldMatrix, world);
+    effect_debug_draw_matrix_axes(g_pppWorldMatrix, 50.0f);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    o->scale[3] = (s16)(alpha * 4096.0f);
-    g_PppCurrentHeapMgr = &D_01B00478;
-    _pppRunPart(o, PARTICLE_STEP_CALLBACKS);
+    slot->scale[3] = (s16)(alpha * 4096.0f);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppRunPart(slot, PARTICLE_STEP_CALLBACKS);
 }
 
-void jecht_shot_window_init(Slot80 *o)
+void jecht_shot_window_init(Slot80 *slots)
 {
     int i;
 
-    for (i = 0; i < 9; i++) {
-        jecht_shot_window_part_start(&o[i]);
+    for (i = 0; i < WINDOW_COUNT; i++) {
+        jecht_shot_window_part_start(&slots[i]);
     }
 }
 
-int jecht_shot_window_update(Slot80 *o)
+int jecht_shot_window_update(Slot80 *slots)
 {
     int i;
 
-    for (i = 0; i < 9; i++) {
-        if (D_01B00ED0[i] != 0) {
-            jecht_shot_window_part_draw(i, &o[i], D_01B00F20[i]);
+    for (i = 0; i < WINDOW_COUNT; i++) {
+        if (g_window_visible[i] != 0) {
+            jecht_shot_window_part_draw(i, &slots[i], g_window_alpha[i]);
         }
     }
     return 1;
 }
 
-int jecht_shot_window_close(Slot80 *o)
+int jecht_shot_window_close(Slot80 *slots)
 {
     int i;
 
-    func_01B02910(D_01B04488, D_01B00E70);
-    for (i = 0; i < 9; i++) {
-        g_PppCurrentHeapMgr = &D_01B00478;
-        _pppAllFreePObject(&o[i]);
+    effect_debug_log(g_msg_s1_window_close, g_effect_frame);
+    for (i = 0; i < WINDOW_COUNT; i++) {
+        g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+        _pppAllFreePObject(&slots[i]);
     }
     return 1;
 }

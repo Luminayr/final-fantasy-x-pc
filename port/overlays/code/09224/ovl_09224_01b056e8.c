@@ -3,6 +3,7 @@
 #include "ffx/script_slot.h"
 #include "ffx/types.h"
 #include "vu0.h"
+#include "ffx/funcs_chr.h"
 
 typedef struct EffectVec {
     float x, y, z, w;
@@ -50,6 +51,26 @@ static inline ShapeFrame *ShapePlayerTick(ShapePlayer *player)
     return frame;
 }
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+void effect_copy_screen_camera_mtx(void *, void *);
+
 typedef struct {
     ShapePlayer animation;
     EffectVec pos;
@@ -74,20 +95,17 @@ struct ShapeDrawParams;
 
 void *op_shape_draw(void *, struct ShapeDrawParams *);
 
-extern ShapeDrawParams D_01B00670;
+extern ShapeDrawParams g_shape_draw_work;
 
-extern EePtr D_01B0AFF0;
+extern EePtr g_simple_particle_pool;
 
-extern int D_01B0AFF8;
+extern int g_simple_particle_pool_size;
 
-extern int D_01B0AFFC;
+extern int g_active_particle_count;
 
-void effect_copy_screen_camera_mtx(float [4][4], float [4][4]);
-
-void sceVu0CopyMatrix(float [4][4], float [4][4]);
-
-void simple_particle_pool_update(void)
+void simple_particle_pool_update(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float m0[4][4];
     float m1[4][4];
     float m2[4][4];
@@ -98,14 +116,14 @@ void simple_particle_pool_update(void)
     int i;
     int active;
 
-    item = EE_GET(FlightParticle *, D_01B0AFF0);
+    item = EE_GET(FlightParticle *, g_simple_particle_pool);
     active = 0;
     effect_copy_screen_camera_mtx(m1, m2);
-    ctx = &D_01B00670;
+    ctx = &g_shape_draw_work;
     ctx->matrix = EE_PUT(m3);
     sceVu0UnitMatrix(m0);
 
-    for (i = 0; i < D_01B0AFF8; i++, item++) {
+    for (i = 0; i < g_simple_particle_pool_size; i++, item++) {
         if (item->active != 0) {
             ShapeAnimation *data;
             ShapeFrame *key;
@@ -135,15 +153,15 @@ void simple_particle_pool_update(void)
                 if (t < 0) {
                     t = -t;
                 }
-                ctx->color.channel[0] = ShapeChannel(&item->startColor, &item->endColor, 0, t, item->colorDuration);
-                ctx->color.channel[1] = ShapeChannel(&item->startColor, &item->endColor, 1, t, item->colorDuration);
-                ctx->color.channel[2] = ShapeChannel(&item->startColor, &item->endColor, 2, t, item->colorDuration);
-                ctx->color.channel[3] = ShapeChannel(&item->startColor, &item->endColor, 3, t, item->colorDuration);
+                ((u8 *)&(*ctx).color)[0] = ShapeChannel(&item->startColor, &item->endColor, 0, t, item->colorDuration);
+                ((u8 *)&(*ctx).color)[1] = ShapeChannel(&item->startColor, &item->endColor, 1, t, item->colorDuration);
+                ((u8 *)&(*ctx).color)[2] = ShapeChannel(&item->startColor, &item->endColor, 2, t, item->colorDuration);
+                ((u8 *)&(*ctx).color)[3] = ShapeChannel(&item->startColor, &item->endColor, 3, t, item->colorDuration);
                 if (++item->colorFrame > item->colorDuration) {
                     item->colorDuration = 0;
                 }
             } else {
-                ctx->color.word = item->endColor.packed;
+                ctx->color = item->endColor.packed;
             }
 
             data = EE_GET(ShapeAnimation *, item->animation.data);
@@ -166,5 +184,5 @@ void simple_particle_pool_update(void)
             }
         }
     }
-    D_01B0AFFC = active;
+    g_active_particle_count = active;
 }

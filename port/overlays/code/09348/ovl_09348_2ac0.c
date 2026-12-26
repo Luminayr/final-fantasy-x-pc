@@ -27,6 +27,25 @@ struct ParticleShake {
     u8 pad2E[2];
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -34,6 +53,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -67,6 +98,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -132,6 +164,11 @@ typedef struct {
     u8 pad72[0x0E];
 } AnimatedParticleSlot;
 
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
 extern void sceVu0UnitMatrix(void *);
@@ -142,22 +179,21 @@ extern float op_random(float);
 
 extern float op_random_p(float);
 
-extern int func_002EFD78(void);
+extern int rand(void);
 
-extern EePtr D_01B0AB88;
+struct ShapeAnimation;
 
-extern u8 D_01B0AA48[];
+EePtr *particle_mgr_get_shape_anim(void *, int);
 
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
+void shape_player_init(void *, void *);
 
-extern EePtr *particle_mgr_get_shape_anim(void *, s32);
+void *animated_particle_pool_alloc(void);
 
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
+struct AnimatedParticleSlot;
 
-static inline void copy_vec(void *dst, void *src)
-{
-    vu0m_copy(dst, src);
-}
+extern EePtr g_scene_work;
+
+extern u8 g_particle_mgr_cfg2[];
 
 static inline void copy_vec_r(void *dst, void *src)
 {
@@ -171,7 +207,7 @@ void ifrit_summon_spawn_burst_embers(void)
     float vec0[4];
     float vec1[4];
     float pos[4];
-    float *src_pos = EE_GET(PartScene9348 *, D_01B0AB88)->vec1560;
+    float *src_pos = EE_GET(PartScene9348 *, g_scene_work)->vec1560;
     s32 i;
     s32 j;
     float *vec1_p;
@@ -199,7 +235,7 @@ void ifrit_summon_spawn_burst_embers(void)
             if (p == 0) {
                 break;
             }
-            shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(D_01B0AA48, 3)));
+            shape_player_init(&p->animation, EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(g_particle_mgr_cfg2, 3)));
             sceVu0RotMatrixY(mat1_p, mat0, op_random(3.1415927f));
             vec0[2] = op_random_p(50.0f) + op_random_p(50.0f) + 10.0f;
             sceVu0ApplyMatrix(vec1_p, mat1_p, vec0_p);
@@ -218,7 +254,7 @@ void ifrit_summon_spawn_burst_embers(void)
             p->baseScale = (op_random(0.4f) + 1.0f) * 0.02f;
             p->life = 70;
             p->colorDuration = 0;
-            p->delay = func_002EFD78() % five;
+            p->delay = rand() % five;
             p->angularVelocity = op_random(0.62831855f);
         }
         copy_vec_r(pos, src_pos);

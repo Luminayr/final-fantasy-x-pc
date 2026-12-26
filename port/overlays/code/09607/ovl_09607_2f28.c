@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -82,21 +83,50 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -148,7 +178,7 @@ typedef struct {
     ParticleModel startModel;
     u8 pad130[0x390];
     ParticleModel groundModel;
-    ParticleModel sourceModel;
+    ParticleModel groundHighModel;
     ParticleModel burstModel;
     u8 pad850[0x130];
     ParticleModel model;
@@ -156,7 +186,7 @@ typedef struct {
     ParticleModel targetModels[24];
     ParticleModel pair[2];
     u8 transform[0x30];
-    float sourceCopy[4];
+    float transformPosition[4];
     float facing[4];
     float source[4];
     float start[4];
@@ -213,47 +243,64 @@ static inline void SetImpactBurst(Burst *impact, int timer)
     impact->end = 0.0f;
 }
 
-extern u8 D_01B0BB70[];
+struct ShapeAnimation;
 
-extern EePtr D_01B0BC98;
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
+void effect_task_enqueue(P8Task *);
 
-extern void *particle_mgr_start(void *, ParticleModel *, int, int, int, ParticleModelUpdate, float);
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern void effect_screen_shake_start(ParticleShake *, s32);
+void effect_target_make_scale_rot_mtx(int, void *, void *);
 
-extern void effect_zoom_blur_start(Burst *, s32);
+void effect_zoom_blur_start(void *, int);
 
-extern P8Task *effect_task_alloc(void *);
+void effect_screen_shake_start(void *, int);
 
-extern void effect_task_enqueue(P8Task *);
-
-extern void hellfire_foot_sparks_task(P8Task *);
-
-void hellfire_rear_stance_start(void)
+static inline float wrapped_angle(float angle)
 {
-    ParticleScene9607 *scene = EE_GET(ParticleScene9607 *, D_01B0BC98);
+    if (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    } else if (angle < -3.1415927f) {
+        angle += 6.2831855f;
+    }
+    return angle;
+}
+
+enum HellfireParticle {
+    HELLFIRE_PARTICLE_FRONT_FLAME = 0,
+    HELLFIRE_PARTICLE_HAND_FLAME = 1,
+    HELLFIRE_PARTICLE_BEAM = 2,
+    HELLFIRE_PARTICLE_GROUND_BURST = 4,
+    HELLFIRE_PARTICLE_GROUND_BURST_HIGH = 5,
+    HELLFIRE_PARTICLE_FRONT_STANCE = 6,
+    HELLFIRE_PARTICLE_TARGET_HIT = 9
+};
+
+extern struct P8PppMgr g_particle_mgr[];
+
+extern EePtr g_scene_work;
+
+extern void hellfire_hand_sparks_task(P8Task *);
+
+void hellfire_front_stance_start(void)
+{
+    ParticleScene9607 *scene = EE_GET(ParticleScene9607 *, g_scene_work);
     ParticleModel *model;
     ParticleShake *shake;
     P8Task *task;
-    float ang;
+    float yaw;
 
     scene->facing[0] = 0;
-    ang = scene->heading - 0.5235988f;
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
-    scene->facing[1] = ang;
+    yaw = wrapped_angle(scene->heading - 0.5235988f);
+    scene->facing[1] = yaw;
     scene->facing[2] = 0;
 
     effect_target_make_scale_rot_mtx(-1, scene->transform, scene->facing);
     vu0m_copy(scene->source, scene->offsetPoint);
 
     model = &scene->burstModel;
-    particle_mgr_start(D_01B0BB70, model, 6, 17, 0, 0, 0.12f);
+    particle_mgr_start(g_particle_mgr, model, HELLFIRE_PARTICLE_FRONT_STANCE, 0.12f, 17, 0, 0);
     vu0m_copy(scene->burstModel.position, scene->offsetPoint);
     model->heading = scene->facing[1];
     model->position[1] -= 1.0f;
@@ -277,7 +324,7 @@ void hellfire_rear_stance_start(void)
     SetImpactBurst(&scene->impact, 124);
     effect_zoom_blur_start(&scene->impact, 0x50);
 
-    task = effect_task_alloc(hellfire_foot_sparks_task);
+    task = effect_task_alloc(hellfire_hand_sparks_task);
     task->arg.half[0] = 10;
     task->arg.half[1] = 46;
     effect_task_enqueue(task);

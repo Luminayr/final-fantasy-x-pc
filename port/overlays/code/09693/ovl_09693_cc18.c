@@ -6,7 +6,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -141,7 +141,7 @@ static inline void ovl_step_y(void *v, const void *delta, void *k, void *out)
     rate[0] += rate[1];
 }
 
-extern EePtr D_01B00048;
+extern EePtr g_ego_packet_ptr;
 
 extern void *op_flash_ot(u8 *, u32, u8, u8);
 
@@ -164,8 +164,8 @@ static inline void UpdateColorTransition(EgoIter *it)
             EffectColor *delta = &o->delta;
             float *progress = &o->phase;
             ovl_step_y(color, delta, progress, col);
-            D_01B00048 = EE_PUT(op_flash_ot(
-                EE_GET(void *, D_01B00048),
+            g_ego_packet_ptr = EE_PUT(op_flash_ot(
+                EE_GET(u8 *, g_ego_packet_ptr),
                 (col[0] | (col[2] << 16)) | ((col[3] << 24) | (col[1] << 8)),
                 o->drawMode,
                 0x80
@@ -182,8 +182,8 @@ static inline void UpdateColorTransition(EgoIter *it)
     }
 }
 
-void EgoFlash_visit(EgoIter *it)
+void EgoFlash_visit(EgoIter *iter)
 {
-    EE_ARGUMENT(it);
-    UpdateColorTransition(it);
+    EE_ARGUMENT(iter);
+    UpdateColorTransition(iter);
 }

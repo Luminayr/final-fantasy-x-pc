@@ -23,7 +23,9 @@ typedef struct P1Sub {
     float rot[4];
     u8 padA0[0x1C];
     EePtr work;
-    u8 padC0[8];
+    u8 padC0[2];
+    u16 drawId;
+    u32 drawParams;
     P1Rgba color;
 } P1Sub;
 

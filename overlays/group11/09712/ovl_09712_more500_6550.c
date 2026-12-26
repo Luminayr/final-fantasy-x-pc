@@ -1,15 +1,17 @@
 #include "common.h"
 
-extern void *D_01B1D370;
-extern int D_01B1D374, D_01B1D378;
-void scene_camera_frame_reset(void);
-void scene_camera_apply_keyframe(void *);
+typedef struct CameraKeyframe CameraKeyframe;
 
-void scene_camera_start_script(void *a)
+extern CameraKeyframe *g_camera_keyframe;
+extern int g_camera_keyframe_frames, g_camera_keyframe_index;
+void scene_camera_frame_reset(void);
+int scene_camera_apply_keyframe(CameraKeyframe *);
+
+void scene_camera_start_script(CameraKeyframe *script)
 {
-    D_01B1D370 = a;
+    g_camera_keyframe = script;
     scene_camera_frame_reset();
-    D_01B1D374 = 0;
-    D_01B1D378 = 0;
-    scene_camera_apply_keyframe(D_01B1D370);
+    g_camera_keyframe_frames = 0;
+    g_camera_keyframe_index = 0;
+    scene_camera_apply_keyframe(g_camera_keyframe);
 }

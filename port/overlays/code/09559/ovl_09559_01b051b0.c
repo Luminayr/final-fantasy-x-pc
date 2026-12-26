@@ -2,12 +2,12 @@
 #include "common.h"
 #include "ffx/types.h"
 
-extern int D_01B0D260;
+extern int g_target_count;
 
-void scene_targets_set_draw_situation(int a0)
+void scene_targets_set_draw_situation(int situation)
 {
     int i;
-    for (i = 0; i < D_01B0D260; i++) {
+    for (i = 0; i < g_target_count; i++) {
 
     }
 }

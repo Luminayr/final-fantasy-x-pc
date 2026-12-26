@@ -3,6 +3,24 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -10,6 +28,10 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct P8Mtx {
+    P8Vec r[4];
+} P8Mtx;
 
 typedef struct P8PObj P8PObj;
 
@@ -43,6 +65,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -55,11 +78,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -73,22 +92,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -105,64 +111,149 @@ struct EffectScript {
     u8 call_sp;
 };
 
-extern EePtr D_01B0A480;
-
-extern EePtr D_01B0A484;
-
-extern void effect_task_free(void *);
-
-static inline void copy_vec(void *dst, void *src)
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-extern EePtr D_01B010B4;
+typedef struct BlurTrack BlurTrack;
 
-extern EffectScript D_01B0A340;
+typedef void (*BlurFinish)(BlurTrack *);
 
-extern EffectScript D_01B0A3A0;
+struct BlurTrack {
+    EePtr onFinish;
+    int start, end;
+    int delay;
+    int remaining, duration;
+    u16 flags;
+};
 
-extern P8Motion D_01B0A400;
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
 
-extern P8Motion D_01B0A420;
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
-extern P8Motion D_01B0A440;
+struct EffectScript;
 
-extern P8Motion D_01B0A460;
+void effect_task_free(P8Task *);
+
+void shape_draw_work_reset(void);
+
+int effect_motion_seq_update(void *);
+
+void effect_camera_update_all(void);
+
+s32 effect_script_run(struct EffectScript *);
+
+typedef struct {
+    P8PObj particles[9];
+    EePtr lightCallbacks[5];
+    u8 padAC4[0xC];
+    P8Mtx yunaMatrix;
+    P8Mtx casterMatrix;
+    P8Mtx daigoroMatrix;
+    P8Mtx gateMatrix;
+    float lightPositions[4][4];
+    float lightColors[4][4];
+    P8Vec yunaRotation;
+    P8Vec yunaPosition;
+    P8Vec casterRotation;
+    float casterPosition[4];
+    P8Vec daigoroRotation;
+    P8Vec daigoroPosition;
+    P8Vec gateRotation;
+    float gatePosition[4];
+    P8Vec origin;
+    ColorTrack flash;
+    ColorTrack gateFlash;
+    BlurTrack blur;
+    u8 padE3C[4];
+    P8Fade fade;
+    u8 padE80[0x40];
+    EePtr petalsTask;
+    EePtr yunaMdcTask;
+    float yaw;
+    int warpFrames;
+    int warpPhase;
+    int petalsFrames;
+    int yunaFadeFrames;
+    int finished;
+} YojimboWork;
+
+extern EePtr g_scene;
+
+extern EePtr g_shape_packet_buf;
+
+extern EePtr g_shape_packet_buf;
+
+extern EePtr g_shape_packet_ptr;
+
+extern EffectScript g_scene_script;
+
+extern EffectScript g_camera_script;
 
 extern void shape_draw_work_reset(void);
 
-extern s32 effect_script_run(EffectScript *);
+extern s32 effect_script_run(struct EffectScript *);
 
-extern int effect_motion_seq_update(P8Motion *);
+static __inline__ s32 run_scene_scripts(void)
+{
+    s32 done;
 
-extern void effect_camera_update_all(void);
+    shape_draw_work_reset();
+    g_shape_packet_ptr = g_shape_packet_buf;
+    done = effect_script_run(&g_scene_script);
+    effect_script_run(&g_camera_script);
+    return done;
+}
+
+extern P8Motion g_yuna_motion_seq;
+
+extern P8Motion g_caster_motion_seq;
+
+extern P8Motion g_daigoro_motion_seq;
+
+extern P8Motion g_gate_motion_seq;
 
 extern void yojimbo_summon_scene_cleanup(void);
 
-void yojimbo_summon_script_task(void *a0)
+void yojimbo_summon_script_task(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    u8 *s = EE_GET(unsigned char *, D_01B0A480);
-    s32 r;
+    EE_ARGUMENT(task);
+    YojimboWork *work = EE_GET(YojimboWork *, g_scene);
 
-    shape_draw_work_reset();
-    D_01B010B4 = D_01B0A484;
-    r = effect_script_run(&D_01B0A340);
-    effect_script_run(&D_01B0A3A0);
-    if (r == 0) {
-        copy_vec(s + 0xB00, s + 0xC60);
-        copy_vec(s + 0xB40, s + 0xC80);
-        copy_vec(s + 0xB80, s + 0xCA0);
-        copy_vec(s + 0xBC0, s + 0xCC0);
-        effect_motion_seq_update(&D_01B0A400);
-        effect_motion_seq_update(&D_01B0A420);
-        effect_motion_seq_update(&D_01B0A440);
-        effect_motion_seq_update(&D_01B0A460);
+    if (run_scene_scripts() == 0) {
+        copy_vec(&work->yunaMatrix.r[3], &work->yunaPosition);
+        copy_vec(&work->casterMatrix.r[3], work->casterPosition);
+        copy_vec(&work->daigoroMatrix.r[3], &work->daigoroPosition);
+        copy_vec(&work->gateMatrix.r[3], work->gatePosition);
+
+        effect_motion_seq_update(&g_yuna_motion_seq);
+
+        effect_motion_seq_update(&g_caster_motion_seq);
+
+        effect_motion_seq_update(&g_daigoro_motion_seq);
+
+        effect_motion_seq_update(&g_gate_motion_seq);
         effect_camera_update_all();
     } else {
-        *(s32 *)(s + 0xEDC) = 1;
+        work->finished = 1;
         yojimbo_summon_scene_cleanup();
-        effect_task_free(a0);
+        effect_task_free(task);
     }
 }

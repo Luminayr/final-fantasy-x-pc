@@ -1,7 +1,9 @@
 #ifndef FFX_PARTICLE_STEP_H
 #define FFX_PARTICLE_STEP_H
 
-/* _pppRunPart and _pppRunPartFp dispatch the manager's T6_PrOps hooks. */
+/* Two flags: which hooks run before and after a step of a particle. */
+
+/* _pppRunPart and _pppRunPartFp dispatch the manager's PppPropOps hooks. */
 enum {
     PARTICLE_BEFORE_STEP = 0x10,
     PARTICLE_AFTER_STEP = 0x20,

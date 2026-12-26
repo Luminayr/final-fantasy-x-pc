@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -85,13 +85,13 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
-extern EgoClass D_01B00180;
+extern EgoClass g_ego_obj_class;
 
-extern void func_01B01F60(EgoAttachArg *);
+extern void ego_obj_init_base(EgoAttachArg *);
 
-void func_01B01DA8(EgoAttachArg *a)
+void ego_obj_init(EgoAttachArg *a)
 {
     EE_ARGUMENT(a);
-    EE_GET(EgoNode *, a->node)->klass = EE_PUT(&D_01B00180);
-    func_01B01F60(a);
+    EE_GET(EgoNode *, a->node)->klass = EE_PUT(&g_ego_obj_class);
+    ego_obj_init_base(a);
 }

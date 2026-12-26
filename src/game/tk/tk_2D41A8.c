@@ -1,5 +1,8 @@
 /* tu_338 0x2d41a8-0x2d5b90: low; ~Tk (config/tu_map.tsv) */
-/* DEBT(NAME): module and names guessed: pad/vector helpers (see w10.h). */
+/* Math library of the Tk code: sine and cosine table, wrapping and stepping of angles, 15-bit and 12-bit angles, yaw
+ * and pitch to a point, matrices, quaternions, quadratic and cubic B-splines with their tangents, and crossing or
+ * nearest point of line segments. Main users are the actor movement in atel_13CA80.c, the script natives in
+ * tk_126108.c and tk_126768.c, and the spline paths of decode.c and ms_1A56F8.c. */
 #include "common.h"
 
 float fabsf(float);
@@ -14,13 +17,14 @@ void TkSetSyncH(s32 unused, u16 b, s32 c) {
     D_0078B138[c] = -1;
 }
 
-void func_002D41D8(void) {
+void TkInitPadStub(void) {
 }
 
-void func_002D41E0(void) {
+void TkSyncVStub(void) {
 }
 
-void TkRestartSyncH(int v) {
+int TkRestartSyncH(int v) {
+    NO_RESULT;
 }
 
 void TkFlushSyncH(int v) {
@@ -30,19 +34,19 @@ s32 TkGetSyncH(s32 i) {
     return g_TkSyncHTable[i];
 }
 
-void func_002D4210(void) {
+void TkInitWorkStub(void) {
 }
 
 float CIsin(float x) {
-    return func_002E89C0(x);
+    return sinf(x);
 }
 
 float CIcos(float x) {
-    return func_002E8648(x);
+    return cosf(x);
 }
 
 float CItan(float x) {
-    return func_002E8AB0(x);
+    return tanf(x);
 }
 
 float TkMtSquareAdd(float x, float y, float z) {
@@ -97,7 +101,7 @@ float Math_ClampPi(float x)
 }
 
 float CIatan2(float y, float x) {
-    return func_002E94A0(y, x);
+    return atan2f(y, x);
 }
 
 float CIatan(float value)
@@ -129,7 +133,7 @@ s32 Math_CosTable(s32 a) {
     return Math_SinTable(a + 0x2000);
 }
 
-extern float D_00576040;
+extern float g_MathAtan2XZZeroAngle;
 
 float Math_Atan2XZ(float a, float b, float c, float d)
 {
@@ -144,11 +148,11 @@ float Math_Atan2XZ(float a, float b, float c, float d)
     }
     if (__builtin_fabsf(dy) == 0.0f) {
         if (dx >= 0.0f) {
-            return D_00576040;
+            return g_MathAtan2XZZeroAngle;
         }
         return 3.1415927f;
     }
-    return func_002E94A0(dy, dx);
+    return atan2f(dy, dx);
 }
 
 void Math_YawPitchTo(float *out0, float *out1, float x1, float y1, float z1, float x2, float y2, float z2)
@@ -180,24 +184,22 @@ float Math_MinAbs(float a, float b)
 
 float Math_AngleStep(float a, float b, float c)
 {
-    float b_tmp = b;
-    float b_save;
-    float diff;
+    float target = b;
     float step;
 
-    b_save = b_tmp;
-    diff = Math_WrapAngle(b_save - a);
-    step = Math_MinAbs(diff, c);
+    b = Math_WrapAngle(b - a);
+    step = Math_MinAbs(b, c);
     if (step == c) {
-        if (diff < 0.0f) {
+        if (b < 0.0f) {
             a -= step;
         } else {
             a += step;
         }
     } else {
-        a = b_save;
+        a = target;
     }
-    return Math_WrapAngle(a);
+    b = Math_WrapAngle(a);
+    return b;
 }
 
 float Math_AngleStepTo(float a, float b, float c)
@@ -321,8 +323,8 @@ void Math_TransposeMatrix(float (*m)[4])
 void Math_RotZMatrix(float (*m)[4], int angle)
 {
     float a = angle;
-    float s = func_002E89C0(a);
-    float c = func_002E8648(a);
+    float s = sinf(a);
+    float c = cosf(a);
 
     Math_UnitMatrix(m);
     m[0][0] = c;
@@ -335,8 +337,8 @@ void Math_RotZMatrix(float (*m)[4], int angle)
 void Math_RotYMatrix(float (*m)[4], int angle)
 {
     float a = angle;
-    float s = func_002E89C0(a);
-    float c = func_002E8648(a);
+    float s = sinf(a);
+    float c = cosf(a);
 
     Math_UnitMatrix(m);
     m[0][0] = c;
@@ -349,8 +351,8 @@ void Math_RotYMatrix(float (*m)[4], int angle)
 void Math_RotXMatrix(float (*m)[4], int angle)
 {
     float a = angle;
-    float s = func_002E89C0(a);
-    float c = func_002E8648(a);
+    float s = sinf(a);
+    float c = cosf(a);
 
     Math_UnitMatrix(m);
     m[1][1] = c;
@@ -391,7 +393,6 @@ void Math_PolarToVector(float *out, float a, float b, float c)
 
     angleB = b;
     angleC = Math_WrapAngle(c);
-
     if (angleC > 1.5707964f)
     {
         angleB += 3.1415927f;
@@ -643,7 +644,7 @@ float Math_CrossHeightGap(Vec4 *p0, Vec4 *p1, Vec4 *p2, Vec4 *p3)
     x2 -= x0;
     z2 -= z0;
     if (t != 0.0f) {
-        t = (x2 * dz1 - (ret = dx1 * z2)) / t; /* DEBT(FAKE): ret doubles as the product temporary */
+        t = (x2 * dz1 - dx1 * z2) / t;
         if (dx1 != 0.0f) {
             s = (dx2 * t + x2) / dx1;
         } else {
@@ -678,7 +679,7 @@ float TkDegtoRad(float angle)
     return Math_WrapAngle(angle * 0.01745329238474369f);
 }
 
-/* DEBT(NAME): quaternion-to-matrix shape; the fourth component reads q[2] again in the target */
+/* The original takes q[2] for both y and z and never reads q[3]. */
 void Math_QuaternionToMatrix(float m[4][4], float *q)
 {
     float w = q[0];
@@ -712,7 +713,7 @@ void Math_QuaternionToMatrix(float m[4][4], float *q)
 }
 
 float acosf(float);
-float func_002E89C0(float);
+float sinf(float);
 
 void Math_QuaternionSlerp(float *out, float *q0, float *q1, float t)
 {
@@ -753,14 +754,14 @@ void Math_QuaternionSlerp(float *out, float *q0, float *q1, float t)
     }
 
     omega = acosf(n0[0] * n1[0] + n0[1] * n1[1] + n0[2] * n1[2] + n0[3] * n1[3]);
-    sin_o = func_002E89C0(omega);
+    sin_o = sinf(omega);
     if (sin_o == 0.0f) {
         return;
     }
 
     for (i = 0; i < 4; i++) {
-        float a = q0[i] * func_002E89C0(omega * (1.0f - u)) / sin_o;
-        out[i] = a + q1[i] * func_002E89C0(omega * u) / sin_o;
+        float a = q0[i] * sinf(omega * (1.0f - u)) / sin_o;
+        out[i] = a + q1[i] * sinf(omega * u) / sin_o;
     }
 }
 

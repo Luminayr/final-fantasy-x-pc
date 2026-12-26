@@ -1,139 +1,39 @@
-#include "common.h"
-
-#include "ovl_vec.h"
 #include "ovl_resident.h"
 #include "externs.h"
-typedef struct {
-    u8 pad00[0x30];
-    float f30;
-    float f34;
-    float f38;
-    u8 pad3C[0x24];
-    float f60;
-    float f64;
-    float f68;
-    float f6C;
-} ObjC30_09126_1a20;
 
-typedef struct {
-    u8 pad00[0x20];
-    u8 sub20[0x100];
-    u8 sub120[0x100];
-    u8 sub220[0x20];
-    Vec4 pos240;
-    u8 sub250[0x20];
-    Vec4 pos270;
-    u8 sub280[0x20];
-    Vec4 scale2A0;
-    u8 sub2B0[0x20];
-    Vec4 scale2D0;
-    u8 sub2E0[0x150];
-    u8 sub430[0x150];
-    float f580;
-    u16 state;
-} Work9126_09126_1a20;
-
-typedef struct {
-    void *w00;
-    Work9126_09126_1a20 *work;
-} Task9126_09126_1a20;
-
-typedef struct {
-    void *p00;
-    void *p04;
-    void *p08;
-    void *p0C;
-} Args16;
-
-extern ObjC30_09126_1a20 D_01B00C30;
-
-
-void fira_multi_task(Task9126_09126_1a20 *a0)
+void fira_multi_task(EgoTaskCall *task)
 {
-    union {
-        Args16 args;
-        void *m0[10];
-    } u;
-    void *end_p;
-    ObjC30_09126_1a20 *o = &D_01B00C30;
-    Work9126_09126_1a20 *w = a0->work;
+    ModelLight *light = &g_bg_light;
+    FiraScene *scene = task->context;
     float t;
 
-    t = w->f580 + (1.0f / 30.0f);
-    w->f580 = t;
-    switch (w->state) {
+    t = scene->elapsed + (1.0f / 30.0f);
+    scene->elapsed = t;
+    switch (scene->state) {
     case 0:
         if (t >= 0.25f) {
-            u.args.p00 = w->sub250;
-            u.args.p04 = D_01B008B8;
-            func_01B07188(&u.args);
-
-            u.args.p00 = D_01B00B90;
-            u.args.p04 = &w->pos270;
-            u.args.p08 = (void *)1;
-            func_01B03490(&u.args);
-
-            {
-                float y = w->pos270.y - 0.2f;
-                u.args.p00 = w->sub2B0;
-                u.args.p04 = D_01B008B8;
-                w->pos270.y = y;
-                func_01B07188(&u.args);
-            }
-
-            {
-                float one = 1.0f;
-                void *c690 = D_01B00690;
-                void *c940 = D_01B00940;
-                u.m0[4] = w->sub430;
-                {
-                    void **v0 = u.m0 + 4;
-                    w->scale2D0.w = one;
-                    v0[1] = D_01B008B8;
-                    v0[2] = c690;
-                    u.m0[7] = w->sub250;
-                    v0[4] = c940;
-                    u.m0[9] = w->sub2B0;
-                    w->scale2D0.y = one;
-                    w->scale2D0.z = one;
-                    w->scale2D0.x = one;
-                    func_01B098F8(v0);
-                }
-            }
-
-            {
-                struct { void *a, *b, *c; s32 d; void *e; int f; } *b = (void *)&u.args;
-                b->a = w->sub120;
-                b->b = D_01B008D8;
-                b->c = w->sub430;
-                b->d = D_01B0DE1C;
-                b->e = D_01B0DDF0;
-                b->f = 0;
-                func_01B0BA58(b);
-            }
-
-            MsSetDamage(D_01B004E0, -5, 0);
-            w->state++;
+            ego_vec_init(&scene->positions[1], &g_scene_root);
+            ego_chr_get_optpos17_grounded(&g_target_ego_chr, &scene->positions[1].v, 1);
+            scene->positions[1].v.y -= 0.2f;
+            ego_vec_init(&scene->scales[1], &g_scene_root);
+            scene->scales[1].v.x = 1.0f;
+            scene->scales[1].v.y = 1.0f;
+            scene->scales[1].v.z = 1.0f;
+            scene->scales[1].v.w = 1.0f;
+            ego_std_mat_init(&scene->transforms[1], &g_scene_root, &g_root_mat,
+                             &scene->positions[1], &g_target_ang, &scene->scales[1]);
+            ego_part_init(&scene->particles[1], &g_effect_root, &scene->transforms[1],
+                          g_particle_cfg, &g_particle_heap_mgr, 0);
+            MsSetDamage(g_caster_id, -5, 0);
+            scene->state++;
         }
         break;
     case 1:
         if (t >= 1.0f) {
-            o->f6C = 1.0f;
-            o->f68 = 1.0f;
-            o->f64 = 1.0f;
-            o->f60 = 1.0f;
-            o->f38 = 1.0f;
-            o->f34 = 1.0f;
-            o->f30 = 1.0f;
-
-            u.args.p00 = o;
-            u.args.p04 = 0;
-            *(float *)&u.args.p08 = 0.05f;
-            *(float *)&u.args.p0C = 1.0f;
-            EgoBgVal_start_fade_with_threshold(&u.args);
-
-            end_p = a0->w00;
-            EgoListItm_unlink(&end_p);
+            light->factors[0] = light->factors[1] = light->factors[2] = light->factors[3] = 1.0f;
+            light->color[0] = light->color[1] = light->color[2] = 1.0f;
+            ego_bg_val_start_fade_with_threshold(light, 0, 0.05f, 1.0f);
+            ego_task_unlink(task->task);
         }
         break;
     }

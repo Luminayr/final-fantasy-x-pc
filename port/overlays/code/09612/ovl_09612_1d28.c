@@ -3,6 +3,43 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -43,6 +80,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -55,11 +93,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -73,22 +107,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -129,6 +150,48 @@ struct ParticleShake {
 };
 
 typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     u8 pad00[0x28];
     int state;
     u8 pad2C[4];
@@ -145,62 +208,85 @@ typedef struct {
 
 typedef struct {
     ParticleParts parts;
-    u8 buf14B0[0x30];
-    float vec14E0[4], vec14F0[4];
-    float vec1500[4], vec1510[4], vec1520[4];
+    float matrix[4][4];
+    float angles[4];
+    float position[4];
+    float origin[4];
+    float eruption[4];
     BlurTrack blurs[2];
     ParticleShake shakes[2];
     u8 pad15C8[8];
-    u8 buf15D0[0xB0];
-    u8 buf1680[0x140];
-    u8 buf17C0[0x40];
-    float f1800;
+    P8Fade fade;
+    u8 pad1610[0x70];
+    Burst impact;
+    u8 pad17A8[0x18];
+    P8SoundSequence sound;
+    u8 pad17F4[0x0C];
+    float yaw;
     int w1804;
     float phase;
     int finished;
 } PartScene9612;
 
-extern EePtr D_01B0A56C;
+extern EePtr g_shape_packet_buf;
 
 extern void effect_camera_update_all(void);
 
-extern EePtr D_01B0A568;
+extern EePtr g_shape_packet_buf;
 
-extern EePtr D_01B01874;
+extern EePtr g_shape_packet_ptr;
 
-extern EffectScript D_01B0A488;
+extern EffectScript g_scene_script;
 
-extern EffectScript D_01B0A4E8;
-
-extern P8Motion D_01B0A548;
+extern EffectScript g_camera_script;
 
 extern void shape_draw_work_reset(void);
 
 extern s32 effect_script_run(EffectScript *);
 
-extern int effect_motion_seq_update(P8Motion *);
-
-extern void func_01B02010(void *);
-
-extern void effect_task_free(void *);
-
-void dark_ifrit_summon_script_task(void *a0)
+static __inline__ s32 run_scene_scripts(void)
 {
-    EE_ARGUMENT(a0);
-    PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
-    s32 r;
+    s32 done;
 
     shape_draw_work_reset();
-    D_01B01874 = D_01B0A56C;
-    r = effect_script_run(&D_01B0A488);
-    effect_script_run(&D_01B0A4E8);
-    if (r == 0) {
-        vu0m_copy(s->vec14E0, s->vec1500);
-        effect_motion_seq_update(&D_01B0A548);
+    g_shape_packet_ptr = g_shape_packet_buf;
+    done = effect_script_run(&g_scene_script);
+    effect_script_run(&g_camera_script);
+    return done;
+}
+
+struct EffectScript;
+
+void effect_task_free(P8Task *);
+
+void shape_draw_work_reset(void);
+
+int effect_motion_seq_update(void *);
+
+void effect_camera_update_all(void);
+
+s32 effect_script_run(EffectScript *);
+
+extern EePtr g_scene_work;
+
+extern P8Motion g_caster_motion_seq;
+
+extern void effect_camera_free_thunk(P8Task *);
+
+void dark_ifrit_summon_script_task(P8Task *task)
+{
+    EE_ARGUMENT(task);
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
+    s32 finished;
+
+    finished = run_scene_scripts();
+    if (finished == 0) {
+        vu0m_copy(scene->matrix[3], scene->position);
+        effect_motion_seq_update(&g_caster_motion_seq);
         effect_camera_update_all();
     } else {
-        s->finished = 1;
-        func_01B02010(a0);
-        effect_task_free(a0);
+        scene->finished = 1;
+        effect_camera_free_thunk(task);
+        effect_task_free(task);
     }
 }

@@ -13,24 +13,28 @@ target_include_directories(game PRIVATE port/include include overlays src)
 # The game was written for a 1999 compiler: signed char, wrapping integers and pointer casts between unrelated types.
 # No fused multiply-add: every host has to compute the same numbers.
 set(GAME_OPTIONS -std=gnu89 -fsigned-char -fwrapv -fno-strict-aliasing -fno-builtin -ffp-contract=off -w -Wno-return-mismatch)
-target_compile_options(game PRIVATE ${GAME_OPTIONS})
+# The game has its own C library with the usual names; port/include/game_libc.h keeps it apart from the host's.
+set(GAME_LIBC -include game_libc.h)
+target_compile_options(game PRIVATE ${GAME_OPTIONS} ${GAME_LIBC})
 
 # Storage and tables of the original data, see docs/DATA.md.
 add_library(gamedata OBJECT port/data/ee_data.c port/data/ee_tables.c port/data/ee_symbols.S)
 target_include_directories(gamedata PRIVATE port/data port/include include)
 target_compile_options(gamedata PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=gnu99 -Wall>)
+set_source_files_properties(port/data/ee_tables.c PROPERTIES COMPILE_OPTIONS "${GAME_LIBC}")
 
 # The original's sin, cos, atan2 and so on (newlib, fdlibm), in portable C.
 file(GLOB LIBM_SOURCES CONFIGURE_DEPENDS port/libm/*.c)
 add_library(gamelibm OBJECT ${LIBM_SOURCES})
 target_include_directories(gamelibm PRIVATE port/include include)
-target_compile_options(gamelibm PRIVATE ${GAME_OPTIONS})
+target_compile_options(gamelibm PRIVATE ${GAME_OPTIONS} ${GAME_LIBC})
 
 # The effect overlays: spells, attacks of monsters, events. See docs/OVERLAYS.md. Without them the game uses a stand-in.
 option(FFX_OVERLAYS "Include the effect overlays (about 3500 small files)" ON)
 if(FFX_OVERLAYS)
   add_library(overlays OBJECT port/overlays/overlay_tables.c)
   target_include_directories(overlays PRIVATE port/data port/include include)
+  target_compile_options(overlays PRIVATE ${GAME_LIBC})
   include(port/overlays/units.cmake)
   foreach(unit ${OVERLAY_UNITS})
     string(REPLACE "|" ";" unit "${unit}")
@@ -44,7 +48,7 @@ if(FFX_OVERLAYS)
   endforeach()
   add_library(overlaycode OBJECT ${OVERLAY_SOURCES})
   target_include_directories(overlaycode PRIVATE port/include include src ${CMAKE_SOURCE_DIR})
-  target_compile_options(overlaycode PRIVATE ${GAME_OPTIONS} -include overlay_unit.h)
+  target_compile_options(overlaycode PRIVATE ${GAME_OPTIONS} "SHELL:-include game_libc.h" "SHELL:-include overlay_unit.h")
   set(OVERLAY_OBJECTS overlays overlaycode)
 endif()
 
@@ -60,6 +64,7 @@ add_executable(ffx ${PLATFORM_SOURCES})
 target_include_directories(ffx PRIVATE port/include include)
 target_compile_options(ffx PRIVATE -std=gnu11 -fsigned-char -fwrapv -fno-strict-aliasing -ffp-contract=off -Wall -Wextra -Wno-sign-compare -Wno-missing-field-initializers)
 target_include_directories(ffx PRIVATE port/data)
+set_source_files_properties(port/platform/libc.c PROPERTIES COMPILE_OPTIONS "${GAME_LIBC}")
 target_link_libraries(ffx PRIVATE game gamedata gamelibm ${OVERLAY_OBJECTS} Threads::Threads)
 if(FFX_OVERLAYS)
   target_compile_definitions(ffx PRIVATE FFX_OVERLAYS)

@@ -27,39 +27,35 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-extern P8Motion g_ovl_6438;
+void effect_task_terminate_after_delay(P8Task *);
 
-extern int g_ovl_64cc;
+int particle_mgr_update(void *, void *);
+
+int effect_motion_seq_update(void *);
+
+extern P8Motion g_caster_motion_seq;
+
+extern int g_screen_fade_in_remaining;
 
 extern u8 g_ovl_mgr[];
 
-extern EePtr g_ovl_ptr_652c;
-
-extern void effect_task_terminate_after_delay(P8Task *);
-
-extern int effect_motion_seq_update(P8Motion *);
-
-extern int particle_mgr_update(void *, void *);
+extern EePtr g_ppp_packet_buf;
 
 extern int animated_particle_pool_get_active_count(void);
 
 void effect_motion_particles_anim_wait_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    int r = effect_motion_seq_update(&g_ovl_6438);
+    int r = effect_motion_seq_update(&g_caster_motion_seq);
 
-    if (particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ovl_ptr_652c)) == 1 && r == 1 && g_ovl_64cc <= 0 && animated_particle_pool_get_active_count() == 0) {
+    if (particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ppp_packet_buf)) == 1 && r == 1 && g_screen_fade_in_remaining <= 0 && animated_particle_pool_get_active_count() == 0) {
         task->arg.value = 3;
         EE_GET(P8Task *, task->top)->fn = EE_PUT(effect_task_terminate_after_delay);
     }

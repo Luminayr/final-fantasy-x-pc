@@ -23,6 +23,29 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef struct P8Node {
     EePtr prev;
     EePtr next;
@@ -94,6 +117,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -106,11 +130,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -139,22 +159,9 @@ enum {
 };
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -199,143 +206,190 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
-    s32 scriptIndex, count;
-    u8 targets[32];
-} SceneSlot;
-
-typedef struct {
-    P8PObj object, impact;
-    float start[4], end[4], rotation[4];
-    float spin[4], velocity[4], v2B0[4];
+typedef struct TrailFlight {
+    P8PObj moving, impact;
+    float start[4];
+    float end[4];
+    float angles[4];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
-    s32 remaining, duration, target, index;
-} SceneMotion;
+    int remaining, duration;
+    int target, index;
+} TrailFlight;
 
 typedef struct {
-    float position[4];
-    SceneMotion entries[8];
+    float lastPosition[4];
+    TrailFlight items[8];
     SeededTrail trail;
     EePtr source;
-    s32 remaining, mode, count, completed, done;
+    int remaining, mode;
+    int count, completed, finished;
 } TrailGroup;
 
 typedef struct {
-    SceneMotion entries[8];
+    TrailFlight items[8];
     EePtr source;
-    s32 mode, count, completed, done;
-} DirectGroup;
+    int mode, count, completed, finished;
+} TrailVolley;
 
 typedef struct {
-    SceneMotion entries[16];
-    s32 delay, next, mode, count, completed, done;
-} BurstGroup;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
+} BounceGroup;
 
 typedef struct {
-    SceneMotion entries[4];
-    s32 count, completed, done;
-} FinalGroup;
+    TrailFlight items[4];
+    int count, completed, finished;
+} TrailBurst;
 
 typedef struct {
-    P8PObj items[39];
+    s32 scriptIndex, count;
+    u8 targets[32];
+} FlightSlot;
+
+struct ShapeAnimation;
+
+struct EffectScript;
+
+struct Chr;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void effect_task_free(P8Task *);
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+int particle_mgr_free(void *, void *);
+
+void particle_apply_damage(P8PObj *);
+
+int effect_target_get_chr_id(int);
+
+void effect_target_get_pos(int, void *, int);
+
+void effect_target_get_opt_pos(int, int, void *);
+
+struct Chr *effect_caster_weapon_get_handle(void);
+
+void effect_caster_weapon_get_pos(void *);
+
+void effect_caster_weapon_hide(void);
+
+void effect_motion_seq_init(int, void *, const void *);
+
+void effect_se_3d_play(void *, int, void *, int);
+
+void effect_vibrate_stream_play(void *, int, int);
+
+void effect_color_flash_start(void *, int);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
+
+void vec3_add_rotated_offset(void *, void *, void *);
+
+float vec3_distance(void *, void *);
+
+float bezier_eval_quad(float, float, float, float);
+
+typedef struct {
+    P8PObj objects[39];
     float origin[4];
     ColorTrack flash;
     u8 pad2F00[0x80];
-    TrailGroup subA;
-    DirectGroup subB;
-    BurstGroup subC;
-    FinalGroup subD;
-    float heading;
-    SceneSlot slots[4];
-    EePtr cur_slot;
-    s32 num_slots, slot_idx, state, done;
-} Scene9688;
+    TrailGroup group;
+    TrailVolley volley;
+    BounceGroup bounce;
+    TrailBurst burst;
+    float yaw;
+    FlightSlot slots[4];
+    EePtr current;
+    s32 count, next, state, done;
+} ReelsScene;
 
-extern EePtr D_01B0DCA8;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B0DBE0;
+extern P8PppMgr g_particle_mgr;
 
-extern P8Task *effect_task_alloc(void *);
+enum ReelsParticle {
+    REELS_AUROCHS_THROW_FLASH = 2,
+    REELS_AUROCHS_BALL_TRAIL = 3,
+    REELS_AUROCHS_HIT = 4,
+    REELS_AUROCHS_AURA = 5,
+    REELS_ATTACK_AURA = 15,
+    REELS_STATUS_AURA = 16,
+    REELS_AUROCHS_GROUND = 16,
+    REELS_AUROCHS_BALL = 32
+};
 
-extern void effect_task_free(P8Task *);
-
-extern void effect_task_enqueue(P8Task *);
-
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
-
-extern int particle_mgr_free(P8PppMgr *, P8PObj *);
-
-extern float op_random(float);
-
-extern float op_random_p(float);
-
-static inline void copy_vec(void *dst, void *src)
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-static inline void wrap_angle(float *dst, float delta)
+static inline void wrap_angle(float *angle, float delta)
 {
-    float a = *dst + delta;
+    float a = *angle + delta;
     if (a > 3.1415927f) {
         a -= 6.2831855f;
     } else if (a < -3.1415927f) {
         a += 6.2831855f;
     }
-    *dst = a;
+    *angle = a;
 }
 
-extern u8 D_01B17B30[];
+static inline int fade_level(int from, int to, int left, int duration)
+{
+    return (left * from + (duration - left) * to) / duration;
+}
 
-extern u8 D_01BFC030[];
+struct Chr;
 
-extern s32 D_01B00DB0[];
+struct Oef2Hdr;
 
-extern float D_01B00DC8[];
+extern float op_random(float);
 
-extern P8Motion D_01B0DC88;
+extern float op_random_p(float);
 
-extern const P8MotCmd D_01B00FB8[];
+static inline void set_flash(ColorTrack *flash, int grey, int fromAlpha, int toAlpha, int delay)
+{
+    flash->start[3] = fromAlpha;
+    flash->start[2] = grey;
+    flash->start[1] = grey;
+    flash->start[0] = grey;
+    flash->end[0] = grey;
+    flash->end[1] = grey;
+    flash->end[2] = grey;
+    flash->end[3] = toAlpha;
+    flash->delay = delay;
+    flash->blend = 0x48;
+    flash->fix = 0;
+}
 
-void effect_caster_weapon_get_pos(void *);
+extern struct Oef2Hdr g_effect_oef2_data;
 
-void effect_target_get_pos(u32, void *, s32);
+extern struct Oef2Hdr g_tex_se_oef2_data;
 
-void vec3_dir_to_pitch_yaw(void *, void *, void *);
+extern s32 g_attack_hit_particle_ids[];
 
-float vec3_distance(void *, void *);
+extern float g_attack_hit_scales[];
+
+extern P8Motion g_caster_motion_seq;
+
+extern const P8MotCmd g_ball_return_motion_cmds[];
 
 void reels_status_ball_aura_start(void *, s32);
 
 void reels_status_ball_flight_task_underwater(P8Task *);
 
-void effect_caster_weapon_hide(void);
-
-void *effect_caster_weapon_get_handle(void);
-
-s32 effect_target_get_chr_id(s32);
-
 s32 MsGetSaveChrWeaponModel(s32);
-
-void particle_apply_damage(P8PObj *);
-
-void effect_vibrate_stream_play(void *, s32, s32);
-
-void effect_se_3d_play(void *, s32, void *, s32);
 
 void blitz_weapon_draw_mdc_underwater(void *, void *, s32);
 
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-
 void effect_caster_weapon_show(void);
-
-float bezier_eval_quad(float, float, float, float);
-
-void effect_target_get_opt_pos(s32, s32, void *);
-
-void effect_color_flash_start(ColorTrack *, s32);
-
-void vec3_add_rotated_offset(void *, void *, void *);
 
 void reels_attack_ball_drift_task_underwater(P8Task *);
 
@@ -343,131 +397,118 @@ void reels_attack_ball_return_task_underwater(P8Task *);
 
 void reels_status_throw_selected_targets(void)
 {
-    float v0[4];
-    Scene9688 *base = EE_GET(Scene9688 *, D_01B0DCA8);
-    DirectGroup *group = &base->subB;
-    SceneMotion *sub = group->entries;
-    s32 cnt;
+    float startPos[4];
+    ReelsScene *scene = EE_GET(ReelsScene *, g_scene);
+    TrailVolley *volley = &scene->volley;
+    TrailFlight *item = volley->items;
+    s32 count = EE_GET(FlightSlot *, scene->current)->count;
     s32 i;
 
-    cnt = EE_GET(SceneSlot *, base->cur_slot)->count;
-    effect_caster_weapon_get_pos(v0);
-    for (i = 0; i < cnt; i++, sub++) {
-        u8 id = EE_GET(SceneSlot *, base->cur_slot)->targets[i];
-        copy_vec(sub->start, v0);
-        effect_target_get_pos(id, sub->end, 4);
-        vec3_dir_to_pitch_yaw(sub->rotation, sub->start, sub->end);
-        sub->remaining = (s32)(vec3_distance(sub->start, sub->end) * 0.125f);
-        if (sub->remaining < 0) {
-            sub->remaining = 1;
+    effect_caster_weapon_get_pos(startPos);
+    for (i = 0; i < count; i++, item++) {
+        u8 target = EE_GET(FlightSlot *, scene->current)->targets[i];
+        P8Task *task;
+
+        vu0m_copy(item->start, startPos);
+        effect_target_get_pos(target, item->end, 4);
+        vec3_dir_to_pitch_yaw(item->angles, item->start, item->end);
+        item->remaining = (s32)(vec3_distance(item->start, item->end) / 8.0f);
+        if (item->remaining < 0) {
+            item->remaining = 1;
         }
-        sub->duration = sub->remaining;
-        reels_status_ball_aura_start(sub, group->mode);
-        copy_vec(&sub->object.rot.q, sub->rotation);
-        sub->index = i;
-        sub->target = id;
-        {
-            P8Task *t = effect_task_alloc(reels_status_ball_flight_task_underwater);
-            t->arg.work = EE_PUT(sub);
-            effect_task_enqueue(t);
-        }
+        item->duration = item->remaining;
+        reels_status_ball_aura_start(item, volley->mode);
+        vu0m_copy(item->moving.rot.f, item->angles);
+        item->index = i;
+        item->target = target;
+        task = effect_task_alloc(reels_status_ball_flight_task_underwater);
+        task->arg.work = EE_PUT(item);
+        effect_task_enqueue(task);
     }
-    group->count = cnt;
-    group->completed = 0;
-    particle_mgr_free(&D_01B0DBE0, EE_GET(P8PObj *, group->source));
+    volley->count = count;
+    volley->completed = 0;
+    particle_mgr_free(&g_particle_mgr, EE_GET(P8PObj *, volley->source));
     effect_caster_weapon_hide();
     Ch_SetTransparent(effect_caster_weapon_get_handle(), 0.0f, 1);
 }
 
-void reels_status_wait_done(EffectScript *task)
+void reels_status_wait_done(EffectScript *script)
 {
-    EE_ARGUMENT(task);
-    DirectGroup *group = &EE_GET(Scene9688 *, D_01B0DCA8)->subB;
+    EE_ARGUMENT(script);
+    TrailVolley *volley = &EE_GET(ReelsScene *, g_scene)->volley;
 
-    if (group->count == group->completed) {
-        group->done = 1;
-        task->state = EFFECT_SCRIPT_RUNNING;
+    if (volley->count == volley->completed) {
+        volley->finished = 1;
+        script->state = EFFECT_SCRIPT_RUNNING;
     }
 }
 
 void reels_attack_aura_start(void)
 {
-    Scene9688 *base = EE_GET(Scene9688 *, D_01B0DCA8);
-    P8PObj *w = &base->items[15];
+    ReelsScene *scene = EE_GET(ReelsScene *, g_scene);
+    P8PObj *aura = &scene->objects[15];
 
-    particle_mgr_start(&D_01B0DBE0, w, 15, 0, 0, 0, 0.5f);
-    {
-        u8 *hi;
-        copy_vec(&w->trans.q, base->origin);
-        hi = (u8 *)base + 0x8000;
-        *(s32 *)(hi + (((u8 *)&base->subC.mode - (u8 *)base) - 0x8000)) = 0;
-        w->rot.v.y = *(float *)(hi + (((u8 *)&base->heading - (u8 *)base) - 0x8000));
-    }
+    particle_mgr_start(&g_particle_mgr, aura, REELS_ATTACK_AURA, 0.5f, 0, 0, 0);
+    copy_vec(&aura->trans.q, scene->origin);
+    scene->bounce.mode = 0;
+    aura->rot.v.y = scene->yaw;
 }
 
-void reels_attack_hit_start_with_se(SceneMotion *sub, float *ang)
+void reels_attack_hit_start_with_se(TrailFlight *ball, float *angles)
 {
-    EE_ARGUMENT(sub); EE_ARGUMENT(ang);
-    P8PObj *w = &sub->impact;
-    s32 idx;
-    s32 id;
+    EE_ARGUMENT(ball); EE_ARGUMENT(angles);
+    P8PObj *object;
+    s32 weapon;
+    s32 sound;
 
-    idx = MsGetSaveChrWeaponModel(effect_target_get_chr_id(-1)) - 16425;
-    particle_mgr_start(&D_01B0DBE0, w, D_01B00DB0[idx], 0, 0, particle_apply_damage, D_01B00DC8[idx]);
-    copy_vec(&w->trans.q, sub->end);
-    *w->rot.f = ang[0];
-    *(w->rot.f + 1) = ang[1];
-    {
-        s32 p120 = effect_target_get_chr_id(sub->target);
-        Scene9688 *base;
-        s32 flag;
+    weapon = MsGetSaveChrWeaponModel(effect_target_get_chr_id(-1)) - 16425;
+    object = &ball->impact;
+    particle_mgr_start(&g_particle_mgr, object, g_attack_hit_particle_ids[weapon], g_attack_hit_scales[weapon], 0, 0, particle_apply_damage);
+    vu0m_copy(&object->trans, ball->end);
+    *object->rot.f = angles[0];
+    *(object->rot.f + 1) = angles[1];
+    object->param.chr = effect_target_get_chr_id(ball->target);
 
-        w->param.chr = p120;
-        base = EE_GET(Scene9688 *, D_01B0DCA8);
-
-        flag = base->subC.mode;
-        if (flag == 0) {
-            id = 13;
-            effect_vibrate_stream_play(D_01B17B30, 1, 0);
-        } else {
-            id = 11;
-            effect_vibrate_stream_play(D_01B17B30, 1, 1);
-        }
+    if (EE_GET(ReelsScene *, g_scene)->bounce.mode == 0) {
+        sound = 13;
+        effect_vibrate_stream_play(&g_effect_oef2_data, 1, 0);
+    } else {
+        sound = 11;
+        effect_vibrate_stream_play(&g_effect_oef2_data, 1, 1);
     }
-    effect_se_3d_play(D_01BFC030, id, &w->trans.q, 256);
+    effect_se_3d_play(&g_tex_se_oef2_data, sound, &object->trans, 256);
 }
 
 void reels_attack_ball_drift_task_underwater(P8Task *task)
 {
     EE_ARGUMENT(task);
-    float tmp[4];
-    SceneMotion *sub = EE_GET(void *, task->arg.work);
-    BurstGroup *group = &EE_GET(Scene9688 *, D_01B0DCA8)->subC;
-    float a;
+    float previous[4];
+    TrailFlight *flight = EE_GET(void *, task->arg.work);
+    BounceGroup *balls = &EE_GET(ReelsScene *, g_scene)->bounce;
     s32 alpha;
 
-    if (sub->remaining > 0) {
-        sub->remaining--;
+    if (flight->remaining > 0) {
+        flight->remaining--;
     }
     {
-        float *pos = sub->start;
-        float *vel;
-        copy_vec(tmp, pos);
-        vel = sub->velocity;
-        sub->velocity[1] += 0.05f;
-        vu0m_add(pos, pos, vel, 3);
+        float *position = flight->start;
+        float *velocity;
+        copy_vec(previous, position);
+        velocity = flight->velocity;
+        flight->velocity[1] += 0.05f;
+        vu0m_add(position, position, velocity, 3);
     }
 
-    wrap_angle(&sub->rotation[0], sub->spin[0]);
-    wrap_angle(&sub->rotation[1], sub->spin[2]);
+    wrap_angle(&flight->angles[0], flight->angularVelocity[0]);
+    wrap_angle(&flight->angles[1], flight->angularVelocity[2]);
 
     alpha = 128;
-    if (sub->remaining < 20) {
-        alpha = (sub->remaining * 128) / 20;
+    if (flight->remaining < 20) {
+        alpha = fade_level(128, 0, flight->remaining, 20);
     }
-    blitz_weapon_draw_mdc_underwater(sub->rotation, sub->start, alpha);
-    if (sub->remaining <= 0) {
-        group->completed += 1;
+    blitz_weapon_draw_mdc_underwater(flight->angles, flight->start, alpha);
+    if (flight->remaining <= 0) {
+        balls->completed += 1;
         effect_task_free(task);
     }
 }
@@ -475,41 +516,41 @@ void reels_attack_ball_drift_task_underwater(P8Task *task)
 void reels_attack_ball_return_task_underwater(P8Task *task)
 {
     EE_ARGUMENT(task);
-    float tmp[4];
-    SceneMotion *sub = EE_GET(void *, task->arg.work);
-    BurstGroup *group = &EE_GET(Scene9688 *, D_01B0DCA8)->subC;
-    float t;
-    float omt;
+    float position[4];
+    TrailFlight *flight = EE_GET(void *, task->arg.work);
+    BounceGroup *balls = &EE_GET(ReelsScene *, g_scene)->bounce;
+    float left;
+    float passed;
     s32 i;
 
-    if (sub->remaining > 0) {
-        sub->remaining--;
-        if (sub->remaining == 8) {
-            effect_motion_seq_init(-1, &D_01B0DC88, D_01B00FB8);
-            group->delay = 39;
+    if (flight->remaining > 0) {
+        flight->remaining--;
+        if (flight->remaining == 8) {
+            effect_motion_seq_init(-1, &g_caster_motion_seq, g_ball_return_motion_cmds);
+            balls->delay = 39;
         }
-        if (sub->remaining == 0) {
+        if (flight->remaining == 0) {
             effect_caster_weapon_show();
         }
     }
 
-    t = (float)sub->remaining / (float)sub->duration;
-    omt = 1.0f - t;
+    left = (float)flight->remaining / (float)flight->duration;
+    passed = 1.0f - left;
     for (i = 0; i < 3; i++) {
-        tmp[i] = sub->start[i] * omt + sub->end[i] * t;
+        position[i] = flight->start[i] * passed + flight->end[i] * left;
     }
-    tmp[1] = bezier_eval_quad(sub->start[1], sub->start[1] - 15.0f, sub->end[1], t);
-    tmp[3] = 1.0f;
+    position[1] = bezier_eval_quad(flight->start[1], flight->start[1] - 15.0f, flight->end[1], left);
+    position[3] = 1.0f;
 
-    if (sub->remaining <= 0) {
-        group->delay -= 1;
-        effect_target_get_opt_pos(-1, 5, tmp);
+    if (flight->remaining <= 0) {
+        balls->delay -= 1;
+        effect_target_get_opt_pos(-1, 5, position);
     }
-    if (sub->remaining > 0) {
-        blitz_weapon_draw_mdc_underwater(sub->rotation, tmp, 128);
+    if (flight->remaining > 0) {
+        blitz_weapon_draw_mdc_underwater(flight->angles, position, 128);
     }
-    if (sub->remaining <= 0 && group->delay <= 0) {
-        group->completed += 1;
+    if (flight->remaining <= 0 && balls->delay <= 0) {
+        balls->completed += 1;
         effect_task_free(task);
     }
 }
@@ -517,110 +558,70 @@ void reels_attack_ball_return_task_underwater(P8Task *task)
 void reels_attack_ball_flight_task_underwater(P8Task *task)
 {
     EE_ARGUMENT(task);
-    float tmp[4];
-    float v1[4];
-    float v2[4];
-    SceneMotion *sub = EE_GET(void *, task->arg.work);
-    Scene9688 *base = EE_GET(Scene9688 *, D_01B0DCA8);
-    BurstGroup *group = &base->subC;
-    s32 rem;
+    float position[4];
+    float angles[4];
+    float origin[4];
+    TrailFlight *flight = EE_GET(void *, task->arg.work);
+    ReelsScene *scene = EE_GET(ReelsScene *, g_scene);
+    BounceGroup *balls = &scene->bounce;
     float t;
-    float omt;
+    float passed;
     s32 i;
 
-    rem = sub->remaining;
-    if (rem > 0) {
-        rem--;
-        sub->remaining = rem;
+    if (flight->remaining > 0) {
+        flight->remaining--;
     }
 
-    t = (float)rem / (float)sub->duration;
-    omt = 1.0f - t;
+    t = (float)flight->remaining / (float)flight->duration;
+    passed = 1.0f - t;
     for (i = 0; i < 3; i++) {
-        tmp[i] = sub->end[i] * omt + sub->start[i] * t;
+        position[i] = flight->end[i] * passed + flight->start[i] * t;
     }
-    tmp[3] = 1.0f;
-    blitz_weapon_draw_mdc_underwater(sub->rotation, tmp, 128);
+    position[3] = 1.0f;
+    blitz_weapon_draw_mdc_underwater(flight->angles, position, 128);
 
-    if (sub->remaining <= 0) {
-        reels_attack_hit_start_with_se(sub, sub->rotation);
-        if (group->mode == 1) {
-            ColorTrack *p = &base->flash;
-            s32 next_t;
-            p->blend = 72;
-            p->start[3] = 128;
-            p->start[2] = 128;
-            p->start[1] = 128;
-            p->start[0] = 128;
-            p->end[0] = 128;
-            p->end[1] = 128;
-            p->end[2] = 128;
-            p->end[3] = 0;
-            p->delay = 0;
-            p->fix = 0;
-            effect_color_flash_start(p, 20);
-            next_t = sub->duration + 8;
-            sub->duration = next_t;
-            sub->remaining = next_t;
-            effect_target_get_opt_pos(-1, 11, sub->start);
+    if (flight->remaining <= 0) {
+        reels_attack_hit_start_with_se(flight, flight->angles);
+
+        if (balls->mode == 1) {
+            ColorTrack *flash = &scene->flash;
+            set_flash(flash, 128, 128, 0, 0);
+            effect_color_flash_start(flash, 20);
+            flight->duration += 8;
+            flight->remaining = flight->duration;
+            effect_target_get_opt_pos(-1, 11, flight->start);
             EE_GET(P8Task *, task->top)->fn = EE_PUT(reels_attack_ball_return_task_underwater);
         } else {
-            float *v2a0;
-            float *v2b0;
-            vu0m_copy(sub->start, tmp);
-            v2a0 = sub->velocity;
-            v2[0] = 0.0f;
-            v2[1] = 0.0f;
-            v2[2] = 0.0f;
-            v2[3] = 1.0f;
-            vu0m_copy(v2a0, v2);
-            tmp[0] = op_random(0.5f);
-            tmp[1] = -(op_random(0.5f) + 1.0f);
+            copy_vec(flight->start, position);
+            origin[0] = 0.0f;
+            origin[1] = 0.0f;
+            origin[2] = 0.0f;
+            origin[3] = 1.0f;
+            copy_vec(flight->velocity, origin);
+
+            position[0] = op_random(0.5f);
+            position[1] = -(op_random(0.5f) + 1.0f);
             t = op_random(0.05f) + 0.05f;
             if (t < 0.025f && t > -0.025f) {
                 t = 0.05f;
             }
-            {
-                float c10 = 10.0f;
-                float *p0;
-                float *p1;
-                float *p2;
-                float one;
-                float prod;
-                p0 = sub->rotation;
-                one = 1.0f;
-                p1 = v2a0;
-                prod = t * c10;
-                p2 = tmp;
+            position[2] = -(t * 10.0f);
+            position[3] = 1.0f;
+            vec3_add_rotated_offset(flight->angles, flight->velocity, position);
+            vec3_dir_to_pitch_yaw(angles, origin, position);
+            position[0] = 0.0f;
+            position[1] = 0.0f;
+            position[2] = -0.7f;
+            position[3] = 1.0f;
+            copy_vec(flight->direction, origin);
+            vec3_add_rotated_offset(angles, flight->direction, position);
 
-                tmp[3] = one;
-
-                tmp[2] = -prod;
-                vec3_add_rotated_offset(p0, p1, p2);
-                vec3_dir_to_pitch_yaw(v1, v2, tmp);
-                {
-                    float nz = -0.7f;
-                    v2b0 = sub->v2B0;
-
-                    tmp[3] = one;
-
-                    tmp[2] = nz;
-                    tmp[0] = 0.0f;
-                    tmp[1] = 0.0f;
-                }
-            }
-            vu0m_copy(v2b0, v2);
-            vec3_add_rotated_offset(v1, v2b0, tmp);
-            vu0m_copy(sub->end, v2a0);
-            {
-                float len;
-                ((len) = vu0m_len3(v2a0));
-                sub->end[3] = len;
-            }
-            sub->spin[0] = (op_random(0.1f) + 0.05f) * 3.1415927f;
-            sub->spin[1] = -(op_random_p(0.1f) + 0.05f) * 3.1415927f;
-            sub->spin[2] = 0.0f;
-            sub->remaining = 40;
+            copy_vec(flight->end, flight->velocity);
+            ((flight->end[3]) = vu0m_len3(flight->velocity));
+            flight->angularVelocity[0] = (op_random(0.1f) + 0.05f) * 3.1415927f;
+            flight->angularVelocity[1] = -(op_random_p(0.1f) + 0.05f) * 3.1415927f;
+            flight->angularVelocity[2] = 0.0f;
+            flight->remaining = 40;
             EE_GET(P8Task *, task->top)->fn = EE_PUT(reels_attack_ball_drift_task_underwater);
         }
     }
@@ -628,19 +629,19 @@ void reels_attack_ball_flight_task_underwater(P8Task *task)
 
 void reels_attack_volley_init_selected(void)
 {
-    Scene9688 *base = EE_GET(Scene9688 *, D_01B0DCA8);
-    BurstGroup *group = &base->subC;
+    ReelsScene *scene = EE_GET(ReelsScene *, g_scene);
+    BounceGroup *balls = &scene->bounce;
 
-    if (group->mode == 1) {
+    if (balls->mode == 1) {
         effect_caster_weapon_hide();
-        group->delay = 0;
+        balls->delay = 0;
     } else {
-        group->delay = 0;
+        balls->delay = 0;
     }
     {
-        SceneSlot *slot = EE_GET(SceneSlot *, base->cur_slot);
-        group->next = 0;
-        group->count = slot->count;
+        FlightSlot *slot = EE_GET(FlightSlot *, scene->current);
+        balls->next = 0;
+        balls->count = slot->count;
     }
-    group->completed = 0;
+    balls->completed = 0;
 }

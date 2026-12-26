@@ -5,9 +5,11 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
-void rcefMainInit(struct RcefMainCtx *, int, u8 *, uptr, int, u8 *, int, int *, struct HeapMgr *);
+struct PppPropOps;
+
+void rcefMainInit(struct RcefMainCtx *, int, u8 *, uptr, int, u8 *, int, struct PppPropOps **, struct HeapMgr *);
 
 void rcefMainSetEnv(RcefMainCtx *);
 
@@ -29,11 +31,17 @@ void rcefTaskWaitCueIdleSeq(W3Task *);
 
 void rcefTaskWaitMotionLevelSeq(W3Task *);
 
-extern u8 D_01B004F0[8];
+enum {
+    RCEF_TASK_ACTIVE = 1,
+    RCEF_TASK_CONTINUE = 2,
+    RCEF_TASK_END = 4
+};
 
-extern u8 D_01B004F8[8];
+extern EePtr g_particle_prop_ops_tbl[];
 
-extern u8 D_01B00730[8];
+extern u8 g_particle_heap_mgr[8];
+
+extern u8 g_effect_oef2_packet[8];
 
 void rcef_seq_ready0_wait_motion(W3Task *);
 
@@ -41,85 +49,74 @@ void rcef_seq_reset_caster_motion(W3Task *);
 
 void rcef_seq_task_finish(W3Task *);
 
-void rcef_seq_wait_cue_idle(W3Task *t)
+void rcef_seq_wait_cue_idle(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    W3Task *task = t;
-
+    EE_ARGUMENT(task);
     rcefTaskSetSeq(task, rcef_seq_ready0_wait_motion);
     rcefTaskCallSeq(task, rcefTaskWaitCueIdleSeq);
 }
 
-void rcef_seq_ready0_wait_motion(W3Task *t)
+void rcef_seq_ready0_wait_motion(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    W3Task *task = t;
-
+    EE_ARGUMENT(task);
     rcefEffectReady(0);
     rcefTaskSetSeq(task, rcef_seq_reset_caster_motion);
     rcefTaskCallSeq(task, rcefTaskWaitMotionLevelSeq);
 }
 
-void rcef_seq_reset_caster_motion(W3Task *t)
+void rcef_seq_reset_caster_motion(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
     rcefResetCasterMotion();
-    rcefTaskSetSeq(t, rcef_seq_task_finish);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
 }
 
-void rcef_seq_task_finish(W3Task *t)
+void rcef_seq_task_finish(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    t->flags |= 4;
+    EE_ARGUMENT(task);
+    task->flags |= RCEF_TASK_END;
 }
 
 int rcef_ovl_init(int eff_id)
 {
-    rcefMainInit(&D_00313CB0, eff_id, D_01B00730, EE_WIDE(0x01E80000), 0x00080000, (u8 *)ffxFixedAddress(0x01D80000), 1, (int *)D_01B004F0, (struct HeapMgr *)D_01B004F8);
-    rcefMainCreateTask(&D_00313CB0, rcef_seq_wait_cue_idle);
+    rcefMainInit(&g_RcefMainCtx, eff_id, g_effect_oef2_packet, EE_WIDE((0x01F00000 - 0x80000)), 0x80000, EE_GET(u8 *, ((0x01F00000 - 0x80000) - 0x100000)), 1,
+                 g_particle_prop_ops_tbl, (struct HeapMgr *)g_particle_heap_mgr);
+    rcefMainCreateTask(&g_RcefMainCtx, rcef_seq_wait_cue_idle);
     return 0;
 }
 
 int rcef_ovl_fini(void)
 {
-    rcefMainFini(&D_00313CB0);
+    rcefMainFini((W3ObjBig *)&g_RcefMainCtx);
     return 0;
 }
 
 int rcef_ovl_set_env(void)
 {
-    rcefMainSetEnv(&D_00313CB0);
+    rcefMainSetEnv(&g_RcefMainCtx);
     return 0;
 }
 
 int rcef_ovl_set_env2(void)
 {
-    rcefMainSetEnv2(&D_00313CB0);
+    rcefMainSetEnv2(&g_RcefMainCtx);
     return 0;
 }
 
 int rcef_ovl_run_after(void)
 {
-    rcefMainProcRunAfter(&D_00313CB0);
+    rcefMainProcRunAfter(&g_RcefMainCtx);
     return 0;
 }
 
-int func_01B00700(void)
-{
-    return 0;
-}
+int rcef_ovl_callback14_stub(void)
+{ return 0; }
 
-int func_01B00708(void)
-{
-    return 0;
-}
+int rcef_ovl_callback18_stub(void)
+{ return 0; }
 
-int func_01B00710(void)
-{
-    return 0;
-}
+int rcef_ovl_callback3c_stub(void)
+{ return 0; }
 
-int func_01B00718(void)
-{
-    return 0;
-}
+int rcef_ovl_callback20_stub(void)
+{ return 0; }

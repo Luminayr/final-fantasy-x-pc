@@ -2,6 +2,29 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 struct Chr;
 
 typedef struct {
@@ -25,19 +48,19 @@ typedef struct {
     int totalHits;
 } SceneTargets;
 
-extern SceneTargets D_01B00620;
+extern SceneTargets g_targets;
 
 int effect_target_get_chr_id(int);
 
 struct Chr *effect_target_get_handle(int);
 
-extern EePtr D_01B00628;
+extern EePtr g_target_ids;
 
 u8 *MsGetTargetSortList(int, int *, int);
 
 void effect_targets_sort_list(int a, int b)
 {
-    SceneTargets *p = &D_01B00620;
+    SceneTargets *p = &g_targets;
     p->order = EE_PUT(MsGetTargetSortList(a, &p->count, b));
 }
 
@@ -45,16 +68,16 @@ int effect_target_get_chr_id(int i)
 {
     int result;
     if (i == -1) {
-        result = D_01B00620.caster;
+        result = g_targets.caster;
     } else {
-        result = EE_GET(u8 *, D_01B00628)[i];
+        result = EE_GET(u8 *, g_target_ids)[i];
     }
     return result;
 }
 
 struct Chr *effect_target_get_handle(int i)
 {
-    SceneTargets *p = &D_01B00620;
+    SceneTargets *p = &g_targets;
     if (i == -1) {
         return EE_GET(struct Chr *, p->casterObj);
     }

@@ -1,5 +1,10 @@
 /* tu_133 0x184ea0-0x187260: low; ~yiPacketConvToOMD (config/tu_map.tsv) */
+/* Gives an OMD piece of the map, made by yi_180B70.c, a texture of its own: it draws the piece from above into a
+ * frame buffer area and then maps that picture onto the piece by its X and Z positions, with all vertex colors set to
+ * 0x80. Earthquake (09342), for example, uses it. The file also holds the debug window for fog color, limit, near and
+ * far, and the 8x16 font of the debug text and the movie code. */
 #include "common.h"
+#include "ffx/gs_regs.h"
 #include "ffx/dma_channel.h"
 #include "ffx/model_work.h"
 #include "ffx/model_draw.h"
@@ -11,16 +16,16 @@ void yiDrawAcc_SendPacket(void *arg0, s32 arg1) {
     DmaChannel *temp_2;
 
     Sg_MFIFOSync();
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     temp_2 = sceDmaGetChan(2);
     sceDmaSync(temp_2, 0, 0x100);
-    temp_2->chcr.bytes[0] |= 1;
-    temp_2->chcr.bytes[0] |= 0x40;
-    temp_2->chcr.bytes[0] &= 0x7F;
-    DMA_SET_NORMAL_MODE(temp_2);
+    temp_2->chcr.bits.direction = 1;
+    temp_2->chcr.bits.tagTransfer = 1;
+    temp_2->chcr.bits.tagInterrupt = 0;
+    temp_2->chcr.bits.mode = 0; /* normal */
     FlushCache(0);
     sceDmaSendN(temp_2, arg0, arg1);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
 }
 
 typedef struct {
@@ -164,19 +169,19 @@ void yiDrawAcc_SendFramePacket(void)
     p1 = &pkt[4];
     p1[0] = (int)frame;
     p1[1] = (int)(frame >> 32);
-    p1[2] = 0x4C;
+    p1[2] = GS_REG_FRAME_1;
     p1[3] = 0;
 
     p2 = &pkt[8];
     p2[0] = 0x02000000;
     p2[3] = 0;
-    p2[2] = 0x40;
+    p2[2] = GS_REG_SCISSOR_1;
     p2[1] = 0x01A00000;
 
     p3 = &pkt[12];
     p3[0] = 0x7000;
     p3[3] = 0;
-    p3[2] = 0x18;
+    p3[2] = GS_REG_XYOFFSET_1;
     p3[1] = 0x7300;
 
     yiDrawAcc_SendPacket(pkt, 4);
@@ -410,7 +415,8 @@ void yiPolyTexMapXZ(void *mesh_p, float *min, float *max, int h_arg, float scale
 void op_gs1_transfer(void);
 void yiDrawAcc_SendClearPacket(u64, u64, int, int);
 void yiSendTexPacket(sptr a);
-void yiSendClutPacket(sptr a);
+struct YiRenderWork;
+void yiSendClutPacket(struct YiRenderWork *ctx);
 void yiPolyTexMapXZ(void *, float *, float *, int, float, u64, u64);
 
 int yiPacketConvToOMD_DRAWACC(void *a0, YiMesh1854D8 *a1, float *a2, float *a3, int a4, u64 a5, u64 scissor, float scale)
@@ -495,14 +501,14 @@ int yiPacketConvToOMD_DRAWACC(void *a0, YiMesh1854D8 *a1, float *a2, float *a3, 
     mat[3][2] = 1000.0f - min[1];
     mat[3][3] = 1.0f;
 
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     op_gs1_transfer();
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     yiDrawAcc_SendClearPacket(a5, scissor, w, h);
     yiSendTexPacket((sptr)a0);
-    yiSendClutPacket((sptr)a0);
+    yiSendClutPacket((struct YiRenderWork *)a0);
     op_md_draw_map_test((OmdH *)a1, mat, Sg_PacketGetPtr());
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     yiDrawAcc_SendFramePacket();
     yiPolyTexMapXZ(a1, min, max, a4, scale, a5, scissor);
     return 0;
@@ -524,7 +530,7 @@ extern char g_YiGuiFogColorFmt[];
 extern char g_YiGuiFogRangeValueFmt[];
 
 extern void *Sg_MemGetTmp(int size);
-extern void *func_002EF0D0(void *dst, int value, int count);
+extern void *memset(void *dst, int value, LIBC_SIZE(int) count);
 extern void yiRender_setfogparam(void *p);
 extern void yiRender_setupparamGS(void *p);
 extern void *func_202F3B0(void *w);
@@ -538,9 +544,9 @@ extern void func_20324B8(int x);
 extern void func_2032970(const char *fmt, int v);
 
 typedef struct {
-    u8 pad00[__builtin_offsetof(Sys597F00, w67F20)];
+    u8 pad00[__builtin_offsetof(YiRenderWork, w67F20)];
     u32 flags;
-    u8 pad67F24[__builtin_offsetof(Sys597F00, b68370) - __builtin_offsetof(Sys597F00, w67F24)];
+    u8 pad67F24[__builtin_offsetof(YiRenderWork, fogColor) - __builtin_offsetof(YiRenderWork, w67F24)];
     u8 r;
     u8 g;
     u8 b;
@@ -560,7 +566,7 @@ int yiGui_setfogparam_proc(void *win, int msg, int param)
     switch (msg) {
     case 0x8001: {
         void *p = Sg_MemGetTmp(0x54);
-        func_002EF0D0(p, 0, 0x54);
+        memset(p, 0, 0x54);
         func_202F3A8(win, p);
         func_202F3F0(win, g_YiGuiFogTitleStr);
         func_202F768(win, 1, g_YiGuiFogRedLabel, 0, 0, 0x30, 0xA);

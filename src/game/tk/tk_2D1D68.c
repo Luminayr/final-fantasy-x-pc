@@ -1,5 +1,8 @@
 /* tu_335 0x2d1d68-0x2d25c8: low; ~Tk (config/tu_map.tsv) */
-/* DEBT(NAME): module and names guessed: timed callback queue (see w10.h). */
+/* Threads of the Tk library: creates and ends them, and wakes them with semaphores. Three threads each run a
+ * registered function when VsyncHandler (tk_2D3D68.c) signals them. A background thread serves libmscd.c or
+ * hddcopy.c, whichever registered last. The power-off thread waits for the power-off callback of the CD library, then
+ * switches off the hard disk and the console. Also installs the vertical blank interrupt handler. */
 #include "common.h"
 #include "ffx/platform_cd.h"
 #include "ffx/op_trail.h"
@@ -40,7 +43,7 @@ void TkPowerOffThread(void *arg)
     }
 }
 
-void D_002D1E68(int sid)
+void TkPowerOffCallback(int sid)
 {
     iSignalSema(sid);
 }
@@ -48,7 +51,7 @@ void D_002D1E68(int sid)
 extern u8 g_TkPowerOffThreadStack[];
 extern u8 g_GpValue[];
 void TkPowerOffThread(void *);
-void D_002D1E68(int);
+void TkPowerOffCallback(int);
 
 void TkInitPowerOffThread(void)
 {
@@ -67,7 +70,7 @@ void TkInitPowerOffThread(void)
     th.initPriority = 1;
     StartThread(CreateThread(&th), (void *)(sptr)sid);
     if (TkGetIopModLoadedMask() & 0x400) {
-        sceCdPOffCallback(D_002D1E68, sid);
+        sceCdPOffCallback(TkPowerOffCallback, sid);
     }
 }
 
@@ -76,11 +79,12 @@ s32 TkGetThreadId(s32 mode) {
     return g_TkThreadIds[mode];
 }
 
-void TkSetThreadFunc(s32 mode, void (*v)(void)) {
+int TkSetThreadFunc(s32 mode, void (*v)(void)) {
     if (mode < 3) {
         mode = W10_CLAMP_IDX(mode);
         g_TkThreadFuncs[mode] = v;
     }
+    NO_RESULT;
 }
 
 void (*TkGetThreadFunc(s32 mode))(void) {

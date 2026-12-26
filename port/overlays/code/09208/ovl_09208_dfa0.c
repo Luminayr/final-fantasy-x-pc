@@ -2,12 +2,15 @@
 #include "common.h"
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
+#include "ffx/oef2.h"
+
+struct Oef2Hdr;
 
 struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -61,6 +64,54 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoChr {
+    EePtr klass;
+    u8 pad04[0x1C];
+    P5Vec pos20;
+    P5Vec pos30;
+    float scale[3];
+    u8 pad4C[4];
+    EePtr org;
+    int id;
+    s32 chr;
+    int i5C;
+    u32 motion;
+    int i64;
+    u32 gravity;
+    int i6C;
+    int i70;
+    float f74;
+    float f78;
+    float f7C;
+    float f80;
+    float f84;
+    float f88;
+    float f8C;
+    float f90;
+    u16 flags;
+    u16 h96;
+    u16 h98;
+    u8 pad9A[6];
+} EgoChr;
+
 typedef struct EgoNode {
     EePtr klass;
     EePtr next;
@@ -109,13 +160,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -177,13 +225,167 @@ typedef struct EgoSe {
 
 void sceVu0CopyVector(void *, void *);
 
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    EePtr position;
-    EePtr rotation;
-    EePtr scale;
-} TransformNodeInit;
+extern void EgoListItm_unlink(void *);
+
+static __inline__ void ego_task_unlink(EgoTask *task)
+{
+    EePtr arg = EE_PUT(task);
+    EgoListItm_unlink(&arg);
+}
+
+typedef struct EgoBoneMat {
+    EgoStdMat base;
+    s32 chr;
+    int bone;
+} EgoBoneMat;
+
+extern void EgoVec_init(void *);
+
+extern void EgoStdMat_init(void *);
+
+extern void EgoBoneMat_init(void *);
+
+static __inline__ void ego_vec_init(EgoVec *vec, EgoNode *parent)
+{
+    struct { EePtr vec; EePtr parent; } args;
+    args.vec = EE_PUT(vec);
+    args.parent = EE_PUT(parent);
+    EgoVec_init(&args);
+}
+
+static __inline__ void ego_std_mat_init(EgoStdMat *mat, EgoNode *parent, EgoStdMat *parentMat, EgoVec *position, EgoIVec *rotation, EgoVec *scale)
+{
+    EgoStdMatInit args;
+    args.obj = EE_PUT(mat);
+    args.ringParent = EE_PUT(parent);
+    args.parent = EE_PUT(parentMat);
+    args.n0 = EE_PUT(position);
+    args.n1 = EE_PUT(rotation);
+    args.n2 = EE_PUT(scale);
+    EgoStdMat_init(&args);
+}
+
+static __inline__ void ego_bone_mat_init(EgoBoneMat *mat, EgoNode *parent, EgoVec *position, EgoIVec *rotation, EgoVec *scale)
+{
+    struct { EePtr mat; EePtr parent; EePtr position; EePtr rotation; EePtr scale; } args;
+    args.mat = EE_PUT(mat);
+    args.parent = EE_PUT(parent);
+    args.position = EE_PUT(position);
+    args.rotation = EE_PUT(rotation);
+    args.scale = EE_PUT(scale);
+    EgoBoneMat_init(&args);
+}
+
+extern void EgoStdMat_detach_thunk(void *);
+
+extern void EgoStdMat_free_thunk(void *);
+
+static __inline__ void ego_std_mat_detach(EgoStdMat *mat)
+{
+    EePtr arg = EE_PUT(mat);
+    EgoStdMat_detach_thunk(&arg);
+}
+
+static __inline__ void ego_std_mat_free(EgoStdMat *mat)
+{
+    EePtr arg = EE_PUT(mat);
+    EgoStdMat_free_thunk(&arg);
+}
+
+extern void EgoNdPart_init(void *);
+
+extern void EgoNdPart_free(void *);
+
+extern void EgoNdPart_stop_thunk(void *);
+
+static __inline__ void ego_part_init(EgoNdPart *part, EgoNode *parent, EgoStdMat *transform, EgoPartRes *res, struct HeapMgr *heap, int index)
+{
+    EgoPartArg args;
+    args.obj = EE_PUT(part);
+    args.parent = EE_PUT(parent);
+    args.transform = EE_PUT(transform);
+    args.res = EE_PUT(res);
+    args.heap = EE_PUT(heap);
+    args.idx = index;
+    EgoNdPart_init(&args);
+}
+
+static __inline__ void ego_part_free(EgoNdPart *part)
+{
+    EePtr arg = EE_PUT(part);
+    EgoNdPart_free(&arg);
+}
+
+static __inline__ void ego_part_stop(EgoNdPart *part)
+{
+    EePtr arg = EE_PUT(part);
+    EgoNdPart_stop_thunk(&arg);
+}
+
+struct Oef2Hdr;
+
+extern void EgoSe_init(void *);
+
+extern void EgoSe_start_thunk(void *);
+
+static __inline__ void ego_se_init(EgoSe *se, EgoNode *parent, EgoStdMat *frame, EgoVec *position, struct Oef2Hdr *res, int index)
+{
+    struct { EePtr se; EePtr parent; EePtr frame; EePtr position; EePtr res; int index; } args;
+    args.se = EE_PUT(se);
+    args.parent = EE_PUT(parent);
+    args.frame = EE_PUT(frame);
+    args.position = EE_PUT(position);
+    args.res = EE_PUT(res);
+    args.index = index;
+    EgoSe_init(&args);
+}
+
+static __inline__ void ego_se_start(EgoSe *se, int delay)
+{
+    struct { EePtr se; int delay; } args;
+    args.se = EE_PUT(se);
+    args.delay = delay;
+    EgoSe_start_thunk(&args);
+}
+
+extern void EgoChr_init(void *);
+
+extern void EgoChr_restore_thunk(void *);
+
+extern void EgoChr_detach_thunk(void *);
+
+extern void EgoChr_get_bone_pos_thunk(void *);
+
+static __inline__ void ego_chr_init(EgoChr *chr, EgoNode *parent, int id, u8 flags)
+{
+    struct { EePtr chr; EePtr parent; int id; u8 flags; } args;
+    args.chr = EE_PUT(chr);
+    args.parent = EE_PUT(parent);
+    args.id = id;
+    args.flags = flags;
+    EgoChr_init(&args);
+}
+
+static __inline__ void ego_chr_restore(EgoChr *chr)
+{
+    EePtr arg = EE_PUT(chr);
+    EgoChr_restore_thunk(&arg);
+}
+
+static __inline__ void ego_chr_detach(EgoChr *chr)
+{
+    EePtr arg = EE_PUT(chr);
+    EgoChr_detach_thunk(&arg);
+}
+
+static __inline__ void ego_chr_get_bone_pos(EgoChr *chr, int bone, EgoFloat4 *out)
+{
+    struct { EePtr chr; int bone; EePtr out; } args;
+    args.chr = EE_PUT(chr);
+    args.bone = bone;
+    args.out = EE_PUT(out);
+    EgoChr_get_bone_pos_thunk(&args);
+}
 
 typedef struct {
     u8 pad00[0xA0];
@@ -198,11 +400,43 @@ typedef struct {
     u8 pad14D[3];
 } ComponentTransformNode;
 
+typedef union {
+    EgoStdMat transform;
+    ComponentTransformNode components;
+} TargetDrawable;
+
 typedef struct {
-    ComponentTransformNode node;
-    EePtr character;
-    int joint;
-} SceneCharacterTransform;
+    EgoChr character;
+    TargetDrawable drawable;
+    EgoIVec rotation;
+    EgoVec position;
+    EgoVec scale;
+    float f280;
+    s16 h284;
+    u16 age;
+    int w288;
+    float heightAboveGround;
+} Target;
+
+typedef struct {
+    EgoNode node;
+    u8 pad1C[0x14];
+    EgoFloat4 positions[8];
+
+    EgoFloat4 special_position;
+
+    Target targets[8];
+    TargetDrawable drawable;
+    EgoVec center;
+    EgoVec scale;
+    EgoIVec rotation;
+    int count;
+    float f1714;
+    EePtr ids;
+    int context;
+    int sourceId;
+    u8 flags;
+} TargetGroup;
 
 typedef struct {
     EgoVec node;
@@ -210,12 +444,6 @@ typedef struct {
     EePtr source;
     u8 pad44[0x0C];
 } SceneTranslation;
-
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    EePtr source;
-} SceneTranslationInit;
 
 typedef struct {
     u8 pad00[0x20];
@@ -233,22 +461,6 @@ typedef struct {
     float darkThreshold;
     u32 flags;
 } ModelLight;
-
-typedef struct {
-    EePtr object;
-    EePtr parent;
-} ModelLightInit;
-
-typedef struct {
-    EePtr object;
-    s32 mode;
-    float rate;
-} LightFadeSetup;
-
-typedef struct {
-    LightFadeSetup fade;
-    float endThreshold;
-} LightFadeWithThreshold;
 
 typedef struct ParticleNode ParticleNode;
 
@@ -280,20 +492,13 @@ struct ParticleNode {
     u8 flag54;
 };
 
-typedef struct {
-    EePtr node;
-    EePtr parent;
-    EePtr p4C;
-    EePtr p44;
-    EePtr pool;
-    EePtr p40;
-    EePtr p48;
-} ParticleNodeInit;
-
 typedef struct ParticlePath {
     u8 pad00[0x18];
     float lastSample;
-    u8 pad1C[0x24];
+    u8 pad1C[0x1A];
+    u8 lastIndex;
+    u8 pad37[7];
+    u16 flags;
     float samples[0][12];
 } ParticlePath;
 
@@ -313,51 +518,29 @@ typedef struct {
 } ParticleTracker;
 
 typedef struct {
-    EePtr node;
-    EePtr parent;
-    EePtr particle;
-} ParticleTrackerInit;
-
-struct Oef2Hdr;
-
-typedef struct LinkedEffectNode {
-    u8 pad00[0x40];
-    EePtr source;
-    EePtr link;
-    u8 pad48[8];
-} LinkedEffectNode;
-
-typedef struct {
-    EePtr node;
-    EePtr parent;
-    EePtr source;
-    EePtr link;
-} LinkedEffectInit;
-
-typedef struct {
-    u8 pad00[0x1C];
-    EePtr source;
-    EePtr target;
-    EePtr soundEntry;
-    s32 value28;
+    float currentColor[4];
+    float targetColor[4];
+    float colorDelta[4];
+    float colorRate;
+    float colorPhase;
+    float scalarRate;
+    float scalarPhase;
+    float currentScalar;
+    float targetScalar;
+    float scalarDelta;
     u32 flags;
-    s32 remainingFrames;
-    s32 volume;
-} ResourceNode;
+} ColorAndScalarChannels;
+
+typedef EgoVec BlurPositionNode;
 
 typedef struct {
-    EePtr object;
-    s32 frames;
-} ResourceCountdown;
-
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    EePtr source;
-    EePtr target;
-    EePtr resource;
-    s32 index;
-} ResourceNodeInit;
+    EgoNode node;
+    u8 pad1C[4];
+    ColorAndScalarChannels fade;
+    EePtr position;
+    EePtr transform;
+    u8 bufferOffset;
+} BlurNode;
 
 typedef struct {
     float r, g, b, a;
@@ -377,565 +560,490 @@ typedef struct {
     u8 pad5F;
 } ColorTransition;
 
-typedef struct {
-    EePtr transition;
-    EePtr parent;
-} ColorTransitionInit;
+struct Oef2Hdr;
 
-typedef struct {
-    EePtr transition;
-    float step;
-    s32 repetitions;
-} ColorTransitionMessage;
+typedef struct LinkedEffectNode {
+    EgoVec node;
+    float f30, f34, f38;
+    EePtr linkPosition;
+    EePtr source;
+    EePtr link;
+    u8 pad48[8];
+} LinkedEffectNode;
 
-static inline void initWhiteFade(ColorTransition *color)
+struct Pool;
+
+extern void EgoBgVal_init(void *);
+
+extern void EgoBgVal_start_fade(void *);
+
+extern void EgoBgVal_start_fade_with_threshold(void *);
+
+extern void EgoGrpPos_init(void *);
+
+extern void EgoRtPos2_init(void *);
+
+extern void EgoThLine_init(void *);
+
+extern void EgoThTgt_init(void *);
+
+extern void EgoThCst_init(void *);
+
+extern void EgoFlash_init(void *);
+
+extern void EgoFlash_start_fade_and_detach(void *);
+
+extern void EgdBlur2_init(void *);
+
+extern void ego_color_scalar_fade_start(void *);
+
+extern void EgoFlash_start_fade(void *);
+
+extern void EgdBlur2_detach(void *);
+
+extern void EgdBlur2_free(void *);
+
+extern void EgoThLine_detach(void *);
+
+extern void EgoThLine_free(void *);
+
+extern void EgoThTgt_detach(void *);
+
+extern void EgoThTgt_free(void *);
+
+extern void EgoThCst_detach(void *);
+
+extern void EgoThCst_free(void *);
+
+static __inline__ void ego_bg_val_init(ModelLight *light, EgoNode *parent)
 {
-    color->current.b = 255.0f;
-    color->target.a = 128.0f;
-    color->current.g = 255.0f;
-    color->current.r = 255.0f;
-    color->current.a = 0.0f;
-    color->target.b = 255.0f;
-    color->target.g = 255.0f;
-    color->target.r = 255.0f;
+    struct {
+        EePtr light;
+        EePtr parent;
+    } args;
+    args.light = EE_PUT(light);
+    args.parent = EE_PUT(parent);
+    EgoBgVal_init(&args);
 }
 
-static inline void initWhiteFadeOut(ColorTransition *color)
+static __inline__ void ego_bg_val_start_fade(ModelLight *light, int mode, float rate)
 {
-    color->current.b = 255.0f;
-    color->current.a = 128.0f;
-    color->current.g = 255.0f;
-    color->current.r = 255.0f;
-    color->target.b = 255.0f;
-    color->target.g = 255.0f;
-    color->target.r = 255.0f;
-    color->target.a = 0.0f;
+    struct {
+        EePtr light;
+        int mode;
+        float rate;
+    } args;
+    args.light = EE_PUT(light);
+    args.mode = mode;
+    args.rate = rate;
+    EgoBgVal_start_fade(&args);
 }
 
-static inline void orderWhiteFade(ColorTransitionMessage *message, ColorTransition *color, float *alpha)
+static __inline__ void ego_bg_val_start_fade_with_threshold(ModelLight *light, int mode, float rate, float endThreshold)
 {
-
+    struct {
+        EePtr light;
+        int mode;
+        float rate;
+        float endThreshold;
+    } args;
+    args.light = EE_PUT(light);
+    args.mode = mode;
+    args.rate = rate;
+    args.endThreshold = endThreshold;
+    EgoBgVal_start_fade_with_threshold(&args);
 }
 
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    s32 characterId;
-    u8 flags;
-} CharacterNodeInit;
+static __inline__ void ego_grp_pos_init(EgoVec *position, EgoNode *parent, TargetGroup *group)
+{
+    struct {
+        EePtr position;
+        EePtr parent;
+        EePtr group;
+    } args;
+    args.position = EE_PUT(position);
+    args.parent = EE_PUT(parent);
+    args.group = EE_PUT(group);
+    EgoGrpPos_init(&args);
+}
 
-typedef struct Chr Chr;
+static __inline__ void ego_rt_pos2_init(SceneTranslation *position, EgoNode *parent, EgoStdMat *source)
+{
+    struct {
+        EePtr position;
+        EePtr parent;
+        EePtr source;
+    } args;
+    args.position = EE_PUT(position);
+    args.parent = EE_PUT(parent);
+    args.source = EE_PUT(source);
+    EgoRtPos2_init(&args);
+}
 
-typedef struct P5Vec {
-    float x, y, z, w;
-} P5Vec;
+static __inline__ void ego_th_line_init(ParticleTracker *tracker, EgoNode *parent, ParticleNode *particle)
+{
+    struct {
+        EePtr tracker;
+        EePtr parent;
+        EePtr particle;
+    } args;
+    args.tracker = EE_PUT(tracker);
+    args.parent = EE_PUT(parent);
+    args.particle = EE_PUT(particle);
+    EgoThLine_init(&args);
+}
 
-typedef struct P5Org P5Org;
+static __inline__ void ego_th_tgt_init(LinkedEffectNode *target, EgoNode *parent, EgoVec *position, LinkedEffectNode *link)
+{
+    struct {
+        EePtr target;
+        EePtr parent;
+        EePtr position;
+        EePtr link;
+    } args;
+    args.target = EE_PUT(target);
+    args.parent = EE_PUT(parent);
+    args.position = EE_PUT(position);
+    args.link = EE_PUT(link);
+    EgoThTgt_init(&args);
+}
 
-typedef struct P5Msg {
-    EePtr org;
-    u8 b4;
-    u8 b5;
-} P5Msg;
+static __inline__ void ego_th_cst_init(ParticleNode *particle, EgoNode *parent, LinkedEffectNode *target, EgoVec *origin, struct Pool *pool, ParticlePathTiming *timing, EgoBoneMat *transform)
+{
+    struct {
+        EePtr particle;
+        EePtr parent;
+        EePtr target;
+        EePtr origin;
+        EePtr pool;
+        EePtr timing;
+        EePtr transform;
+    } args;
+    args.particle = EE_PUT(particle);
+    args.parent = EE_PUT(parent);
+    args.target = EE_PUT(target);
+    args.origin = EE_PUT(origin);
+    args.pool = EE_PUT(pool);
+    args.timing = EE_PUT(timing);
+    args.transform = EE_PUT(transform);
+    EgoThCst_init(&args);
+}
 
-struct P5Org {
-    EePtr klass;
-    u8 pad04[0x9C];
-    u8 mtxA0[0x30];
-    P5Vec posD0;
-};
+static __inline__ void ego_flash_init(ColorTransition *flash, EgoNode *parent)
+{
+    struct {
+        EePtr flash;
+        EePtr parent;
+    } args;
+    args.flash = EE_PUT(flash);
+    args.parent = EE_PUT(parent);
+    EgoFlash_init(&args);
+}
 
-typedef struct EgoChr {
-    EePtr klass;
-    u8 pad04[0x1C];
-    P5Vec pos20;
-    P5Vec pos30;
-    float scale[3];
-    u8 pad4C[4];
-    EePtr org;
-    int id;
-    EePtr chr;
-    int i5C;
-    u32 motion;
-    int i64;
-    u32 gravity;
-    int i6C;
-    int i70;
-    float f74;
-    float f78;
-    float f7C;
-    float f80;
-    float f84;
-    float f88;
-    float f8C;
-    float f90;
-    u16 flags;
-    u16 h96;
-    u16 h98;
-} EgoChr;
+static __inline__ void ego_flash_start_fade(ColorTransition *flash, float rate, int repetitions)
+{
+    struct {
+        EePtr flash;
+        float rate;
+        int repetitions;
+    } args;
 
-typedef struct {
-    float currentColor[4];
-    float targetColor[4];
-    float colorDelta[4];
-    float colorRate;
-    float colorPhase;
-    float scalarRate;
-    float scalarPhase;
-    float currentScalar;
-    float targetScalar;
-    float scalarDelta;
-    u32 flags;
-} ColorAndScalarChannels;
+    args.flash = EE_PUT(flash);
+    args.rate = rate;
+    args.repetitions = repetitions;
+    EgoFlash_start_fade(&args);
+}
 
-typedef struct {
-    EePtr object;
-    s32 mode;
-    float colorRate;
-    float scalarRate;
-} ColorAndScalarFade;
+static __inline__ void ego_flash_start_fade_and_detach(ColorTransition *flash, float rate, int detach)
+{
+    struct {
+        EePtr flash;
+        float rate;
+        int detach;
+    } args;
+    args.flash = EE_PUT(flash);
+    args.rate = rate;
+    args.detach = detach;
+    EgoFlash_start_fade_and_detach(&args);
+}
 
-typedef EgoVec BlurPositionNode;
+static __inline__ void ego_blur_init(BlurNode *blur, EgoNode *parent, EgoVec *position, EgoStdMat *transform)
+{
+    struct {
+        EePtr blur;
+        EePtr parent;
+        EePtr position;
+        EePtr transform;
+    } args;
+    args.blur = EE_PUT(blur);
+    args.parent = EE_PUT(parent);
+    args.position = EE_PUT(position);
+    args.transform = EE_PUT(transform);
+    EgdBlur2_init(&args);
+}
 
-typedef struct {
-    EgoNode node;
-    u8 pad1C[4];
-    ColorAndScalarChannels fade;
-    EePtr position;
-    EePtr transform;
-    u8 bufferOffset;
-} BlurNode;
+static __inline__ void ego_blur_start_fade(BlurNode *blur, int mode, float colorRate, float scalarRate)
+{
+    struct {
+        EePtr blur;
+        int mode;
+        float colorRate;
+        float scalarRate;
+    } args;
+    args.blur = EE_PUT(blur);
+    args.mode = mode;
+    args.colorRate = colorRate;
+    args.scalarRate = scalarRate;
+    ego_color_scalar_fade_start(&args);
+}
 
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    EePtr position;
-    EePtr transform;
-} BlurNodeInit;
+static __inline__ void ego_blur_detach(BlurNode *blur)
+{
+    struct { EePtr blur; } args;
+    args.blur = EE_PUT(blur);
+    EgdBlur2_detach(&args);
+}
+
+static __inline__ void ego_blur_free(BlurNode *blur)
+{
+    EePtr arg = EE_PUT(blur);
+
+    EgdBlur2_free(&arg);
+}
+
+static __inline__ void ego_th_line_detach(ParticleTracker *tracker)
+{
+    EePtr arg = EE_PUT(tracker);
+    EgoThLine_detach(&arg);
+}
+
+static __inline__ void ego_th_line_free(ParticleTracker *tracker)
+{
+    EePtr arg = EE_PUT(tracker);
+    EgoThLine_free(&arg);
+}
+
+static __inline__ void ego_th_tgt_detach(LinkedEffectNode *target)
+{
+    EePtr arg = EE_PUT(target);
+    EgoThTgt_detach(&arg);
+}
+
+static __inline__ void ego_th_tgt_free(LinkedEffectNode *target)
+{
+    EePtr arg = EE_PUT(target);
+    EgoThTgt_free(&arg);
+}
+
+static __inline__ void ego_th_cst_detach(ParticleNode *particle)
+{
+    EePtr arg = EE_PUT(particle);
+    EgoThCst_detach(&arg);
+}
+
+static __inline__ void ego_th_cst_free(ParticleNode *particle)
+{
+    EePtr arg = EE_PUT(particle);
+    EgoThCst_free(&arg);
+}
+
+struct Oef2Hdr;
+
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
 typedef struct {
     u8 pad00[0x18];
+    u32 state;
+} SceneControllerState;
+
+struct AtelRumbleBank;
+
+struct Oef2Hdr;
+
+struct PtrHolder8;
+
+extern void sceVu0AddVector(void *, void *, void *);
+
+extern void sceVu0CopyVector(void *, void *);
+
+extern void TkSetVibrateStream(int, int, struct AtelRumbleBank *);
+
+extern int MsGetBattleScene(void);
+
+extern int MsGetChrPos(int, float *);
+
+extern int MsSetDamage(int, int, int);
+
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
+
+extern void KeThResHd_Init(void *, unsigned char, unsigned char);
+
+extern void MsEffectEndMotion(int, int);
+
+extern int MsGetSummonerNum(int);
+
+typedef struct {
+    EgoTask task;
     u32 state;
     u8 pad1C[0x0C];
     s32 totalFrames;
     s32 stateFrames;
     float position[4];
     float savedVector[4];
-} SceneController_09208;
-
-typedef struct {
-    EePtr node;
-    EePtr object;
-} EffectUpdate_09208;
-
-struct Oef2Hdr;
-
-struct Chr;
-
-typedef struct {
-    u8 pad00[0x18];
-    int state;
-    EePtr firstNode;
-    EePtr secondNode;
-    EePtr firstEffect;
-    EePtr secondEffect;
-    EePtr controller;
-    u8 pad30[0x0C];
-    int w3C;
-} SceneEffectGroup;
-
-extern void TkSetVibrateStream(int, int, void *);
-
-extern int MsGetBattleScene(void);
-
-extern int MsGetChrPos(int, float *);
-
-extern void MsSetChrPos(int, float *);
-
-extern int MsSetDamage(int, int, int);
-
-extern void MsEffectEndMotion(int, int);
-
-extern int MsGetSummonerNum(int);
-
-struct Pool;
-
-extern void KeThResHd_Init(struct Pool *, u8, u8);
-
-extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
-
-extern void sceVu0AddVector(void *, void *, void *);
-
-extern void sceVu0CopyVector(void *, void *);
-
-extern void thors_hammer_arcs_start(SceneEffectGroup *, void *, void *, void *, void *, void *);
-
-extern void EgoThLine_init(ParticleTrackerInit *);
-
-extern void func_01B0FD48(void *);
-
-extern void EgoThLine_detach(void *);
-
-extern void EgoGrpPos_init(void *);
-
-extern void EgoThCst_init(ParticleNodeInit *);
-
-extern void func_01B11AD0(void *);
-
-extern void func_01B11CB8(void *);
-
-extern void EgoThTgt_init(LinkedEffectInit *);
-
-extern void func_01B11D90(void *);
-
-extern void EgoThTgt_detach(void *);
-
-extern void EgdBlur2_init(BlurNodeInit *);
-
-extern void func_01B11FF0(void *);
-
-extern void func_01B125C0(void *);
-
-extern void ego_color_scalar_fade_start(ColorAndScalarFade *);
-
-extern void EgoFlash_init(ColorTransitionInit *);
-
-extern void EgoFlash_start_fade(ColorTransitionMessage *);
-
-extern void EgoFlash_start_fade_and_detach(ColorTransitionMessage *);
-
-typedef struct {
-    EePtr character;
-    int bone;
-    EePtr out;
-} SceneBonePosition;
-
-extern void func_01B13830(SceneBonePosition *);
-
-extern void func_01B13D38(CharacterNodeInit *);
-
-extern void func_01B13DD8(void *);
-
-extern void func_01B13EE0(void *);
-
-extern void func_01B16AD8(ModelLightInit *);
-
-extern void EgoBgVal_start_fade(LightFadeSetup *);
-
-extern void EgoBgVal_start_fade_with_threshold(LightFadeWithThreshold *);
-
-extern void func_01B17790(void *);
-
-extern void func_01B18FB0(EgoStdMatInit *);
-
-extern void func_01B19000(void *);
-
-extern void func_01B190A8(void *);
-
-extern void func_01B1A868(TransformNodeInit *);
-
-extern void func_01B1B6E0(ResourceCountdown *);
-
-extern void func_01B1B718(ResourceNodeInit *);
-
-extern void func_01B1BF88(EgoPartArg *);
-
-extern void func_01B1BFD8(void *);
-
-extern void EgoNdPart_free(void *);
-
-extern void EgoListItm_unlink(void *);
-
-extern EgoVec D_01B09080[4];
-
-extern EgoVec D_01B09140[5];
-
-extern EgoVec D_01B09170;
-
-extern EgoVec D_01B091A0;
-
-extern ModelLight D_01B08B40;
-
-extern ColorTransition D_01B08D40;
-
-extern int D_01B00904;
-
-extern EgoNode D_01B00CF0;
-
-extern EgoChr D_01B08E00;
-
-extern EgoNode D_01B00D30;
-
-typedef struct {
-    u8 pad00[0x16B0];
-    float position[4];
-} ScenePositionSource;
-
-extern ScenePositionSource D_01B07240;
-
-extern unsigned char D_01B00910;
-
-extern EgoVec D_01B08C00;
-
-extern unsigned char D_01B00A50[];
-
-extern unsigned char D_01B00A20[];
-
-extern SceneCharacterTransform D_01B089E0;
-
-extern EgoIVec D_01B09560;
-
-extern EgoChr D_01B08EA0;
-
-extern void func_01B17C60(SceneTranslationInit *);
-
-extern SceneTranslation D_01B08F40[2];
-
-extern LinkedEffectNode D_01B06FE0;
-
-extern LinkedEffectNode D_01B07030;
-
-extern struct Pool D_01B00D70;
-
-extern struct Pool D_01B025D0;
-
-extern ParticleNode D_01B06F20;
-
-extern unsigned char D_01B00860[];
-
-extern ParticleNode D_01B06F80;
-
-extern unsigned char D_01B008B0[];
+} ThorsHammerMoveScene;
 
 typedef union {
     EgoVec position;
     ParticleTracker tracker;
 } ScenePositionEffect;
 
-extern ScenePositionEffect D_01B07080[2];
+extern EePtr g_effect_oef2;
 
-extern SceneEffectGroup D_01B0BC08;
+int MsSetChrPos(int, float *);
 
-extern EePtr D_01B00848;
+extern s32 g_caster_part_bone_1;
 
-extern EgoStdMat D_01B00AB0;
+extern s32 g_caster_part_bone_2;
 
-extern ResourceNode D_01B0B8C0[5];
+extern ParticlePathTiming g_main_arc_path_params;
 
-typedef struct {
-    u8 pad00[0x18];
-    int state;
-    EePtr character;
-} CharacterController;
+extern ParticlePathTiming g_extra_arc_path_params;
 
-extern CharacterController D_01B0B9D8;
+extern s32 g_caster_id;
 
-extern EgoStdMat D_01B095C0[6];
+extern u8 g_target_ids;
 
-extern EgoNdPart D_01B0AAC0[6];
+extern EgoVec g_root_pos;
 
-extern EePtr D_01B1E36C;
+extern EgoVec g_ego_unit_scale;
 
-extern struct HeapMgr D_01B1E340;
+extern EgoStdMat g_root_mat;
 
-extern int D_01B00854;
+extern EgoNode g_scene_root;
 
-extern int D_01B00850;
+extern EgoNode g_effect_root;
 
-typedef struct {
-    u8 pad00[0x18];
-    int state;
-} CompanionController;
+struct Pool;
 
-extern CompanionController D_01B0BC50;
+extern struct Pool g_main_arc_pool;
 
-extern CompanionController D_01B0BA10;
+extern struct Pool g_extra_arc_pool;
 
-extern BlurNode D_01B08C40;
+extern ParticleNode g_main_arc;
 
-static inline void prepareParticleRestart(EgoPartArg *command, EgoPartArg *message, EgoNdPart *object, EgoStdMat *transform, EgoPartRes *programs, struct HeapMgr *table, EgoNode *owner, int index)
+extern ParticleNode g_extra_arcs;
+
+extern LinkedEffectNode g_arc_end_target;
+
+extern LinkedEffectNode g_arc_waypoint_target;
+
+extern ScenePositionEffect g_arc_trackers[2];
+
+extern TargetGroup g_target_group;
+
+extern EgoBoneMat g_caster_bone_mat;
+
+extern ModelLight g_bg_light;
+
+extern EgoVec g_target_center;
+
+extern BlurNode g_screen_blur;
+
+extern ColorTransition g_screen_flash;
+
+extern EgoChr g_summoner_ego_chr;
+
+extern EgoChr g_caster_ego_chr;
+
+extern SceneTranslation g_arc_points[2];
+
+extern EgoVec g_scene_vecs[9];
+
+extern EgoIVec g_scene_rots;
+
+extern EgoStdMat g_scene_mats[6];
+
+extern EgoNdPart g_scene_parts[6];
+
+extern EgoSe g_scene_ses[5];
+
+extern SceneControllerState g_caster_task;
+
+extern SceneControllerState g_hits_task;
+
+extern SceneControllerState g_arcs_task;
+
+extern SceneControllerState g_camera_task;
+
+extern struct HeapMgr g_particle_heap_mgr;
+
+extern EePtr g_particle_cfg;
+
+extern int MsGetSummonerNum(int);
+
+extern void thors_hammer_arcs_start(void *, void *, void *, void *, void *, void *);
+
+void thors_hammer_scene_task(EgoTaskCall *arg)
 {
-    EgoPartRes *resource = programs;
-    struct HeapMgr *data = table;
-
-    EgoNode *parent = owner;
-    command->obj = EE_PUT(object);
-    message->parent = EE_PUT(parent);
-    command->transform = EE_PUT(transform);
-    command->res = EE_PUT(resource);
-    message->heap = EE_PUT(data);
-    message->idx = index;
-}
-
-static inline void prepareParticleProgram(EgoPartArg *particle, EgoPartArg *message, EgoNdPart *object, EgoStdMat *transform, int index)
-{
-    particle->obj = EE_PUT(object);
-    message->parent = EE_PUT(&D_01B00D30);
-    particle->transform = EE_PUT(transform);
-    particle->res = D_01B1E36C;
-    message->heap = EE_PUT(&D_01B1E340);
-    if (index == 0) {
-        particle->idx = 0;
-    } else {
-        message->idx = index;
-    }
-}
-
-typedef struct {
-    EePtr node;
-    EePtr parent;
-} SceneNodeInit;
-
-typedef union {
-    SceneNodeInit nodeInit;
-    union {
-        EePtr pointer;
-        u32 word;
-    } slots[8];
-    ParticleTrackerInit tracker;
-    ParticleNodeInit pathParticle;
-    LinkedEffectInit linked;
-    ColorAndScalarFade colorAndScalar;
-    BlurNodeInit blurInit;
-    ColorTransitionInit colorInit;
-    ColorTransitionMessage color;
-    LightFadeSetup light;
-    ModelLightInit lightInit;
-    LightFadeWithThreshold lightThreshold;
-    SceneTranslationInit translation;
-    TransformNodeInit transform;
-    EgoStdMatInit component;
-
-    struct {
-        float adjusted[4];
-        float offset[4];
-    } position;
-    EgoPartArg particle;
-    ResourceCountdown countdown;
-    ResourceNodeInit resource;
-    CharacterNodeInit character;
-    SceneBonePosition bone;
-} SceneCommand_09208;
-
-void thors_hammer_scene_task(EffectUpdate_09208 *update)
-{
-    EE_ARGUMENT(update);
-
-    typedef union { EePtr p; int i; } RegS;
-    RegS r2;
-    RegS r3;
-    void *r4;
-    int r5;
-    void *r6;
-    void *r17;
-    float step;
+    EE_ARGUMENT(arg);
     u8 pad00[0x50];
-    SceneCommand_09208 command;
-    EePtr m70;
-    EePtr m74;
-    EePtr m78;
-    EePtr m7C;
-    EePtr m80;
-    EePtr m84;
-    EePtr m88;
-    EePtr m8C;
-    EePtr m90;
-    EePtr m94;
-    EePtr m98;
-    EePtr m9C;
-    EePtr mA0;
-    EePtr mA4;
-    EePtr mA8;
-    EePtr mAC;
-    EePtr mB0;
-    EePtr mB4;
-    EePtr mB8;
-    EePtr mBC;
-    EePtr mC0;
-    EePtr mC4;
-    EePtr mC8;
-    EePtr mCC;
-    EePtr mD0;
-    EePtr mD4;
-    EePtr mD8;
-    EePtr mDC;
-    EePtr mE0;
-    s32 frame;
-    u32 state;
-    SceneController_09208 *object;
-    EgoVec *center = &D_01B09140[0];
+    EgoVec *center = &g_scene_vecs[4];
     EgoVec *particleScale = center + 3;
-    ModelLight *lighting = &D_01B08B40;
-    EgoChr *sceneCharacter = &D_01B08E00;
-    ColorTransition *color = &D_01B08D40;
-    EgoStdMat *particleTransform2 = &D_01B095C0[2];
-    EgoStdMat *particleTransform3 = &D_01B095C0[3];
-    EgoStdMat *particleTransform4 = &D_01B095C0[4];
-    EgoNdPart *particleObject0 = &D_01B0AAC0[0];
-    EgoNdPart *particleObject4 = &D_01B0AAC0[4];
-    EgoVec *scaleNode0 = &D_01B09080[0];
-    EgoVec *copiedPosition = &D_01B09080[2];
-    EgoVec *scaleNode3 = &D_01B09080[3];
-    EgoVec *vectorNode1 = center + 1;
-    SceneTranslation *translation0 = &D_01B08F40[0];
-    ScenePositionEffect *positionEffect1 = &D_01B07080[1];
-    EgoVec *node8c00 = &D_01B08C00;
-    SceneCharacterTransform *characterTransform = &D_01B089E0;
-    SceneTranslation *translation1 = &D_01B08F40[1];
-    LinkedEffectNode *linked0 = &D_01B06FE0;
-    LinkedEffectNode *linked1 = &D_01B07030;
-    ParticleNode *particle0 = &D_01B06F20;
-    ParticleNode *particle1 = &D_01B06F80;
-    struct Pool *pool0 = &D_01B00D70;
-    struct Pool *pool1 = &D_01B025D0;
-    EgoVec *node91a0 = center + 2;
-    EgoVec *node9200 = center + 4;
-    EgoNdPart *particleObject3 = &D_01B0AAC0[3];
-    ScenePositionEffect *positionEffect0 = &D_01B07080[0];
-    EgoNdPart *particleObject5 = &D_01B0AAC0[5];
-    EgoStdMat *particleTransform0 = &D_01B095C0[0];
-    EgoStdMat *particleTransform1 = &D_01B095C0[1];
-    EgoStdMat *particleTransform5 = &D_01B095C0[5];
-    EgoVec *scaleNode1 = &D_01B09080[1];
-    EgoChr *chr8ea0 = &D_01B08EA0;
-    BlurNode *blur = &D_01B08C40;
-    EgoIVec *rotation = &D_01B09560;
-    ScenePositionSource *source7240 = &D_01B07240;
-    unsigned char *path0 = D_01B00860;
-    unsigned char *path1 = D_01B008B0;
-    object = EE_GET(SceneController_09208 *, update->object);
-dispatch:
-    state = object->state;
-    switch (state) {
-    default:
-        frame = object->stateFrames;
-        break;
-    case 0x0: {
-        SceneCommand_09208 *message;
-        float *effectVector;
+    EgoStdMat *particleTransform2 = &g_scene_mats[2];
+    EgoStdMat *particleTransform3 = &g_scene_mats[3];
+    EgoStdMat *particleTransform4 = &g_scene_mats[4];
+    EgoNdPart *particleObject0 = &g_scene_parts[0];
+    EgoNdPart *particleObject1 = &g_scene_parts[1];
+    EgoNdPart *particleObject2 = &g_scene_parts[2];
+    EgoNdPart *particleObject4 = &g_scene_parts[4];
+    EgoVec *scaleNode0 = &g_scene_vecs[0];
+    EgoVec *scaleNode1 = &g_scene_vecs[1];
+    EgoVec *copiedPosition = &g_scene_vecs[2];
+    EgoVec *scaleNode3 = &g_scene_vecs[3];
+    EgoVec *vectorNode1 = &g_scene_vecs[5];
+    EgoVec *node91a0 = &g_scene_vecs[6];
+    EgoVec *node9200 = &g_scene_vecs[8];
+    SceneTranslation *translation0 = &g_arc_points[0];
+    SceneTranslation *translation1 = &g_arc_points[1];
+    ScenePositionEffect *positionEffect0 = &g_arc_trackers[0];
+    ScenePositionEffect *positionEffect1 = &g_arc_trackers[1];
+    EgoVec *node8c00 = &g_target_center;
+    EgoBoneMat *characterTransform = &g_caster_bone_mat;
+    LinkedEffectNode *linked0 = &g_arc_end_target;
+    LinkedEffectNode *linked1 = &g_arc_waypoint_target;
+    ParticleNode *particle0 = &g_main_arc;
+    ParticleNode *particle1 = &g_extra_arcs;
+    struct Pool *pool0 = &g_main_arc_pool;
+    struct Pool *pool1 = &g_extra_arc_pool;
+    EgoNdPart *particleObject3 = &g_scene_parts[3];
+    EgoNdPart *particleObject5 = &g_scene_parts[5];
+    EgoStdMat *particleTransform0 = &g_scene_mats[0];
+    EgoStdMat *particleTransform1 = &g_scene_mats[1];
+    EgoStdMat *particleTransform5 = &g_scene_mats[5];
+    EgoChr *chr8ea0 = &g_caster_ego_chr;
+    BlurNode *blur = &g_screen_blur;
+    EgoIVec *rotation = &g_scene_rots;
+    TargetGroup *source7240 = &g_target_group;
+    ParticlePathTiming *path0 = &g_main_arc_path_params;
+    ParticlePathTiming *path1 = &g_extra_arc_path_params;
+    ModelLight *lighting = &g_bg_light;
+    EgoChr *sceneCharacter = &g_summoner_ego_chr;
+    ColorTransition *color = &g_screen_flash;
+    ThorsHammerMoveScene *object = EE_GET(void *, arg->context);
 
+dispatch:
+    switch (object->state) {
+    case 0: {
         float *position;
-        if (MsGetSummonerNum(D_01B00904) == 0xFF) {
-            message = &command;
-            message->character.parent = EE_PUT(&D_01B00CF0);
-            message->character.characterId = 1;
-            command.character.object = EE_PUT(sceneCharacter);
-            command.character.flags = 0;
-            func_01B13D38(&message->character);
+        EgoFloat4 *effectVector;
+        if (MsGetSummonerNum(g_caster_id) == 0xFF) {
+            ego_chr_init(sceneCharacter, &g_scene_root, 1, 0);
         } else {
-            int summonerId = MsGetSummonerNum(D_01B00904);
-            message = &command;
-            message->character.parent = EE_PUT(&D_01B00CF0);
-            command.character.characterId = summonerId;
-            command.character.object = EE_PUT(sceneCharacter);
-            command.character.flags = 0;
-            func_01B13D38(&message->character);
+            ego_chr_init(sceneCharacter, &g_scene_root, MsGetSummonerNum(g_caster_id), 0);
         }
         position = object->position;
-        command.lightInit.object = EE_PUT(lighting);
-        message->lightInit.parent = EE_PUT(&D_01B00D30);
-        effectVector = source7240->position;
-        func_01B16AD8(&command.lightInit);
+        effectVector = &source7240->center.v;
+        ego_bg_val_init(lighting, &g_effect_root);
         lighting->factors[3] = 0.3f;
         lighting->factors[2] = 0.3f;
         lighting->factors[1] = 0.3f;
@@ -943,792 +1051,439 @@ dispatch:
         lighting->color[2] = 0.3f;
         lighting->color[1] = 0.3f;
         lighting->color[0] = 0.3f;
+        ego_bg_val_start_fade(lighting, 0, 0.02f);
+
         {
-            message->light.rate = 0.02f;
-            command.light.object = EE_PUT(lighting);
-            command.light.mode = 0;
-            EgoBgVal_start_fade(&message->light);
-        }
-        {
-            command.position.offset[0] = 0.0f;
-            command.position.offset[1] = 0.0f;
-            command.position.offset[2] = 0.0f;
-            command.position.offset[3] = 0.0f;
-            MsGetChrPos(D_01B00910, position);
+            float adjusted[4];
+            float offset[4];
+            offset[0] = 0.0f;
+            offset[1] = 0.0f;
+            offset[2] = 0.0f;
+            offset[3] = 0.0f;
+            MsGetChrPos(g_target_ids, position);
             sceVu0CopyVector(object->savedVector, effectVector);
             if (MsGetBattleScene() == 0x01590000) {
-                command.position.offset[2] += 80.0f;
-                sceVu0AddVector(message->position.adjusted, position, message->position.offset);
-                MsSetChrPos(D_01B00910, message->position.adjusted);
-                sceVu0AddVector(effectVector, effectVector, message->position.offset);
+                offset[2] += 80.0f;
+                sceVu0AddVector(adjusted, position, offset);
+                MsSetChrPos(g_target_ids, adjusted);
+                sceVu0AddVector(effectVector, effectVector, offset);
             }
         }
-        command.slots[0].pointer = EE_PUT(node8c00);
-        message->slots[1].pointer = EE_PUT(&D_01B00CF0);
-        command.slots[2].pointer = EE_PUT(source7240);
-        EgoGrpPos_init(message);
-        {
-            r17 = &D_01B00CF0;
-            message->transform.parent = EE_PUT(r17);
 
-            message->transform.position = EE_PUT(D_01B00A20);
-            message->transform.scale = EE_PUT(D_01B00A50);
-            command.transform.object = EE_PUT(characterTransform);
-            command.transform.rotation = EE_PUT(rotation);
-            func_01B1A868(&message->transform);
-        }
-        {
-            SceneCharacterTransform *node = characterTransform;
-            struct Chr *character = EE_GET(Chr *, chr8ea0->chr);
-            int joint = 0x72;
-            ((SceneTranslationInit *)message)->parent = EE_PUT(r17);
-            node->character = EE_PUT(character);
-            node->joint = joint;
-            command.translation.source = EE_PUT(&node->node);
-            command.translation.object = EE_PUT(translation0);
-        }
-        func_01B17C60(&message->translation);
+        ego_grp_pos_init(node8c00, &g_scene_root, source7240);
+        ego_bone_mat_init(characterTransform, &g_scene_root, &g_root_pos, rotation, &g_ego_unit_scale);
+        characterTransform->chr = chr8ea0->chr;
+        characterTransform->bone = 114;
+
+        ego_rt_pos2_init(translation0, &g_scene_root, &characterTransform->base);
         translation0->translation[0] = -0.05f;
         translation0->translation[1] = 3.8f;
-
-        ((SceneTranslationInit *)message)->parent = EE_PUT(r17);
         translation0->translation[2] = -0.1f;
-        command.translation.object = EE_PUT(translation1);
-        command.translation.source = EE_PUT(&characterTransform->node);
-        func_01B17C60(&message->translation);
+
+        ego_rt_pos2_init(translation1, &g_scene_root, &characterTransform->base);
         translation1->translation[0] = -0.55f;
         translation1->translation[1] = 15.0f;
         translation1->translation[2] = -0.1f;
-        ((LinkedEffectInit *)message)->parent = EE_PUT(r17);
-        command.linked.node = EE_PUT(linked0);
-        command.linked.source = EE_PUT(node8c00);
-        command.linked.link = 0;
-        EgoThTgt_init(&message->linked);
-        message->linked.parent = EE_PUT(r17);
-        command.linked.node = EE_PUT(linked1);
-        command.linked.source = EE_PUT(translation1);
-        command.linked.link = EE_PUT(linked0);
-        EgoThTgt_init(&message->linked);
-        KeThResHd_Init(pool0, 1, 0x80);
-        KeThResHd_Init(pool1, 4, 0x60);
-        message->pathParticle.parent = EE_PUT((ParticleNode *)&D_01B00D30);
-        command.pathParticle.node = EE_PUT(particle0);
-        command.pathParticle.p4C = EE_PUT(linked1);
-        command.pathParticle.p44 = EE_PUT(translation0);
-        command.pathParticle.pool = EE_PUT(pool0);
-        command.pathParticle.p40 = EE_PUT(path0);
-        command.pathParticle.p48 = EE_PUT(characterTransform);
-        EgoThCst_init(&message->pathParticle);
-        message->pathParticle.parent = EE_PUT((ParticleNode *)&D_01B00D30);
-        command.pathParticle.node = EE_PUT(particle1);
-        command.pathParticle.p4C = EE_PUT(linked1);
-        command.pathParticle.p44 = EE_PUT(translation0);
-        command.pathParticle.pool = EE_PUT(pool1);
-        command.pathParticle.p40 = EE_PUT(path1);
-        command.pathParticle.p48 = EE_PUT(characterTransform);
-        EgoThCst_init(&message->pathParticle);
-        message->tracker.parent = EE_PUT((ParticleNode *)&D_01B00D30);
-        command.tracker.node = EE_PUT(&positionEffect0->tracker);
-        command.tracker.particle = EE_PUT(particle0);
-        EgoThLine_init(&message->tracker);
-        message->tracker.parent = EE_PUT((ParticleNode *)&D_01B00D30);
-        command.tracker.node = EE_PUT(&positionEffect1->tracker);
-        command.tracker.particle = EE_PUT(particle0);
-        EgoThLine_init(&message->tracker);
-        thors_hammer_arcs_start(&D_01B0BC08, particle0, particle1,
-                      linked0, linked1, positionEffect0);
-        {
 
-            struct Oef2Hdr *resource = EE_GET(struct Oef2Hdr *, D_01B00848);
-            ResourceNodeInit *arg;
-            message->resource.source = EE_PUT(&D_01B00AB0);
-            message->resource.parent = EE_PUT(r17);
-            arg = &message->resource;
+        ego_th_tgt_init(linked0, &g_scene_root, node8c00, 0);
+        ego_th_tgt_init(linked1, &g_scene_root, &translation1->node, linked0);
 
-            command.resource.resource = EE_PUT(resource);
-            command.resource.object = EE_PUT(&D_01B0B8C0[0]);
-            command.resource.target = EE_PUT(center);
-            command.resource.index = 0;
-            func_01B1B718(arg);
-        }
-        command.countdown.object = EE_PUT(&D_01B0B8C0[0]);
-        command.countdown.frames = 0;
-        func_01B1B6E0(&message->countdown);
-        D_01B0B9D8.state = 0xA;
-        object->state = 0xAU;
+        KeThResHd_Init(pool0, 1, 128);
+        KeThResHd_Init(pool1, 4, 96);
+
+        ego_th_cst_init(particle0, &g_effect_root, linked1, &translation0->node, pool0, path0, characterTransform);
+        ego_th_cst_init(particle1, &g_effect_root, linked1, &translation0->node, pool1, path1, characterTransform);
+
+        ego_th_line_init(&positionEffect0->tracker, &g_effect_root, particle0);
+        ego_th_line_init(&positionEffect1->tracker, &g_effect_root, particle0);
+
+        thors_hammer_arcs_start(&g_arcs_task, particle0, particle1, linked0, linked1, positionEffect0);
+
+        ego_se_init(&g_scene_ses[0], &g_scene_root, &g_root_mat, center, EE_GET(struct Oef2Hdr *, g_effect_oef2), 0);
+        ego_se_start(&g_scene_ses[0], 0);
+
+        g_caster_task.state = 10;
+        object->state = 10;
         object->stateFrames = 0;
         goto dispatch;
     }
-    case 0xA:
-        frame = object->stateFrames;
-        if (frame >= 0xF) {
-            TkSetVibrateStream(7, 0, op_oef2_a_get(EE_GET(struct Oef2Hdr *, D_01B00848), 5, 0));
-            frame = object->stateFrames;
-            object->state = (u32)(object->state + 1);
+
+    case 10:
+        if (object->stateFrames >= 15) {
+            TkSetVibrateStream(7, 0, op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_effect_oef2), OEF2_TABLE_VIBRATIONS, 0));
+            object->state++;
         }
         break;
-    case 0xB:
-        frame = object->stateFrames;
-        if (frame >= 0x19) {
-            SceneCommand_09208 *message = &command;
-            ((SceneNodeInit *)&command)->node = EE_PUT(scaleNode0);
-            ((SceneNodeInit *)message)->parent = EE_PUT(&D_01B00CF0);
-            func_01B17790(&message->nodeInit);
-            {
 
-                extern EgoVec scales[4] __asm__(OVERLAY_SYMBOL("D_01B09080"));
-                extern SceneTranslation translations[2] __asm__(OVERLAY_SYMBOL("D_01B08F40"));
-                EgoVec *scale = &scales[0];
-                EgoStdMatInit *link = &command.component;
-                r2.p = EE_PUT(&D_01B00AB0);
-                command.component.obj = EE_PUT(particleTransform0);
-                message->component.parent = r2.p;
-                scale->v.x = 1.0f;
-                scale->v.y = 1.0f;
-                scale->v.w = 0.080000006f;
-                scale->v.z = 1.0f;
-                ((EgoStdMatInit *)message)->ringParent = EE_PUT(&D_01B00CF0);
-                ((EgoStdMatInit *)&command)->n0 = EE_PUT(&translations[0].node);
-                ((EgoStdMatInit *)&command)->n1 = EE_PUT(rotation);
-                ((EgoStdMatInit *)&command)->n2 = EE_PUT(scale);
-                func_01B18FB0(link);
-            }
-            prepareParticleProgram(&command.particle, &message->particle, particleObject0, particleTransform0, 5);
-            func_01B1BF88(&message->particle);
-
-            frame = object->stateFrames;
-            object->state = (u32)(object->state + 1);
+    case 11:
+        if (object->stateFrames >= 25) {
+            ego_vec_init(scaleNode0, &g_scene_root);
+            scaleNode0->v.x = 1.0f;
+            scaleNode0->v.y = 1.0f;
+            scaleNode0->v.z = 1.0f;
+            scaleNode0->v.w = 0.08000000566244125f;
+            ego_std_mat_init(particleTransform0, &g_scene_root, &g_root_mat, &translation0->node, rotation, scaleNode0);
+            ego_part_init(particleObject0, &g_effect_root, particleTransform0, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 5);
+            object->state++;
         }
         break;
-    case 0xC:
-        frame = object->stateFrames;
-        if (frame >= 0x35) {
-            SceneCommand_09208 *message = &command;
-            EgoNdPart *particle = particleObject4;
-            command.slots[0].pointer = EE_PUT(particleScale);
-            message->slots[1].pointer = EE_PUT(&D_01B00CF0);
-            func_01B17790(message);
+
+    case 12:
+        if (object->stateFrames >= 53) {
+            ego_vec_init(particleScale, &g_scene_root);
             particleScale->v.x = 1.0f;
+            particleScale->v.y = 1.0f;
+            particleScale->v.z = 1.0f;
             particleScale->v.w = 0.05f;
-            particleScale->v.y = 1.0f;
-            particleScale->v.z = 1.0f;
-            ((SceneNodeInit *)&command)->node = EE_PUT(node91a0);
-            ((SceneNodeInit *)message)->parent = EE_PUT(&D_01B00CF0);
-            func_01B17790(message);
-            {
-                int bone = D_01B00854;
-                EgoChr *chr = chr8ea0;
-                EgoVec *node = node91a0;
-                EgoFloat4 *out;
-                out = &node->v;
-                *(EePtr *)&command.bone.character = EE_PUT(chr);
-                *(int *)&command.bone.bone = bone;
-                command.bone.out = EE_PUT(out);
-            }
-            func_01B13830(&message->bone);
-            {
-                EgoVec *pos = node91a0;
-                r4 = &D_01B091A0;
-                command.component.obj = EE_PUT(particleTransform4);
-                message->component.parent = EE_PUT(&D_01B00AB0);
-
-                *(volatile float *)&((EgoVec *)r4)->v.w = 1.0f;
-                ((EgoStdMatInit *)message)->ringParent = EE_PUT(&D_01B00CF0);
-                command.component.n0 = EE_PUT(pos);
-                command.component.n1 = EE_PUT(rotation);
-                command.component.n2 = EE_PUT(particleScale);
-            }
-            func_01B18FB0(&message->component);
-            {
-
-                void *heap = &D_01B1E340;
-                r6 = EE_GET(EgoPartRes *, *(EePtr *)&D_01B1E36C);
-                r3.i = 8;
-                command.particle.obj = EE_PUT(particle);
-                message->particle.parent = EE_PUT(&D_01B00D30);
-                command.particle.transform = EE_PUT(particleTransform4);
-                command.particle.res = EE_PUT(r6);
-                message->particle.heap = EE_PUT(heap);
-                message->particle.idx = r3.i;
-            }
-            func_01B1BF88(&message->particle);
-            frame = object->stateFrames;
-            object->state = (u32)(object->state + 1);
+            ego_vec_init(node91a0, &g_scene_root);
+            ego_chr_get_bone_pos(chr8ea0, g_caster_part_bone_2, &node91a0->v);
+            node91a0->v.w = 1.0f;
+            ego_std_mat_init(particleTransform4, &g_scene_root, &g_root_mat, node91a0, rotation, particleScale);
+            ego_part_init(particleObject4, &g_effect_root, particleTransform4, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 8);
+            object->state++;
         }
         break;
-    case 0xD:
-        frame = object->stateFrames;
-        if (frame >= 0x36) {
-            SceneCommand_09208 *message = &command;
-            command.slots[0].pointer = EE_PUT(vectorNode1);
-            message->slots[1].pointer = EE_PUT(&D_01B00CF0);
-            func_01B17790(message);
-            {
 
-                int bone = D_01B00850;
-                EgoVec *node = vectorNode1;
-
-                EgoFloat4 *out;
-
-                out = &node->v;
-
-                command.bone.bone = bone;
-                command.bone.out = EE_PUT(out);
-                command.bone.character = EE_PUT(chr8ea0);
-            }
-            func_01B13830(&message->bone);
-            {
-                EgoVec *pos = vectorNode1;
-                r4 = &D_01B09170;
-                command.component.obj = EE_PUT(particleTransform3);
-                message->component.parent = EE_PUT(&D_01B00AB0);
-
-                *(volatile float *)&((EgoVec *)r4)->v.w = 1.0f;
-                ((EgoStdMatInit *)message)->ringParent = EE_PUT(&D_01B00CF0);
-                command.component.n0 = EE_PUT(pos);
-                command.component.n1 = EE_PUT(rotation);
-                command.component.n2 = EE_PUT(particleScale);
-            }
-            func_01B18FB0(&message->component);
-            {
-                EgoNode *parent;
-                void *heap;
-
-                r6 = EE_GET(EgoPartRes *, D_01B1E36C);
-                parent = &D_01B00D30;
-                message->particle.parent = EE_PUT(parent);
-                command.particle.res = EE_PUT(r6);
-                heap = &D_01B1E340;
-
-                message->particle.heap = EE_PUT(heap);
-                r5 = 8;
-                message->particle.idx = r5;
-                command.particle.obj = EE_PUT(particleObject3);
-                command.particle.transform = EE_PUT(particleTransform3);
-            }
-            func_01B1BF88(&message->particle);
-            object->state = 0x14U;
+    case 13:
+        if (object->stateFrames >= 54) {
+            ego_vec_init(vectorNode1, &g_scene_root);
+            ego_chr_get_bone_pos(chr8ea0, g_caster_part_bone_1, &vectorNode1->v);
+            vectorNode1->v.w = 1.0f;
+            ego_std_mat_init(particleTransform3, &g_scene_root, &g_root_mat, vectorNode1, rotation, particleScale);
+            ego_part_init(particleObject3, &g_effect_root, particleTransform3, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 8);
+            object->state = 20;
             goto dispatch;
         }
         break;
-    case 0x14:
+
+    case 20:
         object->stateFrames = 0;
-        object->state = 0x15U;
+        object->state = 21;
 
-    case 0x15:
-        frame = object->stateFrames;
-        if (frame >= 0xF) {
-            r4 = &D_01B0BC50;
-            r3.i = 0x96;
-
-            ((CompanionController *)r4)->state = r3.i;
-            frame = object->stateFrames;
-            object->state = (u32)(object->state + 1);
+    case 21:
+        if (object->stateFrames >= 15) {
+            g_camera_task.state = 150;
+            object->state++;
         }
         break;
-    case 0x16:
-        frame = object->stateFrames;
-        if (frame >= 0x14) {
-            SceneCommand_09208 *message = &command;
-            command.slots[0].pointer = EE_PUT(scaleNode1);
-            message->slots[1].pointer = EE_PUT(&D_01B00CF0);
-            func_01B17790(message);
-            {
-                EgoStdMat *parent = &D_01B00AB0;
-                EgoStdMatInit *link = &command.component;
-                command.component.obj = EE_PUT(particleTransform1);
-                link->parent = EE_PUT(parent);
-                scaleNode1->v.x = 1.0f;
-                scaleNode1->v.y = 1.0f;
-                scaleNode1->v.w = 0.03f;
-                scaleNode1->v.z = 1.0f;
-                ((EgoStdMatInit *)message)->ringParent = EE_PUT(&D_01B00CF0);
-                ((EgoStdMatInit *)&command)->n0 = EE_PUT(&translation0->node);
-                ((EgoStdMatInit *)&command)->n1 = EE_PUT(rotation);
-                ((EgoStdMatInit *)&command)->n2 = EE_PUT(scaleNode1);
-                func_01B18FB0(link);
-            }
-            r3.i = 7;
-            prepareParticleProgram(&command.particle, &message->particle, &D_01B0AAC0[1], particleTransform1, r3.i);
-            func_01B1BF88(&message->particle);
+
+    case 22:
+        if (object->stateFrames >= 20) {
+            ego_vec_init(scaleNode1, &g_scene_root);
+            scaleNode1->v.x = 1.0f;
+            scaleNode1->v.y = 1.0f;
+            scaleNode1->v.z = 1.0f;
+            scaleNode1->v.w = 0.03f;
+            ego_std_mat_init(particleTransform1, &g_scene_root, &g_root_mat, &translation0->node, rotation, scaleNode1);
+            ego_part_init(particleObject1, &g_effect_root, particleTransform1, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 7);
             object->stateFrames = 0;
-            frame = 0;
-            object->state = (u32)(object->state + 1);
-            break;
+            object->state++;
         }
         break;
-    case 0x17:
-        frame = object->stateFrames;
-        if (frame >= 0x1E) {
-            object->state = (u32)(state + 1);
+
+    case 23:
+        if (object->stateFrames >= 30) {
+            object->state++;
         }
         break;
-    case 0x18:
-        frame = object->stateFrames;
-        if (frame >= 0x49) {
-            object->state = 0x1EU;
+
+    case 24:
+        if (object->stateFrames >= 73) {
+            object->state = 30;
             goto dispatch;
         }
         break;
-    case 0x1E:
-        object->state = 0x1FU;
+
+    case 30:
+        object->state = 31;
         object->stateFrames = 0;
 
-    case 0x1F:
-        frame = object->stateFrames;
-        if (frame >= 5) {
-            D_01B0B9D8.state = 0x1E;
-            frame = 0;
+    case 31:
+        if (object->stateFrames >= 5) {
+            g_caster_task.state = 30;
             object->stateFrames = 0;
-            object->state = (u32)(object->state + 1);
-            break;
+            object->state++;
         }
         break;
-    case 0x20:
-        frame = object->stateFrames;
-        if (frame >= 9) {
-            SceneCommand_09208 *message = &command;
-            command.colorInit.transition = EE_PUT(color);
-            message->colorInit.parent = EE_PUT(&D_01B00D30);
-            EgoFlash_init(&message->colorInit);
-            {
 
-                initWhiteFadeOut(color);
-                orderWhiteFade(&command.color, color, &color->current.a);
-                step = 1.0f / 24.0f;
-                command.color.transition = EE_PUT(color);
-                message->color.step = step;
+    case 32:
+        if (object->stateFrames >= 9) {
+            ego_flash_init(color, &g_effect_root);
+            color->current.b = 255.0f;
+            color->current.a = 128.0f;
+            color->current.g = 255.0f;
+            color->current.r = 255.0f;
+            color->target.b = 255.0f;
+            color->target.g = 255.0f;
+            color->target.r = 255.0f;
+            color->target.a = 0.0f;
+            ego_flash_start_fade(color, 1.0f / 24.0f, 1);
 
-                message->color.repetitions = 1;
-            }
-            EgoFlash_start_fade(&message->color);
-            command.slots[0].pointer = EE_PUT(copiedPosition);
-            message->slots[1].pointer = EE_PUT(&D_01B00CF0);
-            func_01B17790(message);
+            ego_vec_init(copiedPosition, &g_scene_root);
             sceVu0CopyVector(&copiedPosition->v, &translation0->node.v);
-            command.slots[0].pointer = EE_PUT(scaleNode3);
-            message->slots[1].pointer = EE_PUT(&D_01B00CF0);
-            func_01B17790(message);
-            {
-                EgoStdMat *parent;
-                command.component.obj = EE_PUT(particleTransform2);
-                parent = &D_01B00AB0;
-                scaleNode3->v.x = 1.0f;
-                scaleNode3->v.y = 1.0f;
-                scaleNode3->v.z = 1.0f;
-                scaleNode3->v.w = 0.048f;
-                ((EgoStdMatInit *)message)->ringParent = EE_PUT(&D_01B00CF0);
-                ((EgoStdMatInit *)message)->parent = EE_PUT(parent);
-                ((EgoStdMatInit *)&command)->n0 = EE_PUT(&translation0->node);
-                ((EgoStdMatInit *)&command)->n1 = EE_PUT(rotation);
-                ((EgoStdMatInit *)&command)->n2 = EE_PUT(scaleNode3);
-            }
-            func_01B18FB0(&message->component);
-            {
-                EgoNdPart *obj = &D_01B0AAC0[2];
-                r3.p = D_01B1E36C;
-                r2.i = 2;
-                command.particle.transform = EE_PUT(particleTransform2);
-                command.particle.res = r3.p;
-                command.particle.obj = EE_PUT(obj);
-                message->particle.heap = EE_PUT(&D_01B1E340);
-                message->particle.idx = r2.i;
-                message->particle.parent = EE_PUT(&D_01B00D30);
-            }
-            func_01B1BF88(&message->particle);
-            particleScale->v.w = 0.4f;
+
+            ego_vec_init(scaleNode3, &g_scene_root);
+            scaleNode3->v.x = 1.0f;
+            scaleNode3->v.y = 1.0f;
+            scaleNode3->v.z = 1.0f;
+            scaleNode3->v.w = 0.048f;
+            ego_std_mat_init(particleTransform2, &g_scene_root, &g_root_mat, &translation0->node, rotation, scaleNode3);
+            ego_part_init(particleObject2, &g_effect_root, particleTransform2, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 2);
+
             particleScale->v.x = 1.0f;
             particleScale->v.y = 1.0f;
             particleScale->v.z = 1.0f;
+            particleScale->v.w = 0.4f;
             particleTransform3->n0 = EE_PUT(&translation0->node);
-            m70 = EE_PUT(particleObject3);
-            func_01B1BFD8(&m70);
-            prepareParticleProgram(&command.particle, &message->particle, particleObject3, particleTransform3, 9);
-            func_01B1BF88(&message->particle);
-            message->resource.parent = EE_PUT(&D_01B00CF0);
-            message->resource.source = EE_PUT(&D_01B00AB0);
+            ego_part_stop(particleObject3);
+            ego_part_init(particleObject3, &g_effect_root, particleTransform3, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 9);
 
-            ((ResourceNodeInit *)&command)->target = EE_PUT(translation0);
-            ((ResourceNodeInit *)&command)->resource = D_01B00848;
-            ((ResourceNodeInit *)message)->index = 1;
-            ((ResourceNodeInit *)&command)->object = EE_PUT(&D_01B0B8C0[1]);
-            func_01B1B718(&message->resource);
-            command.countdown.object = EE_PUT(&D_01B0B8C0[1]);
-            command.countdown.frames = 0;
-            func_01B1B6E0(&message->countdown);
-            D_01B0BC08.state = 0xA;
-            frame = 0;
+            ego_se_init(&g_scene_ses[1], &g_scene_root, &g_root_mat, &translation0->node, EE_GET(struct Oef2Hdr *, g_effect_oef2), 1);
+            ego_se_start(&g_scene_ses[1], 0);
+
+            g_arcs_task.state = 10;
             object->stateFrames = 0;
-            object->state = (u32)(object->state + 1);
-            break;
+            object->state++;
         }
         break;
-    case 0x21:
-        frame = object->stateFrames;
-        if (frame >= 0xF) {
-            object->state = 0x28U;
+
+    case 33:
+        if (object->stateFrames >= 15) {
+            object->state = 40;
             goto dispatch;
         }
         break;
-    case 0x28: {
-        SceneCommand_09208 *message = &command;
-        command.slots[0].pointer = EE_PUT(node9200);
-        message->slots[1].pointer = EE_PUT(&D_01B00CF0);
-        func_01B17790(message);
-        {
-            EgoStdMat *parent = &D_01B00AB0;
-            command.component.obj = EE_PUT(particleTransform5);
-            message->component.parent = EE_PUT(parent);
-            node9200->v.x = 1.0f;
-            node9200->v.y = 1.0f;
-            node9200->v.w = 0.12f;
-            node9200->v.z = 1.0f;
-            ((EgoStdMatInit *)message)->ringParent = EE_PUT(&D_01B00CF0);
-            ((EgoStdMatInit *)&command)->n0 = EE_PUT(node8c00);
-            ((EgoStdMatInit *)&command)->n1 = EE_PUT(rotation);
-            ((EgoStdMatInit *)&command)->n2 = EE_PUT(node9200);
-        }
-        func_01B18FB0(&message->component);
-        prepareParticleProgram(&command.particle, &message->particle, particleObject5, particleTransform5, 3);
-        func_01B1BF88(&message->particle);
-        D_01B0BA10.state = 0x1E;
-        frame = 0;
+
+    case 40:
+        ego_vec_init(node9200, &g_scene_root);
+        node9200->v.x = 1.0f;
+        node9200->v.y = 1.0f;
+        node9200->v.z = 1.0f;
+        node9200->v.w = 0.12f;
+        ego_std_mat_init(particleTransform5, &g_scene_root, &g_root_mat, node8c00, rotation, node9200);
+        ego_part_init(particleObject5, &g_effect_root, particleTransform5, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 3);
+        g_hits_task.state = 30;
         object->stateFrames = 0;
-        object->state = (u32)(object->state + 1);
-            break;
-    }
-    case 0x29:
-        frame = object->stateFrames;
-        if (frame >= 0x1E) {
-            r4 = &D_01B0BC50;
-            r3.i = 0xC8;
+        object->state++;
+        break;
 
-            ((CompanionController *)r4)->state = r3.i;
-            frame = object->stateFrames;
-            object->state = (u32)(object->state + 1);
+    case 41:
+        if (object->stateFrames >= 30) {
+            g_camera_task.state = 200;
+            object->state++;
         }
         break;
-    case 0x2A:
-        frame = object->stateFrames;
-        if (frame >= 0x32) {
-            r4 = &D_01B0B9D8;
-            r3.i = 0x32;
 
-            ((CharacterController *)r4)->state = r3.i;
-            frame = object->stateFrames;
-            object->state = (u32)(object->state + 1);
+    case 42:
+        if (object->stateFrames >= 50) {
+            g_caster_task.state = 50;
+            object->state++;
         }
         break;
-    case 0x2B:
-        frame = object->stateFrames;
-        if (frame >= 0x46) {
-            D_01B0BA10.state = 0xA;
-            D_01B0BC50.state = 0xB4;
-            frame = 0;
+
+    case 43:
+        if (object->stateFrames >= 70) {
+            g_hits_task.state = 10;
+            g_camera_task.state = 180;
             object->stateFrames = 0;
-            object->state = (u32)(object->state + 1);
-            break;
+            object->state++;
         }
         break;
-    case 0x2C:
-        frame = object->stateFrames;
-        if (frame >= 0x78) {
-            object->state = 0x32U;
+
+    case 44:
+        if (object->stateFrames >= 120) {
+            object->state = 50;
             goto dispatch;
         }
         break;
-    case 0x32:
-        object->state = 0x33U;
 
-    case 0x33: {
-        TkSetVibrateStream(7, 1, op_oef2_a_get(EE_GET(struct Oef2Hdr *, D_01B00848), 5, 0));
+    case 50:
+        object->state = 51;
 
-        D_01B0BC50.state = 0x19A;
-        scaleNode0->v.w = 0.0385f;
+    case 51:
+        TkSetVibrateStream(7, 1, op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_effect_oef2), OEF2_TABLE_VIBRATIONS, 0));
+        g_camera_task.state = 410;
         scaleNode0->v.x = 1.0f;
         scaleNode0->v.y = 1.0f;
         scaleNode0->v.z = 1.0f;
-        m74 = EE_PUT(particleObject0);
-        func_01B1BFD8(&m74);
-        {
-            SceneCommand_09208 *message = &command;
-            prepareParticleRestart(&command.particle, &message->particle, particleObject0, particleTransform0,
-                                   EE_GET(EgoPartRes *, D_01B1E36C), &D_01B1E340, &D_01B00D30, 4);
-            func_01B1BF88(&message->particle);
-            {
-                ResourceNodeInit *message = &command.resource;
-                struct Oef2Hdr *resource = EE_GET(struct Oef2Hdr *volatile, *(volatile EePtr *)&D_01B00848);
-                int index = 2;
-                void *source;
-                r17 = &D_01B0B8C0[2];
-                *(volatile EePtr *)&message->parent = EE_PUT(&D_01B00CF0);
-                source = &D_01B00AB0;
-
-                message->source = EE_PUT(source);
-                command.resource.target = EE_PUT(translation0);
-
-                command.resource.resource = EE_PUT(resource);
-                message->index = index;
-                {
-                    ResourceNodeInit *arg = message;
-                    command.resource.object = EE_PUT(r17);
-                    func_01B1B718(arg);
-                }
-                command.countdown.object = EE_PUT(r17);
-                command.countdown.frames = 0;
-                func_01B1B6E0(&command.countdown);
-            }
-        }
-        frame = 0;
+        scaleNode0->v.w = 0.0385f;
+        ego_part_stop(particleObject0);
+        ego_part_init(particleObject0, &g_effect_root, particleTransform0, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 4);
+        ego_se_init(&g_scene_ses[2], &g_scene_root, &g_root_mat, &translation0->node, EE_GET(struct Oef2Hdr *, g_effect_oef2), 2);
+        ego_se_start(&g_scene_ses[2], 0);
         object->stateFrames = 0;
-        object->state = (u32)(object->state + 1);
-            break;
-    }
-    case 0x34:
+        object->state++;
+        break;
+
+    case 52:
         if (scaleNode3->v.w > 0.03f) {
-            scaleNode3->v.w = (float)(scaleNode3->v.w - 0.001f);
+            scaleNode3->v.w -= 0.001f;
         }
-        frame = object->stateFrames;
-        if (frame >= 0x43) {
-            D_01B0B9D8.state = 0x3C;
-            D_01B0BC08.state = 0x1E;
-            D_01B0BC50.state = 0x190;
+        if (object->stateFrames >= 67) {
+            g_caster_task.state = 60;
+            g_arcs_task.state = 30;
+            g_camera_task.state = 400;
             particleScale->v.x = 1.0f;
             particleScale->v.y = 1.0f;
             particleScale->v.z = 1.0f;
-            particleScale->v.w = 0.044999998f;
+            particleScale->v.w = 0.044999998062849045f;
             particleTransform4->n0 = EE_PUT(&positionEffect0->position);
-            m78 = EE_PUT(particleObject4);
-            func_01B1BFD8(&m78);
-            {
-                EgoPartArg *message = &command.particle;
-                prepareParticleRestart(&command.particle, message, particleObject4, particleTransform4,
-                                       EE_GET(EgoPartRes *, D_01B1E36C), &D_01B1E340, &D_01B00D30, 6);
-                func_01B1BF88(message);
-            }
-            {
-                ResourceNodeInit *message = &command.resource;
-                struct Oef2Hdr *resource = EE_GET(struct Oef2Hdr *volatile, *(volatile EePtr *)&D_01B00848);
-                r5 = 5;
-                r17 = &D_01B0B8C0[4];
-
-                *(volatile EePtr *)&message->parent = EE_PUT(&D_01B00CF0);
-                *(volatile EePtr *)&message->source = EE_PUT(&D_01B00AB0);
-                command.resource.target = EE_PUT(positionEffect0);
-
-                command.resource.resource = EE_PUT(resource);
-                message->index = r5;
-                ((ResourceNodeInit *)&command)->object = EE_PUT(r17);
-                func_01B1B718(message);
-            }
-            command.countdown.frames = 0;
-            command.countdown.object = EE_PUT(&D_01B0B8C0[4]);
-            func_01B1B6E0(&command.countdown);
-            frame = object->stateFrames;
-            object->state = (u32)(object->state + 1);
+            ego_part_stop(particleObject4);
+            ego_part_init(particleObject4, &g_effect_root, particleTransform4, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 6);
+            ego_se_init(&g_scene_ses[4], &g_scene_root, &g_root_mat, &positionEffect0->position, EE_GET(struct Oef2Hdr *, g_effect_oef2), 5);
+            ego_se_start(&g_scene_ses[4], 0);
+            object->state++;
         }
         break;
-    case 0x35: {
+
+    case 53:
         if (positionEffect0->tracker.flags & 1) {
-            m7C = EE_PUT(particleObject4);
-            EgoNdPart_free(&m7C);
-            m80 = EE_PUT(particleObject4);
-            func_01B1BFD8(&m80);
-            m84 = EE_PUT(particleTransform4);
-            func_01B190A8(&m84);
-            m88 = EE_PUT(particleTransform4);
-            func_01B19000(&m88);
-            object->state = 0x3CU;
+            ego_part_free(particleObject4);
+            ego_part_stop(particleObject4);
+            ego_std_mat_detach(particleTransform4);
+            ego_std_mat_free(particleTransform4);
+            object->state = 60;
             goto dispatch;
         }
-        frame = object->stateFrames;
         break;
-    }
-    case 0x3C:
-        object->state = 0x3DU;
 
-    case 0x3D: {
-        SceneCommand_09208 *message;
-        particleScale->v.w = 0.28f;
+    case 60:
+        object->state = 61;
+
+    case 61:
         particleScale->v.x = 1.0f;
         particleScale->v.y = 1.0f;
         particleScale->v.z = 1.0f;
+        particleScale->v.w = 0.28f;
         sceVu0CopyVector(&vectorNode1->v, &positionEffect0->position.v);
         particleTransform3->n0 = EE_PUT(vectorNode1);
-        m8C = EE_PUT(particleObject3);
-        func_01B1BFD8(&m8C);
-        message = &command;
-        prepareParticleProgram(&command.particle, &message->particle, particleObject3, particleTransform3, 0);
-        func_01B1BF88(&message->particle);
-        {
-            r6 = EE_GET(struct Oef2Hdr *volatile, *(volatile EePtr *)&D_01B00848);
-            r5 = 3;
-            r17 = &D_01B0B8C0[3];
-
-            *(volatile EePtr *)&message->resource.parent = EE_PUT(&D_01B00CF0);
-            command.resource.source = EE_PUT(particleTransform3);
-            message->resource.target = EE_PUT(D_01B00A20);
-            command.resource.resource = EE_PUT(r6);
-            message->resource.index = r5;
-            command.resource.object = EE_PUT(r17);
-        }
-        func_01B1B718(&message->resource);
-        command.countdown.object = EE_PUT(&D_01B0B8C0[3]);
-        command.countdown.frames = 0;
-        func_01B1B6E0(&message->countdown);
-        frame = 0;
+        ego_part_stop(particleObject3);
+        ego_part_init(particleObject3, &g_effect_root, particleTransform3, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 0);
+        ego_se_init(&g_scene_ses[3], &g_scene_root, particleTransform3, &g_root_pos, EE_GET(struct Oef2Hdr *, g_effect_oef2), 3);
+        ego_se_start(&g_scene_ses[3], 0);
         object->stateFrames = 0;
-        object->state = (u32)(object->state + 1);
-            break;
-    }
-    case 0x3E:
-        frame = object->stateFrames;
-        if (frame >= 8) {
-            SceneCommand_09208 *message = &command;
-            blur = &D_01B08C40;
-            command.blurInit.position = EE_PUT((BlurPositionNode *)vectorNode1);
-            message->blurInit.parent = EE_PUT(&D_01B00D30);
-            message->blurInit.transform = EE_PUT((ComponentTransformNode *)&D_01B00AB0);
-            command.blurInit.object = EE_PUT(blur);
-            EgdBlur2_init(&message->blurInit);
-            { SceneCommand_09208 *fadeArg = (message); float currentRGB = 64.0f; float targetRGB = 128.0f; float currentScalar = 1.0f; float targetScalar; float rate; targetScalar = 0.9f; *(volatile float *)&(blur)->fade.targetColor[0] = targetRGB; *(volatile float *)&(blur)->fade.targetColor[3] = currentRGB; *(volatile float *)&(blur)->fade.currentScalar = currentScalar; *(float *)&(blur)->fade.targetScalar = targetScalar; rate = (1.0f / 29.0f); *(volatile EePtr *)&(command).colorAndScalar.object = EE_PUT((blur)); *(volatile float *)&(message)->colorAndScalar.scalarRate = rate; *(volatile float *)&(blur)->fade.currentColor[2] = currentRGB; *(volatile float *)&(blur)->fade.currentColor[1] = currentRGB; *(volatile float *)&(blur)->fade.currentColor[0] = currentRGB; *(volatile float *)&(blur)->fade.currentColor[3] = 0.0f; *(volatile float *)&(blur)->fade.targetColor[2] = targetRGB; *(volatile float *)&(blur)->fade.targetColor[1] = targetRGB; *(volatile int *)&(command).colorAndScalar.mode = 0; (message)->colorAndScalar.colorRate = rate; ego_color_scalar_fade_start(&fadeArg->colorAndScalar); };
-            frame = 0;
-            object->stateFrames = 0;
-            object->state = (u32)(object->state + 1);
-        }
-        goto check3F;
-    case 0x3F:
-        frame = object->stateFrames;
-    check3F:
-        if (frame >= 0x1E) {
-            SceneCommand_09208 *message = &command;
+        object->state++;
+        break;
 
-            initWhiteFade(color);
-            orderWhiteFade(&command.color, color, &color->target.a);
-            step = 1.0f / 30.0f;
-            command.color.transition = EE_PUT(color);
-            message->color.step = step;
-            message->color.repetitions = 1;
-            EgoFlash_start_fade_and_detach(&message->color);
-            frame = object->stateFrames;
-            object->state = (u32)(object->state + 1);
+    case 62:
+        if (object->stateFrames >= 8) {
+            ego_blur_init(blur, &g_effect_root, vectorNode1, &g_root_mat);
+            blur->fade.currentColor[2] = 64.0f;
+            blur->fade.currentColor[1] = 64.0f;
+            blur->fade.currentColor[0] = 64.0f;
+            blur->fade.currentColor[3] = 0.0f;
+            blur->fade.targetColor[2] = 128.0f;
+            blur->fade.targetColor[1] = 128.0f;
+            blur->fade.targetColor[0] = 128.0f;
+            blur->fade.targetColor[3] = 64.0f;
+            blur->fade.currentScalar = 1.0f;
+            blur->fade.targetScalar = 0.9f;
+            ego_blur_start_fade(blur, 0, 1.0f / 29.0f, 1.0f / 29.0f);
+            object->stateFrames = 0;
+            object->state++;
+        }
+
+    case 63:
+        if (object->stateFrames >= 30) {
+            color->current.b = 255.0f;
+            color->current.g = 255.0f;
+            color->current.r = 255.0f;
+            color->current.a = 0.0f;
+            color->target.b = 255.0f;
+            color->target.g = 255.0f;
+            color->target.r = 255.0f;
+            color->target.a = 128.0f;
+            ego_flash_start_fade_and_detach(color, 1.0f / 30.0f, 1);
+            object->state++;
         }
         break;
-    case 0x40:
-        frame = object->stateFrames;
-        if (frame >= 0x3A) {
-            MsSetChrPos(D_01B00910, object->position);
-            {
-                float *saved = object->savedVector;
-                sceVu0CopyVector(source7240->position, saved);
-            }
-            object->state = 0x46U;
+
+    case 64:
+        if (object->stateFrames >= 58) {
+            MsSetChrPos(g_target_ids, object->position);
+            sceVu0CopyVector(&source7240->center.v, object->savedVector);
+            object->state = 70;
             goto dispatch;
         }
         break;
-    case 0x46:
+
+    case 70:
         MsEffectEndMotion(chr8ea0->id, 0);
-        D_01B0BA10.state = 0x14;
-        D_01B0BC50.state = 0x2BC;
-        frame = 0;
+        g_hits_task.state = 20;
+        g_camera_task.state = 700;
         object->stateFrames = 0;
-        object->state = (u32)(object->state + 1);
-            break;
-    case 0x47:
-        frame = object->stateFrames;
-        if (frame > 0) {
-            m90 = EE_PUT(blur);
-            func_01B125C0(&m90);
-            m94 = EE_PUT(blur);
-            func_01B11FF0(&m94);
-            m98 = EE_PUT(particleObject5);
-            EgoNdPart_free(&m98);
-            m9C = EE_PUT(particleObject5);
-            func_01B1BFD8(&m9C);
-            mA0 = EE_PUT(particleObject3);
-            EgoNdPart_free(&mA0);
-            mA4 = EE_PUT(particleObject3);
-            func_01B1BFD8(&mA4);
-            mA8 = EE_PUT(positionEffect0);
-            EgoThLine_detach(&mA8);
-            mAC = EE_PUT(positionEffect0);
-            func_01B0FD48(&mAC);
-            mB0 = EE_PUT(positionEffect1);
-            EgoThLine_detach(&mB0);
-            mB4 = EE_PUT(positionEffect1);
-            func_01B0FD48(&mB4);
-            mB8 = EE_PUT(particle0);
-            func_01B11CB8(&mB8);
-            mBC = EE_PUT(particle0);
-            func_01B11AD0(&mBC);
-            mC0 = EE_PUT(particle1);
-            func_01B11CB8(&mC0);
-            mC4 = EE_PUT(particle1);
-            func_01B11AD0(&mC4);
-            mC8 = EE_PUT(linked0);
-            EgoThTgt_detach(&mC8);
-            mCC = EE_PUT(linked0);
-            func_01B11D90(&mCC);
-            mD0 = EE_PUT(linked1);
-            EgoThTgt_detach(&mD0);
-            mD4 = EE_PUT(linked1);
-            func_01B11D90(&mD4);
-            frame = object->stateFrames;
-            object->state = (u32)(object->state + 1);
+        object->state++;
+        break;
+
+    case 71:
+        if (object->stateFrames > 0) {
+            ego_blur_detach(blur);
+            ego_blur_free(blur);
+            ego_part_free(particleObject5);
+            ego_part_stop(particleObject5);
+            ego_part_free(particleObject3);
+            ego_part_stop(particleObject3);
+            ego_th_line_detach(&positionEffect0->tracker);
+            ego_th_line_free(&positionEffect0->tracker);
+            ego_th_line_detach(&positionEffect1->tracker);
+            ego_th_line_free(&positionEffect1->tracker);
+            ego_th_cst_detach(particle0);
+            ego_th_cst_free(particle0);
+            ego_th_cst_detach(particle1);
+            ego_th_cst_free(particle1);
+            ego_th_tgt_detach(linked0);
+            ego_th_tgt_free(linked0);
+            ego_th_tgt_detach(linked1);
+            ego_th_tgt_free(linked1);
+            object->state++;
         }
         break;
-    case 0x48:
-        frame = object->stateFrames;
-        if (frame >= 2) {
-            SceneCommand_09208 *message = &command;
 
-            initWhiteFadeOut(color);
-            orderWhiteFade(&command.color, color, &color->current.a);
-            step = 0.1f;
-            command.color.transition = EE_PUT(color);
-            message->color.step = step;
-            message->color.repetitions = 1;
-            EgoFlash_start_fade_and_detach(&message->color);
-            MsSetDamage(D_01B00904, -5, 0);
-            command.lightThreshold.fade.object = EE_PUT(lighting);
-            message->lightThreshold.fade.rate = 0.02f;
-            message->lightThreshold.endThreshold = 1.0f;
+    case 72:
+        if (object->stateFrames >= 2) {
+            color->current.b = 255.0f;
+            color->current.a = 128.0f;
+            color->current.g = 255.0f;
+            color->current.r = 255.0f;
+            color->target.b = 255.0f;
+            color->target.g = 255.0f;
+            color->target.r = 255.0f;
+            color->target.a = 0.0f;
+            ego_flash_start_fade_and_detach(color, 0.1f, 1);
+
+            MsSetDamage(g_caster_id, -5, 0);
+
+            lighting->factors[3] = 1.0f;
             lighting->factors[2] = 1.0f;
             lighting->factors[1] = 1.0f;
             lighting->factors[0] = 1.0f;
             lighting->color[2] = 1.0f;
             lighting->color[1] = 1.0f;
             lighting->color[0] = 1.0f;
-            lighting->factors[3] = 1.0f;
-            command.lightThreshold.fade.mode = 0;
-            EgoBgVal_start_fade_with_threshold(&message->lightThreshold);
-            frame = object->stateFrames;
-            object->state = (u32)(object->state + 1);
+            ego_bg_val_start_fade_with_threshold(lighting, 0, 0.02f, 1.0f);
+
+            object->state++;
         }
         break;
-    case 0x49:
-        frame = object->stateFrames;
-        if (frame >= 0x32) {
-            object->state = 0x2710U;
+
+    case 73:
+        if (object->stateFrames >= 50) {
+            object->state = 10000;
             goto dispatch;
         }
         break;
-    case 0x2710:
-        D_01B0B9D8.state = (s32)state;
-        D_01B0BA10.state = (s32)state;
-        D_01B0BC08.state = (s32)state;
-        D_01B0BC50.state = (s32)state;
-        mD8 = EE_PUT(sceneCharacter);
-        func_01B13EE0(&mD8);
-        mDC = EE_PUT(sceneCharacter);
-        func_01B13DD8(&mDC);
-        {
-            mE0 = update->node;
-            EgoListItm_unlink(&mE0);
-        }
-        frame = object->stateFrames;
+
+    case 10000:
+        g_caster_task.state = 10000;
+        g_hits_task.state = 10000;
+        g_arcs_task.state = 10000;
+        g_camera_task.state = 10000;
+        ego_chr_detach(sceneCharacter);
+        ego_chr_restore(sceneCharacter);
+        ego_task_unlink(EE_GET(struct EgoTask *, arg->task));
         break;
     }
-    object->stateFrames = (s32)((u32)frame + 1U);
-    object->totalFrames = (s32)((u32)object->totalFrames + 1U);
+
+    object->stateFrames++;
+    object->totalFrames++;
 }

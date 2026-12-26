@@ -1,21 +1,19 @@
 #include "../09688/scene.h"
 
-extern s32 D_01B0DC9C;
+extern s32 g_caster_motion_seq_done;
 
 extern void overdrive_reel_reset(void);
-extern float effect_target_get_yaw(s32);
-extern void effect_target_get_pos(s32, float *, s32);
 
 void reels_overdrive_state_reset(void) {
-    Scene9688 *work = D_01B0DCA8;
-    float f;
+    ReelsScene *work = g_scene;
+    float yaw;
 
     effect_target_get_pos(-1, work->origin, 0);
-    f = effect_target_get_yaw(-1);
+    yaw = effect_target_get_yaw(-1);
     work->done = 0;
     work->state = 0;
-    work->slot_idx = 0;
-    work->heading = f;
-    D_01B0DC9C = 1;
+    work->next = 0;
+    work->yaw = yaw;
+    g_caster_motion_seq_done = 1;
     overdrive_reel_reset();
 }

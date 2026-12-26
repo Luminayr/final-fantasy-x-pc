@@ -2,6 +2,7 @@
 #include "ffx/particle_step.h"
 #include "ffx/types.h"
 #include "ffx/script_slot.h"
+#include "ffx/oef2.h"
 
 void pppSetMatrix(Slot80 *);
 
@@ -13,51 +14,12 @@ typedef struct HeapCfg P8PppCfg;
 
 struct Oef2Hdr;
 
-extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
 static inline P8PppCfg *P8ParticleConfig(void *base, int index)
 {
-    return op_oef2_a_get(base, 8, index);
+    return op_oef2_a_get(base, OEF2_TABLE_PARTICLES, index);
 }
-
-static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
-{
-    heap->res = EE_PUT(((struct T6_LtRes *)ffxHostAddress((unsigned int)(config->res))));
-    heap->tbl = EE_PUT(((u32 *)ffxHostAddress((unsigned int)(config->tbl))));
-    heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
-}
-
-extern EePtr g_PppCurrentHeapMgr;
-
-void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
-
-void _pppAllFreePObject(Slot80 *);
-
-void _pppStartPart(Slot80 *, int, PppPdt *, int);
-
-void _pppInitData(HeapCfg *, T6_PrOps *);
-
-int _pppRunPart(Slot80 *, int);
-
-void pppSetMatrix(Slot80 *);
-
-void _pppStartPart(Slot80 *, int, PppPdt *, int);
-
-void _pppInitData(HeapCfg *, T6_PrOps *);
-
-void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
-
-extern void sceVu0MulMatrix(void *, void *, void *);
-
-struct Oef2Hdr;
-
-extern void op_oef2_set2(void *);
-
-extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
-
-extern int op_oef2_tex_clut_cue_multi(void *, unsigned short, unsigned short, int);
-
-extern void op_oef2_set2(void *);
 
 extern unsigned char g_pppWorldMatrix[];
 
@@ -69,39 +31,158 @@ extern unsigned char g_pppScreenMatrix[];
 
 extern unsigned char g_pppWorldScreenMatrix[];
 
-extern T6_PrOps D_01B004A0[];
+struct Oef2Hdr;
 
-extern EePtr D_01B00BAC;
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
-extern EePtr D_01B00BB8;
+extern void op_oef2_set2(void *);
 
-extern EePtr D_01B00BBC;
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
-extern EePtr D_01B00BC0;
+extern int op_oef2_tex_clut_cue_multi(struct Oef2Hdr *, unsigned short, unsigned short, int);
 
-extern HeapMgr D_01B00BC8;
-
-extern Slot80 D_01B00D00;
-
-extern int D_01B00D84;
-
-extern int D_01B00E98;
-
-extern char D_01B01B28[];
-
-extern char D_01B01B40[];
-
-extern char D_01B01B58[];
-
-extern char D_01B01B70[];
-
-extern u8 D_01B30E00[];
-
-extern int func_01B017B8(char *, ...);
+extern void op_oef2_set2(void *);
 
 extern void op_oef2_tex_clut_cue_trans(int);
 
-int func_01B00FB0(void)
+static inline void BindParticleResources(HeapMgr *heap, HeapCfg *config)
+{
+    heap->res = EE_PUT(((struct T6_LtRes *)ffxHostAddress((unsigned int)(config->res))));
+    heap->tbl = EE_PUT(((u32 *)ffxHostAddress((unsigned int)(config->tbl))));
+    heap->grp = EE_PUT(((struct T6_LtGrp *)ffxHostAddress((unsigned int)(config->grp))));
+}
+
+extern EePtr g_PppCurrentHeapMgr;
+
+static inline void SelectParticleHeap(HeapMgr *heap)
+{
+    EePtr *active = &g_PppCurrentHeapMgr;
+    *active = EE_PUT(heap);
+}
+
+void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
+
+void _pppAllFreePObject(Slot80 *);
+
+void _pppStartPart(Slot80 *, int, PppPdt *, int);
+
+void _pppInitData(HeapCfg *, PppPropOps *);
+
+int _pppRunPart(Slot80 *, int);
+
+static inline Slot80 *StartParticlePart(Slot80 *slot, HeapMgr *heap, HeapCfg *config, int part)
+{
+    u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(config->parts)));
+
+    SelectParticleHeap(heap);
+    _pppStartPart(slot, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[part]))), 1);
+    return slot;
+}
+
+void pppSetMatrix(Slot80 *);
+
+void _pppStartPart(Slot80 *, int, PppPdt *, int);
+
+void _pppInitData(HeapCfg *, PppPropOps *);
+
+void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
+
+static inline void SetPartPosition(Slot80 *slot, float x, float y, float z)
+{
+    slot->pose.position.x = x;
+    slot->pose.position.y = y;
+    slot->pose.position.z = z;
+    slot->pose.position.w = 1.0f;
+}
+
+static inline void SetPartAngles(Slot80 *slot, int x, int y, int z)
+{
+    slot->pose.angles[0] = x;
+    slot->pose.angles[1] = y;
+    slot->pose.angles[2] = z;
+    slot->pose.angles[3] = 1;
+}
+
+static inline void SetPartScale(Slot80 *slot, float scale)
+{
+    slot->pose.scale[2] = slot->pose.scale[1] = slot->pose.scale[0] = scale;
+    slot->pose.scale[3] = 1.0f;
+}
+
+extern EePtr g_particle_cfg;
+
+extern HeapMgr g_particle_heap_mgr;
+
+static inline int RunPartAtWorld(Slot80 *slot)
+{
+    sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
+    sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    return _pppRunPart(slot, PARTICLE_STEP_CALLBACKS) == 0;
+}
+
+static inline int RunPart(Slot80 *slot)
+{
+    pppSetMatrix(slot);
+    return RunPartAtWorld(slot);
+}
+
+static inline int FreePart(Slot80 *slot)
+{
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    _pppAllFreePObject(slot);
+    return 1;
+}
+
+int effect_debug_log(char *, ...);
+
+typedef struct {
+    int start;
+    int len;
+    EePtr on_start;
+    EePtr on_run;
+    EePtr on_end;
+    int arg;
+} TtEnt;
+
+typedef struct {
+    int enabled;
+    int pad;
+} TtSlot;
+
+typedef struct {
+    int frame;
+    int count;
+    int active;
+    TtSlot slot[32];
+    EePtr entries;
+} TtRing;
+
+extern PppPropOps g_storm_particle_prop_ops[];
+
+extern EePtr g_particle_heap_buf;
+
+extern EePtr g_effect_oef2;
+
+extern EePtr g_storm_particle_cfg;
+
+extern Slot80 g_storm_part;
+
+extern int g_effect_frame;
+
+extern TtRing g_s2_tt_scene;
+
+extern char g_msg_s1_genko_init[];
+
+extern char g_msg_s1_genko_close[];
+
+extern char g_msg_s2_storm_init[];
+
+extern char g_msg_s1_storm_close[];
+
+extern struct Oef2Hdr g_storm_oef2_data;
+
+int effect_unused_stub_return_1(void)
 {
     return 1;
 }
@@ -109,21 +190,11 @@ int func_01B00FB0(void)
 void evrae_pyreflies_part0_start(Slot80 *o)
 {
     EE_ARGUMENT(o);
-    func_01B017B8(D_01B01B28, D_01B00D84);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BC8);
-    _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B00BBC)->parts)))[0]))), 1);
-    o->pose.position.x = 977.0f;
-    o->pose.position.y = -31.0f;
-    o->pose.position.z = -1463.5f;
-    o->pose.position.w = 1.0f;
-    o->pose.angles[0] = 0;
-    o->pose.angles[1] = 0x8400;
-    o->pose.angles[2] = 0;
-    o->pose.angles[3] = 1;
-    o->pose.scale[0] = 0.0625f;
-    o->pose.scale[1] = 0.0625f;
-    o->pose.scale[2] = 0.0625f;
-    o->pose.scale[3] = 1.0f;
+    effect_debug_log(g_msg_s1_genko_init, g_effect_frame);
+    StartParticlePart(o, &g_particle_heap_mgr, EE_GET(HeapCfg *, g_particle_cfg), 0);
+    SetPartPosition(o, 977.0f, -31.0f, -1463.5f);
+    SetPartAngles(o, 0, 0x8400, 0);
+    SetPartScale(o, 0.0625f);
 }
 
 int evrae_pyreflies_part0_update(Slot80 *o)
@@ -132,65 +203,47 @@ int evrae_pyreflies_part0_update(Slot80 *o)
     pppSetMatrix(o);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BC8);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
     if (_pppRunPart(o, PARTICLE_STEP_CALLBACKS) != 0) {
         return 0;
     }
-    return D_01B00E98 != 0x1F;
+    return g_s2_tt_scene.frame != 0x1F;
 }
 
 int evrae_pyreflies_part0_end(Slot80 *o)
 {
     EE_ARGUMENT(o);
-    func_01B017B8(D_01B01B40, D_01B00D84);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BC8);
-    _pppAllFreePObject(o);
-    return 1;
+    effect_debug_log(g_msg_s1_genko_close, g_effect_frame);
+    return FreePart(o);
 }
 
 void evrae_pyreflies_part1_start(void)
 {
     HeapCfg *c;
 
-    func_01B017B8(D_01B01B58, D_01B00D84);
-    D_01B00BB8 = EE_PUT(D_01B30E00);
-    op_oef2_set2(D_01B30E00);
-    op_oef2_tex_clut_cue_multi(EE_GET(void *, D_01B00BB8), 0, 0x3E8, 0x2000);
-    op_oef2_tex_clut_cue_trans(0x2000);
-    D_01B00BC0 = EE_PUT(P8ParticleConfig(EE_GET(void *, D_01B00BB8), 0));
-    _pppInitData(EE_GET(HeapCfg *, D_01B00BC0), D_01B004A0);
-    pppInitEnv(&D_01B00BC8, EE_GET(HeapCfg *, D_01B00BC0), EE_GET(void *, D_01B00BAC), 0x80000);
-    c = EE_GET(HeapCfg *, D_01B00BC0);
-    BindParticleResources(&D_01B00BC8, c);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BC8);
-    _pppStartPart(&D_01B00D00, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(c->parts)))[0]))), 1);
-    D_01B00D00.pose.position.x = 1153.0f;
-    D_01B00D00.pose.position.y = -30.0f;
-    D_01B00D00.pose.position.z = -1444.0f;
-    D_01B00D00.pose.position.w = 1.0f;
-    D_01B00D00.pose.angles[0] = 0;
-    D_01B00D00.pose.angles[1] = 0;
-    D_01B00D00.pose.angles[2] = 0;
-    D_01B00D00.pose.angles[3] = 1;
-    D_01B00D00.pose.scale[0] = 0.1f;
-    D_01B00D00.pose.scale[1] = 0.1f;
-    D_01B00D00.pose.scale[2] = 0.1f;
-    D_01B00D00.pose.scale[3] = 1.0f;
+    effect_debug_log(g_msg_s2_storm_init, g_effect_frame);
+    g_effect_oef2 = EE_PUT(&g_storm_oef2_data);
+    op_oef2_set2(&g_storm_oef2_data);
+    op_oef2_tex_clut_cue_multi(EE_GET(struct Oef2Hdr *, g_effect_oef2), 0, 1000, OEF2_USER_TIMED_EFFECT);
+    op_oef2_tex_clut_cue_trans(OEF2_USER_TIMED_EFFECT);
+    g_storm_particle_cfg = EE_PUT(P8ParticleConfig(EE_GET(struct Oef2Hdr *, g_effect_oef2), 0));
+    _pppInitData(EE_GET(HeapCfg *, g_storm_particle_cfg), g_storm_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, EE_GET(HeapCfg *, g_storm_particle_cfg), EE_GET(u8 *, g_particle_heap_buf), 0x80000);
+    c = EE_GET(HeapCfg *, g_storm_particle_cfg);
+    BindParticleResources(&g_particle_heap_mgr, c);
+    StartParticlePart(&g_storm_part, &g_particle_heap_mgr, c, 0);
+    SetPartPosition(&g_storm_part, 1153.0f, -30.0f, -1444.0f);
+    SetPartAngles(&g_storm_part, 0, 0, 0);
+    SetPartScale(&g_storm_part, 0.1f);
 }
 
 int evrae_pyreflies_part1_update(void)
 {
-    pppSetMatrix(&D_01B00D00);
-    sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
-    sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BC8);
-    return _pppRunPart(&D_01B00D00, PARTICLE_STEP_CALLBACKS) == 0;
+    return RunPart(&g_storm_part);
 }
 
 int evrae_pyreflies_part1_end(void)
 {
-    func_01B017B8(D_01B01B70, D_01B00D84);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B00BC8);
-    _pppAllFreePObject(&D_01B00D00);
-    return 1;
+    effect_debug_log(g_msg_s1_storm_close, g_effect_frame);
+    return FreePart(&g_storm_part);
 }

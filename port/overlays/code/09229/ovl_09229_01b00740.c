@@ -13,11 +13,11 @@ void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
@@ -37,45 +37,45 @@ typedef struct {
     TargetTransform displaced;
 } SceneTarget;
 
-extern T6_PrOps D_01B00040[];
+extern T6_PrOps g_particle_prop_ops[];
 
-extern s32 D_01B01A30;
+extern s32 g_effect_id;
 
-extern Slot80 D_01B01A40;
+extern Slot80 g_center_part;
 
-extern Slot80 D_01B01AC0;
+extern Slot80 g_pos_x_part;
 
-extern Slot80 D_01B01B40;
+extern Slot80 g_neg_x_part;
 
-extern HeapMgr D_01B01BC0;
+extern HeapMgr g_particle_heap_mgr;
 
-extern u8 D_01B01BF0[];
+extern u8 g_particle_heap_mem[];
 
-extern s32 D_01D01C00;
+extern s32 g_effect_frame;
 
-extern s32 D_01D01C04;
+extern s32 g_caster_id;
 
-extern EePtr D_01D01C08;
+extern EePtr g_caster_chr;
 
-extern s32 D_01D01C0C;
+extern s32 g_target_count;
 
-extern SceneTarget D_01D01C10[];
+extern SceneTarget g_targets[];
 
-extern SceneVector D_01D01DC0;
+extern SceneVector g_caster_root_pos;
 
-extern Mat4 D_01D01DD0;
+extern Mat4 g_caster_rot_mtx;
 
-extern Mat4 D_01D01E10;
+extern Mat4 g_caster_part_mtx;
 
-extern Mat4 D_01D01E50;
+extern Mat4 g_pos_x_part_mtx;
 
-extern Mat4 D_01D01E90;
+extern Mat4 g_neg_x_part_mtx;
 
-extern s32 D_01D01ED0;
+extern s32 g_caster_yaw16;
 
-extern HeapCfg D_01D02EF0;
+extern HeapCfg g_particle_cfg_data;
 
-extern u8 D_01D0E790[];
+extern u8 g_effect_oef2_data[];
 
 void *Ch_GetRootGlobalMatrix(struct Chr *, void *);
 
@@ -109,14 +109,14 @@ s32 earthquake_init(s32 arg0)
     u8 *targets;
     s32 i;
 
-    D_01B01A30 = arg0;
-    D_01D01C04 = MsGetEff2Chr(arg0);
-    targets = MsGetTargetList(D_01B01A30, &D_01D01C0C);
-    D_01D01C08 = EE_PUT(MsGetChrHandle(D_01D01C04));
-    D_01D01ED0 = (s32)((Ch_GetDir(EE_GET(struct Chr *, D_01D01C08)) * 32768.0f) / 3.14159274f);
+    g_effect_id = arg0;
+    g_caster_id = MsGetEff2Chr(arg0);
+    targets = MsGetTargetList(g_effect_id, &g_target_count);
+    g_caster_chr = EE_PUT(MsGetChrHandle(g_caster_id));
+    g_caster_yaw16 = (s32)((Ch_GetDir(EE_GET(struct Chr *, g_caster_chr)) * 32768.0f) / 3.14159274f);
 
-    for (i = 0; i < D_01D01C0C; i++) {
-        SceneTarget *t = &D_01D01C10[i];
+    for (i = 0; i < g_target_count; i++) {
+        SceneTarget *t = &g_targets[i];
         s32 id = targets[i];
         t->id = id;
         t->chr = EE_PUT(MsGetChrHandle(id));
@@ -127,53 +127,53 @@ s32 earthquake_init(s32 arg0)
         t->displaced.row[3] = t->root.row[3];
     }
 
-    Ch_GetRootGlobalMatrix(EE_GET(struct Chr *, D_01D01C08), D_01D01DD0);
-    *(u_long128 *)D_01D01DC0 = *(u_long128 *)D_01D01DD0[3];
-    *(u_long128 *)D_01D01DD0[3] = 0;
-    D_01D01DC0[3] = 1.0f;
-    D_01D01DD0[3][3] = 1.0f;
-    sceVu0ScaleVector(D_01D01DD0[0], D_01D01DD0[0], 100.0f);
-    sceVu0ScaleVector(D_01D01DD0[1], D_01D01DD0[1], 100.0f);
-    sceVu0ScaleVector(D_01D01DD0[2], D_01D01DD0[2], 100.0f);
+    Ch_GetRootGlobalMatrix(EE_GET(struct Chr *, g_caster_chr), g_caster_rot_mtx);
+    *(u_long128 *)g_caster_root_pos = *(u_long128 *)g_caster_rot_mtx[3];
+    *(u_long128 *)g_caster_rot_mtx[3] = 0;
+    g_caster_root_pos[3] = 1.0f;
+    g_caster_rot_mtx[3][3] = 1.0f;
+    sceVu0ScaleVector(g_caster_rot_mtx[0], g_caster_rot_mtx[0], 100.0f);
+    sceVu0ScaleVector(g_caster_rot_mtx[1], g_caster_rot_mtx[1], 100.0f);
+    sceVu0ScaleVector(g_caster_rot_mtx[2], g_caster_rot_mtx[2], 100.0f);
 
     pppGetRotMatrixY(m00, 0);
-    sceVu0MulMatrix(D_01D01E10, D_01D01DD0, m00);
-    *(u_long128 *)D_01D01E10[3] = *(u_long128 *)D_01D01DC0;
-    D_01D01E10[3][1] -= 25.0f;
+    sceVu0MulMatrix(g_caster_part_mtx, g_caster_rot_mtx, m00);
+    *(u_long128 *)g_caster_part_mtx[3] = *(u_long128 *)g_caster_root_pos;
+    g_caster_part_mtx[3][1] -= 25.0f;
 
     pppGetRotMatrixY(m00, 0);
-    sceVu0MulMatrix(D_01D01E50, D_01D01DD0, m00);
+    sceVu0MulMatrix(g_pos_x_part_mtx, g_caster_rot_mtx, m00);
     v40[0] = 50.0f;
     v40[1] = 0.0f;
     v40[2] = -50.0f;
     v40[3] = 1.0f;
-    sceVu0ApplyMatrix(v50, D_01D01DD0, v40);
-    sceVu0AddVector(D_01D01E50[3], D_01D01DC0, v50);
-    D_01D01E50[3][3] = 1.0f;
+    sceVu0ApplyMatrix(v50, g_caster_rot_mtx, v40);
+    sceVu0AddVector(g_pos_x_part_mtx[3], g_caster_root_pos, v50);
+    g_pos_x_part_mtx[3][3] = 1.0f;
 
     pppGetRotMatrixY(m00, 0);
-    sceVu0MulMatrix(D_01D01E90, D_01D01DD0, m00);
+    sceVu0MulMatrix(g_neg_x_part_mtx, g_caster_rot_mtx, m00);
     v40[0] = -50.0f;
     v40[1] = 0.0f;
     v40[2] = -50.0f;
     v40[3] = 1.0f;
-    sceVu0ApplyMatrix(v50, D_01D01DD0, v40);
-    sceVu0AddVector(D_01D01E90[3], D_01D01DC0, v50);
-    D_01D01E90[3][3] = 1.0f;
+    sceVu0ApplyMatrix(v50, g_caster_rot_mtx, v40);
+    sceVu0AddVector(g_neg_x_part_mtx[3], g_caster_root_pos, v50);
+    g_neg_x_part_mtx[3][3] = 1.0f;
 
-    D_01D01C00 = 0;
-    opus_cue_oef2_tex_sound_shapes(D_01D0E790);
-    _pppInitData(&D_01D02EF0, D_01B00040);
-    pppInitEnv(&D_01B01BC0, &D_01D02EF0, D_01B01BF0, 0x100000);
-    SelectParticleHeap(&D_01B01BC0);
-    _pppStartPart(&D_01B01A40, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D02EF0.parts)))[0]))), 1);
-    SelectParticleHeap(&D_01B01BC0);
-    _pppStartPart(&D_01B01AC0, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D02EF0.parts)))[1]))), 1);
-    SelectParticleHeap(&D_01B01BC0);
-    _pppStartPart(&D_01B01B40, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D02EF0.parts)))[2]))), 1);
-    D_01B01B40.slotIndex = 1;
-    D_01B01AC0.slotIndex = 1;
-    D_01B01A40.slotIndex = 1;
+    g_effect_frame = 0;
+    opus_cue_oef2_tex_sound_shapes(g_effect_oef2_data);
+    _pppInitData(&g_particle_cfg_data, g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg_data, g_particle_heap_mem, 0x100000);
+    SelectParticleHeap(&g_particle_heap_mgr);
+    _pppStartPart(&g_center_part, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(g_particle_cfg_data.parts)))[0]))), 1);
+    SelectParticleHeap(&g_particle_heap_mgr);
+    _pppStartPart(&g_pos_x_part, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(g_particle_cfg_data.parts)))[1]))), 1);
+    SelectParticleHeap(&g_particle_heap_mgr);
+    _pppStartPart(&g_neg_x_part, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(g_particle_cfg_data.parts)))[2]))), 1);
+    g_neg_x_part.slotIndex = 1;
+    g_pos_x_part.slotIndex = 1;
+    g_center_part.slotIndex = 1;
     earthquake_debris_clear();
     return 0;
 }

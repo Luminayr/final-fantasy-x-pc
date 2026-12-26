@@ -26,6 +26,25 @@ struct ParticleShake {
     u8 pad2E[2];
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -66,10 +85,53 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
 
 typedef struct {
     u8 pad00[0x28];
@@ -88,76 +150,75 @@ typedef struct {
 
 typedef struct {
     ParticleParts parts;
-    u8 buf14B0[0x30];
-    float vec14E0[4], vec14F0[4];
-    float vec1500[4], vec1510[4], vec1520[4];
+    float matrix[4][4];
+    float angles[4];
+    float position[4];
+    float origin[4];
+    float eruption[4];
     BlurTrack blurs[2];
     ParticleShake shakes[2];
     u8 pad15C8[8];
-    u8 buf15D0[0xB0];
-    u8 buf1680[0x140];
-    u8 buf17C0[0x40];
-    float f1800;
+    P8Fade fade;
+    u8 pad1610[0x70];
+    Burst impact;
+    u8 pad17A8[0x18];
+    P8SoundSequence sound;
+    u8 pad17F4[0x0C];
+    float yaw;
     int w1804;
     float phase;
     int finished;
 } PartScene9612;
 
-static inline void copy_vec(void *dst, void *src)
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-extern EePtr D_01B0A568;
+void effect_target_get_pos(int, void *, int);
 
-extern s32 D_01B0A55C;
+float effect_target_get_yaw(int);
 
-extern void effect_target_get_pos(s32, float *, s32);
+void effect_target_make_scale_rot_mtx(int, void *, void *);
 
-extern float effect_target_get_yaw(s32);
+void effect_target_set_org_mtx(int, void *);
 
-extern void effect_target_set_org_mtx(s32, void *);
+void effect_target_set_visible(int, int);
 
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
+void effect_target_set_visible_appear(int, int);
 
-extern void effect_target_set_visible_appear(s32, s32);
+void vec3_add_rotated_offset(void *, void *, void *);
 
-extern void effect_target_set_visible(s32, s32);
+extern EePtr g_scene_work;
 
-extern void vec3_add_rotated_offset(void *, void *, void *);
+extern s32 g_caster_motion_seq_done;
 
 void dark_ifrit_summon_work_init(void)
 {
-    float v0[4];
-    float v1[4];
-    float v2[4];
-    PartScene9612 *s;
-    float *v1_p;
+    float casterPos[4];
+    float rotation[4];
+    float offset[4];
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
 
-    s = EE_GET(PartScene9612 *, D_01B0A568);
-    effect_target_get_pos(-1, v0, 0);
-    copy_vec(s->vec1510, v0);
-    v1[0] = 0.0f;
-    v1[1] = effect_target_get_yaw(-1);
-    {
-        float *p14f0 = s->vec14F0;
-        v1[2] = 0.0f;
-        v1_p = v1;
-        copy_vec(p14f0, v1_p);
-    }
-    copy_vec(s->vec1500, v0);
-    effect_target_set_org_mtx(-1, s->buf14B0);
-    effect_target_make_scale_rot_mtx(-1, s->buf14B0, v1_p);
-    copy_vec(s->vec14E0, s->vec1500);
+    effect_target_get_pos(-1, casterPos, 0);
+    copy_vec(scene->origin, casterPos);
+    rotation[0] = 0.0f;
+    rotation[1] = effect_target_get_yaw(-1);
+    rotation[2] = 0.0f;
+    copy_vec(scene->angles, rotation);
+    copy_vec(scene->position, casterPos);
+    effect_target_set_org_mtx(-1, scene->matrix);
+    effect_target_make_scale_rot_mtx(-1, scene->matrix, rotation);
+    copy_vec(scene->matrix[3], scene->position);
     effect_target_set_visible_appear(-1, 1);
     effect_target_set_visible(-1, 0);
 
-    s->f1800 = v1[1];
-    copy_vec(s->vec1520, v0);
-    v2[0] = 0.0f;
-    v2[1] = 0.0f;
-    v2[2] = -5.0f;
-    vec3_add_rotated_offset(v1_p, s->vec1520, v2);
-    s->finished = 0;
-    D_01B0A55C = 1;
+    scene->yaw = rotation[1];
+    copy_vec(scene->eruption, casterPos);
+    offset[0] = 0.0f;
+    offset[1] = 0.0f;
+    offset[2] = -5.0f;
+    vec3_add_rotated_offset(rotation, scene->eruption, offset);
+    scene->finished = 0;
+    g_caster_motion_seq_done = 1;
 }

@@ -3,16 +3,16 @@
 #include "ffx/op_runtime.h"
 #include "ffx/types.h"
 
-extern EePtr D_01B09BB0[64];
+extern EePtr g_particle_cfgs[64];
 
-extern EePtr D_01B09CB8[64];
+extern EePtr g_saved_particle_cfgs[64];
 
 void opus_ovl_part_reset_all(int);
 
 void opus_ovl_part_push_cfgs(void)
 {
-    EePtr *dst = &D_01B09CB8[0];
-    EePtr *src = &D_01B09BB0[0];
+    EePtr *dst = &g_saved_particle_cfgs[0];
+    EePtr *src = &g_particle_cfgs[0];
     int i;
 
     for (i = 0x3F; i >= 0; i--) {
@@ -25,8 +25,8 @@ void opus_ovl_part_push_cfgs(void)
 
 void opus_ovl_part_pop_cfgs(void)
 {
-    EePtr *dst = &D_01B09BB0[0];
-    EePtr *src = &D_01B09CB8[0];
+    EePtr *dst = &g_particle_cfgs[0];
+    EePtr *src = &g_saved_particle_cfgs[0];
     int i;
 
     for (i = 0x3F; i >= 0; i--) {

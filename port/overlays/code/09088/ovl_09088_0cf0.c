@@ -2,6 +2,29 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 struct Chr;
 
 int effect_target_get_chr_id(int);
@@ -14,9 +37,9 @@ struct Chr;
 
 extern void Ch_OptposGet(struct Chr *, int, void *);
 
-extern float Ch_GetFixHeight(void *);
+extern float Ch_GetFixHeight(struct Chr *);
 
-extern int D_01B0062C;
+extern int g_targets_mode;
 
 extern int MsSetChrPos(int, float *);
 
@@ -61,7 +84,7 @@ void effect_target_get_pos(int a0, float *out, int mode)
 void effect_target_set_pos(int a0, float *v)
 {
     EE_ARGUMENT(v);
-    if (D_01B0062C == 0) {
+    if (g_targets_mode == 0) {
         MsSetChrPos(effect_target_get_chr_id(a0), v);
     } else {
         struct Chr *chr = effect_target_get_handle(a0);

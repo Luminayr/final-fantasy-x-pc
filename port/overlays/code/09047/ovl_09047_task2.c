@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -72,7 +72,7 @@ typedef struct EgoTaskInit {
     EePtr context;
 } EgoTaskInit;
 
-extern EgoClass D_01B02790;
+extern EgoClass g_ego_task_class;
 
 void EgoTaskItm_run(EgoTaskMsg *a)
 {
@@ -95,7 +95,7 @@ void EgoTask_init(EgoTaskInit *a)
     EE_ARGUMENT(a);
     EgoListItm *t;
 
-    EE_GET(EgoTask *, a->obj)->link.klass = EE_PUT(&D_01B02790);
+    EE_GET(EgoTask *, a->obj)->link.klass = EE_PUT(&g_ego_task_class);
     t = &EE_GET(EgoTask *, a->obj)->link;
     t->next = EE_PUT(EE_GET(struct EgoListItm *, (t->prev = EE_PUT(t))));
     EE_GET(EgoTask *, a->obj)->func = a->func;

@@ -3,6 +3,7 @@
 #include "ffx/script_slot.h"
 #include "ffx/shape_animation.h"
 #include "vu0.h"
+#include "ffx/int64.h"
 
 typedef struct P8Node {
     EePtr prev;
@@ -75,6 +76,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -108,52 +110,56 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
+typedef struct TrailFlight {
     P8PObj moving, impact;
-    float start[4], end[4];
+    float start[4];
+    float end[4];
     float angles[4];
-    u8 pad290[0x30];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
     int remaining, duration;
-    int target, unk51C;
+    int target, index;
 } TrailFlight;
 
-extern P8PppMgr D_01B0DEB0;
+struct ShapeAnimation;
 
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern int effect_target_get_chr_id(int);
+void particle_apply_damage(P8PObj *);
 
-extern void effect_se_3d_play(void *, int, void *, int);
+int effect_target_get_chr_id(int);
 
-extern void effect_vibrate_stream_play(void *, int, int);
+void effect_se_3d_play(void *, int, void *, int);
 
-extern s32 D_01B00CB0[];
+void effect_vibrate_stream_play(void *, int, int);
 
-extern float D_01B00CC0[];
+extern P8PppMgr g_particle_mgr;
 
-extern s32 D_01B00CD0[];
+extern s32 g_status_hit_particle_ids[];
 
-extern void particle_apply_damage(P8PObj *);
+extern float g_status_hit_scales[];
 
-extern u8 D_01B17DF0;
+extern s32 g_status_hit_se_ids[];
 
-extern u8 D_01C03DD0;
+extern struct Oef2Hdr g_effect_oef2_data;
 
-void reels_status_hit_start_with_se(TrailFlight *item, float *rot, s32 idx)
+extern struct Oef2Hdr g_tex_se_oef2_data;
+
+void reels_status_hit_start_with_se(TrailFlight *item, float *rot, s32 index)
 {
     EE_ARGUMENT(item); EE_ARGUMENT(rot);
     P8PObj *sub = &item->impact;
-    void *dst;
 
-    particle_mgr_start(&D_01B0DEB0, sub, D_01B00CB0[idx], 0, 0, &particle_apply_damage, D_01B00CC0[idx]);
-    dst = &sub->trans;
-    vu0m_copy(dst, item->end);
+    particle_mgr_start(&g_particle_mgr, sub, g_status_hit_particle_ids[index], g_status_hit_scales[index], 0, 0,
+                       &particle_apply_damage);
+    vu0m_copy(&sub->trans, item->end);
     *sub->rot.f = rot[0];
     *(sub->rot.f + 1) = rot[1];
     sub->param.chr = effect_target_get_chr_id(item->target);
-    if (item->unk51C == 0) {
-        effect_se_3d_play(&D_01C03DD0, D_01B00CD0[idx], dst, 0x100);
+    if (item->index == 0) {
+        effect_se_3d_play(&g_tex_se_oef2_data, g_status_hit_se_ids[index], &sub->trans, 0x100);
     }
-    effect_vibrate_stream_play(&D_01B17DF0, 1, 1);
+    effect_vibrate_stream_play(&g_effect_oef2_data, 1, 1);
 }

@@ -1,3 +1,4 @@
+/* Body of the update of the ring of timed effects; r is the ring. */
     int i;
     int res;
     TtEnt *e;

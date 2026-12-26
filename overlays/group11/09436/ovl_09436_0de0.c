@@ -1,45 +1,45 @@
+/* The whole path is planned before the scene starts: its camera script reads the numbers of frames from the camera buffers. */
 #include "common.h"
 
 #include "ovl_resident.h"
-#include "externs.h"
-extern s32 D_01B00748[];
+#include "scene.h"
+extern s32 g_low_backflip_scenes[];
 
-extern void effect_target_get_pos(s32, void *, s32);
 extern void energy_rain_find_closest_target(void);
 extern void energy_rain_plan_approach(void);
 extern void energy_rain_plan_vault(void);
 extern void energy_rain_plan_backflip(void);
 
 void energy_rain_precompute_cam_buf(void) {
-    u8 *base = D_01BD9FC0;
-    u8 *s;
-    s32 id;
-    s32 *p;
-    s32 res;
-    s32 idx;
+    u8 *base = g_work_mem;
+    EnergyRainWork *work;
+    s32 battle_scene;
+    s32 *listed;
+    s32 found;
+    s32 index;
 
-    s = base + 0x1C0000;
-    D_01B09358 = s;
-    effect_target_get_pos(-1, s + 0xF70, 0);
-    id = MsGetBattleScene();
-    res = -1;
-    p = D_01B00748;
-    idx = 0;
-    while (*p != -1) {
-        if (*p == id) {
-            res = idx;
+    work = (EnergyRainWork *)(base + 0x1C0000);
+    g_scene_work = work;
+    effect_target_get_pos(-1, &work->origin, 0);
+    battle_scene = MsGetBattleScene();
+    found = -1;
+    listed = g_low_backflip_scenes;
+    index = 0;
+    while (*listed != -1) {
+        if (*listed == battle_scene) {
+            found = index;
             break;
         }
-        p++;
-        idx++;
+        listed++;
+        index++;
     }
-    *(s32 *)(s + 0x54C4) = res;
+    work->lowBackflipScene = found;
     energy_rain_find_closest_target();
     energy_rain_plan_approach();
     energy_rain_plan_vault();
     energy_rain_plan_backflip();
-    MsEffectSetCameraBuf(0, effect_target_get_chr_id(*(s32 *)(s + 0x54A4)));
-    MsEffectSetCameraBuf(1, *(s32 *)(s + 0x54A8));
-    MsEffectSetCameraBuf(2, *(s32 *)(s + 0x54B0));
-    MsEffectSetCameraBuf(3, *(s32 *)(s + 0x54B4));
+    MsEffectSetCameraBuf(0, effect_target_get_chr_id(work->target));
+    MsEffectSetCameraBuf(1, work->approachFrames);
+    MsEffectSetCameraBuf(2, work->vaultFrames);
+    MsEffectSetCameraBuf(3, work->backflipFrames);
 }

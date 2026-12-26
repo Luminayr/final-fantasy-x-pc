@@ -1,5 +1,10 @@
 /* tu_035 0x11ee40-0x11f8d0: low; ~Sg (config/tu_map.tsv) */
+/* Files on the host PC and screen captures, both for development. The read functions load a whole file into new
+ * memory or a part of it into a buffer; the character debug code, the map loader of sg_1229D0.c and the symbol loader
+ * in chr_119F30.c use them. The capture reads the frame buffer back from the GS and writes it as a BMP of 512x416; a
+ * second version, without a caller, writes the Z buffer. */
 #include "common.h"
+#include "ffx/gs_psm.h"
 #include "ffx/gs_image.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -35,7 +40,7 @@ void *Sg_PcReadL(char *filename, void *buf, int offset, int len)
     char path[0x80];
     int fd = 0;
 
-    if (ffx_debugmode == 0 || (func_002F0008(path, g_SgHostPathFmt, filename), (fd = sceOpen(path, 1)) < 0)) {
+    if (ffx_debugmode == 0 || (sprintf(path, g_SgHostPathFmt, filename), (fd = sceOpen(path, 1)) < 0)) {
         if (g_SgPcReadErrIgnore != 0) {
             g_SgPcReadErrIgnore = 1;
             return 0;
@@ -55,7 +60,7 @@ void *_Sg_PcRead(const char *filename, s32 mode)
     int fd;
     void *buf;
 
-    func_002F0008(path, g_SgHostPathFmt, filename);
+    sprintf(path, g_SgHostPathFmt, filename);
     fd = sceOpen(path, 1);
     if (fd < 0) {
         if (g_SgPcReadErrIgnore != 0) {
@@ -113,7 +118,7 @@ void Sg_PcWrite(int *data, int bytes, int index)
     char path[0x100];
     int fd;
     if (ffx_debugmode != 0) {
-        func_002F0008(path, g_SgPathConcatFmt, g_SgHostPrefix, index);
+        sprintf(path, g_SgPathConcatFmt, g_SgHostPrefix, index);
         fd = sceOpen(path, 0x602);
         if (fd < 0) {
             yiAssert(0, g_SgPcWriteAssertName, g_SgPcWriteOpenErrorFmt, index);
@@ -179,24 +184,24 @@ void Sg_CaptureToFile(char *name)
     int y;
     int x;
 
-    if (D_00307F2C & 1) {
+    if (g_SgFrameCount & 1) {
         tbp1 = 0;
         tbp2 = 0xD00;
     } else {
         tbp2 = 0;
         tbp1 = 0xD00;
     }
-    func_002F0008(path, g_SgPathConcatFmt, g_SgHostPrefix, name);
+    sprintf(path, g_SgPathConcatFmt, g_SgHostPrefix, name);
     fd = sceOpen(path, 0x602);
     buf1 = (u8 *)user_mallocD(0xD0000, 6, g_SgEmptyStr, 0x103);
     buf2 = (u8 *)user_mallocD(0xD0000, 6, g_SgEmptyStr, 0x104);
     out = (u8 *)user_mallocD(0x138000, 6, g_SgEmptyStr, 0x105);
-    sceGsSetDefStoreImage(&g_SgCaptureStoreImages[0], tbp1, 8, 0, 0, 0, 0x200, 0x1A0);
-    sceGsSetDefStoreImage(&g_SgCaptureStoreImages[1], tbp2, 8, 0, 0, 0, 0x200, 0x1A0);
+    sceGsSetDefStoreImage(&g_SgCaptureStoreImages[0], tbp1, 8, SCE_GS_PSMCT32, 0, 0, 0x200, 0x1A0);
+    sceGsSetDefStoreImage(&g_SgCaptureStoreImages[1], tbp2, 8, SCE_GS_PSMCT32, 0, 0, 0x200, 0x1A0);
     FlushCache(0);
     sceGsExecStoreImage(&g_SgCaptureStoreImages[0], buf1);
     sceGsExecStoreImage(&g_SgCaptureStoreImages[1], buf2);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     {
         s8 *hdr = (s8 *)g_SgCaptureBmpHeader;
 
@@ -269,7 +274,7 @@ void Sg_CaptureToFile(char *name)
     }
     sceWrite(fd, out, bytes);
     sceClose(fd);
-    func_002F0008(path, g_SgChmodCmdFmt, name);
+    sprintf(path, g_SgChmodCmdFmt, name);
     func_202CF08(path, out);
     user_free(buf2, 6);
     user_free(buf1, 6);
@@ -286,9 +291,10 @@ void Sg_CaptureToFileZ(char *name)
     u8 *dst;
     u8 *src;
     int y;
+    int z;
     int x;
 
-    func_002F0008(path, g_SgPathConcatFmt, g_SgHostPrefix, name);
+    sprintf(path, g_SgPathConcatFmt, g_SgHostPrefix, name);
     fd = sceOpen(path, 0x602);
     buf1 = (u8 *)user_malloc(0xD0000, 6, g_SgEmptyStr, 0x19D);
     buf2 = (u8 *)user_malloc(0xD0000, 6, g_SgEmptyStr, 0x19E);
@@ -296,20 +302,19 @@ void Sg_CaptureToFileZ(char *name)
     sceGsSetDefStoreImage(&g_SgCaptureStoreImageZ, 0x1A00, 8, 0x30, 0, 0, 0x200, 0x1A0);
     FlushCache(0);
     sceGsExecStoreImage(&g_SgCaptureStoreImageZ, buf1);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     sceGsSetDefStoreImage(&g_SgCaptureStoreImageZ, 0x1A00, 8, 0x30, 0, 0, 0x200, 0x1A0);
     FlushCache(0);
     sceGsExecStoreImage(&g_SgCaptureStoreImageZ, buf2);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     sceWrite(fd, g_SgCaptureBmpHeader, 0x36);
     for (y = 0x1A0; y >= 0; y--) {
         dst = line;
         {
             u8 *s1 = buf1 + (y << 11) + 1;
             for (x = 0; x < 0x200; x++) {
-                /* DEBT(FAKE): pin aligns z temporary to $a0. */
-                int t = s1[-1];
-                int z = (t | (s1[0] << 8) | (s1[1] << 16)) >> 10;
+                z = s1[-1] | (s1[0] << 8) | (s1[1] << 16);
+                z >>= 10;
                 s1 += 4;
                 dst[0] = z;
                 dst[1] = z;
@@ -320,9 +325,8 @@ void Sg_CaptureToFileZ(char *name)
         {
             u8 *s2 = buf2 + (y << 11) + 1;
             for (x = 0; x < 0x200; x++) {
-                /* DEBT(FAKE): pin aligns z temporary to $a0. */
-                int t = s2[-1];
-                int z = (t | (s2[0] << 8) | (s2[1] << 16)) >> 10;
+                z = s2[-1] | (s2[0] << 8) | (s2[1] << 16);
+                z >>= 10;
                 s2 += 4;
                 dst[0] = z;
                 dst[1] = z;
@@ -333,7 +337,7 @@ void Sg_CaptureToFileZ(char *name)
         sceWrite(fd, line, 0xC00);
     }
     sceClose(fd);
-    func_002F0008(path, g_SgChmodCmdFmt, name);
+    sprintf(path, g_SgChmodCmdFmt, name);
     func_202CF08(path, line);
     user_free(line, 6);
     user_free(buf2, 6);

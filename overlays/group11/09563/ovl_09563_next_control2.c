@@ -1,24 +1,25 @@
 #include "scene_camera.h"
+#include "camera_track_modes.h"
 
-void effect_camera_reset_tracks(SceneCamera *p)
+void effect_camera_reset_tracks(SceneCamera *camera)
 {
-    p->eyeTrack.mode = 0;
-    p->refTrack.mode = 0;
-    p->rollTrack.mode = 0;
-    p->depthTrack.mode = 0;
+    camera->eyeTrack.mode = CAMERA_TRACK_STILL;
+    camera->refTrack.mode = CAMERA_TRACK_STILL;
+    camera->rollTrack.mode = CAMERA_ROLL_STILL;
+    camera->depthTrack.mode = CAMERA_DEPTH_STILL;
 }
 
-void effect_camera_shake_start(SceneCamera *p, int a, int b, float x, float y)
+void effect_camera_shake_start(SceneCamera *camera, int eyeSamples, int refSamples, float eyeAmplitude, float refAmplitude)
 {
-    CameraShake *r = &p->shake;
-    r->eyeAmplitude = x;
-    r->refAmplitude = y;
-    r->eyeSamples = a;
-    r->refSamples = b;
-    p->mode = 1;
+    CameraShake *shake = &camera->shake;
+    shake->eyeAmplitude = eyeAmplitude;
+    shake->refAmplitude = refAmplitude;
+    shake->eyeSamples = eyeSamples;
+    shake->refSamples = refSamples;
+    camera->mode = 1;
 }
 
-void effect_camera_shake_stop(SceneCamera *p)
+void effect_camera_shake_stop(SceneCamera *camera)
 {
-    p->mode = 0;
+    camera->mode = 0;
 }

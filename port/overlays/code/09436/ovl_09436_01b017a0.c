@@ -2,6 +2,26 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "vu0.h"
+#include "ffx/shape_animation.h"
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
 
 typedef union P8Vec {
     u_long128 q;
@@ -10,6 +30,22 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct P8Mtx {
+    P8Vec r[4];
+} P8Mtx;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -43,6 +79,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -55,11 +92,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -80,22 +113,9 @@ enum {
 };
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -112,76 +132,199 @@ struct EffectScript {
     u8 call_sp;
 };
 
-typedef struct {
-    char pad00[0xC4];
-    float fC4;
-    char padC8[0x8];
-    float vD0[4];
-    char padE0[4];
-    float fE4;
-    float fE8;
-} Sub17A0;
+typedef struct EffectVec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EffectVec;
+
+typedef union {
+    u32 packed;
+    u8 rgba[4];
+} ShapeColor;
 
 typedef struct {
-    char pad00[0x720];
-    Sub17A0 sub;
-    char pad80C[0x754];
-    float vF60[4];
-    char padF70[0x20];
-    float vF90[4];
-    char padFA0[0x30];
-    float vFD0[4];
-    char padFE0[0x44C0];
-    float f54A0;
-    s32 i54A4;
-    char pad54A8[8];
-    s32 i54B0;
-} Work17A0;
+    EePtr data;
+    s32 playing;
+    s16 frame;
+    s16 timer;
+} ShapePlayer;
 
-extern EePtr D_01B09358;
+typedef struct {
+    ShapePlayer animation;
+    EffectVec position[32];
+    ShapeColor startColor, endColor;
+    float startScale, endScale;
+    float spacing;
+    int head;
+    int steps;
+} AnimatedTrail;
 
-extern P8Motion D_01B09338;
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
 
-extern const P8MotCmd D_01B008A0[];
+typedef struct {
+    P8Mtx start;
+    P8Mtx matrix;
+    P8Vec angle;
+    P8Vec spin;
+    P8Vec ground;
+    P8Vec velocity;
+    P8Vec acceleration;
+    int frames;
+    int duration;
+    int turns;
+    int jumps;
+} EnergyRainTarget;
 
-extern u8 D_01B09290[];
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
 
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
 
-extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
-extern void effect_target_set_damage_motion(s32, s32);
+typedef struct {
+    u8 pad00[0xC0];
+    float rotation[4], translation[4], offset[4];
+    u8 padF0[0x40];
+} ParticlePoseView;
 
-void energy_rain_vault_step(EffectScript *a0)
+typedef struct ParticleShake ParticleShake;
+
+struct ParticleShake {
+    EePtr onFinish;
+    float curve[2][3];
+    float phase, increment;
+    s32 delay, remaining;
+    u16 flags;
+    u8 pad2E[2];
+};
+
+struct ShapeAnimation;
+
+struct EffectScript;
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+void effect_target_set_damage_motion(int, int);
+
+void effect_motion_seq_init(int, void *, const void *);
+
+typedef struct {
+    float points[4][4];
+    P8PObj hit;
+    AnimatedTrail trail;
+    int remaining;
+    int duration;
+    u8 pad3A8[8];
+} EnergyRainBeam;
+
+typedef struct {
+    P8PObj particles[11];
+    P8Mtx casterMatrix;
+    u8 padD50[0x200];
+    P8Vec casterRotation;
+    P8Vec casterPosition;
+    P8Vec origin;
+    P8Vec approachEnd;
+    P8Vec vaultEnd;
+    P8Vec backflipEnd;
+    P8Vec returnRotation;
+    P8Vec targetCenter;
+    P8Vec vaultStep;
+    u8 padFE0[0x10];
+    ColorTrack chargeFlash;
+    ColorTrack explosionFlash;
+    ParticleShake shake;
+    P8Fade fades[3];
+    EnergyRainBeam beams[16];
+    EnergyRainTarget targets[8];
+    P8SoundSequence chargeSound;
+    u8 pad5454[0xC];
+    P8SoundSequence explosionSound;
+    u8 pad5494[0xC];
+    float yaw;
+    int target;
+    int approachFrames;
+    int approachDuration;
+    int vaultFrames;
+    int backflipFrames;
+    int backflipDuration;
+    int afterimage;
+    int damageLimit;
+    int lowBackflipScene;
+    int finished;
+} EnergyRainWork;
+
+extern EePtr g_scene_work;
+
+extern P8PppMgr g_particle_mgr;
+
+enum EnergyRainParticle {
+    ENERGY_RAIN_PARTICLE_BEAM_HIT = 1,
+    ENERGY_RAIN_PARTICLE_EXPLOSION = 3,
+    ENERGY_RAIN_PARTICLE_CHARGE_ORB = 4,
+    ENERGY_RAIN_PARTICLE_VAULT_HIT = 6,
+    ENERGY_RAIN_PARTICLE_DASH = 7,
+    ENERGY_RAIN_PARTICLE_EXPLOSION_MISS = 10
+};
+
+extern P8Motion g_caster_motion_seq;
+
+extern const P8MotCmd g_leap_off_motion_cmds[];
+
+void energy_rain_vault_step(EffectScript *script)
 {
-    EE_ARGUMENT(a0);
-    Work17A0 *s1 = EE_GET(Work17A0 *, D_01B09358);
-    float *s2;
+    EE_ARGUMENT(script);
+    EnergyRainWork *work = EE_GET(EnergyRainWork *, g_scene_work);
+    float *position;
 
-    if (s1->i54B0 > 0) {
-        s1->i54B0--;
+    if (work->vaultFrames > 0) {
+        work->vaultFrames--;
     }
-    s2 = s1->vF60;
-    {
-        float *pfd0 = s1->vFD0;
+    position = work->casterPosition.f;
+    vu0m_add(position, position, work->vaultStep.f, 3);
 
-        vu0m_add(s2, s2, pfd0, 3);
+    if (work->vaultFrames == 8) {
+        effect_motion_seq_init(-1, &g_caster_motion_seq, g_leap_off_motion_cmds);
     }
-
-    if (s1->i54B0 == 8) {
-        effect_motion_seq_init(-1, &D_01B09338, D_01B008A0);
+    if (work->vaultFrames == 1) {
+        ParticlePoseView *hit = (ParticlePoseView *)&work->particles[6];
+        particle_mgr_start(&g_particle_mgr, (P8PObj *)hit, ENERGY_RAIN_PARTICLE_VAULT_HIT, 0.25f, 0, 0, 0);
+        vu0m_copy(hit->translation, work->vaultEnd.f);
+        hit->rotation[1] = work->yaw;
+        hit->offset[1] = -4.0f;
+        hit->offset[2] = -6.0f;
+        effect_target_set_damage_motion(work->target, 13);
     }
-    if (s1->i54B0 == 1) {
-        Sub17A0 *s0 = &s1->sub;
-        particle_mgr_start(D_01B09290, s0, 6, 0, 0, 0, 0.25f);
-        vu0m_copy(s0->vD0, s1->vF90);
-        s0->fC4 = s1->f54A0;
-        s0->fE4 = -4.0f;
-        s0->fE8 = -6.0f;
-        effect_target_set_damage_motion(s1->i54A4, 13);
-    }
-    if (s1->i54B0 <= 0) {
-        vu0m_copy(s2, s1->vF90);
-        a0->state = EFFECT_SCRIPT_RUNNING;
+    if (work->vaultFrames <= 0) {
+        vu0m_copy(position, work->vaultEnd.f);
+        script->state = EFFECT_SCRIPT_RUNNING;
     }
 }

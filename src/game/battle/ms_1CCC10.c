@@ -1,4 +1,8 @@
 /* tu_196 0x1ccc10-0x1ce8e0: low; ~Ms (config/tu_map.tsv) */
+/* Loads and runs the magic effect overlays in battle. A command loads the effect file to the fixed overlay address;
+ * MsEffectStart, called every frame by MsBattleProcess, then starts the motion, the camera and the overlay, and
+ * handles Reflect. The effect reports its end, and MsEffectFree releases it. MsEffectProcess calls its two frame
+ * callbacks from the main loop. A second state machine runs effects for event scripts and the game over scene. */
 #include "common.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
@@ -29,17 +33,17 @@ void MsEffectEnvFree(void) {
 }
 
 void MsEffectWeaponInit(struct Oef2Hdr *a, int b) {
-    MsGetChr(b)->f35 = 1;
+    MsGetChr(b)->weaponEffectOn = 1;
     op_et_weapon_init(a, b);
 }
 
 void MsEffectWeaponFree(int id) {
     BtlChr *c = MsGetChr(id);
     if (c->effectResource != 0) {
-        if (c->f35 != 0) {
+        if (c->weaponEffectOn != 0) {
             op_et_weapon_free(c->effectResource);
             c->effectResource = 0;
-            c->f35 = 0;
+            c->weaponEffectOn = 0;
         }
     }
 }
@@ -66,6 +70,11 @@ s32 MsEffectFileNumber(s32 a, s32 b) {
     return result;
 }
 
+static inline BattleEffectOverlay *effectOverlayOf(BtlChr *chr)
+{
+    return (BattleEffectOverlay *)chr->effectOverlay;
+}
+
 void op_ovl_effect_init(void);
 extern char g_MsEffectReadErrMsg[];
 extern char g_MsEffectNotReadyErrMsg[];
@@ -83,33 +92,33 @@ int MsEffectRead(int chr_id, int eff_id)
     chr_id = (u8)chr_id;
     err = 0;
     chr = MsGetChr(chr_id);
-    if (D_00662618 == 0 && chr->effectState == 0) {
-        D_003172F0.f201C = eff_id;
-        D_003172F0.f2018 = eff_id;
+    if (g_MsEventEffectState == 0 && chr->effectState == 0) {
+        btl.readEffectId = eff_id;
+        btl.lastMagic2 = eff_id;
         if (MsStoneEffectCheck() != 0) {
             chr->effectState = 0xE;
         } else {
-            if (D_003172F0.forceEffectZero != 0) {
+            if (btl.forceEffectZero != 0) {
                 eff_id = 0;
             }
             MsAtelCamInit();
-            chr->fABE = 0;
-            chr->fACD = 0;
+            chr->magicCameraState = 0;
+            chr->reflectDone = 0;
             g_MsDebugEffectScript = 0;
-            if (D_003172F0.debugEffectScript != 0 && g_FFXPcFlag == 1 && FFXIsDebug() != 0) {
+            if (btl.debugEffectScript != 0 && g_FFXPcFlag == 1 && FFXIsDebug() != 0) {
                 g_MsDebugEffectScript = func_204E8D0(eff_id);
             }
             GetCD()->f10(0x11);
             chr->effectState = 1;
             idx = MsEffectFileNumber(eff_id, -1);
             sz = GetCD()->f14(idx);
-            if (D_003172F0.f30 != 0 || sz <= 0) {
+            if (btl.noEffectLoad != 0 || sz <= 0) {
                 chr->readPending = 0;
                 chr->effectOverlay = 0;
             } else {
-                D_003172F0.f2108 = 1;
-                *(BattleEffectOverlay *volatile *)&chr->effectOverlay = ffxEffectOverlay(idx);
-                *(volatile s8 *)&chr->readPending = 1;
+                btl.effectOverlayBusy = 1;
+                chr->readPending = 1;
+                chr->effectOverlay = (sptr)ffxEffectOverlay(idx);
                 req.key = chr_id;
                 op_ovl_effect_init();
                 GetCD()->readFile(idx, (void *)EE_ADDR(0x01B00000), MsEffectReadDone, &req);
@@ -134,7 +143,7 @@ int MsSystemMessageCheck(void);
 int MsEffectLimitCheck(int id, BtlChr *c);
 int MsMagicEffectEnd(int id);
 void Sg_FilterSub(int a, int b, int c, int d);
-void Sg_FilterReset(void);
+int Sg_FilterReset(void);
 void MsWeaponRead(int id, int a, int b);
 void MsSetChrMoveFlagAll(int flag);
 int MsEffectMotionDone(int unused, BtlChr *c);
@@ -155,7 +164,7 @@ void MsEffectStart(void)
             break;
         case 1: {
             int ok = -1;
-            switch (c->fAAA) {
+            switch (c->actionKind) {
             case 1:
                 if (MsCheckChrMotionAll(1) != 0) {
                     ok = 0;
@@ -165,7 +174,7 @@ void MsEffectStart(void)
                 break;
             case 2:
             case 3:
-                D_003172F0.f2144 = 1;
+                btl.waitPartyDying = 1;
                 break;
             case 8:
                 if (MsCheckChrMotionAll(1) != 0) {
@@ -179,14 +188,14 @@ void MsEffectStart(void)
                 u8 k;
                 MsActionRequest(i, 0xFF, 7, 0, 2, 0);
                 MsSetVoiceCheck(i, 9, 1, 0, 0);
-                MsMenuOpenTitleWindow(D_003172F0.effectTitle, 0x3C);
+                MsMenuOpenTitleWindow(btl.effectTitle, 0x3C);
                 c->effectState = 2;
                 k = c->presentation.motion[0];
-                c->fB2 = 0xFF;
+                c->nextMotion = 0xFF;
                 if (c->fD3 != 0) {
                     MsSetChrWeak(i, 0);
-                    if ((1 << i) != c->fA80) {
-                        c->f110 = 1;
+                    if ((1 << i) != c->targets) {
+                        c->weakMotionOff = 1;
                     }
                 }
                 if (c->specialWeaponMotionPending != 0) {
@@ -194,7 +203,7 @@ void MsEffectStart(void)
                     c->specialWeaponMotionPending = 0;
                     w = MsGetWeaponSpecial(i, 0);
                     if (w != 0) {
-                        MsSetMotion(w->f0C, 8, 1, 0, 1, 0, 0);
+                        MsSetMotion(w->id, 8, 1, 0, 1, 0, 0);
                     }
                 }
                 if (k == 0xFF) {
@@ -210,10 +219,10 @@ void MsEffectStart(void)
         }
         case 3:
             if (c->readPending == 0) {
-                if (MsCheckStartEffect(i, c->fA80) == 0 && D_003172F0.f2106 == 0
+                if (MsCheckStartEffect(i, c->targets) == 0 && btl.effectWait == 0
                     && SndIsReadStatus() == 0 && SndGetStreamState() == 0 && MsSystemMessageCheck() == 0
-                    && D_003172F0.f4C == 0) {
-                    if (D_003172F0.f14 != 0 && D_003172F0.f15 == 1) {
+                    && btl.holdEffectStart == 0) {
+                    if (btl.cameraState != 0 && btl.systemRequestIsVoice == 1) {
                         break;
                     }
                     c->effectState = MsEffectLimitCheck(i, c);
@@ -231,10 +240,10 @@ void MsEffectStart(void)
                 int eff_id;
                 BattleEffectOverlay *fx;
                 c->effectState = 4;
-                D_003172F0.f2111 = i;
-                D_003172F0.f2D = D_003172F0.f2C;
-                D_003172F0.f2C = 0;
-                fx = c->effectOverlay;
+                btl.effectActor = i;
+                btl.savedCameraSleepOn = btl.debugCameraSleepOn;
+                btl.debugCameraSleepOn = 0;
+                fx = effectOverlayOf(c);
                 eff_id = MsGetEffID(c->magicEffectSerial, 2, i);
                 c->magicEffectSerial++;
                 MsSetChrMoveFlagAll(c->fD3);
@@ -246,21 +255,21 @@ void MsEffectStart(void)
             }
             break;
         case 12:
-            if (EE_PROTO(int (*)(int), MsEffectLimitSync)(i) < 0) {
-                if (D_003172F0.effectFadeStep < 6) {
-                    D_003172F0.effectFadeStep++;
+            if (MsEffectLimitSync(i) < 0) {
+                if (btl.effectFadeStep < 6) {
+                    btl.effectFadeStep++;
                 }
-                Sg_FilterSub(0, 0, 0, 0x80 - (D_003172F0.effectFadeStep << 3));
+                Sg_FilterSub(0, 0, 0, 0x80 - (btl.effectFadeStep << 3));
             } else {
                 c->effectState = 13;
             }
             break;
         case 13:
-            if (D_003172F0.effectFadeStep > 0) {
-                D_003172F0.effectFadeStep--;
-                Sg_FilterSub(0, 0, 0, 0x80 - (D_003172F0.effectFadeStep << 3));
+            if (btl.effectFadeStep > 0) {
+                btl.effectFadeStep--;
+                Sg_FilterSub(0, 0, 0, 0x80 - (btl.effectFadeStep << 3));
             } else {
-                EE_PROTO(int (*)(void), Sg_FilterReset)();
+                Sg_FilterReset();
                 c->effectState = 11;
             }
             break;
@@ -269,7 +278,7 @@ void MsEffectStart(void)
             break;
         case 14:
             c->effectState = 0;
-            MsEffectRead(i, D_003172F0.f201C);
+            MsEffectRead(i, btl.readEffectId);
             break;
         case 15:
             if (MsEffectMotionDone(i, c) != 0) {
@@ -290,10 +299,10 @@ void MsEffectStart(void)
             }
             break;
         case 9:
-            if (c->fC25 != 0) {
-                c->fC25--;
-            } else if (c->fF2 == 0) {
-                MsWeaponRead(i, c->fC24, (u16)c->fC26);
+            if (c->weaponFadeFrames != 0) {
+                c->weaponFadeFrames--;
+            } else if (c->motionPlaying == 0) {
+                MsWeaponRead(i, c->weaponReadSlot, (u16)c->weaponReadItem);
             }
             break;
         case 10:
@@ -308,8 +317,8 @@ void MsEffectStart(void)
 
 int MsEffectMotionDone(int unused, BtlChr *c) {
     int r = 1;
-    int id = c->fB0;
-    if (c->adjustPos != 0 || c->fF6 != 0) {
+    int id = c->currentMotion;
+    if (c->adjustPos != 0 || c->dying != 0) {
         r = 0;
     } else if (id == ms_motion_trans(c, 12) || id == ms_motion_trans(c, 13) || id == ms_motion_trans(c, 2)
         || id == ms_motion_trans(c, 3) || id == ms_motion_trans(c, 4) || id == ms_motion_trans(c, 5)) {
@@ -324,7 +333,7 @@ void MsEffectBackToIdle(int a, BtlChr *c) {
     MsPopBtlPos(c);
     MsMenuOpenTitleWindow(g_BtlParsedCommand, 0x3C);
     k = c->presentation.motion[0];
-    c->fB2 = 0xFF;
+    c->nextMotion = 0xFF;
     MsSetMotion(a, k, 1, 1, 1, 0, 0);
     MsAtelRequestMagicCamera(0, a, c->currentCommandId, c->presentation.camera[0], c->presentation.cameraArg[0], 1, 1, 0, 0);
 }
@@ -333,7 +342,7 @@ void MsEffectProcess(int mode) {
     int i;
     BtlChr *c;
     BattleEffectOverlay *obj;
-    int drawPhase;
+    int called; /* DEBT(FAKE): set and never read; the original keeps a 1 in a saved register here */
 
     switch (mode) {
     case EFFECT_BEFORE_CAMERA:
@@ -347,36 +356,32 @@ void MsEffectProcess(int mode) {
         for (i = 0; i < 0x1F; i++) {
             c = MsGetChr(i);
             if ((u8)c->effectState == 4 || (u8)c->effectState == 5) {
-                drawPhase = EFFECT_DRAW_PASS;
-                obj = c->effectOverlay;
+                called = 1;
+                obj = effectOverlayOf(c);
                 FlushCache(0);
-                if (mode != EFFECT_BEFORE_CAMERA) {
-                    if (mode == drawPhase) {
-                        goto loop_c1; /* DEBT(GOTO): structured if/loop likely original */
-                    }
-                    continue;
+                switch (mode) {
+                case EFFECT_BEFORE_CAMERA:
+                    EE_GET(void (*)(int), obj->beforeCamera)(0);
+                    break;
+                case EFFECT_DRAW_PASS:
+                    EE_GET(void (*)(int), obj->drawPass)(0);
+                    break;
                 }
-                EE_GET(void (*)(int), obj->beforeCamera)(0);
-                continue;
-            loop_c1:
-                EE_GET(void (*)(int), obj->drawPass)(0);
             }
         }
     }
-    if ((u8)D_00662618 == 4 || (u8)D_00662618 == 5) {
-        drawPhase = EFFECT_DRAW_PASS;
+    if ((u8)g_MsEventEffectState == 4 || (u8)g_MsEventEffectState == 5) {
+        called = 1;
         obj = g_MsEventEffectOverlay;
         FlushCache(0);
-        if (mode != EFFECT_BEFORE_CAMERA) {
-            if (mode == drawPhase) {
-                goto end_c1; /* DEBT(GOTO): structured if/loop likely original */
-            }
-            return;
+        switch (mode) {
+        case EFFECT_BEFORE_CAMERA:
+            EE_GET(void (*)(int), obj->beforeCamera)(0);
+            break;
+        case EFFECT_DRAW_PASS:
+            EE_GET(void (*)(int), obj->drawPass)(0);
+            break;
         }
-        EE_GET(void (*)(int), obj->beforeCamera)(0);
-        return;
-    end_c1:
-        EE_GET(void (*)(int), obj->drawPass)(0);
     }
 }
 
@@ -387,14 +392,14 @@ void MsEffectFree(int id) {
     if (MsBtlChrNumCheck(id)) {
         c = MsGetChr(id);
         if (c->effectState == 6) {
-            g = &D_003172F0;
-            g->f2111 = 0xFF;
-            g->f201C = -1;
-            if (c->fABE == 2) {
+            g = &btl;
+            g->effectActor = 0xFF;
+            g->readEffectId = -1;
+            if (c->magicCameraState == 2) {
                 MsAtelRequestCancel(2, 0, 0);
                 MsAtelRequestCancel(2, 0, 1);
                 MsAtelRequestCancel(2, 0, 2);
-                c->fABE = 0;
+                c->magicCameraState = 0;
             }
             MsAtelCamFree();
             if (g_MsDebugEffectScript != 0) {
@@ -402,10 +407,10 @@ void MsEffectFree(int id) {
                 g_MsDebugEffectScript = 0;
             }
             if (c->effectOverlay != 0) {
-                g->f2C = g->f2D;
+                g->debugCameraSleepOn = g->savedCameraSleepOn;
                 FlushCache(0);
                 {
-                    BattleEffectOverlay *fx = c->effectOverlay;
+                    BattleEffectOverlay *fx = effectOverlayOf(c);
 
                     EE_GET(int (*)(int), fx->release)(0);
                 }
@@ -420,7 +425,7 @@ void MsEffectFree(int id) {
 }
 
 void MsEffectCamRegist(BtlChr *o) {
-    BattleEffectOverlay *p = o->effectOverlay;
+    BattleEffectOverlay *p = effectOverlayOf(o);
     if (g_MsDebugEffectScript != 0) {
         MsAtelCamRegist(g_MsDebugEffectScript);
     } else if (p != 0 && p->script != 0) {
@@ -430,7 +435,7 @@ void MsEffectCamRegist(BtlChr *o) {
 
 void MsEffectCameraEnd2(int a, BtlChr *c) {
     if (c->effectOverlay != 0) {
-        c->fABE = MsAtelRequestMagicCamera(0, a, c->currentCommandId, c->presentation.camera[1], c->presentation.cameraArg[1], 1, 1, 0, 0);
+        c->magicCameraState = MsAtelRequestMagicCamera(0, a, c->currentCommandId, c->presentation.camera[1], c->presentation.cameraArg[1], 1, 1, 0, 0);
     }
     MsEffectCameraCall(-1, 1);
 }
@@ -439,13 +444,13 @@ int MsLimitTypeStatusCheck(int id, BtlChr *c, int tid, BtlChr *t, int a, int b);
 int MsStatusEffectReflect(int tid);
 
 void MsEffectReflect(int id, BtlChr *c) {
-    if (c->fACD == 0) {
+    if (c->reflectDone == 0) {
         BattleCommand *cmd = MsGetChrCommand(id);
         s32 mask = cmd->actions[cmd->actionIndex].result;
         int flag = 0;
         int i;
 
-        if (c->fF2 == 0 || c->fE9 != 0) {
+        if (c->motionPlaying == 0 || c->motionSignalCount != 0) {
             flag = 1;
         }
         if (flag != 0) {
@@ -474,7 +479,7 @@ void MsEffectReflect(int id, BtlChr *c) {
                     }
                     if (count == 0) {
                         cmd->reflectStep = 2;
-                        c->fACD = 1;
+                        c->reflectDone = 1;
                         if (c->deferEffectCamera == 0) {
                             MsEffectCameraEnd2(id, c);
                         }
@@ -483,7 +488,7 @@ void MsEffectReflect(int id, BtlChr *c) {
                 }
                 }
             } else {
-                c->fACD = 1;
+                c->reflectDone = 1;
                 if (c->deferEffectCamera == 0) {
                     MsEffectCameraEnd2(id, c);
                 }
@@ -506,7 +511,7 @@ int MsEffectMotionLevel(int arg) {
     case 2:
     case 4:
     case 7:
-        r = MsGetChr(id)->fACD;
+        r = MsGetChr(id)->reflectDone;
         break;
     }
     return r;
@@ -517,7 +522,7 @@ void MsEffectEnd(BtlChr *c, s32 target, s32 mode, s32 flag)
     u8 id;
     u8 command;
 
-    id = c->f0C;
+    id = c->id;
     MsPopBtlPos(c);
     command = c->presentation.motion[1];
     c->motionSpeedNormalStart = (u8) flag;
@@ -541,7 +546,7 @@ void MsEffectEnd(BtlChr *c, s32 target, s32 mode, s32 flag)
     {
         MsEffectCameraEnd2(id, c);
     }
-    MsRegSEfade((s32) id, (u32) c->fC36, 0x14);
+    MsRegSEfade((s32) id, (u32) c->magicSound, 0x14);
 }
 
 void MsEffectReady(int arg, int v) {
@@ -563,8 +568,8 @@ void MsEffectReady(int arg, int v) {
     case 7:
         break;
     case 0x80:
-        if (D_00662618 == 4) {
-            D_00662618 = 5;
+        if (g_MsEventEffectState == 4) {
+            g_MsEventEffectState = 5;
         }
         break;
     }
@@ -609,22 +614,22 @@ void MsEffectTerminate(int arg) {
         }
         break;
     case 0x80:
-        D_00662618 = 6;
+        g_MsEventEffectState = 6;
         break;
     case 4:
-        if (c->fB7 != 0 && c->fF6 != 0) {
-            c->fB7 = 0;
-            c->fF6 = 0;
+        if (c->deathEffectActive != 0 && c->dying != 0) {
+            c->deathEffectActive = 0;
+            c->dying = 0;
         }
         break;
     case 7:
-        if (c->fAD2 != 0) {
-            c->fAD2--;
+        if (c->normalEffectCount != 0) {
+            c->normalEffectCount--;
         }
         break;
     case 8:
-        if (c->fAD3 != 0) {
-            c->fAD3--;
+        if (c->hitEffectCount != 0) {
+            c->hitEffectCount--;
         }
         break;
     case 9:
@@ -633,28 +638,28 @@ void MsEffectTerminate(int arg) {
         }
         break;
     case 10:
-        if (D_003172F0.f1754 != 0) {
-            D_003172F0.f1754 = 0;
+        if (btl.encountEffectKey != 0) {
+            btl.encountEffectKey = 0;
         }
         break;
     case 14:
-        if (D_003172F0.f2028 != 0) {
-            D_003172F0.f2028--;
+        if (btl.nextEffectCount != 0) {
+            btl.nextEffectCount--;
         }
         break;
     case 15:
-        if (c->fB7 != 0 && c->fF6 != 0) {
-            if (D_003172F0.effects.bytes.stoneActive != 0) {
-                D_003172F0.effects.bytes.stoneActive--;
+        if (c->deathEffectActive != 0 && c->dying != 0) {
+            if (btl.effects.bytes.stoneActive != 0) {
+                btl.effects.bytes.stoneActive--;
             }
-            c->fB7 = 0;
-            c->fAD7 = 1;
-            c->fF6 = 0;
+            c->deathEffectActive = 0;
+            c->stoneEffectDone = 1;
+            c->dying = 0;
         }
         break;
     }
-    if (D_003172F0.f2107 != 0 && D_003172F0.f20 == arg) {
-        D_003172F0.f2107 = 0;
+    if (btl.effectCameraOn != 0 && btl.effectCameraKey == arg) {
+        btl.effectCameraOn = 0;
     }
 }
 
@@ -688,21 +693,21 @@ int MsEffectSetMotion(int id, int b) {
     id &= 0xFF;
     c = MsGetChr(id);
     chr = c->chr;
-    if (chr != 0 && c->f38 != 0 && c->condition.bytes.stone == 0) {
+    if (chr != 0 && c->motionReady != 0 && c->condition.bytes.stone == 0) {
         int flag = b & 0x8000;
         b &= 0xFFFF7FFF;
         c->weakMotion = 0;
-        c->fB3 = 1;
-        c->fF2 = 1;
+        c->motionDisabled = 1;
+        c->motionPlaying = 1;
         c->heightOn = 0;
         c->attackReturnFlag = 0;
         c->waitMotionFlag = 0;
-        c->fE9 = 0;
-        if (c->fC4 == 0) {
-            MsEffectSetSpeed(id, c->fBC);
+        c->motionSignalCount = 0;
+        if (c->effectMotionSpeedOn == 0) {
+            MsEffectSetSpeed(id, c->motionSpeed);
         }
         Ch_ResetMotion(chr);
-        Ch_SetSysMotion(chr, c->f20, b);
+        Ch_SetSysMotion(chr, c->systemMotionType, b);
         if (flag != 0) {
             Ch_MotionSetNextHokan(chr, 0);
             Ch_MotionSetHokan(chr, 0);
@@ -710,9 +715,9 @@ int MsEffectSetMotion(int id, int b) {
             if ((c->flags & 0x80) == 0) {
                 Ch_MotionSetNextHokan(chr, 0);
             }
-            Ch_MotionSetHokan(chr, MsMotBinFrame(id, c, b, c->fB0));
+            Ch_MotionSetHokan(chr, MsMotBinFrame(id, c, b, c->currentMotion));
         }
-        c->fB0 = b;
+        c->currentMotion = b;
         res = Ch_GetSeqFrame(chr);
         if (res <= 0) {
             c->fF4 = 1;
@@ -729,8 +734,8 @@ int MsEffectCheckMotion(int arg) {
     BtlChr *c = MsGetChr(id);
     if (c->chr == 0 || c->motionSpeedNormal == 0) return -1;
     if (EE_ONLY(Ch_GetWaitMotion(c->chr)) HOST_ONLY(ffxEffectWaitMotion(c->chr)) != 0) {
-        D_003172F0.effects.bytes.actorId = id;
-        D_003172F0.effects.bytes.effectId = c->fB0;
+        btl.effects.bytes.actorId = id;
+        btl.effects.bytes.effectId = c->currentMotion;
         return 0;
     }
     return -1;
@@ -740,16 +745,16 @@ int MsEffectCheckMotion2(int arg) {
     u8 id = arg;
     BtlChr *c = MsGetChr(id);
     if (c->chr == 0 || c->motionSpeedNormal == 0 || EE_ONLY(Ch_GetWaitMotion(c->chr)) HOST_ONLY(ffxEffectWaitMotion(c->chr)) == 0 || c->fF4 != 0) return -1;
-    D_003172F0.effects.bytes.actorId = id;
-    D_003172F0.effects.bytes.effectId = c->fB0;
+    btl.effects.bytes.actorId = id;
+    btl.effects.bytes.effectId = c->currentMotion;
     return 0;
 }
 
 int MsEffectResetMotionDisable(BtlChr *c) {
-    if (c->fB3 != 0) {
-        c->fB2 = 0xFF;
-        c->fB3 = 0;
-        c->fC1E &= 0xFD;
+    if (c->motionDisabled != 0) {
+        c->nextMotion = 0xFF;
+        c->motionDisabled = 0;
+        c->damageFlags &= 0xFD;
         c->fAB2 = 0;
         MsTerminateMotion(c);
         return 1;
@@ -790,8 +795,8 @@ void MsEffectEndMotion(int id, int a) {
             c->directionChangeFlag = 0;
             break;
         }
-        c->f110 = 0;
-        if (c->fF6 != 0) {
+        c->weakMotionOff = 0;
+        if (c->dying != 0) {
             run = 1;
             arg = 8;
         }
@@ -805,10 +810,10 @@ void MsEffectEndMotion(int id, int a) {
 void MsEffectSetSpeed(int id, int v) {
     BtlChr *c = MsGetChr((u8)id);
     if (v < 0) {
-        c->fC4 = 0;
+        c->effectMotionSpeedOn = 0;
     } else {
-        c->fC2 = v;
-        c->fC4 = 1;
+        c->effectMotionSpeed = v;
+        c->effectMotionSpeedOn = 1;
     }
     MsCalcMotionSpeed(c);
 }
@@ -817,7 +822,7 @@ void MsResetBindEffect(int id) {
     BtlChr *c = MsGetChr((u8)id);
     Chr *p = c->chr;
     if (p != 0) {
-        c->f1F = 0;
+        c->bindEffectActive = 0;
         Ch_EffectSetEffectLevel(p, 0);
         op_et_bindeff_off_signal(p);
     }
@@ -835,8 +840,8 @@ void MsEffectSetMotionFlag(int arg) {
     BtlChr *c;
     if (MsBtlChrNumCheck(id)) {
         c = MsGetChr(id);
-        c->fB3 = 1;
-        c->fB0 = 0xFF;
+        c->motionDisabled = 1;
+        c->currentMotion = 0xFF;
     }
 }
 
@@ -845,7 +850,7 @@ void MsSetChrMoveFlagAll(int flag) {
     for (i = 0; i < 0x1F; i++) {
         BtlChr *c = MsGetChr(i);
         c->moveFlag = flag;
-        c->fC4 = 0;
+        c->effectMotionSpeedOn = 0;
         MsSetChrSpecular(i, 0.0f, 0x1E);
         if (flag != 0) {
             msSetChrBodyHit(c, 2, 0);
@@ -858,29 +863,29 @@ void MsEffectWaitFlag(int flag) {
 }
 
 void MsEventEffectInit(void) {
-    D_00662618 = 0;
+    g_MsEventEffectState = 0;
     g_MsEventEffectOverlay = 0;
     g_MsEventEffectId = 0;
 }
 
 void MsEventEffectReadDone(CdReadRequest *req) {
     ffxEffectOverlayRead();
-    if (g_MsEventEffectOverlay != 0 && D_00662618 == 1) {
-        D_00662618 = 3;
+    if (g_MsEventEffectOverlay != 0 && g_MsEventEffectState == 1) {
+        g_MsEventEffectState = 3;
     }
 }
 
 int MsEventEffectRead(int a) {
-    if (D_00662618 == 0) {
-        D_003172F0.f2018 = a;
-        if (D_003172F0.f33 != 0) {
+    if (g_MsEventEffectState == 0) {
+        btl.lastMagic2 = a;
+        if (btl.forceEventEffectZero != 0) {
             a = 0;
         }
         GetCD()->f10(0x11);
         a = MsEffectFileNumber(a, -1);
         if (GetCD()->f14(a) > 0) {
             BattleEffectOverlay *addr = ffxEffectOverlay(a);
-            D_00662618 = 1;
+            g_MsEventEffectState = 1;
             g_MsEventEffectOverlay = addr;
             op_ovl_effect_init();
             GetCD()->readFile(a, (void *)EE_ADDR(0x1B00000), MsEventEffectReadDone, 0);
@@ -888,19 +893,19 @@ int MsEventEffectRead(int a) {
     } else {
         MsBattleError(g_MsEffectReadErrMsg);
     }
-    return D_00662618;
+    return g_MsEventEffectState;
 }
 
 void MsEventEffectProcess(void)
 {
-    if (D_00662618 == 6) {
+    if (g_MsEventEffectState == 6) {
         if (g_MsEventEffectOverlay != 0) {
             FlushCache(0);
             EE_GET(int (*)(int), g_MsEventEffectOverlay->release)(0);
             FlushCache(0);
             MsEffectCameraEnd(1);
             op_ovl_effect_free();
-            D_00662618 = 0;
+            g_MsEventEffectState = 0;
             g_MsEventEffectOverlay = 0;
             Sg_SetKeepFps(g_BtlKeepFps);
         }
@@ -908,9 +913,9 @@ void MsEventEffectProcess(void)
 }
 
 int MsEventEffectFree(void) {
-    if (D_00662618 != 0) {
+    if (g_MsEventEffectState != 0) {
         yiAssert(1, g_MsEventEffectSyncAssertName, g_MsEventEffectIdFmt, g_MsEventEffectId);
-        D_00662618 = 6;
+        g_MsEventEffectState = 6;
         MsEventEffectProcess();
         return 1;
     }
@@ -918,29 +923,29 @@ int MsEventEffectFree(void) {
 }
 
 s8 MsEventEffectGetStat(void) {
-    return D_00662618;
+    return g_MsEventEffectState;
 }
 
 int MsEventEffectStart(int a) {
-    if (D_00662618 == 3) {
+    if (g_MsEventEffectState == 3) {
         int id;
         BattleEffectOverlay *cb;
         g_BtlKeepFps = Sg_SetKeepFps(0);
         id = MsGetEffID(g_MsEventEffectCounter, 0x80, a);
         g_MsEventEffectId = id;
-        D_00662618 = 4;
+        g_MsEventEffectState = 4;
         cb = g_MsEventEffectOverlay;
         FlushCache(0);
         FlushCache(2);
         EE_GET(int (*)(int), cb->start)(id);
         g_MsEventEffectCounter++;
     }
-    return D_00662618;
+    return g_MsEventEffectState;
 }
 
 void MsEffectCameraCall(int v, int b) {
     if (v >= 0) {
-        D_003172F0.f20 = v;
+        btl.effectCameraKey = v;
     }
-    D_003172F0.f2107 = b;
+    btl.effectCameraOn = b;
 }

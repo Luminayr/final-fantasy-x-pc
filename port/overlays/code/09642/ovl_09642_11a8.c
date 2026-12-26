@@ -59,6 +59,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -96,7 +97,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -105,7 +107,8 @@ typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
-    P8Vec origin, emissionPosition, restorePosition;
+    P8Vec origin, emissionPosition;
+    P8Vec standPosition;
     ColorTrack flash;
     u8 padA40[0xA0];
     BlurTrack blur;
@@ -115,79 +118,79 @@ typedef struct {
     u8 padD28[0x20];
     float heading;
     u8 padD4C[0x18];
-    int emissionFrames, wD68, finished;
+    int emissionFrames;
+    int wD68;
+    int finished;
 } Scene9642;
 
-extern void effect_target_set_effect_level(int, int);
+void effect_target_get_pos(int, void *, int);
 
-extern void effect_target_set_visible(int, int);
+float effect_target_get_yaw(int);
 
-extern void effect_target_make_scale_rot_mtx(int, void *, void *);
+void effect_target_make_scale_rot_mtx(int, void *, void *);
 
-extern void vec3_add_rotated_offset(void *, void *, void *);
+void effect_target_set_org_mtx(int, void *);
+
+void effect_target_set_visible(int, int);
+
+void effect_target_set_visible_appear(int, int);
+
+void effect_target_set_effect_level(int, int);
+
+void vec3_add_rotated_offset(void *, void *, void *);
 
 static __inline__ void copy_vec4_a3(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-typedef __typeof__(((P8Vec *)0)->v) VecF;
+extern int g_yuna_motion_seq_done;
 
-extern int D_01B090FC;
+extern int g_caster_motion_seq_done;
 
-extern int D_01B0911C;
+extern int g_cloak_motion_seq_done;
 
-extern int D_01B0913C;
-
-extern EePtr D_01B09148;
-
-extern float effect_target_get_yaw(int);
-
-extern void effect_target_get_pos(int, void *, int);
-
-extern void effect_target_set_visible_appear(int, int);
-
-extern void effect_target_set_org_mtx(int, void *);
+extern EePtr g_scene_work;
 
 void shiva_summon_short_init_state(void)
 {
-    VecF v0;
-    VecF v1;
-    VecF v2;
-    Scene9642 *w = EE_GET(Scene9642 *, D_01B09148);
+    P8Vec pos;
+    P8Vec rot;
+    P8Vec offset;
+    Scene9642 *work = EE_GET(Scene9642 *, g_scene_work);
 
-    effect_target_get_pos(0, &v0, 0);
-    copy_vec4_a3(&w->origin.v, &v0);
-    v1.x = 0.0f;
-    v1.y = effect_target_get_yaw(0);
-    v1.z = 0.0f;
-    v1.w = 0.0f;
-    copy_vec4_a3(&w->poses[0].rotation.v, &v1);
-    copy_vec4_a3(&w->poses[0].position.v, &v0);
-    effect_target_set_org_mtx(0, w->transforms[0].r);
-    effect_target_make_scale_rot_mtx(0, w->transforms[0].r, &v1);
-    copy_vec4_a3(&w->transforms[0].r[3].f, &w->poses[0].position.v);
-    copy_vec4_a3(&w->poses[1].rotation.v, &v1);
-    copy_vec4_a3(&w->poses[1].position.v, &v0);
-    effect_target_set_org_mtx(-1, w->transforms[1].r);
-    effect_target_make_scale_rot_mtx(-1, w->transforms[1].r, &v1);
-    copy_vec4_a3(&w->transforms[1].r[3].f, &w->poses[1].position.v);
+    effect_target_get_pos(0, &pos, 0);
+    copy_vec4_a3(&work->origin.v, &pos);
+    rot.v.x = 0.0f;
+    rot.v.y = effect_target_get_yaw(0);
+    rot.v.z = 0.0f;
+    rot.v.w = 0.0f;
+    copy_vec4_a3(&work->poses[0].rotation.v, &rot);
+    copy_vec4_a3(&work->poses[0].position.v, &pos);
+    effect_target_set_org_mtx(0, work->transforms[0].r);
+    effect_target_make_scale_rot_mtx(0, work->transforms[0].r, &rot);
+    copy_vec4_a3(&work->transforms[0].r[3].f, &work->poses[0].position.v);
+    copy_vec4_a3(&work->poses[1].rotation.v, &rot);
+    copy_vec4_a3(&work->poses[1].position.v, &pos);
+    effect_target_set_org_mtx(-1, work->transforms[1].r);
+    effect_target_make_scale_rot_mtx(-1, work->transforms[1].r, &rot);
+    copy_vec4_a3(&work->transforms[1].r[3].f, &work->poses[1].position.v);
     effect_target_set_visible_appear(-1, 1);
     effect_target_set_visible(-1, 0);
     effect_target_set_effect_level(-1, 0);
-    w->heading = v1.y;
-    copy_vec4_a3(&w->emissionPosition.v, &w->poses[0].position.v);
-    v2.x = 0.0f;
-    v2.y = 0.0f;
-    v2.z = 15.0f;
-    vec3_add_rotated_offset(&v1, &w->emissionPosition.v, &v2);
-    copy_vec4_a3(&w->restorePosition.v, &w->poses[0].position.v);
-    v2.x = 0.0f;
-    v2.y = 0.0f;
-    v2.z = 24.0f;
-    vec3_add_rotated_offset(&v1, &w->restorePosition.v, &v2);
-    w->finished = 0;
-    D_01B090FC = 1;
-    D_01B0911C = 1;
-    D_01B0913C = 1;
+    work->heading = rot.v.y;
+    copy_vec4_a3(&work->emissionPosition.v, &work->poses[0].position.v);
+    offset.v.x = 0.0f;
+    offset.v.y = 0.0f;
+    offset.v.z = 15.0f;
+    vec3_add_rotated_offset(&rot, &work->emissionPosition.v, &offset);
+    copy_vec4_a3(&work->standPosition.v, &work->poses[0].position.v);
+    offset.v.x = 0.0f;
+    offset.v.y = 0.0f;
+    offset.v.z = 24.0f;
+    vec3_add_rotated_offset(&rot, &work->standPosition.v, &offset);
+    work->finished = 0;
+    g_yuna_motion_seq_done = 1;
+    g_caster_motion_seq_done = 1;
+    g_cloak_motion_seq_done = 1;
 }

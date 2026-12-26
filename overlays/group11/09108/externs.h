@@ -1,13 +1,13 @@
 #ifndef OVL_09108_EXTERNS_H
 #define OVL_09108_EXTERNS_H
 
+#include "p8_api.h"
+
 /* Shared extern declarations for overlay container 09108. */
-extern int D_01B00040[];
-extern int D_01B001E8;
-extern int D_01B05484;
-extern int D_01B05488;
-extern int D_01B0548C;
-extern int effect_get_caster_chr_id(void);
-extern void effect_target_set_draw_en_effect(int, int);
+extern int g_hit_delay_frames[];
+extern int g_target_new_status_flags;
+extern int g_threaten_frame;
+extern int g_hit_frames_left;
+extern int g_threaten_succeeded;
 
 #endif /* OVL_09108_EXTERNS_H */

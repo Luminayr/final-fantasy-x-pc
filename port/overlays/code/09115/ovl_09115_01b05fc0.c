@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -44,6 +44,11 @@ typedef struct EgoTaskTag {
     u32 flags;
 } EgoTaskTag;
 
+typedef struct EgoTaskArg {
+    EePtr task;
+    EePtr link;
+} EgoTaskArg;
+
 typedef struct EgoTaskMsg {
     EePtr obj;
     int removed;
@@ -60,6 +65,12 @@ typedef struct EgoTask {
     EePtr func;
     EePtr context;
 } EgoTask;
+
+typedef struct EgoTaskInit {
+    EePtr obj;
+    EePtr func;
+    EePtr context;
+} EgoTaskInit;
 
 typedef struct EgoNode {
     EePtr klass;
@@ -103,61 +114,71 @@ typedef struct {
     s32 frames, ticks, pairIndex;
 } OrbitWork;
 
-typedef struct {
-    EePtr self;
-    EePtr work;
-} OrbitTask;
+extern OrbitNode g_orbit_circle;
 
-extern OrbitNode D_01B04BF0;
-
-void aerospark_orbit_streams_task(OrbitTask *);
+void aerospark_orbit_streams_task(EgoTaskCall *);
 
 void aerospark_orbit_streams_start(OrbitWork *, const float *, const float *);
 
 void EgoCirLine_init(OrbitInitCommand *);
 
-typedef struct {
-    EePtr task;
-    EePtr callback;
-    EePtr work;
-} StartOrbit;
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
 
-typedef struct {
-    EePtr queue;
-    EePtr task;
-} QueueOrbit;
+typedef struct EgoChrOrigin EgoChrOrigin;
 
-extern EgoTaskTag D_01B00A70;
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
 
-extern EgoNode D_01B00A88;
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
 
-void EgoTask_init(StartOrbit *);
+extern void EgoTask_init(void *);
 
-void EgoTaskTag_push_back(QueueOrbit *);
+extern void EgoTaskTag_push_back(void *);
+
+static __inline__ void ego_task_init(EgoTask *task, void (*func)(EgoTaskCall *), void *context)
+{
+    EgoTaskInit args;
+    args.obj = EE_PUT(task);
+    args.func = EE_PUT(func);
+    args.context = EE_PUT(context);
+    EgoTask_init(&args);
+}
+
+static __inline__ void ego_task_push_back(EgoTaskTag *tag, EgoTask *task)
+{
+    EgoTaskArg args;
+    args.task = EE_PUT(tag);
+    args.link = EE_PUT(&task->link);
+    EgoTaskTag_push_back(&args);
+}
+
+extern EgoTaskTag g_task_tag;
+
+extern EgoNode g_scene_root;
 
 void aerospark_orbit_streams_start(OrbitWork *work, const float *end, const float *start)
 {
     EE_ARGUMENT(work); EE_ARGUMENT(end); EE_ARGUMENT(start);
-    union {
-        StartOrbit init;
-        QueueOrbit enqueue;
+    ego_task_init(&work->task, aerospark_orbit_streams_task, work);
+    ego_task_push_back(&g_task_tag, &work->task);
+
+    {
         OrbitInitCommand orbit;
-    } args;
-
-    args.init.task = EE_PUT(&work->task);
-    args.init.callback = EE_PUT(aerospark_orbit_streams_task);
-    args.init.work = EE_PUT(work);
-    EgoTask_init(&args.init);
-
-    args.enqueue.queue = EE_PUT(&D_01B00A70);
-    args.enqueue.task = EE_PUT(&work->task);
-    EgoTaskTag_push_back(&args.enqueue);
-
-    args.orbit.node = EE_PUT(&D_01B04BF0);
-    args.orbit.parent = EE_PUT(&D_01B00A88);
-    args.orbit.end = EE_PUT(end);
-    args.orbit.start = EE_PUT(start);
-    EgoCirLine_init(&args.orbit);
+        orbit.node = EE_PUT(&g_orbit_circle);
+        orbit.parent = EE_PUT(&g_scene_root);
+        orbit.end = EE_PUT(end);
+        orbit.start = EE_PUT(start);
+        EgoCirLine_init(&orbit);
+    }
 
     work->frames = 0;
     work->state = 0;

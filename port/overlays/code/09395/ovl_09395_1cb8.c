@@ -15,37 +15,36 @@ void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
 extern void sceVu0CopyVector(void *, void *);
 
-extern const float D_01B00970;
+extern float g_flash_part_scale;
 
-extern EePtr D_01B009D0;
+extern EePtr g_particle_cfg;
 
-extern HeapMgr D_01B009D8;
+extern HeapMgr g_particle_heap_mgr;
 
-extern u8 D_01B01010[];
+extern u8 g_soul_gather_pos[];
 
-extern int D_01B011F0;
+extern int g_filter_alpha;
 
 int mega_death_flash_part4_init(Slot80 *a0)
 {
     EE_ARGUMENT(a0);
-    HeapCfg *cfg = EE_GET(HeapCfg *, D_01B009D0);
+    HeapCfg *cfg = EE_GET(HeapCfg *, g_particle_cfg);
     u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(cfg->parts)));
     float f;
 
-    SelectParticleHeap(&D_01B009D8);
+    SelectParticleHeap(&g_particle_heap_mgr);
     _pppStartPart(a0, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[4]))), 1);
-    sceVu0CopyVector(&a0->pose.position.x, D_01B01010);
+    sceVu0CopyVector(&a0->pose.position.x, g_soul_gather_pos);
     a0->pose.angles[0] = 0;
-    f = D_01B00970;
+    f = g_flash_part_scale;
+    a0->pose.angles[1] = 0;
 
-    ((volatile Slot80 *)a0)->pose.angles[1] = 0;
     ((volatile Slot80 *)a0)->pose.angles[3] = 1;
     ((volatile Slot80 *)a0)->pose.angles[2] = 0;
     ((volatile Slot80 *)a0)->pose.scale[3] = 1.0f;
-    ((volatile Slot80 *)a0)->pose.scale[2] = f;
-    ((volatile Slot80 *)a0)->pose.scale[0] = f;
-
+    a0->pose.scale[0] = f;
     a0->pose.scale[1] = f;
-    D_01B011F0 = 0x80;
+    ((volatile Slot80 *)a0)->pose.scale[2] = f;
+    g_filter_alpha = 0x80;
     return 1;
 }

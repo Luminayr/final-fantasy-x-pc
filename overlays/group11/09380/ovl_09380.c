@@ -1,19 +1,20 @@
+/* Effect 09380 (Blind): whole scene as steps of the resident RCEF task system. When textures and sounds are loaded
+ * and the caster's motion is ready, one particle with a sound starts on the first target. After 30 frames the result
+ * of the command is applied to that target, and the scene ends with the particle. Also used by 09407, the version
+ * under water. */
 /* EE Battle-Effect Overlay: group 0x11, file 09380 (group_index 336)
  * Load base: 0x01B00000, .text: 0x01B00468..0x01B007B0
  *
- * Small effect scene: falling mote on the first target.
- */
+ *  */
 #include "rcef_overlay.h"
+#include "rcef_pose.h"
+#include "rcef_seq.h"
 
-extern u8 D_01B00428[8];
-extern u8 D_01B00430[8];
-extern u8 D_01B007C0[8];
+extern int g_particle_prop_ops_tbl[];
+extern u8 g_particle_heap_mgr[0x38];
+extern u8 g_effect_oef2_packet[];
 
-void rcef_seq_ready_wait_motion(W3Task *t);
 void rcef_seq_spawn_target_par(W3Task *t);
-void rcef_seq_apply_damage_wait_only(W3Task *t);
-void rcef_seq_reset_caster_motion(W3Task *t);
-void rcef_seq_task_finish(W3Task *t);
 void rcef_par_target_opt6_scale006(W3Task *t);
 
 void rcef_seq_wait_cue_idle(W3Task *t)
@@ -37,7 +38,7 @@ void rcef_seq_spawn_target_par(W3Task *t)
 {
     W3Task *task = t;
 
-    rcefMainCreateTask(&D_00313CB0, rcef_par_target_opt6_scale006);
+    rcefMainCreateTask(&g_RcefMainCtx, rcef_par_target_opt6_scale006);
     rcefTaskSetSeq(task, rcef_seq_apply_damage_wait_only);
     rcefTaskWait(task, 30);
 }
@@ -46,7 +47,7 @@ void rcef_seq_apply_damage_wait_only(W3Task *t)
 {
     W3Task *task = t;
 
-    rcefSetDamage(D_00313E50, 0);
+    rcefSetDamage(g_RcefMainFirstTarget, 0);
     rcefTaskSetSeq(task, rcef_seq_reset_caster_motion);
     rcefTaskCallSeq(task, rcefTaskWaitOnlyTaskSeq);
 }
@@ -59,7 +60,7 @@ void rcef_seq_reset_caster_motion(W3Task *t)
 
 void rcef_seq_task_finish(W3Task *t)
 {
-    t->flags |= 4;
+    t->flags |= RCEF_TASK_END;
 }
 
 /* falling mote on the first target */
@@ -67,69 +68,15 @@ void rcef_par_target_opt6_scale006(W3Task *t)
 {
     RcefObj *o = (RcefObj *)t;
 
-    rcefObjAttachChrOpt(o, D_00313CB0.targets[0], 6);
-    rcefObjSetMode(o, 64);
-    o->pos[0] = 0;
-    o->pos[1] = -2.0f;
-    o->pos[2] = 0;
-    o->pos[3] = 0;
-    o->scale[0] = 0.06f;
-    o->scale[1] = 0.06f;
-    o->scale[2] = 0.06f;
-    o->scale[3] = 0;
+    rcefObjAttachChrOpt(o, g_RcefMainCtx.targets[0], 6);
+    rcefObjSetMode(o, RCEF_OBJ_WORLD_AXES);
+    rcef_obj_set_pos(o, 0, -2.0f, 0);
+    rcef_obj_set_scale(o, 0.06f);
     rcefPlaySe(0);
-    rcefMainKickPar(&D_00313CB0, o, 0, 0);
+    rcefMainKickPar(&g_RcefMainCtx, o, 0, 0);
     rcefTaskSetSeq(t, rcef_seq_task_finish);
     rcefTaskCallSeq(t, rcefTaskWaitParEndSeq);
 }
 
-int rcef_ovl_init(int eff_id)
-{
-    rcefMainInit(&D_00313CB0, eff_id, D_01B007C0, 0x01E80000, 0x00080000, (u8 *)EE_ADDR(0x01D80000), 1, (int *)D_01B00428, (struct HeapMgr *)D_01B00430);
-    rcefMainCreateTask(&D_00313CB0, rcef_seq_wait_cue_idle);
-    return 0;
-}
-
-int rcef_ovl_fini(void)
-{
-    rcefMainFini(&D_00313CB0);
-    return 0;
-}
-
-int rcef_ovl_set_env(void)
-{
-    rcefMainSetEnv(&D_00313CB0);
-    return 0;
-}
-
-int rcef_ovl_set_env2(void)
-{
-    rcefMainSetEnv2(&D_00313CB0);
-    return 0;
-}
-
-int rcef_ovl_run_after(void)
-{
-    rcefMainProcRunAfter(&D_00313CB0);
-    return 0;
-}
-
-int func_01B00790(void)
-{
-    return 0;
-}
-
-int func_01B00798(void)
-{
-    return 0;
-}
-
-int func_01B007A0(void)
-{
-    return 0;
-}
-
-int func_01B007A8(void)
-{
-    return 0;
-}
+#define RCEF_FIRST_SEQ rcef_seq_wait_cue_idle
+#include "rcef_ovl_api.inc.c"

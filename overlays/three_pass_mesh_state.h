@@ -7,6 +7,13 @@
 #include "particle_emit_types.h"
 #include "particle_shake.h"
 
+enum MeshBlendStage {
+    MESH_BLEND_FADES_IN = 0,    /* the overlay */
+    MESH_BLEND_HOLDS = 1,
+    MESH_BLEND_CROSSFADES = 2,  /* from the overlay to the final model */
+    MESH_BLEND_DONE = 3
+};
+
 typedef struct {
     int finalWeight, overlayWeight;
     int stage, remaining;
@@ -15,13 +22,12 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
+    struct {
         struct {
             MeshPassVector axis;
             MeshPassVector reflection;
             MeshPassVector overlay;
         } vectors;
-        float values[12];
     } rotation;
     MeshPassVector uv[20][96];
     MeshPassVector modelRotation;
@@ -56,7 +62,20 @@ typedef struct {
     P8Mtx transforms[3];
     MeshPose poses[3];
     P8Vec origin, emissionPosition, restorePosition;
-    ThreePassMeshState mesh;    /* 0x9A0 */
+    /* 09630_36e8.c still writes .values[0..11]; once updated, use ThreePassMeshState here too. */
+    struct {
+        union {
+            struct {
+                MeshPassVector axis;
+                MeshPassVector reflection;
+                MeshPassVector overlay;
+            } vectors;
+            float values[12];
+        } rotation;
+        MeshPassVector uv[20][96];
+        MeshPassVector modelRotation;
+        MeshPassVector modelPosition;
+    } mesh;                     /* 0x9A0 */
     ColorTrack flash;
     u8 pad8290[0xA0];
     BlurTrack blur;

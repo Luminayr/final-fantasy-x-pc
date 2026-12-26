@@ -3,45 +3,6 @@
 #include "vu0.h"
 #include "ffx/script_slot.h"
 
-typedef union EffectScriptWord EffectScriptWord;
-
-typedef struct EffectScript EffectScript;
-
-typedef void (*EffectScriptCallback)(EffectScript *);
-
-union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
-    s32 number;
-    EePtr pointer;
-    EePtr values;
-    EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
-};
-
-struct EffectScript {
-    EePtr pc;
-    EePtr loop_pc[4];
-    EePtr call_pc[4];
-    EePtr onWait;
-    EePtr onTick;
-    EffectScriptWord reg[8];
-    u16 loop_cnt[4];
-    u16 wait;
-    u8 state;
-    u8 loop_sp;
-    u8 call_sp;
-};
-
 typedef struct {
     u8 packet[0x80];
     u8 start[4], end[4];
@@ -108,6 +69,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -115,7 +77,7 @@ struct P8PObj {
 
 typedef struct {
     u8 pad00[0x54];
-    int word54;
+    int target;
     u8 pad58[8];
 } SceneEffect;
 
@@ -132,9 +94,19 @@ typedef struct {
     int moveFrames, characterKey, flightFrames, ready;
 } SceneWork_09438;
 
-extern EePtr D_01B09058;
+extern EePtr g_scene_work;
 
 void effect_task_free(P8Task *);
+
+static inline float wrapped_angle(float angle)
+{
+    if (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    } else if (angle < -3.1415927f) {
+        angle += 6.2831855f;
+    }
+    return angle;
+}
 
 extern void effect_target_make_scale_mtx(s32, float *);
 
@@ -144,48 +116,35 @@ extern void effect_target_set_transparent(s32, float, s32);
 
 extern void effect_target_set_visible_appear(s32, s32);
 
-void shooting_star_eject_flight_task(P8Task *a0)
+void shooting_star_eject_flight_task(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    SceneWork_09438 *work = EE_GET(SceneWork_09438 *, D_01B09058);
+    EE_ARGUMENT(task);
+    SceneWork_09438 *work = EE_GET(SceneWork_09438 *, g_scene_work);
     float *vel;
     float *pos;
-    float *m;
+    float *matrix;
 
     {
-        float *p = &work->rot[0];
-        float a = *p + 0.0314159282f;
-        if (a > 3.14159274f) {
-            a -= 6.28318548f;
-        } else if (a < -3.14159274f) {
-            a += 6.28318548f;
-        }
-        *p = a;
+        float *angle = &work->rot[0];
+        float turned = wrapped_angle(*angle + 0.0314159282f);
+        *angle = turned;
     }
 
     {
-        float *p = &work->rot[1];
-        float a = *p + 0.0628318563f;
-        if (a > 3.14159274f) {
-            a -= 6.28318548f;
-        } else if (a < -3.14159274f) {
-            a += 6.28318548f;
-        }
-        *p = a;
+        float *angle = &work->rot[1];
+        float turned = wrapped_angle(*angle + 0.0628318563f);
+        *angle = turned;
     }
 
-    {
-        float *acc = work->acc;
-        vel = work->vel;
-        vu0m_add(vel, vel, acc, 3);
-    }
+    vel = work->vel;
+    vu0m_add(vel, vel, work->acc, 3);
 
     pos = work->pos;
     vu0m_add(pos, pos, vel, 3);
 
-    m = work->matrix;
-    effect_target_make_scale_mtx(0, m);
-    effect_target_make_scale_rot_mtx(0, m, work->rot);
+    matrix = work->matrix;
+    effect_target_make_scale_mtx(0, matrix);
+    effect_target_make_scale_rot_mtx(0, matrix, work->rot);
 
     vu0m_copy(&work->matrix[12], pos);
 
@@ -195,6 +154,6 @@ void shooting_star_eject_flight_task(P8Task *a0)
     }
     if (work->flightFrames <= 0) {
         effect_target_set_visible_appear(0, 0);
-        effect_task_free(a0);
+        effect_task_free(task);
     }
 }

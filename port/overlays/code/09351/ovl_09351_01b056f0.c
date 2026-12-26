@@ -27,6 +27,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -41,18 +54,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -83,6 +84,37 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -90,11 +122,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -103,19 +131,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -275,11 +301,37 @@ extern float op_random(float);
 
 extern float op_random_p(float);
 
-extern int func_002EFD78(void);
+extern int rand(void);
 
-extern int D_01B011F4;
+struct ShapeAnimation;
 
-extern unsigned char D_01B0D6B8[];
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+EePtr *particle_mgr_get_shape_anim(void *, int);
+
+void shape_player_init(void *, void *);
+
+void *animated_particle_pool_alloc(void);
+
+void effect_target_get_pos(int, void *, int);
+
+void effect_targets_get_center_pos(void *);
+
+void effect_target_make_scale_rot_mtx(int, void *, void *);
+
+void effect_target_set_org_mtx(int, void *);
+
+void effect_set_other_allies_visible(int);
+
+void effect_motion_seq_end(void *, int);
+
+void effect_screen_shake_start(void *, int);
+
+extern int g_target_count;
+
+extern unsigned char g_particle_mgr[];
+
+struct AnimatedParticleSlot;
 
 typedef unsigned int u128 __attribute__((mode(TI)));
 
@@ -288,33 +340,11 @@ typedef union QWord_09351 {
     float f[4];
 } QWord_09351;
 
-extern EePtr D_01B0E828;
+extern EePtr g_scene_work;
 
 extern void hellfire_target_impact_cb(ParticleModel *);
 
-extern P8Motion D_01B0E808;
-
-extern void effect_target_get_pos(s32, void *, s32);
-
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-
-extern void *particle_mgr_start(void *, ParticleModel *, s32, s32, s32, ParticleModelUpdate, float);
-
-extern void effect_screen_shake_start(ParticleShake *, s32);
-
-extern void effect_target_set_org_mtx(s32, void *);
-
-extern void effect_motion_seq_end(P8Motion *, s32);
-
-extern void effect_set_other_allies_visible(s32);
-
-extern void effect_targets_get_center_pos(void *);
-
-extern EePtr *particle_mgr_get_shape_anim(void *, s32);
-
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
+extern P8Motion g_caster_motion_seq;
 
 void hellfire_targets_fall_start(void)
 {
@@ -326,10 +356,10 @@ void hellfire_targets_fall_start(void)
     s32 delay = 32;
     s32 i;
 
-    target = EE_GET(ParticleScene9351 *, D_01B0E828)->targets;
-    model = EE_GET(ParticleScene9351 *, D_01B0E828)->items;
-    shake = EE_GET(ParticleScene9351 *, D_01B0E828)->shakes;
-    count = D_01B011F4;
+    target = EE_GET(ParticleScene9351 *, g_scene_work)->targets;
+    model = EE_GET(ParticleScene9351 *, g_scene_work)->items;
+    shake = EE_GET(ParticleScene9351 *, g_scene_work)->shakes;
+    count = g_target_count;
 
     for (i = 0; i < count; i++) {
         s32 trigger;
@@ -364,7 +394,7 @@ void hellfire_targets_fall_start(void)
         target->delay = delay;
         target->mode = 0;
         target->finished = 0;
-        particle_mgr_start(D_01B0D6B8, model, 13, trigger, 0, hellfire_target_impact_cb, 0.1f);
+        particle_mgr_start(g_particle_mgr, model, 13, 0.1f, trigger, 0, hellfire_target_impact_cb);
 
         {
             void *dst = model->position;
@@ -383,14 +413,14 @@ void hellfire_targets_fall_start(void)
         shake->delay = trigger;
         shake->flags |= 3;
 
-        delay += 1 + func_002EFD78() % 10;
+        delay += 1 + rand() % 10;
         target++;
         model++;
         shake++;
     }
 
     effect_target_set_org_mtx(-1, 0);
-    effect_motion_seq_end(&D_01B0E808, 0);
+    effect_motion_seq_end(&g_caster_motion_seq, 0);
     effect_set_other_allies_visible(1);
 }
 
@@ -400,7 +430,7 @@ void hellfire_rising_embers_update(void)
     QWord_09351 sp40;
     QWord_09351 sp50;
     QWord_09351 sp60;
-    ParticleScene9351 *scene = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *scene = EE_GET(ParticleScene9351 *, g_scene_work);
     s32 i;
 
     sp60.f[0] = 0.0f;
@@ -418,7 +448,7 @@ void hellfire_rising_embers_update(void)
         if (p == 0) {
             break;
         }
-        tex = particle_mgr_get_shape_anim(D_01B0D6B8, 0);
+        tex = particle_mgr_get_shape_anim(g_particle_mgr, 0);
         shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *tex));
         sceVu0UnitMatrix(mtx);
         sceVu0RotMatrixY(mtx, mtx, op_random(3.1415927f));
@@ -451,7 +481,7 @@ void hellfire_rising_embers_update(void)
         if (p == 0) {
             break;
         }
-        tex = particle_mgr_get_shape_anim(D_01B0D6B8, 1);
+        tex = particle_mgr_get_shape_anim(g_particle_mgr, 1);
         shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *tex));
         sceVu0UnitMatrix(mtx);
         sceVu0RotMatrixY(mtx, mtx, op_random(3.1415927f));

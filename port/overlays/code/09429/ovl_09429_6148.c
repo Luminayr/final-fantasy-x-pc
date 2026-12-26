@@ -48,34 +48,34 @@ typedef struct {
     u8 pad66[10];
 } AttachedParticle;
 
-extern int g_b604;
+extern int g_attached_particle_pool_size;
 
-extern int g_b608;
+extern int g_active_particle_count;
 
-extern EePtr g_b5fc;
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern int g_b600;
+void effect_task_enqueue(P8Task *);
+
+extern EePtr g_attached_particle_pool;
+
+extern int g_attached_particle_next_index;
 
 extern void attached_particle_pool_update(P8Task *);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
 
 P8Task *attached_particle_pool_init(AttachedParticle *pool, int count)
 {
     EE_ARGUMENT(pool);
     int i;
-    P8Task *t;
+    P8Task *task;
 
-    g_b5fc = EE_PUT(pool);
+    g_attached_particle_pool = EE_PUT(pool);
     for (i = 0; i < count; i++, pool++) {
         pool->active = 0;
     }
-    g_b600 = 0;
-    g_b604 = count;
-    g_b608 = 0;
-    t = effect_task_alloc(attached_particle_pool_update);
-    effect_task_enqueue(t);
-    return t;
+    g_attached_particle_next_index = 0;
+    g_attached_particle_pool_size = count;
+    g_active_particle_count = 0;
+    task = effect_task_alloc(attached_particle_pool_update);
+    effect_task_enqueue(task);
+    return task;
 }

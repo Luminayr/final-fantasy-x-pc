@@ -1,11 +1,13 @@
 /* What the game is doing, for the log and the smoke test. */
 #include "platform.h"
 #include "common.h"
+#include "game_libc.h"
 #include "ffx/menu_queue.h"
 #include "ffx/funcs_menu.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
 #include "ffx/host_hooks.h"
+#include "game_libc_end.h"
 
 enum { MESSAGE_WINDOWS = 8, TEXT_BYTES = 160 };
 
@@ -105,8 +107,8 @@ void ffxWatchGame(void)
     change("movie mode", &movie, g_MovieMode);
     change("menu mode", &menu, g_TkMenuMainMode);
     for (i = 0; i < MESSAGE_WINDOWS; i++) {
-        const R4Ptrs *w = D_0068F0A8[i];
-        const u8 *text = w && w->w00 && w->p14 ? (const u8 *)w->p14->messageStart : 0;
+        const MessageWindowSet *w = g_TOMessageWindows[i];
+        const u8 *text = w && w->active && w->message ? w->message->messageStart : 0;
 
         if (text != shown[i] || (text && *text != first[i])) {
             shown[i] = text;
@@ -163,8 +165,8 @@ void ffxReport(void)
         const Chr *c = &g_ChrPool[i];
 
         if (c->active) {
-            ffxLog("%s %d at %.1f %.1f %.1f, motion %X", c == Sg_GetPlayer() ? "player: character" : "character", c->h00,
-                   c->position.value.x, c->position.value.y, c->position.value.z, c->vm.sequence);
+            ffxLog("%s %d at %.1f %.1f %.1f, motion %X", c == Sg_GetPlayer() ? "player: character" : "character", c->id,
+                   c->position.x, c->position.y, c->position.z, c->vm.sequence);
         }
     }
     for (i = 0; i < sizeof(s_Waits) / sizeof(s_Waits[0]); i++) {

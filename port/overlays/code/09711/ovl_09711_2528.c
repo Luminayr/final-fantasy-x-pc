@@ -61,36 +61,34 @@ typedef struct {
     s16 pad18E;
 } SceneCamera;
 
-extern s32 D_01B0B420;
+extern s32 g_active_camera_index;
 
-extern SceneCamera D_01B0B430[4];
+extern SceneCamera g_scene_cameras[4];
 
-extern char D_01B0AE30[];
+extern char g_msg_illegal_camera_no[];
 
-extern char D_01B0AE10[];
+extern char g_kacam_file_name[];
 
-extern int func_002EF240(char *, ...);
+extern int printf(char *, ...);
 
-extern void effect_debug_error_screen(int, char *, int);
+extern void effect_debug_error_screen(int, const char *, int);
 
 static inline SceneCamera *get_slot(int i)
 {
-    return &D_01B0B430[i];
+    return &g_scene_cameras[i];
 }
 
 int effect_camera_set_active(int id)
 {
-
     int old;
 
     if (id >= 4) {
-        func_002EF240(D_01B0AE30, id);
-        effect_debug_error_screen(15, D_01B0AE10, 384);
+        printf(g_msg_illegal_camera_no, id);
+        effect_debug_error_screen(15, g_kacam_file_name, 384);
     }
-    old = D_01B0B420;
-    D_01B0B420 = id;
+    old = g_active_camera_index;
+    g_active_camera_index = id;
     get_slot(old)->active = 0;
     get_slot(id)->active = 1;
     return old;
-
 }

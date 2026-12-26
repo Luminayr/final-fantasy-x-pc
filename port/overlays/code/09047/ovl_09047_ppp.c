@@ -8,7 +8,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -110,13 +110,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -166,18 +163,18 @@ void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void func_01B0B230(EgoStdMat *);
+void EgoNdPart_init_stub(EgoStdMat *);
 
 void EgoNode_attach(EgoPartArg *);
 
-void EgoNdPart_init(EgoPartArg *a)
+void EgoNdPart_init_base(EgoPartArg *a)
 {
     EE_ARGUMENT(a);
     EgoNdPart *obj = EE_GET(EgoNdPart *, a->obj);
     EgoFloat4 *scale;
 
     EgoNode_attach(a);
-    func_01B0B230(EE_GET(EgoStdMat *, a->transform));
+    EgoNdPart_init_stub(EE_GET(EgoStdMat *, a->transform));
     obj->transform = a->transform;
     obj->heap = a->heap;
     obj->flags = 0;

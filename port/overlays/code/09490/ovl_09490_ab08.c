@@ -22,18 +22,18 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
+
 typedef union {
     u32 packed;
     u8 rgba[4];
 } ShapeColor;
-
-typedef struct {
-    u8 pad00[0x80];
-    ShapeColor startColor, endColor;
-    int delay, remaining, duration, hold;
-    u8 drawArgs[2];
-    u8 pad9A[0x86];
-} TrailFlash;
 
 void effect_task_free(P8Task *);
 
@@ -48,7 +48,9 @@ extern void *op_flash_ot(u8 *, u32, u8, u8);
 void effect_color_flash_task_gated(P8Task *task)
 {
     EE_ARGUMENT(task);
-    TrailFlash *fade = EE_GET(void *, task->arg.work);
+    ColorTrack *fade = EE_GET(void *, task->arg.work);
+    ShapeColor col;
+    u8 *rgba;
 
     if (fade->delay > 0) {
         if (Sg_GetCurExecFrames() != 0) {
@@ -71,14 +73,10 @@ void effect_color_flash_task_gated(P8Task *task)
         }
     }
 
-    {
-        ShapeColor col;
-        u8 *rgba = col.rgba;
-
-        rgba[0] = (fade->startColor.rgba[0] * fade->remaining + fade->endColor.rgba[0] * (fade->duration - fade->remaining)) / fade->duration;
-        rgba[1] = (fade->startColor.rgba[1] * fade->remaining + fade->endColor.rgba[1] * (fade->duration - fade->remaining)) / fade->duration;
-        rgba[2] = (fade->startColor.rgba[2] * fade->remaining + fade->endColor.rgba[2] * (fade->duration - fade->remaining)) / fade->duration;
-        rgba[3] = (fade->startColor.rgba[3] * fade->remaining + fade->endColor.rgba[3] * (fade->duration - fade->remaining)) / fade->duration;
-        op_flash_ot((u8 *)fade, col.packed, fade->drawArgs[0], fade->drawArgs[1]);
-    }
+    rgba = col.rgba;
+    rgba[0] = (fade->start[0] * fade->remaining + fade->end[0] * (fade->duration - fade->remaining)) / fade->duration;
+    rgba[1] = (fade->start[1] * fade->remaining + fade->end[1] * (fade->duration - fade->remaining)) / fade->duration;
+    rgba[2] = (fade->start[2] * fade->remaining + fade->end[2] * (fade->duration - fade->remaining)) / fade->duration;
+    rgba[3] = (fade->start[3] * fade->remaining + fade->end[3] * (fade->duration - fade->remaining)) / fade->duration;
+    op_flash_ot((u8 *)fade, col.packed, fade->blend, fade->fix);
 }

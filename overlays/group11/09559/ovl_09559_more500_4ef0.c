@@ -1,10 +1,9 @@
 #include "scene_objects.h"
+#include "ovl_resident.h"
 
-int MsSetChrVisible(int);
-
-void scene_actor_set_visible(SceneActor *p)
+void scene_actor_set_visible(SceneActor *actor, int visible)
 {
-    if (p->id != 255) {
-        MsSetChrVisible(p->id);
+    if (actor->id != 255) {
+        MsSetChrVisible(actor->id, visible);
     }
 }

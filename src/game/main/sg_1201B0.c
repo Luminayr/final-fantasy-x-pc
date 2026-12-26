@@ -1,4 +1,8 @@
 /* tu_038 0x1201b0-0x120cf8: low; ~Sg (config/tu_map.tsv) */
+/* Rotation math of the characters: a direction vector from two angles in degrees, a matrix from a direction,
+ * conversion between matrix and quaternion, and blending of two quaternions (slerp). The head turning in ch_neck.c
+ * and the bone matrices in ch_1074A8.c blend with the quaternions; the wind in ch_113FF8.c and the shadows in
+ * ch_10AD70.c take their direction from the angles. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -20,9 +24,9 @@ static inline float sg_1201B0_deg2rad(float deg)
 
 void Sg_CreateVectorFromHV(float *v, float a, float b)
 {
-    v[1] = func_002E89C0(sg_1201B0_deg2rad(b));
-    v[0] = func_002E89C0(sg_1201B0_deg2rad(a)) * func_002E8648(sg_1201B0_deg2rad(b));
-    v[2] = func_002E8648(sg_1201B0_deg2rad(a)) * func_002E8648(sg_1201B0_deg2rad(b));
+    v[1] = sinf(sg_1201B0_deg2rad(b));
+    v[0] = sinf(sg_1201B0_deg2rad(a)) * cosf(sg_1201B0_deg2rad(b));
+    v[2] = cosf(sg_1201B0_deg2rad(a)) * cosf(sg_1201B0_deg2rad(b));
     v[3] = 1.0f;
 }
 
@@ -145,7 +149,7 @@ void Sg_QuaternionToMatrix(float *q, float (*m)[4]) {
     m[3][2] = 0.0f;
 }
 
-extern double func_002E8B38(double);
+extern double acos(double);
 
 void Sg_QuaternionSlerp(float *q0, float *q1, float *out, float t)
 {
@@ -168,10 +172,10 @@ void Sg_QuaternionSlerp(float *q0, float *q1, float *out, float t)
     }
 
     if ((double)(1.0f - dot) > 0.0001) {
-        float omega = func_002E8B38((double)dot);
-        float sinom = func_002E8278((double)omega);
-        s0 = func_002E8278((double)((1.0f - t) * omega)) / (double)sinom;
-        s1 = func_002E8278((double)(t * omega)) / (double)sinom;
+        float omega = acos((double)dot);
+        float sinom = sin((double)omega);
+        s0 = sin((double)((1.0f - t) * omega)) / (double)sinom;
+        s1 = sin((double)(t * omega)) / (double)sinom;
     } else {
         s0 = 1.0f - t;
         s1 = t;

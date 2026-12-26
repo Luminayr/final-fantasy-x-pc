@@ -1,61 +1,45 @@
-#include "common.h"
 #include "oef_texture.h"
 #include "ovl_resident.h"
 #include "externs.h"
 
 typedef unsigned long long u64;
 
-typedef struct {
-    char pad00[0xEA0];
-    float fEA0;
-    s32 iEA4;
-    s32 iEA8;
-    s32 iEAC;
-    s32 iEB0;
-} Work1928;
+extern Oef2Hdr g_effect_oef2_data;
 
-extern Work1928 *D_01B097A8;
-extern Oef2Hdr D_01B0F2B0;
-extern void effect_gs_set_overlay_blend_state(void);
-extern void *effect_target_get_handle(s32);
-extern void effect_target_get_root_mtx(s32, float *);
-extern void mesh_draw_animated_uv(void *, void *, float *, float *, u64, float, s32, float);
-extern void effect_gs_restore_test_zbuf(void);
-
-void metamorphosis2_uv_shell_task(void *a0)
+void metamorphosis2_uv_shell_task(P8Task *a0)
 {
     float m0[16];
     float m1[16];
-    Work1928 *w = D_01B097A8;
+    Metamorphosis2Work *w = g_scene_work;
     s32 alpha;
-    void *id;
+    void *chr;
     u64 tex;
     float f;
 
-    if (w->iEAC <= 0) {
+    if (w->fadeOutFrames <= 0) {
         effect_task_free(a0);
         return;
     }
 
-    if (w->iEA4 > 0) {
-        w->iEA4--;
-        alpha = ((w->iEA8 - w->iEA4) * 80) / w->iEA8;
+    if (w->fadeInFrames > 0) {
+        w->fadeInFrames--;
+        alpha = ((w->fadeInDuration - w->fadeInFrames) * 80) / w->fadeInDuration;
     } else {
-        w->iEAC--;
-        alpha = (w->iEAC * 80) / w->iEB0;
+        w->fadeOutFrames--;
+        alpha = (w->fadeOutFrames * 80) / w->fadeOutDuration;
     }
 
-    f = w->fEA0 - 0.015f;
-    w->fEA0 = f;
+    f = w->uvScroll - 0.015f;
+    w->uvScroll = f;
     if (f < 0.0f) {
-        w->fEA0 = f + 1.0f;
+        w->uvScroll = f + 1.0f;
     }
 
     effect_gs_set_overlay_blend_state();
-    id = effect_target_get_handle(-1);
-    tex = oef2Texture(&D_01B0F2B0, 6)->header.tex0;
+    chr = effect_target_get_handle(-1);
+    tex = oef2Texture(&g_effect_oef2_data, 6)->header.tex0;
     sceVu0UnitMatrix(m1);
     effect_target_get_root_mtx(-1, m0);
-    mesh_draw_animated_uv(id, D_01B097AC, m0, m1, tex, 0.0f, alpha, w->fEA0);
+    mesh_draw_animated_uv(chr, g_caster_mdc, m0, m1, tex, 0.0f, w->uvScroll, alpha);
     effect_gs_restore_test_zbuf();
 }

@@ -11,6 +11,9 @@
 #define DISC_ADDR(pointer) ((u32)(uptr)(pointer))
 #endif
 
+/* Programs and their data start at this address of the EE. A smaller word of a file is still an offset. */
+#define DISC_FIRST_ADDRESS 0x100000
+
 /* The same for a word in memory: DISC_GET reads its address, DISC_SET stores a 32-bit value and DISC_MOVE adds an
  * offset. On the EE these are pointer accesses, so the compiler may assume that they do not change integers or
  * pointers to other types. Use one type for all such accesses to a word. */

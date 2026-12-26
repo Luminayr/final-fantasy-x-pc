@@ -2,6 +2,43 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -9,6 +46,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -42,39 +91,42 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
+struct ShapeAnimation;
+
+void effect_task_free(P8Task *);
+
+int particle_mgr_free(void *, void *);
+
+void effect_get_caster_bone_pos_indexed(int, void *);
+
+float bezier_eval_quad(float, float, float, float);
+
 typedef struct {
-    float src[4];
-    float dst[4];
-    float t;
+    P8Vec targetPos;
+    P8Vec startPos;
+    float progress;
     int delay;
-    int idx;
-} Ovl09285Arc;
+    int casterId;
+} ThrownItemArc;
 
-extern Ovl09285Arc g_ovl_arc;
+extern ThrownItemArc g_thrown_item_arc;
 
-extern P8PObj g_ovl_ctx[];
+extern P8PObj g_particles[];
 
-extern u8 g_ovl_mgr[];
-
-extern void effect_get_caster_bone_pos_indexed(int, void *);
+extern P8PppMgr g_ovl_mgr;
 
 extern void sceVu0InterVectorXYZ(void *, void *, void *, float);
 
-extern float bezier_eval_quad(float, float, float, float);
-
-extern void particle_mgr_free(void *, void *);
-
-extern void effect_task_free(void *);
-
-void thrown_item_arc_task(void *task)
+void thrown_item_arc_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    Ovl09285Arc *arc = &g_ovl_arc;
+    ThrownItemArc *arc = &g_thrown_item_arc;
     P8PObj *ctx;
 
     if (arc->delay > 0) {
@@ -82,14 +134,14 @@ void thrown_item_arc_task(void *task)
         if (arc->delay > 0) {
             return;
         }
-        effect_get_caster_bone_pos_indexed(arc->idx, arc->dst);
+        effect_get_caster_bone_pos_indexed(arc->casterId, arc->startPos.f);
     }
-    ctx = g_ovl_ctx;
-    sceVu0InterVectorXYZ(&ctx->trans.v.x, arc->src, arc->dst, arc->t);
-    ctx->trans.v.y -= bezier_eval_quad(0.0f, 30.0f, 0.0f, arc->t);
-    arc->t += 0.05f;
-    if (arc->t >= 1.0f) {
-        particle_mgr_free(g_ovl_mgr, ctx);
+    ctx = g_particles;
+    sceVu0InterVectorXYZ(&ctx->trans.v.x, arc->targetPos.f, arc->startPos.f, arc->progress);
+    ctx->trans.v.y -= bezier_eval_quad(0.0f, 30.0f, 0.0f, arc->progress);
+    arc->progress += 0.05f;
+    if (arc->progress >= 1.0f) {
+        particle_mgr_free(&g_ovl_mgr, ctx);
         effect_task_free(task);
     }
 }

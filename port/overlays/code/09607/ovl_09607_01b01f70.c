@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -84,19 +85,17 @@ struct P8Task {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -148,7 +147,7 @@ typedef struct {
     ParticleModel startModel;
     u8 pad130[0x390];
     ParticleModel groundModel;
-    ParticleModel sourceModel;
+    ParticleModel groundHighModel;
     ParticleModel burstModel;
     u8 pad850[0x130];
     ParticleModel model;
@@ -156,7 +155,7 @@ typedef struct {
     ParticleModel targetModels[24];
     ParticleModel pair[2];
     u8 transform[0x30];
-    float sourceCopy[4];
+    float transformPosition[4];
     float facing[4];
     float source[4];
     float start[4];
@@ -200,11 +199,11 @@ typedef struct MeshModelEntry {
     EePtr model;
 } MeshModelEntry;
 
-extern u8 D_01B0BB70[];
+extern u8 g_particle_mgr[];
 
-extern EePtr D_01B0BC98;
+extern EePtr g_scene_work;
 
-extern void func_01B01E40(void);
+extern void hellfire_draw_state_init(void);
 
 extern MeshModelEntry *particle_mgr_get_resource(void *, s32);
 
@@ -220,7 +219,7 @@ extern void sceVu0ScaleVectorXYZ(float *, float *, float);
 
 extern void mtx_scale_xyz(float *, float);
 
-extern void func_01B01EE0(MeshModel *, float *);
+extern void dark_hellfire_draw_mesh_mtx(MeshModel *, float *);
 
 void hellfire_draw_slab_particles(void)
 {
@@ -232,12 +231,12 @@ void hellfire_draw_slab_particles(void)
     MeshModelEntry *entry;
     float *displacement;
 
-    func_01B01E40();
-    scene = EE_GET(ParticleScene9607 *, D_01B0BC98);
+    hellfire_draw_state_init();
+    scene = EE_GET(ParticleScene9607 *, g_scene_work);
 
     particle = scene->emitter.particles;
     for (i = 0; i < 18; i++, particle++) {
-        entry = particle_mgr_get_resource(D_01B0BB70, i + 17);
+        entry = particle_mgr_get_resource(g_particle_mgr, i + 17);
         sceVu0UnitMatrix(&mtx[0][0]);
         mtx_rot_zxy(&mtx[0][0], particle->angles);
         sceVu0MulMatrix(&mtx[0][0], scene->emitter.matrix[0], &mtx[0][0]);
@@ -255,7 +254,7 @@ void hellfire_draw_slab_particles(void)
         vu0m_add(mtx[3], mtx[3], displacement, 3);
 
         mtx_scale_xyz(&mtx[0][0], 0.045f);
-        func_01B01EE0(EE_GET(MeshModel *, entry->model), &mtx[0][0]);
+        dark_hellfire_draw_mesh_mtx(EE_GET(MeshModel *, entry->model), &mtx[0][0]);
     }
 
 }

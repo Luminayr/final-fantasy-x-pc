@@ -1,30 +1,19 @@
 #ifndef OVL_09617_EXTERNS_H
 #define OVL_09617_EXTERNS_H
 
+#include "p6_overlay.h"
+
 /* Shared extern declarations for overlay container 09617. */
-extern void *D_01B00708;
-extern int D_01B0073C;
-extern unsigned char D_01B00748;
-extern unsigned char D_01B008C0[];
-extern unsigned char D_01B008F0[];
-extern unsigned char D_01B00B00[];
-extern unsigned char D_01B00B18[];
-extern unsigned char D_01B00B38[];
-extern unsigned char D_01B0FDD0[];
-extern void *D_01B0FDFC;
+extern struct Oef2Hdr *g_effect_oef2;
+extern int g_caster_id;                  /* battle id of the caster */
+extern u8 g_target_ids[];                   /* battle ids of the targets; only the first is used */
+extern EgoIVec g_root_rot;              /* no rotation */
+extern EgoStdMat g_root_mat;            /* identity transform */
+extern EgoTaskTag g_task_tag;
+extern EgoNode g_scene_root;              /* transforms and sounds of the scene */
+extern EgoNode g_effect_root;              /* what the scene draws */
+extern struct HeapMgr g_particle_heap_mgr;
+extern EgoPartRes *g_particle_cfg;
 extern void MsEffectEndMotion(int, int);
-extern void func_01B05610(void *);
-extern void func_01B05808(void *);
-extern void func_01B05A70(void *);
-extern void func_01B05E98(void *);
-extern void func_01B08CA8(void *);
-extern void func_01B09DA0(void *);
-extern void func_01B0AA58(void *);
-extern void func_01B0D188(void *);
-extern void func_01B0D1C0(void *);
-extern void func_01B0DA30(void *);
-extern void EgoTask_init(void *);
-extern void EgoListItm_unlink(void *);
-extern void EgoTaskTag_push_back(void *);
 
 #endif /* OVL_09617_EXTERNS_H */

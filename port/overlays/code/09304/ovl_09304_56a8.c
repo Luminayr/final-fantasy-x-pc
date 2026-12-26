@@ -117,6 +117,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -145,17 +146,20 @@ extern void sceVu0RotMatrixX(void *, void *, float);
 
 extern void sceVu0RotMatrixY(void *, void *, float);
 
-extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern P8Task *effect_task_alloc(void *);
+void effect_task_enqueue(P8Task *);
 
-extern void effect_task_enqueue(P8Task *);
+void particle_projectile_start(void *, int, float);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
 
 extern void particle_projectile_move_task(P8Task *);
 
-void particle_projectile_start(ParticleProjectile *o, int mode, float speed)
+void particle_projectile_start(void *arg, int mode, float speed)
 {
-    EE_ARGUMENT(o);
+    EE_ARGUMENT(arg);
+    ParticleProjectile *o = arg;
     float mat[16];
     float ang[4];
     P8Task *t;

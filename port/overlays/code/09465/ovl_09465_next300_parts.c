@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 RcefObj *rcefMainCreateTask(RcefMainCtx *, W3TaskFn);
 
@@ -30,13 +30,32 @@ void rcefTaskCallSeq(W3Task *, W3TaskFn);
 
 void rcefTaskWaitParEndSeq(W3Task *);
 
+extern int g_cast_done;
+
+extern int g_target_hit_flags[16];
+
+void aqua_breath_target_hit_wait_seq(W3Task *);
+
+void aqua_breath_task_end_seq(W3Task *);
+
+enum AquaBreathParticle {
+    AQUA_BREATH_PARTICLE_SPLASH = 0,
+    AQUA_BREATH_PARTICLE_MOUTH_MIST = 2,
+    AQUA_BREATH_PARTICLE_WAVE = 3
+};
+
+enum {
+    AQUA_BREATH_SE_BREATH = 0,
+    AQUA_BREATH_SE_SPLASH = 1
+};
+
 void rcefMainKickPar(RcefMainCtx *, RcefObj *, int, int);
 
-extern int D_01B01AEC;
+extern int g_cast_done;
 
-extern int D_01B01C00[];
+extern int g_target_hit_flags[];
 
-void aqua_breath_target_splash_seq(W3Task *);
+void aqua_breath_target_splash_seq(RcefObj *);
 
 void aqua_breath_target_hit_wait_seq(W3Task *);
 
@@ -47,30 +66,29 @@ void aqua_breath_target_hit_wait_seq(W3Task *t)
     EE_ARGUMENT(t);
     int i = t->frame[t->sp].count;
     W3Task *r;
-    if (D_01B01C00[i] != 0) {
-        rcefSetDamage(D_00313CB0.targets[i], 0);
-        r = RcefStartTask(&D_00313CB0, aqua_breath_target_splash_seq);
+    if (g_target_hit_flags[i] != 0) {
+        rcefSetDamage(g_RcefMainCtx.targets[i], 0);
+        r = RcefStartTask(&g_RcefMainCtx, aqua_breath_target_splash_seq);
         r->frame[r->sp].count = i;
         t->flags |= 4;
     }
-    if (D_01B01AEC != 0) {
+    if (g_cast_done != 0) {
         t->flags |= 4;
     }
 }
 
-void aqua_breath_target_splash_seq(W3Task *t)
+void aqua_breath_target_splash_seq(RcefObj *o)
 {
-    EE_ARGUMENT(t);
-    RcefObj *o = (RcefObj *)t;
-    int chr = D_00313CB0.targets[t->frame[t->sp].count];
-    rcefPlaySe(1);
+    EE_ARGUMENT(o);
+    int chr = g_RcefMainCtx.targets[o->task.frame[o->task.sp].count];
+    rcefPlaySe(AQUA_BREATH_SE_SPLASH);
     rcefObjAttachChrOpt(o, chr, 6);
     rcefObjSetMode(o, 0x10);
     o->scale[0] = 0.18f;
     o->scale[1] = 0.18f;
     o->scale[2] = 0.18f;
     o->scale[3] = 0.0f;
-    rcefMainKickPar(&D_00313CB0, o, 0, 0);
-    rcefTaskSetSeq(t, aqua_breath_task_end_seq);
-    rcefTaskCallSeq(t, rcefTaskWaitParEndSeq);
+    rcefMainKickPar(&g_RcefMainCtx, o, 0, AQUA_BREATH_PARTICLE_SPLASH);
+    rcefTaskSetSeq(&o->task, aqua_breath_task_end_seq);
+    rcefTaskCallSeq(&o->task, rcefTaskWaitParEndSeq);
 }

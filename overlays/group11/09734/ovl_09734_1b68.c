@@ -1,20 +1,10 @@
-#include "ffx/particle_step.h"
-/* Overlay 9250: particle and scene helpers. */
+/* Effect 09734 (Candle of Life): one frame of the particle under the Reaper (ovl_09734_1aa0.c). Returns 0 when it has
+ * ended. */
+#include "looping_particle.h"
 #include "timed_effect.h"
-#include "particle_runtime.h"
-#include "ovl_globals.h"
-
-extern HeapMgr D_01B00560;
 
 
-void sceVu0MulMatrix(void *a, void *b, void *c);
-
-
-int particle_step_pobject_alive(Slot80 *p)
+int particle_step_pobject_alive(Slot80 *part)
 {
-    pppSetMatrix(p);
-    sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
-    sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00560;
-    return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
+    return RunPart(part);
 }

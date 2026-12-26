@@ -20,8 +20,8 @@ typedef struct P3FadePool {
     s16 nmap;
     u8 pad06[6];
     EePtr map;
-    u8 x10[0x10];
-    u8 x20[0x10];
+    float min[4];
+    float max[4];
     P3FadeEnt ent[1];
 } P3FadePool;
 

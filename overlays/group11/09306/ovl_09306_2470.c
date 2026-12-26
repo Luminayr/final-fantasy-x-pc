@@ -1,61 +1,33 @@
-#include "p6_overlay.h"
+#include "p6_character_group.h"
+#include "ego_init.h"
+#include "ego_api.h"
 
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     int state;
 } Effect_09306;
 
-typedef struct {
-    EgoNode *node;
-    EgoNode *parent;
-    void *data;
-    int index;
-    u8 active;
-} NodeMessage;
+extern int g_effect_id;
+extern EgoTaskTag g_task_tag;
+extern EgoNode g_scene_root;
+extern EgoTgts g_target_group;
+extern void ego_swallow_pull_task(EgoTaskCall *);
 
-extern void *D_01B005A4;
-extern EgoNode D_01B00970, D_01B00988, D_01B009D0;
-extern void ego_swallow_pull_task(void *);
-extern void EgoTgts_init(NodeMessage *);
-extern void EgoTask_init(void **);
-extern void EgoTaskTag_push_back(void **);
-
-static __inline__ void set_parent(NodeMessage *msg, EgoNode *parent)
+static __inline__ void init_targets(EgoTgts *group, EgoNode *parent, int sourceId, int context, u8 flags)
 {
-    msg->parent = parent;
+    EgoTgtsInit m;
+    m.group = group;
+    m.parent = parent;
+    m.sourceId = sourceId;
+    m.context = context;
+    m.flags = flags;
+    EgoTgts_init(&m);
 }
 
 void ego_swallow_pull_start(Effect_09306 *effect)
 {
-    void *task[3];
-    NodeMessage message;
-    {
-        void *callback = (void *)ego_swallow_pull_task;
-        void **args = task;
-        task[1] = callback;
-        task[0] = effect;
-        task[2] = effect;
-        EgoTask_init(args);
-    }
-
-    task[1] = effect;
-    task[0] = &D_01B00970;
-    EgoTaskTag_push_back(task);
-
-    {
-        void *data;
-        int active;
-        EgoNode *node;
-
-        data = D_01B005A4;
-        set_parent(&message, &D_01B00988);
-        node = &D_01B009D0;
-        active = 1;
-        message.node = node;
-        message.data = data;
-        message.index = 0;
-        message.active = active;
-    }
-    EgoTgts_init(&message);
+    ego_task_init(&effect->task, ego_swallow_pull_task, effect);
+    ego_task_push_back(&g_task_tag, &effect->task);
+    init_targets(&g_target_group, &g_scene_root, g_effect_id, 0, 1);
     effect->state = 0;
 }

@@ -2,6 +2,47 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -9,73 +50,69 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-extern unsigned char D_01B07110[];
+struct Chr;
 
-extern void effect_target_get_pos(int, float *, int);
+int particle_mgr_update(void *, void *);
 
-extern void effect_target_set_calc_norm(int, int);
+void effect_target_get_pos(int, void *, int);
 
-typedef struct {
-    int w00;
-    int count;
-} Info510_09310_1740;
+void effect_target_set_org_mtx(int, void *);
 
-extern Info510_09310_1740 D_01B00510;
+int effect_target_set_calc_norm(int, int);
 
-extern int D_01B06C40;
+int effect_motion_seq_update(void *);
 
-extern P8Motion D_01B06C48;
+int effect_sound_seq_update(void *);
 
-extern u8 D_01B07170[];
+void effect_vec_copy(void *, void *);
 
-extern EePtr D_01B072E4;
+extern unsigned char g_caster_sound_seq[];
+
+struct Chr;
 
 extern void MsEffectTerminate(int);
 
+extern P8Targets g_targets;
+
+extern int g_effect_id;
+
+extern P8Motion g_caster_motion_seq;
+
+extern u8 g_particle_mgr[];
+
+extern EePtr g_ppp_packet_buf;
+
 extern int blender_spin_targets_step(void);
 
-extern void blender_draw_uv_overlay(void);
+extern s32 blender_draw_uv_overlay(void);
 
-extern void effect_target_set_org_mtx(int, void *);
-
-extern int effect_motion_seq_update(P8Motion *);
-
-extern int effect_sound_seq_update(void *);
-
-extern void effect_vec_copy(void *, float *);
-
-extern int particle_mgr_update(void *, void *);
-
-void blender_main_task(void)
+void blender_main_task(P8Task *task)
 {
+    EE_ARGUMENT(task);
     float pos[4];
     int r0, r1, r2, r3;
 
     blender_draw_uv_overlay();
     effect_target_get_pos(-1, pos, 0);
-    effect_vec_copy(D_01B07110, pos);
-    r0 = effect_sound_seq_update(D_01B07110);
+    effect_vec_copy(g_caster_sound_seq, pos);
+    r0 = effect_sound_seq_update(g_caster_sound_seq);
     r1 = blender_spin_targets_step();
-    r2 = effect_motion_seq_update(&D_01B06C48);
-    r3 = particle_mgr_update(D_01B07170, EE_GET(void *, D_01B072E4));
+    r2 = effect_motion_seq_update(&g_caster_motion_seq);
+    r3 = particle_mgr_update(g_particle_mgr, EE_GET(void *, g_ppp_packet_buf));
 
     if (r3 == 1 && r1 == 1 && r2 == 1 && r0 == 1) {
         int i;
         effect_target_set_calc_norm(-1, 0);
-        for (i = 0; i < D_01B00510.count; i++) {
+        for (i = 0; i < g_targets.count; i++) {
             effect_target_set_org_mtx(i, 0);
         }
-        MsEffectTerminate(D_01B06C40);
+        MsEffectTerminate(g_effect_id);
     }
 }

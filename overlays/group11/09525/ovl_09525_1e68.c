@@ -1,50 +1,47 @@
+/* 09525: loads the textures and sounds of a file. The other two functions are a debug aid: they copy a piece of
+ * memory and report later which words have changed. */
 #include "common.h"
 
 #include "ovl_resident.h"
-extern u32 *D_01B06320;
-extern u32 *D_01B06324;
-extern u32 *D_01B06328;
-extern char D_01B04600[];
-extern char D_01B04620[];
-extern char D_01B04628[];
+extern u32 *g_mem_snapshot_top;
+extern u32 *g_mem_snapshot_end;
+extern u32 *g_mem_snapshot_wk;
+extern char g_msg_top_end_wk[];
+extern char g_msg_str[];
+extern char g_msg_find_error_mem[];
 
-void oef2_cue_tex_and_sound_100(void *res)
+void oef2_cue_tex_and_sound_100(struct Oef2Hdr *res)
 {
     op_oef2_set2(res);
     op_oef2_tex_clut_cue_multi(res, 0, 1000, 0x100);
     op_oef2_sound_cue_multi(res, 0, 1000, 0x100);
 }
 
-void debug_mem_snapshot_save(u32 *a0, u32 *a1, u32 *a2)
+void debug_mem_snapshot_save(u32 *src, u32 *end, u32 *dst)
 {
-    int cond;
-
-    D_01B06320 = a0;
-    D_01B06324 = a1;
-    D_01B06328 = a2;
-    func_002EF240(D_01B04600, a0, a1, a2);
-    cond = (a0 < a1);
-    if (cond) {
-        do {
-            *a2++ = *a0++;
-        } while (a0 < a1);
+    g_mem_snapshot_top = src;
+    g_mem_snapshot_end = end;
+    g_mem_snapshot_wk = dst;
+    printf(g_msg_top_end_wk, src, end, dst);
+    while (src < end) {
+        *dst++ = *src++;
     }
 }
 
-void debug_mem_snapshot_diff(int a0)
+void debug_mem_snapshot_diff(int withText)
 {
-    u32 *p = D_01B06320;
-    u32 *end = D_01B06324;
-    u32 *q = D_01B06328;
+    u32 *current = g_mem_snapshot_top;
+    u32 *end = g_mem_snapshot_end;
+    u32 *saved = g_mem_snapshot_wk;
 
-    while (p < end) {
-        if (*q != *p) {
-            if (a0 != 0) {
-                func_002EF240(D_01B04620);
+    while (current < end) {
+        if (*saved != *current) {
+            if (withText != 0) {
+                printf(g_msg_str);
             }
-            func_002EF240(D_01B04628, p, *q, *p);
+            printf(g_msg_find_error_mem, current, *saved, *current);
         }
-        p++;
-        q++;
+        current++;
+        saved++;
     }
 }

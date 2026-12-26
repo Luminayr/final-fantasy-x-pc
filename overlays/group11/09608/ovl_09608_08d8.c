@@ -1,35 +1,29 @@
+/* Effect 09608: three members of one side disappear from the battle: the caster and the two characters next to it in
+ * number. Each one who is alive plays motion 0x98 with particles at its place and becomes invisible after 30 to 58
+ * frames; one who is dead fades out in 30 frames. This init starts everything together with one sound; the task in
+ * ovl_09608_0c60.c hides them and ends the effect. No named command uses this effect. */
+#include "ffx/types.h"
 #include "p8_motion.h"
 #include "p8_particle_setup.h"
 #include "ovl_resident.h"
-/* Battle-effect overlay 09608: 0x01B008D8..0x01B00C60 */
+#include "effect_target_table.h"
 
-typedef struct {
-    u8 pad00[0x04];
-    u32 unk04;
-    u8 pad08[0x0C];
-    u8 b14;
-    u8 b15;
-    u8 pad16[0x2E];
-    void *arr44[8];
-} Obj04E0;
-
-
-extern s32 g_tbl_0040[];
-extern u8 g_data_0050[];
-extern u32 g_tbl_0488[];
-extern const P8MotCmd g_data_0498[];
-extern Obj04E0 g_obj_04e0;
+extern s32 g_withdraw_target_ids[];
+extern PppPropOps g_particle_prop_ops[];
+extern u32 g_hide_delay_frames[];
+extern const P8MotCmd g_withdraw_motion_cmds[];
+extern EffectTargetTable g_targets;
 extern void party_withdraw_main_task(P8Task *);
-extern P8Motion g_arr_4568[];
-extern u32 g_arr_45c8[];
-extern P8PppMgr g_mgr_45d8;
-extern P8PObj g_slot_4620[];
-extern P8PObj g_slot_4750[];
-extern P8PObj g_slot_49b0[];
-extern u8 *g_ptr_4ae0;
-extern u8 *g_ptr_4ae4;
-extern u8 g_buf_a130[];
-extern u8 g_buf_01B39900[];
+extern P8Motion g_motion_seqs[];
+extern u32 g_hide_countdowns[];
+extern P8PppMgr g_particle_mgr;
+extern P8PObj g_target0_particle[];
+extern P8PObj g_caster_particles[];
+extern P8PObj g_target1_particle[];
+extern u8 *g_particle_heap_buf;
+extern u8 *g_ppp_packet_buf;
+extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_work_mem[];
 
 extern s32 MsGetChrStatDeath(s32);
 
@@ -40,90 +34,89 @@ extern s32 effect_target_is_party(s32);
 extern void effect_target_set_transparent(s32, float, int);
 extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
 extern void effect_se_play(void *, int, int, int);
-extern P8Task *effect_task_alloc(void *);
+extern P8Task *effect_task_alloc(P8TaskFn);
 extern void effect_task_enqueue(P8Task *);
 extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
+extern void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
 int party_withdraw_scene_init(void)
 {
     u8 *base;
-    Obj04E0 *obj;
+    EffectTargetTable *targets;
     P8PppMgr *mgr;
-    s32 idx;
-    s32 who;
+    s32 id;
     int i;
-    P8PObj *s;
+    P8PObj *particle;
 
-    base = g_buf_01B39900;
-    g_ptr_4ae0 = base;
-    g_ptr_4ae4 = base + 0x40000;
+    base = g_work_mem;
+    g_particle_heap_buf = base;
+    g_ppp_packet_buf = base + 0x40000;
 
-    obj = &g_obj_04e0;
-    idx = effect_target_get_chr_id(-1);
+    targets = &g_targets;
+    id = effect_target_get_chr_id(-1);
+    /* the three have numbers in a row: counted up from the caster, for monsters down */
     if (effect_target_is_party(-1) == 1) {
-        idx += 1;
-        obj->b14 = idx;
-        obj->arr44[idx] = MsGetChrHandle(idx);
-        idx += 1;
-        obj->b15 = idx;
-        obj->arr44[idx] = MsGetChrHandle(idx);
+        id += 1;
+        targets->ids[0] = id;
+        targets->handles[id] = (uptr)MsGetChrHandle(id);
+        id += 1;
+        targets->ids[1] = id;
+        targets->handles[id] = (uptr)MsGetChrHandle(id);
     } else {
-        idx -= 1;
-        obj->b14 = idx;
-        obj->arr44[idx] = MsGetChrHandle(idx);
-        idx -= 1;
-        obj->b15 = idx;
-        obj->arr44[idx] = MsGetChrHandle(idx);
+        id -= 1;
+        targets->ids[0] = id;
+        targets->handles[id] = (uptr)MsGetChrHandle(id);
+        id -= 1;
+        targets->ids[1] = id;
+        targets->handles[id] = (uptr)MsGetChrHandle(id);
     }
-    obj->unk04 = 2;
+    targets->count = 2;
 
-    mgr = &g_mgr_45d8;
-    mgr->cfg = P8ParticleConfig(g_buf_a130, 0);
-    particle_mgr_init(mgr, g_data_0050, g_ptr_4ae0, 0x40000);
+    mgr = &g_particle_mgr;
+    mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
+    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x40000);
 
     for (i = 0; i < 3; i++) {
-        who = g_tbl_0040[i];
-        if (MsGetChrStatDeath(effect_target_get_chr_id(who)) == 0) {
-            g_arr_45c8[i] = g_tbl_0488[i];
-            effect_motion_seq_init(who, &g_arr_4568[i], g_data_0498);
-            switch (who) {
+        id = g_withdraw_target_ids[i];
+        if (MsGetChrStatDeath(effect_target_get_chr_id(id)) == 0) {
+            g_hide_countdowns[i] = g_hide_delay_frames[i];
+            effect_motion_seq_init(id, &g_motion_seqs[i], g_withdraw_motion_cmds);
+            switch (id) {
             case -1:
-                s = g_slot_4750;
-                particle_mgr_start(mgr, s, 1, 0xB, 0, 0, 0.3f);
-                effect_target_get_pos(-1, s->trans.f, 3);
-                s->rot.v.y = effect_target_get_yaw(-1);
-                s->trans.f[1] -= 0.5f;
-                s++;
-                particle_mgr_start(mgr, s, 2, 0x27, 0, 0, 0.3f);
-                effect_target_get_pos(-1, s->trans.f, 3);
-                s->rot.v.y = effect_target_get_yaw(-1);
-                s->trans.f[1] -= 0.5f;
+                particle = g_caster_particles;
+                particle_mgr_start(mgr, particle, 1, 0.3f, 0xB, 0, 0);
+                effect_target_get_pos(-1, particle->trans.f, 3);
+                particle->rot.v.y = effect_target_get_yaw(-1);
+                particle->trans.f[1] -= 0.5f;
+                particle++;
+                particle_mgr_start(mgr, particle, 2, 0.3f, 0x27, 0, 0);
+                effect_target_get_pos(-1, particle->trans.f, 3);
+                particle->rot.v.y = effect_target_get_yaw(-1);
+                particle->trans.f[1] -= 0.5f;
                 break;
             case 0:
-                s = g_slot_4620;
-                particle_mgr_start(mgr, s, 0, 8, 0, 0, 0.3f);
-                effect_target_get_pos(0, s->trans.f, 3);
-                s->rot.v.y = effect_target_get_yaw(0);
-                s->trans.f[1] -= 0.5f;
+                particle = g_target0_particle;
+                particle_mgr_start(mgr, particle, 0, 0.3f, 8, 0, 0);
+                effect_target_get_pos(0, particle->trans.f, 3);
+                particle->rot.v.y = effect_target_get_yaw(0);
+                particle->trans.f[1] -= 0.5f;
                 break;
             case 1:
-                s = g_slot_49b0;
-                particle_mgr_start(mgr, s, 3, 8, 0, 0, 0.3f);
-                effect_target_get_pos(1, s->trans.f, 3);
-                s->rot.v.y = effect_target_get_yaw(1);
-                s->trans.f[1] -= 0.5f;
+                particle = g_target1_particle;
+                particle_mgr_start(mgr, particle, 3, 0.3f, 8, 0, 0);
+                effect_target_get_pos(1, particle->trans.f, 3);
+                particle->rot.v.y = effect_target_get_yaw(1);
+                particle->trans.f[1] -= 0.5f;
                 break;
             }
         } else {
-            effect_target_set_transparent(who, 0.0f, 0x1E);
-            g_arr_4568[i].done = 1;
-            g_arr_45c8[i] = 0;
+            effect_target_set_transparent(id, 0.0f, 0x1E);
+            g_motion_seqs[i].done = 1;
+            g_hide_countdowns[i] = 0;
         }
     }
 
-
-    effect_se_play(g_buf_a130, 0, 0x40, 0x100);
+    effect_se_play(&g_effect_oef2_data, 0, 0x40, 0x100);
     effect_task_enqueue(effect_task_alloc(party_withdraw_main_task));
     return 0;
 }

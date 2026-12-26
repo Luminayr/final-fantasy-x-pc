@@ -1,7 +1,6 @@
 #include "rcef_overlay.h"
-void MsEffectEndMotion(int,int);
-void munch_target_end_motion_seq(W3Task *t)
+void munch_target_end_motion_seq(W3Task *task)
 {
- MsEffectEndMotion(D_00313CB0.targets[0],0);
- t->flags |= 4;
+ MsEffectEndMotion(g_RcefMainCtx.targets[0],0);
+ task->flags |= RCEF_TASK_END;
 }

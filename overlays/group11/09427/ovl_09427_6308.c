@@ -1,47 +1,44 @@
-/* Shared 09427-cluster script ops 6308..6430 (296 B span / 288 B code, 6 funcs). */
-
-#include "common.h"
-#include "effect_script.h"
+/* Event scene 09427 (ice cracks on Lake Macalania): six commands of the effect script: draw a target with its own
+ * effects or without, play a sound, load a sound, go on with the loading, blur the screen, shadow of a target. */
+#include "effect_script_commands.h"
 #include "ovl_resident.h"
+#include "p8_api.h"
 
-extern void effect_target_set_draw_en_effect(int, int);
-extern void effect_se_play(void *, int, int, int);
-extern void effect_sound_stream_cue(void *, int, int);
-extern void effect_sound_cue_poll(void);
-extern void effect_target_set_shadow(int, int);
+int effect_sound_cue_poll(void);
+void effect_target_set_shadow(int target, int on);
 
-EffectScriptWord *effect_script_op_target_en_effect(EffectScript *vm, EffectScriptWord *pc)
+void *effect_script_op_target_en_effect(EffectScript *script, EffectScriptTargetValue *cmd)
 {
-    effect_target_set_draw_en_effect(pc->signedHalf[1], pc[1].number);
-    return pc + 2;
+    effect_target_set_draw_en_effect(cmd->target, cmd->value);
+    return cmd + 1;
 }
 
-EffectScriptWord *effect_script_op_se_on(EffectScript *vm, EffectScriptWord *pc)
+void *effect_script_op_se_on(EffectScript *script, EffectScriptSound *cmd)
 {
-    effect_se_play(pc[1].pointer, pc->signedHalf[1], pc[2].signedHalf[0], pc[2].signedHalf[1]);
-    return pc + 3;
+    effect_se_play(cmd->resource, cmd->sound, cmd->pan, cmd->volumeScale);
+    return cmd + 1;
 }
 
-EffectScriptWord *effect_script_op_se_stream_cue(EffectScript *vm, EffectScriptWord *pc)
+void *effect_script_op_se_stream_cue(EffectScript *script, EffectScriptSoundStream *cmd)
 {
-    effect_sound_stream_cue(pc[1].pointer, pc->signedHalf[1], pc[2].number);
-    return pc + 3;
+    effect_sound_stream_cue(cmd->resource, cmd->sound, cmd->stream);
+    return cmd + 1;
 }
 
-EffectScriptWord *effect_script_op_se_poll(EffectScript *vm, EffectScriptWord *pc)
+void *effect_script_op_se_poll(EffectScript *script, EffectScriptShort *cmd)
 {
     effect_sound_cue_poll();
-    return pc + 1;
+    return cmd + 1;
 }
 
-EffectScriptWord *effect_script_op_screen_blur(EffectScript *vm, EffectScriptWord *pc)
+void *effect_script_op_screen_blur(EffectScript *script, EffectScriptShort *cmd)
 {
-    Sg_Blur(pc->cmd.arg);
-    return pc + 1;
+    Sg_Blur(cmd->value);
+    return cmd + 1;
 }
 
-EffectScriptWord *effect_script_op_target_shadow(EffectScript *vm, EffectScriptWord *pc)
+void *effect_script_op_target_shadow(EffectScript *script, EffectScriptTargetValue *cmd)
 {
-    effect_target_set_shadow(pc->signedHalf[1], pc[1].number);
-    return pc + 2;
+    effect_target_set_shadow(cmd->target, cmd->value);
+    return cmd + 1;
 }

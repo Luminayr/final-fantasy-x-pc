@@ -1,15 +1,3 @@
-#include "common.h"
-
-extern void *D_01B1DBA0;
-extern int D_01B1DBA4, D_01B1DBA8;
-void scene_camera_frame_reset(void);
-void scene_camera_apply_keyframe(void *);
-
-void scene_camera_start_script(void *a)
-{
-    D_01B1DBA0 = a;
-    scene_camera_frame_reset();
-    D_01B1DBA4 = 0;
-    D_01B1DBA8 = 0;
-    scene_camera_apply_keyframe(D_01B1DBA0);
-}
+/* Overlay 09559: the start of a camera script. */
+#include "scene.h"
+#include "shared/scene_camera_start_script.inc.c"

@@ -1,4 +1,8 @@
 /* tu_116 0x16ea68-0x16f108: low; unk_16EA68 (config/tu_map.tsv) */
+/* Getters of the help menu (to_1691C8.c), which calls them through its table of condition functions to test values
+ * and fill in texts. The first ones tell whether a character has learned a command (0x3113 to 0x311E). The others
+ * return the monster name or a number of one of the monster records that the menu loads when it starts: HP and other
+ * stats, resistances, gil, AP, rates. Their function names give only the offset in the record. */
 #include "common.h"
 #include "ffx/chr_menu_ext.h"
 #include "ffx/atel_movie.h"
@@ -45,8 +49,6 @@ int KernelSaveCommand_311c(int chr) {
     return MsGetSaveCommand(chr, 0x311C);
 }
 
-/* Character-record accessors: ChrRec1D8 byte getters and text-name getters (Kernel_GetAbilityName(ChrRec1D8.hB2[k])). */
-
 int KernelSaveCommand_311d(int chr) {
     return MsGetSaveCommand(chr, 0x311D);
 }
@@ -55,166 +57,168 @@ int KernelSaveCommand_311e(int chr) {
     return MsGetSaveCommand(chr, 0x311E);
 }
 
+/* Slot record accessors: the numbers in the names of the KernelGetSlot functions are offsets in KernelSlotRecord. */
+
 u8 *KernelGetSlotMonsterName(int i) {
-    return g_KernelSlotRecords[i].pad_198;
+    return g_KernelSlotRecords[i].name;
 }
 
 s32 KernelGetSlotWord20(int i) {
-    return g_KernelSlotRecords[i].w14;
+    return g_KernelSlotRecords[i].maxHp;
 }
 
 u8 KernelGetSlotByte32(int i) {
-    return g_KernelSlotRecords[i].b20[0];
+    return g_KernelSlotRecords[i].stats[0];
 }
 
 u8 KernelGetSlotByte34(int i) {
-    return g_KernelSlotRecords[i].b20[2];
+    return g_KernelSlotRecords[i].stats[2];
 }
 
 u8 KernelGetSlotByte43(int i) {
-    return g_KernelSlotRecords[i].b20[11];
+    return g_KernelSlotRecords[i].elements[0];
 }
 
 u8 KernelGetSlotByte44(int i) {
-    return g_KernelSlotRecords[i].b20[12];
+    return g_KernelSlotRecords[i].elements[1];
 }
 
 u8 KernelGetSlotByte45(int i) {
-    return g_KernelSlotRecords[i].b20[13];
+    return g_KernelSlotRecords[i].elements[2];
 }
 
 u8 KernelGetSlotByte46(int i) {
-    return g_KernelSlotRecords[i].b20[14];
+    return g_KernelSlotRecords[i].elements[3];
 }
 
 u8 KernelGetSlotByte47(int i) {
-    return g_KernelSlotRecords[i].b20[15];
+    return g_KernelSlotRecords[i].statusResist[0];
 }
 
 u8 KernelGetSlotByte48(int i) {
-    return g_KernelSlotRecords[i].b20[16];
+    return g_KernelSlotRecords[i].statusResist[1];
 }
 
 u8 KernelGetSlotByte49(int i) {
-    return g_KernelSlotRecords[i].b20[17];
+    return g_KernelSlotRecords[i].statusResist[2];
 }
 
 u8 KernelGetSlotByte50(int i) {
-    return g_KernelSlotRecords[i].b20[18];
+    return g_KernelSlotRecords[i].statusResist[3];
 }
 
 u8 KernelGetSlotByte51(int i) {
-    return g_KernelSlotRecords[i].b20[19];
+    return g_KernelSlotRecords[i].statusResist[4];
 }
 
 u8 KernelGetSlotByte52(int i) {
-    return g_KernelSlotRecords[i].b20[20];
+    return g_KernelSlotRecords[i].statusResist[5];
 }
 
 u8 KernelGetSlotByte53(int i) {
-    return g_KernelSlotRecords[i].b20[21];
+    return g_KernelSlotRecords[i].statusResist[6];
 }
 
 u8 KernelGetSlotByte54(int i) {
-    return g_KernelSlotRecords[i].b20[22];
+    return g_KernelSlotRecords[i].statusResist[7];
 }
 
 u8 KernelGetSlotByte55(int i) {
-    return g_KernelSlotRecords[i].b20[23];
+    return g_KernelSlotRecords[i].statusResist[8];
 }
 
 u8 KernelGetSlotByte56(int i) {
-    return g_KernelSlotRecords[i].b20[24];
+    return g_KernelSlotRecords[i].statusResist[9];
 }
 
 u8 KernelGetSlotByte57(int i) {
-    return g_KernelSlotRecords[i].b20[25];
+    return g_KernelSlotRecords[i].statusResist[10];
 }
 
 u8 KernelGetSlotByte58(int i) {
-    return g_KernelSlotRecords[i].b20[26];
+    return g_KernelSlotRecords[i].statusResist[11];
 }
 
 u8 KernelGetSlotByte59(int i) {
-    return g_KernelSlotRecords[i].b20[27];
+    return g_KernelSlotRecords[i].statusResist[12];
 }
 
 u8 KernelGetSlotByte60(int i) {
-    return g_KernelSlotRecords[i].b20[28];
+    return g_KernelSlotRecords[i].statusResist[13];
 }
 
 u8 KernelGetSlotByte61(int i) {
-    return g_KernelSlotRecords[i].b20[29];
+    return g_KernelSlotRecords[i].statusResist[14];
 }
 
 u8 KernelGetSlotByte62(int i) {
-    return g_KernelSlotRecords[i].b20[30];
+    return g_KernelSlotRecords[i].statusResist[15];
 }
 
 u8 KernelGetSlotByte63(int i) {
-    return g_KernelSlotRecords[i].b20[31];
+    return g_KernelSlotRecords[i].statusResist[16];
 }
 
 u8 KernelGetSlotByte64(int i) {
-    return g_KernelSlotRecords[i].b20[32];
+    return g_KernelSlotRecords[i].statusResist[17];
 }
 
 u8 KernelGetSlotByte65(int i) {
-    return g_KernelSlotRecords[i].b20[33];
+    return g_KernelSlotRecords[i].statusResist[18];
 }
 
 u8 KernelGetSlotByte66(int i) {
-    return g_KernelSlotRecords[i].b20[34];
+    return g_KernelSlotRecords[i].statusResist[19];
 }
 
 u8 KernelGetSlotByte67(int i) {
-    return g_KernelSlotRecords[i].b20[35];
+    return g_KernelSlotRecords[i].statusResist[20];
 }
 
 u8 KernelGetSlotByte68(int i) {
-    return g_KernelSlotRecords[i].b20[36];
+    return g_KernelSlotRecords[i].statusResist[21];
 }
 
 u8 KernelGetSlotByte69(int i) {
-    return g_KernelSlotRecords[i].b20[37];
+    return g_KernelSlotRecords[i].statusResist[22];
 }
 
 u8 KernelGetSlotByte70(int i) {
-    return g_KernelSlotRecords[i].b20[38];
+    return g_KernelSlotRecords[i].statusResist[23];
 }
 
 u8 KernelGetSlotByte71(int i) {
-    return g_KernelSlotRecords[i].b20[39];
+    return g_KernelSlotRecords[i].statusResist[24];
 }
 
 u16 KernelGetSlotHalf78(int i) {
-    return g_KernelSlotRecords[i].h4E;
+    return g_KernelSlotRecords[i].extraStatusResist;
 }
 
 u16 KernelGetSlotHalf128(int i) {
-    return g_KernelSlotRecords[i].h80[0];
+    return g_KernelSlotRecords[i].gil;
 }
 
 u16 KernelGetSlotHalf130(int i) {
-    return g_KernelSlotRecords[i].h80[1];
+    return g_KernelSlotRecords[i].ap[0];
 }
 
 u16 KernelGetSlotHalf132(int i) {
-    return g_KernelSlotRecords[i].h80[2];
+    return g_KernelSlotRecords[i].ap[1];
 }
 
 u8 KernelGetSlotByte136(int i) {
-    return g_KernelSlotRecords[i].b88[0];
+    return g_KernelSlotRecords[i].dropRates[0];
 }
 
 u8 KernelGetSlotByte137(int i) {
-    return g_KernelSlotRecords[i].b88[1];
+    return g_KernelSlotRecords[i].dropRates[1];
 }
 
 u8 KernelGetSlotByte138(int i) {
-    return g_KernelSlotRecords[i].b88[2];
+    return g_KernelSlotRecords[i].stealRate;
 }
 
 u8 KernelGetSlotByte139(int i) {
-    return g_KernelSlotRecords[i].b88[3];
+    return g_KernelSlotRecords[i].equipmentRate;
 }

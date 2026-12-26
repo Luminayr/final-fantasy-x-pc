@@ -1,51 +1,33 @@
-#include "p3_overlay.h"
+#include "common.h"
+#include "ffx/types.h"
+#include "p3_fade_pool.h"
+#include "ffx/mdc_model.h"
 #include "p3_mesh_geometry.h"
 #include "vu0.h"
 #include "vu0_overlay.h"
-
-typedef unsigned long long u_long64;
-
-typedef struct S7110Mesh {
-    u32 u00;
-    u32 u04;
-    u32 u08;
-    u8 pad0C[6];
-    u16 vtx_cnt;
-} S7110Mesh;
-
-typedef struct S7110Sub {
-    S7110Mesh *mesh;
-    void *p04;
-} S7110Sub;
-
-typedef struct S7110A0 {
-    u32 u00;
-    u16 count;
-    u8 pad06[10];
-    S7110Sub sub;
-} S7110A0;
+#include "p1_md_vu0.h"
 
 void op_mul_m(void *mat, void *a1, void *a2);
 float op_random(float f);
 void opus_dissolve_sparks_emit(void *a0, float *a1, float *a2);
 
-void opus_tri_fade_pool_collect(S7110A0 *a0, P3FadePool *a1, void *a2, void *a3, float (*vbuf)[4], float f12)
+void opus_tri_fade_pool_collect(MdcHdr *model, P3FadePool *a1, void *a2, void *a3, float (*vbuf)[4], float f12)
 {
     u_long128 mat[4];
     float vec1[4];
     float vec2[4];
-    S7110Sub *sub = &a0->sub;
+    MdcModelEntry *sub = model->entries;
     s32 tri_idx = 0;
     s32 i = 0;
     float f;
 
-    if ((s32)a0->count > 0) {
+    if ((s32)model->count > 0) {
         do {
-            S7110Mesh *mesh = sub->mesh;
-            u8 *vsrc = (u8 *)mesh + mesh->u08;
+            P1MdOmd *mesh = (P1MdOmd *)sub->pkt;
+            u8 *vsrc = (u8 *)mesh + mesh->vtx_off;
             P3MeshGroup *group;
 
-            op_mul_m(mat, a3, sub->p04);
+            op_mul_m(mat, a3, sub->mat);
             {
 
                 u32 spr = 0x70003F00;
@@ -56,7 +38,7 @@ void opus_tri_fade_pool_collect(S7110A0 *a0, P3FadePool *a1, void *a2, void *a3,
             }
             {
 
-                u32 off4 = mesh->u04;
+                u32 off4 = mesh->prim_off;
                 s32 c16_top = 16;
                 group = (P3MeshGroup *)((u8 *)mesh + off4);
                 if (group->type == c16_top) {
@@ -127,6 +109,6 @@ void opus_tri_fade_pool_collect(S7110A0 *a0, P3FadePool *a1, void *a2, void *a3,
                 }
             }
             i++;
-        } while (i < (s32)a0->count);
+        } while (i < (s32)model->count);
     }
 }

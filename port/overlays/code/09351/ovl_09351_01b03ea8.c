@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -82,6 +83,29 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -89,11 +113,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -102,19 +122,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -237,37 +255,39 @@ typedef struct {
     int acknowledged;
 } ParticleScene9351;
 
-typedef struct {
-    s32 s00;
-    s32 count;
-} Cfg11F0;
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
 
-extern Cfg11F0 D_01B011F0;
+struct Chr;
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+int particle_mgr_free(void *, void *);
+
+void effect_screen_blur_start(void *, int);
+
+void effect_color_flash_start(void *, int);
+
+void effect_screen_shake_start(void *, int);
+
+extern P8Targets g_targets;
 
 extern void hellfire_explosion_sparks_update(ParticleModel *);
 
 extern void hellfire_blast_wave_grow_update(ParticleModel *);
 
-extern u8 D_01B0D6B8[];
+extern u8 g_particle_mgr[];
 
-extern ParticleModel D_01B0E540[];
+extern ParticleModel g_ground_burst_floor_model[];
 
-extern EePtr D_01B0E828;
-
-extern void effect_color_flash_start(ColorTrack *, s32);
-
-extern void effect_screen_blur_start(BlurTrack *, s32);
-
-extern void effect_screen_shake_start(ParticleShake *, s32);
-
-extern void particle_mgr_free(void *, void *);
-
-extern void *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
+extern EePtr g_scene_work;
 
 void hellfire_meteor_impact_cb(ParticleImpactModel *a0)
 {
     EE_ARGUMENT(a0);
-    ParticleScene9351 *s3 = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *s3 = EE_GET(ParticleScene9351 *, g_scene_work);
     ColorTrack *v0 = &s3->colors[1];
     ParticleShake *s0;
     BlurTrack *blur;
@@ -306,25 +326,25 @@ void hellfire_meteor_impact_cb(ParticleImpactModel *a0)
     s0->flags |= 3;
 
     {
-        void *s2 = D_01B0D6B8;
-        ParticleModel *s1 = D_01B0E540;
+        void *s2 = g_particle_mgr;
+        ParticleModel *s1 = g_ground_burst_floor_model;
         particle_mgr_free(s2, s1);
 
         s5 = s1 - 7;
-        particle_mgr_start(s2, s5, 5, 0, 0, 0, 0.120000005f);
-        { vu0m_copy(s5->position, a0->target); };
+        particle_mgr_start(s2, s5, 5, 0.120000005f, 0, 0, 0);
+        copy_vec(s5->position, a0->target);
         s5->heading = s3->heading;
         s5->update = EE_PUT(hellfire_explosion_sparks_update);
 
         s5 = s1 - 9;
-        particle_mgr_start(s2, s5, 3, 0, 0, 0, 0.10800001f);
-        { vu0m_copy(s5->position, a0->target); };
+        particle_mgr_start(s2, s5, 3, 0.10800001f, 0, 0, 0);
+        copy_vec(s5->position, a0->target);
         s5->heading = s3->heading;
         s5->update = EE_PUT(hellfire_blast_wave_grow_update);
     }
 
     e = s3->targets;
-    for (i = 0; i < D_01B011F0.count; i++, e++) {
+    for (i = 0; i < g_targets.count; i++, e++) {
         e->slowRotation = 1;
     }
 }

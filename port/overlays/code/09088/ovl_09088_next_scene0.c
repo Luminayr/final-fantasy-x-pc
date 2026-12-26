@@ -2,9 +2,9 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
-extern int D_01B02C40, D_01B02C44;
+extern int g_effect_id, g_ready_sent;
 
-int func_01B008D8(int);
+int effect_empty_callback_stub(int);
 
 void effect_save_screen_color_no_bg(void);
 
@@ -22,11 +22,11 @@ extern void op_vram_clear(int, int);
 
 extern void op_oef2_set2(void *);
 
-extern int op_oef2_tex_clut_cue_multi(void *, unsigned short, unsigned short, int);
+extern int op_oef2_tex_clut_cue_multi(struct Oef2Hdr *, unsigned short, unsigned short, int);
 
 extern void op_oef2_set2(void *);
 
-extern struct Oef2Hdr D_01B07A10;
+extern struct Oef2Hdr g_effect_oef2_data;
 
 void effect_set_map_color_mod(int);
 
@@ -34,16 +34,16 @@ void effect_task_pool_init(void);
 
 int effect_simple_ovl_init(int id)
 {
-    D_01B02C40 = id;
+    g_effect_id = id;
     effect_targets_init_battle(id);
     effect_save_screen_color_no_bg();
     effect_task_pool_init();
     effect_list_pool_init();
     op_vram_clear(0x3400, 0x800);
-    op_oef2_set2(&D_01B07A10);
-    op_oef2_tex_clut_cue_multi(&D_01B07A10, 0, 1000, 1);
-    op_oef2_sound_cue_multi(&D_01B07A10, 0, 1000, 1);
-    D_01B02C44 = 0;
+    op_oef2_set2(&g_effect_oef2_data);
+    op_oef2_tex_clut_cue_multi(&g_effect_oef2_data, 0, 1000, 1);
+    op_oef2_sound_cue_multi(&g_effect_oef2_data, 0, 1000, 1);
+    g_ready_sent = 0;
     return 0;
 }
 
@@ -51,5 +51,5 @@ int effect_simple_ovl_fini(int a)
 {
     effect_restore_screen_color_no_bg();
     effect_set_map_color_mod(0);
-    return func_01B008D8(a);
+    return effect_empty_callback_stub(a);
 }

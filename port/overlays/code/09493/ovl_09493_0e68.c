@@ -2,6 +2,45 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "vu0.h"
+#include "ffx/shape_animation.h"
+#include "ffx/types_shape.h"
+
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
 
 typedef union P8Vec {
     u_long128 q;
@@ -10,6 +49,10 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct P8Mtx {
+    P8Vec r[4];
+} P8Mtx;
 
 typedef struct P8PObj P8PObj;
 
@@ -43,6 +86,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -55,11 +99,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -73,22 +113,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -105,51 +132,181 @@ struct EffectScript {
     u8 call_sp;
 };
 
-typedef struct {
-    u8 pad00[0xD40];
-    u_long128 vD40;
-    u8 padD50[0x210];
-    u_long128 vF60;
-    u8 padF70[0x47C0];
-    int w5730;
-} Ovl09493Work_0e68;
-
-extern EePtr D_01B00A94;
-
-extern EffectScript D_01B08DA8;
-
-extern P8Motion D_01B08E08;
-
-extern EePtr D_01B08E28;
-
-extern EePtr D_01B08E2C;
-
-extern void func_01B01010(void);
-
-extern int effect_motion_seq_update(P8Motion *);
-
-extern void effect_task_free(void *);
-
-extern void shape_draw_work_reset(void);
-
-extern int effect_script_run(EffectScript *);
-
-void energy_rain_script_task(void *a0)
+static __inline__ void copy_vec(void *dst, void *src)
 {
-    EE_ARGUMENT(a0);
-    Ovl09493Work_0e68 *s1 = EE_GET(Ovl09493Work_0e68 *, D_01B08E28);
-    int s0;
-    int v0;
+    vu0m_copy(dst, src);
+}
+
+typedef struct EffectVec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EffectVec;
+
+typedef union {
+    u32 packed;
+    u8 rgba[4];
+} ShapeColor;
+
+typedef struct {
+    EePtr data;
+    s32 playing;
+    s16 frame;
+    s16 timer;
+} ShapePlayer;
+
+typedef struct {
+    ShapePlayer animation;
+    EffectVec position[32];
+    ShapeColor startColor, endColor;
+    float startScale, endScale;
+    float spacing;
+    int head;
+    int steps;
+} AnimatedTrail;
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
+
+typedef struct {
+    P8Mtx start;
+    P8Mtx matrix;
+    P8Vec angle;
+    P8Vec spin;
+    P8Vec ground;
+    P8Vec velocity;
+    P8Vec acceleration;
+    int frames;
+    int duration;
+    int turns;
+    int jumps;
+} EnergyRainTarget;
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    P8SoundSequence sound;
+    u8 pad34[0xC];
+} P8HitSound;
+
+typedef struct ParticleShake ParticleShake;
+
+struct ParticleShake {
+    EePtr onFinish;
+    float curve[2][3];
+    float phase, increment;
+    s32 delay, remaining;
+    u16 flags;
+    u8 pad2E[2];
+};
+
+struct EffectScript;
+
+void effect_task_free(P8Task *);
+
+void shape_draw_work_reset(void);
+
+int effect_motion_seq_update(void *);
+
+s32 effect_script_run(struct EffectScript *);
+
+typedef struct {
+    float points[4][4];
+    P8Vec position;
+    P8Vec velocity;
+    P8PObj burst;
+    AnimatedTrail trail;
+    int remaining;
+    int duration;
+    int fade;
+} EnergyRainBeam;
+
+typedef struct {
+    P8PObj particles[11];
+    P8Mtx casterMatrix;
+    u8 pad0D50[0x200];
+    float casterRotation[4];
+    P8Vec casterPosition;
+    P8Vec origin;
+    u8 pad0F80[0x20];
+    P8Vec swimPosition;
+    P8Vec returnRotation;
+    P8Vec targetCenter;
+    u8 pad0FD0[0x20];
+    ColorTrack flashes[2];
+    ParticleShake shake;
+    u8 pad1160[0x30];
+    P8Fade fades[3];
+    EnergyRainBeam beams[16];
+    EnergyRainTarget targets[8];
+    P8HitSound sounds[3];
+    float yaw;
+    u8 pad5714[0xC];
+    int swimFrames;
+    int swimDuration;
+    int afterimage;
+    int success;
+    int finished;
+} EnergyRainWork;
+
+extern EePtr g_scene_work;
+
+extern ShapeDrawWork g_shape_draw_work;
+
+extern EffectScript g_scene_script;
+
+extern P8Motion g_caster_motion_seq;
+
+extern EePtr g_shape_packet_buf;
+
+extern void energy_rain_uw_cleanup_stub(void);
+
+void energy_rain_script_task(P8Task *task)
+{
+    EE_ARGUMENT(task);
+    EnergyRainWork *work = EE_GET(EnergyRainWork *, g_scene_work);
+    int scriptDone;
+    int motionDone;
 
     shape_draw_work_reset();
-    D_01B00A94 = D_01B08E2C;
-    s0 = effect_script_run(&D_01B08DA8);
-    v0 = effect_motion_seq_update(&D_01B08E08);
-    if (s0 != 0 && v0 != 0) {
-        s1->w5730 = 1;
-        func_01B01010();
-        effect_task_free(a0);
+    g_shape_draw_work.draw.packet = g_shape_packet_buf;
+    scriptDone = effect_script_run(&g_scene_script);
+    motionDone = effect_motion_seq_update(&g_caster_motion_seq);
+    if (scriptDone != 0 && motionDone != 0) {
+        work->finished = 1;
+        energy_rain_uw_cleanup_stub();
+        effect_task_free(task);
     } else {
-        vu0m_copy(&s1->vD40, &s1->vF60);
+        copy_vec(&work->casterMatrix.r[3], &work->casterPosition);
     }
 }

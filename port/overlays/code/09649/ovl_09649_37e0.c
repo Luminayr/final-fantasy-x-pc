@@ -4,6 +4,7 @@
 #include "ffx/script_slot.h"
 #include "ffx/mdc_model.h"
 #include "ffx/model_draw_types.h"
+#include "ffx/oef2.h"
 
 typedef union {
     u32 packed;
@@ -41,6 +42,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -55,18 +69,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -98,17 +100,25 @@ struct P8Task {
 };
 
 typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
     int cmd, arg;
 } P8MotCmd;
 
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -117,19 +127,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -186,13 +194,13 @@ typedef struct {
     u8 pad11D0[0x260];
     float transform[4][4];
     float facing[4];
-    float front[4];
+    float startPlace[4];
     float groundCopy[4];
     float ground[4];
     float origin[4];
     float offsetPoint[4];
     u8 pad14D0[0x10];
-    float rear[4];
+    float stancePlace[4];
     u8 pad14F0[0x20];
     ModelParticleBounds bounds;
     u8 pad1530[0x320];
@@ -205,7 +213,9 @@ typedef struct {
     ParticleShake shakes[8];
     u8 pad2DE4[0xC];
     u8 effect[0x10];
-    u8 pad2E00[0x80];
+    u8 pad2E00[0x30];
+    P8Fade fade;
+    u8 pad2E70[0x10];
     Burst impact;
     u8 pad2FA8[0x18];
     Burst burst;
@@ -218,6 +228,8 @@ typedef struct {
     int acknowledged;
 } ParticleScene9649;
 
+struct Oef2Hdr;
+
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
 extern void sceVu0UnitMatrix(void *);
@@ -228,106 +240,106 @@ extern float op_random(float);
 
 extern float op_random_p(float);
 
-struct Oef2Hdr;
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
-extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
+void shape_player_init(void *, void *);
+
+void *animated_particle_pool_alloc(void);
+
+void effect_targets_get_center_pos(void *);
 
 static inline void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-extern EePtr D_01B0B1F8;
+extern EePtr g_scene_work;
 
 struct Oef2Hdr;
 
-extern struct Oef2Hdr D_01B10960;
+extern struct Oef2Hdr g_effect_oef2_data;
 
-extern void effect_targets_get_center_pos(float *);
-
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
-
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-
-void hellfire_rising_embers_update(void)
+void hellfire_embers_emit_step(void)
 {
-    float mat[4][4];
-    float v0[4];
-    float v1[4];
-    float v2[4];
-    ParticleScene9649 *scene = EE_GET(ParticleScene9649 *, D_01B0B1F8);
+    float turn[4][4];
+    float center[4];
+    float spread[4];
+    float radius[4];
+    ParticleScene9649 *scene = EE_GET(ParticleScene9649 *, g_scene_work);
     s32 i;
 
-    v2[0] = 0.0f;
-    v2[1] = 0.0f;
-    v2[3] = 1.0f;
-    effect_targets_get_center_pos(v0);
-    v0[1] = 0.0f;
+    radius[0] = 0.0f;
+    radius[1] = 0.0f;
+    radius[3] = 1.0f;
+    effect_targets_get_center_pos(center);
+    center[1] = 0.0f;
 
     for (i = 0; i < 3; i++) {
-        AnimatedParticleSlot *p = animated_particle_pool_alloc();
-        if (p == 0) {
+        AnimatedParticleSlot *ember = animated_particle_pool_alloc();
+        if (ember == 0) {
             break;
         }
         {
-            ShapeAnimation *animation = op_oef2_a_get(&D_01B10960, 9, 1);
-            shape_player_init(&p->animation, animation);
+            ShapeAnimation *animation = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_DATA, 1);
+            shape_player_init(&ember->animation, animation);
         }
-        sceVu0UnitMatrix(mat);
-        sceVu0RotMatrixY(mat, mat, op_random(3.1415927f));
-        v2[2] = op_random(100.0f) + op_random(50.0f);
-        sceVu0ApplyMatrix(v1, mat, v2);
-        copy_vec(p->pos, v0);
-        p->pos[0] += op_random(50.0f);
-        p->pos[1] = scene->origin[1] - op_random_p(10.0f) + 30.0f - 50.0f;
-        p->pos[2] += op_random(50.0f);
-        p->velocity[0] = v1[0] * 0.005f + op_random(0.1f);
-        p->velocity[1] = op_random_p(1.0f);
-        p->velocity[2] = v1[2] * 0.005f + op_random(0.1f);
-        p->angle = op_random(3.1415927f);
-        p->acceleration[0] = 0.0f;
-        p->acceleration[1] = 0.01f;
-        p->acceleration[2] = 0.0f;
-        p->accelerationScale = 1.0f;
-        p->baseScale = (op_random(0.2f) + 1.0f) * 0.1f;
-        p->delay = 0;
-        p->scaleFactor = 0.0f;
-        p->scaleFrame = 0;
-        p->colorDuration = 0;
-        p->scaleDuration = 98;
-        p->life = 98;
+        sceVu0UnitMatrix(turn);
+        sceVu0RotMatrixY(turn, turn, op_random(3.1415927f));
 
-        p = animated_particle_pool_alloc();
-        if (p == 0) {
+        radius[2] = op_random(100.0f) + op_random(50.0f);
+        sceVu0ApplyMatrix(spread, turn, radius);
+        copy_vec(ember->pos, center);
+        ember->pos[0] += op_random(50.0f);
+        ember->pos[1] = scene->origin[1] - op_random_p(10.0f) + 30.0f - 50.0f;
+        ember->pos[2] += op_random(50.0f);
+        ember->velocity[0] = spread[0] * 0.005f + op_random(0.1f);
+        ember->velocity[1] = op_random_p(1.0f);
+        ember->velocity[2] = spread[2] * 0.005f + op_random(0.1f);
+        ember->angle = op_random(3.1415927f);
+        ember->acceleration[0] = 0.0f;
+        ember->acceleration[1] = 0.01f;
+        ember->acceleration[2] = 0.0f;
+        ember->accelerationScale = 1.0f;
+        ember->baseScale = (op_random(0.2f) + 1.0f) * 0.1f;
+        ember->delay = 0;
+        ember->scaleFactor = 0.0f;
+        ember->scaleFrame = 0;
+        ember->colorDuration = 0;
+        ember->scaleDuration = 98;
+        ember->life = 98;
+
+        ember = animated_particle_pool_alloc();
+        if (ember == 0) {
             break;
         }
         {
-            ShapeAnimation *animation = op_oef2_a_get(&D_01B10960, 9, 0);
-            shape_player_init(&p->animation, animation);
+            ShapeAnimation *animation = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_DATA, 0);
+            shape_player_init(&ember->animation, animation);
         }
-        sceVu0UnitMatrix(mat);
-        sceVu0RotMatrixY(mat, mat, op_random(3.1415927f));
-        v2[2] = op_random(100.0f) + op_random(50.0f);
-        sceVu0ApplyMatrix(v1, mat, v2);
-        copy_vec(p->pos, v0);
-        p->pos[0] += op_random(50.0f);
-        p->pos[1] = scene->origin[1] - op_random_p(10.0f) + 30.0f - 50.0f;
-        p->pos[2] += op_random(50.0f);
-        p->velocity[0] = v1[0] * 0.01f + op_random(0.3f);
-        p->velocity[1] = op_random(0.15f);
-        p->velocity[2] = v1[2] * 0.01f + op_random(0.3f);
-        p->angle = op_random(3.1415927f);
-        p->acceleration[0] = 0.0f;
-        p->acceleration[1] = 0.035f;
-        p->acceleration[2] = 0.0f;
-        p->accelerationScale = 1.0f;
-        p->baseScale = (op_random(0.4f) + 1.0f) * 0.02f;
-        p->life = 80;
-        p->colorDuration = 0;
-        p->delay = 0;
-        p->endColor.rgba[0] = 40;
-        p->endColor.rgba[1] = 40;
-        p->endColor.rgba[2] = 40;
-        p->angularVelocity = op_random(0.62831855f);
+        sceVu0UnitMatrix(turn);
+        sceVu0RotMatrixY(turn, turn, op_random(3.1415927f));
+
+        radius[2] = op_random(100.0f) + op_random(50.0f);
+        sceVu0ApplyMatrix(spread, turn, radius);
+        copy_vec(ember->pos, center);
+        ember->pos[0] += op_random(50.0f);
+        ember->pos[1] = scene->origin[1] - op_random_p(10.0f) + 30.0f - 50.0f;
+        ember->pos[2] += op_random(50.0f);
+        ember->velocity[0] = spread[0] * 0.01f + op_random(0.3f);
+        ember->velocity[1] = op_random(0.15f);
+        ember->velocity[2] = spread[2] * 0.01f + op_random(0.3f);
+        ember->angle = op_random(3.1415927f);
+        ember->acceleration[0] = 0.0f;
+        ember->acceleration[1] = 0.035f;
+        ember->acceleration[2] = 0.0f;
+        ember->accelerationScale = 1.0f;
+        ember->baseScale = (op_random(0.4f) + 1.0f) * 0.02f;
+        ember->life = 80;
+        ember->colorDuration = 0;
+        ember->delay = 0;
+        ember->endColor.rgba[0] = 40;
+        ember->endColor.rgba[1] = 40;
+        ember->endColor.rgba[2] = 40;
+        ember->angularVelocity = op_random(0.62831855f);
     }
 }

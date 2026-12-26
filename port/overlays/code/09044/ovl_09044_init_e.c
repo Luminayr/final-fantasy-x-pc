@@ -3,21 +3,21 @@
 #include "ffx/op_runtime.h"
 #include "ffx/types.h"
 
-extern EePtr D_00703E24;
+extern EePtr g_OpusOverlayOef2Hdr;
 
-void func_01B00DD8(void)
+void opus_ovl_optional_callbacks_stub(void)
 {
 }
 
 int opus_ovl_part_find_cfg(void *sub)
 {
     EE_ARGUMENT(sub);
-    Oef2Hdr *env = EE_GET(Oef2Hdr *, D_00703E24);
+    Oef2Hdr *env = EE_GET(Oef2Hdr *, g_OpusOverlayOef2Hdr);
     int i;
 
     if (env != 0) {
         for (i = 0; i < env->cnt[8]; i++) {
-            if (op_oef2_a_get(env, 8, i) == sub) {
+            if (op_oef2_a_get(env, OEF2_TABLE_PARTICLES, i) == sub) {
                 return i;
             }
         }

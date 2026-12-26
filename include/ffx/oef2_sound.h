@@ -1,6 +1,8 @@
 #ifndef FFX_OEF2_SOUND_H
 #define FFX_OEF2_SOUND_H
 
+/* Sounds of an effect file. */
+
 #include "ffx/types.h"
 
 int op_oef2_stream_cue(Oef2SoundCue *cue, int channel, int unusedMask);

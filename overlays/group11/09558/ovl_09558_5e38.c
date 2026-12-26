@@ -1,54 +1,30 @@
+/* Effect 09558 (Passado): constructor of the copy of a character (EgoChrOvr), here the glowing copy that is drawn
+ * instead of the caster. It starts white and without a model; the model is built later. The normals of the character are calculated
+ * from now on. */
 #include "model_node.h"
 #include "ovl_resident.h"
 
-extern EgoClass D_01B03670; /* EgoChrOvr */
+extern EgoClass g_ego_chr_ovr_class; /* EgoChrOvr */
 
 void EgoChrOvr_init(CharacterInit *arg)
 {
-    CharacterMessage message;
     CharacterDraw *draw = arg->draw;
-    draw->node.klass = &D_01B03670;
-    EgoLinkChild(&draw->node, arg->parent);
+
+    EgoAttachNode(&draw->node, arg->parent, &g_ego_chr_ovr_class);
     sceVu0UnitMatrix(draw->matrix);
-
-    {
-        volatile CharacterDraw *ordered = draw; /* DEBT(FAKE): volatile pointer only steers field store order */
-        EgoVec *light = arg->light;
-        u32 col;
-        void *resource;
-        EgoStdMat *transform;
-        u8 baseLevel;
-        float f84;
-        u16 flags;
-        CharacterNode *source;
-        u16 delay;
-        CharacterMessage *request;
-        col = 0x80808080;
-        resource = arg->resource;
-        transform = arg->transform;
-        baseLevel = 0x80;
-        f84 = 20000.0f;
-        flags = 2;
-        source = arg->source;
-        delay = 1;
-        ordered->baseLevel = baseLevel;
-        request = &message;
-        ordered->color = col;
-        ordered->lightLevel = 0;
-        ordered->model = 0;
-        ordered->f88 = 0.0f;
-        ordered->mode = 0;
-        ordered->resource = resource;
-        ordered->flags = flags;
-        ordered->transform = transform;
-        ordered->light = light;
-        ordered->delay = delay;
-        ordered->f84 = f84;
-        message.source = source;
-        ordered->source = source;
-        message.restore = 0;
-        func_01B06FE0(request);
-    }
-
-    Ch_SetCalcNorm(draw->source->character, 1);
+    draw->source = arg->source;
+    draw->texture = arg->texture;
+    draw->flags = 2;
+    draw->transform = arg->transform;
+    draw->light = arg->light;
+    draw->model = 0;
+    draw->color = 0x80808080;
+    draw->baseLevel = 0x80;
+    draw->lightLevel = 0;
+    draw->fogBlendHeight = 0.0f;
+    draw->delay = 1;
+    draw->fogEdgeY = 20000.0f;
+    draw->mode = 0;
+    ego_chr_set_draw_en_effect(draw->source, 0);
+    Ch_SetCalcNorm((Chr *)draw->source->chr, 1);
 }

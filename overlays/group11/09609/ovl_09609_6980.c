@@ -1,11 +1,11 @@
+#include "p8_motion.h"
 #include "common.h"
 #include "ovl_resident.h"
+#include "p8_api.h"
 
-extern u8 D_01B0DF58;
-
-extern void effect_motion_seq_end(void *, s32);
+extern P8Motion g_caster_motion_seq;
 
 void reels_scene_cleanup_unpause(void) {
     Sg_SetPause(0);
-    effect_motion_seq_end(&D_01B0DF58, 0);
+    effect_motion_seq_end(&g_caster_motion_seq, 0);
 }

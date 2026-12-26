@@ -1,34 +1,11 @@
 #include "particle_node.h"
 #include "particle_runtime.h"
-#include "particle_node_config.h"
 #include "ovl_resident.h"
 
-extern EgoClass D_01B01FC0; /* EgoNdPartL */
+extern EgoClass g_ego_nd_part_l_class; /* EgoNdPartL */
 
-typedef struct {
-    EffectNode *node;
-    void *vec;
-    u16 frames;
-} Arg4078;
-
-typedef struct {
-    EffectNode *node;
-    EffectNode *parent;
-    Transform *owner;
-    ParticleNodeConfig *cfg;
-    HeapMgr *mgr;
-    s32 idx;
-    EffectNode *modulator;
-} Arg4128;
-
-typedef struct {
-    EffectNode *node;
-} Arg4240;
-
-void EgoNdPartL_start_scale_lerp(Arg4078 *arg) {
+void EgoNdPartL_start_scale_lerp(EffectNodeScaleLerp *arg) {
     EffectNode *o = arg->node;
-
-    volatile EffectNode *ordered = o;
     u16 v;
 
     o->col30[0] = (float)o->particle.scale[0] * (1.0f / 4096.0f);
@@ -36,22 +13,20 @@ void EgoNdPartL_start_scale_lerp(Arg4078 *arg) {
     o->col30[2] = (float)o->particle.scale[2] * (1.0f / 4096.0f);
     o->col30[3] = (float)o->particle.scale[3] * (1.0f / 4096.0f);
     sceVu0CopyVector(o->dst40, arg->vec);
-    ordered->flags = o->flags | 1U;
     v = arg->frames;
-    ordered->remaining = v;
-    ordered->duration = v;
+    o->duration = v;
+    o->remaining = v;
+    o->flags |= 1U;
 }
 
-void func_01B04120(void) {
+void EgoNdPartL_stub(void) {
 }
 
-void EgoNdPartL_init(Arg4128 *arg) {
+void EgoNdPartL_init(EffectNodeInit *arg) {
     EffectNode *node = arg->node;
     EffectNode *parent = arg->parent;
 
-    volatile EffectNode *ordered = node;
-
-    node->klass = &D_01B01FC0;
+    node->klass = &g_ego_nd_part_l_class;
     node->tick = 0xFF;
     node->tail = node;
     node->child = node;
@@ -86,20 +61,24 @@ void EgoNdPartL_init(Arg4128 *arg) {
         ParticleNodeConfig *cfg = arg->cfg;
         sceVu0CopyVector(arg->node->pos20, cfg->vecs[idx]);
     }
-    ordered->color[3] = 4096.0f;
-    ordered->modulator = arg->modulator;
-    ordered->parameter = 0;
-    ordered->partCallbacks = 0;
-    ordered->color[0] = 4096.0f;
-    ordered->color[1] = 4096.0f;
-    ordered->color[2] = 4096.0f;
+    node->modulator = arg->modulator;
+    node->parameter = 0;
+    node->partCallbacks = 0;
+    node->color[0] = 4096.0f;
+    node->color[1] = 4096.0f;
+    node->color[2] = 4096.0f;
+    node->color[3] = 4096.0f;
 }
 
-void EgoNdPartL_cleanup(Arg4240 *arg) {
-    EffectNode *o = arg->node;
+static __inline__ void *free_particle_slot(void *p) {
+    _pppAllFreePObject(p);
+    return p;
+}
+
+void EgoNdPartL_cleanup(EffectNode **arg) {
+    EffectNode *o = *arg;
     if (!(o->flags & 4)) {
         g_PppCurrentHeapMgr = o->mgr;
-        _pppAllFreePObject(&o->particle);
-
+        free_particle_slot(&o->particle);
     }
 }

@@ -1,127 +1,85 @@
+/* Effect 09319 (Voodoo): makes a doll of the first target and crushes it. The init creates a second character with
+ * the target's model and darker colors; ovl_09319_0e80.c lets it grow to a small size in front of the caster, starts
+ * a particle at the doll and one at the target that applies the damage to all targets, and at the end presses the
+ * doll flat until it vanishes. The size of the doll depends on which character is the target. */
 #include "p8_motion.h"
 #include "ffx/oef2.h"
-#include "p8_effects.h"
+#include "scene.h"
 #include "vu0.h"
 
 #include "ovl_resident.h"
-#define VEC_COPY(dst, src) do { MMI_COPY_VEC_A3((dst), (src)); } while (0)
+#include "p8_api.h"
+#include "p8_math.h"
 
-typedef struct {
-    float x, y, z, w;
-} __attribute__((aligned(16))) Vec4;
-
-typedef struct {
-    u8 pad00[0xC4];
-    float fC4;
-    u8 padC8[0x08];
-    Vec4 vD0;
-    u8 padE0[0x08];
-    float fE8;
-} ObjEff;
-
-typedef struct {
-    float w00;
-    float f04;
-    s32 w08;
-    s32 w0C;
-    Vec4 v10;
-    u8 pad20[0x80];
-    P8SoundFollower subA0;
-    u8 padFC[0x0C];
-    s32 w108;
-    s32 w10C;
-    s32 w110;
-} Work09319_09319_0b50;
-
-extern u8 D_01B00040[];
-extern u8 D_01B006A8[];
-extern const P8MotCmd D_01B00700[];
+extern u8 g_particle_prop_ops[];
+extern u8 g_caster_sound_cmds[];
+extern const P8MotCmd g_caster_motion_cmds[];
 extern void voodoo_main_task(P8Task *);
 extern void voodoo_doll_task(P8Task *);
-extern P8Motion D_01B056C8;
-extern u8 *D_01B056E8;
-extern Work09319_09319_0b50 *D_01B056EC;
-extern u8 *D_01B056F0;
-extern P8PppMgr D_01B056F8;
-extern ObjEff D_01B059A0;
-extern u8 *D_01B05C00;
-extern u8 *D_01B05C04;
-extern Oef2Hdr D_01B0B310;
-extern u8 D_01B93040[];
+extern P8Motion g_caster_motion_seq;
+extern u8 *g_clone_mdc;
+extern VoodooWork *g_scene_work;
+extern u8 *g_clone_hsv_palette;
+extern P8PppMgr g_particle_mgr;
+extern P8PObj g_clone_appear_particle;
+extern u8 *g_particle_heap_buf;
+extern u8 *g_ppp_packet_buf;
+extern Oef2Hdr g_effect_oef2_data;
+extern u8 g_work_mem[];
 
 extern void voodoo_spawn_clone(void);
 extern void voodoo_set_clone_scale(void);
-extern float effect_target_get_yaw(int);
-extern void effect_target_get_pos(int, Vec4 *, int);
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(void *);
-extern void effect_task_enqueue(P8Task *);
-extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
-extern void particle_mgr_start(P8PppMgr *, ObjEff *, int, int, int, void *, float);
-extern void effect_sound_follower_start(P8SoundFollower *, void *, void *, int);
 
 int voodoo_scene_init(void)
 {
     float mat[16];
-    Vec4 v40;
-    u8 *heap = D_01B93040;
-    P8PppMgr *mgr = &D_01B056F8;
-    Work09319_09319_0b50 *w;
-    ObjEff *eff;
+    P8Vec v40;
+    u8 *heap = g_work_mem;
+    P8PppMgr *mgr = &g_particle_mgr;
+    VoodooWork *w;
+    P8PObj *eff;
     P8Task *t;
-
     float ang;
 
-    D_01B05C00 = heap;
-    D_01B05C04 = heap + 0x40000;
-    D_01B056E8 = heap + 0x140000;
-    D_01B056F0 = heap + 0x190000;
-    D_01B056EC = (Work09319_09319_0b50 *)(heap + 0x194000);
-    mgr->cfg = op_oef2_a_get(&D_01B0B310, 8, 0);
-    particle_mgr_init(mgr, D_01B00040, D_01B05C00, 0x40000);
-    w = D_01B056EC;
+    g_particle_heap_buf = heap;
+    g_ppp_packet_buf = heap + 0x40000;
+    g_clone_mdc = heap + 0x140000;
+    g_clone_hsv_palette = heap + 0x190000;
+    g_scene_work = (VoodooWork *)(heap + 0x194000);
+    mgr->cfg = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_PARTICLES, 0);
+    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x40000);
+    w = g_scene_work;
     ang = effect_target_get_yaw(-1);
-    eff = &D_01B059A0;
-    particle_mgr_start(mgr, eff, 2, 50, 0, 0, 0.05f);
-    effect_target_get_pos(-1, &eff->vD0, 3);
-    eff->fC4 = ang;
-    eff->fE8 = -6.0f;
-    v40.x = 0.0f;
-    v40.y = 0.0f;
-    v40.z = -6.0f;
-    v40.w = 1.0f;
+    eff = &g_clone_appear_particle;
+    particle_mgr_start(mgr, eff, 2, 0.05f, 50, 0, 0);
+    effect_target_get_pos(-1, &eff->trans, 3);
+    eff->rot.v.y = ang;
+    eff->offset.v.z = -6.0f;
+    v40.v.x = 0.0f;
+    v40.v.y = 0.0f;
+    v40.v.z = -6.0f;
+    v40.v.w = 1.0f;
     sceVu0UnitMatrix(mat);
     sceVu0RotMatrixY(mat, mat, ang);
     sceVu0ApplyMatrix(&v40, mat, &v40);
-    VEC_COPY(&w->v10, &eff->vD0);
-    VU0_ADD_XYZ_INPLACE(&w->v10, &v40);
-    {
-        float y;
-        ang += 3.1415927f;
-        y = eff->vD0.y - 1.0f;
-        eff->vD0.y = y;
-        w->w00 = 0.0f;
-    }
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
-    w->w08 = 0;
-    w->w0C = 0;
-    w->w108 = 0;
-    w->w110 = 0;
-
-    w->f04 = ang;
-    w->w10C = 50;
+    copy_vec(&w->clonePos, &eff->trans);
+    VU0_ADD_XYZ_INPLACE(&w->clonePos, &v40);
+    eff->trans.v.y -= 1.0f;
+    w->cloneRot.v.x = 0.0f;
+    w->cloneRot.v.y = wrapped_angle(ang + 3.1415927f);
+    w->cloneRot.v.z = 0.0f;
+    w->cloneRot.v.w = 0.0f;
+    w->phase = 0;
+    w->finished = 0;
+    w->timer = 50;
     voodoo_spawn_clone();
     voodoo_set_clone_scale();
     {
-        P8SoundFollower *sub = &w->subA0;
-        effect_sound_follower_start(sub, &D_01B0B310, D_01B006A8, 1);
+        P8SoundFollower *sub = &w->soundFollower;
+        effect_sound_follower_start(sub, &g_effect_oef2_data, g_caster_sound_cmds, 1);
         sub->target = -1;
     }
-    effect_motion_seq_init(-1, &D_01B056C8, D_01B00700);
+    effect_motion_seq_init(-1, &g_caster_motion_seq, g_caster_motion_cmds);
     effect_task_enqueue(effect_task_alloc(voodoo_doll_task));
     t = effect_task_alloc(voodoo_main_task);
     t->group = 2;

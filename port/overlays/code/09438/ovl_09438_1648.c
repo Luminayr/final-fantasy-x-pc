@@ -3,6 +3,7 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 #include "ffx/shape_animation.h"
+#include "ffx/types_shape.h"
 
 typedef struct P8Task P8Task;
 
@@ -21,6 +22,29 @@ struct P8Task {
     } arg;
     u8 group;
 };
+
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
 
 typedef struct P8Node {
     EePtr prev;
@@ -93,10 +117,18 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
 
 typedef struct {
     int cmd, arg;
@@ -105,11 +137,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -130,22 +158,9 @@ enum {
 };
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -172,7 +187,7 @@ typedef struct {
 
 typedef struct {
     u8 pad00[0x54];
-    int word54;
+    int target;
     u8 pad58[8];
 } SceneEffect;
 
@@ -189,11 +204,11 @@ typedef struct {
     int moveFrames, characterKey, flightFrames, ready;
 } SceneWork_09438;
 
-extern EePtr D_01B09058;
+extern EePtr g_scene_work;
 
-extern P8PppMgr D_01B08F90;
+extern P8PppMgr g_particle_mgr;
 
-extern EePtr D_01B08FD4;
+extern EePtr g_ppp_packet_buf;
 
 void effect_task_free(P8Task *);
 
@@ -224,11 +239,13 @@ typedef struct {
     u8 pad72[0x0E];
 } AnimatedParticleSlot;
 
+struct Chr;
+
+struct Oef2Hdr;
+
 extern float op_random(float);
 
 extern float op_random_p(float);
-
-struct Oef2Hdr;
 
 extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
 
@@ -236,81 +253,91 @@ extern void MsEffectTerminate(int);
 
 extern void Sg_SetPause(signed char);
 
-extern int Sg_GetPause(void);
+extern signed char Sg_GetPause(void);
 
-extern int op_et_weapon_afterimage(void *, int, int, int, int, int, int);
+extern int op_et_weapon_afterimage(struct Chr *, int, int, int, int, int, int);
 
 extern void op_et_weapon_afterimage_fade(int);
 
-extern EePtr D_01B09060;
+extern EePtr g_shape_packet_buf;
 
 struct Oef2Hdr;
 
-extern struct Oef2Hdr D_01B0F660;
+extern struct Oef2Hdr g_effect_oef2_data;
 
-extern EePtr D_01B00764;
+struct ShapeAnimation;
 
-extern int D_01B08F88;
+struct EffectScript;
 
-extern int D_01B0904C;
+struct Chr;
 
-extern EffectScript D_01B08FD8;
+void effect_task_free(P8Task *);
 
-extern P8Motion D_01B09038;
+int particle_mgr_update(void *, void *);
 
-extern u8 D_01B00428[];
+EePtr *particle_mgr_get_shape_anim(void *, int);
+
+void shape_player_init(void *, void *);
 
 void shape_draw_work_reset(void);
 
-int effect_script_run(EffectScript *);
+void *animated_particle_pool_alloc(void);
 
-extern int effect_motion_seq_update(P8Motion *);
-
-int particle_mgr_update(P8PppMgr *, void *);
+void *effect_target_get_handle(int);
 
 void effect_target_get_pos(int, void *, int);
+
+void effect_target_set_pos(int, float *);
 
 float effect_target_get_yaw(int);
 
 float effect_target_get_width(int);
 
-void vec3_add_rotated_offset(void *, void *, void *);
-
 void effect_overdrive_slot_reset(void);
 
-void *effect_target_get_handle(int);
+int effect_motion_seq_update(void *);
 
-void effect_target_set_pos(int, void *);
+void effect_sound_follower_start(void *, void *, const void *, int);
 
-float vec3_distance_xz(void *, void *);
-
-void effect_sound_follower_start(SceneEffect *, void *, void *, int);
-
-EePtr *particle_mgr_get_shape_anim(P8PppMgr *, int);
-
-AnimatedParticleSlot *animated_particle_pool_alloc(void);
-
-void shape_player_init(ShapePlayer *, ShapeAnimation *);
+void vec3_add_rotated_offset(void *, void *, void *);
 
 float curve_blend_5pt(float, float, float, float, float, float);
 
+s32 effect_script_run(struct EffectScript *);
+
+extern ShapeDrawWork g_shape_draw_work;
+
+extern int g_effect_id;
+
+extern int g_caster_motion_seq_done;
+
+extern EffectScript g_scene_script;
+
+extern P8Motion g_caster_motion_seq;
+
+extern P8SeqCmd g_skid_sound_cmds[];
+
+void effect_overdrive_slot_reset(void);
+
+float vec3_distance_xz(void *, void *);
+
 void effect_clear_pause(void);
 
-void shooting_star_script_task(P8Task *a0)
+void shooting_star_script_task(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    SceneWork_09438 *w = EE_GET(SceneWork_09438 *, D_01B09058);
+    EE_ARGUMENT(task);
+    SceneWork_09438 *w = EE_GET(SceneWork_09438 *, g_scene_work);
     int r;
 
     shape_draw_work_reset();
-    D_01B00764 = D_01B09060;
-    r = effect_script_run(&D_01B08FD8);
+    g_shape_draw_work.draw.packet = g_shape_packet_buf;
+    r = effect_script_run(&g_scene_script);
     if (Sg_GetPause() == 0) {
-        int r2 = effect_motion_seq_update(&D_01B09038);
-        if (r != 0 && r2 != 0) {
+        int motionDone = effect_motion_seq_update(&g_caster_motion_seq);
+        if (r != 0 && motionDone != 0) {
             w->ready = 1;
             effect_clear_pause();
-            effect_task_free(a0);
+            effect_task_free(task);
         }
     }
 }
@@ -318,16 +345,16 @@ void shooting_star_script_task(P8Task *a0)
 void shooting_star_particle_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    SceneWork_09438 *w = EE_GET(SceneWork_09438 *, D_01B09058);
+    SceneWork_09438 *w = EE_GET(SceneWork_09438 *, g_scene_work);
     int r;
 
     if (Sg_GetPause() == 0) {
-        r = particle_mgr_update(&D_01B08F90, EE_GET(u8 *, D_01B08FD4));
+        r = particle_mgr_update(&g_particle_mgr, EE_GET(u8 *, g_ppp_packet_buf));
     } else {
         r = 0;
     }
     if (r == 1 && w->ready == 1) {
-        MsEffectTerminate(D_01B08F88);
+        MsEffectTerminate(g_effect_id);
     }
 }
 
@@ -335,7 +362,7 @@ void shooting_star_init_state(void)
 {
     float rot[4];
     float ofs[4];
-    SceneWork_09438 *w = EE_GET(SceneWork_09438 *, D_01B09058);
+    SceneWork_09438 *w = EE_GET(SceneWork_09438 *, g_scene_work);
     float *p;
 
     effect_target_get_pos(-1, w->origin, 0);
@@ -353,7 +380,7 @@ void shooting_star_init_state(void)
     vec3_add_rotated_offset(rot, p, ofs);
     w->ready = 0;
     w->characterKey = -1;
-    D_01B0904C = 1;
+    g_caster_motion_seq_done = 1;
     effect_overdrive_slot_reset();
 }
 
@@ -364,14 +391,14 @@ void effect_clear_pause(void)
 
 void shooting_star_afterimage_start(void)
 {
-    SceneWork_09438 *w = EE_GET(SceneWork_09438 *, D_01B09058);
+    SceneWork_09438 *w = EE_GET(SceneWork_09438 *, g_scene_work);
 
     w->characterKey = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
 }
 
 void shooting_star_afterimage_fade(void)
 {
-    SceneWork_09438 *w = EE_GET(SceneWork_09438 *, D_01B09058);
+    SceneWork_09438 *w = EE_GET(SceneWork_09438 *, g_scene_work);
 
     op_et_weapon_afterimage_fade(w->characterKey);
     w->characterKey = -1;
@@ -383,7 +410,7 @@ void shooting_star_dash_step(EffectScript *command)
     float pos[4];
     float rot[4];
     float ofs[4];
-    SceneWork_09438 *w = EE_GET(SceneWork_09438 *, D_01B09058);
+    SceneWork_09438 *w = EE_GET(SceneWork_09438 *, g_scene_work);
 
     effect_target_get_pos(-1, pos, 0);
     rot[0] = 0.0f;
@@ -402,8 +429,8 @@ void shooting_star_dash_step(EffectScript *command)
         vu0m_copy(dst, pos);
         w->moveFrames = 0x15;
         effect = &w->effect;
-        effect_sound_follower_start(effect, &D_01B0F660, D_01B00428, 1);
-        effect->word54 = -1;
+        effect_sound_follower_start(effect, &g_effect_oef2_data, g_skid_sound_cmds, 1);
+        effect->target = -1;
         command->state = EFFECT_SCRIPT_RUNNING;
     }
 }
@@ -417,7 +444,7 @@ void shooting_star_emit_skid_dust(void)
 
     effect_target_get_pos(-1, pos, 3);
     pos[1] -= 2.0f;
-    animation = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(&D_01B08F90, 4));
+    animation = EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(&g_particle_mgr, 4));
     for (i = 0; i < 2; i++) {
         slot = animated_particle_pool_alloc();
         if (slot == 0) {
@@ -442,7 +469,7 @@ void shooting_star_emit_skid_dust(void)
         slot->colorFrame = -0x10;
         slot->endColor.rgba[3] = 0;
     }
-    animation = op_oef2_a_get(&D_01B0F660, 9, 0);
+    animation = op_oef2_a_get(&g_effect_oef2_data, 9, 0);
     slot = animated_particle_pool_alloc();
     if (slot != 0) {
         shape_player_init(&slot->animation, animation);
@@ -469,27 +496,27 @@ void shooting_star_skid_step(EffectScript *command)
 {
     EE_ARGUMENT(command);
     float pos[4];
-    SceneWork_09438 *w = EE_GET(SceneWork_09438 *, D_01B09058);
-    float *p1;
-    float *p0;
+    SceneWork_09438 *work = EE_GET(SceneWork_09438 *, g_scene_work);
+    float *endPos;
+    float *startPos;
     float t;
     int i;
 
-    if (w->moveFrames > 0) {
-        w->moveFrames--;
+    if (work->moveFrames > 0) {
+        work->moveFrames--;
     }
-    t = (float)w->moveFrames / 21.0f;
-    p1 = w->target;
-    p0 = w->returnPoint;
+    t = (float)work->moveFrames / 21.0f;
+    endPos = work->target;
+    startPos = work->returnPoint;
     for (i = 0; i < 3; i++) {
-        float d = p1[i] - p0[i];
-        pos[i] = p0[i] + curve_blend_5pt(d, d, d * 1.2f, d * 0.5f, 0.0f, t);
+        float distance = endPos[i] - startPos[i];
+        pos[i] = startPos[i] + curve_blend_5pt(distance, distance, distance * 1.2f, distance * 0.5f, 0.0f, t);
     }
     effect_target_set_pos(-1, pos);
-    if (w->moveFrames < 0xF) {
+    if (work->moveFrames < 0xF) {
         shooting_star_emit_skid_dust();
     }
-    if (w->moveFrames <= 0) {
+    if (work->moveFrames <= 0) {
         command->state = EFFECT_SCRIPT_RUNNING;
     }
 }

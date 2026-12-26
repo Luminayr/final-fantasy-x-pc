@@ -23,6 +23,29 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef struct P8Node {
     EePtr prev;
     EePtr next;
@@ -94,10 +117,19 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
 
 typedef struct EffectVec {
     float x, y, z, w;
@@ -127,14 +159,17 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
+typedef struct TrailFlight {
     P8PObj moving, impact;
-    float start[4], end[4];
+    float start[4];
+    float end[4];
     float angles[4];
-    u8 pad290[0x30];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
     int remaining, duration;
-    int target, unk51C;
+    int target, index;
 } TrailFlight;
 
 typedef struct {
@@ -153,113 +188,98 @@ typedef struct {
 } TrailVolley;
 
 typedef struct {
-    P8PObj moving, impact;
-    EffectVec position;
-    union {
-        EffectVec destination;
-        EffectVec rebound;
-    } motion;
-    EffectVec angles, angularVelocity, velocity, direction;
-    u8 pad2C0[0x250];
-    int remaining, duration, target, unk51C;
-} BounceFlight;
-
-typedef struct {
-    BounceFlight items[16];
-    int delay, next, mode, count, completed, finished, unk5218;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
 } BounceGroup;
 
 typedef struct {
-    u8 pad00[0x80];
-    ShapeColor startColor, endColor;
-    int delay, remaining, duration, hold;
-    u8 drawArgs[2];
-    u8 pad9A[0x86];
-} TrailFlash;
+    TrailFlight items[4];
+    int count, completed, finished;
+} TrailBurst;
 
 typedef struct {
     s32 scriptIndex, count;
     u8 targets[32];
 } FlightSlot;
 
-typedef struct {
-    BounceFlight items[4];
-    int count, completed, finished;
-} FinalVolley;
+struct ShapeAnimation;
+
+struct Chr;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+int particle_mgr_free(void *, void *);
+
+void effect_target_get_pos(int, void *, int);
+
+struct Chr *effect_caster_weapon_get_handle(void);
+
+void effect_caster_weapon_get_pos(void *);
+
+void effect_caster_weapon_hide(void);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
+
+float vec3_distance(void *, void *);
 
 typedef struct {
     P8PObj objects[40];
     P8Vec origin;
-    TrailFlash flash;
+    ColorTrack flash;
+    u8 pad3030[0x80];
     TrailGroup group;
     TrailVolley volley;
     BounceGroup bounce;
-    FinalVolley burst;
+    TrailBurst burst;
     float yaw;
     FlightSlot slots[4];
     EePtr current;
     s32 count, next, state, done;
-} FlightScene;
+} ReelsScene;
 
-extern EePtr D_01B0DF78;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B0DEB0;
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
-
-extern int particle_mgr_free(P8PppMgr *, P8PObj *);
+extern P8PppMgr g_particle_mgr;
 
 extern void reels_status_ball_flight_task_with_se(P8Task *);
 
 extern void reels_status_ball_aura_start(TrailFlight *, s32);
 
-extern struct Chr *effect_caster_weapon_get_handle(void);
-
-extern void effect_caster_weapon_get_pos(float *);
-
-extern void effect_caster_weapon_hide(void);
-
-extern void effect_target_get_pos(s32, float *, s32);
-
-extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
-
-extern float vec3_distance(float *, float *);
-
 void reels_status_throw_selected_targets(void)
 {
-    float pos[4];
-    FlightScene *work = EE_GET(FlightScene *, D_01B0DF78);
-    TrailVolley *blk = &work->volley;
-    TrailFlight *item = blk->items;
-    s32 n = EE_GET(FlightSlot *, work->current)->count;
+    float startPos[4];
+    ReelsScene *scene = EE_GET(ReelsScene *, g_scene);
+    TrailVolley *volley = &scene->volley;
+    TrailFlight *item = volley->items;
+    s32 count = EE_GET(FlightSlot *, scene->current)->count;
     s32 i;
 
-    effect_caster_weapon_get_pos(pos);
-    for (i = 0; i < n; i++, item++) {
-        u8 id = EE_GET(FlightSlot *, work->current)->targets[i];
+    effect_caster_weapon_get_pos(startPos);
+    for (i = 0; i < count; i++, item++) {
+        u8 target = EE_GET(FlightSlot *, scene->current)->targets[i];
         P8Task *task;
 
-        vu0m_copy(item->start, pos);
-        effect_target_get_pos(id, item->end, 4);
+        vu0m_copy(item->start, startPos);
+        effect_target_get_pos(target, item->end, 4);
         vec3_dir_to_pitch_yaw(item->angles, item->start, item->end);
         item->remaining = (s32)(vec3_distance(item->start, item->end) / 8.0f);
         if (item->remaining < 0) {
             item->remaining = 1;
         }
         item->duration = item->remaining;
-        reels_status_ball_aura_start(item, blk->mode);
+        reels_status_ball_aura_start(item, volley->mode);
         vu0m_copy(item->moving.rot.f, item->angles);
-        item->unk51C = i;
-        item->target = id;
-        task = effect_task_alloc(&reels_status_ball_flight_task_with_se);
+        item->index = i;
+        item->target = target;
+        task = effect_task_alloc(reels_status_ball_flight_task_with_se);
         task->arg.work = EE_PUT(item);
         effect_task_enqueue(task);
     }
-    blk->count = n;
-    blk->completed = 0;
-    particle_mgr_free(&D_01B0DEB0, EE_GET(P8PObj *, blk->source));
+    volley->count = count;
+    volley->completed = 0;
+    particle_mgr_free(&g_particle_mgr, EE_GET(P8PObj *, volley->source));
     effect_caster_weapon_hide();
     Ch_SetTransparent(effect_caster_weapon_get_handle(), 0.0f, 1);
 }

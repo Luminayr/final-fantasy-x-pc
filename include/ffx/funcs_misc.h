@@ -1,15 +1,17 @@
 #ifndef FFX_FUNCS_MISC_H
 #define FFX_FUNCS_MISC_H
 
-/* ---- functions of the unprefixed (no area header) chunks, 0x11C340-0x2D0F50 ---- */
+/* Part of funcs.h: functions of rc, yi, atel, movie, src/game itself, menu, tk and chr. */
+
+/* ---- functions from all over the program ---- */
 void func_0011C340(void);
 void AtelDebugPrintLightColor(const char *s, float *v);
 void AtelDebugPrintLightDir(const char *s, float *v);
-void func_0013ABD0(int v);
+void Atel_TkCtrlHookStub(int v);
 void func_00146B38(void);
 void AtelOperationEmpty(void);
 void AtelPs2DebugStringStub(const char *text, int b);
-void func_0014D9E8(void);
+void AtelEventSetUpHookStub(void);
 void func_0014E180(void);
 void func_0014E188(void);
 void func_0014E190(void);
@@ -22,7 +24,7 @@ void func_00157938(void);
 void func_00157940(void);
 void func_00158500(void);
 void printf_cut_nop(void);
-void func_001660B8(void);
+void hdd_IopInitHookStub(void);
 void func_00173688(void);
 void func_00176360(void);
 void pppKeMdlBmpCon(void);
@@ -31,6 +33,9 @@ void func_002D0F50(void);
 int hdd_ReadModuleFiles(void);
 void hdd_ModeToString(int v);
 void hdd_rmode_set(int i, int v);
+void hdd_DrawProgress(void);
+void hdd_kabe_disp(void);
+void hdd_ins_size_check(void);
 void rcbgDebugFiniStub_Inner(void);
 void rcbgInit(void);
 
@@ -50,18 +55,18 @@ void MovieMemDecodeLoop(MovieWork *arg, MovieHeader *hdr);
 
 void yiRender_draw(void *p, int v);
 
-struct Sys597F00;
-void yiPalette_ApplyMulAddAll(struct Sys597F00 *sys, const float *mul, const float *add);
+struct YiRenderWork;
+void yiPalette_ApplyMulAddAll(struct YiRenderWork *sys, const float *mul, const float *add);
 
 void movie_err(void *a, void *b, int line);
 
-void func_00171530(void *a, int b, void (*fn)(), void *arg); /* Assembly trampoline passes arg in a0. */
+void SaCallOnStack(void *a, int b, void (*fn)(), void *arg); /* calls fn(arg) on the stack at a with b bytes; assembly on the EE */
 
 s32 sceClose(s32 fd);
 
 int sceLseek(int a, int b, int c);
 
-u8 *rcbgTrxGetEntryData(W3Img *o, int n);
+u8 *rcbgTrxGetEntryData(RcbgTrx *o, int n);
 
 void MovieClearFlagBit16(void);
 
@@ -91,7 +96,7 @@ void yiRender_term(void *p);
 
 sptr Sg_MemReallocTmp(sptr a, s32 b);
 
-/* allocator taking (size, kind, source-file string, line) */
+/* memory and files of the Tk code */
 void *TkMalloc(s32 size);
 void TkFree(void *buffer);
 void *Math_RoundUp(void *buffer, u32 alignment);
@@ -123,7 +128,7 @@ void Sg_MapSetPtr(struct GuideSrc *map);
 void yiGetLightInfo(void);
 
 struct YiOmdHdr;
-u32 yiPacketConvToOMD(u8 *arg0, struct YiOmdHdr *dst, u32 idx);
+u32 yiPacketConvToOMD(u8 *arg0, void *buf, u32 idx);
 
 void rcbgModelFini(void *p);
 
@@ -139,7 +144,7 @@ void printf_hook_set(void (*fn)(void));
 
 s32 sceGetstat(u8 *a, void *buf);
 
-W3ImgPair *rcbgTrxTexNew(void);
+RcbgTrxTex *rcbgTrxTexNew(void);
 
 void yiClearLoadedObjTexIds(int a);
 
@@ -153,7 +158,7 @@ int yiKeyFrame_attachDObj(void *p, int a, int b, int c);
 
 SgDBuffDc *Sg_GetDBuffDC(s32 *p);
 
-void op_frame_draw_acc_path3(int v);
+void op_frame_draw_acc_path3(int otherBuffer);
 
 void yiSendGifDma(sptr a, int b);
 
@@ -161,7 +166,7 @@ void yiSendTexFlush(sptr a);
 
 void MovieSetFlags(int a);
 
-int func_002F0008(char *buf, const char *fmt, ...);
+int sprintf(char *buf, const char *fmt, ...);
 
 int chr_texanim_set(ChrParamSub *sub, Chr *owner);
 void chr_texanim_memory_move_old(ChrParamSub *sub, int idx);
@@ -185,7 +190,7 @@ void rcbgModelInit(void *p);
 
 void rcbgGuideInit(void *p);
 
-void rcbgTrxInit(W3Img *o);
+void rcbgTrxInit(RcbgTrx *o);
 
 struct R2Obj1A44;
 void rcfxParticleInit(struct R2Obj1A44 *o);
@@ -216,19 +221,18 @@ void yiAnimDetach(void *p, int a, int b);
 
 int sceIoctl(int fd, int cmd, void *arg);
 
-/* text item drawing (c_1F1408), see TextItem / R4CharInfo */
-struct R4CharInfo;
-void TOAdpGlyphFill(TextItem *it, struct R4CharInfo *ci);
-void TOAdpGlyphEdge(TextItem *it, struct R4CharInfo *ci);
-void TOAdpGlyphDraw(TextItem *it, struct R4CharInfo *ci);
-void TOGlyphAdvance(TextItem *it, struct R4CharInfo *ci);
-void TOMakePktFont1612Edge(TextItem *it, struct R4CharInfo *ci);
-void TOMakePktFont1612Font(TextItem *it, struct R4CharInfo *ci);
-void TOMakePktFontLItalicEdge(TextItem *it, struct R4CharInfo *ci);
-void TOMakePktFontLItalicFont(TextItem *it, struct R4CharInfo *ci);
-void TOMakePktFont1612Shadow(TextItem *it, struct R4CharInfo *ci);
+/* drawing of a text item (to_1EF910.c, to_1F1EB8.c), see TextItem and TOGlyphInfo */
+struct TOGlyphInfo;
+void TOAdpGlyphFill(TextItem *it, struct TOGlyphInfo *ci);
+void TOAdpGlyphEdge(TextItem *it, struct TOGlyphInfo *ci);
+void TOAdpGlyphDraw(TextItem *it, struct TOGlyphInfo *ci);
+void TOGlyphAdvance(TextItem *it, struct TOGlyphInfo *ci);
+void TOMakePktFont1612Edge(TextItem *it, struct TOGlyphInfo *ci);
+void TOMakePktFont1612Font(TextItem *it, struct TOGlyphInfo *ci);
+void TOMakePktFontLItalicEdge(TextItem *it, struct TOGlyphInfo *ci);
+void TOMakePktFontLItalicFont(TextItem *it, struct TOGlyphInfo *ci);
+void TOMakePktFont1612Shadow(TextItem *it, struct TOGlyphInfo *ci);
 
-/* Shared by actor opcode wrappers and q1 handlers. */
 void AtelSetSnd3dVolumeDiffRatio(float v);
 
 void Sg_PLightSetColor(s32 index, s32 r, s32 g, s32 b);

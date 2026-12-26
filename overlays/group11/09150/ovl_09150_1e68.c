@@ -1,176 +1,61 @@
-/* Sequence the target effects, hide excluded battle actors, and restore them before release. */
+/* Effect 09150 (Ultima; also Supreme Gem): the task that runs the scene as a state machine, started by ultima_init.
+ * After the first particles the map goes black and every battle character that is not a target fades out. The main
+ * particles then start above the centre of the targets, followed by a white flash, the last particles and, 90 frames
+ * later, the damage. At the end the hidden characters and the light come back. */
 #include "color_transition.h"
-#include "effect_resource_nodes.h"
+#include "ego_objects.h"
+#include "ego_ofs_vec.h"
+#include "ego_tgts.h"
+#include "model_light_fade.h"
 #include "vector_ops.h"
 #include "p7_overlay.h"
 
 void sceVu0CopyVector(void *dst, void *src);
 
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;
     u8 pad1c[0x10];
     s32 frame;
     u16 hidden[32], hiddenCount;
-} Controller_09150_1e68;
-typedef struct {
-    void *node;
-    Controller_09150_1e68 *controller;
-} Update_09150_1e68;
-typedef struct {
-    u8 pad00[0x74];
-    int actor;
-    u8 pad78[0x28];
-} Target_09150_1e68;
-typedef struct {
-    Target_09150_1e68 targets[8];
-    u8 pad500[0x20];
-    int count;
-} TargetGroup_09150_1e68;
-typedef struct {
-    u8 pad[0x20];
-    float value[4];
-} VectorNode_09150_1e68;
-typedef struct {
-    u8 pad[0x30];
-    float offset[3];
-} PositionNode_09150_1e68;
-typedef struct {
-    u8 pad[0x20];
-    float currentColor[4], targetColor[4];
-    u8 gap[0x20];
-    float targetAmbient[4];
-} Fade_09150_1e68;
-typedef struct {
-    u8 pad[0x2c];
-    u32 flags;
-    u8 pad30[8];
-} Emitter_09150_1e68;
+} UltimaController;
 
-extern struct Oef2Hdr *D_01B00708;
-extern int D_01B0070C;
-extern int D_01B00710, D_01B00714;
-extern void *D_01B0DBFC;
-extern u8 D_01B00720[], D_01B00830[], D_01B00890[], D_01B00AE8[], D_01B00B08[], D_01B0DBD0[];
-extern float D_01B00850[4];
-extern Emitter_09150_1e68 D_01B00B28[4];
-extern TargetGroup_09150_1e68 D_01B00C10;
-extern ColorTransition D_01B01150;
-extern Fade_09150_1e68 D_01B011B0;
-extern PositionNode_09150_1e68 D_01B01270;
-extern VectorNode_09150_1e68 D_01B012B0[2];
-extern ComponentTransformNode D_01B008C0, D_01B01310;
-extern AnimationNode D_01B01460[3];
-extern void EgoTgts_init(void *), func_01B07E78(void *), func_01B0AFC0(void *), func_01B0AF88(void *),
-    func_01B071C0(void *), EgoFlash_init(void *), func_01B0B830(void *), EgoBgVal_start_fade(void *),
-    func_01B08348(void *), func_01B096D0(void *), EgoFlash_start_fade_and_detach(void *), EgoBgVal_start_fade_with_threshold(void *),
-    EgoListItm_unlink(void *);
+
+extern struct Oef2Hdr *g_effect_oef2;
+extern int g_effect_id;
+extern int g_caster_id, g_target_count;
+extern EgoPartRes *g_particle_cfg;
+extern u8 g_target_ids[];
+extern EgoVec g_root_pos;
+extern EgoIVec g_root_rot;
+extern EgoNode g_scene_root, g_effect_root;
+extern struct HeapMgr g_particle_heap_mgr;
+extern float g_root_pos_vec[4];
+extern EgoSe g_scene_ses[4];
+extern EgoTgts g_target_group;
+extern ColorTransition g_screen_flash;
+extern ModelLight g_bg_light;
+extern EgoOfsVec g_target_center_raised_pos;
+extern EgoVec g_scene_vecs[2];
+extern EgoStdMat g_root_mat, g_center_part_mat;
+extern EgoNdPart g_scene_parts[3];
+extern void EgoOfsVec_init(void *);
 extern s8 MsEffectGetTargetFlag(u8 id);
 
-#define DEF_CALL1(name) static __inline__ void call_##name(void *a) { void *m[1]; m[0] = a; name(m); }
-#define DEF_CALL2(name) static __inline__ void call_##name(void *a, void *b) { void *m[2]; m[0] = a; m[1] = b; name(m); }
-#define DEF_CALL3(name) static __inline__ void call_##name(void *a, void *b, void *c) { void *m[3]; m[0] = a; m[1] = b; m[2] = c; name(m); }
-DEF_CALL1(EgoListItm_unlink)
-DEF_CALL2(func_01B07E78)
-DEF_CALL2(func_01B071C0)
-DEF_CALL2(EgoFlash_init)
-DEF_CALL3(func_01B08348)
-
-typedef union {
-    void *p;
-    int i;
-    float f;
-} Word;
-
-static __inline__ void start_group(void *group, void *parent, int selector, void *context, u8 flags)
+static __inline__ void ego_ofs_vec_init(EgoOfsVec *obj, EgoNode *parent, EgoVec *source)
 {
     struct {
-        void *group, *parent;
-        int selector;
-        void *context;
-        u8 flags;
+        EgoOfsVec *obj;
+        EgoNode *parent;
+        EgoVec *source;
     } m;
-    m.group = group;
+    m.obj = obj;
     m.parent = parent;
-    m.selector = selector;
-    m.context = context;
-    m.flags = flags;
-    EgoTgts_init(&m);
+    m.source = source;
+    EgoOfsVec_init(&m);
 }
 
-static __inline__ void start_sound(void *sound, void *parent, void *frame, void *position, void *resource, int index)
-{
-    Word m[6];
-    m[0].p = sound;
-    m[1].p = parent;
-    m[2].p = frame;
-    m[3].p = position;
-    m[4].p = resource;
-    m[5].i = index;
-    func_01B0AFC0(m);
-}
-
-static __inline__ void play_sound(void *sound, int delay)
-{
-    Word m[2];
-    m[0].p = sound;
-    m[1].i = delay;
-    func_01B0AF88(m);
-}
-
-static __inline__ void start_particles(void *node, void *parent, void *transform, void *resource, void *data, int index)
-{
-    Word m[6];
-    m[0].p = node;
-    m[1].p = parent;
-    m[2].p = transform;
-    m[3].p = resource;
-    m[4].p = data;
-    m[5].i = index;
-    func_01B0B830(m);
-}
-
-static __inline__ void start_transform(void *node, void *parent, void *data, void *position, void *rotation, void *scale)
-{
-    void *m[6];
-    m[0] = node;
-    m[1] = parent;
-    m[2] = data;
-    m[3] = position;
-    m[4] = rotation;
-    m[5] = scale;
-    func_01B096D0(m);
-}
-
-static __inline__ void fade_light(Fade_09150_1e68 *fade, int mode, float rate)
-{
-    Word m[4];
-    m[0].p = fade;
-    m[1].i = mode;
-    m[2].f = rate;
-    EgoBgVal_start_fade(m);
-}
-
-static __inline__ void restore_light(Fade_09150_1e68 *fade, int mode, float rate, float threshold)
-{
-    Word m[4];
-    m[0].p = fade;
-    m[1].i = mode;
-    m[2].f = rate;
-    m[3].f = threshold;
-    EgoBgVal_start_fade_with_threshold(m);
-}
-
-static __inline__ void start_color(ColorTransition *transition, float step, int repetitions)
-{
-    Word m[3];
-    m[0].p = transition;
-    m[1].f = step;
-    m[2].i = repetitions;
-    EgoFlash_start_fade_and_detach(m);
-}
-
-static __inline__ void calc_center(float *dst)
+static __inline__ void calc_center(EgoFloat4 *dst)
 {
     float pos[4];
     float sum[4];
@@ -179,14 +64,14 @@ static __inline__ void calc_center(float *dst)
     s32 n;
 
     n = 0;
-    sceVu0CopyVector(origin, D_01B00850);
+    sceVu0CopyVector(origin, g_root_pos_vec);
     sum[0] = 0.0f;
     sum[1] = 0.0f;
     sum[2] = 0.0f;
     sum[3] = 1.0f;
-    for (i = 0; i < D_01B00714; i++) {
-        if (MsEffectGetTargetFlag(D_01B00720[i])) {
-            MsGetChrBtlPos(D_01B00720[i], pos);
+    for (i = 0; i < g_target_count; i++) {
+        if (MsEffectGetTargetFlag(g_target_ids[i])) {
+            MsGetChrBtlPos(g_target_ids[i], pos);
             OVL_VEC3_SUB(pos, pos, origin);
             OVL_VEC3_ADD(sum, sum, pos);
             n++;
@@ -197,57 +82,63 @@ static __inline__ void calc_center(float *dst)
         VU0_KE_SCALE_XYZ(pos, sum, inv);
     }
     OVL_VEC3_ADD(dst, origin, pos);
-    dst[3] = 1.0f;
+    dst->w = 1.0f;
 }
 
-void ultima_scene_task(Update_09150_1e68 *u)
+static inline void hide_bystander(UltimaController *s, EgoTgts *group, u8 *list)
 {
-    Controller_09150_1e68 *s = u->controller;
-    int i, j;
+    int j;
+
+    for (j = 0; j < group->count; j++) {
+        if (group->chrs[j].id == *list) {
+            return;
+        }
+    }
+    MsSetChrTransparent(*list, 0.0f, 15);
+    s->hidden[s->hiddenCount] = *list;
+    s->hiddenCount++;
+}
+
+void ultima_scene_task(EgoTaskCall *u)
+{
+    UltimaController *s = u->context;
+    int i;
 again:
     switch (s->state) {
     case 0:
-        start_group(&D_01B00C10, D_01B00AE8, D_01B0070C, 0, 1);
-        call_func_01B07E78(&D_01B012B0[0], D_01B00AE8);
-        calc_center(D_01B012B0[0].value);
-        start_sound(&D_01B00B28[0], D_01B00AE8, &D_01B008C0, &D_01B012B0[0], D_01B00708, 0);
-        D_01B00B28[0].flags |= 6;
-        play_sound(&D_01B00B28[0], 0);
-        call_func_01B071C0(&D_01B011B0, D_01B00B08);
-        D_01B011B0.currentColor[0] = D_01B011B0.currentColor[1] = D_01B011B0.currentColor[2] = D_01B011B0.currentColor[3] = D_01B011B0.targetColor[0] = D_01B011B0.targetColor[1] = D_01B011B0.targetColor[2] = D_01B011B0.targetColor[3] = 1;
-        call_EgoFlash_init(&D_01B01150, D_01B00B08);
+        ego_tgts_init(&g_target_group, &g_scene_root, g_effect_id, 0, 1);
+        ego_vec_init(&g_scene_vecs[0], &g_scene_root);
+        calc_center(&g_scene_vecs[0].v);
+        ego_se_init(&g_scene_ses[0], &g_scene_root, &g_root_mat, &g_scene_vecs[0], g_effect_oef2, 0);
+        g_scene_ses[0].flags |= 6;
+        ego_se_start(&g_scene_ses[0], 0);
+        ego_bg_val_init(&g_bg_light, &g_effect_root);
+        g_bg_light.currentColor[0] = g_bg_light.currentColor[1] = g_bg_light.currentColor[2] = g_bg_light.currentColor[3] = g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] = g_bg_light.color[3] = 1;
+        ego_flash_init(&g_screen_flash, &g_effect_root);
         s->state = 10;
         /* fall through */
     case 10:
         s->state = 40;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
     case 40:
-        start_particles(&D_01B01460[0], D_01B00B08, &D_01B008C0, D_01B0DBFC, D_01B0DBD0, 2);
+        ego_part_init(&g_scene_parts[0], &g_effect_root, &g_root_mat, g_particle_cfg, &g_particle_heap_mgr, 2);
         s->frame = 0;
         s->state++;
         break;
     case 41:
         if (s->frame < 10)
             break;
-        D_01B011B0.targetColor[0] = D_01B011B0.targetColor[1] = D_01B011B0.targetColor[2] = D_01B011B0.targetAmbient[0] = D_01B011B0.targetAmbient[1] = D_01B011B0.targetAmbient[2] = D_01B011B0.targetAmbient[3] = 0;
-        fade_light(&D_01B011B0, 0, 0.05f);
+        g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] = g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = 0;
+        ego_bg_val_start_fade(&g_bg_light, 0, 0.05f);
         {
-            TargetGroup_09150_1e68 *group = &D_01B00C10;
+            EgoTgts *group = &g_target_group;
             int listCount;
             u8 *list;
-            Target_09150_1e68 *targets;
             int k;
             s->hiddenCount = 0;
             list = MsGetBattleList(16, &listCount);
-            targets = group->targets;
             for (k = 0; k < listCount; k++, list++) {
-                for (j = 0; j < group->count; j++)
-                    if (targets[j].actor == *list)
-                        goto nextActor; /* DEBT(GOTO): preserve ee-gcc CFG */
-                MsSetChrTransparent(*list, 0.0f, 15);
-                s->hidden[s->hiddenCount] = *list;
-                s->hiddenCount++;
-            nextActor:;
+                hide_bystander(s, group, list);
             }
         }
         s->frame = 0;
@@ -262,23 +153,23 @@ again:
                 MsSetChrVisible(s->hidden[k], 0);
         }
         s->state = 20;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
     case 20: {
-        VectorNode_09150_1e68 *scale = &D_01B012B0[1];
-        PositionNode_09150_1e68 *position = &D_01B01270;
-        ComponentTransformNode *transform = &D_01B01310;
-        AnimationNode *particles = &D_01B01460[1];
-        call_func_01B08348(&D_01B01270, D_01B00AE8, &D_01B012B0[0]);
-        D_01B01270.offset[0] = 0;
-        D_01B01270.offset[1] = -10;
-        D_01B01270.offset[2] = 0;
-        call_func_01B07E78(scale, D_01B00AE8);
-        scale->value[2] = scale->value[1] = scale->value[0] = 1;
-        scale->value[3] = 0.56f;
-        start_transform(transform, D_01B00AE8, &D_01B008C0, &D_01B01270, D_01B00890, scale);
-        start_particles(particles, D_01B00B08, &D_01B01310, D_01B0DBFC, D_01B0DBD0, 1);
-        start_sound(&D_01B00B28[1], D_01B00AE8, &D_01B01310, D_01B00830, D_01B00708, 2);
-        play_sound(&D_01B00B28[1], 0);
+        EgoVec *scale = &g_scene_vecs[1];
+        EgoOfsVec *position = &g_target_center_raised_pos;
+        EgoStdMat *transform = &g_center_part_mat;
+        EgoNdPart *particles = &g_scene_parts[1];
+        ego_ofs_vec_init(position, &g_scene_root, &g_scene_vecs[0]);
+        position->offset[0] = 0;
+        position->offset[1] = -10;
+        position->offset[2] = 0;
+        ego_vec_init(scale, &g_scene_root);
+        scale->v.z = scale->v.y = scale->v.x = 1;
+        scale->v.w = 0.56f;
+        ego_std_mat_init(transform, &g_scene_root, &g_root_mat, &position->position, &g_root_rot, scale);
+        ego_part_init(particles, &g_effect_root, &g_center_part_mat, g_particle_cfg, &g_particle_heap_mgr, 1);
+        ego_se_init(&g_scene_ses[1], &g_scene_root, &g_center_part_mat, &g_root_pos, g_effect_oef2, 2);
+        ego_se_start(&g_scene_ses[1], 0);
         s->frame = 0;
         s->state++;
         break;
@@ -286,28 +177,28 @@ again:
     case 21:
         if (s->frame >= 122) {
             s->state = 30;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
     case 30:
-        start_sound(&D_01B00B28[2], D_01B00AE8, &D_01B01310, D_01B00830, D_01B00708, 1);
-        play_sound(&D_01B00B28[2], 0);
-        start_sound(&D_01B00B28[3], D_01B00AE8, &D_01B01310, D_01B00830, D_01B00708, 3);
-        play_sound(&D_01B00B28[3], 0);
-        start_particles(&D_01B01460[2], D_01B00B08, &D_01B01310, D_01B0DBFC, D_01B0DBD0, 0);
-        D_01B01150.current.r = D_01B01150.current.g = D_01B01150.current.b = 255;
-        D_01B01150.current.a = 128;
-        D_01B01150.target.r = D_01B01150.target.g = D_01B01150.target.b = 0;
-        D_01B01150.target.a = 128;
-        start_color(&D_01B01150, 0.05f, 1);
+        ego_se_init(&g_scene_ses[2], &g_scene_root, &g_center_part_mat, &g_root_pos, g_effect_oef2, 1);
+        ego_se_start(&g_scene_ses[2], 0);
+        ego_se_init(&g_scene_ses[3], &g_scene_root, &g_center_part_mat, &g_root_pos, g_effect_oef2, 3);
+        ego_se_start(&g_scene_ses[3], 0);
+        ego_part_init(&g_scene_parts[2], &g_effect_root, &g_center_part_mat, g_particle_cfg, &g_particle_heap_mgr, 0);
+        g_screen_flash.current.r = g_screen_flash.current.g = g_screen_flash.current.b = 255;
+        g_screen_flash.current.a = 128;
+        g_screen_flash.target.r = g_screen_flash.target.g = g_screen_flash.target.b = 0;
+        g_screen_flash.target.a = 128;
+        ego_flash_start_fade_and_detach(&g_screen_flash, 0.05f, 1);
         s->frame = 0;
         s->state++;
         break;
     case 31:
         if (s->frame >= 90) {
-            MsSetDamage(D_01B00710, -5, 0);
+            MsSetDamage(g_caster_id, -5, 0);
             s->state = 50;
-            goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
     case 50:
@@ -327,14 +218,14 @@ again:
     case 52:
         if (s->frame < 15)
             break;
-        D_01B011B0.targetColor[0] = D_01B011B0.targetColor[1] = D_01B011B0.targetColor[2] =
-            D_01B011B0.targetAmbient[0] = D_01B011B0.targetAmbient[1] = D_01B011B0.targetAmbient[2] =
-                D_01B011B0.targetAmbient[3] = 1;
-        restore_light(&D_01B011B0, 0, 0.05f, 1);
+        g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] =
+            g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] =
+                g_bg_light.factors[3] = 1;
+        ego_bg_val_start_fade_with_threshold(&g_bg_light, 0, 0.05f, 1);
         s->state = 10000;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
+        goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
     case 10000:
-        call_EgoListItm_unlink(u->node);
+        ego_task_unlink(u->task);
         break;
     }
     s->frame = (s32)((u32)s->frame + 1U);

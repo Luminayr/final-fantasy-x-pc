@@ -2,28 +2,24 @@
 #include "vu0.h"
 
 #include "ovl_resident.h"
+#include "p8_api.h"
+#include "p8_math.h"
 typedef float Vec4[4] __attribute__((aligned(16)));
 
 extern void karma_trail_update_task(P8Task *);
-extern P8PObj D_01B06490;
-extern void effect_apply_damage_all(P8PObj *);
-extern u8 D_01B004C8[];
+extern P8PObj g_hit_particle;
+extern u8 g_hit_sound_cmds[];
 
 void seeded_trail_init(SeededTrail *, ShapeAnimation *);
-void effect_target_get_pos(s32, Vec4, s32);
-float effect_target_get_ground_y(s32);
-void vec3_dir_to_pitch_yaw(Vec4, Vec4, Vec4);
-void sceVu0InterVectorXYZ(Vec4, Vec4, Vec4, float);
-void effect_sound_seq_init(void *, void *, void *);
+void sceVu0InterVectorXYZ(float *, float *, float *, float);
 
 void karma_spawn_trails_task(P8Task *arg0) {
     float mat[16];
     Vec4 sp40;
     Vec4 sp50;
-    HazeScene *w = D_01B06318;
+    HazeScene *w = g_scene_work;
     HazeParticle *e;
     ShapeAnimation *tex;
-    float ang;
     float lim;
 
     w->spawnDelay--;
@@ -32,7 +28,7 @@ void karma_spawn_trails_task(P8Task *arg0) {
     }
 
     w->pending--;
-    tex = op_oef2_a_get(&D_01B0BCC0, 9, 1);
+    tex = op_oef2_a_get(&g_effect_oef2_data, 9, 1);
     e = &w->particles[w->pending];
     {
         SeededTrail *sub = &e->trail;
@@ -52,13 +48,7 @@ void karma_spawn_trails_task(P8Task *arg0) {
     sp50[3] = 1.0f;
     sceVu0UnitMatrix(mat);
 
-    ang = w->yaw + op_random(1.41371667f);
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
-    sceVu0RotMatrixY(mat, mat, ang);
+    sceVu0RotMatrixY(mat, mat, wrapped_angle(w->yaw + op_random(1.41371667f)));
     sceVu0ApplyMatrix(sp50, mat, sp50);
 
     e->control[3].f[0] += sp50[0];
@@ -102,30 +92,20 @@ void karma_spawn_trails_task(P8Task *arg0) {
         effect_task_enqueue(t);
     }
 
-    w->spawnDelay = (func_002EFD78() % 6) + 1;
+    w->spawnDelay = (rand() % 6) + 1;
     if (w->pending <= 0) {
-        P8PObj *s0 = &D_01B06490;
+        P8PObj *s0 = &g_hit_particle;
         u8 *b1f00;
         float *v;
-        particle_mgr_start(&D_01B06320, s0, 1, 0x23, 0, effect_apply_damage_all, 0.18f);
+        particle_mgr_start(&g_particle_mgr, s0, 1, 0.18f, 0x23, 0, effect_apply_damage_all);
         b1f00 = w->attachment;
         v = w->fades[1].start;
-        {
-            s32 z = 0;
-
-            effect_target_get_pos(z, s0->trans.f, 0);
-        }
+        effect_target_get_pos(0, s0->trans.f, 0);
         s0->trans.f[1] -= 3.0f;
         s0->rot.v.y = w->yaw;
-        effect_sound_seq_init(b1f00, &D_01B0BCC0, D_01B004C8);
-        {
-            float f05 = 0.5f;
-            float f10;
-            f10 = 1.0f;
-
-            s0->attachment = b1f00;
-            effect_screen_fade_gray_start(&w->fades[1], 16, 60, f05, f10);
-        }
+        effect_sound_seq_init(b1f00, &g_effect_oef2_data, g_hit_sound_cmds);
+        s0->attachment = b1f00;
+        effect_screen_fade_gray_start(&w->fades[1], 0.5f, 1.0f, 16, 60);
         w->finished = 1;
         w->fades[1].start[0] = 0.7f;
         v[2] = 0.7f;

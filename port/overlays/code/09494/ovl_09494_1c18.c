@@ -2,6 +2,67 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "vu0.h"
+#include "ffx/types_shape.h"
+
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
 
 typedef union P8Vec {
     u_long128 q;
@@ -10,6 +71,22 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct P8Mtx {
+    P8Vec r[4];
+} P8Mtx;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -43,6 +120,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -55,11 +133,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -73,22 +147,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -110,155 +171,190 @@ static __inline__ void copy_vec(void *dst, void *src)
     vu0m_copy(dst, src);
 }
 
-extern void Ch_Dispose(void *);
+struct Chr;
+
+extern void Ch_Dispose(struct Chr *);
 
 extern void MsEffectTerminate(int);
 
 extern void Sg_SetPause(signed char);
 
-extern int Sg_GetPause(void);
-
-struct Vec4;
+extern signed char Sg_GetPause(void);
 
 typedef struct {
-    float x, y, z, w;
-} __attribute__((aligned(16))) Vec4;
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
 
 typedef struct {
-    u8 pad00[0x1B80];
-    Vec4 v1B80;
-    Vec4 v1B90;
-    Vec4 v1BA0;
-    u8 pad1BB0[0x30];
-    Vec4 v1BE0;
-    u8 pad1BF0[0x10];
-    Vec4 v1C00;
-    Vec4 v1C10;
-    u8 pad1C20[0x2F0];
-    float f1F10;
-    int w1F14;
-    int w1F18;
-    int w1F1C;
-    u8 pad1F20[0x0C];
-    int w1F2C;
-} Ovl09494Work_09494;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
-extern EePtr D_01B00CF4;
+struct ShapeAnimation;
 
-extern int D_01B0A220;
+struct EffectScript;
 
-extern u8 D_01B0A228[];
+struct Chr;
 
-extern EePtr D_01B0A26C;
+void effect_task_free(P8Task *);
 
-extern EffectScript D_01B0A270;
+int particle_mgr_update(void *, void *);
 
-extern P8Motion D_01B0A2D0;
+void shape_draw_work_reset(void);
 
-extern int D_01B0A2E4;
+void *effect_target_get_handle(int);
 
-extern P8Motion D_01B0A2F0;
+void effect_target_get_pos(int, void *, int);
 
-extern int D_01B0A304;
+float effect_target_get_yaw(int);
 
-extern EePtr D_01B0A310;
+void effect_target_set_org_mtx(int, void *);
 
-extern EePtr D_01B0A318;
+void effect_overdrive_slot_reset(void);
 
-extern void effect_overdrive_slot_reset(void);
+int effect_motion_seq_update(void *);
 
-extern void *effect_target_get_handle(int);
+void effect_chr_load_start(int);
 
-extern float effect_target_get_yaw(int);
+s32 effect_script_run(struct EffectScript *);
 
-extern void effect_target_get_pos(int, void *, int);
+enum { BLITZ_ACE_MODEL_BALL = 0x4029 };
 
-extern void effect_target_set_org_mtx(int, void *);
+struct Chr;
 
-extern void effect_chr_load_start(int);
+typedef struct {
+    P8PObj particles[23];
+    P8Mtx casterMatrix;
+    P8Vec casterRotation;
+    P8Vec casterPosition;
+    P8Mtx ballMatrix;
+    P8Vec ballRotation;
+    P8Vec ballPosition;
+    P8Vec origin;
+    P8Vec approach;
+    P8Vec pathStart;
+    P8Vec pathEnd;
+    P8Vec shotRotation;
+    ColorTrack flash;
+    u8 pad1D00[0xD0];
+    P8Fade fades[2];
+    u8 pad1E50[0xC0];
+    float yaw;
+    int afterimage;
+    int partner;
+    int partnerModel;
+    int pathFrames;
+    int sparkDelay;
+    int returnFrames;
+    int finished;
+} BlitzAceWork;
 
-extern int effect_motion_seq_update(P8Motion *);
+extern EePtr g_scene_work;
 
-extern void effect_task_free(void *);
+extern P8PppMgr g_particle_mgr;
 
-extern int particle_mgr_update(void *, void *);
+extern ShapeDrawWork g_shape_draw_work;
 
-extern void shape_draw_work_reset(void);
+extern int g_effect_id;
 
-extern int effect_script_run(EffectScript *);
+extern EePtr g_ppp_packet_buf;
+
+extern EffectScript g_scene_script;
+
+extern P8Motion g_caster_motion_seq;
+
+extern int g_caster_motion_seq_done;
+
+extern P8Motion g_partner_motion_seq;
+
+extern int g_partner_motion_seq_done;
+
+extern EePtr g_shape_packet_buf;
 
 void blitz_ace_uw_cleanup(void);
 
-void blitz_ace_script_task(void *a0)
+void blitz_ace_script_task(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    Ovl09494Work_09494 *w = EE_GET(Ovl09494Work_09494 *, D_01B0A310);
-    int r;
+    EE_ARGUMENT(task);
+    BlitzAceWork *work = EE_GET(BlitzAceWork *, g_scene_work);
+    int scriptDone;
 
     shape_draw_work_reset();
-    D_01B00CF4 = D_01B0A318;
-    r = effect_script_run(&D_01B0A270);
+    g_shape_draw_work.draw.packet = g_shape_packet_buf;
+    scriptDone = effect_script_run(&g_scene_script);
     if (Sg_GetPause() == 0) {
-        int r1 = effect_motion_seq_update(&D_01B0A2D0);
-        effect_motion_seq_update(&D_01B0A2F0);
-        if (r == 0 || r1 == 0) {
-            copy_vec(&w->v1B80, &w->v1BA0);
-            copy_vec(&w->v1BE0, &w->v1C00);
+        int motionDone = effect_motion_seq_update(&g_caster_motion_seq);
+        effect_motion_seq_update(&g_partner_motion_seq);
+        if (scriptDone == 0 || motionDone == 0) {
+            copy_vec(&work->casterMatrix.r[3], &work->casterPosition);
+            copy_vec(&work->ballMatrix.r[3], &work->ballPosition);
         } else {
-            w->w1F2C = 1;
+            work->finished = 1;
             blitz_ace_uw_cleanup();
-            effect_task_free(a0);
+            effect_task_free(task);
         }
     }
 }
 
-void blitz_ace_uw_particle_task(void)
+void blitz_ace_uw_particle_task(P8Task *task)
 {
-    Ovl09494Work_09494 *w = EE_GET(Ovl09494Work_09494 *, D_01B0A310);
-    int r;
+    EE_ARGUMENT(task);
+    BlitzAceWork *work = EE_GET(BlitzAceWork *, g_scene_work);
+    int noneLeft;
 
     if (Sg_GetPause() == 0) {
-        r = particle_mgr_update(D_01B0A228, EE_GET(void *, D_01B0A26C));
+        noneLeft = particle_mgr_update(&g_particle_mgr, EE_GET(u8 *, g_ppp_packet_buf));
     } else {
-        r = 0;
+        noneLeft = 0;
     }
-    if (r == 1 && w->w1F2C == 1) {
+    if (noneLeft == 1 && work->finished == 1) {
         effect_target_set_org_mtx(-1, 0);
-        MsEffectTerminate(D_01B0A220);
+        MsEffectTerminate(g_effect_id);
     }
 }
 
 void blitz_ace_uw_init_state(void)
 {
-    Ovl09494Work_09494 *w = EE_GET(Ovl09494Work_09494 *, D_01B0A310);
+    BlitzAceWork *work = EE_GET(BlitzAceWork *, g_scene_work);
 
-    effect_target_get_pos(-1, &w->v1C10, 0);
-    w->f1F10 = effect_target_get_yaw(-1);
-    w->w1F2C = 0;
-    w->w1F1C = -1;
-    w->w1F14 = -1;
-    D_01B0A2E4 = 1;
-    D_01B0A304 = 1;
+    effect_target_get_pos(-1, &work->origin, 0);
+    work->yaw = effect_target_get_yaw(-1);
+    work->finished = 0;
+    work->partnerModel = -1;
+    work->afterimage = -1;
+    g_caster_motion_seq_done = 1;
+    g_partner_motion_seq_done = 1;
     effect_overdrive_slot_reset();
 }
 
 void blitz_ace_uw_cleanup(void)
 {
-    Ovl09494Work_09494 *w = EE_GET(Ovl09494Work_09494 *, D_01B0A310);
+    BlitzAceWork *work = EE_GET(BlitzAceWork *, g_scene_work);
 
     Sg_SetPause(0);
     Ch_Dispose(effect_target_get_handle(1));
-    if (w->w1F1C != -1) {
+    if (work->partnerModel != -1) {
         Ch_Dispose(effect_target_get_handle(2));
     }
 }
 
 void blitz_ace_load_extra_chrs(void)
 {
-    Ovl09494Work_09494 *w = EE_GET(Ovl09494Work_09494 *, D_01B0A310);
+    BlitzAceWork *work = EE_GET(BlitzAceWork *, g_scene_work);
 
-    effect_chr_load_start(0x4029);
-    if (w->w1F1C != -1) {
-        effect_chr_load_start(w->w1F1C);
+    effect_chr_load_start(BLITZ_ACE_MODEL_BALL);
+    if (work->partnerModel != -1) {
+        effect_chr_load_start(work->partnerModel);
     }
 }

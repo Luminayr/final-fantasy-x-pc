@@ -1,58 +1,48 @@
+/* Effect 09436 (Energy Rain): plans the backflip away from the target. It ends in front of the target, 50 units and
+ * its width away and 80 above the ground of the caster, only 30 in the scenes that are listed for it, and takes at
+ * least 35 frames. At its end the caster looks at the center of all targets. */
 #include "common.h"
-#include "vu0.h"
+#include "vector_ops.h"
 #include "ovl_resident.h"
-#include "externs.h"
-
-static inline void copy_vec(void *dst, void *src) {
-    MMI_COPY_VEC_A3(dst, src);
-}
-
-
-extern void effect_target_get_pos(s32, float *, s32);
-extern float vec3_distance(void *, float *);
-extern void effect_targets_get_center_pos(void *);
-extern float effect_target_get_ground_y(s32);
-extern void vec3_dir_to_pitch_yaw(void *, float *, void *);
+#include "scene.h"
 
 void energy_rain_plan_backflip(void) {
-    float v0[4];
-    float v1[4];
-    float v2[4];
-    u8 *s = D_01B09358;
-    float d;
-    s32 n;
+    float dest_pos[4];
+    float offset[4];
+    float rot[4];
+    EnergyRainWork *work = g_scene_work;
+    s32 frames;
 
-    if (*(s32 *)(s + 0x54C4) == -1) {
-        v1[1] = -80.0f;
+    if (work->lowBackflipScene == -1) {
+        offset[1] = -80.0f;
     } else {
-        v1[1] = -30.0f;
+        offset[1] = -30.0f;
     }
 
-    effect_target_get_pos(*(s32 *)(s + 0x54A4), v0, 0);
-    v2[0] = 0.0f;
-    v2[1] = *(float *)(s + 0x54A0);
-    v2[2] = 0.0f;
-    v2[3] = 0.0f;
-    v1[0] = 0.0f;
-    v1[2] = effect_target_get_width(*(s32 *)(s + 0x54A4)) + 50.0f;
-    v1[3] = 1.0f;
-    v0[1] = *(float *)(s + 0xF74);
-    vec3_add_rotated_offset(v2, v0, v1);
+    effect_target_get_pos(work->target, dest_pos, 0);
+    rot[0] = 0.0f;
+    rot[1] = work->yaw;
+    rot[2] = 0.0f;
+    rot[3] = 0.0f;
+    offset[0] = 0.0f;
+    offset[2] = effect_target_get_width(work->target) + 50.0f;
+    offset[3] = 1.0f;
+    dest_pos[1] = work->origin.f[1];
+    vec3_add_rotated_offset(rot, dest_pos, offset);
 
-    copy_vec(s + 0xFA0, v0);
-    *(float *)(s + 0xFB4) = *(float *)(s + 0x54A0);
-    d = vec3_distance(s + 0xF90, v0);
-    n = (s32)(d * 0.5f);
-    if (n < 35) {
-        n = 35;
+    copy_vec(&work->backflipEnd, dest_pos);
+    work->returnRotation.f[1] = work->yaw;
+    frames = (s32)(vec3_distance(&work->vaultEnd, dest_pos) * 0.5f);
+    if (frames < 35) {
+        frames = 35;
     }
-    *(s32 *)(s + 0x54B4) = n;
-    *(s32 *)(s + 0x54B8) = n;
-    effect_targets_get_center_pos(s + 0xFC0);
+    work->backflipFrames = frames;
+    work->backflipDuration = frames;
+    effect_targets_get_center_pos(&work->targetCenter);
     if (MsGetBattleScene() == 0x018B0046) {
-        *(float *)(s + 0xFC4) = *(float *)(s + 0xF74);
+        work->targetCenter.f[1] = work->origin.f[1];
     } else {
-        *(float *)(s + 0xFC4) = effect_target_get_ground_y(0);
+        work->targetCenter.f[1] = effect_target_get_ground_y(0);
     }
-    vec3_dir_to_pitch_yaw(s + 0xFB0, v0, s + 0xFC0);
+    vec3_dir_to_pitch_yaw(&work->returnRotation, dest_pos, &work->targetCenter);
 }

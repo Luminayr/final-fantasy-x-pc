@@ -20,7 +20,7 @@ typedef struct OvlR6Obj {
 
 extern int g_OpEffectPacketCursor;
 
-extern EePtr D_0054D5E8[];
+extern EePtr g_OpusPools[];
 
 extern u16 g_OpEffectRunBeforeTime;
 
@@ -30,11 +30,11 @@ void func_002EA328(int) __attribute__((noreturn));
 
 extern char D_01B08588[];
 
-extern int func_002EF240(char *, ...);
+extern int printf(char *, ...);
 
 void opus_ovl_run_before(void)
 {
-    OvlR6Obj *o = EE_GET(OvlR6Obj *, D_0054D5E8[1]);
+    OvlR6Obj *o = EE_GET(OvlR6Obj *, g_OpusPools[1]);
     u16 t0 = *(volatile u32 *)ffxFixedAddress(0x10000000);
 
     if (o->w58 != 0) {
@@ -46,7 +46,7 @@ void opus_ovl_run_before(void)
     if (o->w58 == 0) {
         g_OpEffectPacketCursor = o->w54;
     } else if (o->w58 != o->w54) {
-        func_002EF240(D_01B08588);
+        printf(D_01B08588);
         func_002EA328(1);
     }
     g_OpEffectRunBeforeTime = *(volatile u32 *)ffxFixedAddress(0x10000000) - t0;

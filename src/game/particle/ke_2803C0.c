@@ -1,6 +1,10 @@
 /* tu_306 0x2803c0-0x2856f0: low; ~KeThBP_Update (config/tu_map.tsv) */
-/* Module guess: event-script VM / field-event runtime (no __FILE__ string found for this range). */
+/* Jagged trails, and spawning at points. A trail runs with random kinks along a chain of path points, can branch, and
+ * is drawn as a strip with soft edges; battle effect overlays use these functions too. The spawn programs create
+ * particles at the points of a model and give them a direction. In between are helpers for other particle files:
+ * vectors, random numbers, the two-color palette, model drawing and the haze sprite. */
 #include "common.h"
+#include "ffx/gs_regs.h"
 #include "ffx/dma_channel.h"
 #include "ffx/haze.h"
 #include "ffx/model_draw.h"
@@ -95,61 +99,52 @@ extern union {
 /* Offset of the vertex before v[0] in KeThBP: 0x10 on the EE */
 #define KE_BP_BEFORE_V (offsetof(KeThBP, v) - sizeof(KeThVtx))
 
-/*
- * The stages of KeThBP_MkGifPk, which draws one trail as a triangle strip.  In the original they are GNU C nested functions
- * that reach the strip state through the static chain; here it is a parameter.  They also share the VU0 registers that
- * KeThBP_MkGifPk sets up ($vf1-$vf4 camera matrix, $vf5/$vf6 colours and $vf8/$vf9 their steps, $vf7/$vf10 scale and clip
- * constants, $vf11-$vf13 the last three points).
- */
-
 /* first triangle of the strip: projects the points in $vf11/$vf12, loads the third */
-static void KeThBP_MkGifPkStripStart(KeStrip *s)
-{
-    KeQw *tags = g_KeThGifTagTable;
-
-    KE_STRIP_START(s, tags);
-    s->left--;
-}
-
+#define KE_STAGE_STRIP_START \
+    { \
+        KeQw *tags = g_KeThGifTagTable; \
+        KeStrip *s = st; \
+        KE_STRIP_START(s, tags); \
+        s->left--; \
+    }
 /* strip body: one segment (two vertices) per pass */
-static void KeThBP_MkGifPkStripBody(KeStrip *s)
-{
-    KeQw *tags = g_KeThGifTagTable;
-
-    KE_STRIP_BODY(s, tags);
-}
-
+#define KE_STAGE_STRIP_BODY \
+    { \
+        KeQw *tags = g_KeThGifTagTable; \
+        KeStrip *s = st; \
+        KE_STRIP_BODY(s, tags); \
+    }
 /* strip end */
-static void KeThBP_MkGifPkStripEnd(KeStrip *s)
-{
-    KeQw *tags = g_KeThGifTagTable;
-
-    s->tagAt = s->pkt;
-    KE_STRIP_END(s, tags);
-    s->pkt = (KeQw *)((u8 *)s->pkt + 0xD0);
-}
-
+#define KE_STAGE_STRIP_END \
+    { \
+        KeQw *tags = g_KeThGifTagTable; \
+        KeStrip *s; \
+        st->tagAt = st->pkt; \
+        s = st; \
+        KE_STRIP_END(s, tags); \
+        s->pkt = (KeQw *)((u8 *)s->pkt + 0xD0); \
+    }
 /* next segment position into $vf11 */
-static void func_00280F90(KeStrip *s)
-{
-    u8 *cur = s->cur;
-
-    KE_STRIP_LOAD_FIRST(cur);
-    s->cur = cur + s->stride;
-    s->left--;
-}
-
+#define KE_STAGE_LOAD_FIRST \
+    { \
+        KE_STRIP_LOAD_FIRST(st->cur); \
+        st->cur += st->stride; \
+        st->left--; \
+    }
 /* next segment position into $vf12 */
-static void func_00280FD0(KeStrip *s)
-{
-    u8 *cur = s->cur;
+#define KE_STAGE_LOAD_SECOND \
+    { \
+        KE_STRIP_LOAD_SECOND(st->cur); \
+        st->cur += st->stride; \
+        st->left--; \
+    }
 
-    KE_STRIP_LOAD_SECOND(cur);
-    s->cur = cur + s->stride;
-    s->left--;
-}
-
-/* Draws one trail as a triangle strip */
+/*
+ * Draws one trail as a triangle strip.  The five stages below are GNU C nested functions: each is entered with the
+ * static chain in $v0 (`daddu $v0, $sp, $zero` in front of every call) and reaches the strip state `st`, which lives
+ * in the frame of KeThBP_MkGifPk, through it.  They also share the VU0 registers set up here ($vf1-$vf4 camera matrix,
+ * $vf5/$vf6 colours and $vf8/$vf9 their steps, $vf7/$vf10 scale and clip constants, $vf11-$vf13 the last three points).
+ */
 int KeThBP_MkGifPk(KeThDrawArg *a)
 {
     KeStrip *st;
@@ -157,6 +152,12 @@ int KeThBP_MkGifPk(KeThDrawArg *a)
     KeThBP *bp;
     u8 *start;
     KeStripEnd *end;
+
+#define KeThBP_MkGifPkStripStart() KE_STAGE_STRIP_START
+#define KeThBP_MkGifPkStripBody() KE_STAGE_STRIP_BODY
+#define KeThBP_MkGifPkStripEnd() KE_STAGE_STRIP_END
+#define KeThBP_MkGifPkLoadFirst() KE_STAGE_LOAD_FIRST
+#define KeThBP_MkGifPkLoadSecond() KE_STAGE_LOAD_SECOND
 
     if (a->bp->activeTail + a->bp->activeHead < 3) {
         return 0;
@@ -167,16 +168,9 @@ int KeThBP_MkGifPk(KeThDrawArg *a)
     s->start = start;
     s->pkt = (KeQw *)start;
     s->stride = sizeof(KeThVtx);
-    {
-        void *cam = a->camMtx;
-        u32 *col = a->color;
-        u32 *scl = a->scale;
-        void *tex = a->texData;
-        /* DEBT(FAKE): the tag table is an operand of the original block that the block does not use */
-        void *tags = g_KeThGifTagTable;
-
-        KE_STRIP_SETUP(cam, col, scl, tex, tags);
-    }
+    /* The block does not use its last operand, but the original has it: 0x281060 sets $7 to the address of the table, and
+     * 0x2811C0 overwrites $7 unread.  Without the operand 9 instructions differ. */
+    KE_STRIP_SETUP(a->camMtx, a->color, a->scale, a->texData, g_KeThGifTagTable);
     bp = a->bp;
     if (!(bp->flags & 0x1000)) {
         KE_STRIP_AGE_COLORS(bp);
@@ -196,49 +190,48 @@ int KeThBP_MkGifPk(KeThDrawArg *a)
     *st->pkt = g_KeThGifTagTable[0];
     st->pkt++;
     st->pkt->d[0] = a->test1;
-    st->pkt->d[1] = 0x47;
+    st->pkt->d[1] = GS_REG_TEST_1;
     st->pkt++;
     st->pkt->d[0] = a->alpha1;
-    st->pkt->d[1] = 0x42;
+    st->pkt->d[1] = GS_REG_ALPHA_1;
     st->pkt++;
     if (st->count0 != 0) {
         st->left = st->count0;
         st->cur = st->src0;
-        func_00280F90(st);
+        KeThBP_MkGifPkLoadFirst();
         if (st->left == 0) {
             st->cur = st->src1;
             st->left = st->count1;
             goto second; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
-        func_00280FD0(st);
+        KeThBP_MkGifPkLoadSecond();
         if (st->left == 0) {
             st->cur = st->src1;
             st->left = st->count1;
             goto third; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
-        KeThBP_MkGifPkStripStart(st);
+        KeThBP_MkGifPkStripStart();
         st->count0--;
-        KeThBP_MkGifPkStripBody(st);
+        KeThBP_MkGifPkStripBody();
         if (st->count1 == 0) {
-            KeThBP_MkGifPkStripEnd(st);
-            goto done; /* DEBT(GOTO): preserve ee-gcc CFG */
+            KeThBP_MkGifPkStripEnd();
+        } else {
+            st->left = st->count1;
+            st->cur = st->src1;
+            goto rest; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
-        st->left = st->count1;
-        st->cur = st->src1;
-        goto rest; /* DEBT(GOTO): preserve ee-gcc CFG */
     } else {
         st->cur = st->src1;
         st->left = st->count1;
-        func_00280F90(st);
+        KeThBP_MkGifPkLoadFirst();
     second:
-        func_00280FD0(st);
+        KeThBP_MkGifPkLoadSecond();
     third:
-        KeThBP_MkGifPkStripStart(st);
+        KeThBP_MkGifPkStripStart();
     rest:
-        KeThBP_MkGifPkStripBody(st);
-        KeThBP_MkGifPkStripEnd(st);
+        KeThBP_MkGifPkStripBody();
+        KeThBP_MkGifPkStripEnd();
     }
-done:
     end = (KeStripEnd *)st->pkt;
     end->gifTag = g_KeThGifEndTag;
     a->pktPtr = (u8 *)(end + 1);
@@ -440,7 +433,6 @@ void KeThBP_Update(KeThBPUpdateArg *a)
     KeVu0CopyVecXYZ(&dir, &v->dir);
     dir.w = 0.0f;
     sceVu0CopyVector(&cur, v->pos);
-
     rem = ti - pos;
     lim2 = rem + extra;
     if ((fl & 0x120) == 0x100) {
@@ -463,7 +455,7 @@ void KeThBP_Update(KeThBPUpdateArg *a)
             sceVu0Normalize(&dir, &dir);
         }
     }
-    for (;;) {
+    while (1) {
         sceVu0SubVector(&d, &tgt, &cur);
         q.dist = KeVu0VecLen(&d);
         if ((q.k != 0.0f && p->r0 < q.dist) || (q.k == 0.0f && q.dist < p->r0)) {
@@ -484,8 +476,7 @@ void KeThBP_Update(KeThBPUpdateArg *a)
                 if (fl & 0x80) {
                     fl |= 0x20;
                 }
-                /* DEBT(GOTO): a break here makes ee-gcc rotate the loop (stmt.c expand_end_loop) */
-                goto done;
+                break;
             }
             p = EE_GET(struct KeThPath *, p->next);
             sceVu0CopyVector(&tgt, p->pos);
@@ -500,8 +491,7 @@ void KeThBP_Update(KeThBPUpdateArg *a)
         i++;
         if (lim2 < i) {
             o->tailIdx = head;
-            /* DEBT(GOTO): as above */
-            goto done;
+            break;
         }
         prev = v;
         if (++head == size) {
@@ -600,7 +590,6 @@ void KeThBP_Update(KeThBPUpdateArg *a)
         }
         KeVu0CopyVecXYZ(&v->dir, &dir);
     }
-done:
     i = o->headIdx;
     head = o->tailIdx;
     if (i < head) {
@@ -713,9 +702,9 @@ void KeThResHd_Init(Pool *pool, u8 count, u8 size) {
     node->next = 0;
 }
 
-void KeThCp_Reset(KeThBP **list, Pool *pool)
+void KeThCp_Reset(EE_PTR(KeThBP) *list, Pool *pool)
 {
-    KeThBP *n = *list;
+    KeThBP *n = EE_GET(KeThBP *, *list);
     KeThBP *cur;
 
     while (n != 0) {
@@ -838,7 +827,7 @@ void KeThCp_Draw(KeThCp *cp, void *a1, void *a2, void *a3, EE_PTR(u8) *pbuf, u64
         DmaChannel *ch = sceDmaGetChan(2);
         *d.gifTag |= 0x8000;
         prev->id = 0x70;
-        func_002DA610(0, 0);
+        sceGsSyncPath(0, 0);
         FlushCache(0);
         sceDmaSend(ch, EE_GET(u8 *, *pbuf));
         *pbuf = EE_PUT(cur);
@@ -857,21 +846,21 @@ int KeAngleXY(float *v, float *out)
     float a;
     double t;
 
-    a = x * y; /* DEBT(FAKE): the product shares the result variable (register steering) */
+    a = x * y;
     if (a > 0.0f) {
         a = -3.1415927f;
         if (x > 0.0f) {
             a = 0.0f;
         }
-        t = func_002E76D0(func_002ED038(y / x));
-        a = func_002EC440(func_002EBBB0(func_002ED038(a), t));
+        t = atan(fptodp(y / x));
+        a = dptofp(dpadd(fptodp(a), t));
     } else if (a < 0.0f) {
         a = -1.5707964f;
         if (y > 0.0f) {
             a = 1.5707964f;
         }
-        t = func_002E76D0(func_002ED038(x / y));
-        a = func_002EC440(func_002EBC08(func_002ED038(a), t));
+        t = atan(fptodp(x / y));
+        a = dptofp(dpsub(fptodp(a), t));
     } else if (x != 0.0f) {
         a = 3.1415927f;
         if (x > 0.0f) {
@@ -1095,28 +1084,17 @@ void KeIdPoolInit(IdPool *pool, u16 *next, u16 count) {
 
 void KeMdl_MkTkClut(u32 c0, u32 c1, u32 *dst, float f)
 {
-    Vec4 step_col;
-    Vec4 cur_col;
-    ParticleDrawColor endColor;
-    ParticleDrawColor startColor;
-    ParticleClutSteps *steps;
-    s32 n;
-    s32 i;
+    Vec4 delta;
+    Vec4 color;
+    int n;
+    int i;
     u32 *p;
-    float cnt;
-    u8 *p1;
-    u8 *p0;
+    float span;
+    ParticleClutSteps *steps = op_spr_alloc(sizeof(*steps));
 
-    endColor.word = c1;
-    startColor.word = c0;
-    n = (s32)f;
-    {
-        ParticleClutSteps *s;
-        steps = op_spr_alloc(sizeof(*steps));
-        s = &g_KeMdlClutSteps;
-        steps->quad[0] = s->quad[0];
-        steps->quad[1] = s->quad[1];
-    }
+    n = (int)f;
+    steps->quad[0] = g_KeMdlClutSteps.quad[0];
+    steps->quad[1] = g_KeMdlClutSteps.quad[1];
     if (n < 0) {
         if (n < -PARTICLE_CLUT_COUNT) {
             n = -PARTICLE_CLUT_COUNT;
@@ -1124,44 +1102,40 @@ void KeMdl_MkTkClut(u32 c0, u32 c1, u32 *dst, float f)
         n += PARTICLE_CLUT_COUNT;
         p = dst + (n & (PARTICLE_CLUT_COUNT - PARTICLE_CLUT_BLOCK)) + g_KeMdlClutBlockOfs[n & (PARTICLE_CLUT_BLOCK - 1)];
         for (i = n; i < PARTICLE_CLUT_COUNT; i++) {
-            *p = startColor.word;
+            *p = c0;
             p += steps->step[i & (PARTICLE_CLUT_BLOCK - 1)];
         }
-        cnt = (float)n;
-        p = dst;
+        span = n;
         i = 0;
+        p = dst;
     } else {
         if (n >= PARTICLE_CLUT_COUNT) {
             n = PARTICLE_CLUT_COUNT - 1;
         }
         p = dst;
         for (i = 0; i < n; i++) {
-            *p = endColor.word;
+            *p = c1;
             p += steps->step[i & (PARTICLE_CLUT_BLOCK - 1)];
         }
-        cnt = (float)PARTICLE_CLUT_COUNT - (float)n;
+        span = (float)PARTICLE_CLUT_COUNT - n;
         n = PARTICLE_CLUT_COUNT;
     }
-    p1 = endColor.channel;
-    p0 = startColor.channel;
-    cur_col.x = p1[0];
-    cur_col.y = p1[1];
-    cur_col.z = p1[2];
-    cur_col.w = p1[3];
-    step_col.x = p0[0];
-    step_col.y = p0[1];
-    step_col.z = p0[2];
-    step_col.w = p0[3];
-    sceVu0SubVector(&step_col, &step_col, &cur_col);
-    sceVu0DivVector(&step_col, &step_col, cnt);
+    color.x = ((u8 *)&c1)[0];
+    color.y = ((u8 *)&c1)[1];
+    color.z = ((u8 *)&c1)[2];
+    color.w = ((u8 *)&c1)[3];
+    delta.x = ((u8 *)&c0)[0];
+    delta.y = ((u8 *)&c0)[1];
+    delta.z = ((u8 *)&c0)[2];
+    delta.w = ((u8 *)&c0)[3];
+    sceVu0SubVector(&delta, &delta, &color);
+    sceVu0DivVector(&delta, &delta, span);
     for (; i < n; i++) {
-        u32 c = ((u32)cur_col.w << 24) | (u32)cur_col.x;
-        c |= ((u32)cur_col.y << 8) | ((u32)cur_col.z << 16);
-        *p = c;
-        sceVu0AddVector(&cur_col, &cur_col, &step_col);
+        *p = ((u32)color.w << 24) | ((u32)color.z << 16) | ((u32)color.y << 8) | (u32)color.x;
+        sceVu0AddVector(&color, &color, &delta);
         p += steps->step[i & (PARTICLE_CLUT_BLOCK - 1)];
     }
-    op_spr_free(sizeof(*steps));
+    op_spr_free(sizeof(ParticleClutSteps));
 }
 
 
@@ -1214,8 +1188,8 @@ void KeMdl_Draw(ScriptWork *base, s32 mdl_idx, ParticleColor16 *col_src, s32 pal
     }
     draw.drawId = omdDrawId(mdl);
     draw.specular = specular;
-    draw.geometry.tables.points = base->pts;
-    draw.geometry.tables.normals = base->normals;
+    draw.geometry.points = base->pts;
+    draw.geometry.normals = base->normals;
     draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.textureOffsets.base.palette = paletteOffset;
     draw.uv.offset.u = u_off << 16;
@@ -1243,24 +1217,24 @@ void KeHaze_InitDrawRegs(KeHazeArg *a)
     buf->setupTag[0] = 0x4000000000000001;
     buf->setupTag[1] = 0xEEEE;
     buf->tex0.data = (a->tex0 & ~(0xFFULL << 26)) | (0xAAULL << 26);
-    buf->tex0.reg = 6;
+    buf->tex0.reg = GS_REG_TEX0_1;
     if (*(s32 *)&a->offset[3] & 4) { /* DEBT(CAST): read packed flags directly from the fourth VU lane before the TEX0 store. */
         buf->test.data = 0x31001;
     } else {
         buf->test.data = 0x71001;
     }
-    buf->test.reg = 0x47;
+    buf->test.reg = GS_REG_TEST_1;
     buf->alpha.data = 0x44;
-    buf->alpha.reg = 0x42;
+    buf->alpha.reg = GS_REG_ALPHA_1;
     sc = a->scissor;
     buf->clamp.data = 0xA | ((sc & 0x7FF) << 4) | ((((sc >> 16) & 0x7FF) - 1) << 14) | (((sc >> 32) & 0x7FF) << 24)
              | ((((sc >> 48) & 0x7FF) - 1) << 34);
-    buf->clamp.reg = 8;
+    buf->clamp.reg = GS_REG_CLAMP_1;
     buf->spriteTag[0] = 0x302EC0000000000A;
     buf->spriteTag[1] = 0x412;
     buf->restoreTag[0] = 0x1000000000008001;
     buf->restoreTag[1] = 0xE;
-    buf->restoreTest.reg = 0x47;
+    buf->restoreTest.reg = GS_REG_TEST_1;
     ofs = a->xyoffset;
     {
         KeTestPacket *test = &g_GsEnvTestEntry.test;
@@ -1286,11 +1260,9 @@ int KeHaze_MkGifPk(KeHazeArg *arg)
     s32 pos[4];
     u8 *out = EE_GET(u8 *, arg->out);
     s32 clip;
-    s32 rejected;
 
     KE_HAZE_DRAW(clip, arg, out, pos);
-    MIPS_ADDIU0(rejected, 0x80);
-    if (clip != rejected) {
+    if (clip != 0x80) {
         arg->out = EE_PUT(out + 0x260);
         arg->depth = pos[2];
         return 1;
@@ -1335,10 +1307,19 @@ typedef struct KeThWork {
     u16 h70[16];
 } KeThWork;
 
-extern double D_005743E8;
-extern double D_005743F0;
+/* The constructors clear the sixteen colour channels as four doublewords. */
+typedef struct KeThWorkReset {
+    KeThCp cp;
+    u8 pad08[8];
+    KeThCfg sub;
+    u8 pad54[0xC];
+    EE_PTR(Pool) p60;
+    EE_PTR(KeThPath) paths;
+    float f68;
+    float f6C;
+    u64 h70[4];
+} KeThWorkReset;
 
-/* DEBT(FAKE): This C reconstruction reproduces handwritten assembly for hand-allocated $at. */
 void pppKeTh(u8 *base, KeThEv *ev, T6_PrEnt *ctx)
 {
     u8 mat[0x40];
@@ -1406,14 +1387,7 @@ void pppKeTh(u8 *base, KeThEv *ev, T6_PrEnt *ctx)
         sub->jitter = ev->f44;
         sub->lerp += ev->f48;
         sub->w0 += ev->f50;
-        {
-            double x = (double)(s32)ev->h54;
-            double d;
-            MIPS_LD_CONST_SPLIT(d, D_005743E8);
-            x = func_002EBC70(x, d);
-            MIPS_LD_CONST_SPLIT(d, D_005743F0);
-            sub->angle = func_002EC440(func_002EBC70(x, d));
-        }
+        sub->angle = ev->h54 * 3.141592654 * (3.141592654 / 180.0);
         sub->depthMax = ev->b56;
         sub->mask = ev->b57;
         sub->f1C = -(sub->f0C - sub->f0C * ev->f38) / (float)sub->limit;
@@ -1480,33 +1454,33 @@ void pppKeThDraw(char *base, u8 *ev, T6_PrEnt *ctx)
 
 void pppKeThCon(ScriptWork *base, T6_PrEnt *ctx)
 {
-    V6Wk *w = SLOT_WORK(V6Wk, base, ctx, 0);
-    V6Sub *s = &w->s;
+    KeThWorkReset *w = SLOT_WORK(KeThWorkReset, base, ctx, 0);
+    KeThCfg *s = &w->sub;
 
-    KeThCp_Init(&w->p);
-    w->d70 = 0;
-    w->d78 = 0;
-    w->d80 = 0;
-    w->d88 = 0;
-    w->w6C = 0;
-    s->wC = 0;
-    s->w24 = 0;
-    s->w2C = 0;
+    KeThCp_Init((Pair *)&w->cp);
+    w->h70[0] = 0;
+    w->h70[1] = 0;
+    w->h70[2] = 0;
+    w->h70[3] = 0;
+    w->f6C = 0.0f;
+    s->f0C = 0.0f;
+    s->lerp = 0.0f;
+    s->w0 = 0.0f;
 }
 
 void pppKeThCon2(ScriptWork *base, T6_PrEnt *ctx)
 {
-    V6Wk *w = SLOT_WORK(V6Wk, base, ctx, 0);
-    V6Sub *s = &w->s;
+    KeThWorkReset *w = SLOT_WORK(KeThWorkReset, base, ctx, 0);
+    KeThCfg *s = &w->sub;
 
-    w->d70 = 0;
-    w->d78 = 0;
-    w->d80 = 0;
-    w->d88 = 0;
-    w->w6C = 0;
-    s->wC = 0;
-    s->w24 = 0;
-    s->w2C = 0;
+    w->h70[0] = 0;
+    w->h70[1] = 0;
+    w->h70[2] = 0;
+    w->h70[3] = 0;
+    w->f6C = 0.0f;
+    s->f0C = 0.0f;
+    s->lerp = 0.0f;
+    s->w0 = 0.0f;
 }
 
 void pppKeThDes(void) {
@@ -1740,7 +1714,7 @@ void KeThBPTail_Step(ScriptWork *frame, KeTh4138Ev *ev, T6_PrEnt *ctx)
         }
     } else {
         while (o != 0) {
-            if ((*(u64 *)&o->activeTail & 0x0840000000000000ULL) == 0x0800000000000000ULL) { /* DEBT(TYPE): 64-bit mask on activeTail..flags (bits 0x0840 of flags) */
+            if ((o->flags & 0x800) && !(o->flags & 0x40)) {
                 T6_PrCls *e = SCRIPT_WORK_CLASS(&ev->tailPosition);
                 ScriptWork *m;
                 if (e != 0) {
@@ -1763,26 +1737,25 @@ void KeThBPTail_Con(ScriptWork *base, T6_PrEnt *ctx) {
     *SLOT_WORK(u8, base, ctx, 1) = 0;
 }
 
-void KeThAttr_Step(ScriptWork *frame, T6AttributeDelta *delta, T6_PrEnt *ctx)
+void KeThAttr_Step(ScriptWork *frame, KeThAttrKey *delta, T6_PrEnt *ctx)
 {
-    T6AttributeValues *values;
-    T6AttributeOutput *output;
-    T6AttributeVectors *vectors;
+    KeThAttrValues *values;
+    KeThWork *output;
+    KeThCfg *vectors;
 
     if (g_pppUpdatePaused != 0)
         return;
-    output = SLOT_WORK(T6AttributeOutput, frame, ctx, 1);
-    vectors = &output->vectors;
-    values = &SLOT_WORK(T6AttributeWork, frame, ctx, 0)->delta;
-    if (frame->frameTime == delta->id)
+    output = SLOT_WORK(KeThWork, frame, ctx, 1);
+    vectors = &output->sub;
+    values = &SLOT_WORK(KeThAttrWork, frame, ctx, 0)->delta;
+    if (frame->frameTime == delta->frameTime)
     {
-        output->enabled = (u8) delta->enabled;
+        output->sub.depthMax = delta->depthMax;
         values->channels[0] = (u16) (values->channels[0] + delta->channels[0]);
         values->channels[1] = (u16) (values->channels[1] + delta->channels[1]);
         values->values[2] = (float) (values->values[2] + delta->values[2]);
         values->channels[2] = (u16) (values->channels[2] + delta->channels[2]);
         values->values[0] = (float) (values->values[0] + delta->values[0]);
-
         values->values[1] = (float) (values->values[1] + delta->values[1]);
         values->channels[3] = (u16) (values->channels[3] + delta->channels[3]);
         values->channels[4] = (u16) (values->channels[4] + delta->channels[4]);
@@ -1802,30 +1775,30 @@ void KeThAttr_Step(ScriptWork *frame, T6AttributeDelta *delta, T6_PrEnt *ctx)
             return;
     }
 
-    output->channels[0] = (u16) (output->channels[0] + values->channels[0]);
-    output->channels[1] = (u16) (output->channels[1] + values->channels[1]);
-    output->value6C = (float) (output->value6C + values->values[2]);
-    output->channels[2] = (u16) (output->channels[2] + values->channels[2]);
-    output->channels[3] = (u16) (output->channels[3] + values->channels[3]);
-    vectors->value0C = (float) (vectors->value0C + values->values[0]);
-    output->channels[4] = (u16) (output->channels[4] + values->channels[4]);
-    output->channels[5] = (u16) (output->channels[5] + values->channels[5]);
-    vectors->value24 = (float) (vectors->value24 + values->values[1]);
-    output->channels[6] = (u16) (output->channels[6] + values->channels[6]);
-    vectors->value2C = (float) (vectors->value2C + values->values[3]);
-    output->channels[7] = (u16) (output->channels[7] + values->channels[7]);
-    output->channels[8] = (u16) (output->channels[8] + values->channels[8]);
-    output->channels[9] = (u16) (output->channels[9] + values->channels[9]);
-    output->channels[10] = (u16) (output->channels[10] + values->channels[10]);
-    output->channels[11] = (u16) (output->channels[11] + values->channels[11]);
-    output->channels[12] = (u16) (output->channels[12] + values->channels[12]);
-    output->channels[13] = (u16) (output->channels[13] + values->channels[13]);
-    output->channels[14] = (u16) (output->channels[14] + values->channels[14]);
-    output->channels[15] = (u16) (output->channels[15] + values->channels[15]);
+    output->h70[0] = (u16) (output->h70[0] + values->channels[0]);
+    output->h70[1] = (u16) (output->h70[1] + values->channels[1]);
+    output->f6C = (float) (output->f6C + values->values[2]);
+    output->h70[2] = (u16) (output->h70[2] + values->channels[2]);
+    output->h70[3] = (u16) (output->h70[3] + values->channels[3]);
+    vectors->f0C = (float) (vectors->f0C + values->values[0]);
+    output->h70[4] = (u16) (output->h70[4] + values->channels[4]);
+    output->h70[5] = (u16) (output->h70[5] + values->channels[5]);
+    vectors->lerp = (float) (vectors->lerp + values->values[1]);
+    output->h70[6] = (u16) (output->h70[6] + values->channels[6]);
+    vectors->w0 = (float) (vectors->w0 + values->values[3]);
+    output->h70[7] = (u16) (output->h70[7] + values->channels[7]);
+    output->h70[8] = (u16) (output->h70[8] + values->channels[8]);
+    output->h70[9] = (u16) (output->h70[9] + values->channels[9]);
+    output->h70[10] = (u16) (output->h70[10] + values->channels[10]);
+    output->h70[11] = (u16) (output->h70[11] + values->channels[11]);
+    output->h70[12] = (u16) (output->h70[12] + values->channels[12]);
+    output->h70[13] = (u16) (output->h70[13] + values->channels[13]);
+    output->h70[14] = (u16) (output->h70[14] + values->channels[14]);
+    output->h70[15] = (u16) (output->h70[15] + values->channels[15]);
 }
 
 void KeThAttr_Con(ScriptWork *base, T6_PrEnt *ctx) {
-    T6AttributeWork *w = SLOT_WORK(T6AttributeWork, base, ctx, 0);
+    KeThAttrWork *w = SLOT_WORK(KeThAttrWork, base, ctx, 0);
 
     w->reset.valueBits[2] = 0;
     w->reset.valueBits[0] = 0;
@@ -1867,9 +1840,9 @@ void KeBornPtPaired_Step(ScriptWork *base, const ParticlePairedPointKey *ev, T6_
         return;
     }
     res = EE_GET(HeapMgr *, g_PppCurrentHeapMgr);
-    directionGroup = (T6_LtGrp *)(ev->directionGroup * sizeof(T6_LtGrp) + (uptr)EE_GET(struct T6_LtGrp *, res->grp)); /* DEBT(CAST): preserve the EE add operand order for the direction group */
     nextPoint = SLOT_WORK(u16, base, ctx, 0);
-    directionPoints = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, res->res)[directionGroup->res].pts);
+    directionPoints = DISC_PTR(T6_LtPt, EE_GET(struct T6_LtRes *, res->res)[EE_GET(struct T6_LtGrp *, res->grp)[ev->directionGroup].res].pts);
+    directionGroup = &EE_GET(struct T6_LtGrp *, res->grp)[ev->directionGroup];
     positionGroup = &EE_GET(struct T6_LtGrp *, res->grp)[ev->positionGroup];
     positionPoints = EE_GET(T6_LtPt *, base->pts);
     if (positionGroup->n != directionGroup->n) {
@@ -1983,6 +1956,7 @@ int KeBornPtDir_Step(ScriptWork *base, const ParticlePointEvent *event, T6_PrEnt
             }
         }
     }
+    HOST_ONLY(return 0;)
 }
 
 void KeBornPtDir_Con(ScriptWork *base, T6_PrEnt *ctx) {
@@ -2033,6 +2007,7 @@ int KeBornPtOri_Step(ScriptWork *base, const ParticlePointEvent *event, T6_PrEnt
             }
         }
     }
+    HOST_ONLY(return 0;)
 }
 
 void KeBornPtOri_Con(ScriptWork *base, T6_PrEnt *ctx) {
@@ -2221,12 +2196,6 @@ int KeBornPtAtan2(const Vec4 *v, float *out)
     return particleDirectionAngle(v, out);
 }
 
-extern double D_005743F8;
-extern double D_00574400;
-double func_002EBF18(double a, double b);
-int func_002EC2A0(double a);
-
-/* DEBT(FAKE): This C reconstruction reproduces handwritten assembly for hand-allocated $at. */
 void KeBornPtOriTimed_Spawn(ScriptWork *base, const ParticlePointEvent *event, const T6_LtPt *point, ScriptWork **out)
 {
     const ParticleOrientationKey *ev = &event->orientation;
@@ -2261,18 +2230,12 @@ void KeBornPtOriTimed_Spawn(ScriptWork *base, const ParticlePointEvent *event, c
     v.y = vx;
     v.x = -vy;
     if (KeBornPtAtan2(&v, &ang) != 0) {
-        double x = func_002ED038(ang * 32768.0f);
-        double d;
-        MIPS_LD_CONST(d, D_005743F8);
-        rot[2] = func_002EC2A0(func_002EBF18(x, d));
+        rot[2] = ang * 32768.0f / 3.141592654;
     }
     v.x = KeVu0Sqrt(vy * vy + vx * vx);
     v.y = -v.z;
     if (KeBornPtAtan2(&v, &ang) != 0) {
-        double x = func_002ED038(ang * 32768.0f);
-        double d;
-        MIPS_LD_CONST(d, D_00574400);
-        rot[0] = func_002EC2A0(func_002EBF18(x, d));
+        rot[0] = ang * 32768.0f / 3.141592654;
     }
     rot[1] = 0;
 }

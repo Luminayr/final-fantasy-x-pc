@@ -3,10 +3,10 @@
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
 
-extern void func_01B06C30(void *, void *);
+extern void ego_mtx_rot(void *, void *);
 
-void func_01B069C0(void *a0, void *a1)
+void ego_mtx_rot_thunk(void *a0, void *a1)
 {
     EE_ARGUMENT(a0); EE_ARGUMENT(a1);
-    func_01B06C30(a0, a1);
+    ego_mtx_rot(a0, a1);
 }

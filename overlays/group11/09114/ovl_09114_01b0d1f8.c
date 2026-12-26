@@ -1,21 +1,12 @@
-#include "common.h"
+#include "ixion_scene.h"
+#include "ego_init.h"
 
-extern u8 g_sym_b778[];
-extern u8 g_sym_0f40[];
-extern void EgoTask_init(void *);
-extern void EgoTaskTag_push_back(void *);
+extern EgoTaskTag g_precam_task_tag;
 
-void ixion_summon_camera_start(u8 *a0)
+void ixion_summon_camera_start(IxionCamera *camera)
 {
-    void *m[4];
-
-    m[0] = a0;
-    m[2] = a0;
-    m[1] = g_sym_b778;
-    EgoTask_init(m);
-    m[1] = a0;
-    m[0] = g_sym_0f40;
-    EgoTaskTag_push_back(m);
-    *(u32 *)(a0 + 0x34) = 0;
-    *(u32 *)(a0 + 0x18) = 0x96;
+    ego_task_init(&camera->task, ixion_summon_camera_task, camera);
+    ego_task_push_back(&g_precam_task_tag, &camera->task);
+    camera->totalFrames = 0;
+    camera->state = 150;
 }

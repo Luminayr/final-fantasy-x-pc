@@ -1,6 +1,8 @@
 #ifndef FFX_ID_MAP_H
 #define FFX_ID_MAP_H
 
+/* The mesh of the guide map: corners, triangles, groups. */
+
 #include "ffx/types.h"
 
 typedef struct GuideVtx {
@@ -10,7 +12,7 @@ typedef struct GuideVtx {
 typedef struct GuideTri {
     s16 v[3];
     s16 neighbor[3]; /* edges 01, 12, 20. A boundary has no neighbor (-1). */
-    u32 surface;     /* low 7 bits select the surface, bits 17..31 hold RGB555 */
+    u32 surface;     /* bits 0..6 the kind of surface, 7..16 five numbers of two bits, 17..31 a color as RGB555 */
 } GuideTri;
 
 typedef struct GuideGrp {

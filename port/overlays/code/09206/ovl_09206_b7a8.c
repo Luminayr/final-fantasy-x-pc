@@ -31,85 +31,90 @@ struct P8Task {
     u8 group;
 };
 
-extern float D_01B00F6C;
-
-extern float D_01B00F70;
-
-P8Task *effect_task_alloc(void *);
+P8Task *effect_task_alloc(P8TaskFn);
 
 void effect_task_enqueue(P8Task *);
 
 void effect_task_free(P8Task *);
 
+void effect_screen_shake_start(void *, int);
+
 float bezier_eval_quad(float, float, float, float);
 
-float op_random(float);
+extern float op_random(float);
+
+extern double fabs(double);
+
+extern float g_screen_offset_x;
+
+extern float g_screen_offset_y;
 
 void effect_screen_shake_task(P8Task *);
 
-void effect_screen_shake_start(ParticleShake *a0, s32 a1)
+void effect_screen_shake_start(void *arg, s32 duration)
 {
-    EE_ARGUMENT(a0);
-    float step = 1.0f / (float)a1;
-    P8Task *t;
+    EE_ARGUMENT(arg);
+    ParticleShake *shake = arg;
+    float step = 1.0f / (float)duration;
+    P8Task *task;
 
-    a0->onFinish = 0;
-    a0->phase = 0.0f;
-    a0->delay = 0;
-    a0->flags = 0;
-    a0->remaining = a1;
-    a0->increment = step;
-    t = effect_task_alloc(effect_screen_shake_task);
-    t->arg.work = EE_PUT(a0);
-    t->group = 1;
-    effect_task_enqueue(t);
+    shake->onFinish = 0;
+    shake->phase = 0.0f;
+    shake->delay = 0;
+    shake->flags = 0;
+    shake->remaining = duration;
+    shake->increment = step;
+    task = effect_task_alloc(effect_screen_shake_task);
+    task->arg.work = EE_PUT(shake);
+    task->group = 1;
+    effect_task_enqueue(task);
 }
 
 double fabs(double);
 
-void effect_screen_shake_task(P8Task *t)
+void effect_screen_shake_task(P8Task *task)
 {
-    EE_ARGUMENT(t);
-    ParticleShake *s0 = EE_GET(void *, t->arg.work);
-    float f20;
-    float f21;
+    EE_ARGUMENT(task);
+    ParticleShake *shake = EE_GET(void *, task->arg.work);
+    float offsetX;
+    float offsetY;
 
-    if (s0->delay > 0) {
-        s0->delay--;
+    if (shake->delay > 0) {
+        shake->delay--;
         return;
     }
 
-    if (s0->remaining > 0 && --s0->remaining > 0) {
-        s0->phase += s0->increment;
-        f20 = bezier_eval_quad(s0->curve[0][0], s0->curve[0][1], s0->curve[0][2], s0->phase);
-        f21 = bezier_eval_quad(s0->curve[1][0], s0->curve[1][1], s0->curve[1][2], s0->phase);
-        if (s0->flags & 1) {
-            f20 = op_random(f20);
+    if (shake->remaining > 0 && --shake->remaining > 0) {
+        shake->phase += shake->increment;
+        offsetX = bezier_eval_quad(shake->curve[0][0], shake->curve[0][1], shake->curve[0][2], shake->phase);
+        offsetY = bezier_eval_quad(shake->curve[1][0], shake->curve[1][1], shake->curve[1][2], shake->phase);
+        if (shake->flags & 1) {
+            offsetX = op_random(offsetX);
         }
-        if (s0->flags & 2) {
-            f21 = op_random(f21);
+        if (shake->flags & 2) {
+            offsetY = op_random(offsetY);
         }
     } else {
-        f21 = 0.0f;
-        f20 = f21;
-        if (EE_GET(void (*)(ParticleShake *), s0->onFinish) != 0) {
-            EE_GET(void (*)(ParticleShake *), s0->onFinish)(s0);
+        offsetY = 0.0f;
+        offsetX = offsetY;
+        if (EE_GET(void (*)(ParticleShake *), shake->onFinish) != 0) {
+            EE_GET(void (*)(ParticleShake *), shake->onFinish)(shake);
         }
-        if (!(s0->flags & 4)) {
-            s0->flags |= 0x8000;
-            effect_task_free(t);
+        if (!(shake->flags & 4)) {
+            shake->flags |= 0x8000;
+            effect_task_free(task);
         }
     }
 
-    if (s0->remaining & 1) {
-        f20 = -f20;
-        f21 = -f21;
+    if (shake->remaining & 1) {
+        offsetX = -offsetX;
+        offsetY = -offsetY;
     }
 
-    if (fabs(D_01B00F6C) < fabs(f20)) {
-        D_01B00F6C = f20;
+    if (fabs(g_screen_offset_x) < fabs(offsetX)) {
+        g_screen_offset_x = offsetX;
     }
-    if (fabs(D_01B00F70) < fabs(f21)) {
-        D_01B00F70 = f21;
+    if (fabs(g_screen_offset_y) < fabs(offsetY)) {
+        g_screen_offset_y = offsetY;
     }
 }

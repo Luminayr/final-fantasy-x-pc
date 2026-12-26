@@ -2,84 +2,106 @@
 #include "common.h"
 
 typedef struct {
-    EePtr unk0;
-    s32 unk4;
-    s32 unk8;
-    s32 unkC;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-} Unk2168Entry;
+    s32 count;
+    EePtr symbols;
+} ReelStrip;
+
+enum ReelState {
+    REEL_STOPPED = 0,
+    REEL_STARTS = 1,
+    REEL_TURNS = 2,
+    REEL_STOPS = 3,
+    REEL_BOUNCES = 4
+};
 
 typedef struct {
-    Unk2168Entry unk0[3];
-    s32 unk54;
-    s32 unk58;
-    s32 unk5C;
-    s32 unk60;
-    s32 unk64;
-    s32 unk68;
-    s32 unk6C;
-    s32 unk70;
-    s32 unk74;
-    s32 unk78;
-} Unk2168Slot;
+    EePtr strip;
+    s32 pos;
+    s32 speed;
+    s32 timer;
+    s32 target;
+    s32 pulse_phase;
+    s32 state;
+} Reel;
+
+enum ReelGroupState {
+    REEL_GROUP_MOVES_IN = 0,
+    REEL_GROUP_TURNS = 1,
+    REEL_GROUP_SHOWS_RESULT = 2,
+    REEL_GROUP_MOVES_OUT = 3,
+    REEL_GROUP_FINISHED = 4
+};
 
 typedef struct {
-    Unk2168Slot slots[4];
-    s32 unk1F0[4];
-    s32 unk200;
-} Unk2168Work;
+    Reel reels[3];
+    s32 spin_speed;
+    s32 reels_x, reels_y;
+    s32 timer;
+    s32 cur_reel;
+    s32 state;
+    s32 strip_fade_timer;
+    s32 is_match;
+    s32 visible;
+    float time_left;
+} ReelGroup;
 
-extern u8 D_01B009F8[];
+typedef struct {
+    ReelGroup groups[4];
+    s32 reel_sets[4];
+    s32 cur_idx;
+    s32 count;
+    s32 state;
+} ReelsSlot;
 
-extern u8 D_01B00A40[];
+extern ReelStrip g_reel_strips[3][3];
 
-void reels_slot_group_init(Unk2168Work *work)
+extern ReelStrip g_aurochs_reel_strips[3];
+
+void reels_slot_group_init(ReelsSlot *slot)
 {
-    EE_ARGUMENT(work);
-    s32 idx = work->unk200;
-    Unk2168Slot *slot = &work->slots[idx];
-    Unk2168Entry *e;
-    u8 *p;
-    s32 val;
+    EE_ARGUMENT(slot);
+    s32 index = slot->cur_idx;
+    ReelGroup *group = &slot->groups[index];
+    Reel *reel;
+    ReelStrip *strip;
+    s32 speed;
     s32 i;
 
-    switch (work->unk1F0[idx]) {
+    switch (slot->reel_sets[index]) {
     case 0:
     default:
-        p = D_01B009F8;
-        val = 0x3000;
+        strip = g_reel_strips[0];
+        speed = 0x3000;
         break;
     case 1:
-        p = D_01B009F8 + 0x18;
-        val = 0x3000;
+        strip = g_reel_strips[1];
+        speed = 0x3000;
         break;
     case 2:
-        p = D_01B009F8 + 0x30;
-        val = 0x3000;
+        strip = g_reel_strips[2];
+        speed = 0x3000;
         break;
     case 3:
-        p = D_01B00A40;
-        val = 0x3000;
+        strip = g_aurochs_reel_strips;
+        speed = 0x3000;
         break;
     }
 
-    e = slot->unk0;
-    for (i = 0; i < 3; i++, e++) {
-        e->unk0 = EE_PUT(p);
-        e->unk4 = 0;
-        e->unk10 = 0;
-        e->unk14 = 0;
-        e->unk18 = 0;
-        p += 8;
+    reel = group->reels;
+    for (i = 0; i < 3; i++, reel++) {
+        reel->strip = EE_PUT(strip);
+        reel->pos = 0;
+        reel->target = 0;
+        reel->pulse_phase = 0;
+        reel->state = REEL_STOPPED;
+        strip++;
     }
 
-    slot->unk54 = val;
-    slot->unk58 = 0x200;
-    slot->unk5C = 0xA2;
-    slot->unk60 = 0xF;
-    slot->unk64 = 0;
-    slot->unk68 = 0;
-    slot->unk74 = 1;
+    group->spin_speed = speed;
+    group->reels_x = 0x200;
+    group->reels_y = 0xA2;
+    group->timer = 15;
+    group->cur_reel = 0;
+    group->state = REEL_GROUP_MOVES_IN;
+    group->visible = 1;
 }

@@ -2,6 +2,8 @@
 #include "ffx/shape_animation.h"
 #include "ffx/types.h"
 #include "vu0.h"
+#include "ffx/oef2.h"
+#include "ffx/script_slot.h"
 
 typedef union {
     u32 packed;
@@ -31,34 +33,88 @@ typedef struct {
 } AnimatedParticleSlot;
 
 typedef struct {
-    float pos[4], angles[4], velocity[4], acceleration[4], angularVelocity[4], angularAccel[4];
-    float lightAngles[4], lightStep[4], scale[4];
-    float uv[2], uvStep[2];
-    s32 fadeDuration, fadeLeft, hold, delay, scaleDuration, scaleLeft, color1, color2, material, drawFlags;
-    u8 pad[8];
-} Shard;
+    float pos[4];
+    float angles[4];
+    float velocity[4];
+    float acceleration[4];
+    float angularVelocity[4];
+    float angularAccel[4];
+    float lightAngles[4];
+    float lightStep[4];
+    float scale[4];
+    float uv[2];
+    float uvStep[2];
+    s32 fadeDuration;
+    s32 fadeLeft;
+    s32 hold;
+    s32 delay;
+    s32 scaleDuration;
+    s32 scaleLeft;
+    s32 color1;
+    s32 color2;
+    s32 material;
+    s32 tint;
+    u8 padC8[8];
+} IceShard;
+
+static inline void wrap_angle(float *angle, float delta)
+{
+    float a = *angle + delta;
+    if (a > 3.1415927f) {
+        a -= 6.2831855f;
+    } else if (a < -3.1415927f) {
+        a += 6.2831855f;
+    }
+    *angle = a;
+}
+
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef union P8Vec {
+    u_long128 q;
+    float f[4];
+    struct {
+        float x, y, z, w;
+    } v;
+} P8Vec;
 
 typedef struct {
-    u8 data[0x9f0];
-    float origin[4];
-    Shard shards[100];
-    u8 rest[0x62A4 - 0x5b40];
-    int countdown;
-} Work;
+    u8 pad0000[0x9F0];
+    P8Vec focus;
+    IceShard shards[100];
+    u8 pad5B40[0x62A4 - 0x5B40];
+    int damageDelay;
+} ShardWork;
 
 typedef float Matrix[4][4];
 
-extern EePtr D_01B0BD58;
+extern EePtr g_scene_work;
 
 struct Oef2Hdr;
 
-extern struct Oef2Hdr D_01B123A0;
+extern struct Oef2Hdr g_effect_oef2_data;
 
-extern u8 D_01B0BC30[];
+extern u8 g_particle_mgr[];
 
-extern void effect_apply_damage(int, int); extern void effect_gs_setup_shards_fog(void); extern void effect_gs_restore_test_zbuf(void);
+extern int effect_apply_damage(int, int);
 
-extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
+extern void effect_gs_setup_shards_fog(void); extern void effect_gs_restore_test_zbuf(void);
 
 extern void sceVu0UnitMatrix(Matrix); extern void sceVu0RotMatrixZ(Matrix, Matrix, float); extern void sceVu0RotMatrixX(Matrix, Matrix, float); extern void sceVu0RotMatrixY(Matrix, Matrix, float);
 
@@ -66,7 +122,7 @@ struct OmdH;
 
 extern void diamond_dust_draw_shard_3pass(struct OmdH *, struct OmdH *, Matrix, Matrix, u64, u64, int, int, int, int, float, float);
 
-extern int func_002EFD78(void);
+extern int rand(void);
 
 extern float op_random(float); extern float op_random_p(float);
 
@@ -76,37 +132,27 @@ extern EePtr *particle_mgr_get_shape_anim(void *, int);
 
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 
-static inline void add(float *d, const float *a, const float *b)
+static inline void add(float *sum, const float *a, const float *b)
 {
-    vu0m_add(d, a, b, 3);
+    vu0m_add(sum, a, b, 3);
 }
 
-static inline float wrap(float f)
+static inline float wrap(float angle)
 {
-    if (f > 3.1415927f)
-        f -= 6.2831855f;
-    else if (f < -3.1415927f)
-        f += 6.2831855f;
-    return f;
+    if (angle > 3.1415927f)
+        angle -= 6.2831855f;
+    else if (angle < -3.1415927f)
+        angle += 6.2831855f;
+    return angle;
 }
 
-static inline void wrapStep(float *a, float d)
+static inline void wrapUV(float *coord, float step, float max)
 {
-    float f = *a + d;
-    if (f > 3.1415927f)
-        f -= 6.2831855f;
-    else if (f < -3.1415927f)
-        f += 6.2831855f;
-    *a = f;
-}
-
-static inline void wrapUV(float *a, float d, float hi)
-{
-    *a += d;
-    if (*a > hi)
-        *a -= 1.f;
-    else if (*a < 1.f)
-        *a += 1.f;
+    *coord += step;
+    if (*coord > max)
+        *coord -= 1.f;
+    else if (*coord < 1.f)
+        *coord += 1.f;
 }
 
 static inline float lerp(float a, float b, float t)
@@ -114,147 +160,149 @@ static inline float lerp(float a, float b, float t)
     return (1.f - t) * a + t * b;
 }
 
-static inline float strength(Shard *s)
+static inline float sizeOf(IceShard *shard)
 {
-    return lerp(.5f, 1.f, (float)s->scaleLeft / (float)s->scaleDuration);
+    return lerp(.5f, 1.f, (float)shard->scaleLeft / (float)shard->scaleDuration);
 }
 
-void diamond_dust_shards_update_task(void)
+void diamond_dust_shards_update_task(P8Task *task)
 {
-    Work *w = EE_GET(Work *, D_01B0BD58);
+    EE_ARGUMENT(task);
+    ShardWork *work = EE_GET(ShardWork *, g_scene_work);
     Matrix identity, scale, world, light;
-    u64 tag0, tag1;
-    Shard *s;
-    float k;
-    AnimatedParticleSlot *p;
+    u64 texture1, texture2;
+    IceShard *shard;
+    float size;
+    AnimatedParticleSlot *particle;
     int i;
-    if (w->countdown > 0 && --w->countdown == 0)
+    if (work->damageDelay > 0 && --work->damageDelay == 0)
         effect_apply_damage(-5, 0);
     effect_gs_setup_shards_fog();
-    tag0 = *(u64 *)op_oef2_a_get(&D_01B123A0, 2, 7);
-    tag1 = *(u64 *)op_oef2_a_get(&D_01B123A0, 2, 6);
+    texture1 = *(u64 *)op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_TEXTURES, 7);
+    texture2 = *(u64 *)op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_TEXTURES, 6);
     sceVu0UnitMatrix(identity);
     world[3][3] = 1.f;
-    s = w->shards;
-    for (i = 99; i >= 0; s++, i--) {
-        int c2, c1, alpha;
+    shard = work->shards;
+    for (i = 99; i >= 0; shard++, i--) {
+        int color2, color1, alpha;
         struct OmdH *mesh; struct OmdH *pass;
-        c1 = s->color1;
+        color1 = shard->color1;
         alpha = 128;
-        c2 = s->color2;
-        k = 1.f;
-        if (s->delay > 0)
-            --s->delay;
+        color2 = shard->color2;
+        size = 1.f;
+        if (shard->delay > 0)
+            --shard->delay;
         else {
-            add(s->angularVelocity, s->angularVelocity, s->angularAccel);
-            add(s->angles, s->angles, s->angularVelocity);
-            s->angles[0] = wrap(s->angles[0]);
-            s->angles[1] = wrap(s->angles[1]);
-            s->angles[2] = wrap(s->angles[2]);
-            add(s->velocity, s->velocity, s->acceleration);
-            add(s->pos, s->pos, s->velocity);
-            if (s->hold > 0)
-                --s->hold;
+            add(shard->angularVelocity, shard->angularVelocity, shard->angularAccel);
+            add(shard->angles, shard->angles, shard->angularVelocity);
+            shard->angles[0] = wrap(shard->angles[0]);
+            shard->angles[1] = wrap(shard->angles[1]);
+            shard->angles[2] = wrap(shard->angles[2]);
+            add(shard->velocity, shard->velocity, shard->acceleration);
+            add(shard->pos, shard->pos, shard->velocity);
+            if (shard->hold > 0)
+                --shard->hold;
             else {
-                if (s->fadeLeft > 0)
-                    --s->fadeLeft;
-                alpha = s->fadeLeft * 128 / s->fadeDuration;
-                c1 = s->color1 * s->fadeLeft / s->fadeDuration;
-                c2 = s->color2 * s->fadeLeft / s->fadeDuration;
+                if (shard->fadeLeft > 0)
+                    --shard->fadeLeft;
+                alpha = shard->fadeLeft * 128 / shard->fadeDuration;
+                color1 = shard->color1 * shard->fadeLeft / shard->fadeDuration;
+                color2 = shard->color2 * shard->fadeLeft / shard->fadeDuration;
             }
-            if (s->scaleLeft > 0)
-                --s->scaleLeft;
-            k = strength(s);
+            if (shard->scaleLeft > 0)
+                --shard->scaleLeft;
+            size = sizeOf(shard);
         }
         sceVu0UnitMatrix(scale);
-        scale[0][0] = s->scale[0] * k;
-        scale[1][1] = s->scale[1] * k;
-        scale[2][2] = s->scale[2] * k;
-        sceVu0RotMatrixZ(world, scale, s->angles[2]);
-        sceVu0RotMatrixX(world, world, s->angles[0]);
-        sceVu0RotMatrixY(world, world, s->angles[1]);
-        add(world[3], w->origin, s->pos);
-        wrapStep(&s->lightAngles[0], s->lightStep[0]);
-        wrapStep(&s->lightAngles[1], s->lightStep[1]);
-        wrapStep(&s->lightAngles[2], s->lightStep[2]);
-        sceVu0RotMatrixZ(light, identity, s->lightAngles[2]);
-        sceVu0RotMatrixX(light, light, s->lightAngles[0]);
-        sceVu0RotMatrixY(light, light, s->lightAngles[1]);
-        switch (s->material) {
+        scale[0][0] = shard->scale[0] * size;
+        scale[1][1] = shard->scale[1] * size;
+        scale[2][2] = shard->scale[2] * size;
+        sceVu0RotMatrixZ(world, scale, shard->angles[2]);
+        sceVu0RotMatrixX(world, world, shard->angles[0]);
+        sceVu0RotMatrixY(world, world, shard->angles[1]);
+        add(world[3], work->focus.f, shard->pos);
+        wrap_angle(&shard->lightAngles[0], shard->lightStep[0]);
+        wrap_angle(&shard->lightAngles[1], shard->lightStep[1]);
+        wrap_angle(&shard->lightAngles[2], shard->lightStep[2]);
+        sceVu0RotMatrixZ(light, identity, shard->lightAngles[2]);
+        sceVu0RotMatrixX(light, light, shard->lightAngles[0]);
+        sceVu0RotMatrixY(light, light, shard->lightAngles[1]);
+        switch (shard->material) {
         case 0:
         default:
-            mesh = op_oef2_a_get(&D_01B123A0, 4, 1);
-            pass = op_oef2_a_get(&D_01B123A0, 4, 1);
+            mesh = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, 1);
+            pass = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, 1);
             break;
         case 1:
-            mesh = op_oef2_a_get(&D_01B123A0, 4, 2);
-            pass = op_oef2_a_get(&D_01B123A0, 4, 3);
+            mesh = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, 2);
+            pass = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, 3);
             break;
         case 2:
-            mesh = op_oef2_a_get(&D_01B123A0, 4, 4);
-            pass = op_oef2_a_get(&D_01B123A0, 4, 5);
+            mesh = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, 4);
+            pass = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, 5);
             break;
         }
-        wrapUV(&s->uv[0], s->uvStep[0], 2.f);
-        wrapUV(&s->uv[1], s->uvStep[1], 2.f);
+        wrapUV(&shard->uv[0], shard->uvStep[0], 2.f);
+        wrapUV(&shard->uv[1], shard->uvStep[1], 2.f);
         if (alpha > 0)
-            diamond_dust_draw_shard_3pass(mesh, pass, world, light, tag0, tag1, alpha, c1, c2, s->drawFlags, s->uv[0], s->uv[1]);
+            diamond_dust_draw_shard_3pass(mesh, pass, world, light, texture1, texture2, alpha, color1, color2,
+                                          shard->tint, shard->uv[0], shard->uv[1]);
     }
     effect_gs_restore_test_zbuf();
     for (i = 0; i < 2; i++) {
-        s = &w->shards[func_002EFD78() % 100];
-        if (s->delay > 0 || s->scaleLeft < 11)
+        shard = &work->shards[rand() % 100];
+        if (shard->delay > 0 || shard->scaleLeft < 11)
             continue;
-        p = animated_particle_pool_alloc();
-        if (!p)
+        particle = animated_particle_pool_alloc();
+        if (!particle)
             continue;
-        k = strength(s);
-        shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(D_01B0BC30, 1)));
-        add(p->pos, w->origin, s->pos);
-        p->pos[0] += op_random(5.f);
-        p->pos[1] += op_random(5.f);
-        p->pos[2] += op_random(5.f);
-        p->pos[3] = 1.f;
-        p->velocity[0] = op_random(.5f);
-        p->velocity[1] = op_random(.5f);
-        p->velocity[2] = op_random(.5f);
-        p->angle = op_random(3.1415927f);
-        p->acceleration[0] = p->velocity[0] * -.01f;
-        p->acceleration[1] = p->velocity[1] * -.01f;
-        p->acceleration[2] = p->velocity[2] * -.01f;
-        p->accelerationScale = 1.f;
-        p->baseScale = (op_random(.5f) + 1.f) * .05f * k;
-        p->life = 19;
-        p->colorDuration = 0;
+        size = sizeOf(shard);
+        shape_player_init(&particle->animation, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(g_particle_mgr, 1)));
+        add(particle->pos, work->focus.f, shard->pos);
+        particle->pos[0] += op_random(5.f);
+        particle->pos[1] += op_random(5.f);
+        particle->pos[2] += op_random(5.f);
+        particle->pos[3] = 1.f;
+        particle->velocity[0] = op_random(.5f);
+        particle->velocity[1] = op_random(.5f);
+        particle->velocity[2] = op_random(.5f);
+        particle->angle = op_random(3.1415927f);
+        particle->acceleration[0] = particle->velocity[0] * -.01f;
+        particle->acceleration[1] = particle->velocity[1] * -.01f;
+        particle->acceleration[2] = particle->velocity[2] * -.01f;
+        particle->accelerationScale = 1.f;
+        particle->baseScale = (op_random(.5f) + 1.f) * .05f * size;
+        particle->life = 19;
+        particle->colorDuration = 0;
     }
     for (i = 0; i < 2; i++) {
-        EePtr *m;
-        s = &w->shards[func_002EFD78() % 100];
-        if (s->delay > 0 || s->scaleLeft < 51)
+        EePtr *material;
+        shard = &work->shards[rand() % 100];
+        if (shard->delay > 0 || shard->scaleLeft < 51)
             continue;
-        p = animated_particle_pool_alloc();
-        if (!p)
+        particle = animated_particle_pool_alloc();
+        if (!particle)
             continue;
-        m = particle_mgr_get_shape_anim(D_01B0BC30, 0);
-        shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *m));
-        add(p->pos, w->origin, s->pos);
-        p->pos[0] += op_random(5.f);
-        p->pos[1] += op_random(5.f);
-        p->pos[2] += op_random(5.f);
-        p->pos[3] = 1.f;
-        p->velocity[0] = op_random(.01f);
-        p->velocity[1] = -op_random_p(.01f);
-        p->velocity[2] = op_random(.01f);
-        p->angle = op_random(3.1415927f);
-        p->acceleration[0] = 0.f;
-        p->acceleration[1] = 0.f;
-        p->acceleration[2] = 0.f;
-        p->accelerationScale = 1.f;
-        p->baseScale = (op_random(.5f) + 1.f) * .6f;
-        p->zOffset = -100.f;
-        p->life = 32;
-        p->endColor.rgba[3] = 64;
-        p->flags |= 1;
-        p->colorDuration = 0;
+        material = particle_mgr_get_shape_anim(g_particle_mgr, 0);
+        shape_player_init(&particle->animation, EE_GET(ShapeAnimation *, *material));
+        add(particle->pos, work->focus.f, shard->pos);
+        particle->pos[0] += op_random(5.f);
+        particle->pos[1] += op_random(5.f);
+        particle->pos[2] += op_random(5.f);
+        particle->pos[3] = 1.f;
+        particle->velocity[0] = op_random(.01f);
+        particle->velocity[1] = -op_random_p(.01f);
+        particle->velocity[2] = op_random(.01f);
+        particle->angle = op_random(3.1415927f);
+        particle->acceleration[0] = 0.f;
+        particle->acceleration[1] = 0.f;
+        particle->acceleration[2] = 0.f;
+        particle->accelerationScale = 1.f;
+        particle->baseScale = (op_random(.5f) + 1.f) * .6f;
+        particle->zOffset = -100.f;
+        particle->life = 32;
+        particle->endColor.rgba[3] = 64;
+        particle->flags |= 1;
+        particle->colorDuration = 0;
     }
 }

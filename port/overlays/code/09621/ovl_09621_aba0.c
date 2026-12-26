@@ -8,7 +8,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -62,6 +62,24 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
 typedef struct EgoNode {
     EePtr klass;
     EePtr next;
@@ -74,17 +92,70 @@ typedef struct EgoNode {
     u8 b1B;
 } EgoNode;
 
-typedef struct EgoAttachArg {
-    EePtr node;
-    EePtr parent;
-} EgoAttachArg;
-
 typedef struct EgoIter {
     EePtr cur;
     u8 done;
     u8 mark;
     u8 pad06[10];
 } EgoIter;
+
+typedef struct EgoFloat4 {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EgoFloat4;
+
+typedef struct EgoInt4 {
+    int x, y, z, w;
+} __attribute__((aligned(16))) EgoInt4;
+
+typedef struct EgoBgValL {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 scale;
+    EgoFloat4 targetScale;
+    EgoFloat4 scaleDelta;
+    EgoFloat4 fogScale;
+    EgoFloat4 targetFogScale;
+    EgoFloat4 fogScaleDelta;
+    EgoFloat4 fog;
+    EgoFloat4 color;
+    EgoFloat4 colorDelta;
+    EgoFloat4 originalColor;
+    EgoInt4 mapColor;
+    float rate, progress;
+    float endThreshold;
+    float darkThreshold;
+    float colorProgress, colorRate;
+    u32 flags;
+    u8 padEC[4];
+} EgoBgValL;
+
+extern void EgoBgValL_init(void *);
+
+static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
+{
+    n->mark = 0xFF;
+    n->last = EE_PUT(n);
+    n->first = EE_PUT(n);
+    n->parent = EE_PUT(p);
+    n->b1B = 0;
+    if (p != 0) {
+        n->next = EE_PUT(p);
+        n->prev = p->last;
+        if (EE_GET(struct EgoNode *, p->last) == p) {
+            p->first = EE_PUT(n);
+        } else {
+            EE_GET(struct EgoNode *, p->last)->next = EE_PUT(n);
+        }
+        p->last = EE_PUT(n);
+        p->count++;
+    }
+}
+
+static inline void EgoAttachNode(EgoNode *n, EgoNode *p, EgoClass *klass)
+{
+    n->klass = EE_PUT(klass);
+    EgoLinkChild(n, p);
+}
 
 static inline void vu0m_fill(void *d, float f)
 {
@@ -102,61 +173,41 @@ static inline void ovl_light_init(const void *src, void *dst, void *zero, void *
     vu0m_fill(one4, 1.0f);
 }
 
-extern EgoClass D_01B050F0;
+extern void yiRenderEnable(int);
+
+extern void yiSetColorScale(void *);
+
+typedef struct {
+    EePtr light;
+    EePtr parent;
+} BgLightInit;
+
+extern EgoClass g_ego_bg_val_l_class;
 
 extern void yiGetBackColor(void *);
 
 extern void yiGetFogColor(void *);
 
-extern void yiSetColorScale(void *);
-
-extern void yiRenderEnable(int);
-
-void EgoBgValL_init(EgoAttachArg *arg)
+void EgoBgValL_init(void *message)
 {
-    EE_ARGUMENT(arg);
-    int color[4];
-    EgoNode *obj = EE_GET(EgoNode *, arg->node);
-    EgoNode *parent = EE_GET(EgoNode *, arg->parent);
-    char *base = (char *)obj;
-    obj->klass = EE_PUT(&D_01B050F0);
-    obj->mark = 0xff;
-    obj->last = EE_PUT(obj);
-    obj->first = EE_PUT(obj);
-    obj->parent = EE_PUT(parent);
-    obj->b1B = 0;
-    if (parent) {
-        obj->next = EE_PUT(parent);
-        obj->prev = parent->last;
-        if (EE_GET(struct EgoNode *, parent->last) == parent) {
-            parent->first = EE_PUT(obj);
-        } else
-            EE_GET(struct EgoNode *, parent->last)->next = EE_PUT(obj);
-        parent->last = EE_PUT(obj);
-        parent->count++;
-    }
-    yiGetBackColor(base + 0xc0);
-    yiGetFogColor(color);
+    EE_ARGUMENT(message);
+    EgoInt4 fog;
+    BgLightInit *arg = message;
+    EgoBgValL *light = EE_GET(EgoBgValL *, arg->light);
+
+    EgoAttachNode(&light->node, EE_GET(EgoNode *, arg->parent), &g_ego_bg_val_l_class);
+    yiGetBackColor(&light->mapColor);
+    yiGetFogColor(&fog);
     {
-        char *one50 = base + 0x50;
-        char *back = base + 0x80;
-        char *one60 = base + 0x60;
-        char *zero70 = base + 0x70;
-        char *one20 = base + 0x20;
-        {
-            char *one30 = base + 0x30;
-            char *zero40 = base + 0x40;
-            ovl_light_init(color, back, zero70, zero40, one50, one60, one20, one30);
-            yiSetColorScale(one20);
-        }
+        EgoFloat4 *fogScale = &light->fogScale; EgoFloat4 *originalFog = &light->fog;
+        EgoFloat4 *targetFogScale = &light->targetFogScale; EgoFloat4 *fogScaleDelta = &light->fogScaleDelta;
+        EgoFloat4 *scale = &light->scale; EgoFloat4 *targetScale = &light->targetScale; EgoFloat4 *scaleDelta = &light->scaleDelta;
+
+        ovl_light_init(&fog, originalFog, fogScaleDelta, scaleDelta, fogScale, targetFogScale, scale, targetScale);
+        yiSetColorScale(scale);
     }
     yiRenderEnable(4);
-    {
-        float one = 1.0f;
-        float step = 0.005f;
-        *(float *)(base + 0xd8) = one;
-        *(int *)(base + 0xe8) = 1;
-        *(float *)(base + 0xdc) = step;
-        *(float *)(base + 0xd4) = one;
-    }
+    light->flags = 1;
+    light->darkThreshold = 0.005f;
+    light->progress = light->endThreshold = 1.0f;
 }

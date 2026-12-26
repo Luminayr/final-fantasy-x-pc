@@ -1,3 +1,7 @@
+/* Vertex code of the character models, on the EE handwritten VU0 assembly. It expands indexed vertices into packets
+ * for VU1, as strips or as single triangles, for the model drawing in chr_10EA50.c. For skinning it transforms the
+ * vertices of one bone and adds them up by weight, called by Apply_Envelope in ch_1074A8.c; the same for normals is
+ * in chr_124058.c. The rest are small helpers, most of them for VU0 and without a caller. */
 #include "common.h"
 #include "vu0.h"
 #include "ffx/vu0_sg.h"
@@ -9,11 +13,11 @@
 void func_001238B0(const u_long128 *src)
 {
     u_long128 value;
-    Quad *dst;
+    u_long128 *dst;
 
     MMI_LQV(value, 0, src);
     dst = &D_00580DF0;
-    *(u_long128 *)dst = value;
+    *dst = value;
 }
 
 __asm__(".align 3");
@@ -71,7 +75,7 @@ void Sg_CopyIndexedVtexNorm(SgVertexPair *dst, const u16 *indices, int count)
 /* *out = M * (x, y, z, 0) with M in $vf4-$vf7 and the coordinates as four u16. The original does not convert w to a float:
  * the bits of an integer below 0x10000 count as 0. It joins the two words of coords after a signed load of the first, so
  * y >= 0x8000 turns z into 0xFFFF. Not called in the game. */
-void func_00123C00(u_long128 *out, const s32 *coords)
+void Sg_Vu0TransformU16Vec(u_long128 *out, const s32 *coords)
 {
     u16 v[4];
 
@@ -83,7 +87,7 @@ void func_00123C00(u_long128 *out, const s32 *coords)
 }
 
 /* Waits until VU1 is idle, then writes FBRST */
-void func_00123C40(int value)
+void Sg_Vu0SetFbrst(int value)
 {
     u32 status;
 
@@ -103,7 +107,7 @@ void Sg_Break(void)
     BREAK();
 }
 
-void Sg_RotTransPersIndexedVtex(Quad *dst, const u8 *indices, int count, int stride)
+void Sg_RotTransPersIndexedVtex(u_long128 *dst, const u8 *indices, int count, int stride)
 {
     VU0_SG_PERSPECTIVE_INDEXED(dst, indices, count, stride);
 }

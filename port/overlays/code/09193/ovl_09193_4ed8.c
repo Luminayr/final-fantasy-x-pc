@@ -67,7 +67,7 @@ typedef struct {
 
 extern void effect_sound_seq_init(P8SoundSequence *, void *, P8SeqCmd *);
 
-extern P8Task *effect_task_alloc(void *);
+extern P8Task *effect_task_alloc(P8TaskFn);
 
 extern void effect_task_enqueue(P8Task *);
 

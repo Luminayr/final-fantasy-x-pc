@@ -1,181 +1,139 @@
+/* Overlay 09490: Power Shot, moves and draws the animated particles of the pool. While the game stands still they are
+ * drawn, but do not go on. */
 #include "trail_draw.h"
 #include "trail_scene.h"
+#include "shape_player_gated.h"
 #include "vu0.h"
+#include "p8_math.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
-typedef union {
-    u_long128 q;
-    float f[4];
-} VecQ;
-
-typedef struct {
-    VecQ row[4];
-} Mat4;
-
-
-extern void effect_copy_screen_camera_mtx(void *, void *);
-
-static inline void wrap_angle(float *a, float d) {
-    float v = *a + d;
-    if (v > 3.1415927f) {
-        v -= 6.2831855f;
-    } else if (v < -3.1415927f) {
-        v += 6.2831855f;
-    }
-    *a = v;
-}
 
 void animated_particle_pool_update_gated(P8Task *task) {
-    Mat4 m0;
-    Mat4 m1;
-    Mat4 m2;
-    Mat4 m3;
-    Mat4 m4;
+    float scaleMatrix[4][4];
+    float screenMatrix[4][4];
+    float cameraMatrix[4][4];
+    float shapeMatrix[4][4];
+    float biasedMatrix[4][4];
     s32 i;
-    AnimatedParticleSlot *p;
+    AnimatedParticleSlot *particle;
     ShapeDrawParams *draw;
     s32 active;
 
+    /* in the pause menu they are not even drawn */
     if (Sg_GetPause() != 0) {
         return;
     }
 
-    p = D_01B10470;
-    effect_copy_screen_camera_mtx(&m1, &m2);
+    particle = g_animated_particle_pool;
+    effect_copy_screen_camera_mtx(screenMatrix, cameraMatrix);
     active = 0;
-    draw = &D_01B00F20;
-    draw->matrix = &m3;
-    sceVu0UnitMatrix(&m0);
+    draw = &g_shape_draw_work;
+    draw->matrix = shapeMatrix;
+    sceVu0UnitMatrix(scaleMatrix);
 
-    for (i = 0; i < D_01B10478; i++, p++) {
-        float sc;
-        ShapePlayer *sub;
-        ShapeAnimation *anim;
+    for (i = 0; i < g_animated_particle_pool_size; i++, particle++) {
+        float scale;
         ShapeFrame *frame;
-        s32 show;
+        s32 visible;
 
-        if (p->active == 0) {
+        if (particle->active == 0) {
             continue;
         }
         active++;
-        if (p->delay > 0) {
+        if (particle->delay > 0) {
             if (Sg_GetCurExecFrames() != 0) {
-                p->delay--;
+                particle->delay--;
             }
             continue;
         }
 
         if (Sg_GetCurExecFrames() != 0) {
-            if ((p->flags & 2) != 0) {
-                sceVu0ScaleVectorXYZ(&p->acceleration, &p->acceleration, p->accelerationScale);
+            /* flag 2: the acceleration changes by a factor every frame */
+            if ((particle->flags & 2) != 0) {
+                sceVu0ScaleVectorXYZ(&particle->acceleration, &particle->acceleration, particle->accelerationScale);
             }
-            VU0_ADD_XYZ_INPLACE(&p->velocity, &p->acceleration);
+            VU0_ADD_XYZ_INPLACE(&particle->velocity, &particle->acceleration);
 
-            VU0_ADD_XYZ_INPLACE(&p->pos, &p->velocity);
+            VU0_ADD_XYZ_INPLACE(&particle->pos, &particle->velocity);
         }
 
-        sc = p->baseScale;
-        if (p->scaleDuration > 0) {
-            float d = p->scaleFactor;
-            float t = (float)p->scaleFrame / (float)p->scaleDuration;
-            sc *= (1.0f - t) + d * t;
+        /* size: from baseScale to scaleFactor times as much */
+        scale = particle->baseScale;
+        if (particle->scaleDuration > 0) {
+            float endScale = particle->scaleFactor;
+            float t = (float)particle->scaleFrame / (float)particle->scaleDuration;
+            scale *= (1.0f - t) + endScale * t;
             if (Sg_GetCurExecFrames() != 0) {
-                p->scaleFrame++;
-                if (p->scaleFrame > p->scaleDuration) {
-                    p->scaleDuration = 0;
+                particle->scaleFrame++;
+                if (particle->scaleFrame > particle->scaleDuration) {
+                    particle->scaleDuration = 0;
                 }
             }
         } else {
-            sc *= p->scaleFactor;
+            scale *= particle->scaleFactor;
         }
 
-        m0.row[2].f[2] = sc;
-        m0.row[1].f[1] = sc;
-        m0.row[0].f[0] = sc;
+        scaleMatrix[2][2] = scale;
+        scaleMatrix[1][1] = scale;
+        scaleMatrix[0][0] = scale;
 
-        wrap_angle(&p->angle, p->angularVelocity);
-        sceVu0RotMatrixZ(&m3, &m0, p->angle);
-        sceVu0ApplyMatrix(&m3.row[3], &m2, &p->pos);
+        /* the turn is the only thing that goes on while the game stands still */
+        wrap_angle(&particle->angle, particle->angularVelocity);
+        sceVu0RotMatrixZ(shapeMatrix, scaleMatrix, particle->angle);
+        sceVu0ApplyMatrix(shapeMatrix[3], cameraMatrix, &particle->pos);
 
         draw->secondMatrix = 0;
-        if ((p->flags & 1) != 0) {
-            sceVu0CopyMatrix(&m4, &m3);
-            m4.row[3].f[2] += p->zOffset;
-            sceVu0MulMatrix(&m4, &m1, &m4);
-            draw->secondMatrix = &m4;
+        /* flag 1: a second matrix with another depth */
+        if ((particle->flags & 1) != 0) {
+            sceVu0CopyMatrix(biasedMatrix, shapeMatrix);
+            biasedMatrix[3][2] += particle->zOffset;
+            sceVu0MulMatrix(biasedMatrix, screenMatrix, biasedMatrix);
+            draw->secondMatrix = biasedMatrix;
         }
-        sceVu0MulMatrix(&m3, &m1, &m3);
+        sceVu0MulMatrix(shapeMatrix, screenMatrix, shapeMatrix);
 
-        if (p->colorDuration > 0) {
-            s32 t = p->colorFrame;
+        /* from startColor to endColor */
+        if (particle->colorDuration > 0) {
+            s32 t = particle->colorFrame;
             if (t < 0) {
                 t = -t;
             }
-            draw->color.channel[0] = (p->endColor.rgba[0] * t + p->startColor.rgba[0] * (p->colorDuration - t)) / p->colorDuration;
-            draw->color.channel[1] = (p->endColor.rgba[1] * t + p->startColor.rgba[1] * (p->colorDuration - t)) / p->colorDuration;
-            draw->color.channel[2] = (p->endColor.rgba[2] * t + p->startColor.rgba[2] * (p->colorDuration - t)) / p->colorDuration;
-            draw->color.channel[3] = (p->endColor.rgba[3] * t + p->startColor.rgba[3] * (p->colorDuration - t)) / p->colorDuration;
+            SHAPE_RGBA(*draw)[0] = (particle->endColor.rgba[0] * t + particle->startColor.rgba[0] * (particle->colorDuration - t)) / particle->colorDuration;
+            SHAPE_RGBA(*draw)[1] = (particle->endColor.rgba[1] * t + particle->startColor.rgba[1] * (particle->colorDuration - t)) / particle->colorDuration;
+            SHAPE_RGBA(*draw)[2] = (particle->endColor.rgba[2] * t + particle->startColor.rgba[2] * (particle->colorDuration - t)) / particle->colorDuration;
+            SHAPE_RGBA(*draw)[3] = (particle->endColor.rgba[3] * t + particle->startColor.rgba[3] * (particle->colorDuration - t)) / particle->colorDuration;
             if (Sg_GetCurExecFrames() != 0) {
-                p->colorFrame++;
-                if (p->colorFrame > p->colorDuration) {
-                    p->colorDuration = 0;
+                particle->colorFrame++;
+                if (particle->colorFrame > particle->colorDuration) {
+                    particle->colorDuration = 0;
                 }
             }
         } else {
-            draw->color.word = p->endColor.packed;
+            draw->color = particle->endColor.packed;
         }
 
-        sub = &p->animation;
-        anim = sub->data;
-        frame = &anim->frames[sub->frame];
-        {
-            ShapeFrame *cur_frame;
-            if (Sg_GetCurExecFrames() == 0 && sub->frame <= 0) {
-                cur_frame = &anim->frames[0];
-            } else {
-                if (Sg_GetCurExecFrames() != 0 && sub->playing != 0) {
-                    sub->timer -= 0x200;
-                    if ((s16)sub->timer <= 0) {
-                        u16 old_idx = sub->frame;
-                        sub->frame = old_idx + 1;
-                        if (sub->frame >= anim->packetCount) {
-                            if (frame->flags & 0x80) {
-                                sub->frame = 0;
-                            } else {
-                                sub->frame = old_idx;
-                                sub->playing = 0;
-                                cur_frame = frame;
-                                goto skip_frame; /* DEBT(GOTO): preserve ee-gcc CFG */
-                            }
-                        }
-                        frame = &anim->frames[sub->frame];
-                        sub->timer = frame->duration;
-                    }
-                }
-                cur_frame = frame;
-            }
-skip_frame:
-            show = 1;
-            if (p->life < 0) {
-                show = p->animation.playing;
-            }
-            if (show == 1) {
-                draw->packet = op_shape_draw((u8 *)p->animation.data + cur_frame->offset, draw);
-            } else {
-                p->life = 1;
-            }
+        frame = ShapePlayerTickGated(&particle->animation);
+        /* a life below 0 lasts as long as the animation */
+        visible = 1;
+        if (particle->life < 0) {
+            visible = particle->animation.playing;
+        }
+        if (visible == 1) {
+            draw->packet = op_shape_draw((u8 *)particle->animation.data + frame->offset, draw);
+        } else {
+            particle->life = 1;
         }
 
-        if (p->life > 0) {
+        if (particle->life > 0) {
             if (Sg_GetCurExecFrames() != 0) {
-                p->life--;
+                particle->life--;
             }
-            if (p->life == 0) {
-                p->active = 0;
+            if (particle->life == 0) {
+                particle->active = 0;
             }
         }
     }
 
-    D_01B1047C = active;
+    g_active_particle_count = active;
 }

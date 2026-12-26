@@ -1,15 +1,16 @@
+#include "common.h"
 #include "ovl_resident.h"
 /* Shared 09128-family overlay setup (144 B). */
 
 extern int g_ovl_arg;
-extern int g_ovl_flag;
+extern int g_ready_sent;
 extern unsigned char g_ovl_res[];
 
 extern void effect_targets_init_battle(int);
 extern void effect_save_screen_color(void);
 extern void effect_task_pool_init(void);
 extern void effect_list_pool_init(void);
-extern void effect_tex_clut_cue_range(void *, int, int);
+extern void effect_tex_clut_cue_range(void *, u16, u16);
 extern void effect_sound_cue_range(void *, int, int);
 extern void effect_sound_stream_cue(void *, int, int);
 
@@ -25,6 +26,6 @@ int effect_ovl_init_with_stream(int arg)
     effect_tex_clut_cue_range(g_ovl_res, 0, 1000);
     effect_sound_cue_range(g_ovl_res, 0, 1000);
     effect_sound_stream_cue(g_ovl_res, 1, 0);
-    g_ovl_flag = 0;
+    g_ready_sent = 0;
     return 0;
 }

@@ -10,31 +10,31 @@ extern void op_oef2_set2(void *);
 
 extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
-extern int op_oef2_tex_clut_cue_multi(void *, unsigned short, unsigned short, int);
+extern int op_oef2_tex_clut_cue_multi(struct Oef2Hdr *, unsigned short, unsigned short, int);
 
 extern void op_oef2_set2(void *);
 
-extern EePtr D_01B01944;
+extern EePtr g_sound_cue_0;
 
-extern EePtr D_01B01948;
+extern EePtr g_sound_cue_1;
 
-extern EePtr D_01B0194C;
+extern EePtr g_sound_cue_2;
 
-extern EePtr D_01B01950;
+extern EePtr g_sound_cue_3;
 
 void regurgitate_load_resources(void *a0)
 {
     EE_ARGUMENT(a0);
-    EePtr *p0 = &D_01B01944;
-    EePtr *p1 = &D_01B01948;
-    EePtr *p2 = &D_01B0194C;
-    EePtr *p3 = &D_01B01950;
+    EePtr *p0 = &g_sound_cue_0;
+    EePtr *p1 = &g_sound_cue_1;
+    EePtr *p2 = &g_sound_cue_2;
+    EePtr *p3 = &g_sound_cue_3;
 
     op_oef2_set2(a0);
     op_oef2_tex_clut_cue_multi(a0, 0, 1000, 256);
     op_oef2_sound_cue_multi(a0, 0, 1000, 256);
-    *p0 = EE_PUT(op_oef2_a_get(a0, 6, 0));
-    *p1 = EE_PUT(op_oef2_a_get(a0, 6, 1));
-    *p2 = EE_PUT(op_oef2_a_get(a0, 6, 2));
-    *p3 = EE_PUT(op_oef2_a_get(a0, 6, 3));
+    *p0 = EE_PUT(op_oef2_a_get(a0, OEF2_TABLE_SOUNDS, 0));
+    *p1 = EE_PUT(op_oef2_a_get(a0, OEF2_TABLE_SOUNDS, 1));
+    *p2 = EE_PUT(op_oef2_a_get(a0, OEF2_TABLE_SOUNDS, 2));
+    *p3 = EE_PUT(op_oef2_a_get(a0, OEF2_TABLE_SOUNDS, 3));
 }

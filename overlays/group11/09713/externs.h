@@ -1,19 +1,35 @@
+#include "p8_api.h"
+#include "animated_particle.h"
+
 #ifndef OVL_09713_EXTERNS_H
 #define OVL_09713_EXTERNS_H
 
 /* Shared extern declarations for overlay container 09713. */
-extern void *g_PppCurrentHeapMgr;
-extern unsigned char D_01B005F8[];
-extern unsigned char *D_01B0088C;
-extern void *D_01B0089C;
-extern int D_01B008B0;
-extern void *D_01B00A60;
-extern void *D_01B00A64;
-extern unsigned char D_01B00AB0[];
-extern char D_01B02B78[];
-extern char D_STR[];
+extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern struct HeapMgr g_particle_heap_mgr;
+extern unsigned char *g_anim_particle_packet_buf;
+extern struct Oef2Hdr *g_effect_oef2;
+extern int g_effect_frame;
+extern struct ShapeAnimation *g_tail_red_shape_anim;
+extern struct ShapeAnimation *g_tail_white_shape_anim;
+extern AnimatedParticlePool g_tail_particle_pool;
 struct PppMngFull;
 extern void _pppAllFreePObject(struct PppMngFull *);
-extern int func_01B020A0(const char *, int);
+
+extern void yu_yevon_tail_genko_spawn_red(AnimatedParticlePool *, ShapeAnimation *, float *);
+extern void yu_yevon_tail_genko_spawn_white(AnimatedParticlePool *, ShapeAnimation *, float *);
+
+/* The particles of the effect, named after the debug messages of the functions that start them. */
+enum YuYevonParticle {
+    YU_YEVON_PARTICLE_FLASH = 0,
+    YU_YEVON_PARTICLE_SPIRIT = 1,
+    YU_YEVON_PARTICLE_SPIRIT2 = 2
+};
+
+/* Sprites in OEF2_TABLE_MODELS. */
+enum {
+    YU_YEVON_SPRITE_TAIL_RED = 0,    /* after the variables */
+    YU_YEVON_SPRITE_TAIL_WHITE = 1
+};
 
 #endif /* OVL_09713_EXTERNS_H */

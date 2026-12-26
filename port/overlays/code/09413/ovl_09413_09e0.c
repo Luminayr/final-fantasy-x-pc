@@ -2,6 +2,25 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -9,6 +28,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -42,26 +73,29 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
-extern u8 g_ovl_mgr[];
+struct ShapeAnimation;
 
-extern P8PObj g_ovl_ctx;
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
+void effect_target_get_pos(int, void *, int);
 
-extern void effect_target_get_pos(int, void *, int);
+float effect_target_get_yaw(int);
 
-extern float effect_target_get_yaw(int);
+extern struct P8PppMgr g_particle_mgr;
+
+extern P8PObj g_caster_particle;
 
 void field_aura_start_cb(void)
 {
-    P8PObj *ctx = &g_ovl_ctx;
+    P8PObj *ctx = &g_caster_particle;
 
-    particle_mgr_start(g_ovl_mgr, ctx, 0, 0, 0, 0, 0.9f);
+    particle_mgr_start(&g_particle_mgr, ctx, 0, 0.9f, 0, 0, 0);
     effect_target_get_pos(-1, &ctx->trans.v.x, 3);
     ctx->trans.v.y -= 0.5f;
     ctx->rot.v.y = effect_target_get_yaw(-1);

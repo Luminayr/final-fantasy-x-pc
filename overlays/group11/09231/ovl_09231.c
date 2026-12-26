@@ -1,19 +1,20 @@
+/* Effect 09231 (Rifle): The whole scene, a chain of steps run by the rcef task system. The caster starts a motion and
+ * fires 20 frames later; the flash at the caster, the hit particle on the first target and the damage come in the
+ * same moment. Then it plays one more motion and returns to its normal one. */
 /* EE Battle-Effect Overlay: group 0x11, file 09231
  * Load base: 0x01B00000, .text: 0x01B004B8..0x01B009D8 (1312 bytes, 18 functions)
  */
 #include "rcef_overlay.h"
+#include "rcef_pose.h"
+#include "rcef_seq.h"
 
-extern int D_01B00478[];
-extern u8 D_01B00480[0x38];
-extern u8 D_01B009E0[];
+extern int g_particle_prop_ops_tbl[];
+extern u8 g_particle_heap_mgr[0x38];
+extern u8 g_effect_oef2_packet[];
 
-void rcef_seq_ready0_wait_motion(W3Task *t);
 void rifle_seq_aim_motion_delay(W3Task *t);
 void rifle_seq_fire_and_wait_motion(W3Task *t);
 void rifle_seq_recoil_motion_wait(W3Task *t);
-void rcef_seq_reset_caster_wait_only(W3Task *t);
-void rcef_seq_dispatch_finish(W3Task *t);
-void rcef_seq_task_finish(W3Task *t);
 void rifle_muzzle_flash_par_task(W3Task *t);
 void rifle_target_hit_par_task(W3Task *t);
 
@@ -33,17 +34,17 @@ void rcef_seq_ready0_wait_motion(W3Task *t)
 
 void rifle_seq_aim_motion_delay(W3Task *t)
 {
-    rcefSetMotion(D_00313CB0.caster, 186);
+    rcefSetMotion(g_RcefMainCtx.caster, 186);
     rcefTaskSetSeq(t, rifle_seq_fire_and_wait_motion);
     rcefTaskWait(t, 20);
 }
 
 void rifle_seq_fire_and_wait_motion(W3Task *t)
 {
-    int caster = D_00313CB0.caster;
+    int caster = g_RcefMainCtx.caster;
 
-    rcefMainCreateTask(&D_00313CB0, rifle_muzzle_flash_par_task);
-    rcefMainCreateTask(&D_00313CB0, rifle_target_hit_par_task);
+    rcefMainCreateTask(&g_RcefMainCtx, rifle_muzzle_flash_par_task);
+    rcefMainCreateTask(&g_RcefMainCtx, rifle_target_hit_par_task);
     rcefTaskSetSeq(t, rifle_seq_recoil_motion_wait);
     rcefTaskCallSeq(t, rcefTaskWaitMotionSeq);
     t->frame[t->sp].count = caster;
@@ -51,7 +52,7 @@ void rifle_seq_fire_and_wait_motion(W3Task *t)
 
 void rifle_seq_recoil_motion_wait(W3Task *t)
 {
-    int caster = D_00313CB0.caster;
+    int caster = g_RcefMainCtx.caster;
 
     rcefSetMotion(caster, 188);
     rcefTaskSetSeq(t, rcef_seq_reset_caster_wait_only);
@@ -74,7 +75,7 @@ void rcef_seq_dispatch_finish(W3Task *t)
 
 void rcef_seq_task_finish(W3Task *t)
 {
-    t->flags |= 4;
+    t->flags |= RCEF_TASK_END;
 }
 
 void rifle_muzzle_flash_par_task(W3Task *t)
@@ -83,18 +84,12 @@ void rifle_muzzle_flash_par_task(W3Task *t)
 
     rcefPlaySe(0);
     rcefPlaySeIfCueIdle(2);
-    rcefObjAttachChr(o, D_00313CB0.caster, 18);
-    o->pos[0] = 0.0f;
-    o->pos[1] = 2.5f;
-    o->pos[2] = -6.0f;
-    o->pos[3] = 0;
-    o->rot[0] = 0.0f;
-    o->rot[1] = 180.0f;
-    o->rot[2] = 0.0f;
-    o->rot[3] = 0;
+    rcefObjAttachChr(o, g_RcefMainCtx.caster, 18);
+    rcef_obj_set_pos(o, 0.0f, 2.5f, -6.0f);
+    rcef_obj_set_rot(o, 0.0f, 180.0f, 0.0f);
     o->scale[2] = o->scale[1] = o->scale[0] = 0.15f;
     o->scale[3] = 0;
-    rcefMainKickPar(&D_00313CB0, o, 0, 1);
+    rcefMainKickPar(&g_RcefMainCtx, o, 0, 1);
     rcefTaskSetSeq(t, rcef_seq_task_finish);
     rcefTaskCallSeq(t, rcefTaskWaitParEndSeq);
 }
@@ -102,66 +97,18 @@ void rifle_muzzle_flash_par_task(W3Task *t)
 void rifle_target_hit_par_task(W3Task *t)
 {
     RcefObj *o = (RcefObj *)t;
-    int target = D_00313CB0.targets[0];
+    int target = g_RcefMainCtx.targets[0];
 
     rcefPlaySe(1);
     rcefObjAttachChrOpt(o, target, 6);
-    rcefObjSetMode(o, 0x10);
+    rcefObjSetMode(o, RCEF_OBJ_CHR_YAW);
     o->scale[2] = o->scale[1] = o->scale[0] = 0.2f;
     o->scale[3] = 0;
-    rcefMainKickPar(&D_00313CB0, o, 0, 0);
+    rcefMainKickPar(&g_RcefMainCtx, o, 0, 0);
     rcefSetDamage(target, 0);
     rcefTaskSetSeq(t, rcef_seq_task_finish);
     rcefTaskCallSeq(t, rcefTaskWaitParEndSeq);
 }
 
-int rcef_ovl_init(int eff_id)
-{
-    rcefMainInit(&D_00313CB0, eff_id, D_01B009E0, 0x01E80000, 0x00080000, (u8 *)EE_ADDR(0x01D80000), 1, D_01B00478, (struct HeapMgr *)D_01B00480);
-    rcefMainCreateTask(&D_00313CB0, rcef_seq_stream2_wait_cue_idle);
-    return 0;
-}
-
-int rcef_ovl_fini(void)
-{
-    rcefMainFini((W3ObjBig *)&D_00313CB0);
-    return 0;
-}
-
-int rcef_ovl_set_env(void)
-{
-    rcefMainSetEnv(&D_00313CB0);
-    return 0;
-}
-
-int rcef_ovl_set_env2(void)
-{
-    rcefMainSetEnv2(&D_00313CB0);
-    return 0;
-}
-
-int rcef_ovl_run_after(void)
-{
-    rcefMainProcRunAfter(&D_00313CB0);
-    return 0;
-}
-
-int func_01B009B8(void)
-{
-    return 0;
-}
-
-int func_01B009C0(void)
-{
-    return 0;
-}
-
-int func_01B009C8(void)
-{
-    return 0;
-}
-
-int func_01B009D0(void)
-{
-    return 0;
-}
+#define RCEF_FIRST_SEQ rcef_seq_stream2_wait_cue_idle
+#include "rcef_ovl_api.inc.c"

@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -93,21 +93,20 @@ typedef struct EgoIter {
 
 typedef struct P5Vec {
     float x, y, z, w;
-} P5Vec;
+} __attribute__((aligned(16))) P5Vec;
 
-typedef struct P5Org P5Org;
+typedef struct EgoChrOrigin EgoChrOrigin;
 
-typedef struct P5Msg {
+typedef struct EgoChrOriginVisit {
     EePtr org;
-    u8 b4;
-    u8 b5;
-} P5Msg;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
 
-struct P5Org {
+struct EgoChrOrigin {
     EePtr klass;
     u8 pad04[0x9C];
-    u8 mtxA0[0x30];
-    P5Vec posD0;
+    P5Vec world[4];
 };
 
 typedef struct EgoGroupEffect {
@@ -119,30 +118,36 @@ typedef struct EgoGroupEffect {
     int frame;
 } EgoGroupEffect;
 
-extern struct EgoTaskTag D_01B008A0;
+extern void EgoTask_init(void *);
 
-extern void func_01B02BE8(EgoTaskCall *);
+extern void EgoTaskTag_push_back(void *);
 
-extern void EgoTask_init(EgoTaskInit *);
+static __inline__ void ego_task_init(EgoTask *task, void (*func)(EgoTaskCall *), void *context)
+{
+    EgoTaskInit args;
+    args.obj = EE_PUT(task);
+    args.func = EE_PUT(func);
+    args.context = EE_PUT(context);
+    EgoTask_init(&args);
+}
 
-extern void EgoTaskTag_push_back(EgoTaskArg *);
+static __inline__ void ego_task_push_back(EgoTaskTag *tag, EgoTask *task)
+{
+    EgoTaskArg args;
+    args.task = EE_PUT(tag);
+    args.link = EE_PUT(&task->link);
+    EgoTaskTag_push_back(&args);
+}
+
+extern struct EgoTaskTag g_task_tag;
+
+extern void ego_group_effect_task(EgoTaskCall *);
 
 void ego_group_effect_start(EgoGroupEffect *eff)
 {
     EE_ARGUMENT(eff);
-    union {
-        EgoTaskInit init;
-        EgoTaskArg enqueue;
-    } msg;
-
-    msg.init.obj = EE_PUT(&eff->task);
-    msg.init.func = EE_PUT(func_01B02BE8);
-    msg.init.context = EE_PUT(eff);
-    EgoTask_init(&msg.init);
-
-    msg.enqueue.task = EE_PUT(&D_01B008A0);
-    msg.enqueue.link = EE_PUT(&eff->task.link);
-    EgoTaskTag_push_back(&msg.enqueue);
+    ego_task_init(&eff->task, ego_group_effect_task, eff);
+    ego_task_push_back(&g_task_tag, &eff->task);
 
     eff->state = 0;
     eff->elapsed = eff->elapsed20 = 0.0f;

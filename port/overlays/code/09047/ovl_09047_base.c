@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -94,15 +94,15 @@ typedef struct EgoCounterArg {
     EePtr obj;
 } EgoCounterArg;
 
-extern EgoClass D_01B025F0;
+extern EgoClass g_ego_bs2_class;
 
-extern EgoClass D_01B02610;
+extern EgoClass g_ego_node_class;
 
 void EgoBs2_reset_count(EgoCounterArg *);
 
 void EgoNode_attach(EgoAttachArg *);
 
-void func_01B03508(EgoCounterArg *a)
+void EgoBs2_reset_count_thunk(EgoCounterArg *a)
 {
     EE_ARGUMENT(a);
     EgoBs2_reset_count(a);
@@ -112,10 +112,10 @@ void func_01B03508(EgoCounterArg *a)
 void EgoBs2_init(EgoAttachArg *a)
 {
     EE_ARGUMENT(a);
-    EE_GET(EgoNode *, a->node)->klass = EE_PUT(&D_01B025F0);
+    EE_GET(EgoNode *, a->node)->klass = EE_PUT(&g_ego_bs2_class);
 }
 
-void func_01B03580(void *a)
+void EgoBs2_free(void *a)
 {
     EE_ARGUMENT(a);
 }
@@ -133,6 +133,6 @@ void EgoBs2_reset_count(EgoCounterArg *a)
 void EgoNode_init(EgoAttachArg *a)
 {
     EE_ARGUMENT(a);
-    EE_GET(EgoNode *, a->node)->klass = EE_PUT(&D_01B02610);
+    EE_GET(EgoNode *, a->node)->klass = EE_PUT(&g_ego_node_class);
     EgoNode_attach(a);
 }

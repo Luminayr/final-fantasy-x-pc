@@ -1,6 +1,8 @@
 #ifndef FFX_MDC_MODEL_H
 #define FFX_MDC_MODEL_H
 
+/* Models of characters copied for the effects (MDC): entries, header, transfer queue. */
+
 #include "common.h"
 
 /* One entry per model exported by op_mdc_all_make_main or opus_mdc_make_mimic. */
@@ -33,7 +35,7 @@ typedef struct MdcTransferCue {
 } MdcTransferCue;
 
 enum { MDC_TRANSFER_COUNT = 8 };
-extern MdcTransferCue D_006F37E0[MDC_TRANSFER_COUNT];
+extern MdcTransferCue g_OpMdcTransferCues[MDC_TRANSFER_COUNT];
 void op_mdc_mem_transfer_cue_free(struct Chr *chr);
 
 u8 *opus_hd_ptr_get(const MdcHdr *model, s32 index);

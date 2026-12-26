@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -109,13 +109,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -446,17 +443,17 @@ void ego_mtx_rot_xzy(float (*out)[4], int *ang)
     ego_mtx_mul(out, m0, m1);
 }
 
-void func_01B09AB0(EgoStdMatInit *);
+void EgoMat_init_base(EgoStdMatInit *);
 
-void EgoStdMat_init(EgoStdMatInit *a)
+void EgoStdMat_init_base(EgoStdMatInit *a)
 {
     EE_ARGUMENT(a);
     EgoStdMat *obj = EE_GET(EgoStdMat *, a->obj);
 
-    func_01B09AB0(a);
+    EgoMat_init_base(a);
     obj->n0 = a->n0;
     obj->n1 = a->n1;
     obj->n2 = a->n2;
-    obj->u120.p.parent = a->parent;
+    obj->parent = a->parent;
     obj->order = 0;
 }

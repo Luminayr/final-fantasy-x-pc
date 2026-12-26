@@ -4,7 +4,7 @@
 
 extern int DIntr(void);
 
-extern void EIntr(void);
+extern int EIntr(void);
 
 void ego_mtx_mul(void *dst, void *m1, void *m2)
 {

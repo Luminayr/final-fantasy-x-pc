@@ -3,34 +3,167 @@
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
 
-typedef struct {
-    u8 pad00[0x20];
-    struct { float x, y, z, w; } v;
-    float off_x;
-    float off_y;
-    float off_z;
+struct EgoIter;
+
+struct EgoShortVisit;
+
+struct EgoChrOriginVisit;
+
+struct EgoTaskMsg;
+
+struct EgoListItm;
+
+struct EgoTaskTag;
+
+typedef union EgoMethod {
+    EePtr visit;
+    EePtr visitShort;
+    EePtr visitOrigin;
+    EePtr unlink;
+    EePtr run;
+    EePtr runTasks;
+    EePtr stub;
+} EgoMethod;
+
+typedef struct EgoClass {
+    char name[16];
+    u32 methodCount;
+    EePtr base;
+    EgoMethod methods[0];
+} EgoClass;
+
+typedef struct EgoListItm {
+    EePtr klass;
+    EePtr next;
+    EePtr prev;
+} EgoListItm;
+
+typedef struct EgoTaskTag {
+    EePtr klass;
+    EgoListItm ring;
+    u32 flags;
+} EgoTaskTag;
+
+typedef struct EgoTaskMsg {
+    EePtr obj;
+    int removed;
+} EgoTaskMsg;
+
+typedef struct EgoTaskCall {
+    EePtr task;
+    EePtr context;
+} EgoTaskCall;
+
+typedef struct EgoTask {
+    EgoListItm link;
+    u32 flags;
+    EePtr func;
+    EePtr context;
+} EgoTask;
+
+typedef struct EgoNode {
+    EePtr klass;
+    EePtr next;
+    EePtr prev;
+    EePtr first;
+    EePtr last;
+    EePtr parent;
+    u16 count;
+    u8 mark;
+    u8 b1B;
+} EgoNode;
+
+typedef struct EgoIter {
+    EePtr cur;
+    u8 done;
+    u8 mark;
+    u8 pad06[10];
+} EgoIter;
+
+typedef struct EgoFloat4 {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EgoFloat4;
+
+typedef struct EgoVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 v;
+} EgoVec;
+
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoChr {
+    EePtr klass;
+    u8 pad04[0x1C];
+    P5Vec pos20;
+    P5Vec pos30;
+    float scale[3];
+    u8 pad4C[4];
+    EePtr org;
+    int id;
+    s32 chr;
+    int i5C;
+    u32 motion;
+    int i64;
+    u32 gravity;
+    int i6C;
+    int i70;
+    float f74;
+    float f78;
+    float f7C;
+    float f80;
+    float f84;
+    float f88;
+    float f8C;
+    float f90;
+    u16 flags;
+    u16 h96;
+    u16 h98;
+    u8 pad9A[6];
+} EgoChr;
+
+typedef struct EgoChrPos2 {
+    EgoVec base;
+    float offX, offY, offZ;
     EePtr chr;
     int bone;
     u8 mode;
-} EgoPosNode;
+    u8 pad45[11];
+} EgoChrPos2;
 
-typedef struct {
+typedef struct EgoChrPos2Init {
     EePtr obj;
     EePtr parent;
     EePtr chr;
-} EgoPosInitArg;
+} EgoChrPos2Init;
 
 extern void EgoNode_attach(void *);
 
-void EgoChrPos2_init(EgoPosInitArg *arg)
+void EgoChrPos2_init_base(EgoChrPos2Init *arg)
 {
     EE_ARGUMENT(arg);
     EgoNode_attach(arg);
-    EE_GET(EgoPosNode *, arg->obj)->v.w = 1.0f;
-    EE_GET(EgoPosNode *, arg->obj)->chr = arg->chr;
-    EE_GET(EgoPosNode *, arg->obj)->mode = 1;
-    EE_GET(EgoPosNode *, arg->obj)->bone = 6;
-    EE_GET(EgoPosNode *, arg->obj)->off_x = 0.0f;
-    EE_GET(EgoPosNode *, arg->obj)->off_y = 0.0f;
-    EE_GET(EgoPosNode *, arg->obj)->off_z = 0.0f;
+    EE_GET(EgoChrPos2 *, arg->obj)->base.v.w = 1.0f;
+    EE_GET(EgoChrPos2 *, arg->obj)->chr = arg->chr;
+    EE_GET(EgoChrPos2 *, arg->obj)->mode = 1;
+    EE_GET(EgoChrPos2 *, arg->obj)->bone = 6;
+    EE_GET(EgoChrPos2 *, arg->obj)->offX = 0.0f;
+    EE_GET(EgoChrPos2 *, arg->obj)->offY = 0.0f;
+    EE_GET(EgoChrPos2 *, arg->obj)->offZ = 0.0f;
 }

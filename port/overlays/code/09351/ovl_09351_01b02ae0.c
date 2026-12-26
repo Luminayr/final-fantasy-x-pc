@@ -43,7 +43,12 @@ typedef struct {
     u8 pad18C[4];
 } BeamPath;
 
-extern u8 D_01B0D6B8[];
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
+extern u8 g_particle_mgr[];
 
 extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
 
@@ -55,7 +60,7 @@ extern void sceVu0RotMatrixY(float (*)[4], float (*)[4], float);
 
 extern void sceVu0ApplyMatrix(float *, float (*)[4], float *);
 
-extern void particle_mgr_start(void *, ParticleModel *, s32, s32, s32, s32, float);
+extern void *particle_mgr_start(void *, ParticleModel *, s32, float, s32, s32, void *);
 
 void func_01B02AE0(BeamPath *path, float *start, float *end, float bend)
 {
@@ -63,10 +68,8 @@ void func_01B02AE0(BeamPath *path, float *start, float *end, float bend)
     float rotation[4][4];
     float offset[4];
     float angles[4];
-    float dx, dz;
-    float dy;
-    float *v0;
-    float *v1;
+    float dx, dy, dz;
+    float *point;
 
     vec3_dir_to_pitch_yaw(angles, start, end);
     sceVu0UnitMatrix(rotation);
@@ -78,51 +81,32 @@ void func_01B02AE0(BeamPath *path, float *start, float *end, float bend)
     offset[3] = 1.0f;
     sceVu0ApplyMatrix(offset, rotation, offset);
 
-    {
-        float x0 = start[0];
-        float x1 = end[0] - x0;
-        float y1 = end[1];
+    dx = (end[0] - start[0]) / 3.0f;
+    dy = (end[1] - start[1]) / 3.0f;
+    dz = (end[2] - start[2]) / 3.0f;
 
-        float y0;
-        float z1;
+    copy_vec(path->control[0], start);
 
-        float z0;
+    point = path->control[1];
+    point[0] = start[0] + dx + offset[0];
+    point[1] = start[1] + dy + offset[1];
+    point[2] = start[2] + dz + offset[2];
+    point[3] = 1.0f;
 
-        y0 = start[1];
+    point = path->control[2];
+    point[0] = start[0] + dx * 2.0f - offset[0];
+    point[1] = start[1] + dy * 2.0f - offset[1];
+    point[2] = start[2] + dz * 2.0f - offset[2];
+    point[3] = 1.0f;
 
-        z1 = end[2];
+    copy_vec(path->control[3], end);
 
-        z0 = start[2];
-
-        dx = x1 / 3.0f;
-        dy = (y1 - y0) / 3.0f;
-        dz = (z1 - z0) / 3.0f;
-    }
-
-    { (vu0_regs.gpr[7] = vu0m_load(start)); vu0m_store(path->control[0], vu0_regs.gpr[7]); };
-
-    v1 = path->control[1];
-    v0 = path->control[3];
-
-    v1[0] = start[0] + dx + offset[0];
-    v1[1] = start[1] + dy + offset[1];
-    v1[2] = start[2] + dz + offset[2];
-    v1[3] = 1.0f;
-
-    v1 = path->control[2];
-    v1[0] = start[0] + dx * 2.0f - offset[0];
-    v1[1] = start[1] + dy * 2.0f - offset[1];
-    v1[2] = start[2] + dz * 2.0f - offset[2];
-    v1[3] = 1.0f;
-
-    { (vu0_regs.gpr[7] = vu0m_load(end)); vu0m_store(v0, vu0_regs.gpr[7]); };
-
-    path->remaining = 0x1E;
+    path->remaining = 30;
     path->step = 1.0f / 30.0f;
     path->progress = 0.0f;
 
-    { (vu0_regs.gpr[7] = vu0m_load(start)); vu0m_store(path->initialPosition, vu0_regs.gpr[7]); };
+    copy_vec(path->initialPosition, start);
 
-    particle_mgr_start(D_01B0D6B8, &path->model, 1, 0, 0, 0, 0.05f);
-    { (vu0_regs.gpr[7] = vu0m_load(start)); vu0m_store(path->model.position, vu0_regs.gpr[7]); };
+    particle_mgr_start(g_particle_mgr, &path->model, 1, 0.05f, 0, 0, 0);
+    copy_vec(path->model.position, start);
 }

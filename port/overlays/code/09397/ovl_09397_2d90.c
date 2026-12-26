@@ -2,29 +2,20 @@
 #include "vu0.h"
 #include "ffx/script_slot.h"
 
-typedef struct ParticleShake ParticleShake;
-
-struct ParticleShake {
-    EePtr onFinish;
-    float curve[2][3];
-    float phase, increment;
-    s32 delay, remaining;
-    u16 flags;
-    u8 pad2E[2];
-};
-
-typedef struct {
-    u8 packet[0x80];
-    u8 start[4], end[4];
-    int delay, remaining, duration, hold;
-    u8 blend, fix;
-    u8 pad9A[6];
-} ColorTrack;
-
 static __inline__ void P8CopyTaskVector(void *dst, const void *src)
 {
     vu0m_copy(dst, src);
 }
+
+struct Chr;
+
+extern float op_random_p(float);
+
+extern int rand(void);
+
+extern int Ch_TextureSetClutBase(struct Chr *, int, int);
+
+extern int Ch_TextureSetImageBase(struct Chr *, int, int);
 
 typedef struct P8Task P8Task;
 
@@ -44,131 +35,231 @@ struct P8Task {
     u8 group;
 };
 
-extern float op_random_p(float);
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
 
-extern int func_002EFD78(void);
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef union P8Vec {
+    u_long128 q;
+    float f[4];
+    struct {
+        float x, y, z, w;
+    } v;
+} P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
+typedef struct P8PObj P8PObj;
+
+typedef void (*P8PObjFn)(P8PObj *);
+
+struct P8PObj {
+    u8 pad00[0x1E];
+    u16 enabled;
+    u8 pad20[0x20];
+    P8Vec position;
+    int rotation[4];
+    P8Vec scale;
+    s16 channels[4];
+    u8 pad78[8];
+    union {
+        P8Vec mtx[4];
+        float matrix[4][4];
+    } basis;
+    P8Vec rot;
+    P8Vec trans;
+    P8Vec offset;
+    P8Vec color;
+    EePtr on_frame;
+    EePtr on_tick;
+    EePtr slotCallbacks;
+    EePtr partCallbacks;
+    EePtr attachment;
+    int delay;
+    int frame;
+    int trigger;
+    union {
+        int chr;
+        int countdown;
+        int index;
+    } param;
+    u16 flags;
+    u8 mode;
+};
+
+struct ShapeAnimation;
 
 struct Chr;
 
-extern int Ch_TextureSetClutBase(struct Chr *, int, int);
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern int Ch_TextureSetImageBase(struct Chr *, int, int);
+void effect_task_enqueue(P8Task *);
 
-extern unsigned char D_01B09D38[];
+void effect_task_free(P8Task *);
 
-extern EePtr D_01B09E04;
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern void effect_color_flash_start(void *, int);
+int particle_mgr_free(void *, void *);
 
-extern void effect_screen_fade_gray_start(void *, float, float, int, int);
+void *effect_target_get_handle(int);
 
-typedef struct Slot9397_D {
-    u8 pad00[0xC4];
-    float fC4;
-    u8 padC8[0x8];
-    float fD0;
-    float fD4;
-    float fD8;
-    float fDC;
-    u8 padE0[0x24];
-    EePtr p104;
-    u8 pad108[0x18];
-    int w120;
-    u8 pad124[0xD1C];
-} Slot9397_D;
+void effect_target_get_root_mtx(int, void *);
 
-typedef struct {
-    float f00;
-    u8 pad04[0x3C];
-} Sub1150_9397_D;
+void effect_target_get_root_light_mtx(int, void *);
 
-typedef struct {
-    u8 pad000[0x1C0];
-    u8 sub1C0[0x10];
-    u8 sub1D0[0x10];
-    u8 sub1E0[0x40];
-    u8 sub220[0x10];
-    u8 sub230[0x10];
-    u8 sub240[0x10];
-    u8 sub250[0x20];
-} Sub1190_9397_D;
+void effect_screen_fade_gray_start(void *, float, float, int, int);
+
+void effect_color_flash_start(void *, int);
+
+void effect_screen_shake_start(void *, int);
+
+void effect_get_light_color_mtx(void *);
+
+void effect_light_mgr_set_color(void *, int, void *, int);
+
+void effect_light_mgr_set_dir(void *, int, void *, int);
+
+float bezier_eval_quad(float, float, float, float);
+
+void mesh_draw_influence_spheres(void *, void *, void *, void *, void *, void *, int);
 
 typedef struct {
-    u_long128 q00;
-    u8 pad10[0x10];
-    float f20;
-    float f24;
-    int w28;
-    int w2C;
-    int w30;
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
+
+struct P8Task;
+
+typedef struct LightSlot {
+    float cur[4];
+    float start[4];
+    float end[4];
+    int timer;
+    int duration;
+    u8 pad38[0x8];
+} LightSlot;
+
+typedef struct LightMgr {
+    LightSlot dir[3];
+    LightSlot col[4];
+    float orig_angles[3][4];
+    float orig_dir[3][4];
+    float orig_col[4][4];
+    EePtr task;
+    u8 pad264[0xC];
+} LightMgr;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct ParticleShake ParticleShake;
+
+struct ParticleShake {
+    EePtr onFinish;
+    float curve[2][3];
+    float phase, increment;
+    s32 delay, remaining;
+    u16 flags;
+    u8 pad2E[2];
+};
+
+typedef struct {
+    P8Vec pos;
+    P8Vec worldPos;
+    float radius;
+    float maxRadius;
+    int timer;
+    int duration;
+    int phase;
     u8 pad34[0xC];
-} Sub1400_9397_D;
+} DissolveSphere;
 
 typedef struct {
-    Slot9397_D slot0;
+    P8PObj parts[12];
     int wE40;
-    float fE44;
+    float casterYaw;
     int wE48;
     int wE4C;
-    u_long128 qE50;
-    ColorTrack subE60[4];
-    ParticleShake sub10E0;
-    u8 pad1110[0x40];
-    Sub1150_9397_D sub1150;
-    Sub1190_9397_D sub1190;
-    Sub1400_9397_D sub1400[1];
-    EePtr p1440;
-} Obj9397_D;
+    P8Vec casterPos;
+    ColorTrack flashes[4];
+    ParticleShake shake;
+    P8Fade fades[2];
+    LightMgr lightMgr;
+    DissolveSphere spheres[1];
+    EePtr dissolveTask;
+    int hsvFrames;
+    float uvScroll;
+    s32 uvFadeIn;
+    s32 uvFadeInMax;
+    s32 uvFadeOut;
+    s32 uvFadeOutMax;
+    int done;
+} DissolveDeathWork;
 
-extern EePtr D_01B09E00;
+extern P8PppMgr g_particle_mgr;
 
-extern void particle_fade_out_60f_tick(Slot9397_D *);
+extern EePtr g_scene_work;
 
-extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
+extern EePtr g_caster_mdc;
 
-extern void effect_screen_shake_start(ParticleShake *, int);
+extern void particle_fade_out_60f_tick(P8PObj *);
 
-extern float bezier_eval_quad(float, float, float, float);
-
-extern void effect_target_get_root_mtx(int, void *);
-
-extern void effect_target_get_root_light_mtx(int, void *);
-
-extern void effect_get_light_color_mtx(void *);
-
-extern struct Chr *effect_target_get_handle(int);
-
-extern void mesh_draw_influence_spheres(struct Chr *, void *, void *, void *, void *, void *, int);
-
-extern void effect_task_free(void *);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
-
-extern void effect_light_mgr_set_dir(void *, int, void *, int);
-
-extern void effect_light_mgr_set_color(void *, int, void *, int);
-
-extern void particle_mgr_free(void *, void *);
-
-void dissolve_death_arm_fade60_cb(Slot9397_D *a0)
+void dissolve_death_arm_fade60_cb(P8PObj *a0)
 {
     EE_ARGUMENT(a0);
-    a0->w120 = 60;
-    a0->p104 = EE_PUT(particle_fade_out_60f_tick);
+    a0->param.countdown = 60;
+    a0->on_tick = EE_PUT(particle_fade_out_60f_tick);
 }
 
 void dissolve_death_pillar_burst_start(void)
 {
-    Obj9397_D *s0 = EE_GET(Obj9397_D *, D_01B09E00);
+    DissolveDeathWork *s0 = EE_GET(DissolveDeathWork *, g_scene_work);
+    float *transY;
     ColorTrack *v0;
 
-    particle_mgr_start(D_01B09D38, &s0->slot0, 0, 0, 500, dissolve_death_arm_fade60_cb, 0.3f);
-    P8CopyTaskVector(&s0->slot0.fD0, &s0->qE50);
-    s0->slot0.fD4 -= 20.0f;
-    s0->slot0.fC4 = s0->fE44;
-    v0 = &s0->subE60[0];
+    particle_mgr_start(&g_particle_mgr, &s0->parts[0], 0, 0.3f, 0, 500, dissolve_death_arm_fade60_cb);
+    P8CopyTaskVector(&s0->parts[0].trans.q, &s0->casterPos.q);
+    transY = &s0->parts[0].trans.v.y;
+    *transY -= 20.0f;
+    s0->parts[0].rot.v.y = s0->casterYaw;
+    v0 = &s0->flashes[0];
     v0->delay = 0;
     v0->start[2] = 0xFF;
     v0->start[1] = 0xFF;
@@ -185,7 +276,7 @@ void dissolve_death_pillar_burst_start(void)
 
 void dissolve_death_quake_start(void)
 {
-    ParticleShake *s0 = &EE_GET(Obj9397_D *, D_01B09E00)->sub10E0;
+    ParticleShake *s0 = &EE_GET(DissolveDeathWork *, g_scene_work)->shake;
 
     effect_screen_shake_start(s0, 85);
     s0->flags |= 3;
@@ -199,28 +290,28 @@ void dissolve_death_quake_start(void)
 
 int dissolve_death_dissolve_sphere_step(void)
 {
-    Obj9397_D *v1 = EE_GET(Obj9397_D *, D_01B09E00);
-    Sub1400_9397_D *s0 = v1->sub1400;
+    DissolveDeathWork *v1 = EE_GET(DissolveDeathWork *, g_scene_work);
+    DissolveSphere *s0 = v1->spheres;
     int a0 = 1;
     int i;
 
     for (i = 0; i < 1; i++, s0++) {
-        if (s0->w30 == 0) {
-            s0->w28--;
-            if (s0->w28 == 0) {
+        if (s0->phase == 0) {
+            s0->timer--;
+            if (s0->timer == 0) {
                 int r;
-                s0->f24 = op_random_p(20.0f) + 20.0f;
-                r = (func_002EFD78() % 21) + 20;
-                s0->w30 = 1;
-                s0->w2C = r;
-                s0->w28 = r;
+                s0->maxRadius = op_random_p(20.0f) + 20.0f;
+                r = (rand() % 21) + 20;
+                s0->phase = 1;
+                s0->duration = r;
+                s0->timer = r;
             }
-            s0->f20 = bezier_eval_quad(0.0f, s0->f24, 0.0f, (float)s0->w28 / (float)s0->w2C);
+            s0->radius = bezier_eval_quad(0.0f, s0->maxRadius, 0.0f, (float)s0->timer / (float)s0->duration);
             a0 = 0;
         } else {
-            s0->f20 += 0.35f;
-            if (s0->f20 > 190.0f) {
-                s0->f20 = 190.0f;
+            s0->radius += 0.35f;
+            if (s0->radius > 190.0f) {
+                s0->radius = 190.0f;
             } else {
                 a0 = 0;
             }
@@ -235,7 +326,7 @@ void dissolve_death_dissolve_draw_task(P8Task *a0)
     float m0[4][4];
     float m1[4][4];
     float m2[4][4];
-    Obj9397_D *s4 = EE_GET(Obj9397_D *, D_01B09E00);
+    DissolveDeathWork *s4 = EE_GET(DissolveDeathWork *, g_scene_work);
     int s3;
     struct Chr *s0;
 
@@ -246,20 +337,20 @@ void dissolve_death_dissolve_draw_task(P8Task *a0)
     s0 = effect_target_get_handle(-1);
     Ch_TextureSetImageBase(s0, -1, 0x3C00);
     Ch_TextureSetClutBase(s0, -1, 0x2EE0);
-    mesh_draw_influence_spheres(s0, EE_GET(unsigned char *, D_01B09E04), m0, m1, m2, s4->sub1400, 1);
+    mesh_draw_influence_spheres(s0, EE_GET(unsigned char *, g_caster_mdc), m0, m1, m2, s4->spheres, 1);
     Ch_TextureSetImageBase(s0, -1, -1);
     Ch_TextureSetClutBase(s0, -1, -1);
     if (s3 == 1) {
         effect_task_free(a0);
-        s4->p1440 = 0;
+        s4->dissolveTask = 0;
     }
 }
 
 void dissolve_death_dissolve_start(void)
 {
     float v[4];
-    Obj9397_D *s0;
-    Sub1400_9397_D *p;
+    DissolveDeathWork *s0;
+    DissolveSphere *p;
     const u_long128 *vp;
     int one;
     int i;
@@ -269,45 +360,45 @@ void dissolve_death_dissolve_start(void)
     v[1] = 0.0f;
     v[2] = -90000.0f;
     one = 1;
-    s0 = EE_GET(Obj9397_D *, D_01B09E00);
-    p = s0->sub1400;
+    s0 = EE_GET(DissolveDeathWork *, g_scene_work);
+    p = s0->spheres;
     i = 0;
     v[3] = 1.0f;
     do {
-        vu0m_copy(&p->q00, vp);
-        p->w28 = one;
-        p->f20 = 0.0f;
-        p->w30 = 0;
+        vu0m_copy(&p->pos.q, vp);
+        p->timer = one;
+        p->radius = 0.0f;
+        p->phase = 0;
         p++;
         i--;
     } while (i >= 0);
-    s0->p1440 = EE_PUT(effect_task_alloc(dissolve_death_dissolve_draw_task));
-    effect_task_enqueue(EE_GET(void *, s0->p1440));
+    s0->dissolveTask = EE_PUT(effect_task_alloc(dissolve_death_dissolve_draw_task));
+    effect_task_enqueue(EE_GET(P8Task *, s0->dissolveTask));
 }
 
 void dissolve_death_restore_lights_start(void)
 {
-    Obj9397_D *s1 = EE_GET(Obj9397_D *, D_01B09E00);
-    Sub1190_9397_D *s0 = &s1->sub1190;
+    DissolveDeathWork *s1 = EE_GET(DissolveDeathWork *, g_scene_work);
+    LightMgr *s0 = &s1->lightMgr;
 
-    effect_light_mgr_set_dir(s0, 0, s0->sub1C0, 30);
-    effect_light_mgr_set_dir(s0, 1, s0->sub1D0, 30);
-    effect_light_mgr_set_dir(s0, 2, s0->sub1E0, 30);
-    effect_light_mgr_set_color(s0, 0, s0->sub220, 30);
-    effect_light_mgr_set_color(s0, 1, s0->sub230, 30);
-    effect_light_mgr_set_color(s0, 2, s0->sub240, 30);
-    effect_light_mgr_set_color(s0, 3, s0->sub250, 30);
-    effect_screen_fade_gray_start(&s1->sub1150, 30, 0, 0.5f, 1.0f);
-    s1->sub1150.f00 = 0.65f;
+    effect_light_mgr_set_dir(s0, 0, s0->orig_angles[0], 30);
+    effect_light_mgr_set_dir(s0, 1, s0->orig_angles[1], 30);
+    effect_light_mgr_set_dir(s0, 2, s0->orig_angles[2], 30);
+    effect_light_mgr_set_color(s0, 0, s0->orig_col[0], 30);
+    effect_light_mgr_set_color(s0, 1, s0->orig_col[1], 30);
+    effect_light_mgr_set_color(s0, 2, s0->orig_col[2], 30);
+    effect_light_mgr_set_color(s0, 3, s0->orig_col[3], 30);
+    effect_screen_fade_gray_start(&s1->fades[1], 0.5f, 1.0f, 30, 0);
+    s1->fades[1].start[0] = 0.65f;
 }
 
 void dissolve_death_stop_dissolve(void)
 {
-    Obj9397_D *s0 = EE_GET(Obj9397_D *, D_01B09E00);
+    DissolveDeathWork *s0 = EE_GET(DissolveDeathWork *, g_scene_work);
 
-    particle_mgr_free(D_01B09D38, &s0->slot0);
-    if (EE_GET(void *, s0->p1440) != 0) {
-        effect_task_free(EE_GET(void *, s0->p1440));
-        s0->p1440 = 0;
+    particle_mgr_free(&g_particle_mgr, &s0->parts[0]);
+    if (EE_GET(P8Task *, s0->dissolveTask) != 0) {
+        effect_task_free(EE_GET(P8Task *, s0->dissolveTask));
+        s0->dissolveTask = 0;
     }
 }

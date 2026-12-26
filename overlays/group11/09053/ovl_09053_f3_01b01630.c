@@ -4,12 +4,12 @@
 
 void *effect_target_get_handle(int idx)
 {
-    P7Targets *t = &D_01B005A0;
+    P7Targets *t = &g_targets;
 
     if (idx == -1) {
         return t->handle;
     }
-    return t->handles[t->list[idx]];
+    return (void *)t->handles[t->list[idx]];
 }
 
 void *effect_target_get_weapon_handle(int idx, int a1)

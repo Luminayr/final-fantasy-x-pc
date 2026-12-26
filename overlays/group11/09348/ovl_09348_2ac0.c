@@ -1,18 +1,12 @@
 #include "particle_part_scene.h"
 #include "animated_particle_slot.h"
-#include "vu0.h"
+#include "vector_ops.h"
 
 #include "ovl_resident.h"
-extern PartScene9348 *D_01B0AB88;
-extern u8 D_01B0AA48[];
+#include "externs.h"
+extern PartScene9348 *g_scene_work;
+extern u8 g_particle_mgr_cfg2[];
 
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
-extern ShapeAnimation **particle_mgr_get_shape_anim(void *a0, s32 a1);
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-
-static inline void copy_vec(void *dst, void *src) {
-    MMI_COPY_VEC_A3(dst, src);
-}
 
 static inline void copy_vec_r(void *dst, void *src) {
     MMI_COPY_VEC_A3(dst, src);
@@ -24,7 +18,7 @@ void ifrit_summon_spawn_burst_embers(void) {
     float vec0[4];
     float vec1[4];
     float pos[4];
-    float *src_pos = D_01B0AB88->vec1560;
+    float *src_pos = g_scene_work->vec1560;
     s32 i;
     s32 j;
     float *vec1_p;
@@ -52,7 +46,7 @@ void ifrit_summon_spawn_burst_embers(void) {
             if (p == 0) {
                 break;
             }
-            shape_player_init(&p->animation, *particle_mgr_get_shape_anim(D_01B0AA48, 3));
+            shape_player_init(&p->animation, *particle_mgr_get_shape_anim(g_particle_mgr_cfg2, 3));
             sceVu0RotMatrixY(mat1_p, mat0, op_random(3.1415927f));
             vec0[2] = op_random_p(50.0f) + op_random_p(50.0f) + 10.0f;
             sceVu0ApplyMatrix(vec1_p, mat1_p, vec0_p);
@@ -71,7 +65,7 @@ void ifrit_summon_spawn_burst_embers(void) {
             p->baseScale = (op_random(0.4f) + 1.0f) * 0.02f;
             p->life = 70;
             p->colorDuration = 0;
-            p->delay = func_002EFD78() % five;
+            p->delay = rand() % five;
             p->angularVelocity = op_random(0.62831855f);
         }
         copy_vec_r(pos, src_pos);

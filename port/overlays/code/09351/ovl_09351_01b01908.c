@@ -23,51 +23,6 @@ struct P8Task {
     u8 group;
 };
 
-typedef union P8Vec {
-    u_long128 q;
-    float f[4];
-    struct {
-        float x, y, z, w;
-    } v;
-} P8Vec;
-
-typedef struct P8PObj P8PObj;
-
-typedef void (*P8PObjFn)(P8PObj *);
-
-struct P8PObj {
-    u8 pad00[0x1E];
-    u16 enabled;
-    u8 pad20[0x20];
-    P8Vec position;
-    int rotation[4];
-    P8Vec scale;
-    s16 channels[4];
-    u8 pad78[8];
-    union {
-        P8Vec mtx[4];
-        float matrix[4][4];
-    } basis;
-    P8Vec rot;
-    P8Vec trans;
-    P8Vec offset;
-    P8Vec color;
-    EePtr on_frame;
-    EePtr on_tick;
-    EePtr slotCallbacks;
-    EePtr partCallbacks;
-    EePtr attachment;
-    int delay;
-    int frame;
-    int trigger;
-    union {
-        int chr;
-        int countdown;
-    } param;
-    u16 flags;
-    u8 mode;
-};
-
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -75,11 +30,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -93,22 +44,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -146,6 +84,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -161,18 +112,6 @@ typedef struct {
     int countdown, phase;
 } Emitter;
 
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
-
 typedef struct ParticleShake ParticleShake;
 
 struct ParticleShake {
@@ -186,19 +125,17 @@ struct ParticleShake {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -321,54 +258,56 @@ typedef struct {
     int acknowledged;
 } ParticleScene9351;
 
-extern EePtr D_01B01404;
+struct EffectScript;
 
-extern int D_01B0D6B0;
+void effect_task_free(P8Task *);
 
-extern u8 D_01B0D6B8[];
+int particle_mgr_update(void *, void *);
 
-extern EePtr D_01B0E7A4;
+void shape_draw_work_reset(void);
 
-extern EffectScript D_01B0E7A8;
+int effect_motion_seq_update(void *);
 
-extern P8Motion D_01B0E808;
+void effect_camera_update_all(void);
 
-extern EePtr D_01B0E828;
-
-extern EePtr D_01B0E830;
-
-extern EePtr D_01B0E834;
+s32 effect_script_run(struct EffectScript *);
 
 extern void MsEffectTerminate(int);
 
-extern void hellfire_camera_free(void *);
+extern EePtr g_shape_packet_ptr;
 
-extern int effect_motion_seq_update(P8Motion *);
+extern int g_effect_id;
 
-extern void effect_task_free(P8Task *);
+extern u8 g_particle_mgr[];
 
-extern int particle_mgr_update(void *, void *);
+extern EePtr g_ppp_packet_buf;
 
-extern void shape_draw_work_reset(void);
+extern EffectScript g_scene_script;
 
-extern void effect_camera_update_all(void);
+extern P8Motion g_caster_motion_seq;
 
-extern int effect_script_run(EffectScript *);
+extern EePtr g_scene_work;
+
+extern EePtr g_ppp_packet_ptr;
+
+extern EePtr g_shape_packet_buf;
+
+extern void hellfire_camera_free(void);
 
 void hellfire_script_task(P8Task *a0)
 {
     EE_ARGUMENT(a0);
-    ParticleScene9351 *s = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *s = EE_GET(ParticleScene9351 *, g_scene_work);
 
     shape_draw_work_reset();
-    D_01B01404 = D_01B0E834;
-    D_01B0E830 = D_01B0E7A4;
-    if (effect_script_run(&D_01B0E7A8) == 0) {
-        effect_motion_seq_update(&D_01B0E808);
+    g_shape_packet_ptr = g_shape_packet_buf;
+    g_ppp_packet_ptr = g_ppp_packet_buf;
+    if (effect_script_run(&g_scene_script) == 0) {
+        effect_motion_seq_update(&g_caster_motion_seq);
         effect_camera_update_all();
     } else if (s->finished == 1) {
         s->acknowledged = 1;
-        hellfire_camera_free(a0);
+        hellfire_camera_free();
         effect_task_free(a0);
     }
 }
@@ -376,9 +315,9 @@ void hellfire_script_task(P8Task *a0)
 void hellfire_particle_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    ParticleScene9351 *s = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *s = EE_GET(ParticleScene9351 *, g_scene_work);
 
-    if (particle_mgr_update(D_01B0D6B8, EE_GET(void *, D_01B0E830)) == 1 && s->acknowledged == 1) {
-        MsEffectTerminate(D_01B0D6B0);
+    if (particle_mgr_update(g_particle_mgr, EE_GET(void *, g_ppp_packet_ptr)) == 1 && s->acknowledged == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }

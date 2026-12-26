@@ -1,65 +1,42 @@
 #ifndef FFX_09464_EFFECT_H
 #define FFX_09464_EFFECT_H
 
-#include "common.h"
+#include "ego_init.h"
+#include "ego_trw_gd_hit.h"
 
-typedef union {
-    float f[4];
-    u_long128 quad;
-    unsigned long long halves[2];
-} EffectVector;
-
-/* Each parameter block starts with a node header used by the effect helpers. */
-typedef struct {
-    u8 node[0x20];
-    EffectVector value;
-} VectorNode;
+/* What the seed does (Work09464.phase). After three seconds it fades without a hit. */
+enum SeedPhase {
+    SEED_FLIES = 0,
+    SEED_HITS = 1,
+    SEED_FADES = 2              /* from the first bounce on */
+};
 
 typedef struct {
-    u8 node[0x20];
-    union {
-        u32 angles[4];
-        unsigned long long halves[2];
-    } value;
-} RotationNode;
-
-typedef struct {
-    u8 pad00[0x20];
-    float velocity[4];
-    float factors[2];
-    u8 pad38[0xC];
-    u16 finished;
-    u16 pad46;
-    u16 triggered;
-    u8 pad4A[6];
-} EffectMotion;
-
-typedef struct {
-    u8 primary[0x100];
-    VectorNode position, scale;
-    u8 primaryModel[0x150];
-    u8 link[0x18];
-    u8 sprite[0x27];
-    u8 alpha;
-    VectorNode secondaryPosition, secondaryScale, rotationInput;
-    RotationNode rotation;
-    u8 secondaryModel[0x150];
-    EffectMotion motion;
-    EffectVector reference;
-    s16 phase;
+    EgoNdPart trail;
+    EgoVec position, scale;             /* 0x100 */
+    EgoStdMat transform;                /* 0x160 */
+    EgoTask task;                       /* 0x2B0 */
+    EgoOmd mesh;                        /* 0x2C8 */
+    EgoVec meshPosition, meshScale;     /* 0x2F0 */
+    EgoIVec meshRotation;               /* 0x350 */
+    EgoIVec spin;                       /* 0x380 */
+    EgoStdMat meshTransform;            /* 0x3B0 */
+    EgoTrwGdHit motion;                 /* 0x500 */
+    EgoFloat4 target;                   /* 0x550 */
+    s16 phase;                          /* 0x560 */
     u8 pad562[0xE];
-    u8 finalEffect[0x100];
-    VectorNode finalPosition;
-    u8 finalRotation[0x20];
-    u32 finalAngles[4];
-    u8 finalModel[0x150];
-    float elapsed;
-    u8 callbackData[0x24];
+    EgoNdPart hitEffect;                /* 0x570 */
+    EgoVec hitPosition;                 /* 0x670 */
+    EgoIVec hitRotation;                /* 0x6A0 */
+    EgoStdMat hitTransform;             /* 0x6D0 */
+    float elapsed;                      /* 0x820 */
+    float speed;                        /* 0x824 result of the throw */
+    u8 pad828[0x20];
 } Work09464;
 
-extern VectorNode D_01B00A60;
-extern VectorNode D_01B00C70;
-extern Work09464 D_01B00E90;
+extern EgoVec g_target_pos;               /* position of the target */
+extern EgoVec g_hit_effect_scale;               /* scale 2 */
+extern Work09464 g_seed_shot;
 void ronso_seed_cannon_shot_start(Work09464 *);
 
 #endif

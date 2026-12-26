@@ -4,45 +4,6 @@
 #include "ffx/shape_animation.h"
 #include "vu0.h"
 
-typedef union EffectScriptWord EffectScriptWord;
-
-typedef struct EffectScript EffectScript;
-
-typedef void (*EffectScriptCallback)(EffectScript *);
-
-union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
-    s32 number;
-    EePtr pointer;
-    EePtr values;
-    EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
-};
-
-struct EffectScript {
-    EePtr pc;
-    EePtr loop_pc[4];
-    EePtr call_pc[4];
-    EePtr onWait;
-    EePtr onTick;
-    EffectScriptWord reg[8];
-    u16 loop_cnt[4];
-    u16 wait;
-    u8 state;
-    u8 loop_sp;
-    u8 call_sp;
-};
-
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -83,10 +44,19 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
 
 typedef struct EffectVec {
     float x, y, z, w;
@@ -116,14 +86,17 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
+typedef struct TrailFlight {
     P8PObj moving, impact;
-    float start[4], end[4];
+    float start[4];
+    float end[4];
     float angles[4];
-    u8 pad290[0x30];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
     int remaining, duration;
-    int target, unk51C;
+    int target, index;
 } TrailFlight;
 
 typedef struct {
@@ -142,20 +115,8 @@ typedef struct {
 } TrailVolley;
 
 typedef struct {
-    P8PObj moving, impact;
-    EffectVec position;
-    union {
-        EffectVec destination;
-        EffectVec rebound;
-    } motion;
-    EffectVec angles, angularVelocity, velocity, direction;
-    u8 pad2C0[0x250];
-    int remaining, duration, target, unk51C;
-} BounceFlight;
-
-typedef struct {
-    BounceFlight items[16];
-    int delay, next, mode, count, completed, finished, unk5218;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
 } BounceGroup;
 
 typedef struct {
@@ -164,17 +125,10 @@ typedef struct {
 } TrailBurst;
 
 typedef struct {
-    u8 pad00[0x80];
-    ShapeColor startColor, endColor;
-    int delay, remaining, duration, hold;
-    u8 drawArgs[2];
-    u8 pad9A[0x86];
-} TrailFlash;
-
-typedef struct {
     P8PObj objects[40];
     P8Vec origin;
-    TrailFlash flash;
+    ColorTrack flash;
+    u8 pad3030[0x80];
     TrailGroup group;
     TrailVolley volley;
     BounceGroup bounce;
@@ -183,39 +137,43 @@ typedef struct {
     int sequenceIndex, sequenceState, sequenceDone;
 } TrailScene;
 
-extern EePtr D_01B0B398;
-
 void effect_caster_weapon_hide(void);
+
+typedef TrailScene ReelsScene;
+
+extern EePtr g_scene;
+
+static inline int fade_level(int from, int to, int left, int duration)
+{
+    return (left * from + (duration - left) * to) / duration;
+}
 
 void reels_attack_volley_init(void)
 {
-    TrailScene *work = EE_GET(TrailScene *, D_01B0B398);
-    BounceGroup *blk = &work->bounce;
-    s32 cnt = 12;
+    TrailScene *scene = EE_GET(ReelsScene *, g_scene);
+    BounceGroup *group = &scene->bounce;
+    s32 count = 12;
 
-    if (blk->mode != 0) {
-        cnt = 1;
+    if (group->mode != 0) {
+        count = 1;
         effect_caster_weapon_hide();
     }
-    blk->count = cnt;
-    blk->delay = 0;
-    blk->next = 0;
-    blk->completed = 0;
+    group->count = count;
+    group->delay = 0;
+    group->next = 0;
+    group->completed = 0;
 }
 
 void particle_fade_out_60f_tick(P8PObj *elem)
 {
     EE_ARGUMENT(elem);
-    s32 t = elem->param.countdown - 1;
-    s32 val;
+    s32 left = elem->param.countdown - 1;
+    s32 level;
 
-    elem->param.countdown = t;
-    val = (t << 12) / 60;
-    elem->channels[3] = val;
-    elem->channels[2] = val;
-    elem->channels[1] = val;
-    elem->channels[0] = val;
-    if (t == 0) {
+    elem->param.countdown = left;
+    level = fade_level(0x1000, 0, left, 60);
+    elem->channels[0] = elem->channels[1] = elem->channels[2] = elem->channels[3] = level;
+    if (left == 0) {
         elem->on_tick = 0;
     }
 }

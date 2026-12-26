@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -61,6 +61,56 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoChr {
+    EePtr klass;
+    u8 pad04[0x1C];
+    P5Vec pos20;
+    P5Vec pos30;
+    float scale[3];
+    u8 pad4C[4];
+    EePtr org;
+    int id;
+    s32 chr;
+    int i5C;
+    u32 motion;
+    int i64;
+    u32 gravity;
+    int i6C;
+    int i70;
+    float f74;
+    float f78;
+    float f7C;
+    float f80;
+    float f84;
+    float f88;
+    float f8C;
+    float f90;
+    u16 flags;
+    u16 h96;
+    u16 h98;
+    u8 pad9A[6];
+} EgoChr;
+
+int MsGetChrModelID(int);
+
 typedef struct EgoNode {
     EePtr klass;
     EePtr next;
@@ -83,8 +133,6 @@ typedef struct EgoIter {
 typedef struct EgoFloat4 {
     float x, y, z, w;
 } __attribute__((aligned(16))) EgoFloat4;
-
-int MsGetChrModelID(int);
 
 typedef struct EgoInt4 {
     int x, y, z, w;
@@ -111,13 +159,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -125,70 +170,251 @@ typedef struct EgoStdMat {
     u8 order;
 } EgoStdMat;
 
+typedef struct EgoStdMatInit {
+    EePtr obj;
+    EePtr ringParent;
+    EePtr parent;
+    EePtr n0;
+    EePtr n1;
+    EePtr n2;
+} EgoStdMatInit;
+
+typedef struct EgoSe {
+    EgoNode node;
+    EePtr frame;
+    EePtr pos;
+    EePtr se;
+    int w28;
+    int flags;
+    int delay;
+    int vol;
+} EgoSe;
+
 void sceVu0ApplyMatrix(void *, void *, void *);
 
 void sceVu0CopyVector(void *, void *);
 
-typedef struct Chr Chr;
+extern void EgoListItm_unlink(void *);
 
-typedef struct P5Vec {
-    float x, y, z, w;
-} P5Vec;
+static __inline__ void ego_task_unlink(EgoTask *task)
+{
+    EePtr arg = EE_PUT(task);
+    EgoListItm_unlink(&arg);
+}
 
-typedef struct P5Org P5Org;
+typedef struct EgoBoneMat {
+    EgoStdMat base;
+    s32 chr;
+    int bone;
+} EgoBoneMat;
 
-typedef struct P5Msg {
-    EePtr org;
-    u8 b4;
-    u8 b5;
-} P5Msg;
+extern void EgoVec_init(void *);
 
-struct P5Org {
-    EePtr klass;
-    u8 pad04[0x9C];
-    u8 mtxA0[0x30];
-    P5Vec posD0;
-};
+extern void EgoIVec_init(void *);
 
-typedef struct EgoChr {
-    EePtr klass;
-    u8 pad04[0x1C];
-    P5Vec pos20;
-    P5Vec pos30;
-    float scale[3];
-    u8 pad4C[4];
-    EePtr org;
-    int id;
+extern void EgoStdMat_init(void *);
+
+static __inline__ void ego_vec_init(EgoVec *vec, EgoNode *parent)
+{
+    struct { EePtr vec; EePtr parent; } args;
+    args.vec = EE_PUT(vec);
+    args.parent = EE_PUT(parent);
+    EgoVec_init(&args);
+}
+
+static __inline__ void ego_ivec_init(EgoIVec *vec, EgoNode *parent)
+{
+    struct { EePtr vec; EePtr parent; } args;
+    args.vec = EE_PUT(vec);
+    args.parent = EE_PUT(parent);
+    EgoIVec_init(&args);
+}
+
+static __inline__ void ego_std_mat_init(EgoStdMat *mat, EgoNode *parent, EgoStdMat *parentMat, EgoVec *position, EgoIVec *rotation, EgoVec *scale)
+{
+    EgoStdMatInit args;
+    args.obj = EE_PUT(mat);
+    args.ringParent = EE_PUT(parent);
+    args.parent = EE_PUT(parentMat);
+    args.n0 = EE_PUT(position);
+    args.n1 = EE_PUT(rotation);
+    args.n2 = EE_PUT(scale);
+    EgoStdMat_init(&args);
+}
+
+extern void EgoNode_detach(void *);
+
+extern void EgoNode_free(void *);
+
+static __inline__ void ego_node_detach(EgoNode *node)
+{
+    EePtr arg = EE_PUT(node);
+    EgoNode_detach(&arg);
+}
+
+static __inline__ void ego_node_free(EgoNode *node)
+{
+    EePtr arg = EE_PUT(node);
+    EgoNode_free(&arg);
+}
+
+extern void EgoChr_init(void *);
+
+extern void EgoChr_get_ground_pos_thunk(void *);
+
+extern void EgoChr_get_yaw16_thunk(void *);
+
+typedef struct EgoChrQuery {
     EePtr chr;
-    int i5C;
-    u32 motion;
-    int i64;
-    u32 gravity;
-    int i6C;
-    int i70;
-    float f74;
-    float f78;
-    float f7C;
-    float f80;
-    float f84;
-    float f88;
-    float f8C;
-    float f90;
-    u16 flags;
-    u16 h96;
-    u16 h98;
-} EgoChr;
+    EePtr out;
+} EgoChrQuery;
 
-typedef struct {
-    u8 pad00[0x20];
-    float vector[4];
-} SceneVectorNode;
+static __inline__ void ego_chr_init(EgoChr *chr, EgoNode *parent, int id, u8 flags)
+{
+    struct { EePtr chr; EePtr parent; int id; u8 flags; } args;
+    args.chr = EE_PUT(chr);
+    args.parent = EE_PUT(parent);
+    args.id = id;
+    args.flags = flags;
+    EgoChr_init(&args);
+}
 
-typedef struct {
-    u8 pad00[0x20];
-    s32 angles[3];
-    u8 pad2C[4];
-} SceneRotationNode;
+static __inline__ void ego_chr_get_ground_pos(EgoChr *chr, EgoFloat4 *out)
+{
+    EgoChrQuery args;
+    args.chr = EE_PUT(chr);
+    args.out = EE_PUT(out);
+    EgoChr_get_ground_pos_thunk(&args);
+}
+
+static __inline__ void ego_chr_get_yaw16(EgoChr *chr, EgoInt4 *out)
+{
+    struct { EePtr chr; EePtr out; } args;
+    args.chr = EE_PUT(chr);
+    args.out = EE_PUT(out);
+    EgoChr_get_yaw16_thunk(&args);
+}
+
+typedef struct EgoCam {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 eye;
+    EgoFloat4 eyeGoal;
+    EgoFloat4 target;
+    EgoFloat4 targetGoal;
+    float eyeDamp, targetDamp;
+    float depth;
+    float originalDepth;
+    float angleLeft[3];
+    float roll;
+    float angleRate[3];
+    float baseRoll;
+    s16 angles[6];
+    s16 depthMode;
+    u8 pad9E[2];
+    EgoFloat4 distance;
+    EgoFloat4 screenOffset;
+
+    EgoFloat4 rampEnd;
+    EgoFloat4 rampDelta;
+    EgoFloat4 rampLeft;
+    EgoFloat4 rampRate;
+    EgoFloat4 moveEnd;
+    EgoFloat4 moveDelta;
+    float moveLeft, moveTime;
+    EePtr eyeSource;
+    EePtr targetSource;
+    int flags;
+    int id;
+    u8 angleMode;
+    u8 targetMode;
+    u8 eyeMode;
+    u8 offsetMode;
+    u8 pad13C[4];
+} EgoCam;
+
+extern int EgoCam_init(void *);
+
+extern void EgoCam_set_eye_src(void *);
+
+extern void EgoCam_set_target_src(void *);
+
+extern void EgoCam_set_eye_damp(void *);
+
+extern void EgoCam_set_target_damp(void *);
+
+extern void EgoCam_set_roll(void *);
+
+extern void EgoCam_set_screen_offset(void *);
+
+extern void EgoCam_start_depth_ramp(void *);
+
+static __inline__ void ego_cam_init(EgoCam *cam, EgoNode *parent, float depth)
+{
+    struct { EePtr cam; EePtr parent; float depth; } args;
+    args.cam = EE_PUT(cam);
+    args.parent = EE_PUT(parent);
+    args.depth = depth;
+    EgoCam_init(&args);
+}
+
+static __inline__ void ego_cam_set_eye_src(EgoCam *cam, EgoVec *source)
+{
+    struct { EePtr cam; EePtr source; } args;
+    args.cam = EE_PUT(cam);
+    args.source = EE_PUT(source);
+    EgoCam_set_eye_src(&args);
+}
+
+static __inline__ void ego_cam_set_target_src(EgoCam *cam, EgoVec *source)
+{
+    struct { EePtr cam; EePtr source; } args;
+    args.cam = EE_PUT(cam);
+    args.source = EE_PUT(source);
+    EgoCam_set_target_src(&args);
+}
+
+static __inline__ void ego_cam_set_eye_damp(EgoCam *cam, float damp)
+{
+    struct { EePtr cam; float damp; } args;
+    args.cam = EE_PUT(cam);
+    args.damp = damp;
+    EgoCam_set_eye_damp(&args);
+}
+
+static __inline__ void ego_cam_set_target_damp(EgoCam *cam, float damp)
+{
+    struct { EePtr cam; float damp; } args;
+    args.cam = EE_PUT(cam);
+    args.damp = damp;
+    EgoCam_set_target_damp(&args);
+}
+
+static __inline__ void ego_cam_set_roll(EgoCam *cam, int angle)
+{
+    struct { EePtr cam; int angle; } args;
+    args.cam = EE_PUT(cam);
+    args.angle = angle;
+    EgoCam_set_roll(&args);
+}
+
+static __inline__ void ego_cam_set_screen_offset(EgoCam *cam, EgoFloat4 *offset)
+{
+    struct { EePtr cam; EePtr offset; } args;
+    args.cam = EE_PUT(cam);
+    args.offset = EE_PUT(offset);
+    EgoCam_set_screen_offset(&args);
+}
+
+static __inline__ void ego_cam_start_depth_ramp(EgoCam *cam, float depth, float rate, u32 mode)
+{
+    struct { EePtr cam; float depth, rate; u32 mode; } args;
+    args.cam = EE_PUT(cam);
+    args.depth = depth;
+    args.rate = rate;
+    args.mode = mode;
+    EgoCam_start_depth_ramp(&args);
+}
 
 typedef struct {
     u8 pad00[0xA0];
@@ -210,7 +436,6 @@ typedef union {
 
 typedef struct {
     EgoChr character;
-    u8 pad9C[4];
     TargetDrawable drawable;
     EgoIVec rotation;
     EgoVec position;
@@ -235,7 +460,7 @@ typedef struct {
     int count;
     float f1714;
     EePtr ids;
-    int w171C;
+    int context;
     int sourceId;
     u8 flags;
 } TargetGroup;
@@ -252,66 +477,11 @@ typedef struct {
 } TargetGroupInit;
 
 typedef struct {
-    EgoNode node;
-    u8 pad1C[4];
-    float position[4];
-    EePtr group;
-    u8 pad34[12];
-} GroupPosition;
-
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    EePtr group;
-} GroupPositionInit;
-
-extern GroupPosition D_01B06E00;
-
-extern EgoNode D_01B00D20;
-
-extern SceneVectorNode D_01B00A60;
-
-extern SceneRotationNode D_01B07760[2];
-
-typedef struct {
-    EePtr object;
-    EePtr parent;
-} VectorNodeInit;
-
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    EePtr componentData;
-    EePtr position;
-    EePtr rotation;
-    EePtr scale;
-} SceneTransformInit;
-
-typedef struct {
-    ComponentTransformNode node;
-    EePtr character;
-    int joint;
-} SceneCharacterTransform;
-
-typedef struct {
     EgoVec node;
     float translation[4];
     EePtr source;
     u8 pad44[0x0C];
 } SceneTranslation;
-
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    EePtr source;
-} SceneTranslationInit;
-
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    s32 characterId;
-    u8 flags;
-} CharacterNodeInit;
 
 typedef struct {
     u8 pad00[0x20];
@@ -329,57 +499,6 @@ typedef struct {
     float darkThreshold;
     u32 flags;
 } ModelLight;
-
-typedef struct {
-    EePtr object;
-    EePtr parent;
-} ModelLightInit;
-
-typedef struct {
-    EePtr object;
-    s32 mode;
-    float rate;
-} LightFadeSetup;
-
-typedef struct {
-    EePtr object;
-    EePtr parent;
-    float distance;
-} CameraInit;
-
-typedef struct {
-    EePtr object;
-    s32 angle;
-} CameraAngle;
-
-typedef struct {
-    EePtr object;
-    EePtr position;
-} CameraPosition;
-
-typedef struct {
-    u8 pad00[0x128];
-    EePtr vector30Source;
-    EePtr vector50Source;
-    u32 flags;
-} CameraTargetState;
-
-typedef struct {
-    EePtr object;
-    EePtr target;
-} CameraTarget;
-
-typedef struct {
-    EePtr object;
-    float value;
-} CameraValue;
-
-typedef struct {
-    EePtr object;
-    float distance;
-    float rate;
-    u32 mode;
-} CameraRange;
 
 typedef struct ParticleNode ParticleNode;
 
@@ -414,7 +533,10 @@ struct ParticleNode {
 typedef struct ParticlePath {
     u8 pad00[0x18];
     float lastSample;
-    u8 pad1C[0x24];
+    u8 pad1C[0x1A];
+    u8 lastIndex;
+    u8 pad37[7];
+    u16 flags;
     float samples[0][12];
 } ParticlePath;
 
@@ -433,596 +555,394 @@ typedef struct {
     u8 pad3C[4];
 } ParticleTracker;
 
+extern void EgoBgVal_init(void *);
+
+extern void EgoBgVal_start_fade(void *);
+
+extern void EgoGrpPos_init(void *);
+
+extern void EgoRtPos2_init(void *);
+
+static __inline__ void ego_bg_val_init(ModelLight *light, EgoNode *parent)
+{
+    struct {
+        EePtr light;
+        EePtr parent;
+    } args;
+    args.light = EE_PUT(light);
+    args.parent = EE_PUT(parent);
+    EgoBgVal_init(&args);
+}
+
+static __inline__ void ego_bg_val_start_fade(ModelLight *light, int mode, float rate)
+{
+    struct {
+        EePtr light;
+        int mode;
+        float rate;
+    } args;
+    args.light = EE_PUT(light);
+    args.mode = mode;
+    args.rate = rate;
+    EgoBgVal_start_fade(&args);
+}
+
+static __inline__ void ego_grp_pos_init(EgoVec *position, EgoNode *parent, TargetGroup *group)
+{
+    struct {
+        EePtr position;
+        EePtr parent;
+        EePtr group;
+    } args;
+    args.position = EE_PUT(position);
+    args.parent = EE_PUT(parent);
+    args.group = EE_PUT(group);
+    EgoGrpPos_init(&args);
+}
+
+static __inline__ void ego_rt_pos2_init(SceneTranslation *position, EgoNode *parent, EgoStdMat *source)
+{
+    struct {
+        EePtr position;
+        EePtr parent;
+        EePtr source;
+    } args;
+    args.position = EE_PUT(position);
+    args.parent = EE_PUT(parent);
+    args.source = EE_PUT(source);
+    EgoRtPos2_init(&args);
+}
+
+typedef struct {
+    EgoTask task;
+    u32 state;
+    u8 pad1C[0x18];
+    int totalFrames;
+    int stateFrames;
+} ShortCamera;
+
+typedef struct {
+    EgoTask task;
+    u32 state;
+    EePtr chr;
+    u8 pad20[0x0C];
+    int stateFrames;
+    int frames;
+} ShortCaster;
+
+typedef struct {
+    EgoTask task;
+    u32 state;
+    EePtr targets;
+    u8 pad20[0x0C];
+    int stateFrames;
+    int frames;
+    int pending;
+    EgoSe sounds[8];
+} ShortHits;
+
+extern int g_caster_id;
+
+extern EgoVec g_ego_unit_scale;
+
+extern EgoStdMat g_root_mat;
+
+extern EgoNode g_scene_root;
+
+extern EgoNode g_precam_scene_root;
+
+extern EgoNode g_precam_effect_root;
+
+extern ParticleTracker g_arc_trackers[2];
+
+extern TargetGroup g_target_group;
+
+extern EgoBoneMat g_caster_bone_mat;
+
+extern ModelLight g_bg_light;
+
+extern EgoVec g_target_center;
+
+extern EgoChr g_caster_ego_chr;
+
+extern SceneTranslation g_offset_positions[3];
+
+extern EgoVec g_scene_vecs[10];
+
+extern EgoIVec g_scene_rots[2];
+
+extern EgoStdMat g_scene_mats[8];
+
+extern ShortHits g_hits_task;
+
+extern ShortCaster g_caster_task;
+
+extern void thors_hammer_short_caster_start(ShortCaster *, EgoChr *);
+
+extern void thors_hammer_short_hits_start(ShortHits *, TargetGroup *);
+
+enum ThorCameraStep {
+    THOR_CAMERA_START = 0,
+    THOR_CAMERA_START_HOLDS = 1,
+
+    THOR_CAMERA_FOLLOW_LIGHTNING = 400,
+    THOR_CAMERA_FOLLOW_SETS_DAMPING = 401,
+    THOR_CAMERA_FOLLOWS_LIGHTNING = 402,
+    THOR_CAMERA_FOLLOW_HOLDS = 403,
+
+    THOR_CAMERA_OPENING = 410,
+    THOR_CAMERA_OPENING_MOVES = 412,
+    THOR_CAMERA_OPENING_HOLDS = 413,
+
+    THOR_CAMERA_TARGETS = 700,
+    THOR_CAMERA_TARGETS_HOLDS = 701,
+
+    THOR_CAMERA_END = 10000
+};
+
+enum BattleListMode {
+    BATTLE_LIST_PARTY = 9,
+
+    BATTLE_LIST_MONSTERS = 11,
+    BATTLE_LIST_ALL = 16
+};
+
+struct PtrHolder8;
+
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0InversMatrix(void *, void *);
+extern void sceVu0InversMatrix(void *, const void *);
 
 extern void sceVu0CopyVector(void *, void *);
-
-struct Chr;
 
 extern int MsSetChrVisible(int, int);
 
 extern unsigned char *MsGetBattleList(int, int *);
 
-extern int D_01B0090C;
-
-extern unsigned char D_01B00D00[];
-
-extern void EgoListItm_unlink(void *);
-
-typedef struct {
-    u8 pad00[0x18];
-    u32 state;
-    u8 pad1C[0x18];
-    s32 totalFrames;
-    s32 stateFrames;
-} ObjB008;
-
-typedef struct {
-    EePtr p0;
-    EePtr obj;
-} ArgB008;
-
-extern ComponentTransformNode D_01B00AC0;
-
-extern EgoNode D_01B00D60;
-
-extern ParticleTracker D_01B052D0;
-
-extern CameraTargetState D_01B05310;
-
-extern TargetGroup D_01B05450;
-
-extern ModelLight D_01B06D40;
-
-extern EgoChr D_01B070A0;
-
-extern SceneTranslation D_01B07190[3];
-
-extern SceneVectorNode D_01B07340[6];
-
-extern ComponentTransformNode D_01B080F0;
-
-extern u8 D_01B09BD8[];
-
-extern u8 D_01B09DD0[];
-
-extern float D_01B1B6E8;
-
-extern void thors_hammer_short_caster_start(void *, void *);
-
-extern void thors_hammer_short_hits_start(void *, void *);
-
-extern void EgoGrpPos_init(GroupPositionInit *);
-
-extern void EgoCam_set_eye_src(CameraTarget *);
-
-extern void EgoCam_set_target_src(CameraTarget *);
-
-extern void EgoCam_set_target_damp(CameraValue *);
-
-extern void EgoCam_set_eye_damp(CameraValue *);
-
-extern void EgoCam_set_roll(CameraAngle *);
-
-extern void EgoCam_set_screen_offset(CameraPosition *);
-
-extern void EgoCam_start_depth_ramp(CameraRange *);
-
-extern void EgoCam_init(CameraInit *);
-
-extern void func_01B0E5D0(void *);
-
-extern void EgoNode_detach(void *);
-
-extern void func_01B11078(void *);
-
-extern void func_01B110E8(CharacterNodeInit *);
-
-extern void func_01B13E88(ModelLightInit *);
-
-extern void EgoBgVal_start_fade(LightFadeSetup *);
-
-extern void func_01B14B40(VectorNodeInit *);
-
-extern void func_01B15010(SceneTranslationInit *);
-
-extern void func_01B16360(SceneTransformInit *);
-
-typedef union {
-    struct { EePtr character; EePtr position; } query;
-    struct { EePtr object; EePtr parent; } rotation;
-    CameraTarget camera;
-} SceneCommand_09653;
-
-extern void func_01B10F60(SceneCommand_09653 *);
-
-extern void func_01B156A8(SceneCommand_09653 *);
-
-extern void EgoTgts_init_height_offset(TargetGroupInit *);
-
-static inline void set_translation(SceneTranslation *node, float x, float y, float z)
+static __inline__ void hide_bystander(TargetGroup *group, u8 *id)
 {
-    node->translation[2] = z;
-    node->translation[1] = y;
-    node->translation[0] = x;
-}
+    int i;
 
-static inline void initCharacterNode(EgoChr *object, void *parent, u8 *base90c, u8 flags)
-{
-    CharacterNodeInit m;
-    CharacterNodeInit *mp = &m;
-    s32 w8;
-
-    w8 = *(s32 *)(base90c + 0x90C);
-    mp->parent = EE_PUT(parent);
-    m.object = EE_PUT(object);
-
-    m.characterId = w8;
-    m.flags = flags;
-    func_01B110E8(mp);
-}
-
-static inline void initVectorNode(SceneVectorNode *object, EgoNode *parent)
-{
-    VectorNodeInit m;
-
-    VectorNodeInit *ap = &m;
-
-    m.object = EE_PUT(object);
-    m.parent = EE_PUT(parent);
-    func_01B14B40(ap);
-}
-
-static inline void queryInitialPosition(EgoChr *object, float *position)
-{
-    SceneCommand_09653 message = {{EE_PUT(object), EE_PUT(position)}};
-    func_01B10F60(&message);
-}
-
-static inline void queryPosition(EgoChr *object, float *position)
-{
-    SceneCommand_09653 message;
-    message.query.character = EE_PUT(object);
-    message.query.position = EE_PUT(position);
-    func_01B10F60(&message);
-}
-
-typedef struct { EePtr object; EePtr parent; } TypedRotationInit;
-
-static inline void initRotation(SceneRotationNode *object, EgoNode *parent)
-{
-    TypedRotationInit message;
-    message.object = EE_PUT(object);
-    message.parent = EE_PUT(parent);
-    func_01B156A8((SceneCommand_09653 *)&message);
-}
-
-typedef struct { EePtr character; EePtr angles; } CharacterRotation;
-
-static inline void queryRotation(EgoChr *p0, s32 *p4)
-{
-    CharacterRotation message;
-    message.character = EE_PUT(p0);
-    message.angles = EE_PUT(p4);
-    func_01B11078(&message);
-}
-
-static inline void initialize_transform(ComponentTransformNode *object, EgoNode *parent, ComponentTransformNode *componentData, SceneVectorNode *position, SceneRotationNode *rotation, SceneVectorNode *scale)
-{
-    SceneTransformInit command;
-
-    command.position = EE_PUT(position);
-    command.object = EE_PUT(object);
-
-    command.componentData = EE_PUT(componentData);
-    command.rotation = EE_PUT(rotation);
-    command.parent = EE_PUT(parent);
-    command.scale = EE_PUT(scale);
-    func_01B16360(&command);
-}
-
-static inline void initialize_transform2(ComponentTransformNode *object, EgoNode *parent, ComponentTransformNode *componentData, SceneVectorNode *position, SceneRotationNode *rotation, SceneVectorNode *scale)
-{
-    SceneTransformInit command;
-    command.position = EE_PUT(position);
-    command.scale = EE_PUT(scale);
-    rotation->angles[1] = -0x2000;
-    rotation->angles[0] = 0;
-    rotation->angles[2] = 0;
-    command.object = EE_PUT(object);
-    command.parent = EE_PUT(parent);
-    command.componentData = EE_PUT(componentData);
-    command.rotation = EE_PUT(rotation);
-    func_01B16360(&command);
-}
-
-static inline void initModelLight(ModelLight *object, struct EgoNode *parent)
-{
-    ModelLightInit message;
-    message.object = EE_PUT(object);
-    message.parent = EE_PUT(parent);
-    func_01B13E88(&message);
-}
-
-static inline void start_light_fade(ModelLight *object, float rate)
-{
-    LightFadeSetup message;
-    message.object = EE_PUT(object);
-
-    *(float *)&message.mode = 0.0f;
-    message.rate = rate;
-    EgoBgVal_start_fade(&message);
-}
-
-static inline void initialize_target_group(TargetGroup *group, void *parent, s32 sourceId, s32 groupArg, u8 flags, float heightOffset)
-{
-    TargetGroupInit message;
-    TargetGroupInit *command;
-
-    command = &message;
-    message.parent = EE_PUT(parent);
-    message.sourceId = sourceId;
-    message.flags = flags;
-    message.heightOffset = heightOffset;
-    message.group = EE_PUT(group);
-    message.w0C = groupArg;
-    EgoTgts_init_height_offset(command);
-}
-
-static inline void initGroupPosition(GroupPosition *object, EgoNode *parent, TargetGroup *group)
-{
-    GroupPositionInit message;
-    message.object = EE_PUT(object);
-    message.parent = EE_PUT(parent);
-    message.group = EE_PUT(group);
-    EgoGrpPos_init(&message);
-}
-
-static inline void call_15010(SceneTranslation *node, void *parent, ComponentTransformNode *source)
-{
-    SceneTranslationInit m;
-    m.object = EE_PUT(node);
-    m.parent = EE_PUT(parent);
-    m.source = EE_PUT(source);
-    func_01B15010(&m);
-}
-
-static inline void call_15010_a(void *object, void *source)
-{
-    SceneTranslationInit m;
-    m.source = EE_PUT(source);
-    m.object = EE_PUT(object);
-
-    *(volatile EePtr *)&m.parent = EE_PUT((EgoNode *)D_01B00D00);
-    func_01B15010(&m);
-}
-
-static inline void initialize_camera(void *object, void *parent, float distance)
-{
-    CameraInit message;
-    message.parent = EE_PUT(parent);
-    message.distance = distance;
-    message.object = EE_PUT(object);
-    EgoCam_init(&message);
-}
-
-static inline void set_camera_value_64(void *object, float value)
-{
-    CameraValue message;
-    message.object = EE_PUT(object);
-    message.value = value;
-    EgoCam_set_target_damp(&message);
-}
-
-static inline void setCameraSource30(CameraTargetState *camera, void *target)
-{
-    SceneCommand_09653 message;
-    message.camera.object = EE_PUT(camera);
-    message.camera.target = EE_PUT(target);
-    EgoCam_set_eye_src(&message.camera);
-}
-
-static inline void setCameraSource50(CameraTargetState *camera, void *target)
-{
-    SceneCommand_09653 message;
-    message.camera.object = EE_PUT(camera);
-    message.camera.target = EE_PUT(target);
-    EgoCam_set_target_src(&message.camera);
-}
-
-static inline void camera_position(void *object, float *position)
-{
-    CameraPosition m;
-    m.position = EE_PUT(position);
-    m.object = EE_PUT(object);
-    EgoCam_set_screen_offset(&m);
-}
-
-static inline void camera_range(void *object, float distance, float rate, u32 mode)
-{
-    CameraRange m;
-    m.object = EE_PUT(object);
-    m.distance = distance;
-    m.rate = rate;
-    m.mode = mode;
-    EgoCam_start_depth_ramp(&m);
-}
-
-static inline void camera_angle(void *object, s32 angle)
-{
-    CameraAngle m;
-    m.object = EE_PUT(object);
-    m.angle = angle;
-    EgoCam_set_roll(&m);
-}
-
-static inline void set_camera_value_60(void *object, float value)
-{
-    CameraValue message;
-    message.object = EE_PUT(object);
-    message.value = value;
-    EgoCam_set_eye_damp(&message);
-}
-
-void thors_hammer_short_camera_task(ArgB008 *s0)
-{
-    EE_ARGUMENT(s0);
-    float mat00[16];
-    float vec40[4];
-
-    u8 pad50[0x20];
-    SceneTranslation *p71e0;
-    SceneVectorNode *p7430;
-    u8 *p7430_b;
-    EgoChr *p70a0;
-    SceneRotationNode *p7760;
-    SceneRotationNode *p7790;
-    ModelLight *p6d40;
-    CameraTargetState *p5310;
-    ParticleTracker *p52d0;
-    SceneVectorNode *p7340;
-    SceneTranslation *p7190;
-    SceneCharacterTransform *p6be0;
-    ComponentTransformNode *p80f0;
-    GroupPosition *p6e00;
-    TargetGroup *p5450;
-    ComponentTransformNode *p7fa0;
-    SceneTranslation *p7230;
-    ObjB008 *s3;
-    s32 clob;
-    u8 *p6e00_b;
-    p5450 = &D_01B05450;
-
-    p6be0 = (SceneCharacterTransform *)((u8 *)p5450 + 0x1790);
-    p7430 = &D_01B07340[5];
-    p7430_b = (u8 *)p7430 + 1;
-    p71e0 = &D_01B07190[1];
-    p80f0 = &D_01B080F0;
-
-    p7fa0 = p80f0 - 1;
-    p6e00 = &D_01B06E00;
-    p6e00_b = (u8 *)p6e00 + 1;
-    p7760 = &D_01B07760[0];
-
-    p7790 = p7760 + 1;
-    p70a0 = &D_01B070A0;
-
-    p6d40 = &D_01B06D40;
-    p5310 = &D_01B05310;
-    p52d0 = &D_01B052D0;
-    p7340 = &D_01B07340[0];
-    p7190 = &D_01B07190[0];
-    p7230 = (p71e0 + 1);
-    s3 = EE_GET(ObjB008 *, s0->obj);
-
-    switch (s3->state) {
-    case 0:
-        s3->state = 1;
-        break;
-    case 1:
-        break;
-
-    case 410: {
-        u8 *list;
-        s32 i;
-        float f1_0;
-        float m40;
-        {
-            u8 *base90c = (u8 *)ffxFixedAddress(0x01B00000);
-
-            initCharacterNode(p70a0, &D_01B00D20, base90c, 0);
+    for (i = 0; i < group->count; i++) {
+        if (*id == group->targets[i].character.id) {
+            return;
         }
-        f1_0 = 1.0f;
+    }
+    switch (MsGetChrModelID(*id)) {
+    case 0x106A:
+    case 0x10F8:
+    case 0x10FA:
+        break;
+    default:
+        MsSetChrVisible(*id, 0);
+        break;
+    }
+}
 
-        m40 = -40.0f;
-        thors_hammer_short_caster_start(D_01B09DD0, p70a0);
-        initVectorNode(p7340, &D_01B00D20);
-        queryInitialPosition(p70a0, &p7340->vector[0]);
-        p7340->vector[3] = f1_0;
-        initRotation(&D_01B07760[0], &D_01B00D20);
-        queryRotation(p70a0, &p7760->angles[0]);
-        initialize_transform(p7fa0, &D_01B00D20, &D_01B00AC0, p7340, p7760, &D_01B00A60);
-        initModelLight(p6d40, &D_01B00D60);
-        p6d40->factors[3] = 0.5f;
-        p6d40->factors[2] = 0.5f;
-        p6d40->factors[1] = 0.5f;
-        p6d40->factors[0] = 0.5f;
-        p6d40->color[2] = 0.5f;
-        p6d40->color[1] = 0.5f;
-        p6d40->color[0] = 0.5f;
-        start_light_fade(p6d40, 1.0f);
-        initialize_target_group(p5450, &D_01B00D20, D_01B0090C, 0, 0, -112.0f);
-        thors_hammer_short_hits_start(D_01B09BD8, p5450);
-        initGroupPosition(p6e00, &D_01B00D20, p5450);
-        call_15010_a(p7190, p6be0);
-        set_translation(p7190, -0.55f, 15.0f, -0.1f);
-        initVectorNode(p7430, &D_01B00D20);
-        p7430->vector[0] = -10.0f;
-        p7430->vector[1] = -18.0f;
-        p7430->vector[2] = D_01B1B6E8;
-        p7430->vector[3] = f1_0;
-        initRotation(p7790, &D_01B00D20);
-        initialize_transform2(&D_01B080F0, &D_01B00D20, p7fa0, p7430, p7790, &D_01B00A60);
-        call_15010(p7230, &D_01B00D20, p7fa0);
-        p7230->translation[0] = p7430->vector[0];
-        p7230->translation[1] = p7430->vector[1];
-        p7230->translation[2] = p7430->vector[2];
-        call_15010(p71e0, &D_01B00D20, p80f0);
-        p71e0->translation[0] = 0.0f;
-        p71e0->translation[1] = 0.0f;
-        p71e0->translation[2] = m40;
-        initialize_camera(p5310, &D_01B00D20, 786.0f);
-        set_camera_value_64(p5310, 0.0f);
-        setCameraSource30(p5310, p7230);
-        setCameraSource50(p5310, p71e0);
-        {
-            float f0 = 11.155029296875f;
+extern EgoCam g_ego_cam;
 
-            float f3;
+extern float g_neg_zero;
 
-            float f1;
-            float f2;
+extern void EgoTgts_init_height_offset(void *);
 
-            *(volatile float *)&p7230->translation[2] = f0;
-            f3 = -2.04531002044677734375f;
-            f1 = -35.2983856201171875f;
+static __inline__ void ego_tgts_init(TargetGroup *group, EgoNode *parent, int sourceId, int context, u8 flags, float height)
+{
+    TargetGroupInit args;
+    args.group = EE_PUT(group);
+    args.parent = EE_PUT(parent);
+    args.sourceId = sourceId;
+    args.w0C = context;
+    args.flags = flags;
+    args.heightOffset = height;
+    EgoTgts_init_height_offset(&args);
+}
 
-            *(volatile u8 *)&p80f0->state = 0;
-            f2 = -14.0f;
-            p7230->translation[0] = f3;
-            p7230->translation[1] = f1;
-            p7430->vector[0] = 0.0f;
-            p7430->vector[1] = f2;
-            p7430->vector[2] = 0.0f;
-            p71e0->translation[2] = m40;
+void thors_hammer_short_camera_task(EgoTaskCall *call)
+{
+    EE_ARGUMENT(call);
+    EgoFloat4 inverse[4];
+    EgoFloat4 vector;
+    EgoFloat4 rate;
+    EgoInt4 turn;
+    EgoIVec *casterRot = &g_scene_rots[0];
+    EgoVec *position = &g_scene_vecs[9];
+    SceneTranslation *target = &g_offset_positions[1];
+    EgoStdMat *transform = &g_scene_mats[7];
+    EgoChr *caster = &g_caster_ego_chr;
+    EgoCam *camera = &g_ego_cam;
+    EgoVec *groupPos = &g_target_center;
+    EgoIVec *rotation = &g_scene_rots[1];
+    EgoBoneMat *bone = &g_caster_bone_mat;
+    EgoStdMat *casterMat = &g_scene_mats[6];
+    EgoVec *casterPos = &g_scene_vecs[4];
+    ModelLight *light = &g_bg_light;
+    SceneTranslation *eye = &g_offset_positions[2];
+    TargetGroup *group = &g_target_group;
+    ShortCamera *work = EE_GET(void *, call->context);
+    ParticleTracker *head = &g_arc_trackers[1];
+    SceneTranslation *bonePoint = &g_offset_positions[0];
+    int count;
+    u8 *list;
+    int i;
 
-            *(volatile EePtr *)&p7230->source = EE_PUT(p7fa0);
-        }
-        p7790->angles[0] = -0x3000;
-        p7790->angles[1] = 0x1000;
-        p7790->angles[2] = 0;
-        p71e0->translation[0] = 0.0f;
-        p71e0->translation[1] = 0.0f;
-        {
-            s32 cntA0;
-            list = MsGetBattleList(0x10, &cntA0);
-            for (i = 0; i < cntA0; list++, i++) {
-                s32 id = *list;
-                if (id != D_01B0090C) {
-                    s32 n = p5450->count;
-                    s32 j;
-                    for (j = 0; j < n; j++) {
-                        Target *target = &p5450->targets[j];
-                        if (id == target->character.id) {
-                            goto next_chr;
-                        }
-                    }
-                    switch (MsGetChrModelID(id)) {
-                    case 0x106A:
-                    case 0x10F8:
-                    case 0x10FA:
-                        break;
-                    default:
-                        MsSetChrVisible(*list, 0);
-                        break;
-                    }
-                }
-next_chr:
-                ;
+    switch (work->state) {
+
+    case THOR_CAMERA_START:
+        work->state = THOR_CAMERA_START_HOLDS;
+        break;
+    case THOR_CAMERA_START_HOLDS:
+        break;
+    case THOR_CAMERA_OPENING:
+
+        ego_chr_init(caster, &g_precam_scene_root, g_caster_id, 0);
+        thors_hammer_short_caster_start(&g_caster_task, caster);
+
+        ego_vec_init(casterPos, &g_precam_scene_root);
+        ego_chr_get_ground_pos(caster, &casterPos->v);
+        casterPos->v.w = 1.0f;
+        ego_ivec_init(casterRot, &g_precam_scene_root);
+        ego_chr_get_yaw16(caster, &casterRot->v);
+        ego_std_mat_init(casterMat, &g_precam_scene_root, &g_root_mat, casterPos, casterRot, &g_ego_unit_scale);
+
+        ego_bg_val_init(light, &g_precam_effect_root);
+        light->factors[0] = light->factors[1] = light->factors[2] = light->factors[3] = 0.5f;
+        light->color[0] = light->color[1] = light->color[2] = 0.5f;
+        ego_bg_val_start_fade(light, 0, 1.0f);
+
+        ego_tgts_init(group, &g_precam_scene_root, g_caster_id, 0, 0, -112.0f);
+        thors_hammer_short_hits_start(&g_hits_task, group);
+        ego_grp_pos_init(groupPos, &g_precam_scene_root, group);
+        ego_rt_pos2_init(bonePoint, &g_scene_root, (EgoStdMat *)bone);
+        bonePoint->translation[0] = -0.55f;
+        bonePoint->translation[1] = 15.0f;
+        bonePoint->translation[2] = -0.1f;
+
+        ego_vec_init(position, &g_precam_scene_root);
+
+        position->v.x = -10.0f;
+        position->v.y = -18.0f;
+        position->v.z = g_neg_zero;
+        position->v.w = 1.0f;
+        ego_ivec_init(rotation, &g_precam_scene_root);
+        rotation->v.x = 0;
+        rotation->v.y = -0x2000;
+        rotation->v.z = 0;
+        ego_std_mat_init(transform, &g_precam_scene_root, casterMat, position, rotation, &g_ego_unit_scale);
+        ego_rt_pos2_init(eye, &g_precam_scene_root, casterMat);
+        eye->translation[0] = position->v.x;
+        eye->translation[1] = position->v.y;
+        eye->translation[2] = position->v.z;
+        ego_rt_pos2_init(target, &g_precam_scene_root, transform);
+        target->translation[0] = 0.0f;
+        target->translation[1] = 0.0f;
+        target->translation[2] = -40.0f;
+
+        ego_cam_init(camera, &g_precam_scene_root, 786.0f);
+        ego_cam_set_target_damp(camera, 0.0f);
+        ego_cam_set_eye_src(camera, &eye->node);
+        ego_cam_set_target_src(camera, &target->node);
+
+        transform->order = 0;
+        eye->source = EE_PUT((ComponentTransformNode *)casterMat);
+        eye->translation[0] = -2.0453100204467773f;
+        eye->translation[1] = -35.29838562011719f;
+        eye->translation[2] = 11.155029296875f;
+        rotation->v.x = -0x3000;
+        rotation->v.y = 0x1000;
+        rotation->v.z = 0;
+        position->v.x = 0.0f;
+        position->v.y = -14.0f;
+        position->v.z = 0.0f;
+        target->translation[0] = 0.0f;
+        target->translation[1] = 0.0f;
+        target->translation[2] = -40.0f;
+
+        list = MsGetBattleList(BATTLE_LIST_ALL, &count);
+        for (i = 0; i < count; list++, i++) {
+            if (*list == g_caster_id) {
+                continue;
             }
+            hide_bystander(group, list);
         }
-        s3->state++;
+        work->state++;
 
-    }
     case 411:
-        s3->stateFrames = 0;
-        s3->state++;
+        work->stateFrames = 0;
+        work->state++;
 
-    case 412:
-        p71e0->translation[2] -= 1.0f;
-        if (s3->stateFrames >= 40) {
-            s3->state++;
+    case THOR_CAMERA_OPENING_MOVES:
+
+        target->translation[2] -= 1.0f;
+        if (work->stateFrames >= 40) {
+            work->state++;
         }
         break;
-
-    case 413:
+    case THOR_CAMERA_OPENING_HOLDS:
         break;
 
-    case 400:
-        p7430->vector[1] = -14.0f;
-        p7430->vector[0] = 0.0f;
-        p7430->vector[2] = 0.0f;
-        p7790->angles[0] = -0x3000;
-        p7790->angles[1] = 0x1000;
-        p7790->angles[2] = 0;
-        p71e0->translation[0] = 0.0f;
-        p71e0->translation[1] = 0.0f;
-        vec40[0] = 0.0f;
-        vec40[1] = 0.0f;
-        vec40[2] = 0.0f;
-        p71e0->translation[2] = -80.0f;
-        camera_position(p5310, vec40);
-        camera_range(p5310, 786.0f, 0.0f, 0);
-        camera_angle(p5310, 0);
-        setCameraSource30(p5310, p52d0);
-        s3->state++;
+    case THOR_CAMERA_FOLLOW_LIGHTNING:
+        rotation->v.x = -0x3000;
+        rotation->v.y = 0x1000;
+        rotation->v.z = 0;
+        position->v.x = 0.0f;
+        position->v.y = -14.0f;
+        position->v.z = 0.0f;
+        target->translation[0] = 0.0f;
+        target->translation[1] = 0.0f;
+        target->translation[2] = -80.0f;
+        vector.x = 0.0f;
+        vector.y = 0.0f;
+        vector.z = 0.0f;
+        ego_cam_set_screen_offset(camera, &vector);
+        ego_cam_start_depth_ramp(camera, 786.0f, 0.0f, 0);
+        ego_cam_set_roll(camera, 0);
+
+        ego_cam_set_eye_src(camera, (EgoVec *)head);
+        work->state++;
         break;
+    case THOR_CAMERA_FOLLOW_SETS_DAMPING:
+        ego_cam_set_eye_damp(camera, 0.9f);
+        work->state++;
 
-    case 401:
-        set_camera_value_60(p5310, 0.9f);
-        s3->state++;
+    case THOR_CAMERA_FOLLOWS_LIGHTNING:
+        head->sampleTime += 7.0f;
 
-    case 402:
-        p52d0->sampleTime += 7.0f;
-        if (p52d0->flags & 1) {
-            p7230->source = EE_PUT(&D_01B00AC0);
-            sceVu0CopyVector(p7230->translation, p52d0->position);
-            setCameraSource30(p5310, p7230);
-            s3->state++;
+        if (head->flags & 1) {
+            eye->source = EE_PUT((ComponentTransformNode *)&g_root_mat);
+            sceVu0CopyVector(eye->translation, head->position);
+            ego_cam_set_eye_src(camera, &eye->node);
+            work->state++;
         }
         break;
-    case 403:
+    case THOR_CAMERA_FOLLOW_HOLDS:
         break;
 
-    case 700: {
-        float *f80;
-        set_camera_value_60(p5310, 0.0f);
-        f80 = (p71e0 + 1)->translation;
-        sceVu0CopyVector(f80, p6e00->position);
-        queryPosition(p70a0, vec40);
-        p7230->translation[1] = vec40[1] - 20.0f;
-        {
-            sceVu0InversMatrix(mat00, p7fa0->matrix);
-        }
-        sceVu0ApplyMatrix(p7430->vector, mat00, f80);
-        p71e0->translation[2] = 150.0f;
-        p7790->angles[0] = 0x2000;
-        p7790->angles[1] = -0x1000;
-        p7790->angles[2] = 0;
-        p71e0->translation[1] = 0.0f;
-        p71e0->translation[0] = 0.0f;
-        s3->state++;
+    case THOR_CAMERA_TARGETS:
+
+        ego_cam_set_eye_damp(camera, 0.0f);
+        sceVu0CopyVector(eye->translation, &groupPos->v);
+        ego_chr_get_ground_pos(caster, &vector);
+        eye->translation[1] = vector.y - 20.0f;
+        sceVu0InversMatrix(inverse, casterMat->mA0);
+        sceVu0ApplyMatrix(&position->v, inverse, eye->translation);
+        rotation->v.x = 0x2000;
+        rotation->v.y = -0x1000;
+        rotation->v.z = 0;
+        target->translation[0] = 0.0f;
+        target->translation[1] = 0.0f;
+        target->translation[2] = 150.0f;
+        work->state++;
+        break;
+    case THOR_CAMERA_TARGETS_HOLDS:
+        break;
+
+    case THOR_CAMERA_END:
+        ego_node_detach(&camera->node);
+        ego_node_free(&camera->node);
+        ego_task_unlink(EE_GET(struct EgoTask *, call->task));
         break;
     }
 
-    case 701:
-        break;
-
-    case 10000: {
-        EePtr mA4 = EE_PUT(p5310);
-        EePtr mA8;
-        EePtr mAC;
-        EgoNode_detach(&mA4);
-        mA8 = EE_PUT(p5310);
-        func_01B0E5D0(&mA8);
-        mAC = s0->p0;
-        EgoListItm_unlink(&mAC);
-        break;
-    }
-    }
-
-    s3->stateFrames = (s32)((u32)s3->stateFrames + 1U);
-    s3->totalFrames = (s32)((u32)s3->totalFrames + 1U);
+    work->stateFrames++;
+    work->totalFrames++;
 }

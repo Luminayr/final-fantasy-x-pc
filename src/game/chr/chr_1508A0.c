@@ -1,4 +1,8 @@
 /* tu_090 0x1508a0-0x150d70: low; unk_1508A0 (config/tu_map.tsv) */
+/* Script functions 5004 to 500f and 5011 of the Atel scripts, which work on the character of the calling actor. They
+ * test and release its motion and set its scale, visibility, weight, ground height and body collision; 500c does
+ * nothing, and the last one frees a motion group of its model. If the actor has no character, they change nothing and
+ * return 0. */
 #include "common.h"
 #include "ffx/atel_rumble.h"
 #include "ffx/chr_menu_ext.h"
@@ -13,7 +17,7 @@ int Native_5004_ChrMotionActive(Actor *a)
     if (c == 0) {
         return 0;
     }
-    return c->vm.b2A != 0;
+    return c->vm.waitMotion != 0;
 }
 
 int Native_5005_ChrReleaseMotion(Actor *a)
@@ -108,7 +112,7 @@ int Native_500a_ChrSetHiju(Actor *a, AtelOpState *op, ScriptCtx *ctx)
     if (c == 0) {
         return 0;
     }
-    EE_PROTO(void (*)(Chr *, double), Ch_SetHiju)(c, func_002ED038(v)); /* DEBT(CAST): called unprototyped in the original (float promoted to double) */
+    EE_PROTO(int (*)(), Ch_SetHiju)(c, v); /* DEBT(CAST): called unprototyped in the original (float promoted to double) */
     return 0;
 }
 
@@ -173,6 +177,6 @@ int Native_5011_ChrDisposeSystemMgrp(Actor *a, AtelOpState *op, ScriptCtx *ctx)
     if (c == 0) {
         return 0;
     }
-    ChN_DisposeSystemMGRP(c->h00, v);
+    ChN_DisposeSystemMGRP(c->id, v);
     return 0;
 }

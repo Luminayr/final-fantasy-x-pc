@@ -1,24 +1,23 @@
 #include "common.h"
 
 #include "ovl_resident.h"
-#include "externs.h"
+#include "scene.h"
 
-extern void func_0029A860(void);
-extern s32 particle_mgr_update(void *, void *);
+extern void op_et_sword_attribute_origin_on(void);
 
-void blitz_ace_particle_task(void)
+void blitz_ace_particle_task(P8Task *task)
 {
-    u8 *s0 = D_01B0A5F0;
-    s32 r;
+    BlitzAceWork *work = g_scene_work;
+    s32 done;
 
     if (Sg_GetPause() == 0) {
-        r = particle_mgr_update(D_01B0A508, D_01B0A54C);
+        done = particle_mgr_update(&g_particle_mgr, g_ppp_packet_buf);
     } else {
-        r = 0;
+        done = 0;
     }
-    if (r == 1 && *(s32 *)(s0 + 0x1F30) == 1) {
+    if (done == 1 && work->finished == 1) {
         Ch_SetHideEffect(effect_target_get_weapon_handle(-1, 0), 0);
-        func_0029A860();
-        MsEffectTerminate(D_01B0A500);
+        op_et_sword_attribute_origin_on();
+        MsEffectTerminate(g_effect_id);
     }
 }

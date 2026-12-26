@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -59,53 +59,73 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
-typedef struct NodeB390 {
+typedef struct EgoNode {
     EePtr klass;
-    EePtr prev;
     EePtr next;
-    EePtr tail;
-    EePtr head;
+    EePtr prev;
+    EePtr first;
+    EePtr last;
     EePtr parent;
-    u16 child_count;
-} NodeB390;
+    u16 count;
+    u8 mark;
+    u8 b1B;
+} EgoNode;
+
+typedef struct EgoIter {
+    EePtr cur;
+    u8 done;
+    u8 mark;
+    u8 pad06[10];
+} EgoIter;
 
 typedef struct {
-    EePtr obj;
     EePtr parent;
-} ArgB390_09194_01b0b390;
+    EePtr child;
+} EgoAppendChildArg;
 
-void EgoNode_push_front(ArgB390_09194_01b0b390 *a0)
+static inline void EgoAppendChild(EgoAppendChildArg *arg)
 {
-    EE_ARGUMENT(a0);
-    NodeB390 *v0 = EE_GET(NodeB390 *, a0->obj);
-    NodeB390 *a1 = EE_GET(NodeB390 *, a0->parent);
-    a1->prev = EE_PUT(v0);
-    v0->child_count++;
-    a1->next = v0->head;
-    EE_GET(struct NodeB390 *, v0->head)->prev = EE_PUT(a1);
-    v0->head = EE_PUT(a1);
-    a1->parent = EE_PUT(v0);
+    EgoNode *parent = EE_GET(EgoNode *, arg->parent);
+    EgoNode *child = EE_GET(EgoNode *, arg->child);
+
+    child->next = EE_PUT(parent);
+    parent->count++;
+    child->prev = parent->last;
+    EE_GET(struct EgoNode *, parent->last)->next = EE_PUT(child);
+    parent->last = EE_PUT(child);
+    child->parent = EE_PUT(parent);
 }
 
-void EgoNode_detach(ArgB390_09194_01b0b390 *a0)
+static inline void EgoDetachChild(EgoNode *node)
 {
-    EE_ARGUMENT(a0);
-    NodeB390 *n = EE_GET(NodeB390 *, a0->obj);
-    NodeB390 *p = EE_GET(struct NodeB390 *, n->parent);
-    if (p != 0) {
-        p->child_count--;
-        if (EE_GET(struct NodeB390 *, n->prev) == p) {
-            p->head = n->next;
+    EgoNode *parent = EE_GET(struct EgoNode *, node->parent);
+
+    if (parent != 0) {
+        parent->count--;
+        if (EE_GET(struct EgoNode *, node->next) == parent) {
+            parent->last = node->prev;
         } else {
-            EE_GET(struct NodeB390 *, n->prev)->next = n->next;
+            EE_GET(struct EgoNode *, node->next)->prev = node->prev;
         }
-        if (EE_GET(struct NodeB390 *, n->next) == p) {
-            EE_GET(struct NodeB390 *, n->next)->tail = n->prev;
+        if (EE_GET(struct EgoNode *, node->prev) == parent) {
+            parent->first = node->next;
         } else {
-            EE_GET(struct NodeB390 *, n->next)->prev = n->prev;
+            EE_GET(struct EgoNode *, node->prev)->next = node->next;
         }
-        n->next = EE_PUT(n);
-        n->prev = EE_PUT(n);
-        n->parent = 0;
+        node->prev = EE_PUT(node);
+        node->next = EE_PUT(node);
+        node->parent = 0;
     }
+}
+
+void EgoNode_push_front(EgoAppendChildArg *arg)
+{
+    EE_ARGUMENT(arg);
+    EgoAppendChild(arg);
+}
+
+void EgoNode_detach(EePtr *node)
+{
+    EE_ARGUMENT(node);
+    EgoDetachChild(EE_GET(EgoNode *, *node));
 }

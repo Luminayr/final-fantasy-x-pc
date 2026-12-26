@@ -1,23 +1,19 @@
 #ifndef OVL_09689_EXTERNS_H
 #define OVL_09689_EXTERNS_H
 
+#include "p6_overlay.h"
+
 /* Shared extern declarations for overlay container 09689. */
-extern void *D_01B00618;
-extern unsigned char D_01B007A0[];
-extern unsigned char D_01B007D0[];
-extern unsigned char D_01B009F8[];
-extern unsigned char D_01B00A18[];
-extern unsigned char D_01B12CF8[];
-extern void *D_01B12D24;
-extern void func_01B0A350(void *);
-extern void func_01B0A510(void *);
-extern void func_01B0A708(void *);
-extern void func_01B0D668(void *);
-extern void func_01B0E7F0(void *);
-extern void func_01B10950(void *);
+extern void *g_effect_oef2;
+extern EgoIVec g_root_rot;     /* no rotation */
+extern EgoStdMat g_root_mat;   /* the world */
+extern EgoTaskTag g_task_tag;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern struct HeapMgr g_particle_heap_mgr;
+extern EgoPartRes *g_particle_cfg;
 extern void EgoTask_init(void *);
-extern void func_01B11980(void *);
-extern void EgoListItm_unlink(void *);
 extern void EgoTaskTag_push_back(void *);
+extern void EgoListItm_unlink(void *);
 
 #endif /* OVL_09689_EXTERNS_H */

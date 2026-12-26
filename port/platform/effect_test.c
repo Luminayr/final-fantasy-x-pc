@@ -1,9 +1,11 @@
 /* --effects: runs effect overlays one after the other, outside the story, and reports which of them end. tests/effects.py
  * brings the game into a battle and starts it again behind an effect that crashes or does not end. */
 #include "platform.h"
+#include "game_libc.h"
 #include "ffx/effect_overlay.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/globals.h"
+#include "game_libc_end.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -81,7 +83,7 @@ static void signalMovement(int marks)
     int i;
 
     for (i = 0; i < FIGHTERS; i++) {
-        MsGetChr(i)->f5C = marks;
+        MsGetChr(i)->motionSignals = marks;
     }
 }
 
@@ -90,7 +92,7 @@ static void setTargets(void)
     BattleCommand *command = MsGetChrCommand2(ACTOR);
     int i, first = 0;
 
-    MsGetChr(ACTOR)->fA80 = (s32)ffxOptions.effectTargets;
+    MsGetChr(ACTOR)->targets = (s32)ffxOptions.effectTargets;
     if (command) {
         command->actions[command->actionIndex].targets = (s32)ffxOptions.effectTargets;
     }
@@ -195,7 +197,7 @@ int ffxTestMotion(struct Chr *chr, int frames)
     if (frames > 0) {
         return frames;
     }
-    chr->vm.b2A = 1;
+    chr->vm.waitMotion = 1;
     for (i = 0; i < FIRST_ENEMY + 8; i++) {
         if (MsGetChr(i)->chr == chr) {
             MsGetChr(i)->fF4 = 0;                  /* otherwise nobody waits for it, and a script that repeats it never pauses */
@@ -288,7 +290,7 @@ static void loseBattle(void)
     for (i = 0; i < PARTY; i++) {
         BtlChr *c = MsGetChr(i);
 
-        if (c->chr && c->f10 != 0 && c->condition.bytes.death == 0) {
+        if (c->chr && c->inUse != 0 && c->condition.bytes.death == 0) {
             c->params.currentHp = 0;
             MsDamageCheckDeath(FIRST_ENEMY, i, 0, 0);
         }
@@ -367,7 +369,7 @@ void ffxEffectTest(void)
             state = MsEventEffectGetStat();
         }
         if (ffxVsyncCount - s_Since > CAST_TIME) {
-            c->fACD = 1;      /* the point in the movement of the actor that many effects wait for */
+            c->reflectDone = 1;      /* the point in the movement of the actor that many effects wait for */
             signalMovement(ffxVsyncCount / SIGNAL_TIME % 2 ? -1 : 0);
             if ((ffxVsyncCount - s_Since) % FLAG_TIME == 0 && (ffxVsyncCount - s_Since) / FLAG_TIME <= FLAGS) {
                 AtelSetEffectFlag((ffxVsyncCount - s_Since) / FLAG_TIME - 1);      /* an event script steers its effect with these */

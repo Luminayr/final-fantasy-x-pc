@@ -1,7 +1,7 @@
 #ifndef FFX_P5_OVERLAY_H
 #define FFX_P5_OVERLAY_H
 
-/* Package p5: TU rank 1 (family F2) of docs/overlay-tus.tsv, the battle-effect character
+/* Package p5: the battle-effect character
  * command library shared by 113 containers (reference file09047, .text 0x01B04A98..0x01B07238).
  * This code is compiled with -O0 (s8 frame pointer, unfilled delay slots, every local on the
  * stack); the first parameter of every function is declared `register` (kept in s0). */
@@ -10,7 +10,7 @@
 #include "ffx/chr_shade.h"
 
 extern float eff_sin_t[];
-extern EgoClass D_01B02650; /* overlay .data (relocated per container) */
+extern EgoClass g_ego_chr_class; /* overlay .data (relocated per container) */
 
 /* resident: chr */
 int Ch_SetSequence(Chr *chr, int v);
@@ -22,7 +22,7 @@ struct Chr;
 void Ch_OptposGet(struct Chr *chr, int index, void *dst);
 void Ch_OptposGetBottom(Chr *chr, void *dst);
 void Ch_DrawEnEffect(Chr *chr, s32 v);
-void Ch_DrawSetSituation(Chr *chr, u8 v); /* DEBT(TYPE): resident decl has s8; these callers pass the byte unextended */
+void Ch_DrawSetSituation(Chr *chr, int v);
 float Ch_GetJimen(Chr *chr);
 void Ch_GetPos(Chr *chr, float *x, float *y, float *z);
 float Ch_GetRot(Chr *chr);

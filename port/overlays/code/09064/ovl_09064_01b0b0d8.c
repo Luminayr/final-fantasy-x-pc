@@ -7,26 +7,44 @@ void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-extern EePtr D_01B004F4;
+static inline void SetPartPosition(Slot80 *slot, float x, float y, float z)
+{
+    slot->pose.position.x = x;
+    slot->pose.position.y = y;
+    slot->pose.position.z = z;
+    slot->pose.position.w = 1.0f;
+}
 
-extern HeapMgr D_01B004F8;
+static inline void SetPartAngles(Slot80 *slot, int x, int y, int z)
+{
+    slot->pose.angles[0] = x;
+    slot->pose.angles[1] = y;
+    slot->pose.angles[2] = z;
+    slot->pose.angles[3] = 1;
+}
+
+static inline void SetPartScale(Slot80 *slot, float scale)
+{
+    slot->pose.scale[2] = slot->pose.scale[1] = slot->pose.scale[0] = scale;
+    slot->pose.scale[3] = 1.0f;
+}
+
+static inline void particle_pose_set(Slot80 *slot, float x, float y, float z, float scale)
+{
+    SetPartPosition(slot, x, y, z);
+    SetPartAngles(slot, 0, 0, 0);
+    SetPartScale(slot, scale);
+}
+
+extern EePtr g_particle_cfg;
+
+extern HeapMgr g_particle_heap_mgr;
 
 void scan_ring_part_init(Slot80 *a0)
 {
     EE_ARGUMENT(a0);
-    u32 *p = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B004F4)->parts)));
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B004F8);
+    u32 *p = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, g_particle_cfg)->parts)));
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
     _pppStartPart(a0, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(p[0]))), 1);
-    a0->pose.position.x = 0;
-    a0->pose.position.y = 0;
-    a0->pose.position.z = 0;
-    a0->pose.position.w = 1.0f;
-    a0->pose.angles[0] = 0;
-    a0->pose.angles[1] = 0;
-    a0->pose.angles[2] = 0;
-    a0->pose.angles[3] = 1;
-    a0->pose.scale[0] = 0.13197001f;
-    a0->pose.scale[1] = 0.13197001f;
-    a0->pose.scale[2] = 0.13197001f;
-    a0->pose.scale[3] = 1.0f;
+    particle_pose_set(a0, 0.0f, 0.0f, 0.0f, 0.13197001f);
 }

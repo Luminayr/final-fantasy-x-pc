@@ -1,4 +1,8 @@
 /* tu_346 0x2d9188-0x2d9730: low; ~FFXGetHddEnable (config/tu_map.tsv) */
+/* Start of the I/O processor and helpers for save file paths. TkSg_IOPInit, called by Sg_MainInit, can reboot the IOP
+ * and loads its driver modules from a list, from the disc or in development from the host PC; it skips the hard disk
+ * modules when the hard disk is not enabled, and keeps a mask of the loaded ones. The path helpers build the
+ * directory and file name of a save on the memory card and read the slot number from its last two digits. */
 #include "common.h"
 #include "ffx/platform_cd.h"
 #include "ffx/op_trail.h"
@@ -19,24 +23,23 @@ void TkMcMakeFilePath(char *arg0, char *arg1, int arg2)
 {
     char sp[0x400];
 
-    func_002F0008(sp, arg1, arg2);
+    sprintf(sp, arg1, arg2);
     *(S2Bytes_2D9208 *)arg0 = g_TkMcPathSlash;
-    func_002F032C(arg0, sp);
-    func_002F032C(arg0, (const char *)&g_TkMcPathSlash);
-    func_002F032C(arg0, sp);
+    strcat(arg0, sp);
+    strcat(arg0, (const char *)&g_TkMcPathSlash);
+    strcat(arg0, sp);
 }
 
-/* DEBT(CAST) */
 void TkMcMakePath(char *arg0, char *arg1) {
     char sp[0x400];
-    char *temp_2;
+    int n;
 
-    func_002F0008(sp, arg1, 0);
+    sprintf(sp, arg1, 0);
     *(S2Bytes_2D9208 *)arg0 = g_TkMcPathSlash;
-    func_002F032C(arg0, sp);
-    temp_2 = (char *)(func_002F0840(arg0) + (sptr)arg0);
-    *(temp_2 - 1) = '?';
-    *(temp_2 - 2) = '?';
+    strcat(arg0, sp);
+    n = strlen(arg0);
+    arg0[n - 1] = '?';
+    arg0[n - 2] = '?';
 }
 
 /* two trailing ASCII digits of the string -> number */
@@ -45,7 +48,7 @@ int TkParseLast2Digits(const char *s)
     const char *end;
     int tens, ones;
 
-    end = &s[func_002F0840(s)];
+    end = &s[strlen(s)];
     tens = *(end - 2) - '0';
     ones = *(end - 1) - '0';
     return ones + tens * 10;
@@ -58,7 +61,7 @@ int TkGetIopModLoadedMask(void)
 
 int FFXGetHddEnable(void)
 {
-    return D_005661EC;
+    return g_TkHddEnable;
 }
 
 int TkInitHddEnable(void)
@@ -73,8 +76,8 @@ int TkInitHddEnable(void)
     } else {
         ok = 0;
     }
-    ret = func_002EF240(g_TkHddEnableFmt, ok);
-    D_005661EC = ok;
+    ret = printf(g_TkHddEnableFmt, ok);
+    g_TkHddEnable = ok;
     return ret;
 }
 
@@ -88,7 +91,7 @@ int TkCopyIopModuleArgs(char *dst, const char *src)
         *dst = 0;
         return 0;
     }
-    len = func_002F0840(src) + 1;
+    len = strlen(src) + 1;
     do {
         c = *src++;
         d = c;
@@ -102,17 +105,18 @@ int TkCopyIopModuleArgs(char *dst, const char *src)
 
 /* Module: sound driver wrappers (calls into the 0x25xxxx sound library; handle = bit31 flag + 31 bit id) */
 
+/* One IOP module to load, see TkSg_IOPInit. */
 typedef struct {
-    s8 b0;
-    s8 b1;
-    s8 b2;
-    s8 b3;
-    s8 b4;
-    s8 b5;
+    s8 debugOnly;               /* skipped unless ffx_debugmode is set */
+    s8 unused1;
+    s8 hostRoot;                /* on the host: in the root directory, not in that of the project */
+    s8 fromHost;                /* may be loaded from the host */
+    s8 hdd;                     /* 0 no part of the hard disk drivers, 1 if it fails the others are skipped too */
+    s8 retries;                 /* negative: try until it is loaded */
     u8 pad6[2];
     char *name;
     char *arg;
-} IopModEntry; /* DEBT(NAME): 16-byte IOP module entry */
+} IopModEntry;
 
 extern char g_TkIopCdDemoDirPath[];
 extern char g_TkIopCdRootDirPath[];
@@ -121,7 +125,6 @@ extern char g_TkIopImageFileName[];
 extern char g_TkIopIrxHostPathFmt[];
 extern char g_TkIopIrxHostProjPathFmt[];
 extern char g_TkIopIrxCdPathFmt[];
-extern const s8 _const_g_FFXPcFlag __asm__(PORT_SYMBOL("g_FFXPcFlag")); /* DEBT(TYPE): const for loop hoisting */
 extern s8 g_TkIopRebootFlag;
 extern s8 g_TkIopModHostRootFlag;
 extern s8 g_TkIopModFromHostFlag;
@@ -163,9 +166,9 @@ void TkSg_IOPInit(void)
 
     sceSifInitRpc(0);
     sceCdInit(0);
-    func_002F0008(buf, g_TkIopImagePathFmt, dir, g_TkIopImageFileName);
+    sprintf(buf, g_TkIopImagePathFmt, dir, g_TkIopImageFileName);
 
-    if (_const_g_FFXPcFlag == 0) {
+    if (g_FFXPcFlag == 0) {
         if (g_TkIopRebootFlag != 0) {
             while (sceSifRebootIop(buf) == 0) {
             }
@@ -193,28 +196,28 @@ void TkSg_IOPInit(void)
 
     for (i = 0; i < cnt; i++) {
         IopModEntry *m = &mods[i];
-        int retry = m->b5;
+        int retry = m->retries;
         int arglen;
         char *argp;
         int r;
 
-        if (ffx_debugmode == 0 && m->b0 != 0) {
+        if (ffx_debugmode == 0 && m->debugOnly != 0) {
             continue;
         }
-        if (m->b4 > 0 && hdd_ok == 0) {
+        if (m->hdd > 0 && hdd_ok == 0) {
             continue;
         }
-        if ((m->b3 != 0 && g_TkIopModFromHostFlag != 0) || _const_g_FFXPcFlag != 0) {
-                if (m->b2 != 0 && g_TkIopModHostRootFlag != 0) {
-                    func_002F0008(buf, g_TkIopIrxHostPathFmt, m->name);
+        if ((m->fromHost != 0 && g_TkIopModFromHostFlag != 0) || g_FFXPcFlag != 0) {
+                if (m->hostRoot != 0 && g_TkIopModHostRootFlag != 0) {
+                    sprintf(buf, g_TkIopIrxHostPathFmt, m->name);
                 } else {
-                    func_002F0008(buf, g_TkIopIrxHostProjPathFmt, m->name);
+                    sprintf(buf, g_TkIopIrxHostProjPathFmt, m->name);
                 }
             } else {
                 char *p;
 
-                func_002F0008(buf, g_TkIopIrxCdPathFmt, dir, m->name);
-                p = buf + func_002F0840(dir);
+                sprintf(buf, g_TkIopIrxCdPathFmt, dir, m->name);
+                p = buf + strlen(dir);
                 while (*p != 0) {
                     if ((u8)(*p - 'a') < 26) {
                         *p -= 0x20;
@@ -234,11 +237,11 @@ void TkSg_IOPInit(void)
                         retry--;
                     }
                     if (retry == 0) {
-                        if (m->b4 == 1) {
+                        if (m->hdd == 1) {
                             hdd_ok = 0;
                             hdd_flag = 0;
                         }
-                        if (m->b4 != 0) {
+                        if (m->hdd != 0) {
                             hdd_flag = 0;
                         }
                         break;
@@ -250,8 +253,8 @@ void TkSg_IOPInit(void)
             }
         }
 
-    func_001660B8();
-    EE_PROTO(s32 (*)(int), func_00164A70)(hdd_flag);
+    hdd_IopInitHookStub();
+    CdSetHddAvailable(hdd_flag);
     if (ffx_debugmode != 0) {
         func_2031988();
     }

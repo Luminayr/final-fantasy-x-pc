@@ -1,6 +1,8 @@
 #ifndef FFX_Q0_H
 #define FFX_Q0_H
 
+/* Globals of the Sg library (frame, camera, heap, filter), and functions of atel, chr, main and tk. */
+
 #include "common.h"
 #include "ffx/dma_channel.h"
 #include "ffx/types.h"
@@ -9,7 +11,6 @@
 
 #include "ffx/chr_misc_ext.h"
 
-/* Callees of q0 wrappers not yet declared in funcs.h. DEBT(TYPE): argument counts/types guessed from the callee's register use. */
 void Cache_Clear(void);
 void Cache_ClearFast(void);
 void Sg_MemFree(void *payload, s32 kind);
@@ -44,7 +45,7 @@ void Ch_InitCircleTable(void);
 void Sg_PcWrite(s32 *p, s32 a1, s32 a2);
 extern s32 (*g_CdReadSyncFunc)(void);
 extern SgDBuffDc g_SgDBuffDc;
-extern s32 D_00307F2C;
+extern s32 g_SgFrameCount;
 extern s32 g_SgMemRtAddr;
 extern u8 g_SgAccClearMode;
 extern u8 g_SgAccClearR;
@@ -54,7 +55,7 @@ extern s32 g_SgCameraFrameCount;
 extern float g_SgCameraDistance;
 extern float g_SgCameraDistanceTarget;
 
-s32 TOGetMessageInputValue(s32 v);
+s32 TOGetMessageInputValue(s32 id);
 s32 Math_AngleTo15Bits(float v);
 s32 Math_AngleTo12Bits(float v);
 float Math_AngleFrom15Bits(int a);
@@ -70,7 +71,7 @@ extern u8 g_SgFilterCmd;
 extern struct R0Blk *g_SgMemMoveCur;
 extern s32 g_SgMemGetTmpRtAddr;
 extern struct R0Blk *g_SgMemMoveHeapStart;
-extern void *D_0030893C;
+extern void *g_TkMapInfo;
 extern u8 g_SgMemSrcPath[];
 extern s32 g_SgCaptureGuiHide;
 extern u8 g_SgIdEffectTables[];
@@ -85,7 +86,6 @@ void ChangeThreadPriority(s32 tid, s32 prio);
 extern ChrParam chrblk[];
 ChrParam *Ch_BlkGetHandleFast(s32 id);
 extern s32 g_TkSceneActive;
-extern u8 g_SgFxSlots[];
 extern s32 g_SgFilterActiveMask;
 extern s8 g_SgDrawTarget;
 extern s32 g_SgDrawTargetAddr;
@@ -95,12 +95,11 @@ void Atel_ClearSprite(s32 v);
 void TkMsImportantClear(int i);
 void SndMusicPlayFast(s32 v);
 void AtelBindElemOff(Actor *a, s32 v);
-typedef struct { u8 b0, b1, b2, b3; u16 h4, h6; } Cmd8; /* DEBT(NAME): 8-byte command record */
-extern Cmd8 g_SgFlashCmd;
-typedef struct { u8 b[0x40]; } Rec64; /* DEBT(NAME) */
-extern Rec64 g_SgMapNames[];
-extern Rec64 g_SgMapDirNames[];
-extern s32 D_00580E70;
+extern struct FxSlot g_SgFlashCmd; /* g_SgFxSlots[2] */
+typedef struct { u8 text[0x40]; } SgMapName; /* path parts entered in the map selection (Sg_MapGetName) */
+extern SgMapName g_SgMapNames[];
+extern SgMapName g_SgMapDirNames[];
+extern s32 g_TkCycleStepCount;
 u8 AtelGetVoicePan(void);
 u8 AtelGetVagStreamVolume(void);
 void SndStartStream2(s32 a, s32 b);
@@ -115,7 +114,7 @@ void TOInitSceneMessageWindow(void);
 void AtelEventRemove(void);
 void Sg_MemCheck(s32 a, void *b, s32 c);
 extern u8 g_TkMemCheckFileName[];
-void TOSetAlbhedFlg(int v);
+void TOSetAlbhedFlg(int primer);
 extern s8 g_SgExecSpecialEnable;
 void Sg_PlayerSetSpeed(s32 a, float v);
 void AtelSetMoveArrivalRadius(Actor *a, s32 slot, float v);
@@ -140,15 +139,14 @@ void SndMusicMuteSet(s32 a, s32 b);
 void Ch_BlkDispose(ChrParam *r);
 void AtelDrawNoTrans(void);
 void TkInitPadAndEventJump(void);
-extern sptr D_00580E00;
+extern sptr g_SgVtexTable;
 extern s32 g_SgMemAlignMask;
 extern s32 g_ChrShadowDirAngle;
 extern s32 g_ChrShadowDirElev;
 extern DmaChannel *dmaGif;
-extern sptr D_00580E00;
-extern sptr D_00580E04;
-typedef int Quad __attribute__((mode(TI))); /* DEBT(TYPE): 128-bit value (lq/sq) */
-extern Quad D_00580DF0;
+extern sptr g_SgVtexTable;
+extern sptr g_SgNormTable;
+extern u_long128 D_00580DF0;
 extern s32 g_SgMenuPendingId;
 extern s32 g_SgIdColorBySurface;
 extern s32 g_SgFocusTable[];
@@ -163,11 +161,10 @@ extern float g_SgWindDirH;
 extern float g_SgWindDirV;
 extern s32 g_ChrEffectAlpha;
 void TkCdRead(s32 group, s32 index, void *buffer);
-void func_002EA328(s32 a);
+void func_002EA328(s32 status) __attribute__((noreturn)); /* never returns: the error exit */
 void tex_anim_no_set(int a, int b, int c);
 void tex_anim_timer(int i, int v);
 
-/* Data used by the newly recovered script/debug helpers. */
 extern char g_TkStartMapFilePath[];
 extern char g_ChrPcBattleIdlingLabel[];
 extern char g_ChrDataReadSyncAssertName[];
@@ -209,7 +206,7 @@ extern s32 g_SgMainPrevCount;
 
 /* DEBT(TYPE): callers assume an integer result for register allocation.
  * The assembly routine stores both addresses and leaves v0 unspecified. */
-int func_00123878(Vec4 *positions, Vec4 *normals);
+int sg_setvtex_and_normal(Vec4 *positions, Vec4 *normals);
 void Ch_EffectPacketStorePoly(EffectVtx *a, EffectVtx *b, EffectVtx *c, int count);
 
 void SG_StepChannels(Chr *chr, int mode);

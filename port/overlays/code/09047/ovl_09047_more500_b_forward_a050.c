@@ -3,7 +3,7 @@
 
 void EgoSe_start(void *);
 
-void func_01B0A050(void *arg)
+void EgoSe_start_thunk(void *arg)
 {
     EE_ARGUMENT(arg);
     EgoSe_start(arg);

@@ -2,22 +2,21 @@
 #include "ffx/mdc_model.h"
 #include "ffx/model_draw_types.h"
 #include "vu0.h"
+#include "ffx/script_slot.h"
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -29,11 +28,11 @@ static __inline__ OpMdDrawReq *mdcRequest(OverlayDraw *draw)
 
 u8 *op1_mdc_draw(MdcHdr *, OpMdDrawReq *, void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+struct Chr;
+
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0UnitMatrix(void *);
-
-struct Chr;
 
 extern void *Sg_PacketGetPtr(void);
 
@@ -45,16 +44,21 @@ extern int Ch_TextureSetClutBase(struct Chr *, int, int);
 
 extern int Ch_TextureSetImageBase(struct Chr *, int, int);
 
-static inline void copy_vec(void *dst, void *src)
-{
-    vu0m_copy(dst, src);
-}
+extern float Ch_GetScaleZ(struct Chr *);
 
-extern EePtr D_01B0DCAC;
+struct Chr;
 
-extern void *Sg_PacketGetPtr(void);
+struct Chr *effect_caster_weapon_get_handle(void);
 
-extern void *effect_caster_weapon_get_handle(void);
+void effect_copy_screen_camera_mtx(void *, void *);
+
+void effect_get_light_color_mtx(void *);
+
+void effect_get_light_dir_mtx(void *);
+
+void mtx_rot_zxy(void *, void *);
+
+extern EePtr g_weapon_mdc;
 
 extern float Ch_GetDataScale(void *);
 
@@ -62,81 +66,73 @@ extern float Ch_GetScaleX(void *);
 
 extern float Ch_GetScaleY(void *);
 
-extern float Ch_GetScaleZ(void *);
-
-extern void mtx_rot_zxy(float (*)[4], void *);
-
-extern void effect_copy_screen_camera_mtx(float (*)[4], float (*)[4]);
-
-extern void effect_get_light_color_mtx(float (*)[4]);
-
-extern void effect_get_light_dir_mtx(float (*)[4]);
-
-void blitz_weapon_draw_mdc_underwater(void *a0, float *a1, s32 a2)
+void blitz_weapon_draw_mdc_underwater(float *angles, float *position, s32 alpha)
 {
-    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
+    EE_ARGUMENT(angles); EE_ARGUMENT(position);
     OverlayDraw draw;
-    float m70[4][4];
-    float mB0[4][4];
-    float mF0[4][4];
-    float m130[4][4];
-    float m170[4][4];
-    float m1B0[4][4];
-    void *chr;
-    float sc;
+    float world[4][4];
+    float screenWorld[4][4];
+    float screen[4][4];
+    float camera[4][4];
+    float lightColors[4][4];
+    float lightDirections[4][4];
+    struct Chr *chr;
+    float scale;
 
     draw.flags = 0x21C;
-    draw.packetStart = EE_PUT(Sg_PacketGetPtr());
-    draw.drawIdLo = 0x44;
-    draw.alpha = a2;
-    draw.drawIdHi = 0x80;
+    draw.workBuffer = EE_PUT(Sg_PacketGetPtr());
+    draw.blend.alpha = 0x44;
+    draw.alpha = alpha;
+    draw.blend.fix = 0x80;
     draw.red = 0x80;
     draw.green = 0x80;
     draw.blue = 0x80;
     draw.baseLevel = 0x80;
     draw.x0A = 0;
-    draw.x0C = 0;
-    draw.x0E = 0;
+    draw.textureOffsets.texture = 0;
+    draw.textureOffsets.palette = 0;
     draw.u = 0;
     draw.v = 0;
-    draw.x1C = 0;
-    draw.x1D = 0;
-    draw.x1E = 0;
-    draw.x1F = 0;
-    draw.clearPacket = 0.0f;
-    draw.clearPoints = 0.0f;
-    draw.clear3C = 0.0f;
-    draw.x40 = 0;
-    draw.x42 = 0;
-    draw.clear44 = 0.0f;
-    draw.clear48 = 0.0f;
+    draw.specular[0] = 0;
+    draw.specular[1] = 0;
+    draw.specular[2] = 0;
+    draw.specular[3] = 0;
+    draw.packet = 0;
+    draw.points = 0;
+    draw.normals = 0;
+    draw.x40[0] = 0;
+    draw.x40[1] = 0;
+    draw.secondMatrix = 0;
+    draw.x48 = 0;
     draw.lightLevel = 0;
 
     chr = effect_caster_weapon_get_handle();
-    sceVu0UnitMatrix(m70);
-    sc = Ch_GetDataScale(chr) * 0.001f;
-    m70[2][2] = sc;
-    m70[1][1] = sc;
-    m70[0][0] = sc;
-    m70[0][0] *= Ch_GetScaleX(chr);
-    m70[1][1] *= Ch_GetScaleY(chr);
-    m70[2][2] *= Ch_GetScaleZ(chr);
-    mtx_rot_zxy(m70, a0);
-    copy_vec(m70[3], a1);
-    effect_copy_screen_camera_mtx(mF0, m130);
-    sceVu0MulMatrix(mB0, m130, m70);
-    sceVu0MulMatrix(mB0, mF0, mB0);
-    effect_get_light_color_mtx(m170);
-    effect_get_light_dir_mtx(m1B0);
-    draw.matrix = EE_PUT(mB0);
-    draw.lightColors = EE_PUT(m170);
-    draw.lightPositions = EE_PUT(m1B0);
-    draw.localMatrix = EE_PUT(m70);
+    sceVu0UnitMatrix(world);
+    scale = Ch_GetDataScale(chr) * 0.001f;
+    world[0][0] = world[1][1] = world[2][2] = scale;
+    world[0][0] *= Ch_GetScaleX(chr);
+    world[1][1] *= Ch_GetScaleY(chr);
+    world[2][2] *= Ch_GetScaleZ(chr);
+
+    mtx_rot_zxy(world, angles);
+    vu0m_copy(world[3], position);
+
+    effect_copy_screen_camera_mtx(screen, camera);
+    sceVu0MulMatrix(screenWorld, camera, world);
+    sceVu0MulMatrix(screenWorld, screen, screenWorld);
+    effect_get_light_color_mtx(lightColors);
+    effect_get_light_dir_mtx(lightDirections);
+
+    draw.matrix = EE_PUT(screenWorld);
+    draw.lightColors = EE_PUT(lightColors);
+    draw.lightPositions = EE_PUT(lightDirections);
+    draw.localMatrix = EE_PUT(world);
+
     Ch_TextureSetImageBase(chr, -1, 0x3C00);
     Ch_TextureSetClutBase(chr, -1, 0x2EE0);
     Ch_TextureLoadImage(chr, -1);
     Ch_TextureLoadClut(chr, -1);
-    op1_mdc_draw(EE_GET(MdcHdr *, D_01B0DCAC), mdcRequest(&draw), m70, m130, mF0);
+    op1_mdc_draw(EE_GET(MdcHdr *, g_weapon_mdc), mdcRequest(&draw), world, camera, screen);
     Ch_TextureSetImageBase(chr, -1, -1);
     Ch_TextureSetClutBase(chr, -1, -1);
 }

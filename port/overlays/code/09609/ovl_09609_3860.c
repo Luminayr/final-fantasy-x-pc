@@ -3,6 +3,29 @@
 #include "ffx/script_slot.h"
 #include "ffx/shape_animation.h"
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -43,35 +66,38 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+struct Chr;
 
-extern void Ch_ElemGetMatrix(void *, int, void *);
+struct Chr *effect_caster_weapon_get_handle(void);
+
+void effect_caster_weapon_get_pos(void *);
 
 struct Chr;
+
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
+
+extern void Ch_ElemGetMatrix(struct Chr *, int, void *);
 
 struct Chr;
 
 extern float Ch_GetDataScale(struct Chr *);
 
-extern struct Chr *effect_caster_weapon_get_handle(void);
-
-extern void effect_caster_weapon_get_pos(void *);
-
-void effect_caster_weapon_sync_pobj_mtx(P8PObj *obj)
+void effect_caster_weapon_sync_pobj_mtx(P8PObj *particle)
 {
-    EE_ARGUMENT(obj);
+    EE_ARGUMENT(particle);
     struct Chr *chr = effect_caster_weapon_get_handle();
-    float sc;
+    float scale;
 
-    Ch_ElemGetMatrix(chr, 0, obj->basis.matrix[0]);
-    sc = 1000.0f / Ch_GetDataScale(chr);
-    sceVu0ScaleVectorXYZ(obj->basis.matrix[0], obj->basis.matrix[0], sc);
-    sceVu0ScaleVectorXYZ(obj->basis.matrix[1], obj->basis.matrix[1], sc);
-    sceVu0ScaleVectorXYZ(obj->basis.matrix[2], obj->basis.matrix[2], sc);
-    effect_caster_weapon_get_pos(obj->trans.f);
+    Ch_ElemGetMatrix(chr, 0, particle->basis.matrix[0]);
+    scale = 1000.0f / Ch_GetDataScale(chr);
+    sceVu0ScaleVectorXYZ(particle->basis.matrix[0], particle->basis.matrix[0], scale);
+    sceVu0ScaleVectorXYZ(particle->basis.matrix[1], particle->basis.matrix[1], scale);
+    sceVu0ScaleVectorXYZ(particle->basis.matrix[2], particle->basis.matrix[2], scale);
+    effect_caster_weapon_get_pos(particle->trans.f);
 }

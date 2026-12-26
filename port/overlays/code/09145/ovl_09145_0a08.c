@@ -22,9 +22,9 @@ struct P8Task {
 
 extern char g_ovl_mgr[];
 
-extern EePtr g_ovl_ptr_4834;
+extern EePtr g_ppp_packet_buf;
 
-extern unsigned short g_ovl_cfade_flags;
+extern unsigned short g_target_shade_pulse_flags;
 
 extern int particle_mgr_update(void *, void *);
 
@@ -33,7 +33,7 @@ extern void effect_task_terminate_after_delay(P8Task *);
 void bio_uw_main_task(P8Task *t)
 {
     EE_ARGUMENT(t);
-    if (particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ovl_ptr_4834)) == 1 && (g_ovl_cfade_flags & 0x8000)) {
+    if (particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ppp_packet_buf)) == 1 && (g_target_shade_pulse_flags & 0x8000)) {
         t->arg.value = 3;
         EE_GET(P8Task *, t->top)->fn = EE_PUT(effect_task_terminate_after_delay);
     }

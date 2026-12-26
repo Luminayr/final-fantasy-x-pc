@@ -108,6 +108,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -145,7 +146,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -169,25 +171,24 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
-        struct {
-            MeshPassVector axis;
-            MeshPassVector reflection;
-            MeshPassVector overlay;
-        } vectors;
-        float values[12];
-    } rotation;
-    MeshPassVector uv[20][96];
-    MeshPassVector modelRotation;
-    MeshPassVector modelPosition;
-} ThreePassMeshState;
-
-typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
     P8Vec origin, emissionPosition, restorePosition;
-    ThreePassMeshState mesh;
+
+    struct {
+        union {
+            struct {
+                MeshPassVector axis;
+                MeshPassVector reflection;
+                MeshPassVector overlay;
+            } vectors;
+            float values[12];
+        } rotation;
+        MeshPassVector uv[20][96];
+        MeshPassVector modelRotation;
+        MeshPassVector modelPosition;
+    } mesh;
     ColorTrack flash;
     u8 pad8290[0xA0];
     BlurTrack blur;
@@ -205,43 +206,51 @@ typedef struct {
     int emissionFrames, restorePose, finished;
 } MeshEffect09630;
 
-extern P8PppMgr D_01B0BF48;
+struct ShapeAnimation;
 
-extern EePtr D_01B0C0B0;
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+void effect_screen_blur_start(void *, int);
 
-extern void effect_screen_blur_start(BlurTrack *, s32);
+void effect_screen_shake_start(void *, int);
 
-extern void effect_screen_shake_start(ParticleShake *, s32);
+enum ShivaParticle {
+    SHIVA_PARTICLE_CLOAK_BURST = 0,
+    SHIVA_PARTICLE_DESCENT = 2,
+    SHIVA_PARTICLE_ICE_PILLAR = 3
+};
+
+extern P8PppMgr g_particle_mgr;
+
+extern EePtr g_scene_work;
 
 void shiva_summon_ice_pillar_start(void)
 {
-    MeshEffect09630 *s0 = EE_GET(MeshEffect09630 *, D_01B0C0B0);
-    P8PObj *s1 = &s0->objects[3];
-    BlurTrack *v1;
-    ParticleShake *p;
+    MeshEffect09630 *work = EE_GET(MeshEffect09630 *, g_scene_work);
+    P8PObj *pillar = &work->objects[3];
+    BlurTrack *blur;
+    ParticleShake *shake;
 
-    particle_mgr_start(&D_01B0BF48, s1, 3, 0, 0, 0, 0.12f);
-    vu0m_copy(s1->trans.f, s0->emissionPosition.f);
-    *(s1->rot.f + 1) = s0->heading;
-    *(s1->trans.f + 1) -= 1.0f;
+    particle_mgr_start(&g_particle_mgr, pillar, SHIVA_PARTICLE_ICE_PILLAR, 0.12f, 0, 0, 0);
+    vu0m_copy(pillar->trans.f, work->emissionPosition.f);
+    *(pillar->rot.f + 1) = work->heading;
+    *(pillar->trans.f + 1) -= 1.0f;
 
-    v1 = &s0->blur;
-    v1->onFinish = 0;
-    v1->start = 0x50;
-    v1->end = 0;
-    v1->delay = 0x14;
-    effect_screen_blur_start(v1, 0x3C);
+    blur = &work->blur;
+    blur->onFinish = 0;
+    blur->start = 0x50;
+    blur->end = 0;
+    blur->delay = 0x14;
+    effect_screen_blur_start(blur, 0x3C);
 
-    p = &s0->shake;
-    effect_screen_shake_start(p, 0x28);
-    p->curve[0][0] = 1.0f;
-    p->curve[0][1] = 1.0f;
-    p->curve[0][2] = 0.0f;
-    p->curve[1][0] = 4.0f;
-    p->curve[1][1] = 4.0f;
-    p->curve[1][2] = 0.0f;
-    p->delay = 0x14;
-    p->flags |= 3;
+    shake = &work->shake;
+    effect_screen_shake_start(shake, 0x28);
+    shake->curve[0][0] = 1.0f;
+    shake->curve[0][1] = 1.0f;
+    shake->curve[0][2] = 0.0f;
+    shake->curve[1][0] = 4.0f;
+    shake->curve[1][1] = 4.0f;
+    shake->curve[1][2] = 0.0f;
+    shake->delay = 0x14;
+    shake->flags |= 3;
 }

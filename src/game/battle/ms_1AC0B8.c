@@ -1,4 +1,8 @@
 /* tu_178 0x1ac0b8-0x1acfd8: low; ~Ms (config/tu_map.tsv) */
+/* Math and random numbers for the battle and camera code. After two tests for running shakes come vector and matrix
+ * functions on VU0: products, lengths, rotations, polar coordinates, camera and screen matrices. Then the random
+ * generators: MsRnd with one seed, brnd with 68 separate streams, and one that mixes in the vertical sync counter.
+ * The seeds are set from the console clock and that counter when the starting save data is set up. */
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/battle_excel.h"
@@ -85,44 +89,35 @@ void MsMiddlePoint(float *dst, float *a, float *b, float weightA, float weightB)
     VU0_WEIGHTED_BLEND_XYZ(dst, a, b, weightA, weightB);
 }
 
-/* vf4 holds the displacement. Planar distances omit the Y component. */
-static __inline__ float vectorLength(int includeY)
-{
-    float result;
-    volatile float saved; /* DEBT(FAKE): Both reads of the stacked VU result occur in the original. */
-
-    if (includeY) {
-        result = ms_length_xyz();
-    } else {
-        result = ms_length_xz();
-    }
-    saved = result;
-    saved;
-    return saved;
-}
+/* Length of the displacement in vf4. Planar distances omit the Y component.
+   DEBT(FAKE): the volatile is not proved to be original. The original stores the length on the stack, loads it twice and
+   ignores the first copy. Of 21 forms of MsVectorLen only a volatile gives that: as the value of a statement expression
+   without a further read; with one ordinary read a load is missing (distance 1). An ordinary float gives no stack slot in the
+   statement expression or in an inline function (9), an ordinary array there a store and no load (4). */
+#define VECTOR_LENGTH(length) ({ volatile float len = (length); len; })
 
 float MsVectorLen(float *v)
 {
     VU0_LQC2(4, 0, v);
-    return vectorLength(1);
+    return VECTOR_LENGTH(ms_length_xyz());
 }
 
 float MsVectorLen2D(float *v)
 {
     VU0_LQC2(4, 0, v);
-    return vectorLength(0);
+    return VECTOR_LENGTH(ms_length_xz());
 }
 
 float MsPointLen2D(float *a, float *b)
 {
     MS_LOAD_DELTA_XZ(a, b);
-    return vectorLength(0);
+    return VECTOR_LENGTH(ms_length_xz());
 }
 
 float MsPointLen(float *a, float *b)
 {
     MS_LOAD_DELTA_XYZ(a, b);
-    return vectorLength(1);
+    return VECTOR_LENGTH(ms_length_xyz());
 }
 
 void MsAddPoint(float *dst, float *a, float *b)
@@ -143,8 +138,8 @@ void MsApplyMatrixTrans(Vec4 *dst, const Vec4 *matrix, const Vec4 *translation)
     ms_store_translation(dst);
 }
 
-float func_002E8648(float);
-float func_002E89C0(float);
+float cosf(float);
+float sinf(float);
 
 float MsRotTransPers(s32 *dst, float *m, float *v, int unusedMode)
 {
@@ -165,8 +160,8 @@ void MsRotMatrixX(float *dst, float *src, float a)
     float *p1;
     float s, ns, c;
 
-    v0[1] = func_002E8648(a);
-    s = func_002E89C0(a);
+    v0[1] = cosf(a);
+    s = sinf(a);
     ns = -s;
     c = v0[1];
     v0[2] = s;
@@ -183,8 +178,8 @@ void MsRotMatrixY(float *dst, float *src, float a)
     float *p1;
     float s, ns, c;
 
-    v0[0] = func_002E8648(a);
-    s = func_002E89C0(a);
+    v0[0] = cosf(a);
+    s = sinf(a);
     ns = -s;
     c = v0[0];
     v0[2] = s;
@@ -201,8 +196,8 @@ void MsRotMatrixZ(float *dst, float *src, float a)
     float *p1;
     float s, ns, c;
 
-    v0[0] = func_002E8648(a);
-    s = func_002E89C0(a);
+    v0[0] = cosf(a);
+    s = sinf(a);
     ns = -s;
     c = v0[0];
     v0[1] = s;
@@ -218,10 +213,10 @@ void MsVectorPolar2Rect(float *dst, const float *org, float a, float b, float r)
     float v1[4];
     float *p1;
 
-    v0[0] = func_002E8648(b);
-    v0[1] = func_002E89C0(b);
-    v1[0] = func_002E8648(a);
-    v1[2] = func_002E89C0(a);
+    v0[0] = cosf(b);
+    v0[1] = sinf(b);
+    v1[0] = cosf(a);
+    v1[2] = sinf(a);
     p1 = v1;
     ms_polar_to_vector(v0, p1, r);
     if (org != 0) {
@@ -234,10 +229,10 @@ extern char g_MsPolarErrorFmt[];
 
 void MsVectorRect2Polar(const void *src, const void *org, float *yaw, float *pitch, float *dist)
 {
-    u32 bits;
     float v[4];
     float len[4];
     float *plen = len;
+    float ratio;
     u32 exp;
 
     VU0_LQC2(6, 0, src);
@@ -247,17 +242,16 @@ void MsVectorRect2Polar(const void *src, const void *org, float *yaw, float *pit
     ms_store_vector_lengths(v, plen);
 
     if (yaw != 0) {
-        float ratio = v[2] / v[0];
-        float ratio2;
-        u32 mask = 0x7F800000;
+        float yawRatio;
+
+        ratio = yawRatio = v[2] / v[0];
         {
             union { float f; u32 u; } _u;
             _u.f = ratio;
             exp = _u.u;
         }
-        exp &= mask;
-        ratio2 = ratio;
-        if (exp == mask) {
+        exp &= 0x7F800000;
+        if (exp == 0x7F800000) {
             if ((double)v[2] >= 0.0) {
                 *yaw = 1.5707963705062866f;
             } else {
@@ -265,26 +259,25 @@ void MsVectorRect2Polar(const void *src, const void *org, float *yaw, float *pit
             }
         } else {
             if ((double)v[0] > 0.0) {
-                *yaw = func_002E8370(ratio);
+                *yaw = atanf(ratio);
             } else {
-                *yaw = func_002E8370(ratio) - 3.1415927410125732f;
+                *yaw = atanf(ratio) - 3.1415927410125732f;
             }
         }
         if (*yaw < -62.83185577392578f || *yaw > 62.83185577392578f) {
-            func_002EF240(g_MsPolarErrorFmt, (double)*yaw, (double)v[2], (double)v[0], (double)ratio2, exp);
+            printf(g_MsPolarErrorFmt, (double)*yaw, (double)v[2], (double)v[0], (double)yawRatio, exp);
         }
     }
 
     if (pitch != 0) {
-        float ratio = v[1] / len[1];
-        u32 mask = 0x7F800000;
+        ratio = v[1] / len[1];
         {
             union { float f; u32 u; } _u;
             _u.f = ratio;
             exp = _u.u;
         }
-        exp &= mask;
-        if (exp == mask) {
+        exp &= 0x7F800000;
+        if (exp == 0x7F800000) {
             if ((double)v[1] >= 0.0) {
                 *pitch = 1.5707963705062866f;
             } else {
@@ -292,9 +285,9 @@ void MsVectorRect2Polar(const void *src, const void *org, float *yaw, float *pit
             }
         } else {
             if ((double)len[1] > 0.0) {
-                *pitch = func_002E8370(ratio);
+                *pitch = atanf(ratio);
             } else {
-                *pitch = func_002E8370(ratio) - 3.1415927410125732f;
+                *pitch = atanf(ratio) - 3.1415927410125732f;
             }
         }
     }
@@ -341,8 +334,8 @@ void MsCameraMatrix(float *dst, float *eye, float *at, float *up, float roll)
     float *p_up = up;
     float s, ns, c;
 
-    v0[0] = func_002E8648(roll);
-    s = func_002E89C0(roll);
+    v0[0] = cosf(roll);
+    s = sinf(roll);
     ns = -s;
     c = v0[0];
     v0[1] = s;
@@ -396,7 +389,6 @@ void MsRandMize(s32 arg0)
     remaining = 0x43;
     seed = Rng_ClockSeed();
     seed *= arg0 + 1;
-
     g_MsRndSeed = (seed * 0x420C56D7) + 0x2E0A;
     g_MsRndSeedClock = (seed * 0x599E67E6) + 0x301D;
     MsRnd();

@@ -1,14 +1,15 @@
 #ifndef FFX_R1_H
 #define FFX_R1_H
 
+/* The state in which atel plays a movie (task, buffer), the context of a task of sa, and a few functions of chr,
+ * atel, battle, abm and sa. */
+
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 
-/* ---- worker r1: chunks c_141FF0 .. c_17A110 ---- */
-
-/* thread context slot of the c_170BC4 scheduler, size 0x1310 */
+/* thread context slot of the task scheduler in sa/, size 0x1310 */
 typedef struct Ctx171 {
     u8 pad0[0xB0];
     u_long128 entry; /* 0 = slot free */
@@ -18,14 +19,11 @@ void Ch_MotionCancel(Chr *c);
 void Chr_LoadMotionGroup(int v);
 int Ch_ReadEventMgrp(int v);
 
-/* DEBT(TYPE): the originals pass the full int to these narrow-parameter setters (no sign/zero extension at the call),
-   so the callers see them unprototyped. Other compilers use the prototypes in funcs_chr.h. */
-
 extern AtelBattleEndStatus g_AtelBattleEndStatus;
 extern u8 g_TkVibrateVolume0;
 extern u8 g_TkVibrateVolume1;
 void Ch_NeckSetTargetCamera(Chr *c);
-int MsScreenCheckShake(int v);
+int MsScreenCheckShake(u32 v);
 int Ch_CheckHandle(Chr *chr);
 
 #ifdef FFX_Q2_H

@@ -8,32 +8,28 @@ extern int Sg_GetCurExecFrames(void);
 
 extern void Ch_DrawMainSituation(int);
 
-extern EePtr D_01B00658;
+extern EePtr g_reaper_chr;
 
-extern s32 D_01B00AB4;
+extern s32 g_target_dies;
 
-extern float D_01B00BA0;
+extern float g_reaper_alpha;
 
 extern void death_draw_glow_model(float);
 
 int death_fade_update(void)
 {
     if (Sg_GetCurExecFrames()) {
-        if (D_01B00AB4 != 0) {
-            D_01B00BA0 -= 0.033333336f;
+        if (g_target_dies != 0) {
+            g_reaper_alpha -= 0.033333336f;
         } else {
-            D_01B00BA0 -= 0.04f;
+            g_reaper_alpha -= 0.04f;
         }
     }
-    D_01B00BA0 = (D_01B00BA0 < 0.0f) ? 0.0f : ((D_01B00BA0 > 1.0f) ? 1.0f : D_01B00BA0);
-    {
-        void *p = EE_GET(void *, D_01B00658);
-        float v = D_01B00BA0;
-        Ch_SetTransparent(p, v, 0);
-    }
+    do { (g_reaper_alpha) = ((g_reaper_alpha) < 0.0f) ? 0.0f : (((g_reaper_alpha) > 1.0f) ? 1.0f : (g_reaper_alpha)); } while (0);
+    Ch_SetTransparent(EE_GET(void *, g_reaper_chr), g_reaper_alpha, 0);
     Ch_DrawMainSituation(1);
-    death_draw_glow_model(D_01B00BA0);
-    if (D_01B00BA0 == 0.0f) {
+    death_draw_glow_model(g_reaper_alpha);
+    if (g_reaper_alpha == 0.0f) {
         return 0;
     }
     return 1;

@@ -1,22 +1,17 @@
-/* One function shared by containers 09708, 09710: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
-int SHARED_FN(Slot80 *p)
+/* One frame of the light on a ripple of the lake. The first part lies on the water at one character, any other at the
+ * second. The includer declares Slot80 and defines FIRST_CHR and FIRST_WATER_Y, the first character and the height of
+ * the water there, and SECOND_CHR and SECOND_WATER_Y, the same for the second character. */
+int lake_ripple_light_update(Slot80 *slot)
 {
-    float m[4][4];
+    float surface[4][4];
 
-    if (p - SHARED_S1 == 0) {
-        SHARED_S2(m, SHARED_S3, SHARED_S4, p->pose.scale[0]);
+    if (slot - g_ripple_light_parts == 0) {
+        lake_build_surface_mtx_bone3(surface, FIRST_CHR, FIRST_WATER_Y, slot->pose.scale[0]);
     } else {
-        SHARED_S2(m, SHARED_S5, SHARED_S6, p->pose.scale[0]);
+        lake_build_surface_mtx_bone3(surface, SECOND_CHR, SECOND_WATER_Y, slot->pose.scale[0]);
     }
-    sceVu0CopyMatrix(&g_pppWorldMatrix, m);
+    sceVu0CopyMatrix(&g_pppWorldMatrix, surface);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &SHARED_S7;
-    if (_pppRunPart(p, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = &SHARED_S7;
-        _pppAllFreePObject(p);
-        g_PppCurrentHeapMgr = &SHARED_S7;
-        _pppStartPart(p, 0x1000, PARTICLE_PART(SHARED_S8->parts, 5), 1);
-    }
-    return 1;
+    return RunLoopingPart(slot, SPRING_PARTICLE_RIPPLE_LIGHT);
 }

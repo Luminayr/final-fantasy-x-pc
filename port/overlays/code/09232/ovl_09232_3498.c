@@ -3,7 +3,7 @@
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern int sceVu0ClipScreen(void *);
 
@@ -14,17 +14,17 @@ typedef struct ClipVert {
     u8 pad15[0xB];
 } __attribute__((aligned(16))) ClipVert;
 
+extern void effect_debug_line_pkt_alloc(void);
+
+extern void effect_debug_line_pkt_free(void);
+
 typedef unsigned long long u64;
 
 extern u8 g_pppCameraMatrix[];
 
 extern u8 g_pppScreenMatrix[];
 
-extern float D_01B00C00[3];
-
-extern void effect_debug_line_pkt_alloc(void);
-
-extern void effect_debug_line_pkt_free(void);
+extern float g_debug_cursor_pos[3];
 
 extern void effect_debug_emit_line_xyz(u32, u32, u32, u32, u32, u32, u64);
 
@@ -82,9 +82,9 @@ void effect_debug_draw_axis_cross(void)
     float pts[6][4];
     float mtx[16];
 
-    pts[0][0] = pts[1][0] = pts[2][0] = pts[3][0] = pts[4][0] = pts[5][0] = D_01B00C00[0];
-    pts[0][1] = pts[1][1] = pts[2][1] = pts[3][1] = pts[4][1] = pts[5][1] = D_01B00C00[1];
-    pts[0][2] = pts[1][2] = pts[2][2] = pts[3][2] = pts[4][2] = pts[5][2] = D_01B00C00[2];
+    pts[0][0] = pts[1][0] = pts[2][0] = pts[3][0] = pts[4][0] = pts[5][0] = g_debug_cursor_pos[0];
+    pts[0][1] = pts[1][1] = pts[2][1] = pts[3][1] = pts[4][1] = pts[5][1] = g_debug_cursor_pos[1];
+    pts[0][2] = pts[1][2] = pts[2][2] = pts[3][2] = pts[4][2] = pts[5][2] = g_debug_cursor_pos[2];
     pts[0][0] -= 50.0f;
     pts[1][0] += 50.0f;
     pts[2][1] -= 50.0f;

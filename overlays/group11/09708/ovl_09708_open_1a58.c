@@ -1,49 +1,30 @@
-#include "particle_step.h"
-#include "particle_runtime.h"
-
+/* Event scene 09708 (Macalania spring): the first ripple, which follows bone 3 of Yuna on the surface of the water
+ * and starts again whenever it has ended. */
+#include "looping_particle.h"
 #include "ovl_resident.h"
-#include "ovl_globals.h"
 #include "externs.h"
-extern float D_01B00638;
-extern HeapCfg *D_01B00670;
-extern HeapMgr D_01B00678;
-extern char D_01B028A0[];
+#include "p8_api.h"
+#include "macalania_spring_particles.h"
+extern float g_ripple_surface_y;
+extern char g_msg_s1_hamon_init[];
 
-
-extern int func_01B02430(char *, ...);
-
-int macalania_spring1_ripple_init(Slot80 *p)
+int macalania_spring1_ripple_init(Slot80 *part)
 {
-    func_01B02430(D_01B028A0, D_01B00C30);
-    g_PppCurrentHeapMgr = &D_01B00678;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00670->parts, 13), 1);
-    p->pose.position.x = 0.0f;
-    p->pose.position.y = 0.0f;
-    p->pose.position.z = 0.0f;
-    p->pose.position.w = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.100000001f;
-    p->pose.scale[3] = 1.0f;
+    effect_debug_log(g_msg_s1_hamon_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, SPRING_PARTICLE_RIPPLE);
+    SetPartPosition(part, 0.0f, 0.0f, 0.0f);
+    SetPartAngles(part, 0, 0, 0);
+    SetPartScale(part, 0.100000001f);
     return 1;
 }
 
-int macalania_spring1_ripple_update(Slot80 *p)
+int macalania_spring1_ripple_update(Slot80 *part)
 {
-    float m[4][4];
+    float surface[4][4];
 
-    lake_build_surface_mtx_bone3(m, D_01B00C38, D_01B00638, p->pose.scale[0]);
-    sceVu0CopyMatrix(&g_pppWorldMatrix, m);
+    lake_build_surface_mtx_bone3(surface, g_yuna_chr, g_ripple_surface_y, part->pose.scale[0]);
+    sceVu0CopyMatrix(&g_pppWorldMatrix, surface);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00678;
-    if (_pppRunPart(p, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = &D_01B00678;
-        _pppAllFreePObject(p);
-        g_PppCurrentHeapMgr = &D_01B00678;
-        _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00670->parts, 13), 1);
-    }
-    return 1;
+    return RunLoopingPart(part, SPRING_PARTICLE_RIPPLE);
 }

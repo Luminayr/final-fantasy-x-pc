@@ -19,15 +19,15 @@ typedef struct P8Targets {
     int mode;
     EePtr handle;
     u8 ids[48];
-    EePtr handles[48];
+    s32 handles[48];
     P8Dmg dmg[8];
     int total;
     int arg;
 } P8Targets;
 
-extern P8Targets D_01B005A0;
+extern P8Targets g_targets;
 
-extern P8Dmg D_01B006A4[];
+extern P8Dmg g_target_damage[];
 
 int MsRnd(void);
 
@@ -36,13 +36,13 @@ int effect_targets_pick_weighted_hits(s8 *out)
     EE_ARGUMENT(out);
     int weight[8];
     s8 pool[256];
-    int total = D_01B005A0.total;
-    int count = D_01B005A0.count;
+    int total = g_targets.total;
+    int count = g_targets.count;
     int i, j, k, n, slot;
 
     if (count >= 2) {
         for (i = 0; i < count; i++) {
-            P8Dmg *d = &D_01B006A4[i];
+            P8Dmg *d = &g_target_damage[i];
             weight[i] = d->amount;
         }
         for (i = 0; i < total; i++) {

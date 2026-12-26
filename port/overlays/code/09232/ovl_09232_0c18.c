@@ -3,33 +3,33 @@
 
 struct Chr;
 
-extern int op_mdc_size_get(void *, int, int);
+extern int op_mdc_size_get(struct Chr *, int, int);
 
-extern int D_01B00BD8;
+extern int g_glow_uv_offset_u;
 
-extern int D_01B00BDC;
+extern int g_glow_uv_offset_v;
 
-extern int D_01B00BE0;
+extern int g_glow_uv_step_1;
 
-extern int D_01B00BE4;
+extern int g_glow_uv_step_2;
 
 struct Chr;
 
-extern EePtr D_01B006A8;
+extern EePtr g_reaper_chr;
 
-extern EePtr D_01B007B8;
+extern EePtr g_reaper_mdc;
 
-extern EePtr D_01B007EC;
+extern EePtr g_reaper_mdc_buf;
 
 extern EePtr g_SgPacketPtr;
 
 void doom_mdc_delhide_init(void)
 {
-    op_mdc_size_get(EE_GET(struct Chr *, D_01B006A8), 2, 1);
-    if (EE_GET(void *, D_01B007B8) == 0) {
-        D_01B007B8 = D_01B007EC;
-        op_mdc_all_make_delhide(EE_GET(void *, D_01B007B8), EE_GET(struct Chr *, D_01B006A8), 2, EE_GET(void *, g_SgPacketPtr));
+    op_mdc_size_get(EE_GET(struct Chr *, g_reaper_chr), 2, 1);
+    if (EE_GET(void *, g_reaper_mdc) == 0) {
+        g_reaper_mdc = g_reaper_mdc_buf;
+        op_mdc_all_make_delhide(EE_GET(void *, g_reaper_mdc), EE_GET(struct Chr *, g_reaper_chr), 2, EE_GET(void *, g_SgPacketPtr));
     }
-    D_01B00BDC = D_01B00BD8 = 0;
-    D_01B00BE4 = D_01B00BE0 = 0x1CCC8;
+    g_glow_uv_offset_v = g_glow_uv_offset_u = 0;
+    g_glow_uv_step_2 = g_glow_uv_step_1 = 0x1CCC8;
 }

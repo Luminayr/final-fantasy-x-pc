@@ -15,6 +15,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -30,17 +43,11 @@ typedef struct {
     int countdown, phase;
 } Emitter;
 
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
+enum HellfireSlabPhase {
+    HELLFIRE_SLAB_HELD = 0,
+    HELLFIRE_SLAB_THROWN = 1,
+    HELLFIRE_SLAB_BROKEN = 2
+};
 
 typedef struct ParticleShake ParticleShake;
 
@@ -103,17 +110,25 @@ typedef struct P8PppMgr {
 } P8PppMgr;
 
 typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
     int cmd, arg;
 } P8MotCmd;
 
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -122,19 +137,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -191,13 +204,13 @@ typedef struct {
     u8 pad11D0[0x260];
     float transform[4][4];
     float facing[4];
-    float front[4];
+    float startPlace[4];
     float groundCopy[4];
     float ground[4];
     float origin[4];
     float offsetPoint[4];
     u8 pad14D0[0x10];
-    float rear[4];
+    float stancePlace[4];
     u8 pad14F0[0x20];
     ModelParticleBounds bounds;
     u8 pad1530[0x320];
@@ -210,7 +223,9 @@ typedef struct {
     ParticleShake shakes[8];
     u8 pad2DE4[0xC];
     u8 effect[0x10];
-    u8 pad2E00[0x80];
+    u8 pad2E00[0x30];
+    P8Fade fade;
+    u8 pad2E70[0x10];
     Burst impact;
     u8 pad2FA8[0x18];
     Burst burst;
@@ -250,26 +265,26 @@ typedef struct {
     u8 pad72[0x0E];
 } AnimatedParticleSlot;
 
-static inline void wrap_angle(float *dst, float delta)
+static inline void wrap_angle(float *angle, float delta)
 {
-    float a = *dst + delta;
+    float a = *angle + delta;
     if (a > 3.1415927f) {
         a -= 6.2831855f;
     } else if (a < -3.1415927f) {
         a += 6.2831855f;
     }
-    *dst = a;
+    *angle = a;
 }
 
-extern EePtr D_01B0B1F8;
+extern EePtr g_scene_work;
 
-extern P8PppMgr D_01B0B130[];
+extern P8PppMgr g_particle_mgr[];
 
 extern EePtr *particle_mgr_get_shape_anim(P8PppMgr *, s32);
 
 extern float effect_target_get_ground_y(s32);
 
-extern void effect_target_get_bone_pos(s32, s32, void *, float *);
+extern void effect_target_get_bone_pos(int, int, void *, void *);
 
 extern void sceVu0UnitMatrix(float (*)[4]);
 
@@ -289,7 +304,7 @@ extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 
 extern float op_random(float);
 
-void func_01B02890(void)
+void hellfire_slab_emitter_hold_step(void)
 {
     float matrix[4][4];
     float joint11[4];
@@ -297,7 +312,7 @@ void func_01B02890(void)
     float delta[4];
     float offset[4];
     float points[2][4];
-    ParticleScene9649 *scene = EE_GET(ParticleScene9649 *, D_01B0B1F8);
+    ParticleScene9649 *scene = EE_GET(ParticleScene9649 *, g_scene_work);
     Emitter *emitter = &scene->emitter;
     ShapeAnimation *animation;
     float heightLimit;
@@ -330,7 +345,7 @@ void func_01B02890(void)
 
     vu0m_add(emitter->position, emitter->position, offset, 3);
 
-    animation = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(D_01B0B130, 5));
+    animation = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(g_particle_mgr, 5));
     heightLimit = effect_target_get_ground_y(-1) - 1.0f;
     effect_target_get_bone_pos(-1, 0x92, 0, points[0]);
     effect_target_get_bone_pos(-1, 0xA3, 0, points[1]);
@@ -376,7 +391,7 @@ void func_01B02890(void)
     emitter->countdown--;
     if (emitter->countdown == 0) {
         s32 duration = 30;
-        emitter->phase = 1;
+        emitter->phase = HELLFIRE_SLAB_THROWN;
         emitter->countdown = duration;
         delta[0] = (scene->origin[0] - emitter->position[0]) / 29.0f;
 

@@ -17,13 +17,19 @@ void rcefTaskWaitMotionSeq(W3Task *);
 
 void rcefTaskWaitOnlyTaskSeq(W3Task *);
 
+enum {
+    RCEF_TASK_ACTIVE = 1,
+    RCEF_TASK_CONTINUE = 2,
+    RCEF_TASK_END = 4
+};
+
+extern void all_attack_recover_motion_seq(W3Task *);
+
+extern void all_attack_task_end_seq(W3Task *);
+
 extern s32 g_RcefMainCaster;
 
-void all_attack_recover_motion_seq(W3Task *);
-
 void all_attack_finish_seq(W3Task *);
-
-void all_attack_task_end_seq(W3Task *);
 
 void all_attack_recover_motion_seq(W3Task *t)
 {
@@ -46,5 +52,5 @@ void all_attack_finish_seq(W3Task *t)
 void all_attack_task_end_seq(W3Task *t)
 {
     EE_ARGUMENT(t);
-    t->flags |= 4;
+    t->flags |= RCEF_TASK_END;
 }

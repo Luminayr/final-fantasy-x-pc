@@ -1,4 +1,8 @@
-/* tu_286 0x266a48-0x266eb8: low; unk_266A48; split at 0x266eb8: flag split: func_00266EB8 needs -fno-schedule-insns -fno-schedule-insns2 (config/cflags.txt), the functions before it do not (config/tu_map.tsv) */
+/* tu_286 0x266a48-0x266f10: low; unk_266A48 (config/tu_map.tsv) */
+/* Two unrelated parts. The first is game balance: the growth of eight stats of an aeon, Strength to Luck (half the
+ * given value, at least 1; HP and MP are in abm_265F78.c; no C code calls these functions), and the shop's selling
+ * price of equipment and items (a quarter of the value, at least 1). The second sets up and runs a callback list of
+ * the particle system; op_ot_draw runs it after the 3D packets, and the lens flares draw from it. */
 #include "common.h"
 #include "ffx/particle_vector.h"
 #include "ffx/particle_abm_ext.h"
@@ -44,7 +48,7 @@ int NkzAeonGainStr(int a, int b)
         n = b / 2;
         break;
     default:
-        func_002EF240(g_NkzIllegalPcNumberFmt, a);
+        printf(g_NkzIllegalPcNumberFmt, a);
         n = 100;
         break;
     }
@@ -90,7 +94,7 @@ int NkzAeonGainDef(int a, int b)
         n = b / 2;
         break;
     default:
-        func_002EF240(g_NkzIllegalPcNumberFmt, a);
+        printf(g_NkzIllegalPcNumberFmt, a);
         n = 100;
         break;
     }
@@ -136,7 +140,7 @@ int NkzAeonGainMag(int a, int b)
         n = b / 2;
         break;
     default:
-        func_002EF240(g_NkzIllegalPcNumberFmt, a);
+        printf(g_NkzIllegalPcNumberFmt, a);
         n = 100;
         break;
     }
@@ -182,7 +186,7 @@ int NkzAeonGainMDef(int a, int b)
         n = b / 2;
         break;
     default:
-        func_002EF240(g_NkzIllegalPcNumberFmt, a);
+        printf(g_NkzIllegalPcNumberFmt, a);
         n = 100;
         break;
     }
@@ -228,7 +232,7 @@ int NkzAeonGainAgi(int a, int b)
         n = b / 2;
         break;
     default:
-        func_002EF240(g_NkzIllegalPcNumberFmt, a);
+        printf(g_NkzIllegalPcNumberFmt, a);
         n = 100;
         break;
     }
@@ -274,7 +278,7 @@ int NkzAeonGainEva(int a, int b)
         n = b / 2;
         break;
     default:
-        func_002EF240(g_NkzIllegalPcNumberFmt, a);
+        printf(g_NkzIllegalPcNumberFmt, a);
         n = 100;
         break;
     }
@@ -320,7 +324,7 @@ int NkzAeonGainAcc(int a, int b)
         n = b / 2;
         break;
     default:
-        func_002EF240(g_NkzIllegalPcNumberFmt, a);
+        printf(g_NkzIllegalPcNumberFmt, a);
         n = 100;
         break;
     }
@@ -366,7 +370,7 @@ int NkzAeonGainLuck(int a, int b)
         n = b / 2;
         break;
     default:
-        func_002EF240(g_NkzIllegalPcNumberFmt, a);
+        printf(g_NkzIllegalPcNumberFmt, a);
         n = 100;
         break;
     }
@@ -400,24 +404,48 @@ void pppCallbackListRun(ObjTable *tbl)
 {
     ListNode *n;
     int frame;
-    u8 unused[0x20]; /* DEBT(PADDING): the original frame has 32 more bytes */
+    u8 unused[0x20]; /* DEBT(PADDING): the original frame has 32 unused bytes (without them 12 off, all stack offsets) */
     int i;
 
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    frame = tbl->u.head.frame;
-    n = EE_GET(struct ListNode *, tbl->prev);
-    for (i = 0; i < tbl->u.head.count; i++) {
-        EE_GET(ListCallback, n->callback)(EE_GET(void *, n->u.context), i, frame);
-        n = EE_GET(struct ListNode *, n->prev);
+    frame = tbl->frame;
+    n = EE_GET(ListNode *, ((ListNode *)tbl)->prev);
+    for (i = 0; i < tbl->count; i++) {
+        EE_GET(ListCallback, n->callback)(EE_GET(void *, n->context), i, frame);
+        n = EE_GET(ListNode *, n->prev);
     }
-    tbl->u.head.frame++;
+    tbl->frame++;
 }
 
-void pppCallbackListInit(ListNode *n)
+void pppCallbackListInit(ObjTable *tbl)
 {
-    n->next = EE_PUT(n);
-    n->prev = EE_PUT(n);
-    n->u.head.count = 0;
-    n->u.head.frame = 0;
+    ListNode *head = (ListNode *)tbl;
+
+    head->next = EE_PUT(head);
+    head->prev = EE_PUT(head);
+    tbl->count = 0;
+    tbl->frame = 0;
+}
+
+void pppCallbackListAdd(ObjTable *tbl, ListNode *node, ListCallback cb, void *context)
+{
+    ListNode *head = (ListNode *)tbl;
+    ListNode *next = EE_GET(ListNode *, head->next);
+
+    node->callback = EE_PUT(cb);
+    node->context = EE_PUT(context);
+    node->prev = EE_PUT(head);
+    next->prev = EE_PUT(node);
+    node->next = EE_PUT(next);
+    head->next = EE_PUT(node);
+    tbl->count++;
+}
+
+/* unlink n from the list headed by tbl */
+void pppCallbackListRemove(ObjTable *tbl, ListNode *n)
+{
+    EE_GET(ListNode *, n->next)->prev = n->prev;
+    EE_GET(ListNode *, n->prev)->next = n->next;
+    tbl->count--;
 }

@@ -3,43 +3,157 @@
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
 
-typedef struct {
-    u8 pad00[0x18];
-    s32 w18;
-    u8 pad1C[0xC];
-    s32 w28;
-} Ovl9354Eff;
+struct EgoIter;
 
-extern u8 D_01B00790[];
+struct EgoShortVisit;
 
-extern void func_01B01828(void *);
+struct EgoChrOriginVisit;
+
+struct EgoTaskMsg;
+
+struct EgoListItm;
+
+struct EgoTaskTag;
+
+typedef union EgoMethod {
+    EePtr visit;
+    EePtr visitShort;
+    EePtr visitOrigin;
+    EePtr unlink;
+    EePtr run;
+    EePtr runTasks;
+    EePtr stub;
+} EgoMethod;
+
+typedef struct EgoClass {
+    char name[16];
+    u32 methodCount;
+    EePtr base;
+    EgoMethod methods[0];
+} EgoClass;
+
+typedef struct EgoListItm {
+    EePtr klass;
+    EePtr next;
+    EePtr prev;
+} EgoListItm;
+
+typedef struct EgoTaskTag {
+    EePtr klass;
+    EgoListItm ring;
+    u32 flags;
+} EgoTaskTag;
+
+typedef struct EgoTaskArg {
+    EePtr task;
+    EePtr link;
+} EgoTaskArg;
+
+typedef struct EgoTaskMsg {
+    EePtr obj;
+    int removed;
+} EgoTaskMsg;
+
+typedef struct EgoTaskCall {
+    EePtr task;
+    EePtr context;
+} EgoTaskCall;
+
+typedef struct EgoTask {
+    EgoListItm link;
+    u32 flags;
+    EePtr func;
+    EePtr context;
+} EgoTask;
+
+typedef struct EgoTaskInit {
+    EePtr obj;
+    EePtr func;
+    EePtr context;
+} EgoTaskInit;
+
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoNode {
+    EePtr klass;
+    EePtr next;
+    EePtr prev;
+    EePtr first;
+    EePtr last;
+    EePtr parent;
+    u16 count;
+    u8 mark;
+    u8 b1B;
+} EgoNode;
+
+typedef struct EgoIter {
+    EePtr cur;
+    u8 done;
+    u8 mark;
+    u8 pad06[10];
+} EgoIter;
 
 extern void EgoTask_init(void *);
 
 extern void EgoTaskTag_push_back(void *);
 
-static __inline__ void call_a1e8(void *a0, void *a1, void *a2)
+static __inline__ void ego_task_init(EgoTask *task, void (*func)(EgoTaskCall *), void *context)
 {
-    EePtr m[3];
-    m[0] = EE_PUT(a0);
-    m[1] = EE_PUT(a1);
-    m[2] = EE_PUT(a2);
-    EgoTask_init(m);
+    EgoTaskInit args;
+    args.obj = EE_PUT(task);
+    args.func = EE_PUT(func);
+    args.context = EE_PUT(context);
+    EgoTask_init(&args);
 }
 
-static __inline__ void call_a5f0(void *a0, void *a1)
+static __inline__ void ego_task_push_back(EgoTaskTag *tag, EgoTask *task)
 {
-    EePtr m[2];
-    m[0] = EE_PUT(a0);
-    m[1] = EE_PUT(a1);
-    EgoTaskTag_push_back(m);
+    EgoTaskArg args;
+    args.task = EE_PUT(tag);
+    args.link = EE_PUT(&task->link);
+    EgoTaskTag_push_back(&args);
 }
 
-void ego_effect_start_task_reset_frame(Ovl9354Eff *eff)
+typedef struct {
+    EgoTask task;
+    unsigned int state;
+    u8 pad1C[0x0C];
+    int totalFrames;
+    int stateFrames;
+} DismissAnimaState;
+
+void EgoTask_init(void *);
+
+void EgoTaskTag_push_back(void *);
+
+void ego_effect_scene_task(void *);
+
+void ego_effect_start_task_reset_frame(void *);
+
+extern EgoTaskTag g_task_tag;
+
+void ego_effect_start_task_reset_frame(void *arg)
 {
-    EE_ARGUMENT(eff);
-    call_a1e8(eff, (void *)func_01B01828, eff);
-    call_a5f0(D_01B00790, eff);
-    eff->w28 = 0;
-    eff->w18 = 0;
+    EE_ARGUMENT(arg);
+    DismissAnimaState *eff = arg;
+    ego_task_init(&eff->task, (void (*)(EgoTaskCall *))ego_effect_scene_task, eff);
+    ego_task_push_back(&g_task_tag, &eff->task);
+    eff->totalFrames = 0;
+    eff->state = 0;
 }

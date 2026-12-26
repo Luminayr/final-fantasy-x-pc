@@ -1,30 +1,30 @@
-/* Overlay 09559: rank 52 sprite pool init, tick and alloc (0x01B05638..0x01B056E0). */
-#include "scene_objects.h"
+/* Effect 09559 (Delta Attack): the pool of 32 curves: empty all places, count their frames, find a free
+ * one among the last 29; the first three are not given out. */
+#include "scene.h"
 
-extern SceneSprite D_01B0F590[32];
-extern SceneSprite D_01B0F7A0[29];
+extern SceneCurve g_curve_pool_dynamic[29];
 
 void scene_curve_pool_init(void) {
     int i;
     for (i = 31; i >= 0; i--) {
-        D_01B0F590[i].used = 0;
+        g_curve_pool[i].shape = 0;
     }
 }
 
 void scene_curve_pool_tick(void) {
     int i;
     for (i = 0; i < 32; i++) {
-        D_01B0F590[i].age++;
+        g_curve_pool[i].frame++;
     }
 }
 
-SceneSprite *scene_curve_pool_alloc(void) {
-    SceneSprite *p = D_01B0F7A0;
+SceneCurve *scene_curve_pool_alloc(void) {
+    SceneCurve *curve = g_curve_pool_dynamic;
     do {
-        if (p->used == 0) {
-            return p;
+        if (curve->shape == 0) {
+            return curve;
         }
-        p++;
-    } while (p < &D_01B0F7A0[29]);
+        curve++;
+    } while (curve < &g_curve_pool_dynamic[29]);
     return 0;
 }

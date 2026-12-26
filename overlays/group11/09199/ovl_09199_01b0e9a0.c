@@ -1,23 +1,16 @@
-#include "common.h"
+#include "scene.h"
 #include "externs.h"
+#include "ego_init.h"
 
-typedef struct {
-    u8 *obj;
-} ArgE9A0;
-
-
-void EgoTgts_detach_children(ArgE9A0 *a)
+void EgoTgts_detach_children(TargetGroup **a)
 {
-    void *m[2];
-    u8 *obj = a->obj;
-    u8 *p = obj + 0xB0;
+    TargetGroup *obj = *a;
+    Target *p = obj->targets;
     s32 i;
 
-    for (i = 0; i < *(s32 *)(obj + 0x1710); i++) {
-        m[0] = p;
-        g_fn_1cc8(&m[0]);
-        m[1] = p + 0xA0;
-        g_fn_6e90(&m[1]);
-        p += 0x290;
+    for (i = 0; i < obj->count; i++) {
+        ego_chr_detach(&p->character);
+        ego_std_mat_detach(&p->drawable.transform);
+        p++;
     }
 }

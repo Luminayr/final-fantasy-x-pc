@@ -100,6 +100,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -112,11 +113,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -167,48 +164,50 @@ struct Flight {
 
 extern void sceVu0CopyVector(void *, void *);
 
-extern unsigned char D_01B064E0[];
+struct ShapeAnimation;
 
-extern void effect_target_get_pos(int, void *, int);
+void effect_task_terminate_after_delay(P8Task *);
 
-extern P8Motion D_01B064B8;
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern P8PppMgr D_01B06528;
+int particle_mgr_update(void *, void *);
 
-extern EePtr D_01B0656C;
+void particle_apply_damage(P8PObj *);
 
-extern void effect_task_terminate_after_delay(P8Task *);
+void *particle_obj_pool_alloc(void);
 
-extern void particle_apply_damage(P8PObj *);
+void shape_projectile_spawn_bounce_debris(void *);
 
-extern int effect_motion_seq_update(P8Motion *);
+int effect_target_get_chr_id(int);
 
-extern void effect_vec_copy(void *, void *);
+void effect_target_get_pos(int, void *, int);
 
-extern s32 effect_sound_seq_update(void *);
+int effect_motion_seq_update(void *);
 
-extern s32 particle_mgr_update(void *, void *);
+int effect_sound_seq_update(void *);
 
-extern P8PObj *particle_obj_pool_alloc(void);
+void effect_vec_copy(void *, void *);
 
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+extern unsigned char g_caster_sound_seq[];
 
-extern void shape_projectile_spawn_bounce_debris(Flight *);
+extern P8Motion g_caster_motion_seq;
 
-extern s32 effect_target_get_chr_id(s32);
+extern P8PppMgr g_particle_mgr;
+
+extern EePtr g_ppp_packet_buf;
 
 void blitzball_rush_main_task(P8Task *s2)
 {
     EE_ARGUMENT(s2);
     EffectVec v;
-    s32 s1 = effect_motion_seq_update(&D_01B064B8);
+    s32 s1 = effect_motion_seq_update(&g_caster_motion_seq);
     s32 s0;
     s32 r;
 
     effect_target_get_pos(-1, &v, 0);
-    effect_vec_copy(D_01B064E0, &v);
-    s0 = effect_sound_seq_update(D_01B064E0);
-    r = particle_mgr_update(&D_01B06528, EE_GET(void *, D_01B0656C));
+    effect_vec_copy(g_caster_sound_seq, &v);
+    s0 = effect_sound_seq_update(g_caster_sound_seq);
+    r = particle_mgr_update(&g_particle_mgr, EE_GET(void *, g_ppp_packet_buf));
     if (r == 1 && s1 == 1 && s0 == 1) {
         s2->arg.value = 3;
         EE_GET(P8Task *, s2->top)->fn = EE_PUT(effect_task_terminate_after_delay);
@@ -235,12 +234,8 @@ void blitzball_rush_ground_hit_cb(Flight *s0)
             copyEffectVector(dst, src);
             obj = particle_obj_pool_alloc();
             if (obj != 0) {
-                u_long128 *out;
-
-                particle_mgr_start(&D_01B06528, obj, 0, 0, 0, 0, 0.12f);
-                out = (u_long128 *)&obj->trans;
-
-                copyEffectVector(out, dst);
+                particle_mgr_start(&g_particle_mgr, obj, 0, 0.12f, 0, 0, 0);
+                vu0m_copy(&obj->trans, dst);
             }
         }
         s0->cbMove = 0;
@@ -254,7 +249,7 @@ void blitzball_rush_target_hit_cb(Flight *s1)
     P8PObj *s0 = particle_obj_pool_alloc();
 
     if (s0 != 0) {
-        particle_mgr_start(&D_01B06528, s0, 0, 0, 0, particle_apply_damage, 0.12f);
+        particle_mgr_start(&g_particle_mgr, s0, 0, 0.12f, 0, 0, particle_apply_damage);
         sceVu0CopyVector(&s0->trans, &s1->target);
         s0->param.chr = effect_target_get_chr_id(s1->index);
         shape_projectile_spawn_bounce_debris(s1);

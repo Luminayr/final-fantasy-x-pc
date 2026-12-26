@@ -7,73 +7,67 @@ void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-extern void sceVu0CopyVector(void *, void *);
-
 struct Chr;
+
+struct PtrHolder8;
+
+extern void sceVu0CopyVector(void *, void *);
 
 extern struct Chr *MsGetChrHandle(int);
 
 extern void Ch_OptposGet(struct Chr *, int, void *);
 
-struct PtrHolder8;
-
 extern int op_oef2_se_3d_on(struct PtrHolder8 *, const float *, int);
 
 extern void op_spline_xyz_table(float *, float *, int);
 
-extern Slot80 D_01B00C90[];
+extern Slot80 g_soul_parts[];
 
-extern s32 D_01B00F58;
+extern s32 g_target_count;
 
-extern s32 D_01B00F60[];
+extern s32 g_target_death_flags[];
 
-extern HeapMgr D_01B009D8;
+extern HeapMgr g_particle_heap_mgr;
 
-extern EePtr D_01B00F54;
+extern EePtr g_target_chr_ids;
 
 struct Chr;
 
-extern void Ch_OptposGet(struct Chr *, int, void *);
+extern float g_soul_part_scale;
 
-extern float D_01B00958;
+extern const float g_soul_path_frames;
 
-extern const float D_01B00964;
+extern EePtr g_sound_cue_1;
 
-extern EePtr D_01B009C8;
+extern EePtr g_particle_cfg;
 
-extern EePtr D_01B009D0;
+extern float g_soul_positions[][4], g_soul_gather_pos[4], g_soul_path_points[][4][4], g_soul_path_spline_tables[][4][4];
 
-extern float D_01B01020[][4], D_01B01010[4], D_01B01110[][4][4], D_01B01050[][4][4];
-
-extern float D_01B011D0[], D_01B011E0[];
+extern float g_soul_path_t[], g_soul_path_step[];
 
 extern void mega_death_build_jittered_path(float *, float *, float *, int);
-
-extern void op_spline_xyz_table(float *, float *, int);
 
 extern void op_spline_xyz(float *, float, float *, float *, int);
 
 struct PtrHolder8;
 
-extern int op_oef2_se_3d_on(struct PtrHolder8 *, const float *, int);
-
 int mega_death_soul_spline_init(Slot80 *obj)
 {
     EE_ARGUMENT(obj);
-    int index = obj - D_01B00C90;
+    int index = obj - g_soul_parts;
     void *actor;
 
-    if (D_01B00F58 - 1 < index)
+    if (g_target_count - 1 < index)
         return 1;
-    if (!D_01B00F60[index])
+    if (!g_target_death_flags[index])
         return 1;
 
-    actor = MsGetChrHandle(EE_GET(u8 *, D_01B00F54)[index]);
+    actor = MsGetChrHandle(EE_GET(u8 *, g_target_chr_ids)[index]);
     {
         EePtr *slot = &g_PppCurrentHeapMgr;
-        HeapCfg *cfg = EE_GET(HeapCfg *, D_01B009D0);
+        HeapCfg *cfg = EE_GET(HeapCfg *, g_particle_cfg);
         u32 *args = ((u32 *)ffxHostAddress((unsigned int)(cfg->parts)));
-        *slot = EE_PUT(&D_01B009D8);
+        *slot = EE_PUT(&g_particle_heap_mgr);
         _pppStartPart(obj, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(args[3]))), 1);
     }
     Ch_OptposGet(actor, 16, &obj->pose.position.x);
@@ -81,7 +75,7 @@ int mega_death_soul_spline_init(Slot80 *obj)
     {
         float scale;
         ((Slot80 *)obj)->pose.angles[0] = 0;
-        scale = D_01B00958;
+        scale = g_soul_part_scale;
         obj->pose.angles[3] = 1;
         obj->pose.scale[0] = scale;
         obj->pose.scale[1] = scale;
@@ -91,18 +85,18 @@ int mega_death_soul_spline_init(Slot80 *obj)
         obj->pose.scale[3] = 1.0f;
     }
 
-    sceVu0CopyVector(D_01B01020[index], &obj->pose.position.x);
-    mega_death_build_jittered_path(D_01B01020[index], D_01B01010, D_01B01110[index][0], 4);
-    op_spline_xyz_table(D_01B01050[index][0], D_01B01110[index][0], 4);
+    sceVu0CopyVector(g_soul_positions[index], &obj->pose.position.x);
+    mega_death_build_jittered_path(g_soul_positions[index], g_soul_gather_pos, g_soul_path_points[index][0], 4);
+    op_spline_xyz_table(g_soul_path_spline_tables[index][0], g_soul_path_points[index][0], 4);
 
-    D_01B011D0[index] = 0.0f;
-    D_01B011E0[index] = 1.0f / D_01B00964;
-    op_spline_xyz(D_01B01020[index], D_01B011D0[index], D_01B01110[index][0], D_01B01050[index][0], 4);
+    g_soul_path_t[index] = 0.0f;
+    g_soul_path_step[index] = 1.0f / g_soul_path_frames;
+    op_spline_xyz(g_soul_positions[index], g_soul_path_t[index], g_soul_path_points[index][0], g_soul_path_spline_tables[index][0], 4);
 
     {
-        EePtr *psound = &D_01B009C8;
-        D_01B01020[index][3] = 1.0f;
-        op_oef2_se_3d_on(EE_GET(struct PtrHolder8 *, *psound), D_01B01020[index], 0x100);
+        EePtr *psound = &g_sound_cue_1;
+        g_soul_positions[index][3] = 1.0f;
+        op_oef2_se_3d_on(EE_GET(struct PtrHolder8 *, *psound), g_soul_positions[index], 0x100);
     }
     return 1;
 }

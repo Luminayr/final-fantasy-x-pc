@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -113,7 +113,10 @@ typedef struct EgoIter {
 typedef struct ParticlePath {
     u8 pad00[0x18];
     float lastSample;
-    u8 pad1C[0x24];
+    u8 pad1C[0x1A];
+    u8 lastIndex;
+    u8 pad37[7];
+    u16 flags;
     float samples[0][12];
 } ParticlePath;
 
@@ -153,25 +156,19 @@ static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
 }
 
 typedef struct {
-    EePtr node;
+    EePtr tracker;
     EePtr parent;
     EePtr particle;
-} InitArgsDA18;
+} ThLineInit;
 
-extern EgoClass g_vtable_da18;
+extern EgoClass g_ego_th_line_class;
 
-void EgoThLine_init(InitArgsDA18 *args)
+void EgoThLine_init(ThLineInit *arg)
 {
-    EE_ARGUMENT(args);
-    InitArgsDA18 *a = args;
-    EgoLinkChild(EE_GET(EgoNode *, args->node), EE_GET(EgoNode *, args->parent));
-
-    {
-        ParticleTracker *n2 = (ParticleTracker *)EE_GET(EgoNode *, a->node);
-        ParticleNode *particle = EE_GET(ParticleNode *, a->particle);
-        n2->node.klass = EE_PUT(&g_vtable_da18);
-        n2->particle = EE_PUT(particle);
-        n2->position[3] = 1.0f;
-        n2->flags = 0;
-    }
+    EE_ARGUMENT(arg);
+    EgoLinkChild(&EE_GET(ParticleTracker *, arg->tracker)->node, EE_GET(EgoNode *, arg->parent));
+    EE_GET(ParticleTracker *, arg->tracker)->node.klass = EE_PUT(&g_ego_th_line_class);
+    EE_GET(ParticleTracker *, arg->tracker)->particle = arg->particle;
+    EE_GET(ParticleTracker *, arg->tracker)->position[3] = 1.0f;
+    EE_GET(ParticleTracker *, arg->tracker)->flags = 0;
 }

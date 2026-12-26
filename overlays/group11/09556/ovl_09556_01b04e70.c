@@ -1,82 +1,31 @@
-#include "common.h"
+#include "razzia.h"
 #include "externs.h"
 
-typedef struct {
-    u8 pad00[0x18];
-    s32 state;          /* 0x018 */
-    u32 pad1C;
-    u8 sub20[0x150];    /* 0x020 */
-    u8 sub170[0x20];    /* 0x170 */
-    float v190[4];      /* 0x190 */
-    u8 sub1A0[0x20];    /* 0x1A0 */
-    float v1C0[4];      /* 0x1C0 */
-    u8 sub1D0[0x20];    /* 0x1D0 */
-    s32 w1F0;           /* 0x1F0 */
-    s32 w1F4;           /* 0x1F4 */
-    s32 w1F8;           /* 0x1F8 */
-} Obj4E70;
+extern void razzia_slash_ring_task(EgoTaskCall *);
 
-extern u8 razzia_slash_ring_task[];
-
-extern void EgoTask_init(void *msg);
-extern void EgoTaskTag_push_back(void *msg);
-extern void func_01B0B7B0(void *msg);
-extern void func_01B0BC80(void *msg);
-extern void func_01B0C938(void *msg);
-
-void razzia_slash_ring_start(Obj4E70 *o, void *a1)
+void razzia_slash_ring_start(RazziaSlashRing *ring, EgoStdMat *parent)
 {
-    void *m[10];        /* sp+0x00, sp+0x10 */
-    void *fn = razzia_slash_ring_task;
+    ego_task_init(&ring->task, razzia_slash_ring_task, ring);
+    ego_task_push_back(&g_task_tag, &ring->task);
 
-    m[0] = o;
-    m[1] = fn;
-    m[2] = o;
-    EgoTask_init(m);
+    ego_vec_init(&ring->position, &g_scene_root);
+    ring->position.v.w = 1.0f;
+    ring->position.v.x = 0.0f;
+    ring->position.v.z = 0.0f;
+    ring->position.v.y = -15.0f;
 
-    m[0] = g_sym_08d0;
-    m[1] = o;
-    EgoTaskTag_push_back(m);
+    ego_ivec_init(&ring->rotation, &g_scene_root);
+    ring->rotation.v.x = 0;
+    ring->rotation.v.y = 0;
+    ring->rotation.v.z = 0;
 
-    m[0] = o->sub170;
-    m[1] = g_sym_08e8;
-    func_01B0B7B0(m);
-    o->v190[3] = 1.0f;
-    o->v190[0] = 0.0f;
-    o->v190[2] = 0.0f;
-    o->v190[1] = -15.0f;
+    ego_vec_init(&ring->scale, &g_scene_root);
+    ring->scale.v.x = 1.0f;
+    ring->scale.v.y = 1.0f;
+    ring->scale.v.z = 1.0f;
+    ring->scale.v.w = 300.0f;
 
-    m[0] = o->sub1D0;
-    m[1] = g_sym_08e8;
-    func_01B0BC80(m);
-    o->w1F0 = 0;
-    o->w1F4 = 0;
-    o->w1F8 = 0;
+    ego_std_mat_init(&ring->transform, &g_scene_root, parent, &ring->position, &ring->rotation, &ring->scale);
 
-    m[0] = o->sub1A0;
-    m[1] = g_sym_08e8;
-    func_01B0B7B0(m);
-    {
-        float f = 300.0f;
-        void *sub20;
-        void **p1r;
-        sub20 = o->sub20;
-        o->v1C0[2] = 1.0f;
-        p1r = m + 4;
-        *(volatile float *)&o->v1C0[0] = 1.0f;
-        {
-            void **a0r = p1r;
-            *(volatile float *)&o->v1C0[1] = 1.0f;
-            *(volatile float *)&o->v1C0[3] = f;
-            m[4] = sub20;
-            *(void * volatile *)&p1r[1] = g_sym_08e8;
-            m[6] = a1;
-            m[7] = o->sub170;
-            m[8] = o->sub1D0;
-            m[9] = o->sub1A0;
-            func_01B0C938(a0r);
-        }
-    }
-
-    o->state = 0;
+    ring->state = RAZZIA_EFFECT_START;
 }

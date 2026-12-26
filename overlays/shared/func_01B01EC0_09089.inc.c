@@ -1,4 +1,6 @@
-/* One function shared by containers 09089, 09250, 09299, 09541, 09542, 09549, 09580, 09584, 09605, 09660, 09661, 09685, 09702, 09705, 09708, 09709, 09710, 09713, 09734, 09755: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
+/* The matrix that turns the z axis from one point to another. Used by 09089, 09250, 09299, 09541, 09542, 09549,
+ * 09580, 09584, 09605, 09660, 09661, 09685, 09702, 09705, 09708, 09709, 09710, 09713, 09734 and 09755; the includer
+ * defines SHARED_FN and SHARED_S1. */
 void SHARED_FN(float *m, float *from, float *to)
 {
     float delta[4];

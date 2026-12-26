@@ -1,20 +1,20 @@
 #ifndef FFX_V3_H
 #define FFX_V3_H
 
-/* Declarations added by worker v3 (chunks listed under "v3" in config/ws_assign8.json). */
+/* The number that rises from a hit character (BattleNumberEvent), the work of special attacks, and functions of
+ * battle and op. */
+
 #include "ffx/types.h"
 #include "ffx/battle_excel.h"
 
 extern char g_MsScriptAllocMemLabel[]; /* source file name string passed to user_malloc */
 
 extern s8 g_BtlSpCameraOn;
-typedef struct Blk662D28 { /* DEBT(NAME): 0x870-byte block allocated by c_1D9F08 (matrix at 0x7C0) */
+/* Work of MsBattleSpecial. The members described here take 0x868 bytes, MsBattleSpecialInit allocates 0x870. */
+typedef struct BattleSpecialWork {
     float chrMatrix[31][16];
-    float mat7C0[16];
-    float f800;
-    float f804;
-    float f808;
-    float f80C;
+    float seaMatrix[16];
+    float seaAngle[4]; /* also the rotation of the characters (MsSpecialChrMatrix) */
     Vec4 *up;
     union {
         struct {
@@ -26,7 +26,7 @@ typedef struct Blk662D28 { /* DEBT(NAME): 0x870-byte block allocated by c_1D9F08
     float f838;
     float f83C;
     float f840;
-    float f844;
+    float height; /* MsTransSpPos moves positions by it */
     float f848;
     float f84C;
     s32 f850;
@@ -35,12 +35,12 @@ typedef struct Blk662D28 { /* DEBT(NAME): 0x870-byte block allocated by c_1D9F08
     s32 f85C;
     s32 f860;
     float f864;
-} Blk662D28;
-extern Blk662D28 *g_BtlSpecialMem;
+} BattleSpecialWork;
+extern BattleSpecialWork *g_BtlSpecialMem;
 void MsTransSpPos(int a, float *pos);
 void MsSetNormalUpVector(Vec4 *p);
-void op_et_encount_effect_on(int a, u32 b);
-void MsScreenResetShake(int a);
+void op_et_encount_effect_on(int a, int b);
+void MsScreenResetShake(u32 a);
 
 extern char g_MsEtEffectIdErrMsg[];
 void MsBattleError(char *name);
@@ -96,7 +96,7 @@ int MsSetChrPos(int id, float *pos);
 
 extern char g_MsEtEffectMemOverErrMsg[];
 extern char g_MsEtEffectDataMemLabel[];
-void op_et_battle_init(struct Oef2Hdr *h);
+void op_et_battle_init(struct Oef2Hdr *effect);
 int MsExchangeChr(int a, int b, int c, int d);
 extern s8 g_BtlLimitFade;
 int MsEffectLimitStart(int a, int b);

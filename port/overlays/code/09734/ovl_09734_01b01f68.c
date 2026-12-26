@@ -7,11 +7,11 @@ extern void Sg_PLightDispose(void);
 
 extern int Ch_SetCalcNorm(struct Chr *, int);
 
-extern EePtr D_01B006A8;
+extern EePtr g_reaper_chr;
 
 int effect_plight_dispose_done(void)
 {
-    Ch_SetCalcNorm(EE_GET(struct Chr *, D_01B006A8), 0);
+    Ch_SetCalcNorm(EE_GET(struct Chr *, g_reaper_chr), 0);
     Sg_PLightDispose();
     return 1;
 }

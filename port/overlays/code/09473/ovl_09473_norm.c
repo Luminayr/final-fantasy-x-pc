@@ -6,13 +6,13 @@ extern double sqrt(double);
 float vec3_normalize_len(float *v)
 {
     EE_ARGUMENT(v);
-    double d = sqrt((double)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
-    float len = (float)d;
+    double root = sqrt((double)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
+    float len = (float)root;
     if (len != 0.0f) {
-        float inv = 1.0f / len;
-        v[0] *= inv;
-        v[1] *= inv;
-        v[2] *= inv;
+        float inverse = 1.0f / len;
+        v[0] *= inverse;
+        v[1] *= inverse;
+        v[2] *= inverse;
     }
     return len;
 }

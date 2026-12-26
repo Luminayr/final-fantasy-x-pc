@@ -3,22 +3,22 @@
 
 extern float eff_sin_t[];
 
-void func_01B08A70(void *);
+void EgoIVec_visit_thunk(void *);
 
 void ego_mtx_mul(float (*)[4], float (*)[4], float (*)[4]);
 
-void func_01B0B708(void *a0, unsigned char a1)
+void ego_ivec_visit(void *node, unsigned char mark)
 {
-    EE_ARGUMENT(a0);
+    EE_ARGUMENT(node);
     struct {
-        EePtr p;
-        unsigned char f4;
-        unsigned char f5;
-    } m;
+        EePtr node;
+        unsigned char done;
+        unsigned char mark;
+    } args;
 
-    m.p = EE_PUT(a0);
-    m.f5 = a1;
-    func_01B08A70(&m);
+    args.node = EE_PUT(node);
+    args.mark = mark;
+    EgoIVec_visit_thunk(&args);
 }
 
 void ego_mtx_rot_xyz(float (*out)[4], int *ang)

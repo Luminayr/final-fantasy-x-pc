@@ -28,13 +28,17 @@ typedef struct {
     int steps;
 } AnimatedTrail;
 
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 
 void animated_trail_init(AnimatedTrail *trail, ShapeAnimation *data, float *src)
 {
     EE_ARGUMENT(trail); EE_ARGUMENT(data); EE_ARGUMENT(src);
     int i;
-    int cond;
 
     shape_player_init(&trail->animation, data);
     trail->endColor.packed = 0;
@@ -42,12 +46,7 @@ void animated_trail_init(AnimatedTrail *trail, ShapeAnimation *data, float *src)
     trail->head = 0;
     trail->startScale = 1.0f;
     trail->endScale = 1.0f;
-    i = 0;
-    do {
-        vu0m_copy(&trail->position[i], src);
-        i++;
-        cond = (i < 0x20);
-
-        ((void)0);
-    } while (cond);
+    for (i = 0; i < 32; i++) {
+        copy_vec(&trail->position[i], src);
+    }
 }

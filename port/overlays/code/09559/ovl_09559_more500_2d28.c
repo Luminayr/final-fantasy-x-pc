@@ -61,13 +61,13 @@ typedef struct {
     s16 pad18E;
 } SceneCamera;
 
-void effect_camera_shake_start(SceneCamera *p, int a, int b, float x, float y)
+void effect_camera_shake_start(SceneCamera *camera, int eyeSamples, int refSamples, float eyeAmplitude, float refAmplitude)
 {
-    EE_ARGUMENT(p);
-    CameraShake *r = &p->shake;
-    r->eyeAmplitude = x;
-    r->refAmplitude = y;
-    r->eyeSamples = a;
-    r->refSamples = b;
-    p->mode = 1;
+    EE_ARGUMENT(camera);
+    CameraShake *shake = &camera->shake;
+    shake->eyeAmplitude = eyeAmplitude;
+    shake->refAmplitude = refAmplitude;
+    shake->eyeSamples = eyeSamples;
+    shake->refSamples = refSamples;
+    camera->mode = 1;
 }

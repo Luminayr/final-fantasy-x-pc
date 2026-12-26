@@ -1,4 +1,8 @@
 /* tu_275 0x250f68-0x251178: medium; ~Tk (config/tu_map.tsv) */
+/* Hard disk check screen of the menu: it starts a task that compares the installed files with the disc and returns to
+ * the main menu when the task is done. The screen draws nothing itself, and the main menu never lists the option that
+ * opens it. The file also holds the CRC-16 checksum that the save screen writes into a save file and tests when it
+ * loads one. */
 #include "common.h"
 #include "ffx/particle_vector.h"
 #include "ffx/particle_abm_ext.h"
@@ -6,6 +10,7 @@
 #include "ffx/status_history.h"
 #include "ffx/particle_tables.h"
 #include "ffx/tk_sprite.h"
+#include "ffx/menu_screens.h"
 #include "ffx/particle_light.h"
 
 void TkMenuExecHddCopyTask(void)
@@ -16,43 +21,45 @@ void TkMenuExecHddCopyTask(void)
 
 void MenuHdd_Close(void)
 {
-    SysIf *sys;
+    SaTaskGroup *group;
 
     g_TkMenuHddCopyTaskActive = 0;
-    sys = MenuMain_GetTask();
-    if (sys != 0) {
-        sys->fn(TkMenuExecHddCopyTask, 0, 0);
+    group = MenuMain_GetTask();
+    if (group != 0) {
+        group->call.start(TkMenuExecHddCopyTask, 0, 0);
     }
 }
 
-void TkMenuCtrlHdd(V5Proc *t)
+/* Steps of TkMenuCtrlHdd */
+enum { HDD_CHECK_START, HDD_CHECK_WAIT };
+
+void TkMenuCtrlHdd(V5Proc *task)
 {
     TOMenuGetControlPad();
     TOMenuGetControlPadRep();
     TOMenuGetControlPadTrg();
-    switch (t->step) {
-    case 0:
+    switch (task->state) {
+    case HDD_CHECK_START:
         MenuHdd_Close();
-        t->step = 1;
+        task->state = HDD_CHECK_WAIT;
         break;
-    case 1:
-        if (*(volatile s32 *)&g_TkMenuHddCopyTaskActive != 0) { /* volatile: async HDD copy task completion flag */
-            TkMenuMainSleepMenu(0x14);
-            TkMenuMainActiveMenu(1, 0);
+    case HDD_CHECK_WAIT:
+        if (g_TkMenuHddCopyTaskActive != 0) {
+            TkMenuMainSleepMenu(TK_MENU_HDD);
+            TkMenuMainActiveMenu(TK_MENU_MAIN, 0);
         }
         break;
     }
 }
 
-/* DEBT(NAME): module guessed: event/command queue (SqsIopCommandAppend posts a request, Sqs_CallRpc waits for the reply);
- * many tiny wrappers below only differ in the command id. No source file name found in the ELF strings. */
+/* Callbacks of the HDD menu; most of them have nothing to do. */
 
-void func_00251068(void) {
+void MenuHdd_DrawNop_Inner(void) {
 }
 
 void MenuHdd_DrawNop(void)
 {
-    func_00251068();
+    MenuHdd_DrawNop_Inner();
 }
 
 void MenuHdd_RegistNop(void) {
@@ -63,9 +70,9 @@ int func_00251080(void)
     return 1;
 }
 
-void MenuHdd_WindowReset(V5Proc *p)
+void MenuHdd_WindowReset(V5Proc *task)
 {
-    p->step = 0;
+    task->state = HDD_CHECK_START;
 }
 
 void MenuHdd_SleepNop(void) {
@@ -76,34 +83,34 @@ void MenuHdd_RemoveNop(void) {
 
 /* Save checksum: CRC-16/CCITT (poly 0x1021, init 0xFFFF, inverted result) over SaveData with its checksum
  * field cleared. The table loop stops at 254, so tab[255] stays zero; real memory card saves verify with it. */
-int TkCalcCrc16(int n, u8 *p)
+int TkCalcCrc16(int size, u8 *data)
 {
-    u16 tab[256];
+    u16 table[256];
     int i;
     u32 j;
-    u32 k;
-    u32 c;
+    u32 bit;
+    u32 value;
     u32 crc;
-    u16 *t;
+    u16 *entries;
 
     for (i = 255; i >= 0; i--) {
-        tab[i] = 0;
+        table[i] = 0;
     }
     crc = 0xFFFF;
-    t = tab;
+    entries = table;
     for (j = 0; j < 255; j++) {
-        c = j << 8;
-        for (k = 0; k < 8; k++) {
-            if (c & 0x8000) {
-                c = (c << 1) ^ 0x1021;
+        value = j << 8;
+        for (bit = 0; bit < 8; bit++) {
+            if (value & 0x8000) {
+                value = (value << 1) ^ 0x1021;
             } else {
-                c <<= 1;
+                value <<= 1;
             }
-            t[j] = c;
+            entries[j] = value;
         }
     }
-    for (; n > 0; n--) {
-        crc = (tab[*p++ ^ (crc >> 8)] ^ (crc << 8)) & 0xFFFF;
+    for (; size > 0; size--) {
+        crc = (table[*data++ ^ (crc >> 8)] ^ (crc << 8)) & 0xFFFF;
     }
-    return (u16)~crc;
+    return ~crc & 0xFFFF;
 }

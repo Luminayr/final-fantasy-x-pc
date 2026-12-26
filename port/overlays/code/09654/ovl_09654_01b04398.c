@@ -27,12 +27,9 @@ typedef struct {
 void zanmato_short_ribbon_init(DelayedRibbon *trail)
 {
     EE_ARGUMENT(trail);
-    u32 c80 = 0x80;
-    u32 c0 = 0x80800040;
-    u32 c1e = 0x1E;
-    trail->ribbon.colors[0].packed = c80;
-    trail->fadeDelay = c1e;
-    trail->ribbon.colors[1].packed = c0;
-    trail->ribbon.count = 0;
+    trail->ribbon.colors[0].packed = 0x80;
+    trail->ribbon.colors[1].packed = 0x80800040;
     trail->ribbon.next = 0;
+    trail->ribbon.count = 0;
+    trail->fadeDelay = 30;
 }

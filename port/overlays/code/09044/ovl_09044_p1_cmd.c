@@ -4,9 +4,9 @@
 
 typedef struct Chr P1Chr;
 
-struct P1Model;
+struct MdcHdr;
 
-struct P1SlotList;
+struct OpusOrbitPool;
 
 typedef struct P1Rgba {
     u8 r;
@@ -29,14 +29,18 @@ typedef struct P1Sub {
     float rot[4];
     u8 padA0[0x1C];
     EePtr work;
-    u8 padC0[8];
+    u8 padC0[2];
+    u16 drawId;
+    u32 drawParams;
     P1Rgba color;
 } P1Sub;
 
 typedef struct P1Obj300 {
     u8 pad00[0x28];
     EePtr model;
-    u8 pad2C[0x7C];
+    u8 pad2C[0x28];
+    EePtr packetCursor;
+    u8 pad58[0x50];
 } P1Obj300;
 
 typedef struct P1Th {
@@ -114,15 +118,36 @@ void opus_arc_emit(P1Ring *, P1Sub *);
 
 void opus_arcs_draw(void *, P1Sub *, P1Th *, int);
 
-int opus_subdiv_mesh_size(struct P1Model *);
+int opus_subdiv_mesh_size(struct MdcHdr *);
 
 void opus_subdiv_mesh_build(void *, u8 *, P1Th *);
 
 void opus_subdiv_mesh_draw(void *, P1Sub *, P1Sub *, P1Th *, void *, void *);
 
-void opus_orbit_particles_init(struct P1SlotList *, u32);
+void opus_orbit_particles_init(struct OpusOrbitPool *, u32);
 
-void opus_orbit_particles_draw(void *, void *, P1Sub *, P1Sub *, P1Th *, void *, int);
+void opus_orbit_particles_draw(struct OpusOrbitPool *, void *, P1Sub *, P1Sub *, P1Th *, void *, int);
+
+typedef struct OpusOrbitParticle {
+    u16 frames;
+    u8 b02;
+    u8 pad03[5];
+    float f08;
+    float radiusStep;
+    float f10;
+    float velocityX;
+    float accelerationX;
+    s16 h1C;
+    s16 angleStep;
+    u_long128 v20;
+} OpusOrbitParticle;
+
+typedef struct OpusOrbitPool {
+    u32 count;
+    u32 head;
+    u8 pad08[8];
+    OpusOrbitParticle particles[0];
+} OpusOrbitPool;
 
 s16 *opus_cmd_arcs_and_shatter(P1Th *th, s16 *pc)
 {
@@ -133,10 +158,9 @@ s16 *opus_cmd_arcs_and_shatter(P1Th *th, s16 *pc)
     P1Sub *other;
     void *work;
     int n;
-    u8 *model;
     P1Ring *ring;
     P1Th *self;
-    struct P1SlotList *list;
+    OpusOrbitPool *list;
 
     switch (th->op & 0xF000) {
     case 0x0000:
@@ -163,17 +187,19 @@ s16 *opus_cmd_arcs_and_shatter(P1Th *th, s16 *pc)
         }
         pc += 2;
         break;
-    case 0x4000:
-        model = EE_GET(u8 *, obj->model);
+    case 0x4000: {
+        void *modelBuffer = EE_GET(u8 *, obj->model);
+
         Ch_TextureSetImageBase(chr, -1, 0x3C00);
         Ch_TextureSetClutBase(chr, -1, 12000);
         pc += 1;
-        op_mdc_all_make(model, (struct Chr *)chr, 0, EE_GET(u8 *, obj->model) + 0x80000);
-        work = EE_GET(void *, (sub->work = EE_PUT(op_malloc(EE_GET(void *, th->heap), opus_subdiv_mesh_size((struct P1Model *)model)))));
+        op_mdc_all_make(modelBuffer, (struct Chr *)chr, 0, EE_GET(u8 *, obj->model) + 0x80000);
+        work = EE_GET(void *, (sub->work = EE_PUT(op_malloc(EE_GET(void *, th->heap), opus_subdiv_mesh_size(modelBuffer)))));
         self = th;
         opus_rt_m_chara(self, sub->chr, 256.0f, sub->pos, sub->rot, self->b21E);
-        opus_subdiv_mesh_build(work, model, self);
+        opus_subdiv_mesh_build(work, modelBuffer, self);
         break;
+    }
     case 0x5000:
         other = opus_no_get(obj, sub, pc[1]);
         pc += 2;
@@ -186,7 +212,7 @@ s16 *opus_cmd_arcs_and_shatter(P1Th *th, s16 *pc)
     case 0x6000:
         n = pc[1];
         pc += 2;
-        list = op_malloc(EE_GET(void *, th->heap), n * 48 + 16);
+        list = op_malloc(EE_GET(void *, th->heap), n * sizeof(OpusOrbitParticle) + sizeof(OpusOrbitPool));
         sub->work = EE_PUT(list);
         opus_orbit_particles_init(list, n);
         break;

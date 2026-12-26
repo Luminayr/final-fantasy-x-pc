@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -102,7 +102,6 @@ void EgoRing_reserve_full_wrap(TrailReservation *request)
     TrailRing *r = EE_GET(TrailRing *, request->ring);
     u16 req = request->requested;
     s32 cap = r->max;
-    TrailRing *t2 = r;
     u16 cap_u;
     u16 head;
     u16 next;
@@ -136,18 +135,19 @@ void EgoRing_reserve_full_wrap(TrailReservation *request)
     }
 
     {
-        s32 limit = t2->max;
-        u32 count = t2->count;
+        TrailRing *ring = EE_GET(TrailRing *, request->ring);
+        s32 limit = ring->max;
+        u32 count = ring->count;
         s32 space = (s32)count < limit;
-        u16 maximum = t2->max;
+        u16 maximum = ring->max;
         if (space) {
             u32 sum = count + request->requested;
-            r->count = sum;
+            ring->count = sum;
             if ((u16)sum > limit) {
-                r->count = maximum;
+                ring->count = maximum;
             }
         } else {
-            r->tail = r->head;
+            ring->tail = ring->head;
         }
     }
 }

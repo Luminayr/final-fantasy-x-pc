@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -44,6 +44,11 @@ typedef struct EgoTaskTag {
     u32 flags;
 } EgoTaskTag;
 
+typedef struct EgoTaskArg {
+    EePtr task;
+    EePtr link;
+} EgoTaskArg;
+
 typedef struct EgoTaskMsg {
     EePtr obj;
     int removed;
@@ -60,6 +65,60 @@ typedef struct EgoTask {
     EePtr func;
     EePtr context;
 } EgoTask;
+
+typedef struct EgoTaskInit {
+    EePtr obj;
+    EePtr func;
+    EePtr context;
+} EgoTaskInit;
+
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoChr {
+    EePtr klass;
+    u8 pad04[0x1C];
+    P5Vec pos20;
+    P5Vec pos30;
+    float scale[3];
+    u8 pad4C[4];
+    EePtr org;
+    int id;
+    s32 chr;
+    int i5C;
+    u32 motion;
+    int i64;
+    u32 gravity;
+    int i6C;
+    int i70;
+    float f74;
+    float f78;
+    float f7C;
+    float f80;
+    float f84;
+    float f88;
+    float f8C;
+    float f90;
+    u16 flags;
+    u16 h96;
+    u16 h98;
+    u8 pad9A[6];
+} EgoChr;
 
 typedef struct EgoNode {
     EePtr klass;
@@ -109,13 +168,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -123,15 +179,121 @@ typedef struct EgoStdMat {
     u8 order;
 } EgoStdMat;
 
-typedef struct {
-    u8 pad00[0x54];
-    s32 animation;
-    s32 word58;
-    u8 pad5C[0x44];
-} EgoPairActor;
+typedef struct EgoNdPart {
+    EgoNode node;
+    EgoFloat4 scale;
+    EgoFloat4 startColor;
+    EgoFloat4 targetColor;
+    EePtr transform;
+    EePtr heap;
+    u8 pad58[0x08];
+    Slot80 particle;
+    EePtr partCallbacks;
+    s16 remaining;
+    s16 duration;
+    u32 flags;
+    int delay;
+    u8 padF0[4];
+    EePtr context;
+} EgoNdPart;
+
+extern void EgoTask_init(void *);
+
+extern void EgoTaskTag_push_back(void *);
+
+extern void EgoListItm_unlink(void *);
+
+static __inline__ void ego_task_init(EgoTask *task, void (*func)(EgoTaskCall *), void *context)
+{
+    EgoTaskInit args;
+    args.obj = EE_PUT(task);
+    args.func = EE_PUT(func);
+    args.context = EE_PUT(context);
+    EgoTask_init(&args);
+}
+
+static __inline__ void ego_task_push_back(EgoTaskTag *tag, EgoTask *task)
+{
+    EgoTaskArg args;
+    args.task = EE_PUT(tag);
+    args.link = EE_PUT(&task->link);
+    EgoTaskTag_push_back(&args);
+}
+
+static __inline__ void ego_task_unlink(EgoTask *task)
+{
+    EePtr arg = EE_PUT(task);
+    EgoListItm_unlink(&arg);
+}
+
+extern void EgoNode_detach(void *);
+
+extern void EgoNode_free(void *);
+
+extern void EgoVec_detach_thunk(void *);
+
+extern void EgoVec_free(void *);
+
+extern void EgoStdMat_detach_thunk(void *);
+
+extern void EgoStdMat_free_thunk(void *);
+
+static __inline__ void ego_node_detach(EgoNode *node)
+{
+    EePtr arg = EE_PUT(node);
+    EgoNode_detach(&arg);
+}
+
+static __inline__ void ego_node_free(EgoNode *node)
+{
+    EePtr arg = EE_PUT(node);
+    EgoNode_free(&arg);
+}
+
+static __inline__ void ego_vec_detach(EgoVec *vec)
+{
+    EePtr arg = EE_PUT(vec);
+    EgoVec_detach_thunk(&arg);
+}
+
+static __inline__ void ego_vec_free(EgoVec *vec)
+{
+    EePtr arg = EE_PUT(vec);
+    EgoVec_free(&arg);
+}
+
+static __inline__ void ego_std_mat_detach(EgoStdMat *mat)
+{
+    EePtr arg = EE_PUT(mat);
+    EgoStdMat_detach_thunk(&arg);
+}
+
+static __inline__ void ego_std_mat_free(EgoStdMat *mat)
+{
+    EePtr arg = EE_PUT(mat);
+    EgoStdMat_free_thunk(&arg);
+}
+
+extern void EgoNdPart_free(void *);
+
+extern void EgoNdPart_stop_thunk(void *);
+
+static __inline__ void ego_part_free(EgoNdPart *part)
+{
+    EePtr arg = EE_PUT(part);
+    EgoNdPart_free(&arg);
+}
+
+static __inline__ void ego_part_stop(EgoNdPart *part)
+{
+    EePtr arg = EE_PUT(part);
+    EgoNdPart_stop_thunk(&arg);
+}
+
+typedef EgoChr EgoPairActor;
 
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;
     s32 timer, side;
     EePtr actor;
@@ -145,16 +307,11 @@ typedef struct {
 typedef struct {
     EgoPairState common;
     EgoStdMat first, second;
-    u8 firstEffect[0x100], secondEffect[0x100];
+    EgoNdPart firstEffect, secondEffect;
 } EgoPair9622;
 
 typedef struct {
-    EePtr task;
-    EePtr work;
-} EgoPairTask9622;
-
-typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;
     s32 timer;
     EgoVec origin;
@@ -163,113 +320,71 @@ typedef struct {
     u8 pad58[8];
     EgoVec scale;
     EgoStdMat transform;
-    u8 effect[0x100];
+    EgoNdPart effect;
 } EgoDecayEffect;
 
-typedef struct {
-    EePtr task;
-    EePtr work;
-} EgoDecayTask;
+extern EgoTaskTag g_task_tag;
 
-extern u8 D_01B00960[];
+extern void EgoTask_init(void *);
 
-void power_wave_caster_motion_task(EgoPairTask9622 *);
+extern void EgoListItm_unlink(void *);
 
-void power_wave_orb_decay_task(EgoDecayTask *);
+extern void EgoTaskTag_push_back(void *);
 
-void func_01B0DA98(void *);
+enum PowerWaveCasterStep {
+    POWER_WAVE_CASTER_PLAY_178 = 0,
+    POWER_WAVE_CASTER_PLAY_179 = 1,
+    POWER_WAVE_CASTER_HOLDS_179 = 2,
+    POWER_WAVE_CASTER_SECOND_PARTICLE = 10,
+    POWER_WAVE_CASTER_WAIT_PARTICLE = 11,
+    POWER_WAVE_CASTER_PLAY_180 = 20,
+    POWER_WAVE_CASTER_WAIT_180 = 21
+};
 
-void EgoNode_detach(void *);
+void power_wave_caster_motion_task(EgoTaskCall *);
 
-void func_01B11D80(void *);
-
-void func_01B11E78(void *);
-
-void func_01B135A0(void *);
-
-void func_01B13648(void *);
-
-void func_01B16578(void *);
-
-void EgoNdPart_free(void *);
-
-void EgoTask_init(void *);
-
-void EgoListItm_unlink(void *);
-
-void EgoTaskTag_push_back(void *);
-
-void power_wave_caster_motion_start(EgoPair9622 *w, EgoPairActor *chr, int idx, EgoVec *origin)
+void power_wave_caster_motion_start(EgoPair9622 *pair, EgoPairActor *actor, int side, EgoVec *origin)
 {
-    EE_ARGUMENT(w); EE_ARGUMENT(chr); EE_ARGUMENT(origin);
-    EePtr m[3];
+    EE_ARGUMENT(pair); EE_ARGUMENT(actor); EE_ARGUMENT(origin);
+    ego_task_init(&pair->common.task, power_wave_caster_motion_task, pair);
+    ego_task_push_back(&g_task_tag, &pair->common.task);
 
-    m[0] = EE_PUT(w);
-    m[1] = EE_PUT((void *)power_wave_caster_motion_task);
-    m[2] = EE_PUT(w);
-    EgoTask_init(m);
-
-    m[0] = EE_PUT(D_01B00960);
-    m[1] = EE_PUT(w);
-    EgoTaskTag_push_back(m);
-
-    w->common.secondOrigin = EE_PUT(origin);
-    w->common.side = idx;
-    w->common.actor = EE_PUT(chr);
-    w->common.state = 0;
+    pair->common.secondOrigin = EE_PUT(origin);
+    pair->common.side = side;
+    pair->common.actor = EE_PUT(actor);
+    pair->common.state = POWER_WAVE_CASTER_PLAY_178;
 }
 
-void power_wave_orb_decay_task(EgoDecayTask *arg)
+void power_wave_orb_decay_task(EgoTaskCall *call)
 {
-    EE_ARGUMENT(arg);
-    EgoDecayEffect *w = EE_GET(EgoDecayEffect *, arg->work);
+    EE_ARGUMENT(call);
+    EgoDecayEffect *light = EE_GET(void *, call->context);
 
-loop:
-    switch (w->state) {
+    switch (light->state) {
     case 0:
-        w->timer = 30;
-        w->state++;
+        light->timer = 30;
+        light->state++;
     case 1:
-        w->remaining -= 8.0f;
-        if (w->remaining <= 0.0f) {
-            w->remaining = 0.0f;
-            w->state = 20;
-            goto loop;
+        light->remaining -= 8.0f;
+        if (light->remaining <= 0.0f) {
+            light->remaining = 0.0f;
+            light->state = 20;
+            power_wave_orb_decay_task(call);
+            return;
         }
         break;
     case 20:
-        {
-            EePtr m0[1];
-            EePtr m1[1];
-            EePtr m2[1];
-            EePtr m3[1];
-            EePtr m4[1];
-            EePtr m5[1];
-            EePtr m6[1];
-            EePtr m7[1];
-            EePtr m8[1];
-
-            m0[0] = EE_PUT(w->effect);
-            EgoNdPart_free(m0);
-            m1[0] = EE_PUT(w->effect);
-            func_01B16578(m1);
-            m2[0] = EE_PUT(&w->transform);
-            func_01B13648(m2);
-            m3[0] = EE_PUT(&w->transform);
-            func_01B135A0(m3);
-            m4[0] = EE_PUT(&w->scale);
-            func_01B11E78(m4);
-            m5[0] = EE_PUT(&w->scale);
-            func_01B11D80(m5);
-            m6[0] = EE_PUT(&w->origin);
-            EgoNode_detach(m6);
-            m7[0] = EE_PUT(&w->origin);
-            func_01B0DA98(m7);
-            m8[0] = arg->task;
-            EgoListItm_unlink(m8);
-            w->state = 20000;
-        }
+        ego_part_free(&light->effect);
+        ego_part_stop(&light->effect);
+        ego_std_mat_detach(&light->transform);
+        ego_std_mat_free(&light->transform);
+        ego_vec_detach(&light->scale);
+        ego_vec_free(&light->scale);
+        ego_node_detach(&light->origin.node);
+        ego_node_free(&light->origin.node);
+        ego_task_unlink(EE_GET(struct EgoTask *, call->task));
+        light->state = 20000;
         break;
     }
-    w->timer--;
+    light->timer--;
 }

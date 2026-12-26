@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -82,6 +83,29 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -89,11 +113,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -102,19 +122,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -237,41 +255,40 @@ typedef struct {
     int acknowledged;
 } ParticleScene9351;
 
+static inline void wrap_angle(float *angle, float delta)
+{
+    float a = *angle + delta;
+    if (a > 3.1415927f) {
+        a -= 6.2831855f;
+    } else if (a < -3.1415927f) {
+        a += 6.2831855f;
+    }
+    *angle = a;
+}
+
+struct Chr;
+
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
 extern void sceVu0UnitMatrix(void *);
 
 extern void sceVu0RotMatrixY(void *, void *, float);
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
 
 extern float op_random(float);
 
 extern float op_random_p(float);
 
-typedef struct Ovl09351Cfg {
-    s32 unk00;
-    s32 count;
-} Ovl09351Cfg;
+struct Chr;
 
-extern Ovl09351Cfg D_01B011F0;
+void effect_target_make_scale_rot_mtx(int, void *, void *);
 
-extern EePtr D_01B0E828;
+int effect_motion_seq_update(void *);
 
-extern void effect_target_make_scale_rot_mtx(s32, float *, float *);
+extern P8Targets g_targets;
 
-extern s32 effect_motion_seq_update(P8Motion *);
-
-static __inline__ void wrap_ang_9351(float *p, float d)
-{
-    float v = *p + d;
-    if (v > 3.1415927f) {
-        v -= 6.2831855f;
-    } else if (v < -3.1415927f) {
-        v += 6.2831855f;
-    }
-    *p = v;
-}
+extern EePtr g_scene_work;
 
 void hellfire_targets_lift_task(P8Task *task)
 {
@@ -279,7 +296,7 @@ void hellfire_targets_lift_task(P8Task *task)
     float mat[16];
     float v0[4];
     float v1[4];
-    ParticleScene9351 *work = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *work = EE_GET(ParticleScene9351 *, g_scene_work);
     ParticleTarget *elem = work->targets;
     s32 allDone = 1;
     s32 i;
@@ -289,7 +306,7 @@ void hellfire_targets_lift_task(P8Task *task)
     v0[1] = 0.0f;
     v0[3] = 0.0f;
 
-    for (i = 0; i < D_01B011F0.count; i++, elem++) {
+    for (i = 0; i < g_targets.count; i++, elem++) {
         if (effect_motion_seq_update(&elem->motion) == 0) {
             allDone = 0;
         }
@@ -306,23 +323,23 @@ void hellfire_targets_lift_task(P8Task *task)
             dist = elem->endRadius * (1.0f - t) + elem->startRadius * t;
             elem->velocity[1] += elem->acceleration[1];
             elem->position[1] += elem->velocity[1];
-            wrap_ang_9351(&elem->angle, elem->angularVelocity);
+            wrap_angle(&elem->angle, elem->angularVelocity);
         } else {
             dist = elem->endRadius;
         }
 
         if (elem->mode == 1) {
             if (elem->slowRotation == 0) {
-                wrap_ang_9351(&elem->rotation[0], op_random_p(0.015707964f) + 0.015707964f);
-                wrap_ang_9351(&elem->rotation[1], op_random(0.015707964f) + 0.09424778f);
+                wrap_angle(&elem->rotation[0], op_random_p(0.015707964f) + 0.015707964f);
+                wrap_angle(&elem->rotation[1], op_random(0.015707964f) + 0.09424778f);
             } else {
-                wrap_ang_9351(&elem->rotation[0], 0.003141593f);
-                wrap_ang_9351(&elem->rotation[1], 0.015707964f);
+                wrap_angle(&elem->rotation[0], 0.003141593f);
+                wrap_angle(&elem->rotation[1], 0.015707964f);
             }
         } else {
-            wrap_ang_9351(&elem->rotation[0], 0.31415927f);
-            wrap_ang_9351(&elem->rotation[1], 0.31415927f);
-            wrap_ang_9351(&elem->rotation[2], 0.31415927f);
+            wrap_angle(&elem->rotation[0], 0.31415927f);
+            wrap_angle(&elem->rotation[1], 0.31415927f);
+            wrap_angle(&elem->rotation[2], 0.31415927f);
         }
 
         v0[2] = -dist;

@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -104,16 +104,8 @@ typedef struct {
 
 void EgoCirPos_init(AttachFollower *);
 
-extern EgoClass D_01B05008;
-
-void EgoCirPos_init(AttachFollower *a0)
+static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
 {
-    EE_ARGUMENT(a0);
-    OrbitFollower *follower = EE_GET(OrbitFollower *, a0->node);
-    EgoNode *n = &follower->node;
-    EgoNode *p = EE_GET(EgoNode *, a0->parent);
-
-    n->klass = EE_PUT(&D_01B05008);
     n->mark = 0xFF;
     n->last = EE_PUT(n);
     n->first = EE_PUT(n);
@@ -128,8 +120,24 @@ void EgoCirPos_init(AttachFollower *a0)
             EE_GET(struct EgoNode *, p->last)->next = EE_PUT(n);
         }
         p->last = EE_PUT(n);
-        p->count += 1;
+        p->count++;
     }
+}
+
+static inline void EgoAttachNode(EgoNode *n, EgoNode *p, EgoClass *klass)
+{
+    n->klass = EE_PUT(klass);
+    EgoLinkChild(n, p);
+}
+
+extern EgoClass g_ego_cir_pos_class;
+
+void EgoCirPos_init(AttachFollower *a0)
+{
+    EE_ARGUMENT(a0);
+    OrbitFollower *follower = EE_GET(OrbitFollower *, a0->node);
+
+    EgoAttachNode(&follower->node, EE_GET(EgoNode *, a0->parent), &g_ego_cir_pos_class);
     follower->basis = a0->basis;
     follower->progress = 0;
     follower->step = 0;

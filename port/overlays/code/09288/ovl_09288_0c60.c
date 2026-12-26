@@ -20,6 +20,25 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -27,6 +46,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -60,72 +91,69 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
-typedef struct {
-    u8 pad00[0x2C];
-    EePtr w2C;
-    u8 pad30[0x10];
-} Mgr9288;
+struct ShapeAnimation;
 
-extern u8 D_01B00040[];
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern u8 D_01B00428[];
+void effect_task_enqueue(P8Task *);
+
+void particle_mgr_init(void *, void *, void *, int);
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+extern u8 g_particle_prop_ops_cfg0[];
+
+extern u8 g_particle_prop_ops_cfg1[];
 
 extern void boss_appear_main_task(P8Task *);
 
-extern Mgr9288 D_01B04688[];
+extern P8PppMgr g_particle_mgrs[];
 
-extern P8PObj D_01B04710[];
+extern P8PObj g_appear_particles[];
 
-extern EePtr D_01B04970[2];
+extern EePtr g_particle_heap_bufs[2];
 
-extern EePtr D_01B04978[2];
+extern EePtr g_ppp_packet_bufs[2];
 
-extern u8 D_01B09CA0[];
+extern u8 g_effect_oef2_data[];
 
-extern u8 D_01B93CC0[];
+extern u8 g_particle_heap_mem_cfg0[];
 
-extern u8 D_01C13CC0[];
+extern u8 g_ppp_packet_mem_cfg0[];
 
-extern u8 D_01C93CC0[];
+extern u8 g_particle_heap_mem_cfg1[];
 
-extern u8 D_01D13CC0[];
-
-extern void particle_mgr_init(void *, void *, void *, s32);
-
-extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
+extern u8 g_ppp_packet_mem_cfg1[];
 
 s32 boss_appear_scene_init(void)
 {
-    Mgr9288 *mgr = D_01B04688;
+    P8PppMgr *mgr = g_particle_mgrs;
     P8PObj *sub;
 
-    D_01B04970[0] = EE_PUT(D_01B93CC0);
-    D_01B04978[0] = EE_PUT(D_01C13CC0);
-    D_01B04970[1] = EE_PUT(D_01C93CC0);
-    D_01B04978[1] = EE_PUT(D_01D13CC0);
+    g_particle_heap_bufs[0] = EE_PUT(g_particle_heap_mem_cfg0);
+    g_ppp_packet_bufs[0] = EE_PUT(g_ppp_packet_mem_cfg0);
+    g_particle_heap_bufs[1] = EE_PUT(g_particle_heap_mem_cfg1);
+    g_ppp_packet_bufs[1] = EE_PUT(g_ppp_packet_mem_cfg1);
 
-    mgr->w2C = EE_PUT(op_oef2_a_get((struct Oef2Hdr *)D_01B09CA0, 8, 0));
-    particle_mgr_init(mgr, D_01B00040, EE_GET(u8 *, D_01B04970[0]), 0x80000);
-    sub = D_01B04710;
-    particle_mgr_start(mgr, sub, 0, 0, 0, 0, 0.01f);
+    mgr->cfg = EE_PUT(op_oef2_a_get((struct Oef2Hdr *)g_effect_oef2_data, OEF2_TABLE_PARTICLES, 0));
+    particle_mgr_init(mgr, g_particle_prop_ops_cfg0, EE_GET(u8 *, g_particle_heap_bufs[0]), 0x80000);
+    sub = g_appear_particles;
+    particle_mgr_start(mgr, sub, 0, 0.01f, 0, 0, 0);
     sub->trans.f[0] = -90.0f;
     sub->trans.f[1] = -159.3f;
     sub->trans.f[2] = 566.0f;
 
     mgr++;
-    mgr->w2C = EE_PUT(op_oef2_a_get((struct Oef2Hdr *)D_01B09CA0, 8, 1));
+    mgr->cfg = EE_PUT(op_oef2_a_get((struct Oef2Hdr *)g_effect_oef2_data, OEF2_TABLE_PARTICLES, 1));
     sub++;
-    particle_mgr_init(mgr, D_01B00428, EE_GET(u8 *, D_01B04970[1]), 0x80000);
-    particle_mgr_start(mgr, sub, 0, 0x8C, 0, 0, 0.09f);
+    particle_mgr_init(mgr, g_particle_prop_ops_cfg1, EE_GET(u8 *, g_particle_heap_bufs[1]), 0x80000);
+    particle_mgr_start(mgr, sub, 0, 0.09f, 0x8C, 0, 0);
     sub->trans.f[2] = 566.0f;
     sub->trans.f[0] = -90.0f;
     sub->trans.f[1] = -159.3f;

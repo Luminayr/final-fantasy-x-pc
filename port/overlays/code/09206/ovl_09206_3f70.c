@@ -108,6 +108,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -145,7 +146,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -169,13 +171,12 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
+    struct {
         struct {
             MeshPassVector axis;
             MeshPassVector reflection;
             MeshPassVector overlay;
         } vectors;
-        float values[12];
     } rotation;
     MeshPassVector uv[20][96];
     MeshPassVector modelRotation;
@@ -205,28 +206,30 @@ typedef struct {
     int emissionFrames, restorePose, finished;
 } MeshEffect09206;
 
-static inline void copy_vec(void *dst, void *src)
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-extern EePtr D_01B0C888;
+struct ShapeAnimation;
 
-extern P8PppMgr D_01B0C700;
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+void effect_target_make_scale_rot_mtx(int, void *, void *);
 
-extern void effect_target_set_org_mtx(s32, void *);
+void effect_target_set_org_mtx(int, void *);
 
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
+extern EePtr g_scene_work;
+
+extern P8PppMgr g_particle_mgr;
 
 void shiva_summon_descent_start(void)
 {
-    MeshEffect09206 *s = EE_GET(MeshEffect09206 *, D_01B0C888);
+    MeshEffect09206 *s = EE_GET(MeshEffect09206 *, g_scene_work);
     P8PObj *obj = &s->objects[2];
     P8Vec *p8d0;
 
-    particle_mgr_start(&D_01B0C700, obj, 2, 0, 0, 0, 0.2f);
+    particle_mgr_start(&g_particle_mgr, obj, 2, 0.2f, 0, 0, 0);
     copy_vec(obj->trans.f, s->restorePosition.f);
     obj->rot.v.y = s->heading;
     obj->trans.v.y -= 120.0f;

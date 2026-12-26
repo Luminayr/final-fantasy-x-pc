@@ -2,16 +2,15 @@
 #include "common.h"
 
 #include "ovl_vec.h"
-extern s32 D_01B008D4;
-extern EffectScriptWord D_01B006A8[];
-extern EffectScriptWord D_01B006D8[];
-extern EffectScriptWord D_01B00758[];
-extern EffectScriptWord D_01B007D8[];
-extern EffectScript D_01B08408;
+#include "externs.h"
+#include "p8_api.h"
+extern s32 g_target_count;
+extern EffectScriptWord g_scene_script_code_one_target[];
+extern EffectScriptWord g_scene_script_code_two_targets_wide[];
+extern EffectScriptWord g_scene_script_code_two_targets_narrow[];
+extern EffectScriptWord g_scene_script_code_three_targets[];
+extern EffectScript g_scene_script;
 
-extern void effect_target_get_pos(s32, void *, s32);
-extern void vec3_dir_to_pitch_yaw(void *, void *, void *);
-extern void effect_script_start(EffectScript *, EffectScriptWord *);
 
 void mana_beam_select_script(void)
 {
@@ -23,9 +22,9 @@ void mana_beam_select_script(void)
     s32 ang;
 
     effect_target_get_pos(-1, &v00, 3);
-    switch (D_01B008D4) {
+    switch (g_target_count) {
     case 1:
-        arg = D_01B006A8;
+        arg = g_scene_script_code_one_target;
         break;
     case 2:
         effect_target_get_pos(0, &v10, 3);
@@ -38,16 +37,16 @@ void mana_beam_select_script(void)
             ang = 360 - ang;
         }
         if (ang > 25) {
-            arg = D_01B006D8;
+            arg = g_scene_script_code_two_targets_wide;
         } else {
-            arg = D_01B00758;
+            arg = g_scene_script_code_two_targets_narrow;
         }
         break;
     case 3:
-        arg = D_01B007D8;
+        arg = g_scene_script_code_three_targets;
         break;
     default:
         return;
     }
-    effect_script_start(&D_01B08408, arg);
+    effect_script_start(&g_scene_script, arg);
 }

@@ -1,6 +1,10 @@
 /* tu_308 0x288570-0x289808: low; unk_288570 (config/tu_map.tsv) */
-/* Module guess: event-script VM / field-event runtime (no __FILE__ string found for this range). */
+/* Two parts of the particle programs. The first copies the current picture to a second buffer in GS memory, by direct
+ * DMA at once or as a packet in the effect draw chain. The second is a shape trail: it records the path of an object
+ * in a ring of points and draws copies of an animated 2D shape along that path, with color and size changing from the
+ * first copy to the last. The second trail kind takes both colors and an alpha fade. */
 #include "common.h"
+#include "ffx/gs_regs.h"
 #include "ffx/dma_channel.h"
 #include "vu0.h"
 #include "ffx/particle_tables.h"
@@ -45,16 +49,16 @@ void pppFrameSpriteSend(void *arg0, u8 *arg1)
     p64[2] = 0x020800D0ULL;
     p64[0] = 0xA08B400000008001ULL;
     p64[1] = 0x000000EE43431EEEULL;
-    p64[3] = 0x4CULL;
+    p64[3] = GS_REG_FRAME_1;
 
     f = env->ad.frame.data;
     tex0 = ((f & 0xFF) << 5) | (10ULL << 30);
     tex0 |= (((f >> 24) & 0x3F) << 20) | (((f >> 16) & 0x3F) << 14);
     tex0 |= (10 << 26);
     p64[4] = tex0;
-    p64[5] = 6ULL;
+    p64[5] = GS_REG_TEX0_1;
     p64[6] = 0;
-    p64[7] = 0x14ULL;
+    p64[7] = GS_REG_TEX1_1;
 
     xy = &env->bits.xyoffset;
     p32[19] = 0x80;
@@ -120,16 +124,16 @@ void pppFrameSpriteQueue(void)
     p64[2] = 0x020800D0ULL;
     p64[0] = 0xA08B400000008001ULL;
     p64[1] = 0x000000EE43431EEEULL;
-    p64[3] = 0x4CULL;
+    p64[3] = GS_REG_FRAME_1;
 
     f = env->ad.frame.data;
     tex0 = ((f & 0xFF) << 5) | (10ULL << 30);
     tex0 |= (((f >> 24) & 0x3F) << 20) | (((f >> 16) & 0x3F) << 14);
     tex0 |= (10 << 26);
     p64[4] = tex0;
-    p64[5] = 6ULL;
+    p64[5] = GS_REG_TEX0_1;
     p64[6] = 0;
-    p64[7] = 0x14ULL;
+    p64[7] = GS_REG_TEX1_1;
 
     xy = &env->bits.xyoffset;
     p32[19] = 0x80;
@@ -168,7 +172,15 @@ void KeShpTrail_Record(ScriptWork *base, PropertyEvent *ev, T6_PrEnt *ctx)
  * each copy while the colour and the scale fade linearly, then advances the shape animation. */
 void KeShpTrail_Draw(ScriptWork *base, ParticleTrailKey *ev, T6_PrEnt *ctx)
 {
-    ParticleTrailDrawWork wk;
+    Vec4 basis[4];
+    Vec4 projected[4];
+    Vec4 current;
+    Vec4 previous;
+    Vec4 delta;
+    Vec4 next;
+    Vec4 color;
+    Vec4 colorStep;
+    ShapeDrawWork shapeWork;
     T6_ColMgr *mng = ppvMng;
     s16 *c;
     ParticleTrail *w;
@@ -186,42 +198,42 @@ void KeShpTrail_Draw(ScriptWork *base, ParticleTrailKey *ev, T6_PrEnt *ctx)
     float step;
     float dstep;
     float acc;
-    float seg; /* DEBT(FAKE): also holds the float copy count before the loop (one register, $f23) */
+    float seg; /* the number of copies for the fades, then the length of the current segment */
     float rest;
 
     if (ev->id == 0xFFFF) {
         return;
     }
     c = SLOT_WORK(s16, base, ctx, 1);
-    wk.color.x = (c[0] * mng->scale[0]) >> 19;
-    wk.color.y = (c[1] * mng->scale[1]) >> 19;
-    wk.color.z = (c[2] * mng->scale[2]) >> 19;
-    wk.color.w = (c[3] * mng->scale[3]) >> 19;
-    wk.current.x = (ev->color[0] * mng->scale[0]) >> 19;
-    wk.current.y = (ev->color[1] * mng->scale[1]) >> 19;
-    wk.current.z = (ev->color[2] * mng->scale[2]) >> 19;
-    wk.current.w = (ev->color[3] * mng->scale[3]) >> 19;
+    color.x = (c[0] * mng->scale[0]) >> 19;
+    color.y = (c[1] * mng->scale[1]) >> 19;
+    color.z = (c[2] * mng->scale[2]) >> 19;
+    color.w = (c[3] * mng->scale[3]) >> 19;
+    current.x = (ev->color[0] * mng->scale[0]) >> 19;
+    current.y = (ev->color[1] * mng->scale[1]) >> 19;
+    current.z = (ev->color[2] * mng->scale[2]) >> 19;
+    current.w = (ev->color[3] * mng->scale[3]) >> 19;
     n = ev->copies - 1;
     seg = n;
-    sceVu0SubVector(&wk.previous, &wk.color, &wk.current);
-    sceVu0DivVector(&wk.colorStep, &wk.previous, seg);
+    sceVu0SubVector(&previous, &color, &current);
+    sceVu0DivVector(&colorStep, &previous, seg);
     w = SLOT_WORK(ParticleTrail, base, ctx, 0);
-    wk.shape.draw.flags = 0x80;
+    shapeWork.draw.flags = 0x80;
     ref = &EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl)[ev->id];
-    wk.shape.draw.field18 = 0;
+    shapeWork.draw.field18 = 0;
     anm = DISC_PTR(ShapeAnimation, *ref);
     ent = &anm->frames[w->frame];
-    wk.shape.draw.matrix = EE_PUT(wk.projected);
-    __builtin_memset(&wk.shape.draw.params, 0, sizeof(u32));
-    wk.shape.draw.secondMatrix = 0;
-    wk.shape.draw.params.otIndex = 0;
-    wk.shape.draw.params.depthBias = 0;
+    shapeWork.draw.matrix = EE_PUT(projected);
+    __builtin_memset(&shapeWork.draw.params, 0, sizeof(u32));
+    shapeWork.draw.secondMatrix = 0;
+    shapeWork.draw.params.otIndex = 0;
+    shapeWork.draw.params.depthBias = 0;
     shape = shapePacketAt(anm, ent->offset);
-    sceVu0CopyMatrix(wk.basis, base->m10);
-    VU0_KE_SCALE_XYZ(&wk.basis[0], &wk.basis[0], mng->pose.scale[0]);
-    VU0_KE_SCALE_XYZ(&wk.basis[1], &wk.basis[1], mng->pose.scale[1]);
+    sceVu0CopyMatrix(basis, base->m10);
+    VU0_KE_SCALE_XYZ(&basis[0], &basis[0], mng->pose.scale[0]);
+    VU0_KE_SCALE_XYZ(&basis[1], &basis[1], mng->pose.scale[1]);
     t = 1.0f;
-    sceVu0UnitMatrix(wk.projected);
+    sceVu0UnitMatrix(projected);
     step = ev->spacing;
     dt = (t - ev->endScale) / seg;
     dstep = step * dt;
@@ -232,38 +244,38 @@ void KeShpTrail_Draw(ScriptWork *base, ParticleTrailKey *ev, T6_PrEnt *ctx)
     idx0 = idx;
     pts = w->points;
     last = w->count - 1;
-    sceVu0CopyVector(&wk.current, &pts[idx]);
+    sceVu0CopyVector(&current, &pts[idx]);
     idx++;
-    sceVu0CopyVector(&wk.previous, &wk.current);
+    sceVu0CopyVector(&previous, &current);
     rest = step;
     if (idx0 == last) {
         idx = 0;
     }
-    sceVu0CopyVector(&wk.next, &pts[idx]);
-    sceVu0SubVector(&wk.delta, &wk.next, &wk.previous);
-    acc = KeVu0VecLen(&wk.delta);
+    sceVu0CopyVector(&next, &pts[idx]);
+    sceVu0SubVector(&delta, &next, &previous);
+    acc = KeVu0VecLen(&delta);
     seg = acc;
-    for (;;) {
-        VU0_KE_FTOI0_SB4(&wk.shape.draw.color.channel[0], &wk.color);
-        VU0_KE_SCALE_XYZ(&wk.projected[0], &wk.basis[0], t);
-        VU0_KE_SCALE_XYZ(&wk.projected[1], &wk.basis[1], t);
-        VU0_KE_APPLY_MATRIX(&wk.projected[3], g_pppWorldViewMatrix, &wk.current);
-        VU0_MUL_MATRIX(wk.projected, g_pppScreenMatrix, wk.projected);
-        wk.shape.draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
-        g_pppPacketPtr = EE_PUT(op_shape_draw(shape, &wk.shape.draw));
+    while (1) {
+        keVecToBytes(SHAPE_RGBA(shapeWork.draw), &color);
+        VU0_KE_SCALE_XYZ(&projected[0], &basis[0], t);
+        VU0_KE_SCALE_XYZ(&projected[1], &basis[1], t);
+        keVecApplyMatrix(&projected[3], g_pppWorldViewMatrix, &current);
+        VU0_MUL_MATRIX(projected, g_pppScreenMatrix, projected);
+        shapeWork.draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
+        g_pppPacketPtr = EE_PUT(op_shape_draw(shape, &shapeWork.draw));
         if (n == 0) {
-            goto done; /* DEBT(FAKE): a break here makes the compiler rotate the loop */ /* DEBT(GOTO): preserve ee-gcc CFG */
+            break;
         }
-        VU0_KE_SUB_XYZW(&wk.color, &wk.color, &wk.colorStep);
+        keVecSub(&color, &color, &colorStep);
         step -= dstep;
         t -= dt;
         if (step <= 0.0f) {
-            goto done; /* DEBT(GOTO): preserve ee-gcc CFG */
+            break;
         }
         for (;;) {
             if (step <= acc) {
-                VU0_KE_SCALE_XYZW(&wk.current, &wk.delta, rest / seg);
-                VU0_KE_ADD_XYZW(&wk.current, &wk.previous, &wk.current);
+                keVecScale(&current, &delta, rest / seg);
+                keVecAdd(&current, &previous, &current);
                 rest += step;
                 acc -= step;
                 break;
@@ -272,13 +284,13 @@ void KeShpTrail_Draw(ScriptWork *base, ParticleTrailKey *ev, T6_PrEnt *ctx)
                 idx = 0;
             }
             if (idx == idx0) {
-                goto done; /* DEBT(GOTO): preserve ee-gcc CFG */
+                goto done; /* DEBT(GOTO): leaves both loops when the ring wraps (without it 157 off) */
             }
-            VU0_KE_COPY_XYZW(&wk.previous, &wk.next);
-            VU0_KE_COPY_XYZW(&wk.next, particleTrailPoint(pts, idx));
-            VU0_KE_SUB_XYZW(&wk.delta, &wk.next, &wk.previous);
+            keVecCopy(&previous, &next);
+            keVecCopy(&next, &pts[idx]);
+            keVecSub(&delta, &next, &previous);
             rest -= seg;
-            seg = VU0_KE_LENGTH_XYZ(&wk.delta);
+            seg = VU0_KE_LENGTH_XYZ(&delta);
             acc += seg;
         }
         n--;
@@ -302,7 +314,15 @@ void KeShpTrailGrad_Record(ScriptWork *base, PropertyEvent *ev, T6_PrEnt *ctx)
 /* Like KeShpTrail_Draw, with 8-bit colours faded by the alpha of slot 1 and an optional first copy. */
 void KeShpTrailGrad_Draw(ScriptWork *base, ParticleGradientKey *ev, T6_PrEnt *ctx)
 {
-    ParticleTrailDrawWork wk;
+    Vec4 basis[4];
+    Vec4 projected[4];
+    Vec4 current;
+    Vec4 previous;
+    Vec4 delta;
+    Vec4 next;
+    Vec4 color;
+    Vec4 colorStep;
+    ShapeDrawWork shapeWork;
     T6_ColMgr *mng = ppvMng;
     s16 *c;
     ParticleTrail *w;
@@ -317,10 +337,10 @@ void KeShpTrailGrad_Draw(ScriptWork *base, ParticleGradientKey *ev, T6_PrEnt *ct
     DISC_WORD(ShapeAnimation) *ref;
     float t;
     float dt;
-    float step; /* DEBT(FAKE): first holds the alpha fade of slot 1 (one register, $f22) */
+    float step; /* the alpha of slot 1, then the distance between copies */
     float dstep;
     float acc;
-    float seg; /* DEBT(FAKE): also holds the float copy count before the loop (one register, $f23) */
+    float seg; /* the number of copies for the fades, then the length of the current segment */
     float rest;
 
     if (ev->id == 0xFFFF) {
@@ -328,35 +348,35 @@ void KeShpTrailGrad_Draw(ScriptWork *base, ParticleGradientKey *ev, T6_PrEnt *ct
     }
     c = SLOT_WORK(s16, base, ctx, 1);
     step = c[3] * (1.0f / 16384.0f);
-    wk.color.x = (ev->startColor[0] * mng->scale[0]) >> 12;
-    wk.color.y = (ev->startColor[1] * mng->scale[1]) >> 12;
-    wk.color.z = (ev->startColor[2] * mng->scale[2]) >> 12;
-    wk.color.w = ((ev->startColor[3] * mng->scale[3]) >> 12) * step;
-    wk.current.x = (ev->endColor[0] * mng->scale[0]) >> 12;
-    wk.current.y = (ev->endColor[1] * mng->scale[1]) >> 12;
-    wk.current.z = (ev->endColor[2] * mng->scale[2]) >> 12;
-    wk.current.w = ((ev->endColor[3] * mng->scale[3]) >> 12) * step;
+    color.x = (ev->startColor[0] * mng->scale[0]) >> 12;
+    color.y = (ev->startColor[1] * mng->scale[1]) >> 12;
+    color.z = (ev->startColor[2] * mng->scale[2]) >> 12;
+    color.w = ((ev->startColor[3] * mng->scale[3]) >> 12) * step;
+    current.x = (ev->endColor[0] * mng->scale[0]) >> 12;
+    current.y = (ev->endColor[1] * mng->scale[1]) >> 12;
+    current.z = (ev->endColor[2] * mng->scale[2]) >> 12;
+    current.w = ((ev->endColor[3] * mng->scale[3]) >> 12) * step;
     n = ev->copies - 1;
     seg = n;
-    sceVu0SubVector(&wk.previous, &wk.color, &wk.current);
-    sceVu0DivVector(&wk.colorStep, &wk.previous, seg);
+    sceVu0SubVector(&previous, &color, &current);
+    sceVu0DivVector(&colorStep, &previous, seg);
     w = SLOT_WORK(ParticleTrail, base, ctx, 0);
-    wk.shape.draw.flags = 0x80;
+    shapeWork.draw.flags = 0x80;
     ref = &EE_GET(u32 *, EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->tbl)[ev->id];
-    wk.shape.draw.field18 = 0;
+    shapeWork.draw.field18 = 0;
     anm = DISC_PTR(ShapeAnimation, *ref);
     ent = &anm->frames[w->frame];
-    wk.shape.draw.matrix = EE_PUT(wk.projected);
-    wk.shape.draw.params.depthBias = 0;
-    wk.shape.draw.params.otIndex = 0;
-    wk.shape.draw.params.p1 = 0;
-    wk.shape.draw.params.p0 = 0;
-    wk.shape.draw.secondMatrix = 0;
+    shapeWork.draw.matrix = EE_PUT(projected);
+    shapeWork.draw.params.depthBias = 0;
+    shapeWork.draw.params.otIndex = 0;
+    shapeWork.draw.params.p1 = 0;
+    shapeWork.draw.params.p0 = 0;
+    shapeWork.draw.secondMatrix = 0;
     shape = shapePacketAt(anm, ent->offset);
-    sceVu0CopyMatrix(wk.basis, base->m10);
-    VU0_KE_SCALE_XYZ(&wk.basis[0], &wk.basis[0], mng->pose.scale[0]);
-    VU0_KE_SCALE_XYZ(&wk.basis[1], &wk.basis[1], mng->pose.scale[1]);
-    sceVu0UnitMatrix(wk.projected);
+    sceVu0CopyMatrix(basis, base->m10);
+    VU0_KE_SCALE_XYZ(&basis[0], &basis[0], mng->pose.scale[0]);
+    VU0_KE_SCALE_XYZ(&basis[1], &basis[1], mng->pose.scale[1]);
+    sceVu0UnitMatrix(projected);
     t = ev->startScale;
     step = ev->spacing;
     dt = (t - ev->endScale) / seg;
@@ -368,42 +388,42 @@ void KeShpTrailGrad_Draw(ScriptWork *base, ParticleGradientKey *ev, T6_PrEnt *ct
     idx0 = idx;
     pts = w->points;
     last = w->count - 1;
-    sceVu0CopyVector(&wk.current, &pts[idx]);
+    sceVu0CopyVector(&current, &pts[idx]);
     idx++;
-    sceVu0CopyVector(&wk.previous, &wk.current);
+    sceVu0CopyVector(&previous, &current);
     rest = step;
     if (idx0 == last) {
         idx = 0;
     }
-    sceVu0CopyVector(&wk.next, &pts[idx]);
-    sceVu0SubVector(&wk.delta, &wk.next, &wk.previous);
-    acc = KeVu0VecLen(&wk.delta);
+    sceVu0CopyVector(&next, &pts[idx]);
+    sceVu0SubVector(&delta, &next, &previous);
+    acc = KeVu0VecLen(&delta);
     seg = acc;
     if (ev->drawFirst == 0) {
-        goto skip; /* DEBT(GOTO): preserve ee-gcc CFG */
+        goto skip; /* DEBT(GOTO): enters the loop behind the first copy (without it 229 off) */
     }
-    for (;;) {
-        VU0_KE_FTOI0_SB4(&wk.shape.draw.color.channel[0], &wk.color);
-        VU0_KE_SCALE_XYZ(&wk.projected[0], &wk.basis[0], t);
-        VU0_KE_SCALE_XYZ(&wk.projected[1], &wk.basis[1], t);
-        VU0_KE_APPLY_MATRIX(&wk.projected[3], g_pppWorldViewMatrix, &wk.current);
-        VU0_MUL_MATRIX(wk.projected, g_pppScreenMatrix, wk.projected);
-        wk.shape.draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
-        g_pppPacketPtr = EE_PUT(op_shape_draw(shape, &wk.shape.draw));
+    while (1) {
+        keVecToBytes(SHAPE_RGBA(shapeWork.draw), &color);
+        VU0_KE_SCALE_XYZ(&projected[0], &basis[0], t);
+        VU0_KE_SCALE_XYZ(&projected[1], &basis[1], t);
+        keVecApplyMatrix(&projected[3], g_pppWorldViewMatrix, &current);
+        VU0_MUL_MATRIX(projected, g_pppScreenMatrix, projected);
+        shapeWork.draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
+        g_pppPacketPtr = EE_PUT(op_shape_draw(shape, &shapeWork.draw));
     skip:
         if (n == 0) {
-            goto done; /* DEBT(FAKE): a break here makes the compiler rotate the loop */ /* DEBT(GOTO): preserve ee-gcc CFG */
+            break;
         }
-        VU0_KE_SUB_XYZW(&wk.color, &wk.color, &wk.colorStep);
+        keVecSub(&color, &color, &colorStep);
         step -= dstep;
         t -= dt;
         if (step <= 0.0f) {
-            goto done; /* DEBT(GOTO): preserve ee-gcc CFG */
+            break;
         }
         for (;;) {
             if (step <= acc) {
-                VU0_KE_SCALE_XYZW(&wk.current, &wk.delta, rest / seg);
-                VU0_KE_ADD_XYZW(&wk.current, &wk.previous, &wk.current);
+                keVecScale(&current, &delta, rest / seg);
+                keVecAdd(&current, &previous, &current);
                 rest += step;
                 acc -= step;
                 break;
@@ -412,13 +432,13 @@ void KeShpTrailGrad_Draw(ScriptWork *base, ParticleGradientKey *ev, T6_PrEnt *ct
                 idx = 0;
             }
             if (idx == idx0) {
-                goto done; /* DEBT(GOTO): preserve ee-gcc CFG */
+                goto done; /* DEBT(GOTO): leaves both loops when the ring wraps (without it 138 off) */
             }
-            VU0_KE_COPY_XYZW(&wk.previous, &wk.next);
-            VU0_KE_COPY_XYZW(&wk.next, particleTrailPoint(pts, idx));
-            VU0_KE_SUB_XYZW(&wk.delta, &wk.next, &wk.previous);
+            keVecCopy(&previous, &next);
+            keVecCopy(&next, &pts[idx]);
+            keVecSub(&delta, &next, &previous);
             rest -= seg;
-            seg = VU0_KE_LENGTH_XYZ(&wk.delta);
+            seg = VU0_KE_LENGTH_XYZ(&delta);
             acc += seg;
         }
         n--;

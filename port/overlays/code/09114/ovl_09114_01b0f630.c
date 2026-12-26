@@ -5,15 +5,15 @@ struct Chr;
 
 extern struct Chr *MsGetChrHandle(int);
 
-extern void Ch_DrawSetSituation(void *, int);
+extern void Ch_DrawSetSituation(struct Chr *, int);
 
 extern void op_wot_triger(int);
 
-extern s32 D_01B00B84;
+extern s32 g_caster_id;
 
 int ixion_summon_cleanup(void)
 {
-    Ch_DrawSetSituation(MsGetChrHandle(D_01B00B84), 0);
+    Ch_DrawSetSituation(MsGetChrHandle(g_caster_id), 0);
     op_wot_triger(0);
     return 0;
 }

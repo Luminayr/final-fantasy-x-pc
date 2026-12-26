@@ -21,6 +21,29 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef struct P8Node {
     EePtr prev;
     EePtr next;
@@ -67,11 +90,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -125,43 +144,44 @@ typedef struct {
     float position[4];
     float velocity[3], angle;
     float scale;
-    float f34;
+    float zOffset;
     int life, colorDuration, colorFrame;
     ShapeColor startColor, endColor;
 } ShapeParticle;
+
+struct Chr;
 
 extern float op_random(float);
 
 extern float op_random_p(float);
 
-extern int MsGetChrPos(int, void *);
+extern int MsGetChrPos(int, float *);
 
-typedef struct {
-    u8 pad00[0x04];
-    int count;
-} Ovl09294Hdr;
+struct ShapeAnimation;
 
-extern Ovl09294Hdr g_04d8;
+struct Chr;
 
-extern P8CharacterPath g_6a40[];
+void effect_task_terminate_after_delay(P8Task *);
 
-extern P8Motion g_6a18;
+int particle_mgr_update(void *, void *);
 
-extern EePtr g_7f84;
+EePtr *particle_mgr_get_shape_anim(void *, int);
 
-extern P8PppMgr g_7ba8;
+void shape_player_init(void *, void *);
 
-extern void effect_task_terminate_after_delay(P8Task *);
+void *simple_particle_pool_alloc(void);
 
-extern int effect_motion_seq_update(P8Motion *);
+int effect_motion_seq_update(void *);
 
-extern int particle_mgr_update(void *, void *);
+extern P8Targets g_targets;
 
-extern ShapeParticle *simple_particle_pool_alloc(void);
+extern P8CharacterPath g_chr_paths[];
 
-extern EePtr *particle_mgr_get_shape_anim(P8PppMgr *, int);
+extern P8Motion g_caster_motion_seq;
 
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
+extern EePtr g_ppp_packet_buf;
+
+extern P8PppMgr g_particle_mgr;
 
 void thwack_main_task(P8Task *task)
 {
@@ -172,14 +192,14 @@ void thwack_main_task(P8Task *task)
     int r1;
 
     ok = 1;
-    for (i = 0; i < g_04d8.count + 1; i++) {
-        if (!(g_6a40[i].flags & P8_PATH_COMPLETE)) {
+    for (i = 0; i < g_targets.count + 1; i++) {
+        if (!(g_chr_paths[i].flags & P8_PATH_COMPLETE)) {
             ok = 0;
             break;
         }
     }
-    r0 = effect_motion_seq_update(&g_6a18);
-    r1 = particle_mgr_update(&g_7ba8, EE_GET(void *, g_7f84));
+    r0 = effect_motion_seq_update(&g_caster_motion_seq);
+    r1 = particle_mgr_update(&g_particle_mgr, EE_GET(void *, g_ppp_packet_buf));
     if (r1 == 1 && ok == 1 && r0 == 1) {
         SetTaskCountdown(task, 3, effect_task_terminate_after_delay);
     }
@@ -199,7 +219,7 @@ void thwack_path_dust_cb(P8CharacterPath *arg)
         return;
     }
     MsGetChrPos(arg->characterId, pos);
-    shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(&g_7ba8, 3)));
+    shape_player_init(&p->animation, EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(&g_particle_mgr, 3)));
     p->position[0] = pos[0];
     p->position[1] = pos[1] - 4.0f;
     p->position[2] = pos[2];

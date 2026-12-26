@@ -2,6 +2,7 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "ffx/shape_animation.h"
+#include "ffx/types_shape.h"
 
 typedef struct P8Task P8Task;
 
@@ -61,6 +62,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -73,11 +75,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -99,22 +97,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -159,73 +144,91 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
-    s32 scriptIndex, count;
-    u8 targets[32];
-} SceneSlot;
-
-typedef struct {
-    P8PObj object, impact;
-    float start[4], end[4], rotation[4];
-    float spin[4], velocity[4], v2B0[4];
+typedef struct TrailFlight {
+    P8PObj moving, impact;
+    float start[4];
+    float end[4];
+    float angles[4];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
-    s32 remaining, duration, target, index;
-} SceneMotion;
+    int remaining, duration;
+    int target, index;
+} TrailFlight;
 
 typedef struct {
-    float position[4];
-    SceneMotion entries[8];
+    float lastPosition[4];
+    TrailFlight items[8];
     SeededTrail trail;
     EePtr source;
-    s32 remaining, mode, count, completed, done;
+    int remaining, mode;
+    int count, completed, finished;
 } TrailGroup;
 
 typedef struct {
-    SceneMotion entries[8];
+    TrailFlight items[8];
     EePtr source;
-    s32 mode, count, completed, done;
-} DirectGroup;
+    int mode, count, completed, finished;
+} TrailVolley;
 
 typedef struct {
-    SceneMotion entries[16];
-    s32 delay, next, mode, count, completed, done;
-} BurstGroup;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
+} BounceGroup;
 
 typedef struct {
-    SceneMotion entries[4];
-    s32 count, completed, done;
-} FinalGroup;
+    TrailFlight items[4];
+    int count, completed, finished;
+} TrailBurst;
 
 typedef struct {
-    P8PObj items[39];
+    s32 scriptIndex, count;
+    u8 targets[32];
+} FlightSlot;
+
+struct EffectScript;
+
+void effect_task_free(P8Task *);
+
+void shape_draw_work_reset(void);
+
+int effect_target_get_chr_id(int);
+
+int effect_motion_seq_update(void *);
+
+void effect_script_start(void *, const void *);
+
+s32 effect_script_run(struct EffectScript *);
+
+typedef struct {
+    P8PObj objects[39];
     float origin[4];
     ColorTrack flash;
     u8 pad2F00[0x80];
-    TrailGroup subA;
-    DirectGroup subB;
-    BurstGroup subC;
-    FinalGroup subD;
-    float heading;
-    SceneSlot slots[4];
-    EePtr cur_slot;
-    s32 num_slots, slot_idx, state, done;
-} Scene9688;
+    TrailGroup group;
+    TrailVolley volley;
+    BounceGroup bounce;
+    TrailBurst burst;
+    float yaw;
+    FlightSlot slots[4];
+    EePtr current;
+    s32 count, next, state, done;
+} ReelsScene;
 
-extern EePtr D_01B0DCA8;
+extern EePtr g_scene;
 
-extern void effect_task_free(P8Task *);
+extern EffectScriptWord g_limit_window_script_code;
 
-extern EffectScriptWord D_01B00AE8;
+extern EePtr g_reel_result_scripts[];
 
-extern EePtr D_01B00F18[];
+extern ShapeDrawWork g_shape_draw_work;
 
-extern EePtr D_01B01214;
+extern EffectScript g_scene_script;
 
-extern EffectScript D_01B0DC28;
+extern P8Motion g_caster_motion_seq;
 
-extern P8Motion D_01B0DC88;
-
-extern EePtr D_01B0DCB4;
+extern EePtr g_shape_packet_buf;
 
 extern int MsRestartMagicCamera(s32);
 
@@ -233,52 +236,42 @@ extern void reels_overdrive_build_target_slots(void);
 
 extern void reels_scene_cleanup_unpause(void);
 
-extern s32 effect_target_get_chr_id(s32);
-
-extern int effect_motion_seq_update(P8Motion *);
-
 extern void effect_controller_poll_history(void);
 
-extern void shape_draw_work_reset(void);
-
-extern void effect_script_start(EffectScript *, EffectScriptWord *);
-
-extern s32 effect_script_run(EffectScript *);
-
-void reels_overdrive_script_task(P8Task *arg0)
+void reels_overdrive_script_task(P8Task *task)
 {
-    EE_ARGUMENT(arg0);
-    Scene9688 *work = EE_GET(Scene9688 *, D_01B0DCA8);
+    EE_ARGUMENT(task);
+    ReelsScene *work = EE_GET(ReelsScene *, g_scene);
 
     shape_draw_work_reset();
-    D_01B01214 = D_01B0DCB4;
+    g_shape_draw_work.draw.packet = g_shape_packet_buf;
 
     switch (work->state) {
     case 0:
-        effect_script_start(&D_01B0DC28, &D_01B00AE8);
+        effect_script_start(&g_scene_script, &g_limit_window_script_code);
         work->state = 1;
         break;
     case 1:
         effect_controller_poll_history();
-        if (effect_script_run(&D_01B0DC28) == 1) {
+        if (effect_script_run(&g_scene_script) == 1) {
             MsRestartMagicCamera(effect_target_get_chr_id(-1));
             reels_overdrive_build_target_slots();
             work->state = 2;
         }
         break;
     case 2: {
-        SceneSlot *slot = &work->slots[work->slot_idx];
-        work->cur_slot = EE_PUT(slot);
-        effect_script_start(&D_01B0DC28, EE_GET(EffectScriptWord *, D_01B00F18[slot->scriptIndex]));
+        FlightSlot *slot = &work->slots[work->next];
+        work->current = EE_PUT(slot);
+        effect_script_start(&g_scene_script, EE_GET(EffectScriptWord *, g_reel_result_scripts[slot->scriptIndex]));
         work->state = 3;
-        work->slot_idx++;
+        work->next++;
     }
     case 3:
-        if (effect_script_run(&D_01B0DC28) == 1) {
-            if (work->slot_idx >= work->num_slots) {
+        if (effect_script_run(&g_scene_script) == 1) {
+            if (work->next >= work->count) {
                 work->done = 1;
                 reels_scene_cleanup_unpause();
-                effect_task_free(arg0);
+                effect_task_free(task);
             } else {
                 work->state = 2;
             }
@@ -286,5 +279,5 @@ void reels_overdrive_script_task(P8Task *arg0)
         break;
     }
 
-    effect_motion_seq_update(&D_01B0DC88);
+    effect_motion_seq_update(&g_caster_motion_seq);
 }

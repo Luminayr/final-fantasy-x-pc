@@ -2,6 +2,7 @@
 #include "common.h"
 #include "ffx/shape_animation.h"
 #include "vu0.h"
+#include "ffx/script_slot.h"
 
 typedef struct EffectVec {
     float x, y, z, w;
@@ -43,7 +44,7 @@ typedef struct EffectCamera {
     } transform;
     float unk40, unk44, roll;
     u32 pad4C;
-    EffectVec ref1, ref0;
+    EffectVec position, target;
     EffectTrack track[2];
     EffectRamp ramp[2];
     EffectCameraShake shake;
@@ -55,12 +56,16 @@ typedef struct EffectCamera {
     u8 pad147[9];
 } EffectCamera;
 
-EffectTrack *func_01B0A0D0(EffectCamera *, s32);
+struct EffectCamera;
+
+struct EffectTrack;
+
+extern struct EffectTrack *effect_camera_get_track(struct EffectCamera *, int);
 
 void effect_camera_track_set_lerp(EffectCamera *a0, s32 a1, void *a2, void *a3, s32 t0)
 {
     EE_ARGUMENT(a0); EE_ARGUMENT(a2); EE_ARGUMENT(a3);
-    EffectTrack *p = func_01B0A0D0(a0, a1);
+    EffectTrack *p = effect_camera_get_track(a0, a1);
 
     vu0m_copy(&p->from, a2);
     vu0m_copy(&p->to, a3);
@@ -74,7 +79,7 @@ void effect_camera_track_set_lerp(EffectCamera *a0, s32 a1, void *a2, void *a3, 
 void effect_camera_track_set_vel(EffectCamera *a0, s32 a1, void *a2, void *a3, s32 t0)
 {
     EE_ARGUMENT(a0); EE_ARGUMENT(a2); EE_ARGUMENT(a3);
-    EffectTrack *p = func_01B0A0D0(a0, a1);
+    EffectTrack *p = effect_camera_get_track(a0, a1);
     float z;
 
     vu0m_copy(&p->from, a2);

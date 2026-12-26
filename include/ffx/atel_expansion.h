@@ -1,13 +1,13 @@
 #ifndef FFX_Q1_H
 #define FFX_Q1_H
 
+/* The expansion data of an event script, sizes of the script records, and functions of atel, tk and yi. */
+
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 #include "ffx/actor_resources.h"
-
-/* ======== 0x130AD8-0x145148: script-VM opcode handlers (continued) ======== */
 
 void TkBackupEventJump(SaveData *r);
 void AtelSetEffectFlag(int v);
@@ -35,15 +35,11 @@ void SndMusicPitchTranslate(int a, int b, int c);
 int yiAttachAnimDObj(int a, int b, int c);
 void yiDisposeAnimDObj(int a, int b);
 void yiAttachChrDObj(int a, sptr b, int c);
-void yiSetMIMeParamDObj(int a, Vec4 *v);
+void yiSetMIMeParamDObj(u32 a, Vec4 *v);
 
 int Atel_CtrlRunning(int v);
 
-/* DEBT(CAST): funcs.h declares the byte parameters as s8, the original callers pass them unextended (int) */
-#define CALL_SndSePitchDirect EE_PROTO(void (*)(int, int, int), SndSePitchDirect)
-#define CALL_SndSePitchTranslate EE_PROTO(void (*)(int, int, int, int), SndSePitchTranslate)
-
-void yiTexSwapSetFrame(int a, int b);
+void yiTexSwapSetFrame(u32 a, u32 b);
 void Atel_SetMovieTexture(int a, int b);
 void AtelReleaseMovie(void);
 int AtelMovieStartPlay(void);
@@ -57,7 +53,7 @@ void AtelMovieReload(void);
 void AtelSetBattleEnd(int v);
 void AtelSetDispatchBattleEndSignals(int v);
 
-extern s8 D_005661F4;
+extern s8 g_HddMode;
 
 int TkTakeFirstCallFlag(void);
 void AtelBindEff2OffSome(Actor *a, int v);
@@ -68,13 +64,13 @@ void Ch_Vu1SetClipmode(Chr *chr, int v);
 void Vibrate_StartLevel(int a, int b, int c, int d, int e);
 int TkGetVibrateOn(int v);
 void AtelSetVibrateStreamExt(AtelRumbleBank *v);
-void yiScreff_enable(void);
-void yiScreff_disable(void);
-void yiScreff_setWave(int id, float a, float b, float c);
+int yiScreff_enable(void);
+int yiScreff_disable(void);
+int yiScreff_setWave(float phaseSpeed, float frequency, float amplitude, int alpha);
 void yiScreff_initParam(void);
-void yiScreff_setColor(int a, int b, int c);
-void Atel_GetVoiceStreamParams(int a, s32 *b, s32 *c);
-int SndStreamDVDPos(int a);
+int yiScreff_setColor(int r, int g, int b);
+void Atel_GetVoiceStreamParams(u32 a, s32 *b, s32 *c);
+u32 SndStreamDVDPos(u32 a);
 s32 Atel_StreamSeek(s32 *sector, s32 *count, s32 *mode, s32 id, u32 pos);
 
 void Atel_NameToLang1(u8 *src, u8 *dst);
@@ -82,14 +78,12 @@ void Atel_NameToLang1(u8 *src, u8 *dst);
 void yiScreff_setFadeLine(int id, float a, float b);
 void AtelSetHalfTurnAngle(float f);
 float AtelGetHalfTurnAngle(void);
-void TkMenuSetDummyControlerFlag(int v);
-void TkMenuSetDummyControlerPending(int v);
+void TkMenuSetDummyControlerFlag(int flag);
+void TkMenuSetDummyControlerPending(int pad);
 void AtelRegistBattleEndMovieFadeout(int a, int b, int c);
 int TOMenuHelpGetExtMode(void);
 int TOMenuHelpGetExtArg(void);
 int MsSetSaveCommandWithPrefix(int a, int b, int on);
-
-#define CALL_MsSetSavePlyBit4 EE_PROTO(void (*)(int, int), MsSetSavePlyBit4) /* DEBT(CAST): funcs.h declares (u8 id, int on) */
 
 void Atel_UcResume(void);
 void AtelSetSphereMonitor(u16 v);
@@ -98,14 +92,14 @@ int Atel_GetBattleMapId(int v);
 void AtelSetHelpEventFlag(int a, int b);
 int AtelGetHelpEventFlag(int v);
 
-int TkSetLegendAbility(int a, int b);
+int TkSetLegendAbility(int chr, int set);
 int AtelCheckCaptMonster(int a, int b, int c, int d);
 
 extern int D_0036E998[];
 extern int D_0036F0E0[];
 void AtelSetLoveParamDisable(int a, int b);
 void AtelSetShopRatio(int v);
-void TOMenuSetDummyAnalogControler(int a, u8 b);
+void TOMenuSetDummyAnalogControler(int axis, u8 value);
 void AtelSetMCFPInWater(int a, int b, int c, int d);
 void AtelFlushAlbhedDic(void);
 int AtelGetAlbhedDicBits(void);
@@ -119,7 +113,7 @@ void EtBindDefault_setBit13(void);
 void EtBindDefault_setBit12(void);
 
 void AbmapBuildInitialSave(void *p);
-void TOSwapInternationalEnvInit(int v);
+void TOSwapInternationalEnvInit(int english);
 int TOSwapInternationalEnvExec(void);
 void TkSetMessageSpeed(int a, float f);
 int TkGetAsiaMode(void);
@@ -164,11 +158,15 @@ void SndKickFoot(int a, int b, int c, int d);
 
 int Ch_EnableSetTexture(int v);
 
-/* DEBT(CAST): raw byte base of the record returned by TkGetSaveEventAddress (offsets are script-supplied) */
-#define REC124828_BASE() ((char *)TkGetSaveEventAddress())
+/* ATEL natives C047..C04E take a byte offset from the script stack.
+ * The opcode selects the field width and whether the value is a float. */
+static inline void *atelSaveEventField(int byteOffset)
+{
+    return (u8 *)TkGetSaveEventAddress() + byteOffset;
+}
 void MovieStopAndRelease(void);
 
-void TOSetAlbhedFlg(int v);
+void TOSetAlbhedFlg(int primer);
 void TkMsImportantClear(int v);
 
 int AtelBattleEndCallback(int a, int b, int c, int d);
@@ -179,11 +177,9 @@ void SndStartShoutStream(int a, int b, int c);
 
 void func_2059B48(void);
 
-#define CALL_TkSetOutputEncount(v) (EE_PROTO(void (*)(int), TkSetOutputEncount)(v)) /* DEBT(CAST): funcs.h declares a u8 parameter, the original caller passes a full int */
-
 int MsGetSaveCommandMenuPanel(int v);
 int MsSetSaveCommandMenuPanel(int a, int b);
-int func_002F0008(char *buf, const char *fmt, ...);
+int sprintf(char *buf, const char *fmt, ...);
 void FFXSetLang(int v);
 extern char g_AtelDebugPs2DecFmt[];
 extern char g_AtelDebugPs2HexFmt[];
@@ -241,7 +237,7 @@ extern int g_TkMenuWShopLinkDummy;
 extern int g_TkMenuIShopLinkDummy;
 extern int g_TkMenuTutoLinkDummy;
 
-void op_et_bindeff2_off(Chr *key);
+void op_et_bindeff2_off(Chr *chr);
 
 extern u32 g_AtelPlayTimeFrames;
 
@@ -506,7 +502,6 @@ int AtelRequestMapCamera(ScrBlobQ *a);
 void Atel_FreeLineSignals(Actor *a);
 void Atel_ResetLineTable(Actor *a);
 
-/* DEBT(TYPE): callers use only the side effects; no return-value contract recovered. */
 void Atel_CheckLineCross(Actor *a, ActorBind *op, int id, AtelCrossingTarget *entry);
 
 void Atel_GetEventActorRot(int id, float *a, float *b, float *c);

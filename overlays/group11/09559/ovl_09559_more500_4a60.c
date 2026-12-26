@@ -1,12 +1,12 @@
 #include "common.h"
 
-float ratio_clamped(int a, int b)
+float ratio_clamped(int value, int max)
 {
-    if (a <= 0) {
+    if (value <= 0) {
         return 0.0f;
     }
-    if (a >= b) {
+    if (value >= max) {
         return 1.0f;
     }
-    return (float)a / (float)b;
+    return (float)value / (float)max;
 }

@@ -1,84 +1,88 @@
+/* Effect 09474: the scene in which Yojimbo appears. This file starts two effect scripts, one for the scene and one
+ * for cameras and sounds. First particles start at the weapon of the first target and a warp grid covers the screen;
+ * then the scene shows battle character 0x1E, which belongs to Yojimbo, a loaded prop model, and at last the caster,
+ * hidden until then. The other files are the steps that the scene script calls. */
+#include "ffx/types.h"
 #include "effect_script.h"
 #include "p8_particle_setup.h"
-#include "vu0.h"
 #include "ovl_resident.h"
+#include "yojimbo_scene.h"
 #include "externs.h"
 
-static inline void copy_vec(void *dst, void *src) {
-    MMI_COPY_VEC_A3(dst, src);
-}
+extern PppPropOps g_particle_prop_ops[];
+extern EffectScriptWord g_scene_script_code[];
+extern EffectScriptWord g_camera_script_code[];
+extern P8Targets g_targets;
+extern u8 *g_particle_heap_buf;
+extern u8 *g_ppp_packet_buf;
+extern EffectScript g_scene_script;
+extern EffectScript g_camera_script;
+extern u8 *g_yuna_mdc;
+extern s32 g_warp_grid_hook_id;
+extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_work_mem[];
 
-extern u8 D_01B00040[];
-extern EffectScriptWord D_01B00810[];
-extern EffectScriptWord D_01B00B28[];
-extern u8 D_01B00EA8[];
-extern u8 D_01B0A2F8[];
-extern s32 D_01B0A338;
-extern u8 *D_01B0A33C;
-extern EffectScript D_01B0A340;
-extern EffectScript D_01B0A3A0;
-extern u8 *D_01B0A488;
-extern s32 D_01B0A48C;
-extern u8 D_01B0FA30[];
-extern u8 D_01C028C0[];
-
-extern void particle_mgr_init(void *, void *, void *, s32);
 extern void yojimbo_summon_capture_yuna_mdc(void);
 extern void yojimbo_summon_init_state(void);
 extern void yojimbo_summon_camera_init(void);
-extern void effect_script_start(EffectScript *, EffectScriptWord *);
-extern void effect_set_map_color_mod(s32);
-extern void particle_obj_pool_init(void *, s32);
-extern u8 *effect_task_alloc(void *);
-extern void effect_task_enqueue(void *);
-extern void animated_particle_pool_init(void *, s32);
-extern void yojimbo_summon_particle_task(void);
+extern void yojimbo_summon_particle_task(P8Task *);
 
-extern void yojimbo_summon_script_task(void *);
+extern void yojimbo_summon_script_task(P8Task *);
+
+/* Places in the work memory; the particle heap is at its start. */
+enum {
+    WORK_HEAP_SIZE = 0x40000,
+    WORK_PPP_PACKETS = WORK_HEAP_SIZE,
+    WORK_SHAPE_PACKETS = 0x140000,
+    WORK_MDC = 0x180000,
+    WORK_ANIMATED_PARTICLES = 0x1B0000,
+    WORK_PARTICLE_OBJECTS = 0x1D0000,
+    WORK_SCENE = 0x1D1400
+};
 
 s32 yojimbo_summon_scene_start(void) {
-    u8 *base = D_01C028C0;
-    P8PppMgr *t;
-    u8 *p;
+    u8 *base = g_work_mem;
+    P8PppMgr *mgr;
+    P8Task *task;
 
-    D_01B0A338 = 0;
-    D_01B0A33C = base + 0x40000;
-    D_01B0A484 = base + 0x140000;
+    g_particle_heap_buf = 0;
+    g_ppp_packet_buf = base + WORK_PPP_PACKETS;
+    g_shape_packet_buf = base + WORK_SHAPE_PACKETS;
     {
-        u8 *p18 = base + 0x180000;
-        u8 *p1d = base + 0x1D1400;
-        D_01B0A488 = p18;
-        D_01B0A480 = p1d;
+        u8 *mdcBuffer = base + WORK_MDC;
+        YojimboWork *work = (YojimboWork *)(base + WORK_SCENE);
+        g_yuna_mdc = mdcBuffer;
+        g_scene = work;
     }
 
-    D_01B00EA8[0x15] = 0x1E;
-    *(void **)(D_01B00EA8 + 0xBC) = MsGetChrHandle(0x1E);
-    *(s32 *)(D_01B00EA8 + 0x4) = 2;
+    g_targets.ids[1] = 0x1E;
+    g_targets.handles[0x1E] = (sptr)MsGetChrHandle(0x1E);
+    g_targets.count = 2;
 
-    t = (P8PppMgr *)D_01B0A2F8;
-    t->cfg = P8ParticleConfig(D_01B0FA30, 0);
-    particle_mgr_init(t, D_01B00040, base, 0x40000);
+    mgr = &g_particle_mgr;
+    mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
+    particle_mgr_init(mgr, g_particle_prop_ops, base, WORK_HEAP_SIZE);
 
     yojimbo_summon_capture_yuna_mdc();
     yojimbo_summon_init_state();
     yojimbo_summon_camera_init();
 
-    effect_script_start(&D_01B0A340, D_01B00810);
-    effect_script_start(&D_01B0A3A0, D_01B00B28);
+    effect_script_start(&g_scene_script, g_scene_script_code);
+    effect_script_start(&g_camera_script, g_camera_script_code);
     effect_set_map_color_mod(1);
 
-    D_01B0A48C = -1;
-    particle_obj_pool_init(base + 0x1D0000, 0x10);
+    g_warp_grid_hook_id = -1;
+    particle_obj_pool_init(base + WORK_PARTICLE_OBJECTS, 0x10);
 
-    p = effect_task_alloc((void *)yojimbo_summon_script_task);
-    p[0x18] = 1;
-    effect_task_enqueue(p);
+    task = effect_task_alloc(yojimbo_summon_script_task);
+    task->group = 1;
+    effect_task_enqueue(task);
 
-    animated_particle_pool_init(base + 0x1B0000, 0x400);
+    animated_particle_pool_init(base + WORK_ANIMATED_PARTICLES, 0x400);
 
-    p = effect_task_alloc((void *)yojimbo_summon_particle_task);
-    p[0x18] = 2;
-    effect_task_enqueue(p);
+    task = effect_task_alloc(yojimbo_summon_particle_task);
+    task->group = 2;
+    effect_task_enqueue(task);
 
     return 0;
 }

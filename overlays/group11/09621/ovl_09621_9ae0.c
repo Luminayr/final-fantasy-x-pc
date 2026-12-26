@@ -1,121 +1,63 @@
+/* Effect 09621 (Ultimate Jecht Shot): start of the effect: the trees and tasks of the Ego runtime, blur and
+ * particles, the textures and sounds, the extra model 0x301E, and the tasks for the camera and the scene. */
+#include "ffx/oef2.h"
 #include "p8_particle_setup.h"
 #include "particle_runtime.h"
-#include "common.h"
-
+#include "jecht_shot.h"
 #include "ovl_resident.h"
-extern void ego_targets_init_battle(int);
-extern void EgoTaskTag_init(void *);
-extern void func_01B0CF88(void *);
-extern void func_01B0DDB8(void *);
+#include "ego_targets_init.h"
+
+extern void *g_packet_buf_start;
+extern PppPropOps g_particle_prop_ops;
+extern EgoTaskTag g_task_tag;
+extern EgoTaskTag g_precam_task_tag;
+extern ScreenShake g_screen_shake;
+extern JechtShotCamera g_camera_task;
+extern EgoChr g_caster_ego_chr;               /* the caster */
+extern JechtShot g_scene_task;
+extern u8 g_packet_buf[];
+extern u8 g_work_mem[];
+
 extern void EgoShake_init(void *);
-extern void EgdBlur2_init(void *);
-extern void jecht_shot_camera_start(void *, void *, void *);
-extern void jecht_shot_scene_start(void *, void *, void *);
+extern void jecht_shot_camera_start(JechtShotCamera *, EgoChr *, ScreenShake *);
+extern void jecht_shot_scene_start(JechtShot *, EgoChr *, ScreenShake *);
 
-extern void *D_01B0004C;
-extern T6_PrOps D_01B00050;
-extern void *D_01B00708;
-extern void *D_01B0070C;
-extern void *D_01B007BC;
-extern u8 D_01B008E0[];
-extern u8 D_01B00970[];
-extern u8 D_01B00B80[];
-extern u8 D_01B00B98[];
-extern u8 D_01B00BB0[];
-extern u8 D_01B00BD0[];
-extern u8 D_01B00BF0[];
-extern u8 D_01B00C10[];
-extern u8 D_01B00C60[];
-extern u8 D_01B00D20[];
-extern u8 D_01B015B0[];
-extern u8 D_01B01650[];
-extern HeapMgr D_01B17E88;
-extern u8 D_01DF2BE0[];
-extern u8 D_01CF2BE0[];
+static __inline__ void screen_shake_init(ScreenShake *shake, EgoNode *parent)
+{
+    struct { ScreenShake *shake; EgoNode *parent; } m;
+    m.shake = shake;
+    m.parent = parent;
+    EgoShake_init(&m);
+}
 
-typedef struct {
-    void *a;
-    void *b;
-    void *c;
-    void *d;
-} Args4;
-
-typedef struct {
-    void *a;
-    void *b;
-    void *c;
-    u8 d;
-} Args4B_09621_9ae0;
-
-s32 jecht_shot_init(int effectId) {
-    union {
-        Args4 p;
-        Args4B_09621_9ae0 pb;
-    } arg;
-    void *tmp0;
-    void *tmp1;
-
-    ego_targets_init_battle(effectId);
-    D_01B0004C = D_01DF2BE0;
-
-    tmp0 = D_01B00B80;
-    EgoTaskTag_init(&tmp0);
-
-    tmp1 = D_01B00B98;
-    EgoTaskTag_init(&tmp1);
-
-    arg.p.a = D_01B00BB0;
-    arg.p.b = 0;
-    func_01B0CF88(&arg.p);
-    *(u8 *)(D_01B00BB0 + 0x1B) = 1;
-
-    arg.p.a = D_01B00BD0;
-    arg.p.b = 0;
-    func_01B0CF88(&arg.p);
-    *(u8 *)(D_01B00BD0 + 0x1B) = 1;
-
-    arg.p.a = D_01B00BF0;
-    arg.p.b = 0;
-    func_01B0CF88(&arg.p);
-
-    arg.pb.a = D_01B015B0;
-    arg.pb.b = D_01B00BB0;
-    arg.pb.c = D_01B007BC;
-    arg.pb.d = 0;
-    func_01B0DDB8(&arg.pb);
-
-    arg.p.a = D_01B00C10;
-    arg.p.b = D_01B00BB0;
-    EgoShake_init(&arg.p);
-
-    arg.p.a = D_01B00C60;
-    arg.p.b = D_01B00BF0;
-    arg.p.c = D_01B008E0;
-    arg.p.d = D_01B00970;
-    EgdBlur2_init(&arg.p);
-
-    {
-        float *c = (float *)D_01B00C60;
-        c[8] = c[9] = c[10] = c[12] = c[13] = c[14] = 128.0f;
-        c[11] = c[15] = 0.0f;
-        c[25] = c[24] = 1.0f;
-        op_oef2_set2(D_01B00708);
-    }
-
-    op_oef2_set2(D_01B0070C);
-    {
-
-        u8 *s6 = (u8 *)EE_ADDR(0x01B10000);
-        HeapCfg *p = P8ParticleConfig(D_01B00708, 0);
-        *(HeapCfg **)(s6 + 0x7EB4) = p;
-        _pppInitData(p, &D_01B00050);
-        pppInitEnv(&D_01B17E88, *(HeapCfg **)(s6 + 0x7EB4), D_01CF2BE0, 0x00100000);
-    }
-    op_oef2_tex_clut_cue_multi(D_01B0070C, 0, 10, 2);
-    op_oef2_sound_cue_multi(D_01B0070C, 0, 1000, 2);
+s32 jecht_shot_init(int id)
+{
+    ego_targets_init_battle(id);
+    g_packet_buf_start = g_packet_buf;
+    ego_task_tag_init(&g_task_tag);
+    ego_task_tag_init(&g_precam_task_tag);
+    ego_ctrl_init(&g_scene_root, 0);
+    g_scene_root.b1B = 1;
+    ego_ctrl_init(&g_precam_scene_root, 0);
+    g_precam_scene_root.b1B = 1;
+    ego_ctrl_init(&g_effect_root, 0);
+    ego_chr_init(&g_caster_ego_chr, &g_scene_root, g_caster_id, 0);
+    screen_shake_init(&g_screen_shake, &g_scene_root);
+    ego_blur_init(&g_screen_blur, &g_effect_root, &g_root_pos, &g_root_mat);
+    g_screen_blur.fade.currentColor[0] = g_screen_blur.fade.currentColor[1] = g_screen_blur.fade.currentColor[2] =
+        g_screen_blur.fade.targetColor[0] = g_screen_blur.fade.targetColor[1] = g_screen_blur.fade.targetColor[2] = 128.0f;
+    g_screen_blur.fade.currentColor[3] = g_screen_blur.fade.targetColor[3] = 0.0f;
+    g_screen_blur.fade.targetScalar = g_screen_blur.fade.currentScalar = 1.0f;
+    op_oef2_set2(g_effect_oef2);
+    op_oef2_set2(g_tex_se_oef2);
+    g_particle_cfg = (EgoPartRes *)P8ParticleConfig(g_effect_oef2, 0);
+    _pppInitData(&g_particle_cfg->config, &g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg->config, g_work_mem, 0x00100000);
+    op_oef2_tex_clut_cue_multi(g_tex_se_oef2, 0, 10, OEF2_USER_EGO);
+    op_oef2_sound_cue_multi(g_tex_se_oef2, 0, 1000, OEF2_USER_EGO);
     ChN_ReadSystemMGRPstart(0x301E, 1);
     Ch_DataRead(0x301E);
-    jecht_shot_camera_start(D_01B00D20, D_01B015B0, D_01B00C10);
-    jecht_shot_scene_start(D_01B01650, D_01B015B0, D_01B00C10);
+    jecht_shot_camera_start(&g_camera_task, &g_caster_ego_chr, &g_screen_shake);
+    jecht_shot_scene_start(&g_scene_task, &g_caster_ego_chr, &g_screen_shake);
     return 0;
 }

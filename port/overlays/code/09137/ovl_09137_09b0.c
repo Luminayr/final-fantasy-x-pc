@@ -91,6 +91,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -108,51 +109,53 @@ typedef struct {
     u8 pad38[8];
 } P8Fade;
 
+struct ShapeAnimation;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void particle_mgr_init(void *, void *, void *, int);
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+void effect_target_get_pos(int, void *, int);
+
+void effect_apply_damage_all(P8PObj *);
+
+void effect_sound_seq_init(void *, void *, const void *);
+
+void effect_set_map_color_mod(int);
+
+void effect_screen_fade_gray_start(void *, float, float, int, int);
+
 extern u8 g_heap_base[];
 
-extern EePtr g_ptr_4ff0;
+extern EePtr g_env_tri_packet_buf;
 
-extern EePtr g_ptr_5170;
+extern EePtr g_particle_heap_buf;
 
-extern EePtr g_ptr_5174;
+extern EePtr g_ppp_packet_buf;
 
-extern P8PppMgr g_work_4ff8;
+extern P8PppMgr g_particle_mgr;
 
-extern P8PObj g_obj_5040;
+extern P8PObj g_hit_particle;
 
 extern Oef2Hdr g_res_data;
 
-extern u8 g_hdr_40[];
+extern u8 g_particle_prop_ops[];
 
-extern EePtr g_tbl_478[];
+extern EePtr g_hit_slot_callbacks[];
 
-extern u8 g_tbl_540[];
+extern u8 g_hit_sound_cmds[];
 
-extern P8Fade g_fade_4f70[];
+extern P8Fade g_screen_fades[];
 
 extern void effect_env_tri_particles_task_slow(P8Task *);
 
 extern void blizzaga_uw_draw_ice_cb(struct ScriptWork *, int);
 
-extern void effect_apply_damage_all(P8PObj *);
-
-extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
-
-extern void particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
-
-extern void effect_target_get_pos(int, void *, int);
-
-extern void effect_sound_seq_init(void *, void *, void *);
-
 extern void vu0_env_tri_set_rot(float, float);
-
-extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
-
-extern void effect_set_map_color_mod(int);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
 
 int blizzaga_uw_scene_init(void)
 {
@@ -160,30 +163,30 @@ int blizzaga_uw_scene_init(void)
     P8PppMgr *s2;
     P8PObj *s1;
 
-    g_ptr_5170 = EE_PUT(s0);
-    g_ptr_5174 = EE_PUT(s0 + 0x40000);
-    g_ptr_4ff0 = EE_PUT(s0 + 0xC0000);
-    s2 = &g_work_4ff8;
-    s2->cfg = EE_PUT(op_oef2_a_get(&g_res_data, 8, 0));
-    particle_mgr_init(s2, g_hdr_40, EE_GET(u8 *, g_ptr_5170), 0x40000);
+    g_particle_heap_buf = EE_PUT(s0);
+    g_ppp_packet_buf = EE_PUT(s0 + 0x40000);
+    g_env_tri_packet_buf = EE_PUT(s0 + 0xC0000);
+    s2 = &g_particle_mgr;
+    s2->cfg = EE_PUT(op_oef2_a_get(&g_res_data, OEF2_TABLE_PARTICLES, 0));
+    particle_mgr_init(s2, g_particle_prop_ops, EE_GET(u8 *, g_particle_heap_buf), 0x40000);
 
-    s1 = &g_obj_5040;
-    particle_mgr_start(s2, s1, 0, 0, 0x12, effect_apply_damage_all, 0.3f);
+    s1 = &g_hit_particle;
+    particle_mgr_start(s2, s1, 0, 0.3f, 0, 0x12, effect_apply_damage_all);
     effect_target_get_pos(0, &s1->trans, 5);
 
     s0 = s0 + 0x140000;
-    effect_sound_seq_init(s0, &g_res_data, g_tbl_540);
+    effect_sound_seq_init(s0, &g_res_data, g_hit_sound_cmds);
     {
-        EePtr *tbl = g_tbl_478;
+        EePtr *tbl = g_hit_slot_callbacks;
         s1->attachment = EE_PUT(s0);
         tbl[30] = EE_PUT(blizzaga_uw_draw_ice_cb);
         s1->slotCallbacks = EE_PUT(tbl);
         vu0_env_tri_set_rot(0.0f, 0.0f);
     }
-    effect_screen_fade_gray_start(g_fade_4f70, 1.0f, 0.33f, 8, 0);
-    g_fade_4f70[0].end[2] = 0.45f;
-    effect_screen_fade_gray_start(&g_fade_4f70[1], 0.33f, 1.0f, 0x10, 0x46);
-    g_fade_4f70[1].start[2] = 0.45f;
+    effect_screen_fade_gray_start(g_screen_fades, 1.0f, 0.33f, 8, 0);
+    g_screen_fades[0].end[2] = 0.45f;
+    effect_screen_fade_gray_start(&g_screen_fades[1], 0.33f, 1.0f, 0x10, 0x46);
+    g_screen_fades[1].start[2] = 0.45f;
     effect_set_map_color_mod(1);
     effect_task_enqueue(effect_task_alloc(effect_env_tri_particles_task_slow));
     return 0;

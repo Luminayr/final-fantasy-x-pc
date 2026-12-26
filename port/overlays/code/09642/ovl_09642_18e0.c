@@ -90,6 +90,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -127,7 +128,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -136,7 +138,8 @@ typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
-    P8Vec origin, emissionPosition, restorePosition;
+    P8Vec origin, emissionPosition;
+    P8Vec standPosition;
     ColorTrack flash;
     u8 padA40[0xA0];
     BlurTrack blur;
@@ -146,27 +149,31 @@ typedef struct {
     u8 padD28[0x20];
     float heading;
     u8 padD4C[0x18];
-    int emissionFrames, wD68, finished;
+    int emissionFrames;
+    int wD68;
+    int finished;
 } Scene9642;
 
 extern void Sg_SetFocus(int, int);
 
-extern P8PppMgr D_01B08FE0;
+struct ShapeAnimation;
 
-extern EePtr D_01B09148;
+int particle_mgr_free(void *, void *);
 
-extern void particle_mgr_free(void *, void *);
+extern P8PppMgr g_particle_mgr;
+
+extern EePtr g_scene_work;
 
 void shiva_summon_short_cloak_drop_start(void)
 {
-    Scene9642 *w = EE_GET(Scene9642 *, D_01B09148);
+    Scene9642 *work = EE_GET(Scene9642 *, g_scene_work);
     int i;
 
-    w->poses[2].position.v.y -= 30.0f;
+    work->poses[2].position.v.y -= 30.0f;
     for (i = 0; i < 3; i++) {
-        particle_mgr_free(&D_01B08FE0, &w->objects[4 + i]);
+        particle_mgr_free(&g_particle_mgr, &work->objects[4 + i]);
     }
-    w->emissionFrames = 0x14;
+    work->emissionFrames = 0x14;
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x8000);
 }

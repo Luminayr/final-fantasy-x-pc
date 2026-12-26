@@ -2,6 +2,29 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -42,42 +65,45 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
+struct Chr;
+
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
 
-extern void Ch_ElemGetMatrix(void *, int, void *);
+extern void Ch_ElemGetMatrix(struct Chr *, int, void *);
 
 typedef float sceVu0FMATRIX[4][4];
 
 typedef float sceVu0FVECTOR[4];
 
-extern float Ch_GetDataScale(void *);
+extern float Ch_GetDataScale(struct Chr *);
 
 extern void *effect_target_get_weapon_handle(int, int);
 
-void energy_rain_track_sword_tip(P8PObj *ctx)
+void energy_rain_track_sword_tip(P8PObj *particle)
 {
-    EE_ARGUMENT(ctx);
-    sceVu0FMATRIX m;
-    sceVu0FVECTOR v;
-    void *s0;
-    float s;
+    EE_ARGUMENT(particle);
+    sceVu0FMATRIX matrix;
+    sceVu0FVECTOR tip;
+    void *weapon;
+    float scale;
 
-    s0 = effect_target_get_weapon_handle(-1, 0);
-    Ch_ElemGetMatrix(s0, 0, m);
-    s = 1000.0f / Ch_GetDataScale(s0);
-    sceVu0ScaleVectorXYZ(m[0], m[0], s);
-    sceVu0ScaleVectorXYZ(m[1], m[1], s);
-    sceVu0ScaleVectorXYZ(m[2], m[2], s);
-    v[0] = 0.0f;
-    v[1] = 7.0f;
-    v[2] = 0.0f;
-    v[3] = 1.0f;
-    sceVu0ApplyMatrix(ctx->trans.f, m, v);
+    weapon = effect_target_get_weapon_handle(-1, 0);
+    Ch_ElemGetMatrix(weapon, 0, matrix);
+    scale = 1000.0f / Ch_GetDataScale(weapon);
+    sceVu0ScaleVectorXYZ(matrix[0], matrix[0], scale);
+    sceVu0ScaleVectorXYZ(matrix[1], matrix[1], scale);
+    sceVu0ScaleVectorXYZ(matrix[2], matrix[2], scale);
+    tip[0] = 0.0f;
+    tip[1] = 7.0f;
+    tip[2] = 0.0f;
+    tip[3] = 1.0f;
+    sceVu0ApplyMatrix(particle->trans.f, matrix, tip);
 }

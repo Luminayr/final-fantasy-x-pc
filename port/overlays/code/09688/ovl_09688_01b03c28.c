@@ -46,9 +46,22 @@ typedef struct {
     s16 timer;
 } ShapePlayer;
 
-extern P8PppMgr D_01B0DBE0;
+struct ShapeAnimation;
 
-extern EePtr *particle_mgr_get_shape_anim(P8PppMgr *, s32);
+EePtr *particle_mgr_get_shape_anim(void *, int);
+
+void shape_player_init(void *, void *);
+
+void *animated_particle_pool_alloc(void);
+
+extern P8PppMgr g_particle_mgr;
+
+enum ReelsSprite {
+    REELS_SPRITE_ICE_MIST = 1,
+    REELS_SPRITE_BUBBLE = 10,
+    REELS_SPRITE_FIRE_TRAIL = 11,
+    REELS_SPRITE_ICE_SHARD = 13
+};
 
 typedef struct {
     float pos[4];
@@ -69,96 +82,89 @@ extern float op_random(float);
 
 extern float op_random_p(float);
 
-extern u32 D_00307F2C;
+extern u32 g_SgFrameCount;
 
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
-
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-
-void reels_elem_spawn_ice_particles(float *a0)
+void reels_elem_spawn_ice_particles(float *center)
 {
-    EE_ARGUMENT(a0);
-    ShapeAnimation *tex = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(&D_01B0DBE0, 1));
-    AnimatedParticleSlot *p = animated_particle_pool_alloc();
+    EE_ARGUMENT(center);
+    ShapeAnimation *shape = EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(&g_particle_mgr, REELS_SPRITE_ICE_MIST));
+    AnimatedParticleSlot *particle = animated_particle_pool_alloc();
 
-    if (p != 0) {
-        shape_player_init(&p->animation, tex);
-        p->pos[0] = a0[0] + op_random(2.0f);
-        p->pos[1] = a0[1];
-        p->pos[2] = a0[2] + op_random(2.0f);
-        p->pos[3] = 1.0f;
-        p->velocity[0] = op_random(0.1f);
-        p->velocity[1] = -(op_random_p(0.1f) + 0.2f);
-        p->velocity[2] = op_random(0.1f);
-        p->angle = op_random(3.1415927f);
-        p->acceleration[0] = 0.0f;
-        p->acceleration[2] = 0.0f;
-        p->accelerationScale = 1.0f;
-        p->acceleration[1] = 0.01f;
-        p->baseScale = (op_random(0.2f) + 1.0f) * 0.2f;
-        {
-            u8 r = 0x8C, g = 0x96, b = 0xB4, a = 0x18;
-            p->endColor.rgba[0] = r;
-            p->endColor.rgba[3] = a;
-            p->endColor.rgba[1] = g;
-            p->endColor.rgba[2] = b;
-        }
-        p->colorDuration = 0;
-        p->life = -1;
+    if (particle != 0) {
+        shape_player_init(&particle->animation, shape);
+        particle->pos[0] = center[0] + op_random(2.0f);
+        particle->pos[1] = center[1];
+        particle->pos[2] = center[2] + op_random(2.0f);
+        particle->pos[3] = 1.0f;
+        particle->velocity[0] = op_random(0.1f);
+        particle->velocity[1] = -(op_random_p(0.1f) + 0.2f);
+        particle->velocity[2] = op_random(0.1f);
+        particle->angle = op_random(3.1415927f);
+        particle->acceleration[0] = 0.0f;
+        particle->acceleration[2] = 0.0f;
+        particle->accelerationScale = 1.0f;
+        particle->acceleration[1] = 0.01f;
+        particle->baseScale = (op_random(0.2f) + 1.0f) * 0.2f;
+        particle->life = -1;
+        particle->colorDuration = 0;
+        particle->endColor.rgba[0] = 140;
+        particle->endColor.rgba[1] = 150;
+        particle->endColor.rgba[2] = 180;
+        particle->endColor.rgba[3] = 24;
 
-        if ((D_00307F2C & 7) == 0) {
-            p = animated_particle_pool_alloc();
-            if (p != 0) {
-                tex = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(&D_01B0DBE0, 13));
-                shape_player_init(&p->animation, tex);
-                p->pos[0] = a0[0] + op_random(2.0f);
-                p->pos[1] = a0[1];
-                p->pos[2] = a0[2] + op_random(2.0f);
-                p->pos[3] = 1.0f;
-                p->velocity[0] = op_random(0.25f);
-                p->velocity[1] = -op_random_p(0.5f);
-                p->velocity[2] = op_random(0.25f);
-                p->angle = op_random(3.1415927f);
-                p->acceleration[0] = 0.0f;
-                p->acceleration[2] = 0.0f;
-                p->accelerationScale = 1.0f;
-                p->acceleration[1] = 0.025f;
-                p->baseScale = (op_random(0.2f) + 1.0f) * 0.02f;
-                p->life = -1;
-                p->colorDuration = 0;
+        if ((g_SgFrameCount & 7) == 0) {
+            particle = animated_particle_pool_alloc();
+            if (particle != 0) {
+                shape = EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(&g_particle_mgr, REELS_SPRITE_ICE_SHARD));
+                shape_player_init(&particle->animation, shape);
+                particle->pos[0] = center[0] + op_random(2.0f);
+                particle->pos[1] = center[1];
+                particle->pos[2] = center[2] + op_random(2.0f);
+                particle->pos[3] = 1.0f;
+                particle->velocity[0] = op_random(0.25f);
+                particle->velocity[1] = -op_random_p(0.5f);
+                particle->velocity[2] = op_random(0.25f);
+                particle->angle = op_random(3.1415927f);
+                particle->acceleration[0] = 0.0f;
+                particle->acceleration[2] = 0.0f;
+                particle->accelerationScale = 1.0f;
+                particle->acceleration[1] = 0.025f;
+                particle->baseScale = (op_random(0.2f) + 1.0f) * 0.02f;
+                particle->life = -1;
+                particle->colorDuration = 0;
             }
         }
     }
 }
 
-void reels_elem_spawn_water_particles(float *a0)
+void reels_elem_spawn_water_particles(float *center)
 {
-    EE_ARGUMENT(a0);
-    AnimatedParticleSlot *p;
-    ShapeAnimation *tex;
+    EE_ARGUMENT(center);
+    AnimatedParticleSlot *particle;
+    ShapeAnimation *shape;
 
-    if ((D_00307F2C & 3) == 0) {
-        p = animated_particle_pool_alloc();
-        if (p != 0) {
-            tex = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(&D_01B0DBE0, 10));
-            shape_player_init(&p->animation, tex);
-            p->pos[0] = a0[0] + op_random(2.0f);
-            p->pos[1] = a0[1];
-            p->pos[2] = a0[2] + op_random(2.0f);
-            p->pos[3] = 1.0f;
-            p->velocity[0] = op_random(0.1f);
-            p->velocity[1] = op_random_p(0.05f) + 0.1f;
-            p->velocity[2] = op_random(0.1f);
-            p->angle = op_random(3.1415927f);
-            p->acceleration[0] = 0.0f;
-            p->acceleration[2] = 0.0f;
-            p->accelerationScale = 1.0f;
-            p->acceleration[1] = -0.01f;
-            p->baseScale = (op_random(0.2f) + 1.0f) * 0.02f;
-            p->startColor.rgba[3] = 0xA0;
-            p->endColor.rgba[3] = 0;
-            p->life = 0x20;
-            p->colorDuration = 0x20;
+    if ((g_SgFrameCount & 3) == 0) {
+        particle = animated_particle_pool_alloc();
+        if (particle != 0) {
+            shape = EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(&g_particle_mgr, REELS_SPRITE_BUBBLE));
+            shape_player_init(&particle->animation, shape);
+            particle->pos[0] = center[0] + op_random(2.0f);
+            particle->pos[1] = center[1];
+            particle->pos[2] = center[2] + op_random(2.0f);
+            particle->pos[3] = 1.0f;
+            particle->velocity[0] = op_random(0.1f);
+            particle->velocity[1] = op_random_p(0.05f) + 0.1f;
+            particle->velocity[2] = op_random(0.1f);
+            particle->angle = op_random(3.1415927f);
+            particle->acceleration[0] = 0.0f;
+            particle->acceleration[2] = 0.0f;
+            particle->accelerationScale = 1.0f;
+            particle->acceleration[1] = -0.01f;
+            particle->baseScale = (op_random(0.2f) + 1.0f) * 0.02f;
+            particle->startColor.rgba[3] = 0xA0;
+            particle->endColor.rgba[3] = 0;
+            particle->life = 0x20;
+            particle->colorDuration = 0x20;
         }
     }
 }

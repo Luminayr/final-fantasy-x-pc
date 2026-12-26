@@ -8,11 +8,21 @@ int _pppRunPart(Slot80 *, int);
 
 void _pppAllFreePObject(Slot80 *);
 
+void sceVu0MulMatrix(void *, const void *, const void *);
+
+void sceVu0CopyMatrix(void *, void *);
+
+extern int g_pppUpdatePaused;
+
+extern u8 g_pppCameraMatrix[];
+
+extern u8 g_pppScreenMatrix[];
+
 struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -66,64 +76,6 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
-typedef struct {
-    u8 pad00[0xA0];
-    float mtx[16];
-    u8 padE0[0x50];
-    float vec130[3];
-    float f13C;
-} Ovl9468Owner;
-
-typedef struct Ovl9468Node Ovl9468Node;
-
-struct Ovl9468Node {
-    EePtr klass;
-    EePtr prev;
-    EePtr next;
-    EePtr tail;
-    EePtr head;
-    EePtr parent;
-    u16 child_cnt;
-    u8 b1A;
-    u8 b1B;
-    u8 pad1C[4];
-    float pos20[4];
-    float col30[4];
-    float dst40[4];
-    EePtr owner;
-    EePtr mgr;
-    u8 pad58[8];
-    Slot80 particle;
-    EePtr partCallbacks;
-    s16 framesLeft;
-    s16 duration;
-    u32 flags;
-    int delay;
-    s32 callbackId;
-    int wF4;
-    EePtr wF8;
-};
-
-extern void sceVu0MulMatrix(void *, void *, void *);
-
-extern void sceVu0ScaleVector(void *, void *, float);
-
-extern void sceVu0CopyVector(void *, void *);
-
-extern void sceVu0CopyMatrix(void *, void *);
-
-extern void op_zbuf_fill(int);
-
-void sceVu0MulMatrix(void *, void *, void *);
-
-void sceVu0CopyMatrix(void *, void *);
-
-extern int g_pppUpdatePaused;
-
-extern u8 g_pppCameraMatrix[];
-
-extern u8 g_pppScreenMatrix[];
-
 typedef struct EgoNode {
     EePtr klass;
     EePtr next;
@@ -143,11 +95,83 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
+typedef struct EgoFloat4 {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EgoFloat4;
+
+typedef struct EgoInt4 {
+    int x, y, z, w;
+} __attribute__((aligned(16))) EgoInt4;
+
+typedef struct EgoVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 v;
+} EgoVec;
+
+typedef struct EgoIVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoInt4 v;
+} EgoIVec;
+
+struct EgoStdMat;
+
+typedef struct EgoStdMat {
+    EgoNode node;
+    u8 pad01C[4];
+    EgoFloat4 m20[4];
+    EgoFloat4 m60[4];
+    EgoFloat4 mA0[4];
+    EgoFloat4 mE0[4];
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
+    EgoFloat4 scale;
+    EePtr n0;
+    EePtr n2;
+    EePtr n1;
+    u8 order;
+} EgoStdMat;
+
 void sceVu0MulVector(void *, void *, void *);
 
 void sceVu0ScaleVector(void *, void *, float);
 
 void sceVu0CopyVector(void *, void *);
+
+typedef struct EgoWotPart {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 scale;
+    EgoFloat4 startColor;
+    EgoFloat4 targetColor;
+    EePtr transform;
+    EePtr heap;
+    u8 pad58[8];
+    Slot80 particle;
+    EePtr partCallbacks;
+    s16 remaining;
+    s16 duration;
+    u32 flags;
+    int delay;
+    s32 callbackId;
+    int unkF4;
+    EePtr context;
+} EgoWotPart;
+
+typedef struct { EePtr part; } EgoWotPartRef;
+
+extern void sceVu0MulMatrix(void *, const void *, const void *);
+
+extern void sceVu0ScaleVector(void *, void *, float);
+
+extern void sceVu0CopyVector(void *, void *);
+
+extern void sceVu0CopyMatrix(void *, void *);
+
+extern void op_zbuf_fill(int);
 
 static inline Vu0Vec ovl_fade(const void *v, const void *from, const void *to)
 {
@@ -158,88 +182,88 @@ static inline Vu0Vec ovl_fade(const void *v, const void *from, const void *to)
 
 extern EePtr g_PppCurrentHeapMgr;
 
-extern float g_pppWorldMatrix[16];
+extern float g_pppWorldMatrix[4][4];
 
-extern float g_pppWorldViewMatrix[16];
+extern float g_pppWorldViewMatrix[4][4];
 
-extern float g_pppWorldScreenMatrix[16];
+extern float g_pppWorldScreenMatrix[4][4];
 
 extern float g_pppChrScale[4];
 
-extern int g_pppPacketPtr;
+extern EePtr g_pppPacketPtr;
 
-extern int g_ovl_w_48;
+extern EePtr g_ego_packet_ptr;
 
 extern void EgoWotPart_cleanup(void *);
 
 void EgoWotPart_draw_cb(void *node, void *unused)
 {
     EE_ARGUMENT(node); EE_ARGUMENT(unused);
-    Ovl9468Node *o = node;
+    EgoWotPart *part = node;
     float scale[4];
-    int tmp[4];
-    Slot80 *pobj = &o->particle;
-    EePtr msg[1];
+    int fade[4];
+    Slot80 *particle = &part->particle;
+    EgoWotPartRef ref;
 
-    if (o->flags & 2) {
+    if (part->flags & 2) {
         return;
     }
-    if (o->delay > 0) {
+    if (part->delay > 0) {
         if (g_pppUpdatePaused == 0) {
-            o->delay--;
+            part->delay--;
         }
         return;
     }
     op_zbuf_fill(0);
     if (g_pppUpdatePaused == 0) {
-        u32 flags = o->flags;
+        u32 flags = part->flags;
         if (flags & 1) {
-        int a2 = o->framesLeft;
-        u16 t0 = (u16)o->framesLeft;
-        tmp[1] = o->duration;
-        tmp[0] = a2;
-        vu0m_store(tmp, vu0m_ftoiv(ovl_fade(tmp, o->col30, o->dst40), 12, 4));
-        o->particle.scale[0] = (u16)tmp[0];
-        o->particle.scale[1] = (u16)tmp[1];
-        o->particle.scale[2] = (u16)tmp[2];
-        o->particle.scale[3] = (u16)tmp[3];
-        if (a2 == 0) {
-            o->flags = flags & ~1U;
-        }
-        o->framesLeft = t0 - 1;
+            int frames_left = part->remaining;
+            u16 frames_left_u16 = (u16)part->remaining;
+            fade[1] = part->duration;
+            fade[0] = frames_left;
+            vu0m_store(fade, vu0m_ftoiv(ovl_fade(fade, &part->startColor, &part->targetColor), 12, 4));
+            part->particle.scale[0] = (u16)fade[0];
+            part->particle.scale[1] = (u16)fade[1];
+            part->particle.scale[2] = (u16)fade[2];
+            part->particle.scale[3] = (u16)fade[3];
+            if (frames_left == 0) {
+                part->flags = flags & ~1U;
+            }
+            part->remaining = frames_left_u16 - 1;
         }
     }
     g_pppChrScale[0] = 1.0f;
     g_pppChrScale[1] = 1.0f;
     g_pppChrScale[2] = 1.0f;
     g_pppChrScale[3] = 1.0f;
-    sceVu0CopyVector(scale, o->pos20);
-    sceVu0CopyMatrix(g_pppWorldMatrix, EE_GET(Ovl9468Owner *, o->owner)->mtx);
-    sceVu0ScaleVector(&g_pppWorldMatrix[0], &g_pppWorldMatrix[0], scale[0]);
-    sceVu0ScaleVector(&g_pppWorldMatrix[4], &g_pppWorldMatrix[4], scale[1]);
-    sceVu0ScaleVector(&g_pppWorldMatrix[8], &g_pppWorldMatrix[8], scale[2]);
+    sceVu0CopyVector(scale, &part->scale);
+    sceVu0CopyMatrix(g_pppWorldMatrix, EE_GET(EgoStdMat *, part->transform)->mA0);
+    sceVu0ScaleVector(g_pppWorldMatrix[0], g_pppWorldMatrix[0], scale[0]);
+    sceVu0ScaleVector(g_pppWorldMatrix[1], g_pppWorldMatrix[1], scale[1]);
+    sceVu0ScaleVector(g_pppWorldMatrix[2], g_pppWorldMatrix[2], scale[2]);
     {
-        Ovl9468Owner *w50 = EE_GET(Ovl9468Owner *, o->owner);
-        float f = w50->f13C;
+        EgoStdMat *transform = EE_GET(EgoStdMat *, part->transform);
+        float nodeScale = transform->scale.w;
         int bits;
-        (vu0m_scale(scale, scale, f, 3), ((bits) = ({ __typeof__(f) _val = (f); __typeof__(bits) _out; __builtin_memcpy(&_out, &_val, 4); _out; })));
-        sceVu0MulVector(scale, scale, w50->vec130);
+        (vu0m_scale(scale, scale, nodeScale, 3), ((bits) = ({ __typeof__(nodeScale) _val = (nodeScale); __typeof__(bits) _out; __builtin_memcpy(&_out, &_val, 4); _out; })));
+        sceVu0MulVector(scale, scale, &transform->scale);
     }
     scale[3] = 1.0f;
-    sceVu0CopyVector(o->particle.pose.scale, scale);
+    sceVu0CopyVector(part->particle.pose.scale, scale);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_pppPacketPtr = g_ovl_w_48;
-    g_PppCurrentHeapMgr = o->mgr;
-    if (_pppRunPart(pobj, PARTICLE_STEP_CALLBACKS) != 0) {
-        g_PppCurrentHeapMgr = o->mgr;
-        _pppAllFreePObject(pobj);
-        msg[0] = EE_PUT(o);
-        EgoWotPart_cleanup(msg);
-        o->flags |= 4U;
+    g_pppPacketPtr = g_ego_packet_ptr;
+    g_PppCurrentHeapMgr = part->heap;
+    if (_pppRunPart(particle, PARTICLE_STEP_CALLBACKS) != 0) {
+        g_PppCurrentHeapMgr = part->heap;
+        _pppAllFreePObject(particle);
+        ref.part = EE_PUT(part);
+        EgoWotPart_cleanup(&ref);
+        part->flags |= 4U;
     }
-    g_ovl_w_48 = g_pppPacketPtr;
-    if (g_pppUpdatePaused == 0 && EE_GET(EePtr *, o->partCallbacks) != 0) {
-        pppCallObjectCallbacks(pobj, EE_GET(EePtr *, o->partCallbacks), EE_GET(void *, o->wF8));
+    g_ego_packet_ptr = g_pppPacketPtr;
+    if (g_pppUpdatePaused == 0 && EE_GET(EePtr *, part->partCallbacks) != 0) {
+        pppCallObjectCallbacks(particle, EE_GET(EePtr *, part->partCallbacks), EE_GET(void *, part->context));
     }
 }

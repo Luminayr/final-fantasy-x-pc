@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -165,7 +165,7 @@ typedef struct {
     s8 flag, ptype;
     s16 pc;
     u8 tno, timposx, res[2];
-    unsigned long long tex0;
+    u64 tex0;
 } TrailPrim;
 
 typedef struct {
@@ -174,7 +174,7 @@ typedef struct {
     u8 material;
     u8 reserved9[3];
     u32 zeroC;
-    unsigned long long offset;
+    u64 offset;
     u32 color, zero1C;
     EePtr projection[4]; EePtr light;
     EePtr packet;
@@ -208,436 +208,158 @@ typedef struct {
     u16 secondIndex[4];
 } QuadPair;
 
-extern u8 D_01B17B90[];
+static inline void section_side(Vec *side, Vec *delta, const Vec *next, const Vec *prev)
+{
+    u32 half;
+    (ovl_trail_side(side, delta, prev, next), (half) = 0x3F000000);
+}
 
-extern EePtr D_01B00048;
+static inline void connect_sections(QuadPair *faces, int vertex, u32 centerColor, u32 edgeColor)
+{
+    faces->colors[0] = faces->colors[2] = faces->secondColors[0] = faces->secondColors[2] = centerColor;
+    faces->colors[1] = faces->colors[3] = faces->secondColors[1] = faces->secondColors[3] = edgeColor;
+    faces->index[0] = vertex - 3;
+    faces->index[1] = vertex - 2;
+    faces->index[2] = vertex;
+    faces->index[3] = vertex + 1;
+    faces->secondIndex[0] = vertex - 3;
+    faces->secondIndex[1] = vertex - 1;
+    faces->secondIndex[2] = vertex;
+    faces->secondIndex[3] = vertex + 2;
+}
 
-extern Matrix D_01B00980, D_01B00A00, D_01B009C0;
+extern u8 g_lzr_trail_model[];
+
+extern EePtr g_ego_packet_ptr;
+
+extern float g_ego_camera_mtx[4][4];
+
+extern float g_ego_screen_mtx[4][4];
+
+extern Matrix g_ego_world_screen_mtx;
 
 extern void EgoRing_get_spans(TrailQuery *);
 
 extern void *op1_md_draw(OmdH *, TrailDraw *);
 
-static inline void section(Vec *delta, Vec *side, const Vec *next, const Vec *prev)
+static inline void section_center(Vec *center, const Vec *sample)
 {
-    u32 tmp;
-    (ovl_trail_side(side, delta, prev, next), (tmp) = 0x3F000000);
+    center->x = sample->x;
+    center->z = sample->z;
+    center->w = sample->w;
+    center->y = sample->y - 0.1f;
 }
 
-void EgoLzr_draw_gap_trail(TrailEffect *e, int unused)
+static inline void section_left_edge(Vec *edge, const Vec *center, const Vec *side, const Vec *sample)
 {
-    EE_ARGUMENT(e);
+    edge->x = center->x;
+    edge->z = center->z;
+    edge->y = center->y;
+    edge->x += side->x * 4.0f * (1.0f - sample->w);
+    edge->z += side->z * 4.0f * (1.0f - sample->w);
+}
+
+static inline void section_right_edge(Vec *edge, const Vec *center, const Vec *side, const Vec *sample)
+{
+    edge->x = center->x;
+    edge->z = center->z;
+    edge->x -= side->x * 4.0f * (1.0f - sample->w);
+    edge->z -= side->z * 4.0f * (1.0f - sample->w);
+}
+
+void EgoLzr_draw_gap_trail(void *data, int unused)
+{
+    EE_ARGUMENT(data);
     Vec tip, prev, next, delta, side, center, edge, older;
     TrailQuery q;
     Matrix world, view, override;
     int counts[2];
     TrailDraw draw;
-    TrailRing *trail;
-    OmdH *h;
-    Vec *verts;
+    Vec *cursor; Vec *firstVertex;
+    TrailEffect *e = data;
+    u32 centerColor, edgeColor;
     TrailPrim *group;
-    QuadPair *faces;
-    int vi;
-    Vec *cursor;
-    Vec *out0;
-
+    TrailRing *trail = &EE_GET(TrailAttachment *, e->trail)->ring;
+    OmdH *h;
+    Vec *vertices;
+    int span;
     int left;
-    u32 centerColor;
+    QuadPair *faces;
+    int vertex;
 
-    u32 edgeColor;
-
-    Vec *out1;
-    Vec *firstPoint;
-    Vec *worldPtr; Vec *viewPtr; Vec *prevPtr;
-    int c0;
-    Vec *nextPtr;
-    trail = &EE_GET(TrailAttachment *, e->trail)->ring;
     if (trail->count < 2)
         return;
     q.ring = EE_PUT(trail);
     EgoRing_get_spans(&q);
     sceVu0CopyVector(&tip, EE_GET(TrailTransform *, e->tip)->world[3]);
-    worldPtr = world;
-    sceVu0MulMatrix(worldPtr, D_01B00A00, trailWorldMatrix(e));
-    viewPtr = view;
-    sceVu0MulMatrix(viewPtr, D_01B00980, trailWorldMatrix(e));
-    {
-        Vec *pp = &prev;
-        prevPtr = pp;
-    }
-    {
-        float f100;
-        float f1_0;
-        h = (OmdH *)D_01B17B90;
-        {
-            OmdH *h0 = (OmdH *)D_01B17B90;
-            u32 cnt = trail->count;
-            u32 mask;
-            u32 fp_raw;
-            int vc;
-            OmdH *h1;
-            TrailPrim *g_v0;
-            u32 pa;
-            u32 va;
-            u8 alpha_v;
-            u16 pc1;
-            TrailPrim *g0;
-            s8 pt;
-            volatile OmdH *h2;
-            TrailPrim *g1;
-            mask = ~(u32)15u;
-            fp_raw = (u32)EE_PUT(&h0->prim) + 15;
-            vc = cnt << 1;
-            firstPoint = EE_GET(Vec *, (fp_raw & mask));
-            vc += cnt;
-            verts = firstPoint;
-            {
-                s32 off = ((s32)(s16)vc) << 4;
-                h1 = (OmdH *)D_01B17B90;
-                g_v0 = (TrailPrim *)((u8 *)firstPoint + off);
-            }
-            group = g_v0;
-            pa = (u8 *)g_v0 - (u8 *)h1;
-            alpha_v = 0x44;
-            va = (u8 *)firstPoint - (u8 *)h1;
-            h1->blend.bytes.alpha = alpha_v;
-            pc1 = 1;
-            g0 = group;
-            pt = 4;
-            *((s32 *)&((OmdH *)D_01B17B90)->flag) = 0;
-            faces = (QuadPair *)(g0 + 1);
-            f100 = 100.0f;
-            h2 = (OmdH *)D_01B17B90;
-            f1_0 = 1.0f;
-            h2->blend.bytes.alphafix = 0;
-            h2->va = va;
-            h2->na = 0;
-            h2->vna = 0;
-            h2->vc = vc;
-            h2->pc = pc1;
-            h2->nc = 0;
-            h2->pa = pa;
-            g1 = group;
-            g1->ptype = pt;
-            g1->flag = 0;
-            {
-                TrailEffect *e0;
-                float op;
-                TrailEffect *e2;
-                int c1;
-                u32 rgb;
-                u32 alpha;
-                TrailPrim *g2;
-                e0 = e;
-                g1->pc = 0;
-                op = e0->gapOpacity;
-                e2 = e;
-                op = op * f100;
-                c1 = q.count[1];
-                rgb = e2->center;
-                edgeColor = e0->edge;
-                alpha = (u32)(s32)op;
-                counts[1] = c1;
-                g2 = group;
-                c0 = q.count[0];
-                edge.w = f1_0;
-                alpha <<= 24;
-                g2->tex0 = 0;
-                c0 -= 1;
-                centerColor = rgb | alpha;
-                counts[0] = c0;
-            }
-        }
-    }
+    sceVu0MulMatrix(world, g_ego_world_screen_mtx, trailWorldMatrix(e));
+    sceVu0MulMatrix(view, g_ego_camera_mtx, trailWorldMatrix(e));
+
+    h = (OmdH *)g_lzr_trail_model;
+    vertices = EE_GET(Vec *, (((u32)EE_PUT(&h->prim) + 15) & ~(u32)15));
+    h->vc = trail->count * 3;
+    firstVertex = vertices;
+    group = (TrailPrim *)(vertices + h->vc);
+    h->flag = 0;
+    h->pa = (u8 *)group - (u8 *)h;
+    h->va = (u8 *)vertices - (u8 *)h;
+    h->na = 0;
+    h->pc = 1;
+    h->nc = 0;
+    h->blend.bytes.alpha = 0x44;
+    h->blend.bytes.alphafix = 0;
+    h->vna = 0;
+    faces = (QuadPair *)(group + 1);
+    group->flag = 0;
+    group->ptype = 4;
+    group->pc = 0;
+    group->tex0 = 0;
+
+    edge.w = 1.0f;
+    edgeColor = e->edge;
+    centerColor = e->center | (u32)(int)(e->gapOpacity * 100.0f) << 24;
+    counts[1] = q.count[1];
+    counts[0] = q.count[0] - 1;
     cursor = (Vec *)EE_GET(u8 *, q.points[0]);
-    {
+    vu0m_copy(&prev, cursor);
+    *(u_long128 *)&delta = 0;
+    cursor++;
+    vertex = 0;
+    span = 0;
 
-        Vec *p1 = prevPtr;
-        vu0m_copy(p1, cursor);
-    }
-    {
-        int *sizes;
-        Vec *out2;
-        TrailDraw *drawPtr;
-        Vec *deltaPtr; Vec *sidePtr; Vec *centerPtr;
-        int span;
-        Vec *edgePtr; Vec *olderPtr;
-        {
-            Vec *cp = &center;
-            int *sz = counts;
-            Vec *sp_;
-            centerPtr = cp;
-            sp_ = &side;
-            {
-                Vec *vp = verts;
-                Vec *dp;
-                Vec *ep;
-                dp = &delta;
-                ep = &edge;
-                sizes = sz;
-                sidePtr = sp_;
-                left = c0;
-                deltaPtr = dp;
-                {
-                    Vec *op = &older;
-                    TrailDraw *drp;
-                    u_long128 z0;
-                    Vec *o2;
-                    int spn;
-                    edgePtr = ep;
-                    drp = &draw;
-                    z0 = 0;
-                    o2 = vp + 2;
-                    spn = 1;
-                    olderPtr = op;
-                    drawPtr = drp;
-                    nextPtr = &next;
-                    *((u_long128 *)&delta) = z0;
-                    cursor++;
-                      out2 = o2;
-                         out1 = vp + 1;
-                    span = spn;
-                    out0 = vp + 3;
-                    vi = 3;
-                }
-            }
+    for (;;) {
+        left = counts[span];
+        if (left > 0) {
+            sceVu0CopyVector(&next, cursor); section_side(&side, &delta, &next, &prev);
+            section_center(&center, &prev); sceVu0CopyVector(vertices, &center); section_left_edge(&edge, &center, &side, &prev); sceVu0CopyVector(vertices + 1, &edge); section_right_edge(&edge, &center, &side, &prev); sceVu0CopyVector(vertices + 2, &edge);
+
+            goto advance;
         }
-spin:
-        if (left <= 0) {
+        cursor = (Vec *)EE_GET(u8 *, q.points[1]);
+    }
+    do {
+        for (; left > 0; left--) {
+            sceVu0CopyVector(&next, cursor); section_side(&side, &delta, &next, &prev);
+            if (older.w <= 0.98f && prev.w <= 0.98f) { connect_sections(faces, vertex, centerColor, edgeColor); group->pc += 2; faces++; }
+            section_center(&center, &prev); sceVu0CopyVector(vertices, &center); section_left_edge(&edge, &center, &side, &prev); sceVu0CopyVector(vertices + 1, &edge); section_right_edge(&edge, &center, &side, &prev); sceVu0CopyVector(vertices + 2, &edge);
+advance:
+            sceVu0CopyVector(&older, &prev);
+            cursor++;
+            sceVu0CopyVector(&prev, &next);
+            vertices += 3;
+            vertex += 3;
+        }
+        span++;
+        if (span < 2) {
             cursor = (Vec *)EE_GET(u8 *, q.points[1]);
-            goto spin;
+            left = counts[span];
         }
-        goto first;
-        do {
-            do {
-                {
-                    Vec *o2m = out0 + 2;
-                    out1 = out0 + 1;
-                    out2 = o2m;
-                }
-main:
-                sceVu0CopyVector(nextPtr, cursor);
-                {
-                    Vec *sp_ = sidePtr;
-                    Vec *dp_ = deltaPtr;
-                    Vec *pp_ = prevPtr;
-                    section(dp_, sp_, nextPtr, pp_);
-                }
-                if (older.w <= 0.98f && prev.w <= 0.98f) {
-                    u16 i_m2 = vi - 2;
-                    u16 i_p1 = vi + 1;
-                    u16 i_m1 = vi - 1;
-                    u16 i_p2 = vi + 2;
-                    u16 i_m3;
-                    TrailPrim *gp;
-                    u16 pc;
-                    *((volatile u16 *)&faces->index[1]) = i_m2;
-                    i_m3 = vi - 3;
-                    *((volatile u16 *)&faces->index[3]) = i_p1;
-                    *((volatile u16 *)&faces->secondIndex[1]) = i_m1;
-                    *((volatile u16 *)&faces->secondIndex[3]) = i_p2;
-                    *((volatile u16 *)&faces->index[2]) = vi;
-                    *((volatile u16 *)&faces->secondIndex[2]) = vi;
-                    *((volatile u32 *)&faces->secondColors[2]) = centerColor;
-                    *((volatile u16 *)&faces->secondIndex[0]) = i_m3;
-                    *((volatile u16 *)&faces->index[0]) = i_m3;
-                    gp = group;
-                    faces->secondColors[0] = centerColor;
-                    pc = gp->pc;
-                    *((volatile u32 *)&faces->colors[2]) = centerColor;
-                    pc += 2;
-                    *((volatile u32 *)&faces->colors[0]) = centerColor;
-                    faces->secondColors[3] = edgeColor;
-                    faces->secondColors[1] = edgeColor;
-                    faces->colors[3] = edgeColor;
-                    faces->colors[1] = edgeColor;
-                    gp->pc = pc;
-                    faces++;
-                }
-                goto bottom;
-first:
-                sceVu0CopyVector(nextPtr, cursor);
-                {
-                    Vec *sp_ = sidePtr;
-                    Vec *dp_ = deltaPtr;
-                    Vec *pp_ = prevPtr;
-                    section(dp_, sp_, nextPtr, pp_);
-                }
-                center.x = prev.x;
-                center.z = prev.z;
-                center.w = prev.w;
-                center.y = prev.y - 0.1f;
-                sceVu0CopyVector(firstPoint, centerPtr);
-                edge.y = center.y;
-                edge.x = center.x + side.x * 4.0f * (1.0f - prev.w);
-                edge.z = center.z + side.z * 4.0f * (1.0f - prev.w);
-                sceVu0CopyVector(out1, edgePtr);
-                edge.x = center.x - side.x * 4.0f * (1.0f - prev.w);
-                edge.z = center.z - side.z * 4.0f * (1.0f - prev.w);
-                sceVu0CopyVector(out2, edgePtr);
-                goto tail;
-bottom:
-                {
-                    float py = prev.y;
-                    Vec *a0_o = out0;
-                    float c01 = 0.1f;
-                    float px = prev.x;
-                    float pz;
-                    Vec *a1_c;
-                    out0 += 3;
-                    py -= c01;
-                    pz = prev.z;
-                    a1_c = centerPtr;
-                    vi += 3;
-                    center.x = px;
-                    center.z = pz;
-                    center.w = prev.w;
-                    center.y = py;
-                    sceVu0CopyVector(a0_o, a1_c);
-                }
-                edge.y = center.y;
-                edge.x = center.x + side.x * 4.0f * (1.0f - prev.w);
-                edge.z = center.z + side.z * 4.0f * (1.0f - prev.w);
-                sceVu0CopyVector(out1, edgePtr);
-                edge.x = center.x - side.x * 4.0f * (1.0f - prev.w);
-                edge.z = center.z - side.z * 4.0f * (1.0f - prev.w);
-                sceVu0CopyVector(out2, edgePtr);
-tail:
-                sceVu0CopyVector(olderPtr, prevPtr);
-                cursor++;
-                sceVu0CopyVector(prevPtr, nextPtr);
+    } while (span < 2);
+    sceVu0CopyVector(&next, cursor); section_side(&side, &delta, &next, &prev);
+    if (older.w <= 0.98f && prev.w <= 0.98f) { connect_sections(faces, vertex, centerColor, edgeColor); group->pc += 2; faces++; }
+    section_center(&center, &prev); sceVu0CopyVector(vertices, &center); section_left_edge(&edge, &center, &side, &prev); sceVu0CopyVector(vertices + 1, &edge); section_right_edge(&edge, &center, &side, &prev); sceVu0CopyVector(vertices + 2, &edge);
+    ((TrailPrim *)faces)->ptype = -1;
 
-            } while (--left > 0);
-            {
-
-                Vec *o2e = out0 + 2;
-                out1 = out0 + 1;
-                out2 = o2e;
-            }
-            goto check_span;
-            do {
-                {
-                    int sp_i = span;
-                    sp_i++;
-                    span = sp_i;
-                }
-check_span:
-                {
-
-                    int s = span;
-                    if (s >= 2)
-                        goto last;
-                    cursor = (Vec *)EE_GET(u8 *, q.points[1]);
-                    left = *(int *)((u8 *)sizes + (s << 2));
-                    if (left > 0) {
-                        span = s + 1;
-                        goto main;
-                    }
-                }
-            } while (1);
-        } while (1);
-last:
-        sceVu0CopyVector(nextPtr, cursor);
-        section(deltaPtr, sidePtr, nextPtr, prevPtr);
-        if (older.w <= 0.98f && prev.w <= 0.98f) {
-            u16 i_m3 = vi - 3;
-            u16 i_m2 = vi - 2;
-            u16 i_p2 = vi + 2;
-            u16 i_p1 = vi + 1;
-            u16 i_m1 = vi - 1;
-            TrailPrim *gp;
-            u16 pc;
-            *((volatile u16 *)&faces->index[1]) = i_m2;
-            *((volatile u16 *)&faces->index[3]) = i_p1;
-            *((volatile u16 *)&faces->secondIndex[0]) = i_m3;
-            faces->secondIndex[1] = i_m1;
-            faces->secondIndex[3] = i_p2;
-            faces->index[0] = i_m3;
-            faces->secondIndex[2] = vi;
-            faces->index[2] = vi;
-            *((volatile u32 *)&faces->colors[0]) = centerColor;
-            gp = group;
-            faces->colors[1] = edgeColor;
-            pc = gp->pc;
-            *((volatile u32 *)&faces->secondColors[2]) = centerColor;
-            pc += 2;
-            *((volatile u32 *)&faces->secondColors[0]) = centerColor;
-            *((volatile u32 *)&faces->colors[2]) = centerColor;
-            faces->secondColors[1] = edgeColor;
-            faces->colors[3] = edgeColor;
-            faces->secondColors[3] = edgeColor;
-            gp->pc = pc;
-            faces++;
-        }
-        center.x = prev.x;
-        center.z = prev.z;
-        center.w = prev.w;
-        center.y = prev.y - 0.1f;
-        sceVu0CopyVector(out0, centerPtr);
-        edge.y = center.y;
-        edge.x = center.x + side.x * 4.0f * (1.0f - prev.w);
-        edge.z = center.z + side.z * 4.0f * (1.0f - prev.w);
-        sceVu0CopyVector(out1, edgePtr);
-        edge.x = center.x - side.x * 4.0f * (1.0f - prev.w);
-        edge.z = center.z - side.z * 4.0f * (1.0f - prev.w);
-        sceVu0CopyVector(out2, edgePtr);
-
-        ((TrailPrim *)faces)->ptype = -1;
-        {
-            u32 fl = 0x404;
-            u8 mat = 0x44;
-            void *ctx;
-            u32 col;
-            u32 proj;
-            ctx = EE_GET(void *, g_SgPacketPtr);
-            col = 0x80808080;
-            proj = e->projected;
-            draw.flags = fl;
-            draw.material = mat;
-            {
-                Vec *vp = verts;
-                void *wp = (Matrix *)worldPtr;
-                draw.vertices = EE_PUT(vp);
-                draw.context = EE_PUT(ctx);
-                draw.color = col;
-                draw.zero1C = 0;
-                draw.normals = 0;
-                draw.zeroC = 0;
-                draw.offset = 0;
-                draw.zero40 = 0;
-                draw.projection[0] = EE_PUT(wp);
-            }
-            if (proj) {
-            sceVu0CopyMatrix(override, viewPtr);
-            override[3].z -= 10.0f;
-            sceVu0MulMatrix(override, D_01B009C0, override);
-            draw.override = EE_PUT(&override);
-            } else {
-                draw.override = 0;
-            }
-        }
-        {
-
-            void *wp;
-            void *pkt;
-            void *vp;
-            OmdH *hp;
-            TrailDraw *dp;
-            wp = (Matrix *)worldPtr;
-            pkt = EE_GET(void *, D_01B00048);
-            hp = h;
-            vp = (Matrix *)viewPtr;
-            dp = drawPtr;
-            draw.projection[1] = EE_PUT(wp);
-            draw.projection[2] = EE_PUT(wp);
-            draw.light = EE_PUT(vp);
-            draw.projection[3] = EE_PUT(wp);
-            draw.packet = EE_PUT(pkt);
-            {
-                void *ret = op1_md_draw(hp, dp);
-                u32 e3, e4, e5, e6;
-                D_01B00048 = EE_PUT(ret);
-            }
-        }
-    }
+    draw.flags = 0x404; draw.material = 0x44; draw.vertices = EE_PUT(firstVertex); draw.context = g_SgPacketPtr; draw.color = 0x80808080; draw.zero1C = 0; draw.normals = 0; draw.zeroC = 0; draw.offset = 0; draw.zero40 = 0; draw.projection[0] = EE_PUT(&world); if (e->projected) { sceVu0CopyMatrix(override, view); override[3].z -= 10.0f; sceVu0MulMatrix(override, g_ego_screen_mtx, override); draw.override = EE_PUT(&override); } else { draw.override = 0; } draw.projection[1] = EE_PUT(&world); draw.projection[2] = EE_PUT(&world); draw.light = EE_PUT(&view); draw.projection[3] = EE_PUT(&world); draw.packet = g_ego_packet_ptr;
+    g_ego_packet_ptr = EE_PUT(op1_md_draw(h, &draw));
 }

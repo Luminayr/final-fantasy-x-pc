@@ -11,6 +11,47 @@ typedef struct {
     u8 pad9A[6];
 } ColorTrack;
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef struct P8Node {
     EePtr prev;
     EePtr next;
@@ -82,6 +123,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -115,108 +157,121 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
-    s32 scriptIndex, count;
-    u8 targets[32];
-} SceneSlot;
-
-typedef struct {
-    P8PObj object, impact;
-    float start[4], end[4], rotation[4];
-    float spin[4], velocity[4], v2B0[4];
+typedef struct TrailFlight {
+    P8PObj moving, impact;
+    float start[4];
+    float end[4];
+    float angles[4];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
-    s32 remaining, duration, target, index;
-} SceneMotion;
+    int remaining, duration;
+    int target, index;
+} TrailFlight;
 
 typedef struct {
-    float position[4];
-    SceneMotion entries[8];
+    float lastPosition[4];
+    TrailFlight items[8];
     SeededTrail trail;
     EePtr source;
-    s32 remaining, mode, count, completed, done;
+    int remaining, mode;
+    int count, completed, finished;
 } TrailGroup;
 
 typedef struct {
-    SceneMotion entries[8];
+    TrailFlight items[8];
     EePtr source;
-    s32 mode, count, completed, done;
-} DirectGroup;
+    int mode, count, completed, finished;
+} TrailVolley;
 
 typedef struct {
-    SceneMotion entries[16];
-    s32 delay, next, mode, count, completed, done;
-} BurstGroup;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
+} BounceGroup;
 
 typedef struct {
-    SceneMotion entries[4];
-    s32 count, completed, done;
-} FinalGroup;
+    TrailFlight items[4];
+    int count, completed, finished;
+} TrailBurst;
 
 typedef struct {
-    P8PObj items[39];
+    s32 scriptIndex, count;
+    u8 targets[32];
+} FlightSlot;
+
+struct ShapeAnimation;
+
+struct Chr;
+
+int particle_mgr_update(void *, void *);
+
+int effect_target_get_chr_id(int);
+
+typedef struct {
+    P8PObj objects[39];
     float origin[4];
     ColorTrack flash;
     u8 pad2F00[0x80];
-    TrailGroup subA;
-    DirectGroup subB;
-    BurstGroup subC;
-    FinalGroup subD;
-    float heading;
-    SceneSlot slots[4];
-    EePtr cur_slot;
-    s32 num_slots, slot_idx, state, done;
-} Scene9688;
+    TrailGroup group;
+    TrailVolley volley;
+    BounceGroup bounce;
+    TrailBurst burst;
+    float yaw;
+    FlightSlot slots[4];
+    EePtr current;
+    s32 count, next, state, done;
+} ReelsScene;
 
-extern EePtr D_01B0DCA8;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B0DBE0;
+extern P8PppMgr g_particle_mgr;
 
-extern s32 particle_mgr_update(P8PppMgr *, void *);
-
-extern EePtr D_01B0DC24;
-
-extern int D_01B0DBD8;
-
-extern s32 D_01B0100C;
-
-extern s32 effect_target_get_chr_id(s32);
-
-extern void effect_caster_weapon_show(void);
+struct Chr;
 
 extern void MsEffectTerminate(int);
 
+extern EePtr g_ppp_packet_buf;
+
+extern int g_effect_id;
+
+extern P8Targets g_targets;
+
+extern void effect_caster_weapon_show(void);
+
 extern u8 *MsGetTargetListWakka(int, s32 *, s32, s32 *);
 
-void reels_overdrive_particles_task(void)
+void reels_overdrive_particles_task(P8Task *task)
 {
-    Scene9688 *w = EE_GET(Scene9688 *, D_01B0DCA8);
+    EE_ARGUMENT(task);
+    ReelsScene *scene = EE_GET(ReelsScene *, g_scene);
 
-    if (particle_mgr_update(&D_01B0DBE0, EE_GET(void *, D_01B0DC24)) == 1 && w->done == 1) {
+    if (particle_mgr_update(&g_particle_mgr, EE_GET(void *, g_ppp_packet_buf)) == 1 && scene->done == 1) {
         effect_caster_weapon_show();
-        MsEffectTerminate(D_01B0DBD8);
+        MsEffectTerminate(g_effect_id);
     }
 }
 
 void reels_overdrive_build_target_slots(void)
 {
-    s32 sp00;
-    s32 sp04;
-    Scene9688 *w = EE_GET(Scene9688 *, D_01B0DCA8);
-    s32 max_idx = D_01B0100C;
-    SceneSlot *slot = w->slots;
+    s32 target_count;
+    s32 script_index;
+    ReelsScene *scene = EE_GET(ReelsScene *, g_scene);
+    s32 sceneTargets = g_targets.count;
+    FlightSlot *slot = scene->slots;
     s32 count = 0;
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        u8 *buf = MsGetTargetListWakka(D_01B0DBD8, &sp00, i, &sp04);
-        if (sp04 != 0) {
+        u8 *targets = MsGetTargetListWakka(g_effect_id, &target_count, i, &script_index);
+        if (script_index != 0) {
             s32 j;
-            slot->scriptIndex = sp04;
-            slot->count = sp00;
-            for (j = 0; j < sp00; j++) {
+            slot->scriptIndex = script_index;
+            slot->count = target_count;
+            for (j = 0; j < target_count; j++) {
                 s32 k;
-                for (k = 0; k < max_idx; k++) {
-                    if (buf[j] == effect_target_get_chr_id(k)) {
+                for (k = 0; k < sceneTargets; k++) {
+                    if (targets[j] == effect_target_get_chr_id(k)) {
                         slot->targets[j] = k;
                         break;
                     }
@@ -227,5 +282,5 @@ void reels_overdrive_build_target_slots(void)
         }
     }
 
-    w->num_slots = count;
+    scene->count = count;
 }

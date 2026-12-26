@@ -1,4 +1,8 @@
 /* tu_299 0x276e00-0x2781c8: medium; unk_276E00 (config/tu_map.tsv) */
+/* Particle emitter whose particles are born around the camera. At each interval it starts a burst of particles near
+ * the camera position with random speed, size and roll, moves them with acceleration and draws them as animated 2D
+ * shapes that face the camera. The color of the emitter is recorded for each frame of its life and used again by
+ * particle age, and the emitter stays alive until its last particle is gone. */
 #include "common.h"
 #include "ffx/particle_abm_ext.h"
 #include "ffx/particle_entry.h"
@@ -16,18 +20,18 @@ int pppDrawShapeCameraDisPosAlloc(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx)
     if (s->parts == 0) {
         return 0;
     }
-    func_002EF0D0(EE_GET(Particle *, s->parts), 0, k->count * sizeof(*EE_GET(Particle *, s->parts)));
+    memset(EE_GET(Particle *, s->parts), 0, k->count * sizeof(*EE_GET(Particle *, s->parts)));
     s->colors = EE_PUT(pppMemAlloc(&EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->main, &EE_GET(HeapMgr *, g_PppCurrentHeapMgr)->sub, s->nrec * sizeof(*EE_GET(ParticleColor16 *, s->colors))));
     if (s->colors == 0) {
         return 0;
     }
-    func_002EF0D0(EE_GET(ParticleColor16 *, s->colors), 0, s->nrec * sizeof(*EE_GET(ParticleColor16 *, s->colors)));
+    memset(EE_GET(ParticleColor16 *, s->colors), 0, s->nrec * sizeof(*EE_GET(ParticleColor16 *, s->colors)));
     return 1;
 }
 
 void pppDrawShapeCameraDisPosCon(ScriptWork *o, T6_PrEnt *ctx)
 {
-    T6_PrDef *life = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, o->cls)->def);
+    T6_PrDef *def = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, o->cls)->def);
     T6_PSysB *s = SLOT_WORK(T6_PSysB, o, ctx, 0);
 
     sceVu0UnitMatrix(s->matrix);
@@ -35,7 +39,7 @@ void pppDrawShapeCameraDisPosCon(ScriptWork *o, T6_PrEnt *ctx)
     s->next = 0;
     s->parts = 0;
     s->colors = 0;
-    s->nrec = (life->endTime - life->startTime) / 4096 + 1;
+    s->nrec = (def->endTime - def->startTime) / 4096 + 1;
     s->done = 0;
 }
 
@@ -55,7 +59,7 @@ void pppDrawShapeCameraDisPosDes(ScriptWork *base, T6_PrEnt *ctx)
 
 void pppDrawShapeCameraDisPosDraw(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx)
 {
-    T6_PrDef *life = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, o->cls)->def);
+    T6_PrDef *def = EE_GET(T6_PrDef *, EE_GET(struct T6_PrCls *, o->cls)->def);
     T6_PSysB *s = SLOT_WORK(T6_PSysB, o, ctx, 0);
     ParticleColor16 *src;
     Particle *p;
@@ -81,7 +85,7 @@ void pppDrawShapeCameraDisPosDraw(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx)
         EE_GET(ParticleColor16 *, s->colors)[n].channel[2] = src->channel[2];
         EE_GET(ParticleColor16 *, s->colors)[n].channel[3] = src->channel[3];
     }
-    if (t >= life->endTime - 0x1000) {
+    if (t >= def->endTime - 0x1000) {
         p = EE_GET(Particle *, s->parts);
         n = k->count;
         for (i = 0; i < n; i++, p++) {
@@ -95,7 +99,7 @@ void pppDrawShapeCameraDisPosDraw(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx)
         s->done = 1;
     }
     if (g_pppUpdatePaused == 0) {
-        if (ppvMng->stopMode == 0) {
+        if (ppvMng->stopMode == PPP_STOP_NONE) {
             pppShapeCameraDisPosEmit(o, k, ctx);
         }
         pppDrawShapeCameraDisPosRender(o, k, ctx, s);
@@ -241,7 +245,7 @@ void pppDrawShapeCameraDisPosRender(ScriptWork *o, PtEmitterB *k, T6_PrEnt *ctx,
     for (i = 0; i < n; i++, part++) {
         if (part->flags & 1) {
             shape = shapePacketAt(data, (part->frame + data->frames)->offset);
-            MMI_MUL_COLOR(shapeWork.draw.color.channel, &EE_GET(ParticleColor16 *, s->colors)[part->age], ppvMng->scale);
+            MMI_MUL_COLOR(SHAPE_RGBA(shapeWork.draw), &EE_GET(ParticleColor16 *, s->colors)[part->age], ppvMng->scale);
             sceVu0UnitMatrix(mB0);
             mB0[0][0] = part->scale.x;
             mB0[1][1] = part->scale.y;

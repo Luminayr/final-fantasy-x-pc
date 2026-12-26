@@ -1,37 +1,33 @@
-#include "common.h"
+/* Summoning Bahamut: starts the trails of the model. The includer defines SCENE_TYPE, the type of the scene. */
 #include "model_trail.h"
 #include "vu0.h"
 #include "vu0_overlay.h"
 
-extern SCENE_TYPE *WORK;
-extern u8 MANAGER[];
-extern void START_EFFECT(void *, void *, int, int, int, void *, float);
+extern SCENE_TYPE *g_scene_work;
+extern u8 g_particle_mgr[];
+extern void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 extern void sceVu0UnitMatrix(void *);
 extern void sceVu0RotMatrixY(void *, void *, float);
 extern void sceVu0ApplyMatrix(void *, void *, void *);
-extern void APPLY_ROTATION(int, void *, float *);
-extern void SET_SCALE(int, EE_ONLY(int,) float, float, float HOST_ONLY(, int));
-extern void **RESOURCE(void *, int);
-extern void INIT_TRAIL(ModelTrail *, TrailRes *);
-extern void UPDATE_TRAILS(void);
-extern void *CREATE_TASK(void (*)(void));
-extern void QUEUE_TASK(void *);
+extern void effect_target_make_scale_rot_mtx(int, void *, float *);
+extern void effect_target_set_shade_color(int, float, float, float, int);
+extern void **particle_mgr_get_shape_anim(void *, int);
+extern void model_trail_init(ModelTrail *, TrailRes *);
+extern void bahamut_summon_wing_trails_task(P8Task *);
+extern void *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(void *);
 
-void START_TRAILS(void)
+void bahamut_summon_start_wing_trails(void)
 {
     float matrix[4][4], offset[4];
-    SCENE_TYPE *state = WORK;
+    SCENE_TYPE *state = g_scene_work;
     FadeActor *effect = &state->actors[5];
     ModelTrail *trail;
     void *resource, *task;
     int i;
 
-    START_EFFECT(MANAGER, effect, 5, 0, 0, 0, 4.2f);
-    {
-
-        u8 *dest = (u8 *)state->actors[5].position;
-        MMI_COPY_VEC_A3(dest, state->origin);
-    }
+    particle_mgr_start(g_particle_mgr, effect, 5, 4.2f, 0, 0, 0);
+    MMI_COPY_VEC_A3(effect->position, state->origin);
     effect->rotation[1] = state->set.yaw;
     sceVu0UnitMatrix(matrix);
     sceVu0RotMatrixY(matrix, matrix, state->set.yaw);
@@ -60,7 +56,7 @@ void START_TRAILS(void)
         else if (angle < -3.1415927f)
             angle += 6.2831855f;
         *roll = angle;
-        APPLY_ROTATION(-1, state->model, pitch);
+        effect_target_make_scale_rot_mtx(-1, state->model, pitch);
     }
     state->velocity[1] = 0.0f;
     offset[0] = 50.0f;
@@ -68,7 +64,7 @@ void START_TRAILS(void)
     offset[2] = -1200.0f;
     offset[3] = 1.0f;
     sceVu0ApplyMatrix(state->velocity, matrix, offset);
-    OVL_ADD_XYZ_DST_SECOND(state->position, state->origin, state->velocity);
+    VU0_ADD_XYZ_SRC_FIRST(state->position, state->origin, state->velocity);
     state->target[0] = state->position[0];
     state->target[2] = state->position[2];
     offset[0] = 10.0f;
@@ -80,11 +76,11 @@ void START_TRAILS(void)
     state->target[2] += offset[2];
     state->velocity[0] /= 100.0f;
     state->velocity[2] /= 100.0f;
-    SET_SCALE(-1, EE_ONLY(1,) 0.5f, 0.5f, 0.5f HOST_ONLY(, 1));
-    resource = *RESOURCE(MANAGER, 8);
+    effect_target_set_shade_color(-1, 0.5f, 0.5f, 0.5f, 1);
+    resource = *particle_mgr_get_shape_anim(g_particle_mgr, 8);
     trail = state->set.trails;
     for (i = 0; i < 4; i++) {
-        INIT_TRAIL(trail, resource);
+        model_trail_init(trail, resource);
         trail->steps = 150;
         trail->spacing = 4.0f;
         trail->startColor.rgba[3] = 24;
@@ -92,8 +88,8 @@ void START_TRAILS(void)
     }
     state->set.enabled = 1;
     if (state->set.updateTask == 0) {
-        task = CREATE_TASK(UPDATE_TRAILS);
-        QUEUE_TASK(task);
+        task = effect_task_alloc(bahamut_summon_wing_trails_task);
+        effect_task_enqueue(task);
         state->set.updateTask = task;
     }
 }

@@ -82,6 +82,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -94,22 +95,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -154,83 +142,91 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
-    s32 scriptIndex, count;
-    u8 targets[32];
-} SceneSlot;
-
-typedef struct {
-    P8PObj object, impact;
-    float start[4], end[4], rotation[4];
-    float spin[4], velocity[4], v2B0[4];
+typedef struct TrailFlight {
+    P8PObj moving, impact;
+    float start[4];
+    float end[4];
+    float angles[4];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
-    s32 remaining, duration, target, index;
-} SceneMotion;
+    int remaining, duration;
+    int target, index;
+} TrailFlight;
 
 typedef struct {
-    float position[4];
-    SceneMotion entries[8];
+    float lastPosition[4];
+    TrailFlight items[8];
     SeededTrail trail;
     EePtr source;
-    s32 remaining, mode, count, completed, done;
+    int remaining, mode;
+    int count, completed, finished;
 } TrailGroup;
 
 typedef struct {
-    SceneMotion entries[8];
+    TrailFlight items[8];
     EePtr source;
-    s32 mode, count, completed, done;
-} DirectGroup;
+    int mode, count, completed, finished;
+} TrailVolley;
 
 typedef struct {
-    SceneMotion entries[16];
-    s32 delay, next, mode, count, completed, done;
-} BurstGroup;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
+} BounceGroup;
 
 typedef struct {
-    SceneMotion entries[4];
-    s32 count, completed, done;
-} FinalGroup;
+    TrailFlight items[4];
+    int count, completed, finished;
+} TrailBurst;
 
 typedef struct {
-    P8PObj items[39];
+    s32 scriptIndex, count;
+    u8 targets[32];
+} FlightSlot;
+
+struct ShapeAnimation;
+
+struct EffectScript;
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+void effect_caster_weapon_sync_pobj_pos(P8PObj *);
+
+typedef struct {
+    P8PObj objects[39];
     float origin[4];
     ColorTrack flash;
     u8 pad2F00[0x80];
-    TrailGroup subA;
-    DirectGroup subB;
-    BurstGroup subC;
-    FinalGroup subD;
-    float heading;
-    SceneSlot slots[4];
-    EePtr cur_slot;
-    s32 num_slots, slot_idx, state, done;
-} Scene9688;
+    TrailGroup group;
+    TrailVolley volley;
+    BounceGroup bounce;
+    TrailBurst burst;
+    float yaw;
+    FlightSlot slots[4];
+    EePtr current;
+    s32 count, next, state, done;
+} ReelsScene;
 
-extern EePtr D_01B0DCA8;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B0DBE0;
+extern P8PppMgr g_particle_mgr;
 
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+extern s32 g_status_charge_particle_ids[];
 
-extern s32 D_01B00C78[];
-
-extern void func_01B06F08(P8PObj *);
-
-void reels_status_charge_start(EffectScript *arg0)
+void reels_status_charge_start(EffectScript *script)
 {
-    EE_ARGUMENT(arg0);
-    Scene9688 *work = EE_GET(Scene9688 *, D_01B0DCA8);
-    DirectGroup *sub = &work->subB;
-    s32 idx;
-    s32 slotIdx;
-    P8PObj *slot;
+    EE_ARGUMENT(script);
+    ReelsScene *scene = EE_GET(ReelsScene *, g_scene);
+    TrailVolley *volley = &scene->volley;
+    s32 id;
+    P8PObj *object;
 
-    idx = arg0->reg[0].number;
-    sub->mode = idx;
-    slotIdx = D_01B00C78[idx];
-    slot = &work->items[slotIdx];
-    particle_mgr_start(&D_01B0DBE0, slot, slotIdx, 0, 0, 0, 0.12f);
-    sub->source = EE_PUT(slot);
-    slot->on_tick = EE_PUT(func_01B06F08);
-    *(slot->rot.f + 1) = work->heading;
+    volley->mode = script->reg[0].number;
+    id = g_status_charge_particle_ids[volley->mode];
+    object = &scene->objects[id];
+    particle_mgr_start(&g_particle_mgr, object, id, 0.12f, 0, 0, 0);
+    volley->source = EE_PUT(object);
+    object->on_tick = EE_PUT(effect_caster_weapon_sync_pobj_pos);
+    *(object->rot.f + 1) = scene->yaw;
 }

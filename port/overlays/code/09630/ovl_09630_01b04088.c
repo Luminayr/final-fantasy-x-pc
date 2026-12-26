@@ -77,6 +77,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -114,7 +115,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -130,6 +132,13 @@ struct ParticleShake {
     u8 pad2E[2];
 };
 
+enum MeshBlendStage {
+    MESH_BLEND_FADES_IN = 0,
+    MESH_BLEND_HOLDS = 1,
+    MESH_BLEND_CROSSFADES = 2,
+    MESH_BLEND_DONE = 3
+};
+
 typedef struct {
     int finalWeight, overlayWeight;
     int stage, remaining;
@@ -138,25 +147,24 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
-        struct {
-            MeshPassVector axis;
-            MeshPassVector reflection;
-            MeshPassVector overlay;
-        } vectors;
-        float values[12];
-    } rotation;
-    MeshPassVector uv[20][96];
-    MeshPassVector modelRotation;
-    MeshPassVector modelPosition;
-} ThreePassMeshState;
-
-typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
     P8Vec origin, emissionPosition, restorePosition;
-    ThreePassMeshState mesh;
+
+    struct {
+        union {
+            struct {
+                MeshPassVector axis;
+                MeshPassVector reflection;
+                MeshPassVector overlay;
+            } vectors;
+            float values[12];
+        } rotation;
+        MeshPassVector uv[20][96];
+        MeshPassVector modelRotation;
+        MeshPassVector modelPosition;
+    } mesh;
     ColorTrack flash;
     u8 pad8290[0xA0];
     BlurTrack blur;
@@ -174,31 +182,31 @@ typedef struct {
     int emissionFrames, restorePose, finished;
 } MeshEffect09630;
 
-extern EePtr D_01B0C0B0;
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern void effect_target_set_calc_norm(int, int);
+void effect_task_enqueue(P8Task *);
 
-extern P8Task *effect_task_alloc(void *);
+int effect_target_set_calc_norm(int, int);
 
-extern void effect_task_enqueue(P8Task *);
+extern EePtr g_scene_work;
 
 extern void dark_shiva_summon_blend_draw_task(P8Task *);
 
 void shiva_summon_blend_draw_start(void)
 {
-    MeshEffect09630 *s0 = EE_GET(MeshEffect09630 *, D_01B0C0B0);
-    P8Task *h;
+    MeshEffect09630 *work = EE_GET(MeshEffect09630 *, g_scene_work);
+    P8Task *task;
 
-    s0->blend.finalWeight = 0;
-    s0->blend.overlayWeight = 0;
-    s0->blend.stage = 0;
-    s0->blend.remaining = 0xA0;
+    work->blend.finalWeight = 0;
+    work->blend.overlayWeight = 0;
+    work->blend.stage = MESH_BLEND_FADES_IN;
+    work->blend.remaining = 0xA0;
     effect_target_set_calc_norm(-1, 1);
     effect_target_set_calc_norm(1, 1);
-    s0->mesh.rotation.vectors.overlay[1] = 0;
-    s0->mesh.rotation.vectors.overlay[0] = -0.9424779f;
-    s0->mesh.rotation.vectors.overlay[2] = 1.5707964f;
-    h = effect_task_alloc(dark_shiva_summon_blend_draw_task);
-    effect_task_enqueue(h);
-    s0->drawTask = EE_PUT(h);
+    work->mesh.rotation.vectors.overlay[1] = 0;
+    work->mesh.rotation.vectors.overlay[0] = -0.9424779f;
+    work->mesh.rotation.vectors.overlay[2] = 1.5707964f;
+    task = effect_task_alloc(dark_shiva_summon_blend_draw_task);
+    effect_task_enqueue(task);
+    work->drawTask = EE_PUT(task);
 }

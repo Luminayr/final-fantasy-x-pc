@@ -35,45 +35,45 @@ extern Mat4 g_pppWorldScreenMatrix;
 
 extern EePtr g_pppPacketPtr;
 
-extern s32 D_01B00458;
+extern s32 g_motion_ready;
 
-extern s32 D_01B01940;
+extern s32 g_effect_id;
 
-extern EePtr D_01B01944;
+extern EePtr g_sound_cue_0;
 
-extern EePtr D_01B01948;
+extern EePtr g_sound_cue_1;
 
-extern EePtr D_01B0194C;
+extern EePtr g_sound_cue_2;
 
-extern EePtr D_01B01950;
+extern EePtr g_sound_cue_3;
 
-extern Slot80 D_01B01960;
+extern Slot80 g_spit_part;
 
-extern Slot80 D_01B019E0;
+extern Slot80 g_landing_part;
 
-extern Slot80 D_01B01A60;
+extern Slot80 g_flight_part;
 
-extern Slot80 D_01B01AE0;
+extern Slot80 g_windup_part;
 
-extern HeapMgr D_01B01B60;
+extern HeapMgr g_particle_heap_mgr;
 
-extern u8 D_01C01BC0[];
+extern u8 g_ppp_packet_mem[];
 
-extern s32 D_01D023C0;
+extern s32 g_effect_frame;
 
-extern s32 D_01D023C4;
+extern s32 g_caster_id;
 
-extern s32 D_01D023C8;
+extern s32 g_target_id;
 
-extern Mat4 D_01D02440;
+extern Mat4 g_spit_mtx;
 
-extern Mat4 D_01D02480;
+extern Mat4 g_landing_mtx;
 
-extern Mat4 D_01D024C0;
+extern Mat4 g_flight_mtx;
 
-extern Mat4 D_01D02500;
+extern Mat4 g_windup_mtx;
 
-extern HeapCfg D_01D02620;
+extern HeapCfg g_particle_cfg_data;
 
 void MsCopyCameraMatrix(void *);
 
@@ -95,7 +95,7 @@ void sceVu0ScaleVector(SceneVector, SceneVector, float);
 
 void sceVu0CopyMatrix(Mat4, Mat4);
 
-void func_01B004E0(void);
+void regurgitate_debris_draw(void);
 
 s32 regurgitate_update(void)
 {
@@ -104,94 +104,94 @@ s32 regurgitate_update(void)
     s32 t1;
     s32 t2;
 
-    if (D_01B00458 == 0) {
+    if (g_motion_ready == 0) {
         return 0;
     }
 
-    if (D_01D023C0 == 0x83) {
-        op_oef2_se_on(EE_GET(void *, D_01B01944), 0x40, 0x100);
-        op_oef2_se_on(EE_GET(void *, D_01B01948), 0x40, 0x100);
+    if (g_effect_frame == 0x83) {
+        op_oef2_se_on(EE_GET(void *, g_sound_cue_0), 0x40, 0x100);
+        op_oef2_se_on(EE_GET(void *, g_sound_cue_1), 0x40, 0x100);
     }
-    if (D_01D023C0 == 0xD3) {
-        op_oef2_se_on(EE_GET(void *, D_01B0194C), 0x40, 0x100);
-        op_oef2_se_on(EE_GET(void *, D_01B01950), 0x40, 0x100);
+    if (g_effect_frame == 0xD3) {
+        op_oef2_se_on(EE_GET(void *, g_sound_cue_2), 0x40, 0x100);
+        op_oef2_se_on(EE_GET(void *, g_sound_cue_3), 0x40, 0x100);
     }
 
-    frame = D_01D023C0;
+    frame = g_effect_frame;
     t1 = frame - 0xDD;
     t0 = frame - 0x83;
     t2 = frame - 0xF1;
     if (t0 >= 0 || t1 >= 0 || t2 >= 0) {
-        BindParticleResources(&D_01B01B60, &D_01D02620);
-        SelectParticleHeap(&D_01B01B60);
+        BindParticleResources(&g_particle_heap_mgr, &g_particle_cfg_data);
+        SelectParticleHeap(&g_particle_heap_mgr);
         MsCopyScreenMatrix(&g_pppScreenMatrix);
         MsCopyCameraMatrix(&g_pppCameraMatrix);
-        g_pppPacketPtr = EE_PUT(D_01C01BC0);
+        g_pppPacketPtr = EE_PUT(g_ppp_packet_mem);
 
-        if (t0 >= 0 && D_01B01AE0.slotIndex != 0) {
-            D_01B01AE0.pose.scale[0] = D_01B01AE0.pose.scale[1] = D_01B01AE0.pose.scale[2] = D_01B01AE0.pose.scale[3] = 0.8f;
-            sceVu0ScaleVector(g_pppWorldMatrix[0], D_01D02500[0], D_01B01AE0.pose.scale[0]);
-            sceVu0ScaleVector(g_pppWorldMatrix[1], D_01D02500[1], D_01B01AE0.pose.scale[1]);
-            sceVu0ScaleVector(g_pppWorldMatrix[2], D_01D02500[2], D_01B01AE0.pose.scale[2]);
-            *(u_long128 *)g_pppWorldMatrix[3] = *(u_long128 *)D_01D02500[3];
+        if (t0 >= 0 && g_windup_part.slotIndex != 0) {
+            g_windup_part.pose.scale[0] = g_windup_part.pose.scale[1] = g_windup_part.pose.scale[2] = g_windup_part.pose.scale[3] = 0.8f;
+            sceVu0ScaleVector(g_pppWorldMatrix[0], g_windup_mtx[0], g_windup_part.pose.scale[0]);
+            sceVu0ScaleVector(g_pppWorldMatrix[1], g_windup_mtx[1], g_windup_part.pose.scale[1]);
+            sceVu0ScaleVector(g_pppWorldMatrix[2], g_windup_mtx[2], g_windup_part.pose.scale[2]);
+            *(u_long128 *)g_pppWorldMatrix[3] = *(u_long128 *)g_windup_mtx[3];
             sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
             sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-            SelectParticleHeap(&D_01B01B60);
-            if (_pppRunPart(&D_01B01AE0, PARTICLE_STEP_CALLBACKS) != 0) {
-                D_01B01AE0.slotIndex = 0;
+            SelectParticleHeap(&g_particle_heap_mgr);
+            if (_pppRunPart(&g_windup_part, PARTICLE_STEP_CALLBACKS) != 0) {
+                g_windup_part.slotIndex = 0;
             }
         }
-        if (t1 >= -5 && D_01B01960.slotIndex != 0) {
-            D_01B01960.pose.scale[0] = D_01B01960.pose.scale[1] = D_01B01960.pose.scale[2] = D_01B01960.pose.scale[3] = 1.0f;
-            sceVu0ScaleVector(g_pppWorldMatrix[0], D_01D02440[0], D_01B01960.pose.scale[0]);
-            sceVu0ScaleVector(g_pppWorldMatrix[1], D_01D02440[1], D_01B01960.pose.scale[1]);
-            sceVu0ScaleVector(g_pppWorldMatrix[2], D_01D02440[2], D_01B01960.pose.scale[2]);
-            *(u_long128 *)g_pppWorldMatrix[3] = *(u_long128 *)D_01D02440[3];
+        if (t1 >= -5 && g_spit_part.slotIndex != 0) {
+            g_spit_part.pose.scale[0] = g_spit_part.pose.scale[1] = g_spit_part.pose.scale[2] = g_spit_part.pose.scale[3] = 1.0f;
+            sceVu0ScaleVector(g_pppWorldMatrix[0], g_spit_mtx[0], g_spit_part.pose.scale[0]);
+            sceVu0ScaleVector(g_pppWorldMatrix[1], g_spit_mtx[1], g_spit_part.pose.scale[1]);
+            sceVu0ScaleVector(g_pppWorldMatrix[2], g_spit_mtx[2], g_spit_part.pose.scale[2]);
+            *(u_long128 *)g_pppWorldMatrix[3] = *(u_long128 *)g_spit_mtx[3];
             sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
             sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-            SelectParticleHeap(&D_01B01B60);
-            if (_pppRunPart(&D_01B01960, PARTICLE_STEP_CALLBACKS) != 0) {
-                D_01B01960.slotIndex = 0;
+            SelectParticleHeap(&g_particle_heap_mgr);
+            if (_pppRunPart(&g_spit_part, PARTICLE_STEP_CALLBACKS) != 0) {
+                g_spit_part.slotIndex = 0;
             }
         }
-        if (t1 >= 0 && D_01B01A60.slotIndex != 0) {
-            D_01B01A60.pose.scale[0] = D_01B01A60.pose.scale[1] = D_01B01A60.pose.scale[2] = D_01B01A60.pose.scale[3] = 1.0f;
-            sceVu0ScaleVector(g_pppWorldMatrix[0], D_01D024C0[0], D_01B01A60.pose.scale[0]);
-            sceVu0ScaleVector(g_pppWorldMatrix[1], D_01D024C0[1], D_01B01A60.pose.scale[1]);
-            sceVu0ScaleVector(g_pppWorldMatrix[2], D_01D024C0[2], D_01B01A60.pose.scale[2]);
-            *(u_long128 *)g_pppWorldMatrix[3] = *(u_long128 *)D_01D024C0[3];
+        if (t1 >= 0 && g_flight_part.slotIndex != 0) {
+            g_flight_part.pose.scale[0] = g_flight_part.pose.scale[1] = g_flight_part.pose.scale[2] = g_flight_part.pose.scale[3] = 1.0f;
+            sceVu0ScaleVector(g_pppWorldMatrix[0], g_flight_mtx[0], g_flight_part.pose.scale[0]);
+            sceVu0ScaleVector(g_pppWorldMatrix[1], g_flight_mtx[1], g_flight_part.pose.scale[1]);
+            sceVu0ScaleVector(g_pppWorldMatrix[2], g_flight_mtx[2], g_flight_part.pose.scale[2]);
+            *(u_long128 *)g_pppWorldMatrix[3] = *(u_long128 *)g_flight_mtx[3];
             sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
             sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-            SelectParticleHeap(&D_01B01B60);
-            if (_pppRunPart(&D_01B01A60, PARTICLE_STEP_CALLBACKS) != 0) {
-                D_01B01A60.slotIndex = 0;
+            SelectParticleHeap(&g_particle_heap_mgr);
+            if (_pppRunPart(&g_flight_part, PARTICLE_STEP_CALLBACKS) != 0) {
+                g_flight_part.slotIndex = 0;
             }
         }
-        if (t2 >= 0 && D_01B019E0.slotIndex != 0) {
-            D_01B019E0.pose.scale[0] = D_01B019E0.pose.scale[1] = D_01B019E0.pose.scale[2] = D_01B019E0.pose.scale[3] = 1.0f;
-            sceVu0ScaleVector(g_pppWorldMatrix[0], D_01D02480[0], D_01B019E0.pose.scale[0]);
-            sceVu0ScaleVector(g_pppWorldMatrix[1], D_01D02480[1], D_01B019E0.pose.scale[1]);
-            sceVu0ScaleVector(g_pppWorldMatrix[2], D_01D02480[2], D_01B019E0.pose.scale[2]);
-            *(u_long128 *)g_pppWorldMatrix[3] = *(u_long128 *)D_01D02480[3];
+        if (t2 >= 0 && g_landing_part.slotIndex != 0) {
+            g_landing_part.pose.scale[0] = g_landing_part.pose.scale[1] = g_landing_part.pose.scale[2] = g_landing_part.pose.scale[3] = 1.0f;
+            sceVu0ScaleVector(g_pppWorldMatrix[0], g_landing_mtx[0], g_landing_part.pose.scale[0]);
+            sceVu0ScaleVector(g_pppWorldMatrix[1], g_landing_mtx[1], g_landing_part.pose.scale[1]);
+            sceVu0ScaleVector(g_pppWorldMatrix[2], g_landing_mtx[2], g_landing_part.pose.scale[2]);
+            *(u_long128 *)g_pppWorldMatrix[3] = *(u_long128 *)g_landing_mtx[3];
             sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
             sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-            SelectParticleHeap(&D_01B01B60);
-            if (_pppRunPart(&D_01B019E0, PARTICLE_STEP_CALLBACKS) != 0) {
-                D_01B019E0.slotIndex = 0;
+            SelectParticleHeap(&g_particle_heap_mgr);
+            if (_pppRunPart(&g_landing_part, PARTICLE_STEP_CALLBACKS) != 0) {
+                g_landing_part.slotIndex = 0;
             }
         }
         if (t2 >= 0) {
             sceVu0CopyMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix);
-            func_01B004E0();
+            regurgitate_debris_draw();
         }
     }
 
-    if (D_01D023C0 >= 0x11E && MsTestCheckMotion(D_01D023C8) != 0) {
-        MsEffectEndMotion(D_01D023C4, 0);
-        MsEffectEndMotion(D_01D023C8, 4);
-        MsEffectTerminate(D_01B01940);
+    if (g_effect_frame >= 0x11E && MsTestCheckMotion(g_target_id) != 0) {
+        MsEffectEndMotion(g_caster_id, 0);
+        MsEffectEndMotion(g_target_id, 4);
+        MsEffectTerminate(g_effect_id);
     }
 
-    D_01D023C0++;
+    g_effect_frame++;
     return 0;
 }

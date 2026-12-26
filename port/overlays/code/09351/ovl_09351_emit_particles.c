@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -89,11 +90,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -102,19 +99,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -239,133 +234,113 @@ typedef struct {
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0UnitMatrix(void *);
 
 extern void sceVu0RotMatrixX(void *, void *, float);
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
 
 extern float op_random(float);
 
-extern unsigned char D_01B0D6B8[];
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern void effect_target_set_damage_motion(int, int);
+void effect_target_set_damage_motion(int, int);
 
-extern EePtr D_01B0E828;
+void effect_zoom_blur_start(void *, int);
 
-extern ParticleModel D_01B0D700;
+void effect_color_flash_start(void *, int);
+
+extern unsigned char g_particle_mgr[];
+
+extern EePtr g_scene_work;
+
+extern ParticleModel g_slab_burst_model;
 
 extern struct {
     int unused, count;
-} D_01B011F0;
-
-extern void particle_mgr_start(void *, ParticleModel *, int, int, int, void *, float);
+} g_targets;
 
 extern void particle_model_inv_cam_mtx(ParticleModel *);
-
-extern void effect_color_flash_start(ColorTrack *, int);
-
-extern void effect_zoom_blur_start(Burst *, int);
 
 void hellfire_slab_phase1_update(void)
 {
     float matrix[4][4], point[4];
-    ParticleScene9351 *effect = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *effect = EE_GET(ParticleScene9351 *, g_scene_work);
     Emitter *emitter = &effect->emitter;
-    Particle *p;
-    float (*transform)[4];
-    ParticleModel *model;
-    ColorTrack *first; ColorTrack *second;
-    Burst *burst;
-    int i;
 
-    union { EePtr p; u32 u; } a0_tmp;
-
-    {
-        float *velocity = effect->emitter.velocity;
-        a0_tmp.p = EE_PUT(effect->emitter.acceleration);
-        vu0m_add(velocity, velocity, EE_GET(float *, a0_tmp.p), 3);
-        vu0m_add(effect->emitter.position, effect->emitter.position, velocity, 3);
-    }
+    vu0m_add(emitter->velocity, emitter->velocity, emitter->acceleration, 3);
+    vu0m_add(emitter->position, emitter->position, emitter->velocity, 3);
     sceVu0UnitMatrix(matrix);
     sceVu0RotMatrixX(matrix, matrix, -0.122173056f);
     sceVu0MulMatrix(effect->emitter.matrix, effect->emitter.matrix, matrix);
+    if (--emitter->countdown == 0) {
+        ParticleModel *model;
+        ColorTrack *first; ColorTrack *second;
+        Burst *burst;
+        Particle *p = emitter->particles;
+        int i;
 
-    if (--emitter->countdown != 0)
-        return;
+        for (i = 0; i < 18; i++, p++) {
+            sceVu0ApplyMatrix(point, emitter->matrix, p->offset);
+            sceVu0ScaleVectorXYZ(point, point, 0.045f);
+            p->position[0] = point[0] * 0.2f;
+            p->position[1] = point[1] * 0.2f;
+            p->position[2] = point[2] * 0.2f;
+            p->velocity[0] = point[0] * 0.05f;
+            p->velocity[1] = -2.0f + op_random(0.5f);
+            p->velocity[2] = point[2] * 0.05f;
+            p->acceleration[0] = point[0] * 0.001f;
+            p->acceleration[1] = 0.3f;
+            p->acceleration[2] = point[2] * 0.001f;
+            p->acceleration[3] = 0.0f;
+            p->spin[0] = op_random(0.08726647f);
+            p->spin[1] = op_random(0.08726647f);
+            p->spin[2] = op_random(0.08726647f);
+        }
 
-    transform = effect->emitter.matrix;
-    p = emitter->particles;
-    for (i = 0; i < 18; i++, p++) {
-        sceVu0ApplyMatrix(point, transform, p->offset);
-        sceVu0ScaleVectorXYZ(point, point, 0.045f);
-        p->position[0] = point[0] * 0.2f;
-        p->position[1] = point[1] * 0.2f;
-        p->position[2] = point[2] * 0.2f;
-        p->velocity[0] = point[0] * 0.05f;
-        p->velocity[1] = -2.0f + op_random(0.5f);
-        p->velocity[2] = point[2] * 0.05f;
-        p->acceleration[0] = point[0] * 0.001f;
-        p->acceleration[1] = 0.3f;
-        p->acceleration[2] = point[2] * 0.001f;
-        p->acceleration[3] = 0.0f;
-        p->spin[0] = op_random(0.08726647f);
-        p->spin[1] = op_random(0.08726647f);
-        p->spin[2] = op_random(0.08726647f);
+        model = &g_slab_burst_model;
+        particle_mgr_start(g_particle_mgr, model, 0, 0.2f, 0, 0, 0);
+        model->update = EE_PUT(particle_model_inv_cam_mtx);
+        model->mode = 2;
+        vu0m_copy(model->position, effect->origin);
+        emitter->phase = 2;
+
+        first = &effect->colors[0];
+        first->start[0] = first->start[1] = first->start[2] = 0;
+        first->start[3] = 0;
+        first->end[0] = first->end[1] = first->end[2] = 255;
+        first->end[3] = 128;
+        first->blend = 72;
+        first->fix = 0;
+        first->delay = 29;
+        effect_color_flash_start(first, 10);
+        first->hold = 4;
+        second = &effect->colors[1];
+        second->start[0] = second->start[1] = second->start[2] = 255;
+        second->start[3] = 128;
+        second->end[0] = second->end[1] = second->end[2] = 0;
+        second->end[3] = 0;
+        second->blend = 72;
+        second->fix = 0;
+        second->delay = 43;
+        effect_color_flash_start(second, 60);
+
+        for (i = 0; i < g_targets.count; i++) {
+            effect_target_set_damage_motion(i, 6);
+        }
+        burst = &effect->burst;
+        burst->color[0] = 128;
+        burst->color[1] = 128;
+        burst->color[2] = 128;
+        burst->color[3] = 64;
+        burst->mode = 4;
+        burst->phase = 0;
+        burst->timer = 0;
+        burst->start = 0;
+        burst->end = 0;
+        burst->scale = 0.05f;
+        effect_zoom_blur_start(burst, 40);
     }
-
-    model = &D_01B0D700;
-    particle_mgr_start(D_01B0D6B8, model, 0, 0, 0, 0, 0.2f);
-    {
-
-        union { EePtr fn; s32 i; } v1_tmp;
-        float *position;
-        v1_tmp.fn = EE_PUT(particle_model_inv_cam_mtx);
-        a0_tmp.u = 2;
-        model->mode = (u8)a0_tmp.u;
-        model->update = v1_tmp.fn;
-
-        position = model->position;
-        vu0m_copy(position, effect->origin);
-        v1_tmp.i = 2;
-        emitter->phase = v1_tmp.i;
-    }
-
-    first = &effect->colors[0];
-    first->start[0] = first->start[1] = first->start[2] = 0;
-    first->start[3] = 0;
-    first->end[0] = first->end[1] = first->end[2] = 255;
-    first->end[3] = 128;
-    first->blend = 72;
-    first->fix = 0;
-    first->delay = 29;
-    effect_color_flash_start(first, 10);
-    first->hold = 4;
-    second = &effect->colors[1];
-    second->start[0] = second->start[1] = second->start[2] = 255;
-    second->start[3] = 128;
-    second->end[0] = second->end[1] = second->end[2] = 0;
-    second->end[3] = 0;
-    second->blend = 72;
-    second->fix = 0;
-    second->delay = 43;
-    effect_color_flash_start(second, 60);
-
-    for (i = 0; i < D_01B011F0.count; i++) {
-        effect_target_set_damage_motion(i, 6);
-    }
-    burst = &effect->burst;
-    burst->color[0] = 128;
-    burst->color[1] = 128;
-    burst->color[2] = 128;
-    burst->color[3] = 64;
-    burst->mode = 4;
-    burst->phase = 0;
-    burst->timer = 0;
-    burst->start = 0;
-    burst->end = 0;
-    burst->scale = 0.05f;
-    effect_zoom_blur_start(burst, 40);
 }

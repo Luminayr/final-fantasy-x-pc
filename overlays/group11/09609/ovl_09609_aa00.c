@@ -7,24 +7,25 @@ extern u16 TkGetControlerReptHist(s32, s32, s32);
 extern u16 TkGetControlerTrigHist(s32, s32, s32);
 extern s32 TkGetLastSyncVCounter(void);
 
+/* Joins the history of both pads over the frames that TkGetLastSyncVCounter counts. */
 void effect_controller_poll_history(void) {
     s32 i;
     s32 j;
-    s32 n;
+    s32 frames;
 
-    n = TkGetLastSyncVCounter();
+    frames = TkGetLastSyncVCounter();
     for (i = 0; i < 2; i++) {
-        u16 a = 0;
-        u16 b = 0;
-        u16 c = 0;
+        u16 held = 0;
+        u16 repeated = 0;
+        u16 triggered = 0;
 
-        for (j = 1 - n; j <= 0; j++) {
-            a |= TkGetControlerHist(i, 0, j);
-            b |= TkGetControlerReptHist(i, 0, j);
-            c |= TkGetControlerTrigHist(i, 0, j);
+        for (j = 1 - frames; j <= 0; j++) {
+            held |= TkGetControlerHist(i, 0, j);
+            repeated |= TkGetControlerReptHist(i, 0, j);
+            triggered |= TkGetControlerTrigHist(i, 0, j);
         }
-        D_01B12E90[i] = a;
-        D_01B12E98[i] = b;
-        D_01B12EA0[i] = c;
+        g_pad_held[i] = held;
+        g_pad_rept[i] = repeated;
+        g_pad_trig[i] = triggered;
     }
 }

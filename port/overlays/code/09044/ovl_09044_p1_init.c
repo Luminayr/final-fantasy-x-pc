@@ -2,33 +2,42 @@
 #include "common.h"
 #include "ffx/model_work.h"
 
-struct P1SlotList;
+struct OpusOrbitPool;
 
-void opus_orbit_particles_init(struct P1SlotList *, u32);
+void opus_orbit_particles_init(struct OpusOrbitPool *, u32);
 
-typedef struct P1Slot {
-    s16 active;
-    u8 pad2[0x2E];
-} P1Slot;
+typedef struct OpusOrbitParticle {
+    u16 frames;
+    u8 b02;
+    u8 pad03[5];
+    float f08;
+    float radiusStep;
+    float f10;
+    float velocityX;
+    float accelerationX;
+    s16 h1C;
+    s16 angleStep;
+    u_long128 v20;
+} OpusOrbitParticle;
 
-typedef struct P1SlotList {
+typedef struct OpusOrbitPool {
     u32 count;
     u32 head;
-    u8 pad8[8];
-    P1Slot slot[1];
-} P1SlotList;
+    u8 pad08[8];
+    OpusOrbitParticle particles[0];
+} OpusOrbitPool;
 
-void opus_orbit_particles_init(P1SlotList *list, u32 n)
+void opus_orbit_particles_init(OpusOrbitPool *list, u32 n)
 {
     EE_ARGUMENT(list);
-    P1Slot *s;
+    OpusOrbitParticle *s;
     u32 i;
 
     list->count = n;
     list->head = 0;
-    s = list->slot;
+    s = list->particles;
     for (i = 0; i < n; i++) {
-        s->active = 0;
+        s->frames = 0;
         s++;
     }
 }

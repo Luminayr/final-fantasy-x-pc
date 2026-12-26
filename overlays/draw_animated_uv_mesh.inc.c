@@ -1,53 +1,58 @@
-#include "ffx/dma_channel.h"
-/* Textured mesh renderer whose texture coordinates follow the view-space normals: back-face and guard-band culls
- * each triangle on VU0 and streams 20-triangle GIF packets from two alternating scratchpad banks.
- * The including file defines DRAW_TEXTURED_MESH, GET_PROJECTION_MATRICES, PROJECT_VERTICES, MATERIAL_BLEND,
- * MATERIAL_RED, MATERIAL_GREEN and MATERIAL_UV_SCALE. */
+/* Draws a model in one colour with one texture that is chosen by the normals and shifted by (u, v). The normals
+ * are turned by `texture` only: it is a unit matrix in 09310, 09392, 09394 and 09716 and a quarter turn in 09397,
+ * so the texture goes with the model, not with the view. MATERIAL_BLEND adds it to the picture (0x48: 09310,
+ * 09716) or takes it off the picture (0x42: 09392, 09394, 09397). There is no light and no fog, and the model's
+ * own texture is not used. Triangles that show their back or lie outside of the picture are left out. See
+ * mesh_banks.h for the packets.
+ * ALPHA and TEX0 are sent once before the banks are filled. A triangle is 10 quadwords: GIF tag and three corners
+ * of STQ, RGBAQ, XYZF; the tag and the colour are written once before the loop.
+ * The includer defines PROJECT_VERTICES, the function that projects the corners, MATERIAL_BLEND, MATERIAL_RED,
+ * MATERIAL_GREEN and MATERIAL_UV_SCALE; if wanted MATERIAL_POSITION_SCALE (the position moves the texture too),
+ * MATERIAL_UV_ALPHA_ARGS (the order of the last three parameters) and DRAW_FIRST_ENTRY_ONLY (only the first part). */
 #include "vu0.h"
 #include "vu0_overlay.h"
+#include "ffx/gs_prim.h"
+#include "gs_packet.h"
+#include "mesh_banks.h"
 
-typedef unsigned long long u64;
 typedef float Vec[4];
 typedef Vec Matrix[4];
-typedef union {
-    u_long128 q;
-    u64 d[2];
-    u32 w[4];
-} Qword;
 
 #include "textured_mesh_geometry.h"
 
-extern void *Sg_PacketGetPtr(void);
-extern void func_002DA610(int, int);
-extern void GET_PROJECTION_MATRICES(Matrix, Matrix);
+extern void effect_copy_screen_camera_mtx(Matrix, Matrix);
 extern void PROJECT_VERTICES(Vec *, Vec *, int);
 
 #include "textured_mesh_matrix.h"
 
-/* The STQ of one corner by its view-space normal (and its scaled position). */
+#define PACKET_TRIANGLES 20
+#define TRIANGLE_QWC 10
+#define SETUP_QWC 0
+
+/* The STQ of one corner by its normal (and its scaled position), both turned by `texture`. */
 #ifdef MATERIAL_POSITION_SCALE
 #define CORNER_STQ(vf, k) OVL_PUT_STQ_SCROLL_POSITION(vf, p, normals[tri->normal[k]], vertices[tri->vertex[k]])
 #else
 #define CORNER_STQ(vf, k) OVL_PUT_STQ_SCROLL(vf, p, normals[tri->normal[k]])
 #endif
-/* The XYZF of one corner two quadwords after its STQ. */
+/* The XYZF of one corner two quadwords after its STQ, with z raised by 100: nearer than the
+ * model that is there already. */
 #define CORNER_XYZ(vf) \
-    p += 2; \
+    p++; \
+    p++; \
     OVL_PUT_XYZF_RAISED(vf, p); \
     p++
 #define WRITE_VERTEX(vf, k) CORNER_STQ(vf, k); CORNER_XYZ(vf)
 
 static inline void copy_qword(void *dst, void *src)
 {
-
-    MMI_COPY_LQ_A3(dst, src);
-    MMI_COPY_SQ_A3(dst);
+    MMI_COPY_VEC_A3(dst, src);
 }
 
 #ifndef MATERIAL_UV_ALPHA_ARGS
 #define MATERIAL_UV_ALPHA_ARGS float u, int alpha, float v
 #endif
-void DRAW_TEXTURED_MESH(void *unused, MdcHdr *mesh, Matrix model, Matrix texture, u64 tex0, MATERIAL_UV_ALPHA_ARGS)
+void mesh_draw_animated_uv(void *unused, MdcHdr *mesh, Matrix model, Matrix texture, u64 tex0, MATERIAL_UV_ALPHA_ARGS)
 {
     Matrix screen, camera, transform;
     Vec bias, scale;
@@ -60,21 +65,20 @@ void DRAW_TEXTURED_MESH(void *unused, MdcHdr *mesh, Matrix model, Matrix texture
     MdcModelEntry *entries = mesh->entries;
 #endif
     MdcModelEntry *entry;
-    DmaChannel *ch;
+    DmaChannel *channel;
     Qword *p;
-    Qword *pkt;
+    Qword *packet;
 #ifdef DRAW_FIRST_ENTRY_ONLY
     /* The first-entry variant fills the banks with j, and declares the entry table and i late, which orders their
      * spill slots as in retail. */
-    int j, k, info, cnt, left, next;
+    int j, k, side, used, facesLeft;
     MdcModelEntry *entries;
     int i;
 #else
-    int bank = 0;
-    int i, j, k, info, cnt, left, next;
+    int i, j, k, side, used, facesLeft;
 #endif
-    Submesh *sub;
-    Group *grp;
+    Submesh *part;
+    Group *group;
     Triangle *tri;
     Vec *vertices, *normals, *projected;
 #ifdef MATERIAL_POSITION_SCALE
@@ -85,25 +89,14 @@ void DRAW_TEXTURED_MESH(void *unused, MdcHdr *mesh, Matrix model, Matrix texture
 #define CAMERA cam
 #endif
 
-    func_002DA610(0, 0);
-    ch = sceDmaGetChan(2);
+    sceGsSyncPath(0, 0);
+    channel = sceDmaGetChan(2);
 
     /* Upload the blend and texture registers. */
-    p = (Qword *)EE_ADDR(0x70000000);
-    p->q = 0;
-    p->w[0] = 0x70000003;
-    p++;
-    p->q = 0;
-    p->d[0] = 0x1000000000008002ULL;
-    p->d[1] = 14;
-    p++;
-    p->d[0] = MATERIAL_BLEND;
-    p->d[1] = 0x42;
-    p++;
-    p->d[0] = tex0;
-    p->d[1] = 6;
-    sceDmaSend(ch, (void *)0xF0000000U);
-    func_002DA610(0, 0);
+    GS_PACKET_BEGIN(p, 2);
+    GS_PACKET_ADD(p, MATERIAL_BLEND, GS_REG_ALPHA_1);
+    GS_PACKET_ADD(p, tex0, GS_REG_TEX0_1);
+    GS_PACKET_SEND(channel);
 #ifndef MATERIAL_POSITION_SCALE
     cam = camera;
 #endif
@@ -113,31 +106,28 @@ void DRAW_TEXTURED_MESH(void *unused, MdcHdr *mesh, Matrix model, Matrix texture
     color[3] = (int)(alpha << 7) / (int)color[2];
 
     /* Prefill both scratchpad banks with 20 triangle packets (GIF tag and RGBAQ). */
-#ifdef DRAW_FIRST_ENTRY_ONLY
-    for (j = 0; j < 2; j = next) {
-        next = j + 1;
-        p = (j & 1) == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
-#else
-    for (; bank < 2; bank = next) {
-        next = bank + 1;
-        p = (bank & 1) == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
-#endif
-        p->q = 0;
-        p->w[0] = 0x700000C8;
-        p++;
-        for (k = 19; k >= 0; k--) {
+    for (j = 0; j < 2; j++) {
+        p = TRIANGLE_BANK(j & 1);
+        MESH_BANK_BEGIN(p);
+        for (k = PACKET_TRIANGLES - 1; k >= 0; k--) {
             p->q = 0;
-            p->d[0] = 0x302DC00000008003ULL;
-            p->d[1] = 0x412;
+            p->d[0] = SCE_GIF_SET_TAG(3, 1, 1, SCE_GS_SET_PRIM(GS_PRIM_TRIANGLE, 1, 1, 0, 1, 0, 0, 0, 0), 0, 3);
+            p->d[1] = GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2);
             copy_qword(&p[2], color);
             copy_qword(&p[5], color);
             copy_qword(&p[8], color);
-            p += 10;
+            p++; /* the tag */
+            p += 3; /* one corner: STQ, colour, XYZF */
+            p += 3;
+            p += 3;
         }
     }
 
-    GET_PROJECTION_MATRICES(screen, CAMERA);
-    info = 0;
+    /* the constants of the VU0 blocks: $vf5-$vf8 normal to texture, $vf25 and $vf19 what is added to it and its scale,
+     * $vf16 the scale of the position, $vf17 the shift and in z what is added to the depth, $vf20 and $vf21 the
+     * limits of the picture */
+    effect_copy_screen_camera_mtx(screen, CAMERA);
+    side = 0;
     bias[0] = 1.0f;
     bias[1] = 1.0f;
     bias[2] = 1.0f;
@@ -152,14 +142,14 @@ void DRAW_TEXTURED_MESH(void *unused, MdcHdr *mesh, Matrix model, Matrix texture
     positionScale[2] = 0.0f;
     positionScale[3] = 0.0f;
 #endif
-    cnt = 0;
+    used = 0;
     VU0_SET_I_255();
     OVL_ZERO_VF21();
     VU0_LQC2(25, 0, bias);
-    VU0_LQC2(19, 0, scale);
 #ifdef MATERIAL_POSITION_SCALE
-
-    VU0_LQC2_IN1(16, positionScale, positionScale);
+    OVL_LOAD_2(19, scale, 16, positionScale);
+#else
+    VU0_LQC2(19, 0, scale);
 #endif
     VU0_SET_GUARD_BAND(20);
     OVL_LOAD_ROWS4(5, 6, 7, 8, texture);
@@ -167,25 +157,20 @@ void DRAW_TEXTURED_MESH(void *unused, MdcHdr *mesh, Matrix model, Matrix texture
     bias[1] = v;
     bias[2] = 100.0f;
     bias[3] = 0.0f;
-#ifdef MATERIAL_POSITION_SCALE
-
-    VU0_LQC2_IN1(17, bias, bias);
-#else
     VU0_LQC2(17, 0, bias);
-#endif
 
-    pkt = (Qword *)EE_ADDR(0x70000000);
-    p = (Qword *)EE_ADDR(0x70000010);
+    packet = GS_PACKET;
+    p = GS_PACKET + 1;
 #ifdef DRAW_FIRST_ENTRY_ONLY
     entries = mesh->entries;
     for (i = 0, entry = entries; i < 1; entry++, i++) {
 #else
     for (i = 0, entry = entries; i < mesh->count; entry++, i++) {
 #endif
-        sub = meshPart(entry);
-        grp = meshGroups(sub);
-        vertices = meshVertices(sub);
-        normals = meshNormals(sub);
+        part = meshPart(entry);
+        group = meshGroups(part);
+        vertices = meshVertices(part);
+        normals = meshNormals(part);
         multiply_matrix(transform, model, entry->mat);
         multiply_matrix(transform, CAMERA, transform);
         multiply_matrix(transform, screen, transform);
@@ -193,19 +178,18 @@ void DRAW_TEXTURED_MESH(void *unused, MdcHdr *mesh, Matrix model, Matrix texture
 #ifdef DRAW_FIRST_ENTRY_ONLY
         do {
             projected = Sg_PacketGetPtr();
-            PROJECT_VERTICES(vertices, projected, sub->points);
+            PROJECT_VERTICES(vertices, projected, part->points);
         } while (0);
 #else
         projected = Sg_PacketGetPtr();
-        PROJECT_VERTICES(vertices, projected, sub->points);
+        PROJECT_VERTICES(vertices, projected, part->points);
 #endif
-        for (left = sub->faces; left > 0; left -= grp->count, grp = (Group *)tri) {
-            tri = (Triangle *)(grp + 1);
-            if (grp->kind == 16) {
-                for (j = 0; j < grp->count; j++, tri++) {
-
-                    OVL_FACE_NORMAL(normal, tri->vertex[0] * 16 + (uptr)projected,
-                                tri->vertex[1] * 16 + (uptr)projected, tri->vertex[2] * 16 + (uptr)projected);
+        for (facesLeft = part->faces; facesLeft > 0; facesLeft -= group->count, group = (Group *)tri) {
+            tri = (Triangle *)(group + 1);
+            if (group->kind == 16) {
+                for (j = 0; j < group->count; j++, tri++) {
+                    ovl_triangle_normal(normal, projected[tri->vertex[0]], projected[tri->vertex[1]],
+                                        projected[tri->vertex[2]]);
                     if (normal[2] > 0.0f) {
                         continue;
                     }
@@ -219,44 +203,17 @@ void DRAW_TEXTURED_MESH(void *unused, MdcHdr *mesh, Matrix model, Matrix texture
                     }
                     p++;
                     WRITE_VERTEX(22, 0);
-#ifdef DRAW_FIRST_ENTRY_ONLY
-
-                    CORNER_STQ(23, 1);
-                    do {
-                        CORNER_XYZ(23);
-                        WRITE_VERTEX(24, 2);
-                    } while (0);
-#else
                     WRITE_VERTEX(23, 1);
                     WRITE_VERTEX(24, 2);
-#endif
-                    if (++cnt >= 20) {
-                        func_002DA610(0, 0);
-                        sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
-                        cnt = 0;
-                        info ^= 1;
-                        p = info == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
-                        pkt = p;
-                        p->q = 0;
-                        p->w[0] = 0x700000C8;
-                        p++;
+                    if (++used >= PACKET_TRIANGLES) {
+                        MESH_BANK_SEND_FULL(channel, packet, p, used, side);
                     }
                 }
             }
-            if (cnt != 0) {
-                pkt->q = 0;
-                pkt->w[0] = (cnt * 10) | 0x70000000;
-                cnt = 0;
-                func_002DA610(0, 0);
-                sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
-                info ^= 1;
-                p = info == 0 ? (Qword *)EE_ADDR(0x70000000) : (Qword *)EE_ADDR(0x70002000);
-                pkt = p;
-                p->q = 0;
-                p->w[0] = 0x700000C8;
-                p++;
+            if (used != 0) {
+                MESH_BANK_SEND_REST(channel, packet, p, used, side);
             }
         }
     }
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
 }

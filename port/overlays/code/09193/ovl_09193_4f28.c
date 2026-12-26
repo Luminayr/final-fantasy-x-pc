@@ -65,19 +65,19 @@ typedef struct {
     u16 flags;
 } P8SoundFollower;
 
-extern void effect_target_get_pos(int, float *, int);
+void effect_task_free(P8Task *);
 
-extern float effect_target_get_yaw(int);
+void effect_target_get_pos(int, void *, int);
 
-extern void vec3_add_rotated_offset(float *, float *, P8SoundFollower *);
+void effect_targets_get_center_pos(void *);
 
-extern void effect_vec_copy(void *, float *);
+float effect_target_get_yaw(int);
 
-extern void effect_targets_get_center_pos(float *);
+int effect_sound_seq_update(void *);
 
-extern int effect_sound_seq_update(P8SoundSequence *);
+void vec3_add_rotated_offset(void *, void *, void *);
 
-extern void effect_task_free(P8Task *);
+void effect_vec_copy(void *, void *);
 
 void effect_sound_follower_task(P8Task *t)
 {

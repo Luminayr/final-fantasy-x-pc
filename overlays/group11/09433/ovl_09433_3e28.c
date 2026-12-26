@@ -1,6 +1,6 @@
 #include "p6_reserve.inc"
 
-void EgoRing_reserve(EgoReservation *a)
+void EgoRing_reserve(EgoReservation *reservation)
 {
-    ReserveRing(a);
+    ReserveRing(reservation);
 }

@@ -1,14 +1,15 @@
 #ifndef FFX_Q2_H
 #define FFX_Q2_H
 
+/* Rumble channels and shape slots of atel, the state of events and of the end of a battle, and functions of chr,
+ * battle, atel and main. */
+
 #include "common.h"
 #include "ffx/chr_shade.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 #include "ffx/menu_tk_ui_ext.h"
-
-/* ---- chunks c_146180 .. c_156900 ---- */
 
 /* Requested and active battle end status. */
 extern AtelBattleEndStatus g_AtelBattleEndStatus;
@@ -18,20 +19,20 @@ extern s32 g_AtelBattleEndStatusArg2;
 extern s32 g_AtelMotionRequestKeyA;
 extern s32 g_AtelMotionRequestKeyB;
 extern s32 g_AtelMotionRequestResult;
-extern s32 D_0058E41C;
+extern s32 g_AtelShopRatio;
 extern s32 g_AtelEffectFlags; /* bit set indexed by 0..31 */
 extern u8 g_AtelOverlayStatus;
 extern u8 g_AtelNotAuronPatchFlag;
 extern s32 g_AtelEffectParams[];
 extern s32 g_AtelMCFPInWater[4];
-extern s32 D_0030B8B8;
+extern s32 g_AtelForceBattleMapId;
 extern s32 g_AtelSepLoadCount;
 extern s8 g_MovieFrameOutFlag;
 extern s32 g_AtelAlbhedDicFound;
 extern s32 g_AtelAlbhedDicBits;
-extern s32 D_0058F7F4;
+extern s32 g_AtelShapeEnable;
 extern u8 g_TkVibrateOff;
-extern s8 D_0058F933;
+extern s8 g_AtelMenuOtakaraFlag;
 extern sptr g_AtelExpandFTCAdrs;
 extern float g_AtelHalfTurnAngle;
 extern u8 g_AtelEventMode;
@@ -99,8 +100,8 @@ void Sg_PLightAllocate(int);
 void Ch_DisposeMGRP(int);
 void Ch_AllSetCalcNorm(int);
 void Ch_ReadEventMgrpAsync(int);
-void MsScreenMoveReset(int, int);
-void MsScreenResetShake(int);
+void MsScreenMoveReset(u32, int);
+void MsScreenResetShake(u32);
 
 typedef struct AtelShapeSlot {
     u8 active;
@@ -134,13 +135,13 @@ extern s32 g_AtelBattleEndMovieId;
 extern s32 g_AtelBattleEndMovieArg;
 extern char g_AtelStrBattleEndMovie[];
 extern u64 *g_AtelShapeBuffer;
-extern volatile uptr g_AtelShapeBufferLimit; /* DEBT(FAKE): no interrupt user; volatile only steers the reload */
+extern u8 *g_AtelShapeBufferLimit;
 extern struct OpTim2 *g_AtelShapeTexture;
 
 int Atel_BattleEndMovieStep(s32 *state);
 int AtelCommandHasOperand(int a);
 int MsEventEffectRead(int a);
-void yiScreff_disable(void);
+int yiScreff_disable(void);
 AtelRumbleSlot *TkGetVibratePad(int i);
 void Atel_BattleEndTranslateBGSeps(void);
 void AtelRegistBattleEndMovieFadeout(int, int, int);
@@ -201,13 +202,13 @@ void MsCameraBlurIfCurrent(int, int);
 void MsCameraSetFocusEnable(int, int);
 void MsCameraSetFocus(int, int, int);
 int MsCameraReset(int, int);
-void Cam_SetScreenCameraOn(int, int);
+void Cam_SetScreenCameraOn(u32, int);
 void MsSetScreenData(u32 idx, int a1, int a2, int a3, int a4, int a5, int unused);
-void Cam_SetScreenCameraNo(int, int);
-void MsSetDrawData(int, int, int, int, int);
-void MsScreenMove(int, int, int, int);
-void MsScreenMoveAcc(int, int, int, int, int);
-void MsScreenShake(int a, int b, int c, float f, int d, int e, int g);
+void Cam_SetScreenCameraNo(u32, int);
+void MsSetDrawData(u32, int, int, int, int);
+void MsScreenMove(u32, int, int, int);
+void MsScreenMoveAcc(u32, int, int, int, int);
+void MsScreenShake(u32 a, int b, int c, float f, int d, int e, int g);
 void MsCameraResetShake(int, int);
 void MsSplineSet(int, int);
 void MsSplineRegist(int, int);
@@ -215,7 +216,7 @@ ScriptSpline *MsAtelGetSpline(Actor *a, int i);
 void MsCameraSetSplineFilter(int a, int b, ScriptSpline *obj, float f, int type);
 void MsCameraSetSpline2(int h, int which, ScriptSpline *var, int n);
 
-/* prototypes of functions defined in chunks c_146180..c_156900 */
+/* prototypes of functions in atel/ */
 void AtelRegistBattleEndMusicStep(void);
 void AtelRegistBattleEndSepStep(void);
 void AtelRegistBattleEndChrReg(void);
@@ -319,7 +320,7 @@ int Native_400e_EnableCalcMap(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_400f_EnableDrawMap(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_4010_DropArgs(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_4014_EnFocus(Actor *a, AtelOpState *op, ScriptCtx *ctx);
-void Native_4015_SetFocus(Actor *a, void *op, ScriptCtx *ctx);
+int Native_4015_SetFocus(Actor *a, void *op, ScriptCtx *ctx);
 int Native_4016_PlayerSetSpeed(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_4017_IdSetMapTable(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_4018_IdGetMapTable(Actor *a, AtelOpState *op, ScriptCtx *ctx);

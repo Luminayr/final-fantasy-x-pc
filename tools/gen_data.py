@@ -192,6 +192,12 @@ class Generator:
                     self.functions.setdefault(int(m[2], 16), m[1])
                 else:
                     self.symbols.setdefault(m[1], int(m[2], 16))
+        for line in read("config/names_applied.tsv").split("\n"):      # names that the C code has and the symbol table lacks
+            p = line.split("\t")
+            if len(p) >= 4 and p[3] == "data" and not line.startswith("#"):
+                self.symbols.setdefault(p[2], int(p[0], 16))
+            elif len(p) >= 4 and p[3] == "func" and not line.startswith("#"):
+                self.functions.setdefault(int(p[0], 16), p[2])
         asm = "".join(read("asm/data/" + f) for f in ("data.data.s", "lit4.data.s", "47DB0C.bss.s"))
         asm += "".join(open(f).read() for f in sorted(glob.glob(os.path.join(self.decomp, "asm/data/rodata/*.s"))))
         labels = {m[1]: int(m[2], 16) for m in re.finditer(r"dlabel (\S+)\s+/\* (?:[0-9A-F]+ )?([0-9A-F]{8})", asm)}

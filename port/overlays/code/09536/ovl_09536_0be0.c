@@ -20,6 +20,37 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -27,43 +58,53 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-typedef struct { char pad[0x30]; unsigned short flags; } Ovl09536ColorFade_0be0;
+struct ShapeAnimation;
 
-extern P8Motion g_ovl_dat_4808;
+struct TargetShadePulse;
 
-extern char g_ovl_mgr[];
+void effect_task_terminate_after_delay(P8Task *);
 
-extern EePtr g_ovl_ptr_5c04;
+int particle_mgr_update(void *, void *);
 
-extern int g_ovl_w489c;
+int effect_motion_seq_update(void *);
 
-extern EePtr g_ovl_cfade_p;
+typedef struct TargetShadePulse {
+    float shadeR, shadeG, shadeB;
+    float endR, endG, endB;
+    int shadeFadeFrames;
+    int shadeFadeDelay;
+    int endFadeFrames;
+    int endFadeDelay;
+    int targetIndex;
+    int endWait;
+    unsigned short flags;
+} TargetShadePulse;
 
-extern int effect_motion_seq_update(P8Motion *);
+extern P8Motion g_caster_motion_seq;
 
-extern int particle_mgr_update(void *, void *);
+extern struct P8PppMgr g_particle_mgr;
 
-extern void effect_task_terminate_after_delay(P8Task *);
+extern EePtr g_ppp_packet_buf;
 
-void bio_fury_main_task(P8Task *t)
+extern int g_screen_fade_in_frames_left;
+
+extern EePtr g_last_target_shade_pulse;
+
+void bio_fury_main_task(P8Task *task)
 {
-    EE_ARGUMENT(t);
-    int r0 = effect_motion_seq_update(&g_ovl_dat_4808);
-    int r1 = particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ovl_ptr_5c04));
+    EE_ARGUMENT(task);
+    int motion_done = effect_motion_seq_update(&g_caster_motion_seq);
+    int particles_done = particle_mgr_update(&g_particle_mgr, EE_GET(u8 *, g_ppp_packet_buf));
 
-    if (r1 == 1 && r0 == 1 && g_ovl_w489c <= 0 && (EE_GET(Ovl09536ColorFade_0be0 *, g_ovl_cfade_p)->flags & 0x8000)) {
-        t->arg.value = 3;
-        EE_GET(P8Task *, t->top)->fn = EE_PUT(effect_task_terminate_after_delay);
+    if (particles_done == 1 && motion_done == 1 && g_screen_fade_in_frames_left <= 0 && (EE_GET(TargetShadePulse *, g_last_target_shade_pulse)->flags & 0x8000)) {
+        task->arg.value = 3;
+        EE_GET(P8Task *, task->top)->fn = EE_PUT(effect_task_terminate_after_delay);
     }
 }

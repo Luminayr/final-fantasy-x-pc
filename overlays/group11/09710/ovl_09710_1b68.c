@@ -1,26 +1,15 @@
-#include "particle_runtime.h"
+#include "looping_particle.h"
+#include "p8_api.h"
+#include "macalania_spring_particles.h"
+extern int g_effect_frame;
+extern char g_msg_s1_splash_dive_init[];
 
-extern HeapCfg *D_01B00800;
-extern HeapMgr D_01B00808;
-extern int D_01B012C0;
-extern char D_01B04BE0[];
-
-extern int func_01B03970(char *, ...);
-
-int macalania_spring3_dive_splash_init(Slot80 *p)
+int macalania_spring3_dive_splash_init(Slot80 *part)
 {
-    func_01B03970(D_01B04BE0, D_01B012C0);
-    g_PppCurrentHeapMgr = &D_01B00808;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00800->parts, 7), 1);
-    p->pose.position.x = -45.93997192f;
-    p->pose.position.y = -0.009999999776f;
-    p->pose.position.z = 13.09999657f;
-    p->pose.position.w = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.01647759974f;
-    p->pose.scale[3] = 1.0f;
+    effect_debug_log(g_msg_s1_splash_dive_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, SPRING_PARTICLE_SPLASH);
+    SetPartPosition(part, -45.93997192f, -0.009999999776f, 13.09999657f);
+    SetPartAngles(part, 0, 0, 0);
+    SetPartScale(part, 0.01647759974f);
     return 1;
 }

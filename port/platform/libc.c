@@ -1,62 +1,23 @@
-/* The C library of the game: newlib and libgcc functions, which the game calls by their address names. Where the result
- * could depend on the host (rand, qsort) this is the original algorithm. sin, cos and so on are in port/libm. */
+/* The C library of the game: newlib and libgcc functions. Where the result could depend on the host (rand, qsort) this is the
+ * original algorithm. sin, cos and so on are in port/libm.
+ *
+ * The functions have the names that the game calls them by. The build puts port/include/game_libc.h before this file, as before
+ * the game's: `rand` is ffx_rand, and the host's own rand stays as it is for SDL and the platform layer. So this file must not
+ * include headers of the host; __builtin_strlen is the host's strlen, and libc_host.c does the rest. */
 #include "platform.h"
+#include "libc_host.h"
 #include "ffx/host_hooks.h"
-#include <ctype.h>
-#include <stdarg.h>
-#include <stddef.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 
-/* ---- output ----
- * `long` has 64 bits on the EE: %ld and %lx become %lld and %llx. */
-static void translate(char *out, size_t size, const char *format)
-{
-    size_t n = 0;
+/* ---- output ---- */
 
-    while (*format && n + 3 < size) {
-        out[n++] = *format;
-        if (*format++ != '%') {
-            continue;
-        }
-        while (*format && strchr("-+ #0123456789.*h", *format) && n + 3 < size) {
-            out[n++] = *format++;
-        }
-        if (*format == 'l') {
-            out[n++] = 'l';
-            out[n++] = 'l';
-            format += format[1] == 'l' ? 2 : 1;
-        }
-        if (*format) {
-            out[n++] = *format++;
-        }
-    }
-    out[n] = 0;
-}
-
-static int print(char *out, size_t size, const char *format, va_list ap)
-{
-    char converted[1024];
-
-    translate(converted, sizeof(converted), format);
-    return vsnprintf(out, size, converted, ap);
-}
-
-void saHostPrint(const char *text)
-{
-    fputs(text, stdout);
-}
-
-/* printf */
-int func_002EF240(const char *format, ...)
+int printf(const char *format, ...)
 {
     char text[4096];
     va_list ap;
     int n;
 
     va_start(ap, format);
-    n = print(text, sizeof(text), format, ap);
+    n = ffxFormat(text, sizeof(text), format, ap);
     va_end(ap);
     if (g_SaPrintfHook) {
         ((void (*)(const char *, ...))g_SaPrintfHook)("%s", text);
@@ -66,8 +27,8 @@ int func_002EF240(const char *format, ...)
     return n;
 }
 
-/* fprintf. The game has no file but the error output */
-int func_002ED6A0(void *file, const char *format, ...)
+/* The game has no file but the error output */
+int fprintf(void *file, const char *format, ...)
 {
     char text[4096];
     va_list ap;
@@ -75,43 +36,47 @@ int func_002ED6A0(void *file, const char *format, ...)
 
     (void)file;
     va_start(ap, format);
-    n = print(text, sizeof(text), format, ap);
+    n = ffxFormat(text, sizeof(text), format, ap);
     va_end(ap);
-    fputs(text, stderr);
+    ffxPrintError(text);
     return n;
 }
 
-/* sprintf. The size of the buffer is not known, as in the original */
-int func_002F0008(char *out, const char *format, ...)
+/* The size of the buffer is not known, as in the original */
+int sprintf(char *out, const char *format, ...)
 {
     va_list ap;
     int n;
 
     va_start(ap, format);
-    n = print(out, 0x10000, format, ap);
+    n = ffxFormat(out, 0x10000, format, ap);
     va_end(ap);
     return n;
 }
 
-int func_002F46B0(char *out, const char *format, va_list ap)
+int vprintf(const char *format, va_list ap)
 {
-    return print(out, 0x10000, format, ap);
+    char text[4096];
+    int n = ffxFormat(text, sizeof(text), format, ap);
+
+    saHostPrint(text);
+    return n;
 }
 
-void serialPutchar(int c)
+int vsprintf(char *out, const char *format, va_list ap)
 {
-    putchar(c);
+    return ffxFormat(out, 0x10000, format, ap);
 }
 
-/* fopen, fclose: files of the debug host, which does not exist */
-void *func_002ED670(const char *name, const char *mode)
+/* Files of the debug host, which does not exist */
+void *fopen(const char *name, const char *mode)
 {
     (void)name, (void)mode;
     FFX_STUB("fopen", "there is no debug host");
     return 0;
 }
 
-int func_002ED128(void *file)
+int fclose(void *file)
 {
     (void)file;
     return -1;
@@ -119,41 +84,54 @@ int func_002ED128(void *file)
 
 /* ---- program ---- */
 
-void func_002E9C18(void)      /* __main: constructors, of which there are none */
+void __main(void)      /* constructors, of which there are none */
 {
-}
-
-void func_002EA328(int status)
-{
-    ffxLog("exit(%d)", status);
-    ffxStop("the program called exit");
-    exit(status);
 }
 
 /* ---- strings and memory ---- */
 
-int func_002ED098(const char *s) { return atoi(s); }
-long long func_002ED0C0(const char *s) { return strtoll(s, 0, 10); }
-void func_002ED0E0(void *p, u32 n) { memset(p, 0, n); }
-int func_002EEE88(const void *a, const void *b, u32 n) { return memcmp(a, b, n); }
-void *func_002EEF1C(void *to, const void *from, u32 n) { return memmove(to, from, n); }
-void *func_002EEFCC(void *to, const void *from, u32 n) { return memmove(to, from, n); }
-void *func_002EF0D0(void *p, int c, u32 n) { return memset(p, c, n); }
-char *func_002F032C(char *to, const char *from) { return strcat(to, from); }
-char *func_002F0458(const char *s, int c) { return strchr(s, c); }
-int func_002F05E8(const char *a, const char *b) { return strcmp(a, b); }
-char *func_002F072C(char *to, const char *from) { return strcpy(to, from); }
-int func_002F0840(const char *s) { return (int)strlen(s); }
-int func_002F0A58(const char *a, const char *b, u32 n) { return strncmp(a, b, n); }
-char *func_002F0C10(char *to, const char *from, u32 n) { return strncpy(to, from, n); }
-char *func_002F0DD0(const char *s, int c) { return strrchr(s, c); }
-int func_002F2110(int c) { return c >= 'A' && c <= 'Z' ? c + 0x20 : c; }      /* tolower */
-int func_002F2130(int c) { return c >= 'a' && c <= 'z' ? c - 0x20 : c; }      /* toupper */
+long long atol(const char *s)      /* `long` has 64 bits on the EE */
+{
+    const u64 most = 0x7FFFFFFFFFFFFFFFULL;
+    u64 v = 0;
+    int minus;
 
-int func_002F0978(const char *a, const char *b, u32 n)      /* strncasecmp */
+    while (*s == ' ' || (*s >= '\t' && *s <= '\r')) {
+        s++;
+    }
+    minus = *s == '-';
+    if (*s == '-' || *s == '+') {
+        s++;
+    }
+    for (; *s >= '0' && *s <= '9'; s++) {
+        u32 digit = *s - '0';
+
+        v = v > (most + minus - digit) / 10 ? most + minus : v * 10 + digit;
+    }
+    return (long long)(minus ? 0 - v : v);
+}
+
+int atoi(const char *s) { return (int)atol(s); }
+void bzero(void *p, size_t n) { __builtin_memset(p, 0, n); }
+int memcmp(const void *a, const void *b, size_t n) { return __builtin_memcmp(a, b, n); }
+void *memcpy(void *to, const void *from, size_t n) { return __builtin_memmove(to, from, n); }
+void *memmove(void *to, const void *from, size_t n) { return __builtin_memmove(to, from, n); }
+void *memset(void *p, int c, size_t n) { return __builtin_memset(p, c, n); }
+char *strcat(char *to, const char *from) { return __builtin_strcat(to, from); }
+char *strchr(const char *s, int c) { return __builtin_strchr(s, c); }
+int strcmp(const char *a, const char *b) { return __builtin_strcmp(a, b); }
+char *strcpy(char *to, const char *from) { return __builtin_strcpy(to, from); }
+size_t strlen(const char *s) { return __builtin_strlen(s); }
+int strncmp(const char *a, const char *b, size_t n) { return __builtin_strncmp(a, b, n); }
+char *strncpy(char *to, const char *from, size_t n) { return __builtin_strncpy(to, from, n); }
+char *strrchr(const char *s, int c) { return __builtin_strrchr(s, c); }
+int tolower(int c) { return c >= 'A' && c <= 'Z' ? c + 0x20 : c; }
+int toupper(int c) { return c >= 'a' && c <= 'z' ? c - 0x20 : c; }
+
+int strncasecmp(const char *a, const char *b, size_t n)
 {
     for (; n; n--, a++, b++) {
-        int x = func_002F2110((u8)*a), y = func_002F2110((u8)*b);
+        int x = tolower((u8)*a), y = tolower((u8)*b);
 
         if (x != y || !x) {
             return x - y;
@@ -166,12 +144,12 @@ int func_002F0978(const char *a, const char *b, u32 n)      /* strncasecmp */
 
 static u32 s_Random = 1;
 
-void func_002EFD68(u32 seed)
+void srand(u32 seed)
 {
     s_Random = seed;
 }
 
-int func_002EFD78(void)
+int rand(void)
 {
     s_Random = s_Random * 1103515245 + 12345;
     return s_Random & 0x7FFFFFFF;
@@ -207,7 +185,7 @@ static void insertion(char *a, char *end, size_t es, Compare cmp)
     }
 }
 
-void func_002EF340(void *array, u32 n, u32 size, Compare cmp)
+void qsort(void *array, size_t n, size_t size, Compare cmp)
 {
     char *a = array, *pa, *pb, *pc, *pd, *pl, *pm, *pn;
     size_t es = size, d, r;
@@ -270,19 +248,19 @@ void func_002EF340(void *array, u32 n, u32 size, Compare cmp)
         r = pd - pc < pn - pd - (ptrdiff_t)es ? (size_t)(pd - pc) : (size_t)(pn - pd) - es;
         swap(pb, pn - r, r);
         if ((r = pb - pa) > es) {
-            func_002EF340(a, (u32)(r / es), size, cmp);
+            qsort(a, r / es, size, cmp);
         }
         if ((r = pd - pc) <= es) {
             return;
         }
         a = pn - r;
-        n = (u32)(r / es);
+        n = r / es;
     }
 }
 
 /* ---- 64-bit integers and double, which the EE does in software (libgcc) ---- */
 
-long long func_002E9C38(long long a, long long b)
+long long __divdi3(long long a, long long b)
 {
     if (b == 0) {
         ffxFatal("64-bit division by zero");
@@ -290,7 +268,7 @@ long long func_002E9C38(long long a, long long b)
     return b == -1 ? (long long)-(u64)a : a / b;
 }
 
-long long func_002EAC30(long long a, long long b) { return (long long)((u64)a * (u64)b); }
+long long __muldi3(long long a, long long b) { return (long long)((u64)a * (u64)b); }
 
 /* Conversions saturate: C leaves the result undefined when the value does not fit, and hosts differ. NaN gives 0. */
 static long long saturate(double v, double low, double high, long long least, long long most)
@@ -298,21 +276,20 @@ static long long saturate(double v, double low, double high, long long least, lo
     return v != v ? 0 : v <= low ? least : v >= high ? most : (long long)v;
 }
 
-u64 func_002EA358(float v) { return v >= 9223372036854775808.0f ? (u64)(v - 9223372036854775808.0f) + (1ULL << 63) : (u64)(long long)v; }
-double func_002EBBB0(double a, double b) { return a + b; }
-double func_002EBC08(double a, double b) { return a - b; }
-double func_002EBC70(double a, double b) { return a * b; }
-double func_002EBF18(double a, double b) { return a / b; }
-int func_002EC198(double a, double b) { return a == b ? 0 : a < b ? -1 : 1; }      /* 1 if one is NaN */
-double func_002EC1E8(int v) { return v; }
-int func_002EC2A0(double v) { return (int)saturate(v, -2147483648.0, 2147483647.0, -2147483647 - 1, 2147483647); }
-u32 func_002EC338(double v) { return (u32)saturate(v, 0.0, 4294967295.0, 0, 0xFFFFFFFFu); }
-float func_002EC440(double v) { return (float)v; }
-u32 func_002ECF38(float v) { return (u32)saturate(v, 0.0, 4294967295.0, 0, 0xFFFFFFFFu); }
-double func_002ED038(float v) { return v; }
+u64 __fixunssfdi(float v) { return v >= 9223372036854775808.0f ? (u64)(v - 9223372036854775808.0f) + (1ULL << 63) : (u64)(long long)v; }
+double dpadd(double a, double b) { return a + b; }
+double dpsub(double a, double b) { return a - b; }
+double dpmul(double a, double b) { return a * b; }
+double dpdiv(double a, double b) { return a / b; }
+int dpcmp(double a, double b) { return a == b ? 0 : a < b ? -1 : 1; }      /* 1 if one is NaN */
+double litodp(int v) { return v; }
+int dptoli(double v) { return (int)saturate(v, -2147483648.0, 2147483647.0, -2147483647 - 1, 2147483647); }
+u32 dptoul(double v) { return (u32)saturate(v, 0.0, 4294967295.0, 0, 0xFFFFFFFFu); }
+float dptofp(double v) { return (float)v; }
+u32 fptoui(float v) { return (u32)saturate(v, 0.0, 4294967295.0, 0, 0xFFFFFFFFu); }
+double fptodp(float v) { return v; }
 
-/* __errno */
-int *func_002ED118(void)
+int *__errno(void)
 {
     static int s_Errno;
 

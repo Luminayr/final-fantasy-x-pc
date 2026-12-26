@@ -3,6 +3,27 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 
+struct P8Task;
+
+typedef struct LightSlot {
+    float cur[4];
+    float start[4];
+    float end[4];
+    int timer;
+    int duration;
+    u8 pad38[0x8];
+} LightSlot;
+
+typedef struct LightMgr {
+    LightSlot dir[3];
+    LightSlot col[4];
+    float orig_angles[3][4];
+    float orig_dir[3][4];
+    float orig_col[4][4];
+    EePtr task;
+    u8 pad264[0xC];
+} LightMgr;
+
 typedef struct P8Task P8Task;
 
 typedef void (*P8TaskFn)(P8Task *);
@@ -21,23 +42,12 @@ struct P8Task {
     u8 group;
 };
 
-typedef struct {
-    float v00[4];
-    float v10[4];
-    float v20[4];
-    s32 timer;
-    s32 duration;
-    u8 pad38[0x8];
-} LightSlot;
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
 
-typedef struct {
-    LightSlot dir[3];
-    LightSlot col[4];
-    float raw1C0[3][4];
-    float raw1F0[3][4];
-    float raw220[4][4];
-    EePtr task;
-} LightMgr;
+extern void effect_light_mgr_task(P8Task *);
 
 extern void Sg_LightGetDir(s32, float *);
 
@@ -45,66 +55,59 @@ extern void Sg_LightGetColor(s32, float *);
 
 extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
 
-extern P8Task *effect_task_alloc(void *);
+extern P8Task *effect_task_alloc(P8TaskFn);
 
 extern void effect_task_enqueue(P8Task *);
 
-extern void effect_light_mgr_task(P8Task *);
-
-static __inline__ void copy_vec4_a3(void *dst, void *src)
+void effect_light_mgr_init(LightMgr *mgr)
 {
-    vu0m_copy(dst, src);
-}
-
-void effect_light_mgr_init(LightMgr *m)
-{
-    EE_ARGUMENT(m);
-    float v0[4];
-    float v10[4];
+    EE_ARGUMENT(mgr);
+    float origin[4];
+    float pitch_yaw[4];
     s32 i;
     LightSlot *dir;
     LightSlot *col;
-    P8Task *t;
+    P8Task *task;
 
     for (i = 0; i < 3; i++) {
-        Sg_LightGetDir(i, m->raw1F0[i]);
-        Sg_LightGetColor(i, m->raw220[i]);
+        Sg_LightGetDir(i, mgr->orig_dir[i]);
+        Sg_LightGetColor(i, mgr->orig_col[i]);
     }
-    Sg_LightGetColor(i, m->raw220[i]);
+    Sg_LightGetColor(i, mgr->orig_col[i]);
 
-    v0[0] = 0.0f;
-    v0[3] = 1.0f;
-    v0[1] = 0.0f;
-    v0[2] = 0.0f;
+    origin[0] = 0.0f;
+    origin[3] = 1.0f;
+    origin[1] = 0.0f;
+    origin[2] = 0.0f;
 
-    dir = m->dir;
-    col = m->col;
+    dir = mgr->dir;
+    col = mgr->col;
     for (i = 0; i < 3; i++, col++) {
-        vec3_dir_to_pitch_yaw(v10, m->raw1F0[i], v0);
-        v10[2] = 0.0f;
-        v10[3] = 0.0f;
-        copy_vec4_a3(dir->v00, v10);
-        copy_vec4_a3(dir->v10, v10);
-        copy_vec4_a3(dir->v20, v10);
-        copy_vec4_a3(m->raw1C0[i], v10);
+        vec3_dir_to_pitch_yaw(pitch_yaw, mgr->orig_dir[i], origin);
+        pitch_yaw[2] = 0.0f;
+        pitch_yaw[3] = 0.0f;
+        copy_vec(dir->cur, pitch_yaw);
+        copy_vec(dir->start, pitch_yaw);
+        copy_vec(dir->end, pitch_yaw);
+        copy_vec(mgr->orig_angles[i], pitch_yaw);
         dir->timer = 0;
         dir->duration = 1;
         dir++;
 
-        copy_vec4_a3(col->v00, m->raw220[i]);
-        copy_vec4_a3(col->v20, col->v00);
+        copy_vec(col->cur, mgr->orig_col[i]);
+        copy_vec(col->end, col->cur);
         col->timer = 0;
         col->duration = 1;
     }
 
-    copy_vec4_a3(col->v00, m->raw220[i]);
-    copy_vec4_a3(col->v20, col->v00);
+    copy_vec(col->cur, mgr->orig_col[i]);
+    copy_vec(col->end, col->cur);
     col->timer = 0;
     col->duration = 1;
 
-    t = effect_task_alloc(effect_light_mgr_task);
-    t->group = 1;
-    t->arg.work = EE_PUT(m);
-    effect_task_enqueue(t);
-    m->task = EE_PUT(t);
+    task = effect_task_alloc(effect_light_mgr_task);
+    task->group = 1;
+    task->arg.work = EE_PUT(mgr);
+    effect_task_enqueue(task);
+    mgr->task = EE_PUT(task);
 }

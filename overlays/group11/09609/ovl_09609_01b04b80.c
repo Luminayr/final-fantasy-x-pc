@@ -6,29 +6,29 @@ extern void blitz_weapon_draw_mdc(float *, float *, s32);
 
 void reels_status_ball_flight_task_with_se(P8Task *task) {
     float pos[4];
-    TrailFlight *item = task->arg.work;
-    TrailVolley *blk = &D_01B0DF78->volley;
-    float *p280;
-    float t;
-    float u;
+    TrailFlight *flight = task->arg.work;
+    TrailVolley *volley = &g_scene->volley;
+    float *angles;
+    float startWeight;
+    float endWeight;
     s32 i;
 
-    if (item->remaining > 0) {
-        item->remaining--;
+    if (flight->remaining > 0) {
+        flight->remaining--;
     }
-    t = (float)item->remaining / (float)item->duration;
-    p280 = item->angles;
-    u = 1.0f - t;
+    startWeight = (float)flight->remaining / (float)flight->duration;
+    angles = flight->angles;
+    endWeight = 1.0f - startWeight;
     for (i = 0; i < 3; i++) {
-        pos[i] = item->end[i] * u + item->start[i] * t;
+        pos[i] = flight->end[i] * endWeight + flight->start[i] * startWeight;
     }
     pos[3] = 1.0f;
-    blitz_weapon_draw_mdc(p280, pos, 0x80);
-    MMI_COPY_VEC_A3(item->moving.trans.f, pos);
-    if (item->remaining <= 0) {
-        reels_status_hit_start_with_se(item, p280, blk->mode);
-        particle_mgr_free(&D_01B0DEB0, &item->moving);
-        blk->completed++;
+    blitz_weapon_draw_mdc(angles, pos, 0x80);
+    MMI_COPY_VEC_A3(flight->moving.trans.f, pos);
+    if (flight->remaining <= 0) {
+        reels_status_hit_start_with_se(flight, angles, volley->mode);
+        particle_mgr_free(&g_particle_mgr, &flight->moving);
+        volley->completed++;
         effect_task_free(task);
     }
 }

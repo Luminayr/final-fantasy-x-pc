@@ -50,64 +50,64 @@ typedef struct {
     int delay, colorDuration, colorFrame;
     int scaleDuration, scaleFrame;
     int stopOnLastFrame, active;
-} ScaledImpactParticle;
+} ScaledBreathParticle;
 
-extern int D_01B06D70;
+extern int g_scaled_breath_particle_pool_size;
 
-extern int D_01B06D74;
+extern int g_scaled_breath_particle_active_count;
 
-extern EePtr D_01B06D68;
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern s32 D_01B06D6C;
+void effect_task_enqueue(P8Task *);
+
+extern EePtr g_scaled_breath_particle_pool;
+
+extern s32 g_scaled_breath_particle_next_index;
 
 extern void stone_breath_particles_draw_task(P8Task *);
 
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
-
-P8Task *scaled_impact_particle_pool_init(ScaledImpactParticle *a0, s32 a1)
+P8Task *scaled_breath_particle_pool_init(ScaledBreathParticle *particle, s32 count)
 {
-    EE_ARGUMENT(a0);
+    EE_ARGUMENT(particle);
     s32 i;
-    P8Task *s0;
+    P8Task *task;
 
-    D_01B06D68 = EE_PUT(a0);
-    for (i = 0; i < a1; i++) {
-        a0->active = 0;
-        a0++;
+    g_scaled_breath_particle_pool = EE_PUT(particle);
+    for (i = 0; i < count; i++) {
+        particle->active = 0;
+        particle++;
     }
-    D_01B06D6C = 0;
-    D_01B06D70 = a1;
-    D_01B06D74 = 0;
-    s0 = effect_task_alloc(&stone_breath_particles_draw_task);
-    effect_task_enqueue(s0);
-    return s0;
+    g_scaled_breath_particle_next_index = 0;
+    g_scaled_breath_particle_pool_size = count;
+    g_scaled_breath_particle_active_count = 0;
+    task = effect_task_alloc(&stone_breath_particles_draw_task);
+    effect_task_enqueue(task);
+    return task;
 }
 
-ScaledImpactParticle *scaled_impact_particle_pool_alloc(void)
+ScaledBreathParticle *scaled_breath_particle_pool_alloc(void)
 {
     s32 i;
-    s32 idx;
-    ScaledImpactParticle *e;
+    s32 index;
+    ScaledBreathParticle *particle;
 
-    idx = D_01B06D6C;
-    for (i = 0; i < D_01B06D70; i++) {
-        e = &EE_GET(ScaledImpactParticle *, D_01B06D68)[idx];
-        idx++;
-        if (idx >= D_01B06D70) {
-            idx = 0;
+    index = g_scaled_breath_particle_next_index;
+    for (i = 0; i < g_scaled_breath_particle_pool_size; i++) {
+        particle = &EE_GET(ScaledBreathParticle *, g_scaled_breath_particle_pool)[index];
+        index++;
+        if (index >= g_scaled_breath_particle_pool_size) {
+            index = 0;
         }
-        if (e->active == 0) {
-            e->motion.startColor.packed = 0x80808080;
-            e->motion.endColor.packed = 0x80808080;
-            e->endScale = 1.0f;
-            e->active = 1;
-            e->stopOnLastFrame = 0;
-            e->colorFrame = 0;
-            e->scaleDuration = 0;
-            D_01B06D6C = idx;
-            return e;
+        if (particle->active == 0) {
+            particle->motion.startColor.packed = 0x80808080;
+            particle->motion.endColor.packed = 0x80808080;
+            particle->endScale = 1.0f;
+            particle->active = 1;
+            particle->stopOnLastFrame = 0;
+            particle->colorFrame = 0;
+            particle->scaleDuration = 0;
+            g_scaled_breath_particle_next_index = index;
+            return particle;
         }
     }
     return 0;

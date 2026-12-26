@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -109,13 +109,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -164,25 +161,33 @@ typedef struct EgoPartArg {
     int idx;
 } EgoPartArg;
 
-typedef struct Chr Chr;
+typedef struct EgoSe {
+    EgoNode node;
+    EePtr frame;
+    EePtr pos;
+    EePtr se;
+    int w28;
+    int flags;
+    int delay;
+    int vol;
+} EgoSe;
 
 typedef struct P5Vec {
     float x, y, z, w;
-} P5Vec;
+} __attribute__((aligned(16))) P5Vec;
 
-typedef struct P5Org P5Org;
+typedef struct EgoChrOrigin EgoChrOrigin;
 
-typedef struct P5Msg {
+typedef struct EgoChrOriginVisit {
     EePtr org;
-    u8 b4;
-    u8 b5;
-} P5Msg;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
 
-struct P5Org {
+struct EgoChrOrigin {
     EePtr klass;
     u8 pad04[0x9C];
-    u8 mtxA0[0x30];
-    P5Vec posD0;
+    P5Vec world[4];
 };
 
 typedef struct EgoChr {
@@ -194,7 +199,7 @@ typedef struct EgoChr {
     u8 pad4C[4];
     EePtr org;
     int id;
-    EePtr chr;
+    s32 chr;
     int i5C;
     u32 motion;
     int i64;
@@ -212,11 +217,11 @@ typedef struct EgoChr {
     u16 flags;
     u16 h96;
     u16 h98;
+    u8 pad9A[6];
 } EgoChr;
 
 typedef struct {
     EgoChr character;
-    u8 pad9C[4];
 } EgoChrSlot;
 
 typedef struct {
@@ -225,7 +230,7 @@ typedef struct {
     EgoChrSlot slots[8];
     int count;
     EePtr ids;
-    EePtr context;
+    int context;
     int sourceId;
     u8 flags;
 } EgoTgts;
@@ -234,7 +239,7 @@ typedef struct {
     EePtr group;
     EePtr parent;
     int sourceId;
-    EePtr context;
+    int context;
     u8 flags;
 } EgoTgtsInit;
 
@@ -261,127 +266,225 @@ typedef struct {
     EePtr effect;
 } EgoGroupCallback;
 
-typedef struct {
-    u8 pad00[0x38];
-} EgoMotionSlot;
+extern void EgoListItm_unlink(void *);
 
-typedef struct {
-    EePtr obj;
-    EePtr parent;
-    EePtr transform;
-    EePtr data;
-    EePtr resource;
-    int mode;
-} EgoGroupMotion;
+static __inline__ void ego_task_unlink(EgoTask *task)
+{
+    EePtr arg = EE_PUT(task);
+    EgoListItm_unlink(&arg);
+}
 
-typedef struct {
-    EePtr obj;
-    int mode;
-    float step;
-    float value;
-} EgoGroupFade;
+extern void EgoVec_init(void *);
+
+extern void EgoStdMat_init(void *);
+
+static __inline__ void ego_vec_init(EgoVec *vec, EgoNode *parent)
+{
+    struct { EePtr vec; EePtr parent; } args;
+    args.vec = EE_PUT(vec);
+    args.parent = EE_PUT(parent);
+    EgoVec_init(&args);
+}
+
+static __inline__ void ego_std_mat_init(EgoStdMat *mat, EgoNode *parent, EgoStdMat *parentMat, EgoVec *position, EgoIVec *rotation, EgoVec *scale)
+{
+    EgoStdMatInit args;
+    args.obj = EE_PUT(mat);
+    args.ringParent = EE_PUT(parent);
+    args.parent = EE_PUT(parentMat);
+    args.n0 = EE_PUT(position);
+    args.n1 = EE_PUT(rotation);
+    args.n2 = EE_PUT(scale);
+    EgoStdMat_init(&args);
+}
+
+extern void EgoNdPart_init(void *);
+
+static __inline__ void ego_part_init(EgoNdPart *part, EgoNode *parent, EgoStdMat *transform, EgoPartRes *res, struct HeapMgr *heap, int index)
+{
+    EgoPartArg args;
+    args.obj = EE_PUT(part);
+    args.parent = EE_PUT(parent);
+    args.transform = EE_PUT(transform);
+    args.res = EE_PUT(res);
+    args.heap = EE_PUT(heap);
+    args.idx = index;
+    EgoNdPart_init(&args);
+}
+
+struct Oef2Hdr;
+
+extern void EgoSe_init(void *);
+
+extern void EgoSe_start_thunk(void *);
+
+static __inline__ void ego_se_init(EgoSe *se, EgoNode *parent, EgoStdMat *frame, EgoVec *position, struct Oef2Hdr *res, int index)
+{
+    struct { EePtr se; EePtr parent; EePtr frame; EePtr position; EePtr res; int index; } args;
+    args.se = EE_PUT(se);
+    args.parent = EE_PUT(parent);
+    args.frame = EE_PUT(frame);
+    args.position = EE_PUT(position);
+    args.res = EE_PUT(res);
+    args.index = index;
+    EgoSe_init(&args);
+}
+
+static __inline__ void ego_se_start(EgoSe *se, int delay)
+{
+    struct { EePtr se; int delay; } args;
+    args.se = EE_PUT(se);
+    args.delay = delay;
+    EgoSe_start_thunk(&args);
+}
 
 typedef struct {
     u8 pad00[0x20];
-    float f20;
-    float f24;
-    float f28;
-    float f2C;
-    float f30;
-    float f34;
-    float f38;
-    float f3C;
-} EgoFade9188;
+    float currentColor[4];
+    float color[4];
+    float colorDelta[4];
+    float currentAmbient[4];
+    float factors[4];
+    float ambientDelta[4];
+    float originalAmbient[4];
+    int originalColor[4];
+    float rate;
+    float progress;
+    float endThreshold;
+    float darkThreshold;
+    u32 flags;
+} ModelLight;
 
-extern EePtr D_01B00500;
+struct Oef2Hdr;
 
-extern int D_01B00504;
-
-extern u8 D_01B00630[];
-
-extern EgoIVec D_01B00690;
-
-extern EgoStdMat D_01B006C0;
-
-extern EgoNode D_01B008E8;
-
-extern EgoNode D_01B00908;
-
-extern EgoTgts D_01B00930;
-
-extern EgoVec D_01B00E70;
-
-extern EgoVec D_01B00EA0;
-
-extern EgoVec D_01B00ED0;
-
-extern EgoVec D_01B00F00;
-
-extern EgoPosNode50 D_01B00F30;
-
-extern EgoPosNode50 D_01B00F80;
-
-extern EgoPosNode50 D_01B00FD0;
-
-extern EgoStdMat D_01B01020;
-
-extern EgoStdMat D_01B01170;
-
-extern EgoStdMat D_01B012C0;
-
-extern EgoStdMat D_01B01410;
-
-extern EgoNdPart D_01B01560;
-
-extern EgoNdPart D_01B01660;
-
-extern EgoNdPart D_01B01760;
-
-extern EgoNdPart D_01B01860;
-
-extern EgoFade9188 D_01B01960;
-
-extern EgoMotionSlot D_01B01A20;
-
-extern float D_01B0DCA0;
-
-extern struct HeapMgr D_01B0DCA8;
-
-extern EePtr D_01B0DCD4;
-
-extern void EgoTgts_init(EgoTgtsInit *);
-
-extern void func_01B06EF0(void *);
+extern void EgoBgVal_init(void *);
 
 extern void EgoBgVal_start_fade(void *);
 
 extern void EgoBgVal_start_fade_with_threshold(void *);
 
-extern void func_01B07BA8(void *);
+static __inline__ void ego_bg_val_init(ModelLight *light, EgoNode *parent)
+{
+    struct {
+        EePtr light;
+        EePtr parent;
+    } args;
+    args.light = EE_PUT(light);
+    args.parent = EE_PUT(parent);
+    EgoBgVal_init(&args);
+}
 
-extern void func_01B08078(void *);
+static __inline__ void ego_bg_val_start_fade(ModelLight *light, int mode, float rate)
+{
+    struct {
+        EePtr light;
+        int mode;
+        float rate;
+    } args;
+    args.light = EE_PUT(light);
+    args.mode = mode;
+    args.rate = rate;
+    EgoBgVal_start_fade(&args);
+}
 
-extern void func_01B097A0(EgoStdMatInit *);
+static __inline__ void ego_bg_val_start_fade_with_threshold(ModelLight *light, int mode, float rate, float endThreshold)
+{
+    struct {
+        EePtr light;
+        int mode;
+        float rate;
+        float endThreshold;
+    } args;
+    args.light = EE_PUT(light);
+    args.mode = mode;
+    args.rate = rate;
+    args.endThreshold = endThreshold;
+    EgoBgVal_start_fade_with_threshold(&args);
+}
 
-extern void func_01B0B058(void *);
+extern EePtr g_effect_oef2;
 
-extern void func_01B0B090(EgoGroupMotion *);
+extern int g_effect_id;
 
-extern void func_01B0B900(EgoPartArg *);
+extern EgoVec g_root_pos;
 
-extern void EgoListItm_unlink(void *);
+extern EgoIVec g_root_rot;
+
+extern EgoStdMat g_root_mat;
+
+extern EgoNode g_scene_root;
+
+extern EgoNode g_effect_root;
+
+extern EgoTgts g_target_group;
+
+extern EgoVec g_part3_scale;
+
+extern EgoVec g_part0_scale;
+
+extern EgoVec g_part1_scale;
+
+extern EgoVec g_part2_scale;
+
+extern EgoPosNode50 g_above_target_pos;
+
+extern EgoPosNode50 g_target_top_pos;
+
+extern EgoPosNode50 g_target_center_pos;
+
+extern EgoStdMat g_part3_mat;
+
+extern EgoStdMat g_part0_mat;
+
+extern EgoStdMat g_part1_mat;
+
+extern EgoStdMat g_part2_mat;
+
+extern EgoNdPart g_part3;
+
+extern EgoNdPart g_part0;
+
+extern EgoNdPart g_part1;
+
+extern EgoNdPart g_part2;
+
+extern ModelLight g_bg_light;
+
+extern EgoSe g_auto_life_se;
+
+extern float g_target_top_offset_y;
+
+extern struct HeapMgr g_particle_heap_mgr;
+
+extern EePtr g_particle_cfg;
+
+extern void EgoTgts_init(EgoTgtsInit *);
+
+extern void EgoChrPos2_init(void *);
+
+static __inline__ void ego_tgts_init_group(EgoTgts *group, EgoNode *parent, int sourceId, int context, u8 flags)
+{
+    EgoTgtsInit m;
+    m.group = EE_PUT(group);
+    m.parent = EE_PUT(parent);
+    m.sourceId = sourceId;
+    m.context = context;
+    m.flags = flags;
+    EgoTgts_init(&m);
+}
+
+static __inline__ void ego_pos50_init(EgoPosNode50 *obj, EgoNode *parent, EgoChr *chr)
+{
+    struct { EePtr obj; EePtr parent; EePtr chr; } m;
+    m.obj = EE_PUT(obj);
+    m.parent = EE_PUT(parent);
+    m.chr = EE_PUT(chr);
+    EgoChrPos2_init(&m);
+}
 
 void auto_life_scene_task(EgoGroupCallback *arg)
 {
     EE_ARGUMENT(arg);
-    union {
-        EePtr p[6];
-        EgoTgtsInit grp;
-        EgoGroupFade fade;
-        EgoStdMatInit link;
-        EgoPartArg part;
-        EgoGroupMotion mot;
-    } msg;
     EgoGroupEffect *eff = EE_GET(EgoGroupEffect *, arg->effect);
 
     eff->elapsed += 1.0f / 30.0f;
@@ -391,88 +494,43 @@ void auto_life_scene_task(EgoGroupCallback *arg)
 retry:
     switch (eff->state) {
         case 0:
-            {
-                int one;
-            msg.grp.group = EE_PUT(&D_01B00930);
-            msg.grp.parent = EE_PUT(&D_01B008E8);
-            msg.grp.sourceId = D_01B00504;
-            msg.grp.context = 0;
-            one = 1;
-            msg.grp.flags = one;
-            EgoTgts_init(&msg.grp);
-
-            msg.p[0] = EE_PUT(&D_01B01960);
-            msg.p[1] = EE_PUT(&D_01B008E8);
-            func_01B06EF0(&msg);
-            D_01B01960.f20 = 1.0f;
-            D_01B01960.f24 = 1.0f;
-            D_01B01960.f28 = 1.0f;
-            D_01B01960.f2C = 1.0f;
-            D_01B01960.f3C = 1.0f / 3.0f;
-            D_01B01960.f38 = 1.0f / 3.0f;
-            D_01B01960.f34 = 1.0f / 3.0f;
-            D_01B01960.f30 = 1.0f / 3.0f;
-            msg.fade.obj = EE_PUT(&D_01B01960);
-            msg.fade.mode = one;
-            msg.fade.step = 0.03f;
-            EgoBgVal_start_fade(&msg);
-
+            ego_tgts_init_group(&g_target_group, &g_scene_root, g_effect_id, 0, 1);
+            ego_bg_val_init(&g_bg_light, &g_scene_root);
+            g_bg_light.currentColor[0] = 1.0f;
+            g_bg_light.currentColor[1] = 1.0f;
+            g_bg_light.currentColor[2] = 1.0f;
+            g_bg_light.currentColor[3] = 1.0f;
+            g_bg_light.color[3] = 1.0f / 3.0f;
+            g_bg_light.color[2] = 1.0f / 3.0f;
+            g_bg_light.color[1] = 1.0f / 3.0f;
+            g_bg_light.color[0] = 1.0f / 3.0f;
+            ego_bg_val_start_fade(&g_bg_light, 1, 0.03f);
             eff->state = 10;
-            }
 
         case 10:
             {
-                EgoTgts *grp = &D_01B00930;
-                EgoPosNode50 *pos = &D_01B00F30;
-                EgoStdMat *xf = &D_01B01020;
-                EgoVec *scl = &D_01B00E70;
-                EgoNdPart *ppp = &D_01B01560;
+                EgoTgts *grp = &g_target_group;
+                EgoPosNode50 *pos = &g_above_target_pos;
+                EgoStdMat *xf = &g_part3_mat;
+                EgoVec *scl = &g_part3_scale;
+                EgoNdPart *ppp = &g_part3;
 
-                void *slot = (&((EgoTgts *)((u8 *)(grp) + (eff->index) * sizeof(EgoChrSlot)))->slots[0]);
-
-                msg.p[0] = EE_PUT(pos);
-                msg.p[1] = EE_PUT(&D_01B008E8);
-                msg.p[2] = EE_PUT(slot);
-                func_01B08078(&msg);
+                ego_pos50_init(pos, &g_scene_root, &grp->slots[eff->index].character);
                 pos->mode = 0;
                 pos->off_y = -26.0f;
 
-                msg.p[0] = EE_PUT(scl);
-                msg.p[1] = EE_PUT(&D_01B008E8);
-                func_01B07BA8(&msg);
+                ego_vec_init(scl, &g_scene_root);
                 scl->v.x = 1.0f;
                 scl->v.y = 1.0f;
                 scl->v.z = 1.0f;
                 scl->v.w = 1.5f;
 
-                msg.link.obj = EE_PUT(xf);
-                msg.link.ringParent = EE_PUT(&D_01B008E8);
-                msg.link.parent = EE_PUT(&D_01B006C0);
-                msg.link.n0 = EE_PUT(&pos->position);
-                msg.link.n1 = EE_PUT(&D_01B00690);
-                msg.link.n2 = EE_PUT(scl);
-                func_01B097A0(&msg.link);
+                ego_std_mat_init(xf, &g_scene_root, &g_root_mat, &pos->position, &g_root_rot, scl);
                 xf->order = 1;
 
-                msg.part.obj = EE_PUT(ppp);
-                msg.part.parent = EE_PUT(&D_01B00908);
-                msg.part.transform = EE_PUT(xf);
-                msg.part.res = D_01B0DCD4;
-                msg.part.heap = EE_PUT(&D_01B0DCA8);
-                msg.part.idx = 3;
-                func_01B0B900(&msg.part);
-
-                msg.mot.obj = EE_PUT(&D_01B01A20);
-                msg.mot.parent = EE_PUT(&D_01B008E8);
-                msg.mot.transform = EE_PUT(xf);
-                msg.mot.data = EE_PUT(D_01B00630);
-                msg.mot.resource = D_01B00500;
-                msg.mot.mode = 0;
-                func_01B0B090(&msg.mot);
-
-                msg.p[0] = EE_PUT(&D_01B01A20);
-                msg.p[1] = 0;
-                func_01B0B058(&msg);
+                ego_part_init(ppp, &g_effect_root, xf, EE_GET(void *, g_particle_cfg), &g_particle_heap_mgr, 3);
+                ego_se_init(&g_auto_life_se, &g_scene_root, xf, &g_root_pos, EE_GET(void *, g_effect_oef2), 0);
+                ego_se_start(&g_auto_life_se, 0);
 
                 eff->frame = 0;
                 eff->state++;
@@ -486,45 +544,26 @@ retry:
             break;
         case 20:
             {
-                EgoTgts *grp = &D_01B00930;
-                EgoPosNode50 *pos = &D_01B00F80;
-                EgoStdMat *xf = &D_01B01170;
-                EgoVec *scl = &D_01B00EA0;
-                EgoNdPart *ppp = &D_01B01660;
+                EgoTgts *grp = &g_target_group;
+                EgoPosNode50 *pos = &g_target_top_pos;
+                EgoStdMat *xf = &g_part0_mat;
+                EgoVec *scl = &g_part0_scale;
+                EgoNdPart *ppp = &g_part0;
 
-                void *slot = (&((EgoTgts *)((u8 *)(grp) + (eff->index) * sizeof(EgoChrSlot)))->slots[0]);
-
-                msg.p[0] = EE_PUT(pos);
-                msg.p[1] = EE_PUT(&D_01B008E8);
-                msg.p[2] = EE_PUT(slot);
-                func_01B08078(&msg);
+                ego_pos50_init(pos, &g_scene_root, &grp->slots[eff->index].character);
                 pos->mode = 4;
-                pos->off_y = D_01B0DCA0;
+                pos->off_y = g_target_top_offset_y;
 
-                msg.p[0] = EE_PUT(scl);
-                msg.p[1] = EE_PUT(&D_01B008E8);
-                func_01B07BA8(&msg);
+                ego_vec_init(scl, &g_scene_root);
                 scl->v.x = 1.0f;
                 scl->v.y = 1.0f;
                 scl->v.z = 1.0f;
                 scl->v.w = 1.0f;
 
-                msg.link.obj = EE_PUT(xf);
-                msg.link.ringParent = EE_PUT(&D_01B008E8);
-                msg.link.parent = EE_PUT(&D_01B006C0);
-                msg.link.n0 = EE_PUT(&pos->position);
-                msg.link.n1 = EE_PUT(&D_01B00690);
-                msg.link.n2 = EE_PUT(scl);
-                func_01B097A0(&msg.link);
+                ego_std_mat_init(xf, &g_scene_root, &g_root_mat, &pos->position, &g_root_rot, scl);
                 xf->order = 1;
 
-                msg.part.obj = EE_PUT(ppp);
-                msg.part.parent = EE_PUT(&D_01B00908);
-                msg.part.transform = EE_PUT(xf);
-                msg.part.res = D_01B0DCD4;
-                msg.part.heap = EE_PUT(&D_01B0DCA8);
-                msg.part.idx = 0;
-                func_01B0B900(&msg.part);
+                ego_part_init(ppp, &g_effect_root, xf, EE_GET(void *, g_particle_cfg), &g_particle_heap_mgr, 0);
 
                 eff->frame = 0;
                 eff->state++;
@@ -538,45 +577,26 @@ retry:
             break;
         case 30:
             {
-                EgoTgts *grp = &D_01B00930;
-                EgoPosNode50 *pos = &D_01B00FD0;
-                EgoStdMat *xf = &D_01B012C0;
-                EgoVec *scl = &D_01B00ED0;
-                EgoNdPart *ppp = &D_01B01760;
+                EgoTgts *grp = &g_target_group;
+                EgoPosNode50 *pos = &g_target_center_pos;
+                EgoStdMat *xf = &g_part1_mat;
+                EgoVec *scl = &g_part1_scale;
+                EgoNdPart *ppp = &g_part1;
 
-                void *slot = (&((EgoTgts *)((u8 *)(grp) + (eff->index) * sizeof(EgoChrSlot)))->slots[0]);
-
-                msg.p[0] = EE_PUT(pos);
-                msg.p[1] = EE_PUT(&D_01B008E8);
-                msg.p[2] = EE_PUT(slot);
-                func_01B08078(&msg);
+                ego_pos50_init(pos, &g_scene_root, &grp->slots[eff->index].character);
                 pos->mode = 3;
                 pos->off_y = -1.5f;
 
-                msg.p[0] = EE_PUT(scl);
-                msg.p[1] = EE_PUT(&D_01B008E8);
-                func_01B07BA8(&msg);
+                ego_vec_init(scl, &g_scene_root);
                 scl->v.x = 1.0f;
                 scl->v.y = 1.0f;
                 scl->v.z = 1.0f;
                 scl->v.w = 1.2f;
 
-                msg.link.obj = EE_PUT(xf);
-                msg.link.ringParent = EE_PUT(&D_01B008E8);
-                msg.link.parent = EE_PUT(&D_01B006C0);
-                msg.link.n0 = EE_PUT(&pos->position);
-                msg.link.n1 = EE_PUT(&D_01B00690);
-                msg.link.n2 = EE_PUT(scl);
-                func_01B097A0(&msg.link);
+                ego_std_mat_init(xf, &g_scene_root, &g_root_mat, &pos->position, &g_root_rot, scl);
                 xf->order = 1;
 
-                msg.part.obj = EE_PUT(ppp);
-                msg.part.parent = EE_PUT(&D_01B00908);
-                msg.part.transform = EE_PUT(xf);
-                msg.part.res = D_01B0DCD4;
-                msg.part.heap = EE_PUT(&D_01B0DCA8);
-                msg.part.idx = 1;
-                func_01B0B900(&msg.part);
+                ego_part_init(ppp, &g_effect_root, xf, EE_GET(void *, g_particle_cfg), &g_particle_heap_mgr, 1);
 
                 eff->frame = 0;
                 eff->state++;
@@ -590,35 +610,21 @@ retry:
             break;
         case 40:
             {
-                EgoVec *scl = &D_01B00F00;
-                EgoStdMat *xf = &D_01B01410;
-                EgoPosNode50 *pos = &D_01B00F80;
-                EgoNdPart *ppp = &D_01B01860;
+                EgoVec *scl = &g_part2_scale;
+                EgoStdMat *xf = &g_part2_mat;
+                EgoPosNode50 *pos = &g_target_top_pos;
+                EgoNdPart *ppp = &g_part2;
 
-                msg.p[0] = EE_PUT(scl);
-                msg.p[1] = EE_PUT(&D_01B008E8);
-                func_01B07BA8(&msg);
+                ego_vec_init(scl, &g_scene_root);
                 scl->v.x = 1.0f;
                 scl->v.y = 1.0f;
                 scl->v.z = 1.0f;
                 scl->v.w = 1.0f;
 
-                msg.link.obj = EE_PUT(xf);
-                msg.link.ringParent = EE_PUT(&D_01B008E8);
-                msg.link.parent = EE_PUT(&D_01B006C0);
-                msg.link.n0 = EE_PUT(&pos->position);
-                msg.link.n1 = EE_PUT(&D_01B00690);
-                msg.link.n2 = EE_PUT(scl);
-                func_01B097A0(&msg.link);
+                ego_std_mat_init(xf, &g_scene_root, &g_root_mat, &pos->position, &g_root_rot, scl);
                 xf->order = 1;
 
-                msg.part.obj = EE_PUT(ppp);
-                msg.part.parent = EE_PUT(&D_01B00908);
-                msg.part.transform = EE_PUT(xf);
-                msg.part.res = D_01B0DCD4;
-                msg.part.heap = EE_PUT(&D_01B0DCA8);
-                msg.part.idx = 2;
-                func_01B0B900(&msg.part);
+                ego_part_init(ppp, &g_effect_root, xf, EE_GET(void *, g_particle_cfg), &g_particle_heap_mgr, 2);
 
                 eff->frame = 0;
                 eff->state++;
@@ -626,15 +632,11 @@ retry:
 
         case 41:
             if (eff->frame > 24) {
-                D_01B01960.f30 = 1.0f;
-                D_01B01960.f34 = 1.0f;
-                D_01B01960.f38 = 1.0f;
-                D_01B01960.f3C = 1.0f;
-                msg.fade.obj = EE_PUT(&D_01B01960);
-                msg.fade.mode = 0;
-                msg.fade.step = 0.025f;
-                msg.fade.value = 1.0f;
-                EgoBgVal_start_fade_with_threshold(&msg);
+                g_bg_light.color[0] = 1.0f;
+                g_bg_light.color[1] = 1.0f;
+                g_bg_light.color[2] = 1.0f;
+                g_bg_light.color[3] = 1.0f;
+                ego_bg_val_start_fade_with_threshold(&g_bg_light, 0, 0.025f, 1.0f);
                 eff->state = 10000;
                 goto retry;
             }
@@ -646,11 +648,7 @@ retry:
             }
             break;
         case 10000:
-            {
-                EePtr end_msg[1];
-                end_msg[0] = arg->task;
-                EgoListItm_unlink(end_msg);
-            }
+            ego_task_unlink(EE_GET(EgoTask *, arg->task));
             break;
     }
     eff->frame++;

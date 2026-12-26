@@ -1,4 +1,7 @@
 /* tu_344 0x2d8780-0x2d89c8: low; ~Sqs (config/tu_map.tsv) */
+/* Two unrelated parts. The first asks the sound driver on the IOP for its status and errors; the error state is shown
+ * in the battle debug display, and an I/O error there makes the sound update turn off hard disk mode. The second part
+ * sends text to the development host over DECI2 and works only in debug mode. */
 #include "common.h"
 #include "ffx/platform_cd.h"
 #include "ffx/op_trail.h"
@@ -42,7 +45,7 @@ int SndSqsIopSoundErrorStatus(void)
     return mask;
 }
 
-void func_002D8870(int a, int b)
+void SndSoundMuteSet(int a, int b)
 {
     SqsSoundMuteSet(a, b);
 }
@@ -71,21 +74,21 @@ void SndSqsAllVoiceTerminate(void)
 }
 
 int func_20645B0(void);
-int func_2064500(W11SoundDevice *state, int len);
+int func_2064500(TkDeci2Packet *packet, int len);
 
 void TkSendDeci2String(char *s)
 {
     int i;
 
     if (TkIsDebug()) {
-        W11SoundDevice *p;
-        func_002F072C(g_TkDeci2Packet.buf0C, s);
+        TkDeci2Packet *p;
+        strcpy(g_TkDeci2Packet.text, s);
         p = &g_TkDeci2Packet;
-        p->h0A = func_002F0840(g_TkDeci2Packet.buf0C);
+        p->length = strlen(g_TkDeci2Packet.text);
         while (func_20645B0() != 0)
             ;
         for (i = 0; i < 0x80; i++) {
-            if (func_2064500(&g_TkDeci2Packet, 0x10C) >= 0) {
+            if (func_2064500(&g_TkDeci2Packet, sizeof(g_TkDeci2Packet)) >= 0) {
                 break;
             }
             while (func_20645B0() != 0)
@@ -94,11 +97,10 @@ void TkSendDeci2String(char *s)
     }
 }
 
-
 void TkInitDeci2(void)
 {
     if (TkIsDebug()) {
-        func_2064278(&g_TkDeci2Packet, 0x10C, 0xEFFA, 0x45, 0x48);
+        func_2064278(&g_TkDeci2Packet, sizeof(g_TkDeci2Packet), 0xEFFA, 0x45, 0x48);
         g_TkDeci2Packet.b08 = 0;
         g_TkDeci2Packet.b09 = 0;
     }

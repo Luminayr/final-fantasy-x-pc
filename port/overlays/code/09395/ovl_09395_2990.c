@@ -15,27 +15,27 @@ void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
 extern void sceVu0CopyVector(void *, void *);
 
-extern float D_01B00748;
+extern float g_reaper_scale;
 
-extern EePtr D_01B007B0;
+extern EePtr g_particle_cfg;
 
-extern HeapMgr D_01B007B8;
+extern HeapMgr g_particle_heap_mgr;
 
-extern u8 D_01B00A00[];
+extern u8 g_reaper_pos[];
 
 int mega_death_portal_part1_init(Slot80 *a0)
 {
     EE_ARGUMENT(a0);
-    HeapCfg *cfg = EE_GET(HeapCfg *, D_01B007B0);
+    HeapCfg *cfg = EE_GET(HeapCfg *, g_particle_cfg);
     u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(cfg->parts)));
     float s;
 
-    SelectParticleHeap(&D_01B007B8);
+    SelectParticleHeap(&g_particle_heap_mgr);
     _pppStartPart(a0, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[1]))), 1);
-    sceVu0CopyVector(&a0->pose.position.x, D_01B00A00);
+    sceVu0CopyVector(&a0->pose.position.x, g_reaper_pos);
     {
         float y = a0->pose.position.y + 1.0f;
-        float f = D_01B00748;
+        float f = g_reaper_scale;
 
         int one = 1;
         a0->pose.angles[3] = one;

@@ -1,152 +1,113 @@
+/* 09474, Yojimbo is summoned: the sparks of the staff, the aura at the feet of Yuna, the grid that
+ * warps the whole picture. */
+#include "ffx/oef2.h"
 #include "p8_particle_setup.h"
 #include "animated_particle_slot.h"
 #include "ffx/op_timed.h"
 
+#include "p8_math.h"
 #include "vector_ops.h"
 #include "ovl_resident.h"
-typedef struct {
-    u8 pad0[0x60];
-    float f60;
-    float f64;
-    float f68;
-    u8 pad6C[0x54];
-    float rotC0[4];
-    float pos[4];
-    u8 padE0[0x24];
-    void *f104;
-    int f108;
-    void *f10C;
-    u8 pad110[0x08];
-    int f118;
-    u8 pad11C[0x14];
-} Ovl09474Obj;
-
-typedef struct {
-    Ovl09474Obj obj[9];
-    void *arrAB0[5];
-    u8 padAC4[0x0C];
-    float matAD0[16];
-    u8 padB10[0xC0];
-    float vecBD0[4][4];
-    float vecC10[4][4];
-    u8 padC50[0x80];
-    float vecCD0[4];
-    u8 bufCE0[0x160];
-    u8 bufE40[0x84];
-    void *fEC4;
-    float fEC8;
-    int fECC;
-    int fED0;
-    int fED4;
-    int fED8;
-} Ovl09474State;
-
-extern u8 D_01B0A2F8;
-extern Ovl09474State *D_01B0A480;
-extern int D_01B0A48C;
+#include "yojimbo_scene.h"
+extern int g_warp_grid_hook_id;
 struct Oef2Hdr;
-extern struct Oef2Hdr D_01B0FA30;
+extern struct Oef2Hdr g_effect_oef2_data;
 
 extern void warp_grid_draw(float, int);
 extern void yojimbo_summon_get_staff_tip_pos(void *);
-extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
-void yojimbo_summon_staff_sparks_cb(Ovl09474Obj *a0) {
-    AnimatedParticleSlot *p;
-    ShapeAnimation *t;
+void yojimbo_summon_staff_sparks_cb(P8PObj *pobj) {
+    AnimatedParticleSlot *spark;
+    ShapeAnimation *shape;
     float vz;
 
-    if (a0->f118 >= 0x79) {
-        a0->f104 = 0;
+    if (pobj->frame > 120) {
+        pobj->on_tick = 0;
         return;
     }
-    yojimbo_summon_get_staff_tip_pos(a0->pos);
-    p = animated_particle_pool_alloc();
-    if (p == 0) {
+    yojimbo_summon_get_staff_tip_pos(pobj->trans.f);
+    spark = animated_particle_pool_alloc();
+    if (spark == 0) {
         return;
     }
-    t = op_oef2_a_get(&D_01B0FA30, 9, 0);
-    shape_player_init(&p->animation, t);
-    copy_vec(p->pos, a0->pos);
-    p->velocity[0] = op_random(0.03f);
-    p->velocity[1] = op_random(0.04f) + 0.1f;
+    shape = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_DATA, YOJIMBO_SPRITE_SPARK);
+    shape_player_init(&spark->animation, shape);
+    copy_vec(spark->pos, pobj->trans.f);
+    spark->velocity[0] = op_random(0.03f);
+    spark->velocity[1] = op_random(0.04f) + 0.1f;
     vz = op_random(0.03f);
-    p->velocity[2] = vz;
-    p->angle = 0.0f;
-    p->acceleration[0] = p->velocity[0] * -0.01f;
-    p->acceleration[1] = 0.003f;
-    p->acceleration[2] = vz * -0.01f;
-    p->accelerationScale = 1.0f;
-    p->baseScale = 0.1f;
-    p->life = 24;
-    p->colorDuration = 0;
-    p->endColor.rgba[0] = 0x60;
-    p->endColor.rgba[1] = 0x60;
-    p->endColor.rgba[3] = 0x50;
+    spark->velocity[2] = vz;
+    spark->angle = 0.0f;
+    spark->acceleration[0] = spark->velocity[0] * -0.01f;
+    spark->acceleration[1] = 0.003f;
+    spark->acceleration[2] = vz * -0.01f;
+    spark->accelerationScale = 1.0f;
+    spark->baseScale = 0.1f;
+    spark->life = 24;
+    spark->colorDuration = 0;
+    spark->endColor.rgba[0] = 96;
+    spark->endColor.rgba[1] = 96;
+    spark->endColor.rgba[3] = 80;
 }
 
-void yojimbo_summon_staff_snap_pos_cb(Ovl09474Obj *a0) {
-    yojimbo_summon_get_staff_tip_pos(a0->pos);
-    a0->f104 = 0;
+void yojimbo_summon_staff_snap_pos_cb(P8PObj *pobj) {
+    yojimbo_summon_get_staff_tip_pos(pobj->trans.f);
+    pobj->on_tick = 0;
 }
 
 void yojimbo_summon_staff_aura_start(void) {
-    Ovl09474State *s = D_01B0A480;
-    Ovl09474Obj *obj;
+    YojimboWork *s = g_scene;
+    P8PObj *obj;
 
-    obj = &s->obj[4];
-    particle_mgr_start(&D_01B0A2F8, obj, 4, 0, 0, 0, 0.012f);
-    copy_vec(obj->pos, s->vecCD0);
-    obj->rotC0[1] = s->fEC8;
-    obj->pos[1] -= 0.7f;
+    obj = &s->particles[4];
+    particle_mgr_start(&g_particle_mgr, obj, YOJIMBO_PARTICLE_AURA, 0.012f, 0, 0, 0);
+    copy_vec(obj->trans.f, s->origin.f);
+    obj->rot.f[1] = s->yaw;
+    obj->trans.f[1] -= 0.7f;
 
-    obj = &s->obj[3];
-    particle_mgr_start(&D_01B0A2F8, obj, 3, 58, 0, 0, 0.045f);
-    obj->f104 = yojimbo_summon_staff_sparks_cb;
-    obj->rotC0[1] = s->fEC8;
+    obj = &s->particles[3];
+    particle_mgr_start(&g_particle_mgr, obj, YOJIMBO_PARTICLE_STAFF_GLOW, 0.045f, 58, 0, 0);
+    obj->on_tick = yojimbo_summon_staff_sparks_cb;
+    obj->rot.f[1] = s->yaw;
 
-    obj = &s->obj[2];
-    particle_mgr_start(&D_01B0A2F8, obj, 2, 58, 0, 0, 0.045f);
-    obj->f104 = yojimbo_summon_staff_snap_pos_cb;
-    obj->rotC0[1] = s->fEC8;
+    obj = &s->particles[2];
+    particle_mgr_start(&g_particle_mgr, obj, YOJIMBO_PARTICLE_STAFF_GATHER, 0.045f, 58, 0, 0);
+    obj->on_tick = yojimbo_summon_staff_snap_pos_cb;
+    obj->rot.f[1] = s->yaw;
 }
 
 void yojimbo_summon_warp_grid_cb(void *arg0, void *arg1) {
-    Ovl09474State *s = D_01B0A480;
-    float f = 0.0f;
-    int a = 128;
+    YojimboWork *s = g_scene;
+    float phase = 0.0f;
+    int intensity = 128;
 
-    if (s->fECC > 0) {
-        s->fECC--;
+    if (s->warpFrames > 0) {
+        s->warpFrames--;
     }
-    switch (s->fED0) {
+    switch (s->warpPhase) {
     case 0: {
-        int v = s->fECC;
-        int n = 50;
-        float t = (float)v / 50.0f;
-        a = (v * 128) / n;
-        f = (1.0f - t) * 1.57079637f + t * f;
-        if (v == 0) {
-            s->fECC = n;
-            s->fED0 = 1;
+        int left = s->warpFrames;
+        float t = (float)left / 50.0f;
+        intensity = fade_level(128, 0, left, 50);
+        phase = (1.0f - t) * HALF_PI + t * phase;
+        if (left == 0) {
+            s->warpFrames = 50;
+            s->warpPhase = 1;
         }
         break;
     }
     case 1: {
-        int v = s->fECC;
-        int n = 50;
-        float t = (float)v / 50.0f;
-        a = ((n - v) * 128) / n;
-        f = (1.0f - t) * f + t * 1.57079637f;
-        if (v == 0) {
-            op_func_after_ot3d_free(D_01B0A48C);
-            D_01B0A48C = -1;
-            s->fED0++;
+        int left = s->warpFrames;
+        float t = (float)left / 50.0f;
+        intensity = fade_level(0, 128, left, 50);
+        phase = (1.0f - t) * phase + t * HALF_PI;
+        if (left == 0) {
+            op_func_after_ot3d_free(g_warp_grid_hook_id);
+            g_warp_grid_hook_id = -1;
+            s->warpPhase++;
         }
         break;
     }
     }
-    warp_grid_draw(f, a);
+    warp_grid_draw(phase, intensity);
 }

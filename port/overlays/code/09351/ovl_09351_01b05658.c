@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -89,11 +90,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -102,19 +99,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -237,19 +232,21 @@ typedef struct {
     int acknowledged;
 } ParticleScene9351;
 
-extern unsigned char D_01BE9C10[];
+int effect_target_get_chr_id(int);
 
-extern int effect_target_get_chr_id(int);
+void effect_target_set_org_mtx(int, void *);
 
-extern void effect_target_set_damage_motion(int, int);
+void effect_target_set_damage_motion(int, int);
 
-extern EePtr D_01B0E828;
+void effect_target_play_foot_se(int, int);
 
-extern void effect_apply_damage(int, int);
+int effect_apply_damage(int, int);
 
-extern void effect_target_set_org_mtx(int, void *);
+void effect_se_3d_play(void *, int, void *, int);
 
-extern void effect_target_play_foot_se(int, int);
+extern unsigned char g_se_oef2_data[];
+
+extern EePtr g_scene_work;
 
 extern void effect_se_3d_play(void *, int, void *, int);
 
@@ -257,12 +254,12 @@ void hellfire_target_impact_cb(ParticleModel *model)
 {
     EE_ARGUMENT(model);
     int index = model->arg.value;
-    ParticleTarget *target = &EE_GET(ParticleScene9351 *, D_01B0E828)->targets[index];
+    ParticleTarget *target = &EE_GET(ParticleScene9351 *, g_scene_work)->targets[index];
 
     effect_apply_damage(effect_target_get_chr_id(index), 2);
     effect_target_set_org_mtx(index, 0);
     effect_target_set_damage_motion(index, 6);
     effect_target_play_foot_se(index, 1);
-    effect_se_3d_play(D_01BE9C10, 3, target->position, 0x100);
+    effect_se_3d_play(g_se_oef2_data, 3, target->position, 0x100);
     target->finished = 1;
 }

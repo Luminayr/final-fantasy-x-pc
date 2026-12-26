@@ -77,6 +77,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -114,7 +115,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -138,13 +140,12 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
+    struct {
         struct {
             MeshPassVector axis;
             MeshPassVector reflection;
             MeshPassVector overlay;
         } vectors;
-        float values[12];
     } rotation;
     MeshPassVector uv[20][96];
     MeshPassVector modelRotation;
@@ -174,19 +175,19 @@ typedef struct {
     int emissionFrames, restorePose, finished;
 } MeshEffect09206;
 
-extern EePtr D_01B0C888;
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+int effect_target_set_calc_norm(int, int);
+
+extern EePtr g_scene_work;
 
 extern void shiva_summon_blend_draw_task(P8Task *);
 
-extern void effect_target_set_calc_norm(s32, s32);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
-
 void shiva_summon_blend_draw_start(void)
 {
-    MeshEffect09206 *s0 = EE_GET(MeshEffect09206 *, D_01B0C888);
+    MeshEffect09206 *s0 = EE_GET(MeshEffect09206 *, g_scene_work);
     P8Task *t;
 
     s0->blend.finalWeight = 0;

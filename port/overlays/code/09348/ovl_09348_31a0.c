@@ -14,11 +14,6 @@ struct BlurTrack {
     u16 flags;
 };
 
-static inline void ClearBlurCallback(BlurTrack *blur)
-{
-    __builtin_memset(&blur->onFinish, 0, sizeof(blur->onFinish));
-}
-
 typedef struct ParticleShake ParticleShake;
 
 struct ParticleShake {
@@ -70,6 +65,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -119,7 +115,11 @@ static inline void SetPartShake(ParticleShake *shake)
     shake->flags |= 3;
 }
 
-extern EePtr D_01B0AB88;
+void effect_screen_blur_start(void *, int);
+
+void effect_screen_shake_start(void *, int);
+
+extern EePtr g_scene_work;
 
 extern void ifrit_summon_debris_part1_cb(struct ScriptWork *, void *);
 
@@ -129,13 +129,9 @@ extern void ifrit_summon_spawn_burst_embers(void);
 
 extern void ifrit_summon_spawn_rising_sparks(void);
 
-extern void effect_screen_blur_start(BlurTrack *, s32);
-
-extern void effect_screen_shake_start(ParticleShake *, s32);
-
 void ifrit_summon_debris_explode_start(void)
 {
-    PartScene9348 *base = EE_GET(PartScene9348 *, D_01B0AB88);
+    PartScene9348 *base = EE_GET(PartScene9348 *, g_scene_work);
     EePtr *firstCallbacks = base->parts.firstCallbacks;
     ParticlePart *firstParts = base->parts.first;
     P8PObj *firstObject = &base->parts.objects[3];
@@ -174,7 +170,7 @@ void ifrit_summon_debris_explode_start(void)
     ifrit_summon_spawn_burst_embers();
     ifrit_summon_spawn_rising_sparks();
 
-    ClearBlurCallback(&base->blurs[0]);
+    base->blurs[0].onFinish = 0;
     blur->start = 0x64;
     blur->end = 0x28;
     blur->delay = 0;

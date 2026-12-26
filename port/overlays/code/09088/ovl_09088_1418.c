@@ -2,6 +2,29 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 struct Chr;
 
 typedef struct {
@@ -25,27 +48,27 @@ typedef struct {
     int totalHits;
 } SceneTargets;
 
-extern SceneTargets D_01B00620;
-
-extern int MsRnd(void);
+extern SceneTargets g_targets;
 
 struct Chr;
 
-extern TargetDamage D_01B006D4[];
+extern int MsRnd(void);
+
+extern TargetDamage g_target_damage[];
 
 s32 effect_targets_shuffle_hit_order(s8 *out)
 {
     EE_ARGUMENT(out);
     s32 cnt[8];
     s8 pool[0x100];
-    s32 total = D_01B00620.totalHits;
-    s32 n_targets = D_01B00620.count;
+    s32 total = g_targets.totalHits;
+    s32 n_targets = g_targets.count;
     s32 j;
     s32 i;
 
     if (n_targets >= 2) {
         for (i = 0; i < n_targets; i++) {
-            TargetDamage *src = &D_01B006D4[i];
+            TargetDamage *src = &g_target_damage[i];
             cnt[i] = src->hits;
         }
 

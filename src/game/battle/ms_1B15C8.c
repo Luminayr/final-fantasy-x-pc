@@ -1,4 +1,8 @@
 /* tu_181 0x1b15c8-0x1b3388: medium; ~Ms (config/tu_map.tsv) */
+/* Connects the battle to the Atel script engine. It registers three groups of scripts (battle scene, monsters, camera
+ * script of the running effect), runs them through one update callback each, and finds the script actor that belongs
+ * to a tag of a scene or monster. The request functions start camera and system scripts: they collect candidates
+ * (battle scene, monster, effect, common scene) and run the first one that exists. */
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/battle_excel.h"
@@ -157,56 +161,23 @@ void MsAtelRequestAdd(int a, int b, int c, int d) {
 }
 
 MsAtelTarget *MsAtelFindTarget(MsAtelRequestTable *p, int idx, int *out) {
-    u8 *base = (u8 *)p;
-    u8 *tbl = base + offsetof(MsAtelRequestTable, map);
+    if (p != 0) {
+        int entry = *out;
+        u8 *map = p->map;
+        int count = p->count;
 
-    if (base != 0) {
-        int val = *out;
-        u8 *ent_p;
-        u32 ent_idx;
+        if (map[idx] != 0xFF && idx < count) {
+            MsAtelTarget *target = (MsAtelTarget *)((u8 *)p + ((count + 1) & ~1) + offsetof(MsAtelRequestTable, map));
+            u16 *entries;
 
-        ent_p = tbl + idx;
-        ent_idx = *ent_p;
-        {
-            u32 ff;
-            u32 cnt;
-            ff = 0xFF;
-            cnt = ((MsAtelRequestTable *)base)->count;
-            if (ent_idx != ff && idx < (int)cnt) {
-                u8 *aligned = base + ((cnt + 1) & ~1);
-                int ent_off = ent_idx;
-                u8 *ent_base;
-                MsAtelTarget *ent;
-                s32 off;
-                MsAtelEntryList *list;
-                u16 *sub;
-                int n;
-                int r;
-
-                ent_off *= (int)sizeof(MsAtelTarget);
-                ent_base = aligned + offsetof(MsAtelRequestTable, map);
-                ent = (MsAtelTarget *)(ent_base + ent_off);
-                off = ent->listOffset;
-                list = (MsAtelEntryList *)(base + off);
-                n = list->count;
-                sub = list->entries;
-                if (val < n) {
-                    int ffff = 0xFFFF;
-                    r = sub[val];
-                    if (r == ffff) {
-                        goto set_neg1; /* DEBT(GOTO): preserve ee-gcc CFG */
-                    }
-store:
-                    {
-                        MsAtelTarget *ret = ent;
-                        *out = r;
-                        return ret;
-                    }
-                }
-set_neg1:
-                r = -1;
-                goto store; /* DEBT(GOTO): preserve ee-gcc CFG */
+            target += map[idx];
+            entries = (u16 *)((u8 *)p + target->listOffset);
+            if (entry < *entries++ && entries[entry] != 0xFFFF) {
+                *out = entries[entry];
+                return target;
             }
+            *out = -1;
+            return target;
         }
     }
     return 0;
@@ -225,9 +196,9 @@ MsAtelTarget *MsAtelGetHandler(int a, int b, int c, int *out) {
         if ((u32)b >= 2) {
             return 0;
         }
-        res = MsAtelFindTarget(D_003172F0.sceneBanks[b].requests, c, &sp0);
+        res = MsAtelFindTarget(btl.sceneBanks[b].requests, c, &sp0);
         for (i = 0; i < b; i++) {
-            off += D_003172F0.sceneBanks[i].actorCount;
+            off += btl.sceneBanks[i].actorCount;
         }
         break;
     case 3:
@@ -286,7 +257,7 @@ int MsAtelRequestExe(int controller, int source, int tag, int flags, Actor *call
             case 2:
                 bin = g_MsAtelRequestCandidates[i].source;
                 kind = 0;
-                found = MsAtelFindTarget(D_003172F0.sceneBanks[bin].requests, g_MsAtelRequestCandidates[i].tag, &req_val);
+                found = MsAtelFindTarget(btl.sceneBanks[bin].requests, g_MsAtelRequestCandidates[i].tag, &req_val);
                 break;
             case 3:
                 {
@@ -576,7 +547,7 @@ void MsAtelBlur(void) {
 }
 
 int MsAtelRequestCamera(int a, int b, int c, int d, int e, int f, Actor *g, int *h) {
-    if (D_003172F0.f2E != 0 || (g == 0 && (D_003172F0.f14 == 2 || D_003172F0.f2107 != 0))) {
+    if (btl.cameraRequestsOff != 0 || (g == 0 && (btl.cameraState == 2 || btl.effectCameraOn != 0))) {
         return -1;
     }
     if (e != 0) {
@@ -611,7 +582,7 @@ int MsAtelRequestMagicCamera(int a, int b, int c, int d, int e, int f, int g, Ac
     int type;
     int base;
 
-    if (D_003172F0.f2E != 0 || (h == 0 && (D_003172F0.f14 == 2 || D_003172F0.f2107 != 0))) {
+    if (btl.cameraRequestsOff != 0 || (h == 0 && (btl.cameraState == 2 || btl.effectCameraOn != 0))) {
         return -1;
     }
     if (f != 0) {
@@ -674,8 +645,8 @@ int MsAtelRequestMagicCamera(int a, int b, int c, int d, int e, int f, int g, Ac
 }
 
 s32 MsGetVoiceEventFlag(void) {
-    if (D_003172F0.sceneBanks[1].scene->flags != 0) {
-        if (D_003172F0.f20FE == 0) {
+    if (btl.sceneBanks[1].scene->flags != 0) {
+        if (btl.underwater == 0) {
             return 1;
         }
     }
@@ -801,7 +772,7 @@ int MsAtelCamRegist(BattleEffectScript *o) {
         MsAtelActorWorkInit(2, 0, 0);
         MsAtelActorWorkInit(2, 0, 1);
         MsAtelActorWorkInit(2, 0, 2);
-        g_MsAtelCamScript = (ScrBlobQ *)((u8 *)o + o->scriptOffset);
+        g_MsAtelCamScript = (u8 *)o + o->scriptOffset;
         g_MsAtelCamRequestTable = (MsAtelRequestTable *)((u8 *)o + o->requestTableOffset);
         MsAtelRegist(2, 0, g_MsAtelCamScript);
         MsAtelSetUp(2);
@@ -812,18 +783,14 @@ int MsAtelCamRegist(BattleEffectScript *o) {
 }
 
 void MsAtelCamInit(void) {
-    MsAtelRegistry *registry = g_MsAtelRegistry;
-    s8 *active = &g_MsAtelCamActive;
-    ScrBlobQ **script = &g_MsAtelCamScript;
-
-    *script = 0;
-    *active = 0;
+    g_MsAtelCamActive = 0;
+    g_MsAtelCamScript = 0;
     g_MsAtelCamRequestTable = 0;
-    registry[2].count = 0;
-    registry[2].actorWork = 0;
-    registry[2].actorBytes = 0;
-    registry[2].localWork = 0;
-    registry[2].localBytes = 0;
+    g_MsAtelRegistry[2].count = 0;
+    g_MsAtelRegistry[2].actorWork = 0;
+    g_MsAtelRegistry[2].actorBytes = 0;
+    g_MsAtelRegistry[2].localWork = 0;
+    g_MsAtelRegistry[2].localBytes = 0;
 }
 
 void MsAtelCamFree(void) {

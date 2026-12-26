@@ -1,66 +1,50 @@
-#include "common.h"
-
-typedef struct SeqEntry {
-    int mot;                /* 0x00 */
-    int end_frame;          /* 0x04 */
-    void (*cb)(int);        /* 0x08 */
-    int cb_arg;             /* 0x0C */
-} SeqEntry;
-
-struct Chr;
-
-typedef struct SeqCtrl {
-    SeqEntry *tbl;          /* 0x00 */
-    struct Chr *chr;        /* 0x04 */
-    int idx;                /* 0x08 */
-    int seq_frame;          /* 0x0C */
-} SeqCtrl;
+/* Effect 09734 (Candle of Life): plays a list of system motions one after the other. Each one lasts until its end or
+ * until a given frame, and may have a function that is called in every frame. */
+#include "sys_motion_seq.h"
 
 extern void Ch_SetSysMotion(struct Chr *, int, int);
 extern int Ch_GetSeqFrame(struct Chr *chr);
 extern int Ch_MotionGetFrame(struct Chr *chr);
 extern void Ch_ResetMotion(struct Chr *chr);
 
-void effect_sys_motion_seq_update(SeqCtrl *s0)
+/* The motion ends at endFrame, or at the end of its sequence if that is 0. */
+static __inline__ int motion_done(SysMotionSeq *seq, SysMotionEntry *entry)
 {
-    SeqEntry *tbl = s0->tbl;
-    int done;
+    if (entry->endFrame == 0) {
+        return seq->seqFrame == (Ch_MotionGetFrame(seq->chr) >> 8) + 1;
+    }
+    return entry->endFrame == (Ch_MotionGetFrame(seq->chr) >> 8) + 1;
+}
 
-    if (tbl[s0->idx].mot == 0) {
+void effect_sys_motion_seq_update(SysMotionSeq *seq)
+{
+    SysMotionEntry *entries = seq->entries;
+
+    if (entries[seq->index].motion == 0) {
         return;
     }
 
-    if (s0->seq_frame == 0) {
-        Ch_SetSysMotion(s0->chr, 1, tbl[s0->idx].mot);
-        s0->seq_frame = Ch_GetSeqFrame(s0->chr);
-        if (s0->seq_frame == -1) {
-            while (tbl[s0->idx].mot != 0) {
-                s0->idx++;
+    if (seq->seqFrame == 0) {
+        Ch_SetSysMotion(seq->chr, 1, entries[seq->index].motion);
+        seq->seqFrame = Ch_GetSeqFrame(seq->chr);
+        if (seq->seqFrame == -1) {
+            while (entries[seq->index].motion != 0) {
+                seq->index++;
             }
         }
     }
 
-    {
-
-        SeqEntry *e = (SeqEntry *)((s0->idx << 4) + (uptr)tbl);
-        if (e->end_frame == 0) {
-            done = s0->seq_frame == (Ch_MotionGetFrame(s0->chr) >> 8) + 1;
-        } else {
-            done = e->end_frame == (Ch_MotionGetFrame(s0->chr) >> 8) + 1;
-        }
-    }
-
-    if (done) {
-        s0->idx++;
-        if (tbl[s0->idx].mot == 0) {
+    if (motion_done(seq, &entries[seq->index])) {
+        seq->index++;
+        if (entries[seq->index].motion == 0) {
             return;
         }
-        Ch_ResetMotion(s0->chr);
-        Ch_SetSysMotion(s0->chr, 1, tbl[s0->idx].mot);
-        s0->seq_frame = Ch_GetSeqFrame(s0->chr);
+        Ch_ResetMotion(seq->chr);
+        Ch_SetSysMotion(seq->chr, 1, entries[seq->index].motion);
+        seq->seqFrame = Ch_GetSeqFrame(seq->chr);
     }
 
-    if (tbl[s0->idx].cb != 0) {
-        tbl[s0->idx].cb(tbl[s0->idx].cb_arg);
+    if (entries[seq->index].callback != 0) {
+        entries[seq->index].callback(entries[seq->index].callbackArg);
     }
 }

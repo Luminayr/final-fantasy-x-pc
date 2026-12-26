@@ -2,6 +2,8 @@
 
 #define FFX_W9_H
 
+/* Work areas of particle properties, and access to them. */
+
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
@@ -13,13 +15,10 @@ void KeMdl_Draw(ScriptWork *base, s32 modelIndex, ParticleColor16 *color, s32 pa
 /* Byte offsets of the work areas of one property. */
 #define PROPERTY_SLOTS(ctx) DISC_PTR(s32, (ctx)->slot)
 
-/* DEBT(CAST): work-area element types unknown, accessed at base + slot offset + literal */
+/* A property supplies its own record type. The signed offsets in its
+ * slot table count bytes from the start of ScriptWork.data. */
 #define SLOT_WORK(type, base, ctx, i) \
-    ((type *)((char *)(base) + (PROPERTY_SLOTS(ctx)[i] + (int)sizeof(ScriptWork))))
-
-#define SLOT_FIELD(type, base, ctx, i, ofs) \
-    (*(type *)(PROPERTY_SLOTS(ctx)[i] + (base) + (ofs)))
-
+    ((type *)(((ScriptWork *)(base))->data + PROPERTY_SLOTS(ctx)[i]))
 
 typedef struct IdTable {
     u8 pad0[0x60];
@@ -32,7 +31,6 @@ typedef struct Wkb2 {
 } Wkb2;
 
 
-/*W9STRUCTS*/
 typedef struct Wkh0h2 {
     s16 h0;
     s16 h2;
@@ -57,7 +55,6 @@ typedef struct Wkw0w4 {
     int w4;
 } Wkw0w4;
 
-/*W9STRUCTSEND*/
 
 extern float g_pppWoodScreenMatrix[4][4];
 

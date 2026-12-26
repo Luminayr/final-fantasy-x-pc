@@ -1,29 +1,21 @@
 #include "common.h"
 #include "ovl_resident.h"
+#include "effect_target_table.h"
+#include "p8_api.h"
+#include "scene.h"
 
-typedef struct {
-    u8 pad00[0x04];
-    int f04;
-    u8 pad08[0x0D];
-    u8 f15;
-    u8 pad16[0xAE];
-    void *fC4;
-} Obj9B0;
-
-extern Obj9B0 D_01B009B0;
-
-extern void *effect_chr_alloc_with_mgrp(int);
+extern EffectTargetTable g_targets;
 
 int shiva_summon_short_alloc_cloak(void)
 {
-    Obj9B0 *o = &D_01B009B0;
-    void *h;
-    int r;
+    EffectTargetTable *targets = &g_targets;
+    void *cloak;
+    int result;
 
-    h = effect_chr_alloc_with_mgrp(0x3013);
-    o->fC4 = h;
-    o->f15 = 0x20;
-    r = Ch_EnClip(h, 0);
-    o->f04 = 2;
-    return r;
+    cloak = effect_chr_alloc_with_mgrp(SHIVA_MODEL_CLOAK);
+    targets->handles[0x20] = (uptr)cloak;
+    targets->ids[1] = 0x20;
+    result = Ch_EnClip(cloak, 0);
+    targets->count = 2;
+    return result;
 }

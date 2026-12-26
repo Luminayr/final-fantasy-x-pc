@@ -1,102 +1,101 @@
+/* Overlay 09437: Blitz Ace, copies the picture in a 16 bit format and stores it in g_framebuffer_save_buf. */
+#include "ffx/gs_env.h"
 #include "common.h"
+#include "ffx/gs_regs.h"
 #include "ffx/dma_channel.h"
+#include "ffx/gs_image.h"
 
-#include "ovl_qword.h"
 #include "ovl_resident.h"
 #include "externs.h"
-typedef unsigned long long u64;
 
-typedef struct {
-    u8 pad0[0x70];
-} GsLoadImage;
+extern u8 *g_framebuffer_save_buf;
 
-extern void *D_01B0A5F4;
-
-extern int sceGsSetDefStoreImage(GsLoadImage *, short, short, short, short, short, short, short);
-extern int sceGsExecStoreImage(GsLoadImage *, void *);
 
 void effect_framebuffer_capture(void) {
-    GsLoadImage img;
-    s32 info;
-    DmaChannel *ch;
-    Qword *p;
+    GsStoreImage image;
+    s32 frameCount;
+    DmaChannel *channel;
+    Qword *packet;
 
-    func_002DA610(0, 0);
-    ch = sceDmaGetChan(2);
+    sceGsSyncPath(0, 0);
+    channel = sceDmaGetChan(2);
 
-    p = (Qword *)EE_ADDR(0x70000000);
-    p->q = 0;
-    p->w[0] = 0x7000000C;
-    p++;
+    packet = (Qword *)EE_ADDR(0x70000000);
+    packet->ul128 = 0;
+    packet->ui32[0] = DMA_TAG_END(12);
+    packet++;
 
-    Sg_GetDBuffDC(&info);
+    Sg_GetDBuffDC(&frameCount);
     {
-        s32 field = info;
+        s32 frame = frameCount;
         s32 tbp;
 
-        p->q = 0;
-        p->d[0] = 0xB08B400000008001ULL;
-        p->d[1] = 0x0EEE535136EEULL;
-        p++;
+        packet->ul128 = 0;
+        /* one sprite, 512 x 416, drawn to block 0x1A00 as PSMCT16S; its texture is one of the two frame buffers */
+        packet->ul64[0] = 0xB08B400000008001ULL;
+        packet->ul64[1] = 0x0EEE535136EEULL;
+        packet++;
 
-        p->d[0] = 0x0A0800D0ULL;
-        p->d[1] = 0x4CULL;
-        p++;
+        packet->ul64[0] = 0x0A0800D0ULL;
+        packet->ul64[1] = GS_REG_FRAME_1;
+        packet++;
 
-        p->d[0] = 0x0003000DULL;
-        p->d[1] = 0x47ULL;
-        p++;
+        packet->ul64[0] = 0x0003000DULL;
+        packet->ul64[1] = GS_REG_TEST_1;
+        packet++;
 
-        if (field & 1) {
+        if (frame & 1) {
             tbp = 0;
         } else {
             tbp = 0xD00;
         }
-        p->d[0] = (u64)(tbp | (8 << 14) | (9 << 26)) | ((u64)9 << 30);
-        p++;
+        packet->ul64[0] = (u64)(tbp | (8 << 14) | (9 << 26)) | ((u64)9 << 30);
+        packet++;
     }
 
-    p->w[0] = 0;
-    p->w[1] = 0;
-    p++;
+    packet->ui32[0] = 0;
+    packet->ui32[1] = 0;
+    packet++;
 
-    p->w[0] = 0x80;
-    p->w[1] = 0x80;
-    p->w[2] = 0x80;
-    p->w[3] = 0x80;
-    p++;
+    packet->ui32[0] = 0x80;
+    packet->ui32[1] = 0x80;
+    packet->ui32[2] = 0x80;
+    packet->ui32[3] = 0x80;
+    packet++;
 
-    p->w[0] = 0x6FF8;
-    p->w[1] = 0x72F8;
-    p->w[2] = 0;
-    p->w[3] = 0;
-    p++;
+    packet->ui32[0] = 0x6FF8;
+    packet->ui32[1] = 0x72F8;
+    packet->ui32[2] = 0;
+    packet->ui32[3] = 0;
+    packet++;
 
-    p->w[0] = 0x2000;
-    p->w[1] = 0x1A00;
-    p++;
+    packet->ui32[0] = 0x2000;
+    packet->ui32[1] = 0x1A00;
+    packet++;
 
-    p->w[0] = 0x8FF8;
-    p->w[1] = 0x8CF8;
-    p->w[2] = 0;
-    p->w[3] = 0;
-    p++;
+    packet->ui32[0] = 0x8FF8;
+    packet->ui32[1] = 0x8CF8;
+    packet->ui32[2] = 0;
+    packet->ui32[3] = 0;
+    packet++;
 
-    p->d[0] = 0;
-    p->d[1] = 0x3FULL;
-    p++;
+    packet->ul64[0] = 0;
+    packet->ul64[1] = GS_REG_TEXFLUSH;
+    packet++;
 
-    p->d[0] = g_GsEnvInitPacket[4];
-    p->d[1] = 0x4CULL;
-    p++;
+    /* FRAME and TEST as usual again */
+    packet->ul64[0] = g_GsEnvInitPacket.frame.ad.data;
+    packet->ul64[1] = GS_REG_FRAME_1;
+    packet++;
 
-    p->d[0] = g_GsEnvInitPacket[12];
-    p->d[1] = 0x47ULL;
+    packet->ul64[0] = g_GsEnvInitPacket.test.ad.data;
+    packet->ul64[1] = GS_REG_TEST_1;
 
-    sceDmaSend(ch, (void *)0xF0000000U);
-    func_002DA610(0, 0);
-    sceGsSetDefStoreImage(&img, 0x1A00, 8, 10, 0, 0, 0x200, 0x1A0);
+    sceDmaSend(channel, (void *)0xF0000000U);
+    sceGsSyncPath(0, 0);
+    /* from there to the main memory */
+    sceGsSetDefStoreImage(&image, 0x1A00, 8, 10, 0, 0, 0x200, 0x1A0);
     FlushCache(0);
-    sceGsExecStoreImage(&img, D_01B0A5F4);
-    func_002DA610(0, 0);
+    sceGsExecStoreImage(&image, g_framebuffer_save_buf);
+    sceGsSyncPath(0, 0);
 }

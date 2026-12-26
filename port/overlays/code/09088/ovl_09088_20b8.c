@@ -8,6 +8,25 @@ int _pppRunPart(Slot80 *, int);
 
 void _pppAllFreePObject(Slot80 *);
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef struct {
     int op, arg;
 } SoundCommand;
@@ -22,23 +41,10 @@ typedef struct {
 
 struct HeapCfg;
 
-typedef struct PoolNode {
-    EePtr prev;
-    EePtr next;
-
-    EePtr val;
-} PoolNode;
-
-typedef struct {
-
-    PoolNode links;
-    int count;
-} ParticleList;
-
 typedef struct {
     u8 pad00[0x1C];
     EePtr cfg;
-    ParticleList list;
+    P8List list;
 } ParticleManager;
 
 typedef struct SceneParticle {
@@ -72,21 +78,24 @@ typedef struct SceneParticle {
 
 extern EePtr g_PppCurrentHeapMgr;
 
-typedef void (*ParticleUpdate_09088)(void *);
+SceneParticle *particle_mgr_start(ParticleManager *, SceneParticle *, int, float, int, int, void *);
 
-SceneParticle *particle_mgr_start(ParticleManager *, SceneParticle *, int, int, int, ParticleUpdate_09088, float);
+int effect_list_push_back(P8List *, void *);
 
-int effect_list_push_back(ParticleList *, void *);
+int effect_list_remove(P8List *, void *);
 
-int effect_list_remove(ParticleList *, void *);
+void effect_list_iter_next(P8List *);
 
-void effect_list_iter_next(ParticleList *);
+void *effect_list_iter_get(P8List *);
 
-void *effect_list_iter_get(ParticleList *);
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0CopyMatrix(void *, void *);
 
@@ -98,7 +107,7 @@ extern void sceVu0RotMatrixX(void *, void *, float);
 
 extern void sceVu0RotMatrixY(void *, void *, float);
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
 
 extern void sceVu0RotMatrix(void *, void *, float *);
 
@@ -112,18 +121,13 @@ extern unsigned char g_pppScreenMatrix[];
 
 extern unsigned char g_pppWorldScreenMatrix[];
 
-static inline void copy_vec(void *dst, void *src)
-{
-    vu0m_copy(dst, src);
-}
-
 extern u8 g_pppChrScale[];
 
 extern EePtr g_pppPacketPtr;
 
 extern void _pppStartPart(Slot80 *, s32, PppPdt *, s32);
 
-extern void particle_obj_init(void *, s32, s32, ParticleUpdate_09088);
+extern void particle_obj_init(void *, s32, s32, void *);
 
 extern void effect_copy_screen_camera_mtx(void *, void *);
 
@@ -131,7 +135,7 @@ extern void sceVu0CopyVectorXYZ(void *, void *);
 
 extern s32 effect_sound_seq_update_2d(SoundSequence *);
 
-SceneParticle *particle_mgr_start(ParticleManager *mgr, SceneParticle *obj, s32 idx, s32 a3, s32 t0, ParticleUpdate_09088 t1, float scale)
+SceneParticle *particle_mgr_start(ParticleManager *mgr, SceneParticle *obj, s32 idx, float scale, s32 a3, s32 t0, void *t1)
 {
     EE_ARGUMENT(mgr); EE_ARGUMENT(obj); EE_ARGUMENT(t1);
     obj->position[0] = obj->position[1] = obj->position[2] = 0.0f;
@@ -152,11 +156,11 @@ s32 particle_mgr_update_2d_sound(ParticleManager *mgr, void *a1)
     float m40[4][4];
     float v80[4];
     s32 cnt;
-    ParticleList *list = &mgr->list;
+    P8List *list = &mgr->list;
     SceneParticle *e;
     float (*m40p)[4];
 
-    list->links.val = list->links.prev;
+    list->links.iter.cur = list->links.node.prev;
     cnt = 0;
     g_PppCurrentHeapMgr = EE_PUT(mgr);
     if (a1 != 0) {

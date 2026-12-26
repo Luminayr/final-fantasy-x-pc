@@ -1,8 +1,8 @@
-#include "common.h"
+#include "model_trail.h"
 
-extern u8 *D_01B0A8E8;
+extern FadeScene *g_scene_work;
 
 void bahamut_summon_fade_wing_trails(void)
 {
-    *(int *)(D_01B0A8E8 + 0x31D4) = 0;
+    g_scene_work->set.enabled = 0;
 }

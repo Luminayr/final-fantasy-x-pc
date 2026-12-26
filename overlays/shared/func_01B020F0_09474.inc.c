@@ -1,17 +1,15 @@
-/* One function shared by containers 09474, 09644: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
-void SHARED_FN(void)
+/* The camera of the scene works in the space of Yuna: a matrix with her place and the yaw of the scene. Shared by the
+ * long (09474) and the short (09644) Yojimbo summon. The includer declares EffectCamera, YojimboWork and what else is
+ * used here. */
+void yojimbo_summon_camera_init(void)
 {
-    Ovl09474Work_20f0 *s1 = SHARED_S1;
-    EffectCamera *s0;
+    YojimboWork *work = g_scene;
+    EffectCamera *camera;
 
-    SHARED_S2(0);
-    s0 = SHARED_S3(0);
-    s0->useTransform = 1;
-    sceVu0UnitMatrix(s0);
-    sceVu0RotMatrixY(s0, s0, s1->fEC8);
-    {
-        u_long128 *dst = &s0->transform.q[3];
-        u_long128 *src = &s1->vC60;
-        MMI_COPY_VEC_A3(dst, src);
-    }
+    effect_camera_init(0);
+    camera = effect_camera_get_slot(0);
+    camera->useTransform = 1;
+    sceVu0UnitMatrix(camera);
+    sceVu0RotMatrixY(camera, camera, work->yaw);
+    copy_vec(&camera->transform.q[3], &work->yunaPosition);
 }

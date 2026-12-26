@@ -10,17 +10,9 @@ typedef struct {
     u8 pad18[8];
 } FrameParticle;
 
-extern float func_002EC440(double);
-
-extern double func_002ED038(float);
-
-extern double func_002EBBB0(double, double);
-
-extern double func_002EBC70(double, double);
-
 extern FrameParticle *earthquake_debris_alloc(void);
 
-extern int D_01D01ED0;
+extern int g_caster_yaw16;
 
 extern void earthquake_yaw_to_dir(float *, int);
 
@@ -34,41 +26,32 @@ void earthquake_debris_emit(float *base)
     float r;
     float len;
     int a;
-    int odd;
-    double d;
+    float s = 0.3f;
 
-    earthquake_yaw_to_dir(v, D_01D01ED0);
-    v[0] = v[0] * -40.0f;
-    v[2] = v[2] * -40.0f;
+    earthquake_yaw_to_dir(v, g_caster_yaw16);
+    v[0] *= -40.0f;
+    v[2] *= -40.0f;
     do {
         p = earthquake_debris_alloc();
         if (p == 0) {
             return;
         }
-        ((r) = vu0m_rand_unit());
-        odd = c & 1;
-
+        ((r) = ({ __typeof__(vu0m_rand_unit()) _val = (vu0m_rand_unit()); __typeof__(r) _out; __builtin_memcpy(&_out, &_val, 4); _out; }));
         a = (int)(r * 8192.0f);
-        if (odd) {
+        if (c & 1) {
             a = -a;
         }
-        {
-
-            int e = D_01D01ED0;
-            earthquake_yaw_to_dir(w, e + a);
-        }
-        ((r) = vu0m_rand_unit());
+        earthquake_yaw_to_dir(w, g_caster_yaw16 + a);
+        ((r) = ({ __typeof__(vu0m_rand_unit()) _val = (vu0m_rand_unit()); __typeof__(r) _out; __builtin_memcpy(&_out, &_val, 4); _out; }));
         len = r * 20.0f + 30.0f;
         p->position[0] = base[0] + v[0] + w[0] * len;
         p->position[1] = base[1] - 5.0f;
         p->position[2] = base[2] + v[2] + w[2] * len;
         p->position[3] = 1.0f;
-        ((r) = vu0m_rand_unit());
-        c--;
-
-        d = func_002EBBB0(func_002ED038(r * 3.0f), 1.0);
-        p->scale = func_002EC440(func_002EBC70(d, func_002ED038(0.3f)));
+        ((r) = ({ __typeof__(vu0m_rand_unit()) _val = (vu0m_rand_unit()); __typeof__(r) _out; __builtin_memcpy(&_out, &_val, 4); _out; }));
+        p->scale = (r * 3.0f + 1.0) * s;
         p->timer = 0;
         p->frame = 0;
+        c--;
     } while (c != -1);
 }

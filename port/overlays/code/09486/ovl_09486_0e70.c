@@ -20,6 +20,37 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -27,38 +58,38 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-extern P8Motion g_ovl_dat_a;
+struct ShapeAnimation;
 
-extern unsigned char g_ovl_dat_b[];
+void effect_task_terminate_after_delay(P8Task *);
 
-extern EePtr g_ovl_cnt;
+int particle_mgr_update(void *, void *);
 
-extern int g_ovl_rem;
+void effect_motion_particles_wait_done_task(P8Task *);
 
-extern int effect_motion_seq_update(P8Motion *);
+int effect_motion_seq_update(void *);
 
-extern int particle_mgr_update(void *, void *);
+extern P8Motion g_motion_seq;
 
-extern void effect_task_terminate_after_delay(P8Task *);
+extern struct P8PppMgr g_particle_mgr;
 
-void effect_motion_particles_wait_done_task(P8Task *t)
+extern EePtr g_ppp_packet_buf;
+
+extern int g_screen_fade_in_frames_left;
+
+void effect_motion_particles_wait_done_task(P8Task *task)
 {
-    EE_ARGUMENT(t);
-    int a = effect_motion_seq_update(&g_ovl_dat_a);
-    int b = particle_mgr_update(g_ovl_dat_b, EE_GET(void *, g_ovl_cnt));
-    if (b == 1 && a == 1 && g_ovl_rem <= 0) {
-        t->arg.value = 3;
-        EE_GET(P8Task *, t->top)->fn = EE_PUT(effect_task_terminate_after_delay);
+    EE_ARGUMENT(task);
+    int motionDone = effect_motion_seq_update(&g_motion_seq);
+    int particlesDone = particle_mgr_update(&g_particle_mgr, EE_GET(void *, g_ppp_packet_buf));
+    if (particlesDone == 1 && motionDone == 1 && g_screen_fade_in_frames_left <= 0) {
+        task->arg.value = 3;
+        EE_GET(P8Task *, task->top)->fn = EE_PUT(effect_task_terminate_after_delay);
     }
 }

@@ -1,23 +1,12 @@
 #include "mdc_draw.h"
-
+#include "scene.h"
 #include "ovl_resident.h"
-typedef struct {
-    u8 pad00[0x980];
-    float mtx980[16];       /* 0x980 (2432) */
-    u8 pad9C0[0x58E8];
-    s32 w62A8;              /* 0x62A8 (25256) */
-} Mgr2D20;
+#include "p8_api.h"
 
-extern Mgr2D20 *g_ptr_bd58;
-extern MdcHdr *g_val_bd5c;
+extern DiamondDustScene *g_scene_work;
+extern MdcHdr *g_shiva_mdc;
 
 struct Chr;
-extern void effect_target_set_texture_base(s32 a0, s32 a1, s32 a2);
-extern struct Chr *effect_target_get_handle(s32 a0);
-extern void Ch_TextureLoadClut(struct Chr *chr, int v);
-extern void *Sg_PacketGetPtr(void);
-extern void effect_copy_screen_camera_mtx(float *a0, float *a1);
-extern void diamond_dust_get_hand_pos(float *out);
 
 static inline s32 lerp_i(s32 a, s32 b, s32 t, s32 max_t)
 {
@@ -34,11 +23,11 @@ void diamond_dust_draw_shiva_mdc(void)
     float mtx170[16];       /* sp+0x170 (368) */
     float mtx1B0[16];       /* sp+0x1B0 (432) */
     float vec1F0[4];        /* sp+0x1F0 (496) */
-    Mgr2D20 *mgr = g_ptr_bd58;
+    DiamondDustScene *mgr = g_scene_work;
     struct Chr *id;
 
-    if (mgr->w62A8 > 0) {
-        mgr->w62A8--;
+    if (mgr->shivaMdcFadeFramesLeft > 0) {
+        mgr->shivaMdcFadeFramesLeft--;
     }
 
     effect_target_set_texture_base(-1, 15360, 12000);
@@ -47,9 +36,9 @@ void diamond_dust_draw_shiva_mdc(void)
     Ch_TextureLoadClut(id, -1);
 
     draw.flags = 92;
-    draw.packetStart = Sg_PacketGetPtr();
-    draw.drawIdLo = 68;
-    draw.drawIdHi = 128;
+    draw.workBuffer = Sg_PacketGetPtr();
+    draw.blend.alpha = 68;
+    draw.blend.fix = 128;
     draw.x0A = 0;
     draw.u = 0;
     draw.v = 0;
@@ -57,24 +46,24 @@ void diamond_dust_draw_shiva_mdc(void)
     draw.green = 128;
     draw.blue = 128;
     draw.alpha = 128;
-    draw.x1C = 0;
-    draw.x1D = 0;
-    draw.x1E = 0;
-    draw.x1F = 0;
-    draw.x0C = 0;
-    draw.x0E = 0;
-    draw.clearPacket = 0.0f;
-    draw.clearPoints = 0.0f;
-    draw.clear3C = 0.0f;
-    draw.x40 = 0;
-    draw.x42 = 0;
-    draw.clear44 = 0.0f;
-    draw.clear48 = 0.0f;
-    draw.baseLevel = lerp_i(128, 64, mgr->w62A8, 20);
-    draw.lightLevel = lerp_i(0, 64, mgr->w62A8, 20);
+    draw.specular[0] = 0;
+    draw.specular[1] = 0;
+    draw.specular[2] = 0;
+    draw.specular[3] = 0;
+    draw.textureOffsets.texture = 0;
+    draw.textureOffsets.palette = 0;
+    draw.packet = 0;
+    draw.points = 0;
+    draw.normals = 0;
+    draw.x40[0] = 0;
+    draw.x40[1] = 0;
+    draw.secondMatrix = 0;
+    draw.x48 = 0;
+    draw.baseLevel = lerp_i(128, 64, mgr->shivaMdcFadeFramesLeft, 20);
+    draw.lightLevel = lerp_i(0, 64, mgr->shivaMdcFadeFramesLeft, 20);
 
     effect_copy_screen_camera_mtx(mtxF0, mtx130);
-    sceVu0CopyMatrix(mtx70, mgr->mtx980);
+    sceVu0CopyMatrix(mtx70, mgr->casterMtx);
     sceVu0MulMatrix(mtxB0, mtx130, mtx70);
     sceVu0MulMatrix(mtxB0, mtxF0, mtxB0);
 
@@ -118,6 +107,6 @@ void diamond_dust_draw_shiva_mdc(void)
     draw.lightColors = mtx170;
     draw.lightPositions = mtx1B0;
     draw.localMatrix = mtx70;
-    op1_mdc_draw(g_val_bd5c, mdcRequest(&draw), mtx70, mtx130, mtxF0);
+    op1_mdc_draw(g_shiva_mdc, mdcRequest(&draw), mtx70, mtx130, mtxF0);
     effect_target_set_texture_base(-1, -1, -1);
 }

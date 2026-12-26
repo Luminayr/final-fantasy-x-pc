@@ -35,7 +35,7 @@ struct ParticleModel {
 
 void effect_copy_screen_camera_mtx(void *, void *);
 
-void sceVu0InversMatrix(void *, void *);
+extern void sceVu0InversMatrix(void *, const void *);
 
 void particle_model_inv_cam_mtx(ParticleModel *model)
 {

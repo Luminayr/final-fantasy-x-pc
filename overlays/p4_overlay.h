@@ -3,8 +3,7 @@
 
 #include "ffx/oef2.h"
 
-/* Package p4: oef polygon-shard effect library shared by ~130 group 0x11 containers
- * (TU families F6, F10, F12 in docs/overlay-families.tsv). */
+/* Package p4: oef polygon-shard effect library shared by about 130 group 0x11 containers. */
 
 #include "common.h"
 #include "ffx/dma_channel.h"
@@ -159,7 +158,7 @@ float op_deg_get(float *v, float x0, float z0, float x1, float z1);
 void *op_spr_alloc(int size);
 void op_spr_free(int size);
 void FlushCache(int a);
-int func_002DA610(int a, int b);
+int sceGsSyncPath(int a, int b);
 void *op_malloc(void *heap, int size);
 P4Prm *opus_no_get(void *list, P4Prm *prm, s16 id);
 void op_unit_m(float *m);

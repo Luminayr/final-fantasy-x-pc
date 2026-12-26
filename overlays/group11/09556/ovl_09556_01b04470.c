@@ -1,106 +1,61 @@
-/* Draw_09556 a fading trail of rotating sprites along the sixteen most recent source positions. */
+/* Effect 09556 (Razzia): draws the trail of one end of the lance, sprites along its last sixteen positions. Each
+ * sprite is turned by an angle of its own, which stays the same from frame to frame. The trail fades out in 15
+ * frames. */
+#include "razzia.h"
 #include "p6_short_visit.h"
 #include "vu0.h"
 #include "ovl_resident.h"
 #include "vu0_overlay.h"
 
 typedef float Vector[4];
-typedef struct TrailSource TrailSource;
+/* ShapeDrawParams, but the original clears its texture offset as one word. */
 typedef struct {
-    s16 imageOffset, duration;
-    u8 flags, pad[3];
-} AnimationFrame;
-typedef struct {
-    u8 pad00[6];
-    s16 count;
-    u8 pad08[8];
-    AnimationFrame frames[1];
-} Animation_09556;
-typedef struct {
-    TrailSource *source;
-    u8 flags, mark;
-} Visit_09556;
-struct TrailSource {
-    EgoClass *klass;
-    u8 pad04[0xcc];
-    Vector position;
-};
-typedef struct {
-    u8 pad00[0x18];
-    u32 state;
-    unsigned int ticks;
-    int timer, samples;
-    float opacity;
-    Animation_09556 *animation;
-    TrailSource *source;
-    u8 pad34[12];
-    Vector history[16];
-    u8 first[0x30], second[0x30], rotation[0x30], emitter[0x238];
-} Trail_09556;
-typedef struct {
-    void *handle;
-    Trail_09556 *trail;
-} Task_09556;
-typedef struct {
-    u16 pad00, intensity;
+    u16 pad00, drawFlags;
     u8 color[4];
-    u32 field08;
-    u16 field0c, field0e;
+    u32 textureOffset;
+    u16 orderIndex, depthBias;
     void *matrix, *packet;
     u8 field18, pad19[3];
-    u32 field1c;
+    void *secondMatrix;
     u8 pad20[16];
-} Draw_09556;
+} TrailDraw;
 
-extern u8 D_01B008E4;
-extern Vector D_01B00760[4], D_01B00810[4], D_01B00850[4];
-extern void *D_01B00048;
+extern u8 g_ego_visit_mark;
+extern Vector g_root_world_mtx[4], g_ego_camera_mtx[4], g_ego_screen_mtx[4];
+extern u8 *g_ego_packet_ptr;
 extern float eff_sin_t[4096];
 extern void sceVu0SubVector(void *, void *, void *), sceVu0DivVector(void *, void *, float);
 extern float KeVu0VecLen(void *);
 extern void *op_shape_draw(void *, void *);
-extern void func_01B0B8F8(void *), func_01B0B800(void *), func_01B0BD78(void *),
-    func_01B0BCD0(void *), func_01B0CA30(void *), func_01B0C988(void *),
-    EgoListItm_unlink(void *), func_01B10940(void *);
-
-#define DEF_CALL1(name) static __inline__ void call_##name(void *a) { void *m[1]; m[0] = a; name(m); }
-DEF_CALL1(func_01B0B8F8)
-DEF_CALL1(func_01B0B800)
-DEF_CALL1(func_01B0BD78)
-DEF_CALL1(func_01B0BCD0)
-DEF_CALL1(func_01B0CA30)
-DEF_CALL1(func_01B0C988)
-DEF_CALL1(EgoListItm_unlink)
-DEF_CALL1(func_01B10940)
 
 /* Tier 1.5: rotate the first two matrix rows by the sine (x) and cosine (y) in rotation. */
 #define ROTATE_TRAIL_BASIS(matrix, rotation) \
     OVL_ROTATE_XY_M_FIRST(matrix, rotation)
 
-void razzia_lance_trail_task(Task_09556 *task)
+void razzia_lance_trail_task(EgoTaskCall *call)
 {
     struct {
-        u8 pad00[0x80];
+        u8 pad00[0x80]; /* DEBT(PADDING): use unknown */
         Vector basis[4], matrix[4], current, previous, difference, next, color, colorStep, rotation;
-        Draw_09556 draw;
-        Visit_09556 visit;
+        TrailDraw draw;
+        EgoShortVisit visit;
     } work;
-    Trail_09556 *trail = task->trail;
-    Vector *history;
-    Animation_09556 *shape;
+    RazziaLanceTrail *trail = call->context;
+    EgoFloat4 *history;
+    ShapeAnimation *shape;
     int index;
-    int copies;
-    int stop;
+    int spritesLeft;
+    int oldest;                 /* the walk ends here */
     unsigned int seed;
-    int first;
-    float opacity, scale, spacing, remaining, distance, length;
+    int newest;                 /* the sample of this frame; the history runs backwards */
+    float opacity, scale, spacing, along, segmentLeft, segmentLength;
 
-    work.visit.source = trail->source;
-    work.visit.mark = D_01B008E4;
-    work.visit.source->klass->methods[EGO_NODE_VISIT].visitShort((EgoShortVisit *)&work.visit);
+    work.visit.cur = &trail->source->node;
+    work.visit.mark = g_ego_visit_mark;
+    EgoVisitShortNode(work.visit.cur, &work.visit);
 retry:
     switch (trail->state) {
-    case 0:
+    case RAZZIA_TRAIL_WAITS:
         if (trail->timer > 0)
             break;
         trail->state++;
@@ -109,12 +64,12 @@ retry:
         trail->ticks = 0;
         trail->samples = 0;
         break;
-    case 1:
+    case RAZZIA_TRAIL_RUNS:
         if (trail->timer <= 0) {
             trail->opacity -= 0.06666667f;
             if (trail->opacity <= 0) {
-                trail->state = 0x1000;
-                goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+                trail->state = RAZZIA_TRAIL_END;
+                goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
             }
             opacity = trail->opacity;
         } else {
@@ -122,15 +77,17 @@ retry:
         }
         index = trail->samples % 16;
         index = 15 - index;
-        first = index;
-        sceVu0CopyVector(trail->history[index], trail->source->position);
+        newest = index;
+        sceVu0CopyVector(&trail->history[index], &trail->source->mA0[3]);
         if (++trail->samples < 2)
             break;
         {
             int duration, frameCount;
             unsigned int clock;
-            float fade = 0.003968254f;
-            copies = 64;
+            float shrink = 0.003968254f;    /* from 0.3 to 0.05 in 63 steps */
+            /* 64 sprites from the newest sample backwards, each a little smaller, closer, redder and fainter than the
+             * one before. */
+            spritesLeft = 64;
             work.color[0] = 128;
             seed = 0;
             work.color[1] = 110;
@@ -146,60 +103,60 @@ retry:
             sceVu0DivVector(work.colorStep, work.previous, 63);
             scale = 0.3f;
             work.draw.field18 = 0;
-            work.draw.intensity = 128;
+            work.draw.drawFlags = 0x80;
             work.draw.matrix = work.matrix;
-            work.draw.field08 = 0;
-            work.draw.field0e = work.draw.field0c = 0;
-            work.draw.field1c = 0;
+            work.draw.textureOffset = 0;
+            work.draw.depthBias = work.draw.orderIndex = 0;
+            work.draw.secondMatrix = 0;
             shape = trail->animation;
-            sceVu0CopyMatrix(work.basis, D_01B00760);
+            sceVu0CopyMatrix(work.basis, g_root_world_mtx);
             work.basis[0][0] *= 0.2f;
             work.basis[1][1] *= 0.2f;
             work.basis[2][2] *= 0.2f;
             sceVu0UnitMatrix(work.matrix);
-            stop = trail->samples < 17 ? 0 : first;
-            sceVu0CopyVector(work.current, history[index]);
+            oldest = trail->samples < 17 ? 0 : newest;
+            sceVu0CopyVector(work.current, &history[index]);
             index++;
             sceVu0CopyVector(work.previous, work.current);
-            if (first == 15)
+            if (newest == 15)
                 index = 0;
-            sceVu0CopyVector(work.next, history[index]);
+            sceVu0CopyVector(work.next, &history[index]);
             sceVu0SubVector(work.difference, work.next, work.previous);
-            distance = KeVu0VecLen(work.difference);
+            segmentLeft = KeVu0VecLen(work.difference);
             clock = trail->ticks;
             duration = shape->frames[0].duration;
-            frameCount = shape->count;
-            length = distance;
-            remaining = spacing = scale;
+            frameCount = shape->packetCount;
+            segmentLength = segmentLeft;
+            along = spacing = scale;
             for (;;) {
                 unsigned int frame;
                 u8 *image;
                 seed = (seed * 2061 + 7) & 0xffff;
                 frame = (clock + seed) / duration % frameCount;
-                image = (u8 *)shape + shape->frames[frame].imageOffset;
+                image = (u8 *)shape + shape->frames[frame].offset;
                 VU0_KE_FTOI0_SB4(work.draw.color, work.color);
                 VU0_KE_SCALE_XYZ(work.matrix[0], work.basis[0], scale);
                 VU0_KE_SCALE_XYZ(work.matrix[1], work.basis[1], scale);
-                VU0_KE_APPLY_MATRIX(work.matrix[3], D_01B00810, work.current);
+                VU0_KE_APPLY_MATRIX(work.matrix[3], g_ego_camera_mtx, work.current);
                 work.rotation[0] = eff_sin_t[seed >> 4];
                 work.rotation[1] = eff_sin_t[((seed + 0x4000) >> 4) & 0xfff];
                 ROTATE_TRAIL_BASIS(work.matrix, work.rotation);
-                VU0_MUL_MATRIX(work.matrix, D_01B00850, work.matrix);
-                work.draw.packet = D_01B00048;
-                D_01B00048 = op_shape_draw(image, &work.draw);
-                if (--copies == 0)
-                    goto endTrail; /* DEBT(GOTO): preserve ee-gcc CFG */
+                VU0_MUL_MATRIX(work.matrix, g_ego_screen_mtx, work.matrix);
+                work.draw.packet = g_ego_packet_ptr;
+                g_ego_packet_ptr = op_shape_draw(image, &work.draw);
+                if (--spritesLeft == 0)
+                    goto endTrail; /* goto: the trail ends inside the loops; a normal way out turns the loop round, the original does not */
                 VU0_KE_SUB_XYZW(work.color, work.color, work.colorStep);
-                spacing -= fade;
-                scale -= fade;
+                spacing -= shrink;
+                scale -= shrink;
                 if (spacing <= 0)
-                    goto endTrail; /* DEBT(GOTO): preserve ee-gcc CFG */
+                    goto endTrail; /* goto: the trail ends inside the loops; a normal way out turns the loop round, the original does not */
                 for (;;) {
-                    if (spacing <= distance) {
-                        VU0_KE_SCALE_XYZW(work.current, work.difference, remaining / length);
+                    if (spacing <= segmentLeft) {
+                        VU0_KE_SCALE_XYZW(work.current, work.difference, along / segmentLength);
                         VU0_KE_ADD_XYZW(work.current, work.previous, work.current);
-                        remaining += spacing;
-                        distance -= spacing;
+                        along += spacing;
+                        segmentLeft -= spacing;
                         break;
                     }
                     {
@@ -208,32 +165,32 @@ retry:
                         if (previousIndex == 15)
                             index = 0;
                     }
-                    if (index == stop)
-                        goto endTrail; /* DEBT(GOTO): preserve ee-gcc CFG */
+                    if (index == oldest)
+                        goto endTrail; /* goto: the trail ends inside the loops; a normal way out turns the loop round, the original does not */
                     VU0_KE_COPY_XYZW(work.previous, work.next);
-                    VU0_KE_COPY_XYZW(work.next, (float *)(index * sizeof(Vector) + (uptr)history));
+                    VU0_KE_COPY_XYZW(work.next, (float *)(index * sizeof(EgoFloat4) + (uptr)history));
                     VU0_KE_SUB_XYZW(work.difference, work.next, work.previous);
-                    remaining -= length;
-                    length = VU0_KE_LENGTH_XYZ(work.difference);
-                    distance += length;
+                    along -= segmentLength;
+                    segmentLength = VU0_KE_LENGTH_XYZ(work.difference);
+                    segmentLeft += segmentLength;
                 }
             }
         }
     endTrail:
         trail->ticks += 512;
         break;
-    case 0x1000:
-        call_func_01B0B8F8(trail->first);
-        call_func_01B0B800(trail->first);
-        call_func_01B0B8F8(trail->second);
-        call_func_01B0B800(trail->second);
-        call_func_01B0BD78(trail->rotation);
-        call_func_01B0BCD0(trail->rotation);
-        call_func_01B0CA30(trail->emitter);
-        call_func_01B0C988(trail->emitter);
-        call_EgoListItm_unlink(task->handle);
-        call_func_01B10940(task->handle);
-        trail->state = 0x2000;
+    case RAZZIA_TRAIL_END:
+        ego_vec_detach(&trail->position);
+        ego_vec_free(&trail->position);
+        ego_vec_detach(&trail->scale);
+        ego_vec_free(&trail->scale);
+        ego_ivec_detach(&trail->rotation);
+        ego_ivec_free(&trail->rotation);
+        ego_std_mat_detach(&trail->transform);
+        ego_std_mat_free(&trail->transform);
+        ego_task_unlink(call->task);
+        ego_task_free(call->task);
+        trail->state = RAZZIA_TRAIL_FINISHED;
         break;
     }
     trail->timer--;

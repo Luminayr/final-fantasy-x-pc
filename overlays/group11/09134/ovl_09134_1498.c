@@ -1,52 +1,39 @@
-typedef unsigned char u8;
-typedef unsigned short u16;
-extern void fn_ovl_9c40(void *);
-extern int fn_sys_1c5e90(void *, int, int);
-extern void EgoBgVal_start_fade_with_threshold(void *);
-extern void EgoListItm_unlink(void *);
-extern u8 g_ovl_dat_990[];
-extern void *g_ovl_ptr_530;
-extern u8 g_ovl_dat_aa0[];
+#include "ego_objects.h"
+#include "ovl_9141_types.h"
+#include "ovl_resident.h"
 
-typedef struct { void *a; void *b; float c; float d; } Msg5ef0;
+extern EgoSe g_scene_ses[];
+extern int g_caster_id;
+extern ModelLight g_bg_light;
 
-void firaga_task(void **arg) {
-    u8 *ctx = (u8 *)arg[1];
-    Msg5ef0 m;
-    void *m_end;
-    *(float *)(ctx + 720) += 1.0f / 30.0f;
-    switch (*(u16 *)(ctx + 724)) {
+void firaga_task(EgoTaskCall *arg) {
+    ElementalSpell *ctx = arg->context;
+    ctx->elapsed += 1.0f / 30.0f;
+    switch (ctx->state) {
     case 0:
-        if (*(float *)(ctx + 720) >= 0.1f) {
-            m.a = g_ovl_dat_990;
-            m.b = 0;
-            fn_ovl_9c40(&m);
-            *(u16 *)(ctx + 724) += 1;
+        if (ctx->elapsed >= 0.1f) {
+            ego_se_start(&g_scene_ses[0], 0);
+            ctx->state += 1;
         }
         break;
     case 1:
-        if (*(float *)(ctx + 720) >= 0.8f) {
-            fn_sys_1c5e90(g_ovl_ptr_530, -5, 0);
-            *(u16 *)(ctx + 724) += 1;
+        if (ctx->elapsed >= 0.8f) {
+            MsSetDamage(g_caster_id, -5, 0);
+            ctx->state += 1;
         }
         break;
     case 2:
-        if (*(float *)(ctx + 720) >= 2.0f) {
-            u8 *p = g_ovl_dat_aa0;
-            *(float *)(p + 108) = 1.0f;
-            *(float *)(p + 104) = 1.0f;
-            *(float *)(p + 100) = 1.0f;
-            *(float *)(p + 96) = 1.0f;
-            *(float *)(p + 56) = 1.0f;
-            *(float *)(p + 52) = 1.0f;
-            *(float *)(p + 48) = 1.0f;
-            m.a = p;
-            m.b = 0;
-            m.c = 0.05f;
-            m.d = 1.0f;
-            EgoBgVal_start_fade_with_threshold(&m);
-            m_end = arg[0];
-            EgoListItm_unlink(&m_end);
+        if (ctx->elapsed >= 2.0f) {
+            ModelLight *p = &g_bg_light;
+            p->factors[3] = 1.0f;
+            p->factors[2] = 1.0f;
+            p->factors[1] = 1.0f;
+            p->factors[0] = 1.0f;
+            p->color[2] = 1.0f;
+            p->color[1] = 1.0f;
+            p->color[0] = 1.0f;
+            ego_bg_val_start_fade_with_threshold(p, 0, 0.05f, 1.0f);
+            ego_task_unlink(arg->task);
         }
         break;
     }

@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 void rcefMainKickPar(RcefMainCtx *, RcefObj *, int, int);
 
@@ -25,9 +25,42 @@ void rcefTaskWait(W3Task *, int);
 
 void rcefTaskWaitMotionSeq(W3Task *);
 
+enum {
+    RCEF_TASK_ACTIVE = 1,
+    RCEF_TASK_CONTINUE = 2,
+    RCEF_TASK_END = 4
+};
+
+enum {
+    RCEF_OBJ_ON_CHR = 0x2,
+    RCEF_OBJ_ON_DOBJ = 0x4,
+    RCEF_OBJ_CHR_YAW = 0x10,
+    RCEF_OBJ_UPRIGHT = 0x20,
+    RCEF_OBJ_WORLD_AXES = 0x40,
+    RCEF_OBJ_KEEP_PARENT_SCALE = 0x80,
+    RCEF_OBJ_FOLLOW = 0x100,
+    RCEF_OBJ_PARENT_READ = 0x1000,
+    RCEF_OBJ_FACE_VELOCITY = 0x2000,
+    RCEF_OBJ_BILLBOARD = 0x4000
+};
+
+extern int g_cast_done;
+
+void aqua_breath_sustain_m193_90f_seq(W3Task *);
+
+void aqua_breath_task_end_seq(W3Task *);
+
+void aqua_breath_finish_seq(W3Task *);
+
+enum AquaBreathParticle {
+    AQUA_BREATH_PARTICLE_SPLASH = 0,
+    AQUA_BREATH_PARTICLE_MOUTH_MIST = 2,
+    AQUA_BREATH_PARTICLE_WAVE = 3
+};
+
 extern int g_RcefMainCaster;
 
-extern int D_01B01AEC;
+extern int g_cast_done;
 
 void aqua_breath_sustain_m193_90f_seq(W3Task *);
 
@@ -37,65 +70,77 @@ void aqua_breath_finish_seq(W3Task *);
 
 void aqua_breath_task_end_seq(W3Task *);
 
-void aqua_breath_sustain_m193_90f_seq(W3Task *t)
+void aqua_breath_sustain_m193_90f_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
     rcefSetMotion(g_RcefMainCaster, 193);
-    rcefTaskSetSeq(t, aqua_breath_recover_m194_seq);
-    rcefTaskWait(t, 90);
+    rcefTaskSetSeq(task, aqua_breath_recover_m194_seq);
+    rcefTaskWait(task, 90);
 }
 
-void aqua_breath_recover_m194_seq(W3Task *t)
+void aqua_breath_recover_m194_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
     int caster = g_RcefMainCaster;
     rcefSetMotion(caster, 194);
-    rcefTaskSetSeq(t, aqua_breath_finish_seq);
-    rcefTaskCallSeq(t, rcefTaskWaitMotionSeq);
-    t->frame[t->sp].count = caster;
+    rcefTaskSetSeq(task, aqua_breath_finish_seq);
+    rcefTaskCallSeq(task, rcefTaskWaitMotionSeq);
+    task->frame[task->sp].count = caster;
 }
 
-void aqua_breath_finish_seq(W3Task *t)
+void aqua_breath_finish_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    D_01B01AEC = 1;
+    EE_ARGUMENT(task);
+    g_cast_done = 1;
     rcefResetCasterMotion();
-    rcefTaskSetSeq(t, aqua_breath_task_end_seq);
+    rcefTaskSetSeq(task, aqua_breath_task_end_seq);
 }
 
-void aqua_breath_task_end_seq(W3Task *t)
+void aqua_breath_task_end_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    t->flags |= 4;
+    EE_ARGUMENT(task);
+    task->flags |= RCEF_TASK_END;
+}
+
+static inline void rcef_obj_set_rot(RcefObj *obj, float x, float y, float z)
+{
+    obj->rot[0] = x;
+    obj->rot[1] = y;
+    obj->rot[2] = z;
+    obj->rot[3] = 0;
+}
+
+static inline void rcef_obj_set_scale(RcefObj *obj, float scale)
+{
+    obj->scale[0] = scale;
+    obj->scale[1] = scale;
+    obj->scale[2] = scale;
+    obj->scale[3] = 0.0f;
 }
 
 void rcefMainKickPar(RcefMainCtx *, RcefObj *, int, int);
 
 void aqua_breath_mouth_mist_fade_seq(W3Task *);
 
-void aqua_breath_mouth_mist_bone11_seq(W3Task *t)
+void aqua_breath_task_end_seq(W3Task *);
+
+void aqua_breath_mouth_mist_bone11_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    RcefObj *o = (RcefObj *)t;
-    rcefObjAttachChr(o, D_00313CB0.caster, 11);
-    rcefObjSetMode(o, 0x100);
-    o->rot[0] = 0.0f;
-    o->rot[1] = -90.0f;
-    o->rot[2] = 0.0f;
-    o->rot[3] = 0;
-    o->scale[0] = 0.1f;
-    o->scale[1] = 0.1f;
-    o->scale[2] = 0.1f;
-    o->scale[3] = 0.0f;
-    rcefMainKickPar(&D_00313CB0, o, 0, 2);
-    rcefTaskSetSeq(t, aqua_breath_mouth_mist_fade_seq);
-    rcefTaskWait(t, 70);
+    EE_ARGUMENT(task);
+    RcefObj *obj = (RcefObj *)task;
+    rcefObjAttachChr(obj, g_RcefMainCtx.caster, 11);
+    rcefObjSetMode(obj, RCEF_OBJ_FOLLOW);
+    rcef_obj_set_rot(obj, 0.0f, -90.0f, 0.0f);
+    rcef_obj_set_scale(obj, 0.1f);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, AQUA_BREATH_PARTICLE_MOUTH_MIST);
+    rcefTaskSetSeq(task, aqua_breath_mouth_mist_fade_seq);
+    rcefTaskWait(task, 70);
 }
 
-void aqua_breath_mouth_mist_fade_seq(W3Task *t)
+void aqua_breath_mouth_mist_fade_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    ((RcefObj *)t)->rgba_vel[3] = -0.1f;
-    rcefTaskSetSeq(t, aqua_breath_task_end_seq);
-    rcefTaskWait(t, 10);
+    EE_ARGUMENT(task);
+    ((RcefObj *)task)->rgba_vel[3] = -0.1f;
+    rcefTaskSetSeq(task, aqua_breath_task_end_seq);
+    rcefTaskWait(task, 10);
 }

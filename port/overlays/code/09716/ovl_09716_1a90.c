@@ -2,6 +2,14 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
+
 typedef struct P8Task P8Task;
 
 typedef void (*P8TaskFn)(P8Task *);
@@ -20,30 +28,46 @@ struct P8Task {
     u8 group;
 };
 
-typedef struct {
-    u8 pad000[0x5B4];
-    int w5B4;
-    int w5B8;
-    int w5BC;
-    int w5C0;
-    int w5C4;
-} Obj1A90;
+typedef union P8Vec {
+    u_long128 q;
+    float f[4];
+    struct {
+        float x, y, z, w;
+    } v;
+} P8Vec;
 
-extern EePtr D_01B07ED0;
+typedef struct {
+    u8 pad000[0x260];
+    P8Vec rotation;
+    P8Vec position;
+    ColorTrack flash;
+    u8 pad320[0x290];
+    int w5B0;
+    float shellScroll;
+    int shellInFrames;
+    int shellInDuration;
+    int shellOutFrames;
+    int shellOutDuration;
+    int hsvFrames;
+    u8 pad5CC[4];
+    int finished;
+} BossHsvDeathWork;
+
+extern EePtr g_scene_work;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
 
 extern void boss_hsv_death_uv_shell_task(P8Task *);
 
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
-
 void boss_hsv_death_uv_shell_start(void)
 {
-    Obj1A90 *v0 = EE_GET(Obj1A90 *, D_01B07ED0);
-    v0->w5B4 = 0;
-    v0->w5B8 = 60;
-    v0->w5BC = 60;
-    v0->w5C0 = 500;
-    v0->w5C4 = 500;
+    BossHsvDeathWork *work = EE_GET(BossHsvDeathWork *, g_scene_work);
+    work->shellScroll = 0.0f;
+    work->shellInFrames = 60;
+    work->shellInDuration = 60;
+    work->shellOutFrames = 500;
+    work->shellOutDuration = 500;
     effect_task_enqueue(effect_task_alloc(boss_hsv_death_uv_shell_task));
 }

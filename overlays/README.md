@@ -10,7 +10,8 @@ See [overlay architecture](../docs/OVERLAY_ARCHITECTURE.md) for the frame callba
 - `group11/<reference>/`: matching C sources and a `units.json` manifest.
 - `wip/<reference>/`: local unfinished drafts, git-ignored and excluded from progress.
 - `resident_symbols.json`: extra names for symbols in the main ELF.
-- `*_overlay.h`: shared types and declarations.
+- `*.h` and `types/`: shared types and declarations; `ovl_resident.h` declares functions of the main ELF.
+- `*.inc.c` and `shared/`: function bodies that several units include, each with its own names.
 
 The directory number identifies the reference container. Shared code lives in
 one directory; its manifest lists every container and address where it matches.
@@ -18,7 +19,7 @@ For example, [09237](group11/09237/units.json) contains a callback shared by fiv
 
 ## Verify
 
-Run from the repository root. On macOS, the verifier uses the `ffx-decomp` Docker image.
+Run from the repository root. Outside Linux, the verifier uses the `ffx-decomp` Docker image.
 It requires the extracted containers from `tools/audit_overlays.py`.
 Most units use `ee-gcc2.9-991111-01`; some need `ee-gcc2.96`, installed
 under `tools/cc/`. Each manifest records any compiler override.
@@ -35,9 +36,11 @@ a successful check of one unit does not mean the whole overlay is decompiled.
 
 ## Add code
 
-Find candidates in [overlay-tus.tsv](../docs/overlay-tus.tsv), or run:
+All 584 containers are matched, so the list of candidates, [overlay-tus.tsv](../docs/overlay-tus.tsv), is empty now.
+When there is open code again, the map comes first, because the other two commands read it:
 
 ```sh
+python3 -P tools/overlay_map.py
 python3 overlays/verify_overlays.py --list-open 20
 python3 -P tools/overlay_map.py --layout 1
 ```
@@ -66,7 +69,7 @@ Function boundaries are estimated. Full figures are in
 combines overlays with the resident ELF.
 
 The model-bounds function shared by the resident executable and 131 overlays is C in both places
-(`func_002B7EA0` in `src/game/op/op_2B6B50.c` and the unit `group11/09044/ovl_09044_p1_bbox.c`).
+(`op_md_list_bounds` in `src/game/op/op_2B6B50.c` and the unit `group11/09044/ovl_09044_p1_bbox.c`).
 `tools/overlay_map.py --verify-handwritten` still checks overlay copies of resident `INCLUDE_HASM` functions
 listed in an optional `overlays/handwritten_aliases.json`; none are listed now. Bytes it confirms appear
 under `proven_handwritten_bytes`. The open instruction-class candidates in `policy_assembly_bytes`

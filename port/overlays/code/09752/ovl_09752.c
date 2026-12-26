@@ -4,25 +4,54 @@
 #include "ffx/particle_step.h"
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
+#include "ffx/mdc_model.h"
 #include "vu0.h"
+#include "ffx/gs_regs.h"
+#include "ffx/gs_values.h"
 
 extern EePtr g_PppCurrentHeapMgr;
+
+static inline void SelectParticleHeap(HeapMgr *heap)
+{
+    EePtr *active = &g_PppCurrentHeapMgr;
+    *active = EE_PUT(heap);
+}
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 int _pppRunPart(Slot80 *, int);
+
+static inline Slot80 *StartParticlePart(Slot80 *slot, HeapMgr *heap, HeapCfg *config, int part)
+{
+    u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(config->parts)));
+
+    SelectParticleHeap(heap);
+    _pppStartPart(slot, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[part]))), 1);
+    return slot;
+}
 
 void pppSetMatrix(Slot80 *);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
+
+typedef struct OefPartObj {
+    u8 pad00[0x1E];
+    u16 enabled;
+    u8 pad20[0x20];
+    float position[4];
+    int rotation[3];
+    int flag5C;
+    float scale[4];
+    u8 pad70[0x10];
+} OefPartObj;
 
 struct HeapMgr;
 
@@ -30,13 +59,13 @@ extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppWorldMatrix[];
 
-extern u8 g_pppCameraMatrix[];
+extern float g_pppCameraMatrix[4][4];
 
-extern u8 g_pppWorldViewMatrix[];
+extern float g_pppWorldViewMatrix[4][4];
 
-extern u8 g_pppScreenMatrix[];
+extern float g_pppScreenMatrix[4][4];
 
-extern u8 g_pppWorldScreenMatrix[];
+extern float g_pppWorldScreenMatrix[4][4];
 
 extern int g_pppUpdatePaused;
 
@@ -70,6 +99,8 @@ void MsEffectTerminate(int);
 
 int MsGetEff2Chr(int);
 
+int MsEffectSetMotion(int, int);
+
 void MsEffectEndMotion(int, int);
 
 struct HHead;
@@ -82,25 +113,40 @@ void pppSetMatrix(Slot80 *);
 
 int _pppRunPart(Slot80 *, int);
 
-void pppGetRotMatrixX(void *, int);
+void pppGetRotMatrixX(void *, u32);
 
 int op_oef2_sound_cue_multi(Oef2Hdr *, u16, u16, int);
 
 int op_oef2_se_on(void *, int, int);
 
+int op_et_cue_busy_check(int);
+
 int op_chara_hsv_size_get(void *);
 
 struct T6_PackBuf;
 
+void op_chara_hsv_make(struct Chr *, struct T6_PackBuf *);
+
+void op_chara_hsv(void *, void *, int, int, int, int);
+
 void op_oef2_set2(void *);
 
-int op_oef2_tex_clut_cue_multi(void *, unsigned short, unsigned short, int);
+int op_oef2_tex_clut_cue_multi(Oef2Hdr *, unsigned short, unsigned short, int);
 
-void sceVu0MulMatrix(void *, void *, void *);
+void sceVu0MulMatrix(void *, const void *, const void *);
 
-void sceVu0InterVector(void *, void *, void *, float);
+void sceVu0InterVector(void *, const void *, const void *, float);
 
 void sceVu0SubVector(void *, void *, void *);
+
+typedef union {
+    Slot80 runtime;
+    OefPartObj effect;
+    struct {
+        u8 pad00[0x40];
+        u_long128 position;
+    } savedPose;
+} OefParticleSlot;
 
 static inline void ovl_normalize(void *dst, void *len, const void *src)
 {
@@ -111,239 +157,191 @@ static inline void ovl_normalize(void *dst, void *len, const void *src)
     vu0m_store(dst, vu0m_scalev(v, vu0m_div(1.0f, n), 3));
 }
 
-typedef struct P52Part {
-    u8 pad00[8];
-    int cnt;
-    u8 pad0C[0x12];
-    u16 enabled;
-    u8 pad20[0x20];
-    union {
-        float f[4];
-        u_long128 q;
-    } position_09752;
-    int rotation[3];
-    int flag5C;
-    float scale[4];
-    u8 pad70[0x10];
-} P52Part;
+typedef struct PenanceActor {
+    int id;
+    EePtr handle;
+    int motion;
+    int endFrame;
+    int frame;
+    s16 battleYaw, yaw;
+} PenanceActor;
 
-typedef struct P52Ent {
-    int chr;
-    EePtr hnd;
-    int state;
-    int dur;
-    int cnt;
-    short a14;
-    short a16;
+struct Chr;
+
+struct Oef2Hdr;
+
+extern void sceVu0ApplyMatrix(void *, void *, void *);
+
+extern void sceVu0MulMatrix(void *, const void *, const void *);
+
+extern void sceVu0AddVector(void *, void *, void *);
+
+extern void sceVu0SubVector(void *, void *, void *);
+
+extern void sceVu0CopyVector(void *, void *);
+
+extern void sceVu0CopyMatrix(void *, void *);
+
+extern void sceVu0UnitMatrix(void *);
+
+extern int Sg_GetCurExecFrames(void);
+
+extern void MsCopyCameraMatrix(void *);
+
+extern void MsCopyScreenMatrix(void *);
+
+extern float frnd(void);
+
+extern struct Chr *MsGetChrHandle(int);
+
+extern int MsSetChrVisible(int, int);
+
+extern int MsGetChrPos(int, float *);
+
+extern int MsEffectSetMotion(int, int);
+
+extern int op_oef2_sound_cue_multi(Oef2Hdr *, u16, u16, int);
+
+extern int op_et_cue_busy_check(int);
+
+extern void op_oef2_set2(void *);
+
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
+
+extern int op_oef2_tex_clut_cue_multi(Oef2Hdr *, unsigned short, unsigned short, int);
+
+extern void MsEffectReady(int, int);
+
+extern int MsEffectMotionLevel(int);
+
+extern void MsEffectTerminate(int);
+
+extern void op_oef2_set2(void *);
+
+extern void *op_spr_alloc(int);
+
+extern void op_spr_free(int);
+
+extern int Sg_GetCurExecFrames(void);
+
+extern void *Ch_GetRootGlobalMatrix(struct Chr *, void *);
+
+extern void Ch_TextureLoadImage(struct Chr *, int);
+
+extern int MsGetEff2Chr(int);
+
+extern int op_mdc_size_get(struct Chr *, int, int);
+
+extern void op_packet_add_ot_after_ppp(void *, int, int, int);
+
+extern void Ch_ClutDispose(void *);
+
+extern void Ch_SetOrgMatrix(struct Chr *, float *);
+
+extern void Ch_TextureLoadClut(struct Chr *, int);
+
+extern int Ch_TextureSetClutBase(struct Chr *, int, int);
+
+extern int Ch_TextureSetImageBase(struct Chr *, int, int);
+
+extern void MsEffectEndMotion(int, int);
+
+extern float MsGetChrBtlDir(int);
+
+extern float MsGetChrWidth(int);
+
+extern int MsSetChrVisibleAppear(int, int);
+
+extern void pppGetRotMatrixY(void *, unsigned int);
+
+typedef struct PenanceDeathActor {
+    PenanceActor actor;
     u8 pad18[8];
-    float m20[12];
+    union {
+        float m[4][4];
+        u_long128 q[4];
+    } matrix;
     union {
         float f[4];
         u_long128 q;
-    } v50;
-    union {
-        float f[4];
-        u_long128 q;
-    } v60;
-    float pos[4];
-    EePtr p80;
-    EePtr p84;
+    } position;
+    float startPosition[4];
+    EePtr model;
+    EePtr vertices;
     u8 pad88[8];
-    float v90[4];
-    float wid;
-    int cntA4;
-    EePtr pA8;
-    u8 bAC;
-} P52Ent;
+    float center[4];
+    float width;
+    int vertexCount;
+    EePtr hsv;
+    u8 baseLevel;
+} PenanceDeathActor;
 
-typedef struct MdlSub {
-    u8 pad00[8];
-    int off;
-    u8 pad0C[6];
-    short n;
-} MdlSub;
+extern PppPropOps g_particle_prop_ops[];
 
-typedef struct MdlEnt {
-    EePtr sub;
-    EePtr q;
-    u8 pad08[8];
-} MdlEnt;
+extern EePtr g_SgPacketPtr;
 
-typedef struct Mdl {
-    u8 pad00[4];
-    u16 cnt;
-    u8 pad06[10];
-    MdlEnt e[1];
-} Mdl;
+extern int g_cue_done;
 
-typedef struct DrawCtx_09752 {
-    int f00;
-    int f04;
-    short f08;
-    u8 f0A;
-    u8 pad0B;
-    int f0C;
-    long long f10;
-    union {
-        int w;
-        u8 b[4];
-    } f18;
-    int f1C;
-    EePtr p20;
-    EePtr p24;
-    EePtr p28;
-    EePtr p2C;
-    u8 pad30[8];
-    EePtr f38;
-    int f3C;
-    int f40;
-    int f44;
-    u8 b48[4];
-    u8 b4C;
-    u8 b4D;
-    u8 pad4E[0x22];
-} DrawCtx_09752;
+extern int g_ready_sent;
 
-extern T6_PrOps D_01B00040[];
+extern int g_motion_ready;
 
-extern s32 g_SgPacketPtr;
+extern int g_effect_id;
 
-extern int D_01B00680;
+extern EePtr g_sound_cue_0;
 
-extern int D_01B00684;
+extern EePtr g_sound_cue_1;
 
-extern int D_01B00688;
+extern HeapMgr g_particle_heap_mgr;
 
-extern int D_01B01B00;
+extern u8 g_particle_heap_mem[];
 
-extern EePtr D_01B01B04;
+extern u8 g_ppp_packet_mem[];
 
-extern EePtr D_01B01B08;
+extern OefParticleSlot g_surface_parts[16];
 
-extern HeapMgr D_01B01B10;
+extern OefParticleSlot g_final_burst_part;
 
-extern u8 D_01B01B40[];
+extern int g_effect_frame;
 
-extern u8 D_01D01B40[];
+extern int g_caster_id;
 
-extern P52Part D_01E01B40[16];
+extern int g_strobe_frames_left;
 
-extern P52Part D_01E02340;
+extern int g_strobe_start_frame;
 
-extern int D_01E023C0;
+extern int g_strobe_fade_frames;
 
-extern int D_01E023C4;
+extern PenanceDeathActor g_caster_actor;
 
-extern int D_01E023C8;
+extern HeapCfg g_particle_cfg_data;
 
-extern int D_01E023CC;
+extern struct Oef2Hdr g_effect_oef2_data;
 
-extern int D_01E023D0;
-
-extern P52Ent D_01E023E0;
-
-extern HeapCfg D_01E024A0;
-
-extern struct Oef2Hdr D_01E13880;
-
-void pppGetRotMatrixY(void *, int);
-
-void sceVu0ApplyMatrix(void *, void *, void *);
-
-void op_flash_path3(u32, int, int);
-
-void op_packet_add_ot_after_ppp(void *, int, int, int);
-
-float MsGetChrBtlDir(int);
-
-float MsGetChrHeight(int);
-
-float MsGetChrWidth(int);
-
-int MsEffectMotionLevel(int);
-
-void MsEffectEndMotion(int, int);
-
-int func_001CE050_i(int, int) __asm__(PORT_SYMBOL("MsEffectSetMotion"));
-
-int MsGetEff2Chr(int);
-
-int func_0029B830_i(int) __asm__(PORT_SYMBOL("op_et_cue_busy_check"));
-
-int op_oef2_se_on(void *, int, int);
-
-void op_oef2_set2(void *);
-
-int Sg_GetCurExecFrames(void);
+void op_flash_path3(s32, int, int);
 
 struct Chr;
 
-void *Ch_GetRootGlobalMatrix(struct Chr *, void *);
+u8 *op_md_chara_path3(OmdH *, OpMdDrawReq *);
 
-void sceVu0CopyVector(void *, void *);
-
-void sceVu0CopyMatrix(void *, void *);
-
-void sceVu0UnitMatrix(void *);
-
-void sceVu0AddVector(float *, float *, float *);
-
-void *op_spr_alloc(int);
-
-void op_spr_free(int);
-
-void op_md_chara_path3(void *, void *);
-
-uptr op1_mdc_ref_nolight(void *, void *, void *, void *, void *, void *, float, void *);
-
-struct Chr;
+uptr op1_mdc_ref_nolight(MdcHdr *, OpMdDrawReq *, void *, void *, void *, void *, float, void *);
 
 struct T6_PackBuf;
 
-void func_002A3BD8_v(struct Chr *, struct T6_PackBuf *) __asm__(PORT_SYMBOL("op_chara_hsv_make"));
-
-int func_001B57F0_v(int, int) __asm__(PORT_SYMBOL("MsSetChrVisibleAppear"));
-
-s32 Ch_TextureSetImageBase(void *, int, int);
-
-s32 Ch_TextureSetClutBase(void *, int, int);
-
-void Ch_TextureLoadImage(struct Chr *, int);
-
-void func_0010D4D8_v(void *, int) __asm__(PORT_SYMBOL("Ch_TextureLoadClut"));
-
-void Ch_ClutDispose(void *);
-
-void Ch_ClutCreate(void *);
-
-int op_chara_hsv_size_get(void *);
-
-void Ch_SetOrgMatrix(struct Chr *, float *);
-
-int func_002A7120_v(void *, int, int) __asm__(PORT_SYMBOL("op_mdc_size_get"));
-
-void *pppMemAlloc(struct HHead *, struct HHead *, int);
-
-float frnd(void);
-
-int MsGetChrPos(int, float *);
-
-void op_chara_hsv_v(void *, void *, int, int, int, int) __asm__(PORT_SYMBOL("op_chara_hsv"));
-
 void effect_path3_flash_trapezoid(int cur, int start, int in, int hold_end, int out, u32 color, int max, int prio)
 {
-    int t = cur - start;
+    int elapsed = cur - start;
     int total;
     int alpha;
 
-    if (t > 0) {
+    if (elapsed > 0) {
         hold_end -= start;
         total = hold_end + out;
-        if (t < total) {
-            if (t <= in) {
-                alpha = t * max / in;
-            } else if (t > hold_end) {
-                alpha = (total - t) * max / out;
+        if (elapsed < total) {
+            if (elapsed <= in) {
+                alpha = elapsed * max / in;
+            } else if (elapsed > hold_end) {
+                alpha = (total - elapsed) * max / out;
             } else {
                 alpha = max;
             }
@@ -352,310 +350,305 @@ void effect_path3_flash_trapezoid(int cur, int start, int in, int hold_end, int 
     }
 }
 
-void scene_screen_flash_draw(int cur, int start, int fin, int fout, u8 r, u8 g, u8 b, int prio)
+typedef struct {
+    u64 dmaTag[2];
+    u64 giftag[2];
+    GsAdPacket alpha, rgbaq;
+    struct {
+        s32 x, y, z, unused;
+    } corners[2];
+} ScreenSpritePacket;
+
+void scene_screen_flash_draw(int cur, int start, int fadeIn, int fadeOut, u8 r, u8 g, u8 b, int blend)
 {
-    int t = cur - start;
+    int frame = cur - start;
     int total;
     u8 alpha;
-    int pr = prio;
-    int rr = r;
-    unsigned long long col;
-    unsigned long long *p;
+    u64 color;
+    ScreenSpritePacket *packet;
 
-    if (t > 0) {
-        total = fin + fout;
-        if (t < total) {
-            p = (unsigned long long *)EE_GET(u8 *, g_pppPacketPtr);
-            g_pppPacketPtr = EE_PUT((u8 *)p + 0x60);
-            if (t <= fin) {
-                alpha = (t << 7) / fin;
+    if (frame > 0) {
+        total = fadeIn + fadeOut;
+        if (frame < total) {
+            packet = (ScreenSpritePacket *)EE_GET(u8 *, g_pppPacketPtr);
+            g_pppPacketPtr = EE_PUT((u8 *)(packet + 1));
+            if (frame <= fadeIn) {
+                alpha = (frame << 7) / fadeIn;
             } else {
-                t = total - t;
-                alpha = (t << 7) / fout;
+                frame = total - frame;
+                alpha = (frame << 7) / fadeOut;
             }
-            col = (((unsigned long long)alpha << 24) | (((unsigned long long)b << 16) | ((unsigned long long)g << 8))) | (unsigned long long)rr;
-            ((unsigned long long *)p)[2] = 0x4023400000008001ULL;
-            ((unsigned long long *)p)[3] = 21998;
-            ((unsigned long long *)p)[4] = pr;
-            ((unsigned long long *)p)[5] = 66;
-            ((unsigned long long *)p)[6] = col;
-            ((unsigned long long *)p)[7] = 1;
-            ((int *)p)[16] = 0x7000;
-            ((int *)p)[17] = 0x7300;
-            ((int *)p)[20] = 0x9000;
-            ((int *)p)[21] = 0x8d00;
-            ((int *)p)[18] = 0xffff00;
-            ((int *)p)[22] = 0xffff00;
-            ((int *)p)[19] = 0;
-            ((int *)p)[23] = 0;
-            op_packet_add_ot_after_ppp(p, 6, 1, 0);
+            color = (((u64)alpha << 24) | (((u64)b << 16) | ((u64)g << 8))) | (u64)r;
+            packet->giftag[0] = ((u64)(1) | ((u64)(1) << 15) | ((u64)(1) << 46) | ((u64)(0x46) << 47) | ((u64)(0) << 58) | ((u64)(4) << 60));
+            packet->giftag[1] = 0x55EE;
+            packet->alpha.data = blend;
+            packet->alpha.reg = 0x42;
+            packet->rgbaq.data = color;
+            packet->rgbaq.reg = 0x01;
+            packet->corners[0].x = 0x7000;
+            packet->corners[0].y = 0x7300;
+            packet->corners[1].x = 0x9000;
+            packet->corners[1].y = 0x8D00;
+            packet->corners[0].z = 0xFFFF00;
+            packet->corners[1].z = 0xFFFF00;
+            packet->corners[0].unused = 0;
+            packet->corners[1].unused = 0;
+            op_packet_add_ot_after_ppp(packet, sizeof(ScreenSpritePacket) / 16, 1, 0);
         }
     }
 }
 
-P52Part *particle_slot_pool_alloc(P52Part *p, int n)
+OefParticleSlot *particle_slot_pool_alloc(OefParticleSlot *slot, int count)
 {
-    EE_ARGUMENT(p);
+    EE_ARGUMENT(slot);
     do {
-        if (p->enabled == 0) {
-            return p;
+        if (slot->effect.enabled == 0) {
+            return slot;
         }
-        p++;
-    } while (--n);
+        slot++;
+    } while (--count);
     return 0;
 }
 
-void vec3_from_yaw_len(float *out, float len, int angle)
+void vec3_from_yaw_len(float *out, int angle, float len)
 {
     EE_ARGUMENT(out);
-    float m[16];
-    float z;
-    float one;
 
-    pppGetRotMatrixY(m, -angle);
-    one = 1.0f;
-    z = 0.0f;
+    float matrix[16];
+
+    pppGetRotMatrixY(matrix, -angle);
     out[0] = len;
-    out[2] = z;
-    out[1] = z;
-    out[3] = one;
-    sceVu0ApplyMatrix(out, m, out);
+    out[1] = out[2] = 0.0f;
+    out[3] = 1.0f;
+    sceVu0ApplyMatrix(out, matrix, out);
+
 }
 
-void penance_death_cue_resources(void *res)
+void penance_death_cue_resources(struct Oef2Hdr *resources)
 {
-    EE_ARGUMENT(res);
-    EePtr *p0 = &D_01B01B04;
-    EePtr *p1 = &D_01B01B08;
+    EE_ARGUMENT(resources);
+    EePtr *cue0 = &g_sound_cue_0;
+    EePtr *cue1 = &g_sound_cue_1;
 
-    op_oef2_set2(res);
-    op_oef2_tex_clut_cue_multi(res, 0, 1000, 0x100);
-    op_oef2_sound_cue_multi(res, 0, 1000, 0x100);
-    *p0 = EE_PUT(op_oef2_a_get(res, 6, 0));
-    *p1 = EE_PUT(op_oef2_a_get(res, 6, 1));
+    op_oef2_set2(resources);
+    op_oef2_tex_clut_cue_multi(resources, 0, 1000, 0x100);
+    op_oef2_sound_cue_multi(resources, 0, 1000, 0x100);
+    *cue0 = EE_PUT(op_oef2_a_get(resources, OEF2_TABLE_SOUNDS, 0));
+    *cue1 = EE_PUT(op_oef2_a_get(resources, OEF2_TABLE_SOUNDS, 1));
 }
 
-int MsSetChrVisible(int, int);
-
-void penance_actor_set_visible(P52Ent *e, int vis)
+void penance_actor_set_visible(PenanceActor *actor, int vis)
 {
-    EE_ARGUMENT(e);
-    if (e->chr != 255) {
-        MsSetChrVisible(e->chr, vis);
+    EE_ARGUMENT(actor);
+    if (actor->id != 255) {
+        MsSetChrVisible(actor->id, vis);
     }
 }
 
-void penance_death_actor_init(P52Ent *e, int chr)
+void penance_death_actor_init(PenanceDeathActor *actor, int chr)
 {
-    EE_ARGUMENT(e);
-    int v;
-    int pad[4];
+    EE_ARGUMENT(actor);
+    int yaw;
+    float chrScale[4];
 
-    e->chr = chr;
+    actor->actor.id = chr;
     if (chr != 255) {
-        e->hnd = EE_PUT(MsGetChrHandle(e->chr));
-        Ch_GetRootGlobalMatrix(EE_GET(struct Chr *, e->hnd), e->m20);
-        v = (int)(MsGetChrBtlDir(e->chr) * 32768.0f / 3.1415927f);
-        e->a16 = v;
-        e->a14 = v;
-        MsGetChrPos(e->chr, e->pos);
-        sceVu0CopyVector(&e->v60, e->pos);
-        sceVu0CopyVector(e->v90, e->pos);
-        e->v90[1] -= MsGetChrHeight(e->chr) * 0.25f;
-        e->wid = MsGetChrWidth(e->chr);
-        e->bAC = 0x80;
+        actor->actor.handle = EE_PUT(MsGetChrHandle(actor->actor.id));
+        Ch_GetRootGlobalMatrix(EE_GET(struct Chr *, actor->actor.handle), actor->matrix.m[0]);
+        yaw = (int)(MsGetChrBtlDir(actor->actor.id) * 32768.0f / 3.1415927f);
+        actor->actor.yaw = yaw;
+        actor->actor.battleYaw = yaw;
+        MsGetChrPos(actor->actor.id, actor->startPosition);
+        sceVu0CopyVector(&actor->position, actor->startPosition);
+        sceVu0CopyVector(actor->center, actor->startPosition);
+        actor->center[1] -= MsGetChrHeight(actor->actor.id) * 0.25f;
+        actor->width = MsGetChrWidth(actor->actor.id);
+        actor->baseLevel = 0x80;
     }
 }
 
-void penance_actor_set_motion(P52Ent *e, int state)
+void penance_actor_set_motion(PenanceActor *actor, int motion)
 {
-    EE_ARGUMENT(e);
-    if (e->chr != 255) {
-        e->cnt = 0;
-        e->state = state;
-        e->dur = func_001CE050_i(e->chr, state);
+    EE_ARGUMENT(actor);
+    if (actor->id != 255) {
+        actor->frame = 0;
+        actor->motion = motion;
+        actor->endFrame = MsEffectSetMotion(actor->id, motion);
     }
 }
 
-void penance_death_apply_org_pos(P52Ent *e)
+void penance_death_apply_org_pos(PenanceDeathActor *actor)
 {
-    EE_ARGUMENT(e);
-    e->v50.q = e->v60.q;
+    EE_ARGUMENT(actor);
+    actor->matrix.q[3] = actor->position.q;
 }
 
-void penance_death_hsv_fade_step(void *hnd, void *buf, int cur, int start, int dur, int v0, int v1)
+void penance_death_hsv_fade_step(struct Chr *chr, struct T6_PackBuf *hsv, int frame, int start, int duration, int from, int to)
 {
-    EE_ARGUMENT(hnd); EE_ARGUMENT(buf);
-    int t = cur - start;
-    int val;
+    EE_ARGUMENT(chr); EE_ARGUMENT(hsv);
+    int elapsed = frame - start;
+    int level;
 
-    if (t > 0 && t <= dur) {
-        val = (v1 - v0) * t / dur + v0;
-        op_chara_hsv_v(hnd, buf, 0, -val, val, 0);
-        D_01E023E0.bAC = -0x80 - (t << 7) / dur;
+    if (elapsed > 0 && elapsed <= duration) {
+        level = (to - from) * elapsed / duration + from;
+        op_chara_hsv(chr, hsv, 0, -level, level, 0);
+        g_caster_actor.baseLevel = -0x80 - (elapsed << 7) / duration;
     }
 }
 
-void penance_death_morph_vertices(Mdl *m, float *mtx, float *ref, float *out, float k0, float k1)
+void penance_death_morph_vertices(MdcHdr *model, float *mtx, float *center, Vec4 *out, float radius, float blend)
 {
-    EE_ARGUMENT(m); EE_ARGUMENT(mtx); EE_ARGUMENT(ref); EE_ARGUMENT(out);
-    MdlEnt *e = m->e;
-    int i = m->cnt;
-    float *w;
-    MdlSub *sub;
+    EE_ARGUMENT(model); EE_ARGUMENT(mtx); EE_ARGUMENT(center); EE_ARGUMENT(out);
+    MdcModelEntry *entry = model->entries;
+    int i = model->count;
+    float *work;
+    OmdH *part;
     float *src;
-    float *q;
-    int n;
-    int tmp;
-    float len;
+    float *matrix;
+    int vertexCount;
 
-    w = op_spr_alloc(0x80);
+    work = op_spr_alloc(0x80);
     for (i--; i != -1; i--) {
-        sub = EE_GET(MdlSub *, e->sub);
-        q = EE_GET(void *, e->q);
-        n = sub->n;
-        src = (float *)((u8 *)sub + sub->off);
-        vu0m_mul_matrix(w, mtx, q);
-        for (n--; n != -1; n--) {
-            vu0m_apply_point(w + 16, w, src);
-            sceVu0SubVector(w + 20, w + 16, ref);
-            ovl_normalize(w + 24, &(tmp), w + 20);
-            ((len) = ({ __typeof__(tmp) _val = (tmp); __typeof__(len) _out; __builtin_memcpy(&_out, &_val, 4); _out; }));
-            w[28] = len;
-            vu0m_scale(w + 24, w + 24, ({ __typeof__(k0) _raw = (k0); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
-            sceVu0InterVector(w + 16, w + 24, w + 20, k1);
+        part = mdcModel(entry);
+        matrix = EE_GET(void *, entry->mat);
+        vertexCount = part->vc;
+        src = (float *)((u8 *)part + part->va);
+        vu0m_mul_matrix(work, mtx, matrix);
+        for (vertexCount--; vertexCount != -1; vertexCount--) {
+            vu0m_apply_point(work + 16, work, src);
+            sceVu0SubVector(work + 20, work + 16, center);
+            ovl_normalize(work + 24, &(work[28]), work + 20);
+            vu0m_scale(work + 24, work + 24, ({ __typeof__(radius) _raw = (radius); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }), 3);
+            sceVu0InterVector(work + 16, work + 24, work + 20, blend);
             src += 4;
-            sceVu0AddVector(out, w + 16, ref);
-            out += 4;
+            sceVu0AddVector(&out->x, work + 16, center);
+            out++;
         }
-        e++;
+        entry++;
     }
     op_spr_free(0x80);
 }
 
-void penance_death_draw_morphed_mdc(Mdl *m, DrawCtx_09752 *c, u8 *base)
+void penance_death_draw_morphed_mdc(MdcHdr *model, OpMdDrawReq *request, Vec4 *vertices)
 {
-    EE_ARGUMENT(m); EE_ARGUMENT(c); EE_ARGUMENT(base);
-    MdlEnt *e = m->e;
-    int i = m->cnt;
-    void *buf = op_spr_alloc(0x40);
+    EE_ARGUMENT(model); EE_ARGUMENT(request); EE_ARGUMENT(vertices);
+    MdcModelEntry *entry = model->entries;
+    int i = model->count;
+    void *matrix = op_spr_alloc(0x40);
 
-    c->p20 = EE_PUT(buf);
-    sceVu0MulMatrix(buf, g_pppScreenMatrix, g_pppCameraMatrix);
+    request->matrix = EE_PUT(matrix);
+    sceVu0MulMatrix(matrix, g_pppScreenMatrix, g_pppCameraMatrix);
     for (i--; i != -1; i--) {
-        MdlSub *sub = EE_GET(MdlSub *, e->sub);
+        OmdH *part = mdcModel(entry);
 
-        c->f38 = EE_PUT(base);
-        e++;
-        base += sub->n << 4;
-        op_md_chara_path3(sub, c);
+        request->geometry.points = EE_PUT(vertices);
+        entry++;
+        vertices += part->vc;
+        op_md_chara_path3(part, request);
     }
     op_spr_free(0x40);
 }
 
-int mdc_count_total_vertices(Mdl *m)
+int mdc_count_total_vertices(MdcHdr *model)
 {
-    EE_ARGUMENT(m);
-    MdlEnt *e;
-    int i = m->cnt;
+    EE_ARGUMENT(model);
+    MdcModelEntry *entry;
+    int i = model->count;
     int sum = 0;
 
-    e = m->e;
+    entry = model->entries;
     for (i--; i != -1; i--) {
-        sum += EE_GET(MdlSub *, e->sub)->n;
-        e++;
+        sum += mdcModel(entry)->vc;
+        entry++;
     }
     return sum;
 }
 
-void particle_slot_start_transform(P52Part *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
+void particle_slot_start_transform(OefParticleSlot *slot, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
-    EE_ARGUMENT(o);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B01B10);
-    _pppStartPart((struct PppMngFull *)o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01E024A0.parts)))[id]))), 1);
-    o->rotation[0] = (int)rx;
-    o->rotation[1] = (int)ry;
-    o->position_09752.f[0] = x;
-    o->rotation[2] = (int)rz;
-    o->position_09752.f[1] = y;
-    o->position_09752.f[2] = z;
-    o->scale[0] = sx;
-    o->scale[1] = sy;
-    o->scale[2] = sz;
-    o->position_09752.f[3] = 1.0f;
-    o->enabled = 1;
-    o->flag5C = 1;
-    o->scale[3] = 1.0f;
+    EE_ARGUMENT(slot);
+    StartParticlePart(&slot->runtime, &g_particle_heap_mgr, &g_particle_cfg_data, id);
+    slot->effect.rotation[0] = (int)rx;
+    slot->effect.rotation[1] = (int)ry;
+    slot->effect.position[0] = x;
+    slot->effect.rotation[2] = (int)rz;
+    slot->effect.position[1] = y;
+    slot->effect.position[2] = z;
+    slot->effect.scale[0] = sx;
+    slot->effect.scale[1] = sy;
+    slot->effect.scale[2] = sz;
+    slot->effect.position[3] = 1.0f;
+    slot->effect.enabled = 1;
+    slot->effect.flag5C = 1;
+    slot->effect.scale[3] = 1.0f;
 }
 
-void particle_slot_update_active(P52Part *o)
+void particle_slot_update_active(OefParticleSlot *slot)
 {
-    EE_ARGUMENT(o);
-    if (o->enabled != 0) {
-        pppSetMatrix((Slot80 *)o);
+    EE_ARGUMENT(slot);
+    if (slot->effect.enabled != 0) {
+        pppSetMatrix(&slot->runtime);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
         sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-        g_PppCurrentHeapMgr = EE_PUT(&D_01B01B10);
-        if (_pppRunPart((Slot80 *)o, PARTICLE_STEP_CALLBACKS) != 0) {
-            o->enabled = 0;
+        g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+        if (_pppRunPart(&slot->runtime, PARTICLE_STEP_CALLBACKS) != 0) {
+            slot->effect.enabled = 0;
         }
     }
 }
 
 int penance_death_init(int eff_id)
 {
-    D_01B01B00 = eff_id;
-    D_01E023C4 = MsGetEff2Chr(eff_id);
-    penance_death_actor_init(&D_01E023E0, D_01E023C4);
-    D_01E023C0 = D_01E023C8 = 0;
-    penance_death_cue_resources(&D_01E13880);
-    _pppInitData(&D_01E024A0, D_01B00040);
-    pppInitEnv(&D_01B01B10, &D_01E024A0, D_01B01B40, 0x200000);
+    g_effect_id = eff_id;
+    g_caster_id = MsGetEff2Chr(eff_id);
+    penance_death_actor_init(&g_caster_actor, g_caster_id);
+    g_effect_frame = g_strobe_frames_left = 0;
+    penance_death_cue_resources(&g_effect_oef2_data);
+    _pppInitData(&g_particle_cfg_data, g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg_data, g_particle_heap_mem, 0x200000);
     return 0;
 }
 
-int func_01B010B8(void)
+int effect_release_stub(void)
 {
     return 0;
 }
 
-int func_01B010C0(void)
+int effect_callback08_stub(void)
 {
     return 0;
 }
 
 int penance_death_update(void)
 {
-    u32 n;
-    P52Part *p;
-    float s;
-    float a;
-    float b;
-    float v[4];
+    u32 frame;
+    OefParticleSlot *part;
+    float yaw;
+    float random;
+    float scale;
+    float offset[4];
     int pad[4];
-    float pv[4];
-    float t;
-    float tt;
-    float u;
-    int sz;
+    float pos[4];
+    float rise;
+    float blend;
+    float shrink;
+    int size;
 
-    if (D_01B00680 == 0) {
-        if (func_0029B830_i(D_01B01B00) != 0) {
+    if (g_cue_done == 0) {
+        if (op_et_cue_busy_check(g_effect_id) != 0) {
             return 0;
         }
-        D_01B00680++;
+        g_cue_done++;
     }
-    if (D_01B00684 == 0) {
-        D_01B00684 = 1;
-        MsEffectReady(D_01B01B00, 0);
+    if (g_ready_sent == 0) {
+        g_ready_sent = 1;
+        MsEffectReady(g_effect_id, 0);
     }
-    if (D_01B00688 == 0) {
-        if (MsEffectMotionLevel(D_01B01B00) > 0) {
-            D_01B00688 += 1;
-        } else {
-
+    if (g_motion_ready == 0) {
+        if (MsEffectMotionLevel(g_effect_id) <= 0) {
             return 0;
         }
+        g_motion_ready++;
     }
     if (Sg_GetCurExecFrames() == 0) {
         g_pppUpdatePaused = 1;
@@ -663,204 +656,206 @@ int penance_death_update(void)
         g_pppUpdatePaused = 0;
     }
     if (g_pppUpdatePaused != 0) {
+
         return g_pppUpdatePaused;
     }
-    if (D_01E023C0 == 0) {
-        func_001B57F0_v(D_01E023C4 + 1, 0);
-        func_001B57F0_v(D_01E023C4 + 2, 0);
-        Ch_TextureSetImageBase(EE_GET(struct Chr *, D_01E023E0.hnd), -1, 0x3C00);
-        Ch_TextureSetClutBase(EE_GET(struct Chr *, D_01E023E0.hnd), -1, 0x2EE0);
-        sz = func_002A7120_v(EE_GET(struct Chr *, D_01E023E0.hnd), 1, 1);
-        D_01E023E0.p80 = EE_PUT(pppMemAlloc(&D_01B01B10.main, &D_01B01B10.sub, sz + 0x400));
-        op_mdc_all_make_delhide(EE_GET(void *, D_01E023E0.p80), EE_GET(struct Chr *, D_01E023E0.hnd), 1, 0);
-        D_01E023E0.cntA4 = mdc_count_total_vertices(EE_GET(void *, D_01E023E0.p80));
-        D_01E023E0.p84 = EE_PUT(pppMemAlloc(&D_01B01B10.main, &D_01B01B10.sub, (D_01E023E0.cntA4 << 4) + 0x400));
-        penance_actor_set_visible(&D_01E023E0, 0);
-        Ch_ClutCreate(EE_GET(struct Chr *, D_01E023E0.hnd));
-        D_01E023E0.pA8 = EE_PUT(pppMemAlloc(&D_01B01B10.main, &D_01B01B10.sub, op_chara_hsv_size_get(EE_GET(struct Chr *, D_01E023E0.hnd)) + 0x400));
-        Ch_SetOrgMatrix(EE_GET(struct Chr *, D_01E023E0.hnd), D_01E023E0.m20);
-        op_oef2_se_on(EE_GET(void *, D_01B01B04), 64, 256);
+    if (g_effect_frame == 0) {
+        MsSetChrVisibleAppear(g_caster_id + 1, 0);
+        MsSetChrVisibleAppear(g_caster_id + 2, 0);
+        Ch_TextureSetImageBase(EE_GET(struct Chr *, g_caster_actor.actor.handle), -1, 0x3C00);
+        Ch_TextureSetClutBase(EE_GET(struct Chr *, g_caster_actor.actor.handle), -1, 0x2EE0);
+        size = op_mdc_size_get(EE_GET(struct Chr *, g_caster_actor.actor.handle), 1, 1);
+        g_caster_actor.model = EE_PUT(pppMemAlloc(&g_particle_heap_mgr.main, &g_particle_heap_mgr.sub, size + 0x400));
+        op_mdc_all_make_delhide(EE_GET(MdcHdr *, g_caster_actor.model), EE_GET(struct Chr *, g_caster_actor.actor.handle), 1, 0);
+        g_caster_actor.vertexCount = mdc_count_total_vertices(EE_GET(MdcHdr *, g_caster_actor.model));
+        g_caster_actor.vertices = EE_PUT(pppMemAlloc(&g_particle_heap_mgr.main, &g_particle_heap_mgr.sub, (g_caster_actor.vertexCount << 4) + 0x400));
+        penance_actor_set_visible(&g_caster_actor.actor, 0);
+        Ch_ClutCreate(EE_GET(struct Chr *, g_caster_actor.actor.handle));
+        g_caster_actor.hsv = EE_PUT(pppMemAlloc(&g_particle_heap_mgr.main, &g_particle_heap_mgr.sub, op_chara_hsv_size_get(EE_GET(struct Chr *, g_caster_actor.actor.handle)) + 0x400));
+        Ch_SetOrgMatrix(EE_GET(struct Chr *, g_caster_actor.actor.handle), g_caster_actor.matrix.m[0]);
+        op_oef2_se_on(EE_GET(Oef2SoundCue *, g_sound_cue_0), 64, 256);
     }
-    func_002A3BD8_v(EE_GET(struct Chr *, D_01E023E0.hnd), EE_GET(void *, D_01E023E0.pA8));
-    penance_death_hsv_fade_step(EE_GET(struct Chr *, D_01E023E0.hnd), EE_GET(void *, D_01E023E0.pA8), D_01E023C0, 120, 150, 0, 255);
-    if (D_01E023C0 == 0) {
-        penance_actor_set_motion(&D_01E023E0, 0x48);
+    op_chara_hsv_make(EE_GET(struct Chr *, g_caster_actor.actor.handle), EE_GET(struct T6_PackBuf *, g_caster_actor.hsv));
+    penance_death_hsv_fade_step(EE_GET(struct Chr *, g_caster_actor.actor.handle), EE_GET(struct T6_PackBuf *, g_caster_actor.hsv), g_effect_frame, 120, 150, 0, 255);
+    if (g_effect_frame == 0) {
+        penance_actor_set_motion(&g_caster_actor.actor, 0x48);
     }
-    n = D_01E023C0;
-    if (n < 370) {
-        t = (float)n / (t = 370.0f);
-        vec3_from_yaw_len(v, t * 200.0f, D_01E023E0.a16 + 0x8000);
-        t = t * 100.0f;
-        D_01E023E0.v60.f[0] = D_01E023E0.v90[0] = D_01E023E0.pos[0] + v[0];
-        D_01E023E0.v60.f[2] = D_01E023E0.v90[2] = D_01E023E0.pos[2] + v[2];
-        D_01E023E0.v60.f[1] = D_01E023E0.v90[1] = D_01E023E0.pos[1] - t;
+    frame = g_effect_frame;
+    if (frame < 370) {
+        rise = (float)frame / 370.0f;
+        vec3_from_yaw_len(offset, g_caster_actor.actor.yaw + 0x8000, rise * 200.0f);
+        rise = rise * 100.0f;
+        g_caster_actor.position.f[0] = g_caster_actor.center[0] = g_caster_actor.startPosition[0] + offset[0];
+        g_caster_actor.position.f[2] = g_caster_actor.center[2] = g_caster_actor.startPosition[2] + offset[2];
+        g_caster_actor.position.f[1] = g_caster_actor.center[1] = g_caster_actor.startPosition[1] - rise;
     }
-    penance_death_apply_org_pos(&D_01E023E0);
-    if (D_01E023E0.state == 0x48 && D_01E023E0.cnt == D_01E023E0.dur) {
-        penance_actor_set_motion(&D_01E023E0, 0x49);
+    penance_death_apply_org_pos(&g_caster_actor);
+    if (g_caster_actor.actor.motion == 0x48 && g_caster_actor.actor.frame == g_caster_actor.actor.endFrame) {
+        penance_actor_set_motion(&g_caster_actor.actor, 0x49);
     }
-    if (D_01E023C0 < 0xDC) {
-        penance_death_morph_vertices(EE_GET(void *, D_01E023E0.p80), D_01E023E0.m20, D_01E023E0.v90, EE_GET(void *, D_01E023E0.p84), 0.0f, 0.0f);
-    } else if ((u32)(D_01E023C0 - 0xDC) < 0xB4) {
-        u = (float)(u32)(D_01E023C0 - 0xDC) / 180.0f;
-        tt = u + u;
-        if (1.0f < tt) {
-            tt = 1.0f;
+    if (g_effect_frame < 0xDC) {
+        penance_death_morph_vertices(EE_GET(MdcHdr *, g_caster_actor.model), g_caster_actor.matrix.m[0], g_caster_actor.center, EE_GET(Vec4 *, g_caster_actor.vertices), 0.0f, 0.0f);
+    } else if ((u32)(g_effect_frame - 0xDC) < 0xB4) {
+        shrink = (float)(u32)(g_effect_frame - 0xDC) / 180.0f;
+        blend = shrink * 2.0f;
+        if (1.0f < blend) {
+            blend = 1.0f;
         }
-        penance_death_morph_vertices(EE_GET(void *, D_01E023E0.p80), D_01E023E0.m20, D_01E023E0.v90, EE_GET(void *, D_01E023E0.p84), D_01E023E0.wid * (1.0f - u * u), tt);
+        penance_death_morph_vertices(EE_GET(MdcHdr *, g_caster_actor.model), g_caster_actor.matrix.m[0], g_caster_actor.center, EE_GET(Vec4 *, g_caster_actor.vertices), g_caster_actor.width * (1.0f - shrink * shrink), blend);
     }
-    n = D_01E023C0;
-    if (n < 0x163 && (n & 7) == 0) {
-        p = particle_slot_pool_alloc(D_01E01B40, 16);
-        if (p != 0) {
-            a = frnd() - 1.0f;
-            *(u_long128 *)pv = ((u_long128 *)EE_GET(void *, D_01E023E0.p84))[(int)(a * (float)D_01E023E0.cntA4)];
-            s = frnd() - 1.0f;
-            s = s * 65536.0f;
-            b = frnd() - 1.0f;
-            b = b * 0.075f + 0.15f;
-            particle_slot_start_transform(p, 0, pv[0], pv[1], pv[2], 0.0f, s, 0.0f, b, b, b);
+    frame = g_effect_frame;
+    if (frame < 0x163 && (frame & 7) == 0) {
+        part = particle_slot_pool_alloc(g_surface_parts, 16);
+        if (part != 0) {
+            random = frnd() - 1.0f;
+            *(u_long128 *)pos = ((u_long128 *)EE_GET(Vec4 *, g_caster_actor.vertices))[(int)(random * (float)g_caster_actor.vertexCount)];
+            yaw = (frnd() - 1.0f) * 65536.0f;
+            scale = frnd() - 1.0f;
+            scale = scale * 0.075f + 0.15f;
+            particle_slot_start_transform(part, 0, pos[0], pos[1], pos[2], 0.0f, yaw, 0.0f, scale, scale, scale);
         }
     }
-    if (D_01E023C0 == 0x172) {
-        op_oef2_se_on(EE_GET(void *, D_01B01B08), 64, 256);
-        particle_slot_start_transform(&D_01E02340, 1, D_01E023E0.v90[0], D_01E023E0.v90[1], D_01E023E0.v90[2],
+    if (g_effect_frame == 0x172) {
+        op_oef2_se_on(EE_GET(Oef2SoundCue *, g_sound_cue_1), 64, 256);
+        particle_slot_start_transform(&g_final_burst_part, 1, g_caster_actor.center[0], g_caster_actor.center[1], g_caster_actor.center[2],
             0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
     }
     if (g_pppUpdatePaused == 0) {
-        D_01E023E0.cnt++;
+        g_caster_actor.actor.frame++;
     }
     return 0;
 }
 
 int penance_death_draw(void)
 {
-    DrawCtx_09752 c;
-    float mi[16];
-    float mv[16];
-    float m1[16];
-    float m2[16];
-    float m3[16];
-    float mr[16];
-    void *s2;
+    OpMdDrawBlock draw;
+    float world[16];
+    float worldScreen[16];
+    float lightColors[16];
+    float lightPositions[16];
+    float localMatrix[16];
+    float envMatrix[16];
+    void *envTexture;
     int i;
-    int n;
-    P52Part *p;
-    float ra;
-    float rb;
-    float kk;
+    u32 frame;
+    OefParticleSlot *part;
+    float random;
+    float unit;
+    float frames;
 
-    if (D_01B00688 == 0 || D_01E023C0 < 0) {
+    if (g_motion_ready == 0 || g_effect_frame < 0) {
         return 0;
     }
-    g_pppPacketPtr = EE_PUT(D_01D01B40);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B01B10);
+    g_pppPacketPtr = EE_PUT(g_ppp_packet_mem);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    effect_path3_flash_trapezoid(D_01E023C0, 0, 90, 460, 90, 0, 0x58, 0x44);
-    Ch_TextureLoadImage(EE_GET(struct Chr *, D_01E023E0.hnd), -1);
-    func_0010D4D8_v(EE_GET(struct Chr *, D_01E023E0.hnd), -1);
-    sceVu0CopyMatrix(mi, D_01E023E0.m20);
-    sceVu0MulMatrix(mv, g_pppCameraMatrix, mi);
-    sceVu0MulMatrix(mv, g_pppScreenMatrix, mv);
-    c.f18.w = 0x80808080;
-    c.f00 = 0x1C;
-    c.f08 = 0x44;
-    c.f1C = 0x808080;
-    c.f04 = g_SgPacketPtr;
-    c.f0A = 0;
-    c.f3C = 0;
-    c.f38 = 0;
-    c.f0C = 0;
-    c.f10 = 0;
-    c.f40 = 0;
-    sceVu0UnitMatrix(m1);
-    sceVu0UnitMatrix(m2);
-    sceVu0UnitMatrix(m3);
-    c.p24 = EE_PUT(m1);
-    c.p28 = EE_PUT(m2);
-    c.p2C = EE_PUT(m3);
-    c.b4C = D_01E023E0.bAC;
-    c.f44 = 0;
-    c.b4D = 0;
-    if (D_01E023C0 < 0x191) {
-        penance_death_draw_morphed_mdc(EE_GET(void *, D_01E023E0.p80), &c, EE_GET(void *, D_01E023E0.p84));
+
+    effect_path3_flash_trapezoid(g_effect_frame, 0, 90, 460, 90, 0, 0x58, 0x44);
+    Ch_TextureLoadImage(EE_GET(struct Chr *, g_caster_actor.actor.handle), -1);
+    Ch_TextureLoadClut(EE_GET(struct Chr *, g_caster_actor.actor.handle), -1);
+
+    sceVu0CopyMatrix(world, g_caster_actor.matrix.m[0]);
+    sceVu0MulMatrix(worldScreen, g_pppCameraMatrix, world);
+    sceVu0MulMatrix(worldScreen, g_pppScreenMatrix, worldScreen);
+    draw.request.color.packed = 0x80808080;
+    draw.request.flags = 0x1C;
+    draw.request.drawId = 0x44;
+    draw.request.specular = 0x808080;
+    draw.request.workBuffer = g_SgPacketPtr;
+    draw.request.x0A = 0;
+    draw.request.geometry.normals = 0;
+    draw.request.geometry.points = 0;
+    draw.request.textureOffsets.packed = 0;
+    draw.request.uv.packed = 0;
+    draw.request.x40 = 0;
+    sceVu0UnitMatrix(lightColors);
+    sceVu0UnitMatrix(lightPositions);
+    sceVu0UnitMatrix(localMatrix);
+    draw.request.lightColors = EE_PUT((Vec4 *)lightColors);
+    draw.request.lightPositions = EE_PUT((Vec4 *)lightPositions);
+    draw.request.localMatrix = EE_PUT(localMatrix);
+    draw.request.baseLevel = g_caster_actor.baseLevel;
+    draw.request.secondMatrix = 0;
+    draw.request.lightLevel = 0;
+    if (g_effect_frame < 0x191) {
+        penance_death_draw_morphed_mdc(EE_GET(MdcHdr *, g_caster_actor.model), &draw.request, EE_GET(Vec4 *, g_caster_actor.vertices));
     }
-    s2 = op_oef2_a_get(&D_01E13880, 2, 0);
-    pppGetRotMatrixX(mr, D_01E023C0 << 10);
-    c.f18.w = 0x80000080;
-    if (D_01E023C0 >= 0xF) {
-        if (D_01E023C0 < 0x69) {
-            n = D_01E023C0 - 0xF;
-            c.f18.b[3] = (u32)(n << 7) / 0x5A;
-        } else if (D_01E023C0 < 0x78) {
-            c.f18.b[3] = 0x80;
+
+    envTexture = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_TEXTURES, 0);
+    pppGetRotMatrixX(envMatrix, g_effect_frame << 10);
+    draw.request.color.packed = 0x80000080;
+    if (g_effect_frame >= 0xF) {
+        if (g_effect_frame < 0x69) {
+            frame = g_effect_frame - 0xF;
+            draw.request.color.channel[3] = (frame << 7) / 0x5A;
+        } else if (g_effect_frame < 0x78) {
+            draw.request.color.channel[3] = 0x80;
         } else {
-            n = D_01E023C0 - 0x78;
-            if ((u32)n >= 0x64) {
+            frame = g_effect_frame - 0x78;
+            if (frame >= 0x64) {
                 goto skip;
             }
-            c.f18.b[3] = (u32)((0x64 - n) << 7) / 0x64;
+            draw.request.color.channel[3] = ((0x64 - frame) << 7) / 0x64;
         }
-        c.f04 = g_SgPacketPtr;
-        c.p20 = EE_PUT(mv);
-        c.f3C = 0;
-        c.f38 = 0;
-        EE_PUT(op1_mdc_ref_nolight(EE_GET(void *, D_01E023E0.p80), &c, mi, g_pppCameraMatrix, g_pppScreenMatrix, s2, 0.0f, mr));
+        draw.request.workBuffer = g_SgPacketPtr;
+        draw.request.matrix = EE_PUT(worldScreen);
+        draw.request.geometry.normals = 0;
+        draw.request.geometry.points = 0;
+        EE_PUT(op1_mdc_ref_nolight(EE_GET(MdcHdr *, g_caster_actor.model), &draw.request, world, g_pppCameraMatrix, g_pppScreenMatrix, envTexture, 0.0f, envMatrix));
     }
 skip:
-    n = D_01E023C0 - 0xBE;
-    if ((u32)n < 0xB4) {
-        if (D_01E023C8 == 0) {
-            if ((u32)n < 0x96) {
-                D_01E023CC = n;
-                kk = 20.0f;
-                ra = frnd();
-                rb = ra - 1.0f;
-                D_01E023D0 = (int)(rb * kk + 10.0f);
-                ra = frnd();
-                rb = ra - 1.0f;
-                kk = rb * kk;
-                kk = kk + (float)D_01E023D0;
-                D_01E023C8 = (int)kk;
+
+    frame = g_effect_frame - 0xBE;
+    if (frame < 0xB4) {
+        if (g_strobe_frames_left == 0) {
+            if (frame < 0x96) {
+                g_strobe_start_frame = frame;
+                frames = 20.0f;
+                random = frnd();
+                unit = random - 1.0f;
+                g_strobe_fade_frames = (int)(unit * frames + 10.0f);
+                random = frnd();
+                unit = random - 1.0f;
+                frames = unit * frames;
+                frames = frames + (float)g_strobe_fade_frames;
+                g_strobe_frames_left = (int)frames;
             }
         }
-        D_01E023C8--;
-        scene_screen_flash_draw(n, D_01E023CC, 1, D_01E023D0, 255, 255, 255, 0x44);
+        g_strobe_frames_left--;
+        scene_screen_flash_draw(frame, g_strobe_start_frame, 1, g_strobe_fade_frames, 255, 255, 255, 0x44);
     }
-    p = D_01E01B40;
-    for (i = 16; i != 0; i--, p++) {
-        if (p->enabled != 0) {
-            particle_slot_update_active(p);
+
+    part = g_surface_parts;
+    for (i = 16; i != 0; i--, part++) {
+        if (part->effect.enabled != 0) {
+            particle_slot_update_active(part);
         }
     }
-    particle_slot_update_active(&D_01E02340);
-    scene_screen_flash_draw(D_01E023C0, 0x172, 1, 12, 255, 255, 255, 0x44);
-    if (D_01E023C0 >= 0x173 && D_01E02340.enabled == 0) {
-        Ch_TextureSetImageBase(EE_GET(struct Chr *, D_01E023E0.hnd), -1, -1);
-        Ch_TextureSetClutBase(EE_GET(struct Chr *, D_01E023E0.hnd), -1, -1);
-        Ch_ClutDispose(EE_GET(struct Chr *, D_01E023E0.hnd));
-        Ch_SetOrgMatrix(EE_GET(struct Chr *, D_01E023E0.hnd), 0);
-        func_001B57F0_v(D_01E023E0.chr, 0);
-        MsEffectEndMotion(D_01E023E0.chr, 0);
-        MsEffectTerminate(D_01B01B00);
+    particle_slot_update_active(&g_final_burst_part);
+    scene_screen_flash_draw(g_effect_frame, 0x172, 1, 12, 255, 255, 255, 0x44);
+
+    if (g_effect_frame >= 0x173 && g_final_burst_part.effect.enabled == 0) {
+        Ch_TextureSetImageBase(EE_GET(struct Chr *, g_caster_actor.actor.handle), -1, -1);
+        Ch_TextureSetClutBase(EE_GET(struct Chr *, g_caster_actor.actor.handle), -1, -1);
+        Ch_ClutDispose(EE_GET(struct Chr *, g_caster_actor.actor.handle));
+        Ch_SetOrgMatrix(EE_GET(struct Chr *, g_caster_actor.actor.handle), 0);
+        MsSetChrVisibleAppear(g_caster_actor.actor.id, 0);
+        MsEffectEndMotion(g_caster_actor.actor.id, 0);
+        MsEffectTerminate(g_effect_id);
     }
     if (g_pppUpdatePaused != 0) {
         return 0;
     }
-    {
-        int c2;
-        c2 = D_01E023C0;
-        D_01E023C0 = c2 + 1;
-    }
+    g_effect_frame++;
     return 0;
 }
 
-int func_01B01AE0(void)
+int effect_callback3c_stub(void)
 {
     return 0;
 }
 
-void func_01B01AE8(void)
+void effect_optional_callbacks_stub(void)
 {
 }

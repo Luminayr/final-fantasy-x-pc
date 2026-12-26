@@ -1,65 +1,53 @@
+/* Effect 09437 (Blitz Ace): one frame of the shot, with sparks along the way. When the ball arrives its trail ends,
+ * the hit starts and does the damage, the screen flashes white for 20 frames and the ball disappears. There is one
+ * hit for the ground and one for a target in the air. */
 #include "common.h"
 
-#include "vector_ops.h"
-#include "externs.h"
-extern u8 effect_apply_damage_all[];
+#include "p8_math.h"
+#include "scene.h"
 
 extern void blitz_ace_ball_shot_sparks_emit(void);
-extern void effect_target_set_visible(s32, s32);
-extern void *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
-extern void effect_color_flash_start(void *, s32);
-
-static inline void lerp_vec(void *dst, float *a, float *b, float t) {
-    float v[4];
-    float u = 1.0f - t;
-    s32 i;
-    for (i = 0; i < 3; i++) {
-        v[i] = b[i] * u + a[i] * t;
-    }
-    v[3] = 1.0f;
-    copy_vec(dst, v);
-}
 
 void blitz_ace_ball_shot_update(void)
 {
-    u8 *s2 = D_01B0A5F0;
+    BlitzAceWork *work = g_scene_work;
     float t;
 
-    if (*(s32 *)(s2 + 0x1F24) > 0) {
+    if (work->pathFrames > 0) {
         blitz_ace_ball_shot_sparks_emit();
-        *(s32 *)(s2 + 0x1F24) -= 1;
-        t = (float)(*(s32 *)(s2 + 0x1F24)) / 12.0f;
+        work->pathFrames -= 1;
+        t = (float)work->pathFrames / 12.0f;
     } else {
         t = 1.0f;
     }
-    lerp_vec(s2 + 0x1C00, (float *)(s2 + 0x1C30), (float *)(s2 + 0x1C40), t);
+    lerp_vec(&work->ballPosition, work->pathStart.f, work->pathEnd.f, t);
 
-    if (*(s32 *)(s2 + 0x1F24) == 0) {
-        s32 idx;
-        u8 *s0;
-        u8 *f;
+    if (work->pathFrames == 0) {
+        s32 hit_index;
+        P8PObj *hit;
+        ColorTrack *flash;
 
-        particle_mgr_free(D_01B0A508, s2 + 0x130);
-        idx = effect_target_is_flying(0) == 0 ? 4 : 3;
-        s0 = s2 + idx * 0x130;
-        particle_mgr_start(D_01B0A508, s0, idx, 0, 0, effect_apply_damage_all, 0.02f);
-        copy_vec(s0 + 0xD0, s2 + 0x1C40);
-        *(float *)(s0 + 0xC4) = *(float *)(s2 + 0x1F10);
+        particle_mgr_free(&g_particle_mgr, &work->particles[1]);
+        hit_index = effect_target_is_flying(0) == 0 ? BLITZ_ACE_PARTICLE_HIT_GROUND : BLITZ_ACE_PARTICLE_HIT;
+        hit = &work->particles[hit_index];
+        particle_mgr_start(&g_particle_mgr, hit, hit_index, 0.02f, 0, 0, effect_apply_damage_all);
+        copy_vec(&hit->trans, &work->pathEnd);
+        hit->rot.f[1] = work->yaw;
 
-        f = s2 + 0x1C60;
-        f[0x82] = 0xFF;
-        f[0x81] = 0xFF;
-        f[0x80] = 0xFF;
-        f[0x83] = 0x80;
-        f[0x84] = 0xFF;
-        f[0x85] = 0xFF;
-        f[0x86] = 0xFF;
-        f[0x87] = 0;
-        *(s32 *)(f + 0x88) = 0;
-        f[0x98] = 0x48;
-        f[0x99] = 0;
-        effect_color_flash_start(f, 0x14);
+        flash = &work->flash;
+        flash->start[2] = 0xFF;
+        flash->start[1] = 0xFF;
+        flash->start[0] = 0xFF;
+        flash->start[3] = 0x80;
+        flash->end[0] = 0xFF;
+        flash->end[1] = 0xFF;
+        flash->end[2] = 0xFF;
+        flash->end[3] = 0;
+        flash->delay = 0;
+        flash->blend = 0x48;
+        flash->fix = 0;
+        effect_color_flash_start(flash, 0x14);
         effect_target_set_visible(1, 0);
-        *(s32 *)(s2 + 0x1F24) -= 1;
+        work->pathFrames -= 1;
     }
 }

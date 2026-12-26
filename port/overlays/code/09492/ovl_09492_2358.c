@@ -43,6 +43,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -55,16 +56,25 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
+
+static __inline__ void copy_vec4_a3(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
+void effect_target_get_pos(int, void *, int);
+
+void effect_motion_seq_init(int, void *, const void *);
+
+float angle_unwrap_signed(float, float);
+
+extern float angle_unwrap_signed(float, float);
 
 typedef struct {
     P8PObj parts[6];
@@ -75,45 +85,33 @@ typedef struct {
     u8 attachments[6][0x40];
     int side, next, count;
     int remaining, duration, turnFrames, phase;
-    int preset, alternate, limitRadius, alternateSide, unk97C;
+    int preset, alternate, limitRadius, alternateSide;
+    int unk97C;
     u8 targets[16];
 } TargetMotion_09492;
 
-extern float angle_unwrap_signed(float, float);
-
-extern void effect_target_get_pos(int, void *, int);
-
-extern const P8MotCmd g_data_620[];
-
-extern const P8MotCmd g_data_630[];
-
-extern P8Motion g_state_9078;
+extern P8Motion g_motion_seq;
 
 extern void slice_dice_compute_dash_path(TargetMotion_09492 *);
 
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+extern const P8MotCmd g_return_turn_pos_motion_cmds[];
 
-static __inline__ void copy_vec4(void *dst, void *src)
+extern const P8MotCmd g_return_turn_neg_motion_cmds[];
+
+void slice_dice_return_start(TargetMotion_09492 *motion)
 {
-    vu0m_copy(dst, src);
-}
+    EE_ARGUMENT(motion);
+    const P8MotCmd *commands;
 
-void slice_dice_return_start(TargetMotion_09492 *s)
-{
-    EE_ARGUMENT(s);
-    float ang;
-    const P8MotCmd *tbl;
-
-    slice_dice_compute_dash_path(s);
-    ang = angle_unwrap_signed(s->initialRotation[1], s->targetRotation[1]);
-    if (s->initialRotation[1] <= ang) {
-        tbl = g_data_620;
+    slice_dice_compute_dash_path(motion);
+    if (motion->initialRotation[1] <= angle_unwrap_signed(motion->initialRotation[1], motion->targetRotation[1])) {
+        commands = g_return_turn_pos_motion_cmds;
     } else {
-        tbl = g_data_630;
+        commands = g_return_turn_neg_motion_cmds;
     }
-    effect_motion_seq_init(-1, &g_state_9078, tbl);
-    effect_target_get_pos(-1, s->start, 0);
-    copy_vec4(s->end, s->pivot);
-    s->duration = 0x1A;
-    s->remaining = 0x1A;
+    effect_motion_seq_init(-1, &g_motion_seq, commands);
+    effect_target_get_pos(-1, motion->start, 0);
+    copy_vec4_a3(motion->end, motion->pivot);
+    motion->duration = 0x1A;
+    motion->remaining = 0x1A;
 }

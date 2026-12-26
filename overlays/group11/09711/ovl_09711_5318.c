@@ -1,53 +1,38 @@
-#include "common.h"
+/* Effect 09711 (Delta Attack, full scene): prepares a shape that flies along a curve. The caller gives the points,
+ * the time, and how scale and colour change on the way; the tangents of the curve are calculated here. */
+#include "scene_objects.h"
 #include "ovl_resident.h"
 
-
-typedef struct {
-    u_long128 pts[4];
-    float unk40[16];
-    void *tex;
-    u8 count;
-    u8 unk85;
-    u8 unk86;
-    u8 pad87;
-    s16 unk88;
-    s16 unk8A;
-    int unk8C;
-    int unk90;
-    float unk94;
-    float unk98;
-    float unk9C;
-    float unkA0;
-} Obj5318;
-
-void scene_curve_init(Obj5318 *o, u_long128 *pts, int count, int a3, int t0, int rev,
-                   u8 *tex, int t3, float f12, float f13, float f14, int sp0, int sp8)
+/* Starts a shape on the spline through `count` points, from the last one to the first if `reverse` is set. */
+void scene_curve_init(SceneCurve *curve, float (*points)[4], int count, int duration, int mode, int reverse,
+                      ShapeAnimation *shape, float scale, float scaleStep, float scaleAccel, u32 color, u32 colorStep,
+                      int samples)
 {
     int i;
 
-    o->tex = tex + *(s16 *)(tex + 0x10);
-    o->unk86 = t0;
-    o->unk8A = a3;
-    o->unk85 = sp8;
-    o->unk94 = f12;
-    o->unk98 = f13;
-    o->unk9C = f14;
-    o->unkA0 = 0.005f;
-    o->unk8C = t3;
-    o->unk90 = sp0;
-    o->count = count;
-    o->unk88 = 0;
+    curve->shape = (u8 *)shape + shape->frames[0].offset;
+    curve->mode = mode;
+    curve->duration = duration;
+    curve->samples = samples;
+    curve->scale = scale;
+    curve->scaleStep = scaleStep;
+    curve->scaleAccel = scaleAccel;
+    curve->spacing = 0.005f;
+    curve->color = color;
+    curve->colorStep = colorStep;
+    curve->pointCount = count;
+    curve->frame = 0;
 
     count--;
     i = count;
     do {
-        if (rev == 0) {
-            o->pts[i] = pts[i];
+        if (reverse == 0) {
+            *(u_long128 *)curve->points[i] = *(u_long128 *)points[i];
         } else {
-            o->pts[i] = pts[count - i];
+            *(u_long128 *)curve->points[i] = *(u_long128 *)points[count - i];
         }
         i--;
     } while (i != -1);
 
-    op_spline_xyz_table(o->unk40, (float *)o->pts, count + 1);
+    op_spline_xyz_table(curve->tangents[0], curve->points[0], count + 1);
 }

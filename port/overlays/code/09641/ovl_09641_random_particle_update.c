@@ -11,6 +11,13 @@ static inline void ovl_random_velocity(void *out, const void *dir, const void *p
     vu0m_store(out, v);
 }
 
+enum DebrisStep {
+    DEBRIS_SET_MODEL = 0,
+    DEBRIS_LAUNCH = 1,
+    DEBRIS_WAITS = 2,
+    DEBRIS_FLIES = 3
+};
+
 typedef struct {
     float velocity[4];
     float acceleration[4];
@@ -18,7 +25,7 @@ typedef struct {
     u8 state;
     u8 pad;
     int spin[3];
-} Particle;
+} DebrisParticle;
 
 typedef struct {
     u8 pad00[0xA0];
@@ -30,29 +37,29 @@ typedef struct {
     EePtr data;
 } Model;
 
-extern Particle D_01B1A070[];
+extern DebrisParticle g_debris_particles[];
 
-extern int D_01B0ACA0;
+extern int g_debris_particle_index;
 
-extern u8 D_01B1B0C4[];
+extern u8 g_refract_cache_ptr[];
 
-extern u32 MsRnd(void);
+extern int MsRnd(void);
 
 void ego_random_debris_particle_step(Model *model)
 {
     EE_ARGUMENT(model);
-    Particle *p = &D_01B1A070[D_01B0ACA0];
+    DebrisParticle *p = &g_debris_particles[g_debris_particle_index];
     float params[4];
     float *position;
     int *rotation;
 
 again:
     switch (p->state) {
-    case 0:
-        model->data = EE_PUT(D_01B1B0C4);
-        p->state = 1;
+    case DEBRIS_SET_MODEL:
+        model->data = EE_PUT(g_refract_cache_ptr);
+        p->state = DEBRIS_LAUNCH;
         break;
-    case 1: {
+    case DEBRIS_LAUNCH: {
         int random;
         int shift;
         params[0] = 12.0f;
@@ -69,16 +76,16 @@ again:
         p->acceleration[1] = 0.0f;
         p->acceleration[2] = -0.9f;
         p->age = 0;
-        p->state = 2;
+        p->state = DEBRIS_WAITS;
         break;
     }
-    case 2:
+    case DEBRIS_WAITS:
         if (p->age >= 108) {
-            p->state = 3;
+            p->state = DEBRIS_FLIES;
             goto again;
         }
         break;
-    case 3:
+    case DEBRIS_FLIES:
         position = model->position;
         rotation = model->rotation;
         vu0m_add(p->velocity, p->velocity, p->acceleration, 3);
@@ -91,5 +98,5 @@ again:
         break;
     }
     p->age++;
-    D_01B0ACA0++;
+    g_debris_particle_index++;
 }

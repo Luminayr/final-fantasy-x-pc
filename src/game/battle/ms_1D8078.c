@@ -1,4 +1,8 @@
 /* tu_202 0x1d8078-0x1d8c28: low; ~Ms (config/tu_map.tsv) */
+/* The numbers over the characters in battle. The damage code (ms_1C5E90.c) registers HP, MP and CTB changes and the
+ * Overkill label; each digit is an entry with its own delay, age and color (green for recovery). MsBattleProcess ages
+ * the entries every frame, and TODrawBtlWindow has them drawn with the battle windows. The file also projects the
+ * cursor and number positions of each character to the screen and draws the Doom countdown. */
 #include "common.h"
 #include "ffx/battle_core_ext.h"
 #include "ffx/battle_excel.h"
@@ -56,21 +60,6 @@ float MsRotTransPers(void *screen, void *matrix, void *vertex, int mode);
 int MsGetChrOrgCenterPos(int id, void *pos);
 struct Chr;
 
-static inline void _ms_clamp_min(int lo, int *p)
-{
-    if (*p < lo) {
-        *p = lo;
-    }
-}
-
-static inline void _ms_clamp_max(int hi, int *p)
-{
-    int v = hi;
-    if (*p > v) {
-        *p = v;
-    }
-}
-
 void MsCalcCursorPos(void)
 {
     float mat[16];
@@ -79,6 +68,7 @@ void MsCalcCursorPos(void)
     s32 out60[4];
     int x;
     int y;
+    int limit;
     int i;
     void *scr;
     void *cam;
@@ -91,7 +81,7 @@ void MsCalcCursorPos(void)
         Chr *chr;
         float w;
 
-        if (c->f10 == 0) {
+        if (c->inUse == 0) {
             continue;
         }
         chr = c->chr;
@@ -129,10 +119,22 @@ void MsCalcCursorPos(void)
         }
         c->numberPos.x = x;
         c->numberPos.y = y;
-        _ms_clamp_min(0x24, &x);
-        _ms_clamp_max(0x1DC, &x);
-        _ms_clamp_min(0x22, &y);
-        _ms_clamp_max(0x188, &y);
+        limit = 0x24;
+        if (x < limit) {
+            x = limit;
+        }
+        limit = 0x1DC;
+        if (x > limit) {
+            x = limit;
+        }
+        limit = 0x22;
+        if (y < limit) {
+            y = limit;
+        }
+        limit = 0x188;
+        if (y > limit) {
+            y = limit;
+        }
         c->clampedNumberPos.x = x;
         c->clampedNumberPos.y = y;
     }
@@ -187,9 +189,9 @@ void MsNumberCalcProcess(void) {
         e = e->next;
     }
     g_BtlNumberTail = prev;
-    D_003172F0.f2103 = c1;
-    D_003172F0.f2104 = c2;
-    D_003172F0.f2105 = total;
+    btl.f2103 = c1;
+    btl.f2104 = c2;
+    btl.numberCount = total;
 }
 
 void MsNumberDrawProcess(void)
@@ -204,7 +206,7 @@ void MsNumberDrawProcess(void)
     if (state != 0x1F && state != 0x20 && state != 0x21) {
         for (i = 0; i < 0x1F; i++) {
             c = MsGetChr(i);
-            if (c->f10 != 0 && c->participation.bytes.active != 0 && ((c->params.statusFlags2 >> BTL_ST2_DOOM) & 1) != 0 && c->f15 != 0 && c->f40 != 0.0) {
+            if (c->inUse != 0 && c->participation.bytes.active != 0 && ((c->params.statusFlags2 >> BTL_ST2_DOOM) & 1) != 0 && c->shown != 0 && c->opacity != 0.0) {
                 u8 *digits;
                 u8 cnt = c->params.doomCount;
                 u8 spd = c->params.doomDuration;
@@ -212,7 +214,7 @@ void MsNumberDrawProcess(void)
                 int n, j, xoff;
 
                 c->countdownPhase += (float)spd / (float)(cnt + 1) * 0.125f;
-                s = func_002E89C0(c->countdownPhase) + 1.0f;
+                s = sinf(c->countdownPhase) + 1.0f;
                 r = (u8)(s * 12.0f + 140.0f);
                 g = (u8)(s * 12.0f + 50.0f);
                 b = (u8)(s * 6.0f + 60.0f);
@@ -349,12 +351,12 @@ int MsNumberRegist(int chr, int kind, int val, int flag, int unused, int a5, int
     }
     switch (a6 & 0x7F) {
     case 1:
-        D_003172F0.f2103 = 1;
+        btl.f2103 = 1;
     case 2:
-        D_003172F0.f2104 = 1;
+        btl.f2104 = 1;
         break;
     }
-    D_003172F0.f2105 = 1;
+    btl.numberCount = 1;
     n = MsNumberDigits(val, &digits);
     x = (n * 12 + w) / 2;
     for (i = 0; i < n; i++) {

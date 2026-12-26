@@ -27,6 +27,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -41,18 +54,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -83,6 +84,37 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -90,11 +122,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -103,19 +131,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -265,50 +291,59 @@ typedef struct {
     u8 pad72[0x0E];
 } AnimatedParticleSlot;
 
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
 extern float op_random(float);
 
-extern int D_01B011F4;
+struct ShapeAnimation;
 
-extern unsigned char D_01B0D6B8[];
+void effect_task_free(P8Task *);
 
-extern float effect_target_get_ground_y(int);
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern EePtr D_01B0E828;
+int particle_mgr_free(void *, void *);
 
-extern ParticleModel D_01B0DA90[];
+EePtr *particle_mgr_get_shape_anim(void *, int);
+
+void shape_player_init(void *, void *);
+
+void *animated_particle_pool_alloc(void);
+
+void particle_projectile_start(void *, int, float);
+
+float effect_target_get_ground_y(int);
+
+void effect_target_get_bone_pos(int, int, void *, void *);
+
+extern int g_target_count;
+
+extern unsigned char g_particle_mgr[];
+
+struct AnimatedParticleSlot;
+
+extern EePtr g_scene_work;
+
+extern ParticleModel g_blast_wave_models[];
 
 extern void hellfire_meteor_impact_cb(ParticleImpactModel *);
 
-extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
-
-extern void particle_projectile_start(ParticleImpactModel *, s32, float);
-
-extern void particle_mgr_free(void *, void *);
-
-extern void effect_task_free(P8Task *);
-
-extern void effect_target_get_bone_pos(s32, s32, void *, float *);
-
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
-
-extern EePtr *particle_mgr_get_shape_anim(void *, s32);
-
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-
 void hellfire_meteor_launch_start(void)
 {
-    ParticleScene9351 *g = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *g = EE_GET(ParticleScene9351 *, g_scene_work);
     ParticleImpactModel *big = &g->impactModel;
     s32 n;
     s32 i;
     ParticleTarget *e;
 
-    particle_mgr_start(D_01B0D6B8, big, 9, 0, 0, 0, 0.06000000238418579f);
-    { vu0m_copy(big->model.position, g->launchPoint); };
+    particle_mgr_start(g_particle_mgr, big, 9, 0.06000000238418579f, 0, 0, 0);
+    copy_vec(big->model.position, g->launchPoint);
     big->model.pitch = g->facing[0];
     big->model.heading = g->facing[1];
-    { vu0m_copy(big->target, g->origin); };
-    big->resources = EE_PUT(D_01B0D6B8);
+    copy_vec(big->target, g->origin);
+    big->resources = EE_PUT(g_particle_mgr);
     big->state = 0;
     big->field394 = 0;
     big->field398 = 0;
@@ -316,7 +351,7 @@ void hellfire_meteor_launch_start(void)
     big->callback = EE_PUT(hellfire_meteor_impact_cb);
     particle_projectile_start(big, 1, 12.0f);
 
-    n = D_01B011F4;
+    n = g_target_count;
     e = g->targets;
     for (i = 0; i < n; i++, e++) {
         e->scale[2] = 0.75f;
@@ -327,32 +362,27 @@ void hellfire_meteor_launch_start(void)
 
 void hellfire_slab_ring_hide(void)
 {
-    D_01B0DA90[0].flags |= 1;
+    g_blast_wave_models[0].flags |= 1;
 }
 
 void hellfire_slab_ring_show(void)
 {
-    D_01B0DA90[0].modelScale[3] = 0.18f;
-    D_01B0DA90[0].modelScale[2] = 0.18f;
-    D_01B0DA90[0].modelScale[1] = 0.18f;
-    D_01B0DA90[0].modelScale[0] = 0.18f;
-    D_01B0DA90[0].flags &= ~1;
+    g_blast_wave_models[0].modelScale[3] = 0.18f;
+    g_blast_wave_models[0].modelScale[2] = 0.18f;
+    g_blast_wave_models[0].modelScale[1] = 0.18f;
+    g_blast_wave_models[0].modelScale[0] = 0.18f;
+    g_blast_wave_models[0].flags &= ~1;
 }
 
 void hellfire_slab_ring_explode(void)
 {
-    ParticleScene9351 *g = EE_GET(ParticleScene9351 *, D_01B0E828);
-    ParticleModel *it0 = &D_01B0DA90[0];
-    ParticleModel *it1 = &D_01B0DA90[1];
+    ParticleScene9351 *g = EE_GET(ParticleScene9351 *, g_scene_work);
+    ParticleModel *it0 = &g_blast_wave_models[0];
+    ParticleModel *it1 = &g_blast_wave_models[1];
 
-    particle_mgr_free(D_01B0D6B8, it0);
-    particle_mgr_start(D_01B0D6B8, it1, 4, 0, 0, 0, 0.18f);
-    {
-
-        void *src = it0->position;
-
-        { vu0m_copy(it1->position, src); };
-    }
+    particle_mgr_free(g_particle_mgr, it0);
+    particle_mgr_start(g_particle_mgr, it1, 4, 0.18f, 0, 0, 0);
+    copy_vec(it1->position, it0->position);
     it1->heading = g->heading;
 }
 
@@ -390,8 +420,8 @@ void hellfire_foot_sparks_task(P8Task *a0)
         if (p == 0) {
             break;
         }
-        shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(D_01B0D6B8, 2)));
-        { vu0m_copy(p->pos, *pt); };
+        shape_player_init(&p->animation, EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(g_particle_mgr, 2)));
+        copy_vec(p->pos, *pt);
         p->pos[0] += op_random(1.0f);
         p->pos[1] = floor_y - 1.0f;
         p->pos[2] += op_random(1.0f);

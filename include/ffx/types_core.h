@@ -1,6 +1,10 @@
 #ifndef FFX_TYPES_CORE_H
 #define FFX_TYPES_CORE_H
 
+#include "ffx/int64.h"
+
+/* Part of types.h: SIF client, movies, tasks of sa and requests to the disc. */
+
 typedef void (*SifRpcEndFunc)(volatile void *arg); /* volatile: SIF RPC end-callback argument, used from the SIF interrupt */
 
 typedef struct SifClientData {
@@ -16,9 +20,6 @@ typedef struct SifClientData {
     void *serve;                /* 0x24 */
 } SifClientData;
 
-typedef long long s64; /* EE: long is 64 bit */
-typedef unsigned long long u64;
-
 typedef struct Blk64 {
     u64 d[8];
 } Blk64;
@@ -31,7 +32,7 @@ typedef struct W3Whole {
     float m[4][4];
 } W3Whole;
 
-/* Saved by ATEL. Stopping playback may retain the decoded movie allocation. */
+/* Saved by ATEL. ATEL_MOVIE_STOP_KEEP_BUFFERS stops the movie but keeps its file and the work memory (AtelMovieReleaseBuffers(0)). */
 enum AtelMovieState {
     ATEL_MOVIE_IDLE = 0,
     ATEL_MOVIE_LOAD = 1,
@@ -101,7 +102,7 @@ typedef struct SaTask {
     u_long128 arg; /* Second start parameter, separate from the callback argument words. */
     u_long128 priority; /* Index into the 16 run queues. */
     SaTaskContext context;
-    u_long128 delay; /* Decremented before each resume. */
+    u_long128 delay; /* Counted down in every run of the group; the task goes on when it gets 0. */
     u8 stack[0x1000];
 } SaTask;
 

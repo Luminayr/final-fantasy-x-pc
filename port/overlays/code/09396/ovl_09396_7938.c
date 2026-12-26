@@ -2,6 +2,7 @@
 #include "common.h"
 #include "ffx/shape_animation.h"
 #include "vu0.h"
+#include "ffx/script_slot.h"
 
 typedef struct ScreenProjection ScreenProjection;
 
@@ -60,7 +61,7 @@ typedef struct EffectCamera {
     } transform;
     float unk40, unk44, roll;
     u32 pad4C;
-    EffectVec ref1, ref0;
+    EffectVec position, target;
     EffectTrack track[2];
     EffectRamp ramp[2];
     EffectCameraShake shake;
@@ -74,15 +75,15 @@ typedef struct EffectCamera {
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 void effect_target_get_pos(int, void *, int);
 
 void effect_target_get_bone_pos(int, int, void *, void *);
 
-EffectCamera *effect_camera_get_slot(int);
-
 void effect_copy_screen_camera_mtx(void *, void *);
+
+void *effect_camera_get_slot(int);
 
 void sceVu0RotTransPers(void *, void *, void *, int);
 
@@ -114,9 +115,9 @@ void effect_project_target_to_screen(ScreenProjection *a0)
     case 4: {
         EffectCamera *p = effect_camera_get_slot(a0->target);
         if (p->useTransform == 0) {
-            vu0m_copy(pos, &p->ref0);
+            vu0m_copy(pos, &p->target);
         } else {
-            sceVu0ApplyMatrix(pos, p, &p->ref0);
+            sceVu0ApplyMatrix(pos, p, &p->target);
         }
         flag = 1;
         break;

@@ -2,6 +2,39 @@
 #include "vu0.h"
 #include "ffx/script_slot.h"
 
+extern struct P8PppMgr g_particle_mgr;
+
+typedef struct BlurTrack BlurTrack;
+
+typedef void (*BlurFinish)(BlurTrack *);
+
+struct BlurTrack {
+    EePtr onFinish;
+    int start, end;
+    int delay;
+    int remaining, duration;
+    u16 flags;
+};
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
+
+typedef struct ParticleShake ParticleShake;
+
+struct ParticleShake {
+    EePtr onFinish;
+    float curve[2][3];
+    float phase, increment;
+    s32 delay, remaining;
+    u16 flags;
+    u8 pad2E[2];
+};
+
 typedef struct P8Task P8Task;
 
 typedef void (*P8TaskFn)(P8Task *);
@@ -18,6 +51,83 @@ struct P8Task {
         s16 half[2];
     } arg;
     u8 group;
+};
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef union P8Vec {
+    u_long128 q;
+    float f[4];
+    struct {
+        float x, y, z, w;
+    } v;
+} P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
+typedef struct P8PObj P8PObj;
+
+typedef void (*P8PObjFn)(P8PObj *);
+
+struct P8PObj {
+    u8 pad00[0x1E];
+    u16 enabled;
+    u8 pad20[0x20];
+    P8Vec position;
+    int rotation[4];
+    P8Vec scale;
+    s16 channels[4];
+    u8 pad78[8];
+    union {
+        P8Vec mtx[4];
+        float matrix[4][4];
+    } basis;
+    P8Vec rot;
+    P8Vec trans;
+    P8Vec offset;
+    P8Vec color;
+    EePtr on_frame;
+    EePtr on_tick;
+    EePtr slotCallbacks;
+    EePtr partCallbacks;
+    EePtr attachment;
+    int delay;
+    int frame;
+    int trigger;
+    union {
+        int chr;
+        int countdown;
+        int index;
+    } param;
+    u16 flags;
+    u8 mode;
 };
 
 typedef struct {
@@ -60,98 +170,152 @@ typedef struct {
     s32 state;
     s32 fadeFrames;
     s32 enabled;
+    s32 finished;
 } ModelTrailSet;
 
 typedef struct {
+    s32 current[4], start[4], end[4];
+    s32 duration, remaining;
+} ModelColorFade;
+
+typedef struct {
     u8 pad00[0x60];
-    float scale[3];
-    u8 pad6C[0x54];
-    float rotation[4], position[4];
-    u8 padE0[0x50];
-} FadeActor;
+    float scale[4];
+    s16 channels[4];
+    u8 pad78[0x48];
+    float rotation[4];
+    float position[4];
+    float offset[4];
+    float color[4];
+    EePtr on_frame;
+    EePtr on_tick;
+    EePtr slotCallbacks;
+    EePtr partCallbacks;
+    EePtr attachment;
+    int delay, frame, trigger;
+    int target;
+    u16 flags;
+    u8 mode;
+} __attribute__((aligned(16))) FadeActor;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     FadeActor actors[8];
-    float model[4][4], lightColors[4][4], lightPositions[4][4];
-    float angles[4], position[4], origin[4], padA70[4], velocity[4], target[4];
-    u8 padAA0[0x3E0];
+    float model[4][4];
+    float lightColors[4][4];
+    float lightPositions[4][4];
+    float angles[4];
+    float position[4];
+    float origin[4];
+    u8 pad0A70[0x10];
+    float velocity[4];
+    float target[4];
+    ColorTrack flashes[2];
+    BlurTrack blurs[2];
+    ParticleShake shake;
+    u8 pad0C48[0x38];
+    P8Fade fade;
+    u8 pad0CC0[0x180];
+    ModelColorFade backColor;
     ModelTrailSet set;
-} CompactFadeScene;
+} DarkBahamutWork;
 
-extern unsigned char D_01B0A0B8[];
+extern EePtr g_scene_work;
 
-extern EePtr D_01B0A1E0;
+enum BahamutParticle {
+    BAHAMUT_PARTICLE_LANDING = 0,
+    BAHAMUT_PARTICLE_DESCENT = 1,
+    BAHAMUT_PARTICLE_LANDING_DUST = 2,
+    BAHAMUT_PARTICLE_ASCENT_BURST = 3,
+    BAHAMUT_PARTICLE_EMBLEM_BURST = 4,
+    BAHAMUT_PARTICLE_LIT_DESCENT_0 = 6,
+    BAHAMUT_PARTICLE_LIT_DESCENT_1 = 7
+};
+
+enum {
+    BAHAMUT_SPRITE_TRAIL = 8
+};
+
+struct ShapeAnimation;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+int particle_mgr_free(void *, void *);
 
 EePtr *particle_mgr_get_shape_anim(void *, int);
 
-void model_trail_init(ModelTrail *, TrailRes *);
-
-void particle_mgr_free(void *, void *);
-
-void particle_mgr_start(void *, void *, int, int, int, void *, float);
-
 void effect_target_make_scale_rot_mtx(int, void *, void *);
 
-P8Task *effect_task_alloc(void *);
+static inline float wrapped_angle(float angle)
+{
+    if (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    } else if (angle < -3.1415927f) {
+        angle += 6.2831855f;
+    }
+    return angle;
+}
 
-void effect_task_enqueue(P8Task *);
+void model_trail_init(ModelTrail *, TrailRes *);
 
 void bahamut_summon_fading_model_task(P8Task *);
 
 void bahamut_summon_start_lit_descent(void)
 {
-    CompactFadeScene *scene = (CompactFadeScene *)EE_GET(unsigned char *, D_01B0A1E0);
-    void *s4;
+    DarkBahamutWork *scene = EE_GET(DarkBahamutWork *, g_scene_work);
+    void *tex;
     ModelTrail *trail;
     FadeActor *first;
     FadeActor *second;
-    float ang;
-    P8Task *t;
+    float yaw;
+    P8Task *task;
     int i;
 
-    s4 = EE_GET(void *, *particle_mgr_get_shape_anim(D_01B0A0B8, 8));
+    tex = EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(&g_particle_mgr, BAHAMUT_SPRITE_TRAIL));
     trail = scene->set.trails;
     for (i = 0; i < 4; i++) {
-        model_trail_init(trail, s4);
+        model_trail_init(trail, tex);
         trail->steps = 0x96;
         trail->spacing = 2.0f;
         trail->startColor.rgba[3] = 0x18;
         trail++;
     }
     scene->set.enabled = 1;
-    particle_mgr_free(D_01B0A0B8, &scene->actors[1]);
+    particle_mgr_free(&g_particle_mgr, &scene->actors[1]);
     first = &scene->actors[6];
-    particle_mgr_start(D_01B0A0B8, first, 6, 0, 0, 0, 0.3f);
-    {
-        u8 *dst = (u8 *)scene->actors[6].position;
-        u8 *src = (u8 *)scene->origin;
-        vu0m_copy(dst, src);
-    }
+    particle_mgr_start(&g_particle_mgr, first, BAHAMUT_PARTICLE_LIT_DESCENT_0, 0.3f, 0, 0, 0);
+    vu0m_copy(first->position, scene->origin);
     first->position[1] += -850.0f;
     first->rotation[1] = scene->set.yaw;
     first->scale[1] *= 1.5f;
     second = &scene->actors[7];
-    particle_mgr_start(D_01B0A0B8, second, 7, 0, 0, 0, 0.075f);
-    {
-        u8 *dst = (u8 *)scene->actors[7].position;
-        u8 *src = (u8 *)scene->origin;
-        vu0m_copy(dst, src);
-    }
+    particle_mgr_start(&g_particle_mgr, second, BAHAMUT_PARTICLE_LIT_DESCENT_1, 0.075f, 0, 0, 0);
+    vu0m_copy(second->position, scene->origin);
     second->position[1] += -1070.0f;
     second->rotation[1] = scene->set.yaw;
     scene->position[1] = scene->origin[1] - 1100.0f;
-    ang = scene->set.yaw + 2.8274333f;
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
-    scene->angles[1] = ang;
+    yaw = wrapped_angle(scene->set.yaw + 2.8274333f);
+    scene->angles[1] = yaw;
     effect_target_make_scale_rot_mtx(-1, scene->model, scene->angles);
     { { ((scene)->lightColors[0])[0] = (2.0f); ((scene)->lightColors[0])[1] = (2.0f); ((scene)->lightColors[0])[2] = (2.0f); ((scene)->lightColors[0])[3] = (1.0f); }; { ((scene)->lightColors[1])[0] = (0.0f); ((scene)->lightColors[1])[1] = (0.0f); ((scene)->lightColors[1])[2] = (0.0f); ((scene)->lightColors[1])[3] = (1.0f); }; { ((scene)->lightColors[2])[0] = (0.0f); ((scene)->lightColors[2])[1] = (0.0f); ((scene)->lightColors[2])[2] = (0.0f); ((scene)->lightColors[2])[3] = (1.0f); }; { ((scene)->lightColors[3])[0] = (0.0f); ((scene)->lightColors[3])[1] = (0.0f); ((scene)->lightColors[3])[2] = (0.0f); ((scene)->lightColors[3])[3] = (1.0f); }; { ((scene)->lightPositions[0])[0] = (0.0f); ((scene)->lightPositions[0])[1] = (0.0f); ((scene)->lightPositions[0])[2] = (-20.0f); ((scene)->lightPositions[0])[3] = (20.0f); }; { ((scene)->lightPositions[1])[0] = (0.0f); ((scene)->lightPositions[1])[1] = (0.0f); ((scene)->lightPositions[1])[2] = (0.0f); ((scene)->lightPositions[1])[3] = (1.0f); }; { ((scene)->lightPositions[2])[0] = (0.0f); ((scene)->lightPositions[2])[1] = (0.0f); ((scene)->lightPositions[2])[2] = (0.0f); ((scene)->lightPositions[2])[3] = (1.0f); }; { ((scene)->lightPositions[3])[0] = (0.0f); ((scene)->lightPositions[3])[1] = (0.0f); ((scene)->lightPositions[3])[2] = (0.0f); ((scene)->lightPositions[3])[3] = (1.0f); }; };
     scene->set.state = 1;
     scene->set.fadeFrames = 100;
-    t = effect_task_alloc(bahamut_summon_fading_model_task);
-    scene->set.drawTask = EE_PUT(t);
-    effect_task_enqueue(t);
+    task = effect_task_alloc(bahamut_summon_fading_model_task);
+    scene->set.drawTask = EE_PUT(task);
+    effect_task_enqueue(task);
 }

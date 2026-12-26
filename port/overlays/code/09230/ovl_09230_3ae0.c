@@ -3,13 +3,11 @@
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
 
-void sceVu0CopyMatrix(void *, void *);
-
 struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -86,6 +84,34 @@ typedef struct EgoFloat4 {
     float x, y, z, w;
 } __attribute__((aligned(16))) EgoFloat4;
 
+static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
+{
+    n->mark = 0xFF;
+    n->last = EE_PUT(n);
+    n->first = EE_PUT(n);
+    n->parent = EE_PUT(p);
+    n->b1B = 0;
+    if (p != 0) {
+        n->next = EE_PUT(p);
+        n->prev = p->last;
+        if (EE_GET(struct EgoNode *, p->last) == p) {
+            p->first = EE_PUT(n);
+        } else {
+            EE_GET(struct EgoNode *, p->last)->next = EE_PUT(n);
+        }
+        p->last = EE_PUT(n);
+        p->count++;
+    }
+}
+
+static inline void EgoAttachNode(EgoNode *n, EgoNode *p, EgoClass *klass)
+{
+    n->klass = EE_PUT(klass);
+    EgoLinkChild(n, p);
+}
+
+void sceVu0CopyMatrix(void *, void *);
+
 typedef struct EgoInt4 {
     int x, y, z, w;
 } __attribute__((aligned(16))) EgoInt4;
@@ -111,13 +137,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -135,36 +158,24 @@ typedef struct {
 
 void EgoFixMat_init(TransformCopy *);
 
-extern EgoClass D_01B023A0;
+static inline EgoFloat4 *copy_transform_vector(EgoFloat4 *dst, EgoFloat4 *src)
+{
+    sceVu0CopyVector(dst, src);
+    return dst;
+}
+
+extern EgoClass g_ego_fix_mat_class;
 
 void EgoFixMat_init(TransformCopy *args)
 {
     EE_ARGUMENT(args);
 
     EgoStdMat *target = EE_GET(EgoStdMat *, args->target);
-    EgoNode *n = &target->node;
-    EgoNode *p = EE_GET(EgoNode *, args->parent);
 
-    n->klass = EE_PUT(&D_01B023A0);
-    n->mark = 0xFF;
-    n->last = EE_PUT(n);
-    n->first = EE_PUT(n);
-    n->parent = EE_PUT(p);
-    n->b1B = 0;
-    if (p != 0) {
-        n->next = EE_PUT(p);
-        n->prev = p->last;
-        if (EE_GET(struct EgoNode *, p->last) == p) {
-            p->first = EE_PUT(n);
-        } else {
-            EE_GET(struct EgoNode *, p->last)->next = EE_PUT(n);
-        }
-        p->last = EE_PUT(n);
-        p->count++;
-    }
+    EgoAttachNode(&target->node, EE_GET(EgoNode *, args->parent), &g_ego_fix_mat_class);
     sceVu0CopyMatrix(target->m60, EE_GET(EgoStdMat *, args->source)->m60);
     sceVu0CopyMatrix(target->mA0, EE_GET(EgoStdMat *, args->source)->mA0);
     sceVu0CopyMatrix(target->mE0, EE_GET(EgoStdMat *, args->source)->mE0);
-    sceVu0CopyVector(&target->scale, &EE_GET(EgoStdMat *, args->source)->scale);
+    copy_transform_vector(&target->scale, &EE_GET(EgoStdMat *, args->source)->scale);
 
 }

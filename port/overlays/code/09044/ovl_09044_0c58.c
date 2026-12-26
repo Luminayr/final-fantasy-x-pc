@@ -83,14 +83,14 @@ extern s8 g_OpDebugMode;
 
 void op_heap_display_set_heap(void *, int);
 
-extern PartPointers D_01B00260;
+extern PartPointers g_part_pointers;
 
-extern HeapMgr D_01B0BEB0;
+extern HeapMgr g_particle_heap_mgr;
 
 void opus_ovl_part_init_heap(OvlR6Obj *o)
 {
     EE_ARGUMENT(o);
-    HeapMgr *m = &D_01B0BEB0;
+    HeapMgr *m = &g_particle_heap_mgr;
 
     if (EE_GET(struct T6_LtRes *, m->res) == 0) {
         pppInitEnv(m, 0, EE_GET(void *, o->heapBuffer), o->heapSize);
@@ -103,5 +103,5 @@ void opus_ovl_part_init_heap(OvlR6Obj *o)
 void opus_ovl_part_bind_data(ScriptWork *work, void *context)
 {
     EE_ARGUMENT(work); EE_ARGUMENT(context);
-    bindPartData(&D_01B00260, work, context);
+    bindPartData(&g_part_pointers, work, context);
 }

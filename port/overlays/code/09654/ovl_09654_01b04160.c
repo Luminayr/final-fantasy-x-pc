@@ -69,6 +69,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -78,6 +79,47 @@ typedef struct {
     P8Vec rotation;
     P8Vec position;
 } MeshPose;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xC0];
+    float rotation[4], translation[4], offset[4];
+    u8 padF0[0x40];
+} ParticlePoseView;
+
+typedef union {
+    u_long128 quad;
+    float f[4];
+    int i[4];
+    unsigned long long halves[2];
+} RibbonVector;
+
+typedef union {
+    u32 packed;
+    u8 channel[4];
+} RibbonColor;
+
+typedef struct {
+    RibbonVector left[9], right[9];
+    RibbonColor colors[2];
+    int next, count;
+} Ribbon;
+
+typedef struct {
+    Ribbon ribbon;
+    s32 fadeDelay;
+} DelayedRibbon;
 
 typedef struct ScreenProjection ScreenProjection;
 
@@ -97,20 +139,15 @@ struct ScreenProjection {
 };
 
 typedef struct {
-    float m0[4][4], m1[4][4];
+    float upperMatrix[4][4], lowerMatrix[4][4];
     float rot[3], deceleration;
     float drot[3], speed;
-    EePtr pA0; EePtr pA4; EePtr pA8;
+    EePtr upperMesh; EePtr lowerMesh;
+    EePtr vertices;
     float planeY, height;
     int alpha, delay, fadeDelay, fadeFrames, mode;
     u32 padC8[2];
-} ReflectionItem;
-
-typedef struct {
-    u8 pad00[0xC0];
-    float rotation[4], translation[4];
-    u8 padE0[0x50];
-} ParticlePoseView;
+} SlicedTarget;
 
 typedef struct {
     union {
@@ -121,22 +158,24 @@ typedef struct {
     union { P8Vec r[4]; float m[4][4]; } transforms[2];
     MeshPose poses[2];
     P8Vec origin;
-    u8 padCB0[0x20];
+    P8Vec targetPosition;
+    u8 padCC0[0x10];
 
     union {
-        ReflectionItem items[17];
+        SlicedTarget items[17];
         struct {
-            u8 padCD0[0x7C0];
-            ColorTrack color;
-            u8 pad1530[0x2C0];
-            u8 sub17F0[0x90];
+            u8 padCD0[0x680];
+            DelayedRibbon bladeRibbon __attribute__((aligned(16)));
+            ColorTrack flashes[5];
+            P8Fade fades[3];
+            u8 pad1870[0x10];
             ScreenProjection projections[2];
         } screen;
     } effects;
-    EePtr poseTask; EePtr reflectionTask;
+    EePtr bladeTask; EePtr slicedTargetsTask;
     float heading;
     float offsetY, offsetZ, angle;
-    int spinDelay, spinFrames;
+    int reflectionDelay, reflectionFrames;
 } PairedScene;
 
 typedef struct {
@@ -144,21 +183,23 @@ typedef struct {
     int mode, cleanedUp, finished;
 } Scene9654;
 
-extern EePtr g_state_ptr;
+typedef Scene9654 ZanmatoScene;
 
-extern s32 g_flag_daf4;
+void effect_target_get_pos(int, void *, int);
 
-extern s32 g_flag_db14;
+float effect_target_get_yaw(int);
 
-extern void effect_target_get_pos(s32, void *, s32);
+void effect_target_make_scale_rot_mtx(int, void *, void *);
 
-extern float effect_target_get_yaw(s32);
+void effect_target_set_org_mtx(int, void *);
 
-extern void effect_target_set_org_mtx(s32, void *);
+void effect_set_other_allies_visible(int);
 
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
+extern EePtr g_scene;
 
-extern void effect_set_other_allies_visible(s32);
+extern s32 g_caster_motion_seq_done;
+
+extern s32 g_blade_motion_seq_done;
 
 static inline void copy_vec(void *dst, void *src)
 {
@@ -167,44 +208,41 @@ static inline void copy_vec(void *dst, void *src)
 
 void zanmato_init_state(void)
 {
-    float v0[4];
-    float v1[4];
-    Scene9654 *base = EE_GET(Scene9654 *, g_state_ptr);
+    float casterPos[4];
+    float casterAngles[4];
+    ZanmatoScene *base = EE_GET(ZanmatoScene *, g_scene);
     P8Vec *matrix;
     float *position;
-    float *p_v1;
+    float *angles;
 
-    effect_target_get_pos(-1, v0, 0);
-    copy_vec(base->scene.origin.f, v0);
+    effect_target_get_pos(-1, casterPos, 0);
+    copy_vec(base->scene.origin.f, casterPos);
 
-    v1[0] = 0.0f;
-    v1[1] = effect_target_get_yaw(-1);
+    casterAngles[0] = 0.0f;
+    casterAngles[1] = effect_target_get_yaw(-1);
     {
         float *rotation = base->scene.poses[0].rotation.f;
-        v1[2] = 0.0f;
-        v1[3] = 0.0f;
-        p_v1 = v1;
-        copy_vec(rotation, p_v1);
+        casterAngles[2] = 0.0f;
+        casterAngles[3] = 0.0f;
+        angles = casterAngles;
+        copy_vec(rotation, angles);
     }
     position = base->scene.poses[0].position.f;
-    copy_vec(position, v0);
+    copy_vec(position, casterPos);
 
     matrix = base->scene.transforms[0].r;
     effect_target_set_org_mtx(-1, matrix);
-    effect_target_make_scale_rot_mtx(-1, matrix, p_v1);
+    effect_target_make_scale_rot_mtx(-1, matrix, angles);
 
     copy_vec(base->scene.transforms[0].r[3].f, position);
-    base->scene.heading = v1[1];
+    base->scene.heading = casterAngles[1];
 
     effect_set_other_allies_visible(0);
 
     base->finished = 0;
     base->cleanedUp = 0;
-    {
-        s32 one = 1;
-        g_flag_daf4 = one;
-        base->scene.reflectionTask = 0;
-        base->scene.poseTask = 0;
-        g_flag_db14 = one;
-    }
+    g_caster_motion_seq_done = 1;
+    base->scene.slicedTargetsTask = 0;
+    base->scene.bladeTask = 0;
+    g_blade_motion_seq_done = 1;
 }

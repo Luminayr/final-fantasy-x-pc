@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -80,14 +80,14 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
-extern int D_01B00040;
+extern int g_update_paused;
 
 extern void EgoNode_visit(EgoIter *);
 
 void EgoCtrl_visit(EgoIter *it)
 {
     EE_ARGUMENT(it);
-    if (EE_GET(EgoNode *, it->cur)->b1B != 0 && D_01B00040 != 0) {
+    if (EE_GET(EgoNode *, it->cur)->b1B != 0 && g_update_paused != 0) {
         return;
     } else {
         EgoNode_visit(it);

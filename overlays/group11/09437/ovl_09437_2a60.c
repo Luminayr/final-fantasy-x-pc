@@ -1,50 +1,39 @@
+/* Keeps the speed lines in front of the camera; they fade in over 8 frames and out over the last 6. */
 #include "common.h"
 
 #include "ovl_resident.h"
-extern void effect_copy_screen_camera_mtx(void *, void *);
-extern float effect_camera_get_depth_scale(void);
+#include "scene.h"
 
-void blitz_ace_speedlines_update(u8 *s2)
+static inline s32 channel_level(s32 frame, s32 frames)
 {
-    float m0[4][4];
-    float m1[4][4];
-    float v[4];
-    float sc;
-    s32 f;
+    return (frame << 12) / frames;
+}
 
-    effect_copy_screen_camera_mtx(m0, m1);
-    sceVu0InversMatrix(s2 + 0x80, m1);
-    v[0] = 0.0f;
-    v[1] = 0.0f;
-    v[2] = 5.0f;
-    v[3] = 1.0f;
-    sceVu0ApplyMatrix(s2 + 0xD0, s2 + 0x80, v);
-    *(float *)(s2 + 0xDC) = 1.0f;
-    sc = effect_camera_get_depth_scale() * 0.001f;
-    *(float *)(s2 + 0x6C) = sc;
-    *(float *)(s2 + 0x68) = sc;
-    *(float *)(s2 + 0x64) = sc;
-    *(float *)(s2 + 0x60) = sc;
-    f = *(s32 *)(s2 + 0x118);
-    if (f < 9) {
-        s32 d = 8;
-        s32 c = (f << 12) / d;
-        *(s16 *)(s2 + 0x76) = c;
-        *(s16 *)(s2 + 0x74) = c;
-        *(s16 *)(s2 + 0x72) = c;
-        *(s16 *)(s2 + 0x70) = c;
+void blitz_ace_speedlines_update(P8PObj *lines)
+{
+    float screen_mtx[4][4];
+    float camera_mtx[4][4];
+    float offset[4];
+    s32 frame;
+
+    effect_copy_screen_camera_mtx(screen_mtx, camera_mtx);
+    sceVu0InversMatrix(lines->basis.matrix, camera_mtx);
+    offset[0] = 0.0f;
+    offset[1] = 0.0f;
+    offset[2] = 5.0f;
+    offset[3] = 1.0f;
+    sceVu0ApplyMatrix(&lines->trans, lines->basis.matrix, offset);
+    lines->trans.f[3] = 1.0f;
+    lines->scale.f[0] = lines->scale.f[1] = lines->scale.f[2] = lines->scale.f[3] = effect_camera_get_depth_scale() * 0.001f;
+
+    frame = lines->frame;
+    if (frame < 9) {
+        lines->channels[0] = lines->channels[1] = lines->channels[2] = lines->channels[3] = channel_level(frame, 8);
     }
-    if (f >= 0x1C) {
-        s32 n = *(s32 *)(s2 + 0x120);
-        s32 c;
-        if (n > 0) {
-            n--;
-            *(s32 *)(s2 + 0x120) = n;
+    if (frame >= 28) {
+        if (lines->param.countdown > 0) {
+            lines->param.countdown--;
         }
-        c = (n << 12) / 6;
-        *(s16 *)(s2 + 0x76) = c;
-        *(s16 *)(s2 + 0x74) = c;
-        *(s16 *)(s2 + 0x72) = c;
-        *(s16 *)(s2 + 0x70) = c;
+        lines->channels[0] = lines->channels[1] = lines->channels[2] = lines->channels[3] = channel_level(lines->param.countdown, 6);
     }
 }

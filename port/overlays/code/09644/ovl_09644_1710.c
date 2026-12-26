@@ -2,6 +2,26 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct BlurTrack BlurTrack;
+
+typedef void (*BlurFinish)(BlurTrack *);
+
+struct BlurTrack {
+    EePtr onFinish;
+    int start, end;
+    int delay;
+    int remaining, duration;
+    u16 flags;
+};
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
+
 typedef struct P8Task P8Task;
 
 typedef void (*P8TaskFn)(P8Task *);
@@ -20,29 +40,119 @@ struct P8Task {
     u8 group;
 };
 
+typedef union P8Vec {
+    u_long128 q;
+    float f[4];
+    struct {
+        float x, y, z, w;
+    } v;
+} P8Vec;
+
+typedef struct P8Mtx {
+    P8Vec r[4];
+} P8Mtx;
+
+typedef struct P8PObj P8PObj;
+
+typedef void (*P8PObjFn)(P8PObj *);
+
+struct P8PObj {
+    u8 pad00[0x1E];
+    u16 enabled;
+    u8 pad20[0x20];
+    P8Vec position;
+    int rotation[4];
+    P8Vec scale;
+    s16 channels[4];
+    u8 pad78[8];
+    union {
+        P8Vec mtx[4];
+        float matrix[4][4];
+    } basis;
+    P8Vec rot;
+    P8Vec trans;
+    P8Vec offset;
+    P8Vec color;
+    EePtr on_frame;
+    EePtr on_tick;
+    EePtr slotCallbacks;
+    EePtr partCallbacks;
+    EePtr attachment;
+    int delay;
+    int frame;
+    int trigger;
+    union {
+        int chr;
+        int countdown;
+        int index;
+    } param;
+    u16 flags;
+    u8 mode;
+};
+
 typedef struct {
-    u8 pad00[0xEC0];
-    EePtr pEC0;
-    u8 padEC4[0x10];
-    int wED4;
-} Ovl09644Work_1710;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+P8Task *effect_task_alloc(P8TaskFn);
+
+void effect_task_enqueue(P8Task *);
+
+typedef struct {
+    P8PObj particles[9];
+    EePtr lightCallbacks[5];
+    u8 padAC4[0xC];
+    P8Mtx yunaMatrix;
+    P8Mtx casterMatrix;
+    P8Mtx daigoroMatrix;
+    P8Mtx gateMatrix;
+    float lightPositions[4][4];
+    float lightColors[4][4];
+    P8Vec yunaRotation;
+    P8Vec yunaPosition;
+    P8Vec casterRotation;
+    float casterPosition[4];
+    P8Vec daigoroRotation;
+    P8Vec daigoroPosition;
+    P8Vec gateRotation;
+    float gatePosition[4];
+    P8Vec origin;
+    ColorTrack flash;
+    ColorTrack gateFlash;
+    BlurTrack blur;
+    u8 padE3C[4];
+    P8Fade fade;
+    u8 padE80[0x40];
+    EePtr petalsTask;
+    EePtr yunaMdcTask;
+    float yaw;
+    int warpFrames;
+    int warpPhase;
+    int petalsFrames;
+    int yunaFadeFrames;
+    int finished;
+} YojimboWork;
+
+extern EePtr g_scene;
 
 extern void yojimbo_summon_petals_loop_task(P8Task *);
 
-extern EePtr D_01B08A90;
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
-
 void yojimbo_summon_petals_loop_start(void)
 {
-    Ovl09644Work_1710 *s2 = EE_GET(Ovl09644Work_1710 *, D_01B08A90);
-    P8Task *s0;
+    YojimboWork *work = EE_GET(YojimboWork *, g_scene);
+    P8Task *task;
 
-    s2->wED4 = 1;
-    s0 = effect_task_alloc(yojimbo_summon_petals_loop_task);
-    s0->group = 1;
-    effect_task_enqueue(s0);
-    s2->pEC0 = EE_PUT(s0);
+    work->petalsFrames = 1;
+    task = effect_task_alloc(yojimbo_summon_petals_loop_task);
+    task->group = 1;
+    effect_task_enqueue(task);
+    work->petalsTask = EE_PUT(task);
 }

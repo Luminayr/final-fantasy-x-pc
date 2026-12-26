@@ -3,6 +3,43 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -10,6 +47,22 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct P8Mtx {
+    P8Vec r[4];
+} P8Mtx;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -43,6 +96,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -55,11 +109,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -73,22 +123,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -105,80 +142,167 @@ struct EffectScript {
     u8 call_sp;
 };
 
+typedef struct BlurTrack BlurTrack;
+
+typedef void (*BlurFinish)(BlurTrack *);
+
+struct BlurTrack {
+    EePtr onFinish;
+    int start, end;
+    int delay;
+    int remaining, duration;
+    u16 flags;
+};
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
+
+typedef struct {
+    float pos[4];
+    float angles[4];
+    float velocity[4];
+    float acceleration[4];
+    float angularVelocity[4];
+    float angularAccel[4];
+    float lightAngles[4];
+    float lightStep[4];
+    float scale[4];
+    float uv[2];
+    float uvStep[2];
+    s32 fadeDuration;
+    s32 fadeLeft;
+    s32 hold;
+    s32 delay;
+    s32 scaleDuration;
+    s32 scaleLeft;
+    s32 color1;
+    s32 color2;
+    s32 material;
+    s32 tint;
+    u8 padC8[8];
+} IceShard;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    P8PObj particles[8];
+    P8Mtx casterMatrix;
+    P8Vec casterRotation;
+    P8Vec casterPosition;
+    P8Vec origin;
+    P8Vec focus;
+    IceShard shards[100];
+    ColorTrack flashes[2];
+    BlurTrack blurs[2];
+    u8 pad5CB8[0x68];
+    P8Fade fades[2];
+    u8 pad5DA0[0x4D0];
+    EePtr shardTask;
+    EePtr modelTask;
+    float yaw;
+    u8 pad627C[8];
+    int damageDelay;
+    u8 pad6288[4];
+    int finished;
+} DiamondDustWork;
+
+extern EePtr g_scene_work;
+
+extern EePtr g_shape_packet_buf;
+
+extern EePtr g_shape_packet_ptr;
+
+extern EffectScript g_scene_script;
+
+extern EffectScript g_camera_script;
+
+extern void shape_draw_work_reset(void);
+
+extern s32 effect_script_run(EffectScript *);
+
+static __inline__ s32 run_scene_scripts(void)
+{
+    s32 done;
+
+    shape_draw_work_reset();
+    g_shape_packet_ptr = g_shape_packet_buf;
+    done = effect_script_run(&g_scene_script);
+    effect_script_run(&g_camera_script);
+    return done;
+}
+
+struct ShapeAnimation;
+
+struct EffectScript;
+
+void effect_task_free(P8Task *);
+
+int particle_mgr_update(void *, void *);
+
+void shape_draw_work_reset(void);
+
+int effect_motion_seq_update(void *);
+
+void effect_camera_update_all(void);
+
+s32 effect_script_run(EffectScript *);
+
+extern void MsEffectTerminate(int);
+
 static inline void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-typedef struct {
-    u8 pad00[0x9B0];
-    float vec9B0[4];
-    u8 pad9C0[0x10];
-    float vec9D0[4];
-    u8 pad9E0[0x58AC];
-    int w628C;
-} Ovl09650State;
+extern int g_effect_id;
 
-extern EePtr D_01B00B74;
+extern struct P8PppMgr g_particle_mgr;
 
-extern int D_01B0A348;
+extern EePtr g_ppp_packet_buf;
 
-extern u8 D_01B0A350[];
-
-extern EePtr D_01B0A394;
-
-extern EffectScript D_01B0A398;
-
-extern EffectScript D_01B0A3F8;
-
-extern P8Motion D_01B0A458;
-
-extern EePtr D_01B0A478;
-
-extern EePtr D_01B0A480;
-
-extern void MsEffectTerminate(int);
+extern P8Motion g_caster_motion_seq;
 
 extern void diamond_dust_scene_cleanup(void);
 
-extern int effect_motion_seq_update(P8Motion *);
-
-extern void effect_task_free(void *);
-
-extern int particle_mgr_update(void *, void *);
-
-extern void shape_draw_work_reset(void);
-
-extern void effect_camera_update_all(void);
-
-extern int effect_script_run(EffectScript *);
-
-void diamond_dust_script_task(void *a0)
+void diamond_dust_script_task(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    Ovl09650State *s = EE_GET(Ovl09650State *, D_01B0A478);
-    int r;
+    EE_ARGUMENT(task);
+    DiamondDustWork *work = EE_GET(DiamondDustWork *, g_scene_work);
+    int finished;
 
-    shape_draw_work_reset();
-    D_01B00B74 = D_01B0A480;
-    r = effect_script_run(&D_01B0A398);
-    effect_script_run(&D_01B0A3F8);
-    if (r == 0) {
-        copy_vec(s->vec9B0, s->vec9D0);
-        effect_motion_seq_update(&D_01B0A458);
+    finished = run_scene_scripts();
+    if (finished == 0) {
+        copy_vec(&work->casterMatrix.r[3], &work->casterPosition);
+        effect_motion_seq_update(&g_caster_motion_seq);
         effect_camera_update_all();
     } else {
-        s->w628C = 1;
+        work->finished = 1;
         diamond_dust_scene_cleanup();
-        effect_task_free(a0);
+        effect_task_free(task);
     }
 }
 
-void diamond_dust_particle_task(void)
+void diamond_dust_particle_task(P8Task *task)
 {
-    Ovl09650State *s = EE_GET(Ovl09650State *, D_01B0A478);
+    EE_ARGUMENT(task);
+    DiamondDustWork *work = EE_GET(DiamondDustWork *, g_scene_work);
 
-    if (particle_mgr_update(D_01B0A350, EE_GET(void *, D_01B0A394)) == 1 && s->w628C == 1) {
-        MsEffectTerminate(D_01B0A348);
+    if (particle_mgr_update(&g_particle_mgr, EE_GET(u8 *, g_ppp_packet_buf)) == 1 && work->finished == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }

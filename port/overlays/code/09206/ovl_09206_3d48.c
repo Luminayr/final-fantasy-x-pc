@@ -108,6 +108,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -145,7 +146,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -169,13 +171,12 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
+    struct {
         struct {
             MeshPassVector axis;
             MeshPassVector reflection;
             MeshPassVector overlay;
         } vectors;
-        float values[12];
     } rotation;
     MeshPassVector uv[20][96];
     MeshPassVector modelRotation;
@@ -207,19 +208,21 @@ typedef struct {
 
 extern void Sg_SetFocus(int, int);
 
-extern P8PppMgr D_01B0C700;
+struct ShapeAnimation;
 
-extern EePtr D_01B0C888;
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+void effect_screen_blur_start(void *, int);
 
-extern void effect_screen_blur_start(BlurTrack *, int);
+void effect_screen_fade_gray_start(void *, float, float, int, int);
 
-extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
+extern P8PppMgr g_particle_mgr;
+
+extern EePtr g_scene_work;
 
 void shiva_summon_fade_blur_in(void)
 {
-    MeshEffect09206 *w = EE_GET(MeshEffect09206 *, D_01B0C888);
+    MeshEffect09206 *w = EE_GET(MeshEffect09206 *, g_scene_work);
     BlurTrack *p;
 
     effect_screen_fade_gray_start(&w->fades[0], 1.0f, 0.5f, 0x1E, 0);
@@ -235,10 +238,10 @@ void shiva_summon_fade_blur_in(void)
 
 void shiva_summon_summoner_aura_start(void)
 {
-    MeshEffect09206 *w = EE_GET(MeshEffect09206 *, D_01B0C888);
+    MeshEffect09206 *w = EE_GET(MeshEffect09206 *, g_scene_work);
     P8PObj *s = &w->objects[1];
 
-    particle_mgr_start(&D_01B0C700, s, 1, 0, 0, 0, 0.150000006f);
+    particle_mgr_start(&g_particle_mgr, s, 1, 0.150000006f, 0, 0, 0);
     vu0m_copy(&s->trans, &w->poses[0].position);
     s->rot.v.y = w->heading;
     s->trans.v.y -= 0.5f;

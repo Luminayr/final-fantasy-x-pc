@@ -8,44 +8,44 @@ void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-extern EePtr D_01B007F8;
+extern EePtr g_sound_cue_0;
 
-extern EePtr D_01B007FC;
+extern EePtr g_particle_cfg;
 
-extern HeapMgr D_01B00800;
+extern HeapMgr g_particle_heap_mgr;
 
-extern float D_01B00798;
+extern float g_reaper_scale;
 
-extern float D_01B007A0;
+extern float g_finger_beam_scale;
 
-extern float D_01B007A4;
+extern float g_finger_beam_offset_y;
 
-extern float D_01B009C0[4];
+extern float g_reaper_pos[4];
 
 void sceVu0CopyVector(void *, void *);
 
-s32 doom_finger_beam_part0_init(Slot80 *s0)
+s32 doom_finger_beam_part0_init(Slot80 *slot)
 {
-    EE_ARGUMENT(s0);
-    float v[4];
-    float s;
+    EE_ARGUMENT(slot);
+    float soundPos[4];
+    float scale;
 
     {
-        u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007FC)->parts)));
-        g_PppCurrentHeapMgr = EE_PUT(&D_01B00800);
-        _pppStartPart(s0, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[0]))), 1);
+        u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, g_particle_cfg)->parts)));
+        g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+        _pppStartPart(slot, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[0]))), 1);
     }
-    s = D_01B007A0;
-    s0->pose.angles[0] = 0;
-    s0->pose.angles[1] = 0;
-    s0->pose.angles[2] = 0;
-    s0->pose.angles[3] = 1;
-    s0->pose.scale[0] = s;
-    s0->pose.scale[1] = s;
-    s0->pose.scale[2] = s;
-    s0->pose.scale[3] = 1.0f;
-    sceVu0CopyVector(v, D_01B009C0);
-    v[1] = D_01B009C0[1] + D_01B007A4 * D_01B00798;
-    op_oef2_se_3d_on(EE_GET(Oef2SoundCue *, D_01B007F8), v, 256);
+    scale = g_finger_beam_scale;
+    slot->pose.angles[0] = 0;
+    slot->pose.angles[1] = 0;
+    slot->pose.angles[2] = 0;
+    slot->pose.angles[3] = 1;
+    slot->pose.scale[0] = scale;
+    slot->pose.scale[1] = scale;
+    slot->pose.scale[2] = scale;
+    slot->pose.scale[3] = 1.0f;
+    sceVu0CopyVector(soundPos, g_reaper_pos);
+    soundPos[1] = g_reaper_pos[1] + g_finger_beam_offset_y * g_reaper_scale;
+    op_oef2_se_3d_on(EE_GET(Oef2SoundCue *, g_sound_cue_0), soundPos, 256);
     return 1;
 }

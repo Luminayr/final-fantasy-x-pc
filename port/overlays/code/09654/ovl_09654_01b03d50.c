@@ -3,6 +3,16 @@
 #include "ffx/script_slot.h"
 
 typedef struct {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    u32 handles[48];
+} EffectTargetTable;
+
+typedef struct {
     u8 packet[0x80];
     u8 start[4], end[4];
     int delay, remaining, duration, hold;
@@ -68,6 +78,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -77,6 +88,47 @@ typedef struct {
     P8Vec rotation;
     P8Vec position;
 } MeshPose;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xC0];
+    float rotation[4], translation[4], offset[4];
+    u8 padF0[0x40];
+} ParticlePoseView;
+
+typedef union {
+    u_long128 quad;
+    float f[4];
+    int i[4];
+    unsigned long long halves[2];
+} RibbonVector;
+
+typedef union {
+    u32 packed;
+    u8 channel[4];
+} RibbonColor;
+
+typedef struct {
+    RibbonVector left[9], right[9];
+    RibbonColor colors[2];
+    int next, count;
+} Ribbon;
+
+typedef struct {
+    Ribbon ribbon;
+    s32 fadeDelay;
+} DelayedRibbon;
 
 typedef struct ScreenProjection ScreenProjection;
 
@@ -96,20 +148,15 @@ struct ScreenProjection {
 };
 
 typedef struct {
-    float m0[4][4], m1[4][4];
+    float upperMatrix[4][4], lowerMatrix[4][4];
     float rot[3], deceleration;
     float drot[3], speed;
-    EePtr pA0; EePtr pA4; EePtr pA8;
+    EePtr upperMesh; EePtr lowerMesh;
+    EePtr vertices;
     float planeY, height;
     int alpha, delay, fadeDelay, fadeFrames, mode;
     u32 padC8[2];
-} ReflectionItem;
-
-typedef struct {
-    u8 pad00[0xC0];
-    float rotation[4], translation[4];
-    u8 padE0[0x50];
-} ParticlePoseView;
+} SlicedTarget;
 
 typedef struct {
     union {
@@ -120,22 +167,24 @@ typedef struct {
     union { P8Vec r[4]; float m[4][4]; } transforms[2];
     MeshPose poses[2];
     P8Vec origin;
-    u8 padCB0[0x20];
+    P8Vec targetPosition;
+    u8 padCC0[0x10];
 
     union {
-        ReflectionItem items[17];
+        SlicedTarget items[17];
         struct {
-            u8 padCD0[0x7C0];
-            ColorTrack color;
-            u8 pad1530[0x2C0];
-            u8 sub17F0[0x90];
+            u8 padCD0[0x680];
+            DelayedRibbon bladeRibbon __attribute__((aligned(16)));
+            ColorTrack flashes[5];
+            P8Fade fades[3];
+            u8 pad1870[0x10];
             ScreenProjection projections[2];
         } screen;
     } effects;
-    EePtr poseTask; EePtr reflectionTask;
+    EePtr bladeTask; EePtr slicedTargetsTask;
     float heading;
     float offsetY, offsetZ, angle;
-    int spinDelay, spinFrames;
+    int reflectionDelay, reflectionFrames;
 } PairedScene;
 
 typedef struct {
@@ -143,44 +192,43 @@ typedef struct {
     int mode, cleanedUp, finished;
 } Scene9654;
 
-extern void MsEffectSetCameraBuf(int, int);
+extern void MsEffectSetCameraBuf(unsigned int, int);
 
-typedef struct Tbl0AA8_3D50 {
-    s32 w00;
-    s32 count;
-} Tbl0AA8_3D50;
+void effect_chr_load_start(int);
 
-extern u8 g_buf_cc40[];
+enum {
+    ZANMATO_MODEL_SWORD = 0x3018
+};
 
-extern Tbl0AA8_3D50 g_tbl_0aa8;
+extern u8 g_work_mem[];
 
-extern EePtr g_ptr_db20;
+extern EffectTargetTable g_targets;
 
-extern void effect_chr_load_start(s32);
+extern EePtr g_scene;
 
 extern s32 zanmato_target_can_slice(s32);
 
 void zanmato_short_load_props_check_slice(void)
 {
-    s32 flag = 1;
-    s32 arg = 0;
+    s32 can_slice = 1;
+    s32 cannot_slice = 0;
     s32 i;
     u8 *base;
-    Scene9654 *m;
+    Scene9654 *scene;
 
-    effect_chr_load_start(0x3018);
+    effect_chr_load_start(ZANMATO_MODEL_SWORD);
 
-    base = g_buf_cc40;
-    m = (Scene9654 *)(base + 0x22FD00);
-    g_ptr_db20 = EE_PUT(m);
+    base = g_work_mem;
+    scene = (Scene9654 *)(base + 0x22FD00);
+    g_scene = EE_PUT(scene);
 
-    for (i = 0; i < g_tbl_0aa8.count; i++) {
+    for (i = 0; i < g_targets.count; i++) {
         if (zanmato_target_can_slice(i) == 0) {
-            flag = 0;
-            arg = 1;
+            can_slice = 0;
+            cannot_slice = 1;
             break;
         }
     }
-    m->mode = flag;
-    MsEffectSetCameraBuf(0, arg);
+    scene->mode = can_slice;
+    MsEffectSetCameraBuf(0, cannot_slice);
 }

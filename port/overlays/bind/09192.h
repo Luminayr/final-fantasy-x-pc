@@ -2,7 +2,6 @@
 #if FFX_OVERLAY_UNIT == 0
 #define D_01B00000 (*FFX_OVERLAY_NAME(D_01B00000))
 #define D_01B006E8 (*FFX_OVERLAY_NAME(D_01B006E8))
-#define D_01B00740 (*FFX_OVERLAY_NAME(D_01B00740))
 #define D_01B0A648 (*FFX_OVERLAY_NAME(D_01B0A648))
 #define D_01B0A678 (*FFX_OVERLAY_NAME(D_01B0A678))
 #define D_01B0A690 (*FFX_OVERLAY_NAME(D_01B0A690))
@@ -12,6 +11,7 @@
 #define D_01B0C990 (*FFX_OVERLAY_NAME(D_01B0C990))
 #define D_01B0D040 (*FFX_OVERLAY_NAME(D_01B0D040))
 #define D_01C09430 (*FFX_OVERLAY_NAME(D_01C09430))
+#define g_part_pointers (*FFX_OVERLAY_NAME(g_part_pointers))
 #define func_01B00A40 FFX_OVERLAY_NAME(func_01B00A40)
 #define func_01B00BF8 FFX_OVERLAY_NAME(func_01B00BF8)
 #define func_01B01280 FFX_OVERLAY_NAME(func_01B01280)
@@ -32,7 +32,7 @@
 #define opus_ovl_run_before FFX_OVERLAY_NAME(opus_ovl_run_before)
 #define opus_ovl_run_post FFX_OVERLAY_NAME(opus_ovl_run_post)
 #elif FFX_OVERLAY_UNIT == 1
-#define D_0054D5EC (*FFX_OVERLAY_NAME(D_0054D5EC))
 #define func_0206C3B8 (*FFX_OVERLAY_NAME(func_0206C3B8))
+#define g_OpusOverlayPool (*FFX_OVERLAY_NAME(g_OpusOverlayPool))
 #define opus_ovl_shutdown_restore_chr_dir FFX_OVERLAY_NAME(opus_ovl_shutdown_restore_chr_dir)
 #endif

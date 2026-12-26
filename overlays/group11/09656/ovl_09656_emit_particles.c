@@ -1,16 +1,2 @@
-#define PARTICLE_SCENE ParticleScene9607
-#define MODEL_ID 8
-#define ROTATION -0.08726647f
-#define HORIZONTAL_SPEED 0.12f
-#define VERTICAL_SPEED -6.0f
-#define VERTICAL_JITTER 1.0f
-#define EMIT_PARTICLES func_01B02758
-#define EFFECT D_01B0A988
-#define RESOURCES D_01B0A860
-#define OBJECTS D_01B00B50
-#define INIT_MODEL particle_mgr_start
-#define MODEL_UPDATE particle_model_inv_cam_mtx
-#define INIT_COLOR effect_color_flash_start
-#define SET_OBJECT effect_target_set_damage_motion
-#define INIT_BURST effect_zoom_blur_start
-#include "../../emit_model_particles.inc.c"
+/* Overlay 09656: the slab flies and breaks into 18 pieces. */
+#include "shared/hellfire_slab_emitter_throw_step.inc.c"

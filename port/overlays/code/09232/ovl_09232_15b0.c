@@ -17,26 +17,26 @@ struct Chr;
 
 extern void Ch_OptposGet(struct Chr *, int, void *);
 
-extern float D_01B007AC;
+extern float g_curse_part_scale;
 
-extern EePtr D_01B00800;
+extern EePtr g_particle_cfg;
 
-extern HeapMgr D_01B00808;
+extern HeapMgr g_particle_heap_mgr;
 
-extern EePtr D_01B00A4C;
+extern EePtr g_target_chr;
 
 int doom_target_curse_part1_init(Slot80 *a0)
 {
     EE_ARGUMENT(a0);
-    HeapCfg *cfg = EE_GET(HeapCfg *, D_01B00800);
+    HeapCfg *cfg = EE_GET(HeapCfg *, g_particle_cfg);
     u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(cfg->parts)));
     float f;
 
-    SelectParticleHeap(&D_01B00808);
+    SelectParticleHeap(&g_particle_heap_mgr);
     _pppStartPart(a0, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[1]))), 1);
-    Ch_OptposGet(EE_GET(void *, D_01B00A4C), 0x10, &a0->pose.position.x);
+    Ch_OptposGet(EE_GET(void *, g_target_chr), 0x10, &a0->pose.position.x);
     a0->pose.angles[0] = 0;
-    f = D_01B007AC;
+    f = g_curse_part_scale;
     a0->pose.angles[3] = 1;
     a0->pose.angles[1] = 0;
     a0->pose.angles[2] = 0;

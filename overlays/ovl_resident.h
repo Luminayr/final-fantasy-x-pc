@@ -1,15 +1,26 @@
 #ifndef OVL_RESIDENT_H
 #define OVL_RESIDENT_H
 
-/* Shared prototypes for the most frequently called resident ELF functions in overlays.
- * Uses only standard C89 types so this header can be included before or without common.h. */
+#include "common.h"
+#include "battle_list.h"
+
+/* Shared prototypes for the most frequently called resident ELF functions in overlays. */
+
+struct AtelRumbleBank;
+struct Chr;
+struct Oef2Hdr;
+struct PtrHolder8;
+struct RcefMainCtx;
+struct RcefObj;
+struct SgDBuffDc;
+struct Vec4;
 
 /* VU0 / vector and matrix math */
 extern void sceVu0ApplyMatrix(void *, void *, void *);
-extern void sceVu0MulMatrix(void *, void *, void *);
-extern void sceVu0OuterProduct(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
+extern void sceVu0OuterProduct(void *, const void *, const void *);
 extern void sceVu0Normalize(void *, void *);
-extern void sceVu0InversMatrix(void *, void *);
+extern void sceVu0InversMatrix(void *, const void *);
 extern void sceVu0AddVector(void *, void *, void *);
 extern void sceVu0SubVector(void *, void *, void *);
 extern void sceVu0ScaleVector(void *, void *, float);
@@ -19,43 +30,39 @@ extern void sceVu0UnitMatrix(void *);
 extern void sceVu0RotMatrixZ(void *, void *, float);
 extern void sceVu0RotMatrixX(void *, void *, float);
 extern void sceVu0RotMatrixY(void *, void *, float);
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
 
 /* Scalar math, trig, and libc */
 extern float op_random(float);
 extern float op_random_p(float);
-extern double func_002E9290(double);
-extern float func_002EC440(double);
-extern double func_002ED038(float);
-extern void *func_002EF0D0(void *, int, int);
-extern int func_002EFD78(void);
+extern double sqrt(double);
+extern void *memset(void *, int, LIBC_SIZE(int));
+extern int rand(void);
 
 /* Battle, character, camera, and OEF runtime */
-extern void Ch_Dispose(void *);
-extern void Ch_ElemGetMatrix(void *, int, void *);
+extern void Ch_Dispose(struct Chr *);
+extern void Ch_ElemGetMatrix(struct Chr *, int, void *);
 extern int Sg_GetCurExecFrames(void);
 extern void Sg_SetFocus(int, int);
 extern int AtelGetEffectFlag(int);
-extern void TkSetVibrateStream(int, int, void *);
+extern void TkSetVibrateStream(int, int, struct AtelRumbleBank *);
 extern void MsCopyCameraMatrix(void *);
 extern void MsCopyScreenMatrix(void *);
 extern int MsRnd(void);
 extern float frnd(void);
 extern int MsGetBattleScene(void);
-struct Chr;
 extern struct Chr *MsGetChrHandle(int);
 extern int MsSetChrVisible(int, int);
-extern int MsGetChrPos(int, void *);
+extern int MsGetChrPos(int, float *);
 extern int MsSetDamage(int, int, int);
 extern int MsEffectSetMotion(int, int);
-struct Oef2Hdr;
 extern int op_oef2_sound_cue_multi(struct Oef2Hdr *, unsigned short, unsigned short, int);
 extern int op_et_cue_busy_check(int);
 extern void op_vram_clear(int, int);
 extern void op_oef2_set2(void *);
 extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
-extern int op_oef2_tex_clut_cue_multi(void *, unsigned short, unsigned short, int);
-extern int func_002DA610(int, int);
+extern int op_oef2_tex_clut_cue_multi(struct Oef2Hdr *, unsigned short, unsigned short, int);
+extern int sceGsSyncPath(int, int);
 
 extern void MsEffectReady(int, int);
 extern int MsEffectMotionLevel(int);
@@ -74,42 +81,40 @@ extern void Ch_DrawMainSituation(int);
 extern void ChN_ReadSystemMGRP(int, int);
 extern void *Ch_GetRootGlobalMatrix(struct Chr *, void *);
 extern void Ch_OptposGet(struct Chr *, int, void *);
-extern void Ch_DrawSetSituation(void *, int);
+extern void Ch_DrawSetSituation(struct Chr *, int);
 extern void Ch_TextureLoadImage(struct Chr *, int);
 extern void Sg_PLightDispose(void);
-extern void Ch_PLightSetEnable(void *, int);
-extern int Ch_EnClip(void *, int);
-extern float Ch_GetFixHeight(void *);
+extern void Ch_PLightSetEnable(struct Chr *, int);
+extern int Ch_EnClip(struct Chr *, int);
+extern float Ch_GetFixHeight(struct Chr *);
 extern void Sg_Blur(int);
-struct SgDBuffDc;
 extern struct SgDBuffDc *Sg_GetDBuffDC(int *);
 extern void Sg_SetPause(signed char);
-extern int Sg_GetPause(void);
+extern signed char Sg_GetPause(void);
 extern void yiRenderEnable(int);
 extern void yiRenderDisable(int);
-extern int yiRectToOMD(void *, int, void *, int, void *, void *, void *, int);
+extern int yiRectToOMD(void *, int, void *, int, void *, float *, float *, int);
 extern void rcefMainFini(void *);
-extern void rcefMainKickPar(void *, void *, int, int);
-extern void rcefGetChrElemPos(int, int, void *, void *);
-extern void rcefGetChrPosOpt(int, int, void *);
+extern void rcefMainKickPar(struct RcefMainCtx *, struct RcefObj *, int, int);
+extern void rcefGetChrElemPos(int, int, float *, float *);
+extern void rcefGetChrPosOpt(int, int, float *);
 extern void MsCameraSetScrDpt(int, float);
 extern int MsGetChrBtlPos(int, float *);
 extern int MsGetDamageInfo(int, int, int *, int *, int *);
-extern int MsGetDamageStatus(int, int, void *, void *, void *, void *, void *, void *);
+extern int MsGetDamageStatus(int, int, unsigned int *, unsigned int *, unsigned int *, unsigned int *, unsigned int *, unsigned int *);
 extern void MsDamageSetMotion(int, int, int);
 extern int MsGetEff2Chr(int);
 extern int MsEffectCheckMotion(int);
-extern void MsEffectSetCameraBuf(int, int);
+extern void MsEffectSetCameraBuf(unsigned int, int);
 extern unsigned char *MsGetBattleList(int, int *);
 extern unsigned char *MsGetTargetList(int, int *);
 extern void KeThResHd_Init(void *, unsigned char, unsigned char);
-extern int op_oef2_stream_cue(void *, int, int);
+extern int op_oef2_stream_cue(struct PtrHolder8 *, int, int);
 extern int op_oef2_sound_cue_check(int);
-struct PtrHolder8;
 extern int op_oef2_se_3d_on(struct PtrHolder8 *, const float *, int);
-extern int op_et_weapon_afterimage(void *, int, int, int, int, int, int);
+extern int op_et_weapon_afterimage(struct Chr *, int, int, int, int, int, int);
 extern void op_et_weapon_afterimage_fade(int);
-extern int op_mdc_size_get(void *, int, int);
+extern int op_mdc_size_get(struct Chr *, int, int);
 extern void op_zbuf_fill(int);
 extern void op_packet_add_ot_after_ppp(void *, int, int, int);
 extern void op_wot_triger(int);
@@ -119,7 +124,7 @@ extern void op_spline_xyz_table(float *, float *, int);
 
 
 extern void ChN_ReadSystemMGRPstart(int, int);
-extern void Ch_BindToElem(void *, void *, int);
+extern void Ch_BindToElem(struct Chr *, struct Chr *, int);
 extern int Ch_DataRead(int);
 extern void Ch_ClutDispose(void *);
 extern void yiSetDrawMask(unsigned int);
@@ -135,16 +140,15 @@ extern int MsGetDamageLimit(int, int);
 extern void MsEffectPlayEndMotion(int);
 extern signed char MsEffectGetTargetFlag(unsigned char);
 extern void MsEffectCameraEnd(int);
-extern void MsEffectSetCameraBufFloat(int, float);
-extern void pppFpIDon(unsigned int);
-extern void func_0029A878(void);
-extern void op_oef2_tex_clut_ovl_trans(int);
-extern void op_oef2_tex_clut_ovl_clear(int);
+extern void MsEffectSetCameraBufFloat(unsigned int, float);
+extern void pppFpIDon(int);
+extern void op_et_notice3_origin_off(void);
+extern void op_oef2_tex_clut_ovl_trans(unsigned int);
+extern void op_oef2_tex_clut_ovl_clear(unsigned int);
 extern int DIntr(void);
-extern void EIntr(void);
+extern int EIntr(void);
 
 /* Resident functions that overlays call and no other shared header declares */
-struct Vec4;
 extern struct Chr *Ch_Allocate(int);
 extern void Ch_ElemGetPos(struct Chr *, int, struct Vec4 *, struct Vec4 *);
 extern int Ch_SetCalcNorm(struct Chr *, int);
@@ -158,12 +162,27 @@ extern int Ch_TextureSetClutBase(struct Chr *, int, int);
 extern int Ch_TextureSetImageBase(struct Chr *, int, int);
 extern void FlushCache(int);
 extern void MsEffectEndMotion(int, int);
+extern void MsCameraSetRoll(int, float);
+extern float MsGetChrBtlDir(int);
+extern float MsGetChrGround(int);
+extern float MsGetChrWidth(int);
 extern int MsGetColorStatus(int);
+extern int MsGetMotionNum(int);
+extern int MsGetSummonerNum(int);
+extern void MsScreenOffset(float, float);
+extern int MsSetChrVisibleAppear(int, int);
 extern void Sg_PLightAllocate(int);
-extern int func_002EF240(const char *, ...); /* printf */
+extern void Sg_PLightDefine(int, float, float, float, float, int, int, int, int);
+extern int TkRestartSyncH(int);
+extern double fabs(double);
+extern int printf(const char *, ...); /* printf */
 extern void op_mul_m(void *, const void *, const void *);
+extern void op_num(const char *, ...);
+extern int op_oef2_tex_clut_cue_check(int);
+extern void op_oef2_tex_clut_cue_trans(int);
 extern void op_spline_draw_path3(float *, float *, int, void *, unsigned char *);
 extern void pppGetRotMatrixY(void *, unsigned int);
+extern float Ch_GetScaleZ(struct Chr *);
 extern int rcefGetChrElemNo(int, int);
 extern void rcefSetVibrate(int, int);
 extern void sceVu0RotMatrix(void *, void *, float *);

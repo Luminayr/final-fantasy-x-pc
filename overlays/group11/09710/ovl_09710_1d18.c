@@ -1,34 +1,23 @@
-#include "particle_runtime.h"
-
-extern float D_01B007CC;
-extern HeapCfg *D_01B00800;
-extern HeapMgr D_01B00808;
-extern int D_01B012C0;
+#include "looping_particle.h"
+#include "p8_api.h"
+#include "macalania_spring_particles.h"
+extern float g_rise_splash_y;
+extern int g_effect_frame;
 struct Chr;
-extern struct Chr *D_01B012C4;
-extern char D_01B04C10[];
+extern struct Chr *g_tidus_chr;
+extern char g_msg_s1_splash_rise_init[];
 
-extern int func_01B03970(char *, ...);
 struct Chr;
 struct Vec4;
-extern void Ch_ElemGetPos(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out);
 
-int macalania_spring3_rise_splash_init(Slot80 *p)
+int macalania_spring3_rise_splash_init(Slot80 *part)
 {
-    func_01B03970(D_01B04C10, D_01B012C0);
-    g_PppCurrentHeapMgr = &D_01B00808;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00800->parts, 7), 1);
-    p->pose.position.x = 0.0f;
-    p->pose.position.y = 0.0f;
-    p->pose.position.z = 0.0f;
-    p->pose.position.w = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.01647759974f;
-    p->pose.scale[3] = 1.0f;
-    Ch_ElemGetPos(D_01B012C4, 3, 0, (struct Vec4 *)&p->pose.position.x);
-    p->pose.position.y = D_01B007CC;
+    effect_debug_log(g_msg_s1_splash_rise_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, SPRING_PARTICLE_SPLASH);
+    SetPartPosition(part, 0.0f, 0.0f, 0.0f);
+    SetPartAngles(part, 0, 0, 0);
+    SetPartScale(part, 0.01647759974f);
+    Ch_ElemGetPos(g_tidus_chr, 3, 0, &part->pose.position);
+    part->pose.position.y = g_rise_splash_y;
     return 1;
 }

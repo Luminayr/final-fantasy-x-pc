@@ -22,13 +22,13 @@ struct P8Task {
 
 extern void effect_task_pop_child(P8Task *);
 
-extern EePtr g_ovl_head_6090;
+extern EePtr g_task_list_head;
 
-extern EePtr g_ovl_tail_6094;
+extern EePtr g_task_list_tail;
 
-extern EePtr g_ovl_free_6098;
+extern EePtr g_task_free_ring;
 
-extern EePtr g_ovl_cur_609c;
+extern EePtr g_task_run_cursor;
 
 extern unsigned short g_cnt;
 
@@ -44,26 +44,26 @@ void effect_task_free(P8Task *task)
     if (EE_GET(P8Task *, task->next) != 0) {
         EE_GET(P8Task *, task->next)->prev = task->prev;
     }
-    if (EE_GET(P8Task *, g_ovl_head_6090) == task) {
-        g_ovl_head_6090 = task->next;
+    if (EE_GET(P8Task *, g_task_list_head) == task) {
+        g_task_list_head = task->next;
     }
-    if (EE_GET(P8Task *, g_ovl_tail_6094) == task) {
-        g_ovl_tail_6094 = task->prev;
+    if (EE_GET(P8Task *, g_task_list_tail) == task) {
+        g_task_list_tail = task->prev;
     }
-    if (EE_GET(P8Task *, g_ovl_cur_609c) == task) {
-        g_ovl_cur_609c = task->next;
+    if (EE_GET(P8Task *, g_task_run_cursor) == task) {
+        g_task_run_cursor = task->next;
     }
-    if (EE_GET(P8Task *, g_ovl_free_6098) != 0) {
-        task->next = g_ovl_free_6098;
-        task->prev = EE_GET(P8Task *, g_ovl_free_6098)->prev;
-        EE_GET(P8Task *, g_ovl_free_6098)->prev = EE_PUT(task);
+    if (EE_GET(P8Task *, g_task_free_ring) != 0) {
+        task->next = g_task_free_ring;
+        task->prev = EE_GET(P8Task *, g_task_free_ring)->prev;
+        EE_GET(P8Task *, g_task_free_ring)->prev = EE_PUT(task);
     } else {
         task->next = EE_PUT(task);
         task->prev = EE_PUT(task);
     }
-    g_ovl_free_6098 = EE_PUT(task);
+    g_task_free_ring = EE_PUT(task);
     g_cnt++;
     if (g_cnt == 256) {
-        g_ovl_head_6090 = 0;
+        g_task_list_head = 0;
     }
 }

@@ -3,62 +3,64 @@
 #include "ffx/oef2_sound.h"
 
 typedef struct {
-    int w00;
-    int w04;
-    int w08;
-    u8 pad0C[0x14];
-    u8 s20[0x40];
-    float s60[16];
-} Elem3AF0;
+    int chrId;
+    int damageStatus;
+    int framesLeft;
+    int f0C;
+    float position[4];
+    Slot80 part;
+} Elem3900;
 
-extern int D_01B007C0;
+extern int g_effect_id;
 
-extern EePtr D_01B007CC;
+extern EePtr g_hit_sound_cue;
 
-extern int D_01B00AC4;
+extern int g_hits_done;
 
-extern int D_01B032F0;
+extern int g_hit_target_count;
 
-extern int D_01B032F4;
+extern int g_hit_started_count;
 
-extern void death_fury_ppp_step_part(void *);
+extern int death_fury_ppp_step_part(Slot80 *);
 
 extern int MsSetDamage(int, int, int);
 
-extern void particle_free_pobject_done(void *);
+extern int particle_free_pobject_done(Slot80 *);
 
-int reaper_targets_update(Elem3AF0 *a0)
+int reaper_targets_update(Elem3900 *targets)
 {
-    EE_ARGUMENT(a0);
-    Elem3AF0 *p = a0;
+    EE_ARGUMENT(targets);
+    Elem3900 *p = targets;
     int i;
 
-    for (i = 0; i < D_01B032F4; i++, p++) {
-        if (p->w08 != 0) {
-            if (p->w08 == 35) {
-                op_oef2_se_3d_on(EE_GET(Oef2SoundCue *, D_01B007CC), p->s60, 256);
+    for (i = 0; i < g_hit_started_count; i++, p++) {
+        if (p->framesLeft != 0) {
+            if (p->framesLeft == 35) {
+                op_oef2_se_3d_on(EE_GET(Oef2SoundCue *, g_hit_sound_cue), &p->part.pose.position.x, 256);
             }
-            death_fury_ppp_step_part(p->s20);
-            if (--p->w08 == 20) {
+            death_fury_ppp_step_part(&p->part);
+            if (--p->framesLeft == 20) {
                 int a;
-                if (++D_01B032F4 > D_01B032F0) {
-                    D_01B032F4 = D_01B032F0;
+                if (++g_hit_started_count > g_hit_target_count) {
+                    g_hit_started_count = g_hit_target_count;
                 }
-                a = D_01B007C0;
-                MsSetDamage(a, p->w00, 0);
+                a = g_effect_id;
+
+                MsSetDamage(a, p->chrId, 0);
             }
-            if (p->w08 == 0) {
-                int dummy = D_01B032F4;
-                particle_free_pobject_done(p->s20);
+            if (p->framesLeft == 0) {
+                int dummy = g_hit_started_count;
+
+                particle_free_pobject_done(&p->part);
             }
         }
     }
-    p = a0;
-    for (i = 0; i < D_01B032F0; i++, p++) {
-        if (p->w08 != 0) {
+    p = targets;
+    for (i = 0; i < g_hit_target_count; i++, p++) {
+        if (p->framesLeft != 0) {
             return 1;
         }
     }
-    D_01B00AC4 = 1;
+    g_hits_done = 1;
     return 0;
 }

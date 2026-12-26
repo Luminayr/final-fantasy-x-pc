@@ -1,8 +1,9 @@
 #ifndef FFX_TEXT_H
 #define FFX_TEXT_H
 
-/* Shared legacy text-resource and drawing entry points. */
+/* Name or description of a character, and a message text in the usual color with a shadow: two functions. */
+
 void *MsGetMenuChrInfo(int id, int kind);
-void TOMkpBaseMesFontPlain(void *a, int b, int c);
+int TOMkpBaseMesFontPlain(void *text, int x, int y); /* no return value */
 
 #endif

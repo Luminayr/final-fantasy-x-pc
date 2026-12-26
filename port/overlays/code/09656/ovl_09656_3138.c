@@ -53,6 +53,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -67,18 +80,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -142,19 +143,17 @@ typedef struct P8PppMgr {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -206,7 +205,7 @@ typedef struct {
     ParticleModel startModel;
     u8 pad130[0x390];
     ParticleModel groundModel;
-    ParticleModel sourceModel;
+    ParticleModel groundHighModel;
     ParticleModel burstModel;
     u8 pad850[0x130];
     ParticleModel model;
@@ -214,7 +213,7 @@ typedef struct {
     ParticleModel targetModels[24];
     ParticleModel pair[2];
     u8 transform[0x30];
-    float sourceCopy[4];
+    float transformPosition[4];
     float facing[4];
     float source[4];
     float start[4];
@@ -245,9 +244,9 @@ typedef struct {
     int finished;
 } ParticleScene9607;
 
-extern EePtr D_01B0A988;
+extern EePtr g_scene_work;
 
-extern P8PppMgr D_01B0A860[];
+extern P8PppMgr g_particle_mgr[];
 
 extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
@@ -270,44 +269,41 @@ void hellfire_emit_origin_sparks(void)
     float mat[4][4];
     float offset[4];
     float radial[4];
-    float *origin = EE_GET(ParticleScene9607 *, D_01B0A988)->origin;
+    float *origin = EE_GET(ParticleScene9607 *, g_scene_work)->origin;
     s32 i;
 
     radial[0] = 0.0f;
     radial[1] = 0.0f;
     radial[3] = 1.0f;
     for (i = 0; i < 3; i++) {
-        AnimatedParticleSlot *p = animated_particle_pool_alloc();
-        if (p == 0) {
+        AnimatedParticleSlot *particle = animated_particle_pool_alloc();
+        if (particle == 0) {
             break;
         }
-        shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(D_01B0A860, 5)));
+        shape_player_init(&particle->animation, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(g_particle_mgr, 5)));
         sceVu0UnitMatrix(mat);
         sceVu0RotMatrixY(mat, mat, op_random(3.1415927f));
         radial[2] = op_random(100.0f);
         sceVu0ApplyMatrix(offset, mat, radial);
 
-        vu0m_add(p->pos, origin, offset, 3);
+        vu0m_add(particle->pos, origin, offset, 3);
 
-        p->pos[1] += op_random(30.0f) + 10.0f;
-        p->velocity[0] = op_random(0.1f);
-        p->velocity[1] = -op_random_p(0.1f);
-        p->velocity[2] = op_random(0.1f);
-        p->angle = op_random(3.1415927f);
-        p->acceleration[0] = 0.0f;
-        p->acceleration[1] = p->velocity[1] * -0.01f;
-        p->acceleration[2] = 0.0f;
-        p->accelerationScale = 1.0f;
-        {
-            float sc = (op_random(0.2f) + 1.0f) * 0.1f;
-            p->colorDuration = 0x10;
-            p->colorFrame = -0x10;
-            p->scaleFactor = 0.0f;
-            p->scaleDuration = 0x20;
-            p->baseScale = sc;
-            p->scaleFrame = 0;
-            p->life = 0x20;
-            p->endColor.rgba[3] = 0;
-        }
+        particle->pos[1] += op_random(30.0f) + 10.0f;
+        particle->velocity[0] = op_random(0.1f);
+        particle->velocity[1] = -op_random_p(0.1f);
+        particle->velocity[2] = op_random(0.1f);
+        particle->angle = op_random(3.1415927f);
+        particle->acceleration[0] = 0.0f;
+        particle->acceleration[1] = particle->velocity[1] * -0.01f;
+        particle->acceleration[2] = 0.0f;
+        particle->accelerationScale = 1.0f;
+        particle->baseScale = (op_random(0.2f) + 1.0f) * 0.1f;
+        particle->colorDuration = 16;
+        particle->colorFrame = -16;
+        particle->scaleFactor = 0.0f;
+        particle->scaleDuration = 32;
+        particle->scaleFrame = 0;
+        particle->life = 32;
+        particle->endColor.rgba[3] = 0;
     }
 }

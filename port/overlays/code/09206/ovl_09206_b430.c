@@ -7,7 +7,7 @@ typedef struct EffectScript EffectScript;
 
 typedef void (*EffectScriptCallback)(EffectScript *);
 
-typedef EffectScriptWord *(*EffectScriptOpcode)(EffectScript *, EffectScriptWord *);
+typedef void *(*EffectScriptOpcode)(EffectScript *, void *);
 
 enum {
     EFFECT_SCRIPT_STOPPED = 0,
@@ -17,22 +17,9 @@ enum {
 };
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -49,7 +36,7 @@ struct EffectScript {
     u8 call_sp;
 };
 
-extern EePtr D_01B00FB0[];
+extern EePtr g_effect_script_opcode_handlers[];
 
 s32 effect_script_run(EffectScript *vm)
 {
@@ -57,7 +44,7 @@ s32 effect_script_run(EffectScript *vm)
     EffectScriptWord *pc = EE_GET(EffectScriptWord *, vm->pc);
 
     while (vm->state == EFFECT_SCRIPT_RUNNING) {
-        pc = EE_GET(EffectScriptOpcode, D_01B00FB0[pc->cmd.opcode])(vm, pc);
+        pc = EE_GET(EffectScriptOpcode, g_effect_script_opcode_handlers[pc->opcode])(vm, pc);
     }
     vm->pc = EE_PUT(pc);
 

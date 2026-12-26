@@ -65,6 +65,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -103,15 +104,15 @@ typedef struct {
     int finished;
 } PartScene9348;
 
-extern EePtr D_01B0AB88;
+float effect_target_get_ground_y(int);
 
-extern void effect_target_get_ground_y(s32);
+extern EePtr g_scene_work;
 
 void ifrit_summon_emblem_lift_cb(P8PObj *a0)
 {
     EE_ARGUMENT(a0);
     if (a0->frame >= 84) {
-        PartScene9348 *s = EE_GET(PartScene9348 *, D_01B0AB88);
+        PartScene9348 *s = EE_GET(PartScene9348 *, g_scene_work);
         effect_target_get_ground_y(0);
         s->liftVelocity += 0.038f;
         a0->trans.v.y += s->liftVelocity;

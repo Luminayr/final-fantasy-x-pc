@@ -1,37 +1,32 @@
-/* EE Battle-Effect Overlay: group 0x11, file 09685
- * .text: 0x01B02260..0x01B02458 (2 functions).
- */
+/* Effect 09685: windows and a ball trail for a ball minigame, driven by Atel effect flags. While flag 9 is set, flags
+ * 0 to 8 open and close nine window particles that stay fixed in front of the camera; a window that closes plays a
+ * closing particle, but not when flag 10 closes all of them. While flag 11 is set, a particle trail follows the ball.
+ * Flag 12 ends the effect, flag 13 ends it when the minigame is failed. No battle command uses this effect. */
 #include "common.h"
 #include "ffx/op_timed.h"
 
 #include "ovl_resident.h"
-extern void *g_PppCurrentHeapMgr;
-extern void *g_pppPacketPtr;
-extern int D_01B0044C;
-extern int D_01B00450;
-extern int D_01B00454;
-extern void *D_01B0045C;
-extern void *D_01B00460;
-extern void *D_01B00464;
-extern int D_01B0046C;
-extern u8 D_01B00478[];
-extern int D_01B00E70;
-extern s32 D_01B00E74;
-extern u8 D_01B00F98[];
-extern u8 D_01B010A8[];
-extern char D_01B04508[];
-extern char D_01B04530[];
-
-extern int func_01B02910(const char *, ...);
-extern int timed_effect_ring_update(void *);
-extern int timed_effect_ring_end(void *);
-#define SHARED_FN timed_effect_ready_poll
-#define SHARED_S1 D_01B0044C
-#define SHARED_S2 D_01B00450
-#define SHARED_S3 D_01B0046C
-#define SHARED_S4 D_01B00454
-#include "shared/func_01B01A08_09089.inc.c"
 #include "ovl_globals.h"
+#include "externs.h"
+#include "p8_api.h"
+extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern u8 *g_pppPacketPtr;
+extern int g_cue_done;
+extern int g_ready_sent;
+extern int g_motion_ready;
+extern u8 *g_ppp_packet_buf;
+extern u8 *g_anim_particle_packet_buf;
+extern u8 *g_anim_particle_packet_ptr;
+extern struct HeapMgr g_particle_heap_mgr;
+extern char g_msg_minigame_fail_effect_shutdown[];
+extern char g_msg_effect_terminate_time[];
+
+#define SHARED_FN timed_effect_ready_poll
+#define SHARED_S1 g_cue_done
+#define SHARED_S2 g_ready_sent
+#define SHARED_S3 g_effect_id
+#define SHARED_S4 g_motion_ready
+#include "shared/func_01B01A08_09089.inc.c"
 #undef SHARED_FN
 #undef SHARED_S1
 #undef SHARED_S2
@@ -40,35 +35,35 @@ extern int timed_effect_ring_end(void *);
 
 int jecht_shot_effect_update(void)
 {
-    if (D_01B00454 == 0) {
+    if (g_motion_ready == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = D_01B00478;
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_pppPacketPtr = D_01B0045C;
-    D_01B00464 = D_01B00460;
+    g_pppPacketPtr = g_ppp_packet_buf;
+    g_anim_particle_packet_ptr = g_anim_particle_packet_buf;
     if (AtelGetEffectFlag(0xD) != 0) {
-        timed_effect_ring_end(D_01B00F98);
-        op_func_before_wot_free((u32)D_01B00E74);
+        timed_effect_ring_end(&g_s1_tt_scene);
+        op_func_before_wot_free((u32)g_window_draw_hook_id);
         op_wot_triger(0);
-        func_01B02910(D_01B04508);
-        func_01B02910(D_01B04530, D_01B00E70);
-        MsEffectTerminate(D_01B0046C);
+        effect_debug_log(g_msg_minigame_fail_effect_shutdown);
+        effect_debug_log(g_msg_effect_terminate_time, g_effect_frame);
+        MsEffectTerminate(g_effect_id);
         return 1;
     }
     if (AtelGetEffectFlag(0xB) != 0) {
-        timed_effect_ring_update(D_01B010A8);
+        timed_effect_ring_update(&g_s2_tt_scene);
     }
     if (AtelGetEffectFlag(0xC) != 0) {
-        timed_effect_ring_end(D_01B00F98);
-        timed_effect_ring_end(D_01B010A8);
-        op_func_before_wot_free((u32)D_01B00E74);
+        timed_effect_ring_end(&g_s1_tt_scene);
+        timed_effect_ring_end(&g_s2_tt_scene);
+        op_func_before_wot_free((u32)g_window_draw_hook_id);
         op_wot_triger(0);
-        func_01B02910(D_01B04530, D_01B00E70);
-        MsEffectTerminate(D_01B0046C);
+        effect_debug_log(g_msg_effect_terminate_time, g_effect_frame);
+        MsEffectTerminate(g_effect_id);
         return 1;
     }
-    D_01B00E70++;
+    g_effect_frame++;
     return 1;
 }

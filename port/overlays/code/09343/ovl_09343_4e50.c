@@ -34,7 +34,7 @@ struct P8Task {
 
 extern void Sg_Blur(int);
 
-extern void effect_task_free(P8Task *);
+void effect_task_free(P8Task *);
 
 void effect_screen_blur_task(P8Task *t)
 {

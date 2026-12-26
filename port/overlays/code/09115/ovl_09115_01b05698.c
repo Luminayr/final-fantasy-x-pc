@@ -8,7 +8,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -62,6 +62,54 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoChr {
+    EePtr klass;
+    u8 pad04[0x1C];
+    P5Vec pos20;
+    P5Vec pos30;
+    float scale[3];
+    u8 pad4C[4];
+    EePtr org;
+    int id;
+    s32 chr;
+    int i5C;
+    u32 motion;
+    int i64;
+    u32 gravity;
+    int i6C;
+    int i70;
+    float f74;
+    float f78;
+    float f7C;
+    float f80;
+    float f84;
+    float f88;
+    float f8C;
+    float f90;
+    u16 flags;
+    u16 h96;
+    u16 h98;
+    u8 pad9A[6];
+} EgoChr;
+
 typedef struct EgoNode {
     EePtr klass;
     EePtr next;
@@ -110,19 +158,30 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
     EePtr n1;
     u8 order;
 } EgoStdMat;
+
+typedef struct EgoStdMatInit {
+    EePtr obj;
+    EePtr ringParent;
+    EePtr parent;
+    EePtr n0;
+    EePtr n1;
+    EePtr n2;
+} EgoStdMatInit;
+
+typedef struct EgoPartRes {
+    HeapCfg config;
+    EgoFloat4 scale[0];
+} EgoPartRes;
 
 typedef struct EgoNdPart {
     EgoNode node;
@@ -142,7 +201,125 @@ typedef struct EgoNdPart {
     EePtr context;
 } EgoNdPart;
 
+typedef struct EgoPartArg {
+    EePtr obj;
+    EePtr parent;
+    EePtr transform;
+    EePtr res;
+    EePtr heap;
+    int idx;
+} EgoPartArg;
+
+typedef struct EgoSe {
+    EgoNode node;
+    EePtr frame;
+    EePtr pos;
+    EePtr se;
+    int w28;
+    int flags;
+    int delay;
+    int vol;
+} EgoSe;
+
 void sceVu0ScaleVector(void *, void *, float);
+
+extern void EgoListItm_unlink(void *);
+
+static __inline__ void ego_task_unlink(EgoTask *task)
+{
+    EePtr arg = EE_PUT(task);
+    EgoListItm_unlink(&arg);
+}
+
+extern void EgoVec_init(void *);
+
+extern void EgoIVec_init(void *);
+
+extern void EgoStdMat_init(void *);
+
+static __inline__ void ego_vec_init(EgoVec *vec, EgoNode *parent)
+{
+    struct { EePtr vec; EePtr parent; } args;
+    args.vec = EE_PUT(vec);
+    args.parent = EE_PUT(parent);
+    EgoVec_init(&args);
+}
+
+static __inline__ void ego_ivec_init(EgoIVec *vec, EgoNode *parent)
+{
+    struct { EePtr vec; EePtr parent; } args;
+    args.vec = EE_PUT(vec);
+    args.parent = EE_PUT(parent);
+    EgoIVec_init(&args);
+}
+
+static __inline__ void ego_std_mat_init(EgoStdMat *mat, EgoNode *parent, EgoStdMat *parentMat, EgoVec *position, EgoIVec *rotation, EgoVec *scale)
+{
+    EgoStdMatInit args;
+    args.obj = EE_PUT(mat);
+    args.ringParent = EE_PUT(parent);
+    args.parent = EE_PUT(parentMat);
+    args.n0 = EE_PUT(position);
+    args.n1 = EE_PUT(rotation);
+    args.n2 = EE_PUT(scale);
+    EgoStdMat_init(&args);
+}
+
+extern void EgoNdPart_init(void *);
+
+extern void EgoNdPart_free(void *);
+
+extern void EgoNdPart_stop_thunk(void *);
+
+static __inline__ void ego_part_init(EgoNdPart *part, EgoNode *parent, EgoStdMat *transform, EgoPartRes *res, struct HeapMgr *heap, int index)
+{
+    EgoPartArg args;
+    args.obj = EE_PUT(part);
+    args.parent = EE_PUT(parent);
+    args.transform = EE_PUT(transform);
+    args.res = EE_PUT(res);
+    args.heap = EE_PUT(heap);
+    args.idx = index;
+    EgoNdPart_init(&args);
+}
+
+static __inline__ void ego_part_free(EgoNdPart *part)
+{
+    EePtr arg = EE_PUT(part);
+    EgoNdPart_free(&arg);
+}
+
+static __inline__ void ego_part_stop(EgoNdPart *part)
+{
+    EePtr arg = EE_PUT(part);
+    EgoNdPart_stop_thunk(&arg);
+}
+
+struct Oef2Hdr;
+
+extern void EgoSe_init(void *);
+
+extern void EgoSe_start_thunk(void *);
+
+static __inline__ void ego_se_init(EgoSe *se, EgoNode *parent, EgoStdMat *frame, EgoVec *position, struct Oef2Hdr *res, int index)
+{
+    struct { EePtr se; EePtr parent; EePtr frame; EePtr position; EePtr res; int index; } args;
+    args.se = EE_PUT(se);
+    args.parent = EE_PUT(parent);
+    args.frame = EE_PUT(frame);
+    args.position = EE_PUT(position);
+    args.res = EE_PUT(res);
+    args.index = index;
+    EgoSe_init(&args);
+}
+
+static __inline__ void ego_se_start(EgoSe *se, int delay)
+{
+    struct { EePtr se; int delay; } args;
+    args.se = EE_PUT(se);
+    args.delay = delay;
+    EgoSe_start_thunk(&args);
+}
 
 typedef struct OrbitNode {
     EgoNode node;
@@ -174,16 +351,17 @@ typedef struct {
     s32 frames, ticks, pairIndex;
 } OrbitWork;
 
-typedef struct {
-    EePtr self;
-    EePtr work;
-} OrbitTask;
+extern OrbitNode g_orbit_circle;
 
-extern OrbitNode D_01B04BF0;
-
-void aerospark_orbit_streams_task(OrbitTask *);
+void aerospark_orbit_streams_task(EgoTaskCall *);
 
 void EgoCirPos_init(AttachFollower *);
+
+struct AtelRumbleBank;
+
+struct Oef2Hdr;
+
+struct PtrHolder8;
 
 extern void sceVu0Normalize(void *, void *);
 
@@ -191,121 +369,76 @@ extern void sceVu0AddVector(void *, void *, void *);
 
 extern void sceVu0ScaleVector(void *, void *, float);
 
-extern void TkSetVibrateStream(int, int, void *);
+extern void TkSetVibrateStream(int, int, struct AtelRumbleBank *);
 
 extern int MsSetDamage(int, int, int);
 
-struct Oef2Hdr;
-
 extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
-extern EePtr D_01B00690;
+extern EePtr g_effect_oef2;
 
-extern int D_01B006A8;
+extern s32 g_orbit_follower_particle_ids[3];
 
-extern unsigned char D_01B007D0[];
+extern int g_caster_id;
 
-extern unsigned char D_01B00830[];
+extern EgoVec g_root_pos;
 
-extern unsigned char D_01B00860[];
+extern EgoIVec g_root_rot;
 
-extern unsigned char D_01B00A88[];
+extern EgoStdMat g_root_mat;
 
-extern unsigned char D_01B13B30[];
+extern EgoNode g_scene_root;
 
-extern EePtr D_01B13B5C;
+extern EgoNode g_effect_root;
+
+extern EgoChr g_ego_chrs;
+
+extern EgoChr g_target_ego_chr;
+
+extern EgoVec g_hit_part_vecs[2];
+
+extern EgoVec g_orbit_stream_scales[2][4];
+
+extern EgoIVec g_orbit_stream_rots[2];
+
+extern EgoStdMat g_orbit_stream_mats[2][4];
+
+extern EgoStdMat g_hit_part_mat;
+
+extern EgoNdPart g_orbit_stream_parts[2][4];
+
+extern EgoNdPart g_hit_part;
+
+extern OrbitFollower g_orbit_stream_positions[2][4];
+
+extern EgoSe g_hit_se;
+
+extern struct HeapMgr g_particle_heap_mgr;
+
+extern EePtr g_particle_cfg;
 
 extern void func_01B09270(void *);
 
-extern void func_01B0CFA0(void *);
-
-extern void func_01B0E7C0(void *);
-
-extern void func_01B10EF0(void *);
-
-extern void func_01B10F28(void *);
-
-extern void func_01B11798(void *);
-
-extern void EgoListItm_unlink(void *);
-
-typedef union {
-    EePtr p;
-    s32 i;
-    float f;
-    u8 b;
-} EgoSlot;
-
-extern s32 D_01B00698[3];
-
-extern u8 D_01B00AA8[];
-
-extern u8 D_01B02C00[];
-
-extern u8 D_01B02CA0[];
-
-extern EgoVec D_01B02EE0[2];
-
-extern EgoVec D_01B02F40[2][4];
-
-extern EgoIVec D_01B03220[2];
-
-extern EgoIVec D_01B03250;
-
-extern EgoStdMat D_01B03520[2][4];
-
-extern EgoStdMat D_01B03FA0;
-
-extern EgoNdPart D_01B042F0[2][4];
-
-extern EgoNdPart D_01B046F0[4];
-
-extern EgoNdPart D_01B04AF0;
-
-extern OrbitFollower D_01B04C40[2][4];
-
-extern u8 D_01B04E78[];
-
-extern void func_01B0DB08(void *);
-
 extern void func_01B094D8(void *);
 
-extern void EgoNdPart_free(void *);
-
-extern void func_01B117E8(void *);
-
-static __inline__ void p6_cfa0(void *a0, void *a1)
+static __inline__ void call_9270(EgoChr *chr, EgoFloat4 *out)
 {
-    struct {
-        EePtr a0;
-        EePtr a1;
-    } msg;
-    msg.a0 = EE_PUT(a0);
-    msg.a1 = EE_PUT(a1);
-    func_01B0CFA0(&msg);
+    struct { EePtr chr; EePtr out; } m;
+    m.chr = EE_PUT(chr);
+    m.out = EE_PUT(out);
+    func_01B09270(&m);
 }
 
-static __inline__ void p6_cfa0_after(void *a0, void *a1, float *dep)
+static __inline__ void call_part_50(EgoNdPart *part, EgoNode *parent, EgoStdMat *transform, EgoPartRes *res, struct HeapMgr *heap, int index)
 {
-    struct {
-        EePtr a0;
-        EePtr a1;
-    } msg;
-    msg.a0 = EE_PUT(a0);
-
-    msg.a1 = EE_PUT(a1);
-    func_01B0CFA0(&msg);
-}
-
-static __inline__ void p6_db08(void *a0, void *a1)
-{
-    struct {
-        EePtr a0;
-        EePtr a1;
-    } msg;
-    msg.a0 = EE_PUT(a0);
-    msg.a1 = EE_PUT(a1);
-    func_01B0DB08(&msg);
+    EgoPartArg m;
+    m.parent = EE_PUT(parent);
+    m.res = EE_PUT(res);
+    m.heap = EE_PUT(heap);
+    m.idx = index;
+    m.obj = EE_PUT(part);
+    m.transform = EE_PUT(transform);
+    EgoNdPart_init(&m);
 }
 
 static __inline__ void p6_94d8(void *a0, void *a1)
@@ -319,17 +452,6 @@ static __inline__ void p6_94d8(void *a0, void *a1)
     func_01B094D8(&msg);
 }
 
-static __inline__ void p6_7fb0_c0(OrbitFollower *a0, void *a1, OrbitNode *a2, EgoIVec *rot, s32 zval)
-{
-    AttachFollower msg;
-    msg.node = EE_PUT(a0);
-
-    rot->v.z = zval;
-    msg.parent = EE_PUT(a1);
-    msg.basis = EE_PUT(a2);
-    EgoCirPos_init(&msg);
-}
-
 static __inline__ void p6_7fb0(OrbitFollower *a0, void *a1, OrbitNode *a2)
 {
     AttachFollower msg;
@@ -339,225 +461,65 @@ static __inline__ void p6_7fb0(OrbitFollower *a0, void *a1, OrbitNode *a2)
     EgoCirPos_init(&msg);
 }
 
-static __inline__ void p6_e7c0(void *a0, void *a1, void *a2, void *a3, void *a4, void *a5)
-{
-    struct {
-        EePtr a0;
-        EePtr a1;
-        EePtr a2;
-        EePtr a3;
-        EePtr a4;
-        EePtr a5;
-    } msg;
-    msg.a0 = EE_PUT(a0);
-    msg.a1 = EE_PUT(a1);
-    msg.a2 = EE_PUT(a2);
-    msg.a3 = EE_PUT(a3);
-    msg.a4 = EE_PUT(a4);
-    msg.a5 = EE_PUT(a5);
-    func_01B0E7C0(&msg);
-}
-
-static __inline__ void p6_e7c0_c10(void *a0, void *a1, void *a2, void *a3, void *a4, void *a5)
-{
-    struct {
-        EePtr a0;
-        EePtr a1;
-        EePtr a2;
-        EePtr a3;
-        EePtr a4;
-        EePtr a5;
-    } msg;
-    msg.a3 = EE_PUT(a3);
-    msg.a5 = EE_PUT(a5);
-    msg.a0 = EE_PUT(a0);
-
-    msg.a4 = EE_PUT(a4);
-    msg.a1 = EE_PUT(a1);
-    msg.a2 = EE_PUT(a2);
-    func_01B0E7C0(&msg);
-}
-
-static __inline__ void p6_e7c0_c10b(void *a0, void *a1, void *a2, void *a3, void *a4, void *a5)
-{
-    struct {
-        EePtr a0;
-        EePtr a1;
-        EePtr a2;
-        EePtr a3;
-        EePtr a4;
-        EePtr a5;
-    } msg;
-    void *mp = &msg;
-    msg.a0 = EE_PUT(a0);
-    msg.a1 = EE_PUT(a1);
-    msg.a2 = EE_PUT(a2);
-    msg.a3 = EE_PUT(a3);
-    msg.a4 = EE_PUT(a4);
-    msg.a5 = EE_PUT(a5);
-
-    func_01B0E7C0(mp);
-}
-
-static __inline__ void p6_11798(void *a0, void *a1, void *a2, void *a3, void *a4, s32 a5)
-{
-    struct {
-        EePtr a0;
-        EePtr a1;
-        EePtr a2;
-        EePtr a3;
-        EePtr a4;
-        s32 a5;
-    } msg;
-    msg.a0 = EE_PUT(a0);
-    msg.a1 = EE_PUT(a1);
-    msg.a2 = EE_PUT(a2);
-    msg.a3 = EE_PUT(a3);
-    msg.a4 = EE_PUT(a4);
-    msg.a5 = a5;
-    func_01B11798(&msg);
-}
-
-static __inline__ void p6_11798_c0a(void *a1, void *a2, void *a3, void *a4, s32 a5)
-{
-    struct {
-        EePtr a0;
-        EePtr a1;
-        EePtr a2;
-        EePtr a3;
-        EePtr a4;
-        s32 a5;
-    } msg;
-
-    void *r2 = a3;
-    void *p42f0;
-
-    void *mp;
-    msg.a3 = EE_PUT(r2);
-
-    p42f0 = &D_01B042F0[0][0];
-    mp = &msg;
-
-    msg.a0 = EE_PUT(p42f0);
-    msg.a1 = EE_PUT(a1);
-    msg.a2 = EE_PUT(a2);
-    msg.a4 = EE_PUT(a4);
-    msg.a5 = a5;
-    func_01B11798(mp);
-}
-
-static __inline__ void p6_11798_c0b(void *a0, void *a1, void *a2, void *a3, void *a4, s32 a5)
-{
-    struct {
-        EePtr a0;
-        EePtr a1;
-        EePtr a2;
-        EePtr a3;
-        EePtr a4;
-        s32 a5;
-    } msg;
-
-    void *r2 = a3;
-    void *mp;
-
-    msg.a0 = EE_PUT(a0);
-    msg.a1 = EE_PUT(a1);
-    mp = &msg;
-
-    msg.a2 = EE_PUT(a2);
-    msg.a3 = EE_PUT(r2);
-    msg.a4 = EE_PUT(a4);
-    msg.a5 = a5;
-    func_01B11798(mp);
-}
-
-static __inline__ void p6_9270(void *a0, void *a1)
-{
-    struct {
-        EePtr a0;
-        EePtr a1;
-    } msg;
-    msg.a0 = EE_PUT(a0);
-    msg.a1 = EE_PUT(a1);
-    func_01B09270(&msg);
-}
-
-static __inline__ void p6_118f0(void *a0)
-{
-    EePtr msg = EE_PUT(a0);
-    EgoNdPart_free(&msg);
-}
-
-static __inline__ void p6_117e8(void *a0)
-{
-    EePtr msg = EE_PUT(a0);
-    func_01B117E8(&msg);
-}
-
-static __inline__ void p6_127f0(void *a0)
-{
-    EePtr msg = EE_PUT(a0);
-    EgoListItm_unlink(&msg);
-}
-
-void aerospark_orbit_streams_task(OrbitTask *task)
+void aerospark_orbit_streams_task(EgoTaskCall *task)
 {
     EE_ARGUMENT(task);
-    OrbitWork *work = EE_GET(OrbitWork *, task->work);
+    OrbitWork *work = EE_GET(void *, task->context);
 
 again:
     switch (work->state) {
     case 0:
     {
         {
-            EgoVec *node = &D_01B02F40[0][0];
-            OrbitFollower *fol = &D_01B04C40[0][0];
-            EgoStdMat *obj = &D_01B03520[0][0];
-            EgoIVec *rot = &D_01B03220[0];
+            EgoVec *node = &g_orbit_stream_scales[0][0];
+            OrbitFollower *fol = &g_orbit_stream_positions[0][0];
+            EgoStdMat *obj = &g_orbit_stream_mats[0][0];
+            EgoIVec *rot = &g_orbit_stream_rots[0];
+            EgoNdPart *part = &g_orbit_stream_parts[0][0];
+            OrbitNode *orbit;
 
-            p6_cfa0(node, D_01B00A88);
+            ego_vec_init(node, &g_scene_root);
             node->v.x = 1.0f;
             node->v.y = 1.0f;
             node->v.z = 1.0f;
             node->v.w = 0.12f;
 
-            p6_db08(rot, D_01B00A88);
-            p6_94d8(D_01B02C00, &rot->v);
-            {
-
-                OrbitNode *b0 = &D_01B04BF0;
-                p6_7fb0_c0(fol, D_01B00A88, b0, rot, 0x1000);
-            }
+            ego_ivec_init(rot, &g_scene_root);
+            orbit = &g_orbit_circle;
+            p6_94d8(&g_ego_chrs, &rot->v);
+            rot->v.z = 0x1000;
+            p6_7fb0(fol, &g_scene_root, orbit);
             fol->step = 0.065f;
             fol->multiplier = 0.8f;
 
-            p6_e7c0(obj, D_01B00A88, D_01B00860, fol, rot, node);
+            ego_std_mat_init(obj, &g_scene_root, &g_root_mat, (EgoVec *)fol, rot, node);
             obj->order = 0;
-            p6_11798_c0a(D_01B00AA8, obj, EE_GET(void *, D_01B13B5C), D_01B13B30, 1);
+            ego_part_init(part, &g_effect_root, obj, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 1);
         }
         {
-            EgoVec *node = &D_01B02F40[1][0];
-            EgoIVec *rot = &D_01B03220[1];
-            OrbitFollower *fol = &D_01B04C40[1][0];
-            EgoStdMat *obj = &D_01B03520[1][0];
+            EgoVec *node = &g_orbit_stream_scales[1][0];
+            EgoIVec *rot = &g_orbit_stream_rots[1];
+            OrbitFollower *fol = &g_orbit_stream_positions[1][0];
+            EgoStdMat *obj = &g_orbit_stream_mats[1][0];
+            EgoNdPart *part = &g_orbit_stream_parts[1][0];
 
-            p6_cfa0(node, D_01B00A88);
+            ego_vec_init(node, &g_scene_root);
             node->v.w = 0.12f;
             node->v.x = -1.0f;
             node->v.y = 1.0f;
             node->v.z = 1.0f;
 
-            p6_db08(rot, D_01B00A88);
-            p6_94d8(D_01B02C00, &rot->v);
+            ego_ivec_init(rot, &g_scene_root);
+            p6_94d8(&g_ego_chrs, &rot->v);
             rot->v.z = -0x1000;
 
-            p6_7fb0(fol, D_01B00A88, &D_01B04BF0);
+            p6_7fb0(fol, &g_scene_root, &g_orbit_circle);
             fol->multiplier = 0.8f;
             fol->step = -0.065f;
 
-            p6_e7c0(obj, D_01B00A88, D_01B00860, fol, rot, node);
+            ego_std_mat_init(obj, &g_scene_root, &g_root_mat, (EgoVec *)fol, rot, node);
             obj->order = 0;
-            p6_11798_c0b(&D_01B046F0[0], D_01B00AA8, obj, EE_GET(void *, D_01B13B5C), D_01B13B30, 1);
+            ego_part_init(part, &g_effect_root, obj, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 1);
         }
 
         work->scale = 1.0f;
@@ -566,68 +528,55 @@ again:
     }
 
     case 10:
-        if (D_01B04C40[0][0].progress - work->previousProgress >= work->scale * 0.05f) {
-
-            void *pAA8;
+        if (g_orbit_stream_positions[0][0].progress - work->previousProgress >= work->scale * 0.05f) {
+            OrbitNode *orbit = &g_orbit_circle;
             work->scale *= 0.9f;
             {
                 s32 idx = work->pairIndex;
-                OrbitFollower *f0 = &D_01B04C40[0][0];
-                OrbitFollower *o40 = &D_01B04C40[0][1] + idx;
-                EgoVec *o30 = &D_01B02F40[0][1] + idx;
-                void *a88 = D_01B00A88;
-                EgoStdMat *oE7 = &D_01B03520[0][1] + idx;
-                EgoNdPart *o100;
-                EgoIVec *rot;
+                OrbitFollower *f0 = &g_orbit_stream_positions[0][0];
+                OrbitFollower *o40 = &g_orbit_stream_positions[0][idx + 1];
+                EgoNdPart *o100 = &g_orbit_stream_parts[0][idx + 1];
+                EgoVec *o30 = &g_orbit_stream_scales[0][idx + 1];
+                EgoStdMat *oE7 = &g_orbit_stream_mats[0][idx + 1];
+                EgoIVec *rot = &g_orbit_stream_rots[0];
+                work->previousProgress = f0->progress;
 
-                {
-                    float prog = f0->progress;
-                    rot = &D_01B03220[0];
-
-                    work->previousProgress = prog;
-                    o100 = &D_01B042F0[0][1] + idx;
-                }
-
-                p6_cfa0(o30, a88);
+                ego_vec_init(o30, &g_scene_root);
                 o30->v.x = 1.0f;
                 o30->v.y = 1.0f;
                 o30->v.z = 1.0f;
                 o30->v.w = work->scale * 0.12f;
 
-                {
+                p6_7fb0(o40, &g_scene_root, orbit);
+                o40->step = g_orbit_stream_positions[0][0].step;
+                o40->multiplier = g_orbit_stream_positions[0][0].multiplier;
 
-                    OrbitNode *b1 = &D_01B04BF0;
-                    p6_7fb0(o40, D_01B00A88, b1);
-                }
-                o40->step = D_01B04C40[0][0].step;
-                o40->multiplier = D_01B04C40[0][0].multiplier;
-
-                p6_e7c0_c10(oE7, D_01B00A88, D_01B00860, o40, rot, o30);
+                ego_std_mat_init(oE7, &g_scene_root, &g_root_mat, (EgoVec *)o40, rot, o30);
                 oE7->order = 0;
-                pAA8 = D_01B00AA8;
-                p6_11798(o100, pAA8, oE7, EE_GET(void *, D_01B13B5C), D_01B13B30, D_01B00698[work->pairIndex]);
+                ego_part_init(o100, &g_effect_root, oE7, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, g_orbit_follower_particle_ids[work->pairIndex]);
             }
             {
                 s32 idx = work->pairIndex;
-                OrbitFollower *f1 = &D_01B04C40[1][0];
-                OrbitFollower *o40 = &D_01B04C40[1][idx + 1];
-                EgoNdPart *o100 = &D_01B042F0[1][idx + 1];
-                EgoVec *o30 = &D_01B02F40[1][idx + 1];
-                EgoStdMat *oE7 = &D_01B03520[1][idx + 1];
+                OrbitFollower *f1 = &g_orbit_stream_positions[1][0];
+                OrbitFollower *o40 = &g_orbit_stream_positions[1][idx + 1];
+                EgoNdPart *o100 = &g_orbit_stream_parts[1][idx + 1];
+                EgoVec *o30 = &g_orbit_stream_scales[1][idx + 1];
+                EgoStdMat *oE7 = &g_orbit_stream_mats[1][idx + 1];
+                EgoIVec *rot = &g_orbit_stream_rots[1];
 
-                p6_cfa0(o30, D_01B00A88);
+                ego_vec_init(o30, &g_scene_root);
                 o30->v.x = -1.0f;
                 o30->v.y = 1.0f;
                 o30->v.z = 1.0f;
                 o30->v.w = work->scale * 0.12f;
 
-                p6_7fb0(o40, D_01B00A88, &D_01B04BF0);
+                p6_7fb0(o40, &g_scene_root, orbit);
                 o40->step = f1->step;
                 o40->multiplier = f1->multiplier;
 
-                p6_e7c0_c10b(oE7, D_01B00A88, D_01B00860, o40, &D_01B03250, o30);
+                ego_std_mat_init(oE7, &g_scene_root, &g_root_mat, (EgoVec *)o40, rot, o30);
                 oE7->order = 0;
-                p6_11798(o100, pAA8, oE7, EE_GET(void *, D_01B13B5C), D_01B13B30, D_01B00698[work->pairIndex]);
+                ego_part_init(o100, &g_effect_root, oE7, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, g_orbit_follower_particle_ids[work->pairIndex]);
             }
 
             if (++work->pairIndex >= 3) {
@@ -636,10 +585,10 @@ again:
         }
         break;
     case 11:
-        if (D_01B04C40[0][0].step <= 0.005f) {
+        if (g_orbit_stream_positions[0][0].step <= 0.005f) {
             s32 i;
-            OrbitFollower *f = &D_01B04C40[0][0];
-            OrbitFollower *g = &D_01B04C40[1][0];
+            OrbitFollower *f = &g_orbit_stream_positions[0][0];
+            OrbitFollower *g = &g_orbit_stream_positions[1][0];
             for (i = 0; i < 4; i++, f++, g++) {
                 g->multiplier = 1.17f;
                 f->multiplier = 1.17f;
@@ -649,112 +598,58 @@ again:
         }
         break;
     case 50:
-        if (1.0f <= D_01B04C40[0][0].progress) {
+        if (1.0f <= g_orbit_stream_positions[0][0].progress) {
             float vec[4];
             EgoVec *e0;
             EgoVec *e1;
             OrbitNode *orbit;
-            void *p2ca0;
+            EgoChr *p2ca0;
             EgoStdMat *p3fa0;
             EgoNdPart *p4af0;
             EgoNdPart *p42f0;
+            EgoSe *p4e78;
             s32 i;
 
-            MsSetDamage(D_01B006A8, -5, 0);
-            e0 = &D_01B02EE0[0];
-            orbit = &D_01B04BF0;
-            p2ca0 = D_01B02CA0;
-            p3fa0 = &D_01B03FA0;
-            p4af0 = &D_01B04AF0;
+            MsSetDamage(g_caster_id, -5, 0);
+            e0 = &g_hit_part_vecs[0];
+            orbit = &g_orbit_circle;
+            p2ca0 = &g_target_ego_chr;
+            p3fa0 = &g_hit_part_mat;
+            p4af0 = &g_hit_part;
             p42f0 = p4af0 - 8;
 
-            p6_cfa0(e0, D_01B00A88);
+            ego_vec_init(e0, &g_scene_root);
             e1 = e0 + 1;
-            p6_9270(p2ca0, &e0->v.x);
+            call_9270(p2ca0, &e0->v);
             sceVu0Normalize(vec, orbit->axisX);
             sceVu0ScaleVector(vec, vec, 5.0f);
             sceVu0AddVector(&e0->v.x, &e0->v.x, vec);
             e0->v.w = 1.0f;
-            p6_cfa0_after(e1, D_01B00A88, &e0->v.w);
-            {
-                EePtr msg[6];
-                EgoSlot *p = (EgoSlot *)msg;
-                {
-                    float f01 = 0.1f;
-                    void *v0;
-                    void *v1;
 
-                    v0 = D_01B00860;
+            ego_vec_init(e1, &g_scene_root);
+            e1->v.x = 1.0f;
+            e1->v.y = 1.0f;
+            e1->v.z = 1.0f;
+            e1->v.w = 0.1f;
 
-                    msg[0] = EE_PUT(p3fa0);
-                    e1->v.z = 1.0f;
-                    v1 = D_01B00830;
-
-                    e1->v.w = f01;
-                    p[2].p = EE_PUT(v0);
-                    msg[3] = EE_PUT(e0);
-                    p[4].p = EE_PUT(v1);
-                    msg[5] = EE_PUT(e1);
-
-                    e1->v.y = 1.0f;
-                    e1->v.x = 1.0f;
-                    p[1].p = EE_PUT(D_01B00A88);
-                    func_01B0E7C0(p);
-                }
-                {
-                    void *d3b5c = EE_GET(void *, D_01B13B5C);
-                    void *paa8 = D_01B00AA8;
-
-                    void *p3b30;
-
-                    s32 two;
-
-                    s32 one;
-
-                    p3b30 = D_01B13B30;
-                    one = 1;
-                    p3fa0->order = one;
-                    p[1].p = EE_PUT(paa8);
-                    two = 2;
-                    msg[3] = EE_PUT(d3b5c);
-                    p[4].p = EE_PUT(p3b30);
-                    p[5].i = two;
-                    msg[0] = EE_PUT(p4af0);
-                    msg[2] = EE_PUT(p3fa0);
-                    func_01B11798(p);
-                }
-                {
-
-                    void *d690 = EE_GET(void *, D_01B00690);
-                    void *p7d0;
-
-                    void *p4e78;
-                    p[1].p = EE_PUT(D_01B00A88);
-                    msg[2] = EE_PUT(p3fa0);
-                    p7d0 = D_01B007D0;
-                    p[3].p = EE_PUT(p7d0);
-                    msg[4] = EE_PUT(d690);
-                    p4e78 = D_01B04E78;
-                    p[5].i = 1;
-                    msg[0] = EE_PUT(p4e78);
-                    func_01B10F28(p);
-                    msg[0] = EE_PUT(p4e78);
-                    msg[1] = 0;
-                    func_01B10EF0(p);
-                }
-            }
-            TkSetVibrateStream(7, 1, op_oef2_a_get(EE_GET(void *, D_01B00690), 5, 0));
+            ego_std_mat_init(p3fa0, &g_scene_root, &g_root_mat, e0, &g_root_rot, e1);
+            p3fa0->order = 1;
+            call_part_50(p4af0, &g_effect_root, p3fa0, EE_GET(EgoPartRes *, g_particle_cfg), &g_particle_heap_mgr, 2);
+            p4e78 = &g_hit_se;
+            ego_se_init(p4e78, &g_scene_root, p3fa0, &g_root_pos, EE_GET(struct Oef2Hdr *, g_effect_oef2), 1);
+            ego_se_start(p4e78, 0);
+            TkSetVibrateStream(7, 1, op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_effect_oef2), OEF2_TABLE_VIBRATIONS, 0));
 
             for (i = 0; i < 8; i++, p42f0++) {
-                p6_118f0(p42f0);
-                p6_117e8(p42f0);
+                ego_part_free(p42f0);
+                ego_part_stop(p42f0);
             }
             work->state = 10000;
             goto again;
         }
         break;
     case 10000:
-        p6_127f0(EE_GET(EgoTask *, task->self));
+        ego_task_unlink(EE_GET(struct EgoTask *, task->task));
         break;
     }
     work->frames++;

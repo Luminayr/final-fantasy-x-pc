@@ -1,4 +1,6 @@
-/* 09715/09757 camera-locked sprite update, spawn, and cleanup (420 B span / 416 B code, 3 funcs). */
+/* The same in 2 overlays (units.json lists them), here for 09715: a particle that always fills the same part of the
+ * screen, 5 units in front of the camera and turned as it is. It starts 30 frames after the white flash and goes when
+ * the end is requested. */
 
 #include "effect_script.h"
 #include "common.h"
@@ -6,75 +8,58 @@
 
 #include "ovl_resident.h"
 #include "externs.h"
-typedef struct {
-    float x, y, z, w;
-} __attribute__((aligned(16))) Vec4;
+#include "p8_types.h"
+#include "effect_motion_types.h"
 
-typedef struct {
-    u8 pad00[0x60];
-    float f60;
-    float f64;
-    float f68;
-    float f6C;
-    u8 pad70[0x10];
-    Vec4 mat80[4];
-    u8 padC0[0x10];
-    Vec4 posD0;
-    u8 padE0[0x24];
-    void *fn104;
-    u8 pad108[0x1E];
-    u8 b126;
-} Ovl09715Ctx;
-
-extern Ovl09715Ctx g_ovl_ctx;
+extern P8PObj g_screen_overlay_particle;
 
 extern void effect_copy_screen_camera_mtx(void *, void *);
 extern float effect_camera_get_depth_scale(void);
 extern void Sg_FadeInW(int);
-extern void *particle_mgr_start(void *, void *, int, int, int, void *, float);
-extern void screen_overlay_draw_white_flash_cb(void *arg0, void *arg1);
-extern void particle_mgr_free_all(void *);
+extern void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+extern void screen_overlay_draw_white_flash_cb(void *unused0, void *unused1);
+extern int particle_mgr_free_all(void *);
 
-void screen_overlay_sync_cam_cb(Ovl09715Ctx *ctx)
+void screen_overlay_sync_cam_cb(P8PObj *overlay)
 {
-    Vec4 mat0[4];
-    Vec4 mat1[4];
-    Vec4 v;
-    float s;
+    EffectVec screenMatrix[4];
+    EffectVec cameraMatrix[4];
+    EffectVec offset;
+    float scale;
 
-    effect_copy_screen_camera_mtx(mat0, mat1);
-    sceVu0InversMatrix(ctx->mat80, mat1);
-    v.x = 0.0f;
-    v.y = 0.0f;
-    v.z = 5.0f;
-    v.w = 1.0f;
-    sceVu0ApplyMatrix(&ctx->posD0, ctx->mat80, &v);
-    ctx->posD0.w = 1.0f;
-    s = effect_camera_get_depth_scale() * 0.003f;
-    ctx->f6C = s;
-    ctx->f68 = s;
-    ctx->f64 = s;
-    ctx->f60 = s;
+    effect_copy_screen_camera_mtx(screenMatrix, cameraMatrix);
+    sceVu0InversMatrix(overlay->basis.matrix, cameraMatrix);
+    offset.x = 0.0f;
+    offset.y = 0.0f;
+    offset.z = 5.0f;
+    offset.w = 1.0f;
+    sceVu0ApplyMatrix(&overlay->trans, overlay->basis.matrix, &offset);
+    overlay->trans.v.w = 1.0f;
+    scale = effect_camera_get_depth_scale() * 0.003f;
+    overlay->scale.v.w = scale;
+    overlay->scale.v.z = scale;
+    overlay->scale.v.y = scale;
+    overlay->scale.v.x = scale;
 }
 
 void screen_overlay_start_flash_cb(void)
 {
-    Ovl09715Ctx *ctx;
+    P8PObj *overlay;
 
     Sg_FadeInW(1);
-    ctx = &g_ovl_ctx;
-    particle_mgr_start(g_ovl_mgr, ctx, 0, 30, 0, 0, 0.003f);
-    ctx->fn104 = (void *)screen_overlay_sync_cam_cb;
-    ctx->b126 = 2;
-    g_ovl_w6a14 = op_func_after_ot3d_set(screen_overlay_draw_white_flash_cb, 0, 0, 0);
+    overlay = &g_screen_overlay_particle;
+    particle_mgr_start(&g_particle_mgr, overlay, 0, 0.003f, 30, 0, 0);
+    overlay->on_tick = screen_overlay_sync_cam_cb;
+    overlay->mode = 2;
+    g_white_flash_draw_hook_id = op_func_after_ot3d_set(screen_overlay_draw_white_flash_cb, 0, 0, 0);
 }
 
 void screen_overlay_wait_end_cb(EffectScript *scr)
 {
-    if (g_ovl_w6a18 == 1) {
-        particle_mgr_free_all(g_ovl_mgr);
-        op_func_after_ot3d_free(g_ovl_w6a14);
-        g_ovl_w6a14 = -1;
+    if (g_end_requested == 1) {
+        particle_mgr_free_all(&g_particle_mgr);
+        op_func_after_ot3d_free(g_white_flash_draw_hook_id);
+        g_white_flash_draw_hook_id = -1;
         scr->state = EFFECT_SCRIPT_RUNNING;
     }
 }

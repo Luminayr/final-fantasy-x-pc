@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -106,28 +106,26 @@ static inline void EgoAttachNode(EgoNode *n, EgoNode *p, EgoClass *klass)
     EgoLinkChild(n, p);
 }
 
-extern EgoClass g_vt_77a8;
+extern EgoClass g_ego_tbl_class;
 
 typedef struct {
     EgoNode node;
-    EePtr p1C;
-    u16 h20;
-    u16 h22;
-} Obj77A8;
+    EePtr storage;
+    u16 capacity, stride;
+} EgoTblView;
 
 typedef struct {
     EePtr obj;
     EePtr parent;
-    EePtr p08;
-    u16 h0C;
-    u16 h0E;
-} Arg77A8;
+    EePtr storage;
+    u16 capacity, stride;
+} EgoTblViewInit;
 
-void EgoTbl_init(Arg77A8 *a)
+void EgoTbl_init(EgoTblViewInit *arg)
 {
-    EE_ARGUMENT(a);
-    EgoAttachNode(&EE_GET(Obj77A8 *, a->obj)->node, EE_GET(EgoNode *, a->parent), &g_vt_77a8);
-    EE_GET(Obj77A8 *, a->obj)->h20 = a->h0C;
-    EE_GET(Obj77A8 *, a->obj)->p1C = a->p08;
-    EE_GET(Obj77A8 *, a->obj)->h22 = a->h0E;
+    EE_ARGUMENT(arg);
+    EgoAttachNode(&EE_GET(EgoTblView *, arg->obj)->node, EE_GET(EgoNode *, arg->parent), &g_ego_tbl_class);
+    EE_GET(EgoTblView *, arg->obj)->capacity = arg->capacity;
+    EE_GET(EgoTblView *, arg->obj)->storage = arg->storage;
+    EE_GET(EgoTblView *, arg->obj)->stride = arg->stride;
 }

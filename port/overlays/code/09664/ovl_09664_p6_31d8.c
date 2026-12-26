@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -44,6 +44,11 @@ typedef struct EgoTaskTag {
     u32 flags;
 } EgoTaskTag;
 
+typedef struct EgoTaskArg {
+    EePtr task;
+    EePtr link;
+} EgoTaskArg;
+
 typedef struct EgoTaskMsg {
     EePtr obj;
     int removed;
@@ -60,6 +65,30 @@ typedef struct EgoTask {
     EePtr func;
     EePtr context;
 } EgoTask;
+
+typedef struct EgoTaskInit {
+    EePtr obj;
+    EePtr func;
+    EePtr context;
+} EgoTaskInit;
+
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
 
 typedef struct EgoNode {
     EePtr klass;
@@ -80,32 +109,40 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
-typedef struct {
-    u8 pad00[0x18];
-    int state;
-} EgoEffInit;
-
-extern EgoNode D_01B009F0;
-
-extern void func_01B02D50(void *);
-
 extern void EgoTask_init(void *);
 
 extern void EgoTaskTag_push_back(void *);
 
+static __inline__ void ego_task_init(EgoTask *task, void (*func)(EgoTaskCall *), void *context)
+{
+    EgoTaskInit args;
+    args.obj = EE_PUT(task);
+    args.func = EE_PUT(func);
+    args.context = EE_PUT(context);
+    EgoTask_init(&args);
+}
+
+static __inline__ void ego_task_push_back(EgoTaskTag *tag, EgoTask *task)
+{
+    EgoTaskArg args;
+    args.task = EE_PUT(tag);
+    args.link = EE_PUT(&task->link);
+    EgoTaskTag_push_back(&args);
+}
+
+typedef struct EgoEffInit {
+    EgoTask task;
+    int state;
+} EgoEffInit;
+
+extern EgoTaskTag g_task_tag;
+
+extern void ego_effect_task(EgoTaskCall *);
+
 void ego_effect_start_task(EgoEffInit *eff)
 {
     EE_ARGUMENT(eff);
-    EePtr msg[3];
-
-    msg[0] = EE_PUT(eff);
-    msg[1] = EE_PUT((void *)func_01B02D50);
-    msg[2] = EE_PUT(eff);
-    EgoTask_init(msg);
-
-    msg[0] = EE_PUT(&D_01B009F0);
-    msg[1] = EE_PUT(eff);
-    EgoTaskTag_push_back(msg);
-
+    ego_task_init(&eff->task, ego_effect_task, eff);
+    ego_task_push_back(&g_task_tag, &eff->task);
     eff->state = 0;
 }

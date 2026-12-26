@@ -5,6 +5,12 @@ extern float eff_sin_t[];
 
 extern void ego_mtx_mul(void *, void *, void *);
 
+static inline void *ego_mtx_mul_in_place(void *m, void *rhs)
+{
+    ego_mtx_mul(m, m, rhs);
+    return m;
+}
+
 void ego_mtx_rot_xyz(void *dst, s32 *rot)
 {
     EE_ARGUMENT(dst); EE_ARGUMENT(rot);
@@ -53,10 +59,7 @@ void ego_mtx_rot_xyz(void *dst, s32 *rot)
     m1[3][2] = 0.0f;
     m1[3][3] = 1.0f;
 
-    {
-        void *p1 = m1;
-        ego_mtx_mul(p1, p1, m0);
-    }
+    ego_mtx_mul_in_place(m1, m0);
 
     s = eff_sin_t[(s32)(rot[0] & 0xFFFF) >> 4];
     c = eff_sin_t[(s32)((rot[0] + 0x4000) & 0xFFFF) >> 4];
@@ -125,10 +128,7 @@ void ego_mtx_rot_zyx(void *dst, s32 *rot)
     m1[3][2] = 0.0f;
     m1[3][3] = 1.0f;
 
-    {
-        void *p1 = m1;
-        ego_mtx_mul(p1, p1, m0);
-    }
+    ego_mtx_mul_in_place(m1, m0);
 
     s = eff_sin_t[(s32)(rot[2] & 0xFFFF) >> 4];
     c = eff_sin_t[(s32)((rot[2] + 0x4000) & 0xFFFF) >> 4];

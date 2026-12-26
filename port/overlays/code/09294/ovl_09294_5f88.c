@@ -52,46 +52,51 @@ struct BounceParticle {
     u16 flags;
 };
 
-extern EePtr D_01B0CC60;
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern s32 D_01B0CC64;
+void effect_task_enqueue(P8Task *);
 
-extern s32 D_01B0CC68;
+P8Task *bounce_particle_pool_init(void *, s32);
 
-extern P8Task *effect_task_alloc(void *);
+void *bounce_particle_pool_alloc(void);
 
-extern void effect_task_enqueue(P8Task *);
+extern EePtr g_bounce_particle_pool;
+
+extern s32 g_bounce_particle_next_index;
+
+extern s32 g_bounce_particle_pool_size;
 
 extern void bounce_particle_pool_update(P8Task *);
 
-P8Task *bounce_particle_pool_init(BounceParticle *buf, s32 count)
+P8Task *bounce_particle_pool_init(void *arg, s32 count)
 {
-    EE_ARGUMENT(buf);
+    EE_ARGUMENT(arg);
+    BounceParticle *buf = arg;
     s32 i;
     P8Task *task;
 
-    D_01B0CC60 = EE_PUT(buf);
+    g_bounce_particle_pool = EE_PUT(buf);
     for (i = 0; i < count; i++, buf++) {
         buf->active = 0;
     }
-    D_01B0CC64 = 0;
-    D_01B0CC68 = count;
+    g_bounce_particle_next_index = 0;
+    g_bounce_particle_pool_size = count;
     task = effect_task_alloc(bounce_particle_pool_update);
     effect_task_enqueue(task);
     return task;
 }
 
-BounceParticle *bounce_particle_pool_alloc(void)
+void *bounce_particle_pool_alloc(void)
 {
     s32 i;
     s32 idx;
 
-    idx = D_01B0CC64;
-    for (i = 0; i < D_01B0CC68; i++) {
-        BounceParticle *p = &EE_GET(BounceParticle *, D_01B0CC60)[idx];
+    idx = g_bounce_particle_next_index;
+    for (i = 0; i < g_bounce_particle_pool_size; i++) {
+        BounceParticle *p = &EE_GET(BounceParticle *, g_bounce_particle_pool)[idx];
 
         idx++;
-        if (idx >= D_01B0CC68) {
+        if (idx >= g_bounce_particle_pool_size) {
             idx = 0;
         }
         if (p->active == 0) {
@@ -100,7 +105,7 @@ BounceParticle *bounce_particle_pool_alloc(void)
             p->colorFrame = 0;
             p->friction = 1.0f;
             p->active = 1;
-            D_01B0CC64 = idx;
+            g_bounce_particle_next_index = idx;
             return p;
         }
     }

@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -59,31 +59,52 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
-typedef struct {
+typedef struct EgoNode {
     EePtr klass;
-    u8 pad04[0x28];
-    float f2c;
-    u32 w30;
-    u32 w34;
+    EePtr next;
+    EePtr prev;
+    EePtr first;
+    EePtr last;
+    EePtr parent;
+    u16 count;
+    u8 mark;
+    u8 b1B;
+} EgoNode;
+
+typedef struct EgoIter {
+    EePtr cur;
+    u8 done;
+    u8 mark;
+    u8 pad06[10];
+} EgoIter;
+
+struct Chr;
+
+typedef struct {
+    EgoNode node;
+    u8 pad1C[0x04];
+    float pos[4];
+    EePtr chr;
+    u32 optIndex;
 } EgoOptpos;
 
 typedef struct {
     EePtr obj;
-    u32 w04;
-    u32 w08;
-    u32 w0c;
-} OvlArgs_09339_33c8;
+    EePtr parent;
+    EePtr chr;
+    u32 optIndex;
+} EgoOptposInit;
 
-extern EgoClass g_vtbl_0fb8;
+extern EgoClass g_ego_optpos_class;
 
-extern void EgoNode_attach(OvlArgs_09339_33c8 *);
+extern void EgoNode_attach(EgoOptposInit *);
 
-void EgoOptpos_init(OvlArgs_09339_33c8 *a0)
+void EgoOptpos_init(EgoOptposInit *a0)
 {
     EE_ARGUMENT(a0);
-    EE_GET(EgoOptpos *, a0->obj)->klass = EE_PUT(&g_vtbl_0fb8);
+    EE_GET(EgoOptpos *, a0->obj)->node.klass = EE_PUT(&g_ego_optpos_class);
     EgoNode_attach(a0);
-    EE_GET(EgoOptpos *, a0->obj)->f2c = 1.0f;
-    EE_GET(EgoOptpos *, a0->obj)->w30 = a0->w08;
-    EE_GET(EgoOptpos *, a0->obj)->w34 = a0->w0c;
+    EE_GET(EgoOptpos *, a0->obj)->pos[3] = 1.0f;
+    EE_GET(EgoOptpos *, a0->obj)->chr = a0->chr;
+    EE_GET(EgoOptpos *, a0->obj)->optIndex = a0->optIndex;
 }

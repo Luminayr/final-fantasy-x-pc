@@ -1,70 +1,46 @@
-#include "color_track.h"
-#include "common.h"
+/* Effect 09632 (Summon): the portal opens: a particle starts 30 units above the place of the scene, turned by a
+ * quarter around x, and the background becomes black. After 130 frames the whole picture gets darker, to alpha 64 in
+ * 20 frames. */
+#include "scene.h"
 #include "vu0.h"
 
-static inline void copy_vec(void *src, void *dst)
-{
+extern struct P8PppMgr g_particle_mgr;
 
-    MMI_COPY_LQ_A3_SRC(src);
-    MMI_COPY_SQ_A3(dst);
-}
-
-typedef struct {
-    u8 pad00[0xC0];
-    float fC0;
-    float fC4;
-    u8 padC8[0xC];
-    float fD4;
-} Sub980;
-
-typedef struct {
-    u8 pad00[0x980];
-    Sub980 sub980;
-    u8 padA58[0x1B8];
-    float vecC10[4];
-    ColorTrack subC20;
-    u8 padCC0[0x148];
-    float fE08;
-} Ovl09632State_1fa8;
-
-extern u8 D_01B09558[];
-extern Ovl09632State_1fa8 *D_01B096A0;
-
-extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
+extern void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 extern void effect_color_flash_start(void *, int);
 extern void yiSetBackColor(int *);
 
 void yojimbo_summon_portal_open_start(void)
 {
-    int arr[4];
-    Ovl09632State_1fa8 *s = D_01B096A0;
-    Sub980 *sub = &s->sub980;
-    ColorTrack *c20;
+    int color[4];
+    YojimboScene *scene = g_scene_work;
+    FadeActor *portal = &scene->parts[8];
+    ColorTrack *flash;
 
-    particle_mgr_start(D_01B09558, sub, 8, 0, 0, 0, 0.01f);
-    copy_vec(s->vecC10, (u8 *)s + 0xA50);
+    particle_mgr_start(&g_particle_mgr, portal, YOJIMBO_PARTICLE_PORTAL, 0.01f, 0, 0, 0);
+    MMI_COPY_VEC_A3(portal->position, scene->origin);
 
-    sub->fC0 = -1.5707963705062866f;
-    sub->fC4 = s->fE08;
-    sub->fD4 -= 30.0f;
+    portal->rotation[0] = -1.5707963705062866f;
+    portal->rotation[1] = scene->yaw;
+    portal->position[1] -= 30.0f;
 
-    c20 = &s->subC20;
-    c20->end[3] = 64;
-    c20->delay = 130;
-    c20->blend = 68;
-    c20->start[3] = 0;
-    c20->start[2] = 0;
-    c20->start[1] = 0;
-    c20->start[0] = 0;
-    c20->end[0] = 0;
-    c20->end[1] = 0;
-    c20->end[2] = 0;
-    c20->fix = 0;
-    effect_color_flash_start(c20, 20);
+    flash = &scene->portalFlash;
+    flash->end[3] = 64;
+    flash->delay = 130;
+    flash->blend = 68;
+    flash->start[3] = 0;
+    flash->start[2] = 0;
+    flash->start[1] = 0;
+    flash->start[0] = 0;
+    flash->end[0] = 0;
+    flash->end[1] = 0;
+    flash->end[2] = 0;
+    flash->fix = 0;
+    effect_color_flash_start(flash, 20);
 
-    arr[0] = 0;
-    arr[3] = 128;
-    arr[1] = 0;
-    arr[2] = 0;
-    yiSetBackColor(arr);
+    color[0] = 0;
+    color[3] = 128;
+    color[1] = 0;
+    color[2] = 0;
+    yiSetBackColor(color);
 }

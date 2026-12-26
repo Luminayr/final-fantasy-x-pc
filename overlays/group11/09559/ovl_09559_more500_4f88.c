@@ -1,15 +1,15 @@
 #include "scene_objects.h"
+#include "ovl_resident.h"
 
-int MsEffectSetMotion(int, int);
-
-/* The scenes use the number of frames as the result: MsEffectSetMotion leaves it in the register. */
-EE_ONLY(void) HOST_ONLY(int) scene_actor_set_motion(SceneActor *p, int a)
+/* Starts a motion; returns its last frame (the opening of the formation scene reads it). */
+int scene_actor_set_motion(SceneActor *actor, int motion)
 {
-    if (p->id != 255) {
-        p->motion = a;
-        p->counter = 0;
-        p->motionResult = MsEffectSetMotion(p->id, a);
-        HOST_ONLY(return p->motionResult;)
+    if (actor->id != 255) {
+        actor->motion = motion;
+        actor->frame = 0;
+        actor->endFrame = MsEffectSetMotion(actor->id, motion);
+        return actor->endFrame;
     }
+    /* The original has no value for the empty actor. */
     HOST_ONLY(return 0;)
 }

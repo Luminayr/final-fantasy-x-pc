@@ -1,5 +1,8 @@
 /* tu_341 0x2d7090-0x2d7c20: low; ~Snd (config/tu_map.tsv) */
-/* DEBT(NAME): module and names guessed: pad/event glue (see w10.h). */
+/* Voice streams and sound effects on top of the sqs driver interface. It turns a voice id into a file name or a
+ * position on the disc, prepares and starts the stream, and does the same for the shout and battle streams from
+ * memory. The second part plays and stops sound effects and changes their volume and pan by a handle, whose highest
+ * bit is clear for separately loaded effects. */
 #include "common.h"
 #include "ffx/platform_cd.h"
 #include "ffx/op_trail.h"
@@ -45,26 +48,26 @@ void SndStreamPCName(u32 a, char *buf)
     c2 += 0x60;
     switch (lang) {
     case 0:
-        func_002F0008(buf, g_SndStreamPcNameVeFmt, id);
+        sprintf(buf, g_SndStreamPcNameVeFmt, id);
         break;
     case 1:
-        func_002F0008(buf, g_SndStreamPcNameVeFmt, id);
+        sprintf(buf, g_SndStreamPcNameVeFmt, id);
         break;
     case 2:
     case 3:
     case 4:
     case 5:
     case 6:
-        func_002F0008(buf, g_SndStreamPcNameVeFmt, id);
+        sprintf(buf, g_SndStreamPcNameVeFmt, id);
         break;
     default:
-        func_002F0008(buf, g_SndStreamPcNameVjFmt, id);
+        sprintf(buf, g_SndStreamPcNameVjFmt, id);
         break;
     }
     buf[8] = c1;
     buf[9] = c2;
     buf[10] = 0;
-    func_002F032C(buf, g_SndStreamPcNameExt);
+    strcat(buf, g_SndStreamPcNameExt);
 }
 
 extern u16 *g_SndStreamDVDPosTable;
@@ -137,14 +140,14 @@ s32 Atel_StreamSeek(s32 *sector, s32 *count, s32 *mode, s32 id, u32 pos) {
         n = 1;
         SndStreamPCName(id, name);
         g_SndStreamFileNameTimer = 0x78;
-        func_002F072C(g_SndStreamFileName, name);
-        func_002F072C(g_SndCurStreamFileName, name);
+        strcpy(g_SndStreamFileName, name);
+        strcpy(g_SndCurStreamFileName, name);
         SndToUpper(g_SndStreamFileName);
         pos = SndStreamDVDPos(0x504);
         *mode = 0x19;
     } else {
         SndStreamPCName(id, name2);
-        func_002F072C(g_SndCurStreamFileName, name2);
+        strcpy(g_SndCurStreamFileName, name2);
     }
     cd = GetCD();
     cd->f10(*mode);
@@ -178,7 +181,7 @@ typedef struct {
     u8 b11[0x10];
 } Cfg2D7480;
 
-extern s8 D_005661F4;
+extern s8 g_HddMode;
 extern char g_SndStreamEmptyFileName[];
 extern char *get_hdd_name(int a);
 extern int hdd_module_file_sector_rel(int a, int b);
@@ -188,19 +191,19 @@ void SndStandbyStreamMain(u32 id, int a1, int a2) {
     s32 sp10;
     Cfg2D7480 *cfg = (Cfg2D7480 *)TkGetFFXCofingAdrs();
 
-    if (g_FFXPcFlag != 0 && D_005661F4 == 0) {
+    if (g_FFXPcFlag != 0 && g_HddMode == 0) {
         if (SndStreamDVDPos(id) == 0xFFFFFFFF) {
             SndStreamPCName(id, buf);
             g_SndStreamFileNameTimer = 0x78;
-            func_002F072C(g_SndStreamFileName, buf);
+            strcpy(g_SndStreamFileName, buf);
             id = 0x504;
-            func_002F072C(g_SndCurStreamFileName, buf);
+            strcpy(g_SndCurStreamFileName, buf);
             SndToUpper(g_SndStreamFileName);
             a1 = 0x19;
             a2 = 1;
         }
         SndStreamPCName(id, buf);
-        func_002F072C(g_SndCurStreamFileName, buf);
+        strcpy(g_SndCurStreamFileName, buf);
         iVoiceStandby(buf, 0, 0);
     } else {
         u32 v = SndStreamDVDPos(id);
@@ -214,7 +217,7 @@ void SndStandbyStreamMain(u32 id, int a1, int a2) {
         } else {
             flag = 1;
         }
-        if (D_005661F4 != 0 && flag != 0) {
+        if (g_HddMode != 0 && flag != 0) {
             name = get_hdd_name(a1);
             off = hdd_module_file_sector_rel(a1, sp10) + (v & 0xFFFF);
         }
@@ -222,7 +225,7 @@ void SndStandbyStreamMain(u32 id, int a1, int a2) {
     }
     SndSqsIopFrame();
     g_SndStandbyState.pend |= 1;
-    D_0078BA1C |= g_SndStandbyState.pend;
+    g_SndStandbyBusy |= g_SndStandbyState.pend;
 }
 
 void SndStandbyStream(s32 v)
@@ -274,7 +277,7 @@ void SndStartBattleStream(int a, int b, int c)
 {
     SqsBattleStreamingStart(a, b, c);
     g_SndStandbyState.pend |= 1;
-    D_0078BA1C |= g_SndStandbyState.pend;
+    g_SndStandbyBusy |= g_SndStandbyState.pend;
 }
 
 void SndStandbyShoutStream(void *buffer, int size)
@@ -285,7 +288,7 @@ void SndStandbyShoutStream(void *buffer, int size)
 void SndStartShoutStream(s32 arg0, s32 arg1, s32 arg2) {
     u32 temp_2;
 
-    EE_PROTO(void (*)(s32, s32, s32), SqsShoutStreamingStart)(arg0 EE_ONLY(, arg1, (TkCheckPlayVoice() != 0) ? arg2 : 0)); /* DEBT(TYPE): SqsShoutStreamingStart reads only the first argument */
+    SqsShoutStreamingStart(arg0, arg1, (TkCheckPlayVoice() != 0) ? arg2 : 0);
     temp_2 = g_SndShoutStreamState.pend | 1;
     g_SndShoutStreamState.pend = temp_2;
     g_SndShoutStreamBusy |= temp_2;
@@ -302,7 +305,7 @@ void SndStartStream(void) {
     temp_3 = g_SndStandbyState.pend | 1;
     temp_5 = g_SndVagStreamState.pend | 1;
     g_SndVagStreamState.pend = temp_5;
-    D_0078BA1C |= temp_3;
+    g_SndStandbyBusy |= temp_3;
     g_SndVagStreamBusy |= temp_5;
     g_SndStandbyState.pend = temp_3;
 }
@@ -318,7 +321,7 @@ void SndStartStream2(s32 a, s32 b) {
     temp_3 = g_SndStandbyState.pend | 1;
     temp_5 = g_SndVagStreamState.pend | 1;
     g_SndVagStreamState.pend = temp_5;
-    D_0078BA1C |= temp_3;
+    g_SndStandbyBusy |= temp_3;
     g_SndVagStreamBusy |= temp_5;
     g_SndStandbyState.pend = temp_3;
 }
@@ -345,9 +348,9 @@ int SndGetStreamState(void)
     return (c | b) | a;
 }
 
-u32 func_002D7970(void)
+u32 SndGetStandbyBusyFlag(void)
 {
-    return D_0078BA1C;
+    return g_SndStandbyBusy;
 }
 
 void SndSepPlaySimple(int handle)

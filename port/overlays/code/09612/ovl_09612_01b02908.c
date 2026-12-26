@@ -27,6 +27,25 @@ struct ParticleShake {
     u8 pad2E[2];
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -34,6 +53,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -67,10 +98,53 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
 
 typedef struct {
     u8 pad00[0x28];
@@ -89,16 +163,21 @@ typedef struct {
 
 typedef struct {
     ParticleParts parts;
-    u8 buf14B0[0x30];
-    float vec14E0[4], vec14F0[4];
-    float vec1500[4], vec1510[4], vec1520[4];
+    float matrix[4][4];
+    float angles[4];
+    float position[4];
+    float origin[4];
+    float eruption[4];
     BlurTrack blurs[2];
     ParticleShake shakes[2];
     u8 pad15C8[8];
-    u8 buf15D0[0xB0];
-    u8 buf1680[0x140];
-    u8 buf17C0[0x40];
-    float f1800;
+    P8Fade fade;
+    u8 pad1610[0x70];
+    Burst impact;
+    u8 pad17A8[0x18];
+    P8SoundSequence sound;
+    u8 pad17F4[0x0C];
+    float yaw;
     int w1804;
     float phase;
     int finished;
@@ -146,83 +225,93 @@ extern float op_random(float);
 
 extern float op_random_p(float);
 
-extern u8 D_01B0A408;
+struct ShapeAnimation;
 
-extern u8 D_01B0A448;
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern EePtr D_01B0A568;
+EePtr *particle_mgr_get_shape_anim(void *, int);
 
-extern P8PObj *particle_mgr_start(void *, P8PObj *, int, int, int, P8PObjFn, float);
+void shape_player_init(void *, void *);
 
-extern EePtr *particle_mgr_get_shape_anim(void *, int);
+void *animated_particle_pool_alloc(void);
 
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
+enum {
+    IFRIT_PARTICLE_ROCK_LOWER = 0,
+    IFRIT_PARTICLE_PILLAR_FLAME = 1,
+    IFRIT_PARTICLE_LANDING = 2
+};
 
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
+enum { IFRIT_SPRITE_SPARK = 2 };
+
+extern u8 g_particle_mgr_cfg1;
+
+extern u8 g_particle_mgr_cfg2;
+
+extern EePtr g_scene_work;
 
 void ifrit_summon_spawn_rising_sparks(void)
 {
-    float mat0[16];
-    float mat1[16];
-    float v80[4];
-    float v90[4];
-    PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
+    float unit[16];
+    float turn[16];
+    float direction[4];
+    float radius[4];
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
     int i, j;
 
-    sceVu0UnitMatrix(mat0);
-    v90[0] = 0.0f;
-    v90[1] = 0.0f;
-    v90[3] = 1.0f;
+    sceVu0UnitMatrix(unit);
+    radius[0] = 0.0f;
+    radius[1] = 0.0f;
+    radius[3] = 1.0f;
 
     for (i = 0; i < 25; i++) {
         for (j = 0; j < 8; j++) {
-            AnimatedParticleSlot *p = animated_particle_pool_alloc();
-            EePtr *tex;
-            float r;
-            if (p == 0) {
+            AnimatedParticleSlot *particle = animated_particle_pool_alloc();
+            EePtr *shapes;
+            float yaw;
+            if (particle == 0) {
                 break;
             }
-            tex = particle_mgr_get_shape_anim(&D_01B0A408, 2);
-            shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *tex));
-            copy_vec(p->pos, s->vec1500);
-            p->pos[1] += op_random(20.0f) - 30.0f;
-            r = op_random(3.14159274f);
-            sceVu0RotMatrixY(mat1, mat0, r);
-            v90[2] = op_random(25.0f);
-            sceVu0ApplyMatrix(v80, mat1, v90);
-            p->pos[0] += v80[0];
-            p->pos[2] += v80[2];
-            p->velocity[0] = v80[0] * 0.015f + op_random(0.02f);
-            p->velocity[1] = -op_random_p(2.0f);
-            p->velocity[2] = v80[2] * 0.015f + op_random(0.02f);
-            p->angle = op_random(3.14159274f);
-            p->acceleration[0] = 0.0f;
-            p->acceleration[1] = op_random(0.01f) + 0.035f;
-            p->acceleration[2] = 0.0f;
-            p->accelerationScale = 1.0f;
-            p->baseScale = (op_random(0.2f) + 1.0f) * 0.03f;
-            p->scaleFactor = 0.0f;
-            p->scaleDuration = 140;
-            p->scaleFrame = 0;
-            p->life = 140;
-            p->colorDuration = 0;
-            p->delay = i;
+            shapes = particle_mgr_get_shape_anim(&g_particle_mgr_cfg1, IFRIT_SPRITE_SPARK);
+            shape_player_init(&particle->animation, EE_GET(ShapeAnimation *, *shapes));
+            copy_vec(particle->pos, scene->position);
+            particle->pos[1] += op_random(20.0f) - 30.0f;
+            yaw = op_random(3.14159274f);
+            sceVu0RotMatrixY(turn, unit, yaw);
+            radius[2] = op_random(25.0f);
+            sceVu0ApplyMatrix(direction, turn, radius);
+            particle->pos[0] += direction[0];
+            particle->pos[2] += direction[2];
+            particle->velocity[0] = direction[0] * 0.015f + op_random(0.02f);
+            particle->velocity[1] = -op_random_p(2.0f);
+            particle->velocity[2] = direction[2] * 0.015f + op_random(0.02f);
+            particle->angle = op_random(3.14159274f);
+            particle->acceleration[0] = 0.0f;
+            particle->acceleration[1] = op_random(0.01f) + 0.035f;
+            particle->acceleration[2] = 0.0f;
+            particle->accelerationScale = 1.0f;
+            particle->baseScale = (op_random(0.2f) + 1.0f) * 0.03f;
+            particle->scaleFactor = 0.0f;
+            particle->scaleDuration = 140;
+            particle->scaleFrame = 0;
+            particle->life = 140;
+            particle->colorDuration = 0;
+            particle->delay = i;
         }
     }
 }
 
 void dark_ifrit_summon_ascent_step(void)
 {
-    PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
-    s->vec1500[1] -= 1.0f;
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
+    scene->position[1] -= 1.0f;
 }
 
 void ifrit_summon_pillar_flame_start(void)
 {
-    PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
-    P8PObj *obj = &s->parts.objects[6];
-    particle_mgr_start(&D_01B0A448, obj, 1, 0, 0, 0, 0.055f);
-    copy_vec(obj->trans.f, s->vec1500);
-    obj->rot.v.y = s->f1800;
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
+    P8PObj *obj = &scene->parts.objects[6];
+    particle_mgr_start(&g_particle_mgr_cfg2, obj, IFRIT_PARTICLE_PILLAR_FLAME, 0.055f, 0, 0, 0);
+    copy_vec(obj->trans.f, scene->position);
+    obj->rot.v.y = scene->yaw;
     obj->trans.f[1] += 20.0f;
 }

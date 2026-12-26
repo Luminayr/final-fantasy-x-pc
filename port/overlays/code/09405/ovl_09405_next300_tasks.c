@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 RcefObj *rcefMainCreateTask(RcefMainCtx *, W3TaskFn);
 
@@ -32,13 +32,17 @@ void rcefTaskWaitMotionSeq(W3Task *);
 
 void rcefTaskWaitOnlyTaskSeq(W3Task *);
 
+void rcefSetMove(int, int, int, int, int, int, float, float, float, float, float);
+
+enum {
+    RCEF_TASK_ACTIVE = 1,
+    RCEF_TASK_CONTINUE = 2,
+    RCEF_TASK_END = 4
+};
+
 extern int g_RcefMainCaster;
 
-extern EePtr D_01B01CD0;
-
-void rcefTaskWaitMoveSeq(W3Task *);
-
-void rcefSetMove(int, int, int, int, int, int, float, float, float, float, float);
+extern EePtr g_target_task;
 
 void munch_swallow_motion_seq(W3Task *);
 
@@ -76,113 +80,113 @@ void munch_chew_splash_left_seq(W3Task *);
 
 void munch_spit_par_seq(W3Task *);
 
-void munch_swallow_motion_seq(W3Task *t)
+void munch_swallow_motion_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
  rcefSetMotion(g_RcefMainCaster,176);
- rcefTaskSetSeq(t,munch_swallow_start_seq);
- rcefTaskWait(t,25);
+ rcefTaskSetSeq(task,munch_swallow_start_seq);
+ rcefTaskWait(task,25);
 }
 
-void munch_swallow_start_seq(W3Task *t)
+void munch_swallow_start_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
- D_01B01CD0 = EE_PUT(RcefStartTask(&D_00313CB0,munch_target_swallow_init_seq));
- rcefMainCreateTask(&D_00313CB0,munch_suction_par_seq);
- rcefTaskSetSeq(t,munch_swallow_wait_seq);
- rcefTaskWait(t,20);
+    EE_ARGUMENT(task);
+ g_target_task = EE_PUT(RcefStartTask(&g_RcefMainCtx,munch_target_swallow_init_seq));
+ rcefMainCreateTask(&g_RcefMainCtx,munch_suction_par_seq);
+ rcefTaskSetSeq(task,munch_swallow_wait_seq);
+ rcefTaskWait(task,20);
 }
 
-void munch_swallow_wait_seq(W3Task *t)
+void munch_swallow_wait_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
  int caster=g_RcefMainCaster;
  rcefPlaySeIfCueIdle(2);
- rcefTaskSetSeq(t,munch_first_chew_seq);
- rcefTaskCallSeq(t,rcefTaskWaitMotionSeq);
- t->frame[t->sp].count=caster;
+ rcefTaskSetSeq(task,munch_first_chew_seq);
+ rcefTaskCallSeq(task,rcefTaskWaitMotionSeq);
+ task->frame[task->sp].count=caster;
 }
 
-void munch_first_chew_seq(W3Task *t)
+void munch_first_chew_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
- int caster=D_00313CB0.caster;
+    EE_ARGUMENT(task);
+ int caster=g_RcefMainCtx.caster;
  rcefSetMotion(caster,177);
- rcefMainCreateTask(&D_00313CB0,munch_chew_splash_center_seq);
- rcefMainCreateTask(&D_00313CB0,munch_chew_splash_right_seq);
- rcefMainCreateTask(&D_00313CB0,munch_chew_splash_left_seq);
- rcefTaskSetSeq(t,munch_second_chew_seq);
- rcefTaskCallSeq(t,rcefTaskWaitMotionSeq);
- t->frame[t->sp].count=caster;
+ rcefMainCreateTask(&g_RcefMainCtx,munch_chew_splash_center_seq);
+ rcefMainCreateTask(&g_RcefMainCtx,munch_chew_splash_right_seq);
+ rcefMainCreateTask(&g_RcefMainCtx,munch_chew_splash_left_seq);
+ rcefTaskSetSeq(task,munch_second_chew_seq);
+ rcefTaskCallSeq(task,rcefTaskWaitMotionSeq);
+ task->frame[task->sp].count=caster;
 }
 
-void munch_second_chew_seq(W3Task *t)
+void munch_second_chew_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
- int caster=D_00313CB0.caster;
+    EE_ARGUMENT(task);
+ int caster=g_RcefMainCtx.caster;
  rcefSetMotion(caster,177);
- rcefMainCreateTask(&D_00313CB0,munch_chew_splash_center_seq);
- rcefMainCreateTask(&D_00313CB0,munch_chew_splash_right_seq);
- rcefMainCreateTask(&D_00313CB0,munch_chew_splash_left_seq);
- rcefTaskSetSeq(t,munch_spit_motion_seq);
- rcefTaskCallSeq(t,rcefTaskWaitMotionSeq);
- t->frame[t->sp].count=caster;
+ rcefMainCreateTask(&g_RcefMainCtx,munch_chew_splash_center_seq);
+ rcefMainCreateTask(&g_RcefMainCtx,munch_chew_splash_right_seq);
+ rcefMainCreateTask(&g_RcefMainCtx,munch_chew_splash_left_seq);
+ rcefTaskSetSeq(task,munch_spit_motion_seq);
+ rcefTaskCallSeq(task,rcefTaskWaitMotionSeq);
+ task->frame[task->sp].count=caster;
 }
 
-void munch_spit_motion_seq(W3Task *t)
+void munch_spit_motion_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
  rcefSetMotion(g_RcefMainCaster,178);
- rcefTaskSetSeq(t,munch_spit_release_seq);
- rcefTaskWait(t,22);
+ rcefTaskSetSeq(task,munch_spit_release_seq);
+ rcefTaskWait(task,22);
 }
 
-void munch_spit_release_seq(W3Task *t)
+void munch_spit_release_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
- int caster=D_00313CB0.caster;
+    EE_ARGUMENT(task);
+ int caster=g_RcefMainCtx.caster;
  rcefPlaySe(1);
- EE_GET(W3Task *, D_01B01CD0)->frame[EE_GET(W3Task *, D_01B01CD0)->sp].count++;
- rcefMainCreateTask(&D_00313CB0,munch_spit_par_seq);
- rcefTaskSetSeq(t,munch_return_move_seq);
- rcefTaskCallSeq(t,rcefTaskWaitMotionSeq);
- t->frame[t->sp].count=caster;
+ EE_GET(W3Task *, g_target_task)->frame[EE_GET(W3Task *, g_target_task)->sp].count++;
+ rcefMainCreateTask(&g_RcefMainCtx,munch_spit_par_seq);
+ rcefTaskSetSeq(task,munch_return_move_seq);
+ rcefTaskCallSeq(task,rcefTaskWaitMotionSeq);
+ task->frame[task->sp].count=caster;
 }
 
-void munch_return_motion_seq(W3Task *t)
+void munch_return_motion_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
  rcefSetMotion(g_RcefMainCaster,16);
- rcefTaskSetSeq(t,munch_return_move_seq);
+ rcefTaskSetSeq(task,munch_return_move_seq);
 }
 
-void munch_return_move_seq(W3Task *t)
+void munch_return_move_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
  int caster=g_RcefMainCaster;
  rcefResetCasterMotion();
  rcefSetMove(caster, 1, 0, 30, 32, 32, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
- rcefTaskSetSeq(t,munch_wait_children_seq);
- rcefTaskCallSeq(t,rcefTaskWaitMoveSeq);
- t->frame[t->sp].count=caster;
+ rcefTaskSetSeq(task,munch_wait_children_seq);
+ rcefTaskCallSeq(task,rcefTaskWaitMoveSeq);
+ task->frame[task->sp].count=caster;
 }
 
-void munch_wait_children_seq(W3Task *t)
+void munch_wait_children_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
- rcefTaskSetSeq(t,munch_task_dispatch_end);
- rcefTaskCallSeq(t,rcefTaskWaitOnlyTaskSeq);
+    EE_ARGUMENT(task);
+ rcefTaskSetSeq(task,munch_task_dispatch_end);
+ rcefTaskCallSeq(task,rcefTaskWaitOnlyTaskSeq);
 }
 
-void munch_task_dispatch_end(W3Task *t)
+void munch_task_dispatch_end(W3Task *task)
 {
-    EE_ARGUMENT(t);
- rcefTaskSetSeq(t,munch_task_end_seq);
- rcefTaskCallSeq(t,munch_task_dispatch_end);
+    EE_ARGUMENT(task);
+ rcefTaskSetSeq(task,munch_task_end_seq);
+ rcefTaskCallSeq(task,munch_task_dispatch_end);
 }
 
-void munch_task_end_seq(W3Task *t)
+void munch_task_end_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
- t->flags|=4;
+    EE_ARGUMENT(task);
+ task->flags|=RCEF_TASK_END;
 }

@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -84,19 +85,17 @@ struct P8Task {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -148,7 +147,7 @@ typedef struct {
     ParticleModel startModel;
     u8 pad130[0x390];
     ParticleModel groundModel;
-    ParticleModel sourceModel;
+    ParticleModel groundHighModel;
     ParticleModel burstModel;
     u8 pad850[0x130];
     ParticleModel model;
@@ -156,7 +155,7 @@ typedef struct {
     ParticleModel targetModels[24];
     ParticleModel pair[2];
     u8 transform[0x30];
-    float sourceCopy[4];
+    float transformPosition[4];
     float facing[4];
     float source[4];
     float start[4];
@@ -206,45 +205,46 @@ static __inline__ void copy_vec(void *dst, void *src)
     vu0m_copy(dst, src);
 }
 
-extern EePtr D_01B0A988;
-
-extern void effect_target_make_scale_rot_mtx(int, void *, void *);
-
-extern void effect_screen_shake_start(ParticleShake *, int);
-
-extern void effect_zoom_blur_start(Burst *, int);
-
-void dark_hellfire_short_rear_stance_start(void)
+static inline float wrapped_angle(float angle)
 {
-    ParticleScene9607 *s = EE_GET(ParticleScene9607 *, D_01B0A988);
-    ParticleShake *s0;
-    Burst *impact;
-    float f;
-
-    s->facing[0] = 0.0f;
-    f = s->heading - 0.52359879f;
-    if (f > 3.1415927f) {
-        f -= 6.2831855f;
-    } else if (f < -3.1415927f) {
-        f += 6.2831855f;
+    if (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    } else if (angle < -3.1415927f) {
+        angle += 6.2831855f;
     }
-    s->facing[2] = 0.0f;
-    s->facing[1] = f;
-    effect_target_make_scale_rot_mtx(-1, s->transform, &s->facing[0]);
-    copy_vec(s->source, s->offsetPoint);
+    return angle;
+}
 
-    s0 = &s->shakes[0];
-    effect_screen_shake_start(s0, 0x65);
-    s0->curve[0][0] = 1.5f;
-    s0->curve[0][1] = 0.0f;
-    s0->curve[0][2] = 1.0f;
-    s0->curve[1][0] = 1.5f;
-    s0->curve[1][1] = 0.0f;
-    s0->curve[1][2] = 1.0f;
-    s0->delay = 0x28;
-    s0->flags |= 3;
+void effect_target_make_scale_rot_mtx(int, void *, void *);
 
-    impact = &s->impact;
-    SetImpactBurst(impact, 40);
-    effect_zoom_blur_start(impact, 0x50);
+void effect_zoom_blur_start(void *, int);
+
+void effect_screen_shake_start(void *, int);
+
+extern EePtr g_scene_work;
+
+void dark_hellfire_short_front_stance_start(void)
+{
+    ParticleScene9607 *scene = EE_GET(ParticleScene9607 *, g_scene_work);
+    ParticleShake *shake;
+
+    scene->facing[0] = 0.0f;
+    scene->facing[1] = wrapped_angle(scene->heading - 0.52359879f);
+    scene->facing[2] = 0.0f;
+    effect_target_make_scale_rot_mtx(-1, scene->transform, &scene->facing[0]);
+    copy_vec(scene->source, scene->offsetPoint);
+
+    shake = &scene->shakes[0];
+    effect_screen_shake_start(shake, 0x65);
+    shake->curve[0][0] = 1.5f;
+    shake->curve[0][1] = 0.0f;
+    shake->curve[0][2] = 1.0f;
+    shake->curve[1][0] = 1.5f;
+    shake->curve[1][1] = 0.0f;
+    shake->curve[1][2] = 1.0f;
+    shake->delay = 0x28;
+    shake->flags |= 3;
+
+    SetImpactBurst(&scene->impact, 40);
+    effect_zoom_blur_start(&scene->impact, 80);
 }

@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -91,6 +91,12 @@ typedef struct EgoShortVisit {
     u8 mark;
 } EgoShortVisit;
 
+extern int MsRnd(void);
+
+extern float frnd(void);
+
+extern void MsScreenOffset(float, float);
+
 typedef struct EgoShake EgoShake;
 
 struct EgoShake {
@@ -101,73 +107,65 @@ struct EgoShake {
     EePtr child;
     u32 pad14;
     u8 pad18[2];
-    u8 state;
+    u8 mark;
     u8 pad1b;
-    float f1c;
-    float f20;
-    float f24;
-    float f28;
-    float timer;
+    float x, xRange;
+    float y, yRange;
+    float frames;
     u8 flags;
 };
 
-typedef struct Visit1ED48 {
+typedef struct EgoShakeVisit {
     EePtr node;
-    u8 visited;
-    u8 target_state;
-} Visit1ED48;
-
-extern float func_001aced8(void);
-
-extern s32 func_001acea0(void);
-
-extern void func_001aac18(float, float);
+    u8 done;
+    u8 mark;
+} EgoShakeVisit;
 
 extern void EgoNode_detach(EePtr *);
 
 extern void effect_clear_screen_offset(EePtr *);
 
-void EgoShake_visit(Visit1ED48 *v)
+void EgoShake_visit(EgoShakeVisit *visit)
 {
-    EE_ARGUMENT(v);
-    EgoShake *self = EE_GET(EgoShake *, v->node);
-    EgoShake *cur;
+    EE_ARGUMENT(visit);
+    EgoShake *shake = EE_GET(EgoShake *, visit->node);
+    EgoShake *child;
 
-    if (self->state == v->target_state) {
-        v->visited = 0;
+    if (shake->mark == visit->mark) {
+        visit->done = 0;
     } else {
-        cur = EE_GET(EgoShake *, self->child);
-        while (cur != self) {
-            v->node = EE_PUT(cur);
-            cur = EE_GET(EgoShake *, cur->next);
-            EE_GET(void (*)(struct EgoShortVisit *), EE_GET(EgoClass *, EE_GET(EgoShake *, v->node)->klass)->methods[EGO_NODE_VISIT].visitShort)((EgoShortVisit *)v);
+        child = EE_GET(EgoShake *, shake->child);
+        while (child != shake) {
+            visit->node = EE_PUT(child);
+            child = EE_GET(EgoShake *, child->next);
+            EE_GET(void (*)(struct EgoShortVisit *), EE_GET(EgoClass *, EE_GET(EgoShake *, visit->node)->klass)->methods[EGO_NODE_VISIT].visitShort)((EgoShortVisit *)visit);
         }
-        v->node = EE_PUT(self);
-        self->state = v->target_state;
-        v->visited = 1;
+        visit->node = EE_PUT(shake);
+        shake->mark = visit->mark;
+        visit->done = 1;
     }
 
-    if (v->visited & 1) {
-        self = EE_GET(EgoShake *, v->node);
-        if (self->flags & 1) {
-            if (self->timer-- != 0.0f) {
-                float r = func_001aced8() - 0.99f;
-                float x = (self->f1c + self->f20 * r) * (float)(1 - (func_001acea0() & 2));
-                float y = (self->f24 + self->f28 * r) * (float)(1 - (func_001acea0() & 2));
-                func_001aac18(x, y);
+    if (visit->done & 1) {
+        shake = EE_GET(EgoShake *, visit->node);
+        if (shake->flags & 1) {
+            if (shake->frames-- != 0.0f) {
+                float random = frnd() - 0.99f;
+                float offsetX = (shake->x + shake->xRange * random) * (float)(1 - (MsRnd() & 2));
+                float offsetY = (shake->y + shake->yRange * random) * (float)(1 - (MsRnd() & 2));
+                MsScreenOffset(offsetX, offsetY);
             } else {
-                self->flags &= ~1;
-                if (self->flags & 2) {
-                    EePtr arg0;
-                    EePtr arg1;
-                    arg0 = EE_PUT(self);
-                    EgoNode_detach(&arg0);
-                    arg1 = EE_PUT(self);
-                    effect_clear_screen_offset(&arg1);
+                shake->flags &= ~1;
+                if (shake->flags & 2) {
+                    EePtr detachArg;
+                    EePtr offsetArg;
+                    detachArg = EE_PUT(shake);
+                    EgoNode_detach(&detachArg);
+                    offsetArg = EE_PUT(shake);
+                    effect_clear_screen_offset(&offsetArg);
                 }
             }
         } else {
-            func_001aac18(0.0f, 0.0f);
+            MsScreenOffset(0.0f, 0.0f);
         }
     }
 }

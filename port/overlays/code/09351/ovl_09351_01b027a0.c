@@ -5,6 +5,11 @@
 #include "ffx/model_draw_types.h"
 #include "ffx/shape_animation.h"
 
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
 typedef struct BlurTrack BlurTrack;
 
 typedef void (*BlurFinish)(BlurTrack *);
@@ -26,6 +31,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +58,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -82,6 +88,37 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -89,11 +126,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -102,19 +135,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -237,14 +268,6 @@ typedef struct {
     int acknowledged;
 } ParticleScene9351;
 
-static inline void BindSecondBeamModel(ParticleModel *model, ParticleModelUpdate update)
-{
-
-    s32 joint = 0x37;
-    model->update = EE_PUT(update);
-    model->arg.value = joint;
-}
-
 typedef union {
     u32 packed;
     u8 rgba[4];
@@ -274,45 +297,50 @@ typedef struct {
 
 extern float op_random(float);
 
-extern EePtr D_01B0E828;
+struct ShapeAnimation;
 
-extern u8 D_01B0D6B8[];
+void effect_task_free(P8Task *);
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+int particle_mgr_free(void *, void *);
+
+EePtr *particle_mgr_get_shape_anim(void *, int);
+
+void shape_player_init(void *, void *);
+
+void *animated_particle_pool_alloc(void);
+
+float bezier_eval_cubic(float, float, float, float, float);
+
+extern EePtr g_scene_work;
+
+extern u8 g_particle_mgr[];
 
 extern void particle_model_track_caster_bone(ParticleModel *);
 
-extern void particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
-
-extern float bezier_eval_cubic(float, float, float, float, float);
-
-extern void particle_mgr_free(void *, void *);
-
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
-
-extern EePtr *particle_mgr_get_shape_anim(void *, s32);
-
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-
-extern void effect_task_free(P8Task *);
-
-void hellfire_hand_flames_start(void)
+ParticleModel *hellfire_hand_flames_start(void)
 {
-    ParticleScene9351 *g = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *g = EE_GET(ParticleScene9351 *, g_scene_work);
     ParticleModel *it = &g->items[8];
+    ParticleModel *started;
 
-    particle_mgr_start(D_01B0D6B8, it, 11, 0, 0, 0, 0.05f);
+    particle_mgr_start(g_particle_mgr, it, 11, 0.05f, 0, 0, 0);
     it->arg.value = 0x11;
     it->update = EE_PUT(particle_model_track_caster_bone);
 
     it = &g->items[9];
-    particle_mgr_start(D_01B0D6B8, it, 11, 0, 0, 0, 0.05f);
-    BindSecondBeamModel(it, particle_model_track_caster_bone);
+    started = particle_mgr_start(g_particle_mgr, it, 11, 0.05f, 0, 0, 0);
+    it->arg.value = 0x37;
+    it->update = EE_PUT(particle_model_track_caster_bone);
+    return started;
 }
 
 void hellfire_bezier_beams_task(P8Task *a0)
 {
     EE_ARGUMENT(a0);
     float v00[4];
-    BeamPath *beam = EE_GET(ParticleScene9351 *, D_01B0E828)->beams;
+    BeamPath *beam = EE_GET(ParticleScene9351 *, g_scene_work)->beams;
     s32 done = 0;
     s32 i;
 
@@ -326,9 +354,9 @@ void hellfire_bezier_beams_task(P8Task *a0)
         v00[1] = bezier_eval_cubic(beam->control[0][1], beam->control[1][1], beam->control[2][1], beam->control[3][1], beam->progress);
         v00[2] = bezier_eval_cubic(beam->control[0][2], beam->control[1][2], beam->control[2][2], beam->control[3][2], beam->progress);
         v00[3] = 1.0f;
-        vu0m_copy(beam->model.position, v00);
+        copy_vec(beam->model.position, v00);
         if (beam->remaining == 0) {
-            particle_mgr_free(D_01B0D6B8, beam);
+            particle_mgr_free(g_particle_mgr, beam);
             done = 1;
         } else {
             beam->remaining--;
@@ -339,8 +367,8 @@ void hellfire_bezier_beams_task(P8Task *a0)
             if (p == 0) {
                 break;
             }
-            shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(D_01B0D6B8, 0)));
-            vu0m_copy(p->pos, v00);
+            shape_player_init(&p->animation, EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(g_particle_mgr, 0)));
+            copy_vec(p->pos, v00);
             p->pos[0] += op_random(8.0f);
             p->pos[1] += op_random(8.0f);
             p->pos[2] += op_random(8.0f);

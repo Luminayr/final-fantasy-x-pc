@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -89,11 +90,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -102,19 +99,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -237,19 +232,19 @@ typedef struct {
     int acknowledged;
 } ParticleScene9351;
 
-extern void sceVu0InversMatrix(void *, void *);
+extern void sceVu0InversMatrix(void *, const void *);
 
 extern void sceVu0UnitMatrix(void *);
 
-extern int yiRectToOMD(void *, int, void *, int, void *, void *, void *, int);
+extern int yiRectToOMD(void *, int, void *, int, void *, float *, float *, int);
 
 extern void sceVu0RotMatrix(void *, void *, float *);
 
-extern EePtr D_01B0E828;
+void vec3_add_rotated_offset(void *, void *, void *);
 
-extern EePtr D_01B0E82C;
+extern EePtr g_scene_work;
 
-extern void vec3_add_rotated_offset(float *, float *, float *);
+extern EePtr g_ground_slab_mesh;
 
 void hellfire_init_ground_slab_bounds(void)
 {
@@ -262,13 +257,12 @@ void hellfire_init_ground_slab_bounds(void)
     float pmax[4];
     ParticleScene9351 *s3;
     float a;
-    s32 bits;
 
     off[0] = 23.4334011f;
     off[1] = 0.0f;
     off[2] = -7.58119392f;
     off[3] = 1.0f;
-    s3 = EE_GET(ParticleScene9351 *, D_01B0E828);
+    s3 = EE_GET(ParticleScene9351 *, g_scene_work);
 
     rot[0] = 0.0f;
     a = s3->facing[1] - 1.22173059f;
@@ -299,8 +293,7 @@ void hellfire_init_ground_slab_bounds(void)
         float *dst;
         float sc = 0.100000001f;
         dst = m0[3];
-
-        (vu0m_scale(dst, v0, sc, 3), ((bits) = ({ __typeof__(sc) _val = (sc); __typeof__(bits) _out; __builtin_memcpy(&_out, &_val, 4); _out; })));
+        vu0m_scale(dst, v0, sc, 3);
     }
 
     sceVu0InversMatrix(&m1[0][0], &m0[0][0]);
@@ -313,7 +306,7 @@ void hellfire_init_ground_slab_bounds(void)
     pmax[1] = 0.0f;
     pmax[2] = 4.80000019f;
     pmax[3] = 1.0f;
-    yiRectToOMD(EE_GET(struct YiMesh1854D8 *, D_01B0E82C), 0x80000, 0, 0, &m1[0][0], pmin, pmax, 1);
+    yiRectToOMD(EE_GET(struct YiMesh1854D8 *, g_ground_slab_mesh), 0x80000, 0, 0, &m1[0][0], pmin, pmax, 1);
 
     {
         float *pcc0 = s3->bounds.min;

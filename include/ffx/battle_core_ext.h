@@ -1,5 +1,8 @@
 #ifndef FFX_S3_H
 #define FFX_S3_H
+
+/* Signals that a hit character gives to a battle effect, message windows of the battle, and texts of its menu. */
+
 #include "ffx/types.h"
 #include "ffx/battle_excel.h"
 
@@ -11,12 +14,12 @@ void MsEffectSignalDamage(int id, BtlChr *c, int a);
 void MsEffectSignalMotion(int id, BtlChr *c, int a);
 void MsEffectSignalAvoid(int id, BtlChr *c);
 void TOBtlCloseSimpleHelpMes(void);
-int TOBtlDrawGetLimitTypeMessageWindow(int a, int b);
-int TOBtlDrawGetItemMessageWindow(int a, int b);
-int TOBtlDrawGetMoneyMessageWindow(int a);
+int TOBtlDrawGetLimitTypeMessageWindow(int chr, int mode);
+int TOBtlDrawGetItemMessageWindow(int item, int count);
+int TOBtlDrawGetMoneyMessageWindow(int gil);
 int TOBtlDrawFirstStrikePlayerMessageWindow(void);
 int TOBtlDrawFirstStrikeEnemyMessageWindow(void);
-int TOBtlDrawLearningMessageWindow(int a, int b);
+int TOBtlDrawLearningMessageWindow(int chr, int command);
 extern BattleExcelFile g_BtlMenuTextEntry16;
 extern BattleExcelFile g_BtlMenuTextEntry14;
 extern BattleExcelFile g_BtlMenuTextEntry15;

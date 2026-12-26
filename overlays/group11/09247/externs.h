@@ -1,17 +1,13 @@
 #ifndef OVL_09247_EXTERNS_H
 #define OVL_09247_EXTERNS_H
+#include "ego_init.h"
 
 /* Shared extern declarations for overlay container 09247. */
-extern unsigned char D_01B00C20[];
-extern unsigned char D_01B00C38[];
-extern unsigned char D_01B00C58[];
-extern unsigned char D_01B0F750[];
-extern void *D_01B0F77C;
-extern void *D_01B0F780;
-extern void func_01B0A0C8(void *);
-extern void func_01B0B250(void *);
-extern void func_01B0D3B0(void *);
-extern void EgoTask_init(void *);
-extern void EgoTaskTag_push_back(void *);
+extern EgoTaskTag g_task_tag;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern struct HeapMgr g_particle_heap_mgr;
+extern EgoPartRes *g_particle_cfg;
+extern void *g_ground_omd;
 
 #endif /* OVL_09247_EXTERNS_H */

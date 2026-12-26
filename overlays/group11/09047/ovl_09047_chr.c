@@ -7,33 +7,33 @@
 #include "character_node_init.h"
 
 float ego_vec3_len(P5Vec *v);
-void func_01B03A40(P5Args *a);
+void EgoCtrl_init(EgoChrArgs *a);
 void EgoNode_attach(CharacterNodeInit *a);
-void EgoNode_visit(P5Args *a);
+void EgoNode_visit(EgoChrArgs *a);
 float ego_vec_angle_xz(P5Vec *v);
 float ego_dir_rad_to_yaw(float f);
 int ego_rad_to_angle16(float f);
 int ego_chr_get_yaw16(int id);
 
-void EgoChr_cloth_reset(register P5Args *a)
+void EgoChr_cloth_reset(register EgoChrArgs *a)
 {
     EgoChr *c;
     Chr *w; /* DEBT(PADDING): unused, keeps r at 8(s8) like EgoChr_calc_elements */
     int r;
 
     c = a->c;
-    Ch_ClothReset2(c->chr);
+    Ch_ClothReset2((Chr *)c->chr);
     r = 0;
 }
 
-void EgoChr_calc_elements(register P5Args *a)
+void EgoChr_calc_elements(register EgoChrArgs *a)
 {
     EgoChr *c;
     Chr *w;
     int r;
 
     c = a->c;
-    Ch_CalcElement(c->chr);
+    Ch_CalcElement((Chr *)c->chr);
     if (!(c->flags & 1)) {
         w = MsGetWeaponHandle(c->id, 0);
         if (w) {
@@ -47,22 +47,22 @@ void EgoChr_calc_elements(register P5Args *a)
     r = 0;
 }
 
-void EgoChr_get_scale(register P5Args *a)
+void EgoChr_get_scale(register EgoChrArgs *a)
 {
     EgoChr *c;
 
     c = a->c;
     if (c->flags & 1) {
-        a->a[0].fp[0] = Ch_GetScaleX(c->chr);
-        a->a[0].fp[1] = Ch_GetScaleY(c->chr);
-        a->a[0].fp[2] = Ch_GetScaleZ(c->chr);
+        a->a[0].fp[0] = Ch_GetScaleX((Chr *)c->chr);
+        a->a[0].fp[1] = Ch_GetScaleY((Chr *)c->chr);
+        a->a[0].fp[2] = Ch_GetScaleZ((Chr *)c->chr);
     } else {
         MsGetChrScale(c->id, a->a[0].fp);
     }
-    a->a[0].fp[3] = Ch_GetDataScale(c->chr) * 0.001f;
+    a->a[0].fp[3] = Ch_GetDataScale((Chr *)c->chr) * 0.001f;
 }
 
-void EgoChr_get_clamped_width(register P5Args *a)
+void EgoChr_get_clamped_width(register EgoChrArgs *a)
 {
     EgoChr *c;
 
@@ -85,7 +85,7 @@ void EgoChr_get_clamped_width(register P5Args *a)
     }
 }
 
-void EgoChr_set_gravity(register P5Args *a)
+void EgoChr_set_gravity(register EgoChrArgs *a)
 {
     EgoChr *c;
     int r;
@@ -99,24 +99,24 @@ void EgoChr_set_gravity(register P5Args *a)
     r = 0;
 }
 
-void EgoChr_set_clip(register P5Args *a)
+void EgoChr_set_clip(register EgoChrArgs *a)
 {
     EgoChr *c;
     int r;
 
     c = a->c;
-    Ch_EnClip(c->chr, a->a[0].i);
+    Ch_EnClip((Chr *)c->chr, a->a[0].i);
     r = 0;
 }
 
-void EgoChr_set_draw_situation(register P5Args *a)
+void EgoChr_set_draw_situation(register EgoChrArgs *a)
 {
     EgoChr *c;
     Chr *w;
     int r;
 
     c = a->c;
-    Ch_DrawSetSituation(c->chr, a->a[0].b);
+    Ch_DrawSetSituation((Chr *)c->chr, a->a[0].b);
     if (!(c->flags & 1)) {
         w = MsGetWeaponHandle(c->id, 0);
         if (w) {
@@ -128,7 +128,7 @@ void EgoChr_set_draw_situation(register P5Args *a)
         }
     }
     if (a->a[0].b) {
-        op_et_draw_flags_save(c->chr);
+        op_et_draw_flags_save((Chr *)c->chr);
         c->flags |= 0x800;
     } else {
         c->flags &= ~0x800;
@@ -136,41 +136,41 @@ void EgoChr_set_draw_situation(register P5Args *a)
     r = 0;
 }
 
-void EgoChr_set_draw_en_effect(register P5Args *a)
+void EgoChr_set_draw_en_effect(register EgoChrArgs *a)
 {
     EgoChr *c;
     int r;
 
     c = a->c;
-    Ch_DrawEnEffect(c->chr, a->a[0].i == 0);
+    Ch_DrawEnEffect((Chr *)c->chr, a->a[0].i == 0);
     r = 0;
 }
 
-void EgoChr_set_hide(register P5Args *a)
+void EgoChr_set_hide(register EgoChrArgs *a)
 {
     EgoChr *c;
     int r;
 
     c = a->c;
     if (c->flags & 1) {
-        Ch_SetHideEffect(c->chr, a->a[0].i);
+        Ch_SetHideEffect((Chr *)c->chr, a->a[0].i);
     } else {
         MsSetChrVisible(c->id, a->a[0].i == 0);
     }
     r = 0;
 }
 
-void EgoChr_set_shade_color(register P5Args *a)
+void EgoChr_set_shade_color(register EgoChrArgs *a)
 {
     EgoChr *c;
     int r;
 
     c = a->c;
-    Ch_SetShadeCol(c->chr, a->a[0].f, a->a[1].f, a->a[2].f, a->a[3].i);
+    Ch_SetShadeCol((Chr *)c->chr, a->a[0].f, a->a[1].f, a->a[2].f, a->a[3].i);
     r = 0;
 }
 
-void EgoChr_start_bounce(register P5Args *a)
+void EgoChr_start_bounce(register EgoChrArgs *a)
 {
     EgoChr *c;
     P5Vec pos;
@@ -191,7 +191,7 @@ void EgoChr_start_bounce(register P5Args *a)
     c->flags &= ~0x400;
 }
 
-void EgoChr_set_pos(register P5Args *a)
+void EgoChr_set_pos(register EgoChrArgs *a)
 {
     EgoChr *c;
     int r;
@@ -204,17 +204,17 @@ void EgoChr_set_pos(register P5Args *a)
     r = 0;
 }
 
-void EgoChr_set_org_mtx(register P5Args *a)
+void EgoChr_set_org_mtx(register EgoChrArgs *a)
 {
     EgoChr *c;
 
     c = a->c;
-    Ch_SetOrgMatrix(c->chr, a->a[0].org->mtxA0);
+    Ch_SetOrgMatrix((Chr *)c->chr, a->a[0].org->world);
     c->org = a->a[0].org;
     c->flags |= 0x10;
 }
 
-void EgoChr_clear_org_mtx(register P5Args *a)
+void EgoChr_clear_org_mtx(register EgoChrArgs *a)
 {
     EgoChr *c;
     int r;
@@ -222,14 +222,14 @@ void EgoChr_clear_org_mtx(register P5Args *a)
     c = a->c;
     if (c->flags & 1) {
     } else {
-        Ch_SetOrgMatrix(c->chr, 0);
+        Ch_SetOrgMatrix((Chr *)c->chr, 0);
         c->flags &= ~0x10;
-        MsSetChrPos(c->id, &c->org->posD0);
+        MsSetChrPos(c->id, &c->org->world[3]);
     }
     r = 0;
 }
 
-void EgoChr_start_return_lerp(register P5Args *a)
+void EgoChr_start_return_lerp(register EgoChrArgs *a)
 {
     EgoChr *c;
 
@@ -242,7 +242,7 @@ void EgoChr_start_return_lerp(register P5Args *a)
     c->flags |= 8;
 }
 
-void EgoChr_start_lerp_to(register P5Args *a)
+void EgoChr_start_lerp_to(register EgoChrArgs *a)
 {
     EgoChr *c;
 
@@ -256,7 +256,7 @@ void EgoChr_start_lerp_to(register P5Args *a)
     c->flags |= 8;
 }
 
-void EgoChr_start_lerp_offset(register P5Args *a)
+void EgoChr_start_lerp_offset(register EgoChrArgs *a)
 {
     EgoChr *c;
 
@@ -271,7 +271,7 @@ void EgoChr_start_lerp_offset(register P5Args *a)
     c->flags |= 8;
 }
 
-void EgoChr_get_dist_to_chr(register P5Args *a)
+void EgoChr_get_dist_to_chr(register EgoChrArgs *a)
 {
     EgoChr *c;
     P5Vec p;
@@ -287,7 +287,7 @@ void EgoChr_get_dist_to_chr(register P5Args *a)
     a->a[0].f = ego_vec3_len(&p);
 }
 
-void EgoChr_calc_arc_height_to_chr(register P5Args *a)
+void EgoChr_calc_arc_height_to_chr(register EgoChrArgs *a)
 {
     EgoChr *c;
     P5Vec p;
@@ -312,7 +312,7 @@ void EgoChr_calc_arc_height_to_chr(register P5Args *a)
     a->a[0].f = sn - q.y;
 }
 
-void EgoChr_calc_arc_height_to_pos(register P5Args *a)
+void EgoChr_calc_arc_height_to_pos(register EgoChrArgs *a)
 {
     EgoChr *c;
     P5Vec p;
@@ -336,7 +336,7 @@ void EgoChr_calc_arc_height_to_pos(register P5Args *a)
     a->a[0].f = sn - q.y;
 }
 
-void EgoChr_get_yaw16_to_pos(register P5Args *a)
+void EgoChr_get_yaw16_to_pos(register EgoChrArgs *a)
 {
     EgoChr *c;
     P5Vec p;
@@ -351,20 +351,20 @@ void EgoChr_get_yaw16_to_pos(register P5Args *a)
     a->a[0].ip[1] = ego_rad_to_angle16(ego_dir_rad_to_yaw(ego_vec_angle_xz(&p)));
 }
 
-void EgoChr_get_yaw16(register P5Args *a)
+void EgoChr_get_yaw16(register EgoChrArgs *a)
 {
     EgoChr *c;
 
     c = a->c;
     a->a[0].ip[0] = a->a[0].ip[2] = 0;
     if (c->flags & 1) {
-        a->a[0].ip[1] = ego_rad_to_angle16(ego_dir_rad_to_yaw(Ch_GetRot(c->chr)));
+        a->a[0].ip[1] = ego_rad_to_angle16(ego_dir_rad_to_yaw(Ch_GetRot((Chr *)c->chr)));
     } else {
         a->a[0].ip[1] = ego_chr_get_yaw16(c->id);
     }
 }
 
-void EgoChr_face_pos(register P5Args *a)
+void EgoChr_face_pos(register EgoChrArgs *a)
 {
     EgoChr *c;
     P5Vec p;
@@ -380,7 +380,7 @@ void EgoChr_face_pos(register P5Args *a)
     r = 0;
 }
 
-void EgoChr_set_rot(register P5Args *a)
+void EgoChr_set_rot(register EgoChrArgs *a)
 {
     EgoChr *c;
     int r;
@@ -393,7 +393,7 @@ void EgoChr_set_rot(register P5Args *a)
     r = 0;
 }
 
-void EgoChr_start_motion_move(register P5Args *a)
+void EgoChr_start_motion_move(register EgoChrArgs *a)
 {
     EgoChr *c;
     P5Vec d;
@@ -415,7 +415,7 @@ void EgoChr_start_motion_move(register P5Args *a)
     c->flags &= ~8;
 }
 
-void EgoChr_start_motion_move_delayed(register P5Args *a)
+void EgoChr_start_motion_move_delayed(register EgoChrArgs *a)
 {
     EgoChr *c;
     P5Vec d;
@@ -438,11 +438,11 @@ void EgoChr_start_motion_move_delayed(register P5Args *a)
     c->flags &= ~8;
 }
 
-void EgoChr_set_transparent(register P5Args *a)
+void EgoChr_set_transparent(register EgoChrArgs *a)
 {
     if (a->c->flags & 1) {
-        Ch_SetHideEffect(a->c->chr, 0);
-        Ch_SetTransparent(a->c->chr, a->a[0].f, a->a[1].i);
+        Ch_SetHideEffect((Chr *)a->c->chr, 0);
+        Ch_SetTransparent((Chr *)a->c->chr, a->a[0].f, a->a[1].i);
     } else {
         MsSetChrVisible(a->c->id, 1);
         MsSetChrTransparent(a->c->id, a->a[0].f, a->a[1].i);
@@ -453,24 +453,24 @@ void EgoChr_set_transparent(register P5Args *a)
     }
 }
 
-void EgoChr_check_motion(register P5Args *a)
+void EgoChr_check_motion(register EgoChrArgs *a)
 {
     if (a->c->flags & 1) {
-        a->a[0].i = Ch_GetWaitMotion(a->c->chr);
+        a->a[0].i = Ch_GetWaitMotion((Chr *)a->c->chr);
     } else {
         a->a[0].i = MsEffectCheckMotion(a->c->id);
     }
 }
 
-void EgoChr_play_motion(register P5Args *a)
+void EgoChr_play_motion(register EgoChrArgs *a)
 {
     EgoChr *c;
     int r;
 
     c = a->c;
     if (c->flags & 1) {
-        Ch_ResetMotion(c->chr);
-        Ch_SetSequence(c->chr, a->a[0].i);
+        Ch_ResetMotion((Chr *)c->chr);
+        Ch_SetSequence((Chr *)c->chr, a->a[0].i);
         c->flags |= 0x200;
     } else {
         MsEffectSetMotion(c->id, a->a[0].i);
@@ -480,14 +480,14 @@ void EgoChr_play_motion(register P5Args *a)
     r = 0;
 }
 
-void EgoChr_play_motion_loop(register P5Args *a)
+void EgoChr_play_motion_loop(register EgoChrArgs *a)
 {
     EgoChr *c;
     int r;
 
     c = a->c;
     if (a->c->flags & 1) {
-        Ch_SetSequence(a->c->chr, a->a[0].i);
+        Ch_SetSequence((Chr *)a->c->chr, a->a[0].i);
         c->flags |= 0x200;
     } else {
         MsEffectSetMotion(a->c->id, a->a[0].i);
@@ -497,14 +497,14 @@ void EgoChr_play_motion_loop(register P5Args *a)
     r = 0;
 }
 
-void EgoChr_play_motion_then_loop(register P5Args *a)
+void EgoChr_play_motion_then_loop(register EgoChrArgs *a)
 {
     EgoChr *c;
     int r;
 
     c = a->c;
     if (a->c->flags & 1) {
-        Ch_SetSequence(a->c->chr, a->a[0].i);
+        Ch_SetSequence((Chr *)a->c->chr, a->a[0].i);
         c->flags |= 0x200;
     } else {
         MsEffectSetMotion(a->c->id, a->a[0].i);
@@ -514,7 +514,7 @@ void EgoChr_play_motion_then_loop(register P5Args *a)
     r = 0;
 }
 
-void EgoChr_get_top_pos(register P5Args *a)
+void EgoChr_get_top_pos(register EgoChrArgs *a)
 {
     int r;
 
@@ -524,7 +524,7 @@ void EgoChr_get_top_pos(register P5Args *a)
     r = 0;
 }
 
-void EgoChr_get_btl_pos(register P5Args *a)
+void EgoChr_get_btl_pos(register EgoChrArgs *a)
 {
     int r;
 
@@ -534,16 +534,16 @@ void EgoChr_get_btl_pos(register P5Args *a)
     r = 0;
 }
 
-void EgoChr_get_ground_pos(register P5Args *a)
+void EgoChr_get_ground_pos(register EgoChrArgs *a)
 {
     int r;
 
-    Ch_GetPos(a->c->chr, a->a[0].fp, &a->a[0].fp[1], &a->a[0].fp[2]);
-    a->a[0].fp[1] = Ch_GetJimen(a->c->chr);
+    Ch_GetPos((Chr *)a->c->chr, a->a[0].fp, &a->a[0].fp[1], &a->a[0].fp[2]);
+    a->a[0].fp[1] = Ch_GetJimen((Chr *)a->c->chr);
     r = 0;
 }
 
-void EgoChr_get_center_pos(register P5Args *a)
+void EgoChr_get_center_pos(register EgoChrArgs *a)
 {
     int r;
 
@@ -553,76 +553,76 @@ void EgoChr_get_center_pos(register P5Args *a)
     r = 0;
 }
 
-void EgoChr_get_optpos17(register P5Args *a)
+void EgoChr_get_optpos17(register EgoChrArgs *a)
 {
     int r;
 
-    Ch_OptposGet(a->c->chr, 17, a->a[0].fp);
+    Ch_OptposGet((Chr *)a->c->chr, 17, a->a[0].fp);
     a->a[0].fp[3] = 1.0f;
     r = 0;
 }
 
-void EgoChr_get_optpos17_grounded(register P5Args *a)
+void EgoChr_get_optpos17_grounded(register EgoChrArgs *a)
 {
     int r;
 
-    Ch_OptposGet(a->c->chr, 17, a->a[0].fp);
+    Ch_OptposGet((Chr *)a->c->chr, 17, a->a[0].fp);
     a->a[0].fp[3] = 1.0f;
     if (a->a[1].i) {
-        a->a[0].fp[1] = Ch_GetJimen(a->c->chr);
+        a->a[0].fp[1] = Ch_GetJimen((Chr *)a->c->chr);
     }
     r = 0;
 }
 
-void EgoChr_get_pos(register P5Args *a)
+void EgoChr_get_pos(register EgoChrArgs *a)
 {
     int r;
 
-    Ch_GetPos(a->c->chr, a->a[0].fp, &a->a[0].fp[1], &a->a[0].fp[2]);
+    Ch_GetPos((Chr *)a->c->chr, a->a[0].fp, &a->a[0].fp[1], &a->a[0].fp[2]);
     r = 0;
 }
 
-void EgoChr_get_bone_pos(register P5Args *a)
+void EgoChr_get_bone_pos(register EgoChrArgs *a)
 {
     int r;
 
-    Ch_ElemGetPos(a->c->chr, a->a[0].i, 0, a->a[1].v);
+    Ch_ElemGetPos((Chr *)a->c->chr, a->a[0].i, 0, a->a[1].v);
     r = 0;
 }
 
-void EgoChr_get_bottom_pos(register P5Args *a)
+void EgoChr_get_bottom_pos(register EgoChrArgs *a)
 {
     int r;
 
-    Ch_OptposGetBottom(a->c->chr, a->a[0].p);
+    Ch_OptposGetBottom((Chr *)a->c->chr, a->a[0].p);
     r = 0;
 }
 
-void EgoChr_get_optpos(register P5Args *a)
+void EgoChr_get_optpos(register EgoChrArgs *a)
 {
     int r;
 
-    Ch_OptposGet(a->c->chr, a->a[0].i, a->a[1].fp);
+    Ch_OptposGet((Chr *)a->c->chr, a->a[0].i, a->a[1].fp);
     r = 0;
 }
 
-void EgoChr_get_bone_mtx(register P5Args *a)
+void EgoChr_get_bone_mtx(register EgoChrArgs *a)
 {
     int r;
 
-    Ch_ElemGetMatrix(a->c->chr, a->a[0].i, a->a[1].p);
+    Ch_ElemGetMatrix((Chr *)a->c->chr, a->a[0].i, a->a[1].p);
     r = 0;
 }
 
-void EgoChr_get_root_mtx(register P5Args *a)
+void EgoChr_get_root_mtx(register EgoChrArgs *a)
 {
     int r;
 
-    Ch_GetRootGlobalMatrix(a->c->chr, a->a[0].p);
+    Ch_GetRootGlobalMatrix((Chr *)a->c->chr, a->a[0].p);
     r = 0;
 }
 
-void EgoChr_init(register CharacterNodeInit *a)
+void EgoChr_init_base(register CharacterNodeInit *a)
 {
     EgoChr *c;
     int r;
@@ -635,26 +635,26 @@ void EgoChr_init(register CharacterNodeInit *a)
     c->i70 = 0;
     c->gravity = -1;
     if (a->flags & 1) {
-        c->chr = AtelGetCharHandleFromBindPC(a->characterId);
+        c->chr = (sptr)AtelGetCharHandleFromBindPC(a->characterId);
     } else {
-        c->chr = MsGetChrHandle(a->characterId);
+        c->chr = (sptr)MsGetChrHandle(a->characterId);
     }
-    Ch_GetScale(c->chr, &c->scale[0], &c->scale[1], &c->scale[2]);
-    c->f90 = Ch_GetRot(c->chr);
+    Ch_GetScale((Chr *)c->chr, &c->scale[0], &c->scale[1], &c->scale[2]);
+    c->f90 = Ch_GetRot((Chr *)c->chr);
     r = 0;
 }
 
-void EgoChr_init_from_handle(register P5Args *a)
+void EgoChr_init_from_handle_base(register EgoChrArgs *a)
 {
-    func_01B03A40(a);
-    a->c->klass = &D_01B02650;
+    EgoCtrl_init(a);
+    a->c->klass = &g_ego_chr_class;
     a->c->flags = a->a[2].b;
-    a->c->chr = a->a[1].chr;
+    a->c->chr = (sptr)a->a[1].chr;
     a->c->flags |= 0x80;
     a->c->flags |= 1;
 }
 
-void EgoChr_restore(register P5Args *a)
+void EgoChr_restore(register EgoChrArgs *a)
 {
     EgoChr *c;
     Chr *w;
@@ -668,13 +668,13 @@ void EgoChr_restore(register P5Args *a)
         MsEffectEndMotion(c->id, c->i70);
     }
     if (c->flags & 0x10) {
-        Ch_SetOrgMatrix(c->chr, 0);
+        Ch_SetOrgMatrix((Chr *)c->chr, 0);
     }
-    Ch_SetScale(c->chr, 7, c->scale[0], c->scale[1], c->scale[2]);
-    Ch_SetRot(c->chr, c->f90);
+    Ch_SetScale((Chr *)c->chr, 7, c->scale[0], c->scale[1], c->scale[2]);
+    Ch_SetRot((Chr *)c->chr, c->f90);
     if (c->flags & 0x800) {
-        op_et_draw_flags_restore(c->chr);
-        Ch_DrawSetSituation(c->chr, 0);
+        op_et_draw_flags_restore((Chr *)c->chr);
+        Ch_DrawSetSituation((Chr *)c->chr, 0);
         if (!(c->flags & 1)) {
             w = MsGetWeaponHandle(c->id, 0);
             if (w) {
@@ -689,13 +689,13 @@ void EgoChr_restore(register P5Args *a)
     r = 0;
 }
 
-void EgoChr_visit(register P5Args *a)
+void EgoChr_visit(register EgoChrArgs *a)
 {
     P5Vec p;
     P5Vec q;
     EgoChr *c;
     float g;
-    P5Msg m;
+    EgoChrOriginVisit m;
     int w;
 
     EgoNode_visit(a);
@@ -705,19 +705,19 @@ void EgoChr_visit(register P5Args *a)
     c = a->c;
     if (c->flags & 0x10) {
         m.org = c->org;
-        m.b5 = a->a[0].bb[1];
+        m.mark = a->a[0].bb[1];
         m.org->klass->methods[EGO_NODE_VISIT].visitOrigin(&m);
     }
     if (c->flags & 0x100) {
         if (!(c->flags & 1)) {
             w = MsEffectCheckMotion(c->id);
         } else {
-            w = Ch_GetWaitMotion(c->chr);
+            w = Ch_GetWaitMotion((Chr *)c->chr);
         }
         if (w) {
             if (c->flags & 0x20) {
                 if (c->flags & 1) {
-                    Ch_SetSequence(c->chr, c->i64);
+                    Ch_SetSequence((Chr *)c->chr, c->i64);
                 } else {
                     MsEffectSetMotion(c->id, c->i64);
                 }
@@ -736,7 +736,7 @@ motion_done: /* DEBT(GOTO): unreferenced label; at -O0 it emits the nop at +0x1B
         if (!(c->flags & 1)) {
             MsSetChrVisible(c->id, 0);
         } else {
-            Ch_SetHideEffect(c->chr, 1);
+            Ch_SetHideEffect((Chr *)c->chr, 1);
         }
     }
     c->i5C--;

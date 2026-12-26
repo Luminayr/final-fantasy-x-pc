@@ -15,10 +15,10 @@ void rcefTaskWaitMotionLevelSeq(W3Task *);
 
 void aqua_breath_windup_m192_25f_seq(W3Task *);
 
-void aqua_breath_ready_seq(W3Task *t)
+void aqua_breath_ready_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
  rcefEffectReady(0);
- rcefTaskSetSeq(t,aqua_breath_windup_m192_25f_seq);
- rcefTaskCallSeq(t,rcefTaskWaitMotionLevelSeq);
+ rcefTaskSetSeq(task,aqua_breath_windup_m192_25f_seq);
+ rcefTaskCallSeq(task,rcefTaskWaitMotionLevelSeq);
 }

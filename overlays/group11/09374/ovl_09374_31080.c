@@ -1,62 +1,61 @@
+/* Effect 09374 (Fire 6039): the scene task, run once per frame. It takes the hits of the command in random order and
+ * starts a burst for each on its target, one after another. A burst is a task of its own (ovl_09374_30c58.c): four
+ * fire particles at slightly random places around the target, the damage together with the third. */
+#include "scene.h"
 #include "externs.h"
-typedef unsigned char u8;
+#include "ego_api.h"
 
-extern void EgoTgts64_init_random(void *msg);
-extern void boss_fire_burst_start(void *a0, int a1);
+extern void boss_fire_burst_start(BossFireBurstCtx *a0, int a1);
 
-extern void *g_ovl_ptr_388;
-extern u8 g_ovl_dat_3df0[];
-extern int g_ovl_cnt_2fd0;
+extern int g_effect_id;
+extern BossFireBurstCtx g_target_burst_tasks[];
+extern int g_target_group_count;
 
-typedef struct {
-    void *a;
-    void *b;
-    void *c;
-    void *d;
-    u8 e;
-    u8 pad[3];
-} Msg31580;
+static __inline__ void ego_tgts64_init_random(EgoTgts64 *group, EgoNode *parent, int sourceId, int context, u8 flags) {
+    EgoTgtsInit64 m;
+    m.group = group;
+    m.parent = parent;
+    m.sourceId = sourceId;
+    m.context = context;
+    m.flags = flags;
+    EgoTgts64_init_random(&m);
+}
 
+void boss_fire_scene_task(EgoTaskCall *arg) {
+    BossFireSceneState *ctx = (BossFireSceneState *)arg->context;
 
-void boss_fire_scene_task(void **arg) {
-    u8 *ctx = (u8 *)arg[1];
-    void *m0[6];
-    void *m_end;
+    ctx->elapsed += 1.0f / 30.0f;
+    ctx->phaseTime += 1.0f / 30.0f;
+    ctx->timer += 1;
 
-    *(float *)(ctx + 28) += 1.0f / 30.0f;
-    *(float *)(ctx + 32) += 1.0f / 30.0f;
-    *(int *)(ctx + 40) += 1;
-
-    switch (*(unsigned int *)(ctx + 24)) {
+    switch (ctx->state) {
     case 0:
-        ((Msg31580 *)m0)->a = g_ovl_dat_7b0;
-        ((Msg31580 *)m0)->b = g_ovl_dat_768;
-        ((Msg31580 *)m0)->c = g_ovl_ptr_388;
-        ((Msg31580 *)m0)->d = 0;
-        ((Msg31580 *)m0)->e = 1;
-        EgoTgts64_init_random(m0);
-        *(unsigned int *)(ctx + 24) = 10;
-        *(int *)(ctx + 44) = 0;
+        ego_tgts64_init_random(&g_target_group, &g_scene_root, g_effect_id, 0, 1);
+        ctx->state = 10;
+        ctx->nextIdx = 0;
     case 10:
-        *(int *)(ctx + 40) = 25;
-        *(unsigned int *)(ctx + 24) += 1;
-        *(int *)(ctx + 36) = 0;
+        ctx->timer = 25;
+        ctx->state += 1;
+        ctx->launched = 0;
     case 11:
-        if (*(int *)(ctx + 40) < 26) {
+        if (ctx->timer < 26) {
             break;
         }
-        boss_fire_burst_start(g_ovl_dat_3df0 + *(int *)(ctx + 44) * 2848, *(int *)(ctx + 44));
-        *(int *)(ctx + 44) += 1;
-        *(int *)(ctx + 36) += 1;
-        if (*(int *)(ctx + 36) >= g_ovl_cnt_2fd0) {
-            *(unsigned int *)(ctx + 24) = 10000;
+        boss_fire_burst_start(&g_target_burst_tasks[ctx->nextIdx], ctx->nextIdx);
+        {
+            int *nextIdx = &ctx->nextIdx;
+            int *launched = &ctx->launched;
+            *nextIdx += 1;
+            *launched += 1;
+            if (*launched >= g_target_group_count) {
+                ctx->state = 10000;
+            }
         }
-        *(int *)(ctx + 40) = 0;
+        ctx->timer = 0;
         break;
     case 10000:
-        m_end = arg[0];
-        EgoListItm_unlink(&m_end);
+        ego_task_unlink(arg->task);
         break;
     }
-    *(int *)(ctx + 40) += 1;
+    ctx->timer += 1;
 }

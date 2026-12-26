@@ -14,6 +14,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -28,18 +41,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -71,17 +72,25 @@ struct P8Task {
 };
 
 typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
     int cmd, arg;
 } P8MotCmd;
 
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -90,19 +99,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -163,13 +170,13 @@ typedef struct {
     u8 pad11D0[0x260];
     float transform[4][4];
     float facing[4];
-    float front[4];
+    float startPlace[4];
     float groundCopy[4];
     float ground[4];
     float origin[4];
     float offsetPoint[4];
     u8 pad14D0[0x10];
-    float rear[4];
+    float stancePlace[4];
     u8 pad14F0[0x20];
     ModelParticleBounds bounds;
     u8 pad1530[0x320];
@@ -182,7 +189,9 @@ typedef struct {
     ParticleShake shakes[8];
     u8 pad2DE4[0xC];
     u8 effect[0x10];
-    u8 pad2E00[0x80];
+    u8 pad2E00[0x30];
+    P8Fade fade;
+    u8 pad2E70[0x10];
     Burst impact;
     u8 pad2FA8[0x18];
     Burst burst;
@@ -201,101 +210,102 @@ extern void sceVu0UnitMatrix(void *);
 
 extern void sceVu0RotMatrixY(void *, void *, float);
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
 
 extern float op_random(float);
 
 extern float op_random_p(float);
 
-extern ParticleObjectConfig D_01B008F0;
-
-extern EePtr D_01B0B1F8;
-
-extern void effect_target_make_scale_rot_mtx(s32, float *, float *);
-
-extern s32 effect_motion_seq_update(P8Motion *);
-
-static __inline__ void wrap_ang_9649(float *p, float d)
+static inline void wrap_angle(float *angle, float delta)
 {
-    float v = *p + d;
-    if (v > 3.1415927f) {
-        v -= 6.2831855f;
-    } else if (v < -3.1415927f) {
-        v += 6.2831855f;
+    float a = *angle + delta;
+    if (a > 3.1415927f) {
+        a -= 6.2831855f;
+    } else if (a < -3.1415927f) {
+        a += 6.2831855f;
     }
-    *p = v;
+    *angle = a;
 }
+
+void effect_target_make_scale_rot_mtx(int, void *, void *);
+
+int effect_motion_seq_update(void *);
+
+extern ParticleObjectConfig g_targets;
+
+extern EePtr g_scene_work;
 
 void hellfire_targets_lift_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    float mat[16];
-    float v0[4];
-    float v1[4];
-    ParticleScene9649 *work = EE_GET(ParticleScene9649 *, D_01B0B1F8);
-    ParticleTarget *elem = work->targets;
+    float turn[16];
+    float radius[4];
+    float orbit[4];
+    ParticleScene9649 *work = EE_GET(ParticleScene9649 *, g_scene_work);
+    ParticleTarget *target = work->targets;
     s32 allDone = 1;
     s32 i;
-    float dist;
+    float distance;
 
-    v0[0] = 0.0f;
-    v0[1] = 0.0f;
-    v0[3] = 0.0f;
+    radius[0] = 0.0f;
+    radius[1] = 0.0f;
+    radius[3] = 0.0f;
 
-    for (i = 0; i < D_01B008F0.count; i++, elem++) {
-        if (effect_motion_seq_update(&elem->motion) == 0) {
+    for (i = 0; i < g_targets.count; i++, target++) {
+        if (effect_motion_seq_update(&target->motion) == 0) {
             allDone = 0;
         }
-        if (elem->finished == 0) {
+        if (target->finished == 0) {
             allDone = 0;
         }
-        if (elem->delay > 0) {
-            elem->delay--;
+        if (target->delay > 0) {
+            target->delay--;
             continue;
         }
-        if (elem->remaining > 0) {
-            float t = (float)elem->remaining / 60.0f;
-            elem->remaining--;
-            dist = elem->endRadius * (1.0f - t) + elem->startRadius * t;
-            elem->velocity[1] += elem->acceleration[1];
-            elem->position[1] += elem->velocity[1];
-            wrap_ang_9649(&elem->angle, elem->angularVelocity);
+        if (target->remaining > 0) {
+
+            float left = (float)target->remaining / 60.0f;
+            target->remaining--;
+            distance = target->endRadius * (1.0f - left) + target->startRadius * left;
+            target->velocity[1] += target->acceleration[1];
+            target->position[1] += target->velocity[1];
+            wrap_angle(&target->angle, target->angularVelocity);
         } else {
-            dist = elem->endRadius;
+            distance = target->endRadius;
         }
 
-        if (elem->mode == 1) {
-            if (elem->slowRotation == 0) {
-                wrap_ang_9649(&elem->rotation[0], op_random_p(0.015707964f) + 0.015707964f);
-                wrap_ang_9649(&elem->rotation[1], op_random(0.015707964f) + 0.09424778f);
+        if (target->mode == 1) {
+            if (target->slowRotation == 0) {
+                wrap_angle(&target->rotation[0], op_random_p(0.015707964f) + 0.015707964f);
+                wrap_angle(&target->rotation[1], op_random(0.015707964f) + 0.09424778f);
             } else {
-                wrap_ang_9649(&elem->rotation[0], 0.003141593f);
-                wrap_ang_9649(&elem->rotation[1], 0.015707964f);
+                wrap_angle(&target->rotation[0], 0.003141593f);
+                wrap_angle(&target->rotation[1], 0.015707964f);
             }
         } else {
-            wrap_ang_9649(&elem->rotation[0], 0.31415927f);
-            wrap_ang_9649(&elem->rotation[1], 0.31415927f);
-            wrap_ang_9649(&elem->rotation[2], 0.31415927f);
+            wrap_angle(&target->rotation[0], 0.31415927f);
+            wrap_angle(&target->rotation[1], 0.31415927f);
+            wrap_angle(&target->rotation[2], 0.31415927f);
         }
 
-        v0[2] = -dist;
-        sceVu0UnitMatrix(mat);
-        sceVu0RotMatrixY(mat, mat, elem->angle);
+        radius[2] = -distance;
+        sceVu0UnitMatrix(turn);
+        sceVu0RotMatrixY(turn, turn, target->angle);
         {
-            sceVu0ApplyMatrix(v1, mat, v0);
-            effect_target_make_scale_rot_mtx(i, elem->matrix, elem->rotation);
-            sceVu0ScaleVectorXYZ(&elem->matrix[0], &elem->matrix[0], elem->scale[0]);
-            sceVu0ScaleVectorXYZ(&elem->matrix[4], &elem->matrix[4], elem->scale[1]);
-            sceVu0ScaleVectorXYZ(&elem->matrix[8], &elem->matrix[8], elem->scale[2]);
+            sceVu0ApplyMatrix(orbit, turn, radius);
+            effect_target_make_scale_rot_mtx(i, target->matrix, target->rotation);
+            sceVu0ScaleVectorXYZ(&target->matrix[0], &target->matrix[0], target->scale[0]);
+            sceVu0ScaleVectorXYZ(&target->matrix[4], &target->matrix[4], target->scale[1]);
+            sceVu0ScaleVectorXYZ(&target->matrix[8], &target->matrix[8], target->scale[2]);
 
-            if (elem->mode == 1) {
-                float *dst = &elem->matrix[12];
-                vu0m_add(dst, work->ground, v1, 3);
+            if (target->mode == 1) {
+                float *dst = &target->matrix[12];
+                vu0m_add(dst, work->ground, orbit, 3);
             } else {
-                elem->matrix[12] = elem->position[0];
-                elem->matrix[14] = elem->position[2];
+                target->matrix[12] = target->position[0];
+                target->matrix[14] = target->position[2];
             }
-            elem->matrix[13] = elem->position[1];
+            target->matrix[13] = target->position[1];
         }
     }
 

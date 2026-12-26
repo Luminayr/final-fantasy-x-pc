@@ -1,7 +1,8 @@
 #ifndef FFX_FUNCS_OP_H
 #define FFX_FUNCS_OP_H
 
-/* ---- functions of the w9 chunks, 0x2781C8-0x2A1680 ---- */
+/* Part of funcs.h: functions of op, particle, tk and snd. */
+
 void pppFpPointLightCon(void);
 void pppFpPointLightCon2(void);
 void pppFpPointLightModelCon(void);
@@ -36,19 +37,19 @@ void pppDrawMdlLoopZDes(void);
 void pppDrawMdlLoopDisPosCon(ScriptWork *base, T6_PrEnt *ctx);
 void pppDrawMdlLoopDisPosCon2(ScriptWork *base, T6_PrEnt *ctx);
 void pppDrawMdlLoopDisPosDes(void);
-void func_0027C8B0(ParticleGifPacket *packet);
+void pppDrawShapeFieldSpdPacketDraw(ParticleGifPacket *packet);
 void pppDrawFilterCon(ScriptWork *base, T6_PrEnt *ctx);
 void pppDrawFilterCon2(void);
 void pppDrawFilterDes(void);
 void pppDrawFilterPacketFinalDraw(void *packet, void *unused);
 void KeThVtx_DetachChildren(KeThVtx *vertex, int flags);
-KeThBP *KeThResHd_BPAlloc(Pool *pool); /* DEBT(NAME): pool alloc */
-void KeThResHd_Init(Pool *pool, u8 count, u8 size); /* DEBT(NAME): pool init */
+KeThBP *KeThResHd_BPAlloc(Pool *pool); /* takes a node from the free list */
+void KeThResHd_Init(Pool *pool, u8 count, u8 size);
 void KeThCp_Init(Pair *p);
 void KeRandSeedStep(void);
 void KeVu0GetDist(Vec4 *a, Vec4 *b);
-u16 KeIdPoolAlloc(IdPool *pool); /* DEBT(NAME): id alloc */
-void KeIdPoolInit(IdPool *pool, u16 *next, u16 count); /* DEBT(NAME): id pool init */
+u16 KeIdPoolAlloc(IdPool *pool); /* 0xFFFF if no id is free */
+void KeIdPoolInit(IdPool *pool, u16 *next, u16 count);
 void pppKeThDes(void);
 void pppKeThPathCon(ScriptWork *base, T6_PrEnt *ctx);
 void pppKeThResCon(ScriptWork *base, T6_PrEnt *ctx);
@@ -109,9 +110,9 @@ void pppRefract_Con(char *base, T6_PrEnt *ctx);
 void pppRefract_Con2(char *base, T6_PrEnt *ctx);
 void KeShpTrail_Con(ScriptWork *base, T6_PrEnt *ctx);
 void KeShpTrailGrad_Con(ScriptWork *base, T6_PrEnt *ctx);
-void func_0028B100(void);
-void func_0028B108(void);
-void func_0028B110(char *base, T6_PrEnt *ctx);
+void KeStubProg_Step(void);
+void KeStubProg_Draw(void);
+void KeStubProg_Con(char *base, T6_PrEnt *ctx);
 void KeHaze_Step(void);
 void KeHaze_Con(ScriptWork *base, T6_PrEnt *ctx);
 void pppKeLnsLpCon(ScriptWork *base, T6_PrEnt *ctx);
@@ -161,8 +162,8 @@ void pppNeiPointLightCon(ScriptWork *base, T6_PrEnt *ctx);
 void pppNeiDrawShapePointLightCon(ScriptWork *base, T6_PrEnt *ctx);
 void pppNeiChrPointLightCon(void);
 void pppNeiChrPointLightDes(void);
-void func_00293158(void *unused1, void *unused2);
-void func_00293160(void *unused1, void *unused2);
+void pppEffectMatrixHookStub(void *unused1, void *unused2);
+void pppCameraMatrixHookStub(void *unused1, void *unused2);
 void func_00293168(void);
 struct HHead;
 void *pppDbgAlloc(struct HHead *h, int size);
@@ -174,71 +175,71 @@ void op_heap_display_set_par(s32 used, s32 capacity, s32 label);
 void func_00293DE8(void);
 void op_fog_param_set(void);
 int func_00294180(void);
-int op_oef2_sep_number_get(Oef2SoundCue *h);
-int func_002943E0(PtrHolderC *h);
+int op_oef2_sep_number_get(Oef2SoundCue *cue);
+int func_002943E0(Oef2SoundCue *cue);
 int func_00294618(void);
-void op_oef2_sound_cue_trans(int a);
-int op_3d_vol_pan_get(const float *pos, int vol, int *out_vol);
-void opus_osu_init(ScriptSub *b);
-void opus_copy_1k_save(u_long128 *a, u_long128 *b);
-void opus_copy_1k_restore(u_long128 *a, u_long128 *b);
+void op_oef2_sound_cue_trans(int mask);
+int op_3d_vol_pan_get(const float *pos, int volumeScale, int *volume);
+int opus_osu_init(ScriptSub *sub);
+void opus_copy_1k_save(u_long128 *source, u_long128 *saved);
+void opus_copy_1k_restore(u_long128 *target, u_long128 *saved);
 int opus_en_index(ScriptSub *sub);
-int opus_get_monster_index(struct Oef2Hdr *v);
-int opus_get_weapon_index(struct Oef2Hdr *v);
-int opus_get_weapon_index_by_chrid(int v);
-struct Oef2Hdr *opus_get_weapon_a_by_chrid(int flag);
+int opus_get_monster_index(struct Oef2Hdr *effect);
+int opus_get_weapon_index(struct Oef2Hdr *effect);
+int opus_get_weapon_index_by_chrid(int characterId);
+struct Oef2Hdr *opus_get_weapon_a_by_chrid(int characterId);
 int opus_fullauto_no_get(OpusPool *pool);
-int opus_chara_center_check(int a, int b);
+int opus_chara_center_check(int id, int inBattle);
 void opus_clip_off_all_in_battle(void);
 void opus_clip_on_all_in_battle(void);
 void opu_et_init(void);
-void opu_et_oef2_start(struct Oef2Hdr *a);
-void op_et_oef2_start(struct Oef2Hdr *a);
-void op_et_oef2_free(struct Oef2Hdr *a);
-void op_et_ffx_init(struct Oef2Hdr *a);
+void opu_et_oef2_start(struct Oef2Hdr *effect);
+void op_et_oef2_start(struct Oef2Hdr *effect);
+void op_et_oef2_free(struct Oef2Hdr *effect);
+void op_et_ffx_init(struct Oef2Hdr *effect);
 void op_et_encount_effect_free(struct Oef2Hdr *unusedEncounter);
 void op_et_battle_free(void);
 void op_et_monster_init(Chr *chr, int key);
 void op_et_monster_free_all(void);
 void op_et_weapon_free_all(void);
 void op_et_weapon_effect_on(int actor, float *position, ScriptThread *thread);
-int op_et_weapon_afterimage(Chr *chr, int a, int b, int c, int d, int e, int f);
+int op_et_weapon_afterimage(Chr *chr, int unused1, int unused2, int unused3, int unused4, int unused5, int unused6);
 void op_et_weapon_afterimage_fade(int key);
 void func_00297DA8(void);
 void op_ovl_effect_forced_free(void);
 void op_fp_effect_free(void);
 void func_00298430(void);
-int op_et_chr_draw_set(Chr *key, int set);
-int op_et_chr_draw_on(Chr *key);
-int op_et_chr_draw_off(Chr *key);
-int op_et_draw_flags_save(Chr *key);
-int op_et_draw_flags_restore(Chr *key);
-int opus_monster_index(struct Oef2Hdr *v);
-int opus_weapon_index(struct Oef2Hdr *v);
+int op_et_chr_draw_set(Chr *chr, int off);
+int op_et_chr_draw_on(Chr *chr);
+int op_et_chr_draw_off(Chr *chr);
+int op_et_draw_flags_save(Chr *chr);
+int op_et_draw_flags_restore(Chr *chr);
+int opus_monster_index(struct Oef2Hdr *effect);
+int opus_weapon_index(struct Oef2Hdr *effect);
 void op_et_chr_reset_all(void);
-int op_et_chr_slot(u32 id);
-int opus_get_chr_status_index_by_chrno(int key);
+int op_et_chr_slot(u32 key);
+int opus_get_chr_status_index_by_chrno(int chrNo);
 void op_et_chrhd_bind_en(void);
 Chr *op_get_chrhd_by_chrno(int key);
 int op_get_chrhd_all_list(EE_PTR(Chr) *out);
-void op_chr_status_reset_exception(Chr *key);
-void op_chr_status_reset_exception_wrap(Chr *key);
-int op_et_bindeff_draw_set(Chr *key, int set);
-int op_et_bindeff_draw_on(Chr *key);
-int op_et_bindeff_draw_off(Chr *key);
+void op_chr_status_reset_exception(Chr *chr);
+void op_chr_status_reset_exception_wrap(Chr *chr);
+int op_et_bindeff_draw_set(Chr *chr, int off);
+int op_et_bindeff_draw_on(Chr *chr);
+int op_et_bindeff_draw_off(Chr *chr);
 void op_et_bindeff_on_all(void);
 void op_et_bindeff_off_all(void);
-int op_et_bindeff2_draw_set(Chr *key, int set);
-int op_et_bindeff2_draw_on(Chr *key);
-int op_et_bindeff2_draw_off(Chr *key);
-void op_et_bindeff2_walk_off(Chr *key);
-void op_et_bindeff2_walk_on(Chr *key);
-void op_et_bindeff2_breath_off(Chr *key);
-void op_et_bindeff2_breath_on(Chr *key);
-void op_et_bindeff2_water_off(Chr *key);
-void op_et_bindeff2_water_on(Chr *key);
-void op_et_bind_default_water(void);
-void func_00299AF8(void);
+int op_et_bindeff2_draw_set(Chr *chr, int off);
+int op_et_bindeff2_draw_on(Chr *chr);
+int op_et_bindeff2_draw_off(Chr *chr);
+void op_et_bindeff2_walk_off(Chr *chr);
+void op_et_bindeff2_walk_on(Chr *chr);
+void op_et_bindeff2_breath_off(Chr *chr);
+void op_et_bindeff2_breath_on(Chr *chr);
+void op_et_bindeff2_water_off(Chr *chr);
+void op_et_bindeff2_water_on(Chr *chr);
+int op_et_bind_default_water(void);
+void EtBindDefault_setOnlyBit11(void);
 void EtBindDefault_setBits10to13(void);
 void op_et_chr_field_mode_update(void);
 void EtBindDefault_setBit11(void);
@@ -247,14 +248,14 @@ void op_et_chr_field_mode_save(void);
 void func_00299E60(void);
 struct Oef2Hdr;
 void opus_mdc_free(struct Oef2Hdr *resource, Chr *chr, void *heap);
-u8 opus_get_resource_index(OpusPool *pool, struct Oef2Hdr *key, int add);
-void opus_free_resource(OpusPool *pool, struct Oef2Hdr *key);
+u8 opus_get_resource_index(OpusPool *pool, struct Oef2Hdr *effect, int add);
+void opus_free_resource(OpusPool *pool, struct Oef2Hdr *effect);
 int op_et_eff_index(int key);
 void opus_free_eff_status(int key);
 void op_et_eff_init_all(void);
 void opus_chr_handles_clear(void);
 void op_et_astatus_effect_off_all(void);
-int op_get_chr_status_stone(Chr *key);
+int op_get_chr_status_stone(Chr *chr);
 void opu_test_data_read(int unusedMode);
 int opus_chr_handle_count(void);
 u16 opus_chr_draw_index_nth(int idx);
@@ -263,13 +264,12 @@ void opus_ffxfocus_free_thunk(OpusPool *pool);
 void func_0029B810(int unused0, int unused1, int unused2);
 void func_0029B818(void);
 int op_et_cue_busy_check(int a);
-void opus_get_chr_pos(int id, float *out);
+int opus_get_chr_pos(int id, float *out);
 void opus_set_chr_dirf(int id, float v);
 void func_002A08D0(void);
-/* Callees below are partly INCLUDE_ASM. For those, argument count, void/int return and pointer-vs-int were read from the disassembly; widths stay `int` (narrowing parameters to u8/u16 changes caller codegen, tested). Prototypes that still disagree with the asm carry their own DEBT(TYPE). */
 void MsDamageSetMotion(int a, int b, int c);
 void pppCallbackListAdd(ObjTable *tbl, ListNode *node, ListCallback cb, void *context);
-void pppCallbackListRemove(ObjTable *t, ListNode *n);
+void pppCallbackListRemove(ObjTable *tbl, ListNode *n);
 void *pppAlloc(struct HHead *h, int size);
 /* The callback stores the spawned object in out, or null on allocation failure. */
 typedef void (*ParticlePointCallback)(ScriptWork *base, const ParticlePointEvent *event, const T6_LtPt *point, ScriptWork **out);
@@ -303,62 +303,60 @@ void KeLnsLineOt_Draw(void *context, int index, int frame);
 void KeLnsStretchOt_Draw(void *context, int index, int frame);
 void KeLnsScaleOt_Draw(void *context, int index, int frame);
 void op_oef2_sound_cue_loop(void);
-void opus_draw_on(IdList *o, s16 id); /* id list add */
-void opus_draw_off(IdList *o, s16 id); /* id list remove */
-/* DEBT(TYPE): script callers reserve v0 after the dispatch. */
-void opu_code_name_print(void *thread, u16 *pc);
+void opus_draw_on(IdList *slots, s16 slot); /* id list add */
+void opus_draw_off(IdList *slots, s16 slot); /* id list remove */
+/* Declared int, as its callers show, but it returns no value. */
+int opu_code_name_print(void *thread, u16 *pc);
 u32 opu_et_unit(struct Oef2Hdr *effect, int table, int entry, int effectKey);
-void opu_et_oef2_free(struct Oef2Hdr *a);
+void opu_et_oef2_free(struct Oef2Hdr *effect);
 void op_et_monster_free(Chr *key);
 void op_ovl_effect_free(void);
-void op_et_eff_off_signal(int a);
-void op_et_eff_send_signal(int key, int b);
-int op_et_draw_flags_switch(Chr *key, int set);
-void op_et_chr_reset(int i);
+void op_et_eff_off_signal(int key);
+void op_et_eff_send_signal(int key, int signal);
+int op_et_draw_flags_switch(Chr *chr, int off);
+void op_et_chr_reset(int index);
 int opus_get_chr_status_index(Chr *key, int a, int b);
 void opus_change_chrhd_ffx_to_battle(void);
 void op_et_bindeff(Chr *key);
-void op_et_bindeff_off(Chr *key);
+void op_et_bindeff_off(Chr *chr);
 void opus_end_all_sub(int a);
-void op_et_astatus_effect_off(Chr *key);
+void op_et_astatus_effect_off(Chr *chr);
 Chr *opd_target_handle_by_index(int idx);
-int op_oef2_tex_clut_cue_check(int a);
+int op_oef2_tex_clut_cue_check(int mask);
 void sceVu0SubVector(Vec4 *out, Vec4 *a, Vec4 *b);
 void func_206C380(void);
-void func_206C3B8(int a);
-int func_206C3F8(s32 used, s32 capacity, s32 label);
+void opd_heap_display_set(int a);
+int opd_heap_display_set_par(s32 used, s32 capacity, s32 label);
 
-/* ---- functions of the w10 chunks, 0x2A2168-0x2D70D8 ---- */
 void opus_map_back_color_restore(void);
 void opus_ffxfocus_free(void);
 void opus_ffxfocus_off(void);
 void op_frame_clear(void);
-s32 op_chara_hsv_size_get(Chr *a);
+s32 op_chara_hsv_size_get(Chr *chr);
 void op_map_hsv(u32 *dst, const u32 *src, int count, int hue, int saturation, int value, int blend);
 void opus_all_clut_dispose(void);
 u32 op_part_init_check(const HeapCfg *config);
 void opp_main(u16 id);
-void func_002B17C8(void);
-void func_002B19C0(void);
-void func_002B1CF0(void);
+void op_effect_callback08_stub(void);
+void op_effect_callback3c_stub(void);
+void op_part_callback4c_stub(void);
 void opus_callback_nop(void);
-void func_002B1F88(void);
+void op_init_draw_stub(void);
 void op_gs1_init_thunk(SgDBuff *base, int page);
 void op_random_seed(void);
-void op_zbuf_fill(s32 a);
+void op_zbuf_fill(s32 depth);
 void op_ot_draw(void);
 void op_wot_triger(s32 on);
 void op_func_ot(s32 bank);
 void op_func_before_ot_run(void);
 void op_func_after_ot3d_run(void);
-void op_func_before_wot_run(void);
-void op_func_final_run(void);
-void op_gif_dma_wait(void);
+int op_func_before_wot_run(void);
+int op_func_final_run(void);
+int op_gif_dma_wait(void);
 void func_002B37A8(void);
 int op_irandom_p(int range);
 float op_random_p(float range);
 void func_002B37A0(void);
-void func_002B37A8(void);
 void func_002B37B0(void);
 void func_002B37B8(void);
 void func_002B37F0(void);
@@ -366,49 +364,49 @@ void op_dump_words_256(const void *data, const char *label);
 void op_dump_words_128(const void *data, const char *label);
 void op_dump_words_64(const void *data, const char *label);
 void op_dump_words_32(const void *data, const char *label);
-void func_002B4220(s32 a);
-void func_002B4280(s32 a);
+void func_002B4220(s32 address);
+void func_002B4280(s32 address);
 void func_002B42E0(s32 a);
 void func_002B4340(void);
-void op_num_xy_set(s32 a, s32 b);
+void op_num_xy_set(s32 x, s32 y);
 void func_002B4400(s32 a);
 void func_002B4460(s32 a);
 void func_002B44C0(s32 a);
 void func_002B4520(s32 a);
 void func_002B4580(s8 a);
 void *op_oef2_obj_a_get(struct Oef2Hdr *resource, int table, int index);
-void op_oef2_set2(void *a);
-void op_oef2_set2_16(char *a);
+void op_oef2_set2(void *file);
+void op_oef2_set2_16(char *file);
 void op_rt_m_yxz(void *dst, void *src, void *angles, void *translation);
 void op_unit_m(float *m);
 float op_deg_get(float *dist, float x0, float y0, float x1, float y1);
-void op_vector_m(float *a, void *b, float *c);
+void op_vector_m(float *dst, void *position, float *direction);
 void op_md_copy(u_long128 *src, u_long128 *dst);
-void op_md_tex0_change(OmdH *model, u64 b); /* packed coordinates, including bits 37..50 */
+void op_md_tex0_change(OmdH *model, u64 tex0); /* op_md_tex0_change_limit for all textures of the model */
 void op_md_tex0_reset(void *p, u64 v);
 void op_md_tex0_remap(void *arg0, u16 arg1, u16 arg2, u16 arg3, u16 arg4);
 s32 op_md_packet_size_check(OmdH *model, u8 *packet, int count);
 void op_ffxlight_to_omdlight(u8 *a0, u8 *a1, u32 *a2);
-void op_shape_tex0_set_all(ShapeAnimation *a, s32 b);
+void op_shape_tex0_set_all(ShapeAnimation *animation, s32 tex0);
 int op_shape_packet_size(OpShapePacket *packet);
-void op_shape_tex0_set_uv(ShapeAnimation *a, u16 b, u16 c);
-void op_shape_tex0_set(ShapeAnimation *a, s32 b);
-void op_shape_tex0_remap(void *arg0, u16 arg1, u16 arg2, u16 arg3, u16 arg4);
+void op_shape_tex0_set_uv(ShapeAnimation *animation, u16 tbp, u16 cbp);
+void op_shape_tex0_set(ShapeAnimation *animation, s32 tex0);
+void op_shape_tex0_remap(ShapeAnimation *animation, u16 oldTbp, u16 oldCbp, u16 newTbp, u16 newCbp);
 void op_shape_draw_dual(void *data, void *draw);
 void op_oef2_tex_clut_cue_loop(void);
-void op_oef2_tex_clut_cue_trans(int a);
+void op_oef2_tex_clut_cue_trans(int unusedMask);
 void op_oef2_tex_clut_ovl_trans(u32 mask);
-void func_002D0938(void);
+void op_et_battle_tex_load(void *buf);
 void op_et_tex_load(void);
-void op_tex_vdisp_load_triger(u8 a);
+void op_tex_vdisp_load_triger(u8 on);
 void op_tex_pool_load(void);
-struct W10MultiplierCount;
-struct W10MultiplierTable;
-void op_md_white_vectors(struct W10MultiplierCount *info, sptr unused, void *scratch); /* ModelRenderScratch */
+struct OmdH;
+struct ModelRenderScratch;
+void op_md_white_vectors(struct OmdH *omd, sptr unused, void *scratch);
 void TkBusyWait(s32 n);
 s32 TkGetBusyWaitCounter(void);
 s32 TkGetThreadId(s32 mode);
-void TkSetThreadFunc(s32 mode, void (*v)(void));
+int TkSetThreadFunc(s32 mode, void (*v)(void));
 void (*TkGetThreadFunc(s32 mode))(void);
 void TkSignalThreadSema(s32 i);
 void TkSignalSemaBGThread(void);
@@ -422,7 +420,7 @@ s32 TkGetThreadStatus(void);
 void TkInitSyncVSema(void);
 void TkSetPadButtonMap(s32 a, s32 b, s32 c, s32 d);
 int TkGetControlerBind(s32 a, s32 b, int mask);
-W10PadEnt *Pad_GetFrame(s32 a, s32 b, s32 c);
+TkControlerHist *Pad_GetFrame(s32 a, s32 b, s32 c);
 void TkSetControlerPadActuatorMode(s32 a, s32 b, s32 v);
 u8 TkGetControlerActuatorMode(s32 a, s32 b);
 void Pad_SetActuatorFE(s32 a, s32 b, s32 v);
@@ -438,14 +436,14 @@ u16 TkGetControlerTrigHist(s32 a, s32 b, s32 c);
 u16 TkGetControlerTrigRHist(s32 a, s32 b, s32 c);
 u8 TkGetControlerAnalogHist(s32 a, s32 b, s32 idx, s32 c);
 u8 TkGetControlerAnalog(s32 a, s32 b, s32 idx);
-void Pad_ResetAnalogAt0C(W10PadEnt *e);
-void Pad_ResetAnalog(W10Pad *p);
-void Pad_ResetWork(W10PadEnt *e);
-void Pad_ResetMode(W10Pad *p);
-void op_slot_bytes_reset(W10Pad *p);
-void Pad_ResetSlots(W10Pad *p);
-void TkUpdateControlerActuator(W10Pad *o);
-void Pad_SetActuatorPair(W10Pad *a, u8 b, u8 c);
+void Pad_ResetAnalogAt0C(TkControlerHist *e);
+void Pad_ResetAnalog(TkControler *p);
+void Pad_ResetWork(TkControlerHist *e);
+void Pad_ResetMode(TkControler *p);
+void op_slot_bytes_reset(TkControler *p);
+void Pad_ResetSlots(TkControler *p);
+void TkUpdateControlerActuator(TkControler *o);
+void Pad_SetActuatorPair(TkControler *a, u8 b, u8 c);
 void TkUpdateScanControler(void);
 void TkScanControler(void);
 void TkOpenControler(s32 port, s32 slot);
@@ -472,12 +470,12 @@ s32 TkGetLastSyncVCounter(void);
 s64 TkGetTotalSyncVCounter(void);
 void TkInitSyncV(void);
 void TkSetSyncH(s32 unused, u16 b, s32 c);
-void func_002D41D8(void);
-void func_002D41E0(void);
-void TkRestartSyncH(int v);
+void TkInitPadStub(void);
+void TkSyncVStub(void);
+int TkRestartSyncH(int v);
 void TkFlushSyncH(int v);
 s32 TkGetSyncH(s32 i);
-void func_002D4210(void);
+void TkInitWorkStub(void);
 float CIsin(float x);
 float CIcos(float x);
 float CItan(float x);
@@ -504,7 +502,7 @@ s32 SndSqsShoutStreamingPlayState(void);
 s32 SndMusicPlayStatus(int v);
 s32 SndSqsSePlayStatus(int v);
 s32 SndGetDataSendingFlag(void);
-s32 func_002D5E98(void);
+s32 SndGetStandbyBusy(void);
 s32 SndSyncStandby(s32 wait);
 void func_002D5F18(void);
 s32 SndSqsVagStreamingPlayState(void);
@@ -563,7 +561,6 @@ u32 SndSep_HandleIndex(u32 v);
 void SndPlay(s32 a, s32 b, s32 c, s32 d);
 void SndSeStop(int a, int b);
 void SndPlayClick(u32 a);
-/* Callees below are partly INCLUDE_ASM. For those, argument count, void/int return and pointer-vs-int were read from the disassembly; widths stay `int` (narrowing parameters to u8/u16 changes caller codegen, tested). Prototypes that still disagree with the asm carry their own DEBT(TYPE). */
 void Ch_ClutEnable(Chr *chr, int v);
 void Ch_ClutMapping(Chr *chr, s32 copy);
 void Ch_ClutCreate(Chr *chr);
@@ -579,21 +576,22 @@ s32 iMusicPlayStatus(int shift);
 int SqsSePlay(s32 a, s32 b, s32 c, s32 d);
 s32 SqsSePlayStatus(int shift);
 OpHsv *op_rgb_to_hsv(OpHsv *dst, const void *src, long long n);
-void opus_blur_path3(ScriptSub *a);
+void opus_blur_path3(ScriptSub *sub);
 void op_gs1_init(SgDBuff *base, int page);
 void op_gs1_transfer(void);
-void op_vram_fill_rgb(s32 a, s32 b, s32 c, s32 d);
-void op_frame_fill_rgb(s32 a, s32 b);
-void op_flash_path3(s32 a, s32 b, s32 c);
+void op_vram_fill_rgb(s32 block, s32 blockCount, s32 color, s32 format);
+void op_frame_fill_rgb(s32 color, s32 other);
+void op_flash_path3(s32 color, s32 blend, s32 fix);
 void op_dump_words(const int *p, const char *label, int size);
-void op_oef2_set(void *a, void *b);
-void op_md_tex0_change_limit(OmdH *model, u64 b, s32 c, s32 d); /* DS(R)L32 extracts the second coordinate. */
+void op_oef2_set(void *file, void *relocation);
+/* moves the textures with bases from c to d, and their CLUTs, to those in the TEX0 value b */
+void op_md_tex0_change_limit(OmdH *model, u64 tex0, s32 first, s32 last);
 void *op_shape_draw(OpShapePacket *shape, ShapeDrawParams *draw);
-void op_shape_tex0_set_range(ShapeAnimation *address, s64 value, int first, int last);
-void op_shape_tex0_set_uv_range(ShapeAnimation *a, s32 b, s32 c, s32 d, s32 e);
+void op_shape_tex0_set_range(ShapeAnimation *animation, s64 tex0, int first, int last);
+void op_shape_tex0_set_uv_range(ShapeAnimation *animation, s32 tbp, s32 cbp, s32 first, s32 last);
 void TkSetVsyncHandler(void (*fn)(void));
-void Pad_UpdateFrame(s32 port, s32 slot, W10PadInfo *info); /* DEBT(TYPE): asm reads (int a, int b); C callers c_2D2F20.c:64 pass 3 */
-void Pad_ScanPort(s32 port, s32 slot, W10PadInfo *info);
+void Pad_UpdateFrame(s32 port, s32 slot, u8 *buf);
+void Pad_ScanPort(s32 port, s32 slot, u8 *buf);
 void Pad_InitWork(s32 a, s32 b);
 void VsyncHandler(void);
 s32 TkSetSyncVActive(s32 a);
@@ -606,24 +604,24 @@ void SndSeqIopCommandSendMain(void);
 void SndExecMusicClearQue(s32 a, s32 b);
 void SndStatusUpdate(void);
 s32 SndIsReadStatus(void);
-void SndClearFootSepWork(s32 a); /* callee asm reads no argument register (unused parameter); C callers c_2D6260.c:172,c_2D6260.c:183 pass 1 */
+void SndClearFootSepWork(s32 a); /* the function does not read its parameter */
 void sceVu0Normalize(void *a, void *b);
 s32 scePadPortOpen(s32 port, s32 slot, PadBuffer *buf);
 s32 scePadInfoAct(s32 a, s32 b, s32 c, s32 d);
-float func_002E8648(float x); /* newlib libm cosf (sf_cos.c) */
-float func_002E89C0(float x); /* newlib libm sinf (sf_sin.c) */
-float func_002E8AB0(float x); /* newlib libm tanf (sf_tan.c) */
-float func_002E94A0(float y, float x);
-void DeleteThread(s32 tid); /* DeleteThread */
-void TerminateThread(s32 tid); /* TerminateThread */
-s32 GetThreadId(void); /* GetThreadId */
-s32 ReferThreadStatus(s32 tid, ThreadParam *p); /* ReferThreadStatus */
+float cosf(float x); /* newlib libm cosf (sf_cos.c) */
+float sinf(float x); /* newlib libm sinf (sf_sin.c) */
+float tanf(float x); /* newlib libm tanf (sf_tan.c) */
+float atan2f(float y, float x);
+void DeleteThread(s32 tid);
+void TerminateThread(s32 tid);
+s32 GetThreadId(void);
+s32 ReferThreadStatus(s32 tid, ThreadParam *p);
 s32 CreateSema(SemaParam *p);
-s32 DeleteSema(s32 sema); /* DeleteSema */
-s32 SignalSema(s32 sema); /* SignalSema */
-s32 iSignalSema(s32 sema); /* iSignalSema (EE syscall -0x43) */
-s32 WaitSema(s32 sema); /* WaitSema (EE syscall 0x44); PollSema is PollSema (0x45) */
-s32 ReferSemaStatus(s32 sema, SemaParam *p); /* ReferSemaStatus */
+s32 DeleteSema(s32 sema);
+s32 SignalSema(s32 sema);
+s32 iSignalSema(s32 sema); /* EE syscall -0x43 */
+s32 WaitSema(s32 sema); /* EE syscall 0x44 */
+s32 ReferSemaStatus(s32 sema, SemaParam *p);
 void func_20662E8(s32 a);
 void func_20663D0(s32 a);
 void func_2066450(s32 a);

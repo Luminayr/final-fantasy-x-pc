@@ -1,12 +1,7 @@
 /* tu_358 0x2e7e60-0x2e9828: low; libm/acos (config/tu_map.tsv) */
-#include "common.h"
-#define func_002E94A0 func_002E94A0_orig
-#include "ffx/platform_cd.h"
-#include "ffx/op_trail.h"
-#include "ffx/platform_sound_ext.h"
-#undef func_002E94A0
+#include "libm.h"
 
-int func_002E7E60(double x)
+int isnan(double x)
 {
     int hx, lx;
 
@@ -26,7 +21,6 @@ static int matherr(void)
 #define INSERT_WORDS(d, ix0, ix1) \
     do { ieee_double_shape_type iw_u; iw_u.parts.msw = (ix0); iw_u.parts.lsw = (ix1); (d) = iw_u.value; } while (0)
 
-extern const double g_LibmRintTwo52[2];
 
 double rint(double x)
 {
@@ -48,8 +42,8 @@ double rint(double x)
             SET_HIGH_WORD(x, i0);
             {
                 double two52 = g_LibmRintTwo52[sx];
-                w = func_002EBBB0(two52, x);
-                t = func_002EBC08(w, two52);
+                w = dpadd(two52, x);
+                t = dpsub(w, two52);
             }
             GET_HIGH_WORD(i0, t);
             SET_HIGH_WORD(t, (i0 & 0x7fffffff) | (sx << 31));
@@ -70,7 +64,7 @@ double rint(double x)
         }
     } else if (j0 > 51) {
         if (j0 == 0x400) {
-            return func_002EBBB0(x, x);
+            return dpadd(x, x);
         } else {
             return x;
         }
@@ -87,17 +81,15 @@ double rint(double x)
     INSERT_WORDS(x, i0, i1);
     {
         double two52 = g_LibmRintTwo52[sx];
-        w = func_002EBBB0(two52, x);
-        return func_002EBC08(w, two52);
+        w = dpadd(two52, x);
+        return dpsub(w, two52);
     }
 }
 
-extern const double g_LibmScalbnTiny;
-extern const double g_LibmScalbnHuge;
-double func_002E7AE0(double x, double y);
-double func_002EBC70(double arg_a, double arg_b);
+double copysign(double x, double y);
+double dpmul(double arg_a, double arg_b);
 
-double func_002E80C0(double x, int n)
+double scalbn(double x, int n)
 {
     int k, hx, lx;
     double t;
@@ -108,20 +100,20 @@ double func_002E80C0(double x, int n)
         if ((lx | (hx & 0x7fffffff)) == 0) {
             return x;
         }
-        x = func_002EBC70(x, 1.80143985094819840000e+16);
+        x = dpmul(x, 1.80143985094819840000e+16);
         GET_HIGH_WORD(hx, x);
         k = ((hx & 0x7ff00000) >> 20) - 54;
         if (n < -50000) {
-            return func_002EBC70(x, g_LibmScalbnTiny);
+            return dpmul(x, g_LibmScalbnTiny);
         }
     }
     if (k == 0x7ff) {
-        return func_002EBBB0(x, x);
+        return dpadd(x, x);
     }
     k = k + n;
     if (k > 0x7fe) {
         t = g_LibmScalbnHuge;
-        return func_002EBC70(func_002E7AE0(t, x), t);
+        return dpmul(copysign(t, x), t);
     }
     if (k > 0) {
         SET_HIGH_WORD(x, (hx & 0x800fffff) | (k << 20));
@@ -130,31 +122,31 @@ double func_002E80C0(double x, int n)
     if (k <= -54) {
         if (n > 50000) {
             t = g_LibmScalbnHuge;
-            return func_002EBC70(func_002E7AE0(t, x), t);
+            return dpmul(copysign(t, x), t);
         } else {
             t = g_LibmScalbnTiny;
-            return func_002EBC70(func_002E7AE0(t, x), t);
+            return dpmul(copysign(t, x), t);
         }
     }
     k += 54;
     SET_HIGH_WORD(x, (hx & 0x800fffff) | (k << 20));
-    return func_002EBC70(x, 5.55111512312578270212e-17);
+    return dpmul(x, 5.55111512312578270212e-17);
 }
 
-int func_002E4250(double x, double *y);
-double func_002E58F8(double x, double y);
-double func_002E66B0(double x, double y, int iy);
-float func_002E7438(float x, float y, int iy);
-double func_002E2830(double x);
-double func_002E2E00(double y, double x);
-double func_002E3138(double x, double y);
-double func_002E4770(double x);
-float func_002E4A78(float x);
-float func_002E4EA8(float y, float x);
-float func_002E5190(float x, float y);
-float func_002E57C0(float x);
+int __ieee754_rem_pio2(double x, double *y);
+double __kernel_cos(double x, double y);
+double __kernel_sin(double x, double y, int iy);
+float __kernel_tanf(float x, float y, int iy);
+double __ieee754_acos(double x);
+double __ieee754_atan2(double y, double x);
+double __ieee754_fmod(double x, double y);
+double __ieee754_sqrt(double x);
+float __ieee754_acosf(float x);
+float __ieee754_atan2f(float y, float x);
+float __ieee754_fmodf(float x, float y);
+float __ieee754_sqrtf(float x);
 
-double func_002E8278(double x)
+double sin(double x)
 {
     double y[2], z = 0.0;
     int n, ix;
@@ -162,20 +154,20 @@ double func_002E8278(double x)
     GET_HIGH_WORD(ix, x);
     ix &= 0x7fffffff;
     if (ix <= 0x3fe921fb) {
-        return func_002E66B0(x, z, 0);
+        return __kernel_sin(x, z, 0);
     } else if (ix >= 0x7ff00000) {
-        return func_002EBC08(x, x);
+        return dpsub(x, x);
     } else {
-        n = func_002E4250(x, y);
+        n = __ieee754_rem_pio2(x, y);
         switch (n & 3) {
         case 0:
-            return func_002E66B0(y[0], y[1], 1);
+            return __kernel_sin(y[0], y[1], 1);
         case 1:
-            return func_002E58F8(y[0], y[1]);
+            return __kernel_cos(y[0], y[1]);
         case 2:
-            return func_002EBC08(z, func_002E66B0(y[0], y[1], 1));
+            return dpsub(z, __kernel_sin(y[0], y[1], 1));
         default:
-            return func_002EBC08(z, func_002E58F8(y[0], y[1]));
+            return dpsub(z, __kernel_cos(y[0], y[1]));
         }
     }
 }
@@ -185,7 +177,7 @@ double func_002E8278(double x)
 #define atanhi g_LibmAtanfHi
 #define atanlo g_LibmAtanfLo
 #define aT g_LibmAtanfCoef
-float func_002E8370(float x)
+float atanf(float x)
 {
     float w, s1, s2, z;
     int ix, hx, id;
@@ -210,7 +202,7 @@ float func_002E8370(float x)
         }
         id = -1;
     } else {
-        x = func_002E8730(x);
+        x = fabsf(x);
         if (ix < 0x3f980000) {
             if (ix < 0x3f300000) {
                 id = 0;
@@ -256,7 +248,7 @@ float copysignf(float x, float y)
     return x;
 }
 
-float func_002E8648(float x)
+float cosf(float x)
 {
     float y[2];
     float z = 0.0f;
@@ -265,27 +257,27 @@ float func_002E8648(float x)
     GET_FLOAT_WORD(ix, x);
     ix &= 0x7fffffff;
     if (ix <= 0x3f490fd8) {
-        return func_002E6888(x, z);
+        return __kernel_cosf(x, z);
     } else if (ix > 0x7f7fffff) {
         return x - x;
     } else {
-        n = func_002E53E0(x, y);
+        n = __ieee754_rem_pio2f(x, y);
         switch (n & 3) {
         case 0:
-            return func_002E6888(y[0], y[1]);
+            return __kernel_cosf(y[0], y[1]);
         case 1:
-            return -func_002E7330(y[0], y[1], 1);
+            return -__kernel_sinf(y[0], y[1], 1);
         case 2:
-            return -func_002E6888(y[0], y[1]);
+            return -__kernel_cosf(y[0], y[1]);
         default:
-            return func_002E7330(y[0], y[1], 1);
+            return __kernel_sinf(y[0], y[1], 1);
         }
     }
 }
 
 /* Module: sound/misc glue, VU0 helpers */
 
-float func_002E8730(float x)
+float fabsf(float x)
 {
     u32 ix;
 
@@ -390,7 +382,7 @@ float scalbnf(float x, int n)
 #undef huge
 #undef tiny
 
-float func_002E89C0(float x)
+float sinf(float x)
 {
     float y[2];
     float z = 0.0f;
@@ -399,20 +391,20 @@ float func_002E89C0(float x)
     GET_FLOAT_WORD(ix, x);
     ix &= 0x7fffffff;
     if (ix <= 0x3f490fd8) {
-        return func_002E7330(x, z, 0);
+        return __kernel_sinf(x, z, 0);
     } else if (ix > 0x7f7fffff) {
         return x - x;
     } else {
-        n = func_002E53E0(x, y);
+        n = __ieee754_rem_pio2f(x, y);
         switch (n & 3) {
         case 0:
-            return func_002E7330(y[0], y[1], 1);
+            return __kernel_sinf(y[0], y[1], 1);
         case 1:
-            return func_002E6888(y[0], y[1]);
+            return __kernel_cosf(y[0], y[1]);
         case 2:
-            return -func_002E7330(y[0], y[1], 1);
+            return -__kernel_sinf(y[0], y[1], 1);
         default:
-            return -func_002E6888(y[0], y[1]);
+            return -__kernel_cosf(y[0], y[1]);
         }
     }
 }
@@ -426,21 +418,12 @@ typedef struct {
     int err;
 } LibmException;
 
-extern const int g_LibmLibVersion;
-extern char g_LibmExcNameAcos[];
-extern char g_LibmExcNameAtan2[];
-extern char g_LibmExcNameFmod[];
 extern double D_00577C58;
-extern char g_LibmExcNameSqrt[];
 extern double D_00577C88;
-extern char g_LibmExcNameAcosf[];
-extern char g_LibmExcNameAtan2f[];
-extern char g_LibmExcNameFmodf[];
 extern double D_00577CA8;
-extern char g_LibmExcNameSqrtf[];
 extern double D_00577CB8;
 
-float func_002E8AB0(float x)
+float tanf(float x)
 {
     float y[2];
     float z = 0.0f;
@@ -449,37 +432,37 @@ float func_002E8AB0(float x)
     GET_FLOAT_WORD(ix, x);
     ix &= 0x7fffffff;
     if (ix <= 0x3f490fda) {
-        return func_002E7438(x, z, 1);
+        return __kernel_tanf(x, z, 1);
     } else if (ix > 0x7f7fffff) {
         return x - x;
     } else {
-        n = func_002E53E0(x, y);
-        return func_002E7438(y[0], y[1], 1 - ((n & 1) << 1));
+        n = __ieee754_rem_pio2f(x, y);
+        return __kernel_tanf(y[0], y[1], 1 - ((n & 1) << 1));
     }
 }
 
-double func_002E8B38(double x)
+double acos(double x)
 {
     double z;
     LibmException exc;
 
-    z = func_002E2830(x);
-    if (g_LibmLibVersion == -1 || func_002E7E60(x)) {
+    z = __ieee754_acos(x);
+    if (g_LibmLibVersion == -1 || isnan(x)) {
         return z;
     }
-    if (func_002EC198(func_002E7C30(x), 1.0) > 0) {
+    if (dpcmp(fabs(x), 1.0) > 0) {
         exc.type = 1;
         exc.name = g_LibmExcNameAcos;
         exc.err = 0;
         exc.arg1 = exc.arg2 = x;
         exc.retval = 0.0;
         if (g_LibmLibVersion == 2) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         } else if (!matherr()) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         }
         if (exc.err != 0) {
-            func_002ED118()->_errno = exc.err;
+            *__errno() = exc.err;
         }
         return exc.retval;
     } else {
@@ -487,16 +470,16 @@ double func_002E8B38(double x)
     }
 }
 
-double func_002E8C28(double y, double x)
+double atan2(double y, double x)
 {
     double z;
     LibmException exc;
 
-    z = func_002E2E00(y, x);
-    if (g_LibmLibVersion == -1 || func_002E7E60(x) || func_002E7E60(y)) {
+    z = __ieee754_atan2(y, x);
+    if (g_LibmLibVersion == -1 || isnan(x) || isnan(y)) {
         return z;
     }
-    if (func_002EC198(x, 0.0) == 0 && func_002EC198(y, 0.0) == 0) {
+    if (dpcmp(x, 0.0) == 0 && dpcmp(y, 0.0) == 0) {
         exc.arg1 = y;
         exc.arg2 = x;
         exc.type = 1;
@@ -504,12 +487,12 @@ double func_002E8C28(double y, double x)
         exc.retval = 0.0;
         exc.err = 0;
         if (g_LibmLibVersion == 2) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         } else if (!matherr()) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         }
         if (exc.err != 0) {
-            func_002ED118()->_errno = exc.err;
+            *__errno() = exc.err;
         }
         return exc.retval;
     } else {
@@ -517,16 +500,16 @@ double func_002E8C28(double y, double x)
     }
 }
 
-double func_002E8D40(double x, double y)
+double fmod(double x, double y)
 {
     double z;
     LibmException exc;
 
-    z = func_002E3138(x, y);
-    if (g_LibmLibVersion == -1 || func_002E7E60(y) || func_002E7E60(x)) {
+    z = __ieee754_fmod(x, y);
+    if (g_LibmLibVersion == -1 || isnan(y) || isnan(x)) {
         return z;
     }
-    if (func_002EC198(y, 0.0) == 0) {
+    if (dpcmp(y, 0.0) == 0) {
         exc.type = 1;
         exc.name = g_LibmExcNameFmod;
         exc.arg1 = x;
@@ -538,12 +521,12 @@ double func_002E8D40(double x, double y)
             exc.retval = D_00577C58;
         }
         if (g_LibmLibVersion == 2) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         } else if (!matherr()) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         }
         if (exc.err != 0) {
-            func_002ED118()->_errno = exc.err;
+            *__errno() = exc.err;
         }
         return exc.retval;
     } else {
@@ -551,23 +534,21 @@ double func_002E8D40(double x, double y)
     }
 }
 
-extern const double g_LibmInfinity[];
-extern char g_LibmExcNamePow[];
 extern double D_00577C68;
-double func_002E3528(double x, double y);
-int func_002E7C68(double x);
+double __ieee754_pow(double x, double y);
+int finite(double x);
 
-double func_002E8E60(double x, double y)
+double pow(double x, double y)
 {
     double z;
     LibmException exc;
 
-    z = func_002E3528(x, y);
-    if (g_LibmLibVersion == -1 || func_002E7E60(y)) {
+    z = __ieee754_pow(x, y);
+    if (g_LibmLibVersion == -1 || isnan(y)) {
         return z;
     }
-    if (func_002E7E60(x)) {
-        if (func_002EC198(y, 0.0) == 0) {
+    if (isnan(x)) {
+        if (dpcmp(y, 0.0) == 0) {
             exc.type = 1;
             exc.name = g_LibmExcNamePow;
             exc.err = 0;
@@ -577,18 +558,18 @@ double func_002E8E60(double x, double y)
             if (g_LibmLibVersion == 2) {
                 exc.retval = 1.0;
             } else if (!matherr()) {
-                func_002ED118()->_errno = 33;
+                *__errno() = 33;
             }
             if (exc.err != 0) {
-                func_002ED118()->_errno = exc.err;
+                *__errno() = exc.err;
             }
             return exc.retval;
         } else {
             return z;
         }
     }
-    if (func_002EC198(x, 0.0) == 0) {
-        if (func_002EC198(y, 0.0) == 0) {
+    if (dpcmp(x, 0.0) == 0) {
+        if (dpcmp(y, 0.0) == 0) {
             exc.type = 1;
             exc.name = g_LibmExcNamePow;
             exc.err = 0;
@@ -598,14 +579,14 @@ double func_002E8E60(double x, double y)
             if (g_LibmLibVersion != 0) {
                 exc.retval = 1.0;
             } else if (!matherr()) {
-                func_002ED118()->_errno = 33;
+                *__errno() = 33;
             }
             if (exc.err != 0) {
-                func_002ED118()->_errno = exc.err;
+                *__errno() = exc.err;
             }
             return exc.retval;
         }
-        if (func_002E7C68(y) && func_002EC198(y, 0.0) < 0) {
+        if (finite(y) && dpcmp(y, 0.0) < 0) {
             exc.type = 1;
             exc.name = g_LibmExcNamePow;
             exc.err = 0;
@@ -614,22 +595,22 @@ double func_002E8E60(double x, double y)
             if (g_LibmLibVersion == 0) {
                 exc.retval = 0.0;
             } else {
-                exc.retval = func_002EBC08(0.0, g_LibmInfinity[0]);
+                exc.retval = dpsub(0.0, g_LibmInfinity[0]);
             }
             if (g_LibmLibVersion == 2) {
-                func_002ED118()->_errno = 33;
+                *__errno() = 33;
             } else if (!matherr()) {
-                func_002ED118()->_errno = 33;
+                *__errno() = 33;
             }
             if (exc.err != 0) {
-                func_002ED118()->_errno = exc.err;
+                *__errno() = exc.err;
             }
             return exc.retval;
         }
         return z;
     }
-    if (!func_002E7C68(z) && func_002E7C68(x) && func_002E7C68(y)) {
-        if (func_002E7E60(z)) {
+    if (!finite(z) && finite(x) && finite(y)) {
+        if (isnan(z)) {
             exc.type = 1;
             exc.name = g_LibmExcNamePow;
             exc.err = 0;
@@ -641,12 +622,12 @@ double func_002E8E60(double x, double y)
                 exc.retval = D_00577C68;
             }
             if (g_LibmLibVersion == 2) {
-                func_002ED118()->_errno = 33;
+                *__errno() = 33;
             } else if (!matherr()) {
-                func_002ED118()->_errno = 33;
+                *__errno() = 33;
             }
             if (exc.err != 0) {
-                func_002ED118()->_errno = exc.err;
+                *__errno() = exc.err;
             }
             return exc.retval;
         } else {
@@ -657,29 +638,29 @@ double func_002E8E60(double x, double y)
             exc.arg2 = y;
             if (g_LibmLibVersion == 0) {
                 exc.retval = 3.40282346638528859812e+38;
-                y = func_002EBC70(y, 0.5);
-                if (func_002EC198(x, 0.0) < 0 && func_002EC198(rint(y), y) != 0) {
+                y = dpmul(y, 0.5);
+                if (dpcmp(x, 0.0) < 0 && dpcmp(rint(y), y) != 0) {
                     exc.retval = -3.40282346638528859812e+38;
                 }
             } else {
                 exc.retval = g_LibmInfinity[0];
-                y = func_002EBC70(y, 0.5);
-                if (func_002EC198(x, 0.0) < 0 && func_002EC198(rint(y), y) != 0) {
-                    exc.retval = func_002EBC08(0.0, g_LibmInfinity[0]);
+                y = dpmul(y, 0.5);
+                if (dpcmp(x, 0.0) < 0 && dpcmp(rint(y), y) != 0) {
+                    exc.retval = dpsub(0.0, g_LibmInfinity[0]);
                 }
             }
             if (g_LibmLibVersion == 2) {
-                func_002ED118()->_errno = 34;
+                *__errno() = 34;
             } else if (!matherr()) {
-                func_002ED118()->_errno = 34;
+                *__errno() = 34;
             }
             if (exc.err != 0) {
-                func_002ED118()->_errno = exc.err;
+                *__errno() = exc.err;
             }
             return exc.retval;
         }
     }
-    if (func_002EC198(z, 0.0) == 0 && func_002E7C68(x) && func_002E7C68(y)) {
+    if (dpcmp(z, 0.0) == 0 && finite(x) && finite(y)) {
         exc.type = 4;
         exc.name = g_LibmExcNamePow;
         exc.err = 0;
@@ -687,28 +668,28 @@ double func_002E8E60(double x, double y)
         exc.arg2 = y;
         exc.retval = 0.0;
         if (g_LibmLibVersion == 2) {
-            func_002ED118()->_errno = 34;
+            *__errno() = 34;
         } else if (!matherr()) {
-            func_002ED118()->_errno = 34;
+            *__errno() = 34;
         }
         if (exc.err != 0) {
-            func_002ED118()->_errno = exc.err;
+            *__errno() = exc.err;
         }
         return exc.retval;
     }
     return z;
 }
 
-double func_002E9290(double x)
+double sqrt(double x)
 {
     double z;
     LibmException exc;
 
-    z = func_002E4770(x);
-    if (g_LibmLibVersion == -1 || func_002E7E60(x)) {
+    z = __ieee754_sqrt(x);
+    if (g_LibmLibVersion == -1 || isnan(x)) {
         return z;
     }
-    if (func_002EC198(x, 0.0) < 0) {
+    if (dpcmp(x, 0.0) < 0) {
         exc.type = 1;
         exc.name = g_LibmExcNameSqrt;
         exc.err = 0;
@@ -719,12 +700,12 @@ double func_002E9290(double x)
             exc.retval = D_00577C88;
         }
         if (g_LibmLibVersion == 2) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         } else if (!matherr()) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         }
         if (exc.err != 0) {
-            func_002ED118()->_errno = exc.err;
+            *__errno() = exc.err;
         }
         return exc.retval;
     } else {
@@ -737,55 +718,55 @@ float acosf(float x)
     float z;
     LibmException exc;
 
-    z = func_002E4A78(x);
+    z = __ieee754_acosf(x);
     if (g_LibmLibVersion == -1 || isnanf(x)) {
         return z;
     }
-    if (func_002E8730(x) > 1.0f) {
+    if (fabsf(x) > 1.0f) {
         exc.type = 1;
         exc.name = g_LibmExcNameAcosf;
         exc.err = 0;
-        exc.arg1 = exc.arg2 = func_002ED038(x);
+        exc.arg1 = exc.arg2 = fptodp(x);
         exc.retval = 0.0;
         if (g_LibmLibVersion == 2) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         } else if (!matherr()) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         }
         if (exc.err != 0) {
-            func_002ED118()->_errno = exc.err;
+            *__errno() = exc.err;
         }
-        return func_002EC440(exc.retval);
+        return dptofp(exc.retval);
     } else {
         return z;
     }
 }
 
-float func_002E94A0(float y, float x)
+float atan2f(float y, float x)
 {
     float z;
     LibmException exc;
 
-    z = func_002E4EA8(y, x);
+    z = __ieee754_atan2f(y, x);
     if (g_LibmLibVersion == -1 || isnanf(x) || isnanf(y)) {
         return z;
     }
     if (x == 0.0f && y == 0.0f) {
-        exc.arg1 = func_002ED038(y);
-        exc.arg2 = func_002ED038(x);
+        exc.arg1 = fptodp(y);
+        exc.arg2 = fptodp(x);
         exc.type = 1;
         exc.name = g_LibmExcNameAtan2f;
         exc.retval = 0.0;
         exc.err = 0;
         if (g_LibmLibVersion == 2) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         } else if (!matherr()) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         }
         if (exc.err != 0) {
-            func_002ED118()->_errno = exc.err;
+            *__errno() = exc.err;
         }
-        return func_002EC440(exc.retval);
+        return dptofp(exc.retval);
     } else {
         return z;
     }
@@ -796,7 +777,7 @@ float fmodf(float x, float y)
     float z;
     LibmException exc;
 
-    z = func_002E5190(x, y);
+    z = __ieee754_fmodf(x, y);
     if (g_LibmLibVersion == -1 || isnanf(y) || isnanf(x)) {
         return z;
     }
@@ -804,33 +785,33 @@ float fmodf(float x, float y)
         exc.type = 1;
         exc.name = g_LibmExcNameFmodf;
         exc.err = 0;
-        exc.arg1 = func_002ED038(x);
-        exc.arg2 = func_002ED038(y);
+        exc.arg1 = fptodp(x);
+        exc.arg2 = fptodp(y);
         if (g_LibmLibVersion == 0) {
-            exc.retval = func_002ED038(x);
+            exc.retval = fptodp(x);
         } else {
             exc.retval = D_00577CA8;
         }
         if (g_LibmLibVersion == 2) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         } else if (!matherr()) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         }
         if (exc.err != 0) {
-            func_002ED118()->_errno = exc.err;
+            *__errno() = exc.err;
         }
-        return func_002EC440(exc.retval);
+        return dptofp(exc.retval);
     } else {
         return z;
     }
 }
 
-float func_002E9708(float x)
+float sqrtf(float x)
 {
     float z;
     LibmException exc;
 
-    z = func_002E57C0(x);
+    z = __ieee754_sqrtf(x);
     if (g_LibmLibVersion == -1 || isnanf(x)) {
         return z;
     }
@@ -838,21 +819,21 @@ float func_002E9708(float x)
         exc.type = 1;
         exc.name = g_LibmExcNameSqrtf;
         exc.err = 0;
-        exc.arg1 = exc.arg2 = func_002ED038(x);
+        exc.arg1 = exc.arg2 = fptodp(x);
         if (g_LibmLibVersion == 0) {
             exc.retval = 0.0;
         } else {
             exc.retval = D_00577CB8;
         }
         if (g_LibmLibVersion == 2) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         } else if (!matherr()) {
-            func_002ED118()->_errno = 33;
+            *__errno() = 33;
         }
         if (exc.err != 0) {
-            func_002ED118()->_errno = exc.err;
+            *__errno() = exc.err;
         }
-        return func_002EC440(exc.retval);
+        return dptofp(exc.retval);
     } else {
         return z;
     }

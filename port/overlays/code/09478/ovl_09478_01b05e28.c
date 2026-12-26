@@ -28,6 +28,25 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -35,6 +54,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -68,6 +99,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -77,6 +109,47 @@ typedef struct {
     P8Vec rotation;
     P8Vec position;
 } MeshPose;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xC0];
+    float rotation[4], translation[4], offset[4];
+    u8 padF0[0x40];
+} ParticlePoseView;
+
+typedef union {
+    u_long128 quad;
+    float f[4];
+    int i[4];
+    unsigned long long halves[2];
+} RibbonVector;
+
+typedef union {
+    u32 packed;
+    u8 channel[4];
+} RibbonColor;
+
+typedef struct {
+    RibbonVector left[9], right[9];
+    RibbonColor colors[2];
+    int next, count;
+} Ribbon;
+
+typedef struct {
+    Ribbon ribbon;
+    s32 fadeDelay;
+} DelayedRibbon;
 
 typedef struct ScreenProjection ScreenProjection;
 
@@ -96,20 +169,15 @@ struct ScreenProjection {
 };
 
 typedef struct {
-    float m0[4][4], m1[4][4];
+    float upperMatrix[4][4], lowerMatrix[4][4];
     float rot[3], deceleration;
     float drot[3], speed;
-    EePtr pA0; EePtr pA4; EePtr pA8;
+    EePtr upperMesh; EePtr lowerMesh;
+    EePtr vertices;
     float planeY, height;
     int alpha, delay, fadeDelay, fadeFrames, mode;
     u32 padC8[2];
-} ReflectionItem;
-
-typedef struct {
-    u8 pad00[0xC0];
-    float rotation[4], translation[4];
-    u8 padE0[0x50];
-} ParticlePoseView;
+} SlicedTarget;
 
 typedef struct {
     union {
@@ -120,22 +188,24 @@ typedef struct {
     union { P8Vec r[4]; float m[4][4]; } transforms[2];
     MeshPose poses[2];
     P8Vec origin;
-    u8 padCB0[0x20];
+    P8Vec targetPosition;
+    u8 padCC0[0x10];
 
     union {
-        ReflectionItem items[17];
+        SlicedTarget items[17];
         struct {
-            u8 padCD0[0x7C0];
-            ColorTrack color;
-            u8 pad1530[0x2C0];
-            u8 sub17F0[0x90];
+            u8 padCD0[0x680];
+            DelayedRibbon bladeRibbon __attribute__((aligned(16)));
+            ColorTrack flashes[5];
+            P8Fade fades[3];
+            u8 pad1870[0x10];
             ScreenProjection projections[2];
         } screen;
     } effects;
-    EePtr poseTask; EePtr reflectionTask;
+    EePtr bladeTask; EePtr slicedTargetsTask;
     float heading;
     float offsetY, offsetZ, angle;
-    int spinDelay, spinFrames;
+    int reflectionDelay, reflectionFrames;
 } PairedScene;
 
 typedef struct {
@@ -143,23 +213,26 @@ typedef struct {
     int resourceId, mode, cleanedUp, finished;
 } Scene9478;
 
-extern EePtr D_01B101EC;
+struct ShapeAnimation;
 
-extern EePtr D_01B102F0;
-
-extern u8 D_01B101A8[];
-
-extern int D_01B101A0;
-
-extern int particle_mgr_update(void *, void *);
+int particle_mgr_update(void *, void *);
 
 extern void MsEffectTerminate(int);
 
-void zanmato_particle_task(void)
-{
-    Scene9478 *st = EE_GET(Scene9478 *, D_01B102F0);
+extern EePtr g_ppp_packet_buf;
 
-    if (particle_mgr_update(D_01B101A8, EE_GET(u8 *, D_01B101EC)) == 1 && st->finished == 1) {
-        MsEffectTerminate(D_01B101A0);
+extern EePtr g_scene;
+
+extern struct P8PppMgr g_particle_mgr;
+
+extern int g_effect_id;
+
+void zanmato_particle_task(P8Task *task)
+{
+    EE_ARGUMENT(task);
+    Scene9478 *scene = EE_GET(Scene9478 *, g_scene);
+
+    if (particle_mgr_update(&g_particle_mgr, EE_GET(u8 *, g_ppp_packet_buf)) == 1 && scene->finished == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }

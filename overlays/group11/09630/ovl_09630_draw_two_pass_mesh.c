@@ -1,6 +1,2 @@
-#define DRAW_TWO_PASS_MESH mesh_draw_two_pass
-#define TEXTURE_TABLE D_01B11810
-#define GET_PROJECTION_MATRICES effect_copy_screen_camera_mtx
-#define LIGHT_MATRIX effect_get_light_dir_mtx
-#define PROJECT_VERTICES vu0_project_points
+/* Effect 09630 (Summon): draws Shiva and the second model of the scene (ovl_09630_01b03d10.c). */
 #include "../../draw_two_pass_mesh.inc.c"

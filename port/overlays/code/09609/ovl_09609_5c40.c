@@ -75,10 +75,19 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
 
 typedef struct EffectVec {
     float x, y, z, w;
@@ -108,14 +117,17 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
+typedef struct TrailFlight {
     P8PObj moving, impact;
-    float start[4], end[4];
+    float start[4];
+    float end[4];
     float angles[4];
-    u8 pad290[0x30];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
     int remaining, duration;
-    int target, unk51C;
+    int target, index;
 } TrailFlight;
 
 typedef struct {
@@ -134,96 +146,87 @@ typedef struct {
 } TrailVolley;
 
 typedef struct {
-    P8PObj moving, impact;
-    EffectVec position;
-    union {
-        EffectVec destination;
-        EffectVec rebound;
-    } motion;
-    EffectVec angles, angularVelocity, velocity, direction;
-    u8 pad2C0[0x250];
-    int remaining, duration, target, unk51C;
-} BounceFlight;
-
-typedef struct {
-    BounceFlight items[16];
-    int delay, next, mode, count, completed, finished, unk5218;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
 } BounceGroup;
 
 typedef struct {
-    u8 pad00[0x80];
-    ShapeColor startColor, endColor;
-    int delay, remaining, duration, hold;
-    u8 drawArgs[2];
-    u8 pad9A[0x86];
-} TrailFlash;
+    TrailFlight items[4];
+    int count, completed, finished;
+} TrailBurst;
 
 typedef struct {
     s32 scriptIndex, count;
     u8 targets[32];
 } FlightSlot;
 
-typedef struct {
-    BounceFlight items[4];
-    int count, completed, finished;
-} FinalVolley;
+struct ShapeAnimation;
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+int particle_mgr_free(void *, void *);
+
+void effect_caster_weapon_sync_pobj_pos(P8PObj *);
 
 typedef struct {
     P8PObj objects[40];
     P8Vec origin;
-    TrailFlash flash;
+    ColorTrack flash;
+    u8 pad3030[0x80];
     TrailGroup group;
     TrailVolley volley;
     BounceGroup bounce;
-    FinalVolley burst;
+    TrailBurst burst;
     float yaw;
     FlightSlot slots[4];
     EePtr current;
     s32 count, next, state, done;
-} FlightScene;
+} ReelsScene;
 
-extern EePtr D_01B0DF78;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B0DEB0;
+extern P8PppMgr g_particle_mgr;
 
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
-
-extern int particle_mgr_free(P8PppMgr *, P8PObj *);
-
-extern void func_01B071D8(P8PObj *);
+enum ReelsParticle {
+    REELS_AUROCHS_HIT = 4,
+    REELS_AUROCHS_AURA = 5,
+    REELS_ICE_CHARGE = 10,
+    REELS_ATTACK_AURA = 13,
+    REELS_STATUS_AURA = 16,
+    REELS_AUROCHS_GROUND = 16,
+    REELS_AUROCHS_HIT_DAMAGE = 25,
+    REELS_AUROCHS_BALL = 33,
+    REELS_AUROCHS_BALL_TRAIL = 39
+};
 
 void reels_attack_aura_free(void)
 {
-    particle_mgr_free(&D_01B0DEB0, &EE_GET(FlightScene *, D_01B0DF78)->objects[13]);
+    particle_mgr_free(&g_particle_mgr, &EE_GET(ReelsScene *, g_scene)->objects[REELS_ATTACK_AURA]);
 }
 
 void reels_aurochs_charge_start(void)
 {
-    P8PppMgr *d;
-    FlightScene *s = EE_GET(FlightScene *, D_01B0DF78);
-    P8PObj *w = &s->objects[5];
+    ReelsScene *scene = EE_GET(ReelsScene *, g_scene);
+    P8PObj *object = &scene->objects[REELS_AUROCHS_AURA];
 
-    d = &D_01B0DEB0;
-    particle_mgr_start(d, w, 5, 0, 0, 0, 0.4f);
-    vu0m_copy(&w->trans, &s->origin);
-    w->rot.v.y = s->yaw;
-    w->offset.v.z = -5.0f;
+    particle_mgr_start(&g_particle_mgr, object, REELS_AUROCHS_AURA, 0.4f, 0, 0, 0);
+    vu0m_copy(&object->trans, &scene->origin);
+    object->rot.v.y = scene->yaw;
+    object->offset.v.z = -5.0f;
 
-    w = &s->objects[33];
-    particle_mgr_start(d, w, 0x21, 0, 0, 0, 0.08f);
-    w->rot.v.y = s->yaw;
-    w->on_tick = EE_PUT(func_01B071D8);
+    object = &scene->objects[REELS_AUROCHS_BALL];
+    particle_mgr_start(&g_particle_mgr, object, REELS_AUROCHS_BALL, 0.08f, 0, 0, 0);
+    object->rot.v.y = scene->yaw;
+    object->on_tick = EE_PUT(effect_caster_weapon_sync_pobj_pos);
 }
 
 void reels_aurochs_ground_aura_start(void)
 {
-    FlightScene *s = EE_GET(FlightScene *, D_01B0DF78);
-    P8PObj *w = &s->objects[16];
+    ReelsScene *scene = EE_GET(ReelsScene *, g_scene);
+    P8PObj *object = &scene->objects[REELS_AUROCHS_GROUND];
 
-    particle_mgr_start(&D_01B0DEB0, w, 0x10, 0, 0, 0, 0.2f);
-    (vu0_regs.gpr[7] = vu0m_load(&s->origin));
-
-    vu0m_store(&w->trans, vu0_regs.gpr[7]);
-    w->rot.v.y = s->yaw;
-    w->offset.v.z = -17.0f;
+    particle_mgr_start(&g_particle_mgr, object, REELS_AUROCHS_GROUND, 0.2f, 0, 0, 0);
+    vu0m_copy(&object->trans, &scene->origin);
+    object->rot.v.y = scene->yaw;
+    object->offset.v.z = -17.0f;
 }

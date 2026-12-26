@@ -1,25 +1,15 @@
-#include "common.h"
+#include "wakizashi.h"
 
-typedef struct {
-    u8 pad00[0xC4];
-    float fC4;
-    u8 padC8[0x3C];
-    void *fn104;
-    u8 pad108[0x3278];
-    float f3380;
-} Ovl09476Work_1490;
+extern void wakizashi_track_sword_bone(P8PObj *);
+extern struct P8PppMgr g_particle_mgr;
 
-extern u8 wakizashi_track_sword_bone[];
-extern u8 D_01B087A0[];
-extern Ovl09476Work_1490 *D_01B08868;
-
-extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
+extern void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
 void wakizashi_sword_glint_start(void)
 {
-    Ovl09476Work_1490 *s0 = D_01B08868;
+    WakizashiScene *scene = g_scene;
 
-    particle_mgr_start(D_01B087A0, s0, 0, 0, 0, 0, 0.01f);
-    s0->fC4 = s0->f3380;
-    s0->fn104 = wakizashi_track_sword_bone;
+    particle_mgr_start(&g_particle_mgr, &scene->swordGlint, WAKIZASHI_PARTICLE_SWORD_GLINT, 0.01f, 0, 0, 0);
+    scene->swordGlint.rot.v.y = scene->casterYaw;
+    scene->swordGlint.on_tick = wakizashi_track_sword_bone;
 }

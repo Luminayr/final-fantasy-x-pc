@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -89,11 +90,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -102,19 +99,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -239,17 +234,17 @@ typedef struct {
 
 extern void Sg_SetFocus(int, int);
 
-extern u8 D_01B0D6B8[];
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern ParticleModel D_01B0DF50;
+void effect_screen_fade_gray_start(void *, float, float, int, int);
 
-extern EePtr D_01B0E828;
+void effect_camera_free(void);
 
-extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
+extern u8 g_particle_mgr[];
 
-extern void effect_camera_free(void);
+extern ParticleModel g_front_flame_model;
 
-extern void effect_screen_fade_gray_start(ParticleTransition *, float, float, int, int);
+extern EePtr g_scene_work;
 
 void hellfire_camera_free(void)
 {
@@ -260,12 +255,12 @@ void hellfire_darken_focus_start(void)
 {
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x20000);
-    effect_screen_fade_gray_start(&EE_GET(ParticleScene9351 *, D_01B0E828)->transitions[0], 1.0f, 0.5f, 30, 0);
+    effect_screen_fade_gray_start(&EE_GET(ParticleScene9351 *, g_scene_work)->transitions[0], 1.0f, 0.5f, 30, 0);
 }
 
 void hellfire_ifrit_leap_init(void)
 {
-    ParticleScene9351 *s = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *s = EE_GET(ParticleScene9351 *, g_scene_work);
 
     s->velocity[0] = 0;
     s->velocity[1] = -6.0f;
@@ -279,7 +274,7 @@ void hellfire_ifrit_leap_init(void)
 
 void hellfire_ifrit_leap_update(void)
 {
-    ParticleScene9351 *s = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *s = EE_GET(ParticleScene9351 *, g_scene_work);
 
     s->velocity[1] += s->acceleration[1];
     s->transform[3][1] += s->velocity[1];
@@ -287,7 +282,7 @@ void hellfire_ifrit_leap_update(void)
 
 void hellfire_ifrit_dive_init(void)
 {
-    ParticleScene9351 *s = EE_GET(ParticleScene9351 *, D_01B0E828);
+    ParticleScene9351 *s = EE_GET(ParticleScene9351 *, g_scene_work);
 
     s->velocity[1] = -2.0f;
     s->acceleration[1] = 0.066666603f;
@@ -302,10 +297,10 @@ void hellfire_ifrit_dive_init(void)
 
 void hellfire_front_flame_start(void)
 {
-    ParticleScene9351 *s = EE_GET(ParticleScene9351 *, D_01B0E828);
-    ParticleModel *o = &D_01B0DF50;
+    ParticleScene9351 *s = EE_GET(ParticleScene9351 *, g_scene_work);
+    ParticleModel *o = &g_front_flame_model;
 
-    particle_mgr_start(D_01B0D6B8, o, 7, 0, 0, 0, 0.12f);
+    particle_mgr_start(g_particle_mgr, o, 7, 0.12f, 0, 0, 0);
     vu0m_copy(o->position, s->front);
     o->heading = s->heading;
     o->position[1] -= 1.0f;

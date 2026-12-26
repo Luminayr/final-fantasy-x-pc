@@ -8,7 +8,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -65,6 +65,11 @@ typedef struct EgoTask {
 void _pppAllFreePObject(Slot80 *);
 
 typedef struct {
+    HeapCfg config;
+    float vecs[16][4];
+} ParticleNodeConfig;
+
+typedef struct {
     u8 pad00[0xA0];
     float mtx[16];
     u8 padE0[0x50];
@@ -103,28 +108,11 @@ struct EffectNode {
     EePtr modulator;
 };
 
-extern EePtr g_PppCurrentHeapMgr;
-
-void _pppAllFreePObject(Slot80 *);
-
-void _pppStartPart(Slot80 *, int, PppPdt *, int);
-
-void _pppStartPart(Slot80 *, int, PppPdt *, int);
-
-typedef struct {
-    HeapCfg config;
-    float vecs[16][4];
-} ParticleNodeConfig;
-
-extern void sceVu0CopyVector(void *, void *);
-
-extern EgoClass D_01B01FC0;
-
 typedef struct {
     EePtr node;
     EePtr vec;
     u16 frames;
-} Arg4078;
+} EffectNodeScaleLerp;
 
 typedef struct {
     EePtr node;
@@ -134,18 +122,24 @@ typedef struct {
     EePtr mgr;
     s32 idx;
     EePtr modulator;
-} Arg4128;
+} EffectNodeInit;
 
-typedef struct {
-    EePtr node;
-} Arg4240;
+extern EePtr g_PppCurrentHeapMgr;
 
-void EgoNdPartL_start_scale_lerp(Arg4078 *arg)
+void _pppAllFreePObject(Slot80 *);
+
+void _pppStartPart(Slot80 *, int, PppPdt *, int);
+
+void _pppStartPart(Slot80 *, int, PppPdt *, int);
+
+extern void sceVu0CopyVector(void *, void *);
+
+extern EgoClass g_ego_nd_part_l_class;
+
+void EgoNdPartL_start_scale_lerp(EffectNodeScaleLerp *arg)
 {
     EE_ARGUMENT(arg);
     EffectNode *o = EE_GET(EffectNode *, arg->node);
-
-    volatile EffectNode *ordered = o;
     u16 v;
 
     o->col30[0] = (float)o->particle.scale[0] * (1.0f / 4096.0f);
@@ -153,25 +147,23 @@ void EgoNdPartL_start_scale_lerp(Arg4078 *arg)
     o->col30[2] = (float)o->particle.scale[2] * (1.0f / 4096.0f);
     o->col30[3] = (float)o->particle.scale[3] * (1.0f / 4096.0f);
     sceVu0CopyVector(o->dst40, EE_GET(void *, arg->vec));
-    ordered->flags = o->flags | 1U;
     v = arg->frames;
-    ordered->remaining = v;
-    ordered->duration = v;
+    o->duration = v;
+    o->remaining = v;
+    o->flags |= 1U;
 }
 
-void func_01B04120(void)
+void EgoNdPartL_stub(void)
 {
 }
 
-void EgoNdPartL_init(Arg4128 *arg)
+void EgoNdPartL_init(EffectNodeInit *arg)
 {
     EE_ARGUMENT(arg);
     EffectNode *node = EE_GET(EffectNode *, arg->node);
     EffectNode *parent = EE_GET(EffectNode *, arg->parent);
 
-    volatile EffectNode *ordered = node;
-
-    node->klass = EE_PUT(&D_01B01FC0);
+    node->klass = EE_PUT(&g_ego_nd_part_l_class);
     node->tick = 0xFF;
     node->tail = EE_PUT(node);
     node->child = EE_PUT(node);
@@ -206,22 +198,27 @@ void EgoNdPartL_init(Arg4128 *arg)
         ParticleNodeConfig *cfg = EE_GET(ParticleNodeConfig *, arg->cfg);
         sceVu0CopyVector(EE_GET(EffectNode *, arg->node)->pos20, cfg->vecs[idx]);
     }
-    ordered->color[3] = 4096.0f;
-    ordered->modulator = arg->modulator;
-    ordered->parameter = 0;
-    ordered->partCallbacks = 0;
-    ordered->color[0] = 4096.0f;
-    ordered->color[1] = 4096.0f;
-    ordered->color[2] = 4096.0f;
+    node->modulator = arg->modulator;
+    node->parameter = 0;
+    node->partCallbacks = 0;
+    node->color[0] = 4096.0f;
+    node->color[1] = 4096.0f;
+    node->color[2] = 4096.0f;
+    node->color[3] = 4096.0f;
 }
 
-void EgoNdPartL_cleanup(Arg4240 *arg)
+static __inline__ void *free_particle_slot(void *p)
+{
+    _pppAllFreePObject(p);
+    return p;
+}
+
+void EgoNdPartL_cleanup(EePtr *arg)
 {
     EE_ARGUMENT(arg);
-    EffectNode *o = EE_GET(EffectNode *, arg->node);
+    EffectNode *o = EE_GET(EffectNode *, *arg);
     if (!(o->flags & 4)) {
         g_PppCurrentHeapMgr = o->mgr;
-        _pppAllFreePObject(&o->particle);
-
+        free_particle_slot(&o->particle);
     }
 }

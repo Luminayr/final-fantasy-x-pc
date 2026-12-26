@@ -3,6 +3,7 @@
 #include "ffx/script_slot.h"
 #include "ffx/shape_animation.h"
 #include "vu0.h"
+#include "ffx/vec4.h"
 
 typedef struct P8Task P8Task;
 
@@ -40,38 +41,32 @@ typedef struct {
     float position[4];
     float velocity[3], angle;
     float scale;
-    float f34;
+    float zOffset;
     int life, colorDuration, colorFrame;
     ShapeColor startColor, endColor;
 } ShapeParticle;
 
-typedef struct {
-    float x, y, z, w;
-} Vec4;
+struct Oef2Hdr;
 
 extern float op_random(float);
 
 extern float op_random_p(float);
 
-struct Oef2Hdr;
-
 extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
 
-struct Vec4;
+void effect_task_free(P8Task *);
+
+void shape_player_init(void *, void *);
+
+void *simple_particle_pool_alloc(void);
+
+void effect_target_get_pos(int, void *, int);
+
+void vec3_add_rotated_offset(void *, void *, void *);
 
 struct Oef2Hdr;
 
-extern struct Oef2Hdr D_01B0E110;
-
-extern void effect_target_get_pos(int, void *, int);
-
-extern void effect_task_free(void *);
-
-extern void vec3_add_rotated_offset(void *, void *, void *);
-
-extern void shape_player_init(void *, void *);
-
-extern ShapeParticle *simple_particle_pool_alloc(void);
+extern struct Oef2Hdr g_effect_oef2_data;
 
 void mana_beam_charge_sparks_task(P8Task *a0)
 {
@@ -101,7 +96,7 @@ void mana_beam_charge_sparks_task(P8Task *a0)
         if (s1 == 0) {
             return;
         }
-        shape_player_init(s1, op_oef2_a_get(&D_01B0E110, 9, 0));
+        shape_player_init(s1, op_oef2_a_get(&g_effect_oef2_data, 9, 0));
         vu0m_copy(&s1->position, &v00);
         v20.y = op_random(6.2831855f);
         v10.z = op_random(10.0f) + 20.0f;

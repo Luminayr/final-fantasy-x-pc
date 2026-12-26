@@ -2,6 +2,29 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 struct Chr;
 
 typedef struct {
@@ -28,7 +51,7 @@ void effect_motion_seq_set_speed_battle(MotionSequence *, int);
 
 void effect_motion_seq_end_battle(MotionSequence *, int);
 
-extern u8 D_01B02DC0[], D_01B02DD0[];
+extern u8 g_saved_color_scale[], g_saved_color_offset[];
 
 void Ch_SetMotionSpeed(struct Chr *, int);
 
@@ -57,12 +80,12 @@ void effect_motion_seq_end_battle(MotionSequence *t, int mode)
 
 void effect_save_screen_color_no_bg(void)
 {
-    yiGetColorScale(D_01B02DC0);
-    yiGetColorOffsetInt(D_01B02DD0);
+    yiGetColorScale(g_saved_color_scale);
+    yiGetColorOffsetInt(g_saved_color_offset);
 }
 
 void effect_restore_screen_color_no_bg(void)
 {
-    yiSetColorScale(D_01B02DC0);
-    yiSetColorOffset(D_01B02DD0);
+    yiSetColorScale(g_saved_color_scale);
+    yiSetColorOffset(g_saved_color_offset);
 }

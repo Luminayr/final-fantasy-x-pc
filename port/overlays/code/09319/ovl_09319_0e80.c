@@ -2,6 +2,71 @@
 #include "vu0.h"
 #include "ffx/script_slot.h"
 
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -42,58 +107,88 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
 
-extern void Ch_Dispose(void *);
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float offset[4];
+    P8SoundSequence sound;
+    u8 pad44[0x0C];
+    int mode;
+    int target;
+    u16 flags;
+} P8SoundFollower;
+
+typedef struct {
+    P8Vec cloneRot;
+    P8Vec clonePos;
+    u8 pad20[0x40];
+    u8 targetSoundSeq[0x40];
+    P8SoundFollower soundFollower;
+    u8 padFC[0x08];
+    float cloneScale;
+    s32 phase;
+    s32 timer;
+    s32 finished;
+} VoodooWork;
+
+struct Chr;
+
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
+
+extern void Ch_Dispose(struct Chr *);
 
 extern void Ch_ClutDispose(void *);
 
-extern unsigned char D_01B056F8[];
+struct Chr;
 
-extern float effect_target_get_yaw(int);
+void effect_task_free(P8Task *);
 
-typedef struct {
-    s32 w00;
-    float f04;
-    s32 w08;
-    s32 w0C;
-    P8Vec v10;
-    u8 pad20[0x40];
-    u8 sub60[0xA4];
-    float f104;
-    s32 w108;
-    s32 w10C;
-    s32 w110;
-} Work09319_09319;
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
-extern u8 D_01B006C0[];
+void *effect_target_get_handle(int);
 
-extern u8 effect_apply_damage_all[];
+void effect_target_get_pos(int, void *, int);
 
-extern EePtr D_01B056EC;
+float effect_target_get_yaw(int);
 
-extern P8PObj D_01B05740[];
+void effect_target_make_scale_rot_mtx(int, void *, void *);
 
-extern u8 D_01B0B310[];
+void effect_apply_damage_all(P8PObj *);
 
-extern void voodoo_draw_clone(P8Vec *, int);
+void effect_sound_seq_init(void *, void *, const void *);
 
-extern void *effect_target_get_handle(int);
+extern unsigned char g_particle_mgr[];
 
-extern void effect_target_get_pos(int, P8Vec *, int);
+extern u8 g_target_sound_cmds[];
 
-extern void effect_target_make_scale_rot_mtx(int, P8Vec *, Work09319_09319 *);
+extern EePtr g_scene_work;
 
-extern void effect_sound_seq_init(void *, void *, void *);
+extern P8PObj g_particles[];
 
-extern void effect_task_free(void *);
+extern u8 g_effect_oef2_data[];
 
-extern void *particle_mgr_start(void *, P8PObj *, int, int, int, void *, float);
+extern void voodoo_draw_clone(P8Vec *, u8);
 
 void voodoo_doll_task(void *task)
 {
@@ -101,37 +196,37 @@ void voodoo_doll_task(void *task)
     P8Vec mat[4];
     float scale[4];
     int alpha = 128;
-    Work09319_09319 *w = EE_GET(Work09319_09319 *, D_01B056EC);
+    VoodooWork *w = EE_GET(VoodooWork *, g_scene_work);
     P8PObj *eff;
-    float s = w->f104;
+    float s = w->cloneScale;
     s32 cnt;
 
     scale[0] = s;
     scale[1] = s;
     scale[2] = s;
-    cnt = --w->w10C;
-    switch (w->w108) {
+    cnt = --w->timer;
+    switch (w->phase) {
     case 0:
         if (cnt == 0) {
-            w->w108 = 1;
-            w->w10C = 60;
+            w->phase = 1;
+            w->timer = 60;
         }
         return;
     case 1:
         if (cnt == 0) {
-            eff = &D_01B05740[3];
-            particle_mgr_start(D_01B056F8, eff, 3, 85, 0, 0, 0.1f);
-            vu0m_copy(&eff->trans, &w->v10);
+            eff = &g_particles[3];
+            particle_mgr_start(g_particle_mgr, eff, 3, 0.1f, 85, 0, 0);
+            copy_vec(&eff->trans, &w->clonePos);
             *(eff->trans.f + 1) -= 4.5f;
-            *(eff->rot.f + 1) = w->f04;
-            eff = &D_01B05740[0];
-            particle_mgr_start(D_01B056F8, eff, 0, 95, 0, effect_apply_damage_all, 0.18f);
+            *(eff->rot.f + 1) = w->cloneRot.v.y;
+            eff = &g_particles[0];
+            particle_mgr_start(g_particle_mgr, eff, 0, 0.18f, 95, 0, effect_apply_damage_all);
             effect_target_get_pos(0, &eff->trans, 1);
             *(eff->rot.f + 1) = effect_target_get_yaw(0);
-            effect_sound_seq_init(w->sub60, D_01B0B310, D_01B006C0);
-            eff->attachment = EE_PUT(w->sub60);
-            w->w10C = 90;
-            w->w108 = 2;
+            effect_sound_seq_init(w->targetSoundSeq, g_effect_oef2_data, g_target_sound_cmds);
+            eff->attachment = EE_PUT(w->targetSoundSeq);
+            w->timer = 90;
+            w->phase = 2;
         } else {
             float f2 = (float)cnt;
             float f3 = 60.0f;
@@ -153,12 +248,12 @@ void voodoo_doll_task(void *task)
         break;
     case 2:
         if (cnt == 0) {
-            eff = &D_01B05740[1];
-            particle_mgr_start(D_01B056F8, eff, 1, 0, 0, 0, 0.05f);
-            vu0m_copy(&eff->trans, &w->v10);
-            *(eff->rot.f + 1) = w->f04;
-            w->w10C = 40;
-            w->w108 = 3;
+            eff = &g_particles[1];
+            particle_mgr_start(g_particle_mgr, eff, 1, 0.05f, 0, 0, 0);
+            copy_vec(&eff->trans, &w->clonePos);
+            *(eff->rot.f + 1) = w->cloneRot.v.y;
+            w->timer = 40;
+            w->phase = 3;
             *(eff->trans.f + 1) -= 1.0f;
         }
         break;
@@ -166,7 +261,7 @@ void voodoo_doll_task(void *task)
         if (cnt == 0) {
             Ch_ClutDispose(effect_target_get_handle(1));
             Ch_Dispose(effect_target_get_handle(1));
-            w->w110 = 1;
+            w->finished = 1;
             effect_task_free(task);
             return;
         } else {
@@ -185,6 +280,6 @@ void voodoo_doll_task(void *task)
     sceVu0ScaleVectorXYZ(&mat[0], &mat[0], scale[0]);
     sceVu0ScaleVectorXYZ(&mat[1], &mat[1], scale[1]);
     sceVu0ScaleVectorXYZ(&mat[2], &mat[2], scale[2]);
-    vu0m_copy(&mat[3], &w->v10);
+    copy_vec(&mat[3], &w->clonePos);
     voodoo_draw_clone(mat, alpha);
 }

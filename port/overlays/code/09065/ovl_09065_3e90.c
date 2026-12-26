@@ -38,10 +38,18 @@ typedef struct P2Mesh {
     Vec4 normals[33 * 33];
 } P2Mesh;
 
+typedef struct P2WaveParam {
+    float xyz[3];
+    union {
+        float w;
+        u32 word;
+    } lane3;
+} __attribute__((aligned(16))) P2WaveParam;
+
 typedef struct P2Wave {
     u8 pad00[0x30];
 
-    OpusParameterVector params[2];
+    P2WaveParam params[2];
 } P2Wave;
 
 typedef struct P2Ring {
@@ -62,45 +70,37 @@ extern void op_spr_free(int);
 
 extern void op_mul_m(void *, const void *, const void *);
 
-typedef struct {
-    u8 pad00[0x28];
-    EePtr mesh;
-} Ovl3E90Obj;
-
-extern void *func_01B04048(const P2Wave *, const P2Ring *, const P2Texture *, P2Mesh *, const Vec4 *, const Vec4 *, const Vec4 *);
+extern void *opus_ring_wave_mesh_build(const P2Wave *, const P2Ring *, const P2Texture *, P2Mesh *, const Vec4 *, const Vec4 *, const Vec4 *);
 
 extern void op_m_copy(void *, void *);
 
-void opus_ring_wave_draw(Ovl3E90Obj *a0, P2Wave *wave, const P2Ring *ring, const P2Texture *texture, const s16 *lights, Vec4 *a5, Vec4 *a6, Vec4 *a7)
+void opus_ring_wave_draw(OpusPool *pool, P2Wave *wave, const P2Ring *ring, const P2Texture *texture, const s16 *lights, Vec4 *a5, Vec4 *a6, Vec4 *a7)
 {
-    EE_ARGUMENT(a0); EE_ARGUMENT(wave); EE_ARGUMENT(ring); EE_ARGUMENT(texture); EE_ARGUMENT(lights); EE_ARGUMENT(a5); EE_ARGUMENT(a6); EE_ARGUMENT(a7);
+    EE_ARGUMENT(pool); EE_ARGUMENT(wave); EE_ARGUMENT(ring); EE_ARGUMENT(texture); EE_ARGUMENT(lights); EE_ARGUMENT(a5); EE_ARGUMENT(a6); EE_ARGUMENT(a7);
     ScriptThread *thread;
     P2Mesh *mesh;
     OpMdDrawReq *ctx;
+    float lightLevel;
 
     thread = op_spr_alloc(0x400);
-    mesh = EE_GET(P2Mesh *, a0->mesh);
-    func_01B04048(wave, ring, texture, mesh, a5, a6, a7);
+    mesh = EE_GET(void *, pool->slots.workBuffer);
+    opus_ring_wave_mesh_build(wave, ring, texture, mesh, a5, a6, a7);
 
     ctx = &thread->scratch.draw;
-    opps_md_init_notc(ctx, thread, (OpusPool *)a0, (ScriptSub *)wave, -1);
+    opps_md_init_notc(ctx, thread, pool, (ScriptSub *)wave, -1);
 
     ctx->flags = 0x44C;
     ctx->specular = 0;
     ctx->workBuffer = EE_PUT((void *)ffxFixedAddress(0x01F80000));
-    opps_md_point4_init(ctx, thread, (OpusPool *)a0, (ScriptSub *)wave, lights);
+    opps_md_point4_init(ctx, thread, pool, (ScriptSub *)wave, lights);
 
-    {
-
-        float lightLevel;
-        ctx->baseLevel = (int)(wave->params[0].w * 0.5f);
-        lightLevel = (*(volatile float *)&wave->params[1].w) * 0.5f;
-        *(volatile s16 *)&ctx->right = 0x1FF;
-        *(volatile s16 *)&ctx->top = 1;
-        *(volatile s16 *)&ctx->bottom = 0x19F;
-        *(volatile s16 *)&ctx->left = 1;
-        ctx->lightLevel = (u8)(int)lightLevel;
-    }
+    ctx->baseLevel = (s32)(wave->params[0].lane3.w * 0.5f);
+    lightLevel = wave->params[1].lane3.w;
+    ctx->left = 1;
+    ctx->right = 0x1FF;
+    ctx->top = 1;
+    ctx->bottom = 0x19F;
+    ctx->lightLevel = (s32)(lightLevel * 0.5f);
 
     if ((texture->words[0] & 0x3FFF) >= 0x3400) {
         mesh->flags = (mesh->flags & ~0x10) | 4;
@@ -108,9 +108,9 @@ void opus_ring_wave_draw(Ovl3E90Obj *a0, P2Wave *wave, const P2Ring *ring, const
         mesh->flags = (mesh->flags | 0x10) & ~4;
     }
 
-    op_m_copy(thread->m80, a5);
-    op_mul_m(thread->mC0, a6, thread->m80);
-    op_mul_m(thread->mC0, a7, thread->mC0);
+    op_m_copy(thread->modelMatrix, a5);
+    op_mul_m(thread->drawMatrix, a6, thread->modelMatrix);
+    op_mul_m(thread->drawMatrix, a7, thread->drawMatrix);
     op1_md_draw((OmdH *)mesh, ctx);
     op_spr_free(0x400);
 }

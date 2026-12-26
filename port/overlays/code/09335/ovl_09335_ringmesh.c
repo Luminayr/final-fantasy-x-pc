@@ -38,10 +38,18 @@ typedef struct P2Mesh {
     Vec4 normals[33 * 33];
 } P2Mesh;
 
+typedef struct P2WaveParam {
+    float xyz[3];
+    union {
+        float w;
+        u32 word;
+    } lane3;
+} __attribute__((aligned(16))) P2WaveParam;
+
 typedef struct P2Wave {
     u8 pad00[0x30];
 
-    OpusParameterVector params[2];
+    P2WaveParam params[2];
 } P2Wave;
 
 typedef struct P2Ring {
@@ -64,17 +72,11 @@ void op_rtp_w1(u_long128 *, const Vec4 *, const Vec4 *);
 
 float op_deg_get(float *, float, float, float, float);
 
-typedef union {
-    int i;
-    EePtr p;
-} RegRing6;
-
 void *opus_ring_mesh_build(const P2Wave *wv, const P2Ring *rg, const P2Texture *tex, P2Mesh *out, const Vec4 *m0, const Vec4 *m1, const Vec4 *m2)
 {
     EE_ARGUMENT(wv); EE_ARGUMENT(rg); EE_ARGUMENT(tex); EE_ARGUMENT(out); EE_ARGUMENT(m0); EE_ARGUMENT(m1); EE_ARGUMENT(m2);
     float c_f0_0;
     float r_f1;
-    RegRing6 r6;
     Vec4 m[4] __attribute__((aligned(16)));
     union {
         u_long128 packed;
@@ -89,18 +91,16 @@ void *opus_ring_mesh_build(const P2Wave *wv, const P2Ring *rg, const P2Texture *
     int k;
     int i;
     int j;
+    int index;
     int a;
     int c;
-    int cur;
     int n;
-    int q;
     float r;
-    float dr;
     float te;
     float ang;
     float t;
-    float rEnd;
-    float cs;
+    float x;
+    float y;
     float ox;
     float oy;
     float x0;
@@ -122,7 +122,7 @@ void *opus_ring_mesh_build(const P2Wave *wv, const P2Ring *rg, const P2Texture *
     out->primitiveOffset = 0x20;
     out->vertexOffset = 0xc040;
     out->normalOffset = 0x10450;
-    hdr->type = 7;
+    hdr->type = OMD_GT4L;
     mesh = out;
     {
         u64 tex0 = tex->tex0;
@@ -139,21 +139,14 @@ void *opus_ring_mesh_build(const P2Wave *wv, const P2Ring *rg, const P2Texture *
         a = i * 128;
         c = (a + 0x400) & 0xFFF;
 
-        for (j = 32; j >= 0; j--) {
+        for (j = 0; j < 33; j++) {
 
-            {
-                float vx;
-                float vy;
-                np->x = eff_sin_t[c];
-                np->y = eff_sin_t[a];
-
-                vx = eff_sin_t[c] * t;
-                r_f1 = eff_sin_t[a];
-                vy = r_f1 * t;
-                vp->x = vx;
-                vp->y = vy;
-
-            }
+            np->x = eff_sin_t[c];
+            np->y = eff_sin_t[a];
+            x = eff_sin_t[c] * t;
+            y = eff_sin_t[a] * t;
+            vp->x = x;
+            vp->y = y;
             np++;
             vp++;
             r += wv->params[0].xyz[1];
@@ -166,7 +159,7 @@ void *opus_ring_mesh_build(const P2Wave *wv, const P2Ring *rg, const P2Texture *
     r = rg->dr;
     ang = rg->a;
     g = rg->da;
-    for (i = 32; i >= 0; i--) {
+    for (i = 0; i < 33; i++) {
         r += rg->ddr;
         g += rg->dda;
         t += r;
@@ -179,28 +172,27 @@ void *opus_ring_mesh_build(const P2Wave *wv, const P2Ring *rg, const P2Texture *
     ang = rg->a;
     g = rg->da;
     for (i = 0; i < 33; i++) {
-        int off;
-
-        off = i * 16;
-        vp = (Vec4 *)((u8 *)mesh + mesh->vertexOffset + off);
-        r6.i = (int)(ox - ang) & 0xFFF;
+        vp = (Vec4 *)((u8 *)mesh + mesh->vertexOffset) + i;
+        index = (int)(ox - ang);
+        index &= 0xFFF;
         r_f1 = te - t;
-        r_f1 = eff_sin_t[r6.i] * r_f1;
-        if (r6.i < 0x800) {
-            k = r6.i / 2;
+        r_f1 = eff_sin_t[index] * r_f1;
+        if (index < 0x800) {
+            k = index / 2;
+            k += 0x200;
         } else {
-            k = r6.i - 0x800;
+            k = index - 0x800;
             k = k / 2;
+            k += 0x200;
         }
-        k += 0x200;
-        cs = eff_sin_t[k];
+        y = eff_sin_t[k];
         {
             float root;
-            c_f0_0 = cs * cs;
+            c_f0_0 = y * y;
             ((root) = ({ __typeof__(vu0m_sqrt(({ __typeof__(c_f0_0) _raw = (c_f0_0); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }))) _val = (vu0m_sqrt(({ __typeof__(c_f0_0) _raw = (c_f0_0); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }))); __typeof__(root) _out; __builtin_memcpy(&_out, &_val, 4); _out; }));
 
         }
-        for (j = 32; j >= 0; j--) {
+        for (j = 0; j < 33; j++) {
             vp->z = r_f1;
             vp->w = 1.0f;
             vp += 33;
@@ -216,18 +208,18 @@ void *opus_ring_mesh_build(const P2Wave *wv, const P2Ring *rg, const P2Texture *
     n = (int)ang;
     n = ((u32)n - 0x400U) & 0xFFFU;
     for (i = 0; i < 33; i++) {
-
+        int cur;
         if (i == 0) {
             cur = n;
         } else {
             if (i == 32) {
-
+                cur = (int)ang;
             } else {
                 vp = (Vec4 *)((u8 *)mesh + mesh->vertexOffset) + i;
                 ang = op_deg_get(0, vp[1].x, vp[1].z, vp[0].x, vp[0].z);
+                cur = (int)ang;
             }
-            cur = (int)ang;
-            cur = ((u32)cur - 0x400U) & 0xFFFU;
+            cur = (cur - 0x400) & 0xFFF;
         }
         if (cur >= 0x800) {
             cur -= 0x1000;
@@ -236,24 +228,20 @@ void *opus_ring_mesh_build(const P2Wave *wv, const P2Ring *rg, const P2Texture *
             n -= 0x1000;
         }
         n = ((cur + n) / 2) & 0xFFF;
-        {
-            Vec4 *q;
-            q = (Vec4 *)((u8 *)mesh + mesh->normalOffset);
-            r6.p = EE_PUT(q + i);
-        }
+        np = (Vec4 *)((u8 *)mesh + mesh->normalOffset) + i;
         horizontalExtent = eff_sin_t[n];
-        cs = eff_sin_t[(n + 0x400) & 0xFFF];
-        for (j = 32; j >= 0; j--) {
-            EE_GET(Vec4 *, r6.p)->z = cs;
-            EE_GET(Vec4 *, r6.p)->x *= horizontalExtent;
-            EE_GET(Vec4 *, r6.p)->y *= horizontalExtent;
-            EE_STEP(Vec4 *, r6.p, + (33));
+        y = eff_sin_t[(n + 0x400) & 0xFFF];
+        for (j = 0; j < 33; j++) {
+            np->z = y;
+            np->x *= horizontalExtent;
+            np->y *= horizontalExtent;
+            np += 33;
         }
     }
 
     s1 = 0.0f;
     r = wv->params[0].xyz[0];
-    for (i = 32; i >= 0; i--) {
+    for (i = 0; i < 33; i++) {
         r += wv->params[0].xyz[1];
         s1 += r;
     }
@@ -298,55 +286,47 @@ void *opus_ring_mesh_build(const P2Wave *wv, const P2Ring *rg, const P2Texture *
     sc = 1.0f;
 
     pr = mesh->prim;
-    rEnd = wv->params[0].xyz[0];
-    dr = wv->params[0].xyz[1];
     for (i = 0; i < 32; i++) {
         a = i * 128;
         c = (a + 0x400) & 0xFFF;
         t = 0.0f;
-        r = rEnd;
+        r = wv->params[0].xyz[0];
         k = i * 33;
         for (j = 0; j < 32; j++) {
-            float x, y, ax, ay, bx, by, cx, cy, dx, dy;
-            int n1;
-            int n33;
-            int n34;
-            int a4;
-            q = k + j;
-            a4 = j * 4;
-            n34 = q + 34;
-            n1 = q + 1;
-            n33 = q + 33;
-            pr->vertex[0] = q;
-            pr->normal[0] = q;
-            pr->normal[1] = n1;
-            pr->normal[2] = n33;
-            pr->normal[3] = n34;
-            pr->vertex[1] = n1;
-            pr->vertex[2] = n33;
-            pr->vertex[3] = n34;
-            q = 128 - a4;
+            float ax, ay, bx, by, cx, cy, dx, dy;
+            index = k + j;
+            pr->normal[0] = index;
+            pr->vertex[0] = index;
+            pr->normal[1] = index + 1;
+            pr->normal[2] = index + 33;
+            pr->normal[3] = index + 34;
+            pr->vertex[1] = index + 1;
+            pr->vertex[2] = index + 33;
+            pr->vertex[3] = index + 34;
+            index = 128 - (j * 4);
 
             {
-                u64 al;
-                u64 cc;
-                al = (u8)q;
-                al <<= 24;
+                u64 alpha;
+                u64 color;
 
-                cc = 0x808080;
+                alpha = (u64)(u8)index << 24;
 
-                cc |= al;
+                color = 0x808080;
+
+                color |= alpha;
 
             }
-            n1 = (int)0x80808080;
-            pr->rgba[1] = (u32)n1;
-            pr->rgba[2] = (u32)n1;
-            pr->rgba[3] = (u32)n1;
-            pr->rgba[0] = (u32)n1;
+            {
+                int rgba = (int)0x80808080;
+                pr->rgba[1] = (u32)rgba;
+                pr->rgba[2] = (u32)rgba;
+                pr->rgba[3] = (u32)rgba;
+                pr->rgba[0] = (u32)rgba;
+            }
 
             x = eff_sin_t[c] * t;
             y = eff_sin_t[a] * t;
-            r += dr;
+            r += wv->params[0].xyz[1];
             ax = x * x0;
             ay = y * y0;
             x = eff_sin_t[(c + 0x80) & 0xFFF] * t;

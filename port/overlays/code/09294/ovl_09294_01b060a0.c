@@ -2,6 +2,7 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "ffx/shape_animation.h"
+#include "vu0.h"
 #include "ffx/types.h"
 
 typedef struct P8Task P8Task;
@@ -83,21 +84,32 @@ struct BounceParticle {
     u16 flags;
 };
 
+static inline void wrap_angle(float *angle, float delta)
+{
+    float a = *angle + delta;
+    if (a > 3.1415927f) {
+        a -= 6.2831855f;
+    } else if (a < -3.1415927f) {
+        a += 6.2831855f;
+    }
+    *angle = a;
+}
+
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0UnitMatrix(void *);
 
 extern void sceVu0RotMatrixZ(void *, void *, float);
 
-extern EePtr D_01B0CC60;
+void effect_copy_screen_camera_mtx(void *, void *);
 
-extern s32 D_01B0CC68;
+extern EePtr g_bounce_particle_pool;
 
-extern ShapeDrawParams D_01B006D0;
+extern s32 g_bounce_particle_pool_size;
 
-extern void effect_copy_screen_camera_mtx(float (*)[4], float (*)[4]);
+extern ShapeDrawParams g_shape_draw_work;
 
 extern void *op_shape_draw(void *, ShapeDrawParams *);
 
@@ -107,17 +119,6 @@ static inline double my_fabs(double x)
         x = -x;
     }
     return x;
-}
-
-static inline void wrap_angle(float *ang, float delta)
-{
-    float a = *ang + delta;
-    if (a > 3.1415927f) {
-        a -= 6.2831855f;
-    } else if (a < -3.1415927f) {
-        a += 6.2831855f;
-    }
-    *ang = a;
 }
 
 void bounce_particle_pool_update(P8Task *task)
@@ -131,13 +132,13 @@ void bounce_particle_pool_update(P8Task *task)
     ShapeDrawParams *draw_ctx;
     s32 i;
 
-    p = EE_GET(BounceParticle *, D_01B0CC60);
+    p = EE_GET(BounceParticle *, g_bounce_particle_pool);
     effect_copy_screen_camera_mtx(m40, m80);
-    draw_ctx = &D_01B006D0;
+    draw_ctx = &g_shape_draw_work;
     draw_ctx->matrix = EE_PUT(mC0);
     draw_ctx->secondMatrix = 0;
 
-    for (i = 0; i < D_01B0CC68; i++, p++) {
+    for (i = 0; i < g_bounce_particle_pool_size; i++, p++) {
         if (p->active != 0) {
             float vy;
             float vx;
@@ -192,18 +193,18 @@ void bounce_particle_pool_update(P8Task *task)
                 if (cur < 0) {
                     cur = -cur;
                 }
-                draw_ctx->color.channel[0] = ShapeChannel(&p->startColor, &p->endColor, 0, cur, p->colorDuration);
-                draw_ctx->color.channel[1] = ShapeChannel(&p->startColor, &p->endColor, 1, cur, p->colorDuration);
-                draw_ctx->color.channel[2] = ShapeChannel(&p->startColor, &p->endColor, 2, cur, p->colorDuration);
-                draw_ctx->color.channel[3] = ShapeChannel(&p->startColor, &p->endColor, 3, cur, p->colorDuration);
+                ((u8 *)&(*draw_ctx).color)[0] = ShapeChannel(&p->startColor, &p->endColor, 0, cur, p->colorDuration);
+                ((u8 *)&(*draw_ctx).color)[1] = ShapeChannel(&p->startColor, &p->endColor, 1, cur, p->colorDuration);
+                ((u8 *)&(*draw_ctx).color)[2] = ShapeChannel(&p->startColor, &p->endColor, 2, cur, p->colorDuration);
+                ((u8 *)&(*draw_ctx).color)[3] = ShapeChannel(&p->startColor, &p->endColor, 3, cur, p->colorDuration);
                 if (++p->colorFrame > p->colorDuration) {
                     p->colorDuration = 0;
                 }
             } else {
-                draw_ctx->color.channel[3] = 0x80;
-                draw_ctx->color.channel[2] = 0x80;
-                draw_ctx->color.channel[1] = 0x80;
-                draw_ctx->color.channel[0] = 0x80;
+                ((u8 *)&(*draw_ctx).color)[3] = 0x80;
+                ((u8 *)&(*draw_ctx).color)[2] = 0x80;
+                ((u8 *)&(*draw_ctx).color)[1] = 0x80;
+                ((u8 *)&(*draw_ctx).color)[0] = 0x80;
             }
 
             ent = ShapePlayerTick(&p->animation);

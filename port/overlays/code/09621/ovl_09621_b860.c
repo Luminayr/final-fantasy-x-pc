@@ -5,11 +5,13 @@ extern int MsRnd(void);
 
 extern float frnd(void);
 
+extern void MsScreenOffset(float, float);
+
 struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -82,16 +84,12 @@ struct NodeB860 {
     EePtr first;
     u8 pad14[0x06];
     u8 tag;
-    u8 pad1B;
-    float f1C;
-    float f20;
-    float f24;
-    float f28;
-    float f2C;
-    float f30;
-    float f34;
-    float f38;
-    float f3C;
+    u8 pausable;
+    float x, xRange;
+    float y, yRange;
+    float timer, frames;
+    float level;
+    float endStrength, strengthRange;
     u8 flags;
 };
 
@@ -100,8 +98,6 @@ struct MsgB860 {
     u8 flags;
     u8 tag;
 };
-
-extern void MsScreenOffset(float, float);
 
 typedef struct EgoNode {
     EePtr klass;
@@ -128,50 +124,52 @@ typedef struct EgoShortVisit {
     u8 mark;
 } EgoShortVisit;
 
-void EgoNode_detach(void *);
+extern void MsScreenOffset(float, float);
 
-void effect_clear_screen_offset(void *);
+extern void EgoNode_detach(void *);
 
-void EgoShake_visit(MsgB860 *a0)
+extern void effect_clear_screen_offset(void *);
+
+void EgoShake_visit(MsgB860 *visit)
 {
-    EE_ARGUMENT(a0);
-    EePtr m0;
-    EePtr m1;
-    NodeB860 *node = EE_GET(NodeB860 *, a0->node);
+    EE_ARGUMENT(visit);
+    EePtr detachMessage;
+    EePtr offsetMessage;
+    NodeB860 *node = EE_GET(NodeB860 *, visit->node);
 
-    if (node->tag == a0->tag) {
-        a0->flags = 0;
+    if (node->tag == visit->tag) {
+        visit->flags = 0;
     } else {
-        NodeB860 *c = EE_GET(NodeB860 *, node->first);
-        while (c != node) {
-            a0->node = EE_PUT(c);
-            c = EE_GET(NodeB860 *, c->next);
-            EE_GET(void (*)(struct EgoShortVisit *), EE_GET(EgoClass *, EE_GET(NodeB860 *, a0->node)->klass)->methods[EGO_NODE_VISIT].visitShort)((EgoShortVisit *)a0);
+        NodeB860 *child = EE_GET(NodeB860 *, node->first);
+        while (child != node) {
+            visit->node = EE_PUT(child);
+            child = EE_GET(NodeB860 *, child->next);
+            EE_GET(void (*)(struct EgoShortVisit *), EE_GET(EgoClass *, EE_GET(NodeB860 *, visit->node)->klass)->methods[EGO_NODE_VISIT].visitShort)((EgoShortVisit *)visit);
         }
-        a0->node = EE_PUT(node);
-        node->tag = a0->tag;
-        a0->flags = 1;
+        visit->node = EE_PUT(node);
+        node->tag = visit->tag;
+        visit->flags = 1;
     }
 
-    if (a0->flags & 1) {
-        node = EE_GET(NodeB860 *, a0->node);
+    if (visit->flags & 1) {
+        node = EE_GET(NodeB860 *, visit->node);
         if (node->flags & 1) {
-            if (node->f2C-- != 0.0f) {
-                float r = frnd() - 0.99f;
-                int s1 = 1 - (MsRnd() & 2);
-                float x = (node->f1C + node->f20 * r) * (float)s1;
-                int s2i = 1 - (MsRnd() & 2);
-                float y = (node->f24 + node->f28 * r) * (float)s2i;
-                float amp = node->f38 - (node->f2C / node->f30) * node->f3C;
-                node->f34 = amp;
+            if (node->timer-- != 0.0f) {
+                float random = frnd() - 0.99f;
+                int signX = 1 - (MsRnd() & 2);
+                float x = (node->x + node->xRange * random) * (float)signX;
+                int signY = 1 - (MsRnd() & 2);
+                float y = (node->y + node->yRange * random) * (float)signY;
+                float amp = node->endStrength - (node->timer / node->frames) * node->strengthRange;
+                node->level = amp;
                 MsScreenOffset(x * amp, y * amp);
             } else {
                 node->flags &= ~1;
                 if (node->flags & 2) {
-                    m0 = EE_PUT(node);
-                    EgoNode_detach(&m0);
-                    m1 = EE_PUT(node);
-                    effect_clear_screen_offset(&m1);
+                    detachMessage = EE_PUT(node);
+                    EgoNode_detach(&detachMessage);
+                    offsetMessage = EE_PUT(node);
+                    effect_clear_screen_offset(&offsetMessage);
                 }
             }
         } else {

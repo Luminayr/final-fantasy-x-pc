@@ -1,4 +1,8 @@
 /* tu_037 0x11fc58-0x1201b0: low; ~Sg (config/tu_map.tsv) */
+/* Three groups of helpers. The first sets the display registers of the GS so that both read circuits show the same
+ * picture, one line apart and blended; the main loop calls it at each buffer swap. The second converts Shift-JIS text
+ * to EUC. The third is debug output: printing, and assert messages with file, line and the names of the calling
+ * functions. */
 #include "common.h"
 #include "vu0.h"
 #include "ffx/chr_cmd.h"
@@ -129,12 +133,7 @@ void Sg_Assert(int flag, const char *msg, const char *file, int line, char *expr
     const char *s_cur;
     char *s_ra;
 
-    {
-        void *rp = &ra;
-        void *t7;
-        t7 = rp;
-        MIPS_STORE_RA(t7);
-    }
+    MIPS_STORE_RA_T7(&ra);
     s_pc = Sg_GetFuncName(pc);
     if (g_SgAssertCurFunc != 0) {
         s_cur = Sg_GetFuncName((uptr)g_SgAssertCurFunc);
@@ -142,14 +141,14 @@ void Sg_Assert(int flag, const char *msg, const char *file, int line, char *expr
         s_cur = g_SgEmptyStr;
     }
     s_ra = Sg_GetFuncName(ra);
-    func_002F0008(buf1, g_SgAssertConsoleFmt, s_ra, msg, file, line, s_pc, pc, s_cur, g_SgAssertCurFunc, expr != 0 ? expr : g_SgEmptyStr);
+    sprintf(buf1, g_SgAssertConsoleFmt, s_ra, msg, file, line, s_pc, pc, s_cur, g_SgAssertCurFunc, expr != 0 ? expr : g_SgEmptyStr);
     Sg_SjisToEucStr_thunk(buf1, buf2);
     if (flag != 0) {
         Ch_FunctionHistoryDump();
-        EE_PROTO(int (*)(int), Sg_MemDump)(0);
-        func_002F0008(buf1, g_SgAssertDetailFmt, file, line, s_pc, pc, s_cur, g_SgAssertCurFunc, expr != 0 ? expr : g_SgEmptyStr);
+        Sg_MemDump(0);
+        sprintf(buf1, g_SgAssertDetailFmt, file, line, s_pc, pc, s_cur, g_SgAssertCurFunc, expr != 0 ? expr : g_SgEmptyStr);
         Sg_SjisToEucStr_thunk(buf1, buf2);
-        func_002F0008(buf1, g_SgAssertTitleFmt, s_ra, msg);
+        sprintf(buf1, g_SgAssertTitleFmt, s_ra, msg);
         yiAssert(flag == 2, buf1, buf2);
     }
 }
@@ -160,7 +159,7 @@ void Sg_AssertMsg(int a, const char *b, const char *c, int d, char *fmt, int f, 
     va_list ap;
 
     va_start(ap, f);
-    func_002F46B0(buf, fmt, ap);
+    vsprintf(buf, fmt, ap);
     va_end(ap);
     Sg_Assert(a, b, c, d, buf, f);
 }
@@ -171,9 +170,9 @@ void DebugPrintf(char *fmt, ...)
     va_list ap;
 
     va_start(ap, fmt);
-    func_002F46B0(buf, fmt, ap);
+    vsprintf(buf, fmt, ap);
     va_end(ap);
-    func_002EF240(buf);
+    printf(buf);
 }
 
 void DebugPrintfEuc(char *fmt, ...)
@@ -183,8 +182,8 @@ void DebugPrintfEuc(char *fmt, ...)
     va_list ap;
 
     va_start(ap, fmt);
-    func_002F46B0(buf, fmt, ap);
+    vsprintf(buf, fmt, ap);
     va_end(ap);
     Sg_SjisToEucStr(buf, out);
-    func_002EF240(out);
+    printf(out);
 }

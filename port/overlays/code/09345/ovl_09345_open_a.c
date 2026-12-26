@@ -5,7 +5,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern RcefMainCtx D_00313CB0;
+extern RcefMainCtx g_RcefMainCtx;
 
 RcefObj *rcefMainCreateTask(RcefMainCtx *, W3TaskFn);
 
@@ -17,24 +17,22 @@ void rcefTaskCallSeq(W3Task *, W3TaskFn);
 
 void rcefTaskWaitMotionSeq(W3Task *);
 
-void rcefPlaySe(int);
-
 void rcefGetChrElemPos(int, int, float *, float *);
 
-void rcefTaskWaitMotionSeq(W3Task *);
+extern void rcefGetChrElemPos(int, int, float *, float *);
 
-void all_attack_second_volley_motion_seq(W3Task *);
+extern void all_attack_second_volley_motion_seq(W3Task *);
 
-void all_attack_projectile_launch_seq(W3Task *);
+extern void all_attack_projectile_launch_seq(W3Task *);
 
-void all_attack_damage_delay_seq(W3Task *);
+extern void all_attack_damage_delay_seq(W3Task *);
 
 void all_attack_first_volley_fire_seq(W3Task *t)
 {
     EE_ARGUMENT(t);
     float off[4];
     float pos[4];
-    RcefMainCtx *c = &D_00313CB0;
+    RcefMainCtx *c = &g_RcefMainCtx;
     int caster = c->caster;
     RcefObj *o;
 

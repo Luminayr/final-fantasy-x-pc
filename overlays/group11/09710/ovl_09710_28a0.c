@@ -1,34 +1,20 @@
-#include "particle_runtime.h"
+#include "looping_particle.h"
+#include "p8_api.h"
+#include "macalania_spring_particles.h"
+extern Slot80 g_hand_ripple_parts[];
+extern int g_effect_frame;
+extern char g_msg_s2_handhamon_init[];
 
-extern HeapCfg *D_01B00800;
-extern HeapMgr D_01B00808;
-extern Slot80 D_01B00EC0[];
-extern int D_01B012C0;
-extern char D_01B04D00[];
-
-extern int func_01B03970(char *, ...);
-
-int macalania_spring3_hand_ripple_init(Slot80 *p)
+int macalania_spring3_hand_ripple_init(Slot80 *part)
 {
-    func_01B03970(D_01B04D00, D_01B012C0);
-    g_PppCurrentHeapMgr = &D_01B00808;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00800->parts, 3), 1);
-    if (p - D_01B00EC0 == 0) {
-        p->pose.position.x = 2.829998016f;
-        p->pose.position.y = -0.009999999776f;
-        p->pose.position.z = -3.529999018f;
-        p->pose.position.w = 1.0f;
+    effect_debug_log(g_msg_s2_handhamon_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, SPRING_PARTICLE_LIMB_RIPPLE);
+    if (part - g_hand_ripple_parts == 0) {
+        SetPartPosition(part, 2.829998016f, -0.009999999776f, -3.529999018f);
     } else {
-        p->pose.position.x = -4.269999027f;
-        p->pose.position.y = -0.009999999776f;
-        p->pose.position.z = 1.669999003f;
-        p->pose.position.w = 1.0f;
+        SetPartPosition(part, -4.269999027f, -0.009999999776f, 1.669999003f);
     }
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.1265130043f;
-    p->pose.scale[3] = 1.0f;
+    SetPartAngles(part, 0, 0, 0);
+    SetPartScale(part, 0.1265130043f);
     return 1;
 }

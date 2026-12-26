@@ -12,7 +12,7 @@ typedef struct EffectRamp {
     int type;
 } EffectRamp;
 
-float angle_table_sample_smooth(float *, int, int, float);
+float angle_table_sample_smooth(float, float *, int, int);
 
 void effect_camera_roll_step_lerp(EffectRamp *r, float *out)
 {
@@ -40,7 +40,7 @@ void effect_camera_roll_step_table(EffectRamp *r, float *out)
 
     if (--r->left != 0) {
         r->a += r->b;
-        *out = angle_table_sample_smooth(tbl, r->len, 1, r->a);
+        *out = angle_table_sample_smooth(r->a, tbl, r->len, 1);
     } else {
         r->type = 0;
         tbl += r->len - 1;

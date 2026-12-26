@@ -1,4 +1,8 @@
 /* tu_277 0x254028-0x254a38: medium; decode (config/tu_map.tsv) */
+/* Three unrelated parts. The spline functions find the point of a curve that is nearest to a given position; the
+ * battle camera uses them to stay near its path. The movie functions turn the camera data in a movie stream into view
+ * and screen matrices for the 3D scene. The last ones unpack compressed data by the method in its first byte, for the
+ * CD reader and the movie sound. */
 #include "common.h"
 #include "ffx/field_particle.h"
 #include "ffx/yi_map.h"
@@ -18,91 +22,89 @@ extern float g_SplineNearT;
 extern float g_SplineNearLength;
 float spline_get_near_point(ScriptSpline *sp, float x, float y, float z, float *ox, float *oy, float *oz, int flag)
 {
-    float p0[4];
-    float p1[4];
-    float p2[4];
-    float *pp1 = p1;
-    float *pp2 = p2;
+    float p[4];
+    float a[4];
+    float b[4];
+    float dx;
+    float dy;
+    float dz;
+    float d0;
+    float d1;
+    float d2;
+    float d;
     int i;
-
-    Vec4 *pts = sp->points;
     int count = sp->count;
+    Vec4 *pts = sp->points;
     float step = 10.0f / g_SplineNearLength;
 
     for (i = 0; i < 40; i++) {
-        float dt = step / (float)(i * i + 1);
-        float d0, d1, d2;
-        float dx, dy, dz;
-
+        d = step / (float)(i * i + 1);
         if (flag == 0) {
-            TkMtCalcSpline(pp1, pts, count, g_SplineNearT - dt);
+            TkMtCalcSpline(a, pts, count, g_SplineNearT - d);
         } else {
-            TkMtCalcSpline3(pp1, pts, count, g_SplineNearT - dt);
+            TkMtCalcSpline3(a, pts, count, g_SplineNearT - d);
         }
-        dx = p1[0] - x;
-        dy = p1[1] - y;
-        dz = p1[2] - z;
-        d1 = dx * dx + dy * dy + dz * dz;
-
-        if (flag == 0) {
-            TkMtCalcSpline(pp2, pts, count, g_SplineNearT + dt);
-        } else {
-            TkMtCalcSpline3(pp2, pts, count, g_SplineNearT + dt);
-        }
-        dx = p2[0] - x;
-        dy = p2[1] - y;
-        dz = p2[2] - z;
-        d2 = dx * dx + dy * dy + dz * dz;
-
-        if (flag == 0) {
-            TkMtCalcSpline(p0, pts, count, g_SplineNearT);
-        } else {
-            TkMtCalcSpline3(p0, pts, count, g_SplineNearT);
-        }
-        dx = p0[0] - x;
-        dy = p0[1] - y;
-        dz = p0[2] - z;
+        dx = a[0] - x;
+        dy = a[1] - y;
+        dz = a[2] - z;
         d0 = dx * dx + dy * dy + dz * dz;
-
-        if (d1 == d2) {
-            *ox = p0[0];
-            *oy = p0[1];
-            *oz = p0[2];
-            break;
+        if (flag == 0) {
+            TkMtCalcSpline(b, pts, count, g_SplineNearT + d);
+        } else {
+            TkMtCalcSpline3(b, pts, count, g_SplineNearT + d);
         }
-        if (d1 < d2) {
-            if (d1 < d0) {
-                g_SplineNearT -= dt;
+        dx = b[0] - x;
+        dy = b[1] - y;
+        dz = b[2] - z;
+        d1 = dx * dx + dy * dy + dz * dz;
+        if (flag == 0) {
+            TkMtCalcSpline(p, pts, count, g_SplineNearT);
+        } else {
+            TkMtCalcSpline3(p, pts, count, g_SplineNearT);
+        }
+        dx = p[0] - x;
+        dy = p[1] - y;
+        dz = p[2] - z;
+        d2 = dx * dx + dy * dy + dz * dz;
+        if (d0 == d1) {
+            *ox = p[0];
+            *oy = p[1];
+            *oz = p[2];
+            return g_SplineNearT;
+        }
+        if (d0 < d1) {
+            if (d0 < d2) {
+                g_SplineNearT -= d;
                 if (g_SplineNearT < 0.0f) {
-                    *ox = p0[0];
-                    *oy = p0[1];
-                    *oz = p0[2];
-                    return g_SplineNearT + dt;
+                    *ox = p[0];
+                    *oy = p[1];
+                    *oz = p[2];
+                    return g_SplineNearT + d;
                 }
-                *ox = p1[0];
-                *oy = p1[1];
-                *oz = p1[2];
+                *ox = a[0];
+                *oy = a[1];
+                *oz = a[2];
             } else {
-                *ox = p0[0];
-                *oy = p0[1];
-                *oz = p0[2];
+                *ox = p[0];
+                *oy = p[1];
+                *oz = p[2];
             }
         } else {
-            if (d2 < d0) {
-                g_SplineNearT += dt;
+            if (d1 < d2) {
+                g_SplineNearT += d;
                 if (g_SplineNearT > 1.0f) {
-                    *ox = p0[0];
-                    *oy = p0[1];
-                    *oz = p0[2];
-                    return g_SplineNearT - dt;
+                    *ox = p[0];
+                    *oy = p[1];
+                    *oz = p[2];
+                    return g_SplineNearT - d;
                 }
-                *ox = p2[0];
-                *oy = p2[1];
-                *oz = p2[2];
+                *ox = b[0];
+                *oy = b[1];
+                *oz = b[2];
             } else {
-                *ox = p0[0];
-                *oy = p0[1];
-                *oz = p0[2];
+                *ox = p[0];
+                *oy = p[1];
+                *oz = p[2];
             }
         }
     }
@@ -171,7 +173,7 @@ extern float g_MovieCameraScreenDepth;
 void yiRenderEnable(int a);
 void yiSetOverrideMatrix(void *a, void *b);
 
-void set_movie_matrix_sub(S58FE54 *a)
+void set_movie_matrix_sub(MovieStrWork *a)
 {
     int i;
 
@@ -195,10 +197,10 @@ void set_movie_matrix_sub(S58FE54 *a)
     }
 }
 
-float func_002E8AB0(float);
+float tanf(float);
 void sceVu0ViewScreenMatrix(float *, float, float, float, float, float, float, float, float, float);
 
-void set_movie_camera_data(float *a0, int a1, int a2, S58FE54 *a3)
+void set_movie_camera_data(float *a0, int a1, int a2, MovieStrWork *a3)
 {
     MsScreen *scr = &ms_screen[0];
     float f20 = (float)a1;
@@ -217,7 +219,7 @@ void set_movie_camera_data(float *a0, int a1, int a2, S58FE54 *a3)
         t = fov * 0.5f;
     }
 
-    t = func_002E8AB0(t);
+    t = tanf(t);
 
     if (a3->b5076C == 0) {
         a3->f50510 = 1024.0f;
@@ -248,7 +250,7 @@ int sa_meth00dec(u8 *p, void *dst, int *out)
 {
     int len = p[1] + (p[2] << 8) + (p[3] << 16) + (p[4] << 24);
 
-    func_002EEF1C(dst, p + 5, len);
+    memcpy(dst, p + 5, len);
     *out = len;
     return len;
 }

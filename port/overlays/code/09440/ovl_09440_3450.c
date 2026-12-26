@@ -2,6 +2,26 @@
 #include "common.h"
 #include "vu0.h"
 #include "ffx/script_slot.h"
+#include "ffx/shape_animation.h"
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
 
 typedef union P8Vec {
     u_long128 q;
@@ -43,17 +63,81 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
 typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct EffectVec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EffectVec;
+
+typedef union {
+    u32 packed;
+    u8 rgba[4];
+} ShapeColor;
+
+typedef struct {
+    EePtr data;
+    s32 playing;
+    s16 frame;
+    s16 timer;
+} ShapePlayer;
+
+typedef struct {
+    ShapePlayer animation;
+    EffectVec position[32];
+    ShapeColor startColor, endColor;
+    float startScale, endScale;
+    float spacing;
+    int head;
+    int steps;
+} AnimatedTrail;
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
+
+typedef struct {
+    P8SoundSequence sound;
+    u8 pad34[0xC];
+} P8HitSound;
+
+void effect_screen_fade_gray_start(void *, float, float, int, int);
 
 typedef float Vec[4];
 
@@ -66,12 +150,7 @@ typedef struct {
 
 typedef struct {
     P8PObj moving, impact;
-    u8 sprite[0x210];
-    u8 color[4];
-    u8 pad474[12];
-    float scale;
-    u8 pad484[4];
-    int intensity, pad48c;
+    AnimatedTrail trail;
     Vec startCopy;
     PathSpline spline;
 } CurvedPath;
@@ -80,21 +159,20 @@ typedef struct {
     P8PObj objects[10];
     Vec origin;
     u8 padBF0[0x10];
-    u8 effect[0x220];
-    P8EffectTrack tracks[3];
+    ColorTrack flash;
+    u8 padCA0[0x180];
+    P8Fade tracks[3];
     u8 padEE0[0x60];
-    u8 attachment[0x40];
+    P8HitSound sakeSound;
     CurvedPath paths[4];
     float angle;
     int characterKey;
     int ready;
 } EffectWork;
 
-extern EePtr D_01B0A2C0;
+extern EePtr g_scene_work;
 
-void effect_screen_fade_gray_start(P8EffectTrack *, float, float, int, int);
-
-extern int D_01B0A2D8;
+extern int g_limit_mode;
 
 void banishing_blade_three_paths_start(void);
 
@@ -102,13 +180,13 @@ void banishing_blade_four_paths_start(void);
 
 void banishing_blade_paths_dispatch(void)
 {
-    EffectWork *w = EE_GET(EffectWork *, D_01B0A2C0);
+    EffectWork *work = EE_GET(EffectWork *, g_scene_work);
 
-    if (D_01B0A2D8 == 0) {
+    if (g_limit_mode == 0) {
         banishing_blade_three_paths_start();
         return;
     }
     banishing_blade_four_paths_start();
-    effect_screen_fade_gray_start(&w->tracks[2], 0.6f, 1.0f, 0x1E, 0x6E);
-    w->tracks[2].value = 0.7f;
+    effect_screen_fade_gray_start(&work->tracks[2], 0.6f, 1.0f, 30, 110);
+    work->tracks[2].start[0] = 0.7f;
 }

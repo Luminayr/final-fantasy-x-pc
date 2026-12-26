@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -120,7 +120,10 @@ typedef struct EgoIter {
 typedef struct ParticlePath {
     u8 pad00[0x18];
     float lastSample;
-    u8 pad1C[0x24];
+    u8 pad1C[0x1A];
+    u8 lastIndex;
+    u8 pad37[7];
+    u16 flags;
     float samples[0][12];
 } ParticlePath;
 
@@ -183,12 +186,12 @@ static inline void UpdateParticleTracker(EgoIter *visit)
     if (visit->done & 1) {
         ParticleTracker *tracker = (ParticleTracker *)EE_GET(EgoNode *, visit->cur);
         if (EE_GET(ParticleNode *, tracker->particle) != 0) {
-            ParticlePositionQuery m;
-            m.particle = tracker->particle;
-            m.position = EE_PUT(tracker->position);
-            m.sampleTime = tracker->sampleTime;
-            func_01B0F768(&m);
-            if (m.atEnd != 0) {
+            ParticlePositionQuery args;
+            args.particle = tracker->particle;
+            args.position = EE_PUT(tracker->position);
+            args.sampleTime = tracker->sampleTime;
+            func_01B0F768(&args);
+            if (args.atEnd != 0) {
                 tracker->flags |= 1;
             } else {
                 tracker->flags &= ~1;

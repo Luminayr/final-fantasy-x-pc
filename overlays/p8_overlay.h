@@ -1,11 +1,11 @@
 #ifndef FFX_P8_OVERLAY_H
 #define FFX_P8_OVERLAY_H
 
-/* Package p8: shared Ch/Ms/ppp helpers linked next to ovl_09053_pool in ~215 containers. */
+/* Package p8: shared Ch/Ms/ppp helpers linked next to ovl_09053_pool in more than 200 containers. */
 
 #include "p8_types.h"
 
-extern P8Targets D_01B005A0;
+extern P8Targets g_targets;
 extern P8PppMgr *g_PppCurrentHeapMgr;
 extern P8Mtx g_pppWorldMatrix;
 extern P8Mtx g_pppCameraMatrix;
@@ -13,7 +13,7 @@ extern P8Mtx g_pppWorldViewMatrix;
 extern P8Mtx g_pppScreenMatrix;
 extern P8Mtx g_pppWorldScreenMatrix;
 extern P8Vec g_pppChrScale;
-extern void *g_pppPacketPtr;
+extern u8 *g_pppPacketPtr;
 
 struct PppMngFull;
 void _pppAllFreePObject(struct PppMngFull *o);

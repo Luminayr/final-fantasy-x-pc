@@ -2,6 +2,43 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -9,6 +46,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -42,6 +91,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -54,11 +104,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -72,22 +118,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -104,100 +137,157 @@ struct EffectScript {
     u8 call_sp;
 };
 
+struct Oef2Hdr;
+
 extern void MsEffectTerminate(int);
 
 extern int MsGetDamageLimit(int, int);
 
-extern unsigned char g_mgr[];
+struct ShapeAnimation;
 
-extern EePtr g_ptr1;
+struct EffectScript;
 
-extern unsigned char g_res_data[];
+void effect_task_free(P8Task *);
 
-extern void effect_target_get_pos(int, void *, int);
+int particle_mgr_update(void *, void *);
 
-extern float effect_target_get_yaw(int);
+int effect_target_get_chr_id(int);
+
+void effect_target_get_pos(int, void *, int);
+
+float effect_target_get_yaw(int);
+
+int effect_motion_seq_update(void *);
+
+void effect_sound_follower_start(void *, void *, const void *, int);
+
+s32 effect_script_run(struct EffectScript *);
+
+extern EePtr g_ppp_packet_buf;
+
+extern struct Oef2Hdr g_effect_oef2_data;
 
 typedef struct {
-    u8 pad00[0x54];
-    int f54;
-    u8 pad58[0x8];
-} Sub750;
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
 
 typedef struct {
-    u8 pad00[0x5F0];
-    float pos5f0[4];
-    u8 pad600[0x150];
-    Sub750 sub750;
-    u8 pad7b0[0x40];
-    float f7f0;
-    int f7f4;
-    int f7f8;
-    int f7fc;
-    int f800;
-    int done;
-} Work9491_09491_0d38;
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
 
-extern EePtr g_work;
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
 
-extern EffectScript g_seq;
+typedef struct {
+    float offset[4];
+    P8SoundSequence sound;
+    u8 pad44[0x0C];
+    int mode;
+    int target;
+    u16 flags;
+} P8SoundFollower;
 
-extern P8Motion g_7570;
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
-extern int g_eff_handle;
+typedef struct {
+    P8SoundSequence sound;
+    u8 pad34[0xC];
+} P8HitSound;
 
-extern u8 g_680[];
+typedef struct {
+    P8PObj particles[5];
+    P8Vec origin;
+    P8Vec approach;
+    P8Vec pathStart;
+    P8Vec pathEnd;
+    ColorTrack flash;
+    P8Fade fades[2];
+    P8SoundFollower casterSound;
+    u8 pad7AC[4];
+    P8HitSound hitSound;
+    float yaw;
+    int pathFrames;
+    int pathDuration;
+    int afterimage;
+    int success;
+    int finished;
+} SpiralCutWork;
 
-extern int g_7584;
+extern EePtr g_scene_work;
 
-extern int effect_script_run(EffectScript *);
+extern P8PppMgr g_particle_mgr;
 
-extern int effect_motion_seq_update(P8Motion *);
+extern EffectScript g_scene_script;
+
+extern P8Motion g_caster_motion_seq;
+
+extern int g_effect_id;
+
+extern P8SeqCmd g_caster_sound_cmds[];
+
+extern int g_caster_motion_seq_done;
 
 extern void ovl_0ed0(void);
 
-extern void effect_task_free(void *);
-
-extern int particle_mgr_update(void *, void *);
-
-extern int effect_target_get_chr_id(int);
-
-extern void effect_sound_follower_start(void *, void *, void *, int);
-
-void spiral_cut_script_task(void *task)
+void spiral_cut_script_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    Work9491_09491_0d38 *w = EE_GET(Work9491_09491_0d38 *, g_work);
-    int a = effect_script_run(&g_seq);
-    int b = effect_motion_seq_update(&g_7570);
+    SpiralCutWork *work = EE_GET(SpiralCutWork *, g_scene_work);
+    int scriptDone = effect_script_run(&g_scene_script);
+    int motionDone = effect_motion_seq_update(&g_caster_motion_seq);
 
-    if (a != 0 && b != 0) {
-        w->done = 1;
+    if (scriptDone != 0 && motionDone != 0) {
+        work->finished = 1;
         ovl_0ed0();
         effect_task_free(task);
     }
 }
 
-void spiral_cut_particle_task(void)
+void spiral_cut_particle_task(P8Task *task)
 {
-    Work9491_09491_0d38 *w = EE_GET(Work9491_09491_0d38 *, g_work);
+    EE_ARGUMENT(task);
+    SpiralCutWork *work = EE_GET(SpiralCutWork *, g_scene_work);
 
-    if (particle_mgr_update(g_mgr, EE_GET(void *, g_ptr1)) == 1 && w->done == 1) {
-        MsEffectTerminate(g_eff_handle);
+    if (particle_mgr_update(&g_particle_mgr, EE_GET(void *, g_ppp_packet_buf)) == 1 && work->finished == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }
 
 void spiral_cut_init_state(void)
 {
-    Work9491_09491_0d38 *w = EE_GET(Work9491_09491_0d38 *, g_work);
-    Sub750 *sub = &w->sub750;
+    SpiralCutWork *work = EE_GET(SpiralCutWork *, g_scene_work);
+    P8SoundFollower *sound = &work->casterSound;
 
-    effect_target_get_pos(-1, w->pos5f0, 0);
-    w->f7f0 = effect_target_get_yaw(-1);
-    w->f800 = MsGetDamageLimit(g_eff_handle, effect_target_get_chr_id(0));
-    effect_sound_follower_start(sub, g_res_data, g_680, 1);
-    sub->f54 = -1;
-    w->f7fc = -1;
-    w->done = 0;
-    g_7584 = 1;
+    effect_target_get_pos(-1, &work->origin, 0);
+    work->yaw = effect_target_get_yaw(-1);
+    work->success = MsGetDamageLimit(g_effect_id, effect_target_get_chr_id(0));
+    effect_sound_follower_start(sound, &g_effect_oef2_data, g_caster_sound_cmds, 1);
+    sound->target = -1;
+    work->afterimage = -1;
+    work->finished = 0;
+    g_caster_motion_seq_done = 1;
 }

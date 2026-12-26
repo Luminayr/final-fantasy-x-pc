@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -113,7 +113,10 @@ typedef struct EgoIter {
 typedef struct ParticlePath {
     u8 pad00[0x18];
     float lastSample;
-    u8 pad1C[0x24];
+    u8 pad1C[0x1A];
+    u8 lastIndex;
+    u8 pad37[7];
+    u16 flags;
     float samples[0][12];
 } ParticlePath;
 
@@ -158,13 +161,13 @@ static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
     }
 }
 
-extern EgoClass g_vt_dc20;
+extern EgoClass g_ego_th_line_class;
 
 void EgoThLine_init(ParticleTrackerInit *a)
 {
     EE_ARGUMENT(a);
     EgoLinkChild(&EE_GET(ParticleTracker *, a->node)->node, (EgoNode *)EE_GET(ParticleNode *, a->parent));
-    EE_GET(ParticleTracker *, a->node)->node.klass = EE_PUT(&g_vt_dc20);
+    EE_GET(ParticleTracker *, a->node)->node.klass = EE_PUT(&g_ego_th_line_class);
     EE_GET(ParticleTracker *, a->node)->particle = a->particle;
     EE_GET(ParticleTracker *, a->node)->position[3] = 1.0f;
     EE_GET(ParticleTracker *, a->node)->flags = 0;

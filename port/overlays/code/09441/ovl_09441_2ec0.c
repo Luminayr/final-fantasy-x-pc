@@ -17,22 +17,9 @@ enum {
 };
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -49,71 +36,35 @@ struct EffectScript {
     u8 call_sp;
 };
 
-typedef union P8Vec {
-    u_long128 q;
-    float f[4];
-    struct {
-        float x, y, z, w;
-    } v;
-} P8Vec;
+struct EffectScript;
 
-typedef struct P8PObj P8PObj;
+int effect_target_get_chr_id(int);
 
-typedef void (*P8PObjFn)(P8PObj *);
+enum BattleListMode {
+    BATTLE_LIST_PARTY = 9,
 
-struct P8PObj {
-    u8 pad00[0x1E];
-    u16 enabled;
-    u8 pad20[0x20];
-    P8Vec position;
-    int rotation[4];
-    P8Vec scale;
-    s16 channels[4];
-    u8 pad78[8];
-    union {
-        P8Vec mtx[4];
-        float matrix[4][4];
-    } basis;
-    P8Vec rot;
-    P8Vec trans;
-    P8Vec offset;
-    P8Vec color;
-    EePtr on_frame;
-    EePtr on_tick;
-    EePtr slotCallbacks;
-    EePtr partCallbacks;
-    EePtr attachment;
-    int delay;
-    int frame;
-    int trigger;
-    union {
-        int chr;
-        int countdown;
-    } param;
-    u16 flags;
-    u8 mode;
+    BATTLE_LIST_MONSTERS = 11,
+    BATTLE_LIST_ALL = 16
 };
 
 extern unsigned char *MsGetBattleList(int, int *);
-
-extern s32 effect_target_get_chr_id(s32);
 
 extern s32 MsEffectChrMotionSync(unsigned char);
 
 void effect_allies_motion_sync_wait(EffectScript *command)
 {
     EE_ARGUMENT(command);
-    s32 n;
+    s32 count;
     u8 *list;
     u8 self;
     s32 done = 1;
     s32 i;
 
-    list = MsGetBattleList(9, &n);
+    list = MsGetBattleList(BATTLE_LIST_PARTY, &count);
     self = effect_target_get_chr_id(-1);
-    for (i = 0; i < n; i++) {
-        u8 c = list[i];
-        if (c != self && MsEffectChrMotionSync(c) != 0) {
+    for (i = 0; i < count; i++) {
+        u8 chr = list[i];
+        if (chr != self && MsEffectChrMotionSync(chr) != 0) {
             done = 0;
         }
     }

@@ -61,17 +61,23 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
 typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -91,6 +97,8 @@ typedef struct {
     u8 pad2E[2];
 } TargetTrack;
 
+float curve_blend_5pt(float, float, float, float, float, float);
+
 typedef struct {
     float matrix[4][4];
     float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
@@ -103,10 +111,10 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], destination[4];
+    float origin[4], center[4], moveStart[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
-    P8EffectTrack effects[2];
+    P8Fade effects[2];
     u8 attachments[8][0x40];
     TargetMotion_09441 motion[8];
     EePtr motionTask;
@@ -114,36 +122,24 @@ typedef struct {
     int turnFrames, moveFrames, characterKey, ready;
 } SceneWork_09441;
 
-extern EePtr D_01B093A8;
-
-extern float curve_blend_5pt(float, float, float, float, float, float);
+extern EePtr g_scene;
 
 void tornado_vortex_advance_step(void)
 {
-    float tmp[4];
-    SceneWork_09441 *s = EE_GET(SceneWork_09441 *, D_01B093A8);
-    s32 rem;
+    float pos[4];
+    SceneWork_09441 *scene = EE_GET(SceneWork_09441 *, g_scene);
     float t;
-    float *p0;
-    float *p1;
-    float *dst;
     s32 i;
 
-    rem = s->moveFrames;
-    if (rem > 0) {
-        rem--;
-        s->moveFrames = rem;
+    if (scene->moveFrames > 0) {
+        scene->moveFrames--;
     }
-
-    t = (float)rem / 120.0f;
-    dst = tmp;
-    p1 = s->center;
-    p0 = s->destination;
+    t = (float)scene->moveFrames / 120.0f;
     for (i = 0; i < 3; i++) {
-        float diff = p1[i] - p0[i];
-        dst[i] = p0[i] + curve_blend_5pt(diff, diff * 0.99f, diff * 0.9f, diff * 0.5f, 0.0f, t);
+        float diff = scene->center[i] - scene->moveStart[i];
+        pos[i] = scene->moveStart[i] + curve_blend_5pt(diff, diff * 0.99f, diff * 0.9f, diff * 0.5f, 0.0f, t);
     }
 
-    s->objects[0].trans.v.x = tmp[0];
-    s->objects[0].trans.v.z = tmp[2];
+    scene->objects[0].trans.v.x = pos[0];
+    scene->objects[0].trans.v.z = pos[2];
 }

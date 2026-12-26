@@ -1,44 +1,29 @@
+/* Effect 09109 (Provoke, underwater): start of the scene; the caster's motion and sound begin here. If the command
+ * will give the target the Provoke status, the target is tinted red for a moment and three puffs of four particles
+ * come from its attach point 1. provoke_uw_main_task ends the effect when motion and particles are done. Same scene
+ * as 09097, but without the voice line. */
 #include "p8_motion.h"
 #include "p8_effects.h"
-/* 09109 effect init (400 B). */
-
-typedef struct {
-    float f00;
-    float f04;
-    float f08;
-    u8 pad0C[0x0C];
-    int w18;
-    int w1C;
-    int w20;
-    int w24;
-    int w28;
-} OvlParam_09109_0578;
+#include "p8_api.h"
+#include "target_shade_pulse.h"
 
 extern u8 g_ovl_buf[];
 extern u8 g_ovl_res[];
-extern int g_ovl_tab_0040[];
-extern int g_ovl_dat_0060[];
-extern int g_ovl_dat_0088[];
-extern const P8MotCmd g_ovl_dat_00b0[];
-extern int g_ovl_210;
-extern P8Motion g_ovl_52d8;
-extern OvlParam_09109_0578 g_ovl_52f8;
-extern P8SoundFollower g_ovl_5330;
-extern void *g_ovl_5390;
-extern int g_ovl_5394;
-extern int g_ovl_5398;
-extern int g_ovl_539c;
+extern int g_hit_delay_frames[];
+extern int g_target_success_sound_cmds[];
+extern int g_target_miss_sound_cmds[];
+extern const P8MotCmd g_caster_motion_cmds[];
+extern int g_target_new_status_flags;
+extern P8Motion g_caster_motion_seq;
+extern TargetShadePulse g_target_shade_pulse;
+extern P8SoundFollower g_target_sound_follower;
+extern void *g_shape_packet_buf;
+extern int g_provoke_frame;
+extern int g_hit_frame;
+extern int g_provoke_succeeded;
 
-extern void shape_draw_work_reset_packet(P8Task *);
 extern void provoke_uw_main_task(P8Task *);
 extern void effect_timed_opt1_particle_burst_task(P8Task *);
-extern int effect_get_caster_chr_id(int);
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern P8Task *effect_task_alloc(void *);
-extern void effect_task_enqueue(P8Task *);
-extern void *animated_particle_pool_init(void *, int);
-extern void effect_target_shade_pulse_start(OvlParam_09109_0578 *);
-extern void effect_sound_follower_start(P8SoundFollower *, void *, int *, int);
 
 int provoke_uw_scene_init(void)
 {
@@ -50,34 +35,34 @@ int provoke_uw_scene_init(void)
     int *dat;
     P8Task *t;
 
-    a0 = g_ovl_210;
-    g_ovl_5390 = p;
+    a0 = g_target_new_status_flags;
+    g_shape_packet_buf = p;
     flag = a0 >> 10;
     flag &= 1;
-    g_ovl_539c = flag;
-    idx = effect_get_caster_chr_id(a0);
-    g_ovl_5394 = 0;
-    val = g_ovl_tab_0040[idx];
-    g_ovl_5398 = val;
+    g_provoke_succeeded = flag;
+    idx = effect_get_caster_chr_id();
+    g_provoke_frame = 0;
+    val = g_hit_delay_frames[idx];
+    g_hit_frame = val;
     if (flag == 1) {
-        OvlParam_09109_0578 *q = &g_ovl_52f8;
-        q->f00 = 1.5f;
-        q->f04 = 0.5f;
-        q->f08 = 0.5f;
-        q->w18 = 0x20;
-        q->w1C = val;
-        q->w20 = 0x10;
-        q->w24 = 0x28;
-        q->w28 = 0;
+        TargetShadePulse *q = &g_target_shade_pulse;
+        q->shadeR = 1.5f;
+        q->shadeG = 0.5f;
+        q->shadeB = 0.5f;
+        q->shadeFadeFrames = 0x20;
+        q->shadeFadeDelay = val;
+        q->endFadeFrames = 0x10;
+        q->endFadeDelay = 0x28;
+        q->targetIndex = 0;
         effect_target_shade_pulse_start(q);
-        dat = g_ovl_dat_0060;
+        dat = g_target_success_sound_cmds;
     } else {
-        dat = g_ovl_dat_0088;
+        dat = g_target_miss_sound_cmds;
     }
-    dat[1] = g_ovl_5398;
-    effect_sound_follower_start(&g_ovl_5330, g_ovl_res, dat, 1);
-    g_ovl_5330.target = 0;
-    effect_motion_seq_init(-1, &g_ovl_52d8, g_ovl_dat_00b0);
+    dat[1] = g_hit_frame;
+    effect_sound_follower_start(&g_target_sound_follower, g_ovl_res, dat, 1);
+    g_target_sound_follower.target = 0;
+    effect_motion_seq_init(-1, &g_caster_motion_seq, g_caster_motion_cmds);
     t = effect_task_alloc(shape_draw_work_reset_packet);
     t->group = 1;
     effect_task_enqueue(t);

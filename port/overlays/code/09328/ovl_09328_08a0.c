@@ -2,6 +2,7 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "ffx/shape_animation.h"
+#include "ffx/oef2.h"
 #include "vu0.h"
 
 typedef struct P8Task P8Task;
@@ -39,7 +40,7 @@ typedef struct P8Targets {
     int mode;
     EePtr handle;
     u8 ids[48];
-    EePtr handles[48];
+    s32 handles[48];
     P8Dmg dmg[8];
     int total;
     int arg;
@@ -116,6 +117,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -128,11 +130,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -198,12 +196,16 @@ struct BounceParticle {
 
 struct Oef2Hdr;
 
-extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
 static inline P8PppCfg *P8ParticleConfig(void *base, int index)
 {
-    return op_oef2_a_get(base, 8, index);
+    return op_oef2_a_get(base, OEF2_TABLE_PARTICLES, index);
 }
+
+struct Chr;
+
+struct Oef2Hdr;
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
@@ -215,72 +217,84 @@ extern float op_random(float);
 
 extern float op_random_p(float);
 
-extern int func_002EFD78(void);
+extern int rand(void);
 
-struct Oef2Hdr;
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
-extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
+struct ShapeAnimation;
 
-extern unsigned char D_01B064E0[];
+struct Chr;
 
-extern unsigned char D_01B0B8E0[];
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern void effect_target_get_pos(int, void *, int);
+void effect_task_enqueue(P8Task *);
 
-static inline void copy_vec(void *dst, void *src)
+void particle_mgr_init(void *, void *, void *, int);
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+P8Task *bounce_particle_pool_init(void *, s32);
+
+void particle_obj_pool_init(void *, int);
+
+void *particle_obj_pool_alloc(void);
+
+void shape_projectile_launch_trail(void *);
+
+void shape_draw_work_reset_packet(P8Task *);
+
+void effect_target_get_pos(int, void *, int);
+
+float effect_target_get_yaw(int);
+
+int effect_targets_pick_weighted_hits(s8 *);
+
+void effect_motion_seq_init(int, void *, const void *);
+
+void effect_sound_seq_init(void *, void *, const void *);
+
+void vec3_add_rotated_offset(void *, void *, void *);
+
+extern unsigned char g_caster_sound_seq[];
+
+extern unsigned char g_effect_oef2_data[];
+
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-extern u8 D_01B71CC0[];
+static inline float wrapped_angle(float angle)
+{
+    if (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    } else if (angle < -3.1415927f) {
+        angle += 6.2831855f;
+    }
+    return angle;
+}
 
-extern EePtr D_01B06568;
+extern u8 g_work_mem[];
 
-extern EePtr D_01B0656C;
+extern EePtr g_particle_heap_buf;
 
-extern EePtr D_01B06520;
+extern EePtr g_ppp_packet_buf;
 
-extern P8PppMgr D_01B06528;
+extern EePtr g_shape_packet_buf;
 
-extern u8 D_01B00040[];
+extern P8PppMgr g_particle_mgr;
 
-extern float D_01B003D8[];
+extern u8 g_particle_prop_ops[];
 
-extern P8Targets D_01B00478;
+extern float g_launch_y_offsets[];
 
-extern u8 D_01B003F0[];
+extern P8Targets g_targets;
 
-extern P8Motion D_01B064B8;
+extern u8 g_caster_sound_cmds[];
 
-extern const P8MotCmd D_01B00420[];
+extern P8Motion g_caster_motion_seq;
 
-extern void particle_mgr_init(void *, void *, void *, s32);
-
-extern void particle_obj_pool_init(void *, s32);
-
-extern float effect_target_get_yaw(s32);
-
-extern void vec3_add_rotated_offset(void *, void *, void *);
-
-extern P8PObj *particle_obj_pool_alloc(void);
-
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
-
-extern void shape_projectile_launch_trail(Flight *);
-
-extern int effect_targets_pick_weighted_hits(s8 *);
-
-extern void effect_sound_seq_init(void *, void *, void *);
-
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-
-extern P8Task *effect_task_alloc(void *);
-
-extern void effect_task_enqueue(P8Task *);
-
-extern P8Task *bounce_particle_pool_init(BounceParticle *, s32);
-
-extern void shape_draw_work_reset_packet(P8Task *);
+extern const P8MotCmd g_caster_motion_cmds[];
 
 extern void blitzball_rush_main_task(P8Task *);
 
@@ -297,7 +311,7 @@ s32 blitzball_rush_scene_init(void)
     float vA0[4];
     float vB0[4];
     s8 arrC0[16];
-    u8 *p = D_01B71CC0;
+    u8 *p = g_work_mem;
     Flight *s1;
     float fs0f;
     float fs0;
@@ -308,12 +322,12 @@ s32 blitzball_rush_scene_init(void)
     P8Task *t;
     P8PppMgr *mgr;
 
-    D_01B06568 = EE_PUT(p);
-    D_01B0656C = EE_PUT(p + 0x40000);
-    D_01B06520 = EE_PUT(p + 0x140000);
-    mgr = &D_01B06528;
-    mgr->cfg = EE_PUT(P8ParticleConfig(D_01B0B8E0, 0));
-    particle_mgr_init(mgr, D_01B00040, EE_GET(u8 *, D_01B06568), 0x40000);
+    g_particle_heap_buf = EE_PUT(p);
+    g_ppp_packet_buf = EE_PUT(p + 0x40000);
+    g_shape_packet_buf = EE_PUT(p + 0x140000);
+    mgr = &g_particle_mgr;
+    mgr->cfg = EE_PUT(P8ParticleConfig(g_effect_oef2_data, 0));
+    particle_mgr_init(mgr, g_particle_prop_ops, EE_GET(u8 *, g_particle_heap_buf), 0x40000);
     particle_obj_pool_init(p + 0x164980, 0x80);
 
     s1 = (Flight *)(p + 0x160A80);
@@ -323,12 +337,7 @@ s32 blitzball_rush_scene_init(void)
     v80[3] = 1.0f;
 
     fs0f = effect_target_get_yaw(-1);
-    fs0 = fs0f - 0.7853982f;
-    if (fs0 > 3.1415927f) {
-        fs0 -= 6.2831855f;
-    } else if (fs0 < -3.1415927f) {
-        fs0 += 6.2831855f;
-    }
+    fs0 = wrapped_angle(fs0f - 0.7853982f);
 
     sceVu0UnitMatrix(m40);
     vA0[0] = 0.0f;
@@ -345,24 +354,17 @@ s32 blitzball_rush_scene_init(void)
     vec3_add_rotated_offset(vA0, v90, vB0);
 
     for (s2 = 0; s2 < 14; s2++) {
-        float ang;
         s0 = particle_obj_pool_alloc();
         if (s0 == 0) {
             break;
         }
-        particle_mgr_start(mgr, s0, 1, s3, 0, 0, 0.12f);
+        particle_mgr_start(mgr, s0, 1, 0.12f, s3, 0, 0);
         copy_vec(s0->trans.f, v90);
         s0->rot.v.y = fs0f;
-        s0->trans.f[1] += D_01B003D8[s4];
+        s0->trans.f[1] += g_launch_y_offsets[s4];
         copy_vec(&s1->pos, s0->trans.f);
         v80[1] = 60.0f - op_random_p(50.0f);
-        ang = fs0 + op_random_p(1.5707964f);
-        if (ang > 3.1415927f) {
-            ang -= 6.2831855f;
-        } else if (ang < -3.1415927f) {
-            ang += 6.2831855f;
-        }
-        sceVu0RotMatrixY(m00, m40, ang);
+        sceVu0RotMatrixY(m00, m40, wrapped_angle(fs0 + op_random_p(1.5707964f)));
         s4++;
         sceVu0ApplyMatrix(&s1->target, m00, v80);
         s1->delay = s3;
@@ -380,10 +382,10 @@ s32 blitzball_rush_scene_init(void)
     effect_targets_pick_weighted_hits(arrC0);
     s3 = 23;
     s1 = (Flight *)(p + 0x162F40);
-    for (s2 = 0; s2 < D_01B00478.total; s2++) {
+    for (s2 = 0; s2 < g_targets.total; s2++) {
         s32 id = arrC0[s2];
         copy_vec(&s1->pos, v90);
-        s1->pos.y += D_01B003D8[func_002EFD78() % 5];
+        s1->pos.y += g_launch_y_offsets[rand() % 5];
         effect_target_get_pos(id, &s1->target, 1);
         s1->target.x += op_random(1.0f);
         s1->target.y += op_random(4.0f);
@@ -394,11 +396,11 @@ s32 blitzball_rush_scene_init(void)
         s1->cbHit = EE_PUT(blitzball_rush_target_hit_cb);
         shape_projectile_launch_trail(s1);
         s1++;
-        s3 += 2 + func_002EFD78() % 3;
+        s3 += 2 + rand() % 3;
     }
 
-    effect_sound_seq_init(D_01B064E0, D_01B0B8E0, D_01B003F0);
-    effect_motion_seq_init(-1, &D_01B064B8, D_01B00420);
+    effect_sound_seq_init(g_caster_sound_seq, g_effect_oef2_data, g_caster_sound_cmds);
+    effect_motion_seq_init(-1, &g_caster_motion_seq, g_caster_motion_cmds);
     t = effect_task_alloc(shape_draw_work_reset_packet);
     t->group = 1;
     effect_task_enqueue(t);

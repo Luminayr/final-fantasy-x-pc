@@ -1,28 +1,25 @@
 #include "common.h"
+#include "p8_api.h"
+#include "p8_math.h"
 
-extern void *D_01B04B50;
-extern s32 D_01B04B54;
+extern u8 *g_caster_hsv_palette;
+extern s32 g_hsv_fade_frames_left;
 
-extern void *effect_target_get_handle(s32);
 extern void op_chara_hsv(void *, void *, s32, s32, s32, s32);
-extern void effect_task_free(void *);
 
-void sin_death_hsv_fade_task(void *arg0)
+void sin_death_hsv_fade_task(P8Task *task)
 {
     s32 rem;
-    s32 t;
-    s32 a2;
-    s32 a3;
-    s32 t0;
-    s32 d = 120;
+    s32 hue;
+    s32 saturation;
+    s32 value;
 
-    rem = --D_01B04B54;
-    t = d - rem;
-    a2 = (t * 768) / d;
-    a3 = (t * -96) / 120;
-    t0 = (t * -52) / 120;
-    op_chara_hsv(effect_target_get_handle(-1), D_01B04B50, a2, a3, t0, 0);
-    if (D_01B04B54 <= 0) {
-        effect_task_free(arg0);
+    rem = --g_hsv_fade_frames_left;
+    hue = fade_level(0, 768, rem, 120);
+    saturation = fade_level(0, -96, rem, 120);
+    value = fade_level(0, -52, rem, 120);
+    op_chara_hsv(effect_target_get_handle(-1), g_caster_hsv_palette, hue, saturation, value, 0);
+    if (g_hsv_fade_frames_left <= 0) {
+        effect_task_free(task);
     }
 }

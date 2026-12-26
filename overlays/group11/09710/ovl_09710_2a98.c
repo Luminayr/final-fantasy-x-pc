@@ -1,40 +1,23 @@
-#include "particle_runtime.h"
+#include "looping_particle.h"
 #include "externs.h"
+#include "macalania_spring_particles.h"
 
-extern HeapCfg *D_01B00800;
-extern HeapMgr D_01B00808;
-extern Slot80 D_01B00FC0[];
-extern u8 D_01B04D30[];
+extern Slot80 g_yuna_hand_parts[];
+extern u8 g_msg_s2_yuna_hand_init[];
 
-
-int macalania_spring3_yuna_hand_init(Slot80 *p)
+int macalania_spring3_yuna_hand_init(Slot80 *part)
 {
-    func_01B03970(D_01B04D30, D_01B012C0);
-    g_PppCurrentHeapMgr = &D_01B00808;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00800->parts, 11), 1);
+    effect_debug_log(g_msg_s2_yuna_hand_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, SPRING_PARTICLE_HAND);
 
-    if (p - D_01B00FC0 == 0) {
-        p->pose.position.x = -17.399959564208984f;
-        p->pose.position.y = -0.01f;
-        p->pose.position.z = -21.139982223510742f;
-        p->pose.position.w = 1.0f;
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.007922999560832977f;
-        p->pose.scale[3] = 1.0f;
-        p->pose.angles[0] = 0;
-        p->pose.angles[1] = 0x7054;
-        p->pose.angles[2] = 0;
-        p->pose.angles[3] = 1;
+    if (part - g_yuna_hand_parts == 0) {
+        SetPartPosition(part, -17.399959564208984f, -0.01f, -21.139982223510742f);
+        SetPartScale(part, 0.007922999560832977f);
+        SetPartAngles(part, 0, 0x7054, 0);
     } else {
-        p->pose.position.x = -12.399955749511719f;
-        p->pose.position.y = -0.01f;
-        p->pose.position.z = -28.039926528930664f;
-        p->pose.position.w = 1.0f;
-        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.007922999560832977f;
-        p->pose.scale[3] = 1.0f;
-        p->pose.angles[0] = -0x38E;
-        p->pose.angles[1] = -0x2AA8;
-        p->pose.angles[2] = 0;
-        p->pose.angles[3] = 1;
+        SetPartPosition(part, -12.399955749511719f, -0.01f, -28.039926528930664f);
+        SetPartScale(part, 0.007922999560832977f);
+        SetPartAngles(part, -0x38E, -0x2AA8, 0);
     }
     return 1;
 }

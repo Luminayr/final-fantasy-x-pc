@@ -11,35 +11,50 @@ static inline void SelectParticleHeap(HeapMgr *heap)
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
+static inline Slot80 *StartParticlePart(Slot80 *slot, HeapMgr *heap, HeapCfg *config, int part)
+{
+    u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(config->parts)));
+
+    SelectParticleHeap(heap);
+    _pppStartPart(slot, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[part]))), 1);
+    return slot;
+}
+
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
 extern void sceVu0CopyVector(void *, void *);
 
-extern float D_01B00748;
+enum ReaperParticle {
+    REAPER_PARTICLE_PORTAL = 0,
+    REAPER_PARTICLE_TARGET = 1,
+    REAPER_PARTICLE_AURA = 2,
+    REAPER_PARTICLE_LIGHT = 3
 
-extern float D_01B00764;
+};
 
-extern EePtr D_01B007B0;
+extern float g_reaper_scale;
 
-extern HeapMgr D_01B007B8;
+extern float g_target_part_scale;
 
-int death_fury_ppp_start_part(Slot80 *p, void *pos)
+extern EePtr particle_data;
+
+extern HeapMgr g_particle_heap_mgr;
+
+int death_fury_ppp_start_part(Slot80 *part, float *pos)
 {
-    EE_ARGUMENT(p); EE_ARGUMENT(pos);
-    u32 *arr = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007B0)->parts)));
-    float s;
+    EE_ARGUMENT(part); EE_ARGUMENT(pos);
+    float scale;
 
-    SelectParticleHeap(&D_01B007B8);
-    _pppStartPart(p, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(arr[1]))), 1);
-    sceVu0CopyVector(&p->pose.position.x, pos);
-    p->pose.angles[0] = 0;
-    s = D_01B00748 * D_01B00764;
-    p->pose.angles[3] = 1;
-    p->pose.scale[3] = 1.0f;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.scale[0] = s;
-    p->pose.scale[1] = s;
-    p->pose.scale[2] = s;
+    StartParticlePart(part, &g_particle_heap_mgr, EE_GET(HeapCfg *, particle_data), REAPER_PARTICLE_TARGET);
+    sceVu0CopyVector(&part->pose.position.x, pos);
+    part->pose.angles[0] = 0;
+    scale = g_reaper_scale * g_target_part_scale;
+    part->pose.angles[3] = 1;
+    part->pose.scale[3] = 1.0f;
+    part->pose.angles[1] = 0;
+    part->pose.angles[2] = 0;
+    part->pose.scale[0] = scale;
+    part->pose.scale[1] = scale;
+    part->pose.scale[2] = scale;
     return 1;
 }

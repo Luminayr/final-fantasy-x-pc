@@ -1,18 +1,13 @@
 /* tu_355 0x2e2830-0x2e4250: medium; unk_2E2220; split at 0x2e2830: library split: 0x2E2220-0x2E2830 is libipu (IPU registers, IPU DMA channels), 0x2E2830 starts the fdlibm double math (calls fp-bit, 0x7FF00000 masks) (config/tu_map.tsv) */
-#include "common.h"
-#include "ffx/platform_cd.h"
-#include "ffx/op_trail.h"
-#include "ffx/sif_rpc.h"
-#include "ffx/platform_sound_ext.h"
+#include "libm.h"
 
 #define INSERT_WORDS(d, ix0, ix1) \
     do { ieee_double_shape_type iw_u; iw_u.parts.msw = (ix0); iw_u.parts.lsw = (ix1); (d) = iw_u.value; } while (0)
 
-extern const double g_LibmFmodZero[];
-double func_002EBC70(double arg_a, double arg_b);
-double func_002E4770(double x);
-double func_002E76D0(double x);
-double func_002E7C30(double x);
+double dpmul(double arg_a, double arg_b);
+double __ieee754_sqrt(double x);
+double atan(double x);
+double fabs(double x);
 
 #define GET_HIGH_WORD(i, d) \
     do { ieee_double_shape_type gh_u; gh_u.value = (d); (i) = gh_u.parts.msw; } while (0)
@@ -38,7 +33,7 @@ double func_002E7C30(double x);
 #define qS3 -6.88283971605453293030e-01
 #define qS4 7.70381505559019352791e-02
 
-double func_002E2830(double x)
+double __ieee754_acos(double x)
 {
     double z, p, q, r, w, s, c, df;
     s32 hx, ix;
@@ -70,13 +65,13 @@ double func_002E2830(double x)
         z = (one + x) * 0.5;
         p = z * (pS0 + z * (pS1 + z * (pS2 + z * (pS3 + z * (pS4 + z * pS5)))));
         q = one + z * (qS1 + z * (qS2 + z * (qS3 + z * qS4)));
-        s = func_002E4770(z);
+        s = __ieee754_sqrt(z);
         r = p / q;
         w = r * s - pio2_lo;
         return pi - 2.0 * (s + w);
     } else {
         z = (one - x) * 0.5;
-        s = func_002E4770(z);
+        s = __ieee754_sqrt(z);
         df = s;
         SET_LOW_WORD(df, 0);
         c = (z - df * df) / (s + df);
@@ -109,7 +104,7 @@ static const double pi_o_2 = 1.5707963267948965580E+00;
 static const double pi = 3.1415926535897931160E+00;
 static const double pi_lo = 1.2246467991473531772E-16;
 
-double func_002E2E00(double y, double x)
+double __ieee754_atan2(double y, double x)
 {
     double z;
     s32 k, m, hx, hy, ix, iy;
@@ -124,7 +119,7 @@ double func_002E2E00(double y, double x)
         return x + y;
     }
     if (((hx - 0x3ff00000) | lx) == 0) {
-        return func_002E76D0(y);
+        return atan(y);
     }
     m = ((hy >> 31) & 1) | ((hx >> 30) & 2);
     if ((iy | ly) == 0) {
@@ -175,7 +170,7 @@ double func_002E2E00(double y, double x)
     } else if (hx < 0 && k < -60) {
         z = 0.0;
     } else {
-        z = func_002E76D0(func_002E7C30(y / x));
+        z = atan(fabs(y / x));
     }
     switch (m) {
     case 0:
@@ -196,7 +191,7 @@ double func_002E2E00(double y, double x)
 static const double fmod_one = 1.0;
 static const double fmod_Zero[] = { 0.0, -0.0, };
 
-double func_002E3138(double x, double y)
+double __ieee754_fmod(double x, double y)
 {
     s32 n, hx, hy, hz, ix, iy, sx, i;
     u32 lx, ly, lz;
@@ -207,8 +202,8 @@ double func_002E3138(double x, double y)
     hx ^= sx;
     hy &= 0x7fffffff;
     if ((hy | ly) == 0 || (hx >= 0x7ff00000) || ((hy | ((ly | -ly) >> 31)) > 0x7ff00000)) {
-        double tmp = func_002EBC70(x, y);
-        return func_002EBF18(tmp, tmp);
+        double tmp = dpmul(x, y);
+        return dpdiv(tmp, tmp);
     }
     if (hx <= hy) {
         if ((hx < hy) || (lx < ly)) {
@@ -355,9 +350,9 @@ pow_ivln2   =  1.44269504088896338700e+00,
 pow_ivln2_h =  1.44269502162933349609e+00,
 pow_ivln2_l =  1.92596299112661746887e-08;
 
-double func_002E80C0(double x, int n);
+double scalbn(double x, int n);
 
-double func_002E3528(double x, double y)
+double __ieee754_pow(double x, double y)
 {
     double z, ax, z_h, z_l, p_h, p_l;
     double y1, t1, t2, r, s, t, u, v, w;
@@ -421,12 +416,12 @@ double func_002E3528(double x, double y)
         }
         if (hy == 0x3fe00000) {
             if (hx >= 0) {
-                return func_002E4770(x);
+                return __ieee754_sqrt(x);
             }
         }
     }
 
-    ax = func_002E7C30(x);
+    ax = fabs(x);
     if (lx == 0) {
         if (ix == 0x7ff00000 || ix == 0 || ix == 0x3ff00000) {
             z = ax;
@@ -576,7 +571,7 @@ double func_002E3528(double x, double y)
     GET_HIGH_WORD(j, z);
     j += (n << 20);
     if ((j >> 20) <= 0) {
-        z = func_002E80C0(z, n);
+        z = scalbn(z, n);
     } else {
         SET_HIGH_WORD(z, j);
     }

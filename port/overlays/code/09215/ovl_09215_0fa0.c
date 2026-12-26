@@ -27,11 +27,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -44,24 +40,24 @@ typedef struct {
     short phase;
 } Sequence;
 
-extern Sequence g_ovl_6108;
+void effect_task_terminate_after_delay(P8Task *);
+
+int particle_mgr_update(void *, void *);
+
+int effect_motion_seq_update(void *);
+
+extern Sequence g_breath_sequence;
 
 extern u8 g_ovl_mgr[];
 
-extern EePtr g_ovl_ptr_938c;
-
-extern void effect_task_terminate_after_delay(P8Task *);
-
-extern int effect_motion_seq_update(P8Motion *);
-
-extern int particle_mgr_update(void *, void *);
+extern EePtr g_ppp_packet_buf;
 
 void burst_breath_main_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    int r = effect_motion_seq_update(&g_ovl_6108.motion);
+    int r = effect_motion_seq_update(&g_breath_sequence.motion);
 
-    if (particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ovl_ptr_938c)) == 1 && r == 1 && g_ovl_6108.done == 1) {
+    if (particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ppp_packet_buf)) == 1 && r == 1 && g_breath_sequence.done == 1) {
         task->arg.value = 3;
         EE_GET(P8Task *, task->top)->fn = EE_PUT(effect_task_terminate_after_delay);
     }

@@ -3,6 +3,29 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -43,10 +66,15 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+struct Chr;
+
+void *effect_target_get_handle(int);
 
 typedef struct {
     P8PObj parts[6];
@@ -57,7 +85,8 @@ typedef struct {
     u8 attachments[6][0x40];
     int side, next, count;
     int remaining, duration, turnFrames, phase;
-    int preset, alternate, limitRadius, alternateSide, unk97C;
+    int preset, alternate, limitRadius, alternateSide;
+    int unk97C;
     u8 targets[16];
 } TargetMotion_09492;
 
@@ -68,20 +97,20 @@ typedef struct {
     TargetMotion_09492 motion;
     u8 padC10[0x120];
     float yaw;
-    int character, done;
+    int afterimage, done;
 } TargetScene;
 
 typedef struct {
-    int unk0, count;
+    int casterId, count;
 } TargetList;
 
-extern TargetList D_01B00678;
+extern TargetList g_targets;
 
-extern EePtr D_01B09098;
+extern EePtr g_scene;
 
-extern int op_et_weapon_afterimage(void *, int, int, int, int, int, int);
+struct Chr;
 
-extern void *effect_target_get_handle(int);
+extern int op_et_weapon_afterimage(struct Chr *, int, int, int, int, int, int);
 
 extern void effect_target_set_weight(int, int);
 
@@ -92,18 +121,18 @@ void slice_dice_restore_target_weights(void)
     slice_dice_set_target_weights(1);
 }
 
-void slice_dice_set_target_weights(int a0)
+void slice_dice_set_target_weights(int weight)
 {
     int i;
 
-    for (i = 0; i < D_01B00678.count; i++) {
-        effect_target_set_weight(i, a0);
+    for (i = 0; i < g_targets.count; i++) {
+        effect_target_set_weight(i, weight);
     }
 }
 
 void slice_dice_afterimage_start(void)
 {
-    TargetScene *w = EE_GET(TargetScene *, D_01B09098);
+    TargetScene *scene = EE_GET(TargetScene *, g_scene);
 
-    w->character = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
+    scene->afterimage = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
 }

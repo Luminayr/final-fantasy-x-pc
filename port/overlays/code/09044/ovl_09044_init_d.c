@@ -3,7 +3,7 @@
 #include "ffx/op_runtime.h"
 #include "ffx/types.h"
 
-extern EePtr D_01B09BB0[64];
+extern EePtr g_particle_cfgs[64];
 
 void opus_ovl_part_unload_oef2(Oef2Hdr *sub)
 {
@@ -12,10 +12,10 @@ void opus_ovl_part_unload_oef2(Oef2Hdr *sub)
 
     if (sub->cnt[8] != 0) {
         do {
-            void *o = op_oef2_a_get(sub, 8, i);
+            void *o = op_oef2_a_get(sub, OEF2_TABLE_PARTICLES, i);
 
             if (o != 0) {
-                EePtr *tbl = D_01B09BB0;
+                EePtr *tbl = g_particle_cfgs;
                 int k;
 
                 for (k = 0x3F; k >= 0; k--) {

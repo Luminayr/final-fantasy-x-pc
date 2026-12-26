@@ -1,49 +1,49 @@
+/* Effect 09558 (Passado): the motions of Mindy, 184 to 187. The third one is held for 96 frames. */
 #include "scene.h"
+#include "passado_steps.h"
 #include "ovl_resident.h"
 
-extern void MsEffectEndMotion(s32, s32);
-extern void EgoListItm_unlink(void *);
+void passado_mindy_anim_task(EgoTaskCall *call)
+{
+    Animation *animation = call->context;
+    EgoChr *source = animation->source;
 
-void passado_mindy_anim_task(AnimationTask *s2) {
-    void *m0[1];
-    Animation *s0 = s2->work;
-    CharacterNode *s1 = s0->source;
-
-loop:
-    switch (s0->state) {
-    case 0:
-        MsEffectSetMotion(s1->animation, 184);
-        s0->state++;
-        break;
-    case 1:
-        if (MsEffectCheckMotion(s1->animation) != 0) {
-            MsEffectSetMotion(s1->animation, 185);
-            s0->state++;
+    for (;;) {
+        switch (animation->state) {
+        case PASSADO_CASTER_MOTION_184:
+            MsEffectSetMotion(source->id, 184);
+            animation->state++;
+            break;
+        case PASSADO_CASTER_MOTION_185:
+            if (MsEffectCheckMotion(source->id) != 0) {
+                MsEffectSetMotion(source->id, 185);
+                animation->state++;
+            }
+            break;
+        case PASSADO_CASTER_MOTION_186:
+            MsEffectSetMotion(source->id, 186);
+            animation->timer = 96;
+            animation->state++;
+            break;
+        case PASSADO_CASTER_MOTION_186_WAITS:
+            if (animation->timer <= 0) {
+                animation->state = PASSADO_CASTER_MOTION_187;
+                continue;
+            }
+            break;
+        case PASSADO_CASTER_MOTION_187:
+            MsEffectSetMotion(source->id, 187);
+            animation->state++;
+            break;
+        case PASSADO_CASTER_MOTION_187_ENDS:
+            if (MsEffectCheckMotion(source->id) != 0) {
+                MsEffectEndMotion(source->id, 0);
+                ego_task_unlink(call->task);
+                animation->state = PASSADO_DONE;
+            }
+            break;
         }
-        break;
-    case 10:
-        MsEffectSetMotion(s1->animation, 186);
-        s0->timer = 96;
-        s0->state++;
-        break;
-    case 11:
-        if (s0->timer <= 0) {
-            s0->state = 20;
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
-        }
-        break;
-    case 20:
-        MsEffectSetMotion(s1->animation, 187);
-        s0->state++;
-        break;
-    case 21:
-        if (MsEffectCheckMotion(s1->animation) != 0) {
-            MsEffectEndMotion(s1->animation, 0);
-            m0[0] = s2->task;
-            EgoListItm_unlink(m0);
-            s0->state = 20000;
-        }
+        animation->timer--;
         break;
     }
-    s0->timer--;
 }

@@ -3,7 +3,7 @@
 
 void EgoNode_detach(void *);
 
-void func_01B038F0(void *arg)
+void EgoNode_detach_thunk(void *arg)
 {
     EE_ARGUMENT(arg);
     EgoNode_detach(arg);

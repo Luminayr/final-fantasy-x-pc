@@ -8,7 +8,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -110,13 +110,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -150,12 +147,12 @@ extern EePtr g_PppCurrentHeapMgr;
 
 void _pppAllFreePObject(Slot80 *);
 
-void func_01B0AAB8(EgoPartRef *);
+void EgoCtrl_detach(EgoPartRef *);
 
 void EgoNdPart_free(EgoPartRef *a)
 {
     EE_ARGUMENT(a);
     g_PppCurrentHeapMgr = EE_GET(EgoNdPart *, a->obj)->heap;
     _pppAllFreePObject(&EE_GET(EgoNdPart *, a->obj)->particle);
-    func_01B0AAB8(a);
+    EgoCtrl_detach(a);
 }

@@ -61,53 +61,53 @@ typedef struct {
     s16 pad18E;
 } SceneCamera;
 
-extern int D_01B0BAFC;
+extern int g_effect_camera_id;
 
-extern int D_01B0BB00;
+extern int g_active_camera_index;
 
-extern int D_01B0C7C0;
+extern int g_camera_edit_last_key;
 
-extern SceneCamera D_01B0BB10[3];
+extern SceneCamera g_scene_cameras[3];
 
-int MsEffectCameraGet(int, int, int);
+int MsEffectCameraGet(int, u32, int);
 
 void MsBattleSpecialCameraPause(int);
 
 int MsCameraResetMove(int, int);
 
-void func_01B02D10(SceneCamera *);
+void effect_camera_reset_tracks(SceneCamera *);
 
-void effect_camera_init_prio8(void)
+void effect_camera_init_prio8(int unused)
 {
     int i;
-    SceneCamera *c;
+    SceneCamera *camera;
 
-    D_01B0BAFC = MsEffectCameraGet(8, 0, 7);
+    g_effect_camera_id = MsEffectCameraGet(8, 0, 7);
     MsBattleSpecialCameraPause(1);
-    MsCameraResetMove(D_01B0BAFC, 0);
-    MsCameraResetMove(D_01B0BAFC, 1);
+    MsCameraResetMove(g_effect_camera_id, 0);
+    MsCameraResetMove(g_effect_camera_id, 1);
 
-    c = D_01B0BB10;
-    for (i = 2; i >= 0; i--, c++) {
-        c->mode = 0;
-        c->targetSelect = 0;
-        c->useMatrix = 0;
-        c->active = 0;
-        c->eye[3] = 1.0f;
-        c->ref[3] = 1.0f;
-        func_01B02D10(c);
-        c->pitch = 0.0f;
-        c->yaw = 0.0f;
-        c->roll = 0.0f;
-        c->eye[0] = 0.0f;
-        c->eye[1] = 0.0f;
-        c->eye[2] = 0.0f;
-        c->ref[0] = 0.0f;
-        c->ref[1] = 0.0f;
-        c->ref[2] = 0.0f;
-        c->screenDepth = 1024.0f;
+    camera = g_scene_cameras;
+    for (i = 2; i >= 0; i--, camera++) {
+        camera->mode = 0;
+        camera->targetSelect = 0;
+        camera->useMatrix = 0;
+        camera->active = 0;
+        camera->eye[3] = 1.0f;
+        camera->ref[3] = 1.0f;
+        effect_camera_reset_tracks(camera);
+        camera->pitch = 0.0f;
+        camera->yaw = 0.0f;
+        camera->roll = 0.0f;
+        camera->eye[0] = 0.0f;
+        camera->eye[1] = 0.0f;
+        camera->eye[2] = 0.0f;
+        camera->ref[0] = 0.0f;
+        camera->ref[1] = 0.0f;
+        camera->ref[2] = 0.0f;
+        camera->screenDepth = 1024.0f;
     }
 
-    D_01B0BB00 = 0;
-    D_01B0C7C0 = -1;
+    g_active_camera_index = 0;
+    g_camera_edit_last_key = -1;
 }

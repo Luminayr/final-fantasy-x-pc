@@ -38,7 +38,7 @@ typedef struct P8Targets {
     int mode;
     EePtr handle;
     u8 ids[48];
-    EePtr handles[48];
+    s32 handles[48];
     P8Dmg dmg[8];
     int total;
     int arg;
@@ -115,17 +115,11 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
-
-typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
 
 typedef struct {
     int cmd, arg;
@@ -134,11 +128,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -152,22 +142,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -183,6 +160,25 @@ struct EffectScript {
     u8 loop_sp;
     u8 call_sp;
 };
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -208,7 +204,7 @@ typedef struct {
     u8 pad10B0[0x10];
     ColorTrack color;
     TargetTrack targets[8];
-    P8EffectTrack tracks[2];
+    P8Fade tracks[2];
     u8 attachment[0x40];
     u8 targetAttachments[8][0x40];
     float yaw;
@@ -216,104 +212,131 @@ typedef struct {
     int characterKey, ready;
 } SceneWork_09439;
 
-extern EePtr D_01B081A0;
+extern EePtr g_scene_work;
 
-extern P8PppMgr D_01B080D8;
+extern P8PppMgr g_particle_mgr;
 
-extern EePtr D_01B0811C;
+extern EePtr g_ppp_packet_buf;
 
 void dragon_fang_script_task(P8Task *);
 
 void dragon_fang_particle_task(P8Task *);
 
-extern int func_002EFD78(void);
+struct Chr;
+
+struct Oef2Hdr;
+
+extern int rand(void);
 
 extern void MsEffectTerminate(int);
 
 extern void Sg_SetPause(signed char);
 
-extern int Sg_GetPause(void);
+extern signed char Sg_GetPause(void);
 
-extern int op_et_weapon_afterimage(void *, int, int, int, int, int, int);
+extern int op_et_weapon_afterimage(struct Chr *, int, int, int, int, int, int);
 
 extern void op_et_weapon_afterimage_fade(int);
 
-extern int D_01B080D0;
+extern int g_effect_id;
 
-extern int D_01B081B4;
+extern int g_limit_mode;
 
-extern int D_01B08194;
+struct ShapeAnimation;
 
-extern EffectScript D_01B08120;
+struct EffectScript;
 
-extern P8Motion D_01B08180;
-
-extern u8 D_01B0DF70[];
-
-extern u8 D_01B00540[];
-
-extern u8 D_01B00558[];
-
-extern u8 D_01B00570[];
-
-extern const P8MotCmd D_01B00600[];
-
-extern const P8MotCmd D_01B00610[];
-
-extern P8Targets D_01B00658;
-
-extern void particle_apply_damage(P8PObj *);
-
-int effect_script_run(EffectScript *);
-
-extern int effect_motion_seq_update(P8Motion *);
+struct Chr;
 
 void effect_task_free(P8Task *);
 
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
 int particle_mgr_update(void *, void *);
+
+void particle_apply_damage(P8PObj *);
+
+int effect_target_get_chr_id(int);
+
+void *effect_target_get_handle(int);
 
 void effect_target_get_pos(int, void *, int);
 
 float effect_target_get_yaw(int);
 
+int effect_target_is_flying(int);
+
+int effect_targets_pick_weighted_hits(s8 *);
+
 void effect_overdrive_slot_reset(void);
 
-void *effect_target_get_handle(int);
+void effect_motion_seq_init(int, void *, const void *);
 
-void particle_mgr_start(P8PppMgr *, P8PObj *, int, int, int, P8PObjFn, float);
+int effect_motion_seq_update(void *);
 
-void effect_sound_seq_init(void *, void *, void *);
-
-void effect_color_flash_start(ColorTrack *, int);
-
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-
-void effect_screen_fade_gray_start(P8EffectTrack *, float, float, int, int);
+void effect_sound_seq_init(void *, void *, const void *);
 
 void effect_vibrate_stream_play(void *, int, int);
 
-void effect_targets_pick_weighted_hits(u8 *);
+void effect_screen_fade_gray_start(void *, float, float, int, int);
 
-int effect_target_is_flying(int);
+void effect_color_flash_start(void *, int);
 
-int effect_target_get_chr_id(int);
+void effect_screen_shake_start(void *, int);
 
-void effect_screen_shake_start(TargetTrack *, int);
+s32 effect_script_run(struct EffectScript *);
+
+static inline void set_flash(ColorTrack *flash, int grey, int fromAlpha, int toAlpha, int delay)
+{
+    flash->start[3] = fromAlpha;
+    flash->start[2] = grey;
+    flash->start[1] = grey;
+    flash->start[0] = grey;
+    flash->end[0] = grey;
+    flash->end[1] = grey;
+    flash->end[2] = grey;
+    flash->end[3] = toAlpha;
+    flash->delay = delay;
+    flash->blend = 0x48;
+    flash->fix = 0;
+}
+
+extern int g_caster_motion_seq_done;
+
+extern EffectScript g_scene_script;
+
+extern P8Motion g_caster_motion_seq;
+
+extern struct Oef2Hdr g_effect_oef2_data;
+
+extern P8SeqCmd g_slam_sound_cmds[];
+
+extern P8SeqCmd g_hit_success_sound_cmds[];
+
+extern P8SeqCmd g_hit_miss_sound_cmds[];
+
+extern const P8MotCmd g_slam_success_motion_cmds[];
+
+extern const P8MotCmd g_slam_miss_motion_cmds[];
+
+extern P8Targets g_targets;
+
+void effect_overdrive_slot_reset(void);
 
 void effect_clear_pause(void);
 
-void dragon_fang_script_task(P8Task *a0)
+void dragon_fang_script_task(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    SceneWork_09439 *w = EE_GET(SceneWork_09439 *, D_01B081A0);
-    int r = effect_script_run(&D_01B08120);
+    EE_ARGUMENT(task);
+    SceneWork_09439 *work = EE_GET(SceneWork_09439 *, g_scene_work);
+    int scriptDone = effect_script_run(&g_scene_script);
 
     if (Sg_GetPause() == 0) {
-        int r2 = effect_motion_seq_update(&D_01B08180);
-        if (r != 0 && r2 != 0) {
-            w->ready = 1;
+        int motionDone = effect_motion_seq_update(&g_caster_motion_seq);
+        if (scriptDone != 0 && motionDone != 0) {
+            work->ready = 1;
             effect_clear_pause();
-            effect_task_free(a0);
+            effect_task_free(task);
         }
     }
 }
@@ -321,28 +344,28 @@ void dragon_fang_script_task(P8Task *a0)
 void dragon_fang_particle_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    SceneWork_09439 *w = EE_GET(SceneWork_09439 *, D_01B081A0);
-    int r;
+    SceneWork_09439 *work = EE_GET(SceneWork_09439 *, g_scene_work);
+    int finished;
 
     if (Sg_GetPause() == 0) {
-        r = particle_mgr_update(&D_01B080D8, EE_GET(u8 *, D_01B0811C));
+        finished = particle_mgr_update(&g_particle_mgr, EE_GET(u8 *, g_ppp_packet_buf));
     } else {
-        r = 0;
+        finished = 0;
     }
-    if (r == 1 && w->ready == 1) {
-        MsEffectTerminate(D_01B080D0);
+    if (finished == 1 && work->ready == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }
 
 void dragon_fang_init_state(void)
 {
-    SceneWork_09439 *w = EE_GET(SceneWork_09439 *, D_01B081A0);
+    SceneWork_09439 *work = EE_GET(SceneWork_09439 *, g_scene_work);
 
-    effect_target_get_pos(-1, w->origin, 0);
-    w->yaw = effect_target_get_yaw(-1);
-    w->ready = 0;
-    w->characterKey = -1;
-    D_01B08194 = 1;
+    effect_target_get_pos(-1, work->origin, 0);
+    work->yaw = effect_target_get_yaw(-1);
+    work->ready = 0;
+    work->characterKey = -1;
+    g_caster_motion_seq_done = 1;
     effect_overdrive_slot_reset();
 }
 
@@ -353,103 +376,90 @@ void effect_clear_pause(void)
 
 void dragon_fang_afterimage_start(void)
 {
-    SceneWork_09439 *w = EE_GET(SceneWork_09439 *, D_01B081A0);
+    SceneWork_09439 *work = EE_GET(SceneWork_09439 *, g_scene_work);
 
-    w->characterKey = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
+    work->characterKey = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
 }
 
 void dragon_fang_slam_start(void)
 {
-    SceneWork_09439 *w = EE_GET(SceneWork_09439 *, D_01B081A0);
-    P8PObj *p = &w->objects[4];
+    SceneWork_09439 *work = EE_GET(SceneWork_09439 *, g_scene_work);
+    P8PObj *slam = &work->objects[4];
     u8 *attachment;
     ColorTrack *color;
 
-    particle_mgr_start(&D_01B080D8, p, 4, 8, 0, 0, 0.05f);
-    {
-        float *dst = p->trans.f;
-        float *src = w->origin;
-        vu0m_copy(dst, src);
-    }
-    p->rot.v.y = w->yaw;
-    p->trans.v.y -= 0.5f;
-    p->offset.v.x = -1.7f;
-    p->offset.v.z = -10.0f;
-    attachment = w->attachment;
-    effect_sound_seq_init(attachment, D_01B0DF70, D_01B00540);
-    p->attachment = EE_PUT(attachment);
-    color = &w->color;
-    color->delay = 8;
-    color->blend = 0x48;
-    color->start[3] = 0x80;
-    color->start[2] = 0x80;
-    color->start[1] = 0x80;
-    color->start[0] = 0x80;
-    color->end[0] = 0x80;
-    color->end[1] = 0x80;
-    color->end[2] = 0x80;
-    color->end[3] = 0;
-    color->fix = 0;
+    particle_mgr_start(&g_particle_mgr, slam, 4, 0.05f, 8, 0, 0);
+    vu0m_copy(slam->trans.f, work->origin);
+    slam->rot.v.y = work->yaw;
+    slam->trans.v.y -= 0.5f;
+    slam->offset.v.x = -1.7f;
+    slam->offset.v.z = -10.0f;
+    attachment = work->attachment;
+    effect_sound_seq_init(attachment, &g_effect_oef2_data, g_slam_sound_cmds);
+    slam->attachment = EE_PUT(attachment);
+    color = &work->color;
+    set_flash(color, 0x80, 0x80, 0, 8);
     effect_color_flash_start(color, 0x14);
-    if (D_01B081B4 == 0) {
-        effect_motion_seq_init(-1, &D_01B08180, D_01B00610);
+    if (g_limit_mode == 0) {
+        effect_motion_seq_init(-1, &g_caster_motion_seq, g_slam_miss_motion_cmds);
     } else {
-        P8EffectTrack *q;
-        effect_motion_seq_init(-1, &D_01B08180, D_01B00600);
-        q = &w->tracks[0];
-        effect_screen_fade_gray_start(q, 1.0f, 0.5f, 0x14, 8);
-        q->value10 = 0.6f;
+        P8Fade *fade;
+        effect_motion_seq_init(-1, &g_caster_motion_seq, g_slam_success_motion_cmds);
+        fade = &work->tracks[0];
+        effect_screen_fade_gray_start(fade, 1.0f, 0.5f, 0x14, 8);
+        fade->end[0] = 0.6f;
     }
 }
 
 void dragon_fang_vibrate_play(void)
 {
-    if (D_01B081B4 != 0) {
-        effect_vibrate_stream_play(D_01B0DF70, 0, 0);
+    if (g_limit_mode != 0) {
+        effect_vibrate_stream_play(&g_effect_oef2_data, 0, 0);
     } else {
-        effect_vibrate_stream_play(D_01B0DF70, 0, 1);
+        effect_vibrate_stream_play(&g_effect_oef2_data, 0, 1);
     }
 }
 
 void dragon_fang_target_bursts_start(void)
 {
-    u8 buf[16];
-    u8 *tbl;
-    SceneWork_09439 *w = EE_GET(SceneWork_09439 *, D_01B081A0);
-    P8PObj *object = &w->objects[6];
-    TargetTrack *track = w->targets;
+    u8 hits[16];
+    P8SeqCmd *soundCmds;
+    SceneWork_09439 *work = EE_GET(SceneWork_09439 *, g_scene_work);
+    P8PObj *object = &work->objects[6];
+    TargetTrack *track = work->targets;
     int delay = 0;
     int i;
 
-    effect_targets_pick_weighted_hits(buf);
-    tbl = (D_01B081B4 != 0) ? D_01B00558 : D_01B00570;
-    for (i = 0; i < D_01B00658.count; i++) {
-        u8 id = buf[i];
+    effect_targets_pick_weighted_hits(hits);
+    soundCmds = (g_limit_mode != 0) ? g_hit_success_sound_cmds : g_hit_miss_sound_cmds;
+    for (i = 0; i < g_targets.count; i++) {
+        u8 id = hits[i];
         u8 *attachment;
+
         if (effect_target_is_flying(id) == 0) {
-            int a2;
-            float f0;
-            if (D_01B081B4 != 0) {
-                a2 = 2;
-                f0 = 0.14f;
+            int effectId;
+            float scale;
+            if (g_limit_mode != 0) {
+                effectId = 2;
+                scale = 0.14f;
             } else {
-                a2 = 3;
-                f0 = 0.09f;
+                effectId = 3;
+                scale = 0.09f;
             }
-            particle_mgr_start(&D_01B080D8, object, a2, delay, 0, particle_apply_damage, f0);
+            particle_mgr_start(&g_particle_mgr, object, effectId, scale, delay, 0, particle_apply_damage);
             effect_target_get_pos(id, object->trans.f, 6);
             object->trans.v.y -= 0.5f;
         } else {
-            particle_mgr_start(&D_01B080D8, object, D_01B081B4 == 0, delay, 0, particle_apply_damage, 0.09f);
+            particle_mgr_start(&g_particle_mgr, object, g_limit_mode == 0, 0.09f, delay, 0, particle_apply_damage);
             effect_target_get_pos(id, object->trans.f, 4);
         }
-        object->rot.v.y = w->yaw;
+        object->rot.v.y = work->yaw;
         object->param.chr = effect_target_get_chr_id(id);
-        attachment = w->targetAttachments[i];
-        effect_sound_seq_init(attachment, D_01B0DF70, tbl);
+        attachment = work->targetAttachments[i];
+        effect_sound_seq_init(attachment, &g_effect_oef2_data, soundCmds);
         object->attachment = EE_PUT(attachment);
         object++;
-        if (D_01B081B4 != 0) {
+        if (g_limit_mode != 0) {
             effect_screen_shake_start(track, 0x1E);
             track->start[0] = 1.0f;
             track->start[1] = 0.5f;
@@ -466,19 +476,19 @@ void dragon_fang_target_bursts_start(void)
         track->start[2] = 0.0f;
         track->end[2] = 0.0f;
         track->flags |= 3;
-        delay += 8 + (func_002EFD78() % 3);
+        delay += 8 + (rand() % 3);
         track++;
     }
-    if (D_01B081B4 != 0) {
-        effect_screen_fade_gray_start(&w->tracks[1], 0.5f, 1.0f, 0x1E, 0x3C);
-        w->tracks[1].value = 0.6f;
+    if (g_limit_mode != 0) {
+        effect_screen_fade_gray_start(&work->tracks[1], 0.5f, 1.0f, 0x1E, 0x3C);
+        work->tracks[1].start[0] = 0.6f;
     }
 }
 
 void dragon_fang_afterimage_fade(void)
 {
-    SceneWork_09439 *w = EE_GET(SceneWork_09439 *, D_01B081A0);
+    SceneWork_09439 *work = EE_GET(SceneWork_09439 *, g_scene_work);
 
-    op_et_weapon_afterimage_fade(w->characterKey);
-    w->characterKey = -1;
+    op_et_weapon_afterimage_fade(work->characterKey);
+    work->characterKey = -1;
 }

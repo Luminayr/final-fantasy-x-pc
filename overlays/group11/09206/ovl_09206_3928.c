@@ -1,47 +1,23 @@
 #include "three_pass_mesh_state.h"
-#include "vu0.h"
-#include "vu0_overlay.h"
+#include "p8_motion.h"
+#include "ovl_vec.h"
+#include "vector_ops.h"
+#include "p8_api.h"
 
-typedef struct {
-    float x, y, z, w;
-} Vec4f;
+extern MeshEffect09206 *g_scene_work;
+extern P8Motion g_yuna_motion_seq;
+extern P8Motion g_shiva_motion_seq;
+extern P8Motion g_prop_motion_seq;
+extern P8Motion g_cloak_motion_seq;
 
-static __inline__ void copy_vec(void *dst, const void *src)
-{
-    OVL_LQ_A3_IN2(dst, src);
-    MMI_COPY_SQ_A3(dst);
-}
-
-typedef struct {
-    u8 pad00[0x14];
-    int done;
-    s16 wait;
-    u16 timer;
-    s16 kind;
-} MotionControl;
-
-extern MeshEffect09206 *D_01B0C888;
-extern MotionControl D_01B0C808[];
-extern MotionControl D_01B0C828[];
-extern MotionControl D_01B0C848[];
-extern MotionControl D_01B0C868[];
-
-extern void effect_target_get_pos(int, void *, int);
-extern float effect_target_get_yaw(int);
-extern void effect_target_set_org_mtx(int, void *);
-extern void effect_target_make_scale_rot_mtx(int, void *, void *);
-extern void effect_target_set_visible_appear(int, int);
-extern void effect_target_set_visible(int, int);
-extern void effect_target_set_effect_level(int, int);
-extern void vec3_add_rotated_offset(void *, void *, void *);
 extern void shiva_summon_build_crystal_uvs(void);
 
 void shiva_summon_init_state(void)
 {
-    Vec4f v0;
-    Vec4f v1;
-    Vec4f v2;
-    MeshEffect09206 *s = D_01B0C888;
+    Vec4 v0;
+    Vec4 v1;
+    Vec4 v2;
+    MeshEffect09206 *s = g_scene_work;
 
     effect_target_get_pos(0, &v0, 0);
     copy_vec(&s->origin, &v0);
@@ -74,31 +50,23 @@ void shiva_summon_init_state(void)
     v2.z = 24.0f;
     vec3_add_rotated_offset(&v1, &s->restorePosition, &v2);
     shiva_summon_build_crystal_uvs();
-    {
-        MotionControl *motion0 = D_01B0C808;
-        MotionControl *motion1 = D_01B0C828;
-
-        MotionControl *motion2 = D_01B0C848;
-
-        int enabled = 1;
-        s->finished = 0;
-        s->mesh.rotation.values[0] = 0.0f;
-        s->mesh.rotation.values[1] = 0.0f;
-        s->mesh.rotation.values[2] = 0.0f;
-        s->mesh.rotation.values[3] = 0.0f;
-        s->mesh.rotation.values[4] = 0.0f;
-        s->mesh.rotation.values[5] = 0.0f;
-        s->mesh.rotation.values[6] = 0.0f;
-        s->mesh.rotation.values[7] = 0.0f;
-        s->mesh.rotation.values[8] = 0.0f;
-        s->mesh.rotation.values[9] = 0.0f;
-        s->mesh.rotation.values[10] = 0.0f;
-        s->mesh.rotation.values[11] = 0.0f;
-        s->drawTask = 0;
-        motion0->done = enabled;
-        s->meshTask = 0;
-        motion1->done = enabled;
-        motion2->done = enabled;
-        D_01B0C868->done = enabled;
-    }
+    s->mesh.rotation.vectors.axis[0] = 0.0f;
+    s->mesh.rotation.vectors.axis[1] = 0.0f;
+    s->mesh.rotation.vectors.axis[2] = 0.0f;
+    s->mesh.rotation.vectors.axis[3] = 0.0f;
+    s->mesh.rotation.vectors.reflection[0] = 0.0f;
+    s->mesh.rotation.vectors.reflection[1] = 0.0f;
+    s->mesh.rotation.vectors.reflection[2] = 0.0f;
+    s->mesh.rotation.vectors.reflection[3] = 0.0f;
+    s->mesh.rotation.vectors.overlay[0] = 0.0f;
+    s->mesh.rotation.vectors.overlay[1] = 0.0f;
+    s->mesh.rotation.vectors.overlay[2] = 0.0f;
+    s->mesh.rotation.vectors.overlay[3] = 0.0f;
+    s->meshTask = 0;
+    s->drawTask = 0;
+    s->finished = 0;
+    g_yuna_motion_seq.done = 1;
+    g_shiva_motion_seq.done = 1;
+    g_prop_motion_seq.done = 1;
+    g_cloak_motion_seq.done = 1;
 }

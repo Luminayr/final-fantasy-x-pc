@@ -1,5 +1,7 @@
 /* tu_052 0x12bc40-0x12bec0: low; unk_12BC40 (config/tu_map.tsv) */
-/* Field-script opcode handlers (module name unknown; no source-file string found). See ffx/w1.h. */
+/* Atel script functions of table 0, which the script interpreter calls by opcode. They return random numbers, enable
+ * or disable a worker, and read or set the battle status flags. The others write and read what the save event data
+ * keeps about the place: the location id and the battle scene group. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_misc_ext.h"
@@ -11,7 +13,7 @@ int Native_00a6_Random(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int n = AtelPopStackInteger(a, ctx);
     int k = n > 0 ? n : 1;
 
-    return func_002EAC30((u16)brnd(2), k) >> 16;
+    return __muldi3((u16)brnd(2), k) >> 16;
 }
 
 int Native_00a9_Random16(void) {
@@ -21,14 +23,14 @@ int Native_00a9_Random16(void) {
 int Native_00a7_WorkerDisable(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     Actor *t = AtelGetBasicWork(AtelPopStackInteger(a, ctx));
 
-    t->flags34.b.b1 = 0;
+    t->flags34.b.enabled = 0;
     return 0;
 }
 
 int Native_00a8_WorkerEnable(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     Actor *t = AtelGetBasicWork(AtelPopStackInteger(a, ctx));
 
-    t->flags34.b.b1 = 1;
+    t->flags34.b.enabled = 1;
     return 1;
 }
 

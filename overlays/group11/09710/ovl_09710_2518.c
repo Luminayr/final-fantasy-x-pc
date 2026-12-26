@@ -1,25 +1,18 @@
-#include "particle_step.h"
-#include "particle_runtime.h"
-
+/* Effect 09710 (event, Macalania Spring): the ripples round Yuna (slot 0) and Tidus (slot 1), second set. */
+#include "looping_particle.h"
 #include "ovl_resident.h"
-extern float D_01B007B8;
-extern float D_01B007BC;
-extern HeapCfg *D_01B00800;
-extern HeapMgr D_01B00808;
-extern Slot80 D_01B00CC0[];
-extern void *D_01B012C4;
-extern void *D_01B012C8;
+#include "macalania_spring_particles.h"
+extern float g_yuna_ripple_y;
+extern float g_tidus_ripple_y;
+extern Slot80 g_s2_ripple_parts[];
+extern struct Chr *g_tidus_chr;
+extern struct Chr *g_yuna_chr;
 
-extern u8 g_pppWorldMatrix;
-extern u8 g_pppCameraMatrix;
-extern u8 g_pppWorldViewMatrix;
-extern u8 g_pppScreenMatrix;
-extern u8 g_pppWorldScreenMatrix;
 
-extern void lake_build_surface_mtx_bone3(void *, void *, float, float);
+extern void lake_build_surface_mtx_bone3(void *, struct Chr *, float, float);
 
 #define SHARED_FN macalania_spring3_s2_ripple_update
-#define SHARED_S1 D_01B00CC0
+#define SHARED_S1 g_s2_ripple_parts
 #include "shared/func_01B02518_09710.inc.c"
 #undef SHARED_FN
 #undef SHARED_S1

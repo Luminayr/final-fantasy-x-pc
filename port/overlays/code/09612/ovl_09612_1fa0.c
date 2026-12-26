@@ -44,7 +44,7 @@ typedef struct EffectCamera {
     } transform;
     float unk40, unk44, roll;
     u32 pad4C;
-    EffectVec ref1, ref0;
+    EffectVec position, target;
     EffectTrack track[2];
     EffectRamp ramp[2];
     EffectCameraShake shake;
@@ -78,6 +78,25 @@ struct ParticleShake {
     u16 flags;
     u8 pad2E[2];
 };
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
 
 typedef union P8Vec {
     u_long128 q;
@@ -119,10 +138,53 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
 
 typedef struct {
     u8 pad00[0x28];
@@ -141,16 +203,21 @@ typedef struct {
 
 typedef struct {
     ParticleParts parts;
-    u8 buf14B0[0x30];
-    float vec14E0[4], vec14F0[4];
-    float vec1500[4], vec1510[4], vec1520[4];
+    float matrix[4][4];
+    float angles[4];
+    float position[4];
+    float origin[4];
+    float eruption[4];
     BlurTrack blurs[2];
     ParticleShake shakes[2];
     u8 pad15C8[8];
-    u8 buf15D0[0xB0];
-    u8 buf1680[0x140];
-    u8 buf17C0[0x40];
-    float f1800;
+    P8Fade fade;
+    u8 pad1610[0x70];
+    Burst impact;
+    u8 pad17A8[0x18];
+    P8SoundSequence sound;
+    u8 pad17F4[0x0C];
+    float yaw;
     int w1804;
     float phase;
     int finished;
@@ -160,28 +227,21 @@ extern void sceVu0UnitMatrix(void *);
 
 extern void sceVu0RotMatrixY(void *, void *, float);
 
-static inline void copy_vec(void *src, void *dst)
-{
+void effect_camera_init(int);
 
-    (vu0_regs.gpr[7] = vu0m_load(src));
-    vu0m_store(dst, vu0_regs.gpr[7]);
-}
+void *effect_camera_get_slot(int);
 
-extern EePtr D_01B0A568;
-
-extern void effect_camera_init(int);
-
-extern EffectCamera *effect_camera_get_slot(int);
+extern EePtr g_scene_work;
 
 void ifrit_summon_camera_init(void)
 {
-    PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
-    EffectCamera *p;
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
+    EffectCamera *camera;
 
     effect_camera_init(0);
-    p = effect_camera_get_slot(0);
-    p->useTransform = 1;
-    sceVu0UnitMatrix(p);
-    sceVu0RotMatrixY(p, p, s->f1800);
-    copy_vec(s->vec1500, p->transform.m[3]);
+    camera = effect_camera_get_slot(0);
+    camera->useTransform = 1;
+    sceVu0UnitMatrix(camera);
+    sceVu0RotMatrixY(camera, camera, scene->yaw);
+    vu0m_copy(camera->transform.m[3], scene->position);
 }

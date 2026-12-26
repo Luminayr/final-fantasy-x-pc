@@ -51,7 +51,7 @@ RENAMED = {"doze_ball_impact_cb": "func_01B00F60"}
 
 # functions that the decomp has no C for, written from the instructions: file, overlay, start, end, [(offset, function)], symbols used
 WRITTEN = [
-    ("overlays/group11/09357/ovl_09357_port_0558.c", 9357, 0x01B00558, 0x01B00764, [(0, "func_01B00558")],
+    ("overlays/group11/09357/ovl_09357_port_0558.c", 9357, 0x01B00558, 0x01B00764, [(0, "flamethrower_init_aim_seq")],
      ["D_01B01108", "D_01B01118", "D_01B01124", "D_01B01128", "D_01B0112C"], {"flamethrower_wait_ready_seq": 0x01B00768}),
 ]
 

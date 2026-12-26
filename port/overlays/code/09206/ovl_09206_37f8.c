@@ -108,6 +108,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -145,7 +146,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -169,13 +171,12 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
+    struct {
         struct {
             MeshPassVector axis;
             MeshPassVector reflection;
             MeshPassVector overlay;
         } vectors;
-        float values[12];
     } rotation;
     MeshPassVector uv[20][96];
     MeshPassVector modelRotation;
@@ -205,23 +206,25 @@ typedef struct {
     int emissionFrames, restorePose, finished;
 } MeshEffect09206;
 
-extern int D_01B0C6F8;
+struct ShapeAnimation;
 
-extern P8PppMgr D_01B0C700;
-
-extern EePtr D_01B0C744;
-
-extern EePtr D_01B0C888;
-
-extern int particle_mgr_update(void *, void *);
+int particle_mgr_update(void *, void *);
 
 extern void MsEffectTerminate(int);
+
+extern int g_effect_id;
+
+extern P8PppMgr g_particle_mgr;
+
+extern EePtr g_ppp_packet_buf;
+
+extern EePtr g_scene_work;
 
 void shiva_summon_particle_task(P8Task *task)
 {
     EE_ARGUMENT(task);
-    MeshEffect09206 *w = EE_GET(MeshEffect09206 *, D_01B0C888);
-    if (particle_mgr_update(&D_01B0C700, EE_GET(void *, D_01B0C744)) == 1 && w->finished == 1) {
-        MsEffectTerminate(D_01B0C6F8);
+    MeshEffect09206 *w = EE_GET(MeshEffect09206 *, g_scene_work);
+    if (particle_mgr_update(&g_particle_mgr, EE_GET(void *, g_ppp_packet_buf)) == 1 && w->finished == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }

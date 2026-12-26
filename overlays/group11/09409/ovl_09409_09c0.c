@@ -1,42 +1,36 @@
+/* Effect 09409 (Pharaoh's Curse, Calamity and Curse under water): starts one particle effect with its sound at the
+ * first target, a little above its attach point 6 and turned as the target is. The result of the command is applied
+ * to all targets on frame 40, and the effect ends when the particles are finished. On land these commands use 09382. */
+#include "ffx/types.h"
 #include "p8_particle_setup.h"
-/* Overlay 09409 effect initializer (300 B). */
+#include "p8_api.h"
 
-extern u8 g_ovl_buf[];
-extern u8 g_ovl_res[];
-extern u8 g_ovl_dat_0040[];
-extern u8 effect_apply_damage_all[];
-extern u8 g_ovl_dat_0518[];
-extern void *g_ovl_ptr_4440;
-extern void *g_ovl_ptr_4444;
-extern P8PppMgr g_ovl_mgr;
-extern P8PObj g_ovl_ctx;
-
-extern void particle_mgr_init(void *, void *, void *, int);
-extern void particle_mgr_start(void *, void *, int, int, int, void *, float);
-extern void effect_target_get_pos(int, void *, int);
-extern float effect_target_get_yaw(int);
-extern void effect_sound_seq_init(void *, void *, void *);
-extern P8Task *effect_task_alloc(void *);
-extern void effect_task_enqueue(P8Task *);
-extern void effect_poll_particles_and_terminate(P8Task *);
+extern u8 g_work_mem[];
+extern struct Oef2Hdr g_effect_oef2_data;
+extern PppPropOps g_particle_prop_ops[];
+extern u8 g_sound_cmds[];
+extern void *g_particle_heap_buf;
+extern void *g_ppp_packet_buf;
+extern P8PppMgr g_particle_mgr;
+extern P8PObj g_hit_particle;
 
 int curse_uw_scene_init(void)
 {
-    u8 *p = g_ovl_buf;
+    u8 *memory = g_work_mem;
     P8PppMgr *mgr;
 
-    g_ovl_ptr_4440 = p;
-    g_ovl_ptr_4444 = p + 0x40000;
-    mgr = &g_ovl_mgr;
-    mgr->cfg = P8ParticleConfig(g_ovl_res, 0);
-    particle_mgr_init(mgr, g_ovl_dat_0040, g_ovl_ptr_4440, 0x40000);
-    particle_mgr_start(mgr, &g_ovl_ctx, 0, 0, 40, effect_apply_damage_all, 0.07f);
-    effect_target_get_pos(0, &g_ovl_ctx.trans.v.x, 1);
-    g_ovl_ctx.rot.v.y = effect_target_get_yaw(0);
-    g_ovl_ctx.trans.v.y -= 3.0f;
-    p += 0x100000;
-    effect_sound_seq_init(p, g_ovl_res, g_ovl_dat_0518);
-    g_ovl_ctx.attachment = p;
+    g_particle_heap_buf = memory;
+    g_ppp_packet_buf = memory + 0x40000;
+    mgr = &g_particle_mgr;
+    mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
+    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x40000);
+    particle_mgr_start(mgr, &g_hit_particle, 0, 0.07f, 0, 40, effect_apply_damage_all);
+    effect_target_get_pos(0, &g_hit_particle.trans.v.x, 1);
+    g_hit_particle.rot.v.y = effect_target_get_yaw(0);
+    g_hit_particle.trans.v.y -= 3.0f;
+    memory += 0x100000;
+    effect_sound_seq_init(memory, &g_effect_oef2_data, g_sound_cmds);
+    g_hit_particle.attachment = memory;
     effect_task_enqueue(effect_task_alloc(effect_poll_particles_and_terminate));
     return 0;
 }

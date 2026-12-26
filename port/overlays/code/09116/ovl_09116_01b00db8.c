@@ -35,9 +35,21 @@ typedef struct {
     int stopOnLastFrame, active;
 } ImpactParticle;
 
+static inline float wrapped_angle(float angle)
+{
+    if (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    } else if (angle < -3.1415927f) {
+        angle += 6.2831855f;
+    }
+    return angle;
+}
+
+struct Oef2Hdr;
+
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0CopyMatrix(void *, void *);
 
@@ -51,23 +63,21 @@ extern float op_random(float);
 
 extern float op_random_p(float);
 
-extern int func_002EFD78(void);
-
-struct Oef2Hdr;
+extern int rand(void);
 
 extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
-extern s32 D_01B06D14;
+extern s32 g_breath_travel_frames;
 
-extern s32 D_01B06D18;
+extern s32 g_breath_start_delay;
 
-extern s32 D_01B06D1C;
+extern s32 g_breath_emit_frames;
 
-extern s32 D_01B06D20;
+extern s32 g_breath_fade_delay_frames;
 
-extern u8 D_01B06D38[];
+extern u8 g_particle_mgr[];
 
-extern Oef2Hdr D_01B0C730;
+extern Oef2Hdr g_effect_oef2_data;
 
 extern ImpactParticle *impact_particle_pool_alloc(void);
 
@@ -76,16 +86,6 @@ extern void effect_target_get_bone_mtx_unscaled(s32, s32, float *);
 extern EePtr *particle_mgr_get_shape_anim(void *, s32);
 
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-
-static __inline__ float wrap_rad_9116(float a)
-{
-    if (a > 3.1415927f) {
-        a -= 6.2831855f;
-    } else if (a < -3.1415927f) {
-        a += 6.2831855f;
-    }
-    return a;
-}
 
 void cone_breath_emit_cloud_step(void)
 {
@@ -98,17 +98,17 @@ void cone_breath_emit_cloud_step(void)
     ImpactParticle *elem;
     ShapeAnimation *tex;
 
-    if (D_01B06D18 > 0) {
-        D_01B06D18--;
+    if (g_breath_start_delay > 0) {
+        g_breath_start_delay--;
         return;
     }
-    if (D_01B06D1C == 0) {
-        if (D_01B06D20 > 0) {
-            D_01B06D20--;
+    if (g_breath_emit_frames == 0) {
+        if (g_breath_fade_delay_frames > 0) {
+            g_breath_fade_delay_frames--;
         }
         return;
     }
-    D_01B06D1C--;
+    g_breath_emit_frames--;
 
     {
         float rx;
@@ -136,7 +136,7 @@ void cone_breath_emit_cloud_step(void)
             }
             sceVu0RotMatrixX(mat0, mat0, a);
         }
-        sceVu0RotMatrixY(mat0, mat0, wrap_rad_9116(ry));
+        sceVu0RotMatrixY(mat0, mat0, wrapped_angle(ry));
     }
 
     effect_target_get_bone_mtx_unscaled(-1, 16, mat1);
@@ -153,13 +153,13 @@ void cone_breath_emit_cloud_step(void)
     vu0m_copy(pos, &mat1[12]);
     vu0m_add(pos, pos, off, 3);
 
-    frame = D_01B06D14;
+    frame = g_breath_travel_frames;
     for (i = 0; i < 2; i++) {
         elem = impact_particle_pool_alloc();
         if (elem == 0) {
             return;
         }
-        tex = op_oef2_a_get(&D_01B0C730, 9, 0);
+        tex = op_oef2_a_get(&g_effect_oef2_data, 9, 0);
         vu0m_copy(elem->motion.position, pos);
         elem->motion.velocity[0] = 0.0f;
         elem->motion.velocity[1] = 0.0f;
@@ -174,7 +174,7 @@ void cone_breath_emit_cloud_step(void)
         elem->motion.colorHold = (float)frame;
         shape_player_init(&elem->motion.animation, tex);
         elem->motion.startColor.rgba[2] = 0x60;
-        elem->motion.startColor.rgba[3] = (func_002EFD78() % 65) + 32;
+        elem->motion.startColor.rgba[3] = (rand() % 65) + 32;
         elem->motion.endColor.rgba[3] = 0;
         elem->colorDuration = 8;
         elem->scale = (op_random_p(1.0f) + 1.0f) * 0.3f;
@@ -186,7 +186,7 @@ void cone_breath_emit_cloud_step(void)
         if (elem == 0) {
             return;
         }
-        tex = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(D_01B06D38, 1));
+        tex = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(g_particle_mgr, 1));
         vu0m_copy(elem->motion.position, pos);
         elem->motion.velocity[0] = 0.0f;
         elem->motion.velocity[1] = 0.0f;
@@ -212,7 +212,7 @@ void cone_breath_emit_cloud_step(void)
     if (elem == 0) {
         return;
     }
-    tex = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(D_01B06D38, 2));
+    tex = EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(g_particle_mgr, 2));
     vu0m_copy(elem->motion.position, pos);
     elem->motion.velocity[0] = 0.0f;
     elem->motion.velocity[1] = 0.0f;

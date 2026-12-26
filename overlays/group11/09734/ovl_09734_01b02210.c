@@ -1,12 +1,13 @@
 #include "common.h"
+#include "ovl_resident.h"
 
-extern void *D_01B006A8;
-extern void Ch_Dispose(void *);
+struct Chr;
+extern struct Chr *g_reaper_chr;
 extern void ChN_DisposeSystemMGRP(int, int);
 
 int reaper_chr_dispose(void)
 {
-    Ch_Dispose(D_01B006A8);
+    Ch_Dispose(g_reaper_chr);
     ChN_DisposeSystemMGRP(0x3015, 1);
     return 1;
 }

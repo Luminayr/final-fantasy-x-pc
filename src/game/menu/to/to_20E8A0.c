@@ -1,14 +1,26 @@
 /* tu_236 0x20e8a0-0x20ec90: medium; ~TODapsInit (config/tu_map.tsv) */
+/* Text buffer for debug output on the screen. The battle debug status, the debug pages of the two shops, the frame loop
+ * of the effects and the language reload write positions, strings and formatted text into it. The function that would
+ * draw the buffer is not called; the frame function TODapsDraw only empties it. */
 #include "common.h"
 #include "ffx/menu_queue.h"
 #include "ffx/menu_to_ext.h"
 #include "ffx/menu_caption.h"
 #include "ffx/menu_track.h"
 #include "ffx/menu_popup.h"
+#include "ffx/menu_screens.h"
+
+/* Codes in the buffer besides the characters */
+enum { DAPS_LOCATE = 8 /* and two digits to the base 100 each for x and y */, DAPS_TAB = 9, DAPS_NEWLINE = 10 };
+
+/* The end of the buffer is kept free */
+enum { DAPS_BUF_SIZE = 0x800, DAPS_BUF_LIMIT = 0x7C0 };
+
+enum { DAPS_CHAR_W = 12, DAPS_LINE_H = 14, DAPS_TAB_COLUMNS = 4 };
 
 void TODapsInit(void)
 {
-    func_002EF0D0(g_TODapsBuf, 0, 0x800);
+    memset(g_TODapsBuf, 0, DAPS_BUF_SIZE);
     g_TODapsBufPos = 0;
     g_TODapsPosX = 10;
     g_TODapsPosY = 10;
@@ -16,8 +28,8 @@ void TODapsInit(void)
 
 void TODapsSetPos(int x, int y)
 {
-    if (g_TODapsBufPos < 0x7C0) {
-        g_TODapsBuf[g_TODapsBufPos++] = 8; /* control code: locate */
+    if (g_TODapsBufPos < DAPS_BUF_LIMIT) {
+        g_TODapsBuf[g_TODapsBufPos++] = DAPS_LOCATE;
         g_TODapsBuf[g_TODapsBufPos++] = x / 100;
         g_TODapsBuf[g_TODapsBufPos++] = x % 100;
         g_TODapsBuf[g_TODapsBufPos++] = y / 100;
@@ -25,21 +37,21 @@ void TODapsSetPos(int x, int y)
     }
 }
 
-void TODapsString(char *s)
+void TODapsString(char *text)
 {
-    int n = func_002F0840(s);
+    int length = strlen(text);
 
-    if (n != 0 && g_TODapsBufPos + n < 0x7C0) {
-        func_002F072C(g_TODapsBuf + g_TODapsBufPos, s);
-        g_TODapsBufPos += n;
+    if (length != 0 && g_TODapsBufPos + length < DAPS_BUF_LIMIT) {
+        strcpy(g_TODapsBuf + g_TODapsBufPos, text);
+        g_TODapsBufPos += length;
     }
 }
 
-void TODapsInteger(int a)
+void TODapsInteger(int value)
 {
     char buf[0x20];
 
-    func_002F0008(buf, g_TODapsIntegerFmt, a);
+    sprintf(buf, g_TODapsIntegerFmt, value);
     TODapsString(buf);
 }
 
@@ -49,7 +61,7 @@ void TODapsPrintf(char *fmt, ...)
     va_list ap;
 
     R4_VA_START(ap, fmt);
-    func_002F46B0(buf, fmt, ap);
+    vsprintf(buf, fmt, ap);
     TODapsString(buf);
 }
 
@@ -58,51 +70,51 @@ void TODapsMakePkt(void)
     char ch;
     int x = g_TODapsPosX;
     int y = g_TODapsPosY;
-    s16 col = 0;
-    char *p;
+    s16 column = 0;
+    char *text;
 
     TOMkpSetEnvSubFont();
     if (Sg_GetDispMode() != 4) {
-        TOMakePktScissor(0, 0, 0x1FF, 0x19F);
+        TOMakePktScissor(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
     } else {
         TOMakePktScissor(0, 0, 0x27F, 0x19F);
     }
-    p = g_TODapsBuf;
-    while (*p != 0) {
-        switch (*p) {
-        case 8:
-            p++;
-            g_TODapsPosX = *p++ * 100;
-            g_TODapsPosX += *p++;
+    text = g_TODapsBuf;
+    while (*text != 0) {
+        switch (*text) {
+        case DAPS_LOCATE:
+            text++;
+            g_TODapsPosX = *text++ * 100;
+            g_TODapsPosX += *text++;
             x = g_TODapsPosX;
-            col = 0;
-            g_TODapsPosY = *p++ * 100;
-            g_TODapsPosY += *p++;
+            column = 0;
+            g_TODapsPosY = *text++ * 100;
+            g_TODapsPosY += *text++;
             y = g_TODapsPosY;
             break;
-        case 9:
-            col = (col + 4) / 4 * 4;
-            x = g_TODapsPosX + col * 12;
-            p++;
+        case DAPS_TAB:
+            column = (column + DAPS_TAB_COLUMNS) / DAPS_TAB_COLUMNS * DAPS_TAB_COLUMNS;
+            x = g_TODapsPosX + column * DAPS_CHAR_W;
+            text++;
             break;
-        case 10:
+        case DAPS_NEWLINE:
             x = g_TODapsPosX;
-            y += 14;
-            col = 0;
-            p++;
+            y += DAPS_LINE_H;
+            column = 0;
+            text++;
             break;
         default:
-            if ((u8)(*p - 0x20) < 0x5F) {
-                if ((u8)(*p - 0x61) < 0x1A) {
-                    ch = *p - 0x20;
+            if (*text >= ' ' && *text <= '~') {
+                if (*text >= 'a' && *text <= 'z') {
+                    ch = *text - ('a' - 'A');
                 } else {
-                    ch = *p;
+                    ch = *text;
                 }
                 TOMkpFontM_ASCII(&ch, x, y);
-                x += 12;
+                x += DAPS_CHAR_W;
             }
-            col++;
-            p++;
+            column++;
+            text++;
             break;
         }
     }

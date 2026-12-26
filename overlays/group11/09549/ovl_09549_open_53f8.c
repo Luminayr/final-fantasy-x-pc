@@ -1,74 +1,59 @@
-#include "particle_step.h"
-#include "particle_runtime.h"
+/* 09549: start of a blitzball match. One bubble, and the two particles at the ball, "spnball" and "ballup" in the log
+ * texts, both at a fixed place above the origin. */
+#include "looping_particle.h"
+#include "random_unit.h"
 #include "animated_particle.h"
+#include "p8_api.h"
 
-#include "ovl_resident.h"
-extern HeapCfg *D_01B004BC;
-extern HeapMgr D_01B004C0;
-extern Slot80 D_01B004F0;
-extern int D_01B051A4;
-extern float D_01B053D0[4];
-extern char D_01B07008[];
+extern Slot80 g_spinball_part;
+extern int g_effect_frame;
+extern float g_spinball_pos[4];
+extern char g_msg_scene_spnball_init[];
 
-extern u8 g_pppWorldMatrix;
-extern u8 g_pppCameraMatrix;
-extern u8 g_pppWorldViewMatrix;
-extern u8 g_pppScreenMatrix;
-extern u8 g_pppWorldScreenMatrix;
-
-extern int func_01B063F0(char *, ...);
-extern AnimatedParticle *anim_particle_pool_alloc(void *, void *);
-
-int func_01B053F8(void)
+int effect_unused_stub_return_1(void)
 {
     return 1;
 }
 
-void blitzoff_spawn_bubble(void *a0, void *a1, float *a2)
+void blitzoff_spawn_bubble(AnimatedParticlePool *pool, ShapeAnimation *shape_anim, struct Vec4 *center)
 {
-    AnimatedParticle *p;
+    AnimatedParticle *particle;
 
-    p = anim_particle_pool_alloc(a0, a1);
-    if (p == 0) {
+    particle = anim_particle_pool_alloc(pool, shape_anim);
+    if (particle == 0) {
         return;
     }
-    p->remaining = 0x14;
-    p->life = 0x14;
-    p->flags = 2;
-    p->pos[0] = a2[0] + (((float)(func_002EFD78() & 0x7FFF) / 32767.0f) - 0.5f) * 2.0f * 1.70000005f;
-    p->pos[1] = a2[1] + (((float)(func_002EFD78() & 0x7FFF) / 32767.0f) - 0.5f) * 2.0f * 1.70000005f;
-    p->pos[2] = a2[2] + (((float)(func_002EFD78() & 0x7FFF) / 32767.0f) - 0.5f) * 2.0f * 1.70000005f;
-    p->anim.rotation = TkDegtoRad(((float)(func_002EFD78() & 0x7FFF) / 32767.0f) * 360.0f);
-    p->anim.scale = ((float)(func_002EFD78() & 0x7FFF) / 32767.0f) * 0.0625f * 0.100000001f;
+    particle->remaining = 20;
+    particle->life = 20;
+    particle->flags = ANIM_PARTICLE_FADE;
+    particle->pos[0] = center->x + RANDOM_SIGNED() * 1.7f;
+    particle->pos[1] = center->y + RANDOM_SIGNED() * 1.7f;
+    particle->pos[2] = center->z + RANDOM_SIGNED() * 1.7f;
+    particle->anim.rotation = TkDegtoRad(RANDOM_UNIT() * 360.0f);
+    particle->anim.scale = RANDOM_UNIT() * 0.0625f * 0.1f;
 }
 
 void blitzoff_spinball_init(void)
 {
-    func_01B063F0(D_01B07008, D_01B051A4);
-    g_PppCurrentHeapMgr = &D_01B004C0;
-    _pppStartPart(&D_01B004F0, 0x1000, PARTICLE_PART(D_01B004BC->parts, 0), 1);
-    D_01B004F0.pose.position.x = 0.0f;
-    D_01B004F0.pose.position.y = 0.0f;
-    D_01B004F0.pose.position.z = 0.0f;
-    D_01B004F0.pose.position.w = 1.0f;
-    D_01B004F0.pose.angles[0] = 0;
-    D_01B004F0.pose.angles[1] = 0;
-    D_01B004F0.pose.angles[2] = 0;
-    D_01B004F0.pose.angles[3] = 1;
-    D_01B004F0.pose.scale[0] = 0.0187500007f;
-    D_01B004F0.pose.scale[1] = 0.0187500007f;
-    D_01B004F0.pose.scale[2] = 0.0187500007f;
-    D_01B004F0.pose.scale[3] = 1.0f;
-    D_01B053D0[0] = 0.0f;
-    D_01B053D0[1] = -503.5f;
-    D_01B053D0[2] = 0.0f;
-    D_01B053D0[3] = 1.0f;
+    effect_debug_log(g_msg_scene_spnball_init, g_effect_frame);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(&g_spinball_part, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 0), 1);
+    g_spinball_part.pose.position.x = 0.0f;
+    g_spinball_part.pose.position.y = 0.0f;
+    g_spinball_part.pose.position.z = 0.0f;
+    g_spinball_part.pose.position.w = 1.0f;
+    SetPartAngles(&g_spinball_part, 0, 0, 0);
+    SetPartScale(&g_spinball_part, 0.01875f);
+    g_spinball_pos[0] = 0.0f;
+    g_spinball_pos[1] = -503.5f;
+    g_spinball_pos[2] = 0.0f;
+    g_spinball_pos[3] = 1.0f;
 }
 
 #define SHARED_FN blitzoff_spinball_update
-#define SHARED_S1 D_01B004F0
-#define SHARED_S2 D_01B053D0
+#define BALL_PART g_spinball_part
+#define BALL_POSITION g_spinball_pos
 #include "shared/func_01B05660_09549.inc.c"
 #undef SHARED_FN
-#undef SHARED_S1
-#undef SHARED_S2
+#undef BALL_PART
+#undef BALL_POSITION

@@ -20,29 +20,29 @@ struct P8Task {
     u8 group;
 };
 
-extern EePtr D_01B07B18;
+extern EePtr g_task_free_ring;
 
-extern u16 D_01B07B20;
+extern u16 g_task_free_count;
 
-P8Task *effect_task_alloc(void *fn)
+P8Task *effect_task_alloc(P8TaskFn fn)
 {
     EE_ARGUMENT(fn);
     P8Task *t;
 
-    if (D_01B07B20 == 0) {
+    if (g_task_free_count == 0) {
         return 0;
     }
-    t = EE_GET(P8Task *, D_01B07B18);
+    t = EE_GET(P8Task *, g_task_free_ring);
     EE_GET(P8Task *, t->prev)->next = t->next;
     EE_GET(P8Task *, t->next)->prev = t->prev;
-    if (D_01B07B20 > 1) {
-        D_01B07B18 = t->next;
+    if (g_task_free_count > 1) {
+        g_task_free_ring = t->next;
     } else {
-        D_01B07B18 = 0;
+        g_task_free_ring = 0;
     }
     t->group = 0;
     t->arg.value = 0;
-    D_01B07B20--;
+    g_task_free_count--;
     t->fn = EE_PUT(fn);
     t->link = 0;
     t->next = 0;

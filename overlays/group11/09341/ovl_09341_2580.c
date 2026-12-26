@@ -1,68 +1,36 @@
-#include "ego.h"
+#include "ego_chr_mat2.h"
+#include "p6_attach.h"
 
-typedef struct EgoChrMat2 EgoChrMat2;
-struct EgoChrMat2 {
-    EgoClass *klass;
-    EgoChrMat2 *prev;
-    EgoChrMat2 *next;
-    EgoChrMat2 *tail;
-    EgoChrMat2 *head;
-    EgoChrMat2 *parent;
-    u16 h18;
-    u8 b1A;
-    u8 b1B;
+/* Constructor view: float at 0x144 between two void * zeros preserves ROM store order
+ * (12C, class, 150, 140, 148, 144) and exact 0x88 byte size (names/types/EgoChrMat2.md). */
+typedef struct EgoChrMat2Ctor {
+    EgoNode node;               /* 0x000 */
     u8 pad1C[0x110];
-    void *p12C;
+    EgoStdMat *parentMat;       /* 0x12C */
     u8 pad130[0x10];
-    void *w140;
-    float w144;
-    void *w148;
-    u8 b14C;
+    void *position;             /* 0x140 */
+    float scaleZero;            /* 0x144 */
+    void *rotation;             /* 0x148 */
+    u8 order;                   /* 0x14C */
     u8 pad14D[3];
-    void *p150;
-};
+    EgoChr *character;          /* 0x150 */
+} EgoChrMat2Ctor;
 
-typedef struct {
-    EgoChrMat2 *obj;
-    EgoChrMat2 *parent;
-    void *p08;
-} Arg2580;
+extern EgoStdMat g_root_mat;
+extern EgoClass g_ego_chr_mat2_class; /* EgoChrMat2 */
 
-extern u32 D_01B00790;
-extern EgoClass D_01B01490; /* EgoChrMat2 */
-
-void EgoChrMat2_init(Arg2580 *a)
+void EgoChrMat2_init(EgoChrMat2Init *a)
 {
-    EgoChrMat2 *a2 = a->obj;
-    EgoChrMat2 *v1 = a->parent;
+    EgoChrMat2Ctor *a2 = (EgoChrMat2Ctor *)a->obj;
+    EgoChr *p08;
 
-    a2->b1A = 0xFF;
-    a2->head = a2;
-    a2->tail = a2;
-    a2->parent = v1;
-    a2->b1B = 0;
-    if (v1 != 0) {
-        a2->prev = v1;
-        a2->next = v1->head;
-        if (v1->head == v1) {
-            v1->tail = a2;
-        } else {
-            v1->head->prev = a2;
-        }
-        v1->head = a2;
-        v1->h18++;
-    }
-    {
-        void *p08 = a->p08;
-        u32 *r790 = &D_01B00790;
-        EgoClass *r1490 = &D_01B01490;
-        a2->b14C = 0;
-        a2->p12C = r790;
-
-        __builtin_memcpy(&a->obj->klass, &r1490, sizeof(r1490));
-        a2->w140 = 0;
-        a2->w148 = 0;
-        a2->w144 = 0.0f;
-        a2->p150 = p08;
-    }
+    EgoLinkChild(&a2->node, a->parent);
+    p08 = a->character;
+    a2->order = 0;
+    a2->parentMat = &g_root_mat;
+    ((EgoNode *)a->obj)->klass = &g_ego_chr_mat2_class;
+    a2->character = p08;
+    a2->rotation = 0;
+    a2->scaleZero = 0.0f;
+    a2->position = 0;
 }

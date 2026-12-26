@@ -61,126 +61,149 @@ typedef struct {
     s16 pad18E;
 } SceneCamera;
 
+enum CameraTrackMode {
+    CAMERA_TRACK_STILL = 0,
+    CAMERA_TRACK_LERP = 1,
+    CAMERA_TRACK_VELOCITY = 2,
+    CAMERA_TRACK_TABLE = 3,
+    CAMERA_TRACK_TABLE_EASED = 4,
+    CAMERA_TRACK_ORBIT = 5,
+    CAMERA_TRACK_ORBIT_EASED = 6
+};
+
+enum CameraRollMode {
+    CAMERA_ROLL_STILL = 0,
+    CAMERA_ROLL_LERP = 1,
+    CAMERA_ROLL_TABLE = 2
+};
+
+enum CameraDepthMode {
+    CAMERA_DEPTH_STILL = 0,
+    CAMERA_DEPTH_STEP = 1,
+    CAMERA_DEPTH_TABLE = 2,
+    CAMERA_DEPTH_TABLE_EASED = 3
+};
+
 CameraTrack *effect_camera_get_track(SceneCamera *, int);
 
 float angle_unwrap_signed(float, float);
 
-void effect_camera_track_set_table(SceneCamera *a0, int a1, CameraPoint *a2, int a3, int a4)
+void effect_camera_track_set_table(SceneCamera *camera, int trackIndex, CameraPoint *pointTable, int pointCount, int frames)
 {
-    EE_ARGUMENT(a0); EE_ARGUMENT(a2);
-    CameraTrack *t = effect_camera_get_track(a0, a1);
-    t->points = EE_PUT(a2);
-    t->remaining = a4;
-    t->count = a3;
-    t->mode = 3;
+    EE_ARGUMENT(camera); EE_ARGUMENT(pointTable);
+    CameraTrack *t = effect_camera_get_track(camera, trackIndex);
+    t->points = EE_PUT(pointTable);
+    t->remaining = frames;
+    t->count = pointCount;
+    t->mode = CAMERA_TRACK_TABLE;
     t->phase = 0.0f;
-    t->step = 1.0f / ((float)a4 / (float)a3);
+    t->step = 1.0f / ((float)frames / (float)pointCount);
 }
 
-void effect_camera_track_set_table_eased(SceneCamera *a0, int a1, CameraPoint *a2, float *a3, int a4, int a5)
+void effect_camera_track_set_table_eased(SceneCamera *camera, int trackIndex, CameraPoint *pointTable, float *easeCurve, int pointCount, int frames)
 {
-    EE_ARGUMENT(a0); EE_ARGUMENT(a2); EE_ARGUMENT(a3);
-    CameraTrack *t = effect_camera_get_track(a0, a1);
-    t->points = EE_PUT(a2);
-    t->curve = EE_PUT(a3);
-    t->step = 1.0f / (float)a5;
-    t->remaining = a5;
-    t->count = a4;
-    t->mode = 4;
+    EE_ARGUMENT(camera); EE_ARGUMENT(pointTable); EE_ARGUMENT(easeCurve);
+    CameraTrack *t = effect_camera_get_track(camera, trackIndex);
+    t->points = EE_PUT(pointTable);
+    t->curve = EE_PUT(easeCurve);
+    t->step = 1.0f / (float)frames;
+    t->remaining = frames;
+    t->count = pointCount;
+    t->mode = CAMERA_TRACK_TABLE_EASED;
     t->phase = 0.0f;
 }
 
-void effect_camera_track_set_orbit(SceneCamera *a0, int a1, CameraPoint *a2, int a3, int a4)
+void effect_camera_track_set_orbit(SceneCamera *camera, int trackIndex, CameraPoint *pointTable, int pointCount, int framesPerPoint)
 {
-    EE_ARGUMENT(a0); EE_ARGUMENT(a2);
-    CameraTrack *t = effect_camera_get_track(a0, a1);
-    if (a1 == 0) {
-        t->otherEndpoint = EE_PUT(a0->ref);
+    EE_ARGUMENT(camera); EE_ARGUMENT(pointTable);
+    CameraTrack *t = effect_camera_get_track(camera, trackIndex);
+    if (trackIndex == 0) {
+        t->otherEndpoint = EE_PUT(camera->ref);
     } else {
-        t->otherEndpoint = EE_PUT(a0->eye);
+        t->otherEndpoint = EE_PUT(camera->eye);
     }
-    t->points = EE_PUT(a2);
-    t->count = a3;
-    t->mode = 5;
-    t->remaining = a4 * a3;
+    t->points = EE_PUT(pointTable);
+    t->count = pointCount;
+    t->mode = CAMERA_TRACK_ORBIT;
+    t->remaining = framesPerPoint * pointCount;
     t->phase = 0.0f;
-    t->step = 1.0f / (float)a4;
+    t->step = 1.0f / (float)framesPerPoint;
 }
 
-void effect_camera_track_set_orbit_eased(SceneCamera *a0, int a1, CameraPoint *a2, float *a3, int a4, int a5)
+void effect_camera_track_set_orbit_eased(SceneCamera *camera, int trackIndex, CameraPoint *pointTable, float *easeCurve, int pointCount, int framesPerPoint)
 {
-    EE_ARGUMENT(a0); EE_ARGUMENT(a2); EE_ARGUMENT(a3);
-    CameraTrack *t = effect_camera_get_track(a0, a1);
-    if (a1 == 0) {
-        t->otherEndpoint = EE_PUT(a0->ref);
+    EE_ARGUMENT(camera); EE_ARGUMENT(pointTable); EE_ARGUMENT(easeCurve);
+    CameraTrack *t = effect_camera_get_track(camera, trackIndex);
+    if (trackIndex == 0) {
+        t->otherEndpoint = EE_PUT(camera->ref);
     } else {
-        t->otherEndpoint = EE_PUT(a0->eye);
+        t->otherEndpoint = EE_PUT(camera->eye);
     }
-    t->points = EE_PUT(a2);
-    t->curve = EE_PUT(a3);
-    t->count = a4;
-    t->mode = 6;
-    t->remaining = a5 * a4;
+    t->points = EE_PUT(pointTable);
+    t->curve = EE_PUT(easeCurve);
+    t->count = pointCount;
+    t->mode = CAMERA_TRACK_ORBIT_EASED;
+    t->remaining = framesPerPoint * pointCount;
     t->phase = 0.0f;
-    t->step = 1.0f / (float)(a5 * a4);
+    t->step = 1.0f / (float)(framesPerPoint * pointCount);
 }
 
-void effect_camera_roll_set_lerp(SceneCamera *a0, float a1, float a2, int a3)
+void effect_camera_roll_set_lerp(SceneCamera *camera, float startRoll, float endRoll, int frames)
 {
-    EE_ARGUMENT(a0);
-    CameraRoll *s = &a0->rollTrack;
-    s->phase = angle_unwrap_signed(a1, a2);
-    s->step = a1;
-    s->end = a2;
-    s->count = a3;
-    s->remaining = a3;
-    s->mode = 1;
+    EE_ARGUMENT(camera);
+    CameraRoll *s = &camera->rollTrack;
+    s->phase = angle_unwrap_signed(startRoll, endRoll);
+    s->step = startRoll;
+    s->end = endRoll;
+    s->count = frames;
+    s->remaining = frames;
+    s->mode = CAMERA_ROLL_LERP;
 }
 
-void effect_camera_roll_set_table(SceneCamera *a0, float *a1, int a2, int a3)
+void effect_camera_roll_set_table(SceneCamera *camera, float *rollTable, int valueCount, int framesPerValue)
 {
-    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
-    CameraRoll *s = &a0->rollTrack;
-    s->values = EE_PUT(a1);
-    s->mode = 2;
-    s->count = a2;
-    s->remaining = a3 * a2;
+    EE_ARGUMENT(camera); EE_ARGUMENT(rollTable);
+    CameraRoll *s = &camera->rollTrack;
+    s->values = EE_PUT(rollTable);
+    s->mode = CAMERA_ROLL_TABLE;
+    s->count = valueCount;
+    s->remaining = framesPerValue * valueCount;
     s->phase = 0.0f;
-    s->step = 1.0f / (float)a3;
+    s->step = 1.0f / (float)framesPerValue;
 }
 
-void effect_camera_depth_set_lerp(SceneCamera *a0, float a1, float a2, int a3)
+void effect_camera_depth_set_lerp(SceneCamera *camera, float startDepth, float endDepth, int frames)
 {
-    EE_ARGUMENT(a0);
-    CameraDepth *r = &a0->depthTrack;
-    r->mode = 1;
-    r->remaining = a3;
-    r->phase = a1;
+    EE_ARGUMENT(camera);
+    CameraDepth *r = &camera->depthTrack;
+    r->mode = CAMERA_DEPTH_STEP;
+    r->remaining = frames;
+    r->phase = startDepth;
     r->count = 0;
-    r->step = (a2 - a1) / (float)a3;
+    r->step = (endDepth - startDepth) / (float)frames;
 }
 
-void effect_camera_depth_set_table(SceneCamera *a0, float *a1, int a2, int a3)
+void effect_camera_depth_set_table(SceneCamera *camera, float *depthTable, int valueCount, int framesPerValue)
 {
-    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
-    CameraDepth *r = &a0->depthTrack;
-    r->values = EE_PUT(a1);
-    r->mode = 2;
-    r->count = a2;
-    r->remaining = a3 * a2;
+    EE_ARGUMENT(camera); EE_ARGUMENT(depthTable);
+    CameraDepth *r = &camera->depthTrack;
+    r->values = EE_PUT(depthTable);
+    r->mode = CAMERA_DEPTH_TABLE;
+    r->count = valueCount;
+    r->remaining = framesPerValue * valueCount;
     r->phase = 0.0f;
-    r->step = 1.0f / (float)a3;
+    r->step = 1.0f / (float)framesPerValue;
 }
 
-void effect_camera_depth_set_table_eased(SceneCamera *a0, float *a1, float *a2, int a3, int a4)
+void effect_camera_depth_set_table_eased(SceneCamera *camera, float *depthTable, float *easeCurve, int valueCount, int framesPerValue)
 {
-    EE_ARGUMENT(a0); EE_ARGUMENT(a1); EE_ARGUMENT(a2);
-    CameraDepth *r = &a0->depthTrack;
-    r->values = EE_PUT(a1);
-    r->mode = 3;
-    r->curve = EE_PUT(a2);
-    r->remaining = a4 * a3;
-    r->count = a3;
+    EE_ARGUMENT(camera); EE_ARGUMENT(depthTable); EE_ARGUMENT(easeCurve);
+    CameraDepth *r = &camera->depthTrack;
+    r->values = EE_PUT(depthTable);
+    r->mode = CAMERA_DEPTH_TABLE_EASED;
+    r->curve = EE_PUT(easeCurve);
+    r->remaining = framesPerValue * valueCount;
+    r->count = valueCount;
     r->phase = 0.0f;
-    r->step = 1.0f / (float)a4;
+    r->step = 1.0f / (float)framesPerValue;
 }

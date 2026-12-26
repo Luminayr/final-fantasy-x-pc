@@ -1,56 +1,51 @@
+/* One frame of the particles at the targets of the reaper, with sound and damage. */
 #include "common.h"
 #include "ffx/oef2_sound.h"
+#include "types/Elem3900.h"
 
-typedef struct {
-    int w00;
-    int w04;
-    int w08;
-    u8 pad0C[0x14];
-    u8 s20[0x40];
-    float s60[16];
-} Elem3AF0;
+extern int g_effect_id;
+extern Oef2SoundCue *g_hit_sound_cue;
+extern int g_hits_done;
+extern int g_hit_target_count;
+extern int g_hit_started_count;
 
-extern int OVL_9487_D0;
-extern Oef2SoundCue *OVL_9487_D1;
-extern int OVL_9487_D2;
-extern int OVL_9487_D3;
-extern int OVL_9487_D4;
-
-extern void OVL_9487_FN0(void *);
+extern int death_fury_ppp_step_part(Slot80 *);
 extern int MsSetDamage(int a, int v, int z);
-extern void OVL_9487_FN1(void *);
+extern int particle_free_pobject_done(Slot80 *);
 
-int OVL_9487_FUNC(Elem3AF0 *a0)
+int reaper_targets_update(Elem3900 *targets)
 {
-    Elem3AF0 *p = a0;
+    Elem3900 *p = targets;
     int i;
 
-    for (i = 0; i < OVL_9487_D4; i++, p++) {
-        if (p->w08 != 0) {
-            if (p->w08 == 35) {
-                op_oef2_se_3d_on(OVL_9487_D1, p->s60, 256);
+    for (i = 0; i < g_hit_started_count; i++, p++) {
+        if (p->framesLeft != 0) {
+            if (p->framesLeft == 35) {
+                op_oef2_se_3d_on(g_hit_sound_cue, &p->part.pose.position.x, 256);
             }
-            OVL_9487_FN0(p->s20);
-            if (--p->w08 == 20) {
+            death_fury_ppp_step_part(&p->part);
+            if (--p->framesLeft == 20) {
                 int a;
-                if (++OVL_9487_D4 > OVL_9487_D3) {
-                    OVL_9487_D4 = OVL_9487_D3;
+                if (++g_hit_started_count > g_hit_target_count) {
+                    g_hit_started_count = g_hit_target_count;
                 }
-                a = OVL_9487_D0;
-                MsSetDamage(a, p->w00, 0);
+                a = g_effect_id;
+
+                MsSetDamage(a, p->chrId, 0);
             }
-            if (p->w08 == 0) {
-                int dummy = OVL_9487_D4;
-                OVL_9487_FN1(p->s20);
+            if (p->framesLeft == 0) {
+                int dummy = g_hit_started_count;
+
+                particle_free_pobject_done(&p->part);
             }
         }
     }
-    p = a0;
-    for (i = 0; i < OVL_9487_D3; i++, p++) {
-        if (p->w08 != 0) {
+    p = targets;
+    for (i = 0; i < g_hit_target_count; i++, p++) {
+        if (p->framesLeft != 0) {
             return 1;
         }
     }
-    OVL_9487_D2 = 1;
+    g_hits_done = 1;
     return 0;
 }

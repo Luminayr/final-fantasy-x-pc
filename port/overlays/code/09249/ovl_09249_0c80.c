@@ -4,6 +4,47 @@
 #include "ffx/chr_shade.h"
 #include "vu0.h"
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -44,6 +85,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -56,30 +98,46 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-extern void Ch_Dispose(void *);
-
 struct Chr;
 
 struct Oef2Hdr;
 
-extern unsigned char D_01B062C0[];
+extern void Ch_Dispose(struct Chr *);
+
+struct Chr;
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+void *effect_target_get_handle(int);
+
+void effect_target_get_pos(int, void *, int);
+
+void effect_apply_damage_all(P8PObj *);
+
+int effect_motion_seq_update(void *);
+
+void effect_motion_seq_end(void *, int);
+
+void effect_sound_seq_init(void *, void *, const void *);
+
+void effect_screen_fade_gray_start(void *, float, float, int, int);
+
+void effect_chr_dispose_with_mgrp(int);
+
+float bezier_eval_cubic(float, float, float, float, float);
+
+extern unsigned char g_particle_mgr[];
 
 struct Oef2Hdr;
 
-extern struct Oef2Hdr D_01B0BA10;
-
-extern void effect_target_get_pos(int, void *, int);
+extern struct Oef2Hdr g_effect_oef2_data;
 
 typedef struct {
     P8PObj objs[3];
@@ -105,41 +163,24 @@ typedef struct {
     s32 done;
 } Work62B0_09249;
 
-extern EePtr D_01B062B0;
+extern EePtr g_scene_work;
 
-extern u8 D_01B00518[];
+extern u8 g_spawn_sound_cmds[];
 
-extern u8 D_01B00548[];
+extern u8 g_arrival_sound_cmds[];
 
-extern u8 effect_apply_damage_all[];
+extern u8 g_impact_sound_cmds[];
 
-extern u8 D_01B00530[];
-
-extern P8Motion D_01B06290;
+extern P8Motion g_actor_motion_seq;
 
 extern void rising_actor_spawn(void);
 
-extern void effect_screen_fade_gray_start(void *, float, float, s32, s32);
-
-extern P8PObj *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
-
-extern void effect_sound_seq_init(void *, void *, void *);
-
-extern float bezier_eval_cubic(float, float, float, float, float);
-
-extern struct Chr *effect_target_get_handle(s32);
-
-extern void effect_motion_seq_end(P8Motion *, s32);
-
-extern void effect_chr_dispose_with_mgrp(s32);
-
 extern void rising_actor_emit_particles(void);
 
-extern int effect_motion_seq_update(P8Motion *);
-
-void rising_actor_main_task(void)
+void rising_actor_main_task(P8Task *task)
 {
-    Work62B0_09249 *s4 = EE_GET(Work62B0_09249 *, D_01B062B0);
+    EE_ARGUMENT(task);
+    Work62B0_09249 *s4 = EE_GET(Work62B0_09249 *, g_scene_work);
     s32 st;
 
     switch (s4->state) {
@@ -150,27 +191,27 @@ void rising_actor_main_task(void)
             rising_actor_spawn();
             effect_screen_fade_gray_start(s4->sub400, 1.0f, 0.3f, 30, 0);
             obj = &s4->objs[2];
-            particle_mgr_start(D_01B062C0, obj, 2, 0, 0, 0, 0.035f);
+            particle_mgr_start(g_particle_mgr, obj, 2, 0.035f, 0, 0, 0);
             vu0m_copy(&obj->trans, &s4->vec3F0);
             obj->rot.v.y = s4->f3D4;
             obj->trans.v.y -= 70.0f;
-            effect_sound_seq_init(s4->sub480, &D_01B0BA10, D_01B00518);
+            effect_sound_seq_init(s4->sub480, &g_effect_oef2_data, g_spawn_sound_cmds);
             obj->attachment = EE_PUT(s4->sub480);
 
-            particle_mgr_start(D_01B062C0, &s4->objs[0], 0, 125, 0, 0, 0.03f);
+            particle_mgr_start(g_particle_mgr, &s4->objs[0], 0, 0.03f, 125, 0, 0);
             vu0m_copy(&s4->objs[0].trans, &s4->vec3F0);
             s4->objs[0].rot.v.y = s4->f3D4;
             s4->objs[0].offset.v.z = -3.0f;
             s4->objs[0].trans.v.y -= 1.5f;
-            effect_sound_seq_init(s4->sub500, &D_01B0BA10, D_01B00548);
+            effect_sound_seq_init(s4->sub500, &g_effect_oef2_data, g_arrival_sound_cmds);
             s4->objs[0].attachment = EE_PUT(s4->sub500);
 
             obj = &s4->objs[1];
-            particle_mgr_start(D_01B062C0, obj, 1, 189, 0, effect_apply_damage_all, 0.5f);
+            particle_mgr_start(g_particle_mgr, obj, 1, 0.5f, 189, 0, effect_apply_damage_all);
             effect_target_get_pos(0, &obj->trans, 0);
             obj->rot.v.y = s4->f3D4;
             obj->trans.v.y -= 1.0f;
-            effect_sound_seq_init(s4->sub4C0, &D_01B0BA10, D_01B00530);
+            effect_sound_seq_init(s4->sub4C0, &g_effect_oef2_data, g_impact_sound_cmds);
             obj->attachment = EE_PUT(s4->sub4C0);
 
             s4->w544 = 80;
@@ -206,7 +247,7 @@ void rising_actor_main_task(void)
         s4->w550--;
         s4->w540 = (s4->w550 << 7) / 25;
         if (s4->w550 <= 0) {
-            effect_motion_seq_end(&D_01B06290, 0);
+            effect_motion_seq_end(&g_actor_motion_seq, 0);
             Ch_Dispose(effect_target_get_handle(1));
             effect_chr_dispose_with_mgrp(12308);
             effect_screen_fade_gray_start(s4->sub440, 0.3f, 1.0f, 30, 10);
@@ -223,5 +264,5 @@ void rising_actor_main_task(void)
         rising_actor_emit_particles();
     }
     vu0m_copy(&s4->vec3C0, &s4->vec3E0);
-    effect_motion_seq_update(&D_01B06290);
+    effect_motion_seq_update(&g_actor_motion_seq);
 }

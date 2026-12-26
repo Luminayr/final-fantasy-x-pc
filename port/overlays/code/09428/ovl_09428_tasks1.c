@@ -17,9 +17,15 @@ void rcefTaskWait(W3Task *, int);
 
 void rcefTaskWaitMotionSeq(W3Task *);
 
+enum {
+    RCEF_TASK_ACTIVE = 1,
+    RCEF_TASK_CONTINUE = 2,
+    RCEF_TASK_END = 4
+};
+
 extern int g_RcefMainCaster;
 
-extern int D_01B01B20;
+extern int g_cast_done;
 
 void aqua_breath_sustain_m179_60f_seq(W3Task *);
 
@@ -29,34 +35,34 @@ void aqua_breath_finish_seq(W3Task *);
 
 void aqua_breath_task_end_seq(W3Task *);
 
-void aqua_breath_sustain_m179_60f_seq(W3Task *t)
+void aqua_breath_sustain_m179_60f_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
     rcefSetMotion(g_RcefMainCaster, 179);
-    rcefTaskSetSeq(t, aqua_breath_recover_m180_seq);
-    rcefTaskWait(t, 60);
+    rcefTaskSetSeq(task, aqua_breath_recover_m180_seq);
+    rcefTaskWait(task, 60);
 }
 
-void aqua_breath_recover_m180_seq(W3Task *t)
+void aqua_breath_recover_m180_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(task);
     int caster = g_RcefMainCaster;
     rcefSetMotion(caster, 180);
-    rcefTaskSetSeq(t, aqua_breath_finish_seq);
-    rcefTaskCallSeq(t, rcefTaskWaitMotionSeq);
-    t->frame[t->sp].count = caster;
+    rcefTaskSetSeq(task, aqua_breath_finish_seq);
+    rcefTaskCallSeq(task, rcefTaskWaitMotionSeq);
+    task->frame[task->sp].count = caster;
 }
 
-void aqua_breath_finish_seq(W3Task *t)
+void aqua_breath_finish_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    D_01B01B20 = 1;
+    EE_ARGUMENT(task);
+    g_cast_done = 1;
     rcefResetCasterMotion();
-    rcefTaskSetSeq(t, aqua_breath_task_end_seq);
+    rcefTaskSetSeq(task, aqua_breath_task_end_seq);
 }
 
-void aqua_breath_task_end_seq(W3Task *t)
+void aqua_breath_task_end_seq(W3Task *task)
 {
-    EE_ARGUMENT(t);
-    t->flags |= 4;
+    EE_ARGUMENT(task);
+    task->flags |= RCEF_TASK_END;
 }

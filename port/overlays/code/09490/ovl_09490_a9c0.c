@@ -7,7 +7,7 @@ typedef struct EffectScript EffectScript;
 
 typedef void (*EffectScriptCallback)(EffectScript *);
 
-typedef EffectScriptWord *(*EffectScriptOpcode)(EffectScript *, EffectScriptWord *);
+typedef void *(*EffectScriptOpcode)(EffectScript *, void *);
 
 enum {
     EFFECT_SCRIPT_STOPPED = 0,
@@ -17,22 +17,9 @@ enum {
 };
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -53,42 +40,42 @@ extern int Sg_GetCurExecFrames(void);
 
 extern int Sg_GetCurExecFrames(void);
 
-extern EePtr D_01B00F50[];
+extern EePtr g_effect_script_opcode_handlers[];
 
-s32 effect_script_run_gated(EffectScript *arg0)
+s32 effect_script_run_gated(EffectScript *script)
 {
-    EE_ARGUMENT(arg0);
-    EffectScriptWord *p;
+    EE_ARGUMENT(script);
+    EffectScriptWord *pc;
 
     if (Sg_GetCurExecFrames() == 0) {
         return 0;
     }
 
-    p = EE_GET(EffectScriptWord *, arg0->pc);
-    while (arg0->state == EFFECT_SCRIPT_RUNNING) {
-        p = EE_GET(EffectScriptOpcode, D_01B00F50[p->cmd.opcode])(arg0, p);
+    pc = EE_GET(EffectScriptWord *, script->pc);
+    while (script->state == EFFECT_SCRIPT_RUNNING) {
+        pc = EE_GET(EffectScriptOpcode, g_effect_script_opcode_handlers[pc->opcode])(script, pc);
     }
-    arg0->pc = EE_PUT(p);
+    script->pc = EE_PUT(pc);
 
-    switch (arg0->state) {
+    switch (script->state) {
         case EFFECT_SCRIPT_STOPPED:
             return 1;
         case EFFECT_SCRIPT_WAIT_FRAMES:
-            if (arg0->wait != 0xFFFF) {
-                arg0->wait--;
-                if (arg0->wait == 0) {
-                    arg0->state = EFFECT_SCRIPT_RUNNING;
+            if (script->wait != 0xFFFF) {
+                script->wait--;
+                if (script->wait == 0) {
+                    script->state = EFFECT_SCRIPT_RUNNING;
                 }
             }
             break;
         case EFFECT_SCRIPT_WAIT_CALLBACK:
-            EE_GET(EffectScriptCallback, arg0->onWait)(arg0);
+            EE_GET(EffectScriptCallback, script->onWait)(script);
             break;
         default:
             return 0;
     }
-    if (EE_GET(EffectScriptCallback, arg0->onTick) != 0) {
-        EE_GET(EffectScriptCallback, arg0->onTick)(arg0);
+    if (EE_GET(EffectScriptCallback, script->onTick) != 0) {
+        EE_GET(EffectScriptCallback, script->onTick)(script);
     }
     return 0;
 }

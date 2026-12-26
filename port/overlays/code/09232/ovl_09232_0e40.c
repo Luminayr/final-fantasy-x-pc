@@ -5,9 +5,9 @@ struct Chr;
 
 extern struct Chr *MsGetChrHandle(int);
 
-extern s32 MsGetChrModelID(s32);
-
 extern float Ch_GetThicknessBtl(void *);
+
+extern s32 MsGetChrModelID(s32);
 
 float doom_get_target_thickness(s32 a0)
 {

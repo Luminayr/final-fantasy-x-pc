@@ -4,13 +4,13 @@
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
 
-void sceVu0MulMatrix(void *, void *, void *);
+void sceVu0MulMatrix(void *, const void *, const void *);
 
 struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -193,9 +193,9 @@ typedef struct {
     u8 pad42[0xE];
 } BlurParams3D;
 
-extern EePtr D_01B00048;
+extern EePtr g_ego_packet_ptr;
 
-extern float D_01B00F00[4][4];
+extern float g_ego_world_screen_mtx[4][4];
 
 extern void *Sg_GetDBuffDC(s32 *);
 
@@ -256,7 +256,7 @@ void EgdBlur2_visit(EgoIter *arg0)
         s32 *pxy;
 
         float (*transform)[4] = mat;
-        float (*camera)[4] = D_01B00F00;
+        float (*camera)[4] = g_ego_world_screen_mtx;
         {
             float (*local)[4] = EE_GET(ComponentTransformNode *, s2->transform)->matrix;
             sceVu0MulMatrix(transform, camera, local);
@@ -266,7 +266,7 @@ void EgdBlur2_visit(EgoIter *arg0)
 
         pproj = proj;
         p.frame = *(unsigned long long *)(dbuf + ((dbIdx + ((BlurNode *)EE_GET(EgoNode *, arg0->cur))->bufferOffset) & 1) * 40 + 16);
-        base = EE_GET(u8 *, D_01B00048);
+        base = EE_GET(u8 *, g_ego_packet_ptr);
         pos3d = &EE_GET(BlurPositionNode *, s2->position)->v.x;
         p.pos3d = EE_PUT(pos3d);
         p.pkt = EE_PUT(base + 0x10);
@@ -349,7 +349,7 @@ void EgdBlur2_visit(EgoIter *arg0)
 
         EE_STEP(u8 *, p.pkt, + (0x100));
         op_packet_add_ot_after_ppp(base, (u32)(EE_GET(u8 *, p.pkt) - base) >> 4, 0, 0);
-        D_01B00048 = p.pkt;
+        g_ego_packet_ptr = p.pkt;
     }
 
     if ((((s2)->fade.flags & 2))) {

@@ -1,33 +1,3 @@
-/* Overlay 09528: particle scene and timed callback helpers. */
-
-#include "timed_effect.h"
-extern char D_01B1B128[];
-extern char D_01B1B138[];
-
-void *func_002EF0D0(void *p, int v, int n);
-
-int func_01B1A348(char *fmt, ...);
-void func_01B1A378(char *fmt, ...);
-
-#define SHARED_FN timed_effect_ring_init
-#define SHARED_S1 func_01B1A348
-#define SHARED_S2 D_01B1B128
-#define SHARED_S3 func_01B1A378
-#include "shared/func_01B02158_09089.inc.c"
-#undef SHARED_FN
-#undef SHARED_S1
-#undef SHARED_S2
-#undef SHARED_S3
-
-int timed_effect_ring_update(TtRing *r)
-{
-#include "timed_effect_update.inc"
-}
-
-#define SHARED_FN timed_effect_ring_end_quiet
-#define SHARED_S1 func_01B1A378
-#define SHARED_S2 D_01B1B138
-#include "shared/func_01B01098_09336.inc.c"
-#undef SHARED_FN
-#undef SHARED_S1
-#undef SHARED_S2
+/* Overlay 09521: the ring of timed effects. */
+#define TT_RING_STR_END g_msg_tt_scene_end
+#include "timed_effect_ring_debug_init.inc.c"

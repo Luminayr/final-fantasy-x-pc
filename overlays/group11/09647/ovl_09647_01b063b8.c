@@ -1,168 +1,83 @@
-#include "common.h"
-#include "p6_messages.h"
-
+/* Effect 09647 (Energy Ray): scene task of the short version, which is also the underwater version; 09194 is the full
+ * one. The caster is put 76 units higher at once and fires the beam right away, without the rise and the charge of
+ * 09194. The beam sweeps along a line across the targets; up to ten hit particles follow it, and from the sixth step
+ * on the damage is applied. The camera has its own task in ovl_09647_01b057a0.c. */
+#include "energy_ray_short.h"
+#include "energy_ray_short_steps.h"
+#include "scene_translation.h"
+#include "ffx/oef2.h"
 #include "ovl_resident.h"
-#include "externs.h"
-typedef struct {
-    void *task;
-    u8 *work;
-} TaskArg63B8;
 
-extern void *D_01B00668;
-extern u8 D_01B00B00[];
-extern u8 D_01B00CB0[];
-extern u8 D_01B00F80[];
-extern u8 D_01B01000[];
-extern u8 D_01B012E0[];
-extern u8 D_01B01490[];
+extern struct Oef2Hdr *g_effect_oef2;
+extern EgoVec g_root_pos;               /* origin */
+extern EgoIVec g_root_rot;              /* no rotation */
+extern EgoStdMat g_root_mat;            /* world */
+extern EgoNode g_scene_root;
+extern EgoVec g_caster_pos;               /* position of the caster */
+extern EgoVec g_target_center;               /* center of the targets */
+extern EgoVec g_caster_ground_pos;
+extern SceneTranslation g_beam_origin;     /* mouth of the caster */
+extern EgoChr g_summoner_ego_chr[2];
+extern EgoSe g_beam_se;
 
-extern void energy_ray_short_beam_start(void *, void *);
-extern void EgoLookAng_init(void *);
-extern void func_01B0C280(void *);
-extern void func_01B0C388(void *);
-extern void func_01B0FC38(void *);
-extern void func_01B107A0(void *);
-extern void func_01B12030(void *);
-extern void func_01B14760(void *);
-extern void func_01B14798(void *);
-extern void EgoListItm_unlink(void *);
+extern void energy_ray_short_beam_start(EnergyRayShortBeam *beam, EgoStdMat *transform);
 
-void energy_ray_short_scene_task(TaskArg63B8 *s2) {
-    EgoMessages6 args;
-    void *m30[1];
-    void *m34[1];
-    void *m38[1];
-    void *m3C[1];
-    void *m40[1];
-    u8 *s4 = s2->work;
-    u8 *dstPtr;
+void energy_ray_short_scene_task(EgoTaskCall *call)
+{
+    EnergyRayScene *scene = call->context;
 
-    *(float *)(s4 + 0x18) += 1.0f / 30.0f;
-    switch (*(u8 *)(s4 + 0x1C)) {
-    case 0: {
-        void *tex = op_oef2_a_get(D_01B00668, 5, 0);
-        TkSetVibrateStream(7, 1, tex);
-        *(float *)(s4 + 0x18) = 0.0f;
-        *(u8 *)(s4 + 0x1C) = 1;
-    }
+    scene->time += 1.0f / 30.0f;
+    switch (scene->state) {
+    case RAY_SCENE_START:
+        TkSetVibrateStream(7, 1, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
+        scene->time = 0.0f;
+        scene->state = 1;
+        /* fallthrough */
     case 1:
-        *(u8 *)(s4 + 0x1C) = 2;
-    case 2: {
-        u8 *s1 = s4 + 0x390;
-        args[0] = s1;
-        args[1] = D_01B00A78;
-        func_01B0FC38(args);
-
-        {
-            void **p = &args[P6_SECOND];
-            u8 *dF80 = D_01B00F80;
-            args[P6_SECOND] = s4 + 0x3C0;
-            dstPtr = dF80;
-            p[3] = dstPtr;
-            *(float *)(s4 + 0x3B0) = 1.0f;
-            *(float *)(s4 + 0x3B4) = 1.0f;
-            *(float *)(s4 + 0x3B8) = 1.0f;
-            *(float *)(s4 + 0x3BC) = 0.6f;
-            *(volatile void **)&p[1] = D_01B00A78;
-            {
-
-                u8 *d830 = D_01B00830;
-                u8 *d800 = D_01B00800;
-                *(volatile void **)&p[2] = d830;
-                *(volatile void **)&p[4] = d800;
-            }
-            args[P6_SECOND + 5] = s1;
-            func_01B12030(p);
-        }
-
-        *(u8 *)(s4 + 0x1C) = 3;
-    }
-    case 3: {
-        float *pB00 = (float *)D_01B00B00;
-        float f;
-        float c1 = 76.0f;
-        float c2 = 0.1f;
-        s32 v4;
-        f = pB00[9];
-        v4 = 4;
-        pB00[9] = f - c1;
-        *(float *)(s4 + 0x64) = c2;
-        dstPtr = s4 + 0x1C;
-        *dstPtr = v4;
-    }
-    case 4: {
-        u8 *p110 = s4 + 0x110;
-        u8 *pE0 = s4 + 0xE0;
-        args[0] = p110;
-        args[1] = D_01B00A78;
-        func_01B107A0(args);
-
-        args[0] = pE0;
-        args[1] = D_01B00A78;
-        func_01B0FC38(args);
-
-        *(float *)(s4 + 0x100) = 1.0f;
-        *(float *)(s4 + 0x104) = 1.0f;
-        *(float *)(s4 + 0x108) = 1.0f;
-        *(float *)(s4 + 0x10C) = 0.13f;
-
-        {
-            void **p = args;
-            p[0] = s4 + 0x140;
-            p[1] = D_01B00A78;
-            p[2] = D_01B00830;
-            p[3] = D_01B01000;
-            p[4] = p110;
-            p[5] = pE0;
-            func_01B12030(p);
-        }
-
-        *(u8 *)(s4 + 0x28C) = 1;
-        args[0] = s4 + 0x80;
-        args[1] = p110;
-        args[2] = D_01B00CB0;
-        args[3] = D_01B01000;
-        EgoLookAng_init(args);
-
-        *(float *)(s4 + 0xC4) = 1.0f;
-        *(float *)(s4 + 0xC8) = 1.0f;
-        *(float *)(s4 + 0xCC) = 1.0f;
-        *(u8 *)(s4 + 0x1C) = 5;
+        scene->state = RAY_SCENE_PLACE_GLOW;
+        /* fallthrough */
+    case RAY_SCENE_PLACE_GLOW:
+        ego_vec_init(&scene->glowScale, &g_scene_root);
+        scene->glowScale.v.x = 1.0f;
+        scene->glowScale.v.y = 1.0f;
+        scene->glowScale.v.z = 1.0f;
+        scene->glowScale.v.w = 0.6f;
+        ego_std_mat_init(&scene->glowTransform, &g_scene_root, &g_root_mat, &g_caster_ground_pos, &g_root_rot, &scene->glowScale);
+        scene->state = RAY_SCENE_RAISE_CASTER;
+        /* fallthrough */
+    case RAY_SCENE_RAISE_CASTER:
+        g_caster_pos.v.y -= 76.0f;
+        scene->casterLook.rate[0] = 0.1f;
+        scene->state = RAY_SCENE_PLACE_BEAM;
+        /* fallthrough */
+    case RAY_SCENE_PLACE_BEAM:
+        ego_ivec_init(&scene->beamRotation, &g_scene_root);
+        ego_vec_init(&scene->beamScale, &g_scene_root);
+        scene->beamScale.v.x = 1.0f;
+        scene->beamScale.v.y = 1.0f;
+        scene->beamScale.v.z = 1.0f;
+        scene->beamScale.v.w = 0.13f;
+        ego_std_mat_init(&scene->beamTransform, &g_scene_root, &g_root_mat, &g_beam_origin.node, &scene->beamRotation,
+                         &scene->beamScale);
+        scene->beamTransform.order = 1;
+        ego_look_ang_init(&scene->look, &scene->beamRotation, &g_target_center, &g_beam_origin.node);
+        scene->look.rate[0] = 1.0f;
+        scene->look.rate[1] = 1.0f;
+        scene->look.rate[2] = 1.0f;
+        scene->state = RAY_SCENE_FIRE_BEAM;
         break;
-    }
-    case 5: {
-        u8 *p140 = s4 + 0x140;
-        energy_ray_short_beam_start(s4 + 0x620, p140);
-        {
-            void **p = args;
-            p[0] = D_01B01490;
-            p[1] = D_01B00A78;
-            p[2] = p140;
-            p[3] = D_01B007A0;
-            p[4] = D_01B00668;
-            p[5] = (void *)2;
-            func_01B14798(p);
-        }
-        args[0] = D_01B01490;
-        args[1] = 0;
-        func_01B14760(args);
-        *(u8 *)(s4 + 0x1C) += 1;
+    case RAY_SCENE_FIRE_BEAM:
+        energy_ray_short_beam_start(&scene->beam, &scene->beamTransform);
+        ego_se_init(&g_beam_se, &g_scene_root, &scene->beamTransform, &g_root_pos, g_effect_oef2, 2);
+        ego_se_start(&g_beam_se, 0);
+        scene->state++;
         break;
-    }
-    case 6: {
-        u8 *p0 = D_01B012E0;
-        u8 *p1 = p0 + 0xA0;
-        m30[0] = p0;
-        func_01B0C388(m30);
-        m34[0] = p0;
-        func_01B0C280(m34);
-        m38[0] = p1;
-        func_01B0C388(m38);
-        m3C[0] = p1;
-        func_01B0C280(m3C);
-        m40[0] = s2->task;
-        EgoListItm_unlink(m40);
+    case RAY_SCENE_END:
+        ego_chr_detach(&g_summoner_ego_chr[0]);
+        ego_chr_restore(&g_summoner_ego_chr[0]);
+        ego_chr_detach(&g_summoner_ego_chr[1]);
+        ego_chr_restore(&g_summoner_ego_chr[1]);
+        ego_task_unlink(call->task);
         break;
-    }
     }
 }

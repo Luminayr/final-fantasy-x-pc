@@ -1,4 +1,7 @@
 /* tu_066 0x137a00-0x138220: low; unk_137A00 (config/tu_map.tsv) */
+/* Atel script functions of table 12, which the script interpreter calls by opcode. They read and write any value in
+ * the save event data by its offset, copy a loaded save file over the current save data, allocate and free memory,
+ * read a file from CD, stop a movie, print a number as debug text, and set the language. */
 #include "common.h"
 #include "ffx/atel_expansion.h"
 #include "ffx/atel_chr_cmd.h"
@@ -31,32 +34,32 @@ int Native_c046_DropArg(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
 float Native_c047_SaveEventGetFloat(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int off = AtelPopStackInteger(a, ctx);
 
-    return *(float *)(REC124828_BASE() + off);
+    return *(float *)atelSaveEventField(off);
 }
 
 int Native_c049_SaveEventGetU32(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int off = AtelPopStackInteger(a, ctx);
 
-    return *(int *)(REC124828_BASE() + off);
+    return *(int *)atelSaveEventField(off);
 }
 
 int Native_c04b_SaveEventGetI16(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int off = AtelPopStackInteger(a, ctx);
 
-    return *(s16 *)(REC124828_BASE() + off);
+    return *(s16 *)atelSaveEventField(off);
 }
 
 int Native_c04d_SaveEventGetI8(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int off = AtelPopStackInteger(a, ctx);
 
-    return *(s8 *)(REC124828_BASE() + off);
+    return *(s8 *)atelSaveEventField(off);
 }
 
 float Native_c048_SaveEventSetFloat(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     float f = AtelPopStackFloat(a, ctx);
     int off = AtelPopStackInteger(a, ctx);
 
-    *(float *)(REC124828_BASE() + off) = f;
+    *(float *)atelSaveEventField(off) = f;
     return f;
 }
 
@@ -64,7 +67,7 @@ int Native_c04a_SaveEventSetU32(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int v = (int)AtelPopStackFloat(a, ctx);
     int off = AtelPopStackInteger(a, ctx);
 
-    *(int *)(REC124828_BASE() + off) = v;
+    *(int *)atelSaveEventField(off) = v;
     return v;
 }
 
@@ -72,7 +75,7 @@ int Native_c04c_SaveEventSetU16(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int v = (int)AtelPopStackFloat(a, ctx);
     int off = AtelPopStackInteger(a, ctx);
 
-    *(s16 *)(REC124828_BASE() + off) = v;
+    *(s16 *)atelSaveEventField(off) = v;
     return v;
 }
 
@@ -80,7 +83,7 @@ int Native_c04e_SaveEventSetU8(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int v = (int)AtelPopStackFloat(a, ctx);
     int off = AtelPopStackInteger(a, ctx);
 
-    *(s8 *)(REC124828_BASE() + off) = v;
+    *(s8 *)atelSaveEventField(off) = v;
     return v;
 }
 
@@ -107,7 +110,7 @@ int Native_c052_GetTGS(void) {
 }
 
 int Native_c053_DropFour(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
-    char buf[0x200]; /* DEBT(PADDING): unused local buffer, only reserves the frame */
+    char buf[0x200]; /* DEBT(PADDING): unused local buffer, only reserves the frame (8 off without it) */
 
     AtelPopStackInteger(a, ctx);
     AtelPopStackInteger(a, ctx);
@@ -128,9 +131,9 @@ int Native_c055_MemFree(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
 int Native_c057_CopyToSaveRam(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     SaveFile *src = (SaveFile *)AtelPopStackInteger(a, ctx);
 
-    func_002EF240(g_AtelMsgCopyToSaveRam);
+    printf(g_AtelMsgCopyToSaveRam);
     __builtin_memcpy(&g_SaveData, &src->body, sizeof(src->body));
-    func_002560C0();
+    abmap_copy_to_save_ram_hook_stub();
     return 1;
 }
 
@@ -139,7 +142,7 @@ int Native_c056_CdRead(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int y = AtelPopStackInteger(a, ctx);
     int z = AtelPopStackInteger(a, ctx);
 
-    func_002EF240(g_AtelCdReadDebugFmt, z, y, x);
+    printf(g_AtelCdReadDebugFmt, z, y, x);
     TkCdRead(z, y, (void *)x);
     return 1;
 }
@@ -175,7 +178,7 @@ int Native_c05b_DebugPs2String(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     char buf[32];
     int v = AtelPopStackInteger(a, ctx);
 
-    func_002F0008(buf, g_AtelDebugPs2DecFmt, a->id, v);
+    sprintf(buf, g_AtelDebugPs2DecFmt, a->id, v);
     AtelPs2DebugString2(buf);
     return v;
 }
@@ -184,7 +187,7 @@ int Native_c05c_DebugPs2String(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     char buf[32];
     int v = AtelPopStackInteger(a, ctx);
 
-    func_002F0008(buf, g_AtelDebugPs2HexFmt, a->id, v);
+    sprintf(buf, g_AtelDebugPs2HexFmt, a->id, v);
     AtelPs2DebugString2(buf);
     return v;
 }

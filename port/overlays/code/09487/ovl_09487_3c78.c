@@ -11,42 +11,57 @@ static inline void SelectParticleHeap(HeapMgr *heap)
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
+static inline Slot80 *StartParticlePart(Slot80 *slot, HeapMgr *heap, HeapCfg *config, int part)
+{
+    u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(config->parts)));
+
+    SelectParticleHeap(heap);
+    _pppStartPart(slot, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[part]))), 1);
+    return slot;
+}
+
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
 extern void sceVu0CopyVector(void *, void *);
 
-extern float D_01B00748;
+enum ReaperParticle {
+    REAPER_PARTICLE_PORTAL = 0,
+    REAPER_PARTICLE_TARGET = 1,
+    REAPER_PARTICLE_AURA = 2,
+    REAPER_PARTICLE_LIGHT = 3
 
-extern float D_01B00758;
+};
 
-extern float D_01B0075C;
+extern float g_reaper_scale;
 
-extern EePtr D_01B007B0;
+extern float g_aura_scale;
 
-extern HeapMgr D_01B007B8;
+extern float g_aura_offset_y;
 
-extern float D_01B00A00[4];
+extern EePtr particle_data;
 
-int reaper_aura_part2_init(Slot80 *p)
+extern HeapMgr g_particle_heap_mgr;
+
+extern float g_reaper_anchor_pos[4];
+
+int reaper_aura_part2_init(Slot80 *part)
 {
-    EE_ARGUMENT(p);
-    u32 *arr = ((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, D_01B007B0)->parts)));
-    float s;
-    float y;
+    EE_ARGUMENT(part);
+    float scale;
+    float offset_y;
 
-    SelectParticleHeap(&D_01B007B8);
-    _pppStartPart(p, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(arr[2]))), 1);
-    sceVu0CopyVector(&p->pose.position.x, D_01B00A00);
-    y = D_01B0075C;
-    s = D_01B00748 * D_01B00758;
-    p->pose.position.y += y;
-    p->pose.angles[3] = 1;
-    p->pose.scale[3] = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.scale[0] = s;
-    p->pose.scale[1] = s;
-    p->pose.scale[2] = s;
+    StartParticlePart(part, &g_particle_heap_mgr, EE_GET(HeapCfg *, particle_data), REAPER_PARTICLE_AURA);
+    sceVu0CopyVector(&part->pose.position.x, g_reaper_anchor_pos);
+    offset_y = g_aura_offset_y;
+    scale = g_reaper_scale * g_aura_scale;
+    part->pose.position.y += offset_y;
+    part->pose.angles[3] = 1;
+    part->pose.scale[3] = 1.0f;
+    part->pose.angles[0] = 0;
+    part->pose.angles[1] = 0;
+    part->pose.angles[2] = 0;
+    part->pose.scale[0] = scale;
+    part->pose.scale[1] = scale;
+    part->pose.scale[2] = scale;
     return 1;
 }

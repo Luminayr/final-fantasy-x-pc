@@ -49,36 +49,37 @@ typedef struct {
     u8 pad72[0x0E];
 } AnimatedParticleSlot;
 
-P8Task *effect_task_alloc(void *);
+P8Task *effect_task_alloc(P8TaskFn);
 
 void effect_task_enqueue(P8Task *);
 
-extern EePtr D_01B10470;
+void *animated_particle_pool_init(void *, int);
 
-P8Task *animated_particle_pool_init(AnimatedParticleSlot *, int);
+extern EePtr g_animated_particle_pool;
 
 void animated_particle_pool_update_gated(P8Task *);
 
-extern int D_01B10478;
+extern int g_animated_particle_pool_size;
 
-extern int D_01B1047C;
+extern int g_active_particle_count;
 
-extern s32 D_01B10474;
+extern s32 g_animated_particle_next_index;
 
-P8Task *animated_particle_pool_init(AnimatedParticleSlot *slots, s32 count)
+void *animated_particle_pool_init(void *buf, s32 count)
 {
-    EE_ARGUMENT(slots);
+    EE_ARGUMENT(buf);
+    AnimatedParticleSlot *slots = buf;
     s32 i;
     P8Task *task;
 
-    D_01B10470 = EE_PUT(slots);
+    g_animated_particle_pool = EE_PUT(slots);
     for (i = 0; i < count; i++) {
         slots->active = 0;
         slots++;
     }
-    D_01B10474 = 0;
-    D_01B10478 = count;
-    D_01B1047C = 0;
+    g_animated_particle_next_index = 0;
+    g_animated_particle_pool_size = count;
+    g_active_particle_count = 0;
     task = effect_task_alloc(animated_particle_pool_update_gated);
     effect_task_enqueue(task);
     return task;

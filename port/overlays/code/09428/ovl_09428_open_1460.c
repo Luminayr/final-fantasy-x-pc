@@ -5,28 +5,28 @@
 #include "ffx/rc_bg_ext.h"
 #include "vu0.h"
 
-extern int D_01B01B28;
+extern int g_target_count;
 
-extern float D_01B01B30[16][4];
+extern float g_target_ground_pos[16][4];
 
-extern int D_01B01C30[16];
+extern int g_target_hit_flags[16];
 
-extern void rcef_spark_trail_parent_task(W3Task *);
+extern void rcef_spark_trail_parent_task(RcefObj *);
 
-void aqua_breath_trail_hit_check_r5_seq(W3Task *t)
+void aqua_breath_trail_hit_check_r5_seq(RcefObj *obj)
 {
-    EE_ARGUMENT(t);
+    EE_ARGUMENT(obj);
     float pos[4];
     Vec4 diff;
     int i;
 
-    vu0m_copy(pos, ((RcefObj *)t)->pos);
+    vu0m_copy(pos, obj->pos);
     pos[1] = 0.0f;
-    for (i = 0; i < D_01B01B28; i++) {
-        vu0m_sub(&diff, D_01B01B30[i], pos, 3);
+    for (i = 0; i < g_target_count; i++) {
+        vu0m_sub(&diff, g_target_ground_pos[i], pos, 3);
         if (rcVec3fLength(&diff) < 5.0f) {
-            D_01B01C30[i] = 1;
+            g_target_hit_flags[i] = 1;
         }
     }
-    rcef_spark_trail_parent_task(t);
+    rcef_spark_trail_parent_task(obj);
 }

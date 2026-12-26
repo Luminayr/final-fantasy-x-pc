@@ -79,6 +79,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -103,7 +104,7 @@ typedef struct {
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0CopyMatrix(void *, void *);
 
@@ -115,13 +116,22 @@ extern void sceVu0RotMatrixX(void *, void *, float);
 
 extern void sceVu0RotMatrixY(void *, void *, float);
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
 
 extern int Sg_GetCurExecFrames(void);
 
 extern int Sg_GetCurExecFrames(void);
 
 extern void sceVu0RotMatrix(void *, void *, float *);
+
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
+void effect_copy_screen_camera_mtx(void *, void *);
+
+void effect_vec_copy(void *, void *);
 
 extern EePtr g_PppCurrentHeapMgr;
 
@@ -143,35 +153,33 @@ extern EePtr g_pppPacketPtr;
 
 extern void sceVu0CopyVectorXYZ(float *, float *);
 
-extern void effect_copy_screen_camera_mtx(float *, float *);
+extern s32 effect_sound_seq_update_gated(P8SoundSequence *);
 
-extern void effect_sound_seq_update_gated(P8SoundSequence *);
-
-extern void effect_vec_copy(P8SoundSequence *, float *);
-
-extern void effect_list_remove(P8List *, P8PObj *);
+extern int effect_list_remove(P8List *, P8PObj *);
 
 extern void effect_list_iter_next(P8List *);
 
 extern P8PObj *effect_list_iter_get(P8List *);
 
+static inline void effect_list_iter_begin(P8Node *ends)
+{
+    ends->val = ends->prev;
+}
+
 s32 particle_mgr_update_gated(P8PppMgr *manager, u8 *packet)
 {
     EE_ARGUMENT(manager); EE_ARGUMENT(packet);
-    float mat[4][4];
-    float id_mat[4][4];
-    float vec[4];
-    s32 count;
-    P8PObj *cur;
+    float world[4][4];
+    float identity[4][4];
+    float offset[4];
+    s32 live;
+    P8PObj *particle;
     P8List *list;
 
-    float *id_p;
-
     list = &manager->list;
-
-    *(EePtr *)&list->links.iter.cur = *(EePtr *)&manager->list.links.iter.head;
+    effect_list_iter_begin(&list->links.node);
     g_pppUpdatePaused = 1;
-    count = 0;
+    live = 0;
     if (Sg_GetCurExecFrames() != 0) {
         g_pppUpdatePaused = 0;
     }
@@ -181,100 +189,96 @@ s32 particle_mgr_update_gated(P8PppMgr *manager, u8 *packet)
     }
 
     effect_copy_screen_camera_mtx(&g_pppScreenMatrix[0][0], &g_pppCameraMatrix[0][0]);
-    id_p = &id_mat[0][0];
-    sceVu0UnitMatrix(id_p);
+    sceVu0UnitMatrix(&identity[0][0]);
 
-    while ((cur = effect_list_iter_get(list)) != 0) {
-        if (cur->flags & 0x8000) {
-            if (!(cur->flags & 1)) {
-                if (cur->delay == 0) {
-                    Slot80 *slot = (Slot80 *)cur;
-                    s32 ret;
+    while ((particle = effect_list_iter_get(list)) != 0) {
+
+        if (particle->flags & 0x8000) {
+            if (!(particle->flags & 1)) {
+                if (particle->delay == 0) {
+                    Slot80 *slot = (Slot80 *)particle;
+                    s32 finished;
 
                     if (Sg_GetCurExecFrames() != 0) {
-                        if (EE_GET(P8PObjFn, cur->on_tick) != 0) {
-                            EE_GET(P8PObjFn, cur->on_tick)(cur);
+
+                        if (EE_GET(P8PObjFn, particle->on_tick) != 0) {
+                            EE_GET(P8PObjFn, particle->on_tick)(particle);
                         }
-                        if (EE_GET(P8PObjFn, cur->on_frame) != 0 && cur->trigger == cur->frame) {
-                            EE_GET(P8PObjFn, cur->on_frame)(cur);
+                        if (EE_GET(P8PObjFn, particle->on_frame) != 0 && particle->trigger == particle->frame) {
+                            EE_GET(P8PObjFn, particle->on_frame)(particle);
                         }
                     }
 
-                    switch (cur->mode) {
+                    switch (particle->mode) {
                     case 1:
-                        sceVu0RotMatrix(&mat[0][0], id_p, cur->rot.f);
+                        sceVu0RotMatrix(&world[0][0], &identity[0][0], particle->rot.f);
                         break;
                     case 2:
-                        vu0m_copy(mat[0], cur->basis.matrix[0]);
-
-                        (vu0_regs.gpr[7] = vu0m_load(cur->basis.matrix[1]));
-                        vu0m_store(mat[1], vu0_regs.gpr[7]);
-
-                        (vu0_regs.gpr[7] = vu0m_load(cur->basis.matrix[2]));
-                        vu0m_store(mat[2], vu0_regs.gpr[7]);
-                        (vu0_regs.gpr[7] = vu0m_load(id_mat[3]));
-                        vu0m_store(mat[3], vu0_regs.gpr[7]);
+                        copy_vec(world[0], particle->basis.matrix[0]);
+                        copy_vec(world[1], particle->basis.matrix[1]);
+                        copy_vec(world[2], particle->basis.matrix[2]);
+                        copy_vec(world[3], identity[3]);
                         break;
                     default:
-                        sceVu0RotMatrixZ(&mat[0][0], id_p, cur->rot.f[2]);
-                        sceVu0RotMatrixX(&mat[0][0], &mat[0][0], cur->rot.f[0]);
-                        sceVu0RotMatrixY(&mat[0][0], &mat[0][0], cur->rot.f[1]);
+                        sceVu0RotMatrixZ(&world[0][0], &identity[0][0], particle->rot.f[2]);
+                        sceVu0RotMatrixX(&world[0][0], &world[0][0], particle->rot.f[0]);
+                        sceVu0RotMatrixY(&world[0][0], &world[0][0], particle->rot.f[1]);
                         break;
                     }
 
-                    sceVu0ApplyMatrix(vec, &mat[0][0], cur->offset.f);
-                    sceVu0ScaleVectorXYZ(mat[0], mat[0], cur->scale.f[0]);
-                    sceVu0ScaleVectorXYZ(mat[1], mat[1], cur->scale.f[1]);
-                    sceVu0ScaleVectorXYZ(mat[2], mat[2], cur->scale.f[2]);
-                    mat[3][0] = cur->trans.f[0] + vec[0];
-                    mat[3][1] = cur->trans.f[1] + vec[1];
-                    mat[3][2] = cur->trans.f[2] + vec[2];
-                    sceVu0CopyVectorXYZ(cur->position.f, mat[3]);
-                    sceVu0CopyMatrix(&g_pppWorldMatrix[0][0], &mat[0][0]);
-                    if (EE_GET(EePtr *, cur->slotCallbacks) != 0) {
-                        g_pppSlotCallbackTable = EE_GET(EePtr *, cur->slotCallbacks);
+                    sceVu0ApplyMatrix(offset, &world[0][0], particle->offset.f);
+                    sceVu0ScaleVectorXYZ(world[0], world[0], particle->scale.f[0]);
+                    sceVu0ScaleVectorXYZ(world[1], world[1], particle->scale.f[1]);
+                    sceVu0ScaleVectorXYZ(world[2], world[2], particle->scale.f[2]);
+                    world[3][0] = particle->trans.f[0] + offset[0];
+                    world[3][1] = particle->trans.f[1] + offset[1];
+                    world[3][2] = particle->trans.f[2] + offset[2];
+                    sceVu0CopyVectorXYZ(particle->position.f, world[3]);
+                    sceVu0CopyMatrix(&g_pppWorldMatrix[0][0], &world[0][0]);
+                    if (EE_GET(EePtr *, particle->slotCallbacks) != 0) {
+                        g_pppSlotCallbackTable = EE_GET(EePtr *, particle->slotCallbacks);
                     }
-                    vu0m_copy(g_pppChrScale, cur->color.f);
+                    vu0m_copy(g_pppChrScale, particle->color.f);
                     sceVu0MulMatrix(&g_pppWorldViewMatrix[0][0], &g_pppCameraMatrix[0][0], &g_pppWorldMatrix[0][0]);
                     sceVu0MulMatrix(&g_pppWorldScreenMatrix[0][0], &g_pppScreenMatrix[0][0], &g_pppWorldViewMatrix[0][0]);
 
-                    if (!(cur->flags & 0x4000)) {
+                    if (!(particle->flags & 0x4000)) {
                         g_PppCurrentHeapMgr = EE_PUT(manager);
-                        ret = _pppRunPart(slot, PARTICLE_STEP_CALLBACKS);
+                        finished = _pppRunPart(slot, PARTICLE_STEP_CALLBACKS);
                     } else {
-                        cur->flags &= ~0x4000;
-                        ret = 1;
+                        particle->flags &= ~0x4000;
+                        finished = 1;
                     }
 
-                    if (ret == 1) {
+                    if (finished == 1) {
                         g_PppCurrentHeapMgr = EE_PUT(manager);
                         _pppAllFreePObject(slot);
-                        cur->flags &= ~0x8000;
-                        effect_list_remove(list, cur);
-                    } else if (EE_GET(EePtr *, cur->partCallbacks) != 0) {
-                        pppCallObjectCallbacks(slot, EE_GET(EePtr *, cur->partCallbacks), cur);
+                        particle->flags &= ~0x8000;
+                        effect_list_remove(list, particle);
+                    } else if (EE_GET(EePtr *, particle->partCallbacks) != 0) {
+                        pppCallObjectCallbacks(slot, EE_GET(EePtr *, particle->partCallbacks), particle);
                     }
 
                     if (Sg_GetCurExecFrames() != 0) {
-                        if (EE_GET(void *, cur->attachment) != 0) {
-                            effect_vec_copy(EE_GET(void *, cur->attachment), mat[3]);
-                            effect_sound_seq_update_gated(EE_GET(void *, cur->attachment));
+                        if (EE_GET(void *, particle->attachment) != 0) {
+                            effect_vec_copy(EE_GET(void *, particle->attachment), world[3]);
+                            effect_sound_seq_update_gated(EE_GET(void *, particle->attachment));
                         }
-                        cur->frame++;
+                        particle->frame++;
                     }
                 } else {
                     if (Sg_GetCurExecFrames() != 0) {
-                        cur->delay--;
+                        particle->delay--;
                     }
                 }
             }
-            count++;
+            live++;
         }
 
-        if (cur == effect_list_iter_get(list)) {
+        if (particle == effect_list_iter_get(list)) {
             effect_list_iter_next(list);
         }
     }
 
-    return count == 0;
+    return live == 0;
 }

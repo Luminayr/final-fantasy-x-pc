@@ -6,7 +6,7 @@
 typedef struct {
     u16 pad00, flags;
     u32 color;
-    unsigned long long flags08;
+    u64 flags08;
     void *matrix;
     void *packet;
     u8 flags18;

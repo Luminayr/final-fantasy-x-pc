@@ -1,44 +1,41 @@
 #include "trail_scene.h"
 #include "vu0.h"
+#include "vector_ops.h"
 
 #include "ovl_resident.h"
-static inline void copy_vec(void *dst, void *src) {
-    MMI_COPY_VEC_A3(dst, src);
-}
-
-void reels_elem_charge_trail_task_gated(P8Task *arg0) {
+void reels_elem_charge_trail_task_gated(P8Task *task) {
     EffectVec mat[4];
     float pos[4];
-    TrailGroup *blk = &D_01B0B398->group;
+    TrailGroup *group = &g_scene->group;
     SeededTrail *trail;
 
-    if (blk->remaining > 0) {
+    if (group->remaining > 0) {
         if (Sg_GetCurExecFrames() != 0) {
-            blk->remaining--;
+            group->remaining--;
         }
     }
 
-    trail = &blk->trail;
+    trail = &group->trail;
     effect_caster_weapon_get_pos(pos);
 
-    if (blk->remaining <= 0) {
-        if (blk->mode == 0 && trail->steps > 0) {
+    if (group->remaining <= 0) {
+        if (group->mode == 0 && trail->steps > 0) {
             if (Sg_GetCurExecFrames() != 0) {
                 trail->steps--;
             }
-            MMI_COPY_VEC_A3(pos, blk->lastPosition);
+            MMI_COPY_VEC_A3(pos, group->lastPosition);
         } else {
-            effect_task_free(arg0);
+            effect_task_free(task);
             return;
         }
     } else {
         if (Sg_GetCurExecFrames() != 0) {
-            reels_elem_spawn_particles(blk->mode, pos);
+            reels_elem_spawn_particles(group->mode, pos);
         }
-        MMI_COPY_VEC_A3(blk->lastPosition, pos);
+        MMI_COPY_VEC_A3(group->lastPosition, pos);
     }
 
-    if (blk->mode == 0) {
+    if (group->mode == 0) {
         sceVu0UnitMatrix(mat);
         mat[2].z = 0.2f;
         mat[1].y = 0.2f;
@@ -47,10 +44,10 @@ void reels_elem_charge_trail_task_gated(P8Task *arg0) {
     }
 }
 
-void reels_elem_fire_trail_init(SeededTrail *arg0) {
-    seeded_trail_init(arg0, *particle_mgr_get_shape_anim(&D_01B0B2D0, 9));
-    arg0->steps = 0x10;
-    arg0->spacing = 1.0f;
-    arg0->endScale = 0.5f;
-    arg0->startColor.rgba[3] = 0x40;
+void reels_elem_fire_trail_init(SeededTrail *trail) {
+    seeded_trail_init(trail, *particle_mgr_get_shape_anim(&g_particle_mgr, REELS_SPRITE_FIRE_TRAIL));
+    trail->steps = 0x10;
+    trail->spacing = 1.0f;
+    trail->endScale = 0.5f;
+    trail->startColor.rgba[3] = 0x40;
 }

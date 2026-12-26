@@ -1,588 +1,232 @@
-#include "common.h"
+/* Group 11 effect 09641 (Aerospark under water): the camera, the places of the first target and the light. */
+#include "../../ego_scene_calls.h"
+#include "aerospark_uw_work.h"
+#include "aerospark_uw_steps.h"
 #include "ovl_resident.h"
-#include "externs.h"
 
-typedef struct {
-    u8 pad00[0x18];
-    u32 state;
-    float f1C;
-    u8 pad20[0x14];
-    s32 w34;
-    s32 w38;
-} WorkB828;
+extern int g_caster_id;          /* battle id of the caster */
+extern u8 g_target_ids;           /* battle id of the first target */
+extern EgoVec g_ego_unit_scale;       /* scale 1 */
+extern EgoStdMat g_root_mat;    /* world */
+extern u8 g_ego_visit_mark;           /* mark of the current pass */
+extern EgoNode g_precam_scene_root;
+extern EgoNode g_precam_effect_root;
+extern EgoVec g_target_org_pos;
+extern EgoVec g_target_org_scale;
+extern EgoIVec g_target_org_rot;
+extern EgoStdMat g_target_org_mat;
+extern BlurNode g_scene_blur;
+extern EgoCam g_ego_cam;
+extern ModelLight g_bg_light;
+extern EgoChr g_target_ego_chr;
+extern SceneTranslation g_offset_positions[];
+extern EgoVec g_scene_vecs_tail[];
+extern EgoIVec g_scene_rots[];
+extern EgoStdMat g_scene_mats[];
 
-typedef struct {
-    void *p0;
-    WorkB828 *work;
-} ArgB828;
+extern void MsGetMapCenter(void *);
+extern void Ch_MotionSetHokan(Chr *, int);
 
-typedef struct {
-    u8 pad00[0x20];
-    float x;
-    float y;
-    float z;
-    float w;
-} VecObj_09641_b828;
-
-typedef struct {
-    u8 pad00[0x20];
-    s32 x;
-    s32 y;
-    s32 z;
-} RotObj_09641_b828;
-
-typedef struct {
-    u8 pad00[0x30];
-    float f30;
-    float f34;
-    float f38;
-    float f3C;
-    u8 pad40[0x20];
-    float f60;
-    float f64;
-    float f68;
-    float f6C;
-} LightObj_09641_b828;
-
-typedef struct {
-    u8 pad00[0x58];
-    void *p58;
-} CharObj_09641_b828;
-
-typedef struct {
-    u8 pad00[0x3C];
-    s32 w3C;
-} FadeObj_09641_b828;
-
-typedef struct {
-    u8 pad00[0xA0];
-    u8 mtx[0xAC];
-    u8 b14C;
-    u8 pad14D[0x3F3];
-} NodeObj;
-
-typedef struct {
-    u8 pad00[0x30];
-    s32 x;
-    s32 y;
-    float z;
-    float w;
-} CamTargetObj_09641_b828;
-
-extern u8 D_01B00B90;
-extern u8 D_01B00CD0[];
-extern VecObj_09641_b828 D_01B00FF0;
-extern VecObj_09641_b828 D_01B01020;
-extern RotObj_09641_b828 D_01B01050;
-extern u8 D_01B01080[];
-extern FadeObj_09641_b828 D_01B04330;
-extern u8 D_01B043B0[];
-extern LightObj_09641_b828 D_01B04970;
-extern CharObj_09641_b828 D_01B04AF0;
-extern CamTargetObj_09641_b828 D_01B04D70;
-extern VecObj_09641_b828 D_01B05060;
-extern RotObj_09641_b828 D_01B05120;
-extern RotObj_09641_b828 D_01B051E0;
-extern NodeObj D_01B05600;
-extern NodeObj D_01B05B40;
-
-extern void MsGetMapCenter(float *);
-
-extern void EgoCam_set_target_src(void *);
-extern void EgoCam_set_target_damp(void *);
-extern void EgoCam_set_roll(void *);
-extern void EgoCam_start_screen_offset(void *);
-extern void EgoCam_start_eye_ramp(void *);
-extern void EgoCam_start_depth_ramp(void *);
-extern void EgoCam_init(void *);
-extern void func_01B0D848(void *);
-extern void EgoNode_detach(void *);
-extern void func_01B0F0C8(void *);
-extern void func_01B0F8A8(void *);
-extern void func_01B0F988(void *);
-extern void func_01B0F9C0(void *);
-extern void func_01B0FB08(void *);
-extern void func_01B127D0(void *);
-extern void EgoBgVal_start_fade(void *);
-extern void func_01B14D30(void *);
-
-#define DEF_P1(fn) static inline void call_##fn(void *a0) { void *m = a0; fn(&m); }
-#define DEF_PP(fn) static inline void call_##fn(void *a0, void *a1) { struct { void *a0; void *a1; } m; m.a0 = a0; m.a1 = a1; fn(&m); }
-#define DEF_PP_R(fn) static inline void call_##fn(void *a0, void *a1) { struct { void *a0; void *a1; } m; m.a1 = a1; m.a0 = a0; fn(&m); }
-#define DEF_PI(fn) static inline void call_##fn(void *a0, s32 a1) { struct { void *a0; s32 a1; } m; m.a0 = a0; m.a1 = a1; fn(&m); }
-#define DEF_PB1(fn) static inline void call_##fn(void *a0, u8 b1) { struct { void *a0; u8 b0; u8 b1; } m; m.a0 = a0; m.b1 = b1; fn(&m); }
-#define DEF_PPI_B(fn) static inline void call_##fn(void *a0, void *a1, s32 a2, u8 a3) { struct { void *a0; void *a1; s32 a2; u8 a3; } m; m.a1 = a1; m.a2 = a2; m.a0 = a0; m.a3 = a3; fn(&m); }
-#define DEF_PPF(fn) static inline void call_##fn(void *a0, void *a1, float a2) { struct { void *a0; void *a1; float a2; } m; m.a0 = a0; m.a1 = a1; m.a2 = a2; fn(&m); }
-#define DEF_PPF_021(fn) static inline void call_##fn(void *a0, void *a1, float a2) { struct { void *a0; void *a1; float a2; } m; m.a0 = a0; m.a2 = a2; m.a1 = a1; fn(&m); }
-#define DEF_PIF(fn) static inline void call_##fn(void *a0, s32 a1, float a2) { struct { void *a0; s32 a1; float a2; } m; m.a0 = a0; m.a2 = a2; m.a1 = a1; fn(&m); }
-#define DEF_PPP(fn) static inline void call_##fn(void *a0, void *a1, void *a2) { struct { void *a0; void *a1; void *a2; } m; m.a1 = a1; m.a2 = a2; m.a0 = a0; fn(&m); }
-#define DEF_PPPI(fn) static inline void call_##fn(void *a0, void *a1, void *a2, s32 a3) { struct { void *a0; void *a1; void *a2; s32 a3; } m; m.a1 = a1; m.a2 = a2; m.a0 = a0; m.a3 = a3; fn(&m); }
-#define DEF_PFII(fn) static inline void call_##fn(void *a0, float a1, s32 a2, s32 a3) { struct { void *a0; float a1; s32 a2; s32 a3; } m; m.a1 = a1; m.a0 = a0; m.a2 = a2; m.a3 = a3; fn(&m); }
-#define DEF_PIFF(fn) static inline void call_##fn(void *a0, s32 a1, float a2, float a3) { struct { void *a0; s32 a1; float a2; float a3; } m; m.a0 = a0; m.a2 = a2; m.a3 = a3; m.a1 = a1; fn(&m); }
-#define DEF_PPPPPP(fn) static inline void call_##fn(void *a0, void *a1, void *a2, void *a3, void *a4, void *a5) { struct { void *a0; void *a1; void *a2; void *a3; void *a4; void *a5; } m; m.a3 = a3; m.a4 = a4; m.a5 = a5; m.a0 = a0; m.a1 = a1; m.a2 = a2; fn(&m); }
-
-DEF_PP(EgoCam_set_target_src)
-DEF_PI(EgoCam_set_target_damp)
-DEF_PI(EgoCam_set_roll)
-DEF_PPPI(EgoCam_start_screen_offset)
-DEF_PPF(EgoCam_start_eye_ramp)
-DEF_PFII(EgoCam_start_depth_ramp)
-DEF_PPF_021(EgoCam_init)
-DEF_P1(func_01B0D848)
-DEF_P1(EgoNode_detach)
-DEF_PIFF(ego_color_scalar_fade_start)
-DEF_P1(func_01B0F0C8)
-typedef struct { void *a0; void *a1; } MsgPP;
-static inline void call_f138_p(void *a0, void *a1) {
-    MsgPP m;
-    MsgPP *p = &m;
-    m.a0 = a0;
-    *(void * volatile *)&p->a1 = a1;
-    func_01B0F138(p);
-}
-DEF_PP_R(func_01B0F330)
-DEF_PP_R(func_01B0F560)
-DEF_PP(func_01B0F8A8)
-DEF_PI(func_01B0F988)
-DEF_PP(func_01B0F9C0)
-DEF_PPI_B(func_01B0FA30)
-DEF_PB1(func_01B0FB08)
-DEF_PP_R(func_01B127D0)
-DEF_PIF(EgoBgVal_start_fade)
-DEF_PP(func_01B13FF0)
-DEF_PP_R(func_01B13488)
-DEF_PPP(func_01B13958)
-static inline void call_func_01B13488_01(void *a0, void *a1) { struct { void *a0; void *a1; } m; m.a0 = a0; m.a1 = a1; func_01B13488(&m); }
-static inline void call_func_01B13FF0_v(void *a0, void *a1) { struct { void *a0; void *a1; } m; *(void * volatile *)&m.a0 = a0; m.a1 = a1; func_01B13FF0(&m); } /* DEBT(FAKE): volatile cast steers store order */
-static inline void call_func_01B13FF0_10(void *a0, void *a1) { struct { void *a0; void *a1; } m; m.a1 = a1; m.a0 = a0; func_01B13FF0(&m); }
-DEF_PPPPPP(func_01B14CA8)
-DEF_PB1(func_01B14D30)
-DEF_P1(EgoListItm_unlink)
-
-#define call_p1(fn, a0) call_##fn(a0)
-#define call_pp(fn, a0, a1) call_##fn(a0, a1)
-#define call_pi(fn, a0, a1) call_##fn(a0, a1)
-#define call_pb1(fn, a0, a1) call_##fn(a0, a1)
-#define call_ppi_b(fn, a0, a1, a2, a3) call_##fn(a0, a1, a2, a3)
-#define call_ppf(fn, a0, a1, a2) call_##fn(a0, a1, a2)
-#define call_pif(fn, a0, a1, a2) call_##fn(a0, a1, a2)
-#define call_ppp(fn, a0, a1, a2) call_##fn(a0, a1, a2)
-#define call_pppi(fn, a0, a1, a2, a3) call_##fn(a0, a1, a2, a3)
-#define call_pfii(fn, a0, a1, a2, a3) call_##fn(a0, a1, a2, a3)
-#define call_piff(fn, a0, a1, a2, a3) call_##fn(a0, a1, a2, a3)
-
-typedef struct { void *a0; void *a1; void *a2; void *a3; void *a4; void *a5; } Msg6;
-
-static inline void call_14ca8_1(void *a0, void *a1, void *a2, void *a3, void *a4, void *a5) {
-    Msg6 m;
-    u8 *r4;
-    u8 *r3;
-    Msg6 *p;
-    (void)a0; (void)a2;
-    r4 = (u8 *)EE_ADDR(0x01B00000);
-    r3 = (u8 *)EE_ADDR(0x01B00000);
-    r4 += 0x5600;
-    m.a3 = a3;
-    p = &m;
-    m.a0 = r4;
-    r3 += 0x0D30;
-    r4 = (u8 *)p;
-    p->a2 = r3;
-    r3 = (u8 *)EE_ADDR(0x01B00000);
-    m.a4 = a4;
-    r3 += 0x0CD0;
-    p->a1 = a1;
-    p->a5 = r3;
-    func_01B14CA8(r4);
-}
-
-static inline void call_14ca8_2(RotObj_09641_b828 *s0, void *a0, void *a1, void *a2, void *a3, void *a4, void *a5) {
-    Msg6 m;
-    Msg6 *p = &m;
-    *(void * volatile *)&p->a4 = a4;
-    *(void * volatile *)&p->a5 = a5;
-    *(volatile s32 *)&s0->x = 0;
-    *(volatile s32 *)&s0->y = 0;
-    *(volatile s32 *)&s0->z = 0;
-    m.a0 = a0;
-    *(void * volatile *)&p->a1 = a1;
-    m.a2 = a2;
-    p->a3 = a3;
-    func_01B14CA8(p);
-}
-
-static inline void call_d738_p(void *a0, void *a1, float a2) {
-    struct { void *a0; void *a1; float a2; } m;
-    m.a0 = D_01B043B0;
-    m.a2 = a2;
-    m.a1 = a1;
-    EgoCam_init(&m);
-}
-
-static inline void call_d648_p(void *a0, void *a1, float a2) {
-    struct { void *a0; void *a1; float a2; } m;
-    m.a0 = a0;
-    m.a2 = a2;
-    m.a1 = a1;
-    EgoCam_start_eye_ramp(&m);
-}
-
-static inline void call_13488_p(void *a0, void *a1, float one) {
-    MsgPP m;
-    MsgPP *p = &m;
-    MsgPP *a0r;
-    a0r = p;
-    *(volatile float *)&D_01B00FF0.w = one;
-    *(void * volatile *)&m.a0 = a0;
-    p->a1 = a1;
-    func_01B13488(a0r);
-}
-
-static inline void call_13488_v2(void *a0, void *a1) {
-    MsgPP m;
-    MsgPP *p = &m;
-    MsgPP *a0r;
-    m.a0 = a0;
-    a0r = p;
-    p->a1 = a1;
-    func_01B13488(a0r);
-}
-
-static inline void call_13ff0_p(void *a0, void *a1) {
-    MsgPP m;
-    MsgPP *a0r = &m;
-    m.a0 = a0;
-    m.a1 = a1;
-    func_01B13FF0(a0r);
-}
-
-typedef struct { void *a0; void *a1; float a2; } MsgPPF;
-static inline void call_func_01B0D648_r(void *a0, void *a1, float a2) {
-    MsgPPF m;
-    MsgPPF *p = &m;
-    *(void * volatile *)&p->a1 = a1;
-    p->a2 = a2;
-    m.a0 = a0;
-    EgoCam_start_eye_ramp(p);
-}
-
-typedef struct { void *a0; float a1; s32 a2; s32 a3; } Msg902;
-
-static inline void set_902_cam(VecObj_09641_b828 *p5060, RotObj_09641_b828 *p51E0, CamTargetObj_09641_b828 *p4D70, void *p43B0, float one, float m70) {
-    Msg902 m;
-    Msg902 *p = &m;
-    float f0 = 800.0f;
-    float f1;
-    float f2;
-    s32 c;
-    VecObj_09641_b828 *r5060;
-    CamTargetObj_09641_b828 *r4D70;
-    RotObj_09641_b828 *r51E0;
-    CamTargetObj_09641_b828 *r4D70b;
-    RotObj_09641_b828 *r51E0b;
-    void *r43B0;
-    r5060 = p5060;
-    f1 = -5.0f;
-    p->a1 = f0;
-    c = 0x4400;
-    r5060->z = m70;
-    {
-        Msg902 *a0r = p;
-        r4D70 = p4D70;
-        f2 = 35.0f;
-        r4D70->w = one;
-        r5060 = p5060;
-        r5060->y = f1;
-        r51E0 = p51E0;
-        r51E0->y = c;
-        r4D70b = p4D70;
-        r51E0->z = 0;
-        r5060 = p5060;
-        r4D70b->z = f2;
-        r51E0b = p51E0;
-        r5060->w = one;
-        r5060->x = 0.0f;
-        r51E0b->x = 0;
-        r4D70 = p4D70;
-        r43B0 = p43B0;
-        r4D70->y = 0;
-        r4D70->x = 0;
-        m.a0 = r43B0;
-        m.a2 = 0;
-        m.a3 = 0;
-        EgoCam_start_depth_ramp(a0r);
-    }
-}
-
-void aerospark_uw_camera_task(ArgB828 *arg)
+void aerospark_uw_camera_task(EgoTaskCall *call)
 {
-    u8 pad10[0x40];
-    float vec1[4];
-    float vec2[4];
-    u8 pad60[0x10];
-    NodeObj *p5600_loc = &D_01B05600;
+    EgoFloat4 matrix[4];        /* DEBT(PADDING): not used; the camera of 09114 has the same four locals */
+    EgoFloat4 position;
+    EgoFloat4 rate;
+    EgoFloat4 vector;           /* DEBT(PADDING): not used */
     s32 count;
-    WorkB828 *w = arg->work;
-    CharObj_09641_b828 *p4AF0 = &D_01B04AF0;
-    RotObj_09641_b828 *p5120 = &D_01B05120;
-    FadeObj_09641_b828 *p4330 = &D_01B04330;
-    u8 *p43B0 = D_01B043B0;
-    CamTargetObj_09641_b828 *p4D70 = &D_01B04D70;
-    VecObj_09641_b828 *p5060 = &D_01B05060;
-    RotObj_09641_b828 *p51E0 = &D_01B051E0;
-    NodeObj *p5600 = &D_01B05600;
-    NodeObj *p5B40 = &D_01B05B40;
+    CameraWork *work = call->context;
+    EgoIVec *targetAngles = &g_scene_rots[0];
+    EgoCam *cam = &g_ego_cam;
+    SceneTranslation *focus = &g_offset_positions[3];
+    EgoChr *target = &g_target_ego_chr;
+    EgoVec *eye = &g_scene_vecs_tail[9];
+    EgoIVec *eyeAngles = &g_scene_rots[4];
+    EgoStdMat *eyeMat = &g_scene_mats[7];
+    EgoStdMat *targetMat = &g_scene_mats[3];
+    BlurNode *blur = &g_scene_blur;
 
-    (void)pad10;
-    (void)pad60;
-
-    switch (w->state) {
-    case 0:
-        w->state++;
+    switch (work->state) {
+    /* The camera starts with the first shot. 70 frames later it cuts to the second one, in which it moves away for 20
+     * frames, then looks higher and higher within a second and from frame 65 on down again. The scene task
+     * (ovl_09641_c300.c) ends it. */
+    case AEROSPARK_CAMERA_START:
+        work->state++;
         break;
-    case 1:
+    case AEROSPARK_CAMERA_START_HOLDS:
         break;
-    case 900:
-    {
-        VecObj_09641_b828 *obj0 = (VecObj_09641_b828 *)((u8 *)p5060 - 0x1B0);
-        RotObj_09641_b828 *obj1 = p5120;
+    case AEROSPARK_CAMERA_FIRST_SHOT: {
+        EgoVec *targetPosition = &g_scene_vecs_tail[0];
 
-        call_ppi_b(func_01B0FA30, p4AF0, D_01B00F90, D_01B00B90, 0);
+        ego_chr_init(target, &g_precam_scene_root, g_target_ids, 0);
 
-        MsGetMapCenter(vec1);
-        {
-            s32 area = MsGetBattleScene();
-            switch (area) {
-            case 0x02350000:
-            case 0x02360000:
-                vec1[0] -= 40.0f;
-                vec1[2] += 60.0f;
-                break;
-            case 0x02370000:
-                vec1[2] -= 135.0f;
-                break;
-            case 0x018B0046:
-            case 0x02380000:
-                vec1[0] -= 40.0f;
-                break;
+        /* the visible character stands in the middle of the arena, in some battle scenes beside it */
+        MsGetMapCenter(&position);
+        switch (MsGetBattleScene()) {
+        case 0x02350000:
+        case 0x02360000:
+            position.x -= 40.0f;
+            position.z += 60.0f;
+            break;
+        case 0x02370000:
+            position.z -= 135.0f;
+            break;
+        case 0x018B0046:
+        case 0x02380000:
+            position.x -= 40.0f;
+            break;
+        }
+        ego_chr_set_pos(target, &position);
+        ego_chr_set_rot(target, 0.0f);
+        ego_chr_visit(target, g_ego_visit_mark);
+
+        ego_vec_init(targetPosition, &g_precam_scene_root);
+        ego_chr_get_ground_pos(target, &targetPosition->v);
+        targetPosition->v.w = 1.0f;
+        ego_ivec_init(targetAngles, &g_precam_scene_root);
+        ego_chr_get_yaw16(target, &targetAngles->v);
+        if (MsGetBattleScene() == 0x02370000) {
+            targetAngles->v.y -= 0x4000;
+        }
+        ego_std_mat_init(targetMat, &g_precam_scene_root, &g_root_mat, targetPosition, targetAngles, &g_ego_unit_scale);
+        ego_std_mat_visit(targetMat, g_ego_visit_mark);
+
+        ego_vec_init_origin(&g_target_org_pos, &g_precam_scene_root);
+        ego_vec_init(&g_target_org_scale, &g_precam_scene_root);
+        ego_chr_get_scale(target, &g_target_org_scale.v);
+        ego_ivec_init_zero(&g_target_org_rot, &g_precam_scene_root);
+        ego_std_mat_init(&g_target_org_mat, &g_precam_scene_root, targetMat, &g_target_org_pos, &g_target_org_rot,
+                         &g_target_org_scale);
+        ego_chr_set_org_mtx(target, &g_target_org_mat);
+        ego_chr_cloth_reset(target);
+        g_target_org_pos.v.x = 0.0f;
+        g_target_org_pos.v.y = 0.0f;
+        g_target_org_pos.v.z = 30.0f;
+        MsEffectSetMotion(g_target_ids, 0xDF);
+        Ch_MotionSetHokan((Chr *)target->chr, 0);
+
+        ego_cam_init(&g_ego_cam, &g_precam_scene_root, 700.0f);
+        /* first shot: the camera looks at a point 70 units in front of the character and stands about 60 units behind
+         * him; a time of 0.01 seconds is a cut */
+        position.x = -2.0f;
+        position.y = -20.0f;
+        position.z = -70.0f;
+        position.w = 1.0f;
+        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        ego_cam_start_eye_ramp(cam, &position, 0.01f);
+
+        ego_vec_init(eye, &g_precam_scene_root);
+        eye->v.x = -7.0f;
+        eye->v.y = -10.0f;
+        eye->v.z = -70.0f;
+        ego_ivec_init_zero(eyeAngles, &g_precam_scene_root);
+        ego_std_mat_init(eyeMat, &g_precam_scene_root, targetMat, eye, eyeAngles, &g_ego_unit_scale);
+        eyeMat->order = 2;
+        ego_rt_pos2_init(focus, &g_precam_scene_root, eyeMat);
+        focus->translation[0] = 0.0f;
+        focus->translation[1] = 0.0f;
+        focus->translation[2] = 130.0f;
+        focus->translation[3] = 1.0f;
+        ego_cam_set_target_damp(cam, 0.0f);
+        ego_cam_set_target_src(cam, &focus->node);
+        position.x = 0.0f;
+        position.y = 0.0f;
+        rate.x = 0.0f;
+        rate.y = 0.0f;
+        ego_cam_start_screen_offset(cam, &position, &rate, 0);
+        ego_cam_start_depth_ramp(cam, 400.0f, 0.0f, 0);
+
+        /* in all battle scenes but one everybody else is hidden */
+        if (MsGetBattleScene() != 0x02370000) {
+            u8 *id = MsGetBattleList(16, &count);
+            s32 i;
+            for (i = 0; i < count; i++, id++) {
+                if (*id != g_target_ids && *id != g_caster_id && *id != 0xFF) {
+                    MsSetChrVisible(*id, 0);
+                }
             }
         }
 
-        call_pp(func_01B0F560, p4AF0, vec1);
-        call_pi(func_01B0F988, p4AF0, 0);
-        call_pb1(func_01B0FB08, p4AF0, D_01B00F6C);
+        ego_bg_val_init(&g_bg_light, &g_precam_effect_root);
+        g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = 0.5f;
+        g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] = 0.5f;
+        ego_bg_val_start_fade(&g_bg_light, 0, 1.0f);
 
-        call_func_01B13488_01(obj0, D_01B00F90);
-        call_pp(func_01B0F8A8, p4AF0, &obj0->x);
-        {
-            float one900 = 1.0f;
-            *(volatile float *)&obj0->w = one900;
-
-            call_func_01B13FF0_v(obj1, D_01B00F90);
-            call_pp(func_01B0F9C0, p4AF0, &obj1->x);
-
-            if (MsGetBattleScene() == 0x02370000) {
-                obj1->y -= 0x4000;
-            }
-
-            call_14ca8_1(p5600_loc, D_01B00F90, D_01B00D30, obj0, obj1, D_01B00CD0);
-            {
-                float m70_900 = -70.0f;
-                call_pb1(func_01B14D30, p5600_loc, D_01B00F6C);
-
-                call_pp(func_01B13488, &D_01B00FF0, D_01B00F90);
-                {
-                    VecObj_09641_b828 *p1020 = &D_01B01020;
-                    D_01B00FF0.x = 0.0f;
-                    D_01B00FF0.y = 0.0f;
-                    D_01B00FF0.z = 0.0f;
-
-                    call_13488_p(p1020, D_01B00F90, one900);
-                    call_f138_p(p4AF0, &p1020->x);
-                    call_func_01B13FF0_10(&D_01B01050, D_01B00F90);
-                    call_14ca8_2(&D_01B01050, D_01B01080, D_01B00F90, p5600_loc, &D_01B00FF0, &D_01B01050, p1020);
-                }
-                call_pp(func_01B0F330, p4AF0, D_01B01080);
-                call_p1(func_01B0F0C8, p4AF0);
-
-                D_01B00FF0.x = 0.0f;
-                D_01B00FF0.y = 0.0f;
-                D_01B00FF0.z = 30.0f;
-                MsEffectSetMotion(D_01B00B90, 0xDF);
-                Ch_MotionSetHokan(p4AF0->p58, 0);
-
-                call_d738_p(p43B0, D_01B00F90, 700.0f);
-
-                vec1[0] = -2.0f;
-                vec1[1] = -20.0f;
-                vec1[2] = m70_900;
-                vec1[3] = one900;
-                sceVu0ApplyMatrix(vec1, p5600_loc->mtx, vec1);
-
-                call_d648_p(p43B0, vec1, 0.01f);
-
-                {
-                    float f1;
-                    float f0;
-                    u8 *v1_hi;
-                    u8 *r3_;
-                    call_13488_v2(p5060, D_01B00F90);
-                    f1 = -7.0f;
-                    f0 = -10.0f;
-                    v1_hi = (u8 *)EE_ADDR(0x01B00000);
-                    p5060->x = f1;
-                    p5060->y = f0;
-                    r3_ = v1_hi + 0x51E0;
-                    p5060->z = m70_900;
-                    call_13ff0_p(r3_, D_01B00F90);
-                    {
-                        Msg6 m;
-                        Msg6 *p = &m;
-                        u8 *r4;
-                        u8 *r2;
-                        Msg6 *a0r;
-                        r4 = (u8 *)EE_ADDR(0x01B00000);
-                        r2 = (u8 *)EE_ADDR(0x01B00000);
-                        r4 += 0x5060;
-                        r2 += 0x0CD0;
-                        m.a3 = r4;
-                        r3_ = (u8 *)EE_ADDR(0x01B00000);
-                        *(void * volatile *)&p->a5 = r2;
-                        r3_ += 0x51E0;
-                        r2 = (u8 *)EE_ADDR(0x01B00000);
-                        *(volatile s32 *)&((RotObj_09641_b828 *)r3_)->x = 0;
-                        *(volatile s32 *)&((RotObj_09641_b828 *)r3_)->y = 0;
-                        r2 += 0x5B40;
-                        *(volatile s32 *)&((RotObj_09641_b828 *)r3_)->z = 0;
-                        a0r = p;
-                        m.a0 = r2;
-                        r3_ = (u8 *)EE_ADDR(0x01B00000);
-                        r2 = (u8 *)EE_ADDR(0x01B00000);
-                        p->a1 = D_01B00F90;
-                        r3_ += 0x5600;
-                        r2 += 0x51E0;
-                        m.a2 = r3_;
-                        m.a4 = r2;
-                        func_01B14CA8(a0r);
-                    }
-                }
-            }
-            p5B40->b14C = 2;
-
-            call_ppp(func_01B13958, p4D70, D_01B00F90, p5B40);
-            p4D70->x = 0;
-            p4D70->y = 0;
-            p4D70->z = 130.0f;
-            p4D70->w = one900;
-
-            call_pi(EgoCam_set_target_damp, p43B0, 0);
-            call_pp(EgoCam_set_target_src, p43B0, p4D70);
-
-            vec1[0] = 0.0f;
-            vec1[1] = 0.0f;
-            vec2[0] = 0.0f;
-            vec2[1] = 0.0f;
-            call_pppi(EgoCam_start_screen_offset, p43B0, vec1, vec2, 0);
-            call_pfii(EgoCam_start_depth_ramp, p43B0, 400.0f, 0, 0);
-
-            if (MsGetBattleScene() != 0x02370000) {
-                u8 *p = MsGetBattleList(16, &count);
-                s32 i;
-                for (i = 0; i < count; i++, p++) {
-                    if (*p != D_01B00B90 && *p != D_01B00B84 && *p != 0xFF) {
-                        MsSetChrVisible(*p, 0);
-                    }
-                }
-            }
-
-            call_pp(func_01B127D0, &D_01B04970, D_01B00FD0);
-            D_01B04970.f6C = 0.5f;
-            D_01B04970.f68 = 0.5f;
-            D_01B04970.f64 = 0.5f;
-            D_01B04970.f60 = 0.5f;
-            D_01B04970.f38 = 0.5f;
-            D_01B04970.f34 = 0.5f;
-            D_01B04970.f30 = 0.5f;
-
-            call_pif(EgoBgVal_start_fade, &D_01B04970, 0, 1.0f);
-        }
-
-        w->w38 = 0;
-        w->state++;
+        work->stateFrames = 0;
+        work->state++;
     }
-    /* fallthrough */
+        /* fallthrough */
     case 901:
-        w->w38 = 0;
-        w->state++;
-    /* fallthrough */
-    case 902:
-        p4D70->z -= 1.2f;
-        if (w->w38 >= 70) {
-            float one = 1.0f;
-            float m70 = -70.0f;
-            float f1 = -12.0f;
-            float f0 = -25.0f;
-            {
-                void *a1 = p5600_loc->mtx;
-                float *a0 = vec1;
-                float *a2 = vec1;
-
-                vec1[0] = f1;
-                vec1[1] = f0;
-                vec1[2] = m70;
-                vec1[3] = one;
-                sceVu0ApplyMatrix(a0, a1, a2);
-            }
-
-            call_func_01B0D648_r(p43B0, vec1, 0.01f);
-            set_902_cam(p5060, p51E0, p4D70, p43B0, one, m70);
-            call_pi(EgoCam_set_roll, p43B0, -2048);
-
-            w->f1C = 0.0f;
-            w->w38 = 0;
-            w->state++;
+        work->stateFrames = 0;
+        work->state++;
+        /* fallthrough */
+    case AEROSPARK_CAMERA_FIRST_SHOT_MOVES:
+        /* the camera comes nearer */
+        focus->translation[2] -= 1.2f;
+        if (work->stateFrames >= 70) {
+            /* second shot: a cut; the camera looks at almost the same point, now from 35 units to the side (turned by
+             * 96 degrees), narrower and rolled by 11 degrees */
+            position.x = -12.0f;
+            position.y = -25.0f;
+            position.z = -70.0f;
+            position.w = 1.0f;
+            sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+            ego_cam_start_eye_ramp(cam, &position, 0.01f);
+            eye->v.w = 1.0f;
+            eye->v.x = 0.0f;
+            eye->v.y = -5.0f;
+            eye->v.z = -70.0f;
+            eyeAngles->v.x = 0;
+            eyeAngles->v.y = 0x4400;
+            eyeAngles->v.z = 0;
+            focus->translation[0] = 0.0f;
+            focus->translation[1] = 0.0f;
+            focus->translation[2] = 35.0f;
+            focus->translation[3] = 1.0f;
+            ego_cam_start_depth_ramp(cam, 800.0f, 0.0f, 0);
+            ego_cam_set_roll(cam, -2048);
+            work->speed = 0.0f;
+            work->stateFrames = 0;
+            work->state++;
         }
         break;
-    case 903:
-        p4D70->z += w->f1C;
-        w->f1C += 0.1f;
-        if (w->w38 >= 20) {
-            vec1[0] = -7.0f;
-            vec1[1] = -40.0f;
-            vec1[2] = -70.0f;
-            vec1[3] = 1.0f;
-            sceVu0ApplyMatrix(vec1, (u8 *)p5B40 - 0x4A0, vec1);
-
-            call_ppf(EgoCam_start_eye_ramp, p43B0, vec1, 1.0f);
-
-            w->state++;
+    case AEROSPARK_CAMERA_SECOND_SHOT_MOVES:
+        /* the camera goes away, faster and faster */
+        focus->translation[2] += work->speed;
+        work->speed += 0.1f;
+        if (work->stateFrames >= 20) {
+            position.x = -7.0f;
+            /* the point it looks at goes up within a second */
+            position.y = -40.0f;
+            position.z = -70.0f;
+            position.w = 1.0f;
+            sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+            ego_cam_start_eye_ramp(cam, &position, 1.0f);
+            work->state++;
         }
         break;
-    case 904:
-        if (w->w38 >= 65) {
-            vec1[0] = -7.0f;
-            vec1[1] = -20.0f;
-            vec1[2] = -70.0f;
-            vec1[3] = 1.0f;
-            sceVu0ApplyMatrix(vec1, (u8 *)p5B40 - 0x4A0, vec1);
-
-            call_ppf(EgoCam_start_eye_ramp, p43B0, vec1, 0.4f);
-
-            p4330->w3C = 0;
-            call_piff(ego_color_scalar_fade_start, p4330, 0, 0.05f, 1.0f);
-
-            w->state++;
+    case AEROSPARK_CAMERA_SECOND_SHOT_WAITS:
+        if (work->stateFrames >= 65) {
+            position.x = -7.0f;
+            /* and down within 0.4 seconds, and the blur fades out */
+            position.y = -20.0f;
+            position.z = -70.0f;
+            position.w = 1.0f;
+            sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+            ego_cam_start_eye_ramp(cam, &position, 0.4f);
+            blur->fade.targetColor[3] = 0.0f;
+            ego_blur_start_fade(blur, 0, 0.05f, 1.0f);
+            work->state++;
         }
         break;
-    case 905:
+    case AEROSPARK_CAMERA_SECOND_SHOT_HOLDS:
         break;
-    case 10000:
-        call_p1(EgoNode_detach, p43B0);
-        call_p1(func_01B0D848, p43B0);
-        call_p1(EgoListItm_unlink, arg->p0);
+    case AEROSPARK_CAMERA_END:
+        ego_node_detach(&cam->node);
+        ego_cam_free(cam);
+        ego_task_unlink(call->task);
         break;
     }
 
-    w->w38++;
-    w->w34++;
+    work->stateFrames++;
+    work->totalFrames++;
 }

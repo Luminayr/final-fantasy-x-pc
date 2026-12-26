@@ -1,4 +1,8 @@
 /* tu_151 0x194f80-0x195378: high; rcbgModel (config/tu_map.tsv) */
+/* The model object of the map background module: create, delete, set up its default matrices and callbacks, and build
+ * an empty model with room for given numbers of primitives, vertices and normals. rcbgLoad.c loads such models from
+ * the map data; the guide map and the particle simulation of rcbgPSim.c use them too. The functions that draw them
+ * are in rcbgGuide.c. */
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
@@ -28,7 +32,7 @@ void rcbgModelInit(void *p) {
     o->draw = rcbgModelDraw;
     o->flags = 0;
     o->data = 0;
-    func_002EF0D0(&o->drawState, 0, sizeof(o->drawState));
+    memset(&o->drawState, 0, sizeof(o->drawState));
     rcBBoxInit(&o->v90);
     o->fB0 = o->fB4 = o->fB8 = o->fBC = 0.0f;
     sceVu0UnitMatrix(o->matC0);
@@ -45,113 +49,78 @@ void rcbgModelFini(void *p) {
 }
 
 void rcbgModelCreate(S2Vt *o, RcModelDesc *desc) {
-    s32 i;
-    s32 total_prims = 0;
-    s32 prim_size = 0;
-    s32 vtx_size;
-    s32 nrm_size;
-    s32 total_size;
+    OpMdDrawReq *request;
     RcModelHdr *hdr;
-    u8 *ptr;
-    OpMdDrawReq *sub;
-    uptr v0_tmp;
+    RcModelPartHdr *part;
+    RcModelPartDesc *src;
+    u8 *p;
+    int nprim = 0;
+    int psize = 0;
+    int vsize;
+    int nsize;
+    int size;
+    int i;
 
     for (i = 0; i < desc->num_parts; i++) {
-        s32 off;
-        u8 *tbl;
-        uptr a0_tmp;
-        s32 type;
-        v0_tmp = sizeof(RcModelPartDesc);
-        off = i * (s32)v0_tmp;
-        tbl = g_rcbgPrimSizeTable;
-        a0_tmp = (uptr)off + (uptr)desc->parts;
-        type = ((RcModelPartDesc *)a0_tmp)->type;
-        a0_tmp = ((RcModelPartDesc *)a0_tmp)->count;
-        prim_size += *(u8 *)((uptr)type + (uptr)tbl) * (s32)a0_tmp + 0x10;
-        total_prims += (s32)a0_tmp;
+        src = &desc->parts[i];
+        nprim += src->count;
+        psize += sizeof(RcModelPartHdr) + g_rcbgPrimSizeTable[src->type] * src->count;
     }
-    prim_size += 0x10;
-    if (prim_size & 0xF) {
-        prim_size = (prim_size & ~0xF) + 0x10;
+    psize += sizeof(RcModelPartHdr);
+    if (psize & 0xF) {
+        psize = (psize & ~0xF) + 0x10;
     }
-    vtx_size = desc->num_vtx * 6;
-    if (vtx_size & 0xF) {
-        vtx_size = (vtx_size & ~0xF) + 0x10;
+    vsize = desc->num_vtx * 6;
+    if (vsize & 0xF) {
+        vsize = (vsize & ~0xF) + 0x10;
     }
-    nrm_size = desc->num_nrm * 6;
-    if (nrm_size & 0xF) {
-        nrm_size = (nrm_size & ~0xF) + 0x10;
+    nsize = desc->num_nrm * 6;
+    if (nsize & 0xF) {
+        nsize = (nsize & ~0xF) + 0x10;
     }
-    {
-        s32 v = vtx_size + 0x20;
-        total_size = prim_size + nrm_size + v;
-    }
-    ptr = _rcAlloc(total_size, g_RcbgModelSrcFileName, 0x63);
-    func_002EF0D0(ptr, 0, total_size);
-
-    hdr = (RcModelHdr *)ptr;
-    {
-        s32 ofs = prim_size + 0x20;
-        hdr->w00 = 0;
-        hdr->partsOffset = 0x20;
-        hdr->verticesOffset = ofs;
-        hdr->normalsOffset = ofs + vtx_size;
-    }
-    hdr->primitiveCount = total_prims;
+    size = sizeof(RcModelHdr) + psize + vsize + nsize;
+    p = _rcAlloc(size, g_RcbgModelSrcFileName, 99);
+    memset(p, 0, size);
+    hdr = (RcModelHdr *)p;
+    p += sizeof(RcModelHdr);
+    hdr->w00 = 0;
+    hdr->partsOffset = sizeof(RcModelHdr);
+    hdr->verticesOffset = sizeof(RcModelHdr) + psize;
+    hdr->normalsOffset = hdr->verticesOffset + vsize;
+    hdr->primitiveCount = nprim;
     hdr->vertexCount = desc->num_vtx;
     hdr->normalCount = desc->num_nrm;
-    hdr->b16 = 0x44;
+    hdr->b16 = 68;
     hdr->b17 = 0;
     hdr->h18 = 0;
     hdr->h1A = 0;
     hdr->w1C = 0;
-
-    ptr += 0x20;
-    {
-        RcModelPartHdr *ph;
-        for (i = 0; i < desc->num_parts; i++) {
-            RcModelPartDesc *p = &desc->parts[i];
-            ph = (RcModelPartHdr *)ptr;
-            ph->b00 = 0;
-            ph->type = p->type;
-            ph->count = p->count;
-            ph->flags = p->flags;
-            ph->b05 = 0;
-            ph->b06 = 0;
-            ph->b07 = 0;
-            ph->d08 = 0;
-            ptr = (u8 *)ph + (g_rcbgPrimSizeTable[p->type] * p->count + 0x10);
-        }
-        ph = (RcModelPartHdr *)ptr;
-        {
-            s8 neg1 = -1;
-            s32 c1c;
-            void *p30;
-            void *p20;
-            void *p04;
-            u8 c44;
-            u8 c80;
-            ph->b00 = neg1;
-            c1c = 0x1C;
-            ph->type = neg1;
-            sub = &o->drawState.request;
-            sub->flags = c1c;
-            p20 = g_RcbgScreenWorldMatrix;
-            p04 = EE_GET(void *, g_SgPacketPtr);
-            p30 = g_RcbgViewWorldMatrix;
-            c44 = 0x44;
-            o->data = hdr;
-            c80 = 0x80;
-            sub->viewMatrix = EE_PUT(p30);
-            sub->workBuffer = EE_PUT(p04);
-            sub->drawId = c44;
-            sub->x0A = 0;
-            sub->textureOffsets.packed = 0;
-            sub->uv.packed = 0;
-            sub->color.channel[0] = sub->color.channel[1] = sub->color.channel[2] = sub->color.channel[3] = c80;
-            sub->matrix = EE_PUT(p20);
-        }
+    for (i = 0; i < desc->num_parts; i++) {
+        src = &desc->parts[i];
+        part = (RcModelPartHdr *)p;
+        part->b00 = 0;
+        part->type = src->type;
+        part->count = src->count;
+        part->flags = src->flags;
+        part->b05 = 0;
+        part->b06 = 0;
+        part->b07 = 0;
+        part->d08 = 0;
+        p += sizeof(RcModelPartHdr) + g_rcbgPrimSizeTable[src->type] * src->count;
     }
-    sub->specular = 0;
-    sub->secondMatrix = 0;
+    part = (RcModelPartHdr *)p;
+    part->b00 = part->type = -1;
+    o->data = hdr;
+    request = &o->drawState.request;
+    request->flags = 28;
+    request->workBuffer = g_SgPacketPtr;
+    request->drawId = 68;
+    request->x0A = 0;
+    request->textureOffsets.packed = 0;
+    request->uv.packed = 0;
+    request->color.channel[0] = request->color.channel[1] = request->color.channel[2] = request->color.channel[3] = 0x80;
+    request->specular = 0;
+    request->secondMatrix = 0;
+    request->matrix = EE_PUT(g_RcbgScreenWorldMatrix);
+    request->viewMatrix = EE_PUT(g_RcbgViewWorldMatrix);
 }

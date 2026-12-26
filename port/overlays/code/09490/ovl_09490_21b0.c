@@ -4,45 +4,6 @@
 #include "ffx/shape_animation.h"
 #include "vu0.h"
 
-typedef union EffectScriptWord EffectScriptWord;
-
-typedef struct EffectScript EffectScript;
-
-typedef void (*EffectScriptCallback)(EffectScript *);
-
-union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
-    s32 number;
-    EePtr pointer;
-    EePtr values;
-    EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
-};
-
-struct EffectScript {
-    EePtr pc;
-    EePtr loop_pc[4];
-    EePtr call_pc[4];
-    EePtr onWait;
-    EePtr onTick;
-    EffectScriptWord reg[8];
-    u16 loop_cnt[4];
-    u16 wait;
-    u8 state;
-    u8 loop_sp;
-    u8 call_sp;
-};
-
 typedef struct P8Task P8Task;
 
 typedef void (*P8TaskFn)(P8Task *);
@@ -60,6 +21,29 @@ struct P8Task {
     } arg;
     u8 group;
 };
+
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
 
 typedef union P8Vec {
     u_long128 q;
@@ -101,10 +85,19 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
 
 typedef struct EffectVec {
     float x, y, z, w;
@@ -134,14 +127,17 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
+typedef struct TrailFlight {
     P8PObj moving, impact;
-    float start[4], end[4];
+    float start[4];
+    float end[4];
     float angles[4];
-    u8 pad290[0x30];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
     int remaining, duration;
-    int target, unk51C;
+    int target, index;
 } TrailFlight;
 
 typedef struct {
@@ -160,20 +156,8 @@ typedef struct {
 } TrailVolley;
 
 typedef struct {
-    P8PObj moving, impact;
-    EffectVec position;
-    union {
-        EffectVec destination;
-        EffectVec rebound;
-    } motion;
-    EffectVec angles, angularVelocity, velocity, direction;
-    u8 pad2C0[0x250];
-    int remaining, duration, target, unk51C;
-} BounceFlight;
-
-typedef struct {
-    BounceFlight items[16];
-    int delay, next, mode, count, completed, finished, unk5218;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
 } BounceGroup;
 
 typedef struct {
@@ -182,17 +166,10 @@ typedef struct {
 } TrailBurst;
 
 typedef struct {
-    u8 pad00[0x80];
-    ShapeColor startColor, endColor;
-    int delay, remaining, duration, hold;
-    u8 drawArgs[2];
-    u8 pad9A[0x86];
-} TrailFlash;
-
-typedef struct {
     P8PObj objects[40];
     P8Vec origin;
-    TrailFlash flash;
+    ColorTrack flash;
+    u8 pad3030[0x80];
     TrailGroup group;
     TrailVolley volley;
     BounceGroup bounce;
@@ -201,66 +178,69 @@ typedef struct {
     int sequenceIndex, sequenceState, sequenceDone;
 } TrailScene;
 
-extern EePtr D_01B0B398;
+struct Chr;
 
-P8Task *effect_task_alloc(void *);
+P8Task *effect_task_alloc(P8TaskFn);
 
 void effect_task_enqueue(P8Task *);
+
+void effect_target_get_pos(int, void *, int);
+
+void effect_caster_weapon_get_pos(void *);
+
+void effect_caster_weapon_hide(void);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
+
+float vec3_distance(void *, void *);
+
+typedef TrailScene ReelsScene;
+
+extern EePtr g_scene;
+
+struct Chr;
 
 void reels_elem_fire_trail_init(SeededTrail *);
 
 void reels_elem_ball_aura_start(TrailFlight *, int);
 
-void effect_caster_weapon_get_pos(float *);
-
-void effect_caster_weapon_hide(void);
-
-void effect_target_get_pos(int, float *, int);
-
-extern s32 D_01B00D2C;
+extern P8Targets g_targets;
 
 extern void reels_elem_ball_flight_task(P8Task *);
-
-extern void vec3_dir_to_pitch_yaw(void *, float *, float *);
-
-extern float vec3_distance(float *, float *);
 
 void reels_elem_throw_all_targets(void)
 {
     float pos[4];
-    TrailGroup *blk = &EE_GET(TrailScene *, D_01B0B398)->group;
-    TrailFlight *item = blk->items;
-    s32 count = D_01B00D2C;
+    TrailGroup *group = &EE_GET(ReelsScene *, g_scene)->group;
+    TrailFlight *flight = group->items;
+    s32 count = g_targets.count;
     s32 i;
 
     effect_caster_weapon_get_pos(pos);
 
-    for (i = 0; i < count; i++, item++) {
+    for (i = 0; i < count; i++, flight++) {
         P8Task *task;
-        vu0m_copy(item->start, pos);
-        effect_target_get_pos(i, item->end, 4);
-        vec3_dir_to_pitch_yaw(item->angles, item->start, item->end);
-        item->remaining = (s32)(vec3_distance(item->start, item->end) / 6.0f);
-        if (item->remaining < 0) {
-            item->remaining = 1;
+        vu0m_copy(flight->start, pos);
+        effect_target_get_pos(i, flight->end, 4);
+        vec3_dir_to_pitch_yaw(flight->angles, flight->start, flight->end);
+        flight->remaining = (s32)(vec3_distance(flight->start, flight->end) / 6.0f);
+        if (flight->remaining < 0) {
+            flight->remaining = 1;
         }
-        item->duration = item->remaining;
-        {
-            s32 kind = blk->mode;
-            if (kind == 0) {
-                reels_elem_fire_trail_init(&item->trail);
-            } else {
-                reels_elem_ball_aura_start(item, kind);
-                vu0m_copy(item->moving.rot.f, item->angles);
-            }
+        flight->duration = flight->remaining;
+        if (group->mode == 0) {
+            reels_elem_fire_trail_init(&flight->trail);
+        } else {
+            reels_elem_ball_aura_start(flight, group->mode);
+            vu0m_copy(flight->moving.rot.f, flight->angles);
         }
-        item->target = i;
+        flight->target = i;
         task = effect_task_alloc(reels_elem_ball_flight_task);
-        task->arg.work = EE_PUT(item);
+        task->arg.work = EE_PUT(flight);
         effect_task_enqueue(task);
     }
 
-    blk->count = count;
-    blk->completed = 0;
+    group->count = count;
+    group->completed = 0;
     effect_caster_weapon_hide();
 }

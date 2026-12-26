@@ -3,6 +3,10 @@
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
 
+void ego_targets_init_battle(int);
+
+void ego_targets_init_simple(int);
+
 int MsGetEff2Chr(int);
 
 u8 *MsGetTargetList(int, int *);
@@ -17,7 +21,7 @@ void MsCopyCameraMatrix(void *);
 
 void MsCopyScreenMatrix(void *);
 
-void sceVu0MulMatrix(void *, void *, void *);
+void sceVu0MulMatrix(void *, const void *, const void *);
 
 void sceVu0CopyMatrix(void *, void *);
 
@@ -31,7 +35,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -97,6 +101,11 @@ typedef struct EgoNode {
     u8 b1B;
 } EgoNode;
 
+typedef struct EgoAttachArg {
+    EePtr node;
+    EePtr parent;
+} EgoAttachArg;
+
 typedef struct EgoIter {
     EePtr cur;
     u8 done;
@@ -133,13 +142,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -156,94 +162,92 @@ typedef struct EgoStdMatInit {
     EePtr n2;
 } EgoStdMatInit;
 
-extern int D_01B00040;
+extern int g_update_paused;
 
-extern int D_01B004DC;
+extern int g_effect_id;
 
-typedef struct EgoNodeArg {
-    EePtr node;
-    int flag;
-} EgoNodeArg;
+extern int g_caster_id;
 
-extern int D_01B004E0;
+extern int g_target_count;
 
-extern int D_01B004E4;
+extern float g_caster_ground_y;
 
-extern float D_01B004E8;
+extern u8 g_target_ids[];
 
-extern u8 D_01B004F0[];
+extern float g_target_btl_pos[][4];
 
-extern float D_01B00500[][4];
+extern EgoVec g_root_pos;
 
-extern EgoVec D_01B00600;
+extern EgoVec g_ego_unit_scale;
 
-extern EgoVec D_01B00630;
+extern EgoIVec g_root_rot;
 
-extern EgoIVec D_01B00660;
+extern EgoStdMat g_root_mat;
 
-extern EgoStdMat D_01B00690;
+extern u8 g_ego_camera_mtx[];
 
-extern u8 D_01B007E0[];
+extern u8 g_ego_screen_mtx[];
 
-extern u8 D_01B00820[];
+extern u8 g_ego_world_screen_mtx[];
 
-extern u8 D_01B00860[];
+void EgoVec_init(EgoAttachArg *);
 
-void func_01B07610(EgoNodeArg *);
+void EgoIVec_init(EgoAttachArg *);
 
-void func_01B07AE0(EgoNodeArg *);
-
-void func_01B08798(EgoStdMatInit *);
+void EgoStdMat_init(EgoStdMatInit *);
 
 void ego_targets_update_btl_pos(void)
 {
     int i;
-    float *pos = D_01B00500[0];
+    float *pos = g_target_btl_pos[0];
 
-    for (i = 0; i < D_01B004E4; i++) {
-        MsGetChrBtlPos(D_01B004F0[i], pos);
+    for (i = 0; i < g_target_count; i++) {
+        MsGetChrBtlPos(g_target_ids[i], pos);
         pos[3] = 1.0f;
         pos += 4;
     }
 }
 
-void ego_root_mat_init(void)
+static inline void init_root_transform(EgoStdMat *obj, EgoVec *pos, EgoIVec *rot, EgoVec *scale)
 {
-    EgoNodeArg arg;
     EgoStdMatInit link;
-    EgoStdMatInit *lp;
-
-    arg.node = EE_PUT(&D_01B00600);
-    arg.flag = 0;
-    func_01B07610(&arg);
-    D_01B00600.v.x = 0.0f;
-    D_01B00600.v.w = 1.0f;
-    D_01B00600.v.y = 0.0f;
-    D_01B00600.v.z = 0.0f;
-
-    arg.node = EE_PUT(&D_01B00660);
-    arg.flag = 0;
-    func_01B07AE0(&arg);
-    D_01B00660.v.x = 0;
-    D_01B00660.v.y = 0;
-    D_01B00660.v.z = 0;
-
-    arg.node = EE_PUT(&D_01B00630);
-    arg.flag = 0;
-    func_01B07610(&arg);
-    D_01B00630.v.x = 1.0f;
-    D_01B00630.v.y = 1.0f;
-    D_01B00630.v.z = 1.0f;
-    D_01B00630.v.w = 1.0f;
-
-    lp = &link;
-    link.obj = EE_PUT(&D_01B00690);
-    lp->n0 = EE_PUT(&D_01B00600);
-    lp->n1 = EE_PUT(&D_01B00660);
-    lp->n2 = EE_PUT(&D_01B00630);
+    link.obj = EE_PUT(obj);
     link.ringParent = 0;
     link.parent = 0;
-    func_01B08798(lp);
+    link.n0 = EE_PUT(pos);
+    link.n1 = EE_PUT(rot);
+    link.n2 = EE_PUT(scale);
+    EgoStdMat_init(&link);
+}
+
+void ego_root_mat_init(void)
+{
+    EgoAttachArg arg;
+
+    arg.node = EE_PUT(&g_root_pos.node);
+    arg.parent = 0;
+    EgoVec_init(&arg);
+    g_root_pos.v.x = 0.0f;
+    g_root_pos.v.w = 1.0f;
+    g_root_pos.v.y = 0.0f;
+    g_root_pos.v.z = 0.0f;
+
+    arg.node = EE_PUT(&g_root_rot.node);
+    arg.parent = 0;
+    EgoIVec_init(&arg);
+    g_root_rot.v.x = 0;
+    g_root_rot.v.y = 0;
+    g_root_rot.v.z = 0;
+
+    arg.node = EE_PUT(&g_ego_unit_scale.node);
+    arg.parent = 0;
+    EgoVec_init(&arg);
+    g_ego_unit_scale.v.x = 1.0f;
+    g_ego_unit_scale.v.y = 1.0f;
+    g_ego_unit_scale.v.z = 1.0f;
+    g_ego_unit_scale.v.w = 1.0f;
+
+    init_root_transform(&g_root_mat, &g_root_pos, &g_root_rot, &g_ego_unit_scale);
 }
 
 void ego_targets_init_battle(int id)
@@ -252,36 +256,36 @@ void ego_targets_init_battle(int id)
     u8 *list;
     int i;
 
-    D_01B004DC = id;
-    D_01B004E0 = MsGetEff2Chr(id);
-    list = MsGetTargetList(D_01B004DC, &D_01B004E4);
-    for (i = 0; i < D_01B004E4; i++) {
-        D_01B004F0[i] = list[i];
+    g_effect_id = id;
+    g_caster_id = MsGetEff2Chr(id);
+    list = MsGetTargetList(g_effect_id, &g_target_count);
+    for (i = 0; i < g_target_count; i++) {
+        g_target_ids[i] = list[i];
     }
     ego_targets_update_btl_pos();
-    MsGetChrBtlPos(D_01B004E0, pos);
-    D_01B004E8 = MsGetChrGround(D_01B004E0);
+    MsGetChrBtlPos(g_caster_id, pos);
+    g_caster_ground_y = MsGetChrGround(g_caster_id);
     ego_root_mat_init();
 }
 
 void ego_targets_init_simple(int id)
 {
-    D_01B004DC = id;
+    g_effect_id = id;
     ego_root_mat_init();
 }
 
 void ego_sync_camera_and_pause(void)
 {
-    MsCopyScreenMatrix(D_01B00820);
-    MsCopyCameraMatrix(D_01B007E0);
-    sceVu0MulMatrix(D_01B00860, D_01B00820, D_01B007E0);
-    sceVu0CopyMatrix(g_pppScreenMatrix, D_01B00820);
-    sceVu0CopyMatrix(g_pppCameraMatrix, D_01B007E0);
+    MsCopyScreenMatrix(g_ego_screen_mtx);
+    MsCopyCameraMatrix(g_ego_camera_mtx);
+    sceVu0MulMatrix(g_ego_world_screen_mtx, g_ego_screen_mtx, g_ego_camera_mtx);
+    sceVu0CopyMatrix(g_pppScreenMatrix, g_ego_screen_mtx);
+    sceVu0CopyMatrix(g_pppCameraMatrix, g_ego_camera_mtx);
     if (Sg_GetCurExecFrames() == 0) {
         g_pppUpdatePaused = 1;
-        D_01B00040 = 1;
+        g_update_paused = 1;
     } else {
         g_pppUpdatePaused = 0;
-        D_01B00040 = 0;
+        g_update_paused = 0;
     }
 }

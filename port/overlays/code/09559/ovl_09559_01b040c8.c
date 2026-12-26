@@ -10,33 +10,39 @@ typedef struct {
     int mode;
 } CameraRoll;
 
-extern char D_01B0B4D0[];
+enum CameraRollMode {
+    CAMERA_ROLL_STILL = 0,
+    CAMERA_ROLL_LERP = 1,
+    CAMERA_ROLL_TABLE = 2
+};
 
-extern char D_01B0B6C8[];
+extern char g_kacam_file_name[];
+
+extern char g_msg_illegal_rot_camera_sts[];
 
 void effect_camera_roll_step_lerp(CameraRoll *, float *);
 
 void effect_camera_roll_step_table(CameraRoll *, float *);
 
-int func_002EF240(const char *, ...);
+int printf(const char *, ...);
 
-void effect_debug_error_screen(int, char *, int);
+void effect_debug_error_screen(int, const char *, int);
 
-void effect_camera_roll_step_checked(CameraRoll *a0, float *a1)
+void effect_camera_roll_step_checked(CameraRoll *roll, float *out)
 {
-    EE_ARGUMENT(a0); EE_ARGUMENT(a1);
-    switch (a0->mode) {
-        case 0:
+    EE_ARGUMENT(roll); EE_ARGUMENT(out);
+    switch (roll->mode) {
+        case CAMERA_ROLL_STILL:
             break;
-        case 1:
-            effect_camera_roll_step_lerp(a0, a1);
+        case CAMERA_ROLL_LERP:
+            effect_camera_roll_step_lerp(roll, out);
             break;
-        case 2:
-            effect_camera_roll_step_table(a0, a1);
+        case CAMERA_ROLL_TABLE:
+            effect_camera_roll_step_table(roll, out);
             break;
         default:
-            func_002EF240(D_01B0B6C8, a0->mode);
-            effect_debug_error_screen(14, D_01B0B4D0, 0x6BA);
+            printf(g_msg_illegal_rot_camera_sts, roll->mode);
+            effect_debug_error_screen(14, g_kacam_file_name, 0x6BA);
             break;
     }
 }

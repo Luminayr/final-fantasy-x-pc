@@ -1,12 +1,8 @@
-/* Shared 09427-cluster script op 5e58 (52 B, 1 func). */
+#include "effect_script_commands.h"
+#include "p8_api.h"
 
-#include "common.h"
-#include "effect_script.h"
-
-extern void effect_motion_seq_init_sys(int, void *, void *);
-
-EffectScriptWord *effect_script_op_motion_start_model(EffectScript *vm, EffectScriptWord *pc)
+void *effect_script_op_motion_start_model(EffectScript *script, EffectScriptMotion *cmd)
 {
-    effect_motion_seq_init_sys(pc->signedHalf[1], pc[1].pointer, pc[2].pointer);
-    return pc + 3;
+    effect_motion_seq_init_sys(cmd->target, cmd->sequence, cmd->commands);
+    return cmd + 1;
 }

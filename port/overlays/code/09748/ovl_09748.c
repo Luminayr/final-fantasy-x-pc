@@ -3,24 +3,50 @@
 #include "ffx/particle_step.h"
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
+#include "ffx/gs_regs.h"
+#include "ffx/gs_values.h"
 
 extern EePtr g_PppCurrentHeapMgr;
+
+static inline void SelectParticleHeap(HeapMgr *heap)
+{
+    EePtr *active = &g_PppCurrentHeapMgr;
+    *active = EE_PUT(heap);
+}
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 int _pppRunPart(Slot80 *, int);
+
+static inline Slot80 *StartParticlePart(Slot80 *slot, HeapMgr *heap, HeapCfg *config, int part)
+{
+    u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(config->parts)));
+
+    SelectParticleHeap(heap);
+    _pppStartPart(slot, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[part]))), 1);
+    return slot;
+}
 
 void pppSetMatrix(Slot80 *);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-void _pppInitData(HeapCfg *, T6_PrOps *);
+void _pppInitData(HeapCfg *, PppPropOps *);
 
 void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
+
+typedef struct PenanceActor {
+    int id;
+    EePtr handle;
+    int motion;
+    int endFrame;
+    int frame;
+    s16 battleYaw, yaw;
+} PenanceActor;
 
 typedef struct OefPartObj {
     u8 pad00[0x1E];
@@ -39,13 +65,13 @@ extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppWorldMatrix[];
 
-extern u8 g_pppCameraMatrix[];
+extern float g_pppCameraMatrix[4][4];
 
-extern u8 g_pppWorldViewMatrix[];
+extern float g_pppWorldViewMatrix[4][4];
 
-extern u8 g_pppScreenMatrix[];
+extern float g_pppScreenMatrix[4][4];
 
-extern u8 g_pppWorldScreenMatrix[];
+extern float g_pppWorldScreenMatrix[4][4];
 
 extern int g_pppUpdatePaused;
 
@@ -77,6 +103,8 @@ void MsEffectTerminate(int);
 
 int MsGetEff2Chr(int);
 
+int MsEffectSetMotion(int, int);
+
 void MsEffectEndMotion(int, int);
 
 u8 *MsGetTargetList(int, int *);
@@ -91,11 +119,13 @@ int op_oef2_sound_cue_multi(Oef2Hdr *, u16, u16, int);
 
 int op_oef2_se_on(void *, int, int);
 
+int op_et_cue_busy_check(int);
+
 void op_oef2_set2(void *);
 
-int op_oef2_tex_clut_cue_multi(void *, unsigned short, unsigned short, int);
+int op_oef2_tex_clut_cue_multi(Oef2Hdr *, unsigned short, unsigned short, int);
 
-void sceVu0MulMatrix(void *, void *, void *);
+void sceVu0MulMatrix(void *, const void *, const void *);
 
 typedef union {
     Slot80 runtime;
@@ -106,216 +136,243 @@ typedef union {
     } savedPose;
 } OefParticleSlot;
 
-typedef struct P48Ent {
-    int chr;
-    EePtr hnd;
-    int state;
-    int dur;
-    int cnt;
-    short a14;
-    short a16;
-} P48Ent;
+struct Chr;
 
-extern T6_PrOps D_01B00040[];
+struct Oef2Hdr;
 
-extern int D_01B00720;
+struct Vec4;
 
-extern int D_01B00724;
+extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern int D_01B00728;
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
-extern int D_01B01280;
+extern int Sg_GetCurExecFrames(void);
 
-extern EePtr D_01B01284;
+extern void MsCopyCameraMatrix(void *);
 
-extern EePtr D_01B01288;
+extern void MsCopyScreenMatrix(void *);
 
-extern EePtr D_01B0128C;
+extern struct Chr *MsGetChrHandle(int);
 
-extern OefParticleSlot D_01B01290;
+extern int MsGetChrPos(int, float *);
 
-extern OefParticleSlot D_01B01310;
+extern int MsSetDamage(int, int, int);
 
-extern HeapMgr D_01B01390;
+extern int MsEffectSetMotion(int, int);
 
-extern u8 D_01B013C0[];
+extern int op_oef2_sound_cue_multi(Oef2Hdr *, u16, u16, int);
 
-extern u8 D_01C013C0[];
+extern int op_et_cue_busy_check(int);
 
-extern int D_01D013C0;
+extern void op_oef2_set2(void *);
 
-extern int D_01D013C4;
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
-extern int D_01D013C8;
+extern int op_oef2_tex_clut_cue_multi(Oef2Hdr *, unsigned short, unsigned short, int);
 
-extern EePtr D_01D013CC;
+extern void MsEffectReady(int, int);
 
-extern EePtr D_01D013D0;
+extern int MsEffectMotionLevel(int);
 
-extern P48Ent D_01D013F0[3];
+extern void MsEffectTerminate(int);
 
-extern HeapCfg D_01D01450;
+extern void op_oef2_set2(void *);
 
-extern u8 D_01D158F0[];
+extern int Sg_GetCurExecFrames(void);
 
-void pppGetRotMatrixY(void *, int);
+extern int MsGetEff2Chr(int);
 
-void sceVu0ApplyMatrix(void *, void *, void *);
+extern u8 *MsGetTargetList(int, int *);
 
-void op_packet_add_ot_after_ppp(void *, int, int, int);
+extern void op_packet_add_ot_after_ppp(void *, int, int, int);
 
-void op_flash_path3(u32, int, int);
+extern void Ch_ElemGetPos(struct Chr *, int, struct Vec4 *, struct Vec4 *);
 
-float MsGetChrBtlDir(int);
+extern void MsEffectEndMotion(int, int);
 
-float MsGetChrGround(int);
+extern float MsGetChrBtlDir(int);
 
-int MsEffectMotionLevel(int);
+extern float MsGetChrGround(int);
 
-void MsEffectEndMotion(int, int);
+extern void pppGetRotMatrixY(void *, unsigned int);
 
-int func_001CE050_i(int, int) __asm__(PORT_SYMBOL("MsEffectSetMotion"));
+extern PppPropOps g_particle_prop_ops[];
 
-int MsGetEff2Chr(int);
+extern int g_cue_done;
 
-int op_oef2_se_on(void *, int, int);
+extern int g_ready_sent;
 
-int func_0029B830_i(int) __asm__(PORT_SYMBOL("op_et_cue_busy_check"));
+extern int g_motion_ready;
 
-void op_oef2_set2(void *);
+extern int g_effect_id;
 
-int Sg_GetCurExecFrames(void);
+extern EePtr g_sound_cue_0;
 
-void Ch_ModelSetHide(void *, int, int);
+extern EePtr g_sound_cue_1;
 
-void vec3_from_yaw_len(float *out, float len, int angle)
+extern EePtr g_sound_cue_2;
+
+extern OefParticleSlot g_caster_part;
+
+extern OefParticleSlot g_target_part;
+
+extern HeapMgr g_particle_heap_mgr;
+
+extern u8 g_particle_heap_mem[];
+
+extern u8 g_ppp_packet_mem[];
+
+extern int g_effect_frame;
+
+extern int g_caster_id;
+
+extern int g_target_id;
+
+extern EePtr g_caster_chr;
+
+extern EePtr g_target_chr;
+
+extern PenanceActor g_penance_actors[3];
+
+extern HeapCfg g_particle_cfg_data;
+
+extern struct Oef2Hdr g_effect_oef2_data;
+
+void op_flash_path3(s32, int, int);
+
+s8 Ch_ModelSetHide(void *, int, int);
+
+void vec3_from_yaw_len(float *out, int angle, float len)
 {
     EE_ARGUMENT(out);
-    float m[16];
-    float z;
-    float one;
 
-    pppGetRotMatrixY(m, -angle);
-    one = 1.0f;
-    z = 0.0f;
+    float matrix[16];
+
+    pppGetRotMatrixY(matrix, -angle);
     out[0] = len;
-    out[2] = z;
-    out[1] = z;
-    out[3] = one;
-    sceVu0ApplyMatrix(out, m, out);
+    out[1] = out[2] = 0.0f;
+    out[3] = 1.0f;
+    sceVu0ApplyMatrix(out, matrix, out);
+
 }
 
-void scene_screen_flash_draw(int cur, int start, int fin, int fout, u8 r, u8 g, u8 b, int prio)
+typedef struct {
+    u64 dmaTag[2];
+    u64 giftag[2];
+    GsAdPacket alpha, rgbaq;
+    struct {
+        s32 x, y, z, unused;
+    } corners[2];
+} ScreenSpritePacket;
+
+void scene_screen_flash_draw(int cur, int start, int fadeIn, int fadeOut, u8 r, u8 g, u8 b, int blend)
 {
-    int t = cur - start;
+    int frame = cur - start;
     int total;
     u8 alpha;
-    int pr = prio;
-    int rr = r;
-    unsigned long long col;
-    unsigned long long *p;
+    u64 color;
+    ScreenSpritePacket *packet;
 
-    if (t > 0) {
-        total = fin + fout;
-        if (t < total) {
-            p = (unsigned long long *)EE_GET(u8 *, g_pppPacketPtr);
-            g_pppPacketPtr = EE_PUT((u8 *)p + 0x60);
-            if (t <= fin) {
-                alpha = (t << 7) / fin;
+    if (frame > 0) {
+        total = fadeIn + fadeOut;
+        if (frame < total) {
+            packet = (ScreenSpritePacket *)EE_GET(u8 *, g_pppPacketPtr);
+            g_pppPacketPtr = EE_PUT((u8 *)(packet + 1));
+            if (frame <= fadeIn) {
+                alpha = (frame << 7) / fadeIn;
             } else {
-                t = total - t;
-                alpha = (t << 7) / fout;
+                frame = total - frame;
+                alpha = (frame << 7) / fadeOut;
             }
-            col = (((unsigned long long)alpha << 24) | (((unsigned long long)b << 16) | ((unsigned long long)g << 8))) | (unsigned long long)rr;
-            ((unsigned long long *)p)[2] = 0x4023400000008001ULL;
-            ((unsigned long long *)p)[3] = 21998;
-            ((unsigned long long *)p)[4] = pr;
-            ((unsigned long long *)p)[5] = 66;
-            ((unsigned long long *)p)[6] = col;
-            ((unsigned long long *)p)[7] = 1;
-            ((int *)p)[16] = 0x7000;
-            ((int *)p)[17] = 0x7300;
-            ((int *)p)[20] = 0x9000;
-            ((int *)p)[21] = 0x8d00;
-            ((int *)p)[18] = 0xffff00;
-            ((int *)p)[22] = 0xffff00;
-            ((int *)p)[19] = 0;
-            ((int *)p)[23] = 0;
-            op_packet_add_ot_after_ppp(p, 6, 1, 0);
+            color = (((u64)alpha << 24) | (((u64)b << 16) | ((u64)g << 8))) | (u64)r;
+            packet->giftag[0] = ((u64)(1) | ((u64)(1) << 15) | ((u64)(1) << 46) | ((u64)(0x46) << 47) | ((u64)(0) << 58) | ((u64)(4) << 60));
+            packet->giftag[1] = 0x55EE;
+            packet->alpha.data = blend;
+            packet->alpha.reg = 0x42;
+            packet->rgbaq.data = color;
+            packet->rgbaq.reg = 0x01;
+            packet->corners[0].x = 0x7000;
+            packet->corners[0].y = 0x7300;
+            packet->corners[1].x = 0x9000;
+            packet->corners[1].y = 0x8D00;
+            packet->corners[0].z = 0xFFFF00;
+            packet->corners[1].z = 0xFFFF00;
+            packet->corners[0].unused = 0;
+            packet->corners[1].unused = 0;
+            op_packet_add_ot_after_ppp(packet, sizeof(ScreenSpritePacket) / 16, 1, 0);
         }
     }
 }
 
-void immolation_cue_resources(void *res)
+void immolation_cue_resources(struct Oef2Hdr *resources)
 {
-    EE_ARGUMENT(res);
-    EePtr *p0 = &D_01B01284;
-    EePtr *p1 = &D_01B01288;
-    EePtr *p2 = &D_01B0128C;
+    EE_ARGUMENT(resources);
+    EePtr *cue0 = &g_sound_cue_0;
+    EePtr *cue1 = &g_sound_cue_1;
+    EePtr *cue2 = &g_sound_cue_2;
 
-    op_oef2_set2(res);
-    op_oef2_tex_clut_cue_multi(res, 0, 1000, 0x100);
-    op_oef2_sound_cue_multi(res, 0, 1000, 0x100);
-    *p0 = EE_PUT(op_oef2_a_get(res, 6, 0));
-    *p1 = EE_PUT(op_oef2_a_get(res, 6, 1));
-    *p2 = EE_PUT(op_oef2_a_get(res, 6, 2));
+    op_oef2_set2(resources);
+    op_oef2_tex_clut_cue_multi(resources, 0, 1000, 0x100);
+    op_oef2_sound_cue_multi(resources, 0, 1000, 0x100);
+    *cue0 = EE_PUT(op_oef2_a_get(resources, OEF2_TABLE_SOUNDS, 0));
+    *cue1 = EE_PUT(op_oef2_a_get(resources, OEF2_TABLE_SOUNDS, 1));
+    *cue2 = EE_PUT(op_oef2_a_get(resources, OEF2_TABLE_SOUNDS, 2));
 }
 
-void penance_actor_init(P48Ent *e, int chr)
+void penance_actor_init(PenanceActor *actor, int chr)
 {
-    EE_ARGUMENT(e);
-    int v;
-    int pad[4];
+    EE_ARGUMENT(actor);
+    int yaw;
+    float chrScale[4];
 
-    e->chr = chr;
+    actor->id = chr;
     if (chr != 255) {
-        e->hnd = EE_PUT(MsGetChrHandle(e->chr));
-        v = (int)(MsGetChrBtlDir(e->chr) * 32768.0f / 3.1415927f);
-        e->a16 = v;
-        e->a14 = v;
+        actor->handle = EE_PUT(MsGetChrHandle(actor->id));
+        yaw = (int)(MsGetChrBtlDir(actor->id) * 32768.0f / 3.1415927f);
+        actor->yaw = yaw;
+        actor->battleYaw = yaw;
     }
 }
 
-void penance_actor_set_motion(P48Ent *e, int state)
+void penance_actor_set_motion(PenanceActor *actor, int motion)
 {
-    EE_ARGUMENT(e);
-    if (e->chr != 255) {
-        e->cnt = 0;
-        e->state = state;
-        e->dur = func_001CE050_i(e->chr, state);
+    EE_ARGUMENT(actor);
+    if (actor->id != 255) {
+        actor->frame = 0;
+        actor->motion = motion;
+        actor->endFrame = MsEffectSetMotion(actor->id, motion);
     }
 }
 
-void particle_slot_start_transform(OefParticleSlot *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
+void particle_slot_start_transform(OefParticleSlot *slot, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
-    EE_ARGUMENT(o);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B01390);
-    _pppStartPart(&o->runtime, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_01D01450.parts)))[id]))), 1);
-    o->effect.rotation[0] = (int)rx;
-    o->effect.rotation[1] = (int)ry;
-    o->effect.position[0] = x;
-    o->effect.rotation[2] = (int)rz;
-    o->effect.position[1] = y;
-    o->effect.position[2] = z;
-    o->effect.scale[0] = sx;
-    o->effect.scale[1] = sy;
-    o->effect.scale[2] = sz;
-    o->effect.position[3] = 1.0f;
-    o->effect.enabled = 1;
-    o->effect.flag5C = 1;
-    o->effect.scale[3] = 1.0f;
+    EE_ARGUMENT(slot);
+    StartParticlePart(&slot->runtime, &g_particle_heap_mgr, &g_particle_cfg_data, id);
+    slot->effect.rotation[0] = (int)rx;
+    slot->effect.rotation[1] = (int)ry;
+    slot->effect.position[0] = x;
+    slot->effect.rotation[2] = (int)rz;
+    slot->effect.position[1] = y;
+    slot->effect.position[2] = z;
+    slot->effect.scale[0] = sx;
+    slot->effect.scale[1] = sy;
+    slot->effect.scale[2] = sz;
+    slot->effect.position[3] = 1.0f;
+    slot->effect.enabled = 1;
+    slot->effect.flag5C = 1;
+    slot->effect.scale[3] = 1.0f;
 }
 
-void particle_slot_update_active(OefParticleSlot *o)
+void particle_slot_update_active(OefParticleSlot *slot)
 {
-    EE_ARGUMENT(o);
-    if (o->effect.enabled != 0) {
-        pppSetMatrix(&o->runtime);
+    EE_ARGUMENT(slot);
+    if (slot->effect.enabled != 0) {
+        pppSetMatrix(&slot->runtime);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
         sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-        g_PppCurrentHeapMgr = EE_PUT(&D_01B01390);
-        if (_pppRunPart(&o->runtime, PARTICLE_STEP_CALLBACKS) != 0) {
-            o->effect.enabled = 0;
+        g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+        if (_pppRunPart(&slot->runtime, PARTICLE_STEP_CALLBACKS) != 0) {
+            slot->effect.enabled = 0;
         }
     }
 }
@@ -324,28 +381,28 @@ int immolation_init(int eff_id)
 {
     int targetCount;
 
-    D_01B01280 = eff_id;
-    D_01D013C4 = MsGetEff2Chr(eff_id);
-    D_01D013C8 = *MsGetTargetList(D_01B01280, &targetCount);
-    D_01D013CC = EE_PUT(MsGetChrHandle(D_01D013C4));
-    D_01D013D0 = EE_PUT(MsGetChrHandle(D_01D013C8));
-    penance_actor_init(&D_01D013F0[0], D_01D013C4);
-    penance_actor_init(&D_01D013F0[1], D_01D013C4 + 1);
-    penance_actor_init(&D_01D013F0[2], D_01D013C4 + 2);
-    D_01D013C0 = 0;
-    immolation_cue_resources(D_01D158F0);
-    _pppInitData(&D_01D01450, D_01B00040);
-    pppInitEnv(&D_01B01390, &D_01D01450, D_01B013C0, 0x100000);
-    Ch_ModelSetHide(EE_GET(struct Chr *, D_01D013F0[0].hnd), 0, 1);
+    g_effect_id = eff_id;
+    g_caster_id = MsGetEff2Chr(eff_id);
+    g_target_id = *MsGetTargetList(g_effect_id, &targetCount);
+    g_caster_chr = EE_PUT(MsGetChrHandle(g_caster_id));
+    g_target_chr = EE_PUT(MsGetChrHandle(g_target_id));
+    penance_actor_init(&g_penance_actors[0], g_caster_id);
+    penance_actor_init(&g_penance_actors[1], g_caster_id + 1);
+    penance_actor_init(&g_penance_actors[2], g_caster_id + 2);
+    g_effect_frame = 0;
+    immolation_cue_resources(&g_effect_oef2_data);
+    _pppInitData(&g_particle_cfg_data, g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg_data, g_particle_heap_mem, 0x100000);
+    Ch_ModelSetHide(EE_GET(struct Chr *, g_penance_actors[0].handle), 0, 1);
     return 0;
 }
 
-int func_01B00CD0(void)
+int effect_release_stub(void)
 {
     return 0;
 }
 
-int func_01B00CD8(void)
+int effect_callback08_stub(void)
 {
     return 0;
 }
@@ -353,27 +410,25 @@ int func_01B00CD8(void)
 int immolation_update(void)
 {
     int i;
-    int j;
-    P48Ent *e;
-    float v[4];
+    int left;
+    PenanceActor *actor;
+    float offset[4];
 
-    if (D_01B00720 == 0) {
-        if (func_0029B830_i(D_01B01280) != 0) {
+    if (g_cue_done == 0) {
+        if (op_et_cue_busy_check(g_effect_id) != 0) {
             return 0;
         }
-        D_01B00720++;
+        g_cue_done++;
     }
-    if (D_01B00724 == 0) {
-        D_01B00724 = 1;
-        MsEffectReady(D_01B01280, 0);
+    if (g_ready_sent == 0) {
+        g_ready_sent = 1;
+        MsEffectReady(g_effect_id, 0);
     }
-    if (D_01B00728 == 0) {
-        if (MsEffectMotionLevel(D_01B01280) > 0) {
-            D_01B00728 += 1;
-        } else {
-
+    if (g_motion_ready == 0) {
+        if (MsEffectMotionLevel(g_effect_id) <= 0) {
             return 0;
         }
+        g_motion_ready++;
     }
     if (Sg_GetCurExecFrames() == 0) {
         g_pppUpdatePaused = 1;
@@ -381,109 +436,108 @@ int immolation_update(void)
         g_pppUpdatePaused = 0;
     }
     if (g_pppUpdatePaused != 0) {
+
         return g_pppUpdatePaused;
     }
-    if (D_01D013C0 == 0) {
-        op_oef2_se_on(EE_GET(void *, D_01B01284), 64, 256);
-        penance_actor_set_motion(&D_01D013F0[0], 176);
-        penance_actor_set_motion(&D_01D013F0[1], 176);
-        penance_actor_set_motion(&D_01D013F0[2], 176);
+    if (g_effect_frame == 0) {
+        op_oef2_se_on(EE_GET(Oef2SoundCue *, g_sound_cue_0), 64, 256);
+        penance_actor_set_motion(&g_penance_actors[0], 176);
+        penance_actor_set_motion(&g_penance_actors[1], 176);
+        penance_actor_set_motion(&g_penance_actors[2], 176);
     }
-    e = D_01D013F0;
-    for (i = 0; i < 3; i++, e++) {
-        switch (e->state) {
+    actor = g_penance_actors;
+    for (i = 0; i < 3; i++, actor++) {
+        switch (actor->motion) {
         case 176:
-            if (e->cnt == e->dur) {
-                penance_actor_set_motion(e, 177);
+            if (actor->frame == actor->endFrame) {
+                penance_actor_set_motion(actor, 177);
             }
             break;
         case 177:
-            if (i == 0 && e->cnt == 34) {
-                particle_slot_start_transform(&D_01B01290, 0, 0.0f, 0.0f, 0.0f, 0.0f,
-                    (float)(-e->a16 - 0x4000), 0.0f, 0.15f, 0.15f, 0.15f);
-                Ch_ElemGetPos(EE_GET(struct Chr *, D_01D013F0[0].hnd), 38, 0, &D_01B01290.runtime.pose.position);
-
-                { int ang = D_01D013F0[0].a16;
-                vec3_from_yaw_len(v, 10.0f, ang); }
-                D_01B01290.effect.position[0] += v[0];
-                D_01B01290.effect.position[1] -= 20.0f;
-                D_01B01290.effect.position[2] += v[2];
-                D_01B01290.effect.position[3] = 1.0f;
-                op_oef2_se_on(EE_GET(void *, D_01B01288), 64, 256);
+            if (i == 0 && actor->frame == 34) {
+                particle_slot_start_transform(&g_caster_part, 0, 0.0f, 0.0f, 0.0f, 0.0f,
+                    (float)(-actor->yaw - 0x4000), 0.0f, 0.15f, 0.15f, 0.15f);
+                Ch_ElemGetPos(EE_GET(struct Chr *, g_penance_actors[0].handle), 38, 0, &g_caster_part.runtime.pose.position);
+                vec3_from_yaw_len(offset, g_penance_actors[0].yaw, 10.0f);
+                g_caster_part.effect.position[0] += offset[0];
+                g_caster_part.effect.position[1] -= 20.0f;
+                g_caster_part.effect.position[2] += offset[2];
+                g_caster_part.effect.position[3] = 1.0f;
+                op_oef2_se_on(EE_GET(Oef2SoundCue *, g_sound_cue_1), 64, 256);
             }
-            if (e->cnt == 90) {
-                penance_actor_set_motion(e, 178);
+            if (actor->frame == 90) {
+                penance_actor_set_motion(actor, 178);
             }
             break;
         case 178:
             break;
         }
     }
-    if (D_01B01290.effect.enabled != 0) {
-        if (D_01B01290.runtime.currentTime == 0x50000) {
-            op_oef2_se_on(EE_GET(void *, D_01B0128C), 64, 256);
-            particle_slot_start_transform(&D_01B01310, 1, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.3f, 0.3f, 0.3f);
+    if (g_caster_part.effect.enabled != 0) {
+        if (g_caster_part.runtime.currentTime == 0x50000) {
+            op_oef2_se_on(EE_GET(Oef2SoundCue *, g_sound_cue_2), 64, 256);
+            particle_slot_start_transform(&g_target_part, 1, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.3f, 0.3f, 0.3f);
         }
     }
-    if (D_01B01310.effect.enabled != 0) {
-        MsGetChrPos(D_01D013C8, D_01B01310.effect.position);
-        D_01B01310.effect.position[1] = MsGetChrGround(D_01D013C8) - 1.0f;
-        if (D_01B01310.runtime.currentTime == 0xf000) {
-            MsSetDamage(D_01B01280, -5, 0);
+    if (g_target_part.effect.enabled != 0) {
+        MsGetChrPos(g_target_id, g_target_part.effect.position);
+        g_target_part.effect.position[1] = MsGetChrGround(g_target_id) - 1.0f;
+        if (g_target_part.runtime.currentTime == 0xf000) {
+            MsSetDamage(g_effect_id, -5, 0);
         }
     }
     if (g_pppUpdatePaused == 0) {
-        j = 2;
-        e = D_01D013F0;
+        left = 2;
+        actor = g_penance_actors;
         do {
-            e->cnt++;
-            e++;
-        } while (--j >= 0);
+            actor->frame++;
+            actor++;
+        } while (--left >= 0);
     }
     return 0;
 }
 
 int immolation_draw(void)
 {
-    u32 n;
+    u32 frame;
     int i;
-    P48Ent *e;
+    PenanceActor *actor;
 
-    if (D_01B00728 == 0 || D_01D013C0 < 0) {
+    if (g_motion_ready == 0 || g_effect_frame < 0) {
         return 0;
     }
-    g_pppPacketPtr = EE_PUT(D_01C013C0);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B01390);
+    g_pppPacketPtr = EE_PUT(g_ppp_packet_mem);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    if (D_01B01290.effect.enabled != 0) {
-        n = D_01B01290.runtime.currentTime >> 12;
-        if (n < 30) {
-            op_flash_path3(((n << 6) / 30) << 24, 0x44, 0);
-        } else if (n < 80) {
+    if (g_caster_part.effect.enabled != 0) {
+        frame = g_caster_part.runtime.currentTime >> 12;
+        if (frame < 30) {
+            op_flash_path3(((frame << 6) / 30) << 24, 0x44, 0);
+        } else if (frame < 80) {
             op_flash_path3(0x40000000, 0x44, 0);
         } else {
-            scene_screen_flash_draw(n, 80, 1, 8, 255, 255, 255, 0x44);
+            scene_screen_flash_draw(frame, 80, 1, 8, 255, 255, 255, 0x44);
         }
     }
-    particle_slot_update_active(&D_01B01290);
-    particle_slot_update_active(&D_01B01310);
-    if (D_01D013F0[0].state == 178 && D_01D013F0[0].cnt == D_01D013F0[0].dur) {
-        e = D_01D013F0;
-        for (i = 2; i >= 0; i--, e++) {
-            MsEffectEndMotion(e->chr, 0);
+    particle_slot_update_active(&g_caster_part);
+    particle_slot_update_active(&g_target_part);
+    if (g_penance_actors[0].motion == 178 && g_penance_actors[0].frame == g_penance_actors[0].endFrame) {
+        actor = g_penance_actors;
+        for (i = 2; i >= 0; i--, actor++) {
+            MsEffectEndMotion(actor->id, 0);
         }
-        MsEffectTerminate(D_01B01280);
+        MsEffectTerminate(g_effect_id);
     }
-    D_01D013C0++;
+    g_effect_frame++;
     return 0;
 }
 
-int func_01B01248(void)
+int effect_callback3c_stub(void)
 {
     return 0;
 }
 
-void func_01B01250(void)
+void effect_optional_callbacks_stub(void)
 {
 }

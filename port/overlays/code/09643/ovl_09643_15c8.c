@@ -2,22 +2,21 @@
 #include "ffx/model_work.h"
 #include "ffx/mdc_model.h"
 #include "ffx/model_draw_types.h"
+#include "ffx/script_slot.h"
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -28,6 +27,83 @@ static __inline__ OpMdDrawReq *mdcRequest(OverlayDraw *draw)
 }
 
 u8 *op1_mdc_draw(MdcHdr *, OpMdDrawReq *, void *, void *, void *);
+
+typedef struct BlurTrack BlurTrack;
+
+typedef void (*BlurFinish)(BlurTrack *);
+
+struct BlurTrack {
+    EePtr onFinish;
+    int start, end;
+    int delay;
+    int remaining, duration;
+    u16 flags;
+};
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
+
+typedef struct ParticleShake ParticleShake;
+
+struct ParticleShake {
+    EePtr onFinish;
+    float curve[2][3];
+    float phase, increment;
+    s32 delay, remaining;
+    u16 flags;
+    u8 pad2E[2];
+};
+
+typedef union P8Vec {
+    u_long128 q;
+    float f[4];
+    struct {
+        float x, y, z, w;
+    } v;
+} P8Vec;
+
+typedef struct P8PObj P8PObj;
+
+typedef void (*P8PObjFn)(P8PObj *);
+
+struct P8PObj {
+    u8 pad00[0x1E];
+    u16 enabled;
+    u8 pad20[0x20];
+    P8Vec position;
+    int rotation[4];
+    P8Vec scale;
+    s16 channels[4];
+    u8 pad78[8];
+    union {
+        P8Vec mtx[4];
+        float matrix[4][4];
+    } basis;
+    P8Vec rot;
+    P8Vec trans;
+    P8Vec offset;
+    P8Vec color;
+    EePtr on_frame;
+    EePtr on_tick;
+    EePtr slotCallbacks;
+    EePtr partCallbacks;
+    EePtr attachment;
+    int delay;
+    int frame;
+    int trigger;
+    union {
+        int chr;
+        int countdown;
+        int index;
+    } param;
+    u16 flags;
+    u8 mode;
+};
 
 typedef struct {
     float x, y, z, w;
@@ -69,6 +145,7 @@ typedef struct {
     s32 state;
     s32 fadeFrames;
     s32 enabled;
+    s32 finished;
 } ModelTrailSet;
 
 typedef struct {
@@ -78,33 +155,54 @@ typedef struct {
 
 typedef struct {
     u8 pad00[0x60];
-    float scale[3];
-    u8 pad6C[0x54];
-    float rotation[4], position[4];
-    u8 padE0[0x50];
-} FadeActor;
+    float scale[4];
+    s16 channels[4];
+    u8 pad78[0x48];
+    float rotation[4];
+    float position[4];
+    float offset[4];
+    float color[4];
+    EePtr on_frame;
+    EePtr on_tick;
+    EePtr slotCallbacks;
+    EePtr partCallbacks;
+    EePtr attachment;
+    int delay, frame, trigger;
+    int target;
+    u16 flags;
+    u8 mode;
+} __attribute__((aligned(16))) FadeActor;
 
 typedef struct {
     FadeActor actors[8];
-    u8 pad980[0x40];
-    float model[4][4], lightColors[4][4], lightPositions[4][4];
-    u8 padA80[0x20];
-    float angles[4], position[4], origin[4], padAD0[4], velocity[4], target[4];
-    u8 padB00[0x400];
+    u8 pad0980[0x40];
+    float model[4][4];
+    float lightColors[4][4];
+    float lightPositions[4][4];
+    u8 pad0A80[0x10];
+    float landing[4];
+    float angles[4];
+    float position[4];
+    float origin[4];
+    u8 pad0AD0[0x10];
+    float velocity[4];
+    float target[4];
+    ColorTrack flashes[2];
+    BlurTrack blurs[2];
+    ParticleShake shake;
+    u8 pad0CA8[0x258];
     ModelTrailSet set;
 } FadeScene;
 
-extern EePtr D_01B094A8;
+extern EePtr g_scene_work;
 
-extern EePtr D_01B094AC;
+extern EePtr g_bahamut_mdc;
 
 void yiSetBackColor(void *);
 
 struct Chr *effect_target_get_handle(int);
 
 void effect_target_set_texture_base(int, int, int);
-
-void *Sg_PacketGetPtr(void);
 
 void Ch_TextureLoadImage(struct Chr *, int);
 
@@ -114,7 +212,7 @@ void effect_copy_screen_camera_mtx(void *, void *);
 
 void sceVu0MulMatrix(void *, void *, void *);
 
-int func_002DA610(int, int);
+int sceGsSyncPath(int, int);
 
 void op_oef2_tex_clut_ovl_trans(u32);
 
@@ -143,7 +241,7 @@ void bahamut_summon_build_mdc_model(void)
     struct Chr *character = effect_target_get_handle(-1);
 
     effect_target_set_texture_base(-1, 0x3C00, 0x2EE0);
-    op_mdc_all_make_delhide(EE_GET(MdcHdr *, D_01B094AC), character, 2, Sg_PacketGetPtr());
+    op_mdc_all_make_delhide(EE_GET(MdcHdr *, g_bahamut_mdc), character, 2, Sg_PacketGetPtr());
     effect_target_set_texture_base(-1, -1, -1);
 }
 
@@ -153,7 +251,7 @@ void bahamut_summon_draw_fading_model(void)
     float transform[4][4];
     float camera[4][4];
     float local[4][4];
-    FadeScene *scene = EE_GET(FadeScene *, D_01B094A8);
+    FadeScene *scene = EE_GET(FadeScene *, g_scene_work);
     void *model = scene->model;
     struct Chr *character;
 
@@ -162,29 +260,29 @@ void bahamut_summon_draw_fading_model(void)
     Ch_TextureLoadImage(character, -1);
     Ch_TextureLoadClut(character, -1);
     draw.flags = 0x5C;
-    draw.packetStart = EE_PUT(Sg_PacketGetPtr());
-    draw.drawIdLo = 0x44;
-    draw.drawIdHi = 0x80;
+    draw.workBuffer = EE_PUT(Sg_PacketGetPtr());
+    draw.blend.alpha = 0x44;
+    draw.blend.fix = 0x80;
     draw.x0A = 0;
-    draw.x0C = 0;
-    draw.x0E = 0;
+    draw.textureOffsets.texture = 0;
+    draw.textureOffsets.palette = 0;
     draw.u = 0;
     draw.v = 0;
     draw.red = 0x80;
     draw.green = 0x80;
     draw.blue = 0x80;
     draw.alpha = 0x80;
-    draw.x1C = 0;
-    draw.x1D = 0;
-    draw.x1E = 0;
-    draw.x1F = 0;
-    draw.clearPacket = 0.0f;
-    draw.clearPoints = 0.0f;
-    draw.clear3C = 0.0f;
-    draw.x40 = 0;
-    draw.x42 = 0;
-    draw.clear44 = 0.0f;
-    draw.clear48 = 0.0f;
+    draw.specular[0] = 0;
+    draw.specular[1] = 0;
+    draw.specular[2] = 0;
+    draw.specular[3] = 0;
+    draw.packet = 0;
+    draw.points = 0;
+    draw.normals = 0;
+    draw.x40[0] = 0;
+    draw.x40[1] = 0;
+    draw.secondMatrix = 0;
+    draw.x48 = 0;
     {
         int d = 100;
         draw.baseLevel = ((d - scene->set.fadeFrames) * 64) / d;
@@ -197,8 +295,8 @@ void bahamut_summon_draw_fading_model(void)
     draw.lightColors = EE_PUT(scene->lightColors);
     draw.lightPositions = EE_PUT(scene->lightPositions);
     draw.localMatrix = EE_PUT(model);
-    op1_mdc_draw(EE_GET(MdcHdr *, D_01B094AC), mdcRequest(&draw), model, local, camera);
-    func_002DA610(0, 0);
+    op1_mdc_draw(EE_GET(MdcHdr *, g_bahamut_mdc), mdcRequest(&draw), model, local, camera);
+    sceGsSyncPath(0, 0);
     effect_target_set_texture_base(-1, -1, -1);
     op_oef2_tex_clut_ovl_trans(0xFFFFFFFFU);
 }

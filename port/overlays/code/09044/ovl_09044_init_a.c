@@ -25,29 +25,29 @@ typedef struct V6DebugState {
     EePtr wA8;
 } V6DebugState;
 
-extern s8 g_OpDebugMode;
+extern V6DebugState g_OpDebugControls;
 
-extern V6DebugState D_2008250;
+extern s8 g_OpDebugMode;
 
 void opu_test_data_read(int);
 
 void op_vram_clear(int, int);
 
-void *func_002EF0D0(void *, int, int);
+void *memset(void *, int, unsigned long);
 
-void func_206C3B8(int);
+void opd_heap_display_set(int);
 
-extern u8 D_01B00000[];
+extern u8 g_overlay_header[];
 
-extern EePtr D_01B09BB0[64];
+extern EePtr g_particle_cfgs[64];
 
-extern int D_01B09DB0[64];
+extern int g_particle_slot_keys[64];
 
-extern Slot80 D_01B09EB0[64];
+extern Slot80 g_particle_slots[64];
 
-extern HeapMgr D_01B0BEB0;
+extern HeapMgr g_particle_heap_mgr;
 
-extern EePtr D_0054D5EC;
+extern EePtr g_OpusOverlayPool;
 
 void opus_ovl_init_debug_direct(OvlR6Obj *th)
 {
@@ -59,40 +59,40 @@ void opus_ovl_init_debug_direct(OvlR6Obj *th)
 
     op_vram_clear(0x3400, 0x800);
     if (g_OpDebugMode != 0) {
-        h = D_2008250.h40;
-        D_2008250.h40 = 0x10;
+        h = g_OpDebugControls.h40;
+        g_OpDebugControls.h40 = 0x10;
         opu_test_data_read(1);
-        D_2008250.h40 = h;
+        g_OpDebugControls.h40 = h;
     }
-    th->vt50 = EE_PUT(D_01B00000);
-    slot = D_01B09EB0;
-    cnt = D_01B09DB0;
+    th->vt50 = EE_PUT(g_overlay_header);
+    slot = g_particle_slots;
+    cnt = g_particle_slot_keys;
     for (i = 0; i < 0x40; i++) {
-        func_002EF0D0(slot, 0, sizeof(*slot));
+        memset(slot, 0, sizeof(*slot));
         slot->slotIndex = i;
         *cnt = 0;
         slot++;
         cnt += 1;
     }
     for (i = 0x3F; i >= 0; i--) {
-        D_01B09BB0[i] = 0;
+        g_particle_cfgs[i] = 0;
     }
-    func_002EF0D0(&D_01B0BEB0, 0, sizeof(HeapMgr));
+    memset(&g_particle_heap_mgr, 0, sizeof(HeapMgr));
     th->p0C = EE_PUT((u8 *)th + 0x21200);
 }
 
 void opus_ovl_shutdown(void)
 {
-    D_0054D5EC = 0;
+    g_OpusOverlayPool = 0;
     g_OpRuntimeState.b11 = 0;
-    if (g_OpRuntimeState.mirror == 0) {
+    if (g_OpRuntimeState.debugMode == 0) {
         return;
     }
-    func_206C3B8(1);
-    func_206C3B8(2);
-    func_206C3B8(0x8003);
+    opd_heap_display_set(1);
+    opd_heap_display_set(2);
+    opd_heap_display_set(0x8003);
 }
 
-void func_01B005A0(void)
+void opus_ovl_callback08_stub(void)
 {
 }

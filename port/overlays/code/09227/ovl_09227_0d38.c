@@ -22,19 +22,19 @@ extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppWorldMatrix[];
 
-extern u8 g_pppCameraMatrix[];
+extern float g_pppCameraMatrix[4][4];
 
-extern u8 g_pppWorldViewMatrix[];
+extern float g_pppWorldViewMatrix[4][4];
 
-extern u8 g_pppScreenMatrix[];
+extern float g_pppScreenMatrix[4][4];
 
-extern u8 g_pppWorldScreenMatrix[];
+extern float g_pppWorldScreenMatrix[4][4];
 
 extern EePtr g_pppPacketPtr;
 
-void Ch_ElemGetMatrix(void *, int, void *);
-
 struct Chr;
+
+void Ch_ElemGetMatrix(struct Chr *, int, void *);
 
 struct Vec4;
 
@@ -54,61 +54,61 @@ int _pppRunPart(Slot80 *, int);
 
 int op_oef2_se_on(void *, int, int);
 
-void sceVu0MulMatrix(void *, void *, void *);
+void sceVu0MulMatrix(void *, const void *, const void *);
 
 void sceVu0ScaleVector(void *, void *, float);
 
-extern int D_01B00638;
+extern int g_motion_ready;
 
-extern int D_01B012C0;
+extern int g_effect_id;
 
-extern EePtr D_01B012C4;
+extern EePtr g_sound_cue_0;
 
-extern EePtr D_01B012C8;
+extern EePtr g_sound_cue_1;
 
-extern int D_01D01400;
+extern int g_effect_frame;
 
-extern int D_01D01404;
+extern int g_caster_id;
 
-extern int D_01D01408;
+extern int g_target_id;
 
 struct Chr;
 
-extern EePtr D_01D0140C;
+extern EePtr g_caster_chr;
 
-extern int D_01D0141C;
+extern int g_target_saved_shadow_mode;
 
-extern float D_01D01440[4];
+extern float g_target_start_pos[4];
 
-extern float D_01D01514;
+extern float g_pull_distance;
 
-extern float D_01D01520[4];
+extern float g_mouth_dir[4];
 
-extern float D_01D01530[4];
+extern float g_swallow_pos[4];
 
-extern Slot80 D_01B012D0;
+extern void MsEffectEndMotion(int, int);
 
-extern Slot80 D_01B01350;
+extern int op_oef2_se_on(void *, int, int);
 
-extern HeapMgr D_01B013D0;
+extern signed char Ch_SetShadowMode(struct Chr *, int);
 
-extern u8 D_01C01400[];
+extern void pppGetRotMatrixZ(void *, int);
 
-extern EePtr D_01D01410;
+extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern HeapCfg D_01D01550;
+extern Slot80 g_mouth_front_part;
 
-void MsEffectEndMotion(int, int);
+extern Slot80 g_mouth_part;
 
-int op_oef2_se_on(void *, int, int);
+extern HeapMgr g_particle_heap_mgr;
+
+extern u8 g_ppp_packet_mem[];
+
+extern EePtr g_target_chr;
+
+extern HeapCfg g_particle_cfg_data;
 
 void Ch_SetOrgMatrix(struct Chr *, float *);
-
-signed char Ch_SetShadowMode(void *, int);
-
-void pppGetRotMatrixZ(void *, int);
-
-void sceVu0ApplyMatrix(void *, void *, void *);
 
 int swallow_update(void)
 {
@@ -129,36 +129,32 @@ int swallow_update(void)
     float tb2;
     float z;
     float one;
-
-    u_long128 zz;
-
-    int tmp;
     HeapMgr *hm;
     int ia;
     int ib;
 
-    if (D_01B00638 == 0) {
+    if (g_motion_ready == 0) {
         return 0;
     }
-    ia = D_01D01400 - 0xA1;
-    ib = D_01D01400 - 0xBF;
-    if (D_01D01400 == 0xA1) {
-        op_oef2_se_on(EE_GET(void *, D_01B012C4), 0x40, 0x100);
-        op_oef2_se_on(EE_GET(void *, D_01B012C8), 0x40, 0x100);
+    ia = g_effect_frame - 0xA1;
+    ib = g_effect_frame - 0xBF;
+    if (g_effect_frame == 0xA1) {
+        op_oef2_se_on(EE_GET(void *, g_sound_cue_0), 0x40, 0x100);
+        op_oef2_se_on(EE_GET(void *, g_sound_cue_1), 0x40, 0x100);
     }
     if (ib >= 0 || ia >= 0) {
-        Ch_ElemGetPos(EE_GET(struct Chr *, D_01D0140C), 0xA8, 0, (struct Vec4 *)a);
-        Ch_ElemGetPos(EE_GET(struct Chr *, D_01D0140C), 0xEB, 0, (struct Vec4 *)b);
-        Ch_ElemGetPos(EE_GET(struct Chr *, D_01D0140C), 0x2D, 0, (struct Vec4 *)D_01D01530);
+        Ch_ElemGetPos(EE_GET(struct Chr *, g_caster_chr), 0xA8, 0, (struct Vec4 *)a);
+        Ch_ElemGetPos(EE_GET(struct Chr *, g_caster_chr), 0xEB, 0, (struct Vec4 *)b);
+        Ch_ElemGetPos(EE_GET(struct Chr *, g_caster_chr), 0x2D, 0, (struct Vec4 *)g_swallow_pos);
         mid[0] = (a[0] + b[0]) * 0.5;
         mid[1] = (a[1] + b[1]) * 0.5;
         mid[2] = (a[2] + b[2]) * 0.5;
-        D_01D01530[1] = mid[1];
-        Ch_ElemGetMatrix(EE_GET(struct Chr *, D_01D0140C), 0x2D, w);
+        g_swallow_pos[1] = mid[1];
+        Ch_ElemGetMatrix(EE_GET(struct Chr *, g_caster_chr), 0x2D, w);
         sceVu0ScaleVector(&w[0], &w[0], 100.0f);
         sceVu0ScaleVector(&w[4], &w[4], 100.0f);
         sceVu0ScaleVector(&w[8], &w[8], 100.0f);
-        ((zz) = ({ Vu0Vec _a = (vu0m_vec(0.0f, 0.0f, 0.0f, 0.0f)); __typeof__(zz) _d; __builtin_memcpy(&_d, &_a, sizeof(_d)); _d; })); *(u_long128 *)&w[12] = zz;
+        *(u_long128 *)&w[12] = 0;
         w[15] = 1.0f;
         pppGetRotMatrixZ(r, 0x4000);
         sceVu0MulMatrix(m, w, r);
@@ -168,67 +164,67 @@ int swallow_update(void)
         c[2] = z;
         c[1] = z;
         c[3] = one;
-        sceVu0ApplyMatrix(D_01D01520, w, c);
+        sceVu0ApplyMatrix(g_mouth_dir, w, c);
         m[12] = mid[0];
         m[13] = mid[1];
         m[14] = mid[2];
         m[15] = 1.0f;
         if (ib == 0) {
-            tb0 = D_01D01440[0];
-            ta2 = D_01D01530[2];
-            ta0 = D_01D01530[0];
-            tb2 = D_01D01440[2];
+            tb0 = g_target_start_pos[0];
+            ta2 = g_swallow_pos[2];
+            ta0 = g_swallow_pos[0];
+            tb2 = g_target_start_pos[2];
             dx = ta0 - tb0;
             dz = ta2 - tb2;
             q = dx * dx + dz * dz;
-            D_01D01514 = q;
-            ((q) = vu0m_sqrt(q), ((tmp) = ({ __typeof__(q) _val = (q); __typeof__(tmp) _out; __builtin_memcpy(&_out, &_val, 4); _out; })));
-            D_01D01514 = q;
+            g_pull_distance = q;
+            ((q) = ({ __typeof__(vu0m_sqrt(({ __typeof__(q) _raw = (q); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }))) _val = (vu0m_sqrt(({ __typeof__(q) _raw = (q); float _f; __builtin_memcpy(&_f, &_raw, 4); _f; }))); __typeof__(q) _out; __builtin_memcpy(&_out, &_val, 4); _out; }));
+            g_pull_distance = q;
         }
-        hm = &D_01B013D0;
-        BindParticleResources(hm, &D_01D01550);
+        hm = &g_particle_heap_mgr;
+        BindParticleResources(hm, &g_particle_cfg_data);
         g_PppCurrentHeapMgr = EE_PUT(hm);
         MsCopyScreenMatrix(g_pppScreenMatrix);
         MsCopyCameraMatrix(g_pppCameraMatrix);
-        g_pppPacketPtr = EE_PUT(D_01C01400);
-        if (D_01B012D0.slotIndex != 0 && ib >= 0) {
-            D_01B012D0.pose.scale[0] = D_01B012D0.pose.scale[1] = D_01B012D0.pose.scale[2] = D_01B012D0.pose.scale[3] = 0.35f;
-            sceVu0ScaleVector(g_pppWorldMatrix, &m[0], D_01B012D0.pose.scale[0]);
-            sceVu0ScaleVector(g_pppWorldMatrix + 0x10, &m[4], D_01B012D0.pose.scale[1]);
-            sceVu0ScaleVector(g_pppWorldMatrix + 0x20, &m[8], D_01B012D0.pose.scale[2]);
+        g_pppPacketPtr = EE_PUT(g_ppp_packet_mem);
+        if (g_mouth_front_part.slotIndex != 0 && ib >= 0) {
+            g_mouth_front_part.pose.scale[0] = g_mouth_front_part.pose.scale[1] = g_mouth_front_part.pose.scale[2] = g_mouth_front_part.pose.scale[3] = 0.35f;
+            sceVu0ScaleVector(g_pppWorldMatrix, &m[0], g_mouth_front_part.pose.scale[0]);
+            sceVu0ScaleVector(g_pppWorldMatrix + 0x10, &m[4], g_mouth_front_part.pose.scale[1]);
+            sceVu0ScaleVector(g_pppWorldMatrix + 0x20, &m[8], g_mouth_front_part.pose.scale[2]);
             *(u_long128 *)(g_pppWorldMatrix + 0x30) = *(u_long128 *)&m[12];
-            sceVu0ScaleVector(d, D_01D01520, 5.0f);
+            sceVu0ScaleVector(d, g_mouth_dir, 5.0f);
             ((float *)(g_pppWorldMatrix + 0x30))[0] += d[0];
             ((float *)(g_pppWorldMatrix + 0x30))[1] += d[1];
             ((float *)(g_pppWorldMatrix + 0x30))[2] += d[2];
             sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
             sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-            g_PppCurrentHeapMgr = EE_PUT(&D_01B013D0);
-            if (_pppRunPart(&D_01B012D0, PARTICLE_STEP_CALLBACKS) != 0) {
-                D_01B012D0.slotIndex = 0;
+            g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+            if (_pppRunPart(&g_mouth_front_part, PARTICLE_STEP_CALLBACKS) != 0) {
+                g_mouth_front_part.slotIndex = 0;
             }
         }
-        if (D_01B01350.slotIndex != 0 && ia >= 0) {
-            D_01B01350.pose.scale[0] = D_01B01350.pose.scale[1] = D_01B01350.pose.scale[2] = D_01B01350.pose.scale[3] = 0.3f;
-            sceVu0ScaleVector(g_pppWorldMatrix, &m[0], D_01B01350.pose.scale[0]);
-            sceVu0ScaleVector(g_pppWorldMatrix + 0x10, &m[4], D_01B01350.pose.scale[1]);
-            sceVu0ScaleVector(g_pppWorldMatrix + 0x20, &m[8], D_01B01350.pose.scale[2]);
+        if (g_mouth_part.slotIndex != 0 && ia >= 0) {
+            g_mouth_part.pose.scale[0] = g_mouth_part.pose.scale[1] = g_mouth_part.pose.scale[2] = g_mouth_part.pose.scale[3] = 0.3f;
+            sceVu0ScaleVector(g_pppWorldMatrix, &m[0], g_mouth_part.pose.scale[0]);
+            sceVu0ScaleVector(g_pppWorldMatrix + 0x10, &m[4], g_mouth_part.pose.scale[1]);
+            sceVu0ScaleVector(g_pppWorldMatrix + 0x20, &m[8], g_mouth_part.pose.scale[2]);
             *(u_long128 *)(g_pppWorldMatrix + 0x30) = *(u_long128 *)&m[12];
             sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
             sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-            g_PppCurrentHeapMgr = EE_PUT(&D_01B013D0);
-            if (_pppRunPart(&D_01B01350, PARTICLE_STEP_CALLBACKS) != 0) {
-                D_01B01350.slotIndex = 0;
+            g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+            if (_pppRunPart(&g_mouth_part, PARTICLE_STEP_CALLBACKS) != 0) {
+                g_mouth_part.slotIndex = 0;
             }
         }
     }
-    if (D_01D01400 == 0x183) {
-        Ch_SetOrgMatrix(EE_GET(void *, D_01D01410), 0);
-        Ch_SetShadowMode(EE_GET(void *, D_01D01410), D_01D0141C);
-        MsEffectEndMotion(D_01D01404, 0);
-        MsEffectEndMotion(D_01D01408, 0);
-        MsEffectTerminate(D_01B012C0);
+    if (g_effect_frame == 0x183) {
+        Ch_SetOrgMatrix(EE_GET(void *, g_target_chr), 0);
+        Ch_SetShadowMode(EE_GET(void *, g_target_chr), g_target_saved_shadow_mode);
+        MsEffectEndMotion(g_caster_id, 0);
+        MsEffectEndMotion(g_target_id, 0);
+        MsEffectTerminate(g_effect_id);
     }
-    D_01D01400++;
+    g_effect_frame++;
     return 0;
 }

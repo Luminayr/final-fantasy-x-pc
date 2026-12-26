@@ -14,11 +14,6 @@ struct BlurTrack {
     u16 flags;
 };
 
-static inline void ClearBlurCallback(BlurTrack *blur)
-{
-    __builtin_memset(&blur->onFinish, 0, sizeof(blur->onFinish));
-}
-
 typedef struct ParticleShake ParticleShake;
 
 struct ParticleShake {
@@ -29,6 +24,25 @@ struct ParticleShake {
     u16 flags;
     u8 pad2E[2];
 };
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
 
 typedef union P8Vec {
     u_long128 q;
@@ -70,10 +84,53 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
 
 typedef struct {
     u8 pad00[0x28];
@@ -92,16 +149,21 @@ typedef struct {
 
 typedef struct {
     ParticleParts parts;
-    u8 buf14B0[0x30];
-    float vec14E0[4], vec14F0[4];
-    float vec1500[4], vec1510[4], vec1520[4];
+    float matrix[4][4];
+    float angles[4];
+    float position[4];
+    float origin[4];
+    float eruption[4];
     BlurTrack blurs[2];
     ParticleShake shakes[2];
     u8 pad15C8[8];
-    u8 buf15D0[0xB0];
-    u8 buf1680[0x140];
-    u8 buf17C0[0x40];
-    float f1800;
+    P8Fade fade;
+    u8 pad1610[0x70];
+    Burst impact;
+    u8 pad17A8[0x18];
+    P8SoundSequence sound;
+    u8 pad17F4[0x0C];
+    float yaw;
     int w1804;
     float phase;
     int finished;
@@ -118,32 +180,32 @@ static inline void SetPartShake(ParticleShake *shake)
     shake->flags |= 3;
 }
 
-extern EePtr D_01B0A568;
+void effect_screen_blur_start(void *, int);
+
+void effect_screen_shake_start(void *, int);
+
+extern EePtr g_scene_work;
 
 extern void ifrit_summon_debris_part1_cb(struct ScriptWork *, void *);
 
 extern void ifrit_summon_debris_part2_cb(struct ScriptWork *, void *);
 
-extern void ifrit_summon_spawn_burst_embers(void);
+extern void ifrit_summon_spawn_burst_rocks(void);
 
 extern void ifrit_summon_spawn_rising_sparks(void);
 
-extern void effect_screen_blur_start(BlurTrack *, s32);
-
-extern void effect_screen_shake_start(ParticleShake *, s32);
-
 void ifrit_summon_debris_explode_start(void)
 {
-    PartScene9612 *base = EE_GET(PartScene9612 *, D_01B0A568);
-    EePtr *firstCallbacks = base->parts.firstCallbacks;
-    ParticlePart *firstParts = base->parts.first;
-    P8PObj *firstObject = &base->parts.objects[3];
-    EePtr *secondCallbacks = base->parts.secondCallbacks;
-    ParticlePart *secondParts = base->parts.second;
-    P8PObj *secondObject = &base->parts.objects[5];
-    BlurTrack *blur = &base->blurs[0];
-    ParticleShake *shake = &base->shakes[0];
-    ParticlePart *p;
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
+    EePtr *firstCallbacks = scene->parts.firstCallbacks;
+    ParticlePart *firstParts = scene->parts.first;
+    P8PObj *firstObject = &scene->parts.objects[3];
+    EePtr *secondCallbacks = scene->parts.secondCallbacks;
+    ParticlePart *secondParts = scene->parts.second;
+    P8PObj *secondObject = &scene->parts.objects[5];
+    BlurTrack *blur = &scene->blurs[0];
+    ParticleShake *shake = &scene->shakes[0];
+    ParticlePart *part;
     s32 i;
 
     for (i = 0x2F; i >= 0; i--) {
@@ -152,9 +214,9 @@ void ifrit_summon_debris_explode_start(void)
     for (i = 0x16; i < 0x30; i++) {
         firstCallbacks[i] = EE_PUT(ifrit_summon_debris_part1_cb);
     }
-    p = firstParts;
-    for (i = 0; i < 0x1A; i++, p++) {
-        p->state = 0;
+    part = firstParts;
+    for (i = 0; i < 0x1A; i++, part++) {
+        part->state = 0;
     }
     firstObject->partCallbacks = EE_PUT(firstCallbacks);
 
@@ -164,16 +226,16 @@ void ifrit_summon_debris_explode_start(void)
     for (i = 4; i < 0x1F; i++) {
         secondCallbacks[i] = EE_PUT(ifrit_summon_debris_part2_cb);
     }
-    p = secondParts;
-    for (i = 0; i < 0x1B; i++, p++) {
-        p->state = 0;
+    part = secondParts;
+    for (i = 0; i < 0x1B; i++, part++) {
+        part->state = 0;
     }
     secondObject->partCallbacks = EE_PUT(secondCallbacks);
 
-    ifrit_summon_spawn_burst_embers();
+    ifrit_summon_spawn_burst_rocks();
     ifrit_summon_spawn_rising_sparks();
 
-    ClearBlurCallback(&base->blurs[0]);
+    scene->blurs[0].onFinish = 0;
     blur->start = 0x64;
     blur->end = 0x28;
     blur->delay = 0;

@@ -17,11 +17,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -46,11 +42,11 @@ struct P8CharacterPath {
     u8 padB2[0xE];
 };
 
-extern P8CharacterPath g_7100;
+void effect_target_get_btl_pos(int, float *);
 
-extern void effect_target_get_btl_pos(int, void *);
+void effect_chr_path_start(void *, int, void *, float, float, float, int);
 
-extern void effect_chr_path_start(P8CharacterPath *, s32, float *, int, float, float, float);
+extern P8CharacterPath g_caster_return_path;
 
 void thwack_return_path_cb(P8CharacterPath *path)
 {
@@ -58,9 +54,9 @@ void thwack_return_path_cb(P8CharacterPath *path)
     float v[4];
     P8CharacterPath *obj;
 
-    obj = &g_7100;
+    obj = &g_caster_return_path;
     effect_target_get_btl_pos(-1, v);
-    effect_chr_path_start(obj, -1, v, 12, 0.25f, 0.5f, 0.75f);
+    effect_chr_path_start(obj, -1, v, 0.25f, 0.5f, 0.75f, 12);
     obj->delay = 19;
     obj->motion.done = 1;
 }

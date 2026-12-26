@@ -43,6 +43,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -55,16 +56,23 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
+
+static __inline__ void copy_vec4_a3(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
+void effect_target_get_pos(int, void *, int);
+
+void effect_motion_seq_init(int, void *, const void *);
+
+float vec3_distance(void *, void *);
 
 typedef struct {
     P8PObj parts[6];
@@ -75,68 +83,41 @@ typedef struct {
     u8 attachments[6][0x40];
     int side, next, count;
     int remaining, duration, turnFrames, phase;
-    int preset, alternate, limitRadius, alternateSide, unk97C;
+    int preset, alternate, limitRadius, alternateSide;
+    int unk97C;
     u8 targets[16];
 } TargetMotion_09492;
 
-extern P8Motion D_01B09078;
-
-static __inline__ void copy_vec4_a3(void *dst, void *src)
-{
-    (vu0_regs.gpr[7] = vu0m_load(src));
-    vu0m_store(dst, vu0_regs.gpr[7]);
-}
-
-static __inline__ void copy_vec4(void *dst, void *src)
-{
-    vu0m_copy(dst, src);
-}
-
-extern const P8MotCmd D_01B00590[];
-
-extern void effect_target_get_pos(int, void *, int);
+extern P8Motion g_motion_seq;
 
 extern void slice_dice_compute_dash_path(TargetMotion_09492 *);
 
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+extern const P8MotCmd g_dash_motion_cmds[];
 
-extern float vec3_distance(void *, void *);
-
-void slice_dice_dash_setup(TargetMotion_09492 *s)
+void slice_dice_dash_setup(TargetMotion_09492 *motion)
 {
-    EE_ARGUMENT(s);
-    float tmp[4];
+    EE_ARGUMENT(motion);
+    float position[4];
     int frames;
 
-    if (s->next == 0) {
-        effect_target_get_pos(-1, s->pivot, 0);
-        slice_dice_compute_dash_path(s);
-        copy_vec4(s->turnRotation, s->targetRotation);
-        s->turnFrames = 6;
-        s->alternateSide = 1;
-        effect_motion_seq_init(-1, &D_01B09078, D_01B00590);
+    if (motion->next == 0) {
+        effect_target_get_pos(-1, motion->pivot, 0);
+        slice_dice_compute_dash_path(motion);
+        copy_vec4_a3(motion->turnRotation, motion->targetRotation);
+        motion->turnFrames = 6;
+        motion->alternateSide = 1;
+        effect_motion_seq_init(-1, &g_motion_seq, g_dash_motion_cmds);
     }
-    effect_target_get_pos(-1, tmp, 0);
-    {
-        float dist = vec3_distance(tmp, s->destination);
-        void *p770 = s->waypoint;
-        void *p760 = s->approach;
-        frames = (int)(dist / 3.5f);
-        if (frames > 300) {
-            frames = 300;
-        }
-        frames++;
-        s->duration = frames;
-        s->remaining = frames;
-        copy_vec4_a3(p770, p760);
-        {
-            void *d = s->start;
-            copy_vec4_a3(d, tmp);
-        }
-        {
-            void *d = s->end;
-            copy_vec4_a3(d, p770);
-        }
-        copy_vec4(s->pivot, s->destination);
+    effect_target_get_pos(-1, position, 0);
+    frames = (int)(vec3_distance(position, motion->destination) / 3.5f);
+    if (frames > 300) {
+        frames = 300;
     }
+    frames++;
+    motion->duration = frames;
+    motion->remaining = frames;
+    copy_vec4_a3(motion->waypoint, motion->approach);
+    copy_vec4_a3(motion->start, position);
+    copy_vec4_a3(motion->end, motion->waypoint);
+    copy_vec4_a3(motion->pivot, motion->destination);
 }

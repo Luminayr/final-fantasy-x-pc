@@ -1,10 +1,13 @@
 /* tu_208 0x1dfc50-0x1e08f0: low; ~Ms (config/tu_map.tsv) */
+/* Playing of character sounds in battle: a table per kind of character maps a sound number to a sound of the
+ * character's own data or a common one, partly with variants for underwater, and it is played at the character's
+ * position. Three small groups stand beside it: stopping the music and starting that of the battle end, the Sphere
+ * Grid stat bonuses and commands of each character, and the flight path of a thrown ball to its target and back. */
 #include "common.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
 #include "ffx/battle_party_stats.h"
 #include "ffx/battle_number_event.h"
-#include "vu0.h"
 
 int MsMusicSync(int a)
 {
@@ -68,7 +71,7 @@ u32 MsChrSeGet(u32 id, int idx)
     chr = MsGetChr(id);
     ok = 1;
     if (idx == 6) {
-        if ((s8)chr->fCF == 0 || chr->condition.bytes.death != 0) {
+        if ((s8)chr->footSoundOn == 0 || chr->condition.bytes.death != 0) {
             ok = 0;
         }
     }
@@ -96,11 +99,11 @@ u32 MsChrSeGet(u32 id, int idx)
         switch (v & 0xF000) {
         case 0x1000:
             {
-                GameState *gs = &D_003172F0;
+                GameState *gs = &btl;
                 v &= 0xFF;
                 v += add;
-                if (gs->f1759 != 0 && v < 10) {
-                    res = gs->w175C[id * 10 + v];
+                if (gs->commonSoundReady != 0 && v < 10) {
+                    res = gs->commonSepIds[id * 10 + v];
                 }
             }
             break;
@@ -112,7 +115,7 @@ u32 MsChrSeGet(u32 id, int idx)
         default:
             v &= 0xFF;
             v += add;
-            chr = MsGetChr(chr->f14);
+            chr = MsGetChr(chr->ownerId);
             if (chr->soundReady != 0 && v < 0x20) {
                 res = chr->sepIds[v];
             }
@@ -125,7 +128,7 @@ u32 MsChrSeGet(u32 id, int idx)
 void MsChrSEfoot(int arg, int v)
 {
     u8 id = arg;
-    MsGetChr(id)->fCF = v;
+    MsGetChr(id)->footSoundOn = v;
 }
 
 int MsChrSePlay(int id, int b) {
@@ -133,9 +136,9 @@ int MsChrSePlay(int id, int b) {
     if (MsGetChrTop() != 0) {
         id &= 0xFF;
         r = MsChrSeGet(id, b);
-        if (r != 0 && D_003172F0.f2010 != r) {
+        if (r != 0 && btl.lastChrSound != r) {
             MsSEP3Dregist(3, id, r, 0, 0);
-            D_003172F0.f2010 = r;
+            btl.lastChrSound = r;
             return r;
         }
     }
@@ -155,8 +158,9 @@ u32 MsChrSePlay2(int id, int b) {
     return 0;
 }
 
-int MsChrSePlayUnhasted(u8 id, int b)
+int MsChrSePlayUnhasted(int arg, int b)
 {
+    u8 id = arg;
     int r = 0;
 
     if (MsGetChr(id)->params.statusTurns[BTL_HASTE] == 0) {
@@ -172,14 +176,15 @@ int MsChrSEplayMotion(int id, int b) {
     if (MsGetChrTop() != 0) {
         id &= 0xFF;
         c = MsGetChr(id);
-        if (c->f15 != 0 && c->f40 != 0.0) {
+        if (c->shown != 0 && c->opacity != 0.0) {
             r = MsChrSePlay(id, b);
         }
     }
     return r;
 }
 
-int MsChrSeFade(u8 id, int unused, int v) {
+int MsChrSeFade(int arg, int unused, int v) {
+    u8 id = arg;
     u32 h = MsChrSeGet(id, unused);
     if (h != 0) {
         MsSEP3DfadeOut(h, v);
@@ -192,9 +197,9 @@ int MsRegSEplay(int id, u32 key) {
     if (key != 0) {
         key |= 0x80000000;
         id = (u8)id;
-        if (D_003172F0.w2014 != key) {
+        if (btl.lastRegSound != key) {
             MsSEP3Dregist(3, id, key, 0, 0);
-            D_003172F0.w2014 = key;
+            btl.lastRegSound = key;
             return key;
         }
     }
@@ -210,8 +215,9 @@ u32 MsRegSEplay2(int id, u32 v) {
     return 0;
 }
 
-int MsRegSEplay3(u8 id, int key)
+int MsRegSEplay3(int arg, int key)
 {
+    u8 id = arg;
     int r = 0;
 
     if (MsGetChr(id)->params.statusTurns[BTL_HASTE] == 0) {
@@ -263,14 +269,11 @@ void MsInitBallSpline(s32 id) {
 
     MsGetChrPos(id, pos);
     for (i = 0; i < 3; i++) {
-        c->f50[i] = pos[i];
+        c->moveStartPos[i] = pos[i];
     }
-    MsGetChrInfo(0xD, c->fA80, 0x10, g_BtlBallTargetOfs);
+    MsGetChrInfo(0xD, c->targets, 0x10, g_BtlBallTargetOfs);
 }
 
-extern double D_0056F7E8;
-extern double D_0056F7F0;
-double func_002ED038(float);
 void MsMoveSplineSet(int v);
 void MsAddPoint(float *dst, float *a, float *b);
 void MsVectorNormal2(float *dst, float *a, float *b, float f);
@@ -278,7 +281,6 @@ void MsMiddlePoint(float *dst, float *a, float *b, float f1, float f2);
 struct Chr;
 
 void MsSetBallSpline(int id) {
-    double _x;
     float pos[4];
     float tmp[4];
     float opt[4];
@@ -294,11 +296,11 @@ void MsSetBallSpline(int id) {
 
     target = -1;
     chr = MsGetChr(id);
-    owner_id = chr->f14;
+    owner_id = chr->ownerId;
     owner = MsGetChr(owner_id);
     MsMoveSplineSet(2);
     for (i = 0; i < 31; i++) {
-        if ((owner->fA80 >> i) & 1) {
+        if ((owner->targets >> i) & 1) {
             target = i;
             break;
         }
@@ -322,32 +324,23 @@ void MsSetBallSpline(int id) {
             float d = MsGetMoveTargetPos(id, chr, 12, pos, 0);
             MsAddPoint(pos, pos, g_BtlBallTargetOfs);
             if (dmg == 1) {
-                MsVectorNormal2(tmp, chr->f50, pos, d);
+                MsVectorNormal2(tmp, chr->moveStartPos, pos, d);
                 MsAddPoint(pos, pos, tmp);
                 if (g_BtlUnderwater == 0) {
                     pos[1] = MsGetChrGround(target);
                 }
             }
         }
-        MsMoveSplineRegist(2, 0, 0, chr->f50);
-        MsMoveSplineRegist(2, 0, 0, chr->f50);
+        MsMoveSplineRegist(2, 0, 0, chr->moveStartPos);
+        MsMoveSplineRegist(2, 0, 0, chr->moveStartPos);
         t = 0.0f;
         dt = 1.3f;
-        for (i = 0; i < 7; ) {
-            int n;
-
+        for (i = 0; i < 7; i++) {
             t += dt;
-            MsMiddlePoint(tmp, chr->f50, pos, t, 10.0f - t);
-            n = 7 - i;
-            i++;
-            tmp[1] += (chr->f50[1] - tmp[1]) * n * 0.03125f;
+            MsMiddlePoint(tmp, chr->moveStartPos, pos, t, 10.0f - t);
+            tmp[1] += (chr->moveStartPos[1] - tmp[1]) * (7 - i) * 0.03125f;
             MsMoveSplineRegist(2, 0, 0, tmp);
-            {
-                double _d;
-                _x = func_002ED038(dt);
-                MIPS_LD_CONST_AFTER(_d, D_0056F7E8, _x, 0.001);
-                dt = func_002EC440(func_002EBC08(_x, _d));
-            }
+            dt -= 0.001;
         }
         MsMoveSplineRegist(2, 0, 0, pos);
         MsMoveSplineRegist(2, 0, 0, pos);
@@ -359,32 +352,26 @@ void MsSetBallSpline(int id) {
             float vy;
             float ay;
 
-            MsMoveSplineRegist(2, 0, 0, chr->f50);
-            MsMoveSplineRegist(2, 0, 0, chr->f50);
+            MsMoveSplineRegist(2, 0, 0, chr->moveStartPos);
+            MsMoveSplineRegist(2, 0, 0, chr->moveStartPos);
             Ch_OptposGet(owner->chr, 11, opt);
             t = 0.0f;
             dt = 1.1f;
             y_off = 0.0f;
-            vy = (float)(-(int)((u32)chr->f11A / 3) - 1);
+            vy = (float)(-(int)((u32)chr->moveFrames / 3) - 1);
             ay = -vy * 0.25f;
-            for (i = 0; i < 7; ) {
+            for (i = 0; i < 7; i++) {
                 t += dt;
                 y_off += vy;
-                i++;
-                MsMiddlePoint(tmp, chr->f50, opt, t, 10.0f - t);
+                MsMiddlePoint(tmp, chr->moveStartPos, opt, t, 10.0f - t);
                 vy += ay;
                 tmp[1] += y_off;
                 MsMoveSplineRegist(2, 0, 0, tmp);
-                {
-                    double _d;
-                    _x = func_002ED038(dt);
-                    MIPS_LD_CONST_AFTER(_d, D_0056F7F0, _x, 0.001);
-                    dt = func_002EC440(func_002EBC08(_x, _d));
-                }
+                dt -= 0.001;
             }
             MsMoveSplineRegist(2, 0, 0, opt);
             MsMoveSplineRegist(2, 0, 0, opt);
-            if ((int)chr->f11A - (int)chr->f112 < 8) {
+            if ((int)chr->moveFrames - (int)chr->moveFrame < 8) {
                 chr->motionLevel = 3;
             }
         }

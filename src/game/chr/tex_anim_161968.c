@@ -1,3 +1,7 @@
+/* The rest of the new texture animation, whose main part is in tex_anim.c. One function moves a channel to a given
+ * key image; the mouth movement of ch_1074A8.c uses it to switch the mouth between two images on channel 1, which
+ * stands for all channels of the mouth type. The other selects the animation of a slot with its flags and restarts
+ * all 64 channels when the animation changes. */
 #include "common.h"
 #include "ffx/yi_map.h"
 #include "ffx/tex_anim.h"
@@ -24,30 +28,22 @@ static inline void set_channel_value(TexAnimChannel *entry, int value)
 
 void TexAnim_ResetPos(int slot, int channel, int value)
 {
-    TexAnimSlot *r = &D_0078D898[slot];
+    TexAnimSlot *r = &g_TexAnimSlots[slot];
 
     if (r->header) {
         TexAnimChannels *work = r->work;
         TexAnimChannel *entry;
 
         if (channel == 1) {
-            s8 *end;
-            TexAnimChannel *current;
-            int active;
-            s8 *flag;
+            int active = 1;
+            int i;
 
-            end = work->flags + 64;
-
-            current = work->ent;
-            active = 1;
-            flag = work->flags;
-            do {
-                if (*flag++ == active) {
-                    entry = current;
+            for (i = 0; i < 64; i++) {
+                if (work->flags[i] == active) {
+                    entry = &work->ent[i];
                     set_channel_value(entry, value);
                 }
-                current++;
-            } while ((sptr)flag < (sptr)end);
+            }
         } else {
             entry = &work->ent[channel];
             set_channel_value(entry, value);
@@ -57,7 +53,7 @@ void TexAnim_ResetPos(int slot, int channel, int value)
 
 void tex_anim_no_set_new(int a0, int a1, int a2, int a3) {
     if (a1 == 4) {
-        TexAnimSlot *r = &D_0078D898[a0];
+        TexAnimSlot *r = &g_TexAnimSlots[a0];
 
         if (r->header != 0) {
             r->flags[a2] = a3;

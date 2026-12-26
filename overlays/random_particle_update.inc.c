@@ -1,14 +1,7 @@
+/* One frame of a piece of debris. The includer defines ACTIVATION_AGE, the frame in which the piece starts to fly. */
 #include "vu0.h"
 #include "vu0_overlay.h"
-
-typedef struct {
-    float velocity[4];
-    float acceleration[4];
-    u16 age;
-    u8 state;
-    u8 pad;
-    int spin[3];
-} Particle;
+#include "debris_particle.h"
 
 typedef struct {
     u8 pad00[0xA0];
@@ -20,30 +13,30 @@ typedef struct {
     void *data;
 } Model;
 
-extern Particle PARTICLES[];
-extern int PARTICLE_INDEX;
-extern u8 MODEL_DATA[];
-extern u32 MsRnd(void);
+extern DebrisParticle g_debris_particles[];
+extern int g_debris_particle_index;
+extern u8 g_refract_cache_ptr[];
+extern int MsRnd(void);
 
 /* Normalize the model direction, then vary its speed and vertical component
  * with two successive values from the VU random generator. */
 #define RANDOM_VELOCITY(out, dir, params) \
     OVL_RANDOM_VELOCITY(out, dir, params)
 
-void UPDATE_PARTICLE(Model *model)
+void ego_random_debris_particle_step(Model *model)
 {
-    Particle *p = &PARTICLES[PARTICLE_INDEX];
+    DebrisParticle *p = &g_debris_particles[g_debris_particle_index];
     float params[4];
     float *position;
     int *rotation;
 
 again:
     switch (p->state) {
-    case 0:
-        model->data = MODEL_DATA;
-        p->state = 1;
+    case DEBRIS_SET_MODEL:
+        model->data = g_refract_cache_ptr;
+        p->state = DEBRIS_LAUNCH;
         break;
-    case 1: {
+    case DEBRIS_LAUNCH: {
         int random;
         int shift;
         params[0] = 12.0f;
@@ -60,16 +53,16 @@ again:
         p->acceleration[1] = 0.0f;
         p->acceleration[2] = -0.9f;
         p->age = 0;
-        p->state = 2;
+        p->state = DEBRIS_WAITS;
         break;
     }
-    case 2:
+    case DEBRIS_WAITS:
         if (p->age >= ACTIVATION_AGE) {
-            p->state = 3;
-            goto again; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
+            p->state = DEBRIS_FLIES;
+            goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case 3:
+    case DEBRIS_FLIES:
         position = model->position;
         rotation = model->rotation;
         RC_VEC3_ADD(p->velocity, p->velocity, p->acceleration);
@@ -82,5 +75,5 @@ again:
         break;
     }
     p->age++;
-    PARTICLE_INDEX++;
+    g_debris_particle_index++;
 }

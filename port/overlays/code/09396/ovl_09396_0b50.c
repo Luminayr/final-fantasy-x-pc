@@ -10,22 +10,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -40,6 +27,24 @@ struct EffectScript {
     u8 state;
     u8 loop_sp;
     u8 call_sp;
+};
+
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
 };
 
 typedef struct P8Node {
@@ -61,14 +66,6 @@ typedef struct P8List {
     int count;
 } P8List;
 
-typedef union P8Vec {
-    u_long128 q;
-    float f[4];
-    struct {
-        float x, y, z, w;
-    } v;
-} P8Vec;
-
 typedef struct HeapCfg P8PppCfg;
 
 typedef struct P8PppMgr {
@@ -81,102 +78,69 @@ typedef struct P8PppMgr {
     P8List list;
 } P8PppMgr;
 
-typedef struct P8PObj P8PObj;
+struct ShapeAnimation;
 
-typedef void (*P8PObjFn)(P8PObj *);
+struct EffectScript;
 
-struct P8PObj {
-    u8 pad00[0x1E];
-    u16 enabled;
-    u8 pad20[0x20];
-    P8Vec position;
-    int rotation[4];
-    P8Vec scale;
-    s16 channels[4];
-    u8 pad78[8];
-    union {
-        P8Vec mtx[4];
-        float matrix[4][4];
-    } basis;
-    P8Vec rot;
-    P8Vec trans;
-    P8Vec offset;
-    P8Vec color;
-    EePtr on_frame;
-    EePtr on_tick;
-    EePtr slotCallbacks;
-    EePtr partCallbacks;
-    EePtr attachment;
-    int delay;
-    int frame;
-    int trigger;
-    union {
-        int chr;
-        int countdown;
-    } param;
-    u16 flags;
-    u8 mode;
-};
+P8Task *effect_task_alloc(P8TaskFn);
 
-extern u8 D_01B00040[];
-
-extern EffectScriptWord D_01B00608[];
-
-extern P8PppMgr D_01B07AA0;
-
-extern int D_01B07AE0;
-
-extern EePtr D_01B07AE4;
-
-extern EffectScript D_01B07AE8;
-
-extern EePtr D_01B07B68;
-
-extern EePtr D_01B07B6C;
-
-extern Oef2Hdr D_01B0D5C0;
-
-extern u8 D_01B91540[];
-
-extern void mind_blast_script_task(void *);
-
-extern void mind_blast_particles_task(void);
+void effect_task_enqueue(P8Task *);
 
 void particle_mgr_init(void *, void *, void *, int);
+
+void effect_set_map_color_mod(int);
+
+void effect_script_start(void *, const void *);
+
+extern u8 g_particle_prop_ops[];
+
+extern EffectScriptWord g_scene_script_code[];
+
+extern P8PppMgr g_particle_mgr;
+
+extern EePtr g_particle_heap_buf;
+
+extern EePtr g_ppp_packet_buf;
+
+extern EffectScript g_scene_script;
+
+extern EePtr g_scene_work;
+
+extern EePtr g_screen_capture_buf;
+
+extern Oef2Hdr g_effect_oef2_data;
+
+extern u8 g_work_mem[];
+
+extern void mind_blast_script_task(P8Task *);
+
+extern void mind_blast_particles_task(P8Task *);
 
 void mind_blast_work_init(void);
 
 void mind_blast_rebind_shatter_tex0(void);
 
-void effect_script_start(EffectScript *, EffectScriptWord *);
-
-void effect_set_map_color_mod(int);
-
-u8 *effect_task_alloc(void *);
-
-void effect_task_enqueue(void *);
-
 int mind_blast_scene_init(void)
 {
-    u8 *buf = D_01B91540;
-    P8PppMgr *mgr = &D_01B07AA0;
-    u8 *t;
+    u8 *buf = g_work_mem;
+    P8PppMgr *mgr = &g_particle_mgr;
+    P8Task *t;
 
-    D_01B07AE0 = 0;
-    D_01B07AE4 = EE_PUT(buf + 0x40000);
-    D_01B07B6C = EE_PUT(buf + 0xE0000);
-    D_01B07B68 = EE_PUT(buf + 0x148000);
-    mgr->cfg = EE_PUT(op_oef2_a_get(&D_01B0D5C0, 8, 0));
-    particle_mgr_init(mgr, D_01B00040, buf, 0x40000);
+    g_particle_heap_buf = 0;
+    g_ppp_packet_buf = EE_PUT(buf + 0x40000);
+    g_screen_capture_buf = EE_PUT(buf + 0xE0000);
+    g_scene_work = EE_PUT(buf + 0x148000);
+    mgr->cfg = EE_PUT(op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_PARTICLES, 0));
+    particle_mgr_init(mgr, g_particle_prop_ops, buf, 0x40000);
     mind_blast_work_init();
     mind_blast_rebind_shatter_tex0();
-    effect_script_start(&D_01B07AE8, D_01B00608);
+    effect_script_start(&g_scene_script, g_scene_script_code);
     effect_set_map_color_mod(1);
     t = effect_task_alloc(mind_blast_script_task);
-    t[0x18] = 1;
+    t->group = 1;
     effect_task_enqueue(t);
     t = effect_task_alloc(mind_blast_particles_task);
-    t[0x18] = 2;
+    t->group = 2;
     effect_task_enqueue(t);
     return 0;
 }

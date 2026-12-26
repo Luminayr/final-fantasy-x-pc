@@ -1,9 +1,8 @@
-#include "common.h"
-
-typedef struct {
-    void *p00;
-    void *p04;
-} Task09386;
+/* Effect 09386 (Elemental Shift): the scene task, run once per frame. It starts one particle with a sound at bone 1
+ * of the caster and lets the colour of the caster change every 15 frames: red, yellow, green, cyan, blue, magenta and
+ * back to normal. Init and per-frame update of the effect are in ovl_09386_3b00.c and ovl_09386_3d08.c. */
+#include "ego_init.h"
+#include "ego_objects.h"
 
 typedef struct {
     u8 pad00[0x18];
@@ -11,229 +10,98 @@ typedef struct {
     u8 pad1C[0x10];
     int timer;
     u8 pad30[0x50];
-    u8 s80[0x20];
-    float fA0;
-    float fA4;
-    float fA8;
-    float fAC;
-    u8 sB0[0x150];
-    u8 s200[0x100];
-} St09386;
+    EgoVec scale;       /* 0x80 */
+    EgoStdMat mat;      /* 0xB0 */
+    EgoNdPart particle; /* 0x200 */
+} ElementalShiftScene;
 
-typedef struct {
-    u8 pad00[0x58];
-    void *p58;
-} Obj07A0;
+extern struct Oef2Hdr *g_effect_oef2;
+extern int g_caster_id;
+extern EgoIVec g_root_rot;
+extern EgoStdMat g_root_mat;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern EgoChr g_caster_ego_chr;
+extern EgoBonePos g_caster_bone_pos;
+extern EgoSe g_shift_se;
+extern struct HeapMgr g_particle_heap_mgr;
+extern EgoPartRes *g_particle_cfg;
 
-typedef struct {
-    void *p00;
-    void *p04;
-    void *p08;
-    void *p0C;
-    void *p10;
-    void *p14;
-} Args24;
+extern void EgoChr_set_shade_color_thunk(void *);
 
-typedef struct {
-    void *p00;
-    void *p04;
-    void *p08;
-    u8 b0C;
-} Args0D;
+static __inline__ void set_chr_color(EgoChr *obj, float r, float g, float b, int frames) {
+    struct { EgoChr *obj; float r; float g; float b; int frames; } m;
+    m.obj = obj; m.r = r; m.g = g; m.b = b; m.frames = frames;
+    EgoChr_set_shade_color_thunk(&m);
+}
 
-typedef struct {
-    void *p00;
-    float f04;
-    float f08;
-    float f0C;
-    int w10;
-} ArgsColor;
-
-extern void *D_01B00370;
-extern void *D_01B00378;
-extern u8 D_01B00500[];
-extern u8 D_01B00530[];
-extern u8 D_01B00758[];
-extern u8 D_01B00778[];
-extern Obj07A0 D_01B007A0;
-extern u8 D_01B00840[];
-extern u8 D_01B02C60[];
-extern u8 D_01B0DB50[];
-extern void *D_01B0DB7C;
-
-extern void func_01B04A08(void *);
-extern void func_01B05178(void *);
-extern void func_01B05218(void *);
-extern void func_01B05320(void *);
-extern void func_01B07F18(void *);
-extern void EgoBonePos_init(void *);
-extern void func_01B09650(void *);
-extern void func_01B0AF08(void *);
-extern void func_01B0AF40(void *);
-extern void func_01B0B7B0(void *);
-extern void EgoListItm_unlink(void *);
-
-void elemental_shift_scene_task(Task09386 *a0) {
-    union {
-        Args24 a24;
-        Args0D a0d;
-        ArgsColor ac;
-        struct {
-            u8 pad[0x10];
-            Args24 a10;
-        } s10;
-    } args;
-    void *arg30;
-    void *arg34;
-    void *arg38;
-    St09386 *st = (St09386 *)a0->p04;
+void elemental_shift_scene_task(EgoTaskCall *call) {
+    ElementalShiftScene *st = (ElementalShiftScene *)call->context;
 
 again:
     switch (st->state) {
     case 0: {
-        void *p840 = D_01B00840;
-        args.a0d.p00 = &D_01B007A0;
-        args.a0d.p04 = D_01B00758;
-        args.a0d.p08 = D_01B00378;
-        args.a0d.b0C = 0;
-        func_01B05178(&args);
-
-        args.a24.p00 = p840;
-        args.a24.p04 = D_01B00758;
-        args.a24.p08 = D_01B007A0.p58;
-        args.a24.p0C = (void *)1;
-        EgoBonePos_init(&args);
+        EgoBonePos *bonePos = &g_caster_bone_pos;
+        ego_chr_init(&g_caster_ego_chr, &g_scene_root, g_caster_id, 0);
+        ego_bone_pos_init(bonePos, &g_scene_root, (Chr *)g_caster_ego_chr.chr, 1);
         st->state = 10;
     }
-    case 10: {
-        Args24 *a10;
-        args.a24.p00 = st->s80;
-        args.a24.p04 = D_01B00758;
-        func_01B07F18(&args);
-
-        {
-            float f0 = 1.0f;
-            float f1 = 0.2f;
-            Args24 *v1;
-            void *p500;
-            Args24 *a0r;
-            v1 = &args.s10.a10;
-            args.s10.a10.p00 = st->sB0;
-            p500 = D_01B00500;
-            *(void * volatile *)&v1->p0C = D_01B00840;
-            *(volatile float *)&st->fA8 = f0;
-            *(volatile float *)&st->fAC = f1;
-            a0r = v1;
-            v1->p10 = p500;
-            args.s10.a10.p14 = st->s80;
-            st->fA4 = f0;
-            st->fA0 = f0;
-            v1->p04 = D_01B00758;
-            v1->p08 = D_01B00530;
-            a10 = a0r;
-        }
-        func_01B09650(a10);
-
-        args.a24.p00 = st->s200;
-        args.a24.p04 = D_01B00778;
-        args.a24.p08 = st->sB0;
-        args.a24.p0C = D_01B0DB7C;
-        args.a24.p10 = D_01B0DB50;
-        args.a24.p14 = 0;
-        func_01B0B7B0(&args);
-
-        args.a24.p00 = D_01B02C60;
-        args.a24.p04 = D_01B00758;
-        args.a24.p08 = D_01B00530;
-        args.a24.p0C = D_01B00840;
-        args.a24.p10 = D_01B00370;
-        args.a24.p14 = 0;
-        func_01B0AF40(&args);
-
-        args.a24.p00 = D_01B02C60;
-        args.a24.p04 = 0;
-        func_01B0AF08(&args);
+        /* fallthrough */
+    case 10:
+        ego_vec_init(&st->scale, &g_scene_root);
+        st->scale.v.x = 1.0f;
+        st->scale.v.y = 1.0f;
+        st->scale.v.z = 1.0f;
+        st->scale.v.w = 0.2f;
+        ego_std_mat_init(&st->mat, &g_scene_root, &g_root_mat, &g_caster_bone_pos.position, &g_root_rot, &st->scale);
+        ego_part_init(&st->particle, &g_effect_root, &st->mat, g_particle_cfg, &g_particle_heap_mgr, 0);
+        ego_se_init(&g_shift_se, &g_scene_root, &g_root_mat, &g_caster_bone_pos.position, g_effect_oef2, 0);
+        ego_se_start(&g_shift_se, 0);
         st->state = 30;
-        goto again; /* DEBT(GOTO): preserve ee-gcc CFG */
-    }
+        goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
     case 30:
-        args.ac.p00 = &D_01B007A0;
-        args.ac.f04 = 1.0f;
-        args.ac.f08 = 0.4f;
-        args.ac.f0C = 0.4f;
-        args.ac.w10 = 15;
-        func_01B04A08(&args);
+        set_chr_color(&g_caster_ego_chr, 1.0f, 0.4f, 0.4f, 15);
         st->timer = 0;
         st->state++;
         break;
     case 31:
         if (st->timer >= 15) {
-            args.ac.p00 = &D_01B007A0;
-            args.ac.f04 = 1.0f;
-            args.ac.f08 = 1.0f;
-            args.ac.f0C = 0.4f;
-            args.ac.w10 = 15;
-            func_01B04A08(&args);
+            set_chr_color(&g_caster_ego_chr, 1.0f, 1.0f, 0.4f, 15);
             st->timer = 0;
             st->state++;
         }
         break;
     case 32:
         if (st->timer >= 15) {
-            args.ac.p00 = &D_01B007A0;
-            args.ac.f04 = 0.4f;
-            args.ac.f08 = 1.0f;
-            args.ac.f0C = 0.4f;
-            args.ac.w10 = 15;
-            func_01B04A08(&args);
+            set_chr_color(&g_caster_ego_chr, 0.4f, 1.0f, 0.4f, 15);
             st->timer = 0;
             st->state++;
         }
         break;
     case 33:
         if (st->timer >= 15) {
-            args.ac.p00 = &D_01B007A0;
-            args.ac.f04 = 0.4f;
-            args.ac.f08 = 1.0f;
-            args.ac.f0C = 1.0f;
-            args.ac.w10 = 15;
-            func_01B04A08(&args);
+            set_chr_color(&g_caster_ego_chr, 0.4f, 1.0f, 1.0f, 15);
             st->timer = 0;
             st->state++;
         }
         break;
     case 34:
         if (st->timer >= 15) {
-            args.ac.p00 = &D_01B007A0;
-            args.ac.f04 = 0.4f;
-            args.ac.f08 = 0.4f;
-            args.ac.f0C = 1.0f;
-            args.ac.w10 = 15;
-            func_01B04A08(&args);
+            set_chr_color(&g_caster_ego_chr, 0.4f, 0.4f, 1.0f, 15);
             st->timer = 0;
             st->state++;
         }
         break;
     case 35:
         if (st->timer >= 15) {
-            args.ac.p00 = &D_01B007A0;
-            args.ac.f04 = 1.0f;
-            args.ac.f08 = 0.4f;
-            args.ac.f0C = 1.0f;
-            args.ac.w10 = 15;
-            func_01B04A08(&args);
+            set_chr_color(&g_caster_ego_chr, 1.0f, 0.4f, 1.0f, 15);
             st->timer = 0;
             st->state++;
         }
         break;
     case 36:
         if (st->timer >= 15) {
-            args.ac.p00 = &D_01B007A0;
-            args.ac.f04 = 1.0f;
-            args.ac.f08 = 1.0f;
-            args.ac.f0C = 1.0f;
-            args.ac.w10 = 15;
-            func_01B04A08(&args);
+            set_chr_color(&g_caster_ego_chr, 1.0f, 1.0f, 1.0f, 15);
             st->state = 10000;
         }
         break;
@@ -249,12 +117,9 @@ again:
         }
         break;
     case 10000:
-        arg30 = &D_01B007A0;
-        func_01B05320(&arg30);
-        arg34 = &D_01B007A0;
-        func_01B05218(&arg34);
-        arg38 = a0->p00;
-        EgoListItm_unlink(&arg38);
+        ego_chr_detach(&g_caster_ego_chr);
+        ego_chr_restore(&g_caster_ego_chr);
+        ego_task_unlink(call->task);
         break;
     }
 

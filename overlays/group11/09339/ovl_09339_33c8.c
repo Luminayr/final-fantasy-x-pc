@@ -1,29 +1,14 @@
 /* Shared 09339-family -O0 init helper (136 B, 6 containers). */
-#include "ego.h"
+#include "ego_optpos.h"
 
-typedef struct {
-    EgoClass *klass;
-    u8 pad04[0x28];
-    float f2c;
-    u32 w30;
-    u32 w34;
-} EgoOptpos;
+extern EgoClass g_ego_optpos_class; /* EgoOptpos */
+extern void EgoNode_attach(EgoOptposInit *);
 
-typedef struct {
-    EgoOptpos *obj;
-    u32 w04;
-    u32 w08;
-    u32 w0c;
-} OvlArgs_09339_33c8;
-
-extern EgoClass g_vtbl_0fb8; /* EgoOptpos */
-extern void EgoNode_attach(OvlArgs_09339_33c8 *);
-
-void EgoOptpos_init(OvlArgs_09339_33c8 *a0)
+void EgoOptpos_init(EgoOptposInit *a0)
 {
-    a0->obj->klass = &g_vtbl_0fb8;
+    a0->obj->node.klass = &g_ego_optpos_class;
     EgoNode_attach(a0);
-    a0->obj->f2c = 1.0f;
-    a0->obj->w30 = a0->w08;
-    a0->obj->w34 = a0->w0c;
+    a0->obj->pos[3] = 1.0f;
+    a0->obj->chr = a0->chr;
+    a0->obj->optIndex = a0->optIndex;
 }

@@ -1,4 +1,8 @@
 /* tu_160 0x19a708-0x19bad8: low; rcbgFP (config/tu_map.tsv) */
+/* Runs the field particles of four maps. For maps 97, 565 and 566 it starts a table of particles and keeps them on
+ * the moving sea: on 97 also at bones of characters, with two spray effects switched by the roll of the sea. For map
+ * 173 it plays four timed particle sequences on an event character, started by a script command. rcbgMain.c adds the
+ * object of the map to the scene. Also here: the world, clip and screen matrices for the background models. */
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
@@ -13,13 +17,13 @@ void rcbgSetWorldMatrix(void *dst) {
 }
 
 void rcbgSetClipMatrix(float a, float b, float c, float d, float e) {
-    sceVu0UnitMatrix(D_00313910);
-    D_00313910[15] = 0;
-    D_00313910[11] = 1.0f;
-    D_00313910[0] = (c + c) / a;
-    D_00313910[5] = (c + c) / b;
-    D_00313910[10] = (e + d) / (e - d);
-    D_00313910[14] = e * -2.0f * d / (e - d);
+    sceVu0UnitMatrix(g_RcbgClipMatrix);
+    g_RcbgClipMatrix[15] = 0;
+    g_RcbgClipMatrix[11] = 1.0f;
+    g_RcbgClipMatrix[0] = (c + c) / a;
+    g_RcbgClipMatrix[5] = (c + c) / b;
+    g_RcbgClipMatrix[10] = (e + d) / (e - d);
+    g_RcbgClipMatrix[14] = e * -2.0f * d / (e - d);
 }
 
 void rcbgSetClipMatrixFromScreen(void) {
@@ -27,27 +31,26 @@ void rcbgSetClipMatrixFromScreen(void) {
 }
 
 void rcbgUpdateMatrix(void) {
-    sceVu0MulMatrix(g_RcbgViewWorldMatrix, D_003142A0, g_RcbgWorldMatrix);
-    sceVu0MulMatrix(g_RcbgClipWorldMatrix, D_00313910, g_RcbgViewWorldMatrix);
+    sceVu0MulMatrix(g_RcbgViewWorldMatrix, ms_camera_matrix, g_RcbgWorldMatrix);
+    sceVu0MulMatrix(g_RcbgClipWorldMatrix, g_RcbgClipMatrix, g_RcbgViewWorldMatrix);
     sceVu0MulMatrix(g_RcbgScreenWorldMatrix, g_ScreenMatrix, g_RcbgViewWorldMatrix);
 }
 
-int rcbgClipVertex(char *m, char *v, int n) {
-    int f;
-    int c;
-
-    vu0_clip_begin(m);
-    f = 0x3F;
-loop:
-    RC_CLIP_NEXT(v, c);
-    f &= c;
-    if (f != 0) {
+/* The clip flags that the next n vertices have in common with `flags`; 0 as soon as there are none left. */
+static inline int rcbgClipRest(char *v, int n, int flags) {
+    VU0_CLIP_NEXT(v, flags);
+    if (flags != 0) {
         MIPS_ADDI(n, -1);
         if (n > 0) {
-            goto loop; /* DEBT(GOTO): preserve ee-gcc CFG */
+            return rcbgClipRest(v, n, flags);
         }
     }
-    return f;
+    return flags;
+}
+
+int rcbgClipVertex(char *m, char *v, int n) {
+    vu0_clip_begin(m);
+    return rcbgClipRest(v, n, 0x3F);
 }
 
 void rcbgFPmGetMatrix(FieldParticleEntry *e, void *sub)
@@ -59,7 +62,7 @@ void rcbgFPmGetMatrix(FieldParticleEntry *e, void *sub)
 
     RC_VEC3_SCALE_F(v, p, k, ki);
     sceVu0UnitMatrix(sub);
-    rcMat4fSetScaleVec3f(sub, &e->scale);
+    rcMat4fSetScaleVec3f(sub, (float *)&e->scale);
     op_rt_m_yxz(sub, sub, v, &e->position);
 }
 
@@ -112,7 +115,7 @@ int rcbgFPmStartList(FieldParticleEntry *e, int n) {
     return ok;
 }
 
-W3Obj *rcbgFpGetWork(int id, int i, int j)
+void *rcbgFpGetWork(int id, int i, int j)
 {
     Slot80 *s;
     ScriptWork *m;
@@ -133,10 +136,10 @@ W3Obj *rcbgFpGetWork(int id, int i, int j)
             }
         }
     }
-    return (W3Obj *)r;
+    return r;
 }
 
-W3Obj *rcbgFpGetWork2(int id, int n, int i, int j)
+void *rcbgFpGetWork2(int id, int n, int i, int j)
 {
     Slot80 *s;
     ScriptWork *m;
@@ -163,7 +166,7 @@ W3Obj *rcbgFpGetWork2(int id, int n, int i, int j)
             }
         }
     }
-    return (W3Obj *)r;
+    return r;
 }
 
 typedef struct FPm097 {
@@ -189,13 +192,13 @@ void rcbgFPm097Delete(void *p) {
     _rcFree(p);
 }
 
-void rcbgFPm097Proc000(R2Vt2 *arg0);
-void rcbgFPm097Init(R2Vt2 *o) {
-    func_002EF0D0(o, 0, sizeof(FPm097));
+void rcbgFPm097Proc000(RcbgObject *arg0);
+void rcbgFPm097Init(RcbgObject *o) {
+    memset(o, 0, sizeof(FPm097));
     o->id = 0x20008;
-    o->p4 = rcbgFPm097Delete; /* the original: address of the function before + 0x40 */
-    o->p8 = rcbgFPm097Proc000; /* the original: address of the function before + 8 */
-    o->pC = 0;
+    o->dtor = (void (*)(RcbgObject *))rcbgFPm097Delete;
+    o->update = rcbgFPm097Proc000;
+    o->draw = 0;
 }
 
 void rcbgFPm097Fini(void *p)
@@ -205,9 +208,9 @@ void rcbgFPm097Fini(void *p)
 extern FieldParticleEntry g_RcbgFPm097List[9];
 struct FPm097;
 void rcbgFPm097Proc001(struct FPm097 *o);
-void rcbgFPm097Proc000(R2Vt2 *arg0) {
+void rcbgFPm097Proc000(RcbgObject *arg0) {
     if (rcbgFPmStartList(g_RcbgFPm097List, 9) != 0) {
-        arg0->p8 = rcbgFPm097Proc001;
+        arg0->update = (void (*)(RcbgObject *))rcbgFPm097Proc001;
     }
 }
 
@@ -295,13 +298,12 @@ void rcbgFPm097Proc001(FPm097 *o)
                             float z = 0.0f; /* a second zero ($f21), loaded inside the loop */
                             rot[0] = rot[2] = z;
                         }
-                        rcMat4fSetScaleVec3f(me, &e->scale);
+                        rcMat4fSetScaleVec3f(me, (float *)&e->scale);
                         op_rt_m_yxz(me, me, rot, zero3);
                         rcbgFPmGetElemMatrix(m160, chr, e->arg2);
                         m160[13] = o->f14;
                         sceVu0UnitMatrix(m120);
-                        VU0_RELOAD_FIRST_A0(m120_row3);
-                        VU0_COPY_VEC_VF31(m120_row3, m160_row3);
+                        RC_VEC4_COPY(m120_row3, m160_row3);
                         sceVu0MulMatrix(m160, me, ma);
                         sceVu0MulMatrix(m160, m120, m160);
                         sceVu0MulMatrix(m160, m0, m160);
@@ -372,8 +374,7 @@ void rcbgFPm097shibukiProc(R2Obj19B1 *o)
         }
         break;
     }
-    /* DEBT(CAST): one-based table addressing relocates against the preceding matrix. */
-    ent = (FieldParticleEntry *)((u8 *)g_RcbgClipWorldMatrix + o->w4 * sizeof(*ent));
+    ent = &g_RcbgFPm097List[o->w4 - 1];
     ent->scale.y = ratio;
     rcbgFPmGetMatrix(ent, mtx);
     pppFpGetMngPtr(ent->id, 0, &mng);
@@ -383,7 +384,7 @@ void rcbgFPm097shibukiProc(R2Obj19B1 *o)
 }
 
 void *rcbgFPm173New(void) {
-    void *p = _rcAlloc(sizeof(V2Obj7C), g_RcbgFPSrcFileName, 0x25A);
+    void *p = _rcAlloc(sizeof(RcbgFPm173), g_RcbgFPSrcFileName, 0x25A);
 
     rcbgFPm173Init(p);
     return p;
@@ -406,19 +407,19 @@ void rcbgFPmRestart(int id, Chr *chr, int bone)
     }
 }
 
-void rcbgFPm173Init(R2Vt2 *o) {
-    func_002EF0D0(o, 0, sizeof(V2Obj7C));
+void rcbgFPm173Init(RcbgObject *o) {
+    memset(o, 0, sizeof(RcbgFPm173));
     o->id = 0x20008;
-    o->p4 = rcbgFPm173Delete;
-    o->p8 = rcbgFPm173Proc;
-    o->pC = 0;
+    o->dtor = (void (*)(RcbgObject *))rcbgFPm173Delete;
+    o->update = (void (*)(RcbgObject *))rcbgFPm173Proc;
+    o->draw = 0;
 }
 
 void rcbgFPm173Fini(void *p)
 {
 }
 
-void rcbgFPm173Proc(V2Obj7C *o)
+void rcbgFPm173Proc(RcbgFPm173 *o)
 {
     if (o->active != 0) {
         switch (o->state) {
@@ -439,7 +440,7 @@ void rcbgFPm173Proc(V2Obj7C *o)
     }
 }
 
-void rcbgFPm173ProcJect(V2Obj7C *o)
+void rcbgFPm173ProcJect(RcbgFPm173 *o)
 {
     switch (o->time) {
     case 0x25:
@@ -459,7 +460,7 @@ void rcbgFPm173ProcJect(V2Obj7C *o)
     }
 }
 
-void rcbgFPm173ProcKonjyo(V2Obj7C *o)
+void rcbgFPm173ProcKonjyo(RcbgFPm173 *o)
 {
     switch (o->time) {
     case 0:
@@ -474,14 +475,14 @@ void rcbgFPm173ProcKonjyo(V2Obj7C *o)
     }
 }
 
-void rcbgFPm173ProcState2(V2Obj7C *o) {
+void rcbgFPm173ProcState2(RcbgFPm173 *o) {
     if (o->time == 0x7C) {
         rcbgFPmRestart(0x4E, o->chr, Ch_OptposGetElement(o->chr, 8, 0));
         o->active = 0;
     }
 }
 
-void rcbgFPm173ProcKieru(V2Obj7C *o)
+void rcbgFPm173ProcKieru(RcbgFPm173 *o)
 {
     float v0[4];
     float v1[4];
@@ -491,8 +492,8 @@ void rcbgFPm173ProcKieru(V2Obj7C *o)
 
     if (o->time >= t0) {
         if (o->time == t0) {
-            Ch_ElemGetPos(o->chr, 0, 0, v0);
-            Ch_OptposGet((Chr *)o->chr, 6, v1);
+            Ch_ElemGetPos(o->chr, 0, 0, (Vec4 *)v0);
+            Ch_OptposGet((Chr *)o->chr, 6, (Vec4 *)v1);
             pppFpSetStickChr(0x61, o->chr, 0);
             pppFpIDon(0x61);
         }
@@ -507,7 +508,7 @@ void rcbgFPm173ProcKieru(V2Obj7C *o)
 
 Chr *AtelGetEventCharHandleFromID(int id);
 void rcbgFPm173Start(void *p, s32 arg1, s32 arg2, s32 arg3) {
-    V2Obj7C *arg0 = p;
+    RcbgFPm173 *arg0 = p;
     Chr *temp_2;
 
     arg0->chr = AtelGetEventCharHandleFromID(arg1);
@@ -520,13 +521,13 @@ void rcbgFPm173Start(void *p, s32 arg1, s32 arg2, s32 arg3) {
 }
 
 void rcbgFPm173End(void *p) {
-    V2Obj7C *o = p;
+    RcbgFPm173 *o = p;
 
     o->done = 1;
 }
 
 void *rcbgFPm565New(void) {
-    void *p = _rcAlloc(sizeof(R2Vt2), g_RcbgFPSrcFileName, 0x3A3);
+    void *p = _rcAlloc(sizeof(RcbgObject), g_RcbgFPSrcFileName, 0x3A3);
 
     rcbgFPm565Init(p);
     return p;
@@ -537,13 +538,13 @@ void rcbgFPm565Delete(void *p) {
     _rcFree(p);
 }
 
-void rcbgFPm565Proc000(R2Vt2 *arg0);
-void rcbgFPm565Init(R2Vt2 *o) {
-    func_002EF0D0(o, 0, sizeof(R2Vt2));
+void rcbgFPm565Proc000(RcbgObject *arg0);
+void rcbgFPm565Init(RcbgObject *o) {
+    memset(o, 0, sizeof(RcbgObject));
     o->id = 0x20008;
-    o->p4 = rcbgFPm565Delete;
-    o->p8 = rcbgFPm565Proc000;
-    o->pC = 0;
+    o->dtor = (void (*)(RcbgObject *))rcbgFPm565Delete;
+    o->update = rcbgFPm565Proc000;
+    o->draw = 0;
 }
 
 void rcbgFPm565Fini(void *p)
@@ -552,9 +553,9 @@ void rcbgFPm565Fini(void *p)
 
 extern FieldParticleEntry g_RcbgFPm565List[3];
 void rcbgFPm565Proc001(void);
-void rcbgFPm565Proc000(R2Vt2 *arg0) {
+void rcbgFPm565Proc000(RcbgObject *arg0) {
     if (rcbgFPmStartList(g_RcbgFPm565List, 3) != 0) {
-        arg0->p8 = rcbgFPm565Proc001;
+        arg0->update = (void (*)(RcbgObject *))rcbgFPm565Proc001;
     }
 }
 
@@ -585,8 +586,8 @@ void rcbgFPm565Proc001(void) {
 
     m = (void *)Yn_SeaGetMatrix();
     if (m != 0) {
-        p1 = (FpWork565 *)rcbgFpGetWork(0x5A, 6, 2);
-        p2 = (FpWork565 *)rcbgFpGetWork2(0x5A, 1, 6, 2);
+        p1 = rcbgFpGetWork(0x5A, 6, 2);
+        p2 = rcbgFpGetWork2(0x5A, 1, 6, 2);
         if (p1 != 0 && p2 != 0) {
             sceVu0CopyMatrix(p1, m);
             p1->bE5 = 1;
@@ -604,7 +605,7 @@ void rcbgFPm565Proc001(void) {
                     }
                 }
             }
-            yiSetMatrixDObj(10, sp00);
+            yiSetMatrixDObj(10, (Blk64 *)sp00);
         }
     }
 }

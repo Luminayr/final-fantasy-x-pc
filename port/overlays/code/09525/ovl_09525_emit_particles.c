@@ -2,61 +2,61 @@
 #include "common.h"
 #include "vu0.h"
 
-static inline float random_unit(void)
-{
-    union { int bits; float value; } r;
-
-    int bits;
-    ((bits) = ({ __typeof__(vu0m_rand_unit()) _val = (vu0m_rand_unit()); __typeof__(bits) _out; __builtin_memcpy(&_out, &_val, 4); _out; }));
-    r.bits = bits;
-    return r.value;
-}
-
-typedef struct {
+typedef struct SalvageDebris {
     float pos[4];
     float vel[4];
-    float rate;
+    float scale;
     u16 frame;
-    u16 age;
-    u16 lifetime;
+    u16 shapeFrame;
+    s16 life;
     u8 pad2A[6];
-} Particle_09525;
+} SalvageDebris;
 
-extern Particle_09525 *salvage_sin_particle_alloc(void);
-
-extern unsigned short Ch_GetNbElem(void *);
+extern SalvageDebris *salvage_sin_particle_alloc(void);
 
 struct Chr;
+
+extern void salvage_sin_debris_emit(struct Chr *, int, float, float);
+
+static inline float random_unit(void)
+{
+    float value;
+
+    ((value) = ({ __typeof__(vu0m_rand_unit()) _val = (vu0m_rand_unit()); __typeof__(value) _out; __builtin_memcpy(&_out, &_val, 4); _out; }));
+    return value;
+}
+
+struct Chr;
+
+extern unsigned short Ch_GetNbElem(struct Chr *);
 
 struct Vec4;
 
 extern void Ch_ElemGetPos(struct Chr *, int, struct Vec4 *, struct Vec4 *);
 
-void salvage_sin_debris_emit(void *model, int count, float bias, float scale)
+void salvage_sin_debris_emit(struct Chr *model, int count, float bias, float scale)
 {
     EE_ARGUMENT(model);
+    float random;
     int points = Ch_GetNbElem(model);
-    int end = -1;
-    int life = 8;
-    float one = 1.0f;
 
-    double half = 0.5;
-    float rate = 0.001f;
+    while (--count != -1) {
+        SalvageDebris *debris = salvage_sin_particle_alloc();
 
-    while (--count != end) {
-        Particle_09525 *p = salvage_sin_particle_alloc();
-        double z;
-        if (!p)
+        if (!debris) {
             break;
-        p->lifetime = life;
-        p->age = 0;
-        p->frame = 0;
-        Ch_ElemGetPos(model, (int)(points * random_unit()), 0, (struct Vec4 *)p->pos);
-        p->pos[3] = one;
-        p->rate = (random_unit() + one) * rate;
-        p->vel[0] = (random_unit() + bias) * scale;
-        z = random_unit() - half;
-        p->vel[2] = z + z;
-        p->vel[1] = (random_unit() + half) * -3.0;
+        }
+        debris->life = 8;
+        debris->shapeFrame = 0;
+        debris->frame = 0;
+        ((random) = ({ __typeof__(vu0m_rand_unit()) _val = (vu0m_rand_unit()); __typeof__(random) _out; __builtin_memcpy(&_out, &_val, 4); _out; }));
+        Ch_ElemGetPos(model, (int)(points * random), 0, (struct Vec4 *)debris->pos);
+        debris->pos[3] = 1.0f;
+        ((random) = ({ __typeof__(vu0m_rand_unit()) _val = (vu0m_rand_unit()); __typeof__(random) _out; __builtin_memcpy(&_out, &_val, 4); _out; }));
+        debris->scale = (random + 1.0f) * 0.001f;
+        ((random) = ({ __typeof__(vu0m_rand_unit()) _val = (vu0m_rand_unit()); __typeof__(random) _out; __builtin_memcpy(&_out, &_val, 4); _out; }));
+        debris->vel[0] = (random + bias) * scale;
+        debris->vel[2] = (random_unit() - 0.5) * 2.0;
+        debris->vel[1] = (random_unit() + 0.5) * -3.0;
     }
 }

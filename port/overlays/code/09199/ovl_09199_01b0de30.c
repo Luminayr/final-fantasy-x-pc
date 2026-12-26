@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -80,42 +80,180 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
-extern EgoClass g_vt_de30;
+typedef struct EgoFloat4 {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EgoFloat4;
+
+typedef struct EgoInt4 {
+    int x, y, z, w;
+} __attribute__((aligned(16))) EgoInt4;
+
+typedef struct EgoVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 v;
+} EgoVec;
+
+typedef struct EgoIVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoInt4 v;
+} EgoIVec;
+
+struct EgoStdMat;
+
+typedef struct EgoStdMat {
+    EgoNode node;
+    u8 pad01C[4];
+    EgoFloat4 m20[4];
+    EgoFloat4 m60[4];
+    EgoFloat4 mA0[4];
+    EgoFloat4 mE0[4];
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
+    EgoFloat4 scale;
+    EePtr n0;
+    EePtr n2;
+    EePtr n1;
+    u8 order;
+} EgoStdMat;
+
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoChr {
+    EePtr klass;
+    u8 pad04[0x1C];
+    P5Vec pos20;
+    P5Vec pos30;
+    float scale[3];
+    u8 pad4C[4];
+    EePtr org;
+    int id;
+    s32 chr;
+    int i5C;
+    u32 motion;
+    int i64;
+    u32 gravity;
+    int i6C;
+    int i70;
+    float f74;
+    float f78;
+    float f7C;
+    float f80;
+    float f84;
+    float f88;
+    float f8C;
+    float f90;
+    u16 flags;
+    u16 h96;
+    u16 h98;
+    u8 pad9A[6];
+} EgoChr;
+
+typedef struct {
+    u8 pad00[0xA0];
+    float matrix[4][4];
+    u8 padE0[0x4C];
+    EePtr componentData;
+    u8 pad130[0x10];
+    EePtr position;
+    EePtr scale;
+    EePtr rotation;
+    u8 state;
+    u8 pad14D[3];
+} ComponentTransformNode;
+
+typedef union {
+    EgoStdMat transform;
+    ComponentTransformNode components;
+} TargetDrawable;
+
+typedef struct {
+    EgoChr character;
+    TargetDrawable drawable;
+    EgoIVec rotation;
+    EgoVec position;
+    EgoVec scale;
+    float f280;
+    s16 h284;
+    u16 age;
+    int w288;
+    float heightAboveGround;
+} Target;
 
 typedef struct {
     EgoNode node;
     u8 pad1C[0x14];
-    EePtr p30;
-} ObjDE30;
+    EgoFloat4 positions[8];
+
+    Target targets[8];
+    TargetDrawable drawable;
+    EgoVec center;
+    EgoVec scale;
+    EgoIVec rotation;
+    int count;
+    float f1714;
+    EePtr ids;
+    int context;
+    int sourceId;
+    u8 flags;
+} TargetGroup;
+
+typedef struct {
+    EgoVec position;
+    EePtr group;
+} EgoGrpPos;
 
 typedef struct {
     EePtr obj;
     EePtr parent;
-    EePtr p08;
-} ArgDE30;
+    EePtr group;
+} EgoGrpPosInit;
 
-void EgoGrpPos_init(ArgDE30 *a)
+static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
 {
-    EE_ARGUMENT(a);
-    ObjDE30 *o = EE_GET(ObjDE30 *, a->obj);
-    EgoNode *p = EE_GET(EgoNode *, a->parent);
-
-    o->node.mark = 0xFF;
-    o->node.last = EE_PUT(&o->node);
-    o->node.first = EE_PUT(&o->node);
-    o->node.parent = EE_PUT(p);
-    o->node.b1B = 0;
+    n->mark = 0xFF;
+    n->last = EE_PUT(n);
+    n->first = EE_PUT(n);
+    n->parent = EE_PUT(p);
+    n->b1B = 0;
     if (p != 0) {
-        o->node.next = EE_PUT(p);
-        o->node.prev = p->last;
+        n->next = EE_PUT(p);
+        n->prev = p->last;
         if (EE_GET(struct EgoNode *, p->last) == p) {
-            p->first = EE_PUT(&o->node);
+            p->first = EE_PUT(n);
         } else {
-            EE_GET(struct EgoNode *, p->last)->next = EE_PUT(&o->node);
+            EE_GET(struct EgoNode *, p->last)->next = EE_PUT(n);
         }
-        p->last = EE_PUT(&o->node);
+        p->last = EE_PUT(n);
         p->count++;
     }
-    EE_GET(ObjDE30 *, a->obj)->p30 = a->p08;
-    EE_GET(ObjDE30 *, a->obj)->node.klass = EE_PUT(&g_vt_de30);
+}
+
+extern EgoClass g_ego_grp_pos_class;
+
+void EgoGrpPos_init(EgoGrpPosInit *a)
+{
+    EE_ARGUMENT(a);
+    EgoLinkChild(&EE_GET(EgoGrpPos *, a->obj)->position.node, EE_GET(EgoNode *, a->parent));
+    EE_GET(EgoGrpPos *, a->obj)->group = a->group;
+    EE_GET(EgoGrpPos *, a->obj)->position.node.klass = EE_PUT(&g_ego_grp_pos_class);
 }

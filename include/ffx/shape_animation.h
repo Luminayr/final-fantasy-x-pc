@@ -1,6 +1,8 @@
 #ifndef FFX_SHAPE_ANIMATION_H
 #define FFX_SHAPE_ANIMATION_H
 
+/* The animation of a shape: frames and cursor. */
+
 #include "common.h"
 
 /* Shape animation and texture relocation share the same eight-byte entries.

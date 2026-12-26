@@ -21,6 +21,29 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -61,17 +84,23 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
 
 typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -91,6 +120,10 @@ typedef struct {
     u8 pad2E[2];
 } TargetTrack;
 
+struct Chr;
+
+void *effect_target_get_handle(int);
+
 typedef struct {
     float matrix[4][4];
     float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
@@ -103,10 +136,10 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], destination[4];
+    float origin[4], center[4], moveStart[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
-    P8EffectTrack effects[2];
+    P8Fade effects[2];
     u8 attachments[8][0x40];
     TargetMotion_09441 motion[8];
     EePtr motionTask;
@@ -114,25 +147,25 @@ typedef struct {
     int turnFrames, moveFrames, characterKey, ready;
 } SceneWork_09441;
 
-extern EePtr D_01B093A8;
+extern EePtr g_scene;
 
-extern int op_et_weapon_afterimage(void *, int, int, int, int, int, int);
+struct Chr;
+
+extern int op_et_weapon_afterimage(struct Chr *, int, int, int, int, int, int);
 
 extern void op_et_weapon_afterimage_fade(int);
 
-void *effect_target_get_handle(int);
-
 void tornado_afterimage_start(void)
 {
-    SceneWork_09441 *s0 = EE_GET(SceneWork_09441 *, D_01B093A8);
+    SceneWork_09441 *work = EE_GET(SceneWork_09441 *, g_scene);
 
-    s0->characterKey = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
+    work->characterKey = op_et_weapon_afterimage(effect_target_get_handle(-1), 0, 0, 0, 0, 0, 0);
 }
 
 void tornado_afterimage_fade(void)
 {
-    SceneWork_09441 *s0 = EE_GET(SceneWork_09441 *, D_01B093A8);
+    SceneWork_09441 *work = EE_GET(SceneWork_09441 *, g_scene);
 
-    op_et_weapon_afterimage_fade(s0->characterKey);
-    s0->characterKey = -1;
+    op_et_weapon_afterimage_fade(work->characterKey);
+    work->characterKey = -1;
 }

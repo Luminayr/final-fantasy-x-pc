@@ -1,56 +1,56 @@
+/* Effect 09414: event scene effect with three timelines that start on effect flags 0 to 2 of the event script; flag 3
+ * ends it. The first shows smoke, the second a pole and two rocks. The third attaches a particle effect to a bone of
+ * monster 4 and lets blood sprites fly from a bone of monster 1. No battle command uses it. */
+/* 09414: a sahagin is eaten. One step of the effect: three scenes by the effect flags 0 to 2, flag 3 ends it. */
 #include "common.h"
+#include "timed_effect.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
-extern int D_01B0044C;
-extern void *D_01B00464;
-extern void *D_01B00468;
-extern int D_01B00730;
-extern int D_01B00840;
-extern int D_01B00950;
-extern char D_01B02BC0[];
-extern char D_01B02BD0[];
-extern char D_01B02BE0[];
-extern char D_01B02BF0[];
+#include "p8_api.h"
+extern int g_effect_id;
+extern u8 *g_ppp_packet_buf;
+extern u8 *g_shape_packet_buf;
+extern TtRing g_s1_tt_scene;
+extern TtRing g_s2_tt_scene;
+extern TtRing g_s3_tt_scene;
+extern char g_msg_s1_time[];
+extern char g_msg_s2_time[];
+extern char g_msg_s3_time[];
+extern char g_msg_effect_terminate[];
 
-extern void *g_pppPacketPtr;
-
-extern int func_01B01EB0(char *, ...);
-extern void func_01B01F08(char *, ...);
-extern void func_01B01F48(int, int);
-extern void timed_effect_ring_update(void *);
-extern int timed_effect_ring_end(void *);
+extern u8 *g_pppPacketPtr;
 
 int sahagin_eaten_effect_update(void)
 {
-    if (D_01B00448 == 0) {
+    if (g_motion_ready == 0) {
         return 0;
     }
-    g_pppPacketPtr = D_01B00464;
-    D_01B0046C = D_01B00468;
+    g_pppPacketPtr = g_ppp_packet_buf;
+    g_shape_packet_ptr = g_shape_packet_buf;
     if (AtelGetEffectFlag(0) != 0) {
-        func_01B01F48(0x20, 0x1A);
-        func_01B01F08(D_01B02BC0, D_01B00730);
-        timed_effect_ring_update(&D_01B00730);
+        effect_debug_screen_locate(32, 26);
+        effect_debug_screen_print(g_msg_s1_time, g_s1_tt_scene.frame);
+        timed_effect_ring_update(&g_s1_tt_scene);
     }
     if (AtelGetEffectFlag(1) != 0) {
-        func_01B01F48(0x20, 0x1B);
-        func_01B01F08(D_01B02BD0, D_01B00840);
-        timed_effect_ring_update(&D_01B00840);
+        effect_debug_screen_locate(32, 27);
+        effect_debug_screen_print(g_msg_s2_time, g_s2_tt_scene.frame);
+        timed_effect_ring_update(&g_s2_tt_scene);
     }
     if (AtelGetEffectFlag(2) != 0) {
-        func_01B01F48(0x20, 0x1C);
-        func_01B01F08(D_01B02BE0, D_01B00950);
-        timed_effect_ring_update(&D_01B00950);
+        effect_debug_screen_locate(32, 28);
+        effect_debug_screen_print(g_msg_s3_time, g_s3_tt_scene.frame);
+        timed_effect_ring_update(&g_s3_tt_scene);
     }
     if (AtelGetEffectFlag(3) != 0) {
-        timed_effect_ring_end(&D_01B00730);
-        timed_effect_ring_end(&D_01B00840);
-        timed_effect_ring_end(&D_01B00950);
-        func_01B01EB0(D_01B02BF0);
-        MsEffectTerminate(D_01B0044C);
+        timed_effect_ring_end(&g_s1_tt_scene);
+        timed_effect_ring_end(&g_s2_tt_scene);
+        timed_effect_ring_end(&g_s3_tt_scene);
+        effect_debug_log(g_msg_effect_terminate);
+        MsEffectTerminate(g_effect_id);
         return 1;
     }
-    D_01B00458++;
+    g_effect_frame++;
     return 1;
 }

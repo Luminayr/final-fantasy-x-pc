@@ -1,271 +1,113 @@
-#include "common.h"
+/* Effect 09689 (Death): the scene task of a monster's death, run every tick by the Ego task queue. The monster is
+ * five characters: the first plays its last motions while particle bursts go off at it; the other four shake, throw
+ * out sprites, sink together and fade away. The scene opens with a white flash and a sound, and ends with a blast
+ * particle and a fade-out of the screen. */
+#include "death_scene.h"
+#include "ego_objects.h"
 
-#include "ovl_msg_types.h"
 #include "ovl_resident.h"
 #include "externs.h"
-extern void func_01B0A8C8(void *);
+
 extern s32 Ch_EffectGetEffectLevel(void *);
 extern void Ch_EffectSetEffectLevel(void *, s32);
-extern void ego_death_boss_motion_start(void *, void *);
-extern void ego_death_burst_spawner_start(void *, void *);
-extern void ego_death_cluster_start(void *, void *);
-extern void EgoFlash_init(void *);
-extern void EgoFlash_start_fade_and_detach(void *);
-extern void func_01B100E0(void *);
-extern void func_01B100A8(void *);
+extern void ego_death_boss_motion_start(DeathMotion *, EgoChr *);
+extern void ego_death_burst_spawner_start(DeathBurstSpawner *, EgoChr *);
+extern void ego_death_cluster_start(DeathCluster *, EgoChr *);
 extern void Sg_FadeOutW(s32);
-extern void EgoNdPart_free(void *);
-extern void func_01B109A0(void *);
-extern void func_01B0AA70(void *);
-extern void func_01B0A968(void *);
 
-
-typedef struct {
-    void *p00;
-    u8 *p04;
-} Ctx8A20;
-
-typedef struct {
-    void *a;
-    void *b;
-    s32 c;
-    u8 d;
-} Args4B_09689;
-
-typedef struct {
-    void *a;
-    float b;
-    s32 c;
-} Args3F_09689;
-
-void ego_death_scene_task(Ctx8A20 *a0) {
-    float mat[16];
-    float vec[4];
-    union {
-        Args6 p;
-        Args4B_09689 pb;
-        Args3F_09689 pf;
-        struct {
-            u8 pad[0x10];
-            Args6 q;
-        } u;
-    } arg;
-    void *tmp0, *tmp1, *tmp2, *tmp3, *tmp4;
-    u8 *s = a0->p04;
-    float f1;
+void ego_death_scene_task(EgoTaskCall *call) {
+    DeathScene *scene = call->context;
 
 retry:
-    switch (*(u32 *)(s + 0x18)) {
-        case 0: {
-            Args6 *p = &arg.p;
-            Args4B_09689 *pb = &arg.pb;
-            Args3F_09689 *pf = &arg.pf;
-            u8 *s2 = s + 0x5970;
-            u8 *s3 = s + 0x5A10;
-            u8 *s4 = s + 0x6670;
-            u8 *s6 = s + 0x5D80;
-            u8 *s7 = s + 0x66D0;
-            float fz;
+    switch (scene->state) {
+        case DEATH_SCENE_SETUP: {
+            EgoFloat4 matrix[4];
+            EgoFloat4 offset;
 
-            pb->b = D_01B009F8;
-            pb->c = 0x14;
-            arg.pb.a = s2;
-            arg.pb.d = 0;
-            func_01B0A8C8(p);
+            ego_chr_init(&scene->characters[0], &g_scene_root, 0x14, 0);
+            ego_chr_init(&scene->characters[1], &g_scene_root, 0x15, 0);
+            ego_chr_init(&scene->characters[2], &g_scene_root, 0x16, 0);
+            ego_chr_init(&scene->characters[3], &g_scene_root, 0x17, 0);
+            ego_chr_init(&scene->characters[4], &g_scene_root, 0x18, 0);
 
-            pb->b = D_01B009F8;
-            pb->c = 0x15;
-            arg.pb.a = s3;
-            arg.pb.d = 0;
-            func_01B0A8C8(p);
+            scene->characters[0].i70 = 1;
+            Ch_EffectSetEffectLevel((Chr *)scene->characters[0].chr,
+                                    Ch_EffectGetEffectLevel((Chr *)scene->characters[0].chr) & ~0x30);
+            ego_death_boss_motion_start(&scene->motion, &scene->characters[0]);
+            ego_death_burst_spawner_start(&scene->spawner, &scene->characters[0]);
+            ego_death_cluster_start(&scene->cluster, &scene->characters[1]);
 
-            pb->b = D_01B009F8;
-            pb->c = 0x16;
-            arg.pb.a = s + 0x5AB0;
-            arg.pb.d = 0;
-            func_01B0A8C8(pb);
+            ego_flash_init(&scene->flash, &g_effect_root);
+            scene->flash.current.r = scene->flash.current.g = scene->flash.current.b = 255.0f;
+            scene->flash.current.a = 128.0f;
+            scene->flash.target.r = scene->flash.target.g = scene->flash.target.b = 0.0f;
+            scene->flash.target.a = 128.0f;
+            ego_flash_start_fade_and_detach(&scene->flash, 0.025f, 1);
 
-            pb->b = D_01B009F8;
-            pb->c = 0x17;
-            arg.pb.a = s + 0x5B50;
-            arg.pb.d = 0;
-            func_01B0A8C8(p);
+            ego_vec_init(&scene->blastPosition, &g_scene_root);
+            offset.x = 0.0f;
+            offset.y = 0.0f;
+            offset.z = -1000.0f;
+            offset.w = 1.0f;
+            ego_chr_get_root_mtx(&scene->characters[0], matrix);
+            sceVu0ApplyMatrix(&scene->blastPosition.v, matrix, &offset);
 
-            pb->b = D_01B009F8;
-            pb->c = 0x18;
-            arg.pb.a = s + 0x5BF0;
-            arg.pb.d = 0;
-            func_01B0A8C8(p);
+            ego_se_init(&scene->sound, &g_scene_root, &g_root_mat, &scene->blastPosition, g_effect_oef2, 0);
+            ego_se_start(&scene->sound, 0);
 
-            *(s32 *)(s + 0x59E0) = 1;
-            Ch_EffectSetEffectLevel(*(void **)(s + 0x59C8), Ch_EffectGetEffectLevel(*(void **)(s + 0x59C8)) & ~0x30);
-            ego_death_boss_motion_start(s + 0x600, s2);
-            ego_death_burst_spawner_start(s + 0x20, s2);
-            ego_death_cluster_start(s + 0x630, s3);
-
-            arg.p.a = s4;
-            p->b = D_01B00A18;
-            EgoFlash_init(p);
-
-            {
-                fz = 0.0f;
-                *(float *)(s + 0x6698) = 255.0f;
-                *(float *)(s + 0x6694) = 255.0f;
-                *(float *)(s + 0x6690) = 255.0f;
-                *(float *)(s + 0x669C) = 128.0f;
-                *(float *)(s + 0x66A8) = fz;
-                *(float *)(s + 0x66A4) = fz;
-                *(float *)(s + 0x66A0) = fz;
-                *(float *)(s + 0x66AC) = 128.0f;
-
-                {
-                    float f2 = 0.025f;
-                    arg.pf.a = s4;
-                    pf->b = f2;
-                    pf->c = 1;
-                    EgoFlash_start_fade_and_detach(p);
-                }
-            }
-
-            arg.p.a = s6;
-            p->b = D_01B009F8;
-            func_01B0D668(p);
-
-            {
-                Args6 *a0p = p;
-                f1 = -1000.0f;
-                vec[0] = fz;
-                vec[1] = fz;
-                vec[2] = f1;
-                vec[3] = 1.0f;
-                arg.p.a = s2;
-                arg.p.b = mat;
-                func_01B0A708(a0p);
-                {
-                    float *vp = vec;
-                    sceVu0ApplyMatrix(s + 0x5DA0, mat, vp);
-                }
-            }
-
-            {
-                void *e = D_01B00618;
-                void *c = D_01B007D0;
-                Args6 *q;
-                q = &arg.u.q;
-                arg.u.q.d = s6;
-                q->b = D_01B009F8;
-                q->c = c;
-                arg.u.q.e = e;
-                arg.u.q.a = s7;
-                arg.u.q.f = 0;
-                func_01B100E0(q);
-            }
-
-            arg.p.a = s7;
-            arg.p.b = 0;
-            func_01B100A8(p);
-
-            *(s32 *)(s + 0x1C) = 30;
-            *(u32 *)(s + 0x18) = 20;
-            goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+            scene->timer = 30;
+            scene->state = DEATH_SCENE_WAIT;
+            goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
-        case 20:
-            if (*(s32 *)(s + 0x1C) <= 0) {
-                *(s32 *)(s + 0x1C) = 130;
-                *(u32 *)(s + 0x18) = 10;
-                goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+        case DEATH_SCENE_WAIT:
+            if (scene->timer <= 0) {
+                scene->timer = 130;
+                scene->state = DEATH_SCENE_START_BLAST;
+                goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
             }
             break;
-        case 10:
-            if (*(s32 *)(s + 0x1C) <= 0) {
-                Args6 *p = &arg.p;
-                u8 *s2 = s + 0x5DB0;
-                u8 *s3 = s + 0x61D0;
-                arg.p.a = s2;
-                p->b = D_01B009F8;
-                func_01B0D668(p);
+        case DEATH_SCENE_START_BLAST:
+            if (scene->timer <= 0) {
+                ego_vec_init(&scene->blastScale, &g_scene_root);
+                scene->blastScale.v.x = 1.0f;
+                scene->blastScale.v.y = 1.0f;
+                scene->blastScale.v.z = 1.0f;
+                scene->blastScale.v.w = 0.3f;
+                ego_std_mat_init(&scene->blastTransform, &g_scene_root, &g_root_mat, &scene->blastPosition,
+                                 &g_root_rot, &scene->blastScale);
+                ego_part_init(&scene->blast, &g_effect_root, &scene->blastTransform, g_particle_cfg,
+                              &g_particle_heap_mgr, 0);
 
-                {
-                    float f0 = 1.0f;
-                    {
-                        void *c = D_01B007D0;
-                        f1 = 0.3f;
-                        arg.p.a = s3;
-                        {
-                            void *d = s + 0x5D80;
-                            *(volatile float *)(s + 0x5DD8) = f0;
-                            {
-                                void *e = D_01B007A0;
-                                *(volatile float *)(s + 0x5DDC) = f1;
-                                p->b = D_01B009F8;
-                                p->c = c;
-                                arg.p.d = d;
-                                p->e = e;
-                                arg.p.f = s2;
-                                *(float *)(s + 0x5DD4) = f0;
-                                *(float *)(s + 0x5DD0) = f0;
-                                func_01B0E7F0(p);
-                            }
-                        }
-                    }
-                }
-
-                {
-                    void *d = D_01B12D24;
-                    p->b = D_01B00A18;
-                    arg.p.a = s + 0x6420;
-                    {
-                        void *e = D_01B12CF8;
-                        arg.p.c = s3;
-                        arg.p.d = d;
-                        p->e = e;
-                        arg.p.f = 0;
-                        func_01B10950(p);
-                    }
-                }
-
-                *(s32 *)(s + 0x48) = 10000;
-                *(s32 *)(s + 0x1C) = 220;
-                (*(u32 *)(s + 0x18))++;
-                *(s32 *)(s + 0x618) = 10000;
+                scene->spawner.state = DEATH_SPAWNER_END;
+                scene->motion.state = DEATH_MOTION_END;
+                scene->timer = 220;
+                scene->state++;
             }
             break;
-        case 11:
-            if (*(s32 *)(s + 0x1C) == 0) {
+        case DEATH_SCENE_FADE_OUT:
+            if (scene->timer == 0) {
                 Sg_FadeOutW(90);
-                Ch_EffectSetEffectLevel(*(void **)(s + 0x59C8), 0);
-                *(s32 *)(s + 0x1C) = 60;
-                (*(u32 *)(s + 0x18))++;
+                Ch_EffectSetEffectLevel((Chr *)scene->characters[0].chr, 0);
+                scene->timer = 60;
+                scene->state++;
             }
             break;
-        case 12:
-            if (*(s32 *)(s + 0x1C) == 0) {
-                if ((*(s32 *)(s + 0x6508) & 4) == 0) {
-                    u8 *s0 = s + 0x6420;
-                    tmp0 = s0;
-                    EgoNdPart_free(&tmp0);
-                    tmp1 = s0;
-                    func_01B109A0(&tmp1);
+        case DEATH_SCENE_STOP_BLAST:
+            if (scene->timer == 0) {
+                if ((scene->blast.flags & 4) == 0) {
+                    ego_part_free(&scene->blast);
+                    ego_part_stop(&scene->blast);
                 }
-                *(u32 *)(s + 0x18) = 10000;
-                goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+                scene->state = DEATH_SCENE_END;
+                goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
             }
             break;
-        case 10000: {
-            Args3F_09689 *pf = &arg.pf;
-            u8 *s0 = s + 0x5970;
-            pf->b = 1.0f;
-            arg.pf.a = s0;
-            arg.pf.c = 0;
-            func_01B0A350(pf);
-            tmp2 = s0;
-            func_01B0AA70(&tmp2);
-            tmp3 = s0;
-            func_01B0A968(&tmp3);
-            tmp4 = a0->p00;
-            EgoListItm_unlink(&tmp4);
+        case DEATH_SCENE_END:
+            ego_chr_set_transparent(&scene->characters[0], 1.0f, 0);
+            ego_chr_detach(&scene->characters[0]);
+            ego_chr_restore(&scene->characters[0]);
+            ego_task_unlink(call->task);
             break;
-        }
     }
-    (*(s32 *)(s + 0x1C))--;
+    scene->timer--;
 }

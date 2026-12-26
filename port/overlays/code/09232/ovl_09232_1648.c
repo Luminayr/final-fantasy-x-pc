@@ -18,7 +18,7 @@ int _pppRunPart(Slot80 *, int);
 
 void pppSetMatrix(Slot80 *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern unsigned char g_pppWorldMatrix[];
 
@@ -30,26 +30,26 @@ extern unsigned char g_pppScreenMatrix[];
 
 extern unsigned char g_pppWorldScreenMatrix[];
 
-extern float D_01B007AC;
+extern float g_curse_part_scale;
 
-extern HeapMgr D_01B00808;
+extern HeapMgr g_particle_heap_mgr;
 
-extern s32 D_01B009C4;
+extern s32 g_doom_inflicted;
 
 s32 doom_target_curse_part1_update(Slot80 *s1)
 {
     EE_ARGUMENT(s1);
     float f;
 
-    if (D_01B009C4 == 0) {
+    if (g_doom_inflicted == 0) {
         return 0;
     }
-    f = D_01B007AC;
+    f = g_curse_part_scale;
     s1->pose.scale[3] = 1.0f;
     s1->pose.scale[2] = s1->pose.scale[1] = s1->pose.scale[0] = f;
     pppSetMatrix(s1);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    SelectParticleHeap(&D_01B00808);
+    SelectParticleHeap(&g_particle_heap_mgr);
     return _pppRunPart(s1, PARTICLE_STEP_CALLBACKS) == 0;
 }

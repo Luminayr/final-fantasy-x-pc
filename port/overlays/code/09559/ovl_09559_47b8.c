@@ -2,41 +2,53 @@
 #include "common.h"
 #include "ffx/oef2.h"
 #include "ffx/chr_shade.h"
+#include "ffx/types.h"
+#include "ffx/gs_regs.h"
+#include "ffx/gs_values.h"
 
 extern EePtr g_pppPacketPtr;
 
-void op_packet_add_ot_after_ppp(void *, int, int, int);
+extern void op_packet_add_ot_after_ppp(void *, int, int, int);
 
-void scene_screen_fade_in_draw(int cur, int start, int fin, u8 r, u8 g, u8 b)
+typedef struct {
+    u64 dmaTag[2];
+    u64 giftag[2];
+    GsAdPacket alpha, rgbaq;
+    struct {
+        s32 x, y, z, unused;
+    } corners[2];
+} ScreenSpritePacket;
+
+void scene_screen_fade_in_draw(int cur, int start, int fadeIn, u8 r, u8 g, u8 b)
 {
-    int t = cur - start;
+    int frame = cur - start;
     u8 alpha;
-    unsigned long long col;
-    unsigned long long *p;
+    u64 color;
+    ScreenSpritePacket *packet;
 
-    if (t > 0) {
-        p = (unsigned long long *)EE_GET(u8 *, g_pppPacketPtr);
-        g_pppPacketPtr = EE_PUT((u8 *)p + 0x60);
-        if (t >= fin) {
+    if (frame > 0) {
+        packet = (ScreenSpritePacket *)EE_GET(u8 *, g_pppPacketPtr);
+        g_pppPacketPtr = EE_PUT((u8 *)(packet + 1));
+        if (frame >= fadeIn) {
             alpha = 128;
         } else {
-            alpha = (t << 7) / fin;
+            alpha = (frame << 7) / fadeIn;
         }
-        col = (((unsigned long long)alpha << 24) | (((unsigned long long)b << 16) | ((unsigned long long)g << 8))) | (unsigned long long)r;
-        ((unsigned long long *)p)[2] = 0x4023400000008001ULL;
-        ((unsigned long long *)p)[3] = 21998;
-        ((unsigned long long *)p)[4] = 0x44;
-        ((unsigned long long *)p)[5] = 0x42;
-        ((unsigned long long *)p)[6] = col;
-        ((unsigned long long *)p)[7] = 1;
-        ((int *)p)[16] = 0x7000;
-        ((int *)p)[17] = 0x7300;
-        ((int *)p)[20] = 0x9000;
-        ((int *)p)[21] = 0x8d00;
-        ((int *)p)[18] = 0xffff00;
-        ((int *)p)[22] = 0xffff00;
-        ((int *)p)[19] = 0;
-        ((int *)p)[23] = 0;
-        op_packet_add_ot_after_ppp(p, 6, 1, 0);
+        color = (((u64)alpha << 24) | (((u64)b << 16) | ((u64)g << 8))) | (u64)r;
+        packet->giftag[0] = ((u64)(1) | ((u64)(1) << 15) | ((u64)(1) << 46) | ((u64)(0x46) << 47) | ((u64)(0) << 58) | ((u64)(4) << 60));
+        packet->giftag[1] = 0x55EE;
+        packet->alpha.data = ((u64)(0) | ((u64)(1) << 2) | ((u64)(0) << 4) | ((u64)(1) << 6) | ((u64)(0) << 32));
+        packet->alpha.reg = 0x42;
+        packet->rgbaq.data = color;
+        packet->rgbaq.reg = 0x01;
+        packet->corners[0].x = 0x7000;
+        packet->corners[0].y = 0x7300;
+        packet->corners[1].x = 0x9000;
+        packet->corners[1].y = 0x8D00;
+        packet->corners[0].z = 0xFFFF00;
+        packet->corners[1].z = 0xFFFF00;
+        packet->corners[0].unused = 0;
+        packet->corners[1].unused = 0;
+        op_packet_add_ot_after_ppp(packet, sizeof(ScreenSpritePacket) / 16, 1, 0);
     }
 }

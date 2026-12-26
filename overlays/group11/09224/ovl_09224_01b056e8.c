@@ -2,16 +2,16 @@
 #include "ffx/types.h"
 #include "p9_overlay.h"
 #include "vu0.h"
+#include "p8_api.h"
+#include "ffx/funcs_chr.h"
 
-extern ShapeDrawParams D_01B00670;
-extern FlightParticle *D_01B0AFF0;
-extern int D_01B0AFF8;
-extern int D_01B0AFFC;
+extern ShapeDrawParams g_shape_draw_work;
+extern FlightParticle *g_simple_particle_pool;
+extern int g_simple_particle_pool_size;
+extern int g_active_particle_count;
 
-void effect_copy_screen_camera_mtx(float m1[4][4], float m2[4][4]);
-void sceVu0CopyMatrix(float dst[4][4], float src[4][4]);
 
-void simple_particle_pool_update(void)
+void simple_particle_pool_update(P8Task *task)
 {
     float m0[4][4];
     float m1[4][4];
@@ -23,14 +23,14 @@ void simple_particle_pool_update(void)
     int i;
     int active;
 
-    item = D_01B0AFF0;
+    item = g_simple_particle_pool;
     active = 0;
     effect_copy_screen_camera_mtx(m1, m2);
-    ctx = &D_01B00670;
+    ctx = &g_shape_draw_work;
     ctx->matrix = m3;
     sceVu0UnitMatrix(m0);
 
-    for (i = 0; i < D_01B0AFF8; i++, item++) {
+    for (i = 0; i < g_simple_particle_pool_size; i++, item++) {
         if (item->active != 0) {
             ShapeAnimation *data;
             ShapeFrame *key;
@@ -60,15 +60,15 @@ void simple_particle_pool_update(void)
                 if (t < 0) {
                     t = -t;
                 }
-                ctx->color.channel[0] = ShapeChannel(&item->startColor, &item->endColor, 0, t, item->colorDuration);
-                ctx->color.channel[1] = ShapeChannel(&item->startColor, &item->endColor, 1, t, item->colorDuration);
-                ctx->color.channel[2] = ShapeChannel(&item->startColor, &item->endColor, 2, t, item->colorDuration);
-                ctx->color.channel[3] = ShapeChannel(&item->startColor, &item->endColor, 3, t, item->colorDuration);
+                SHAPE_RGBA(*ctx)[0] = ShapeChannel(&item->startColor, &item->endColor, 0, t, item->colorDuration);
+                SHAPE_RGBA(*ctx)[1] = ShapeChannel(&item->startColor, &item->endColor, 1, t, item->colorDuration);
+                SHAPE_RGBA(*ctx)[2] = ShapeChannel(&item->startColor, &item->endColor, 2, t, item->colorDuration);
+                SHAPE_RGBA(*ctx)[3] = ShapeChannel(&item->startColor, &item->endColor, 3, t, item->colorDuration);
                 if (++item->colorFrame > item->colorDuration) {
                     item->colorDuration = 0;
                 }
             } else {
-                ctx->color.word = item->endColor.packed;
+                ctx->color = item->endColor.packed;
             }
 
             data = item->animation.data;
@@ -91,5 +91,5 @@ void simple_particle_pool_update(void)
             }
         }
     }
-    D_01B0AFFC = active;
+    g_active_particle_count = active;
 }

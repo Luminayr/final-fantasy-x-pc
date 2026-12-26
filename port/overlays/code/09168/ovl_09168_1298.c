@@ -16,35 +16,35 @@ typedef struct {
     EePtr data[13];
 } PartPointers;
 
-extern PartPointers D_01B00520;
+extern PartPointers g_part_pointers;
 
 void opus_ovl_part_bind_data(struct ScriptWork *, void *);
 
-typedef struct {
+struct OpusParticleBindingTarget {
     unsigned char pad[0xB4];
     EePtr bindings;
-} Obj09168;
+};
 
-extern EePtr D_01B003F8[10];
+extern EePtr g_part_callbacks[10];
 
-extern PartBinding D_01B00420[];
+extern PartBinding g_part_bindings[];
 
-void opus_ovl_part_bind_callbacks(Obj09168 *obj, struct PppMngFull *owner, int key, int callbackIndex)
+void opus_ovl_part_bind_callbacks(struct OpusParticleBindingTarget *obj, struct PppMngFull *owner, int key, int callbackIndex)
 {
     EE_ARGUMENT(obj); EE_ARGUMENT(owner);
     int i;
     PartBinding *p;
 
     for (i = 0; i < 10; i++) {
-        D_01B003F8[i] = 0;
+        g_part_callbacks[i] = 0;
     }
 
-    p = D_01B00420;
+    p = g_part_bindings;
     if (p->key != 0xFFFF) {
         do {
             if (p->callbackIndex == callbackIndex) {
                 if (p->key == key) {
-                    D_01B003F8[callbackIndex] = EE_PUT(opus_ovl_part_bind_data);
+                    g_part_callbacks[callbackIndex] = EE_PUT(opus_ovl_part_bind_data);
                     break;
                 }
             }
@@ -52,7 +52,7 @@ void opus_ovl_part_bind_callbacks(Obj09168 *obj, struct PppMngFull *owner, int k
         } while (p->key != 0xFFFF);
     }
 
-    D_01B00520.owner = EE_PUT(owner);
-    obj->bindings = EE_PUT(&D_01B00520);
-    pppCallObjectCallbacks(owner, D_01B003F8, p);
+    g_part_pointers.owner = EE_PUT(owner);
+    obj->bindings = EE_PUT(&g_part_pointers);
+    pppCallObjectCallbacks(owner, g_part_callbacks, p);
 }

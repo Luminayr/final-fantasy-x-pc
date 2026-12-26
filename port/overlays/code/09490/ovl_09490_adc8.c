@@ -3,7 +3,7 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 
-extern ShapeDrawParams D_01B00F20;
+extern ShapeDrawParams g_shape_draw_work;
 
 void *op_shape_draw(void *, ShapeDrawParams *);
 
@@ -52,13 +52,15 @@ typedef struct {
     u8 pad72[0x0E];
 } AnimatedParticleSlot;
 
-extern EePtr D_01B10470;
+void effect_copy_screen_camera_mtx(void *, void *);
+
+extern EePtr g_animated_particle_pool;
 
 void animated_particle_pool_update_gated(P8Task *);
 
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0CopyMatrix(void *, void *);
 
@@ -66,50 +68,66 @@ extern void sceVu0UnitMatrix(void *);
 
 extern void sceVu0RotMatrixZ(void *, void *, float);
 
-extern void sceVu0ScaleVectorXYZ(void *, void *, float);
+extern void sceVu0ScaleVectorXYZ(void *, const void *, float);
 
 extern int Sg_GetCurExecFrames(void);
 
 extern int Sg_GetCurExecFrames(void);
 
-extern int Sg_GetPause(void);
+extern signed char Sg_GetPause(void);
 
-extern int D_01B10478;
-
-extern int D_01B1047C;
-
-typedef union {
-    u_long128 q;
-    float f[4];
-} VecQ;
-
-typedef struct {
-    VecQ row[4];
-} Mat4;
-
-extern void effect_copy_screen_camera_mtx(void *, void *);
-
-static inline void wrap_angle(float *a, float d)
+static inline ShapeFrame *ShapePlayerTickGated(ShapePlayer *player)
 {
-    float v = *a + d;
-    if (v > 3.1415927f) {
-        v -= 6.2831855f;
-    } else if (v < -3.1415927f) {
-        v += 6.2831855f;
+    ShapeAnimation *data = EE_GET(ShapeAnimation *, player->data);
+    ShapeFrame *frame = &data->frames[player->frame];
+
+    if (Sg_GetCurExecFrames() == 0 && player->frame <= 0) {
+        return &data->frames[0];
     }
-    *a = v;
+    if (Sg_GetCurExecFrames() == 0) {
+        return frame;
+    }
+    if (player->playing && (player->timer -= 0x200) <= 0) {
+        if (++player->frame >= data->packetCount) {
+            if (frame->flags & 0x80) {
+                player->frame = 0;
+            } else {
+                player->frame--;
+                player->playing = 0;
+                return frame;
+            }
+        }
+        frame = &data->frames[player->frame];
+        player->timer = frame->duration;
+    }
+    return frame;
 }
+
+static inline void wrap_angle(float *angle, float delta)
+{
+    float a = *angle + delta;
+    if (a > 3.1415927f) {
+        a -= 6.2831855f;
+    } else if (a < -3.1415927f) {
+        a += 6.2831855f;
+    }
+    *angle = a;
+}
+
+extern int g_animated_particle_pool_size;
+
+extern int g_active_particle_count;
 
 void animated_particle_pool_update_gated(P8Task *task)
 {
     EE_ARGUMENT(task);
-    Mat4 m0;
-    Mat4 m1;
-    Mat4 m2;
-    Mat4 m3;
-    Mat4 m4;
+    float scaleMatrix[4][4];
+    float screenMatrix[4][4];
+    float cameraMatrix[4][4];
+    float shapeMatrix[4][4];
+    float biasedMatrix[4][4];
     s32 i;
-    AnimatedParticleSlot *p;
+    AnimatedParticleSlot *particle;
     ShapeDrawParams *draw;
     s32 active;
 
@@ -117,141 +135,112 @@ void animated_particle_pool_update_gated(P8Task *task)
         return;
     }
 
-    p = EE_GET(AnimatedParticleSlot *, D_01B10470);
-    effect_copy_screen_camera_mtx(&m1, &m2);
+    particle = EE_GET(AnimatedParticleSlot *, g_animated_particle_pool);
+    effect_copy_screen_camera_mtx(screenMatrix, cameraMatrix);
     active = 0;
-    draw = &D_01B00F20;
-    draw->matrix = EE_PUT(&m3);
-    sceVu0UnitMatrix(&m0);
+    draw = &g_shape_draw_work;
+    draw->matrix = EE_PUT(shapeMatrix);
+    sceVu0UnitMatrix(scaleMatrix);
 
-    for (i = 0; i < D_01B10478; i++, p++) {
-        float sc;
-        ShapePlayer *sub;
-        ShapeAnimation *anim;
+    for (i = 0; i < g_animated_particle_pool_size; i++, particle++) {
+        float scale;
         ShapeFrame *frame;
-        s32 show;
+        s32 visible;
 
-        if (p->active == 0) {
+        if (particle->active == 0) {
             continue;
         }
         active++;
-        if (p->delay > 0) {
+        if (particle->delay > 0) {
             if (Sg_GetCurExecFrames() != 0) {
-                p->delay--;
+                particle->delay--;
             }
             continue;
         }
 
         if (Sg_GetCurExecFrames() != 0) {
-            if ((p->flags & 2) != 0) {
-                sceVu0ScaleVectorXYZ(&p->acceleration, &p->acceleration, p->accelerationScale);
-            }
-            vu0m_add(&p->velocity, &p->velocity, &p->acceleration, 3);
 
-            vu0m_add(&p->pos, &p->pos, &p->velocity, 3);
+            if ((particle->flags & 2) != 0) {
+                sceVu0ScaleVectorXYZ(&particle->acceleration, &particle->acceleration, particle->accelerationScale);
+            }
+            vu0m_add(&particle->velocity, &particle->velocity, &particle->acceleration, 3);
+
+            vu0m_add(&particle->pos, &particle->pos, &particle->velocity, 3);
         }
 
-        sc = p->baseScale;
-        if (p->scaleDuration > 0) {
-            float d = p->scaleFactor;
-            float t = (float)p->scaleFrame / (float)p->scaleDuration;
-            sc *= (1.0f - t) + d * t;
+        scale = particle->baseScale;
+        if (particle->scaleDuration > 0) {
+            float endScale = particle->scaleFactor;
+            float t = (float)particle->scaleFrame / (float)particle->scaleDuration;
+            scale *= (1.0f - t) + endScale * t;
             if (Sg_GetCurExecFrames() != 0) {
-                p->scaleFrame++;
-                if (p->scaleFrame > p->scaleDuration) {
-                    p->scaleDuration = 0;
+                particle->scaleFrame++;
+                if (particle->scaleFrame > particle->scaleDuration) {
+                    particle->scaleDuration = 0;
                 }
             }
         } else {
-            sc *= p->scaleFactor;
+            scale *= particle->scaleFactor;
         }
 
-        m0.row[2].f[2] = sc;
-        m0.row[1].f[1] = sc;
-        m0.row[0].f[0] = sc;
+        scaleMatrix[2][2] = scale;
+        scaleMatrix[1][1] = scale;
+        scaleMatrix[0][0] = scale;
 
-        wrap_angle(&p->angle, p->angularVelocity);
-        sceVu0RotMatrixZ(&m3, &m0, p->angle);
-        sceVu0ApplyMatrix(&m3.row[3], &m2, &p->pos);
+        wrap_angle(&particle->angle, particle->angularVelocity);
+        sceVu0RotMatrixZ(shapeMatrix, scaleMatrix, particle->angle);
+        sceVu0ApplyMatrix(shapeMatrix[3], cameraMatrix, &particle->pos);
 
         draw->secondMatrix = 0;
-        if ((p->flags & 1) != 0) {
-            sceVu0CopyMatrix(&m4, &m3);
-            m4.row[3].f[2] += p->zOffset;
-            sceVu0MulMatrix(&m4, &m1, &m4);
-            draw->secondMatrix = EE_PUT(&m4);
-        }
-        sceVu0MulMatrix(&m3, &m1, &m3);
 
-        if (p->colorDuration > 0) {
-            s32 t = p->colorFrame;
+        if ((particle->flags & 1) != 0) {
+            sceVu0CopyMatrix(biasedMatrix, shapeMatrix);
+            biasedMatrix[3][2] += particle->zOffset;
+            sceVu0MulMatrix(biasedMatrix, screenMatrix, biasedMatrix);
+            draw->secondMatrix = EE_PUT(biasedMatrix);
+        }
+        sceVu0MulMatrix(shapeMatrix, screenMatrix, shapeMatrix);
+
+        if (particle->colorDuration > 0) {
+            s32 t = particle->colorFrame;
             if (t < 0) {
                 t = -t;
             }
-            draw->color.channel[0] = (p->endColor.rgba[0] * t + p->startColor.rgba[0] * (p->colorDuration - t)) / p->colorDuration;
-            draw->color.channel[1] = (p->endColor.rgba[1] * t + p->startColor.rgba[1] * (p->colorDuration - t)) / p->colorDuration;
-            draw->color.channel[2] = (p->endColor.rgba[2] * t + p->startColor.rgba[2] * (p->colorDuration - t)) / p->colorDuration;
-            draw->color.channel[3] = (p->endColor.rgba[3] * t + p->startColor.rgba[3] * (p->colorDuration - t)) / p->colorDuration;
+            ((u8 *)&(*draw).color)[0] = (particle->endColor.rgba[0] * t + particle->startColor.rgba[0] * (particle->colorDuration - t)) / particle->colorDuration;
+            ((u8 *)&(*draw).color)[1] = (particle->endColor.rgba[1] * t + particle->startColor.rgba[1] * (particle->colorDuration - t)) / particle->colorDuration;
+            ((u8 *)&(*draw).color)[2] = (particle->endColor.rgba[2] * t + particle->startColor.rgba[2] * (particle->colorDuration - t)) / particle->colorDuration;
+            ((u8 *)&(*draw).color)[3] = (particle->endColor.rgba[3] * t + particle->startColor.rgba[3] * (particle->colorDuration - t)) / particle->colorDuration;
             if (Sg_GetCurExecFrames() != 0) {
-                p->colorFrame++;
-                if (p->colorFrame > p->colorDuration) {
-                    p->colorDuration = 0;
+                particle->colorFrame++;
+                if (particle->colorFrame > particle->colorDuration) {
+                    particle->colorDuration = 0;
                 }
             }
         } else {
-            draw->color.word = p->endColor.packed;
+            draw->color = particle->endColor.packed;
         }
 
-        sub = &p->animation;
-        anim = EE_GET(ShapeAnimation *, sub->data);
-        frame = &anim->frames[sub->frame];
-        {
-            ShapeFrame *cur_frame;
-            if (Sg_GetCurExecFrames() == 0 && sub->frame <= 0) {
-                cur_frame = &anim->frames[0];
-            } else {
-                if (Sg_GetCurExecFrames() != 0 && sub->playing != 0) {
-                    sub->timer -= 0x200;
-                    if ((s16)sub->timer <= 0) {
-                        u16 old_idx = sub->frame;
-                        sub->frame = old_idx + 1;
-                        if (sub->frame >= anim->packetCount) {
-                            if (frame->flags & 0x80) {
-                                sub->frame = 0;
-                            } else {
-                                sub->frame = old_idx;
-                                sub->playing = 0;
-                                cur_frame = frame;
-                                goto skip_frame;
-                            }
-                        }
-                        frame = &anim->frames[sub->frame];
-                        sub->timer = frame->duration;
-                    }
-                }
-                cur_frame = frame;
-            }
-skip_frame:
-            show = 1;
-            if (p->life < 0) {
-                show = p->animation.playing;
-            }
-            if (show == 1) {
-                draw->packet = EE_PUT(op_shape_draw((u8 *)EE_GET(ShapeAnimation *, p->animation.data) + cur_frame->offset, draw));
-            } else {
-                p->life = 1;
-            }
+        frame = ShapePlayerTickGated(&particle->animation);
+
+        visible = 1;
+        if (particle->life < 0) {
+            visible = particle->animation.playing;
+        }
+        if (visible == 1) {
+            draw->packet = EE_PUT(op_shape_draw((u8 *)EE_GET(ShapeAnimation *, particle->animation.data) + frame->offset, draw));
+        } else {
+            particle->life = 1;
         }
 
-        if (p->life > 0) {
+        if (particle->life > 0) {
             if (Sg_GetCurExecFrames() != 0) {
-                p->life--;
+                particle->life--;
             }
-            if (p->life == 0) {
-                p->active = 0;
+            if (particle->life == 0) {
+                particle->active = 0;
             }
         }
     }
 
-    D_01B1047C = active;
+    g_active_particle_count = active;
 }

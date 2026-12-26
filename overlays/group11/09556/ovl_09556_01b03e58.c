@@ -1,109 +1,49 @@
-#include "common.h"
+#include "razzia.h"
 #include "ovl_resident.h"
 #include "externs.h"
 
-typedef struct {
-    u8 pad00[0x54];
-    s32 p54;            /* 0x54 */
-} Sub3E58;
-
-typedef struct {
-    u8 pad00[0x18];
-    u32 state;          /* 0x18 */
-    s32 timer;          /* 0x1C */
-    Sub3E58 *p20;       /* 0x20 */
-    u8 pad24[0x0C];
-    u8 sub30[0x20];     /* 0x30 */
-    float v50[4];       /* 0x50 */
-    u8 sub60[0x10];     /* 0x60 */
-} Obj3E58;
-
-typedef struct {
-    void *p00;          /* 0x00 */
-    Obj3E58 *obj;       /* 0x04 */
-} Arg3E58;
-
-
-extern void MsEffectEndMotion(s32 a0, s32 a1);
-extern void func_01B0B7B0(void *m);
-
-void razzia_sandy_anim_task(Arg3E58 *arg)
+void razzia_sandy_anim_task(EgoTaskCall *call)
 {
-    Obj3E58 *o = arg->obj;
-    Sub3E58 *sub = o->p20;
-    u8 pad0[0x10];      /* sp+0x00 */
-    void *m0[4];        /* sp+0x10 */
-    void *m1[6];        /* sp+0x20 */
-    void *m2[1];        /* sp+0x40 */
+    RazziaMotion *motion = call->context;
+    EgoChr *character = motion->character;
+    EgoFloat4 color; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
 
-    (void)pad0;
-    switch (o->state) {
-    case 0:
-        MsEffectSetMotion(sub->p54, 0xB8);
-        o->state++;
+    switch (motion->state) {
+    case RAZZIA_MOTION_PLAY_B8:
+        MsEffectSetMotion(character->id, 0xB8);
+        motion->state++;
         break;
-    case 1:
-        if (MsEffectCheckMotion(sub->p54) != 0) {
-            MsEffectSetMotion(sub->p54, 0xB9);
-            o->state++;
+    case RAZZIA_MOTION_PLAY_B9:
+        if (MsEffectCheckMotion(character->id) != 0) {
+            MsEffectSetMotion(character->id, 0xB9);
+            motion->state++;
         }
         break;
-    case 10000:
-        MsEffectSetMotion(sub->p54, 0xBA);
-        o->timer = 0x40;
-        o->state++;
+    case RAZZIA_MOTION_HOLDS_B9:
         break;
-    case 10001:
-        if (o->timer <= 0) {
-            void **p0 = m0;
-            u8 *sub30 = o->sub30;
-            u8 *sub60;
-            m0[0] = sub30;
-            p0[1] = g_sym_08e8;
-            func_01B0B7B0(p0);
-
-            sub60 = o->sub60;
-            m0[0] = o->p20;
-            m0[1] = o->v50;
-            func_01B079A0(p0);
-
-            {
-                void *ptr500 = g_ptr_0500;
-                float f1 = 1.0f;
-                u8 *s6c0 = (u8 *)EE_ADDR(0x01B00000);
-                void **p1 = m1;
-                s6c0 += 0x6C0;
-                o->v50[3] = f1;
-                {
-                    void **a0r = p1;
-                    p1[1] = g_sym_08e8;
-                    p1[2] = s6c0;
-                    m1[3] = sub30;
-                    m1[4] = ptr500;
-                    p1[5] = (void *)2;
-                    m1[0] = sub60;
-                    func_01B0F0A0(a0r);
-                }
-            }
-
-            m0[0] = sub60;
-            m0[1] = 0;
-            func_01B0F068(p0);
-
-            o->state++;
+    case RAZZIA_MOTION_PLAY_BA:
+        MsEffectSetMotion(character->id, 0xBA);
+        motion->timer = 0x40;
+        motion->state++;
+        break;
+    case RAZZIA_MOTION_PLAY_SOUND:
+        if (motion->timer <= 0) {
+            ego_vec_init(&motion->position, &g_scene_root);
+            ego_chr_get_pos(motion->character, &motion->position.v);
+            motion->position.v.w = 1.0f;
+            ego_se_init(&motion->sound, &g_scene_root, &g_root_mat, &motion->position, g_effect_oef2, RAZZIA_SE_MOTION);
+            ego_se_start(&motion->sound, 0);
+            motion->state++;
         }
         break;
-    case 10002:
-        if (MsEffectCheckMotion(sub->p54) != 0) {
-            MsEffectEndMotion(sub->p54, 0);
-            m2[0] = arg->p00;
-            EgoListItm_unlink(m2);
-            o->state = 20000;
+    case RAZZIA_MOTION_WAIT_BA:
+        if (MsEffectCheckMotion(character->id) != 0) {
+            MsEffectEndMotion(character->id, 0);
+            ego_task_unlink(call->task);
+            motion->state = RAZZIA_MOTION_FINISHED;
         }
-        break;
-    case 2:
         break;
     }
 
-    o->timer--;
+    motion->timer--;
 }

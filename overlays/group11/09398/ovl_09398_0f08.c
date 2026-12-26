@@ -1,28 +1,22 @@
+#include "p8_types.h"
 #include "p8_character_path.h"
 #include "animated_particle_slot.h"
 #include "ovl_resident.h"
 #include "vu0.h"
+#include "p8_api.h"
 
-typedef struct {
-    float x, y, z, w;
-} __attribute__((aligned(16))) Vec4;
+extern u8 g_particle_mgr[];
 
-extern u8 D_01B06490[];
-
-extern void effect_target_get_pos(int, Vec4 *, int);
-extern ShapeAnimation **particle_mgr_get_shape_anim(void *, int);
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
 void bulldoze_path_dust_cb(P8CharacterPath *path)
 {
-    Vec4 v0;
+    P8Vec v0;
     AnimatedParticleSlot *p;
 
     effect_target_get_pos(-1, &v0, 0);
     p = animated_particle_pool_alloc();
     if (p != 0) {
-        shape_player_init(&p->animation, *particle_mgr_get_shape_anim(D_01B06490, 0));
+        shape_player_init(&p->animation, *particle_mgr_get_shape_anim(g_particle_mgr, 0));
         MMI_COPY_VEC_A3(&p->pos, &v0);
         {
             float r = op_random(2.0f);
@@ -52,7 +46,7 @@ void bulldoze_path_dust_cb(P8CharacterPath *path)
         p->endColor.rgba[3] = 0;
         p = animated_particle_pool_alloc();
         if (p != 0) {
-            shape_player_init(&p->animation, *particle_mgr_get_shape_anim(D_01B06490, 1));
+            shape_player_init(&p->animation, *particle_mgr_get_shape_anim(g_particle_mgr, 1));
             MMI_COPY_VEC_A3(&p->pos, &v0);
             p->pos[0] += op_random(2.0f);
             p->pos[1] -= 2.0f;

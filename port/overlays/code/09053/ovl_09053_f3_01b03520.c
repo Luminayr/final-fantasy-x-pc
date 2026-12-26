@@ -11,11 +11,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -32,21 +28,21 @@ void MsScreenOffset(float, float);
 
 void yiGetColorScale(void *);
 
-void yiGetColorOffsetInt(void *);
+void yiGetColorOffsetInt(int *);
 
-void yiGetBackColor(void *);
+void yiGetBackColor(int *);
 
 void yiSetColorScale(void *);
 
-void yiSetColorOffset(void *);
+void yiSetColorOffset(int *);
 
-void yiSetBackColor(void *);
+void yiSetBackColor(const int *);
 
-extern u_long128 D_01B05EE0;
+extern u_long128 g_saved_color_scale;
 
-extern u_long128 D_01B05EF0;
+extern u_long128 g_saved_color_offset;
 
-extern u_long128 D_01B05F00;
+extern u_long128 g_saved_back_color;
 
 void effect_motion_seq_set_speed(P8Motion *m, int speed)
 {
@@ -71,14 +67,14 @@ void effect_clear_blur_and_offset(void)
 
 void effect_save_screen_color(void)
 {
-    yiGetColorScale(&D_01B05EE0);
-    yiGetColorOffsetInt(&D_01B05EF0);
-    yiGetBackColor(&D_01B05F00);
+    yiGetColorScale(&g_saved_color_scale);
+    yiGetColorOffsetInt(&g_saved_color_offset);
+    yiGetBackColor(&g_saved_back_color);
 }
 
 void effect_restore_screen_color(void)
 {
-    yiSetColorScale(&D_01B05EE0);
-    yiSetColorOffset(&D_01B05EF0);
-    yiSetBackColor(&D_01B05F00);
+    yiSetColorScale(&g_saved_color_scale);
+    yiSetColorOffset(&g_saved_color_offset);
+    yiSetBackColor(&g_saved_back_color);
 }

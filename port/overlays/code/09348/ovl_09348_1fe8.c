@@ -25,6 +25,24 @@ struct ParticleShake {
     u8 pad2E[2];
 };
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -65,6 +83,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -103,31 +122,32 @@ typedef struct {
     int finished;
 } PartScene9348;
 
-extern int D_01B0A9B8;
-
-extern u8 D_01B0A9C0[];
-
-extern EePtr D_01B0AA04;
-
-extern u8 D_01B0AA08[];
-
-extern u8 D_01B0AA48[];
-
-extern EePtr D_01B0AB88;
+int particle_mgr_update(void *, void *);
 
 extern void MsEffectTerminate(int);
 
-extern int particle_mgr_update(void *, void *);
+extern int g_effect_id;
 
-void ifrit_summon_particles_task(void)
+extern u8 g_particle_mgr_cfg0[];
+
+extern EePtr g_ppp_packet_buf;
+
+extern u8 g_particle_mgr_cfg1[];
+
+extern u8 g_particle_mgr_cfg2[];
+
+extern EePtr g_scene_work;
+
+void ifrit_summon_particles_task(P8Task *task)
 {
-    PartScene9348 *s = EE_GET(PartScene9348 *, D_01B0AB88);
+    EE_ARGUMENT(task);
+    PartScene9348 *s = EE_GET(PartScene9348 *, g_scene_work);
     int r0, r1, r2;
 
-    r0 = particle_mgr_update(D_01B0A9C0, EE_GET(void *, D_01B0AA04));
-    r1 = particle_mgr_update(D_01B0AA08, 0);
-    r2 = particle_mgr_update(D_01B0AA48, 0);
+    r0 = particle_mgr_update(g_particle_mgr_cfg0, EE_GET(void *, g_ppp_packet_buf));
+    r1 = particle_mgr_update(g_particle_mgr_cfg1, 0);
+    r2 = particle_mgr_update(g_particle_mgr_cfg2, 0);
     if (r0 == 1 && r1 == 1 && r2 == 1 && s->finished == 1) {
-        MsEffectTerminate(D_01B0A9B8);
+        MsEffectTerminate(g_effect_id);
     }
 }

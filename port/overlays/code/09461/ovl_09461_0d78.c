@@ -20,6 +20,37 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -27,44 +58,42 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-extern int D_01B06D74;
+extern int g_scaled_breath_particle_active_count;
 
-extern unsigned char D_01B06D78;
+extern struct P8PppMgr g_particle_mgr;
 
-extern EePtr D_01B07024;
+extern EePtr g_ppp_packet_buf;
+
+struct ShapeAnimation;
+
+void effect_task_terminate_after_delay(P8Task *);
+
+int particle_mgr_update(void *, void *);
+
+int effect_motion_seq_update(void *);
 
 extern void stone_breath_emit_cloud_step(void);
 
-extern s32 particle_mgr_update(void *, void *);
+extern P8Motion g_caster_motion_seq;
 
-extern int effect_motion_seq_update(P8Motion *);
+extern s32 g_screen_fade_in_remaining;
 
-extern P8Motion D_01B06328;
-
-extern s32 D_01B06D3C;
-
-extern void effect_task_terminate_after_delay(P8Task *);
-
-void stone_breath_main_task(P8Task *s1)
+void stone_breath_main_task(P8Task *task)
 {
-    EE_ARGUMENT(s1);
-    s32 s0;
+    EE_ARGUMENT(task);
+    s32 particlesDone;
 
     stone_breath_emit_cloud_step();
-    s0 = particle_mgr_update(&D_01B06D78, EE_GET(void *, D_01B07024));
-    if (effect_motion_seq_update(&D_01B06328) == 1 && s0 == 1 && D_01B06D74 == 0 && D_01B06D3C <= 0) {
-        s1->arg.value = 3;
-        EE_GET(P8Task *, s1->top)->fn = EE_PUT(effect_task_terminate_after_delay);
+    particlesDone = particle_mgr_update(&g_particle_mgr, EE_GET(void *, g_ppp_packet_buf));
+    if (effect_motion_seq_update(&g_caster_motion_seq) == 1 && particlesDone == 1 && g_scaled_breath_particle_active_count == 0 && g_screen_fade_in_remaining <= 0) {
+        task->arg.value = 3;
+        EE_GET(P8Task *, task->top)->fn = EE_PUT(effect_task_terminate_after_delay);
     }
 }

@@ -3,7 +3,7 @@
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
 
-void func_01B07C50(void *msg)
+void ego_method_stub(void *msg)
 {
     EE_ARGUMENT(msg);
 }

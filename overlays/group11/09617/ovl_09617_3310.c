@@ -1,224 +1,89 @@
-#include "common.h"
-
-#include "ovl_msg_types.h"
+#include "triumphant_grasp.h"
+#include "triumphant_grasp_steps.h"
 #include "ovl_resident.h"
-extern void EgoMovMat_set_target_scale(void *);
-extern void EgoMovMat_visit(void *);
-extern void func_01B05CD8(void *);
-
-extern u8 D_01B00B14;
-
-typedef struct {
-    void *p00;
-    u8 *p04;
-} Ctx3310;
-
-typedef struct {
-    void *a;
-    void *b;
-    float c;
-} Args3F;
-
-#include "../../types/Args2B.h"
 #include "externs.h"
 
-void triumphant_grasp_grab_task(Ctx3310 *a0) {
-    float vec[4];
-    union {
-        Args6 p;
-        Args3F pf;
-        Args2B pb;
-        struct {
-            u8 pad[0x10];
-            Args6 q;
-        } u;
-    } arg;
-    void *tmp0;
-    void *tmp1;
-    u8 *s = a0->p04;
-    void *r2;
+extern u8 g_ego_visit_mark;                   /* visit mark of this frame */
+
+void triumphant_grasp_grab_task(EgoTaskCall *call) {
+    EgoFloat4 position;
+    GraspGrab *grab = call->context;
 
 retry:
-    switch (*(u32 *)(s + 0x18)) {
-        case 0:
-            *(s32 *)(s + 0x20) = 0x1B;
-            (*(u32 *)(s + 0x18))++;
+    switch (grab->state) {
+        case GRASP_GRAB_START:
+            grab->timer = 27;
+            grab->state++;
             /* fallthrough */
-        case 1:
-            if (*(s32 *)(s + 0x20) <= 0) {
-                *(u32 *)(s + 0x18) = 10;
-                goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+        case GRASP_GRAB_START_WAITS:
+            if (grab->timer <= 0) {
+                grab->state = GRASP_GRAB_TAKE;
+                goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
             }
             break;
-        case 10: {
-            void *b = *(void **)(s + 0x38);
-            void *a = s + 0x120;
-            Args3F *pf = &arg.pf;
-            r2 = s + 0x120;
-            arg.pf.a = r2;
-            arg.pf.b = b;
-            pf->c = 0.25f;
-            EgoMovMat_set_target_scale(pf);
-
-            *(s32 *)(s + 0x110) -= 0x1800;
-            *(s32 *)(s + 0x20) = 0x11A;
-            (*(u32 *)(s + 0x18))++;
+        case GRASP_GRAB_TAKE:
+            ego_mov_mat_set_parent(&grab->matrix, &grab->hand->base, 0.25f);
+            grab->rotation.v.x -= 0x1800;
+            grab->timer = 282;
+            grab->state++;
             /* fallthrough */
-        }
-        case 11:
-            if (*(s32 *)(s + 0x20) <= 0) {
-                *(u32 *)(s + 0x18) = 20;
-                goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+        case GRASP_GRAB_TAKE_WAITS:
+            if (grab->timer <= 0) {
+                grab->state = GRASP_GRAB_THROW;
+                goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
             }
             break;
-        case 20: {
-            Args3F *pf = &arg.pf;
-            u8 *s1;
-            pf->b = D_01B008F0;
-            s1 = s + 0x120;
-            pf->c = 1.0f;
-            arg.pf.a = s1;
-            EgoMovMat_set_target_scale(pf);
-
-            arg.pb.a = s1;
-            arg.pb.b = D_01B00B14;
-            EgoMovMat_visit(&arg.pb);
-
-            sceVu0CopyVector(s + 0x40, s + 0x2C0);
-
-            arg.p.a = *(void **)(s + 0x30);
-            arg.p.b = vec;
-            func_01B05CD8(&arg.p);
-
-            sceVu0SubVector(s + 0x50, vec, s + 0x40);
-            *(s32 *)(s + 0x20) = 4;
-            *(float *)(s + 0x2C) = 0.0f;
-            (*(u32 *)(s + 0x18))++;
+        case GRASP_GRAB_THROW:
+            ego_mov_mat_set_parent(&grab->matrix, &g_root_mat, 1.0f);
+            ego_mov_mat_visit(&grab->matrix, g_ego_visit_mark);
+            sceVu0CopyVector(&grab->throwStart, &grab->matrix.position);
+            ego_chr_get_btl_pos(grab->target, &position);
+            sceVu0SubVector(&grab->throwPath, &position, &grab->throwStart);
+            grab->timer = 4;
+            grab->progress = 0.0f;
+            grab->state++;
             /* fallthrough */
-        }
-        case 21:
-            *(float *)(s + 0x2C) += 0.2f;
-            sceVu0ScaleVector(vec, s + 0x50, *(float *)(s + 0x2C));
-            sceVu0AddVector(s + 0x2C0, s + 0x40, vec);
-            *(float *)(s + 0x2CC) = 1.0f;
-            if (*(s32 *)(s + 0x20) == 0) {
-                MsEffectSetMotion(*(int *)(*(u8 **)(s + 0x30) + 0x54), 0x49);
+        case GRASP_GRAB_THROW_MOVES:
+            grab->progress += 0.2f;
+            sceVu0ScaleVector(&position, &grab->throwPath, grab->progress);
+            sceVu0AddVector(&grab->matrix.position, &grab->throwStart, &position);
+            grab->matrix.position.w = 1.0f;
+            if (grab->timer == 0) {
+                MsEffectSetMotion(grab->target->id, 0x49);
             }
-            if (*(float *)(s + 0x2C) >= 1.0f) {
-                sceVu0AddVector(s + 0x2C0, s + 0x40, s + 0x50);
-                *(float *)(s + 0x2CC) = 1.0f;
-                *(u32 *)(s + 0x18) = 30;
-                goto retry; /* DEBT(GOTO): preserve ee-gcc CFG */
+            if (grab->progress >= 1.0f) {
+                sceVu0AddVector(&grab->matrix.position, &grab->throwStart, &grab->throwPath);
+                grab->matrix.position.w = 1.0f;
+                grab->state = GRASP_GRAB_LANDING;
+                goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
             }
             break;
-        case 30: {
-            Args6 *p;
-            u8 *s3 = s + 0x90;
-            u8 *s4 = s + 0xC0;
-            u8 *s5 = s + 0x2E0;
-            u8 *s6 = s + 0x530;
-            tmp0 = *(void **)(s + 0x30);
-            func_01B05A70(&tmp0);
+        case GRASP_GRAB_LANDING:
+            ego_chr_clear_org_mtx(grab->target);
 
-            p = &arg.p;
-            arg.p.a = s3;
-            p->b = D_01B00B18;
-            func_01B08CA8(p);
+            ego_vec_init(&grab->hitPosition, &g_scene_root);
+            sceVu0CopyVector(&grab->hitPosition.v, &grab->matrix.position);
+            grab->hitPosition.v.y -= 0.2f;
+            ego_vec_init(&grab->hitScale, &g_scene_root);
+            grab->hitScale.v.x = 1.0f;
+            grab->hitScale.v.y = 1.0f;
+            grab->hitScale.v.z = 1.0f;
+            grab->hitScale.v.w = 0.8f;
+            ego_std_mat_init(&grab->hitTransform, &g_scene_root, &g_root_mat, &grab->hitPosition, &g_root_rot,
+                             &grab->hitScale);
+            ego_part_init(&grab->hit, &g_effect_root, &grab->hitTransform, g_particle_cfg, &g_particle_heap_mgr,
+                          GRASP_PARTICLE_HIT);
+            ego_se_init(&grab->sound, &g_scene_root, &g_root_mat, &grab->hitPosition, g_effect_oef2, GRASP_SE_HIT);
+            ego_se_start(&grab->sound, 0);
 
-            sceVu0CopyVector(s + 0xB0, s + 0x2C0);
-
-            {
-                float y = *(float *)(s + 0xB4);
-                arg.p.a = s4;
-                y -= 0.2f;
-                p->b = D_01B00B18;
-                *(float *)(s + 0xB4) = y;
-                func_01B08CA8(p);
-            }
-
-            {
-                void *c8f0;
-                {
-                    float f0 = 1.0f;
-                    {
-                        void *e = D_01B008C0;
-                        float f1 = 0.8f;
-                        {
-                            Args6 *q = &arg.u.q;
-                            arg.u.q.a = s5;
-                            *(float *)(s + 0xE8) = f0;
-                            c8f0 = D_01B008F0;
-                            *(float *)(s + 0xEC) = f1;
-                            q->e = r2;
-                            {
-                                Args6 *a0q = q;
-                                arg.u.q.f = s4;
-                                *(volatile float *)(s + 0xE0) = f0;
-                                *(volatile float *)(s + 0xE4) = f0;
-                                *(void * volatile *)&q->b = D_01B00B18;
-                                *(void * volatile *)&q->c = c8f0;
-                                arg.u.q.d = s3;
-                                func_01B0AA58(a0q);
-                            }
-                        }
-                    }
-                }
-
-                {
-                    void *d = D_01B0FDFC;
-                    void *b = D_01B00B38;
-                    void *a = s + 0x430;
-                    {
-                        void *e = D_01B0FDD0;
-                        arg.p.a = a;
-                        p->b = b;
-                        {
-                            void *f = (void *)2;
-                            arg.p.c = s5;
-                            {
-                                Args6 *a0p = p;
-                                arg.p.d = d;
-                                p->e = e;
-                                p->f = f;
-                                func_01B0DA30(a0p);
-                            }
-                        }
-                    }
-                }
-
-                {
-                    void *e = D_01B00708;
-                    void *f = (void *)1;
-                    {
-                        Args6 *a0p = p;
-                        p->b = D_01B00B18;
-                        p->c = c8f0;
-                        arg.p.d = s3;
-                        arg.p.e = e;
-                        p->f = f;
-                        arg.p.a = s6;
-                        func_01B0D1C0(a0p);
-                    }
-                }
-            }
-
-            arg.p.a = s6;
-            arg.p.b = 0;
-            func_01B0D188(p);
-
-            MsSetDamage(D_01B0073C, D_01B00748, 2);
-            {
-                u8 *v1 = *(u8 **)(s + 0x30);
-                MsEffectEndMotion(*(s32 *)(v1 + 0x54), 5);
-            }
-            *(u32 *)(s + 0x18) = 10000;
+            MsSetDamage(g_caster_id, g_target_ids[0], 2);
+            MsEffectEndMotion(grab->target->id, 5);
+            grab->state = GRASP_GRAB_END;
             break;
-        }
-        case 10000:
-            tmp1 = a0->p00;
-            EgoListItm_unlink(&tmp1);
-            *(u32 *)(s + 0x18) = 20000;
+        case GRASP_GRAB_END:
+            ego_task_unlink(call->task);
+            grab->state = GRASP_GRAB_DONE;
             break;
     }
-    (*(s32 *)(s + 0x20))--;
+    grab->timer--;
 }

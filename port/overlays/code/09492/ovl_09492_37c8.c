@@ -3,19 +3,19 @@
 #include "ffx/script_slot.h"
 #include "vu0.h"
 
+void effect_target_set_visible(int, int);
+
 typedef struct {
-    int unk0, count;
+    int casterId, count;
 } TargetList;
 
-extern TargetList D_01B00678;
-
-extern void effect_target_set_visible(int, int);
+extern TargetList g_targets;
 
 void slice_dice_set_targets_visible(int visible)
 {
     int i;
 
-    for (i = 0; i < D_01B00678.count; i++) {
+    for (i = 0; i < g_targets.count; i++) {
         effect_target_set_visible(i, visible);
     }
 }

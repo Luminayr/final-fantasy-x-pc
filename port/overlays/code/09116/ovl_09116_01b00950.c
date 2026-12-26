@@ -2,6 +2,7 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 #include "ffx/shape_animation.h"
+#include "ffx/oef2.h"
 
 typedef struct P8Task P8Task;
 
@@ -92,6 +93,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -104,16 +106,24 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef union {
     u32 packed;
@@ -147,26 +157,22 @@ typedef struct {
 
 struct Oef2Hdr;
 
-extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
+extern void *op_oef2_a_get(Oef2Hdr *, int, int);
 
 static inline P8PppCfg *P8ParticleConfig(void *base, int index)
 {
-    return op_oef2_a_get(base, 8, index);
+    return op_oef2_a_get(base, OEF2_TABLE_PARTICLES, index);
 }
 
-typedef struct Ovl09116Fade {
-    u8 pad00[0x40];
-} Ovl09116Fade;
+extern u8 g_particle_prop_ops[];
 
-extern u8 D_01B00040[];
+extern u8 g_caster_sound_cmds[];
 
-extern u8 D_01B004A0[];
+extern u8 g_target_sound_cmds[];
 
-extern u8 D_01B004B8[];
+extern const P8MotCmd g_caster_motion_cmds[];
 
-extern const P8MotCmd D_01B004D0[];
-
-extern int D_01B0052C;
+extern int g_target_count;
 
 extern void shape_draw_work_reset_packet(P8Task *);
 
@@ -174,39 +180,39 @@ extern void cone_breath_main_task(P8Task *);
 
 extern void cone_breath_attach_bone16_cb(P8PObj *);
 
-extern u8 particle_apply_damage[];
+extern void particle_apply_damage(P8PObj *);
 
-extern P8Motion D_01B062E8;
+extern P8Motion g_caster_motion_seq;
 
-extern P8PObj D_01B06310[];
+extern P8PObj g_target_hit_particles[];
 
-extern Ovl09116Fade D_01B06C90[];
+extern P8Fade g_screen_fades[];
 
-extern EePtr D_01B06D10;
+extern EePtr g_shape_packet_buf;
 
-extern int D_01B06D14;
+extern int g_breath_travel_frames;
 
-extern int D_01B06D18;
+extern int g_breath_start_delay;
 
-extern int D_01B06D1C;
+extern int g_breath_emit_frames;
 
-extern int D_01B06D20;
+extern int g_breath_fade_delay_frames;
 
-extern float D_01B06D24;
+extern float g_max_target_distance;
 
-extern P8PppMgr D_01B06D38;
+extern P8PppMgr g_particle_mgr;
 
-extern P8PObj D_01B06D80;
+extern P8PObj g_caster_bone_particle;
 
-extern EePtr D_01B06FE0;
+extern EePtr g_particle_heap_buf;
 
-extern EePtr D_01B06FE4;
+extern EePtr g_ppp_packet_buf;
 
-extern u8 D_01B0C730[];
+extern u8 g_effect_oef2_data[];
 
-extern u8 D_01B7E0C0[];
+extern u8 g_work_mem[];
 
-int func_002EFD78(void);
+int rand(void);
 
 P8Task *impact_particle_pool_init(ImpactParticle *, int);
 
@@ -220,23 +226,23 @@ void effect_set_map_color_mod(int);
 
 void effect_sound_seq_init(void *, void *, void *);
 
-P8Task *effect_task_alloc(void *);
+P8Task *effect_task_alloc(P8TaskFn);
 
 void effect_task_enqueue(P8Task *);
 
 void particle_mgr_init(void *, void *, void *, int);
 
-void *particle_mgr_start(void *, void *, int, int, int, void *, float);
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
 
 void vec3_dir_to_pitch_yaw(float *, float *, float *);
 
 float vec3_distance(float *, float *);
 
-void effect_screen_fade_gray_start(void *, float, float, int, int);
+void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 
 int cone_breath_scene_init(void)
 {
-    u8 *base = D_01B7E0C0;
+    u8 *base = g_work_mem;
     float v00[4];
     float v10[4];
     float v20[4];
@@ -250,23 +256,23 @@ int cone_breath_scene_init(void)
     P8PObj *obj;
     P8Task *t;
 
-    D_01B06FE0 = EE_PUT(base);
-    D_01B06FE4 = EE_PUT(base + 0x40000);
-    D_01B06D10 = EE_PUT(base + 0x140000);
+    g_particle_heap_buf = EE_PUT(base);
+    g_ppp_packet_buf = EE_PUT(base + 0x40000);
+    g_shape_packet_buf = EE_PUT(base + 0x140000);
 
-    mgr = &D_01B06D38;
-    mgr->cfg = EE_PUT(P8ParticleConfig(D_01B0C730, 0));
-    particle_mgr_init(mgr, D_01B00040, EE_GET(u8 *, D_01B06FE0), 0x40000);
+    mgr = &g_particle_mgr;
+    mgr->cfg = EE_PUT(P8ParticleConfig(g_effect_oef2_data, 0));
+    particle_mgr_init(mgr, g_particle_prop_ops, EE_GET(u8 *, g_particle_heap_buf), 0x40000);
 
-    obj = &D_01B06D80;
-    particle_mgr_start(mgr, obj, 0, 0x1D, 0, 0, 0.12f);
+    obj = &g_caster_bone_particle;
+    particle_mgr_start(mgr, obj, 0, 0.12f, 0x1D, 0, 0);
     effect_target_get_pos(-1, obj->trans.f, 1);
     obj->on_tick = EE_PUT(cone_breath_attach_bone16_cb);
-    effect_sound_seq_init(base + 0x18E000, D_01B0C730, D_01B004A0);
+    effect_sound_seq_init(base + 0x18E000, g_effect_oef2_data, g_caster_sound_cmds);
     obj->attachment = EE_PUT(base + 0x18E000);
 
     effect_target_get_pos(-1, v00, 1);
-    n = D_01B0052C;
+    n = g_target_count;
     for (; i < n; i++) {
         effect_target_get_pos(i, v10, 1);
         d = vec3_distance(v00, v10);
@@ -275,29 +281,29 @@ int cone_breath_scene_init(void)
         }
     }
 
-    D_01B06D24 = max_dist;
+    g_max_target_distance = max_dist;
     d_int = (int)(max_dist / 2.5f);
-    D_01B06D14 = d_int;
+    g_breath_travel_frames = d_int;
     delay = d_int + 0x49;
 
-    obj = D_01B06310;
+    obj = g_target_hit_particles;
     for (i = 0; i < n; i++, obj++) {
-        particle_mgr_start(mgr, obj, 1, delay + (func_002EFD78() % 10), 0, particle_apply_damage, 0.2f);
+        particle_mgr_start(mgr, obj, 1, 0.2f, delay + (rand() % 10), 0, particle_apply_damage);
         effect_target_get_pos(i, obj->trans.f, 1);
         obj->param.chr = effect_target_get_chr_id(i);
         vec3_dir_to_pitch_yaw(v20, obj->trans.f, v00);
         obj->rot.v.y = v20[1];
-        effect_sound_seq_init(base + (i * 0x40 + 0x18E040), D_01B0C730, D_01B004B8);
+        effect_sound_seq_init(base + (i * 0x40 + 0x18E040), g_effect_oef2_data, g_target_sound_cmds);
         obj->attachment = EE_PUT(base + (i * 0x40 + 0x18E040));
     }
 
-    effect_screen_fade_gray_start(&D_01B06C90[0], 1.0f, 0.5f, 0x20, 0);
-    effect_screen_fade_gray_start(&D_01B06C90[1], 0.5f, 1.0f, 0x20, 0x94);
+    effect_screen_fade_gray_start(&g_screen_fades[0], 1.0f, 0.5f, 0x20, 0);
+    effect_screen_fade_gray_start(&g_screen_fades[1], 0.5f, 1.0f, 0x20, 0x94);
     effect_set_map_color_mod(1);
-    D_01B06D18 = 0x1D;
-    D_01B06D1C = 0x59;
-    D_01B06D20 = 0x1E;
-    effect_motion_seq_init(-1, &D_01B062E8, D_01B004D0);
+    g_breath_start_delay = 0x1D;
+    g_breath_emit_frames = 0x59;
+    g_breath_fade_delay_frames = 0x1E;
+    effect_motion_seq_init(-1, &g_caster_motion_seq, g_caster_motion_cmds);
 
     t = effect_task_alloc(shape_draw_work_reset_packet);
     t->group = 1;

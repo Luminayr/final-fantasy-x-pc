@@ -27,6 +27,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -41,18 +54,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -83,21 +84,50 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -149,7 +179,7 @@ typedef struct {
     ParticleModel startModel;
     u8 pad130[0x390];
     ParticleModel groundModel;
-    ParticleModel sourceModel;
+    ParticleModel groundHighModel;
     ParticleModel burstModel;
     u8 pad850[0x130];
     ParticleModel model;
@@ -157,7 +187,7 @@ typedef struct {
     ParticleModel targetModels[24];
     ParticleModel pair[2];
     u8 transform[0x30];
-    float sourceCopy[4];
+    float transformPosition[4];
     float facing[4];
     float source[4];
     float start[4];
@@ -225,21 +255,28 @@ extern float op_random(float);
 
 extern float op_random_p(float);
 
-extern u8 D_01B0BB70[];
-
-extern EePtr D_01B0BC98;
-
-float effect_target_get_ground_y(int);
-
-void effect_target_get_bone_pos(int, int, void *, float *);
+struct ShapeAnimation;
 
 void effect_task_free(P8Task *);
 
 EePtr *particle_mgr_get_shape_anim(void *, int);
 
-void shape_player_init(ShapePlayer *, ShapeAnimation *);
+void shape_player_init(void *, void *);
 
-AnimatedParticleSlot *animated_particle_pool_alloc(void);
+void *animated_particle_pool_alloc(void);
+
+float effect_target_get_ground_y(int);
+
+void effect_target_get_bone_pos(int, int, void *, void *);
+
+enum {
+    HELLFIRE_SPRITE_SPARK = 5,
+    HELLFIRE_SPRITE_LIMB_SPARK = 9
+};
+
+extern P8PppMgr g_particle_mgr;
+
+extern EePtr g_scene_work;
 
 static inline void copy_vec(void *dst, void *src)
 {
@@ -248,100 +285,100 @@ static inline void copy_vec(void *dst, void *src)
 
 void dark_hellfire_origin_sparks_update(void)
 {
-    float mat[16];
-    float v40[4];
-    float v50[4];
-    ParticleScene9607 *w = EE_GET(ParticleScene9607 *, D_01B0BC98);
+    float turn[16];
+    float spread[4];
+    float radius[4];
+    ParticleScene9607 *scene = EE_GET(ParticleScene9607 *, g_scene_work);
     int i;
 
-    v50[0] = 0.0f;
-    v50[1] = 0.0f;
-    v50[3] = 1.0f;
+    radius[0] = 0.0f;
+    radius[1] = 0.0f;
+    radius[3] = 1.0f;
 
     for (i = 0; i < 8; i++) {
-        AnimatedParticleSlot *p = animated_particle_pool_alloc();
-        if (p == 0) {
+        AnimatedParticleSlot *spark = animated_particle_pool_alloc();
+        if (spark == 0) {
             break;
         }
-        shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(D_01B0BB70, 5)));
-        copy_vec(p->pos, w->origin);
-        sceVu0UnitMatrix(mat);
-        sceVu0RotMatrixY(mat, mat, op_random(3.1415927f));
-        v50[2] = op_random(80.0f);
-        sceVu0ApplyMatrix(v40, mat, v50);
-        p->pos[0] += v40[0];
-        p->pos[1] += op_random(40.0f);
-        p->pos[2] += v40[2];
-        p->velocity[0] = v40[0] * (op_random_p(0.01f) + 0.03f);
-        p->velocity[1] = -op_random_p(5.0f);
-        p->velocity[2] = v40[2] * (op_random_p(0.01f) + 0.03f);
-        p->angle = op_random(3.1415927f);
-        p->acceleration[0] = p->velocity[0] * -0.01f;
-        p->acceleration[1] = 0.1f;
-        p->acceleration[2] = p->velocity[2] * -0.01f;
-        p->accelerationScale = 1.0f;
-        p->baseScale = (op_random(0.2f) + 1.0f) * 0.15f;
-        p->scaleFactor = 0.5f;
-        p->scaleDuration = 0x40;
-        p->scaleFrame = 0;
-        p->life = 0x40;
-        p->colorDuration = 0x40;
-        p->endColor.rgba[3] = 0;
-        p->delay = 0;
+        shape_player_init(&spark->animation, EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(&g_particle_mgr, HELLFIRE_SPRITE_SPARK)));
+        copy_vec(spark->pos, scene->origin);
+        sceVu0UnitMatrix(turn);
+        sceVu0RotMatrixY(turn, turn, op_random(3.1415927f));
+        radius[2] = op_random(80.0f);
+        sceVu0ApplyMatrix(spread, turn, radius);
+        spark->pos[0] += spread[0];
+        spark->pos[1] += op_random(40.0f);
+        spark->pos[2] += spread[2];
+        spark->velocity[0] = spread[0] * (op_random_p(0.01f) + 0.03f);
+        spark->velocity[1] = -op_random_p(5.0f);
+        spark->velocity[2] = spread[2] * (op_random_p(0.01f) + 0.03f);
+        spark->angle = op_random(3.1415927f);
+        spark->acceleration[0] = spark->velocity[0] * -0.01f;
+        spark->acceleration[1] = 0.1f;
+        spark->acceleration[2] = spark->velocity[2] * -0.01f;
+        spark->accelerationScale = 1.0f;
+        spark->baseScale = (op_random(0.2f) + 1.0f) * 0.15f;
+        spark->scaleFactor = 0.5f;
+        spark->scaleDuration = 0x40;
+        spark->scaleFrame = 0;
+        spark->life = 0x40;
+        spark->colorDuration = 0x40;
+        spark->endColor.rgba[3] = 0;
+        spark->delay = 0;
     }
 }
 
-void hellfire_foot_sparks_task(P8Task *a0)
+void hellfire_hand_sparks_task(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    float v[4][4];
-    float (*vp)[4];
-    float y;
+    EE_ARGUMENT(task);
+    float bonePos[4][4];
+    float (*bone)[4];
+    float groundY;
     int i;
 
-    if (a0->arg.half[0] > 0) {
-        a0->arg.half[0]--;
+    if (task->arg.half[0] > 0) {
+        task->arg.half[0]--;
         return;
     }
-    a0->arg.half[1]--;
-    if (a0->arg.half[1] <= 0) {
-        effect_task_free(a0);
+    task->arg.half[1]--;
+    if (task->arg.half[1] <= 0) {
+        effect_task_free(task);
         return;
     }
 
-    effect_target_get_bone_pos(-1, 0x11, 0, v[0]);
-    effect_target_get_bone_pos(-1, 0x37, 0, v[1]);
-    effect_target_get_bone_pos(-1, 0x92, 0, v[2]);
-    effect_target_get_bone_pos(-1, 0xA3, 0, v[3]);
+    effect_target_get_bone_pos(-1, 0x11, 0, bonePos[0]);
+    effect_target_get_bone_pos(-1, 0x37, 0, bonePos[1]);
+    effect_target_get_bone_pos(-1, 0x92, 0, bonePos[2]);
+    effect_target_get_bone_pos(-1, 0xA3, 0, bonePos[3]);
 
-    y = effect_target_get_ground_y(-1) - 2.0f;
-    vp = v;
-    for (i = 0; i < 2; vp++, i++) {
-        AnimatedParticleSlot *p;
-        if ((*vp)[1] < y) {
+    groundY = effect_target_get_ground_y(-1) - 2.0f;
+    bone = bonePos;
+    for (i = 0; i < 2; bone++, i++) {
+        AnimatedParticleSlot *spark;
+        if ((*bone)[1] < groundY) {
             continue;
         }
-        p = animated_particle_pool_alloc();
-        if (p == 0) {
+        spark = animated_particle_pool_alloc();
+        if (spark == 0) {
             break;
         }
-        shape_player_init(&p->animation, EE_GET(ShapeAnimation *, *particle_mgr_get_shape_anim(D_01B0BB70, 9)));
-        copy_vec(p->pos, *vp);
-        p->pos[0] += op_random(1.0f);
-        p->pos[1] = y - 1.0f;
-        p->pos[2] += op_random(1.0f);
-        p->velocity[0] = op_random(0.15f);
-        p->velocity[1] = op_random(0.04f) + -0.08f;
-        p->velocity[2] = op_random(0.15f);
-        p->angle = op_random(3.1415927f);
-        p->acceleration[0] = 0.0f;
-        p->acceleration[1] = 0.0001f;
-        p->acceleration[2] = 0.0f;
-        p->accelerationScale = 1.0f;
-        p->baseScale = (op_random(0.2f) + 1.0f) * 0.35f;
-        p->life = 0x20;
-        p->colorDuration = 0x20;
-        p->endColor.rgba[3] = 0;
-        p->delay = 0;
+        shape_player_init(&spark->animation, EE_GET(struct ShapeAnimation *, *particle_mgr_get_shape_anim(&g_particle_mgr, HELLFIRE_SPRITE_LIMB_SPARK)));
+        copy_vec(spark->pos, *bone);
+        spark->pos[0] += op_random(1.0f);
+        spark->pos[1] = groundY - 1.0f;
+        spark->pos[2] += op_random(1.0f);
+        spark->velocity[0] = op_random(0.15f);
+        spark->velocity[1] = op_random(0.04f) + -0.08f;
+        spark->velocity[2] = op_random(0.15f);
+        spark->angle = op_random(3.1415927f);
+        spark->acceleration[0] = 0.0f;
+        spark->acceleration[1] = 0.0001f;
+        spark->acceleration[2] = 0.0f;
+        spark->accelerationScale = 1.0f;
+        spark->baseScale = (op_random(0.2f) + 1.0f) * 0.35f;
+        spark->life = 0x20;
+        spark->colorDuration = 0x20;
+        spark->endColor.rgba[3] = 0;
+        spark->delay = 0;
     }
 }

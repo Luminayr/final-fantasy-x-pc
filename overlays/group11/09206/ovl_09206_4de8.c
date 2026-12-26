@@ -1,52 +1,37 @@
 #include "animated_particle_slot.h"
-
+#include "three_pass_mesh_state.h"
+#include "ovl_vec.h"
 #include "ovl_resident.h"
-typedef struct {
-    float x, y, z, w;
-} VecF_09206;
+#include "p8_api.h"
 
-typedef struct {
-    u8 pad00[0x9C0];
-    VecF_09206 v960;
-    u8 pad970[0x7C38];
-    float fD48;
-    u8 padD4C[0x18];
-    int fD64;
-} Work1970;
+extern u8 g_particle_mgr[];
+extern MeshEffect09206 *g_scene_work;
 
-extern u8 D_01B0C708[];
-extern Work1970 *D_01B0C870;
-
-extern void effect_target_get_bone_pos(int, int, void *, void *);
-extern ShapeAnimation **particle_mgr_get_shape_anim(void *, int);
-extern void vec3_add_rotated_offset(void *, void *, void *);
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
 void shiva_summon_cloak_sparkle_step(void)
 {
-    VecF_09206 v0;
-    VecF_09206 v1;
-    VecF_09206 v2;
-    Work1970 *w = D_01B0C870;
+    Vec4 v0;
+    Vec4 v1;
+    Vec4 v2;
+    MeshEffect09206 *w = g_scene_work;
 
     v0.x = 0.0f;
-    v0.y = w->fD48;
+    v0.y = w->heading;
     v0.z = 0.0f;
     v0.w = 0.0f;
     v1.x = 1.0f;
     v1.y = 0.0f;
     v1.z = 0.0f;
     v1.w = 1.0f;
-    vec3_add_rotated_offset(&v0, &w->v960, &v1);
+    vec3_add_rotated_offset(&v0, &w->poses[3].position, &v1);
 
-    if (w->fD64 > 0) {
+    if (w->emissionFrames > 0) {
         ShapeAnimation **ptr;
         ShapeAnimation *tex;
         int i;
 
-        w->fD64--;
-        ptr = particle_mgr_get_shape_anim(D_01B0C708, 3);
+        w->emissionFrames--;
+        ptr = particle_mgr_get_shape_anim(g_particle_mgr, 3);
         tex = *ptr;
         for (i = 0; i < 2; i++) {
             AnimatedParticleSlot *p = animated_particle_pool_alloc();
@@ -54,7 +39,7 @@ void shiva_summon_cloak_sparkle_step(void)
                 break;
             }
             shape_player_init(&p->animation, tex);
-            effect_target_get_bone_pos(2, func_002EFD78() % 0x65 + 3, 0, &v2);
+            effect_target_get_bone_pos(2, rand() % 0x65 + 3, 0, &v2);
             p->pos[0] = v2.x + op_random(5.0f);
             p->pos[1] = v2.y + op_random(5.0f);
             p->pos[2] = v2.z + op_random(5.0f);

@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -80,12 +80,46 @@ typedef struct EgoIter {
     u8 pad06[10];
 } EgoIter;
 
-extern EgoClass g_vt_1f08;
+typedef struct EgoFloat4 {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EgoFloat4;
+
+typedef struct EgoVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 v;
+} EgoVec;
+
+static inline void EgoLinkChild(EgoNode *n, EgoNode *p)
+{
+    n->mark = 0xFF;
+    n->last = EE_PUT(n);
+    n->first = EE_PUT(n);
+    n->parent = EE_PUT(p);
+    n->b1B = 0;
+    if (p != 0) {
+        n->next = EE_PUT(p);
+        n->prev = p->last;
+        if (EE_GET(struct EgoNode *, p->last) == p) {
+            p->first = EE_PUT(n);
+        } else {
+            EE_GET(struct EgoNode *, p->last)->next = EE_PUT(n);
+        }
+        p->last = EE_PUT(n);
+        p->count++;
+    }
+}
+
+static inline void EgoAttachNode(EgoNode *n, EgoNode *p, EgoClass *klass)
+{
+    n->klass = EE_PUT(klass);
+    EgoLinkChild(n, p);
+}
+
+extern EgoClass g_ego_move_vec_class;
 
 typedef struct {
-    EgoNode node;
-    u8 pad1C[0x10];
-    float f2C;
+    EgoVec base;
     u8 pad30[0x10];
     EePtr p40;
     int w44;
@@ -93,55 +127,38 @@ typedef struct {
     int w4C;
     int w50;
     int w54;
-} Obj1F08;
+} EgoMoveVec;
 
 typedef struct {
     EePtr obj;
     EePtr p04;
-} Arg1F08;
+} EgoMoveVecResetArg;
 
 typedef struct {
     EePtr obj;
     EePtr parent;
     EePtr p08;
-} Arg1F30;
+} EgoMoveVecInitArg;
 
-void EgoMoveVec_reset(Arg1F08 *a)
+void EgoMoveVec_reset(EgoMoveVecResetArg *a)
 {
     EE_ARGUMENT(a);
-    Obj1F08 *o = EE_GET(Obj1F08 *, a->obj);
+    EgoMoveVec *o = EE_GET(EgoMoveVec *, a->obj);
 
-    o->node.klass = EE_PUT(&g_vt_1f08);
+    o->base.node.klass = EE_PUT(&g_ego_move_vec_class);
     o->p40 = a->p04;
     o->w44 = 0;
     o->w54 = 0;
 }
 
-void EgoMoveVec_init(Arg1F30 *a)
+void EgoMoveVec_init(EgoMoveVecInitArg *a)
 {
     EE_ARGUMENT(a);
-    Obj1F08 *o = EE_GET(Obj1F08 *, a->obj);
-    EgoNode *p = EE_GET(EgoNode *, a->parent);
+    EgoMoveVec *o = EE_GET(EgoMoveVec *, a->obj);
 
-    o->node.klass = EE_PUT(&g_vt_1f08);
-    o->node.mark = 0xFF;
-    o->node.last = EE_PUT(&o->node);
-    o->node.first = EE_PUT(&o->node);
-    o->node.parent = EE_PUT(p);
-    o->node.b1B = 0;
-    if (p != 0) {
-        o->node.next = EE_PUT(p);
-        o->node.prev = p->last;
-        if (EE_GET(struct EgoNode *, p->last) == p) {
-            p->first = EE_PUT(&o->node);
-        } else {
-            EE_GET(struct EgoNode *, p->last)->next = EE_PUT(&o->node);
-        }
-        p->last = EE_PUT(&o->node);
-        p->count++;
-    }
+    EgoAttachNode(&o->base.node, EE_GET(EgoNode *, a->parent), &g_ego_move_vec_class);
     o->p40 = a->p08;
-    o->f2C = 1.0f;
+    o->base.v.w = 1.0f;
     o->w48 = 0;
     o->w4C = 0;
     o->w50 = 0;

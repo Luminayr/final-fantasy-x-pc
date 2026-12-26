@@ -4,7 +4,7 @@
 int effect_target_get_chr_id(int id);
 void *effect_target_get_handle(int id);
 void effect_target_make_scale_mtx(int id, P8Mtx *m);
-void *effect_chr_get_handle(int slot);
+struct Chr *effect_chr_get_handle(int slot);
 
 P8Mtx *Sg_GetLightDirMatrix(void);
 struct Chr;
@@ -60,12 +60,12 @@ void effect_motion_seq_init(int id, P8Motion *r, const P8MotCmd *cmds)
     r->cmds = cmds;
     r->id = id;
     r->slot = effect_target_get_chr_id(id);
-    r->handle.chr = effect_chr_get_handle(r->slot);
+    r->handle = (sptr)effect_chr_get_handle(r->slot);
     r->pc = -1;
     r->done = 0;
     r->wait = 1;
     r->timer = 0;
-    if (D_01B005A0.mode == 0) {
+    if (g_targets.mode == 0) {
         r->kind = 0;
     } else {
         r->kind = 1;
@@ -76,5 +76,5 @@ void effect_motion_seq_init_sys(int id, P8Motion *r, const P8MotCmd *cmds)
 {
     effect_motion_seq_init(-1, r, cmds);
     r->kind = 2;
-    r->handle.chr = effect_target_get_handle(id);
+    r->handle = (sptr)effect_target_get_handle(id);
 }

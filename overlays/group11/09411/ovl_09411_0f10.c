@@ -1,69 +1,64 @@
-/* 09411 particle burst spawn (596 B). */
+/* Effect 09411 (event scene with Klikk): throws one to three slow sprites of dust and three small stones that fall
+ * for 16 frames. */
 
 #include "vu0.h"
-#include "shape_particle.h"
+#include "simple_particle.h"
 
 #include "ovl_resident.h"
+#include "p8_api.h"
+#include "externs.h"
 typedef unsigned int u128 __attribute__((mode(TI)));
 
-typedef struct {
-    ShapeParticle base;
-    u8 pad4C[4];
-    s16 h50;
-} OvlPart7650;
-
 struct Oef2Hdr;
-extern struct Oef2Hdr g_ovl_res;
-extern OvlPart7650 *simple_particle_pool_alloc(void);
-extern void shape_player_init(OvlPart7650 *, void *);
+extern struct Oef2Hdr g_effect_oef2_data;
 
-void klikk_appear_emit_droplets(u128 *src)
+void klikk_appear_emit_dust(u128 *src)
 {
     int i;
-    int n = func_002EFD78() % 3 + 1;
-    OvlPart7650 *p;
+    int count = rand() % 3 + 1;
+    SimpleParticle *particle;
 
-    for (i = 0; i < n; i++) {
-        p = simple_particle_pool_alloc();
-        if (p == 0) {
+    for (i = 0; i < count; i++) {
+        particle = simple_particle_pool_alloc();
+        if (particle == 0) {
             return;
         }
-        shape_player_init(p, op_oef2_a_get(&g_ovl_res, 9, 0));
-        MMI_COPY_VEC_A3(&p->base.position, src);
-        p->base.velocity[0] = op_random(0.4f);
-        p->base.velocity[1] = op_random(0.4f);
-        p->base.velocity[2] = op_random(0.4f);
-        p->base.angle = op_random(6.2831855f);
+        shape_player_init(particle, op_oef2_a_get(&g_effect_oef2_data, 9, KLIKK_APPEAR_SPRITE_DUST));
+        MMI_COPY_VEC_A3(&particle->shape.position, src);
+        particle->shape.velocity[0] = op_random(0.4f);
+        particle->shape.velocity[1] = op_random(0.4f);
+        particle->shape.velocity[2] = op_random(0.4f);
+        particle->shape.angle = op_random(6.2831855f);
         {
-            float t = (op_random_p(0.5f) + 1.0f) * 0.1f;
-            p->base.f34 = -10.0f;
-            p->base.life = -1;
-            p->base.colorDuration = 0;
-            p->base.endColor.rgba[3] = 0x20;
-            p->h50 = 1;
-            p->base.scale = t;
+            float scale = (op_random_p(0.5f) + 1.0f) * 0.1f;
+            particle->shape.zOffset = -10.0f;
+            particle->shape.life = -1;
+            particle->shape.colorDuration = 0;
+            particle->shape.endColor.rgba[3] = 0x20;
+            particle->flags = 1;
+            particle->shape.scale = scale;
         }
     }
 
     for (i = 0; i < 3; i++) {
-        p = simple_particle_pool_alloc();
-        if (p == 0) {
+        particle = simple_particle_pool_alloc();
+        if (particle == 0) {
             return;
         }
-        shape_player_init(p, op_oef2_a_get(&g_ovl_res, 9, 1));
-        MMI_COPY_VEC_A3(&p->base.position, src);
-        p->base.velocity[0] = op_random(2.0f);
-        p->base.velocity[1] = 2.0f;
-        p->base.velocity[2] = op_random(2.0f);
-        p->base.angle = op_random(6.2831855f);
+        shape_player_init(particle, op_oef2_a_get(&g_effect_oef2_data, 9, KLIKK_APPEAR_SPRITE_STONE));
+        MMI_COPY_VEC_A3(&particle->shape.position, src);
+        particle->shape.velocity[0] = op_random(2.0f);
+        particle->shape.velocity[1] = 2.0f;
+        particle->shape.velocity[2] = op_random(2.0f);
+        particle->shape.angle = op_random(6.2831855f);
         {
-            float t = (op_random_p(0.5f) + 1.0f) * 0.005f;
-            p->base.f34 = -10.0f;
-            p->base.life = 0x10;
-            p->base.colorDuration = 0x10;
-            p->base.endColor.rgba[3] = 0;
-            p->h50 = 1;
-            p->base.scale = t;
+            float scale = (op_random_p(0.5f) + 1.0f) * 0.005f;
+            particle->shape.zOffset = -10.0f;
+            particle->shape.life = 0x10;
+            particle->shape.colorDuration = 0x10;
+            particle->shape.endColor.rgba[3] = 0;
+            particle->flags = 1;
+            particle->shape.scale = scale;
         }
     }
 }

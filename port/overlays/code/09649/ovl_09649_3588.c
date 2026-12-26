@@ -14,6 +14,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -28,18 +41,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -70,6 +71,72 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -77,11 +144,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -90,19 +153,17 @@ typedef struct {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -159,13 +220,13 @@ typedef struct {
     u8 pad11D0[0x260];
     float transform[4][4];
     float facing[4];
-    float front[4];
+    float startPlace[4];
     float groundCopy[4];
     float ground[4];
     float origin[4];
     float offsetPoint[4];
     u8 pad14D0[0x10];
-    float rear[4];
+    float stancePlace[4];
     u8 pad14F0[0x20];
     ModelParticleBounds bounds;
     u8 pad1530[0x320];
@@ -178,7 +239,9 @@ typedef struct {
     ParticleShake shakes[8];
     u8 pad2DE4[0xC];
     u8 effect[0x10];
-    u8 pad2E00[0x80];
+    u8 pad2E00[0x30];
+    P8Fade fade;
+    u8 pad2E70[0x10];
     Burst impact;
     u8 pad2FA8[0x18];
     Burst burst;
@@ -191,57 +254,64 @@ typedef struct {
     int acknowledged;
 } ParticleScene9649;
 
-extern int func_002EFD78(void);
+struct Chr;
 
-extern unsigned char D_01B0B130[];
+extern int rand(void);
 
-extern void effect_target_set_org_mtx(int, void *);
+struct ShapeAnimation;
 
-static inline void copy_vec(void *dst, void *src)
+struct Chr;
+
+void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+
+void effect_target_get_pos(int, void *, int);
+
+void effect_target_make_scale_rot_mtx(int, void *, void *);
+
+void effect_target_set_org_mtx(int, void *);
+
+void effect_set_other_allies_visible(int);
+
+void effect_motion_seq_end(void *, int);
+
+void effect_screen_shake_start(void *, int);
+
+extern struct P8PppMgr g_particle_mgr[];
+
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
-extern EePtr D_01B0B1F8;
+extern EePtr g_scene_work;
 
-extern s32 D_01B008F4;
+extern P8Targets g_targets;
 
-extern P8Motion D_01B0B1D8;
-
-extern void effect_target_get_pos(s32, float *, s32);
-
-extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
-
-extern void *particle_mgr_start(void *, ParticleModel *, s32, s32, s32, ParticleModelUpdate, float);
+extern P8Motion g_caster_motion_seq;
 
 extern void hellfire_target_impact_cb(ParticleModel *);
 
-extern void effect_screen_shake_start(void *, s32);
-
-extern void effect_motion_seq_end(P8Motion *, s32);
-
-extern void effect_set_other_allies_visible(s32);
-
 void hellfire_targets_fall_start(void)
 {
-    float v[4];
-    ParticleScene9649 *base = EE_GET(ParticleScene9649 *, D_01B0B1F8);
-    s32 count = D_01B008F4;
-    ParticleModel *model = base->items;
-    ParticleShake *shake = base->shakes;
-    ParticleTarget *target = base->targets;
+    float ground[4];
+    ParticleScene9649 *scene = EE_GET(ParticleScene9649 *, g_scene_work);
+    s32 count = g_targets.count;
+    ParticleModel *model = scene->items;
+    ParticleShake *shake = scene->shakes;
+    ParticleTarget *target = scene->targets;
     s32 delay = 32;
     s32 i;
 
     for (i = 0; i < count; i++) {
         s32 trigger;
         target->motion.done = 1;
-        effect_target_get_pos(i, v, 3);
+
+        effect_target_get_pos(i, ground, 3);
         trigger = delay + 16;
 
-        target->position[0] = v[0];
+        target->position[0] = ground[0];
         target->position[1] -= 200.0f;
-        target->position[2] = v[2];
+        target->position[2] = ground[2];
         target->rotation[0] = 0.0f;
         target->rotation[1] = 0.0f;
         target->rotation[2] = 0.0f;
@@ -253,10 +323,11 @@ void hellfire_targets_fall_start(void)
         target->matrix[12] = target->position[0];
         target->matrix[13] = target->position[1];
         target->matrix[14] = target->position[2];
+
         target->startRadius = 0.0f;
         target->endRadius = 0.0f;
         target->velocity[0] = 0.0f;
-        target->velocity[1] = -((target->position[1] - v[1]) * 0.0625f);
+        target->velocity[1] = -((target->position[1] - ground[1]) * 0.0625f);
         target->velocity[2] = 0.0f;
         target->velocity[3] = 0.0f;
         target->acceleration[0] = 0.0f;
@@ -267,9 +338,9 @@ void hellfire_targets_fall_start(void)
         target->mode = 0;
         target->finished = 0;
         target->remaining = 16;
-        particle_mgr_start(D_01B0B130, model, 5, trigger, 0, hellfire_target_impact_cb, 0.1f);
+        particle_mgr_start(g_particle_mgr, model, 5, 0.1f, trigger, 0, hellfire_target_impact_cb);
 
-        copy_vec(model->position, v);
+        copy_vec(model->position, ground);
         model->arg.value = i;
         model->position[1] -= 2.0f;
         target++;
@@ -285,10 +356,10 @@ void hellfire_targets_fall_start(void)
         shake->delay = trigger;
         shake->flags |= 3;
         shake++;
-        delay += (func_002EFD78() % 10) + 1;
+        delay += (rand() % 10) + 1;
     }
 
     effect_target_set_org_mtx(-1, 0);
-    effect_motion_seq_end(&D_01B0B1D8, 0);
+    effect_motion_seq_end(&g_caster_motion_seq, 0);
     effect_set_other_allies_visible(1);
 }

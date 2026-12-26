@@ -20,6 +20,29 @@ struct P8Task {
     u8 group;
 };
 
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
+
 typedef struct {
     int cmd, arg;
 } P8MotCmd;
@@ -27,41 +50,34 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-typedef struct {
-    int w0;
-    int count;
-} OvlHdr;
+struct Chr;
 
-extern OvlHdr g_ovl_hdr;
+void effect_task_terminate_after_delay(P8Task *);
 
-extern P8Motion g_ovl_dat_4dc8;
+int particle_mgr_update(void *, void *);
+
+int effect_target_get_chr_id(int);
+
+int effect_apply_damage(int, int);
+
+int effect_motion_seq_update(void *);
+
+extern P8Targets g_ovl_hdr;
+
+extern P8Motion g_caster_motion_seq;
 
 extern int g_ovl_timers[];
 
 extern char g_ovl_mgr[];
 
-extern EePtr g_ovl_ptr_4fe4;
-
-extern int effect_target_get_chr_id(int);
-
-extern void effect_apply_damage(int, int);
-
-extern int effect_motion_seq_update(P8Motion *);
-
-extern int particle_mgr_update(void *, void *);
-
-extern void effect_task_terminate_after_delay(P8Task *);
+extern EePtr g_ppp_packet_buf;
 
 void toxic_cloud_main_task(P8Task *t)
 {
@@ -77,8 +93,8 @@ void toxic_cloud_main_task(P8Task *t)
             }
         }
     }
-    r0 = effect_motion_seq_update(&g_ovl_dat_4dc8);
-    r1 = particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ovl_ptr_4fe4));
+    r0 = effect_motion_seq_update(&g_caster_motion_seq);
+    r1 = particle_mgr_update(g_ovl_mgr, EE_GET(void *, g_ppp_packet_buf));
     if (r1 == 1 && r0 == 1) {
         t->arg.value = 3;
         EE_GET(P8Task *, t->top)->fn = EE_PUT(effect_task_terminate_after_delay);

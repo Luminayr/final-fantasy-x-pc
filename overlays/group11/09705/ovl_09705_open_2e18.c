@@ -1,34 +1,28 @@
-/* Battle-effect overlay 09705: 0x01B02E18..0x01B02EFC */
-#include "particle_runtime.h"
+/* Effect 09705 (event scene, light show for 14 weapons): starts the light of the first set of particles at the place
+ * of the active weapon. */
+#include "looping_particle.h"
 #include "externs.h"
+#include "p8_api.h"
 
-extern float D_01B006F0[][4];
-extern HeapCfg *D_01B01064;
-extern HeapMgr D_01B01068;
-extern char D_01B03C10[];
+extern float g_light_positions[][4];
+extern char g_msg_s1_hikari_init[];
 
-void sceVu0CopyVector(float *, float *);
 int celestial_mirror_find_active_slot(void);
-int func_01B03748(char *, ...);
-void func_01B03778(char *, ...);
 
-int celestial_mirror_light_init(Slot80 *p)
+int celestial_mirror_light_init(Slot80 *part)
 {
     int slot;
 
-    func_01B03748(D_01B03C10, D_01B012A0);
-    g_PppCurrentHeapMgr = &D_01B01068;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B01064->parts, 0), 1);
+    effect_debug_log(g_msg_s1_hikari_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, MIRROR_PARTICLE_LIGHT);
     slot = celestial_mirror_find_active_slot();
+    /* Bug of the original: without an active slot the entry before the table is read; effect_debug_error does
+     * nothing. */
     if (slot == -1) {
-        func_01B03778(D_01B03B28);
+        effect_debug_error(g_msg_weapon_num);
     }
-    sceVu0CopyVector(&p->pose.position.x, D_01B006F0[slot]);
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.127597004f;
-    p->pose.scale[3] = 1.0f;
+    sceVu0CopyVector(&part->pose.position.x, g_light_positions[slot]);
+    SetPartAngles(part, 0, 0, 0);
+    SetPartScale(part, 0.127597004f);
     return 1;
 }

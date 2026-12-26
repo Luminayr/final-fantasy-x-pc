@@ -93,10 +93,19 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    u8 packet[0x80];
+    u8 start[4], end[4];
+    int delay, remaining, duration, hold;
+    u8 blend, fix;
+    u8 pad9A[6];
+} ColorTrack;
 
 typedef struct EffectVec {
     float x, y, z, w;
@@ -126,14 +135,17 @@ typedef struct {
     s8 valid[32];
 } SeededTrail;
 
-typedef struct {
+typedef struct TrailFlight {
     P8PObj moving, impact;
-    float start[4], end[4];
+    float start[4];
+    float end[4];
     float angles[4];
-    u8 pad290[0x30];
+    float angularVelocity[4];
+    float velocity[4];
+    float direction[4];
     SeededTrail trail;
     int remaining, duration;
-    int target, unk51C;
+    int target, index;
 } TrailFlight;
 
 typedef struct {
@@ -152,63 +164,46 @@ typedef struct {
 } TrailVolley;
 
 typedef struct {
-    P8PObj moving, impact;
-    EffectVec position;
-    union {
-        EffectVec destination;
-        EffectVec rebound;
-    } motion;
-    EffectVec angles, angularVelocity, velocity, direction;
-    u8 pad2C0[0x250];
-    int remaining, duration, target, unk51C;
-} BounceFlight;
-
-typedef struct {
-    BounceFlight items[16];
-    int delay, next, mode, count, completed, finished, unk5218;
+    TrailFlight items[16];
+    int delay, next, mode, count, completed, finished;
 } BounceGroup;
 
 typedef struct {
-    u8 pad00[0x80];
-    ShapeColor startColor, endColor;
-    int delay, remaining, duration, hold;
-    u8 drawArgs[2];
-    u8 pad9A[0x86];
-} TrailFlash;
+    TrailFlight items[4];
+    int count, completed, finished;
+} TrailBurst;
 
 typedef struct {
     s32 scriptIndex, count;
     u8 targets[32];
 } FlightSlot;
 
-typedef struct {
-    BounceFlight items[4];
-    int count, completed, finished;
-} FinalVolley;
+struct ShapeAnimation;
+
+void effect_task_free(P8Task *);
+
+int particle_mgr_free(void *, void *);
 
 typedef struct {
     P8PObj objects[40];
     P8Vec origin;
-    TrailFlash flash;
+    ColorTrack flash;
+    u8 pad3030[0x80];
     TrailGroup group;
     TrailVolley volley;
     BounceGroup bounce;
-    FinalVolley burst;
+    TrailBurst burst;
     float yaw;
     FlightSlot slots[4];
     EePtr current;
     s32 count, next, state, done;
-} FlightScene;
+} ReelsScene;
 
-extern EePtr D_01B0DF78;
+extern EePtr g_scene;
 
-extern P8PppMgr D_01B0DEB0;
+extern P8PppMgr g_particle_mgr;
 
-extern void effect_task_free(P8Task *);
-
-extern int particle_mgr_free(P8PppMgr *, P8PObj *);
-
-extern void sceVu0UnitMatrix(float (*)[4]);
+extern void sceVu0UnitMatrix(void *);
 
 extern void reels_elem_spawn_particles(s32, float *);
 
@@ -221,56 +216,52 @@ extern void blitz_weapon_draw_mdc(float *, float *, s32);
 void reels_elem_ball_flight_task_with_se(P8Task *task)
 {
     EE_ARGUMENT(task);
-    float mat[4][4];
+    float basis[4][4];
     float pos[4];
     TrailFlight *item = EE_GET(void *, task->arg.work);
-    TrailGroup *blk = &EE_GET(FlightScene *, D_01B0DF78)->group;
-    SeededTrail *sub = &item->trail;
+    TrailGroup *group = &EE_GET(ReelsScene *, g_scene)->group;
+    SeededTrail *trail = &item->trail;
 
     if (item->remaining > 0) {
         item->remaining--;
     }
+
     if (item->remaining >= 0) {
         float t = (float)item->remaining / (float)item->duration;
-        float u = 1.0f - t;
-        float *p280;
         s32 i;
-
         for (i = 0; i < 3; i++) {
-            pos[i] = item->end[i] * u + item->start[i] * t;
+            pos[i] = item->end[i] * (1.0f - t) + item->start[i] * t;
         }
         pos[3] = 1.0f;
-        p280 = item->angles;
-        reels_elem_spawn_particles(blk->mode, pos);
-        blitz_weapon_draw_mdc(p280, pos, 0x80);
+        reels_elem_spawn_particles(group->mode, pos);
+        blitz_weapon_draw_mdc(item->angles, pos, 0x80);
         vu0m_copy(item->moving.trans.f, pos);
         if (item->remaining == 0) {
-            s32 mode;
-            reels_elem_hit_start_with_se(item, p280, blk->mode);
-            particle_mgr_free(&D_01B0DEB0, &item->moving);
-            mode = blk->mode;
-            if (mode != 0) {
-                blk->completed++;
+            reels_elem_hit_start_with_se(item, item->angles, group->mode);
+            particle_mgr_free(&g_particle_mgr, &item->moving);
+            if (group->mode == 0) {
+                item->remaining--;
+            } else {
+                group->completed++;
                 effect_task_free(task);
                 return;
             }
-            item->remaining--;
         }
     } else {
-        if (sub->steps <= 0) {
-            blk->completed++;
+        if (trail->steps <= 0) {
+            group->completed++;
             effect_task_free(task);
             return;
         }
-        sub->steps--;
+        trail->steps--;
         vu0m_copy(pos, item->end);
     }
 
-    if (blk->mode == 0) {
-        sceVu0UnitMatrix(mat);
-        mat[2][2] = 0.2f;
-        mat[1][1] = 0.2f;
-        mat[0][0] = 0.2f;
-        seeded_trail_draw(sub, mat, pos);
+    if (group->mode == 0) {
+        sceVu0UnitMatrix(basis);
+        basis[2][2] = 0.2f;
+        basis[1][1] = 0.2f;
+        basis[0][0] = 0.2f;
+        seeded_trail_draw(trail, basis, pos);
     }
 }

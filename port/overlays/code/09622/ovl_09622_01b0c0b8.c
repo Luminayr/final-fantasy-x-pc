@@ -3,13 +3,11 @@
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
 
-int MsGetChrModelID(int);
-
 struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -63,6 +61,56 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoChr {
+    EePtr klass;
+    u8 pad04[0x1C];
+    P5Vec pos20;
+    P5Vec pos30;
+    float scale[3];
+    u8 pad4C[4];
+    EePtr org;
+    int id;
+    s32 chr;
+    int i5C;
+    u32 motion;
+    int i64;
+    u32 gravity;
+    int i6C;
+    int i70;
+    float f74;
+    float f78;
+    float f7C;
+    float f80;
+    float f84;
+    float f88;
+    float f8C;
+    float f90;
+    u16 flags;
+    u16 h96;
+    u16 h98;
+    u8 pad9A[6];
+} EgoChr;
+
+int MsGetChrModelID(int);
+
 typedef struct EgoNode {
     EePtr klass;
     EePtr next;
@@ -111,13 +159,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -125,15 +170,197 @@ typedef struct EgoStdMat {
     u8 order;
 } EgoStdMat;
 
-typedef struct {
-    u8 pad00[0x54];
-    s32 animation;
-    s32 word58;
-    u8 pad5C[0x44];
-} EgoPairActor;
+typedef struct EgoStdMatInit {
+    EePtr obj;
+    EePtr ringParent;
+    EePtr parent;
+    EePtr n0;
+    EePtr n1;
+    EePtr n2;
+} EgoStdMatInit;
+
+typedef struct EgoNdPart {
+    EgoNode node;
+    EgoFloat4 scale;
+    EgoFloat4 startColor;
+    EgoFloat4 targetColor;
+    EePtr transform;
+    EePtr heap;
+    u8 pad58[0x08];
+    Slot80 particle;
+    EePtr partCallbacks;
+    s16 remaining;
+    s16 duration;
+    u32 flags;
+    int delay;
+    u8 padF0[4];
+    EePtr context;
+} EgoNdPart;
+
+typedef struct EgoSe {
+    EgoNode node;
+    EePtr frame;
+    EePtr pos;
+    EePtr se;
+    int w28;
+    int flags;
+    int delay;
+    int vol;
+} EgoSe;
+
+extern void EgoListItm_unlink(void *);
+
+static __inline__ void ego_task_unlink(EgoTask *task)
+{
+    EePtr arg = EE_PUT(task);
+    EgoListItm_unlink(&arg);
+}
+
+typedef struct EgoBoneMat {
+    EgoStdMat base;
+    s32 chr;
+    int bone;
+} EgoBoneMat;
+
+extern void EgoVec_init(void *);
+
+extern void EgoIVec_init(void *);
+
+extern void EgoStdMat_init(void *);
+
+static __inline__ void ego_vec_init(EgoVec *vec, EgoNode *parent)
+{
+    struct { EePtr vec; EePtr parent; } args;
+    args.vec = EE_PUT(vec);
+    args.parent = EE_PUT(parent);
+    EgoVec_init(&args);
+}
+
+static __inline__ void ego_ivec_init(EgoIVec *vec, EgoNode *parent)
+{
+    struct { EePtr vec; EePtr parent; } args;
+    args.vec = EE_PUT(vec);
+    args.parent = EE_PUT(parent);
+    EgoIVec_init(&args);
+}
+
+static __inline__ void ego_std_mat_init(EgoStdMat *mat, EgoNode *parent, EgoStdMat *parentMat, EgoVec *position, EgoIVec *rotation, EgoVec *scale)
+{
+    EgoStdMatInit args;
+    args.obj = EE_PUT(mat);
+    args.ringParent = EE_PUT(parent);
+    args.parent = EE_PUT(parentMat);
+    args.n0 = EE_PUT(position);
+    args.n1 = EE_PUT(rotation);
+    args.n2 = EE_PUT(scale);
+    EgoStdMat_init(&args);
+}
+
+struct Oef2Hdr;
+
+extern void EgoSe_init(void *);
+
+extern void EgoSe_start_thunk(void *);
+
+static __inline__ void ego_se_init(EgoSe *se, EgoNode *parent, EgoStdMat *frame, EgoVec *position, struct Oef2Hdr *res, int index)
+{
+    struct { EePtr se; EePtr parent; EePtr frame; EePtr position; EePtr res; int index; } args;
+    args.se = EE_PUT(se);
+    args.parent = EE_PUT(parent);
+    args.frame = EE_PUT(frame);
+    args.position = EE_PUT(position);
+    args.res = EE_PUT(res);
+    args.index = index;
+    EgoSe_init(&args);
+}
+
+static __inline__ void ego_se_start(EgoSe *se, int delay)
+{
+    struct { EePtr se; int delay; } args;
+    args.se = EE_PUT(se);
+    args.delay = delay;
+    EgoSe_start_thunk(&args);
+}
+
+extern void EgoChr_init(void *);
+
+extern void EgoChr_restore_thunk(void *);
+
+extern void EgoChr_detach_thunk(void *);
+
+extern void EgoChr_get_pos_thunk(void *);
+
+extern void EgoChr_get_scale_thunk(void *);
+
+extern void EgoChr_get_yaw16_thunk(void *);
+
+typedef struct EgoChrQuery {
+    EePtr chr;
+    EePtr out;
+} EgoChrQuery;
+
+static __inline__ void ego_chr_init(EgoChr *chr, EgoNode *parent, int id, u8 flags)
+{
+    struct { EePtr chr; EePtr parent; int id; u8 flags; } args;
+    args.chr = EE_PUT(chr);
+    args.parent = EE_PUT(parent);
+    args.id = id;
+    args.flags = flags;
+    EgoChr_init(&args);
+}
+
+static __inline__ void ego_chr_restore(EgoChr *chr)
+{
+    EePtr arg = EE_PUT(chr);
+    EgoChr_restore_thunk(&arg);
+}
+
+static __inline__ void ego_chr_detach(EgoChr *chr)
+{
+    EePtr arg = EE_PUT(chr);
+    EgoChr_detach_thunk(&arg);
+}
+
+static __inline__ void ego_chr_get_pos(EgoChr *chr, EgoFloat4 *out)
+{
+    EgoChrQuery args;
+    args.chr = EE_PUT(chr);
+    args.out = EE_PUT(out);
+    EgoChr_get_pos_thunk(&args);
+}
+
+static __inline__ void ego_chr_get_scale(EgoChr *chr, EgoFloat4 *out)
+{
+    EgoChrQuery args;
+    args.chr = EE_PUT(chr);
+    args.out = EE_PUT(out);
+    EgoChr_get_scale_thunk(&args);
+}
+
+static __inline__ void ego_chr_get_yaw16(EgoChr *chr, EgoInt4 *out)
+{
+    struct { EePtr chr; EePtr out; } args;
+    args.chr = EE_PUT(chr);
+    args.out = EE_PUT(out);
+    EgoChr_get_yaw16_thunk(&args);
+}
+
+typedef struct EgoThTgt {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 pos;
+    float homingRadius;
+    float homingGain;
+    float arrivalRadius;
+    EePtr nextPath;
+    EePtr position;
+    EePtr link;
+} EgoThTgt;
+
+typedef EgoChr EgoPairActor;
 
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;
     s32 timer, side;
     EePtr actor;
@@ -147,7 +374,7 @@ typedef struct {
 typedef struct {
     EgoPairState common;
     EgoStdMat first, second;
-    u8 firstEffect[0x100], secondEffect[0x100];
+    EgoNdPart firstEffect, secondEffect;
 } EgoPair9622;
 
 typedef struct {
@@ -157,7 +384,8 @@ typedef struct {
 } PairOrigin;
 
 typedef struct {
-    u8 pad00[0x34];
+    EgoNode node;
+    u8 pad1C[0x18];
     u8 flags34;
     u8 pad35[0x1F];
     u8 flags54;
@@ -165,7 +393,7 @@ typedef struct {
 } PairEmitter;
 
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;
     float fade;
     int timer, count, side;
@@ -174,22 +402,45 @@ typedef struct {
     PairOrigin origin[2];
     EgoVec scale[2];
     EgoIVec rotation[2];
-    EgoStdMat root;
-    s32 word2F0, mode;
-    u8 pad2F8[8];
+    EgoBoneMat root;
     EgoStdMat transform[2];
-    u8 effect[2][0x100];
+    EgoNdPart effect[2];
     PairEmitter emitter[2];
-    PairOrigin shared;
+    EgoThTgt shared;
     u8 buffer0[0x18B0];
     u8 buffer1[0x2430];
 } PairedEffect;
 
 void power_wave_dual_beam_start(PairedEffect *, EgoPairActor *, EgoPairActor *, s32, EgoVec *);
 
-enum { P6_SECOND = 4 };
+typedef struct {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 color;
+    EgoFloat4 targetColor;
+    u8 pad40[0x20];
+} PairFlash;
 
-typedef EePtr EgoMessages6[10];
+extern void EgoFlash_init(void *);
+
+extern void EgoFlash_start_fade_and_detach(void *);
+
+static __inline__ void ego_flash_init(PairFlash *flash, EgoNode *parent)
+{
+    struct { EePtr flash; EePtr parent; } args;
+    args.flash = EE_PUT(flash);
+    args.parent = EE_PUT(parent);
+    EgoFlash_init(&args);
+}
+
+static __inline__ void ego_flash_start_fade_and_detach(PairFlash *flash, float rate, int detach)
+{
+    struct { EePtr flash; float rate; int detach; } args;
+    args.flash = EE_PUT(flash);
+    args.rate = rate;
+    args.detach = detach;
+    EgoFlash_start_fade_and_detach(&args);
+}
 
 typedef struct {
     u8 pad00[0x78];
@@ -199,7 +450,7 @@ typedef struct {
 } EgoFadeDraw;
 
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;
     u8 pad1C[0x14];
     s32 speed0, timer, speed1;
@@ -208,6 +459,17 @@ typedef struct {
     u8 pad48[8];
     EgoFadeDraw draw;
 } EgoFadeModel;
+
+enum BattleListMode {
+    BATTLE_LIST_PARTY = 9,
+
+    BATTLE_LIST_MONSTERS = 11,
+    BATTLE_LIST_ALL = 16
+};
+
+struct Oef2Hdr;
+
+struct PtrHolder8;
 
 extern int MsSetChrVisible(int, int);
 
@@ -219,39 +481,40 @@ extern unsigned char *MsGetBattleList(int, int *);
 
 extern void MsEffectEndMotion(int, int);
 
-extern EePtr D_01B004D8;
+extern int MsGetMotionNum(int);
 
-extern unsigned char D_01B006C0[];
+extern EePtr g_effect_oef2;
 
-extern unsigned char D_01B00750[];
+extern EgoVec g_root_pos;
 
-extern unsigned char D_01B00978[];
+extern EgoStdMat g_root_mat;
 
-extern unsigned char D_01B00998[];
+extern EgoNode g_scene_root;
+
+extern EgoNode g_effect_root;
 
 extern void MsEffectEndMotion(int, int);
 
-extern void func_01B0EBD8(void *);
+extern void EgoListItm_unlink(void *);
 
-extern void func_01B0EF20(void *);
+enum { POWER_WAVE_FINISHED = 20000 };
 
-extern void func_01B11D30(void *);
-
-extern void func_01B12898(void *);
-
-extern void func_01B13550(void *);
-
-typedef struct {
-    EePtr task;
-    EePtr work;
-} TaskArgC0B8;
+enum PowerWaveSceneStep {
+    POWER_WAVE_SCENE_SETUP = 0,
+    POWER_WAVE_SCENE_FLASH = 1,
+    POWER_WAVE_SCENE_WAIT_BEAMS = 10,
+    POWER_WAVE_SCENE_START_BEAMS = 11,
+    POWER_WAVE_SCENE_START_GLOW = 12,
+    POWER_WAVE_SCENE_WAIT_END = 13,
+    POWER_WAVE_SCENE_END = 10000
+};
 
 typedef struct {
     s32 v[3];
-} Arr3;
+} PowerWaveModels;
 
-typedef struct WorkC0B8 {
-    u8 pad00[0x18];
+typedef struct {
+    EgoTask task;
     u32 state;
     u8 pad1C[4];
     s32 timer;
@@ -260,273 +523,164 @@ typedef struct WorkC0B8 {
     EgoVec origins[2], position, scale;
     EgoIVec rotation;
     EgoStdMat transform;
-    struct {
-        u8 pad00[0x20];
-        float rgba[4], secondary[4];
-        u8 pad40[0x20];
-    } color_09622_01b0c0b8;
+    PairFlash flash;
     EgoPair9622 sequences[2];
     PairedEffect effects[2];
     EgoFadeModel fade;
     u8 pad9BA0[0x10];
     u16 ids[32];
-    u16 id_count;
+    u16 idCount;
     u16 pad9BF2;
-    u8 obj9BF4[0x10];
-} WorkC0B8;
+    EgoSe sound;
+} PowerWaveScene;
 
-extern Arr3 D_01B18A20;
+extern PowerWaveModels g_actor_chr_ids;
 
-extern Arr3 D_01B18A30;
+extern PowerWaveModels g_actor_model_ids;
 
-extern u8 D_01B18A70[];
-
-extern void func_01B0EF90(void *);
-
-extern void func_01B0E698(void *);
+extern u8 g_chr_glow_mdc_buf[];
 
 extern void power_wave_caster_motion_start(EgoPair9622 *, EgoPairActor *, s32, EgoVec *);
 
-extern void func_01B15CB8(void *);
-
-extern void func_01B15C80(void *);
-
 extern int MsSetChrTransparent(s32, float, s32);
-
-extern void EgoFlash_init(void *);
-
-extern void EgoFlash_start_fade_and_detach(void *);
-
-extern int MsGetMotionNum(s32);
 
 extern void power_wave_chr_glow_start(EgoFadeModel *, EgoPairActor *, EgoStdMat *, void *, s32);
 
-extern void func_01B0F138(void *);
-
-extern void func_01B0F030(void *);
-
-extern void EgoListItm_unlink(void *);
-
-static inline void call_01B0F138(void *p)
+void power_wave_scene_task(EgoTaskCall *call)
 {
-    EePtr m[1];
-    m[0] = EE_PUT(p);
-    func_01B0F138(m);
-}
-
-static inline void call_01B0F030(void *p)
-{
-    EePtr m[1];
-    m[0] = EE_PUT(p);
-    func_01B0F030(m);
-}
-
-static inline void call_01B17580(void *p)
-{
-    EePtr m[1];
-    m[0] = EE_PUT(p);
-    EgoListItm_unlink(m);
-}
-
-struct Unnamed20880 { EePtr p0; EePtr p1; s32 id; u8 flags; };
-
-struct Unnamed20969 { EePtr p0; EePtr p1; s32 id; u8 flags; };
-
-void power_wave_scene_task(TaskArgC0B8 *arg)
-{
-    EE_ARGUMENT(arg);
-
-    u8 pad00[16];
-    s32 k;
-    WorkC0B8 *w = EE_GET(struct WorkC0B8 *, arg->work);
+    EE_ARGUMENT(call);
+    EgoFloat4 unused;
+    PowerWaveScene *scene = EE_GET(void *, call->context);
+    int i;
 
 loop:
-    switch (w->state) {
-    case 0:
-    {
-        Arr3 a1 = D_01B18A20;
-        Arr3 a2 = D_01B18A30;
-        EePtr ptrs[3] = { EE_PUT(&w->lead), EE_PUT(&w->actors[0]), EE_PUT(&w->actors[1]) };
-        EePtr args[10];
-        s32 cnt70;
-        s32 i, j;
-        u8 *p;
-        EePtr *mp = args;
+    switch (scene->state) {
+    case POWER_WAVE_SCENE_SETUP: {
+        PowerWaveModels ids = g_actor_chr_ids;
+        PowerWaveModels models = g_actor_model_ids;
+        EePtr actors[3] = { EE_PUT(&scene->lead), EE_PUT(&scene->actors[0]), EE_PUT(&scene->actors[1]) };
+        s32 count;
+        int member, j;
+        u8 *id;
 
-        for (i = 0; i < 3; i++) {
+        for (member = 0; member < 3; member++) {
             for (j = 0; j < 3; j++) {
-                if (MsGetChrModelID(a1.v[j]) == a2.v[i]) {
-                    EePtr *mp0 = args;
-                    args[0] = ptrs[i];
-                    mp0[1] = EE_PUT(D_01B00978);
-                    ((struct Unnamed20880 *)args)->id = a1.v[j];
-                    ((struct Unnamed20969 *)args)->flags = 0;
-                    func_01B0EF90(mp0);
+                if (MsGetChrModelID(ids.v[j]) == models.v[member]) {
+                    ego_chr_init(EE_GET(EgoPairActor *, actors[member]), &g_scene_root, ids.v[j], 0);
                     break;
                 }
             }
         }
 
-        args[0] = EE_PUT(&w->position);
-        mp[1] = EE_PUT(D_01B00978);
-        func_01B11D30(mp);
+        ego_vec_init(&scene->position, &g_scene_root);
+        ego_chr_get_pos(&scene->lead, &scene->position.v);
+        scene->position.v.w = 1.0f;
+        ego_ivec_init(&scene->rotation, &g_scene_root);
+        ego_chr_get_yaw16(&scene->lead, &scene->rotation.v);
+        ego_vec_init(&scene->scale, &g_scene_root);
+        ego_chr_get_scale(&scene->lead, &scene->scale.v);
+        ego_std_mat_init(&scene->transform, &g_scene_root, &g_root_mat, &scene->position, &scene->rotation,
+                         &scene->scale);
 
-        args[0] = EE_PUT(&w->lead);
-        args[1] = EE_PUT(&w->position.v);
-        func_01B0EBD8(mp);
-        w->position.v.w = 1.0f;
+        ego_vec_init(&scene->origins[0], &g_scene_root);
+        ego_chr_get_pos(&scene->actors[0], &scene->origins[0].v);
+        scene->origins[0].v.x -= -12.0f;
+        scene->origins[0].v.y -= 5.0f;
+        scene->origins[0].v.z -= 0.0f;
+        scene->origins[0].v.w = 1.0f;
+        ego_vec_init(&scene->origins[1], &g_scene_root);
+        ego_chr_get_pos(&scene->actors[1], &scene->origins[1].v);
+        scene->origins[1].v.x -= 12.0f;
+        scene->origins[1].v.y -= 5.0f;
+        scene->origins[1].v.z -= 0.0f;
+        scene->origins[1].v.w = 1.0f;
 
-        args[0] = EE_PUT(&w->rotation);
-        *(EePtr *)&mp[1] = EE_PUT(D_01B00978);
-        func_01B12898(mp);
+        power_wave_caster_motion_start(&scene->sequences[0], &scene->actors[0], 0, &scene->origins[0]);
+        power_wave_caster_motion_start(&scene->sequences[1], &scene->actors[1], 1, &scene->origins[1]);
 
-        args[0] = EE_PUT(&w->lead);
-        args[1] = EE_PUT(&w->rotation.v);
-        func_01B0EF20(mp);
+        ego_se_init(&scene->sound, &g_scene_root, &scene->transform, &g_root_pos, EE_GET(struct Oef2Hdr *, g_effect_oef2), 0);
+        ego_se_start(&scene->sound, 0);
 
-        args[0] = EE_PUT(&w->scale);
-        mp[1] = EE_PUT(D_01B00978);
-        func_01B11D30(mp);
-
-        args[0] = EE_PUT(&w->lead);
-        args[1] = EE_PUT(&w->scale.v);
-        func_01B0E698(mp);
-
-        {
-            EePtr *p5 = &args[P6_SECOND];
-            args[P6_SECOND] = EE_PUT(&w->transform);
-            p5[2] = EE_PUT(D_01B00750);
-            *(EePtr *)&p5[1] = EE_PUT(D_01B00978);
-            args[P6_SECOND + 3] = EE_PUT(&w->position);
-            args[P6_SECOND + 4] = EE_PUT(&w->rotation);
-            args[P6_SECOND + 5] = EE_PUT(&w->scale);
-            func_01B13550(p5);
-        }
-
-        args[0] = EE_PUT(&w->origins[0]);
-        mp[1] = EE_PUT(D_01B00978);
-        func_01B11D30(mp);
-
-        args[0] = EE_PUT(&w->actors[0]);
-        args[1] = EE_PUT(&w->origins[0].v);
-        func_01B0EBD8(mp);
-        w->origins[0].v.x -= -12.0f;
-        w->origins[0].v.y -= 5.0f;
-        w->origins[0].v.z -= 0.0f;
-        w->origins[0].v.w = 1.0f;
-
-        args[0] = EE_PUT(&w->origins[1]);
-        *(EePtr *)&mp[1] = EE_PUT(D_01B00978);
-        func_01B11D30(mp);
-
-        args[0] = EE_PUT(&w->actors[1]);
-        args[1] = EE_PUT(&w->origins[1].v);
-        func_01B0EBD8(mp);
-        w->origins[1].v.x -= 12.0f;
-        w->origins[1].v.y -= 5.0f;
-        w->origins[1].v.z -= 0.0f;
-        w->origins[1].v.w = 1.0f;
-
-        power_wave_caster_motion_start(&w->sequences[0], &w->actors[0], 0, &w->origins[0]);
-        power_wave_caster_motion_start(&w->sequences[1], &w->actors[1], 1, &w->origins[1]);
-
-        args[0] = EE_PUT(w->obj9BF4);
-        *(EePtr *)&mp[1] = EE_PUT(D_01B00978);
-        args[2] = EE_PUT(&w->transform);
-        *(EePtr *)&mp[3] = EE_PUT(D_01B006C0);
-        args[P6_SECOND] = D_01B004D8;
-        args[P6_SECOND + 1] = 0;
-        func_01B15CB8(mp);
-
-        args[0] = EE_PUT(w->obj9BF4);
-        args[1] = 0;
-        func_01B15C80(mp);
-
-        w->id_count = 0;
-        p = MsGetBattleList(0x10, &cnt70);
-        for (k = 0; k < cnt70; k++, p++) {
-            if (*p == 20 || *p == 21 || *p == 22) {
+        scene->idCount = 0;
+        id = MsGetBattleList(BATTLE_LIST_ALL, &count);
+        for (i = 0; i < count; i++, id++) {
+            if (*id == 20 || *id == 21 || *id == 22) {
                 continue;
             }
-            MsSetChrTransparent(*p, 0.0f, 10);
-            w->ids[w->id_count] = *p;
-            w->id_count++;
+            MsSetChrTransparent(*id, 0.0f, 10);
+            scene->ids[scene->idCount] = *id;
+            scene->idCount++;
         }
 
-        w->timer = 15;
-        w->state++;
+        scene->timer = 15;
+        scene->state++;
         break;
     }
-    case 1:
-        if (w->timer <= 0) {
-            EePtr m10[3];
-            EePtr *mp = m10;
-            m10[0] = EE_PUT(&w->color_09622_01b0c0b8);
-            *(EePtr *)&mp[1] = EE_PUT(D_01B00998);
-            EgoFlash_init(mp);
-            w->color_09622_01b0c0b8.rgba[0] = w->color_09622_01b0c0b8.rgba[1] = w->color_09622_01b0c0b8.rgba[2] = 255.0f;
-            w->color_09622_01b0c0b8.rgba[3] = 64.0f;
-            w->color_09622_01b0c0b8.secondary[3] = w->color_09622_01b0c0b8.secondary[0] = w->color_09622_01b0c0b8.secondary[1] = w->color_09622_01b0c0b8.secondary[2] = 0.0f;
-            m10[0] = EE_PUT(&w->color_09622_01b0c0b8);
-            *(float *)&mp[1] = 0.05f;
-            *(EePtr *)&mp[2] = EE_PUT(EE_GET(void *, 1));
-            EgoFlash_start_fade_and_detach(mp);
-            w->state = 10;
+    case POWER_WAVE_SCENE_FLASH:
+        if (scene->timer <= 0) {
+            ego_flash_init(&scene->flash, &g_effect_root);
+            scene->flash.color.x = scene->flash.color.y = scene->flash.color.z = 255.0f;
+            scene->flash.color.w = 64.0f;
+            scene->flash.targetColor.w = scene->flash.targetColor.x = scene->flash.targetColor.y =
+                scene->flash.targetColor.z = 0.0f;
+            ego_flash_start_fade_and_detach(&scene->flash, 0.05f, 1);
+            scene->state = POWER_WAVE_SCENE_WAIT_BEAMS;
             goto loop;
         }
         break;
-    case 10:
-        w->state = 11;
-        w->timer = 38;
+    case POWER_WAVE_SCENE_WAIT_BEAMS:
+        scene->state = POWER_WAVE_SCENE_START_BEAMS;
+        scene->timer = 38;
         break;
-    case 11:
-        if (w->timer <= 0) {
-            if (MsGetMotionNum(w->lead.animation) == 16) {
-                MsEffectSetMotion(w->lead.animation, 176);
+    case POWER_WAVE_SCENE_START_BEAMS:
+        if (scene->timer <= 0) {
+            if (MsGetMotionNum(scene->lead.id) == 16) {
+                MsEffectSetMotion(scene->lead.id, 176);
             } else {
-                MsEffectSetMotion(w->lead.animation, 184);
+                MsEffectSetMotion(scene->lead.id, 184);
             }
-            power_wave_dual_beam_start(&w->effects[0], &w->lead, &w->actors[0], 0, &w->origins[0]);
-            power_wave_dual_beam_start(&w->effects[1], &w->lead, &w->actors[1], 1, &w->origins[1]);
-            w->timer = 40;
-            w->state++;
+            power_wave_dual_beam_start(&scene->effects[0], &scene->lead, &scene->actors[0], 0, &scene->origins[0]);
+            power_wave_dual_beam_start(&scene->effects[1], &scene->lead, &scene->actors[1], 1, &scene->origins[1]);
+            scene->timer = 40;
+            scene->state++;
         }
         break;
-    case 12:
-        if (w->timer <= 0) {
-            power_wave_chr_glow_start(&w->fade, &w->lead, &w->transform, D_01B18A70, 0x60000);
-            w->state++;
+    case POWER_WAVE_SCENE_START_GLOW:
+        if (scene->timer <= 0) {
+            power_wave_chr_glow_start(&scene->fade, &scene->lead, &scene->transform, g_chr_glow_mdc_buf, 0x60000);
+            scene->state++;
         }
         break;
-    case 13:
-        if (MsEffectCheckMotion(w->lead.animation) != 0) {
-            s32 i;
-            MsEffectEndMotion(w->lead.animation, 0);
-            for (i = 0; i < w->id_count; i++) {
-                MsSetChrVisible(w->ids[i], 1);
-                MsSetChrTransparent(w->ids[i], 1.0f, 15);
+    case POWER_WAVE_SCENE_WAIT_END:
+        if (MsEffectCheckMotion(scene->lead.id) != 0) {
+            int i;
+
+            MsEffectEndMotion(scene->lead.id, 0);
+            for (i = 0; i < scene->idCount; i++) {
+                MsSetChrVisible(scene->ids[i], 1);
+                MsSetChrTransparent(scene->ids[i], 1.0f, 15);
             }
-            w->state = 10000;
+            scene->state = POWER_WAVE_SCENE_END;
             goto loop;
         }
         break;
-    case 10000:
-    {
-        u32 ok = 20000;
-        ok &= w->sequences[0].common.state & 20000;
-        ok &= w->sequences[1].common.state & 20000;
-        ok &= w->effects[0].state & 20000;
-        ok &= w->effects[1].state & 20000;
-        if (ok != 0) {
-            call_01B0F138(&w->actors[0]);
-            call_01B0F030(&w->actors[0]);
-            call_01B0F138(&w->actors[1]);
-            call_01B0F030(&w->actors[1]);
-            call_01B17580(EE_GET(void *, arg->task));
+    case POWER_WAVE_SCENE_END: {
+        u32 done = POWER_WAVE_FINISHED;
+
+        done &= scene->sequences[0].common.state & POWER_WAVE_FINISHED;
+        done &= scene->sequences[1].common.state & POWER_WAVE_FINISHED;
+        done &= scene->effects[0].state & POWER_WAVE_FINISHED;
+        done &= scene->effects[1].state & POWER_WAVE_FINISHED;
+        if (done != 0) {
+            ego_chr_detach(&scene->actors[0]);
+            ego_chr_restore(&scene->actors[0]);
+            ego_chr_detach(&scene->actors[1]);
+            ego_chr_restore(&scene->actors[1]);
+            ego_task_unlink(EE_GET(struct EgoTask *, call->task));
         }
         break;
     }
     }
 
-    w->timer--;
+    scene->timer--;
 }

@@ -1,4 +1,8 @@
 /* tu_007 0x106dc8-0x1074a8: low; ~Ch (config/tu_map.tsv) */
+/* Two groups of character helpers. The first plays the sound of a motion event: footsteps, with the step effect
+ * placed at the lower foot, and other motion and event sounds through SndKickFoot, or a sound effect of the battle
+ * character. The second binds a character to a bone of another one, with offset and scale, and returns the matrix,
+ * position or parent of a bone. The binding is applied by Ch_CalcElement in ch_1074A8.c. */
 #include "common.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -9,7 +13,7 @@
 void Ch_SoundSetId(Chr *chr, int vArg)
 {
     s8 v = vArg;
-    chr->b190 = v;
+    chr->soundId = v;
 }
 
 struct Chr;
@@ -49,30 +53,30 @@ void Ch_Sound(Chr *chr, s32 arg1)
     if (hi == 0) {
         switch (lo) {
         case 1:
-            SndKickFoot(1, chr->b190, Ch_IdGetSound(chr), sounds->bf32++);
+            SndKickFoot(1, chr->soundId, Ch_IdGetSound(chr), sounds->bf32++);
             Ch_SoundFootEffect(chr);
             break;
         case 2:
-            SndKickFoot(0, chr->b190, Ch_IdGetSound(chr), sounds->bf32++);
+            SndKickFoot(0, chr->soundId, Ch_IdGetSound(chr), sounds->bf32++);
             Ch_SoundFootEffect(chr);
             break;
         case 10:
         case 11:
-            SndKickFoot(0, chr->b190, Ch_IdGetSound(chr), sounds->bf32++);
+            SndKickFoot(0, chr->soundId, Ch_IdGetSound(chr), sounds->bf32++);
             break;
         case 3:
-            SndKickFoot(4, chr->b190, Ch_IdGetSound(chr), sounds->bf34++);
+            SndKickFoot(4, chr->soundId, Ch_IdGetSound(chr), sounds->bf34++);
             break;
         case 4:
             Ch_GetDumpMotEv();
             if (((u64)chr->flags.raw >> 29) & 1) {
-                SndKickFoot(3, chr->b190, Ch_IdGetSound(chr), sounds->bf35++);
+                SndKickFoot(3, chr->soundId, Ch_IdGetSound(chr), sounds->bf35++);
             } else {
-                SndKickFoot(2, chr->b190, Ch_IdGetSound(chr), sounds->bf35++);
+                SndKickFoot(2, chr->soundId, Ch_IdGetSound(chr), sounds->bf35++);
             }
             break;
         case 5:
-            SndKickFoot(5, chr->b190, Ch_IdGetSound(chr), 0);
+            SndKickFoot(5, chr->soundId, Ch_IdGetSound(chr), 0);
             break;
         case 17:
             cnt++;
@@ -87,11 +91,11 @@ void Ch_Sound(Chr *chr, s32 arg1)
         case 12:
             cnt += 2;
             Ch_GetDumpMotEv();
-            SndKickFoot(0xFF, chr->b190, 0, cnt);
+            SndKickFoot(0xFF, chr->soundId, 0, cnt);
             break;
         }
     } else if (hi == 1) {
-        MsChrSEplayMotion(chr->w198, lo);
+        MsChrSEplayMotion(chr->battleChrNum, lo);
         if (lo == 6) {
             Ch_SoundFootEffect(chr);
         }
@@ -102,46 +106,46 @@ void Ch_BindToElemDirect(Chr *chr, Chr *other, s32 v)
 {
     float *p;
 
-    chr->p1A8 = other;
+    chr->bindTarget = other;
     if (other) {
-        chr->w1C4 = other->w19C;
+        chr->bindTargetId = other->eventCharId;
     } else {
-        chr->w1C4 = -1;
+        chr->bindTargetId = -1;
     }
-    chr->w1AC = v;
-    p = chr->v1B0;
+    chr->bindElement = v;
+    p = chr->bindOffset;
     p[0] = p[1] = p[2] = 0.0f;
-    chr->v1B0[3] = 1.0f;
+    chr->bindOffset[3] = 1.0f;
 }
 
 void Ch_BindToElemDirectOfs(Chr *chr, Chr *other, s32 v, float x, float y, float z)
 {
-    chr->p1A8 = other;
+    chr->bindTarget = other;
     if (other) {
-        chr->w1C4 = other->w19C;
+        chr->bindTargetId = other->eventCharId;
     } else {
-        chr->w1C4 = -1;
+        chr->bindTargetId = -1;
     }
-    chr->w1AC = v;
-    chr->v1B0[0] = x * 100.0f * chr->param->f38;
-    chr->v1B0[1] = y * 100.0f * chr->param->f38;
-    chr->v1B0[2] = z * 100.0f * chr->param->f38;
-    chr->v1B0[3] = 1.0f;
+    chr->bindElement = v;
+    chr->bindOffset[0] = x * 100.0f * chr->param->motionScale;
+    chr->bindOffset[1] = y * 100.0f * chr->param->motionScale;
+    chr->bindOffset[2] = z * 100.0f * chr->param->motionScale;
+    chr->bindOffset[3] = 1.0f;
 }
 
 void Ch_BindSetScale(Chr *chr, float v)
 {
-    chr->f1C0 = v;
+    chr->bindScale = v;
 }
 
 void Ch_BindToElem(Chr *chr, Chr *target, s32 v)
 {
-    chr->p1A8 = target;
+    chr->bindTarget = target;
     if (target) {
-        chr->w1C4 = target->w19C;
-        Ch_ElemGetAttr(target, v, &chr->w1AC, chr->v1B0);
+        chr->bindTargetId = target->eventCharId;
+        Ch_ElemGetAttr(target, v, &chr->bindElement, chr->bindOffset);
     } else {
-        chr->w1C4 = -1;
+        chr->bindTargetId = -1;
     }
 }
 
@@ -150,7 +154,7 @@ void Ch_ElemGetMatrix(Chr *chr, int i, void *dst)
     ChrSlot *s = &chr->slots[i];
 
     if (dst) {
-        sceVu0MulMatrix(dst, chr->rootBone.matrix10, s->u90);
+        sceVu0MulMatrix(dst, chr->rootBone.matrix10, s->baseMatrix);
     }
 }
 
@@ -160,10 +164,10 @@ void *Ch_ElemGetBaseMatrix(Chr *chr, s32 i, void *src)
     void *dst;
 
     if (src) {
-        dst = &slot->u90;
+        dst = &slot->baseMatrix;
         sceVu0CopyMatrix(src, dst);
     } else {
-        dst = &slot->u90;
+        dst = &slot->baseMatrix;
     }
     return dst;
 }
@@ -202,7 +206,7 @@ s32 Ch_ElemGetParent(Chr *chr, s32 i)
 void Ch_ElemGetPos(Chr *chr, int bone, Vec4 *in, Vec4 *out)
 {
     float matrix[4][4];
-    sceVu0MulMatrix(matrix, chr->rootBone.matrix10, chr->slots[bone].u90);
+    sceVu0MulMatrix(matrix, chr->rootBone.matrix10, chr->slots[bone].baseMatrix);
     if (in != 0) {
         sceVu0ApplyMatrix(out, matrix, in);
     } else {

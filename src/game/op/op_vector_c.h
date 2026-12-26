@@ -9,7 +9,7 @@
 #define OP_VECTOR_SELECTED(flags, axis) ((flags) & 0x1000 << (axis))
 
 /* Fixed-point factors of the commands, one quadword of equal words per command. 0x1000 is 1.0. */
-extern s32 D_003735C0[6][4];
+extern s32 g_OpVectorOperandScaleTable[6][4];
 
 /* operand[i] * scale / 4096. The asm multiplies the low halfwords (pmulth). */
 static inline float opVectorOperand(const s16 *operand, int i, s32 scale)
@@ -17,8 +17,7 @@ static inline float opVectorOperand(const s16 *operand, int i, s32 scale)
     return (float)(operand[i] * (s16)scale) / 4096.0f;
 }
 
-/* v[axis] = operand, or v[axis] += operand * random[i] with a random factor per operand (random may be 0). Returns the
- * number of operands. */
+/* v[axis] = operand for the selected components. Returns the number of operands. */
 static inline int opVectorSet(float *v, const s16 *operand, s32 scale, int flags, int axes)
 {
     int axis;
@@ -32,6 +31,8 @@ static inline int opVectorSet(float *v, const s16 *operand, s32 scale, int flags
     return n;
 }
 
+/* v[axis] += operand * random[i], with a random factor per operand; without one if random is 0. Returns the number of
+ * operands. */
 static inline int opVectorAdd(float *v, const s16 *operand, s32 scale, int flags, int axes, const float *random)
 {
     int axis;

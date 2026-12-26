@@ -1,4 +1,8 @@
 /* tu_146 0x18fce0-0x190e38: medium; rcPacket (config/tu_map.tsv) */
+/* Small GS packets of the rc module. The packet helpers open, close and send a DMA packet; rcef_19FC00.c uses them
+ * for its color overlay. The rcPacket shapes write a rectangle, circle, line or 3D point strip into an open packet
+ * for the debug display in rcbgDebug.c. The rcPrim shapes (box, triangle, cross, line and more) are sent at once and
+ * draw the marks of the minimap in rcbgGuide.c. */
 #include "common.h"
 #include "ffx/dma_channel.h"
 #include "ffx/yi_scene_ext.h"
@@ -225,7 +229,7 @@ void rcbgGuidePackPoints(R2Pkt *pkt, float *verts, int n, float *col, float *mat
     int i;
     u64 prim;
 
-    sceVu0MulMatrix(m, D_003142A0, mat);
+    sceVu0MulMatrix(m, ms_camera_matrix, mat);
     sceVu0MulMatrix(m, g_ScreenMatrix, m);
     cur->d.lo = 0x1000000000000001UL;
     cur->d.hi = 1;

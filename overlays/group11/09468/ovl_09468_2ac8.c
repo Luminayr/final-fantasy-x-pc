@@ -1,47 +1,43 @@
+/* Effect 09468 (Sunburst, Dark Matter): sets up a node that runs one particle and draws it in a callback of its own,
+ * before the second ordering table is sent. */
 #include "particle_runtime.h"
 #include "ovl_09468_node.h"
 #include "ovl_resident.h"
 
-extern EgoClass g_ovl_dat_1650; /* EgoWotPart */
-extern void EgoWotPart_draw_cb(void *arg0, void *arg1);
+extern EgoClass g_ego_wot_part_class; /* EgoWotPart */
+extern void EgoWotPart_draw_cb(void *part, void *context);
 
-void EgoWotPart_init(Msg2AC8 *m) {
-    Ovl9468Node *o = m->obj;
-    Ovl9468Node *p = m->parent;
-    o->klass = &g_ovl_dat_1650;
-    o->b1A = 0xFF;
-    o->head = o;
-    o->tail = o;
-    o->parent = p;
-    o->b1B = 0;
-    if (p != 0) {
-        o->prev = p;
-        o->next = p->head;
-        if (p->head == p) { p->tail = o; } else { p->head->prev = o; }
-        p->head = o;
-        p->child_cnt++;
+void EgoWotPart_init(EgoWotPartInit *args) {
+    EgoWotPart *part = args->part;
+    EgoNode *parent = args->parent;
+    part->node.klass = &g_ego_wot_part_class;
+    part->node.mark = 0xFF;
+    part->node.last = &part->node;
+    part->node.first = &part->node;
+    part->node.parent = parent;
+    part->node.b1B = 0;
+    if (parent != 0) {
+        part->node.next = parent;
+        part->node.prev = parent->last;
+        if (parent->last == parent) { parent->first = &part->node; } else { parent->last->next = &part->node; }
+        parent->last = &part->node;
+        parent->count++;
     }
-    o->flags = 0;
-    o->delay = 0;
+    part->flags = 0;
+    part->delay = 0;
     {
-        ParticleNodeConfig *cfg = m->cfg;
-        int idx = m->idx;
-        HeapMgr *mgr = m->mgr;
-        PppPdt *part = PARTICLE_PART(cfg->config.parts, idx);
-        o->mgr = mgr;
-        o->owner = m->owner;
-        g_PppCurrentHeapMgr = mgr;
-        _pppStartPart(&o->particle, 0x1000, part, 1);
+        HeapMgr *heap = args->heap;
+        PppPdt *pdt = PARTICLE_PART(args->res->config.parts, args->index);
+        part->transform = args->transform;
+        part->heap = heap;
+        g_PppCurrentHeapMgr = heap;
+        _pppStartPart(&part->particle, 0x1000, pdt, 1);
     }
     {
-
-        volatile Msg2AC8 *msg = m;
-        int idx = msg->idx;
-        Ovl9468Node *node = msg->obj;
-        ParticleNodeConfig *cfg = msg->cfg;
-        sceVu0CopyVector(node->pos20, cfg->vecs[idx]);
+        EgoFloat4 *scale = &args->res->scale[args->index];
+        sceVu0CopyVector(&args->part->scale, scale);
     }
-    o->wF8 = 0;
-    o->partCallbacks = 0;
-    o->callbackId = op_func_before_wot_set(EgoWotPart_draw_cb, o, 0, 0);
+    part->context = 0;
+    part->partCallbacks = 0;
+    part->callbackId = op_func_before_wot_set(EgoWotPart_draw_cb, part, 0, 0);
 }

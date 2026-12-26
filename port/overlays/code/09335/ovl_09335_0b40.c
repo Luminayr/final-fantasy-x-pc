@@ -21,22 +21,6 @@ int _pppRunPart(Slot80 *, int);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
-typedef struct V6HeapOwner {
-    u8 pad00[0x1A];
-    u16 keyLow;
-    u8 pad1C[2];
-    u8 keyHigh;
-    u8 pad1F[0x9C];
-    u8 state;
-    EePtr slot;
-    u8 padC0[0x10];
-
-    union {
-        EePtr cfg;
-    } u;
-    u8 partIndex;
-} V6HeapOwner;
-
 typedef struct OvlR6Obj {
     u8 pad00[0x0C];
     EePtr p0C;
@@ -54,7 +38,7 @@ typedef struct OvlR6Obj {
 
 extern int g_OpEffectPacketCursor;
 
-extern EePtr D_0054D5E8[];
+extern EePtr g_OpusPools[];
 
 void opu_main_host(int, int);
 
@@ -62,17 +46,17 @@ void func_002EA328(int) __attribute__((noreturn));
 
 extern char D_01B085B8[];
 
-extern int D_01B087D0[64];
+extern int g_particle_slot_keys[64];
 
-extern Slot80 D_01B088D0[64];
+extern Slot80 g_particle_slots[64];
 
-extern HeapMgr D_01B0A8D0;
+extern HeapMgr g_particle_heap_mgr;
 
-extern int func_002EF240(char *, ...);
+extern int printf(char *, ...);
 
 void opus_ovl_run_post_unchecked(void)
 {
-    OvlR6Obj *o = EE_GET(OvlR6Obj *, D_0054D5E8[1]);
+    OvlR6Obj *o = EE_GET(OvlR6Obj *, g_OpusPools[1]);
 
     (void)*(volatile u32 *)ffxFixedAddress(0x10000000);
     if (o->w58 == 0) {
@@ -84,45 +68,48 @@ void opus_ovl_run_post_unchecked(void)
     }
 }
 
-void opus_ovl_part_start(V6HeapOwner *o)
+void opus_ovl_part_start(ScriptSub *o)
 {
     EE_ARGUMENT(o);
     HeapCfg *c;
     s16 i;
     int key;
 
-    c = EE_GET(HeapCfg *, o->u.cfg);
-    BindParticleResources(&D_01B0A8D0, c);
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B0A8D0);
-    key = (o->keyHigh << 16) + o->keyLow;
+    c = EE_GET(struct HeapCfg *, o->data.particle.config);
+    BindParticleResources(&g_particle_heap_mgr, c);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    key = (o->resourceIndex << 16) + o->serial;
     for (i = 0; i < 64; i++) {
-        if (D_01B087D0[i] == key) {
+        if (g_particle_slot_keys[i] == key) {
             goto found;
         }
     }
     for (i = 0; i < 64; i++) {
-        if (D_01B087D0[i] == 0) {
+        if (g_particle_slot_keys[i] == 0) {
             goto alloc;
         }
     }
-    func_002EF240(D_01B085B8);
+    printf(D_01B085B8);
     func_002EA328(1);
 found:
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B0A8D0);
-    _pppAllFreePObject(&D_01B088D0[i]);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    _pppAllFreePObject(&g_particle_slots[i]);
 alloc:
-    g_PppCurrentHeapMgr = EE_PUT(&D_01B0A8D0);
-    D_01B087D0[i] = key;
-    o->slot = EE_PUT(&D_01B088D0[i]);
-    _pppStartPart(&D_01B088D0[i], 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(HeapCfg *, o->u.cfg)->parts)))[o->partIndex]))), 1);
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    g_particle_slot_keys[i] = key;
+    {
+        EePtr *particle = &o->work.particle;
+        *particle = EE_PUT(&g_particle_slots[i]);
+    }
+    _pppStartPart(&g_particle_slots[i], 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(EE_GET(struct HeapCfg *, o->data.particle.config)->parts)))[o->data.particle.partIndex]))), 1);
 }
 
-int opus_ovl_part_run(V6HeapOwner *o)
+int opus_ovl_part_run(ScriptSub *o)
 {
     EE_ARGUMENT(o);
-    Slot80 *s = EE_GET(Slot80 *, o->slot);
-    HeapCfg *c = EE_GET(HeapCfg *, o->u.cfg);
-    HeapMgr *m = &D_01B0A8D0;
+    Slot80 *s = EE_GET(struct PppMngFull *, o->work.particle);
+    HeapCfg *c = EE_GET(struct HeapCfg *, o->data.particle.config);
+    HeapMgr *m = &g_particle_heap_mgr;
     int r;
 
     g_PppCurrentHeapMgr = EE_PUT(m);
@@ -130,7 +117,7 @@ int opus_ovl_part_run(V6HeapOwner *o)
     r = _pppRunPart(s, PARTICLE_STEP_CALLBACKS);
     if (r != 0) {
         g_PppCurrentHeapMgr = EE_PUT(m);
-        D_01B087D0[s->slotIndex] = 0;
+        g_particle_slot_keys[s->slotIndex] = 0;
         _pppAllFreePObject(s);
     }
     return r;

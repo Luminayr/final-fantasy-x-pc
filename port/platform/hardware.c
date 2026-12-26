@@ -3,7 +3,9 @@
  * is complete as soon as the program looks. */
 #include "platform.h"
 #include "backend.h"
+#include "game_libc.h"
 #include "ffx/platform_cd.h"
+#include "game_libc_end.h"
 #include <string.h>
 
 enum { CHCR_DIR = 1, CHCR_CHAIN = 4, CHCR_MODE = 0xC, CHCR_TTE = 0x40, CHCR_STR = 0x100 };

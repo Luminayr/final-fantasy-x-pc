@@ -4,6 +4,11 @@
 #include "ffx/types.h"
 #include "ffx/script_slot.h"
 
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
+
 int _pppRunPart(Slot80 *, int);
 
 void _pppAllFreePObject(Slot80 *);
@@ -83,6 +88,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -141,11 +147,6 @@ extern void effect_copy_screen_camera_mtx(P8Mtx *, P8Mtx *);
 extern void effect_sound_seq_update(void *);
 
 extern void effect_vec_copy(void *, P8Vec *);
-
-static __inline__ void copy_vec(P8Vec *dst, const P8Vec *src)
-{
-    vu0m_copy(dst, src);
-}
 
 int particle_mgr_update(P8PppMgr *manager, void *arg1)
 {

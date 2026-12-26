@@ -1,55 +1,34 @@
+/* Effect 09437 (Blitz Ace): one frame of the way back. The caster flies to his place in 20 frames and turns by 18
+ * degrees in each. When he is there he gets his own placement back and the motion of the landing, dust rises, and the
+ * picture goes from half to full brightness in 30 frames. */
 #include "p8_motion.h"
 #include "common.h"
 
-#include "vector_ops.h"
-#include "externs.h"
-extern const P8MotCmd D_01B00A90[];
-extern P8Motion D_01B0A5B0;
-
-extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
-extern void *particle_mgr_start(void *, void *, s32, s32, s32, void *, float);
-
-static inline void wrap_angle(float *p, float d) {
-    float a = *p + d;
-    if (a > 3.1415927f) {
-        a -= 6.2831855f;
-    } else if (a < -3.1415927f) {
-        a += 6.2831855f;
-    }
-    *p = a;
-}
-
-static inline void lerp_vec(void *dst, float *a, float *b, float t) {
-    float v[4];
-    float u = 1.0f - t;
-    s32 i;
-    for (i = 0; i < 3; i++) {
-        v[i] = b[i] * u + a[i] * t;
-    }
-    v[3] = 1.0f;
-    copy_vec(dst, v);
-}
+#include "p8_math.h"
+#include "scene.h"
+extern const P8MotCmd g_landing_motion_cmds[];
+extern P8Motion g_caster_motion_seq;
 
 void blitz_ace_backflip_return_update(void)
 {
-    u8 *s0 = D_01B0A5F0;
+    BlitzAceWork *work = g_scene_work;
 
-    if (*(s32 *)(s0 + 0x1F2C) > 0) {
+    if (work->flipFrames > 0) {
         float t;
-        *(s32 *)(s0 + 0x1F2C) -= 1;
-        t = (float)(*(s32 *)(s0 + 0x1F2C)) / 20.0f;
-        lerp_vec(s0 + 0x1BA0, (float *)(s0 + 0x1C30), (float *)(s0 + 0x1C10), t);
-        wrap_angle((float *)(s0 + 0x1B94), 0.31415927f);
-        effect_target_make_scale_rot_mtx(-1, s0 + 0x1B50, s0 + 0x1B90);
+        work->flipFrames -= 1;
+        t = (float)work->flipFrames / 20.0f;
+        lerp_vec(&work->casterPosition, work->pathStart.f, work->origin.f, t);
+        wrap_angle(&work->casterRotation.f[1], 0.31415927f);
+        effect_target_make_scale_rot_mtx(-1, &work->casterMatrix, &work->casterRotation);
 
-        if (*(s32 *)(s0 + 0x1F2C) == 0) {
+        if (work->flipFrames == 0) {
             effect_target_set_org_mtx(-1, 0);
-            effect_motion_seq_init(-1, &D_01B0A5B0, D_01B00A90);
-            particle_mgr_start(D_01B0A508, s0, 0, 0, 0, 0, 0.02f);
-            copy_vec(s0 + 0xD0, s0 + 0x1C10);
-            *(float *)(s0 + 0xC4) = *(float *)(s0 + 0x1F10);
-            *(float *)(s0 + 0xD4) -= 0.5f;
-            effect_screen_fade_gray_start(s0 + 0x1E10, 30, 0, 0.5f, 1.0f);
+            effect_motion_seq_init(-1, &g_caster_motion_seq, g_landing_motion_cmds);
+            particle_mgr_start(&g_particle_mgr, &work->particles[0], BLITZ_ACE_PARTICLE_LANDING, 0.02f, 0, 0, 0);
+            copy_vec(&work->particles[0].trans, &work->origin);
+            work->particles[0].rot.f[1] = work->yaw;
+            work->particles[0].trans.f[1] -= 0.5f;
+            effect_screen_fade_gray_start(&work->fades[1], 0.5f, 1.0f, 30, 0);
         }
     }
 }

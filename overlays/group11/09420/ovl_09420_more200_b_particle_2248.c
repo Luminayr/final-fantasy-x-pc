@@ -1,30 +1,17 @@
-#include "ffx/particle_step.h"
-/* Battle-effect overlay 09420: byte-exact C helpers and callbacks. */
-#include "particle_runtime.h"
-#include "ovl_globals.h"
+/* Event scene 09420 (Geosgano): one step and the end of a particle of the lake, "s0_lake" in the log texts. */
+#include "looping_particle.h"
+#include "p8_api.h"
 
-extern HeapMgr D_01B00880;
-extern int D_01B01258;
-extern char D_01B04538[];
+extern int g_effect_frame;
+extern char g_msg_s0_lake_close[];
 
-
-void sceVu0MulMatrix(void *a, void *b, void *c);
-
-int func_01B03858(char *fmt, ...);
-
-int geosgano_lake_update(Slot80 *p)
+int geosgano_lake_update(Slot80 *part)
 {
-    pppSetMatrix(p);
-    sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
-    sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00880;
-    return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
+    return RunPart(part);
 }
 
-int geosgano_lake_close(Slot80 *p)
+int geosgano_lake_close(Slot80 *part)
 {
-    func_01B03858(D_01B04538, D_01B01258);
-    g_PppCurrentHeapMgr = &D_01B00880;
-    _pppAllFreePObject(p);
-    return 1;
+    effect_debug_log(g_msg_s0_lake_close, g_effect_frame);
+    return FreePart(part);
 }

@@ -1,6 +1,7 @@
 #ifndef FFX_SPRITE_ANIMATION_H
 #define FFX_SPRITE_ANIMATION_H
 
+#include "ffx/int64.h"
 #include "ffx/shape_animation.h"
 
 /* These sprite emitters clear the four packet parameters in one 64-bit store.
@@ -8,7 +9,7 @@
 typedef struct {
     u16 field00, flags;
     u32 color;
-    unsigned long long packedParams;
+    u64 packedParams;
     void *matrix, *packet;
     u8 field18;
     u8 pad19[3];

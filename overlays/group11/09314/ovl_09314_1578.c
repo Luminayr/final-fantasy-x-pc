@@ -6,7 +6,6 @@
 #include "ovl_resident.h"
 #include "externs.h"
 
-extern ShapeParticle *simple_particle_pool_alloc(void);
 
 void mana_beam_charge_sparks_task(P8Task *a0)
 {
@@ -35,7 +34,7 @@ void mana_beam_charge_sparks_task(P8Task *a0)
         if (s1 == 0) {
             return;
         }
-        shape_player_init(s1, op_oef2_a_get(&D_01B0E110, 9, 0));
+        shape_player_init(s1, op_oef2_a_get(&g_effect_oef2_data, 9, 0));
         MMI_COPY_VEC_A3(&s1->position, &v00);
         v20.y = op_random(6.2831855f);
         v10.z = op_random(10.0f) + 20.0f;

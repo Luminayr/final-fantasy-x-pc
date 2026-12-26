@@ -1,427 +1,260 @@
-#include "ego.h"
+struct Oef2Hdr;
+#include "scene.h"
+#include "ego_init.h"
 #include "ovl_resident.h"
+#include "ego_api.h"
+
+extern int g_caster_id;
+extern EgoStdMat g_root_mat;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern u8 g_chr_draw[];
+extern EgoIVec g_slash_part_rots[8];
+extern EgoChr g_monster1_ego_chr;
+extern EgoVec g_targets_center_pos;
+extern EgoVec g_slash_part_vecs[8];
+extern EgoFloat4 g_monster1_ground_pos_vec;
+extern EgoStdMat g_slash_part_mats[8];
+extern EgoNdPart g_slash_parts[8];
+extern struct HeapMgr g_particle_heap_mgr;
+extern EgoPartRes *g_particle_cfg;
+
+static __inline__ void call_chr_play_motion(EgoChr *chr, s32 motion)
+{
+    struct { EgoChr *chr; s32 motion; } m;
+    m.chr = chr;
+    m.motion = motion;
+    EgoChr_play_motion_thunk(&m);
+}
+
 typedef struct {
-    EgoTask task;
-    u32 state;
-    char pad1C[0xC];
-    int counter28;
-    int counter2C;
-    int count;
-    u8 **nodes;
-} State_09317_32e0;
-typedef struct Args Args;
-extern int D_01B005D0;
-extern unsigned char D_01B009A8[];
-extern unsigned char D_01B00FE0[];
-extern unsigned char D_01B01140[];
-extern unsigned char D_01B01270[];
-extern unsigned char D_01B012A0[];
-extern unsigned char D_01B016C0[];
-extern unsigned char D_01B01E00[];
-extern unsigned char D_01B01140_a[];
-void EgoChrDraw_mark_done(Args *);
-void func_01B06508(Args *);
-void func_01B065E8(Args *);
-void func_01B06738(Args *);
-void func_01B06818(Args *);
-void func_01B068C0(Args *);
-void func_01B068F8(Args *);
-void func_01B06968(Args *);
-void func_01B069D8(Args *);
-void func_01B06A10(Args *);
-void func_01B06A48(Args *);
-void func_01B06AE8(Args *);
-void func_01B06BF0(Args *);
-void func_01B097E8(Args *);
-void func_01B09CB8(Args *);
-void func_01B0A970(Args *);
-void func_01B0CAD0(Args *);
-void EgoListItm_unlink(EgoListItm **);
-void double_reaper_slash_task(EgoTaskCall *call);
+    EgoChr *chr;
+    int done;
+} EgoChrMotionCheck;
 
-extern u8 D_01B00F20[];
+static __inline__ void call_chr_get_center_pos(EgoChr *chr, EgoFloat4 *out)
+{
+    EgoChrQuery m;
+    m.chr = chr;
+    m.out = out;
+    EgoChr_get_center_pos_thunk(&m);
+}
 
-typedef union {
-    EgoListItm *link;
-    void *p;
-    int i;
-    float f;
-    u8 byte[4];
-} FrameSlot32E0;
+static __inline__ void call_chr_start_motion_move(EgoChr *chr, s32 motion, EgoFloat4 *pos, float speed)
+{
+    struct { EgoChr *chr; s32 motion; EgoFloat4 *pos; float speed; } m;
+    m.chr = chr;
+    m.motion = motion;
+    m.pos = pos;
+    m.speed = speed;
+    EgoChr_start_motion_move_thunk(&m);
+}
 
-void double_reaper_slash_task(EgoTaskCall *call) {
-    void *a3;
-    s32 a2;
-    u8 *r_5_1;
-    u8 *r_2_1;
-    u8 *ha0;
-    u8 *hv1;
-    FrameSlot32E0 frame[28];
-    State_09317_32e0 *state;
-    s32 index;
-    s32 node_index;
-    u8 *scale;
-    u8 *effect;
-    u8 *effect_scale;
-    u8 *position;
-    u8 *rotation;
-    u8 *p1E00;
-    u8 *node;
+static __inline__ void call_chr_face_pos(EgoChr *chr, EgoFloat4 *pos)
+{
+    struct { EgoChr *chr; EgoFloat4 *pos; } m;
+    m.chr = chr;
+    m.pos = pos;
+    EgoChr_face_pos_thunk(&m);
+}
 
-    state = call->context;
+static __inline__ void call_chr_get_yaw16_to_pos(EgoChr *chr, EgoInt4 *out, EgoFloat4 *pos)
+{
+    struct { EgoChr *chr; EgoInt4 *out; EgoFloat4 *pos; } m;
+    m.chr = chr;
+    m.out = out;
+    m.pos = pos;
+    EgoChr_get_yaw16_to_pos_thunk(&m);
+}
+
+static __inline__ void call_chr_draw_mark_done(void *p)
+{
+    void *m = p;
+    EgoChrDraw_mark_done(&m);
+}
+
+void double_reaper_slash_task(EgoTaskCall *call)
+{
+    DoubleReaperSlashWork *state = call->context;
+
 loop_1:
     switch (state->state) {
     case 0x0:
-        frame[0].p = D_01B01140;
-        frame[1].p = D_01B009A8;
-        frame[2].i = 0x14;
-        frame[3].byte[0] = 0;
-        func_01B06A48((Args *)&frame[0]);
+        ego_chr_init(&g_monster1_ego_chr, &g_scene_root, 0x14, 0);
         state->counter2C = 0;
         state->state = 0x3C;
         break;
+
     case 0x3C:
         if (state->counter2C >= 0x1E) {
             state->state = 0x3D;
         }
         break;
+
     case 0x3D: {
-        u8 *p1140 = D_01B01140;
-        u8 *p1270 = D_01B01270;
-        frame[1].i = 0x68;
-        frame[0].p = p1140;
-        func_01B065E8((Args *)&frame[0]);
-        frame[0].p = p1140;
-        frame[1].p = p1270 + 0x20;
-        func_01B06968((Args *)&frame[0]);
+        EgoChr *reaper = &g_monster1_ego_chr;
+        EgoVec *centerPos = &g_targets_center_pos;
+        call_chr_play_motion(reaper, 0x68);
+        call_chr_face_pos(reaper, &centerPos->v);
         state->state++;
         break;
     }
-    case 0x3E:
-        frame[0].p = D_01B01140;
-        func_01B06508((Args *)&frame[0]);
-        if (frame[1].i != 0) {
+
+    case 0x3E: {
+        EgoChrMotionCheck check;
+        check.chr = &g_monster1_ego_chr;
+        EgoChr_check_motion_thunk(&check);
+        if (check.done != 0) {
             state->state = 0xA;
-            goto loop_1; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
+            goto loop_1; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
+    }
+
     case 0xA: {
-        u8 *a1;
-        float f0;
-        FrameSlot32E0 *a0;
-        r_5_1 = (u8 *)EE_ADDR(0x01B00000);
-        hv1 = D_01B01140;
-        r_2_1 = (u8 *)&frame[4];
-        frame[4].p = hv1;
-        a1 = r_5_1 + 0x1270;
-        a2 = 0xB0;
-        f0 = 50.0f;
-        a1 += 0x20;
-        ((FrameSlot32E0 *)r_2_1)[1].i = a2;
-        frame[6].p = a1;
-        a0 = (FrameSlot32E0 *)r_2_1;
-        ((FrameSlot32E0 *)r_2_1)[3].f = f0;
-        func_01B068F8((Args *)a0);
+        EgoVec *centerPos = &g_targets_center_pos;
+        call_chr_start_motion_move(&g_monster1_ego_chr, 0xB0, &centerPos->v, 50.0f);
         state->state++;
         break;
     }
-    case 0xB:
-        frame[4].p = D_01B01140;
-        func_01B06508((Args *)&frame[4]);
-        if (frame[5].i != 0) {
+
+    case 0xB: {
+        EgoChrMotionCheck check;
+        check.chr = &g_monster1_ego_chr;
+        EgoChr_check_motion_thunk(&check);
+        if (check.done != 0) {
             state->state = 0x14;
-            goto loop_1; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
+            goto loop_1; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
+    }
+
     case 0x14:
-        r_5_1 = (u8 *)&frame[8];
-        frame[8].p = D_01B01140;
-        ((FrameSlot32E0 *)r_5_1)[1].i = 0xB1;
-        func_01B065E8((Args *)r_5_1);
+        call_chr_play_motion(&g_monster1_ego_chr, 0xB1);
         state->counter2C = 0;
         state->state++;
         break;
+
     case 0x15:
         if (state->counter2C >= 5) {
-            u8 *p12A0;
-            u8 *p09A8;
-            FrameSlot32E0 *p8;
-            u8 *p0FE0;
-            u8 *p16C0;
-            u8 *p1140;
+            EgoVec *pos = g_slash_part_vecs;
+            EgoNdPart *part = g_slash_parts;
+            EgoStdMat *mat = g_slash_part_mats;
+            EgoIVec *rot = g_slash_part_rots;
+            EgoChr *reaper = &g_monster1_ego_chr;
+            EgoVec *scale;
             s32 idx;
-            u8 *sc;
-            float f20;
-            {
-                p12A0 = D_01B012A0;
-                ha0 = D_01B01E00;
-                p8 = &frame[8];
-                p09A8 = D_01B009A8;
-                p1E00 = ha0;
-                frame[8].p = p12A0;
-                hv1 = D_01B016C0;
-                r_2_1 = D_01B00FE0;
-                p0FE0 = r_2_1;
-                p16C0 = hv1;
-                p1140 = D_01B01140_a;
-            }
-            p8[1].p = p09A8;
-            f20 = 1.0f;
-            func_01B097E8((Args *)p8);
-            sc = p12A0 + 0x30;
-            frame[8].p = p1140;
-            frame[9].p = p12A0 + 0x20;
-            func_01B068C0((Args *)p8);
-            idx = 0;
-            {
-                float f0 = *(float *)(p12A0 + 0x24);
-                void *a0;
-                float f1;
-                a0 = p8;
-                f1 = 0.1f;
-                *(float *)(p12A0 + 0x2C) = f20;
-                f0 -= f1;
-                frame[8].p = p0FE0;
-                p8[1].p = p09A8;
-                *(float *)(p12A0 + 0x24) = f0;
-                func_01B09CB8((Args *)a0);
-            }
-            frame[8].p = p1140;
-            frame[9].p = p0FE0 + 0x20;
-            func_01B069D8((Args *)p8);
-            {
-                s32 v0 = *(int *)(p0FE0 + 0x24);
-                s32 v1 = 0x8000;
-                void *a0;
-                frame[8].p = sc;
-                a0 = p8;
-                v0 += v1;
-                p8[1].p = p09A8;
-                *(int *)(p0FE0 + 0x24) = v0;
-                func_01B097E8((Args *)a0);
-            }
-            {
-                float f2;
-                FrameSlot32E0 *a0;
-                *(float *)(sc + 0x28) = f20;
-                ha0 = (u8 *)EE_ADDR(0x01B00000);
-                f2 = 2.0f;
-                r_2_1 = (u8 *)&frame[12];
-                frame[12].p = p16C0;
-                hv1 = ha0 + 0x780;
-                *(float *)(sc + 0x20) = f20;
-                a0 = (FrameSlot32E0 *)r_2_1;
-                *(float *)(sc + 0x24) = f20;
-                *(float *)(sc + 0x2C) = f2;
-                frame[17].p = sc;
-                ((FrameSlot32E0 *)r_2_1)[1].p = p09A8;
-                sc = p12A0 + 0xF0;
-                ((FrameSlot32E0 *)r_2_1)[2].p = hv1;
-                frame[15].p = p12A0;
-                frame[16].p = p0FE0;
-                p12A0 += 0x60;
-                func_01B0A970((Args *)a0);
-            }
-            p0FE0 += 0x30;
-            {
-                s32 v0 = 1;
-                void *a0;
-                r_5_1 = (u8 *)EE_ADDR(0x01B10000);
-                a3 = *(void **)(r_5_1 - 0x1164);
-                ha0 = (u8 *)EE_ADDR(0x01B00000);
-                *(u8 *)(p16C0 + 0x14C) = v0;
-                hv1 = ha0 + 0x9C8;
-                p8[1].p = hv1;
-                ha0 = (u8 *)EE_ADDR(0x01B10000);
-                frame[11].p = a3;
-                a2 = 3;
-                p8[5].i = a2;
-                r_5_1 = ha0 - 0x1190;
-                p8[4].p = r_5_1;
-                a0 = p8;
-                r_5_1 = p1E00;
-                frame[10].p = p16C0;
-                frame[8].p = r_5_1;
-                p16C0 += 0x150;
-                r_5_1 += 0x100;
-                p1E00 = r_5_1;
-                func_01B0CAD0((Args *)a0);
-            }
-            if (state->count > 0) {
-                do {
-                    sptr off;
-                    frame[8].p = p0FE0;
-                    p8[1].p = D_01B009A8;
-                    off = idx * (int)sizeof(*state->nodes);
-                    func_01B09CB8((Args *)p8);
-                    idx++;
-                    {
-                        u8 *v1 = p0FE0 + 0x20;
-                        void *a0;
-                        u8 *nd;
-                        r_2_1 = (u8 *)state->nodes;
-                        frame[9].p = v1;
-                        r_5_1 = (u8 *)EE_ADDR(0x01B00000);
 
-                        r_2_1 = (u8 *)((uptr)off + (uptr)r_2_1);
-                        a0 = r_5_1 + 0x12C0;
-                        nd = *(u8 **)r_2_1;
-                        ((void **)p8)[2] = a0;
-                        a0 = p8;
-                        frame[8].p = nd;
-                        func_01B06A10((Args *)a0);
-                    }
-                    frame[8].p = p12A0;
-                    p8[1].p = D_01B009A8;
-                    func_01B097E8((Args *)p8);
-                    {
-                        u8 **v1 = state->nodes;
-                        u8 *v0 = p12A0 + 0x20;
-                        void *a0;
-                        u8 *nd;
-                        frame[9].p = v0;
-                        a0 = p8;
-                        off = (sptr)((u8 *)off + (uptr)v1);
-                        nd = *(u8 **)off;
-                        frame[8].p = nd;
-                        func_01B06738((Args *)a0);
-                    }
-                    {
-                        float f0 = *(float *)(p12A0 + 0x24);
-                        void *a0;
-                        float f1;
-                        a0 = p8;
-                        f1 = 10.0f;
-                        frame[8].p = sc;
-                        f0 += f1;
-                        p8[1].p = D_01B009A8;
-                        *(float *)(p12A0 + 0x24) = f0;
-                        func_01B097E8((Args *)a0);
-                    }
-                    {
-                        float f0 = 1.0f;
-                        float f1;
-                        void *a0;
-                        hv1 = (u8 *)EE_ADDR(0x01B00000);
-                        f1 = 1.5f;
-                        r_2_1 = hv1 + 0x780;
-                        frame[8].p = p16C0;
-                        a0 = p8;
-                        *(float *)(sc + 0x28) = f0;
-                        *(float *)(sc + 0x2C) = f1;
-                        *(float *)(sc + 0x24) = f0;
-                        *(float *)(sc + 0x20) = f0;
-                        p8[1].p = D_01B009A8;
-                        p8[2].p = r_2_1;
-                        frame[11].p = p12A0;
-                        frame[12].p = p0FE0;
-                        p12A0 += 0x30;
-                        frame[13].p = sc;
-                        p0FE0 += 0x30;
-                        func_01B0A970((Args *)a0);
-                    }
-                    sc += 0x30;
-                    {
-                        s32 v0 = 1;
-                        void *a0;
-                        ha0 = (u8 *)EE_ADDR(0x01B10000);
-                        a3 = *(void **)(ha0 - 0x1164);
-                        r_5_1 = (u8 *)EE_ADDR(0x01B00000);
-                        *(u8 *)(p16C0 + 0x14C) = v0;
-                        hv1 = r_5_1 + 0x9C8;
-                        p8[1].p = hv1;
-                        ha0 = (u8 *)EE_ADDR(0x01B10000);
-                        frame[11].p = a3;
-                        a2 = 2;
-                        p8[5].i = a2;
-                        r_5_1 = ha0 - 0x1190;
-                        p8[4].p = r_5_1;
-                        a0 = p8;
-                        r_5_1 = p1E00;
-                        frame[10].p = p16C0;
-                        frame[8].p = r_5_1;
-                        p16C0 += 0x150;
-                        r_5_1 += 0x100;
-                        p1E00 = r_5_1;
-                        func_01B0CAD0((Args *)a0);
-                    }
-                } while (idx < state->count);
+            ego_vec_init(pos, &g_scene_root);
+            scale = pos + 1;
+            ego_chr_get_ground_pos(reaper, &pos->v);
+            pos->v.w = 1.0f;
+            pos->v.y -= 0.1f;
+
+            ego_ivec_init(rot, &g_scene_root);
+            ego_chr_get_yaw16(reaper, &rot->v);
+            rot->v.y += 0x8000;
+
+            ego_vec_init(scale, &g_scene_root);
+            scale->v.x = 1.0f;
+            scale->v.y = 1.0f;
+            scale->v.z = 1.0f;
+            scale->v.w = 2.0f;
+
+            ego_std_mat_init(mat, &g_scene_root, &g_root_mat, pos, rot, scale);
+            scale = pos + 5;
+            pos += 2;
+            rot++;
+
+            mat->order = 1;
+            ego_part_init(part, &g_effect_root, mat, g_particle_cfg, &g_particle_heap_mgr, 3);
+            mat++;
+            part++;
+
+            for (idx = 0; idx < state->count; idx++) {
+                ego_ivec_init(rot, &g_scene_root);
+                call_chr_get_yaw16_to_pos(state->nodes[idx], &rot->v, &g_monster1_ground_pos_vec);
+
+                ego_vec_init(pos, &g_scene_root);
+                call_chr_get_center_pos(state->nodes[idx], &pos->v);
+                pos->v.y += 10.0f;
+
+                ego_vec_init(scale, &g_scene_root);
+                scale->v.x = 1.0f;
+                scale->v.y = 1.0f;
+                scale->v.z = 1.0f;
+                scale->v.w = 1.5f;
+
+                ego_std_mat_init(mat, &g_scene_root, &g_root_mat, pos, rot, scale);
+                pos++;
+                rot++;
+                scale++;
+
+                mat->order = 1;
+                ego_part_init(part, &g_effect_root, mat, g_particle_cfg, &g_particle_heap_mgr, 2);
+                mat++;
+                part++;
             }
-            MsSetDamage(D_01B005D0, -5, 2);
-            {
-                s32 cnt;
-                idx = 0;
-                cnt = state->count;
-                if (cnt > 0) {
-                    do {
-                        node = state->nodes[idx];
-                        *(u16 *)(node + 0x94) &= ~0x100;
-                        MsDamageSetMotion(*(int *)(node + 0x54), 0xF, 1);
-                        idx++;
-                    } while (idx < state->count);
-                }
+
+            MsSetDamage(g_caster_id, -5, 2);
+            for (idx = 0; idx < state->count; idx++) {
+                EgoChr *node = state->nodes[idx];
+                node->flags &= ~0x100;
+                MsDamageSetMotion(node->id, 0xF, 1);
             }
             state->state++;
         }
         break;
-    case 0x16:
-        frame[8].p = D_01B01140;
-        func_01B06508((Args *)&frame[8]);
-        if (frame[9].i != 0) {
+
+    case 0x16: {
+        EgoChrMotionCheck check;
+        check.chr = &g_monster1_ego_chr;
+        EgoChr_check_motion_thunk(&check);
+        if (check.done != 0) {
             state->state = 0x1E;
-            goto loop_1; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
+            goto loop_1; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
+    }
+
     case 0x1E: {
-        u8 *p1140 = D_01B01140;
-        FrameSlot32E0 *p16 = &frame[16];
-        void *p12 = &frame[12];
-        FrameSlot32E0 *a0;
-        frame[16].p = p1140;
-        a0 = p16;
-        p16[1].p = p12;
-        func_01B06818((Args *)a0);
-        frame[16].p = p1140;
-        p16[1].i = 0xB2;
-        p16[2].p = p12;
-        frame[19].i = 0;
-        func_01B068F8((Args *)p16);
+        EgoChr *reaper = &g_monster1_ego_chr;
+        EgoFloat4 vec;
+        ego_chr_get_btl_pos(reaper, &vec);
+        call_chr_start_motion_move(reaper, 0xB2, &vec, 0.0f);
         state->state++;
         break;
     }
-    case 0x1F:
-        frame[16].p = D_01B01140;
-        func_01B06508((Args *)&frame[16]);
-        if (frame[17].i != 0) {
-            s32 v1;
-            FrameSlot32E0 *a0;
-            r_2_1 = (u8 *)&frame[20];
-            v1 = 0xB3;
-            frame[20].p = D_01B01140;
-            a0 = (FrameSlot32E0 *)r_2_1;
-            ((FrameSlot32E0 *)r_2_1)[1].i = v1;
-            func_01B065E8((Args *)a0);
+
+    case 0x1F: {
+        EgoChrMotionCheck check;
+        check.chr = &g_monster1_ego_chr;
+        EgoChr_check_motion_thunk(&check);
+        if (check.done != 0) {
+            call_chr_play_motion(&g_monster1_ego_chr, 0xB3);
             state->state++;
         }
         break;
-    case 0x20:
-        frame[20].p = D_01B01140;
-        func_01B06508((Args *)&frame[20]);
-        if (frame[21].i != 0) {
+    }
+
+    case 0x20: {
+        EgoChrMotionCheck check;
+        check.chr = &g_monster1_ego_chr;
+        EgoChr_check_motion_thunk(&check);
+        if (check.done != 0) {
             state->state = 0x2710;
-            goto loop_1; /* DEBT(GOTO): state-machine redispatch; structured loop or fallthrough likely original */
+            goto loop_1; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
+    }
+
     case 0x2710:
-        frame[24].p = D_01B00F20;
-        EgoChrDraw_mark_done((Args *)&frame[24]);
-        frame[25].p = D_01B01140;
-        func_01B06BF0((Args *)&frame[25]);
-        frame[26].p = D_01B01140;
-        func_01B06AE8((Args *)&frame[26]);
-        frame[27].link = &call->task->link;
-        EgoListItm_unlink(&frame[27].link);
+        call_chr_draw_mark_done(g_chr_draw);
+        ego_chr_detach(&g_monster1_ego_chr);
+        ego_chr_restore(&g_monster1_ego_chr);
+        ego_task_unlink(call->task);
         break;
     }
+
     state->counter2C++;
 }

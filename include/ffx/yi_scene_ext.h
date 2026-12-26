@@ -1,13 +1,13 @@
 #ifndef FFX_R2_H
 #define FFX_R2_H
 
+/* Forces and springs of rcfx, camera tracks, packets of the map, and functions of rc, battle and yi. */
+
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 #include "ffx/particle_sim.h"
-
-/* ---- r2 area (0x17B178-0x1BA050) ---- */
 
 extern MsScreen *ms_screen_now;
 
@@ -34,16 +34,12 @@ typedef struct Obj1A89B0 { u8 pad0[0x8C]; int w8C; } Obj1A89B0;
 typedef struct Out1A89B0 { u8 pad0[0x30]; float v30[4]; float v40[4]; float v50[4]; } Out1A89B0;
 
 
-/* ---- batch 6 ---- */
 typedef struct R2Quad { int a, b, c, d; } R2Quad;
 void yiClutAlloc_makepacket(void *ctx, const R2Quad *src, int count, u32 mode);
-typedef struct R2Rec460 { u8 pad0[0x60]; R2Quad q[64]; } R2Rec460; /* DEBT(NAME): guess, from yiClutAlloc_copy256 */
-typedef struct R2Sys460 { u8 pad0[0x10]; R2Rec460 rec[1]; } R2Sys460;
 typedef struct R2Buf { void *base; void *cur; u8 pad8[8]; } R2Buf;
 void rcPrimDraw2D(int a, float *v, int n, float *col);
 
 
-/* ---- batch 7 ---- */
 typedef struct R2Mark { u8 pad0[0x3A]; s8 b3A; } R2Mark;
 typedef struct R2Obj3A { void *p0; u8 pad4[0x36]; s8 b3A; } R2Obj3A;
 int MsRegistSEdata(BtlChr *chr, u8 *data);
@@ -52,7 +48,6 @@ MsAtelTarget *MsAtelFindTarget(MsAtelRequestTable *table, int idx, int *out);
 MsAtelTarget *MsAtelGetHandler(int a, int b, int c, int *out);
 
 
-/* ---- batch 8 ---- */
 extern u8 g_rcbgPrimSizeTable[];
 extern const u64 g_RcbgModelTestRegInit[];
 extern char g_RcBBoxSrcFileName[];
@@ -62,7 +57,6 @@ typedef struct R2Pkt { R2Qw *base; R2Qw *cur; } R2Pkt; /* DMA packet being built
 typedef struct R2Vt { u32 id; void *fn4; void *fn8; int wC; } R2Vt;
 
 
-/* ---- batch 9 ---- */
 /* g_MsCameraTracks starts at the first track in g_MsCameras. Keep its own
  * relocation while stepping between full camera states. */
 typedef struct MsCameraTrackPair {
@@ -92,10 +86,7 @@ typedef struct R2Obj1A44 {
 } R2Obj1A44;
 typedef struct R2Obj19B1 { int w0, w4; float f8; int wC, w10; } R2Obj19B1;
 
-extern u8 g_MsBtlDummyChr[];
 
-
-/* ---- batch 10 ---- */
 char *TkResolveMapFileName(u32 group, int idx);
 int Yi_OpenHostFile(char *name);
 int Yi_FileSeek(int a, int b, int c);
@@ -114,8 +105,8 @@ void Sg_DebugFill(int a);
 
 float Ch_GetRot(Chr *chr);
 
-void rcdtParseGetBin(W3Reader *r, void *dst, int n);
-void rcbgTrxInitImageTags(W3Img *o);
+void rcdtParseGetBin(RcdtParse *r, void *dst, int n);
+void rcbgTrxInitImageTags(RcbgTrx *o);
 void rcfxParticleClearForces(struct R2Obj1A44 *o);
 void MsGetTransChrPos(BtlChr *c, float *v);
 void MsSaveAddHP(int i, int v);
@@ -136,28 +127,7 @@ void MsBattleSpecial(void);
 void MsVectorNormal2(float *dst, float *src, float *origin, float scale);
 
 
-/* ---- batch 12 ---- */
-typedef struct R2Cpy20 { int w0, w4, w8, wC, w10, w14; u8 pad18[8]; u64 q20; } R2Cpy20; /* DEBT(NAME): guess */
-typedef struct R2Cpy38 { int w0, w4, w8, wC, w10, w14; u8 pad18[0x20]; u64 q38; } R2Cpy38; /* DEBT(NAME): guess */
-typedef struct R2Cpy10 { u16 h0, h2; int w4, w8; u8 padC[4]; u8 sub[4][0x10]; } R2Cpy10; /* DEBT(NAME): guess */
-typedef struct R2Big68 { u8 pad0[0x68260]; int w68260; u8 pad68264[0xC]; float m68270[16][4]; } R2Big68; /* DEBT(NAME): guess */
-typedef struct R2Mat40 { u8 pad0[4]; int w4; u8 pad8[0x38]; float m40[16][4]; } R2Mat40; /* DEBT(NAME): guess */
 void yiCopyVec4(void *dst, void *src);
-void yiCopyRecordFourVec4(R2Cpy10 *d, R2Cpy10 *s);
-
-typedef struct R2Big4000 {
-    R2Quad q[0x400];
-    int w4000;
-    u8 pad4004[4];
-    int w4008;
-    u8 pad400C[0x44];
-    int a4050[4];
-    int a4060[4];
-    u8 pad4070[4];
-    int w4074, w4078, w407C, w4080, w4084, w4088;
-    u8 b408C;
-    u8 b408D;
-} R2Big4000; /* DEBT(NAME): guess */
 
 typedef struct RcfxEdge {
     s32 a, b;
@@ -210,7 +180,6 @@ void rcfxWindInit(RcfxWind *o);
 void rcfxWindSet(RcfxWind *wind, const Vec4 *direction, const Vec4 *variation, float windInterval);
 void rcfxWindCalc(RcfxForce *force, R2Obj1A44 *particles);
 
-typedef struct R2Vt2 { u32 id; void *p4; void *p8; void *pC; } R2Vt2; /* DEBT(NAME): guess, object head: id and two code pointers */
 void *rcbgFPm097New(void);
 void rcbgFPm097Fini(void *p);
 void *rcbgFPm173New(void);
@@ -255,8 +224,8 @@ extern u32 g_YiLastAreaEnd;
 extern int g_GuideSize;
 extern int g_GuidePosX;
 extern int g_GuidePosY;
-void rcbgGuideSetFlag8(struct W3Sub *sub, int a);
-int Guide_HasMeshObject(struct W3Sub *sub);
+void rcbgGuideSetFlag8(struct RcbgGuide *sub, int a);
+int Guide_HasMeshObject(struct RcbgGuide *sub);
 
 R2Obj1A44 *rcfxParticleNew(void);
 void rcfxParticleSetCnt(R2Obj1A44 *o, int n);

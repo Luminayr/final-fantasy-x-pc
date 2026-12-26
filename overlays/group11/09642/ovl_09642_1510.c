@@ -1,20 +1,17 @@
 #include "scene.h"
 #include "ovl_resident.h"
+#include "p8_api.h"
 
-extern Scene9642 *D_01B09148;
-
-extern void effect_screen_blur_start(BlurTrack *, int);
-extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
+extern Scene9642 *g_scene_work;
 
 void shiva_summon_short_fade_blur_in(void)
 {
-    u8 *p = (u8 *)D_01B09148;
+    Scene9642 *scene = g_scene_work;
     BlurTrack *blur;
 
-    effect_screen_fade_gray_start((P8Fade *)(p + 0xB80), 1.0f, 0.5f, 1, 0);
-    ClearBlurCallback(&((Scene9642 *)p)->blur);
-    p += 0xAE0;
-    blur = (BlurTrack *)p;
+    effect_screen_fade_gray_start(&scene->fades[0], 1.0f, 0.5f, 1, 0);
+    blur = &scene->blur;
+    blur->onFinish = 0;
     blur->start = 0x64;
     blur->end = 0;
     blur->delay = 0;

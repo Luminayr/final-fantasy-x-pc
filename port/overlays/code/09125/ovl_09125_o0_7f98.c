@@ -6,7 +6,7 @@
 
 extern int DIntr(void);
 
-extern void EIntr(void);
+extern int EIntr(void);
 
 void ego_mtx_mul(void *out, void *m0, void *m1)
 {

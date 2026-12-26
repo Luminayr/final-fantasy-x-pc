@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -83,18 +83,18 @@ typedef struct EgoIter {
 typedef struct {
     EePtr parent;
     EePtr child;
-} ArgFF20;
+} EgoAppendChildArg;
 
-void EgoNode_append_child(ArgFF20 *arg)
+void EgoNode_append_child(EgoAppendChildArg *args)
 {
-    EE_ARGUMENT(arg);
-    EgoNode *p = EE_GET(EgoNode *, arg->parent);
-    EgoNode *c = EE_GET(EgoNode *, arg->child);
+    EE_ARGUMENT(args);
+    EgoNode *parent = EE_GET(EgoNode *, args->parent);
+    EgoNode *child = EE_GET(EgoNode *, args->child);
 
-    c->next = EE_PUT(p);
-    c->prev = p->last;
-    EE_GET(struct EgoNode *, p->last)->next = EE_PUT(c);
-    p->last = EE_PUT(c);
-    c->parent = EE_PUT(p);
-    p->count++;
+    child->next = EE_PUT(parent);
+    child->prev = parent->last;
+    EE_GET(struct EgoNode *, parent->last)->next = EE_PUT(child);
+    parent->last = EE_PUT(child);
+    child->parent = EE_PUT(parent);
+    parent->count++;
 }

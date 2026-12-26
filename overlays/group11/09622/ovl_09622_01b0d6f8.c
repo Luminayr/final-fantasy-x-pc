@@ -1,59 +1,46 @@
-#include "../../particle_node_init.h"
+/* Effect 09622 (Power Wave): constructor of a particle that flies along a path (EgoThCst). It notes the origin, the
+ * target and the timing; the path itself is still empty and the scale is 1. */
+#include "ego_objects.h"
+#include "p6_attach.h"
 
-extern EgoClass g_vtable_d6f8; /* EgoThCst */
+/* Arguments of EgoThCst_init, see ego_th_cst_init. */
+typedef struct {
+    ParticleNode *particle;
+    EgoNode *parent;
+    LinkedEffectNode *target;
+    EgoVec *origin;
+    struct Pool *pool;
+    ParticlePathTiming *timing;
+    EgoBoneMat *transform;
+} ParticlePathInit;
+
+extern EgoClass g_ego_th_cst_class; /* EgoThCst */
 extern void KeThCp_Init(void *);
 
-void EgoThCst_init(ParticleNodeInit *args)
+static __inline__ void particle_set_sources(ParticleNode *particle, LinkedEffectNode *target, EgoVec *origin,
+                                            EgoBoneMat *transform, struct Pool *pool, ParticlePathTiming *timing)
 {
-    ParticleNodeInit *ap = args;
-    ParticleNode *node = ap->node;
-    ParticleNode *parent = ap->parent;
+    particle->p4C = target;
+    particle->p44 = origin;
+    particle->p48 = transform;
+    particle->pool = pool;
+    particle->p40 = timing;
+}
 
-    node->klass = &g_vtable_d6f8;
-    node->flag1A = 0xFF;
-    node->head = node;
-    node->tail = node;
-    node->parent = parent;
-    node->flag1B = 0;
+static __inline__ ParticleNode *particle_clear_path(ParticleNode *particle)
+{
+    KeThCp_Init(&particle->pathState);
+    return particle;
+}
 
-    if (parent != 0) {
-        node->prev = parent;
-        node->next = parent->head;
-        if (parent->head == parent) {
-            parent->tail = node;
-        } else {
-            parent->head->prev = node;
-        }
-        parent->head = node;
-        parent->child_count++;
-    }
+void EgoThCst_init(void *message)
+{
+    ParticlePathInit *args = message;
+    ParticleNode *particle = args->particle;
 
-    {
-        void *p40r = ap->p40;
-        void *d30 = &node->pathState;
-        {
-            void *p4Cr = ap->p4C;
-            {
-                void *p44r = ap->p44;
-                void *p48r = ap->p48;
-                float one = 1.0f;
-
-                {
-                    void *p50r = ap->pool;
-                    node->p4C = p4Cr;
-                    node->p44 = p44r;
-                    node->p48 = p48r;
-                    node->pool = p50r;
-                    node->p40 = p40r;
-                    node->f20 = one;
-                    node->flag54 = 0;
-                    node->f2C = one;
-                    node->f28 = one;
-
-                    node->f24 = one;
-                }
-            }
-        }
-        KeThCp_Init(d30);
-    }
+    EgoAttachNode((EgoNode *)particle, args->parent, &g_ego_th_cst_class);
+    particle_set_sources(particle, args->target, args->origin, args->transform, args->pool, args->timing);
+    particle->flag54 = 0;
+    particle->f20 = particle->f24 = particle->f28 = particle->f2C = 1.0f;
+    particle_clear_path(particle);
 }

@@ -3,69 +3,60 @@
  * .text: 8 functions (856 bytes)
  */
 #include "effect_script.h"
-#include "common.h"
+#include "scene.h"
 
 #include "ovl_resident.h"
+#include "p8_api.h"
+#include "externs.h"
 typedef unsigned long long u64;
 
-extern u8 *D_01B07AE4;
-extern u8 *D_01B07B68;
-extern int D_01B07A98;
-extern int D_01B07B5C;
-extern u8 D_01B07AA0[];
-extern EffectScript D_01B07AE8;
-extern P8Motion D_01B07B48;
+extern u8 *g_ppp_packet_buf;
+extern MindBlastWork *g_scene_work;
+extern int g_effect_id;
+extern int g_caster_motion_seq_done;
+extern u8 g_particle_mgr[];
+extern EffectScript g_scene_script;
+extern P8Motion g_caster_motion_seq;
 
-int effect_script_run(EffectScript *);
-extern int effect_motion_seq_update(P8Motion *);
-void effect_task_free(void *a0);
-int particle_mgr_update(void *a0, void *a1);
-float effect_target_get_yaw(int a0);
-void effect_target_get_pos(int a0, void *a1, int a2);
 u8 *particle_mgr_get_resource(void *a0, int a1);
 void op_md_tex0_reset(void *a0, u64 a1);
-void particle_mgr_start(void *a0, void *a1, int a2, int a3, int a4, void *a5, float f0);
-void effect_target_get_bone_pos(int a0, int a1, void *a2, void *a3);
-float MsCameraGetScrDpt(void);
-void effect_copy_screen_camera_mtx(void *a0, void *a1);
 
-void func_01B00E18(void);
-void mind_blast_calc_camera_front_pose(void *a0, float *a1);
+void mind_blast_cleanup_stub(void);
 
-void mind_blast_script_task(void *a0)
+void mind_blast_script_task(P8Task *a0)
 {
-    u8 *w = D_01B07B68;
-    int r0 = effect_script_run(&D_01B07AE8);
-    int r1 = effect_motion_seq_update(&D_01B07B48);
+    MindBlastWork *w = g_scene_work;
+    int r0 = effect_script_run(&g_scene_script);
+    int r1 = effect_motion_seq_update(&g_caster_motion_seq);
 
     if (r0 == 1 && r1 == 1) {
-        *(int *)(w + 0xC00) = 1;
-        func_01B00E18();
+        w->finished = 1;
+        mind_blast_cleanup_stub();
         effect_task_free(a0);
     }
 }
 
-void mind_blast_particles_task(void)
+void mind_blast_particles_task(P8Task *task)
 {
-    u8 *w = D_01B07B68;
-    int r = particle_mgr_update(D_01B07AA0, D_01B07AE4);
+    MindBlastWork *w = g_scene_work;
+    int r = particle_mgr_update(g_particle_mgr, g_ppp_packet_buf);
 
-    if (r == 1 && *(int *)(w + 0xC00) == 1) {
-        MsEffectTerminate(D_01B07A98);
+    if (r == 1 && w->finished == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }
 
 void mind_blast_work_init(void)
 {
-    u8 *w = D_01B07B68;
+    MindBlastWork *w = g_scene_work;
 
-    *(float *)(w + 0x980) = 0.0f;
-    *(float *)(w + 0x984) = effect_target_get_yaw(-1);
-    *(float *)(w + 0x988) = 0.0f;
-    *(float *)(w + 0x98C) = 0.0f;
-    effect_target_get_pos(-1, w + 0x990, 3);
-    *(int *)(w + 0xC00) = 0;
-    D_01B07B5C = 1;
+    w->casterRot.v.x = 0.0f;
+    w->casterRot.v.y = effect_target_get_yaw(-1);
+    w->casterRot.v.z = 0.0f;
+    w->casterRot.v.w = 0.0f;
+    effect_target_get_pos(-1, w->casterPos.f, 3);
+    w->finished = 0;
+    g_caster_motion_seq_done = 1;
 }
 
 void mind_blast_rebind_shatter_tex0(void)
@@ -73,29 +64,29 @@ void mind_blast_rebind_shatter_tex0(void)
     int i;
 
     for (i = 3; i < 0x36; i++) {
-        u8 *p = particle_mgr_get_resource(D_01B07AA0, i);
-        op_md_tex0_reset(*(int *)(p + 0x1C), 0x000664A21A00ULL);
+        u8 *p = particle_mgr_get_resource(g_particle_mgr, i);
+        op_md_tex0_reset(*(void **)(p + 0x1C), 0x000664A21A00ULL);
     }
 }
 
-void func_01B00E18(void)
+void mind_blast_cleanup_stub(void)
 {
 }
 
 void mind_blast_hand_emitters_start(void)
 {
-    u8 *w = D_01B07B68;
-    u8 *s0 = D_01B07AA0;
-    u8 *s2 = w + 0x720;
+    MindBlastWork *w = g_scene_work;
+    u8 *mgr = g_particle_mgr;
+    P8PObj *hand = &w->hands[0];
 
-    particle_mgr_start(s0, s2, 0, 0, 0, 0, 0.35f);
-    effect_target_get_bone_pos(-1, 0x17, 0, w + 0x7F0);
-    *(float *)(s2 + 0xC4) = *(float *)(w + 0x984);
+    particle_mgr_start(mgr, hand, 0, 0.35f, 0, 0, 0);
+    effect_target_get_bone_pos(-1, 0x17, 0, hand->trans.f);
+    hand->rot.v.y = w->casterRot.v.y;
 
-    s2 = w + 0x850;
-    particle_mgr_start(s0, s2, 0, 0, 0, 0, 0.35f);
-    effect_target_get_bone_pos(-1, 0x1A, 0, w + 0x920);
-    *(float *)(s2 + 0xC4) = *(float *)(w + 0x984);
+    hand = &w->hands[1];
+    particle_mgr_start(mgr, hand, 0, 0.35f, 0, 0, 0);
+    effect_target_get_bone_pos(-1, 0x1A, 0, hand->trans.f);
+    hand->rot.v.y = w->casterRot.v.y;
 }
 
 float effect_camera_get_depth_scale(void)
@@ -118,7 +109,7 @@ void mind_blast_calc_camera_front_pose(void *a0, float *a1)
     a1[3] = 1.0f;
 }
 
-void mind_blast_follow_camera_cb(u8 *a0)
+void mind_blast_follow_camera_cb(P8PObj *obj)
 {
-    mind_blast_calc_camera_front_pose(a0 + 0x80, (float *)(a0 + 0xD0));
+    mind_blast_calc_camera_front_pose(obj->basis.matrix, obj->trans.f);
 }

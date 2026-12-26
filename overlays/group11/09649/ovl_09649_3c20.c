@@ -1,22 +1,15 @@
-#include "common.h"
+#include "model_particle_scene.h"
 
 #include "ovl_resident.h"
-typedef struct {
-    u8 pad00[0x2E30];
-    u8 sub2E30[0x10];
-} Work3C20;
-
-extern Work3C20 *D_01B0B1F8;
-extern void effect_screen_fade_gray_start(void *, float, float, int, int);
-extern void *effect_camera_get_slot(int);
-extern void effect_targets_get_center_pos(void *);
+#include "p8_api.h"
+extern ParticleScene9649 *g_scene_work;
 
 void hellfire_restore_gray_fade(void)
 {
-    effect_screen_fade_gray_start(D_01B0B1F8->sub2E30, 0.5f, 1.0f, 30, 0);
+    effect_screen_fade_gray_start(&g_scene_work->fade, 0.5f, 1.0f, 30, 0);
 }
 
-void hellfire_targets_center_cam_local(void *dst)
+void hellfire_targets_center_cam_local(float *dst)
 {
     float mtx[16];
     float vec[4];

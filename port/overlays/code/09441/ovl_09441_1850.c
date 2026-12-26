@@ -10,22 +10,9 @@ typedef struct EffectScript EffectScript;
 typedef void (*EffectScriptCallback)(EffectScript *);
 
 union EffectScriptWord {
-    struct {
-        u16 opcode;
-        u16 arg;
-    } cmd;
-    u16 half[2];
-    s16 signedHalf[2];
-    u32 value;
-    s32 fixed;
+    u16 opcode;
     s32 number;
-    EePtr pointer;
-    EePtr values;
     EePtr address;
-    EePtr callback;
-    EePtr predicate;
-    EePtr vmCallback;
-    EePtr particle;
 };
 
 struct EffectScript {
@@ -100,17 +87,11 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
-
-typedef struct {
-    float value;
-    u8 pad04[0xC];
-    float value10;
-    u8 pad14[0x2C];
-} P8EffectTrack;
 
 typedef struct {
     int cmd, arg;
@@ -119,16 +100,24 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
 
 typedef struct {
     u8 packet[0x80];
@@ -148,6 +137,14 @@ typedef struct {
     u8 pad2E[2];
 } TargetTrack;
 
+struct EffectScript;
+
+void effect_task_free(P8Task *);
+
+int effect_motion_seq_update(void *);
+
+s32 effect_script_run(struct EffectScript *);
+
 typedef struct {
     float matrix[4][4];
     float velocity[4], acceleration[4], rotation[4], position[4], scale[4];
@@ -160,10 +157,10 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], destination[4];
+    float origin[4], center[4], moveStart[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
-    P8EffectTrack effects[2];
+    P8Fade effects[2];
     u8 attachments[8][0x40];
     TargetMotion_09441 motion[8];
     EePtr motionTask;
@@ -171,36 +168,30 @@ typedef struct {
     int turnFrames, moveFrames, characterKey, ready;
 } SceneWork_09441;
 
-extern P8Motion D_01B09388;
+extern P8Motion g_caster_motion_seq;
 
-extern EePtr D_01B093A8;
-
-void effect_task_free(P8Task *);
+extern EePtr g_scene;
 
 void tornado_script_task(P8Task *);
 
-extern EffectScript D_01B09328;
+extern signed char Sg_GetPause(void);
 
-int effect_script_run(EffectScript *);
-
-int Sg_GetPause(void);
-
-int effect_motion_seq_update(P8Motion *);
+extern EffectScript g_scene_script;
 
 void effect_clear_pause(void);
 
-void tornado_script_task(P8Task *a0)
+void tornado_script_task(P8Task *task)
 {
-    EE_ARGUMENT(a0);
-    SceneWork_09441 *s1 = EE_GET(SceneWork_09441 *, D_01B093A8);
-    int s0 = effect_script_run(&D_01B09328);
+    EE_ARGUMENT(task);
+    SceneWork_09441 *work = EE_GET(SceneWork_09441 *, g_scene);
+    int scriptDone = effect_script_run(&g_scene_script);
 
     if (Sg_GetPause() == 0) {
-        int r = effect_motion_seq_update(&D_01B09388);
-        if (s0 != 0 && r != 0) {
-            s1->ready = 1;
+        int motionDone = effect_motion_seq_update(&g_caster_motion_seq);
+        if (scriptDone != 0 && motionDone != 0) {
+            work->ready = 1;
             effect_clear_pause();
-            effect_task_free(a0);
+            effect_task_free(task);
         }
     }
 }

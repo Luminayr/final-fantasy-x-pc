@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -71,7 +71,7 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
-extern int D_01B00040;
+extern int g_update_paused;
 
 void EgoTaskTag_push_back(EgoTaskArg *a)
 {
@@ -94,7 +94,7 @@ void EgoTaskTag_run_tasks(EePtr *a)
     EgoListItm *n = EE_GET(struct EgoListItm *, ring->prev);
     EgoTaskMsg m;
 
-    if (D_01B00040 == 0) {
+    if (g_update_paused == 0) {
         while (n != ring) {
             m.obj = EE_PUT((EgoTask *)n);
             n = EE_GET(struct EgoListItm *, n->prev);

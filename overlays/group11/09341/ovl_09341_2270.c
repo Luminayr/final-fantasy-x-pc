@@ -1,58 +1,40 @@
-#include "common.h"
-#include "ffx/oef2.h"
-
+#include "p8_particle_setup.h"
+#include "particle_runtime.h"
+#include "ego_init.h"
+#include "ego_api.h"
+#include "ego_targets_init.h"
 #include "ovl_resident.h"
-#include "externs.h"
-typedef struct {
-    void *p00;
-    int w04;
-} Call41F0;
 
-typedef struct {
-    void *p00;
-} CallCE18;
+extern u8 g_monster_mdc_buf[];
+extern EgoTaskTag g_task_tag;
+extern EgoNode g_scene_root;
+extern EgoNode g_effect_root;
+extern T6_PrOps g_particle_prop_ops;
+extern HeapMgr g_particle_heap_mgr;
+extern u8 g_work_mem[];
+extern u8 g_scene_task[];
+extern void *g_packet_buf_start;
+extern void *g_monster_mdc;
+extern struct Oef2Hdr *g_effect_oef2;
+extern HeapCfg *g_particle_cfg;
 
-extern u8 D_01C17FD0[];
-extern u8 D_01B009A0[];
-extern u8 D_01B00050[];
-extern u8 D_01B97FD0[];
-extern u8 D_01B01460[];
-extern void *D_01B0004C;
-extern void *D_01B009F4;
-extern void *D_01B00578;
-extern void *D_01B0DEEC;
-
-extern void ego_targets_init_simple(int);
-extern void EgoTaskTag_init(CallCE18 *);
-extern void func_01B041F0(Call41F0 *);
-extern void _pppInitData(void *, void *);
-extern void pppInitEnv(void *, void *, void *, int);
-extern void ego_group_effect_start(void *);
-
-int ego_chr_ovr_death_init(int effectId) {
-    Call41F0 c0;
-    CallCE18 c1;
+int ego_chr_ovr_death_init(int id) {
     u8 *p;
 
-    ego_targets_init_simple(effectId);
-    p = D_01C17FD0;
-    D_01B009F4 = p;
-    D_01B0004C = p + 0x80000;
-    c1.p00 = D_01B009A0;
-    EgoTaskTag_init(&c1);
-    c0.p00 = D_01B009B8;
-    c0.w04 = 0;
-    func_01B041F0(&c0);
-    D_01B009B8[27] = 1;
-    c0.p00 = D_01B009D8;
-    c0.w04 = 0;
-    func_01B041F0(&c0);
-    op_oef2_set2(D_01B00578);
-    D_01B0DEEC = op_oef2_a_get(D_01B00578, 8, 0);
-    _pppInitData(D_01B0DEEC, D_01B00050);
-    pppInitEnv(D_01B0DEC0, D_01B0DEEC, D_01B97FD0, 0x80000);
-    op_oef2_tex_clut_cue_multi(D_01B00578, 0, 1000, 2);
-    op_oef2_sound_cue_multi(D_01B00578, 0, 1000, 2);
-    ego_group_effect_start(D_01B01460);
+    ego_targets_init_simple(id);
+    p = g_monster_mdc_buf;
+    g_monster_mdc = p;
+    g_packet_buf_start = p + 0x80000;
+    ego_task_tag_init(&g_task_tag);
+    ego_ctrl_init(&g_scene_root, 0);
+    g_scene_root.b1B = 1;
+    ego_ctrl_init(&g_effect_root, 0);
+    op_oef2_set2(g_effect_oef2);
+    g_particle_cfg = P8ParticleConfig(g_effect_oef2, 0);
+    _pppInitData(g_particle_cfg, &g_particle_prop_ops);
+    pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_work_mem, 0x80000);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 2);
+    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, 2);
+    ego_group_effect_start(g_scene_task);
     return 0;
 }

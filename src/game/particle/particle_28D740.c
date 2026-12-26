@@ -1,5 +1,8 @@
 /* tu_311 0x28d740-0x28fdd8: low; unk_28D740 (config/tu_map.tsv) */
-/* Module guess: event-script VM / field-event runtime (no __FILE__ string found for this range). */
+/* Extended versions of the particle draw callbacks in particle_26CCE0.c. One group builds the matrices, some with an
+ * extra matrix that moves only the depth. The next draws models with more flags, a scrolling texture, or a palette
+ * that fades between two colors. The last draws animated 2D shapes, one per object or as a trail of copies along the
+ * recorded path. Called by the particle runner through the program tables of the effects. */
 #include "common.h"
 #include "ffx/model_draw.h"
 #include "vu0.h"
@@ -152,13 +155,13 @@ void pppDrawMdl2Draw(ScriptWork *base, ParticleModelKey *param, T6_PrEnt *ctx)
     draw.drawId = omdDrawId(mdl);
     draw.x0A = 0;
     draw.specular = ppvMng->specular;
-    draw.geometry.tables.points = base->pts;
-    draw.geometry.tables.normals = base->normals;
+    draw.geometry.points = base->pts;
+    draw.geometry.normals = base->normals;
     draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.textureOffsets.packed = 0;
     draw.uv.packed = 0;
     draw.x40 = 0;
-    draw.matrix = EE_PUT(draw.secondMatrix = EE_PUT(base->m50));
+    draw.matrix = draw.secondMatrix = EE_PUT(base->m50);
     draw.lightColors = EE_PUT(g_pppLightColors.vectors);
     draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
     draw.localMatrix = EE_PUT(base->m10);
@@ -186,13 +189,13 @@ void pppDrawMdlSemi2Draw(ScriptWork *base, ParticleDrawIdKey *param, T6_PrEnt *c
     draw.x0A = 0;
     draw.drawId = param->drawId;
     draw.specular = ppvMng->specular;
-    draw.geometry.tables.points = base->pts;
-    draw.geometry.tables.normals = base->normals;
+    draw.geometry.points = base->pts;
+    draw.geometry.normals = base->normals;
     draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.textureOffsets.packed = 0;
     draw.uv.packed = 0;
     draw.x40 = 0;
-    draw.matrix = EE_PUT(draw.secondMatrix = EE_PUT(base->m50));
+    draw.matrix = draw.secondMatrix = EE_PUT(base->m50);
     draw.lightColors = EE_PUT(g_pppLightColors.vectors);
     draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
     draw.localMatrix = EE_PUT(base->m10);
@@ -228,14 +231,14 @@ void pppDrawMdlTs2Draw(ScriptWork *base, const ParticleUvKey *param, T6_PrEnt *c
     draw.drawId = omdDrawId(mdl);
     draw.x0A = 0;
     draw.specular = ppvMng->specular;
-    draw.geometry.tables.points = base->pts;
-    draw.geometry.tables.normals = base->normals;
+    draw.geometry.points = base->pts;
+    draw.geometry.normals = base->normals;
     draw.uv.offset.u = (s32)(work->u * 65536.0f);
     draw.uv.offset.v = (s32)(work->v * 65536.0f);
     draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.textureOffsets.packed = 0;
     draw.x40 = 0;
-    draw.matrix = EE_PUT(draw.secondMatrix = EE_PUT(base->m50));
+    draw.matrix = draw.secondMatrix = EE_PUT(base->m50);
     draw.lightColors = EE_PUT(g_pppLightColors.vectors);
     draw.lightPositions = EE_PUT(g_pppLightPositions.vectors);
     draw.localMatrix = EE_PUT(base->m10);
@@ -300,9 +303,6 @@ void pppKeZCrctShpDraw(u8 *base, u8 *param, T6_PrEnt *ctx)
     Vec4 *vp;
     u8 *b40;
     u8 *p20;
-    u8 *p10;
-    Vec4 *m3;
-    void *m;
 
     vu0_scale_basis_vf9(mat, b10, mng60);
 
@@ -313,39 +313,16 @@ void pppKeZCrctShpDraw(u8 *base, u8 *param, T6_PrEnt *ctx)
 
     switch (*(u8 *)(param + 0x30)) {
     case 0:
-        {
-            void *m0;
-            Vec4 *m30;
-            p10 = param + 0x10;
-            VU0_ADD_XYZW_VF10_INPLACE(vp, p10);
-
-            m0 = g_pppWorldViewMatrix;
-            m30 = &mat[3];
-            VU0_ABM_APPLY_POINT_SRC_FIRST(m30, m0, vp);
-        }
+        VU0_ADD_XYZW_VF10(vp, vp, param + 0x10);
+        VU0_ABM_APPLY_POINT_SRC_FIRST(&mat[3], g_pppWorldViewMatrix, vp);
         break;
     case 1:
-        {
-            u8 *p10_1;
-            m = g_pppWorldViewMatrix;
-            m3 = &mat[3];
-            VU0_ABM_APPLY_POINT_SRC_FIRST(m3, m, vp);
-
-            p10_1 = param + 0x10;
-            VU0_ADD_XYZW_VF10_INPLACE(m3, p10_1);
-        }
+        VU0_ABM_APPLY_POINT_SRC_FIRST(&mat[3], g_pppWorldViewMatrix, vp);
+        VU0_ADD_XYZW_VF10(&mat[3], &mat[3], param + 0x10);
         break;
     case 2:
-        {
-            Vec4 *m3_2;
-            u8 *p10_2;
-            m = g_pppWorldMatrix;
-            m3_2 = &mat[3];
-            VU0_ABM_APPLY_POINT_SRC_FIRST(m3_2, m, vp);
-
-            p10_2 = param + 0x10;
-            VU0_MUL_ADD_XYZ_VF10(m3_2, p10_2, mng60);
-        }
+        VU0_ABM_APPLY_POINT_SRC_FIRST(&mat[3], g_pppWorldMatrix, vp);
+        VU0_MUL_ADD_XYZ_VF10(&mat[3], param + 0x10, mng60);
         break;
     }
 
@@ -408,8 +385,8 @@ void pppDrawMdl3Draw(ScriptWork *base, ParticleModelKey *param, T6_PrEnt *ctx)
     }
     draw.x0A = 0;
     draw.specular = ppvMng->specular;
-    draw.geometry.tables.points = base->pts;
-    draw.geometry.tables.normals = base->normals;
+    draw.geometry.points = base->pts;
+    draw.geometry.normals = base->normals;
     draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.matrix = EE_PUT(base->m50);
     draw.lightColors = EE_PUT(g_pppLightColors.vectors);
@@ -460,8 +437,8 @@ void pppDrawMdlSemi3Draw(ScriptWork *base, ParticleDrawIdKey *param, T6_PrEnt *c
     draw.x0A = 0;
     draw.drawId = param->drawId;
     draw.specular = ppvMng->specular;
-    draw.geometry.tables.points = base->pts;
-    draw.geometry.tables.normals = base->normals;
+    draw.geometry.points = base->pts;
+    draw.geometry.normals = base->normals;
     draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.matrix = EE_PUT(base->m50);
     draw.lightColors = EE_PUT(g_pppLightColors.vectors);
@@ -519,8 +496,8 @@ void pppDrawMdlTs3Draw(ScriptWork *base, const ParticleUvKey *param, T6_PrEnt *c
     draw.drawId = omdDrawId(mdl);
     draw.x0A = 0;
     draw.specular = ppvMng->specular;
-    draw.geometry.tables.points = base->pts;
-    draw.geometry.tables.normals = base->normals;
+    draw.geometry.points = base->pts;
+    draw.geometry.normals = base->normals;
     draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.matrix = EE_PUT(base->m50);
     draw.lightColors = EE_PUT(g_pppLightColors.vectors);
@@ -686,7 +663,7 @@ void pppDrawShapeX(T6_PrCls *a0, T6_PrDef *a1, T6_PrEnt *a2, int a3)
     case 0:
         count = a0->count;
         {
-            u32 *colPtr = &shapeWork.draw.color.word;
+            u32 *colPtr = &shapeWork.draw.color;
             do {
                 DISC_WORD(u8) *slot = (DISC_WORD(u8) *)((u8 *)node + EVENT_TABLE_OFFSET(a1)) + a3;
                 u8 *p = DISC_PTR(u8, *slot);

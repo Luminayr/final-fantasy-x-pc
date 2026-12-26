@@ -1,4 +1,8 @@
 /* tu_191 0x1bf978-0x1c0720: low; ~Ms (config/tu_map.tsv) */
+/* Items and equipment in the save data. The item part adds and removes items, counts them and builds the item lists
+ * of the battle menu; the equipment part finds, lists, adds, removes, swaps and equips the 200 weapon and armor
+ * slots. It is used by battle, menus and event scripts. Two small groups at the start mark which commands a character
+ * has used and keep the affection values that change when Tidus heals, hurts or guards a party member. */
 #include "common.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
@@ -6,7 +10,7 @@
 #include "ffx/battle_number_event.h"
 #include "ffx/battle_fx_ext.h"
 
-/* Linker alias for D_003172F0.inventory.equipment returned by MsGetSaveWeaponList. */
+/* Linker alias for btl.inventory.equipment returned by MsGetSaveWeaponList. */
 extern u16 g_BtlWeaponList[];
 
 int MsSetSaveCommandUse(int id, int cmd, int on) {
@@ -141,17 +145,17 @@ void MsSetItemWindow(void) {
         f = MsGetRomItem(k, 0)->action.flags;
         if ((f >> 1) & 1) {
             if ((f >> 10) & 1) {
-                D_003172F0.inventory.useItems[useCount++] = k;
+                btl.inventory.useItems[useCount++] = k;
             } else {
-                D_003172F0.inventory.items[itemCount++] = k;
+                btl.inventory.items[itemCount++] = k;
             }
         }
     }
     for (; useCount < 0x70; useCount++) {
-        D_003172F0.inventory.useItems[useCount] = 0xFF;
+        btl.inventory.useItems[useCount] = 0xFF;
     }
     for (; itemCount < 0x70; itemCount++) {
-        D_003172F0.inventory.items[itemCount] = 0xFF;
+        btl.inventory.items[itemCount] = 0xFF;
     }
 }
 
@@ -161,7 +165,7 @@ int MsGetSaveItemNum(int id) {
     for (i = 0; i < 0x70; i++) {
         if (id == g_SaveData.itemIds[i] && g_SaveData.itemCounts[i] != 0) {
             r = g_SaveData.itemCounts[i];
-            if (id == D_003172F0.h2078) {
+            if (id == btl.pendingUseItem) {
                 r--;
             }
             if (r < 0) {
@@ -327,7 +331,7 @@ u16 *MsGetSaveWeaponList(int chr, int kind, int unequipped, int *out) {
             }
         }
         if (ok != 0) {
-            D_003172F0.inventory.equipment[n++] = 0x5000 + i;
+            btl.inventory.equipment[n++] = 0x5000 + i;
         }
     }
     if (out != 0) {

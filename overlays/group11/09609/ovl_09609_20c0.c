@@ -1,44 +1,31 @@
+/* Effect 09609 (the reels of Wakka): starts the reels for the command in use and hangs their drawing into the frame. */
 #include "common.h"
 #include "ffx/op_timed.h"
 #include "externs.h"
+#include "reels_slot.h"
 
-typedef struct {
-    u8 pad0[0x74];
-    s32 unk74;
-    u8 pad78[4];
-} Unk20C0Item;
-
-typedef struct {
-    Unk20C0Item items[4];
-    s32 unk1F0;
-    u8 pad1F4[0xC];
-    s32 unk200;
-    s32 unk204;
-    s32 unk208;
-} Unk20C0Work;
-
-extern s32 D_01B00AE0[];
-extern void reels_slot_draw(void *arg0, void *arg1);
-extern s32 D_01B0DEA8;
-extern Unk20C0Work D_01B0DF88;
+extern s32 g_reel_set_by_kind[];
+extern void reels_slot_draw(void *unused1, void *unused2);
+extern s32 g_effect_id;
+extern ReelsSlot g_reels_slot;
 
 extern int MsGetChrReelKind(int id);
 
 void reels_slot_start(void) {
-    Unk20C0Work *w = &D_01B0DF88;
-    Unk20C0Item *it;
-    s32 idx;
+    ReelsSlot *slot = &g_reels_slot;
+    ReelGroup *group;
+    s32 kind;
     s32 i;
 
     effect_target_get_chr_id(-1);
-    idx = MsGetChrReelKind(D_01B0DEA8);
-    w->unk204 = 1;
-    w->unk1F0 = D_01B00AE0[idx];
-    w->unk200 = 0;
-    w->unk208 = 0;
-    it = w->items;
-    for (i = 0; i < w->unk204; i++, it++) {
-        it->unk74 = 0;
+    kind = MsGetChrReelKind(g_effect_id);
+    slot->count = 1;
+    slot->reel_sets[0] = g_reel_set_by_kind[kind];
+    slot->cur_idx = 0;
+    slot->state = REELS_SLOT_PREPARE_GROUP;
+    group = slot->groups;
+    for (i = 0; i < slot->count; i++, group++) {
+        group->visible = 0;
     }
-    D_01B0E194 = op_func_after_ot3d_set(reels_slot_draw, 0, 0, 0);
+    g_reels_draw_hook_id = op_func_after_ot3d_set(reels_slot_draw, 0, 0, 0);
 }

@@ -44,7 +44,7 @@ typedef struct EffectCamera {
     } transform;
     float unk40, unk44, roll;
     u32 pad4C;
-    EffectVec ref1, ref0;
+    EffectVec position, target;
     EffectTrack track[2];
     EffectRamp ramp[2];
     EffectCameraShake shake;
@@ -85,6 +85,29 @@ struct P8Task {
     } arg;
     u8 group;
 };
+
+typedef struct P8Dmg {
+    int a;
+    int b;
+    int c;
+    int amount;
+    int e;
+    int f;
+    int g;
+} P8Dmg;
+
+typedef struct P8Targets {
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    s32 handles[48];
+    P8Dmg dmg[8];
+    int total;
+    int arg;
+} P8Targets;
 
 typedef struct P8Node {
     EePtr prev;
@@ -161,6 +184,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -198,7 +222,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -222,25 +247,24 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
-        struct {
-            MeshPassVector axis;
-            MeshPassVector reflection;
-            MeshPassVector overlay;
-        } vectors;
-        float values[12];
-    } rotation;
-    MeshPassVector uv[20][96];
-    MeshPassVector modelRotation;
-    MeshPassVector modelPosition;
-} ThreePassMeshState;
-
-typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
     P8Vec origin, emissionPosition, restorePosition;
-    ThreePassMeshState mesh;
+
+    struct {
+        union {
+            struct {
+                MeshPassVector axis;
+                MeshPassVector reflection;
+                MeshPassVector overlay;
+            } vectors;
+            float values[12];
+        } rotation;
+        MeshPassVector uv[20][96];
+        MeshPassVector modelRotation;
+        MeshPassVector modelPosition;
+    } mesh;
     ColorTrack flash;
     u8 pad8290[0xA0];
     BlurTrack blur;
@@ -263,38 +287,58 @@ static __inline__ void copy_vec(void *dst, void *src)
     vu0m_copy(dst, src);
 }
 
+struct Chr;
+
 extern void sceVu0UnitMatrix(void *);
 
 extern void sceVu0RotMatrixY(void *, void *, float);
 
-extern void Ch_Dispose(void *);
+extern void Ch_Dispose(struct Chr *);
 
 extern void Sg_SetFocus(int, int);
 
-extern int Ch_EnClip(void *, int);
+extern int Ch_EnClip(struct Chr *, int);
 
 extern void Sg_Blur(int);
 
 extern void MsEffectCameraEnd(int);
 
 typedef struct {
-    u8 pad00[0x04];
-    int w04;
-    u8 pad08[0x0D];
-    u8 b15;
-    u8 b16;
-    u8 pad17[0xAD];
-    EePtr pC4;
-    EePtr pC8;
-} StateB48_09630_3890;
+    int chr;
+    int count;
+    EePtr list;
+    int mode;
+    EePtr handle;
+    u8 ids[48];
+    u32 handles[48];
+} EffectTargetTable;
 
-extern StateB48_09630_3890 D_01B00B48;
+typedef struct {
+    int cmd, arg;
+} P8MotCmd;
 
-extern P8PppMgr D_01B0BF48;
+typedef struct {
+    EePtr cmds;
+    int id, slot;
+    s32 handle;
+    int pc, done;
+    s16 wait;
+    u16 timer;
+    s16 kind;
+} P8Motion;
 
-extern u8 D_01B0C050[];
+enum {
+    SHIVA_MODEL_PROP = 0x3011,
+    SHIVA_MODEL_CLOAK = 0x3013
+};
 
-extern EePtr D_01B0C0B0;
+extern EffectTargetTable g_targets;
+
+extern P8PppMgr g_particle_mgr;
+
+extern P8Motion g_caster_motion_seq;
+
+extern EePtr g_scene_work;
 
 extern void shiva_summon_capture_prop_mdc(void);
 
@@ -308,7 +352,7 @@ extern void effect_set_other_allies_visible(int);
 
 extern void effect_set_opponents_visible(int);
 
-extern void effect_target_set_calc_norm(int, int);
+extern int effect_target_set_calc_norm(int, int);
 
 extern void effect_target_set_org_mtx(int, void *);
 
@@ -320,7 +364,7 @@ extern void effect_chr_dispose_with_mgrp(int);
 
 extern void effect_motion_seq_end(void *, int);
 
-extern void particle_mgr_free_all(void *);
+extern int particle_mgr_free_all(void *);
 
 extern void effect_camera_init(int);
 
@@ -334,25 +378,25 @@ extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 
 void shiva_summon_camera_init(void)
 {
-    MeshEffect09630 *w = EE_GET(MeshEffect09630 *, D_01B0C0B0);
-    EffectCamera *o;
+    MeshEffect09630 *work = EE_GET(MeshEffect09630 *, g_scene_work);
+    EffectCamera *camera;
 
     effect_camera_init(0);
-    o = effect_camera_get_slot(0);
-    o->useTransform = 1;
-    sceVu0UnitMatrix(o);
-    sceVu0RotMatrixY(o, o, w->heading);
-    copy_vec(&o->transform.m[3], &w->poses[0].position);
+    camera = effect_camera_get_slot(0);
+    camera->useTransform = 1;
+    sceVu0UnitMatrix(camera);
+    sceVu0RotMatrixY(camera, camera, work->heading);
+    copy_vec(&camera->transform.m[3], &work->poses[0].position);
 }
 
 void dark_shiva_summon_scene_cleanup(void)
 {
     Ch_Dispose(effect_target_get_handle(1));
     Ch_Dispose(effect_target_get_handle(2));
-    effect_chr_dispose_with_mgrp(0x3011);
-    effect_chr_dispose_with_mgrp(0x3013);
+    effect_chr_dispose_with_mgrp(SHIVA_MODEL_PROP);
+    effect_chr_dispose_with_mgrp(SHIVA_MODEL_CLOAK);
     effect_target_set_org_mtx(-1, 0);
-    effect_motion_seq_end(D_01B0C050, 0);
+    effect_motion_seq_end(&g_caster_motion_seq, 0);
     effect_target_set_visible(-1, 1);
     effect_target_set_calc_norm(-1, 0);
     effect_target_set_effect_level(-1, 1);
@@ -361,48 +405,48 @@ void dark_shiva_summon_scene_cleanup(void)
     Sg_SetFocus(0, 0);
     Sg_SetFocus(1, 0);
     Sg_Blur(0);
-    particle_mgr_free_all(&D_01B0BF48);
+    particle_mgr_free_all(&g_particle_mgr);
     effect_camera_free();
     MsEffectCameraEnd(0);
 }
 
 void shiva_summon_load_props(void)
 {
-    effect_chr_load_start(0x3011);
-    effect_chr_load_start(0x3013);
+    effect_chr_load_start(SHIVA_MODEL_PROP);
+    effect_chr_load_start(SHIVA_MODEL_CLOAK);
 }
 
 void shiva_summon_alloc_props(void)
 {
-    StateB48_09630_3890 *s = &D_01B00B48;
-    void *h;
+    EffectTargetTable *targets = &g_targets;
+    void *chr;
 
-    h = effect_chr_alloc_with_mgrp(0x3011);
-    s->pC4 = EE_PUT(h);
-    s->b15 = 0x20;
-    Ch_EnClip(h, 0);
+    chr = effect_chr_alloc_with_mgrp(SHIVA_MODEL_PROP);
+    targets->handles[0x20] = (u32)EE_PUT(chr);
+    targets->ids[1] = 0x20;
+    Ch_EnClip(chr, 0);
 
-    h = effect_chr_alloc_with_mgrp(0x3013);
-    s->pC8 = EE_PUT(h);
-    s->b16 = 0x21;
-    Ch_EnClip(h, 0);
+    chr = effect_chr_alloc_with_mgrp(SHIVA_MODEL_CLOAK);
+    targets->handles[0x21] = (u32)EE_PUT(chr);
+    targets->ids[2] = 0x21;
+    Ch_EnClip(chr, 0);
 
-    s->w04 = 3;
+    targets->count = 3;
     shiva_summon_capture_prop_mdc();
 }
 
 void shiva_summon_fade_blur_in(void)
 {
-    MeshEffect09630 *w = EE_GET(MeshEffect09630 *, D_01B0C0B0);
-    BlurTrack *p;
+    MeshEffect09630 *work = EE_GET(MeshEffect09630 *, g_scene_work);
+    BlurTrack *blur;
 
-    effect_screen_fade_gray_start(&w->fades[0], 1.0f, 0.5f, 0x1E, 0);
-    p = &w->blur;
-    p->start = 0x64;
-    p->onFinish = 0;
-    p->end = 0;
-    p->delay = 0;
-    effect_screen_blur_start(p, 0x96);
+    effect_screen_fade_gray_start(&work->fades[0], 1.0f, 0.5f, 0x1E, 0);
+    blur = &work->blur;
+    blur->start = 0x64;
+    blur->onFinish = 0;
+    blur->end = 0;
+    blur->delay = 0;
+    effect_screen_blur_start(blur, 0x96);
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x8000);
 }

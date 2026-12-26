@@ -2,6 +2,7 @@
 #define OVL_09317_EXTERNS_H
 
 #include "ego.h"
+#include "ego_init.h"
 
 typedef struct {
     EgoTask task;
@@ -11,8 +12,6 @@ typedef struct {
     void *p34;
 } SceneTask09317;
 
-extern EgoTaskTag D_01B00990;
-extern void EgoTask_init(EgoTaskInit *);
-extern void EgoTaskTag_push_back(EgoTaskArg *);
+extern EgoTaskTag g_task_tag;
 
 #endif /* OVL_09317_EXTERNS_H */

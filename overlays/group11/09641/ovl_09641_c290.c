@@ -1,30 +1,13 @@
-#include "common.h"
+#include "aerospark_uw_work.h"
+#include "aerospark_uw_steps.h"
 
-typedef struct {
-    u8 pad00[0x18];
-    int state;
-    u8 pad1C[0x18];
-    int w34;
-} WorkC290;
-
-extern u8 D_01B00F40[];
-extern void aerospark_uw_camera_task(void *);
-extern void EgoTask_init(void *);
-extern void EgoTaskTag_push_back(void *);
-
-void aerospark_uw_camera_start(WorkC290 *w)
+void aerospark_uw_camera_start(CameraWork *work)
 {
-    u8 pad[0x70];
-    void *m[3];
-    void **mp = m;
-    (void)pad;
-    mp[1] = (void *)aerospark_uw_camera_task;
-    m[0] = w;
-    m[2] = w;
-    EgoTask_init(mp);
-    m[1] = w;
-    m[0] = D_01B00F40;
-    EgoTaskTag_push_back(mp);
-    w->w34 = 0;
-    w->state = 900;
+    EgoFloat4 matrix[4];        /* DEBT(PADDING): not used, as in aerospark_uw_camera_task */
+    EgoFloat4 vectors[3];       /* DEBT(PADDING): not used */
+
+    ego_task_init(&work->task, aerospark_uw_camera_task, work);
+    ego_task_push_back(&g_precam_task_tag, &work->task);
+    work->totalFrames = 0;
+    work->state = AEROSPARK_CAMERA_FIRST_SHOT;
 }

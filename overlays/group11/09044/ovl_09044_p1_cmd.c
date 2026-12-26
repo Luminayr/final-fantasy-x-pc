@@ -1,4 +1,5 @@
 #include "p1_overlay.h"
+#include "orbit_particles.h"
 
 s16 *opus_cmd_arcs_and_shatter(P1Th *th, s16 *pc)
 {
@@ -8,10 +9,9 @@ s16 *opus_cmd_arcs_and_shatter(P1Th *th, s16 *pc)
     P1Sub *other;
     void *work;
     int n;
-    u8 *model;
     P1Ring *ring;
     P1Th *self;
-    struct P1SlotList *list;
+    OpusOrbitPool *list;
 
     switch (th->op & 0xF000) {
     case 0x0000:
@@ -38,17 +38,19 @@ s16 *opus_cmd_arcs_and_shatter(P1Th *th, s16 *pc)
         }
         pc += 2;
         break;
-    case 0x4000:
-        model = obj->model;
+    case 0x4000: {
+        void *modelBuffer = obj->model;
+
         Ch_TextureSetImageBase(chr, -1, 0x3C00);
         Ch_TextureSetClutBase(chr, -1, 12000);
         pc += 1;
-        op_mdc_all_make(model, (struct Chr *)chr, 0, obj->model + 0x80000);
-        work = sub->work = op_malloc(th->heap, opus_subdiv_mesh_size((struct P1Model *)model)); /* DEBT(CAST): model data typed as bytes for the texture upload */
+        op_mdc_all_make(modelBuffer, (struct Chr *)chr, 0, obj->model + 0x80000);
+        work = sub->work = op_malloc(th->heap, opus_subdiv_mesh_size(modelBuffer));
         self = th;
         opus_rt_m_chara(self, sub->chr, 256.0f, sub->pos, sub->rot, self->b21E);
-        opus_subdiv_mesh_build(work, model, self);
+        opus_subdiv_mesh_build(work, modelBuffer, self);
         break;
+    }
     case 0x5000:
         other = opus_no_get(obj, sub, pc[1]);
         pc += 2;
@@ -61,7 +63,7 @@ s16 *opus_cmd_arcs_and_shatter(P1Th *th, s16 *pc)
     case 0x6000:
         n = pc[1];
         pc += 2;
-        list = op_malloc(th->heap, n * 48 + 16);
+        list = op_malloc(th->heap, n * sizeof(OpusOrbitParticle) + sizeof(OpusOrbitPool));
         sub->work = list;
         opus_orbit_particles_init(list, n);
         break;

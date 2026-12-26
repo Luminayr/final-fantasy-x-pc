@@ -1,5 +1,11 @@
 /* tu_233 0x20d058-0x20dfc8: low; ~TOSetEnvMovieMessage (config/tu_map.tsv) */
+/* Two parts. The first draws the subtitles over a movie when the subtitle option is on: it borrows work memory of the
+ * movie player, draws message window 0 and restores the screen settings at the end; called by the files in movie/ and
+ * by sg_11A538.c.
+ * The second runs the 2D animation scenes of the menu and battle windows: eight slots in each of three groups, where
+ * scenes are started and stopped by name, updated and drawn through the scene player in tk_20EC90.c. */
 #include "common.h"
+#include "ffx/gs_psm.h"
 #include "ffx/menu_queue.h"
 #include "ffx/menu_to_ext.h"
 #include "ffx/menu_caption.h"
@@ -7,36 +13,42 @@
 #include "ffx/menu_track.h"
 #include "ffx/menu_layout.h"
 #include "ffx/menu_popup.h"
+#include "ffx/menu_screens.h"
+
+/* The subtitles are drawn into a picture of their own, which is then laid over the lower edge of the movie. What was in that part of the
+ * video memory is kept in g_TOMovieMsgImageBuf. In display mode 6 they are drawn into the frame at once. */
+enum { MOVIE_MESSAGE_VRAM = 0x2100, MOVIE_MESSAGE_H = 128, MOVIE_SCREEN_W = 640, MOVIE_IMAGE_BUF_SIZE = 0x20000, MOVIE_PKT_BUF_SIZE = 0x40000 };
+enum { DISP_MODE_DIRECT = 6 }; /* Sg_GetDispMode; named after what is done with the subtitles */
 
 void TOSetEnvMovieMessage(void)
 {
-    R4Pmode v;
+    GsPmode pmode;
 
     if (Sg_GetDispMode()) {
-        *(u64 *)&v = 0x42; /* DEBT(CAST): whole-register init of the bit-field view */
-        v.alp = 0;
-        GS_PMODE = *(u64 *)&v;
+        pmode.word = 0x42; /* en2 and amod */
+        pmode.bits.alp = 0;
+        GS_PMODE = pmode.word;
     }
 }
 
-void TOInitMovieMessage(int x, int y)
+void TOInitMovieMessage(int movieWidth, int movieHeight)
 {
-    if ((MsGetSaveMenu()->options.flags >> 9) & 1) {
+    if ((MsGetSaveMenu()->options.flags >> SAVE_OPTION_SUBTITLE) & 1) {
         g_TOMovieMessageEnable = 1;
         if (Sg_GetDispMode()) {
             g_TOMovieMsgWorkBase = MovieGetMsgWorkBase();
             g_TOMovieMsgWorkSize = MovieGetMsgWorkSize();
             g_TOMovieMsgImageBuf = (void *)g_TOMovieMsgWorkBase;
-            g_TOMovieMsgImageBufSize = 0x20000;
-            g_TOMovieMsgPktBufSize = 0x40000;
-            g_TOMovieMsgPktBuf = g_TOMovieMsgWorkBase + 0x20000;
-            if (Sg_GetDispMode() != 6) {
+            g_TOMovieMsgImageBufSize = MOVIE_IMAGE_BUF_SIZE;
+            g_TOMovieMsgPktBufSize = MOVIE_PKT_BUF_SIZE;
+            g_TOMovieMsgPktBuf = g_TOMovieMsgWorkBase + MOVIE_IMAGE_BUF_SIZE;
+            if (Sg_GetDispMode() != DISP_MODE_DIRECT) {
                 g_TOMovieMessageFlagB = 1;
-                TOTransImageLH(g_TOMovieMsgImageBuf, 0x2100, 0x1B, 0, 0, 0x200, 0x80);
+                TOTransImageLH(g_TOMovieMsgImageBuf, MOVIE_MESSAGE_VRAM, SCE_GS_PSMT8H, 0, 0, MENU_SCREEN_W, MOVIE_MESSAGE_H);
                 g_TOMovieMessageFlagC = 1;
-                TOSetMessageWindowMode(1);
-                g_TOMovieMessageX = x;
-                g_TOMovieMessageY = y;
+                TOSetMessageWindowMode(MESSAGE_WINDOW_MODE_MOVIE);
+                g_TOMovieMessageX = movieWidth;
+                g_TOMovieMessageY = movieHeight;
             }
         }
     }
@@ -44,54 +56,55 @@ void TOInitMovieMessage(int x, int y)
 
 void TODrawMovieMessage(void)
 {
-    s32 unused[4];
-    s32 dc;
-    SgDBuffDc *db;
+    s32 unused[4]; /* DEBT(PADDING): the original frame has 16 unused bytes here */
+    s32 frameCount;
+    SgDBuffDc *buffers;
 
-    Sg_GetDBuffDC(&dc);
+    Sg_GetDBuffDC(&frameCount);
     if (Sg_GetDispMode() != 0) {
         TODapsDraw();
     }
-    if (g_TOMovieMessageEnable != 0 && ((MsGetSaveMenu()->options.flags >> 9) & 1) && Sg_GetDispMode() != 0) {
+    if (g_TOMovieMessageEnable != 0 && ((MsGetSaveMenu()->options.flags >> SAVE_OPTION_SUBTITLE) & 1) && Sg_GetDispMode() != 0) {
         TOTransTexture();
-        db = Sg_GetDBuffDC(&dc);
+        buffers = Sg_GetDBuffDC(&frameCount);
         TOSetPktBuffAdrs(g_TOMovieMsgPktBuf, g_TOMovieMsgPktBufSize, (g_TOMovieMsgPktBufSize / 4) * 3);
         TOOpenPktbuff();
-        if (Sg_GetDispMode() == 6) {
-            TOMakePktScissor(0, 0, 0x1FF, 0x19F);
+        if (Sg_GetDispMode() == DISP_MODE_DIRECT) {
+            TOMakePktScissor(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
         } else {
-            TOMakePktFrame(0x108, 8, 0, 0);
-            TOMakePktXYOffset(0x7000, 0x7300);
-            TOMakePktScissor(0, 0, 0x1FF, 0x7F);
-            TOMakePktDirectBoxXYWH(0, 0, 0x200, 0x80, 0, 0, 0, 0);
+            TOMakePktFrame(MOVIE_MESSAGE_VRAM / 32, MENU_SCREEN_W / 64, SCE_GS_PSMCT32, 0);
+            TOMakePktXYOffset(MENU_ORIGIN_X * 16, MENU_ORIGIN_Y * 16);
+            TOMakePktScissor(0, 0, MENU_SCREEN_W - 1, MOVIE_MESSAGE_H - 1);
+            TOMakePktDirectBoxXYWH(0, 0, MENU_SCREEN_W, MOVIE_MESSAGE_H, 0, 0, 0, 0);
         }
         TOBtlInitGS();
         TODrawWindow(0);
         TODrawMessage(0);
         TOClosePktbuff();
         TODrawKick();
-        if (Sg_GetDispMode() != 0 && Sg_GetDispMode() != 6) {
-            EE_PROTO(void (*)(void), TOOpenPktbuff)();
-            if ((dc & 1) == 0) {
-                TOMakePktFrame(db->page[0].draw[0].bits.frame.FBP, db->page[0].draw[0].bits.frame.FBW, db->page[0].draw[0].bits.frame.PSM, (s32)db->page[0].draw[0].bits.frame.FBMSK);
+        if (Sg_GetDispMode() != 0 && Sg_GetDispMode() != DISP_MODE_DIRECT) {
+            TOOpenPktbuff();
+            if ((frameCount & 1) == 0) {
+                TOMakePktFrame(buffers->page[0].draw[0].bits.frame.FBP, buffers->page[0].draw[0].bits.frame.FBW, buffers->page[0].draw[0].bits.frame.PSM, buffers->page[0].draw[0].bits.frame.FBMSK);
             } else {
-                TOMakePktFrame(db->page[1].draw[0].bits.frame.FBP, db->page[1].draw[0].bits.frame.FBW, db->page[1].draw[0].bits.frame.PSM, (s32)db->page[1].draw[0].bits.frame.FBMSK);
+                TOMakePktFrame(buffers->page[1].draw[0].bits.frame.FBP, buffers->page[1].draw[0].bits.frame.FBW, buffers->page[1].draw[0].bits.frame.PSM, buffers->page[1].draw[0].bits.frame.FBMSK);
             }
-            TOMakePktXYOffset(0x7000, 0x7300);
-            TOMakePktScissor(0, 0, 0x27F, 0x19F);
-            TOMkpMovieMessageImage(0x2100, 0, 0x120, 0x280, 0x80);
-            if ((dc & 1) == 0) {
-                TOMakePktXYOffset(db->page[0].draw[0].bits.xyoffset.OFX, db->page[0].draw[0].bits.xyoffset.OFY);
+            TOMakePktXYOffset(MENU_ORIGIN_X * 16, MENU_ORIGIN_Y * 16);
+            TOMakePktScissor(0, 0, MOVIE_SCREEN_W - 1, MENU_SCREEN_H - 1);
+            TOMkpMovieMessageImage(MOVIE_MESSAGE_VRAM, 0, MENU_SCREEN_H - MOVIE_MESSAGE_H, MOVIE_SCREEN_W, MOVIE_MESSAGE_H);
+            if ((frameCount & 1) == 0) {
+                TOMakePktXYOffset(buffers->page[0].draw[0].bits.xyoffset.OFX, buffers->page[0].draw[0].bits.xyoffset.OFY);
             } else {
-                TOMakePktXYOffset(db->page[1].draw[0].bits.xyoffset.OFX, db->page[1].draw[0].bits.xyoffset.OFY);
+                TOMakePktXYOffset(buffers->page[1].draw[0].bits.xyoffset.OFX, buffers->page[1].draw[0].bits.xyoffset.OFY);
             }
             TOClosePktbuff();
             TODrawKick();
         }
-        *(s8 *)&D_003238D0 = 1;
+        toPad.scanRequest = 1;
     }
 }
 
+/* PMODE as bit fields of a word: with the byte fields of GsPmode the code differs. */
 typedef struct {
     unsigned EN1 : 1;
     unsigned EN2 : 1;
@@ -100,34 +113,30 @@ typedef struct {
     unsigned AMOD : 1;
     unsigned SLBG : 1;
     unsigned ALP : 8;
-    unsigned p0 : 16;
-    unsigned int p1;
+    unsigned pad0 : 16;
+    unsigned int pad1;
 } ToGsPmode;
-
-extern s8 _to_g_TOMovieMessageEnable __asm__(PORT_SYMBOL("g_TOMovieMessageEnable"));
-extern s8 _to_g_TOMovieMessageFlagB __asm__(PORT_SYMBOL("g_TOMovieMessageFlagB"));
-extern s8 _to_g_TOMovieMessageFlagC __asm__(PORT_SYMBOL("g_TOMovieMessageFlagC"));
 
 void TOMovieMessageEnd(void)
 {
     ToGsPmode pmode;
 
     TOClearMessageSlot(0);
-    _to_g_TOMovieMessageEnable = 0;
-    if (_to_g_TOMovieMessageFlagB != 0) {
+    g_TOMovieMessageEnable = 0;
+    if (g_TOMovieMessageFlagB != 0) {
         pmode.EN1 = 0;
         pmode.EN2 = 1;
         pmode.MMOD = 0;
         pmode.AMOD = 1;
         pmode.SLBG = 0;
         pmode.ALP = 0x80;
-        *(volatile u64 *)EE_ADDR(0x12000000) = *(u64 *)&pmode; /* volatile: GS PMODE (HW MMIO) */
-        if (_to_g_TOMovieMessageFlagC == 1) {
-            TOTransImageHL(g_TOMovieMsgImageBuf, 0x2100, 0x1B, 0, 0, 0x200, 0x80);
+        GS_PMODE = *(u64 *)&pmode;
+        if (g_TOMovieMessageFlagC == 1) {
+            TOTransImageHL(g_TOMovieMsgImageBuf, MOVIE_MESSAGE_VRAM, SCE_GS_PSMT8H, 0, 0, MENU_SCREEN_W, MOVIE_MESSAGE_H);
         }
-        TOSetMessageWindowMode(0);
-        _to_g_TOMovieMessageFlagB = 0;
-        _to_g_TOMovieMessageFlagC = 0;
+        TOSetMessageWindowMode(MESSAGE_WINDOW_MODE_NORMAL);
+        g_TOMovieMessageFlagB = 0;
+        g_TOMovieMessageFlagC = 0;
     }
 }
 
@@ -141,188 +150,195 @@ int TODebugGetPadPrintFlag(void)
     return 0;
 }
 
-void TOSeqCtrl(int i)
+/* Starts, watches and stops the scenes of a bank, then moves the used slots to the front. */
+void TOSeqCtrl(int bank)
 {
-    Ent32 tmp[8];
-    int j;
-    Ent32 *dst;
+    TOSeqSlot active[SEQ_SLOT_COUNT];
+    int slot;
+    TOSeqSlot *out;
 
-    for (j = 0; j < 8; j++) {
-        switch (g_TOSeqSlots[i][j].h0) {
-        case 1:
-            TkMenuStartScene(i, g_TOSeqSlots[i][j].w1C);
-            g_TOSeqSlots[i][j].h0 = 2;
-        case 2:
-            if (g_TOSeqSlots[i][j].h4 == 1) {
-                g_TOSeqSlots[i][j].h0 = 3;
-            } else if (TkMenuIsTermScene(i, g_TOSeqSlots[i][j].w1C) != 0) {
-                g_TOSeqSlots[i][j].h0 = 4;
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        switch (g_TOSeqSlots[bank][slot].state) {
+        case SEQ_SLOT_START:
+            TkMenuStartScene(bank, g_TOSeqSlots[bank][slot].scene);
+            g_TOSeqSlots[bank][slot].state = SEQ_SLOT_RUN;
+            /* fall through */
+        case SEQ_SLOT_RUN:
+            if (g_TOSeqSlots[bank][slot].loop == 1) {
+                g_TOSeqSlots[bank][slot].state = SEQ_SLOT_LOOP;
+            } else if (TkMenuIsTermScene(bank, g_TOSeqSlots[bank][slot].scene) != 0) {
+                g_TOSeqSlots[bank][slot].state = SEQ_SLOT_STOP;
             }
             break;
-        case 3:
+        case SEQ_SLOT_LOOP:
             break;
-        case 4:
-            TkMenuStopScene(i, g_TOSeqSlots[i][j].w1C);
-            g_TOSeqSlots[i][j].h0 = 0;
+        case SEQ_SLOT_STOP:
+            TkMenuStopScene(bank, g_TOSeqSlots[bank][slot].scene);
+            g_TOSeqSlots[bank][slot].state = SEQ_SLOT_FREE;
             break;
         }
     }
-    func_002EF0D0(tmp, 0, sizeof(tmp));
-    dst = tmp;
-    for (j = 0; j < 8; j++) {
-        if (g_TOSeqSlots[i][j].h0 != 0) {
-            *dst++ = g_TOSeqSlots[i][j];
+    memset(active, 0, sizeof(active));
+    out = active;
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if (g_TOSeqSlots[bank][slot].state != SEQ_SLOT_FREE) {
+            *out++ = g_TOSeqSlots[bank][slot];
         }
     }
-    __builtin_memcpy(g_TOSeqSlots[i], tmp, sizeof(tmp));
+    memcpy(g_TOSeqSlots[bank], active, sizeof(active));
 }
 
-void TOSeqDraw(int i, int b)
+void TOSeqDraw(int bank, int layer)
 {
-    int j;
+    int slot;
 
-    for (j = 0; j < 8; j++) {
-        if (g_TOSeqSlots[i][j].h0 == 2 || g_TOSeqSlots[i][j].h0 == 3) {
-            TOMenuExecLayerHandle(i, b, g_TOSeqSlots[i][j].w1C);
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if (g_TOSeqSlots[bank][slot].state == SEQ_SLOT_RUN || g_TOSeqSlots[bank][slot].state == SEQ_SLOT_LOOP) {
+            TOMenuExecLayerHandle(bank, layer, g_TOSeqSlots[bank][slot].scene);
         }
     }
 }
 
-void TOSeqDrawLayer(int i, int b)
+void TOSeqDrawLayer(int bank, int layer)
 {
-    TOSeqDraw(i, b);
+    TOSeqDraw(bank, layer);
 }
 
-int TOSeqStartScene(int i, const char *name)
+/* Asks for a scene by name. 0: it is in a slot already, unknown, or no slot is free. */
+int TOSeqStartScene(int bank, const char *name)
 {
-    int j;
+    int slot;
 
-    for (j = 0; j < 8; j++) {
-        if (func_002F05E8(name, &g_TOSeqSlots[i][j].b8) == 0) {
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if (strcmp(name, g_TOSeqSlots[bank][slot].name) == 0) {
             return 0;
         }
     }
-    for (j = 0; j < 8; j++) {
-        if (g_TOSeqSlots[i][j].h0 == 0) {
-            if ((g_TOSeqSlots[i][j].w1C = TkMenuGetSceneHandle(i, name)) == 0) {
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if (g_TOSeqSlots[bank][slot].state == SEQ_SLOT_FREE) {
+            if ((g_TOSeqSlots[bank][slot].scene = TkMenuGetSceneHandle(bank, name)) == 0) {
                 return 0;
             }
-            g_TOSeqSlots[i][j].h0 = 1;
-            func_002F072C((char *)&g_TOSeqSlots[i][j].b8, name);
+            g_TOSeqSlots[bank][slot].state = SEQ_SLOT_START;
+            strcpy(g_TOSeqSlots[bank][slot].name, name);
             break;
         }
     }
-    return j != 8;
+    return slot != SEQ_SLOT_COUNT;
 }
 
-int TOSeqStartSceneNoErase(int i, const char *name)
+/* The same; TOSeqStopExecScene and TOSeqInitScene leave this one alone. */
+int TOSeqStartSceneNoErase(int bank, const char *name)
 {
-    int j;
+    int slot;
 
-    for (j = 0; j < 8; j++) {
-        if (func_002F05E8(name, &g_TOSeqSlots[i][j].b8) == 0) {
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if (strcmp(name, g_TOSeqSlots[bank][slot].name) == 0) {
             return 0;
         }
     }
-    for (j = 0; j < 8; j++) {
-        if (g_TOSeqSlots[i][j].h0 == 0) {
-            if ((g_TOSeqSlots[i][j].w1C = TkMenuGetSceneHandle(i, name)) == 0) {
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if (g_TOSeqSlots[bank][slot].state == SEQ_SLOT_FREE) {
+            if ((g_TOSeqSlots[bank][slot].scene = TkMenuGetSceneHandle(bank, name)) == 0) {
                 return 0;
             }
-            g_TOSeqSlots[i][j].h0 = 1;
-            g_TOSeqSlots[i][j].h2 = 1;
-            func_002F072C((char *)&g_TOSeqSlots[i][j].b8, name);
+            g_TOSeqSlots[bank][slot].state = SEQ_SLOT_START;
+            g_TOSeqSlots[bank][slot].keep = 1;
+            strcpy(g_TOSeqSlots[bank][slot].name, name);
             break;
         }
     }
-    return j != 8;
+    return slot != SEQ_SLOT_COUNT;
 }
 
-int TOSeqStartSceneDrawContinue(int i, const char *name)
+/* The same for a scene that is drawn until it is stopped. */
+int TOSeqStartSceneDrawContinue(int bank, const char *name)
 {
-    int j;
+    int slot;
 
-    for (j = 0; j < 8; j++) {
-        if (func_002F05E8(name, &g_TOSeqSlots[i][j].b8) == 0) {
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if (strcmp(name, g_TOSeqSlots[bank][slot].name) == 0) {
             return 0;
         }
     }
-    for (j = 0; j < 8; j++) {
-        if (g_TOSeqSlots[i][j].h0 == 0) {
-            if ((g_TOSeqSlots[i][j].w1C = TkMenuGetSceneHandle(i, name)) == 0) {
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if (g_TOSeqSlots[bank][slot].state == SEQ_SLOT_FREE) {
+            if ((g_TOSeqSlots[bank][slot].scene = TkMenuGetSceneHandle(bank, name)) == 0) {
                 return 0;
             }
-            g_TOSeqSlots[i][j].h0 = 1;
-            g_TOSeqSlots[i][j].h4 = 1;
-            func_002F072C((char *)&g_TOSeqSlots[i][j].b8, name);
+            g_TOSeqSlots[bank][slot].state = SEQ_SLOT_START;
+            g_TOSeqSlots[bank][slot].loop = 1;
+            strcpy(g_TOSeqSlots[bank][slot].name, name);
             break;
         }
     }
-    return j != 8;
+    return slot != SEQ_SLOT_COUNT;
 }
 
-int TOSeqStopScene(int i, const char *name)
+int TOSeqStopScene(int bank, const char *name)
 {
-    int j;
+    int slot;
 
-    for (j = 0; j < 8; j++) {
-        if ((u16)(g_TOSeqSlots[i][j].h0 - 1) < 3 && func_002F05E8(name, &g_TOSeqSlots[i][j].b8) == 0) {
-            g_TOSeqSlots[i][j].h0 = 4;
-            g_TOSeqSlots[i][j].b8 = 0;
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if ((g_TOSeqSlots[bank][slot].state >= SEQ_SLOT_START && g_TOSeqSlots[bank][slot].state < SEQ_SLOT_STOP) && strcmp(name, g_TOSeqSlots[bank][slot].name) == 0) {
+            g_TOSeqSlots[bank][slot].state = SEQ_SLOT_STOP;
+            g_TOSeqSlots[bank][slot].name[0] = 0;
             break;
         }
     }
-    return j != 8;
+    return slot != SEQ_SLOT_COUNT;
 }
 
-void TOSeqStopExecScene(int i)
+/* Stops the running scenes, except those started with NoErase. */
+void TOSeqStopExecScene(int bank)
 {
-    Ent32 *p = g_TOSeqSlots[i];
-    int j;
+    TOSeqSlot *entry = g_TOSeqSlots[bank];
+    int slot;
 
-    for (j = 0; j < 8; j++) {
-        if (p->h2 != 1 && (u16)(p->h0 - 2) < 2) {
-            p->h0 = 4;
-            p->b8 = 0;
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if (entry->keep != 1 && (entry->state >= SEQ_SLOT_RUN && entry->state < SEQ_SLOT_STOP)) {
+            entry->state = SEQ_SLOT_STOP;
+            entry->name[0] = 0;
         }
-        p++;
+        entry++;
     }
 }
 
-void TOSeqInitScene(int i)
+/* The same, with the scenes that have not begun yet. */
+void TOSeqInitScene(int bank)
 {
-    Ent32 *p = g_TOSeqSlots[i];
-    int j;
+    TOSeqSlot *entry = g_TOSeqSlots[bank];
+    int slot;
 
-    for (j = 0; j < 8; j++) {
-        if (p->h2 != 1 && (u16)(p->h0 - 1) < 3) {
-            p->h0 = 4;
-            p->b8 = 0;
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if (entry->keep != 1 && (entry->state >= SEQ_SLOT_START && entry->state < SEQ_SLOT_STOP)) {
+            entry->state = SEQ_SLOT_STOP;
+            entry->name[0] = 0;
         }
-        p++;
+        entry++;
     }
 }
 
-void TOSeqInitAllScene(int i)
+void TOSeqInitAllScene(int bank)
 {
-    Ent32 *p = g_TOSeqSlots[i];
-    int j;
+    TOSeqSlot *entry = g_TOSeqSlots[bank];
+    int slot;
 
-    for (j = 0; j < 8; j++) {
-        if ((u16)(p->h0 - 1) < 3) {
-            p->h0 = 4;
-            p->b8 = 0;
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if (entry->state >= SEQ_SLOT_START && entry->state < SEQ_SLOT_STOP) {
+            entry->state = SEQ_SLOT_STOP;
+            entry->name[0] = 0;
         }
-        p++;
+        entry++;
     }
 }
 
-int TOSeqHasScene(int i, const char *name)
+int TOSeqHasScene(int bank, const char *name)
 {
-    int j;
+    int slot;
 
-    for (j = 0; j < 8; j++) {
-        if (func_002F05E8(name, &g_TOSeqSlots[i][j].b8) == 0) {
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if (strcmp(name, g_TOSeqSlots[bank][slot].name) == 0) {
             return 1;
         }
     }
@@ -331,67 +347,68 @@ int TOSeqHasScene(int i, const char *name)
 
 void TOSeqClearSlots(void)
 {
-    Ent32 *p;
-    int i;
-    int j;
+    TOSeqSlot *entry;
+    int bank;
+    int slot;
 
-    for (i = 0; i < 3; i++) {
-        p = g_TOSeqSlots[i];
-        for (j = 7; j >= 0; j--) {
-            p->h0 = 0;
-            p->b8 = 0;
-            p++;
+    for (bank = 0; bank < SEQ_BANK_COUNT; bank++) {
+        entry = g_TOSeqSlots[bank];
+        for (slot = SEQ_SLOT_COUNT - 1; slot >= 0; slot--) {
+            entry->state = SEQ_SLOT_FREE;
+            entry->name[0] = 0;
+            entry++;
         }
     }
 }
 
-void TOSeqBuffFlashScene(int i)
+/* Frees the slots without stopping their scenes. */
+void TOSeqBuffFlashScene(int bank)
 {
-    Ent32 *p = g_TOSeqSlots[i];
-    int j;
+    TOSeqSlot *entry = g_TOSeqSlots[bank];
+    int slot;
 
-    for (j = 7; j >= 0; j--) {
-        p->h0 = 0;
-        p->b8 = 0;
-        p++;
+    for (slot = SEQ_SLOT_COUNT - 1; slot >= 0; slot--) {
+        entry->state = SEQ_SLOT_FREE;
+        entry->name[0] = 0;
+        entry++;
     }
 }
 
-int TOSeqGetSceneStatus(int i, const char *name)
+int TOSeqGetSceneStatus(int bank, const char *name)
 {
-    int j;
+    int slot;
 
-    for (j = 0; j < 8; j++) {
-        if (func_002F05E8(name, &g_TOSeqSlots[i][j].b8) == 0) {
-            return g_TOSeqSlots[i][j].h0;
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if (strcmp(name, g_TOSeqSlots[bank][slot].name) == 0) {
+            return g_TOSeqSlots[bank][slot].state;
         }
     }
     return 0;
 }
 
-int TOSeqCheckTermScene(int i, const char *name)
+int TOSeqCheckTermScene(int bank, const char *name)
 {
-    int ok;
-    int j;
+    int ended;
+    int slot;
 
-    for (j = 0, ok = 1; j < 8; j++) {
-        if (func_002F05E8(name, &g_TOSeqSlots[i][j].b8) == 0) {
-            if (TkMenuIsTermScene(i, g_TOSeqSlots[i][j].w1C) == 0) {
-                ok = 0;
+    for (slot = 0, ended = 1; slot < SEQ_SLOT_COUNT; slot++) {
+        if (strcmp(name, g_TOSeqSlots[bank][slot].name) == 0) {
+            if (TkMenuIsTermScene(bank, g_TOSeqSlots[bank][slot].scene) == 0) {
+                ended = 0;
             }
-            return ok;
+            return ended;
         }
     }
     return 0;
 }
 
-void TOSeqSetScenePosByName(int i, const char *name, int c, int d)
+void TOSeqSetScenePosByName(int bank, const char *name, int x, int y)
 {
-    int j;
+    int slot;
 
-    for (j = 0; j < 8; j++) {
-        if (func_002F05E8(name, &g_TOSeqSlots[i][j].b8) == 0) {
-            TkMenuSetSceneOffset(i, g_TOSeqSlots[i][j].w1C, c, d);
+    for (slot = 0; slot < SEQ_SLOT_COUNT; slot++) {
+        if (strcmp(name, g_TOSeqSlots[bank][slot].name) == 0) {
+            TkMenuSetSceneOffset(bank, g_TOSeqSlots[bank][slot].scene, x, y);
         }
     }
 }

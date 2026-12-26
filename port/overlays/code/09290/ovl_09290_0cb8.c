@@ -27,36 +27,32 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
     s16 kind;
 } P8Motion;
 
-extern void effect_task_terminate_after_delay(P8Task *);
+void effect_task_terminate_after_delay(P8Task *);
 
-extern P8Motion D_01B050E8;
+int particle_mgr_update(void *, void *);
 
-extern s32 D_01B05F9C;
+int effect_motion_seq_update(void *);
 
-extern u8 D_01B05FA0[];
+extern P8Motion g_caster_motion_seq;
 
-extern EePtr D_01B064A4;
+extern s32 g_spray_arc_done;
 
-extern int effect_motion_seq_update(P8Motion *);
+extern u8 g_particle_mgr[];
 
-extern int particle_mgr_update(void *, void *);
+extern EePtr g_ppp_packet_buf;
 
 void toxic_spray_main_task(P8Task *a0)
 {
     EE_ARGUMENT(a0);
-    int r = effect_motion_seq_update(&D_01B050E8);
-    if (particle_mgr_update(D_01B05FA0, EE_GET(u8 *, D_01B064A4)) == 1 && r == 1 && D_01B05F9C == 1) {
+    int r = effect_motion_seq_update(&g_caster_motion_seq);
+    if (particle_mgr_update(g_particle_mgr, EE_GET(u8 *, g_ppp_packet_buf)) == 1 && r == 1 && g_spray_arc_done == 1) {
         a0->arg.value = 3;
         EE_GET(P8Task *, a0->top)->fn = EE_PUT(effect_task_terminate_after_delay);
     }

@@ -119,7 +119,7 @@ typedef struct {
     EePtr data[13];
 } PartPointers;
 
-extern PartPointers D_01B006A0;
+extern PartPointers g_part_pointers;
 
 enum {
     SHARD_POSITION = 0,
@@ -149,7 +149,7 @@ u16 *opus_cmd_bound_part(P4Thread *th, u16 *pc)
     p1 = (float *)((u8 *)prm + o1);
     p2 = (float *)((u8 *)prm + o2);
     p3 = (float *)((u8 *)prm + o3);
-    owner = EE_GET(struct PppMngFull *, D_01B006A0.owner);
+    owner = EE_GET(struct PppMngFull *, g_part_pointers.owner);
 
     switch (th->h21A & 0xF000) {
     case 0x0000:
@@ -165,7 +165,7 @@ u16 *opus_cmd_bound_part(P4Thread *th, u16 *pc)
         op_unit_m_scale2(th->mtx, owner->pose.scale);
         pc += 1;
         op_rt_m_zxy(th->mtx, th->mtx, owner->pose.angles, &owner->pose.position);
-        pos = EE_GET(void *, D_01B006A0.data[SHARD_POSITION]);
+        pos = EE_GET(void *, g_part_pointers.data[SHARD_POSITION]);
         th->pos[0] = pos[0];
         th->pos[1] = pos[1];
         th->pos[2] = pos[2];
@@ -175,26 +175,35 @@ u16 *opus_cmd_bound_part(P4Thread *th, u16 *pc)
     }
     case 0x2000:
     {
-
         const s32 *tex;
+        s32 component;
         op_unit_m(th->mtx);
         op_rt_m_zxy(th->mtx, th->mtx, owner->pose.angles, &owner->pose.position);
-        tex = EE_GET(void *, D_01B006A0.data[SHARD_PACKED_COMPONENTS]);
+        tex = EE_GET(void *, g_part_pointers.data[SHARD_PACKED_COMPONENTS]);
         if (o1 != 0) {
-            *p1 = (float)((tex[0] >> 4) & 0xFFF);
+            component = tex[0];
+            component >>= 4;
+            component &= 0xFFF;
+            *p1 = (float)component;
         }
         if (o2 != 0) {
-            *p2 = (float)((tex[1] >> 4) & 0xFFF);
+            component = tex[1];
+            component >>= 4;
+            component &= 0xFFF;
+            *p2 = (float)component;
         }
         if (o3 != 0) {
-            *p3 = (float)((tex[2] >> 4) & 0xFFF);
+            component = tex[2];
+            component >>= 4;
+            component &= 0xFFF;
+            *p3 = (float)component;
         }
         pc += 4;
         break;
     }
     case 0x3000:
     {
-        const float *scale = EE_GET(void *, D_01B006A0.data[SHARD_SCALE]);
+        const float *scale = EE_GET(void *, g_part_pointers.data[SHARD_SCALE]);
         pc += 2;
         *p1 = owner->pose.scale[0] * (*scale) * 2097152.0f;
         break;

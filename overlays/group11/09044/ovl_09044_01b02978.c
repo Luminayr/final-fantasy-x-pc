@@ -1,15 +1,10 @@
+#include "ffx/gs_regs.h"
 #include "ffx/dma_channel.h"
 #include "p3_overlay.h"
-
-typedef struct P3EdgeVtx {
-    float s, t, q;
-    int pad0C;
-    int r, g, b, a;
-    int x, y, z, f;
-} P3EdgeVtx;
+#include "opus_draw_packet.h"
 
 typedef struct P3EdgeQuad {
-    P3EdgeVtx v[2];
+    OpusDrawVertex v[2];
 } P3EdgeQuad;
 
 typedef struct P3EdgePkt {
@@ -34,16 +29,10 @@ typedef struct P3EdgePkt {
     P3EdgeQuad quad[0x740];     /* 0x80 */
 } P3EdgePkt;
 
-typedef struct P3EdgeOwner {
-    u8 pad00[0x212];
-    s16 paused;         /* 0x212 */
-} P3EdgeOwner;
-
-
-int func_002DA610(int a, int b);
+int sceGsSyncPath(int a, int b);
 void FlushCache(int a);
 
-void opus_screen_edge_draw(P3EdgeOwner *th, ScriptSub *sub, P3Edge *ed, float *pos, P3EdgePkt *pkt)
+void opus_screen_edge_draw(ScriptThread *th, ScriptSub *sub, P3Edge *ed, float *pos, P3EdgePkt *pkt)
 {
     P3EdgePart *p;
     P3EdgeQuad *q;
@@ -56,12 +45,12 @@ void opus_screen_edge_draw(P3EdgeOwner *th, ScriptSub *sub, P3Edge *ed, float *p
 
     pkt->d10 = 0x5000000000000001LL;
     pkt->d18 = 0xEEEEE;
-    pkt->d30 = ((u8 *)sub)[0xCB];
+    pkt->d30 = sub->data.draw.color.channel[3];
     pkt->d38 = 0x3B;
     pkt->d40 = 5;
-    pkt->d48 = 8;
+    pkt->d48 = GS_REG_CLAMP_1;
     pkt->d20 = 0x7000D;
-    pkt->d28 = 0x47;
+    pkt->d28 = GS_REG_TEST_1;
     p = ed->part;
     q = pkt->quad;
     zval = 0xFFFFFF;
@@ -70,20 +59,20 @@ void opus_screen_edge_draw(P3EdgeOwner *th, ScriptSub *sub, P3Edge *ed, float *p
         float f4c = sub->params[1].w;
         float f48;
         a1 = (int)f4c;
-        pkt->w60 = ((u8 *)sub)[0xC2];
+        pkt->w60 = sub->data.draw.mode.alpha.low;
         c80 = 0x80;
         f48 = sub->params[1].xyz[2];
         a0 = (int)f48;
     }
     px = pos[0];
     py = pos[1];
-    pkt->w64 = ((u8 *)sub)[0xC3];
-    pkt->w68 = 0x42;
+    pkt->w64 = sub->data.draw.mode.alpha.high;
+    pkt->w68 = GS_REG_ALPHA_1;
     pkt->d50 = 0x264A21A00LL;
-    pkt->d58 = 6;
+    pkt->d58 = GS_REG_TEX0_1;
     {
         int i = 0x73F;
-        int paused = th->paused;
+        int paused = th->updatesPaused;
         do {
             if (paused == 0) {
                 p->t0 += p->dt0;
@@ -95,17 +84,17 @@ void opus_screen_edge_draw(P3EdgeOwner *th, ScriptSub *sub, P3Edge *ed, float *p
                     p->t1 = 1.0f;
                 }
             }
-            q->v[0].z = zval;
-            q->v[0].f = 0;
-            q->v[0].r = c80;
-            q->v[0].g = c80;
-            q->v[0].b = c80;
-            q->v[0].a = a0;
-            q->v[1].z = zval;
-            q->v[1].f = 0;
-            q->v[1].r = c80;
-            q->v[1].g = c80;
-            q->v[1].b = c80;
+            q->v[0].point.z = zval;
+            q->v[0].point.f = 0;
+            q->v[0].point.r = c80;
+            q->v[0].point.g = c80;
+            q->v[0].point.b = c80;
+            q->v[0].point.a = a0;
+            q->v[1].point.z = zval;
+            q->v[1].point.f = 0;
+            q->v[1].point.r = c80;
+            q->v[1].point.g = c80;
+            q->v[1].point.b = c80;
             q->v[0].s = (p->u - p->dx) * p->t0 + p->dx;
             q->v[0].t = (p->v - p->dy) * p->t0 + p->dy;
             q->v[0].q = 1.0f;
@@ -118,17 +107,17 @@ void opus_screen_edge_draw(P3EdgeOwner *th, ScriptSub *sub, P3Edge *ed, float *p
                 q->v[1].t = p->v;
                 q->v[1].q = 1.0f;
                 vx = (u32)vx << 4;
-                q->v[0].x = vx;
+                q->v[0].point.x = vx;
                 vy = (u32)vy << 4;
-                q->v[0].y = vy;
+                q->v[0].point.y = vy;
                 vx = (int)p->x1;
                 vy = (int)p->y1;
                 vx = (u32)vx << 4;
-                q->v[1].x = vx;
+                q->v[1].point.x = vx;
                 vy = (u32)vy << 4;
-                q->v[1].y = vy;
+                q->v[1].point.y = vy;
             }
-            q->v[1].a = a1;
+            q->v[1].point.a = a1;
             p++;
             q++;
         } while (--i >= 0);
@@ -147,8 +136,8 @@ void opus_screen_edge_draw(P3EdgeOwner *th, ScriptSub *sub, P3Edge *ed, float *p
             pkt->d70 = tag | 0x602CC00000000000LL;
         }
     }
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
     FlushCache(0);
     sceDmaSend(g_OpDmaGif, pkt);
-    func_002DA610(0, 0);
+    sceGsSyncPath(0, 0);
 }

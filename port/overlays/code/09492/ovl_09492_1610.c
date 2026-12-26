@@ -43,10 +43,29 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+void effect_target_get_pos(int, void *, int);
+
+void effect_get_map_center(void *);
+
+float effect_target_get_yaw(int);
+
+float effect_target_get_width(int);
+
+void vec3_dir_to_pitch_yaw(void *, void *, void *);
+
+void vec3_add_rotated_offset(void *, void *, void *);
+
+float angle_unwrap_signed(float, float);
+
+extern float vec3_distance_xz(float *, float *);
+
+extern float angle_unwrap_signed(float, float);
 
 typedef struct {
     P8PObj parts[6];
@@ -57,43 +76,29 @@ typedef struct {
     u8 attachments[6][0x40];
     int side, next, count;
     int remaining, duration, turnFrames, phase;
-    int preset, alternate, limitRadius, alternateSide, unk97C;
+    int preset, alternate, limitRadius, alternateSide;
+    int unk97C;
     u8 targets[16];
 } TargetMotion_09492;
+
+extern void slice_dice_compute_dash_path(TargetMotion_09492 *);
 
 int slice_dice_uw_intersect_arena(float *, float *, float *);
 
 extern int MsRnd(void);
 
-extern float effect_target_get_yaw(int);
+extern double fabs(double);
 
-extern void effect_get_map_center(float *);
+extern void slice_dice_select_preset_waypoint(TargetMotion_09492 *);
 
-extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
-
-extern void vec3_add_rotated_offset(float *, float *, float *);
-
-extern float vec3_distance_xz(float *, float *);
-
-extern float angle_unwrap_signed(float, float);
-
-extern void effect_target_get_pos(int, void *, int);
-
-static inline float TargetClearance(float radius)
+static __inline__ float target_clearance(int targetId)
 {
-
-    float extra = 7.0f;
-    return radius + extra;
+    return effect_target_get_width(targetId) + 7.0f;
 }
 
-static inline float ArenaRadius(void)
+void slice_dice_compute_dash_path(TargetMotion_09492 *motion)
 {
-    float radius = 100.0f;
-
-    return radius;
-}
-
-typedef struct {
+    EE_ARGUMENT(motion);
     float pivot[4];
     float target[4];
     float position[4];
@@ -103,23 +108,9 @@ typedef struct {
     float offset[4];
     float center[4];
     float intersection[4];
-} MotionVectors;
-
-extern void slice_dice_select_preset_waypoint(TargetMotion_09492 *);
-
-extern float effect_target_get_width(int);
-
-void slice_dice_compute_dash_path(TargetMotion_09492 *motion)
-{
-    EE_ARGUMENT(motion);
-    MotionVectors vectors;
-
     int targetId;
-    int flag;
+    int through;
     float dist;
-    float *target;
-
-    float *rotation;
 
     if (motion->preset != -1) {
         slice_dice_select_preset_waypoint(motion);
@@ -132,41 +123,34 @@ void slice_dice_compute_dash_path(TargetMotion_09492 *motion)
         targetId = motion->targets[motion->next];
     }
 
-    do { vu0m_copy(vectors.pivot, motion->pivot); } while (0);
-    target = vectors.target;
+    vu0m_copy(pivot, motion->pivot);
     effect_target_get_pos(targetId, target, 0);
-    rotation = vectors.rotation;
-    vec3_dir_to_pitch_yaw(rotation, vectors.pivot, target);
-    vectors.rotation[0] = 0.0f;
-    vectors.rotation[2] = 0.0f;
+    vec3_dir_to_pitch_yaw(rotation, pivot, target);
+    rotation[0] = 0.0f;
+    rotation[2] = 0.0f;
 
     if (motion->next + 1 < motion->count) {
         int next = motion->targets[motion->next + 1];
+
         if (targetId != next) {
-            double diff;
-            effect_target_get_pos(next, vectors.nextTarget, 0);
-            vec3_dir_to_pitch_yaw(vectors.nextRotation, vectors.pivot, vectors.nextTarget);
-            vectors.nextRotation[1] = angle_unwrap_signed(vectors.rotation[1], vectors.nextRotation[1]);
-            diff = (double)(vectors.nextRotation[1] - vectors.rotation[1]);
-            if (diff < 0.0) {
-                diff = -diff;
-            }
-            if (diff < 0.3490658700466156) {
-                if (vectors.rotation[1] <= vectors.nextRotation[1]) {
+            effect_target_get_pos(next, nextTarget, 0);
+            vec3_dir_to_pitch_yaw(nextRotation, pivot, nextTarget);
+            nextRotation[1] = angle_unwrap_signed(rotation[1], nextRotation[1]);
+            if (fabs(nextRotation[1] - rotation[1]) < 0.3490658700466156) {
+                if (rotation[1] <= nextRotation[1]) {
                     motion->side = 0;
                 } else {
                     motion->side = 1;
                 }
             } else {
-                if (vectors.rotation[1] <= vectors.nextRotation[1]) {
+                if (rotation[1] <= nextRotation[1]) {
                     motion->side = 1;
                 } else {
                     motion->side = 0;
                 }
             }
         } else if (motion->next == 0) {
-            int r = MsRnd() & 1;
-            if (r == 0) {
+            if ((MsRnd() & 1) == 0) {
                 motion->side = 1;
             } else {
                 motion->side = 0;
@@ -180,202 +164,110 @@ void slice_dice_compute_dash_path(TargetMotion_09492 *motion)
         }
     }
 
+    vu0m_copy(position, target);
     {
-        float *position = vectors.position;
+        float side = target_clearance(targetId);
 
-        float *approach = position;
-        float *offset;
-
-        float *center;
-
-        do { vu0m_copy(approach, target); } while (0);
-        {
-            float d = TargetClearance(effect_target_get_width(targetId));
-            if (motion->side != 0) {
-                d = -d;
-            }
-            vectors.offset[0] = d;
-            {
-                float one = 1.0f;
-
-                offset = vectors.offset;
-                vectors.offset[1] = 0.0f;
-                {
-                    float *a0 = rotation;
-
-                    vectors.offset[3] = one;
-                    {
-                        float *a1 = approach;
-                        vectors.offset[2] = 0.0f;
-
-                        vec3_add_rotated_offset(a0, a1, offset);
-                    }
-                }
-            }
-        }
-
-        flag = 0;
-
-        center = vectors.center;
-        effect_get_map_center(center);
-        {
-            int limitRadius = motion->limitRadius;
-            int _c1 = 1;
-
-            if (limitRadius == _c1 && vec3_distance_xz(center, position) > ArenaRadius()) {
-                float f20;
-                do { vu0m_copy(position, target); } while (0);
-                {
-                    float d = TargetClearance(effect_target_get_width(targetId));
-                    if (motion->side == 0) {
-                        d = -d;
-                    }
-                    vectors.offset[0] = d;
-
-                    f20 = 1.0f;
-                    vectors.offset[1] = 0.0f;
-                    vectors.offset[2] = 0.0f;
-                    vectors.offset[3] = f20;
-                }
-                vec3_add_rotated_offset(rotation, approach, ({ MotionVectors *frame = &vectors; frame->offset; }));
-                if (vec3_distance_xz(center, approach) > 100.0f) {
-                    do { vu0m_copy(position, target); } while (0);
-                    {
-
-                        int radiusTarget = targetId;
-                        vectors.offset[0] = 0.0f;
-                        vectors.offset[1] = 0.0f;
-                        {
-                            float r = effect_target_get_width(radiusTarget);
-                            float s7 = 7.0f;
-                            float *a0 = ({ MotionVectors *frame = &vectors; frame->rotation; });
-                            vectors.offset[3] = f20;
-
-                            vectors.offset[2] = r + s7;
-                            vec3_add_rotated_offset(a0, position, offset);
-                        }
-                    }
-                    {
-                        float *a0 = ({ MotionVectors *frame = &vectors; frame->center; });
-
-                        dist = vec3_distance_xz(a0, position);
-                    }
-                    if (dist > 100.0f) {
-                        slice_dice_uw_intersect_arena(vectors.intersection, vectors.pivot, position);
-                        vectors.position[0] = vectors.intersection[0];
-                        vectors.position[2] = vectors.intersection[2];
-                        vectors.offset[0] = 0.0f;
-                        vectors.offset[1] = 0.0f;
-                        vectors.offset[2] = 10.0f;
-                        vectors.offset[3] = f20;
-                        vec3_add_rotated_offset(rotation, position, offset);
-                    } else if (dist > 90.0f) {
-                        vectors.offset[0] = 0.0f;
-                        vectors.offset[1] = 0.0f;
-                        vectors.offset[2] = 10.0f;
-                        vectors.offset[3] = f20;
-                        vec3_add_rotated_offset(rotation, position, offset);
-                    }
-                    flag = 1;
-                } else {
-                    if (motion->side == 0) {
-                        motion->side = 1;
-                    } else {
-                        motion->side = 0;
-                    }
-                }
-            }
-        }
-
-        do { vu0m_copy(motion->approach, approach); } while (0);
-        if (flag == 0) {
-            float f20;
-            {
-                float *a0 = rotation;
-                float *a2 = position;
-                f20 = 1.0f;
-                vec3_dir_to_pitch_yaw(a0, vectors.pivot, a2);
-            }
-            {
-                float *destination;
-                destination = motion->destination;
-                {
-                    float m32 = -32.0f;
-                    {
-                        float *a2 = vectors.offset;
-                        *(float *)&vectors.offset[3] = f20;
-                        {
-                            float *a0 = rotation;
-                            *(float *)&vectors.offset[2] = m32;
-                            {
-                                float *a1 = position;
-                                vectors.rotation[0] = 0.0f;
-                                vectors.rotation[2] = 0.0f;
-                                vectors.offset[0] = 0.0f;
-                                vectors.offset[1] = 0.0f;
-                                vec3_add_rotated_offset(a0, a1, a2);
-                            }
-                        }
-                    }
-                }
-                do { vu0m_copy(destination, position); } while (0);
-                if (motion->limitRadius == 1) {
-                    float h100 = 100.0f;
-                    dist = vec3_distance_xz(center, position);
-                    {
-                        float *a0;
-                        float *a1;
-                        float *a2;
-                        if (dist > h100) {
-                            slice_dice_uw_intersect_arena(vectors.intersection, vectors.pivot, position);
-                            {
-                                float f2 = vectors.intersection[0];
-                                float f1;
-                                float ten;
-                                a0 = ({ MotionVectors *frame = &vectors; frame->rotation; });
-                                f1 = vectors.intersection[2];
-
-                                a1 = destination;
-                                ten = 10.0f;
-                                a2 = offset;
-
-                                motion->destination[0] = f2;
-                                motion->destination[2] = f1;
-                                vectors.offset[2] = ten;
-                                vectors.offset[3] = f20;
-                                goto do_6188;
-                            }
-                        } else {
-                            a0 = ({ MotionVectors *frame = &vectors; frame->rotation; });
-                            if (dist > 90.0f) {
-                                float ten;
-                                ten = 10.0f;
-                                vectors.offset[3] = f20;
-
-                                a1 = destination;
-
-                                vectors.offset[2] = ten;
-                                a2 = offset;
-                            do_6188:
-                                vectors.offset[0] = 0.0f;
-                                vectors.offset[1] = 0.0f;
-                                vec3_add_rotated_offset(a0, a1, a2);
-                            }
-                        }
-                    }
-                }
-            }
+        if (motion->side != 0) {
+            offset[0] = -side;
         } else {
-            do { vu0m_copy(motion->destination, position); } while (0);
+            offset[0] = side;
         }
+        offset[1] = 0.0f;
+        offset[2] = 0.0f;
+        offset[3] = 1.0f;
+    }
+    vec3_add_rotated_offset(rotation, position, offset);
+
+    through = 0;
+    effect_get_map_center(center);
+
+    if (motion->limitRadius == 1 && vec3_distance_xz(center, position) > 100.0f) {
+        vu0m_copy(position, target);
+        {
+            float side = target_clearance(targetId);
+
+            if (motion->side == 0) {
+                offset[0] = -side;
+            } else {
+                offset[0] = side;
+            }
+            offset[1] = 0.0f;
+            offset[2] = 0.0f;
+            offset[3] = 1.0f;
+        }
+        vec3_add_rotated_offset(rotation, position, offset);
+
+        if (vec3_distance_xz(center, position) > 100.0f) {
+            vu0m_copy(position, target);
+            offset[0] = 0.0f;
+            offset[1] = 0.0f;
+            offset[2] = target_clearance(targetId);
+            offset[3] = 1.0f;
+            vec3_add_rotated_offset(rotation, position, offset);
+            dist = vec3_distance_xz(center, position);
+            if (dist > 100.0f) {
+                slice_dice_uw_intersect_arena(intersection, pivot, position);
+                position[0] = intersection[0];
+                position[2] = intersection[2];
+                offset[0] = 0.0f;
+                offset[1] = 0.0f;
+                offset[2] = 10.0f;
+                offset[3] = 1.0f;
+                vec3_add_rotated_offset(rotation, position, offset);
+            } else if (dist > 90.0f) {
+                offset[0] = 0.0f;
+                offset[1] = 0.0f;
+                offset[2] = 10.0f;
+                offset[3] = 1.0f;
+                vec3_add_rotated_offset(rotation, position, offset);
+            }
+            through = 1;
+        } else if (motion->side == 0) {
+            motion->side = 1;
+        } else {
+            motion->side = 0;
+        }
+    }
+
+    vu0m_copy(motion->approach, position);
+
+    if (through == 0) {
+        vec3_dir_to_pitch_yaw(rotation, pivot, position);
+        rotation[0] = 0.0f;
+        rotation[2] = 0.0f;
+        offset[0] = 0.0f;
+        offset[1] = 0.0f;
+        offset[2] = -32.0f;
+        offset[3] = 1.0f;
+        vec3_add_rotated_offset(rotation, position, offset);
+        vu0m_copy(motion->destination, position);
+        if (motion->limitRadius == 1) {
+            dist = vec3_distance_xz(center, position);
+            if (dist > 100.0f) {
+                slice_dice_uw_intersect_arena(intersection, pivot, position);
+                motion->destination[0] = intersection[0];
+                motion->destination[2] = intersection[2];
+                offset[0] = 0.0f;
+                offset[1] = 0.0f;
+                offset[2] = 10.0f;
+                offset[3] = 1.0f;
+                vec3_add_rotated_offset(rotation, motion->destination, offset);
+            } else if (dist > 90.0f) {
+                offset[0] = 0.0f;
+                offset[1] = 0.0f;
+                offset[2] = 10.0f;
+                offset[3] = 1.0f;
+                vec3_add_rotated_offset(rotation, motion->destination, offset);
+            }
+        }
+    } else {
+        vu0m_copy(motion->destination, position);
     }
 
     motion->initialRotation[0] = 0.0f;
     motion->initialRotation[1] = effect_target_get_yaw(-1);
-    {
-        float *targetRotation = motion->targetRotation;
-        motion->initialRotation[3] = 0.0f;
-        motion->initialRotation[2] = 0.0f;
-        do { vu0m_copy(targetRotation, rotation); } while (0);
-    }
+    motion->initialRotation[2] = 0.0f;
+    motion->initialRotation[3] = 0.0f;
+    vu0m_copy(motion->targetRotation, rotation);
 }

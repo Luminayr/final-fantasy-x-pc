@@ -5,7 +5,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -127,10 +127,10 @@ static inline void EgoAttachBuffer(EgoTblInit *a, EgoClass *klass)
     EE_GET(EgoTbl *, a->obj)->stride = a->stride;
 }
 
-extern EgoClass D_01B08BF0;
+extern EgoClass g_ego_tbl_class;
 
 void EgoTbl_init(EgoTblInit *a)
 {
     EE_ARGUMENT(a);
-    EgoAttachBuffer(a, &D_01B08BF0);
+    EgoAttachBuffer(a, &g_ego_tbl_class);
 }

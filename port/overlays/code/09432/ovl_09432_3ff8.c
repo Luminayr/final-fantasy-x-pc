@@ -7,7 +7,7 @@ struct EgoIter;
 
 struct EgoShortVisit;
 
-struct P5Msg;
+struct EgoChrOriginVisit;
 
 struct EgoTaskMsg;
 
@@ -61,6 +61,24 @@ typedef struct EgoTask {
     EePtr context;
 } EgoTask;
 
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
 typedef struct EgoNode {
     EePtr klass;
     EePtr next;
@@ -109,13 +127,10 @@ typedef struct EgoStdMat {
     EgoFloat4 m60[4];
     EgoFloat4 mA0[4];
     EgoFloat4 mE0[4];
-    union {
-        EgoInt4 rot;
-        struct {
-            int pad[3];
-            EePtr parent;
-        } p;
-    } u120;
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
     EgoFloat4 scale;
     EePtr n0;
     EePtr n2;
@@ -123,95 +138,119 @@ typedef struct EgoStdMat {
     u8 order;
 } EgoStdMat;
 
-extern void func_01B0E6E8(void *);
-
 extern void EgoListItm_unlink(void *);
 
-typedef struct {
-    u8 pad00[0x18];
+extern void EgoTask_free(void *);
+
+static __inline__ void ego_task_unlink(EgoTask *task)
+{
+    EePtr arg = EE_PUT(task);
+    EgoListItm_unlink(&arg);
+}
+
+static __inline__ void ego_task_free(EgoTask *task)
+{
+    EePtr arg = EE_PUT(task);
+    EgoTask_free(&arg);
+}
+
+enum { EGO_SPARK_FINISHED = 20000 };
+
+enum EgoDriftStep {
+    EGO_DRIFT_START = 0,
+    EGO_DRIFT_SINK = 20,
+    EGO_DRIFT_SINKS = 21,
+    EGO_DRIFT_RISE = 10,
+    EGO_DRIFT_SPEEDS_UP = 11,
+    EGO_DRIFT_MOVES = 12,
+    EGO_DRIFT_TURN_SLOWS = 13,
+    EGO_DRIFT_MOVES_STRAIGHT = 14,
+    EGO_DRIFT_END = 10000
+};
+
+typedef struct EgoRiseAndDrift {
+    EgoTask task;
     u32 state;
     int timer;
-    int w20;
-    float f24;
-    float f28;
-    EePtr p2C;
-} State3FF8;
+    int spinSpeed;
+    float speed;
+    float riseSpeed;
+    EePtr transform;
+} EgoRiseAndDrift;
 
-typedef struct {
-    u32 w00;
-    EePtr st;
-} Ctx3FF8;
-
-void ego_rise_and_drift_task(Ctx3FF8 *a0)
+static inline void ego_rise_and_drift_step(EgoTaskCall *call, EgoRiseAndDrift *drift)
 {
-    EE_ARGUMENT(a0);
-    State3FF8 *st = EE_GET(State3FF8 *, a0->st);
-    u32 arg0;
-    u32 arg1;
-
-top:
-    switch (st->state) {
-    case 0:
-        st->state = 20;
-        goto top;
-    case 20:
-        st->timer = 0x3C;
-        st->f24 = 7.0f;
-        st->state = 21;
-    case 21:
-        st->f24 *= 0.8f;
-        EE_GET(EgoVec *, EE_GET(EgoStdMat *, st->p2C)->n0)->v.y += st->f24;
-        if (st->timer > 0) {
+    switch (drift->state) {
+    case EGO_DRIFT_START:
+        drift->state = EGO_DRIFT_SINK;
+        ego_rise_and_drift_step(call, drift);
+        return;
+    case EGO_DRIFT_SINK:
+        drift->timer = 60;
+        drift->speed = 7.0f;
+        drift->state = EGO_DRIFT_SINKS;
+    case EGO_DRIFT_SINKS:
+        drift->speed *= 0.8f;
+        EE_GET(EgoVec *, EE_GET(EgoStdMat *, drift->transform)->n0)->v.y += drift->speed;
+        if (drift->timer > 0) {
             break;
         }
-        st->state = 10;
-        goto top;
-    case 10:
-        st->w20 = 0;
-        st->state = 11;
-        st->f24 = 0.0f;
-        st->f28 = 0.0f;
-    case 11:
-        st->f24 += 0.006f;
-        st->f28 += 0.003f;
-        st->w20 += 2;
-        EE_GET(EgoVec *, EE_GET(EgoStdMat *, st->p2C)->n0)->v.x -= st->f24;
-        EE_GET(EgoIVec *, EE_GET(EgoStdMat *, st->p2C)->n1)->v.y += st->w20;
-        EE_GET(EgoVec *, EE_GET(EgoStdMat *, st->p2C)->n0)->v.y -= st->f28;
-        EE_GET(EgoVec *, EE_GET(EgoStdMat *, st->p2C)->n0)->v.z += st->f24;
-        if (st->w20 >= 0x80) {
-            st->timer = 0x50;
-            st->state++;
+        drift->state = EGO_DRIFT_RISE;
+        ego_rise_and_drift_step(call, drift);
+        return;
+    case EGO_DRIFT_RISE:
+        drift->spinSpeed = 0;
+        drift->state = EGO_DRIFT_SPEEDS_UP;
+        drift->speed = 0.0f;
+        drift->riseSpeed = 0.0f;
+    case EGO_DRIFT_SPEEDS_UP:
+        drift->speed += 0.006f;
+        drift->riseSpeed += 0.003f;
+        drift->spinSpeed += 2;
+        EE_GET(EgoVec *, EE_GET(EgoStdMat *, drift->transform)->n0)->v.x -= drift->speed;
+        EE_GET(EgoIVec *, EE_GET(EgoStdMat *, drift->transform)->n1)->v.y += drift->spinSpeed;
+        EE_GET(EgoVec *, EE_GET(EgoStdMat *, drift->transform)->n0)->v.y -= drift->riseSpeed;
+        EE_GET(EgoVec *, EE_GET(EgoStdMat *, drift->transform)->n0)->v.z += drift->speed;
+
+        if (drift->spinSpeed >= 0x80) {
+            drift->timer = 80;
+            drift->state++;
         }
         break;
-    case 12:
-        EE_GET(EgoVec *, EE_GET(EgoStdMat *, st->p2C)->n0)->v.x -= st->f24;
-        EE_GET(EgoIVec *, EE_GET(EgoStdMat *, st->p2C)->n1)->v.y += st->w20;
-        EE_GET(EgoVec *, EE_GET(EgoStdMat *, st->p2C)->n0)->v.y -= st->f28;
-        EE_GET(EgoVec *, EE_GET(EgoStdMat *, st->p2C)->n0)->v.z += st->f24;
-        if (st->timer <= 0) {
-            st->timer = 0xF0;
-            st->state++;
+    case EGO_DRIFT_MOVES:
+        EE_GET(EgoVec *, EE_GET(EgoStdMat *, drift->transform)->n0)->v.x -= drift->speed;
+        EE_GET(EgoIVec *, EE_GET(EgoStdMat *, drift->transform)->n1)->v.y += drift->spinSpeed;
+        EE_GET(EgoVec *, EE_GET(EgoStdMat *, drift->transform)->n0)->v.y -= drift->riseSpeed;
+        EE_GET(EgoVec *, EE_GET(EgoStdMat *, drift->transform)->n0)->v.z += drift->speed;
+        if (drift->timer <= 0) {
+            drift->timer = 240;
+            drift->state++;
         }
         break;
-    case 13:
-        st->w20 -= 4;
-        EE_GET(EgoIVec *, EE_GET(EgoStdMat *, st->p2C)->n1)->v.y += st->w20;
-        if (st->w20 <= 0) {
-            st->state++;
+    case EGO_DRIFT_TURN_SLOWS:
+        drift->spinSpeed -= 4;
+        EE_GET(EgoIVec *, EE_GET(EgoStdMat *, drift->transform)->n1)->v.y += drift->spinSpeed;
+        if (drift->spinSpeed <= 0) {
+            drift->state++;
         }
-    case 14:
-        EE_GET(EgoVec *, EE_GET(EgoStdMat *, st->p2C)->n0)->v.x -= st->f24;
-        EE_GET(EgoVec *, EE_GET(EgoStdMat *, st->p2C)->n0)->v.y -= st->f28;
-        EE_GET(EgoVec *, EE_GET(EgoStdMat *, st->p2C)->n0)->v.z += st->f24;
+    case EGO_DRIFT_MOVES_STRAIGHT:
+        EE_GET(EgoVec *, EE_GET(EgoStdMat *, drift->transform)->n0)->v.x -= drift->speed;
+        EE_GET(EgoVec *, EE_GET(EgoStdMat *, drift->transform)->n0)->v.y -= drift->riseSpeed;
+        EE_GET(EgoVec *, EE_GET(EgoStdMat *, drift->transform)->n0)->v.z += drift->speed;
         break;
-    case 10000:
-        arg0 = a0->w00;
-        EgoListItm_unlink(&arg0);
-        arg1 = a0->w00;
-        func_01B0E6E8(&arg1);
-        st->state = 20000;
+    case EGO_DRIFT_END:
+        ego_task_unlink(EE_GET(struct EgoTask *, call->task));
+        ego_task_free(EE_GET(struct EgoTask *, call->task));
+        drift->state = EGO_SPARK_FINISHED;
         break;
     }
-    st->timer--;
+    drift->timer--;
+}
+
+void ego_rise_and_drift_task(EgoTaskCall *call)
+{
+    EE_ARGUMENT(call);
+    EgoRiseAndDrift *drift = EE_GET(void *, call->context);
+
+    ego_rise_and_drift_step(call, drift);
 }

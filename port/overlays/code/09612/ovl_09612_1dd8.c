@@ -25,6 +25,43 @@ struct ParticleShake {
     u8 pad2E[2];
 };
 
+typedef struct P8Task P8Task;
+
+typedef void (*P8TaskFn)(P8Task *);
+
+struct P8Task {
+    EePtr prev;
+    EePtr next;
+    EePtr top;
+    EePtr link;
+    EePtr fn;
+    union {
+        int value;
+        EePtr work;
+        s16 half[2];
+    } arg;
+    u8 group;
+};
+
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -32,6 +69,18 @@ typedef union P8Vec {
         float x, y, z, w;
     } v;
 } P8Vec;
+
+typedef struct HeapCfg P8PppCfg;
+
+typedef struct P8PppMgr {
+    u8 main[0x10];
+    u8 sub[0x10];
+    EePtr res;
+    EePtr tbl;
+    EePtr grp;
+    EePtr cfg;
+    P8List list;
+} P8PppMgr;
 
 typedef struct P8PObj P8PObj;
 
@@ -65,10 +114,53 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
 
 typedef struct {
     u8 pad00[0x28];
@@ -87,46 +179,54 @@ typedef struct {
 
 typedef struct {
     ParticleParts parts;
-    u8 buf14B0[0x30];
-    float vec14E0[4], vec14F0[4];
-    float vec1500[4], vec1510[4], vec1520[4];
+    float matrix[4][4];
+    float angles[4];
+    float position[4];
+    float origin[4];
+    float eruption[4];
     BlurTrack blurs[2];
     ParticleShake shakes[2];
     u8 pad15C8[8];
-    u8 buf15D0[0xB0];
-    u8 buf1680[0x140];
-    u8 buf17C0[0x40];
-    float f1800;
+    P8Fade fade;
+    u8 pad1610[0x70];
+    Burst impact;
+    u8 pad17A8[0x18];
+    P8SoundSequence sound;
+    u8 pad17F4[0x0C];
+    float yaw;
     int w1804;
     float phase;
     int finished;
 } PartScene9612;
 
-extern int D_01B0A3B8;
+extern int g_effect_id;
 
-extern unsigned char D_01B0A3C0[];
+extern struct P8PppMgr g_particle_mgr_cfg0;
 
-extern EePtr D_01B0A404;
+struct ShapeAnimation;
 
-extern u8 D_01B0A408[];
-
-extern u8 D_01B0A448[];
-
-extern EePtr D_01B0A568;
+int particle_mgr_update(void *, void *);
 
 extern void MsEffectTerminate(int);
 
-extern int particle_mgr_update(void *, void *);
+extern EePtr g_ppp_packet_buf;
 
-void ifrit_summon_particles_task(void)
+extern struct P8PppMgr g_particle_mgr_cfg1;
+
+extern struct P8PppMgr g_particle_mgr_cfg2;
+
+extern EePtr g_scene_work;
+
+void ifrit_summon_particles_task(P8Task *task)
 {
-    PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
-    int r0, r1, r2;
+    EE_ARGUMENT(task);
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
+    int done0, done1, done2;
 
-    r0 = particle_mgr_update(D_01B0A3C0, EE_GET(void *, D_01B0A404));
-    r1 = particle_mgr_update(D_01B0A408, 0);
-    r2 = particle_mgr_update(D_01B0A448, 0);
-    if (r0 == 1 && r1 == 1 && r2 == 1 && s->finished == 1) {
-        MsEffectTerminate(D_01B0A3B8);
+    done0 = particle_mgr_update(&g_particle_mgr_cfg0, EE_GET(u8 *, g_ppp_packet_buf));
+    done1 = particle_mgr_update(&g_particle_mgr_cfg1, 0);
+    done2 = particle_mgr_update(&g_particle_mgr_cfg2, 0);
+    if (done0 == 1 && done1 == 1 && done2 == 1 && scene->finished == 1) {
+        MsEffectTerminate(g_effect_id);
     }
 }

@@ -10,35 +10,35 @@ typedef struct {
 } ParticleMeshTransform;
 
 extern void *Sg_PacketGetPtr(void);
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 static inline void InitParticleDraw(OverlayDraw *draw)
 {
     draw->flags = 0x20C;
-    draw->packetStart = Sg_PacketGetPtr();
-    draw->drawIdLo = 0;
-    draw->drawIdHi = 128;
+    draw->workBuffer = Sg_PacketGetPtr();
+    draw->blend.alpha = 0;
+    draw->blend.fix = 128;
     draw->x0A = 0;
-    draw->x0C = 0;
-    draw->x0E = 0;
+    draw->textureOffsets.texture = 0;
+    draw->textureOffsets.palette = 0;
     draw->u = 0;
     draw->v = 0;
     draw->red = 76;
     draw->green = 76;
     draw->blue = 76;
     draw->alpha = 128;
-    draw->x1C = 0;
-    draw->x1D = 0;
-    draw->x1E = 0;
-    draw->x1F = 0;
+    draw->specular[0] = 0;
+    draw->specular[1] = 0;
+    draw->specular[2] = 0;
+    draw->specular[3] = 0;
     draw->matrix = 0;
-    draw->clearPacket = 0.0f;
-    draw->clearPoints = 0.0f;
-    draw->clear3C = 0.0f;
-    draw->x40 = 0;
-    draw->x42 = 0;
-    draw->clear44 = 0.0f;
-    draw->clear48 = 0.0f;
+    draw->packet = 0;
+    draw->points = 0;
+    draw->normals = 0;
+    draw->x40[0] = 0;
+    draw->x40[1] = 0;
+    draw->secondMatrix = 0;
+    draw->x48 = 0;
 }
 
 #endif

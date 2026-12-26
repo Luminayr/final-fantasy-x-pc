@@ -1,21 +1,20 @@
 #include "scene.h"
 #include "ovl_resident.h"
+#include "p8_api.h"
 
-extern P8PppMgr D_01B08FE0;
-extern Scene9642 *D_01B09148;
-
-extern void particle_mgr_free(void *, void *);
+extern P8PppMgr g_particle_mgr;
+extern Scene9642 *g_scene_work;
 
 void shiva_summon_short_cloak_drop_start(void)
 {
-    Scene9642 *w = D_01B09148;
+    Scene9642 *work = g_scene_work;
     int i;
 
-    w->poses[2].position.v.y -= 30.0f;
+    work->poses[2].position.v.y -= 30.0f;
     for (i = 0; i < 3; i++) {
-        particle_mgr_free(&D_01B08FE0, &w->objects[4 + i]);
+        particle_mgr_free(&g_particle_mgr, &work->objects[4 + i]);
     }
-    w->emissionFrames = 0x14;
+    work->emissionFrames = 0x14;
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x8000);
 }

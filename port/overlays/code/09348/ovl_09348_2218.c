@@ -44,7 +44,7 @@ typedef struct EffectCamera {
     } transform;
     float unk40, unk44, roll;
     u32 pad4C;
-    EffectVec ref1, ref0;
+    EffectVec position, target;
     EffectTrack track[2];
     EffectRamp ramp[2];
     EffectCameraShake shake;
@@ -119,6 +119,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -161,22 +162,15 @@ extern void sceVu0UnitMatrix(void *);
 
 extern void sceVu0RotMatrixY(void *, void *, float);
 
-static inline void copy_vec(void *src, void *dst)
-{
+void effect_camera_init(int);
 
-    (vu0_regs.gpr[7] = vu0m_load(src));
-    vu0m_store(dst, vu0_regs.gpr[7]);
-}
+void *effect_camera_get_slot(int);
 
-extern EePtr D_01B0AB88;
-
-extern void effect_camera_init(int);
-
-extern EffectCamera *effect_camera_get_slot(int);
+extern EePtr g_scene_work;
 
 void ifrit_summon_camera_init(void)
 {
-    PartScene9348 *s = EE_GET(PartScene9348 *, D_01B0AB88);
+    PartScene9348 *s = EE_GET(PartScene9348 *, g_scene_work);
     EffectCamera *p;
 
     effect_camera_init(0);
@@ -184,5 +178,5 @@ void ifrit_summon_camera_init(void)
     p->useTransform = 1;
     sceVu0UnitMatrix(p);
     sceVu0RotMatrixY(p, p, s->f1840);
-    copy_vec(s->vec1540, p->transform.m[3]);
+    vu0m_copy(p->transform.m[3], s->vec1540);
 }

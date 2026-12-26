@@ -3,82 +3,240 @@
 #include "ffx/particle_slot.h"
 #include "ffx/script_slot.h"
 
-typedef struct {
-    u8 pad00[0x2D0];
-    float f2D0;
-    u16 h2D4;
-} Ovl9141Eff1668;
+struct EgoIter;
 
-typedef struct {
-    EePtr p00;
-    EePtr eff;
-} Ovl9141Msg1668;
+struct EgoShortVisit;
 
-typedef struct {
-    u8 pad00[0x30];
-    float f30, f34, f38;
-    u8 pad3C[0x24];
-    float f60, f64, f68, f6C;
-} Ovl9141ObjC30;
+struct EgoChrOriginVisit;
 
-typedef struct {
-    EePtr p0;
-    EePtr p1;
-    float f2;
-    float f3;
-} Ovl9141Msg60E8;
+struct EgoTaskMsg;
 
-extern int MsSetDamage(int, int, int);
+struct EgoListItm;
 
-extern int D_01B004E0;
+struct EgoTaskTag;
 
-extern Ovl9141ObjC30 D_01B00C30;
+typedef union EgoMethod {
+    EePtr visit;
+    EePtr visitShort;
+    EePtr visitOrigin;
+    EePtr unlink;
+    EePtr run;
+    EePtr runTasks;
+    EePtr stub;
+} EgoMethod;
 
-extern void EgoBgVal_start_fade_with_threshold(void *);
+typedef struct EgoClass {
+    char name[16];
+    u32 methodCount;
+    EePtr base;
+    EgoMethod methods[0];
+} EgoClass;
+
+typedef struct EgoListItm {
+    EePtr klass;
+    EePtr next;
+    EePtr prev;
+} EgoListItm;
+
+typedef struct EgoTaskTag {
+    EePtr klass;
+    EgoListItm ring;
+    u32 flags;
+} EgoTaskTag;
+
+typedef struct EgoTaskMsg {
+    EePtr obj;
+    int removed;
+} EgoTaskMsg;
+
+typedef struct EgoTaskCall {
+    EePtr task;
+    EePtr context;
+} EgoTaskCall;
+
+typedef struct EgoTask {
+    EgoListItm link;
+    u32 flags;
+    EePtr func;
+    EePtr context;
+} EgoTask;
+
+typedef struct P5Vec {
+    float x, y, z, w;
+} __attribute__((aligned(16))) P5Vec;
+
+typedef struct EgoChrOrigin EgoChrOrigin;
+
+typedef struct EgoChrOriginVisit {
+    EePtr org;
+    u8 pad04;
+    u8 mark;
+} EgoChrOriginVisit;
+
+struct EgoChrOrigin {
+    EePtr klass;
+    u8 pad04[0x9C];
+    P5Vec world[4];
+};
+
+typedef struct EgoNode {
+    EePtr klass;
+    EePtr next;
+    EePtr prev;
+    EePtr first;
+    EePtr last;
+    EePtr parent;
+    u16 count;
+    u8 mark;
+    u8 b1B;
+} EgoNode;
+
+typedef struct EgoIter {
+    EePtr cur;
+    u8 done;
+    u8 mark;
+    u8 pad06[10];
+} EgoIter;
+
+typedef struct EgoFloat4 {
+    float x, y, z, w;
+} __attribute__((aligned(16))) EgoFloat4;
+
+typedef struct EgoInt4 {
+    int x, y, z, w;
+} __attribute__((aligned(16))) EgoInt4;
+
+typedef struct EgoVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 v;
+} EgoVec;
+
+typedef struct EgoIVec {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoInt4 v;
+} EgoIVec;
+
+struct EgoStdMat;
+
+typedef struct EgoStdMat {
+    EgoNode node;
+    u8 pad01C[4];
+    EgoFloat4 m20[4];
+    EgoFloat4 m60[4];
+    EgoFloat4 mA0[4];
+    EgoFloat4 mE0[4];
+    struct {
+        int x, y, z;
+    } rot;
+    EePtr parent;
+    EgoFloat4 scale;
+    EePtr n0;
+    EePtr n2;
+    EePtr n1;
+    u8 order;
+} EgoStdMat;
+
+typedef struct EgoNdPart {
+    EgoNode node;
+    EgoFloat4 scale;
+    EgoFloat4 startColor;
+    EgoFloat4 targetColor;
+    EePtr transform;
+    EePtr heap;
+    u8 pad58[0x08];
+    Slot80 particle;
+    EePtr partCallbacks;
+    s16 remaining;
+    s16 duration;
+    u32 flags;
+    int delay;
+    u8 padF0[4];
+    EePtr context;
+} EgoNdPart;
 
 extern void EgoListItm_unlink(void *);
 
-static __inline__ void call_60e8(Ovl9141ObjC30 *o, void *p1, float f2, float f3)
+static __inline__ void ego_task_unlink(EgoTask *task)
 {
-    Ovl9141Msg60E8 m;
-    m.p0 = EE_PUT(o);
-    m.p1 = EE_PUT(p1);
-    m.f2 = f2;
-    m.f3 = f3;
-    EgoBgVal_start_fade_with_threshold(&m);
+    EePtr arg = EE_PUT(task);
+    EgoListItm_unlink(&arg);
 }
 
-static __inline__ void call_c4b8(void *p0)
+typedef struct {
+    u8 pad00[0x20];
+    float currentColor[4];
+    float color[4];
+    float colorDelta[4];
+    float currentAmbient[4];
+    float factors[4];
+    float ambientDelta[4];
+    float originalAmbient[4];
+    int originalColor[4];
+    float rate;
+    float progress;
+    float endThreshold;
+    float darkThreshold;
+    u32 flags;
+} ModelLight;
+
+extern void EgoBgVal_start_fade_with_threshold(void *);
+
+static __inline__ void ego_bg_val_start_fade_with_threshold(ModelLight *light, int mode, float rate, float endThreshold)
 {
-    EePtr m[1];
-    m[0] = EE_PUT(p0);
-    EgoListItm_unlink(m);
+    struct {
+        EePtr light;
+        int mode;
+        float rate;
+        float endThreshold;
+    } args;
+    args.light = EE_PUT(light);
+    args.mode = mode;
+    args.rate = rate;
+    args.endThreshold = endThreshold;
+    EgoBgVal_start_fade_with_threshold(&args);
 }
 
-void firaga_uw_task(Ovl9141Msg1668 *msg)
+typedef struct {
+    EgoTask task;
+    u8 pad18[8];
+    EgoNdPart particle;
+    EgoVec vectors[2];
+    EgoStdMat transform;
+    float elapsed;
+    u16 state;
+} ElementalSpell;
+
+extern int MsSetDamage(int, int, int);
+
+extern int g_caster_id;
+
+extern ModelLight g_bg_light;
+
+void firaga_uw_task(EgoTaskCall *msg)
 {
     EE_ARGUMENT(msg);
-    Ovl9141Eff1668 *eff;
+    ElementalSpell *eff = EE_GET(void *, msg->context);
     float t;
 
-    eff = EE_GET(Ovl9141Eff1668 *, msg->eff);
-    t = eff->f2D0 + (1.0f / 30.0f);
-    eff->f2D0 = t;
-    switch (eff->h2D4) {
+    t = eff->elapsed + (1.0f / 30.0f);
+    eff->elapsed = t;
+    switch (eff->state) {
     case 0:
         if (t >= 0.8f) {
             u16 h;
-            MsSetDamage(D_01B004E0, -5, 0);
-            h = eff->h2D4;
-            eff->h2D4 = h + 1;
+            MsSetDamage(g_caster_id, -5, 0);
+            h = eff->state;
+            eff->state = h + 1;
         }
         break;
     case 1:
         if (t >= 2.0f) {
-            D_01B00C30.f60 = D_01B00C30.f64 = D_01B00C30.f68 = D_01B00C30.f6C = 1.0f;
-            D_01B00C30.f30 = D_01B00C30.f34 = D_01B00C30.f38 = 1.0f;
-            call_60e8(&D_01B00C30, 0, 0.05f, 1.0f);
-            call_c4b8(EE_GET(void *, msg->p00));
+            g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = 1.0f;
+            g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] = 1.0f;
+            ego_bg_val_start_fade_with_threshold(&g_bg_light, 0, 0.05f, 1.0f);
+            ego_task_unlink(EE_GET(struct EgoTask *, msg->task));
         }
         break;
     }

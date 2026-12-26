@@ -26,6 +26,25 @@ struct ParticleShake {
     u8 pad2E[2];
 };
 
+typedef struct P8Node {
+    EePtr prev;
+    EePtr next;
+    EePtr val;
+} P8Node;
+
+typedef struct P8List {
+
+    union {
+        P8Node node;
+        struct {
+            EePtr head;
+            EePtr tail;
+            EePtr cur;
+        } iter;
+    } links;
+    int count;
+} P8List;
+
 typedef union P8Vec {
     u_long128 q;
     float f[4];
@@ -66,10 +85,53 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
 };
+
+typedef struct {
+    int type;
+    int arg1;
+    s16 arg2;
+    s16 arg3;
+} P8SeqCmd;
+
+typedef struct {
+    float position[4];
+    P8List list;
+    EePtr resource;
+    EePtr commands;
+    int pc;
+    int wait;
+    u16 flags;
+} P8SoundSequence;
+
+typedef struct {
+    float start[4];
+    float end[4];
+    u8 backgroundStart[4];
+    u8 backgroundEnd[4];
+    int delay;
+    int remaining;
+    int duration;
+    int changeBackground;
+    u8 pad38[8];
+} P8Fade;
+
+typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
 
 typedef struct {
     u8 pad00[0x28];
@@ -88,37 +150,42 @@ typedef struct {
 
 typedef struct {
     ParticleParts parts;
-    u8 buf14B0[0x30];
-    float vec14E0[4], vec14F0[4];
-    float vec1500[4], vec1510[4], vec1520[4];
+    float matrix[4][4];
+    float angles[4];
+    float position[4];
+    float origin[4];
+    float eruption[4];
     BlurTrack blurs[2];
     ParticleShake shakes[2];
     u8 pad15C8[8];
-    u8 buf15D0[0xB0];
-    u8 buf1680[0x140];
-    u8 buf17C0[0x40];
-    float f1800;
+    P8Fade fade;
+    u8 pad1610[0x70];
+    Burst impact;
+    u8 pad17A8[0x18];
+    P8SoundSequence sound;
+    u8 pad17F4[0x0C];
+    float yaw;
     int w1804;
     float phase;
     int finished;
 } PartScene9612;
 
-extern EePtr D_01B0A568;
+extern EePtr g_scene_work;
 
 extern void debris_ballistic_spin_step(ParticlePart *, void *, void *);
 
 void ifrit_summon_debris_part1_cb(ScriptWork *work, void *context)
 {
     EE_ARGUMENT(work); EE_ARGUMENT(context);
-    PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
-    int idx = EE_GET(struct T6_PrCls *, work->cls)->callbackIndex - 0x16;
-    debris_ballistic_spin_step(&s->parts.first[idx], work->data, work->data + 0x30);
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
+    int index = EE_GET(struct T6_PrCls *, work->cls)->callbackIndex - 0x16;
+    debris_ballistic_spin_step(&scene->parts.first[index], work->data, work->data + 0x30);
 }
 
 void ifrit_summon_debris_part2_cb(ScriptWork *work, void *context)
 {
     EE_ARGUMENT(work); EE_ARGUMENT(context);
-    PartScene9612 *s = EE_GET(PartScene9612 *, D_01B0A568);
-    int idx = EE_GET(struct T6_PrCls *, work->cls)->callbackIndex - 4;
-    debris_ballistic_spin_step(&s->parts.second[idx], work->data, work->data + 0x30);
+    PartScene9612 *scene = EE_GET(PartScene9612 *, g_scene_work);
+    int index = EE_GET(struct T6_PrCls *, work->cls)->callbackIndex - 4;
+    debris_ballistic_spin_step(&scene->parts.second[index], work->data, work->data + 0x30);
 }

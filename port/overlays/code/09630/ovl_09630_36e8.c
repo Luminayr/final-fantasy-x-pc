@@ -77,6 +77,7 @@ struct P8PObj {
     union {
         int chr;
         int countdown;
+        int index;
     } param;
     u16 flags;
     u8 mode;
@@ -114,7 +115,8 @@ typedef struct {
     float end;
     u8 pad104[12];
     int timer;
-    u8 pad114[12];
+    u8 pad114[8];
+    int target;
     int phase;
     s16 mode;
 } Burst;
@@ -138,25 +140,24 @@ typedef struct {
 typedef float MeshPassVector[4] __attribute__((aligned(16)));
 
 typedef struct {
-    union {
-        struct {
-            MeshPassVector axis;
-            MeshPassVector reflection;
-            MeshPassVector overlay;
-        } vectors;
-        float values[12];
-    } rotation;
-    MeshPassVector uv[20][96];
-    MeshPassVector modelRotation;
-    MeshPassVector modelPosition;
-} ThreePassMeshState;
-
-typedef struct {
     P8PObj objects[7];
     P8Mtx transforms[3];
     MeshPose poses[3];
     P8Vec origin, emissionPosition, restorePosition;
-    ThreePassMeshState mesh;
+
+    struct {
+        union {
+            struct {
+                MeshPassVector axis;
+                MeshPassVector reflection;
+                MeshPassVector overlay;
+            } vectors;
+            float values[12];
+        } rotation;
+        MeshPassVector uv[20][96];
+        MeshPassVector modelRotation;
+        MeshPassVector modelPosition;
+    } mesh;
     ColorTrack flash;
     u8 pad8290[0xA0];
     BlurTrack blur;
@@ -174,84 +175,84 @@ typedef struct {
     int emissionFrames, restorePose, finished;
 } MeshEffect09630;
 
-extern void effect_target_make_scale_rot_mtx(int, void *, void *);
+void effect_target_get_pos(int, void *, int);
 
-extern void vec3_add_rotated_offset(void *, void *, void *);
+float effect_target_get_yaw(int);
 
-extern s32 D_01B0C064;
+void effect_target_make_scale_rot_mtx(int, void *, void *);
 
-extern s32 D_01B0C084;
+void effect_target_set_org_mtx(int, void *);
 
-extern s32 D_01B0C0A4;
+void effect_target_set_visible(int, int);
 
-extern EePtr D_01B0C0B0;
+void effect_target_set_visible_appear(int, int);
 
-extern void effect_target_get_pos(s32, void *, s32);
+void effect_target_set_effect_level(int, int);
 
-extern float effect_target_get_yaw(s32);
+void vec3_add_rotated_offset(void *, void *, void *);
 
-extern void effect_target_set_org_mtx(s32, void *);
+extern s32 g_caster_motion_seq_done;
 
-extern void effect_target_set_visible_appear(s32, s32);
+extern s32 g_prop_motion_seq_done;
 
-extern void effect_target_set_visible(s32, s32);
+extern s32 g_cloak_motion_seq_done;
 
-extern void effect_target_set_effect_level(s32, s32);
+extern EePtr g_scene_work;
 
 extern void shiva_summon_build_crystal_uvs(void);
 
 void dark_shiva_summon_init_state(void)
 {
-    float sp0[4];
-    float sp10[4];
-    float sp20[4];
-    MeshEffect09630 *s0 = EE_GET(MeshEffect09630 *, D_01B0C0B0);
+    float pos[4];
+    float rot[4];
+    float offset[4];
+    MeshEffect09630 *work = EE_GET(MeshEffect09630 *, g_scene_work);
 
-    effect_target_get_pos(-1, sp0, 0);
-    vu0m_copy(s0->origin.f, sp0);
-    sp10[0] = 0.0f;
-    sp10[1] = effect_target_get_yaw(-1);
-    sp10[2] = 0.0f;
-    sp10[3] = 0.0f;
-    vu0m_copy(s0->poses[0].rotation.f, sp10);
-    vu0m_copy(s0->poses[0].position.f, sp0);
-    effect_target_set_org_mtx(-1, s0->transforms[0].r);
-    effect_target_make_scale_rot_mtx(-1, s0->transforms[0].r, sp10);
-    vu0m_copy(s0->transforms[0].r[3].f, s0->poses[0].position.f);
+    effect_target_get_pos(-1, pos, 0);
+    vu0m_copy(work->origin.f, pos);
+    rot[0] = 0.0f;
+    rot[1] = effect_target_get_yaw(-1);
+    rot[2] = 0.0f;
+    rot[3] = 0.0f;
+    vu0m_copy(work->poses[0].rotation.f, rot);
+    vu0m_copy(work->poses[0].position.f, pos);
+    effect_target_set_org_mtx(-1, work->transforms[0].r);
+    effect_target_make_scale_rot_mtx(-1, work->transforms[0].r, rot);
+    vu0m_copy(work->transforms[0].r[3].f, work->poses[0].position.f);
     effect_target_set_visible_appear(-1, 1);
     effect_target_set_visible(-1, 0);
     effect_target_set_effect_level(-1, 0);
 
-    s0->heading = sp10[1];
-    vu0m_copy(s0->emissionPosition.f, sp0);
-    sp20[0] = 0.0f;
-    sp20[1] = 0.0f;
-    sp20[2] = 15.0f;
-    vec3_add_rotated_offset(sp10, s0->emissionPosition.f, sp20);
+    work->heading = rot[1];
+    vu0m_copy(work->emissionPosition.f, pos);
+    offset[0] = 0.0f;
+    offset[1] = 0.0f;
+    offset[2] = 15.0f;
+    vec3_add_rotated_offset(rot, work->emissionPosition.f, offset);
 
-    vu0m_copy(s0->restorePosition.f, sp0);
-    sp20[0] = 0.0f;
-    sp20[1] = 0.0f;
-    sp20[2] = 24.0f;
-    vec3_add_rotated_offset(sp10, s0->restorePosition.f, sp20);
+    vu0m_copy(work->restorePosition.f, pos);
+    offset[0] = 0.0f;
+    offset[1] = 0.0f;
+    offset[2] = 24.0f;
+    vec3_add_rotated_offset(rot, work->restorePosition.f, offset);
 
     shiva_summon_build_crystal_uvs();
-    s0->finished = 0;
-    s0->mesh.rotation.values[0] = 0.0f;
-    s0->mesh.rotation.values[1] = 0.0f;
-    s0->mesh.rotation.values[2] = 0.0f;
-    s0->mesh.rotation.values[3] = 0.0f;
-    s0->mesh.rotation.values[4] = 0.0f;
-    s0->mesh.rotation.values[5] = 0.0f;
-    s0->mesh.rotation.values[6] = 0.0f;
-    s0->mesh.rotation.values[7] = 0.0f;
-    s0->mesh.rotation.values[8] = 0.0f;
-    s0->mesh.rotation.values[9] = 0.0f;
-    s0->mesh.rotation.values[10] = 0.0f;
-    s0->mesh.rotation.values[11] = 0.0f;
-    s0->drawTask = 0;
-    D_01B0C064 = 1;
-    s0->meshTask = 0;
-    D_01B0C084 = 1;
-    D_01B0C0A4 = 1;
+    work->finished = 0;
+    work->mesh.rotation.values[0] = 0.0f;
+    work->mesh.rotation.values[1] = 0.0f;
+    work->mesh.rotation.values[2] = 0.0f;
+    work->mesh.rotation.values[3] = 0.0f;
+    work->mesh.rotation.values[4] = 0.0f;
+    work->mesh.rotation.values[5] = 0.0f;
+    work->mesh.rotation.values[6] = 0.0f;
+    work->mesh.rotation.values[7] = 0.0f;
+    work->mesh.rotation.values[8] = 0.0f;
+    work->mesh.rotation.values[9] = 0.0f;
+    work->mesh.rotation.values[10] = 0.0f;
+    work->mesh.rotation.values[11] = 0.0f;
+    work->drawTask = 0;
+    g_caster_motion_seq_done = 1;
+    work->meshTask = 0;
+    g_prop_motion_seq_done = 1;
+    g_cloak_motion_seq_done = 1;
 }

@@ -1,6 +1,8 @@
 #ifndef FFX_DMA_CHANNEL_H
 #define FFX_DMA_CHANNEL_H
 
+/* EE DMA channels: control word, registers, tags, and the libdma functions that send. */
+
 #include "common.h"
 
 /* EE DMA channel control: STR is bit 8. */
@@ -47,6 +49,22 @@ typedef struct DmaRegisterMap {
     DmaChannel gif;
 } DmaRegisterMap;
 
+/* Tags of a DMA chain, for packets of qwc quadwords. CNT: the next tag follows the data; NEXT: it is at the address of
+ * the tag; REF: the data is at the address and the next tag follows this one; END: the last packet. */
+#define DMA_TAG_CNT(qwc) (0x10000000ULL | (qwc))
+#define DMA_TAG_NEXT(qwc) (0x20000000ULL | (qwc))
+#define DMA_TAG_REF(qwc) (0x30000000ULL | (qwc))
+#define DMA_TAG_END(qwc) (0x70000000ULL | (qwc))
+
+/* Tag word of a record in a DMA packet: clears the quadword at offset, then stores the word. member is the field of the
+ * record that lies there. The word goes through a variable of the caller. Needs vu0.h. */
+#define DMA_PACKET_TAG(packet, offset, member, word, value) \
+    do { \
+        MMI_SQ_ZERO(offset, packet); \
+        (word) = (value); \
+        (packet)->member.tag = (word); \
+    } while (0)
+
 /* MADR and TADR select scratchpad memory with bit 31. */
 #define DMA_SCRATCHPAD_ADDR(packet) (DISC_ADDR(packet) | 0x80000000U)
 #define DMA_SCRATCHPAD_CHAIN(packet) ((const void *)(packet)) /* sceDmaSend knows a scratchpad pointer */
@@ -56,12 +74,6 @@ typedef struct DmaRegisterMap {
  * Host pointers have no view bits. */
 #define EE_ADDRESS_MASK (~(uptr)0)
 
-
-#define DMA_ENABLE_TAG_TRANSFER(channel) (((DmaChannelRegs *)(channel))->chcr.word |= 0x40)
-
-
-#define DMA_SET_NORMAL_MODE(channel) (((DmaChannelRegs *)(channel))->chcr.bytes[0] &= 0xF3)
-
 /* The ABM and particle renderers load individual register addresses. */
 #define DMA_GIF_MADR (*(volatile u32 *)EE_ADDR(0x1000A010)) /* volatile: DMA D2_MADR (GIF) (HW MMIO) */
 #define DMA_GIF_QWC (*(volatile u32 *)EE_ADDR(0x1000A020)) /* volatile: DMA D2_QWC (GIF) (HW MMIO) */
@@ -69,6 +81,16 @@ typedef struct DmaRegisterMap {
 #define DMA_GIF_COMPLETE 4U
 #define DMA_GIF_CHANNEL ((DmaChannel *)EE_ADDR(0x1000A000))
 #define DMA_FROM_SPR_CHANNEL ((DmaChannel *)EE_ADDR(0x1000D000)) /* scratchpad to memory; sadr is the scratchpad address */
+
+/* Waits for the end of the last GIF DMA transfer (D2_CHCR, bit 8 = STR). */
+static inline void dmaWaitGif(void)
+{
+wait:
+    if (*(volatile u32 *)EE_ADDR(0x1000A000) & 0x100) { /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
+        goto wait; /* goto: the original builds the address again in every round; gcc moves it out of a while or do loop */
+    }
+}
+
 extern DmaChannel *g_OpDmaGif; /* GIF channel cached by the effect renderer */
 
 DmaChannel *sceDmaGetChan(int id);

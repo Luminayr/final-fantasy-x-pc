@@ -8,11 +8,17 @@ int _pppRunPart(Slot80 *, int);
 
 extern EePtr g_PppCurrentHeapMgr;
 
+static inline void SelectParticleHeap(HeapMgr *heap)
+{
+    EePtr *active = &g_PppCurrentHeapMgr;
+    *active = EE_PUT(heap);
+}
+
 int _pppRunPart(Slot80 *, int);
 
 void pppSetMatrix(Slot80 *);
 
-extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern unsigned char g_pppWorldMatrix[];
 
@@ -24,26 +30,20 @@ extern unsigned char g_pppScreenMatrix[];
 
 extern unsigned char g_pppWorldScreenMatrix[];
 
-extern float D_01B00748;
+extern float g_reaper_scale;
 
-extern float D_01B00764;
+extern float g_target_part_scale;
 
-extern HeapMgr D_01B007B8;
+extern HeapMgr g_particle_heap_mgr;
 
-int death_fury_ppp_step_part(Slot80 *p)
+int death_fury_ppp_step_part(Slot80 *part)
 {
-    EE_ARGUMENT(p);
-    float s;
-
-    s = D_01B00748 * D_01B00764;
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = s;
-    p->pose.scale[3] = 1.0f;
-    pppSetMatrix(p);
+    EE_ARGUMENT(part);
+    part->pose.scale[2] = part->pose.scale[1] = part->pose.scale[0] = g_reaper_scale * g_target_part_scale;
+    part->pose.scale[3] = 1.0f;
+    pppSetMatrix(part);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    {
-        HeapMgr *h = &D_01B007B8;
-        g_PppCurrentHeapMgr = EE_PUT(h);
-    }
-    return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
+    SelectParticleHeap(&g_particle_heap_mgr);
+    return _pppRunPart(part, PARTICLE_STEP_CALLBACKS) == 0;
 }

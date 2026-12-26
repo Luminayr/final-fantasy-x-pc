@@ -1,26 +1,16 @@
-#include "particle_runtime.h"
+#include "looping_particle.h"
+#include "p8_api.h"
+#include "externs.h"
 
-extern HeapCfg *D_01B00878;
-extern HeapMgr D_01B00880;
-extern int D_01B01258;
-extern char D_01B04648[];
+extern int g_effect_frame;
+extern char g_msg_s0_crash_init[];
 
-int func_01B03858(char *, ...);
-
-int geosgano_crash_init(Slot80 *p)
+int geosgano_crash_init(Slot80 *part)
 {
-    func_01B03858(D_01B04648, D_01B01258);
-    g_PppCurrentHeapMgr = &D_01B00880;
-    _pppStartPart(p, 0x1000, PARTICLE_PART(D_01B00878->parts, 0), 1);
-    p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = 0.295498997f;
-    p->pose.scale[3] = 1.0f;
-    p->pose.position.x = -163.7202606f;
-    p->pose.position.y = -66.0f;
-    p->pose.position.z = -47.80844879f;
-    p->pose.position.w = 1.0f;
-    p->pose.angles[0] = 0;
-    p->pose.angles[1] = 0;
-    p->pose.angles[2] = 0;
-    p->pose.angles[3] = 1;
+    effect_debug_log(g_msg_s0_crash_init, g_effect_frame);
+    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, GEOSGANO_PARTICLE_CRASH);
+    SetPartScale(part, 0.295498997f);
+    SetPartPosition(part, -163.7202606f, -66.0f, -47.80844879f);
+    SetPartAngles(part, 0, 0, 0);
     return 1;
 }

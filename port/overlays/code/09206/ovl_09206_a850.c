@@ -42,7 +42,7 @@ typedef struct EffectCamera {
     } transform;
     float unk40, unk44, roll;
     u32 pad4C;
-    EffectVec ref1, ref0;
+    EffectVec position, target;
     EffectTrack track[2];
     EffectRamp ramp[2];
     EffectCameraShake shake;
@@ -67,15 +67,15 @@ void effect_camera_shake_apply(EffectCamera *s)
     for (i = 0; i < p->samples1; i++) {
         sum += op_random(p->amplitude1);
     }
-    s->ref1.x += sum;
-    s->ref1.y += sum;
-    s->ref1.z += sum;
+    s->position.x += sum;
+    s->position.y += sum;
+    s->position.z += sum;
 
     sum = 0.0f;
     for (i = 0; i < p->samples0; i++) {
         sum += op_random(p->amplitude0);
     }
-    s->ref0.x += sum;
-    s->ref0.y += sum;
-    s->ref0.z += sum;
+    s->target.x += sum;
+    s->target.y += sum;
+    s->target.z += sum;
 }

@@ -50,11 +50,7 @@ typedef struct {
 typedef struct {
     EePtr cmds;
     int id, slot;
-
-    union {
-        EePtr chr;
-        u32 address;
-    } handle;
+    s32 handle;
     int pc, done;
     s16 wait;
     u16 timer;
@@ -85,39 +81,49 @@ typedef struct {
     float position[4];
     float velocity[3], angle;
     float scale;
-    float f34;
+    float zOffset;
     int life, colorDuration, colorFrame;
     ShapeColor startColor, endColor;
 } ShapeParticle;
+
+struct Oef2Hdr;
 
 extern float op_random(float);
 
 extern float op_random_p(float);
 
-extern int MsGetChrPos(int, void *);
-
-struct Oef2Hdr;
+extern int MsGetChrPos(int, float *);
 
 extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
 
+void shape_player_init(void *, void *);
+
+void *simple_particle_pool_alloc(void);
+
+void *bounce_particle_pool_alloc(void);
+
+void vec3_add_rotated_offset(void *, void *, void *);
+
 struct Oef2Hdr;
 
-extern struct Oef2Hdr D_01B0DC20;
+extern struct Oef2Hdr g_effect_oef2_data;
 
-extern void vec3_add_rotated_offset(void *, void *, void *);
-
-static inline void copy_vec(void *dst, void *src)
+static __inline__ void copy_vec(void *dst, void *src)
 {
     vu0m_copy(dst, src);
 }
 
+static inline float wrapped_angle(float angle)
+{
+    if (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    } else if (angle < -3.1415927f) {
+        angle += 6.2831855f;
+    }
+    return angle;
+}
+
 extern int MsGetChrDir(s32, void *);
-
-extern ShapeParticle *simple_particle_pool_alloc(void);
-
-extern BounceParticle *bounce_particle_pool_alloc(void);
-
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
 
 void thwack_launch_debris_cb(P8CharacterPath *arg)
 {
@@ -127,7 +133,6 @@ void thwack_launch_debris_cb(P8CharacterPath *arg)
     float v20[4];
     float v30[4];
     s32 i;
-    float ang;
 
     if (arg->remaining >= 19) {
         return;
@@ -137,13 +142,7 @@ void thwack_launch_debris_cb(P8CharacterPath *arg)
     v30[0] = 0.0f;
     v30[2] = 0.0f;
     MsGetChrDir(arg->characterId, &v30[1]);
-    ang = 4.712389f - v30[1];
-    if (ang > 3.1415927f) {
-        ang -= 6.2831855f;
-    } else if (ang < -3.1415927f) {
-        ang += 6.2831855f;
-    }
-    v30[1] = ang;
+    v30[1] = wrapped_angle(4.712389f - v30[1]);
 
     for (i = 0; i < 3; i++) {
         ShapeParticle *p = simple_particle_pool_alloc();
@@ -155,7 +154,7 @@ void thwack_launch_debris_cb(P8CharacterPath *arg)
         v20[2] = op_random(5.0f);
         copy_vec(v10, v00);
         vec3_add_rotated_offset(v30, v10, v20);
-        shape_player_init(&p->animation, op_oef2_a_get(&D_01B0DC20, 9, 0));
+        shape_player_init(&p->animation, op_oef2_a_get(&g_effect_oef2_data, 9, 0));
         p->position[0] = v10[0];
         p->position[1] = v00[1] - 4.0f;
         p->position[2] = v10[2];
@@ -182,7 +181,7 @@ void thwack_launch_debris_cb(P8CharacterPath *arg)
         v20[2] = op_random(5.0f) - 10.0f;
         copy_vec(v10, v00);
         vec3_add_rotated_offset(v30, v10, v20);
-        shape_player_init(&p->animation, op_oef2_a_get(&D_01B0DC20, 9, 1));
+        shape_player_init(&p->animation, op_oef2_a_get(&g_effect_oef2_data, 9, 1));
         p->pos.x = v10[0];
         p->update = 0;
         p->pos.y = v00[1] - 4.0f;
@@ -198,13 +197,10 @@ void thwack_launch_debris_cb(P8CharacterPath *arg)
         p->angle = op_random(3.1415927f);
         p->angularVelocity = 0.0f;
         p->scale = (op_random_p(0.4f) + 1.0f) * 0.006f;
-        {
-            volatile BounceParticle *fade = p;
-            fade->endColor.rgba[3] = 0;
-            fade->life = 6;
-            fade->colorDuration = 6;
-            fade->colorFrame = 0;
-        }
+        p->life = 6;
+        p->colorDuration = 6;
+        p->colorFrame = 0;
+        p->endColor.rgba[3] = 0;
     }
 
     for (i = 0; i < 3; i++) {
@@ -217,7 +213,7 @@ void thwack_launch_debris_cb(P8CharacterPath *arg)
         v20[2] = op_random(5.0f) - 10.0f;
         copy_vec(v10, v00);
         vec3_add_rotated_offset(v30, v10, v20);
-        shape_player_init(&p->animation, op_oef2_a_get(&D_01B0DC20, 9, 2));
+        shape_player_init(&p->animation, op_oef2_a_get(&g_effect_oef2_data, 9, 2));
         p->position[0] = v10[0];
         p->position[1] = v00[1] - 4.0f;
         p->position[2] = v10[2];
@@ -227,12 +223,9 @@ void thwack_launch_debris_cb(P8CharacterPath *arg)
         p->velocity[2] = op_random(2.0f);
         p->angle = op_random(3.1415927f);
         p->scale = (op_random_p(0.4f) + 1.0f) * 0.05f;
-        {
-            volatile ShapeParticle *fade = p;
-            fade->endColor.rgba[3] = 0;
-            fade->life = 6;
-            fade->colorDuration = 6;
-            fade->colorFrame = 0;
-        }
+        p->life = 6;
+        p->colorDuration = 6;
+        p->colorFrame = 0;
+        p->endColor.rgba[3] = 0;
     }
 }

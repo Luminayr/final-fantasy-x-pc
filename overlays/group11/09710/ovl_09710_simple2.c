@@ -1,26 +1,16 @@
-#include "ffx/particle_step.h"
-#include "particle_runtime.h"
-#include "ovl_globals.h"
+#include "looping_particle.h"
+#include "p8_api.h"
 
-extern HeapMgr D_01B00808;
-extern int D_01B012C0;
-void sceVu0MulMatrix(void *a, void *b, void *c);
-int func_01B03970(char *fmt, ...);
-extern char D_01B04BF8[];
+extern int g_effect_frame;
+extern char g_msg_s1_splash_dive_close[];
 
-int macalania_spring3_dive_splash_update(Slot80 *p)
+int macalania_spring3_dive_splash_update(Slot80 *part)
 {
-    pppSetMatrix(p);
-    sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
-    sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &D_01B00808;
-    return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
+    return RunPart(part);
 }
 
-int macalania_spring3_dive_splash_close(Slot80 *p)
+int macalania_spring3_dive_splash_close(Slot80 *part)
 {
-    func_01B03970(D_01B04BF8, D_01B012C0);
-    g_PppCurrentHeapMgr = &D_01B00808;
-    _pppAllFreePObject(p);
-    return 1;
+    effect_debug_log(g_msg_s1_splash_dive_close, g_effect_frame);
+    return FreePart(part);
 }

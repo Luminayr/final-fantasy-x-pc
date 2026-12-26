@@ -2,28 +2,26 @@
 #define FFX_OVERLAY_POSITION_TRAIL_H
 
 #include "p6_overlay.h"
+#include "ego.h"
 
-/* 09431:1B880 constructs this effect and registers 1B290 as its update. */
+struct ShapeAnimation;
+
+/* The trail behind an orb of Total Annihilation (09431): sprites along the last four places of `source`.
+ * total_annihilation_orb_trail_start sets it up. */
 typedef struct {
-    u8 pad00[0x18];
+    EgoTask task;
     u32 state;
     int pad1C, frame;
-    u8 *animation;
+    struct ShapeAnimation *animation;
     EgoStdMat *source;
     u8 pad2C[4];
     float history[4][4];
     EgoVec position, scale;
     EgoIVec rotation;
     EgoStdMat transform;
-    u8 drawable[0xE8];
-    int flags;
+    EgoNdPart part;
 } PositionTrail;
 
-typedef struct {
-    void *handle;
-    PositionTrail *trail;
-} PositionTrailTask;
-
-extern void total_annihilation_orb_trail_task(PositionTrailTask *);
+extern void total_annihilation_orb_trail_task(EgoTaskCall *);
 
 #endif

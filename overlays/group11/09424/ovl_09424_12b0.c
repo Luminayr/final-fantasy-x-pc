@@ -1,60 +1,34 @@
-#include "common.h"
-
+/* Effect 09424 (Desperado): the muzzle of the gun, half a unit along bone 6 of the caster (its offsets count in
+ * thousandths), and a particle that is tied to it. With each impact the blur starts again at 80 and is gone after 16
+ * frames, and the screen shakes for 10. */
+#include "p8_types.h"
+#include "blur_track.h"
 #include "ovl_vec.h"
+#include "particle_shake.h"
 #include "ovl_resident.h"
-typedef struct {
-    u8 pad00[0x4];
-    s32 w04;
-    s32 w08;
-    u8 pad0C[0x4];
-    s32 w10;
-    s32 w14;
-} Obj8250;
+#include "p8_api.h"
+extern BlurTrack g_screen_blur;
+extern ParticleShake g_screen_shake;
 
-typedef struct {
-    u8 pad00[0x1C];
-    s32 w1C;
-    float f20;
-    u8 pad24[0x4];
-    s32 w28;
-} Obj8270;
+void desperado_get_muzzle_pos(float *out);
+void desperado_get_muzzle_mtx(float (*out)[4]);
 
-extern Obj8250 D_01B08250;
-extern Obj8270 D_01B08270;
-
-extern void effect_target_get_bone_pos(s32, s32, void *, void *);
-extern void effect_target_get_bone_mtx_unscaled(s32, s32, void *);
-
-void desperado_get_muzzle_pos(void *a0);
-void desperado_get_muzzle_mtx(void *a0);
-
-void desperado_muzzle_attach_cb(u8 *a0)
+void desperado_muzzle_attach_cb(P8PObj *muzzle)
 {
-    desperado_get_muzzle_mtx(a0 + 0x80);
-    desperado_get_muzzle_pos(a0 + 0xD0);
-    a0[0x126] = 2;
+    desperado_get_muzzle_mtx(muzzle->basis.matrix);
+    desperado_get_muzzle_pos(muzzle->trans.f);
+    muzzle->mode = 2;
 }
 
-void desperado_blur_shake_reset(void)
+void desperado_blur_shake_start(P8PObj *particle)
 {
-    Obj8250 *o1 = &D_01B08250;
-    s32 c16 = 16;
-    Obj8270 *o2;
-    s32 c10;
-    s32 c80;
-    float f0;
-
-    o2 = &D_01B08270;
-    f0 = 0.1f;
-    c10 = 10;
-    o1->w10 = c16;
-    c80 = 80;
-    o2->w28 = c10;
-    *(volatile s32 *)&o1->w04 = c80;
-    *(volatile float *)&o2->f20 = f0;
-    *(volatile s32 *)&o1->w08 = 0;
-    *(volatile s32 *)&o1->w14 = c16;
-    o2->w1C = 0;
+    g_screen_blur.start = 80;
+    g_screen_blur.end = 0;
+    g_screen_blur.duration = 16;
+    g_screen_blur.remaining = 16;
+    g_screen_shake.increment = 0.1f;
+    g_screen_shake.phase = 0;
+    g_screen_shake.remaining = 10;
 }
 
 void *desperado_get_actor_handle(void)
@@ -62,24 +36,24 @@ void *desperado_get_actor_handle(void)
     return MsGetChrHandle(20);
 }
 
-void desperado_get_muzzle_pos(void *a0)
+void desperado_get_muzzle_pos(float *out)
 {
-    Vec4 v;
+    Vec4 offset;
 
-    v.x = 500.0f;
-    v.y = 0.0f;
-    v.z = 0.0f;
-    v.w = 1.0f;
-    effect_target_get_bone_pos(-1, 6, &v, a0);
+    offset.x = 500.0f;
+    offset.y = 0.0f;
+    offset.z = 0.0f;
+    offset.w = 1.0f;
+    effect_target_get_bone_pos(-1, 6, &offset, out);
 }
 
-void desperado_get_muzzle_mtx(void *a0)
+void desperado_get_muzzle_mtx(float (*out)[4])
 {
-    float m0[16];
-    float m1[16];
+    float turn[16];
+    float bone_mtx[16];
 
-    effect_target_get_bone_mtx_unscaled(-1, 6, m1);
-    sceVu0UnitMatrix(m0);
-    sceVu0RotMatrixY(m0, m0, -1.5707964f);
-    sceVu0MulMatrix(a0, m1, m0);
+    effect_target_get_bone_mtx_unscaled(-1, 6, bone_mtx);
+    sceVu0UnitMatrix(turn);
+    sceVu0RotMatrixY(turn, turn, -1.5707964f);
+    sceVu0MulMatrix(out, bone_mtx, turn);
 }

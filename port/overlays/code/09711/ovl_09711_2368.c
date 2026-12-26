@@ -62,13 +62,20 @@ typedef struct {
     s16 pad18E;
 } SceneCamera;
 
-extern char D_01B0ADF0[];
+void scene_camera_update_slot(SceneCamera *);
 
-extern char D_01B0AE10[];
+static __inline__ void copy_vec(void *dst, void *src)
+{
+    vu0m_copy(dst, src);
+}
 
-extern char D_01B0AE20[];
+extern char g_msg_camera_bad_mode[];
 
-extern int D_01B0B41C;
+extern char g_kacam_file_name[];
+
+extern char g_msg_field_len[];
+
+extern int g_effect_camera_id;
 
 int Sg_GetCurExecFrames(void);
 
@@ -78,11 +85,11 @@ void effect_camera_roll_step_checked(CameraRoll *, float *);
 
 void effect_camera_depth_step_checked(CameraDepth *, float *);
 
-void effect_camera_shake_apply(void *);
+void effect_camera_shake_apply(SceneCamera *);
 
-int func_002EF240(const char *, ...);
+int printf(const char *, ...);
 
-void effect_debug_error_screen(int, char *, int);
+void effect_debug_error_screen(int, const char *, int);
 
 void sceVu0ApplyMatrix(void *, void *, void *);
 
@@ -94,7 +101,7 @@ void MsCameraSetScrDpt(int, float);
 
 void effect_get_map_center(void *);
 
-void Cam_GetPos(int, int, float *, float *, float *);
+void Cam_GetPos(u32, int, float *, float *, float *);
 
 float vec3_distance(void *, void *);
 
@@ -118,39 +125,32 @@ void scene_camera_update_slot(SceneCamera *s)
             if (mode == 1) {
                 effect_camera_shake_apply(s);
             } else {
-                func_002EF240(D_01B0ADF0, mode);
-                effect_debug_error_screen(14, D_01B0AE10, 305);
+                printf(g_msg_camera_bad_mode, mode);
+                effect_debug_error_screen(14, g_kacam_file_name, 305);
             }
         }
     }
     if (s->active == 1) {
-        float *rp;
         if (s->useMatrix == 0) {
-
-(vu0_regs.gpr[7] = vu0m_load(s->eye));
-vu0m_store(eye, vu0_regs.gpr[7]);
-rp = ref;
-(vu0_regs.gpr[7] = vu0m_load(s->ref));
-vu0m_store(rp, vu0_regs.gpr[7]);
-
- } else {
+            copy_vec(eye, s->eye);
+            copy_vec(ref, s->ref);
+        } else {
             sceVu0ApplyMatrix(eye, s->transform, s->eye);
-            rp = ref;
-            sceVu0ApplyMatrix(rp, s->transform, s->ref);
+            sceVu0ApplyMatrix(ref, s->transform, s->ref);
         }
-        cam = D_01B0B41C;
+        cam = g_effect_camera_id;
         MsCameraSetRect(cam, 1, eye);
-        MsCameraSetRect(cam, 0, rp);
+        MsCameraSetRect(cam, 0, ref);
         MsCameraSetRoll(cam, s->roll);
         MsCameraSetScrDpt(cam, s->screenDepth);
         ref[0] = 0.0f;
         ref[1] = 0.0f;
         ref[2] = 0.0f;
         ref[3] = 1.0f;
-        effect_get_map_center(rp);
-        Cam_GetPos(D_01B0B41C, 1, &eye[0], &eye[1], &eye[2]);
+        effect_get_map_center(ref);
+        Cam_GetPos(g_effect_camera_id, 1, &eye[0], &eye[1], &eye[2]);
         eye[3] = 1.0f;
         eye[1] = 0.0f;
-        op_num(D_01B0AE20, (double)vec3_distance(rp, eye));
+        op_num(g_msg_field_len, vec3_distance(ref, eye));
     }
 }

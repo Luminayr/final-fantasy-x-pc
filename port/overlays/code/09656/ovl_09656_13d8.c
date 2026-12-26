@@ -26,6 +26,19 @@ typedef struct {
 } ColorTrack;
 
 typedef struct {
+    u8 pad00[0xF0], color[4], padF4[4];
+    float start;
+    float scale;
+    float end;
+    u8 pad104[12];
+    int timer;
+    u8 pad114[8];
+    int target;
+    int phase;
+    s16 mode;
+} Burst;
+
+typedef struct {
     float offset[4], angles[4], spin[4], position[4], velocity[4], acceleration[4];
 } Particle;
 
@@ -40,18 +53,6 @@ typedef struct {
     u8 pad790[0x10];
     int countdown, phase;
 } Emitter;
-
-typedef struct {
-    u8 pad00[0xF0], color[4], padF4[4];
-    float start;
-    float scale;
-    float end;
-    u8 pad104[12];
-    int timer;
-    u8 pad114[12];
-    int phase;
-    s16 mode;
-} Burst;
 
 typedef struct ParticleShake ParticleShake;
 
@@ -84,19 +85,17 @@ struct P8Task {
 
 typedef struct {
     s32 flags;
-    EePtr packetStart;
-    u8 drawIdLo, drawIdHi, x0A, pad0B;
-    u16 x0C, x0E;
+    EePtr workBuffer;
+    struct { u8 alpha, fix; } blend;
+    u8 x0A, pad0B;
+    struct { u16 texture, palette; } textureOffsets;
     s32 u, v;
     u8 red, green, blue, alpha;
-    s8 x1C, x1D, x1E;
-    u8 x1F;
-    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix;
-    EePtr x30;
-
-    float clearPacket, clearPoints, clear3C;
-    u16 x40, x42;
-    float clear44, clear48;
+    s8 specular[4];
+    EePtr matrix; EePtr lightColors; EePtr lightPositions; EePtr localMatrix; EePtr viewMatrix;
+    EePtr packet; EePtr points; EePtr normals;
+    u16 x40[2];
+    EePtr secondMatrix; EePtr x48;
     u8 baseLevel, lightLevel;
     u8 pad4E[0x22];
 } __attribute__((aligned(8))) OverlayDraw;
@@ -148,7 +147,7 @@ typedef struct {
     ParticleModel startModel;
     u8 pad130[0x390];
     ParticleModel groundModel;
-    ParticleModel sourceModel;
+    ParticleModel groundHighModel;
     ParticleModel burstModel;
     u8 pad850[0x130];
     ParticleModel model;
@@ -156,7 +155,7 @@ typedef struct {
     ParticleModel targetModels[24];
     ParticleModel pair[2];
     u8 transform[0x30];
-    float sourceCopy[4];
+    float transformPosition[4];
     float facing[4];
     float source[4];
     float start[4];
@@ -187,9 +186,19 @@ typedef struct {
     int finished;
 } ParticleScene9607;
 
-extern EePtr D_01B0A988;
+static inline float wrapped_angle(float angle)
+{
+    if (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    } else if (angle < -3.1415927f) {
+        angle += 6.2831855f;
+    }
+    return angle;
+}
 
-extern EePtr D_01B0A98C;
+extern EePtr g_scene_work;
+
+extern EePtr g_ground_slab_mesh;
 
 extern void vec3_add_rotated_offset(float *, float *, float *);
 
@@ -203,71 +212,49 @@ extern int yiRectToOMD(void *, int, void *, int, void *, float *, float *, int);
 
 void hellfire_build_arena_bounds(void)
 {
-    float m0[4][4];
-    float m1[4][4];
-    float v0[4];
+    float world[4][4];
+    float inverse[4][4];
+    float center[4];
     float rot[4];
-    float off[4];
-    float pmin[4];
-    float pmax[4];
+    float offset[4];
+    float low[4];
+    float high[4];
     ParticleScene9607 *scene;
-    float a;
     s32 bits;
 
-    off[0] = 31.433401107788086f;
-    off[1] = 0.0f;
-    off[2] = 0.4188059866428375f;
-    off[3] = 1.0f;
-    scene = EE_GET(ParticleScene9607 *, D_01B0A988);
+    offset[0] = 31.433401107788086f;
+    offset[1] = 0.0f;
+    offset[2] = 0.4188059866428375f;
+    offset[3] = 1.0f;
+    scene = EE_GET(ParticleScene9607 *, g_scene_work);
 
     rot[0] = 0.0f;
-    a = scene->facing[1] - 1.22173059f;
-    if (a > 3.14159274f) {
-        a -= 6.28318548f;
-    } else if (a < -3.14159274f) {
-        a += 6.28318548f;
-    }
-    rot[1] = a;
+    rot[1] = wrapped_angle(scene->facing[1] - 1.2217306f);
     rot[2] = 0.0f;
     rot[3] = 0.0f;
 
-    vu0m_copy(v0, scene->source);
-    vec3_add_rotated_offset(rot, v0, off);
+    vu0m_copy(center, scene->source);
+    vec3_add_rotated_offset(rot, center, offset);
 
-    a = scene->facing[1] - 1.74532926f;
-    if (a > 3.14159274f) {
-        a -= 6.28318548f;
-    } else if (a < -3.14159274f) {
-        a += 6.28318548f;
-    }
-    rot[1] = a;
+    rot[1] = wrapped_angle(scene->facing[1] - 1.7453293f);
 
-    sceVu0UnitMatrix(&m0[0][0]);
-    sceVu0RotMatrix(&m0[0][0], &m0[0][0], rot);
+    sceVu0UnitMatrix(&world[0][0]);
+    sceVu0RotMatrix(&world[0][0], &world[0][0], rot);
 
-    {
-        float sc = 0.100000001f;
-        float *dst;
-        dst = m0[3];
+    (vu0m_scale(world[3], center, 0.1f, 3), ((bits) = ({ __typeof__(0.1f) _val = (0.1f); __typeof__(bits) _out; __builtin_memcpy(&_out, &_val, 4); _out; })));
 
-        (vu0m_scale(dst, v0, sc, 3), ((bits) = ({ __typeof__(sc) _val = (sc); __typeof__(bits) _out; __builtin_memcpy(&_out, &_val, 4); _out; })));
-    }
+    sceVu0InversMatrix(&inverse[0][0], &world[0][0]);
 
-    sceVu0InversMatrix(&m1[0][0], &m0[0][0]);
+    low[0] = -4.9000001f;
+    low[1] = 0.0f;
+    low[2] = -4.9000001f;
+    low[3] = 1.0f;
+    high[0] = 4.80000019f;
+    high[1] = 0.0f;
+    high[2] = 4.80000019f;
+    high[3] = 1.0f;
+    yiRectToOMD(EE_GET(struct YiMesh1854D8 *, g_ground_slab_mesh), 0x80000, 0, 0, &inverse[0][0], low, high, 1);
 
-    pmin[0] = -4.9000001f;
-    pmin[1] = 0.0f;
-    pmin[2] = -4.9000001f;
-    pmin[3] = 1.0f;
-    pmax[0] = 4.80000019f;
-    pmax[1] = 0.0f;
-    pmax[2] = 4.80000019f;
-    pmax[3] = 1.0f;
-    yiRectToOMD(EE_GET(struct YiMesh1854D8 *, D_01B0A98C), 0x80000, 0, 0, &m1[0][0], pmin, pmax, 1);
-
-    {
-        float *minimum = scene->bounds.min;
-        vu0m_copy(minimum, pmin);
-    }
-    vu0m_copy(scene->bounds.max, pmax);
+    vu0m_copy(scene->bounds.min, low);
+    vu0m_copy(scene->bounds.max, high);
 }

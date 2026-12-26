@@ -6,13 +6,45 @@
 
 extern EePtr g_PppCurrentHeapMgr;
 
+static inline void SelectParticleHeap(HeapMgr *heap)
+{
+    EePtr *active = &g_PppCurrentHeapMgr;
+    *active = EE_PUT(heap);
+}
+
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
 
 int _pppRunPart(Slot80 *, int);
 
+static inline Slot80 *StartParticlePart(Slot80 *slot, HeapMgr *heap, HeapCfg *config, int part)
+{
+    u32 *parts = ((u32 *)ffxHostAddress((unsigned int)(config->parts)));
+
+    SelectParticleHeap(heap);
+    _pppStartPart(slot, 0x1000, ((PppPdt *)ffxHostAddress((unsigned int)(parts[part]))), 1);
+    return slot;
+}
+
 void pppSetMatrix(Slot80 *);
 
 void _pppStartPart(Slot80 *, int, PppPdt *, int);
+
+static inline void SetSlotTransform(Slot80 *slot, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
+{
+    slot->pose.angles[0] = (int)rx;
+    slot->pose.angles[1] = (int)ry;
+    slot->pose.position.x = x;
+    slot->pose.angles[2] = (int)rz;
+    slot->pose.position.y = y;
+    slot->pose.position.z = z;
+    slot->pose.scale[0] = sx;
+    slot->pose.scale[1] = sy;
+    slot->pose.scale[2] = sz;
+    slot->pose.position.w = 1.0f;
+    slot->slotIndex = 1;
+    slot->pose.angles[3] = 1;
+    slot->pose.scale[3] = 1.0f;
+}
 
 struct HeapMgr;
 
@@ -20,13 +52,13 @@ extern EePtr g_PppCurrentHeapMgr;
 
 extern u8 g_pppWorldMatrix[];
 
-extern u8 g_pppCameraMatrix[];
+extern float g_pppCameraMatrix[4][4];
 
-extern u8 g_pppWorldViewMatrix[];
+extern float g_pppWorldViewMatrix[4][4];
 
-extern u8 g_pppScreenMatrix[];
+extern float g_pppScreenMatrix[4][4];
 
-extern u8 g_pppWorldScreenMatrix[];
+extern float g_pppWorldScreenMatrix[4][4];
 
 struct PppMngFull;
 
@@ -36,63 +68,64 @@ int _pppRunPart(Slot80 *, int);
 
 void op_oef2_set2(void *);
 
-int op_oef2_tex_clut_cue_multi(void *, unsigned short, unsigned short, int);
+int op_oef2_tex_clut_cue_multi(Oef2Hdr *, unsigned short, unsigned short, int);
 
-void sceVu0MulMatrix(void *, void *, void *);
+void sceVu0MulMatrix(void *, const void *, const void *);
 
-extern HeapMgr D_HEAP;
+struct Oef2Hdr;
 
-extern HeapCfg D_CFG;
+extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0CopyMatrix(void *, void *);
 
-void particle_slot_start_transform(Slot80 *o, int id, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
+extern void op_oef2_set2(void *);
+
+extern int op_oef2_tex_clut_cue_multi(Oef2Hdr *, unsigned short, unsigned short, int);
+
+extern void op_oef2_set2(void *);
+
+extern HeapMgr g_particle_heap_mgr;
+
+extern HeapCfg g_particle_cfg_data;
+
+extern HeapMgr g_particle_heap_mgr;
+
+extern HeapCfg g_particle_cfg_data;
+
+void particle_slot_start_transform(Slot80 *slot, int part, float x, float y, float z, float rx, float ry, float rz, float sx, float sy, float sz)
 {
-    EE_ARGUMENT(o);
-    g_PppCurrentHeapMgr = EE_PUT(&D_HEAP);
-    _pppStartPart(o, 0x1000, ((struct PppPdt *)ffxHostAddress((unsigned int)(((u32 *)ffxHostAddress((unsigned int)(D_CFG.parts)))[id]))), 1);
-    o->pose.angles[0] = (int)rx;
-    o->pose.angles[1] = (int)ry;
-    o->pose.position.x = x;
-    o->pose.angles[2] = (int)rz;
-    o->pose.position.y = y;
-    o->pose.position.z = z;
-    o->pose.scale[0] = sx;
-    o->pose.scale[1] = sy;
-    o->pose.scale[2] = sz;
-    o->pose.position.w = 1.0f;
-    o->slotIndex = 1;
-    o->pose.angles[3] = 1;
-    o->pose.scale[3] = 1.0f;
+    EE_ARGUMENT(slot);
+    StartParticlePart(slot, &g_particle_heap_mgr, &g_particle_cfg_data, part);
+    SetSlotTransform(slot, x, y, z, rx, ry, rz, sx, sy, sz);
 }
 
-void particle_slot_update_active(Slot80 *o)
+void particle_slot_update_active(Slot80 *slot)
 {
-    EE_ARGUMENT(o);
-    if (o->slotIndex != 0) {
-        pppSetMatrix(o);
+    EE_ARGUMENT(slot);
+    if (slot->slotIndex != 0) {
+        pppSetMatrix(slot);
         sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
         sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-        g_PppCurrentHeapMgr = EE_PUT(&D_HEAP);
-        if (_pppRunPart(o, PARTICLE_STEP_CALLBACKS) != 0) {
-            o->slotIndex = 0;
+        g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+        if (_pppRunPart(slot, PARTICLE_STEP_CALLBACKS) != 0) {
+            slot->slotIndex = 0;
         }
     }
 }
 
-void particle_slot_update_view_space(Slot80 *o)
+void particle_slot_update_view_space(Slot80 *slot)
 {
-    EE_ARGUMENT(o);
-    pppSetMatrix(o);
+    EE_ARGUMENT(slot);
+    pppSetMatrix(slot);
     sceVu0CopyMatrix(g_pppWorldViewMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = EE_PUT(&D_HEAP);
-    if (_pppRunPart(o, PARTICLE_STEP_CALLBACKS) != 0) {
-        o->slotIndex = 0;
+    g_PppCurrentHeapMgr = EE_PUT(&g_particle_heap_mgr);
+    if (_pppRunPart(slot, PARTICLE_STEP_CALLBACKS) != 0) {
+        slot->slotIndex = 0;
     }
 }
 
-void effect_cue_tex_clut_all(void *res)
+void effect_cue_tex_clut_all(struct Oef2Hdr *res)
 {
     EE_ARGUMENT(res);
     op_oef2_set2(res);

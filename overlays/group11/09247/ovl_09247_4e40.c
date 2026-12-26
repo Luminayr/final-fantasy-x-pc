@@ -1,23 +1,38 @@
 #include "p6_short_visit.h"
+#include "scene.h"
 #include "ovl_resident.h"
 
-typedef struct {
-    EgoNode node;
-    void *p1C;
-    void *p20;
-    int p24;
-    int flags;
-} Obj4DB0_09247_4e40;
-
 extern void EgoChrs_cleanup(void **);
-extern void func_01B04D48(void **);
-extern void func_01B04F90(void **);
-extern void func_01B06710(void **);
-extern void func_01B06818(void **);
+extern void EgoChrs_detach(void **);
+extern void EgoChrDraw_detach(void **);
 
-void func_01B04E40(void **a)
+void EgoChrDraw_free(void **a)
 {
     (void)a;
+}
+
+static __inline__ void ego_chrs_detach(EgoChrs *group)
+{
+    void *m = group;
+    EgoChrs_detach(&m);
+}
+
+static __inline__ void ego_chrs_cleanup(EgoChrs *group)
+{
+    void *m = group;
+    EgoChrs_cleanup(&m);
+}
+
+static __inline__ void ego_chr_draw_detach(EgoChrDrawNode *node)
+{
+    void *m = node;
+    EgoChrDraw_detach(&m);
+}
+
+static __inline__ void ego_chr_draw_free(EgoChrDrawNode *node)
+{
+    void *m = node;
+    EgoChrDraw_free(&m);
 }
 
 void EgoChrDraw_visit(EgoShortVisit *a)
@@ -39,26 +54,15 @@ void EgoChrDraw_visit(EgoShortVisit *a)
     }
 
     if (a->done & 1) {
-        Obj4DB0_09247_4e40 *obj = (Obj4DB0_09247_4e40 *)a->cur;
-        Ch_DrawMainSituation(obj->p24);
+        EgoChrDrawNode *obj = (EgoChrDrawNode *)a->cur;
+        Ch_DrawMainSituation(obj->situation);
         if (obj->flags & 1) {
-            void *t0 = obj->p1C;
-            void *t1;
-            void *t2;
-            void *t3;
-            void *t4;
-            void *t5;
-            func_01B06818(&t0);
-            t1 = obj->p1C;
-            func_01B06710(&t1);
-            t2 = obj->p20;
-            func_01B04D48(&t2);
-            t3 = obj->p20;
-            EgoChrs_cleanup(&t3);
-            t4 = obj;
-            func_01B04F90(&t4);
-            t5 = obj;
-            func_01B04E40(&t5);
+            ego_chr_detach(obj->caster);
+            ego_chr_restore(obj->caster);
+            ego_chrs_detach(obj->group);
+            ego_chrs_cleanup(obj->group);
+            ego_chr_draw_detach(obj);
+            ego_chr_draw_free(obj);
         }
     }
 }
