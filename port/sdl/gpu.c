@@ -32,12 +32,13 @@ typedef struct Array {
     u8 *data;
     u32 size, room;                       /* bytes */
     SDL_GPUBuffer *buffer;
-    u32 bufferSize;
+    u32 bufferSize, sent;                 /* retain an uploaded prefix across submissions */
 } Array;
 enum { STATES, PALETTES, PRIMS, TILES, ENTRIES, BLOCKS, WORDS, ARRAYS };
 static Array s_Arrays[ARRAYS];
-/* Linear images share the read-only palette buffer. One copy per submission,
- * including when several materials sample the same image with different palettes. */
+/* Images and their palette tables are immutable once submitted. Append to
+ * the same GPU buffer until it fills. Start over only between submissions. */
+enum { IMAGE_BUFFER_BYTES = 16 * 1024 * 1024 };
 static struct {
     u64 serial;
     u32 offset;
@@ -397,7 +398,20 @@ static void sendArrays(SDL_GPUCopyPass *pass)
     u8 *map;
 
     for (i = 0; i < ARRAYS; i++) {
-        total += (s_Arrays[i].size + 255) & ~255u;
+        Array *a = &s_Arrays[i];
+
+        if (a->size > a->bufferSize || !a->buffer) {
+            if (a->buffer) {
+                SDL_ReleaseGPUBuffer(s_Device, a->buffer);
+            }
+            a->bufferSize = a->size * 2 > 65536 ? a->size * 2 : 65536;
+            if (i == PALETTES && s_Stats.bindings && a->bufferSize < IMAGE_BUFFER_BYTES) {
+                a->bufferSize = IMAGE_BUFFER_BYTES;
+            }
+            a->buffer = newBuffer(a->bufferSize);
+            a->sent = 0;
+        }
+        total += (a->size - a->sent + 255) & ~255u;
     }
     if (total > s_UploadSize) {
         if (s_Upload) {
@@ -411,27 +425,26 @@ static void sendArrays(SDL_GPUCopyPass *pass)
         ffxFatal("GPU: %s", SDL_GetError());
     }
     for (i = 0, total = 0; i < ARRAYS; i++) {
-        memcpy(map + total, s_Arrays[i].data, s_Arrays[i].size);
-        total += (s_Arrays[i].size + 255) & ~255u;
+        Array *a = &s_Arrays[i];
+        u32 bytes = a->size - a->sent;
+
+        if (bytes) {
+            memcpy(map + total, a->data + a->sent, bytes);
+            total += (bytes + 255) & ~255u;
+        }
     }
     SDL_UnmapGPUTransferBuffer(s_Device, s_Upload);
     for (i = 0, total = 0; i < ARRAYS; i++) {
         Array *a = &s_Arrays[i];
+        u32 bytes = a->size - a->sent;
 
-        if (a->size > a->bufferSize || !a->buffer) {
-            if (a->buffer) {
-                SDL_ReleaseGPUBuffer(s_Device, a->buffer);
-            }
-            a->bufferSize = a->size * 2 > 65536 ? a->size * 2 : 65536;
-            a->buffer = newBuffer(a->bufferSize);
-        }
-        if (a->size) {
+        if (bytes) {
             SDL_GPUTransferBufferLocation from = { s_Upload, total };
-            SDL_GPUBufferRegion to = { a->buffer, 0, a->size };
+            SDL_GPUBufferRegion to = { a->buffer, a->sent, bytes };
 
-            SDL_UploadToGPUBuffer(pass, &from, &to, true);
+            SDL_UploadToGPUBuffer(pass, &from, &to, !a->sent);
+            total += (bytes + 255) & ~255u;
         }
-        total += (a->size + 255) & ~255u;
     }
 }
 
@@ -506,11 +519,19 @@ static void record(SDL_GPUCommandBuffer *commands)
     }
     s_Stats.steps += s_StepCount;
     s_Stats.submits++;
-    memset(s_Images, 0, sizeof(s_Images));
     s_StepCount = 0;
     s_FirstPrim = 0;
     for (i = 0; i < ARRAYS; i++) {
-        s_Arrays[i].size = 0;
+        Array *a = &s_Arrays[i];
+
+        if (i == PALETTES && s_Stats.bindings) {
+            if (a->size < IMAGE_BUFFER_BYTES) {
+                a->sent = a->size;
+                continue;
+            }
+            memset(s_Images, 0, sizeof(s_Images));
+        }
+        a->size = a->sent = 0;
     }
     memset(s_BlockAt, 0, sizeof(s_BlockAt));
 }
