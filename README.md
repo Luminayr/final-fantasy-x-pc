@@ -44,6 +44,12 @@ To take over new work from the decomp:
     python3 tools/import_decomp.py ../final-fantasy-x-decomp && git add -A && git commit -m "Import decomp"
     git switch main && git merge decomp
 
+On the `port` branch, start the merge with `git merge --no-ff --no-commit decomp` in a clean tree.
+Before finishing it, keep the port versions with
+`git restore --source=HEAD --staged --worktree --pathspec-from-file=PORT_OWNED`.
+Review upstream fixes for these files by hand. The importer also skips listed files when run
+in a tree containing `PORT_OWNED`.
+
 `tools/import_decomp.py` leaves out what only serves the matching PS2 build: register pins, empty asm statements and EE assembly.
 `UPSTREAM` names the imported commit. Fixes that are also right for the PS2 build belong in the decomp.
 

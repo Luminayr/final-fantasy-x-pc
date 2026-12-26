@@ -157,9 +157,34 @@ def convert(text):
     return re.sub(r"\n{4,}", "\n\n\n", text)
 
 
+def port_owned():
+    """Only port branches have this list. The generated branch imports every file."""
+    path = os.path.join(ROOT, "PORT_OWNED")
+    if not os.path.exists(path):
+        return set()
+    with open(path, encoding="utf-8") as lines:
+        return {line.strip() for line in lines if line.strip()}
+
+
+def clear_import(directory, owned):
+    """Leave port files in place, including those removed upstream."""
+    if directory in owned:
+        return
+    path = os.path.join(ROOT, directory)
+    if os.path.islink(path) or not os.path.isdir(path):
+        if os.path.lexists(path):
+            os.unlink(path)
+    elif any(f.startswith(directory + "/") for f in owned):
+        for name in os.listdir(path):
+            clear_import(directory + "/" + name, owned)
+    else:
+        shutil.rmtree(path)
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
+    owned = port_owned()
     decomp = os.path.abspath(sys.argv[1])
     git = lambda *a: subprocess.run(["git", "-C", decomp, *a], check=True, capture_output=True, text=True).stdout.strip()
     commit = git("rev-parse", "HEAD")
@@ -170,7 +195,7 @@ def main():
             t.extractall(tmp, filter="data")
         os.remove(tar)
         files = [os.path.relpath(os.path.join(d, n), tmp) for d, _, names in os.walk(tmp) for n in names]
-        files = sorted(f for f in files if f not in DROP and (f in EXTRA or f.endswith((".c", ".h", ".inc", ".md"))))
+        files = sorted(f for f in files if f not in DROP and f not in owned and (f in EXTRA or f.endswith((".c", ".h", ".inc", ".md"))))
 
         def one(f):
             path = os.path.join(tmp, f)
@@ -192,7 +217,7 @@ def main():
     if bad:
         sys.exit("\n".join(f"{f}: {e}" for f, e in bad))
     for top in TOPS:
-        shutil.rmtree(os.path.join(ROOT, top), ignore_errors=True)
+        clear_import(top, owned)
     for f, data, _ in done:
         os.makedirs(os.path.dirname(os.path.join(ROOT, f)) or ROOT, exist_ok=True)
         with open(os.path.join(ROOT, f), "w", encoding="utf-8", errors="surrogateescape") as out:
