@@ -86,6 +86,7 @@ static void usage(void)
          "  --screenshot N PATH    write the picture at vertical blank N as a PNG file\n"
          "  --screenshots N DIR    write a picture every N vertical blanks into a folder\n"
          "  --sparse           draw only what the pictures need: fast, but effects that need older frames are wrong\n"
+         "  --texture-cache    reuse complete texture uploads\n"
          "  --trace-gs N PATH  list what is drawn after vertical blank N in a file\n"
          "  --state-every N    report memory checksums at the first and every Nth vertical blank\n"
          "  --check-heap       stop as soon as the list of heap blocks is broken\n"
@@ -224,6 +225,8 @@ int main(int argc, char **argv)
             ffxOptions.menuKeys = value(argc, argv, &i);
         } else if (!strcmp(a, "--sparse")) {
             ffxOptions.sparse = 8;
+        } else if (!strcmp(a, "--texture-cache")) {
+            ffxOptions.textureCache = 1;
         } else if (!strcmp(a, "--trace-gs")) {
             ffxOptions.trace = (u32)strtoul(value(argc, argv, &i), 0, 0);
             ffxOptions.tracePath = value(argc, argv, &i);

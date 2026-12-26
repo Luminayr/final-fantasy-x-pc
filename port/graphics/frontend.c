@@ -1,6 +1,7 @@
 /* The front end: what the platform layer calls. It keeps the state of the PS2's graphics path, whatever draws, and hands
  * primitives to the renderer module that is switched on. See docs/RENDERER.md. */
 #include "gs.h"
+#include "texture.h"
 #include "../platform/platform.h"
 #ifdef FFX_SDL
 #include "sdl_host.h"
@@ -58,6 +59,7 @@ static void change(const FfxRenderer *module)
     if (s_Module) {
         s_Module->read(all.bits);
         s_Module->close();
+        textureClear();
     }
     s_Module = module;
     gsScale = scaleOf(module);
@@ -302,6 +304,9 @@ void ffxRendererReport(void)
     int i;
 
     if (ffxGraphics == &s_Graphics) {
+        if (ffxOptions.textureCache) {
+            textureReport();
+        }
         fprintf(stderr, "ffx: %llu primitives\n", s_Primitives);
         fprintf(stderr, "ffx: %llu map triangles and %llu clipped polygons\n", geometryStats.triangles, geometryStats.clipped);
         fprintf(stderr, "ffx: %llu character vertices, %llu shadow, %llu specular\n",

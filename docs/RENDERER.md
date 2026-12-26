@@ -63,6 +63,14 @@ and byte offset in the decoded file when the entire piece is in a known file. Th
 the range before its completion callback. Heap compaction moves that range. Freeing or overwriting
 any part discards it. A copy in a staging buffer can have an unidentified source.
 
+### Texture uploads
+
+`--texture-cache` retains up to 256 complete images (32 MiB including the temporary renderer
+layout). The source is the file and byte offset where known. The key includes dimensions and
+format. Check the actual bytes on every reuse, since images can change in place. The same image
+can move to a new destination. A change to a small rectangle, such as an eye, still goes through
+the pixel writer. The renderer report counts full images and how many bytes skipped conversion.
+
 ### Geometry
 
 Models and maps go directly from game data to the C geometry routines in `port/graphics`.

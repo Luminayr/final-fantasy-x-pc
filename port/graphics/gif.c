@@ -1,6 +1,6 @@
 /* GIF packets, the registers of the GS, transfers to its memory, palettes, and vertices up to complete primitives. */
 #include "gs.h"
-#include "file_source.h"
+#include "texture.h"
 #include "../platform/platform.h"
 #include <math.h>
 #include <stdio.h>
@@ -605,11 +605,28 @@ static void startTransfer(void)
     }
 }
 
+/* Reuse the renderer layout only for complete images. Partial writes still
+ * merge with the existing pixels below, including animated eyes and mouths. */
+static void uploadImage(const Texture *image, u32 base)
+{
+    static FfxBlockWrite blocks[GS_BLOCKS];
+    u32 count = image->bytes / 256;
+
+    memcpy(gsMemory + base * 64, image->packed, image->bytes);
+    if (frontModule()) {
+        for (u32 i = 0; i < count; i++) {
+            blocks[i].block = base + i;
+        }
+        frontModule()->written(blocks, count);
+    }
+}
+
 static void imageData(const u8 *data, u32 bytes)
 {
     u32 dbp = s_BitBltBuf >> 32 & 0x3FFF, dbw = s_BitBltBuf >> 48 & 63, psm = s_BitBltBuf >> 56 & 63;
     u32 dx = s_TrxPos >> 32 & 2047, dy = s_TrxPos >> 48 & 2047, w = s_TrxReg & 4095;
     int bits = gsBitsPerPixel(psm);
+    Texture *image = NULL;
     u32 i = 0;
 
     if (s_TrxDir != 0 || !s_Left) {
@@ -624,6 +641,17 @@ static void imageData(const u8 *data, u32 bytes)
             fprintf(gsTrace, "upload %u bytes from group %d file %d offset %u\n", length, source.group, source.file, source.offset);
         } else {
             fprintf(gsTrace, "upload %u bytes from unidentified buffer\n", length);
+        }
+    }
+    if (ffxOptions.textureCache && !dx && !dy && !s_X && !s_Y && !s_BlockCount &&
+        bytes <= (GS_BLOCKS - dbp) * 256) {
+        int reuse;
+
+        image = textureImage(data, w, s_TrxReg >> 32 & 4095, psm, dbw, bytes, &reuse);
+        if (image && reuse) {
+            uploadImage(image, dbp);
+            s_Left = 0;
+            return;
         }
     }
 #define NEXT(value) \
@@ -670,6 +698,9 @@ static void imageData(const u8 *data, u32 bytes)
         break;
     }
     if (!s_Left) {
+        if (image) {
+            memcpy(image->packed, gsMemory + dbp * 64, image->bytes);
+        }
         finishWrites();
     }
 }

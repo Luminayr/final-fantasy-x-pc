@@ -111,6 +111,10 @@ add_executable(test_file_source tests/file_source.c port/platform/file_source.c)
 target_include_directories(test_file_source PRIVATE port/include include port/platform)
 add_test(NAME file_source COMMAND test_file_source)
 
+add_executable(test_texture tests/texture.c port/graphics/texture.c port/platform/file_source.c)
+target_include_directories(test_texture PRIVATE port/include include port/platform port/graphics)
+add_test(NAME texture COMMAND test_texture)
+
 add_executable(test_graphics tests/graphics.c port/graphics/vif.c port/graphics/ipu.c port/graphics/gs_setup.c
                port/graphics/gs_memory.c port/graphics/movie_display.c)
 target_include_directories(test_graphics PRIVATE port/include include port/platform port/graphics)
