@@ -26,10 +26,10 @@ void mapMatrices(MapMatrices *out, const F4 *screen, const F4 *camera, const F4 
 
 static F4 interpolate(F4 first, F4 second, float weight)
 {
-    first = vuFinite(first);
-    F4 delta = vuFinite(second) - first;
+    first = finite4(first);
+    F4 delta = finite4(second) - first;
 
-    return first + vuFinite(vuFinite(delta) * finite1(weight));
+    return first + finite4(finite4(delta) * finite1(weight));
 }
 
 static F4 textureCoordinates(const MapMatrices *matrices, const MapPass *pass, const MapMesh *mesh, u32 i)
@@ -49,7 +49,7 @@ static F4 textureCoordinates(const MapMatrices *matrices, const MapPass *pass, c
     } else if (mesh->animation == 5) {
         F4 offset = { pass->animation[3], pass->animation[2], 0, 0 };
 
-        st = blend(st, convertToInt(convertToFloat(st, 4) + vuFinite(offset), 4), X | Y);
+        st = blend(st, convertToInt(convertToFloat(st, 4) + finite4(offset), 4), X | Y);
     }
     return convertToFloat(st, 12);
 }
@@ -69,7 +69,7 @@ static F4 rawColour(const MapPass *pass, const MapMesh *mesh, u32 i)
 static I4 adjustColour(const MapPass *pass, F4 colour)
 {
     if (pass->adjustColour) {
-        colour = vuFinite(colour * vuFinite(pass->tint)) + vuFinite(pass->bias);
+        colour = finite4(colour * finite4(pass->tint)) + finite4(pass->bias);
         for (int j = 0; j < 4; j++) {
             colour[j] = fminf(255, fmaxf(0, colour[j]));
         }
@@ -101,7 +101,7 @@ void mapProject(const MapMatrices *matrices, const MapPass *pass, const MapMesh 
             u32 i = first + j;
             F4 p = position(pass, mesh, i);
             F4 projected = transform(matrices->screen, p);
-            float q = vu1Quotient(1, projected[3]);
+            float q = geometryQuotient(1, projected[3]);
             float fog = projected[3] * pass->fog[0] + 255;
             F4 v = projected * q;
 
@@ -143,7 +143,7 @@ static int outside(F4 p, F4 bounds, int plane)
     if (!plane) {
         return p[2] <= fabsf(bounds[2]);
     }
-    float d = p[(plane - 1) / 2] * bounds[3] * vu1Quotient(1, p[2]);
+    float d = p[(plane - 1) / 2] * bounds[3] * geometryQuotient(1, p[2]);
 
     /* Both signs use bounds.x for the test (PC 1272). Only the intersection
      * uses the signed edge, which need not have the same magnitude. */
@@ -156,13 +156,13 @@ static ClipPoint intersection(ClipPoint a, ClipPoint b, F4 bounds, int plane, fl
     float t;
 
     if (!plane) {
-        t = (bounds[2] - a.position[2]) * vu1Quotient(1, delta[2]);
+        t = (bounds[2] - a.position[2]) * geometryQuotient(1, delta[2]);
     } else {
         int axis = (plane - 1) / 2;
         float start = a.position[2] * edge - a.position[axis] * bounds[3];
         float step = delta[2] * edge - delta[axis] * bounds[3];
 
-        t = fminf(1, fabsf(start * vu1Quotient(1, step)));
+        t = fminf(1, fabsf(start * geometryQuotient(1, step)));
     }
     a.position = blend(a.position, interpolate(a.position, b.position, t), X | Y | Z);
     a.stq = blend(a.stq, interpolate(a.stq, b.stq, t), X | Y | Z);
@@ -227,7 +227,7 @@ int mapClip(const MapMatrices *matrices, const MapPass *pass, const MapMesh *mes
     for (int i = 0; i < count; i++) {
         const ClipPoint *c = &buffers[1][i];
         F4 p = transform(pass->projection, c->position);
-        float q = vu1Quotient(1, p[3]);
+        float q = geometryQuotient(1, p[3]);
 
         p = blend(p, p * q, X | Y | Z);
         out[i].xyzf = (I4)convertToInt(p, 4);

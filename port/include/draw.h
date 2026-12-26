@@ -29,7 +29,6 @@ typedef struct DrawLights {
     float fogScale, fogMin;
 } DrawLights;
 
-int nativeGeometry(void);
 void drawMesh(const DrawMesh *mesh, const DrawMaterial *material, const DrawMatrices *matrices, const DrawLights *lights);
 
 

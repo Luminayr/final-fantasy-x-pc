@@ -1,7 +1,4 @@
-/* Vertex code of the character models, on the EE handwritten VU0 assembly. It expands indexed vertices into packets
- * for VU1, as strips or as single triangles, for the model drawing in chr_10EA50.c. For skinning it transforms the
- * vertices of one bone and adds them up by weight, called by Apply_Envelope in ch_1074A8.c; the same for normals is
- * in chr_124058.c. The rest are small helpers, most of them for VU0 and without a caller. */
+/* Skinning transforms the vertices of each bone and adds them up by weight. See also chr_124058.c for normals. */
 #include "common.h"
 #include "vu0.h"
 #include "ffx/vu0_sg.h"
@@ -23,43 +20,6 @@ void func_001238B0(const u_long128 *src)
 __asm__(".p2align 3");
 
 #include "sg_c.h"
-
-/* Expands triangle strips. source has the offset of the vertices at 1, the number of strips at 2, and from 4 the number
- * of vertices of each strip. Appends the VIF code MSCNT and returns the end of the packet. */
-u8 *Sg_ExpandVtexNormStrips(u8 *output, const u8 *source)
-{
-    const SgPackedVertex *in = (const SgPackedVertex *)(source + source[1]);
-    const u8 *length = source + 4;
-    const u8 *end = length + source[2];
-    SgExpandedVertex *out = (SgExpandedVertex *)output;
-    u64 *tag;
-
-    do {
-        const SgPackedVertex *last = in + *length;
-
-        out->count = *length;
-        do {
-            sgExpandVertex(out++, in++);
-        } while (in != last);
-    } while (++length != end);
-    tag = (u64 *)out;
-    tag[1] = 0;
-    tag[0] = 0x17000000; /* MSCNT */
-    return (u8 *)(tag + 2);
-}
-
-/* Expands count vertices, a multiple of three, and returns the end of the packet */
-u8 *Sg_ExpandVtexNormTriples(u8 *output, const u64 *descs, int count)
-{
-    const SgPackedVertex *in = (const SgPackedVertex *)descs;
-    SgExpandedVertex *out = (SgExpandedVertex *)output;
-
-    do {
-        sgExpandVertex(out++, in++);
-    } while (--count != 0);
-    return (u8 *)out;
-}
-
 
 typedef struct SgVertexPair {
     u_long128 position;

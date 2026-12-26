@@ -1,7 +1,6 @@
 /* The front end: what the platform layer calls. It keeps the state of the PS2's graphics path, whatever draws, and hands
  * primitives to the renderer module that is switched on. See docs/RENDERER.md. */
 #include "gs.h"
-#include "vu1.h"
 #include "../platform/platform.h"
 #ifdef FFX_SDL
 #include "sdl_host.h"
@@ -20,6 +19,7 @@ enum { MODULES = sizeof(s_Modules) / sizeof(*s_Modules) };
 
 static const FfxRenderer *s_Module, *s_Wanted;
 static unsigned long long s_Primitives;
+GeometryStats geometryStats;
 static int s_Aspect;                    /* of the frame on the screen */
 static u32 s_Pixels[FFX_PICTURE_WIDTH * FFX_PICTURE_HEIGHT];
 
@@ -263,8 +263,6 @@ int ffxRendererSelect(const char *name)
     for (i = 0; i < MODULES; i++) {
         if (!strcmp(name, s_Modules[i]->name)) {
             s_Wanted = s_Modules[i];
-            vu1Mode = ffxOptions.vu1;
-            vu1Reset();
             ipuReset();
             ffxGraphics = &s_Graphics;
             return 0;
@@ -304,25 +302,14 @@ void ffxRendererReport(void)
     int i;
 
     if (ffxGraphics == &s_Graphics) {
-        fprintf(stderr, "ffx: %llu primitives, %llu VU1 programs with %llu instructions\n", s_Primitives, vu1Stats.programs,
-                vu1Stats.instructions);
+        fprintf(stderr, "ffx: %llu primitives\n", s_Primitives);
+        fprintf(stderr, "ffx: %llu map triangles and %llu clipped polygons\n", geometryStats.triangles, geometryStats.clipped);
+        fprintf(stderr, "ffx: %llu character vertices, %llu shadow, %llu specular\n",
+                geometryStats.characters, geometryStats.shadows, geometryStats.specular);
         for (i = 0; i < MODULES; i++) {
             if (s_Modules[i]->report) {
                 s_Modules[i]->report();
             }
-        }
-        if (ffxOptions.vu1 == VU1_CHECK || ffxOptions.vu1 == VU1_NATIVE) {
-            if (ffxOptions.vu1 == VU1_NATIVE) {
-                fprintf(stderr, "ffx: unpacked %llu map groups, %llu character groups through VIF\n",
-                        vu1Stats.mapGroups, vu1Stats.characterGroups);
-            }
-            fprintf(stderr, "ffx: %s %llu map triangles and %llu clipped polygons\n",
-                    ffxOptions.vu1 == VU1_CHECK ? "checked" : "native", vu1Stats.triangles, vu1Stats.clipped);
-            fprintf(stderr, "ffx: %s %llu character vertices, %llu shadow, %llu specular\n",
-                    ffxOptions.vu1 == VU1_CHECK ? "checked" : "native", vu1Stats.characters, vu1Stats.shadows, vu1Stats.specular);
-        }
-        if (ffxOptions.vu1 == VU1_CHECK) {
-            fprintf(stderr, "ffx: %llu VU1 programs differ between blocks and steps\n", vu1Stats.different);
         }
     }
 }

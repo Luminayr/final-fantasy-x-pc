@@ -34,7 +34,7 @@ static void submitGroup(const MapGroup *group, const MapMatrices *matrices, cons
     }
     mapProject(matrices, pass, &mesh, surface);
     gsDrawSurface(h[8][1] >> 15 & 0x7FF, surface, vertices, 1);
-    vu1Stats.triangles += count;
+    geometryStats.triangles += count;
     if (((I4)pass->animation)[0] & 0xFFFF) {
         for (u32 first = 0; first < vertices; first += 3) {
             MapVertex polygon[MAP_POLYGON];
@@ -52,7 +52,7 @@ static void submitGroup(const MapGroup *group, const MapMatrices *matrices, cons
                 } else {
                     gsDrawSurface(primitive, polygon, n, 1);
                 }
-                vu1Stats.clipped++;
+                geometryStats.clipped++;
             }
         }
     }

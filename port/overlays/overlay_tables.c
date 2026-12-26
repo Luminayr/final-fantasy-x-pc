@@ -54089,7 +54089,6 @@ extern void Ch_ClutGetSize(void);
 extern void Ch_ClutMapping(void);
 extern void Ch_ClutSetGray(void);
 extern void Ch_CompareDrawOrder(void);
-extern void Ch_CreateVu1Packet(void);
 extern void Ch_CullByDistance(void);
 extern void Ch_DataRead(void);
 extern void Ch_DataReadSync(void);
@@ -54322,13 +54321,9 @@ extern void Ch_PLightGetEnable(void);
 extern void Ch_PLightSetEnable(void);
 extern void Ch_PLightSetEnableMask(void);
 extern void Ch_PacketAppendFlush(void);
-extern void Ch_PacketBuildDrawSetup(void);
-extern void Ch_PacketBuildShadowTags(void);
-extern void Ch_PacketBuildSpecLight(void);
 extern void Ch_PacketGetLocalLightMatrixPtr(void);
 extern void Ch_PacketSetCull(void);
 extern void Ch_PacketSetFSpecular(void);
-extern void Ch_PacketSetMaterialColor(void);
 extern void Ch_PacketSetName(void);
 extern void Ch_PacketSetShadow(void);
 extern void Ch_PacketSetShadowColor(void);
@@ -54338,8 +54333,6 @@ extern void Ch_PacketSetSpecCoefficient(void);
 extern void Ch_PacketSetSpecColor(void);
 extern void Ch_PacketSetSpecSize(void);
 extern void Ch_PacketSetSpecular(void);
-extern void Ch_PacketSetTex0Alpha(void);
-extern void Ch_PacketSetTexMode(void);
 extern void Ch_PacketSetTexture(void);
 extern void Ch_ReadEventMgrp(void);
 extern void Ch_ReadEventMgrpAsync(void);
@@ -58731,8 +58724,6 @@ extern void Sg_EnvelopeVtexWeight8(void);
 extern void Sg_EventjumpCacheChrs(void);
 extern void Sg_EventjumpDispose(void);
 extern void Sg_EventjumpInit(void);
-extern void Sg_ExpandVtexNormStrips(void);
-extern void Sg_ExpandVtexNormTriples(void);
 extern void Sg_FadeGetCounter(void);
 extern void Sg_FadeIn(void);
 extern void Sg_FadeInW(void);
@@ -69621,7 +69612,9 @@ extern void pppBornPObjects(void);
 extern void pppBornVertexRel(void);
 extern void pppCallObjectCallbacks(void);
 extern void pppCallSlotCallback(void);
+extern void pppCallbackListAdd(void);
 extern void pppCallbackListInit(void);
+extern void pppCallbackListRemove(void);
 extern void pppCallbackListRun(void);
 extern void pppCameraMatrixHookStub(void);
 extern void pppCheckViewCylinder(void);
@@ -71235,8 +71228,6 @@ extern void yiPalette_ApplyFadeContrast(void);
 extern void yiPalette_ApplyMulAddAll(void);
 extern void yiPalette_TransformAll(void);
 extern void yiPalette_Update(void);
-extern void yiPkUnpackMatrix(void);
-extern void yiPkUnpackMatrixDma(void);
 extern void yiPolyTexMapXZ(void);
 extern void yiPopRenderState(void);
 extern void yiPow2Ceil(void);
@@ -71254,7 +71245,6 @@ extern void yiRectToOMD_old(void);
 extern void yiRenderDisable(void);
 extern void yiRenderEnable(void);
 extern void yiRender_addDirectBlock(void);
-extern void yiRender_addUnpackBlock(void);
 extern void yiRender_addZbufTest2(void);
 extern void yiRender_calcBounds(void);
 extern void yiRender_destroy(void);
@@ -71269,9 +71259,7 @@ extern void yiRender_sendTagsToMFIFO(void);
 extern void yiRender_setfogparam(void);
 extern void yiRender_setfrustum(void);
 extern void yiRender_setupparamGS(void);
-extern void yiRender_setupparamVU1(void);
 extern void yiRender_term(void);
-extern void yiRender_updatematrixp(void);
 extern void yiReset(void);
 extern void yiResetObj(void);
 extern void yiResetTex(void);
@@ -78810,18 +78798,11 @@ const FfxFunction ovlResident[] = {
     { 0x10eb90, Ch_EffectSetColor },
     { 0x10ebb0, Ch_EffectPacketGetBuffer },
     { 0x10ebc0, Ch_EffectToggleTexLinear },
-    { 0x10ebd8, Ch_PacketBuildDrawSetup },
     { 0x10ef98, Ch_EffectPacketBuildSetup },
     { 0x10f060, Ch_DrawBuildSetupPacket },
     { 0x10f0a8, Ch_PacketAppendFlush },
-    { 0x10f0d8, Ch_PacketSetMaterialColor },
-    { 0x10f1a0, Ch_PacketSetTex0Alpha },
-    { 0x10f308, Ch_PacketSetTexMode },
-    { 0x10f468, Ch_PacketBuildShadowTags },
     { 0x10f710, Sg_VectorToMatrix },
-    { 0x10f818, Ch_PacketBuildSpecLight },
     { 0x10f9e0, func_0010F9E0 },
-    { 0x10f9f0, Ch_CreateVu1Packet },
     { 0x110158, Ch_GetGrav },
     { 0x110160, Ch_AddGrav },
     { 0x110170, Ch_ResetPos },
@@ -79438,8 +79419,6 @@ const FfxFunction ovlResident[] = {
     { 0x123890, sg_getvtex },
     { 0x1238a0, sg_getnorm },
     { 0x1238b0, func_001238B0 },
-    { 0x1238c8, Sg_ExpandVtexNormStrips },
-    { 0x1239cc, Sg_ExpandVtexNormTriples },
     { 0x123bac, Sg_CopyIndexedVtexNorm },
     { 0x123c00, Sg_Vu0TransformU16Vec },
     { 0x123c40, Sg_Vu0SetFbrst },
@@ -82513,7 +82492,6 @@ const FfxFunction ovlResident[] = {
     { 0x175358, func_00175358 },
     { 0x1753d8, yiRender_setfogparam },
     { 0x175468, yiRender_init },
-    { 0x175c08, yiRender_updatematrixp },
     { 0x175d50, yiRender_destroy },
     { 0x175d88, yiRender_resettex },
     { 0x175dc0, yiRender_resetobj },
@@ -82522,15 +82500,11 @@ const FfxFunction ovlResident[] = {
     { 0x175fa8, yiRender_calcBounds },
     { 0x176138, yiRender_setfrustum },
     { 0x176360, func_00176360 },
-    { 0x176368, yiRender_addUnpackBlock },
     { 0x1764a0, yiRender_addDirectBlock },
     { 0x1765d0, yiRender_initpacket },
     { 0x1766d0, yiRender_addZbufTest2 },
     { 0x176778, yiRender_draw },
-    { 0x177c18, yiRender_setupparamVU1 },
     { 0x177e40, yiRender_setupparamGS },
-    { 0x178520, yiPkUnpackMatrixDma },
-    { 0x1785a8, yiPkUnpackMatrix },
     { 0x178608, yiTexSwap_copyClut },
     { 0x178648, yiSendGifDma },
     { 0x1786f8, yiSendTexPacket },
@@ -87548,6 +87522,8 @@ const FfxFunction ovlResident[] = {
     { 0x266de8, NkzGetItemSellPrice },
     { 0x266e08, pppCallbackListRun },
     { 0x266ea0, pppCallbackListInit },
+    { 0x266eb8, pppCallbackListAdd },
+    { 0x266ee8, pppCallbackListRemove },
     { 0x266f10, pppCopyPropOpsAndMatrixPtrs },
     { 0x266f40, pppEffectInitStub },
     { 0x266f48, dump_pobj },
@@ -89615,7 +89591,7 @@ const FfxFunction ovlResident[] = {
     { 0x300280, DIntr },
     { 0x3002c8, EIntr },
 };
-const u32 ovlResidentCount = 11170;
+const u32 ovlResidentCount = 11158;
 
 const OvlUnit ovlUnits[] = {
     { 0, 0, 0, 1 },

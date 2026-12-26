@@ -60,20 +60,18 @@ The front end keeps the GS state and memory, receives packets and sets up primit
 
 ### Geometry
 
-The default `--vu1 blocks` and the instruction interpreter `--vu1 steps` remain available. On the PAL
-map and character passes, `--vu1 native` uses the C geometry routines. The character model loop
+Models and maps go directly from game data to the C geometry routines in `port/graphics`.
+The character model loop
 calls `drawMesh` with expanded vertices, material, matrices and lights. It waits for the preceding
 texture upload before submitting the first part. The pass setup controls palette changes between
 surfaces and highlights. The map loop calls `drawMapMesh` with the original compressed groups,
 matrices and animation parameters. The front end records both kinds of mesh for wide windows.
-The native report also counts groups still received through VIF. Unknown programs or entries
-fall back to the block interpreter. The picture test requires zero interpreted
-programs when testing the native path. See [Geometry](GEOMETRY.md) for the packet layouts.
+The report counts map triangles, clipped polygons and vertices per character pass.
 
-`--vu1 check` compares the two interpreters. It also checks the map matrices, state, tags and vertex
-attributes calculated in C against the instruction interpreter. A mismatch stops the program and prints
-the location and the differing words. Each character pass is checked at submission, before the next
-one can reuse its buffer. The report counts map triangles, clipped polygons and vertices per character pass.
+For the original packet layouts see [Geometry](GEOMETRY.md). Commit `3c0b2662` is the last
+version with both interpreters. There, `--vu1 check` compares them and checks C matrices, state,
+tags and vertex attributes against the instruction interpreter. Each pass is checked before the
+next can reuse its buffer. Use `--vu1 native` on that commit for direct submission.
 
 ### Comparing pictures
 
@@ -87,7 +85,6 @@ when the main card already has it. Two complete sets of saved pictures need neit
 
 The default groups cover 679 frames. Use `--groups` to select one or more by name. For a quick comparison
 of three field events, add `--events 1 16 17`. This selects only `events-1x` unless groups are given explicitly.
-`--vu1 native` or `--vu1 check` applies to the program on the right. The test checks its geometry report.
 
 - `events-1x` contains 320 PAL events at blank 2700, including the movies in 194 and 309. The optional
   `events-16x9` and `events-3x` repeat the survey at wide aspect and triple resolution respectively.

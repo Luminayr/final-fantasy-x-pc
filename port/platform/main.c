@@ -85,7 +85,6 @@ static void usage(void)
          "  --render-from N    draw nothing before vertical blank N\n"
          "  --screenshot N PATH    write the picture at vertical blank N as a PNG file\n"
          "  --screenshots N DIR    write a picture every N vertical blanks into a folder\n"
-         "  --vu1 WAY          blocks (default), steps, check (compare geometry), native (C maps)\n"
          "  --sparse           draw only what the pictures need: fast, but effects that need older frames are wrong\n"
          "  --trace-gs N PATH  list what is drawn after vertical blank N in a file\n"
          "  --state-every N    report memory checksums at the first and every Nth vertical blank\n"
@@ -204,11 +203,6 @@ int main(int argc, char **argv)
             shot->vsync = (u32)strtoul(value(argc, argv, &i), 0, 0);
             shot->every = a[12] ? shot->vsync : 0;
             shot->path = value(argc, argv, &i);
-        } else if (!strcmp(a, "--vu1") && i + 1 < argc) {
-            const char *way = argv[++i];
-
-            ffxOptions.vu1 = !strcmp(way, "steps") ? VU1_STEPS : !strcmp(way, "check") ? VU1_CHECK :
-                             !strcmp(way, "native") ? VU1_NATIVE : VU1_BLOCKS;
         } else if (!strcmp(a, "--window")) {
             ffxOptions.window = 1;
         } else if (!strcmp(a, "--fullscreen")) {

@@ -8,8 +8,6 @@
 #include "backend.h"
 #include "gs_state.h"
 
-enum { VU1_BLOCKS, VU1_STEPS, VU1_CHECK, VU1_NATIVE };
-
 /* What the display controller shows: the registers of the GS */
 typedef struct FfxDisplayState {
     u64 pmode, smode2, dispfb1, display1, dispfb2, display2, bgcolor;

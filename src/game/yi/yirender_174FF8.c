@@ -1,8 +1,6 @@
 /* tu_124 0x174ff8-0x178648: low; ~yiRender (config/tu_map.tsv) */
-/* Renderer of the 3D map. It keeps the work area of the map, sets up its fog, matrix and GS packets, and draws it in
- * two passes, each with the unsorted objects of type 1 first, then the others, frustum culled and sorted from far to
- * near. A pass is a DMA chain with the VU1 program, palettes and object packets, sent through the MFIFO of Sg. yiDisp
- * and yiDisp2 call it for one pass each. The palette setters at the top serve the opu and Atel scripts. */
+/* yiDisp and yiDisp2 draw the map in two passes. Each draws type 1 objects first, then the others,
+ * frustum culled and sorted from far to near. Textures and palettes still go through the MFIFO. */
 #include "common.h"
 #include "draw.h"
 #include "ffx/dma_channel.h"
@@ -189,8 +187,8 @@ extern u64 g_YiRenderUnusedUnitXInit[2];
 extern const float g_YiRenderBoundsMinInit;
 extern const float g_YiRenderBoundsMaxInit;
 void sceVu0ViewScreenMatrix(void *, float, float, float, float, float, float, float, float, float);
-void yiPkUnpackMatrixDma(YiMatrix *, R2Qw *, int);
-void yiRender_setupparamVU1(YiRenderWork *);
+static void mapBounds(YiRenderWork *s);
+static void saveMatrices(YiRenderWork *s);
 void yiRender_setupparamGS(YiRenderWork *);
 void yiImage_GSSInit(int, int);
 void yiRender_initpacket(YiRenderWork *);
@@ -251,13 +249,7 @@ void yiRender_init(YiRenderWork *s, int a1, int a2, int a3)
     s->lightColorMatrix = *(YiMatrix *)mB0;
     *(YiMatrix *)s->m68090 = *(YiMatrix *)m30;
 
-    yiPkUnpackMatrixDma(&s->screenMatrix, (R2Qw *)&s->screenPacket, 8);
-    yiPkUnpackMatrixDma(&s->cameraMatrix, (R2Qw *)&s->cameraPacket, 0xC);
-    yiPkUnpackMatrixDma(&s->cameraRotMatrix, (R2Qw *)&s->cameraRotPacket, 0xC);
-    yiPkUnpackMatrixDma(&s->cameraMatrixAlt, (R2Qw *)&s->cameraAltPacket, 0xC);
-    yiPkUnpackMatrixDma(&s->lightMatrix, (R2Qw *)&s->lightPacket, 0x18);
-    yiPkUnpackMatrixDma(&s->lightColorMatrix, (R2Qw *)&s->lightColorPacket, 0x1C);
-    yiPkUnpackMatrixDma((YiMatrix *)s->m68090, (R2Qw *)&s->pkt67EC0, 0x20);
+    saveMatrices(s);
 
     s->v681C0[0] = 2048.0f;
     s->v681C0[1] = 2048.0f;
@@ -364,27 +356,17 @@ void yiRender_init(YiRenderWork *s, int a1, int a2, int a3)
     yiClutAlloc_makepacket(s, 0, YI_PALETTE_COUNT, s->mode);
 }
 
-void yiPkUnpackMatrix(YiMatrix *src, R2Qw *p, int addr);
-
-void yiRender_updatematrixp(YiRenderWork *s)
+static void saveMatrices(YiRenderWork *s)
 {
-    union {
-        float m[16];
-        YiMatrix block;
-    } matrix;
-
-    yiPkUnpackMatrix(&s->screenMatrix, (R2Qw *)&s->screenPacket, 8);
-    yiPkUnpackMatrix(&s->cameraMatrix, (R2Qw *)&s->cameraPacket, 0xC);
-    yiPkUnpackMatrix(&s->cameraRotMatrix, (R2Qw *)&s->cameraRotPacket, 0xC);
-    yiPkUnpackMatrix(&s->cameraMatrixAlt, (R2Qw *)&s->cameraAltPacket, 0xC);
-    yiPkUnpackMatrix(&s->lightMatrix, (R2Qw *)&s->lightPacket, 0x18);
-    yiPkUnpackMatrix(&s->lightColorMatrix, (R2Qw *)&s->lightColorPacket, 0x1C);
-    yiPkUnpackMatrix((YiMatrix *)s->m68090, (R2Qw *)&s->pkt67EC0, 0x20);
-    sceVu0UnitMatrix(matrix.m);
-    matrix.m[0] = s->scaleFactor[0];
-    matrix.m[5] = s->scaleFactor[1];
-    matrix.m[10] = s->scaleFactor[2];
-    yiPkUnpackMatrix(&matrix.block, (R2Qw *)&s->pkt67DA0, 0x10);
+    s->drawScreen = s->screenMatrix;
+    s->drawCamera = s->cameraMatrix;
+    s->drawRotation = s->cameraRotMatrix;
+    s->drawAlternate = s->cameraMatrixAlt;
+    __builtin_memcpy(&s->drawTexture, s->m68090, sizeof(s->drawTexture));
+    sceVu0UnitMatrix(&s->drawScale);
+    for (int i = 0; i < 3; i++) {
+        s->drawScale.m[i][i] = s->scaleFactor[i];
+    }
 }
 
 void yiRender_destroy(YiRenderWork *s) {
@@ -421,7 +403,7 @@ void yiRender_resetobj(YiRenderWork *s)
     s->f68240[0] = s->f68240[1] = s->f68240[2] = s->f68240[3] = 0.0f;
     s->f68230[0] = s->f68230[1] = s->f68230[2] = s->f68230[3] = 1.0f;
     sceVu0UnitMatrix(&s->cameraMulMatrix);
-    yiRender_setupparamVU1(s);
+    mapBounds(s);
     yiRender_setupparamGS(s);
     yiAnimInfo_init(&s->anim);
     yiTexSwap_init((struct S2ClrBig *)s);
@@ -494,45 +476,6 @@ void func_00176360(void) {
 typedef struct YiQw {
     u32 w[4];
 } YiQw;
-
-void yiRender_addUnpackBlock(YiRenderWork *s, u32 addr, void *src0, u32 count)
-{
-    YiQw *src;
-    YiQw *tag = (YiQw *)s->chainEnd;
-    YiQw *p;
-    u32 i;
-
-    if ((uptr)s->wBCB24 & 0x3F) {
-        s->wBCB24 += 0x40 - ((uptr)s->wBCB24 & 0x3F);
-    }
-    p = (YiQw *)s->wBCB24;
-    s->wBCB24 = (u8 *)p + ((count << 4) + 0x10);
-    if (s->wBCB28 < s->wBCB24) {
-        BREAK();
-    }
-    if (s->chainCount >= s->chainCapacity) {
-        BREAK();
-    }
-    tag->w[1] = DISC_ADDR(p);
-    tag->w[2] = 0;
-    tag->w[0] = ((count + 1) & 0xFFFF) | 0x30000000;
-    tag->w[3] = 0;
-    s->chainEnd = (u_long128 *)(tag + 1);
-    s->chainCount++;
-    p->w[0] = 0x11000000;
-    p->w[1] = 0x05000000;
-    p->w[2] = 0x01000404;
-    p->w[3] = addr | (count << 16) | 0x6C000000;
-    p++;
-    src = (YiQw *)src0;
-    for (i = 0; i < count; i++, p++, src++) {
-        u32 *sub = (u32 *)src0 + (i * 4 + 1);
-        p->w[0] = src->w[0];
-        p->w[1] = sub[0];
-        p->w[2] = sub[1];
-        p->w[3] = src->w[3];
-    }
-}
 
 void yiRender_addDirectBlock(YiRenderWork *s, void *src0, u32 count)
 {
@@ -725,10 +668,6 @@ static inline float r778_cull(float *pos, float *dv, float *sc, float *c, float 
 
 static void submitNode(YiRenderWork *s, YiPacketNode *node, DrawMap *map)
 {
-    if (!map) {
-        r778_ref(s, node->packet, node->qwc);
-        return;
-    }
     const YiDObj *object = &s->ent[node->dobj];
 
     map->model = object->m10;
@@ -744,17 +683,11 @@ static void submitNode(YiRenderWork *s, YiPacketNode *node, DrawMap *map)
 void yiRender_draw(void *p, int v)
 {
     DrawMap params = { 0 };
-    DrawMap *map = nativeGeometry() ? &params : 0;
     u32 *prm = params.animation;
-    R778Vec fv;
     R778Vec sc = { 1.0f, 1.0f, 1.0f, 1.0f };
     R778Vec r;
     R778Vec c;
-    R778Mat m50;
     R778Mat m90;
-    R778Mat mD0; /* DEBT(PADDING): never used; the frame has 0x40 unused bytes between m90 and m110 */
-    R778Mat m110;
-    R778Vec v150; /* DEBT(PADDING): never used; the frame has 0x10 unused bytes in front of dv */
     R778Vec dv;
     YiRenderWork *s = p;
     YiPacketNode *head;
@@ -777,9 +710,9 @@ void yiRender_draw(void *p, int v)
     s->chainCount = 0;
     s->chainEnd = s->chain;
     if (v == 0) {
-        yiRender_updatematrixp(s);
+        saveMatrices(s);
         yiRender_setupparamGS(s);
-        yiRender_setupparamVU1(s);
+        mapBounds(s);
         if (s->w67F48 == s->w67F4C) {
             for (i = 0; i < s->wA0108; i++) {
                 if (s->grp[i].flags & 1) {
@@ -802,46 +735,22 @@ void yiRender_draw(void *p, int v)
     yiRender_sendTagsToMFIFO(s);
     s->chainCount = 0;
     s->chainEnd = s->chain;
-    sceVu0MulMatrix(m50, s->screenMatrix.m, s->cameraMatrix.m);
     yiRender_setfrustum(s->f68390, s->f683A0);
-    sceVu0UnitMatrix(m90);
-    m90[0] = s->scaleFactor[0];
-    m90[5] = s->scaleFactor[1];
-    m90[10] = s->scaleFactor[2];
-    sceVu0MulMatrix(m90, s->cameraMatrix.m, m90);
-    VU0_LOAD_MATRIX_ROWS_NM(m90);
-    sceVu0UnitMatrix(m90);
-    m90[0] = s->scaleFactor[0];
-    m90[5] = s->scaleFactor[1];
-    m90[10] = s->scaleFactor[2];
-    sceVu0MulMatrix(m110, s->cameraMatrix.m, m90);
     r778_pkt(s, g_YiVifFlushPacket);
-    if (map) {
-        r778_pkt(s, s->pkt677C0[v]);
-        yiRender_sendTagsToMFIFO(s);
-        sceDmaSync(sceDmaGetChan(8), 0, 0);
-        s->chainCount = 0;
-        s->chainEnd = s->chain;
-        map->screen = s->screenPacket.m;
-        map->local = s->pkt67DA0.m;
-        map->texture = s->pkt67EC0.m;
-        map->centre = s->v681C0;
-        map->scale = s->v681D0;
-        map->fog = &s->f68380;
-        __builtin_memcpy(map->bounds, s->pkt676C0[2], 16);
-        __builtin_memcpy(map->tint, s->f68230, 16);
-        __builtin_memcpy(map->bias, s->f68240, 16);
-    } else {
-        r778_pkt(s, g_YiRenderVu1ProgramPacket);
-        r778_pkt(s, s->pkt677C0[v]);
-        r778_pkt(s, s->pkt676C0);
-        r778_ref(s, &s->screenPacket, 5);
-        r778_ref(s, &s->pkt67DA0, 5);
-        r778_ref(s, &s->lightPacket, 5);
-        r778_ref(s, &s->lightColorPacket, 5);
-        r778_ref(s, &s->pkt67EC0, 5);
-        r778_pkt(s, g_YiVifBaseOffsetPacket);
-    }
+    r778_pkt(s, s->pkt677C0[v]);
+    yiRender_sendTagsToMFIFO(s);
+    sceDmaSync(sceDmaGetChan(8), 0, 0);
+    s->chainCount = 0;
+    s->chainEnd = s->chain;
+    params.screen = s->drawScreen.m;
+    params.local = s->drawScale.m;
+    params.texture = s->drawTexture.m;
+    params.centre = s->v681C0;
+    params.scale = s->v681D0;
+    params.fog = &s->f68380;
+    __builtin_memcpy(params.bounds, s->clipBounds, 16);
+    __builtin_memcpy(params.tint, s->f68230, 16);
+    __builtin_memcpy(params.bias, s->f68240, 16);
     prm[0] = 0xFFFF;
     if (s->w67F20 & 4) {
         prm[1] = 1;
@@ -850,10 +759,6 @@ void yiRender_draw(void *p, int v)
     }
     prm[2] = 0;
     prm[3] = 0;
-    if (!map) {
-        yiRender_addUnpackBlock(s, 5, prm, 1);
-        yiRender_addUnpackBlock(s, 0x2C, g_YiEmptyGifTag, 1);
-    }
     last = -1;
     if (s->w67F20 & 0x10) {
         for (i = 0; i < s->w687B8; i++) {
@@ -870,48 +775,20 @@ void yiRender_draw(void *p, int v)
                     continue;
                 }
                 if (last != node->dobj) {
-                    if (map) {
-                        map->camera = s->ent[i].h80 & 0x40 ? s->cameraAltPacket.m :
-                                      s->ent[i].h80 & 0x80 ? s->cameraPacket.m : s->cameraRotPacket.m;
-                    } else if (s->ent[i].h80 & 0x40) {
-                        r778_ref(s, &s->cameraAltPacket, 5);
-                    } else if (s->ent[i].h80 & 0x80) {
-                        r778_ref(s, &s->cameraPacket, 5);
-                    } else {
-                        r778_ref(s, &s->cameraRotPacket, 5);
-                    }
+                    params.camera = s->ent[i].h80 & 0x40 ? s->drawAlternate.m :
+                                  s->ent[i].h80 & 0x80 ? s->drawCamera.m : s->drawRotation.m;
                     prm[2] = R778_IN_ORDER(s->ent[node->dobj].f98[1]);
                     prm[3] = R778_IN_ORDER(s->ent[node->dobj].f98[0]);
                     last = node->dobj;
-                    if (!map) {
-                        yiRender_addUnpackBlock(s, 5, prm, 1);
-                        r778_ref(s, &s->ent[last], 5);
-                        if (s->w67F20 & 0x40000) {
-                            fv[0] = (float)s->ent[last].rgbaA0[0] - 128.0f;
-                            fv[1] = (float)s->ent[last].rgbaA0[1] - 128.0f;
-                            fv[2] = (float)s->ent[last].rgbaA0[2] - 128.0f;
-                            fv[3] = (float)s->ent[last].rgbaA0[3] - 128.0f;
-                            yiRender_addUnpackBlock(s, 7, fv, 1);
-                            fv[0] = (float)s->ent[last].rgbaA4[0] * 0.0078125f;
-                            fv[1] = (float)s->ent[last].rgbaA4[1] * 0.0078125f;
-                            fv[2] = (float)s->ent[last].rgbaA4[2] * 0.0078125f;
-                            fv[3] = (float)s->ent[last].rgbaA4[3] * 0.0078125f;
-                            yiRender_addUnpackBlock(s, 6, fv, 1);
-                        }
-                    }
                 }
-                submitNode(s, node, map);
+                submitNode(s, node, &params);
                 s->w67F2C += node->w40;
                 node = node->next;
                 s->w67F30++;
             }
         }
     }
-    if (map) {
-        map->camera = s->cameraPacket.m;
-    } else {
-        r778_ref(s, &s->cameraPacket, 5);
-    }
+    params.camera = s->drawCamera.m;
     tail = 0;
     head = 0;
     zmin = 3.402823466e+38f;
@@ -926,7 +803,7 @@ void yiRender_draw(void *p, int v)
         if (!(((s32)s->w67F24 >> s->ent[i].h84) & 1)) { /* DEBT(CAST): srav here, but all writers store it unsigned (lui, ori) */
             continue;
         }
-        sceVu0MulMatrix(m90, s->ent[i].m10, s->pkt67DA0.m);
+        sceVu0MulMatrix(m90, s->ent[i].m10, s->drawScale.m);
         sceVu0MulMatrix(m90, s->cameraMatrix.m, m90);
         VU0_LOAD_MATRIX_ROWS_NM(m90);
         node = s->ent[i].head;
@@ -1007,7 +884,6 @@ void yiRender_draw(void *p, int v)
         node = node->link;
         tail->link = 0;
     }
-    last = -1;
     for (i = 0x1FF; i >= 0; i--) {
         if (g_YiRenderSortBuckets[i] == 0) {
             continue;
@@ -1020,33 +896,12 @@ void yiRender_draw(void *p, int v)
             }
             prm[2] = R778_IN_ORDER(s->ent[node->dobj].f98[1]);
             prm[3] = R778_IN_ORDER(s->ent[node->dobj].f98[0]);
-            if (!map) {
-                yiRender_addUnpackBlock(s, 5, prm, 1);
-            }
-            if (!map && last != node->dobj) {
-                last = node->dobj;
-                r778_ref(s, &s->ent[last], 5);
-                if (s->w67F20 & 0x40000) {
-                    fv[0] = (float)s->ent[last].rgbaA0[0] - 128.0f;
-                    fv[1] = (float)s->ent[last].rgbaA0[1] - 128.0f;
-                    fv[2] = (float)s->ent[last].rgbaA0[2] - 128.0f;
-                    fv[3] = (float)s->ent[last].rgbaA0[3] - 128.0f;
-                    yiRender_addUnpackBlock(s, 7, fv, 1);
-                    fv[0] = (float)s->ent[last].rgbaA4[0] * 0.0078125f;
-                    fv[1] = (float)s->ent[last].rgbaA4[1] * 0.0078125f;
-                    fv[2] = (float)s->ent[last].rgbaA4[2] * 0.0078125f;
-                    fv[3] = (float)s->ent[last].rgbaA4[3] * 0.0078125f;
-                    yiRender_addUnpackBlock(s, 6, fv, 1);
-                }
-            }
-            submitNode(s, node, map);
+            submitNode(s, node, &params);
             s->w67F2C += node->w40;
             s->w67F30++;
         }
     }
-    last = -1;
-    if (!(s->w67F20 & 0x400)) {
-        if (spec != 0) {
+    if (!(s->w67F20 & 0x400) && spec) {
         node = spec;
         do {
             if ((*(u64 *)&node->h30 & 0x108) == 0x108) {
@@ -1055,27 +910,18 @@ void yiRender_draw(void *p, int v)
                 prm[0] = 0;
             }
             prm[3] = R778_IN_ORDER(s->ent[node->dobj].f98[0]);
-            if (!map) {
-                yiRender_addUnpackBlock(s, 5, prm, 1);
-            }
-            if (!map && last != node->dobj) {
-                last = node->dobj;
-                r778_ref(s, &s->ent[last], 5);
-            }
-            submitNode(s, node, map);
+            submitNode(s, node, &params);
             s->w67F2C += node->w40;
             s->w67F30++;
         } while ((node = node->prevDrawn) != 0);
-        }
     }
     yiRender_addZbufTest2(s);
     r778_pkt(s, g_YiVifFlushEndPacket);
     yiRender_sendTagsToMFIFO(s);
 }
 
-void yiRender_setupparamVU1(YiRenderWork *s)
+static void mapBounds(YiRenderWork *s)
 {
-    YiQw *p;
     int dx;
     int dy;
     int max_v;
@@ -1084,17 +930,6 @@ void yiRender_setupparamVU1(YiRenderWork *s)
     yiRender_setfogparam(s);
     dx = (int)(s->f68398 - 2048.0f);
     dy = (int)(s->f6839C - 2048.0f);
-    p = (YiQw *)s->pkt676C0;
-    p->w[0] = 0x20000009;
-    p->w[1] = 0;
-    p->w[2] = 0;
-    p->w[3] = 0;
-    p++;
-    p->w[0] = 0x11000000;
-    p->w[2] = 0x01000101;
-    p->w[3] = 0x6C080000;
-    p->w[1] = 0;
-    p++;
     max_v = 0;
     min_v = 0;
     if (dx > max_v) {
@@ -1109,9 +944,9 @@ void yiRender_setupparamVU1(YiRenderWork *s)
     if (dy < min_v) {
         min_v = dy;
     }
-    ((float *)p)[0] = (float)(0x800 - max_v) - 128.0f;
-    ((float *)p)[1] = (float)(-0x800 - min_v) + 128.0f;
-    ((float *)p)[2] = 1.0f;
+    s->clipBounds[0] = (float)(0x800 - max_v) - 128.0f;
+    s->clipBounds[1] = (float)(-0x800 - min_v) + 128.0f;
+    s->clipBounds[2] = 1.0f;
     s->f683A0 = 0.0f;
     if (s->f683A0 < (float)(dx < 0 ? -dx : dx)) {
         s->f683A0 = (float)(dx < 0 ? -dx : dx);
@@ -1120,30 +955,10 @@ void yiRender_setupparamVU1(YiRenderWork *s)
         s->f683A0 = (float)(dy < 0 ? -dy : dy);
     }
     if (s->screenMatrix.m[0][0] < s->screenMatrix.m[1][1]) {
-        ((float *)p)[3] = s->screenMatrix.m[1][1];
+        s->clipBounds[3] = s->screenMatrix.m[1][1];
     } else {
-        ((float *)p)[3] = s->screenMatrix.m[0][0];
+        s->clipBounds[3] = s->screenMatrix.m[0][0];
     }
-    p++;
-    *(YiBlk10 *)p = *(YiBlk10 *)s->v681C0;
-    p++;
-    *(YiBlk10 *)p = *(YiBlk10 *)s->v681D0;
-    p++;
-    *(YiBlk10 *)p = *(YiBlk10 *)&s->f68380;
-    p++;
-    p->w[0] = 0xA000;
-    p->w[1] = 0;
-    p->w[2] = 0;
-    p->w[3] = 0;
-    p++;
-    p->w[0] = 0xFFFF;
-    p->w[1] = 0;
-    p->w[2] = 0;
-    p->w[3] = 0;
-    p++;
-    *(YiBlk10 *)p = *(YiBlk10 *)s->f68230;
-    p++;
-    *(YiBlk10 *)p = *(YiBlk10 *)s->f68240;
 }
 
 static inline void yi_set_gs_reg(R2Qw *p, s64 val, int reg)
@@ -1261,29 +1076,6 @@ void yiRender_setupparamGS(YiRenderWork *s)
     } else {
         yi_set_gs_reg(p++, ((u32)s->w9F1F8 >> 11) | 0x1000000, 0x4F);
     }
-}
-
-void yiPkUnpackMatrixDma(YiMatrix *src, R2Qw *p, int addr) {
-    p->w[1] = 0;
-    p->w[2] = 0;
-    p->w[0] = 0x20000005;
-    p->w[3] = 0;
-    p++;
-    p->w[0] = 0x11000000;
-    p->w[2] = 0x1000101;
-    p->w[3] = addr | 0x6C040000;
-    p->w[1] = 0;
-    p++;
-    __builtin_memcpy(p, src, sizeof(*src));
-}
-
-void yiPkUnpackMatrix(YiMatrix *src, R2Qw *p, int addr) {
-    p->w[0] = 0;
-    p->w[1] = 0;
-    p->w[3] = addr | 0x6C040000;
-    p->w[2] = 0;
-    p++;
-    __builtin_memcpy(p, src, sizeof(*src));
 }
 
 void yiTexSwap_copyClut(YiRenderWork *ctx, YiTexSwapFrame *c) {

@@ -1,7 +1,7 @@
 #ifndef FFX_MAP_GEOMETRY_H
 #define FFX_MAP_GEOMETRY_H
 
-#include "vu1.h"
+#include "geometry_math.h"
 
 typedef struct MapMatrices {
     F4 view[4], screen[4], texture[4];

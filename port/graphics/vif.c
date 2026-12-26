@@ -1,4 +1,4 @@
-/* DMA chains and the two vector interfaces. VIF1 also starts VU1 programs and sends packets to the GIF. */
+/* DMA chains and the two vector interfaces. VIF0 fills vector data. VIF1 forwards DIRECT packets to the GIF. */
 #include "gs.h"
 #include "vu0_math.h"
 #include "../platform/platform.h"
@@ -9,7 +9,7 @@
 typedef struct Vif {
     u32 code, need, have;      /* the current command and how many words of data it needs and has */
     u32 direct;                /* words of DIRECT data to come */
-    u32 cycle, mask, mode, base, offset, tops, itops, buffer;
+    u32 cycle, mask, mode;
     u32 row[4], col[4];
     u32 data[256 * 4 + 16];      /* an incomplete command belongs to its channel */
 } Vif;
@@ -43,7 +43,7 @@ static void unpack(Vif *vif, u32 code, const u32 *data)
 {
     u32 cmd = code >> 24, vn = cmd >> 2 & 3, vl = cmd & 3, num = (code >> 16 & 255) ? code >> 16 & 255 : 256;
     u32 cl = vif->cycle & 255, wl = vif->cycle >> 8 & 255, masked = cmd >> 4 & 1, isSigned = !(code >> 14 & 1);
-    u32 address = (code & 0x3FF) + (code >> 15 & 1 ? vif->tops : 0), cycle = 0, i;
+    u32 address = code & 255, cycle = 0, i;
     const u8 *p = (const u8 *)data;
 
     wl = wl ? wl : 256;
@@ -52,7 +52,7 @@ static void unpack(Vif *vif, u32 code, const u32 *data)
         return;
     }
     while (num) {
-        u32 *out = vif == s_Channels ? vu0_data_mem[address & 255].u : (u32 *)(vu1Memory + (address & 0x3FF) * 16);
+        u32 *out = vu0_data_mem[address & 255].u;
         u32 v[4] = { 0, 0, 0, 0 };
         int filled = wl > cl && cycle >= cl;      /* filling write: no data for this one */
 
@@ -120,16 +120,6 @@ static void unpack(Vif *vif, u32 code, const u32 *data)
     }
 }
 
-/* What a program finds in TOP, and the change of the buffer for the next data */
-static u32 swapBuffers(Vif *vif)
-{
-    u32 top = vif->tops;
-
-    vif->buffer ^= 1;
-    vif->tops = vif->base + (vif->buffer ? vif->offset : 0);
-    return top;
-}
-
 static void execute(Vif *vif)
 {
     u32 code = vif->code, cmd = code >> 24 & 0x7F, imm = code & 0xFFFF;
@@ -171,34 +161,18 @@ static void execute(Vif *vif)
     case 0x01:
         vif->cycle = imm;
         break;
-    case 0x02:
-        vif->offset = imm & 0x3FF;
-        vif->buffer = 0;
-        vif->tops = vif->base;
-        break;
+    case 0x02:      /* OFFSET, BASE and ITOP have no consumer */
     case 0x03:
-        vif->base = imm & 0x3FF;
-        break;
     case 0x04:
-        vif->itops = imm & 0x3FF;
         break;
     case 0x05:
         vif->mode = imm & 3;
         break;
     case 0x14:
     case 0x15:
-        if (!frontModule()) {      /* nobody would draw the result */
-            swapBuffers(vif);
-            break;
-        }
-        vu1Start(imm, swapBuffers(vif), vif->itops);
-        break;
     case 0x17:
-        if (!frontModule()) {
-            swapBuffers(vif);
-            break;
-        }
-        vu1Continue(swapBuffers(vif), vif->itops);
+    case 0x4A:
+        ffxFatal("unexpected geometry program on VIF1 (%08X)", code);
         break;
     case 0x20:
         vif->mask = vif->data[0];
@@ -209,12 +183,11 @@ static void execute(Vif *vif)
     case 0x31:
         memcpy(vif->col, vif->data, 16);
         break;
-    case 0x4A:
-        vu1Load(imm * 8, vif->data, vif->need * 4);
-        break;
     default:
         if (cmd >= UNPACK) {
-            unpack(vif, code, vif->data);
+            if (vif == s_Channels) {
+                unpack(vif, code, vif->data);
+            }
         } else {
             FFX_STUB("VIF command", "an unknown VIF code is ignored");
         }

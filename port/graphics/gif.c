@@ -896,10 +896,9 @@ void gsWriteRegister(u32 reg, u64 value)
 typedef struct Path {
     u32 loops, regCount, reg, format;
     u64 regs;
-    int last;
 } Path;
 
-static Path s_Paths[3];
+static Path s_Paths[2];
 static float s_Q = 1.0f;      /* the Q of the last packed ST; packed RGBAQ takes it */
 
 static void packed(u32 descriptor, const u32 *d)
@@ -976,7 +975,7 @@ void gsDrawShadow(u32 primitive, const void *vertices, u32 count, const u32 *col
     gsWriteRegister(0x22, 0);
 }
 
-u32 gifWrite(int path, const void *data, u32 quadwords)
+void gifWrite(int path, const void *data, u32 quadwords)
 {
     Path *p = &s_Paths[path];
     const u32 *d = data;
@@ -988,7 +987,6 @@ u32 gifWrite(int path, const void *data, u32 quadwords)
 
             p->regs = d[2] | (u64)d[3] << 32;
             p->loops = tag & 0x7FFF;
-            p->last = tag >> 15 & 1;
             p->format = tag >> 58 & 3;
             p->regCount = tag >> 60 ? (u32)(tag >> 60) : 16;
             p->reg = 0;
@@ -1033,19 +1031,10 @@ u32 gifWrite(int path, const void *data, u32 quadwords)
             used += n;
             p->loops -= n;
         }
-        if (!p->loops && p->last && path == GIF_PATH1) {
-            break;
-        }
     }
-    return used;
 }
 
 void gifReset(void)
 {
     memset(s_Paths, 0, sizeof(s_Paths));
-}
-
-int gifIdle(int path)
-{
-    return !s_Paths[path].loops && s_Paths[path].last;
 }

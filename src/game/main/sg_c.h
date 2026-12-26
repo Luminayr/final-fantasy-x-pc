@@ -6,7 +6,7 @@
 #include "vu0.h"
 #include "ffx/chr_cmd.h"
 
-/* ---- expansion of indexed vertices into packets for VU1 ---- */
+/* ---- expansion of indexed model vertices ---- */
 
 /* One vertex of the source: indices into the two tables, or with bit 15 the distance back in the packet, both in
  * quadwords, and the texture coordinates */

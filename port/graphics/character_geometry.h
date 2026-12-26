@@ -1,7 +1,7 @@
 #ifndef FFX_CHARACTER_GEOMETRY_H
 #define FFX_CHARACTER_GEOMETRY_H
 
-#include "vu1.h"
+#include "geometry_math.h"
 
 typedef struct CharacterMesh {
     const F4 *vertices;      /* texture coordinates, normal and position */

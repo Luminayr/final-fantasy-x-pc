@@ -1,4 +1,4 @@
-/* Disc-free tests of DMA packets and coverage. A VIF0 transfer must not start VU1 or write the GIF. */
+/* Disc-free tests of DMA packets and coverage. A VIF0 transfer must not write the GIF. */
 #include "gs.h"
 #include "movie_display.h"
 #include "platform.h"
@@ -8,7 +8,7 @@
 
 FILE *gsTrace;
 Vu0Vec vu0_data_mem[256];
-_Alignas(16) u8 vu1Memory[0x4000];
+static u32 direct;
 static u32 code[1024];
 
 void *ffxRegister(u32 address) { return &code[(address - 0x11000000) / 4]; }
@@ -19,10 +19,13 @@ void ffxFatal(const char *format, ...) { abort(); }
 unsigned int ffxVsyncCount;
 static const FfxRenderer renderer;
 const FfxRenderer *frontModule(void) { return &renderer; }
-u32 gifWrite(int path, const void *data, u32 count) { abort(); }
-void vu1Load(u32 address, const void *data, u32 bytes) { abort(); }
-void vu1Start(u32 address, u32 top, u32 itop) { abort(); }
-void vu1Continue(u32 top, u32 itop) { abort(); }
+void gifWrite(int path, const void *data, u32 count)
+{
+    if (path != GIF_PATH2 || count != 1 || direct) {
+        abort();
+    }
+    memcpy(&direct, data, sizeof(direct));
+}
 
 static GsState state;
 static GsPrim prim;
@@ -115,7 +118,7 @@ int main(void)
 {
     /* A V4-32 UNPACK spans transfers while VIF1 gets a separate command. */
     u32 start[] = { 0x01000101, 0x6C0200FF, 1, 2 };
-    u32 other[] = { 0x01000101, 0x60010000, 42, 0 };
+    u32 other[] = { 0x01000101, 0x60010000, 7, 0x50000001, 42, 1, 2, 3 };
     u32 end[] = { 3, 4, 5, 6, 7, 8, 0, 0 };
     u32 chain[] = { 0x70000001, 0, 0, 0x4A0201FF, 10, 11, 12, 13 };
     GsWindow window = { 0, 0, 0, 0, 64, 64 };
@@ -126,10 +129,10 @@ int main(void)
     CHECK(!intraPicture());
     vifReset();
     vifDma(&(FfxDma){ FFX_DMA_VIF0, 0, 0, start, 1 });
-    vifDma(&(FfxDma){ FFX_DMA_VIF1, 0, 0, other, 1 });
+    vifDma(&(FfxDma){ FFX_DMA_VIF1, 0, 0, other, 2 });
     vifDma(&(FfxDma){ FFX_DMA_VIF0, 0, 0, end, 2 });
     CHECK(vu0_data_mem[255].u[0] == 1 && vu0_data_mem[255].u[3] == 4);
-    CHECK(vu0_data_mem[0].u[0] == 5 && vu0_data_mem[0].u[3] == 8 && vu1Memory[0] == 42);
+    CHECK(vu0_data_mem[0].u[0] == 5 && vu0_data_mem[0].u[3] == 8 && direct == 42);
     vifDma(&(FfxDma){ FFX_DMA_VIF0, 1, 0, chain, 0, 1 });
     CHECK(code[1022] == 10 && code[1023] == 11 && code[0] == 12 && code[1] == 13);
 

@@ -2,11 +2,6 @@
 #include "draw.h"
 #include "character_geometry.h"
 
-int nativeGeometry(void)
-{
-    return vu1Mode == VU1_NATIVE;
-}
-
 void drawMesh(const DrawMesh *mesh, const DrawMaterial *material, const DrawMatrices *matrices, const DrawLights *lights)
 {
     static CharacterHistory history;
@@ -39,13 +34,13 @@ void drawMesh(const DrawMesh *mesh, const DrawMaterial *material, const DrawMatr
         gsWriteRegister(0x17, texture->tex0.value);
     }
     gsDrawSurface(primitive, surface, mesh->count, 0);
-    vu1Stats.characters += mesh->count;
+    geometryStats.characters += mesh->count;
     if (material->shadow) {
         u32 shadow = material->shadowTexture ? 0x350 : 0x200;
 
         characterShadow(extra, &part, (const F4 *)matrices->shadowScreen, (const F4 *)matrices->shadowClip, &history);
         gsDrawShadow(shadow | 8 | kind, extra, mesh->count, material->shadowColour, material->shadowSemi);
-        vu1Stats.shadows += mesh->count;
+        geometryStats.shadows += mesh->count;
     }
     if (material->specular) {
         CharacterSpecular spec = { .screen = pass.screen, .basis = (const F4 *)lights->basis };
@@ -58,6 +53,6 @@ void drawMesh(const DrawMesh *mesh, const DrawMaterial *material, const DrawMatr
             gsWriteRegister(0x16, material->highlight->tex0.value);
         }
         gsDrawSurface(0x50 | kind, extra, mesh->count, 1);
-        vu1Stats.specular += mesh->count;
+        geometryStats.specular += mesh->count;
     }
 }

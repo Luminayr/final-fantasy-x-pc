@@ -505,8 +505,6 @@ void Sg_MapSetEnableShade(s8 v);
 s8 Sg_MapGetEnableShade(void);
 void Sg_MapInitNop(void);
 void Sg_IdDrawMain(void);
-u8 *Sg_ExpandVtexNormStrips(u8 *output, const u8 *source);
-u8 *Sg_ExpandVtexNormTriples(u8 *output, const u64 *descs, int count);
 void func_00123CD0(void);
 u8 TkGetSavedLang(void);
 void TkSetHddErrorFlag(u8 v);

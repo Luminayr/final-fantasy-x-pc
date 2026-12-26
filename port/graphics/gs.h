@@ -2,7 +2,7 @@
 #define FFX_GS_H
 
 /* Internal interface of the emulated graphics path (docs/RENDERER.md):
- * vif.c (DMA chains, VIF0/1) -> vu1.c -> gif.c (GIF, GS registers, vertices) -> gs_setup.c -> the renderer module. */
+ * vif.c (DMA chains, VIF0/1) -> gif.c (GIF, GS registers, vertices) -> gs_setup.c -> the renderer module. */
 #include "common.h"
 #include "ffx/types.h"
 #include "backend.h"
@@ -16,31 +16,21 @@ typedef struct GsPages {
 
 int gsMovieField(const FfxDisplayState *display, unsigned int csr);
 
-/* ---- vif.c, vu1.c ---- */
+/* ---- vif.c ---- */
 void vifReset(void);
 void vifDma(const FfxDma *transfer);                       /* a transfer on channel VIF0, VIF1 or GIF */
 void vifFifo(const void *data, u32 quadwords);             /* more of the chain in the MFIFO */
-typedef struct VuStats {
-    unsigned long long instructions, programs, different;      /* different: found by VU1_CHECK */
-    unsigned long long mapGroups, characterGroups;
+
+typedef struct GeometryStats {
     unsigned long long triangles, clipped, characters, shadows, specular;
-} VuStats;
-extern VuStats vu1Stats;
-extern _Alignas(16) u8 vu1Memory[0x4000];
-extern int vu1Mode;
-void vu1Reset(void);
-void vu1Load(u32 address, const void *code, u32 bytes);    /* MPG; address in bytes */
-void vu1Start(u32 address, u32 top, u32 itop);             /* in instructions; runs until the E bit */
-void vu1Continue(u32 top, u32 itop);
-extern u32 vu1Vi[16];                                      /* for tests */
-extern float vu1Vf[32][4];
+} GeometryStats;
+extern GeometryStats geometryStats;
 
 /* ---- gif.c ---- */
 extern FILE *gsTrace;
-enum { GIF_PATH1, GIF_PATH2, GIF_PATH3 };
+enum { GIF_PATH2, GIF_PATH3 };
 void gifReset(void);
-u32 gifWrite(int path, const void *data, u32 quadwords);   /* returns how many were used: PATH1 stops after a tag with EOP */
-int gifIdle(int path);                                     /* no packet is unfinished */
+void gifWrite(int path, const void *data, u32 quadwords);
 void frontMarkSolid(void);
 void gsDrawSurface(u32 primitive, const void *vertices, u32 count, int perspective);
 void gsDrawShadow(u32 primitive, const void *vertices, u32 count, const u32 *colour, int semi);

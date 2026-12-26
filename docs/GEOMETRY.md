@@ -1,5 +1,7 @@
 # Geometry in the PAL renderer
 
+This describes the reference in commit `3c0b2662`. For the direct calls see [Renderer](RENDERER.md#geometry).
+
 Addresses below count 16-byte vectors in the unpacked data. Program counters (PCs) count pairs
 of instructions. Each start sets up a pass. A continuation runs from the instruction after the
 end bit and its delay slot. TOP is the current half of the input buffer. See the [survey](ROADMAP.md#vu1-measurements)

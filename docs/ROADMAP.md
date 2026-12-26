@@ -8,16 +8,21 @@ when a step is done. Mods come after step 3, because they need its interface.
 
 | Part | Now | Measured |
 |---|---|---|
-| 3D | the game builds VIF packets, `vu1.c` interprets the microprograms, `gif.c` and the GPU imitate the GS with its 4 MB of memory | Two VU1 programs and eleven start PCs plus continuations. The instruction sample covers eight of the starts in 79 probes. Maps took 44.34% and characters 55.66% of the executed VU1 instructions in this sample. |
+| 3D | maps and characters use C geometry and submit to the GS rasterizer. Textures still use its 4 MB of memory | The reference ran two VU1 programs with eleven start PCs plus continuations. The instruction sample covers eight of the starts in 79 probes. Maps took 44.34% and characters 55.66% of the executed VU1 instructions in this sample. |
 | Effects | call shared functions of the game | 20 of 3131 generated files name GIF, VIF or DMA themselves (search by name) |
 | 2D | packets as well; wide screens move windows in `gif.c` after the fact | drawing code in about 60 files of `src/game` |
 | Textures | copied to the GS's memory again and again, in its order of pixels | `gsAddress` and `imageData` are the busiest functions of the program in a battle, before VU1 |
 | Sound | the disc's driver runs in an interpreter of the IO processor | two servers; the game's side is 2,200 lines in `src/game/sqs` |
 | Memory | 48 MB stand for the PS2's, pointers in them have 32 bits | 3,600 uses of the macros in `src` and `include`, 22,500 in generated overlays |
 | Time | 50 vertical blanks a second, everything counts frames | |
-| Story | tested to Kilika Woods, including the fifteenth reload in both sound modes | the rest of the game has only been entered scene by scene |
+| Story | tested through Kilika Woods to Pilgrimage Road, including the sixteenth reload in both sound modes | the rest of the game has only been entered scene by scene |
 
 ### VU1 measurements
+
+Build `3c0b2662` to repeat the final comparison. Its successor `1f37e721` only extends the story test
+and documentation and is the last commit with the option. Its `--vu1 check` runs the two interpreters
+and checks the [C geometry](GEOMETRY.md) against the instruction interpreter. Use `--vu1 blocks`
+for the old renderer and `--vu1 native` for direct geometry on the same revision.
 
 The original counter indexed 512 instructions. VU1 has 2048. The map upload at address 1024 therefore
 replaced the counter's entry for address 0. Its hash `DBE0A0F6` described just that later chunk.
@@ -74,6 +79,13 @@ not requested in this survey.
 3. Call them from the game directly, without packets: `drawMesh(mesh, material, matrices, lights)` in a new `port/include/draw.h`.
 
 *Done when `vu1.c` and `vu1_blocks.c` are deleted.*
+
+On macOS ARM64, encounter 38207488 took 15.45 CPU seconds with the block interpreter
+at `3c0b2662` and 13.53 with direct geometry, down 12.4%. These are medians of three
+alternating pairs with other tests running, including startup. Both used the same lodge save,
+clock, inputs and `--renderer soft --sound null --render-from 2550 --vsyncs 2850 --check-heap`.
+All six runs drew 424,169 primitives and matched at all 58 samples of `--state-every 50`
+excluding the address-dependent `ee` and `scratch` fields.
 
 ### 2. Textures and materials with a name
 
