@@ -668,8 +668,9 @@ static u32 bindImage(const Texture *image)
 static u32 bindTiles(const GsState *s, int direct, GsPages *packed)
 {
     u32 table[7 + 7 * (1 + 16 * 32)] = { 0 }, next = 7, bound = 0;
-    u32 high = s->tpsm != PSMT8 && s->tpsm != PSMT4;
-    u32 w = high ? 64 : 128, h = high ? 32 : s->tpsm == PSMT8 ? 64 : 128;
+    u32 high = s->tpsm == PSMT8H || s->tpsm == PSMT4HL || s->tpsm == PSMT4HH;
+    u32 w = s->tpsm == PSMT8 || s->tpsm == PSMT4 ? 128 : 64;
+    u32 h = s->tpsm == PSMT4 ? 128 : s->tpsm == PSMT8 || (s->tpsm & 7) == 2 ? 64 : 32;
     u32 u = s->wms < 2 ? (1u << s->tw) - 1 : s->minu | s->maxu;
     u32 v = s->wmt < 2 ? (1u << s->th) - 1 : s->minv | s->maxv;
     u32 first = direct && u < (1u << s->tw) && v < (1u << s->th);
@@ -806,7 +807,8 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
                     state->image = bindImage(image);
                 }
             }
-            if (!single && (s->flags & GS_INDEXED) && textureHasTiles()) {
+            if (!single && textureHasTiles() &&
+                ((s->flags & GS_INDEXED) || s->tpsm == PSMCT16 || s->tpsm == PSMCT16S || s->tpsm == PSMCT32)) {
                 state->atlas = bindTiles(s, state->image != 0, &packed);
             } else if (s_Stats.deferred) {
                 gsSamplePages(&packed, s, state->image != 0);

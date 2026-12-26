@@ -168,15 +168,15 @@ FN uint gsTexel(int u, int v, uint level)
     } else if (S.atlas != 0u) {
         uint table = S.atlas - 1u;
         uint grid = table + IMAGE(table + level);
-        bool high = S.tpsm != PSMT8 && S.tpsm != PSMT4;
-        uint width = high ? 64u : 128u;
-        uint height = high ? 32u : S.tpsm == PSMT8 ? 64u : 128u;
+        uint width = S.tpsm == PSMT8 || S.tpsm == PSMT4 ? 128u : 64u;
+        uint height = S.tpsm == PSMT4 ? 128u : S.tpsm == PSMT8 || (S.tpsm & 7u) == 2u ? 64u : 32u;
 
         image = IMAGE(grid + 1u + uint(v) / height * IMAGE(grid) + uint(u) / width);
         texel = uint(v) % height * width + uint(u) % width;
     }
     if (image != 0u) {
-        uint bits = (S.flags & GS_INDEXED) == 0u ? 32u : S.tpsm == PSMT8 || S.tpsm == PSMT8H ? 8u : 4u;
+        uint colorBits = (S.tpsm & 7u) == 2u ? 16u : 32u;
+        uint bits = (S.flags & GS_INDEXED) == 0u ? colorBits : S.tpsm == PSMT8 || S.tpsm == PSMT8H ? 8u : 4u;
         uint bit = texel * bits;
 
         c = IMAGE(image - 1u + (bit >> 5)) >> (bit & 31u);

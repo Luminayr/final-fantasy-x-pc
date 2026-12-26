@@ -28,7 +28,7 @@ static struct {
 static u32 s_First, s_Count, s_Bytes;
 static unsigned long long s_Loaded, s_Reused, s_Saved;
 
-/* Indexed atlases can contain several transfers and be wider than their
+/* Atlases can contain several transfers and be wider than their
  * contents. Keep only the blocks that change separately from a whole image. */
 typedef struct Patch {
     u32 words[64];
@@ -125,7 +125,8 @@ const Texture *textureTile(u32 base, u32 format)
     const u32 *blocks[32];
     int high = format == PSMT8H || format == PSMT4HL || format == PSMT4HH;
     u32 used = format == PSMT8H ? 0xFF000000u : format == PSMT4HL ? 0x0F000000u : format == PSMT4HH ? 0xF0000000u : ~0u;
-    u32 w = high ? 64 : 128, h = high ? 32 : format == PSMT8 ? 64 : 128;
+    u32 w = format == PSMT8 || format == PSMT4 ? 128 : 64;
+    u32 h = format == PSMT4 ? 128 : format == PSMT8 || (format & 7) == 2 ? 64 : 32;
     int bits = gsBitsPerPixel(format);
     Tile *tile = &s_Tiles[((base / 32) + format * 137 + (base % 32) * 43) % TILES];
     u64 revision = s_Revision[base / 32], last = s_Revision[((base + 31) % GS_BLOCKS) / 32];
@@ -133,7 +134,7 @@ const Texture *textureTile(u32 base, u32 format)
     u8 *pixels = tile->image.pixels;
     int any = 0;
 
-    if (bits != 4 && bits != 8) {
+    if (bits != 4 && bits != 8 && format != PSMCT16 && format != PSMCT16S && format != PSMCT32) {
         return NULL;
     }
     revision = last > revision ? last : revision;
@@ -187,13 +188,17 @@ const Texture *textureTile(u32 base, u32 format)
     for (u32 y = 0; y < h; y++) {
         for (u32 x = 0; x < w; x++) {
             u32 a = gsPixelAddress(format, 0, w / 64, x, y);
-            u8 index = blocks[a / 512][(a / 8) % 64] >> ((a & 7) * 4);
+            u32 value = blocks[a / 512][(a / 8) % 64] >> ((a & 7) * 4);
             u32 i = y * w + x;
 
-            if (bits == 8) {
-                pixels[i] = index;
+            if (bits == 4) {
+                pixels[i / 2] = x & 1 ? pixels[i / 2] | value << 4 : value & 15;
+            } else if (bits == 8) {
+                pixels[i] = (u8)value;
+            } else if (bits == 16) {
+                memcpy(pixels + i * 2, &value, 2);
             } else {
-                pixels[i / 2] = x & 1 ? pixels[i / 2] | index << 4 : index & 15;
+                memcpy(pixels + i * 4, &value, 4);
             }
         }
     }
@@ -302,7 +307,7 @@ void textureReport(void)
         fprintf(stderr, "ffx: restored %llu of %llu deferred CPU pages\n", s_Restored, s_Deferred);
     }
     if (s_TileCount) {
-        fprintf(stderr, "ffx: decoded %llu indexed tiles\n", s_TileCount);
+        fprintf(stderr, "ffx: decoded %llu texture tiles\n", s_TileCount);
     }
     if (s_Decoded) {
         fprintf(stderr, "ffx: decoded %llu indexed views\n", (unsigned long long)s_Decoded);

@@ -86,7 +86,7 @@ static int patchedTiles(void)
 {
     static u8 upload[8192];
     u32 data[64], mask[64];
-    u32 formats[] = { PSMT4, PSMT8, PSMT8H, PSMT4HL, PSMT4HH };
+    u32 formats[] = { PSMCT32, PSMCT16, PSMCT16S, PSMT4, PSMT8, PSMT8H, PSMT4HL, PSMT4HH };
     FfxFileSource upper = { 17, 15, 64 }, lower = { 19, 40, 128 };
     const Texture *tile, *parent;
     u64 serial;
@@ -115,15 +115,20 @@ static int patchedTiles(void)
     texturePatch(5, data, mask, lower);
     texturePatch(36, data, NULL, lower);
     memcpy(gsMemory + 36 * 64, data, sizeof(data));
-    for (u32 f = 0; f < 5; f++) {
+    for (u32 f = 0; f < sizeof(formats) / sizeof(formats[0]); f++) {
         tile = textureTile(5, formats[f]);
         CHECK(tile && tile->serial != serial && textureTile(5, formats[f]) == tile);
-        CHECK(tile->source.file == (f < 2 ? lower.file : upper.file));
+        CHECK(tile->source.file == (f < 5 ? lower.file : upper.file));
         for (u32 y = 0; y < tile->height; y++) {
             for (u32 x = 0; x < tile->width; x++) {
                 u32 i = y * tile->width + x;
-                u32 c = gsBitsPerPixel(formats[f]) == 8 ? tile->pixels[i] : tile->pixels[i / 2] >> ((i & 1) * 4) & 15;
+                u32 bits = gsBitsPerPixel(formats[f]), c = 0;
 
+                if (bits == 4) {
+                    c = tile->pixels[i / 2] >> ((i & 1) * 4) & 15;
+                } else {
+                    memcpy(&c, tile->pixels + i * (bits / 8), bits / 8);
+                }
                 CHECK(c == gsReadPixel(formats[f], 5, tile->width / 64, x, y));
             }
         }
