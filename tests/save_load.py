@@ -1,4 +1,4 @@
-"""Save and reload at twelve checkpoints from the highway to the S.S. Liki."""
+"""Save and reload at thirteen checkpoints from the highway to Kilika."""
 import argparse
 import hashlib
 from itertools import zip_longest
@@ -301,7 +301,17 @@ def main():
                  "menu mode: 2097152"]
         if not replay("jetty.pad", 21000, steps):
             return 1
-        if not replay("corridor.pad", 2300, ["event: 148", "map: 99"], overwrite=False):
+        # Different attack sequences after the voiced tutorial change when Valefor leaves the fight.
+        battle, end = ("sin_sound.pad", 95725) if args.sound == "iop" else ("sin.pad", 98225)
+        steps = ["event: 148", "map: 99", "event: 301", "map: 95", "event: 61", "map: 97",
+                 "battle status: 1", "fighter 23: 2000 of 2000 HP", "battle status: 0",
+                 "movie mode: 1", "movie mode: 0", "event: 282", "map: 106",
+                 "battle status: 1", "fighter 20: 2000 of 2000 HP", "fighter 20: 0 of 2000 HP",
+                 "battle status: 0", "movie mode: 1", "movie mode: 0", "event: 220", "map: 105",
+                 "event: 139", "map: 115", "event: 43", "map: 116", "menu mode: 2097152"]
+        if not replay("corridor.pad", end, steps, (HERE / battle).read_text()):
+            return 1
+        if not replay("dock.pad", 2300, ["event: 43", "map: 116"], overwrite=False):
             return 1
         if args.save_card:
             shutil.copytree(lodge, args.save_card)

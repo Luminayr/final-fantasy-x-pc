@@ -15,7 +15,7 @@ when a step is done. Mods come after step 3, because they need its interface.
 | Sound | the disc's driver runs in an interpreter of the IO processor | two servers; the game's side is 2,200 lines in `src/game/sqs` |
 | Memory | 48 MB stand for the PS2's, pointers in them have 32 bits | 3,600 uses of the macros in `src` and `include`, 22,500 in generated overlays |
 | Time | 50 vertical blanks a second, everything counts frames | |
-| Story | tested to the S.S. Liki | the rest of the game has only been entered scene by scene |
+| Story | tested to the Kilika dock, including the thirteenth reload in both sound modes | the rest of the game has only been entered scene by scene |
 
 ### VU1 measurements
 

@@ -182,7 +182,8 @@ After the ninth reload they receive the sword from Wakka, fight the dingo and fl
 on the water flan and pray. They save at Besaid Promontory, reload and win the duel with Kimahri.
 They switch to Yuna, summon Valefor, fight at the falls and the bridge, then save at Besaid Beach
 and reload there before departure. They board the S.S. Liki, meet O'aka below deck and save
-in the corridor. The twelfth reload returns to the corridor.
+in the corridor. The twelfth reload returns to the corridor. They fight Sin on deck and
+Echuilles underwater, reach Kilika and save on the dock. The thirteenth reload checks event 43 and map 116.
 Each overwrite must change slot 1,
 retain the file size and load the expected event and map in a new process.
 
@@ -215,7 +216,9 @@ with `--pad tests/lodge.pad --vsyncs 104300`, then reload with `--pad tests/dawn
 Use `--pad tests/promontory.pad --vsyncs 9800` for the duel. To reach the beach, append the input
 from `beach_save(sound)` in `tests/save_load.py` to a copy of that pad and run for 46200 vertical
 blanks. From the beach use `--pad tests/jetty.pad --vsyncs 21000` to save aboard the S.S. Liki.
-Reload with `--pad tests/corridor.pad --vsyncs 2300`.
+Reload with `--pad tests/corridor.pad --vsyncs 2300`. To play through to the dock, append
+`tests/sin.pad` to a copy of that pad and run for 98225 vertical blanks. With IOP sound instead
+append `tests/sin_sound.pad` and run for 95725. Reload with `--pad tests/dock.pad --vsyncs 2300`.
 The `--save-card` option preserves the earlier lodge save from before the temple visit for the probes.
 
 ### Disc and menu probes
