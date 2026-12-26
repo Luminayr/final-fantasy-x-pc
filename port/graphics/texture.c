@@ -155,14 +155,30 @@ const Texture *textureTile(u32 base, u32 format)
     if (!any) {
         return NULL;
     }
+    if (s_Patches[base]) {
+        source = high ? s_Patches[base]->high : s_Patches[base]->low;
+    }
+    /* A second upload may have changed a neighbour or restored the same
+     * pixels. Compare the source blocks before unpacking them again. */
+    if (pixels && tile->base == base && tile->image.format == format) {
+        u32 i;
+
+        for (i = 0; i < 32 && !memcmp(tile->image.packed + i * 256, blocks[i], 256); i++) {
+        }
+        if (i == 32) {
+            tile->revision = revision;
+            tile->image.source = source;
+            return &tile->image;
+        }
+    }
     if (!pixels) {
-        pixels = malloc(8192);
+        pixels = malloc(16384);
         if (!pixels) {
             return NULL;
         }
     }
-    if (s_Patches[base]) {
-        source = high ? s_Patches[base]->high : s_Patches[base]->low;
+    for (u32 i = 0; i < 32; i++) {
+        memcpy(pixels + 8192 + i * 256, blocks[i], 256);
     }
     for (u32 y = 0; y < h; y++) {
         for (u32 x = 0; x < w; x++) {
@@ -179,7 +195,7 @@ const Texture *textureTile(u32 base, u32 format)
     }
     tile->base = base;
     tile->revision = revision;
-    tile->image = (Texture){ source, w, h, format, w * h * bits / 8, pixels, NULL, ++s_Serial };
+    tile->image = (Texture){ source, w, h, format, w * h * bits / 8, pixels, pixels + 8192, ++s_Serial };
     s_TileCount++;
     return &tile->image;
 }
@@ -352,8 +368,10 @@ Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 s
 void textureBind(const Texture *image, u32 base, const u8 *data)
 {
     for (u32 i = 0; i < image->bytes / 256; i++) {
-        free(s_Patches[base + i]);
-        s_Patches[base + i] = NULL;
+        if (s_Patches[base + i]) {
+            free(s_Patches[base + i]);
+            s_Patches[base + i] = NULL;
+        }
         if (!i || !((base + i) % 32)) {
             s_Revision[(base + i) / 32] = ++s_RevisionCount;
         }

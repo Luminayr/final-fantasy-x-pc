@@ -41,7 +41,7 @@ static Array s_Arrays[ARRAYS];
 static struct {
     u64 serial;
     u32 offset;
-} s_Images[256];
+} s_Images[2048];
 
 static void *append(int which, u32 bytes)
 {
@@ -629,7 +629,7 @@ static u32 textureBits(u32 psm)
 
 static u32 bindImage(const Texture *image)
 {
-    u32 i = image->serial % 256;
+    u32 i = image->serial % (sizeof(s_Images) / sizeof(s_Images[0]));
 
     if (s_Images[i].serial != image->serial) {
         s_Images[i].serial = image->serial;

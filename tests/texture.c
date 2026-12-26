@@ -129,6 +129,9 @@ static int patchedTiles(void)
         }
     }
     serial = tile->serial;
+    texturePatch(36, data, NULL, lower);
+    tile = textureTile(5, PSMT4HH);
+    CHECK(tile && tile->serial == serial);
     textureBind(parent, 5, upload);
     tile = textureTile(5, PSMT4HH);
     CHECK(tile && tile->serial != serial);
