@@ -33,7 +33,7 @@ void opu_test_data_read(int);
 
 void op_vram_clear(int, int);
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 void opd_heap_display_set(int);
 

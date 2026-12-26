@@ -446,7 +446,7 @@ struct Oef2Hdr;
 
 struct PtrHolder8;
 
-extern void *memset(void *, int, unsigned long);
+extern void *memset(void *, int, LIBC_SIZE(int));
 
 extern int MsEffectSetMotion(int, int);
 

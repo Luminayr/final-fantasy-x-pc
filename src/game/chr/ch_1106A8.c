@@ -17,7 +17,7 @@ s32 Chr_SetHideFlags(Chr *chr, int on, int mask)
         chr->hideFlags |= mask;
     } else {
         chr->hideFlags &= ~mask;
-        chr->u828.flags2 |= 1L << 34;
+        chr->u828.flags2 |= 1ULL << 34;
     }
     return old;
 }

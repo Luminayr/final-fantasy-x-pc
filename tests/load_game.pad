@@ -1,0 +1,37 @@
+# Load the first highway save on a new card. Use --clock 20260101120000 --sound null.
+1400 4 START
+1610 4 CROSS EVERY=60 UNTIL=2310
+
+# Cross the bridge and fight the Sinscales.
+2400 1500 UP
+3900 4 CROSS EVERY=48 UNTIL=15600
+
+# Dive, then swim towards the figure below.
+15900 3000 CIRCLE
+17700 700 UP
+19000 5 CROSS EVERY=48 UNTIL=22500
+
+# Open the menu in the ruins, select the first item, then back out.
+24200 6 TRIANGLE
+24600 6 CROSS
+25000 6 CIRCLE EVERY=100 UNTIL=25500
+
+# Swim to the stairs and follow the broken bridge.
+26000 3900 UP
+29900 100 LEFT
+30000 500 UP RIGHT
+30500 1400 UP
+
+# Two encounters in the water, then the interior of the ruins.
+32100 6 CROSS EVERY=48 UNTIL=44500
+32600 3000 UP
+
+# Climb to the hall and use the sphere. This replaces slot 1 on the test card.
+45000 370 UP LEFT
+45370 80 LEFT
+45450 500 UP
+45450 6 CROSS EVERY=48 UNTIL=47800
+48000 182 DOWN LEFT
+48182 52 LEFT
+48234 500 UP RIGHT
+48234 6 CROSS EVERY=48 UNTIL=49100

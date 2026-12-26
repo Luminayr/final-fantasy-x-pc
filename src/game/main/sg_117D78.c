@@ -223,12 +223,11 @@ int Sg_SetFocus(s32 i, s32 v)
 {
     g_SgFocusTable[i] = v;
     if (v != 0) {
-        g_SgFocusMask |= 1 << v;
-        Sg_EnFocus(1);
-    } else {
-        g_SgFocusMask &= ~1;
+        g_SgFocusMask |= 1u << (v & 31);
+        return Sg_EnFocus(1);
     }
-    NO_RESULT;
+    g_SgFocusMask &= ~1;
+    return g_SgFocusMask;
 }
 
 void Sg_ToggleEnableFocus(void)

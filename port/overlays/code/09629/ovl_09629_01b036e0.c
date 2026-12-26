@@ -144,7 +144,7 @@ extern void Sg_LightSetColor(s32, float *);
 
 extern void sceVu0InterVector(float *, float *, float *, float);
 
-extern s32 Sg_LightSetDir(s32, float *);
+extern void Sg_LightSetDir(s32, void *);
 
 static __inline__ void unlink_task(EgoTask *task)
 {

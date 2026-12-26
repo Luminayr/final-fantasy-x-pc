@@ -1221,6 +1221,7 @@ u8 *TOGetChangeMacroAddress(int id, u8 *code)
             }
             if (g_TOMacroCmds[id][index]->type == MACRO_ARG_TEXT) {
                 ret = (u8 *)g_TOMacroCmds[id][index]->value;
+                EE_ARGUMENT(ret); /* script dictionary word or a direct menu pointer */
             }
             if (g_TOMacroCmds[id][index]->type == MACRO_ARG_NUMBER) {
                 ret = (u8 *)TOFuncMacroCmdValue(g_TOMacroCmds[id][index]);

@@ -31,7 +31,7 @@ extern s8 g_OpDebugMode;
 
 void opu_test_data_read(int);
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 extern u8 g_overlay_header[];
 

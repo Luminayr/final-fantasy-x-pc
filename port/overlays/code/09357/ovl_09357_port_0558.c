@@ -19,6 +19,8 @@ void rcefGetChrPos(int, int, void *);
 
 void rcefGetChrPosOpt(int, int, float *);
 
+float acosf(float);
+
 extern int D_01B01108[3];
 
 extern float D_01B01118[3];

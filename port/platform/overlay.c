@@ -6,6 +6,7 @@
 #include "platform.h"
 #include "ffx/effect_overlay.h"
 #include "overlay_functions.h"
+#include <string.h>
 #ifdef FFX_OVERLAYS
 #include "overlay_tables.h"
 #endif
@@ -92,6 +93,24 @@ static void load(const OvlOverlay *o)
 {
     u32 i, j;
 
+    s_File = o->file;
+    if (o->file == 44) {
+        /* This unused overlay has 25 old particle records of 15 words each. Convert to the ten words
+         * read by _pppInitPdt. The old second word is onFrame. Only pppDrawShape runs a whole class. */
+        u32 *ops = (u32 *)(ffxImage + FFX_OVERLAY_START + 0x40);
+
+        for (i = 0; i < 25; i++) {
+            u32 *entry = ops + i * 10;
+
+            memmove(entry, ops + i * 15, 10 * sizeof(u32));
+            entry[2] = entry[1];
+            entry[1] = 0;
+            if (i == 21) {
+                entry[1] = entry[3];
+                entry[3] = 0;
+            }
+        }
+    }
     for (i = 1; i <= ffxOverlayFunctionCount; i++) {
         ffxOverlayFunctionAt[(ffxOverlayFunctions[i].ee - FFX_OVERLAY_START) >> 2] = 0;
     }
@@ -117,7 +136,15 @@ static void load(const OvlOverlay *o)
         const OvlUnit *unit = &ovlUnits[ovlPlaces[i].unit];
 
         for (j = 0; j < unit->slots; j++) {
-            *ovlSlots[unit->slot + j] = ffxGetPointer(ovlAddresses[ovlPlaces[i].addresses + j]);
+            u32 address = ovlAddresses[ovlPlaces[i].addresses + j];
+
+            /* The old particle manager no longer fits before g_target_particle. Use the
+             * tail freed by packing the operation table, including in the shared poller. */
+            if (o->file == 44 && address == 0x01B02C48) {
+                address = FFX_OVERLAY_START + 0x440;
+                memset(ffxImage + address, 0, 0x40);
+            }
+            *ovlSlots[unit->slot + j] = ffxGetPointer(address);
         }
     }
 }
@@ -149,3 +176,23 @@ void ffxEffectOverlayRead(void)
 {
 }
 #endif
+
+/* Command 254 subdivides every face of its actor into six triangles. Larger actors can exceed the
+ * script's fixed heap. Keep the packet and model buffers at their original offsets in the overlay. */
+u8 *ffxEffectHeap(u8 *base, int *size)
+{
+    static _Alignas(16) u8 meshHeap[4 << 20];
+
+    if (s_File == 582 && (uptr)base - (uptr)(ffxImage + FFX_OVERLAY_START) < FFX_OVERLAY_SPACE &&
+        *size > 0 && *size < (int)sizeof(meshHeap)) {
+        *size = sizeof(meshHeap);
+        return meshHeap;
+    }
+    return base;
+}
+
+
+int ffxLegacyParticle(const void *ops)
+{
+    return s_File == 44 && ops == ffxImage + FFX_OVERLAY_START + 0x40;
+}

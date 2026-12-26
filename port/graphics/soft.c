@@ -40,8 +40,8 @@ static void drawOne(void)
             u32 fa, za, *fw, *zw;
             GsPixel old, new;
 
-            if ((p->e0 + p->e0x * (x - p->x0) + p->e0y * (y - p->y0)) < 0 || (p->e1 + p->e1x * (x - p->x0) + p->e1y * (y - p->y0)) < 0 ||
-                (p->e2 + p->e2x * (x - p->x0) + p->e2y * (y - p->y0)) < 0) {
+            if (!(s->flags & (GS_AA_TRIANGLE | GS_AA_LINE)) && ((p->e0 + p->e0x * (x - p->x0) + p->e0y * (y - p->y0)) < 0 || (p->e1 + p->e1x * (x - p->x0) + p->e1y * (y - p->y0)) < 0 ||
+                (p->e2 + p->e2x * (x - p->x0) + p->e2y * (y - p->y0)) < 0)) {
                 continue;
             }
             fa = gsAddress(s->fpsm, s->fbp, s->fbw, (u32)x, (u32)y);

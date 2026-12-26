@@ -1647,9 +1647,14 @@ void sceVu0ViewScreenMatrix(void *a, float f0, float f1, float f2, float f3, flo
 
 void InitLpamng(void)
 {
-    abmap_menu_init((AbmMenuState *)EE_ADDR(0x1E6A998));
-    lpamng = (AbmWork *)EE_ADDR(0x1E6D0A0);
-    abmap_fill_words((void *)EE_ADDR(0x1E6D0A0), 0, 0x4BD8);
+    /* The EE leaves 0x2708 bytes for the windows, then 0x12f60 for the grid
+     * before its particle heap. Both contain native pointers and grow on PC. */
+    static AbmMenuState menus;
+    static AbmWork grid __attribute__((aligned(16)));
+
+    abmap_menu_init(&menus);
+    lpamng = &grid;
+    abmap_fill_words(lpamng, 0, sizeof(grid) / sizeof(int));
     sceVu0ViewScreenMatrix(lpamng->screenMatrix, 512.0f, 1.0f, 1.0833334f, 2048.0f, 2048.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
     sceVu0ViewScreenMatrix(lpamng->clipMatrix, 512.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
     sceVu0UnitMatrix(lpamng->transform.matrix);

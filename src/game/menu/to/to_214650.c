@@ -247,9 +247,9 @@ int TOBtlSetNextAction(int chr, int commandId)
 {
     int i;
 
-    /* Bug of the original: at the start of a turn g_BtlActionDepth is -1, so this reads before the first window. On the PS2
-     * g_TOAsciiFontCodeTable lies there, with a 0 at this place (003248F6), and nothing happens. */
-    if (g_TOBtlMenuWindowStack[g_BtlActionDepth].isTarget == 1) {
+    /* At turn start depth is -1. PAL 0x214E6C then reads zero at 0x3249C0 - 0xCC + 2
+     * in the font table. On a 64-bit host the same index would read a callback address. */
+    if (g_BtlActionDepth >= 0 && g_TOBtlMenuWindowStack[g_BtlActionDepth].isTarget == 1) {
         if (g_TOBtlMenuWindowStack[g_BtlActionDepth].commandsDone >= g_TOBtlMenuWindowStack[g_BtlActionDepth].commandCount) {
             TOBtlFinishCommand();
             return 1;

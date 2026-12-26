@@ -131,12 +131,12 @@ static void addResult(Fast *f, F4 value, u32 dest)
     ARITHMETIC_FORM(op##1, SPLAT(SB), AS_IS, 0, 0, expression) \
     ARITHMETIC_FORM(op##2, FB, AS_IS, 1, 0, expression) \
     ARITHMETIC_FORM(op##3, SPLAT(SB), AS_IS, 1, 0, expression) \
-    ARITHMETIC_FORM(op##4, finite(FB), finite, 0, 0, expression) \
-    ARITHMETIC_FORM(op##5, finite(SPLAT(SB)), finite, 0, 0, expression) \
-    ARITHMETIC_FORM(op##6, finite(FB), finite, 1, 0, expression) \
-    ARITHMETIC_FORM(op##7, finite(SPLAT(SB)), finite, 1, 0, expression) \
-    ARITHMETIC_FORM(op##8, finite(FB), finite, 0, 1, expression) \
-    ARITHMETIC_FORM(op##9, finite(SPLAT(SB)), finite, 0, 1, expression)
+    ARITHMETIC_FORM(op##4, vuFinite(FB), vuFinite, 0, 0, expression) \
+    ARITHMETIC_FORM(op##5, vuFinite(SPLAT(SB)), vuFinite, 0, 0, expression) \
+    ARITHMETIC_FORM(op##6, vuFinite(FB), vuFinite, 1, 0, expression) \
+    ARITHMETIC_FORM(op##7, vuFinite(SPLAT(SB)), vuFinite, 1, 0, expression) \
+    ARITHMETIC_FORM(op##8, vuFinite(FB), vuFinite, 0, 1, expression) \
+    ARITHMETIC_FORM(op##9, vuFinite(SPLAT(SB)), vuFinite, 0, 1, expression)
 #define FORMS(op) { op##0, op##1, op##2, op##3, op##4, op##5, op##6, op##7, op##8, op##9 }
 enum { FORM_ONE = 1, FORM_ALL = 2, FORM_CLEAN = 4, FORM_KEEP = 8 };
 
@@ -176,10 +176,10 @@ static const StepFn s_Arithmetic[][10] = {
 
 STEP(itof) { FD = blend(FD, convertToFloat(FA, s->imm), s->mask); NEXT; }
 STEP(ftoi) { FD = blend(FD, convertToInt(FA, s->imm), s->mask); NEXT; }
-STEP(absolute) { FD = blend(FD, (F4)((I4)finite(FA) & 0x7FFFFFFF), s->mask); NEXT; }
+STEP(absolute) { FD = blend(FD, (F4)((I4)vuFinite(FA) & 0x7FFFFFFF), s->mask); NEXT; }
 STEP(clip)
 {
-    F4 a = finite(FA);
+    F4 a = vuFinite(FA);
     float w = fabsf(finite1(SB));
     u32 bits = (a[0] > w) | (a[0] < -w) << 1 | (a[1] > w) << 2 | (a[1] < -w) << 3 | (a[2] > w) << 4 | (a[2] < -w) << 5;
 

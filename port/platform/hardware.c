@@ -194,6 +194,10 @@ void sceDmaSend(DmaChannel *c, const void *chain)
     int i = channelIndex(c);
 
     c->chcr.word = (c->chcr.word & ~CHCR_MODE) | CHCR_CHAIN | CHCR_DIR;
+    /* Some effects use the DMA alias of the scratchpad, including its high SPR bit. */
+    if ((uptr)chain - 0xF0000000u < FFX_SCRATCHPAD_SIZE) {
+        chain = ffxDmaAddress((u32)(uptr)chain);
+    }
     ffxDmaStart(i, chain, 0, 1);
 }
 

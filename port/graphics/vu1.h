@@ -111,7 +111,7 @@ static inline void restoreMode(u64 old)
 
 /* Exponent 255 becomes the largest number: as integers, positive numbers grow with the bits, and so do negative ones if the
  * bits are unsigned. */
-static inline F4 finite(F4 v)
+static inline F4 vuFinite(F4 v)
 {
 #if defined(__aarch64__)
     uint32x4_t bits = vreinterpretq_u32_s32(vminq_s32((int32x4_t)v, vdupq_n_s32(0x7F7FFFFF)));
@@ -168,7 +168,7 @@ static inline F4 convertToInt(F4 v, int fraction)
     static const float scales[16] = { [0] = 1, [4] = 16, [12] = 4096, [15] = 32768 };
     I4 r, high, low;
 
-    v = finite(v) * SPLAT(scales[fraction]);
+    v = vuFinite(v) * SPLAT(scales[fraction]);
     high = v >= SPLAT(2147483648.0f);
     low = v <= SPLAT(-2147483648.0f);
     v = (F4)((I4)v & ~(high | low));

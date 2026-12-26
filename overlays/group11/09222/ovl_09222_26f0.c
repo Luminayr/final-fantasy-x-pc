@@ -35,7 +35,8 @@ extern u8 g_packet_buf[];
 
 extern int MsSetChrRot(s32, float);
 extern void seed_cannon_init_stub_1(void);
-extern void seed_cannon_init_stub_2(void);
+/* PAL 0x1b02580 is empty. The shared implementation takes an unused pointer. */
+extern void seed_cannon_init_stub_2(void *);
 
 int seed_cannon_init(int id)
 {
@@ -97,7 +98,7 @@ int seed_cannon_init(int id)
     op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, 2);
     op_oef2_stream_cue(op_oef2_a_get(g_effect_oef2, OEF2_TABLE_SOUNDS, 2), 0, 2);
     seed_cannon_init_stub_1();
-    seed_cannon_init_stub_2();
+    seed_cannon_init_stub_2(0);
     ego_effect_start_task_clear_frame();
     return 0;
 }

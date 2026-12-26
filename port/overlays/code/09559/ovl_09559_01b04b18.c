@@ -98,5 +98,5 @@ void scene_actors_restore_shadows(void)
 
 u16 atan2_to_u16_angle(float y, float x)
 {
-    return (u16)(atan2f(y, x) * 32768.0f / 3.1415927f);
+    return (u16)vu0m_ftoi(atan2f(y, x) * 32768.0f / 3.1415927f);
 }

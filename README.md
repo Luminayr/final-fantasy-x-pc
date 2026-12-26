@@ -3,10 +3,15 @@
 A native port of Final Fantasy X (PS2, PAL) built from the
 [decompilation](https://github.com/khasinski/final-fantasy-x-decomp). Targets: macOS arm64, Linux arm64 and x86-64, Windows x86-64.
 
-**Status: the game runs with a picture, without sound.** On macOS arm64 the program loads everything from the user's own copy
-and plays from the logos through New Game, Dream Zanarkand and the first battles, with a pad script or with keyboard and pad in a
-window. The effects of spells, attacks and events and the Game Over screen run their own code. A sound system is missing: see "Stubs"
-in [docs/PLATFORM.md](docs/PLATFORM.md). The repository holds no game data.
+**Status on macOS arm64** — The port plays from the logos through New Game, Dream Zanarkand and the first battles
+with graphics and sound. It reads the executable, movies, sound driver and assets from the user's PAL disc image.
+The two card tests start on empty cards and follow the story through the highway, the ruins, the salvage ship,
+the Sphere Grid tutorial, the underwater ruins and Besaid through the Cloister of Trials, naming Valefor
+and the duel with Kimahri, then from Besaid Beach aboard the S.S. Liki. Each of twelve saves is reloaded
+in a new process.
+Both renderers show [interlaced movie fields](docs/RENDERER.md#pal-movie-fields) at 50 Hz. The effects of spells,
+attacks and events and the Game Over screen run their own code. See [platform limits](docs/PLATFORM.md#stubs)
+and [sound](docs/SOUND.md). See [tested hosts](docs/PLATFORM.md#tested-hosts) for Linux and Windows. The repository holds no game data.
 
 ## Build
 
@@ -18,9 +23,12 @@ in [docs/PLATFORM.md](docs/PLATFORM.md). The repository holds no game data.
 ## Run
 
     build/ffx --disc PATH_TO_THE_DISC_IMAGE --pad tests/new_game.pad --clock 20260101120000 --vsyncs 69500
-    FFX_DISC=PATH_TO_THE_DISC_IMAGE python3 tests/smoke.py build/ffx
+    FFX_DISC=/absolute/path/to/disc.iso ctest --test-dir build -R '^(smoke|smoke_sound|save_load|save_load_sound)$' --output-on-failure
 
     build/ffx --disc PATH_TO_THE_DISC_IMAGE --window      # to play; needs a build with -DFFX_SDL=ON
+
+A window uses the GPU and plays sound. Use `--sound null` for silence. Without a window the defaults are no picture and
+silence. Use `--sound iop` to run the driver or `--wav PATH` to record it. The two smoke tests exercise both sound modes.
 
 It prints what the game does. [docs/PLATFORM.md](docs/PLATFORM.md) lists the options and describes threads, memory and backends.
 Add `-DCMAKE_BUILD_TYPE=RelWithDebInfo` to the first command for a faster program. The effect overlays are 3400 files; `-DFFX_OVERLAYS=OFF` leaves them out.
@@ -51,4 +59,5 @@ To take over new work from the decomp:
 | `port/overlays` | the effect overlays for a 64-bit host, generated from `overlays` by `tools/gen_overlays.py` |
 | `docs/OVERLAYS.md` | how the effect overlays work, and their tests |
 | `docs/PLATFORM.md` | what stands in for the PS2, and what is only a stub |
+| `docs/SOUND.md` | sound driver, SPU2, playback and recording |
 | `tests` | tests with scripted input: beginning of the game, Game Over, all effects |

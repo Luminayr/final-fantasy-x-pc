@@ -23,7 +23,7 @@ struct Vec4;
 
 extern void sceVu0MulMatrix(void *, const void *, const void *);
 
-extern void *memset(void *, int, unsigned long);
+extern void *memset(void *, int, LIBC_SIZE(int));
 
 extern int rand(void);
 
@@ -125,7 +125,7 @@ typedef struct {
     float matrix[16];
 } AnimatedParticlePool;
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 extern int g_effect_frame;
 

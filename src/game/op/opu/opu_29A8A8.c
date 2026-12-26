@@ -1354,6 +1354,7 @@ u16 *opu_etc(ScriptThread *th, u16 *pc) {
 }
 
 u8 *op_heap_init(u8 *buf, int size);
+HOST_ONLY(u8 *ffxEffectHeap(u8 *base, int *size);)
 
 /* 0: free the work memory of the unit. 0x1000: divide the memory of the pool into heap, buffer and packets, sizes in 256 bytes. */
 u16 *opu_mem(ScriptThread *th, u16 *pc) {
@@ -1374,12 +1375,16 @@ u16 *opu_mem(ScriptThread *th, u16 *pc) {
         heapSize = pc[1] << 8;
         bufferSize = pc[2] << 8;
         packetSize = pc[3] << 8;
-        pool->heap = EE_PUT(op_heap_init(EE_GET(u8 *, pool->slots.memory), heapSize));
+        buffer = EE_GET(u8 *, pool->slots.memory) + heapSize;
+        {
+            u8 *base = EE_GET(u8 *, pool->slots.memory);
+            HOST_ONLY(base = ffxEffectHeap(base, &heapSize);)
+            pool->heap = EE_PUT(op_heap_init(base, heapSize));
+        }
         pc += 4;
         pool->heapSize = heapSize;
         pool->bufferSize = bufferSize;
         pool->packetSize = packetSize;
-        buffer = EE_GET(u8 *, pool->slots.memory) + heapSize;
         pool->buffer = EE_PUT(buffer);
         packets = buffer + bufferSize;
         pool->packetCursor = EE_PUT(packets);

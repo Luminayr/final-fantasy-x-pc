@@ -88,7 +88,7 @@ struct Oef2Hdr;
 
 struct Vec4;
 
-extern void *memset(void *, int, unsigned long);
+extern void *memset(void *, int, LIBC_SIZE(int));
 
 extern void op_oef2_set2(void *);
 
@@ -143,7 +143,7 @@ typedef struct {
     float matrix[16];
 } AnimatedParticlePool;
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 struct ShapeAnimation;
 

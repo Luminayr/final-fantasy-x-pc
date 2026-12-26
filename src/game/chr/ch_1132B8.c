@@ -42,7 +42,7 @@ void Ch_RomDataReadInit(void)
     g_CdSys.f8(0);
 }
 
-extern int (*g_CdSetModuleFunc)(int);
+extern s16 (*g_CdSetModuleFunc)(int);
 
 int Ch_RomGetNum(int id)
 {
@@ -81,9 +81,10 @@ void Ch_RomReadChrCB(CdReadRequest *req)
     Cache_Entry_NotYet(req->user.cache.kind, req->user.cache.key, 0);
 }
 
-s32 Ch_ReadSync(int unused)
+s32 Ch_ReadSync(int mode)
 {
-    return g_CdReadSyncFunc();
+    /* The EE wrapper at 0x113480 preserves a0 across the indirect call. */
+    return g_CdReadSyncFunc(mode);
 }
 
 extern char g_ChrDataMemLabelFmt[];

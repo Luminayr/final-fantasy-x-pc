@@ -623,8 +623,8 @@ void op_ot_chain_check(void)
             DebugPrintf(g_OpOtChainCodeErrMsg);
             DebugPrintf(g_OpOtChainOldAddrFmt, previous);
             DebugPrintf(g_OpOtChainNowAddrFmt, packet);
-            *(OpChain10 **)EE_ADDR(0x70003F80) = previous; /* for the crash dump */
-            *(OpChain10 **)EE_ADDR(0x70003F90) = packet;
+            *(EePtr *)EE_ADDR(0x70003F80) = EE_PUT(previous); /* for the crash dump */
+            *(EePtr *)EE_ADDR(0x70003F90) = EE_PUT(packet);
             MIPS_CRASH();
         }
         previous = packet;

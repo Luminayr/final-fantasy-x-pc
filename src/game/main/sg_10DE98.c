@@ -201,9 +201,6 @@ void Ch_EffectPacketStoreStrip(u16 *p)
     g_ChrStripIndex++;
 }
 
-/* DEBT(CAST): the triangle list omits the unused count passed by the strip path. */
-typedef int (*StoreTriangle)(EffectVtx *, EffectVtx *, EffectVtx *);
-
 void Ch_EffectPacketCreateMain(ChrEnt *arg)
 {
     u8 prev[3];
@@ -282,7 +279,7 @@ void Ch_EffectPacketCreateMain(ChrEnt *arg)
                 tri[2].u = p[2];
                 tri[2].t = p[3];
                 p += 4;
-                ((StoreTriangle)Ch_EffectPacketStorePoly)(&tri[0], &tri[1], &tri[2]);
+                Ch_EffectPacketStorePoly(&tri[0], &tri[1], &tri[2], 3);
             }
         }
     }

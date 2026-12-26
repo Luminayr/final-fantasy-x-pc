@@ -349,6 +349,8 @@ void _pppInitPdt(PppPdt *pdt, T6_PrOps *ops)
     s32 callbackCount = (callbacks++)->count;
     s32 classCount = (classes++)->count;
     s32 i, j;
+    HOST_ONLY(extern int ffxLegacyParticle(const void *ops);)
+    HOST_ONLY(int legacy = ffxLegacyParticle(ops);)
 
     if (node->next == 0) {
         return;
@@ -356,6 +358,10 @@ void _pppInitPdt(PppPdt *pdt, T6_PrOps *ops)
 
     for (;;) {
         T6_PrDef *next;
+        /* The legacy particle archive of effect 44 counts from the variable work area. */
+        HOST_ONLY(if (legacy) {
+            node->eventTableOffset += sizeof(ScriptWork);
+        })
         DISC_STORE(node->next, DISC_ADDR(node->next) + base);
         for (i = 0; i < node->n; i++) {
             T6_PrEnt *item = &node->ent[i];

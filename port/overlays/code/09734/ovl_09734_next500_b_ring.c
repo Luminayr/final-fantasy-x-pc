@@ -36,7 +36,7 @@ static inline int TtFinish(TtRing *r, TtEnt *e, TtSlot *sl)
     return --r->active;
 }
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 void timed_effect_ring_init_quiet(TtRing *r, TtEnt *tbl, int n)
 {

@@ -694,6 +694,18 @@ void opp_mdc_point4(ScriptThread *arg0, OpusPool *arg1)
     arg1->packetCursor = EE_PUT(op1_mdc_draw(ret, p100, p80, o->localMatrix, o->screenMatrix));
 }
 
+/* A draw with an explicit slot uses its address as an MdcHdr. In scene
+ * 662 the slot has been cleared. The EE reads its count at address 4
+ * (lhu at 0x2b7c60 and 0x2b7d70). Preserve null for presence checks in
+ * op_oef2_a_get and translate it only for drawing. */
+static void *mdcDrawAddress(OpusPool *pool, ScriptSub *sub, s32 index)
+{
+    void *model = op_oef2_a_get(EE_GET(struct Oef2Hdr *, pool->resources[sub->resourceIndex].effect), 4, index);
+
+    HOST_ONLY(if (model == 0) return EE_ADDR(0);)
+    return model;
+}
+
 /* Like opps_md_init_notc for a model copy (-1: none), and loads the textures of the character */
 void *opps_mdc_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool, ScriptSub *sub, s32 index)
 {
@@ -723,7 +735,7 @@ void *opps_mdc_init(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool, Scri
     Ch_TextureLoadImage(chr, -1);
     EE_PROTO(int (*)(Chr *, int), Ch_TextureLoadClut)(chr, -1);
     if (index != -1) {
-        return op_oef2_a_get(EE_GET(struct Oef2Hdr *, pool->resources[sub->resourceIndex].effect), 4, index);
+        return mdcDrawAddress(pool, sub, index);
     }
     return 0;
 }
@@ -754,7 +766,7 @@ void *opps_mdc_init_notc(OpMdDrawReq *req, ScriptThread *thread, OpusPool *pool,
     req->matrix = EE_PUT(thread->drawMatrix);
     req->drawId = *drawId;
     if (index != none) {
-        return op_oef2_a_get(EE_GET(struct Oef2Hdr *, pool->resources[sub->resourceIndex].effect), 4, index);
+        return mdcDrawAddress(pool, sub, index);
     }
     return 0;
 }

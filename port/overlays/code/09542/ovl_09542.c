@@ -67,7 +67,7 @@ extern void sceVu0UnitMatrix(void *);
 
 extern double sqrt(double);
 
-extern void *memset(void *, int, unsigned long);
+extern void *memset(void *, int, LIBC_SIZE(int));
 
 extern int rand(void);
 
@@ -514,7 +514,7 @@ void effect_debug_unused_3(void)
 {
 }
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 extern char g_msg_tt_scene_init[];
 

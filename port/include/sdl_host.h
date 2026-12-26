@@ -22,4 +22,8 @@ void sdlWindowVsync(const FfxDisplayState *display, SdlPicture picture, const ch
 /* What is pressed on the keyboard and the first controller, added to a state as libpad has it: bits 1 if pressed */
 void sdlPad(u16 *buttons, u8 stick[4]);
 
+/* audio.c: count samples for two loudspeakers, 48000 in a second */
+void sdlSoundReport(void);
+void sdlSound(const s16 *data, u32 count);
+
 #endif

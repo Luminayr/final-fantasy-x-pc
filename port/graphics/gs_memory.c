@@ -157,6 +157,7 @@ void gsDescribeDisplay(GsDisplay *out, const FfxDisplayState *d)
     out->height = big->h < FFX_PICTURE_HEIGHT ? big->h : FFX_PICTURE_HEIGHT;
     describeCircuit(&out->uniforms[0], &c1);
     describeCircuit(&out->uniforms[12], &c2);
+    out->uniforms[7] = d->field;
     out->uniforms[24] = big->x;
     out->uniforms[25] = big->y;
     out->uniforms[26] = out->width;
@@ -219,6 +220,20 @@ void gsReadDisplay(const FfxDisplayState *d, FfxPicture *picture)
                 out = b & 0xFFFFFF;
             }
             picture->pixels[y * FFX_PICTURE_WIDTH + x] = out | 0xFF000000u;
+        }
+    }
+    /* Keep the scanlines of this field. Never mix in a line from the other instant. */
+    if (d->field && picture->height > 1) {
+        for (y = d->field & 1; y < picture->height; y += 2) {
+            u32 *row = picture->pixels + y * FFX_PICTURE_WIDTH;
+            const u32 *above = row + (y ? -FFX_PICTURE_WIDTH : FFX_PICTURE_WIDTH);
+            const u32 *below = row + (y + 1 < picture->height ? FFX_PICTURE_WIDTH : -FFX_PICTURE_WIDTH);
+
+            for (x = 0; x < picture->width; x++) {
+                u32 a = above[x], b = below[x];
+
+                row[x] = (a | b) - (((a ^ b) & 0xFEFEFEFEu) >> 1); /* per-channel rounded mean */
+            }
         }
     }
 }

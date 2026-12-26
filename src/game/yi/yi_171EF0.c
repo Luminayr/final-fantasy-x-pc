@@ -550,18 +550,20 @@ int yiScreff_entryIfEnabled(void) {
     return 0;
 }
 
+/* Native operations 01e2..01e5 pass v0 through to the script. PAL 0x173150..
+ * 0x173204 leaves the EE base used for the last group of stores in v0. */
 int yiScreff_enable(void)
 {
     yiRenderEnable(0x1000000);
     g_YiRenderWork.w67F40 = 0;
     g_YiRenderWork.wC0E10 = 0;
-    NO_RESULT;
+    return DISC_ADDR(&g_YiRenderWork) + 0x60000;
 }
 
 int yiScreff_disable(void) {
     yiRenderDisable(0x1000000);
     g_YiRenderWork.w67F40 = 0;
-    NO_RESULT;
+    return DISC_ADDR(&g_YiRenderWork) + 0x60000;
 }
 
 int yiScreff_setWave(float phaseSpeed, float frequency, float amplitude, int alpha) {
@@ -569,14 +571,14 @@ int yiScreff_setWave(float phaseSpeed, float frequency, float amplitude, int alp
     g_YiRenderWork.fC0DFC = frequency;
     g_YiRenderWork.fC0E00 = amplitude;
     g_YiRenderWork.wC0E08 = alpha;
-    NO_RESULT;
+    return DISC_ADDR(&g_YiRenderWork) + 0xC0000;
 }
 
 int yiScreff_setColor(int r, int g, int b) {
     g_YiRenderWork.bC0E0C = r;
     g_YiRenderWork.bC0E0D = g;
     g_YiRenderWork.bC0E0E = b;
-    NO_RESULT;
+    return DISC_ADDR(&g_YiRenderWork) + 0xC0000;
 }
 
 void yiScreff_setFadeLine(int a, float x, float y) {

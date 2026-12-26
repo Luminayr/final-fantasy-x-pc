@@ -2,6 +2,8 @@
  * The decomp has no C for this function. Written from its instructions for the port; it does not match. */
 #include "rcef_overlay.h"
 
+float acosf(float);
+
 extern int D_01B01108[3]; /* the target in the middle, the first and the last one */
 extern float D_01B01118[3]; /* their directions from the caster in degrees */
 extern float D_01B01124;

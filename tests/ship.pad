@@ -1,0 +1,17 @@
+# Load the ship from slot 1. Use --clock 20260101120000 with either sound backend.
+1400 4 START
+1610 4 CROSS EVERY=60 UNTIL=2310
+
+# Talk to the crew and dive by the anchor chain.
+3000 500 DOWN
+3000 6 CROSS EVERY=48 UNTIL=5600
+5600 1700 CIRCLE DOWN
+
+# Fight the piranhas and follow the chain.
+7600 5 CROSS EVERY=48 UNTIL=9980
+9200 500 UP
+
+# Use the save sphere near the entrance. This replaces slot 1 on the test card.
+10300 500 DOWN RIGHT
+10300 6 CROSS EVERY=48 UNTIL=12000
+11332 5 UP

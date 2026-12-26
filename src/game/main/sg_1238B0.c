@@ -20,7 +20,7 @@ void func_001238B0(const u_long128 *src)
     *dst = value;
 }
 
-__asm__(".align 3");
+__asm__(".p2align 3");
 
 #include "sg_c.h"
 

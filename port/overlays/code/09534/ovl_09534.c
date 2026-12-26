@@ -49,7 +49,7 @@ extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern double sqrt(double);
 
-extern void *memset(void *, int, unsigned long);
+extern void *memset(void *, int, LIBC_SIZE(int));
 
 extern int Sg_GetCurExecFrames(void);
 
@@ -411,7 +411,7 @@ void effect_debug_screen_locate(int a, int b)
 {
 }
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 extern char g_msg_tt_scene_init[];
 

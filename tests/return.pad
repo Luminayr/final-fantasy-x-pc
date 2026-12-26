@@ -1,0 +1,12 @@
+# Slot 1 on the ship after returning from the underwater ruins. Stop confirming before the save sphere.
+1400 4 START
+1610 4 CROSS EVERY=60 UNTIL=1800
+
+3000 113 DOWN
+3113 54 RIGHT
+3133 6 CROSS EVERY=18 UNTIL=5200
+5250 5 CROSS EVERY=48 UNTIL=12100
+
+# Accept the save prompt on arrival. This replaces slot 1 on the test card.
+13100 6 CROSS EVERY=48 UNTIL=14900
+13300 5 UP

@@ -305,9 +305,9 @@ extern OmdPrimName g_RcbgOmdPrimTypeNames;
 extern char g_RcDumpTex0TextureFmt[], g_RcDumpTex0ClutFmt[], g_RcdtRsdDumpBeginMsg[], g_RcdtRsdDumpVertexCountFmt[], g_RcdtRsdDumpVectorFmt[], g_RcdtRsdDumpNormalCountFmt[], g_RcdtRsdDumpPolygonCountFmt[], g_RcdtRsdDumpPolygonFmt[], g_RcdtRsdDumpEndMsg[];
 extern char g_RcbgOmdDumpHeaderMsg[], g_RcbgOmdDumpFlagFmt[], g_RcbgOmdDumpAddrsFmt[], g_RcbgOmdDumpCountsFmt[], g_RcbgOmdDumpAlphaFmt[], g_RcbgOmdDumpReservedFmt[], g_RcbgOmdDumpVnaFmt[], g_RcbgOmdDumpPrimHeaderMsg[];
 extern char g_RcbgOmdDumpPrimTypeFmt[], g_RcbgOmdDumpPrimCountFmt[], g_RcbgOmdDumpPrimTexFmt[], g_RcbgOmdDumpPrimTex0Fmt[], g_RcbgOmdDumpEndMsg[], g_RcFopenModeWriteText[];
-extern FILE *g_RcBBoxDumpFile;
-FILE *fopen(const char *file, const char *mode);
-int fclose(FILE *fp);
+extern FfxGameFile *g_RcBBoxDumpFile;
+FfxGameFile *fopen(const char *file, const char *mode);
+int fclose(FfxGameFile *fp);
 /* GIF packet helpers (R2Pkt = DMA packet being built) */
 void rcPacketDataInit(R2Pkt *pkt);
 void rcPacketDataOpenAdr(R2Pkt *pkt, void *buf);

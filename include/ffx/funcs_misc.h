@@ -108,6 +108,7 @@ void SqsSeBlockDataSend(SqsSeBlockHeader *data);
 void SqsInitWaveInfo(void *buffer, int size, int addr);
 void SqsInitMusicInfo(void *buffer, int size, int addr);
 void *user_malloc(int size, int kind, const char *file, int line);
+void *user_malloc_at(int size, int kind, const char *file, int line, int call_pc);
 
 void *_rcAlloc(int size, const char *file, int line);
 

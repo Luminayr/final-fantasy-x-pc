@@ -45,7 +45,7 @@ typedef struct {
     float matrix[16];
 } AnimatedParticlePool;
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 void sceVu0CopyMatrix(void *, void *);
 

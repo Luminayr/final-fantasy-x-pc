@@ -12,7 +12,7 @@ READ_BUFFER(0) Memory { uint memory[]; };
 WRITE_IMAGE(0) picture;
 struct Circuit {
     ivec4 place;      /* on the screen: x, y, width, height; width 0: off */
-    uvec4 source;     /* first pixel in the buffer, format, spare */
+    uvec4 source;     /* first pixel in the buffer, format, field (one.source.w) */
     uvec4 buf;        /* base, width */
 };
 UNIFORMS Display {
@@ -51,17 +51,13 @@ bool fetch(Circuit c, int x, int y, out uint color)
     return true;
 }
 
-void main()
+uvec3 composite(ivec2 at)
 {
-    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
-    int x = at.x + origin.x, y = at.y + origin.y, i;
+    int x = at.x + origin.x, y = at.y + origin.y;
     uint a, b;
     bool in1 = fetch(one, x, y, a);
     uvec3 c;
 
-    if (at.x >= origin.z || at.y >= origin.w) {
-        return;
-    }
     if (merge.z != 0u || !fetch(two, x, y, b)) {
         b = merge.w;
     }
@@ -70,6 +66,26 @@ void main()
         uint alpha = merge.x != 0u ? merge.y : min((a >> 24) * 2u, 255u);
 
         c = ((uvec3(a, a >> 8, a >> 16) & 255u) * alpha + c * (255u - alpha)) / 255u;
+    }
+    return c;
+}
+
+void main()
+{
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    uint field = one.source.w;
+    uvec3 c;
+
+    if (at.x >= origin.z || at.y >= origin.w) {
+        return;
+    }
+    if (field != 0u && origin.w > 1 && (uint(at.y) & 1u) == (field & 1u)) {
+        ivec2 above = at + ivec2(0, at.y == 0 ? 1 : -1);
+        ivec2 below = at + ivec2(0, at.y + 1 == origin.w ? -1 : 1);
+
+        c = (composite(above) + composite(below) + 1u) / 2u;
+    } else {
+        c = composite(at);
     }
     imageStore(picture, at, vec4(vec3(c) / 255.0, 1.0));
 }

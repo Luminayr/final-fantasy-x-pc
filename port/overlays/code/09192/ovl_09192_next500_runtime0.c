@@ -126,7 +126,7 @@ void op_oef2_set2(Oef2Hdr *);
 
 void func_002EA328(int) __attribute__((noreturn));
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 void opd_heap_display_set_par(int, int, int);
 

@@ -1,7 +1,7 @@
 # The platform layer
 
 `ffx` is the game's own code with the PS2 around it replaced by `port/platform` and `port/libm`. It runs the game's `main`
-(`Sg_Main`) and its main loop. Nothing is drawn and nothing is heard yet: see "Stubs".
+(`Sg_Main`) and its main loop. A window uses SDL 3 for graphics, input and sound. Headless runs can also render and record sound.
 
 ## Running it
 
@@ -15,8 +15,23 @@
 | `--pad PATH` | `FFX_PAD` | script with button presses; without it nothing is pressed |
 | `--clock TIME` | | fixed date and time. The game seeds its random numbers from the clock |
 | `--frames N`, `--vsyncs N` | | stop after so many swaps of the display buffer, or vertical blanks |
+| `--window`, `--fullscreen` | | open a window or use the whole screen (SDL 3) |
+| `--fast` | | skip the 50 Hz wait in a window |
+| `--renderer gs\|soft\|null` | `FFX_RENDERER` | GPU (SDL 3), software or no picture. Default `gs` in a window, `null` otherwise |
+| `--render-from N` | | start drawing at vertical blank N |
+| `--screenshot N PATH`, `--screenshots N DIR` | | save one PNG or one every N vertical blanks. Select a renderer first |
+| `--sparse` | | draw only near screenshots. Effects using earlier frames may differ |
+| `--vu1 blocks\|steps\|check` | | run blocks, run individual instructions or compare both |
+| `--trace-gs N PATH` | | trace drawing for two vertical blanks starting at N |
+| `--sound iop\|null` | `FFX_SOUND` | disc driver or silence. Default `iop` with a window or wave file, otherwise `null` |
+| `--wav PATH` | | write stereo PCM at 48 kHz. See [SOUND.md](SOUND.md) |
+| `--trace-sound N` | | log driver calls and status changes starting at vertical blank N |
+| `--state-every N` | off | log memory checksums, active character positions and player coordinates at blank 1 and every Nth vertical blank |
 | `--check-heap` | | walk the main heap at every vertical blank and stop when it is broken |
 | `--effects LIST` and others | | run effects outside the story; see [OVERLAYS.md](OVERLAYS.md) |
+| `--probe list\|event:N\|map:N\|battle:N` | | inspect the disc or start a single scene from an active field |
+| `--probe-at N` | | start the probe at vertical blank N (default 2050) |
+| `--probe-party` | | call the game's full party debug command and select Tidus, Yuna and Auron before the probe |
 | `--lose-battle` | | the party dies at `--effect-start` |
 | `--hang SECONDS` | | abort with a report if no vertical blank happens for so long (30; 0: never) |
 
@@ -31,7 +46,7 @@ One line per press: `first count word word ...`. From vertical blank `first`, fo
 `CROSS CIRCLE SQUARE TRIANGLE UP DOWN LEFT RIGHT L1 L2 L3 R1 R2 R3 START SELECT`. `LX= LY= RX= RY=` set a stick (0 to 255,
 centre 128). `EVERY=60 UNTIL=9000` repeats the press every 60 vertical blanks up to 9000. Lines may overlap. `#` begins a comment. `tests/new_game.pad` is an example.
 
-With `--clock` and the same pad script, two runs of a program print the same log. If they do not, the game used a value that nobody
+With `--clock`, the same backends and the same pad script, two runs of a program print the same log. If they do not, the game used a value that nobody
 set or that depends on where the program was loaded; the log begins with that address. See "Leftover values" in
 [PORTABILITY.md](PORTABILITY.md).
 
@@ -47,7 +62,7 @@ The game expects threads with strict priorities, where a thread runs until it wa
   memory. Within it, in this order: hardware, pads, sound driver, disc, the game's interrupt handlers.
 - Interrupt handlers therefore never interrupt anything. Code that relied on being interrupted between two instructions would
   not work; none was found.
-- The program runs as fast as it can. A backend that shows pictures has to slow it down in its `vsync` function.
+- Headless runs go as fast as possible. A window paces the game at 50 Hz with a small correction for the audio device.
 
 A loop in game code that waits for memory to change needs `ffxIdle()` in its body, or the program hangs (and `--hang` reports it).
 
@@ -57,6 +72,9 @@ A loop in game code that waits for memory to change needs `ffxIdle()` in its bod
 inside it, so that 32-bit address words in packets and files can name them. `EE_ADDR(literal)` and `EE_INT(literal)`
 (`port/include/ee_hw.h`) turn a literal address into a host pointer: RAM, the scratchpad (0x70000000, 16 KB) or a register.
 
+A separate zero-filled region, `ffxDevkit`, backs addresses from 0x03000000 through 0x07ffffff for the debug heap, names and
+model buffers. This leaves the normal image and DMA bounds unchanged. No development kit services are required for these accesses.
+
 Registers are plain memory. `ffxHardware(address)`, behind `EE_ADDR`, first settles what was started: a DMA channel whose start
 bit is set, or an IPU command, is done and its status cleared before the program can look. Copies between the scratchpad and
 memory are really made; the other transfers go to the backend.
@@ -65,13 +83,18 @@ Blocks in the heaps have headers of 32 bytes instead of 16, so sizes are rounded
 
 ## Backends
 
-`port/include/backend.h` is the interface for a renderer (`FfxGraphics`) and a sound system (`FfxSound`). `null_backend.c`
-implements both. The renderer gets every DMA transfer, the finished pieces of the VIF1 ring buffer (MFIFO), IPU commands and the
-display registers. The sound system gets the calls to the sound driver on the IO processor (servers 0x1000 and 0x1001) and the
-data sent there. A sound system must write the driver's 16 status words at every vertical blank, because scripts wait for them.
+The interfaces are `FfxGraphics` and `FfxSound` in `port/include/backend.h`. Each has a silent or blank implementation in
+`null_backend.c`. Select them independently. A headless smoke test exercises the story and movie transitions without checking pixels.
 
-Packets still contain addresses that the game made with `(u32)(uptr)pointer`. On a 64-bit host these are cut and useless. A
-renderer needs `DISC_ADDR(pointer)` there; every place has to be changed when its packet is first read.
+- `port/graphics` takes DMA transfers, the VIF1 ring buffer, IPU commands and display registers. The GPU and software
+  renderers share the GS setup and pixel rules. `ipu.c` decodes MPEG-2 macroblocks and converts the picture to colour.
+  The game does motion compensation. Nine pictures from the first movie matched between the two renderers on macOS arm64.
+  Both SDL paths also passed a ten-blank texture comparison at Besaid with [movie field handling](RENDERER.md#pal-movie-fields).
+  See [RENDERER.md](RENDERER.md) for keys and captures.
+- `port/sound` runs the two modules from the disc. Servers 0x1000 and 0x1001 answer requests asynchronously.
+  The driver writes status back into EE memory, where scripts wait for it. See [SOUND.md](SOUND.md).
+
+Packet addresses must use `DISC_ADDR(pointer)`. A cast to `u32` alone drops the top half of a 64-bit host pointer.
 
 ## Files
 
@@ -95,28 +118,116 @@ Each logs its first call and is counted.
 
 | Stub | Effect on the game |
 |---|---|
-| DMA to VIF0, VIF1, GIF; MFIFO | nothing is drawn |
-| DMA from the GS, `sceGsExecStoreImage` | pictures read back from the screen are black |
-| IPU commands and DMA | movies run for their full length, but every picture ends at once and is empty |
-| sound driver, `sceSifSetDma` | nothing is heard. Every voice, piece of music and stream has ended at the next vertical blank, so scripts that wait for speech go on too early |
+| Renderer `null` | no drawing, black readback, movie pictures finish immediately |
+| Renderers `gs` and `soft` | VIF0 accepts uploads but does not execute MSCAL or MSCNT. [AA1 coverage](RENDERER.md) is approximate |
+| IPU | chained input and intra pictures (IDEC) tested on event 213. SETVQ and PACK are missing |
+| Sound `null` | transfers are discarded and playback status clears at the next vertical blank. Dialogue timing differs |
 | effect overlays, only with `-DFFX_OVERLAYS=OFF` (`overlay.c`) | the stand-in reports "ready" and "ended" to the game; the effect's own logic does not happen. After a lost battle the game starts Game Over again and again, and does not go on. Normally all 584 overlays run their own code: [OVERLAYS.md](OVERLAYS.md) |
 | hard disk, `host0:`, `fopen` | absent, as on a retail console without them |
-| `sceMcFormat`, `sceMcSetFileInfo` | refused; dates and attributes are not kept |
+| `sceMcFormat`, `sceMcSetFileInfo` | format is refused. Setting file information on a present card reports success but ignores dates and attributes |
 | functions of the development kit (`devkit.c`) | return 0. Not on the disc |
 
-Accepted without a log, because there is nothing behind them: restart and modules of the IO processor, vibration, cache
+Accepted without a log, because there is nothing behind them: restart of the IO processor, modules outside sound, vibration, cache
 flushes, the handler for the power button.
 
 ## Tests
 
-`python3 tests/smoke.py build/ffx` (also `ctest --test-dir build`) starts a new game with `tests/new_game.pad` and checks that the
+Set `FFX_DISC` to an absolute path. `ctest --test-dir build -R '^smoke'` runs `smoke` with silence and `smoke_sound` with
+the disc driver. To run just the latter directly, use `FFX_SOUND=iop python3 tests/smoke.py build/ffx`. Each starts a new game with `tests/new_game.pad` and checks that the
 program passes the known events in order: logos, title, Dream Zanarkand, stadium, highway, two battles, the scene after them. It
 takes about a minute with an optimized build. `--short` stops in Dream Zanarkand. Without `FFX_DISC` it is skipped (exit code 77).
 
 `tests/game_over.py` loses a battle, and `tests/effects.py` runs every effect overlay; see [OVERLAYS.md](OVERLAYS.md). The second takes
 about a quarter of an hour.
 
-## Not tested
+The `save_load` and `save_load_sound` tests each use a fresh temporary card. They save and restart on
+the highway, check full party HP, fight the third battle, dive, use the menu and reach the hall after two
+water encounters. After saving again they collect two items, light the fire, fight both stages of Klikk,
+complete the Sphere Grid tutorial and save aboard the salvage ship. From there they dive, fight piranhas
+and save underwater. They start the machine, defeat Tros, return to the deck, save, then save again on arrival
+at Besaid. After the beach movie they meet the team, cross the lagoon with three fights, reach the overlook
+and return to the crossroads for a seventh save. They enter Besaid Village, learn the prayer and save
+in the Crusaders' Lodge. They reload, visit the temple, return to Wakka's hut,
+solve the Cloister of Trials and open the Destruction Sphere chest. They meet the summoner,
+watch the first summoning, confirm Valefor's default name and reach the village at night.
+They rest, walk to the dock in the dream and save again at the lodge in the morning.
+After the ninth reload they receive the sword from Wakka, fight the dingo and flyer, cast Thunder
+on the water flan and pray. They save at Besaid Promontory, reload and win the duel with Kimahri.
+They switch to Yuna, summon Valefor, fight at the falls and the bridge, then save at Besaid Beach
+and reload there before departure. They board the S.S. Liki, meet O'aka below deck and save
+in the corridor. The twelfth reload returns to the corridor.
+Each overwrite must change slot 1,
+retain the file size and load the expected event and map in a new process.
 
-Only macOS arm64 has been run. `host_windows.c` has never been compiled. Shifts such as `1L << 40` in game code are wrong
-where `long` has 32 bits (Windows).
+    FFX_DISC=/absolute/path/to/disc.iso ctest --test-dir build -R '^save_load(_sound)?$' --output-on-failure
+    FFX_DISC=/absolute/path/to/disc.iso python3 tests/save_load.py build/ffx --sound iop
+
+For individual stages, **use a disposable copy of the card** with `--card` and `--clock 20260101120000`.
+All stages except the last can overwrite slot 1. Start the highway save with `--pad tests/load_game.pad
+--vsyncs 49300 --sound null` or `--pad tests/load_game_sound.pad --vsyncs 49300 --sound iop`.
+The sound test plays the ruins twice from identical copies of the hall card. It compares
+the timing of maps, events, messages, battle status, commands and HP, plus the ship save
+byte for byte. Every 500 vertical blanks it also compares the save in memory, battle
+random streams, IOP RAM and I/O, SPU2 RAM and registers. The positions checksum includes
+each active character's ID and XYZ coordinates in pool order. The player coordinates
+are also printed as three hexadecimal float bit patterns. Raw EE checksums include
+native pointers such as the heap links at 0xa00000. They are logged for diagnosis.
+Scratchpad checksums are compared through the ruins until event 71 on the ship.
+The Sphere Grid tutorial uses temporary host addresses in scratchpad.
+If the runs disagree, the test prints the first difference and retains the original
+card, combined pad and full logs in a temporary directory outside the source tree.
+Use the logged command with a fresh copy of the retained card per run and
+`--state-every 1` for a finer comparison.
+
+The hall uses `tests/ruins.pad` with the sound-specific ending in `tests/save_load.py` to reach the ship
+sphere. The ship uses `--pad tests/ship.pad --vsyncs 12400`. From the underwater save use
+`--pad tests/underwater.pad --vsyncs 49800`. The return to the ship uses `--pad tests/return.pad --vsyncs 15100`.
+Load the Besaid save with `--pad tests/besaid.pad --vsyncs 47500` and the crossroads save
+with `--pad tests/crossroads.pad --vsyncs 14800`. Play from the lodge through the next morning
+with `--pad tests/lodge.pad --vsyncs 104300`, then reload with `--pad tests/dawn.pad --vsyncs 30200`.
+Use `--pad tests/promontory.pad --vsyncs 9800` for the duel. To reach the beach, append the input
+from `beach_save(sound)` in `tests/save_load.py` to a copy of that pad and run for 46200 vertical
+blanks. From the beach use `--pad tests/jetty.pad --vsyncs 21000` to save aboard the S.S. Liki.
+Reload with `--pad tests/corridor.pad --vsyncs 2300`.
+The `--save-card` option preserves the earlier lodge save from before the temple visit for the probes.
+
+### Disc and menu probes
+
+With `FFX_DISC` set, keep a temporary copy of the lodge save in a new directory outside the source tree.
+The two probes below copy that card separately for each run.
+
+    python3 tests/save_load.py build/ffx --save-card /tmp/ffx-lodge
+    python3 tests/scenes.py build/ffx --card /tmp/ffx-lodge --jobs 6 --log /tmp/scenes --expect tests/scenes_known.txt
+    python3 tests/menus.py build/ffx --card /tmp/ffx-lodge --log /tmp/menus --renderer gs
+
+The scene sweep can also create the lodge save itself. It enumerates 320 PAL events, 311 field maps
+and 862 encounters including the special startup scene. A field map loaded alone shares memory with
+the current event. Battle labels select a fight directly, even if its encounter rate is zero.
+An active phase must be visible at a display swap. A script that immediately ends the fight can
+produce `not-ready`. The expected results include such cases and unused disc resources.
+Crash signatures in the list were collected on macOS arm64. Use `--only event:322 battle:39387315`
+to repeat individual probes. A successful load does not verify subsequent game progression.
+
+The menu test uses event 322 and the debug roster. The event sets the scenario to 3205.
+The test checks the menu state, the Sphere Grid player and party order. Four additional cases
+use the Blitzball selection screen in event 347. With a renderer it also saves sparse screenshots.
+
+The `graphics` and `spu2` tests run without the disc.
+
+## Tested hosts
+
+- macOS arm64 with SDL 3, Metal and CoreAudio. Both smoke tests, Game Over and a card round trip ran here.
+- Linux arm64 and x86-64 in Docker, built with Clang and LLD against Ubuntu target libraries. Both passed
+  `graphics`, `spu2`, the silent smoke test and `save_load`.
+- Windows x86-64, cross-compiled with Clang, LLD and MinGW-w64. Under Wine the unit executables returned 0 and
+  the game passed the silent smoke and save/load tests. The low stack addresses of Windows fibers need special
+  handling at [overlay callback boundaries](OVERLAYS.md#addresses-on-windows).
+
+The cross-platform smoke and card runs used `-DFFX_SDL=OFF`. Separate SDL 3 builds ran in a window for 1601 fields
+on Debian arm64 (Xvfb and Vulkan) and Windows x86-64 under Wine (D3D12 presentation). Both received F2 events
+and queued IOP sound through the SDL dummy driver. The Wine compiler returned E_NOTIMPL for cs_5_1. A window
+falls back to `soft` if compute pipeline setup fails. Physical audio, controllers and native Windows remain untested
+on these hosts.
+
+For Windows use a GNU-compatible Clang toolchain. The game uses 128-bit
+integers and GNU C extensions. Use 64-bit literals such as `1ULL` for wide masks, since Windows has 32-bit `long`.

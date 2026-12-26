@@ -9,6 +9,7 @@
 #include "ffx/chr_menu_ext.h"
 #include "ffx/atel_movie.h"
 #include "ffx/movie_work.h"
+#include "movie_display.h"
 
 /* IPU and DMA registers, with the names of the EE User's Manual. All are volatile because they are hardware. */
 #define IPU_CMD (*(volatile u32 *)EE_ADDR(0x10002000))
@@ -628,6 +629,10 @@ void MovieViewer_FrameOut(void)
     }
 
     sceGsSyncPath(0, 0);
+    if (!output16 && !g_MovieStrWork->w50524) {
+        ffxMovieUpload((const void *)g_MovieStrWork->w503CC, g_MovieStrWork->w50514, g_MovieStrWork->w50518,
+                       y_off, g_MovieStrWork->w50528 == 0);
+    }
     TexAnim_LoadImage101(g_MovieStrWork->w503CC, total);
 
     for (row = 0; row < g_MovieStrWork->w50518; row++) {

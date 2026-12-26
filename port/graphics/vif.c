@@ -1,19 +1,20 @@
-/* DMA chains, and the interface in front of VU1: unpacks data into its memory, starts its programs, passes packets to the GIF. */
+/* DMA chains and the two vector interfaces. VIF1 also starts VU1 programs and sends packets to the GIF. */
 #include "gs.h"
+#include "vu0_math.h"
 #include "../platform/platform.h"
 #include <string.h>
 
-/* ---- VIF1 ---- */
+/* ---- VIF0 and VIF1 ---- */
 
 typedef struct Vif {
     u32 code, need, have;      /* the current command and how many words of data it needs and has */
     u32 direct;                /* words of DIRECT data to come */
     u32 cycle, mask, mode, base, offset, tops, itops, buffer;
     u32 row[4], col[4];
+    u32 data[256 * 4 + 16];      /* an incomplete command belongs to its channel */
 } Vif;
 
-static Vif s_Vif;
-static u32 s_Data[256 * 4 + 16];                 /* the largest unpack, or a program of 256 instructions */
+static Vif s_Channels[2];
 static u32 s_Half[4], s_HalfCount;               /* a quadword for the GIF that came in two parts */
 
 enum { UNPACK = 0x60 };
@@ -29,20 +30,20 @@ static u32 unpackElements(u32 num, u32 cl, u32 wl)
     return cl * (num / wl) + (rest > cl ? cl : rest);
 }
 
-static u32 unpackWords(u32 code)
+static u32 unpackWords(Vif *vif, u32 code)
 {
     u32 cmd = code >> 24, vn = cmd >> 2 & 3, vl = cmd & 3, num = (code >> 16 & 255) ? code >> 16 & 255 : 256;
-    u32 cl = s_Vif.cycle & 255, wl = s_Vif.cycle >> 8 & 255;
+    u32 cl = vif->cycle & 255, wl = vif->cycle >> 8 & 255;
     u32 bits = vl == 3 ? 16 : (32 >> vl) * (vn + 1);
 
     return (unpackElements(num, cl, wl ? wl : 256) * bits + 31) / 32;
 }
 
-static void unpack(u32 code, const u32 *data)
+static void unpack(Vif *vif, u32 code, const u32 *data)
 {
     u32 cmd = code >> 24, vn = cmd >> 2 & 3, vl = cmd & 3, num = (code >> 16 & 255) ? code >> 16 & 255 : 256;
-    u32 cl = s_Vif.cycle & 255, wl = s_Vif.cycle >> 8 & 255, masked = cmd >> 4 & 1, isSigned = !(code >> 14 & 1);
-    u32 address = (code & 0x3FF) + (code >> 15 & 1 ? s_Vif.tops : 0), cycle = 0, i;
+    u32 cl = vif->cycle & 255, wl = vif->cycle >> 8 & 255, masked = cmd >> 4 & 1, isSigned = !(code >> 14 & 1);
+    u32 address = (code & 0x3FF) + (code >> 15 & 1 ? vif->tops : 0), cycle = 0, i;
     const u8 *p = (const u8 *)data;
 
     wl = wl ? wl : 256;
@@ -51,7 +52,7 @@ static void unpack(u32 code, const u32 *data)
         return;
     }
     while (num) {
-        u32 *out = (u32 *)(vu1Memory + (address & 0x3FF) * 16);
+        u32 *out = vif == s_Channels ? vu0_data_mem[address & 255].u : (u32 *)(vu1Memory + (address & 0x3FF) * 16);
         u32 v[4] = { 0, 0, 0, 0 };
         int filled = wl > cl && cycle >= cl;      /* filling write: no data for this one */
 
@@ -88,21 +89,21 @@ static void unpack(u32 code, const u32 *data)
             }
         }
         for (i = 0; i < 4; i++) {
-            u32 what = masked ? s_Vif.mask >> ((cycle > 3 ? 3 : cycle) * 8 + i * 2) & 3 : filled ? 1 : 0;
+            u32 what = masked ? vif->mask >> ((cycle > 3 ? 3 : cycle) * 8 + i * 2) & 3 : filled ? 1 : 0;
 
             if (what == 0) {
                 u32 value = v[i];
 
-                if (vl != 3 && s_Vif.mode == 1) {
-                    value += s_Vif.row[i];
-                } else if (vl != 3 && s_Vif.mode == 2) {
-                    value = s_Vif.row[i] += value;
+                if (vl != 3 && vif->mode == 1) {
+                    value += vif->row[i];
+                } else if (vl != 3 && vif->mode == 2) {
+                    value = vif->row[i] += value;
                 }
                 out[i] = value;
             } else if (what == 1) {
-                out[i] = s_Vif.row[i];
+                out[i] = vif->row[i];
             } else if (what == 2) {
-                out[i] = s_Vif.col[cycle > 3 ? 3 : cycle];
+                out[i] = vif->col[cycle > 3 ? 3 : cycle];
             }
         }
         address++;
@@ -120,28 +121,42 @@ static void unpack(u32 code, const u32 *data)
 }
 
 /* What a program finds in TOP, and the change of the buffer for the next data */
-static u32 swapBuffers(void)
+static u32 swapBuffers(Vif *vif)
 {
-    u32 top = s_Vif.tops;
+    u32 top = vif->tops;
 
-    s_Vif.buffer ^= 1;
-    s_Vif.tops = s_Vif.base + (s_Vif.buffer ? s_Vif.offset : 0);
+    vif->buffer ^= 1;
+    vif->tops = vif->base + (vif->buffer ? vif->offset : 0);
     return top;
 }
 
-static void execute(void)
+static void execute(Vif *vif)
 {
-    u32 code = s_Vif.code, cmd = code >> 24 & 0x7F, imm = code & 0xFFFF;
+    u32 code = vif->code, cmd = code >> 24 & 0x7F, imm = code & 0xFFFF;
 
     if (gsTrace) {
         fprintf(gsTrace, "vif %08X\n", code);
-        if (cmd == 0x6C && s_Vif.need <= 80) {
+        if (cmd == 0x6C && vif->need <= 80) {
             u32 i;
 
-            for (i = 0; i < s_Vif.need; i++) {
-                fprintf(gsTrace, "%s%g", i % 4 ? " " : "\n    ", *(float *)&s_Data[i]);
+            for (i = 0; i < vif->need; i++) {
+                fprintf(gsTrace, "%s%g", i % 4 ? " " : "\n    ", *(float *)&vif->data[i]);
             }
             fputc('\n', gsTrace);
+        }
+    }
+    if (vif == s_Channels) {
+        if (cmd == 0x4A) {      /* MPG wraps in the 4 KiB instruction memory */
+            u32 i;
+
+            for (i = 0; i < vif->need; i += 2) {
+                memcpy(ffxRegister(0x11000000 + ((imm + i / 2) & 511) * 8), vif->data + i, 8);
+            }
+            return;
+        }
+        if (cmd == 0x14 || cmd == 0x15 || cmd == 0x17) {
+            FFX_STUB("VIF0 MSCAL/MSCNT", "the uploaded VU0 program does not run");
+            return;
         }
     }
     switch (cmd) {
@@ -154,52 +169,52 @@ static void execute(void)
     case 0x06:      /* MSKPATH3: transfers on path 3 are complete at once, so there is nothing to hold back */
         break;
     case 0x01:
-        s_Vif.cycle = imm;
+        vif->cycle = imm;
         break;
     case 0x02:
-        s_Vif.offset = imm & 0x3FF;
-        s_Vif.buffer = 0;
-        s_Vif.tops = s_Vif.base;
+        vif->offset = imm & 0x3FF;
+        vif->buffer = 0;
+        vif->tops = vif->base;
         break;
     case 0x03:
-        s_Vif.base = imm & 0x3FF;
+        vif->base = imm & 0x3FF;
         break;
     case 0x04:
-        s_Vif.itops = imm & 0x3FF;
+        vif->itops = imm & 0x3FF;
         break;
     case 0x05:
-        s_Vif.mode = imm & 3;
+        vif->mode = imm & 3;
         break;
     case 0x14:
     case 0x15:
         if (!frontModule()) {      /* nobody would draw the result */
-            swapBuffers();
+            swapBuffers(vif);
             break;
         }
-        vu1Start(imm, swapBuffers(), s_Vif.itops);
+        vu1Start(imm, swapBuffers(vif), vif->itops);
         break;
     case 0x17:
         if (!frontModule()) {
-            swapBuffers();
+            swapBuffers(vif);
             break;
         }
-        vu1Continue(swapBuffers(), s_Vif.itops);
+        vu1Continue(swapBuffers(vif), vif->itops);
         break;
     case 0x20:
-        s_Vif.mask = s_Data[0];
+        vif->mask = vif->data[0];
         break;
     case 0x30:
-        memcpy(s_Vif.row, s_Data, 16);
+        memcpy(vif->row, vif->data, 16);
         break;
     case 0x31:
-        memcpy(s_Vif.col, s_Data, 16);
+        memcpy(vif->col, vif->data, 16);
         break;
     case 0x4A:
-        vu1Load(imm * 8, s_Data, s_Vif.need * 4);
+        vu1Load(imm * 8, vif->data, vif->need * 4);
         break;
     default:
         if (cmd >= UNPACK) {
-            unpack(code, s_Data);
+            unpack(vif, code, vif->data);
         } else {
             FFX_STUB("VIF command", "an unknown VIF code is ignored");
         }
@@ -228,59 +243,61 @@ static void direct(const u32 *words, u32 count)
     }
 }
 
-static void vifWrite(const u32 *words, u32 count)
+static void vifWrite(int channel, const u32 *words, u32 count)
 {
+    Vif *vif = &s_Channels[channel];
+
     while (count) {
         u32 n, cmd;
 
-        if (s_Vif.direct) {
-            n = s_Vif.direct < count ? s_Vif.direct : count;
+        if (vif->direct) {
+            n = vif->direct < count ? vif->direct : count;
             direct(words, n);
-            s_Vif.direct -= n;
+            vif->direct -= n;
             words += n;
             count -= n;
             continue;
         }
-        if (s_Vif.have < s_Vif.need) {
-            n = s_Vif.need - s_Vif.have;
+        if (vif->have < vif->need) {
+            n = vif->need - vif->have;
             n = n < count ? n : count;
-            memcpy(s_Data + s_Vif.have, words, n * 4);
-            s_Vif.have += n;
+            memcpy(vif->data + vif->have, words, n * 4);
+            vif->have += n;
             words += n;
             count -= n;
-            if (s_Vif.have == s_Vif.need) {
-                s_Data[s_Vif.need] = 0;
-                execute();
-                s_Vif.have = s_Vif.need = 0;
+            if (vif->have == vif->need) {
+                vif->data[vif->need] = 0;
+                execute(vif);
+                vif->have = vif->need = 0;
             }
             continue;
         }
-        s_Vif.code = *words++;
+        vif->code = *words++;
         count--;
-        cmd = s_Vif.code >> 24 & 0x7F;
-        if (cmd == 0x50 || cmd == 0x51) {
-            s_Vif.direct = (s_Vif.code & 0xFFFF ? s_Vif.code & 0xFFFF : 0x10000) * 4;
+        cmd = vif->code >> 24 & 0x7F;
+        if (channel == FFX_DMA_VIF1 && (cmd == 0x50 || cmd == 0x51)) {
+            vif->direct = (vif->code & 0xFFFF ? vif->code & 0xFFFF : 0x10000) * 4;
             s_HalfCount = 0;
             continue;
         }
         if (cmd == 0x4A) {
-            n = (s_Vif.code >> 16 & 255 ? s_Vif.code >> 16 & 255 : 256) * 2;
+            n = (vif->code >> 16 & 255 ? vif->code >> 16 & 255 : 256) * 2;
         } else if (cmd >= UNPACK) {
-            n = unpackWords(s_Vif.code);
+            n = unpackWords(vif, vif->code);
         } else {
             n = cmd == 0x20 ? 1 : cmd == 0x30 || cmd == 0x31 ? 4 : 0;
         }
-        s_Vif.need = n;
-        s_Vif.have = 0;
+        vif->need = n;
+        vif->have = 0;
         if (!n) {
-            execute();
+            execute(vif);
         }
     }
 }
 
 void vifReset(void)
 {
-    memset(&s_Vif, 0, sizeof(s_Vif));
+    memset(s_Channels, 0, sizeof(s_Channels));
     s_HalfCount = 0;
 }
 
@@ -291,8 +308,10 @@ static void deliver(int channel, const void *data, u32 quadwords)
     if (!quadwords) {
         return;
     }
-    if (channel == FFX_DMA_VIF1) {
-        vifWrite(data, quadwords * 4);
+    if (channel == FFX_DMA_VIF1 || channel == FFX_DMA_VIF0) {
+        vifWrite(channel, data, quadwords * 4);
+    } else if (channel == FFX_DMA_TO_IPU) {
+        ipuInput(data, quadwords);
     } else {
         gifWrite(GIF_PATH3, data, quadwords);
     }
@@ -351,8 +370,8 @@ static void chain(int channel, const u32 *tag, int tags)
         if (gsTrace) {
             fprintf(gsTrace, "channel %d tag %08X %08X %08X %08X\n", channel, tag[0], tag[1], tag[2], tag[3]);
         }
-        if (tags && channel == FFX_DMA_VIF1) {
-            vifWrite(tag + 2, 2);
+        if (tags && (channel == FFX_DMA_VIF1 || channel == FFX_DMA_VIF0)) {
+            vifWrite(channel, tag + 2, 2);
         }
         deliver(channel, data, quadwords);
         switch (id) {
@@ -405,7 +424,7 @@ void vifFifo(const void *data, u32 quadwords)
 
         if (s_Left) {
             n = s_Left < quadwords ? s_Left : quadwords;
-            vifWrite(p, n * 4);
+            vifWrite(FFX_DMA_VIF1, p, n * 4);
             s_Left -= n;
             p += n * 4;
             quadwords -= n;
@@ -416,12 +435,12 @@ void vifFifo(const void *data, u32 quadwords)
         if (gsTrace) {
             fprintf(gsTrace, "mfifo tag %08X %08X %08X %08X\n", p[0], p[1], p[2], p[3]);
         }
-        vifWrite(p + 2, 2);
+        vifWrite(FFX_DMA_VIF1, p + 2, 2);
         if (id == REF || id == REFS || id == REFE) {
             const u32 *source = n ? dmaSource(p, n) : 0;
 
             if (source) {
-                vifWrite(source, n * 4);
+                vifWrite(FFX_DMA_VIF1, source, n * 4);
             }
         } else if (id == CNT || id == END || id == NEXT) {      /* NEXT leads to the data that follows in the ring */
             s_Left = n;

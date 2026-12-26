@@ -398,7 +398,7 @@ extern float ego_vec_angle_xz(EgoFloat4 *);
 
 extern void ronso_seed_cannon_init_stub_1(void);
 
-extern void ronso_seed_cannon_init_stub_2(void);
+extern void ronso_seed_cannon_init_stub_2(void *);
 
 extern void ego_effect_start_task_clear_frame(void);
 
@@ -456,7 +456,7 @@ int ronso_seed_cannon_init(int id)
     op_oef2_sound_cue_multi(EE_GET(struct Oef2Hdr *, g_effect_oef2), 0, 1000, OEF2_USER_EGO);
     op_oef2_stream_cue(op_oef2_a_get(EE_GET(struct Oef2Hdr *, g_effect_oef2), OEF2_TABLE_SOUNDS, 2), 0, OEF2_USER_EGO);
     ronso_seed_cannon_init_stub_1();
-    ronso_seed_cannon_init_stub_2();
+    ronso_seed_cannon_init_stub_2(0);
     ego_effect_start_task_clear_frame();
     return 0;
 }

@@ -43,11 +43,12 @@ int Native_710f_btlGetWakkaLimitNum(void)
     return 0;
 }
 
-void Native_711b_btlSetCameraStandard(Actor *a, AtelOpState *op, ScriptCtx *ctx)
+sptr Native_711b_btlSetCameraStandard(Actor *a, AtelOpState *op, ScriptCtx *ctx)
 {
     int v = AtelPopStackInteger(a, ctx);
 
     g_BtlForceActionEndCamera = v & 1;
+    return g_BtlForceActionEndCamera;
 }
 
 s8 Native_711e_BtlGetCommand3029Count(void)

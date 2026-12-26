@@ -80,7 +80,7 @@ typedef struct {
     float matrix[16];
 } AnimatedParticlePool;
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 struct Chr;
 
@@ -90,7 +90,7 @@ extern void sceVu0MulMatrix(void *, const void *, const void *);
 
 extern void sceVu0UnitMatrix(void *);
 
-extern void *memset(void *, int, unsigned long);
+extern void *memset(void *, int, LIBC_SIZE(int));
 
 extern int rand(void);
 

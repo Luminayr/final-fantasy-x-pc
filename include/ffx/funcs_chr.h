@@ -310,7 +310,7 @@ s32 Ch_SetKeepFps(Chr *chr, s32 v);
 s32 Ch_GetKeepFps(Chr *chr);
 void Ch_MotionSetHalf(s32 v);
 s32 Ch_MotionGetHalf(void);
-s32 Ch_ReadSync(int unused);
+s32 Ch_ReadSync(int mode);
 s32 Ch_DataRead(s32 id);
 s32 Ch_DataReadSync(s32 h);
 void Ch_EffectPacketStoreTEX(s16 v);

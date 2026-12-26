@@ -69,8 +69,10 @@ void MsAtelSetUp(int n) {
         g_MsAtelRegistry[n].localBytes += AtelGetMyBufferSize(g_MsAtelRegistry[n].scripts[i]);
     }
     if (n != 2) {
-        g_MsAtelRegistry[n].actorWork = user_malloc(g_MsAtelRegistry[n].actorBytes, 5, g_MsAtelActorWorkMemLabel, -1);
-        g_MsAtelRegistry[n].localWork = user_malloc(g_MsAtelRegistry[n].localBytes, 5, g_MsAtelLocalWorkMemLabel, -1);
+        g_MsAtelRegistry[n].actorWork = user_malloc_at(g_MsAtelRegistry[n].actorBytes, 5, g_MsAtelActorWorkMemLabel, -1,
+                                                     0x1B17CC);
+        g_MsAtelRegistry[n].localWork = user_malloc_at(g_MsAtelRegistry[n].localBytes, 5, g_MsAtelLocalWorkMemLabel, -1,
+                                                     0x1B17F0);
     } else {
         g_MsAtelRegistry[2].actorWork = g_MsAtelActorWorkBuf;
         work = (g_MsAtelRegistry[2].actorBytes + 15) / 16 * 16;

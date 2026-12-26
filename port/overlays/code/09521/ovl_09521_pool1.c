@@ -32,7 +32,7 @@ typedef struct {
     u8 padB8[8];
 } AnimatedParticle;
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 static inline void ResetParticleMotion(AnimatedParticle *p)
 {

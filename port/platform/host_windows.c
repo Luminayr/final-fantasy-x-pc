@@ -1,4 +1,4 @@
-/* Operating system functions for Windows. Not built or tested yet. */
+/* Operating system functions for Windows. */
 #include "host.h"
 #include <windows.h>
 #include <stdio.h>
@@ -12,6 +12,15 @@ struct HostCoro {
 };
 
 enum { STACK_BYTES = 4 << 20 };
+
+/* The main stack and fiber stacks can lie in the low 4 GiB, in the range of EE words. */
+int hostOnStack(const void *pointer)
+{
+    const NT_TIB *tib = (const NT_TIB *)NtCurrentTeb();
+    ULONG_PTR p = (ULONG_PTR)pointer;
+
+    return p >= (ULONG_PTR)tib->StackLimit && p < (ULONG_PTR)tib->StackBase;
+}
 
 static HostCoro *s_Current, *s_Finished;
 
@@ -116,6 +125,23 @@ static LONG WINAPI crash(EXCEPTION_POINTERS *e)
 {
     s_Crashed();
     fprintf(stderr, "exception %08lX at %p\n", e->ExceptionRecord->ExceptionCode, e->ExceptionRecord->ExceptionAddress);
+#if defined(__x86_64__)
+    /* Unwind from the faulting instruction rather than from the exception filter. */
+    CONTEXT context = *e->ContextRecord;
+    for (int i = 0; i < 32 && context.Rip; i++) {
+        DWORD64 base, frame;
+        void *data;
+        RUNTIME_FUNCTION *fn = RtlLookupFunctionEntry(context.Rip, &base, NULL);
+
+        fprintf(stderr, "%d   %p\n", i, (void *)context.Rip);
+        if (fn) {
+            RtlVirtualUnwind(UNW_FLAG_NHANDLER, base, context.Rip, fn, &context, &data, &frame, NULL);
+        } else {
+            context.Rip = *(DWORD64 *)context.Rsp;
+            context.Rsp += sizeof(DWORD64);
+        }
+    }
+#endif
     return EXCEPTION_CONTINUE_SEARCH;
 }
 

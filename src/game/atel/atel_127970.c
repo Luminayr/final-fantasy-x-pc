@@ -12,13 +12,14 @@
 
 struct ActorMovement *AtelGetCurMoveBlock(Actor *a);
 
-void Native_001c_MoveSetFrames(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
+float Native_001c_MoveSetFrames(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     ActorMovement *s = &a->movements[a->slotIdx];
     float x = AtelPopStackFloat(a, ctx);
     float y = AtelPopStackFloat(a, ctx);
 
     s->durationOrStep = x;
     s->progress = y;
+    return y;
 }
 
 float Native_001d_TurnSetFrames(Actor *a, AtelOpState *unused, ScriptCtx *ctx)
@@ -259,16 +260,18 @@ float Native_0024_SetMovePitch(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     return st->movePitch = AtelPopStackFloat(a, ctx);
 }
 
-void Native_0021_MoveSetYaw(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
+float Native_0021_MoveSetYaw(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     ActorMovement *s = &a->movements[a->slotIdx];
 
     s->f44 = Math_WrapAngle(AtelPopStackFloat(a, ctx));
+    return s->f44;
 }
 
-void Native_0022_TurnSetAngle(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
+float Native_0022_TurnSetAngle(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     ActorMovement *s = &a->movements[a->slotIdx];
 
     s->f48 = Math_WrapAngle(AtelPopStackFloat(a, ctx));
+    return s->f48;
 }
 
 float Native_0028_TurnSetYaw(Actor *a, AtelOpState *op, ScriptCtx *ctx) {

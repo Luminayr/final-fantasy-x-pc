@@ -8,6 +8,9 @@
 #include "ffx/atel_chr_cmd.h"
 #include "ffx/host_hooks.h"
 #include "game_libc_end.h"
+#include "ee_hw.h"
+#include "../sound/iop.h"
+#include "checksum.h"
 
 enum { MESSAGE_WINDOWS = 8, TEXT_BYTES = 160 };
 
@@ -86,7 +89,32 @@ static void watchBattle(void)
     }
 }
 
-/* At every vertical blank: logs changes of the scene */
+/* Raw EE and scratchpad bytes include native pointers. Report those
+ * separately from the pointer-free game state and the sound machine. */
+static void reportMemory(const SaveData *save)
+{
+    extern s32 g_MsRandState[], g_MsRndSeed, g_MsRndSeedClock;
+
+    u32 positions = 0, player[3] = {0};
+
+    for (u32 i = 0; g_ChrPool && i < (u32)g_ChrPoolCount; i++) {
+        const Chr *c = &g_ChrPool[i];
+        if (c->active) {
+            float xyz[] = { c->position.x, c->position.y, c->position.z };
+            positions = (positions ^ c->id) * 16777619u;
+            positions = (positions ^ ffxChecksum(xyz, sizeof(xyz))) * 16777619u;
+            if (c == Sg_GetPlayer())
+                memcpy(player, xyz, sizeof(player));
+        }
+    }
+    ffxLog("state save=%08x rng=%08x seeds=%08x,%08x iop=%08x io=%08x spu=%08x regs=%08x positions=%08x player=%08x,%08x,%08x ee=%08x scratch=%08x",
+           ffxChecksum(save, sizeof(*save)), ffxChecksum(g_MsRandState, 68 * sizeof(s32)),
+           (u32)g_MsRndSeed, (u32)g_MsRndSeedClock, ffxChecksum(iopRam, sizeof(iopRam)),
+           iopIoChecksum(), spuMemoryChecksum(), spuRegisterChecksum(),
+           positions, player[0], player[1], player[2],
+           ffxChecksum(ffxImage, FFX_IMAGE_SIZE), ffxChecksum(ffxScratchpad, FFX_SCRATCHPAD_SIZE));
+}
+
 void ffxWatchGame(void)
 {
     static int event = -1, map = -1, battle, movie, menu = -1;
@@ -97,6 +125,9 @@ void ffxWatchGame(void)
 
     if (ffxOptions.checkHeap) {
         checkHeap();
+    }
+    if (ffxOptions.stateEvery && (ffxVsyncCount == 1 || ffxVsyncCount % ffxOptions.stateEvery == 0)) {
+        reportMemory(save);
     }
     change("event", &event, save->location.eventId);
     change("map", &map, save->location.map);

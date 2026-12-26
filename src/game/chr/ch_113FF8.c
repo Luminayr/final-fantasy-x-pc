@@ -299,14 +299,14 @@ void Ch_ClothSetFast(Chr *c) {
 
 int Ch_ClothSetAtariJimenCheck(Chr *chr)
 {
-    chr->u828.flags2 &= ~(1UL << 35);
+    chr->u828.flags2 &= ~(1ULL << 35);
     if (chr->id == 2 || chr->id == 0x66) {
         switch (chr->vm.sequence) {
         case 0x2113D:
         case 0x2113E:
         case 0x2113F:
         case 0x6610CC:
-            chr->u828.flags2 |= (1UL << 35);
+            chr->u828.flags2 |= (1ULL << 35);
             break;
         }
     }
@@ -337,7 +337,7 @@ void Ch_ClothEnableGrav(Chr *chr, int v)
 {
     u64 *w = &chr->u828.flags2;
 
-    *w = (*w & ~(1L << 32)) | ((u64)(v & 1) << 32);
+    *w = (*w & ~(1ULL << 32)) | ((u64)(v & 1) << 32);
 }
 
 
@@ -430,7 +430,7 @@ int Sg_ClothStep(Chr *chr)
     }
     scale = chr->param->invDataScale;
     if ((u32)(chr->u828.flags2 >> 35) & 1) {
-        chr->u828.flags2 &= ~(1UL << 34);
+        chr->u828.flags2 &= ~(1ULL << 34);
     }
     has_plane = (u32)(chr->u828.flags2 >> 35) & 1;
     if ((u32)((u64)chr->flags.raw >> 33) & 1) {
@@ -448,7 +448,7 @@ int Sg_ClothStep(Chr *chr)
     dist = sqrtf(vu0_dot_xyz_vf4(wp, wp));
     f28 = 0.0f;
     if (MsBattleCheck() != 0) {
-        chr->u828.flags2 &= ~(1UL << 34);
+        chr->u828.flags2 &= ~(1ULL << 34);
         dist = 0.0f;
         f24 = 17.0f;
         f23 = 0.0f;
@@ -474,7 +474,7 @@ int Sg_ClothStep(Chr *chr)
         }
     }
     f20 = scale * scale;
-    chr->u828.flags2 &= ~(1UL << 33);
+    chr->u828.flags2 &= ~(1ULL << 33);
     repeat = 0;
     f23 *= f20;
     reset = 0;
@@ -482,7 +482,7 @@ int Sg_ClothStep(Chr *chr)
         reset = 1;
         repeat = chr->clothFastRepeat;
     }
-    chr->u828.flags2 &= ~(1UL << 34);
+    chr->u828.flags2 &= ~(1ULL << 34);
     if (has_plane) {
         chr->position.w = 1.0f;
         v170.x = 0.0f;

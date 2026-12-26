@@ -14,7 +14,7 @@ void pppInitEnv(HeapMgr *, HeapCfg *, void *, int);
 
 struct Oef2Hdr;
 
-extern void *memset(void *, int, unsigned long);
+extern void *memset(void *, int, LIBC_SIZE(int));
 
 extern int op_oef2_sound_cue_multi(struct Oef2Hdr *, unsigned short, unsigned short, int);
 

@@ -18,14 +18,10 @@ static u8 *s_Input;
 static u32 s_InputSize, s_InputRoom;
 static u32 s_At;                       /* in bits */
 
-void ipuInput(const FfxDma *transfer)
+void ipuInput(const void *data, u32 quadwords)
 {
-    u32 bytes = transfer->quadwords * 16, used = s_At / 8 & ~15u;
+    u32 bytes = quadwords * 16, used = s_At / 8 & ~15u;
 
-    if (transfer->chain) {
-        FFX_STUB("IPU input as a chain", "the data is dropped");
-        return;
-    }
     if (used) {
         memmove(s_Input, s_Input + used, s_InputSize - used);
         s_InputSize -= used;
@@ -38,7 +34,7 @@ void ipuInput(const FfxDma *transfer)
             ffxFatal("out of memory");
         }
     }
-    memcpy(s_Input + s_InputSize, transfer->data, bytes);
+    memcpy(s_Input + s_InputSize, data, bytes);
     s_InputSize += bytes;
 }
 
@@ -267,7 +263,14 @@ static const u8 c_Alternate[64] = {
 static const u8 c_Scale[32] = {        /* 7.4.2.2, q_scale_type 1 */
     0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48, 52, 56, 64, 72, 80, 88, 96, 104, 112,
 };
-static u8 s_Matrix[2][64];             /* intra, non-intra; in rows */
+/* MPEG-2 default intra matrix, table 6-4. Memory movies can start before
+ * the first SETIQ. An IPU reset leaves uploaded matrices in place. */
+static u8 s_Matrix[2][64] = { {
+     8, 16, 19, 22, 26, 27, 29, 34, 16, 16, 22, 24, 27, 29, 34, 37,
+    19, 22, 26, 27, 29, 34, 34, 38, 22, 22, 26, 27, 29, 34, 37, 40,
+    22, 26, 27, 29, 32, 35, 40, 48, 26, 27, 29, 32, 35, 40, 48, 58,
+    26, 27, 29, 34, 38, 46, 56, 69, 27, 29, 35, 38, 46, 56, 69, 83,
+} };
 static int s_Dc[3];
 static float s_Cosine[8][8];           /* frequency, place */
 
@@ -380,17 +383,16 @@ static int readBlock(int component, int intra, u32 control, int scale, int *f)
 }
 
 /* A macroblock: 16x16 values of Y, 8x8 of Cb and of Cr, 16 bits each */
-static u32 decodeBlocks(u32 command, u32 *control)
+static int decodeBlocks(u32 command, u32 *control, s16 *out)
 {
     int intra = command >> 27 & 1, i, f[64], good = 1, field = command >> 25 & 1;
     u32 code = command >> 16 & 31, pattern = 63;
     int scale = *control >> 22 & 1 ? c_Scale[code] : (int)code * 2;
-    s16 out[384];
 
     if (command >> 26 & 1) {
         s_Dc[0] = s_Dc[1] = s_Dc[2] = 1 << (7 + (*control >> 16 & 3));
     }
-    memset(out, 0, sizeof(out));
+    memset(out, 0, 384 * sizeof(*out));
     if (!intra) {
         int p = decode(&s_Pattern);
 
@@ -417,51 +419,92 @@ static u32 decodeBlocks(u32 command, u32 *control)
     if (peek(23) == 0) {      /* what a slice ends with; also at the end of the data */
         *control |= START_CODE;
     }
-    send(out, sizeof(out));
-    return 0;
+    return good;
 }
 
 /* ---- colours ---- */
 
 static u32 s_Threshold[2];
 
-static void convertColors(u32 command)
+static void sendColors(const u8 *in, u32 command)
 {
     static const s8 dither[4][4] = { { -4, 0, -3, 1 }, { 2, -2, 3, -1 }, { -3, 1, -4, 0 }, { 3, -1, 2, -2 } };
-    u32 blocks = command & 0x7FF, small = command >> 27 & 1, dithered = command >> 26 & 1, i;
+    u32 small = command >> 27 & 1, dithered = command >> 26 & 1;
+    u32 wide[256];
+    u16 narrow[256];
+    int x, y;
 
-    s_At = (s_At + 7) & ~7u;
+    for (y = 0; y < 16; y++) {
+        for (x = 0; x < 16; x++) {
+            int c = (y / 2) * 8 + x / 2, l = 149 * (in[y * 16 + x] - 16) + 64, cb = in[256 + c] - 128, cr = in[320 + c] - 128;
+            int r = clampTo((l + 204 * cr) >> 7, 0, 255), g = clampTo((l - 50 * cb - 104 * cr) >> 7, 0, 255);
+            int b = clampTo((l + 258 * cb) >> 7, 0, 255);
+            u32 most = (u32)(r > g ? r : g), a;
+
+            most = (u32)b > most ? (u32)b : most;
+            a = most < s_Threshold[0] ? 0 : most < s_Threshold[1] ? 0x40 : 0x80;
+            if (small) {
+                int d = dithered ? dither[y & 3][x & 3] : 0;
+
+                narrow[y * 16 + x] = (u16)(clampTo(r + d, 0, 255) >> 3 | clampTo(g + d, 0, 255) >> 3 << 5 |
+                                           clampTo(b + d, 0, 255) >> 3 << 10 | (a == 0x40 ? 0x8000 : 0));
+            } else {
+                wide[y * 16 + x] = (u32)r | (u32)g << 8 | (u32)b << 16 | a << 24;
+            }
+        }
+    }
+    send(small ? (const void *)narrow : wide, small ? sizeof(narrow) : sizeof(wide));
+}
+
+static void convertColors(u32 command)
+{
+    u32 blocks = command & 0x7FF, i;
+
+    skip((8 - s_At) & 7);
     for (i = 0; i < blocks; i++) {
-        const u8 *in = s_Input + s_At / 8;
-        u32 wide[256];
-        u16 narrow[256];
-        int x, y;
-
         if (left() < 384 * 8) {
             FFX_STUB("IPU CSC", "not enough data for the picture");
             return;
         }
-        for (y = 0; y < 16; y++) {
-            for (x = 0; x < 16; x++) {
-                int c = (y / 2) * 8 + x / 2, l = 149 * (in[y * 16 + x] - 16) + 64, cb = in[256 + c] - 128, cr = in[320 + c] - 128;
-                int r = clampTo((l + 204 * cr) >> 7, 0, 255), g = clampTo((l - 50 * cb - 104 * cr) >> 7, 0, 255);
-                int b = clampTo((l + 258 * cb) >> 7, 0, 255);
-                u32 most = (u32)(r > g ? r : g), a;
-
-                most = (u32)b > most ? (u32)b : most;
-                a = most < s_Threshold[0] ? 0 : most < s_Threshold[1] ? 0x40 : 0x80;
-                if (small) {
-                    int d = dithered ? dither[y & 3][x & 3] : 0;
-
-                    narrow[y * 16 + x] = (u16)(clampTo(r + d, 0, 255) >> 3 | clampTo(g + d, 0, 255) >> 3 << 5 |
-                                               clampTo(b + d, 0, 255) >> 3 << 10 | (a == 0x40 ? 0x8000 : 0));
-                } else {
-                    wide[y * 16 + x] = (u32)r | (u32)g << 8 | (u32)b << 16 | a << 24;
-                }
-            }
-        }
+        sendColors(s_Input + s_At / 8, command);
         skip(384 * 8);
-        send(small ? (const void *)narrow : wide, small ? sizeof(narrow) : sizeof(wide));
+    }
+}
+
+/* Memory movies contain intra pictures. The command supplies the first
+ * quantiser. Subsequent macroblocks have an address increment of one. */
+static void decodeIntra(u32 command, u32 *control)
+{
+    s16 samples[384];
+    u8 pixels[384];
+    u32 quant = command & 0x1F0000, first = 1, i;
+
+    skip(command & 63);
+    while (peek(23)) {
+        u32 block = 1u << 27;
+
+        if (!first && decode(&s_Increment) != 1)
+            break;
+        if (!take(1)) {
+            if (!take(1))
+                break;
+            quant = take(5) << 16;
+        }
+        if (command & (1u << 24))
+            block |= take(1) << 25;
+        if (!decodeBlocks(block | first << 26 | quant, control, samples))
+            return;
+        for (i = 0; i < 384; i++)
+            pixels[i] = (u8)clampTo(samples[i], 0, 255);
+        sendColors(pixels, command);
+        first = 0;
+    }
+    if (peek(23) || first) {
+        *control |= ERROR_CODE;
+        FFX_STUB("IPU IDEC", "invalid intra macroblock header");
+    } else {
+        skip((8 - s_At) & 7);
+        *control |= START_CODE;
     }
 }
 
@@ -532,9 +575,14 @@ u32 ipuCommand(u32 command, u32 *control)
         s_InputSize = s_OutputSize = s_ToBytes = 0;
         s_At = 0;
         return 0;
-    case BDEC:
+    case BDEC: {
+        s16 samples[384];
+
         skip(command & 63);
-        return decodeBlocks(command, control);
+        decodeBlocks(command, control, samples);
+        send(samples, sizeof(samples));
+        return 0;
+    }
     case VDEC:
         skip(command & 63);
         return decodeSymbol(command, control);
@@ -555,7 +603,7 @@ u32 ipuCommand(u32 command, u32 *control)
         s_Threshold[1] = command >> 16 & 0x1FF;
         return 0;
     case IDEC:
-        FFX_STUB("IPU IDEC", "nothing is decoded");
+        decodeIntra(command, control);
         return 0;
     default:
         FFX_STUB("IPU SETVQ, PACK", "ignored");

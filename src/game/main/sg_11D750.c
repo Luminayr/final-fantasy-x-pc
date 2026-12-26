@@ -52,7 +52,7 @@ GsDmaPkt *Sg_GsEnd2(void)
     g_SgGsPacket[1].data.ul64[0] = 0;
     g_SgGsPacket[1].data.ui32[2] = 0x10000000;
     g_SgGsPacket[1].data.ui32[3] = (g_SgGsPacketIndex - 2) | 0x50000000;
-    g_SgGsPacket[2].data.ul64[0] = ((u64)(u32)((g_SgGsPacketIndex - 3) | 0x8000)) | (1UL << 60);
+    g_SgGsPacket[2].data.ul64[0] = ((u64)(u32)((g_SgGsPacketIndex - 3) | 0x8000)) | (1ULL << 60);
     g_SgGsPacket[2].data.ul64[1] = 0xE;
     return &g_SgGsPacket[g_SgGsPacketIndex];
 }

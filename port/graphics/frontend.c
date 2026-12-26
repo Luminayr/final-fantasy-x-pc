@@ -47,6 +47,14 @@ static void change(const FfxRenderer *module)
     }
     s_Module = module;
     error = module ? module->open() : 0;
+#ifdef FFX_SDL
+    /* A device may present a window even when its compute shaders do not compile. */
+    if (error && module == &ffxRendererGpu && sdlWindowIsOpen()) {
+        ffxLog("renderer %s: %s, trying soft", module->name, error);
+        s_Module = s_Wanted = module = &ffxRendererSoft;
+        error = module->open();
+    }
+#endif
     if (error) {
         ffxLog("renderer %s: %s", module->name, error);
         s_Module = s_Wanted = 0;
@@ -74,10 +82,8 @@ static void frontDma(const FfxDma *transfer)
         }
         break;
     case FFX_DMA_VIF0:
-        FFX_STUB("DMA to VIF0", "VU0 microprograms and data are ignored");
-        break;
     case FFX_DMA_TO_IPU:
-        ipuInput(transfer);
+        vifDma(transfer);
         break;
     case FFX_DMA_FROM_IPU:
         ipuOutput((void *)transfer->data, transfer->quadwords);
@@ -113,6 +119,7 @@ static FfxDisplayState displayState(void)
     FfxDisplayState d = { GS_REGISTER(PMODE), GS_REGISTER(SMODE2), GS_REGISTER(DISPFB1), GS_REGISTER(DISPLAY1),
                           GS_REGISTER(DISPFB2), GS_REGISTER(DISPLAY2), GS_REGISTER(BGCOLOR) };
 
+    d.field = gsMovieField(&d, GS_REGISTER(0x12001000));
     return d;
 }
 

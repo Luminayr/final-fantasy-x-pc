@@ -12,6 +12,10 @@ void hostCoroSwitch(HostCoro *to);                 /* returns when somebody swit
 void hostCoroFinish(HostCoro *to);                 /* ends the running coroutine, does not return */
 void hostCoroDestroy(HostCoro *coro);              /* throws a suspended coroutine away */
 
+#ifdef _WIN32
+int hostOnStack(const void *pointer);            /* a native callback argument in the current stack */
+#endif
+
 /* Calls fn about once per second on a thread of its own. */
 void hostStartWatchdog(void (*fn)(void));
 

@@ -887,8 +887,11 @@ int pppDrawMdlInfDrawSetup(YanagiGridKey *k, YanagiGridWork *w)
             return 0;
         }
         for (i = 0; i < mdl->vc; i++) {
-            EE_GET(u16 *, w->xPhase)[i] = (s16)(((float)vtx[i].x - w->minimum.x) * 65536.0f / w->width);
-            EE_GET(u16 *, w->zPhase)[i] = (s16)(((float)vtx[i].z - w->minimum.z) * 65536.0f / w->depth);
+            /* 0x273410 and 0x27343c convert to a word before sh wraps the phase. */
+            float x = ((float)vtx[i].x - w->minimum.x) * 65536.0f;
+            float z = ((float)vtx[i].z - w->minimum.z) * 65536.0f;
+            EE_GET(u16 *, w->xPhase)[i] = (u16)vu0m_ftoi(EE_DIV(x, w->width));
+            EE_GET(u16 *, w->zPhase)[i] = (u16)vu0m_ftoi(EE_DIV(z, w->depth));
         }
     }
     return 1;

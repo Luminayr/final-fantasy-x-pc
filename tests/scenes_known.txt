@@ -1,0 +1,88 @@
+# PAL lodge save, entry 0, null sound and no renderer, 1200 blanks after the request.
+# Probe, exact observed outcome, reason or failing observation. Signal -5 is SIGTRAP on macOS.
+# Recheck unexpected results individually. Alternate party observations use the original
+# MsDebugFullMember and MsSetSavePartyMember(0,1,2) in an isolated test process.
+event:194 ok/stub/DMA-of-the-IPU+IPU-command Movie in headless mode. The gs renderer decodes this event.
+event:213 ok/stub/DMA-of-the-IPU+IPU-command Movie in headless mode. The gs renderer decodes this event.
+event:309 ok/stub/DMA-of-the-IPU+IPU-command Movie in headless mode. The gs renderer decodes this event.
+map:2 crash/rcbgLayerLoad Invalid first layer on disc at 0x198/19c. No field event, script load or encounter map reference.
+map:5 crash/-5 Invalid first layer on disc at 0x160. No field event, script load or encounter map reference.
+map:6 crash/rcbgPalProc Invalid first layer on disc at 0x198/19c. No field event, script load or encounter map reference.
+map:8 crash/-5 Loads after event 0 frees the lodge. No field event, script load or encounter map reference.
+map:368 crash/rcbgLoadBin 64-byte placeholder pair, section 12 outside file. No field event, script load or encounter map reference.
+map:392 crash/rcbgLoadBin 64-byte placeholder pair, section 12 outside file. No field event, script load or encounter map reference.
+map:398 crash/-5 Loads after event 0 frees the lodge. No field event, script load or encounter map reference.
+map:409 crash/rcdtParseGetBin Invalid first layer on disc at 0x198/19c. No field event, script load or encounter map reference.
+map:452 crash/rcbgLoadBin 64-byte placeholder pair, section 12 outside file. No field event, script load or encounter map reference.
+map:453 crash/rcbgLoadBin 64-byte placeholder pair, section 12 outside file. No field event, script load or encounter map reference.
+map:454 crash/rcbgLoadBin 64-byte placeholder pair, section 12 outside file. No field event, script load or encounter map reference.
+map:455 crash/rcbgLoadBin 64-byte placeholder pair, section 12 outside file. No field event, script load or encounter map reference.
+map:456 crash/rcbgLoadBin 64-byte placeholder pair, section 12 outside file. No field event, script load or encounter map reference.
+map:457 crash/rcbgLoadBin 64-byte placeholder pair, section 12 outside file. No field event, script load or encounter map reference.
+map:458 crash/rcbgLoadBin 64-byte placeholder pair, section 12 outside file. No field event, script load or encounter map reference.
+map:621 crash/rcbgLoadBin 64-byte placeholder pair, section 12 outside file. No field event, script load or encounter map reference.
+map:680 crash/rcbgLoadBin 64-byte placeholder pair, section 12 outside file. No field event, script load or encounter map reference.
+battle:1 not-ready No active enemy, phase 1 ends with result 4. Startup load in MsBattleExe(-1,0,0,1), no player battle label.
+battle:13762620 not-ready Script 7034 ends phase 1 with result 3. Event 95 calls 7002. Active after full roster before entry.
+battle:16056360 not-ready Script 7034 ends phase 1 with result 3. Event 75 calls 7002. Active after full roster before entry.
+battle:27459594 not-ready Script 7034 ends phase 1 with result 1. Event 198 calls 7002. Active after full roster before entry, event selects Yuna alone.
+battle:27459595 not-ready Script 7034 ends phase 1 with result 1. Event 198 calls 7002. Active after full roster before entry, event selects Yuna alone.
+battle:27459596 not-ready Script 7034 ends phase 1 with result 1. Event 198 calls 7002. Active after full roster before entry, event selects Yuna alone.
+battle:27852840 not-ready Script 7034 ends phase 1 with result 3. Event 223 calls 7002. Active after full roster before entry.
+battle:29229056 not-ready Script 7034 ends phase 1 with result 3. Event 308 calls 7002. Active after full roster before entry.
+battle:29229057 not-ready Script 7034 ends phase 1 with result 3. Event 308 calls 7002. Active after full roster before entry.
+battle:29229058 not-ready Script 7034 ends phase 1 with result 3. Event 308 calls 7002. Active after full roster before entry.
+battle:29229059 not-ready Script 7034 ends phase 1 with result 3. Event 308 calls 7002. Active after full roster before entry.
+battle:29229060 not-ready Script 7034 ends phase 1 with result 3. Event 308 calls 7002. Active after full roster before entry.
+battle:29229061 not-ready Script 7034 ends phase 1 with result 3. Event 308 calls 7002. Active after full roster before entry.
+battle:29229062 not-ready Script 7034 ends phase 1 with result 3. Event 308 calls 7002. Active after full roster before entry.
+battle:29229063 not-ready Script 7034 ends phase 1 with result 3. Event 308 calls 7002. Active after full roster before entry.
+battle:327684 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:327685 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:327686 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:327688 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:393221 not-ready Script 7034 ends phase 1 with result 3. No event or arena selector found. Zero encounter rate and weight.
+battle:393225 not-ready Script 7034 ends phase 1 with result 3. No event or arena selector found. Zero encounter rate and weight.
+battle:39387136 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387251 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387252 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387259 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387263 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387269 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387275 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387279 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387282 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387285 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387296 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387297 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387298 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387307 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387309 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387310 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387337 crash/-5 Absent m201 model in group 29. Ch_DataReadSync asserts. No event or arena selector found. Zero encounter rate and weight.
+battle:39387339 crash/-5 Absent m203 model in group 29. Ch_DataReadSync asserts. No event or arena selector found. Zero encounter rate and weight.
+battle:39387340 crash/-5 Absent m204 model in group 29. Ch_DataReadSync asserts. No event or arena selector found. Zero encounter rate and weight.
+battle:39387341 crash/-5 Absent m205 model in group 29. Ch_DataReadSync asserts. No event or arena selector found. Zero encounter rate and weight.
+battle:39387342 crash/-5 Absent m206 model in group 29. Ch_DataReadSync asserts. No event or arena selector found. Zero encounter rate and weight.
+battle:39387347 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387373 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387384 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387385 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387386 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39387390 not-ready Script 7034 ends phase 1 with result 3. No event or arena selector found. Zero encounter rate and weight.
+battle:39518263 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39518271 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39518272 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39518273 not-ready Script 7034 ends phase 1 with result 3. No event or arena selector found. Zero encounter rate and weight.
+battle:39518274 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39518280 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39518281 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39518282 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39518283 not-ready No active enemy, phase 1 ends with result 4. No event or arena selector found. Zero encounter rate and weight.
+battle:39518292 not-ready Script 7034 ends phase 1 with result 3. No event or arena selector found. Zero encounter rate and weight.
+battle:39518293 not-ready Script 7034 ends phase 1 with result 3. No event or arena selector found. Zero encounter rate and weight.
+battle:39518294 not-ready Script 7034 ends phase 1 with result 3. No event or arena selector found. Zero encounter rate and weight.
+battle:39518295 not-ready Script 7034 ends phase 1 with result 3. No event or arena selector found. Zero encounter rate and weight.
+battle:39518297 not-ready Script 7034 ends phase 1 with result 3. No event or arena selector found. Zero encounter rate and weight.
+battle:39518298 not-ready Script 7034 ends phase 1 with result 3. No event or arena selector found. Zero encounter rate and weight. Alternate party crashes in Ch_GetRootGlobalMatrix.
+battle:39518299 not-ready Script 7034 ends phase 1 with result 3. No event or arena selector found. Zero encounter rate and weight.

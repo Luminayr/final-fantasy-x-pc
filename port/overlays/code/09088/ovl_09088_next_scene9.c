@@ -102,13 +102,15 @@ typedef struct {
 struct HeapCfg;
 
 typedef struct SceneParticle {
-    u8 pad00[0x50];
+
+    u8 pad00[0x40];
     float position[4];
     s32 angles[4];
     float scaleX;
     float scaleY;
     float scaleZ;
     float scaleW;
+    u8 pad70[0x10];
     float basisX[4];
     float basisY[4];
     float basisZ[4];

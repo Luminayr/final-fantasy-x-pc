@@ -13,7 +13,7 @@
 #include "ffx/particle_tables.h"
 
 s8 pppSRandDownCV_Scale(s8 a, float s) {
-    return a * s;
+    return (s8)vu0m_ftoi(a * s);
 }
 
 float pppSRandDownCV_Draw(u8 range) {
@@ -55,7 +55,7 @@ void pppSRandDownCV(ScriptWork *base, ParticleKeyByte *k, T6_PrEnt *ctx)
 }
 
 s8 pppSRandHCV_ScaleMinusSelf(s16 a, float s) {
-    return a * s - a;
+    return (s8)vu0m_ftoi(a * s - a);
 }
 
 float pppSRandHCV_Draw(u8 range) {
@@ -98,7 +98,7 @@ void pppSRandHCV(ScriptWork *base, ParticleKeyHalf *k, T6_PrEnt *ctx)
 }
 
 s8 pppSRandUpHCV_Scale(s16 a, float s) {
-    return a * s;
+    return (s8)vu0m_ftoi(a * s);
 }
 
 float pppSRandUpHCV_Draw(u8 range) {
@@ -139,7 +139,7 @@ void pppSRandUpHCV(ScriptWork *base, ParticleKeyHalf *k, T6_PrEnt *ctx)
 }
 
 s8 pppSRandDownHCV_Scale(s16 a, float s) {
-    return a * s;
+    return (s8)vu0m_ftoi(a * s);
 }
 
 float pppSRandDownHCV_Draw(u8 range) {

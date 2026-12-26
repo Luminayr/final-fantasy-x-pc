@@ -19,7 +19,8 @@ typedef struct {
 } Group;
 
 typedef struct {
-    u32 unused, group_offset, vertex_offset, normal_offset;
+    u32 unused;
+    s32 group_offset, vertex_offset, normal_offset;  /* OmdH offsets can point before the packet. */
     s16 faces, points;
 } Submesh;
 

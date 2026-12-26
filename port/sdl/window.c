@@ -1,5 +1,6 @@
 /* The window: presents pictures at the rate of a PAL television, and reads the keyboard and controllers. */
 #include "sdl.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -62,7 +63,7 @@ static SDL_GPUTexture *sendPicture(SDL_GPUCommandBuffer *commands, const FfxPict
 {
     enum { BYTES = FFX_PICTURE_WIDTH * FFX_PICTURE_HEIGHT * 4 };
     SDL_GPUDevice *device = sdlDevice();
-    SDL_GPUTextureTransferInfo from = { .pixels_per_row = FFX_PICTURE_WIDTH };
+    SDL_GPUTextureTransferInfo from = { .pixels_per_row = (Uint32)picture->width, .rows_per_layer = (Uint32)picture->height };
     SDL_GPUTextureRegion to = { .w = (Uint32)picture->width, .h = (Uint32)picture->height, .d = 1 };
     SDL_GPUCopyPass *pass;
     void *map;
@@ -81,7 +82,11 @@ static SDL_GPUTexture *sendPicture(SDL_GPUCommandBuffer *commands, const FfxPict
     if (!map || !s_Pixels) {
         ffxFatal("GPU: %s", SDL_GetError());
     }
-    memcpy(map, picture->pixels, BYTES);
+    /* Pack the visible rectangle. Some SDL backends treat a partial upload as tightly packed
+     * even if pixels_per_row specifies the larger stride of the backing picture. */
+    for (int y = 0; y < picture->height; y++) {
+        memcpy((u32 *)map + y * picture->width, picture->pixels + y * FFX_PICTURE_WIDTH, picture->width * sizeof(u32));
+    }
     SDL_UnmapGPUTransferBuffer(device, s_Transfer);
     from.transfer_buffer = s_Transfer;
     to.texture = s_Pixels;
@@ -181,15 +186,25 @@ static void events(void)
 
 /* ---- time ---- */
 
+void sdlRestartClock(void)
+{
+    s_Next = SDL_GetTicksNS();
+}
+
+int sdlFastForward(void)
+{
+    return ffxOptions.fast || SDL_GetKeyboardState(0)[SDL_SCANCODE_TAB];
+}
+
 static void pace(void)
 {
     Uint64 now = SDL_GetTicksNS();
 
-    if (ffxOptions.fast || SDL_GetKeyboardState(0)[SDL_SCANCODE_TAB]) {
+    if (sdlFastForward()) {
         s_Next = now;
         return;
     }
-    s_Next += FIELD_NS;
+    s_Next += FIELD_NS + sdlSoundAdjust();
     if (now > s_Next + LATE_NS || s_Next > now + LATE_NS) {
         s_Next = now;
     } else if (now < s_Next) {

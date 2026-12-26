@@ -909,6 +909,6 @@ void abmap_draw_mes_font1612_wot(u8 *name, int x, int y);
 void abmap_draw_mes_font_wot(u8 *name, int x, int y);
 void eiAbmDraw(void);
 int TkGetControlerActuatorCount(int a, int b);
-void FlushCache();
+void FlushCache(int mode);
 
 #endif /* FFX_FUNCS_MENU_H */

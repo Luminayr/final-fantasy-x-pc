@@ -182,7 +182,7 @@ static __inline__ void ego_task_unlink(EgoTask *task)
     EgoListItm_unlink(&arg);
 }
 
-extern int Sg_AccSetAlpha(int, int);
+extern void Sg_AccSetAlpha(int, int);
 
 extern void MsSetScreenInfo(u32, int, int);
 

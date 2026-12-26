@@ -1,17 +1,19 @@
 /* The default backends: no picture and no sound. */
 #include "platform.h"
 #include "backend.h"
+#include "../graphics/gs.h"
 #include <string.h>
 
 static void graphicsReset(void)
 {
+    vifReset();
 }
 
 static void graphicsDma(const FfxDma *transfer)
 {
     switch (transfer->channel) {
     case FFX_DMA_VIF0:
-        FFX_STUB("DMA to VIF0", "VU0 microprograms and data are ignored");
+        vifDma(transfer);
         break;
     case FFX_DMA_VIF1:
         if (transfer->toMemory) {
@@ -98,6 +100,6 @@ static void soundVsync(unsigned int count)
 static const FfxGraphics s_Graphics = {
     graphicsReset, graphicsDma, graphicsFifo, graphicsDisplay, graphicsStore, graphicsIpu, vsync,
 };
-static const FfxSound s_Sound = { soundCall, soundTransfer, soundVsync };
+static const FfxSound s_Sound = { soundCall, 0, soundTransfer, soundVsync };
 const FfxGraphics *ffxGraphics = &s_Graphics;
 const FfxSound *ffxSound = &s_Sound;

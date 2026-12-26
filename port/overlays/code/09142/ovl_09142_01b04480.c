@@ -2,7 +2,7 @@
 #include "common.h"
 #include "ffx/shape_animation.h"
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 typedef struct SysMotionEntry {
     int id;

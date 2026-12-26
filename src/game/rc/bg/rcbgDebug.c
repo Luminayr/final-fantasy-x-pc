@@ -126,7 +126,7 @@ typedef struct R2DbgWorkFull {
     char dir[0x828 - 0x174];
     int w828;
     u8 pad82C[0x874 - 0x82C];
-    void *arr874[16];
+    EE_PTR(void) arr874[16];
     int w8B4;
     int w8B8;
     u8 pad8BC[0xAEC - 0x8BC];
@@ -235,7 +235,7 @@ void rcbgDrawGuidePackets(void *unused0, void *unused1)
     rcPacketDataInit(&pkt);
     rcPacketDataOpenAdr(&pkt, EE_GET(void *, g_SgPacketPtr));
     for (i = 0; i < dbg->w828; i++) {
-        item = dbg->arr874[i];
+        item = EE_GET(void *, dbg->arr874[i]);
         rcbgGuideMarker(&pkt, item);
         if (i == dbg->w8B4) {
             if (dbg->w8B8 == 0) {
@@ -295,7 +295,7 @@ void rcbgGuideMarker(R2Pkt *pkt, void *item)
     }
     VU0_COPY_VEC_VF31(&verts[4], &verts[0]);
     verts[2].x = verts[2].y = verts[2].z = verts[2].w = 0.0f;
-    col = (dbg->arr874[dbg->w8B4] == item) ? 1 : 6;
+    col = (EE_GET(void *, dbg->arr874[dbg->w8B4]) == item) ? 1 : 6;
     rcbgGuidePackPoints(pkt, verts, 5, g_RcbgDebugColors[col], mtx);
     {
         DbgVec4 *v;
@@ -331,7 +331,7 @@ void rcbgGuideSkeleton(R2Pkt *pkt, void *item)
             s4 = last;
         }
     }
-    s6 = *(u8 **)(s3 + 0x8CC);
+    s6 = EE_GET(u8 *, *(EePtr *)(s3 + 0x8CC));
     for (i = 0; i < *(s32 *)(s3 + 0x8BC); i++) {
         float *v;
         Ch_ElemGetMatrix(item, i, sp40);

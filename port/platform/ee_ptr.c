@@ -1,5 +1,6 @@
 /* Pointers that structures keep as 32-bit words, port/include/ee_ptr.h: the cases that the inline functions there leave. */
 #include "platform.h"
+#include "host.h"
 #include "ee_tables.h"
 #include "overlay_functions.h"
 
@@ -36,16 +37,34 @@ void *ffxOverlayPointer(EePtr word)
     return ffxHostAddress(word);
 }
 
+#ifdef _WIN32
+/* EE_ARGUMENT also sees native pointers. A low address on the current stack is
+ * already a pointer. Ordinary EE_GET must still resolve game addresses there. */
+void *ffxArgumentPointer(EePtr word)
+{
+    void *p = (void *)(uptr)word;
+
+    return hostOnStack(p) ? p : ffxGetPointer(word);
+}
+#endif
+
 /* The word for a pointer that does not lead into the PS2 memory */
 EePtr ffxOverlayWord(const void *pointer)
 {
     uptr p = (uptr)pointer, start = p >> WINDOW_BITS << WINDOW_BITS;
     u32 i, word;
 
-    if (p >> 32 == 0 || p >= (uptr)-0x10000) {
+    if (p >= (uptr)-0x10000) {
         return (EePtr)p;
     }
-    if (ffxFindEeAddress(pointer, &word)) {
+    if (p >> 32 == 0) {
+#ifdef _WIN32
+        /* Give low stack pointers the same window as a high stack, even if a
+         * different fiber will read the word. Other small numbers are EE words. */
+        if (!hostOnStack(pointer))
+#endif
+            return (EePtr)p;
+    } else if (ffxFindEeAddress(pointer, &word)) {
         return word;
     }
     for (i = 0; i < s_WindowCount && s_Windows[i] != start; i++) {

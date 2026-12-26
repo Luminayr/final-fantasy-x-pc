@@ -608,6 +608,9 @@ class Unit:
             text = f"{result}{d.spelling}({', '.join(a) or 'void'})"
         else:
             text = self.decl(t, d.spelling, False, native)
+        # Do not freeze the generator host's size_t in the game library declarations.
+        if label == "memset":
+            text = "void *memset(void *, int, LIBC_SIZE(int))"
         return storage + text + self.attributes(d, d.extent.start.offset) + ";"
 
     def function(self, d):

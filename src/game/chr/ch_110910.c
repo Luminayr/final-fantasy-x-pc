@@ -92,7 +92,7 @@ void Ch_MotionSetHokan(Chr *chr, int v)
     chr->flags.raw &= ~0x10000;
     chr->vm.hokanFrames = v;
     if (v == 0) {
-        chr->u828.flags2 |= 1L << 34;
+        chr->u828.flags2 |= 1ULL << 34;
     }
 }
 

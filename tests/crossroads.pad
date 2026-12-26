@@ -1,0 +1,16 @@
+# Load slot 1 at the Besaid crossroads. Use --clock 20260101120000.
+1400 4 START
+1610 4 CROSS EVERY=60 UNTIL=1800
+
+# Pass the waterfall, enter Besaid and learn the prayer.
+2200 1400 DOWN LEFT
+2650 6 CROSS EVERY=48 UNTIL=12400
+3600 500 DOWN
+5800 1250 UP RIGHT
+
+# Visit the Crusaders' Lodge. This replaces slot 1 on the test card.
+12500 6 CROSS EVERY=48 UNTIL=14500
+12500 270 UP LEFT
+12770 640 UP
+13420 40 UP RIGHT
+13968 5 UP

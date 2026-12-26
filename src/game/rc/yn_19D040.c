@@ -12,9 +12,10 @@
 
 sptr Yn_PSimGetHandle_Inner(int a)
 {
-    YnSeaWork *obj = rcbgFpGetWork(a + 0x5B, 6, 2);
+    /* The first word of the particle work is the simulation stored by pppYanagi. */
+    EePtr *simulation = rcbgFpGetWork(a + 0x5B, 6, 2);
 
-    return obj->w00;
+    return (sptr)EE_GET(R2ObjA8 *, *simulation);
 }
 
 int func_0019D068(void)

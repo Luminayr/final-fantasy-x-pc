@@ -14,6 +14,7 @@
 #include "../graphics/shaders/generated/upload.hlsl.h"
 #include "../graphics/shaders/generated/upload.msl.h"
 #include "../graphics/shaders/generated/upload.spv.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -153,7 +154,9 @@ static int outside(s32 e, s32 ex, s32 ey, int dx, int dy)      /* the edge funct
 {
     s64 most = e + (s64)ex * dx + (s64)ey * dy + (ex > 0 ? (s64)ex * (TILE_W - 1) : 0) + (ey > 0 ? (s64)ey * (TILE_H - 1) : 0);
 
-    return most < 0;
+    /* The AA1 fringe can still cover a sample one pixel beyond the edge. For all
+     * other primitives gsDraw discards any extra samples admitted here. */
+    return most < 0 && most <= -(s64)abs(ex) && most <= -(s64)abs(ey);
 }
 
 static int inTile(const GsPrim *p, int tx, int ty)
@@ -268,16 +271,39 @@ const char *sdlDeviceError(void)
 #include <d3dcompiler.h>
 static void *compileHlsl(const char *text, size_t *size)
 {
-    HMODULE library = LoadLibraryA("d3dcompiler_47.dll");
+    static HMODULE library;
+
+    if (!library) {
+        library = LoadLibraryA("d3dcompiler_47.dll");
+    }
     pD3DCompile compile = library ? (pD3DCompile)(void *)GetProcAddress(library, "D3DCompile") : 0;
     ID3DBlob *code = 0, *errors = 0;
 
-    if (!compile || FAILED(compile(text, strlen(text), 0, 0, 0, "main", "cs_5_1", 0, 0, &code, &errors))) {
-        ffxLog("d3dcompiler_47: %s", errors ? (const char *)ID3D10Blob_GetBufferPointer(errors) : "not found");
+    void *copy = 0;
+    HRESULT result;
+
+    if (!compile) {
+        ffxLog("d3dcompiler_47: could not load D3DCompile (error %lu)", GetLastError());
         return 0;
     }
-    *size = ID3D10Blob_GetBufferSize(code);
-    return ID3D10Blob_GetBufferPointer(code);
+    result = compile(text, strlen(text), 0, 0, 0, "main", "cs_5_1", 0, 0, &code, &errors);
+    if (FAILED(result)) {
+        ffxLog("D3DCompile cs_5_1 failed (0x%08lX) %s", (unsigned long)result,
+               errors ? (const char *)ID3D10Blob_GetBufferPointer(errors) : "");
+    } else {
+        *size = ID3D10Blob_GetBufferSize(code);
+        copy = malloc(*size);
+        if (copy) {
+            memcpy(copy, ID3D10Blob_GetBufferPointer(code), *size);
+        }
+    }
+    if (code) {
+        ID3D10Blob_Release(code);
+    }
+    if (errors) {
+        ID3D10Blob_Release(errors);
+    }
+    return copy;
 }
 #else
 static void *compileHlsl(const char *text, size_t *size)
@@ -296,6 +322,7 @@ static SDL_GPUComputePipeline *pipeline(const unsigned int *spirv, size_t spirvS
         .num_uniform_buffers = 1, .threadcount_x = x, .threadcount_y = y, .threadcount_z = 1,
     };
     SDL_GPUComputePipeline *p;
+    void *compiled = 0;
 
     if (formats & SDL_GPU_SHADERFORMAT_MSL) {
         info.format = SDL_GPU_SHADERFORMAT_MSL;
@@ -309,13 +336,14 @@ static SDL_GPUComputePipeline *pipeline(const unsigned int *spirv, size_t spirvS
         info.entrypoint = "main";
     } else {
         info.format = SDL_GPU_SHADERFORMAT_DXBC;
-        info.code = compileHlsl(hlsl, &info.code_size);
+        info.code = compiled = compileHlsl(hlsl, &info.code_size);
         info.entrypoint = "main";
         if (!info.code) {
             return 0;
         }
     }
     p = SDL_CreateGPUComputePipeline(s_Device, &info);
+    free(compiled);
     if (!p) {
         snprintf(s_Error, sizeof(s_Error), "shader: %s", SDL_GetError());
     }
@@ -515,7 +543,11 @@ static void openOnMain(void *result)
     }
     if (!s_Raster) {
         s_Raster = pipeline(raster_spv, sizeof(raster_spv), raster_msl, raster_hlsl, 6, 1, 0, TILE_W, TILE_H);
+    }
+    if (s_Raster && !s_BlockWriter) {
         s_BlockWriter = pipeline(upload_spv, sizeof(upload_spv), upload_msl, upload_hlsl, 2, 1, 0, 64, 1);
+    }
+    if (s_BlockWriter && !s_Display) {
         s_Display = pipeline(display_spv, sizeof(display_spv), display_msl, display_hlsl, 1, 0, 1, 8, 8);
     }
     if (!s_Raster || !s_BlockWriter || !s_Display) {

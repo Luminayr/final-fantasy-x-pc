@@ -5,6 +5,7 @@
 #endif
 #include "host.h"
 #include "renderer.h"
+#include "sound.h"
 #include "vu0_math.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,7 +14,6 @@
 FfxOptions ffxOptions;
 unsigned int ffxFrameCount;
 Vu0Regs vu0_regs;
-Vu0Vec vu0_data_mem[256];
 
 void Sg_Main(int argc, char **argv);
 
@@ -25,6 +25,7 @@ void ffxStop(const char *reason)
     ffxReport();
     ffxStubSummary();
     ffxRendererReport();
+    ffxSoundReport();
     fflush(stdout);
     fflush(stderr);
     _Exit(0);      /* other coroutines still have their stacks */
@@ -62,6 +63,9 @@ static void usage(void)
          "  --frames N         stop after N frames\n"
          "  --vsyncs N         stop after N vertical blanks\n"
          "  --renderer NAME    gs: GPU; soft: software; null: no picture           (FFX_RENDERER)\n"
+         "  --sound NAME       iop: the game's driver; null: silence               (FFX_SOUND)\n"
+         "  --trace-sound N    log calls and status of the sound driver from vertical blank N\n"
+         "  --wav PATH         write the sound to a file\n"
          "  --window           show the picture; keys: see docs/RENDERER.md\n"
          "  --fullscreen       the same, on the whole screen\n"
          "  --fast             with a window: as fast as possible\n"
@@ -71,7 +75,11 @@ static void usage(void)
          "  --vu1 WAY          blocks (fast), steps (one instruction after the other), check (both, compared)\n"
          "  --sparse           draw only what the pictures need: fast, but effects that need older frames are wrong\n"
          "  --trace-gs N PATH  list what is drawn after vertical blank N in a file\n"
+         "  --state-every N    report memory checksums at the first and every Nth vertical blank\n"
          "  --check-heap       stop as soon as the list of heap blocks is broken\n"
+         "  --probe SPEC       list or try event:N, map:N or battle:N on a loaded save\n"
+         "  --probe-at N       blank at which to start the probe (2050)\n"
+         "  --probe-party      use the game's full debug party before a probe\n"
          "  --effects LIST     run these effects one after the other in a battle, see docs/OVERLAYS.md\n"
          "  --event-effects    ... as those of an event\n"
          "  --lose-battle      the party dies at --effect-start\n"
@@ -140,8 +148,8 @@ int main(int argc, char **argv)
     int i;
 
     ffxOptions = (FfxOptions){ .disc = getenv("FFX_DISC"), .executable = getenv("FFX_EXE"), .card = getenv("FFX_CARD"),
-                               .padScript = getenv("FFX_PAD"), .effectTargets = 1u << 20, .effectTime = 7200, .hangSeconds = 30,
-                               .renderer = getenv("FFX_RENDERER") };
+                               .padScript = getenv("FFX_PAD"), .effectTargets = 1u << 20, .effectTime = 7200, .probeAt = 2050, .hangSeconds = 30,
+                               .renderer = getenv("FFX_RENDERER"), .sound = getenv("FFX_SOUND") };
     for (i = 1; i < argc; i++) {
         const char *a = argv[i];
 
@@ -161,6 +169,12 @@ int main(int argc, char **argv)
             ffxOptions.vsyncs = (u32)strtoul(value(argc, argv, &i), 0, 0);
         } else if (!strcmp(a, "--renderer")) {
             ffxOptions.renderer = value(argc, argv, &i);
+        } else if (!strcmp(a, "--sound")) {
+            ffxOptions.sound = value(argc, argv, &i);
+        } else if (!strcmp(a, "--trace-sound")) {
+            ffxOptions.traceSound = (u32)strtoul(value(argc, argv, &i), 0, 0);
+        } else if (!strcmp(a, "--wav")) {
+            ffxOptions.wave = value(argc, argv, &i);
         } else if (!strcmp(a, "--render-from")) {
             ffxOptions.renderFrom = (u32)strtoul(value(argc, argv, &i), 0, 0);
         } else if (!strcmp(a, "--screenshot") || !strcmp(a, "--screenshots")) {
@@ -184,8 +198,16 @@ int main(int argc, char **argv)
         } else if (!strcmp(a, "--trace-gs")) {
             ffxOptions.trace = (u32)strtoul(value(argc, argv, &i), 0, 0);
             ffxOptions.tracePath = value(argc, argv, &i);
+        } else if (!strcmp(a, "--state-every")) {
+            ffxOptions.stateEvery = (u32)strtoul(value(argc, argv, &i), 0, 0);
         } else if (!strcmp(a, "--check-heap")) {
             ffxOptions.checkHeap = 1;
+        } else if (!strcmp(a, "--probe")) {
+            ffxOptions.probe = value(argc, argv, &i);
+        } else if (!strcmp(a, "--probe-at")) {
+            ffxOptions.probeAt = (u32)strtoul(value(argc, argv, &i), 0, 0);
+        } else if (!strcmp(a, "--probe-party")) {
+            ffxOptions.probeParty = 1;
         } else if (!strcmp(a, "--effects")) {
             ffxOptions.effects = value(argc, argv, &i);
         } else if (!strcmp(a, "--lose-battle")) {
@@ -217,6 +239,10 @@ int main(int argc, char **argv)
     }
     if (ffxRendererSelect(ffxOptions.renderer ? ffxOptions.renderer : ffxOptions.window ? "gs" : "null") != 0) {
         fprintf(stderr, "ffx: there is no renderer %s\n", ffxOptions.renderer);
+        return 2;
+    }
+    if (ffxSoundSelect(ffxOptions.sound ? ffxOptions.sound : ffxOptions.window || ffxOptions.wave ? "iop" : "null") != 0) {
+        fprintf(stderr, "ffx: there is no sound system %s\n", ffxOptions.sound);
         return 2;
     }
     if (ffxDiscOpen(ffxOptions.disc) != 0) {

@@ -38,7 +38,7 @@ static inline int TtFinish(TtRing *r, TtEnt *e, TtSlot *sl)
     return --r->active;
 }
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 extern char g_msg_tt_scene_init[];
 

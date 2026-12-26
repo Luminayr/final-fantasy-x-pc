@@ -4,6 +4,7 @@
  * sounds. Others set and read the debug switches, or return angles and sizes for the camera. Most act on the
  * character of the calling script or on characters it selects. */
 #include "common.h"
+#include "vu0.h"
 #include "ffx/chr_shade.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
@@ -677,7 +678,7 @@ int Native_70d5_btlSetSummoner(Actor *a, AtelOpState *unused, ScriptCtx *ctx) {
     return v;
 }
 
-void Native_70d6_btlGetAssumeDamage(Actor *a, void *unused, ScriptCtx *ctx) {
+sptr Native_70d6_btlGetAssumeDamage(Actor *a, AtelOpState *unused, ScriptCtx *ctx) {
     int command = AtelPopStackInteger(a, ctx);
     int target = AtelPopStackInteger(a, ctx);
     int user = AtelPopStackInteger(a, ctx);
@@ -687,7 +688,7 @@ void Native_70d6_btlGetAssumeDamage(Actor *a, void *unused, ScriptCtx *ctx) {
     user = Battle_FirstSelectedActor(id, user, 0, 1);
     target = Battle_FirstSelectedActor(id, target, 0, 1);
     cmd = MsGetCommand(user, 0, -1, 0, &command);
-    MsCalcDamageCommand(MsGetChr(user), MsGetChr(target), cmd, cmd->damageFormula, cmd->power, 0, cmd->damageFlags, 0, 0, 0, 0);
+    return MsCalcDamageCommand(MsGetChr(user), MsGetChr(target), cmd, cmd->damageFormula, cmd->power, 0, cmd->damageFlags, 0, 0, 0, 0);
 }
 
 static inline int battleCheckSource(Actor *a, int checkStatus)
@@ -721,14 +722,16 @@ int Native_70e1_btlGetNormalAttack(Actor *a)
     return battleCheckSource(a, 0);
 }
 
-void Native_70e7_btlSetRandomTarget(Actor *a, void *unused, ScriptCtx *ctx)
+sptr Native_70e7_btlSetRandomTarget(Actor *a, AtelOpState *unused, ScriptCtx *ctx)
 {
     u8 id = *AtelGetBattleIdAdrs2(a);
     BtlChr *c = MsGetChr(id);
     s32 v = AtelPopStackInteger(a, ctx);
     BattleActionData *r = MsGetCommand(id, 0, -1, 0, &v);
+    int targets = MsGetCommandTarget(id, v, ((r->targeting >> 1) & 1) ^ 1, 1);
 
-    c->targets = MsGetCommandTarget(id, v, ((r->targeting >> 1) & 1) ^ 1, 1);
+    c->targets = targets;
+    return targets;
 }
 
 int MsSetCommandScriptTarget(int id, int a, int b)
@@ -1055,10 +1058,10 @@ int Native_702c_btlSetHoming(Actor *a, AtelOpState *b, ScriptCtx *ctx)
         }
         dist -= t_off;
         if (f21 == 0.0f) {
-            frames = (int)(dist / f20);
+            frames = vu0m_ftoi(EE_DIV(dist, f20));
         } else {
             float disc = f20 * f20 + (f21 + f21) * dist;
-            frames = (int)((-f20 + sqrtf(disc)) / f21);
+            frames = vu0m_ftoi(EE_DIV(-f20 + sqrtf(disc), f21));
         }
         chr->moveFrame = 0;
         chr->moveFrames = frames;

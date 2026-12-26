@@ -256,8 +256,8 @@ static void buildState(void)
     s->dimx0 = (u32)s_Dimx;
     s->dimx1 = (u32)(s_Dimx >> 32);
     /* rows 0 and 1 are in the low word, 2 and 3 in the high one */
-    if (prim & 0x80) {
-        FFX_STUB("GS antialiasing", "edges of primitives with AA1 are drawn without it");
+    if ((prim & 0x80) && (prim & 7) >= 1 && (prim & 7) <= 5) {
+        s->flags |= (prim & 7) <= 2 ? GS_AA_LINE : GS_AA_TRIANGLE;
     }
     if (!gsKnownFormat(s->fpsm) || !gsKnownFormat(s->zpsm)) {
         FFX_STUB("GS frame format", "unknown format of a frame or depth buffer");

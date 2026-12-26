@@ -65,8 +65,10 @@
 #define EE_LI_V1(n) __asm__ volatile("addiu $3, $0, " #n : : : "$3")
 #define EE_SYSCALL(r, a) __asm__ volatile("syscall 0" : "=r"(r) : "r"(a) : "$3", "memory")
 
-/* Capture the caller address before a C dispatcher makes any calls. */
-#define MIPS_STORE_RA(p) (*(s32 *)(p) = (s32)(uptr)__builtin_return_address(0)) /* the full address does not fit */
+/* Debug records, including the heap headers copied by sound DMA, have
+ * one word for the caller. Keep the offset within this build stable across ASLR. */
+#include "ee_data.h"
+#define MIPS_STORE_RA(p) (*(s32 *)(p) = (s32)((uptr)__builtin_return_address(0) - (uptr)ffxImage))
 /* A 128-bit copy through $a3 ($7) as two statements, for the places where one block (MMI_COPY_VEC_A3) gives other registers than the
  * original: each statement prepares only its own pointer.
  * DEBT(ORDER): MMI_COPY_LQ_A3_IN2 also lists the destination, which its text does not use (only ovl_09053_01b00f30.c needs it). */

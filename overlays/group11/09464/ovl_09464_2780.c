@@ -18,7 +18,8 @@ extern u8 g_packet_buf[];
 extern int MsSetChrRot(s32, float);
 extern float ego_vec_angle_xz(EgoFloat4 *);
 extern void ronso_seed_cannon_init_stub_1(void);
-extern void ronso_seed_cannon_init_stub_2(void);
+/* PAL 0x1b025c0 shares the empty EgoTgts_free implementation on the host. */
+extern void ronso_seed_cannon_init_stub_2(void *);
 extern void ego_effect_start_task_clear_frame(void);
 
 int ronso_seed_cannon_init(int id)
@@ -75,7 +76,7 @@ int ronso_seed_cannon_init(int id)
     op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_EGO);
     op_oef2_stream_cue(op_oef2_a_get(g_effect_oef2, OEF2_TABLE_SOUNDS, 2), 0, OEF2_USER_EGO);
     ronso_seed_cannon_init_stub_1();
-    ronso_seed_cannon_init_stub_2();
+    ronso_seed_cannon_init_stub_2(0);
     ego_effect_start_task_clear_frame();
     return 0;
 }

@@ -37,6 +37,8 @@ typedef unsigned int uint;
 #define GS_MAG_LINEAR 4096u
 #define GS_FEEDBACK 8192u     /* the texture lies in the frame or depth buffer */
 #define GS_INDEXED 16384u
+#define GS_AA_LINE 32768u
+#define GS_AA_TRIANGLE 65536u
 
 /* Everything that stays the same between primitives, taken apart. All members have 32 bits: the layout is the same for std430. */
 #ifdef GLSL

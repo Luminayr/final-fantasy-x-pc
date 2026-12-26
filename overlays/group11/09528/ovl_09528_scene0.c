@@ -42,7 +42,7 @@ extern float g_light_rise_speed;
 extern float g_light_radius;
 extern float g_light_last_pos[4];
 extern char g_msg_s1_light_init[], g_msg_radius[], g_msg_s1_light_close[], g_msg_s1_flash_init[], g_msg_s1_flash_close[], g_msg_s0time[], g_msg_s1time[], g_msg_tt_ms_effect_terminate_time[];
-int Sg_FilterAdd(int,int,int,int);
+void Sg_FilterAdd(int, int, int, int);
 
 int effect_unused_stub_return_1(void)
 {

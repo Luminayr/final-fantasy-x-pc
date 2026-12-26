@@ -14,7 +14,7 @@ extern void sceVu0UnitMatrix(void *);
 
 extern double sqrt(double);
 
-extern void *memset(void *, int, unsigned long);
+extern void *memset(void *, int, LIBC_SIZE(int));
 
 extern int rand(void);
 
@@ -187,7 +187,7 @@ static inline int TtFinish(TtRing *r, TtEnt *e, TtSlot *sl)
     return --r->active;
 }
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 void timed_effect_ring_init_quiet(TtRing *r, TtEnt *tbl, int n)
 {

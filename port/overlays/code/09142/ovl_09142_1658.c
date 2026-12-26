@@ -3,7 +3,7 @@
 
 struct Chr;
 
-extern void *memset(void *, int, unsigned long);
+extern void *memset(void *, int, LIBC_SIZE(int));
 
 extern int op_mdc_size_get(struct Chr *, int, int);
 

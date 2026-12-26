@@ -19,7 +19,7 @@ typedef struct SysMotionSeq {
 
 struct Chr;
 
-extern void *memset(void *, int, unsigned long);
+extern void *memset(void *, int, LIBC_SIZE(int));
 
 void effect_sys_motion_seq_init(SysMotionSeq *seq, SysMotionEntry *entries, struct Chr *chr)
 {

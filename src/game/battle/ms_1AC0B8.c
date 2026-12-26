@@ -146,10 +146,11 @@ float MsRotTransPers(s32 *dst, float *m, float *v, int unusedMode)
     float out[4];
 
     ms_project_point(out, m, v);
-    dst[0] = (s32)(out[0] * 16.0);
-    dst[1] = (s32)(out[1] * 16.0);
-    dst[3] = (s32)out[3];
-    dst[2] = (s32)out[2];
+    dst[0] = dptoli(out[0] * 16.0);
+    dst[1] = dptoli(out[1] * 16.0);
+    /* cvt.w.s at 0x1ac4f4 and 0x1ac510, also for points outside the view. */
+    dst[3] = vu0m_ftoi(out[3]);
+    dst[2] = vu0m_ftoi(out[2]);
     return EE_DIV(1.0f, out[3]);
 }
 

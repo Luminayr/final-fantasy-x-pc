@@ -5,6 +5,7 @@
  * party back to the save when a battle ends. The first part also has debug functions (all items, full stats). */
 #include "common.h"
 #include "ffx/battle_excel.h"
+#include "ffx/host_hooks.h"
 #include "ffx/battle_tables.h"
 #include "ffx/battle_party_stats.h"
 #include "ffx/battle_number_event.h"
@@ -89,10 +90,9 @@ void MsSetSaveStartGame(void)
         g_SaveData.slot[i] = *p;
         name_dst = (u8 *)g_SaveData.names[i];
         name_src = str_tbl + p->nameOffset;
-        /* PAL copies the full field even for names near the end of the string table. */
-        for (j = 0; j < 0x14; j++) {
-            *name_dst++ = name_src[j];
-        }
+        /* 0x1bc978..90 copies all 20 bytes. The last four for slot 17
+         * are the EE link in the next block, beyond the string table. */
+        ffxCopyHeapBytes(name_dst, name_src, sizeof(g_SaveData.names[i]));
     }
     user_free(buf, 5);
 

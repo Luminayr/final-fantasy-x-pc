@@ -26,7 +26,8 @@ typedef struct HeapCfg P8PppCfg;
 struct HeapCfg;
 
 typedef struct {
-    u8 pad00[0x1C];
+
+    u8 pad00[0x2C];
     EePtr cfg;
     P8List list;
 } ParticleManager;

@@ -112,7 +112,7 @@ typedef struct {
     u8 padB8[8];
 } AnimatedParticle;
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 typedef struct {
     int start;
@@ -142,7 +142,7 @@ struct Chr;
 
 struct Oef2Hdr;
 
-extern void *memset(void *, int, unsigned long);
+extern void *memset(void *, int, LIBC_SIZE(int));
 
 extern void op_oef2_set2(void *);
 

@@ -5,7 +5,7 @@
 
 extern void Sg_LightSetColor(s32, float *);
 extern void sceVu0InterVector(float *, float *, float *, float);
-extern s32 Sg_LightSetDir(s32, float *);
+extern void Sg_LightSetDir(s32, void *);
 
 /* ego_task_unlink with the task in a struct: its store stays behind the float stores in front of the call. */
 static __inline__ void unlink_task(EgoTask *task)

@@ -2,6 +2,7 @@
 #define FFX_PARTICLE_SLOT_POSE_H
 
 #include "ffx/particle_slot.h"
+#include "vu0.h"
 
 /* The pose is set after _pppStartPart. That call stands in the units: gcc does not inline a helper that ends in a
  * call, and with the position as arguments of the same helper the numbers would be loaded before the call. */
@@ -40,10 +41,10 @@ static inline void particle_pose_set(Slot80 *slot, float x, float y, float z, fl
 static inline void SetSlotTransform(Slot80 *slot, float x, float y, float z, float rx, float ry, float rz,
                                     float sx, float sy, float sz)
 {
-    slot->pose.angles[0] = (int)rx;
-    slot->pose.angles[1] = (int)ry;
+    slot->pose.angles[0] = vu0m_ftoi(rx);
+    slot->pose.angles[1] = vu0m_ftoi(ry);
     slot->pose.position.x = x;
-    slot->pose.angles[2] = (int)rz;
+    slot->pose.angles[2] = vu0m_ftoi(rz);
     slot->pose.position.y = y;
     slot->pose.position.z = z;
     slot->pose.scale[0] = sx;

@@ -6,7 +6,7 @@
 
 struct Oef2Hdr;
 
-extern void *memset(void *, int, unsigned long);
+extern void *memset(void *, int, LIBC_SIZE(int));
 
 extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
 
@@ -61,7 +61,7 @@ typedef struct {
     float matrix[16];
 } AnimatedParticlePool;
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 extern EePtr g_effect_oef2;
 

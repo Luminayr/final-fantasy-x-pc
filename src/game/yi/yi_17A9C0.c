@@ -405,12 +405,12 @@ int yiMapFileRead(YiRenderWork *ctx, u8 *data);
  * version that is still in $v0. */
 int yiArc_readmem(void *a, YiArcHeader *b)
 {
+    /* PAL 0x17b360 returns the version in v0 or tail-calls the map reader. */
     switch (b->version) {
     case 0x100:
-        break;
+        return 0x100;
     case 0x110:
-        yiMapFileRead(a, (u8 *)b);
-        break;
+        return yiMapFileRead(a, (u8 *)b);
     default:
         BREAK();
         break;

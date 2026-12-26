@@ -12,9 +12,23 @@
 #include "ee_data.h"
 #include "ee_ptr.h"
 
+/* Only development builds of the game use the second heap, symbol names
+ * and model work buffers above the normal image. */
+#define FFX_DEVKIT_END 0x08000000u
+#define FFX_DEVKIT_SIZE (FFX_DEVKIT_END - FFX_IMAGE_SIZE)
+
 #define FFX_SCRATCHPAD 0x70000000u
 #define FFX_SCRATCHPAD_SIZE 0x4000u
+#ifdef _WIN32
+/* COFF sections cannot request 16 KiB alignment. */
+extern unsigned char ffxDevkitStorage[];
+#define ffxDevkit ((unsigned char *)(((__UINTPTR_TYPE__)ffxDevkitStorage + 0x3FFF) & ~(__UINTPTR_TYPE__)0x3FFF))
+extern unsigned char ffxScratchStorage[];
+#define ffxScratchpad ((unsigned char *)(((__UINTPTR_TYPE__)ffxScratchStorage + 0x3FFF) & ~(__UINTPTR_TYPE__)0x3FFF))
+#else
+extern unsigned char ffxDevkit[FFX_DEVKIT_SIZE];
 extern unsigned char ffxScratchpad[];
+#endif
 
 #define FFX_REGISTERS_SIZE 0x30000u
 extern unsigned char ffxRegisters[];
@@ -27,13 +41,16 @@ static __inline__ void *ffxFixedAddress(unsigned int address)
     if (address < FFX_IMAGE_SIZE) {
         return ffxImage + address;
     }
+    if (address < FFX_DEVKIT_END) {
+        return ffxDevkit + (address - FFX_IMAGE_SIZE);
+    }
     if (address - FFX_SCRATCHPAD <= FFX_SCRATCHPAD_SIZE) {
         return ffxScratchpad + (address - FFX_SCRATCHPAD);
     }
     if (address >= 0x10000000u && address < 0x13000000u) {
         return ffxHardware(address);
     }
-    return (void *)(__UINTPTR_TYPE__)address;      /* devkit memory: a pointer that nobody may follow */
+    return (void *)(__UINTPTR_TYPE__)address;
 }
 
 #define EE_ADDR(address) ffxFixedAddress(address)

@@ -131,7 +131,7 @@ extern u8 g_effect_oef2_packet[];
 
 extern s32 g_RcefMainCaster;
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 int rand(void);
 

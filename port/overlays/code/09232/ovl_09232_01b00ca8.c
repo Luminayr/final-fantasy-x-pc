@@ -29,7 +29,7 @@ struct Oef2Hdr;
 
 extern void sceVu0UnitMatrix(void *);
 
-extern void *memset(void *, int, unsigned long);
+extern void *memset(void *, int, LIBC_SIZE(int));
 
 extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
 

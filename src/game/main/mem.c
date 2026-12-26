@@ -64,7 +64,7 @@ char *Sg_MemGetStr(void *p)
     }
     off = (v >> 11) & 0xFFE0;
     v = 0x05FB0000;
-    return (char *)(uptr)(off | v);
+    return (char *)EE_ADDR(off | v);
 }
 
 extern char g_SgMemLineNumFmt[];
@@ -110,7 +110,7 @@ void Sg_MemSetStr(void *p, u8 *name, s32 line)
             sprintf(buf, g_SgMemLineStrFmt, linebuf);
         }
         if ((hdr->info & 0x07FF0000) != 0) {
-            memset((void *)((((u32)hdr->info >> 11) & 0xFFE0) | (uptr)table), 0, 0x20);
+            memset((u8 *)table + (((u32)hdr->info >> 11) & 0xFFE0), 0, 0x20);
             strncpy(table[((MemBlk *)hdr)->name_idx], buf, 0x1F);
             table[((MemBlk *)hdr)->name_idx][0x1F] = 0;
             idx = ((u32)hdr->info >> 16) & 0x7FF;
@@ -962,12 +962,20 @@ void *user_aligned_malloc(s32 size, u32 align, s32 heap, u8 *name, s32 line)
 
 void *user_malloc(int size, int heap, const char *name, int line)
 {
-    char buf[0x400];
     s32 ra_save;
-    void *p;
 
     MIPS_STORE_RA_T7(&ra_save);
-    EE_PROTO(int (*)(s32), Sg_MemSetRtAddr)(ra_save); /* implicit-int cross-TU call in original file */
+    return user_malloc_at(size, heap, name, line, (u32)ra_save - 8);
+}
+
+/* Some heap headers are part of a sound DMA. Use the PAL jal address when
+ * known so its delay slot and return address are independent of host code. */
+void *user_malloc_at(int size, int heap, const char *name, int line, int call_pc)
+{
+    char buf[0x400];
+    void *p;
+
+    Sg_MemSetRtAddr((u32)call_pc + 8);
     sprintf(buf, g_SgMallocFileLineFmt, name != 0 ? (char *)name : g_SgMallocNoNameStr, line);
     p = Sg_MemGet(0, 0, heap + 1, size, buf);
     Sg_MemSetStr(p, (u8 *)name, line);

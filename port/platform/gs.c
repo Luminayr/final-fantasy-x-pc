@@ -389,6 +389,9 @@ int sceGsSwapDBuffDc(SgDBuffDc *base, int side)
 
     ffxFrameCount++;
     ffxGraphics->display(&display);
+    if (ffxOptions.probe) {
+        ffxSceneTest();
+    }
     if (ffxOptions.frames && ffxFrameCount >= ffxOptions.frames) {
         ffxStop("the requested number of frames");
     }

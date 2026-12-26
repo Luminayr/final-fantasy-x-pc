@@ -8,6 +8,10 @@
 #include "renderer.h"
 #include <SDL3/SDL.h>
 
+int sdlFastForward(void);
+void sdlRestartClock(void);    /* after opening or refilling the audio device */
+int sdlSoundAdjust(void);      /* nanoseconds to add to the next field */
+
 /* gpu.c: one device for the renderer and the window. NULL if there is none; sdlDeviceError says why. */
 SDL_GPUDevice *sdlDevice(void);
 const char *sdlDeviceError(void);

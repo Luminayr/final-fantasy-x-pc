@@ -18,7 +18,7 @@ typedef struct {
     u8 pad48[8];
 } ParticleAnimation;
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 static inline void *ParticleFrameImage(ShapeAnimation *data, int offset)
 {

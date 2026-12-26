@@ -177,11 +177,11 @@ typedef struct {
 /* ---- newlib and TTY ---- */
 
 /* newlib's own headers are in src/sdk/newlib/libc/include. The game needs only this much of them. */
-typedef struct __sFILE FILE;
+typedef struct __sFILE FfxGameFile;
 
 struct _reent {     /* the first members */
     int _errno;
-    FILE *_stdin, *_stdout, *_stderr;
+    FfxGameFile *_stdin, *_stdout, *_stderr;
 };
 
 /* character ring of the TTY (g_TtyQueue), used by QueueInit, QueuePeekWriteDone and QueuePeekReadDone */

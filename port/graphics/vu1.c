@@ -557,10 +557,10 @@ u32 vu1RunSteps(void)
 
         /* ---- upper ---- */
         if (o->upper != U_NOP) {
-            F4 a = finite(VF(o->ufs)), b;
+            F4 a = vuFinite(VF(o->ufs)), b;
 
             switch (o->source) {
-            case FT: b = finite(VF(o->uft)); break;
+            case FT: b = vuFinite(VF(o->uft)); break;
             case REG_I: b = SPLAT(vu1State.i); break;
             case REG_Q: b = SPLAT(vu1State.q); break;
             default: b = SPLAT(finite1(vu1Vf[o->uft][o->source - FT_X])); break;

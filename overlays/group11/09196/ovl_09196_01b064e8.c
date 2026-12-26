@@ -1,7 +1,7 @@
 #include "anima_scene.h"
 #include "ego_init.h"
 
-extern int Sg_AccSetAlpha(int, int);
+extern void Sg_AccSetAlpha(int, int);
 extern void MsSetScreenInfo(u32, int, int);
 extern int MsCameraFree(int id);
 extern void MsCameraSetRect(int h, int which, void *v);

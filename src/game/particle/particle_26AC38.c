@@ -11,13 +11,34 @@
 #include "ffx/particle_tables.h"
 #include "ffx/particle_work_ext.h"
 
+/* Effect 44 uses the older packed keys. Their data immediately follows the time,
+ * without the padding to a vector boundary. The 32-bit keys have XYZ only.
+ * Keep the original stride for currentEvent and supply a zero W delta here. */
+static inline int *vectorKey(int *event, char *property, int *xyz)
+{
+    if (((T6_PrEnt *)property)->eventSize == 16) {
+        xyz[0] = event[1];
+        xyz[1] = event[2];
+        xyz[2] = event[3];
+        xyz[3] = 0;
+        return xyz;
+    }
+    return event + 4;
+}
+
+static inline int *shortKey(int *event, char *property)
+{
+    return event + (((T6_PrEnt *)property)->eventSize == 12 ? 1 : 2);
+}
+
 void pppFloat4KeyAdd(char *a0, int *a1, char *a2) {
     char *p;
     int *q;
     int off;
 
     if (g_pppUpdatePaused == 0 && a1[0] == ((ScriptWork *)a0)->frameTime) {
-        q = a1 + 4;
+        int xyz[4] __attribute__((aligned(16)));
+        q = vectorKey(a1, a2, xyz);
         off = PROPERTY_SLOTS((T6_PrEnt *)a2)[0] + (int)sizeof(ScriptWork);
         p = a0 + off;
         VU0_ADD_XYZW_VF10(p, p, q);
@@ -36,7 +57,8 @@ void pppFloat4KeyIntegrate(char *a0, int *a1, char *a2) {
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
-            int *q = a1 + 4;
+            int xyz[4] __attribute__((aligned(16)));
+            int *q = vectorKey(a1, a2, xyz);
             VU0_ADD_XYZW_VF10(p1, p1, q);
         }
         VU0_ADD_XYZW_VF10(p0, p0, p1);
@@ -55,7 +77,8 @@ void pppFloat4KeyIntegrateB(char *a0, int *a1, char *a2) {
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
-            int *q = a1 + 4;
+            int xyz[4] __attribute__((aligned(16)));
+            int *q = vectorKey(a1, a2, xyz);
             VU0_ADD_XYZW_VF10(p1, p1, q);
         }
         VU0_ADD_XYZW_VF10(p0, p0, p1);
@@ -73,7 +96,8 @@ void pppInt4KeyAdd(char *a0, int *a1, char *a2) {
     int off;
 
     if (g_pppUpdatePaused == 0 && a1[0] == ((ScriptWork *)a0)->frameTime) {
-        q = a1 + 4;
+        int xyz[4] __attribute__((aligned(16)));
+        q = vectorKey(a1, a2, xyz);
         off = PROPERTY_SLOTS((T6_PrEnt *)a2)[0] + (int)sizeof(ScriptWork);
         p = a0 + off;
         mmi_add_s32x4(p, p, q);
@@ -92,7 +116,8 @@ void pppInt4KeyIntegrate(char *a0, int *a1, char *a2) {
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
-            int *q = a1 + 4;
+            int xyz[4] __attribute__((aligned(16)));
+            int *q = vectorKey(a1, a2, xyz);
             mmi_add_s32x4(p1, p1, q);
         }
         mmi_add_s32x4(p0, p0, p1);
@@ -111,7 +136,8 @@ void pppInt4KeyIntegrateB(char *a0, int *a1, char *a2) {
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
-            int *q = a1 + 4;
+            int xyz[4] __attribute__((aligned(16)));
+            int *q = vectorKey(a1, a2, xyz);
             mmi_add_s32x4(p1, p1, q);
         }
         mmi_add_s32x4(p0, p0, p1);
@@ -129,7 +155,8 @@ void pppFloat4Key2Add(char *a0, int *a1, char *a2) {
     int off;
 
     if (g_pppUpdatePaused == 0 && a1[0] == ((ScriptWork *)a0)->frameTime) {
-        q = a1 + 4;
+        int xyz[4] __attribute__((aligned(16)));
+        q = vectorKey(a1, a2, xyz);
         off = PROPERTY_SLOTS((T6_PrEnt *)a2)[0] + (int)sizeof(ScriptWork);
         p = a0 + off;
         VU0_ADD_XYZW_VF10(p, p, q);
@@ -148,7 +175,8 @@ void pppFloat4Key2Integrate(char *a0, int *a1, char *a2) {
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
-            int *q = a1 + 4;
+            int xyz[4] __attribute__((aligned(16)));
+            int *q = vectorKey(a1, a2, xyz);
             VU0_ADD_XYZW_VF10(p1, p1, q);
         }
         VU0_ADD_XYZW_VF10(p0, p0, p1);
@@ -167,7 +195,8 @@ void pppFloat4Key2IntegrateB(char *a0, int *a1, char *a2) {
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
-            int *q = a1 + 4;
+            int xyz[4] __attribute__((aligned(16)));
+            int *q = vectorKey(a1, a2, xyz);
             VU0_ADD_XYZW_VF10(p1, p1, q);
         }
         VU0_ADD_XYZW_VF10(p0, p0, p1);
@@ -185,7 +214,7 @@ void pppShort4KeyAdd(char *a0, int *a1, char *a2) {
     int off;
 
     if (g_pppUpdatePaused == 0 && a1[0] == ((ScriptWork *)a0)->frameTime) {
-        q = a1 + 2;
+        q = shortKey(a1, a2);
         off = PROPERTY_SLOTS((T6_PrEnt *)a2)[0] + (int)sizeof(ScriptWork);
         p = a0 + off;
         mmi_add_s16x4(p, p, q);
@@ -204,7 +233,7 @@ void pppShort4KeyIntegrate(char *a0, int *a1, char *a2) {
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
-            int *q = a1 + 2;
+            int *q = shortKey(a1, a2);
             mmi_add_s16x4(p1, p1, q);
         }
         mmi_add_s16x4(p0, p0, p1);
@@ -223,7 +252,7 @@ void pppShort4KeyIntegrateB(char *a0, int *a1, char *a2) {
 
     if (g_pppUpdatePaused == 0) {
         if (a1[0] == ((ScriptWork *)a0)->frameTime) {
-            int *q = a1 + 2;
+            int *q = shortKey(a1, a2);
             mmi_add_s16x4(p1, p1, q);
         }
         mmi_add_s16x4(p0, p0, p1);

@@ -90,9 +90,24 @@ An effect is made for certain fighters, places and scripts, which are not there.
 - there are always two hits, and water stands at a fixed height.
 
 If an effect does not end on an enemy, it is tried on the party, as that of a monster, on six targets, on itself, and as that of an event. "Ran to its
-end" means: its own code decided that it is over. **It does not mean that it looks right**, because nothing is drawn yet.
+end" means: its own code decided that it is over. **It does not mean that it looks right**, because the test runs with the null renderer.
 
 `tests/effects_known.txt` lists the effects that fail and why.
+
+## Addresses on Windows
+
+A callback can receive a 32-bit EE word or an ordinary pointer to a local argument. On x86-64 Windows even a
+native stack address can fit in 32 bits. `EE_ARGUMENT` checks the current stack bounds before converting a low
+address. When an overlay stores a pointer to a local object, the port gives it a window in the same way as other
+native stack addresses. A later `EE_GET` can resolve the word on a different fiber.
+
+## Two unusual effects
+
+- No command uses 44. Its particle manager and 60-byte callback records predate the resident code.
+  On load the port packs each record into 40 bytes and places the expanded manager in the space this frees.
+  Its property event offsets start at the variable area of the object.
+- The model subdivision in 582 (command 254) needs more heap space for the test actor than the script reserves.
+  The port gives this effect a separate 4 MiB heap and keeps the packet and model addresses unchanged.
 
 ## Checks
 

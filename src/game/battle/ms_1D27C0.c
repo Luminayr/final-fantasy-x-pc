@@ -202,7 +202,7 @@ void MsMoveChrOne(int arg0)
                 int lim = chr->moveFrames;
                 if (chr->moveFrame > lim * 2) {
                     float dist = (chr->gravityMode != 0) ? MsPointLen2D(pos, tp) : MsPointLen(pos, tp);
-                    frames = (int)(dist / chr->maxSpeed) | 1;
+                    frames = vu0m_ftoi(EE_DIV(dist, chr->maxSpeed)) | 1;
 
                     MsSetChrDirTarget(arg0, 8, 0, 0, frames / 4, 1);
                     MsSetMove(arg0, chr->moveMode & 0x7F, chr->moveTargetId, chr->moveSpeed, frames, 0, 0x20, chr->targetOffset, chr->f14C, chr->f150[2], chr->verticalAccel);

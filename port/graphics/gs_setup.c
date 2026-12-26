@@ -119,15 +119,19 @@ int gsSetup(GsPrim *out, int kind, const GsVertex *in, int gouraud, const GsStat
         x1 = ceil16(maxX);
         y1 = ceil16(maxY);
     }
+    if (state->flags & GS_AA_TRIANGLE) {
+        x0--, y0--, x1++, y1++;
+    }
     if (kind == GS_LINE) {
+        int width = state->flags & GS_AA_LINE ? 16 : 8;
         int steep = maxY - minY > maxX - minX;
 
         if (steep) {
-            x0 = (minX - 8) >> 4;
-            x1 = ((maxX + 8) >> 4) + 1;
+            x0 = (minX - width) >> 4;
+            x1 = ((maxX + width) >> 4) + 1;
         } else {
-            y0 = (minY - 8) >> 4;
-            y1 = ((maxY + 8) >> 4) + 1;
+            y0 = (minY - width) >> 4;
+            y1 = ((maxY + width) >> 4) + 1;
         }
     }
     x0 = x0 < window->x0 ? window->x0 : x0;
@@ -169,6 +173,9 @@ int gsSetup(GsPrim *out, int kind, const GsVertex *in, int gouraud, const GsStat
     } else if (kind == GS_LINE) {
         int dx = v[1].x - v[0].x, dy = v[1].y - v[0].y;
 
+        /* For AA1 keep the centre line. The pixel shader measures distance to it on the short axis. */
+        int halfWidth = state->flags & GS_AA_LINE ? 0 : 8;
+
         /* a strip one pixel high around the line, or one pixel wide if the line is steep */
         if (abs(dx) >= abs(dy)) {
             GsVertex a = v[dx < 0], b = v[dx >= 0];
@@ -177,17 +184,17 @@ int gsSetup(GsPrim *out, int kind, const GsVertex *in, int gouraud, const GsStat
                 return 0;
             }
             p.ax1 = 16.0 / dx;
-            a.y -= 8, b.y -= 8;
-            edge(&a, &b, x0, y0, 0, &out->e0, &out->e0x, &out->e0y);
-            a.y += 16, b.y += 16;
+            a.y -= halfWidth, b.y -= halfWidth;
+            edge(&a, &b, x0, y0, !halfWidth, &out->e0, &out->e0x, &out->e0y);
+            a.y += 2 * halfWidth, b.y += 2 * halfWidth;
             edge(&b, &a, x0, y0, 1, &out->e1, &out->e1x, &out->e1y);
         } else {
             GsVertex a = v[dy < 0], b = v[dy >= 0];
 
             p.ay1 = 16.0 / dy;
-            a.x -= 8, b.x -= 8;
-            edge(&b, &a, x0, y0, 0, &out->e0, &out->e0x, &out->e0y);
-            a.x += 16, b.x += 16;
+            a.x -= halfWidth, b.x -= halfWidth;
+            edge(&b, &a, x0, y0, !halfWidth, &out->e0, &out->e0x, &out->e0y);
+            a.x += 2 * halfWidth, b.x += 2 * halfWidth;
             edge(&a, &b, x0, y0, 1, &out->e1, &out->e1x, &out->e1y);
         }
         v[2] = v[0];

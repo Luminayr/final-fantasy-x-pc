@@ -1,6 +1,7 @@
 /* Fills the variables of the game from the original executable. See docs/DATA.md. */
 #include "ee_tables.h"
 #include "ee_hw.h"
+#include "vu0_math.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -12,8 +13,15 @@ static const unsigned char s_Sha1[20] = {
 };
 
 /* Storage of the scratchpad and of the hardware registers and VU memories that the program can address */
+#ifdef _WIN32
+unsigned char ffxDevkitStorage[FFX_DEVKIT_SIZE + 0x3FFF];
+unsigned char ffxScratchStorage[2 * FFX_SCRATCHPAD_SIZE - 1];
+#else
+_Alignas(0x4000) unsigned char ffxDevkit[FFX_DEVKIT_SIZE];
 _Alignas(0x4000) unsigned char ffxScratchpad[FFX_SCRATCHPAD_SIZE];
+#endif
 _Alignas(64) unsigned char ffxRegisters[FFX_REGISTERS_SIZE];
+Vu0Vec vu0_data_mem[256];      /* shared by VIF0, VU0 helpers and direct EE access */
 
 static u32 rotl(u32 x, int n)
 {
@@ -170,6 +178,9 @@ void *ffxHostAddress(u32 address)
         }
         return ffxObjects + o->host + offset;
     }
+    if (address - FFX_IMAGE_SIZE < FFX_DEVKIT_SIZE) {
+        return ffxDevkit + (address - FFX_IMAGE_SIZE);
+    }
     if (address - FFX_SCRATCHPAD < FFX_SCRATCHPAD_SIZE) {
         return ffxScratchpad + (address - FFX_SCRATCHPAD);
     }
@@ -184,6 +195,9 @@ void *ffxRegister(u32 address)
 {
     u32 block = (address >> 16) - 0x1000;
 
+    if (address - 0x11004000u < sizeof(vu0_data_mem)) {
+        return (u8 *)vu0_data_mem + (address - 0x11004000u);
+    }
     return block <= 0x200 && !(block & 0xFF) ? ffxRegisters + ((block >> 8) << 16) + (address & 0xFFFF) : 0;
 }
 
@@ -195,8 +209,16 @@ int ffxFindEeAddress(const void *pointer, u32 *address)
         *address = (u32)(p - (uptr)ffxImage);
         return 1;
     }
+    if (p - (uptr)ffxDevkit < FFX_DEVKIT_SIZE) {
+        *address = (u32)(p - (uptr)ffxDevkit) + FFX_IMAGE_SIZE;
+        return 1;
+    }
     if (p - (uptr)ffxScratchpad < FFX_SCRATCHPAD_SIZE) {
         *address = (u32)(p - (uptr)ffxScratchpad) + FFX_SCRATCHPAD;
+        return 1;
+    }
+    if (p - (uptr)vu0_data_mem < sizeof(vu0_data_mem)) {
+        *address = 0x11004000u + (u32)(p - (uptr)vu0_data_mem);
         return 1;
     }
     if (p - (uptr)ffxRegisters < FFX_REGISTERS_SIZE) {

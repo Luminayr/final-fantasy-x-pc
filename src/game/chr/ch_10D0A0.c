@@ -228,7 +228,7 @@ int Ch_IsShadowHidden(Chr *chr)
     p = (u8 *)TkGetSaveEventAddress();
     ptr = p + 0xD2;
     g_ChrShadowHideFlagPtr = ptr;
-    *(void **)EE_ADDR(0x00100000) = ptr;
+    *(EePtr *)EE_ADDR(0x00100000) = EE_PUT(ptr);
     if (MsBattleCheck() == 0) {
         return 0;
     }

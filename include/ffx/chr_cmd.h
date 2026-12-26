@@ -43,7 +43,7 @@ s32 Cache_SweepBG(s32 a);
 s32 Ch_EnableSetTexture(s32 a);
 void Ch_InitCircleTable(void);
 void Sg_PcWrite(s32 *p, s32 a1, s32 a2);
-extern s32 (*g_CdReadSyncFunc)(void);
+extern s32 (*g_CdReadSyncFunc)(int mode);
 extern SgDBuffDc g_SgDBuffDc;
 extern s32 g_SgFrameCount;
 extern s32 g_SgMemRtAddr;

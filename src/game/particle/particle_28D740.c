@@ -233,8 +233,8 @@ void pppDrawMdlTs2Draw(ScriptWork *base, const ParticleUvKey *param, T6_PrEnt *c
     draw.specular = ppvMng->specular;
     draw.geometry.points = base->pts;
     draw.geometry.normals = base->normals;
-    draw.uv.offset.u = (s32)(work->u * 65536.0f);
-    draw.uv.offset.v = (s32)(work->v * 65536.0f);
+    draw.uv.offset.u = vu0m_ftoi(work->u * 65536.0f);
+    draw.uv.offset.v = vu0m_ftoi(work->v * 65536.0f);
     draw.workBuffer = EE_PUT(EE_GET(void *, g_SgPacketPtr));
     draw.textureOffsets.packed = 0;
     draw.x40 = 0;
@@ -505,8 +505,8 @@ void pppDrawMdlTs3Draw(ScriptWork *base, const ParticleUvKey *param, T6_PrEnt *c
     draw.localMatrix = EE_PUT(base->m10);
     draw.packet = EE_PUT(EE_GET(u8 *, g_pppPacketPtr));
     draw.textureOffsets.packed = 0;
-    draw.uv.offset.u = (s32)(w->u * 65536.0f);
-    draw.uv.offset.v = (s32)(w->v * 65536.0f);
+    draw.uv.offset.u = vu0m_ftoi(w->u * 65536.0f);
+    draw.uv.offset.v = vu0m_ftoi(w->v * 65536.0f);
     draw.x40 = 0;
     g_pppPacketPtr = EE_PUT(op1_md_draw(mdl, &draw));
 }

@@ -75,12 +75,18 @@ int Native_00e6_PartyIsInSlot(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     return 0;
 }
 
-void Native_00ce_SetMovementDelay(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
-    a->movementDelayFrames = AtelPopStackInteger(a, ctx);
+sptr Native_00ce_SetMovementDelay(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
+    sptr value = AtelPopStackInteger(a, ctx);
+
+    a->movementDelayFrames = value;
+    return value;
 }
 
-void Native_00cf_SetScalar(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
-    a->scriptValues.scalar = AtelPopStackInteger(a, ctx);
+sptr Native_00cf_SetScalar(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
+    sptr value = AtelPopStackInteger(a, ctx);
+
+    a->scriptValues.scalar = value;
+    return value;
 }
 
 int Native_00d0_GetScalar(Actor *a) {
@@ -135,10 +141,12 @@ s32 Native_00d5_VoiceStandby_Result(Actor *a, s32 *p, ScriptCtx *ctx)
     return 0;
 }
 
-void Native_024e_SetVoiceWait(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
+sptr Native_024e_SetVoiceWait(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     EvGameState *g = AtelGetCurCtrlWork();
+    sptr value = AtelPopStackInteger(a, ctx);
 
-    g->w214 = AtelPopStackInteger(a, ctx);
+    g->w214 = value;
+    return value;
 }
 
 void Native_00d6_VoiceStart(Actor *a, AtelOpState *op)

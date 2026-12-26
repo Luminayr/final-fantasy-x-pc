@@ -34,8 +34,11 @@ typedef struct FfxGraphics {
 } FfxGraphics;
 
 typedef struct FfxSound {
-    /* A remote procedure call to the sound driver on the IO processor. server is 0x1000 or 0x1001. */
+    /* A remote procedure call to the sound driver on the IO processor. server is 0x1000 or 0x1001. The answer may come later:
+     * receive must stay valid until done says so. */
     void (*call)(u32 server, int command, const void *send, int sendSize, void *receive, int receiveSize);
+    /* Whether the call has ended. wait: lets time pass for the driver, up to one vertical blank, until it has. 0: always */
+    int (*done)(u32 server, int wait);
     void (*transfer)(u32 iopAddress, const void *data, int size);
     void (*vsync)(unsigned int count);
 } FfxSound;

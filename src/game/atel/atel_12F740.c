@@ -19,7 +19,7 @@ int Native_013e_WorkerSetRunInBattleEnd(Actor *a, AtelOpState *op, ScriptCtx *ct
     return on;
 }
 
-u8 *Native_013f_MacroDicText(Actor *a, AtelOpState *op, ScriptCtx *ctx)
+sptr Native_013f_MacroDicText(Actor *a, AtelOpState *op, ScriptCtx *ctx)
 {
     int k = AtelPopStackInteger(a, ctx) * 2;
     int id = AtelPopStackInteger(a, ctx);
@@ -28,7 +28,8 @@ u8 *Native_013f_MacroDicText(Actor *a, AtelOpState *op, ScriptCtx *ctx)
     if (AtelGetSaveConfigHiragana()) {
         k++;
     }
-    return (u8 *)t + t[k];
+    /* The script can store the result in a four-byte variable before using it as text. */
+    return EE_PUT((u8 *)t + t[k]);
 }
 
 
@@ -888,10 +889,11 @@ int Native_0191_VoicePanTranslate(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     return 0;
 }
 
-void Native_0192_SetInteractionRadiusBonus(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
+float Native_0192_SetInteractionRadiusBonus(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     EvGameState *g = AtelGetCurCtrlWork();
 
     g->interactionRadiusBonus = AtelPopStackFloat(a, ctx);
+    return g->interactionRadiusBonus;
 }
 
 int Native_0194_SetAlternatePortrait(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
@@ -1975,7 +1977,7 @@ int Native_01ec_VibrateSetStream(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     return 1;
 }
 
-void Native_01ed_DebugHang(Actor *actor, void *op, ScriptCtx *ctx)
+sptr Native_01ed_DebugHang(Actor *actor, AtelOpState *op, ScriptCtx *ctx)
 {
     for (;;) {
         int value = AtelPopStackInteger(actor,ctx);

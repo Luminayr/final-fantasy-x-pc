@@ -1,0 +1,27 @@
+# Load Ruins - Hall from slot 1 with either sound backend. Use --clock 20260101120000.
+1400 4 START
+1610 4 CROSS EVERY=60 UNTIL=2310
+
+# Enter the side room, examine the open case, then cross the hall to the stairs.
+3000 170 LEFT
+3250 100 UP
+3250 6 CROSS EVERY=48 UNTIL=3550
+3590 160 DOWN
+3750 500 DOWN
+4300 294 UP
+4594 38 UP RIGHT
+4586 5 CROSS EVERY=12 UNTIL=4934
+
+# Return to the fire. Use a grenade in the second part of the fight.
+5000 510 DOWN
+5510 295 RIGHT
+5805 41 DOWN RIGHT
+5820 4 CROSS EVERY=10 UNTIL=5920
+6000 5 CROSS EVERY=48 UNTIL=18190
+18200 6 DOWN
+18220 5 CROSS EVERY=48 UNTIL=30490
+18278 6 RIGHT
+
+# The crew and the Sphere Grid tutorial. save_load.py appends the trip to the sphere.
+30500 5 CROSS EVERY=55 UNTIL=38200
+32000 1200 DOWN

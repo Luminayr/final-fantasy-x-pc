@@ -45,8 +45,13 @@ static __inline__ EePtr ffxPutPointer(const void *pointer)
     __extension__({ EePtr *word_ = &(word); type value_ = EE_GET(type, *word_) change; *word_ = EE_PUT(value_); value_; })
 #define EE_STEP_AFTER(type, word, change) \
     __extension__({ EePtr *word_ = &(word); type value_ = EE_GET(type, *word_); *word_ = EE_PUT(value_ change); value_; })
+#ifdef _WIN32
+void *ffxArgumentPointer(EePtr word);
+#else
+#define ffxArgumentPointer ffxGetPointer
+#endif
 #define EE_ARGUMENT(name) \
-    do { if ((__UINTPTR_TYPE__)(name) >> 32 == 0 && (name) != 0) (name) = (__typeof__(name))ffxGetPointer((EePtr)(__UINTPTR_TYPE__)(name)); } while (0)
+    do { if ((__UINTPTR_TYPE__)(name) >> 32 == 0 && (name) != 0) (name) = (__typeof__(name))ffxArgumentPointer((EePtr)(__UINTPTR_TYPE__)(name)); } while (0)
 #define EE_WIDE(word) ((__UINTPTR_TYPE__)ffxGetPointer((EePtr)(word)))
 #define EE_NUMBER(pointer) ((void *)(__UINTPTR_TYPE__)EE_PUT(pointer))
 

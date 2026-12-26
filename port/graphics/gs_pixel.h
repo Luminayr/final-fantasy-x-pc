@@ -294,6 +294,14 @@ FN bool gsCompare(uint mode, uint a, uint ref)
            (mode == 5u && a >= ref) || (mode == 6u && a > ref) || (mode == 7u && a != ref);
 }
 
+/* Signed edge values change by ex and ey per pixel. AA1 fades over one pixel on the shorter axis. */
+FN int gsCoverage(int e, int ex, int ey)
+{
+    int width = -min(min(ex, -ex), min(ey, -ey));
+
+    return e >= 0 ? 128 : e <= -width ? 0 : 128 + e * 128 / width;
+}
+
 /* Draws primitive P at pixel (x, y), which must be inside its bounds */
 FN GsPixel gsDraw(GsPixel old, int x, int y)
 {
@@ -304,9 +312,22 @@ FN GsPixel gsDraw(GsPixel old, int x, int y)
     uint z, texel, dest, color, mask = S.fbmsk;
     bool writeColor = true, writeZ = (S.flags & GS_Z_WRITE) != 0u, frame16 = (S.fpsm & 2u) != 0u;
 
-    if ((P.e0 + P.e0x * dx + P.e0y * dy) < 0 || (P.e1 + P.e1x * dx + P.e1y * dy) < 0 || (P.e2 + P.e2x * dx + P.e2y * dy) < 0) {
-        return result;
+    int e0 = P.e0 + P.e0x * dx + P.e0y * dy, e1 = P.e1 + P.e1x * dx + P.e1y * dy, e2 = P.e2 + P.e2x * dx + P.e2y * dy;
+    int coverage = 128;
+    bool edgePixel = (S.flags & GS_AA_LINE) != 0u;
+
+    if (e0 < 0 || e1 < 0 || e2 < 0) {
+        if ((S.flags & (GS_AA_LINE | GS_AA_TRIANGLE)) == 0u) {
+            return result;
+        }
+        coverage = min(gsCoverage(e0, P.e0x, P.e0y), gsCoverage(e1, P.e1x, P.e1y));
+        coverage = min(coverage, gsCoverage(e2, P.e2x, P.e2y));
+        if (coverage == 0) {
+            return result;
+        }
+        edgePixel = true;
     }
+    writeZ = writeZ && !edgePixel;
     wide.lo = P.zlo;
     wide.hi = P.zhi;
     wide = gsWideStep(wide, P.zxlo, P.zxhi, uint(dx));
@@ -357,6 +378,9 @@ FN GsPixel gsDraw(GsPixel old, int x, int y)
         g = (g * f + int((S.fogcol >> 8) & 0xFFu) * (256 - f)) >> 8;
         b = (b * f + int((S.fogcol >> 16) & 0xFFu) * (256 - f)) >> 8;
     }
+    if (edgePixel && ((S.flags & GS_BLEND) == 0u || a == 128)) {
+        a = coverage;
+    }
     if ((S.test & 1u) != 0u && !gsCompare((S.test >> 1) & 7u, uint(a), (S.test >> 4) & 0xFFu)) {
         uint fail = (S.test >> 12) & 3u;
 
@@ -379,7 +403,7 @@ FN GsPixel gsDraw(GsPixel old, int x, int y)
     if (!writeColor) {
         return result;
     }
-    if ((S.flags & GS_BLEND) != 0u && ((S.flags & GS_PABE) == 0u || a >= 128)) {
+    if (edgePixel || ((S.flags & GS_BLEND) != 0u && ((S.flags & GS_PABE) == 0u || a >= 128))) {
         dr = int(dest & 0xFFu);
         dg = int((dest >> 8) & 0xFFu);
         db = int((dest >> 16) & 0xFFu);

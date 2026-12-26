@@ -20,7 +20,11 @@ typedef struct FfxOptions {
     const char *clock;         /* fixed date and time, YYYYMMDDhhmmss */
     unsigned int frames;       /* stop after this many swaps of the display buffer, 0: never */
     unsigned int vsyncs;       /* stop after this many vertical blanks, 0: never */
+    unsigned int stateEvery;   /* sample memory for replay comparisons, 0: off */
     int checkHeap;             /* walk the main heap at every vertical blank */
+    const char *probe;         /* disc inventory or a single event, map or battle, tests/scenes.py */
+    unsigned int probeAt;
+    int probeParty;
     const char *effects;       /* run these effects in the first battle after effectStart: "3,5-9" */
     int eventEffects;          /* as effects of an event, not of a character's command */
     unsigned int effectActor;
@@ -30,6 +34,9 @@ typedef struct FfxOptions {
     unsigned int effectTime;   /* vertical blanks until an effect must have ended */
     int hangSeconds;           /* report a hang after this time without a vertical blank, 0: never */
     const char *renderer;      /* a module of port/include/renderer.h, or null */
+    const char *sound;         /* iop or null, see port/include/sound.h */
+    unsigned int traceSound;   /* list the calls and the status of the driver from this vertical blank, 0: never */
+    const char *wave;          /* the sound goes to this file */
     unsigned int renderFrom;   /* the renderer is switched on at this vertical blank */
     FfxShot shots[32];         /* pictures to write */
     unsigned int shotCount;
@@ -72,6 +79,7 @@ void ffxSifVsync(void);
 void ffxPadVsync(void);
 void ffxWatchGame(void);
 void ffxEffectTest(void);
+void ffxSceneTest(void);
 
 /* ---- hardware (hardware.c) ---- */
 void ffxDmaStart(int channel, const void *data, u32 quadwords, int chain);

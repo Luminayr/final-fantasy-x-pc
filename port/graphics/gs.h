@@ -2,7 +2,7 @@
 #define FFX_GS_H
 
 /* Internal interface of the emulated graphics path (docs/RENDERER.md):
- * vif.c (DMA chains, VIF1) -> vu1.c -> gif.c (GIF, GS registers, vertices) -> gs_setup.c -> the renderer module. */
+ * vif.c (DMA chains, VIF0/1) -> vu1.c -> gif.c (GIF, GS registers, vertices) -> gs_setup.c -> the renderer module. */
 #include "common.h"
 #include "ffx/types.h"
 #include "backend.h"
@@ -14,9 +14,11 @@ typedef struct GsPages {
     u64 bits[GS_PAGES / 64];
 } GsPages;
 
+int gsMovieField(const FfxDisplayState *display, unsigned int csr);
+
 /* ---- vif.c, vu1.c ---- */
 void vifReset(void);
-void vifDma(const FfxDma *transfer);                       /* a transfer on channel VIF1 or GIF */
+void vifDma(const FfxDma *transfer);                       /* a transfer on channel VIF0, VIF1 or GIF */
 void vifFifo(const void *data, u32 quadwords);             /* more of the chain in the MFIFO */
 typedef struct VuStats {
     unsigned long long instructions, programs, different;      /* different: found by VU1_CHECK */
@@ -87,7 +89,7 @@ int gsSetup(GsPrim *out, int kind, const GsVertex *v, int gouraud, const GsState
 /* ---- ipu.c ---- */
 void ipuReset(void);
 u32 ipuCommand(u32 command, u32 *control);
-void ipuInput(const FfxDma *transfer);
+void ipuInput(const void *data, u32 quadwords);
 void ipuOutput(void *data, u32 quadwords);
 
 #endif

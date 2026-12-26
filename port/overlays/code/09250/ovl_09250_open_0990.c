@@ -61,7 +61,7 @@ typedef struct {
     u8 padB8[8];
 } AnimatedParticle;
 
-void *memset(void *, int, unsigned long);
+void *memset(void *, int, LIBC_SIZE(int));
 
 struct Chr;
 
@@ -71,7 +71,7 @@ struct Vec4;
 
 extern float op_random_p(float);
 
-extern void *memset(void *, int, unsigned long);
+extern void *memset(void *, int, LIBC_SIZE(int));
 
 extern int rand(void);
 

@@ -100,19 +100,23 @@ void effect_se_play_simple(void *resource, int index);
 struct HeapCfg;
 
 typedef struct {
-    u8 pad00[0x1C];
+    /* The resident HeapMgr now includes resource, animation and group tables. The port
+     * binds this symbol to a larger allocation when loading the old overlay. */
+    u8 pad00[0x2C];
     struct HeapCfg *cfg;
     P8List list;
 } ParticleManager;
 
 typedef struct SceneParticle {
-    u8 pad00[0x50];
+    /* Match the resident Slot80 pose. _pppStartPart writes colour at 0x70. */
+    u8 pad00[0x40];
     float position[4];
     s32 angles[4];
     float scaleX;
     float scaleY;
     float scaleZ;
     float scaleW;
+    u8 pad70[0x10];
     float basisX[4];
     float basisY[4];
     float basisZ[4];

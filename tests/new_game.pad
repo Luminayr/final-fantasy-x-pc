@@ -30,7 +30,8 @@
 
 # highway, to Auron and into the first battle
 40000 4 CROSS EVERY=60 UNTIL=63640
-43000 400 DOWN EVERY=460 UNTIL=52660
+# Release DOWN before the first command menu, which opens earlier with the IOP driver.
+43000 400 DOWN EVERY=460 UNTIL=52200
 43400 60 LEFT EVERY=920 UNTIL=52600
 43860 60 RIGHT EVERY=920 UNTIL=52140
 

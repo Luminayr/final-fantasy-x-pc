@@ -930,7 +930,8 @@ void yiRender_draw(void *p, int v)
                 node->prevDrawn = 0;
             }
         } else {
-            int k = (int)(EE_DIV(node->f3C - zmin, range) * 512.0f);
+            /* cvt.w.s at 0x17770c saturates even when a zero range overflowed the product. */
+            int k = vu0m_ftoi(EE_DIV(node->f3C - zmin, range) * 512.0f);
             YiPacketNode **slot;
             YiPacketNode *b;
 

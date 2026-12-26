@@ -442,7 +442,7 @@ int SqsMusicDataSend(SqsMusicHeader *m)
     if (magic != 0x204D4742) {
         if (g_SqsDebugFlags & 1) {
             /* A bug of the original: it reads the four characters at the address magic (lbu 0(magic) in retail), not magic itself. */
-            u8 *head = (u8 *)(uptr)magic;
+            u8 *head = EE_ADDR(magic);
             printf(g_SqsMusicHeadErrFmt, head[0], head[1], head[2], head[3]);
         }
         size = -1;

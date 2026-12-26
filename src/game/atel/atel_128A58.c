@@ -487,32 +487,36 @@ int Native_0032_DisableOwnUserControl(Actor *a) {
     return 0;
 }
 
-void Native_0061_SetTalkRange(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
+float Native_0061_SetTalkRange(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     ActorState *st = AtelGetPosWorkAdrs(a);
 
     st->interaction.radius = (int)AtelPopStackFloat(a, ctx);
     a->flags34.b.triggerDirty = 1;
+    return st->interaction.radius;
 }
 
-void func_00129C38(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
+float func_00129C38(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     ActorState *st = AtelGetPosWorkAdrs(a);
 
     st->f44 = (int)AtelPopStackFloat(a, ctx);
     a->flags34.b.triggerDirty = 1;
+    return st->f44;
 }
 
-void Native_0063_SetTalkAngle(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
+float Native_0063_SetTalkAngle(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     ActorState *st = AtelGetPosWorkAdrs(a);
 
     st->interaction.facingAngle = AtelPopStackFloat(a, ctx);
     a->flags34.b.triggerDirty = 1;
+    return st->interaction.facingAngle;
 }
 
-void func_00129D08(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
+float func_00129D08(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     ActorState *st = AtelGetPosWorkAdrs(a);
 
     st->f4C = AtelPopStackFloat(a, ctx);
     a->flags34.b.triggerDirty = 1;
+    return st->f4C;
 }
 
 int Native_0064_MsgSetText(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
@@ -543,6 +547,7 @@ int Native_015a_MsgSetTextRaw(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int q = AtelPopStackInteger(a, ctx);
     AtelMessageWindow *e = AtelGetMesWinWork(AtelPopStackInteger(a, ctx));
 
+    EE_ARGUMENT(p); /* a text address can come from a script variable */
     e->alternateMessage = e->message = (char *)p;
     e->options = q;
     return 0;

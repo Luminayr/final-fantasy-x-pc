@@ -4,9 +4,9 @@
 #include "ffx/sif_command.h"
 #include <string.h>
 
-enum { NOWAIT = 1 };
+enum { NOWAIT = 1, ANSWER_LIMIT = 500 };      /* vertical blanks */
 
-/* A call without waiting is complete at the next vertical blank, or when the program asks */
+/* A call without waiting is complete at a vertical blank, or when the program asks, but not before the driver has answered */
 typedef struct Pending {
     SifClientData *client;
     SifRpcEndFunc end;
@@ -15,6 +15,11 @@ typedef struct Pending {
 
 static Pending s_Pending[8];
 static int s_Transfers;
+
+static int answered(u32 server, int wait)
+{
+    return !ffxSound->done || ffxSound->done(server, wait);
+}
 
 static void finish(Pending *p)
 {
@@ -32,7 +37,7 @@ void ffxSifVsync(void)
 
     ffxSound->vsync(ffxVsyncCount);
     for (i = 0; i < 8; i++) {
-        if (s_Pending[i].client) {
+        if (s_Pending[i].client && answered(s_Pending[i].client->command, 0)) {
             finish(&s_Pending[i]);
         }
     }
@@ -89,6 +94,10 @@ int sceSifCheckStatRpc(SifClientData *client)
 
     for (i = 0; i < 8; i++) {
         if (s_Pending[i].client == client) {
+            if (!answered(client->command, 1)) {
+                ffxPoll();
+                return 1;
+            }
             finish(&s_Pending[i]);
         }
     }
@@ -107,6 +116,11 @@ int sceSifCallRpc(SifClientData *client, int command, int mode, void *send, int 
                 s_Pending[i] = (Pending){ client, end, arg };
                 return 0;
             }
+        }
+    }
+    for (i = 0; !answered(client->command, 1); i++) {
+        if (i == ANSWER_LIMIT) {
+            ffxFatal("the sound driver does not answer command 0x%X of 0x%X", command, client->command);
         }
     }
     if (end) {

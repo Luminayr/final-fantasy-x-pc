@@ -1,0 +1,42 @@
+# Load the underwater ruins in slot 1. Use --clock 20260101120000.
+1400 4 START
+1610 4 CROSS EVERY=60 UNTIL=2310
+
+# Open the door, defeat the piranhas and start the machine.
+3000 2200 UP
+3000 6 CROSS EVERY=48 UNTIL=6800
+6900 90 UP
+6900 6 CROSS EVERY=48 UNTIL=12050
+8700 480 DOWN
+
+# Tros. Stand by with both characters, then use the trigger menu again
+# when the boss moves behind the column.
+12100 6 LEFT
+12130 6 DOWN
+12160 6 CROSS EVERY=48 UNTIL=14920
+12568 6 LEFT
+12590 6 DOWN
+14800 6 LEFT
+14820 6 DOWN
+15500 6 LEFT
+15530 6 DOWN
+15560 6 CROSS EVERY=48 UNTIL=16000
+
+# Use potions for both swimmers. Finish the battle and collect the rewards.
+16600 6 DOWN
+16630 6 DOWN
+16670 6 CROSS EVERY=48 UNTIL=17610
+17800 6 DOWN
+17850 6 CROSS EVERY=48 UNTIL=22980
+
+# Follow the other swimmer around the column and out through the opening.
+23000 160 UP
+23160 145 UP RIGHT
+23305 300 RIGHT
+23000 6 CROSS EVERY=48 UNTIL=47900
+25600 3000 RIGHT CIRCLE
+
+# Save on the deck again. This replaces slot 1 on the test card.
+48100 220 UP LEFT
+48100 6 CROSS EVERY=48 UNTIL=49300
+48848 5 UP

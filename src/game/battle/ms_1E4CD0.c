@@ -1124,11 +1124,12 @@ int Native_7079_btlResetWeapon(Actor *a) {
     return 0;
 }
 
-void Native_7099_btlSetCursorType(Actor *ctx, void *unused, ScriptCtx *arg)
+sptr Native_7099_btlSetCursorType(Actor *ctx, AtelOpState *unused, ScriptCtx *arg)
 {
     int v = AtelPopStackInteger(ctx, arg);
 
     g_MsBattleCursorType = v & 3;
+    return g_MsBattleCursorType;
 }
 
 int Native_70a0_btlSetUpVectorFlag(Actor *a, AtelOpState *u, ScriptCtx *c) {
@@ -1166,14 +1167,20 @@ int Native_70a5_btlSetMapCenter(Actor *a, AtelOpState *unused, ScriptCtx *ctx) {
     return 0;
 }
 
-void Native_70a6_btlSetEscape(Actor *ctx, void *unused, ScriptCtx *arg)
+sptr Native_70a6_btlSetEscape(Actor *ctx, AtelOpState *unused, ScriptCtx *arg)
 {
-    g_BtlEscapeRule = AtelPopStackInteger(ctx, arg);
+    sptr value = AtelPopStackInteger(ctx, arg);
+
+    g_BtlEscapeRule = value;
+    return value;
 }
 
-void Native_70b8_btlSetSkipMode(Actor *ctx, void *unused, ScriptCtx *arg)
+sptr Native_70b8_btlSetSkipMode(Actor *ctx, AtelOpState *unused, ScriptCtx *arg)
 {
-    g_BtlMenuSkipOn = AtelPopStackInteger(ctx, arg);
+    sptr value = AtelPopStackInteger(ctx, arg);
+
+    g_BtlMenuSkipOn = value;
+    return value;
 }
 
 int Native_70af_btlGetVoiceFlag(void) {
@@ -1238,9 +1245,12 @@ s8 Native_7101_btlGetFullCommand(void) {
     return g_BtlDebugFull;
 }
 
-void Native_70dd_btlSetDebugCount(Actor *ctx, void *unused, ScriptCtx *arg)
+sptr Native_70dd_btlSetDebugCount(Actor *ctx, AtelOpState *unused, ScriptCtx *arg)
 {
-    g_BtlDebugFrameCounter = AtelPopStackInteger(ctx, arg);
+    sptr value = AtelPopStackInteger(ctx, arg);
+
+    g_BtlDebugFrameCounter = value;
+    return value;
 }
 
 int Native_7113_btlMonsterFarm(void) {
@@ -1253,19 +1263,28 @@ int Native_7114_btlSphereMonitor(void) {
     return 0;
 }
 
-void Native_7118_btlSetSummonGameOver(Actor *ctx, void *unused, ScriptCtx *arg)
+sptr Native_7118_btlSetSummonGameOver(Actor *ctx, AtelOpState *unused, ScriptCtx *arg)
 {
-    g_BtlNoSummonReturn = AtelPopStackInteger(ctx, arg);
+    sptr value = AtelPopStackInteger(ctx, arg);
+
+    g_BtlNoSummonReturn = value;
+    return value;
 }
 
-void Native_7119_btlSetCounterFlag(Actor *ctx, void *unused, ScriptCtx *arg)
+sptr Native_7119_btlSetCounterFlag(Actor *ctx, AtelOpState *unused, ScriptCtx *arg)
 {
-    g_BtlCounterOn = AtelPopStackInteger(ctx, arg);
+    sptr value = AtelPopStackInteger(ctx, arg);
+
+    g_BtlCounterOn = value;
+    return value;
 }
 
-void Native_711c_btlSetGameOverEffNum(Actor *ctx, void *unused, ScriptCtx *arg)
+sptr Native_711c_btlSetGameOverEffNum(Actor *ctx, AtelOpState *unused, ScriptCtx *arg)
 {
-    g_BtlGameOverEffect = AtelPopStackInteger(ctx, arg);
+    sptr value = AtelPopStackInteger(ctx, arg);
+
+    g_BtlGameOverEffect = value;
+    return value;
 }
 
 int Native_7126_btlSetChrNoDispose(Actor *ctx, AtelOpState *unused, ScriptCtx *arg)
