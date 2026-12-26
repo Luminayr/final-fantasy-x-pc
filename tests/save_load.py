@@ -1,4 +1,4 @@
-"""Save and reload at fifteen checkpoints from the highway to Kilika Woods."""
+"""Save and reload at sixteen checkpoints from the highway to Kilika - Pilgrimage Road."""
 import argparse
 import hashlib
 from itertools import zip_longest
@@ -345,6 +345,17 @@ def main():
             return 1
         if not replay("woods.pad", 2300, ["event: 18", "map: 131"], overwrite=False,
                       position="c28b1465,c1dc20ef,c3f652ac"):
+            return 1
+        walk, end = ("woods_walk_sound.pad", 33330) if args.sound == "iop" else ("woods_walk.pad", 29720)
+        steps = ["event: 18", "map: 131", "battle status: 1", "fighter 20: 0 of 520 HP", "battle status: 0",
+                 "battle status: 1", "fighter 20: 0 of 140 HP", "fighter 21: 0 of 300 HP", "battle status: 0",
+                 "battle status: 1", "fighter 20: 0 of 140 HP", "fighter 21: 0 of 110 HP", "battle status: 0",
+                 "battle status: 1", "fighter 20: 0 of 140 HP", "fighter 21: 0 of 300 HP", "fighter 22: 0 of 110 HP",
+                 "battle status: 0", "event: 65", "map: 132", "menu mode: 2097152"]
+        if not replay("woods.pad", end, steps, (HERE / walk).read_text()):
+            return 1
+        if not replay("pilgrimage.pad", 2300, ["event: 65", "map: 132"], overwrite=False,
+                      position="c166d48f,c28bfd8a,4336a544"):
             return 1
         if args.save_card:
             shutil.copytree(lodge, args.save_card)

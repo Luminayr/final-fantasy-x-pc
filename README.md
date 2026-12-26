@@ -7,7 +7,7 @@ A native port of Final Fantasy X (PS2, PAL) built from the
 with graphics and sound. It reads the executable, movies, sound driver and assets from the user's PAL disc image.
 The two card tests start on empty cards and follow the story through the highway, the ruins, the salvage ship,
 the Sphere Grid tutorial, the underwater ruins and Besaid through the Cloister of Trials, naming Valefor
-and the duel with Kimahri, then from Besaid Beach aboard the S.S. Liki to Kilika Woods. Each of fifteen saves
+and the duel with Kimahri, then from Besaid Beach aboard the S.S. Liki through Kilika Woods to Pilgrimage Road. Each of sixteen saves
 is reloaded in a new process.
 Both renderers show [interlaced movie fields](docs/RENDERER.md#pal-movie-fields) at 50 Hz. The effects of spells,
 attacks and events and the Game Over screen run their own code. See [platform limits](docs/PLATFORM.md#stubs)
