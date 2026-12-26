@@ -1602,8 +1602,9 @@ int sceVu0ClipScreen(void *v);
 
 void pppDrawRainLines(ScriptWork *base, YanagiFieldKey *k, T6_PrEnt *ctx)
 {
-    float v0[4];
-    float v1[4];
+    /* prcClipVertex reads both endpoints in order (sp and sp+16 at 0x27511C..140). */
+    float line[2][4];
+    float *v0 = line[0], *v1 = line[1];
     float col[4];
     s32 iv4[4];
     s32 iv0[4];
@@ -1638,7 +1639,7 @@ void pppDrawRainLines(ScriptWork *base, YanagiFieldKey *k, T6_PrEnt *ctx)
         VU0_COPY_VEC_VF31(v0, p->pos);
         ofs = p->ofs;
         VU0_KE_ADD_XYZW(v1, p->pos, ofs);
-        if (prcClipVertex((char *)&m1, (char *)v0, 2) == 0) {
+        if (prcClipVertex((char *)&m1, (char *)line, 2) == 0) {
             sceVu0ApplyMatrix(v0, &m2, v0);
             sceVu0DivVectorXYZ(v0, v0, v0[3]);
             sceVu0ApplyMatrix(v1, &m2, v1);
