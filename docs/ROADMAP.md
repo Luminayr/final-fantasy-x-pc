@@ -8,7 +8,7 @@ when a step is done. Mods come after step 3, because they need its interface.
 
 | Part | Now | Measured |
 |---|---|---|
-| 3D | the game builds VIF packets, `vu1.c` interprets the microprograms, `gif.c` and the GPU imitate the GS with its 4 MB of memory | Two VU1 programs, eight entry PCs plus continuations in 79 measured probes. Maps took 44.34% and characters 55.66% of the executed VU1 instructions in this sample. |
+| 3D | the game builds VIF packets, `vu1.c` interprets the microprograms, `gif.c` and the GPU imitate the GS with its 4 MB of memory | Two VU1 programs and eleven start PCs plus continuations. The instruction sample covers eight of the starts in 79 probes. Maps took 44.34% and characters 55.66% of the executed VU1 instructions in this sample. |
 | Effects | call shared functions of the game | 20 of 3131 generated files name GIF, VIF or DMA themselves (search by name) |
 | 2D | packets as well; wide screens move windows in `gif.c` after the fact | drawing code in about 60 files of `src/game` |
 | Textures | copied to the GS's memory again and again, in its order of pixels | `gsAddress` and `imageData` are the busiest functions of the program in a battle, before VU1 |
@@ -28,7 +28,7 @@ each start or continuation using the difference in `vu1Stats.instructions` acros
 | Program | Full hash | Length in instructions | Start PCs | Instructions executed | Share |
 |---|---|---:|---|---:|---:|
 | Maps | `07129C16` | 1376 | 0, 2 | 288,209,226 | 44.34% |
-| Characters | `55B7D4EC` | 412 | 0, 2, 4, 6, 8, 10 | 361,729,146 | 55.66% |
+| Characters | `55B7D4EC` | 412 | 0, 2, 4, 6, 8, 10, 12, 14, 16 | 361,729,146 | 55.66% |
 
 MSCNT resumes the preceding program. It accounts for 278,969,850 and 361,506,498 instructions respectively,
 already included in the totals. Each probe's sum agrees with the renderer report. These are shares of
@@ -36,6 +36,15 @@ already included in the totals. Each probe's sum agrees with the renderer report
 17 field menu cases including all seven Sphere Grids, four Blitzball menus, a league match in event 62 and
 four effect sequences in encounter 39387315. The separate inventory counts requests before sparse rendering
 skips execution. It does not contribute to these percentages.
+
+The wider PAL survey recorded the same two uploads. Encounter 38207488 added character starts at
+12, 14 and 16 outside the instruction sample. Across all 862 battle labels, 798 probes ran, 59 did
+not become ready and five stopped on missing models, as in `tests/scenes_known.txt`. Only requests
+before a stop were counted. The survey also covered the seven Sphere Grids, Blitzball menus and play,
+and all 714 effect numbers in encounter 39387315, retrying interrupted groups individually. 584 effects
+started and 130 had no file. Starting an effect does not establish that it ends in this formation.
+These counts describe observed paths. In particular, character PC 18 exists in the program but was
+not requested in this survey.
 
 ## Rules
 
