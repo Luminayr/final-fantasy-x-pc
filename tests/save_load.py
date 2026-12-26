@@ -1,4 +1,4 @@
-"""Save and reload at sixteen checkpoints from the highway to Kilika - Pilgrimage Road."""
+"""Save and reload at seventeen checkpoints from the highway to Kilika - Great Hall."""
 import argparse
 import hashlib
 from itertools import zip_longest
@@ -270,6 +270,15 @@ def main():
             return 1
         # Scene probes need the lodge before the temple visit.
         lodge = Path(folder) / "lodge"
+        walk, end = ("geneaux_sound.pad", 48300) if args.sound == "iop" else ("geneaux.pad", 43900)
+        steps = ["event: 65", "map: 132", "battle status: 1", "fighter 21: 0 of 450 HP", "fighter 22: 0 of 450 HP",
+                 "fighter 8: command 3100", "fighter 20: 0 of 3000 HP", "battle status: 0",
+                 "event: 78", "map: 134", "event: 96", "map: 135", "menu mode: 2097152"]
+        if not replay("pilgrimage.pad", end, steps, (HERE / walk).read_text()):
+            return 1
+        if not replay("great_hall.pad", 2300, ["event: 96", "map: 135"], overwrite=False,
+                      position="42391cd6,407f9ab1,41a0374d"):
+            return 1
         if args.save_card:
             shutil.copytree(card, lodge)
         steps = ["event: 60", "map: 77", "event: 17", "map: 75", "event: 84", "map: 85",
@@ -356,6 +365,15 @@ def main():
             return 1
         if not replay("pilgrimage.pad", 2300, ["event: 65", "map: 132"], overwrite=False,
                       position="c166d48f,c28bfd8a,4336a544"):
+            return 1
+        walk, end = ("geneaux_sound.pad", 48300) if args.sound == "iop" else ("geneaux.pad", 43900)
+        steps = ["event: 65", "map: 132", "battle status: 1", "fighter 21: 0 of 450 HP", "fighter 22: 0 of 450 HP",
+                 "fighter 8: command 3100", "fighter 20: 0 of 3000 HP", "battle status: 0",
+                 "event: 78", "map: 134", "event: 96", "map: 135", "menu mode: 2097152"]
+        if not replay("pilgrimage.pad", end, steps, (HERE / walk).read_text()):
+            return 1
+        if not replay("great_hall.pad", 2300, ["event: 96", "map: 135"], overwrite=False,
+                      position="42391cd6,407f9ab1,41a0374d"):
             return 1
         if args.save_card:
             shutil.copytree(lodge, args.save_card)
