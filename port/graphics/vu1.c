@@ -932,6 +932,8 @@ static int mapProgram(void)
     return s_MapProgram;
 }
 
+static MapMatrices s_Matrices;
+
 static void checkMap(u32 pc)
 {
     const F4 *data = (const F4 *)vu1Memory;
@@ -942,11 +944,43 @@ static void checkMap(u32 pc)
         (pc == 2 && memcmp(m.texture, data + 40, sizeof(m.texture)))) {
         ffxFatal("map matrices differ at start %u", pc);
     }
+    s_Matrices = m;
+}
+
+static void checkProjection(u32 pc, const F4 *input)
+{
+    const u32 top = vu1State.top;
+    const I4 *words = (const I4 *)input;
+    u32 count = words[top][0] & 0xFFFF, animation = words[top + 1][0] & 0xFFFF;
+    u32 start = top + (words[top][1] & 0xFFFF), output = top + (words[top][2] & 0xFFFF) + 6;
+    u32 streams = animation == 1 || animation == 3 || animation == 4 ? 4 : 3;
+    int environment = pc == 490 || pc == 612;
+    MapVertex vertices[1024 / 3];
+
+    if (start + streams * count * 3 > 1024 || output + count * 9 > 1024) {
+        ffxFatal("map range at %u: top %u count %u start %u output %u", pc, top, count, start, output);
+    }
+    const MapMesh mesh = { count, animation, input + start, input + start + count * 3, input + start + count * 6 };
+    const MapPass pass = { input[1], input[2], input[3], input[5], input[6], input[7], words[4][0] & 0xFFFF,
+                           environment, !environment && (words[5][1] & 0xFFFF) };
+    const MapVertex *expected = (const MapVertex *)(vu1Memory + output * 16);
+
+    mapProject(&s_Matrices, &pass, &mesh, vertices);
+    for (u32 i = 0; i < count * 3; i++) {
+        /* Only the third STQ has an area in w. */
+        const u32 *a = (const u32 *)(expected + i), *b = (const u32 *)(vertices + i);
+
+        for (u32 k = 0; k < 12; k++) {
+            if ((k != 3 || i % 3 == 2) && a[k] != b[k]) {
+                ffxFatal("map vertex at %u (mode %u), vertex %u word %u: expected %08X, got %08X", pc, animation, i, k, a[k], b[k]);
+            }
+        }
+    }
 }
 
 static void checkRun(void)
 {
-    static u8 memory[2][sizeof(vu1Memory)];
+    static _Alignas(16) u8 memory[2][sizeof(vu1Memory)];
     static float vf[2][32][4];
     static u32 vi[2][16], different;
     static VuState state[2];
@@ -961,6 +995,8 @@ static void checkRun(void)
     count[0] = vu1RunSteps();
     if ((first == 0 || first == 2) && mapProgram()) {
         checkMap(first);
+    } else if ((first == 84 || first == 206 || first == 490 || first == 612) && mapProgram()) {
+        checkProjection(first, (const F4 *)memory[0]);
     }
     sent = s_Sent;
     memcpy(memory[1], vu1Memory, sizeof(vu1Memory));
