@@ -11,6 +11,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "ffx/battle_fx_ext.h"
 #include "ffx/rc_vu0.h"
+#include "ffx/host_hooks.h"
 
 void rcbgSetWorldMatrix(void *dst) {
     sceVu0CopyMatrix(g_RcbgWorldMatrix, dst);
@@ -20,7 +21,7 @@ void rcbgSetClipMatrix(float a, float b, float c, float d, float e) {
     sceVu0UnitMatrix(g_RcbgClipMatrix);
     g_RcbgClipMatrix[15] = 0;
     g_RcbgClipMatrix[11] = 1.0f;
-    g_RcbgClipMatrix[0] = (c + c) / a;
+    g_RcbgClipMatrix[0] = (c + c) / a * ffxWide;
     g_RcbgClipMatrix[5] = (c + c) / b;
     g_RcbgClipMatrix[10] = (e + d) / (e - d);
     g_RcbgClipMatrix[14] = e * -2.0f * d / (e - d);

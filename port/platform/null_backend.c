@@ -98,7 +98,7 @@ static void soundVsync(unsigned int count)
 }
 
 static const FfxGraphics s_Graphics = {
-    graphicsReset, graphicsDma, graphicsFifo, graphicsDisplay, graphicsStore, graphicsIpu, vsync,
+    graphicsReset, graphicsDma, graphicsFifo, graphicsDisplay, 0, 0, graphicsStore, graphicsIpu, vsync,
 };
 static const FfxSound s_Sound = { soundCall, 0, soundTransfer, soundVsync };
 const FfxGraphics *ffxGraphics = &s_Graphics;

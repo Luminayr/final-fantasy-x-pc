@@ -14,6 +14,7 @@
 #include "ffx/op_sif_ext.h"
 #include "ffx/platform_cd.h"
 #include "op_vu0.h"
+#include "ffx/host_hooks.h"
 
 extern u32 g_OpFrameCounter;
 extern char g_OpSprAllocErrMsg[];
@@ -108,7 +109,7 @@ void op_spline_draw_path3(float *points, float *table, int pointCount, void *mat
 
 void op_view_screen_set(void)
 {
-    sceVu0ViewScreenMatrix(g_OpViewScreenMatrix, 512.0f, 0.8f, 0.87285f, 2048.0f, 2048.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
+    sceVu0ViewScreenMatrix(g_OpViewScreenMatrix, 512.0f, 0.8f * ffxWide, 0.87285f, 2048.0f, 2048.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
 }
 
 int op_gif_dma_wait(void)

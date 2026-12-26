@@ -1,6 +1,7 @@
 /* The front end: what the platform layer calls. It keeps the state of the PS2's graphics path, whatever draws, and hands
  * primitives to the renderer module that is switched on. See docs/RENDERER.md. */
 #include "gs.h"
+#include "vu1.h"
 #include "../platform/platform.h"
 #ifdef FFX_SDL
 #include "sdl_host.h"
@@ -19,6 +20,7 @@ enum { MODULES = sizeof(s_Modules) / sizeof(*s_Modules) };
 
 static const FfxRenderer *s_Module, *s_Wanted;
 static unsigned long long s_Primitives;
+static int s_Aspect;                    /* of the frame on the screen */
 static u32 s_Pixels[FFX_PICTURE_WIDTH * FFX_PICTURE_HEIGHT];
 
 #define GS_REGISTER(address) (*(u64 *)ffxRegister(address))
@@ -107,6 +109,15 @@ static void frontDisplay(const FfxDisplay *d)
     GS_REGISTER(DISPFB2) = d->dispfb;
     GS_REGISTER(DISPLAY2) = d->display;
     GS_REGISTER(BGCOLOR) = d->bgcolor;
+    s_Aspect = d->aspect;
+}
+
+static int frontSolid(void)
+{
+    int sent = vu1Sent;
+
+    vu1Sent = 0;
+    return sent;
 }
 
 static void frontStore(u64 bitbltbuf, u64 trxpos, u64 trxreg, void *out, u32 size)
@@ -117,7 +128,7 @@ static void frontStore(u64 bitbltbuf, u64 trxpos, u64 trxreg, void *out, u32 siz
 static FfxDisplayState displayState(void)
 {
     FfxDisplayState d = { GS_REGISTER(PMODE), GS_REGISTER(SMODE2), GS_REGISTER(DISPFB1), GS_REGISTER(DISPLAY1),
-                          GS_REGISTER(DISPFB2), GS_REGISTER(DISPLAY2), GS_REGISTER(BGCOLOR) };
+                          GS_REGISTER(DISPFB2), GS_REGISTER(DISPLAY2), GS_REGISTER(BGCOLOR), s_Aspect, 0 };
 
     d.field = gsMovieField(&d, GS_REGISTER(0x12001000));
     return d;
@@ -216,7 +227,7 @@ static void frontVsync(unsigned int count)
 }
 
 static const FfxGraphics s_Graphics = {
-    frontReset, frontDma, frontFifo, frontDisplay, frontStore, ipuCommand, frontVsync,
+    frontReset, frontDma, frontFifo, frontDisplay, frontSolid, gsSqueeze, frontStore, ipuCommand, frontVsync,
 };
 
 int ffxRendererSelect(const char *name)

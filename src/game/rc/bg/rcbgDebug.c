@@ -14,6 +14,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "ffx/menu_to_ext.h"
 #include "ffx/rc_vu0.h"
+#include "ffx/host_hooks.h"
 
 R2AnimFrame *rcbgLayerAnimStep(R2Anim *a) {
     u32 flags = a->flags;
@@ -693,6 +694,7 @@ float rcbgSetProjectionMatrixSub(void *out, int a1, float fov, float *out_f, flo
     float t;
     float d;
     float dy;
+    float wide;
 
     core = (g_pMainWork != 0) ? g_pMainWork->core : 0;
     if (core != 0) {
@@ -704,10 +706,11 @@ float rcbgSetProjectionMatrixSub(void *out, int a1, float fov, float *out_f, flo
     t = tanf(fov * 0.5f * (3.14159265f / 180.0f));
     d = 512.0f / ((scr->f1C + scr->f1C) * t);
     dy = d * (7.0f / 6.0f);
+    wide = a1 != 0 ? ffxWide : 1.0f; /* 0: the small map, which is a window */
     if (flag != 0) {
-        sceVu0ViewScreenMatrix(out, scr->f1C, d, dy, scr->f20 + ox, scr->f24 + oy, scr->f00, scr->f04, scr->f08 * 10.0f, scr->f0C * 65536.0f * 2.0f);
+        sceVu0ViewScreenMatrix(out, scr->f1C, d * wide, dy, scr->f20 + ox, scr->f24 + oy, scr->f00, scr->f04, scr->f08 * 10.0f, scr->f0C * 65536.0f * 2.0f);
     } else {
-        sceVu0ViewScreenMatrix(out, scr->f1C, d, dy, scr->f20 + ox, scr->f24 + oy, scr->f00, scr->f04, scr->f08, scr->f0C);
+        sceVu0ViewScreenMatrix(out, scr->f1C, d * wide, dy, scr->f20 + ox, scr->f24 + oy, scr->f00, scr->f04, scr->f08, scr->f0C);
     }
     {
         float res = 256.0f / t;

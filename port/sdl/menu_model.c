@@ -15,6 +15,7 @@ typedef struct Choice {
 
 static const char *const s_OffOn[] = { "OFF", "ON" };
 static const char *const s_OnOff[] = { "ON", "OFF" };
+static const char *const s_Aspect[] = { "4:3", "16:10", "16:9", "21:9" };
 static const char *const s_Vsync[] = { "Auto", "On", "Off" };
 static const char *const s_Scaling[] = { "Smooth", "Sharp", "Pixels" };
 static const char *const s_Renderer[] = { "GPU", "Software" };
@@ -26,6 +27,7 @@ static const char *const s_Volume[] = { "0%", "5%", "10%", "15%", "20%", "25%", 
 #define CHOICE(label, member, names, clamp, help) { label, help, offsetof(Settings, member), sizeof(names) / sizeof(*names), names, clamp }
 static const Choice s_Graphics[] = {
     CHOICE("Fullscreen", fullscreen, s_OffOn, 0, "Use the whole screen. F11 does the same."),
+    CHOICE("Aspect ratio", aspect, s_Aspect, 1, "Wide scenes show more at the sides. Movies and menus stay 4:3."),
     CHOICE("Picture scaling", scaling, s_Scaling, 0, "How the game's picture is enlarged to the window."),
     CHOICE("VSync", vsync, s_Vsync, 0, "On waits for the screen. Off may tear. The game's speed stays."),
     CHOICE("Renderer", software, s_Renderer, 0, "Software draws the same picture on the processor, more slowly."),

@@ -34,4 +34,11 @@ void ffxHostHeapError(const void *block, const char *message);
 /* Preserve the EE layout when a byte copy includes the next heap header. */
 void ffxCopyHeapBytes(void *dst, const void *src, unsigned size);
 
+/* ---- wide screens (docs/RENDERER.md) ----
+ * On a wide screen the picture of a scene is stretched. ffxWide is the width of a 4:3 screen divided by the real one, 1 without
+ * a wide screen. The projections make everything narrower by it. The port does the same for windows and texts. */
+extern float ffxWide;
+enum { FFX_WIDE_OFF, FFX_WIDE_SCENE, FFX_WIDE_WINDOWS };
+void ffxWidePart(int part);      /* what the game draws from here on, until the frame is shown */
+
 #endif

@@ -56,6 +56,7 @@
 #include "ffx/platform_cd.h"
 #include "op_vu0.h"
 #include "op_md_scratch.h"
+#include "ffx/host_hooks.h"
 
 extern s32 g_OpMdPrimSizeTable[];
 
@@ -1855,7 +1856,7 @@ u8 *op_md_path3_clip(OmdH *omd, OpMdDrawReq *sourceRequest)
     {
         float one = 1.0f;
         op_unit_m(clipMatrix);
-        MODEL_RENDER(scratch)->clipMatrix.values[0] = one;
+        MODEL_RENDER(scratch)->clipMatrix.values[0] = ffxWide;
         clipMatrix[5] = one;
         clipMatrix[11] = one;
         clipMatrix[15] = 0.0f;

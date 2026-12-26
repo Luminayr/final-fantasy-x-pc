@@ -11,6 +11,7 @@
 /* What the display controller shows: the registers of the GS */
 typedef struct FfxDisplayState {
     u64 pmode, smode2, dispfb1, display1, dispfb2, display2, bgcolor;
+    int aspect;                /* FFX_ASPECT_* of the frame */
     int field;                 /* 0 full picture, 1 keep even rows, 2 keep odd rows */
 } FfxDisplayState;
 

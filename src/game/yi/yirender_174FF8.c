@@ -13,6 +13,7 @@
 #include "ffx/yi_scene_ext.h"
 #include "ffx/field_particle.h"
 #include "vu0.h"
+#include "ffx/host_hooks.h"
 
 void yiTexSwap_copyClut(YiRenderWork *ctx, YiTexSwapFrame *c);
 
@@ -477,7 +478,7 @@ double sqrt(double);
 
 void yiRender_setfrustum(float a, float b)
 {
-    g_YiFrustumRatioX = ((b * 3.0f + 512.0f) / 1.6f) / a;
+    g_YiFrustumRatioX = ((b * 3.0f + 512.0f / ffxWide) / 1.6f) / a;
     g_YiFrustumRatioY = ((b * 3.0f + 416.0f) / 1.6f) / a;
     g_YiFrustumCosX = sqrt(1.0f / (g_YiFrustumRatioX * g_YiFrustumRatioX + 1.0f));
     g_YiFrustumCosY = sqrt(1.0f / (g_YiFrustumRatioY * g_YiFrustumRatioY + 1.0f));

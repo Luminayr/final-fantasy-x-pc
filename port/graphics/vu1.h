@@ -56,6 +56,7 @@ const Op *vu1Decode(u32 pc);
 float vu1Quotient(float a, float b);
 float vu1Elementary(u32 function, const float *v, float s);
 u32 vu1ElementaryCycles(u32 function);
+extern int vu1Sent;            /* set by every packet on PATH1 */
 extern u32 (*vu1Gif)(const void *data, u32 quadwords);      /* PATH1; replaced by tests */
 void vu1Kick(u32 address);
 /* Both run from vu1State.pc to the E bit and return the number of instructions */

@@ -47,6 +47,10 @@ void sdlSettingsStart(int interactive)
     if (ffxOptions.fullscreen) {
         sdlSettings.fullscreen = 1;
     }
+    if (ffxOptions.aspect) {
+        sdlSettings.aspect = ffxOptions.aspect;
+    }
+    ffxOptions.aspect = sdlSettings.aspect;
     if (ffxOptions.renderer) {
         sdlSettings.software = !strcmp(ffxOptions.renderer, "soft");
     } else {

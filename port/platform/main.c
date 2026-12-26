@@ -69,6 +69,7 @@ static void usage(void)
          "  --wav PATH         write the sound to a file\n"
          "  --window           show the picture; keys: see docs/RENDERER.md\n"
          "  --fullscreen       the same, on the whole screen\n"
+         "  --aspect SHAPE     4:3, 16:10, 16:9 or 21:9: scenes show more at the sides (FFX_ASPECT)\n"
          "  --fast             with a window: as fast as possible\n"
          "  --menu N KEYS      with a window: open the Escape menu at vertical blank N, see docs/PLATFORM.md\n"
          "  --render-from N    draw nothing before vertical blank N\n"
@@ -152,6 +153,10 @@ int main(int argc, char **argv)
     ffxOptions = (FfxOptions){ .disc = getenv("FFX_DISC"), .executable = getenv("FFX_EXE"), .card = getenv("FFX_CARD"),
                                .padScript = getenv("FFX_PAD"), .effectTargets = 1u << 20, .effectTime = 7200, .probeAt = 2050, .hangSeconds = 30,
                                .renderer = getenv("FFX_RENDERER"), .sound = getenv("FFX_SOUND") };
+    if (getenv("FFX_ASPECT") && ffxAspectSelect(getenv("FFX_ASPECT")) != 0) {
+        fputs("ffx: FFX_ASPECT is none of 4:3, 16:10, 16:9, 21:9\n", stderr);
+        return 2;
+    }
     for (i = 1; i < argc; i++) {
         const char *a = argv[i];
 
@@ -193,6 +198,11 @@ int main(int argc, char **argv)
             ffxOptions.window = 1;
         } else if (!strcmp(a, "--fullscreen")) {
             ffxOptions.window = ffxOptions.fullscreen = 1;
+        } else if (!strcmp(a, "--aspect")) {
+            if (ffxAspectSelect(value(argc, argv, &i)) != 0) {
+                usage();
+                return 2;
+            }
         } else if (!strcmp(a, "--fast")) {
             ffxOptions.fast = 1;
         } else if (!strcmp(a, "--menu")) {

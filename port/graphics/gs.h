@@ -49,6 +49,7 @@ void gsFlush(void);                                        /* hands everything t
 /* ---- frontend.c ---- */
 const FfxRenderer *frontModule(void);                      /* 0 while nobody draws */
 void frontCount(u32 primitives);
+void gsSqueeze(float width);        /* windows on a wide screen, FfxGraphics.squeeze */
 int pngWrite(const char *path, const FfxPicture *picture); /* 0 on success */
 int pngWritePixels(const char *path, const u32 *pixels, int width, int height, int stride);
 

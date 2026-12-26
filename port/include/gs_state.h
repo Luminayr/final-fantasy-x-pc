@@ -39,6 +39,7 @@ typedef unsigned int uint;
 #define GS_INDEXED 16384u
 #define GS_AA_LINE 32768u
 #define GS_AA_TRIANGLE 65536u
+#define GS_NARROW 131072u     /* not of the GS: a window made narrower for a wide screen, takes two samples per pixel */
 
 /* Everything that stays the same between primitives, taken apart. All members have 32 bits: the layout is the same for std430. */
 #ifdef GLSL

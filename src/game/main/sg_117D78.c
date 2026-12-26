@@ -14,6 +14,7 @@
 #include "ffx/atel_actor_table.h"
 #include "ffx/chr_fx_slot.h"
 #include "ffx/chr_gs_packet.h"
+#include "ffx/host_hooks.h"
 #undef g_SgAccClearMode
 #undef g_SgAccClearR
 #undef g_SgAccClearG
@@ -644,6 +645,7 @@ void Sg_DrawSetEnvironmentInit(void)
 {
     s32 col[4];
 
+    ffxWidePart(FFX_WIDE_SCENE);
     g_SgVramAddrDraw = (g_SgFrameCount & 1) ? 0 : 0x34000;
     g_SgVramAddrDisp = (g_SgFrameCount & 1) ? 0x34000 : 0;
     if (g_SgClearIgnoreZFlag != 0) {

@@ -19,6 +19,7 @@
 #include "ffx/particle_vector.h"
 #include "ffx/status_history.h"
 #include "ffx/platform_cd.h"
+#include "ffx/host_hooks.h"
 
 VU0_CHECK_OFFSET(ScriptSub, params, 0x30);
 VU0_CHECK_OFFSET(MdcBreakWork, center, 0x10);
@@ -1431,7 +1432,7 @@ u16 *opu_encount(ScriptThread *th, u16 *instruction)
         op_unit_m_scale(p->scale, 1.0f / 16.0f);
         local = opus_local_get(th, sub);
         op_m_copy(p->local, local);
-        sceVu0ViewScreenMatrix(p->projection, 512.0f, 0.8f, 0.87285f,
+        sceVu0ViewScreenMatrix(p->projection, 512.0f, 0.8f * ffxWide, 0.87285f,
                       sub->params[1].xyz[0] + 2048.0f,
                       sub->params[1].xyz[1] + 2048.0f,
                       1.0f, 16777215.0f, 1.0f, 65536.0f);

@@ -385,7 +385,7 @@ int sceGsExecStoreImage(GsStoreImage *p, void *destination)
 int sceGsSwapDBuffDc(SgDBuffDc *base, int side)
 {
     const SgDispEnv *env = &base->disp[side & 1];
-    FfxDisplay display = { env->pmode, env->smode2.value, env->dispfb.value, env->display, env->bgcolor };
+    FfxDisplay display = { env->pmode, env->smode2.value, env->dispfb.value, env->display, env->bgcolor, ffxWideSwap() };
 
     ffxFrameCount++;
     ffxGraphics->display(&display);

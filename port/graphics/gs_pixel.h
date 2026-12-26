@@ -221,7 +221,8 @@ FN int gsLog2(float x)
     return (int((bits >> 23) & 0xFFu) - 127) * 16 + int((bits >> 19) & 15u);
 }
 
-FN uint gsTexture(int dx, int dy)
+/* quarter: how many quarters of a pixel further right */
+FN uint gsTexture(int dx, int dy, int quarter)
 {
     int u, v, lod;
     uint level, between, texel;
@@ -229,10 +230,10 @@ FN uint gsTexture(int dx, int dy)
     float q = 1.0f;
 
     if ((S.flags & GS_FIXED_UV) != 0u) {
-        u = (P.u + P.ux * dx + P.uy * dy) >> 16;
-        v = (P.v + P.vx * dx + P.vy * dy) >> 16;
+        u = (P.u + P.ux * dx + P.uy * dy + (P.ux >> 2) * quarter) >> 16;
+        v = (P.v + P.vx * dx + P.vy * dy + (P.vx >> 2) * quarter) >> 16;
     } else {
-        float fx = float(dx), fy = float(dy);
+        float fx = float(dx) + 0.25f * float(quarter), fy = float(dy);
 
         q = P.q + P.qx * fx + P.qy * fy;
         /* 1/32: a quotient that should be a whole number must not fall below it */
@@ -350,7 +351,11 @@ FN GsPixel gsDraw(GsPixel old, int x, int y)
         int tr, tg, tb, ta;
         bool tcc = (S.flags & GS_TCC) != 0u;
 
-        texel = gsTexture(dx, dy);
+        if ((S.flags & GS_NARROW) != 0u) {
+            texel = gsMix(gsTexture(dx, dy, 0), gsTexture(dx, dy, 2), 8u);
+        } else {
+            texel = gsTexture(dx, dy, 0);
+        }
         tr = int(texel & 0xFFu);
         tg = int((texel >> 8) & 0xFFu);
         tb = int((texel >> 16) & 0xFFu);

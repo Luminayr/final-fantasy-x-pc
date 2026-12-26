@@ -496,8 +496,11 @@ static s32 branchVi(u32 reg)
     return (s16)(reg && reg == s_OldVi && s_OldCycle + 1 == s_Cycle ? s_OldValue : vu1Vi[reg]);
 }
 
+int vu1Sent;
+
 static u32 sendGif(const void *data, u32 quadwords)
 {
+    vu1Sent = 1;
     return gifWrite(GIF_PATH1, data, quadwords);
 }
 

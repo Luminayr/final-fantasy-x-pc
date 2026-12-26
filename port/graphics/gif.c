@@ -1,6 +1,7 @@
 /* GIF packets, the registers of the GS, transfers to its memory, palettes, and vertices up to complete primitives. */
 #include "gs.h"
 #include "../platform/platform.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,6 +26,9 @@ static GsState s_States[MAX_STATES];
 static u32 s_Palettes[MAX_PALETTES][256];
 static u32 s_PrimCount, s_StateCount, s_PaletteCount;
 static GsWindow s_Window;
+enum { SCREEN_WIDTH = 512, EDGE = 8, SCREEN_SECOND = 0x68 * 32 };
+static int squeezed(const GsState *s);
+static int squeezeX(int x, int center);
 static int s_StateDirty = 1, s_PaletteDirty = 1, s_Indexed;
 static u32 s_PaletteIndex, s_PaletteKey;
 static GsPages s_Targets;               /* that the waiting primitives draw to */
@@ -335,6 +339,14 @@ static void buildState(void)
     if (s_Window.x1 > (int)s->fbw * 64) {      /* further right lies the next row of pages */
         s_Window.x1 = (int)s->fbw * 64;
     }
+    if (squeezed(s) && (s_Window.x0 > EDGE || s_Window.x1 < SCREEN_WIDTH - EDGE)) {
+        s_Window.x0 = squeezeX(s_Window.x0, SCREEN_WIDTH / 2);
+        s_Window.x1 = squeezeX(s_Window.x1, SCREEN_WIDTH / 2);
+    }
+    if (squeezed(s)) {
+        s->flags |= GS_MAG_LINEAR | GS_NARROW;      /* letters lose columns otherwise */
+        s->mmin |= 1;
+    }
     if (s_Indexed) {
         u32 key = (u32)(c->tex0 >> 51 & 0x3EF) << 8 | s->tpsm;      /* format of the palette, its place, format of the texture */
 
@@ -356,6 +368,27 @@ static void buildState(void)
     s_StateDirty = 0;
 }
 
+/* ---- windows on a wide screen ---- */
+
+static float s_Squeeze = 1.0f;
+
+void gsSqueeze(float width)
+{
+    s_StateDirty |= width != s_Squeeze;
+    s_Squeeze = width;
+}
+
+/* Only what goes to one of the two frame buffers: the game also draws into textures */
+static int squeezed(const GsState *s)
+{
+    return s_Squeeze != 1.0f && s->fbw == SCREEN_WIDTH / 64 && (s->fbp == 0 || s->fbp == SCREEN_SECOND);
+}
+
+static int squeezeX(int x, int center)
+{
+    return center + (int)floorf((float)(x - center) * s_Squeeze + 0.5f);
+}
+
 /* ---- vertices ---- */
 
 static GsVertex s_Current, s_Queue[3];
@@ -363,6 +396,9 @@ static int s_Queued;
 
 static void drawPrimitive(int kind, const GsVertex *v, int gouraud)
 {
+    GsVertex narrow[3];
+    int i, count = kind == GS_TRIANGLE ? 3 : kind == GS_POINT ? 1 : 2, left, right;
+
     if (!frontModule()) {
         return;
     }
@@ -371,6 +407,28 @@ static void drawPrimitive(int kind, const GsVertex *v, int gouraud)
     }
     if (s_StateDirty) {
         buildState();
+    }
+    if (squeezed(&s_States[s_StateCount - 1])) {
+        left = right = v[0].x;
+        for (i = 1; i < count; i++) {
+            left = v[i].x < left ? v[i].x : left;
+            right = v[i].x > right ? v[i].x : right;
+        }
+        /* what covers the whole width still does: fades, colours over the picture, bars */
+        if (left - s_Window.ofx > EDGE * 16 || right - s_Window.ofx < (SCREEN_WIDTH - EDGE) * 16) {
+            memcpy(narrow, v, count * sizeof(*v));
+            for (i = 0; i < count; i++) {
+                narrow[i].x = squeezeX(v[i].x, s_Window.ofx + SCREEN_WIDTH / 2 * 16);
+            }
+            if (kind == GS_SPRITE) {      /* to whole pixels: thin lines and the strokes of letters fall between two otherwise */
+                narrow[0].x = s_Window.ofx + ((narrow[0].x - s_Window.ofx + 8) & ~15);
+                narrow[1].x = s_Window.ofx + ((narrow[1].x - s_Window.ofx + 8) & ~15);
+                if (narrow[0].x == narrow[1].x && v[0].x != v[1].x) {
+                    narrow[v[0].x < v[1].x].x += 16;
+                }
+            }
+            v = narrow;
+        }
     }
     if (gsSetup(&s_Prims[s_PrimCount], kind, v, gouraud, &s_States[s_StateCount - 1], &s_Window)) {
         s_Prims[s_PrimCount].state = s_StateCount - 1;

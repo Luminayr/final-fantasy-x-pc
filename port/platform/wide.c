@@ -1,0 +1,54 @@
+/* Pictures for wide screens. The frame buffer keeps its size: a scene is drawn narrower and shown wider. The projections of the game
+ * use ffxWide; windows and texts, which have fixed places, are made narrower by the front end of the renderer. Movies and the
+ * full-screen menus have loops of their own that never announce a scene; they stay as they are, on a 4:3 screen. */
+#include "platform.h"
+#include "backend.h"
+#include "ffx/host_hooks.h"
+#include <string.h>
+
+void op_view_screen_set(void);
+
+const char *const ffxAspectNames[FFX_ASPECTS] = { "4:3", "16:10", "16:9", "21:9" };
+const float ffxAspects[FFX_ASPECTS] = { 4.0f / 3.0f, 16.0f / 10.0f, 16.0f / 9.0f, 64.0f / 27.0f };      /* 21:9 is 2560 x 1080 */
+
+float ffxWide = 1.0f;
+static int s_Part, s_Aspect;
+
+int ffxAspectSelect(const char *name)
+{
+    int i;
+
+    for (i = 0; i < FFX_ASPECTS; i++) {
+        if (!strcmp(name, ffxAspectNames[i])) {
+            ffxOptions.aspect = i;
+            return 0;
+        }
+    }
+    return -1;
+}
+
+void ffxWidePart(int part)
+{
+    int solid = ffxGraphics->solid ? ffxGraphics->solid() : 1;      /* since the last part began */
+
+    if (part == FFX_WIDE_WINDOWS && !solid) {
+        part = FFX_WIDE_OFF;      /* the title and other pictures without a scene behind them: made for 4:3 */
+    }
+    s_Part = part;
+    if (ffxGraphics->squeeze) {
+        ffxGraphics->squeeze(part == FFX_WIDE_WINDOWS ? ffxWide : 1.0f);
+    }
+}
+
+int ffxWideSwap(void)
+{
+    int wide = s_Part != FFX_WIDE_OFF && s_Aspect != FFX_ASPECT_4_3 ? s_Aspect : FFX_ASPECT_4_3;
+
+    ffxWidePart(FFX_WIDE_OFF);
+    if (s_Aspect != ffxOptions.aspect) {      /* only between two frames */
+        s_Aspect = ffxOptions.aspect;
+        ffxWide = s_Aspect == FFX_ASPECT_4_3 ? 1.0f : ffxAspects[FFX_ASPECT_4_3] / ffxAspects[s_Aspect];
+        op_view_screen_set();
+    }
+    return wide;
+}

@@ -7,6 +7,22 @@ The arrow keys are the directional pad. X, C, Z and V are Cross, Circle, Square 
 is Select. Q and E are L1 and R1, 1 and 3 are L2 and R2. WASD and IJKL move the two sticks, F and G press them.
 A connected controller and a pad script can also supply input. The settings can change the keys and buttons.
 
+## Wide screens
+
+16:10, 16:9 and 21:9 (64:27) show more of a scene at the sides. The frame buffer keeps its 512 pixels per row: the projections make
+everything narrower by `ffxWide`, and the window shows the frame wider. So a wide picture has coarser pixels, most of all in 21:9.
+At 4:3 `ffxWide` is 1 and nothing changes.
+
+- `MsScreenMatrix`, `rcbgSetProjectionMatrixSub` and the calls of `sceVu0ViewScreenMatrix` for scenes use the factor, as do the
+  clip matrices and `yiRender_setfrustum`, which decides what part of a map is drawn.
+- Windows and texts have fixed places. `Sg_MainLoop` tells where they begin (`ffxWidePart`), and `gif.c` makes them narrower
+  around the middle, except for what covers the whole width, such as fades. They take two samples per pixel (`GS_NARROW`).
+- `MsRotTransPers` gives places for windows and cursors over characters, so it undoes the factor.
+- Movies, the full-screen menus and frames in which VU1 draws nothing (logos, title) stay 4:3 with black bars.
+
+PNG files hold the frame buffer: stretch those of wide scenes to the shape. The game never meant the sides to be seen. Of 33 events
+looked at in 16:9, one (60) has a gap in a wall there; people may also stand still or appear at the edge.
+
 ## Captures
 
     build/ffx --disc PATH --renderer soft --pad tests/new_game.pad --clock 20260101120000 --render-from 34500 --screenshot 35000 frame.png --vsyncs 35001

@@ -48,10 +48,17 @@ typedef struct FfxOptions {
     int fast;                  /* a window does not wait for the time of a television */
     const char *menuKeys;      /* open the Escape menu at vertical blank menuAt and press these keys there */
     unsigned int menuAt;
+    int aspect;                /* FFX_ASPECT_*, the shape of the picture */
 } FfxOptions;
 extern FfxOptions ffxOptions;
 void ffxStop(const char *reason);      /* prints how far the program came and exits */
 extern unsigned int ffxFrameCount;     /* swaps of the display buffer */
+/* ---- wide screens (wide.c), see docs/RENDERER.md ---- */
+enum { FFX_ASPECT_4_3, FFX_ASPECT_16_10, FFX_ASPECT_16_9, FFX_ASPECT_21_9, FFX_ASPECTS };
+extern const char *const ffxAspectNames[FFX_ASPECTS];
+extern const float ffxAspects[FFX_ASPECTS];      /* width divided by height */
+int ffxAspectSelect(const char *name);           /* 0 on success */
+int ffxWideSwap(void);                           /* at a swap: is the finished frame a wide one? */
 extern volatile int ffxPaused;         /* the player has stopped the game: no hang */
 
 /* ---- log (log.c) ---- */

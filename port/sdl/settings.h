@@ -6,11 +6,13 @@
 enum { PAD_BUTTONS = 16, PAD_KEYS = PAD_BUTTONS + 8, SETTINGS_PATH = 1024 };
 enum { VSYNC_AUTO, VSYNC_ON, VSYNC_OFF, VSYNC_COUNT };
 enum { SCALING_SMOOTH, SCALING_SHARP, SCALING_PIXELS, SCALING_COUNT };
+enum { ASPECT_COUNT = 4 };
 enum { SPEED_COUNT = 5, VOLUME_STEPS = 20, VIBRATION_STEPS = 4 };
 /* Entries of pads[] besides SDL_GamepadButton: the triggers */
 enum { PAD_LEFT_TRIGGER = 1000, PAD_RIGHT_TRIGGER };
 
 typedef struct Settings {
+    int aspect;                 /* FFX_ASPECT_* of platform.h */
     int fullscreen, vsync, scaling, software, showFps;
     int volume;                 /* 0 to VOLUME_STEPS */
     int mute, muteInBackground;

@@ -13,6 +13,7 @@
 #include "ffx/atel_actor_table.h"
 #include "ffx/chr_gs_packet.h"
 #include "ffx/chr_motion_names.h"
+#include "ffx/host_hooks.h"
 #undef g_SgEffectMatrix
 
 extern s8 g_SgEffectMatrix;
@@ -736,6 +737,7 @@ void Sg_MainLoop(void)
             if (g_SgEnableDrawMap != 0 && g_SgResource9 != 0) {
                 yiScreff_entryIfEnabled();
             }
+            ffxWidePart(FFX_WIDE_WINDOWS);
             AtelDrawSemiTrans_thunk();
             if (g_SgEnableDrawMenu != 0) {
                 TODrawMessageWindow();

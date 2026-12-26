@@ -103,7 +103,7 @@ static void file(void)
     Settings a = settingsDefaults, b = settingsDefaults;
     SDL_IOStream *f;
 
-    a.fullscreen = 1, a.volume = 7, a.speed = 3, a.keys[3] = SDL_SCANCODE_P, a.pads[1] = SDL_GAMEPAD_BUTTON_GUIDE;
+    a.fullscreen = 1, a.aspect = 3, a.volume = 7, a.speed = 3, a.keys[3] = SDL_SCANCODE_P, a.pads[1] = SDL_GAMEPAD_BUTTON_GUIDE;
     strcpy(a.disc, "/tmp/With spaces = and \xC5\x82/game.iso");
     CHECK(settingsSave(&a, path) == 0);
     CHECK(settingsLoad(&b, path) == 0);

@@ -14,6 +14,7 @@
 #include "ffx/particle_light.h"
 #include "ffx/particle_work_ext.h"
 #include "ffx/globals.h"
+#include "ffx/host_hooks.h"
 
 VU0_CHECK_OFFSET(ScriptSub, params[1], 0x40);
 VU0_CHECK_OFFSET(ScriptSub, pos, 0x90);
@@ -263,7 +264,7 @@ search:
  * distance 1 to 1 at distance 65536. */
 void opus_view_screen_matrix(void *matrix)
 {
-    sceVu0ViewScreenMatrix(matrix, 512.0f, 0.8f, 0.87285f, 2048.0f, 2048.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
+    sceVu0ViewScreenMatrix(matrix, 512.0f, 0.8f * ffxWide, 0.87285f, 2048.0f, 2048.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
 }
 
 /* Draws the unit as a model of its effect file */

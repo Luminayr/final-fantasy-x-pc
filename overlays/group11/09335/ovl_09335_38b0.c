@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ffx/types.h"
 #include "p1_overlay.h"
+#include "ffx/host_hooks.h"
 
 struct OpD07A0Out;
 extern void op_oef2_tex0_get(void *a0, s16 id, struct OpD07A0Out *out);
@@ -23,7 +24,7 @@ s16 *opus_cmd_ring_wave_custom_proj(ScriptThread *th, s16 *pc)
         op_oef2_tex0_get(res, pc[2], (struct OpD07A0Out *)buf);
         op_unit_m_scale(th, 0.0625f);
         local = opus_local_get(th, sub);
-        sceVu0ViewScreenMatrix(th->workMatrix.values, 512.0f, 0.8f, 0.87285f, sub->params[1].xyz[0] + 2048.0f, sub->params[1].xyz[1] + 2048.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
+        sceVu0ViewScreenMatrix(th->workMatrix.values, 512.0f, 0.8f * ffxWide, 0.87285f, sub->params[1].xyz[0] + 2048.0f, sub->params[1].xyz[1] + 2048.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
         opus_ring_wave_draw(obj, sub, other, buf, pc + 3, th, local, th->workMatrix.values);
         pc += 8;
     }

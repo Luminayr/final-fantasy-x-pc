@@ -17,6 +17,7 @@
 | `--frames N`, `--vsyncs N` | | stop after so many swaps of the display buffer, or vertical blanks |
 | `--window`, `--fullscreen` | | open a window or use the whole screen (SDL 3) |
 | `--fast` | | skip the 50 Hz wait in a window |
+| `--aspect SHAPE` | `FFX_ASPECT` | 4:3, 16:10, 16:9 or 21:9, see [wide screens](RENDERER.md#wide-screens) (default 4:3) |
 | `--menu N KEYS` | | with a window: open the [Escape menu](#escape-menu) at vertical blank N and press these keys |
 | | `FFX_CONFIG` | the settings file, also for runs that otherwise use none |
 | `--renderer gs\|soft\|null` | `FFX_RENDERER` | GPU (SDL 3), software or no picture. Default `gs` in a window, `null` otherwise |
@@ -50,7 +51,7 @@ until the menu closes; no vertical blank happens. The menu looks like the game's
 
 | Page | Settings |
 |---|---|
-| Graphics | fullscreen, picture scaling, VSync, renderer, frame counter |
+| Graphics | fullscreen, aspect ratio, picture scaling, VSync, renderer, frame counter |
 | Controls | vibration strength, the key and the controller button of each button of the pad, the keys of both sticks |
 | Audio | volume, sound on or off, sound while another window is in front |
 | Game | speed from 1x to 4x if the computer keeps up (the sound gets higher), pause while another window is in front |

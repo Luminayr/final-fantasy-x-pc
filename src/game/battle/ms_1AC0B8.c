@@ -10,6 +10,7 @@
 #include "ffx/battle_party_stats.h"
 #include "ffx/yi_snd_req.h"
 #include "ms_vu0.h"
+#include "ffx/host_hooks.h"
 
 int MsCameraCheckShake(int id, int which) {
     int r = 0;
@@ -146,6 +147,9 @@ float MsRotTransPers(s32 *dst, float *m, float *v, int unusedMode)
     float out[4];
 
     ms_project_point(out, m, v);
+    if (ffxWide != 1.0f) {      /* the callers place windows and cursors with it, which become narrower later */
+        out[0] = 2048.0f + (out[0] - 2048.0f) / ffxWide;
+    }
     dst[0] = dptoli(out[0] * 16.0);
     dst[1] = dptoli(out[1] * 16.0);
     /* cvt.w.s at 0x1ac4f4 and 0x1ac510, also for points outside the view. */
@@ -356,6 +360,7 @@ void MsScreenMatrix(Vec4 *dst, const Vec4 *screen)
 
     screen += 4;
     ms_screen_matrix(dst, scale, origin, center, viewport, screen, offset);
+    dst[0].x *= ffxWide;
 }
 
 int MsVectorGetSide(float x, float z, float x2, float z2)
