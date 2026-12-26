@@ -754,15 +754,30 @@ static void uploadPending(const GsPages *pages)
 
 static void gpuWritten(const FfxBlockWrite *blocks, u32 count)
 {
-    GsPages pages = { 0 };
+    static FfxBlockWrite immediate[GS_BLOCKS];
+    u32 n = 0;
 
+    if (!textureHasTiles()) {
+        writeBlocks(blocks, count);
+        return;
+    }
+    /* A patch to a host image is already in its tiles. Defer the merged
+     * page until a target needs it. Rendered pages must keep the original
+     * masks and update all the samples at the internal resolution. */
     for (u32 i = 0; i < count; i++) {
         u32 page = blocks[i].block / 32;
+        u64 bit = 1ull << (page % 64);
 
-        pages.bits[page / 64] |= 1ull << page % 64;
+        if ((s_Fine.bits[page / 64] | s_Drawn.bits[page / 64]) & bit) {
+            immediate[n++] = blocks[i];
+        } else if (!(s_Pending.bits[page / 64] & bit)) {
+            s_Pending.bits[page / 64] |= bit;
+            s_Stats.deferred++;
+        }
     }
-    uploadPending(&pages);
-    writeBlocks(blocks, count);
+    if (n) {
+        writeBlocks(immediate, n);
+    }
 }
 
 static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)[256], u32 paletteCount, const GsPrim *prims, u32 count)
