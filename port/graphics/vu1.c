@@ -500,11 +500,9 @@ static s32 branchVi(u32 reg)
     return (s16)(reg && reg == s_OldVi && s_OldCycle + 1 == s_Cycle ? s_OldValue : vu1Vi[reg]);
 }
 
-int vu1Sent;
-
 static u32 sendGif(const void *data, u32 quadwords)
 {
-    vu1Sent = 1;
+    frontMarkSolid();
     return gifWrite(GIF_PATH1, data, quadwords);
 }
 
@@ -998,6 +996,7 @@ static int drawCharacter(u32 pc, const F4 *input, u32 top)
     if (!s_Character.count) {
         return 0;
     }
+    vu1Stats.characterGroups++;
     for (u32 i = 0; i < s_Character.count; i++) {
         const CharacterPacket *packet = &s_Character.packets[i];
 
@@ -1182,6 +1181,7 @@ static int drawMap(u32 pc, const F4 *input, u32 top, int check)
             }
         }
     } else {
+        vu1Stats.mapGroups++;
         memcpy(vu1Memory + start * 16, packet, size * sizeof(F4));
         vu1Kick(start);
         vu1State.pc = pc == 84 || pc == 206 ? 206 : 612;

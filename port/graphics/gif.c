@@ -951,6 +951,7 @@ void gsDrawSurface(u32 primitive, const void *vertices, u32 count, int perspecti
 {
     const u32 *v = vertices;
 
+    frontMarkSolid();
     s_Q = 1;
     gsWriteRegister(0, primitive);
     for (u32 i = 0; i < count; i++, v += 12) {

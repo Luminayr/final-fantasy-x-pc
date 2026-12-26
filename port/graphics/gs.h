@@ -22,6 +22,7 @@ void vifDma(const FfxDma *transfer);                       /* a transfer on chan
 void vifFifo(const void *data, u32 quadwords);             /* more of the chain in the MFIFO */
 typedef struct VuStats {
     unsigned long long instructions, programs, different;      /* different: found by VU1_CHECK */
+    unsigned long long mapGroups, characterGroups;
     unsigned long long triangles, clipped, characters, shadows, specular;
 } VuStats;
 extern VuStats vu1Stats;
@@ -40,6 +41,7 @@ enum { GIF_PATH1, GIF_PATH2, GIF_PATH3 };
 void gifReset(void);
 u32 gifWrite(int path, const void *data, u32 quadwords);   /* returns how many were used: PATH1 stops after a tag with EOP */
 int gifIdle(int path);                                     /* no packet is unfinished */
+void frontMarkSolid(void);
 void gsDrawSurface(u32 primitive, const void *vertices, u32 count, int perspective);
 void gsDrawShadow(u32 primitive, const void *vertices, u32 count, const u32 *colour, int semi);
 void gsWriteRegister(u32 reg, u64 value);

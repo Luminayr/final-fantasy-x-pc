@@ -4,6 +4,8 @@
  * near. A pass is a DMA chain with the VU1 program, palettes and object packets, sent through the MFIFO of Sg. yiDisp
  * and yiDisp2 call it for one pass each. The palette setters at the top serve the opu and Atel scripts. */
 #include "common.h"
+#include "draw.h"
+#include "ffx/dma_channel.h"
 #include "ffx/gs_regs.h"
 #include "ffx/yi_map.h"
 #include "ffx/chr_menu_ext.h"
@@ -721,9 +723,29 @@ static inline float r778_cull(float *pos, float *dv, float *sc, float *c, float 
  * instructions differ in both together. */
 #define R778_IN_ORDER(field) (*(volatile u32 *)&(field))
 
+static void submitNode(YiRenderWork *s, YiPacketNode *node, DrawMap *map)
+{
+    if (!map) {
+        r778_ref(s, node->packet, node->qwc);
+        return;
+    }
+    const YiDObj *object = &s->ent[node->dobj];
+
+    map->model = object->m10;
+    if (s->w67F20 & 0x40000) {
+        for (int i = 0; i < 4; i++) {
+            map->bias[i] = (float)object->rgbaA0[i] - 128;
+            map->tint[i] = (float)object->rgbaA4[i] * 0.0078125f;
+        }
+    }
+    drawMapMesh(node->packet, node->qwc * 16, map);
+}
+
 void yiRender_draw(void *p, int v)
 {
-    u32 prm[4];
+    DrawMap params = { 0 };
+    DrawMap *map = nativeGeometry() ? &params : 0;
+    u32 *prm = params.animation;
     R778Vec fv;
     R778Vec sc = { 1.0f, 1.0f, 1.0f, 1.0f };
     R778Vec r;
@@ -794,15 +816,32 @@ void yiRender_draw(void *p, int v)
     m90[10] = s->scaleFactor[2];
     sceVu0MulMatrix(m110, s->cameraMatrix.m, m90);
     r778_pkt(s, g_YiVifFlushPacket);
-    r778_pkt(s, g_YiRenderVu1ProgramPacket);
-    r778_pkt(s, s->pkt677C0[v]);
-    r778_pkt(s, s->pkt676C0);
-    r778_ref(s, &s->screenPacket, 5);
-    r778_ref(s, &s->pkt67DA0, 5);
-    r778_ref(s, &s->lightPacket, 5);
-    r778_ref(s, &s->lightColorPacket, 5);
-    r778_ref(s, &s->pkt67EC0, 5);
-    r778_pkt(s, g_YiVifBaseOffsetPacket);
+    if (map) {
+        r778_pkt(s, s->pkt677C0[v]);
+        yiRender_sendTagsToMFIFO(s);
+        sceDmaSync(sceDmaGetChan(8), 0, 0);
+        s->chainCount = 0;
+        s->chainEnd = s->chain;
+        map->screen = s->screenPacket.m;
+        map->local = s->pkt67DA0.m;
+        map->texture = s->pkt67EC0.m;
+        map->centre = s->v681C0;
+        map->scale = s->v681D0;
+        map->fog = &s->f68380;
+        __builtin_memcpy(map->bounds, s->pkt676C0[2], 16);
+        __builtin_memcpy(map->tint, s->f68230, 16);
+        __builtin_memcpy(map->bias, s->f68240, 16);
+    } else {
+        r778_pkt(s, g_YiRenderVu1ProgramPacket);
+        r778_pkt(s, s->pkt677C0[v]);
+        r778_pkt(s, s->pkt676C0);
+        r778_ref(s, &s->screenPacket, 5);
+        r778_ref(s, &s->pkt67DA0, 5);
+        r778_ref(s, &s->lightPacket, 5);
+        r778_ref(s, &s->lightColorPacket, 5);
+        r778_ref(s, &s->pkt67EC0, 5);
+        r778_pkt(s, g_YiVifBaseOffsetPacket);
+    }
     prm[0] = 0xFFFF;
     if (s->w67F20 & 4) {
         prm[1] = 1;
@@ -811,9 +850,11 @@ void yiRender_draw(void *p, int v)
     }
     prm[2] = 0;
     prm[3] = 0;
-    yiRender_addUnpackBlock(s, 5, prm, 1);
+    if (!map) {
+        yiRender_addUnpackBlock(s, 5, prm, 1);
+        yiRender_addUnpackBlock(s, 0x2C, g_YiEmptyGifTag, 1);
+    }
     last = -1;
-    yiRender_addUnpackBlock(s, 0x2C, g_YiEmptyGifTag, 1);
     if (s->w67F20 & 0x10) {
         for (i = 0; i < s->w687B8; i++) {
             if (s->ent[i].h82 != 1) {
@@ -829,7 +870,10 @@ void yiRender_draw(void *p, int v)
                     continue;
                 }
                 if (last != node->dobj) {
-                    if (s->ent[i].h80 & 0x40) {
+                    if (map) {
+                        map->camera = s->ent[i].h80 & 0x40 ? s->cameraAltPacket.m :
+                                      s->ent[i].h80 & 0x80 ? s->cameraPacket.m : s->cameraRotPacket.m;
+                    } else if (s->ent[i].h80 & 0x40) {
                         r778_ref(s, &s->cameraAltPacket, 5);
                     } else if (s->ent[i].h80 & 0x80) {
                         r778_ref(s, &s->cameraPacket, 5);
@@ -838,30 +882,36 @@ void yiRender_draw(void *p, int v)
                     }
                     prm[2] = R778_IN_ORDER(s->ent[node->dobj].f98[1]);
                     prm[3] = R778_IN_ORDER(s->ent[node->dobj].f98[0]);
-                    yiRender_addUnpackBlock(s, 5, prm, 1);
                     last = node->dobj;
-                    r778_ref(s, &s->ent[last], 5);
-                    if (s->w67F20 & 0x40000) {
-                        fv[0] = (float)s->ent[last].rgbaA0[0] - 128.0f;
-                        fv[1] = (float)s->ent[last].rgbaA0[1] - 128.0f;
-                        fv[2] = (float)s->ent[last].rgbaA0[2] - 128.0f;
-                        fv[3] = (float)s->ent[last].rgbaA0[3] - 128.0f;
-                        yiRender_addUnpackBlock(s, 7, fv, 1);
-                        fv[0] = (float)s->ent[last].rgbaA4[0] * 0.0078125f;
-                        fv[1] = (float)s->ent[last].rgbaA4[1] * 0.0078125f;
-                        fv[2] = (float)s->ent[last].rgbaA4[2] * 0.0078125f;
-                        fv[3] = (float)s->ent[last].rgbaA4[3] * 0.0078125f;
-                        yiRender_addUnpackBlock(s, 6, fv, 1);
+                    if (!map) {
+                        yiRender_addUnpackBlock(s, 5, prm, 1);
+                        r778_ref(s, &s->ent[last], 5);
+                        if (s->w67F20 & 0x40000) {
+                            fv[0] = (float)s->ent[last].rgbaA0[0] - 128.0f;
+                            fv[1] = (float)s->ent[last].rgbaA0[1] - 128.0f;
+                            fv[2] = (float)s->ent[last].rgbaA0[2] - 128.0f;
+                            fv[3] = (float)s->ent[last].rgbaA0[3] - 128.0f;
+                            yiRender_addUnpackBlock(s, 7, fv, 1);
+                            fv[0] = (float)s->ent[last].rgbaA4[0] * 0.0078125f;
+                            fv[1] = (float)s->ent[last].rgbaA4[1] * 0.0078125f;
+                            fv[2] = (float)s->ent[last].rgbaA4[2] * 0.0078125f;
+                            fv[3] = (float)s->ent[last].rgbaA4[3] * 0.0078125f;
+                            yiRender_addUnpackBlock(s, 6, fv, 1);
+                        }
                     }
                 }
-                r778_ref(s, node->packet, node->qwc);
+                submitNode(s, node, map);
                 s->w67F2C += node->w40;
                 node = node->next;
                 s->w67F30++;
             }
         }
     }
-    r778_ref(s, &s->cameraPacket, 5);
+    if (map) {
+        map->camera = s->cameraPacket.m;
+    } else {
+        r778_ref(s, &s->cameraPacket, 5);
+    }
     tail = 0;
     head = 0;
     zmin = 3.402823466e+38f;
@@ -970,8 +1020,10 @@ void yiRender_draw(void *p, int v)
             }
             prm[2] = R778_IN_ORDER(s->ent[node->dobj].f98[1]);
             prm[3] = R778_IN_ORDER(s->ent[node->dobj].f98[0]);
-            yiRender_addUnpackBlock(s, 5, prm, 1);
-            if (last != node->dobj) {
+            if (!map) {
+                yiRender_addUnpackBlock(s, 5, prm, 1);
+            }
+            if (!map && last != node->dobj) {
                 last = node->dobj;
                 r778_ref(s, &s->ent[last], 5);
                 if (s->w67F20 & 0x40000) {
@@ -987,7 +1039,7 @@ void yiRender_draw(void *p, int v)
                     yiRender_addUnpackBlock(s, 6, fv, 1);
                 }
             }
-            r778_ref(s, node->packet, node->qwc);
+            submitNode(s, node, map);
             s->w67F2C += node->w40;
             s->w67F30++;
         }
@@ -1003,12 +1055,14 @@ void yiRender_draw(void *p, int v)
                 prm[0] = 0;
             }
             prm[3] = R778_IN_ORDER(s->ent[node->dobj].f98[0]);
-            yiRender_addUnpackBlock(s, 5, prm, 1);
-            if (last != node->dobj) {
+            if (!map) {
+                yiRender_addUnpackBlock(s, 5, prm, 1);
+            }
+            if (!map && last != node->dobj) {
                 last = node->dobj;
                 r778_ref(s, &s->ent[last], 5);
             }
-            r778_ref(s, node->packet, node->qwc);
+            submitNode(s, node, map);
             s->w67F2C += node->w40;
             s->w67F30++;
         } while ((node = node->prevDrawn) != 0);

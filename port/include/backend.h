@@ -28,7 +28,7 @@ typedef struct FfxGraphics {
     void (*dma)(const FfxDma *transfer);
     void (*fifo)(int channel, const void *data, u32 quadwords);                 /* MFIFO: a finished piece of the VIF1 chain */
     void (*display)(const FfxDisplay *display);                                 /* the next frame is ready to be shown */
-    int (*solid)(void);                                                         /* has VU1 drawn anything since the last call? may be 0 */
+    int (*solid)(void);                                                         /* has any 3D geometry been submitted since the last call? may be 0 */
     void (*squeeze)(float width);                                               /* from now on windows are drawn so much narrower; may be 0 */
     void (*store)(u64 bitbltbuf, u64 trxpos, u64 trxreg, void *out, u32 size);  /* read back a rectangle of GS memory */
     /* An IPU command. control is the IPU_CTRL register, whose status bits the function sets; returns the result (IPU_CMD) */

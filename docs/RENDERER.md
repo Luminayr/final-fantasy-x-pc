@@ -64,8 +64,10 @@ The default `--vu1 blocks` and the instruction interpreter `--vu1 steps` remain 
 map and character passes, `--vu1 native` uses the C geometry routines. The character model loop
 calls `drawMesh` with expanded vertices, material, matrices and lights. It waits for the preceding
 texture upload before submitting the first part. The pass setup controls palette changes between
-surfaces and highlights. Map and effect packets still use an adapter for unpacked streams. Unknown
-programs or entries fall back to the block interpreter. The picture test requires zero interpreted
+surfaces and highlights. The map loop calls `drawMapMesh` with the original compressed groups,
+matrices and animation parameters. The front end records both kinds of mesh for wide windows.
+The native report also counts groups still received through VIF. Unknown programs or entries
+fall back to the block interpreter. The picture test requires zero interpreted
 programs when testing the native path. See [Geometry](GEOMETRY.md) for the packet layouts.
 
 `--vu1 check` compares the two interpreters. It also checks the map matrices, state, tags and vertex

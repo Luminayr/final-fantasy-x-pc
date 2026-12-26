@@ -32,4 +32,16 @@ typedef struct DrawLights {
 int nativeGeometry(void);
 void drawMesh(const DrawMesh *mesh, const DrawMaterial *material, const DrawMatrices *matrices, const DrawLights *lights);
 
+
+typedef struct DrawMap {
+    const float (*screen)[4], (*camera)[4], (*local)[4], (*texture)[4];
+    const void *model;
+    const float *centre, *scale, *fog;
+    float bounds[4], tint[4], bias[4];
+    u32 animation[4];
+} DrawMap;
+
+/* Each map node on the disc holds a sequence of compressed triangle groups. */
+void drawMapMesh(const void *data, u32 bytes, const DrawMap *map);
+
 #endif

@@ -126,11 +126,18 @@ static void frontDisplay(const FfxDisplay *d)
     s_Aspect = d->aspect;
 }
 
+static int s_Solid;
+
+void frontMarkSolid(void)
+{
+    s_Solid = 1;
+}
+
 static int frontSolid(void)
 {
-    int sent = vu1Sent;
+    int sent = s_Solid;
 
-    vu1Sent = 0;
+    s_Solid = 0;
     return sent;
 }
 
@@ -305,6 +312,10 @@ void ffxRendererReport(void)
             }
         }
         if (ffxOptions.vu1 == VU1_CHECK || ffxOptions.vu1 == VU1_NATIVE) {
+            if (ffxOptions.vu1 == VU1_NATIVE) {
+                fprintf(stderr, "ffx: unpacked %llu map groups, %llu character groups through VIF\n",
+                        vu1Stats.mapGroups, vu1Stats.characterGroups);
+            }
             fprintf(stderr, "ffx: %s %llu map triangles and %llu clipped polygons\n",
                     ffxOptions.vu1 == VU1_CHECK ? "checked" : "native", vu1Stats.triangles, vu1Stats.clipped);
             fprintf(stderr, "ffx: %s %llu character vertices, %llu shadow, %llu specular\n",

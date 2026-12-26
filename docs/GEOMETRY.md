@@ -76,3 +76,13 @@ its dot product with 34.xyz scaled by 34.w. Project onto the basis at 30, multip
 add 0.5. Multiply those two coordinates and one by the reciprocal of screen w. Colour comes from
 29. Reuse the surface fog and rejection bits. The combined pass writes over the surface packet
 at TOP + 183 after submitting the shadow. The highlight alone reuses the input at TOP.
+
+## Map files
+
+`yi_17A9C0.c` reads each node after its 64-byte header. The file already holds compressed
+groups, so the game can pass them to the renderer directly. The first ten vectors describe
+a group. A four-register material update can precede the triangles. The attribute streams
+are RGBA bytes, signed 16-bit texture pairs and float position triples. Row values supply
+the two missing texture lanes and position w. An animated group may include a fourth
+stream. Material transfers can occur between groups. The game still chooses the camera
+and sort order and controls the animation, clipping and colour adjustment per object.
