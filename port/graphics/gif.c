@@ -947,6 +947,34 @@ static void packed(u32 descriptor, const u32 *d)
     }
 }
 
+void gsDrawSurface(u32 primitive, const void *vertices, u32 count, int perspective)
+{
+    const u32 *v = vertices;
+
+    s_Q = 1;
+    gsWriteRegister(0, primitive);
+    for (u32 i = 0; i < count; i++, v += 12) {
+        packed(perspective ? 2 : 3, v);
+        packed(1, v + 4);
+        packed(4, v + 8);
+    }
+}
+
+void gsDrawShadow(u32 primitive, const void *vertices, u32 count, const u32 *colour, int semi)
+{
+    const u32 *v = vertices;
+
+    s_Q = 1;
+    packed(1, colour);
+    gsWriteRegister(0x22, semi ? 2 : 0);
+    gsWriteRegister(0, primitive);
+    for (u32 i = 0; i < count; i++, v += 8) {
+        packed(3, v);
+        packed(4, v + 4);
+    }
+    gsWriteRegister(0x22, 0);
+}
+
 u32 gifWrite(int path, const void *data, u32 quadwords)
 {
     Path *p = &s_Paths[path];

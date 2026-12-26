@@ -11,6 +11,9 @@
 #include "ffx/chr_gs_packet.h"
 #include "ffx/globals.h"
 #include "chr_packet.h"
+#include "draw.h"
+#include "ffx/dma_channel.h"
+#include "game/main/sg_c.h"
 
 /* DEBT(TYPE): global type guessed from the access width only */
 void func_0010EA50(s32 v)
@@ -339,19 +342,23 @@ QwPkt *Ch_PacketAppendFlush(QwPkt *pkt)
     return pkt + 1;
 }
 
-void *Ch_PacketSetMaterialColor(QwPkt *pkt, s32 idx)
+static void materialColour(float *colour, int idx)
 {
     u8 *p = DISC_PTR(u8, DISC_PTR(u32, g_ChrPacketMaterialTable)[idx]);
-    QwPkt unused;
 
+    colour[0] = (float)p[4] * g_ChrEffectColorR * 2.0f;
+    colour[1] = (float)p[5] * g_ChrEffectColorG * 2.0f;
+    colour[2] = (float)p[6] * g_ChrEffectColorB * 2.0f;
+    colour[3] = (float)g_ChrEffectAlpha;
+}
+
+void *Ch_PacketSetMaterialColor(QwPkt *pkt, s32 idx)
+{
     pkt->d[0] = 0x10000002;
     pkt->w[2] = 0x10000000;
     pkt->w[3] = 0x6C010023;
     pkt++;
-    pkt->f[0] = (float)p[4] * g_ChrEffectColorR * 2.0f;
-    pkt->f[1] = (float)p[5] * g_ChrEffectColorG * 2.0f;
-    pkt->f[2] = (float)p[6] * g_ChrEffectColorB * 2.0f;
-    pkt->f[3] = (float)g_ChrEffectAlpha;
+    materialColour(pkt->f, idx);
     pkt++;
     pkt->d[0] = 0x14000000;
     pkt->d[1] = 0;
@@ -620,7 +627,7 @@ typedef struct Dst10F818 {
     u_long128 q220;
 } Dst10F818;
 
-void Ch_PacketBuildSpecLight(Dst10F818 *dst)
+static void specularLight(void)
 {
     float mat0[4][4];
     float mat1[4][4];
@@ -646,6 +653,11 @@ void Ch_PacketBuildSpecLight(Dst10F818 *dst)
     sceVu0TransposeMatrix(g_ChrSpecLightMatrix, g_ChrSpecLightMatrix);
     g_ChrSpecLightCamPos.f[3] = g_ChrPacketSpecSize;
     g_ChrSpecLightDir.f[3] = g_ChrPacketSpecCoefficient;
+}
+
+void Ch_PacketBuildSpecLight(Dst10F818 *dst)
+{
+    specularLight();
     dst->w1D0 = (u8)g_ChrPacketSpecColorR;
     dst->w1D4 = (u8)g_ChrPacketSpecColorG;
     dst->w1D8 = (u8)g_ChrPacketSpecColorB;
@@ -668,6 +680,97 @@ extern const Vu1Mode g_ChrVu1DrawModeTable[];
 extern QwPkt g_ChrVu1GifTag;
 
 /* Builds the VU1 draw packet for one model: VIF/GIF setup, then one giftag + vertex run per part. */
+static void drawModelPart(const ChrModelPart *part, DrawMaterial *material, const DrawMatrices *matrices, const DrawLights *lights)
+{
+    const u8 *data = DISC_PTR(u8, part->data);
+    int list = !(part->flags & 1);
+    SgExpandedVertex vertices[60];
+
+    for (u32 block = 0; block < (list ? 1 : part->count); block++) {
+        const ChrStripBlock *strips = (const ChrStripBlock *)data;
+        const SgPackedVertex *in = (const SgPackedVertex *)(data + (list ? 0 : strips->vertexOffset));
+        u32 count = list ? part->count : strips->vertexCount;
+        DrawMesh mesh = { vertices, count, list };
+
+        if (!count || count > 60) {
+            BREAK();
+        }
+        for (u32 i = 0; i < count; i++) {
+            sgExpandVertex(vertices + i, in + i);
+        }
+        if (!list) {
+            u32 at = 0;
+
+            for (u32 i = 0; i < strips->stripCount; i++) {
+                if (!strips->lengths[i] || at + strips->lengths[i] > count) {
+                    BREAK();
+                }
+                vertices[at].count = strips->lengths[i];
+                at += strips->lengths[i];
+            }
+            if (at != count) {
+                BREAK();
+            }
+            data += 16 * strips->quadwords;
+        }
+        drawMesh(&mesh, material, matrices, lights);
+        material->bind = material->palette = 0;
+    }
+}
+
+static void drawModel(const ChrSlotData *model)
+{
+    const ChrModelPart *parts = DISC_PTR(ChrModelPart, model->parts);
+    DrawMatrices matrices = {
+        g_ChrPacketLocalScreenMatrix, g_ChrPacketLocalClipMatrix, g_ChrPacketShadowScreenMatrix, g_ChrPacketShadowClipMatrix
+    };
+    DrawLights lights = { .directions = g_ChrPacketLocalLightMatrix, .colours = g_SgLightColorMatrix };
+    DrawMaterial material = {
+        /* The pass setup decides whether the two contexts exchange palettes. */
+        .reloadPalette = g_ChrPacketGifTag[1] == 0xE,
+        .shadowColour = { (u8)g_ChrPacketShadowColorR, (u8)g_ChrPacketShadowColorG, (u8)g_ChrPacketShadowColorB, 255 },
+        .shadow = g_ChrPacketShadow, .shadowSemi = (u8)g_ChrPacketShadowSemi,
+        .shadowTexture = g_ChrPacketShadowTexture && !g_ChrPacketShadowColorR && !g_ChrPacketShadowColorG && !g_ChrPacketShadowColorB,
+        .fog = !(yiGetRenderStatus() & 8)
+    };
+    float start, end, amount;
+    int texture = -1;
+
+    yiGetFogParam(&start, &end, &amount);
+    lights.fogScale = -(255.0f / (end - start));
+    lights.fogMin = 255.0f - amount;
+    if (g_ChrPacketSpecular) {
+        specularLight();
+        material.highlight = Sg_TextureGetSpecular();
+        lights.eye = g_ChrSpecLightCamPos;
+        lights.light = g_ChrSpecLightDir;
+        lights.basis = g_ChrSpecLightMatrix;
+        lights.specularColour[0] = (u8)g_ChrPacketSpecColorR;
+        lights.specularColour[1] = (u8)g_ChrPacketSpecColorG;
+        lights.specularColour[2] = (u8)g_ChrPacketSpecColorB;
+        lights.specularColour[3] = (u8)g_ChrPacketSpecColorA;
+    }
+    for (int i = 0; i < model->partCount; i++) {
+        const ChrModelPart *part = parts + i;
+
+        materialColour(material.colour, part->material);
+        if (g_ChrPacketTexture && texture != part->texture) {
+            texture = part->texture;
+            material.texture = &g_ChrCurTextureLinks[texture];
+            material.bind = 1;
+        }
+        material.textured = (part->flags & 2) && g_ChrPacketTexture;
+        int cull = !(part->flags & 4) && g_ChrPacketCull;
+        int specular = (part->flags & 8) && g_ChrPacketSpecular;
+
+        material.palette = !i || material.bind || part->material != parts[i - 1].material ||
+                           cull != material.cull || specular != material.specular;
+        material.cull = cull;
+        material.specular = specular;
+        drawModelPart(part, &material, &matrices, &lights);
+    }
+}
+
 QwPkt *Ch_CreateVu1Packet(ChrEnt *arg)
 {
     u8 cur[3];
@@ -697,6 +800,12 @@ QwPkt *Ch_CreateVu1Packet(ChrEnt *arg)
     }
     if (g_ChrPacketFSpecular != 0) {
         g_ChrPacketSpecular = 1;
+    }
+    if (nativeGeometry()) {
+        /* The preceding texture upload may still be waiting in the scratchpad. */
+        sceDmaSync(sceDmaGetChan(8), 0, 0);
+        drawModel(hdr);
+        return Sg_GetSpadPtr_thunk();
     }
     pkt = Sg_GetSpadPtr_thunk();
     pkt->d[1] = 0;

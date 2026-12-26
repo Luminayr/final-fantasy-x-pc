@@ -40,6 +40,8 @@ enum { GIF_PATH1, GIF_PATH2, GIF_PATH3 };
 void gifReset(void);
 u32 gifWrite(int path, const void *data, u32 quadwords);   /* returns how many were used: PATH1 stops after a tag with EOP */
 int gifIdle(int path);                                     /* no packet is unfinished */
+void gsDrawSurface(u32 primitive, const void *vertices, u32 count, int perspective);
+void gsDrawShadow(u32 primitive, const void *vertices, u32 count, const u32 *colour, int semi);
 void gsWriteRegister(u32 reg, u64 value);
 void gsStoreImage(u64 bitbltbuf, u64 trxpos, u64 trxreg, void *out, u32 size);
 void gsStoreCurrent(void *out, u32 size);                  /* the rectangle of the registers */
