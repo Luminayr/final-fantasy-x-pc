@@ -1035,7 +1035,8 @@ static void showOnMain(void *arg)
 /* Main memory gets the frame buffers, the rest is the same as for the software renderer. The window does not come here. */
 static void gpuShow(const FfxDisplayState *display, FfxPicture *picture)
 {
-    static const GsPages all = { { ~0ull, ~0ull, ~0ull, ~0ull, ~0ull, ~0ull, ~0ull, ~0ull } };
+    GsDisplay d;
+    GsPages pages = { 0 };
 
     if (gsScale > 1) {
         struct { const FfxDisplayState *display; FfxPicture *picture; } show = { display, picture };
@@ -1043,8 +1044,10 @@ static void gpuShow(const FfxDisplayState *display, FfxPicture *picture)
         sdlCall(showOnMain, &show);
         return;
     }
-    textureRestore(NULL);
-    gpuRead(all.bits);
+    gsDescribeDisplay(&d, display);
+    gsDisplayPages(&pages, &d);
+    textureRestore(&pages);
+    gpuRead(pages.bits);
     gsReadDisplay(display, picture);
 }
 
@@ -1060,13 +1063,15 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
     SDL_GPUStorageTextureReadWriteBinding to = { .cycle = true };
     SDL_GPUComputePass *pass;
     GsDisplay d;
+    GsPages pages = { 0 };
 
     if (!s_Open) {
         return 0;
     }
-    uploadPending(&s_Pending);
-    record(commands);
     gsDescribeDisplay(&d, display);
+    gsDisplayPages(&pages, &d);
+    uploadPending(&pages);
+    record(commands);
     if (!d.width || !d.height) {
         return 0;
     }

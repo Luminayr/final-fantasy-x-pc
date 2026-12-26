@@ -114,6 +114,32 @@ static int intraPicture(void)
     return 0;
 }
 
+static int displayPages(void)
+{
+    FfxDisplayState d = { .pmode = 1, .dispfb1 = (1ull << 9) | 2, .display1 = (31ull << 44) | (63ull << 32) };
+    GsDisplay display;
+    GsPages pages = { 0 };
+
+    gsDescribeDisplay(&display, &d);
+    gsDisplayPages(&pages, &display);
+    CHECK(pages.bits[0] == 4 && !pages.bits[1]);
+    d.pmode = 3;
+    d.dispfb2 = d.dispfb1 | (1ull << 43);
+    d.display2 = d.display1;
+    gsScale = 3;
+    gsDescribeDisplay(&display, &d);
+    gsDisplayPages(&pages, &display);
+    CHECK(pages.bits[0] == 12);
+    gsScale = 1;
+    d.pmode = 2;
+    d.dispfb2 = 511 | (1ull << 9) | (2047ull << 32);
+    pages = (GsPages){ 0 };
+    gsDescribeDisplay(&display, &d);
+    gsDisplayPages(&pages, &display);
+    CHECK(pages.bits[0] == 1ull << 30 && pages.bits[7] == 1ull << 63);
+    return 0;
+}
+
 static int samplePages(void)
 {
     GsState s = { 0 };
@@ -152,6 +178,7 @@ int main(void)
     GsPixel old = { 0, 2 }, pixel;
 
     CHECK(!samplePages());
+    CHECK(!displayPages());
     CHECK(!movieFields());
     CHECK(!intraPicture());
     vifReset();

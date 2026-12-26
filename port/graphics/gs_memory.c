@@ -209,6 +209,25 @@ void gsDescribeDisplay(GsDisplay *out, const FfxDisplayState *d)
     out->uniforms[31] = d->bgcolor & 0xFFFFFF;
 }
 
+/* A screen update needs only the two display rectangles. At higher scales
+ * the first circuit can extend by a fraction of a line in either direction. */
+void gsDisplayPages(GsPages *pages, const GsDisplay *display)
+{
+    for (u32 i = 0; i < 2; i++) {
+        const s32 *c = display->uniforms + i * 12;
+        int shift = i ? 0 : display->uniforms[22];
+        u32 y = c[5], h = c[3];
+
+        if (shift < 0 && y) {
+            y--;
+            h++;
+        } else if (shift > 0) {
+            h++;
+        }
+        gsTransferPages(pages, c[6], c[8], c[9], c[4], y, c[2], h);
+    }
+}
+
 static int fetch(const Circuit *c, int x, int y, u32 *color)
 {
     x -= c->x;

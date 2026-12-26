@@ -74,6 +74,7 @@ typedef struct GsDisplay {
     s32 uniforms[32];
 } GsDisplay;
 void gsDescribeDisplay(GsDisplay *out, const FfxDisplayState *display);
+void gsDisplayPages(GsPages *pages, const GsDisplay *display);
 /* A picture for the display from local memory, 0xAABBGGRR. */
 void gsReadDisplay(const FfxDisplayState *display, FfxPicture *picture);
 
