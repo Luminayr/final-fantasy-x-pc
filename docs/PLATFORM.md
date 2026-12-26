@@ -185,6 +185,7 @@ and reload there before departure. They board the S.S. Liki, meet O'aka below de
 in the corridor. The twelfth reload returns to the corridor. They fight Sin on deck and
 Echuilles underwater, reach Kilika and save on the dock. The thirteenth reload checks event 43 and map 116.
 They follow the Sending through the movie to Kilika Inn. The fourteenth reload checks event 152 and map 127.
+They meet Wakka by the wreck and enter Kilika Woods. The fifteenth reload checks event 18, map 131 and the player position at blank 2300.
 Each overwrite must change slot 1, retain the file size and load the expected event and map in a new process.
 
     FFX_DISC=/absolute/path/to/disc.iso ctest --test-dir build -R '^save_load(_sound)?$' --output-on-failure

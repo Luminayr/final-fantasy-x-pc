@@ -1,4 +1,4 @@
-"""Save and reload at fourteen checkpoints from the highway to Kilika Inn."""
+"""Save and reload at fifteen checkpoints from the highway to Kilika Woods."""
 import argparse
 import hashlib
 from itertools import zip_longest
@@ -112,13 +112,15 @@ def same_replay(traces, saves):
     return True
 
 
-def play(args, card, pad, script, end, steps, trace=None):
+def play(args, card, pad, script, end, steps, trace=None, position=None):
     pad.write_text(script)
     command = [args.program, "--disc", args.disc, "--sound", args.sound, "--clock", "20260101120000",
                "--card", str(card), "--pad", str(pad), "--check-heap", "--vsyncs", str(end)]
     if trace is not None:
         command.extend(["--state-every", "500"])
         print("Replay", command)
+    elif position:
+        command.extend(["--state-every", str(end)])
     run = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=1800)
     lines = run.stdout.decode("utf-8", "replace").splitlines()
     if trace is not None:
@@ -126,6 +128,11 @@ def play(args, card, pad, script, end, steps, trace=None):
         samples = [int(line.split()[1][:-1]) for line in lines if "] state " in line]
         if samples != [1, *range(500, end + 1, 500)]:
             print("Missing replay samples", samples)
+            return False
+    if position:
+        sample = next((line for line in lines if line.startswith(f"[ffx {end}] state ")), "")
+        if f" player={position} " not in sample:
+            print("Expected player position", position, "at", end, "got", sample)
             return False
     if args.sound == "iop":
         steps = ["sound: the driver runs"] + steps
@@ -175,10 +182,10 @@ def main():
             return 1
         slot = slots[0] / slots[0].name
 
-        def replay(name, end, steps, extra="", *, overwrite=True, trace=None):
+        def replay(name, end, steps, extra="", *, overwrite=True, trace=None, position=None):
             previous = slot.read_bytes()
             script = (HERE / name).read_text() + extra
-            if not play(args, card, pad, script, end, ["menu mode: 1048576", *steps], trace):
+            if not play(args, card, pad, script, end, ["menu mode: 1048576", *steps], trace, position):
                 return False
             if overwrite:
                 current = slot.read_bytes() if slot.is_file() else b""
@@ -331,7 +338,13 @@ def main():
                  "event: 152", "map: 127", "menu mode: 2097152"]
         if not replay("dock.pad", 21961 if args.sound == "iop" else 20025, steps, inn_save(args.sound)):
             return 1
-        if not replay("inn.pad", 2300, ["event: 152", "map: 127"], overwrite=False):
+        steps = ["event: 152", "map: 127", "event: 46", "map: 126", "event: 16", "map: 117",
+                 "message window 1: .4/Temple's beyond the/jungle there. Let's go!", "event: 46", "map: 126",
+                 "event: 152", "map: 127", "event: 46", "map: 126", "event: 18", "map: 131", "menu mode: 2097152"]
+        if not replay("inn.pad", 26103, steps):
+            return 1
+        if not replay("woods.pad", 2300, ["event: 18", "map: 131"], overwrite=False,
+                      position="c28b1465,c1dc20ef,c3f652ac"):
             return 1
         if args.save_card:
             shutil.copytree(lodge, args.save_card)
