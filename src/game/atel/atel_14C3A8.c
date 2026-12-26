@@ -4,6 +4,7 @@
  * buffer that the script supplies. Nothing is stepped or drawn during a battle. The end of the file has text helpers:
  * numbers to digits, removing or replacing leading characters, and reading a hex number. */
 #include "common.h"
+#include "ffx/host_hooks.h"
 #include "ffx/gs_env.h"
 #include "ffx/chr_motion_names.h"
 #include "ffx/atel_rumble.h"
@@ -115,10 +116,11 @@ void AtelExecDrawShape(void) {
             ShapeAnimation *base = e->animation;
             OpShapePacket *shape;
             mat = g_AtelShapeBaseMatrix;
-            mat.m[0][0] = (float)e->scaleX * (1.0f / 256.0f);
+            mat.m[0][0] = (float)e->scaleX * (1.0f / 256.0f) * ffxWide;
             mat.m[1][1] = (float)e->scaleY * (1.0f / 256.0f);
-            mat.m[3][0] += (float)e->x;
+            mat.m[3][0] += (float)e->x * ffxWide;
             mat.m[3][1] += (float)e->y;
+            ffxWidePainted();
             shape = shapePacketAt(base, (e->frame + base->frames)->offset);
             SHAPE_RGBA(shapeWork.draw)[0] = (u32)(e->brightness * e->red) / 0xFFU;
             SHAPE_RGBA(shapeWork.draw)[1] = (u32)(e->brightness * e->green) / 0xFFU;

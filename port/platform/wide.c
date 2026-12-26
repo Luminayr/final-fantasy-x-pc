@@ -12,7 +12,7 @@ const char *const ffxAspectNames[FFX_ASPECTS] = { "4:3", "16:10", "16:9", "21:9"
 const float ffxAspects[FFX_ASPECTS] = { 4.0f / 3.0f, 16.0f / 10.0f, 16.0f / 9.0f, 64.0f / 27.0f };      /* 21:9 is 2560 x 1080 */
 
 float ffxWide = 1.0f;
-static int s_Part, s_Aspect;
+static int s_Part, s_Aspect, s_Painted;
 
 int ffxAspectSelect(const char *name)
 {
@@ -27,10 +27,17 @@ int ffxAspectSelect(const char *name)
     return -1;
 }
 
+void ffxWidePainted(void)
+{
+    s_Painted = 1;
+}
+
 void ffxWidePart(int part)
 {
     int solid = ffxGraphics->solid ? ffxGraphics->solid() : 1;      /* since the last part began */
 
+    solid |= s_Painted;
+    s_Painted = 0;
     if (part == FFX_WIDE_WINDOWS && !solid) {
         part = FFX_WIDE_OFF;      /* the title and other pictures without a scene behind them: made for 4:3 */
     }

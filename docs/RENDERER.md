@@ -17,10 +17,12 @@ At 4:3 `ffxWide` is 1 and nothing changes.
   clip matrices and `yiRender_setfrustum`, which decides what part of a map is drawn.
 - Painted backgrounds (`rcbgLayerPackQuad`, `rcbgLayerPackGrid`) keep their shape and fit the characters in front of them. Most are
   512 pixels wide, so the sides stay black until somebody adds more picture there.
+- So do the pictures that event scripts lay over the scene (`AtelExecDrawShape`): logos, title, names in the credits. A frame with
+  a painted background or such a picture counts as a scene (`ffxWidePainted`), even with nothing in 3D.
 - Windows and texts have fixed places. `Sg_MainLoop` tells where they begin (`ffxWidePart`), and `gif.c` makes them narrower
   around the middle, except for what covers the whole width, such as fades. They take two samples per pixel (`GS_NARROW`).
 - `MsRotTransPers` gives places for windows and cursors over characters, so it undoes the factor.
-- Movies, the full-screen menus and frames in which VU1 draws nothing (logos, title) stay 4:3 with black bars.
+- Movies, the full-screen menus and frames with nothing of a scene stay 4:3 with black bars.
 
 PNG files hold the frame buffer: stretch those of wide scenes to the shape. The game never meant the sides to be seen. Of 33 events
 looked at in 16:9, one (60) has a gap in a wall there; people may also stand still or appear at the edge.
