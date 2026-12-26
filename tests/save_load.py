@@ -1,4 +1,4 @@
-"""Save and reload at seventeen checkpoints from the highway to Kilika - Great Hall."""
+"""Save and reload at eighteen checkpoints from the highway through the Kilika trials."""
 import argparse
 import hashlib
 from itertools import zip_longest
@@ -365,6 +365,22 @@ def main():
             return 1
         if not replay("great_hall.pad", 2300, ["event: 96", "map: 135"], overwrite=False,
                       position="42391cd6,407f9ab1,41a0374d"):
+            return 1
+        # The approach to Wakka in the chamber differs with voices.
+        # Both routes meet at the confirmation of Ifrit's name.
+        chamber = "ifrit_sound.pad" if args.sound == "iop" else "ifrit.pad"
+        walk = "".join((HERE / name).read_text() for name in ("cloister.pad", chamber, "lord_ochu.pad"))
+        steps = ["event: 96", "map: 135", "event: 44", "map: 138", "event: 108", "map: 139",
+                 "event: 45", "map: 140", "menu mode: 524297", "event: 78", "map: 134", "event: 297", "map: 10",
+                 "event: 78", "map: 134", "event: 18", "map: 131", "battle status: 1", "fighter 20: 0 of 140 HP",
+                 "fighter 9: command 3100", "fighter 21: 0 of 300 HP", "fighter 22: 0 of 110 HP", "battle status: 0",
+                 "battle status: 1", "fighter 20: 4649 of 4649 HP", "fighter 9: command 3100", "fighter 8: command 3100",
+                 "fighter 0: 0 of 520 HP", "fighter 0: 260 of 520 HP", "fighter 20: 0 of 4649 HP", "battle status: 0",
+                 "menu mode: 2097152"]
+        if not replay("great_hall.pad", 93560, steps, walk):
+            return 1
+        if not replay("woods.pad", 2300, ["event: 18", "map: 131"], overwrite=False,
+                      position="c28b1465,c1dc20ef,c3f652ac"):
             return 1
         if args.save_card:
             shutil.copytree(lodge, args.save_card)

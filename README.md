@@ -8,7 +8,7 @@ with graphics and sound. It reads the executable, movies, sound driver and asset
 The two card tests start on empty cards and follow the story through the highway, the ruins, the salvage ship,
 the Sphere Grid tutorial, the underwater ruins and Besaid through the Cloister of Trials, naming Valefor
 and the duel with Kimahri, then from Besaid Beach aboard the S.S. Liki through Kilika Woods. They defeat Sinspawn Geneaux
-and enter Kilika Temple. Each of seventeen saves is reloaded in a new process.
+and clear the Kilika trials, then defeat Lord Ochu on the return trip. Each of eighteen saves is reloaded in a new process.
 Both renderers show [interlaced movie fields](docs/RENDERER.md#pal-movie-fields) at 50 Hz. The effects of spells,
 attacks and events and the Game Over screen run their own code. See [platform limits](docs/PLATFORM.md#stubs)
 and [sound](docs/SOUND.md). See [tested hosts](docs/PLATFORM.md#tested-hosts) for Linux and Windows. The repository holds no game data.
