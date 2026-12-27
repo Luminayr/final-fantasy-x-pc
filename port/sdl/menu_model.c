@@ -70,6 +70,7 @@ static const Choice s_Qol[] = {
     CHOICE("10x Arena capture", capture10x, s_OffOn, 0, "Capturing 1 fiend counts as 10 for the Monster Arena (max 10)."),
     CHOICE("100% item drops", boostDrops, s_OffOn, 0, "Guarantee post-battle item drops whenever an enemy has a drop item."),
     CHOICE("Lulu Fury fix", luluOverdriveFix, s_OffOn, 0, "Lift Lulu's Fury Overdrive damage penalty and allow Magic Booster."),
+    CHOICE("High-poly party", forceHighPoly, s_OffOn, 0, "Use high-poly cutscene models (c101-c108) for party members and Seymour."),
 };
 static const Choice s_Bugfixes[] = {
     CHOICE("Original bugfixes", bugfixes, s_BugfixPreset, 0, "Master preset: Vanilla PS2 behavior or all recommended bugfixes."),
@@ -79,6 +80,8 @@ static const Choice s_Bugfixes[] = {
     CHOICE("FMV macroblock pack", fixMoviePack, s_OffOn, 0, "SaMovPackDecodedToU8: pack 12 groups (1 macroblock) instead of 24."),
     CHOICE("Underwater battle SFX", fixUnderwaterSfx, s_OffOn, 0, "Keep se008028.sep in SndSepClearMask during map 32 battle."),
     CHOICE("Misc original bugs", fixMiscBugs, s_OffOn, 0, "TOBtlDrawStatusWin, Sg_EventjumpInit, yiPalette_Update, MsScaleAboutPoint."),
+    CHOICE("Widescreen chr clip", fixWidescreenChr, s_OffOn, 0, "Widen character clip frustum and screen bounds in 16:9 / 21:9."),
+    CHOICE("EE FPU NaN/Inf guard", fixFpuClamp, s_OffOn, 0, "Prevent IEEE NaN/Inf in cloth physics, polar angles, and geometry."),
 };
 static const Choice s_Controls[] = {
     CHOICE("Vibration strength", vibration, s_Vibration, 1, "The game's own Config must have Vibration on as well."),
@@ -326,10 +329,11 @@ static void step(Menu *m, int by, int around)
         if (m->page == MENU_BUGFIXES) {
             if (m->row == 0) {
                 m->s.fixBlastPunch = m->s.fixDeltaAttack = m->s.fixOpuVran = m->s.fixMoviePack =
-                    m->s.fixUnderwaterSfx = m->s.fixMiscBugs = next;
+                    m->s.fixUnderwaterSfx = m->s.fixMiscBugs = m->s.fixWidescreenChr = m->s.fixFpuClamp = next;
             } else {
                 int all = m->s.fixBlastPunch && m->s.fixDeltaAttack && m->s.fixOpuVran &&
-                          m->s.fixMoviePack && m->s.fixUnderwaterSfx && m->s.fixMiscBugs;
+                          m->s.fixMoviePack && m->s.fixUnderwaterSfx && m->s.fixMiscBugs &&
+                          m->s.fixWidescreenChr && m->s.fixFpuClamp;
                 m->s.bugfixes = all ? 1 : 0;
             }
         }

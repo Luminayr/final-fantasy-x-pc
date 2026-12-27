@@ -4,6 +4,7 @@
  * length), and pushes them out of the body's collision shapes. Extra passes settle the cloth when the character jumps
  * to another place; their number depends on the character. It also holds the global and per-character wind. */
 #include "common.h"
+#include "ffx_features.h"
 #include "vu0.h"
 #include "ffx/vu0_lib.h"
 #include "ffx/chr_cmd.h"
@@ -28,6 +29,22 @@ typedef struct ClothVec4 {
 
 float sqrtf(float x);
 
+static __inline__ float clothSafeDiv(float num, float d)
+{
+    if (ffxFeatures.fixFpuClamp && (!(d > 1e-6f))) {
+        return 0.0f;
+    }
+    return num / d;
+}
+
+static __inline__ float clothSafeSqrt(float d2)
+{
+    if (ffxFeatures.fixFpuClamp && (!(d2 > 0.0f))) {
+        return 0.0f;
+    }
+    return sqrtf(d2);
+}
+
 void Sg_ClothRodMaxPin(ClothSpring *c, int n, ClothVec4 *verts)
 {
     ClothVec4 *sp = (ClothVec4 *)EE_ADDR(0x70000000);
@@ -40,8 +57,8 @@ void Sg_ClothRodMaxPin(ClothSpring *c, int n, ClothVec4 *verts)
         vu0_sub_xyz_vf4(sp, v1, v0);
         d2 = vu0_dot_xyz_vf4(sp, sp);
         if (d2 > c->f8) {
-            float d = sqrtf(d2);
-            vu0_scale_xyz_vf4(sp, sp, c->f4 / d);
+            float d = clothSafeSqrt(d2);
+            vu0_scale_xyz_vf4(sp, sp, clothSafeDiv(c->f4, d));
             vu0_add_xyz_vf4(v1, v0, sp);
         }
     }
@@ -59,8 +76,8 @@ void Sg_ClothRodMax(ClothSpring *c, int n, ClothVec4 *verts)
         vu0_sub_xyz_vf4(sp, v1, v0);
         d2 = vu0_dot_xyz_vf4(sp, sp);
         if (d2 > c->f8) {
-            float d = sqrtf(d2);
-            vu0_scale_xyz_vf4(sp, sp, ((d - c->f4) / d) * 0.5f);
+            float d = clothSafeSqrt(d2);
+            vu0_scale_xyz_vf4(sp, sp, clothSafeDiv(d - c->f4, d) * 0.5f);
             vu0_add_xyz_vf4(v0, v0, sp);
             vu0_sub_xyz_vf4(v1, v1, sp);
         }
@@ -79,8 +96,8 @@ void Sg_ClothRodMinPin(ClothSpring *c, int n, ClothVec4 *verts)
         vu0_sub_xyz_vf4(sp, v1, v0);
         d2 = vu0_dot_xyz_vf4(sp, sp);
         if (d2 < c->f8) {
-            float d = sqrtf(d2);
-            vu0_scale_xyz_vf4(sp, sp, c->f4 / d);
+            float d = clothSafeSqrt(d2);
+            vu0_scale_xyz_vf4(sp, sp, clothSafeDiv(c->f4, d));
             vu0_add_xyz_vf4(v1, v0, sp);
         }
     }
@@ -98,8 +115,8 @@ void Sg_ClothRodMin(ClothSpring *c, int n, ClothVec4 *verts)
         vu0_sub_xyz_vf4(sp, v1, v0);
         d2 = vu0_dot_xyz_vf4(sp, sp);
         if (d2 < c->f8) {
-            float d = sqrtf(d2);
-            vu0_scale_xyz_vf4(sp, sp, ((d - c->f4) / d) * 0.5f);
+            float d = clothSafeSqrt(d2);
+            vu0_scale_xyz_vf4(sp, sp, clothSafeDiv(d - c->f4, d) * 0.5f);
             vu0_add_xyz_vf4(v0, v0, sp);
             vu0_sub_xyz_vf4(v1, v1, sp);
         }
@@ -118,8 +135,8 @@ void Sg_ClothRodFixPin(ClothSpring *c, int n, ClothVec4 *verts)
 
         vu0_sub_xyz_vf4(sp, v1, v0);
         d2 = vu0_dot_xyz_vf4(sp, sp);
-        d = sqrtf(d2);
-        vu0_scale_xyz_vf4(sp, sp, c->f4 / d);
+        d = clothSafeSqrt(d2);
+        vu0_scale_xyz_vf4(sp, sp, clothSafeDiv(c->f4, d));
         vu0_add_xyz_vf4(v1, v0, sp);
     }
 }
@@ -136,8 +153,8 @@ void Sg_ClothRodFix(ClothSpring *c, int n, ClothVec4 *verts)
 
         vu0_sub_xyz_vf4(sp, v1, v0);
         d2 = vu0_dot_xyz_vf4(sp, sp);
-        d = sqrtf(d2);
-        vu0_scale_xyz_vf4(sp, sp, ((d - c->f4) / d) * 0.5f);
+        d = clothSafeSqrt(d2);
+        vu0_scale_xyz_vf4(sp, sp, clothSafeDiv(d - c->f4, d) * 0.5f);
         vu0_add_xyz_vf4(v0, v0, sp);
         vu0_sub_xyz_vf4(v1, v1, sp);
     }
@@ -663,16 +680,18 @@ int Sg_ClothStep(Chr *chr)
                             vu0_sub_xyz_vf4(spr, v, cw);
                             len = vu0_dot_xyz_vf4(spr, spr);
                             if (len < col->f4) {
-                                len = sqrtf(len);
-                                spr->x /= len;
-                                spr->y /= len;
-                                spr->z /= len;
-                                spr->x *= col->f0 - len;
-                                spr->y *= col->f0 - len;
-                                spr->z *= col->f0 - len;
-                                v->x += spr->x;
-                                v->y += spr->y;
-                                v->z += spr->z;
+                                len = clothSafeSqrt(len);
+                                if (!ffxFeatures.fixFpuClamp || len > 1e-6f) {
+                                    spr->x /= len;
+                                    spr->y /= len;
+                                    spr->z /= len;
+                                    spr->x *= col->f0 - len;
+                                    spr->y *= col->f0 - len;
+                                    spr->z *= col->f0 - len;
+                                    v->x += spr->x;
+                                    v->y += spr->y;
+                                    v->z += spr->z;
+                                }
                             }
                         } else if (col->h8 == 2) {
                             ClothVec4 v1D0;
@@ -687,7 +706,7 @@ int Sg_ClothStep(Chr *chr)
                             d = d * col->fC;
                             len = e + d * d;
                             if (len < col->f4) {
-                                len = col->f0 / sqrtf(len);
+                                len = clothSafeDiv(col->f0, clothSafeSqrt(len));
                                 vu0_scale_xyz_vf4(spr, &v1D0, len);
                                 vu0_add_xyz_vf4(v, cw, spr);
                             }

@@ -33,6 +33,7 @@ void sdlFeaturesSync(void)
     ffxFeatures.capture10x = sdlSettings.capture10x;
     ffxFeatures.boostDrops = sdlSettings.boostDrops;
     ffxFeatures.luluOverdriveFix = sdlSettings.luluOverdriveFix;
+    ffxFeatures.forceHighPoly = sdlSettings.forceHighPoly;
     ffxFeatures.bugfixes = sdlSettings.bugfixes;
     ffxFeatures.fixBlastPunch = sdlSettings.fixBlastPunch;
     ffxFeatures.fixDeltaAttack = sdlSettings.fixDeltaAttack;
@@ -40,6 +41,8 @@ void sdlFeaturesSync(void)
     ffxFeatures.fixMoviePack = sdlSettings.fixMoviePack;
     ffxFeatures.fixUnderwaterSfx = sdlSettings.fixUnderwaterSfx;
     ffxFeatures.fixMiscBugs = sdlSettings.fixMiscBugs;
+    ffxFeatures.fixWidescreenChr = sdlSettings.fixWidescreenChr;
+    ffxFeatures.fixFpuClamp = sdlSettings.fixFpuClamp;
     if (!ffxFeatures.cutsceneSkip) {
         ffxCutsceneSkipStop();
     }
@@ -147,6 +150,9 @@ void sdlSettingsStart(int interactive)
     if (ffxCliFeatureMask & FFX_CLI_LULU_OVERDRIVE) {
         sdlSettings.luluOverdriveFix = ffxFeatures.luluOverdriveFix;
     }
+    if (ffxCliFeatureMask & FFX_CLI_HIGH_POLY) {
+        sdlSettings.forceHighPoly = ffxFeatures.forceHighPoly;
+    }
     if (ffxCliFeatureMask & FFX_CLI_BUGFIXES) {
         sdlSettings.bugfixes = ffxFeatures.bugfixes;
         sdlSettings.fixBlastPunch = ffxFeatures.fixBlastPunch;
@@ -155,6 +161,14 @@ void sdlSettingsStart(int interactive)
         sdlSettings.fixMoviePack = ffxFeatures.fixMoviePack;
         sdlSettings.fixUnderwaterSfx = ffxFeatures.fixUnderwaterSfx;
         sdlSettings.fixMiscBugs = ffxFeatures.fixMiscBugs;
+        sdlSettings.fixWidescreenChr = ffxFeatures.fixWidescreenChr;
+        sdlSettings.fixFpuClamp = ffxFeatures.fixFpuClamp;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_FIX_WIDESCREEN_CHR) {
+        sdlSettings.fixWidescreenChr = ffxFeatures.fixWidescreenChr;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_FIX_FPU) {
+        sdlSettings.fixFpuClamp = ffxFeatures.fixFpuClamp;
     }
     sdlFeaturesSync();
 }

@@ -30,9 +30,10 @@ typedef struct Settings {
     int vibration;              /* 0 to VIBRATION_STEPS */
     /* Quality of Life */
     int cutsceneSkip, encounters, sharedAp, alwaysSensor, autosave, fastSphereGrid, lightningHud;
-    int capture10x, boostDrops, luluOverdriveFix;
+    int capture10x, boostDrops, luluOverdriveFix, forceHighPoly;
     /* Optional Original Bugfixes */
     int bugfixes, fixBlastPunch, fixDeltaAttack, fixOpuVran, fixMoviePack, fixUnderwaterSfx, fixMiscBugs;
+    int fixWidescreenChr, fixFpuClamp;
     int keys[PAD_KEYS];         /* scancodes: libpad's 16 buttons, then both ends of right x, right y, left x, left y */
     int pads[PAD_BUTTONS];      /* SDL_GamepadButton or PAD_*_TRIGGER */
     char disc[SETTINGS_PATH];   /* "": ask */

@@ -67,7 +67,7 @@ static void moving(void)
     /* QoL and Bugfixes pages */
     menuOpen(&m);
     menuPage(&m, MENU_QOL);
-    CHECK(menuRows(MENU_QOL) == 10);
+    CHECK(menuRows(MENU_QOL) == 11);
     menuInput(&m, MENU_RIGHT);             /* cutsceneSkip */
     CHECK(m.s.cutsceneSkip == 1);
     menuInput(&m, MENU_DOWN);
@@ -89,18 +89,20 @@ static void moving(void)
     CHECK(m.s.luluOverdriveFix == 1);
 
     menuPage(&m, MENU_BUGFIXES);
-    CHECK(menuRows(MENU_BUGFIXES) == 7);
-    menuInput(&m, MENU_RIGHT);             /* master preset -> Recommended turns all 6 on */
+    CHECK(menuRows(MENU_BUGFIXES) == 9);
+    menuInput(&m, MENU_RIGHT);             /* master preset -> Recommended turns all 8 on */
     CHECK(m.s.bugfixes == 1 && m.s.fixBlastPunch == 1 && m.s.fixDeltaAttack == 1 &&
-          m.s.fixOpuVran == 1 && m.s.fixMoviePack == 1 && m.s.fixUnderwaterSfx == 1 && m.s.fixMiscBugs == 1);
+          m.s.fixOpuVran == 1 && m.s.fixMoviePack == 1 && m.s.fixUnderwaterSfx == 1 &&
+          m.s.fixMiscBugs == 1 && m.s.fixWidescreenChr == 1 && m.s.fixFpuClamp == 1);
     menuInput(&m, MENU_DOWN);
     menuInput(&m, MENU_LEFT);              /* turning off one fix clears master preset */
     CHECK(m.s.fixBlastPunch == 0 && m.s.bugfixes == 0);
     menuInput(&m, MENU_RIGHT);             /* turning it back on restores master preset */
     CHECK(m.s.fixBlastPunch == 1 && m.s.bugfixes == 1);
     menuInput(&m, MENU_UP);
-    menuInput(&m, MENU_LEFT);              /* master preset -> Vanilla turns all 6 off */
-    CHECK(m.s.bugfixes == 0 && m.s.fixBlastPunch == 0 && m.s.fixMiscBugs == 0);
+    menuInput(&m, MENU_LEFT);              /* master preset -> Vanilla turns all 8 off */
+    CHECK(m.s.bugfixes == 0 && m.s.fixBlastPunch == 0 && m.s.fixMiscBugs == 0 &&
+          m.s.fixWidescreenChr == 0 && m.s.fixFpuClamp == 0);
     menuInput(&m, MENU_BACK);
     CHECK(!m.open);
 }
@@ -146,8 +148,9 @@ static void file(void)
     a.fullscreen = 1, a.aspect = 3, a.resolution = 4, a.volume = 7, a.speed = 5, a.pal60 = 1,
     a.cutsceneSkip = 1, a.encounters = 2, a.sharedAp = 1, a.alwaysSensor = 1, a.autosave = 1,
     a.fastSphereGrid = 1, a.lightningHud = 1, a.capture10x = 1, a.boostDrops = 1, a.luluOverdriveFix = 1,
-    a.bugfixes = 1, a.fixBlastPunch = 1, a.fixDeltaAttack = 1,
+    a.forceHighPoly = 1, a.bugfixes = 1, a.fixBlastPunch = 1, a.fixDeltaAttack = 1,
     a.fixOpuVran = 1, a.fixMoviePack = 1, a.fixUnderwaterSfx = 1, a.fixMiscBugs = 1,
+    a.fixWidescreenChr = 1, a.fixFpuClamp = 1,
     a.keys[3] = SDL_SCANCODE_P, a.pads[1] = SDL_GAMEPAD_BUTTON_GUIDE;
     strcpy(a.disc, "/tmp/With spaces = and \xC5\x82/game.iso");
     CHECK(settingsSave(&a, path) == 0);

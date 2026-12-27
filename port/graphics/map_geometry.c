@@ -1,6 +1,7 @@
 /* Map geometry. The order of the four products matters even for the translation column. */
 #include "map_geometry.h"
 #include "geometry.h"
+#include "ffx_features.h"
 
 static void multiply(F4 *out, const F4 *left, const F4 *right)
 {
@@ -103,7 +104,10 @@ void mapProject(const MapMatrices *matrices, const MapPass *pass, const MapMesh 
             F4 projected = transform(matrices->screen, p);
             float q = geometryQuotient(1, projected[3]);
             float fog = projected[3] * pass->fog[0] + 255;
-            F4 v = projected * q;
+            F4 v = (ffxFeatures.fixFpuClamp ? safeFinite4(projected) : projected) * q;
+            if (ffxFeatures.fixFpuClamp) {
+                v = safeFinite4(v);
+            }
 
             v[3] = fmaxf(pass->fog[1], fminf(255, fog));
             screen[j] = v;
@@ -229,7 +233,10 @@ int mapClip(const MapMatrices *matrices, const MapPass *pass, const MapMesh *mes
         F4 p = transform(pass->projection, c->position);
         float q = geometryQuotient(1, p[3]);
 
-        p = blend(p, p * q, X | Y | Z);
+        p = blend(p, (ffxFeatures.fixFpuClamp ? safeFinite4(p) : p) * q, X | Y | Z);
+        if (ffxFeatures.fixFpuClamp) {
+            p = safeFinite4(p);
+        }
         out[i].xyzf = (I4)convertToInt(p, 4);
         out[i].stq = c->stq * q;
         out[i].colour = adjustColour(pass, c->colour);

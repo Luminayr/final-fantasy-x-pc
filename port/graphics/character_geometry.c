@@ -1,6 +1,7 @@
 /* Character surfaces. Strips carry the length of each run in the first texture vector. */
 #include "character_geometry.h"
 #include "geometry.h"
+#include "ffx_features.h"
 
 static F4 light(const CharacterPass *pass, F4 normal)
 {
@@ -37,6 +38,9 @@ static int backFacing(CharacterHistory *history, F4 v, int reverse)
 
     history->first = history->second;
     history->second = v;
+    if (ffxFeatures.fixFpuClamp && isnan(area)) {
+        return 0;
+    }
     return !!signbit(area) != reverse;
 }
 
@@ -65,6 +69,9 @@ void characterSurface(F4 *out, const CharacterMesh *mesh, const CharacterPass *p
             const F4 *v = mesh->vertices + (start + i) * 3;
             F4 screen = transform(pass->screen, v[2]);
             F4 p = finite4(screen) * geometryQuotient(1, screen[3]);
+            if (ffxFeatures.fixFpuClamp) {
+                p = safeFinite4(p);
+            }
             float fog = 255 + finite1(screen[3]) * pass->fog[0];
             int reject = clipped(history, transform(pass->clip, v[2]));
 
@@ -93,6 +100,9 @@ void characterShadow(F4 *out, const CharacterMesh *mesh, const F4 *screen, const
             const F4 *v = mesh->vertices + (start + i) * 3;
             F4 s = transform(screen, v[2]);
             F4 p = finite4(s) * geometryQuotient(1, s[3]);
+            if (ffxFeatures.fixFpuClamp) {
+                p = safeFinite4(p);
+            }
 
             p[3] = 255;
             I4 position = (I4)convertToInt(p, 4);
