@@ -262,9 +262,13 @@ void MsGetItem(int a0, BtlChr *a1, BtlItemSlot *a2, int a3, int a4) {
             r = MsApUp(i, MsGetChr(i), ap, r);
         }
         if (a1->params.deathCause == 2) {
+#ifdef FFX_BTL_EARLY
+            int cnt = MsCheckRange((int)a2->bribeQuantity, 1, 99);
+#else
             int r1 = brnd(MsGetRndChr(a0, 0));
             int r2 = brnd(MsGetRndChr(a0, 0));
             int cnt = MsCheckRange((int)((a2->bribeQuantity * sqrtf((float)a1->params.bribeThreshold) * 0.0625f * ((r1 % 11) + 20)) / 25.0f + (r2 & 1)), 1, 99);
+#endif
             BattleRewards_AddItem(a2->bribeItem, cnt, &btlgetdata);
         } else {
             BattleRewards *bg = &btlgetdata;

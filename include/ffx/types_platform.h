@@ -30,8 +30,10 @@ typedef struct TkControlerHist {
     u16 trigR;      /* released */
     u16 rept;       /* pressed or repeated */
     u8 analog[16];  /* 0-3: sticks, 4-11: pressure, 12-13: direction keys as axes; neutral is 0x80, for the pressure 0 */
+#ifndef FFX_TARGET_JP
     u16 rept2;      /* rept for buttonsStick */
     u16 buttonsStick;
+#endif
 } TkControlerHist;
 
 typedef struct TkControler {
@@ -44,12 +46,20 @@ typedef struct TkControler {
     s16 repDelay;   /* frames before a held button starts repeating */
     s16 repRate;    /* frames between repeats */
     u16 buttons;
+#ifdef FFX_TARGET_JP
+    u8 pad8A;
+#else
     u16 buttonsStick; /* buttons plus direction bits derived from the left stick */
+#endif
     u8 head;        /* index of newest ring entry */
     u8 actuatorMode; /* 0: the actuators stay off */
     u8 enabled;     /* 0: every sample is reset */
     u8 state;       /* of the libpad set-up in Pad_ScanPort, 5: ready */
+#ifdef FFX_TARGET_JP
+    u16 repCnt[4]; /* one counter per button group */
+#else
     u16 repCnt[2][4]; /* repeat counters for buttons and buttonsStick, one for each mask of g_PadRepeatMasks */
+#endif
     u8 actAlign[6];  /* argument of scePadSetActAlign */
     u8 actShift[2];  /* 8: the controller has no such actuator */
     u8 actDirect[6]; /* argument of scePadSetActDirect */
@@ -330,27 +340,43 @@ enum { MESSAGE_FN_INIT = 0, MESSAGE_FN_REVEAL = 1, MESSAGE_FN_WAIT = 2, MESSAGE_
 /* TOMsgWindow.albhed, also a flag of the window type and of the scan mode of _TOGetMessageWH */
 #define MESSAGE_ALBHED 0x4000
 
+/* Offsets below refer to PAL. The US builds keep both languages' page
+ * pointers, while the early windows keep only the selected text. */
+#if defined(FFX_MSG_US) || defined(FFX_MSG_EARLY)
+#define FFX_MSG_LEGACY
+#endif
+
 typedef struct TOMsgWindow {
     /* 0x00 */ s16 open; /* set by TOOpenMessage */
+#ifndef FFX_MSG_LEGACY
     /* 0x02 */ s16 hidden; /* 1: the page has only the speaker name, nothing is drawn */
+#endif
     /* 0x04 */ s16 id;
+#ifndef FFX_MSG_LEGACY
     /* 0x06 */ u8 pad06[0x08 - 0x06];
+#endif
     /* 0x08 */ s32 type; /* row of g_TOMessageCallbackTable */
     /* 0x0C */ s16 alwaysDraw; /* 1: drawn in any case, see TODrawMessageWindow */
     /* 0x0E */ s16 centered; /* 1: a new line is centered */
     /* 0x10 */ u16 albhed; /* MESSAGE_ALBHED: letters go through TOConvAlbhedWord */
+#ifndef FFX_MSG_LEGACY
     /* 0x12 */ s16 autoPage; /* 1: the next page comes without input */
+#endif
+#ifndef FFX_MSG_EARLY
     /* 0x14 */ s16 posX; /* position and align as given to TOSetMessageWindowPosition */
     /* 0x16 */ s16 posY;
     /* 0x18 */ s16 align;
+#endif
     /* 0x1A */ s16 fontMode; /* FONT_MODE_..., as in TextItem.fontMode */
     /* 0x1C */ s16 inputMode;
     /* 0x1E */ s16 hasInput; /* 1: the text has a selection or a number to enter */
     /* 0x20 */ s16 macroColumn; /* which of the two offsets of a macro table entry is used, only set to 0 */
     /* 0x22 */ s16 creditName;
     /* 0x24 */ s16 prefixWords;
+#ifndef FFX_MSG_LEGACY
     /* 0x26 */ s16 h26; /* not used */
     /* 0x28 */ s16 totalWords;
+#endif
     /* 0x2A */ s16 prefixWidth;
     /* 0x2C */ s16 state;
     /* 0x2E */ s16 status;
@@ -364,6 +390,24 @@ typedef struct TOMsgWindow {
     /* 0x3E */ s16 textH;
     /* 0x40 */ U3Rect box;
     /* 0x48 */ V4Rgba4 color;
+#ifdef FFX_MSG_EARLY
+    u8 pad3C[4];
+    V4Rgba4 drawColor;
+    s32 draw44; /* cleared at the beginning of each draw */
+    s32 speed;
+    s32 revealTime;
+    s32 wait;
+    s32 wordIndex;
+    s32 shownWords;
+    s32 drawnWords;
+    s32 pageWords;
+    u8 pad64[4];
+    u8 *cursor;
+    u8 *pageStart;
+    u8 *revealStart;
+    u8 *text;
+    u8 pad78[4];
+#else
     /* 0x4C */ u8 *primaryText;
     /* 0x50 */ u8 *primaryPage;
     /* 0x54 */ u8 *primaryEnd;
@@ -373,7 +417,9 @@ typedef struct TOMsgWindow {
     /* 0x6C */ u8 *alternateEnd;
     /* 0x70 */ u8 pad70[0xC];
     /* 0x7C */ u8 *cursor;
+#ifndef FFX_MSG_LEGACY
     /* 0x80 */ u8 *messageStart;
+#endif
     /* 0x84 */ u8 *pageStart;
     /* 0x88 */ u8 *text;
     /* 0x8C */ s32 wordIndex; /* counts while the page is drawn */
@@ -383,6 +429,7 @@ typedef struct TOMsgWindow {
     /* 0x9C */ s32 speed; /* of the reveal, TOTextScrollTick; 0: the whole page at once */
     /* 0xA0 */ s32 revealTime; /* accumulated message reveal time */
     /* 0xA4 */ s32 wait; /* frames to wait, code 9 */
+#endif
     /* 0xA8 */ TextItem pageItem;
     /* 0xBC */ TextItem nextItem;
     /* 0xD0 */ struct MessageInput *slot;

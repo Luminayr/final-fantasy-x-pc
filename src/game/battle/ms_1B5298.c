@@ -68,12 +68,17 @@ int MsGetChrEventFlag(int a, int b) {
     u8 id = a;
     if (MsBtlChrNumCheck(id) != 0) {
         BtlChr *c = MsGetChr(id);
+#ifdef FFX_BTL_LEGACY
+        (void)b;
+        r = c->eventChr;
+#else
         u16 v;
         r = c->eventChr;
         v = c->eventFlag;
         if (r != 0 && v != 0xFF && v != b) {
             r = 2;
         }
+#endif
     }
     return r;
 }

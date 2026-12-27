@@ -108,6 +108,7 @@ int AfterDamageProcess(int sourceId, int actionIndex, int id, int *out, int flag
                 }
                 slot->processingFlags |= 1;
             }
+#ifndef FFX_BTL_EARLY
             if (slot->gilPending != 0) {
                 MsMenuCloseTitleWindow(0);
                 slot->gilPending = 0;
@@ -119,6 +120,7 @@ int AfterDamageProcess(int sourceId, int actionIndex, int id, int *out, int flag
                 }
                 slot->processingFlags |= 1;
             }
+#endif
         }
         if (slot->flags != 0) {
             if (slot->flags & 1) {
@@ -495,7 +497,9 @@ int MsDamageCheckDeath(int a, int b, int c, int d) {
             if (cb->captureOnDeath != 0) {
                 cb->captureOnDeath = MsMonsterCapture(b, cap);
             }
+#ifndef FFX_BTL_LEGACY
             cb->captureResult = cb->captureOnDeath;
+#endif
             btl.defeatedMonsters++;
             MsSaveAddInfoData(a, 1);
             if (cb->overkillRemaining <= 0 && btl.noOverkill == 0) {
@@ -645,7 +649,9 @@ void MsRelife(int id, BtlChr *c, int full) {
     c->condition.bytes.stone = 0;
     c->condition.bytes.fA8F = 0;
     c->captureOnDeath = 0;
+#ifndef FFX_BTL_LEGACY
     c->captureResult = 0;
+#endif
     c->stoneEffectDone = 0;
     c->params.deathStatus = 0;
     c->params.deathCause = 0;

@@ -109,12 +109,14 @@ int MsCalcCommand(BattleCommand *a0, int a1) {
                                 slot->stolenQuantity = 0;
                                 slot->stolenItem = 0;
                             }
+#ifndef FFX_BTL_EARLY
                             if ((cmd->attackFlags >> 8) & 1) {
                                 Battle_StealGil(caster, tgt, tgt->items, slot, dmg_flag);
                             } else {
                                 slot->gilPending = 0;
                                 slot->stolenGil = 0;
                             }
+#endif
                             if (((cmd->flags >> 18) & 1) && ((caster->params.abilityFlags[2] >> BTL_AB2_CAPTURE) & 1) && btl.battleType == 0) {
                                 tgt->captureOnDeath = 1;
                             } else {
@@ -1996,12 +1998,26 @@ s32 DmgCalc_Bribe(int casterId, BtlChr *target, BattleActionData *command, Battl
     int success = 0;
 
     if ((s32)command->flags < 0) {
+#ifdef FFX_TARGET_JP
+        if (((target->params.specialFlags >> 10) & 1) || hit->statusTurns[BTL_SLEEP] != 0) {
+            counts->immune++;
+        } else if (btl.commandGil >= target->params.maxHp * 20 || btl.forceHit != 0) {
+            target->params.deathCause = 2;
+            success = 1;
+            hit->statusFlags2 |= 0x100;
+            counts->changed++;
+        } else {
+            counts->missed++;
+        }
+#else
         int threshold = ((u32)((btl.commandGil + target->params.bribeGil) << 8) / (u32)target->params.maxHp) / 20U - 0x40;
         int roll = brnd(MsGetRndChr(casterId, 2)) & 0xFF;
         if (((target->params.specialFlags >> 10) & 1) || hit->statusTurns[BTL_SLEEP] != 0) {
             counts->immune++;
         } else if ((roll < threshold && btl.commandGil > 0) || btl.forceHit != 0) {
+#ifndef FFX_BTL_EARLY
             target->params.bribeThreshold = threshold;
+#endif
             target->params.deathCause = 2;
             success = 1;
             hit->statusFlags2 |= 0x100;
@@ -2010,6 +2026,7 @@ s32 DmgCalc_Bribe(int casterId, BtlChr *target, BattleActionData *command, Battl
             counts->missed++;
         }
         target->params.bribeGil = MsCheckRange(target->params.bribeGil + btl.commandGil, 0, 0x3B9AC9FF);
+#endif
     }
     return success;
 }
@@ -2108,6 +2125,7 @@ int Battle_Steal(BtlChr *a0, BtlChr *a1, BtlItemSlot *a2, BtlDamageSlot *a3, int
 
 
 int Battle_StealGil(BtlChr *a0, BtlChr *a1, BtlItemSlot *a2, BtlDamageSlot *a3, int a4) {
+#ifndef FFX_BTL_EARLY
     if (a2 != 0) {
         a3->gilPending = 1;
         if (a2->gilStealBase == 0 || btl.battleType == 2) {
@@ -2129,6 +2147,9 @@ int Battle_StealGil(BtlChr *a0, BtlChr *a1, BtlItemSlot *a2, BtlDamageSlot *a3, 
             }
         }
     }
+#else
+    (void)a0; (void)a1; (void)a2; (void)a3; (void)a4;
+#endif
     return 0;
 }
 

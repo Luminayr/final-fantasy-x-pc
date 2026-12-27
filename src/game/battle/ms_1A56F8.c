@@ -2431,6 +2431,7 @@ void MsScreenShake(u32 idx, int mask, int a, float f, int b, int c, int d) {
 }
 
 void MsScreenShake2(u32 idx, int mask, int a, int b, int c, float f1, int d, float f2, int e_arg) {
+#ifndef FFX_BTL_LEGACY
     if (idx < 3 && c != 0) {
         MsScreen *r = &ms_screen[idx];
         int i;
@@ -2460,6 +2461,9 @@ void MsScreenShake2(u32 idx, int mask, int a, int b, int c, float f1, int d, flo
             }
         }
     }
+#else
+    (void)idx; (void)mask; (void)a; (void)b; (void)c; (void)f1; (void)d; (void)f2; (void)e_arg;
+#endif
 }
 
 
@@ -2571,6 +2575,7 @@ void MsCameraShakeProcess(MsShakeParam *s, float *out, float t) {
         }
         break;
     }
+#ifndef FFX_BTL_LEGACY
     case 9:
         if (s->total != 0) {
             int i;
@@ -2598,6 +2603,7 @@ void MsCameraShakeProcess(MsShakeParam *s, float *out, float t) {
             }
         }
         break;
+#endif
     }
 }
 

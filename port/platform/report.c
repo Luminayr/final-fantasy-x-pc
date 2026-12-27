@@ -144,7 +144,11 @@ void ffxWatchGame(void)
     ffxLightningUpdate(save->location.map);
     for (i = 0; i < MESSAGE_WINDOWS; i++) {
         const MessageWindowSet *w = g_TOMessageWindows[i];
+#ifdef FFX_MSG_LEGACY
+        const u8 *text = w && w->active && w->message ? w->message->pageStart : 0;
+#else
         const u8 *text = w && w->active && w->message ? w->message->messageStart : 0;
+#endif
 
         if (text != shown[i] || (text && *text != first[i])) {
             shown[i] = text;

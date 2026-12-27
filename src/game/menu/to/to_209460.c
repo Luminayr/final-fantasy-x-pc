@@ -790,9 +790,11 @@ void TOSetMessageWindowPosition(int id, int align, int x, int y)
     R4PT(id)->align = align;
     R4PT(id)->x = x;
     R4PT(id)->y = y;
+#ifndef FFX_MSG_EARLY
     R4PT(id)->message->align = align;
     R4PT(id)->message->posX = x;
     R4PT(id)->message->posY = y;
+#endif
 
     style = R4PT(id)->window->style;
     textW = R4PT(id)->message->w;
@@ -1049,7 +1051,12 @@ u8 *TOGetFontImageAdrs(int font)
 
 s8 *TOGetFontWidthTblAdrs(int font)
 {
+#ifdef FFX_MSG_EARLY
+    (void)font;
+    return 0;
+#else
     return g_TOFonts[font].widths;
+#endif
 }
 
 void *TOGetMenuTexAdrs(void)

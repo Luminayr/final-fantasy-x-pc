@@ -14,10 +14,15 @@
 
 typedef struct MenuFont {
     u8 *pixels;
+#ifndef FFX_MSG_EARLY
     s8 *widths;
     u32 pixelSize; /* bytes */
     s16 width;
     s16 height;
+#else
+    u32 pixelSize;
+    s32 width, height;
+#endif
 } MenuFont;
 
 typedef struct MenuCaption {
@@ -327,6 +332,15 @@ extern s32 g_TOBtlPadScrollStart;
 
 /* One character of a font texture, filled by TOFontGlyphSprite and TOGetFontInfo. */
 typedef struct TOGlyphInfo {
+#ifdef FFX_MSG_EARLY
+    u16 tbp;
+    u8 psm;
+    u8 clut;
+    u16 u0, v0, u1, v1;
+    u8 width, height;
+    s8 offsetY;
+    u8 marks;
+#else
     s16 tbp; /* TEX0 fields: texture address, format */
     s16 psm;
     s16 clut; /* each cell holds two glyphs, which the palette separates */
@@ -340,6 +354,7 @@ typedef struct TOGlyphInfo {
     u8 pad14[2];
     s16 marks; /* 1 or 2: TOAdpGlyphDraw adds a mark above the glyph; 8 selects the second palette */
     u8 pad18[8];
+#endif
 } TOGlyphInfo;
 
 void _TOMakePktFont1612Font(TextItem *it, TOGlyphInfo *ci);

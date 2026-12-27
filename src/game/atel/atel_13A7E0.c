@@ -28,7 +28,12 @@ int AtelGetTextEntryOptions(AtelTextEntry *p, int i) {
 
 char *Msg_Get(int idx, int mode, int which) {
     EvGameState *g = AtelGetCurCtrlWork();
+#ifdef FFX_TARGET_JP
+    void *t = g->messages;
+    (void)which;
+#else
     void *t = which ? g->alternateMessages : g->messages;
+#endif
 
     if (t != 0) {
         t = mode ? AtelGetTextEntryAltString(t, idx) : AtelGetTextEntryString(t, idx);

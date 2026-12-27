@@ -151,14 +151,18 @@ int Native_0254_SaveMenuSetBits1415(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
 int Native_0256_MsgWinSetFlag28(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int v = AtelPopStackInteger(a, ctx);
 
+#ifndef FFX_ATEL_SHORT_WINDOW
     AtelGetMesWinWork(v)->extraTypeFlags = 0x8000;
+#endif
     return v;
 }
 
 int Native_0257_MsgWinClearField28(Actor *a, AtelOpState *op, ScriptCtx *ctx) {
     int v = AtelPopStackInteger(a, ctx);
 
+#ifndef FFX_ATEL_SHORT_WINDOW
     AtelGetMesWinWork(v)->extraTypeFlags = 0;
+#endif
     return v;
 }
 

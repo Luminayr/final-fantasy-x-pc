@@ -78,6 +78,7 @@ int TOFTCTransfer(FtcHdr *file)
         ffxFileStage(g_TOFontPixelBuf, (u8 *)file + file->pixelsOffset, file->pixelsSize);
         g_TOFonts[file->font].pixels = g_TOFontPixelBuf;
     }
+#ifndef FFX_MSG_EARLY
     switch (file->font) {
     case TO_FONT_MAIN:
         g_TOFonts[file->font].widths = g_TOFont0Widths;
@@ -99,6 +100,7 @@ int TOFTCTransfer(FtcHdr *file)
         return 1;
     }
     memcpy(g_TOFonts[file->font].widths, (u8 *)file + file->widthsOffset, file->widthsSize);
+#endif
     return 0;
 }
 

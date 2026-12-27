@@ -561,7 +561,9 @@ void MsBattleExe(int flag, int field, int enc, int grp)
     btl.specialCameraPaused = 0;
     btl.centerScale = 0.5f;
     btl.parsedCommandId = 0xFF;
+#ifndef FFX_TARGET_JP
     btl.pendingSystemMessage = -1;
+#endif
     btl.debugFrameCounter = -1;
     btl.exchangedForSummonId = -1;
     btl.useDeathPosition = 1;

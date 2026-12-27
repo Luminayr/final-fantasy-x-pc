@@ -382,9 +382,11 @@ s32 TOTextScrollStepLang(TOMsgWindow *win) {
 s32 _TOWaitMessageWaitNormal(TOMsgWindow *win)
 {
     win->fn[MESSAGE_FN_LAST_WAIT] = _TOWaitMessageWaitNormal;
+#ifndef FFX_MSG_LEGACY
     if (win->autoPage == 1) {
         TOSetNewPageMessage(win->id);
     }
+#endif
     return 0;
 }
 
@@ -492,7 +494,11 @@ int _TODrawMessageWaitNormal(TOMsgWindow *win)
 
 int TOFirstInitMessageNormal(TOMsgWindow *win)
 {
+#ifdef FFX_MSG_LEGACY
+    _TOGetMessageWH(win->id, win->pageStart, &win->w, &win->h, win->fontMode, MESSAGE_SCAN_NO_ENTRY | MESSAGE_SCAN_TEXT);
+#else
     _TOGetMessageWH(win->id, win->messageStart, &win->w, &win->h, win->fontMode, MESSAGE_SCAN_NO_ENTRY | MESSAGE_SCAN_TEXT);
+#endif
     return 0;
 }
 
@@ -507,6 +513,7 @@ static inline void nextPageStart(TOMsgWindow *win)
 /* The same page of the two other texts of the window */
 static inline void nextPrimaryAlternatePage(TOMsgWindow *win)
 {
+#ifndef FFX_MSG_EARLY
     if (win->primaryEnd != 0) {
         win->primaryPage = win->primaryEnd + 1;
     }
@@ -515,6 +522,9 @@ static inline void nextPrimaryAlternatePage(TOMsgWindow *win)
         win->alternatePage = win->alternateEnd + 1;
     }
     win->alternateEnd = TOGetPageEndAddress(win->alternatePage);
+#else
+    (void)win;
+#endif
 }
 
 int _TOSetNewPageMessageNormal(TOMsgWindow *win)
@@ -611,7 +621,11 @@ int _TOFirstInitMessageNamesp(TOMsgWindow *win)
     win->h = 0;
     win->textW = 0;
     win->textH = 0;
+#ifdef FFX_MSG_LEGACY
+    text = win->pageStart;
+#else
     text = win->messageStart;
+#endif
     while (*text != 0) {
         text = _TOGetMessageWH(win->id, text, &w, &h, win->fontMode, win->albhed | MESSAGE_SCAN_LINE);
         if (win->creditName == 1) {
@@ -896,10 +910,12 @@ int _TOSetNewPageMessageNamesp(TOMsgWindow *win)
     text = win->pageStart;
     nextPrimaryAlternatePage(win);
     win->prefixWords = TOGetWordCountLimit(win->id, text, 3);
+#ifndef FFX_MSG_LEGACY
     win->totalWords = win->prefixWords;
     if (win->prefixWords > 0) {
         win->totalWords += TOGetWordCountLimit(win->id, g_TONameSeparatorMacro, 0);
     }
+#endif
     if (win->creditName == 1) {
         text = _TOGetMessageWH(win->id, text, &w, &h, win->fontMode, win->albhed | MESSAGE_SCAN_LINE);
         if (w > 0) {
@@ -908,11 +924,19 @@ int _TOSetNewPageMessageNamesp(TOMsgWindow *win)
         win->prefixWidth = w;
         _TOGetMessageWH(win->id, text, &win->textW, &win->textH, win->fontMode, win->albhed | MESSAGE_SCAN_PAGE);
         win->textW += w;
+#ifdef FFX_MSG_LEGACY
+        win->shownWords = win->prefixWords;
+#else
         win->shownWords = win->totalWords;
+#endif
     } else {
         text = _TOGetMessageWH(win->id, text, &w, &h, win->fontMode, win->albhed | MESSAGE_SCAN_LINE);
         _TOGetMessageWH(win->id, text, &win->textW, &win->textH, win->fontMode, win->albhed | MESSAGE_SCAN_PAGE);
+#ifdef FFX_MSG_LEGACY
+        win->shownWords = win->prefixWords;
+#else
         win->shownWords = win->totalWords;
+#endif
     }
     if (win->speed == 0) {
         win->shownWords++;
@@ -924,6 +948,7 @@ int _TOSetNewPageMessageNamesp(TOMsgWindow *win)
             win->pageWords += TOGetWordCount(0, TOGetChangeMacroAddress(0, g_TONameSeparatorMacro));
         }
     }
+#ifndef FFX_MSG_LEGACY
     if (win->prefixWords > 0) {
         s16 count = win->prefixWords;
         if (win->creditName == 1) {
@@ -933,10 +958,15 @@ int _TOSetNewPageMessageNamesp(TOMsgWindow *win)
             win->hidden = 1;
         }
     }
+#endif
     x = win->x + (win->w - win->textW) / 2;
     y = win->y + (win->h - win->textH) / 2;
     TOSetRectDirect(&win->box.x0, x, y, win->textW, win->textH);
+#ifdef FFX_MSG_LEGACY
+    if (win->prefixWords > 0) {
+#else
     if (win->totalWords > 0) {
+#endif
         win->centered = 0;
     }
     if (win->hasInput == 1 && win->inputMode > 0) {

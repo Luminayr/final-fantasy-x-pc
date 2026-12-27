@@ -113,7 +113,16 @@ typedef struct AbmMenuState {
 /* ---- nodes, links and spheres of the grid ---- */
 
 enum {
+#ifdef FFX_ABM_FOUR_LINKS
+    ABM_MAX_LINKS = 4,
+#else
     ABM_MAX_LINKS = 5,
+#endif
+#ifdef FFX_ABM_123_ICONS
+    ABM_ICON_COUNT = 123,
+#else
+    ABM_ICON_COUNT = 130,
+#endif
     ABM_LINK_VISITING = 1,
     ABM_LINK_BLOCKED = 2,
     ABM_LINK_REACHABLE = 4,
@@ -209,12 +218,16 @@ typedef struct AbmGridPoint {
     float labelPos[4];
     s32 initialColors[3]; /* AbmapInitPlyTag stores the player or cursor colors. No readers. */
     u8 *name;
+#ifdef FFX_ABM_FIXED_TAGS
+    OpShapePacket *labelShape;
+#else
     s16 nameWidth;
     s16 nameHeight;
     s16 halfLabelHeight;
     s16 labelHeight;
     s16 labelPadding;
     s16 h3A;
+#endif
     float radius;
     float f40;                     /* AbmapInitPlyTag stores 2.0f for both tag types. No readers. */
     u16 nodeIndex;                 /* grid node index */
@@ -223,7 +236,11 @@ typedef struct AbmGridPoint {
     s16 textOffsetX;
     s16 textOffsetY;
     u8 placement;                  /* marker placement attempt, low two bits select a side */
+#ifdef FFX_ABM_FIXED_TAGS
+    u8 pad47[9];                   /* all releases advance by 0x50 per marker on 32-bit EE */
+#else
     u8 b4F;
+#endif
 } AbmGridPoint;
 
 typedef struct AbmOffset {
@@ -293,7 +310,7 @@ typedef struct AbmWork {
     AbmNode nodes[1024];       /* 0x0808 */
     AbmLink links[1024];     /* 0xA808 */
     s16 markerSizes[8][2];
-    AbmNodeIcon icons[130];
+    AbmNodeIcon icons[ABM_ICON_COUNT];
     u8 pad11088[8];
     AbmGridPoint points[8];         /* seven character positions and the cursor at 0x112C0 */
     float position[4];        /* 0x11310 */
@@ -387,6 +404,13 @@ typedef struct AbmWork {
     AbmGridVtx gridVertices[(ABM_GRID_ROWS + 1) * ABM_GRID_STRIDE];
     u8 visibleCells[ABM_GRID_ROWS * ABM_GRID_COLS];
 } AbmWork;
+
+/* The grid work area ends at the same address in every release. The menu
+ * state and the 0x18000-byte link sample buffer immediately precede it. */
+#define ABM_WORK_BYTES ((sizeof(AbmWork) + 15) & ~15)
+#define ABM_WORK_ADDR (0x01E80000 - ABM_WORK_BYTES)
+#define ABM_MENU_ADDR (ABM_WORK_ADDR - sizeof(AbmMenuState))
+#define ABM_SAMPLE_ADDR (ABM_MENU_ADDR - 0x18000)
 
 /* ---- particle scripts: classes, properties and events ---- */
 

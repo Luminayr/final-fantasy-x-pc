@@ -139,9 +139,14 @@ int MsLimitUp(int a, BtlChr *c, int b) {
         }
         b <<= (c->params.statusFlags2 >> BTL_ST2_BOOST) & 1;
         if ((c->params.abilityFlags[1] >> BTL_AB1_OVERDRIVE_TO_AP) & 1) {
+#ifdef FFX_BTL_EARLY
+            MsApUp(a, c, MsGetNextAP(a) * b / c->params.maxOverdrive, 0);
+            b = 0;
+#else
             MsApUp(a, c, (int)((MsGetNextAP(a) * b / c->params.maxOverdrive) * c->params.apMultiplier), 0);
             b = 0;
             c->params.apMultiplier *= 0.9;
+#endif
         }
         old = c->params.overdrive;
         val = MsCheckRange(old + b, 0, c->params.maxOverdrive);

@@ -627,6 +627,7 @@ AbmGridPoint *AbmapInitPlyTag(int i, int idx, float f, int a2, int a3, int a4)
         } else {
             p->name = TOGetSaveChrName(i);
         }
+#ifndef FFX_ABM_FIXED_TAGS
         if (FFXGetLang() == 0 && MsGetSaveConfigEnglish() == 0) {
             w = TOGetTextWidth(p->name, 1);
             if (w < 0x20) {
@@ -650,6 +651,7 @@ AbmGridPoint *AbmapInitPlyTag(int i, int idx, float f, int a2, int a3, int a4)
                 break;
             }
         }
+#endif
     }
     return p;
 }
@@ -670,6 +672,21 @@ extern s32 g_AbmapPlyTagTextOffsetYLower;
 
 void AbmapSetupPlyTag(AbmGridPoint *h)
 {
+#ifdef FFX_ABM_FIXED_TAGS
+    (void)h;
+    g_AbmapPlyTagNameWidth = 0x20;
+    g_AbmapPlyTagNameHeight = 15;
+    g_AbmapPlyTagLabelWidth = g_AbmapPlyTagNameWidth + 14;
+    g_AbmapPlyTagLabelHeight = g_AbmapPlyTagNameHeight + 2;
+    g_AbmapPlyTagLabelOffsetX = 0;
+    g_AbmapPlyTagLabelOffsetY = 0;
+    g_AbmapPlyTagLabelOffsetXAlt = (g_AbmapPlyTagLabelHeight + 2) / 2 * 16;
+    g_AbmapPlyTagLabelOffsetYAlt = (g_AbmapPlyTagLabelHeight + 2) * 16;
+    g_AbmapPlyTagTextOffsetXRight = 11;
+    g_AbmapPlyTagTextMarginLeft = 10;
+    g_AbmapPlyTagTextOffsetYUpper = -18;
+    g_AbmapPlyTagTextOffsetYLower = 0;
+#else
     h->labelPadding = 14;
     g_AbmapPlyTagNameWidth = h->nameWidth;
     g_AbmapPlyTagNameHeight = h->nameHeight;
@@ -685,6 +702,7 @@ void AbmapSetupPlyTag(AbmGridPoint *h)
     g_AbmapPlyTagTextOffsetYLower = 0;
     h->halfLabelHeight = g_AbmapPlyTagLabelHeight >> 1;
     h->labelHeight = g_AbmapPlyTagLabelHeight;
+#endif
 }
 
 AbmGridPoint *AbmapPositionPlyTag(int i)

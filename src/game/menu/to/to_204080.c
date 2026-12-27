@@ -175,9 +175,11 @@ void TODrawMessage(int id)
     if (g_TOMsgWindows[id]->open == 0) {
         return;
     }
+#ifndef FFX_MSG_LEGACY
     if (g_TOMsgWindows[id]->hidden == 1) {
         return;
     }
+#endif
     if (g_TOMsgWindows[id]->hasInput == 1 && TOGetWindowStatus(id) == WINDOW_STATE_OPEN && g_TOMsgWindows[id]->inputMode == MESSAGE_INPUT_NUMBER) {
         TODrawSelectCursor(id);
     }
@@ -244,11 +246,13 @@ int TOSetMessageType(int id, int flags)
     } else {
         g_TOMsgWindows[id]->alwaysDraw = 0;
     }
+#ifndef FFX_MSG_LEGACY
     if (flags & MESSAGE_TYPE_AUTO_PAGE) {
         g_TOMsgWindows[id]->autoPage = 1;
     } else {
         g_TOMsgWindows[id]->autoPage = 0;
     }
+#endif
     if (!((MsGetSaveMenu()->options.flags >> SAVE_OPTION_VOICE) & 1)) {
         g_TOMsgWindows[id]->alwaysDraw = 1;
     }
@@ -577,18 +581,26 @@ s32 TOSetMessageAuto(s32 id, u8 *text, u8 *alternateText)
             alternateText = text;
         }
     }
+#ifdef FFX_MSG_EARLY
+    g_TOMsgWindows[id]->pageStart = text;
+#else
     g_TOMsgWindows[id]->primaryText = text;
     g_TOMsgWindows[id]->alternateText = alternateText;
     g_TOMsgWindows[id]->primaryPage = text;
     g_TOMsgWindows[id]->alternatePage = alternateText;
     swapFlag = TOGetFFXLangSwapFlag();
     if (swapFlag == 1 && MsGetSaveConfigEnglish() == swapFlag) {
+#ifndef FFX_MSG_LEGACY
         g_TOMsgWindows[id]->messageStart = g_TOMsgWindows[id]->alternateText;
+#endif
         g_TOMsgWindows[id]->pageStart = g_TOMsgWindows[id]->alternatePage;
     } else {
+#ifndef FFX_MSG_LEGACY
         g_TOMsgWindows[id]->messageStart = g_TOMsgWindows[id]->primaryText;
+#endif
         g_TOMsgWindows[id]->pageStart = g_TOMsgWindows[id]->primaryPage;
     }
+#endif
     g_TOMsgWindows[id]->macroColumn = 0;
     if (MsGetSaveConfigCreditName() == 1) {
         g_TOMsgWindows[id]->creditName = 1;
@@ -610,7 +622,9 @@ int TOSwapRenewMessage(TOMsgWindow *window)
         int words;
         s16 boxX, boxY;
 
+#ifndef FFX_MSG_LEGACY
         window->hidden = 0;
+#endif
         words = TOGetWordCount(window->id, text);
         window->pageWords = words;
         window->shownWords = words;
@@ -629,10 +643,12 @@ int TOSwapRenewMessage(TOMsgWindow *window)
         }
     } else {
         window->prefixWords = TOGetWordCountLimit(window->id, text, MESSAGE_NEWLINE);
+#ifndef FFX_MSG_LEGACY
         window->totalWords = window->prefixWords;
         if (window->prefixWords > 0) {
             window->totalWords += TOGetWordCountLimit(window->id, g_TONameSeparatorMacro, MESSAGE_END);
         }
+#endif
         if (window->creditName == 1) {
             text = _TOGetMessageWH(window->id, text, &prefixW, &prefixH, window->fontMode, window->albhed | MESSAGE_SCAN_LINE);
             if (prefixW > 0) {
@@ -641,7 +657,11 @@ int TOSwapRenewMessage(TOMsgWindow *window)
             window->prefixWidth = prefixW;
             _TOGetMessageWH(window->id, text, &window->textW, &window->textH, window->fontMode, window->albhed | MESSAGE_SCAN_PAGE);
             window->textW += prefixW;
+#ifdef FFX_MSG_LEGACY
+            window->shownWords = window->prefixWords;
+#else
             window->shownWords = window->totalWords;
+#endif
         } else {
             text = _TOGetMessageWH(window->id, text, &prefixW, &prefixH, window->fontMode, window->albhed | MESSAGE_SCAN_LINE);
             _TOGetMessageWH(window->id, text, &window->textW, &window->textH, window->fontMode, window->albhed | MESSAGE_SCAN_PAGE);
@@ -651,6 +671,7 @@ int TOSwapRenewMessage(TOMsgWindow *window)
         if (window->creditName == 1 && window->prefixWords > 0) {
             window->pageWords += TOGetWordCount(0, TOGetChangeMacroAddress(0, g_TONameSeparatorMacro));
         }
+#ifndef FFX_MSG_LEGACY
         if (window->prefixWords > 0) {
             if (window->creditName == 1) {
                 if (window->pageWords == window->totalWords) {
@@ -662,6 +683,7 @@ int TOSwapRenewMessage(TOMsgWindow *window)
                 }
             }
         }
+#endif
         window->shownWords = window->pageWords;
         window->drawnWords = window->pageWords;
         if (window->hasInput == 1) {

@@ -1,6 +1,26 @@
 cmake_minimum_required(VERSION 3.20)
 project(ffx_pc C ASM)
 
+# Region target layout: pal (default; shared by pal, jp-intl, intl), usa, or jp.
+# Selects compile-time struct layouts and region defines matching final-fantasy-x-decomp.
+set(FFX_TARGET "pal" CACHE STRING "Target region layout (pal, usa, jp, jp-intl, intl)")
+set_property(CACHE FFX_TARGET PROPERTY STRINGS pal usa jp jp-intl intl)
+string(TOLOWER "${FFX_TARGET}" FFX_TARGET_LOWER)
+if(FFX_TARGET_LOWER STREQUAL "pal")
+  set(FFX_TARGET_DEFS FFX_TARGET_PAL)
+elseif(FFX_TARGET_LOWER STREQUAL "intl")
+  set(FFX_TARGET_DEFS FFX_TARGET_INTL)
+elseif(FFX_TARGET_LOWER STREQUAL "jp-intl")
+  set(FFX_TARGET_DEFS FFX_TARGET_JP_INTL FFX_ATEL_FIXED_60 FFX_RCFX_EARLY)
+elseif(FFX_TARGET_LOWER STREQUAL "usa")
+  set(FFX_TARGET_DEFS FFX_TARGET_USA FFX_NO_ASIA_MODE FFX_ABM_FOUR_LINKS FFX_BTL_US FFX_MSG_US FFX_ATEL_FIXED_60 FFX_RCFX_EARLY)
+elseif(FFX_TARGET_LOWER STREQUAL "jp")
+  set(FFX_TARGET_DEFS FFX_TARGET_JP FFX_ABM_FOUR_LINKS FFX_ABM_123_ICONS FFX_ABM_FIXED_TAGS FFX_BTL_EARLY FFX_MSG_EARLY FFX_ATEL_SHORT_WINDOW FFX_ATEL_FIXED_60 FFX_RCFX_EARLY FFX_CRT_EARLY)
+else()
+  message(FATAL_ERROR "Unsupported FFX_TARGET '${FFX_TARGET}'. Expected one of: pal, usa, jp, jp-intl, intl")
+endif()
+message(STATUS "FFX_TARGET: ${FFX_TARGET_LOWER} (${FFX_TARGET_DEFS})")
+
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Debug)
 endif()
@@ -20,11 +40,13 @@ endif()
 # The game has its own C library with the usual names; port/include/game_libc.h keeps it apart from the host's.
 set(GAME_LIBC -include game_libc.h)
 target_compile_options(game PRIVATE ${GAME_OPTIONS} ${GAME_LIBC})
+target_compile_definitions(game PRIVATE ${FFX_TARGET_DEFS})
 
 # Storage and tables of the original data, see docs/DATA.md.
 add_library(gamedata OBJECT port/data/ee_data.c port/data/ee_tables.c port/data/region.c port/data/ee_region_tables.c port/data/ee_symbols.S)
 target_include_directories(gamedata PRIVATE port/data port/include include)
 target_compile_options(gamedata PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=gnu99 -Wall>)
+target_compile_definitions(gamedata PRIVATE ${FFX_TARGET_DEFS})
 set_source_files_properties(port/data/ee_tables.c PROPERTIES COMPILE_OPTIONS "${GAME_LIBC}")
 
 # The original's sin, cos, atan2 and so on (newlib, fdlibm), in portable C.
@@ -55,6 +77,7 @@ if(FFX_OVERLAYS)
   add_library(overlaycode OBJECT ${OVERLAY_SOURCES})
   target_include_directories(overlaycode PRIVATE port/include include src ${CMAKE_SOURCE_DIR})
   target_compile_options(overlaycode PRIVATE ${GAME_OPTIONS} "SHELL:-include game_libc.h" "SHELL:-include overlay_unit.h")
+  target_compile_definitions(overlaycode PRIVATE ${FFX_TARGET_DEFS})
   set(OVERLAY_OBJECTS overlays overlaycode)
 endif()
 
@@ -76,6 +99,7 @@ find_package(Threads REQUIRED)
 add_executable(ffx ${PLATFORM_SOURCES})
 target_include_directories(ffx PRIVATE port/include include)
 target_compile_options(ffx PRIVATE -std=gnu11 -fsigned-char -fwrapv -fno-strict-aliasing -ffp-contract=off -Wall -Wextra -Wno-sign-compare -Wno-missing-field-initializers)
+target_compile_definitions(ffx PRIVATE ${FFX_TARGET_DEFS})
 target_include_directories(ffx PRIVATE port/data)
 set_source_files_properties(port/platform/libc.c PROPERTIES COMPILE_OPTIONS "${GAME_LIBC}")
 target_link_libraries(ffx PRIVATE game gamedata gamelibm ${OVERLAY_OBJECTS} Threads::Threads)
@@ -116,6 +140,11 @@ add_test(NAME file_source COMMAND test_file_source)
 add_executable(test_regions tests/regions.c port/data/region.c port/data/ee_region_tables.c)
 target_include_directories(test_regions PRIVATE port/include include port/data)
 add_test(NAME regions COMMAND test_regions)
+
+add_executable(test_region_layouts tests/region_layouts.c)
+target_include_directories(test_region_layouts PRIVATE port/include include)
+target_compile_definitions(test_region_layouts PRIVATE ${FFX_TARGET_DEFS})
+add_test(NAME region_layouts COMMAND test_region_layouts)
 
 add_executable(test_texture tests/texture.c port/graphics/texture.c port/graphics/gs_memory.c port/graphics/png.c
                port/platform/file_source.c port/platform/mods.c)

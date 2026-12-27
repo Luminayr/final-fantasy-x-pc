@@ -814,8 +814,10 @@ void MsBattleProcess_ChrDamage(void)
         btl.retargetDuringCommand = 0;
         btl.suppressInputCue = 0;
         btl.effects.bytes.stoneEnabled = 1;
+#ifndef FFX_BTL_LEGACY
         btl.streamStandbyId = 0;
         btl.lastMessage = 0;
+#endif
         MsMagicEffectEnd(i);
         MsCommandReturnChrStatusAll(-1);
         MsBattleSpecialCameraFree();
@@ -1346,9 +1348,11 @@ void MsBattleProcess_DebugStatus(void)
     sprintf(buf, g_MsDebugStatusSoundFmt, SndSqsIopSoundSystemStatus(), SndSqsIopSoundErrorStatus(), btl.sep3dBusy);
     TODapsSetPos(0xEC, line++ * 13 + 8);
     TODapsString(buf);
+#ifndef FFX_BTL_LEGACY
     sprintf(buf, g_MsDebugStatusVsFmt, btl.streamStandbyId, btl.lastMessage);
     TODapsSetPos(0x140, line++ * 13 + 8);
     TODapsString(buf);
+#endif
     if (btl.summonExchanged != 0) {
         sprintf(buf, g_MsDebugStatusYoujinbouFmt, MsGetYoujinbouCom(), MsGetSummonEnergy(0xF), MsGetSummonEnergy(0x10), MsGetSummonEnergy(0x11));
         TODapsSetPos(0x110, line++ * 13 + 8);
