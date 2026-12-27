@@ -1,6 +1,7 @@
 /* libcdvd: reads from the disc image. A read fills the buffer at once and is reported complete at the next vertical blank,
  * or earlier if the program waits for it. */
 #include "platform.h"
+#include "mods.h"
 #include <string.h>
 #include <time.h>
 
@@ -48,13 +49,22 @@ CdCallback sceCdCallback(CdCallback callback)
 /* The game asks for sectors of 2048 bytes only */
 int sceCdRead(int sector, int count, void *buffer, const u8 *mode)
 {
+    int mod;
+
     if (s_Pending) {
         return 0;
     }
     if (mode[2] != 0) {
         ffxFatal("sceCdRead with sector format %d", mode[2]);
     }
-    s_Error = ffxDiscRead(sector, count, buffer) == 0 ? 0 : ERROR_READ;
+    mod = ffxModDiscReadSectors((u32)sector, (u32)count, buffer);
+    if (mod > 0) {
+        s_Error = 0;
+    } else if (mod < 0) {
+        s_Error = ERROR_READ;
+    } else {
+        s_Error = ffxDiscRead(sector, count, buffer) == 0 ? 0 : ERROR_READ;
+    }
     if (s_Error) {
         ffxLog("sceCdRead: cannot read %d sectors at %d", count, sector);
     }
@@ -145,8 +155,14 @@ void *sceCdPOffCallback(void (*callback)(int), int arg)
 int sceCdSearchFile(void *info, const char *name)
 {
     struct { u32 sector, size; char name[16]; u8 date[8]; } *file = info;
+    u32 virt;
 
     memset(file, 0, sizeof(*file));
+    virt = ffxModDiscVirtualSector(name, &file->size);
+    if (virt) {
+        file->sector = virt;
+        return 1;
+    }
     if (ffxDiscFind(name, &file->sector, &file->size) != 0) {
         ffxLog("sceCdSearchFile: %s is not on the disc", name);
         return 0;

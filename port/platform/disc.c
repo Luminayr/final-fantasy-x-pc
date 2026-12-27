@@ -4,6 +4,7 @@
 #define _POSIX_C_SOURCE 200112L
 #include "platform.h"
 #include "host.h"
+#include "mods.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
@@ -21,6 +22,11 @@ static int seek(FILE *f, unsigned long long offset)
 
 int ffxDiscRead(u32 sector, u32 count, void *buffer)
 {
+    int mod = ffxModDiscReadSectors(sector, count, buffer);
+
+    if (mod != 0) {
+        return mod > 0 ? 0 : -1;
+    }
     if (!s_File || seek(s_File, (unsigned long long)sector * DISC_SECTOR) != 0) {
         return -1;
     }

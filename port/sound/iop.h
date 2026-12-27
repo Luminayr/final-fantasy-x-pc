@@ -22,6 +22,9 @@ u32 spuMemoryChecksum(void);
 u32 spuRegisterChecksum(void);
 
 /* spu2.c: the sound chip and its two DMA channels */
+enum { SPU_QUALITY_EXACT = 0, SPU_QUALITY_HQ = 1 };
+void spuSetQuality(int quality);
+int spuGetQuality(void);
 void spuReset(void);
 u16 spuRead(u32 offset);                    /* registers from 0x1F900000 */
 void spuWrite(u32 offset, u16 value);
@@ -30,5 +33,12 @@ void spuDmaStop(int core);
 u32 spuDmaAddress(int core);                /* where the running transfer is */
 int spuDmaBusy(int core);
 void spuSample(s16 out[2]);                 /* the time of one sample passes */
+
+/* native.c: native C sound driver backend (--sound native, no MIPS interpreter) */
+int nativeBoot(void);
+void nativeStep(s16 out[2]);   /* advances 1 sample (48 kHz), mixes SPU2 + streams/mods into out[2] */
+int nativeCall(u32 server, int command, const void *send, int sendSize, void *receive, int receiveSize);
+int nativeDone(u32 server);
+void nativeReport(void);
 
 #endif

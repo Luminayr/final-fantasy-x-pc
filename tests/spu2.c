@@ -50,5 +50,38 @@ int main(void)
     spuWrite(0x59A, 0x40);
     spuSample(out);
     CHECK(irqs == 5 && spuRead(0x7C2) == 12);
+
+    /* Verify HQ 32-bit float mixing + cubic interpolation mode produces non-silent bounded output */
+    spuReset();
+    spuSetQuality(SPU_QUALITY_HQ);
+    CHECK(spuGetQuality() == SPU_QUALITY_HQ);
+    /* Write a simple looping ADPCM block at SPU2 halfword address 0x3000 */
+    spuWrite(0x5AA, 0x3000);
+    spuWrite(0x5AC, 0x0600); /* shift 0, filter 0, flags = loop+repeat */
+    for (int w = 0; w < 7; w++) {
+        spuWrite(0x5AC, 0x7070);
+    }
+    spuWrite(0x788, 0x3FFF); /* Core 1 MVOLL */
+    spuWrite(0x78A, 0x3FFF); /* Core 1 MVOLR */
+    spuWrite(0x598, 0x0C00); /* Core 1 MMIX: dry voice L+R */
+    spuWrite(0x588, 0x0001); /* Core 1 VMIXL voice 0 */
+    spuWrite(0x590, 0x0001); /* Core 1 VMIXR voice 0 */
+    spuWrite(0x400, 0x3FFF); /* Core 1 voice 0 VOLL */
+    spuWrite(0x402, 0x3FFF); /* Core 1 voice 0 VOLR */
+    spuWrite(0x404, 0x0800); /* Core 1 voice 0 PITCH (0.5x to exercise interpolation) */
+    spuWrite(0x406, 0x000F); /* Core 1 voice 0 ADSR1: fastest attack */
+    spuWrite(0x408, 0x0000); /* Core 1 voice 0 ADSR2 */
+    spuWrite(0x5C2, 0x3000); /* Core 1 voice 0 SSA */
+    spuWrite(0x5A0, 0x0001); /* Core 1 KON voice 0 */
+    int nonZero = 0;
+    for (int s = 0; s < 64; s++) {
+        spuSample(out);
+        if (out[0] != 0 || out[1] != 0) {
+            nonZero = 1;
+        }
+    }
+    CHECK(nonZero);
+    spuSetQuality(SPU_QUALITY_EXACT);
+    CHECK(spuGetQuality() == SPU_QUALITY_EXACT);
     return 0;
 }

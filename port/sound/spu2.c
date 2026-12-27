@@ -52,6 +52,17 @@ static s16 s_Memory[WORDS];
 static u16 s_Registers[0x800 / 2];
 static Core s_Cores[2];
 static u32 s_Position;                 /* in the areas of sound memory that show the last 512 samples */
+static int s_Quality = SPU_QUALITY_EXACT;
+
+void spuSetQuality(int quality)
+{
+    s_Quality = quality ? SPU_QUALITY_HQ : SPU_QUALITY_EXACT;
+}
+
+int spuGetQuality(void)
+{
+    return s_Quality;
+}
 /* Four phases of a symmetric filter. Generated from a Blackman-windowed sinc and checked against all 512
  * coefficients in https://psx-spx.consoledev.net/soundprocessingunitspu/#spu-pitch. See docs/SOUND.md. */
 static const s16 s_Filter[512] = {
@@ -95,6 +106,28 @@ static const s16 s_Filter[512] = {
 static s32 clamp16(s32 x)
 {
     return x < -0x8000 ? -0x8000 : x > 0x7FFF ? 0x7FFF : x;
+}
+
+/* Soft-clip 32-bit float sample into 16-bit range: linear up to +/-30000, smooth knee above. */
+static s16 softClamp16(float x)
+{
+    const float knee = 30000.0f;
+    const float headroom = 2767.0f;
+
+    if (x > knee) {
+        float over = x - knee;
+        x = knee + headroom * (over / (over + headroom));
+    } else if (x < -knee) {
+        float over = -x - knee;
+        x = -knee - headroom * (over / (over + headroom));
+    }
+    if (x > 32767.0f) {
+        return 32767;
+    }
+    if (x < -32768.0f) {
+        return -32768;
+    }
+    return (s16)(x >= 0.0f ? x + 0.5f : x - 0.5f);
 }
 
 static u32 pair(int core, u32 offset)      /* an address: upper half first */
@@ -316,6 +349,49 @@ static s32 voice(int core, int i, s32 modulator, int modulated, int noisy)
     }
     envelope(v, r[ADSR1], r[ADSR2]);
     return v->out = x;
+}
+
+static float voiceFloat(int core, int i, s32 modulator, int modulated, int noisy)
+{
+    Voice *v = &s_Cores[core].voices[i];
+    const u16 *r = &CORE(core, i * 16);
+    s32 pitch = r[PITCH];
+    float sample;
+
+    if (v->phase == OFF) {
+        v->out = 0;
+        return 0.0f;
+    }
+    if (noisy) {
+        sample = (float)s_Cores[core].noise;
+    } else {
+        /* 4-tap Catmull-Rom cubic Hermite interpolation with full 12-bit fractional phase */
+        float t = (float)(v->at & 0xFFF) * (1.0f / 4096.0f);
+        float y0 = (float)v->last[0];
+        float y1 = (float)v->last[1];
+        float y2 = (float)v->last[2];
+        float y3 = (float)v->last[3];
+        float c0 = y1;
+        float c1 = 0.5f * (y2 - y0);
+        float c2 = y0 - 2.5f * y1 + 2.0f * y2 - 0.5f * y3;
+        float c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2);
+
+        sample = ((c3 * t + c2) * t + c1) * t + c0;
+    }
+    sample *= (float)v->envelope.value * (1.0f / 32768.0f);
+    if (modulated) {
+        pitch = (s16)pitch * (modulator + 0x8000) >> 15 & 0xFFFF;
+    }
+    v->at += (u32)(pitch > 0x3FFF ? 0x3FFF : pitch);
+    for (; v->at >= 0x1000; v->at -= 0x1000) {
+        advance(core, i);
+        if (v->phase == OFF) {
+            break;
+        }
+    }
+    envelope(v, r[ADSR1], r[ADSR2]);
+    v->out = clamp16((s32)sample);
+    return sample;
 }
 
 static void noise(Core *c, u32 rate)
@@ -652,19 +728,84 @@ static void mix(int core, const s32 outside[2], s32 out[2])
     }
 }
 
+static void mixFloat(int core, const float outside[2], float out[2])
+{
+    Core *c = &s_Cores[core];
+    u32 on[4] = { mask(core, R_VMIXL), mask(core, R_VMIXR), mask(core, R_VMIXEL), mask(core, R_VMIXER) };
+    u32 modulated = mask(core, R_PMON), noisy = mask(core, R_NON), select = CORE(core, R_MMIX), area = core ? 0xC00 : 0x400;
+    float sums[4] = { 0.0f, 0.0f, 0.0f, 0.0f }, result[2];
+    s32 in[2], wet[2];
+    int i, side;
+
+    dma(core);
+    noise(c, CORE(core, R_ATTR) >> 8 & 63);
+    for (i = 0; i < VOICES; i++) {
+        float x = voiceFloat(core, i, i ? c->voices[i - 1].out : 0, i && (modulated >> i & 1), noisy >> i & 1);
+
+        for (side = 0; side < 2; side++) {
+            float y = x * ((float)volume(&c->voices[i].volume[side], CORE(core, i * 16 + side * 2)) * (1.0f / 32768.0f));
+
+            if (on[side] >> i & 1) {
+                sums[side] += y;
+            }
+            if (on[2 + side] >> i & 1) {
+                sums[2 + side] += y;
+            }
+        }
+        if (i == 1 || i == 3) {
+            *soundWord(area + (i == 3 ? 0x200 : 0) + s_Position) = (s16)clamp16((s32)x);
+        }
+    }
+    for (i = 0; i < 4; i++) {
+        *soundWord((core ? 0x1800 : 0x1000) + i * 0x200 + (int)s_Position) = softClamp16(sums[i]);
+    }
+    for (side = 0; side < 2; side++) {
+        float direct = (float)(*soundWord(0x2000 + core * 0x400 + side * 0x200 + s_Position)) *
+                       ((float)(s16)VOLUME(core, BVOLL + side) * (1.0f / 32768.0f));
+        float other = outside[side] * ((float)(s16)VOLUME(core, AVOLL + side) * (1.0f / 32768.0f));
+        float wetIn;
+
+        result[side] = (select >> (11 - side) & 1 ? sums[side] : 0.0f) + (select >> (7 - side) & 1 ? direct : 0.0f) +
+                       (select >> (3 - side) & 1 ? other : 0.0f);
+        wetIn = (select >> (9 - side) & 1 ? sums[2 + side] : 0.0f) + (select >> (5 - side) & 1 ? direct : 0.0f) +
+                (select >> (1 - side) & 1 ? other : 0.0f);
+        in[side] = clamp16((s32)wetIn);
+    }
+    reverb(core, in, wet);
+    for (side = 0; side < 2; side++) {
+        float x = result[side] + (float)wet[side] * ((float)(s16)VOLUME(core, EVOLL + side) * (1.0f / 32768.0f));
+
+        out[side] = x * ((float)volume(&c->master[side], VOLUME(core, MVOLL + side)) * (1.0f / 32768.0f));
+    }
+}
+
 void spuSample(s16 out[2])
 {
-    static const s32 nothing[2];
-    s32 first[2], second[2];
     int side;
 
-    mix(0, nothing, first);
-    for (side = 0; side < 2; side++) {
-        *soundWord(0x800 + side * 0x200 + (int)s_Position) = (s16)first[side];
+    if (s_Quality == SPU_QUALITY_HQ) {
+        static const float nothing[2] = { 0.0f, 0.0f };
+        float first[2], second[2];
+
+        mixFloat(0, nothing, first);
+        for (side = 0; side < 2; side++) {
+            *soundWord(0x800 + side * 0x200 + (int)s_Position) = softClamp16(first[side]);
+        }
+        mixFloat(1, first, second);
+        out[0] = softClamp16(second[0]);
+        out[1] = softClamp16(second[1]);
+    } else {
+        static const s32 nothing[2];
+        s32 first[2], second[2];
+
+        mix(0, nothing, first);
+        for (side = 0; side < 2; side++) {
+            *soundWord(0x800 + side * 0x200 + (int)s_Position) = (s16)first[side];
+        }
+        mix(1, first, second);
+        out[0] = (s16)clamp16(second[0]);
+        out[1] = (s16)clamp16(second[1]);
     }
-    mix(1, first, second);
-    out[0] = (s16)clamp16(second[0]);
-    out[1] = (s16)clamp16(second[1]);
     s_Position = (s_Position + 1) & 511;
     for (side = 0; side < 2; side++) {
         CORE(side, R_STATX) = (u16)((CORE(side, R_STATX) & ~SECOND_HALF) | (s_Position & 256 && CORE(side, R_ATTR) >> 15 ? SECOND_HALF : 0));
