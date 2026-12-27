@@ -11,6 +11,7 @@ enum { BLOOM_OFF, BLOOM_SUBTLE, BLOOM_MEDIUM, BLOOM_STRONG, BLOOM_COUNT };
 enum { COLOR_AUTHENTIC, COLOR_DEBAND, COLOR_SUBTLE, COLOR_VIVID, COLOR_COUNT };
 enum { CRT_OFF, CRT_SCANLINES, CRT_TRINITRON, CRT_COUNT };
 enum { ANISO_OFF, ANISO_4X, ANISO_8X, ANISO_COUNT };
+enum { FPS_ORIGINAL, FPS_60, FPS_120, FPS_144, FPS_MONITOR, FPS_COUNT };
 enum { ASPECT_COUNT = 4, RESOLUTION_COUNT = 5 };
 enum { SPEED_COUNT = 6, VOLUME_STEPS = 20, VIBRATION_STEPS = 4, ENCOUNTERS_COUNT = 3 };
 /* Entries of pads[] besides SDL_GamepadButton: the triggers */
@@ -21,7 +22,7 @@ typedef struct Settings {
     int resolution;             /* times the original, minus 1 */
     int fullscreen, vsync, scaling, software, showFps;
     int sharpen, bloom, colorGrade, crt, aniso;
-    int smoothPacing, cameraSmooth;
+    int smoothPacing, cameraSmooth, fpsCap, interpolate;
     int volume;                 /* 0 to VOLUME_STEPS */
     int mute, muteInBackground;
     int speed;                  /* index of settingsSpeeds */

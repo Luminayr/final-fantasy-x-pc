@@ -1,6 +1,8 @@
 /* Game meshes go straight to the geometry routines. Only the rasterizer still uses GS state. */
 #include "draw.h"
 #include "character_geometry.h"
+#include "interp.h"
+#include "../platform/platform.h"
 
 void drawMesh(const DrawMesh *mesh, const DrawMaterial *material, const DrawMatrices *matrices, const DrawLights *lights)
 {
@@ -19,6 +21,10 @@ void drawMesh(const DrawMesh *mesh, const DrawMaterial *material, const DrawMatr
     }
     if (mesh->count > 60) {
         ffxFatal("character mesh has %u vertices", mesh->count);
+    }
+    if (ffxOptions.interpolate && matrices && matrices->screen && matrices->clip) {
+        uintptr_t key = (uintptr_t)mesh->vertices ^ ((uintptr_t)mesh->count << 3);
+        ffxInterpRecordCharacter(key, (const float (*)[4])matrices->screen, (const float (*)[4])matrices->clip, ffxFrameCount);
     }
     CharacterMesh part = { mesh->vertices, mesh->count, mesh->list };
     CharacterPass pass = {

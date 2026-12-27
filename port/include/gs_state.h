@@ -67,6 +67,8 @@ GS_STRUCT(GsState) {
     uint dimx0, dimx1;
     uint image;                /* one plus the word offset of a linear image, or zero */
     uint atlas;                /* one plus the offset of a table of levels and tiles */
+    uint hdImage;              /* one plus the word offset of an HD RGBA8888 replacement, or zero */
+    uint hdWidth, hdHeight;    /* dimensions of the HD RGBA8888 replacement */
 } GS_STRUCT_END(GsState);
 
 /* A primitive after setup. Attributes are planes through (x0, y0). With a higher internal resolution, x and y count samples:

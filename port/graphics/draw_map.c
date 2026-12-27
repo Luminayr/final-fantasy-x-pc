@@ -2,6 +2,7 @@
  * attributes live together in the file, including the optional animation stream. */
 #include "draw.h"
 #include "map_geometry.h"
+#include "interp.h"
 #include "../platform/platform.h"
 #include <math.h>
 
@@ -150,6 +151,9 @@ void drawMapMesh(const void *data, u32 bytes, const DrawMap *map)
             }
             pass.environment = offset == 2;
             pass.adjustColour = !pass.environment && (map->animation[1] & 0xFFFF);
+            if (ffxOptions.interpolate) {
+                ffxInterpRecordCamera(map->camera, ffxFrameCount);
+            }
             smoothCameraMatrix(cam, (const F4 *)map->camera);
             mapMatrices(&matrices, pass.projection, cam, (const F4 *)map->local,
                         map->model, pass.environment ? (const F4 *)map->texture : NULL);

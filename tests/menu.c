@@ -145,7 +145,7 @@ static void file(void)
     Settings a = settingsDefaults, b = settingsDefaults;
     SDL_IOStream *f;
 
-    a.fullscreen = 1, a.aspect = 3, a.resolution = 4, a.volume = 7, a.speed = 5, a.pal60 = 1,
+    a.fullscreen = 1, a.aspect = 3, a.resolution = 4, a.fpsCap = FPS_120, a.interpolate = 1, a.volume = 7, a.speed = 5, a.pal60 = 1,
     a.cutsceneSkip = 1, a.encounters = 2, a.sharedAp = 1, a.alwaysSensor = 1, a.autosave = 1,
     a.fastSphereGrid = 1, a.lightningHud = 1, a.capture10x = 1, a.boostDrops = 1, a.luluOverdriveFix = 1,
     a.forceHighPoly = 1, a.bugfixes = 1, a.fixBlastPunch = 1, a.fixDeltaAttack = 1,
