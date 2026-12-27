@@ -5,7 +5,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+<<<<<<< HEAD
 enum { FIELD_NS_PAL = 20000000, FIELD_NS_NTSC = 16666667, LATE_NS = 200000000 }; /* 50 Hz / 60 Hz; late threshold */
+=======
+enum { LATE_NS = 200000000 };      /* so late that it is better to forget it */
+>>>>>>> ad4d53d142076d998ac4581f67557c92aff26e4e
 
 static SDL_Window *s_Window;
 static SDL_Gamepad *s_Gamepad;
@@ -379,7 +383,7 @@ static void pace(void)
 {
     enum { SPIN_NS = 500000 }; /* 0.5 ms precision spin finish for 60/120Hz displays */
     Uint64 now = SDL_GetTicksNS();
-    int fieldNs = ffxFeatures.pal60 ? FIELD_NS_NTSC : FIELD_NS_PAL;
+    s64 fieldNs = ffxFeatures.pal60 ? FIELD_NS_NTSC : (s64)ffxRegion->fieldNs;
 
     if (sdlFastForward()) {
         s_Next = now;

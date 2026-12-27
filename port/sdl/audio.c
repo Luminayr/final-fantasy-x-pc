@@ -2,7 +2,7 @@
  * to keep about five vertical blanks queued before the next write, without changing the pitch or the emulated time. */
 #include "sdl.h"
 
-enum { RATE = 48000, FRAME = 4, STOCK = 5 * RATE / 50 * FRAME, TOO_MUCH = RATE / 5 * FRAME, MOST_SPEED = 8 };
+enum { RATE = 48000, FRAME = 4, MAX_STOCK = 5 * RATE / 50 * FRAME, TOO_MUCH = RATE / 5 * FRAME, MOST_SPEED = 8 };
 
 typedef struct Samples {
     const s16 *data;
@@ -47,12 +47,13 @@ void sdlSoundPause(int pause)
 static void soundOnMain(void *arg)
 {
     static const SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, RATE };
-    static const u8 silence[STOCK * MOST_SPEED];
+    static const u8 silence[MAX_STOCK * MOST_SPEED];
     static int failed, stalled;
     const Samples *samples = arg;
     SDL_AudioStream *stream = s_Stream;
-    /* a faster game empties the queue faster */
-    int stock = STOCK / 100 * sdlSpeed(), most = TOO_MUCH / 100 * sdlSpeed();
+    /* a faster game empties the queue faster; 5 fields at PAL (960) or NTSC (800) frames/field */
+    int fieldBytes = (int)(ffxRegion->audioFramesPerVsync * FRAME);
+    int stock = 5 * fieldBytes / 100 * sdlSpeed(), most = TOO_MUCH / 100 * sdlSpeed();
     int waiting, correction;
 
     if (failed) {
@@ -119,8 +120,8 @@ static void soundOnMain(void *arg)
      * 8 fields before the 200 ms limit starts discarding whole blocks. */
     correction = (int)((s64)(waiting - stock) * 1000000000 / (64 * RATE * FRAME));
     correction = correction < -200000 ? -200000 : correction > 200000 ? 200000 : correction;
-    if (waiting > stock + 2 * RATE / 50 * FRAME) {
-        int excess = waiting - stock - 2 * RATE / 50 * FRAME;
+    if (waiting > stock + 2 * fieldBytes) {
+        int excess = waiting - stock - 2 * fieldBytes;
 
         correction += (int)((s64)excess * 1000000000 / (8 * RATE * FRAME));
     }

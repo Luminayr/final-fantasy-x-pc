@@ -151,7 +151,7 @@ static s16 sceGszbufaddr(s16 format, s16 width, s16 height) {
     int rows;
     if (format & 2) rows = (height + 63) / 64;
     else rows = (height + 31) / 32;
-    if ((state->packed[0] & 0x0000ffff0000ffffUL) == 1) return columns * rows;
+    if ((state->packed[0] & 0x0000ffff0000ffffULL) == 1) return columns * rows;
     return columns * rows * 2;
 }
 
@@ -310,6 +310,9 @@ void sceGsResetGraph(int mode, int interlace, int omode, int ffmode)
     GsVideoMode *gp = &sceGsGetGParam()->fields;
 
     if ((s16)mode == 0 || (s16)mode == 5) {
+        if (!ffxRegion->isPal && omode == 3) {
+            omode = 2; /* NTSC video mode for 60 Hz regions */
+        }
         gp->interlace = interlace;
         gp->omode = omode;
         gp->ffmode = (s16)ffmode != 0;

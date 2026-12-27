@@ -75,11 +75,50 @@ int ffxDiscCheck(const char *path)
 
     s_File = 0;
     if (ffxDiscOpen(path) == 0) {
-        result = ffxDiscFind("cdrom0:\\SCES_504.90;1", &sector, &size) == 0 ? 0 : 2;
+        result = ffxDiscFindExecutable(0, 0, &sector, &size, 0) == 0 ? 0 : 2;
         fclose(s_File);
     }
     s_File = used;
     return result;
+}
+
+int ffxDiscFindExecutable(char *pathOut, size_t pathCap, u32 *sector, u32 *size, const FfxRegion **regionOut)
+{
+    u32 cnfSector, cnfSize;
+    int i;
+
+    if (ffxDiscFind("cdrom0:\\SYSTEM.CNF;1", &cnfSector, &cnfSize) == 0 && cnfSize > 0 && cnfSize <= DISC_SECTOR) {
+        u8 buf[DISC_SECTOR];
+        char bootPath[256];
+
+        if (ffxDiscRead(cnfSector, 1, buf) == 0) {
+            const FfxRegion *region = ffxRegionDetectSystemCnf((const char *)buf, cnfSize, bootPath, sizeof(bootPath));
+
+            if (region && ffxDiscFind(bootPath, sector, size) == 0) {
+                if (pathOut && pathCap > 0) {
+                    snprintf(pathOut, pathCap, "%s", bootPath);
+                }
+                if (regionOut) {
+                    *regionOut = region;
+                }
+                return 0;
+            }
+        }
+    }
+    for (i = 0; i < FFX_REGION_COUNT; i++) {
+        const FfxRegion *region = &ffxRegions[i];
+
+        if (ffxDiscFind(region->bootPath, sector, size) == 0) {
+            if (pathOut && pathCap > 0) {
+                snprintf(pathOut, pathCap, "%s", region->bootPath);
+            }
+            if (regionOut) {
+                *regionOut = region;
+            }
+            return 0;
+        }
+    }
+    return -1;
 }
 
 static u32 word(const u8 *p)

@@ -1,5 +1,5 @@
-/* The sound system: the game's driver on the IO processor (iop.c) and the sound chip (spu2.c). It makes 960 samples in each
- * vertical blank, so that sound and game keep the same time whatever the host's speed is. */
+/* The sound system: the game's driver on the IO processor (iop.c) and the sound chip (spu2.c). It makes 960 samples per
+ * vertical blank on PAL (50 Hz) and 800 on NTSC (60 Hz), so sound and game stay in lockstep regardless of host speed. */
 #include "iop.h"
 #include "sound.h"
 #include "ffx_features.h"
@@ -12,8 +12,8 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { PER_VSYNC_PAL = SPU_RATE / 50, PER_VSYNC_NTSC = SPU_RATE / 60 };
-static s16 s_Samples[PER_VSYNC_PAL * 2 * 8];
+enum { MAX_PER_VSYNC = SPU_RATE / 50, PER_VSYNC_NTSC = SPU_RATE / 60 }; /* 960 PAL (50 Hz), 800 NTSC (60 Hz) */
+static s16 s_Samples[MAX_PER_VSYNC * 2 * 8];
 static u32 s_Count;                        /* in s_Samples */
 static s64 s_Ahead;                        /* samples that calls took before their vertical blank */
 static FILE *s_Wave;
@@ -93,14 +93,14 @@ static void call(u32 server, int command, const void *send, int sendSize, void *
     }
 }
 
-static int samplesPerVsync(void)
+static u32 samplesPerVsync(void)
 {
-    return ffxFeatures.pal60 ? PER_VSYNC_NTSC : PER_VSYNC_PAL;
+    return ffxFeatures.pal60 ? (u32)PER_VSYNC_NTSC : ffxRegion->audioFramesPerVsync;
 }
 
 static int done(u32 server, int wait)
 {
-    int i, limit = samplesPerVsync();
+    u32 i, limit = samplesPerVsync();
 
     for (i = 0; !iopDone(server); i++) {
         if (!wait || i == limit) {
@@ -126,7 +126,7 @@ static void vsync(unsigned int count)
 {
     (void)count;
     if (s_State > 0) {
-        for (s_Ahead -= samplesPerVsync(); s_Ahead < 0;) {
+        for (s_Ahead -= (s64)samplesPerVsync(); s_Ahead < 0;) {
             sample();
         }
         flush();

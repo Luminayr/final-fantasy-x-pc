@@ -1222,7 +1222,7 @@ void TkMenuSetDispEnv2MagV(SgDispEnv *env)
     unsigned long long dispfb = env->dispfb.value;
     unsigned long long display;
 
-    dispfb += 0x8000UL << 31;
+    dispfb += 0x8000ULL << 31;
     display = env->display;
     GS_DISPFB2 = dispfb;
     display |= 0x8000000;

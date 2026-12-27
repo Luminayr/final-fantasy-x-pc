@@ -82,7 +82,7 @@ static void usage(void)
 {
     puts("usage: ffx [options]\n"
          "  --disc PATH        disc image, or a folder that contains one          (FFX_DISC)\n"
-         "  --exe PATH         the executable SCES_504.90, if not from the disc    (FFX_EXE)\n"
+         "  --exe PATH         override the game executable (PAL/USA/JP/JP-Intl/Intl) (FFX_EXE)\n"
          "  --card PATH        folder that serves as the memory card in slot 1     (FFX_CARD)\n"
          "  --pad PATH         script with button presses, see docs/PLATFORM.md    (FFX_PAD)\n"
          "  --clock TIME       fixed date and time, YYYYMMDDhhmmss\n"
@@ -159,13 +159,15 @@ static void loadExecutable(void)
     if (ffxOptions.executable) {
         error = ffxLoadExecutableFile(ffxOptions.executable);
     } else {
-        if (ffxDiscFind("cdrom0:\\SCES_504.90;1", &sector, &size) != 0) {
-            ffxFatal("SCES_504.90 is not on the disc: this program needs the European version");
+        char bootPath[256];
+
+        if (ffxDiscFindExecutable(bootPath, sizeof(bootPath), &sector, &size, 0) != 0) {
+            ffxFatal("no supported Final Fantasy X executable found on the disc");
         }
         sectors = (size + DISC_SECTOR - 1) / DISC_SECTOR;
         data = malloc((size_t)sectors * DISC_SECTOR);
         if (!data || ffxDiscRead(sector, sectors, data) != 0) {
-            ffxFatal("cannot read the executable from the disc");
+            ffxFatal("cannot read %s from the disc", bootPath);
         }
         error = ffxLoadExecutable(data, size);
         free(data);
@@ -174,13 +176,15 @@ static void loadExecutable(void)
         fprintf(stderr, "ffx: %s\n", error);
         exit(1);
     }
+    ffxLog("region: %s (%s, %u Hz)", ffxRegion->title, ffxRegion->elf, ffxRegion->vsyncHz);
 }
 
 static void game(void)
 {
-    static char name[] = "cdrom0:\\SCES_504.90;1";
+    static char name[64];
     static char *arguments[] = { name, 0 };
 
+    snprintf(name, sizeof(name), "%s", ffxRegion->bootPath);
 #ifdef FFX_SDL
     if (ffxOptions.window) {
         const char *error = sdlWindowOpen();
@@ -216,6 +220,18 @@ int main(int argc, char **argv)
             ffxOptions.disc = value(argc, argv, &i);
         } else if (!strcmp(a, "--exe")) {
             ffxOptions.executable = value(argc, argv, &i);
+        } else if (!strcmp(a, "--check-exe")) {
+            const char *path = value(argc, argv, &i);
+            const char *err = ffxLoadExecutableFile(path);
+
+            if (err) {
+                fprintf(stderr, "ffx: %s\n", err);
+                return 1;
+            }
+            printf("region=%s title=\"%s\" elf=%s hz=%u audio_frames=%u field_ns=%u flags=0x%x\n",
+                   ffxRegion->key, ffxRegion->title, ffxRegion->elf, ffxRegion->vsyncHz,
+                   ffxRegion->audioFramesPerVsync, ffxRegion->fieldNs, ffxRegion->flags);
+            return 0;
         } else if (!strcmp(a, "--card")) {
             ffxOptions.card = value(argc, argv, &i);
         } else if (!strcmp(a, "--pad")) {

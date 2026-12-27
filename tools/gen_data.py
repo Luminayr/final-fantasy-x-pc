@@ -545,17 +545,164 @@ def report(g, out):
             print("  " + line, file=out)
 
 
+REGION_TARGETS = (
+    ("intl", "ffxRegionLayoutIntl", "baserom/intl/SLPM_675.13"),
+    ("jp-intl", "ffxRegionLayoutJpIntl", "baserom/jp-intl/SLPS_250.88"),
+    ("usa", "ffxRegionLayoutUsa", "baserom/usa/SLUS_203.12"),
+    ("jp", "ffxRegionLayoutJp", "baserom/jp/SLPS_250.50"),
+)
+
+
+def _elf_sections(path):
+    """Return {section_name: (addr, size, offset)} for a PS2 ELF."""
+    if not os.path.exists(path):
+        return {}
+    data = open(path, "rb").read()
+    e_shoff = struct.unpack_from("<I", data, 32)[0]
+    e_shentsize, e_shnum, e_shstrndx = struct.unpack_from("<HHH", data, 46)
+    shstr_off = struct.unpack_from("<I", data, e_shoff + e_shstrndx * e_shentsize + 16)[0]
+    out = {}
+    for i in range(e_shnum):
+        sh_name, _, _, sh_addr, sh_off, sh_size = struct.unpack_from("<IIIIII", data, e_shoff + i * e_shentsize)
+        end = data.find(b"\0", shstr_off + sh_name)
+        name = data[shstr_off + sh_name:end].decode("ascii", "replace")
+        if name:
+            out[name] = (sh_addr, sh_size, sh_off)
+    return out
+
+
+def write_region_tables(decomp, directory, used_functions=None):
+    """Generate port/data/ee_region_tables.c from config/targets/*.json (addresses & deltas only, no game data)."""
+    pal_syms = {}
+    for f in ("config/symbol_addrs.txt", "config/undefined_syms_auto.txt"):
+        p = os.path.join(decomp, f)
+        if os.path.exists(p):
+            for m in re.finditer(r"^(\S+) = 0x([0-9a-fA-F]+);(.*)$", open(p).read(), re.M):
+                if "type:func" not in m[3]:
+                    pal_syms.setdefault(m[1], int(m[2], 16))
+    names_path = os.path.join(decomp, "config/names_applied.tsv")
+    if os.path.exists(names_path):
+        for line in open(names_path):
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) >= 4 and parts[3] == "data" and not line.startswith("#"):
+                pal_syms.setdefault(parts[2], int(parts[0], 16))
+
+    if used_functions is None:
+        ee_tables_path = os.path.join(directory, "ee_tables.c")
+        ee_tables = open(ee_tables_path).read()
+        pal_funcs = {m[2]: int(m[1], 16) for m in re.finditer(r"\{\s*0x([0-9a-fA-F]+),\s*(\w+)\s*\}", ee_tables)}
+    else:
+        pal_funcs = {name: addr for addr, name in used_functions.items()}
+
+    pal_cb_path = os.path.join(decomp, "config/pal_callbacks.json")
+    pal_cb = json.load(open(pal_cb_path)) if os.path.exists(pal_cb_path) else {}
+    pal_secs = _elf_sections(os.path.join(decomp, "baserom/SCES_504.90"))
+    pal_end = 0x7953E8
+
+    out = [
+        f"/* {HEAD} */",
+        "/* Multi-region address delta and function relocation tables (no game data). */",
+        '#include "region.h"',
+        "",
+    ]
+
+    for key, sym_name, elf_rel in REGION_TARGETS:
+        cfg_path = os.path.join(decomp, f"config/targets/{key}.json")
+        if not os.path.exists(cfg_path):
+            out += [f"const FfxRegionLayout {sym_name} = {{ 0, 0, 0, 0 }};", ""]
+            continue
+        cfg = json.load(open(cfg_path))
+        elf_path = os.path.join(decomp, elf_rel)
+        elf_bytes = open(elf_path, "rb").read() if os.path.exists(elf_path) else None
+        t_secs = _elf_sections(elf_path)
+
+        # Build data/bss delta runs covering [DATA, pal_end)
+        anchors = {}
+        for sec in (".data", ".rodata", ".vutext", ".lit4", ".sbss", ".bss"):
+            if sec in pal_secs and sec in t_secs:
+                anchors[pal_secs[sec][0]] = t_secs[sec][0] - pal_secs[sec][0]
+        for name, addr_s in cfg.get("symbols", {}).items():
+            if name in pal_syms:
+                pa = pal_syms[name]
+                if DATA <= pa < pal_end:
+                    anchors[pa] = int(addr_s, 16) - pa
+
+        pts = sorted(anchors.items())
+        runs = []
+        for idx, (pa, delta) in enumerate(pts):
+            if not runs:
+                runs.append([DATA, pal_end, delta])
+            elif runs[-1][2] != delta:
+                runs[-1][1] = pa
+                runs.append([pa, pal_end, delta])
+
+        # Build target_func_addr -> pal_func_addr mapping
+        fn_map = {}
+        for name, addr_s in cfg.get("symbols", {}).items():
+            if name in pal_funcs:
+                fn_map[name] = int(addr_s, 16)
+        for fn_name, info in cfg.get("functions", {}).items():
+            if fn_name in pal_funcs:
+                fn_map[fn_name] = int(info["start"], 16) if isinstance(info["start"], str) else info["start"]
+        if elf_bytes:
+            for t_addr_s, entry in cfg.get("callback_tables", {}).items():
+                t_addr = int(t_addr_s, 16)
+                pal_run = pal_cb.get(entry["pal"], [])
+                first = entry.get("first", 0)
+                count = entry.get("count", len(pal_run) - first)
+                for i in range(count):
+                    fn_name = pal_run[first + i]
+                    if fn_name and fn_name in pal_funcs:
+                        off = t_addr + i * 4 - 0xFF000
+                        if 0 <= off <= len(elf_bytes) - 4:
+                            w = struct.unpack_from("<I", elf_bytes, off)[0]
+                            if w >= 0x100000:
+                                fn_map.setdefault(fn_name, w)
+        prog_path = os.path.join(decomp, f"build/targets/{key}/progress.json")
+        if os.path.exists(prog_path):
+            prog = json.load(open(prog_path))
+            for fn_name, addr_s in prog.get("functions", {}).items():
+                if fn_name in pal_funcs:
+                    fn_map.setdefault(fn_name, int(addr_s, 16) if isinstance(addr_s, str) else addr_s)
+
+        by_target = {}
+        for fn_name, t_addr in fn_map.items():
+            by_target.setdefault(t_addr, pal_funcs[fn_name])
+        fn_rows = sorted(by_target.items())
+
+        tag = key.replace("-", "_")
+        out.append(f"static const FfxRegionDelta s_{tag}_deltas[] = {{")
+        for s, e, d in runs:
+            out.append(f"    {{ {s:#x}u, {e:#x}u, {d:+#x} }},")
+        out += ["};", ""]
+        out.append(f"static const FfxRegionFunc s_{tag}_funcs[] = {{")
+        for t_addr, p_addr in fn_rows:
+            out.append(f"    {{ {t_addr:#x}u, {p_addr:#x}u }},")
+        out += ["};", ""]
+        out.append(f"const FfxRegionLayout {sym_name} = {{ s_{tag}_deltas, {len(runs)}u, s_{tag}_funcs, {len(fn_rows)}u }};")
+        out.append("")
+
+    with open(os.path.join(directory, "ee_region_tables.c"), "w") as f:
+        f.write("\n".join(out))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("decomp")
     p.add_argument("--report")
     p.add_argument("--scan")
+    p.add_argument("--regions-only", action="store_true", help="only regenerate port/data/ee_region_tables.c")
     a = p.parse_args()
     a.report, a.scan = (x and os.path.abspath(x) for x in (a.report, a.scan))
+    data_dir = os.path.join(ROOT, "port/data")
+    if a.regions_only:
+        write_region_tables(os.path.abspath(a.decomp), data_dir)
+        return
     g = Generator(os.path.abspath(a.decomp), a.scan)
     g.place()
     g.check()
-    Writer(g).write(os.path.join(ROOT, "port/data"))
+    Writer(g).write(data_dir)
+    write_region_tables(os.path.abspath(a.decomp), data_dir, g.used_functions)
     report(g, open(a.report, "w") if a.report else sys.stdout)
 
 
