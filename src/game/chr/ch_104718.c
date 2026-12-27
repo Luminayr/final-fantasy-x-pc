@@ -4,6 +4,7 @@
  * in cache.c, event groups outside it. Ch_SetSysMotion and Ch_SetSequence start a motion on a character. A sequence
  * is a small bytecode (play, wait, jump, end) that ch_111B50.c advances with every animation step. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
 #include "ffx/chr_fx_slot.h"
@@ -371,6 +372,7 @@ struct MotionTblOld2 {
 };
 
 extern s8 g_ChrSysMotionTblIndex[];
+u32 Ch_HiPolyFallbackSysMotion(int id, int grp, int idx);
 
 void Ch_SetSysMotion(Chr *chr, int grp, int idx)
 {
@@ -385,10 +387,25 @@ void Ch_SetSysMotion(Chr *chr, int grp, int idx)
 
     if (param->identity.flagsWord & 1) {
     again:
+        if (ffxFeatures.forceHighPoly && param->id >= 1 && param->id <= 8) {
+            seq = Ch_HiPolyFallbackSysMotion(param->id, grp, idx);
+            if (seq != 0) {
+                Ch_SetSequence(chr, seq);
+                return;
+            }
+        }
         param = chr->param;
-        e = &param->tbl6C->entries[g_ChrSysMotionTblIndex[grp]];
-        tbl = DISC_PTR(u32, e->address);
+        tbl = 0;
+        if (param->tbl6C != 0 && (u32)g_ChrSysMotionTblIndex[grp] < param->tbl6C->count) {
+            e = &param->tbl6C->entries[g_ChrSysMotionTblIndex[grp]];
+            tbl = DISC_PTR(u32, e->address);
+        }
         if (tbl == 0) {
+            if (grp != 0) {
+                grp = 0;
+                idx = 0;
+                goto again;
+            }
             return;
         }
         if ((s32)((u64)chr->flags.raw >> 41) & 1) {
@@ -869,7 +886,7 @@ int Ch_SetSequence(Chr *chr, u32 seq)
 
     chr->boneRemap = 0;
     m = chr->param;
-    if (chr->id != grp) {
+    if (chr->id != grp || (ffxFeatures.forceHighPoly && chr->id >= 1 && chr->id <= 8)) {
         if (m->identity.flagsWord & 1) {
             u32 *arr = m->boneRemaps;
 
@@ -894,7 +911,7 @@ int Ch_SetSequence(Chr *chr, u32 seq)
                 }
             }
         }
-        if (chr->boneRemap == 0) {
+        if (chr->id != grp && chr->boneRemap == 0) {
             vm->waitMotion = 0;
             vm->playing = 1;
             return 1;

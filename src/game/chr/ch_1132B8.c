@@ -94,6 +94,58 @@ void *user_mallocTail(int size, int kind, const char *file, int line);
 char *ch_create_name(int id);
 char *ch_create_chrname(int id);
 
+extern s8 g_ChrSysMotionTblIndex[];
+
+/* Host-side cache of low-poly (c001-c008) system motion tables so high-poly cutscene
+ * models (c101-c108), which omit field/battle sys-motion entries in tbl6C, keep all
+ * field/battle animations without touching the PS2 heap. */
+static u32 s_HiPolySysMot[8][8][128];
+static u8 s_HiPolySysMotLoaded[8];
+
+u32 Ch_HiPolyFallbackSysMotion(int id, int grp, int idx)
+{
+    int slot;
+
+    if (!ffxFeatures.forceHighPoly || id < 1 || id > 8 || grp < 0 || grp >= 8 || idx < 0 || idx >= 128) {
+        return 0;
+    }
+    slot = id - 1;
+    if (!s_HiPolySysMotLoaded[slot]) {
+        s32 loIdx = Ch_RomGetNum(id);
+        s32 loSize;
+        s_HiPolySysMotLoaded[slot] = 1;
+        if (loIdx >= 0 && (loSize = g_CdSys.f14(loIdx)) > 0) {
+            void *tmp = user_mallocTail(((loSize + 0x8F) & 0xFFFFFF80) - 0x10, 6, g_ChrRomReadSrcFileName, 0x60);
+            if (tmp != 0) {
+                ParamTbl *arc = (ParamTbl *)tmp;
+                int g;
+                g_CdSys.readFile(loIdx, tmp, 0, 0);
+                g_CdSys.f8(0);
+                for (g = 0; g < 8; g++) {
+                    int entryIdx = g_ChrSysMotionTblIndex[g];
+                    if (entryIdx >= 0 && (u32)entryIdx < arc->count) {
+                        u32 addr = arc->entries[entryIdx].address;
+                        if (addr != 0 && addr >= arc->base) {
+                            u32 off = addr - arc->base;
+                            if (off < (u32)loSize) {
+                                u32 count = ((u32)loSize - off) / 4;
+                                u32 *src = (u32 *)((u8 *)tmp + off);
+                                u32 k;
+                                if (count > 128) count = 128;
+                                for (k = 0; k < count; k++) {
+                                    s_HiPolySysMot[slot][g][k] = src[k];
+                                }
+                            }
+                        }
+                    }
+                }
+                user_free(tmp, 6);
+            }
+        }
+    }
+    return s_HiPolySysMot[slot][grp][idx];
+}
+
 s32 Ch_DataRead(s32 id)
 {
     CdReadArgs req;

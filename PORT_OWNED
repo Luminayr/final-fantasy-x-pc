@@ -11,6 +11,7 @@ src/game/battle/ms_1C0C98.c
 src/game/battle/ms_1DBB50.c
 src/game/battle/ms_1DC7A0.c
 src/game/battle/ms_1E08F0.c
+src/game/chr/ch_104718.c
 src/game/chr/ch_10AD70.c
 src/game/chr/ch_1132B8.c
 src/game/chr/ch_113FF8.c
