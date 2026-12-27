@@ -103,9 +103,15 @@ void SG_InitBones(Chr *chr)
         b->translation[0] = (float)bi->transX;
         b->translation[1] = (float)bi->transY;
         b->translation[2] = (float)bi->transZ;
-        b->scale[0] = (float)(bi->scaleX / 4096);
-        b->scale[1] = (float)(bi->scaleY / 4096);
-        b->scale[2] = (float)(bi->scaleZ / 4096);
+        if (ffxFeatures.forceHighPoly) {
+            b->scale[0] = (float)bi->scaleX * (1.0f / 4096.0f);
+            b->scale[1] = (float)bi->scaleY * (1.0f / 4096.0f);
+            b->scale[2] = (float)bi->scaleZ * (1.0f / 4096.0f);
+        } else {
+            b->scale[0] = (float)(bi->scaleX / 4096);
+            b->scale[1] = (float)(bi->scaleY / 4096);
+            b->scale[2] = (float)(bi->scaleZ / 4096);
+        }
     }
 
     for (i = 0; i < chr->hdr->modelCount; i++) {
