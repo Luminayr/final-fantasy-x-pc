@@ -20,6 +20,7 @@ src/game/atel/atel_13A7E0.c
 src/game/atel/atel_13CA80.c
 src/game/atel/atel_143BD0.c
 src/game/atel/atel_14B260.c
+src/game/atel/atel_14D940.c
 src/game/battle/battle_1EA000.c
 src/game/battle/ms_1A56F8.c
 src/game/battle/ms_1AC0B8.c

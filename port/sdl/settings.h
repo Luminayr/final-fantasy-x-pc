@@ -13,7 +13,7 @@ enum { CRT_OFF, CRT_SCANLINES, CRT_TRINITRON, CRT_COUNT };
 enum { ANISO_OFF, ANISO_4X, ANISO_8X, ANISO_COUNT };
 enum { FPS_ORIGINAL, FPS_60, FPS_120, FPS_144, FPS_MONITOR, FPS_COUNT };
 enum { ASPECT_COUNT = 4, RESOLUTION_COUNT = 5 };
-enum { SPEED_COUNT = 6, VOLUME_STEPS = 20, VIBRATION_STEPS = 4, ENCOUNTERS_COUNT = 3 };
+enum { SPEED_COUNT = 6, VOLUME_STEPS = 20, VIBRATION_STEPS = 4, ENCOUNTERS_COUNT = 3, FIXED_DAMAGE_COUNT = 3 };
 enum { PROMPTS_AUTO, PROMPTS_PLAYSTATION, PROMPTS_XBOX, PROMPTS_NINTENDO, PROMPTS_KEYBOARD, PROMPTS_COUNT };
 /* Entries of pads[] besides SDL_GamepadButton: the triggers */
 enum { PAD_LEFT_TRIGGER = 1000, PAD_RIGHT_TRIGGER };
@@ -37,6 +37,8 @@ typedef struct Settings {
     /* Optional Original Bugfixes */
     int bugfixes, fixBlastPunch, fixDeltaAttack, fixOpuVran, fixMoviePack, fixUnderwaterSfx, fixMiscBugs;
     int fixWidescreenChr, fixFpuClamp;
+    /* Debug & Cheats (all default 0 / OFF) */
+    int dbgBlitzCheats, dbgInvincible, dbgFreeMp, dbgAlwaysCrit, dbgFixedDamage, dbgApGil100x, dbgRareSteal, dbgFirstStrike;
     int keys[PAD_KEYS];         /* scancodes: libpad's 16 buttons, then both ends of right x, right y, left x, left y */
     int pads[PAD_BUTTONS];      /* SDL_GamepadButton or PAD_*_TRIGGER */
     char disc[SETTINGS_PATH];   /* "": ask */

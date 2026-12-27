@@ -3,6 +3,7 @@
 #include "sdl.h"
 #include "menu.h"
 #include "ffx_features.h"
+#include "ffx_debug_menus.h"
 #include "../graphics/gs.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -43,6 +44,14 @@ void sdlFeaturesSync(void)
     ffxFeatures.fixMiscBugs = sdlSettings.fixMiscBugs;
     ffxFeatures.fixWidescreenChr = sdlSettings.fixWidescreenChr;
     ffxFeatures.fixFpuClamp = sdlSettings.fixFpuClamp;
+    ffxDebugFlags.blitzCheats = sdlSettings.dbgBlitzCheats;
+    ffxDebugFlags.invincible = sdlSettings.dbgInvincible;
+    ffxDebugFlags.freeMp = sdlSettings.dbgFreeMp;
+    ffxDebugFlags.alwaysCrit = sdlSettings.dbgAlwaysCrit;
+    ffxDebugFlags.fixedDamage = sdlSettings.dbgFixedDamage;
+    ffxDebugFlags.apGil100x = sdlSettings.dbgApGil100x;
+    ffxDebugFlags.rareSteal = sdlSettings.dbgRareSteal;
+    ffxDebugFlags.firstStrike = sdlSettings.dbgFirstStrike;
     if (!ffxFeatures.cutsceneSkip) {
         ffxCutsceneSkipStop();
     }
@@ -177,6 +186,9 @@ void sdlSettingsStart(int interactive)
     }
     if (ffxCliFeatureMask & FFX_CLI_FIX_FPU) {
         sdlSettings.fixFpuClamp = ffxFeatures.fixFpuClamp;
+    }
+    if (ffxDebugFlags.blitzCheats) {
+        sdlSettings.dbgBlitzCheats = 1;
     }
     sdlFeaturesSync();
 }
@@ -732,6 +744,7 @@ void sdlMenuRun(SDL_Window *window)
     s_Menu.disc = ffxOptions.disc;
     s_Menu.card = ffxOptions.card;
     s_Menu.detectedPrompts = sdlGamepadPromptStyle();
+    s_Menu.debugDiscMask = ffxDebugDiscMask();
     s_Held = -1;
     menuOpen(&s_Menu);
     mouseMoved();
@@ -749,6 +762,9 @@ void sdlMenuRun(SDL_Window *window)
             break;
         case MENU_WANT_CARD:
             openFolder(s_Menu.card);
+            break;
+        case MENU_WANT_DEBUG:
+            ffxDebugRequest((FfxDebugAction)s_Menu.wantDebug);
             break;
         case MENU_WANT_QUIT:
             ffxStop("the player quit in the menu");

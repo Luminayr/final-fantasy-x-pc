@@ -6,13 +6,13 @@
 #include "settings.h"
 #include <stdint.h>
 
-enum { MENU_GRAPHICS, MENU_CONTROLS, MENU_AUDIO, MENU_GAME, MENU_QOL, MENU_BUGFIXES, MENU_DISC, MENU_PAGES };
+enum { MENU_GRAPHICS, MENU_CONTROLS, MENU_AUDIO, MENU_GAME, MENU_QOL, MENU_BUGFIXES, MENU_DEBUG, MENU_DISC, MENU_PAGES };
 enum { MENU_VISIBLE = 8 };                      /* rows on the screen; more scroll */
 enum { MENU_DEFAULTS, MENU_RESUME, MENU_QUIT, MENU_ACTIONS };      /* the three buttons below the rows */
 typedef enum MenuInput {
     MENU_UP, MENU_DOWN, MENU_LEFT, MENU_RIGHT, MENU_PREVIOUS, MENU_NEXT, MENU_CONFIRM, MENU_BACK, MENU_CLEAR
 } MenuInput;
-enum { MENU_WANT_NOTHING, MENU_WANT_DISC, MENU_WANT_CARD, MENU_WANT_QUIT };
+enum { MENU_WANT_NOTHING, MENU_WANT_DISC, MENU_WANT_CARD, MENU_WANT_DEBUG, MENU_WANT_QUIT };
 enum { MENU_ROW_SWITCH, MENU_ROW_STEP, MENU_ROW_BIND, MENU_ROW_OPEN };
 
 typedef struct Menu {
@@ -23,6 +23,8 @@ typedef struct Menu {
     int dirty;                  /* must be painted again */
     int changed;                /* s changed since menu.c looked */
     int want;                   /* MENU_WANT_*, for menu.c */
+    int wantDebug;              /* FfxDebugAction, when want == MENU_WANT_DEBUG */
+    unsigned int debugDiscMask; /* FFX_DBG_DISC_EVENT_* bitmask of events on the loaded disc */
     int sureToQuit;
     int detectedPrompts;        /* PROMPTS_PLAYSTATION / XBOX / NINTENDO / KEYBOARD from active gamepad */
     char status[160];           /* stands in place of the row's help until the next move */

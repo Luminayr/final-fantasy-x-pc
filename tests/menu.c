@@ -1,6 +1,7 @@
 /* The Escape menu without a window: moving around, changing, binding, the settings file, and the places of the mouse.
  * test_menu FOLDER also writes a picture of each page. */
 #include "menu.h"
+#include "ffx_debug_menus.h"
 #include "../port/graphics/gs.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -103,6 +104,26 @@ static void moving(void)
     menuInput(&m, MENU_LEFT);              /* master preset -> Vanilla turns all 8 off */
     CHECK(m.s.bugfixes == 0 && m.s.fixBlastPunch == 0 && m.s.fixMiscBugs == 0 &&
           m.s.fixWidescreenChr == 0 && m.s.fixFpuClamp == 0);
+
+    /* Debug & Blitzball cheats page */
+    menuPage(&m, MENU_DEBUG);
+    m.debugDiscMask = FFX_DBG_DISC_EVENT_0 | FFX_DBG_DISC_EVENT_1 | FFX_DBG_DISC_EVENT_347 | FFX_DBG_DISC_EVENT_355;
+    CHECK(menuRows(MENU_DEBUG) > 8);
+    menuInput(&m, MENU_RIGHT);             /* dbgBlitzCheats */
+    CHECK(m.s.dbgBlitzCheats == 1);
+    menuInput(&m, MENU_DOWN);
+    menuInput(&m, MENU_RIGHT);             /* dbgInvincible */
+    CHECK(m.s.dbgInvincible == 1);
+    menuSelect(&m, 8, 0);                  /* Developer Debug Menu (Event 1) */
+    menuInput(&m, MENU_CONFIRM);
+    CHECK(m.want == MENU_WANT_DEBUG && m.wantDebug == FFX_DBG_EVENT_DEV_MENU && !m.open);
+
+    menuOpen(&m);
+    menuPage(&m, MENU_DEBUG);
+    m.debugDiscMask = FFX_DBG_DISC_EVENT_0 | FFX_DBG_DISC_EVENT_1;
+    menuSelect(&m, 21, 0);                 /* Katano Debug (Event 5) — stripped on PAL */
+    menuInput(&m, MENU_CONFIRM);
+    CHECK(m.want == MENU_WANT_NOTHING && m.open);
     menuInput(&m, MENU_BACK);
     CHECK(!m.open);
 }
@@ -176,6 +197,8 @@ static void file(void)
     a.forceHighPoly = 1, a.bugfixes = 1, a.fixBlastPunch = 1, a.fixDeltaAttack = 1,
     a.fixOpuVran = 1, a.fixMoviePack = 1, a.fixUnderwaterSfx = 1, a.fixMiscBugs = 1,
     a.fixWidescreenChr = 1, a.fixFpuClamp = 1,
+    a.dbgBlitzCheats = 1, a.dbgInvincible = 1, a.dbgFreeMp = 1, a.dbgAlwaysCrit = 1,
+    a.dbgFixedDamage = 2, a.dbgApGil100x = 1, a.dbgRareSteal = 1, a.dbgFirstStrike = 1,
     a.keys[3] = SDL_SCANCODE_P, a.pads[1] = SDL_GAMEPAD_BUTTON_GUIDE;
     strcpy(a.disc, "/tmp/With spaces = and \xC5\x82/game.iso");
     CHECK(settingsSave(&a, path) == 0);

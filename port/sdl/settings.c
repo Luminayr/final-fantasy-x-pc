@@ -49,6 +49,8 @@ static const Number s_Numbers[] = {
     NUMBER(bugfixes, 1), NUMBER(fixBlastPunch, 1), NUMBER(fixDeltaAttack, 1), NUMBER(fixOpuVran, 1),
     NUMBER(fixMoviePack, 1), NUMBER(fixUnderwaterSfx, 1), NUMBER(fixMiscBugs, 1),
     NUMBER(fixWidescreenChr, 1), NUMBER(fixFpuClamp, 1),
+    NUMBER(dbgBlitzCheats, 1), NUMBER(dbgInvincible, 1), NUMBER(dbgFreeMp, 1), NUMBER(dbgAlwaysCrit, 1),
+    NUMBER(dbgFixedDamage, FIXED_DAMAGE_COUNT - 1), NUMBER(dbgApGil100x, 1), NUMBER(dbgRareSteal, 1), NUMBER(dbgFirstStrike, 1),
 };
 enum { NUMBERS = sizeof(s_Numbers) / sizeof(*s_Numbers) };
 

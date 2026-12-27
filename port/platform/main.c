@@ -2,6 +2,7 @@
 #include "platform.h"
 #include "atel_dbg.h"
 #include "ffx_features.h"
+#include "ffx_debug_menus.h"
 #ifdef FFX_SDL
 #include "sdl_host.h"
 #endif
@@ -144,6 +145,8 @@ static void usage(void)
          "  --probe SPEC       list or try event:N, map:N or battle:N on a loaded save\n"
          "  --probe-at N       blank at which to start the probe (2050)\n"
          "  --probe-party      use the game's full debug party before a probe\n"
+         "  --debug-menu NAME  open an in-game debug menu or run a debug command (dev, boot, blitz, save, ...)\n"
+         "  --blitz-cheats     enable Blitzball cheats (Lv 99 Aurochs, all 60 techs, max contracts)\n"
          "  --effects LIST     run these effects one after the other in a battle, see docs/OVERLAYS.md\n"
          "  --event-effects    ... as those of an event\n"
          "  --lose-battle      the party dies at --effect-start\n"
@@ -458,6 +461,10 @@ int main(int argc, char **argv)
             ffxOptions.probeAt = (u32)strtoul(value(argc, argv, &i), 0, 0);
         } else if (!strcmp(a, "--probe-party")) {
             ffxOptions.probeParty = 1;
+        } else if (!strcmp(a, "--debug-menu")) {
+            ffxOptions.debugMenu = value(argc, argv, &i);
+        } else if (!strcmp(a, "--blitz-cheats")) {
+            ffxDebugFlags.blitzCheats = 1;
         } else if (!strcmp(a, "--effects")) {
             ffxOptions.effects = value(argc, argv, &i);
         } else if (!strcmp(a, "--lose-battle")) {
