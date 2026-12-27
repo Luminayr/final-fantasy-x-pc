@@ -12,10 +12,14 @@ int gsScale = 1;
 #define MEMORY(i) s_Memory[i]
 #define TEXEL(i) s_Memory[i]
 #define PALETTE(i) 0u
+#ifdef __clang__
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wnull-dereference"
+#endif
 #include "gs_pixel.h"
+#ifdef __clang__
 #pragma clang diagnostic pop
+#endif
 #undef S
 #undef P
 

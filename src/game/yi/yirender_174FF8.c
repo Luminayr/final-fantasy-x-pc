@@ -359,13 +359,15 @@ void yiRender_init(YiRenderWork *s, int a1, int a2, int a3)
 
 static void saveMatrices(YiRenderWork *s)
 {
+    int i;
+
     s->drawScreen = s->screenMatrix;
     s->drawCamera = s->cameraMatrix;
     s->drawRotation = s->cameraRotMatrix;
     s->drawAlternate = s->cameraMatrixAlt;
     __builtin_memcpy(&s->drawTexture, s->m68090, sizeof(s->drawTexture));
     sceVu0UnitMatrix(&s->drawScale);
-    for (int i = 0; i < 3; i++) {
+    for (i = 0; i < 3; i++) {
         s->drawScale.m[i][i] = s->scaleFactor[i];
     }
 }
@@ -680,7 +682,9 @@ static void submitNode(YiRenderWork *s, YiPacketNode *node, DrawMap *map)
 
     map->model = object->m10;
     if (s->w67F20 & 0x40000) {
-        for (int i = 0; i < 4; i++) {
+        int i;
+
+        for (i = 0; i < 4; i++) {
             map->bias[i] = (float)object->rgbaA0[i] - 128;
             map->tint[i] = (float)object->rgbaA4[i] * 0.0078125f;
         }

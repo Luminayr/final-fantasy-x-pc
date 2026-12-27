@@ -375,8 +375,9 @@ void yiClutAlloc_copy16(YiRenderWork *o, R2Quad *src, int idx, int sub) {
     int first = (sub / 2) * 8 + (sub % 2) * 2;
     R2Quad *d = (R2Quad *)o->source[idx].colors + first;
     R2Quad *out = (R2Quad *)o->output[idx].colors + first;
+    int i;
 
-    for (int i = 0; i < 2; i++) {
+    for (i = 0; i < 2; i++) {
         ffxFileStage(d + 4 * i, src + 2 * i, 32);
         ffxFileStage(out + 4 * i, src + 2 * i, 32);
     }

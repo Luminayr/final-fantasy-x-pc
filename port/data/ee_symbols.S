@@ -3606,7 +3606,7 @@ at ffxImage, "g_TOBtlLibraState", 0x6925c0
 at ffxImage, "g_TOBtlLibraChr", 0x6925c2
 at ffxImage, "g_TOBtlLibraWinRectX", 0x69261a
 at ffxImage, "g_TOBtlLibraWinRectY", 0x69261c
-at ffxImage, "g_TOBtlLibraWinRectY+2", 0x69261e
+at ffxImage, "g_TOBtlLibraWinRectW", 0x69261e
 at ffxImage, "g_TOBtlLibraWinRectH", 0x692620
 at ffxImage, "g_TOBtlLibraNameRectX", 0x692622
 at ffxImage, "g_TOBtlLibraNameRectY", 0x692624

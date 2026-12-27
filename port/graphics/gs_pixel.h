@@ -20,9 +20,11 @@
 #define floor(x) floorf(x)
 #define abs(x) fabsf(x)
 #define min(a, b) ((a) < (b) ? (a) : (b))
+#if !defined(__STDC_VERSION__) || __STDC_VERSION__ < 202311L
 typedef int bool;
 #define true 1
 #define false 0
+#endif
 FN uint floatBitsToUint(float x)
 {
     uint bits;

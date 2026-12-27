@@ -307,23 +307,25 @@ static void drawModelPart(const ChrModelPart *part, DrawMaterial *material, cons
     const u8 *data = DISC_PTR(u8, part->data);
     int list = !(part->flags & 1);
     SgExpandedVertex vertices[60];
+    u32 block;
 
-    for (u32 block = 0; block < (list ? 1 : part->count); block++) {
+    for (block = 0; block < (list ? 1 : part->count); block++) {
         const ChrStripBlock *strips = (const ChrStripBlock *)data;
         const SgPackedVertex *in = (const SgPackedVertex *)(data + (list ? 0 : strips->vertexOffset));
         u32 count = list ? part->count : strips->vertexCount;
         DrawMesh mesh = { vertices, count, list };
+        u32 i;
 
         if (!count || count > 60) {
             BREAK();
         }
-        for (u32 i = 0; i < count; i++) {
+        for (i = 0; i < count; i++) {
             sgExpandVertex(vertices + i, in + i);
         }
         if (!list) {
             u32 at = 0;
 
-            for (u32 i = 0; i < strips->stripCount; i++) {
+            for (i = 0; i < strips->stripCount; i++) {
                 if (!strips->lengths[i] || at + strips->lengths[i] > count) {
                     BREAK();
                 }
@@ -357,6 +359,7 @@ static void drawModel(const ChrSlotData *model)
     };
     float start, end, amount;
     int texture = -1;
+    int i;
 
     yiGetFogParam(&start, &end, &amount);
     lights.fogScale = -(255.0f / (end - start));
@@ -372,7 +375,7 @@ static void drawModel(const ChrSlotData *model)
         lights.specularColour[2] = (u8)g_ChrPacketSpecColorB;
         lights.specularColour[3] = (u8)g_ChrPacketSpecColorA;
     }
-    for (int i = 0; i < model->partCount; i++) {
+    for (i = 0; i < model->partCount; i++) {
         const ChrModelPart *part = parts + i;
 
         materialColour(material.colour, part->material);

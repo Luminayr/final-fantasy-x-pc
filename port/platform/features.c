@@ -99,8 +99,13 @@ static int writeBackupSave(const char *filename, SaveData *save, int slot, char 
         return -1;
     }
     written = fwrite(&packed, 1, sizeof(packed), f);
-    if (fclose(f) == 0 && written == sizeof(packed) && rename(tmpPath, finalPath) == 0) {
-        return 0;
+    if (fclose(f) == 0 && written == sizeof(packed)) {
+#ifdef _WIN32
+        hostRemove(finalPath);
+#endif
+        if (rename(tmpPath, finalPath) == 0) {
+            return 0;
+        }
     }
     hostRemove(tmpPath);
     return -1;

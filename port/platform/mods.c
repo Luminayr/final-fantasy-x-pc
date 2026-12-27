@@ -120,7 +120,6 @@ void ffxModsInit(const char *explicitPath, const char *argv0)
     }
     /* 3. User preferences directory */
     {
-        const char *home = getenv("HOME");
 #ifdef _WIN32
         const char *appdata = getenv("APPDATA");
         if (appdata && *appdata) {
@@ -132,6 +131,7 @@ void ffxModsInit(const char *explicitPath, const char *argv0)
             }
         }
 #elif defined(__APPLE__)
+        const char *home = getenv("HOME");
         if (home && *home) {
             snprintf(candidate, sizeof(candidate), "%s/Library/Application Support/ffx/mods", home);
             if (isDir(candidate)) {
@@ -141,6 +141,7 @@ void ffxModsInit(const char *explicitPath, const char *argv0)
             }
         }
 #else
+        const char *home = getenv("HOME");
         if (home && *home) {
             snprintf(candidate, sizeof(candidate), "%s/.local/share/ffx/mods", home);
             if (isDir(candidate)) {
