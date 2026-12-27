@@ -535,7 +535,7 @@ int Ch_SetMotionSeq(Chr *chr, void *arg, s32 id, s32 x, s32 y)
     if (chr->hokanFrames == 0) {
         chr->hokanFrames = 1;
     }
-    chr->flags.raw &= ~0x10000L;
+    chr->flags.raw &= ~0x10000LL;
     vm->playing = 1;
     NO_RESULT;
 }

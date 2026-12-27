@@ -311,7 +311,7 @@ s32 Ch_CullByDistance(Chr *chr)
     s32 r;
 
     chr->hideFlags &= 0xD7;
-    chr->flags.raw &= ~0x10000000L;
+    chr->flags.raw &= ~0x10000000LL;
     v = chr->bottom;
     MsCameraGetPosNow(1, &cam.x);
     v.x -= cam.x;

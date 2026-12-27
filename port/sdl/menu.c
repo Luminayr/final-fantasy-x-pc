@@ -98,7 +98,7 @@ static void ask(SDL_Window *window)
 
 static const char *refused(int why)
 {
-    return why == 2 ? "This is not the European version (SCES-50490)." : "This file is not a disc image.";
+    return why == 2 ? "This is not a supported Final Fantasy X disc." : "This file is not a disc image.";
 }
 
 const char *sdlAskDisc(void)
@@ -113,7 +113,7 @@ const char *sdlAskDisc(void)
     }
     for (;;) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Final Fantasy X",
-                                 "Choose the ISO image of your European Final Fantasy X disc (SCES-50490).", 0);
+                                 "Choose the ISO image of your Final Fantasy X disc (PAL, USA, Japan, or International).", 0);
         ask(0);
         while (!SDL_GetAtomicInt(&s_Answered)) {
             SDL_PumpEvents();

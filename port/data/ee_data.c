@@ -1,5 +1,6 @@
 /* Fills the variables of the game from the original executable. See docs/DATA.md. */
 #include "ee_tables.h"
+#include "region.h"
 #include "file_source.h"
 #include "ee_hw.h"
 #include "vu0_math.h"
@@ -7,11 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { FILE_BASE = 0xFF000, DATA_START = 0x300500, DATA_END = 0x57CB0C };      /* .data, .rodata, .lit4; .bss follows */
-
-static const unsigned char s_Sha1[20] = {
-    0xea, 0x64, 0x22, 0xdd, 0xfd, 0x80, 0x38, 0x36, 0x70, 0x1a, 0x38, 0xae, 0x3c, 0xc8, 0xcc, 0x64, 0x20, 0xa7, 0x03, 0x63,
-};
+enum { FILE_BASE = 0xFF000, DATA_START = 0x300500, DATA_END = 0x57CB0C, BSS_END = 0x795368 }; /* PAL layout */
 
 /* Storage of the scratchpad and of the hardware registers and VU memories that the program can address */
 #ifdef _WIN32
@@ -23,52 +20,6 @@ _Alignas(0x4000) unsigned char ffxScratchpad[FFX_SCRATCHPAD_SIZE];
 #endif
 _Alignas(64) unsigned char ffxRegisters[FFX_REGISTERS_SIZE];
 Vu0Vec vu0_data_mem[256];      /* shared by VIF0, VU0 helpers and direct EE access */
-
-static u32 rotl(u32 x, int n)
-{
-    return x << n | x >> (32 - n);
-}
-
-static void sha1Block(u32 h[5], const u8 *p)
-{
-    u32 w[80], a = h[0], b = h[1], c = h[2], d = h[3], e = h[4];
-    int i;
-
-    for (i = 0; i < 80; i++) {
-        u32 f, k, t;
-
-        w[i] = i < 16 ? (u32)p[i * 4] << 24 | p[i * 4 + 1] << 16 | p[i * 4 + 2] << 8 | p[i * 4 + 3]
-                      : rotl(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
-        f = i < 20 ? (b & c) | (~b & d) : i < 40 || i >= 60 ? b ^ c ^ d : (b & c) | (b & d) | (c & d);
-        k = i < 20 ? 0x5A827999 : i < 40 ? 0x6ED9EBA1 : i < 60 ? 0x8F1BBCDC : 0xCA62C1D6;
-        t = rotl(a, 5) + f + e + k + w[i];
-        e = d, d = c, c = rotl(b, 30), b = a, a = t;
-    }
-    h[0] += a, h[1] += b, h[2] += c, h[3] += d, h[4] += e;
-}
-
-static void sha1(const u8 *data, unsigned long long size, u8 out[20])
-{
-    u32 h[5] = { 0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0 };
-    u8 tail[128] = { 0 };
-    unsigned long long whole = size & ~63ull, i;
-    u32 rest = (u32)(size - whole), end = rest < 56 ? 64 : 128;
-
-    for (i = 0; i < whole; i += 64) {
-        sha1Block(h, data + i);
-    }
-    memcpy(tail, data + whole, rest);
-    tail[rest] = 0x80;
-    for (i = 0; i < 8; i++) {
-        tail[end - 1 - i] = (u8)(size * 8 >> i * 8);
-    }
-    for (i = 0; i < end; i += 64) {
-        sha1Block(h, tail + i);
-    }
-    for (i = 0; i < 20; i++) {
-        out[i] = (u8)(h[i / 4] >> (24 - i % 4 * 8));
-    }
-}
 
 /* Offset in an array of `count` elements of a type, from one layout to the other; -1 if there is no member. */
 static long long convertOffset(u32 type, u32 count, u32 offset, int toHost)
@@ -290,31 +241,159 @@ static void convert(u8 *host, const u8 *ee, u32 type, u32 count)
     }
 }
 
+/* Like ffxHostAddress, but returns 0 instead of aborting when a non-PAL pointer lands in PAL padding. */
+static void *hostAddressSafe(u32 address)
+{
+    const FfxObject *o = findObject(address, 0);
+    const FfxFunction *f;
+
+    if (address < CODE_END) {
+        f = findFunction(address);
+        return f ? (void *)(uptr)f->host : address ? ffxImage + address : 0;
+    }
+    if (o && address - o->ee < o->count * ffxTypes[o->type].ee) {
+        long long offset = convertOffset(o->type, o->count, address - o->ee, 1);
+
+        return offset >= 0 ? ffxObjects + o->host + offset : 0;
+    }
+    if (address - FFX_IMAGE_SIZE < FFX_DEVKIT_SIZE) {
+        return ffxDevkit + (address - FFX_IMAGE_SIZE);
+    }
+    if (address - FFX_SCRATCHPAD < FFX_SCRATCHPAD_SIZE) {
+        return ffxScratchpad + (address - FFX_SCRATCHPAD);
+    }
+    if (ffxRegister(address)) {
+        return ffxRegister(address);
+    }
+    return address < FFX_IMAGE_SIZE ? ffxImage + address : (void *)(uptr)address;
+}
+
+static void convertRegion(const FfxRegion *r, u8 *host, const u8 *ee, u32 type, u32 count)
+{
+    const FfxType *t = &ffxTypes[type];
+    u32 i, j;
+
+    if (type == FFX_BYTES) {
+        memcpy(host, ee, count);
+        return;
+    }
+    for (i = 0; i < count; i++, host += t->host, ee += t->ee) {
+        if (type == FFX_ADDRESS) {
+            u32 word;
+            void *p;
+
+            memcpy(&word, ee, 4);
+            if (word < 0x100000) {
+                p = (void *)(uptr)word;
+            } else if (word < r->textEnd) {
+                u32 palFn = ffxRegionTargetFuncToPal(r, word);
+
+                p = palFn ? hostAddressSafe(palFn) : 0;
+            } else if (word >= r->dataStart && word < r->bssEnd) {
+                p = hostAddressSafe(ffxRegionTargetToPal(r, word));
+            } else {
+                p = hostAddressSafe(word);
+            }
+            memcpy(host, &p, sizeof(p));
+        } else {
+            for (j = t->field; j < t->field + t->fields; j++) {
+                convertRegion(r, host + ffxFields[j].host, ee + ffxFields[j].ee, ffxFields[j].type, ffxFields[j].count);
+            }
+        }
+    }
+}
+
+static void copyRegionBytes(const FfxRegion *r, const u8 *data, unsigned long long size, u32 palFrom, u32 palTo)
+{
+    const FfxRegionLayout *layout = r->layout;
+    u32 i;
+
+    for (i = 0; i < layout->dataRunCount && palFrom < palTo; i++) {
+        const FfxRegionDelta *run = &layout->dataRuns[i];
+        u32 segStart, segEnd, targetStart, len;
+
+        if (run->palEnd <= palFrom) {
+            continue;
+        }
+        if (run->palStart >= palTo) {
+            break;
+        }
+        segStart = palFrom > run->palStart ? palFrom : run->palStart;
+        segEnd = palTo < run->palEnd ? palTo : run->palEnd;
+        targetStart = (u32)((s32)segStart + run->delta);
+        len = segEnd - segStart;
+        if (targetStart >= r->dataStart && targetStart < r->dataEnd) {
+            u32 avail = r->dataEnd - targetStart;
+            u32 fileOff = targetStart - r->fileBase;
+
+            if (len > avail) {
+                len = avail;
+            }
+            if ((unsigned long long)fileOff + len <= size) {
+                memcpy(ffxImage + segStart, data + fileOff, len);
+                ffxExecutableData(ffxImage + segStart, len, fileOff);
+            }
+        }
+        palFrom = segEnd;
+    }
+}
+
 const char *ffxLoadExecutable(const void *file, unsigned long long size)
 {
     const u8 *data = file;
-    u8 digest[20];
+    const FfxRegion *region;
+    u8 digest[32];
     u32 at = DATA_START, i;
 
-    sha1(data, size, digest);
-    if (memcmp(digest, s_Sha1, 20) != 0) {
-        return "this is not the executable SCES_504.90 of the PAL version";
+    ffxSha256(data, size, digest);
+    region = ffxRegionBySha256(digest);
+    if (!region) {
+        return "unrecognized executable: expected PAL (SCES_504.90), USA (SLUS_203.12), "
+               "Japan (SLPS_250.50), Japan International (SLPS_250.88), or Korea International (SLPM_675.13)";
     }
-    memset(ffxImage + DATA_START, 0, 0x795368 - DATA_START);
+    ffxRegionSet(region);
+    memset(ffxImage + DATA_START, 0, BSS_END - DATA_START);
     memset(ffxObjects, 0, ffxObjectBytes);
-    for (i = 0; i <= ffxObjectCount; i++) {
-        const FfxObject *o = &ffxObjectTable[i];
-        u32 start = i < ffxObjectCount && o->ee < DATA_END ? o->ee : DATA_END;
+    if (region->id == FFX_REGION_PAL) {
+        for (i = 0; i <= ffxObjectCount; i++) {
+            const FfxObject *o = &ffxObjectTable[i];
+            u32 start = i < ffxObjectCount && o->ee < DATA_END ? o->ee : DATA_END;
 
-        if (start > at) {      /* the space between converted objects */
-            memcpy(ffxImage + at, data + at - FILE_BASE, start - at);
-            ffxExecutableData(ffxImage + at, start - at, at - FILE_BASE);
+            if (start > at) {      /* the space between converted objects */
+                memcpy(ffxImage + at, data + at - FILE_BASE, start - at);
+                ffxExecutableData(ffxImage + at, start - at, at - FILE_BASE);
+            }
+            if (start == DATA_END) {
+                break;
+            }
+            convert(ffxObjects + o->host, data + o->ee - FILE_BASE, o->type, o->count);
+            at = o->ee + o->count * ffxTypes[o->type].ee;
         }
-        if (start == DATA_END) {
-            break;
+    } else {
+        for (i = 0; i <= ffxObjectCount; i++) {
+            const FfxObject *o = &ffxObjectTable[i];
+            u32 start = i < ffxObjectCount && o->ee < DATA_END ? o->ee : DATA_END;
+
+            if (start > at) {
+                copyRegionBytes(region, data, size, at, start);
+            }
+            if (start == DATA_END) {
+                break;
+            }
+            {
+                u32 objBytes = o->count * ffxTypes[o->type].ee;
+                u32 targetEe = ffxRegionPalToTarget(region, o->ee);
+
+                if (targetEe >= region->dataStart && targetEe + objBytes <= region->dataEnd) {
+                    u32 fileOff = targetEe - region->fileBase;
+
+                    if ((unsigned long long)fileOff + objBytes <= size) {
+                        convertRegion(region, ffxObjects + o->host, data + fileOff, o->type, o->count);
+                    }
+                }
+                at = o->ee + objBytes;
+            }
         }
-        convert(ffxObjects + o->host, data + o->ee - FILE_BASE, o->type, o->count);
-        at = o->ee + o->count * ffxTypes[o->type].ee;
     }
     return 0;
 }

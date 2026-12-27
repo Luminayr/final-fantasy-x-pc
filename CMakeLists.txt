@@ -22,7 +22,7 @@ set(GAME_LIBC -include game_libc.h)
 target_compile_options(game PRIVATE ${GAME_OPTIONS} ${GAME_LIBC})
 
 # Storage and tables of the original data, see docs/DATA.md.
-add_library(gamedata OBJECT port/data/ee_data.c port/data/ee_tables.c port/data/ee_symbols.S)
+add_library(gamedata OBJECT port/data/ee_data.c port/data/ee_tables.c port/data/region.c port/data/ee_region_tables.c port/data/ee_symbols.S)
 target_include_directories(gamedata PRIVATE port/data port/include include)
 target_compile_options(gamedata PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=gnu99 -Wall>)
 set_source_files_properties(port/data/ee_tables.c PROPERTIES COMPILE_OPTIONS "${GAME_LIBC}")
@@ -111,6 +111,10 @@ add_executable(test_file_source tests/file_source.c port/platform/file_source.c)
 target_include_directories(test_file_source PRIVATE port/include include port/platform)
 add_test(NAME file_source COMMAND test_file_source)
 
+add_executable(test_regions tests/regions.c port/data/region.c port/data/ee_region_tables.c)
+target_include_directories(test_regions PRIVATE port/include include port/data)
+add_test(NAME regions COMMAND test_regions)
+
 add_executable(test_texture tests/texture.c port/graphics/texture.c port/graphics/gs_memory.c port/platform/file_source.c)
 target_include_directories(test_texture PRIVATE port/include include port/platform port/graphics)
 add_test(NAME texture COMMAND test_texture)
@@ -138,6 +142,8 @@ if(FFX_SDL)
 endif()
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
+  add_test(NAME regions_elf COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_regions.py $<TARGET_FILE:ffx>)
+  set_tests_properties(regions_elf PROPERTIES SKIP_RETURN_CODE 77)
   # Needs the user's disc image in the environment variable FFX_DISC; skipped without it
   add_test(NAME smoke COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/smoke.py $<TARGET_FILE:ffx>)
   add_test(NAME smoke_sound COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/smoke.py $<TARGET_FILE:ffx>)

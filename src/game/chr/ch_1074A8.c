@@ -828,9 +828,9 @@ void Ch_AllClearFlags24(void)
 
     for (p = g_ChrPool; p != g_ChrPool + g_ChrPoolCount; p++) {
         if (p->active) {
-            p->flags.raw &= ~(1L << 24);
-            p->flags.raw &= ~(1L << 25);
-            p->flags.raw &= ~(1L << 26);
+            p->flags.raw &= ~(1LL << 24);
+            p->flags.raw &= ~(1LL << 25);
+            p->flags.raw &= ~(1LL << 26);
         }
     }
 }

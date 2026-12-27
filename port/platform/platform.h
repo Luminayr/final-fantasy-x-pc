@@ -3,6 +3,7 @@
 
 /* Internal interface between the files of the platform layer. See docs/PLATFORM.md. */
 #include "common.h"
+#include "region.h"
 #include "ffx/types.h"
 #include "ffx/dma_channel.h"
 
@@ -102,8 +103,9 @@ void *ffxDmaAddress(u32 address);      /* host pointer for a MADR or TADR value 
 /* ---- disc (disc.c) ---- */
 enum { DISC_SECTOR = 2048 };
 int ffxDiscOpen(const char *path);                                   /* 0 on success */
-int ffxDiscCheck(const char *path);                                  /* 0: can be used, 1: no image, 2: not the PAL version */
+int ffxDiscCheck(const char *path);                                  /* 0: can be used, 1: no image, 2: unsupported disc */
 int ffxDiscRead(u32 sector, u32 count, void *buffer);                /* 0 on success */
 int ffxDiscFind(const char *path, u32 *sector, u32 *size);           /* a file of the ISO 9660 file system; 0 if found */
+int ffxDiscFindExecutable(char *pathOut, size_t pathCap, u32 *sector, u32 *size, const FfxRegion **regionOut);
 
 #endif

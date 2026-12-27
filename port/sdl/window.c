@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { FIELD_NS = 20000000, LATE_NS = 200000000 };      /* 50 Hz; so late that it is better to forget it */
+enum { LATE_NS = 200000000 };      /* so late that it is better to forget it */
 
 static SDL_Window *s_Window;
 static SDL_Gamepad *s_Gamepad;
@@ -367,7 +367,7 @@ static void pace(void)
         s_Next = now;
         return;
     }
-    s_Next += (Uint64)((FIELD_NS + sdlSoundAdjust()) / (sdlSpeed() / 100.0));
+    s_Next += (Uint64)(((s64)ffxRegion->fieldNs + sdlSoundAdjust()) / (sdlSpeed() / 100.0));
     if (now > s_Next + LATE_NS || s_Next > now + LATE_NS) {
         s_Next = now;
     } else if (now < s_Next) {

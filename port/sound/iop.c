@@ -1162,7 +1162,34 @@ int iopCall(u32 id, int command, const void *send, int sendSize, void *receive, 
         ffxFatal("IO processor: command 0x%X for 0x%X, but 0x%X still runs", command, id, server->command);
     }
     if (sendSize > 0) {
-        memcpy(ram(server->buffer, (u32)sendSize), send, (size_t)sendSize);
+        u8 *dst = ram(server->buffer, (u32)sendSize);
+
+        memcpy(dst, send, (size_t)sendSize);
+        /* The original Japanese IOPSOUND driver numbers SpuMemorySortSwitch as 4 (vs 5)
+         * and the contiguous command group starting at SoundMuteSet as 7 (vs 9). */
+        if (id == 0x1000 && command == 0 && (ffxRegion->flags & FFX_RFLAG_SQS_JP_CMD_IDS)) {
+            int off = 0;
+
+            while (off + 32 <= sendSize) {
+                u32 cmdId;
+                int step = 32;
+
+                memcpy(&cmdId, dst + off, 4);
+                if (cmdId == 0x34) {
+                    step = 128;
+                } else if (cmdId == 0xE) {
+                    step = 64;
+                }
+                if (cmdId == 5) {
+                    cmdId = 4;
+                    memcpy(dst + off, &cmdId, 4);
+                } else if (cmdId >= 9) {
+                    cmdId -= 2;
+                    memcpy(dst + off, &cmdId, 4);
+                }
+                off += step;
+            }
+        }
     }
     if (ffxOptions.traceSound && ffxVsyncCount >= ffxOptions.traceSound) {
         const u32 *w = send;
