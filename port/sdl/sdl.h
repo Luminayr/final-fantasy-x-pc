@@ -10,6 +10,7 @@
 #include <SDL3/SDL.h>
 
 /* window.c */
+extern unsigned int sdlPresentCount;
 int sdlFastForward(void);
 SDL_Window *sdlWindow(void);
 void sdlEvent(const SDL_Event *e);        /* what does not depend on the menu: controllers, closing the window */
@@ -38,6 +39,7 @@ const char *sdlDeviceError(void);
 /* If the GPU renderer is on: puts the picture of the display controller into a texture, without a detour through main memory.
  * Returns the texture and its size, or 0. Work that waits is recorded into the command buffer first. */
 SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState *display, int *width, int *height);
+SDL_GPUTexture *gpuDisplayInterpolated(SDL_GPUCommandBuffer *commands, float alpha, int *width, int *height);
 void gpuSubmitted(void);      /* the command buffer of gpuDisplay was submitted */
 
 #endif

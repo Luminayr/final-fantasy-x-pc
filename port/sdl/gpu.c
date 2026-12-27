@@ -8,6 +8,7 @@
 #include "sdl.h"
 #include "../graphics/gs.h"
 #include "../graphics/texture.h"
+#include "../graphics/interp.h"
 #include "../graphics/shaders/generated/bloom_blur.hlsl.h"
 #include "../graphics/shaders/generated/bloom_blur.msl.h"
 #include "../graphics/shaders/generated/bloom_blur.spv.h"
@@ -20,6 +21,9 @@
 #include "../graphics/shaders/generated/fullscreen.hlsl.h"
 #include "../graphics/shaders/generated/fullscreen.msl.h"
 #include "../graphics/shaders/generated/fullscreen.spv.h"
+#include "../graphics/shaders/generated/interp.hlsl.h"
+#include "../graphics/shaders/generated/interp.msl.h"
+#include "../graphics/shaders/generated/interp.spv.h"
 #include "../graphics/shaders/generated/post.hlsl.h"
 #include "../graphics/shaders/generated/post.msl.h"
 #include "../graphics/shaders/generated/post.spv.h"
@@ -53,10 +57,11 @@ enum { STATES, PALETTES, PRIMS, TILES, ENTRIES, BLOCKS, WORDS, ARRAYS };
 static Array s_Arrays[ARRAYS];
 /* Images and their palette tables are immutable once submitted. Append to
  * the same GPU buffer until it fills. Start over only between submissions. */
-enum { IMAGE_BUFFER_BYTES = 16 * 1024 * 1024 };
+enum { IMAGE_BUFFER_BYTES = 16 * 1024 * 1024, HD_IMAGE_BUFFER_BYTES = 64 * 1024 * 1024 };
 static struct {
     u64 serial;
     u32 offset;
+    u32 hdOffset;
 } s_Images[2048];
 
 static void *append(int which, u32 bytes)
@@ -110,16 +115,17 @@ static SDL_GPUBuffer *s_Memory, *s_Snapshot;
 static SDL_GPUTransferBuffer *s_Upload, *s_Download;
 static u32 s_UploadSize;
 static SDL_GPUComputePipeline *s_Raster, *s_BlockWriter, *s_Display;
-static SDL_GPUGraphicsPipeline *s_Present, *s_BloomDown, *s_BloomBlur, *s_PostPipeline;
+static SDL_GPUGraphicsPipeline *s_Present, *s_BloomDown, *s_BloomBlur, *s_PostPipeline, *s_InterpPipeline;
 static SDL_GPUSampler *s_LinearSampler;
 static SDL_GPUTexture *s_Picture, *s_PostTex, *s_BloomA, *s_BloomB;
+static SDL_GPUTexture *s_PrevFrame, *s_CurrFrame, *s_InterpOut;
 static SDL_GPUTextureFormat s_BloomFormat;
-static int s_BloomWidth, s_BloomHeight, s_PostScale;
-static u32 s_PostFrame;
+static int s_BloomWidth, s_BloomHeight, s_PostScale, s_InterpScale, s_InterpValid, s_LastActW, s_LastActH;
+static u32 s_PostFrame, s_LastInterpFrame;
 static SDL_GPUFence *s_Fences[2];
 static int s_Open;
 static struct {
-    unsigned long long submits, steps, feedback, reads, tiles, entries, images, bindings, deferred, restored;
+    unsigned long long submits, steps, feedback, reads, tiles, entries, images, bindings, hdImages, hdBindings, deferred, restored;
 } s_Stats;
 
 static int meet(const Touched *a, const Touched *b)
@@ -487,12 +493,14 @@ static void sendArrays(SDL_GPUCopyPass *pass)
         Array *a = &s_Arrays[i];
 
         if (a->size > a->bufferSize || !a->buffer) {
+            u32 imageLimit = s_Stats.hdImages ? HD_IMAGE_BUFFER_BYTES : IMAGE_BUFFER_BYTES;
+
             if (a->buffer) {
                 SDL_ReleaseGPUBuffer(s_Device, a->buffer);
             }
             a->bufferSize = a->size * 2 > 65536 ? a->size * 2 : 65536;
-            if (i == PALETTES && s_Stats.bindings && a->bufferSize < IMAGE_BUFFER_BYTES) {
-                a->bufferSize = IMAGE_BUFFER_BYTES;
+            if (i == PALETTES && (s_Stats.bindings || s_Stats.hdBindings) && a->bufferSize < imageLimit) {
+                a->bufferSize = imageLimit;
             }
             a->buffer = newBuffer(a->bufferSize, 0);
             a->sent = 0;
@@ -611,8 +619,10 @@ static void record(SDL_GPUCommandBuffer *commands)
     for (i = 0; i < ARRAYS; i++) {
         Array *a = &s_Arrays[i];
 
-        if (i == PALETTES && s_Stats.bindings) {
-            if (a->size < IMAGE_BUFFER_BYTES) {
+        if (i == PALETTES && (s_Stats.bindings || s_Stats.hdBindings)) {
+            u32 imageLimit = s_Stats.hdImages ? HD_IMAGE_BUFFER_BYTES : IMAGE_BUFFER_BYTES;
+
+            if (a->size < imageLimit) {
                 a->sent = a->size;
                 continue;
             }
@@ -712,7 +722,8 @@ static void openOnMain(void *result)
         s_BloomDown = fullscreenPipeline(bloom_down_spv, sizeof(bloom_down_spv), bloom_down_msl, bloom_down_hlsl, 1, 0, s_BloomFormat);
         s_BloomBlur = fullscreenPipeline(bloom_blur_spv, sizeof(bloom_blur_spv), bloom_blur_msl, bloom_blur_hlsl, 1, 0, s_BloomFormat);
         s_PostPipeline = fullscreenPipeline(post_spv, sizeof(post_spv), post_msl, post_hlsl, 2, 0, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
-        s_Error[0] = 0; /* post-processing pipelines are optional */
+        s_InterpPipeline = fullscreenPipeline(interp_spv, sizeof(interp_spv), interp_msl, interp_hlsl, 2, 0, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+        s_Error[0] = 0; /* post-processing & interpolation pipelines are optional */
     }
     if (!s_Raster || !s_BlockWriter || (!s_Display && !s_Present)) {
         *error = s_Error[0] ? s_Error : "a shader does not compile";
@@ -780,12 +791,39 @@ static u32 bindImage(const Texture *image)
 
     if (s_Images[i].serial != image->serial) {
         s_Images[i].serial = image->serial;
+        s_Images[i].offset = 0;
+        s_Images[i].hdOffset = 0;
+    }
+    if (!s_Images[i].offset) {
         s_Images[i].offset = s_Arrays[PALETTES].size / 4 + 1;
         memcpy(append(PALETTES, image->bytes), image->pixels, image->bytes);
         s_Stats.images++;
     }
     s_Stats.bindings++;
     return s_Images[i].offset;
+}
+
+static u32 bindHdImage(const Texture *image)
+{
+    u32 i = image->serial % (sizeof(s_Images) / sizeof(s_Images[0]));
+    u32 bytes;
+
+    if (!image->hdPixels || !image->hdWidth || !image->hdHeight) {
+        return 0;
+    }
+    bytes = image->hdWidth * image->hdHeight * 4;
+    if (s_Images[i].serial != image->serial) {
+        s_Images[i].serial = image->serial;
+        s_Images[i].offset = 0;
+        s_Images[i].hdOffset = 0;
+    }
+    if (!s_Images[i].hdOffset) {
+        s_Images[i].hdOffset = s_Arrays[PALETTES].size / 4 + 1;
+        memcpy(append(PALETTES, bytes), image->hdPixels, bytes);
+        s_Stats.hdImages++;
+    }
+    s_Stats.hdBindings++;
+    return s_Images[i].hdOffset;
 }
 
 /* A level of a patched atlas is a grid of linear images. Missing cells can
@@ -947,6 +985,19 @@ static void gpuDraw(const GsState *states, u32 stateCount, const u32 (*palettes)
                 }
                 if (image) {
                     state->image = bindImage(image);
+                    if (image->hdPixels && image->hdWidth && image->hdHeight) {
+                        state->hdImage = bindHdImage(image);
+                        state->hdWidth = image->hdWidth;
+                        state->hdHeight = image->hdHeight;
+                    }
+                } else {
+                    const Texture *tile = textureTile(s->tbp0, s->tpsm);
+                    if (tile && tile->hdPixels && tile->hdWidth && tile->hdHeight &&
+                        tile->width == (1u << s->tw) && tile->height == (1u << s->th)) {
+                        state->hdImage = bindHdImage(tile);
+                        state->hdWidth = tile->hdWidth;
+                        state->hdHeight = tile->hdHeight;
+                    }
                 }
             }
             if (!shared &&
@@ -1365,10 +1416,101 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
             SDL_PushGPUFragmentUniformData(commands, 0, postUniforms, sizeof(postUniforms));
             SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
             SDL_EndGPURenderPass(pass);
-            return s_PostTex;
+            goto capture_interp_post;
         }
     }
-    return s_Picture;
+capture_interp_post:;
+    {
+        SDL_GPUTexture *finalTex = (postEnabled() && s_PostPipeline && s_LinearSampler && s_PostTex) ? s_PostTex : s_Picture;
+
+        if ((ffxOptions.interpolate || ffxOptions.fpsCap > 0) && s_LinearSampler) {
+            int texW = FFX_PICTURE_WIDTH * gsScale, texH = FFX_PICTURE_HEIGHT * gsScale;
+
+            if (!s_CurrFrame || s_InterpScale != gsScale) {
+                SDL_GPUTextureCreateInfo iinfo = {
+                    .type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+                    .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,
+                    .width = (u32)texW, .height = (u32)texH, .layer_count_or_depth = 1, .num_levels = 1,
+                };
+
+                SDL_ReleaseGPUTexture(s_Device, s_PrevFrame);
+                SDL_ReleaseGPUTexture(s_Device, s_CurrFrame);
+                SDL_ReleaseGPUTexture(s_Device, s_InterpOut);
+                s_PrevFrame = SDL_CreateGPUTexture(s_Device, &iinfo);
+                s_CurrFrame = SDL_CreateGPUTexture(s_Device, &iinfo);
+                s_InterpOut = SDL_CreateGPUTexture(s_Device, &iinfo);
+                s_InterpScale = gsScale;
+                s_InterpValid = 0;
+            }
+            if (s_CurrFrame && s_PrevFrame) {
+                int newFrame = (s_InterpValid == 0) || (ffxFrameCount != s_LastInterpFrame);
+                if (newFrame) {
+                    SDL_GPUTexture *tmp = s_PrevFrame;
+                    SDL_GPUBlitInfo copyBlit = {
+                        .source = { .texture = finalTex, .w = (u32)*width, .h = (u32)*height },
+                        .destination = { .texture = tmp, .w = (u32)*width, .h = (u32)*height },
+                        .load_op = SDL_GPU_LOADOP_DONT_CARE, .filter = SDL_GPU_FILTER_NEAREST,
+                    };
+
+                    s_PrevFrame = s_CurrFrame;
+                    s_CurrFrame = tmp;
+                    SDL_BlitGPUTexture(commands, &copyBlit);
+                    if (s_InterpValid < 2) {
+                        s_InterpValid++;
+                    }
+                    s_LastInterpFrame = ffxFrameCount;
+                }
+                s_LastActW = *width;
+                s_LastActH = *height;
+                if (ffxOptions.interpolate && s_InterpValid >= 2) {
+                    int cut = 0;
+                    float fx = 0.0f, fy = 0.0f;
+                    ffxInterpFrameMotion(&fx, &fy, &cut);
+                    if (!cut) {
+                        return s_PrevFrame;
+                    }
+                }
+            }
+        }
+        return finalTex;
+    }
+}
+
+SDL_GPUTexture *gpuDisplayInterpolated(SDL_GPUCommandBuffer *commands, float alpha, int *width, int *height)
+{
+    if (!s_Open || !s_CurrFrame || !s_LastActW || !s_LastActH) {
+        return 0;
+    }
+    *width = s_LastActW;
+    *height = s_LastActH;
+    if (!ffxOptions.interpolate || !s_InterpPipeline || !s_LinearSampler || s_InterpValid < 2 || !s_PrevFrame || !s_InterpOut) {
+        return s_CurrFrame;
+    }
+    int texW = FFX_PICTURE_WIDTH * gsScale, texH = FFX_PICTURE_HEIGHT * gsScale;
+    int cut = 0;
+    float flowX = 0.0f, flowY = 0.0f;
+    ffxInterpFrameMotion(&flowX, &flowY, &cut);
+    SDL_GPUColorTargetInfo target = {
+        .texture = s_InterpOut, .load_op = SDL_GPU_LOADOP_DONT_CARE, .store_op = SDL_GPU_STOREOP_STORE, .cycle = true,
+    };
+    SDL_Rect area = { 0, 0, s_LastActW, s_LastActH };
+    SDL_GPUTextureSamplerBinding binds[2] = {
+        { .texture = s_PrevFrame, .sampler = s_LinearSampler },
+        { .texture = s_CurrFrame, .sampler = s_LinearSampler },
+    };
+    float uniforms[8] = {
+        1.0f / (float)texW, 1.0f / (float)texH, (float)s_LastActW / (float)texW, (float)s_LastActH / (float)texH,
+        flowX, flowY, alpha, cut ? 1.0f : 0.0f,
+    };
+    SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, &target, 1, NULL);
+
+    SDL_BindGPUGraphicsPipeline(pass, s_InterpPipeline);
+    SDL_SetGPUScissor(pass, &area);
+    SDL_BindGPUFragmentSamplers(pass, 0, binds, 2);
+    SDL_PushGPUFragmentUniformData(commands, 0, uniforms, sizeof(uniforms));
+    SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+    SDL_EndGPURenderPass(pass);
+    return s_InterpOut;
 }
 
 static void gpuReport(void)
@@ -1378,6 +1520,9 @@ static void gpuReport(void)
     }
     if (s_Stats.bindings) {
         fprintf(stderr, "ffx: GPU: %llu direct texture bindings, %llu images\n", s_Stats.bindings, s_Stats.images);
+    }
+    if (s_Stats.hdBindings) {
+        fprintf(stderr, "ffx: GPU: %llu HD texture bindings, %llu HD images\n", s_Stats.hdBindings, s_Stats.hdImages);
     }
     if (s_Stats.submits) {
         fprintf(stderr, "ffx: GPU: %llu submits, %llu steps, %llu of them with feedback, %llu tiles, %llu entries, %llu reads\n", s_Stats.submits,

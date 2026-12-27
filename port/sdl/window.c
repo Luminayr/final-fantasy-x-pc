@@ -1,6 +1,7 @@
 /* The window: presents pictures at the rate of a PAL television, and reads the keyboard and controllers. */
 #include "sdl.h"
 #include "ffx_features.h"
+#include "../graphics/interp.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +16,7 @@ static SDL_GPUTexture *s_Enlarged;
 static int s_EnlargedWidth, s_EnlargedHeight, s_OpenMenu, s_Release;
 static Uint64 s_Next;
 static const char *s_Error;
+unsigned int sdlPresentCount;
 
 int sdlWindowIsOpen(void)
 {
@@ -87,6 +89,11 @@ void sdlSettingsApply(void)
     ffxOptions.aniso = sdlSettings.aniso;
     ffxOptions.smoothPacing = sdlSettings.smoothPacing;
     ffxOptions.cameraSmooth = sdlSettings.cameraSmooth;
+    ffxOptions.fpsCap = sdlSettings.fpsCap;
+    if (ffxOptions.interpolate != sdlSettings.interpolate) {
+        ffxOptions.interpolate = sdlSettings.interpolate;
+        ffxInterpReset();
+    }
     if (!(SDL_GetWindowFlags(s_Window) & SDL_WINDOW_FULLSCREEN) != !sdlSettings.fullscreen) {
         if (!SDL_SetWindowFullscreen(s_Window, sdlSettings.fullscreen)) {
             ffxLog("window: %s", SDL_GetError());
@@ -268,6 +275,53 @@ static void present(const Shown *shown)
     }
     if (screen) {
         sdlShowRate(commands, screen, w, h);
+        sdlPresentCount++;
+    }
+    SDL_SubmitGPUCommandBuffer(commands);
+}
+
+static void presentSubframe(const Shown *shown, float alpha)
+{
+    SDL_GPUCommandBuffer *commands;
+    SDL_GPUTexture *source, *screen = 0;
+    Uint32 w = 0, h = 0;
+    int width = 0, height = 0;
+
+    commands = SDL_AcquireGPUCommandBuffer(sdlDevice());
+    if (!commands) {
+        return;
+    }
+    source = gpuDisplayInterpolated(commands, alpha, &width, &height);
+    if (!source) {
+        SDL_CancelGPUCommandBuffer(commands);
+        return;
+    }
+    if (!SDL_WaitAndAcquireGPUSwapchainTexture(commands, s_Window, &screen, &w, &h)) {
+        ffxLog("window: %s", SDL_GetError());
+    }
+    if (screen && source) {
+        float aspect = ffxAspects[shown->display->aspect], across = (float)h * aspect;
+        SDL_GPUBlitInfo blit = {
+            .source = { .texture = source, .w = (Uint32)width, .h = (Uint32)height }, .load_op = SDL_GPU_LOADOP_CLEAR,
+            .clear_color = { 0, 0, 0, 1 }, .filter = SDL_GPU_FILTER_LINEAR,
+        };
+
+        blit.destination.texture = screen;
+        blit.destination.w = (float)w > across ? (Uint32)(across + 0.5f) : w;
+        blit.destination.h = (float)w > across ? h : (Uint32)((float)w / aspect + 0.5f);
+        blit.destination.h = blit.destination.h > h ? h : blit.destination.h;
+        blit.destination.x = (w - blit.destination.w) / 2;
+        blit.destination.y = (h - blit.destination.h) / 2;
+        if (sdlSettings.scaling == SCALING_PIXELS) {
+            blit.filter = SDL_GPU_FILTER_NEAREST;
+        } else if (sdlSettings.scaling == SCALING_SHARP && blit.destination.w && blit.destination.h) {
+            blit.source.texture = enlarge(commands, source, &width, &height, blit.destination.w, blit.destination.h);
+            blit.source.w = (Uint32)width;
+            blit.source.h = (Uint32)height;
+        }
+        SDL_BlitGPUTexture(commands, &blit);
+        sdlShowRate(commands, screen, w, h);
+        sdlPresentCount++;
     }
     SDL_SubmitGPUCommandBuffer(commands);
 }
@@ -377,21 +431,78 @@ int sdlFastForward(void)
     return ffxOptions.fast || ffxCutsceneSkipActive || SDL_GetKeyboardState(0)[SDL_SCANCODE_TAB];
 }
 
-static void pace(void)
+static double targetDisplayHz(void)
+{
+    if (ffxOptions.fpsCap == FPS_60) {
+        return 60.0;
+    }
+    if (ffxOptions.fpsCap == FPS_120) {
+        return 120.0;
+    }
+    if (ffxOptions.fpsCap == FPS_144) {
+        return 144.0;
+    }
+    if (ffxOptions.fpsCap == FPS_MONITOR || (ffxOptions.fpsCap == FPS_ORIGINAL && ffxOptions.interpolate)) {
+        SDL_DisplayID display = SDL_GetDisplayForWindow(s_Window);
+        const SDL_DisplayMode *mode = display ? SDL_GetCurrentDisplayMode(display) : NULL;
+
+        if (mode && mode->refresh_rate > 30.0f) {
+            return (double)mode->refresh_rate;
+        }
+        return 120.0;
+    }
+    return 0.0;
+}
+
+static void pace(const Shown *shown)
 {
     enum { SPIN_NS = 500000 }; /* 0.5 ms precision spin finish for 60/120Hz displays */
     Uint64 now = SDL_GetTicksNS();
     s64 fieldNs = ffxFeatures.pal60 ? FIELD_NS_NTSC : (s64)ffxRegion->fieldNs;
+    Uint64 tickNs = (Uint64)((fieldNs + sdlSoundAdjust()) / (sdlSpeed() / 100.0));
+    double targetHz = targetDisplayHz();
 
     if (sdlFastForward()) {
         s_Next = now;
         return;
     }
-    s_Next += (Uint64)((fieldNs + sdlSoundAdjust()) / (sdlSpeed() / 100.0));
+    s_Next += tickNs;
     if (now > s_Next + LATE_NS || s_Next > now + LATE_NS) {
         s_Next = now;
-    } else if (now < s_Next) {
-        if (ffxOptions.smoothPacing) {
+        return;
+    }
+    if (targetHz > 0.0 && now < s_Next && tickNs > 0) {
+        Uint64 tickStart = s_Next - tickNs;
+        Uint64 subNs = (Uint64)(1000000000.0 / targetHz);
+        Uint64 nextSub = now + subNs;
+
+        while (nextSub + subNs / 2 < s_Next) {
+            Uint64 cur = SDL_GetTicksNS();
+            if (cur < nextSub) {
+                if (nextSub - cur > SPIN_NS) {
+                    SDL_DelayPrecise(nextSub - cur - SPIN_NS);
+                }
+                while (SDL_GetTicksNS() < nextSub) {
+                }
+            }
+            events();
+            if (ffxPaused) {
+                return;
+            }
+            cur = SDL_GetTicksNS();
+            if (cur >= s_Next) {
+                return;
+            }
+            float alpha = (float)(cur - tickStart) / (float)tickNs;
+            if (alpha < 0.0f) alpha = 0.0f;
+            if (alpha > 1.0f) alpha = 1.0f;
+            presentSubframe(shown, alpha);
+            nextSub += subNs;
+        }
+    }
+    now = SDL_GetTicksNS();
+    if (now < s_Next) {
+        if (ffxOptions.smoothPacing || targetHz > 0.0) {
             if (s_Next - now > SPIN_NS) {
                 SDL_DelayPrecise(s_Next - now - SPIN_NS);
             }
@@ -424,7 +535,7 @@ static void vsyncOnMain(void *arg)
     present(shown);
     events();
     background();
-    pace();
+    pace(shown);
 }
 
 void sdlWindowVsync(const FfxDisplayState *display, SdlPicture picture, const char *name)

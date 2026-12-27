@@ -112,6 +112,14 @@ void sdlSettingsStart(int interactive)
         sdlSettings.cameraSmooth = ffxOptions.cameraSmooth;
     }
     ffxOptions.cameraSmooth = sdlSettings.cameraSmooth;
+    if (ffxOptions.fpsCap) {
+        sdlSettings.fpsCap = ffxOptions.fpsCap;
+    }
+    ffxOptions.fpsCap = sdlSettings.fpsCap;
+    if (ffxOptions.interpolate) {
+        sdlSettings.interpolate = ffxOptions.interpolate;
+    }
+    ffxOptions.interpolate = sdlSettings.interpolate;
     if (ffxOptions.renderer) {
         sdlSettings.software = !strcmp(ffxOptions.renderer, "soft");
     } else {
@@ -352,7 +360,7 @@ void sdlShowRate(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *screen, Uint32 
 {
     static MenuImage image;
     static Uint64 since;
-    static unsigned frames, fields;
+    static unsigned frames, fields, presented;
     static int shown;
     static char lastText[64];
     Uint64 now = SDL_GetTicksNS();
@@ -383,13 +391,15 @@ void sdlShowRate(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *screen, Uint32 
         double seconds = (double)(now - since) / SDL_NS_PER_SECOND;
 
         if (shown && seconds < 3) {
-            snprintf(text, sizeof(text), "%.0f fps   %.0f Hz", (ffxFrameCount - frames) / seconds, (ffxVsyncCount - fields) / seconds);
+            unsigned fpsCount = (ffxOptions.fpsCap > 0 || ffxOptions.interpolate) ? (sdlPresentCount - presented) : (ffxFrameCount - frames);
+            snprintf(text, sizeof(text), "%.0f fps   %.0f Hz", fpsCount / seconds, (ffxVsyncCount - fields) / seconds);
         } else {
             snprintf(text, sizeof(text), "...");
         }
         since = now;
         frames = ffxFrameCount;
         fields = ffxVsyncCount;
+        presented = sdlPresentCount;
     } else {
         SDL_strlcpy(text, lastText, sizeof(text));
     }

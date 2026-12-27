@@ -165,7 +165,7 @@ int main(void)
         CHECK(t2->rgba[0] == 0x33 && t2->rgba[1] == 0x22 && t2->rgba[2] == 0x11 && t2->rgba[3] == 0xFF);
         CHECK(ffxModTextureFind(&sMiss) == NULL);
 
-        /* Verify textureImage attaches HD replacement to a 64x32 original PS2 texture */
+        /* Verify textureImage + textureBind + textureBound + textureTile attach HD replacement */
         static u8 fakeFile[40000];
         memset(fakeFile, 0x55, sizeof(fakeFile));
         ffxFileLoaded(fakeFile, sizeof(fakeFile), 12, 2178);
@@ -173,6 +173,24 @@ int main(void)
         CHECK(img != NULL);
         CHECK(img->width == 64 && img->height == 32);
         CHECK(img->hdWidth == 256 && img->hdHeight == 256 && img->hdPixels == t1->rgba);
+
+        /* Bind to GS memory and verify textureBound() + textureTile() expose HD metadata & RGBA8888 words */
+        textureBind(img, 64, fakeFile + 28544);
+        GsState gs = { .tbp0 = 64, .tbw0 = 1, .tw = 6, .th = 5, .tpsm = PSMCT32 };
+        const Texture *bound = textureBound(&gs);
+        CHECK(bound == img);
+        CHECK(bound->hdPixels == t1->rgba && bound->hdWidth == 256 && bound->hdHeight == 256);
+        u32 firstWord = 0;
+        memcpy(&firstWord, bound->hdPixels, 4);
+        CHECK(firstWord == 0xFF336699u);
+        gs.hdImage = 1;
+        gs.hdWidth = bound->hdWidth;
+        gs.hdHeight = bound->hdHeight;
+        CHECK(gs.hdImage == 1 && gs.hdWidth == 256 && gs.hdHeight == 256);
+
+        const Texture *tile = textureTile(64, PSMCT32);
+        CHECK(tile != NULL && tile->hdPixels == t1->rgba && tile->hdWidth == 256 && tile->hdHeight == 256);
+
         textureClear();
         ffxFilesForget(fakeFile, sizeof(fakeFile));
     }

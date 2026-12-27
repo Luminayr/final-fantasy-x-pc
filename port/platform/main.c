@@ -106,6 +106,8 @@ static void usage(void)
          "  --aniso MODE       anisotropic texture filtering: off, 4x, 8x (or 0-2)\n"
          "  --smooth-pacing    high-precision frame pacing for 60/120Hz displays\n"
          "  --camera-smooth    subtle camera matrix smoothing with cut detection\n"
+         "  --fps-cap MODE     presentation refresh: original, 60, 120, 144, auto\n"
+         "  --interpolate      interpolate camera and character transforms between logic ticks\n"
          "  --enhance          preset: --sharpen medium --bloom subtle --color subtle --aniso 8x\n"
          "  --fast             with a window: as fast as possible\n"
          "  --cutscene-skip    allow F5 / Start+Select to fast-forward cutscenes and dialogue\n"
@@ -336,6 +338,18 @@ int main(int argc, char **argv)
             ffxOptions.smoothPacing = 1;
         } else if (!strcmp(a, "--camera-smooth")) {
             ffxOptions.cameraSmooth = 1;
+        } else if (!strcmp(a, "--fps-cap")) {
+            const char *m = value(argc, argv, &i);
+            static const char *const names[] = { "original", "60", "120", "144", "auto" };
+            int v = !strcmp(m, "monitor") ? 4 : parseLevel(m, names, 5);
+
+            if (v < 0) {
+                usage();
+                return 2;
+            }
+            ffxOptions.fpsCap = v;
+        } else if (!strcmp(a, "--interpolate")) {
+            ffxOptions.interpolate = 1;
         } else if (!strcmp(a, "--enhance") || !strcmp(a, "--enhanced")) {
             ffxOptions.sharpen = 2;
             ffxOptions.bloom = 1;

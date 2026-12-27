@@ -247,6 +247,70 @@ FN int gsLog2(float x)
     return (int((bits >> 23) & 0xFFu) - 127) * 16 + int((bits >> 19) & 15u);
 }
 
+#ifdef IMAGE
+FN int gsHdWrap(int x, uint mode, int hdSize, int ps2Size, int low, int high)
+{
+    if (mode == 0u) {
+        int m = x % hdSize;
+        return m < 0 ? m + hdSize : m;
+    }
+    if (mode == 1u) {
+        return gsClampInt(x, 0, hdSize - 1);
+    }
+    if (mode == 2u) {
+        int hdLow = (low * hdSize) / ps2Size;
+        int hdHigh = ((high + 1) * hdSize) / ps2Size - 1;
+        return gsClampInt(x, gsClampInt(hdLow, 0, hdSize - 1), gsClampInt(hdHigh, 0, hdSize - 1));
+    }
+    int ps2X = (x * ps2Size) / hdSize;
+    int wrappedPs2 = (ps2X & low) | high;
+    int sub = x - (ps2X * hdSize) / ps2Size;
+    return gsClampInt((wrappedPs2 * hdSize) / ps2Size + sub, 0, hdSize - 1);
+}
+
+FN uint gsHdTexel(int ix, int iy)
+{
+    uint c = IMAGE(S.hdImage - 1u + uint(iy) * S.hdWidth + uint(ix));
+    /* Standard PNG alpha is 0..255; PS2 GS alpha is 0..128 (0x80 = opaque). */
+    uint a = ((c >> 24) + 1u) >> 1;
+    return (c & 0xFFFFFFu) | (a << 24);
+}
+
+FN uint gsHdSample(float un, float vn, bool linear)
+{
+    int hdW = int(S.hdWidth), hdH = int(S.hdHeight);
+    int ps2W = 1 << S.tw, ps2H = 1 << S.th;
+
+    if (!linear) {
+        int ix = gsHdWrap(gsToInt(floor(un * float(hdW))), S.wms, hdW, ps2W, int(S.minu), int(S.maxu));
+        int iy = gsHdWrap(gsToInt(floor(vn * float(hdH))), S.wmt, hdH, ps2H, int(S.minv), int(S.maxv));
+        return gsHdTexel(ix, iy);
+    }
+    float fx = un * float(hdW) - 0.5f;
+    float fy = vn * float(hdH) - 0.5f;
+    float flx = floor(fx), fly = floor(fy);
+    int x0 = gsToInt(flx), y0 = gsToInt(fly);
+    uint fu = uint(gsClampInt(gsToInt((fx - flx) * 16.0f + 0.5f), 0, 16));
+    uint fv = uint(gsClampInt(gsToInt((fy - fly) * 16.0f + 0.5f), 0, 16));
+    int wx0 = gsHdWrap(x0, S.wms, hdW, ps2W, int(S.minu), int(S.maxu));
+    int wx1 = gsHdWrap(x0 + 1, S.wms, hdW, ps2W, int(S.minu), int(S.maxu));
+    int wy0 = gsHdWrap(y0, S.wmt, hdH, ps2H, int(S.minv), int(S.maxv));
+    int wy1 = gsHdWrap(y0 + 1, S.wmt, hdH, ps2H, int(S.minv), int(S.maxv));
+    uint even = 0u, odd = 0u;
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        uint weight = ((i & 1) != 0 ? fu : 16u - fu) * ((i & 2) != 0 ? fv : 16u - fv);
+        if (weight != 0u) {
+            uint c = gsHdTexel((i & 1) != 0 ? wx1 : wx0, (i & 2) != 0 ? wy1 : wy0);
+            even += (c & 0xFF00FFu) * weight;
+            odd += ((c >> 8) & 0xFF00FFu) * weight;
+        }
+    }
+    return ((even >> 8) & 0xFF00FFu) | (odd & 0xFF00FF00u);
+}
+#endif
+
 /* quarter: how many quarters of a pixel further right */
 FN uint gsTexture(int dx, int dy, int quarter)
 {
@@ -254,6 +318,60 @@ FN uint gsTexture(int dx, int dy, int quarter)
     uint level, between, texel;
     bool linear;
     float q = 1.0f;
+
+#ifdef IMAGE
+    if (S.hdImage != 0u) {
+        float invW = 1.0f / float(1u << S.tw);
+        float invH = 1.0f / float(1u << S.th);
+        float un, vn;
+        bool hdLinear = (S.flags & GS_MAG_LINEAR) != 0u || (S.mmin & 1u) != 0u || S.mmin >= 4u;
+
+        if ((S.flags & GS_FIXED_UV) != 0u) {
+            un = float(P.u + P.ux * dx + P.uy * dy + (P.ux >> 2) * quarter) * (invW / 1048576.0f);
+            vn = float(P.v + P.vx * dx + P.vy * dy + (P.vx >> 2) * quarter) * (invH / 1048576.0f);
+        } else {
+            float fx = float(dx) + 0.25f * float(quarter), fy = float(dy);
+            q = P.q + P.qx * fx + P.qy * fy;
+            float invQ = q != 0.0f ? 1.0f / q : 0.0f;
+            un = (P.s + P.sx * fx + P.sy * fy) * invQ * (invW / 16.0f);
+            vn = (P.t + P.tx * fx + P.ty * fy) * invQ * (invH / 16.0f);
+        }
+        texel = gsHdSample(un, vn, hdLinear);
+#ifdef GS_ANISO
+        if (GS_ANISO > 1u && (S.flags & GS_FIXED_UV) == 0u && hdLinear && q != 0.0f) {
+            float fx = float(dx) + 0.25f * float(quarter), fy = float(dy);
+            float sVal = P.s + P.sx * fx + P.sy * fy;
+            float tVal = P.t + P.tx * fx + P.ty * fy;
+            float invQ2 = 1.0f / (q * q);
+            float dudx = (P.sx * q - sVal * P.qx) * invQ2 * (invW / 16.0f);
+            float dvdx = (P.tx * q - tVal * P.qx) * invQ2 * (invH / 16.0f);
+            float dudy = (P.sy * q - sVal * P.qy) * invQ2 * (invW / 16.0f);
+            float dvdy = (P.ty * q - tVal * P.qy) * invQ2 * (invH / 16.0f);
+            float hdWf = float(S.hdWidth), hdHf = float(S.hdHeight);
+            float lx = sqrt(dudx * dudx * hdWf * hdWf + dvdx * dvdx * hdHf * hdHf);
+            float ly = sqrt(dudy * dudy * hdWf * hdWf + dvdy * dvdy * hdHf * hdHf);
+            float major = max(lx, ly), minor = min(lx, ly);
+
+            if (major > minor * 1.4f && major > 1.0f) {
+                uint taps = min(GS_ANISO, uint(clamp(ceil(major / max(minor, 0.25f)), 2.0f, 8.0f)));
+                float ax = lx >= ly ? dudx : dudy;
+                float ay = lx >= ly ? dvdx : dvdy;
+                uint sumR = 0u, sumG = 0u, sumB = 0u, sumA = 0u;
+                for (uint k = 0u; k < taps; k++) {
+                    float off = (float(k) + 0.5f) / float(taps) - 0.5f;
+                    uint sc = gsHdSample(un + ax * off, vn + ay * off, true);
+                    sumR += sc & 0xFFu;
+                    sumG += (sc >> 8) & 0xFFu;
+                    sumB += (sc >> 16) & 0xFFu;
+                    sumA += sc >> 24;
+                }
+                texel = (sumR / taps) | ((sumG / taps) << 8) | ((sumB / taps) << 16) | ((sumA / taps) << 24);
+            }
+        }
+#endif
+        return texel;
+    }
+#endif
 
     if ((S.flags & GS_FIXED_UV) != 0u) {
         u = (P.u + P.ux * dx + P.uy * dy + (P.ux >> 2) * quarter) >> 16;
