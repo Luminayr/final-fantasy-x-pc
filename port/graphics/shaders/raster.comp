@@ -34,11 +34,18 @@ uint texelWord(uint i)
     return feedback != 0u ? snapshot[i] : memory[i];
 }
 
+uint texelWordAt(uint c, uint i)
+{
+    i += c;
+    return feedback != 0u ? snapshot[i] : memory[i];
+}
+
 #define FN
 #define S states[g_State]
 #define P prims[g_Prim]
 #define MEMORY(i) memory[i]
 #define TEXEL(i) texelWord(i)
+#define TEXEL_COPY(c, i) texelWordAt((c), (i))
 #define IMAGE(i) palettes[(i)]
 #define PALETTE(i) palettes[g_Palette + (i)]
 #define GS_ANISO aniso

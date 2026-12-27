@@ -203,6 +203,29 @@ FN uint gsTexel(int u, int v, uint level)
     return c;
 }
 
+#ifdef TEXEL_COPY
+FN uint gsTexelCopy(int u, int v, uint copyOff)
+{
+    uint address, c, a;
+    int w = 1 << S.tw, h = 1 << S.th;
+
+    u = gsWrap(u, S.wms, w, int(S.minu), int(S.maxu), 0u);
+    v = gsWrap(v, S.wmt, h, int(S.minv), int(S.maxv), 0u);
+    address = gsAddress(S.tpsm, S.tbp0, S.tbw0, uint(u), uint(v));
+    c = TEXEL_COPY(copyOff, address >> 3) >> ((address & 7u) * 4u);
+    if ((S.tpsm & 7u) == 2u) {
+        c &= 0xFFFFu;
+        a = (c & 0x8000u) != 0u ? S.ta1 : (S.flags & GS_AEM) != 0u && c == 0u ? 0u : S.ta0;
+        return (gsExpand16(c) & 0xFFFFFFu) | a << 24;
+    }
+    if ((S.tpsm & 1u) != 0u) {
+        c &= 0xFFFFFFu;
+        return c | ((S.flags & GS_AEM) != 0u && c == 0u ? 0u : S.ta0) << 24;
+    }
+    return c;
+}
+#endif
+
 /* Two colours, weight 0 to 16 for the second */
 FN uint gsMix(uint a, uint b, uint w)
 {
@@ -217,6 +240,35 @@ FN uint gsSample(int u, int v, uint level, bool linear)
 {
     int i;
     uint fu = 0u, fv = 0u, even = 0u, odd = 0u;
+
+#ifdef TEXEL_COPY
+    /* High-res render-target sampling: when reading a non-indexed GS render target (frozen
+     * transition frame, cross-fade, reflection, shatter) at scale > 1 with P.exact == 0,
+     * sample from the full scale x scale sub-pixel copies instead of dropping to 1x copy 0. */
+    if (P.scale > 1 && P.exact == 0u && level == 0u && S.image == 0u && S.atlas == 0u && (S.flags & GS_INDEXED) == 0u) {
+        int hu = u * P.scale, hv = v * P.scale;
+
+        if (linear) {
+            hu -= 8;
+            hv -= 8;
+            fu = uint(hu & 15);
+            fv = uint(hv & 15);
+        }
+        for (i = 0; i < 4; i++) {
+            uint weight = ((i & 1) != 0 ? fu : 16u - fu) * ((i & 2) != 0 ? fv : 16u - fv);
+            if (weight != 0u) {
+                int ix = (hu >> 4) + (i & 1), iy = (hv >> 4) + (i >> 1);
+                int pu = ix >= 0 ? ix / P.scale : (ix - P.scale + 1) / P.scale;
+                int pv = iy >= 0 ? iy / P.scale : (iy - P.scale + 1) / P.scale;
+                int subX = ix - pu * P.scale, subY = iy - pv * P.scale;
+                uint c = gsTexelCopy(pu, pv, uint(subY * P.scale + subX) * 0x100000u);
+                even += (c & 0xFF00FFu) * weight;
+                odd += ((c >> 8) & 0xFF00FFu) * weight;
+            }
+        }
+        return ((even >> 8) & 0xFF00FFu) | (odd & 0xFF00FF00u);
+    }
+#endif
 
     u >>= level;
     v >>= level;
