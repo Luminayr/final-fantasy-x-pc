@@ -6,6 +6,11 @@
 enum { PAD_BUTTONS = 16, PAD_KEYS = PAD_BUTTONS + 8, SETTINGS_PATH = 1024 };
 enum { VSYNC_AUTO, VSYNC_ON, VSYNC_OFF, VSYNC_COUNT };
 enum { SCALING_SMOOTH, SCALING_SHARP, SCALING_PIXELS, SCALING_COUNT };
+enum { SHARPEN_OFF, SHARPEN_SUBTLE, SHARPEN_MEDIUM, SHARPEN_STRONG, SHARPEN_COUNT };
+enum { BLOOM_OFF, BLOOM_SUBTLE, BLOOM_MEDIUM, BLOOM_STRONG, BLOOM_COUNT };
+enum { COLOR_AUTHENTIC, COLOR_DEBAND, COLOR_SUBTLE, COLOR_VIVID, COLOR_COUNT };
+enum { CRT_OFF, CRT_SCANLINES, CRT_TRINITRON, CRT_COUNT };
+enum { ANISO_OFF, ANISO_4X, ANISO_8X, ANISO_COUNT };
 enum { ASPECT_COUNT = 4, RESOLUTION_COUNT = 5 };
 enum { SPEED_COUNT = 5, VOLUME_STEPS = 20, VIBRATION_STEPS = 4 };
 /* Entries of pads[] besides SDL_GamepadButton: the triggers */
@@ -15,6 +20,8 @@ typedef struct Settings {
     int aspect;                 /* FFX_ASPECT_* of platform.h */
     int resolution;             /* times the original, minus 1 */
     int fullscreen, vsync, scaling, software, showFps;
+    int sharpen, bloom, colorGrade, crt, aniso;
+    int smoothPacing, cameraSmooth;
     int volume;                 /* 0 to VOLUME_STEPS */
     int mute, muteInBackground;
     int speed;                  /* index of settingsSpeeds */

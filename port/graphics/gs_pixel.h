@@ -293,6 +293,44 @@ FN uint gsTexture(int dx, int dy, int quarter)
     if (between != 0u) {
         texel = gsMix(texel, gsSample(u, v, level + 1u, linear), between);
     }
+#ifdef GS_ANISO
+    /* Optional anisotropic texture filtering on oblique perspective-mapped surfaces (GPU only, OFF by default). */
+    if (GS_ANISO > 1u && (S.flags & GS_FIXED_UV) == 0u && linear && q != 0.0f) {
+        float fx = float(dx) + 0.25f * float(quarter), fy = float(dy);
+        float sVal = P.s + P.sx * fx + P.sy * fy;
+        float tVal = P.t + P.tx * fx + P.ty * fy;
+        float invQ2 = 1.0f / (q * q);
+        float dudx = (P.sx * q - sVal * P.qx) * invQ2;
+        float dvdx = (P.tx * q - tVal * P.qx) * invQ2;
+        float dudy = (P.sy * q - sVal * P.qy) * invQ2;
+        float dvdy = (P.ty * q - tVal * P.qy) * invQ2;
+        float lx = sqrt(dudx * dudx + dvdx * dvdx);
+        float ly = sqrt(dudy * dudy + dvdy * dvdy);
+        float major = max(lx, ly), minor = min(lx, ly);
+
+        if (major > minor * 1.4f && major > 8.0f) {
+            uint taps = min(GS_ANISO, uint(clamp(ceil(major / max(minor, 1.0f)), 2.0f, 8.0f)));
+            float ax = lx >= ly ? dudx : dudy;
+            float ay = lx >= ly ? dvdx : dvdy;
+            uint aLevel = 0u;
+            if (S.mxl != 0u && S.mmin >= 2u && minor > 16.0f) {
+                aLevel = min(uint(max(gsLog2(minor * 0.0625f), 0)) >> 4, S.mxl);
+            }
+            uint sumR = 0u, sumG = 0u, sumB = 0u, sumA = 0u;
+            for (uint k = 0u; k < taps; k++) {
+                float off = (float(k) + 0.5f) / float(taps) - 0.5f;
+                int su = u + gsToInt(ax * off);
+                int sv = v + gsToInt(ay * off);
+                uint sc = gsSample(su, sv, aLevel, true);
+                sumR += sc & 0xFFu;
+                sumG += (sc >> 8) & 0xFFu;
+                sumB += (sc >> 16) & 0xFFu;
+                sumA += sc >> 24;
+            }
+            texel = (sumR / taps) | ((sumG / taps) << 8) | ((sumB / taps) << 16) | ((sumA / taps) << 24);
+        }
+    }
+#endif
     return texel;
 }
 

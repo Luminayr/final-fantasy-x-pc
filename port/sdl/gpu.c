@@ -8,12 +8,21 @@
 #include "sdl.h"
 #include "../graphics/gs.h"
 #include "../graphics/texture.h"
+#include "../graphics/shaders/generated/bloom_blur.hlsl.h"
+#include "../graphics/shaders/generated/bloom_blur.msl.h"
+#include "../graphics/shaders/generated/bloom_blur.spv.h"
+#include "../graphics/shaders/generated/bloom_down.hlsl.h"
+#include "../graphics/shaders/generated/bloom_down.msl.h"
+#include "../graphics/shaders/generated/bloom_down.spv.h"
 #include "../graphics/shaders/generated/display.hlsl.h"
 #include "../graphics/shaders/generated/display.msl.h"
 #include "../graphics/shaders/generated/display.spv.h"
 #include "../graphics/shaders/generated/fullscreen.hlsl.h"
 #include "../graphics/shaders/generated/fullscreen.msl.h"
 #include "../graphics/shaders/generated/fullscreen.spv.h"
+#include "../graphics/shaders/generated/post.hlsl.h"
+#include "../graphics/shaders/generated/post.msl.h"
+#include "../graphics/shaders/generated/post.spv.h"
 #include "../graphics/shaders/generated/present.hlsl.h"
 #include "../graphics/shaders/generated/present.msl.h"
 #include "../graphics/shaders/generated/present.spv.h"
@@ -101,8 +110,12 @@ static SDL_GPUBuffer *s_Memory, *s_Snapshot;
 static SDL_GPUTransferBuffer *s_Upload, *s_Download;
 static u32 s_UploadSize;
 static SDL_GPUComputePipeline *s_Raster, *s_BlockWriter, *s_Display;
-static SDL_GPUGraphicsPipeline *s_Present;
-static SDL_GPUTexture *s_Picture;
+static SDL_GPUGraphicsPipeline *s_Present, *s_BloomDown, *s_BloomBlur, *s_PostPipeline;
+static SDL_GPUSampler *s_LinearSampler;
+static SDL_GPUTexture *s_Picture, *s_PostTex, *s_BloomA, *s_BloomB;
+static SDL_GPUTextureFormat s_BloomFormat;
+static int s_BloomWidth, s_BloomHeight, s_PostScale;
+static u32 s_PostFrame;
 static SDL_GPUFence *s_Fences[2];
 static int s_Open;
 static struct {
@@ -390,13 +403,16 @@ static SDL_GPUComputePipeline *pipeline(const unsigned int *spirv, size_t spirvS
     return p;
 }
 
-static SDL_GPUGraphicsPipeline *presentPipeline(void)
+static SDL_GPUGraphicsPipeline *fullscreenPipeline(const unsigned int *spirv, size_t spirvSize, const char *msl,
+                                                   const char *hlsl, u32 samplers, u32 storageBuffers,
+                                                   SDL_GPUTextureFormat colorFormat)
 {
     SDL_GPUShaderCreateInfo vertex = { .stage = SDL_GPU_SHADERSTAGE_VERTEX };
     SDL_GPUShaderCreateInfo fragment = {
-        .stage = SDL_GPU_SHADERSTAGE_FRAGMENT, .num_storage_buffers = 1, .num_uniform_buffers = 1,
+        .stage = SDL_GPU_SHADERSTAGE_FRAGMENT, .num_samplers = samplers, .num_storage_buffers = storageBuffers,
+        .num_uniform_buffers = 1,
     };
-    SDL_GPUColorTargetDescription color = { .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM };
+    SDL_GPUColorTargetDescription color = { .format = colorFormat };
     SDL_GPUGraphicsPipelineCreateInfo info = {
         .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
         .target_info = { .color_target_descriptions = &color, .num_color_targets = 1 },
@@ -404,7 +420,7 @@ static SDL_GPUGraphicsPipeline *presentPipeline(void)
     SDL_GPUGraphicsPipeline *result = NULL;
 
     shaderCode(&vertex, fullscreen_spv, sizeof(fullscreen_spv), fullscreen_msl, fullscreen_hlsl, "vs_5_1");
-    shaderCode(&fragment, present_spv, sizeof(present_spv), present_msl, present_hlsl, "ps_5_1");
+    shaderCode(&fragment, spirv, spirvSize, msl, hlsl, "ps_5_1");
     if (vertex.code && fragment.code) {
         info.vertex_shader = SDL_CreateGPUShader(s_Device, &vertex);
         if (info.vertex_shader) {
@@ -414,7 +430,7 @@ static SDL_GPUGraphicsPipeline *presentPipeline(void)
             result = SDL_CreateGPUGraphicsPipeline(s_Device, &info);
         }
         if (!result) {
-            snprintf(s_Error, sizeof(s_Error), "display pipeline: %s", SDL_GetError());
+            snprintf(s_Error, sizeof(s_Error), "graphics pipeline: %s", SDL_GetError());
         }
         SDL_ReleaseGPUShader(s_Device, info.vertex_shader);
         SDL_ReleaseGPUShader(s_Device, info.fragment_shader);
@@ -422,6 +438,17 @@ static SDL_GPUGraphicsPipeline *presentPipeline(void)
     freeCode(&vertex);
     freeCode(&fragment);
     return result;
+}
+
+static SDL_GPUGraphicsPipeline *presentPipeline(void)
+{
+    return fullscreenPipeline(present_spv, sizeof(present_spv), present_msl, present_hlsl, 0, 1,
+                              SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+}
+
+static int postEnabled(void)
+{
+    return ffxOptions.sharpen > 0 || ffxOptions.bloom > 0 || ffxOptions.colorGrade > 0 || ffxOptions.crt > 0;
 }
 
 static SDL_GPUBuffer *newBuffer(u32 size, u32 usage)
@@ -561,8 +588,9 @@ static void record(SDL_GPUCommandBuffer *commands)
         if (s->tiles) {
             SDL_GPUBuffer *in[6] = { s_Snapshot, s_Arrays[STATES].buffer, s_Arrays[PALETTES].buffer, s_Arrays[PRIMS].buffer,
                                      s_Arrays[TILES].buffer, s_Arrays[ENTRIES].buffer };
+            u32 anisoTaps = ffxOptions.aniso == 1 ? 4u : ffxOptions.aniso >= 2 ? 8u : 0u;
             u32 uniforms[12] = { s->firstTile, s->feedback, s->target.fbp, s->target.fbw, s->target.fpsm, s->target.zbp, s->target.zpsm,
-                                s->target.writesZ, (u32)gsScale };
+                                s->target.writesZ, (u32)gsScale, anisoTaps };
 
             if (s->feedback) {
                 takeSnapshot(commands, &s->copied);
@@ -660,9 +688,31 @@ static void openOnMain(void *result)
     }
     if (s_BlockWriter && ffxOptions.nativeDisplay && !s_Present) {
         s_Present = presentPipeline();
+        if (!s_Present) {
+            ffxLog("GPU: native display pipeline unavailable (%s), falling back to compute display", s_Error);
+            s_Error[0] = 0;
+        }
     }
-    if (s_BlockWriter && !ffxOptions.nativeDisplay && !s_Display) {
+    if (s_BlockWriter && !s_Present && !s_Display) {
         s_Display = pipeline(display_spv, sizeof(display_spv), display_msl, display_hlsl, 1, 0, 1, 8, 8);
+    }
+    if (s_BlockWriter && !s_LinearSampler) {
+        SDL_GPUSamplerCreateInfo samplerInfo = {
+            .min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR,
+            .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST,
+            .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+            .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+            .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+        };
+        s_LinearSampler = SDL_CreateGPUSampler(s_Device, &samplerInfo);
+        s_BloomFormat = SDL_GPUTextureSupportsFormat(s_Device, SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT, SDL_GPU_TEXTURETYPE_2D,
+                                                     SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET)
+                            ? SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT
+                            : SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+        s_BloomDown = fullscreenPipeline(bloom_down_spv, sizeof(bloom_down_spv), bloom_down_msl, bloom_down_hlsl, 1, 0, s_BloomFormat);
+        s_BloomBlur = fullscreenPipeline(bloom_blur_spv, sizeof(bloom_blur_spv), bloom_blur_msl, bloom_blur_hlsl, 1, 0, s_BloomFormat);
+        s_PostPipeline = fullscreenPipeline(post_spv, sizeof(post_spv), post_msl, post_hlsl, 2, 0, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+        s_Error[0] = 0; /* post-processing pipelines are optional */
     }
     if (!s_Raster || !s_BlockWriter || (!s_Display && !s_Present)) {
         *error = s_Error[0] ? s_Error : "a shader does not compile";
@@ -1129,7 +1179,7 @@ static void gpuShow(const FfxDisplayState *display, FfxPicture *picture)
     GsDisplay d;
     GsPages pages = { 0 };
 
-    if (s_Present || gsScale > 1) {
+    if (s_Present || gsScale > 1 || postEnabled()) {
         struct { const FfxDisplayState *display; FfxPicture *picture; } show = { display, picture };
 
         sdlCall(showOnMain, &show);
@@ -1203,6 +1253,121 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
     }
     *width = d.width * gsScale;
     *height = d.height * gsScale;
+    if (postEnabled() && s_PostPipeline && s_LinearSampler) {
+        int actW = *width, actH = *height;
+        int texW = FFX_PICTURE_WIDTH * gsScale, texH = FFX_PICTURE_HEIGHT * gsScale;
+        SDL_GPUTexture *bloomSource = s_Picture;
+
+        if (!s_PostTex || s_PostScale != gsScale) {
+            SDL_GPUTextureCreateInfo info = {
+                .type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+                .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,
+                .width = (u32)texW, .height = (u32)texH, .layer_count_or_depth = 1, .num_levels = 1,
+            };
+
+            SDL_ReleaseGPUTexture(s_Device, s_PostTex);
+            s_PostScale = gsScale;
+            s_PostTex = SDL_CreateGPUTexture(s_Device, &info);
+            if (!s_PostTex) {
+                ffxFatal("GPU: %s", SDL_GetError());
+            }
+        }
+        if (ffxOptions.bloom > 0 && s_BloomDown && s_BloomBlur) {
+            int bw = (actW + 1) / 2, bh = (actH + 1) / 2;
+            static const float thresholds[4] = { 1.0f, 0.74f, 0.66f, 0.56f };
+            int bl = ffxOptions.bloom > 3 ? 3 : ffxOptions.bloom;
+
+            if (bw < 1) bw = 1;
+            if (bh < 1) bh = 1;
+            if (!s_BloomA || !s_BloomB || bw != s_BloomWidth || bh != s_BloomHeight) {
+                SDL_GPUTextureCreateInfo binfo = {
+                    .type = SDL_GPU_TEXTURETYPE_2D, .format = s_BloomFormat,
+                    .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,
+                    .width = (u32)bw, .height = (u32)bh, .layer_count_or_depth = 1, .num_levels = 1,
+                };
+
+                SDL_ReleaseGPUTexture(s_Device, s_BloomA);
+                SDL_ReleaseGPUTexture(s_Device, s_BloomB);
+                s_BloomA = SDL_CreateGPUTexture(s_Device, &binfo);
+                s_BloomB = SDL_CreateGPUTexture(s_Device, &binfo);
+                s_BloomWidth = s_BloomA && s_BloomB ? bw : 0;
+                s_BloomHeight = s_BloomA && s_BloomB ? bh : 0;
+            }
+            if (s_BloomA && s_BloomB) {
+                /* Pass 1: Bright-pass extract + Karis downsample */
+                SDL_GPUColorTargetInfo target = {
+                    .texture = s_BloomA, .load_op = SDL_GPU_LOADOP_DONT_CARE, .store_op = SDL_GPU_STOREOP_STORE, .cycle = true,
+                };
+                SDL_GPUTextureSamplerBinding bind = { .texture = s_Picture, .sampler = s_LinearSampler };
+                float downUniforms[8] = {
+                    1.0f / (float)texW, 1.0f / (float)texH, thresholds[bl], 0.25f,
+                    (float)actW / (float)texW, (float)actH / (float)texH, 0.0f, 0.0f,
+                };
+                SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, &target, 1, NULL);
+
+                SDL_BindGPUGraphicsPipeline(pass, s_BloomDown);
+                SDL_BindGPUFragmentSamplers(pass, 0, &bind, 1);
+                SDL_PushGPUFragmentUniformData(commands, 0, downUniforms, sizeof(downUniforms));
+                SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+                SDL_EndGPURenderPass(pass);
+
+                /* Passes 2-5: Dual-radius separable Gaussian blur (H1, V1, H2, V2) */
+                const float radii[2] = { 1.0f, 2.2f };
+                for (int r = 0; r < 2; r++) {
+                    float stepH[4] = { radii[r] / (float)bw, 0.0f, 1.0f / (float)bw, 1.0f / (float)bh };
+                    float stepV[4] = { 0.0f, radii[r] / (float)bh, 1.0f / (float)bw, 1.0f / (float)bh };
+
+                    target.texture = s_BloomB;
+                    bind.texture = s_BloomA;
+                    pass = SDL_BeginGPURenderPass(commands, &target, 1, NULL);
+                    SDL_BindGPUGraphicsPipeline(pass, s_BloomBlur);
+                    SDL_BindGPUFragmentSamplers(pass, 0, &bind, 1);
+                    SDL_PushGPUFragmentUniformData(commands, 0, stepH, sizeof(stepH));
+                    SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+                    SDL_EndGPURenderPass(pass);
+
+                    target.texture = s_BloomA;
+                    bind.texture = s_BloomB;
+                    pass = SDL_BeginGPURenderPass(commands, &target, 1, NULL);
+                    SDL_BindGPUGraphicsPipeline(pass, s_BloomBlur);
+                    SDL_BindGPUFragmentSamplers(pass, 0, &bind, 1);
+                    SDL_PushGPUFragmentUniformData(commands, 0, stepV, sizeof(stepV));
+                    SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+                    SDL_EndGPURenderPass(pass);
+                }
+                bloomSource = s_BloomA;
+            }
+        }
+        /* Final post-processing composite: CAS + Deband + Bloom + Vibrance + CRT */
+        {
+            static const float casTable[4] = { 0.0f, 0.35f, 0.65f, 0.90f };
+            static const float bloomTable[4] = { 0.0f, 0.24f, 0.44f, 0.70f };
+            int sh = ffxOptions.sharpen > 3 ? 3 : ffxOptions.sharpen;
+            int bl = ffxOptions.bloom > 3 ? 3 : ffxOptions.bloom;
+            SDL_GPUColorTargetInfo target = {
+                .texture = s_PostTex, .load_op = SDL_GPU_LOADOP_DONT_CARE, .store_op = SDL_GPU_STOREOP_STORE, .cycle = true,
+            };
+            SDL_Rect area = { 0, 0, actW, actH };
+            SDL_GPUTextureSamplerBinding binds[2] = {
+                { .texture = s_Picture, .sampler = s_LinearSampler },
+                { .texture = bloomSource, .sampler = s_LinearSampler },
+            };
+            float postUniforms[12] = {
+                1.0f / (float)texW, 1.0f / (float)texH, (float)actW / (float)texW, (float)actH / (float)texH,
+                casTable[sh], bloomSource == s_BloomA ? bloomTable[bl] : 0.0f, (float)ffxOptions.colorGrade, (float)ffxOptions.crt,
+                (float)gsScale, (float)actW, (float)actH, (float)(s_PostFrame++ & 0xFFFFu),
+            };
+            SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, &target, 1, NULL);
+
+            SDL_BindGPUGraphicsPipeline(pass, s_PostPipeline);
+            SDL_SetGPUScissor(pass, &area);
+            SDL_BindGPUFragmentSamplers(pass, 0, binds, 2);
+            SDL_PushGPUFragmentUniformData(commands, 0, postUniforms, sizeof(postUniforms));
+            SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+            SDL_EndGPURenderPass(pass);
+            return s_PostTex;
+        }
+    }
     return s_Picture;
 }
 

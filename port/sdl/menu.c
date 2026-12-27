@@ -55,6 +55,34 @@ void sdlSettingsStart(int interactive)
         sdlSettings.resolution = ffxOptions.scale - 1;
     }
     ffxOptions.scale = sdlSettings.resolution + 1;
+    if (ffxOptions.sharpen) {
+        sdlSettings.sharpen = ffxOptions.sharpen;
+    }
+    ffxOptions.sharpen = sdlSettings.sharpen;
+    if (ffxOptions.bloom) {
+        sdlSettings.bloom = ffxOptions.bloom;
+    }
+    ffxOptions.bloom = sdlSettings.bloom;
+    if (ffxOptions.colorGrade) {
+        sdlSettings.colorGrade = ffxOptions.colorGrade;
+    }
+    ffxOptions.colorGrade = sdlSettings.colorGrade;
+    if (ffxOptions.crt) {
+        sdlSettings.crt = ffxOptions.crt;
+    }
+    ffxOptions.crt = sdlSettings.crt;
+    if (ffxOptions.aniso) {
+        sdlSettings.aniso = ffxOptions.aniso;
+    }
+    ffxOptions.aniso = sdlSettings.aniso;
+    if (ffxOptions.smoothPacing) {
+        sdlSettings.smoothPacing = ffxOptions.smoothPacing;
+    }
+    ffxOptions.smoothPacing = sdlSettings.smoothPacing;
+    if (ffxOptions.cameraSmooth) {
+        sdlSettings.cameraSmooth = ffxOptions.cameraSmooth;
+    }
+    ffxOptions.cameraSmooth = sdlSettings.cameraSmooth;
     if (ffxOptions.renderer) {
         sdlSettings.software = !strcmp(ffxOptions.renderer, "soft");
     } else {

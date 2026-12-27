@@ -22,7 +22,7 @@ WRITE_BUFFER(0) Memory { uint memory[]; };
 UNIFORMS Batch {
     uint firstTile, feedback;
     uint fbp, fbw, fpsm, zbp, zpsm, writesZ;
-    uint scale;
+    uint scale, aniso;
 };
 
 uint g_Prim, g_State, g_Palette;
@@ -41,6 +41,7 @@ uint texelWord(uint i)
 #define TEXEL(i) texelWord(i)
 #define IMAGE(i) palettes[(i)]
 #define PALETTE(i) palettes[g_Palette + (i)]
+#define GS_ANISO aniso
 #include "../gs_pixel.h"
 
 /* 16-bit formats have two pixels of a tile in one word */

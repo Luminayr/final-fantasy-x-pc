@@ -41,7 +41,17 @@ typedef struct FfxOptions {
     FfxShot shots[32];         /* pictures to write */
     unsigned int shotCount;
     unsigned int sparse;       /* draw only so many vertical blanks before each picture, 0: always */
-    int nativeDisplay;         /* compose the picture with a graphics pipeline */
+    int nativeDisplay;         /* compose the picture with a graphics pipeline (default 1 on SDL GPU) */
+    int sharpen;               /* CAS sharpening: 0 off, 1 subtle, 2 medium, 3 strong */
+    int bloom;                 /* bloom glow: 0 off, 1 subtle, 2 medium, 3 strong */
+    int colorGrade;            /* 0 authentic PS2, 1 deband, 2 subtle vibrance, 3 vivid */
+    int crt;                   /* 0 off, 1 scanlines, 2 trinitron */
+    int aniso;                 /* anisotropic texture filtering: 0 off, 1 4x, 2 8x */
+    int smoothPacing;          /* precision frame pacing & presentation smoothing */
+    int cameraSmooth;          /* camera matrix smoothing with cut detection */
+    const char *dumpVideo;     /* record MP4 video directly via ffmpeg pipe */
+    unsigned int videoFrom;    /* start vertical blank for --dump-video */
+    unsigned int videoEvery;   /* capture every N vertical blanks (default 1 = 50fps) */
     const char *textureList;
     unsigned textureAt;
     const char *tracePath;     /* what is drawn in one frame, as text */

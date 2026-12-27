@@ -466,7 +466,11 @@ double sqrt(double);
 
 void yiRender_setfrustum(float a, float b)
 {
-    g_YiFrustumRatioX = ((b * 3.0f + 512.0f / ffxWide) / 1.6f) / a;
+    /* In widescreen (ffxWide < 1), scale the horizontal guard margin with 1/ffxWide and add
+     * a small safety band so characters and map nodes at 16:9 / 21:9 edges are not culled early. */
+    float widthX = ffxWide < 1.0f ? (b * 3.0f + 512.0f) / ffxWide + 64.0f : (b * 3.0f + 512.0f);
+
+    g_YiFrustumRatioX = (widthX / 1.6f) / a;
     g_YiFrustumRatioY = ((b * 3.0f + 416.0f) / 1.6f) / a;
     g_YiFrustumCosX = sqrt(1.0f / (g_YiFrustumRatioX * g_YiFrustumRatioX + 1.0f));
     g_YiFrustumCosY = sqrt(1.0f / (g_YiFrustumRatioY * g_YiFrustumRatioY + 1.0f));

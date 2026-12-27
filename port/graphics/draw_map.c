@@ -2,6 +2,58 @@
  * attributes live together in the file, including the optional animation stream. */
 #include "draw.h"
 #include "map_geometry.h"
+#include "../platform/platform.h"
+#include <math.h>
+
+/* Optional camera matrix smoother with automatic cut detection (disabled by default). */
+static void smoothCameraMatrix(F4 out[4], const F4 in[4])
+{
+    static F4 prev[4];
+    static int valid;
+    static unsigned int lastFrame;
+
+    if (!ffxOptions.cameraSmooth) {
+        memcpy(out, in, sizeof(F4) * 4);
+        valid = 0;
+        return;
+    }
+    if (!valid) {
+        memcpy(prev, in, sizeof(F4) * 4);
+        memcpy(out, in, sizeof(F4) * 4);
+        lastFrame = ffxFrameCount;
+        valid = 1;
+        return;
+    }
+    /* Detect camera cuts via rotation/translation delta so scene cuts snap immediately. */
+    float rotDiff = 0.0f, transDiff = 0.0f;
+    for (int col = 0; col < 3; col++) {
+        for (int row = 0; row < 3; row++) {
+            float d = in[col][row] - prev[col][row];
+            rotDiff += d * d;
+        }
+    }
+    for (int row = 0; row < 3; row++) {
+        float d = in[3][row] - prev[3][row];
+        transDiff += d * d;
+    }
+    if (rotDiff > 0.12f || transDiff > 1600.0f) {
+        memcpy(prev, in, sizeof(F4) * 4);
+        memcpy(out, in, sizeof(F4) * 4);
+        lastFrame = ffxFrameCount;
+        return;
+    }
+    /* Smooth only once per rendered frame so all map groups in a frame share the exact same camera. */
+    const float alpha = 0.65f;
+    if (ffxFrameCount != lastFrame) {
+        for (int col = 0; col < 4; col++) {
+            for (int row = 0; row < 4; row++) {
+                prev[col][row] = prev[col][row] + (in[col][row] - prev[col][row]) * alpha;
+            }
+        }
+        lastFrame = ffxFrameCount;
+    }
+    memcpy(out, prev, sizeof(F4) * 4);
+}
 
 enum { MAX_VERTICES = 3 * 28 };
 typedef struct MapGroup {
@@ -90,16 +142,20 @@ void drawMapMesh(const void *data, u32 bytes, const DrawMap *map)
         switch (kind) {
         case 0x00: case 0x01: case 0x05: case 0x10: case 0x11:
             break;
-        case 0x14:
+        case 0x14: {
+            F4 cam[4];
+
             if (offset != 0 && offset != 2) {
                 ffxFatal("map transform %u", offset);
             }
             pass.environment = offset == 2;
             pass.adjustColour = !pass.environment && (map->animation[1] & 0xFFFF);
-            mapMatrices(&matrices, pass.projection, (const F4 *)map->camera, (const F4 *)map->local,
+            smoothCameraMatrix(cam, (const F4 *)map->camera);
+            mapMatrices(&matrices, pass.projection, cam, (const F4 *)map->local,
                         map->model, pass.environment ? (const F4 *)map->texture : NULL);
             ready = 1;
             break;
+        }
         case 0x17:
             if (!ready || !vertices) {
                 ffxFatal("map group without transform or header");

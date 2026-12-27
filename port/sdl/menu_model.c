@@ -19,6 +19,11 @@ static const char *const s_Aspect[] = { "4:3", "16:10", "16:9", "21:9" };
 static const char *const s_Resolution[] = { "1x", "2x", "3x", "4x", "5x" };
 static const char *const s_Vsync[] = { "Auto", "On", "Off" };
 static const char *const s_Scaling[] = { "Smooth", "Sharp", "Pixels" };
+static const char *const s_Sharpen[] = { "Off", "Subtle", "Medium", "Strong" };
+static const char *const s_Bloom[] = { "Off", "Subtle", "Medium", "Strong" };
+static const char *const s_ColorGrade[] = { "PS2 Authentic", "De-band", "Subtle", "Vivid" };
+static const char *const s_Crt[] = { "Off", "Scanlines", "Trinitron" };
+static const char *const s_Aniso[] = { "Off", "4x", "8x" };
 static const char *const s_Renderer[] = { "GPU", "Software" };
 static const char *const s_Speed[] = { "1x", "1.5x", "2x", "3x", "4x" };
 static const char *const s_Vibration[] = { "Off", "25%", "50%", "75%", "100%" };
@@ -31,6 +36,13 @@ static const Choice s_Graphics[] = {
     CHOICE("Aspect ratio", aspect, s_Aspect, 1, "Wide scenes show more at the sides. Movies and menus stay 4:3."),
     CHOICE("Resolution", resolution, s_Resolution, 1, "How finely the GPU draws. 1x is the original, 512 by 416."),
     CHOICE("Picture scaling", scaling, s_Scaling, 0, "How the game's picture is enlarged to the window."),
+    CHOICE("Sharpening (CAS)", sharpen, s_Sharpen, 1, "AMD FidelityFX Contrast Adaptive Sharpening without ringing."),
+    CHOICE("Bloom glow", bloom, s_Bloom, 1, "Soft glow for pyreflies, magic, water and Zanarkand lights."),
+    CHOICE("Color polish", colorGrade, s_ColorGrade, 0, "32-bit de-banding and optional vibrance. Authentic keeps PS2 output."),
+    CHOICE("CRT filter", crt, s_Crt, 0, "Optional CRT scanlines or Sony Trinitron aperture grille."),
+    CHOICE("Anisotropic filter", aniso, s_Aniso, 1, "Sharper textures on angled floors and roads (GPU renderer)."),
+    CHOICE("Smooth pacing", smoothPacing, s_OffOn, 0, "High-precision frame pacing for 60/120Hz displays."),
+    CHOICE("Camera smoothing", cameraSmooth, s_OffOn, 0, "Subtle camera matrix smoothing with automatic cut detection."),
     CHOICE("VSync", vsync, s_Vsync, 0, "On waits for the screen. Off may tear. The game's speed stays."),
     CHOICE("Renderer", software, s_Renderer, 0, "Software draws the same picture on the processor, more slowly."),
     CHOICE("Frame counter", showFps, s_OffOn, 0, "Show how many pictures the game draws in a second."),

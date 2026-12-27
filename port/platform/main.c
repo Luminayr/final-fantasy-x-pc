@@ -62,6 +62,21 @@ static int ffxScaleSelect(const char *text)
     return 0;
 }
 
+static int parseLevel(const char *text, const char *const *names, int count)
+{
+    int i;
+
+    if (text[0] >= '0' && text[0] < '0' + count && !text[1]) {
+        return text[0] - '0';
+    }
+    for (i = 0; i < count; i++) {
+        if (!strcmp(text, names[i])) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 static void usage(void)
 {
     puts("usage: ffx [options]\n"
@@ -80,14 +95,26 @@ static void usage(void)
          "  --fullscreen       the same, on the whole screen\n"
          "  --aspect SHAPE     4:3, 16:10, 16:9 or 21:9: scenes show more at the sides (FFX_ASPECT)\n"
          "  --scale N          internal resolution of the GPU renderer, 1 to 5 times the original   (FFX_SCALE)\n"
+         "  --sharpen LEVEL    CAS sharpening: off, subtle, medium, strong (or 0-3)\n"
+         "  --bloom LEVEL      bloom glow: off, subtle, medium, strong (or 0-3)\n"
+         "  --color MODE       color polish: authentic, deband, subtle, vivid (or 0-3)\n"
+         "  --crt MODE         CRT filter: off, scanlines, trinitron (or 0-2)\n"
+         "  --aniso MODE       anisotropic texture filtering: off, 4x, 8x (or 0-2)\n"
+         "  --smooth-pacing    high-precision frame pacing for 60/120Hz displays\n"
+         "  --camera-smooth    subtle camera matrix smoothing with cut detection\n"
+         "  --enhance          preset: --sharpen medium --bloom subtle --color subtle --aniso 8x\n"
          "  --fast             with a window: as fast as possible\n"
          "  --menu N KEYS      with a window: open the Escape menu at vertical blank N, see docs/PLATFORM.md\n"
          "  --render-from N    draw nothing before vertical blank N\n"
          "  --screenshot N PATH    write the picture at vertical blank N as a PNG file\n"
          "  --screenshots N DIR    write a picture every N vertical blanks into a folder\n"
+         "  --dump-video PATH      record MP4 video directly via ffmpeg\n"
+         "  --video-from N         start --dump-video at vertical blank N (0)\n"
+         "  --video-every N        capture every N vertical blanks for --dump-video (1 = 50fps)\n"
          "  --sparse           draw only what the pictures need: fast, but effects that need older frames are wrong\n"
          "  --list-textures N PATH  list texture and palette sources used from vertical blank N\n"
-         "  --native-display   use a graphics pipeline for the final picture\n"
+         "  --native-display   use a graphics pipeline for the final picture (default)\n"
+         "  --no-native-display  use the compute shader for the final picture\n"
          "  --trace-gs N PATH  list what is drawn after vertical blank N in a file\n"
          "  --state-every N    report memory checksums at the first and every Nth vertical blank\n"
          "  --check-heap       stop as soon as the list of heap blocks is broken\n"
@@ -163,7 +190,7 @@ int main(int argc, char **argv)
 
     ffxOptions = (FfxOptions){ .disc = getenv("FFX_DISC"), .executable = getenv("FFX_EXE"), .card = getenv("FFX_CARD"),
                                .padScript = getenv("FFX_PAD"), .effectTargets = 1u << 20, .effectTime = 7200, .probeAt = 2050, .hangSeconds = 30,
-                               .renderer = getenv("FFX_RENDERER"), .sound = getenv("FFX_SOUND") };
+                               .renderer = getenv("FFX_RENDERER"), .sound = getenv("FFX_SOUND"), .nativeDisplay = 1, .videoEvery = 1 };
     if (getenv("FFX_ASPECT") && ffxAspectSelect(getenv("FFX_ASPECT")) != 0) {
         fputs("ffx: FFX_ASPECT is none of 4:3, 16:10, 16:9, 21:9\n", stderr);
         return 2;
@@ -219,6 +246,67 @@ int main(int argc, char **argv)
                 usage();
                 return 2;
             }
+        } else if (!strcmp(a, "--sharpen")) {
+            static const char *const names[] = { "off", "subtle", "medium", "strong" };
+            int v = parseLevel(value(argc, argv, &i), names, 4);
+
+            if (v < 0) {
+                usage();
+                return 2;
+            }
+            ffxOptions.sharpen = v;
+        } else if (!strcmp(a, "--bloom")) {
+            static const char *const names[] = { "off", "subtle", "medium", "strong" };
+            int v = parseLevel(value(argc, argv, &i), names, 4);
+
+            if (v < 0) {
+                usage();
+                return 2;
+            }
+            ffxOptions.bloom = v;
+        } else if (!strcmp(a, "--color")) {
+            static const char *const names[] = { "authentic", "deband", "subtle", "vivid" };
+            int v = parseLevel(value(argc, argv, &i), names, 4);
+
+            if (v < 0) {
+                usage();
+                return 2;
+            }
+            ffxOptions.colorGrade = v;
+        } else if (!strcmp(a, "--crt")) {
+            static const char *const names[] = { "off", "scanlines", "trinitron" };
+            int v = parseLevel(value(argc, argv, &i), names, 3);
+
+            if (v < 0) {
+                usage();
+                return 2;
+            }
+            ffxOptions.crt = v;
+        } else if (!strcmp(a, "--aniso")) {
+            static const char *const names[] = { "off", "4x", "8x" };
+            int v = parseLevel(value(argc, argv, &i), names, 3);
+
+            if (v < 0) {
+                usage();
+                return 2;
+            }
+            ffxOptions.aniso = v;
+        } else if (!strcmp(a, "--smooth-pacing")) {
+            ffxOptions.smoothPacing = 1;
+        } else if (!strcmp(a, "--camera-smooth")) {
+            ffxOptions.cameraSmooth = 1;
+        } else if (!strcmp(a, "--enhance") || !strcmp(a, "--enhanced")) {
+            ffxOptions.sharpen = 2;
+            ffxOptions.bloom = 1;
+            ffxOptions.colorGrade = 2;
+            ffxOptions.aniso = 2;
+        } else if (!strcmp(a, "--dump-video")) {
+            ffxOptions.dumpVideo = value(argc, argv, &i);
+        } else if (!strcmp(a, "--video-from")) {
+            ffxOptions.videoFrom = (u32)strtoul(value(argc, argv, &i), 0, 0);
+        } else if (!strcmp(a, "--video-every")) {
+            u32 every = (u32)strtoul(value(argc, argv, &i), 0, 0);
+            ffxOptions.videoEvery = every ? every : 1;
         } else if (!strcmp(a, "--fast")) {
             ffxOptions.fast = 1;
         } else if (!strcmp(a, "--menu")) {
@@ -231,6 +319,8 @@ int main(int argc, char **argv)
             ffxOptions.textureList = value(argc, argv, &i);
         } else if (!strcmp(a, "--native-display")) {
             ffxOptions.nativeDisplay = 1;
+        } else if (!strcmp(a, "--no-native-display")) {
+            ffxOptions.nativeDisplay = 0;
         } else if (!strcmp(a, "--trace-gs")) {
             ffxOptions.trace = (u32)strtoul(value(argc, argv, &i), 0, 0);
             ffxOptions.tracePath = value(argc, argv, &i);

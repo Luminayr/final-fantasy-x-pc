@@ -79,6 +79,13 @@ void sdlSettingsApply(void)
         ffxOptions.aspect = sdlSettings.aspect;
     }
     ffxOptions.scale = sdlSettings.resolution + 1;
+    ffxOptions.sharpen = sdlSettings.sharpen;
+    ffxOptions.bloom = sdlSettings.bloom;
+    ffxOptions.colorGrade = sdlSettings.colorGrade;
+    ffxOptions.crt = sdlSettings.crt;
+    ffxOptions.aniso = sdlSettings.aniso;
+    ffxOptions.smoothPacing = sdlSettings.smoothPacing;
+    ffxOptions.cameraSmooth = sdlSettings.cameraSmooth;
     if (!(SDL_GetWindowFlags(s_Window) & SDL_WINDOW_FULLSCREEN) != !sdlSettings.fullscreen) {
         if (!SDL_SetWindowFullscreen(s_Window, sdlSettings.fullscreen)) {
             ffxLog("window: %s", SDL_GetError());
@@ -361,6 +368,7 @@ int sdlFastForward(void)
 
 static void pace(void)
 {
+    enum { SPIN_NS = 500000 }; /* 0.5 ms precision spin finish for 60/120Hz displays */
     Uint64 now = SDL_GetTicksNS();
 
     if (sdlFastForward()) {
@@ -371,7 +379,15 @@ static void pace(void)
     if (now > s_Next + LATE_NS || s_Next > now + LATE_NS) {
         s_Next = now;
     } else if (now < s_Next) {
-        SDL_DelayPrecise(s_Next - now);
+        if (ffxOptions.smoothPacing) {
+            if (s_Next - now > SPIN_NS) {
+                SDL_DelayPrecise(s_Next - now - SPIN_NS);
+            }
+            while (SDL_GetTicksNS() < s_Next) {
+            }
+        } else {
+            SDL_DelayPrecise(s_Next - now);
+        }
     }
 }
 

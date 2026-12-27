@@ -178,6 +178,70 @@ static const FfxPicture *picture(void)
     return &s_Picture;
 }
 
+static FILE *s_VideoPipe;
+static int s_VideoWidth, s_VideoHeight;
+static unsigned long long s_VideoFrames;
+
+static void videoClose(void)
+{
+    if (s_VideoPipe) {
+#ifdef _WIN32
+        _pclose(s_VideoPipe);
+#else
+        pclose(s_VideoPipe);
+#endif
+        ffxLog("video: wrote %llu frames (%dx%d) to %s", s_VideoFrames, s_VideoWidth, s_VideoHeight, ffxOptions.dumpVideo);
+        s_VideoPipe = 0;
+    }
+}
+
+static void videoRecord(unsigned int count)
+{
+    const FfxPicture *pic;
+    u32 every = ffxOptions.videoEvery ? ffxOptions.videoEvery : 1;
+
+    if (!ffxOptions.dumpVideo || count < ffxOptions.videoFrom || (count - ffxOptions.videoFrom) % every != 0) {
+        return;
+    }
+    pic = picture();
+    if (!pic || pic->width <= 0 || pic->height <= 0) {
+        return;
+    }
+    if (!s_VideoPipe) {
+        char cmd[2048];
+        int fps = 50 / (int)every;
+        float aspect = ffxAspects[ffxOptions.aspect];
+        int outH = pic->height >= 1080 ? 1080 : (pic->height & ~1);
+        int outW = ((int)(outH * aspect + 0.5f) + 1) & ~1;
+
+        if (fps < 1) {
+            fps = 1;
+        }
+        s_VideoWidth = pic->width;
+        s_VideoHeight = pic->height;
+        snprintf(cmd, sizeof(cmd),
+                 "ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgba -s %dx%d -r %d -i - "
+                 "-vf \"scale=%d:%d:flags=lanczos\" -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p -movflags +faststart \"%s\"",
+                 s_VideoWidth, s_VideoHeight, fps, outW, outH, ffxOptions.dumpVideo);
+#ifdef _WIN32
+        s_VideoPipe = _popen(cmd, "wb");
+#else
+        s_VideoPipe = popen(cmd, "w");
+#endif
+        if (!s_VideoPipe) {
+            ffxLog("video: failed to start ffmpeg for %s", ffxOptions.dumpVideo);
+            ffxOptions.dumpVideo = 0;
+            return;
+        }
+    }
+    if (pic->width == s_VideoWidth && pic->height == s_VideoHeight) {
+        for (int y = 0; y < pic->height; y++) {
+            fwrite(pic->pixels + (size_t)y * pic->stride, 4, (size_t)pic->width, s_VideoPipe);
+        }
+        s_VideoFrames++;
+    }
+}
+
 static void screenshots(unsigned int count)
 {
     u32 i;
@@ -198,6 +262,7 @@ static void screenshots(unsigned int count)
             }
         }
     }
+    videoRecord(count);
 }
 
 /* With --sparse, only what is needed for the pictures is drawn. Eight vertical blanks fill both frame buffers. */
@@ -207,6 +272,9 @@ static int needed(unsigned int count)
 
     if (count < ffxOptions.renderFrom) {
         return 0;
+    }
+    if (ffxOptions.dumpVideo && count >= ffxOptions.videoFrom) {
+        return 1;
     }
     if (!ffxOptions.sparse) {
         return 1;
@@ -312,6 +380,7 @@ void ffxRendererReport(void)
     int i;
 
     if (ffxGraphics == &s_Graphics) {
+        videoClose();
         materialEnd();
         textureReport();
         fprintf(stderr, "ffx: %llu primitives\n", s_Primitives);
