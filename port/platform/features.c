@@ -31,6 +31,8 @@ void ffxFeaturesSetBugfixes(int on)
     ffxFeatures.fixMoviePack = v;
     ffxFeatures.fixUnderwaterSfx = v;
     ffxFeatures.fixMiscBugs = v;
+    ffxFeatures.fixWidescreenChr = v;
+    ffxFeatures.fixFpuClamp = v;
 }
 
 int ffxFeaturesParseEncounters(const char *text)

@@ -116,7 +116,10 @@ static void usage(void)
          "  --pal60            run PAL disc at 60 Hz (NTSC speed)\n"
          "  --fast-sphere-grid faster Sphere Grid cursor and node homing\n"
          "  --lightning-hud    show Thunder Plains lightning dodge counter on HUD\n"
+         "  --high-poly        use high-poly cutscene models (c101-c108) for party + Seymour\n"
          "  --bugfixes on|off  enable or disable optional fixes for original PS2 bugs\n"
+         "  --fix-widescreen-chr  widen character clip frustum & screen bounds in 16:9 / 21:9\n"
+         "  --fix-fpu          enable EE-safe NaN/Inf/div-by-zero guards in cloth & geometry\n"
          "  --menu N KEYS      with a window: open the Escape menu at vertical blank N, see docs/PLATFORM.md\n"
          "  --render-from N    draw nothing before vertical blank N\n"
          "  --screenshot N PATH    write the picture at vertical blank N as a PNG file\n"
@@ -374,6 +377,9 @@ int main(int argc, char **argv)
         } else if (!strcmp(a, "--lightning-hud")) {
             ffxFeatures.lightningHud = 1;
             ffxCliFeatureMask |= FFX_CLI_LIGHTNING_HUD;
+        } else if (!strcmp(a, "--high-poly")) {
+            ffxFeatures.forceHighPoly = 1;
+            ffxCliFeatureMask |= FFX_CLI_HIGH_POLY;
         } else if (!strcmp(a, "--bugfixes")) {
             const char *mode = value(argc, argv, &i);
 
@@ -386,6 +392,12 @@ int main(int argc, char **argv)
                 return 2;
             }
             ffxCliFeatureMask |= FFX_CLI_BUGFIXES;
+        } else if (!strcmp(a, "--fix-widescreen-chr")) {
+            ffxFeatures.fixWidescreenChr = 1;
+            ffxCliFeatureMask |= FFX_CLI_FIX_WIDESCREEN_CHR;
+        } else if (!strcmp(a, "--fix-fpu")) {
+            ffxFeatures.fixFpuClamp = 1;
+            ffxCliFeatureMask |= FFX_CLI_FIX_FPU;
         } else if (!strcmp(a, "--menu")) {
             ffxOptions.menuAt = (u32)strtoul(value(argc, argv, &i), 0, 0);
             ffxOptions.menuKeys = value(argc, argv, &i);

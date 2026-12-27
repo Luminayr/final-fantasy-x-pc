@@ -25,6 +25,7 @@ typedef struct FfxFeatures {
     int pal60;              /* 60 Hz pacing for PAL disc (NTSC speed, pitch-correct audio) */
     int fastSphereGrid;     /* faster Sphere Grid cursor/node homing */
     int lightningHud;       /* show Thunder Plains lightning dodge streak on HUD */
+    int forceHighPoly;      /* load high-poly cutscene models (c101-c108) for party + Seymour */
 
     /* Optional Original Bugfixes */
     int bugfixes;           /* master toggle: 0=Vanilla, 1=Recommended Fixes */
@@ -34,19 +35,24 @@ typedef struct FfxFeatures {
     int fixMoviePack;       /* SaMovPackDecodedToU8: pack 12 groups (1 macroblock), not 24 */
     int fixUnderwaterSfx;   /* map 32 battle: keep se008028.sep in SndSepClearMask */
     int fixMiscBugs;        /* TOBtlDrawStatusWin, Sg_EventjumpInit, yiPalette_Update, MsScaleAboutPoint */
+    int fixWidescreenChr;   /* widen character clip frustum & screen bounds in 16:9 / 21:9 */
+    int fixFpuClamp;        /* EE-safe NaN/Inf/div-by-zero guards in cloth, polar math & geometry */
 } FfxFeatures;
 
 /* Bitmask of features explicitly set on the command line (so CLI overrides settings.ini). */
 enum {
-    FFX_CLI_CUTSCENE_SKIP   = 1 << 0,
-    FFX_CLI_ENCOUNTERS      = 1 << 1,
-    FFX_CLI_SHARED_AP       = 1 << 2,
-    FFX_CLI_ALWAYS_SENSOR   = 1 << 3,
-    FFX_CLI_AUTOSAVE        = 1 << 4,
-    FFX_CLI_PAL60           = 1 << 5,
-    FFX_CLI_FAST_SPHERE     = 1 << 6,
-    FFX_CLI_LIGHTNING_HUD   = 1 << 7,
-    FFX_CLI_BUGFIXES        = 1 << 8
+    FFX_CLI_CUTSCENE_SKIP      = 1 << 0,
+    FFX_CLI_ENCOUNTERS         = 1 << 1,
+    FFX_CLI_SHARED_AP          = 1 << 2,
+    FFX_CLI_ALWAYS_SENSOR      = 1 << 3,
+    FFX_CLI_AUTOSAVE           = 1 << 4,
+    FFX_CLI_PAL60              = 1 << 5,
+    FFX_CLI_FAST_SPHERE        = 1 << 6,
+    FFX_CLI_LIGHTNING_HUD      = 1 << 7,
+    FFX_CLI_BUGFIXES           = 1 << 8,
+    FFX_CLI_HIGH_POLY          = 1 << 9,
+    FFX_CLI_FIX_WIDESCREEN_CHR = 1 << 10,
+    FFX_CLI_FIX_FPU            = 1 << 11
 };
 
 extern FfxFeatures ffxFeatures;

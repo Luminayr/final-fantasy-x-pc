@@ -250,50 +250,58 @@ void MsVectorRect2Polar(const void *src, const void *org, float *yaw, float *pit
     if (yaw != 0) {
         float yawRatio;
 
-        ratio = yawRatio = v[2] / v[0];
-        {
-            union { float f; u32 u; } _u;
-            _u.f = ratio;
-            exp = _u.u;
-        }
-        exp &= 0x7F800000;
-        if (exp == 0x7F800000) {
-            if ((double)v[2] >= 0.0) {
-                *yaw = 1.5707963705062866f;
-            } else {
-                *yaw = -1.5707963705062866f;
-            }
+        if (ffxFeatures.fixFpuClamp && v[0] == 0.0f && v[2] == 0.0f) {
+            *yaw = 0.0f;
         } else {
-            if ((double)v[0] > 0.0) {
-                *yaw = atanf(ratio);
-            } else {
-                *yaw = atanf(ratio) - 3.1415927410125732f;
+            ratio = yawRatio = v[2] / v[0];
+            {
+                union { float f; u32 u; } _u;
+                _u.f = ratio;
+                exp = _u.u;
             }
-        }
-        if (*yaw < -62.83185577392578f || *yaw > 62.83185577392578f) {
-            printf(g_MsPolarErrorFmt, (double)*yaw, (double)v[2], (double)v[0], (double)yawRatio, exp);
+            exp &= 0x7F800000;
+            if (exp == 0x7F800000) {
+                if ((double)v[2] >= 0.0) {
+                    *yaw = 1.5707963705062866f;
+                } else {
+                    *yaw = -1.5707963705062866f;
+                }
+            } else {
+                if ((double)v[0] > 0.0) {
+                    *yaw = atanf(ratio);
+                } else {
+                    *yaw = atanf(ratio) - 3.1415927410125732f;
+                }
+            }
+            if (*yaw < -62.83185577392578f || *yaw > 62.83185577392578f) {
+                printf(g_MsPolarErrorFmt, (double)*yaw, (double)v[2], (double)v[0], (double)yawRatio, exp);
+            }
         }
     }
 
     if (pitch != 0) {
-        ratio = v[1] / len[1];
-        {
-            union { float f; u32 u; } _u;
-            _u.f = ratio;
-            exp = _u.u;
-        }
-        exp &= 0x7F800000;
-        if (exp == 0x7F800000) {
-            if ((double)v[1] >= 0.0) {
-                *pitch = 1.5707963705062866f;
-            } else {
-                *pitch = -1.5707963705062866f;
-            }
+        if (ffxFeatures.fixFpuClamp && len[1] == 0.0f && v[1] == 0.0f) {
+            *pitch = 0.0f;
         } else {
-            if ((double)len[1] > 0.0) {
-                *pitch = atanf(ratio);
+            ratio = v[1] / len[1];
+            {
+                union { float f; u32 u; } _u;
+                _u.f = ratio;
+                exp = _u.u;
+            }
+            exp &= 0x7F800000;
+            if (exp == 0x7F800000) {
+                if ((double)v[1] >= 0.0) {
+                    *pitch = 1.5707963705062866f;
+                } else {
+                    *pitch = -1.5707963705062866f;
+                }
             } else {
-                *pitch = atanf(ratio) - 3.1415927410125732f;
+                if ((double)len[1] > 0.0) {
+                    *pitch = atanf(ratio);
+                } else {
+                    *pitch = atanf(ratio) - 3.1415927410125732f;
+                }
             }
         }
     }

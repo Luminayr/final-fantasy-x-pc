@@ -4,6 +4,8 @@
  * passes it to the camera module (MsCameraSetRect in ms_1A56F8.c), which uses it only while no other camera is
  * registered there. Also here: the settings of the screen matrix, and the clip matrix for character drawing. */
 #include "common.h"
+#include "ffx_features.h"
+#include "ffx/host_hooks.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
 #include "ffx/atel_actor_table.h"
@@ -101,7 +103,7 @@ void Sg_CalcViewClipMatrix(float (*m)[4], u64 mode)
     m[3][3] = 0.0f;
     m[2][2] = (far + near) / (far - near);
     m[3][2] = (far * near * -2.0f) / (far - near);
-    m[0][0] = s;
+    m[0][0] = (ffxFeatures.fixWidescreenChr && ffxWide < 1.0f) ? s * ffxWide : s;
     m[1][1] = s;
 }
 

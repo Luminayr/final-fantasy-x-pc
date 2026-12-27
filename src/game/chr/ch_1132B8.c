@@ -4,6 +4,7 @@
  * records them in the character cache, where a callback marks them as ready. Motion groups of the current event are
  * handed to the motion list in ch_104718.c when they arrive. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/chr_cmd.h"
 #define Ch_RomReadEventMGRP _hide_Ch_RomReadEventMGRP
 #include "ffx/atel_chr_cmd.h"
@@ -105,7 +106,16 @@ s32 Ch_DataRead(s32 id)
     if ((u32)Cache_CheckYet(1, id) < 2) {
         return 0;
     }
-    idx = Ch_RomGetNum(id);
+    idx = -1;
+    if (ffxFeatures.forceHighPoly && id >= 1 && id <= 8) {
+        s32 hiIdx = Ch_RomGetNum(id + 100);
+        if (hiIdx >= 0 && g_CdSys.f14(hiIdx) != 0) {
+            idx = hiIdx;
+        }
+    }
+    if (idx < 0) {
+        idx = Ch_RomGetNum(id);
+    }
     if (idx < 0 || (size = g_CdSys.f14(idx)) == 0) {
         return -1;
     }

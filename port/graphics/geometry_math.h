@@ -88,6 +88,20 @@ static inline float finite1(float v)
     return v;
 }
 
+/* NaN -> 0, +/-Inf -> +/-FLT_MAX (used when ffxFeatures.fixFpuClamp is active). */
+static inline float safeFinite1(float v)
+{
+    return isnan(v) ? 0.0f : finite1(v);
+}
+
+static inline F4 safeFinite4(F4 v)
+{
+    for (int i = 0; i < 4; i++) {
+        v[i] = safeFinite1(v[i]);
+    }
+    return v;
+}
+
 static inline float largest(float sign)
 {
     return signbit(sign) ? -3.40282347e+38f : 3.40282347e+38f;

@@ -67,6 +67,7 @@ static const Choice s_Qol[] = {
     CHOICE("Autosave", autosave, s_OffOn, 0, "Write a backup save (autosave.bin) on major map and event transitions."),
     CHOICE("Fast Sphere Grid", fastSphereGrid, s_OffOn, 0, "Speed up Sphere Grid cursor and node homing by 3x."),
     CHOICE("Lightning HUD", lightningHud, s_OffOn, 0, "Show the Thunder Plains lightning dodge counter on screen."),
+    CHOICE("High-poly party", forceHighPoly, s_OffOn, 0, "Use high-poly cutscene models (c101-c108) for party members and Seymour."),
 };
 static const Choice s_Bugfixes[] = {
     CHOICE("Original bugfixes", bugfixes, s_BugfixPreset, 0, "Master preset: Vanilla PS2 behavior or all recommended bugfixes."),
@@ -76,6 +77,8 @@ static const Choice s_Bugfixes[] = {
     CHOICE("FMV macroblock pack", fixMoviePack, s_OffOn, 0, "SaMovPackDecodedToU8: pack 12 groups (1 macroblock) instead of 24."),
     CHOICE("Underwater battle SFX", fixUnderwaterSfx, s_OffOn, 0, "Keep se008028.sep in SndSepClearMask during map 32 battle."),
     CHOICE("Misc original bugs", fixMiscBugs, s_OffOn, 0, "TOBtlDrawStatusWin, Sg_EventjumpInit, yiPalette_Update, MsScaleAboutPoint."),
+    CHOICE("Widescreen chr clip", fixWidescreenChr, s_OffOn, 0, "Widen character clip frustum and screen bounds in 16:9 / 21:9."),
+    CHOICE("EE FPU NaN/Inf guard", fixFpuClamp, s_OffOn, 0, "Prevent IEEE NaN/Inf in cloth physics, polar angles, and geometry."),
 };
 static const Choice s_Controls[] = {
     CHOICE("Vibration strength", vibration, s_Vibration, 1, "The game's own Config must have Vibration on as well."),
@@ -323,10 +326,11 @@ static void step(Menu *m, int by, int around)
         if (m->page == MENU_BUGFIXES) {
             if (m->row == 0) {
                 m->s.fixBlastPunch = m->s.fixDeltaAttack = m->s.fixOpuVran = m->s.fixMoviePack =
-                    m->s.fixUnderwaterSfx = m->s.fixMiscBugs = next;
+                    m->s.fixUnderwaterSfx = m->s.fixMiscBugs = m->s.fixWidescreenChr = m->s.fixFpuClamp = next;
             } else {
                 int all = m->s.fixBlastPunch && m->s.fixDeltaAttack && m->s.fixOpuVran &&
-                          m->s.fixMoviePack && m->s.fixUnderwaterSfx && m->s.fixMiscBugs;
+                          m->s.fixMoviePack && m->s.fixUnderwaterSfx && m->s.fixMiscBugs &&
+                          m->s.fixWidescreenChr && m->s.fixFpuClamp;
                 m->s.bugfixes = all ? 1 : 0;
             }
         }

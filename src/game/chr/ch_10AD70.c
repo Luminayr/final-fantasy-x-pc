@@ -4,6 +4,8 @@
  * draws its models with color, specular, light and shadow settings. The simple round shadow is a
  * dark circle at ground height; the other shadow is the model projected flat. */
 #include "common.h"
+#include "ffx_features.h"
+#include "ffx/host_hooks.h"
 #include "ffx/dma_channel.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
@@ -109,6 +111,9 @@ ShadowPkt *Ch_ShadowBuildCirclePacket(void *mat, ShadowPkt *pkt, float r, float 
     ShadowVec4 *vp;
     s32 i;
     s32 clipped;
+    s32 half_x = (ffxFeatures.fixWidescreenChr && ffxWide < 1.0f) ? (s32)(4496.0f / ffxWide) : 0x1190;
+    s32 left_x = 0x8000 - half_x;
+    s32 right_x = 0x8000 + half_x;
 
     vp = ring;
     for (i = 0; i < 13; i++, vp++) {
@@ -134,10 +139,10 @@ ShadowPkt *Ch_ShadowBuildCirclePacket(void *mat, ShadowPkt *pkt, float r, float 
     center[2] = 0.0f;
     center[3] = 1.0f;
     sceVu0RotTransPers(pkt, mat, center, 0);
-    if ((s32)pkt->w.w0 < 0x6E70) {
+    if ((s32)pkt->w.w0 < left_x) {
         return orig;
     }
-    if ((s32)pkt->w.w0 > 0x9190) {
+    if ((s32)pkt->w.w0 > right_x) {
         return orig;
     }
     if ((s32)pkt->w.w4 < 0x71C0) {
@@ -161,10 +166,10 @@ ShadowPkt *Ch_ShadowBuildCirclePacket(void *mat, ShadowPkt *pkt, float r, float 
     for (i = 0; i < 13; i++) {
         sceVu0RotTransPers(pkt, mat, &ring[i], 0);
         pkt->w.wC = 0;
-        if ((s32)pkt->w.w0 < 0x6E70) {
-            pkt->w.w0 = 0x6E70;
-        } else if ((s32)pkt->w.w0 > 0x9190) {
-            pkt->w.w0 = 0x9190;
+        if ((s32)pkt->w.w0 < left_x) {
+            pkt->w.w0 = left_x;
+        } else if ((s32)pkt->w.w0 > right_x) {
+            pkt->w.w0 = right_x;
         }
         if ((s32)pkt->w.w4 < 0x71C0) {
             pkt->w.w4 = 0x71C0;
@@ -246,6 +251,9 @@ s32 Ch_CalcScreenBounds(Chr *chr, void *m)
     s8 *idx = g_ChrScreenBoundOptpos;
     int dx, dy, d;
     u64 vis;
+    s32 half_x = (ffxFeatures.fixWidescreenChr && ffxWide < 1.0f) ? (s32)(4496.0f / ffxWide) : 0x1190;
+    s32 left_x = 0x8000 - half_x;
+    s32 right_x = 0x8000 + half_x;
 
     for (i = 0; i < 6; i++) {
         Ch_OptposGet(chr, *idx, tmp);
@@ -278,15 +286,15 @@ s32 Ch_CalcScreenBounds(Chr *chr, void *m)
     chr->screenSize = (float)d;
 
     vis = 0;
-    if (max_x <= 0x918F && min_x >= 0x6E71 && max_y <= 0x8E3F && min_y >= 0x71C1) {
+    if (max_x <= right_x - 1 && min_x >= left_x + 1 && max_y <= 0x8E3F && min_y >= 0x71C1) {
         vis = 1;
     }
     chr->flags.raw = (chr->flags.raw & 0xFFFFFFFFEFFFFFFFULL) | (vis << 28);
 
-    if (max_x < 0x6E70) {
+    if (max_x < left_x) {
         return 6;
     }
-    if (min_x > 0x9190) {
+    if (min_x > right_x) {
         return 5;
     }
     if (max_y < 0x71C0) {

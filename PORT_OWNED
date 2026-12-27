@@ -10,12 +10,15 @@ src/game/battle/ms_1ACFD8.c
 src/game/battle/ms_1DBB50.c
 src/game/battle/ms_1DC7A0.c
 src/game/chr/ch_10AD70.c
+src/game/chr/ch_1132B8.c
+src/game/chr/ch_113FF8.c
 src/game/chr/ch_116CB8.c
 src/game/chr/chr.c
 src/game/chr/chr_10EA50.c
 src/game/chr/chr_packet.h
 src/game/libmscd.c
 src/game/main/mem.c
+src/game/main/sg_1194E0.c
 src/game/main/sg_1238B0.c
 src/game/main/sg_c.h
 src/game/menu/to/to_20C188.c
