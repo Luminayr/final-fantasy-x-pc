@@ -13,6 +13,7 @@ enum { CRT_OFF, CRT_SCANLINES, CRT_TRINITRON, CRT_COUNT };
 enum { ANISO_OFF, ANISO_4X, ANISO_8X, ANISO_COUNT };
 enum { ASPECT_COUNT = 4, RESOLUTION_COUNT = 5 };
 enum { SPEED_COUNT = 6, VOLUME_STEPS = 20, VIBRATION_STEPS = 4, ENCOUNTERS_COUNT = 3 };
+enum { PROMPTS_AUTO, PROMPTS_PLAYSTATION, PROMPTS_XBOX, PROMPTS_NINTENDO, PROMPTS_KEYBOARD, PROMPTS_COUNT };
 /* Entries of pads[] besides SDL_GamepadButton: the triggers */
 enum { PAD_LEFT_TRIGGER = 1000, PAD_RIGHT_TRIGGER };
 
@@ -27,6 +28,7 @@ typedef struct Settings {
     int speed;                  /* index of settingsSpeeds */
     int pal60;
     int pauseInBackground;
+    int buttonPrompts;          /* PROMPTS_* */
     int vibration;              /* 0 to VIBRATION_STEPS */
     /* Quality of Life */
     int cutsceneSkip, encounters, sharedAp, alwaysSensor, autosave, fastSphereGrid, lightningHud;

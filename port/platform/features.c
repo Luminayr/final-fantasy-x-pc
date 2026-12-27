@@ -4,9 +4,13 @@
 #include "host.h"
 #include "common.h"
 #include "game_libc.h"
+#include "ffx/globals.h"
+#include "ffx/chr_cmd.h"
+#include "ffx/atel_actor_table.h"
 #include "ffx/funcs_menu.h"
 #include "game_libc_end.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 FfxFeatures ffxFeatures;
@@ -19,9 +23,17 @@ volatile int ffxLightningBest;
 volatile int ffxHudToastTicks;
 char ffxHudToastText[64];
 static volatile int s_QuickSaveRequested;
+static volatile int s_QuickLoadRequested;
 
-/* Packed save helper from src/game/menu/tk/tk_23CBD0.c */
+/* Save/load helpers from src/game/ */
 int MenuSave_PackSave(SaveFile *file, SaveData *src, int slot);
+int TkCalcCrc16(int size, u8 *data);
+void TkMenuCopyLoadedSave(SaveData *dst, SaveFile *src);
+void TkRefreshSoundMode(void);
+void TkMenuUpdateAllPara(void);
+void AtelSetEventJumpNoFade(int event, int entry);
+s8 MsBattleGetStatus(void);
+extern int g_MovieMode, g_TkMenuMainMode;
 
 void ffxFeaturesSetBugfixes(int on)
 {
@@ -184,6 +196,86 @@ void ffxQuickSaveUpdate(int eventId, int mapId, int inBattle, int inMovie, int i
     }
 }
 
+void ffxQuickLoadRequest(void)
+{
+    s_QuickLoadRequested = 1;
+}
+
+/* Process an F9 Quick Load request on the main game thread (from sceGsSwapDBuffDc).
+ * Validates <card>/quicksave.bin, copies it into SaveData, and jumps safely to its event. */
+void ffxQuickLoadUpdate(void)
+{
+    static SaveFile packed;
+    char path[1088];
+    FILE *f;
+    size_t nread;
+    SaveData *save;
+    u16 savedCrc, calcCrc;
+    int eventId, entry;
+
+    if (!s_QuickLoadRequested) {
+        return;
+    }
+    s_QuickLoadRequested = 0;
+    if (!ffxOptions.card) {
+        ffxLog("quickload: no memory card active");
+        showHudToast("QUICKLOAD: NO CARD");
+        return;
+    }
+    if ((size_t)snprintf(path, sizeof(path), "%s/quicksave.bin", ffxOptions.card) >= sizeof(path)) {
+        showHudToast("QUICKLOAD FAILED");
+        return;
+    }
+    f = fopen(path, "rb");
+    if (!f) {
+        ffxLog("quickload: %s not found", path);
+        showHudToast("NO QUICKSAVE FOUND");
+        return;
+    }
+    nread = fread(&packed, 1, sizeof(packed), f);
+    fclose(f);
+    if (nread != sizeof(packed)) {
+        ffxLog("quickload: %s truncated (%zu of %zu bytes)", path, nread, sizeof(packed));
+        showHudToast("QUICKSAVE CORRUPT");
+        return;
+    }
+    savedCrc = packed.body.checksum;
+    packed.body.checksum = 0;
+    calcCrc = (u16)TkCalcCrc16(sizeof(SaveData), (u8 *)&packed.body);
+    packed.body.checksum = savedCrc;
+    if (packed.summary.checksum != 0 && (calcCrc != packed.summary.checksum || savedCrc != packed.summary.checksum)) {
+        ffxLog("quickload: CRC mismatch in %s", path);
+        showHudToast("QUICKSAVE CORRUPT");
+        return;
+    }
+    eventId = packed.body.location.eventId;
+    entry = packed.body.location.entry;
+    if (eventId <= 0 || eventId == 23) {
+        ffxLog("quickload: invalid event %d in %s", eventId, path);
+        showHudToast("QUICKSAVE CORRUPT");
+        return;
+    }
+    if (!g_TkSceneActive || g_TkEventJumpRequest || MsBattleGetStatus() != 0 ||
+        g_MovieMode != 0 || g_TkMenuMainMode != 0 ||
+        !g_AtelCurCtrlWork || !(g_AtelCurCtrlWork->flags.w & 0x80)) {
+        ffxLog("quickload: unavailable here");
+        showHudToast("QUICKLOAD UNAVAILABLE");
+        return;
+    }
+    save = TkGetSaveEventAddress();
+    if (!save) {
+        showHudToast("QUICKLOAD UNAVAILABLE");
+        return;
+    }
+    ffxCutsceneSkipStop();
+    TkMenuCopyLoadedSave(save, &packed);
+    TkRefreshSoundMode();
+    TkMenuUpdateAllPara();
+    AtelSetEventJumpNoFade(eventId, entry);
+    ffxLog("quickload: event %d, map %d <- %s", eventId, packed.body.location.map, path);
+    showHudToast("QUICKLOADING...");
+}
+
 /* Thunder Plains outdoor lightning maps: 140 (South) and 162 (North).
  * ATEL save variables at eventVars.bytes[0x160..0x163] hold total and best consecutive dodges. */
 void ffxLightningUpdate(int mapId)
@@ -201,4 +293,71 @@ void ffxLightningUpdate(int mapId)
     }
     ffxLightningTotal = (int)(save->eventVars.bytes[0x160] | ((unsigned int)save->eventVars.bytes[0x161] << 8));
     ffxLightningBest = (int)(save->eventVars.bytes[0x162] | ((unsigned int)save->eventVars.bytes[0x163] << 8));
+}
+
+int sa_decode(void *dst, u8 *p);
+
+/* Read low-poly (c001-c008) system motion tables directly from the ISO on the host heap
+ * without touching PS2 memory or g_CdSys channels (which assert if a voice is in standby). */
+int ffxHiPolyLoadSysMotions(unsigned int sector, unsigned int storedBytes, int compressed, const signed char tblIndex[8], unsigned int out[8][128])
+{
+    u32 sectors, fileBytes, g;
+    u8 *raw, *decoded = NULL, *data;
+    const ParamTbl *arc;
+
+    if (storedBytes < sizeof(ParamTbl) || storedBytes > 4 * 1024 * 1024) {
+        return -1;
+    }
+    sectors = (storedBytes + DISC_SECTOR - 1) / DISC_SECTOR;
+    raw = malloc((size_t)sectors * DISC_SECTOR);
+    if (!raw) {
+        return -1;
+    }
+    if (ffxDiscRead(sector, sectors, raw) != 0) {
+        free(raw);
+        return -1;
+    }
+    if (compressed) {
+        fileBytes = (u32)raw[1] | ((u32)raw[2] << 8) | ((u32)raw[3] << 16) | ((u32)raw[4] << 24);
+        if (fileBytes < sizeof(ParamTbl) || fileBytes > 4 * 1024 * 1024) {
+            free(raw);
+            return -1;
+        }
+        decoded = malloc((size_t)fileBytes + 256);
+        if (!decoded) {
+            free(raw);
+            return -1;
+        }
+        if (raw[0] == 0) {
+            memcpy(decoded, raw + 5, fileBytes);
+        } else {
+            sa_decode(decoded, raw);
+        }
+        data = decoded;
+    } else {
+        fileBytes = storedBytes;
+        data = raw;
+    }
+    arc = (const ParamTbl *)data;
+    for (g = 0; g < 8; g++) {
+        int entryIdx = tblIndex[g];
+        if (entryIdx >= 0 && (u32)entryIdx < arc->count) {
+            u32 addr = arc->entries[entryIdx].address;
+            if (addr != 0 && addr >= arc->base) {
+                u32 off = addr - arc->base;
+                if (off < fileBytes) {
+                    u32 count = (fileBytes - off) / 4;
+                    const u32 *src = (const u32 *)(data + off);
+                    u32 k;
+                    if (count > 128) count = 128;
+                    for (k = 0; k < count; k++) {
+                        out[g][k] = src[k];
+                    }
+                }
+            }
+        }
+    }
+    free(decoded);
+    free(raw);
+    return 0;
 }

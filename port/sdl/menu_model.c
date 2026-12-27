@@ -28,6 +28,7 @@ static const char *const s_Renderer[] = { "GPU", "Software" };
 static const char *const s_Speed[] = { "1x", "1.5x", "2x", "3x", "4x", "8x" };
 static const char *const s_Encounters[] = { "Normal", "None", "More (3x)" };
 static const char *const s_BugfixPreset[] = { "Vanilla", "Recommended" };
+static const char *const s_ButtonPrompts[] = { "Auto", "PlayStation", "Xbox", "Nintendo", "Keyboard" };
 static const char *const s_Vibration[] = { "Off", "25%", "50%", "75%", "100%" };
 static const char *const s_Volume[] = { "0%", "5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%", "45%", "50%",
                                         "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%" };
@@ -84,6 +85,7 @@ static const Choice s_Bugfixes[] = {
     CHOICE("EE FPU NaN/Inf guard", fixFpuClamp, s_OffOn, 0, "Prevent IEEE NaN/Inf in cloth physics, polar angles, and geometry."),
 };
 static const Choice s_Controls[] = {
+    CHOICE("Button prompts", buttonPrompts, s_ButtonPrompts, 0, "Controller button names in menus. Auto detects the active gamepad."),
     CHOICE("Vibration strength", vibration, s_Vibration, 1, "The game's own Config must have Vibration on as well."),
 };
 
@@ -151,21 +153,58 @@ static const char *baseName(const char *path)
     return name;
 }
 
-static const char *padName(int button)
+int menuPromptStyle(const Menu *m)
 {
-    static const char *const names[] = {
+    if (m->s.buttonPrompts != PROMPTS_AUTO) {
+        return m->s.buttonPrompts;
+    }
+    return m->detectedPrompts >= PROMPTS_PLAYSTATION && m->detectedPrompts < PROMPTS_COUNT ? m->detectedPrompts : PROMPTS_KEYBOARD;
+}
+
+const char *menuFooter(const Menu *m)
+{
+    switch (menuPromptStyle(m)) {
+    case PROMPTS_PLAYSTATION:
+        return "D-Pad select and change     L1 / R1 page     Cross confirm     Circle resume";
+    case PROMPTS_XBOX:
+        return "D-Pad select and change     LB / RB page     A confirm     B resume";
+    case PROMPTS_NINTENDO:
+        return "D-Pad select and change     L / R page     B confirm     A resume";
+    default:
+        return "Arrows select and change     Tab page     Enter confirm     Esc resume";
+    }
+}
+
+static const char *padName(int button, int style)
+{
+    static const char *const psNames[] = {
+        "Cross", "Circle", "Square", "Triangle", "Share", "PS", "Options", "L3", "R3", "L1", "R1",
+        "D-pad up", "D-pad down", "D-pad left", "D-pad right",
+    };
+    static const char *const xboxNames[] = {
+        "A", "B", "X", "Y", "View", "Xbox", "Menu", "LS", "RS", "LB", "RB",
+        "D-pad up", "D-pad down", "D-pad left", "D-pad right",
+    };
+    static const char *const nintendoNames[] = {
+        "B", "A", "Y", "X", "-", "Home", "+", "LS", "RS", "L", "R",
+        "D-pad up", "D-pad down", "D-pad left", "D-pad right",
+    };
+    static const char *const genericNames[] = {
         "South", "East", "West", "North", "Back", "Guide", "Start", "Left stick", "Right stick", "Left shoulder", "Right shoulder",
         "D-pad up", "D-pad down", "D-pad left", "D-pad right",
     };
+    const char *const *names = style == PROMPTS_PLAYSTATION ? psNames :
+                               style == PROMPTS_XBOX ? xboxNames :
+                               style == PROMPTS_NINTENDO ? nintendoNames : genericNames;
     const char *name;
 
     if (button == PAD_LEFT_TRIGGER) {
-        return "Left trigger";
+        return style == PROMPTS_PLAYSTATION ? "L2" : style == PROMPTS_XBOX ? "LT" : style == PROMPTS_NINTENDO ? "ZL" : "Left trigger";
     }
     if (button == PAD_RIGHT_TRIGGER) {
-        return "Right trigger";
+        return style == PROMPTS_PLAYSTATION ? "R2" : style == PROMPTS_XBOX ? "RT" : style == PROMPTS_NINTENDO ? "ZR" : "Right trigger";
     }
-    if (button >= 0 && button < (int)(sizeof(names) / sizeof(*names))) {
+    if (button >= 0 && button < (int)(sizeof(genericNames) / sizeof(*genericNames))) {
         return names[button];
     }
     name = SDL_GetGamepadStringForButton((SDL_GamepadButton)button);
@@ -213,7 +252,7 @@ void menuRow(const Menu *m, int row, MenuRow *r)
             r->value = index < PAD_BUTTONS ? "Press a key or button..." : "Press a key...";
             r->help = "Escape keeps the old one.";
         } else if (index < PAD_BUTTONS) {
-            snprintf(value, sizeof(value), "%s / %s", keyName(m->s.keys[index]), padName(m->s.pads[index]));
+            snprintf(value, sizeof(value), "%s / %s", keyName(m->s.keys[index]), padName(m->s.pads[index], menuPromptStyle(m)));
             r->value = value;
         } else {
             snprintf(value, sizeof(value), "%s", keyName(m->s.keys[index]));
@@ -388,8 +427,8 @@ int menuBindKey(Menu *m, int scancode)
 {
     /* Escape, the function keys and Tab belong to the program */
     if (!m->capturing || scancode == SDL_SCANCODE_ESCAPE || scancode == SDL_SCANCODE_F2 || scancode == SDL_SCANCODE_F3 ||
-        scancode == SDL_SCANCODE_F5 || scancode == SDL_SCANCODE_F6 || scancode == SDL_SCANCODE_F11 ||
-        scancode == SDL_SCANCODE_TAB || scancode <= 0) {
+        scancode == SDL_SCANCODE_F5 || scancode == SDL_SCANCODE_F6 || scancode == SDL_SCANCODE_F9 ||
+        scancode == SDL_SCANCODE_F11 || scancode == SDL_SCANCODE_TAB || scancode <= 0) {
         return 0;
     }
     return bind(m, m->s.keys, PAD_KEYS, bindIndex(m), scancode);

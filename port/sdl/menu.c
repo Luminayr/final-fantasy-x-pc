@@ -604,6 +604,12 @@ static void event(SDL_Window *window, const SDL_Event *e)
     case SDL_EVENT_MOUSE_WHEEL:
         menuScroll(&s_Menu, e->wheel.y > 0 ? -1 : e->wheel.y < 0 ? 1 : 0);
         break;
+    case SDL_EVENT_GAMEPAD_ADDED:
+    case SDL_EVENT_GAMEPAD_REMOVED:
+        sdlEvent(e);
+        s_Menu.detectedPrompts = sdlGamepadPromptStyle();
+        s_Menu.dirty = 1;
+        break;
     default:
         sdlEvent(e);
         break;
@@ -715,6 +721,7 @@ void sdlMenuRun(SDL_Window *window)
     s_Menu.s.software = !strcmp(ffxRendererName(), "soft");
     s_Menu.disc = ffxOptions.disc;
     s_Menu.card = ffxOptions.card;
+    s_Menu.detectedPrompts = sdlGamepadPromptStyle();
     s_Held = -1;
     menuOpen(&s_Menu);
     mouseMoved();

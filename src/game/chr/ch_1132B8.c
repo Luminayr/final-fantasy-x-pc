@@ -95,12 +95,34 @@ char *ch_create_name(int id);
 char *ch_create_chrname(int id);
 
 extern s8 g_ChrSysMotionTblIndex[];
+int cd_module_file_sector(int group, int off);
+int CDfileSize_CD_EX(int group, int file);
 
 /* Host-side cache of low-poly (c001-c008) system motion tables so high-poly cutscene
  * models (c101-c108), which omit field/battle sys-motion entries in tbl6C, keep all
- * field/battle animations without touching the PS2 heap. */
+ * field/battle animations without touching the PS2 heap or CD channels. */
 static u32 s_HiPolySysMot[8][8][128];
 static u8 s_HiPolySysMotLoaded[8];
+
+static int hiPolyRomIndexNoSideEffects(int id)
+{
+    int num = id & 0xFFF;
+    int kind = (id >> 12) & 0xF;
+    s16 *tbl;
+    int i, idx = 0;
+
+    if (kind >= 8 || g_ChTableByKind[kind] == 0) {
+        return -1;
+    }
+    tbl = (s16 *)g_ChTableByKind[kind];
+    for (i = 0; i < *tbl; i++) {
+        if (tbl[i + 1] == num) {
+            return idx;
+        }
+        idx += g_ChrRomFileCountByMask[0xF];
+    }
+    return -1;
+}
 
 u32 Ch_HiPolyFallbackSysMotion(int id, int grp, int idx)
 {
@@ -111,35 +133,17 @@ u32 Ch_HiPolyFallbackSysMotion(int id, int grp, int idx)
     }
     slot = id - 1;
     if (!s_HiPolySysMotLoaded[slot]) {
-        s32 loIdx = Ch_RomGetNum(id);
-        s32 loSize;
+        int loIdx = hiPolyRomIndexNoSideEffects(id);
         s_HiPolySysMotLoaded[slot] = 1;
-        if (loIdx >= 0 && (loSize = g_CdSys.f14(loIdx)) > 0) {
-            void *tmp = user_mallocTail(((loSize + 0x8F) & 0xFFFFFF80) - 0x10, 6, g_ChrRomReadSrcFileName, 0x60);
-            if (tmp != 0) {
-                ParamTbl *arc = (ParamTbl *)tmp;
-                int g;
-                g_CdSys.readFile(loIdx, tmp, 0, 0);
-                g_CdSys.f8(0);
-                for (g = 0; g < 8; g++) {
-                    int entryIdx = g_ChrSysMotionTblIndex[g];
-                    if (entryIdx >= 0 && (u32)entryIdx < arc->count) {
-                        u32 addr = arc->entries[entryIdx].address;
-                        if (addr != 0 && addr >= arc->base) {
-                            u32 off = addr - arc->base;
-                            if (off < (u32)loSize) {
-                                u32 count = ((u32)loSize - off) / 4;
-                                u32 *src = (u32 *)((u8 *)tmp + off);
-                                u32 k;
-                                if (count > 128) count = 128;
-                                for (k = 0; k < count; k++) {
-                                    s_HiPolySysMot[slot][g][k] = src[k];
-                                }
-                            }
-                        }
-                    }
-                }
-                user_free(tmp, 6);
+        if (loIdx >= 0) {
+            int group = g_ChrRomModuleByKind[0];
+            int fatIdx = g_CdSys.groupOffsets[group] + loIdx;
+            u32 *fat = (u32 *)g_CdSys.fat + fatIdx;
+            if (!(*fat & 0x800000)) {
+                u32 storedBytes = (((fat[1] & 0x3FFFFF) - (*fat & 0x3FFFFF)) << 11) - ((*fat >> 24) << 3);
+                int compressed = (*fat & 0x400000) != 0;
+                u32 sector = (u32)cd_module_file_sector(group, loIdx);
+                ffxHiPolyLoadSysMotions(sector, storedBytes, compressed, g_ChrSysMotionTblIndex, s_HiPolySysMot[slot]);
             }
         }
     }

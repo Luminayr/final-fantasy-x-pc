@@ -109,12 +109,34 @@ static void moving(void)
 
 static void binding(void)
 {
-    enum { CROSS = 6, CIRCLE = 5, CROSS_ROW = 5 };
+    enum { CROSS = 6, CIRCLE = 5, CROSS_ROW = 6 };
     Menu m = { .s = settingsDefaults };
     MenuRow r;
 
     menuOpen(&m);
     menuPage(&m, MENU_CONTROLS);
+    /* Button prompts row: Auto defaults to Keyboard when no gamepad is detected */
+    CHECK(menuPromptStyle(&m) == PROMPTS_KEYBOARD);
+    CHECK(strstr(menuFooter(&m), "Enter confirm") != 0);
+    m.detectedPrompts = PROMPTS_PLAYSTATION;
+    CHECK(menuPromptStyle(&m) == PROMPTS_PLAYSTATION);
+    CHECK(strstr(menuFooter(&m), "Cross confirm") != 0);
+    menuInput(&m, MENU_RIGHT);                           /* PlayStation */
+    CHECK(m.s.buttonPrompts == PROMPTS_PLAYSTATION);
+    menuInput(&m, MENU_RIGHT);                           /* Xbox */
+    CHECK(m.s.buttonPrompts == PROMPTS_XBOX && menuPromptStyle(&m) == PROMPTS_XBOX);
+    CHECK(strstr(menuFooter(&m), "A confirm") != 0);
+    menuSelect(&m, CROSS_ROW, 0);
+    menuRow(&m, CROSS_ROW, &r);
+    CHECK(!strcmp(r.label, "Cross") && strstr(r.value, "/ A") != 0);
+    menuSelect(&m, 0, 0);
+    menuInput(&m, MENU_RIGHT);                           /* Nintendo */
+    CHECK(m.s.buttonPrompts == PROMPTS_NINTENDO && strstr(menuFooter(&m), "B confirm") != 0);
+    menuInput(&m, MENU_RIGHT);                           /* Keyboard */
+    CHECK(m.s.buttonPrompts == PROMPTS_KEYBOARD && strstr(menuFooter(&m), "Enter confirm") != 0);
+    menuInput(&m, MENU_RIGHT);                           /* wraps back to Auto */
+    CHECK(m.s.buttonPrompts == PROMPTS_AUTO);
+
     menuSelect(&m, CROSS_ROW, 0);
     menuRow(&m, CROSS_ROW, &r);
     CHECK(!strcmp(r.label, "Cross"));
@@ -124,6 +146,8 @@ static void binding(void)
     menuInput(&m, MENU_DOWN);
     CHECK(m.capturing && m.row == CROSS_ROW);
     CHECK(!menuBindKey(&m, SDL_SCANCODE_ESCAPE));
+    CHECK(!menuBindKey(&m, SDL_SCANCODE_F6));
+    CHECK(!menuBindKey(&m, SDL_SCANCODE_F9));
     CHECK(menuBindKey(&m, SDL_SCANCODE_P) && !m.capturing);
     CHECK(m.s.keys[CROSS] == SDL_SCANCODE_P);
     menuInput(&m, MENU_CONFIRM);
@@ -146,6 +170,7 @@ static void file(void)
     SDL_IOStream *f;
 
     a.fullscreen = 1, a.aspect = 3, a.resolution = 4, a.volume = 7, a.speed = 5, a.pal60 = 1,
+    a.buttonPrompts = PROMPTS_XBOX,
     a.cutsceneSkip = 1, a.encounters = 2, a.sharedAp = 1, a.alwaysSensor = 1, a.autosave = 1,
     a.fastSphereGrid = 1, a.lightningHud = 1, a.capture10x = 1, a.boostDrops = 1, a.luluOverdriveFix = 1,
     a.forceHighPoly = 1, a.bugfixes = 1, a.fixBlastPunch = 1, a.fixDeltaAttack = 1,

@@ -16,6 +16,7 @@ void sdlEvent(const SDL_Event *e);        /* what does not depend on the menu: c
 void sdlSettingsApply(void);              /* sdlSettings has changed */
 void sdlPadRelease(void);                 /* the game does not see what is pressed now until it is released */
 int sdlSpeed(void);                       /* percent */
+int sdlGamepadPromptStyle(void);          /* PROMPTS_PLAYSTATION / XBOX / NINTENDO / KEYBOARD */
 
 /* audio.c */
 void sdlSoundPause(int pause);
