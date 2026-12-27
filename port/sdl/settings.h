@@ -12,7 +12,7 @@ enum { COLOR_AUTHENTIC, COLOR_DEBAND, COLOR_SUBTLE, COLOR_VIVID, COLOR_COUNT };
 enum { CRT_OFF, CRT_SCANLINES, CRT_TRINITRON, CRT_COUNT };
 enum { ANISO_OFF, ANISO_4X, ANISO_8X, ANISO_COUNT };
 enum { ASPECT_COUNT = 4, RESOLUTION_COUNT = 5 };
-enum { SPEED_COUNT = 5, VOLUME_STEPS = 20, VIBRATION_STEPS = 4 };
+enum { SPEED_COUNT = 6, VOLUME_STEPS = 20, VIBRATION_STEPS = 4, ENCOUNTERS_COUNT = 3 };
 /* Entries of pads[] besides SDL_GamepadButton: the triggers */
 enum { PAD_LEFT_TRIGGER = 1000, PAD_RIGHT_TRIGGER };
 
@@ -25,8 +25,13 @@ typedef struct Settings {
     int volume;                 /* 0 to VOLUME_STEPS */
     int mute, muteInBackground;
     int speed;                  /* index of settingsSpeeds */
+    int pal60;
     int pauseInBackground;
     int vibration;              /* 0 to VIBRATION_STEPS */
+    /* Quality of Life */
+    int cutsceneSkip, encounters, sharedAp, alwaysSensor, autosave, fastSphereGrid, lightningHud;
+    /* Optional Original Bugfixes */
+    int bugfixes, fixBlastPunch, fixDeltaAttack, fixOpuVran, fixMoviePack, fixUnderwaterSfx, fixMiscBugs;
     int keys[PAD_KEYS];         /* scancodes: libpad's 16 buttons, then both ends of right x, right y, left x, left y */
     int pads[PAD_BUTTONS];      /* SDL_GamepadButton or PAD_*_TRIGGER */
     char disc[SETTINGS_PATH];   /* "": ask */

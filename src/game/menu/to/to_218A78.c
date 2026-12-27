@@ -4,6 +4,7 @@
  * button, timing and stick input for the Overdrives of Auron, Tidus and Lulu, whose result goes to the battle code.
  * The Wakka window is driven by overlay 09609. The end draws HP, MP and Overdrive of the party. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/menu_work_addr.h"
 #include "ffx/battle_codes.h"
 #include "ffx/battle_menu_ext.h"
@@ -1625,11 +1626,12 @@ void TOBtlDrawStatusWin(void)
                 }
                 DRAW_ROW_NAME(i, namePos[0], namePos[1]);
                 TOMkpShapeXY(MENU_SHAPE_A2(MENU_SHAPE_MP), hpIconPos[0], hpIconPos[1]);
-                TOMkpValueFontMClutRight(g_TOBtlStatusWinEnt[i].mp_disp, hpValuePos[0], hpValuePos[1], g_TOBtlStatusWinEnt[i].hp_color);
+                TOMkpValueFontMClutRight(g_TOBtlStatusWinEnt[i].mp_disp, hpValuePos[0], hpValuePos[1],
+                    ffxFeatures.fixMiscBugs ? g_TOBtlStatusWinEnt[i].mp_color : g_TOBtlStatusWinEnt[i].hp_color);
                 TOMkpEasyStrFontM(g_TOBtlValueSlashStr, hpValuePos[0] + 8, hpValuePos[1]);
                 /* Bug of the original: the colour is missing, the function takes what is left in the register. */
                 EE_PROTO(void (*)(int, int, int), TOMkpValueFontMClutRight)(MsGetRamChrMPmax(g_TOBtlStatusWinChrIds[i]),
-                    mpValuePos[0], mpValuePos[1] HOST_ONLY(, g_TOBtlStatusWinEnt[i].hp_color));
+                    mpValuePos[0], mpValuePos[1] HOST_ONLY(, ffxFeatures.fixMiscBugs ? g_TOBtlStatusWinEnt[i].mp_color : g_TOBtlStatusWinEnt[i].hp_color));
                 break;
             case STATUS_WIN_STATUS:
                 if ((toTarget.selectedMask >> g_TOBtlStatusWinChrIds[i]) & 1) {

@@ -25,7 +25,9 @@ static const char *const s_ColorGrade[] = { "PS2 Authentic", "De-band", "Subtle"
 static const char *const s_Crt[] = { "Off", "Scanlines", "Trinitron" };
 static const char *const s_Aniso[] = { "Off", "4x", "8x" };
 static const char *const s_Renderer[] = { "GPU", "Software" };
-static const char *const s_Speed[] = { "1x", "1.5x", "2x", "3x", "4x" };
+static const char *const s_Speed[] = { "1x", "1.5x", "2x", "3x", "4x", "8x" };
+static const char *const s_Encounters[] = { "Normal", "None", "More (3x)" };
+static const char *const s_BugfixPreset[] = { "Vanilla", "Recommended" };
 static const char *const s_Vibration[] = { "Off", "25%", "50%", "75%", "100%" };
 static const char *const s_Volume[] = { "0%", "5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%", "45%", "50%",
                                         "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%" };
@@ -53,8 +55,27 @@ static const Choice s_Audio[] = {
     CHOICE("In background", muteInBackground, s_OnOff, 0, "Sound while another window is in front."),
 };
 static const Choice s_Game[] = {
-    CHOICE("Game speed", speed, s_Speed, 1, "As far as the computer keeps up. Hold Tab: as fast as possible."),
+    CHOICE("Game speed", speed, s_Speed, 1, "F3 cycles speed. Hold Tab: as fast as possible."),
+    CHOICE("PAL 60 Hz", pal60, s_OffOn, 0, "Run the PAL disc at full 60 Hz NTSC speed with pitch-correct audio."),
     CHOICE("Background pause", pauseInBackground, s_OffOn, 0, "Stop the game while another window is in front."),
+};
+static const Choice s_Qol[] = {
+    CHOICE("Cutscene skip", cutsceneSkip, s_OffOn, 0, "Press F5 or hold Start+Select to fast-forward cutscenes and dialogue."),
+    CHOICE("Random encounters", encounters, s_Encounters, 0, "Normal, disable random encounters, or triple encounter rate (3x)."),
+    CHOICE("Shared AP", sharedAp, s_OffOn, 0, "All joined party members earn battle AP without taking a turn."),
+    CHOICE("Always Sensor", alwaysSensor, s_OffOn, 0, "Always display enemy HP, MP, and weaknesses in battle."),
+    CHOICE("Autosave", autosave, s_OffOn, 0, "Write a backup save (autosave.bin) on major map and event transitions."),
+    CHOICE("Fast Sphere Grid", fastSphereGrid, s_OffOn, 0, "Speed up Sphere Grid cursor and node homing by 3x."),
+    CHOICE("Lightning HUD", lightningHud, s_OffOn, 0, "Show the Thunder Plains lightning dodge counter on screen."),
+};
+static const Choice s_Bugfixes[] = {
+    CHOICE("Original bugfixes", bugfixes, s_BugfixPreset, 0, "Master preset: Vanilla PS2 behavior or all recommended bugfixes."),
+    CHOICE("Blast Punch hang", fixBlastPunch, s_OffOn, 0, "Overlay 09230: detach particle node before re-init to prevent hang."),
+    CHOICE("Delta Attack pointer", fixDeltaAttack, s_OffOn, 0, "Overlays 09559/09655/09711/09712: pass actor instead of Chr pointer."),
+    CHOICE("Particle RNG (opu_vran)", fixOpuVran, s_OffOn, 0, "Do not reset VU0 RNG seed back to z after generating w."),
+    CHOICE("FMV macroblock pack", fixMoviePack, s_OffOn, 0, "SaMovPackDecodedToU8: pack 12 groups (1 macroblock) instead of 24."),
+    CHOICE("Underwater battle SFX", fixUnderwaterSfx, s_OffOn, 0, "Keep se008028.sep in SndSepClearMask during map 32 battle."),
+    CHOICE("Misc original bugs", fixMiscBugs, s_OffOn, 0, "TOBtlDrawStatusWin, Sg_EventjumpInit, yiPalette_Update, MsScaleAboutPoint."),
 };
 static const Choice s_Controls[] = {
     CHOICE("Vibration strength", vibration, s_Vibration, 1, "The game's own Config must have Vibration on as well."),
@@ -79,6 +100,12 @@ static const Choice *choices(int page, int *count)
     case MENU_GAME:
         *count = sizeof(s_Game) / sizeof(*s_Game);
         return s_Game;
+    case MENU_QOL:
+        *count = sizeof(s_Qol) / sizeof(*s_Qol);
+        return s_Qol;
+    case MENU_BUGFIXES:
+        *count = sizeof(s_Bugfixes) / sizeof(*s_Bugfixes);
+        return s_Bugfixes;
     }
     *count = 0;
     return 0;
@@ -94,7 +121,7 @@ int menuRows(int page)
 
 const char *menuPageName(int page)
 {
-    static const char *const names[MENU_PAGES] = { "Graphics", "Controls", "Audio", "Game", "Disc & Saves" };
+    static const char *const names[MENU_PAGES] = { "Graphics", "Controls", "Audio", "Game", "QoL", "Bugfixes", "Disc & Saves" };
 
     return names[page];
 }
@@ -293,6 +320,16 @@ static void step(Menu *m, int by, int around)
     next = (next + c->count) % c->count;
     if (next != *value) {
         *value = next;
+        if (m->page == MENU_BUGFIXES) {
+            if (m->row == 0) {
+                m->s.fixBlastPunch = m->s.fixDeltaAttack = m->s.fixOpuVran = m->s.fixMoviePack =
+                    m->s.fixUnderwaterSfx = m->s.fixMiscBugs = next;
+            } else {
+                int all = m->s.fixBlastPunch && m->s.fixDeltaAttack && m->s.fixOpuVran &&
+                          m->s.fixMoviePack && m->s.fixUnderwaterSfx && m->s.fixMiscBugs;
+                m->s.bugfixes = all ? 1 : 0;
+            }
+        }
         *m->status = 0;
         changed(m);
     }
@@ -343,8 +380,8 @@ static int bindIndex(const Menu *m)
 int menuBindKey(Menu *m, int scancode)
 {
     /* Escape, the function keys and Tab belong to the program */
-    if (!m->capturing || scancode == SDL_SCANCODE_ESCAPE || scancode == SDL_SCANCODE_F2 || scancode == SDL_SCANCODE_F11 ||
-        scancode == SDL_SCANCODE_TAB || scancode <= 0) {
+    if (!m->capturing || scancode == SDL_SCANCODE_ESCAPE || scancode == SDL_SCANCODE_F2 || scancode == SDL_SCANCODE_F3 ||
+        scancode == SDL_SCANCODE_F5 || scancode == SDL_SCANCODE_F11 || scancode == SDL_SCANCODE_TAB || scancode <= 0) {
         return 0;
     }
     return bind(m, m->s.keys, PAD_KEYS, bindIndex(m), scancode);

@@ -3,6 +3,7 @@
  * in the save data, stop the moves and turns of the own worker, and play the voice stream. Standby and start of a
  * voice first wait until the CD, the sound system and the movie player are free. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_misc_ext.h"
 #include "ffx/atel_chr_cmd.h"
@@ -177,7 +178,8 @@ int Native_00d6_VoiceStart_Poll(Actor *a, AtelOpState *op)
         if (!(v & 0x10000) && cd->f8(1) == 0 && TkSndReportStatus() == 0 && MovieIsActive() == 0) {
             op->args.v1 = 1;
         case 1:
-            if (op->args.v0 <= 0) {
+            if (ffxCutsceneSkipActive || op->args.v0 <= 0) {
+                op->args.v0 = 0;
                 r = ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
             } else {
                 op->args.v0--;
@@ -209,6 +211,10 @@ int Native_00d9_SoundWait(void)
 {
     int r;
 
+    if (ffxCutsceneSkipActive) {
+        SndStopStream();
+        return 1;
+    }
     r = SndGetStreamState();
     if (r == 0) {
         r = 1;

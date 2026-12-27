@@ -2,6 +2,7 @@
  * vertical blank, so that sound and game keep the same time whatever the host's speed is. */
 #include "iop.h"
 #include "sound.h"
+#include "ffx_features.h"
 #include "ffx/host_hooks.h"
 #include "backend.h"
 #include "../platform/platform.h"
@@ -11,8 +12,8 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { PER_VSYNC = SPU_RATE / 50 };
-static s16 s_Samples[PER_VSYNC * 2 * 8];
+enum { PER_VSYNC_PAL = SPU_RATE / 50, PER_VSYNC_NTSC = SPU_RATE / 60 };
+static s16 s_Samples[PER_VSYNC_PAL * 2 * 8];
 static u32 s_Count;                        /* in s_Samples */
 static s64 s_Ahead;                        /* samples that calls took before their vertical blank */
 static FILE *s_Wave;
@@ -92,12 +93,17 @@ static void call(u32 server, int command, const void *send, int sendSize, void *
     }
 }
 
+static int samplesPerVsync(void)
+{
+    return ffxFeatures.pal60 ? PER_VSYNC_NTSC : PER_VSYNC_PAL;
+}
+
 static int done(u32 server, int wait)
 {
-    int i;
+    int i, limit = samplesPerVsync();
 
     for (i = 0; !iopDone(server); i++) {
-        if (!wait || i == PER_VSYNC) {
+        if (!wait || i == limit) {
             return 0;
         }
         sample();
@@ -120,7 +126,7 @@ static void vsync(unsigned int count)
 {
     (void)count;
     if (s_State > 0) {
-        for (s_Ahead -= PER_VSYNC; s_Ahead < 0;) {
+        for (s_Ahead -= samplesPerVsync(); s_Ahead < 0;) {
             sample();
         }
         flush();

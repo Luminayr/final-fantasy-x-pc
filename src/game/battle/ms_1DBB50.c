@@ -4,6 +4,7 @@
  * the state of a character: elements, statuses, whether an enemy's data may be shown, and whether an Overdrive is
  * ready. It also opens and closes the window with the name of the action. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/battle_core_ext.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
@@ -244,7 +245,7 @@ int MsMenuStatusNumSize(void)
 
 int MsMenuCheckLook(void) {
     int i;
-    if (g_BtlDebugLookAll != 0) {
+    if (g_BtlDebugLookAll != 0 || ffxFeatures.alwaysSensor) {
         return -1;
     }
     for (i = 0; i < 18; i++) {
@@ -263,7 +264,7 @@ int MsMenuCheckChrLook(int id)
     if (g_BtlDebugLookAll == 0) {
         id &= 0xFF;
         c = MsGetChr(id);
-        if (MsGetRamChrMonster(id) == 0 || ((c->params.specialFlags >> 3) & 1)) {
+        if (MsGetRamChrMonster(id) == 0 || (!ffxFeatures.alwaysSensor && ((c->params.specialFlags >> 3) & 1))) {
             return 0;
         }
     }

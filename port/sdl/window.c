@@ -1,10 +1,11 @@
 /* The window: presents pictures at the rate of a PAL television, and reads the keyboard and controllers. */
 #include "sdl.h"
+#include "ffx_features.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-enum { FIELD_NS = 20000000, LATE_NS = 200000000 };      /* 50 Hz; so late that it is better to forget it */
+enum { FIELD_NS_PAL = 20000000, FIELD_NS_NTSC = 16666667, LATE_NS = 200000000 }; /* 50 Hz / 60 Hz; late threshold */
 
 static SDL_Window *s_Window;
 static SDL_Gamepad *s_Gamepad;
@@ -94,6 +95,7 @@ void sdlSettingsApply(void)
     }
     presentMode();
     ffxRendererWant(sdlSettings.software ? "soft" : "gs");
+    sdlFeaturesSync();
     sdlSoundApply();
 }
 
@@ -308,6 +310,13 @@ static void events(void)
             }
             if (e.key.scancode == SDL_SCANCODE_F2) {
                 ffxRendererNext();
+            } else if (e.key.scancode == SDL_SCANCODE_F3) {
+                sdlSettings.speed = (sdlSettings.speed + 1) % SPEED_COUNT;
+                sdlSoundApply();
+                sdlSettingsSave();
+                ffxLog("speed: %d%%", sdlSpeed());
+            } else if (e.key.scancode == SDL_SCANCODE_F5) {
+                ffxCutsceneSkipToggle();
             } else if (e.key.scancode == SDL_SCANCODE_F11) {
                 sdlSettings.fullscreen = !(SDL_GetWindowFlags(s_Window) & SDL_WINDOW_FULLSCREEN);
                 SDL_SetWindowFullscreen(s_Window, sdlSettings.fullscreen);
@@ -363,19 +372,20 @@ void sdlRestartClock(void)
 
 int sdlFastForward(void)
 {
-    return ffxOptions.fast || SDL_GetKeyboardState(0)[SDL_SCANCODE_TAB];
+    return ffxOptions.fast || ffxCutsceneSkipActive || SDL_GetKeyboardState(0)[SDL_SCANCODE_TAB];
 }
 
 static void pace(void)
 {
     enum { SPIN_NS = 500000 }; /* 0.5 ms precision spin finish for 60/120Hz displays */
     Uint64 now = SDL_GetTicksNS();
+    int fieldNs = ffxFeatures.pal60 ? FIELD_NS_NTSC : FIELD_NS_PAL;
 
     if (sdlFastForward()) {
         s_Next = now;
         return;
     }
-    s_Next += (Uint64)((FIELD_NS + sdlSoundAdjust()) / (sdlSpeed() / 100.0));
+    s_Next += (Uint64)((fieldNs + sdlSoundAdjust()) / (sdlSpeed() / 100.0));
     if (now > s_Next + LATE_NS || s_Next > now + LATE_NS) {
         s_Next = now;
     } else if (now < s_Next) {
@@ -456,6 +466,20 @@ static void padOnMain(void *arg)
     for (i = 0; i < PAD_BUTTONS; i++) {
         if (down[sdlSettings.keys[i]] || pressed(sdlSettings.pads[i])) {
             buttons |= (u16)(1 << i);
+        }
+    }
+    if (ffxFeatures.cutsceneSkip) {
+        /* Hold Start (bit 11) + Select (bit 8) for ~0.5s to toggle cutscene skip */
+        static int comboHeld, comboFired;
+        int both = ((buttons & ((1 << 8) | (1 << 11))) == ((1 << 8) | (1 << 11)));
+
+        if (both) {
+            if (!comboFired && ++comboHeld >= 25) {
+                comboFired = 1;
+                ffxCutsceneSkipToggle();
+            }
+        } else {
+            comboHeld = comboFired = 0;
         }
     }
     if (s_Release && buttons) {

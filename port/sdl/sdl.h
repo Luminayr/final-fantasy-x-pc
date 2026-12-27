@@ -24,6 +24,7 @@ void sdlSoundApply(void);
 /* menu.c */
 extern Settings sdlSettings;
 void sdlSettingsSave(void);
+void sdlFeaturesSync(void);
 void sdlMenuRun(SDL_Window *window);      /* returns when the player goes on */
 void sdlMenuScript(void);                 /* --menu */
 void sdlShowRate(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *screen, Uint32 w, Uint32 h);

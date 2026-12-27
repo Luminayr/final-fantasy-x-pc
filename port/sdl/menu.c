@@ -2,6 +2,7 @@
  * returns when the player goes on. See "Escape menu" in docs/PLATFORM.md. */
 #include "sdl.h"
 #include "menu.h"
+#include "ffx_features.h"
 #include "../graphics/gs.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +19,28 @@ static int s_TextureWidth, s_TextureHeight;
 static int s_Painted;
 
 /* ---- the file ---- */
+
+void sdlFeaturesSync(void)
+{
+    ffxFeatures.cutsceneSkip = sdlSettings.cutsceneSkip;
+    ffxFeatures.encounters = sdlSettings.encounters;
+    ffxFeatures.sharedAp = sdlSettings.sharedAp;
+    ffxFeatures.alwaysSensor = sdlSettings.alwaysSensor;
+    ffxFeatures.autosave = sdlSettings.autosave;
+    ffxFeatures.pal60 = sdlSettings.pal60;
+    ffxFeatures.fastSphereGrid = sdlSettings.fastSphereGrid;
+    ffxFeatures.lightningHud = sdlSettings.lightningHud;
+    ffxFeatures.bugfixes = sdlSettings.bugfixes;
+    ffxFeatures.fixBlastPunch = sdlSettings.fixBlastPunch;
+    ffxFeatures.fixDeltaAttack = sdlSettings.fixDeltaAttack;
+    ffxFeatures.fixOpuVran = sdlSettings.fixOpuVran;
+    ffxFeatures.fixMoviePack = sdlSettings.fixMoviePack;
+    ffxFeatures.fixUnderwaterSfx = sdlSettings.fixUnderwaterSfx;
+    ffxFeatures.fixMiscBugs = sdlSettings.fixMiscBugs;
+    if (!ffxFeatures.cutsceneSkip) {
+        ffxCutsceneSkipStop();
+    }
+}
 
 void sdlSettingsStart(int interactive)
 {
@@ -88,6 +111,40 @@ void sdlSettingsStart(int interactive)
     } else {
         ffxOptions.renderer = sdlSettings.software ? "soft" : 0;
     }
+    if (ffxCliFeatureMask & FFX_CLI_CUTSCENE_SKIP) {
+        sdlSettings.cutsceneSkip = ffxFeatures.cutsceneSkip;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_ENCOUNTERS) {
+        sdlSettings.encounters = ffxFeatures.encounters;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_SHARED_AP) {
+        sdlSettings.sharedAp = ffxFeatures.sharedAp;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_ALWAYS_SENSOR) {
+        sdlSettings.alwaysSensor = ffxFeatures.alwaysSensor;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_AUTOSAVE) {
+        sdlSettings.autosave = ffxFeatures.autosave;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_PAL60) {
+        sdlSettings.pal60 = ffxFeatures.pal60;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_FAST_SPHERE) {
+        sdlSettings.fastSphereGrid = ffxFeatures.fastSphereGrid;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_LIGHTNING_HUD) {
+        sdlSettings.lightningHud = ffxFeatures.lightningHud;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_BUGFIXES) {
+        sdlSettings.bugfixes = ffxFeatures.bugfixes;
+        sdlSettings.fixBlastPunch = ffxFeatures.fixBlastPunch;
+        sdlSettings.fixDeltaAttack = ffxFeatures.fixDeltaAttack;
+        sdlSettings.fixOpuVran = ffxFeatures.fixOpuVran;
+        sdlSettings.fixMoviePack = ffxFeatures.fixMoviePack;
+        sdlSettings.fixUnderwaterSfx = ffxFeatures.fixUnderwaterSfx;
+        sdlSettings.fixMiscBugs = ffxFeatures.fixMiscBugs;
+    }
+    sdlFeaturesSync();
 }
 
 void sdlSettingsSave(void)
@@ -271,21 +328,29 @@ void sdlShowRate(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *screen, Uint32 
     static Uint64 since;
     static unsigned frames, fields;
     static int shown;
+    static char lastText[64];
     Uint64 now = SDL_GetTicksNS();
     SDL_GPUBlitInfo blit = { .load_op = SDL_GPU_LOADOP_LOAD, .filter = SDL_GPU_FILTER_LINEAR };
-    char text[48];
+    char text[64];
+    int showLightning = ffxFeatures.lightningHud && ffxInThunderPlains;
+    int showSkip = ffxCutsceneSkipActive;
 
-    if (!sdlSettings.showFps) {
+    if (!sdlSettings.showFps && !showLightning && !showSkip) {
         shown = 0;
+        *lastText = 0;
         return;
     }
     if (!s_Label) {
-        s_Label = newTexture(360, 60);
-        if (!s_Label || menuImageSize(&image, 360, 60) != 0) {
+        s_Label = newTexture(420, 60);
+        if (!s_Label || menuImageSize(&image, 420, 60) != 0) {
             return;
         }
     }
-    if (!shown || now - since >= SDL_NS_PER_SECOND) {
+    if (showSkip) {
+        snprintf(text, sizeof(text), "SKIPPING CUTSCENE");
+    } else if (showLightning) {
+        snprintf(text, sizeof(text), "Dodges: %d   Best: %d", ffxLightningTotal, ffxLightningBest);
+    } else if (!shown || now - since >= SDL_NS_PER_SECOND) {
         double seconds = (double)(now - since) / SDL_NS_PER_SECOND;
 
         if (shown && seconds < 3) {
@@ -293,21 +358,26 @@ void sdlShowRate(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *screen, Uint32 
         } else {
             snprintf(text, sizeof(text), "...");
         }
+        since = now;
+        frames = ffxFrameCount;
+        fields = ffxVsyncCount;
+    } else {
+        SDL_strlcpy(text, lastText, sizeof(text));
+    }
+    if (!shown || strcmp(text, lastText) != 0) {
         menuPaintLabel(&image, text);
         if (!upload(commands, s_Label, &image)) {
             return;
         }
+        SDL_strlcpy(lastText, text, sizeof(lastText));
         shown = 1;
-        since = now;
-        frames = ffxFrameCount;
-        fields = ffxVsyncCount;
     }
     blit.source.texture = s_Label;
-    blit.source.w = 360;
+    blit.source.w = 420;
     blit.source.h = 60;
     blit.destination.texture = screen;
     blit.destination.h = h / 24;
-    blit.destination.w = blit.destination.h * 6;
+    blit.destination.w = blit.destination.h * 7;
     if (blit.destination.h && blit.destination.w < w) {
         blit.destination.x = w - blit.destination.w;
         SDL_BlitGPUTexture(commands, &blit);

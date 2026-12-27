@@ -4,6 +4,7 @@
  * out it passes the character models between the event scripts and the battle. It also gives HP and MP for the
  * abilities that heal while walking. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/battle_excel.h"
 #include "ffx/field_particle.h"
@@ -756,6 +757,12 @@ int MsBattleEncountExe(int field_id, int enc, float dt)
     BattleEncounterGroup *p;
     int step;
 
+    if (ffxFeatures.encounters == FFX_ENCOUNTERS_NONE) {
+        return 0;
+    }
+    if (ffxFeatures.encounters == FFX_ENCOUNTERS_MORE) {
+        dt *= 3.0f;
+    }
     if (btl.encountRequest == 2) {
         return 0;
     }

@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-const int settingsSpeeds[SPEED_COUNT] = { 100, 150, 200, 300, 400 };
+const int settingsSpeeds[SPEED_COUNT] = { 100, 150, 200, 300, 400, 800 };
 
 /* in the order of libpad's bits, then the sticks as in sdlPad */
 const char *const settingsPadNames[PAD_KEYS] = {
@@ -42,7 +42,11 @@ static const Number s_Numbers[] = {
     NUMBER(aspect, ASPECT_COUNT - 1), NUMBER(resolution, RESOLUTION_COUNT - 1), NUMBER(fullscreen, 1), NUMBER(vsync, VSYNC_COUNT - 1), NUMBER(scaling, SCALING_COUNT - 1), NUMBER(software, 1), NUMBER(showFps, 1),
     NUMBER(sharpen, SHARPEN_COUNT - 1), NUMBER(bloom, BLOOM_COUNT - 1), NUMBER(colorGrade, COLOR_COUNT - 1), NUMBER(crt, CRT_COUNT - 1), NUMBER(aniso, ANISO_COUNT - 1), NUMBER(smoothPacing, 1), NUMBER(cameraSmooth, 1),
     NUMBER(volume, VOLUME_STEPS), NUMBER(mute, 1), NUMBER(muteInBackground, 1), NUMBER(speed, SPEED_COUNT - 1),
-    NUMBER(pauseInBackground, 1), NUMBER(vibration, VIBRATION_STEPS),
+    NUMBER(pal60, 1), NUMBER(pauseInBackground, 1), NUMBER(vibration, VIBRATION_STEPS),
+    NUMBER(cutsceneSkip, 1), NUMBER(encounters, ENCOUNTERS_COUNT - 1), NUMBER(sharedAp, 1), NUMBER(alwaysSensor, 1),
+    NUMBER(autosave, 1), NUMBER(fastSphereGrid, 1), NUMBER(lightningHud, 1),
+    NUMBER(bugfixes, 1), NUMBER(fixBlastPunch, 1), NUMBER(fixDeltaAttack, 1), NUMBER(fixOpuVran, 1),
+    NUMBER(fixMoviePack, 1), NUMBER(fixUnderwaterSfx, 1), NUMBER(fixMiscBugs, 1),
 };
 enum { NUMBERS = sizeof(s_Numbers) / sizeof(*s_Numbers) };
 

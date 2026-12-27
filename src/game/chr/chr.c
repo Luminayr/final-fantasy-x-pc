@@ -4,6 +4,7 @@
  * cache. When something was freed, the memory move at the end of the main loop pass closes the gaps in the heap. The
  * file also sets up character drawing at boot and resets it when an event is loaded or removed. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/chr_shade.h"
 #include "vu0.h"
 #include "ffx/chr_cmd.h"
@@ -1490,7 +1491,11 @@ void Sg_EventjumpInit(s32 n)
     Sg_SetMovieGomiAvoid(0);
     EE_PROTO(int (*)(), Sg_PlayerSetDirFix)(0, 0); /* called without a prototype: the second 0 is an int, the callee reads a float */
     Ch_SysDrawSetSituation(0);
-    EE_PROTO(int (*)(), Sg_SetSuimen)(1000000); /* DEBT(TYPE): called unprototyped in the original (the int goes in a0, the callee reads f12) */
+    if (ffxFeatures.fixMiscBugs) {
+        Sg_SetSuimen(1000000.0f);
+    } else {
+        EE_PROTO(int (*)(), Sg_SetSuimen)(1000000); /* DEBT(TYPE): called unprototyped in the original (the int goes in a0, the callee reads f12) */
+    }
     Sg_SetWaterLimit(1000000.0f);
     Light_Set(0, 0x53, 0x53, 0x53, 0x82, 0x4C);
     Light_Set(1, 0x37, 0x37, 0x37, 0x136, 0xE);

@@ -4,6 +4,7 @@
  * the sound effects of an event, and load maps or jump to another event with an optional fade. It also keeps the play
  * time counter, the love values and the pointer to the current script controller. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/atel_expansion.h"
 #include "ffx/atel_chr_cmd.h"
 #include "ffx/atel_actor_table.h"
@@ -709,6 +710,21 @@ void Atel_LoadEventSeps(ScrBlobQ *unused, int mode, int bit) {
         AtelClearSepGroup(bit);
     }
     AtelSetCurrentCtrl(old);
+    if (ffxFeatures.fixUnderwaterSfx && n > 0 && n < 8) {
+        int has50056 = 0;
+        int has8028 = 0;
+        for (i = 0; i < n; i++) {
+            if (arr[i] == 50056) {
+                has50056 = 1;
+            }
+            if (arr[i] == 8028) {
+                has8028 = 1;
+            }
+        }
+        if (has50056 && !has8028) {
+            arr[n++] = 8028;
+        }
+    }
     if (arr[0] != -1) {
         SndSepClearMask(arr[0], arr[1], arr[2], arr[3], arr[4], arr[5], arr[6], arr[7]);
     } else {
