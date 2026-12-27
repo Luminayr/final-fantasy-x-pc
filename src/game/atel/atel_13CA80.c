@@ -4,6 +4,7 @@
  * around each run are here too: they move and turn the actor, copy that to its character model, and test whether the
  * player touches it or crosses its trigger line or box. */
 #include "common.h"
+#include "atel_dbg.h"
 #include "ffx/atel_expansion.h"
 #include "ffx/atel_chr_cmd.h"
 #include "ffx/atel_actor_table.h"
@@ -2095,6 +2096,10 @@ check_wait:
         flag10 = 1;
         arg &= 0xFFFFFF;
         op >>= 24;
+
+        if (ffxAtelDbgActive) {
+            ffxAtelDbgBeforeOp(a, bind, op, arg);
+        }
 
     dispatch:
     switch (op) {

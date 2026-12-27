@@ -1,6 +1,7 @@
 /* Threads, semaphores and interrupts of the EE kernel, and the coroutines of the game's own task system.
  * Everything runs on one host thread at a time, and time passes only here: see "Threads and time" in docs/PLATFORM.md. */
 #include "platform.h"
+#include "atel_dbg.h"
 #include "host.h"
 #include "ffx/host_hooks.h"
 #include <string.h>
@@ -64,6 +65,7 @@ static void runVsync(void)
     }
     s_InInterrupt = 0;
     ffxWatchGame();
+    ffxAtelDbgVsync();
     ffxEffectTest();
     if (ffxOptions.vsyncs && ffxVsyncCount >= ffxOptions.vsyncs) {
         ffxStop("the requested number of vertical blanks");
