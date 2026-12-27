@@ -77,6 +77,8 @@ static const Choice s_Qol[] = {
     CHOICE("100% item drops", boostDrops, s_OffOn, 0, "Guarantee post-battle item drops whenever an enemy has a drop item."),
     CHOICE("Lulu Fury fix", luluOverdriveFix, s_OffOn, 0, "Lift Lulu's Fury Overdrive damage penalty and allow Magic Booster."),
     CHOICE("High-poly party", forceHighPoly, s_OffOn, 0, "Use high-poly cutscene models (c101-c108) for party members and Seymour."),
+    CHOICE("Wedding Dress Yuna", weddingYuna, s_OffOn, 0, "Mod: Yuna wears her Bevelle wedding dress (c121) with remapped animations & skirt flow."),
+    CHOICE("Play as Yuna on field", fieldYuna, s_OffOn, 0, "Mod: Play as Yuna on field maps (combines with Wedding Dress Yuna)."),
 };
 static const Choice s_Bugfixes[] = {
     CHOICE("Original bugfixes", bugfixes, s_BugfixPreset, 0, "Master preset: Vanilla PS2 behavior or all recommended bugfixes."),

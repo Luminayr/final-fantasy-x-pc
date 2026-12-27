@@ -4,6 +4,7 @@
  * between two frames, blends from the old motion into the new one and writes the result into the bones. It scales the
  * speed by the character's motion speed and the global half-speed switch. ch_104718.c starts the motions. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
 #include "ffx/chr_fx_slot.h"
@@ -602,6 +603,38 @@ void Ch_AnimCopy2(Chr *chr)
         if (p[8].changed != 0) {
             p[8].changed = 0;
             bone->scale[2] = (float)p[8].current * (1.0f / 4096.0f);
+        }
+    }
+    if (ffxFeatures.weddingYuna && chr->boneRemap != 0 && chr->hdr != 0 && chr->hdr->boneCount >= 243) {
+        extern ChrBoneRemap *Ch_GetWeddingYunaRemap(void);
+        if (chr->boneRemap == Ch_GetWeddingYunaRemap()) {
+            ChrBoneInit *initTbl = DISC_GET(ChrBoneInit, chr->hdr->boneInit);
+            float move = chr->speed > 0.0f ? (chr->speed / (chr->runSpeed > 0.0f ? chr->runSpeed : 1.0f)) : 0.0f;
+            float backFlare;
+            float midFlare;
+            static const s32 kBackRoots[3] = { 190, 212, 234 };
+            static const s32 kBackMids[6]  = { 192, 193, 214, 215, 236, 237 };
+            s32 k;
+
+            if (move > 1.0f) {
+                move = 1.0f;
+            }
+            /* Flow the back wedding skirt & train backward smoothly during movement so legs never clip through. */
+            backFlare = -0.08f - 0.28f * move;
+            midFlare  = -0.03f - 0.08f * move;
+            for (k = 0; k < 3; k++) {
+                s32 bi = kBackRoots[k];
+                float baseZ = ((float)initTbl[bi].rotZ / 100.0f) * (3.141592f / 180.0f);
+                chr->slots[bi].rotation[2] = wrapMotionAngle(baseZ + backFlare);
+            }
+            for (k = 0; k < 6; k++) {
+                s32 bi = kBackMids[k];
+                float baseZ = ((float)initTbl[bi].rotZ / 100.0f) * (3.141592f / 180.0f);
+                chr->slots[bi].rotation[2] = wrapMotionAngle(baseZ + midFlare);
+            }
+            /* Slightly abduct shoulders outward via clavicles so hands clear the wider wedding gown. */
+            chr->slots[13].rotation[2] = wrapMotionAngle(chr->slots[13].rotation[2] + (0.06f + 0.06f * move));
+            chr->slots[59].rotation[2] = wrapMotionAngle(chr->slots[59].rotation[2] + (0.06f + 0.06f * move));
         }
     }
 }

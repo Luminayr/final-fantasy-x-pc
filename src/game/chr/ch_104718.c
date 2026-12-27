@@ -387,8 +387,9 @@ void Ch_SetSysMotion(Chr *chr, int grp, int idx)
 
     if (param->identity.flagsWord & 1) {
     again:
-        if (ffxFeatures.forceHighPoly && param->id >= 1 && param->id <= 8) {
-            seq = Ch_HiPolyFallbackSysMotion(param->id, grp, idx);
+        if ((ffxFeatures.forceHighPoly || ffxFeatures.weddingYuna || ffxFeatures.fieldYuna) && param->id >= 1 && param->id <= 8) {
+            int motId = (ffxFeatures.fieldYuna && param->id == 1) ? 2 : param->id;
+            seq = Ch_HiPolyFallbackSysMotion(motId, grp, idx);
             if (seq != 0) {
                 Ch_SetSequence(chr, seq);
                 return;
@@ -875,6 +876,44 @@ s32 Ch_MotionGetSequence(Chr *chr)
 }
 
 
+ChrBoneRemap *Ch_GetWeddingYunaRemap(void)
+{
+    static struct {
+        s16 group;
+        u16 count;
+        u8 pad04[4];
+        u16 indices[105];
+    } s_WeddingYunaRemap = {
+        2, 105, { 0, 0, 0, 0 }, {
+            /* 0..4: root, pelvis, lower spine */
+            0, 1, 2, 3, 4,
+            /* 5..17: upper spine & left arm (shifted +4 past c121 chest/ribbon bones 5..8) */
+            9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
+            /* 18..22: skip low-poly left fingers */
+            0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
+            /* 23..27: left hand palm */
+            22, 23, 24, 25, 26,
+            /* 28..30: left forearm twist; 31..42: left bicep twist + right clavicle (58) & arm (59..67) */
+            52, 53, 54, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67,
+            /* 43..47: skip low-poly right fingers */
+            0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
+            /* 48..52: right hand palm */
+            68, 69, 70, 71, 72,
+            /* 53..57: right arm twist (98..100, 102..103); 58..61: exact neck/head (104..107) */
+            98, 99, 100, 102, 103, 104, 105, 106, 107,
+            /* 62..77: skip c002 summoner skirt/obi bones */
+            0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
+            0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
+            /* 78..79: pelvis helpers */
+            156, 160,
+            /* 80..104: pelvis & legs (161..185) */
+            161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176,
+            177, 178, 179, 180, 181, 182, 183, 184, 185
+        }
+    };
+    return (ChrBoneRemap *)&s_WeddingYunaRemap;
+}
+
 int Ch_SetSequence(Chr *chr, u32 seq)
 {
     char buf[0x80]; /* DEBT(PADDING): unused 0x80-byte frame slot in the original */
@@ -886,11 +925,15 @@ int Ch_SetSequence(Chr *chr, u32 seq)
 
     chr->boneRemap = 0;
     m = chr->param;
-    if (chr->id != grp || (ffxFeatures.forceHighPoly && chr->id >= 1 && chr->id <= 8)) {
+    if (chr->id != grp || ((ffxFeatures.forceHighPoly || ffxFeatures.weddingYuna || ffxFeatures.fieldYuna) && chr->id >= 1 && chr->id <= 8)) {
         if (m->identity.flagsWord & 1) {
             u32 *arr = m->boneRemaps;
 
             if (arr != 0) {
+                if (ffxFeatures.weddingYuna && grp == 2 &&
+                    m->boneRemapCount == 1 && DISC_PTR(ChrBoneRemap, arr[0])->group == 43) {
+                    chr->boneRemap = Ch_GetWeddingYunaRemap();
+                }
                 i = 0;
                 if (m->boneRemapCount > 0) {
                     do {

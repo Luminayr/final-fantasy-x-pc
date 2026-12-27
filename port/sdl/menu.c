@@ -35,6 +35,8 @@ void sdlFeaturesSync(void)
     ffxFeatures.boostDrops = sdlSettings.boostDrops;
     ffxFeatures.luluOverdriveFix = sdlSettings.luluOverdriveFix;
     ffxFeatures.forceHighPoly = sdlSettings.forceHighPoly;
+    ffxFeatures.weddingYuna = sdlSettings.weddingYuna;
+    ffxFeatures.fieldYuna = sdlSettings.fieldYuna;
     ffxFeatures.bugfixes = sdlSettings.bugfixes;
     ffxFeatures.fixBlastPunch = sdlSettings.fixBlastPunch;
     ffxFeatures.fixDeltaAttack = sdlSettings.fixDeltaAttack;
@@ -172,6 +174,12 @@ void sdlSettingsStart(int interactive)
     }
     if (ffxCliFeatureMask & FFX_CLI_HIGH_POLY) {
         sdlSettings.forceHighPoly = ffxFeatures.forceHighPoly;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_WEDDING_YUNA) {
+        sdlSettings.weddingYuna = ffxFeatures.weddingYuna;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_FIELD_YUNA) {
+        sdlSettings.fieldYuna = ffxFeatures.fieldYuna;
     }
     if (ffxCliFeatureMask & FFX_CLI_BUGFIXES) {
         sdlSettings.bugfixes = ffxFeatures.bugfixes;

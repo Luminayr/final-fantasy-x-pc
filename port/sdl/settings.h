@@ -33,7 +33,7 @@ typedef struct Settings {
     int vibration;              /* 0 to VIBRATION_STEPS */
     /* Quality of Life */
     int cutsceneSkip, encounters, sharedAp, alwaysSensor, autosave, fastSphereGrid, lightningHud;
-    int capture10x, boostDrops, luluOverdriveFix, forceHighPoly;
+    int capture10x, boostDrops, luluOverdriveFix, forceHighPoly, weddingYuna, fieldYuna;
     /* Optional Original Bugfixes */
     int bugfixes, fixBlastPunch, fixDeltaAttack, fixOpuVran, fixMoviePack, fixUnderwaterSfx, fixMiscBugs;
     int fixWidescreenChr, fixFpuClamp;

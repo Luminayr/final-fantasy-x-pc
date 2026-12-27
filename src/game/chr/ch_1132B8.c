@@ -128,7 +128,7 @@ u32 Ch_HiPolyFallbackSysMotion(int id, int grp, int idx)
 {
     int slot;
 
-    if (!ffxFeatures.forceHighPoly || id < 1 || id > 8 || grp < 0 || grp >= 8 || idx < 0 || idx >= 128) {
+    if (!(ffxFeatures.forceHighPoly || ffxFeatures.weddingYuna || ffxFeatures.fieldYuna) || id < 1 || id > 8 || grp < 0 || grp >= 8 || idx < 0 || idx >= 128) {
         return 0;
     }
     slot = id - 1;
@@ -163,16 +163,27 @@ s32 Ch_DataRead(s32 id)
         return 0;
     }
     idx = -1;
-    if (ffxFeatures.forceHighPoly && id >= 1 && id <= 8) {
-        s32 hiIdx = Ch_RomGetNum(id + 100);
-        s32 hiSize = hiIdx >= 0 ? g_CdSys.f14(hiIdx) : 0;
+    if (id >= 1 && id <= 8) {
+        s32 targetId = -1;
         s32 margin = (id == 1) ? 0x100000 : 0xB00000;
-        if (hiSize > 0 && Sg_MemGetMaxFree(0) > hiSize + margin) {
-            idx = hiIdx;
+        if ((ffxFeatures.weddingYuna && id == 2) || (ffxFeatures.weddingYuna && ffxFeatures.fieldYuna && id == 1)) {
+            targetId = 121;
+            margin = 0x100000;
+        } else if (ffxFeatures.fieldYuna && id == 1) {
+            targetId = ffxFeatures.forceHighPoly ? 102 : 2;
+        } else if (ffxFeatures.forceHighPoly) {
+            targetId = id + 100;
+        }
+        if (targetId > 0) {
+            s32 hiIdx = Ch_RomGetNum(targetId);
+            s32 hiSize = hiIdx >= 0 ? g_CdSys.f14(hiIdx) : 0;
+            if (hiSize > 0 && Sg_MemGetMaxFree(0) > hiSize + margin) {
+                idx = hiIdx;
+            }
         }
     }
     if (idx < 0) {
-        idx = Ch_RomGetNum(id);
+        idx = Ch_RomGetNum((ffxFeatures.fieldYuna && id == 1) ? 2 : id);
     }
     if (idx < 0 || (size = g_CdSys.f14(idx)) == 0) {
         return -1;
@@ -213,7 +224,7 @@ s32 Ch_MgrpRead(int id, int grp)
     if ((u32)Cache_CheckYet(2, key) < 2) {
         return 0;
     }
-    idx = Ch_RomGetNum(id);
+    idx = Ch_RomGetNum((ffxFeatures.fieldYuna && id == 1) ? 2 : id);
     if (idx < 0) {
         return -1;
     }

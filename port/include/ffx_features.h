@@ -29,6 +29,8 @@ typedef struct FfxFeatures {
     int boostDrops;         /* 100% post-battle item drop rate when enemy has a drop */
     int luluOverdriveFix;   /* lift Lulu Fury spell power penalty & allow Magic Booster */
     int forceHighPoly;      /* load high-poly cutscene models (c101-c108) for party + Seymour */
+    int weddingYuna;        /* mod: replace Yuna with her Bevelle wedding dress model (c121) */
+    int fieldYuna;          /* mod: play as Yuna on field maps (combines with weddingYuna) */
 
     /* Optional Original Bugfixes */
     int bugfixes;           /* master toggle: 0=Vanilla, 1=Recommended Fixes */
@@ -58,7 +60,9 @@ enum {
     FFX_CLI_LULU_OVERDRIVE     = 1 << 11,
     FFX_CLI_HIGH_POLY          = 1 << 12,
     FFX_CLI_FIX_WIDESCREEN_CHR = 1 << 13,
-    FFX_CLI_FIX_FPU            = 1 << 14
+    FFX_CLI_FIX_FPU            = 1 << 14,
+    FFX_CLI_WEDDING_YUNA       = 1 << 15,
+    FFX_CLI_FIELD_YUNA         = 1 << 16
 };
 
 extern FfxFeatures ffxFeatures;

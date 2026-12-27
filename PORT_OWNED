@@ -43,6 +43,7 @@ src/game/battle/ms_1E4CD0.c
 src/game/chr/ch_104718.c
 src/game/chr/ch_1074A8.c
 src/game/chr/ch_10AD70.c
+src/game/chr/ch_111B50.c
 src/game/chr/ch_1132B8.c
 src/game/chr/ch_113FF8.c
 src/game/chr/ch_116CB8.c
