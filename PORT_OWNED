@@ -59,6 +59,7 @@ src/game/menu/to/to_209460.c
 src/game/menu/to/to_20C040.c
 src/game/menu/to/to_20C188.c
 src/game/menu/to/to_218A78.c
+src/game/menu/tk/tk_242040.c
 src/game/op/op_2A2220.c
 src/game/op/opu/opu_29DC40.c
 src/game/particle/eiProg/ppp_2856F0.c

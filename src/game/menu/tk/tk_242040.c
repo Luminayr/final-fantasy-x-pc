@@ -4,6 +4,7 @@
  * battle result, it saves the VRAM first and restores the picture at the end. The file also holds the pause screen,
  * the first read of the menu files, the help bar, the player and aeon lists and access to the save data. */
 #include "common.h"
+#include "ffx/host_hooks.h"
 #include "ffx/gs_psm.h"
 #include "ffx/gs_image.h"
 #include "ffx/menu_transition.h"
@@ -1433,9 +1434,12 @@ void TkMenuPause(int flag)
             TkMenuDrawEnv();
             TkMenuDrawKick();
             TkVU1SyncPath();
+            ffxWidePart(FFX_WIDE_SCENE);
+            ffxWidePainted();
             TkMn2DrawScreenStrips(0x80, gray, 0, 0);
             TkVU1SyncPath();
             TkVU1SyncPath_thunk();
+            ffxWidePart(FFX_WIDE_WINDOWS);
             TkMn2DrawInitPacket();
             if (gray == PAUSE_GRAY) {
                 if (flag != 0) {

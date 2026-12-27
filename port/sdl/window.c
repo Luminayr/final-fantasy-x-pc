@@ -2,6 +2,7 @@
 #include "sdl.h"
 #include "ffx_features.h"
 #include "../graphics/interp.h"
+int TkGetNowEventJumpId(void);
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -290,6 +291,21 @@ static void present(const Shown *shown)
             blit.source.h = (Uint32)height;
         }
         SDL_BlitGPUTexture(commands, &blit);
+        /* Match side pillarboxes on the white SquareSoft logo screen (event 348) to its exact edge color */
+        if (blit.destination.x > 0 && TkGetNowEventJumpId() == 348 && width > 2 && height > 0) {
+            SDL_GPUBlitInfo side = {
+                .source = { .texture = source, .x = 1, .y = 0, .w = 1, .h = (Uint32)height },
+                .destination = { .texture = screen, .x = 0, .y = blit.destination.y, .w = blit.destination.x, .h = blit.destination.h },
+                .load_op = SDL_GPU_LOADOP_LOAD, .filter = SDL_GPU_FILTER_NEAREST,
+            };
+            SDL_BlitGPUTexture(commands, &side);
+            side.source.x = (Uint32)(width - 2);
+            side.destination.x = blit.destination.x + blit.destination.w;
+            side.destination.w = w - side.destination.x;
+            if (side.destination.w > 0) {
+                SDL_BlitGPUTexture(commands, &side);
+            }
+        }
     } else if (screen) {
         SDL_GPUColorTargetInfo target = { .texture = screen, .clear_color = { 0, 0, 0, 1 }, .load_op = SDL_GPU_LOADOP_CLEAR,
                                           .store_op = SDL_GPU_STOREOP_STORE };
@@ -343,6 +359,21 @@ static void presentSubframe(const Shown *shown, float alpha)
             blit.source.h = (Uint32)height;
         }
         SDL_BlitGPUTexture(commands, &blit);
+        /* Match side pillarboxes on the white SquareSoft logo screen (event 348) to its exact edge color */
+        if (blit.destination.x > 0 && TkGetNowEventJumpId() == 348 && width > 2 && height > 0) {
+            SDL_GPUBlitInfo side = {
+                .source = { .texture = source, .x = 1, .y = 0, .w = 1, .h = (Uint32)height },
+                .destination = { .texture = screen, .x = 0, .y = blit.destination.y, .w = blit.destination.x, .h = blit.destination.h },
+                .load_op = SDL_GPU_LOADOP_LOAD, .filter = SDL_GPU_FILTER_NEAREST,
+            };
+            SDL_BlitGPUTexture(commands, &side);
+            side.source.x = (Uint32)(width - 2);
+            side.destination.x = blit.destination.x + blit.destination.w;
+            side.destination.w = w - side.destination.x;
+            if (side.destination.w > 0) {
+                SDL_BlitGPUTexture(commands, &side);
+            }
+        }
         sdlShowRate(commands, screen, w, h);
         sdlPresentCount++;
     }

@@ -7,6 +7,7 @@
 #include <string.h>
 
 void op_view_screen_set(void);
+int TkGetNowEventJumpId(void);
 
 const char *const ffxAspectNames[FFX_ASPECTS] = { "4:3", "16:10", "16:9", "21:9" };
 const float ffxAspects[FFX_ASPECTS] = { 4.0f / 3.0f, 16.0f / 10.0f, 16.0f / 9.0f, 64.0f / 27.0f };      /* 21:9 is 2560 x 1080 */
@@ -49,12 +50,17 @@ void ffxWidePart(int part)
 
 int ffxWideSwap(void)
 {
-    int wide = s_Part != FFX_WIDE_OFF && s_Aspect != FFX_ASPECT_4_3 ? s_Aspect : FFX_ASPECT_4_3;
+    int logoScreen = TkGetNowEventJumpId() == 348;
+    int wide = (!logoScreen && s_Part != FFX_WIDE_OFF && s_Aspect != FFX_ASPECT_4_3) ? s_Aspect : FFX_ASPECT_4_3;
+    float wantWide;
 
     ffxWidePart(FFX_WIDE_OFF);
     if (s_Aspect != ffxOptions.aspect) {      /* only between two frames */
         s_Aspect = ffxOptions.aspect;
-        ffxWide = s_Aspect == FFX_ASPECT_4_3 ? 1.0f : ffxAspects[FFX_ASPECT_4_3] / ffxAspects[s_Aspect];
+    }
+    wantWide = (logoScreen || s_Aspect == FFX_ASPECT_4_3) ? 1.0f : ffxAspects[FFX_ASPECT_4_3] / ffxAspects[s_Aspect];
+    if (ffxWide != wantWide) {
+        ffxWide = wantWide;
         op_view_screen_set();
     }
     return wide;
