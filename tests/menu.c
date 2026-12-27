@@ -108,24 +108,28 @@ static void moving(void)
     /* Debug & Blitzball cheats page */
     menuPage(&m, MENU_DEBUG);
     m.debugDiscMask = FFX_DBG_DISC_EVENT_0 | FFX_DBG_DISC_EVENT_1 | FFX_DBG_DISC_EVENT_347 | FFX_DBG_DISC_EVENT_355;
-    CHECK(menuRows(MENU_DEBUG) > 8);
+    CHECK(menuRows(MENU_DEBUG) > 11);
+    menuInput(&m, MENU_RIGHT);             /* dbgEngineDebug */
+    CHECK(m.s.dbgEngineDebug == 1);
+    menuSelect(&m, 3, 0);
     menuInput(&m, MENU_RIGHT);             /* dbgBlitzCheats */
     CHECK(m.s.dbgBlitzCheats == 1);
     menuInput(&m, MENU_DOWN);
     menuInput(&m, MENU_RIGHT);             /* dbgInvincible */
     CHECK(m.s.dbgInvincible == 1);
-    menuSelect(&m, 8, 0);                  /* Developer Debug Menu (Event 1) */
+    menuSelect(&m, 11, 0);                 /* Developer Debug Menu (Event 1) */
     menuInput(&m, MENU_CONFIRM);
     CHECK(m.want == MENU_WANT_DEBUG && m.wantDebug == FFX_DBG_EVENT_DEV_MENU && !m.open);
 
     menuOpen(&m);
     menuPage(&m, MENU_DEBUG);
     m.debugDiscMask = FFX_DBG_DISC_EVENT_0 | FFX_DBG_DISC_EVENT_1;
-    menuSelect(&m, 21, 0);                 /* Katano Debug (Event 5) — stripped on PAL */
+    menuSelect(&m, 24, 0);                 /* Sample Debug (Event 2) — stripped on PAL */
     menuInput(&m, MENU_CONFIRM);
     CHECK(m.want == MENU_WANT_NOTHING && m.open);
-    menuInput(&m, MENU_BACK);
-    CHECK(!m.open);
+    m.debugDiscMask |= FFX_DBG_DISC_EVENT_2;
+    menuInput(&m, MENU_CONFIRM);           /* Available when present on a non-PAL/beta disc */
+    CHECK(m.want == MENU_WANT_DEBUG && m.wantDebug == FFX_DBG_EVENT_SAMPLE && !m.open);
 }
 
 static void binding(void)
@@ -197,6 +201,7 @@ static void file(void)
     a.forceHighPoly = 1, a.bugfixes = 1, a.fixBlastPunch = 1, a.fixDeltaAttack = 1,
     a.fixOpuVran = 1, a.fixMoviePack = 1, a.fixUnderwaterSfx = 1, a.fixMiscBugs = 1,
     a.fixWidescreenChr = 1, a.fixFpuClamp = 1,
+    a.dbgEngineDebug = 1, a.dbgEffectDebug = 1, a.dbgMenuDebugHud = 1,
     a.dbgBlitzCheats = 1, a.dbgInvincible = 1, a.dbgFreeMp = 1, a.dbgAlwaysCrit = 1,
     a.dbgFixedDamage = 2, a.dbgApGil100x = 1, a.dbgRareSteal = 1, a.dbgFirstStrike = 1,
     a.keys[3] = SDL_SCANCODE_P, a.pads[1] = SDL_GAMEPAD_BUTTON_GUIDE;

@@ -38,6 +38,7 @@ typedef struct Settings {
     int bugfixes, fixBlastPunch, fixDeltaAttack, fixOpuVran, fixMoviePack, fixUnderwaterSfx, fixMiscBugs;
     int fixWidescreenChr, fixFpuClamp;
     /* Debug & Cheats (all default 0 / OFF) */
+    int dbgEngineDebug, dbgEffectDebug, dbgMenuDebugHud;
     int dbgBlitzCheats, dbgInvincible, dbgFreeMp, dbgAlwaysCrit, dbgFixedDamage, dbgApGil100x, dbgRareSteal, dbgFirstStrike;
     int keys[PAD_KEYS];         /* scancodes: libpad's 16 buttons, then both ends of right x, right y, left x, left y */
     int pads[PAD_BUTTONS];      /* SDL_GamepadButton or PAD_*_TRIGGER */

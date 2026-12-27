@@ -18,16 +18,24 @@ typedef enum FfxDebugAction {
     FFX_DBG_EVENT_AIRSHIP_BRIDGE,   /* Event 322: Fahrenheit Airship Bridge */
     FFX_DBG_EVENT_NEW_GAME,         /* Event 23: New Game / Sphere Grid Selection */
 
-    /* Version-specific sub-debug events referenced by Event 1 (present on beta/prototype/some builds) */
+    /* Version-specific sub-debug events referenced by Event 1 (present on JP/USA/beta/prototype discs) */
+    FFX_DBG_EVENT_SAMPLE,           /* Event 2: Sample Debug */
+    FFX_DBG_EVENT_SAMPLE2,          /* Event 3: Sample 2 Debug */
+    FFX_DBG_EVENT_SASAOKA_EV,       /* Event 4: Sasaoka Event Debug */
     FFX_DBG_EVENT_KATANO,           /* Event 5: Katano Event Debug */
+    FFX_DBG_EVENT_CAMERA,           /* Event 6: Camera Debug */
+    FFX_DBG_EVENT_SUGIMOTO,         /* Event 7: Sugimoto Debug */
+    FFX_DBG_EVENT_DEBUG8,           /* Event 8: Version Debug 8 */
     FFX_DBG_EVENT_SOUND,            /* Event 9: Sound Debug */
     FFX_DBG_EVENT_YANAGIMACHI,      /* Event 10: Yanagimachi Field Debug */
     FFX_DBG_EVENT_SASAOKA,          /* Event 11: Sasaoka Movie/Map Debug */
+    FFX_DBG_EVENT_DEBUG12,          /* Event 12: Version Debug 12 */
     FFX_DBG_EVENT_MINEKAWA,         /* Event 13: Minekawa Sound Debug */
     FFX_DBG_EVENT_MENU_TEST,        /* Event 14: Menu Debug */
     FFX_DBG_EVENT_ISHII,            /* Event 15: Ishii Field Debug */
     FFX_DBG_EVENT_NAKAZAWA,         /* Event 25: Nakazawa Test Map */
     FFX_DBG_EVENT_MONSTER_SPHERE,   /* Event 378: Monster / Sphere Grid Test */
+    FFX_DBG_EVENT_CUSTOM,           /* Arbitrary event:<N> jump (any version/disc) */
 
     /* Original built-in system menus via Sg_MenuSetReserve */
     FFX_DBG_MENU_SAVE,              /* TK_MENU_MODE_SAVE: Save Anywhere */
@@ -69,10 +77,20 @@ enum {
     FFX_DBG_DISC_EVENT_25  = 1u << 9,
     FFX_DBG_DISC_EVENT_347 = 1u << 10,
     FFX_DBG_DISC_EVENT_355 = 1u << 11,
-    FFX_DBG_DISC_EVENT_378 = 1u << 12
+    FFX_DBG_DISC_EVENT_378 = 1u << 12,
+    FFX_DBG_DISC_EVENT_2   = 1u << 13,
+    FFX_DBG_DISC_EVENT_3   = 1u << 14,
+    FFX_DBG_DISC_EVENT_4   = 1u << 15,
+    FFX_DBG_DISC_EVENT_6   = 1u << 16,
+    FFX_DBG_DISC_EVENT_7   = 1u << 17,
+    FFX_DBG_DISC_EVENT_8   = 1u << 18,
+    FFX_DBG_DISC_EVENT_12  = 1u << 19
 };
 
 typedef struct FfxDebugFlags {
+    int engineDebug;      /* ffx_debugmode (free camera, Sg_DbDraw wireframes, debug hooks) */
+    int effectDebug;      /* g_OpDebugMode (original particle/effect debugger) */
+    int menuDebugHud;     /* g_TODebugPrintFlag (original shop/menu/pad debug overlay) */
     int invincible;       /* g_BtlDebugNoDamageParty */
     int freeMp;           /* g_BtlDebugFreeMp + g_BtlDebugNoCost */
     int alwaysCrit;       /* g_BtlDebugAlwaysHit + g_BtlDebugAlwaysCrit */

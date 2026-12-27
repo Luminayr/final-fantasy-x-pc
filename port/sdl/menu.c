@@ -44,6 +44,9 @@ void sdlFeaturesSync(void)
     ffxFeatures.fixMiscBugs = sdlSettings.fixMiscBugs;
     ffxFeatures.fixWidescreenChr = sdlSettings.fixWidescreenChr;
     ffxFeatures.fixFpuClamp = sdlSettings.fixFpuClamp;
+    ffxDebugFlags.engineDebug = sdlSettings.dbgEngineDebug;
+    ffxDebugFlags.effectDebug = sdlSettings.dbgEffectDebug;
+    ffxDebugFlags.menuDebugHud = sdlSettings.dbgMenuDebugHud;
     ffxDebugFlags.blitzCheats = sdlSettings.dbgBlitzCheats;
     ffxDebugFlags.invincible = sdlSettings.dbgInvincible;
     ffxDebugFlags.freeMp = sdlSettings.dbgFreeMp;

@@ -13,6 +13,7 @@
 #include "ffx/menu_screens.h"
 #include "game_libc_end.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* Game functions & globals */
@@ -35,6 +36,7 @@ void MsGetSavePartyMember(int *, int *, int *);
 void TkMsImportantSet(int a);
 int TkGetNowEventJumpId(void);
 
+extern s8 g_TODebugPrintFlag;
 extern s8 g_BtlDebugNoDamageParty;
 extern s8 g_BtlDebugFreeMp;
 extern s8 g_BtlDebugNoCost;
@@ -53,6 +55,7 @@ static volatile int s_PendingAction = FFX_DBG_NONE;
 static int s_FlagsDirty;
 static int s_AppliedAnyFlag;
 static int s_CliPending = FFX_DBG_NONE;
+static int s_CustomEventId = -1;
 
 enum { GROUP_EVENTS = 12 };
 
@@ -103,8 +106,26 @@ FfxDebugAction ffxDebugParseName(const char *name)
     if (!strcmp(name, "newgame") || !strcmp(name, "event23")) {
         return FFX_DBG_EVENT_NEW_GAME;
     }
+    if (!strcmp(name, "sample") || !strcmp(name, "event2")) {
+        return FFX_DBG_EVENT_SAMPLE;
+    }
+    if (!strcmp(name, "sample2") || !strcmp(name, "event3")) {
+        return FFX_DBG_EVENT_SAMPLE2;
+    }
+    if (!strcmp(name, "sasaoka-ev") || !strcmp(name, "event4")) {
+        return FFX_DBG_EVENT_SASAOKA_EV;
+    }
     if (!strcmp(name, "katano") || !strcmp(name, "event5")) {
         return FFX_DBG_EVENT_KATANO;
+    }
+    if (!strcmp(name, "camera") || !strcmp(name, "event6")) {
+        return FFX_DBG_EVENT_CAMERA;
+    }
+    if (!strcmp(name, "sugimoto") || !strcmp(name, "event7")) {
+        return FFX_DBG_EVENT_SUGIMOTO;
+    }
+    if (!strcmp(name, "event8")) {
+        return FFX_DBG_EVENT_DEBUG8;
     }
     if (!strcmp(name, "sound") || !strcmp(name, "event9")) {
         return FFX_DBG_EVENT_SOUND;
@@ -114,6 +135,9 @@ FfxDebugAction ffxDebugParseName(const char *name)
     }
     if (!strcmp(name, "sasaoka") || !strcmp(name, "event11")) {
         return FFX_DBG_EVENT_SASAOKA;
+    }
+    if (!strcmp(name, "event12")) {
+        return FFX_DBG_EVENT_DEBUG12;
     }
     if (!strcmp(name, "minekawa") || !strcmp(name, "event13")) {
         return FFX_DBG_EVENT_MINEKAWA;
@@ -181,6 +205,10 @@ FfxDebugAction ffxDebugParseName(const char *name)
     if (!strcmp(name, "blitz-dump")) {
         return FFX_DBG_BLITZ_DUMP_STATE;
     }
+    if (!strncmp(name, "event:", 6) && name[6] >= '0' && name[6] <= '9') {
+        s_CustomEventId = (int)strtol(name + 6, 0, 10);
+        return FFX_DBG_EVENT_CUSTOM;
+    }
     return FFX_DBG_NONE;
 }
 
@@ -189,10 +217,17 @@ unsigned int ffxDebugDiscMask(void)
     static const struct { int eventId; unsigned int bit; } table[] = {
         { 0,   FFX_DBG_DISC_EVENT_0 },
         { 1,   FFX_DBG_DISC_EVENT_1 },
+        { 2,   FFX_DBG_DISC_EVENT_2 },
+        { 3,   FFX_DBG_DISC_EVENT_3 },
+        { 4,   FFX_DBG_DISC_EVENT_4 },
         { 5,   FFX_DBG_DISC_EVENT_5 },
+        { 6,   FFX_DBG_DISC_EVENT_6 },
+        { 7,   FFX_DBG_DISC_EVENT_7 },
+        { 8,   FFX_DBG_DISC_EVENT_8 },
         { 9,   FFX_DBG_DISC_EVENT_9 },
         { 10,  FFX_DBG_DISC_EVENT_10 },
         { 11,  FFX_DBG_DISC_EVENT_11 },
+        { 12,  FFX_DBG_DISC_EVENT_12 },
         { 13,  FFX_DBG_DISC_EVENT_13 },
         { 14,  FFX_DBG_DISC_EVENT_14 },
         { 15,  FFX_DBG_DISC_EVENT_15 },
@@ -357,8 +392,26 @@ static void executeAction(FfxDebugAction action)
     case FFX_DBG_EVENT_NEW_GAME:
         jumpEvent(23, "NEW GAME / GRID");
         break;
+    case FFX_DBG_EVENT_SAMPLE:
+        jumpEvent(2, "SAMPLE DEBUG");
+        break;
+    case FFX_DBG_EVENT_SAMPLE2:
+        jumpEvent(3, "SAMPLE 2 DEBUG");
+        break;
+    case FFX_DBG_EVENT_SASAOKA_EV:
+        jumpEvent(4, "SASAOKA EVENT DEBUG");
+        break;
     case FFX_DBG_EVENT_KATANO:
         jumpEvent(5, "KATANO DEBUG");
+        break;
+    case FFX_DBG_EVENT_CAMERA:
+        jumpEvent(6, "CAMERA DEBUG");
+        break;
+    case FFX_DBG_EVENT_SUGIMOTO:
+        jumpEvent(7, "SUGIMOTO DEBUG");
+        break;
+    case FFX_DBG_EVENT_DEBUG8:
+        jumpEvent(8, "DEBUG EVENT 8");
         break;
     case FFX_DBG_EVENT_SOUND:
         jumpEvent(9, "SOUND DEBUG");
@@ -368,6 +421,9 @@ static void executeAction(FfxDebugAction action)
         break;
     case FFX_DBG_EVENT_SASAOKA:
         jumpEvent(11, "SASAOKA DEBUG");
+        break;
+    case FFX_DBG_EVENT_DEBUG12:
+        jumpEvent(12, "DEBUG EVENT 12");
         break;
     case FFX_DBG_EVENT_MINEKAWA:
         jumpEvent(13, "MINEKAWA DEBUG");
@@ -383,6 +439,13 @@ static void executeAction(FfxDebugAction action)
         break;
     case FFX_DBG_EVENT_MONSTER_SPHERE:
         jumpEvent(378, "MONSTER/SPHERE TEST");
+        break;
+    case FFX_DBG_EVENT_CUSTOM:
+        if (s_CustomEventId >= 0) {
+            char label[32];
+            snprintf(label, sizeof(label), "EVENT %d", s_CustomEventId);
+            jumpEvent(s_CustomEventId, label);
+        }
         break;
     case FFX_DBG_MENU_SAVE:
         openSystemMenu(TK_MENU_MODE_SAVE, "SAVE MENU");
@@ -476,7 +539,8 @@ static void executeAction(FfxDebugAction action)
 
 static void syncBattleDebugFlags(void)
 {
-    int any = ffxDebugFlags.invincible || ffxDebugFlags.freeMp || ffxDebugFlags.alwaysCrit ||
+    int any = ffxDebugFlags.engineDebug || ffxDebugFlags.effectDebug || ffxDebugFlags.menuDebugHud ||
+              ffxDebugFlags.invincible || ffxDebugFlags.freeMp || ffxDebugFlags.alwaysCrit ||
               ffxDebugFlags.fixedDamage || ffxDebugFlags.apGil100x || ffxDebugFlags.rareSteal ||
               ffxDebugFlags.firstStrike;
 
@@ -485,6 +549,9 @@ static void syncBattleDebugFlags(void)
     }
     s_AppliedAnyFlag = any;
     s_FlagsDirty = 0;
+    ffx_debugmode           = (s8)(ffxDebugFlags.engineDebug ? 1 : 0);
+    g_OpDebugMode           = (s8)(ffxDebugFlags.effectDebug ? 1 : 0);
+    g_TODebugPrintFlag      = (s8)(ffxDebugFlags.menuDebugHud ? 1 : 0);
     g_BtlDebugNoDamageParty = (s8)(ffxDebugFlags.invincible ? 1 : 0);
     g_BtlDebugFreeMp        = (s8)(ffxDebugFlags.freeMp ? 1 : 0);
     g_BtlDebugNoCost        = (s8)(ffxDebugFlags.freeMp ? 1 : 0);
