@@ -160,7 +160,7 @@ static void crash(int number)
 
 void hostCatchCrashes(void (*fn)(void))
 {
-    static const int numbers[] = { SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT };
+    static const int numbers[] = { SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT, SIGTRAP };
     struct sigaction action, old;
     unsigned i;
 
