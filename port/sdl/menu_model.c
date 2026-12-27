@@ -1,5 +1,6 @@
 /* What the Escape menu holds and how it reacts. */
 #include "menu.h"
+#include "ffx_debug_menus.h"
 #include <SDL3/SDL.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -28,6 +29,7 @@ static const char *const s_Renderer[] = { "GPU", "Software" };
 static const char *const s_Speed[] = { "1x", "1.5x", "2x", "3x", "4x", "8x" };
 static const char *const s_Encounters[] = { "Normal", "None", "More (3x)" };
 static const char *const s_BugfixPreset[] = { "Vanilla", "Recommended" };
+static const char *const s_FixedDamage[] = { "Off", "9,999", "99,999" };
 static const char *const s_Vibration[] = { "Off", "25%", "50%", "75%", "100%" };
 static const char *const s_Volume[] = { "0%", "5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%", "45%", "50%",
                                         "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%" };
@@ -86,6 +88,58 @@ static const Choice s_Bugfixes[] = {
 static const Choice s_Controls[] = {
     CHOICE("Vibration strength", vibration, s_Vibration, 1, "The game's own Config must have Vibration on as well."),
 };
+static const Choice s_Debug[] = {
+    CHOICE("Blitzball cheats", dbgBlitzCheats, s_OffOn, 0, "Keep Besaid Aurochs at Lv 99, 99-game contracts, and all 60 techs unlocked."),
+    CHOICE("Party invincible", dbgInvincible, s_OffOn, 0, "Original g_BtlDebugNoDamageParty: party takes 0 damage in battle."),
+    CHOICE("Free MP & Overdrive", dbgFreeMp, s_OffOn, 0, "Original g_BtlDebugFreeMp + g_BtlDebugNoCost: 0 MP and always-ready Overdrives."),
+    CHOICE("Always hit & crit", dbgAlwaysCrit, s_OffOn, 0, "Original g_BtlDebugAlwaysHit + g_BtlDebugAlwaysCrit: 100% hit, steal, and crits."),
+    CHOICE("Fixed damage", dbgFixedDamage, s_FixedDamage, 0, "Original g_BtlDebugDamage10000 / 100000: force 9,999 or 99,999 damage."),
+    CHOICE("100x AP & Gil", dbgApGil100x, s_OffOn, 0, "Original g_BtlDebugApX100 + g_BtlDebugGilX100: 100x battle AP and Gil."),
+    CHOICE("Always rare steal", dbgRareSteal, s_OffOn, 0, "Original g_BtlDebugRareSteal: always receive the rare steal item."),
+    CHOICE("Always first strike", dbgFirstStrike, s_OffOn, 0, "Original g_BtlFirstAttackSet: always get a preemptive strike in battle."),
+};
+
+typedef struct DebugActionRow {
+    const char *label, *value, *help;
+    int action;
+    unsigned int discBit;       /* 0: always available; otherwise FFX_DBG_DISC_EVENT_* */
+    int closesMenu;             /* 1: close Escape menu to enter the in-game menu/event immediately */
+} DebugActionRow;
+
+static const DebugActionRow s_DebugActions[] = {
+    { "Developer Debug Menu", "Open (Event 1)",  "Original Square debug menu (katano/ishii/menu/sound/nakazawa).", FFX_DBG_EVENT_DEV_MENU,       FFX_DBG_DISC_EVENT_1,   1 },
+    { "Debug Boot Room",      "Open (Event 0)",  "Original ffx_debugmode startup room (Event 0, map 1).",          FFX_DBG_EVENT_BOOT_ROOM,      FFX_DBG_DISC_EVENT_0,   1 },
+    { "Blitzball Stadium",    "Open (Event 347)","Jump straight to the Blitzball Stadium menu (League/Cup/Teams).", FFX_DBG_EVENT_BLITZ_STADIUM,  FFX_DBG_DISC_EVENT_347, 1 },
+    { "Blitzball Tutorial",   "Open (Event 355)","Jump straight to the Blitzball Tutorial menu.",                   FFX_DBG_EVENT_BLITZ_TUTORIAL, FFX_DBG_DISC_EVENT_355, 1 },
+    { "Blitz: Max Aurochs",   "Apply",           "Set Besaid Aurochs to Lv 99, 9999 EXP, 99 contracts & 60 techs.", FFX_DBG_BLITZ_MAX_TEAM,       0,                      0 },
+    { "Blitz: All 60 Techs",  "Apply",           "Unlock all 60 Blitzball techniques for all 60 players.",          FFX_DBG_BLITZ_ALL_TECHS,      0,                      0 },
+    { "Save Anywhere",        "Open",            "Open the in-game Save Sphere menu from any field.",               FFX_DBG_MENU_SAVE,            0,                      1 },
+    { "Load Game",            "Open",            "Open the in-game Load Game menu from any field.",                 FFX_DBG_MENU_LOAD,            0,                      1 },
+    { "Item Shop",            "Open",            "Open the built-in Item Shop menu (TK_MENU_MODE_ITEM_SHOP).",      FFX_DBG_MENU_ITEM_SHOP,       0,                      1 },
+    { "Weapon Shop",          "Open",            "Open the built-in Weapon Shop menu (TK_MENU_MODE_WEAPON_SHOP).",  FFX_DBG_MENU_WEAPON_SHOP,     0,                      1 },
+    { "Name Entry",           "Open",            "Open the built-in Name Entry screen (TK_MENU_MODE_NAME_ENTRY).",  FFX_DBG_MENU_NAME_ENTRY,      0,                      1 },
+    { "Airship Bridge",       "Open (Event 322)","Jump directly to the Fahrenheit Airship Bridge (Event 322).",     FFX_DBG_EVENT_AIRSHIP_BRIDGE, 0,                      1 },
+    { "New Game / Grid",      "Open (Event 23)", "Jump to New Game Sphere Grid selection (Event 23).",              FFX_DBG_EVENT_NEW_GAME,       0,                      1 },
+    { "Katano Debug",         "Open (Event 5)",  "Version-specific Event 1 sub-menu: Katano event test.",           FFX_DBG_EVENT_KATANO,         FFX_DBG_DISC_EVENT_5,   1 },
+    { "Sound Debug",          "Open (Event 9)",  "Version-specific Event 1 sub-menu: Sound test.",                  FFX_DBG_EVENT_SOUND,          FFX_DBG_DISC_EVENT_9,   1 },
+    { "Yanagimachi Debug",    "Open (Event 10)", "Version-specific Event 1 sub-menu: Yanagimachi field test.",      FFX_DBG_EVENT_YANAGIMACHI,    FFX_DBG_DISC_EVENT_10,  1 },
+    { "Sasaoka Map Debug",    "Open (Event 11)", "Version-specific Event 1 sub-menu: Sasaoka movie/map test.",      FFX_DBG_EVENT_SASAOKA,        FFX_DBG_DISC_EVENT_11,  1 },
+    { "Minekawa Sound",       "Open (Event 13)", "Version-specific Event 1 sub-menu: Minekawa sound test.",         FFX_DBG_EVENT_MINEKAWA,       FFX_DBG_DISC_EVENT_13,  1 },
+    { "Menu Debug",           "Open (Event 14)", "Version-specific Event 1 sub-menu: Menu test.",                   FFX_DBG_EVENT_MENU_TEST,      FFX_DBG_DISC_EVENT_14,  1 },
+    { "Ishii Field Debug",    "Open (Event 15)", "Version-specific Event 1 sub-menu: Ishii field test.",            FFX_DBG_EVENT_ISHII,          FFX_DBG_DISC_EVENT_15,  1 },
+    { "Nakazawa Test Map",    "Open (Event 25)", "Version-specific Event 1 sub-menu: Nakazawa test map.",           FFX_DBG_EVENT_NAKAZAWA,       FFX_DBG_DISC_EVENT_25,  1 },
+    { "Monster/Sphere Test",  "Open (Event 378)","Version-specific Event 1 sub-menu: Monster & Sphere Grid test.",  FFX_DBG_EVENT_MONSTER_SPHERE, FFX_DBG_DISC_EVENT_378, 1 },
+    { "Full Party & Aeons",   "Apply",           "Original MsDebugFullMember + MsDebugFullSummon (all 18 slots).",  FFX_DBG_CMD_FULL_PARTY,       0,                      0 },
+    { "Max Stats (99999)",    "Apply",           "Original MsDebugFullStats: 99,999 HP, 9,999 MP, 255 all stats.",  FFX_DBG_CMD_FULL_STATS,       0,                      0 },
+    { "All Commands",         "Apply",           "Original MsDebugFullCommand: unlock all skills, magic & limits.", FFX_DBG_CMD_FULL_COMMANDS,    0,                      0 },
+    { "All Items x99",        "Apply",           "Original MsDebugFullItem: 99 of all 112 inventory items.",        FFX_DBG_CMD_FULL_ITEMS,       0,                      0 },
+    { "Max Gil & 98 S.Lv",    "Apply",           "Original MsDebugFullGill + MsDebugSetAllSP (999M Gil, 98 S.Lv).", FFX_DBG_CMD_MAX_GIL_SP,       0,                      0 },
+    { "All Al Bhed Primers",  "Apply",           "Unlock all 26 Al Bhed Primers (Native_c028_ImportantSetAll).",    FFX_DBG_CMD_ALL_ALBHED,       0,                      0 },
+    { "Overdrive Modes: 1",   "Apply",           "Original MsDebugAbilityOne: 1 use left for all Overdrive modes.", FFX_DBG_CMD_OVERDRIVE_MODES,  0,                      0 },
+    { "Battle: Foes 1 HP",    "Apply",           "Original MsDebugWeakMonsters(1): set active battle foes to 1 HP.",FFX_DBG_CMD_WEAK_MONSTERS,    0,                      0 },
+    { "Battle: Heal Party",   "Apply",           "Original MsDebugWeakParty(0): fully heal party HP in battle.",    FFX_DBG_CMD_HEAL_PARTY,       0,                      0 },
+};
+enum { DEBUG_ACTIONS = sizeof(s_DebugActions) / sizeof(*s_DebugActions) };
 
 /* the order of the rows after s_Controls: indices of Settings.keys */
 static const unsigned char s_Order[PAD_KEYS] = { 12, 14, 15, 13, 6, 5, 7, 4, 2, 3, 0, 1, 11, 8, 9, 10, 22, 23, 20, 21, 18, 19, 16, 17 };
@@ -112,6 +166,9 @@ static const Choice *choices(int page, int *count)
     case MENU_BUGFIXES:
         *count = sizeof(s_Bugfixes) / sizeof(*s_Bugfixes);
         return s_Bugfixes;
+    case MENU_DEBUG:
+        *count = sizeof(s_Debug) / sizeof(*s_Debug);
+        return s_Debug;
     }
     *count = 0;
     return 0;
@@ -122,12 +179,18 @@ int menuRows(int page)
     int count;
 
     choices(page, &count);
-    return page == MENU_CONTROLS ? count + PAD_KEYS : page == MENU_DISC ? DISC_ROWS : count;
+    if (page == MENU_CONTROLS) {
+        return count + PAD_KEYS;
+    }
+    if (page == MENU_DEBUG) {
+        return count + DEBUG_ACTIONS;
+    }
+    return page == MENU_DISC ? DISC_ROWS : count;
 }
 
 const char *menuPageName(int page)
 {
-    static const char *const names[MENU_PAGES] = { "Graphics", "Controls", "Audio", "Game", "QoL", "Bugfixes", "Disc & Saves" };
+    static const char *const names[MENU_PAGES] = { "Graphics", "Controls", "Audio", "Game", "QoL", "Bugfixes", "Debug", "Disc & Saves" };
 
     return names[page];
 }
@@ -218,6 +281,17 @@ void menuRow(const Menu *m, int row, MenuRow *r)
         } else {
             snprintf(value, sizeof(value), "%s", keyName(m->s.keys[index]));
             r->value = value;
+        }
+    } else if (m->page == MENU_DEBUG) {
+        const DebugActionRow *a = &s_DebugActions[row - count];
+
+        r->label = a->label;
+        r->kind = MENU_ROW_OPEN;
+        r->help = a->help;
+        if (a->discBit && m->debugDiscMask && !(m->debugDiscMask & a->discBit)) {
+            r->value = "Not on disc";
+        } else {
+            r->value = a->value;
         }
     } else if (row == DISC_IMAGE) {
         r->label = "Disc image";
@@ -435,6 +509,20 @@ static void confirm(Menu *m)
     } else if (m->page == MENU_CONTROLS) {
         m->capturing = 1;
         *m->status = 0;
+    } else if (m->page == MENU_DEBUG) {
+        const DebugActionRow *a = &s_DebugActions[m->row - count];
+
+        if (a->discBit && m->debugDiscMask && !(m->debugDiscMask & a->discBit)) {
+            menuStatus(m, "This debug event was stripped from this disc version.");
+        } else {
+            m->want = MENU_WANT_DEBUG;
+            m->wantDebug = a->action;
+            if (a->closesMenu) {
+                m->open = 0;
+            } else {
+                menuStatus(m, "Queued — applies as soon as you resume the game.");
+            }
+        }
     } else if (m->row == DISC_IMAGE) {
         m->want = MENU_WANT_DISC;
     } else if (m->card) {

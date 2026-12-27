@@ -5,6 +5,7 @@ src/game/atel/atel_12A0B8.c
 src/game/atel/atel_12C788.c
 src/game/atel/atel_12F740.c
 src/game/atel/atel_138588.c
+src/game/atel/atel_14D940.c
 src/game/battle/ms_1AC0B8.c
 src/game/battle/ms_1ACFD8.c
 src/game/battle/ms_1C0C98.c

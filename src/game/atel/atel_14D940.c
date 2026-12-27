@@ -690,6 +690,8 @@ extern char *AtelGetBinHdrExpandSoundEvent(ScrBlobQ *p);
 extern void AtelEventPlayMusic(ScrBlobQ *script);
 extern void AtelAllClearEffectFlags2(void);
 
+extern int ffxDebugOnMissingEvent(int eventId);
+
 void AtelEventSetUp(int id)
 {
     AtelDbgWork dbg;
@@ -732,13 +734,25 @@ void AtelEventSetUp(int id)
         func_2058750();
     }
     AtelPs2DebugString(g_AtelSetupMsgLoadEvent);
+    if (TkCdSize(0xC, id * 0x12) <= 0 && ffxDebugOnMissingEvent(id)) {
+        id = 1;
+    }
     ev = TkCdReadWithMallocWithMessage(0xC, id * 0x12);
     AtelPs2DebugString(g_AtelSetupMsgLoadEventDone);
     if (ev[0] != 'E' || ev[1] != 'V') {
         AtelPs2DebugString(g_AtelSetupMsgNoEvent);
+        if (ffxDebugOnMissingEvent(id)) {
+            TkFree(ev);
+            ev = TkCdReadWithMallocWithMessage(0xC, 1 * 0x12);
+            if (ev[0] == 'E' && ev[1] == 'V') {
+                id = 1;
+                goto event_loaded;
+            }
+        }
         while (1) {
         }
     }
+event_loaded:
     p8 = 0;
     p14 = 0;
     AtelPs2DebugString(g_AtelSetupMsgInitBinHdr);

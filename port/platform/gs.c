@@ -1,6 +1,7 @@
 /* libgraph: display and drawing environments. The functions that fill packets come from the decompilation (src/sdk/libgraph);
  * those that drive the hardware are replaced. */
 #include "platform.h"
+#include "ffx_debug_menus.h"
 #include "backend.h"
 #include "ffx/gs_image.h"
 
@@ -395,6 +396,7 @@ int sceGsSwapDBuffDc(SgDBuffDc *base, int side)
     if (ffxOptions.probe) {
         ffxSceneTest();
     }
+    ffxDebugMenusTick();
     if (ffxOptions.frames && ffxFrameCount >= ffxOptions.frames) {
         ffxStop("the requested number of frames");
     }

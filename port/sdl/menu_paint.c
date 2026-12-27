@@ -19,7 +19,7 @@
 #include "../third_party/ibm_plex_sans.ttf.inc"
 
 enum { WIDTH = 1280, HEIGHT = 960, ROW_TOP = 200, ROW_STEP = 70, ROW_HEIGHT = 56, LABEL_END = 410, VALUE_LEFT = 462, VALUE_RIGHT = 1170,
-       VALUE_MIDDLE = 780, VALUE_ONE = 640, VALUE_TWO = 920, TAB_TOP = 94, TAB_HEIGHT = 56, TAB_LEFT = 148, TAB_GAP = 42,
+       VALUE_MIDDLE = 780, VALUE_ONE = 640, VALUE_TWO = 920, TAB_TOP = 94, TAB_HEIGHT = 56, TAB_LEFT = 136, TAB_GAP = 26,
        BUTTON_TOP = 834, BUTTON_WIDTH = 340, BUTTON_STEP = 380, BUTTON_HEIGHT = 52, TEXT = 30 };
 
 typedef struct Color {
@@ -335,12 +335,12 @@ void menuPaint(MenuImage *image, const Menu *m)
 
     stroke(&p, 130, TAB_TOP, WIDTH - 190, TAB_HEIGHT, (Color){ .12f, .12f, .13f }, (Color){ .12f, .12f, .13f }, 26, 0, 6);
     for (i = 0; i < MENU_PAGES; i++) {
-        float w = textWidth(menuPageName(i), 29);
+        float w = textWidth(menuPageName(i), 27);
 
         if (i == m->page) {
             underline(&p, x + 2, 133, w * .9f, 8 + i);
         }
-        text(&p, x, 131, 29, menuPageName(i), i == m->page ? s_White : s_Grey, LEFT, 0);
+        text(&p, x, 131, 27, menuPageName(i), i == m->page ? s_White : s_Grey, LEFT, 0);
         x += w + TAB_GAP;
     }
     fill(&p, 0, 162, WIDTH, 22, s_Navy);
@@ -386,7 +386,7 @@ MenuPlace menuAt(const MenuImage *image, const Menu *m, float px, float py)
 
     if (y >= TAB_TOP && y < TAB_TOP + TAB_HEIGHT) {
         for (i = 0; i < MENU_PAGES; i++) {
-            float w = textWidth(menuPageName(i), 29);
+            float w = textWidth(menuPageName(i), 27);
 
             if (x >= at - TAB_GAP / 2 && x < at + w + TAB_GAP / 2) {
                 place.what = MENU_AT_PAGE;
