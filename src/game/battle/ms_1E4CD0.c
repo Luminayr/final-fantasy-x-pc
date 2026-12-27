@@ -949,7 +949,9 @@ s32 Native_7042_btlMes(Actor *arg0, AtelOpState *arg1, ScriptCtx *arg2) {
     temp_18 = AtelPopStackInteger(arg0, arg2);
     temp_17 = Clamp0To6(AtelPopStackInteger(arg0, arg2));
     temp_16 = btl.sceneBanks[1].messages;
+#ifndef FFX_BTL_LEGACY
     btl.lastMessage = temp_18;
+#endif
     if (temp_16 != 0) {
         TODrawAMES(temp_17, (u8 *)temp_16 + temp_16[temp_18 * 2 + MsGetSaveConfigHiragana()].offset, temp_19, temp_20, temp_21);
     }
@@ -970,7 +972,9 @@ s32 Native_711f_BtlMsgDrawAmes(Actor *arg0, AtelOpState *arg1, ScriptCtx *arg2) 
     temp_18 = AtelPopStackInteger(arg0, arg2);
     temp_17 = Clamp0To6(AtelPopStackInteger(arg0, arg2));
     temp_16 = btl.sceneBanks[0].messages;
+#ifndef FFX_BTL_LEGACY
     btl.lastMessage = temp_18;
+#endif
     if (temp_16 != 0) {
         if (MsGetBattleMessageFlag() != 0) {
             TODrawAMES(temp_17, (u8 *)temp_16 + temp_16[temp_18 * 2 + MsGetSaveConfigHiragana()].offset, temp_19, temp_20, temp_21);
@@ -987,7 +991,9 @@ int Native_7072_btlmes2(Actor *a, AtelOpState *unused, ScriptCtx *ctx)
     GameState *g = &btl;
     BattleTextOffset *p;
 
+#ifndef FFX_BTL_LEGACY
     g->lastMessage = x;
+#endif
     p = g->sceneBanks[1].messages;
     if (p != 0) {
         TODrawAMES_EVJIMAKU(y, (u8 *)p + p[x * 2 + MsGetSaveConfigHiragana()].offset);
@@ -1012,7 +1018,9 @@ int Native_70b7_btlmesa(Actor *a, AtelOpState *unused, ScriptCtx *ctx)
     GameState *g = &btl;
     BattleTextOffset *p;
 
+#ifndef FFX_BTL_LEGACY
     g->lastMessage = x;
+#endif
     p = g->sceneBanks[1].messages;
     if (p != 0) {
         TODrawAMES_EVJIMAKU_ALBHED(y, (u8 *)p + p[x * 2 + MsGetSaveConfigHiragana()].offset);
@@ -1025,7 +1033,9 @@ int Native_7121_BtlMsgDrawAlbhed(Actor *a, AtelOpState *unused, ScriptCtx *ctx) 
     int y = Clamp0To6(AtelPopStackInteger(a, ctx));
     GameState *g = &btl;
     BattleTextOffset *p;
+#ifndef FFX_BTL_LEGACY
     g->lastMessage = x;
+#endif
     p = g->sceneBanks[0].messages;
     if (p != 0 && MsGetBattleMessageFlag() != 0) {
         TODrawAMES_EVJIMAKU_ALBHED(y, (u8 *)p + p[x * 2 + MsGetSaveConfigHiragana()].offset);

@@ -2012,9 +2012,15 @@ void abmap_draw_chr_rings_and_labels(void)
                 p->v[2][2] = p->v[6][2] = 0x28;
             }
             x0 = pp->x << 4;
+#ifdef FFX_ABM_FIXED_TAGS
+            dx = (0x20 + 14) << 4;
+            dw = 8 << 4;
+            dh = 17 << 4;
+#else
             dx = (e->nameWidth + e->labelPadding) << 4;
             dw = e->halfLabelHeight << 4;
             dh = e->labelHeight << 4;
+#endif
             p->v[1][0] = x0;
             y0 = pp->y << 4;
             p->v[1][1] = y0;

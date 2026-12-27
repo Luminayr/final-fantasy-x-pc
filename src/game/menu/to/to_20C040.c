@@ -8,13 +8,18 @@
 
 static inline void set_message_text(TOMsgWindow *message, u8 *start, u8 *page, u8 *end)
 {
+#ifndef FFX_MSG_LEGACY
     message->messageStart = start;
+#else
+    (void)start;
+#endif
     message->pageStart = page;
     message->text = end;
 }
 
 void TOSwapInternationalMessageWindow(void)
 {
+#ifndef FFX_MSG_EARLY
     int i;
     MessageWindowSet **window = g_TOMessageWindows;
 
@@ -37,4 +42,5 @@ void TOSwapInternationalMessageWindow(void)
             }
         }
     }
+#endif
 }

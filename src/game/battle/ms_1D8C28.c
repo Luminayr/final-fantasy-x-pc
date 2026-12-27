@@ -923,7 +923,7 @@ int MsCheckStatusBeforeAction(int id, BtlChr *c)
                     d->captureOnDeath = 0;
                     if ((d->params.statusFlags >> BTL_ST_ZOMBIE) & 1) {
                         d->actionSourceId = i;
-                        MsSubHP(i, d, val, val, 0, 1, d->regenDamageFlag != 0 ? 0x81 : 1);
+                        MsSubHP(i, d, val, val, 0, 1, BTL_REGEN_DAMAGE_FLAG(d) != 0 ? 0x81 : 1);
                         MsSetChrWeak(i, -1);
                         MsCheckAutoStatus(i, d);
                         if (MsDamageCheckDeath(i, i, 0, 1) == 0) {

@@ -505,7 +505,9 @@ int MsMessageCueProcess(void) {
 
 int MsSystemMessageOpen(int a) {
     BattleTextOffset *p = btl.sceneBanks[0].messages;
+#ifndef FFX_BTL_LEGACY
     btl.lastMessage = a;
+#endif
     if (p != 0 && MsGetBattleMessageFlag() != 0) {
         TODrawAMES_CENTERMES(7, (u8 *)p + p[a * 2 + MsGetSaveConfigHiragana()].offset);
     }
@@ -729,10 +731,12 @@ int MsVoiceStart(void)
             return -1;
         }
         SndStartStream();
+#ifndef FFX_TARGET_JP
         if (btl.pendingSystemMessage >= 0) {
             MsSystemMessageOpen(btl.pendingSystemMessage);
             btl.pendingSystemMessage = -1;
         }
+#endif
     }
     return 0;
 }

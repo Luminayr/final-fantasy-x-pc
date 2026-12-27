@@ -400,7 +400,9 @@ void AtelActorSetUp2(u8 *actorWork, ScrBlobQ *b, AtelTextEntry *messages, AtelTe
     ctrl = AtelRequireCtrlWork(0, bin, actorWork, g);
     ctrl->onEvent = AtelExecCtrlEvent;
     ctrl->messages = messages;
+#ifndef FFX_TARGET_JP
     ctrl->alternateMessages = alternate;
+#endif
     ctrl->onInit = 0;
     AtelSetUpCtrlWork(0);
     AtelChangeCurrentCtrl(0);

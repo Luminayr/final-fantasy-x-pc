@@ -1414,32 +1414,38 @@ int MsGetChrStatInfo(int a0, int stat, int a2, int *out) {
                 sum += c->visibleOutOn;
                 break;
             case 337:
-                sum += c->regenDamageFlag;
+                sum += BTL_REGEN_DAMAGE_FLAG(c);
                 break;
             case 338:
                 sum += c->numberPrintElement;
                 break;
+#ifndef FFX_TARGET_JP
             case 339:
                 sum += c->motionRequestOn;
                 break;
+#endif
             case 340:
                 sum += c->doubleAttackDistance;
                 break;
             case 341:
                 if (c->participation.bytes.active != 0 && MsGetChrStatStone(i) == 0 && ((c->params.statusFlags2 >> BTL_ST2_EJECT) & 1) == 0) sum++;
                 break;
+#ifndef FFX_BTL_LEGACY
             case 342:
                 sum += c->captureResult;
                 break;
+#endif
             case 343:
                 sum += c->f1C6;
                 break;
+#ifndef FFX_BTL_LEGACY
             case 344:
                 sum += c->nameConvertOn;
                 break;
             case 345:
                 sum += c->eventFlag;
                 break;
+#endif
             }
         }
     }
@@ -2424,26 +2430,30 @@ int MsSetChrStatInfo(int a0, int stat, int a2, int val) {
                 c->visibleOutOn = bit;
                 break;
             case 337:
-                c->regenDamageFlag = bit;
+                BTL_REGEN_DAMAGE_FLAG(c) = bit;
                 break;
             case 338:
                 c->numberPrintElement = val;
                 break;
+#ifndef FFX_TARGET_JP
             case 339:
                 c->motionRequestOn = val;
                 break;
+#endif
             case 340:
                 c->doubleAttackDistance = val;
                 break;
             case 343:
                 c->f1C6 = bit;
                 break;
+#ifndef FFX_BTL_LEGACY
             case 344:
                 c->nameConvertOn = bit;
                 break;
             case 345:
                 c->eventFlag = val;
                 break;
+#endif
             }
             count++;
             if (eff != 0) {

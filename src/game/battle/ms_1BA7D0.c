@@ -222,23 +222,30 @@ CtbListEntry *MsGetCTBlist(s32 *out_cnt)
 }
 
 int MsCheckRamChrNameConvert(BtlChr *c) {
+#ifdef FFX_BTL_LEGACY
+    (void)c;
+    return 0;
+#else
     if (FFXGetLang() == 0 && MsGetSaveConfigEnglish() == 0 && c->nameConvertOn != 0) {
         return -1;
     }
     return 0;
+#endif
 }
 
 void *MsGetRamChrName(int id) {
     BtlChr *c = MsGetChr(id);
+#ifndef FFX_BTL_EARLY
     if (MsCheckRamChrNameConvert(c) != 0) {
         Atel_NameFromLang1(c->params.name, c->params.displayName);
         return c->params.displayName;
     }
+#endif
     return c->params.name;
 }
 
 int MsGetRamChrNameSize(void) {
-    return 0x28;
+    return BTL_NAME_SIZE;
 }
 
 s32 MsGetRamChrHP(int id) {

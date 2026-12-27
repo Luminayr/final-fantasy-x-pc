@@ -278,7 +278,11 @@ Chr *MsBtlChrRegist(int a, s32 model)
 }
 
 int MsSetNormalCalc(BtlChr *p) {
+#ifdef FFX_TARGET_JP
+    int r = (p->normalCalc.bytes.base | p->normalCalc.bytes.temporary) != 0;
+#else
     int r = p->normalCalc.flags != 0;
+#endif
     if (p->chr != 0) {
         Ch_SetCalcNorm2(p->chr, r);
     }

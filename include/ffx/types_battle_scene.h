@@ -75,8 +75,13 @@ typedef struct BattleMessage {
     u8 skipBelow;
     u8 duration;
     u8 pad3;
+#ifdef FFX_BTL_LEGACY
+    u16 arg0;
+    s16 arg1;
+#else
     s32 arg0;
     s32 arg1;
+#endif
 } BattleMessage;
 
 typedef struct BattleMessageQueue {
@@ -134,7 +139,11 @@ typedef union BattleEffectState {
         u8 randomTargetCount;
         s8 cursorActive;
     } bytes;
+#ifdef FFX_TARGET_JP
+    u64 packed __attribute__((packed, aligned(4)));
+#else
     u64 packed;
+#endif
 } BattleEffectState;
 
 /* Command dispatch waits for both queued stone effects and stone motions. */
@@ -151,7 +160,11 @@ typedef union BattleEndState {
         s8 partyMoving;
         u8 f2127;
     } bytes;
+#ifdef FFX_TARGET_JP
+    u64 packed __attribute__((packed, aligned(4)));
+#else
     u64 packed;
+#endif
 } BattleEndState;
 
 /* Either end music path requires an extra transition. */
@@ -206,7 +219,11 @@ typedef struct BattleReadCue {
    is the unexplained first argument of MsBattleExe. The other names follow the use. */
 
 typedef struct GameState {
+#ifdef FFX_TARGET_JP
+    float mapCenter[4] __attribute__((aligned(8))); /* set by a script (Native_70a5), used instead of yiGetBattleCenter while mapCenterOn is set */
+#else
     float mapCenter[4]; /* set by a script (Native_70a5), used instead of yiGetBattleCenter while mapCenterOn is set */
+#endif
     s8 battlePhase;
     u8 pad11[0x1];
     s8 encountRequest;
@@ -342,8 +359,10 @@ typedef struct GameState {
     u8 pendingOverdriveUnlocks;
     s32 commonSepIds[128];
     s32 effectCameras[8];
+#ifndef FFX_BTL_LEGACY
     s32 streamStandbyId;
     s32 lastMessage;
+#endif
     s16 battleMapNo;
     s16 fieldIndex;
     s8 groupIndex; /* group in the encounter table; memberIndex is the place in it */
@@ -369,7 +388,9 @@ typedef struct GameState {
     s32 lastMagic2;
     s32 readEffectId;
     s32 voiceStreamId;
+#ifndef FFX_TARGET_JP
     s32 pendingSystemMessage;
+#endif
     s32 nextEffectCount;
     s32 debugFrameCounter;
     s32 framesSinceAction;

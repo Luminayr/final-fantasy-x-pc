@@ -512,7 +512,11 @@ s32 MsSetMotion(s32 a, s32 b, s32 c, s32 d, s32 e, Actor *f, s32 *g)
         if (MsGetRamChrMonster(a) != 0)
         {
             MsAtelRequestInit();
+#ifndef FFX_TARGET_JP
             if (chr->motionRequestOn == 1)
+#else
+            if (1)
+#endif
             {
                 MsAtelRequestAdd(3, a, 0x40, b);
                 MsAtelRequestAdd(2, 1, 4, b);

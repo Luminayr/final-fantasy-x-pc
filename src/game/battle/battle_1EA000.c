@@ -614,10 +614,12 @@ int Native_7091_btlChangeChrName(Actor *a, AtelOpState *unused, ScriptCtx *ctx) 
     x = Battle_FirstSelectedActor(id, x, 0, 1);
     dst = MsGetChr(y);
     src = MsGetChr(x);
-    for (i = 0; i < 0x28; i++) {
+    for (i = 0; i < BTL_NAME_SIZE; i++) {
         dst->params.name[i] = src->params.name[i];
     }
+#ifndef FFX_BTL_LEGACY
     dst->nameConvertOn = src->nameConvertOn;
+#endif
     return 0;
 }
 
