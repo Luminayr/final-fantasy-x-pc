@@ -5,11 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-<<<<<<< HEAD
-enum { FIELD_NS_PAL = 20000000, FIELD_NS_NTSC = 16666667, LATE_NS = 200000000 }; /* 50 Hz / 60 Hz; late threshold */
-=======
-enum { LATE_NS = 200000000 };      /* so late that it is better to forget it */
->>>>>>> ad4d53d142076d998ac4581f67557c92aff26e4e
+enum { FIELD_NS_NTSC = 16666667, LATE_NS = 200000000 }; /* 60 Hz override for PAL60; late threshold */
 
 static SDL_Window *s_Window;
 static SDL_Gamepad *s_Gamepad;
