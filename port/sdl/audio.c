@@ -3,6 +3,7 @@
  * When running faster than 100% (or during fast-forward), a Hann-windowed overlap-add (OLA) time-scaler compresses time
  * while preserving the original pitch (no chipmunk distortion at 2x-8x speed). */
 #include "sdl.h"
+#include "ffx_features.h"
 #include <math.h>
 #include <string.h>
 
@@ -148,7 +149,8 @@ static void soundOnMain(void *arg)
     const Samples *samples = arg;
     SDL_AudioStream *stream = s_Stream;
     int speed = sdlSpeed(), fast = sdlFastForward();
-    int fieldBytes = (int)(ffxRegion->audioFramesPerVsync * FRAME);
+    int framesPerField = ffxFeatures.pal60 ? (RATE / 60) : (int)ffxRegion->audioFramesPerVsync;
+    int fieldBytes = framesPerField * FRAME;
     int stock = 5 * fieldBytes, most = TOO_MUCH;
     const s16 *outData = samples->data;
     u32 outCount = samples->count;

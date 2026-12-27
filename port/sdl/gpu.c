@@ -1502,9 +1502,11 @@ SDL_GPUTexture *gpuDisplayInterpolated(SDL_GPUCommandBuffer *commands, float alp
         1.0f / (float)texW, 1.0f / (float)texH, (float)s_LastActW / (float)texW, (float)s_LastActH / (float)texH,
         flowX, flowY, alpha, cut ? 1.0f : 0.0f,
     };
+    SDL_GPUViewport viewport = { 0, 0, (float)s_LastActW, (float)s_LastActH, 0.0f, 1.0f };
     SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, &target, 1, NULL);
 
     SDL_BindGPUGraphicsPipeline(pass, s_InterpPipeline);
+    SDL_SetGPUViewport(pass, &viewport);
     SDL_SetGPUScissor(pass, &area);
     SDL_BindGPUFragmentSamplers(pass, 0, binds, 2);
     SDL_PushGPUFragmentUniformData(commands, 0, uniforms, sizeof(uniforms));
