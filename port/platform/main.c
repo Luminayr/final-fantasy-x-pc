@@ -1,5 +1,6 @@
 /* The program: options, loading of the data, the game's main function, and the report at the end. */
 #include "platform.h"
+#include "atel_dbg.h"
 #include "ffx_features.h"
 #ifdef FFX_SDL
 #include "sdl_host.h"
@@ -25,6 +26,7 @@ void ffxReport(void);
 void ffxStop(const char *reason)
 {
     ffxLog("stop: %s", reason);
+    ffxAtelDbgShutdown();
     ffxReport();
     ffxStubSummary();
     ffxRendererReport();
@@ -149,6 +151,8 @@ static void usage(void)
          "  --effect-targets N ... for these fighters, one bit for each            (0x100000)\n"
          "  --effect-start N   ... from vertical blank N\n"
          "  --effect-time N    ... each for at most N vertical blanks              (7200)\n"
+         "  --atel-debug       enable ATEL remote debug server on 127.0.0.1:19999 (FFX_ATEL_DEBUG)\n"
+         "  --atel-debug-port N  enable ATEL remote debug server on 127.0.0.1:N   (FFX_ATEL_DEBUG_PORT)\n"
          "  --hang SECONDS     abort if no time passes for so long, 0: never       (30)");
 }
 
@@ -217,7 +221,12 @@ int main(int argc, char **argv)
                                .padScript = getenv("FFX_PAD"), .effectTargets = 1u << 20, .effectTime = 7200, .probeAt = 2050, .hangSeconds = 30,
                                .renderer = getenv("FFX_RENDERER"), .sound = getenv("FFX_SOUND"), .nativeDisplay = 1, .videoEvery = 1,
                                .audioHq = getenv("FFX_AUDIO_HQ") && atoi(getenv("FFX_AUDIO_HQ")) != 0,
-                               .mods = getenv("FFX_MODS") };
+                               .mods = getenv("FFX_MODS"),
+                               .atelDebug = getenv("FFX_ATEL_DEBUG") && atoi(getenv("FFX_ATEL_DEBUG")) != 0,
+                               .atelDebugPort = getenv("FFX_ATEL_DEBUG_PORT") ? atoi(getenv("FFX_ATEL_DEBUG_PORT")) : 19999 };
+    if (getenv("FFX_ATEL_DEBUG_PORT")) {
+        ffxOptions.atelDebug = 1;
+    }
     if (getenv("FFX_ASPECT") && ffxAspectSelect(getenv("FFX_ASPECT")) != 0) {
         fputs("ffx: FFX_ASPECT is none of 4:3, 16:10, 16:9, 21:9\n", stderr);
         return 2;
@@ -463,6 +472,11 @@ int main(int argc, char **argv)
             ffxOptions.effectTime = (u32)strtoul(value(argc, argv, &i), 0, 0);
         } else if (!strcmp(a, "--event-effects")) {
             ffxOptions.eventEffects = 1;
+        } else if (!strcmp(a, "--atel-debug")) {
+            ffxOptions.atelDebug = 1;
+        } else if (!strcmp(a, "--atel-debug-port")) {
+            ffxOptions.atelDebug = 1;
+            ffxOptions.atelDebugPort = atoi(value(argc, argv, &i));
         } else if (!strcmp(a, "--hang")) {
             ffxOptions.hangSeconds = atoi(value(argc, argv, &i));
         } else {
@@ -515,6 +529,10 @@ int main(int argc, char **argv)
         return 1;
     }
     loadExecutable();
+    if (ffxOptions.atelDebug && ffxAtelDbgInit(ffxOptions.atelDebugPort) != 0) {
+        fprintf(stderr, "ffx: failed to start ATEL debug server on port %d\n", ffxOptions.atelDebugPort);
+        return 1;
+    }
     hostCatchCrashes(crashed);
     if (ffxOptions.hangSeconds > 0) {
         hostStartWatchdog(watch);

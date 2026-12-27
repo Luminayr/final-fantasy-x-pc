@@ -67,6 +67,8 @@ typedef struct FfxOptions {
     unsigned int menuAt;
     int aspect;                /* FFX_ASPECT_*, the shape of the picture */
     int scale;                 /* internal resolution of the GPU renderer, 1 to FFX_SCALES times the original, 0: not chosen */
+    int atelDebug;             /* enable embedded ATEL remote debug server */
+    int atelDebugPort;         /* TCP port for ATEL remote debug server (default 19999) */
 } FfxOptions;
 extern FfxOptions ffxOptions;
 void ffxStop(const char *reason);      /* prints how far the program came and exits */
