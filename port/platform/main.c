@@ -116,6 +116,9 @@ static void usage(void)
          "  --pal60            run PAL disc at 60 Hz (NTSC speed)\n"
          "  --fast-sphere-grid faster Sphere Grid cursor and node homing\n"
          "  --lightning-hud    show Thunder Plains lightning dodge counter on HUD\n"
+         "  --capture-10x      Monster Arena capture counts 10 per fiend (max 10)\n"
+         "  --boost-drops      100% post-battle item drop rate when enemy has a drop\n"
+         "  --lulu-overdrive   lift Lulu's Fury Overdrive damage penalty\n"
          "  --bugfixes on|off  enable or disable optional fixes for original PS2 bugs\n"
          "  --menu N KEYS      with a window: open the Escape menu at vertical blank N, see docs/PLATFORM.md\n"
          "  --render-from N    draw nothing before vertical blank N\n"
@@ -374,6 +377,15 @@ int main(int argc, char **argv)
         } else if (!strcmp(a, "--lightning-hud")) {
             ffxFeatures.lightningHud = 1;
             ffxCliFeatureMask |= FFX_CLI_LIGHTNING_HUD;
+        } else if (!strcmp(a, "--capture-10x")) {
+            ffxFeatures.capture10x = 1;
+            ffxCliFeatureMask |= FFX_CLI_CAPTURE_10X;
+        } else if (!strcmp(a, "--boost-drops")) {
+            ffxFeatures.boostDrops = 1;
+            ffxCliFeatureMask |= FFX_CLI_BOOST_DROPS;
+        } else if (!strcmp(a, "--lulu-overdrive")) {
+            ffxFeatures.luluOverdriveFix = 1;
+            ffxCliFeatureMask |= FFX_CLI_LULU_OVERDRIVE;
         } else if (!strcmp(a, "--bugfixes")) {
             const char *mode = value(argc, argv, &i);
 

@@ -270,7 +270,7 @@ void MsGetItem(int a0, BtlChr *a1, BtlItemSlot *a2, int a3, int a4) {
             BattleRewards *bg = &btlgetdata;
             bg->gil = MsCheckRange(bg->gil + gil * r, 0, 999999999);
             for (i = 0; i < 2; i++) {
-                if (brnd(10) % 255 < a2->dropRates[i] || (btl.forceHit != 0 && a2->dropRates[i] != 0)) {
+                if (brnd(10) % 255 < a2->dropRates[i] || ((btl.forceHit != 0 || ffxFeatures.boostDrops != 0) && a2->dropRates[i] != 0)) {
                     int rare;
                     int idx;
                     u16 id;

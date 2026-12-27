@@ -30,6 +30,9 @@ void sdlFeaturesSync(void)
     ffxFeatures.pal60 = sdlSettings.pal60;
     ffxFeatures.fastSphereGrid = sdlSettings.fastSphereGrid;
     ffxFeatures.lightningHud = sdlSettings.lightningHud;
+    ffxFeatures.capture10x = sdlSettings.capture10x;
+    ffxFeatures.boostDrops = sdlSettings.boostDrops;
+    ffxFeatures.luluOverdriveFix = sdlSettings.luluOverdriveFix;
     ffxFeatures.bugfixes = sdlSettings.bugfixes;
     ffxFeatures.fixBlastPunch = sdlSettings.fixBlastPunch;
     ffxFeatures.fixDeltaAttack = sdlSettings.fixDeltaAttack;
@@ -134,6 +137,15 @@ void sdlSettingsStart(int interactive)
     }
     if (ffxCliFeatureMask & FFX_CLI_LIGHTNING_HUD) {
         sdlSettings.lightningHud = ffxFeatures.lightningHud;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_CAPTURE_10X) {
+        sdlSettings.capture10x = ffxFeatures.capture10x;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_BOOST_DROPS) {
+        sdlSettings.boostDrops = ffxFeatures.boostDrops;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_LULU_OVERDRIVE) {
+        sdlSettings.luluOverdriveFix = ffxFeatures.luluOverdriveFix;
     }
     if (ffxCliFeatureMask & FFX_CLI_BUGFIXES) {
         sdlSettings.bugfixes = ffxFeatures.bugfixes;
@@ -334,8 +346,9 @@ void sdlShowRate(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *screen, Uint32 
     char text[64];
     int showLightning = ffxFeatures.lightningHud && ffxInThunderPlains;
     int showSkip = ffxCutsceneSkipActive;
+    int showToast = ffxHudToastTicks > 0 && *ffxHudToastText;
 
-    if (!sdlSettings.showFps && !showLightning && !showSkip) {
+    if (!sdlSettings.showFps && !showLightning && !showSkip && !showToast) {
         shown = 0;
         *lastText = 0;
         return;
@@ -346,7 +359,9 @@ void sdlShowRate(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *screen, Uint32 
             return;
         }
     }
-    if (showSkip) {
+    if (showToast) {
+        SDL_strlcpy(text, ffxHudToastText, sizeof(text));
+    } else if (showSkip) {
         snprintf(text, sizeof(text), "SKIPPING CUTSCENE");
     } else if (showLightning) {
         snprintf(text, sizeof(text), "Dodges: %d   Best: %d", ffxLightningTotal, ffxLightningBest);

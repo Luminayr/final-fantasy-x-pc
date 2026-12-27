@@ -4,6 +4,7 @@
  * formula, elements, critical hits, status changes, steal, bribe and drain. The results wait in the damage slots of
  * each target until ms_1C5E90.c applies them. It also looks up command data and starts counterattacks. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
 #include "ffx/battle_party_stats.h"
@@ -468,6 +469,9 @@ int DmgCalc(int a0, BtlChr *caster, int a2, BtlChr *target, BattleActionData *cm
         param_cc = cmd->damageFormula;
         param_d0 = cmd->power;
         param_d4 = cmd->elements;
+        if (ffxFeatures.luluOverdriveFix && cmd->overdriveKind == 0x25 && (param_cc == 3 || param_cc == 4)) {
+            param_d0 = (param_d0 * 5) / 2;
+        }
     }
 
     var_dc = DmgCalc_CheckCounter(0, a0, caster, a2, target, cmd, 0);
@@ -739,7 +743,8 @@ int DmgCalc_MagicBooster(BtlChr *c, BattleActionData *t, int kind, int *dmg) {
                 *dmg = *dmg * 3 / 2;
             }
         }
-    } else if (((c->params.abilityFlags[0] >> BTL_AB0_MAGIC_BOOSTER) & 1) && (u32)(t->submenu - 1) < 2) {
+    } else if (((c->params.abilityFlags[0] >> BTL_AB0_MAGIC_BOOSTER) & 1) &&
+               ((u32)(t->submenu - 1) < 2 || (ffxFeatures.luluOverdriveFix && t->overdriveKind == 0x25))) {
         if (dmg != 0) {
             *dmg = *dmg * 3 / 2;
         }

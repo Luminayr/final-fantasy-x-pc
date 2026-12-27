@@ -67,6 +67,9 @@ static const Choice s_Qol[] = {
     CHOICE("Autosave", autosave, s_OffOn, 0, "Write a backup save (autosave.bin) on major map and event transitions."),
     CHOICE("Fast Sphere Grid", fastSphereGrid, s_OffOn, 0, "Speed up Sphere Grid cursor and node homing by 3x."),
     CHOICE("Lightning HUD", lightningHud, s_OffOn, 0, "Show the Thunder Plains lightning dodge counter on screen."),
+    CHOICE("10x Arena capture", capture10x, s_OffOn, 0, "Capturing 1 fiend counts as 10 for the Monster Arena (max 10)."),
+    CHOICE("100% item drops", boostDrops, s_OffOn, 0, "Guarantee post-battle item drops whenever an enemy has a drop item."),
+    CHOICE("Lulu Fury fix", luluOverdriveFix, s_OffOn, 0, "Lift Lulu's Fury Overdrive damage penalty and allow Magic Booster."),
 };
 static const Choice s_Bugfixes[] = {
     CHOICE("Original bugfixes", bugfixes, s_BugfixPreset, 0, "Master preset: Vanilla PS2 behavior or all recommended bugfixes."),
@@ -381,7 +384,8 @@ int menuBindKey(Menu *m, int scancode)
 {
     /* Escape, the function keys and Tab belong to the program */
     if (!m->capturing || scancode == SDL_SCANCODE_ESCAPE || scancode == SDL_SCANCODE_F2 || scancode == SDL_SCANCODE_F3 ||
-        scancode == SDL_SCANCODE_F5 || scancode == SDL_SCANCODE_F11 || scancode == SDL_SCANCODE_TAB || scancode <= 0) {
+        scancode == SDL_SCANCODE_F5 || scancode == SDL_SCANCODE_F6 || scancode == SDL_SCANCODE_F11 ||
+        scancode == SDL_SCANCODE_TAB || scancode <= 0) {
         return 0;
     }
     return bind(m, m->s.keys, PAD_KEYS, bindIndex(m), scancode);

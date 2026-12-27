@@ -16,6 +16,9 @@ volatile int ffxCutsceneSkipActive;
 volatile int ffxInThunderPlains;
 volatile int ffxLightningTotal;
 volatile int ffxLightningBest;
+volatile int ffxHudToastTicks;
+char ffxHudToastText[64];
+static volatile int s_QuickSaveRequested;
 
 /* Packed save helper from src/game/menu/tk/tk_23CBD0.c */
 int MenuSave_PackSave(SaveFile *file, SaveData *src, int slot);
@@ -77,16 +80,43 @@ void ffxCutsceneSkipUpdate(int inBattle, int inMenu, int playerControlled)
     }
 }
 
+static int writeBackupSave(const char *filename, SaveData *save, int slot, char *finalPath, size_t finalSize)
+{
+    static SaveFile packed;
+    char tmpPath[1088];
+    FILE *f;
+    size_t written;
+
+    if ((size_t)snprintf(finalPath, finalSize, "%s/%s", ffxOptions.card, filename) >= finalSize ||
+        (size_t)snprintf(tmpPath, sizeof(tmpPath), "%s/%s.tmp", ffxOptions.card, filename) >= sizeof(tmpPath)) {
+        return -1;
+    }
+    MenuSave_PackSave(&packed, save, slot);
+    f = fopen(tmpPath, "wb");
+    if (!f) {
+        return -1;
+    }
+    written = fwrite(&packed, 1, sizeof(packed), f);
+    if (fclose(f) == 0 && written == sizeof(packed) && rename(tmpPath, finalPath) == 0) {
+        return 0;
+    }
+    hostRemove(tmpPath);
+    return -1;
+}
+
+static void showHudToast(const char *text)
+{
+    snprintf(ffxHudToastText, sizeof(ffxHudToastText), "%s", text);
+    ffxHudToastTicks = 150;
+}
+
 /* Write an atomic backup save into <card>/autosave.bin on major map/event transitions.
  * Kept separate from PS2 save slots so user saves are never overwritten. */
 void ffxAutosaveUpdate(int eventId, int mapId, int inBattle, int inMovie, int inMenu)
 {
     static int lastEvent = -1, lastMap = -1;
-    static SaveFile packed;
     SaveData *save;
-    char tmpPath[1088], finalPath[1088];
-    FILE *f;
-    size_t written;
+    char finalPath[1088];
 
     if (!ffxFeatures.autosave || !ffxOptions.card) {
         return;
@@ -104,20 +134,51 @@ void ffxAutosaveUpdate(int eventId, int mapId, int inBattle, int inMovie, int in
     }
     lastEvent = eventId;
     lastMap = mapId;
-    if ((size_t)snprintf(finalPath, sizeof(finalPath), "%s/autosave.bin", ffxOptions.card) >= sizeof(finalPath) ||
-        (size_t)snprintf(tmpPath, sizeof(tmpPath), "%s/autosave.bin.tmp", ffxOptions.card) >= sizeof(tmpPath)) {
-        return;
-    }
-    MenuSave_PackSave(&packed, save, 99);
-    f = fopen(tmpPath, "wb");
-    if (!f) {
-        return;
-    }
-    written = fwrite(&packed, 1, sizeof(packed), f);
-    if (fclose(f) == 0 && written == sizeof(packed) && rename(tmpPath, finalPath) == 0) {
+    if (writeBackupSave("autosave.bin", save, 99, finalPath, sizeof(finalPath)) == 0) {
         ffxLog("autosave: event %d, map %d -> %s", eventId, mapId, finalPath);
+    }
+}
+
+void ffxQuickSaveRequest(void)
+{
+    s_QuickSaveRequested = 1;
+}
+
+/* Process an F6 Quick Save request on the game thread, writing <card>/quicksave.bin. */
+void ffxQuickSaveUpdate(int eventId, int mapId, int inBattle, int inMovie, int inMenu)
+{
+    SaveData *save;
+    char finalPath[1088];
+
+    if (ffxHudToastTicks > 0) {
+        ffxHudToastTicks--;
+    }
+    if (!s_QuickSaveRequested) {
+        return;
+    }
+    s_QuickSaveRequested = 0;
+    if (!ffxOptions.card) {
+        ffxLog("quicksave: no memory card active");
+        showHudToast("QUICKSAVE: NO CARD");
+        return;
+    }
+    if (eventId <= 0 || eventId == 23 || mapId <= 0 || inBattle || inMovie || inMenu) {
+        ffxLog("quicksave: unavailable here (event %d, map %d)", eventId, mapId);
+        showHudToast("QUICKSAVE UNAVAILABLE");
+        return;
+    }
+    save = TkGetSaveEventAddress();
+    if (!save || save->playSeconds <= 0) {
+        ffxLog("quicksave: no active save data");
+        showHudToast("QUICKSAVE UNAVAILABLE");
+        return;
+    }
+    if (writeBackupSave("quicksave.bin", save, 98, finalPath, sizeof(finalPath)) == 0) {
+        ffxLog("quicksave: event %d, map %d -> %s", eventId, mapId, finalPath);
+        showHudToast("QUICKSAVED");
     } else {
-        hostRemove(tmpPath);
+        ffxLog("quicksave: failed to write %s", finalPath);
+        showHudToast("QUICKSAVE FAILED");
     }
 }
 

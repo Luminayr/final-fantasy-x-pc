@@ -317,6 +317,8 @@ static void events(void)
                 ffxLog("speed: %d%%", sdlSpeed());
             } else if (e.key.scancode == SDL_SCANCODE_F5) {
                 ffxCutsceneSkipToggle();
+            } else if (e.key.scancode == SDL_SCANCODE_F6) {
+                ffxQuickSaveRequest();
             } else if (e.key.scancode == SDL_SCANCODE_F11) {
                 sdlSettings.fullscreen = !(SDL_GetWindowFlags(s_Window) & SDL_WINDOW_FULLSCREEN);
                 SDL_SetWindowFullscreen(s_Window, sdlSettings.fullscreen);

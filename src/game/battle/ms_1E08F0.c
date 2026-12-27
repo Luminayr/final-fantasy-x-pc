@@ -4,6 +4,7 @@
  * the queue of message windows such as stolen item, capture or learned command. Smaller ones count captured monsters,
  * keep the battle memory reserve, load the common motions and start voice streams. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/battle_core_ext.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
@@ -574,7 +575,7 @@ int MsMonsterCapture(int a, int id) {
     } else {
         r = 1;
         msg = 0x300A;
-        AddMonsterCapture(id, 1);
+        AddMonsterCapture(id, ffxFeatures.capture10x ? 10 : 1);
     }
     MsMessageCueRegist(BTL_MSG_CAPTURE, a, msg, 0x1B, 0x23);
     return r;

@@ -140,6 +140,7 @@ void ffxWatchGame(void)
     change("menu mode", &menu, g_TkMenuMainMode);
     ffxCutsceneSkipUpdate(battle == 1, menu != 0, Sg_GetPlayer() != 0);
     ffxAutosaveUpdate(save->location.eventId, save->location.map, battle == 1, movie != 0, menu != 0);
+    ffxQuickSaveUpdate(save->location.eventId, save->location.map, battle == 1, movie != 0, menu != 0);
     ffxLightningUpdate(save->location.map);
     for (i = 0; i < MESSAGE_WINDOWS; i++) {
         const MessageWindowSet *w = g_TOMessageWindows[i];

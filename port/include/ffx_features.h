@@ -25,6 +25,9 @@ typedef struct FfxFeatures {
     int pal60;              /* 60 Hz pacing for PAL disc (NTSC speed, pitch-correct audio) */
     int fastSphereGrid;     /* faster Sphere Grid cursor/node homing */
     int lightningHud;       /* show Thunder Plains lightning dodge streak on HUD */
+    int capture10x;         /* Monster Arena capture counts 10 per fiend (max 10) */
+    int boostDrops;         /* 100% post-battle item drop rate when enemy has a drop */
+    int luluOverdriveFix;   /* lift Lulu Fury spell power penalty & allow Magic Booster */
 
     /* Optional Original Bugfixes */
     int bugfixes;           /* master toggle: 0=Vanilla, 1=Recommended Fixes */
@@ -46,7 +49,10 @@ enum {
     FFX_CLI_PAL60           = 1 << 5,
     FFX_CLI_FAST_SPHERE     = 1 << 6,
     FFX_CLI_LIGHTNING_HUD   = 1 << 7,
-    FFX_CLI_BUGFIXES        = 1 << 8
+    FFX_CLI_BUGFIXES        = 1 << 8,
+    FFX_CLI_CAPTURE_10X     = 1 << 9,
+    FFX_CLI_BOOST_DROPS     = 1 << 10,
+    FFX_CLI_LULU_OVERDRIVE  = 1 << 11
 };
 
 extern FfxFeatures ffxFeatures;
@@ -57,6 +63,8 @@ extern volatile int ffxCutsceneSkipActive;  /* 1 while actively skipping a cutsc
 extern volatile int ffxInThunderPlains;     /* 1 when player is on a Thunder Plains lightning map */
 extern volatile int ffxLightningTotal;      /* total lightning strikes dodged */
 extern volatile int ffxLightningBest;       /* best consecutive lightning dodge streak */
+extern volatile int ffxHudToastTicks;       /* remaining vsyncs to display ffxHudToastText */
+extern char ffxHudToastText[64];            /* temporary HUD status message (e.g. QUICKSAVED) */
 
 void ffxFeaturesSetBugfixes(int on);
 int ffxFeaturesParseEncounters(const char *text);
@@ -64,6 +72,8 @@ void ffxCutsceneSkipToggle(void);
 void ffxCutsceneSkipStop(void);
 void ffxCutsceneSkipUpdate(int inBattle, int inMenu, int playerControlled);
 void ffxAutosaveUpdate(int eventId, int mapId, int inBattle, int inMovie, int inMenu);
+void ffxQuickSaveRequest(void);
+void ffxQuickSaveUpdate(int eventId, int mapId, int inBattle, int inMovie, int inMenu);
 void ffxLightningUpdate(int mapId);
 
 #endif
