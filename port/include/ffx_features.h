@@ -80,6 +80,9 @@ void ffxCutsceneSkipUpdate(int inBattle, int inMenu, int playerControlled);
 void ffxAutosaveUpdate(int eventId, int mapId, int inBattle, int inMovie, int inMenu);
 void ffxQuickSaveRequest(void);
 void ffxQuickSaveUpdate(int eventId, int mapId, int inBattle, int inMovie, int inMenu);
+void ffxQuickLoadRequest(void);
+void ffxQuickLoadUpdate(void);
 void ffxLightningUpdate(int mapId);
+int ffxHiPolyLoadSysMotions(unsigned int sector, unsigned int storedBytes, int compressed, const signed char tblIndex[8], unsigned int out[8][128]);
 
 #endif

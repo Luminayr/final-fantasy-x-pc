@@ -380,6 +380,7 @@ typedef struct SeqTrack {
     u32 prog;
     u8 lastNote;
     u8 lastVel;
+    u8 lastToneVol;
     s32 vol;        /* 0..127 << 12 */
     s32 volStep;
     int volCnt;
@@ -413,6 +414,7 @@ typedef struct BgmSeq {
     s32 masterVol;  /* 0..127 << 12 */
     s32 masterVolStep;
     int masterVolCnt;
+    int fadeOutStop;
     s32 masterPan;
     int muted;
 } BgmSeq;
@@ -489,6 +491,7 @@ static void trackNoteOn(SeqTrack *t, int masterVol, int muted)
         return;
     }
     pitch = calcSpuPitch(t->lastNote, tone.pitchOff, t->transpose, t->pitchBend, t->bendRange);
+    t->lastToneVol = tone.vol;
     spuSetVoiceAddr(t->core, t->hwVoice, t->bank->spuAddr + tone.ssa, t->bank->spuAddr + tone.lsa);
     spuSetVoiceReg(t->core, t->hwVoice, 2, pitch);
     spuSetVoiceReg(t->core, t->hwVoice, 3, (u16)(tone.adsr & 0xFFFFu));
@@ -743,16 +746,20 @@ static void execOpcode(BgmSeq *seq, SeqTrack *t, int masterVol, int muted)
     }
 }
 
-static void tickTrack(BgmSeq *seq, SeqTrack *t, int masterVol, int muted)
+static void tickTrack(BgmSeq *seq, SeqTrack *t, int masterVol, int muted, int volDirty)
 {
     int guard = 0;
+    int dirty = volDirty;
 
     if (!t->active || !t->ptr) {
         return;
     }
-    if (t->volCnt > 0) { t->vol += t->volStep; t->volCnt--; }
-    if (t->expCnt > 0) { t->exp += t->expStep; t->expCnt--; }
-    if (t->panCnt > 0) { t->pan += t->panStep; t->panCnt--; }
+    if (t->volCnt > 0) { t->vol += t->volStep; t->volCnt--; dirty = 1; }
+    if (t->expCnt > 0) { t->exp += t->expStep; t->expCnt--; dirty = 1; }
+    if (t->panCnt > 0) { t->pan += t->panStep; t->panCnt--; dirty = 1; }
+    if (dirty && t->hwVoice >= 0) {
+        applyVoiceVol(t->core, t->hwVoice, t->lastVel, t->lastToneVol, t->vol >> 12, t->exp >> 12, masterVol, t->pan >> 12, muted);
+    }
     t->waitCnt--;
     while (t->active && t->ptr && t->waitCnt <= 0 && guard++ < 64) {
         execOpcode(seq, t, masterVol, muted);
@@ -1229,16 +1236,24 @@ static void execPacketCommand(const u32 *w)
     case 0x15: /* SqsMusicLoad(bgmId) */
         loadBgmById((int)w[1]);
         break;
-    case 0x16: /* iMusicPlay(bgmId) */
-    case 0x17: /* iMusicPlayFadeIn(bgmId, time) */
+    case 0x16: /* iMusicStart(bgmId) */
+    case 0x17: /* iMusicPhrasePlay(bgmId, phrase) */
+    case 0x18: /* iMusicPlayFast(bgmId) */
+    case 0x19: /* iMusicCrossPlay(bgmId, time) */
         playBgmById((int)w[1]);
         break;
-    case 0x24: /* iMusicFadeOut(bgmId, time) */
+    case 0x22: /* iMusicMuteSet(bgmId, mute) */
+        if (s_Bgm[0].active) {
+            s_Bgm[0].muted = w[2] != 0 || s_ModBgm != NULL;
+        }
+        break;
+    case 0x24: /* iMusicVolumeFadeOut(bgmId, time) */
         if (s_Bgm[0].active) {
             int cnt = (int)w[2];
             if (cnt > 0) {
                 s_Bgm[0].masterVolCnt = cnt;
                 s_Bgm[0].masterVolStep = -s_Bgm[0].masterVol / cnt;
+                s_Bgm[0].fadeOutStop = 1;
             } else {
                 stopBgmSlot(0);
             }
@@ -1248,12 +1263,14 @@ static void execPacketCommand(const u32 *w)
         if (s_Bgm[0].active) {
             s_Bgm[0].masterVol = (s32)(w[2] & 0x7Fu) << 12;
             s_Bgm[0].masterVolCnt = 0;
+            s_Bgm[0].fadeOutStop = 0;
         }
         break;
     case 0x1D: /* Music volume fade */
         if (s_Bgm[0].active) {
             int cnt = (int)w[2];
             s32 target = (s32)(w[3] & 0x7Fu) << 12;
+            s_Bgm[0].fadeOutStop = 0;
             if (cnt > 0) {
                 s_Bgm[0].masterVolCnt = cnt;
                 s_Bgm[0].masterVolStep = (target - s_Bgm[0].masterVol) / cnt;
@@ -1315,10 +1332,10 @@ static void execPacketCommand(const u32 *w)
     case 0x34: /* iVoiceStandby(name, sector, ...) */
         voiceStandbySector(w[1]);
         break;
-    case 0x35: /* iVoiceStart(vol, pan) */
+    case 0x35: /* iVoiceStart(pan, vol) */
         if (s_Voice.standby) {
-            s_Voice.vol = (int)(w[1] & 0x7Fu);
-            s_Voice.pan = (int)(w[2] & 0x7Fu);
+            s_Voice.pan = (int)(w[1] & 0x7Fu);
+            s_Voice.vol = (int)(w[2] & 0x7Fu);
             if (s_Voice.mod) {
                 s_Voice.active = 1;
             } else {
@@ -1326,8 +1343,8 @@ static void execPacketCommand(const u32 *w)
             }
         }
         break;
-    case 0x36: /* SqsBattleStreamingStart(slot, vol, pan) */
-        voiceStartRam((int)(w[1] & 1u), (int)(w[2] & 0x7Fu), (int)(w[3] & 0x7Fu));
+    case 0x36: /* SqsBattleStreamingStart(slot, pan, vol) */
+        voiceStartRam((int)(w[1] & 1u), (int)(w[3] & 0x7Fu), (int)(w[2] & 0x7Fu));
         break;
     case 0x38: /* SqsStraightStreamingStart */
         s_Straight.active = 1;
@@ -1393,18 +1410,37 @@ static void sequencerTick(void)
         BgmSeq *b = &s_Bgm[s];
         int anyActive = 0;
 
+        int volDirty = 0;
+
         if (!b->active) {
             continue;
         }
         if (b->masterVolCnt > 0) {
             b->masterVol += b->masterVolStep;
+            if (b->masterVol < 0) b->masterVol = 0;
+            if (b->masterVol > (127 << 12)) b->masterVol = 127 << 12;
             b->masterVolCnt--;
+            volDirty = 1;
+            if (b->masterVolCnt == 0 && b->fadeOutStop) {
+                stopBgmSlot(s);
+                continue;
+            }
         }
         b->tempoAcc += b->tempo;
         while (b->tempoAcc >= (120 << 12)) {
             b->tempoAcc -= (120 << 12);
             for (int i = 0; i < b->numTracks; i++) {
-                tickTrack(b, &b->tracks[i], b->masterVol >> 12, b->muted || (s_GlobalMuteFlags & 1));
+                tickTrack(b, &b->tracks[i], b->masterVol >> 12, b->muted || (s_GlobalMuteFlags & 1), volDirty);
+            }
+            volDirty = 0;
+        }
+        if (volDirty) {
+            for (int i = 0; i < b->numTracks; i++) {
+                SeqTrack *t = &b->tracks[i];
+                if (t->active && t->hwVoice >= 0) {
+                    applyVoiceVol(t->core, t->hwVoice, t->lastVel, t->lastToneVol, t->vol >> 12, t->exp >> 12,
+                                  b->masterVol >> 12, t->pan >> 12, b->muted || (s_GlobalMuteFlags & 1));
+                }
             }
         }
         for (int i = 0; i < b->numTracks; i++) {
@@ -1419,7 +1455,7 @@ static void sequencerTick(void)
     }
     for (int i = 0; i < MAX_SE_TRACKS; i++) {
         if (s_SeTracks[i].active) {
-            tickTrack(NULL, &s_SeTracks[i], 127, (s_GlobalMuteFlags & 2) != 0);
+            tickTrack(NULL, &s_SeTracks[i], 127, (s_GlobalMuteFlags & 2) != 0, 0);
         }
     }
     updateEeStatus();

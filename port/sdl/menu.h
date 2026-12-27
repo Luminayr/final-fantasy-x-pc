@@ -24,6 +24,7 @@ typedef struct Menu {
     int changed;                /* s changed since menu.c looked */
     int want;                   /* MENU_WANT_*, for menu.c */
     int sureToQuit;
+    int detectedPrompts;        /* PROMPTS_PLAYSTATION / XBOX / NINTENDO / KEYBOARD from active gamepad */
     char status[160];           /* stands in place of the row's help until the next move */
     const char *disc, *card;    /* in use now; card may be 0 */
 } Menu;
@@ -42,6 +43,8 @@ const char *menuPageName(int page);
 const char *menuActionName(int action);
 void menuRow(const Menu *m, int row, MenuRow *out);      /* the texts are valid until the next call */
 const char *menuHelp(const Menu *m);
+int menuPromptStyle(const Menu *m);
+const char *menuFooter(const Menu *m);
 void menuInput(Menu *m, MenuInput input);
 void menuPage(Menu *m, int page);
 void menuSelect(Menu *m, int row, int action);

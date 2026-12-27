@@ -365,8 +365,7 @@ void menuPaint(MenuImage *image, const Menu *m)
         }
     }
     fill(&p, 0, HEIGHT - 54, WIDTH, 54, s_Black);
-    text(&p, 34, HEIGHT - 19, 23, "Arrows select and change     Tab / L1 R1 page     Enter / Cross confirm     Esc / Circle resume",
-         (Color){ .80f, .82f, .86f }, LEFT, WIDTH - 60);
+    text(&p, 34, HEIGHT - 19, 23, menuFooter(m), (Color){ .80f, .82f, .86f }, LEFT, WIDTH - 60);
 }
 
 void menuPaintLabel(MenuImage *image, const char *string)

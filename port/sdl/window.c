@@ -33,6 +33,29 @@ int sdlSpeed(void)
     return settingsSpeeds[sdlSettings.speed];
 }
 
+int sdlGamepadPromptStyle(void)
+{
+    if (!s_Gamepad) {
+        return PROMPTS_KEYBOARD;
+    }
+    switch (SDL_GetGamepadType(s_Gamepad)) {
+    case SDL_GAMEPAD_TYPE_PS3:
+    case SDL_GAMEPAD_TYPE_PS4:
+    case SDL_GAMEPAD_TYPE_PS5:
+        return PROMPTS_PLAYSTATION;
+    case SDL_GAMEPAD_TYPE_XBOX360:
+    case SDL_GAMEPAD_TYPE_XBOXONE:
+        return PROMPTS_XBOX;
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
+        return PROMPTS_NINTENDO;
+    default:
+        return PROMPTS_XBOX;
+    }
+}
+
 static void presentMode(void)
 {
     static const SDL_GPUPresentMode modes[VSYNC_COUNT][2] = {
@@ -373,6 +396,8 @@ static void events(void)
                 ffxCutsceneSkipToggle();
             } else if (e.key.scancode == SDL_SCANCODE_F6) {
                 ffxQuickSaveRequest();
+            } else if (e.key.scancode == SDL_SCANCODE_F9) {
+                ffxQuickLoadRequest();
             } else if (e.key.scancode == SDL_SCANCODE_F11) {
                 sdlSettings.fullscreen = !(SDL_GetWindowFlags(s_Window) & SDL_WINDOW_FULLSCREEN);
                 SDL_SetWindowFullscreen(s_Window, sdlSettings.fullscreen);
