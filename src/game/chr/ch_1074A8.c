@@ -4,6 +4,7 @@
  * other parts: mouth, bone matrices, positions of body points and motion events (sounds, battle signals, texture
  * changes). Apply_Envelope skins the vertices and normals for Ch_DrawMain. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
 #include "ffx/atel_actor_table.h"
@@ -1195,9 +1196,18 @@ void Ch_Mouth(Chr *chr)
             angle = -angle;
         }
         angle = wrap_angle(angle * 3.141592f / 180.0f);
-        slot->rotation[0] = chr->param->mouthRotX;
-        slot->rotation[1] = chr->param->mouthRotY;
-        slot->rotation[2] = chr->param->mouthRotZ;
+        if (ffxFeatures.forceHighPoly && chr->id >= 1 && chr->id <= 8 &&
+            chr->param->mouthRotX == 0.0f && chr->param->mouthRotY == 0.0f && chr->param->mouthRotZ == 0.0f &&
+            chr->hdr != 0 && elem < chr->hdr->boneCount) {
+            ChrBoneInit *bi = &DISC_GET(ChrBoneInit, chr->hdr->boneInit)[elem];
+            slot->rotation[0] = wrap_angle(((float)bi->rotX / 100.0f) * 3.141592f / 180.0f);
+            slot->rotation[1] = wrap_angle(((float)bi->rotY / 100.0f) * 3.141592f / 180.0f);
+            slot->rotation[2] = wrap_angle(((float)bi->rotZ / 100.0f) * 3.141592f / 180.0f);
+        } else {
+            slot->rotation[0] = chr->param->mouthRotX;
+            slot->rotation[1] = chr->param->mouthRotY;
+            slot->rotation[2] = chr->param->mouthRotZ;
+        }
         /* The original wraps the angle again after adding it, although nothing reads the result. */
         switch (chr->param->mouthAxis) {
         case 0:
