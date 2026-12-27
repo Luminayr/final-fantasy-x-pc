@@ -1,5 +1,6 @@
 /* Retain complete texture uploads across frames and changes of destination. */
 #include "texture.h"
+#include "mods.h"
 #include "../platform/platform.h"
 #include <stdlib.h>
 #include <string.h>
@@ -224,7 +225,15 @@ const Texture *textureTile(u32 base, u32 format)
     }
     tile->base = base;
     tile->revision = revision;
-    tile->image = (Texture){ source, w, h, format, w * h * bits / 8, pixels, pixels + 8192, ++s_Serial };
+    tile->image = (Texture){ source, w, h, format, w * h * bits / 8, pixels, pixels + 8192, ++s_Serial, 0, 0, NULL };
+    {
+        const FfxModTexture *mod = ffxModTextureFind(&source);
+        if (mod) {
+            tile->image.hdWidth = mod->width;
+            tile->image.hdHeight = mod->height;
+            tile->image.hdPixels = mod->rgba;
+        }
+    }
     s_TileCount++;
     return &tile->image;
 }
@@ -420,7 +429,15 @@ Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 s
     }
     memcpy(storage, pixels, length);
     image = &s_Images[(s_First + s_Count++) % CAPACITY];
-    *image = (Texture){ source, width, height, format, length, storage, storage + length, ++s_Serial };
+    *image = (Texture){ source, width, height, format, length, storage, storage + length, ++s_Serial, 0, 0, NULL };
+    {
+        const FfxModTexture *mod = ffxModTextureFind(&source);
+        if (mod) {
+            image->hdWidth = mod->width;
+            image->hdHeight = mod->height;
+            image->hdPixels = mod->rgba;
+        }
+    }
     s_Loaded++;
     s_Bytes += length * 2;
     pack(image);
@@ -536,7 +553,15 @@ const Texture *textureView(const GsState *s)
     free(view->image.pixels);
     view->parent = image->serial;
     view->offset = start;
-    view->image = (Texture){ s_Blocks[s->tbp0].source, w, h, s->tpsm, bytes, pixels, NULL, ++s_Serial };
+    view->image = (Texture){ s_Blocks[s->tbp0].source, w, h, s->tpsm, bytes, pixels, NULL, ++s_Serial, 0, 0, NULL };
+    {
+        const FfxModTexture *mod = ffxModTextureFind(&view->image.source);
+        if (mod) {
+            view->image.hdWidth = mod->width;
+            view->image.hdHeight = mod->height;
+            view->image.hdPixels = mod->rgba;
+        }
+    }
     s_Decoded++;
     return &view->image;
 }

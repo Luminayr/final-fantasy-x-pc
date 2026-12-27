@@ -34,7 +34,9 @@ typedef struct FfxOptions {
     unsigned int effectTime;   /* vertical blanks until an effect must have ended */
     int hangSeconds;           /* report a hang after this time without a vertical blank, 0: never */
     const char *renderer;      /* a module of port/include/renderer.h, or null */
-    const char *sound;         /* iop or null, see port/include/sound.h */
+    const char *sound;         /* iop, native, or null, see port/include/sound.h */
+    int audioHq;               /* 32-bit float SPU2 mixing + cubic interpolation */
+    const char *mods;          /* mods/ directory override (FFX_MODS) */
     unsigned int traceSound;   /* list the calls and the status of the driver from this vertical blank, 0: never */
     const char *wave;          /* the sound goes to this file */
     unsigned int renderFrom;   /* the renderer is switched on at this vertical blank */

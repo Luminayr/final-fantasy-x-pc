@@ -50,8 +50,8 @@ def main():
         print("skipped: no disc image (FFX_DISC)")
         return SKIPPED
     steps, vsyncs = (SHORT, 11000) if args.short else (LONG, 69500)
-    if os.environ.get("FFX_SOUND") == "iop":
-        steps = [("sound: the driver runs", "IOP sound driver")] + steps
+    if os.environ.get("FFX_SOUND") in ("iop", "native"):
+        steps = [("sound: the driver runs", f"{os.environ.get('FFX_SOUND')} sound driver")] + steps
     command = [args.program, "--disc", args.disc, "--clock", "20260101120000", "--check-heap", "--vsyncs", str(vsyncs),
                "--pad", os.path.join(HERE, "new_game.pad")]
     try:

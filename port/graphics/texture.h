@@ -12,6 +12,9 @@ typedef struct Texture {
     /* Temporary layout for renderers which still read GS memory. */
     u8 *packed;
     u64 serial;
+    /* Optional HD RGBA8888 replacement loaded from mods/textures/ at arbitrary resolution. */
+    u32 hdWidth, hdHeight;
+    const u8 *hdPixels;
 } Texture;
 
 Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 stride, u32 bytes);

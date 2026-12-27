@@ -111,9 +111,15 @@ add_executable(test_file_source tests/file_source.c port/platform/file_source.c)
 target_include_directories(test_file_source PRIVATE port/include include port/platform)
 add_test(NAME file_source COMMAND test_file_source)
 
-add_executable(test_texture tests/texture.c port/graphics/texture.c port/graphics/gs_memory.c port/platform/file_source.c)
+add_executable(test_texture tests/texture.c port/graphics/texture.c port/graphics/gs_memory.c port/graphics/png.c
+               port/platform/file_source.c port/platform/mods.c)
 target_include_directories(test_texture PRIVATE port/include include port/platform port/graphics)
 add_test(NAME texture COMMAND test_texture)
+
+add_executable(test_mods tests/mods.c port/platform/mods.c port/graphics/png.c port/graphics/texture.c
+               port/graphics/gs_memory.c port/platform/file_source.c)
+target_include_directories(test_mods PRIVATE port/include include port/platform port/graphics)
+add_test(NAME mods COMMAND test_mods)
 
 add_executable(test_material tests/material.c port/graphics/material.c port/graphics/gs_memory.c port/platform/file_source.c)
 target_include_directories(test_material PRIVATE port/include include port/platform port/graphics)
@@ -141,9 +147,11 @@ if(Python3_FOUND)
   # Needs the user's disc image in the environment variable FFX_DISC; skipped without it
   add_test(NAME smoke COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/smoke.py $<TARGET_FILE:ffx>)
   add_test(NAME smoke_sound COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/smoke.py $<TARGET_FILE:ffx>)
-  set_tests_properties(smoke smoke_sound PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
+  add_test(NAME smoke_sound_native COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/smoke.py $<TARGET_FILE:ffx>)
+  set_tests_properties(smoke smoke_sound smoke_sound_native PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
   set_tests_properties(smoke PROPERTIES ENVIRONMENT "FFX_SOUND=null")
   set_tests_properties(smoke_sound PROPERTIES ENVIRONMENT "FFX_SOUND=iop")
+  set_tests_properties(smoke_sound_native PROPERTIES ENVIRONMENT "FFX_SOUND=native")
   if(APPLE AND FFX_SDL)
     add_test(NAME gpu_memory COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/gpu_memory.py $<TARGET_FILE:ffx>)
     set_tests_properties(gpu_memory PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800 RUN_SERIAL TRUE)

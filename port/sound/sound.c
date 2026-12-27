@@ -18,6 +18,7 @@ static s64 s_Ahead;                        /* samples that calls took before the
 static FILE *s_Wave;
 static u32 s_WaveBytes;
 static int s_State;                        /* 0: not started, 1: runs, -1: not possible */
+static int s_UseNative;                    /* 0: IOP interpreter (iop.c), 1: native C driver (native.c) */
 
 static void put(u8 *p, u32 value, int bytes)
 {
@@ -60,8 +61,12 @@ static void flush(void)
 
 static void sample(void)
 {
-    iopStep();
-    spuSample(s_Samples + s_Count * 2);
+    if (s_UseNative) {
+        nativeStep(s_Samples + s_Count * 2);
+    } else {
+        iopStep();
+        spuSample(s_Samples + s_Count * 2);
+    }
     s_Ahead++;
     if (++s_Count == sizeof(s_Samples) / 4) {
         flush();
@@ -71,7 +76,7 @@ static void sample(void)
 static int running(void)
 {
     if (!s_State) {
-        s_State = iopBoot() == 0 ? 1 : -1;
+        s_State = (s_UseNative ? nativeBoot() : iopBoot()) == 0 ? 1 : -1;
         ffxLog(s_State > 0 ? "sound: the driver runs" : "sound: none");
         if (s_State > 0 && ffxOptions.wave) {
             s_Wave = fopen(ffxOptions.wave, "wb");
@@ -87,7 +92,8 @@ static int running(void)
 static void call(u32 server, int command, const void *send, int sendSize, void *receive, int receiveSize)
 {
     memset(receive, 0, (size_t)receiveSize);
-    if (running() && iopCall(server, command, send, sendSize, receive, receiveSize) != 0) {
+    if (running() && (s_UseNative ? nativeCall(server, command, send, sendSize, receive, receiveSize)
+                                  : iopCall(server, command, send, sendSize, receive, receiveSize)) != 0) {
         ffxLog("sound: no server 0x%X", server);
     }
 }
@@ -96,7 +102,7 @@ static int done(u32 server, int wait)
 {
     int i;
 
-    for (i = 0; !iopDone(server); i++) {
+    for (i = 0; !(s_UseNative ? nativeDone(server) : iopDone(server)); i++) {
         if (!wait || i == PER_VSYNC) {
             return 0;
         }
@@ -129,9 +135,20 @@ static void vsync(unsigned int count)
 
 static const FfxSound s_Sound = { call, done, transfer, vsync };
 
+void ffxSoundSetHq(int hq)
+{
+    spuSetQuality(hq ? SPU_QUALITY_HQ : SPU_QUALITY_EXACT);
+}
+
 int ffxSoundSelect(const char *name)
 {
     if (!strcmp(name, "iop")) {
+        s_UseNative = 0;
+        ffxSound = &s_Sound;
+        return 0;
+    }
+    if (!strcmp(name, "native")) {
+        s_UseNative = 1;
         ffxSound = &s_Sound;
         return 0;
     }
@@ -142,7 +159,11 @@ void ffxSoundReport(void)
 {
     if (s_State > 0) {
         flush();
-        iopReport();
+        if (s_UseNative) {
+            nativeReport();
+        } else {
+            iopReport();
+        }
 #ifdef FFX_SDL
         sdlSoundReport();
 #endif

@@ -4,6 +4,7 @@
 #include "sdl_host.h"
 #endif
 #include "host.h"
+#include "mods.h"
 #include "renderer.h"
 #include "sound.h"
 #include "vu0_math.h"
@@ -73,7 +74,9 @@ static void usage(void)
          "  --frames N         stop after N frames\n"
          "  --vsyncs N         stop after N vertical blanks\n"
          "  --renderer NAME    gs: GPU; soft: software; null: no picture           (FFX_RENDERER)\n"
-         "  --sound NAME       iop: the game's driver; null: silence               (FFX_SOUND)\n"
+         "  --sound NAME       iop: game driver; native: native C; null: silence   (FFX_SOUND)\n"
+         "  --audio-hq         32-bit float SPU2 mixing and cubic interpolation    (FFX_AUDIO_HQ)\n"
+         "  --mods PATH        folder with texture/audio/disc replacements         (FFX_MODS)\n"
          "  --trace-sound N    log calls and status of the sound driver from vertical blank N\n"
          "  --wav PATH         write the sound to a file\n"
          "  --window           show the picture; keys: see docs/RENDERER.md\n"
@@ -163,7 +166,9 @@ int main(int argc, char **argv)
 
     ffxOptions = (FfxOptions){ .disc = getenv("FFX_DISC"), .executable = getenv("FFX_EXE"), .card = getenv("FFX_CARD"),
                                .padScript = getenv("FFX_PAD"), .effectTargets = 1u << 20, .effectTime = 7200, .probeAt = 2050, .hangSeconds = 30,
-                               .renderer = getenv("FFX_RENDERER"), .sound = getenv("FFX_SOUND") };
+                               .renderer = getenv("FFX_RENDERER"), .sound = getenv("FFX_SOUND"),
+                               .audioHq = getenv("FFX_AUDIO_HQ") && atoi(getenv("FFX_AUDIO_HQ")) != 0,
+                               .mods = getenv("FFX_MODS") };
     if (getenv("FFX_ASPECT") && ffxAspectSelect(getenv("FFX_ASPECT")) != 0) {
         fputs("ffx: FFX_ASPECT is none of 4:3, 16:10, 16:9, 21:9\n", stderr);
         return 2;
@@ -193,6 +198,10 @@ int main(int argc, char **argv)
             ffxOptions.renderer = value(argc, argv, &i);
         } else if (!strcmp(a, "--sound")) {
             ffxOptions.sound = value(argc, argv, &i);
+        } else if (!strcmp(a, "--audio-hq")) {
+            ffxOptions.audioHq = 1;
+        } else if (!strcmp(a, "--mods")) {
+            ffxOptions.mods = value(argc, argv, &i);
         } else if (!strcmp(a, "--trace-sound")) {
             ffxOptions.traceSound = (u32)strtoul(value(argc, argv, &i), 0, 0);
         } else if (!strcmp(a, "--wav")) {
@@ -295,6 +304,11 @@ int main(int argc, char **argv)
     if (ffxSoundSelect(ffxOptions.sound ? ffxOptions.sound : ffxOptions.window || ffxOptions.wave ? "iop" : "null") != 0) {
         fprintf(stderr, "ffx: there is no sound system %s\n", ffxOptions.sound);
         return 2;
+    }
+    ffxSoundSetHq(ffxOptions.audioHq);
+    ffxModsInit(ffxOptions.mods, argc > 0 ? argv[0] : NULL);
+    if (ffxModsEnabled()) {
+        ffxLog("mods: active from %s", ffxModsDir());
     }
     if (ffxDiscOpen(ffxOptions.disc) != 0) {
         fprintf(stderr, "ffx: no disc image at %s\n", ffxOptions.disc);

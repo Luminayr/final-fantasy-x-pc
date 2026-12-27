@@ -1,8 +1,13 @@
 /* The game makes 960 stereo frames per vertical blank. The device has its own clock. Slowly adjust the wait in window.c
- * to keep about five vertical blanks queued before the next write, without changing the pitch or the emulated time. */
+ * to keep about five vertical blanks queued before the next write, without changing the pitch or the emulated time.
+ * When running faster than 100% (or during fast-forward), a Hann-windowed overlap-add (OLA) time-scaler compresses time
+ * while preserving the original pitch (no chipmunk distortion at 2x-8x speed). */
 #include "sdl.h"
+#include <math.h>
+#include <string.h>
 
-enum { RATE = 48000, FRAME = 4, STOCK = 5 * RATE / 50 * FRAME, TOO_MUCH = RATE / 5 * FRAME, MOST_SPEED = 4 };
+enum { RATE = 48000, FRAME = 4, STOCK = 5 * RATE / 50 * FRAME, TOO_MUCH = RATE / 5 * FRAME, MOST_SPEED = 8 };
+enum { OLA_WIN = 960, OLA_HOP = 480, OLA_CAP = 16384 };
 
 typedef struct Samples {
     const s16 *data;
@@ -12,6 +17,96 @@ typedef struct Samples {
 static SDL_AudioStream *s_Stream;
 static int s_Adjust, s_Min = TOO_MUCH, s_Max;
 static unsigned s_Writes, s_Empty, s_Dropped;
+
+/* Pitch-independent OLA time-scaler state (active only when speed > 100% or fast-forwarding) */
+static float s_Hann[OLA_WIN];
+static int s_HannReady;
+static s16 s_OlaIn[OLA_CAP * 2];
+static u32 s_OlaCount;
+static float s_OlaAccum[OLA_HOP * 2];
+static int s_OlaActive;
+
+static void olaInit(void)
+{
+    int i;
+
+    if (s_HannReady) {
+        return;
+    }
+    for (i = 0; i < OLA_WIN; i++) {
+        s_Hann[i] = 0.5f * (1.0f - cosf(2.0f * 3.14159265358979323846f * (float)i / (float)OLA_WIN));
+    }
+    s_HannReady = 1;
+}
+
+static void olaReset(void)
+{
+    s_OlaCount = 0;
+    memset(s_OlaAccum, 0, sizeof(s_OlaAccum));
+    s_OlaActive = 0;
+}
+
+static s16 olaClamp(float x)
+{
+    if (x > 32767.0f) {
+        return 32767;
+    }
+    if (x < -32768.0f) {
+        return -32768;
+    }
+    return (s16)(x >= 0.0f ? x + 0.5f : x - 0.5f);
+}
+
+/* Time-compress stereo PCM by factor `rate` (1.0..8.0) without altering pitch. Returns output frames written to `out`. */
+static u32 olaProcess(const s16 *in, u32 inFrames, float rate, s16 *out, u32 maxOutFrames)
+{
+    u32 outFrames = 0, step, i;
+
+    olaInit();
+    if (rate < 1.0f) {
+        rate = 1.0f;
+    } else if (rate > (float)MOST_SPEED) {
+        rate = (float)MOST_SPEED;
+    }
+    if (inFrames > OLA_CAP - s_OlaCount) {
+        /* Keep newest audio if caller pushes a huge burst */
+        u32 keep = OLA_CAP / 2;
+        if (s_OlaCount > keep) {
+            memmove(s_OlaIn, s_OlaIn + (s_OlaCount - keep) * 2, keep * 2 * sizeof(s16));
+            s_OlaCount = keep;
+        }
+        if (inFrames > OLA_CAP - s_OlaCount) {
+            in += (inFrames - (OLA_CAP - s_OlaCount)) * 2;
+            inFrames = OLA_CAP - s_OlaCount;
+        }
+    }
+    memcpy(s_OlaIn + s_OlaCount * 2, in, inFrames * 2 * sizeof(s16));
+    s_OlaCount += inFrames;
+    step = (u32)((float)OLA_HOP * rate + 0.5f);
+    if (step < OLA_HOP) {
+        step = OLA_HOP;
+    }
+    while (s_OlaCount >= OLA_WIN && outFrames + OLA_HOP <= maxOutFrames) {
+        for (i = 0; i < OLA_HOP; i++) {
+            float w0 = s_Hann[i];
+            float w1 = s_Hann[OLA_HOP + i];
+
+            out[(outFrames + i) * 2 + 0] = olaClamp(s_OlaAccum[i * 2 + 0] + (float)s_OlaIn[i * 2 + 0] * w0);
+            out[(outFrames + i) * 2 + 1] = olaClamp(s_OlaAccum[i * 2 + 1] + (float)s_OlaIn[i * 2 + 1] * w0);
+            s_OlaAccum[i * 2 + 0] = (float)s_OlaIn[(OLA_HOP + i) * 2 + 0] * w1;
+            s_OlaAccum[i * 2 + 1] = (float)s_OlaIn[(OLA_HOP + i) * 2 + 1] * w1;
+        }
+        outFrames += OLA_HOP;
+        if (step >= s_OlaCount) {
+            s_OlaCount = 0;
+        } else {
+            memmove(s_OlaIn, s_OlaIn + step * 2, (s_OlaCount - step) * 2 * sizeof(s16));
+            s_OlaCount -= step;
+        }
+    }
+    s_OlaActive = 1;
+    return outFrames;
+}
 
 int sdlSoundAdjust(void)
 {
@@ -26,14 +121,14 @@ void sdlSoundReport(void)
     }
 }
 
-/* A faster game makes more sound in the same time: play it faster too, or it would pile up. */
+/* Keep playback frequency ratio at 1.0 so fast-forward never shifts pitch. */
 void sdlSoundApply(void)
 {
     int silent = sdlSettings.mute || (sdlSettings.muteInBackground && !(SDL_GetWindowFlags(sdlWindow()) & SDL_WINDOW_INPUT_FOCUS));
 
     if (s_Stream) {
         SDL_SetAudioStreamGain(s_Stream, silent ? 0 : (float)sdlSettings.volume / VOLUME_STEPS);
-        SDL_SetAudioStreamFrequencyRatio(s_Stream, (float)sdlSpeed() / 100);
+        SDL_SetAudioStreamFrequencyRatio(s_Stream, 1.0f);
     }
 }
 
@@ -47,12 +142,15 @@ void sdlSoundPause(int pause)
 static void soundOnMain(void *arg)
 {
     static const SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, RATE };
-    static const u8 silence[STOCK * MOST_SPEED];
+    static const u8 silence[STOCK];
+    static s16 stretched[OLA_CAP * 2];
     static int failed, stalled;
     const Samples *samples = arg;
     SDL_AudioStream *stream = s_Stream;
-    /* a faster game empties the queue faster */
-    int stock = STOCK / 100 * sdlSpeed(), most = TOO_MUCH / 100 * sdlSpeed();
+    int speed = sdlSpeed(), fast = sdlFastForward();
+    int stock = STOCK, most = TOO_MUCH;
+    const s16 *outData = samples->data;
+    u32 outCount = samples->count;
     int waiting, correction;
 
     if (failed) {
@@ -73,7 +171,7 @@ static void soundOnMain(void *arg)
     /* A delayed device callback can push a whole block over the limit. Give the
      * device up to two fields to drain it, once per stall. Do not spend the
      * following fields catching up with this wait. */
-    if (waiting > most && !stalled && !sdlFastForward()) {
+    if (waiting > most && !stalled && !fast) {
         Uint64 start = SDL_GetTicks();
 
         do {
@@ -85,6 +183,17 @@ static void soundOnMain(void *arg)
     }
     if (waiting < 0) {
         goto error;
+    }
+    if (speed > 100 || fast) {
+        float rate = fast ? (waiting > stock ? (float)MOST_SPEED : 4.0f) : (float)speed / 100.0f;
+
+        outCount = olaProcess(samples->data, samples->count, rate, stretched, OLA_CAP);
+        outData = stretched;
+        if (!outCount) {
+            return;
+        }
+    } else if (s_OlaActive) {
+        olaReset();
     }
     if (waiting > most) {      /* fast forward or a device that has stopped */
         s_Dropped++;
@@ -103,7 +212,7 @@ static void soundOnMain(void *arg)
         sdlRestartClock();
         waiting = stock;
     }
-    if (!SDL_PutAudioStreamData(stream, samples->data, (int)(samples->count * FRAME)) ||
+    if (!SDL_PutAudioStreamData(stream, outData, (int)(outCount * FRAME)) ||
         (!s_Writes && !SDL_ResumeAudioStreamDevice(stream))) {
         goto error;
     }

@@ -1,5 +1,7 @@
 /* The file functions of the IO processor. Files of the disc's file system can be read; there is no hard disk and no debug host. */
 #include "platform.h"
+#include "mods.h"
+#include <stdio.h>
 #include <string.h>
 
 enum { MAX_FILES = 16, NO_DEVICE = -19, NO_FILE = -2, BAD_FILE = -9 };
@@ -7,6 +9,7 @@ enum { MAX_FILES = 16, NO_DEVICE = -19, NO_FILE = -2, BAD_FILE = -9 };
 typedef struct File {
     int open;
     u32 sector, size, position;
+    FILE *hostFile;
 } File;
 
 static File s_Files[MAX_FILES];
@@ -34,22 +37,32 @@ static File *file(int fd)
 
 int sceOpen(const char *path, int flags, ...)
 {
-    u32 sector, size;
+    char modPath[1024];
+    u32 sector = 0, size = 0;
+    FILE *hostFile = NULL;
     int i;
 
     (void)flags;
     if (!isDisc(path)) {
         return absent("sceOpen", path);
     }
-    if (ffxDiscFind(path, &sector, &size) != 0) {
+    if (ffxModDiscFind(path, modPath, sizeof(modPath), &size) == 0) {
+        hostFile = fopen(modPath, "rb");
+        if (!hostFile) {
+            return NO_FILE;
+        }
+    } else if (ffxDiscFind(path, &sector, &size) != 0) {
         ffxLog("sceOpen: %s is not on the disc", path);
         return NO_FILE;
     }
     for (i = 0; i < MAX_FILES; i++) {
         if (!s_Files[i].open) {
-            s_Files[i] = (File){ 1, sector, size, 0 };
+            s_Files[i] = (File){ 1, sector, size, 0, hostFile };
             return i + 3;
         }
+    }
+    if (hostFile) {
+        fclose(hostFile);
     }
     return -24;
 }
@@ -60,6 +73,10 @@ int sceClose(int fd)
 
     if (!f) {
         return BAD_FILE;
+    }
+    if (f->hostFile) {
+        fclose(f->hostFile);
+        f->hostFile = NULL;
     }
     f->open = 0;
     return 0;
@@ -73,6 +90,21 @@ int sceRead(int fd, void *buffer, int size)
 
     if (!f) {
         return BAD_FILE;
+    }
+    if (f->hostFile) {
+        u32 remain = f->position < f->size ? f->size - f->position : 0;
+        u32 want = (u32)size < remain ? (u32)size : remain;
+        size_t got;
+
+        if (!want) {
+            return 0;
+        }
+        if (fseek(f->hostFile, (long)f->position, SEEK_SET) != 0) {
+            return -5;
+        }
+        got = fread(buffer, 1, want, f->hostFile);
+        f->position += (u32)got;
+        return (int)got;
     }
     while (done < size && f->position < f->size) {
         u32 inside = f->position % DISC_SECTOR, n = DISC_SECTOR - inside;
