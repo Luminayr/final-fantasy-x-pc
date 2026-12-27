@@ -88,13 +88,15 @@ void SaMovAddMotionPrediction(void *context)
 /* Packs offset + 24 groups of 32 values from decodedPtr to outputPtr. The movie code calls it with offset 0. That is twice the
  * size of a macroblock: the second half is not used and overwrites reference[0], which intra pictures do not need. It
  * also reads values that it wrote before, so each group is read as a whole first, as the original does. */
+#include "ffx_features.h"
+
 void SaMovPackDecodedToU8(void *context, int offset)
 {
     MovWork *work = context;
     const u8 *in = work->decodedPtr;
     const u16 *limit = (const u16 *)&work->q50;
     u8 *out = work->outputPtr;
-    int groups = offset + 24;
+    int groups = ffxFeatures.fixMoviePack ? (offset + 12) : (offset + 24);
     int i;
 
     do {

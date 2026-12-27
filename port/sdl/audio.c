@@ -2,7 +2,7 @@
  * to keep about five vertical blanks queued before the next write, without changing the pitch or the emulated time. */
 #include "sdl.h"
 
-enum { RATE = 48000, FRAME = 4, STOCK = 5 * RATE / 50 * FRAME, TOO_MUCH = RATE / 5 * FRAME, MOST_SPEED = 4 };
+enum { RATE = 48000, FRAME = 4, STOCK = 5 * RATE / 50 * FRAME, TOO_MUCH = RATE / 5 * FRAME, MOST_SPEED = 8 };
 
 typedef struct Samples {
     const s16 *data;

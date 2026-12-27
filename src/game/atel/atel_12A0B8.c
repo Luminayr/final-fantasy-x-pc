@@ -4,6 +4,7 @@
  * drawn by the TO message windows. The rest sets frame limits for moves and turns, lengthens line triggers, tells on
  * which side of a line an actor is, and returns the map entrance and the last map jumps. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_misc_ext.h"
 #include "ffx/atel_chr_cmd.h"
@@ -157,6 +158,9 @@ int Native_007d_MsgSelect_Poll(Actor *a, AtelOpState *op)
 
     switch (kind) {
     case 2:
+        if (ffxCutsceneSkipActive) {
+            ffxCutsceneSkipStop();
+        }
         if (TOGetMessageStatus(id) == 3 && TOGetTableKind(id) == kind) {
             u8 *p = TOGetTableKind2Data(id);
 
@@ -210,6 +214,11 @@ int Native_0084_MsgWaitEx_Poll(Actor *a, AtelOpState *op)
 
     switch (AtelGetMesWinWork(id)->status) {
     case 2:
+        if (ffxCutsceneSkipActive) {
+            AtelCloseMesWinWork(id);
+            r = ATEL_POLL_DONE;
+            break;
+        }
         if (TOGetMessageStatus(id) == 3) {
             EvGameState *g = AtelGetCurCtrlWork();
 

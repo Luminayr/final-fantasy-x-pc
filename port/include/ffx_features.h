@@ -1,0 +1,69 @@
+#ifndef FFX_FEATURES_H
+#define FFX_FEATURES_H
+
+/* Runtime Quality-of-Life features and optional original bugfixes.
+ * Accessible from src/game/ (-std=gnu89), port/overlays/ (-std=gnu89), and port/ (-std=gnu11).
+ *
+ * All fields default to 0 (vanilla PS2 behavior) so deterministic regression tests
+ * (--pad, --clock, headless) remain 100% bit-identical. In interactive --window play,
+ * settings.ini populates these fields; CLI flags override settings.ini for the run. */
+
+enum {
+    FFX_ENCOUNTERS_NORMAL = 0,
+    FFX_ENCOUNTERS_NONE   = 1,
+    FFX_ENCOUNTERS_MORE   = 2,
+    FFX_ENCOUNTERS_COUNT  = 3
+};
+
+typedef struct FfxFeatures {
+    /* Quality of Life */
+    int cutsceneSkip;       /* allow F5 / Start+Select cutscene fast-forward & dialogue skip */
+    int encounters;         /* FFX_ENCOUNTERS_*: 0=Normal, 1=None, 2=More (3x) */
+    int sharedAp;           /* all joined party members receive battle AP */
+    int alwaysSensor;       /* always display enemy HP/MP/weaknesses in battle */
+    int autosave;           /* write backup save on major map/event transitions */
+    int pal60;              /* 60 Hz pacing for PAL disc (NTSC speed, pitch-correct audio) */
+    int fastSphereGrid;     /* faster Sphere Grid cursor/node homing */
+    int lightningHud;       /* show Thunder Plains lightning dodge streak on HUD */
+
+    /* Optional Original Bugfixes */
+    int bugfixes;           /* master toggle: 0=Vanilla, 1=Recommended Fixes */
+    int fixBlastPunch;      /* overlay 09230: detach particle node before re-init */
+    int fixDeltaAttack;     /* overlays 09559/09655/09711/09712: pass actor instead of Chr* */
+    int fixOpuVran;         /* opu_vran: keep w RNG state instead of restoring z seed */
+    int fixMoviePack;       /* SaMovPackDecodedToU8: pack 12 groups (1 macroblock), not 24 */
+    int fixUnderwaterSfx;   /* map 32 battle: keep se008028.sep in SndSepClearMask */
+    int fixMiscBugs;        /* TOBtlDrawStatusWin, Sg_EventjumpInit, yiPalette_Update, MsScaleAboutPoint */
+} FfxFeatures;
+
+/* Bitmask of features explicitly set on the command line (so CLI overrides settings.ini). */
+enum {
+    FFX_CLI_CUTSCENE_SKIP   = 1 << 0,
+    FFX_CLI_ENCOUNTERS      = 1 << 1,
+    FFX_CLI_SHARED_AP       = 1 << 2,
+    FFX_CLI_ALWAYS_SENSOR   = 1 << 3,
+    FFX_CLI_AUTOSAVE        = 1 << 4,
+    FFX_CLI_PAL60           = 1 << 5,
+    FFX_CLI_FAST_SPHERE     = 1 << 6,
+    FFX_CLI_LIGHTNING_HUD   = 1 << 7,
+    FFX_CLI_BUGFIXES        = 1 << 8
+};
+
+extern FfxFeatures ffxFeatures;
+extern unsigned int ffxCliFeatureMask;
+
+/* Live runtime state updated during gameplay */
+extern volatile int ffxCutsceneSkipActive;  /* 1 while actively skipping a cutscene */
+extern volatile int ffxInThunderPlains;     /* 1 when player is on a Thunder Plains lightning map */
+extern volatile int ffxLightningTotal;      /* total lightning strikes dodged */
+extern volatile int ffxLightningBest;       /* best consecutive lightning dodge streak */
+
+void ffxFeaturesSetBugfixes(int on);
+int ffxFeaturesParseEncounters(const char *text);
+void ffxCutsceneSkipToggle(void);
+void ffxCutsceneSkipStop(void);
+void ffxCutsceneSkipUpdate(int inBattle, int inMenu, int playerControlled);
+void ffxAutosaveUpdate(int eventId, int mapId, int inBattle, int inMovie, int inMenu);
+void ffxLightningUpdate(int mapId);
+
+#endif

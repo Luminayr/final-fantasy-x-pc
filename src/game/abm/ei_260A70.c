@@ -4,6 +4,7 @@
  * changing a node; plus zoom, tilt and the command, item and quit menus. It also builds the grid of a new save, and
  * ends with small functions that read the overdrive tables of Auron and Tidus. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/particle_step.h"
 #include "ffx/menu_sound.h"
 #include "ffx/particle_slot.h"
@@ -273,6 +274,12 @@ void AbmapInitHoming(int id, float step)
     float v;
 
     ABM_QUAD(lpamng->moveStart) = ABM_QUAD(&lpamng->points[7]);
+    if (ffxFeatures.fastSphereGrid) {
+        step *= 3.0f;
+        if (step > 1.0f) {
+            step = 1.0f;
+        }
+    }
     lpamng->moveStep = step;
     lpamng->startRadius = lpamng->points[7].radius;
     lpamng->moveProgress = 0.0f;

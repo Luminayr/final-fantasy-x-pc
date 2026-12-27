@@ -4,6 +4,7 @@
  * changes the original palettes for good, for the opu script command that colors the map. The rest are helpers on VU0
  * or in C (RGB to HSL and HSV, HSV to RGB, gamma, contrast, blue tint) that no running code uses. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
 #include "ffx/yi_snd_req.h"
@@ -25,8 +26,13 @@ int yiPalette_Update(void *arg)
     switch (ctx->paletteMode) {
     case 4:
         for (i = 0; i < YI_PALETTE_COUNT; i++) {
-            EE_PROTO(void (*)(void *, const void *, int, double, double, double, double), op_map_hsv)(ctx->output[i].colors, ctx->source[i].colors, YI_PALETTE_COLORS,
-                ctx->palette.hsv[0], ctx->palette.hsv[1], ctx->palette.hsv[2], ctx->palette.hsv[3]);
+            if (ffxFeatures.fixMiscBugs) {
+                op_map_hsv(ctx->output[i].colors, ctx->source[i].colors, YI_PALETTE_COLORS,
+                    (int)ctx->palette.hsv[0], (int)ctx->palette.hsv[1], (int)ctx->palette.hsv[2], (int)ctx->palette.hsv[3]);
+            } else {
+                EE_PROTO(void (*)(void *, const void *, int, double, double, double, double), op_map_hsv)(ctx->output[i].colors, ctx->source[i].colors, YI_PALETTE_COLORS,
+                    ctx->palette.hsv[0], ctx->palette.hsv[1], ctx->palette.hsv[2], ctx->palette.hsv[3]);
+            }
         }
         break;
     case 8:

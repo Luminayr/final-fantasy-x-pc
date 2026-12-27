@@ -4,6 +4,7 @@
  * settings for the end of a battle. Longer ones give a field reward (item, key item, equipment, gil) with its
  * message, build choice texts, and read the Al Bhed primer letters from all saves on a memory card. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/chr_cmd.h"
 #include "ffx/atel_chr_cmd.h"
 #include "ffx/atel_actor_table.h"
@@ -1798,6 +1799,10 @@ int Native_01d1_WaitFrames_Poll(Actor *a, AtelOpState *op) {
     }
     if (g_HddMode != 0) {
         return ATEL_POLL_DONE | ATEL_POLL_CONTINUE;
+    }
+    if (ffxCutsceneSkipActive) {
+        op->args.v0 = 0;
+        return 1;
     }
     op->args.v0 -= 1;
     return op->args.v0 < 1;

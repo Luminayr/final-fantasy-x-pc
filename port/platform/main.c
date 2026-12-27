@@ -1,5 +1,6 @@
 /* The program: options, loading of the data, the game's main function, and the report at the end. */
 #include "platform.h"
+#include "ffx_features.h"
 #ifdef FFX_SDL
 #include "sdl_host.h"
 #endif
@@ -81,6 +82,15 @@ static void usage(void)
          "  --aspect SHAPE     4:3, 16:10, 16:9 or 21:9: scenes show more at the sides (FFX_ASPECT)\n"
          "  --scale N          internal resolution of the GPU renderer, 1 to 5 times the original   (FFX_SCALE)\n"
          "  --fast             with a window: as fast as possible\n"
+         "  --cutscene-skip    allow F5 / Start+Select to fast-forward cutscenes and dialogue\n"
+         "  --encounters MODE  random encounters: normal, none or more (3x)\n"
+         "  --shared-ap        all joined party members receive battle AP\n"
+         "  --always-sensor    always show enemy HP, MP and weaknesses in battle\n"
+         "  --autosave         write a backup save on map and event transitions\n"
+         "  --pal60            run PAL disc at 60 Hz (NTSC speed)\n"
+         "  --fast-sphere-grid faster Sphere Grid cursor and node homing\n"
+         "  --lightning-hud    show Thunder Plains lightning dodge counter on HUD\n"
+         "  --bugfixes on|off  enable or disable optional fixes for original PS2 bugs\n"
          "  --menu N KEYS      with a window: open the Escape menu at vertical blank N, see docs/PLATFORM.md\n"
          "  --render-from N    draw nothing before vertical blank N\n"
          "  --screenshot N PATH    write the picture at vertical blank N as a PNG file\n"
@@ -221,6 +231,48 @@ int main(int argc, char **argv)
             }
         } else if (!strcmp(a, "--fast")) {
             ffxOptions.fast = 1;
+        } else if (!strcmp(a, "--cutscene-skip")) {
+            ffxFeatures.cutsceneSkip = 1;
+            ffxCliFeatureMask |= FFX_CLI_CUTSCENE_SKIP;
+        } else if (!strcmp(a, "--encounters")) {
+            int mode = ffxFeaturesParseEncounters(value(argc, argv, &i));
+
+            if (mode < 0) {
+                usage();
+                return 2;
+            }
+            ffxFeatures.encounters = mode;
+            ffxCliFeatureMask |= FFX_CLI_ENCOUNTERS;
+        } else if (!strcmp(a, "--shared-ap")) {
+            ffxFeatures.sharedAp = 1;
+            ffxCliFeatureMask |= FFX_CLI_SHARED_AP;
+        } else if (!strcmp(a, "--always-sensor")) {
+            ffxFeatures.alwaysSensor = 1;
+            ffxCliFeatureMask |= FFX_CLI_ALWAYS_SENSOR;
+        } else if (!strcmp(a, "--autosave")) {
+            ffxFeatures.autosave = 1;
+            ffxCliFeatureMask |= FFX_CLI_AUTOSAVE;
+        } else if (!strcmp(a, "--pal60")) {
+            ffxFeatures.pal60 = 1;
+            ffxCliFeatureMask |= FFX_CLI_PAL60;
+        } else if (!strcmp(a, "--fast-sphere-grid")) {
+            ffxFeatures.fastSphereGrid = 1;
+            ffxCliFeatureMask |= FFX_CLI_FAST_SPHERE;
+        } else if (!strcmp(a, "--lightning-hud")) {
+            ffxFeatures.lightningHud = 1;
+            ffxCliFeatureMask |= FFX_CLI_LIGHTNING_HUD;
+        } else if (!strcmp(a, "--bugfixes")) {
+            const char *mode = value(argc, argv, &i);
+
+            if (!strcmp(mode, "on") || !strcmp(mode, "1")) {
+                ffxFeaturesSetBugfixes(1);
+            } else if (!strcmp(mode, "off") || !strcmp(mode, "0")) {
+                ffxFeaturesSetBugfixes(0);
+            } else {
+                usage();
+                return 2;
+            }
+            ffxCliFeatureMask |= FFX_CLI_BUGFIXES;
         } else if (!strcmp(a, "--menu")) {
             ffxOptions.menuAt = (u32)strtoul(value(argc, argv, &i), 0, 0);
             ffxOptions.menuKeys = value(argc, argv, &i);

@@ -4,6 +4,7 @@
  * a character. The vector commands set, add to or randomize the position, angle, speed and acceleration of a unit,
  * take them from a character, other units or the map, and move or turn the character itself. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/opus_operand.h"
 #include "opu_vu0.h"
 #include "ffx/op_trail.h"
@@ -424,7 +425,9 @@ u16 *opu_vran(ScriptThread *th, u16 *pc)
     /* the original seeds the generator from z again after w, so the next command starts with the number that w got */
     seed = vu0_regs.r;
     random[3] = vu0m_rand_next() * 2.0f - 3.0f;
-    vu0_regs.r = seed;
+    if (!ffxFeatures.fixOpuVran) {
+        vu0_regs.r = seed;
+    }
 
     if (th->flags & 0x800) {
         float value = opVectorOperand(operand, 0, scale) * random[0];

@@ -6,7 +6,7 @@
 #include "settings.h"
 #include <stdint.h>
 
-enum { MENU_GRAPHICS, MENU_CONTROLS, MENU_AUDIO, MENU_GAME, MENU_DISC, MENU_PAGES };
+enum { MENU_GRAPHICS, MENU_CONTROLS, MENU_AUDIO, MENU_GAME, MENU_QOL, MENU_BUGFIXES, MENU_DISC, MENU_PAGES };
 enum { MENU_VISIBLE = 8 };                      /* rows on the screen; more scroll */
 enum { MENU_DEFAULTS, MENU_RESUME, MENU_QUIT, MENU_ACTIONS };      /* the three buttons below the rows */
 typedef enum MenuInput {

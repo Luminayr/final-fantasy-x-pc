@@ -4,6 +4,7 @@
  * the field it reads the treasure table from disc and turns an entry into gil, an item, a key item or a piece of
  * equipment. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
 #include "ffx/menu_aeon.h"
@@ -52,6 +53,11 @@ void MsBtlGetTerm(void) {
     int i;
     for (i = 0; i < 18; i++) {
         BtlChr *c = MsGetChr(i);
+        if (ffxFeatures.sharedAp && i < 8 && MsGetSavePlyJoin(i) != 0 && c->condition.bytes.escaped == 0 &&
+            c->condition.bytes.death == 0 && c->condition.bytes.stone == 0) {
+            btlgetdata.present[i] = 1;
+            btlgetdata.participated[i] = 1;
+        }
         if (btlgetdata.participated[i] == 0 || c->condition.bytes.death != 0 || c->condition.bytes.stone != 0) {
             btlgetdata.nextAP[i] = btlgetdata.currentAP[i];
         }

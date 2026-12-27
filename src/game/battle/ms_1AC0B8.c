@@ -4,6 +4,7 @@
  * generators: MsRnd with one seed, brnd with 68 separate streams, and one that mixes in the vertical sync counter.
  * The seeds are set from the console clock and that counter when the starting save data is set up. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/battle_excel.h"
 #include "ffx/field_particle.h"
@@ -314,6 +315,9 @@ void MsScaleAboutPoint(float *a, float *b, float *c)
     ms_scale_load(a, c);
     if (b != 0) {
         ms_scale_sub_center(b);
+    } else if (ffxFeatures.fixMiscBugs) {
+        static const float zero[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        ms_scale_sub_center(zero);
     }
     ms_scale_store(a);
 }

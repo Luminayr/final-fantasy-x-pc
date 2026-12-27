@@ -1,5 +1,6 @@
 /* What the game is doing, for the log and the smoke test. */
 #include "platform.h"
+#include "ffx_features.h"
 #include "common.h"
 #include "game_libc.h"
 #include "ffx/menu_queue.h"
@@ -137,6 +138,9 @@ void ffxWatchGame(void)
     }
     change("movie mode", &movie, g_MovieMode);
     change("menu mode", &menu, g_TkMenuMainMode);
+    ffxCutsceneSkipUpdate(battle == 1, menu != 0, Sg_GetPlayer() != 0);
+    ffxAutosaveUpdate(save->location.eventId, save->location.map, battle == 1, movie != 0, menu != 0);
+    ffxLightningUpdate(save->location.map);
     for (i = 0; i < MESSAGE_WINDOWS; i++) {
         const MessageWindowSet *w = g_TOMessageWindows[i];
         const u8 *text = w && w->active && w->message ? w->message->messageStart : 0;
