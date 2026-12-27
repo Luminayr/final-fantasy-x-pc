@@ -49,15 +49,15 @@ SCENES = {
     },
     "besaid": {
         "title": "Besaid Village",
-        "probe": "map:70",
+        "probe": "event:17",
         "probe_at": 2050,
         "shot_vsyncs": [2450, 2750],
         "video_from": 2300,
         "vsyncs": 2900,
     },
     "kilika": {
-        "title": "Kilika Woods & Port",
-        "probe": "map:46",
+        "title": "Kilika Woods",
+        "probe": "event:18",
         "probe_at": 2050,
         "shot_vsyncs": [2450, 2750],
         "video_from": 2300,
@@ -65,15 +65,15 @@ SCENES = {
     },
     "blitzball": {
         "title": "Luca Blitzball Stadium",
-        "probe": "event:212",
+        "probe": "event:62",
         "probe_at": 2050,
         "shot_vsyncs": [2450, 2750],
         "video_from": 2300,
         "vsyncs": 2900,
     },
-    "sphere_grid": {
-        "title": "Sphere Grid",
-        "probe": "event:23",
+    "battle_showcase": {
+        "title": "High-Res Battle & Effects",
+        "probe": "battle:38207488",
         "probe_at": 2050,
         "shot_vsyncs": [2450, 2750],
         "video_from": 2300,
@@ -207,14 +207,17 @@ def capture_variant(args, scene_name: str, scene: dict, out_dir: Path, variant: 
         final_mp4 = out_dir / f"{scene_name}_{variant}.mp4"
 
         if not args.screenshots_only:
+            first_render = min([scene["video_from"]] + list(scene["shot_vsyncs"]))
             cmd.extend([
                 "--dump-video", raw_mp4,
                 "--video-from", str(scene["video_from"]),
                 "--video-every", str(args.video_every),
-                "--render-from", str(max(0, scene["video_from"] - 16)),
+                "--render-from", str(max(0, first_render - 16)),
             ])
             if args.audio:
-                cmd.extend(["--sound", "iop", "--wav", wav_path])
+                cmd.extend(["--sound", args.sound, "--wav", wav_path])
+                if enhanced and args.audio_hq:
+                    cmd.append("--audio-hq")
             else:
                 cmd.extend(["--sound", "null"])
         else:
@@ -253,6 +256,8 @@ def main():
     parser.add_argument("--compare", action="store_true", help="Also capture 1x 4:3 PS2 baseline and build side-by-side comparisons")
     parser.add_argument("--screenshots-only", action="store_true", help="Skip MP4 video capture")
     parser.add_argument("--no-audio", dest="audio", action="store_false", help="Disable WAV/AAC audio recording")
+    parser.add_argument("--sound", default="native", choices=["native", "iop"], help="Audio backend (default: native)")
+    parser.add_argument("--audio-hq", action="store_true", default=True, help="Enable 32-bit float HQ audio for enhanced captures")
     parser.add_argument("--fps", type=int, default=50, choices=[25, 50, 60], help="Output MP4 framerate (default: 50)")
     parser.add_argument("--video-every", type=int, default=1, help="Capture every N vertical blanks (default: 1)")
     args = parser.parse_args()
