@@ -166,7 +166,8 @@ s32 Ch_DataRead(s32 id)
     if (ffxFeatures.forceHighPoly && id >= 1 && id <= 8) {
         s32 hiIdx = Ch_RomGetNum(id + 100);
         s32 hiSize = hiIdx >= 0 ? g_CdSys.f14(hiIdx) : 0;
-        if (hiSize > 0 && Sg_MemGetMaxFree(0) > hiSize + 0xB00000) {
+        s32 margin = (id == 1) ? 0x100000 : 0xB00000;
+        if (hiSize > 0 && Sg_MemGetMaxFree(0) > hiSize + margin) {
             idx = hiIdx;
         }
     }
