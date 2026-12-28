@@ -1,72 +1,158 @@
-# Final Fantasy X PC port
+# Final Fantasy X PC Port
 
-A native port of Final Fantasy X (PS2, PAL) built from the
-[decompilation](https://github.com/khasinski/final-fantasy-x-decomp). Targets: macOS arm64, Linux arm64 and x86-64, Windows x86-64.
+![Final Fantasy X PC Port — 21:9 Ultrawide](docs/hero_21_9.png)
 
-**Status on macOS arm64** — The port plays from the logos through New Game, Dream Zanarkand and the first battles
-with graphics and sound. It reads the executable, movies, sound driver and assets from the user's PAL disc image.
-The two card tests start on empty cards and follow the story through the highway, the ruins, the salvage ship,
-the Sphere Grid tutorial, the underwater ruins and Besaid through the Cloister of Trials, naming Valefor
-and the duel with Kimahri, then from Besaid Beach aboard the S.S. Liki through Kilika Woods. They defeat Sinspawn Geneaux
-and clear the Kilika trials, then defeat Lord Ochu on the return trip. They board the S.S. Winno.
-Each of nineteen saves is reloaded in a new process.
-Both renderers show [interlaced movie fields](docs/RENDERER.md#pal-movie-fields) at 50 Hz. The effects of spells,
-attacks and events and the Game Over screen run their own code. See [platform limits](docs/PLATFORM.md#stubs)
-and [sound](docs/SOUND.md). See [tested hosts](docs/PLATFORM.md#tested-hosts) for Linux and Windows. The repository holds no game data.
+A native PC port of **Final Fantasy X** (PS2) built from the
+[decompilation](https://github.com/khasinski/final-fantasy-x-decomp).
+Targets **macOS (Apple Silicon)**, **Linux (arm64 / x86-64)**, and **Windows (x86-64)**.
+
+> **No game data is included in this repository.** You must supply your own PS2 disc image (`.iso`).
+> Supported regions: **PAL** (`SCES_504.90`, primary), **USA** (`SLUS_203.12`), **Japan** (`SLPS_250.50`), **Japan International** (`SLPS_250.88`), and **International**.
+
+---
+
+## Highlights
+
+- **Native Hardware GPU Renderer (`--renderer hw`)** — SDL3 GPU backend (Metal / Vulkan / D3D12) with GPU 3D static map batching, 1x–5x internal resolution scaling, 8x anisotropic filtering, CAS sharpening, subtle bloom, color polish, and optional CRT filter (`--enhance`). Also includes reference GS (`--renderer gs`) and software (`--renderer soft`) renderers.
+- **Native Widescreen & Ultrawide (`--aspect`)** — `4:3`, `16:10`, `16:9`, and `21:9` support, including native widescreen Sphere Grid projection, widescreen Escape settings menu, and automatic FMV letterbox cropping.
+- **High-Fidelity Audio (`--sound iop --audio-hq`)** — Full PS2 IOP SPU2 sound driver with 32-bit float mixing, cubic resampling, and PS2-accurate reverb, plus a native C sound mode (`--sound native`).
+- **High-Poly Party Models (`--high-poly`)** — Use high-polygon cutscene character models in field and battle with skeletal animation retargeting.
+- **Quality-of-Life & Bugfixes** — Quick Save/Load, periodic autosave, Cutscene Skip, Auto-Battle, Free Camera, Save Sphere Anywhere, live performance HUD, 1x–4x game speed, and optional fixes for original PS2 bugs (`--bugfixes on`).
+- **ATEL Studio Debugger (`--atel-debug`)** — Built-in remote event-script inspector and live editor (`tools/atel_studio.py`).
+- **Automated Verification** — End-to-end scripted story runs (`smoke`, `save_load`, `game_over`, `gpu_memory`, `atel_debugger`, `spu2`, `graphics`, `menu`, `regions`, and more) covering 19 reloaded memory-card saves through Dream Zanarkand, Baaj, Besaid, S.S. Liki, Kilika, and S.S. Winno.
+
+---
 
 ## Build
 
-    cmake -B build -G Ninja -DCMAKE_C_COMPILER=clang
-    cmake --build build
-    python3 tools/link_report.py build ../final-fantasy-x-decomp      # what is still missing for a program
-    python3 tools/check_data.py build ../final-fantasy-x-decomp       # the converted data against the executable
+Requires CMake, Ninja, Clang (or MSVC/GCC), Python 3, and SDL3 (for windowed builds).
 
-## Run
+```bash
+cmake -B build -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=RelWithDebInfo -DFFX_SDL=ON
+cmake --build build
+```
 
-    build/ffx --disc PATH_TO_THE_DISC_IMAGE --pad tests/new_game.pad --clock 20260101120000 --vsyncs 69500
-    FFX_DISC=/absolute/path/to/disc.iso ctest --test-dir build -R '^(smoke|smoke_sound|save_load|save_load_sound)$' --output-on-failure
+Optional build flags:
+- `-DFFX_REGION=pal|usa|jp|jp-intl|intl` — target regional executable layout (default `pal`).
+- `-DFFX_OVERLAYS=OFF` — skip compiling the 3,400 effect overlays for faster iteration.
 
-    build/ffx --disc PATH_TO_THE_DISC_IMAGE --window      # to play; needs a build with -DFFX_SDL=ON
+---
 
-Escape opens the [settings](docs/PLATFORM.md#escape-menu). A window uses the GPU and plays sound. Use `--sound null` for silence. Without a window the defaults are no picture and
-silence. Use `--sound iop` to run the driver or `--wav PATH` to record it. The two smoke tests exercise both sound modes.
+## Play
 
-It prints what the game does. [docs/PLATFORM.md](docs/PLATFORM.md) lists the options and describes threads, memory and backends.
-Add `-DCMAKE_BUILD_TYPE=RelWithDebInfo` to the first command for a faster program. The effect overlays are 3400 files; `-DFFX_OVERLAYS=OFF` leaves them out.
+Launch with your PS2 disc image:
+
+```bash
+./build/ffx --disc /path/to/ffx.iso --window --renderer hw --scale 4 --aspect 16:9 --enhance
+```
+
+Or run `./build/ffx` with no arguments to open the window and select your disc image from the UI. Settings and the virtual memory card are stored automatically in your platform preferences folder (`~/Library/Application Support/ffx-pc` on macOS, `~/.local/share/ffx-pc` on Linux, `%APPDATA%\ffx-pc` on Windows).
+
+### Useful CLI Options
+
+| Option | Meaning |
+|---|---|
+| `--disc PATH` / `FFX_DISC` | PS2 disc image (`.iso`) or folder containing one |
+| `--window`, `--fullscreen` | Open a playable SDL3 window or start fullscreen |
+| `--renderer hw\|gs\|soft\|null` | Hardware GPU (`hw`, default in window), GS reference (`gs`), software (`soft`), or headless (`null`) |
+| `--scale 1..5` | Internal resolution multiplier (1x–5x) |
+| `--aspect 4:3\|16:10\|16:9\|21:9` | Aspect ratio (default `4:3`) |
+| `--enhance` | Enable CAS sharpening, subtle bloom, and color polish |
+| `--high-poly` | Use high-poly cutscene models for party characters |
+| `--bugfixes on\|off` | Toggle optional fixes for original PS2 bugs |
+| `--sound iop\|native\|null` | IOP SPU2 driver (`iop`, default in window), native C audio (`native`), or silent (`null`) |
+| `--audio-hq` | Enable 32-bit float cubic-resampled SPU2 audio |
+| `--card PATH` | Folder used as Memory Card slot 1 |
+| `--atel-debug` | Start the ATEL script debugger server (pair with `python3 tools/atel_studio.py --open`) |
+
+See [docs/PLATFORM.md](docs/PLATFORM.md) for the complete list of CLI flags, headless capture, video dumping, and probing options.
+
+### Controls & Hotkeys
+
+Press **Escape** (or the gamepad **Guide** button / **L3 + R3**) at any time to open the in-game settings menu (Graphics, Controls, Audio, Game, Enhancements, Disc & Saves).
+
+| Key | Action |
+|---|---|
+| `Esc` | Open / close settings menu |
+| `Tab` (hold) | Fast-forward |
+| `F2` | Cycle renderer (`hw` / `gs` / `soft`) |
+| `F3` | Cycle game speed (`1x` / `2x` / `4x`) |
+| `F4` | Toggle live performance HUD |
+| `F5` | Toggle cutscene skip |
+| `F6` / `F9` | Quick Save / Quick Load |
+| `F7` | Toggle Auto-Battle |
+| `F8` | Toggle Free Camera (`+` / `-` adjusts speed) |
+| `F10` | Open Save Sphere anywhere |
+| `F11` | Toggle fullscreen |
+
+---
+
+## Testing
+
+```bash
+FFX_DISC=/absolute/path/to/disc.iso ctest --test-dir build --output-on-failure
+```
+
+To verify decomp linkage and data conversion:
+
+```bash
+python3 tools/link_report.py build ../final-fantasy-x-decomp
+python3 tools/check_data.py build ../final-fantasy-x-decomp
+```
+
+---
+
+## Packaging & macOS Release
+
+Build a redistributable bundle (and on macOS, sign with Developer ID and notarize with Apple):
+
+```bash
+# Local package
+python3 tools/package.py --build-dir build --version 0.1-alpha
+
+# Signed & notarized macOS release
+FFX_APPLE_SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
+FFX_APPLE_NOTARY_PROFILE="your-notarytool-profile" \
+./tools/release/notarize.sh --build-dir build --version 0.1-alpha
+```
+
+---
 
 ## Branches
 
 - `decomp` is a generated copy of the decompiled sources. Do not edit it.
 - `main` is the port. It merges `decomp`.
 
-To take over new work from the decomp:
+To import new work from the decompilation:
 
-    git switch decomp
-    python3 tools/import_decomp.py ../final-fantasy-x-decomp && git add -A && git commit -m "Import decomp"
-    git switch main && git merge decomp
+```bash
+git switch decomp
+python3 tools/import_decomp.py ../final-fantasy-x-decomp && git add -A && git commit -m "Import decomp"
+git switch main && git merge decomp
+```
 
-On the `port` branch, start the merge with `git merge --no-ff --no-commit decomp` in a clean tree.
-Before finishing it, keep the port versions with
-`git restore --source=HEAD --staged --worktree --pathspec-from-file=PORT_OWNED`.
-Review upstream fixes for these files by hand. The importer also skips listed files when run
-in a tree containing `PORT_OWNED`.
+When merging into a branch that tracks `PORT_OWNED`, start with `git merge --no-ff --no-commit decomp` in a clean tree, then restore port-owned files with `git restore --source=HEAD --staged --worktree --pathspec-from-file=PORT_OWNED` and review upstream changes by hand.
 
-`tools/import_decomp.py` leaves out what only serves the matching PS2 build: register pins, empty asm statements and EE assembly.
-`UPSTREAM` names the imported commit. Fixes that are also right for the PS2 build belong in the decomp.
+`tools/import_decomp.py` strips PS2-only constructs (register pins, empty `asm` statements, EE assembly). `UPSTREAM` records the imported commit. Fixes that also apply to the PS2 build belong in the decomp repository.
+
+---
 
 ## Layout
 
 | Path | Content |
 |---|---|
-| `src/game`, `include`, `overlays` | from the decomp, changed where the port needs it |
-| `port` | code of the port: platform, renderer, sound, files |
-| `port/data` | storage for the original data, generated by `tools/gen_data.py`, and the loader |
-| `port/third_party` | stb_truetype (public domain or MIT) and IBM Plex Sans (SIL Open Font License) for the Escape menu |
-| `docs/ROADMAP.md` | what is still a PS2, and in which order that changes |
-| `docs/PORTABILITY.md` | what the original code expects from the PS2 |
-| `docs/DATA.md` | how the data comes from the user's copy into the program |
-| `port/overlays` | the effect overlays for a 64-bit host, generated from `overlays` by `tools/gen_overlays.py` |
-| `docs/OVERLAYS.md` | how the effect overlays work, and their tests |
-| `docs/PLATFORM.md` | what stands in for the PS2, and what is only a stub |
-| `docs/SOUND.md` | sound driver, SPU2, playback and recording |
-| `tests` | tests with scripted input: beginning of the game, Game Over, all effects |
+| `src/game`, `include`, `overlays` | Game code from the decomp, adapted where the port needs it |
+| `port` | Platform layer, SDL3 GPU/software renderers, SPU2/native sound, disc/card I/O |
+| `port/data` | Generated storage for original static data (`tools/gen_data.py`) and loader |
+| `port/overlays` | 64-bit host effect overlays generated by `tools/gen_overlays.py` |
+| `port/third_party` | `stb_truetype` (public domain / MIT) and IBM Plex Sans (SIL OFL) for the Escape menu |
+| `packaging`, `tools/release` | Bundling scripts, macOS entitlements, Developer ID signing & notarization |
+| `tools/atel_studio.py` | Web GUI debugger & live editor for ATEL event scripts |
+| `docs/PLATFORM.md` | CLI options, threads, memory model, and backend architecture |
+| `docs/RENDERER.md` | Hardware GPU, GS, and software renderers, widescreen, and movie fields |
+| `docs/SOUND.md` | IOP sound driver, SPU2 emulation, HQ audio, and WAV recording |
+| `docs/DATA.md` | How original static data is loaded from the user's disc image |
+| `docs/OVERLAYS.md` | Effect overlays and overlay tests |
+| `docs/PORTABILITY.md` | PS2 assumptions and portability notes |
+| `docs/ROADMAP.md` | Remaining PS2-isms and roadmap |
+| `tests` | Scripted story runs, save/load tests, Game Over, GPU memory, and unit tests |
