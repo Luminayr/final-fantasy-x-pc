@@ -1275,11 +1275,43 @@ static void hwDrawVertices(const GsState *s, u32 stateGen, const u32 *palette, u
             out[0].fog = (float)v[0].fog * (1.0f / 255.0f);
             out[1].fog = (float)v[1].fog * (1.0f / 255.0f);
         }
+        /* For axis-aligned 2D UV quads (e.g. PAUSE sprite, dialog glyphs) drawn with linear
+         * magnification at >1x scale, inset integer UV bounds by 0.5 texel so bilinear filtering
+         * cannot bleed adjacent rows/columns from the texture atlas (matches gs_setup limitTriangle). */
+        if (fixedUv && gsScale > 1 && (s->wms != 2 || s->wmt != 2)) {
+            float uMin = out[0].u, uMax = out[0].u, vMin = out[0].v, vMax = out[0].v;
+            for (int k = 1; k < 3; k++) {
+                if (out[k].u < uMin) uMin = out[k].u;
+                if (out[k].u > uMax) uMax = out[k].u;
+                if (out[k].v < vMin) vMin = out[k].v;
+                if (out[k].v > vMax) vMax = out[k].v;
+            }
+            if (uMax - uMin >= 2.0f && vMax - vMin >= 2.0f) {
+                for (int k = 0; k < 3; k++) {
+                    int uf = v[k].u & 15, vf = v[k].v & 15;
+                    if (out[k].u == uMin && uf == 0) out[k].u += 0.5f;
+                    else if (out[k].u == uMax && (uf == 0 || uf == 8)) out[k].u -= (uf == 8 ? 1.0f : 0.5f);
+                    if (out[k].v == vMin && vf == 0) out[k].v += 0.5f;
+                    else if (out[k].v == vMax && (vf == 0 || vf == 8)) out[k].v -= (vf == 8 ? 1.0f : 0.5f);
+                }
+            }
+        }
         nVerts = 3;
     } else if (kind == GS_SPRITE) {
         HwVertex a, b;
         MAKE_V(a, v[0], v[1]);
         MAKE_V(b, v[1], v[1]);
+        if (fixedUv && gsScale > 1 && (s->wms != 2 || s->wmt != 2)) {
+            int uf0 = v[0].u & 15, uf1 = v[1].u & 15, vf0 = v[0].v & 15, vf1 = v[1].v & 15;
+            if (b.u - a.u >= 2.0f) {
+                if (uf0 == 0) a.u += 0.5f;
+                if (uf1 == 0 || uf1 == 8) b.u -= (uf1 == 8 ? 1.0f : 0.5f);
+            }
+            if (b.v - a.v >= 2.0f) {
+                if (vf0 == 0) a.v += 0.5f;
+                if (vf1 == 0 || vf1 == 8) b.v -= (vf1 == 8 ? 1.0f : 0.5f);
+            }
+        }
         HwVertex tr = a; tr.x = b.x; tr.u = b.u;
         HwVertex bl = a; bl.y = b.y; bl.v = b.v;
         out[0] = a;  out[1] = tr; out[2] = bl;
