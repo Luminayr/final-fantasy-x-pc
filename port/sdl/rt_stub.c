@@ -11,10 +11,10 @@ const char *rtBackendName(void) { return "none (Vulkan VK_KHR_ray_query / DXR st
 
 int rtTraceFrame(const Scene3dFrame *scene, int width, int height,
                  float ofx, float ofy, float dispW, float dispH, int mode,
-                 uint8_t *outShadowRgba, uint8_t *outReflRgba)
+                 uint8_t *outShadowRgba, float *outReflRgba32f)
 {
     (void)scene; (void)width; (void)height; (void)ofx; (void)ofy;
-    (void)dispW; (void)dispH; (void)mode; (void)outShadowRgba; (void)outReflRgba;
+    (void)dispW; (void)dispH; (void)mode; (void)outShadowRgba; (void)outReflRgba32f;
     return 0;
 }
 

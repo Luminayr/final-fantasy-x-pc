@@ -91,7 +91,7 @@ static void submitGroup(const MapGroup *group, const MapMatrices *matrices, cons
         int isTranslucent = (primBits & 0x40u) != 0u; /* PRIM.ABE */
         scene3dSetProjection((const float *)pass->projection);
         scene3dAddMapTriangles((const float *)mesh.position, (const float *)mesh.colour, count,
-                               (const float *)matrices->view, pass->environment, isTranslucent);
+                               (const float *)matrices->view, pass->environment, isTranslucent, mesh.animation);
     }
     mapProject(matrices, pass, &mesh, surface);
     gsDrawSurface(h[8][1] >> 15 & 0x7FF, surface, vertices, 1);

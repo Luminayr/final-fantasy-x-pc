@@ -446,7 +446,8 @@ static SDL_GPUGraphicsPipeline *s_RtCompPipe;
 static SDL_GPUTexture *s_RtShadowTex, *s_RtReflTex, *s_RtOutTex;
 static SDL_GPUTransferBuffer *s_RtUploadTb;
 static u32 s_RtTexW, s_RtTexH, s_RtOutW, s_RtOutH, s_RtUploadSize;
-static u8 *s_RtShadowCpu, *s_RtReflCpu;
+static u8 *s_RtShadowCpu;
+static float *s_RtReflCpu;
 static u32 s_RtCpuCap;
 static float s_LastOfx = 1792.0f, s_LastOfy = 1840.0f;
 static SDL_GPUSampler *s_Samplers[8]; /* bit0: linear, bit1: repeatU, bit2: repeatV */
@@ -1541,11 +1542,12 @@ static SDL_GPUTexture *applyHardwareRayTracing(SDL_GPUCommandBuffer *commands, S
         return baseTex;
     }
     u32 rtW = dispW, rtH = dispH;
-    u32 bytes = rtW * rtH * 4u;
-    if (bytes > s_RtCpuCap) {
-        s_RtShadowCpu = realloc(s_RtShadowCpu, bytes);
-        s_RtReflCpu = realloc(s_RtReflCpu, bytes);
-        s_RtCpuCap = bytes;
+    u32 sBytes = rtW * rtH * 4u;
+    u32 rBytes = rtW * rtH * 4u * (u32)sizeof(float);
+    if (sBytes > s_RtCpuCap) {
+        s_RtShadowCpu = realloc(s_RtShadowCpu, sBytes);
+        s_RtReflCpu = realloc(s_RtReflCpu, rBytes);
+        s_RtCpuCap = sBytes;
     }
     if (!rtTraceFrame(scene, (int)rtW, (int)rtH,
                       s_LastOfx + (float)dx, s_LastOfy + (float)dy,
@@ -1566,8 +1568,10 @@ static SDL_GPUTexture *applyHardwareRayTracing(SDL_GPUCommandBuffer *commands, S
             .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
             .width = rtW, .height = rtH, .layer_count_or_depth = 1, .num_levels = 1,
         };
+        SDL_GPUTextureCreateInfo ri = ti;
+        ri.format = SDL_GPU_TEXTUREFORMAT_R32G32B32A32_FLOAT;
         s_RtShadowTex = SDL_CreateGPUTexture(dev, &ti);
-        s_RtReflTex = SDL_CreateGPUTexture(dev, &ti);
+        s_RtReflTex = SDL_CreateGPUTexture(dev, &ri);
         s_RtTexW = rtW;
         s_RtTexH = rtH;
     }
@@ -1584,23 +1588,23 @@ static SDL_GPUTexture *applyHardwareRayTracing(SDL_GPUCommandBuffer *commands, S
         s_RtOutW = texW;
         s_RtOutH = texH;
     }
-    if (bytes * 2u > s_RtUploadSize) {
+    if (sBytes + rBytes > s_RtUploadSize) {
         if (s_RtUploadTb) SDL_ReleaseGPUTransferBuffer(dev, s_RtUploadTb);
         SDL_GPUTransferBufferCreateInfo tbi = {
             .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-            .size = bytes * 2u,
+            .size = sBytes + rBytes,
         };
         s_RtUploadTb = SDL_CreateGPUTransferBuffer(dev, &tbi);
-        s_RtUploadSize = bytes * 2u;
+        s_RtUploadSize = sBytes + rBytes;
     }
     u8 *map = SDL_MapGPUTransferBuffer(dev, s_RtUploadTb, true);
-    memcpy(map, s_RtShadowCpu, bytes);
-    memcpy(map + bytes, s_RtReflCpu, bytes);
+    memcpy(map, s_RtShadowCpu, sBytes);
+    memcpy(map + sBytes, s_RtReflCpu, rBytes);
     SDL_UnmapGPUTransferBuffer(dev, s_RtUploadTb);
 
     SDL_GPUCopyPass *cp = SDL_BeginGPUCopyPass(commands);
     SDL_GPUTextureTransferInfo from0 = { .transfer_buffer = s_RtUploadTb, .offset = 0 };
-    SDL_GPUTextureTransferInfo from1 = { .transfer_buffer = s_RtUploadTb, .offset = bytes };
+    SDL_GPUTextureTransferInfo from1 = { .transfer_buffer = s_RtUploadTb, .offset = sBytes };
     SDL_GPUTextureRegion to0 = { .texture = s_RtShadowTex, .w = rtW, .h = rtH, .d = 1 };
     SDL_GPUTextureRegion to1 = { .texture = s_RtReflTex, .w = rtW, .h = rtH, .d = 1 };
     SDL_UploadToGPUTexture(cp, &from0, &to0, true);
@@ -1621,7 +1625,7 @@ static SDL_GPUTexture *applyHardwareRayTracing(SDL_GPUCommandBuffer *commands, S
     SDL_GPUTextureSamplerBinding binds[3] = {
         { .texture = baseTex, .sampler = s_Samplers[0] },
         { .texture = s_RtShadowTex, .sampler = s_Samplers[1] },
-        { .texture = s_RtReflTex, .sampler = s_Samplers[1] },
+        { .texture = s_RtReflTex, .sampler = s_Samplers[0] },
     };
     SDL_BindGPUFragmentSamplers(rp, 0, binds, 3);
     SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);

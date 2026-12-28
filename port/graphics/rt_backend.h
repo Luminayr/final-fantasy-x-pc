@@ -38,12 +38,14 @@ const char *rtBackendName(void);
 
 /* Trace one frame of hardware ray tracing from the captured 3D view-space scene.
  * Outputs:
- *   outShadowRgba: width*height*4 RGBA8 where RGB = shadow*AO multiplier (255 = fully lit), A = hit mask (255 = hit)
- *   outReflRgba:   width*height*4 RGBA8 where RGB = ray-traced reflection color, A = reflection blend weight (0..255)
+ *   outShadowRgba: width*height*4 RGBA8 where RGB = colored GI + soft shadow lighting (128 = 1.0x neutral, >128 = sun/GI boost), A = hit mask
+ *   outReflRgba32f: width*height*4 float32 RGBA:
+ *       if b < 0: hybrid textured reflection hit at screen UV (r, g) with Fresnel weight a
+ *       else:     3D BVH/sky reflection color (r, g, b) with Fresnel weight a
  * Returns 1 if valid RT buffers were produced, 0 otherwise. */
 int rtTraceFrame(const Scene3dFrame *scene, int width, int height,
                  float ofx, float ofy, float dispW, float dispH, int mode,
-                 uint8_t *outShadowRgba, uint8_t *outReflRgba);
+                 uint8_t *outShadowRgba, float *outReflRgba32f);
 
 void rtGetStats(RtStats *out);
 

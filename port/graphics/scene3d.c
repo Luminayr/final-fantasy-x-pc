@@ -174,7 +174,7 @@ static void pushTri(const float v0[3], const float v1[3], const float v2[3],
 }
 
 void scene3dAddMapTriangles(const float *localPos4, const float *rgba4, uint32_t triCount,
-                            const float viewMat[16], int isEnvMapped, int isTranslucent)
+                            const float viewMat[16], int isEnvMapped, int isTranslucent, uint32_t animation)
 {
     static unsigned int s_LastFrame = ~0u;
 
@@ -204,11 +204,18 @@ void scene3dAddMapTriangles(const float *localPos4, const float *rgba4, uint32_t
             }
         }
         uint32_t flags = SCENE3D_MAT_OPAQUE;
-        if (isEnvMapped) {
+        if (isEnvMapped || animation == 5u) {
+            /* Env-mapped crystal/ice/metal OR UV-scrolling water surface */
             flags |= SCENE3D_MAT_REFLECTIVE;
         } else if (isTranslucent) {
-            /* Water / ice / crystal planes in FFX are translucent with cool/bright vertex tint */
-            if (col[2] >= col[0] * 0.92f && col[3] < 0.95f) {
+            /* Translucent horizontal water / ice / polished planes */
+            float e1[3] = { v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2] };
+            float e2[3] = { v2[0] - v0[0], v2[1] - v0[1], v2[2] - v0[2] };
+            float nx = e1[1] * e2[2] - e1[2] * e2[1];
+            float ny = e1[2] * e2[0] - e1[0] * e2[2];
+            float nz = e1[0] * e2[1] - e1[1] * e2[0];
+            float len = sqrtf(nx * nx + ny * ny + nz * nz);
+            if (len > 1e-5f && fabsf(ny) / len > 0.55f) {
                 flags |= SCENE3D_MAT_REFLECTIVE;
             }
         }
@@ -228,7 +235,8 @@ typedef struct Scene3dChrVert {
 } Scene3dChrVert;
 
 void scene3dAddCharacterMesh(const void *expandedVerts, uint32_t count, int isList,
-                             const float screenMat[16], const float matColor[4])
+                             const float screenMat[16], const float matColor[4],
+                             const float lightDirMat[16], const float lightColMat[16])
 {
     if (!ffxOptions.raytracing || !expandedVerts || !screenMat || count < 3 || !s_Frame.hasProj) {
         return;
@@ -236,6 +244,39 @@ void scene3dAddCharacterMesh(const void *expandedVerts, uint32_t count, int isLi
     /* Recover local -> View Space matrix directly via invProj * screenMat */
     float localToView[16];
     matMul4x4(localToView, s_Frame.invProj, screenMat);
+
+    /* Extract the strongest directional scene light from FFX's DrawLights into View Space */
+    if (!s_Frame.hasLight && lightDirMat && lightColMat) {
+        int best = -1;
+        float bestLum = 0.05f;
+        for (int li = 0; li < 3; li++) {
+            float r = lightColMat[li * 4 + 0];
+            float g = lightColMat[li * 4 + 1];
+            float b = lightColMat[li * 4 + 2];
+            float lum = r * 0.3f + g * 0.59f + b * 0.11f;
+            if (lum > bestLum) {
+                bestLum = lum;
+                best = li;
+            }
+        }
+        if (best >= 0) {
+            /* lightDirMat rows 0..2 store the 3 local light directions */
+            float lx = lightDirMat[0 * 4 + best];
+            float ly = lightDirMat[1 * 4 + best];
+            float lz = lightDirMat[2 * 4 + best];
+            /* Transform direction by upper 3x3 of localToView */
+            float vx = localToView[0] * lx + localToView[4] * ly + localToView[8]  * lz;
+            float vy = localToView[1] * lx + localToView[5] * ly + localToView[9]  * lz;
+            float vz = localToView[2] * lx + localToView[6] * ly + localToView[10] * lz;
+            float vdir[3] = { vx, vy, vz };
+            float vcol[3] = {
+                fminf(1.2f, fmaxf(0.2f, lightColMat[best * 4 + 0])),
+                fminf(1.2f, fmaxf(0.2f, lightColMat[best * 4 + 1])),
+                fminf(1.2f, fmaxf(0.2f, lightColMat[best * 4 + 2])),
+            };
+            scene3dSetLight(vdir, vcol);
+        }
+    }
 
     const Scene3dChrVert *verts = (const Scene3dChrVert *)expandedVerts;
     float col[4] = {

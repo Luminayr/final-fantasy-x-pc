@@ -40,11 +40,12 @@ void scene3dSetLight(const float dir[3], const float color[3]);
 
 /* Add 3D map triangles in View Space (viewMat is 4x4 column-major: local -> view). */
 void scene3dAddMapTriangles(const float *localPos4, const float *rgba4, uint32_t triCount,
-                            const float viewMat[16], int isEnvMapped, int isTranslucent);
+                            const float viewMat[16], int isEnvMapped, int isTranslucent, uint32_t animation);
 
 /* Add 3D character triangles (mesh vertices: v[1]=normal, v[2]=pos, screenMat=proj*localView). */
 void scene3dAddCharacterMesh(const void *expandedVerts, uint32_t count, int isList,
-                             const float screenMat[16], const float matColor[4]);
+                             const float screenMat[16], const float matColor[4],
+                             const float lightDirMat[16], const float lightColMat[16]);
 
 const Scene3dFrame *scene3dGetFrame(void);
 

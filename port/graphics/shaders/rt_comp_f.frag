@@ -1,5 +1,7 @@
 #version 450
-/* Composites Hardware Ray Tracing shadow/AO and reflection buffers over the HW GPU display texture. */
+/* Composites Hardware Ray Tracing v2:
+ * - Edge-aware bilateral denoiser for colored 1-bounce GI + warm/cool soft shadows
+ * - Hybrid full-textured RT reflections (samples uBase at 3D BVH projected hit UV) */
 #ifdef FOR_METAL
 #define SAMPLED_TEX(n) layout(set = 0, binding = n) uniform sampler2D
 #define FUNIFORMS layout(std140, set = 0, binding = 0) uniform
@@ -19,24 +21,56 @@ FUNIFORMS RtCompParams {
 layout(location = 0) in vec2 inUV;
 layout(location = 0) out vec4 outColor;
 
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
 void main()
 {
-    vec4 base = texture(uBase, inUV * uvScale.xy);
+    vec2 baseUV = inUV * uvScale.xy;
+    vec4 base = texture(uBase, baseUV);
+    float baseL = luma(base.rgb);
     vec2 tx = uvScale.zw;
 
-    /* 3x3 tent filter on RT shadow/AO buffer for buttery-smooth soft shadows & RTAO */
-    vec4 sh = texture(uShadow, inUV) * 4.0
-            + (texture(uShadow, inUV + vec2( tx.x, 0.0)) + texture(uShadow, inUV + vec2(-tx.x, 0.0))
-             + texture(uShadow, inUV + vec2(0.0,  tx.y)) + texture(uShadow, inUV + vec2(0.0, -tx.y))) * 2.0
-            + (texture(uShadow, inUV + vec2( tx.x,  tx.y)) + texture(uShadow, inUV + vec2(-tx.x,  tx.y))
-             + texture(uShadow, inUV + vec2( tx.x, -tx.y)) + texture(uShadow, inUV + vec2(-tx.x, -tx.y)));
-    sh *= (1.0 / 16.0);
+    /* 5x5 sparse bilateral filter on GI + soft shadow buffer (smooth penumbra, crisp character edges) */
+    vec4 shSum = vec4(0.0);
+    float wSum = 0.0;
+    for (int dy = -2; dy <= 2; dy++) {
+        for (int dx = -2; dx <= 2; dx++) {
+            vec2 off = vec2(float(dx), float(dy)) * tx * 1.35;
+            vec2 suv = clamp(inUV + off, vec2(0.001), vec2(0.999));
+            vec4 s = texture(uShadow, suv);
+            float nl = luma(texture(uBase, suv * uvScale.xy).rgb);
+            float spatial = exp(-float(dx * dx + dy * dy) * 0.18);
+            float range = exp(-abs(nl - baseL) * 7.5);
+            float w = spatial * range;
+            shSum += s * w;
+            wSum += w;
+        }
+    }
+    vec4 sh = shSum / max(wSum, 1e-4);
 
-    vec4 rf = texture(uRefl, inUV) * 0.5
-            + (texture(uRefl, inUV + vec2( tx.x, 0.0)) + texture(uRefl, inUV + vec2(-tx.x, 0.0))
-             + texture(uRefl, inUV + vec2(0.0,  tx.y)) + texture(uRefl, inUV + vec2(0.0, -tx.y))) * 0.125;
+    /* Decode [0..1] -> [0..2.0x] colored lighting (0.5 = neutral 1.0x) */
+    vec3 giLight = sh.rgb * (255.0 / 128.0);
+    vec3 lit = base.rgb * mix(vec3(1.0), giLight, sh.a);
 
-    vec3 lit = base.rgb * mix(vec3(1.0), sh.rgb, sh.a);
-    vec3 finalRgb = mix(lit, rf.rgb, rf.a);
-    outColor = vec4(finalRgb, base.a);
+    /* Hybrid full-textured RT reflections */
+    vec4 rf = texture(uRefl, inUV);
+    vec3 finalRgb = lit;
+    if (rf.a > 0.01) {
+        vec3 reflCol;
+        if (rf.b < -0.5) {
+            /* Hit a 3D surface visible on screen: sample full-res textured uBase with subtle water softness */
+            vec2 ruv = clamp(rf.rg, vec2(0.002), vec2(0.998)) * uvScale.xy;
+            vec2 rtx = tx * uvScale.xy * 1.2;
+            reflCol = (texture(uBase, ruv).rgb * 2.0
+                     + texture(uBase, ruv + vec2(rtx.x, 0.0)).rgb
+                     + texture(uBase, ruv - vec2(rtx.x, 0.0)).rgb
+                     + texture(uBase, ruv + vec2(0.0, rtx.y)).rgb
+                     + texture(uBase, ruv - vec2(0.0, rtx.y)).rgb) * (1.0 / 6.0);
+        } else {
+            reflCol = rf.rgb;
+        }
+        finalRgb = mix(lit, reflCol, clamp(rf.a, 0.0, 0.65));
+    }
+
+    outColor = vec4(clamp(finalRgb, 0.0, 1.0), base.a);
 }

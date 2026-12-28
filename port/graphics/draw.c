@@ -29,7 +29,9 @@ void drawMesh(const DrawMesh *mesh, const DrawMaterial *material, const DrawMatr
     }
     if (ffxOptions.raytracing && matrices && matrices->screen) {
         scene3dAddCharacterMesh(mesh->vertices, mesh->count, mesh->list,
-                                (const float *)matrices->screen, material->colour);
+                                (const float *)matrices->screen, material->colour,
+                                lights ? (const float *)lights->directions : NULL,
+                                lights ? (const float *)lights->colours : NULL);
     }
     CharacterMesh part = { mesh->vertices, mesh->count, mesh->list };
     CharacterPass pass = {
