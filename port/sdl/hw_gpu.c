@@ -41,7 +41,7 @@ typedef struct HwDrawCall {
     float fixAlpha;
     float texW, texH;
     float minu, maxu, minv, maxv;
-    u8 samplerIdx;          /* bit 0: linear, bit 1: repeatU, bit 2: repeatV */
+    u8 samplerIdx;          /* bit 0: magLin, bit 1: minLin, bit 2: repeatU, bit 3: repeatV */
     u8 isFeedback;
     u8 texIsRt;
     u8 pad;
@@ -306,6 +306,7 @@ static HwRT s_RTs[MAX_RTS];
 static HwDepth s_Depths[MAX_DEPTHS];
 static GsPages s_DrawnPages;
 static GsPages s_CpuDirtyPages;
+static u64 s_RtDrawnPageMask[GS_PAGES / 64]; /* bit (fbp/32) set immediately in hwDrawVertices for same-frame RTT */
 
 static HwRT *findRT(u32 fbp, u32 fbw)
 {
@@ -447,7 +448,7 @@ static u32 s_VertTransferSize, s_TexTransferSize;
 static SDL_GPUTexture *s_WhiteTex, *s_FeedbackScratch, *s_DisplayTex;
 static u32 s_FeedbackW, s_FeedbackH;
 static int s_DisplayScale;
-static SDL_GPUSampler *s_Samplers[8]; /* bit0: linear, bit1: repeatU, bit2: repeatV */
+static SDL_GPUSampler *s_Samplers[16]; /* bit0: magLin, bit1: minLin, bit2: repeatU, bit3: repeatV */
 static int s_SamplerAniso = -1;
 static SDL_GPUFence *s_HwFences[2];
 
@@ -726,22 +727,23 @@ static void ensureSamplers(void)
         return;
     }
     SDL_GPUDevice *dev = sdlDevice();
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 16; i++) {
         if (s_Samplers[i]) {
             SDL_ReleaseGPUSampler(dev, s_Samplers[i]);
             s_Samplers[i] = NULL;
         }
-        int lin = i & 1;
-        int repU = (i >> 1) & 1;
-        int repV = (i >> 2) & 1;
+        int magLin = i & 1;
+        int minLin = (i >> 1) & 1;
+        int repU = (i >> 2) & 1;
+        int repV = (i >> 3) & 1;
         SDL_GPUSamplerCreateInfo si = {
-            .min_filter = lin ? SDL_GPU_FILTER_LINEAR : SDL_GPU_FILTER_NEAREST,
-            .mag_filter = lin ? SDL_GPU_FILTER_LINEAR : SDL_GPU_FILTER_NEAREST,
+            .min_filter = minLin ? SDL_GPU_FILTER_LINEAR : SDL_GPU_FILTER_NEAREST,
+            .mag_filter = magLin ? SDL_GPU_FILTER_LINEAR : SDL_GPU_FILTER_NEAREST,
             .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST,
             .address_mode_u = repU ? SDL_GPU_SAMPLERADDRESSMODE_REPEAT : SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
             .address_mode_v = repV ? SDL_GPU_SAMPLERADDRESSMODE_REPEAT : SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
             .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-            .enable_anisotropy = (lin && aniso > 0),
+            .enable_anisotropy = (magLin && minLin && aniso > 0),
             .max_anisotropy = aniso >= 2 ? 8.0f : 4.0f,
         };
         s_Samplers[i] = SDL_CreateGPUSampler(dev, &si);
@@ -1054,7 +1056,7 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
                 tex = s_TexCache[dc->texCacheSlot].gpuTex;
             }
         }
-        u8 sampIdx = dc->samplerIdx & 7;
+        u8 sampIdx = dc->samplerIdx & 15;
         if (tex != curTex || sampIdx != curSamplerIdx) {
             SDL_GPUTextureSamplerBinding bind = { .texture = tex, .sampler = s_Samplers[sampIdx] };
             SDL_BindGPUFragmentSamplers(pass, 0, &bind, 1);
@@ -1339,12 +1341,18 @@ static void hwDrawVertices(const GsState *s, u32 stateGen, const u32 *palette, u
         }
     }
 
-    /* Track drawn pages so loadClut/readBack know about HW targets */
+    /* Track drawn pages so loadClut/readBack know about HW targets, and mark fbp immediately
+     * so same-frame render-to-texture (e.g. hilltop FFX logo refraction rings at fbp=0x1A00)
+     * resolves as a GPU RT instead of reading stale gsMemory! */
     GsPages framePages = { 0 };
     gsPagesOf(&framePages, s->fpsm, s->fbp, s->fbw, 0, 0, s->fbw * 64, 512);
     for (int i = 0; i < GS_PAGES / 64; i++) {
         s_DrawnPages.bits[i] |= framePages.bits[i];
         s_CpuDirtyPages.bits[i] &= ~framePages.bits[i];
+    }
+    if (s->fbp / 32u < GS_PAGES) {
+        u32 fp = s->fbp / 32u;
+        s_RtDrawnPageMask[fp / 64] |= 1ull << (fp % 64);
     }
 
     /* Compute pipeline key and fragment flags */
@@ -1380,10 +1388,21 @@ static void hwDrawVertices(const GsState *s, u32 stateGen, const u32 *palette, u
 
     if (s->flags & GS_TEXTURE) {
         /* A color render target is never an indexed texture (PSMT8H/4HL/4HH share upper byte of 24-bit FBs). */
-        HwRT *rt = !(s->flags & GS_INDEXED) ? findRT(s->tbp0, 0) : NULL;
-        if (rt && rt->drawn) {
+        int rtDrawn = 0;
+        if (!(s->flags & GS_INDEXED)) {
+            u32 tp = s->tbp0 / 32u;
+            if ((s->tbp0 % 32u == 0) && tp < GS_PAGES && ((s_RtDrawnPageMask[tp / 64] >> (tp % 64)) & 1ull)) {
+                rtDrawn = 1;
+            } else {
+                HwRT *rt = findRT(s->tbp0, 0);
+                if (rt && rt->drawn) {
+                    rtDrawn = 1;
+                }
+            }
+        }
+        if (rtDrawn) {
             texIsRt = 1;
-            texRtFbp = rt->fbp;
+            texRtFbp = s->tbp0;
             fragFlagsZ |= 16u;
         } else {
             u64 palHash = 0;
@@ -1448,8 +1467,9 @@ static void hwDrawVertices(const GsState *s, u32 stateGen, const u32 *palette, u
         }
     }
 
-    int lin = ((s->flags & GS_MAG_LINEAR) != 0) || (s->mmin >= 1);
-    u8 samplerIdx = (u8)((lin ? 1 : 0) | (s->wms == 0 ? 2 : 0) | (s->wmt == 0 ? 4 : 0));
+    int magLin = (s->flags & GS_MAG_LINEAR) != 0;
+    int minLin = (s->mmin >= 1);
+    u8 samplerIdx = (u8)((magLin ? 1 : 0) | (minLin ? 2 : 0) | (s->wms == 0 ? 4 : 0) | (s->wmt == 0 ? 8 : 0));
 
     /* Vertices were already written directly to s_Verts[s_VertCount..s_VertCount+nVerts) */
     u32 firstVert = s_VertCount;
@@ -1526,6 +1546,7 @@ static void hwWritten(const FfxBlockWrite *blocks, u32 count)
         s_PageGen[page] = s_GsWriteGen;
         s_CpuDirtyPages.bits[page / 64] |= bit;
         s_DrawnPages.bits[page / 64] &= ~bit;
+        s_RtDrawnPageMask[page / 64] &= ~bit;
     }
     /* Mark any RT whose base page was overwritten by CPU DMA as needing upload */
     for (int r = 0; r < MAX_RTS; r++) {
@@ -1550,6 +1571,7 @@ static void hwImagePages(u32 first, u32 count)
         s_PageGen[page] = s_GsWriteGen;
         s_CpuDirtyPages.bits[page / 64] |= bit;
         s_DrawnPages.bits[page / 64] &= ~bit;
+        s_RtDrawnPageMask[page / 64] &= ~bit;
     }
     for (int r = 0; r < MAX_RTS; r++) {
         if (s_RTs[r].valid) {

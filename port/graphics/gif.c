@@ -463,8 +463,8 @@ static void buildState(void)
         s_Window.x0 = squeezeX(s_Window.x0, SCREEN_WIDTH / 2);
         s_Window.x1 = squeezeX(s_Window.x1, SCREEN_WIDTH / 2);
     }
-    if (squeezed(s)) {
-        s->flags |= GS_MAG_LINEAR | GS_NARROW;      /* letters lose columns otherwise */
+    if (squeezed(s) && gsScale == 1) {
+        s->flags |= GS_MAG_LINEAR | GS_NARROW;      /* letters lose columns at 1x otherwise */
         s->mmin |= 1;
     }
     if (s_Indexed) {

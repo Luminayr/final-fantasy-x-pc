@@ -1421,6 +1421,10 @@ void TkMenuPause(int flag)
         MenuMain_SaveVram7Blocks();
         TkSyncV(0);
         TkSetVibrateOff(1);
+        /* Keep widescreen active across the first TkMenuSwapDBuffDc() in the pause loop
+         * so the frozen scene never flashes to 4:3 for a frame when pausing. */
+        ffxWidePart(FFX_WIDE_SCENE);
+        ffxWidePainted();
         while (1) {
             int trg;
             int pad;

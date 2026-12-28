@@ -49,6 +49,7 @@ void main()
         return;
     }
 
+    vec3 nearest = alpha < 0.5 ? cPrev : cCurr;
     vec2 flow = motion.xy;
     float flowLen = length(flow);
     if (flowLen > 0.0001) {
@@ -56,11 +57,13 @@ void main()
         vec3 wCurr = fetchTex(currTex, uv + flow * (1.0 - alpha));
         float warpDiff = length(wCurr - wPrev);
         vec3 warped = mix(wPrev, wCurr, alpha);
-        vec3 blended = mix(cPrev, cCurr, alpha);
-        /* Confidence: prefer motion-compensated warp when it matches better than static pixels. */
-        float conf = 1.0 - smoothstep(0.04, 0.25, warpDiff - staticDiff * 0.5);
-        color = vec4(mix(blended, warped, conf), 1.0);
+        /* Only use motion-compensated warp where the warped pixels genuinely agree;
+         * on moving foreground characters / disocclusions, snap to the nearest frame
+         * instead of alpha-blending prev+curr (which leaves a ghost afterimage). */
+        float conf = 1.0 - smoothstep(0.03, 0.12, warpDiff);
+        color = vec4(mix(nearest, warped, conf), 1.0);
     } else {
-        color = vec4(mix(cPrev, cCurr, alpha), 1.0);
+        /* Fixed camera: never cross-fade moving characters (eliminates walking afterimage). */
+        color = vec4(nearest, 1.0);
     }
 }
