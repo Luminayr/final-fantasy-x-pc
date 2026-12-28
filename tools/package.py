@@ -74,14 +74,37 @@ def find_macos_sdl3(binary):
     return None
 
 
-def package_macos(build_dir, out_dir, version, archive):
+START_HERE_MACOS = """Final Fantasy X, native PC port (unofficial, {version}).
+This archive contains no game data — you need your own PS2 ISO image of Final Fantasy X
+(PAL, USA, Japan, or International).
+
+Open "Final Fantasy X.app" and choose your disc image when prompted (or on the Disc & Saves
+page of the Escape menu).
+
+Keyboard shortcuts:
+  Esc        Open / close options menu
+  F2         Cycle renderer (Native GPU / GS Accurate / Software)
+  F3 / Tab   Cycle game speed / hold for fast-forward
+  F4         Toggle live performance HUD
+  F5         Toggle cutscene & dialogue skip
+  F6 / F9    Quick Save / Quick Load
+  F7         Toggle Auto-Battle
+  F8         Toggle Free Camera (WASD / Q / E / Arrows / + / -)
+  F10        Save Sphere Anywhere (full heal + Save menu)
+  F11        Toggle Fullscreen
+"""
+
+
+def package_macos(build_dir, out_dir, version, archive, sign_identity=None):
     exe = os.path.join(build_dir, "ffx")
     if not os.path.isfile(exe):
         sys.exit(f"missing executable: {exe}")
 
-    app = os.path.join(out_dir, "Final Fantasy X.app")
-    if os.path.exists(app):
-        shutil.rmtree(app)
+    stage_name = f"ffx-macos-arm64-{version}"
+    stage = os.path.join(out_dir, stage_name)
+    if os.path.exists(stage):
+        shutil.rmtree(stage)
+    app = os.path.join(stage, "Final Fantasy X.app")
     macos_dir = os.path.join(app, "Contents", "MacOS")
     fw_dir = os.path.join(app, "Contents", "Frameworks")
     res_dir = os.path.join(app, "Contents", "Resources")
@@ -94,8 +117,13 @@ def package_macos(build_dir, out_dir, version, archive):
     with open(os.path.join(app, "Contents", "Info.plist"), "w") as f:
         f.write(INFO_PLIST.format(version=version))
     copy_docs(res_dir)
+    copy_docs(stage)
+    with open(os.path.join(stage, "START-HERE.txt"), "w") as f:
+        f.write(START_HERE_MACOS.format(version=version))
 
+    entitlements = os.path.join(ROOT, "packaging", "macos", "entitlements.plist")
     sdl3 = find_macos_sdl3(dst_exe)
+    dst_sdl = None
     if sdl3:
         sdl_name = os.path.basename(sdl3)
         dst_sdl = os.path.join(fw_dir, sdl_name)
@@ -103,15 +131,29 @@ def package_macos(build_dir, out_dir, version, archive):
         os.chmod(dst_sdl, 0o755)
         subprocess.run(["install_name_tool", "-id", f"@executable_path/../Frameworks/{sdl_name}", dst_sdl], check=True)
         subprocess.run(["install_name_tool", "-change", sdl3, f"@executable_path/../Frameworks/{sdl_name}", dst_exe], check=True)
-        subprocess.run(["codesign", "--force", "--sign", "-", dst_sdl], check=False)
-    subprocess.run(["codesign", "--force", "--deep", "--sign", "-", app], check=False)
+
+    if sign_identity:
+        if dst_sdl:
+            subprocess.run(["codesign", "--force", "--options", "runtime", "--timestamp",
+                            "--sign", sign_identity, dst_sdl], check=True)
+        sign_cmd = ["codesign", "--force", "--options", "runtime", "--timestamp", "--sign", sign_identity]
+        if os.path.isfile(entitlements):
+            sign_cmd += ["--entitlements", entitlements]
+        sign_cmd.append(app)
+        subprocess.run(sign_cmd, check=True)
+        subprocess.run(["codesign", "--verify", "--strict", "--verbose=2", app], check=True)
+    else:
+        if dst_sdl:
+            subprocess.run(["codesign", "--force", "--sign", "-", dst_sdl], check=False)
+        subprocess.run(["codesign", "--force", "--deep", "--sign", "-", app], check=False)
 
     print(f"Created macOS app bundle: {app}")
     if archive:
-        tar_path = os.path.join(out_dir, f"ffx-macos-arm64-{version}.tar.gz")
-        with tarfile.open(tar_path, "w:gz") as tf:
-            tf.add(app, arcname="Final Fantasy X.app")
-        print(f"Created archive: {tar_path}")
+        zip_path = os.path.join(out_dir, f"{stage_name}.zip")
+        if os.path.exists(zip_path):
+            os.remove(zip_path)
+        subprocess.run(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", stage, zip_path], check=True)
+        print(f"Created archive: {zip_path}")
 
 
 def package_linux(target, build_dir, out_dir, version, appdir, archive):
@@ -187,6 +229,7 @@ def main():
     p.add_argument("--build", required=True, help="CMake build directory containing ffx / ffx.exe")
     p.add_argument("--out", default="dist", help="output directory for bundles and archives")
     p.add_argument("--version", default="0.1.0", help="package version string")
+    p.add_argument("--sign-identity", help="macOS Developer ID Application signing identity")
     p.add_argument("--sdl3-dll", help="path to SDL3.dll for Windows packaging")
     p.add_argument("--appdir", action="store_true", help="also create Linux AppImage AppDir layout")
     p.add_argument("--no-archive", action="store_true", help="skip creating .tar.gz / .zip archive")
@@ -194,7 +237,7 @@ def main():
 
     os.makedirs(a.out, exist_ok=True)
     if a.target == "macos-arm64":
-        package_macos(a.build, a.out, a.version, not a.no_archive)
+        package_macos(a.build, a.out, a.version, not a.no_archive, a.sign_identity)
     elif a.target in ("linux-x86_64", "linux-arm64"):
         package_linux(a.target, a.build, a.out, a.version, a.appdir, not a.no_archive)
     else:
