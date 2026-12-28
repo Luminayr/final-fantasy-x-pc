@@ -20,6 +20,11 @@ int MsBtlListCDpos(int field, int *group, int *member);
 BattleEncounterMember *MsFldGetScene(u32 label, int *field, int *group, int *member);
 s8 MsBattleGetStatus(void);
 void MsDebugFullMember(void);
+void MsDebugFullStats(void);
+void MsDebugFullSummon(void);
+void MsDebugFullCommand(void);
+void MsDebugFullItem(void);
+void MsDebugFullGill(void);
 void MsSetSavePartyMember(int, int, int);
 void MsGetSavePartyMember(int *, int *, int *);
 int AtelGetScenarioFlag(void);
@@ -137,6 +142,13 @@ void ffxSceneTest(void)
     if (ffxOptions.probeParty) {
         MsDebugFullMember();
         MsSetSavePartyMember(0, 1, 2);
+    }
+    if (ffxOptions.probeMax) {
+        MsDebugFullStats();
+        MsDebugFullSummon();
+        MsDebugFullCommand();
+        MsDebugFullItem();
+        MsDebugFullGill();
     }
     if (!strncmp(spec, "event:", 6) && id < 65536 && present(EVENTS, id * 18)) {
         AtelSetEventJumpNoFade(id, 0);

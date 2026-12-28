@@ -259,6 +259,24 @@ void Ch_CbArcMapping(ChrParam *r, ParamTbl *arc_in)
         r->thickness = pa->thickness;
         r->thicknessBtl = pa->thicknessBtl;
         r->thicknessBtlCam = pa->thicknessBtlCam;
+        /* High-poly cutscene models (c101-c105, c121) omit battle camera height & collision radii
+         * (leaving camHeight=0, thicknessBtl=1, thicknessBtlCam=1), which causes battle zoom-in
+         * cameras to aim at the feet (y=0) and clip into the character/floor. Restore exact c001-c008 values. */
+        if ((ffxFeatures.forceHighPoly || ffxFeatures.weddingYuna) && r->id >= 1 && r->id <= 8) {
+            static const float kCamH[8] = { 18.0f, 16.5f, 19.0f, 22.0f, 15.0f, 17.0f, 14.0f, 18.0f };
+            static const float kThkB[8] = {  6.0f,  5.0f,  5.0f,  7.0f,  6.0f,  4.5f,  7.0f,  6.0f };
+            static const float kThkC[8] = {  5.0f,  5.0f,  5.0f,  5.0f,  5.0f,  6.0f,  5.0f,  5.0f };
+            int sidx = (ffxFeatures.fieldYuna && r->id == 1) ? 1 : (r->id - 1);
+            if (r->camHeight == 0.0f) {
+                r->camHeight = kCamH[sidx];
+            }
+            if (r->thicknessBtl <= 1.0f) {
+                r->thicknessBtl = kThkB[sidx];
+            }
+            if (r->thicknessBtlCam <= 1.0f) {
+                r->thicknessBtlCam = kThkC[sidx];
+            }
+        }
         r->scale = pa->scale;
         r->motionScale = pa->motionScale;
         r->b40 = pa->b24;

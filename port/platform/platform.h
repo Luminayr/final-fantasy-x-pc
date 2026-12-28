@@ -26,6 +26,7 @@ typedef struct FfxOptions {
     const char *probe;         /* disc inventory or a single event, map or battle, tests/scenes.py */
     unsigned int probeAt;
     int probeParty;
+    int probeMax;
     const char *debugMenu;     /* CLI --debug-menu NAME: trigger an original debug menu or cheat */
     const char *effects;       /* run these effects in the first battle after effectStart: "3,5-9" */
     int eventEffects;          /* as effects of an event, not of a character's command */

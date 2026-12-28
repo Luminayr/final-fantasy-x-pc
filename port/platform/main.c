@@ -145,6 +145,7 @@ static void usage(void)
          "  --probe SPEC       list or try event:N, map:N or battle:N on a loaded save\n"
          "  --probe-at N       blank at which to start the probe (2050)\n"
          "  --probe-party      use the game's full debug party before a probe\n"
+         "  --probe-max        max out party stats, abilities, aeons, items & gil before a probe\n"
          "  --debug-menu NAME  open an in-game debug menu or run a debug command (dev, boot, blitz, save, ...)\n"
          "  --blitz-cheats     enable Blitzball cheats (Lv 99 Aurochs, all 60 techs, max contracts)\n"
          "  --effects LIST     run these effects one after the other in a battle, see docs/OVERLAYS.md\n"
@@ -467,6 +468,9 @@ int main(int argc, char **argv)
             ffxOptions.probeAt = (u32)strtoul(value(argc, argv, &i), 0, 0);
         } else if (!strcmp(a, "--probe-party")) {
             ffxOptions.probeParty = 1;
+        } else if (!strcmp(a, "--probe-max")) {
+            ffxOptions.probeParty = 1;
+            ffxOptions.probeMax = 1;
         } else if (!strcmp(a, "--debug-menu")) {
             ffxOptions.debugMenu = value(argc, argv, &i);
         } else if (!strcmp(a, "--blitz-cheats")) {
