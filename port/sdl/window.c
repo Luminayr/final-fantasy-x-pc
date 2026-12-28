@@ -293,14 +293,15 @@ static void present(const Shown *shown)
         SDL_BlitGPUTexture(commands, &blit);
         /* Match side pillarboxes on the white SquareSoft logo screen (event 348) to its exact edge color */
         if (blit.destination.x > 0 && TkGetNowEventJumpId() == 348 && width > 16 && height > 0) {
+            Uint32 overlap = blit.destination.w > 16 ? 8 : 0;
             SDL_GPUBlitInfo side = {
                 .source = { .texture = blit.source.texture, .x = 8, .y = 0, .w = 1, .h = (Uint32)height },
-                .destination = { .texture = screen, .x = 0, .y = blit.destination.y, .w = blit.destination.x, .h = blit.destination.h },
+                .destination = { .texture = screen, .x = 0, .y = blit.destination.y, .w = blit.destination.x + overlap, .h = blit.destination.h },
                 .load_op = SDL_GPU_LOADOP_LOAD, .filter = SDL_GPU_FILTER_NEAREST,
             };
             SDL_BlitGPUTexture(commands, &side);
-            side.source.x = (Uint32)(width - 9);
-            side.destination.x = blit.destination.x + blit.destination.w;
+            side.source.x = (Uint32)(width - 12);
+            side.destination.x = blit.destination.x + blit.destination.w - overlap;
             side.destination.w = w - side.destination.x;
             if (side.destination.w > 0) {
                 SDL_BlitGPUTexture(commands, &side);
@@ -361,14 +362,15 @@ static void presentSubframe(const Shown *shown, float alpha)
         SDL_BlitGPUTexture(commands, &blit);
         /* Match side pillarboxes on the white SquareSoft logo screen (event 348) to its exact edge color */
         if (blit.destination.x > 0 && TkGetNowEventJumpId() == 348 && width > 16 && height > 0) {
+            Uint32 overlap = blit.destination.w > 16 ? 8 : 0;
             SDL_GPUBlitInfo side = {
                 .source = { .texture = blit.source.texture, .x = 8, .y = 0, .w = 1, .h = (Uint32)height },
-                .destination = { .texture = screen, .x = 0, .y = blit.destination.y, .w = blit.destination.x, .h = blit.destination.h },
+                .destination = { .texture = screen, .x = 0, .y = blit.destination.y, .w = blit.destination.x + overlap, .h = blit.destination.h },
                 .load_op = SDL_GPU_LOADOP_LOAD, .filter = SDL_GPU_FILTER_NEAREST,
             };
             SDL_BlitGPUTexture(commands, &side);
-            side.source.x = (Uint32)(width - 9);
-            side.destination.x = blit.destination.x + blit.destination.w;
+            side.source.x = (Uint32)(width - 12);
+            side.destination.x = blit.destination.x + blit.destination.w - overlap;
             side.destination.w = w - side.destination.x;
             if (side.destination.w > 0) {
                 SDL_BlitGPUTexture(commands, &side);
