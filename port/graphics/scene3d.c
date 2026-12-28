@@ -252,16 +252,25 @@ void scene3dAddMapTriangles(const float *localPos4, const float *rgba4, uint32_t
         float len = sqrtf(nx * nx + ny * ny + nz * nz);
         float absNy = (len > 1e-5f) ? (fabsf(ny) / len) : 0.0f;
 
+        float cx = (v0[0] + v1[0] + v2[0]) * (1.0f / 3.0f);
+        float cy = (v0[1] + v1[1] + v2[1]) * (1.0f / 3.0f);
+        float cz = (v0[2] + v1[2] + v2[2]) * (1.0f / 3.0f);
+        float camDist2 = cx * cx + cy * cy + cz * cz;
+        int isFarSky = (camDist2 > 1400.0f * 1400.0f);
+
         uint32_t flags = SCENE3D_MAT_OPAQUE;
         float maxC = fmaxf(col[0], fmaxf(col[1], col[2]));
         float minC = fminf(col[0], fminf(col[1], col[2]));
         float sat = maxC > 0.01f ? (maxC - minC) / maxC : 0.0f;
 
-        if (isAdditive && maxC > 0.35f) {
+        if (isFarSky) {
+            /* Skybox dome / distant backdrop: never treat as reflective floor or shadow receiver */
+            flags |= SCENE3D_MAT_NO_SHADOW;
+        } else if (isAdditive && maxC > 0.35f) {
             flags |= SCENE3D_MAT_EMISSIVE | SCENE3D_MAT_NO_SHADOW;
-            emitPos[0] += (v0[0] + v1[0] + v2[0]) * (1.0f / 3.0f);
-            emitPos[1] += (v0[1] + v1[1] + v2[1]) * (1.0f / 3.0f);
-            emitPos[2] += (v0[2] + v1[2] + v2[2]) * (1.0f / 3.0f);
+            emitPos[0] += cx;
+            emitPos[1] += cy;
+            emitPos[2] += cz;
             emitCol[0] += col[0];
             emitCol[1] += col[1];
             emitCol[2] += col[2];
@@ -272,8 +281,8 @@ void scene3dAddMapTriangles(const float *localPos4, const float *rgba4, uint32_t
         } else if (isTranslucent && absNy > 0.55f) {
             /* Translucent horizontal water / ice / polished planes */
             flags |= SCENE3D_MAT_REFLECTIVE;
-        } else if (absNy > 0.72f) {
-            /* Horizontal stone / marble / wet ground for Fresnel grazing reflections & PBR sheen */
+        } else if (absNy > 0.78f && camDist2 < 650.0f * 650.0f) {
+            /* Near/mid horizontal floor (marble, wet stone, stairs) — never sky domes or ceilings */
             flags |= SCENE3D_MAT_FLOOR;
         }
         /* Also catch bright saturated glowing crystals/runes even if non-additive */
